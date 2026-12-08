@@ -158,7 +158,7 @@ CMU ARCTIC 녹음은 Copyright (c) 2003 Carnegie Mellon University이며, 라이
 | --- | --- |
 | **GPU** | **VRAM 8 GB 이상의 NVIDIA GPU 권장**(Windows와 Linux). 12 GB RTX 4070에서 개발하고 측정했습니다. 모델별 사용량은 [플랫폼과 하드웨어](#플랫폼과-하드웨어)에 있습니다. |
 | **AMD GPU** | **Linux 전용이며, 새로 추가되어 테스트가 덜 되었습니다.** PyTorch ROCm 빌드가 지원하는 Radeon 카드(RDNA2 이상이 안전한 선택)와 8 GB 이상의 VRAM. 설치 과정에서 카드를 찾아 PyTorch ROCm 빌드를 설치하므로 ROCm을 따로 설치할 필요가 없습니다. 사용자 계정에 `/dev/kfd` 접근 권한(`render` 및 `video` 그룹)이 필요합니다. RX 9070 XT에서 테스트했습니다. AMD GPU가 있는 Windows는 CPU를 사용합니다. |
-| **Intel GPU** | **새로 추가되었으며, 아직 실제 하드웨어에서 테스트하지 않았습니다.** Windows 또는 Linux에서 Intel Arc 카드(A 또는 B 시리즈)나 Arc 그래픽이 있는 Core Ultra 프로세서. 설치 과정에서 GPU를 찾아 PyTorch XPU 빌드를 설치합니다. Intel 그래픽 드라이버를 최신 상태로 유지하세요. Linux에서 Level Zero 패키지가 없으면 설치 과정에서 설치할 패키지 이름을 알려 줍니다. |
+| **Intel GPU** | **새로 추가되었으며, 아직 실제 하드웨어에서 테스트하지 않았습니다.** Windows 또는 Linux에서 Intel Arc 카드(A 또는 B 시리즈)나 Arc 그래픽이 있는 Core Ultra 프로세서. 설치 과정에서 GPU를 찾아 PyTorch XPU 빌드를 설치합니다. Intel 그래픽 드라이버를 최신 상태로 유지하세요. Linux에서 Level Zero 패키지가 없으면 설치 과정에서 설치할 패키지 이름을 알려 줍니다. RVC(음성 학습과 학습된 음성)는 당분간 프로세서에서 실행되므로 학습에 여러 시간이 걸립니다. |
 | **macOS** | MPS를 통한 Apple Silicon, M5 Pro 탑재 MacBook Pro에서 검증했습니다. Intel Mac은 지원하지 않습니다. |
 | **CPU만** | 작동하지만 느립니다. 짧은 문장 하나에 약 1-4분이 걸립니다. RAM은 OmniVoice에 약 12 GB, VoxCPM2에 16 GB(참고치, 표 참조)가 필요하며, 8 GB에서는 Chatterbox로 말할 수 있습니다([플랫폼과 하드웨어](#플랫폼과-하드웨어) 참조). |
 | **디스크 공간** | **13~52 GB**, 설치하는 항목에 따라 다릅니다: 음성 엔진과 음성 모델 하나는 약 13 GB, 전부 설치하면 52 GB, 목소리마다 약 0.1 GB가 더 필요합니다. 설정 화면에 각 항목과 크기가 표시됩니다. 설정은 설치 위치를 묻고(기본값: 로컬 앱 데이터 폴더) 그만큼에 4 GB의 여유 공간이 더 필요합니다(`--force`는 확인을 건너뜀). `setup --move-to <dir>`로 기존 설치를 옮길 수 있습니다. 이전 설치의 `runtime/index-tts`(IndexTTS, 약 19 GB)는 더 이상 쓰이지 않으며, 설정이 삭제를 제안합니다(`--remove-indextts`). |
