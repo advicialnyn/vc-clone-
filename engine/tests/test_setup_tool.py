@@ -1749,3 +1749,44 @@ def test_the_torch_check_follows_the_backend(tmp_path, monkeypatch, backend, inf
     py.write_bytes(b"")
     torch_says(monkeypatch, **info)
     assert (s._check_torch("Engine", py) == []) == fine
+
+
+def test_backend_flag_excludes_cpu_and_gpu():
+    for other in ("--cpu", "--gpu"):
+        with pytest.raises(SystemExit):
+            setup.parse_args(["--backend", "xpu", other])
+
+
+@pytest.mark.parametrize(
+    ("backend", "expected"),
+    [
+        ("xpu", setup.Gpu("xpu", vendor="intel")),
+        ("cuda", setup.Gpu("cuda", "GeForce GTX 1650", 4.0, "nvidia")),
+        ("rocm", setup.Gpu("rocm", vendor="amd")),
+        ("cpu", setup.Gpu("cpu")),
+    ],
+)
+def test_backend_flag_sets_up_that_build_whatever_is_found(tmp_path, nvidia, backend, expected):
+    s = make(tmp_path / "data", force_backend=backend)
+    write_runtime(s, "cuda")
+    s.detect()
+    assert s.gpu == expected
+
+
+def test_backend_xpu_keeps_the_xpu_build_without_an_intel_gpu(tmp_path, monkeypatch, capsys):
+    s = make(tmp_path / "data", gpu=setup.Gpu("xpu", vendor="intel"), force_backend="xpu")
+    s.engine_python().parent.mkdir(parents=True)
+    s.engine_python().write_bytes(b"")
+    monkeypatch.setattr(s, "_venv_step", lambda *args: None)
+    monkeypatch.setattr(s, "nltk_data", lambda: None)
+    torch_says(monkeypatch, torch="2.11.0+xpu")
+    s.engine_env()
+    assert s.gpu.backend == "xpu"
+    assert "keeps its XPU build" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(("plat", "backend"), [("macos", "cuda"), ("macos", "xpu"), ("windows", "rocm")])
+def test_backend_flag_for_a_build_the_platform_has_not_is_refused(monkeypatch, plat, backend):
+    monkeypatch.setattr(setup, "host_platform", lambda: plat)
+    with pytest.raises(setup.SetupError):
+        setup.build_setup(setup.parse_args(["--backend", backend]))

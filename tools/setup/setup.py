@@ -1149,6 +1149,7 @@ class Setup:
     skip_models: bool = False
     force_cpu: bool = False
     force_gpu: bool = False
+    force_backend: str = ""
     assume_yes: bool = False
     force: bool = False
     gpu: Gpu = field(default_factory=lambda: Gpu("cpu"))
@@ -1428,7 +1429,8 @@ class Setup:
         say(f"Platform: {self.plat} {self.arch} ({platform.platform()})")
         self.gpu, cpu_chosen = self._choose_gpu()
         if self.gpu.backend == "rocm":
-            say(f"GPU backend: rocm ({self.gpu.name}, {self.gpu.vram_gb:.0f} GB; AMD support is new, see the README)")
+            size = f", {self.gpu.vram_gb:.0f} GB" if self.gpu.vram_gb else ""
+            say(f"GPU backend: rocm ({self.gpu.name or 'AMD GPU'}{size}; AMD support is new, see the README)")
             if not os.access("/dev/kfd", os.R_OK | os.W_OK):
                 warn(
                     "/dev/kfd is not accessible, so PyTorch cannot use the AMD GPU. Add your user to the 'render' "
@@ -1476,11 +1478,16 @@ class Setup:
         return path
 
     def _choose_gpu(self) -> tuple[Gpu, bool]:
-        """--cpu, else the backend runtime.toml records (unless --gpu), else this machine's GPU. True: the CPU was
-        chosen rather than the only one there."""
-        if self.force_cpu:
-            say("--cpu given: using the CPU backend.")
+        """--cpu or --backend, else the backend runtime.toml records (unless --gpu), else this machine's GPU. True:
+        the CPU was chosen rather than the only one there."""
+        if self.force_cpu or self.force_backend == "cpu":
+            say(f"{'--cpu' if self.force_cpu else '--backend cpu'} given: using the CPU backend.")
             return Gpu("cpu"), True
+        if self.force_backend:
+            say(f"--backend {self.force_backend} given: setting up that PyTorch build whatever GPU is found.")
+            found = self._detect_gpu()
+            vendor = {"cuda": "nvidia", "rocm": "amd", "xpu": "intel"}[self.force_backend]
+            return (found if found.backend == self.force_backend else Gpu(self.force_backend, vendor=vendor)), False
         found = self._detect_gpu()
         recorded = None if self.force_gpu else recorded_gpu(self.data_dir)
         if recorded is None or recorded.backend == found.backend:
@@ -2660,6 +2667,8 @@ class Setup:
             info = self._torch_info(self.engine_python())
             if info and info.get("xpu"):
                 self.gpu.vram_gb = self.gpu.vram_gb or round(info.get("memory_gb", 0.0), 1)
+            elif self.force_backend == "xpu":
+                warn("PyTorch cannot use an Intel GPU here; --backend xpu keeps its XPU build all the same.")
             else:
                 say(
                     "PyTorch cannot use the Intel GPU (its driver may be missing or too old), so Mimvox is set up for "
@@ -3179,8 +3188,9 @@ class Setup:
         if not wanted.get(backend, True) and backend == "rocm":
             return [
                 (
-                    f"{label}: the ROCm build of torch cannot use {self.gpu.name}. The card may be too old for these "
-                    "ROCm wheels, or /dev/kfd may be inaccessible; run setup with --cpu to use the CPU."
+                    f"{label}: the ROCm build of torch cannot use {self.gpu.name or 'the AMD GPU'}. The card may be "
+                    "too old for these ROCm wheels, or /dev/kfd may be inaccessible; run setup with --cpu to use the "
+                    "CPU."
                 )
             ]
         if not wanted.get(backend, True) and backend == "xpu":
@@ -3369,6 +3379,12 @@ def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
         action="store_true",
         help="use this machine's GPU also when the runtime was set up with --cpu (default: keep the "
         "backend runtime.toml records, else detect the GPU)",
+    )
+    backend.add_argument(
+        "--backend",
+        choices=("cuda", "rocm", "xpu", "cpu"),
+        help="set up this PyTorch build without looking for a GPU that runs it (cuda: NVIDIA, rocm: AMD on "
+        "Linux, xpu: Intel), for a GPU setup does not find; later runs keep it until --gpu",
     )
     parser.add_argument(
         "--yes",
@@ -3657,6 +3673,10 @@ def build_setup(args: argparse.Namespace) -> Setup:
         args.yes = True
         args.skip_toolchain = True
     plat = host_platform()
+    if args.backend not in (None, "cpu") and plat == "macos":
+        raise SetupError(f"--backend {args.backend} is for Windows and Linux; a Mac uses mps or the CPU.")
+    if args.backend == "rocm" and plat == "windows":
+        raise SetupError("--backend rocm is for Linux; on Windows use cuda, xpu or cpu.")
     root = checkout()
     data_dir = choose_data_dir(args, plat)
     return Setup(
@@ -3668,6 +3688,7 @@ def build_setup(args: argparse.Namespace) -> Setup:
         skip_models=args.skip_models,
         force_cpu=args.cpu,
         force_gpu=args.gpu,
+        force_backend=args.backend or "",
         assume_yes=args.yes,
         force=args.force,
         uv_path=find_uv(),
