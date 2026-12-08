@@ -108,11 +108,32 @@ APPLIO_URL = "https://github.com/IAHispano/Applio.git"
 APPLIO_COMMIT = "6d5d9511b7e719b1f613362bc767e841ad72fa72"
 TORCH_CUDA_INDEX = "https://download.pytorch.org/whl/cu128"
 TORCH_ROCM_INDEX = "https://download.pytorch.org/whl/rocm7.2"
-GPU_BACKENDS = ("cuda", "rocm")
+GPU_BACKENDS = ("cuda", "rocm", "xpu")
+TORCH_XPU_INDEX = "https://download.pytorch.org/whl/xpu"
+DISPLAY_CLASS = r"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}"
+ADAPTER_MEMORY = ("HardwareInformation.qwMemorySize", "HardwareInformation.MemorySize")
 AMD_PCI_VENDOR = "0x1002"
+INTEL_PCI_VENDOR = "0x8086"
+DRM = Path("/sys/class/drm")
+LEVEL_ZERO = "libze_intel_gpu.so*"
+LEVEL_ZERO_DIRS = ("/usr/lib/x86_64-linux-gnu", "/usr/lib64", "/usr/lib", "/usr/local/lib")
+LEVEL_ZERO_PACKAGES = {
+    "apt-get": "libze-intel-gpu1",
+    "dnf": "intel-compute-runtime",
+    "pacman": "intel-compute-runtime",
+    "zypper": "libze_intel_gpu1",
+}
 # Integrated Radeon GPUs report a small VRAM carve-out; below this the card is not used.
 AMD_MIN_VRAM_GB = 4.0
 APPLIO_PYTHON = "3.12"
+# Applio's Windows requirements, for every machine; onnxruntime takes onnxruntime-gpu's place without an NVIDIA GPU.
+APPLIO_WINDOWS_CUDA = (
+    "onnxruntime-gpu",
+    "nvidia-cublas-cu12",
+    "nvidia-cuda-runtime-cu12",
+    "nvidia-cudnn-cu12",
+    "nvidia-cufft-cu12",
+)
 
 # Files that prove a download finished (relative to the repo they belong to).
 APPLIO_REQUIRED = (
@@ -356,6 +377,18 @@ ENGINE_PACKAGES = (
     "inworld-voice-isolation==1.0.0",
 )
 ONNXRUNTIME = "onnxruntime==1.32.0"  # DPDFNet2
+TORCH_PROBE = (
+    "import json, torch\n"
+    "cuda = torch.cuda.is_available()\n"
+    "xpu = bool(getattr(torch, 'xpu', None) and torch.xpu.is_available())\n"
+    "mps = bool(getattr(torch.backends, 'mps', None) and torch.backends.mps.is_available())\n"
+    "gpu = torch.cuda if cuda else torch.xpu if xpu else None\n"
+    "name = gpu.get_device_name(0) if gpu else ''\n"
+    "memory = gpu.get_device_properties(0).total_memory / 2**30 if gpu else 0.0\n"
+    "hip = bool(getattr(torch.version, 'hip', None))\n"
+    "print(json.dumps({'torch': torch.__version__, 'cuda': cuda, 'xpu': xpu, 'mps': mps, 'name': name,\n"
+    "                  'memory_gb': memory, 'hip': hip}))\n"
+)
 
 
 def onnx_runs() -> bool:
@@ -967,16 +1000,16 @@ def toml_str(value: object) -> str:
 
 @dataclass
 class Gpu:
-    backend: str  # the torch build: cuda | rocm | mps | cpu
+    backend: str  # the torch build: cuda | rocm | xpu | mps | cpu
     name: str = ""
     vram_gb: float = 0.0
-    vendor: str = ""  # nvidia | amd | apple; none for the CPU
+    vendor: str = ""  # nvidia | amd | intel | apple; none for the CPU
 
 
 def amd_gpu() -> Gpu | None:
     """The AMD GPU with the most VRAM, from sysfs (no ROCm install needed: the torch wheels bring their own)."""
     best: tuple[float, Path] | None = None
-    for dev in Path("/sys/class/drm").glob("card[0-9]*/device"):
+    for dev in DRM.glob("card[0-9]*/device"):
         try:
             if (dev / "vendor").read_text().strip() != AMD_PCI_VENDOR:
                 continue
@@ -999,18 +1032,109 @@ def amd_gpu_name(dev: Path) -> str:
             return names[0].strip()
     except (OSError, subprocess.SubprocessError):
         pass
+    name = pci_name(dev)
+    return f"AMD {name}" if name else "AMD GPU"
+
+
+def pci_name(dev: Path) -> str:
+    """The marketing name lspci gives in brackets, as in ``DG2 [Arc A770]``."""
     try:
         slot = real(dev).name
-        out = subprocess.run(
-            ["lspci", "-mm", "-s", slot], capture_output=True, text=True, timeout=10, check=False
-        ).stdout
-        fields = re.findall(r'"([^"]*)"', out)
-        match = re.search(r"\[(.+)\]", fields[2]) if len(fields) > 2 else None
-        if match:
-            return f"AMD {match.group(1)}"
+        out = subprocess.run(["lspci", "-mm", "-s", slot], capture_output=True, text=True, timeout=10, check=False).stdout
     except (OSError, subprocess.SubprocessError):
-        pass
-    return "AMD GPU"
+        return ""
+    fields = re.findall(r'"([^"]*)"', out)
+    match = re.search(r"\[(.+)\]", fields[2]) if len(fields) > 2 else None
+    return match.group(1) if match else ""
+
+
+def arc(name: str) -> bool:
+    """Arc A/B cards and Core Ultra's Arc Graphics; older Iris Xe and UHD Graphics stay on the CPU."""
+    return re.search(r"\barc\b", name, re.IGNORECASE) is not None
+
+
+def intel_gpu() -> Gpu | None:
+    """An Intel Arc GPU from sysfs; its VRAM is only known once PyTorch runs on it."""
+    for dev in sorted(DRM.glob("card[0-9]*/device")):
+        try:
+            if (dev / "vendor").read_text().strip() != INTEL_PCI_VENDOR:
+                continue
+            driver = (dev / "driver").resolve().name
+        except OSError:
+            continue
+        name = pci_name(dev)
+        if driver in ("i915", "xe") and arc(name):
+            return Gpu("xpu", name if name.startswith("Intel") else f"Intel {name}", 0.0, "intel")
+    return None
+
+
+def level_zero_found() -> bool:
+    return any(next(Path(folder).glob(LEVEL_ZERO), None) for folder in LEVEL_ZERO_DIRS)
+
+
+@dataclass
+class Adapter:
+    """A display adapter Windows knows: PCI IDs in lower case (8086 is Intel), VRAM as the driver states it."""
+
+    vendor: str
+    device: str
+    name: str
+    vram_gb: float | None
+
+
+def windows_adapters() -> list[Adapter]:
+    try:
+        import winreg
+    except ImportError:
+        return []
+    try:
+        root = winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, DISPLAY_CLASS)
+    except OSError:
+        return []
+    found = []
+    with root:
+        index = 0
+        while True:
+            try:
+                sub = winreg.EnumKey(root, index)
+            except OSError:
+                break
+            index += 1
+            if not sub.isdigit():
+                continue
+            values: dict[str, object] = {}
+            try:
+                with winreg.OpenKey(root, sub) as key:
+                    for name in ("MatchingDeviceId", "DriverDesc", *ADAPTER_MEMORY):
+                        with contextlib.suppress(OSError):
+                            values[name] = winreg.QueryValueEx(key, name)[0]
+            except OSError:
+                continue
+            adapter = read_adapter(values)
+            if adapter is not None:
+                found.append(adapter)
+    return found
+
+
+def read_adapter(values: Mapping[str, object]) -> Adapter | None:
+    ids = re.search(r"VEN_([0-9A-F]{4})&DEV_([0-9A-F]{4})", str(values.get("MatchingDeviceId", "")), re.IGNORECASE)
+    if ids is None:
+        return None
+    vram = None
+    for name in ADAPTER_MEMORY:
+        raw = values.get(name)
+        if isinstance(raw, bytes):
+            raw = int.from_bytes(raw[:8], "little")
+        if isinstance(raw, int) and raw > 0:
+            vram = raw / 2**30
+            break
+    return Adapter(ids.group(1).lower(), ids.group(2).lower(), str(values.get("DriverDesc", "")).strip(), vram)
+
+
+def intel_windows_gpu(adapters: Sequence[Adapter]) -> Gpu | None:
+    cards = [a for a in adapters if a.vendor == INTEL_PCI_VENDOR[2:] and arc(a.name)]
+    best = max(cards, key=lambda a: a.vram_gb or 0.0, default=None)
+    return Gpu("xpu", best.name, round(best.vram_gb or 0.0, 1), "intel") if best else None
 
 
 @dataclass
@@ -1310,6 +1434,19 @@ class Setup:
                     "/dev/kfd is not accessible, so PyTorch cannot use the AMD GPU. Add your user to the 'render' "
                     "and 'video' groups (sudo usermod -aG render,video $USER), log in again and run setup again."
                 )
+        elif self.gpu.backend == "xpu":
+            size = f", {self.gpu.vram_gb:.0f} GB" if self.gpu.vram_gb else ""
+            say(
+                f"GPU backend: xpu ({self.gpu.name or 'Intel GPU'}{size}; Intel support is new and not tested on real "
+                "hardware yet, see the README)"
+            )
+            if self.plat == "linux" and not level_zero_found():
+                manager = next((name for name in LINUX_PACKAGES if shutil.which(name)), "")
+                package = LEVEL_ZERO_PACKAGES.get(manager, "Intel's compute runtime")
+                warn(
+                    f"Intel's Level Zero GPU driver ({LEVEL_ZERO.rstrip('*')}) is missing, so PyTorch cannot use the "
+                    f"Intel GPU. Install {package} and run setup again."
+                )
         elif self.gpu.backend == "cuda":
             say(
                 f"GPU backend: cuda ({self.gpu.name}, {self.gpu.vram_gb:.0f} GB)"
@@ -1374,7 +1511,9 @@ class Setup:
                     vram = 0.0
                 return Gpu("cuda", first[0].strip(), vram, "nvidia")
         if self.plat == "linux":
-            return amd_gpu() or Gpu("cpu")
+            return amd_gpu() or intel_gpu() or Gpu("cpu")
+        if self.plat == "windows":
+            return intel_windows_gpu(windows_adapters()) or Gpu("cpu")
         return Gpu("cpu")
 
     def free_gb(self) -> float:
@@ -1891,20 +2030,31 @@ class Setup:
     def _stamp(self, venv_dir: Path) -> Path:
         return venv_dir / ".mimvox-setup-ok"
 
+    @property
+    def applio_backend(self) -> str:
+        """Applio picks CUDA, MPS or the CPU by itself: on an Intel GPU it trains on the CPU."""
+        return "cpu" if self.gpu.backend == "xpu" else self.gpu.backend
+
     def _stamp_value(self, commit: str) -> str:
-        return f"{commit} {self.gpu.backend} {self.plat}"
+        return f"{commit} {self.applio_backend} {self.plat}"
 
-    def _build_note(self) -> str:
-        return {"cuda": "CUDA 12.8 build; a few GB", "rocm": "ROCm build; a few GB"}.get(self.gpu.backend, "")
+    def _build_note(self, backend: str | None = None) -> str:
+        notes = {
+            "cuda": "CUDA 12.8 build; a few GB",
+            "rocm": "ROCm build; a few GB",
+            "xpu": "Intel XPU build; a few GB",
+        }
+        return notes.get(backend or self.gpu.backend, "")
 
-    def _torch_args(self) -> list[str]:
+    def _torch_args(self, backend: str | None = None) -> list[str]:
         """unsafe-best-match: the PyTorch index also lists older copies of other packages (requests, numpy). The
         reinstall replaces a torch of another build: torch==2.11.0 also matches an installed 2.11.0+cpu."""
+        backend = backend or self.gpu.backend
         args = ["--reinstall-package", "torch", "--reinstall-package", "torchaudio"]
-        if self.gpu.backend in ("cuda", "rocm"):
-            index = TORCH_ROCM_INDEX if self.gpu.backend == "rocm" else TORCH_CUDA_INDEX
+        if backend in GPU_BACKENDS:
+            index = {"cuda": TORCH_CUDA_INDEX, "rocm": TORCH_ROCM_INDEX, "xpu": TORCH_XPU_INDEX}[backend]
             return [*args, "--extra-index-url", index, "--index-strategy", "unsafe-best-match"]
-        if self.gpu.backend == "cpu" and self.plat != "macos":
+        if backend == "cpu" and self.plat != "macos":
             return [*args, "--torch-backend", "cpu"]
         return args
 
@@ -2108,10 +2258,14 @@ class Setup:
         return [line for line in out.splitlines() if PIN.match(line)]
 
     def _applio_install(self, py: Path, extra: Sequence[str]) -> bool:
-        note = self._build_note()
+        note = self._build_note(self.applio_backend)
         say(f"Applio environment: installing requirements (torch 2.11{' ' + note if note else ''})...")
         command = self.uv("pip", "install", "--python", py, "-r", "requirements.txt", *lock_args("applio"), *extra)
-        command += self._torch_args()
+        if self.plat == "windows" and self.gpu.backend == "xpu":
+            excludes = self.temp_dir() / "applio-excludes.txt"
+            excludes.write_text("".join(f"{name}\n" for name in APPLIO_WINDOWS_CUDA), encoding="utf-8")
+            command += ["--excludes", str(excludes), ONNXRUNTIME]
+        command += self._torch_args(self.applio_backend)
         self.must(command, "Installing the Applio requirements", cwd=self.applio)
         return True
 
@@ -2502,6 +2656,18 @@ class Setup:
             return done
 
         self._venv_step("Engine environment", self.engine_venv, ENGINE_PYTHON, stamp_value, install, self.runtime)
+        if self.gpu.backend == "xpu" and self.engine_python().exists():
+            info = self._torch_info(self.engine_python())
+            if info and info.get("xpu"):
+                self.gpu.vram_gb = self.gpu.vram_gb or round(info.get("memory_gb", 0.0), 1)
+            else:
+                say(
+                    "PyTorch cannot use the Intel GPU (its driver may be missing or too old), so Mimvox is set up for "
+                    "the CPU instead."
+                )
+                self.gpu = Gpu("cpu")
+                self.engine_env()
+                return
         self.nltk_data()
 
     def nltk_data(self) -> None:
@@ -2894,8 +3060,8 @@ class Setup:
                 problems.append(f"{label}: missing {', '.join(missing)} in {folder}")
             else:
                 say(f"{label}: all files present.")
-        for _key, label, py in pythons:
-            problems += self._check_torch(label, py)
+        for key, label, py in pythons:
+            problems += self._check_torch(label, py, self.applio_backend if key == "rvc" else None)
         if self.engine_python().exists():
             out = (
                 self.read(
@@ -2993,35 +3159,51 @@ class Setup:
                 )
         return problems
 
-    def _check_torch(self, label: str, py: Path) -> list[str]:
+    def _torch_info(self, py: Path) -> dict | None:
+        out = self.read([py, "-c", TORCH_PROBE]).strip().splitlines()
+        return json.loads(out[-1]) if out else None
+
+    def _check_torch(self, label: str, py: Path, backend: str | None = None) -> list[str]:
+        backend = backend or self.gpu.backend
         if not py.exists():
             return [f"{label} interpreter missing: {py}"]
-        script = (
-            "import json, torch\n"
-            "cuda = torch.cuda.is_available()\n"
-            "mps = bool(getattr(torch.backends, 'mps', None) and torch.backends.mps.is_available())\n"
-            "name = torch.cuda.get_device_name(0) if cuda else ''\n"
-            "hip = bool(getattr(torch.version, 'hip', None))\n"
-            "print(json.dumps({'torch': torch.__version__, 'cuda': cuda, 'mps': mps, 'name': name, 'hip': hip}))\n"
-        )
-        out = self.read([py, "-c", script]).strip().splitlines()
-        if not out:
+        info = self._torch_info(py)
+        if info is None:
             return [f"{label}: importing torch failed with {py}."]
-        info = json.loads(out[-1])
-        wanted = {"cuda": info["cuda"], "rocm": info["cuda"], "mps": info["mps"], "cpu": True}[self.gpu.backend]
-        detail = info["name"] if info["cuda"] else ("mps" if info["mps"] else "cpu")
+        gpu = info["cuda"] or info.get("xpu", False)
+        wanted = {"cuda": info["cuda"], "rocm": info["cuda"], "xpu": info.get("xpu", False), "mps": info["mps"]}
+        detail = info["name"] if gpu else ("mps" if info["mps"] else "cpu")
         say(f"{label}: torch {info['torch']}, device {detail}.")
-        if self.gpu.backend == "rocm" and not info["hip"]:
+        if backend == "rocm" and not info["hip"]:
             return [f"{label}: torch {info['torch']} is not the ROCm build; run setup again to reinstall it."]
-        if not wanted and self.gpu.backend == "rocm":
+        if not wanted.get(backend, True) and backend == "rocm":
             return [
                 (
                     f"{label}: the ROCm build of torch cannot use {self.gpu.name}. The card may be too old for these "
                     "ROCm wheels, or /dev/kfd may be inaccessible; run setup with --cpu to use the CPU."
                 )
             ]
-        if not wanted:
-            return [f"{label}: torch {info['torch']} cannot use the {self.gpu.backend} backend."]
+        if not wanted.get(backend, True) and backend == "xpu":
+            return [
+                (
+                    f"{label}: the XPU build of torch cannot use {self.gpu.name or 'the Intel GPU'}; its driver may be "
+                    "missing or too old. Run setup with --cpu to use the CPU."
+                )
+            ]
+        if not wanted.get(backend, True):
+            return [f"{label}: torch {info['torch']} cannot use the {backend} backend."]
+        if (
+            self.plat == "windows"
+            and backend == "xpu"
+            and self.gpu.name
+            and info["name"].strip().casefold() != self.gpu.name.strip().casefold()
+        ):
+            return [
+                (
+                    f"{label}: the first GPU torch uses is {info['name']}, not {self.gpu.name}; turn the other GPU off "
+                    "in the Device Manager, or run setup with --cpu to use the CPU."
+                )
+            ]
         return []
 
     def ready_lines(self) -> list[str]:

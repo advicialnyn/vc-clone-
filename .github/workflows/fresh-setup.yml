@@ -65,7 +65,7 @@ jobs:
           pins() {
             tr -d '\r' | grep -E '^[A-Za-z0-9][^ ]*==' | sed -E 's/\+[^;[:space:]]*$//' \
               | awk -F'==' '{ n = tolower($1); gsub(/[-_.]+/, "-", n); print n "==" $2 }' \
-              | grep -vE '^(nvidia-|cuda-|triton==|pytorch-triton==)' | sort -u
+              | grep -vE '^(nvidia-|cuda-|triton==|pytorch-triton==|intel-|dpcpp-|impi-|mkl==|oneccl|onemkl-|pyelftools==|tbb==|tcmlib==|triton-xpu==|umf==)' | sort -u
           }
           status=0
           check() {

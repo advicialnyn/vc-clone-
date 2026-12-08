@@ -19,7 +19,9 @@ import pytest
 from factories import disk_fills
 
 TOOLS = Path(__file__).resolve().parents[2] / "tools" / "setup"
-TORCH_CPU = '{"torch": "2.11.0+cpu", "cuda": false, "mps": false, "name": "", "hip": false}'
+TORCH_CPU = json.dumps(
+    {"torch": "2.11.0+cpu", "cuda": False, "xpu": False, "mps": False, "name": "", "memory_gb": 0.0, "hip": False}
+)
 
 
 def _load(name, filename):
@@ -134,6 +136,7 @@ def test_an_amd_runtime_of_an_older_setup_is_read_as_rocm(tmp_path):
     [
         setup.Gpu("cuda", "GeForce RTX 4070", 12.0, "nvidia"),
         setup.Gpu("rocm", "AMD Radeon RX 7900 XTX", 24.0, "amd"),
+        setup.Gpu("xpu", "Intel(R) Arc(TM) B580 Graphics", 12.0, "intel"),
         setup.Gpu("mps", vendor="apple"),
         setup.Gpu("cpu"),
     ],
@@ -146,7 +149,7 @@ def test_runtime_toml_records_the_backend_and_reads_it_back(tmp_path, gpu):
     device = s.runtime_toml.read_text(encoding="utf-8").split("[device]")[1].split("[setup]")[0]
     assert f'backend = "{gpu.backend}"' in device
     assert ("vendor" in device) == (gpu.backend != "cpu")
-    assert ("vram_gb" in device) == (gpu.backend in ("cuda", "rocm"))
+    assert ("vram_gb" in device) == (gpu.backend in ("cuda", "rocm", "xpu"))
     assert setup.recorded_gpu(s.data_dir) == gpu
 
 
@@ -165,7 +168,9 @@ def test_nvidia_and_linux_amd_venvs_keep_their_stamps(tmp_path, monkeypatch, gpu
     assert all(stamp.endswith(f" {build} linux lock") for stamp in seen)
 
 
-@pytest.mark.parametrize(("backend", "offered"), [("cuda", True), ("rocm", True), ("mps", False), ("cpu", False)])
+@pytest.mark.parametrize(
+    ("backend", "offered"), [("cuda", True), ("rocm", True), ("xpu", True), ("mps", False), ("cpu", False)]
+)
 def test_better_translation_comes_with_a_gpu(tmp_path, backend, offered):
     s = make(tmp_path / "data", gpu=setup.Gpu(backend))
     s.resolve_components(setup.parse_args([]))
@@ -1488,3 +1493,259 @@ def test_a_runtime_kept_outside_the_data_folder_is_not_moved_away_from(tmp_path,
     assert not new.exists()
     assert files(old) == before
     assert setup.toml_str(old) in location.read_text(encoding="utf-8")
+
+class FakeKey:
+    def __init__(self, values=None, subkeys=None):
+        self.values, self.subkeys = values or {}, subkeys or {}
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+
+def fake_winreg(monkeypatch, adapters):
+    """The display adapter class key: ``adapters`` maps a subkey name to its values (None: access denied)."""
+    root = FakeKey(subkeys={name: values and FakeKey(values) for name, values in adapters.items()})
+    opened = []
+
+    def open_key(parent, name):
+        if parent == "HKLM":
+            opened.append(name)
+            return root
+        if parent.subkeys[name] is None:
+            raise PermissionError(name)
+        return parent.subkeys[name]
+
+    def enum_key(key, index):
+        names = list(key.subkeys)
+        if index >= len(names):
+            raise OSError("no more keys")
+        return names[index]
+
+    def query(key, name):
+        if name not in key.values:
+            raise FileNotFoundError(name)
+        return key.values[name], 0
+
+    module = SimpleNamespace(HKEY_LOCAL_MACHINE="HKLM", OpenKey=open_key, EnumKey=enum_key, QueryValueEx=query)
+    monkeypatch.setitem(sys.modules, "winreg", module)
+    return opened
+
+
+def adapter(device_id, name, memory=None, key="HardwareInformation.qwMemorySize"):
+    values = {"MatchingDeviceId": f"PCI\\VEN_{device_id}&REV_C0", "DriverDesc": name}
+    if memory is not None:
+        values[key] = memory
+    return values
+
+
+def test_windows_adapters_come_from_the_current_control_set(monkeypatch):
+    opened = fake_winreg(
+        monkeypatch,
+        {
+            "0000": adapter("1002&DEV_164E", "AMD Radeon(TM) Graphics", 512 * 2**20),
+            "0001": adapter("1002&DEV_7590", "AMD Radeon RX 9060 XT", (16 * 2**30).to_bytes(8, "little")),
+            "0002": adapter(
+                "8086&DEV_56A0", "Intel(R) Arc(TM) A770 Graphics", 16 * 2**30, "HardwareInformation.MemorySize"
+            ),
+            "0003": adapter("10DE&DEV_2786", "NVIDIA GeForce RTX 4070"),
+            "Configuration": {},
+            "Properties": None,
+        },
+    )
+    found = setup.windows_adapters()
+    assert opened == [setup.DISPLAY_CLASS]
+    assert "CurrentControlSet" in setup.DISPLAY_CLASS
+    assert found == [
+        setup.Adapter("1002", "164e", "AMD Radeon(TM) Graphics", 0.5),
+        setup.Adapter("1002", "7590", "AMD Radeon RX 9060 XT", 16.0),
+        setup.Adapter("8086", "56a0", "Intel(R) Arc(TM) A770 Graphics", 16.0),
+        setup.Adapter("10de", "2786", "NVIDIA GeForce RTX 4070", None),
+    ]
+
+
+def torch_says(monkeypatch, **info):
+    answer = json.dumps({**json.loads(TORCH_CPU), **info})
+    monkeypatch.setattr(setup.Setup, "read", lambda self, command, cwd=None: answer)
+
+
+def test_quick_check_fails_when_torch_uses_another_gpu_than_the_card(tmp_path, monkeypatch):
+    s = make(tmp_path / "data", plat="windows", gpu=setup.Gpu("xpu", "Intel(R) Arc(TM) A770 Graphics", 16.0, "intel"))
+    py = tmp_path / "python.exe"
+    py.write_bytes(b"")
+    torch_says(monkeypatch, torch="2.11.0+xpu", xpu=True, name="Intel(R) Arc(TM) A770 Graphics")
+    assert s._check_torch("Engine", py) == []
+    torch_says(monkeypatch, torch="2.11.0+xpu", xpu=True, name="Intel(R) Arc(TM) Graphics")
+    (problem,) = s._check_torch("Engine", py)
+    assert "Intel(R) Arc(TM) Graphics, not Intel(R) Arc(TM) A770 Graphics" in problem
+
+
+@pytest.mark.parametrize(
+    ("plat", "backend", "excluded"),
+    [("windows", "xpu", True), ("windows", "cuda", False), ("windows", "cpu", False), ("linux", "xpu", False)],
+)
+def test_applio_leaves_nvidia_libraries_out_without_an_nvidia_gpu(tmp_path, monkeypatch, plat, backend, excluded):
+    s = make(tmp_path / "data", plat=plat, gpu=setup.Gpu(backend))
+    commands = []
+    monkeypatch.setattr(s, "must", lambda command, *args, **kw: commands.append(command))
+    s._applio_install(tmp_path / "python", [])
+    (command,) = commands
+    assert ("--excludes" in command) == excluded
+    assert (setup.ONNXRUNTIME in command) == excluded
+    if excluded:
+        listed = Path(command[command.index("--excludes") + 1]).read_text(encoding="utf-8").split()
+        assert "onnxruntime-gpu" in listed
+        assert all(name == "onnxruntime-gpu" or name.startswith("nvidia-") for name in listed)
+
+
+def test_nvidia_comes_before_an_intel_arc_igpu(tmp_path, monkeypatch):
+    monkeypatch.setattr(setup.shutil, "which", lambda name: name if name == "nvidia-smi" else None)
+    monkeypatch.setattr(
+        setup.Setup, "read", lambda self, command, cwd=None: "NVIDIA GeForce RTX 4060 Laptop GPU, 8188\n"
+    )
+    monkeypatch.setattr(
+        setup, "windows_adapters", lambda: [setup.Adapter("8086", "7d55", "Intel(R) Arc(TM) Graphics", 0.1)]
+    )
+    s = make(tmp_path / "data", plat="windows")
+    assert s._detect_gpu().backend == "cuda"
+
+
+@pytest.mark.parametrize(
+    ("adapters", "expected"),
+    [
+        (
+            [
+                setup.Adapter("8086", "4680", "Intel(R) UHD Graphics 770", 0.1),
+                setup.Adapter("8086", "56a0", "Intel(R) Arc(TM) A770 Graphics", 16.0),
+            ],
+            setup.Gpu("xpu", "Intel(R) Arc(TM) A770 Graphics", 16.0, "intel"),
+        ),
+        (
+            [setup.Adapter("8086", "7d55", "Intel(R) Arc(TM) Graphics", None)],
+            setup.Gpu("xpu", "Intel(R) Arc(TM) Graphics", 0.0, "intel"),
+        ),
+        ([setup.Adapter("8086", "9a49", "Intel(R) Iris(R) Xe Graphics", 0.1)], setup.Gpu("cpu")),
+        ([setup.Adapter("1002", "744c", "AMD Radeon RX 7900 XTX", 24.0)], setup.Gpu("cpu")),
+    ],
+)
+def test_windows_detection_order_and_intel_arc_only(tmp_path, monkeypatch, adapters, expected):
+    monkeypatch.setattr(setup.shutil, "which", lambda name: None)
+    monkeypatch.setattr(setup, "windows_adapters", lambda: adapters)
+    assert make(tmp_path / "data", plat="windows")._detect_gpu() == expected
+
+
+def fake_drm(tmp_path, monkeypatch, cards):
+    """``cards``: (vendor, driver, lspci name) per card; amdgpu cards also state their VRAM."""
+    drm = tmp_path / "drm"
+    names = {}
+    for index, (vendor, driver, name) in enumerate(cards):
+        dev = drm / f"card{index}" / "device"
+        dev.mkdir(parents=True)
+        (dev / "vendor").write_text(f"{vendor}\n")
+        (tmp_path / "drivers" / driver).mkdir(parents=True, exist_ok=True)
+        (dev / "driver").symlink_to(tmp_path / "drivers" / driver)
+        if driver == "amdgpu":
+            (dev / "mem_info_vram_total").write_text(str(16 * 2**30))
+        names[dev] = name
+    monkeypatch.setattr(setup, "DRM", drm)
+    monkeypatch.setattr(setup, "pci_name", lambda dev: names[dev])
+    monkeypatch.setattr(setup, "amd_gpu_name", lambda dev: f"AMD {names[dev]}")
+    monkeypatch.setattr(setup.shutil, "which", lambda name: None)
+
+
+@pytest.mark.parametrize(
+    ("cards", "expected"),
+    [
+        ([("0x8086", "i915", "Arc A770")], setup.Gpu("xpu", "Intel Arc A770", 0.0, "intel")),
+        ([("0x8086", "xe", "Intel Arc Graphics")], setup.Gpu("xpu", "Intel Arc Graphics", 0.0, "intel")),
+        ([("0x8086", "i915", "Iris Xe Graphics")], setup.Gpu("cpu")),
+        ([("0x8086", "vfio-pci", "Arc A770")], setup.Gpu("cpu")),
+        (
+            [("0x8086", "i915", "Arc A770"), ("0x1002", "amdgpu", "Radeon RX 7800 XT")],
+            setup.Gpu("rocm", "AMD Radeon RX 7800 XT", 16.0, "amd"),
+        ),
+    ],
+)
+def test_linux_detection_finds_intel_arc_in_sysfs(tmp_path, monkeypatch, cards, expected):
+    fake_drm(tmp_path, monkeypatch, cards)
+    assert make(tmp_path / "data")._detect_gpu() == expected
+
+
+def test_the_intel_name_comes_from_the_brackets_lspci_gives(tmp_path, monkeypatch):
+    out = '00:02.0 "VGA compatible controller" "Intel Corporation" "Meteor Lake-P [Intel Arc Graphics]" -r08\n'
+    monkeypatch.setattr(setup.subprocess, "run", lambda *a, **kw: SimpleNamespace(stdout=out))
+    assert setup.pci_name(tmp_path) == "Intel Arc Graphics"
+
+
+def test_a_missing_level_zero_driver_names_the_package(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(setup, "LEVEL_ZERO_DIRS", (str(tmp_path / "lib"),))
+    monkeypatch.setattr(setup.shutil, "which", lambda name: name if name == "apt-get" else None)
+    s = make(tmp_path / "data")
+    monkeypatch.setattr(s, "_choose_gpu", lambda: (setup.Gpu("xpu", "Intel Arc A770", 0.0, "intel"), False))
+    s.detect()
+    assert "Install libze-intel-gpu1" in capsys.readouterr().out
+    (tmp_path / "lib").mkdir()
+    (tmp_path / "lib" / "libze_intel_gpu.so.1").write_bytes(b"")
+    s.detect()
+    assert "Level Zero" not in capsys.readouterr().out
+
+
+def test_intel_installs_the_xpu_build_and_applio_the_cpu_one(tmp_path, monkeypatch):
+    monkeypatch.setattr(setup, "lock_stamp", lambda env: "lock")
+    s = make(tmp_path / "data", plat="windows", gpu=setup.Gpu("xpu", "Intel(R) Arc(TM) B580 Graphics", 12.0, "intel"))
+    assert setup.TORCH_XPU_INDEX in s._torch_args()
+    commands = []
+    monkeypatch.setattr(s, "must", lambda command, *args, **kw: commands.append(command))
+    s._applio_install(tmp_path / "python", [])
+    assert commands[0][-2:] == ["--torch-backend", "cpu"]
+    assert "--excludes" in commands[0]
+    assert s._stamp_value("abc") == "abc cpu windows"
+
+
+def test_an_intel_gpu_torch_cannot_use_falls_back_to_the_cpu(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(setup, "lock_stamp", lambda env: "lock")
+    s = make(tmp_path / "data", gpu=setup.Gpu("xpu", "Intel Arc A770", 0.0, "intel"))
+    s.engine_python().parent.mkdir(parents=True)
+    s.engine_python().write_bytes(b"")
+    stamps = []
+    monkeypatch.setattr(s, "_venv_step", lambda label, venv, version, stamp, install, cwd: stamps.append(stamp))
+    monkeypatch.setattr(s, "nltk_data", lambda: None)
+    torch_says(monkeypatch, torch="2.11.0+xpu")
+    s.engine_env()
+    assert s.gpu == setup.Gpu("cpu")
+    assert [" xpu linux " in stamps[0], " cpu linux " in stamps[1]] == [True, True]
+    assert "set up for the CPU instead" in capsys.readouterr().out
+
+
+def test_an_intel_gpu_gets_its_memory_from_torch(tmp_path, monkeypatch):
+    s = make(tmp_path / "data", gpu=setup.Gpu("xpu", "Intel Arc Graphics", 0.0, "intel"))
+    s.engine_python().parent.mkdir(parents=True)
+    s.engine_python().write_bytes(b"")
+    monkeypatch.setattr(s, "_venv_step", lambda *args: None)
+    monkeypatch.setattr(s, "nltk_data", lambda: None)
+    torch_says(monkeypatch, torch="2.11.0+xpu", xpu=True, name="Intel(R) Arc(TM) Graphics", memory_gb=17.84)
+    s.engine_env()
+    assert (s.gpu.backend, s.gpu.vram_gb) == ("xpu", 17.8)
+
+
+@pytest.mark.parametrize(
+    ("backend", "info", "fine"),
+    [
+        ("cuda", {"cuda": True, "name": "NVIDIA GeForce RTX 4070"}, True),
+        ("cuda", {}, False),
+        ("rocm", {"cuda": True, "hip": False, "name": "AMD Radeon RX 7800 XT"}, False),
+        ("rocm", {"cuda": True, "hip": True, "name": "AMD Radeon RX 7800 XT"}, True),
+        ("xpu", {"xpu": True, "name": "Intel(R) Arc(TM) B580 Graphics"}, True),
+        ("xpu", {}, False),
+        ("mps", {"mps": True}, True),
+        ("cpu", {}, True),
+    ],
+)
+def test_the_torch_check_follows_the_backend(tmp_path, monkeypatch, backend, info, fine):
+    s = make(tmp_path / "data", gpu=setup.Gpu(backend))
+    py = tmp_path / "python"
+    py.write_bytes(b"")
+    torch_says(monkeypatch, **info)
+    assert (s._check_torch("Engine", py) == []) == fine
