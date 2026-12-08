@@ -146,6 +146,7 @@ one of the keys above as `reason` (the `failed` event at start, and every reques
 | `failed` | `{"reason","message"}` | instead of `ready` when the data folder cannot be used (`reason` as for a path in a request); the engine then exits with code 1 |
 | `models` | `{"tts":"ready|loading|paused|missing","rvc":"ready|loading|paused|missing"}` | every time a model state changes (start-up, training hand-over, reload) |
 | `voice.warm` | `{"id","ok":true,"elapsed_s","reference_language","rtf"?}` or `{"id","ok":false,"message"}` | a `voices.warm` finished (`reference_language`: see [Reference language](#reference-language)) |
+| `device.cpu_fallback` | `{"parts":["speech","voice_training"]}` | a part moved to the processor during this session; `parts` is the whole list, as in `hello`'s `device.cpu_fallback` (see [Intel GPUs](#intel-gpus-parts-on-the-processor)) |
 
 `paused` means the models were unloaded on purpose while a voice trains (the GPU and host RAM are handed to Applio); `tts.generate` and redub answer `not_ready` until both are `ready` again after `train.done`/`train.error`.
 A speech model that did not fit at start is left unloaded and loads with its next request; it says then whether it
@@ -188,6 +189,7 @@ backend = "cuda"   # cuda | rocm | xpu | mps | cpu (detected by setup): the PyTo
 vendor  = "nvidia" # nvidia | amd | intel | apple; absent for cpu
 name    = "NVIDIA GeForce RTX 4070" # with every GPU backend
 vram_gb = 12.0                      # with every GPU backend
+# cpu_fallback = ["voice_training"]  # parts on the processor although an Intel GPU was found (see below)
 
 [setup]
 runtime_version = 1 # tools/setup/runtime_version.txt at setup time (missing: 1). Read by the app only: when the
@@ -201,6 +203,10 @@ GPU paths treat `cuda`, `rocm` and `xpu` alike unless a section says otherwise. 
 `backend = "cuda"` and `vendor = "amd"` is read as `rocm`. With `rocm` the engine sets `MIOPEN_FIND_MODE=FAST` for
 its workers.
 
+`cpu_fallback` is written only when setup found an Intel GPU and something cannot use it: `["all"]` when the XPU build
+of PyTorch could not use the card (setup then sets up the `cpu` backend; its next run tries the card again), and
+`["voice_training"]` on `xpu` when Applio's patch did not apply (Applio then has the CPU build). Absent: nothing.
+
 `[python] omnivoice` (optional) runs the OmniVoice worker with another interpreter; by default it is the engine's. When
 `omnivoice_model` is absent the engine looks in `<runtime>/models/omnivoice` (next to the Applio folder) and reports
 `tts: missing` when nothing is there. Without `seed_vc` / `seed_vc_models` the engine looks in `<runtime>/seed-vc` and
@@ -209,6 +215,36 @@ stamp in the weights folder (`hello` -> `zero_shot_vc`). HolosTTS (the `ukrainia
 (without `holos_model` the engine looks in `<runtime>/models/holos`) and counts as installed only with its three weight
 files and setup's `.mimvox-setup-ok` stamp there. Runtimes of earlier versions had `engine` in `runtime/index-tts/.venv` and an
 `indextts` path; setup rewrites the file (the old `runtime/index-tts` is not used any more).
+
+## Intel GPUs: parts on the processor
+
+Nothing was tested on an Intel GPU before release, so on `xpu` every part that cannot use the card runs on the
+processor for the rest of the session instead of failing, and the engine says so (`device.cpu_fallback`). The reason
+(the exception text) is only in the engine log.
+- **Device errors.** `worker_kit.is_device_error`: an error whose text names the XPU or its runtime (`xpu`, `sycl`,
+  `level zero`, `ur_result`, `pi_error`, `native api`, `onednn`, `fp64`, ...) and is not running out of memory. Out of
+  memory keeps its own handling (`no_memory`, the CPU fallback for lack of room).
+- **RVC (`voice_training`).** When the RVC worker first starts in a session on `xpu`, it runs a probe (`probe {}` ->
+  `{"device","problem"}`): a conv1d, a conv2d, a bidirectional GRU like RMVPE's, `torch.stft` and one backward step on
+  tiny tensors, on `xpu` and on the CPU; a non-finite or different result (beyond 1e-2) or any exception fails it.
+  A failed probe, a worker that is not on `xpu` after all, or a conversion that fails with a device error moves RVC to
+  the processor: the worker starts again with `MIMVOX_RVC_DEVICE=cpu` (Applio's patch then picks the CPU) and the
+  conversion is tried again. A training runs the probe first (in the RVC worker, which it then stops), and every
+  Applio step of a training on the processor gets `MIMVOX_RVC_DEVICE=cpu`, with the CPU's first batch (4, no cache in
+  the GPU). A training step that fails with a device error on `xpu`, or a feature extraction whose output names one,
+  moves RVC to the processor and runs that step again there; the training goes on from its last checkpoint.
+- **Speech models (`speech`).** OmniVoice, HolosTTS, VoxCPM2 and Chatterbox: when loading or a request fails on `xpu`
+  with a device error, that model runs on the processor for the session (its worker starts again with `--device cpu`)
+  and the request is tried again; models that start later in the session start on the processor too.
+- **HolosTTS.** Its decoder accumulates the phase in float64 (except on MPS), which Arc cards have no hardware for. On
+  `xpu` its worker gets `IGC_EnableDPEmulation=1` and `OverrideDefaultFP64Settings=1` (the driver's float64
+  emulation): only that one cumulative sum per chunk is float64, so the emulation costs little and keeps HolosTTS on the
+  card. A driver that ignores them fails with a device error, which the rule above turns into HolosTTS on the processor.
+- **The app** shows a notice while `device.cpu_fallback` is not empty: "The check of your Intel graphics card failed,
+  so voice training runs on the processor and is much slower. Please let the developer know in issue #233." (speech,
+  both parts, or Mimvox as a whole for `all`), with a "Report the problem" button that opens
+  https://github.com/tarpetos/mimvox/issues/233. Train's time estimate is the CPU's when `voice_training` or `all` is
+  in the list.
 
 ## Where the data directory is
 
@@ -346,7 +382,8 @@ letters, Latin accents dropped (`Zoë` -> `zoe`, `ß` -> `ss`); a name with noth
 ## Methods
 
 ### `hello` -> engine info
-`{}` -> `{"version":"0.1.0","device":{"backend":"cuda|rocm|xpu|mps|cpu","name":"NVIDIA GeForce RTX 4070","vram_gb":12.0,"vendor":"nvidia"},
+`{}` -> `{"version":"0.1.0","device":{"backend":"cuda|rocm|xpu|mps|cpu","name":"NVIDIA GeForce RTX 4070","vram_gb":12.0,"vendor":"nvidia",
+"cpu_fallback":[]},
 "models":{"tts":"ready|loading|paused|missing","rvc":"ready|loading|paused|missing"},
 "languages":[{"code":"en","name":"English","native":"English","common":true},{"code":"uk","name":"Ukrainian",
 "native":"Українська","common":true},...],"translators":["nllb-1.3b","nllb-600m"],"zero_shot_vc":true,
@@ -364,6 +401,10 @@ letters, Latin accents dropped (`Zoë` -> `zoe`, `ß` -> `ss`); a name with noth
   (`"AMD GPU"` when it is missing) and `xpu` (`"Intel GPU"`), `"Apple Silicon GPU"` for MPS and `"CPU"` for CPU.
   `vram_gb` is the total VRAM rounded to 0.1 (`nvidia-smi` for `cuda`, runtime.toml for `rocm` and `xpu`) and is
   `0.0` for MPS and CPU.
+- `device.cpu_fallback`: the parts that run on the processor although an Intel GPU was found, `[]` otherwise: `all`
+  (setup put the whole runtime on the CPU), `speech` (the voice-cloning models) and `voice_training` (Applio: training
+  and the trained voices' conversion). It starts with runtime.toml's `cpu_fallback` and grows during the session; each
+  change is sent as a `device.cpu_fallback` event. See [Intel GPUs](#intel-gpus-parts-on-the-processor).
 - `models`: `loading` until the model is loaded, `missing` when it could not be loaded. The `models` event says `ready` only after the warm-up (none
   on the CPU); a request sent during the warm-up is accepted and waits behind it (a few seconds on a GPU).
 - `translators`: the Redub translation models installed, best first: `nllb-1.3b` (NLLB-200 distilled 1.3B, "better")
