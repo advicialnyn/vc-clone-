@@ -106,12 +106,16 @@ BIN_NAME = "mimvox"
 # Pinned upstream revisions: bump deliberately.
 APPLIO_URL = "https://github.com/IAHispano/Applio.git"
 APPLIO_COMMIT = "6d5d9511b7e719b1f613362bc767e841ad72fa72"
+# Made against APPLIO_COMMIT: Applio picks CUDA, MPS or the CPU itself, and this adds Intel GPUs (XPU).
+APPLIO_XPU_PATCH = Path(__file__).with_name("patches") / "applio-xpu.patch"
+APPLIO_PATCHED = ".mimvox-xpu.patch"  # in the Applio folder: a copy of the patch applied there
 TORCH_CUDA_INDEX = "https://download.pytorch.org/whl/cu128"
 TORCH_ROCM_INDEX = "https://download.pytorch.org/whl/rocm7.2"
 GPU_BACKENDS = ("cuda", "rocm", "xpu")
 TORCH_XPU_INDEX = "https://download.pytorch.org/whl/xpu"
 DISPLAY_CLASS = r"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}"
 ADAPTER_MEMORY = ("HardwareInformation.qwMemorySize", "HardwareInformation.MemorySize")
+REPORT_URL = "https://github.com/tarpetos/mimvox/issues"
 AMD_PCI_VENDOR = "0x1002"
 INTEL_PCI_VENDOR = "0x8086"
 DRM = Path("/sys/class/drm")
@@ -875,11 +879,14 @@ def previous_components(data_dir: Path) -> set[str] | None:
 
 
 def recorded_gpu(data_dir: Path) -> Gpu | None:
-    """runtime.toml ``[device]`` of an earlier run; None before there was one."""
+    """runtime.toml ``[device]`` of an earlier run; None before there was one, and when PyTorch could not use the
+    Intel GPU then (``cpu_fallback`` ``all``), so that it is tried again."""
     import tomllib
 
     try:
         device = tomllib.loads((data_dir / "runtime.toml").read_text(encoding="utf-8")).get("device", {})
+        if "all" in device.get("cpu_fallback", []):
+            return None
         backend, vendor = str(device["backend"]).lower(), str(device.get("vendor", "")).lower()
         if backend == "cuda" and vendor == "amd":  # runtime_version 6 and older
             backend = "rocm"
@@ -1153,6 +1160,7 @@ class Setup:
     assume_yes: bool = False
     force: bool = False
     gpu: Gpu = field(default_factory=lambda: Gpu("cpu"))
+    xpu_unusable: bool = False  # an Intel GPU was found, but its PyTorch build could not use it
     uv_path: str = ""
     components: set[str] = field(default_factory=lambda: set(COMPONENTS))
 
@@ -2038,12 +2046,56 @@ class Setup:
         return venv_dir / ".mimvox-setup-ok"
 
     @property
+    def applio_on_xpu(self) -> bool:
+        """The XPU patch (:meth:`patch_applio`) is applied to the Applio folder."""
+        applied = self.applio / APPLIO_PATCHED
+        return self.gpu.backend == "xpu" and applied.is_file() and applied.read_bytes() == APPLIO_XPU_PATCH.read_bytes()
+
+    @property
     def applio_backend(self) -> str:
-        """Applio picks CUDA, MPS or the CPU by itself: on an Intel GPU it trains on the CPU."""
-        return "cpu" if self.gpu.backend == "xpu" else self.gpu.backend
+        """On an Intel GPU Applio uses the card only with its XPU patch, else it trains on the CPU."""
+        if self.gpu.backend == "xpu":
+            return "xpu" if self.applio_on_xpu else "cpu"
+        return self.gpu.backend
+
+    def _git_apply(self, patch: Path, *flags: str) -> bool:
+        return self.quiet(self.git("apply", *flags, patch), cwd=self.applio) == 0
+
+    def patch_applio(self) -> None:
+        """Applies the XPU patch on an Intel GPU and takes back one applied before otherwise. A patch that does not
+        apply leaves Applio on the CPU, and runtime.toml records that (``cpu_fallback``)."""
+        applied = self.applio / APPLIO_PATCHED
+        want = self.gpu.backend == "xpu"
+        if applied.is_file():
+            current = want and applied.read_bytes() == APPLIO_XPU_PATCH.read_bytes()
+            if current and self._git_apply(applied, "--check", "--reverse"):
+                say("Applio: Intel GPU patch applied.")
+                return
+            if not current and self._git_apply(applied, "--check", "--reverse"):
+                self.must(self.git("apply", "--reverse", applied), "Taking back the Applio patch", cwd=self.applio)
+            applied.unlink()
+        if not want:
+            return
+        if shutil.which("git") and self._git_apply(APPLIO_XPU_PATCH, "--check"):
+            self.must(self.git("apply", APPLIO_XPU_PATCH), "Patching Applio for Intel GPUs", cwd=self.applio)
+            shutil.copyfile(APPLIO_XPU_PATCH, applied)
+            say("Applio: patched to train on the Intel GPU.")
+        else:
+            warn(
+                "Applio could not be patched for Intel GPUs, so voice training runs on the CPU (much slower); "
+                f"please report it at {REPORT_URL}/233."
+            )
+
+    def cpu_fallback(self) -> list[str]:
+        """What runs on the CPU although an Intel GPU was found: ``all`` when PyTorch could not use it at all."""
+        if self.xpu_unusable:
+            return ["all"]
+        training = "training" in self.components and self.rvc_python().exists()
+        return ["voice_training"] if self.gpu.backend == "xpu" and training and not self.applio_on_xpu else []
 
     def _stamp_value(self, commit: str) -> str:
-        return f"{commit} {self.applio_backend} {self.plat}"
+        patch = f" patch {hashlib.sha256(APPLIO_XPU_PATCH.read_bytes()).hexdigest()[:12]}" if self.applio_on_xpu else ""
+        return f"{commit} {self.applio_backend} {self.plat}{patch}"
 
     def _build_note(self, backend: str | None = None) -> str:
         notes = {
@@ -2277,6 +2329,7 @@ class Setup:
         return True
 
     def applio_venv(self) -> None:
+        self.patch_applio()
         self._venv_step(
             "Applio environment",
             self.applio / ".venv",
@@ -2675,6 +2728,7 @@ class Setup:
                     "the CPU instead."
                 )
                 self.gpu = Gpu("cpu")
+                self.xpu_unusable = True
                 self.engine_env()
                 return
         self.nltk_data()
@@ -2964,6 +3018,8 @@ class Setup:
             text += f'vendor = "{self.gpu.vendor}"\n'
         if self.gpu.backend in GPU_BACKENDS:
             text += f"name = {toml_str(self.gpu.name)}\nvram_gb = {self.gpu.vram_gb}\n"
+        if fallback := self.cpu_fallback():
+            text += f"cpu_fallback = [{', '.join(toml_str(part) for part in fallback)}]\n"
         # What this runtime was set up for: the app asks for setup again when it needs a newer one.
         chosen = ", ".join(f'"{c}"' for c in COMPONENTS if c in self.components)
         text += f"\n[setup]\nruntime_version = {runtime_version()}\ncomponents = [{chosen}]\n"

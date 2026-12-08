@@ -1790,3 +1790,156 @@ def test_backend_flag_for_a_build_the_platform_has_not_is_refused(monkeypatch, p
     monkeypatch.setattr(setup, "host_platform", lambda: plat)
     with pytest.raises(setup.SetupError):
         setup.build_setup(setup.parse_args(["--backend", backend]))
+
+
+APPLIO_PATCH_FILES = {
+    "rvc/configs/config.py": 4,
+    "rvc/infer/infer.py": 2,
+    "rvc/infer/pipeline.py": 1,
+    "rvc/train/extract/extract.py": 2,
+    "rvc/train/train.py": 11,
+}
+
+
+def test_the_applio_patch_parses_and_touches_only_its_files():
+    text = setup.APPLIO_XPU_PATCH.read_text(encoding="utf-8")
+    assert "\r" not in text
+    hunks: dict[str, int] = {}
+    current = ""
+    for line in text.splitlines():
+        if line.startswith("+++ b/"):
+            current = line.removeprefix("+++ b/")
+        elif line.startswith("@@ "):
+            hunks[current] = hunks.get(current, 0) + 1
+    assert hunks == APPLIO_PATCH_FILES
+    if shutil.which("git"):
+        done = subprocess.run(
+            ["git", "apply", "--numstat", str(setup.APPLIO_XPU_PATCH)], capture_output=True, text=True, check=False
+        )
+        assert done.returncode == 0, done.stderr
+        assert sorted(line.split("\t")[2] for line in done.stdout.splitlines()) == sorted(APPLIO_PATCH_FILES)
+
+
+@pytest.mark.skipif(not os.environ.get("MIMVOX_APPLIO_CHECKOUT"), reason="no Applio checkout at the pinned commit")
+def test_the_applio_patch_applies_to_the_pinned_commit():
+    checkout = Path(os.environ["MIMVOX_APPLIO_CHECKOUT"])
+    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=checkout, capture_output=True, text=True, check=True)
+    assert head.stdout.strip() == setup.APPLIO_COMMIT
+    done = subprocess.run(
+        ["git", "apply", "--check", str(setup.APPLIO_XPU_PATCH)],
+        cwd=checkout,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert done.returncode == 0, done.stderr
+
+
+def patched_xpu_available() -> str:
+    """``xpu_available`` exactly as the patch adds it to Applio's config.py."""
+    lines = setup.APPLIO_XPU_PATCH.read_text(encoding="utf-8").splitlines()
+    start = lines.index("+def xpu_available():")
+    body = []
+    for line in lines[start:]:
+        if line == "+":
+            break
+        body.append(line[1:])
+    return "\n".join(body)
+
+
+@pytest.mark.parametrize(
+    ("xpu", "env", "picked"),
+    [(True, None, True), (True, "cpu", False), (True, "CPU", False), (True, "xpu", True), (False, None, False)],
+)
+def test_applio_takes_the_intel_gpu_unless_told_to_use_the_cpu(monkeypatch, xpu, env, picked):
+    if env is None:
+        monkeypatch.delenv("MIMVOX_RVC_DEVICE", raising=False)
+    else:
+        monkeypatch.setenv("MIMVOX_RVC_DEVICE", env)
+    torch = SimpleNamespace(xpu=SimpleNamespace(is_available=lambda: xpu))
+    scope = {"os": os, "torch": torch}
+    exec(patched_xpu_available(), scope)
+    assert scope["xpu_available"]() is picked
+    del torch.xpu
+    assert scope["xpu_available"]() is False
+
+
+@pytest.fixture
+def tiny_applio(tmp_path, monkeypatch):
+    """An Applio folder of one file and a patch for it, so ``git apply`` runs for real."""
+    if not shutil.which("git"):
+        pytest.skip("git is not installed")
+    s = make(tmp_path / "data", gpu=setup.Gpu("xpu", "Intel Arc A770", 16.0, "intel"))
+    s.applio.mkdir(parents=True)
+    (s.applio / "config.py").write_text('device = "cpu"\n', encoding="utf-8")
+    patch = tmp_path / "applio-xpu.patch"
+    patch.write_text(
+        '--- a/config.py\n+++ b/config.py\n@@ -1 +1 @@\n-device = "cpu"\n+device = "xpu"\n', encoding="utf-8"
+    )
+    monkeypatch.setattr(setup, "APPLIO_XPU_PATCH", patch)
+    return s
+
+
+def test_applio_is_patched_on_an_intel_gpu_and_gets_the_xpu_build(tiny_applio, monkeypatch):
+    s = tiny_applio
+    monkeypatch.setattr(setup, "lock_stamp", lambda env: "lock")
+    s.patch_applio()
+    assert (s.applio / "config.py").read_text(encoding="utf-8") == 'device = "xpu"\n'
+    assert s.applio_backend == "xpu"
+    assert s._stamp_value("abc").startswith("abc xpu linux patch ")
+    s.patch_applio()
+    assert (s.applio / "config.py").read_text(encoding="utf-8") == 'device = "xpu"\n'
+    commands = []
+    monkeypatch.setattr(s, "must", lambda command, *args, **kw: commands.append(command))
+    s._applio_install(s.applio / "python", [])
+    assert setup.TORCH_XPU_INDEX in commands[0]
+
+
+def test_the_applio_patch_is_taken_back_when_the_runtime_leaves_the_intel_gpu(tiny_applio):
+    s = tiny_applio
+    s.patch_applio()
+    s.gpu = setup.Gpu("cpu")
+    s.patch_applio()
+    assert (s.applio / "config.py").read_text(encoding="utf-8") == 'device = "cpu"\n'
+    assert not (s.applio / setup.APPLIO_PATCHED).exists()
+    assert s.applio_backend == "cpu"
+
+
+def test_an_applio_patch_that_does_not_apply_leaves_training_on_the_cpu(tiny_applio, capsys):
+    s = tiny_applio
+    (s.applio / "config.py").write_text('device = "mps"\n', encoding="utf-8")
+    s.patch_applio()
+    assert "voice training runs on the CPU" in capsys.readouterr().out
+    assert s.applio_backend == "cpu"
+    assert s._stamp_value("abc") == "abc cpu linux"
+    s.components = {"speech", "training"}
+    for py in (s.engine_python(), s.rvc_python()):
+        py.parent.mkdir(parents=True, exist_ok=True)
+        py.write_bytes(b"")
+    s.write_runtime_toml()
+    assert 'cpu_fallback = ["voice_training"]' in s.runtime_toml.read_text(encoding="utf-8")
+    assert setup.recorded_gpu(s.data_dir) == s.gpu
+
+
+def test_runtime_toml_says_when_pytorch_could_not_use_the_intel_gpu(tmp_path, monkeypatch):
+    monkeypatch.setattr(setup, "lock_stamp", lambda env: "lock")
+    s = make(tmp_path / "data", gpu=setup.Gpu("xpu", "Intel Arc A770", 0.0, "intel"))
+    s.engine_python().parent.mkdir(parents=True)
+    s.engine_python().write_bytes(b"")
+    monkeypatch.setattr(s, "_venv_step", lambda *args: None)
+    monkeypatch.setattr(s, "nltk_data", lambda: None)
+    torch_says(monkeypatch, torch="2.11.0+xpu")
+    s.engine_env()
+    s.write_runtime_toml()
+    device = s.runtime_toml.read_text(encoding="utf-8").split("[device]")[1].split("[setup]")[0]
+    assert 'backend = "cpu"' in device
+    assert 'cpu_fallback = ["all"]' in device
+    assert setup.recorded_gpu(s.data_dir) is None
+
+
+def test_runtime_toml_has_no_cpu_fallback_when_everything_uses_the_gpu(tmp_path):
+    s = make(tmp_path / "data", gpu=setup.Gpu("xpu", "Intel Arc A770", 16.0, "intel"))
+    s.engine_python().parent.mkdir(parents=True)
+    s.engine_python().write_bytes(b"")
+    s.write_runtime_toml()
+    assert "cpu_fallback" not in s.runtime_toml.read_text(encoding="utf-8")

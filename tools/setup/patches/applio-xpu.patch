@@ -1,0 +1,237 @@
+diff --git a/rvc/configs/config.py b/rvc/configs/config.py
+index d9faaa2..a4d1f74 100644
+--- a/rvc/configs/config.py
++++ b/rvc/configs/config.py
+@@ -15,6 +15,15 @@ version_config_paths = [
+ ]
+ 
+ 
++def xpu_available():
++    """An Intel GPU (PyTorch XPU), unless MIMVOX_RVC_DEVICE=cpu keeps Applio on the processor."""
++    return (
++        os.environ.get("MIMVOX_RVC_DEVICE", "").lower() != "cpu"
++        and hasattr(torch, "xpu")
++        and torch.xpu.is_available()
++    )
++
++
+ def singleton(cls):
+     instances = {}
+ 
+@@ -32,11 +41,15 @@ class Config:
+         self.device = (
+             "cuda:0"
+             if torch.cuda.is_available()
++            else "xpu:0"
++            if xpu_available()
+             else ("mps" if torch.backends.mps.is_available() else "cpu")
+         )
+         self.gpu_name = (
+             torch.cuda.get_device_name(int(self.device.split(":")[-1]))
+             if self.device.startswith("cuda")
++            else torch.xpu.get_device_name(0)
++            if self.device.startswith("xpu")
+             else "Apple Silicon GPU (MPS)" if self.device == "mps" else None
+         )
+         self.json_config = self.load_config_json()
+@@ -54,6 +67,8 @@ class Config:
+     def device_config(self):
+         if self.device.startswith("cuda"):
+             self.set_cuda_config()
++        elif self.device.startswith("xpu"):
++            self.set_xpu_config()
+         elif self.device != "mps":
+             self.device = "cpu"
+ 
+@@ -68,6 +83,10 @@ class Config:
+ 
+         return x_pad, x_query, x_center, x_max
+ 
++    def set_xpu_config(self):
++        self.gpu_name = torch.xpu.get_device_name(0)
++        self.gpu_mem = torch.xpu.get_device_properties(0).total_memory // (1024**3)
++
+     def set_cuda_config(self):
+         i_device = int(self.device.split(":")[-1])
+         self.gpu_name = torch.cuda.get_device_name(i_device)
+diff --git a/rvc/infer/infer.py b/rvc/infer/infer.py
+index b1470dd..d90733f 100644
+--- a/rvc/infer/infer.py
++++ b/rvc/infer/infer.py
+@@ -378,6 +378,8 @@ class VoiceConverter:
+             self.cleanup_model()
+             if torch.cuda.is_available():
+                 torch.cuda.empty_cache()
++            elif str(self.config.device).startswith("xpu"):
++                torch.xpu.empty_cache()
+             if not weight_root:
+                 return
+ 
+@@ -453,6 +455,8 @@ class VoiceConverter:
+         self._onnx_request = self._onnx_precision = None
+         if torch.cuda.is_available():
+             torch.cuda.empty_cache()
++        elif str(self.config.device).startswith("xpu"):
++            torch.xpu.empty_cache()
+ 
+     def load_model(self, weight_root):
+         """
+diff --git a/rvc/infer/pipeline.py b/rvc/infer/pipeline.py
+index 0be025f..1b45e91 100644
+--- a/rvc/infer/pipeline.py
++++ b/rvc/infer/pipeline.py
+@@ -584,4 +584,6 @@ class Pipeline:
+         del sid
+         if torch.cuda.is_available():
+             torch.cuda.empty_cache()
++        elif str(self.device).startswith("xpu"):
++            torch.xpu.empty_cache()
+         return audio_opt
+diff --git a/rvc/train/extract/extract.py b/rvc/train/extract/extract.py
+index d40ebb6..85dbecd 100644
+--- a/rvc/train/extract/extract.py
++++ b/rvc/train/extract/extract.py
+@@ -23,7 +23,7 @@ sys.path.append(os.path.join(now_dir))
+ 
+ # Zluda hijack
+ import rvc.lib.zluda
+-from rvc.configs.config import Config
++from rvc.configs.config import Config, xpu_available
+ from rvc.lib.predictors.f0 import CREPE, FCPE, RMVPE, SWIFT, load_high_register_settings
+ from rvc.lib.utils import load_audio, load_embedding
+ from rvc.train.extract.preparing_files import generate_config, generate_filelist
+@@ -367,6 +367,8 @@ if __name__ == "__main__":
+         devices = ["cpu"]
+     elif torch.cuda.is_available():
+         devices = [f"cuda:{idx}" for idx in gpus.split("-")]
++    elif xpu_available():
++        devices = ["xpu:0"]
+     elif torch.backends.mps.is_available():
+         devices = ["mps"]
+     else:
+diff --git a/rvc/train/train.py b/rvc/train/train.py
+index 8b80d4a..849bdcb 100644
+--- a/rvc/train/train.py
++++ b/rvc/train/train.py
+@@ -50,6 +50,7 @@ from rvc.train.utils import (
+ import rvc.lib.zluda
+ from rvc.lib.algorithm import commons
+ from rvc.lib.user_config import load_config, get_logs_dir
++from rvc.configs.config import xpu_available
+ from rvc.train.process.extract_model import extract_model
+ 
+ # Parse command line arguments
+@@ -216,6 +217,11 @@ def main():
+         device = torch.device("cuda")
+         gpus = [int(item) for item in gpus.split("-")]
+         n_gpus = len(gpus)
++    elif gpus != "-" and xpu_available():
++        device = torch.device("xpu")
++        gpus = [0]
++        n_gpus = 1
++        print("Training on an Intel GPU (XPU, FP32).")
+     elif gpus != "-" and torch.backends.mps.is_available():
+         device = torch.device("mps")
+         gpus = [0]
+@@ -371,6 +377,8 @@ def run(
+         ):
+             torch.backends.cudnn.enabled = False
+             torch.backends.cudnn.benchmark = False
++    elif device.type == "xpu":
++        torch.xpu.set_device(device_id)
+ 
+     # Create datasets and dataloaders
+     from data_utils import (
+@@ -639,6 +647,13 @@ def run(
+         scheduler_d.step()
+ 
+ 
++def empty_cache(device):
++    if device.type == "xpu":
++        torch.xpu.empty_cache()
++    else:
++        torch.cuda.empty_cache()
++
++
+ def train_and_evaluate(
+     rank,
+     epoch,
+@@ -689,14 +704,22 @@ def train_and_evaluate(
+     use_amp = device.type == "cuda" and (
+         train_dtype == torch.bfloat16 or train_dtype == torch.float16
+     )
++    amp_device = "xpu" if device.type == "xpu" else "cuda"
+ 
+     # Data caching
+-    if device.type == "cuda" and cache_data_in_gpu:
++    if device.type in ("cuda", "xpu") and cache_data_in_gpu:
+         data_iterator = cache
+         if cache == []:
+             for batch_idx, info in enumerate(train_loader):
+                 # phone, phone_lengths, pitch, pitchf, spec, spec_lengths, wave, wave_lengths, sid
+-                info = [tensor.cuda(device_id, non_blocking=True) for tensor in info]
++                info = [
++                    (
++                        tensor.cuda(device_id, non_blocking=True)
++                        if device.type == "cuda"
++                        else tensor.to(device)
++                    )
++                    for tensor in info
++                ]
+                 cache.append((batch_idx, info))
+         else:
+             shuffle(cache)
+@@ -737,7 +760,7 @@ def train_and_evaluate(
+             ) = info
+ 
+             with torch.amp.autocast(
+-                device_type="cuda", enabled=use_amp, dtype=train_dtype
++                device_type=amp_device, enabled=use_amp, dtype=train_dtype
+             ):
+                 # Forward pass
+                 model_output = net_g(
+@@ -756,7 +779,7 @@ def train_and_evaluate(
+                     )
+             for _ in range(d_step_per_g_step):  # default x1
+                 with torch.amp.autocast(
+-                    device_type="cuda", enabled=use_amp, dtype=train_dtype
++                    device_type=amp_device, enabled=use_amp, dtype=train_dtype
+                 ):
+                     y_d_hat_r, y_d_hat_g, _, _ = net_d(wave, y_hat.detach())
+                 loss_disc, _, _ = discriminator_loss(y_d_hat_r, y_d_hat_g)
+@@ -775,7 +798,7 @@ def train_and_evaluate(
+             net_d.requires_grad_(False)
+ 
+             with torch.amp.autocast(
+-                device_type="cuda", enabled=use_amp, dtype=train_dtype
++                device_type=amp_device, enabled=use_amp, dtype=train_dtype
+             ):
+                 # Generator backward and update
+                 _, y_d_hat_g, fmap_r, fmap_g = net_d(wave, y_hat)
+@@ -882,7 +905,7 @@ def train_and_evaluate(
+         # end of batch train
+     # end of tqdm
+     with torch.no_grad():
+-        torch.cuda.empty_cache()
++        empty_cache(device)
+ 
+     # Logging and checkpointing
+     if rank == 0:
+@@ -939,7 +962,7 @@ def train_and_evaluate(
+ 
+         if epoch % save_every_epoch == 0:
+             with torch.amp.autocast(
+-                device_type="cuda", enabled=use_amp, dtype=train_dtype
++                device_type=amp_device, enabled=use_amp, dtype=train_dtype
+             ):
+                 with torch.no_grad():
+                     if hasattr(net_g, "module"):
+@@ -1059,7 +1082,7 @@ def train_and_evaluate(
+             os._exit(0)
+ 
+         with torch.no_grad():
+-            torch.cuda.empty_cache()
++            empty_cache(device)
+ 
+ 
+ if __name__ == "__main__":
