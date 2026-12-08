@@ -34,6 +34,15 @@ setup = _load("mimvox_setup", "setup.py")
 move_runtime = _load("move_runtime", "move_runtime.py")
 
 
+@pytest.fixture(autouse=True)
+def own_user_folders(tmp_path, monkeypatch):
+    """No test reads or writes the real location.toml or data folder."""
+    for name in ("XDG_CONFIG_HOME", "XDG_DATA_HOME", "LOCALAPPDATA"):
+        monkeypatch.setenv(name, str(tmp_path / "user" / name))
+    monkeypatch.delenv(setup.DATA_ENV, raising=False)
+    monkeypatch.setattr(setup, "location_file", lambda plat: tmp_path / "config" / "location.toml")
+
+
 def make(data_dir, plat="linux", **kw):
     return setup.Setup(root=data_dir.parent / "repo", plat=plat, arch="x86_64", data_dir=data_dir, uv_path="uv", **kw)
 
@@ -109,6 +118,58 @@ def test_a_new_install_uses_the_gpu(tmp_path, nvidia):
 def test_cpu_and_gpu_flags_exclude_each_other():
     with pytest.raises(SystemExit):
         setup.parse_args(["--cpu", "--gpu"])
+
+
+def test_an_amd_runtime_of_an_older_setup_is_read_as_rocm(tmp_path):
+    data = tmp_path / "data"
+    data.mkdir()
+    (data / "runtime.toml").write_text(
+        '[device]\nbackend = "cuda"\nvendor = "amd"\nname = "AMD Radeon RX 7900 XTX"\nvram_gb = 24.0\n', "utf-8"
+    )
+    assert setup.recorded_gpu(data) == setup.Gpu("rocm", "AMD Radeon RX 7900 XTX", 24.0, "amd")
+
+
+@pytest.mark.parametrize(
+    "gpu",
+    [
+        setup.Gpu("cuda", "GeForce RTX 4070", 12.0, "nvidia"),
+        setup.Gpu("rocm", "AMD Radeon RX 7900 XTX", 24.0, "amd"),
+        setup.Gpu("mps", vendor="apple"),
+        setup.Gpu("cpu"),
+    ],
+)
+def test_runtime_toml_records_the_backend_and_reads_it_back(tmp_path, gpu):
+    s = make(tmp_path / "data", gpu=gpu)
+    s.engine_python().parent.mkdir(parents=True)
+    s.engine_python().write_bytes(b"")
+    s.write_runtime_toml()
+    device = s.runtime_toml.read_text(encoding="utf-8").split("[device]")[1].split("[setup]")[0]
+    assert f'backend = "{gpu.backend}"' in device
+    assert ("vendor" in device) == (gpu.backend != "cpu")
+    assert ("vram_gb" in device) == (gpu.backend in ("cuda", "rocm"))
+    assert setup.recorded_gpu(s.data_dir) == gpu
+
+
+@pytest.mark.parametrize(("gpu", "build"), [(setup.Gpu("cuda", vendor="nvidia"), "cuda"), (setup.Gpu("rocm"), "rocm")])
+def test_nvidia_and_linux_amd_venvs_keep_their_stamps(tmp_path, monkeypatch, gpu, build):
+    monkeypatch.setattr(setup, "lock_stamp", lambda env: "lock")
+    s = make(tmp_path / "data", gpu=gpu)
+    assert s._stamp_value("abc") == f"abc {build} linux"
+    assert s._build_note().startswith(build.upper() if build == "cuda" else "ROCm")
+    seen = []
+    monkeypatch.setattr(s, "_venv_step", lambda label, venv, version, stamp, install, cwd: seen.append(stamp))
+    monkeypatch.setattr(s, "nltk_data", lambda: None)
+    s.engine_env()
+    s.holos_env()
+    s.clone_env("voxcpm")
+    assert all(stamp.endswith(f" {build} linux lock") for stamp in seen)
+
+
+@pytest.mark.parametrize(("backend", "offered"), [("cuda", True), ("rocm", True), ("mps", False), ("cpu", False)])
+def test_better_translation_comes_with_a_gpu(tmp_path, backend, offered):
+    s = make(tmp_path / "data", gpu=setup.Gpu(backend))
+    s.resolve_components(setup.parse_args([]))
+    assert ("better_translation" in s.components) == offered
 
 
 def test_quick_check_of_a_speech_only_runtime(tmp_path, interpreters):

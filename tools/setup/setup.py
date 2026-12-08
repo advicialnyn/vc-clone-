@@ -108,6 +108,7 @@ APPLIO_URL = "https://github.com/IAHispano/Applio.git"
 APPLIO_COMMIT = "6d5d9511b7e719b1f613362bc767e841ad72fa72"
 TORCH_CUDA_INDEX = "https://download.pytorch.org/whl/cu128"
 TORCH_ROCM_INDEX = "https://download.pytorch.org/whl/rocm7.2"
+GPU_BACKENDS = ("cuda", "rocm")
 AMD_PCI_VENDOR = "0x1002"
 # Integrated Radeon GPUs report a small VRAM carve-out; below this the card is not used.
 AMD_MIN_VRAM_GB = 4.0
@@ -846,10 +847,10 @@ def recorded_gpu(data_dir: Path) -> Gpu | None:
 
     try:
         device = tomllib.loads((data_dir / "runtime.toml").read_text(encoding="utf-8")).get("device", {})
-        backend = str(device["backend"]).lower()
-        return Gpu(
-            backend, str(device.get("name", "")), float(device.get("vram_gb", 0.0)), str(device.get("vendor", ""))
-        )
+        backend, vendor = str(device["backend"]).lower(), str(device.get("vendor", "")).lower()
+        if backend == "cuda" and vendor == "amd":  # runtime_version 6 and older
+            backend = "rocm"
+        return Gpu(backend, str(device.get("name", "")), float(device.get("vram_gb", 0.0)), vendor)
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return None
 
@@ -966,14 +967,10 @@ def toml_str(value: object) -> str:
 
 @dataclass
 class Gpu:
-    backend: str  # cuda | mps | cpu; an AMD GPU is "cuda" too, because ROCm torch uses the torch.cuda API
+    backend: str  # the torch build: cuda | rocm | mps | cpu
     name: str = ""
     vram_gb: float = 0.0
-    vendor: str = ""  # nvidia | amd, for a cuda backend
-
-    @property
-    def build(self) -> str:
-        return "rocm" if self.vendor == "amd" else self.backend
+    vendor: str = ""  # nvidia | amd | apple; none for the CPU
 
 
 def amd_gpu() -> Gpu | None:
@@ -990,7 +987,7 @@ def amd_gpu() -> Gpu | None:
             best = (vram, dev)
     if best is None:
         return None
-    return Gpu("cuda", amd_gpu_name(best[1]), round(best[0], 1), "amd")
+    return Gpu("rocm", amd_gpu_name(best[1]), round(best[0], 1), "amd")
 
 
 def amd_gpu_name(dev: Path) -> str:
@@ -1102,7 +1099,7 @@ class Setup:
         return venv_python(self.applio / ".venv", self.plat)
 
     def step_gb(self, step: str) -> float:
-        big = self.gpu.backend == "cuda"
+        big = self.gpu.backend in GPU_BACKENDS
         sizes = {
             "toolchain": 0.5,
             "applio_source": 0.1,
@@ -1306,7 +1303,7 @@ class Setup:
     def detect(self) -> None:
         say(f"Platform: {self.plat} {self.arch} ({platform.platform()})")
         self.gpu, cpu_chosen = self._choose_gpu()
-        if self.gpu.build == "rocm":
+        if self.gpu.backend == "rocm":
             say(f"GPU backend: rocm ({self.gpu.name}, {self.gpu.vram_gb:.0f} GB; AMD support is new, see the README)")
             if not os.access("/dev/kfd", os.R_OK | os.W_OK):
                 warn(
@@ -1349,23 +1346,23 @@ class Setup:
             return Gpu("cpu"), True
         found = self._detect_gpu()
         recorded = None if self.force_gpu else recorded_gpu(self.data_dir)
-        if recorded is None or recorded.build == found.build:
+        if recorded is None or recorded.backend == found.backend:
             return found, False
         if found.backend == "cpu":
             say(
-                f"Keeping the {recorded.build} backend this runtime was set up for, although no GPU was found now "
+                f"Keeping the {recorded.backend} backend this runtime was set up for, although no GPU was found now "
                 "(--cpu switches to the CPU)."
             )
         else:
             say(
-                f"Keeping the {recorded.build} backend this runtime was set up for ({found.name or found.build} found; "
-                "--gpu switches to it)."
+                f"Keeping the {recorded.backend} backend this runtime was set up for "
+                f"({found.name or found.backend} found; --gpu switches to it)."
             )
         return recorded, recorded.backend == "cpu"
 
     def _detect_gpu(self) -> Gpu:
         if self.plat == "macos":
-            return Gpu("mps") if self.arch == "arm64" else Gpu("cpu")
+            return Gpu("mps", vendor="apple") if self.arch == "arm64" else Gpu("cpu")
         smi = _pathcheck().program("nvidia-smi")
         if smi:
             out = self.read([smi, "--query-gpu=name,memory.total", "--format=csv,noheader,nounits"]).strip()
@@ -1385,7 +1382,7 @@ class Setup:
 
     def resolve_components(self, args: argparse.Namespace) -> None:
         """``--components``, else what an earlier run installed, else everything but better_noise_removal
-        (better_translation only with a CUDA / ROCm GPU); then ``--add``, ``--better-translation`` and
+        (better_translation only with an NVIDIA, AMD or Intel GPU); then ``--add``, ``--better-translation`` and
         ``--no-zero-shot-vc``. ``speech`` is always in."""
 
         def parse(value: str) -> set[str]:
@@ -1407,14 +1404,14 @@ class Setup:
             chosen = set(COMPONENTS) - {"better_noise_removal"}
         if (
             "better_translation" in chosen
-            and self.gpu.backend != "cuda"
+            and self.gpu.backend not in GPU_BACKENDS
             and args.better_translation != "yes"
             and not (previous and "better_translation" in previous)
         ):
             chosen.discard("better_translation")
             say(
-                "Better translation left out: it runs on an NVIDIA or AMD GPU (--add better_translation installs it "
-                "anyway)."
+                "Better translation left out: it runs on an NVIDIA, AMD or Intel GPU (--add better_translation "
+                "installs it anyway)."
             )
         if args.add:
             chosen |= parse(args.add)
@@ -1895,17 +1892,17 @@ class Setup:
         return venv_dir / ".mimvox-setup-ok"
 
     def _stamp_value(self, commit: str) -> str:
-        return f"{commit} {self.gpu.build} {self.plat}"
+        return f"{commit} {self.gpu.backend} {self.plat}"
 
     def _build_note(self) -> str:
-        return {"cuda": "CUDA 12.8 build; a few GB", "rocm": "ROCm build; a few GB"}.get(self.gpu.build, "")
+        return {"cuda": "CUDA 12.8 build; a few GB", "rocm": "ROCm build; a few GB"}.get(self.gpu.backend, "")
 
     def _torch_args(self) -> list[str]:
         """unsafe-best-match: the PyTorch index also lists older copies of other packages (requests, numpy). The
         reinstall replaces a torch of another build: torch==2.11.0 also matches an installed 2.11.0+cpu."""
         args = ["--reinstall-package", "torch", "--reinstall-package", "torchaudio"]
-        if self.gpu.build in ("cuda", "rocm"):
-            index = TORCH_ROCM_INDEX if self.gpu.build == "rocm" else TORCH_CUDA_INDEX
+        if self.gpu.backend in ("cuda", "rocm"):
+            index = TORCH_ROCM_INDEX if self.gpu.backend == "rocm" else TORCH_CUDA_INDEX
             return [*args, "--extra-index-url", index, "--index-strategy", "unsafe-best-match"]
         if self.gpu.backend == "cpu" and self.plat != "macos":
             return [*args, "--torch-backend", "cpu"]
@@ -2231,7 +2228,7 @@ class Setup:
                 )
 
     def wants_better_translation(self) -> bool:
-        """By default only with a CUDA or ROCm GPU: without one the 600M is about 3x faster on a CPU."""
+        """By default only with an NVIDIA, AMD or Intel GPU: without one the 600M is about 3x faster on a CPU."""
         return "better_translation" in self.components
 
     def has_better_translation(self) -> bool:
@@ -2307,7 +2304,7 @@ class Setup:
         arch = "arm64" if self.arch == "arm64" else "x64"
         if self.plat == "macos":
             kind = "metal"
-        elif self.gpu.vendor == "nvidia" and arch == "x64":
+        elif self.gpu.backend == "cuda" and arch == "x64":
             kind = "cuda"
         else:
             kind = "vulkan"
@@ -2495,7 +2492,7 @@ class Setup:
     def engine_env(self) -> None:
         stamp_value = (
             f"{' '.join(ENGINE_TORCH)} {' '.join(engine_packages())} {' '.join(ENGINE_NO_DEPS)} "
-            f"{self.gpu.build} {self.plat} {lock_stamp('engine')}"
+            f"{self.gpu.backend} {self.plat} {lock_stamp('engine')}"
         )
 
         def install(py: Path, extra: Sequence[str]) -> bool:
@@ -2532,7 +2529,7 @@ class Setup:
     def holos_env(self) -> None:
         stamp_value = (
             f"{' '.join(ENGINE_TORCH)} {' '.join(HOLOS_PACKAGES)} {' '.join(HOLOS_NO_DEPS)} "
-            f"{self.gpu.build} {self.plat} {lock_stamp('holos')}"
+            f"{self.gpu.backend} {self.plat} {lock_stamp('holos')}"
         )
         self._venv_step(
             "Ukrainian speech environment",
@@ -2570,7 +2567,7 @@ class Setup:
         spec = CLONE_MODELS[name]
         label = f"{spec['label']} environment"
         stamp_value = (
-            f"{' '.join(ENGINE_TORCH)} {' '.join(spec['packages'])} {self.gpu.build} {self.plat} {lock_stamp(name)}"
+            f"{' '.join(ENGINE_TORCH)} {' '.join(spec['packages'])} {self.gpu.backend} {self.plat} {lock_stamp(name)}"
         )
 
         def install(py: Path, extra: Sequence[str]) -> bool:
@@ -2790,7 +2787,7 @@ class Setup:
         )
         if self.gpu.vendor:
             text += f'vendor = "{self.gpu.vendor}"\n'
-        if self.gpu.vendor == "amd":
+        if self.gpu.backend in GPU_BACKENDS:
             text += f"name = {toml_str(self.gpu.name)}\nvram_gb = {self.gpu.vram_gb}\n"
         # What this runtime was set up for: the app asks for setup again when it needs a newer one.
         chosen = ", ".join(f'"{c}"' for c in COMPONENTS if c in self.components)
@@ -3011,12 +3008,12 @@ class Setup:
         if not out:
             return [f"{label}: importing torch failed with {py}."]
         info = json.loads(out[-1])
-        wanted = {"cuda": info["cuda"], "mps": info["mps"], "cpu": True}[self.gpu.backend]
+        wanted = {"cuda": info["cuda"], "rocm": info["cuda"], "mps": info["mps"], "cpu": True}[self.gpu.backend]
         detail = info["name"] if info["cuda"] else ("mps" if info["mps"] else "cpu")
         say(f"{label}: torch {info['torch']}, device {detail}.")
-        if self.gpu.build == "rocm" and not info["hip"]:
+        if self.gpu.backend == "rocm" and not info["hip"]:
             return [f"{label}: torch {info['torch']} is not the ROCm build; run setup again to reinstall it."]
-        if not wanted and self.gpu.build == "rocm":
+        if not wanted and self.gpu.backend == "rocm":
             return [
                 (
                     f"{label}: the ROCm build of torch cannot use {self.gpu.name}. The card may be too old for these "
@@ -3224,7 +3221,7 @@ def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
         choices=("auto", "yes", "no"),
         default="auto",
         help="the optional better translation model for Redub (NLLB-200 1.3B, a 5.5 GB download kept "
-        "as 2.7 GB): auto = only with a CUDA or ROCm GPU (default), yes = also without one, "
+        "as 2.7 GB): auto = only with an NVIDIA, AMD or Intel GPU (default), yes = also without one, "
         "no = never",
     )
     parser.add_argument(
