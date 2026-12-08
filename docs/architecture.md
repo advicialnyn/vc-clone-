@@ -341,6 +341,7 @@ backend = "cuda"   # cuda | rocm | xpu | mps | cpu
 vendor  = "nvidia" # nvidia | amd | intel | apple; absent on cpu
 name    = "NVIDIA GeForce RTX 4070"
 vram_gb = 12
+# cpu_fallback = ["voice_training"]  # xpu only: parts setup left on the processor ("all" or "voice_training")
 
 [setup]
 runtime_version = 1  # compared with tools/setup/runtime_version.txt: a higher bundled number asks for setup again
