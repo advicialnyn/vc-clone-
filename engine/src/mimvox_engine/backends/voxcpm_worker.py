@@ -1,6 +1,6 @@
 """VoxCPM2 worker (Apache-2.0): 30 languages, 48 kHz.
 
-    python -I voxcpm_worker.py --model-dir <data>/runtime/models/voxcpm [--device cuda|cpu|mps]
+    python -I voxcpm_worker.py --model-dir <data>/runtime/models/voxcpm [--device cuda|xpu|cpu|mps]
 
 Ops: see ``clone_worker.py``.
 """
@@ -21,6 +21,14 @@ STEPS = {"best": 10, "fast": 6}
 
 def load(model_dir, device):
     from voxcpm import VoxCPM
+
+    if device == "xpu":
+        from voxcpm.model import voxcpm as v1
+        from voxcpm.model import voxcpm2 as v2
+
+        # VoxCPM refuses any device but cuda, mps and cpu; the rest of it only moves tensors to the name it got.
+        for module in (v1, v2):
+            module.resolve_runtime_device = lambda *_args, **_kwargs: "xpu"
 
     # optimize=False: torch.compile took ~60 s at every start for a ~8 % faster generation (RTX 4070).
     return VoxCPM.from_pretrained(model_dir, load_denoiser=False, optimize=False, local_files_only=True, device=device)

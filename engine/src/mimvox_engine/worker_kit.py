@@ -151,6 +151,8 @@ def is_vram_error(exc):
         m in text
         for m in (
             "CUDA out of memory",
+            "HIP out of memory",
+            "XPU out of memory",
             "CUBLAS_STATUS_ALLOC_FAILED",
             "cudaErrorMemoryAllocation",
             "MPS backend out of memory",

@@ -1,7 +1,7 @@
 """Chatterbox Multilingual worker (MIT, Resemble AI): 23 languages. Its output carries Resemble's inaudible Perth
 watermark.
 
-    python -I chatterbox_worker.py --model-dir <data>/runtime/models/chatterbox [--device cuda|cpu|mps]
+    python -I chatterbox_worker.py --model-dir <data>/runtime/models/chatterbox [--device cuda|xpu|cpu|mps]
 
 Ops: see ``clone_worker.py``.
 """
@@ -52,7 +52,16 @@ def load(model_dir, device):
 
     _patch(model_dir)
     _conds["key"] = None
-    model = ChatterboxMultilingualTTS.from_local(model_dir, device)
+    if device == "xpu":
+        # from_local maps the checkpoints to the CPU only for "cpu" and "mps"; s3gen.pt holds CUDA tensors.
+        model = ChatterboxMultilingualTTS.from_local(model_dir, "cpu")
+        for part in (model.t3, model.s3gen, model.ve):
+            part.to(device)
+        model.device = device
+        if model.conds is not None:
+            model.conds = model.conds.to(device)
+    else:
+        model = ChatterboxMultilingualTTS.from_local(model_dir, device)
     _fast["decoder"] = None
     if device == "cuda":
         # fp16 gave the same speech tokens as fp32 on every test sentence; the decoder to audio stays fp32.

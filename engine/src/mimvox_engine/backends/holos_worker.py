@@ -1,6 +1,6 @@
 """HolosTTS worker: Ukrainian speech with exact word stress. Standalone: imports nothing from ``mimvox_engine``.
 
-    python -I holos_worker.py --model-dir <data>/runtime/models/holos [--device cuda|cpu|mps]
+    python -I holos_worker.py --model-dir <data>/runtime/models/holos [--device cuda|xpu|cpu|mps]
 
 Ops (wire format: ``worker_kit.py``):
   load     {}                                -> {"load_s","device","vram_gb"}

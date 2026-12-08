@@ -263,7 +263,7 @@ def _convert(m, x, prompt, steps, cfg):
         chunk = cond[:, done : done + window]
         last = done + window >= cond.size(1)
         cat = torch.cat([pc, chunk], dim=1)
-        amp = torch.autocast(device_type="cuda", dtype=torch.float16) if m["half"] else _Null()
+        amp = torch.autocast(device_type=dev.type, dtype=torch.float16) if m["half"] else _Null()
         with amp:
             vm = m["dit"].cfm.inference(
                 cat, torch.LongTensor([cat.size(1)]).to(dev), mel2, style, None, steps, inference_cfg_rate=cfg

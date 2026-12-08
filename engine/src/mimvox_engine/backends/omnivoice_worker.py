@@ -1,7 +1,7 @@
 """OmniVoice worker. Standalone: imports nothing from ``mimvox_engine``.
 
     python -I omnivoice_worker.py --model-dir <data>/runtime/models/omnivoice
-                                  --whisper-dir <data>/runtime/models/whisper [--device cuda|cpu|mps]
+                                  --whisper-dir <data>/runtime/models/whisper [--device cuda|xpu|cpu|mps]
                                   [--unload-after S] [--exit-after S] [--prompt-cache N]
 
 Ops (wire format: ``worker_kit.py``):

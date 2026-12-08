@@ -105,3 +105,21 @@ def test_no_fence_without_a_card(monkeypatch, kind):
     monkeypatch.setitem(sys.modules, "torch", fake_torch(kind))
     assert worker_kit.gpu_fence(start=True) is None
     worker_kit.gpu_release_cache()
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "CUDA out of memory. Tried to allocate 20.00 MiB",
+        "HIP out of memory. Tried to allocate 2.00 GiB",
+        "XPU out of memory. Tried to allocate 1.50 GiB",
+        "MPS backend out of memory",
+        "CUBLAS_STATUS_ALLOC_FAILED when calling cublasCreate(handle)",
+    ],
+)
+def test_out_of_graphics_memory_on_every_backend(text):
+    assert worker_kit.is_vram_error(RuntimeError(text))
+
+
+def test_other_errors_are_not_out_of_graphics_memory():
+    assert not worker_kit.is_vram_error(RuntimeError("Expected all tensors to be on the same device"))
