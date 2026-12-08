@@ -724,11 +724,7 @@ fn engine_card(p: &Palette, s: &AppState) -> El {
 
     if let Some(d) = &o.device {
         card = card.child(el().w_full().h(1.0).fill(p.rim_bottom));
-        let backend = match (d.backend.as_deref(), d.vendor.as_deref()) {
-            (Some("cuda"), Some("amd")) => "ROCm".to_string(),
-            (Some(b), _) => b.to_uppercase(),
-            (None, _) => t("onboarding.backend_unknown"),
-        };
+        let backend = d.backend.as_deref().map_or_else(|| t("onboarding.backend_unknown"), backend_label);
         let mut rows = col().gap(6.0);
         rows = rows.child(kv(
             p,
@@ -755,6 +751,15 @@ fn engine_card(p: &Palette, s: &AppState) -> El {
         }
     }
     card
+}
+
+fn backend_label(backend: &str) -> String {
+    match backend {
+        "cuda" => "CUDA".into(),
+        "rocm" => "ROCm".into(),
+        "xpu" => "Intel XPU".into(),
+        other => other.to_uppercase(),
+    }
 }
 
 fn kv(p: &Palette, k: &str, v: String) -> El {
@@ -1021,5 +1026,11 @@ mod tests {
         }
         std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o755)).unwrap();
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn every_backend_is_shown_by_its_own_name() {
+        let shown: Vec<String> = ["cuda", "rocm", "xpu", "mps", "cpu"].into_iter().map(backend_label).collect();
+        assert_eq!(shown, ["CUDA", "ROCm", "Intel XPU", "MPS", "CPU"]);
     }
 }

@@ -561,6 +561,15 @@ fn fmt_dur(secs: f32) -> String {
     }
 }
 
+/// The CUDA estimate stands for every graphics card: nothing was measured on ROCm or XPU yet.
+fn estimate(backend: Option<&str>, epochs: u32) -> String {
+    match backend {
+        Some("mps") => t("train.estimate_mps"),
+        Some("cpu") => t("train.estimate_cpu"),
+        _ => tf("train.estimate_cuda", &[("time", &fmt_dur(epochs as f32 * SECONDS_PER_EPOCH_CUDA))]),
+    }
+}
+
 fn level_label(level: &str) -> (String, Tone) {
     match level {
         "great" => (t("train.level_great"), Tone::Success),
@@ -706,14 +715,12 @@ fn setup_view(s: &AppState, p: &Palette) -> El {
 
     let epochs = if tr.manual { tr.epochs } else { sum.map_or(tr.epochs, |x| x.recommended_epochs.max(1)) };
     let backend = crate::ui::onboarding::backend(s);
-    let (est, est_s) = match (tr.epoch_s, backend) {
-        (Some(e), _) => (tf("speed.about_here", &[("time", &fmt_dur(epochs as f32 * e))]), Some(epochs as f32 * e)),
-        (None, Some("mps")) => (t("train.estimate_mps"), None),
-        (None, Some("cpu")) => (t("train.estimate_cpu"), None),
-        (None, _) => {
-            let secs = epochs as f32 * SECONDS_PER_EPOCH_CUDA;
-            (tf("train.estimate_cuda", &[("time", &fmt_dur(secs))]), Some(secs))
-        }
+    let (est, est_s) = match tr.epoch_s {
+        Some(e) => (tf("speed.about_here", &[("time", &fmt_dur(epochs as f32 * e))]), Some(epochs as f32 * e)),
+        None => (
+            estimate(backend, epochs),
+            (!matches!(backend, Some("mps" | "cpu"))).then(|| epochs as f32 * SECONDS_PER_EPOCH_CUDA),
+        ),
     };
     let slow = est_s.map_or(matches!(backend, Some("mps" | "cpu")), |secs| secs > super::waitlist::LONG_JOB_S);
     let tease = slow.then(|| super::waitlist::teaser(s, *p, "train", t("waitlist.offer"))).flatten();
@@ -1312,4 +1319,19 @@ pub fn scenes() -> &'static [super::Scene] {
         ("train-done", scene_done),
         ("train-error", scene_error),
     ]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::estimate;
+
+    #[test]
+    fn every_graphics_card_gets_the_cuda_estimate() {
+        let cuda = estimate(Some("cuda"), 300);
+        assert_eq!(estimate(Some("rocm"), 300), cuda);
+        assert_eq!(estimate(Some("xpu"), 300), cuda);
+        assert_eq!(estimate(None, 300), cuda);
+        assert_ne!(estimate(Some("cpu"), 300), cuda);
+        assert_ne!(estimate(Some("mps"), 300), cuda);
+    }
 }

@@ -577,12 +577,17 @@ pub fn on_engine_msg(s: &mut AppState, client: u64, m: EngineMsg) {
     super::history::on_engine(s, &m);
 }
 
+/// A graphics card with memory of its own: NVIDIA (`cuda`), AMD (`rocm`) or Intel (`xpu`).
+pub fn is_gpu(backend: &str) -> bool {
+    ["cuda", "rocm", "xpu"].iter().any(|b| backend.eq_ignore_ascii_case(b))
+}
+
 pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
     match msg {
         EngineMsg::Ready(hello) => {
             send_language(s);
             let device = (!hello.device.name.is_empty()).then(|| hello.device.name.clone());
-            s.shell.gpu = hello.device.backend.eq_ignore_ascii_case("cuda");
+            s.shell.gpu = is_gpu(&hello.device.backend);
             s.shell.engine = EngineStatus::Ready {
                 device,
                 tts: Some(hello.models.tts.as_str().to_owned()),
@@ -1624,5 +1629,15 @@ mod tests {
         on_engine(&mut s, &EngineMsg::Exited { code: Some(1), stderr_tail: String::new() });
         let detail = Said::key("paths.bad_remembered");
         assert_eq!(s.shell.engine, EngineStatus::Stopped { code: Some(1), detail });
+    }
+
+    #[test]
+    fn nvidia_amd_and_intel_cards_count_as_a_gpu_but_apple_and_the_cpu_do_not() {
+        for backend in ["cuda", "rocm", "xpu", "CUDA"] {
+            assert!(is_gpu(backend), "{backend}");
+        }
+        for backend in ["mps", "cpu", ""] {
+            assert!(!is_gpu(backend), "{backend}");
+        }
     }
 }
