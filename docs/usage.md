@@ -86,7 +86,7 @@ installed by the app itself on the first start, in its window; there is no scrip
    | Chatterbox | 4.3 GB | Voice cloning in 23 languages, very close to your voice in English |
    | Voice training | 12 GB | Voice > Train; voice match for trained voices; Edit's Convert voice (Applio/RVC) |
    | Translation | 2.5 GB | Edit's Translate & dub (NLLB-200 600M) |
-   | Better translation | 2.7 GB | fewer mistranslations (NLLB-200 1.3B); installed only with an NVIDIA or AMD GPU |
+   | Better translation | 2.7 GB | fewer mistranslations (NLLB-200 1.3B); installed only with an NVIDIA, AMD or Intel GPU |
    | Native accent | 2 GB | English with a native accent for voices that are not trained (Seed-VC) |
    | Music removal | 0.3 GB | Edit keeps a video's background music; clean references from videos (Hybrid Demucs) |
    | Better noise removal | 0.3 GB | cleaner **No noise** takes (Inworld Voice Isolator); not ticked at first; slow without a graphics card |
@@ -114,8 +114,8 @@ installed by the app itself on the first start, in its window; there is no scrip
    Edit the path or press **Change location…** to install on another drive; the free space there is shown below the
    field; it turns yellow when the drive has less room than the chosen parts need.
 4. Press **Run setup**. The card shows the steps with a progress bar and what setup is doing right now; **Show
-   details** opens its log. The GPU is found by itself (NVIDIA: CUDA; AMD on Linux: ROCm; Apple Silicon: MPS;
-   otherwise the CPU).
+   details** opens its log. The GPU is found by itself (NVIDIA: CUDA; AMD on Linux: ROCm; Intel Arc: XPU; Apple
+   Silicon: MPS; otherwise the CPU).
 5. When setup is done the engine starts by itself: the status button at the top right says *Starting engine…*, then
    *Loading models…*, then **Ready**, and the card shows your device. Press **Get started**.
 
@@ -146,6 +146,7 @@ options (all of them: `./setup.sh --help`):
 | `--yes` | Do not ask for confirmation (then `--data-dir` is required). |
 | `--cpu` | Set up the CPU backend even when a GPU is present; later runs (the app's included) keep it. |
 | `--gpu` | Use the GPU again after a `--cpu` install. |
+| `--backend cuda\|rocm\|xpu\|cpu` | Install that backend without looking for a GPU, for a card setup does not find. |
 | `--quick-check` | Verify an existing install, download nothing. |
 | `--move-to DIR` | Move an existing install to `DIR` (see below). |
 | `--better-translation no` | Leave out the better translation model (NLLB-200 1.3B); `yes` adds it also without a GPU. |

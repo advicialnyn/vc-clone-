@@ -51,14 +51,14 @@ yoksa işlemcide çalışır; bu da işe yarar ama birkaç kat daha yavaştır (
 
 | Sistem | NVIDIA GPU | AMD GPU | Intel GPU | CPU |
 | --- | --- | --- | --- | --- |
-| **Windows** x64 | **Evet** (CUDA) | Hayır (0.11.0 için planlandı) | Hayır (0.11.0 için planlandı) | Evet, yavaş |
-| **Linux** x64 | **Evet** (CUDA) | **Evet** (ROCm) | Hayır (0.11.0 için planlandı) | Evet, yavaş |
+| **Windows** x64 | **Evet** (CUDA) | Hayır (0.11.0 için planlandı) | **Evet** (XPU) | Evet, yavaş |
+| **Linux** x64 | **Evet** (CUDA) | **Evet** (ROCm) | **Evet** (XPU) | Evet, yavaş |
 
 | Sistem | Apple Silicon (M1 ve sonrası) | Intel |
 | --- | --- | --- |
 | **macOS** | **Evet** (MPS) | Hayır |
 
-Windows'ta AMD kartları ([#204](https://github.com/tarpetos/mimvox/issues/204)) ve Windows ile Linux'ta Intel Arc ve Core Ultra grafikleri ([#233](https://github.com/tarpetos/mimvox/issues/233)) için GPU desteği 0.11.0 için planlandı. Bu GPU'lara sahip kişiler tarafından test ediliyor: Intel GPU'nuz varsa [#233](https://github.com/tarpetos/mimvox/issues/233) sayfasına bakın.
+Intel GPU'ları 0.11.0 ile yeni geldi. Intel Arc kartları ve Core Ultra grafikleri henüz gerçek donanımda test edilmedi: bunlardan biri sizde varsa, lütfen nasıl gittiğini [#233](https://github.com/tarpetos/mimvox/issues/233) sayfasında anlatın. Eski Intel grafikleri (Iris Xe, UHD) işlemciyi kullanır. Windows'ta AMD kartları ([#204](https://github.com/tarpetos/mimvox/issues/204)) için GPU desteği 0.11.0 için planlandı.
 
 Intel Mac'ler desteklenmiyor: onlar için resmi PyTorch derlemeleri 2.2'de kaldı, konuşma motoru ise 2.11 veya daha
 yenisini gerektiriyor. ARM64 Windows ve Linux (Snapdragon dizüstü bilgisayarlar, ARM kartlar) için derleme yapılmıyor:
@@ -208,6 +208,7 @@ Daha fazlası: [docs/architecture.md](../../docs/architecture.md).
 | --- | --- |
 | **GPU** | **8 GB veya daha fazla VRAM'li bir NVIDIA GPU önerilir** (Windows ve Linux). 12 GB'lık bir RTX 4070 üzerinde geliştirildi ve ölçüldü. Her modelin ihtiyacı [Platformlar ve donanım](#platformlar-ve-donanım) bölümündedir. |
 | **AMD GPU** | **Yalnızca Linux, yeni ve daha az test edildi.** PyTorch'un ROCm derlemelerinin desteklediği bir Radeon kartı (RDNA2 veya daha yenisi güvenli seçimdir), 8 GB veya daha fazla VRAM ile. Kurulum kartı bulur ve PyTorch'un ROCm derlemelerini yükler; ayrıca ROCm kurmaya gerek yoktur. Kullanıcınızın `/dev/kfd` erişimi olmalıdır (`render` ve `video` grupları). Bir RX 9070 XT üzerinde test edildi. AMD GPU'lu Windows CPU'yu kullanır. |
+| **Intel GPU** | **Yeni, henüz gerçek donanımda test edilmedi.** Windows veya Linux'ta bir Intel Arc kartı (A veya B serisi) ya da Arc grafikli bir Core Ultra işlemci. Kurulum GPU'yu bulur ve PyTorch'un XPU derlemelerini yükler. Intel grafik sürücüsünü güncel tutun; Linux'ta Level Zero paketi eksikse kurulum yüklenecek paketin adını söyler. |
 | **macOS** | MPS üzerinden Apple Silicon, M5 Pro'lu bir MacBook Pro üzerinde doğrulandı. Intel Mac'ler desteklenmiyor. |
 | **Yalnızca işlemci** | Çalışır, ama yavaş: kısa bir cümle yaklaşık 1-4 dakika sürer. OmniVoice için yaklaşık 12 GB RAM, VoxCPM2 için 16 GB (yol gösterici; tabloya bakın); 8 GB ile Chatterbox konuşur (bkz. [Platformlar ve donanım](#platformlar-ve-donanım)). |
 | **Disk alanı** | Kurduklarınıza göre **13 ile 52 GB** arası: konuşma motoru ve bir ses modeli için yaklaşık 13 GB, her şeyle 52 GB, ayrıca ses başına ~0,1 GB. Kurulum ekranı her parçayı boyutuyla gösterir. Kurulum nereye kurulacağını sorar (varsayılan: yerel uygulama verileri klasörü) ve bu kadar alanın yanında 4 GB boş alan ister (`--force` denetimi atlar); `setup --move-to <dir>` mevcut kurulumu taşır. Eski bir kurulumun `runtime/index-tts` klasörü (IndexTTS, ~19 GB) artık kullanılmaz: kurulum silmeyi önerir (`--remove-indextts`). |
