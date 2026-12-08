@@ -714,7 +714,7 @@ fn setup_view(s: &AppState, p: &Palette) -> El {
     out = out.child(epochs_card(s, p));
 
     let epochs = if tr.manual { tr.epochs } else { sum.map_or(tr.epochs, |x| x.recommended_epochs.max(1)) };
-    let backend = crate::ui::onboarding::backend(s);
+    let backend = crate::ui::onboarding::training_backend(s);
     let (est, est_s) = match tr.epoch_s {
         Some(e) => (tf("speed.about_here", &[("time", &fmt_dur(epochs as f32 * e))]), Some(epochs as f32 * e)),
         None => (
@@ -1181,6 +1181,7 @@ fn base(s: &mut AppState) {
         vram_gb: Some(12.0),
         version: None,
         vendor: None,
+        cpu_fallback: Vec::new(),
     });
 }
 

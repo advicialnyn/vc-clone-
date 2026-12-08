@@ -66,6 +66,10 @@ fn engine_settled(s: &AppState) -> bool {
     )
 }
 
+pub fn open_url(s: &mut AppState, url: &str) {
+    s.update.open = Some(url.to_owned());
+}
+
 pub fn settle(s: &mut AppState, tx: &mut Tx) -> bool {
     if let Some(url) = s.update.open.take() {
         let _ = tx.open_url(&url);

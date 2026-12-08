@@ -147,6 +147,9 @@ pub struct Device {
     /// `nvidia`, `amd`, `intel` or `apple`; empty on the CPU.
     #[serde(default)]
     pub vendor: String,
+    /// Parts on the processor although an Intel GPU was found: `all`, `speech`, `voice_training`.
+    #[serde(default)]
+    pub cpu_fallback: Vec<String>,
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]

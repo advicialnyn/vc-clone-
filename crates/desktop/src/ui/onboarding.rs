@@ -174,6 +174,7 @@ pub struct DeviceInfo {
     pub vram_gb: Option<f32>,
     pub version: Option<String>,
     pub vendor: Option<String>,
+    pub cpu_fallback: Vec<String>,
 }
 
 impl DeviceInfo {
@@ -185,7 +186,12 @@ impl DeviceInfo {
             vram_gb: (h.device.vram_gb > 0.0).then_some(h.device.vram_gb),
             version: some(&h.version),
             vendor: some(&h.device.vendor),
+            cpu_fallback: h.device.cpu_fallback.clone(),
         }
+    }
+
+    fn on_cpu(&self, part: &str) -> bool {
+        self.cpu_fallback.iter().any(|p| p == "all" || p == part)
     }
 }
 
@@ -241,6 +247,57 @@ pub fn needed(s: &AppState) -> bool {
 
 pub fn backend(s: &AppState) -> Option<&str> {
     s.onboarding.device.as_ref().and_then(|d| d.backend.as_deref())
+}
+
+/// Where voice training runs: the processor when the Intel GPU failed it.
+pub fn training_backend(s: &AppState) -> Option<&str> {
+    match &s.onboarding.device {
+        Some(d) if d.on_cpu("voice_training") => Some("cpu"),
+        _ => backend(s),
+    }
+}
+
+const INTEL_ISSUE: &str = "https://github.com/tarpetos/mimvox/issues/233";
+
+fn gpu_fallback_text(parts: &[String]) -> Option<String> {
+    let has = |part: &str| parts.iter().any(|p| p == part);
+    let text = if has("all") {
+        t("gpu_fallback.all")
+    } else {
+        match (has("speech"), has("voice_training")) {
+            (true, true) => t("gpu_fallback.both"),
+            (true, false) => t("gpu_fallback.speech"),
+            (false, true) => t("gpu_fallback.voice_training"),
+            (false, false) => return None,
+        }
+    };
+    Some(text)
+}
+
+pub fn gpu_fallback_banner(s: &AppState, p: Palette) -> Option<El> {
+    use super::components::{Button, glass_card, icon_el, icons};
+    if s.screen == Screen::Onboarding {
+        return None;
+    }
+    let message = gpu_fallback_text(&s.onboarding.device.as_ref()?.cpu_fallback)?;
+    let row_ = row()
+        .key("gpu-fallback-banner")
+        .w_full()
+        .px(14.0)
+        .py(9.0)
+        .gap(12.0)
+        .center_y()
+        .child(icon_el(&icons::ALERT, 16.0, p.warn))
+        .child(text(message).font(ty::CAPTION).color(p.text).wrap().max_lines(3).grow(1.0).min_w(0.0))
+        .child(
+            Button::new(t("gpu_fallback.report"))
+                .small()
+                .icon(&icons::OPEN)
+                .key("gpu-fallback-report")
+                .on_press(|s| super::update::open_url(s, INTEL_ISSUE))
+                .build(p),
+        );
+    Some(el().w_full().px(16.0).child(glass_card(p).w_full().child(row_)))
 }
 
 /// The data folder setup noted is not there, as on a drive that is not connected: only that is said.
@@ -442,9 +499,22 @@ pub fn next_due(s: &AppState) -> Option<f64> {
 }
 
 pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
-    if let EngineMsg::Ready(h) = msg {
-        s.onboarding.device = Some(DeviceInfo::from_hello(h));
-        s.onboarding.runtime_present = true;
+    match msg {
+        EngineMsg::Ready(h) => {
+            s.onboarding.device = Some(DeviceInfo::from_hello(h));
+            s.onboarding.runtime_present = true;
+        }
+        EngineMsg::Event(ev) if ev.event == "device.cpu_fallback" => {
+            let parts = ev
+                .data
+                .get("parts")
+                .and_then(Value::as_array)
+                .map(|a| a.iter().filter_map(Value::as_str).map(str::to_owned).collect::<Vec<_>>());
+            if let (Some(d), Some(parts)) = (s.onboarding.device.as_mut(), parts) {
+                d.cpu_fallback = parts;
+            }
+        }
+        _ => {}
     }
 }
 
@@ -794,6 +864,7 @@ fn device(backend: &str, name: &str, vram: f32) -> Option<DeviceInfo> {
         vram_gb: Some(vram),
         version: Some("0.1.0".into()),
         vendor: None,
+        cpu_fallback: Vec::new(),
     })
 }
 
@@ -853,6 +924,12 @@ fn scene_cpu_warning(s: &mut AppState) {
     s.onboarding.device = device("cpu", "CPU", 0.0);
     s.onboarding.device.as_mut().unwrap().vram_gb = None;
 }
+fn scene_intel_fallback(s: &mut AppState) {
+    scene_ready_gpu(s);
+    s.screen = Screen::Record;
+    s.onboarding.device = device("xpu", "Intel Arc A770 Graphics", 16.0);
+    s.onboarding.device.as_mut().unwrap().cpu_fallback = vec!["speech".into(), "voice_training".into()];
+}
 fn scene_engine_stopped(s: &mut AppState) {
     scene_ready_gpu(s);
     s.onboarding.device = None;
@@ -872,6 +949,7 @@ pub fn scenes() -> &'static [super::Scene] {
         ("onboarding-ready", scene_ready_gpu),
         ("onboarding-cpu", scene_cpu_warning),
         ("onboarding-stopped", scene_engine_stopped),
+        ("intel-fallback", scene_intel_fallback),
     ]
 }
 
@@ -905,6 +983,37 @@ mod tests {
         assert_eq!(typed_location_problem(&o), Some(t("paths.save_denied")));
         o.location = TextEdit::new(std::env::temp_dir().join("Other").display().to_string());
         assert_eq!(typed_location_problem(&o), None);
+    }
+
+    #[test]
+    fn the_intel_notice_names_the_parts_on_the_processor() {
+        let parts = |v: &[&str]| v.iter().map(|p| (*p).to_owned()).collect::<Vec<_>>();
+        assert_eq!(gpu_fallback_text(&[]), None);
+        assert_eq!(gpu_fallback_text(&parts(&["speech"])), Some(t("gpu_fallback.speech")));
+        assert_eq!(gpu_fallback_text(&parts(&["voice_training"])), Some(t("gpu_fallback.voice_training")));
+        assert_eq!(gpu_fallback_text(&parts(&["voice_training", "speech"])), Some(t("gpu_fallback.both")));
+        assert_eq!(gpu_fallback_text(&parts(&["speech", "all"])), Some(t("gpu_fallback.all")));
+    }
+
+    #[test]
+    fn a_cpu_fallback_event_moves_the_training_estimate_to_the_processor() {
+        let mut s = AppState::default();
+        s.onboarding.device = device("xpu", "Intel Arc A770 Graphics", 16.0);
+        assert_eq!(training_backend(&s), Some("xpu"));
+        let event = |parts: Value| {
+            EngineMsg::Event(crate::engine::protocol::Event {
+                event: "device.cpu_fallback".into(),
+                job: None,
+                data: json!({"parts": parts}),
+            })
+        };
+        on_engine(&mut s, &event(json!(["speech"])));
+        assert_eq!(training_backend(&s), Some("xpu"));
+        on_engine(&mut s, &event(json!(["speech", "voice_training"])));
+        assert_eq!(s.onboarding.device.as_ref().unwrap().cpu_fallback, ["speech", "voice_training"]);
+        assert_eq!(training_backend(&s), Some("cpu"));
+        s.onboarding.device.as_mut().unwrap().cpu_fallback = vec!["all".into()];
+        assert_eq!(training_backend(&s), Some("cpu"));
     }
 
     #[test]
