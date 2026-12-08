@@ -19,7 +19,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any, BinaryIO
 
-from . import __version__, aio, config, i18n, media, memguard, pathcheck, paths, textlang, workerproc
+from . import __version__, aio, config, gpu_fallback, i18n, media, memguard, pathcheck, paths, textlang, workerproc
 from .i18n import t
 from .registry import EngineError, failure, handlers, method, methods, system_error
 
@@ -355,7 +355,7 @@ def hello_info(ctx: Server) -> dict[str, Any]:
     off = [c for c in found if components.off(c)]
     return {
         "version": __version__,
-        "device": ctx.device,
+        "device": {**ctx.device, "cpu_fallback": gpu_fallback.parts()},
         "models": _models(),
         "languages": speech_languages(),
         "translators": _translators(ctx),
@@ -420,6 +420,7 @@ async def serve(runtime_path: str, data_dir: Path, out: BinaryIO, inp: BinaryIO)
     workerproc.NVIDIA = config.backend(runtime) == "cuda"
     data = config.DataDir(data_dir)
     server = Server(out, runtime, data.root)
+    gpu_fallback.configure(runtime, server.emit)
     await aio.run_io(_prepare_data_dir, data)
     from . import components
 

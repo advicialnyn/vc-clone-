@@ -5,6 +5,7 @@
 Ops (wire format: ``worker_kit.py``):
   convert {"in","out","pth","index","idx","protect","f0","pitch"} -> {"elapsed":s}
   release {}                                                       -> {}
+  probe   {}                                                       -> {"device","problem"}
   ping    {}                                                       -> {}
 """
 
@@ -38,6 +39,7 @@ os.chdir(APPLIO)
 sys.path.insert(0, str(APPLIO))
 
 import faiss  # noqa: E402
+import torch  # noqa: E402
 from rvc.infer.infer import VoiceConverter  # noqa: E402
 
 # Applio re-reads the FAISS index from disk on every call; cache it (searching is read-only).
@@ -100,6 +102,12 @@ def op_convert(req):
     return {"elapsed": round(time.time() - t0, 3)}
 
 
+def op_probe(_req):
+    """``problem`` is None, or why the Intel GPU cannot be trusted with RVC (see ``worker_kit.probe_device``)."""
+    device = str(vc.config.device)
+    return {"device": device, "problem": kit.probe_device(torch, device) if device.startswith("xpu") else None}
+
+
 def op_release(_req):
     _real_cleanup()
     return {}
@@ -109,7 +117,7 @@ worker = kit.Worker(
     "rvc",
     INP,
     OUT,
-    {"convert": op_convert, "release": op_release, "ping": lambda _req: {}},
+    {"convert": op_convert, "release": op_release, "probe": op_probe, "ping": lambda _req: {}},
     idle=[(kit.IDLE_EXIT_S, "exit")] if kit.IDLE_EXIT_S > 0 else [],
 )
 try:

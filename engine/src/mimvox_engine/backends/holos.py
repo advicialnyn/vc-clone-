@@ -11,7 +11,7 @@ from collections import OrderedDict
 from pathlib import Path
 from typing import Any
 
-from .. import components, config, marks
+from .. import components, config, gpu_fallback, marks
 from ..i18n import t
 from ..registry import EngineError
 from ..workerproc import WorkerCancelled, WorkerClient, WorkerDied, WorkerError, child_env, isolated
@@ -25,6 +25,8 @@ REQUIRED = ("holos.pt", "voice_encoder.pt", "voices.pt")
 VOICE_CACHE = 4
 LOAD_TIMEOUT_S = 300.0
 SYNTH_TIMEOUT_S = 600.0
+# The decoder sums its phase in float64, which Arc cards lack in hardware; the driver emulates it (one cumsum a chunk).
+XPU_FP64 = {"IGC_EnableDPEmulation": "1", "OverrideDefaultFP64Settings": "1"}
 
 
 def holos_python(runtime: dict[str, Any]) -> Path | None:
@@ -57,6 +59,7 @@ class HolosBackend(TtsBackend):
         self._client: WorkerClient | None = None
         self._runtime: dict[str, Any] = {}
         self._cpu = False
+        self._device = ""
         self._status = "missing"
         self._loaded_once = False
         self._warm: OrderedDict[tuple, None] = OrderedDict()
@@ -74,6 +77,8 @@ class HolosBackend(TtsBackend):
 
     def _ensure_client(self, runtime: dict[str, Any]) -> WorkerClient:
         if self._client is None:
+            on_cpu = self._cpu or gpu_fallback.on_cpu(gpu_fallback.SPEECH)
+            self._device = "cpu" if on_cpu else config.torch_device(runtime)
             argv = [
                 holos_python(runtime),
                 *isolated(),
@@ -81,13 +86,12 @@ class HolosBackend(TtsBackend):
                 "--model-dir",
                 holos_model_dir(runtime),
                 "--device",
-                "cpu" if self._cpu else config.torch_device(runtime),
+                self._device,
                 "--voice-cache",
                 str(VOICE_CACHE),
             ]
-            self._client = WorkerClient(
-                "holos", argv, child_env(HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1"), start_timeout=240.0
-            )
+            env = child_env(HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", **(XPU_FP64 if self._device == "xpu" else {}))
+            self._client = WorkerClient("holos", argv, env, start_timeout=240.0)
             self._client.on_release.append(self._warm.clear)
         return self._client
 
@@ -124,7 +128,9 @@ class HolosBackend(TtsBackend):
             try:
                 return await client.call(op, params, timeout=timeout)
             except WorkerError as exc:
-                if exc.code != "no_vram" or self._cpu:
+                if gpu_fallback.speech_failed(self._device, exc):
+                    gpu_fallback.fall_back(gpu_fallback.SPEECH, f"HolosTTS {op}: {exc.english}")
+                elif exc.code != "no_vram" or self._cpu:
                     raise
                 return await self._on_cpu(op, params, timeout)
         except WorkerCancelled as exc:

@@ -10,7 +10,7 @@ from collections import OrderedDict
 from pathlib import Path
 from typing import Any
 
-from .. import aio, components, config, marks
+from .. import aio, components, config, gpu_fallback, marks
 from ..i18n import t
 from ..registry import EngineError
 from ..workerproc import WorkerCancelled, WorkerClient, WorkerDied, WorkerError, child_env, isolated
@@ -198,7 +198,9 @@ class OmniVoiceBackend(TtsBackend):
         if self._client is None:
             py, model = omnivoice_python(runtime), omnivoice_model_dir(runtime)
             whisper_dir = model.parent / "whisper" if model else ""
-            self._device = "cpu" if self._cpu else config.torch_device(runtime)
+            self._device = (
+                "cpu" if self._cpu or gpu_fallback.on_cpu(gpu_fallback.SPEECH) else config.torch_device(runtime)
+            )
             argv = [
                 py,
                 *isolated(),
@@ -261,12 +263,15 @@ class OmniVoiceBackend(TtsBackend):
         try:
             return await client.call(op, params, **limits)
         except WorkerError as exc:
-            if exc.code != "no_vram" or self._cpu:
+            if gpu_fallback.speech_failed(self._device, exc):
+                gpu_fallback.fall_back(gpu_fallback.SPEECH, f"OmniVoice {op}: {exc.english}")
+            elif exc.code != "no_vram" or self._cpu:
                 raise
-            if not fallback:
+            elif not fallback:
                 await client.stop()
                 raise
-        log.warning("OmniVoice does not fit on the GPU: running it on the processor (much slower)")
+            else:
+                log.warning("OmniVoice does not fit on the GPU: running it on the processor (much slower)")
         await client.stop()
         self._client, self._cpu = None, True
         self._warm.clear()

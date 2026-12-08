@@ -18,7 +18,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from .. import aio, config, memguard, pathcheck, paths, tts, voices, workerproc
+from .. import aio, config, gpu_fallback, memguard, pathcheck, paths, rvc, tts, voices, worker_kit, workerproc
 from ..i18n import t, tn
 from ..registry import Context, EngineError, failure, method
 from .plan import (
@@ -407,6 +407,16 @@ def _is_oom(tail: list[str]) -> bool:
     return any(m in low for m in ("out of memory", "ptxas fatal", "memory allocation failure", "bad allocation"))
 
 
+def _device_failure(lines: list[str]) -> str | None:
+    """The first Applio line that shows the Intel GPU failing; Applio names its device in lines of its own."""
+    for line in lines:
+        text = line.replace(" on xpu:0", "")
+        low = text.lower()
+        if ("error" in low or "failed" in low) and worker_kit.is_device_error(text):
+            return line
+    return None
+
+
 def _explain(e: _StepFailed) -> tuple[str, str]:
     """(code, message) of a failed step."""
     short = "no_memory" if memguard.ran_out(0, e.code) else "no_vram" if _is_oom(e.tail) else None
@@ -451,14 +461,19 @@ async def _train(
     async def step(stage: str, args: list[str]) -> None:
         if aio.closing():
             raise _Shutdown
-        s = Step([interp, core, *args], cwd=str(applio))
+        on_cpu = gpu_fallback.on_cpu(rvc.PART)
+        s = Step([interp, core, *args], cwd=str(applio), env={rvc.DEVICE_ENV: "cpu"} if on_cpu else None)
         run.step = s
         if run.pause_stop:
             s.killed = True
+        watch_device = gpu_fallback.on_xpu(rvc.PART)
+        device_lines: list[str] = []
 
         def on_line(line: str) -> None:
             applog.write(f"[{stage}] {line}\n")
             applog.flush()
+            if watch_device and not device_lines and _device_failure([line]):
+                device_lines.append(line)  # extraction only prints a file it could not do, and goes on
             changed = tracker.feed(line)
             watch = run.watch
             if watch is not None and stage == "train":
@@ -470,6 +485,8 @@ async def _train(
         run.step = None
         if code == 0 and any("Training failed for model" in ln for ln in s.tail):
             code = 1  # Applio reports a crashed training worker on its output but still exits with 0
+        if code == 0 and device_lines:
+            code = 1
         if aio.closing():
             raise _Shutdown
         if ctx.cancelled(job):
@@ -479,7 +496,26 @@ async def _train(
         if s.killed:
             raise _Cancelled
         if code != 0:
-            raise _StepFailed(stage, code, list(s.tail))
+            raise _StepFailed(stage, code, [*s.tail, *device_lines])
+
+    def failed_on_gpu(e: _StepFailed) -> bool:
+        """The Intel GPU failed the step: RVC moves to the processor for the session, where the step runs again."""
+        if _is_oom(e.tail) or not gpu_fallback.on_xpu(rvc.PART):
+            return False
+        why = _device_failure(e.tail)
+        if why is None:
+            return False
+        gpu_fallback.fall_back(rvc.PART, f"{e.stage}: {why}")
+        applog.write(f"[plan] the Intel GPU failed {e.stage}: running it again on the processor\n")
+        return True
+
+    async def gpu_step(stage: str, args: list[str]) -> None:
+        try:
+            await step(stage, args)
+        except _StepFailed as e:
+            if not failed_on_gpu(e):
+                raise
+            await step(stage, args)
 
     def marker(dataset_sig: str, **kw: Any) -> dict[str, Any]:
         return {
@@ -491,6 +527,8 @@ async def _train(
         }
 
     try:
+        if gpu_fallback.on_xpu(rvc.PART):
+            await rvc.check_device(ctx.runtime)
         start_epoch = 0
         saved: tuple[int, int] | None = None
         spe: int | None = None
@@ -561,7 +599,7 @@ async def _train(
 
             tracker.set_stage("extract")
             emit(force=True)
-            await step(
+            await gpu_step(
                 "extract",
                 [
                     "extract",
@@ -580,7 +618,7 @@ async def _train(
 
         free_gb, _total_gb = await aio.run_io(free_vram_gb)
         if batch is None or cache is None:
-            batch, cache = first_batch(backend)
+            batch, cache = first_batch("cpu" if gpu_fallback.on_cpu(rvc.PART) else backend)
         applog.write(
             f"[plan] epochs={total} batch={batch} cache_in_gpu={cache} free_vram_gb={free_gb} dataset_s={seconds:.0f}\n"
         )
@@ -621,6 +659,15 @@ async def _train(
                 await step("train", _train_args(model, total, batch, cache))
                 break
             except _StepFailed as e:
+                if failed_on_gpu(e):
+                    batch, cache = first_batch("cpu")
+                    if run.watch is not None:
+                        await run.watch.settle()
+                    start_epoch, saved = await aio.run_io(_resume_point, logdir, run.watch, start_epoch, saved)
+                    log.warning(
+                        "the Intel GPU failed the training: going on on the processor from epoch %s", start_epoch
+                    )
+                    continue
                 oom = _is_oom(e.tail)
                 if not oom or (batch <= 2 and not cache):
                     raise
@@ -865,6 +912,20 @@ def _train_args(model: str, total: int, batch: int, cache: bool) -> list[str]:
     if cache:
         args.append("--cache-data-in-gpu")
     return args
+
+
+def _resume_point(
+    logdir: Path, watch: _Watch | None, start_epoch: int, saved: tuple[int, int] | None
+) -> tuple[int, tuple[int, int] | None]:
+    """(first epoch, saved checkpoint) to go on from after Applio stopped: its newest valid G/D pair."""
+    step_no = repair(logdir)
+    if step_no is None:
+        return 0, None
+    if watch is not None and watch.saved and watch.saved[1] == step_no:
+        return watch.saved[0], watch.saved
+    if watch is not None and watch.spe:
+        return step_no // watch.spe, (step_no // watch.spe, step_no)
+    return start_epoch, saved
 
 
 def _final_pth(logdir: Path, model: str) -> Path | None:

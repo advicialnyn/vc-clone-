@@ -7,12 +7,15 @@ import os
 from pathlib import Path
 from typing import Any
 
-from . import components, config
+from . import aio, components, config, gpu_fallback
 from .workerproc import WorkerCancelled, WorkerClient, WorkerDied, WorkerError, child_env, isolated
 
 log = logging.getLogger("mimvox.rvc")
 
 WORKER = Path(__file__).absolute().parent / "rvc_worker.py"
+DEVICE_ENV = "MIMVOX_RVC_DEVICE"  # "cpu" keeps Applio off the Intel GPU (tools/setup/patches/applio-xpu.patch)
+PROBE_TIMEOUT_S = 300.0
+PART = gpu_fallback.VOICE_TRAINING
 
 
 # The index pulls foreign phonemes towards the recorded language. Measured, Ukrainian on an English-trained voice:
@@ -34,11 +37,11 @@ class RvcWorker:
     def __init__(self, python: str | Path, applio: str | Path) -> None:
         self.python = python
         self.applio = applio
+        env = child_env(**({DEVICE_ENV: "cpu"} if gpu_fallback.on_cpu(PART) else {}))
         # -I: do not put the script directory (engine modules such as config.py) on sys.path.
-        self.client = WorkerClient(
-            "rvc", [python, *isolated(), WORKER, "--applio", applio], child_env(), start_timeout=240.0
-        )
+        self.client = WorkerClient("rvc", [python, *isolated(), WORKER, "--applio", applio], env, start_timeout=240.0)
         self.loaded_model: tuple | None = None
+        self.checked = False  # the Intel GPU's probe ran
         self.client.on_release.append(self._released)
 
     def _released(self) -> None:
@@ -51,8 +54,38 @@ class RvcWorker:
     def alive(self) -> bool:
         return self.client.alive()
 
+    async def _to_cpu(self, why: str) -> None:
+        gpu_fallback.fall_back(PART, why)
+        self.client.env[DEVICE_ENV] = "cpu"
+        self.loaded_model = None
+        await self.client.stop()
+
+    async def check_device(self) -> None:
+        """On an Intel GPU, once: the probe, and RVC on the processor when it fails. A worker started before RVC
+        moved to the processor starts again there."""
+        if gpu_fallback.on_cpu(PART) and self.client.env.get(DEVICE_ENV) != "cpu":
+            await self._to_cpu("moved to the processor during this session")
+        if self.checked or not gpu_fallback.on_xpu(PART):
+            return
+        self.checked = True
+        try:
+            res = await self.client.call("probe", timeout=PROBE_TIMEOUT_S)
+        except (WorkerError, WorkerDied) as exc:
+            problem = str(exc)
+        else:
+            device = str(res.get("device", ""))
+            problem = res.get("problem") or (None if device.startswith("xpu") else f"Applio chose {device}")
+        if problem:
+            await self._to_cpu(f"probe: {problem}")
+
+    def _device_failed(self, exc: Exception) -> bool:
+        if isinstance(exc, WorkerError):
+            return exc.code == "internal" and gpu_fallback.device_failed(PART, exc.english)
+        return isinstance(exc, WorkerDied) and not exc.memory and not aio.closing() and gpu_fallback.on_xpu(PART)
+
     async def start(self) -> None:
         try:
+            await self.check_device()
             await self.client.call("ping", timeout=300.0)
         except (WorkerError, WorkerDied) as exc:
             raise RvcError(str(exc)) from exc
@@ -60,13 +93,17 @@ class RvcWorker:
     async def convert(
         self, src: str, dst: str, pth: str, index: str, index_rate: float, timeout: float = 180.0, pitch: int = 0
     ) -> float:
-        """Returns the worker's elapsed seconds."""
+        """Returns the worker's elapsed seconds. A conversion the Intel GPU fails is done again on the processor."""
+        params = {"in": src, "out": dst, "pth": pth, "index": index, "idx": float(index_rate), "pitch": int(pitch)}
         try:
-            res = await self.client.call(
-                "convert",
-                {"in": src, "out": dst, "pth": pth, "index": index, "idx": float(index_rate), "pitch": int(pitch)},
-                timeout=timeout,
-            )
+            await self.check_device()
+            try:
+                res = await self.client.call("convert", params, timeout=timeout)
+            except (WorkerError, WorkerDied) as exc:
+                if not self._device_failed(exc):
+                    raise
+                await self._to_cpu(str(exc))
+                res = await self.client.call("convert", params, timeout=timeout)
         except (WorkerError, WorkerDied, WorkerCancelled) as exc:
             self.client.last_error = str(exc)
             raise RvcError(str(exc)) from exc
@@ -107,6 +144,14 @@ def get(runtime: dict[str, Any]) -> RvcWorker | None:
     if _WORKER is None:
         _WORKER = RvcWorker(py, applio)
     return _WORKER
+
+
+async def check_device(runtime: dict[str, Any]) -> None:
+    """The probe before a training, which runs on the GPU only when it passed; the worker started for it stops."""
+    worker = get(runtime)
+    if worker is not None and gpu_fallback.on_xpu(PART) and not worker.checked:
+        await worker.check_device()
+        await worker.client.stop()
 
 
 async def shutdown() -> None:

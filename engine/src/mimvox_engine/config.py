@@ -114,6 +114,12 @@ def vendor(runtime: dict[str, Any]) -> str:
     return str(runtime.get("device", {}).get("vendor", "")).lower()
 
 
+def cpu_fallback(runtime: dict[str, Any]) -> list[str]:
+    """``[device] cpu_fallback``: what setup put on the CPU although it found an Intel GPU."""
+    parts = runtime.get("device", {}).get("cpu_fallback", [])
+    return [str(p) for p in parts] if isinstance(parts, list) else []
+
+
 def gpu(runtime: dict[str, Any]) -> bool:
     """A graphics card with memory of its own: not Apple silicon, whose GPU shares the RAM."""
     return backend(runtime) in GPU_BACKENDS

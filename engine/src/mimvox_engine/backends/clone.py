@@ -8,7 +8,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from .. import aio, components, config, marks, media, reflang, worker_kit
+from .. import aio, components, config, gpu_fallback, marks, media, reflang, worker_kit
 from .. import audio_util as au
 from ..i18n import t
 from ..registry import EngineError
@@ -48,6 +48,7 @@ class WorkerBackend(TtsBackend):
         self._status = "missing"
         self._loaded = False
         self._cpu = False
+        self._client_device = ""
         self.last_load: dict[str, Any] = {}
 
     def python(self, runtime: dict[str, Any]) -> Path | None:
@@ -84,7 +85,7 @@ class WorkerBackend(TtsBackend):
         return self._status in ("idle", "ready")
 
     def _device(self) -> str:
-        if self._cpu:
+        if self._cpu or gpu_fallback.on_cpu(gpu_fallback.SPEECH):
             return "cpu"
         return config.torch_device(self._runtime)
 
@@ -108,6 +109,7 @@ class WorkerBackend(TtsBackend):
             )
             self._client = WorkerClient(self.name, argv, env, start_timeout=240.0)
             self._client.on_release.append(self._unloaded)
+            self._client_device = argv[-1]
         return self._client
 
     def _unloaded(self) -> None:
@@ -143,7 +145,9 @@ class WorkerBackend(TtsBackend):
             try:
                 return await client.call(op, params, **limits)
             except WorkerError as exc:
-                if exc.code != "no_vram" or self._device() not in worker_kit.GPUS:
+                if gpu_fallback.speech_failed(self._client_device, exc):
+                    gpu_fallback.fall_back(gpu_fallback.SPEECH, f"{self.label} {op}: {exc.english}")
+                elif exc.code != "no_vram" or self._device() not in worker_kit.GPUS:
                     raise
                 return await self._on_cpu(op, params)
         except WorkerCancelled as exc:
