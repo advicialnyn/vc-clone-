@@ -151,7 +151,7 @@ one of the keys above as `reason` (the `failed` event at start, and every reques
 A speech model that did not fit at start is left unloaded and loads with its next request; it says then whether it
 fits.
 
-| `redub.prepared` | `{"ok":true,"device":"cuda|cpu","model":"turbo","elapsed_s"}` or `{"ok":false,"message"}` | a `redub.prepare` finished |
+| `redub.prepared` | `{"ok":true,"device":"cuda|xpu|cpu","model":"turbo","elapsed_s"}` or `{"ok":false,"message"}` | a `redub.prepare` finished |
 
 Job events of the reference-from-media job (`voices.media.progress`, `voices.media.done`, `voices.media.error`) are
 described in [Reference from media](#reference-from-media-voicesreference_from_media--voicesmedia_cancel--voicesclear_media).
@@ -184,11 +184,10 @@ voxcpm_model    = "/abs/path/runtime/models/voxcpm"    # openbmb/VoxCPM2 snapsho
 chatterbox_model = "/abs/path/runtime/models/chatterbox" # ResembleAI/chatterbox files (only with "chatterbox", 3.0 GB)
 
 [device]
-backend = "cuda"   # cuda | mps | cpu (detected by setup)
-vendor  = "nvidia" # nvidia | amd, with the cuda backend (optional)
-# With vendor "amd" setup also writes the card's name and VRAM:
-# name    = "AMD Radeon RX 9070 XT"
-# vram_gb = 15.9
+backend = "cuda"   # cuda | rocm | xpu | mps | cpu (detected by setup): the PyTorch build
+vendor  = "nvidia" # nvidia | amd | intel | apple; absent for cpu
+name    = "NVIDIA GeForce RTX 4070" # with every GPU backend
+vram_gb = 12.0                      # with every GPU backend
 
 [setup]
 runtime_version = 1 # tools/setup/runtime_version.txt at setup time (missing: 1). Read by the app only: when the
@@ -196,8 +195,11 @@ runtime_version = 1 # tools/setup/runtime_version.txt at setup time (missing: 1)
 components = ["speech", "training", "translation", "music_removal"]   # what setup installs; a later run keeps it
 ```
 
-An AMD GPU (Linux only) uses the `cuda` backend: the ROCm build of PyTorch uses the `torch.cuda` API and the `cuda`
-device, so every `cuda` check in the engine and the app applies to it too.
+`cuda` is an NVIDIA GPU, `rocm` an AMD GPU, `xpu` an Intel GPU and `mps` Apple silicon. The ROCm build of PyTorch
+uses the `torch.cuda` API and the `cuda` device, so the workers' `device` answers say `cuda` on AMD too; the engine's
+GPU paths treat `cuda`, `rocm` and `xpu` alike unless a section says otherwise. A file from before 0.11.0 with
+`backend = "cuda"` and `vendor = "amd"` is read as `rocm`. With `rocm` the engine sets `MIOPEN_FIND_MODE=FAST` for
+its workers.
 
 `[python] omnivoice` (optional) runs the OmniVoice worker with another interpreter; by default it is the engine's. When
 `omnivoice_model` is absent the engine looks in `<runtime>/models/omnivoice` (next to the Applio folder) and reports
@@ -302,7 +304,7 @@ the quick check, and only then delete the old directory.
 <data>/runtime/models/whisper/               # Whisper turbo (large-v3-turbo.pt, 1.6 GB), fetched by setup (else on the first Redub)
 <data>/runtime/models/nllb-200-distilled-600M/  # NLLB-200 translation model (2.5 GB), fetched by setup with `hf download`; never auto-downloaded
 <data>/runtime/models/nllb-200-distilled-1.3B/  # optional better translation model (fp16 model.safetensors, 2.7 GB; a 5.5 GB fp32
-                                             #  download that setup converts), by default only with an NVIDIA GPU; never auto-downloaded
+                                             #  download that setup converts), by default only with a cuda, rocm or xpu GPU; never auto-downloaded
 <data>/runtime/models/demucs/hdemucs_high_trained.pt  # Hybrid Demucs (torchaudio HDEMUCS_HIGH_MUSDB_PLUS, 335 MB, SHA-256
                                              #  a004b279...7816) for remove_music; fetched by setup over HTTPS (resumable
                                              #  .part file next to it); never auto-downloaded, missing -> music not removed
@@ -344,7 +346,7 @@ letters, Latin accents dropped (`Zoë` -> `zoe`, `ß` -> `ss`); a name with noth
 ## Methods
 
 ### `hello` -> engine info
-`{}` -> `{"version":"0.1.0","device":{"backend":"cuda|mps|cpu","name":"NVIDIA GeForce RTX 4070","vram_gb":12.0,"vendor":"nvidia"},
+`{}` -> `{"version":"0.1.0","device":{"backend":"cuda|rocm|xpu|mps|cpu","name":"NVIDIA GeForce RTX 4070","vram_gb":12.0,"vendor":"nvidia"},
 "models":{"tts":"ready|loading|paused|missing","rvc":"ready|loading|paused|missing"},
 "languages":[{"code":"en","name":"English","native":"English","common":true},{"code":"uk","name":"Ukrainian",
 "native":"Українська","common":true},...],"translators":["nllb-1.3b","nllb-600m"],"zero_shot_vc":true,
@@ -355,11 +357,13 @@ letters, Latin accents dropped (`Zoë` -> `zoe`, `ß` -> `ss`); a name with noth
   `name` in English, `native` in the language itself, the common ones first (`common: true`, in the order
   `en uk de fr es pl ro it pt cs ru`), then the rest by English name. The same list is in the `ready` line and answers
   `tts.languages {}` -> `{"languages":[...]}`.
-- `device.vendor` is `[device] vendor` from runtime.toml, left out when it is not set. The app shows the backend as
-  ROCm for `amd`.
-- `device.name` is read from `nvidia-smi` for CUDA on NVIDIA (`"NVIDIA GPU"` when that fails), from runtime.toml for
-  AMD (`"AMD GPU"` when it is missing), `"Apple Silicon GPU"` for MPS and
-  `"CPU"` for CPU. `vram_gb` is the total VRAM rounded to 0.1 and is `0.0` for MPS and CPU.
+- `device.backend` is `config.backend` (see [runtime.toml](#runtimetoml-written-by-toolssetupsetuppy)): an old `cuda` + `amd` file says `rocm`.
+  The app shows `cuda` as CUDA, `rocm` as ROCm and `xpu` as Intel XPU.
+- `device.vendor` is `[device] vendor` from runtime.toml, left out when it is not set.
+- `device.name` is read from `nvidia-smi` for `cuda` (`"NVIDIA GPU"` when that fails), from runtime.toml for `rocm`
+  (`"AMD GPU"` when it is missing) and `xpu` (`"Intel GPU"`), `"Apple Silicon GPU"` for MPS and `"CPU"` for CPU.
+  `vram_gb` is the total VRAM rounded to 0.1 (`nvidia-smi` for `cuda`, runtime.toml for `rocm` and `xpu`) and is
+  `0.0` for MPS and CPU.
 - `models`: `loading` until the model is loaded, `missing` when it could not be loaded. The `models` event says `ready` only after the warm-up (none
   on the CPU); a request sent during the warm-up is accepted and waits behind it (a few seconds on a GPU).
 - `translators`: the Redub translation models installed, best first: `nllb-1.3b` (NLLB-200 distilled 1.3B, "better")
@@ -635,7 +639,7 @@ the Voices screen, or nothing (`"auto"`) when they never did. It is a plain requ
 - `language`: `"auto"` asks which language is spoken in the cleaned (and separated) result; omitted or `null`, nothing
   is detected (`language` `null`, `language_set` false); anything else is `bad_request`. Whisper turbo (the speech
   worker's `detect_language`) hears up to 5 windows of 30 s spread evenly over the whole result (3 without the GPU: no
-  CUDA, or a training holds it), each window's language probabilities are summed, weighted by its length, and the
+  `cuda`, `rocm` or `xpu` backend, or a training holds it), each window's language probabilities are summed, weighted by its length, and the
   winner is `language` when it has at least half of the total and the speech model speaks it (else `null`). Without
   the Whisper model, or when the worker fails, `language` is `null` and the request goes on.
 - `voice_id` (with `language` `"auto"`): a voice that has no recordings (`dataset/part*.wav`) and no trained model
@@ -659,7 +663,8 @@ events.
   (like `voices.add_reference`; `voices.list` then lists it in `references`).
 - `remove_music`: `true` (separate every file), `false` (never) or `"auto"` (the default; `null` too): a **video** file
   (by extension: mp4, mkv, mov, webm, avi and aliases) whose decoded audio has an SNR under 35 dB (something plays under
-  the voice; a clean recording measures 40-60 dB) is separated, and only when the engine runs on CUDA and no training
+  the voice; a clean recording measures 40-60 dB) is separated, and only when the engine runs on a `cuda`, `rocm` or
+  `xpu` GPU and no training
   holds the GPU. Anything else -> `bad_request`. A separated file keeps only its **vocals**: the speech worker's
   `separate_vocals` (torchaudio's Hybrid Demucs, `HDEMUCS_HIGH_MUSDB_PLUS`, vocals stem), right after decoding and
   before every step below. When the model file is missing (an install from before this feature: run setup again) or the
@@ -684,7 +689,7 @@ events.
   `voices.media.done {"id","files":<used>,"duration_s":<pool>,"language":null|"<code>","target","applied":bool,
   "reference":{...as in set_reference...}|null,"warming":bool,"preview_path":<the target>|null,"skipped":[{"name","path",
   "reason"}],"unused":["<name>"],"truncated":["<name>"],"message":null|"<text>","elapsed_s","music_removed":bool,
-  "music_files":<files separated>,"music_reason":null|"<text>","music_reason_code":null|"<code>","music_device":null|"cuda"|"cpu"}` or
+  "music_files":<files separated>,"music_reason":null|"<text>","music_reason_code":null|"<code>","music_device":null|"cuda"|"xpu"|"cpu"}` (the torch device: `cuda` also on AMD) or
   `voices.media.error {"code","message","skipped"?,"music_*"?}` (`cancelled`; `bad_request` "None of the files has usable
   speech." with `skipped` and the `music_*` fields; `not_found`, `internal`). `music_reason` says why no file was
   separated: `"turned off"`, `"no background sound found under the voice"` (auto), `"no GPU for it (tick Remove
@@ -713,7 +718,7 @@ stay. Errors: `not_found` (voice), `busy` (a media job runs for this voice).
   the job runs, "Cleaning" / "Removing background music" · File k of n · name, a progress bar and Cancel. Under the
   well, a "Remove background music" checkbox with the hint "Cleaner reference from videos with music; a little slower."
   sends `remove_music` true / false; it is remembered as `remove_music` in `settings.json`, and until the user sets it
-  it is ticked when the engine reports `device.backend` `cuda`. Dropping files anywhere on the Voices screen
+  it is ticked when the engine reports `device.backend` `cuda`, `rocm` or `xpu`. Dropping files anywhere on the Voices screen
   starts the job for the active voice (the well lights up while files hover). When done: "12 files combined · 7:32 ·
   reference set: 11.4 s from file 3", "Background music removed from 9 of 12 files." (or "Background music not
   removed: <music_reason>." in the warning colour; nothing when it was turned off), a play button for the new
@@ -1140,7 +1145,7 @@ environment (`backends/voxcpm_worker.py`, `backends/chatterbox_worker.py`, shari
   5.7 GB; Chatterbox 0.74-0.80 in English, 0.72 de, 0.46 pl, RTF 0.25, 3.0 GB. WER was 0 for nearly every sentence.
   Chatterbox's output carries Resemble AI's inaudible Perth watermark, as every model's output does (see
   [Watermark and AI-generated tag](#watermark-and-ai-generated-tag)).
-- **Chatterbox's decoding loop.** On CUDA its language model runs in fp16 (the same speech tokens as fp32 on every
+- **Chatterbox's decoding loop.** On the `cuda` device (NVIDIA, and AMD's ROCm build) its language model runs in fp16 (the same speech tokens as fp32 on every
   test sentence) through `backends/chatterbox_fast.py`: a static KV cache, SDPA attention and one CUDA-graph replay per
   token, over the smallest of a few cache lengths that holds the tokens so far. The library's own loop turns every layer
   to eager attention to read the three heads its alignment check uses (15.6 ms per token); here those heads are
@@ -1256,7 +1261,7 @@ result the user's timbre (`accent.py`): the voice's RVC model when it is trained
   similarity and Whisper WER at half the conversion time, see docs/performance.md, "Zero-shot native accent"). It
   generates the reference's pitch itself, so no transpose (`pitch` 0); `voice_match` does not apply. Each segment is
   converted as it is produced, like RVC (streaming unchanged). Worker `zsvc_worker.py`, run with the engine
-  interpreter (`python -I zsvc_worker.py --seed-vc <dir> --models <dir> --device cuda|cpu|mps`; wire format
+  interpreter (`python -I zsvc_worker.py --seed-vc <dir> --models <dir> --device cuda|xpu|cpu|mps`; wire format
   `worker_kit.py`): ops `load {}` -> `{"load_s","device","vram_gb"}`, `convert {"in","out","ref","steps"?:12,
   "cfg"?:0.7}` -> `{"elapsed","duration_s","sr"}` (`out` a 22.05 kHz mono WAV of the input's length; the
   reference prompt is cached per clip state, 2 clips), `warm {"ref"}` -> `{"elapsed_s"}` (also runs one short
@@ -1597,8 +1602,8 @@ only shows it.
   reads every chapter with speech again, kept results or not
 - Finds who speaks each line of a book before it is read (the optional **Character voices** component, `cast`:
   llama.cpp's `llama-server` and Gemma 4 12B, started only for this). The speech models leave the GPU while it runs and
-  load again after. When the model file alone is larger than the whole card (the total `nvidia-smi` reports; not on
-  Apple silicon), running out of graphics memory is `no_memory` with "Character voices (Gemma) cannot run on this
+  load again after. When the model file alone is larger than the whole card (the total `nvidia-smi` reports, so only
+  with `cuda`), running out of graphics memory is `no_memory` with "Character voices (Gemma) cannot run on this
   computer: its language model is larger than the graphics card's memory. Read the book in one voice.", and no other
   model is stopped to make room. It holds the generation slot like a book (`busy` for others, the message "the speakers of a book
   are being found; wait for it or cancel it").
@@ -1848,13 +1853,14 @@ importable format, also video) and convert it themselves: the app never has to.
   file, except for a Redub preload's separation (request field `"tag"` in the client's background set), which it
   stops. Expect the worker at about 2-4 GB of host RAM while a model is
   loaded (peak 5.4 GB measured while loading the 600M's fp32 checkpoint; loading the 1.3B's fp16 safetensors afterwards did not raise it),
-  about 1-1.5 GB with no model, plus a CUDA context (about
-  0.4 GB VRAM) while the process lives.
+  about 1-1.5 GB with no model, plus a GPU context (about
+  0.4 GB VRAM on CUDA) while the process lives. `allow_cuda` allows any GPU (`cuda` or `xpu` device), and `device` in
+  the answers is the torch device (`cuda` also on AMD).
 - **Translation.** NLLB-200 via transformers, local files only: distilled **1.3B** (`facebook/nllb-200-distilled-1.3B`,
-  `<data>/runtime/models/nllb-200-distilled-1.3B/`, fp16 `model.safetensors`; optional, setup's default with an NVIDIA
-  GPU) and/or distilled **600M** (`facebook/nllb-200-distilled-600M`, `<data>/runtime/models/nllb-200-distilled-600M/`);
+  `<data>/runtime/models/nllb-200-distilled-1.3B/`, fp16 `model.safetensors`; optional, setup's default with a `cuda`,
+  `rocm` or `xpu` GPU) and/or distilled **600M** (`facebook/nllb-200-distilled-600M`, `<data>/runtime/models/nllb-200-distilled-600M/`);
   with neither the call answers `not_ready` ("The translation model is not installed ... Run setup"). The 1.3B runs on
-  the GPU in fp16; when it does not fit in the free VRAM (or there is no CUDA) the 600M is used instead, and the 1.3B
+  the GPU in fp16; when it does not fit in the free VRAM (or there is no GPU) the 600M is used instead, and the 1.3B
   runs on the CPU (fp32) only when the 600M is missing. Both are dropped by `release_gpu` and idleness like Whisper.
   The **segment count, order and times never change**: segments that split one sentence (a segment that does not end
   with `. ! ? …` or another script's sentence mark, followed by the next one less than 2.5 s later; at most 4 segments
@@ -1871,7 +1877,7 @@ importable format, also video) and convert it themselves: the app never has to.
   `ja`->`jpn_Jpan`, `ar`->`arb_Arab`, ... (about 95 languages; a language NLLB lacks gives `bad_request`); the target
   `translate_to` is mapped the same way (`en`->`eng_Latn`, `uk`->`ukr_Cyrl`, `ne`->`npi_Deva`, `fa`->`pes_Arab`,
   `yue`->`yue_Hant`, ...; table in `redub/langs.py`).
-- Models: Whisper turbo (1.6 GB) and NLLB 600M (2.5 GB), plus NLLB 1.3B (2.7 GB) with an NVIDIA GPU, are downloaded by setup; a missing Whisper checkpoint is still
+- Models: Whisper turbo (1.6 GB) and NLLB 600M (2.5 GB), plus NLLB 1.3B (2.7 GB) with a `cuda`, `rocm` or `xpu` GPU, are downloaded by setup; a missing Whisper checkpoint is still
   fetched on first use into `<data>/runtime/models/whisper/` (never the user's home cache), with `load_model` progress.
   Segment timestamps only, no word timestamps. A transcript is not saved by the engine: the app keeps it.
 - Events: `redub.progress {"stage":"decode|load_model|transcribe|translate","pct":0-100}` (`pct` is **overall**,
