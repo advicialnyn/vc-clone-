@@ -172,7 +172,8 @@ class SpeechWorker:
         return await self.request("separate_vocals", params, progress, timeout=OP_TIMEOUT_S + 3.0 * seconds)
 
     async def denoise(self, audio: str | Path, out: str | Path, seconds: float, gpu: str | None) -> dict[str, Any]:
-        """``gpu`` "cuda" or "mps", or None for the CPU; on a CPU the realtime checkpoint takes about 3 s a second."""
+        """``gpu`` a torch device ("cuda", "xpu", "mps"), or None for the CPU; on a CPU the realtime checkpoint takes
+        about 3 s a second."""
         params = {"audio": audio, "out": out, "gpu": gpu}
         return await self.request("denoise", params, timeout=OP_TIMEOUT_S + 6.0 * seconds)
 
@@ -207,7 +208,7 @@ def get(runtime: dict[str, Any], data_root: str | Path) -> SpeechWorker:
     if _WORKER is None:
         from . import config
 
-        _WORKER = SpeechWorker(Path(data_root) / "runtime" / "models", config.backend(runtime) == "cuda")
+        _WORKER = SpeechWorker(Path(data_root) / "runtime" / "models", config.gpu(runtime))
     return _WORKER
 
 

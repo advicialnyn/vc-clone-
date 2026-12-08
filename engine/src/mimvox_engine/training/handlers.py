@@ -428,7 +428,7 @@ async def _train(
 ) -> None:
     applio = Path(ctx.runtime["paths"]["applio"])
     interp = str(ctx.runtime["python"]["rvc"])
-    backend = str(ctx.runtime.get("device", {}).get("backend", "cuda"))
+    backend = config.backend(ctx.runtime)
     model = model_name(voice_id)
     logdir = applio / "logs" / model
     core = str(applio / "core.py")

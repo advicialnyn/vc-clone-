@@ -326,8 +326,8 @@ def test_linux_is_short_only_while_it_stalls_and_reads_memory_back(tmp_path, mon
     assert sample(1.0, stall_us, 100 + faults) is short
 
 
-def test_training_starts_with_the_full_batch_on_cuda_only():
-    assert training.first_batch("cuda") == (8, True)
+def test_training_starts_with_the_full_batch_on_a_graphics_card_only():
+    assert training.first_batch("cuda") == training.first_batch("rocm") == training.first_batch("xpu") == (8, True)
     assert training.first_batch("cpu") == training.first_batch("mps") == (4, False)
 
 

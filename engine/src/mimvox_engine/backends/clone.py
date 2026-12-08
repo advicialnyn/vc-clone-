@@ -8,7 +8,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from .. import aio, components, config, marks, media, reflang
+from .. import aio, components, config, marks, media, reflang, worker_kit
 from .. import audio_util as au
 from ..i18n import t
 from ..registry import EngineError
@@ -86,8 +86,7 @@ class WorkerBackend(TtsBackend):
     def _device(self) -> str:
         if self._cpu:
             return "cpu"
-        device = config.backend(self._runtime)
-        return device if device in ("cuda", "mps", "cpu") else "cuda"
+        return config.torch_device(self._runtime)
 
     def _ensure_client(self) -> WorkerClient:
         if self._client is None:
@@ -144,7 +143,7 @@ class WorkerBackend(TtsBackend):
             try:
                 return await client.call(op, params, **limits)
             except WorkerError as exc:
-                if exc.code != "no_vram" or self._device() != "cuda":
+                if exc.code != "no_vram" or self._device() not in worker_kit.GPUS:
                     raise
                 return await self._on_cpu(op, params)
         except WorkerCancelled as exc:
@@ -216,7 +215,7 @@ class WorkerBackend(TtsBackend):
             return await super().design(text, lang, description, out_path)
         lang = (lang or "").lower()
         self._check_ready(lang)
-        if not self._loaded and self._device() == "cuda":
+        if not self._loaded and self._device() in worker_kit.GPUS:
             # Loading beside OmniVoice, HolosTTS and RVC ran out of VRAM twice before it freed them (37 s on 12 GB).
             await stop_idle(self._ensure_client())
         await self._ensure_loaded()

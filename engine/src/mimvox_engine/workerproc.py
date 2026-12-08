@@ -94,6 +94,7 @@ NO_MEMORY_WINERRORS = {8, 14, 1450, 1455}  # not enough memory / resources, the 
 # of the card's 4.0 GB were free" beside a program holding 3 GB of a GTX 1650).
 GPU_FIGURES = sys.platform != "win32"
 SHARED_MEMORY = sys.platform == "darwin"  # Apple silicon: the graphics card's memory is the RAM
+NVIDIA = True
 
 
 def out_of_memory(label: str, code: str, pick: bool = True) -> str:
@@ -108,7 +109,10 @@ def out_of_memory(label: str, code: str, pick: bool = True) -> str:
 
 
 def gpu_memory() -> tuple[float | None, float | None]:
-    """(free, total) GB of the first NVIDIA card, or (None, None)."""
+    """(free, total) GB of the first NVIDIA card, or (None, None); only on the cuda backend (``NVIDIA``, set by the
+    server)."""
+    if not NVIDIA:
+        return None, None
     try:
         out = subprocess.run(
             ["nvidia-smi", "--query-gpu=memory.free,memory.total", "--format=csv,noheader,nounits"],

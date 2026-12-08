@@ -21,7 +21,7 @@ Ops (all params optional unless stated):
                                                                                -> {"device","seconds","channels",
                                                                                    "elapsed_s","peak_vram_gb"}
                    (vocals in "out", drums + bass + other in "background_out", both shaped like "audio")
-  denoise     {"audio":"<.wav>"(required),"out":"<.wav to write>"(required),"gpu":null|"cuda"|"mps"}
+  denoise     {"audio":"<.wav>"(required),"out":"<.wav to write>"(required),"gpu":null|"cuda"|"xpu"|"mps"}
               -> {"device","mode","seconds","elapsed_s"}
                    ("out" holds "audio" without its background noise, mono, at the same rate and length)
   release_gpu / unload                                                         -> {"free_gb"}
@@ -116,9 +116,9 @@ def _torch():
 
 def free_vram_gb():
     try:
-        torch = _torch()
-        if torch.cuda.is_available():
-            return torch.cuda.mem_get_info()[0] / 2**30
+        api = kit.accel(_torch())
+        if api is not None:
+            return api.mem_get_info()[0] / 2**30
     except Exception:
         pass
     return 0.0
@@ -176,13 +176,7 @@ def trim_working_set():
 def collect():
     gc.collect()
     gc.collect()
-    if "torch" in sys.modules:
-        try:
-            torch = sys.modules["torch"]
-            if torch.cuda.is_available():
-                torch.cuda.empty_cache()
-        except Exception:
-            pass
+    kit.gpu_release_cache()
     trim_working_set()
 
 
@@ -222,13 +216,13 @@ def unload_all(reason=""):
 def place(load, allow_cuda, *others, cpu=True):
     """``load(device)`` on the GPU; when the card is out of memory the other models on it leave one by one and it is
     tried again, then on the processor (``cpu=False``: None instead). Returns ``(what load returned, device)``."""
-    torch = _torch()
-    if allow_cuda and torch.cuda.is_available():
-        on_card = [o for o in others if o[0] is not None and o[0].device == "cuda"]
+    gpu = kit.gpu_device(_torch()) if allow_cuda else None
+    if gpu is not None:
+        on_card = [o for o in others if o[0] is not None and o[0].device == gpu]
         while True:
             kit.gpu_fence(start=True)
             try:
-                return load("cuda"), "cuda"
+                return load(gpu), gpu
             except Exception as exc:
                 if not kit.is_vram_error(exc):
                     raise
@@ -294,18 +288,18 @@ def ensure_asr(name, allow_cuda):
     t0 = time.time()
 
     def load(dev):
-        if dev == "cuda" and not _half_broken[0]:
+        if dev in kit.GPUS and not _half_broken[0]:
             try:
-                return _load_whisper_half(whisper, name, "cuda"), True
+                return _load_whisper_half(whisper, name, dev), True
             except Exception as exc:
                 if kit.is_vram_error(exc):
                     raise
                 log(f"fp16 loader failed ({type(exc).__name__}: {exc}); using the stock loader")
                 _half_broken[0] = True
                 collect()
-        if dev == "cuda":
-            with torch.device("cuda"):
-                return whisper.load_model(name, device="cuda", download_root=WHISPER_DIR), False
+        if dev in kit.GPUS:
+            with torch.device(dev):
+                return whisper.load_model(name, device=dev, download_root=WHISPER_DIR), False
         return whisper.load_model(name, device="cpu", download_root=WHISPER_DIR), False
 
     (model, half), device = place(load, allow_cuda, MT, SEP)
@@ -345,7 +339,7 @@ def op_transcribe(req):
                 audio,
                 language=req.get("language"),
                 task="transcribe",
-                fp16=(slot.device == "cuda"),
+                fp16=(slot.device in kit.GPUS),
                 verbose=False,
                 condition_on_previous_text=False,
                 word_timestamps=True,
@@ -354,7 +348,7 @@ def op_transcribe(req):
         except Cancelled:
             raise
         except Exception as exc:
-            if slot.device == "cuda" and kit.is_vram_error(exc):
+            if slot.device in kit.GPUS and kit.is_vram_error(exc):
                 log("out of VRAM while transcribing: retrying on the CPU")
                 unload(ASR)
                 allow = False
@@ -477,12 +471,12 @@ def ensure_mt(want, allow_cuda, force_cpu=False):
     """The 1.3B falls back to the 600M when it does not fit in the free VRAM; the last one installed runs anywhere."""
     torch = _torch()
     have = mt_candidates(want)
-    cuda = bool(allow_cuda) and not force_cpu and torch.cuda.is_available()
+    gpu = bool(allow_cuda) and not force_cpu and kit.accel(torch) is not None
     slot = MT[0]
     if (
         slot is not None
-        and not (force_cpu and slot.device == "cuda")
-        and (slot.key == have[0] or (not cuda and slot.key == "nllb-600m" and "nllb-600m" in have))
+        and not (force_cpu and slot.device in kit.GPUS)
+        and (slot.key == have[0] or (not gpu and slot.key == "nllb-600m" and "nllb-600m" in have))
     ):
         return slot
     unload(MT)
@@ -495,7 +489,7 @@ def ensure_mt(want, allow_cuda, force_cpu=False):
         def load(dev):
             kw = {"local_files_only": True, "low_cpu_mem_usage": True}
             kw["dtype" if _transformers_major() >= 5 else "torch_dtype"] = (
-                torch.float16 if dev == "cuda" else torch.float32
+                torch.float16 if dev in kit.GPUS else torch.float32
             )
             return AutoModelForSeq2SeqLM.from_pretrained(folder, **kw).to(dev).eval()
 
@@ -506,7 +500,7 @@ def ensure_mt(want, allow_cuda, force_cpu=False):
         folder = mt_folder(name)
         tok = AutoTokenizer.from_pretrained(folder, local_files_only=True)
         anywhere = name != "nllb-1.3b" or k == len(have) - 1
-        model, device = place(loader(folder, tok), cuda, ASR, SEP, cpu=anywhere)
+        model, device = place(loader(folder, tok), gpu, ASR, SEP, cpu=anywhere)
         if model is not None:
             break
     collect()
@@ -661,7 +655,7 @@ def _translate_all(slot, pieces, src, tgt, beams):
     if bos is None or bos == slot.aux.unk_token_id:
         raise OpError("bad_request", f"unknown target language code {tgt!r}")
     order = sorted(range(len(pieces)), key=lambda i: len(pieces[i]))
-    size = 8 if slot.device == "cuda" else 4
+    size = 8 if slot.device in kit.GPUS else 4
     result = [""] * len(pieces)
     done = 0
     k = 0
@@ -670,7 +664,7 @@ def _translate_all(slot, pieces, src, tgt, beams):
         idx = order[k : k + size]
         try:
             outs = _translate_batch(slot, [pieces[i] for i in idx], src, bos, beams)
-        except _torch().cuda.OutOfMemoryError:
+        except _torch().OutOfMemoryError:
             if size == 1:
                 raise
             collect()
@@ -712,8 +706,8 @@ def op_translate(req):
     for attempt in (1, 2):
         slot = ensure_mt(req.get("translator"), allow, force_cpu)
         progress("translate", 0)
-        if slot.device == "cuda":
-            torch.cuda.reset_peak_memory_stats()
+        if slot.device in kit.GPUS:
+            kit.accel(torch).reset_peak_memory_stats()
         t1 = time.time()
         try:
             out = _translate_texts(slot, units, src, tgt, beams, rules)
@@ -730,14 +724,14 @@ def op_translate(req):
                 for i, t in zip(alone, _translate_texts(slot, [texts[i] for i in alone], src, tgt, beams, rules)):
                     result[i] = t
             break
-        except torch.cuda.OutOfMemoryError:
+        except torch.OutOfMemoryError:
             if attempt == 2:
                 raise
             log("out of VRAM while translating: retrying on the CPU")
             unload(MT)
             force_cpu = True
     elapsed = time.time() - t1
-    peak = torch.cuda.max_memory_allocated() / 2**30 if slot.device == "cuda" else 0.0
+    peak = kit.accel(torch).max_memory_allocated() / 2**30 if slot.device in kit.GPUS else 0.0
     joined = [g for g in groups if len(g) > 1 and not set(g) & set(alone)]
     log(
         f"{slot.key} translated {len(texts)} text(s) as {len(groups)} unit(s) on {slot.device} in {elapsed:.1f}s"
@@ -883,8 +877,8 @@ def op_separate_vocals(req):
     for attempt in (1, 2):
         check_cancel()
         slot = ensure_sep(allow, force_cpu)
-        if slot.device == "cuda":
-            torch.cuda.reset_peak_memory_stats()
+        if slot.device in kit.GPUS:
+            kit.accel(torch).reset_peak_memory_stats()
         t1 = time.time()
         outs = [_open_out(d, audio.shape) for d in dests]
         try:
@@ -895,13 +889,13 @@ def op_separate_vocals(req):
             for name in _release_outs(outs):
                 with contextlib.suppress(OSError):
                     Path(name).unlink()
-            if attempt == 2 or slot.device != "cuda" or not isinstance(exc, torch.cuda.OutOfMemoryError):
+            if attempt == 2 or slot.device not in kit.GPUS or not isinstance(exc, torch.OutOfMemoryError):
                 raise
             log("out of VRAM while separating: retrying on the CPU")
             unload(SEP)
             force_cpu = True
     elapsed = time.time() - t1
-    peak = torch.cuda.max_memory_allocated() / 2**30 if slot.device == "cuda" else 0.0
+    peak = kit.accel(torch).max_memory_allocated() / 2**30 if slot.device in kit.GPUS else 0.0
     for tmp, dest in zip(_release_outs(outs), dests):
         Path(tmp).replace(dest)
     seconds = mix.shape[1] / SEP_SR
@@ -947,11 +941,11 @@ def ensure_denoise(gpu):
         except Exception as exc:  # torch raises several types for an operation MPS lacks
             log(f"the voice isolator does not run on MPS ({exc}): using the CPU")
             model, device = load("cpu"), "cpu"
-    elif want == "cuda":
+    elif want in kit.GPUS:
         # No room: the engine frees the other workers' models and asks again, else asks for the CPU.
         model, device = place(load, True, ASR, MT, SEP, cpu=False)
         if model is None:
-            raise _torch().cuda.OutOfMemoryError("no room on the graphics card for the voice isolator")
+            raise _torch().OutOfMemoryError("no room on the graphics card for the voice isolator")
     else:
         model, device = load("cpu"), "cpu"
     collect()
@@ -974,7 +968,7 @@ def op_denoise(req):
         with torch.inference_mode():
             pieces = {"chunk_seconds": DENOISE_CHUNK_S} if slot.obj.mode == "offline" else {}
             out = slot.obj.isolate(y, sr, **pieces)
-    except torch.cuda.OutOfMemoryError:
+    except torch.OutOfMemoryError:
         unload(DENOISE)
         raise
     out = out.float().cpu().numpy() if hasattr(out, "cpu") else np.asarray(out, dtype=np.float32)

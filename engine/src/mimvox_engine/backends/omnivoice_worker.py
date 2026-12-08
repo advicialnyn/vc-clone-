@@ -88,8 +88,9 @@ def _log(msg):
 
 
 def _vram_gb():
-    if torch.cuda.is_available():
-        free, total = torch.cuda.mem_get_info()
+    api = kit.accel(torch)
+    if api is not None:
+        free, total = api.mem_get_info()
         return round((total - free) / 2**30, 2)
     return 0.0
 
@@ -124,12 +125,7 @@ def _rss_gb():
 
 
 def _device():
-    want = args.device
-    if want == "cuda" and not torch.cuda.is_available():
-        want = "cpu"
-    if want == "mps" and not (getattr(torch.backends, "mps", None) and torch.backends.mps.is_available()):
-        want = "cpu"
-    return want
+    return kit.pick_device(torch, args.device)
 
 
 def _heartbeat(*_args):
@@ -175,10 +171,10 @@ def op_load(_req=None):
     _cut_at_sentences()
     t0 = time.time()
     dev = _device()
-    if dev == "cuda":
+    if dev in kit.GPUS:
         kit.gpu_fence(start=True)
-    dtype = torch.float16 if dev in ("cuda", "mps") else torch.float32
-    model = OmniVoice.from_pretrained(args.model_dir, device_map=dev if dev != "cuda" else "cuda:0", dtype=dtype)
+    dtype = torch.float16 if dev in (*kit.GPUS, "mps") else torch.float32
+    model = OmniVoice.from_pretrained(args.model_dir, device_map=f"{dev}:0" if dev in kit.GPUS else dev, dtype=dtype)
     _state.update(model=model, device=dev)
     _prompts.clear()
     gc.collect()
@@ -209,8 +205,7 @@ def op_release(_req=None):
     _state.update(model=None)
     _prompts.clear()
     gc.collect()
-    if torch.cuda.is_available():
-        torch.cuda.empty_cache()
+    kit.gpu_release_cache()
     _trim_working_set()
     return {}
 
@@ -237,10 +232,11 @@ def _on_cpu():
 
 
 def _whisper_device():
-    if (_state["device"] or _device()) != "cuda":  # `inspect` runs without the TTS model
+    dev = _state["device"] or _device()  # `inspect` runs without the TTS model
+    if dev not in kit.GPUS:
         return "cpu"
     kit.gpu_fence(start=True)
-    return "cuda"
+    return dev
 
 
 def _with_whisper(use):
@@ -249,14 +245,14 @@ def _with_whisper(use):
     import whisper
 
     device = _whisper_device()
-    half = device == "cuda" and not _state["whisper_fp32"]
+    half = device in kit.GPUS and not _state["whisper_fp32"]
     while True:
         wm = None
         try:
             wm = whisper_half.load(whisper, "turbo", args.whisper_dir or None, device, half=half)
             return use(wm, half)
         except Exception as exc:
-            if device != "cuda":
+            if device not in kit.GPUS:
                 raise
             if kit.is_vram_error(exc):
                 _log(f"Whisper ran out of GPU memory ({exc}); transcribing the reference on the CPU")
@@ -270,8 +266,7 @@ def _with_whisper(use):
         finally:
             del wm
             gc.collect()
-            if torch.cuda.is_available():
-                torch.cuda.empty_cache()
+            kit.gpu_release_cache()
             if _state["device"] != "cpu" or _state["model"] is None:
                 _trim_working_set()  # Whisper's weights passed through host RAM: give those pages back now
 
@@ -459,8 +454,7 @@ def op_synth(req):
 def _save(out, audio, t0, text):
     gen_s = time.time() - t0
     audio = np.asarray(audio, dtype=np.float32).reshape(-1)
-    if torch.cuda.is_available():
-        torch.cuda.empty_cache()  # the RVC worker shares the card
+    kit.gpu_release_cache()  # the RVC worker shares the card
     sr = int(_state["model"].sampling_rate)
     Path(out).absolute().parent.mkdir(parents=True, exist_ok=True)
     kit.write_audio(sf, out, np.clip(audio, -1.0, 1.0), sr, subtype="PCM_16")

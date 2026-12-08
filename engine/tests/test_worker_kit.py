@@ -1,0 +1,107 @@
+import sys
+from types import SimpleNamespace
+
+import pytest
+from mimvox_engine import worker_kit
+
+
+class Api:
+    """``torch.cuda`` or ``torch.xpu`` with a card of 12 GiB, 8 of them free."""
+
+    def __init__(self, available):
+        self.available, self.fraction, self.emptied = available, None, 0
+
+    def is_available(self):
+        return self.available
+
+    def is_initialized(self):
+        return self.available
+
+    def mem_get_info(self):
+        return 8 * 2**30, 12 * 2**30
+
+    def memory_reserved(self):
+        return 1 * 2**30
+
+    def set_per_process_memory_fraction(self, fraction):
+        self.fraction = fraction
+
+    def empty_cache(self):
+        self.emptied += 1
+
+
+def fake_torch(kind):
+    """A torch build for ``kind``: cuda (NVIDIA or ROCm), xpu, mps or cpu."""
+    torch = SimpleNamespace(
+        cuda=Api(kind == "cuda"),
+        backends=SimpleNamespace(mps=SimpleNamespace(is_available=lambda: kind == "mps")),
+    )
+    if kind != "mps":
+        torch.xpu = Api(kind == "xpu")
+    return torch
+
+
+@pytest.mark.parametrize(
+    ("backend", "device"),
+    [
+        ("cuda", "cuda"),
+        ("rocm", "cuda"),
+        ("xpu", "xpu"),
+        ("mps", "mps"),
+        ("cpu", "cpu"),
+        ("ROCm", "cuda"),
+        (None, "cpu"),
+    ],
+)
+def test_the_torch_device_of_each_backend(backend, device):
+    assert worker_kit.torch_device(backend) == device
+
+
+@pytest.mark.parametrize(("kind", "api"), [("cuda", "cuda"), ("xpu", "xpu"), ("mps", None), ("cpu", None)])
+def test_accel_is_the_api_of_the_card_this_torch_has(kind, api):
+    torch = fake_torch(kind)
+    assert worker_kit.accel(torch) is (getattr(torch, api) if api else None)
+    assert worker_kit.gpu_device(torch) == api
+
+
+@pytest.mark.parametrize(
+    ("kind", "want", "device"),
+    [
+        ("cuda", "cuda", "cuda"),
+        ("cuda", "rocm", "cuda"),
+        ("cuda", "xpu", "cpu"),
+        ("xpu", "xpu", "xpu"),
+        ("xpu", "cuda", "cpu"),
+        ("mps", "mps", "mps"),
+        ("mps", "cuda", "cpu"),
+        ("cpu", "cuda", "cpu"),
+        ("cpu", "mps", "cpu"),
+        ("cuda", "cpu", "cpu"),
+    ],
+)
+def test_a_worker_uses_the_device_asked_for_only_when_torch_has_it(kind, want, device):
+    assert worker_kit.pick_device(fake_torch(kind), want) == device
+
+
+def test_a_torch_without_xpu_still_finds_cuda():
+    torch = fake_torch("cuda")
+    del torch.xpu
+    assert worker_kit.gpu_device(torch) == "cuda"
+
+
+@pytest.mark.parametrize("kind", ["cuda", "xpu"])
+def test_the_fence_and_the_cache_release_use_the_card_of_this_torch(monkeypatch, kind):
+    torch = fake_torch(kind)
+    monkeypatch.setitem(sys.modules, "torch", torch)
+    assert worker_kit.gpu_fence(start=True) == 9.0
+    api = getattr(torch, kind)
+    assert api.fraction == 0.75
+    worker_kit.gpu_release_cache()
+    assert api.emptied == 1
+
+
+@pytest.mark.parametrize("kind", ["mps", "cpu"])
+def test_no_fence_without_a_card(monkeypatch, kind):
+    monkeypatch.setitem(sys.modules, "torch", fake_torch(kind))
+    assert worker_kit.gpu_fence(start=True) is None
+    worker_kit.gpu_release_cache()

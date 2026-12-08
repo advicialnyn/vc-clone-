@@ -60,18 +60,13 @@ def run(name, inp, out, args, load, speak, release=None, design=None):
         print(f"[{name}] {msg}", file=sys.stderr, flush=True)
 
     def vram_gb():
-        if state["device"] != "cpu" and torch.cuda.is_available():  # asking CUDA makes a context, even for the CPU
-            free, total = torch.cuda.mem_get_info()
+        if state["device"] in kit.GPUS:  # asking the card makes a context, even for the CPU
+            free, total = kit.accel(torch).mem_get_info()
             return round((total - free) / 2**30, 2)
         return 0.0
 
     def device():
-        want = args.device
-        if want == "cuda" and not torch.cuda.is_available():
-            want = "cpu"
-        if want == "mps" and not (getattr(torch.backends, "mps", None) and torch.backends.mps.is_available()):
-            want = "cpu"
-        return want
+        return kit.pick_device(torch, args.device)
 
     def op_load(_req=None):
         if state["model"] is not None:
@@ -89,8 +84,7 @@ def run(name, inp, out, args, load, speak, release=None, design=None):
         import gc
 
         gc.collect()
-        if torch.cuda.is_available():
-            torch.cuda.empty_cache()
+        kit.gpu_release_cache()
         return {}
 
     def prompt_clip(req, out_path):

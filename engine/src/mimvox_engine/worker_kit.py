@@ -68,30 +68,69 @@ NO_COMMIT = (
 )
 
 
-def _cuda_torch(start=False):
+GPUS = ("cuda", "xpu")  # torch devices with memory of their own; ROCm builds use "cuda"
+
+
+def torch_device(backend):
+    """The torch device of a runtime.toml backend (a torch device name gives itself)."""
+    name = str(backend or "").lower()
+    if name in ("cuda", "rocm"):
+        return "cuda"
+    return name if name in ("xpu", "mps") else "cpu"
+
+
+def accel(torch):
+    """``torch.cuda`` (NVIDIA and ROCm builds) or ``torch.xpu`` (Intel), whichever has a device, else None."""
+    for name in GPUS:
+        api = getattr(torch, name, None)
+        try:
+            if api is not None and api.is_available():
+                return api
+        except Exception:
+            pass
+    return None
+
+
+def gpu_device(torch):
+    """The torch device of :func:`accel`: ``"cuda"``, ``"xpu"`` or None."""
+    api = accel(torch)
+    if api is None:
+        return None
+    return "xpu" if api is getattr(torch, "xpu", None) else "cuda"
+
+
+def pick_device(torch, want):
+    """``want`` (a backend or a torch device) when this torch can use it, else ``"cpu"``."""
+    dev = torch_device(want)
+    if dev == "mps":
+        mps = getattr(torch.backends, "mps", None)
+        return dev if mps is not None and mps.is_available() else "cpu"
+    return dev if dev in GPUS and gpu_device(torch) == dev else "cpu"
+
+
+def _gpu_api(start=False):
     torch = sys.modules.get("torch")
     if torch is None:
         return None
     try:
-        if not torch.cuda.is_available():
-            return None
-        if not start and not torch.cuda.is_initialized():
+        api = accel(torch)
+        if api is None or (not start and not api.is_initialized()):
             return None
     except Exception:
         return None
-    return torch
+    return api
 
 
 def gpu_fence(start=False):
     """Call it with ``start=True`` right before a model is first loaded onto the GPU. Returns the cap in GB."""
-    torch = _cuda_torch(start)
-    if torch is None:
+    api = _gpu_api(start)
+    if api is None:
         return None
     try:
-        free, total = torch.cuda.mem_get_info()
-        held = torch.cuda.memory_reserved()
+        free, total = api.mem_get_info()
+        held = api.memory_reserved()
         allow = held + free
-        torch.cuda.set_per_process_memory_fraction(max(0.01, min(1.0, allow / total)))
+        api.set_per_process_memory_fraction(max(0.01, min(1.0, allow / total)))
         return allow / 2**30
     except Exception:
         return None
@@ -122,10 +161,10 @@ def is_vram_error(exc):
 def gpu_release_cache():
     """Under WDDM cached GPU blocks still count against the system commit limit (measured: a freed 2 GB block still
     committed 2 GB)."""
-    torch = _cuda_torch()
-    if torch is not None:
+    api = _gpu_api()
+    if api is not None:
         with contextlib.suppress(Exception):
-            torch.cuda.empty_cache()
+            api.empty_cache()
 
 
 # Loading a model leaves pages in the working set that are not used again (measured: the RVC worker holds 2.0 GB after

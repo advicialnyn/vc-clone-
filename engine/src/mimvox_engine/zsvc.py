@@ -148,7 +148,7 @@ def get(runtime: dict[str, Any], data_root: str | Path) -> ZsvcWorker | None:
 
 
 def turn_lock(vram_gb: float) -> asyncio.Lock | None:
-    """On a graphics card the converter and the speech model take turns; ``vram_gb`` 0 (no CUDA) means no lock. Loop
+    """On a graphics card the converter and the speech model take turns; ``vram_gb`` 0 (no card) means no lock. Loop
     thread."""
     global _TURN
     if not float(vram_gb or 0.0) > 0.0:

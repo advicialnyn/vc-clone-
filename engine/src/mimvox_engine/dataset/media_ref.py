@@ -185,7 +185,7 @@ class _Separator:
         self.mode = mode
         self.model = speech.separator_path(data.root)
         self.worker = speech.get(ctx.runtime, data.root)
-        self.gpu = config.backend(ctx.runtime) == "cuda" and "paused" not in tts.models_status().values()
+        self.gpu = config.gpu(ctx.runtime) and "paused" not in tts.models_status().values()
         self.workdir = data.tmp / f"separate-{tag}"
         self.installed: bool | None = None
         self.failed = False

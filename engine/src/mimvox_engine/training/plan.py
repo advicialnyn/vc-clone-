@@ -6,6 +6,7 @@ import wave
 from pathlib import Path
 
 from .. import pathcheck
+from ..config import GPU_BACKENDS
 
 # The validated reference run: 300 epochs on 6.4 minutes of speech (about 7200 steps at batch 8).
 REF_MINUTES = 6.4
@@ -61,6 +62,6 @@ def free_vram_gb() -> tuple[float | None, float | None]:
 
 
 def first_batch(backend: str = "cuda") -> tuple[int, bool]:
-    """(batch_size, cache_data_in_gpu) of the first try; on CUDA a try that runs out of memory gives up the cache, then
+    """(batch_size, cache_data_in_gpu) of the first try; on a GPU a try that runs out of memory gives up the cache, then
     half the batch, down to 2. Batch 8 is the validated default: a larger one did not train better."""
-    return (8, True) if backend == "cuda" else (4, False)
+    return (8, True) if backend in GPU_BACKENDS else (4, False)

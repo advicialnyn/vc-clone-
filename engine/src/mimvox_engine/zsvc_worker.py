@@ -83,16 +83,12 @@ _prompts = collections.OrderedDict()  # (path, mtime, size) -> (prompt_condition
 
 
 def _device():
-    want = (args.device or "cuda").lower()
-    if want == "cuda" and torch.cuda.is_available():
-        return torch.device("cuda")
-    if want == "mps" and getattr(torch.backends, "mps", None) is not None and torch.backends.mps.is_available():
-        return torch.device("mps")
-    return torch.device("cpu")
+    return torch.device(kit.pick_device(torch, args.device))
 
 
 def _vram_gb():
-    return round(torch.cuda.memory_reserved() / 2**30, 2) if torch.cuda.is_available() else 0.0
+    api = kit.accel(torch)
+    return round(api.memory_reserved() / 2**30, 2) if api is not None else 0.0
 
 
 def _need(*parts):
@@ -119,7 +115,7 @@ def op_load(_req=None):
     from transformers import AutoFeatureExtractor, WhisperModel
 
     dev = _device()
-    half = dev.type == "cuda"
+    half = dev.type in kit.GPUS
     if half:
         kit.gpu_fence(start=True)
     with _need("dit", "config_dit_mel_seed_uvit_whisper_small_wavenet.yml").open(encoding="utf-8") as fh:
@@ -338,8 +334,7 @@ def op_release(_req=None):
     _state["ran"] = False
     _prompts.clear()
     gc.collect()
-    if torch.cuda.is_available():
-        torch.cuda.empty_cache()
+    kit.gpu_release_cache()
     if had:
         worker.log(f"models released ({_vram_gb()} GB VRAM still reserved)")
     return {}

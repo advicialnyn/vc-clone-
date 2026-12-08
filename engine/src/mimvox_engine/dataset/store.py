@@ -476,8 +476,8 @@ async def dataset_clean(ctx: Any, params: dict[str, Any]) -> dict[str, Any]:
         raise EngineError("not_found", t("dataset.audio_gone"), f"No part {n}")
     from .. import tts
 
-    backend = config.backend(ctx.runtime)
-    gpu = backend if backend in ("cuda", "mps") and "paused" not in tts.models_status().values() else None
+    device = config.torch_device(ctx.runtime)
+    gpu = device if device != "cpu" and "paused" not in tts.models_status().values() else None
     out = data.tmp / f"clean-{vdir.name}-part{n}.wav"
     await aio.run_io(out.parent.mkdir, parents=True, exist_ok=True)
     try:

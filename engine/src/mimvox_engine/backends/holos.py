@@ -74,7 +74,6 @@ class HolosBackend(TtsBackend):
 
     def _ensure_client(self, runtime: dict[str, Any]) -> WorkerClient:
         if self._client is None:
-            device = "cpu" if self._cpu else config.backend(runtime)
             argv = [
                 holos_python(runtime),
                 *isolated(),
@@ -82,7 +81,7 @@ class HolosBackend(TtsBackend):
                 "--model-dir",
                 holos_model_dir(runtime),
                 "--device",
-                device if device in ("cuda", "mps", "cpu") else "cuda",
+                "cpu" if self._cpu else config.torch_device(runtime),
                 "--voice-cache",
                 str(VOICE_CACHE),
             ]
