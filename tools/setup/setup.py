@@ -111,7 +111,7 @@ BIN_NAME = "mimvox"
 APPLIO_URL = "https://github.com/IAHispano/Applio.git"
 APPLIO_COMMIT = "6d5d9511b7e719b1f613362bc767e841ad72fa72"
 # Made against APPLIO_COMMIT: Applio picks CUDA, MPS or the CPU itself, and this adds Intel GPUs (XPU).
-APPLIO_XPU_PATCH = Path(__file__).with_name("patches") / "applio-xpu.patch"
+APPLIO_XPU_PATCH = real(Path(__file__)).with_name("patches") / "applio-xpu.patch"
 APPLIO_PATCHED = ".mimvox-xpu.patch"  # in the Applio folder: a copy of the patch applied there
 TORCH_CUDA_INDEX = "https://download.pytorch.org/whl/cu128"
 TORCH_ROCM_INDEX = "https://download.pytorch.org/whl/rocm7.2"
