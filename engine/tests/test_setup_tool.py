@@ -1595,7 +1595,11 @@ def test_applio_leaves_nvidia_libraries_out_without_an_nvidia_gpu(tmp_path, monk
     assert ("--excludes" in command) == excluded
     assert (setup.ONNXRUNTIME in command) == excluded
     if excluded:
-        listed = Path(command[command.index("--excludes") + 1]).read_text(encoding="utf-8").split()
+        listed = (
+            Path(url2pathname(urlparse(command[command.index("--excludes") + 1]).path))
+            .read_text(encoding="utf-8")
+            .split()
+        )
         assert "onnxruntime-gpu" in listed
         assert all(name == "onnxruntime-gpu" or name.startswith("nvidia-") for name in listed)
 
