@@ -137,6 +137,7 @@ mod tests {
             vram_gb: Some(12.0),
             version: None,
             vendor: Some(vendor.into()),
+            cpu_fallback: Vec::new(),
         }
     }
 

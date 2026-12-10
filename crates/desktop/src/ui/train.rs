@@ -719,7 +719,7 @@ fn setup_view(s: &AppState, p: &Palette) -> El {
         Some(e) => (tf("speed.about_here", &[("time", &fmt_dur(epochs as f32 * e))]), Some(epochs as f32 * e)),
         None => (
             estimate(backend, epochs),
-            (!matches!(backend, Some("mps" | "cpu"))).then(|| epochs as f32 * SECONDS_PER_EPOCH_CUDA),
+            (!matches!(backend, Some("mps" | "cpu"))).then_some(epochs as f32 * SECONDS_PER_EPOCH_CUDA),
         ),
     };
     let slow = est_s.map_or(matches!(backend, Some("mps" | "cpu")), |secs| secs > super::waitlist::LONG_JOB_S);

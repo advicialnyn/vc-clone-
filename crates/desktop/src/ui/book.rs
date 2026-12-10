@@ -3899,6 +3899,7 @@ mod draft_tests {
             vram_gb: Some(12.0),
             version: None,
             vendor: Some("nvidia".into()),
+            cpu_fallback: Vec::new(),
         });
         s.book.rates.insert("book holos Best  uk 1".into(), 0.019);
         let Some(crate::ui::speed::Rate::Guess { lo, hi }) = make_rate(&s, Job::Book) else { panic!() };
@@ -3914,6 +3915,7 @@ mod draft_tests {
             vram_gb: None,
             version: None,
             vendor: None,
+            cpu_fallback: Vec::new(),
         };
         s.onboarding.device = Some(on("mps"));
         assert!(long_to_make(&s, None, 5.0 * 3600.0));
