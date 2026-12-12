@@ -1,6 +1,6 @@
 # Catatan perubahan
 
-## Unreleased
+## 0.11.0
 
 * **Penghapus derau yang lebih baik hanya berjalan di kartu grafis:** rekaman yang dibersihkan saat suara sedang
   dilatih, atau saat kartu tidak punya ruang, dikirim ke Inworld Voice Isolator di prosesor, yang berjalan lebih lama

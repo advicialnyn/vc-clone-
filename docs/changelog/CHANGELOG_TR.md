@@ -1,6 +1,6 @@
 # Değişiklik günlüğü
 
-## Unreleased
+## 0.11.0
 
 * **Daha iyi gürültü giderme yalnızca ekran kartında çalışır:** bir ses eğitilirken ya da kartta yer yokken temizlenen
   bir kayıt işlemcide Inworld Voice Isolator'a gidiyor, motorun beklediğinden uzun sürüyor (AMD derlemesiyle bir

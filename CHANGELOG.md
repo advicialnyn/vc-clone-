@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.11.0
 
 * **Better noise removal runs on the graphics card only:** a take cleaned while a voice was training, or when the card
   had no room, went to the Inworld Voice Isolator on the processor, which took longer than the engine waits (tens of

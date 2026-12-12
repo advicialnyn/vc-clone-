@@ -1,6 +1,6 @@
 # Journal des modifications
 
-## Unreleased
+## 0.11.0
 
 * **La suppression du bruit améliorée tourne uniquement sur la carte graphique :** un enregistrement nettoyé pendant
   l'entraînement d'une voix, ou quand la carte manquait de place, partait vers Inworld Voice Isolator sur le processeur,

@@ -1,6 +1,6 @@
 # Registro de cambios
 
-## Unreleased
+## 0.11.0
 
 * **La eliminación de ruido mejorada funciona solo en la tarjeta gráfica:** una grabación limpiada mientras se entrenaba
   una voz, o cuando la tarjeta no tenía espacio, iba al Inworld Voice Isolator en el procesador, que tardaba más de lo

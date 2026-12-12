@@ -1,6 +1,6 @@
 # Lista zmian
 
-## Unreleased
+## 0.11.0
 
 * **Lepsze usuwanie szumu działa tylko na karcie graficznej:** nagranie czyszczone podczas trenowania głosu albo gdy na
   karcie brakowało miejsca trafiało do Inworld Voice Isolator na procesorze, który działał dłużej, niż czeka silnik

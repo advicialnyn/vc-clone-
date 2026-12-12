@@ -1,6 +1,6 @@
 # Registro delle modifiche
 
-## Unreleased
+## 0.11.0
 
 * **La rimozione del rumore migliore funziona solo sulla scheda grafica:** una registrazione pulita mentre si addestrava
   una voce, o quando la scheda non aveva spazio, finiva a Inworld Voice Isolator sul processore, che impiegava più del

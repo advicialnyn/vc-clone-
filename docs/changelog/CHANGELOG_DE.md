@@ -1,6 +1,6 @@
 # Änderungsprotokoll
 
-## Unreleased
+## 0.11.0
 
 * **Bessere Rauschentfernung nur auf der Grafikkarte:** eine Aufnahme, die während des Trainings einer Stimme oder ohne
   freien Platz auf der Karte bereinigt wurde, ging an den Inworld Voice Isolator auf dem Prozessor, der länger brauchte,

@@ -1,6 +1,6 @@
 # Registro de alterações
 
-## Unreleased
+## 0.11.0
 
 * **A remoção de ruído melhor roda só na placa de vídeo:** uma gravação limpa enquanto uma voz treinava, ou quando a
   placa não tinha espaço, ia para o Inworld Voice Isolator no processador, que levava mais tempo do que o motor espera
