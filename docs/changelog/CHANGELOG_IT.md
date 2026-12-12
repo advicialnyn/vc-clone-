@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+* **La rimozione del rumore migliore funziona solo sulla scheda grafica:** una registrazione pulita mentre si addestrava
+  una voce, o quando la scheda non aveva spazio, finiva a Inworld Voice Isolator sul processore, che impiegava più del
+  tempo concesso dal motore (decine di minuti per un minuto di parlato con la build di AMD) e falliva. Ora quella copia
+  la fa la rimozione del rumore integrata, in pochi secondi, e un computer senza scheda grafica non installa più questo
+  modulo.
 * **GPU AMD su Windows:** le schede Radeon RX 6000 e successive eseguono Mimvox sulla GPU su Windows, con la build ROCm
   di PyTorch di AMD. Un'installazione configurata sul processore passa alla scheda al prossimo aggiornamento.
 * **GPU Intel, novità non ancora testata su hardware reale:** le schede Intel Arc e i processori Core Ultra con grafica

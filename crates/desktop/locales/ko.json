@@ -1152,7 +1152,7 @@
   "components.music_removal.what": "목소리만 남깁니다: 편집은 동영상의 배경음을 유지하고, 참조 클립은 깨끗해집니다.",
   "components.music_removal.in_sentence": "음악 제거",
   "components.better_noise_removal.name": "더 나은 소음 제거",
-  "components.better_noise_removal.what": "기본 소음 제거보다 깨끗한 녹음(Inworld Voice Isolator). 그래픽 카드가 없으면 느립니다.",
+  "components.better_noise_removal.what": "기본 소음 제거보다 깨끗한 녹음(Inworld Voice Isolator). 그래픽 카드가 필요합니다.",
   "components.better_noise_removal.in_sentence": "더 나은 소음 제거",
   "components.ukrainian.name": "우크라이나어 음성",
   "components.ukrainian.what": "말하기, 오디오북, 편집에서 정확한 단어 강세로 우크라이나어를 말합니다(HolosTTS): 모든 단어를 사전과 문장에 맞게 읽습니다.",

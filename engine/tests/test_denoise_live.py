@@ -118,7 +118,7 @@ def test_a_take_without_a_live_copy_is_cleaned_on_the_cpu(data, monkeypatch):
 
 def test_better_noise_removal_turns_live_cleaning_off(data, monkeypatch):
     ctx, _, _ = voice(data)
-    inworld = data / "runtime" / "models" / speech.DENOISE_FILES[0]
+    inworld = data / "runtime" / "models" / speech.DENOISE_FILE
     inworld.parent.mkdir(parents=True)
     inworld.write_bytes(b"weights")
     _, answers = record(ctx, data, take(2.0))

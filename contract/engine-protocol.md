@@ -349,8 +349,8 @@ the quick check, and only then delete the old directory.
                                              #  recording.live and dataset.clean, on the CPU; fetched by setup over HTTPS at a
                                              #  pinned revision with its SHA-256; never auto-downloaded
 <data>/runtime/models/voice-isolator/        # Inworld Voice Isolator v1, the optional better_noise_removal: used by
-                                             #  dataset.clean instead of DPDFNet2 when installed and on. denoiser.safetensors
-                                             #  (offline, 256 MB) with a GPU, denoiser_realtime.safetensors (233 MB) on a CPU;
+                                             #  dataset.clean instead of DPDFNet2 when installed and on, on the GPU only:
+                                             #  denoiser.safetensors (offline, 256 MB); setup leaves it out without a GPU;
                                              #  fetched by setup over HTTPS at a pinned revision with its SHA-256
 <data>/tmp/clean-<voice_id>-part<N>.wav      # the copy without noise while dataset.clean writes it
 <data>/tmp/record-part<N>-<ms>.f32           # a take's samples while it is recorded (recording.live; deleted by dataset.add)
@@ -873,8 +873,9 @@ the file up to its `frames`. A stream no `dataset.add` takes is dropped with its
   `clean/part<N>.wav` becomes `part<N>.wav` and the recording moves to `original/part<N>.wav`. Without a kept copy the
   engine makes one first (the request returns when it is done) and normalises it: DPDFNet2 on the CPU (about a tenth of
   the take's length on a desktop CPU, under half on a laptop's), or, when `better_noise_removal` is installed and on,
-  the speech worker's Inworld Voice Isolator (the offline checkpoint on a GPU, the realtime one on a CPU, about 3 s for
-  each second of audio). With `false` the recording comes back and the copy waits in
+  the speech worker's Inworld Voice Isolator on the GPU. The isolator never runs on the CPU: while a training holds the
+  GPU (models `paused`), when the GPU has no room for it (`no_vram`/`no_memory`) or on a CPU install, DPDFNet2 makes the
+  copy. With `false` the recording comes back and the copy waits in
   `clean/part<N>.wav`, so the next `true` takes it without running the model again. Asking for the side already in
   place changes nothing. The part's verdict, issues and reference windows
   follow the file in place, and `reference.wav` is cut again from it (a manual choice keeps its window). A new

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* **更好的降噪只在显卡上运行:** 在训练声音期间或显卡没有空间时清理的录音会交给处理器上的 Inworld Voice Isolator，它耗时超过引擎的等待时间（使用 AMD 的版本时，一分钟语音需要几十分钟）并失败。现在这份副本由内置降噪在几秒内完成，没有显卡的电脑也不再安装此模块。
 * **Windows 上的 AMD 显卡:** Radeon RX 6000 及更新的显卡在 Windows 上借助 AMD 的 PyTorch ROCm 版本在 GPU 上运行 Mimvox。之前设置为使用处理器的安装会在下次更新时切换到显卡。
 * **Intel 显卡，新增且尚未在真实硬件上测试:** Intel Arc 显卡和带 Arc 显卡的 Core Ultra 处理器在 Windows 和 Linux 上于 GPU 运行 Mimvox。如果你有，请在 [#233](https://github.com/tarpetos/mimvox/issues/233) 告诉我们效果如何。
 * **安装程序支持 `--backend cuda|rocm|xpu|cpu`** 用于它自己找不到的显卡。

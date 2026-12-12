@@ -1228,7 +1228,7 @@
   "components.music_removal.what": "Zostawia tylko głos: Montaż zachowuje tło wideo, a próbki referencyjne wychodzą czyste.",
   "components.music_removal.in_sentence": "usuwanie muzyki",
   "components.better_noise_removal.name": "Lepsze usuwanie szumu",
-  "components.better_noise_removal.what": "Czystsze nagrania niż z wbudowanym usuwaniem szumu (Inworld Voice Isolator). Bez karty graficznej działa wolno.",
+  "components.better_noise_removal.what": "Czystsze nagrania niż z wbudowanym usuwaniem szumu (Inworld Voice Isolator). Wymaga karty graficznej.",
   "components.better_noise_removal.in_sentence": "lepsze usuwanie szumu",
   "components.ukrainian.name": "Mowa ukraińska",
   "components.ukrainian.what": "Ukraiński z dokładnym akcentem w „Mowie”, „Książce” i „Montażu” (HolosTTS): każde słowo tak, jak mówią słownik i zdanie.",

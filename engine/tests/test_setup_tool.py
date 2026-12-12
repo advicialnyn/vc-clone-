@@ -638,6 +638,15 @@ def test_better_noise_removal_is_installed_only_when_asked(tmp_path):
     assert "better_noise_removal" in s.components
 
 
+def test_better_noise_removal_needs_a_graphics_card(tmp_path):
+    s = make(tmp_path / "data", gpu=setup.Gpu("cpu"))
+    s.resolve_components(setup.parse_args(["--add", "better_noise_removal"]))
+    assert "better_noise_removal" not in s.components
+    write_runtime(s, components=("speech", "omnivoice", "better_noise_removal"))
+    s.resolve_components(setup.parse_args([]))
+    assert "better_noise_removal" not in s.components
+
+
 def test_omnivoice_is_installed_when_no_voice_model_is_chosen(tmp_path):
     s = make(tmp_path / "data")
     s.resolve_components(setup.parse_args(["--components", "speech,training"]))
@@ -700,18 +709,17 @@ def test_the_noise_removal_model_is_the_same_on_every_device(tmp_path, monkeypat
     assert fetched == ["dpdfnet2_48khz_hr.onnx"]
 
 
-def test_the_better_noise_removal_checkpoint_follows_the_device(tmp_path, monkeypatch):
+def test_the_better_noise_removal_model_is_the_gpu_checkpoint_only(tmp_path, monkeypatch):
     fetched = fetch_names(monkeypatch)
     s = make(tmp_path / "data", gpu=setup.Gpu("cuda"))
+    old = s.models_dir / setup.ISOLATOR_DIR / setup.ISOLATOR_REALTIME
+    old.parent.mkdir(parents=True)
+    old.write_bytes(b"")
     assert not s.step_present("better_denoise")
     s.better_denoise_model()
     assert s.step_present("better_denoise")
-    s.gpu = setup.Gpu("cpu")
-    assert not s.step_present("better_denoise")
-    assert s.step_gb("better_denoise") < 0.25
-    s.better_denoise_model()
-    assert fetched == ["denoiser.safetensors", "denoiser_realtime.safetensors"]
-    assert [p.name for p in (s.models_dir / setup.ISOLATOR_DIR).iterdir()] == ["denoiser_realtime.safetensors"]
+    assert fetched == ["denoiser.safetensors"]
+    assert [p.name for p in old.parent.iterdir()] == ["denoiser.safetensors"]
 
 
 def test_a_step_already_in_place_is_known_before_the_run(tmp_path):

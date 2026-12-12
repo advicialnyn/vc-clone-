@@ -98,7 +98,9 @@ pub fn summary(s: &AppState) -> String {
     if s.shell.components.is_none() {
         return t("modules.summary_wait");
     }
-    let count = |want: Status| COMPONENTS.iter().filter(|c| c.id != "speech" && status(s, c.id) == want).count() as u64;
+    let count = |want: Status| {
+        COMPONENTS.iter().filter(|c| c.id != "speech" && offered(s, c.id) && status(s, c.id) == want).count() as u64
+    };
     let (on, off, missing) = (count(Status::On), count(Status::Off), count(Status::Missing));
     [
         (on > 0).then(|| tn("modules.count_on", on, &[])),
@@ -135,10 +137,15 @@ pub fn section(s: &AppState, p: Palette) -> El {
             ));
         }
     }
-    for c in COMPONENTS.iter().filter(|c| c.id != "speech") {
+    for c in COMPONENTS.iter().filter(|c| c.id != "speech" && offered(s, c.id)) {
         body = body.child(module_row(s, p, c));
     }
     body
+}
+
+/// Better noise removal runs on a graphics card only, so a computer without one is not offered it.
+fn offered(s: &AppState, id: &str) -> bool {
+    id != "better_noise_removal" || super::onboarding::backend(s) != Some("cpu")
 }
 
 fn module_row(s: &AppState, p: Palette, c: &'static Component) -> El {
@@ -252,4 +259,20 @@ pub fn demo(s: &mut AppState) {
 
 pub fn demo_confirm_remove(s: &mut AppState, id: &'static str) {
     s.modules.confirm_remove = Some(id);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ui::onboarding::DeviceInfo;
+
+    #[test]
+    fn a_computer_without_a_graphics_card_is_not_offered_the_voice_isolator() {
+        let mut s = AppState::default();
+        for (backend, offered_there) in [("cpu", false), ("rocm", true), ("cuda", true), ("mps", true)] {
+            s.onboarding.device = Some(DeviceInfo { backend: Some(backend.into()), ..Default::default() });
+            assert_eq!(offered(&s, "better_noise_removal"), offered_there, "{backend}");
+            assert!(offered(&s, "music_removal"));
+        }
+    }
 }

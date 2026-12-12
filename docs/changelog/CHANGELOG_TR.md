@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+* **Daha iyi gürültü giderme yalnızca ekran kartında çalışır:** bir ses eğitilirken ya da kartta yer yokken temizlenen
+  bir kayıt işlemcide Inworld Voice Isolator'a gidiyor, motorun beklediğinden uzun sürüyor (AMD derlemesiyle bir
+  dakikalık konuşma için onlarca dakika) ve başarısız oluyordu. Artık bu kopyayı yerleşik gürültü giderme birkaç
+  saniyede yapıyor ve ekran kartı olmayan bir bilgisayar bu modülü artık kurmuyor.
 * **Windows'ta AMD ekran kartları:** Radeon RX 6000 ve daha yeni kartlar, AMD'nin PyTorch ROCm sürümüyle Mimvox'u
   Windows'ta ekran kartında çalıştırır. İşlemciye kurulmuş bir kurulum bir sonraki güncellemede karta geçer.
 * **Intel ekran kartları, yeni ve henüz gerçek donanımda test edilmedi:** Intel Arc kartları ve Arc grafikli Core Ultra

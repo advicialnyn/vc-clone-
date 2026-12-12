@@ -465,38 +465,33 @@ async def dataset_clean(ctx: Any, params: dict[str, Any]) -> dict[str, Any]:
         return await aio.run_io(_swap_clean, vdir, n, _clean_path(vdir, n))
     data = config.data_dir(ctx)
     part = _part_path(vdir, n)
-    if not live.better_on(data.root):
-        model = denoise.model_path(data.root)
-        if model is None:
-            raise EngineError("not_ready", t("dataset.denoise_missing"))
-        if not await aio.run_io(part.is_file):
-            raise EngineError("not_found", t("dataset.audio_gone"), f"No part {n}")
-        return await aio.run_io(_clean_here, vdir, n, model, data.tmp / f"clean-{vdir.name}-part{n}.wav")
     if not await aio.run_io(part.is_file):
         raise EngineError("not_found", t("dataset.audio_gone"), f"No part {n}")
-    from .. import tts
-
-    device = config.torch_device(ctx.runtime)
-    gpu = device if device != "cpu" and "paused" not in tts.models_status().values() else None
     out = data.tmp / f"clean-{vdir.name}-part{n}.wav"
-    await aio.run_io(out.parent.mkdir, parents=True, exist_ok=True)
-    try:
-        seconds = await aio.run_io(lambda: sf.info(part).duration)
-        worker = speech.get(ctx.runtime, data.root)
-        try:
-            await worker.denoise(part, out, seconds, gpu)
-        except speech.SpeechError as exc:
-            if gpu is None or exc.code not in ("no_vram", "no_memory"):
-                raise
-            log.warning("no room on the graphics card to remove noise: using the CPU")
-            await worker.denoise(part, out, seconds, None)
-        return await aio.run_io(_swap_clean, vdir, n, out)
-    except speech.SpeechError as exc:
-        raise exc.engine_error() from None
-    except speech.Cancelled:
-        raise EngineError("cancelled", t("dataset.noise_not_removed")) from None
-    finally:
-        await aio.run_io(out.unlink, missing_ok=True)
+    if live.better_on(data.root):
+        from .. import tts
+
+        device = config.torch_device(ctx.runtime)
+        if device == "cpu" or "paused" in tts.models_status().values():
+            log.info("the voice isolator runs on the graphics card only, which is not free: using DPDFNet2")
+        else:
+            await aio.run_io(out.parent.mkdir, parents=True, exist_ok=True)
+            try:
+                seconds = await aio.run_io(lambda: sf.info(part).duration)
+                await speech.get(ctx.runtime, data.root).denoise(part, out, seconds, device)
+                return await aio.run_io(_swap_clean, vdir, n, out)
+            except speech.SpeechError as exc:
+                if exc.code not in ("no_vram", "no_memory"):
+                    raise exc.engine_error() from None
+                log.warning("no room on the graphics card for the voice isolator: using DPDFNet2")
+            except speech.Cancelled:
+                raise EngineError("cancelled", t("dataset.noise_not_removed")) from None
+            finally:
+                await aio.run_io(out.unlink, missing_ok=True)
+    model = denoise.model_path(data.root)
+    if model is None:
+        raise EngineError("not_ready", t("dataset.denoise_missing"))
+    return await aio.run_io(_clean_here, vdir, n, model, out)
 
 
 def _clean_here(vdir: Path, n: int, model: Path, out: Path) -> dict[str, Any]:

@@ -1190,7 +1190,7 @@
   "components.music_removal.what": "Keeps only the voice: Edit keeps a video's background, references come out clean.",
   "components.music_removal.in_sentence": "music removal",
   "components.better_noise_removal.name": "Better noise removal",
-  "components.better_noise_removal.what": "Cleaner recordings than the built-in noise removal (Inworld Voice Isolator). Slow without a graphics card.",
+  "components.better_noise_removal.what": "Cleaner recordings than the built-in noise removal (Inworld Voice Isolator). Needs a graphics card.",
   "components.better_noise_removal.in_sentence": "better noise removal",
   "components.ukrainian.name": "Ukrainian speech",
   "components.ukrainian.what": "Ukrainian with exact word stress in Speak, Book and Edit (HolosTTS): every word as the dictionary and the sentence say.",

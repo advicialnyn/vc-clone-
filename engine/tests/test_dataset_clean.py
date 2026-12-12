@@ -4,7 +4,7 @@ import json
 import numpy as np
 import pytest
 import soundfile as sf
-from mimvox_engine import speech, voices
+from mimvox_engine import denoise, speech, tts, voices
 from mimvox_engine.audio_util import AI_TAG, write_wav
 from mimvox_engine.dataset import store
 from mimvox_engine.dataset._audio import read_audio
@@ -44,7 +44,7 @@ class FakeWorker:
 def worker(tmp_path, monkeypatch):
     w = FakeWorker()
     monkeypatch.setattr(speech, "get", lambda runtime, root: w)
-    model = tmp_path / "data" / "runtime" / "models" / speech.DENOISE_FILES[0]
+    model = tmp_path / "data" / "runtime" / "models" / speech.DENOISE_FILE
     model.parent.mkdir(parents=True)
     model.write_bytes(b"weights")
     return w
@@ -138,7 +138,7 @@ def test_a_manual_reference_keeps_its_window_and_takes_the_copy(tmp_path, worker
 def test_without_the_model_the_part_stays_as_recorded(tmp_path, worker):
     ctx, vid, vdir = voice(tmp_path)
     store.dataset_add(ctx, {"voice_id": vid, "part_index": 1, "path": str(bursts(tmp_path / "t.wav", 0.01))})
-    (tmp_path / "data" / "runtime" / "models" / speech.DENOISE_FILES[0]).unlink()
+    (tmp_path / "data" / "runtime" / "models" / speech.DENOISE_FILE).unlink()
     with pytest.raises(EngineError) as err:
         clean(ctx, vid, 1)
     assert err.value.code == "not_ready"
@@ -146,17 +146,36 @@ def test_without_the_model_the_part_stays_as_recorded(tmp_path, worker):
     assert not store._original_path(vdir, 1).exists()
 
 
-def test_a_full_graphics_card_leaves_the_work_to_the_cpu(tmp_path, worker):
+@pytest.fixture
+def dpdfnet(tmp_path, monkeypatch):
+    """The built-in DPDFNet2 on the CPU: the takes it cleaned, by sample rate."""
+    ran = []
+    monkeypatch.setattr(denoise, "model_path", lambda root: tmp_path / "dpdfnet.onnx")
+    monkeypatch.setattr(denoise, "clean", lambda model, y, sr: ran.append(sr) or store.resample(y, sr, 48000) * 0.1)
+    return ran
+
+
+def test_a_full_graphics_card_leaves_the_take_to_dpdfnet2(tmp_path, worker, dpdfnet):
     ctx, vid, _ = voice(tmp_path)
     store.dataset_add(ctx, {"voice_id": vid, "part_index": 1, "path": str(bursts(tmp_path / "t.wav", 0.01))})
-    done = FakeWorker.denoise
 
-    async def full(self, audio, out, seconds, gpu):
-        if gpu:
-            self.calls.append((audio, gpu))
-            raise speech.SpeechError("no_vram", "The graphics card is full.")
-        return await done(self, audio, out, seconds, gpu)
+    async def full(audio, out, seconds, gpu):
+        worker.calls.append((audio, gpu))
+        raise speech.SpeechError("no_vram", "The graphics card is full.")
 
-    worker.denoise = full.__get__(worker)
+    worker.denoise = full
     assert clean(ctx, vid, 1)["part"]["clean"] is True
-    assert [gpu for _, gpu in worker.calls] == ["cuda", None]
+    assert [gpu for _, gpu in worker.calls] == ["cuda"]
+    assert dpdfnet == [SR]
+
+
+@pytest.mark.parametrize("busy", ["training", "cpu"])
+def test_the_voice_isolator_never_runs_on_the_processor(tmp_path, worker, dpdfnet, monkeypatch, busy):
+    ctx, vid, _ = voice(tmp_path)
+    store.dataset_add(ctx, {"voice_id": vid, "part_index": 1, "path": str(bursts(tmp_path / "t.wav", 0.01))})
+    if busy == "training":
+        monkeypatch.setattr(tts, "models_status", lambda: {"tts": "paused", "rvc": "paused"})
+    else:
+        ctx.runtime = {"device": {"backend": "cpu"}}
+    assert clean(ctx, vid, 1)["part"]["clean"] is True
+    assert worker.calls == [] and dpdfnet == [SR]

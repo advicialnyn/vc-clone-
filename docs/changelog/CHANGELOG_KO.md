@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* **더 나은 소음 제거는 그래픽 카드에서만 실행:** 목소리를 학습하는 동안이나 카드에 공간이 없을 때 정리한 녹음은 프로세서의 Inworld Voice Isolator로 넘어갔고, 엔진이 기다리는 시간보다 오래 걸려(AMD 빌드에서는 1분 분량의 음성에 수십 분) 실패했습니다. 이제 그 사본은 내장 소음 제거가 몇 초 만에 만들고, 그래픽 카드가 없는 컴퓨터에는 이 모듈을 설치하지 않습니다.
 * **Windows의 AMD GPU:** Radeon RX 6000 이상 카드는 AMD의 PyTorch ROCm 빌드로 Windows에서 GPU로 Mimvox를 실행합니다. 프로세서로 설정된 설치는 다음 업데이트
   때 카드로 옮겨집니다.
 * **Intel GPU, 새로 추가되었고 실제 하드웨어에서는 아직 테스트하지 않음:** Intel Arc 카드와 Arc 그래픽이 있는 Core Ultra 프로세서는 Windows와 Linux에서 GPU로

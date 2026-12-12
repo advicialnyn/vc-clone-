@@ -1190,7 +1190,7 @@
   "components.music_removal.what": "Behält nur die Stimme: „Bearbeitung“ behält den Hintergrund eines Videos, Referenzclips werden sauber.",
   "components.music_removal.in_sentence": "Musikentfernung",
   "components.better_noise_removal.name": "Bessere Rauschentfernung",
-  "components.better_noise_removal.what": "Sauberere Aufnahmen als mit der eingebauten Rauschentfernung (Inworld Voice Isolator). Ohne Grafikkarte langsam.",
+  "components.better_noise_removal.what": "Sauberere Aufnahmen als mit der eingebauten Rauschentfernung (Inworld Voice Isolator). Braucht eine Grafikkarte.",
   "components.better_noise_removal.in_sentence": "bessere Rauschentfernung",
   "components.ukrainian.name": "Ukrainische Sprache",
   "components.ukrainian.what": "Ukrainisch mit exakter Betonung in „Sprechen“, „Buch“ und „Bearbeitung“ (HolosTTS): jedes Wort so, wie Wörterbuch und Satz es vorgeben.",

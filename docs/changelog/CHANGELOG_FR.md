@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+* **La suppression du bruit améliorée tourne uniquement sur la carte graphique :** un enregistrement nettoyé pendant
+  l'entraînement d'une voix, ou quand la carte manquait de place, partait vers Inworld Voice Isolator sur le processeur,
+  qui prenait plus de temps que le moteur n'en accorde (des dizaines de minutes par minute de parole avec la version
+  d'AMD) et échouait. La suppression du bruit intégrée fait maintenant cette copie en quelques secondes, et un
+  ordinateur sans carte graphique n'installe plus ce module.
 * **GPU AMD sous Windows :** les cartes Radeon RX 6000 et plus récentes font tourner Mimvox sur le GPU sous Windows,
   avec la version ROCm de PyTorch d'AMD. Une installation configurée sur le processeur passe sur la carte à la prochaine
   mise à jour.

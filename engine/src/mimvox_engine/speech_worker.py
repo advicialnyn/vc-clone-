@@ -80,7 +80,7 @@ SEP_SEGMENT_S = 10.0
 SEP_OVERLAP = 0.25
 # Inworld Voice Isolator: setup downloads the offline checkpoint on a GPU and the realtime one on a CPU.
 DENOISE_DIR = Path(args.models_root) / "voice-isolator"
-DENOISE_FILES = (("denoiser.safetensors", "offline"), ("denoiser_realtime.safetensors", "streaming"))
+DENOISE_FILE = "denoiser.safetensors"
 # The offline model's default 8 s pieces peaked at 6.4 GB VRAM (7.3 GB RAM on a CPU); 2 s pieces at 1.8 GB (2.5 GB),
 # as fast and the same to the ear.
 DENOISE_CHUNK_S = 2.0
@@ -914,45 +914,40 @@ def op_separate_vocals(req):
 
 
 def ensure_denoise(gpu):
-    found = [(DENOISE_DIR / name, mode) for name, mode in DENOISE_FILES if (DENOISE_DIR / name).is_file()]
-    if not found:
+    """The voice isolator on the graphics card only: without one the engine cleans with DPDFNet2."""
+    path = DENOISE_DIR / DENOISE_FILE
+    if not path.is_file():
         log(f"no checkpoint in {DENOISE_DIR}")
         raise OpError(
             "model_missing",
             "The noise removal model is not installed. Run the setup update.",
             reason="noise_removal_missing",
         )
-    path, mode = found[0]
-    want = gpu or "cpu"
     slot = DENOISE[0]
-    if slot is not None and slot.key == str(path) and (slot.device == want or want != "cpu"):
+    if slot is not None and slot.key == str(path) and slot.device == gpu:
         return slot
     unload(DENOISE)
+    if gpu not in (*kit.GPUS, "mps") or (gpu in kit.GPUS and kit.gpu_device(_torch()) is None):
+        raise OpError("no_vram", "the voice isolator needs a graphics card", reason="no_vram")
     from inworld.voice_isolation import VoiceIsolator
 
     t0 = time.time()
 
     def load(dev):
-        return VoiceIsolator(str(path), device=dev, mode=mode)
+        return VoiceIsolator(str(path), device=dev, mode="offline")
 
-    if want == "mps":
+    if gpu == "mps":
         try:
             model, device = load("mps"), "mps"
         except Exception as exc:  # torch raises several types for an operation MPS lacks
-            log(f"the voice isolator does not run on MPS ({exc}): using the CPU")
-            model, device = load("cpu"), "cpu"
-    elif want in kit.GPUS and kit.gpu_device(_torch()) is None:
-        log("this torch sees no graphics card: the voice isolator runs on the CPU")
-        model, device = load("cpu"), "cpu"
-    elif want in kit.GPUS:
-        # No room: the engine frees the other workers' models and asks again, else asks for the CPU.
+            raise OpError("no_vram", f"the voice isolator does not run on MPS: {exc}", reason="no_vram") from exc
+    else:
+        # No room: the engine frees the other workers' models and asks again, else uses DPDFNet2.
         model, device = place(load, True, ASR, MT, SEP, cpu=False)
         if model is None:
             raise _torch().OutOfMemoryError("no room on the graphics card for the voice isolator")
-    else:
-        model, device = load("cpu"), "cpu"
     collect()
-    log(f"voice isolator ({mode}) loaded on {device} in {time.time() - t0:.1f}s")
+    log(f"voice isolator loaded on {device} in {time.time() - t0:.1f}s")
     DENOISE[0] = Slot(str(path), model, device)
     return DENOISE[0]
 

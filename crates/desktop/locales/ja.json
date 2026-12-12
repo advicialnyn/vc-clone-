@@ -1152,7 +1152,7 @@
   "components.music_removal.what": "声だけを残します：「編集」では動画の背景音を保て、参照クリップはクリアになります。",
   "components.music_removal.in_sentence": "音楽の除去",
   "components.better_noise_removal.name": "高精度なノイズ除去",
-  "components.better_noise_removal.what": "内蔵のノイズ除去よりもきれいな録音になります（Inworld Voice Isolator）。グラフィックカードがないと時間がかかります。",
+  "components.better_noise_removal.what": "内蔵のノイズ除去よりもきれいな録音になります（Inworld Voice Isolator）。グラフィックカードが必要です。",
   "components.better_noise_removal.in_sentence": "高精度なノイズ除去",
   "components.ukrainian.name": "ウクライナ語音声",
   "components.ukrainian.what": "「読み上げ」「ブック」「編集」で正確な強勢のウクライナ語（HolosTTS）：すべての単語を辞書と文のとおりに発音します。",

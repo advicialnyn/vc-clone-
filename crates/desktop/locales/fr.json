@@ -1190,7 +1190,7 @@
   "components.music_removal.what": "Ne garde que la voix : « Montage » conserve le fond sonore d'une vidéo, les extraits de référence sortent propres.",
   "components.music_removal.in_sentence": "suppression de la musique",
   "components.better_noise_removal.name": "Suppression du bruit améliorée",
-  "components.better_noise_removal.what": "Des enregistrements plus propres qu'avec la suppression du bruit intégrée (Inworld Voice Isolator). Lente sans carte graphique.",
+  "components.better_noise_removal.what": "Des enregistrements plus propres qu'avec la suppression du bruit intégrée (Inworld Voice Isolator). Nécessite une carte graphique.",
   "components.better_noise_removal.in_sentence": "suppression du bruit améliorée",
   "components.ukrainian.name": "Synthèse en ukrainien",
   "components.ukrainian.what": "L'ukrainien avec l'accent tonique exact dans « Parler », « Livre » et « Montage » (HolosTTS) : chaque mot comme le veulent le dictionnaire et la phrase.",

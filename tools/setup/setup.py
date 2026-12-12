@@ -334,12 +334,8 @@ DPDFNET = ("dpdfnet2_48khz_hr.onnx", 10_493_337, "7f0575a5cec0ba4ffd8f8bd657e06d
 # 111 s there for 17 s of speech, the realtime one 24 s for 8.8 s.
 ISOLATOR_DIR = "voice-isolator"
 ISOLATOR_URL = "https://huggingface.co/inworld/voice-isolator/resolve/9b0285b3fe8403aa8e2f1dbb2165a80a4294c970/{}"
+ISOLATOR_REALTIME = "denoiser_realtime.safetensors"  # the CPU checkpoint of older setups, removed
 ISOLATOR_GPU = ("denoiser.safetensors", 256_260_128, "647335a6aeb4dc706b895532c209d51e0e84a4849d17b339f00d4392a050ae53")
-ISOLATOR_CPU = (
-    "denoiser_realtime.safetensors",
-    232_780_800,
-    "76598f05523c0669e76562a8b2f31c9d395fca316e80c907ee11775e7497ae0f",
-)
 # llama.cpp's prebuilt llama-server (MIT) for Character voices: (archive, its SHA-256) per platform, GPU and
 # architecture; the CUDA builds use the CUDA runtime and cuBLAS that come with the engine's torch.
 LLAMA_RELEASE = "b12818"
@@ -1311,7 +1307,7 @@ class Setup:
             "omnivoice": OMNIVOICE_GB,
             "whisper": 1.6,
             "denoise": DPDFNET[1] / 1e9,
-            "better_denoise": self.isolator_file[1] / 1e9,
+            "better_denoise": ISOLATOR_GPU[1] / 1e9,
             "speech_models": 2.5,
             "better_translation": NLLB_BIG_DOWNLOAD_GB,
             "separation": SEPARATION_GB,
@@ -1338,7 +1334,7 @@ class Setup:
             "omnivoice": lambda: self._has(self.omnivoice_model, OMNIVOICE_REQUIRED),
             "whisper": (models / "whisper" / WHISPER_FILE).is_file,
             "denoise": (models / DPDFNET_DIR / DPDFNET[0]).is_file,
-            "better_denoise": (models / ISOLATOR_DIR / self.isolator_file[0]).is_file,
+            "better_denoise": (models / ISOLATOR_DIR / ISOLATOR_GPU[0]).is_file,
             "speech_models": lambda: self._has(models / NLLB_DIR, NLLB_REQUIRED),
             "better_translation": self.has_better_translation,
             "separation": (models / DEMUCS_DIR / DEMUCS_FILE).is_file,
@@ -1627,7 +1623,7 @@ class Setup:
     def resolve_components(self, args: argparse.Namespace) -> None:
         """``--components``, else what an earlier run installed, else everything but better_noise_removal
         (better_translation only with an NVIDIA, AMD or Intel GPU); then ``--add``, ``--better-translation`` and
-        ``--no-zero-shot-vc``. ``speech`` is always in."""
+        ``--no-zero-shot-vc``. ``speech`` is always in; better_noise_removal never without a graphics card."""
 
         def parse(value: str) -> set[str]:
             items = {x.strip() for x in value.split(",") if x.strip()}
@@ -1665,6 +1661,12 @@ class Setup:
             chosen.discard("better_translation")
         if args.no_zero_shot_vc:
             chosen.discard("native_accent")
+        if "better_noise_removal" in chosen and self.gpu.backend == "cpu":
+            chosen.discard("better_noise_removal")
+            say(
+                "Better noise removal left out: it runs on a graphics card only; the built-in noise removal cleans "
+                "takes."
+            )
         if previous is not None and self._has(self.omnivoice_model, OMNIVOICE_REQUIRED):
             chosen.add("omnivoice")
         if not chosen & set(SPEECH_MODELS):
@@ -2494,12 +2496,8 @@ class Setup:
             expect_download(size)
             fetch_checked(DPDFNET_URL.format(name), target, sha, "the noise removal model")
 
-    @property
-    def isolator_file(self) -> tuple[str, int, str]:
-        return ISOLATOR_CPU if self.gpu.backend == "cpu" else ISOLATOR_GPU
-
     def better_denoise_model(self) -> None:
-        name, size, sha = self.isolator_file
+        name, size, sha = ISOLATOR_GPU
         target = self.models_dir / ISOLATOR_DIR / name
         if target.is_file():
             say("Better noise removal model (Inworld Voice Isolator): present.")
@@ -2510,9 +2508,7 @@ class Setup:
             )
             expect_download(size)
             fetch_checked(ISOLATOR_URL.format(name), target, sha, "the better noise removal model")
-        for other in (ISOLATOR_GPU, ISOLATOR_CPU):
-            if other[0] != name:
-                (target.parent / other[0]).unlink(missing_ok=True)
+        (target.parent / ISOLATOR_REALTIME).unlink(missing_ok=True)
 
     def speech_models(self) -> None:
         py = self.engine_python()
@@ -3313,7 +3309,7 @@ class Setup:
             say("Whisper turbo checkpoint: not downloaded yet (setup fetches it; otherwise the first Redub does).")
         if not (self.models_dir / DPDFNET_DIR / DPDFNET[0]).is_file():
             say("Noise removal model: not downloaded yet (run setup again to add it).")
-        if has("better_noise_removal") and not (self.models_dir / ISOLATOR_DIR / self.isolator_file[0]).is_file():
+        if has("better_noise_removal") and not (self.models_dir / ISOLATOR_DIR / ISOLATOR_GPU[0]).is_file():
             say("Better noise removal model: not downloaded yet (run setup again to add it).")
         if has("music_removal"):
             demucs = self.models_dir / DEMUCS_DIR / DEMUCS_FILE
@@ -4135,6 +4131,8 @@ def run_setup(args: argparse.Namespace) -> int:
                 attempt("separation", setup.separation_model)
             if has("better_noise_removal"):
                 attempt("better_denoise", setup.better_denoise_model)
+            elif setup.gpu.backend == "cpu":
+                _pathcheck().remove_tree(setup.models_dir / ISOLATOR_DIR, ignore_errors=True)  # an older CPU setup's
     else:
         skipped(
             "omnivoice", "whisper", "denoise", "speech_models", "better_translation", "separation", "better_denoise"

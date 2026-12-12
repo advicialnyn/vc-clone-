@@ -1190,7 +1190,7 @@
   "components.music_removal.what": "Yalnızca sesi bırakır: Düzenleme videonun arka planını korur, referanslar temiz çıkar.",
   "components.music_removal.in_sentence": "müzik kaldırma",
   "components.better_noise_removal.name": "Daha iyi gürültü giderme",
-  "components.better_noise_removal.what": "Yerleşik gürültü gidermeden daha temiz kayıtlar (Inworld Voice Isolator). Ekran kartı olmadan yavaştır.",
+  "components.better_noise_removal.what": "Yerleşik gürültü gidermeden daha temiz kayıtlar (Inworld Voice Isolator). Ekran kartı gerektirir.",
   "components.better_noise_removal.in_sentence": "daha iyi gürültü giderme",
   "components.ukrainian.name": "Ukraynaca konuşma",
   "components.ukrainian.what": "Konuşma, Kitap ve Düzenleme'de tam doğru vurguyla Ukraynaca (HolosTTS): her kelime sözlüğün ve cümlenin gerektirdiği gibi.",

@@ -1190,7 +1190,7 @@
   "components.music_removal.what": "Tiene solo la voce: Modifica conserva lo sfondo di un video, i riferimenti escono puliti.",
   "components.music_removal.in_sentence": "rimozione della musica",
   "components.better_noise_removal.name": "Rimozione del rumore migliore",
-  "components.better_noise_removal.what": "Registrazioni più pulite rispetto alla rimozione del rumore integrata (Inworld Voice Isolator). Lenta senza scheda grafica.",
+  "components.better_noise_removal.what": "Registrazioni più pulite rispetto alla rimozione del rumore integrata (Inworld Voice Isolator). Richiede una scheda grafica.",
   "components.better_noise_removal.in_sentence": "rimozione del rumore migliore",
   "components.ukrainian.name": "Parlato ucraino",
   "components.ukrainian.what": "Ucraino con l'accento tonico esatto in Parla, Libro e Modifica (HolosTTS): ogni parola come dicono il dizionario e la frase.",

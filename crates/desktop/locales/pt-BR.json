@@ -1190,7 +1190,7 @@
   "components.music_removal.what": "Mantém só a voz: o Editar preserva o fundo de um vídeo e as referências saem limpas.",
   "components.music_removal.in_sentence": "remoção de música",
   "components.better_noise_removal.name": "Remoção de ruído melhor",
-  "components.better_noise_removal.what": "Gravações mais limpas do que com a remoção de ruído integrada (Inworld Voice Isolator). Lenta sem placa de vídeo.",
+  "components.better_noise_removal.what": "Gravações mais limpas do que com a remoção de ruído integrada (Inworld Voice Isolator). Precisa de uma placa de vídeo.",
   "components.better_noise_removal.in_sentence": "remoção de ruído melhor",
   "components.ukrainian.name": "Fala em ucraniano",
   "components.ukrainian.what": "Ucraniano com acento tônico exato em Falar, Livro e Editar (HolosTTS): cada palavra como indicam o dicionário e a frase.",

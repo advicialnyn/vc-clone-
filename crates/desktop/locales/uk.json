@@ -1228,7 +1228,7 @@
   "components.music_removal.what": "Залишає тільки голос: «Монтаж» зберігає фон відео, а зразки голосу виходять чистими.",
   "components.music_removal.in_sentence": "вилучення музики",
   "components.better_noise_removal.name": "Краще видалення шуму",
-  "components.better_noise_removal.what": "Чистіші записи, ніж із вбудованим видаленням шуму (Inworld Voice Isolator). Без відеокарти працює повільно.",
+  "components.better_noise_removal.what": "Чистіші записи, ніж із вбудованим видаленням шуму (Inworld Voice Isolator). Потрібна відеокарта.",
   "components.better_noise_removal.in_sentence": "краще видалення шуму",
   "components.ukrainian.name": "Українське мовлення",
   "components.ukrainian.what": "Українська з точним наголосом у «Мовленні», «Книзі» та «Монтажі» (HolosTTS): кожне слово так, як велять словник і речення.",

@@ -1152,7 +1152,7 @@
   "components.music_removal.what": "Hanya menyisakan suara: Sunting mempertahankan latar video, referensi jadi bersih.",
   "components.music_removal.in_sentence": "penghapus musik",
   "components.better_noise_removal.name": "Penghapus derau lebih baik",
-  "components.better_noise_removal.what": "Rekaman lebih bersih daripada penghapus derau bawaan (Inworld Voice Isolator). Lambat tanpa kartu grafis.",
+  "components.better_noise_removal.what": "Rekaman lebih bersih daripada penghapus derau bawaan (Inworld Voice Isolator). Memerlukan kartu grafis.",
   "components.better_noise_removal.in_sentence": "penghapus derau lebih baik",
   "components.ukrainian.name": "Ucapan bahasa Ukraina",
   "components.ukrainian.what": "Bahasa Ukraina dengan tekanan kata yang tepat di Bicara, Buku, dan Sunting (HolosTTS): setiap kata sesuai kamus dan kalimatnya.",

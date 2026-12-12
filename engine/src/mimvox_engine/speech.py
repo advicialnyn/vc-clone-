@@ -23,10 +23,7 @@ START_TIMEOUT_S = 120.0
 OP_TIMEOUT_S = 900.0
 SEPARATOR_FILE = Path("demucs") / "hdemucs_high_trained.pt"
 ASR_FILE = Path("whisper") / "large-v3-turbo.pt"
-DENOISE_FILES = (
-    Path("voice-isolator") / "denoiser.safetensors",
-    Path("voice-isolator") / "denoiser_realtime.safetensors",
-)
+DENOISE_FILE = Path("voice-isolator") / "denoiser.safetensors"
 
 
 def separator_path(data_root: str | Path) -> Path:
@@ -38,8 +35,8 @@ def asr_path(data_root: str | Path) -> Path:
 
 
 def denoiser_path(data_root: str | Path) -> Path | None:
-    models = Path(data_root) / "runtime" / "models"
-    return next((models / f for f in DENOISE_FILES if (models / f).is_file()), None)
+    path = Path(data_root) / "runtime" / "models" / DENOISE_FILE
+    return path if path.is_file() else None
 
 
 class Cancelled(Exception):
@@ -187,9 +184,8 @@ class SpeechWorker:
             params["allow_cuda"] = bool(allow_cuda) and self.allow_cuda
         return await self.request("separate_vocals", params, progress, timeout=OP_TIMEOUT_S + 3.0 * seconds)
 
-    async def denoise(self, audio: str | Path, out: str | Path, seconds: float, gpu: str | None) -> dict[str, Any]:
-        """``gpu`` a torch device ("cuda", "xpu", "mps"), or None for the CPU; on a CPU the realtime checkpoint takes
-        about 3 s a second."""
+    async def denoise(self, audio: str | Path, out: str | Path, seconds: float, gpu: str) -> dict[str, Any]:
+        """``gpu`` a torch device ("cuda", "xpu", "mps"): the voice isolator runs on a graphics card only."""
         params = {"audio": audio, "out": out, "gpu": gpu}
         return await self.request("denoise", params, timeout=OP_TIMEOUT_S + 6.0 * seconds)
 

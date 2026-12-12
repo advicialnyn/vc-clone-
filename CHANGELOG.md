@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+* **Better noise removal runs on the graphics card only:** a take cleaned while a voice was training, or when the card
+  had no room, went to the Inworld Voice Isolator on the processor, which took longer than the engine waits (tens of
+  minutes for a minute of speech with AMD's build) and failed. The built-in noise removal now makes that copy, in
+  seconds, and a computer without a graphics card no longer installs this module.
 * **AMD GPUs on Windows:** Radeon RX 6000 cards and newer run Mimvox on the GPU on Windows, with AMD's ROCm build of
   PyTorch. An install that was set up on the processor moves to the card at the next update.
 * **Intel GPUs, new and not tested on real hardware yet:** Intel Arc cards and Core Ultra processors with Arc graphics

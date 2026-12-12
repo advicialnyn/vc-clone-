@@ -1190,7 +1190,7 @@
   "components.music_removal.what": "सिर्फ़ आवाज़ रखता है: एडिट वीडियो का बैकग्राउंड बनाए रखता है, रेफ़रेंस क्लिप साफ़ बनती हैं।",
   "components.music_removal.in_sentence": "म्यूज़िक हटाना",
   "components.better_noise_removal.name": "बेहतर शोर हटाना",
-  "components.better_noise_removal.what": "बिल्ट-इन शोर हटाने से ज़्यादा साफ़ रिकॉर्डिंग (Inworld Voice Isolator)। ग्राफ़िक्स कार्ड के बिना धीमा।",
+  "components.better_noise_removal.what": "बिल्ट-इन शोर हटाने से ज़्यादा साफ़ रिकॉर्डिंग (Inworld Voice Isolator)। ग्राफ़िक्स कार्ड चाहिए।",
   "components.better_noise_removal.in_sentence": "बेहतर शोर हटाना",
   "components.ukrainian.name": "यूक्रेनी स्पीच",
   "components.ukrainian.what": "बोलें, ऑडियोबुक और एडिट में शब्दों पर सटीक ज़ोर के साथ यूक्रेनी (HolosTTS): हर शब्द वैसे ही, जैसे शब्दकोश और वाक्य कहते हैं।",

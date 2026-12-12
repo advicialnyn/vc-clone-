@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+* **Lepsze usuwanie szumu działa tylko na karcie graficznej:** nagranie czyszczone podczas trenowania głosu albo gdy na
+  karcie brakowało miejsca trafiało do Inworld Voice Isolator na procesorze, który działał dłużej, niż czeka silnik
+  (dziesiątki minut na minutę mowy z kompilacją AMD), i kończył się błędem. Teraz taką kopię robi wbudowane usuwanie
+  szumu w kilka sekund, a komputer bez karty graficznej nie instaluje już tego modułu.
 * **Karty AMD w Windows:** karty Radeon RX 6000 i nowsze uruchamiają Mimvox na karcie graficznej w Windows, z kompilacją
   PyTorch dla ROCm od AMD. Instalacja skonfigurowana na procesor przechodzi na kartę przy następnej aktualizacji.
 * **Karty Intel, nowość jeszcze nietestowana na prawdziwym sprzęcie:** karty Intel Arc i procesory Core Ultra z grafiką

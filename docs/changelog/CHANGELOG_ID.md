@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+* **Penghapus derau yang lebih baik hanya berjalan di kartu grafis:** rekaman yang dibersihkan saat suara sedang
+  dilatih, atau saat kartu tidak punya ruang, dikirim ke Inworld Voice Isolator di prosesor, yang berjalan lebih lama
+  daripada waktu tunggu mesin (puluhan menit untuk satu menit ucapan dengan build AMD) lalu gagal. Kini salinan itu
+  dibuat oleh penghapus derau bawaan dalam hitungan detik, dan komputer tanpa kartu grafis tidak lagi memasang modul
+  ini.
 * **GPU AMD di Windows:** kartu Radeon RX 6000 dan yang lebih baru menjalankan Mimvox di GPU pada Windows, dengan build
   ROCm PyTorch dari AMD. Instalasi yang disiapkan di prosesor pindah ke kartu pada pembaruan berikutnya.
 * **GPU Intel, baru dan belum diuji di perangkat keras sungguhan:** kartu Intel Arc dan prosesor Core Ultra dengan

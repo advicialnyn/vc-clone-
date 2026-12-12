@@ -89,7 +89,7 @@ installed by the app itself on the first start, in its window; there is no scrip
    | Better translation | 2.7 GB | fewer mistranslations (NLLB-200 1.3B); installed only with an NVIDIA, AMD or Intel GPU |
    | Native accent | 2 GB | English with a native accent for voices that are not trained (Seed-VC) |
    | Music removal | 0.3 GB | Edit keeps a video's background music; clean references from videos (Hybrid Demucs) |
-   | Better noise removal | 0.3 GB | cleaner **No noise** takes (Inworld Voice Isolator); not ticked at first; slow without a graphics card |
+   | Better noise removal | 0.3 GB | cleaner **No noise** takes (Inworld Voice Isolator); not ticked at first; needs a graphics card |
    | Ukrainian speech | 1.5 GB | Ukrainian with exact word stress in Speak, Book and Edit (HolosTTS) |
 
    A part left out can be added later in one click: Voice > Train shows **Install** when voice training is missing,
@@ -560,8 +560,9 @@ tenth of its length on a desktop computer, under half on a laptop. **Original** 
 Switch while the take plays to compare: playback goes on at the same place.
 
 The optional **Better noise removal** part (Settings > Modules) cleans takes better (Inworld Voice Isolator). With it
-the copy is made when you first press **No noise**: a few seconds with a graphics card, about three seconds for each
-second of the take without one.
+the copy is made when you first press **No noise**, in a few seconds on the graphics card. It runs on the graphics card
+only: while a voice trains, or when the card has no room, the built-in noise removal makes the copy instead, and a
+computer without a graphics card does not offer this part.
 
 The take is checked again on each switch, so a background-noise note can go away. The copy can sound slightly flatter
 than the recording; on a clean recording keep **Original**. A take too noisy to be saved (*Please record again*) has

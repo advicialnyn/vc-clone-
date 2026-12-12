@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+* **La eliminación de ruido mejorada funciona solo en la tarjeta gráfica:** una grabación limpiada mientras se entrenaba
+  una voz, o cuando la tarjeta no tenía espacio, iba al Inworld Voice Isolator en el procesador, que tardaba más de lo
+  que espera el motor (decenas de minutos por minuto de voz con la compilación de AMD) y fallaba. Ahora esa copia la
+  hace la eliminación de ruido integrada, en segundos, y un equipo sin tarjeta gráfica ya no instala este módulo.
 * **GPU de AMD en Windows:** las tarjetas Radeon RX 6000 y posteriores ejecutan Mimvox en la GPU en Windows, con la
   compilación ROCm de PyTorch de AMD. Una instalación configurada en el procesador pasa a la tarjeta en la próxima
   actualización.

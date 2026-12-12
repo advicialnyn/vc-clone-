@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+* **Bessere Rauschentfernung nur auf der Grafikkarte:** eine Aufnahme, die während des Trainings einer Stimme oder ohne
+  freien Platz auf der Karte bereinigt wurde, ging an den Inworld Voice Isolator auf dem Prozessor, der länger brauchte,
+  als die Engine wartet (zehn Minuten und mehr pro Minute Sprache mit AMDs Build), und scheiterte. Jetzt erstellt die
+  eingebaute Rauschentfernung diese Kopie in Sekunden, und ein Computer ohne Grafikkarte installiert dieses Modul nicht
+  mehr.
 * **AMD-Grafikkarten unter Windows:** Radeon RX 6000 und neuere Karten führen Mimvox unter Windows auf der Grafikkarte
   aus, mit AMDs ROCm-Build von PyTorch. Eine Installation, die auf dem Prozessor eingerichtet wurde, wechselt beim
   nächsten Update auf die Karte.

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+* **A remoção de ruído melhor roda só na placa de vídeo:** uma gravação limpa enquanto uma voz treinava, ou quando a
+  placa não tinha espaço, ia para o Inworld Voice Isolator no processador, que levava mais tempo do que o motor espera
+  (dezenas de minutos por minuto de fala com o build da AMD) e falhava. Agora essa cópia é feita pela remoção de ruído
+  integrada, em segundos, e um computador sem placa de vídeo não instala mais este módulo.
 * **GPUs AMD no Windows:** as placas Radeon RX 6000 e mais recentes rodam o Mimvox na GPU no Windows, com a versão ROCm
   do PyTorch da AMD. Uma instalação configurada no processador passa para a placa na próxima atualização.
 * **GPUs Intel, novo e ainda não testado em hardware real:** as placas Intel Arc e os processadores Core Ultra com

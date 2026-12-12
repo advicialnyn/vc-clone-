@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* **より良いノイズ除去はグラフィックカードでのみ動作:** 声の学習中やカードに空きがないときにクリーンにした録音は、プロセッサー上の Inworld Voice Isolator に回され、エンジンの待ち時間より長くかかって（AMD のビルドでは 1 分の音声に数十分）失敗していました。現在はそのコピーを内蔵のノイズ除去が数秒で作り、グラフィックカードのないコンピューターにはこのモジュールをインストールしません。
 * **Windows の AMD GPU:** Radeon RX 6000 以降のカードは、AMD の PyTorch ROCm ビルドで Windows 上の GPU で Mimvox を動かします。プロセッサーで設定したインストールは、次の更新でカードに切り替わります。
 * **Intel GPU（新しく対応、実機では未テスト）:** Intel Arc カードと Arc グラフィックス搭載の Core Ultra プロセッサーは、Windows と Linux で GPU で Mimvox を動かします。お持ちの方は、結果を [#233](https://github.com/tarpetos/mimvox/issues/233) で教えてください。
 * **セットアップは `--backend cuda|rocm|xpu|cpu` を受け付けます** 自動で見つからないカード向けです。
