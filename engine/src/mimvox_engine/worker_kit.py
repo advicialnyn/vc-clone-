@@ -142,8 +142,14 @@ def gpu_fence(start=False):
         allow = held + free
         api.set_per_process_memory_fraction(max(0.01, min(1.0, allow / total)))
         return allow / 2**30
-    except Exception:
+    except Exception as exc:
+        if not _FENCE_FAILED:
+            _FENCE_FAILED.append(exc)
+            print(f"the GPU memory cap could not be set, the card is used without it: {exc!r}", file=sys.stderr)
         return None
+
+
+_FENCE_FAILED = []
 
 
 def vram_message(exc):

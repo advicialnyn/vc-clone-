@@ -3,7 +3,7 @@ from types import SimpleNamespace
 
 import numpy as np
 import pytest
-from mimvox_engine import gpu_fallback, rvc, server, worker_kit
+from mimvox_engine import gpu_fallback, rvc, server, speech, worker_kit
 from mimvox_engine.backends import clone, holos, omnivoice
 from mimvox_engine.training import handlers
 from mimvox_engine.workerproc import WorkerDied, WorkerError
@@ -190,6 +190,53 @@ def test_a_conversion_the_intel_gpu_fails_is_done_again_on_the_processor(events,
     assert gpu_fallback.parts() == ["voice_training"]
 
 
+class DiesOnce(RvcClient):
+    """The worker dies in its first conversion; the probes after it answer ``probes`` in turn."""
+
+    def __init__(self, probes):
+        super().__init__()
+        self.died, self.probes = False, list(probes)
+
+    async def call(self, op, params=None, **limits):
+        if op == "convert" and not self.died:
+            self.calls.append((op, "xpu"))
+            self.died = True
+            raise WorkerDied("the rvc worker exited (code -1073741819)")
+        if op == "probe" and self.died:
+            self.answers["probe"] = self.probes.pop(0)
+        return await super().call(op, params, **limits)
+
+
+def test_a_worker_that_died_stays_on_the_intel_gpu_that_still_passes_the_probe(events, tmp_path):
+    client = DiesOnce([{"device": "xpu:0", "problem": None}])
+    asyncio.run(_rvc(client).convert("in.wav", "out.wav", str(tmp_path / "m.pth"), "", 1.0))
+    assert client.calls == [("probe", "xpu"), ("convert", "xpu"), ("probe", "xpu"), ("convert", "xpu")]
+    assert events == [] and not client.on_cpu()
+
+
+def test_a_worker_that_died_moves_when_the_probe_fails_after_it(events, tmp_path):
+    client = DiesOnce([WorkerError("internal", DEVICE_LOST)])
+    asyncio.run(_rvc(client).convert("in.wav", "out.wav", str(tmp_path / "m.pth"), "", 1.0))
+    assert client.calls[-1] == ("convert", "cpu")
+    assert events == [("device.cpu_fallback", {"parts": ["voice_training"]})]
+
+
+def test_a_probe_that_timed_out_is_tried_again(events):
+    class Slow(RvcClient):
+        async def call(self, op, params=None, **limits):
+            if op == "probe" and not self.calls:
+                self.calls.append((op, "xpu"))
+                raise TimeoutError
+            return await super().call(op, params, **limits)
+
+    worker = _rvc(Slow())
+    with pytest.raises(TimeoutError):
+        asyncio.run(worker.check_device())
+    assert not worker.checked
+    asyncio.run(worker.check_device())
+    assert worker.checked
+
+
 def test_other_conversion_errors_are_not_blamed_on_the_intel_gpu(events, tmp_path):
     client = RvcClient(convert=WorkerError("internal", "ValueError: the model file is broken"))
     with pytest.raises(rvc.RvcError):
@@ -222,6 +269,8 @@ def test_once_on_the_processor_rvc_starts_there_without_a_probe(events, monkeypa
         (["An error occurred extracting file a.wav on xpu:0: could not read the file"], None),
         (["Traceback (most recent call last):", DEVICE_LOST, "Error: Training worker process failed"], 1),
         (["torch.OutOfMemoryError: XPU out of memory. Tried to allocate 1.00 GiB"], None),
+        (["UserWarning: oneDNN primitive creation failed for this layout, falling back to the reference one"], None),
+        (["[W] SYCL kernel compile failed: falling back to a generic kernel"], None),
     ],
 )
 def test_applio_output_shows_when_the_intel_gpu_failed(lines, found):
@@ -311,3 +360,53 @@ def test_holos_on_an_intel_gpu_gets_the_drivers_float64_emulation(events, monkey
     b._client = None
     client = b._ensure_client(XPU)
     assert b._device == "cpu" and "IGC_EnableDPEmulation" not in client.env
+
+
+class SpeechWorkerClient:
+    """The speech worker: every op on the GPU fails with ``error``; on the processor it works."""
+
+    def __init__(self, error):
+        self.error, self.calls, self.stops = error, [], 0
+
+    async def call(self, op, params, cb=None, timeout=None, start=True):
+        on_gpu = bool(params.get("allow_cuda") or params.get("gpu"))
+        self.calls.append((op, on_gpu))
+        if on_gpu:
+            raise self.error
+        return {"device": "cpu"}
+
+    async def stop(self):
+        self.stops += 1
+
+
+def _speech(error):
+    worker = speech.SpeechWorker.__new__(speech.SpeechWorker)
+    worker.allow_cuda, worker.client = True, SpeechWorkerClient(error)
+    return worker
+
+
+def test_whisper_and_the_rest_move_to_the_processor_when_the_intel_gpu_fails(events):
+    worker = _speech(WorkerError("internal", DEVICE_LOST))
+    assert asyncio.run(worker.request("transcribe", {"audio": "a.npy"})) == {"device": "cpu"}
+    asyncio.run(worker.request("denoise", {"audio": "a.wav", "gpu": "xpu"}))
+    assert worker.client.calls == [("transcribe", True), ("transcribe", False), ("denoise", False)]
+    assert worker.client.stops == 1
+    assert events == [("device.cpu_fallback", {"parts": ["speech"]})]
+
+
+def test_other_speech_errors_stay_errors(events):
+    worker = _speech(WorkerError("internal", "ValueError: the audio is empty"))
+    with pytest.raises(speech.SpeechError):
+        asyncio.run(worker.request("transcribe", {"audio": "a.npy"}))
+    assert events == [] and worker.client.stops == 0
+
+
+def test_speech_on_other_graphics_cards_never_falls_back():
+    gpu_fallback.configure({"device": {"backend": "cuda"}}, None)
+    worker = _speech(WorkerError("internal", DEVICE_LOST))
+    try:
+        with pytest.raises(speech.SpeechError):
+            asyncio.run(worker.request("translate", {"texts": ["a"]}))
+    finally:
+        gpu_fallback.configure({}, None)
+    assert worker.client.calls == [("translate", True)]

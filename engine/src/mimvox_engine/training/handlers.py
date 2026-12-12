@@ -412,6 +412,8 @@ def _device_failure(lines: list[str]) -> str | None:
     for line in lines:
         text = line.replace(" on xpu:0", "")
         low = text.lower()
+        if "warning" in low or "falling back" in low:
+            continue  # oneDNN and SYCL warn about a path they skip and go on
         if ("error" in low or "failed" in low) and worker_kit.is_device_error(text):
             return line
     return None

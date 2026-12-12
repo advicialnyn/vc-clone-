@@ -941,6 +941,9 @@ def ensure_denoise(gpu):
         except Exception as exc:  # torch raises several types for an operation MPS lacks
             log(f"the voice isolator does not run on MPS ({exc}): using the CPU")
             model, device = load("cpu"), "cpu"
+    elif want in kit.GPUS and kit.gpu_device(_torch()) is None:
+        log("this torch sees no graphics card: the voice isolator runs on the CPU")
+        model, device = load("cpu"), "cpu"
     elif want in kit.GPUS:
         # No room: the engine frees the other workers' models and asks again, else asks for the CPU.
         model, device = place(load, True, ASR, MT, SEP, cpu=False)

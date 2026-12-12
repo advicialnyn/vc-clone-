@@ -67,16 +67,19 @@ class RvcWorker:
             await self._to_cpu("moved to the processor during this session")
         if self.checked or not gpu_fallback.on_xpu(PART):
             return
+        problem = await self._probe()
         self.checked = True
+        if problem:
+            await self._to_cpu(f"probe: {problem}")
+
+    async def _probe(self) -> str | None:
+        """What is wrong with the Intel GPU for RVC, None when it works."""
         try:
             res = await self.client.call("probe", timeout=PROBE_TIMEOUT_S)
         except (WorkerError, WorkerDied) as exc:
-            problem = str(exc)
-        else:
-            device = str(res.get("device", ""))
-            problem = res.get("problem") or (None if device.startswith("xpu") else f"Applio chose {device}")
-        if problem:
-            await self._to_cpu(f"probe: {problem}")
+            return str(exc)
+        device = str(res.get("device", ""))
+        return res.get("problem") or (None if device.startswith("xpu") else f"Applio chose {device}")
 
     def _device_failed(self, exc: Exception) -> bool:
         if isinstance(exc, WorkerError):
@@ -102,7 +105,9 @@ class RvcWorker:
             except (WorkerError, WorkerDied) as exc:
                 if not self._device_failed(exc):
                     raise
-                await self._to_cpu(str(exc))
+                # A worker that died names no cause: the card is blamed only when the probe fails too.
+                if isinstance(exc, WorkerError) or (problem := await self._probe()):
+                    await self._to_cpu(str(exc) if isinstance(exc, WorkerError) else f"{exc}; probe: {problem}")
                 res = await self.client.call("convert", params, timeout=timeout)
         except (WorkerError, WorkerDied, WorkerCancelled) as exc:
             self.client.last_error = str(exc)
