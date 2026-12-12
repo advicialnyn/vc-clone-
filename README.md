@@ -48,10 +48,10 @@ I am also open to work: Rust, Python and speech ML. If your team is hiring, writ
 Where Mimvox runs, and what it computes on. Speech, training and Edit all run on the GPU when there is a supported
 one; without one they run on the processor, which works but is several times slower (training a voice takes many hours).
 
-| System | NVIDIA GPU | AMD GPU | Intel GPU | CPU |
+| System | NVIDIA GPU | AMD GPU (RX 6000 and newer) | Intel GPU (Arc, Core Ultra; not tested) | CPU |
 | --- | --- | --- | --- | --- |
-| **Windows** x64 | **Yes** (CUDA) | **Yes** (ROCm, new; RX 6000 or newer) | **Yes** (XPU, new; not tested on a real GPU yet) | Yes, slow |
-| **Linux** x64 | **Yes** (CUDA) | **Yes** (ROCm) | **Yes** (XPU, new; not tested on a real GPU yet) | Yes, slow |
+| **Windows** x64 | **Yes** (CUDA) | **Yes** (ROCm) | **Yes** (XPU) | Yes, slow |
+| **Linux** x64 | **Yes** (CUDA) | **Yes** (ROCm) | **Yes** (XPU) | Yes, slow |
 
 | System | Apple Silicon (M1 and later) | Intel |
 | --- | --- | --- |

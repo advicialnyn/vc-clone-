@@ -49,10 +49,10 @@ Dove gira Mimvox e su cosa esegue i calcoli. Sintesi vocale, addestramento e Mod
 una supportata; altrimenti girano sul processore, che funziona ma è parecchie volte più lento (addestrare una voce
 richiede molte ore).
 
-| Sistema | GPU NVIDIA | GPU AMD | GPU Intel | CPU |
+| Sistema | GPU NVIDIA | GPU AMD (RX 6000 e successive) | GPU Intel (Arc, Core Ultra; non testato) | CPU |
 | --- | --- | --- | --- | --- |
-| **Windows** x64 | **Sì** (CUDA) | **Sì** (ROCm, novità; RX 6000 o successive) | **Sì** (XPU, novità; non ancora testato su una GPU reale) | Sì, lento |
-| **Linux** x64 | **Sì** (CUDA) | **Sì** (ROCm) | **Sì** (XPU, novità; non ancora testato su una GPU reale) | Sì, lento |
+| **Windows** x64 | **Sì** (CUDA) | **Sì** (ROCm) | **Sì** (XPU) | Sì, lento |
+| **Linux** x64 | **Sì** (CUDA) | **Sì** (ROCm) | **Sì** (XPU) | Sì, lento |
 
 | Sistema | Apple Silicon (M1 e successivi) | Intel |
 | --- | --- | --- |

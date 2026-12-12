@@ -49,10 +49,10 @@ Où Mimvox fonctionne, et sur quoi il calcule. La parole, l'entraînement et le 
 y en a un pris en charge ; sans lui, ils tournent sur le processeur, ce qui fonctionne mais est plusieurs fois plus lent
 (entraîner une voix prend de nombreuses heures).
 
-| Système | GPU NVIDIA | GPU AMD | GPU Intel | CPU |
+| Système | GPU NVIDIA | GPU AMD (RX 6000 et ultérieurs) | GPU Intel (Arc, Core Ultra ; non testé) | CPU |
 | --- | --- | --- | --- | --- |
-| **Windows** x64 | **Oui** (CUDA) | **Oui** (ROCm, nouveau ; RX 6000 ou plus récente) | **Oui** (XPU, nouveau ; pas encore testé sur un vrai GPU) | Oui, lent |
-| **Linux** x64 | **Oui** (CUDA) | **Oui** (ROCm) | **Oui** (XPU, nouveau ; pas encore testé sur un vrai GPU) | Oui, lent |
+| **Windows** x64 | **Oui** (CUDA) | **Oui** (ROCm) | **Oui** (XPU) | Oui, lent |
+| **Linux** x64 | **Oui** (CUDA) | **Oui** (ROCm) | **Oui** (XPU) | Oui, lent |
 
 | Système | Apple Silicon (M1 et ultérieurs) | Intel |
 | --- | --- | --- |

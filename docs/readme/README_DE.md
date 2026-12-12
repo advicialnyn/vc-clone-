@@ -50,10 +50,10 @@ Wo Mimvox läuft und worauf es rechnet. Sprachausgabe, Training und Bearbeitung 
 unterstützte vorhanden ist; ohne sie laufen sie auf dem Prozessor, was funktioniert, aber um ein Mehrfaches langsamer
 ist (das Training einer Stimme dauert viele Stunden).
 
-| System | NVIDIA-GPU | AMD-GPU | Intel-GPU | CPU |
+| System | NVIDIA-GPU | AMD-GPU (RX 6000 und neuer) | Intel-GPU (Arc, Core Ultra; nicht getestet) | CPU |
 | --- | --- | --- | --- | --- |
-| **Windows** x64 | **Ja** (CUDA) | **Ja** (ROCm, neu; RX 6000 oder neuer) | **Ja** (XPU, neu; noch nicht auf einer echten GPU getestet) | Ja, langsam |
-| **Linux** x64 | **Ja** (CUDA) | **Ja** (ROCm) | **Ja** (XPU, neu; noch nicht auf einer echten GPU getestet) | Ja, langsam |
+| **Windows** x64 | **Ja** (CUDA) | **Ja** (ROCm) | **Ja** (XPU) | Ja, langsam |
+| **Linux** x64 | **Ja** (CUDA) | **Ja** (ROCm) | **Ja** (XPU) | Ja, langsam |
 
 | System | Apple Silicon (M1 und neuer) | Intel |
 | --- | --- | --- |

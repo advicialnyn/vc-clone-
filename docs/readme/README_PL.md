@@ -48,10 +48,10 @@ Jestem też otwarty na ofertę pracy: Rust, Python i ML mowy. Jeśli twój zesp�
 Gdzie działa Mimvox i na czym liczy. Mowa, trening i Montaż działają na GPU, jeśli w komputerze jest obsługiwana
 karta graficzna; bez niej korzystają z procesora, co działa, ale kilka razy wolniej (trening głosu trwa wiele godzin).
 
-| System | GPU NVIDIA | GPU AMD | GPU Intel | CPU |
+| System | GPU NVIDIA | GPU AMD (RX 6000 i nowsze) | GPU Intel (Arc, Core Ultra; nie testowane) | CPU |
 | --- | --- | --- | --- | --- |
-| **Windows** x64 | **Tak** (CUDA) | **Tak** (ROCm, nowość; RX 6000 lub nowsza) | **Tak** (XPU, nowość; jeszcze nie testowane na prawdziwym GPU) | Tak, wolno |
-| **Linux** x64 | **Tak** (CUDA) | **Tak** (ROCm) | **Tak** (XPU, nowość; jeszcze nie testowane na prawdziwym GPU) | Tak, wolno |
+| **Windows** x64 | **Tak** (CUDA) | **Tak** (ROCm) | **Tak** (XPU) | Tak, wolno |
+| **Linux** x64 | **Tak** (CUDA) | **Tak** (ROCm) | **Tak** (XPU) | Tak, wolno |
 
 | System | Apple Silicon (M1 i nowsze) | Intel |
 | --- | --- | --- |

@@ -49,10 +49,10 @@ Onde o Mimvox roda e em que ele faz os cálculos. A fala, o treinamento e Editar
 compatível; sem ela, rodam no processador, o que funciona, mas é várias vezes mais lento (treinar uma voz leva muitas
 horas).
 
-| Sistema | GPU NVIDIA | GPU AMD | GPU Intel | CPU |
+| Sistema | GPU NVIDIA | GPU AMD (RX 6000 e posteriores) | GPU Intel (Arc, Core Ultra; não testado) | CPU |
 | --- | --- | --- | --- | --- |
-| **Windows** x64 | **Sim** (CUDA) | **Sim** (ROCm, novo; RX 6000 ou mais recente) | **Sim** (XPU, novo; ainda não testado em uma GPU real) | Sim, lento |
-| **Linux** x64 | **Sim** (CUDA) | **Sim** (ROCm) | **Sim** (XPU, novo; ainda não testado em uma GPU real) | Sim, lento |
+| **Windows** x64 | **Sim** (CUDA) | **Sim** (ROCm) | **Sim** (XPU) | Sim, lento |
+| **Linux** x64 | **Sim** (CUDA) | **Sim** (ROCm) | **Sim** (XPU) | Sim, lento |
 
 | Sistema | Apple Silicon (M1 e posteriores) | Intel |
 | --- | --- | --- |
