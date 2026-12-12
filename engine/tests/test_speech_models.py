@@ -345,3 +345,17 @@ def test_the_memory_of_an_nvidia_card_is_read(monkeypatch):
 
     monkeypatch.setattr(server.subprocess, "run", smi)
     assert server._device_info({"device": {"backend": "cuda", "vendor": "nvidia"}})["vram_gb"] == 4.0
+
+
+def test_the_nvidia_card_in_the_computer_wins_over_the_one_setup_saw(monkeypatch):
+    import subprocess
+
+    from mimvox_engine import server
+
+    def smi(*args, **kwargs):
+        return subprocess.CompletedProcess(args, 0, stdout="NVIDIA GeForce RTX 4090, 24564\n")
+
+    monkeypatch.setattr(server.subprocess, "run", smi)
+    runtime = {"device": {"backend": "cuda", "vendor": "nvidia", "vram_gb": 12.0}}
+    assert server._device_info(runtime)["vram_gb"] == 24.0
+    assert runtime["device"]["vram_gb"] == 24.0

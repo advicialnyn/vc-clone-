@@ -47,8 +47,8 @@ uv run --group test pytest
 
 Every release pull request (branch `chore/release-x.y.z`), and every pull request that changes setup (`tools/setup/`,
 `crates/engine-client/`, `setuprun.rs`, the uv the installers carry), also runs **Fresh setup**
-(`.github/workflows/fresh-setup.yml`): `tools/setup/setup.py` on an empty data folder on Windows, Linux and macOS,
-with the uv the app ships and, on Windows, by the `\\?\` path the installed app uses, without models, then a check of
+(`.github/workflows/fresh-setup.yml`): `tools/setup/setup.py` on an empty data folder on Windows and Linux with each
+PyTorch build (CPU, CUDA, ROCm, Intel XPU) and on macOS, with the uv the app ships and, on Windows, by the `\\?\` path the installed app uses, without models, then a check of
 each environment against `tools/setup/locks`. Its checks show on the release pull request. Merge a release pull request
 only after Fresh setup is green on its last commit; to run it again, push an empty commit
 (`git commit --allow-empty -m "chore(release): run fresh setup again"`). On another branch, start it by hand with
