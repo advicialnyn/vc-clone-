@@ -44,14 +44,14 @@ Mimvox が動作する環境と、何で計算するかを示します。音声�
 
 | システム | NVIDIA GPU | AMD GPU | Intel GPU | CPU |
 | --- | --- | --- | --- | --- |
-| **Windows** x64 | **対応**（CUDA） | 非対応（0.11.0 で対応予定） | **対応**（XPU） | 対応（低速） |
-| **Linux** x64 | **対応**（CUDA） | **対応**（ROCm） | **対応**（XPU） | 対応（低速） |
+| **Windows** x64 | **対応**（CUDA） | **対応**（ROCm、新しく対応、RX 6000 以降） | **対応**（XPU、新しく対応、実機の GPU では未テスト） | 対応（低速） |
+| **Linux** x64 | **対応**（CUDA） | **対応**（ROCm） | **対応**（XPU、新しく対応、実機の GPU では未テスト） | 対応（低速） |
 
 | システム | Apple Silicon（M1 以降） | Intel |
 | --- | --- | --- |
 | **macOS** | **対応**（MPS） | 非対応 |
 
-Intel GPU は 0.11.0 で新しく対応しました。Intel Arc カードと Core Ultra グラフィックスはまだ実機でテストされていません。お持ちの方は、動作の結果を [#233](https://github.com/tarpetos/mimvox/issues/233) でお知らせください。古い Intel グラフィックス（Iris Xe、UHD）では CPU を使います。Windows の AMD カード（[#204](https://github.com/tarpetos/mimvox/issues/204)）の GPU 対応は 0.11.0 で予定しています。
+Windows の AMD カードと Intel GPU は 0.11.0 で新しく対応しました。Intel Arc カードと Core Ultra グラフィックスはまだ実機でテストされていません。お持ちの方は、動作の結果を [#233](https://github.com/tarpetos/mimvox/issues/233) でお知らせください。古い Intel グラフィックス（Iris Xe、UHD）では CPU を使います。
 
 Intel Mac には対応していません。Intel Mac 向けの公式 PyTorch ビルドは 2.2 で終了しており、音声エンジンには 2.11 以降が必要です。ARM64 版の Windows と Linux（Snapdragon 搭載ノート PC、ARM ボード）向けにはビルドしていません。これらの GPU は PyTorch でサポートされていないため、すべてが CPU で実行されることになり、しかも誰も試していません。
 
@@ -157,7 +157,7 @@ CMU ARCTIC の録音は Copyright (c) 2003 Carnegie Mellon University です。�
 | | |
 | --- | --- |
 | **GPU** | **VRAM 8 GB 以上の NVIDIA GPU を推奨**（Windows と Linux）。12 GB の RTX 4070 で開発・測定しました。各モデルの使用量は[プラットフォームとハードウェア](#プラットフォームとハードウェア)にあります。 |
-| **AMD GPU** | **Linux のみ。新しく対応したもので、テストは十分ではありません。** PyTorch の ROCm ビルドが対応する Radeon カード（RDNA2 以降なら確実です）で、VRAM 8 GB 以上。セットアップがカードを検出し、PyTorch の ROCm ビルドをインストールします。ROCm を別途インストールする必要はありません。ユーザーには `/dev/kfd` へのアクセス権（`render` と `video` グループ）が必要です。RX 9070 XT でテスト済み。AMD GPU を搭載した Windows では CPU を使います。 |
+| **AMD GPU** | **NVIDIA よりテストは少なめです。Windows では新しく対応しました。** PyTorch の ROCm ビルドが対応する Radeon カード（RX 6000 以降）で、VRAM 8 GB 以上。セットアップがカードを検出し、PyTorch の ROCm ビルドをインストールします。ROCm を別途インストールする必要はありません。Linux では、ユーザーに `/dev/kfd` へのアクセス権（`render` と `video` グループ）が必要です。RX 9070 XT でテスト済み。Windows では AMD ドライバーを最新に保ってください。 |
 | **Intel GPU** | **新しく対応したもので、まだ実機ではテストされていません。** Windows または Linux で、Intel Arc カード（A シリーズまたは B シリーズ）、または Arc グラフィックス搭載の Core Ultra プロセッサー。セットアップが GPU を検出し、PyTorch の XPU ビルドをインストールします。Intel グラフィックスドライバーを最新に保ってください。Linux では、Level Zero パッケージがない場合、インストールすべきパッケージ名をセットアップが表示します。RVC（声の学習と学習済みの声）も GPU で動きます。Intel カードを使えない部分はプロセッサーに切り替わり、アプリがそのことを知らせます。 |
 | **macOS** | MPS 経由の Apple Silicon。M5 Pro 搭載の MacBook Pro で検証済み。Intel Mac には対応していません。 |
 | **CPU のみ** | 動作しますが低速です。短い文で約 1-4 分かかります。RAM は OmniVoice で約 12 GB、VoxCPM2 で 16 GB（目安です。表を参照）。8 GB なら Chatterbox で読み上げられます（[プラットフォームとハードウェア](#プラットフォームとハードウェア)を参照）。 |

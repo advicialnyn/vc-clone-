@@ -51,14 +51,14 @@ y en a un pris en charge ; sans lui, ils tournent sur le processeur, ce qui fonc
 
 | Système | GPU NVIDIA | GPU AMD | GPU Intel | CPU |
 | --- | --- | --- | --- | --- |
-| **Windows** x64 | **Oui** (CUDA) | Non (prévu pour la 0.11.0) | **Oui** (XPU) | Oui, lent |
-| **Linux** x64 | **Oui** (CUDA) | **Oui** (ROCm) | **Oui** (XPU) | Oui, lent |
+| **Windows** x64 | **Oui** (CUDA) | **Oui** (ROCm, nouveau ; RX 6000 ou plus récente) | **Oui** (XPU, nouveau ; pas encore testé sur un vrai GPU) | Oui, lent |
+| **Linux** x64 | **Oui** (CUDA) | **Oui** (ROCm) | **Oui** (XPU, nouveau ; pas encore testé sur un vrai GPU) | Oui, lent |
 
 | Système | Apple Silicon (M1 et ultérieurs) | Intel |
 | --- | --- | --- |
 | **macOS** | **Oui** (MPS) | Non |
 
-Les GPU Intel sont nouveaux dans la 0.11.0. Les cartes Intel Arc et les graphiques Core Ultra n'ont pas encore été testés sur du vrai matériel : si vous en avez un, dites-nous comment cela s'est passé dans [#233](https://github.com/tarpetos/mimvox/issues/233). Les anciens graphiques Intel (Iris Xe, UHD) utilisent le processeur. La prise en charge des cartes AMD sous Windows ([#204](https://github.com/tarpetos/mimvox/issues/204)) est prévue pour la 0.11.0.
+Les cartes AMD sous Windows et les GPU Intel sont nouveaux dans la 0.11.0. Les cartes Intel Arc et les graphiques Core Ultra n'ont pas encore été testés sur du vrai matériel : si vous en avez un, dites-nous comment cela s'est passé dans [#233](https://github.com/tarpetos/mimvox/issues/233). Les anciens graphiques Intel (Iris Xe, UHD) utilisent le processeur.
 
 Les Mac Intel ne sont pas pris en charge : les builds officiels de PyTorch pour ces machines se sont arrêtés à la 2.2, et
 le moteur de parole exige la 2.11 ou plus récente. Windows et Linux ARM64 (portables Snapdragon, cartes ARM) ne sont pas
@@ -210,7 +210,7 @@ Plus de détails : [docs/architecture.md](../../docs/architecture.md).
 | | |
 | --- | --- |
 | **GPU** | **GPU NVIDIA avec 8 Go de VRAM ou plus recommandé** (Windows et Linux). Mimvox a été développé et mesuré sur une RTX 4070 de 12 Go. Ce que prend chaque modèle est indiqué dans [Plateformes et matériel](#plateformes-et-matériel). |
-| **GPU AMD** | **Linux uniquement, nouveau et moins testé.** Une carte Radeon prise en charge par les builds ROCm de PyTorch (RDNA2 ou plus récent est le choix sûr), avec 8 Go de VRAM ou plus. L'installation la détecte et installe les builds ROCm de PyTorch ; une installation séparée de ROCm n'est pas nécessaire. Votre utilisateur doit avoir accès à `/dev/kfd` (groupes `render` et `video`). Testé sur une RX 9070 XT. Sous Windows, avec un GPU AMD, c'est le CPU qui calcule. |
+| **GPU AMD** | **Moins testé que NVIDIA ; nouveau sous Windows.** Une carte Radeon prise en charge par les builds ROCm de PyTorch (RX 6000 ou plus récente), avec 8 Go de VRAM ou plus. L'installation la détecte et installe les builds ROCm de PyTorch ; une installation séparée de ROCm n'est pas nécessaire. Sous Linux, votre utilisateur doit avoir accès à `/dev/kfd` (groupes `render` et `video`) ; testé sur une RX 9070 XT. Sous Windows, gardez le pilote AMD à jour. |
 | **GPU Intel** | **Nouveau, pas encore testé sur du vrai matériel.** Une carte Intel Arc (série A ou B) ou un processeur Core Ultra avec graphiques Arc, sous Windows ou Linux. L'installation le détecte et installe les builds XPU de PyTorch. Gardez le pilote graphique Intel à jour ; sous Linux, l'installation indique le paquet Level Zero à installer s'il manque. RVC (entraînement de la voix et voix entraînées) tourne aussi sur le GPU, et toute partie qui ne peut pas utiliser la carte Intel passe sur le processeur, ce que l'application signale. |
 | **macOS** | Apple Silicon via MPS, validé sur un MacBook Pro avec M5 Pro. Les Mac Intel ne sont pas pris en charge. |
 | **Processeur seul** | Fonctionne, lentement : une phrase courte prend environ 1-4 minutes. Environ 12 Go de RAM pour OmniVoice et 16 Go pour VoxCPM2 (à titre indicatif, voir le tableau) ; avec 8 Go, Chatterbox parle (voir [Plateformes et matériel](#plateformes-et-matériel)). |

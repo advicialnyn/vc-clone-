@@ -189,6 +189,7 @@ backend = "cuda"   # cuda | rocm | xpu | mps | cpu (detected by setup): the PyTo
 vendor  = "nvidia" # nvidia | amd | intel | apple; absent for cpu
 name    = "NVIDIA GeForce RTX 4070" # with every GPU backend
 vram_gb = 12.0                      # with every GPU backend
+# arch  = "gfx1200"                 # only for rocm on Windows: the card's gfx target (the engine ignores it)
 # cpu_fallback = ["voice_training"]  # parts on the processor although an Intel GPU was found (see below)
 
 [setup]
@@ -201,7 +202,7 @@ components = ["speech", "training", "translation", "music_removal"]   # what set
 uses the `torch.cuda` API and the `cuda` device, so the workers' `device` answers say `cuda` on AMD too; the engine's
 GPU paths treat `cuda`, `rocm` and `xpu` alike unless a section says otherwise. A file from before 0.11.0 with
 `backend = "cuda"` and `vendor = "amd"` is read as `rocm`. With `rocm` the engine sets `MIOPEN_FIND_MODE=FAST` for
-its workers.
+its workers, and on Windows each worker turns MIOpen off (`torch.backends.cudnn.enabled = False`) before its requests.
 
 `cpu_fallback` is written only when setup found an Intel GPU and something cannot use it: `["all"]` when the XPU build
 of PyTorch could not use the card (setup then sets up the `cpu` backend; its next run tries the card again), and

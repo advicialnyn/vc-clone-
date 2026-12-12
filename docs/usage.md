@@ -114,8 +114,8 @@ installed by the app itself on the first start, in its window; there is no scrip
    Edit the path or press **Change location…** to install on another drive; the free space there is shown below the
    field; it turns yellow when the drive has less room than the chosen parts need.
 4. Press **Run setup**. The card shows the steps with a progress bar and what setup is doing right now; **Show
-   details** opens its log. The GPU is found by itself (NVIDIA: CUDA; AMD on Linux: ROCm; Intel Arc: XPU; Apple
-   Silicon: MPS; otherwise the CPU).
+   details** opens its log. The GPU is found by itself (NVIDIA: CUDA; AMD: ROCm; Intel Arc: XPU; Apple Silicon:
+   MPS; otherwise the CPU).
 5. When setup is done the engine starts by itself: the status button at the top right says *Starting engine…*, then
    *Loading models…*, then **Ready**, and the card shows your device. Press **Get started**.
 

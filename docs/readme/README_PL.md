@@ -50,14 +50,14 @@ karta graficzna; bez niej korzystają z procesora, co działa, ale kilka razy wo
 
 | System | GPU NVIDIA | GPU AMD | GPU Intel | CPU |
 | --- | --- | --- | --- | --- |
-| **Windows** x64 | **Tak** (CUDA) | Nie (planowane w 0.11.0) | **Tak** (XPU) | Tak, wolno |
-| **Linux** x64 | **Tak** (CUDA) | **Tak** (ROCm) | **Tak** (XPU) | Tak, wolno |
+| **Windows** x64 | **Tak** (CUDA) | **Tak** (ROCm, nowość; RX 6000 lub nowsza) | **Tak** (XPU, nowość; jeszcze nie testowane na prawdziwym GPU) | Tak, wolno |
+| **Linux** x64 | **Tak** (CUDA) | **Tak** (ROCm) | **Tak** (XPU, nowość; jeszcze nie testowane na prawdziwym GPU) | Tak, wolno |
 
 | System | Apple Silicon (M1 i nowsze) | Intel |
 | --- | --- | --- |
 | **macOS** | **Tak** (MPS) | Nie |
 
-Karty Intel to nowość w 0.11.0. Karty Intel Arc i grafika Core Ultra nie były jeszcze testowane na prawdziwym sprzęcie: jeśli masz taką, napisz, jak poszło, w [#233](https://github.com/tarpetos/mimvox/issues/233). Starsza grafika Intel (Iris Xe, UHD) używa procesora. Obsługa kart AMD w Windows ([#204](https://github.com/tarpetos/mimvox/issues/204)) jest planowana w 0.11.0.
+Karty AMD w Windows i karty Intel to nowość w 0.11.0. Karty Intel Arc i grafika Core Ultra nie były jeszcze testowane na prawdziwym sprzęcie: jeśli masz taką, napisz, jak poszło, w [#233](https://github.com/tarpetos/mimvox/issues/233). Starsza grafika Intel (Iris Xe, UHD) używa procesora.
 
 Komputery Mac z procesorem Intel nie są obsługiwane: oficjalne wersje PyTorch dla nich zatrzymały się na 2.2, a silnik
 mowy wymaga wersji 2.11 lub nowszej. Wersji dla Windows i Linuksa na ARM64 (laptopy ze Snapdragonem, płytki ARM) nie
@@ -210,7 +210,7 @@ Więcej: [docs/architecture.md](../../docs/architecture.md).
 | | |
 | --- | --- |
 | **GPU** | **Zalecana karta NVIDIA z 8 GB VRAM lub więcej** (Windows i Linux). Aplikację rozwijano i mierzono na RTX 4070 z 12 GB. Ile zajmuje każdy model, opisano w sekcji [Platformy i sprzęt](#platformy-i-sprzęt). |
-| **GPU AMD** | **Tylko Linux, nowość, słabiej przetestowane.** Karta Radeon obsługiwana przez wersje PyTorch dla ROCm (RDNA2 lub nowsza to bezpieczny wybór), z 8 GB VRAM lub więcej. Instalacja wykrywa ją i instaluje wersje PyTorch dla ROCm; osobna instalacja ROCm nie jest potrzebna. Twój użytkownik musi mieć dostęp do `/dev/kfd` (grupy `render` i `video`). Testowane na RX 9070 XT. W Windows z kartą AMD używany jest procesor. |
+| **GPU AMD** | **Słabiej przetestowane niż NVIDIA; nowość w Windows.** Karta Radeon obsługiwana przez wersje PyTorch dla ROCm (RX 6000 lub nowsza), z 8 GB VRAM lub więcej. Instalacja wykrywa ją i instaluje wersje PyTorch dla ROCm; osobna instalacja ROCm nie jest potrzebna. W Linux twój użytkownik musi mieć dostęp do `/dev/kfd` (grupy `render` i `video`); testowane na RX 9070 XT. W Windows aktualizuj sterownik AMD. |
 | **GPU Intel** | **Nowość, jeszcze nie testowane na prawdziwym sprzęcie.** Karta Intel Arc (seria A lub B) albo procesor Core Ultra z grafiką Arc, w Windows lub Linux. Instalacja wykrywa ją i instaluje wersje PyTorch dla XPU. Aktualizuj sterownik grafiki Intel; w Linux, gdy brakuje pakietu Level Zero, instalacja podaje, który pakiet zainstalować. RVC (trenowanie głosu i wytrenowane głosy) też działa na GPU, a każda część, która nie może użyć karty Intel, przechodzi na procesor i aplikacja o tym informuje. |
 | **macOS** | Apple Silicon przez MPS, sprawdzone na MacBooku Pro z M5 Pro. Komputery Mac z procesorem Intel nie są obsługiwane. |
 | **Tylko procesor** | Działa, ale wolno: krótkie zdanie zajmuje około 1-4 minut. Około 12 GB RAM-u dla OmniVoice i 16 GB dla VoxCPM2 (orientacyjnie, zobacz tabelę); przy 8 GB mówi Chatterbox (zobacz [Platformy i sprzęt](#platformy-i-sprzęt)). |

@@ -341,6 +341,7 @@ backend = "cuda"   # cuda | rocm | xpu | mps | cpu
 vendor  = "nvidia" # nvidia | amd | intel | apple; absent on cpu
 name    = "NVIDIA GeForce RTX 4070"
 vram_gb = 12
+# arch = "gfx1200"  # ROCm on Windows only: the card's GPU target, which picks its PyTorch wheels
 # cpu_fallback = ["voice_training"]  # xpu only: parts setup left on the processor ("all" or "voice_training")
 
 [setup]

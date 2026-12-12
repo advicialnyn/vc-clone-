@@ -51,14 +51,14 @@ horas).
 
 | Sistema | GPU NVIDIA | GPU AMD | GPU Intel | CPU |
 | --- | --- | --- | --- | --- |
-| **Windows** x64 | **Sim** (CUDA) | Não (previsto para a 0.11.0) | **Sim** (XPU) | Sim, lento |
-| **Linux** x64 | **Sim** (CUDA) | **Sim** (ROCm) | **Sim** (XPU) | Sim, lento |
+| **Windows** x64 | **Sim** (CUDA) | **Sim** (ROCm, novo; RX 6000 ou mais recente) | **Sim** (XPU, novo; ainda não testado em uma GPU real) | Sim, lento |
+| **Linux** x64 | **Sim** (CUDA) | **Sim** (ROCm) | **Sim** (XPU, novo; ainda não testado em uma GPU real) | Sim, lento |
 
 | Sistema | Apple Silicon (M1 e posteriores) | Intel |
 | --- | --- | --- |
 | **macOS** | **Sim** (MPS) | Não |
 
-GPUs Intel são novidade na 0.11.0. Placas Intel Arc e gráficos Core Ultra ainda não foram testados em hardware real: se você tem um, conte como foi em [#233](https://github.com/tarpetos/mimvox/issues/233). Gráficos Intel mais antigos (Iris Xe, UHD) usam o processador. O suporte de GPU para placas AMD no Windows ([#204](https://github.com/tarpetos/mimvox/issues/204)) está previsto para a 0.11.0.
+Placas AMD no Windows e GPUs Intel são novidade na 0.11.0. Placas Intel Arc e gráficos Core Ultra ainda não foram testados em hardware real: se você tem um, conte como foi em [#233](https://github.com/tarpetos/mimvox/issues/233). Gráficos Intel mais antigos (Iris Xe, UHD) usam o processador.
 
 Macs com Intel não são suportados: os builds oficiais do PyTorch para eles pararam na 2.2, e o motor de fala precisa
 da 2.11 ou mais recente. Windows e Linux em ARM64 (notebooks com Snapdragon, placas ARM) não têm build: as GPUs deles
@@ -208,7 +208,7 @@ Mais: [docs/architecture.md](../../docs/architecture.md).
 | | |
 | --- | --- |
 | **GPU** | **Recomenda-se uma GPU NVIDIA com 8 GB de VRAM ou mais** (Windows e Linux). Foi desenvolvido e medido em uma RTX 4070 com 12 GB. Quanto cada modelo ocupa está em [Plataformas e hardware](#plataformas-e-hardware). |
-| **GPU AMD** | **Somente Linux, novo e menos testado.** Uma placa Radeon suportada pelos builds ROCm do PyTorch (RDNA2 ou mais recente é a escolha segura), com 8 GB de VRAM ou mais. A instalação detecta a placa e instala os builds ROCm do PyTorch; não é preciso instalar o ROCm separadamente. O seu usuário precisa de acesso a `/dev/kfd` (os grupos `render` e `video`). Testado em uma RX 9070 XT. No Windows, com uma GPU AMD, é usada a CPU. |
+| **GPU AMD** | **Menos testado que NVIDIA; novo no Windows.** Uma placa Radeon suportada pelos builds ROCm do PyTorch (RX 6000 ou mais recente), com 8 GB de VRAM ou mais. A instalação detecta a placa e instala os builds ROCm do PyTorch; não é preciso instalar o ROCm separadamente. No Linux, o seu usuário precisa de acesso a `/dev/kfd` (os grupos `render` e `video`); testado em uma RX 9070 XT. No Windows, mantenha o driver da AMD atualizado. |
 | **GPU Intel** | **Novo, ainda não testado em hardware real.** Uma placa Intel Arc (série A ou B) ou um processador Core Ultra com gráficos Arc, no Windows ou no Linux. A instalação detecta a GPU e instala os builds XPU do PyTorch. Mantenha o driver gráfico da Intel atualizado; no Linux, a instalação indica o pacote Level Zero a instalar quando ele falta. O RVC (treinamento de voz e vozes treinadas) também roda na GPU, e qualquer parte que não consiga usar a placa Intel passa para o processador e o app avisa. |
 | **macOS** | Apple Silicon via MPS, validado em um MacBook Pro com M5 Pro. Macs com Intel não são suportados. |
 | **Só processador** | Funciona, mas devagar: uma frase curta leva cerca de 1-4 minutos. Cerca de 12 GB de RAM para o OmniVoice e 16 GB para o VoxCPM2 (como referência, veja a tabela); com 8 GB, o Chatterbox fala (veja [Plataformas e hardware](#plataformas-e-hardware)). |

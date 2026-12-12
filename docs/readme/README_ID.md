@@ -51,14 +51,14 @@ kali lebih lambat (melatih satu suara memakan waktu berjam-jam).
 
 | Sistem | GPU NVIDIA | GPU AMD | GPU Intel | CPU |
 | --- | --- | --- | --- | --- |
-| **Windows** x64 | **Ya** (CUDA) | Tidak (direncanakan untuk 0.11.0) | **Ya** (XPU) | Ya, lambat |
-| **Linux** x64 | **Ya** (CUDA) | **Ya** (ROCm) | **Ya** (XPU) | Ya, lambat |
+| **Windows** x64 | **Ya** (CUDA) | **Ya** (ROCm, baru; RX 6000 atau yang lebih baru) | **Ya** (XPU, baru; belum diuji di GPU sungguhan) | Ya, lambat |
+| **Linux** x64 | **Ya** (CUDA) | **Ya** (ROCm) | **Ya** (XPU, baru; belum diuji di GPU sungguhan) | Ya, lambat |
 
 | Sistem | Apple Silicon (M1 dan yang lebih baru) | Intel |
 | --- | --- | --- |
 | **macOS** | **Ya** (MPS) | Tidak |
 
-GPU Intel baru hadir di 0.11.0. Kartu Intel Arc dan grafis Core Ultra belum diuji di perangkat keras sungguhan: jika Anda punya salah satunya, mohon ceritakan hasilnya di [#233](https://github.com/tarpetos/mimvox/issues/233). Grafis Intel yang lebih lama (Iris Xe, UHD) menggunakan prosesor. Dukungan GPU untuk kartu AMD di Windows ([#204](https://github.com/tarpetos/mimvox/issues/204)) direncanakan untuk 0.11.0.
+Kartu AMD di Windows dan GPU Intel baru hadir di 0.11.0. Kartu Intel Arc dan grafis Core Ultra belum diuji di perangkat keras sungguhan: jika Anda punya salah satunya, mohon ceritakan hasilnya di [#233](https://github.com/tarpetos/mimvox/issues/233). Grafis Intel yang lebih lama (Iris Xe, UHD) menggunakan prosesor.
 
 Mac Intel tidak didukung: build PyTorch resmi untuk Mac Intel berhenti di versi 2.2, sedangkan mesin ucapan
 membutuhkan 2.11 atau yang lebih baru. Windows dan Linux ARM64 (laptop Snapdragon, papan ARM) tidak dibuatkan build:
@@ -211,7 +211,7 @@ Selengkapnya: [docs/architecture.md](../../docs/architecture.md).
 | | |
 | --- | --- |
 | **GPU** | **Disarankan GPU NVIDIA dengan VRAM 8 GB atau lebih** (Windows dan Linux). Aplikasi ini dikembangkan dan diukur di RTX 4070 dengan 12 GB. Kebutuhan tiap model ada di [Platform dan perangkat keras](#platform-dan-perangkat-keras). |
-| **GPU AMD** | **Hanya Linux, baru dan kurang teruji.** Kartu Radeon yang didukung oleh build ROCm PyTorch (RDNA2 atau yang lebih baru adalah pilihan aman), dengan VRAM 8 GB atau lebih. Instalasi mendeteksinya dan memasang build ROCm PyTorch; ROCm tidak perlu dipasang terpisah. Pengguna Anda memerlukan akses ke `/dev/kfd` (grup `render` dan `video`). Diuji di RX 9070 XT. Windows dengan GPU AMD menggunakan CPU. |
+| **GPU AMD** | **Kurang teruji dibanding NVIDIA; baru di Windows.** Kartu Radeon yang didukung oleh build ROCm PyTorch (RX 6000 atau yang lebih baru), dengan VRAM 8 GB atau lebih. Instalasi mendeteksinya dan memasang build ROCm PyTorch; ROCm tidak perlu dipasang terpisah. Di Linux, pengguna Anda memerlukan akses ke `/dev/kfd` (grup `render` dan `video`); diuji di RX 9070 XT. Di Windows, selalu perbarui driver AMD. |
 | **GPU Intel** | **Baru, belum diuji di perangkat keras sungguhan.** Kartu Intel Arc (seri A atau B) atau prosesor Core Ultra dengan grafis Arc, di Windows atau Linux. Instalasi mendeteksinya dan memasang build XPU PyTorch. Selalu perbarui driver grafis Intel; di Linux, instalasi menyebutkan paket Level Zero yang perlu dipasang jika belum ada. RVC (pelatihan suara dan suara hasil pelatihan) juga berjalan di GPU, dan bagian mana pun yang tidak bisa memakai kartu Intel beralih ke prosesor dan aplikasi memberi tahu Anda. |
 | **macOS** | Apple Silicon melalui MPS, divalidasi di MacBook Pro dengan M5 Pro. Mac Intel tidak didukung. |
 | **Hanya prosesor** | Bisa, tetapi lambat: satu kalimat pendek memakan waktu sekitar 1-4 menit. Sekitar 12 GB RAM untuk OmniVoice dan 16 GB untuk VoxCPM2 (sebagai panduan, lihat tabel); dengan 8 GB, Chatterbox bisa berbicara (lihat [Platform dan perangkat keras](#platform-dan-perangkat-keras)). |
