@@ -1108,6 +1108,12 @@ def pci_name(dev: Path) -> str:
     return match.group(1) if match else ""
 
 
+def gpu_name_key(name: str) -> str:
+    """A GPU's name as torch and the registry both give it: drivers differ in (R), (TM) and spacing."""
+    plain = re.sub(r"\((?:r|tm)\)|[®™]", " ", name.casefold())
+    return " ".join(plain.split())
+
+
 def arc(name: str) -> bool:
     """Arc A/B cards and Core Ultra's Arc Graphics; older Iris Xe and UHD Graphics stay on the CPU."""
     return re.search(r"\barc\b", name, re.IGNORECASE) is not None
@@ -3371,7 +3377,7 @@ class Setup:
             self.plat == "windows"
             and backend in ("rocm", "xpu")
             and self.gpu.name
-            and info["name"].strip().casefold() != self.gpu.name.strip().casefold()
+            and gpu_name_key(info["name"]) != gpu_name_key(self.gpu.name)
         ):
             return [
                 (

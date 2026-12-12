@@ -1862,6 +1862,22 @@ def test_the_torch_check_follows_the_backend(tmp_path, monkeypatch, backend, inf
     assert (s._check_torch("Engine", py) == []) == fine
 
 
+@pytest.mark.parametrize(
+    ("registry", "torch_name", "fine"),
+    [
+        ("Intel(R) Arc(TM) A770 Graphics", "Intel Arc A770 Graphics", True),
+        ("AMD Radeon RX 9070 XT", "AMD Radeon RX 9070 XT", True),
+        ("AMD Radeon RX 9070 XT", "AMD Radeon(TM) Graphics", False),
+    ],
+)
+def test_windows_takes_the_gpu_names_without_their_marks(tmp_path, monkeypatch, registry, torch_name, fine):
+    s = make(tmp_path / "data", plat="windows", gpu=setup.Gpu("xpu", registry, 16.0, "intel"))
+    py = tmp_path / "python"
+    py.write_bytes(b"")
+    torch_says(monkeypatch, xpu=True, name=torch_name)
+    assert (s._check_torch("Engine", py) == []) == fine
+
+
 def test_backend_flag_excludes_cpu_and_gpu():
     for other in ("--cpu", "--gpu"):
         with pytest.raises(SystemExit):
