@@ -23,6 +23,7 @@ jobs:
           - { name: Linux, os: ubuntu-latest, backend: cpu }
           - { name: Windows, os: windows-latest, backend: cpu }
           - { name: macOS, os: macos-latest, backend: cpu }
+          - { name: Windows ROCm, os: windows-latest, backend: rocm }
           - { name: Windows XPU, os: windows-latest, backend: xpu }
           - { name: Linux XPU, os: ubuntu-latest, backend: xpu }
     defaults:
@@ -68,11 +69,12 @@ jobs:
           pins() {
             tr -d '\r' | grep -E '^[A-Za-z0-9][^ ]*==' | sed -E 's/\+[^;[:space:]]*$//' \
               | awk -F'==' '{ n = tolower($1); gsub(/[-_.]+/, "-", n); print n "==" $2 }' \
-              | grep -vE '^(nvidia-|cuda-|triton==|pytorch-triton==|intel-|dpcpp-|impi-|mkl==|oneccl|onemkl-|pyelftools==|tbb==|tcmlib==|triton-xpu==|umf==)' | sort -u
+              | grep -vE '^(nvidia-|cuda-|triton==|pytorch-triton==|rocm==|rocm-|amd-torch-|intel-|dpcpp-|impi-|mkl==|oneccl|onemkl-|pyelftools==|tbb==|tcmlib==|triton-xpu==|umf==)' | sort -u
           }
           status=0
           check() {
             local py="$runtime/$1/.venv/$python" unlocked build=${{ matrix.backend }}
+            if [[ "$build:$1" == xpu:applio ]]; then build=cpu; fi
             if [[ "$RUNNER_OS" != macOS ]] && ! "$py" -c "import sys, torch; sys.exit('+$build' not in torch.__version__)"; then
               echo "::error::$1 does not have the $build build of torch"
               status=1

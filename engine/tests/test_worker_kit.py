@@ -121,5 +121,33 @@ def test_out_of_graphics_memory_on_every_backend(text):
     assert worker_kit.is_vram_error(RuntimeError(text))
 
 
+def torch_with_miopen(hip):
+    return SimpleNamespace(
+        version=SimpleNamespace(hip=hip),
+        backends=SimpleNamespace(cudnn=SimpleNamespace(enabled=True)),
+        cuda=Api(available=False),
+    )
+
+
+@pytest.mark.parametrize(
+    ("platform", "hip", "enabled"),
+    [("win32", "7.15", False), ("linux", "7.15", True), ("win32", None, True)],
+)
+def test_miopen_is_off_only_on_windows_rocm(monkeypatch, platform, hip, enabled):
+    torch = torch_with_miopen(hip)
+    monkeypatch.setattr(sys, "platform", platform)
+    monkeypatch.setitem(sys.modules, "torch", torch)
+    worker_kit.disable_windows_miopen()
+    assert torch.backends.cudnn.enabled is enabled
+
+
+def test_every_op_turns_miopen_off_on_windows_rocm(monkeypatch):
+    torch = torch_with_miopen("7.15")
+    monkeypatch.setattr(sys, "platform", "win32")
+    monkeypatch.setitem(sys.modules, "torch", torch)
+    worker_kit.gpu_fence()
+    assert torch.backends.cudnn.enabled is False
+
+
 def test_other_errors_are_not_out_of_graphics_memory():
     assert not worker_kit.is_vram_error(RuntimeError("Expected all tensors to be on the same device"))

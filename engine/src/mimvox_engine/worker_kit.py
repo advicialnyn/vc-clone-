@@ -121,8 +121,18 @@ def _gpu_api(start=False):
     return api
 
 
+def disable_windows_miopen():
+    torch = sys.modules.get("torch")
+    # Windows ROCm: MIOpen JIT-compiles BatchNorm via hiprtc against MSVC headers and fails (miopenStatusUnknownError).
+    if sys.platform == "win32" and torch is not None and getattr(getattr(torch, "version", None), "hip", None):
+        with contextlib.suppress(Exception):
+            torch.backends.cudnn.enabled = False
+
+
 def gpu_fence(start=False):
-    """Call it with ``start=True`` right before a model is first loaded onto the GPU. Returns the cap in GB."""
+    """Call it with ``start=True`` right before a model is first loaded onto the GPU, and before every op (the worker
+    loop does). Returns the cap in GB."""
+    disable_windows_miopen()
     api = _gpu_api(start)
     if api is None:
         return None

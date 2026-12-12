@@ -117,6 +117,9 @@ TORCH_CUDA_INDEX = "https://download.pytorch.org/whl/cu128"
 TORCH_ROCM_INDEX = "https://download.pytorch.org/whl/rocm7.2"
 GPU_BACKENDS = ("cuda", "rocm", "xpu")
 TORCH_XPU_INDEX = "https://download.pytorch.org/whl/xpu"
+TORCH_ROCM_WINDOWS_INDEX = "https://stable.repo.amd.com/rocm/whl-next/"
+TORCH_ROCM_WINDOWS_BUILD = "rocm10.0.0"
+TORCH_VERSION = "2.11.0"
 DISPLAY_CLASS = r"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}"
 ADAPTER_MEMORY = ("HardwareInformation.qwMemorySize", "HardwareInformation.MemorySize")
 REPORT_URL = "https://github.com/tarpetos/mimvox/issues"
@@ -133,6 +136,30 @@ LEVEL_ZERO_PACKAGES = {
 }
 # Integrated Radeon GPUs report a small VRAM carve-out; below this the card is not used.
 AMD_MIN_VRAM_GB = 4.0
+# PCI device ID -> gfx target of AMD's Windows wheels (torch[device-gfx...]): RDNA2, RDNA3, RDNA3.5 and RDNA4.
+AMD_GFX = {
+    **dict.fromkeys(
+        ("73a0", "73a1", "73a2", "73a3", "73a5", "73a8", "73a9", "73ab", "73ac", "73ad", "73ae", "73af", "73bf"),
+        "gfx1030",
+    ),
+    **dict.fromkeys(("73c0", "73c1", "73c3", "73da", "73db", "73dc", "73dd", "73de", "73df"), "gfx1031"),
+    **dict.fromkeys(
+        ("73e0", "73e1", "73e2", "73e3", "73e8", "73e9", "73ea", "73eb", "73ec", "73ed", "73ef", "73ff"), "gfx1032"
+    ),
+    "163f": "gfx1033",
+    **dict.fromkeys(("7420", "7421", "7422", "7423", "7424", "743f"), "gfx1034"),
+    **dict.fromkeys(("164d", "1681"), "gfx1035"),
+    "164e": "gfx1036",
+    **dict.fromkeys(("7448", "7449", "744a", "744b", "744c", "745e"), "gfx1100"),
+    **dict.fromkeys(("7460", "7461", "7470", "747e"), "gfx1101"),
+    **dict.fromkeys(("73f0", "7480", "7481", "7483", "7487", "7489", "748b", "7499", "749f"), "gfx1102"),
+    **dict.fromkeys(("15bf", "15c8", "164f", "1900", "1901"), "gfx1103"),
+    "150e": "gfx1150",
+    "1586": "gfx1151",
+    "1114": "gfx1152",
+    "7590": "gfx1200",
+    **dict.fromkeys(("7550", "7551"), "gfx1201"),
+}
 APPLIO_PYTHON = "3.12"
 # Applio's Windows requirements, for every machine; onnxruntime takes onnxruntime-gpu's place without an NVIDIA GPU.
 APPLIO_WINDOWS_CUDA = (
@@ -894,7 +921,13 @@ def recorded_gpu(data_dir: Path) -> Gpu | None:
         backend, vendor = str(device["backend"]).lower(), str(device.get("vendor", "")).lower()
         if backend == "cuda" and vendor == "amd":  # runtime_version 6 and older
             backend = "rocm"
-        return Gpu(backend, str(device.get("name", "")), float(device.get("vram_gb", 0.0)), vendor)
+        return Gpu(
+            backend,
+            str(device.get("name", "")),
+            float(device.get("vram_gb", 0.0)),
+            vendor,
+            str(device.get("arch", "")),
+        )
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return None
 
@@ -1015,6 +1048,7 @@ class Gpu:
     name: str = ""
     vram_gb: float = 0.0
     vendor: str = ""  # nvidia | amd | intel | apple; none for the CPU
+    arch: str = ""  # gfx target for modular ROCm wheels on Windows (e.g. "gfx1200")
 
 
 def amd_gpu() -> Gpu | None:
@@ -1070,7 +1104,7 @@ def intel_gpu() -> Gpu | None:
         try:
             if (dev / "vendor").read_text().strip() != INTEL_PCI_VENDOR:
                 continue
-            driver = (dev / "driver").resolve().name
+            driver = real(dev / "driver").name
         except OSError:
             continue
         name = pci_name(dev)
@@ -1085,7 +1119,7 @@ def level_zero_found() -> bool:
 
 @dataclass
 class Adapter:
-    """A display adapter Windows knows: PCI IDs in lower case (8086 is Intel), VRAM as the driver states it."""
+    """A display adapter Windows knows: PCI IDs in lower case (1002 AMD, 8086 Intel), VRAM as the driver states it."""
 
     vendor: str
     device: str
@@ -1140,6 +1174,18 @@ def read_adapter(values: Mapping[str, object]) -> Adapter | None:
             vram = raw / 2**30
             break
     return Adapter(ids.group(1).lower(), ids.group(2).lower(), str(values.get("DriverDesc", "")).strip(), vram)
+
+
+def amd_windows_gpu(adapters: Sequence[Adapter]) -> tuple[Gpu | None, str]:
+    """The AMD card with the most VRAM among those with a known gfx target; else None and the name of an AMD card
+    that has none."""
+    cards = [a for a in adapters if a.vendor == AMD_PCI_VENDOR[2:] and (a.vram_gb or 0.0) >= AMD_MIN_VRAM_GB]
+    known = [a for a in cards if a.device in AMD_GFX]
+    if not known:
+        unknown = max(cards, key=lambda a: a.vram_gb or 0.0, default=None)
+        return None, (unknown.name or "An AMD GPU") if unknown else ""
+    best = max(known, key=lambda a: a.vram_gb or 0.0)
+    return Gpu("rocm", best.name or "AMD GPU", round(best.vram_gb or 0.0, 1), "amd", AMD_GFX[best.device]), ""
 
 
 def intel_windows_gpu(adapters: Sequence[Adapter]) -> Gpu | None:
@@ -1443,7 +1489,12 @@ class Setup:
         if self.gpu.backend == "rocm":
             size = f", {self.gpu.vram_gb:.0f} GB" if self.gpu.vram_gb else ""
             say(f"GPU backend: rocm ({self.gpu.name or 'AMD GPU'}{size}; AMD support is new, see the README)")
-            if not os.access("/dev/kfd", os.R_OK | os.W_OK):
+            if self.plat == "windows" and not self.gpu.arch:
+                warn(
+                    "The gfx target of this AMD GPU is not known: installing PyTorch for every AMD target "
+                    "(about 8 GB more)."
+                )
+            if self.plat == "linux" and not os.access("/dev/kfd", os.R_OK | os.W_OK):
                 warn(
                     "/dev/kfd is not accessible, so PyTorch cannot use the AMD GPU. Add your user to the 'render' "
                     "and 'video' groups (sudo usermod -aG render,video $USER), log in again and run setup again."
@@ -1532,7 +1583,14 @@ class Setup:
         if self.plat == "linux":
             return amd_gpu() or intel_gpu() or Gpu("cpu")
         if self.plat == "windows":
-            return intel_windows_gpu(windows_adapters()) or Gpu("cpu")
+            adapters = windows_adapters()
+            gpu, unknown = amd_windows_gpu(adapters)
+            if unknown:
+                say(
+                    f"{unknown} is not on the list of AMD GPUs setup knows, so it is not used; please report it at "
+                    f"{REPORT_URL}."
+                )
+            return gpu or intel_windows_gpu(adapters) or Gpu("cpu")
         return Gpu("cpu")
 
     def free_gb(self) -> float:
@@ -2097,9 +2155,14 @@ class Setup:
         training = "training" in self.components and self.rvc_python().exists()
         return ["voice_training"] if self.gpu.backend == "xpu" and training and not self.applio_on_xpu else []
 
+    def _device_stamp(self, backend: str | None = None) -> str:
+        """The torch build, with the gfx target on Windows: a card with another target needs other device wheels."""
+        backend = backend or self.gpu.backend
+        return f"{backend} {self.gpu.arch}" if backend == "rocm" and self.gpu.arch else backend
+
     def _stamp_value(self, commit: str) -> str:
         patch = f" patch {hashlib.sha256(APPLIO_XPU_PATCH.read_bytes()).hexdigest()[:12]}" if self.applio_on_xpu else ""
-        return f"{commit} {self.applio_backend} {self.plat}{patch}"
+        return f"{commit} {self._device_stamp(self.applio_backend)} {self.plat}{patch}"
 
     def _build_note(self, backend: str | None = None) -> str:
         notes = {
@@ -2114,6 +2177,17 @@ class Setup:
         reinstall replaces a torch of another build: torch==2.11.0 also matches an installed 2.11.0+cpu."""
         backend = backend or self.gpu.backend
         args = ["--reinstall-package", "torch", "--reinstall-package", "torchaudio"]
+        if backend == "rocm" and self.plat == "windows":
+            target = self.gpu.arch or "all"
+            return [
+                *args,
+                f"torch[device-{target}]=={TORCH_VERSION}+{TORCH_ROCM_WINDOWS_BUILD}",
+                f"torchaudio=={TORCH_VERSION}+{TORCH_ROCM_WINDOWS_BUILD}",
+                "--extra-index-url",
+                TORCH_ROCM_WINDOWS_INDEX,
+                "--index-strategy",
+                "unsafe-best-match",
+            ]
         if backend in GPU_BACKENDS:
             index = {"cuda": TORCH_CUDA_INDEX, "rocm": TORCH_ROCM_INDEX, "xpu": TORCH_XPU_INDEX}[backend]
             return [*args, "--extra-index-url", index, "--index-strategy", "unsafe-best-match"]
@@ -2324,7 +2398,7 @@ class Setup:
         note = self._build_note(self.applio_backend)
         say(f"Applio environment: installing requirements (torch 2.11{' ' + note if note else ''})...")
         command = self.uv("pip", "install", "--python", py, "-r", "requirements.txt", *lock_args("applio"), *extra)
-        if self.plat == "windows" and self.gpu.backend == "xpu":
+        if self.plat == "windows" and self.gpu.backend not in ("cuda", "cpu"):
             excludes = self.temp_dir() / "applio-excludes.txt"
             excludes.write_text("".join(f"{name}\n" for name in APPLIO_WINDOWS_CUDA), encoding="utf-8")
             command += [*file_args("--excludes", excludes), ONNXRUNTIME]
@@ -2710,7 +2784,7 @@ class Setup:
     def engine_env(self) -> None:
         stamp_value = (
             f"{' '.join(ENGINE_TORCH)} {' '.join(engine_packages())} {' '.join(ENGINE_NO_DEPS)} "
-            f"{self.gpu.backend} {self.plat} {lock_stamp('engine')}"
+            f"{self._device_stamp()} {self.plat} {lock_stamp('engine')}"
         )
 
         def install(py: Path, extra: Sequence[str]) -> bool:
@@ -2762,7 +2836,7 @@ class Setup:
     def holos_env(self) -> None:
         stamp_value = (
             f"{' '.join(ENGINE_TORCH)} {' '.join(HOLOS_PACKAGES)} {' '.join(HOLOS_NO_DEPS)} "
-            f"{self.gpu.backend} {self.plat} {lock_stamp('holos')}"
+            f"{self._device_stamp()} {self.plat} {lock_stamp('holos')}"
         )
         self._venv_step(
             "Ukrainian speech environment",
@@ -2800,7 +2874,8 @@ class Setup:
         spec = CLONE_MODELS[name]
         label = f"{spec['label']} environment"
         stamp_value = (
-            f"{' '.join(ENGINE_TORCH)} {' '.join(spec['packages'])} {self.gpu.backend} {self.plat} {lock_stamp(name)}"
+            f"{' '.join(ENGINE_TORCH)} {' '.join(spec['packages'])} {self._device_stamp()} {self.plat} "
+            f"{lock_stamp(name)}"
         )
 
         def install(py: Path, extra: Sequence[str]) -> bool:
@@ -3022,6 +3097,8 @@ class Setup:
             text += f'vendor = "{self.gpu.vendor}"\n'
         if self.gpu.backend in GPU_BACKENDS:
             text += f"name = {toml_str(self.gpu.name)}\nvram_gb = {self.gpu.vram_gb}\n"
+            if self.gpu.arch:
+                text += f"arch = {toml_str(self.gpu.arch)}\n"
         if fallback := self.cpu_fallback():
             text += f"cpu_fallback = [{', '.join(toml_str(part) for part in fallback)}]\n"
         # What this runtime was set up for: the app asks for setup again when it needs a newer one.
@@ -3246,11 +3323,16 @@ class Setup:
         if backend == "rocm" and not info["hip"]:
             return [f"{label}: torch {info['torch']} is not the ROCm build; run setup again to reinstall it."]
         if not wanted.get(backend, True) and backend == "rocm":
+            hint = (
+                "or the AMD Adrenalin driver may be too old for ROCm"
+                if self.plat == "windows"
+                else "or /dev/kfd may be inaccessible"
+            )
             return [
                 (
                     f"{label}: the ROCm build of torch cannot use {self.gpu.name or 'the AMD GPU'}. The card may be "
-                    "too old for these ROCm wheels, or /dev/kfd may be inaccessible; run setup with --cpu to use the "
-                    "CPU."
+                    "too old for these "
+                    f"ROCm wheels, {hint}; run setup with --cpu to use the CPU."
                 )
             ]
         if not wanted.get(backend, True) and backend == "xpu":
@@ -3264,7 +3346,7 @@ class Setup:
             return [f"{label}: torch {info['torch']} cannot use the {backend} backend."]
         if (
             self.plat == "windows"
-            and backend == "xpu"
+            and backend in ("rocm", "xpu")
             and self.gpu.name
             and info["name"].strip().casefold() != self.gpu.name.strip().casefold()
         ):
@@ -3443,8 +3525,8 @@ def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
     backend.add_argument(
         "--backend",
         choices=("cuda", "rocm", "xpu", "cpu"),
-        help="set up this PyTorch build without looking for a GPU that runs it (cuda: NVIDIA, rocm: AMD on "
-        "Linux, xpu: Intel), for a GPU setup does not find; later runs keep it until --gpu",
+        help="set up this PyTorch build without looking for a GPU that runs it (cuda: NVIDIA, rocm: AMD, "
+        "xpu: Intel), for a GPU setup does not find; later runs keep it until --gpu",
     )
     parser.add_argument(
         "--yes",
@@ -3735,8 +3817,6 @@ def build_setup(args: argparse.Namespace) -> Setup:
     plat = host_platform()
     if args.backend not in (None, "cpu") and plat == "macos":
         raise SetupError(f"--backend {args.backend} is for Windows and Linux; a Mac uses mps or the CPU.")
-    if args.backend == "rocm" and plat == "windows":
-        raise SetupError("--backend rocm is for Linux; on Windows use cuda, xpu or cpu.")
     root = checkout()
     data_dir = choose_data_dir(args, plat)
     return Setup(

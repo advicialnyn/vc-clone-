@@ -136,6 +136,7 @@ def test_an_amd_runtime_of_an_older_setup_is_read_as_rocm(tmp_path):
     [
         setup.Gpu("cuda", "GeForce RTX 4070", 12.0, "nvidia"),
         setup.Gpu("rocm", "AMD Radeon RX 7900 XTX", 24.0, "amd"),
+        setup.Gpu("rocm", "AMD Radeon RX 9060 XT", 16.0, "amd", "gfx1200"),
         setup.Gpu("xpu", "Intel(R) Arc(TM) B580 Graphics", 12.0, "intel"),
         setup.Gpu("mps", vendor="apple"),
         setup.Gpu("cpu"),
@@ -150,6 +151,7 @@ def test_runtime_toml_records_the_backend_and_reads_it_back(tmp_path, gpu):
     assert f'backend = "{gpu.backend}"' in device
     assert ("vendor" in device) == (gpu.backend != "cpu")
     assert ("vram_gb" in device) == (gpu.backend in ("cuda", "rocm", "xpu"))
+    assert ("arch" in device) == bool(gpu.arch)
     assert setup.recorded_gpu(s.data_dir) == gpu
 
 
@@ -1566,28 +1568,83 @@ def test_windows_adapters_come_from_the_current_control_set(monkeypatch):
     ]
 
 
+def test_windows_amd_detection_takes_the_card_next_to_an_igpu():
+    adapters = [
+        setup.Adapter("1002", "164e", "AMD Radeon(TM) Graphics", 0.5),
+        setup.Adapter("1002", "7590", "AMD Radeon RX 9060 XT", 15.92),
+    ]
+    assert setup.amd_windows_gpu(adapters) == (
+        setup.Gpu("rocm", "AMD Radeon RX 9060 XT", 15.9, "amd", "gfx1200"),
+        "",
+    )
+
+
+def test_windows_amd_detection_never_counts_memory_the_registry_does_not_state():
+    adapters = [
+        setup.Adapter("1002", "1586", "AMD Radeon(TM) 8060S Graphics", None),
+        setup.Adapter("1002", "747e", "AMD Radeon RX 7800 XT", 16.0),
+    ]
+    assert setup.amd_windows_gpu(adapters)[0].arch == "gfx1101"
+    assert setup.amd_windows_gpu(adapters[:1]) == (None, "")
+
+
+def test_an_amd_card_setup_does_not_know_is_named_and_left_on_the_cpu(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(setup.shutil, "which", lambda name: None)
+    monkeypatch.setattr(
+        setup, "windows_adapters", lambda: [setup.Adapter("1002", "731f", "AMD Radeon RX 5700 XT", 8.0)]
+    )
+    s = make(tmp_path / "data", plat="windows")
+    s.detect()
+    out = capsys.readouterr().out
+    assert s.gpu == setup.Gpu("cpu")
+    assert "AMD Radeon RX 5700 XT is not on the list" in out
+    assert setup.REPORT_URL in out
+
+
+def test_windows_rocm_stamps_carry_the_gfx_target(tmp_path, monkeypatch):
+    monkeypatch.setattr(setup, "lock_stamp", lambda env: "lock")
+    s = make(tmp_path / "data", plat="windows", gpu=setup.Gpu("rocm", "AMD Radeon RX 9060 XT", 16.0, "amd", "gfx1200"))
+    seen = []
+    monkeypatch.setattr(s, "_venv_step", lambda label, venv, version, stamp, install, cwd: seen.append(stamp))
+    monkeypatch.setattr(s, "nltk_data", lambda: None)
+    s.engine_env()
+    s.holos_env()
+    s.clone_env("chatterbox")
+    s.applio_venv()
+    assert len(seen) == 4
+    assert all(" rocm gfx1200 windows " in stamp for stamp in seen)
+
+
+def test_windows_rocm_without_a_gfx_target_says_it_installs_every_target(tmp_path, monkeypatch, capsys):
+    s = make(tmp_path / "data", plat="windows")
+    monkeypatch.setattr(s, "_choose_gpu", lambda: (setup.Gpu("rocm", vendor="amd"), False))
+    s.detect()
+    assert "every AMD target" in capsys.readouterr().out
+    assert any(arg.startswith("torch[device-all]==") for arg in s._torch_args())
+
+
 def torch_says(monkeypatch, **info):
     answer = json.dumps({**json.loads(TORCH_CPU), **info})
     monkeypatch.setattr(setup.Setup, "read", lambda self, command, cwd=None: answer)
 
 
 def test_quick_check_fails_when_torch_uses_another_gpu_than_the_card(tmp_path, monkeypatch):
-    s = make(tmp_path / "data", plat="windows", gpu=setup.Gpu("xpu", "Intel(R) Arc(TM) A770 Graphics", 16.0, "intel"))
+    s = make(tmp_path / "data", plat="windows", gpu=setup.Gpu("rocm", "AMD Radeon RX 9060 XT", 16.0, "amd", "gfx1200"))
     py = tmp_path / "python.exe"
     py.write_bytes(b"")
-    torch_says(monkeypatch, torch="2.11.0+xpu", xpu=True, name="Intel(R) Arc(TM) A770 Graphics")
+    torch_says(monkeypatch, torch="2.11.0+rocm10.0.0", cuda=True, hip=True, name="AMD Radeon RX 9060 XT")
     assert s._check_torch("Engine", py) == []
-    torch_says(monkeypatch, torch="2.11.0+xpu", xpu=True, name="Intel(R) Arc(TM) Graphics")
+    torch_says(monkeypatch, torch="2.11.0+rocm10.0.0", cuda=True, hip=True, name="AMD Radeon(TM) Graphics")
     (problem,) = s._check_torch("Engine", py)
-    assert "Intel(R) Arc(TM) Graphics, not Intel(R) Arc(TM) A770 Graphics" in problem
+    assert "AMD Radeon(TM) Graphics, not AMD Radeon RX 9060 XT" in problem
 
 
 @pytest.mark.parametrize(
     ("plat", "backend", "excluded"),
-    [("windows", "xpu", True), ("windows", "cuda", False), ("windows", "cpu", False), ("linux", "xpu", False)],
+    [("windows", "rocm", True), ("windows", "cuda", False), ("windows", "cpu", False), ("linux", "rocm", False)],
 )
 def test_applio_leaves_nvidia_libraries_out_without_an_nvidia_gpu(tmp_path, monkeypatch, plat, backend, excluded):
-    s = make(tmp_path / "data", plat=plat, gpu=setup.Gpu(backend))
+    s = make(tmp_path / "data", plat=plat, gpu=setup.Gpu(backend, arch="gfx1200" if plat == "windows" else ""))
     commands = []
     monkeypatch.setattr(s, "must", lambda command, *args, **kw: commands.append(command))
     s._applio_install(tmp_path / "python", [])
@@ -1602,6 +1659,27 @@ def test_applio_leaves_nvidia_libraries_out_without_an_nvidia_gpu(tmp_path, monk
         )
         assert "onnxruntime-gpu" in listed
         assert all(name == "onnxruntime-gpu" or name.startswith("nvidia-") for name in listed)
+
+
+def test_windows_rocm_torch_args_and_runtime_toml(tmp_path, monkeypatch):
+    monkeypatch.setattr(setup, "location_file", lambda _plat: tmp_path / "location.toml")
+    win = make(tmp_path / "win", plat="windows")
+    win.gpu = setup.Gpu("rocm", "AMD Radeon RX 9060 XT", 15.9, "amd", "gfx1200")
+    win_args = win._torch_args()
+    assert f"torch[device-gfx1200]=={setup.TORCH_VERSION}+{setup.TORCH_ROCM_WINDOWS_BUILD}" in win_args
+    assert f"torchaudio=={setup.TORCH_VERSION}+{setup.TORCH_ROCM_WINDOWS_BUILD}" in win_args
+    assert setup.TORCH_ROCM_WINDOWS_INDEX in win_args
+
+    win.engine_python().parent.mkdir(parents=True, exist_ok=True)
+    win.engine_python().write_bytes(b"")
+    win.write_runtime_toml()
+    assert setup.recorded_gpu(win.data_dir) == win.gpu
+
+    lin = make(tmp_path / "lin", plat="linux")
+    lin.gpu = setup.Gpu("rocm", "AMD Radeon RX 9070 XT", 16.0, "amd")
+    lin_args = lin._torch_args()
+    assert setup.TORCH_ROCM_INDEX in lin_args
+    assert setup.TORCH_ROCM_WINDOWS_INDEX not in lin_args
 
 
 def test_nvidia_comes_before_an_intel_arc_igpu(tmp_path, monkeypatch):
@@ -1631,7 +1709,13 @@ def test_nvidia_comes_before_an_intel_arc_igpu(tmp_path, monkeypatch):
             setup.Gpu("xpu", "Intel(R) Arc(TM) Graphics", 0.0, "intel"),
         ),
         ([setup.Adapter("8086", "9a49", "Intel(R) Iris(R) Xe Graphics", 0.1)], setup.Gpu("cpu")),
-        ([setup.Adapter("1002", "744c", "AMD Radeon RX 7900 XTX", 24.0)], setup.Gpu("cpu")),
+        (
+            [
+                setup.Adapter("8086", "7d55", "Intel(R) Arc(TM) Graphics", 0.1),
+                setup.Adapter("1002", "744c", "AMD Radeon RX 7900 XTX", 24.0),
+            ],
+            setup.Gpu("rocm", "AMD Radeon RX 7900 XTX", 24.0, "amd", "gfx1100"),
+        ),
     ],
 )
 def test_windows_detection_order_and_intel_arc_only(tmp_path, monkeypatch, adapters, expected):
@@ -1777,6 +1861,20 @@ def test_backend_flag_sets_up_that_build_whatever_is_found(tmp_path, nvidia, bac
     assert s.gpu == expected
 
 
+def test_backend_rocm_on_windows_keeps_the_gfx_target_of_a_known_card(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(setup.shutil, "which", lambda name: None)
+    card = setup.Adapter("1002", "7550", "AMD Radeon RX 9070 XT", 16.0)
+    monkeypatch.setattr(setup, "windows_adapters", lambda: [card])
+    s = make(tmp_path / "data", plat="windows", force_backend="rocm")
+    s.detect()
+    assert s.gpu.arch == "gfx1201"
+    card.device = "75ff"
+    s.detect()
+    out = capsys.readouterr().out
+    assert s.gpu == setup.Gpu("rocm", vendor="amd")
+    assert "every AMD target" in out
+
+
 def test_backend_xpu_keeps_the_xpu_build_without_an_intel_gpu(tmp_path, monkeypatch, capsys):
     s = make(tmp_path / "data", gpu=setup.Gpu("xpu", vendor="intel"), force_backend="xpu")
     s.engine_python().parent.mkdir(parents=True)
@@ -1789,11 +1887,10 @@ def test_backend_xpu_keeps_the_xpu_build_without_an_intel_gpu(tmp_path, monkeypa
     assert "keeps its XPU build" in capsys.readouterr().out
 
 
-@pytest.mark.parametrize(("plat", "backend"), [("macos", "cuda"), ("macos", "xpu"), ("windows", "rocm")])
-def test_backend_flag_for_a_build_the_platform_has_not_is_refused(monkeypatch, plat, backend):
-    monkeypatch.setattr(setup, "host_platform", lambda: plat)
+def test_backend_flag_for_a_gpu_is_refused_on_a_mac(monkeypatch):
+    monkeypatch.setattr(setup, "host_platform", lambda: "macos")
     with pytest.raises(setup.SetupError):
-        setup.build_setup(setup.parse_args(["--backend", backend]))
+        setup.build_setup(setup.parse_args(["--backend", "cuda"]))
 
 
 APPLIO_PATCH_FILES = {
