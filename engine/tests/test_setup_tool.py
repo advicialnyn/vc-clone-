@@ -42,7 +42,6 @@ def own_user_folders(tmp_path, monkeypatch):
     for name in ("XDG_CONFIG_HOME", "XDG_DATA_HOME", "LOCALAPPDATA"):
         monkeypatch.setenv(name, str(tmp_path / "user" / name))
     monkeypatch.delenv(setup.DATA_ENV, raising=False)
-    monkeypatch.setattr(setup, "location_file", lambda plat: tmp_path / "config" / "location.toml")
 
 
 def make(data_dir, plat="linux", **kw):
@@ -115,6 +114,29 @@ def test_a_new_install_uses_the_gpu(tmp_path, nvidia):
     s = make(tmp_path / "data")
     s.detect()
     assert s.gpu.backend == "cuda"
+
+
+@pytest.mark.parametrize(
+    ("plat", "gpu"),
+    [
+        ("windows", setup.Gpu("rocm", "AMD Radeon RX 9060 XT", 16.0, "amd", "gfx1200")),
+        ("linux", setup.Gpu("xpu", "Intel Arc A770", 0.0, "intel")),
+    ],
+)
+def test_a_cpu_runtime_from_before_amd_on_windows_and_intel_moves_to_that_gpu(tmp_path, monkeypatch, capsys, plat, gpu):
+    monkeypatch.setattr(setup.Setup, "_detect_gpu", lambda self: gpu)
+    s = make(tmp_path / "data", plat=plat)
+    write_runtime(s, "cpu")
+    s.detect()
+    assert s.gpu == gpu
+    assert "--cpu keeps the CPU" in capsys.readouterr().out
+
+    later = make(tmp_path / "later", plat=plat)
+    write_runtime(later, "cpu")
+    with later.runtime_toml.open("a", encoding="utf-8") as f:
+        f.write(f"runtime_version = {setup.NEW_GPUS_VERSION}\n")
+    later.detect()
+    assert later.gpu.backend == "cpu"
 
 
 def test_cpu_and_gpu_flags_exclude_each_other():
@@ -1496,6 +1518,7 @@ def test_a_runtime_kept_outside_the_data_folder_is_not_moved_away_from(tmp_path,
     assert files(old) == before
     assert setup.toml_str(old) in location.read_text(encoding="utf-8")
 
+
 class FakeKey:
     def __init__(self, values=None, subkeys=None):
         self.values, self.subkeys = values or {}, subkeys or {}
@@ -1683,7 +1706,7 @@ def test_windows_rocm_torch_args_and_runtime_toml(tmp_path, monkeypatch):
 
 
 def test_nvidia_comes_before_an_intel_arc_igpu(tmp_path, monkeypatch):
-    monkeypatch.setattr(setup.shutil, "which", lambda name: name if name == "nvidia-smi" else None)
+    monkeypatch.setattr(setup._pathcheck(), "program", lambda name: Path(name) if name == "nvidia-smi" else None)
     monkeypatch.setattr(
         setup.Setup, "read", lambda self, command, cwd=None: "NVIDIA GeForce RTX 4060 Laptop GPU, 8188\n"
     )

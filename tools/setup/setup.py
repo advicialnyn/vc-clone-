@@ -111,12 +111,14 @@ BIN_NAME = "mimvox"
 APPLIO_URL = "https://github.com/IAHispano/Applio.git"
 APPLIO_COMMIT = "6d5d9511b7e719b1f613362bc767e841ad72fa72"
 # Made against APPLIO_COMMIT: Applio picks CUDA, MPS or the CPU itself, and this adds Intel GPUs (XPU).
-APPLIO_XPU_PATCH = real(Path(__file__)).with_name("patches") / "applio-xpu.patch"
+APPLIO_XPU_PATCH = Path(__file__).with_name("patches") / "applio-xpu.patch"
 APPLIO_PATCHED = ".mimvox-xpu.patch"  # in the Applio folder: a copy of the patch applied there
 TORCH_CUDA_INDEX = "https://download.pytorch.org/whl/cu128"
 TORCH_ROCM_INDEX = "https://download.pytorch.org/whl/rocm7.2"
 GPU_BACKENDS = ("cuda", "rocm", "xpu")
 TORCH_XPU_INDEX = "https://download.pytorch.org/whl/xpu"
+# Setups before this runtime version could not use AMD GPUs on Windows or Intel GPUs.
+NEW_GPUS_VERSION = 7
 TORCH_ROCM_WINDOWS_INDEX = "https://stable.repo.amd.com/rocm/whl-next/"
 TORCH_ROCM_WINDOWS_BUILD = "rocm10.0.0"
 TORCH_VERSION = "2.11.0"
@@ -909,6 +911,17 @@ def previous_components(data_dir: Path) -> set[str] | None:
     return {c for c in found if c in COMPONENTS} if isinstance(found, list) else None
 
 
+def recorded_runtime_version(data_dir: Path) -> int:
+    """runtime.toml ``[setup] runtime_version``; 1 for a runtime set up before it was written."""
+    import tomllib
+
+    try:
+        version = tomllib.loads((data_dir / "runtime.toml").read_text(encoding="utf-8"))["setup"]["runtime_version"]
+        return version if isinstance(version, int) else 1
+    except (OSError, ValueError, KeyError, TypeError):
+        return 1
+
+
 def recorded_gpu(data_dir: Path) -> Gpu | None:
     """runtime.toml ``[device]`` of an earlier run; None before there was one, and when PyTorch could not use the
     Intel GPU then (``cpu_fallback`` ``all``), so that it is tried again."""
@@ -1085,7 +1098,9 @@ def pci_name(dev: Path) -> str:
     """The marketing name lspci gives in brackets, as in ``DG2 [Arc A770]``."""
     try:
         slot = real(dev).name
-        out = subprocess.run(["lspci", "-mm", "-s", slot], capture_output=True, text=True, timeout=10, check=False).stdout
+        out = subprocess.run(
+            ["lspci", "-mm", "-s", slot], capture_output=True, text=True, timeout=10, check=False
+        ).stdout
     except (OSError, subprocess.SubprocessError):
         return ""
     fields = re.findall(r'"([^"]*)"', out)
@@ -1554,6 +1569,13 @@ class Setup:
         found = self._detect_gpu()
         recorded = None if self.force_gpu else recorded_gpu(self.data_dir)
         if recorded is None or recorded.backend == found.backend:
+            return found, False
+        newly_supported = found.backend == "xpu" or (found.backend == "rocm" and self.plat == "windows")
+        if recorded.backend == "cpu" and newly_supported and recorded_runtime_version(self.data_dir) < NEW_GPUS_VERSION:
+            say(
+                f"Moving this runtime from the CPU to {found.name or found.backend}: an earlier setup could not use it "
+                "(--cpu keeps the CPU)."
+            )
             return found, False
         if found.backend == "cpu":
             say(
@@ -2138,9 +2160,10 @@ class Setup:
             applied.unlink()
         if not want:
             return
-        if shutil.which("git") and self._git_apply(APPLIO_XPU_PATCH, "--check"):
-            self.must(self.git("apply", APPLIO_XPU_PATCH), "Patching Applio for Intel GPUs", cwd=self.applio)
-            shutil.copyfile(APPLIO_XPU_PATCH, applied)
+        patch = real(APPLIO_XPU_PATCH)  # git cannot open a path with Windows' \\?\ prefix
+        if shutil.which("git") and self._git_apply(patch, "--check"):
+            self.must(self.git("apply", patch), "Patching Applio for Intel GPUs", cwd=self.applio)
+            shutil.copyfile(patch, applied)
             say("Applio: patched to train on the Intel GPU.")
         else:
             warn(
