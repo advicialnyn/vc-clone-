@@ -72,7 +72,7 @@ Intel Mac には対応していません。Intel Mac 向けの公式 PyTorch ビ
   | キャラクターの声（Gemma 4 12B） | 7.3 GB | 6.9 GB |
 
   つまり、4 GB のグラフィックカードと 8 GB の RAM を備えたノート PC では Chatterbox で（ウクライナ語なら HolosTTS でも）読み上げができます。OmniVoice はそこには収まりません（Windows では、このようなカードで 1 つのプログラムが使えるのは約 3.1 GB です）。
-- **試した環境：** Windows 11 と NVIDIA RTX 4070（日常的に使用）、Arch Linux と AMD RX 9070 XT、M5 Pro 搭載の MacBook Pro 上の macOS。それ以外の環境もビルド対象ですが、テストは十分ではありません。報告を歓迎します。
+- **試した環境：** Windows 11 と NVIDIA RTX 4070（日常的に使用）、Windows 11 または Arch Linux と AMD RX 9070 XT、M5 Pro 搭載の MacBook Pro 上の macOS。それ以外の環境もビルド対象ですが、テストは十分ではありません。報告を歓迎します。
 
 ## 同意と法的事項：最初にお読みください
 

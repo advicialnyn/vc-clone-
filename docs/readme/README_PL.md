@@ -89,8 +89,8 @@ wypróbował.
 
   Laptop z kartą 4 GB i 8 GB RAM-u mówi więc przez Chatterbox (i HolosTTS po ukraińsku); OmniVoice się tam nie mieści
   (Windows daje jednemu programowi około 3,1 GB takiej karty).
-- **Co przetestowano:** Windows 11 z NVIDIA RTX 4070 (na co dzień), Arch Linux z AMD RX 9070 XT, macOS na MacBooku Pro
-  z M5 Pro. Wszystko inne jest budowane, ale słabiej przetestowane: zgłoszenia są mile widziane.
+- **Co przetestowano:** Windows 11 z NVIDIA RTX 4070 (na co dzień), Windows 11 i Arch Linux z AMD RX 9070 XT, macOS na
+  MacBooku Pro z M5 Pro. Wszystko inne jest budowane, ale słabiej przetestowane: zgłoszenia są mile widziane.
 
 ## Zgoda i kwestie prawne: przeczytaj najpierw
 

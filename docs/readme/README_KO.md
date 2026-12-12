@@ -72,7 +72,7 @@ Intel Mac은 지원하지 않습니다. Intel Mac용 공식 PyTorch 빌드는 2.
   | 캐릭터 목소리(Gemma 4 12B) | 7.3 GB | 6.9 GB |
 
   따라서 4 GB 그래픽 카드와 8 GB RAM을 갖춘 노트북에서는 Chatterbox로(우크라이나어는 HolosTTS로도) 말할 수 있습니다. OmniVoice는 이런 환경에 들어가지 않습니다(Windows는 이런 카드에서 프로그램 하나에 약 3.1 GB를 줍니다).
-- **테스트한 환경:** NVIDIA RTX 4070을 장착한 Windows 11(매일 사용), AMD RX 9070 XT를 장착한 Arch Linux, M5 Pro 탑재 MacBook Pro의 macOS. 나머지 환경용으로도 빌드하지만 테스트가 덜 되었습니다. 사용 결과 보고를 환영합니다.
+- **테스트한 환경:** NVIDIA RTX 4070을 장착한 Windows 11(매일 사용), AMD RX 9070 XT를 장착한 Windows 11과 Arch Linux, M5 Pro 탑재 MacBook Pro의 macOS. 나머지 환경용으로도 빌드하지만 테스트가 덜 되었습니다. 사용 결과 보고를 환영합니다.
 
 ## 동의와 법적 고지: 먼저 읽어 주세요
 

@@ -72,7 +72,7 @@ Windows 上的 AMD 显卡和 Intel 显卡是 0.11.0 的新增支持。Intel Arc 
   | 角色声音（Gemma 4 12B） | 7.3 GB | 6.9 GB |
 
   因此，一台配备 4 GB 显卡和 8 GB 内存的笔记本可以用 Chatterbox 朗读（乌克兰语还可以用 HolosTTS）；OmniVoice 在这样的电脑上装不下（在这种显卡上，Windows 只给单个程序约 3.1 GB）。
-- **测试过的环境：** 配备 NVIDIA RTX 4070 的 Windows 11（日常使用）、配备 AMD RX 9070 XT 的 Arch Linux、搭载 M5 Pro 的 MacBook Pro 上的 macOS。其他平台也有构建，但测试较少：欢迎反馈。
+- **测试过的环境：** 配备 NVIDIA RTX 4070 的 Windows 11（日常使用）、配备 AMD RX 9070 XT 的 Windows 11 和 Arch Linux、搭载 M5 Pro 的 MacBook Pro 上的 macOS。其他平台也有构建，但测试较少：欢迎反馈。
 
 ## 同意与法律：请先阅读
 

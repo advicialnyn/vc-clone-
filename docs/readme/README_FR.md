@@ -90,8 +90,9 @@ essayés.
 
   Ainsi, un portable avec une carte de 4 Go et 8 Go de RAM parle avec Chatterbox (et HolosTTS pour l'ukrainien) ;
   OmniVoice n'y tient pas (Windows accorde à un programme environ 3,1 Go d'une telle carte).
-- **Ce qui a été essayé :** Windows 11 avec une NVIDIA RTX 4070 (au quotidien), Arch Linux avec une AMD RX 9070 XT,
-  macOS sur un MacBook Pro avec M5 Pro. Tout le reste est compilé, mais moins testé : les retours sont les bienvenus.
+- **Ce qui a été essayé :** Windows 11 avec une NVIDIA RTX 4070 (au quotidien), Windows 11 et Arch Linux avec une AMD RX
+  9070 XT, macOS sur un MacBook Pro avec M5 Pro. Tout le reste est compilé, mais moins testé : les retours sont les
+  bienvenus.
 
 ## Consentement et cadre légal : à lire en premier
 

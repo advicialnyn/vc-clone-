@@ -89,8 +89,8 @@ bunların GPU'ları PyTorch tarafından desteklenmiyor, dolayısıyla her şey i
 
   Yani 4 GB'lık ekran kartı ve 8 GB RAM'i olan bir dizüstü bilgisayar Chatterbox ile (Ukraynaca için HolosTTS ile)
   konuşur; OmniVoice oraya sığmaz (Windows böyle bir kartta tek bir programa yaklaşık 3,1 GB verir).
-- **Denenenler:** NVIDIA RTX 4070'li Windows 11 (her gün), AMD RX 9070 XT'li Arch Linux, M5 Pro'lu bir MacBook Pro'da
-  macOS. Geri kalan her şey için de derleme yapılıyor ama daha az test edildi: geri bildirimlere açığız.
+- **Denenenler:** NVIDIA RTX 4070'li Windows 11 (her gün), AMD RX 9070 XT'li Windows 11 ve Arch Linux, M5 Pro'lu bir
+  MacBook Pro'da macOS. Geri kalan her şey için de derleme yapılıyor ama daha az test edildi: geri bildirimlere açığız.
 
 ## Rıza ve yasal konular: önce bunu okuyun
 

@@ -89,8 +89,8 @@ não são suportadas pelo PyTorch, então tudo rodaria no processador, e ningué
 
   Assim, um notebook com uma placa de 4 GB e 8 GB de RAM fala com o Chatterbox (e com o HolosTTS em ucraniano); o
   OmniVoice não cabe ali (o Windows dá a um programa cerca de 3,1 GB de uma placa assim).
-- **O que foi testado:** Windows 11 com uma NVIDIA RTX 4070 (no dia a dia), Arch Linux com uma AMD RX 9070 XT, macOS
-  em um MacBook Pro com M5 Pro. Todo o resto tem build, mas foi menos testado: relatos são bem-vindos.
+- **O que foi testado:** Windows 11 com uma NVIDIA RTX 4070 (no dia a dia), Windows 11 e Arch Linux com uma AMD RX 9070
+  XT, macOS em um MacBook Pro com M5 Pro. Todo o resto tem build, mas foi menos testado: relatos são bem-vindos.
 
 ## Consentimento e questões legais: leia isto primeiro
 

@@ -89,8 +89,9 @@ loro GPU non sono supportate da PyTorch, quindi tutto girerebbe sul processore, 
 
   Quindi un portatile con una scheda da 4 GB e 8 GB di RAM parla con Chatterbox (e HolosTTS per l'ucraino); OmniVoice
   lì non ci sta (Windows concede a un singolo programma circa 3,1 GB di una scheda del genere).
-- **Cosa è stato provato:** Windows 11 con una NVIDIA RTX 4070 (ogni giorno), Arch Linux con una AMD RX 9070 XT, macOS
-  su un MacBook Pro con M5 Pro. Tutto il resto viene compilato, ma è meno testato: le segnalazioni sono benvenute.
+- **Cosa è stato provato:** Windows 11 con una NVIDIA RTX 4070 (ogni giorno), Windows 11 e Arch Linux con una AMD RX
+  9070 XT, macOS su un MacBook Pro con M5 Pro. Tutto il resto viene compilato, ma è meno testato: le segnalazioni sono
+  benvenute.
 
 ## Consenso e aspetti legali: leggi prima questo
 
