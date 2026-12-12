@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+* **Windows'ta AMD ekran kartları:** Radeon RX 6000 ve daha yeni kartlar, AMD'nin PyTorch ROCm sürümüyle Mimvox'u
+  Windows'ta ekran kartında çalıştırır. İşlemciye kurulmuş bir kurulum bir sonraki güncellemede karta geçer.
+* **Intel ekran kartları, yeni ve henüz gerçek donanımda test edilmedi:** Intel Arc kartları ve Arc grafikli Core Ultra
+  işlemciler Mimvox'u Windows ve Linux'ta ekran kartında çalıştırır. Sizde varsa lütfen nasıl gittiğini
+  [#233](https://github.com/tarpetos/mimvox/issues/233) üzerinden anlatın.
+* **Kurulum `--backend cuda|rocm|xpu|cpu` alır:** kendi bulamadığı bir kart için.
 * **Yarıda kalan bir modül bir sonraki denemede kurulur:** Ses eğitimi veya Anadil aksanı eklenirken dosyaları açılırken
   işlem durduğunda (İptal, uygulamanın kapanması, çökme), sonraki her deneme bir saniye içinde başarısız oluyor ve
   uygulama yalnızca "yüklenirken bir sorun oluştu" gösteriyordu. Kurulum artık modülü kalan dosyaların üzerine

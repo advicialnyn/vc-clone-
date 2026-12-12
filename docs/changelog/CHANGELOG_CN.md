@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+* **Windows 上的 AMD 显卡:** Radeon RX 6000 及更新的显卡在 Windows 上借助 AMD 的 PyTorch ROCm 版本在 GPU 上运行 Mimvox。之前设置为使用处理器的安装会在下次更新时切换到显卡。
+* **Intel 显卡，新增且尚未在真实硬件上测试:** Intel Arc 显卡和带 Arc 显卡的 Core Ultra 处理器在 Windows 和 Linux 上于 GPU 运行 Mimvox。如果你有，请在 [#233](https://github.com/tarpetos/mimvox/issues/233) 告诉我们效果如何。
+* **安装程序支持 `--backend cuda|rocm|xpu|cpu`** 用于它自己找不到的显卡。
 * **中途停止的模块下次可以装好:** 添加“声音训练”或“母语口音”时，如果在解包文件期间停止（取消、关闭应用、崩溃），之后每次重试都会在一秒内失败，应用只显示“安装时出现问题”。现在安装程序会在留下的文件之上把该模块装完。
 * **PATH 中排在前面的是别的 git 时，模块也能安装:** 在 Windows 上，如果其他程序的 git（例如 devkitPro 的）在 `PATH` 中排在 Git for Windows 之前且无法验证 GitHub 的证书，添加“声音训练”或“母语口音”会立即失败。现在当 git 无法获取模块的源代码时，安装程序会改为下载其压缩包。
 * **安装程序会保留日志:** 安装、更新或移动数据文件夹时安装程序输出的所有内容，现在都会写入数据文件夹中的 `logs/setup.log`（数据文件夹无法使用时写入 Mimvox 的设置文件夹）；安装或模块安装失败时会显示“打开日志”按钮，方便查看原因。

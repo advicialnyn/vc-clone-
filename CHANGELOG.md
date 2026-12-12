@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+* **AMD GPUs on Windows:** Radeon RX 6000 cards and newer run Mimvox on the GPU on Windows, with AMD's ROCm build of
+  PyTorch. An install that was set up on the processor moves to the card at the next update.
+* **Intel GPUs, new and not tested on real hardware yet:** Intel Arc cards and Core Ultra processors with Arc graphics
+  run Mimvox on the GPU on Windows and Linux. If you have one, please tell how it went in
+  [#233](https://github.com/tarpetos/mimvox/issues/233).
+* **Setup takes `--backend cuda|rocm|xpu|cpu`** for a card it does not find by itself.
 * **A module that stopped half-way installs on the next try:** when adding Voice training or Native accent stopped while
   its files were being unpacked (Cancel, the app closed, a crash), every later try failed within a second and the app
   showed only "something went wrong while installing it". Setup now finishes the module over what was left.

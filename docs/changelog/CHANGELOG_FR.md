@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+* **GPU AMD sous Windows :** les cartes Radeon RX 6000 et plus récentes font tourner Mimvox sur le GPU sous Windows,
+  avec la version ROCm de PyTorch d'AMD. Une installation configurée sur le processeur passe sur la carte à la prochaine
+  mise à jour.
+* **GPU Intel, nouveau et pas encore testé sur du vrai matériel :** les cartes Intel Arc et les processeurs Core Ultra
+  avec graphismes Arc font tourner Mimvox sur le GPU sous Windows et Linux. Si vous en avez un, dites-nous comment ça
+  s'est passé dans [#233](https://github.com/tarpetos/mimvox/issues/233).
+* **L'installation accepte `--backend cuda|rocm|xpu|cpu`** pour une carte qu'elle ne trouve pas d'elle-même.
 * **Un module arrêté à mi-chemin s'installe à l'essai suivant :** quand l'ajout d'Entraînement de voix ou d'Accent natif
   s'arrêtait pendant la décompression de ses fichiers (Annuler, application fermée, plantage), chaque essai suivant
   échouait en une seconde et l'application n'affichait que « un problème est survenu pendant l'installation ».

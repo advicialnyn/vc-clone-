@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+* **GPU AMD di Windows:** kartu Radeon RX 6000 dan yang lebih baru menjalankan Mimvox di GPU pada Windows, dengan build
+  ROCm PyTorch dari AMD. Instalasi yang disiapkan di prosesor pindah ke kartu pada pembaruan berikutnya.
+* **GPU Intel, baru dan belum diuji di perangkat keras sungguhan:** kartu Intel Arc dan prosesor Core Ultra dengan
+  grafis Arc menjalankan Mimvox di GPU pada Windows dan Linux. Jika Anda punya, ceritakan hasilnya di
+  [#233](https://github.com/tarpetos/mimvox/issues/233).
+* **Penyiapan menerima `--backend cuda|rocm|xpu|cpu`** untuk kartu yang tidak ditemukannya sendiri.
 * **Modul yang berhenti di tengah jalan terpasang pada percobaan berikutnya:** saat menambahkan Pelatihan suara atau
   Aksen asli berhenti ketika filenya sedang dibongkar (Batal, aplikasi ditutup, aplikasi tertutup mendadak), setiap
   percobaan berikutnya gagal dalam satu detik dan aplikasi hanya menampilkan "terjadi kesalahan saat memasangnya". Kini

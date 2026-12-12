@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+* **AMD-Grafikkarten unter Windows:** Radeon RX 6000 und neuere Karten führen Mimvox unter Windows auf der Grafikkarte
+  aus, mit AMDs ROCm-Build von PyTorch. Eine Installation, die auf dem Prozessor eingerichtet wurde, wechselt beim
+  nächsten Update auf die Karte.
+* **Intel-Grafikkarten, neu und noch nicht auf echter Hardware getestet:** Intel-Arc-Karten und Core-Ultra-Prozessoren
+  mit Arc-Grafik führen Mimvox unter Windows und Linux auf der Grafikkarte aus. Wenn du eine hast, erzähl bitte in
+  [#233](https://github.com/tarpetos/mimvox/issues/233), wie es lief.
+* **Die Einrichtung nimmt `--backend cuda|rocm|xpu|cpu`** für eine Karte, die sie nicht selbst findet.
 * **Ein halb installiertes Modul wird beim nächsten Versuch fertig:** Brach das Hinzufügen von Stimmtraining oder
   Muttersprachlicher Akzent ab, während seine Dateien entpackt wurden (Abbrechen, App geschlossen, Absturz), scheiterte
   jeder weitere Versuch innerhalb einer Sekunde, und die App zeigte nur „beim Installieren ist etwas schiefgegangen“.
