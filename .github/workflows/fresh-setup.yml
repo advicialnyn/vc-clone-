@@ -74,7 +74,6 @@ jobs:
           status=0
           check() {
             local py="$runtime/$1/.venv/$python" unlocked build=${{ matrix.backend }}
-            if [[ "$build:$1" == xpu:applio ]]; then build=cpu; fi
             if [[ "$RUNNER_OS" != macOS ]] && ! "$py" -c "import sys, torch; sys.exit('+$build' not in torch.__version__)"; then
               echo "::error::$1 does not have the $build build of torch"
               status=1
