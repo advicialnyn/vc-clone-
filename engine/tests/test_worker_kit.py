@@ -1,3 +1,5 @@
+import io
+import json
 import sys
 from types import SimpleNamespace
 
@@ -151,3 +153,33 @@ def test_every_op_turns_miopen_off_on_windows_rocm(monkeypatch):
 
 def test_other_errors_are_not_out_of_graphics_memory():
     assert not worker_kit.is_vram_error(RuntimeError("Expected all tensors to be on the same device"))
+
+
+class WinError(OSError):
+    winerror = 1450
+
+
+@pytest.mark.parametrize(
+    ("platform", "exc", "commit"),
+    [
+        ("win32", OSError("The paging file is too small for this operation to complete. (os error 1455)"), True),
+        ("win32", WinError("Not enough memory resources are available to complete this operation"), True),
+        ("win32", OSError("The system cannot find the file specified. (os error 2)"), False),
+        ("linux", OSError("Exec format error (os error 8)"), False),
+        ("win32", RuntimeError("(os error 1455)"), False),
+    ],
+)
+def test_a_windows_commit_shortage_is_told_apart(monkeypatch, platform, exc, commit):
+    monkeypatch.setattr(sys, "platform", platform)
+    assert worker_kit.is_commit_error(exc) is commit
+
+
+def test_an_op_that_runs_out_of_commit_answers_no_memory(monkeypatch):
+    def load(req):
+        raise OSError("The paging file is too small for this operation to complete. (os error 1455)")
+
+    monkeypatch.setattr(sys, "platform", "win32")
+    sent = io.StringIO()
+    worker_kit.Worker("speech", io.StringIO(), sent, {"load": load})._run_op({"id": 1, "op": "load"})
+    reply = json.loads(sent.getvalue())
+    assert (reply["code"], reply["reason"]) == ("no_memory", "no_ram")

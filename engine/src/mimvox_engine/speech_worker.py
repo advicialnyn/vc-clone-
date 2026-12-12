@@ -224,7 +224,7 @@ def place(load, allow_cuda, *others, cpu=True):
             try:
                 return load(gpu), gpu
             except Exception as exc:
-                if not kit.is_vram_error(exc):
+                if not kit.is_vram_error(exc) and not kit.is_commit_error(exc):
                     raise
             collect()
             if not on_card:

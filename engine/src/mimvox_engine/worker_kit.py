@@ -171,6 +171,21 @@ def is_vram_error(exc):
     )
 
 
+# Windows ran out of commit: not enough memory or resources, the paging file is too small. Rust code (safetensors) gives
+# only the text, so the code is looked for there too.
+COMMIT_ERRORS = (8, 14, 1450, 1455)
+
+
+def is_commit_error(exc):
+    return (
+        sys.platform == "win32"
+        and isinstance(exc, OSError)
+        and (
+            getattr(exc, "winerror", None) in COMMIT_ERRORS or any(f"(os error {c})" in str(exc) for c in COMMIT_ERRORS)
+        )
+    )
+
+
 DEVICE_ERRORS = (
     "xpu",
     "sycl",
@@ -487,6 +502,11 @@ class Worker:
             self.log(f"op {req.get('op')} ran out of RAM: {traceback.format_exc()}")
             self.send({"id": rid, "ok": False, "code": "no_memory", "error": NO_RAM, "reason": "no_ram"})
         except BaseException as exc:
+            if is_commit_error(exc):
+                gpu_cleanup()
+                self.log(f"op {req.get('op')} ran out of memory: {exc}")
+                self.send({"id": rid, "ok": False, "code": "no_memory", "error": NO_RAM, "reason": "no_ram"})
+                return
             if is_vram_error(exc):
                 gpu_cleanup()
                 self.log(f"op {req.get('op')} ran out of GPU memory: {exc}")
