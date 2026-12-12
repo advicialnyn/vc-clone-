@@ -1119,7 +1119,7 @@ def intel_gpu() -> Gpu | None:
         try:
             if (dev / "vendor").read_text().strip() != INTEL_PCI_VENDOR:
                 continue
-            driver = real(dev / "driver").name
+            driver = (dev / "driver").readlink().name
         except OSError:
             continue
         name = pci_name(dev)
