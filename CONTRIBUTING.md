@@ -42,6 +42,10 @@ cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings
 uv run --group test pytest
 ```
 
+To try the app after a change, build it with `cargo build -p mimvox --profile fast` (`target/fast/mimvox`): the
+release profile without LTO and with incremental builds, so a rebuild after a change in the app takes seconds instead of
+about three minutes. Releases and CI build with `--release`.
+
 `uvx ruff@0.17.5 format .`, `uvx ruff@0.17.5 check --fix .` and `cargo fmt` fix most findings; code is formatted by them, never by hand. Python uses `pathlib` for paths. Ruff's rules are in `pyproject.toml`, rustfmt's in
 `rustfmt.toml`.
 

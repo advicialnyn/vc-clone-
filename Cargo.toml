@@ -15,6 +15,12 @@ tokio = "1.54"
 lto = "thin"
 codegen-units = 1
 
+[profile.fast]
+inherits = "release"
+lto = false
+codegen-units = 16
+incremental = true
+
 # Rune with a small patch for the caption buttons (see crates/desktop/vendor/README.md): remove once upstream has an
 # equivalent.
 [patch."https://github.com/anomalyco/rune"]
