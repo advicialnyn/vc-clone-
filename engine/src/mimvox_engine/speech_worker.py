@@ -940,7 +940,8 @@ def ensure_denoise(gpu):
         try:
             model, device = load("mps"), "mps"
         except Exception as exc:  # torch raises several types for an operation MPS lacks
-            raise OpError("no_vram", f"the voice isolator does not run on MPS: {exc}", reason="no_vram") from exc
+            log(f"the voice isolator does not run on MPS: {exc}")
+            raise OpError("no_vram", "the voice isolator does not run on MPS", reason="no_vram") from exc
     else:
         # No room: the engine frees the other workers' models and asks again, else uses DPDFNet2.
         model, device = place(load, True, ASR, MT, SEP, cpu=False)
