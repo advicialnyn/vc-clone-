@@ -171,6 +171,8 @@
   }
   @media (max-width: 560px) {
     .features, .reqs { grid-template-columns: 1fr; }
+    table { font-size: 13px; }
+    th, td { padding: 10px 5px; }
     footer .support { margin-left: 0; }
   }
 </style>
@@ -279,9 +281,9 @@
     <p class="sub">Speech, training and dubbing run on the graphics card when there is a supported one. Without one they run on the processor: it works, several times slower.</p>
     <div class="panel">
       <table>
-        <tr><th>System</th><th>NVIDIA</th><th>AMD</th><th>CPU</th></tr>
-        <tr><td><b>Windows</b> x64</td><td class="yes">Yes (CUDA)</td><td class="no">No (planned for 0.11.0)</td><td class="slow">Yes, slow</td></tr>
-        <tr><td><b>Linux</b> x64</td><td class="yes">Yes (CUDA)</td><td class="yes">Yes (ROCm)</td><td class="slow">Yes, slow</td></tr>
+        <tr><th>System</th><th>NVIDIA</th><th>AMD (RX 6000 and newer)</th><th>Intel (Arc, Core Ultra; not tested)</th><th>CPU</th></tr>
+        <tr><td><b>Windows</b> x64</td><td class="yes">Yes (CUDA)</td><td class="yes">Yes (ROCm)</td><td class="yes">Yes (XPU)</td><td class="slow">Yes, slow</td></tr>
+        <tr><td><b>Linux</b> x64</td><td class="yes">Yes (CUDA)</td><td class="yes">Yes (ROCm)</td><td class="yes">Yes (XPU)</td><td class="slow">Yes, slow</td></tr>
       </table>
     </div>
     <div class="panel" style="margin-top: 16px">
@@ -295,7 +297,7 @@
       <div class="panel"><b>13 to 52 GB</b><span>of disk for the speech engine and the models you choose, downloaded once.</span></div>
       <div class="panel"><b>Any microphone</b><span>A headset or a desk microphone 15-20 cm away. Or no microphone: use recordings you have.</span></div>
     </div>
-    <p class="note">Intel Macs are not supported. What each model takes: <a href="https://github.com/tarpetos/mimvox#platforms-and-hardware">Platforms and hardware</a>.</p>
+    <p class="note">AMD on Windows and Intel graphics cards are new in 0.11.0. Intel Macs are not supported. What each model takes: <a href="https://github.com/tarpetos/mimvox#platforms-and-hardware">Platforms and hardware</a>.</p>
   </section>
 
   <section id="safety">
