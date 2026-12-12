@@ -23,7 +23,10 @@ jobs:
           - { name: Linux, os: ubuntu-latest, backend: cpu }
           - { name: Windows, os: windows-latest, backend: cpu }
           - { name: macOS, os: macos-latest, backend: cpu }
+          - { name: Windows CUDA, os: windows-latest, backend: cuda }
+          - { name: Linux CUDA, os: ubuntu-latest, backend: cuda }
           - { name: Windows ROCm, os: windows-latest, backend: rocm }
+          - { name: Linux ROCm, os: ubuntu-latest, backend: rocm }
           - { name: Windows XPU, os: windows-latest, backend: xpu }
           - { name: Linux XPU, os: ubuntu-latest, backend: xpu }
     defaults:
@@ -74,7 +77,8 @@ jobs:
           status=0
           check() {
             local py="$runtime/$1/.venv/$python" unlocked build=${{ matrix.backend }}
-            if [[ "$RUNNER_OS" != macOS ]] && ! "$py" -c "import sys, torch; sys.exit('+$build' not in torch.__version__)"; then
+            local tag=${build/#cuda/cu}  # the CUDA build is tagged +cu128
+            if [[ "$RUNNER_OS" != macOS ]] && ! "$py" -c "import sys, torch; sys.exit('+$tag' not in torch.__version__)"; then
               echo "::error::$1 does not have the $build build of torch"
               status=1
             fi
