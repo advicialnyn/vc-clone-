@@ -1,4 +1,4 @@
-//! The Mimvox HTTP API as this server uses it (contract/engine-protocol.md, "HTTP API").
+//! The Mimvox HTTP API as this server uses it (docs/protocol/09-http-api.md).
 
 use std::fmt;
 use std::time::Duration;

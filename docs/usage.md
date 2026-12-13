@@ -296,7 +296,7 @@ for each other (a second generation while one runs is refused as busy).
 Changes apply at once: the API restarts on the new address without restarting the engine. Use it as an
 OpenAI-compatible speech server with the base URL `http://127.0.0.1:8765/v1` and the token as the API key
 (`Authorization: Bearer <token>`); all endpoints are in
-[the engine protocol](../contract/engine-protocol.md#http-api). If `mimvox-server` already runs on the same data
+[the engine protocol](protocol/09-http-api.md). If `mimvox-server` already runs on the same data
 folder, the app's engine cannot start and the API cannot either: stop the server, then press **Retry**.
 
 For example, speech in a voice called *My voice* as a WAV file, and the list of voices through the engine method:
@@ -467,7 +467,7 @@ The tools:
   that connect to a URL (`claude mcp add --transport http mimvox http://127.0.0.1:8766/mcp`).
 - When the API is off, every tool answers "cannot reach the Mimvox API ... Turn on the API in Mimvox Settings, or run
   `mimvox serve`". The tools, flags and resources are listed in
-  [the engine protocol](../contract/engine-protocol.md#mcp-server).
+  [the engine protocol](protocol/10-mcp.md).
 
 ---
 

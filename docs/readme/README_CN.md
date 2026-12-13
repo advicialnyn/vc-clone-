@@ -145,7 +145,7 @@ CMU ARCTIC 录音的版权为 Copyright (c) 2003 Carnegie Mellon University；�
 
 1. **OmniVoice**（[k2-fsa](https://github.com/k2-fsa/OmniVoice)）是一个零样本文本转语音模型。只需一段你的简短参考音频，它就能用相似的声音、以约 60 种语言说出任何文本。仅此一项就是*快速*预设：完全不需要训练。它取代了 IndexTTS-2.5（仅支持英语和另外四种语言）：在相同的英语文本和声音上，它同样清晰、更接近说话人，速度快约四倍，内存占用不到一半。
 2. 随后用你较长的录音训练 **RVC**（Retrieval-based Voice Conversion，基于检索的声音转换，使用 [Applio](https://github.com/IAHispano/Applio) 训练）。它对零样本语音进行转换，使音色更接近你。用说话人相似度分数（ECAPA）衡量，RVC 把一段英语段落的分数从约 0.81 提高到约 0.94，而你自己的真实录音互相比较的分数是 0.93。对于与你录音语言不同的语言，RVC 索引会以较低的比例使用，以保持吐字清晰。详情：[docs/performance.md](../../docs/performance.md)。
-3. **常驻引擎。** 应用只启动一次 Python 引擎（一个子进程）。引擎在首次需要时加载 OmniVoice（以及已训练声音的 RVC worker），并在你工作期间把它们保留在显存中，所以一句话约 1-3 秒后就能听到第一个声音；空闲 10 分钟后它们会释放内存，下一句话会重新加载（约 10 秒）。应用与引擎之间通过 stdin/stdout 以 JSON lines 通信：[contract/engine-protocol.md](../../contract/engine-protocol.md)。
+3. **常驻引擎。** 应用只启动一次 Python 引擎（一个子进程）。引擎在首次需要时加载 OmniVoice（以及已训练声音的 RVC worker），并在你工作期间把它们保留在显存中，所以一句话约 1-3 秒后就能听到第一个声音；空闲 10 分钟后它们会释放内存，下一句话会重新加载（约 10 秒）。应用与引擎之间通过 stdin/stdout 以 JSON lines 通信：[docs/protocol](../../docs/protocol/README.md)。
 4. **应用**用 Rust 编写，基于 [Rune](https://github.com/anomalyco/rune)，通过 `cpal` 和 `hound` 进行麦克风录音和播放。界面从不阻塞，也从不轮询：引擎消息和音频都以事件的形式到达。
 
 更多内容：[docs/architecture.md](../../docs/architecture.md)。
@@ -259,7 +259,6 @@ engine/                Python 引擎 (mimvox_engine), 运行在引擎的 virtual
     dataset/           录音检查, 文本分析, 数据集管理
     training/          RVC 训练驱动
 presets/<lang>/        各语言的引导朗读文本 (快速, 标准, 专业): en uk de fr es pl ro
-contract/              engine-protocol.md: 应用 <-> 引擎协议和数据布局
 tools/setup/           setup.py (应用首次启动时运行, 开发者通过 setup.sh / setup.cmd 运行)
 tools/release/         图标和发布辅助工具
 scripts/build/         各操作系统的安装程序构建
@@ -334,7 +333,7 @@ docs/                  架构, 录音指南, 性能, 截图
 | [架构](../../docs/architecture.md) | 应用、引擎和 RVC worker，数据布局，协议概要 |
 | [录音指南](../../docs/recording-guide.md) | 麦克风、房间、距离、电平、预设，需要多少数据 |
 | [性能](../../docs/performance.md) | 实测速度、训练时间和相似度分数 |
-| [引擎协议](../../contract/engine-protocol.md) | 应用 <-> 引擎协议 |
+| [引擎协议](../../docs/protocol/README.md) | 应用 <-> 引擎协议 |
 | [DISCLAIMER.md](../../DISCLAIMER.md) | 知情同意与责任 |
 | [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md) | 所用软件和模型的许可证 |
 | [CHANGELOG.md](../../CHANGELOG.md) | 更新记录 |

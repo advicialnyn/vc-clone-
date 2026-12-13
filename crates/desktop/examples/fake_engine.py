@@ -1,4 +1,4 @@
-"""Fake engine that speaks contract/engine-protocol.md, for testing the Rust client without the ML stack.
+"""Fake engine that speaks docs/protocol, for testing the Rust client without the ML stack.
 
 Run by the client as `python -m mimvox_engine serve --runtime X --data-dir Y` with
 PYTHONPATH=examples/fake_engine_src (the shim package forwards here). tts.generate "speaks" by writing

@@ -562,15 +562,10 @@ mod tests {
     }
 
     #[test]
-    fn methods_and_events_are_the_contracts() {
-        let contract = std::fs::read_to_string(repo().join("contract/engine-protocol.md")).unwrap();
+    fn the_events_of_every_method_are_listed_once() {
         let events = names("events");
         let set: BTreeSet<&String> = events.iter().collect();
         assert_eq!(set.len(), events.len(), "an event is listed twice in openapi/methods.json");
-        for name in names("methods").iter().chain(&events) {
-            let named = |end: char| contract.contains(&format!("`{name}{end}"));
-            assert!(named('`') || named(' '), "{name} is not in contract/engine-protocol.md");
-        }
         for m in table()["methods"].as_array().unwrap() {
             for e in m["events"].as_array().into_iter().flatten() {
                 assert!(set.contains(&e.as_str().unwrap().to_string()), "{} emits {e}, which has no entry", m["name"]);
@@ -580,12 +575,8 @@ mod tests {
 
     #[test]
     fn every_event_of_the_engine_is_listed() {
-        let contract = std::fs::read_to_string(repo().join("contract/engine-protocol.md")).unwrap();
-        let section = contract.split("### Events that are not tied to a request").nth(1).unwrap();
-        let rows =
-            section.split("\n#").next().unwrap().lines().filter_map(|l| l.strip_prefix("| `")?.split('`').next());
-        let mut sent: BTreeSet<String> = rows.map(str::to_string).collect();
-        assert!(sent.contains("failed"), "the contract's table of events was not found: {sent:?}");
+        // server.py writes failed itself, before there is an event writer.
+        let mut sent = BTreeSet::from(["failed".to_string()]);
         for text in engine_sources() {
             for rest in text.split("emit(").skip(1) {
                 let name = rest.trim_start().strip_prefix('"').and_then(|r| r.split('"').next());

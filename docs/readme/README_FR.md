@@ -197,7 +197,7 @@ Les enregistrements CMU ARCTIC sont sous Copyright (c) 2003 Carnegie Mellon Univ
    charge OmniVoice, et le worker RVC pour une voix entraînée, la première fois qu'on en a besoin et les garde en mémoire
    GPU pendant que vous travaillez, si bien que le premier son d'une phrase arrive après environ 1-3 s ; après 10 minutes
    d'inactivité, ils quittent la mémoire et la phrase suivante les recharge (environ 10 s). L'application et le moteur
-   communiquent en JSON lines via stdin/stdout : [contract/engine-protocol.md](../../contract/engine-protocol.md).
+   communiquent en JSON lines via stdin/stdout : [docs/protocol](../../docs/protocol/README.md).
 4. **L'application** est écrite en Rust avec [Rune](https://github.com/anomalyco/rune), avec la capture du micro et la
    lecture via `cpal` et `hound`. L'interface ne bloque jamais et ne fait jamais de polling : les messages du moteur et
    l'audio arrivent sous forme d'événements.
@@ -355,7 +355,6 @@ engine/                moteur Python (mimvox_engine), tourne dans le virtualenv 
     dataset/           contrôles des enregistrements, analyse du texte, gestion du jeu de données
     training/          pilote de l'entraînement RVC
 presets/<lang>/        les textes de lecture guidée (Rapide, Standard, Pro) par langue : en uk de fr es pl ro
-contract/              engine-protocol.md : le protocole application <-> moteur et l'organisation des données
 tools/setup/           setup.py (lancé par l'application au premier démarrage, et par setup.sh / setup.cmd pour les développeurs)
 tools/release/         icônes et outils de publication
 scripts/build/         compilation des installateurs par système d'exploitation
@@ -431,7 +430,7 @@ Autre chose ? Posez votre question dans [Discussions](https://github.com/tarpeto
 | [Architecture](../../docs/architecture.md) | Application, moteur et worker RVC, organisation des données, résumé du protocole |
 | [Guide d'enregistrement](../../docs/recording-guide.md) | Micro, pièce, distance, niveaux, préréglages, quantité de données nécessaire |
 | [Performances](../../docs/performance.md) | Vitesse mesurée, durée d'entraînement et scores de similarité |
-| [Protocole du moteur](../../contract/engine-protocol.md) | Le protocole application <-> moteur |
+| [Protocole du moteur](../../docs/protocol/README.md) | Le protocole application <-> moteur |
 | [DISCLAIMER.md](../../DISCLAIMER.md) | Consentement et responsabilité |
 | [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md) | Licences des logiciels et des modèles utilisés |
 | [CHANGELOG.md](../../CHANGELOG.md) | Ce qui a changé |

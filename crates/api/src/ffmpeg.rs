@@ -25,7 +25,7 @@ fn file_in(folder: &FullPath) -> Option<FullPath> {
     Some(folder.join(mimvox_engine_client::FFMPEG)).filter(|p| p.is_file())
 }
 
-/// Where the engine looks for ffmpeg (contract, "Audio formats"): `MIMVOX_FFMPEG` and nothing else when it is set,
+/// Where the engine looks for ffmpeg (docs/protocol/06-results.md, "Audio formats"): `MIMVOX_FFMPEG` and nothing else when it is set,
 /// else Applio's copy, the portable one in `<runtime>/ffmpeg`, then `PATH`.
 pub fn find(data_dir: &FullPath) -> Option<FullPath> {
     if let Some(env) = mimvox_engine_client::env_path("MIMVOX_FFMPEG") {

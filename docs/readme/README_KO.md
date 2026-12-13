@@ -145,7 +145,7 @@ CMU ARCTIC 녹음은 Copyright (c) 2003 Carnegie Mellon University이며, 라이
 
 1. **OmniVoice**([k2-fsa](https://github.com/k2-fsa/OmniVoice))는 제로샷 텍스트 음성 변환(TTS) 모델입니다. 내 짧은 참조 클립만 있으면 약 60개 언어로 어떤 텍스트든 비슷한 목소리로 말합니다. 이것만으로 *빠른* 프리셋이 되며, 학습이 전혀 필요 없습니다. OmniVoice는 IndexTTS-2.5(영어와 그 밖의 4개 언어만 지원)를 대체했습니다. 같은 영어 텍스트와 목소리에서 비슷하게 명료하고, 화자와 더 가까우며, 메모리를 절반 이하로 쓰면서 약 4배 빨랐습니다.
 2. 그다음 **RVC**(Retrieval-based Voice Conversion, [Applio](https://github.com/IAHispano/Applio)로 학습)를 더 긴 녹음으로 학습합니다. RVC는 제로샷 음성을 변환해 음색을 내 목소리에 더 가깝게 만듭니다. 화자 유사도 점수(ECAPA)로 측정하면 RVC는 영어 단락의 점수를 약 0.81에서 약 0.94로 끌어올리며, 0.93은 내 실제 녹음끼리 비교한 점수입니다. 녹음한 언어가 아닌 다른 언어에서는 단어가 또렷하게 유지되도록 RVC 인덱스를 낮은 비율로 사용합니다. 자세한 내용: [docs/performance.md](../../docs/performance.md).
-3. **상주 엔진.** 앱은 Python 엔진(자식 프로세스)을 한 번만 시작합니다. 엔진은 OmniVoice와, 학습된 목소리의 경우 RVC 워커를 처음 필요할 때 로드하고 작업하는 동안 GPU 메모리에 유지하므로, 문장의 첫 소리가 약 1-3초 후에 나옵니다. 10분 동안 사용하지 않으면 메모리에서 내려가고, 다음 문장에서 다시 로드됩니다(약 10초). 앱과 엔진은 stdin/stdout을 통해 JSON lines로 통신합니다: [contract/engine-protocol.md](../../contract/engine-protocol.md).
+3. **상주 엔진.** 앱은 Python 엔진(자식 프로세스)을 한 번만 시작합니다. 엔진은 OmniVoice와, 학습된 목소리의 경우 RVC 워커를 처음 필요할 때 로드하고 작업하는 동안 GPU 메모리에 유지하므로, 문장의 첫 소리가 약 1-3초 후에 나옵니다. 10분 동안 사용하지 않으면 메모리에서 내려가고, 다음 문장에서 다시 로드됩니다(약 10초). 앱과 엔진은 stdin/stdout을 통해 JSON lines로 통신합니다: [docs/protocol](../../docs/protocol/README.md).
 4. **앱**은 [Rune](https://github.com/anomalyco/rune) 기반의 Rust로 작성되었으며, 마이크 녹음과 재생에는 `cpal`과 `hound`를 사용합니다. UI는 절대 멈추지 않고 폴링도 하지 않습니다. 엔진 메시지와 오디오는 이벤트로 도착합니다.
 
 자세한 내용: [docs/architecture.md](../../docs/architecture.md).
@@ -259,7 +259,6 @@ engine/                Python 엔진(mimvox_engine), 엔진 가상 환경에서 
     dataset/           녹음 검사, 텍스트 분석, 데이터셋 관리
     training/          RVC 학습 드라이버
 presets/<lang>/        언어별 안내 읽기 텍스트(빠른, 표준, 프로): en uk de fr es pl ro
-contract/              engine-protocol.md: 앱 <-> 엔진 프로토콜과 데이터 구조
 tools/setup/           setup.py(첫 시작 시 앱이 실행하고, 개발자는 setup.sh / setup.cmd로 실행)
 tools/release/         아이콘과 릴리스 도우미
 scripts/build/         운영 체제별 설치 프로그램 빌드
@@ -334,7 +333,7 @@ docs/                  아키텍처, 녹음 가이드, 성능, 스크린샷
 | [아키텍처](../../docs/architecture.md) | 앱, 엔진, RVC 워커, 데이터 구조, 프로토콜 요약 |
 | [녹음 가이드](../../docs/recording-guide.md) | 마이크, 방, 거리, 레벨, 프리셋, 필요한 데이터 양 |
 | [성능](../../docs/performance.md) | 측정한 속도, 학습 시간, 유사도 점수 |
-| [엔진 프로토콜](../../contract/engine-protocol.md) | 앱 <-> 엔진 프로토콜 |
+| [엔진 프로토콜](../../docs/protocol/README.md) | 앱 <-> 엔진 프로토콜 |
 | [DISCLAIMER.md](../../DISCLAIMER.md) | 동의와 책임 |
 | [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md) | 사용한 소프트웨어와 모델의 라이선스 |
 | [CHANGELOG.md](../../CHANGELOG.md) | 변경 내역 |

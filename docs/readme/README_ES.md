@@ -196,7 +196,7 @@ modificado (cinco grabaciones unidas con pausas cortas).
    OmniVoice, y el worker de RVC para una voz entrenada, la primera vez que se necesitan y los mantiene en la memoria
    de la GPU mientras trabajas, así que el primer sonido de una frase llega en unos 1-3 s; tras 10 minutos de
    inactividad liberan la memoria y la siguiente frase los vuelve a cargar (unos 10 s). La aplicación y el motor se
-   comunican con líneas JSON por stdin/stdout: [contract/engine-protocol.md](../../contract/engine-protocol.md).
+   comunican con líneas JSON por stdin/stdout: [docs/protocol](../../docs/protocol/README.md).
 4. **La aplicación** está escrita en Rust sobre [Rune](https://github.com/anomalyco/rune), con captura de micrófono y
    reproducción mediante `cpal` y `hound`. La interfaz nunca se bloquea ni hace sondeos: los mensajes del motor y el
    audio llegan como eventos.
@@ -349,7 +349,6 @@ engine/                motor en Python (mimvox_engine), se ejecuta en el virtual
     dataset/           comprobaciones de grabación, análisis del texto, gestión del conjunto de datos
     training/          controlador del entrenamiento RVC
 presets/<lang>/        los textos de lectura guiada (Rápido, Estándar, Pro) por idioma: en uk de fr es pl ro
-contract/              engine-protocol.md: el protocolo aplicación <-> motor y la organización de los datos
 tools/setup/           setup.py (lo ejecuta la aplicación en el primer inicio, y setup.sh / setup.cmd para desarrolladores)
 tools/release/         iconos y utilidades de publicación
 scripts/build/         compilación de instaladores por sistema operativo
@@ -425,7 +424,7 @@ Dónde se guardan tus datos (voces, conjuntos de datos, modelos entrenados, audi
 | [Arquitectura](../../docs/architecture.md) | Aplicación, motor y worker de RVC, organización de los datos, resumen del protocolo |
 | [Guía de grabación](../../docs/recording-guide.md) | Micrófono, sala, distancia, niveles, preajustes, cuántos datos necesitas |
 | [Rendimiento](../../docs/performance.md) | Velocidad medida, tiempo de entrenamiento y puntuaciones de similitud |
-| [Protocolo del motor](../../contract/engine-protocol.md) | El protocolo aplicación <-> motor |
+| [Protocolo del motor](../../docs/protocol/README.md) | El protocolo aplicación <-> motor |
 | [DISCLAIMER.md](../../DISCLAIMER.md) | Consentimiento y responsabilidad |
 | [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md) | Licencias del software y de los modelos utilizados |
 | [CHANGELOG.md](../../CHANGELOG.md) | Qué ha cambiado |

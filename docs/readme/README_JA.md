@@ -145,7 +145,7 @@ CMU ARCTIC の録音は Copyright (c) 2003 Carnegie Mellon University です。�
 
 1. **OmniVoice**（[k2-fsa](https://github.com/k2-fsa/OmniVoice)）はゼロショットの音声合成（TTS）モデルです。あなたの短い参照クリップから、約 60 の言語で任意のテキストを似た声で話します。これだけで *クイック* プリセットになり、学習はまったく不要です。OmniVoice は IndexTTS-2.5（英語とほか 4 言語のみ）に代わって採用されました。同じ英語のテキストと声で比べると、同じくらい明瞭で、話者により近く、約 4 倍速く、メモリ使用量は半分以下でした。
 2. 次に **RVC**（Retrieval-based Voice Conversion、[Applio](https://github.com/IAHispano/Applio) で学習）を、あなたの長めの録音で学習します。RVC はゼロショットの音声を変換し、音色をあなたの声に近づけます。話者類似度スコア（ECAPA）で測定すると、RVC により英語の段落のスコアが約 0.81 から約 0.94 に上がります。0.93 はあなた自身の実際の録音同士を比べたスコアです。録音した言語以外の言語では、言葉が明瞭なままになるよう RVC インデックスの適用率を下げます。詳細：[docs/performance.md](../../docs/performance.md)。
-3. **常駐するエンジン。** アプリは Python エンジン（子プロセス）を一度だけ起動します。エンジンは OmniVoice と、学習済みの声の場合は RVC ワーカーを、最初に必要になったときに読み込み、作業中は GPU メモリに保持します。そのため、フレーズの最初の音は約 1-3 秒で出ます。10 分間使われないとメモリから解放され、次のフレーズで再び読み込まれます（約 10 秒）。アプリとエンジンは stdin/stdout 上の JSON lines でやり取りします：[contract/engine-protocol.md](../../contract/engine-protocol.md)。
+3. **常駐するエンジン。** アプリは Python エンジン（子プロセス）を一度だけ起動します。エンジンは OmniVoice と、学習済みの声の場合は RVC ワーカーを、最初に必要になったときに読み込み、作業中は GPU メモリに保持します。そのため、フレーズの最初の音は約 1-3 秒で出ます。10 分間使われないとメモリから解放され、次のフレーズで再び読み込まれます（約 10 秒）。アプリとエンジンは stdin/stdout 上の JSON lines でやり取りします：[docs/protocol](../../docs/protocol/README.md)。
 4. **アプリ** は [Rune](https://github.com/anomalyco/rune) を使って Rust で書かれており、マイクの録音と再生には `cpal` と `hound` を使っています。UI はブロックせず、ポーリングもしません。エンジンからのメッセージと音声はイベントとして届きます。
 
 詳しくは [docs/architecture.md](../../docs/architecture.md) を参照してください。
@@ -259,7 +259,6 @@ engine/                Python エンジン（mimvox_engine）、エンジンの�
     dataset/           録音チェック、テキスト分析、データセット管理
     training/          RVC 学習ドライバー
 presets/<lang>/        言語ごとのガイド付き読み上げテキスト（クイック、スタンダード、プロ）：en uk de fr es pl ro
-contract/              engine-protocol.md：アプリ <-> エンジン間のプロトコルとデータ配置
 tools/setup/           setup.py（初回起動時にアプリが実行、開発者は setup.sh / setup.cmd から実行）
 tools/release/         アイコンとリリース用ヘルパー
 scripts/build/         OS ごとのインストーラーのビルド
@@ -334,7 +333,7 @@ docs/                  アーキテクチャ、録音ガイド、パフォーマ
 | [アーキテクチャ](../../docs/architecture.md) | アプリ、エンジン、RVC ワーカー、データ配置、プロトコルの概要 |
 | [録音ガイド](../../docs/recording-guide.md) | マイク、部屋、距離、レベル、プリセット、必要なデータ量 |
 | [パフォーマンス](../../docs/performance.md) | 測定した速度、学習時間、類似度スコア |
-| [エンジンプロトコル](../../contract/engine-protocol.md) | アプリ <-> エンジン間のプロトコル |
+| [エンジンプロトコル](../../docs/protocol/README.md) | アプリ <-> エンジン間のプロトコル |
 | [DISCLAIMER.md](../../DISCLAIMER.md) | 同意と責任 |
 | [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md) | 使用しているソフトウェアとモデルのライセンス |
 | [CHANGELOG.md](../../CHANGELOG.md) | 変更履歴 |

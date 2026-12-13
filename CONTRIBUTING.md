@@ -24,8 +24,9 @@ Opening a pull request means you agree to these terms.
   text goes into every language's file; tests fail when one is missing.
 - The app is event-driven: no polling loops, no `while True` with sleeps or timeouts. Background threads post events
   to the UI; the engine runs on one asyncio loop (see [docs/architecture.md](docs/architecture.md)).
-- The engine protocol in [contract/engine-protocol.md](contract/engine-protocol.md) is the source of truth: change it
-  together with the app and the engine.
+- The engine's methods and events (parameters, results, defaults, errors) are described once, in
+  [crates/api/openapi/methods.json](crates/api/openapi/methods.json); how they behave is in
+  [docs/protocol](docs/protocol/README.md). Change them together with the app and the engine.
 - A change that makes setup install something new the app or engine depends on (a Python package, a model, the Applio
   commit) also bumps `tools/setup/runtime_version.txt`: installed apps that update to it then ask the user to run setup
   again.
@@ -139,7 +140,7 @@ fully justified: when a reader would otherwise get something wrong and the code 
   tuned (one line, with the number).
 - **Do not write one** that repeats what the code or a name already says, describes a field or a function whose
   signature is clear, narrates history ("used to", "now", "since 0.3"), or explains the feature to a user.
-  Architecture and behaviour belong in `docs/` and `contract/`, not in module headers.
+  Architecture and behaviour belong in `docs/`, not in module headers.
 - Keep it short: one or two lines. No essays, no lists of measurements, no cross-references to other files unless the
   link is the point.
 - Doc comments (`///`, `//!`, Python docstrings) only on items whose contract is not obvious from the signature.

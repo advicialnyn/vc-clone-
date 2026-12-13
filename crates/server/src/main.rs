@@ -13,7 +13,7 @@ use mimvox_engine_client::{EngineClient, EngineConfig, SpawnOptions};
 use tokio::sync::mpsc::UnboundedReceiver;
 use tokio_util::sync::CancellationToken;
 
-/// Mimvox's local HTTP API without the window: starts the engine and serves it (see contract/engine-protocol.md).
+/// Mimvox's local HTTP API without the window: starts the engine and serves it (see docs/protocol/09-http-api.md).
 #[derive(Parser)]
 #[command(name = "mimvox-server", version)]
 struct Cli {

@@ -26,7 +26,8 @@ BINARY = "mimvox.exe"
 PUBLISHER = "tarpetos"
 URL = "https://github.com/tarpetos/mimvox"
 TAGLINE = "Your voice, any text"
-# The top-level folders stage_resources.py stages: replaced whole on install, removed on uninstall.
+# The top-level folders stage_resources.py stages: replaced whole on install, removed on uninstall. "contract" is only in
+# installs up to 0.11.1.
 APP_DIRS = ("engine", "presets", "tools", "contract", "bin")
 
 # The app's dark palette (crates/desktop/src/ui/theme.rs, Palette::new).

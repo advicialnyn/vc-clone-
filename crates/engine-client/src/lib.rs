@@ -1,4 +1,4 @@
-//! Engine client: spawns the Python engine and speaks contract/engine-protocol.md over stdin/stdout.
+//! Engine client: spawns the Python engine and speaks docs/protocol over stdin/stdout.
 
 #![allow(dead_code)]
 
@@ -199,7 +199,7 @@ fn is_resources_root(dir: &FullPath) -> bool {
     is_engine_src(&dir.join("engine/src"))
 }
 
-/// The folder that holds `engine/`, `presets/`, `tools/`, `contract/`; the layouts must match
+/// The folder that holds `engine/`, `presets/`, `tools/`; the layouts must match
 /// `crates/desktop/Packager.toml`.
 pub fn find_resources() -> Option<FullPath> {
     if let Some(p) = env_path("MIMVOX_RESOURCES") {

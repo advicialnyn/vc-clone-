@@ -194,7 +194,7 @@ değiştirilmiştir (beş kayıt kısa duraklamalarla birleştirildi).
    OmniVoice'u ve eğitilmiş bir ses için RVC işçi sürecini ilk gerektiklerinde yükler ve siz çalışırken GPU belleğinde
    tutar; böylece bir cümlenin ilk sesi yaklaşık 1-3 sn içinde gelir. 10 dakika boşta kaldıktan sonra bellekten çıkarlar
    ve sonraki cümle onları yeniden yükler (yaklaşık 10 sn). Uygulama ve motor stdin/stdout üzerinden JSON satırlarıyla
-   haberleşir: [contract/engine-protocol.md](../../contract/engine-protocol.md).
+   haberleşir: [docs/protocol](../../docs/protocol/README.md).
 4. **Uygulama** Rust ile [Rune](https://github.com/anomalyco/rune) üzerinde yazılmıştır; mikrofon kaydı ve çalma `cpal`
    ve `hound` ile yapılır. Arayüz hiçbir zaman donmaz ve hiçbir zaman yoklama yapmaz: motor mesajları ve ses, olay olarak gelir.
 
@@ -347,7 +347,6 @@ engine/                Python motoru (mimvox_engine), motorun virtualenv'inde ç
     dataset/           kayıt kontrolleri, metin analizi, veri kümesi yönetimi
     training/          RVC eğitim sürücüsü
 presets/<lang>/        dil başına yönlendirmeli okuma metinleri (Hızlı, Standart, Pro): en uk de fr es pl ro
-contract/              engine-protocol.md: uygulama <-> motor protokolü ve veri düzeni
 tools/setup/           setup.py (ilk açılışta uygulama, geliştiriciler için setup.sh / setup.cmd çalıştırır)
 tools/release/         simgeler ve sürüm yardımcıları
 scripts/build/         işletim sistemine göre yükleyici derlemeleri
@@ -423,7 +422,7 @@ Başka bir şey mi? [Discussions](https://github.com/tarpetos/mimvox/discussions
 | [Mimari](../../docs/architecture.md) | Uygulama, motor ve RVC işçisi, veri düzeni, protokol özeti |
 | [Kayıt kılavuzu](../../docs/recording-guide.md) | Mikrofon, oda, mesafe, seviyeler, hazır ayarlar, ne kadar veriye ihtiyacınız olduğu |
 | [Performans](../../docs/performance.md) | Ölçülen hız, eğitim süresi ve benzerlik puanları |
-| [Motor protokolü](../../contract/engine-protocol.md) | Uygulama <-> motor protokolü |
+| [Motor protokolü](../../docs/protocol/README.md) | Uygulama <-> motor protokolü |
 | [DISCLAIMER.md](../../DISCLAIMER.md) | Rıza ve sorumluluk |
 | [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md) | Kullanılan yazılım ve modellerin lisansları |
 | [CHANGELOG.md](../../CHANGELOG.md) | Neler değişti |

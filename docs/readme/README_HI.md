@@ -192,7 +192,7 @@ CMU ARCTIC रिकॉर्डिंग Copyright (c) 2003 Carnegie Mellon Uni
    की हुई आवाज़ के लिए RVC वर्कर को, पहली बार ज़रूरत पड़ने पर लोड करता है और आपके काम करते समय उन्हें GPU मेमोरी में
    रखता है, इसलिए किसी वाक्यांश की पहली ध्वनि लगभग 1-3 s में आती है; 10 मिनट खाली रहने के बाद वे मेमोरी छोड़ देते
    हैं और अगला वाक्यांश उन्हें फिर से लोड करता है (लगभग 10 s)। ऐप और इंजन stdin/stdout पर JSON lines में बात करते
-   हैं: [contract/engine-protocol.md](../../contract/engine-protocol.md)।
+   हैं: [docs/protocol](../../docs/protocol/README.md)।
 4. **ऐप** Rust में [Rune](https://github.com/anomalyco/rune) पर लिखा गया है; माइक्रोफ़ोन कैप्चर और प्लेबैक `cpal` और
    `hound` से होते हैं। UI कभी ब्लॉक नहीं होता और कभी पोलिंग नहीं करता: इंजन के संदेश और ऑडियो इवेंट के रूप में आते हैं।
 
@@ -343,7 +343,6 @@ engine/                Python इंजन (mimvox_engine), इंजन के 
     dataset/           रिकॉर्डिंग की जाँच, टेक्स्ट विश्लेषण, डेटासेट प्रबंधन
     training/          RVC ट्रेनिंग ड्राइवर
 presets/<lang>/        हर भाषा के गाइडेड पढ़ने वाले टेक्स्ट (त्वरित, मानक, प्रो): en uk de fr es pl ro
-contract/              engine-protocol.md: ऐप <-> इंजन प्रोटोकॉल और डेटा लेआउट
 tools/setup/           setup.py (पहली बार शुरू होने पर ऐप इसे चलाता है, और डेवलपर्स के लिए setup.sh / setup.cmd)
 tools/release/         आइकन और रिलीज़ के सहायक टूल
 scripts/build/         हर ऑपरेटिंग सिस्टम के लिए इंस्टॉलर बिल्ड
@@ -419,7 +418,7 @@ docs/                  आर्किटेक्चर, रिकॉर्ड�
 | [आर्किटेक्चर](../../docs/architecture.md) | ऐप, इंजन और RVC वर्कर, डेटा लेआउट, प्रोटोकॉल का सारांश |
 | [रिकॉर्डिंग गाइड](../../docs/recording-guide.md) | माइक्रोफ़ोन, कमरा, दूरी, लेवल, प्रीसेट, आपको कितना डेटा चाहिए |
 | [परफ़ॉर्मेंस](../../docs/performance.md) | मापी गई गति, ट्रेनिंग का समय और समानता स्कोर |
-| [इंजन प्रोटोकॉल](../../contract/engine-protocol.md) | ऐप <-> इंजन प्रोटोकॉल |
+| [इंजन प्रोटोकॉल](../../docs/protocol/README.md) | ऐप <-> इंजन प्रोटोकॉल |
 | [DISCLAIMER.md](../../DISCLAIMER.md) | सहमति और ज़िम्मेदारी |
 | [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md) | इस्तेमाल किए गए सॉफ़्टवेयर और मॉडल के लाइसेंस |
 | [CHANGELOG.md](../../CHANGELOG.md) | क्या बदला |

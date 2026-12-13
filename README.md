@@ -191,7 +191,7 @@ recordings joined with short pauses).
    the RVC worker for a trained voice, when they are first needed and keeps them in GPU memory while you work, so the
    first sound of a phrase comes after about 1-3 s; after 10 idle minutes they leave memory and the next phrase loads
    them again (about 10 s). The app and the engine talk
-   JSON lines over stdin/stdout: [contract/engine-protocol.md](contract/engine-protocol.md).
+   JSON lines over stdin/stdout: [docs/protocol](docs/protocol/README.md).
 4. **The app** is written in Rust on [Rune](https://github.com/anomalyco/rune), with microphone capture and playback
    through `cpal` and `hound`. The UI never blocks and never polls: engine messages and audio arrive as events.
 
@@ -340,7 +340,6 @@ engine/                Python engine (mimvox_engine), runs in the engine virtual
     dataset/           recording checks, text analysis, dataset management
     training/          RVC training driver
 presets/<lang>/        the guided reading texts (Quick, Standard, Pro) per language: en uk de fr es pl ro
-contract/              engine-protocol.md: the app <-> engine protocol and data layout
 tools/setup/           setup.py (run by the app on first start, and by setup.sh / setup.cmd for developers)
 tools/release/         icons and release helpers
 scripts/build/         installer builds per operating system
@@ -416,7 +415,7 @@ Something else? Ask in [Discussions](https://github.com/tarpetos/mimvox/discussi
 | [Architecture](docs/architecture.md) | App, engine and RVC worker, data layout, protocol summary |
 | [Recording guide](docs/recording-guide.md) | Microphone, room, distance, levels, presets, how much data you need |
 | [Performance](docs/performance.md) | Measured speed, training time and similarity scores |
-| [Engine protocol](contract/engine-protocol.md) | The app <-> engine protocol |
+| [Engine protocol](docs/protocol/README.md) | The app <-> engine protocol |
 | [DISCLAIMER.md](DISCLAIMER.md) | Consent and responsibility |
 | [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) | Licences of the software and models used |
 | [CHANGELOG.md](CHANGELOG.md) | What changed |

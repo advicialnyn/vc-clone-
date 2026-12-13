@@ -196,7 +196,7 @@ został zmodyfikowany (pięć nagrań połączonych krótkimi pauzami).
    OmniVoice, a dla wytrenowanego głosu także proces roboczy RVC, gdy są po raz pierwszy potrzebne, i trzyma je w
    pamięci GPU podczas twojej pracy, więc pierwszy dźwięk frazy pojawia się po około 1-3 s; po 10 minutach
    bezczynności zwalniają pamięć, a następna fraza ładuje je ponownie (około 10 s). Aplikacja i silnik komunikują się
-   liniami JSON przez stdin/stdout: [contract/engine-protocol.md](../../contract/engine-protocol.md).
+   liniami JSON przez stdin/stdout: [docs/protocol](../../docs/protocol/README.md).
 4. **Aplikacja** jest napisana w Rust na [Rune](https://github.com/anomalyco/rune); nagrywanie z mikrofonu i
    odtwarzanie działają przez `cpal` i `hound`. Interfejs nigdy się nie blokuje i niczego nie odpytuje: komunikaty
    silnika i dźwięk przychodzą jako zdarzenia.
@@ -348,7 +348,6 @@ engine/                silnik w Pythonie (mimvox_engine), działa w środowisku 
     dataset/           kontrola nagrań, analiza tekstu, zarządzanie zbiorem danych
     training/          sterownik treningu RVC
 presets/<lang>/        teksty do czytania z podpowiedziami (Szybki, Standardowy, Pro) dla każdego języka: en uk de fr es pl ro
-contract/              engine-protocol.md: protokół aplikacja <-> silnik i układ danych
 tools/setup/           setup.py (uruchamiany przez aplikację przy pierwszym starcie oraz przez setup.sh / setup.cmd dla programistów)
 tools/release/         ikony i narzędzia do wydań
 scripts/build/         budowanie instalatorów dla każdego systemu operacyjnego
@@ -424,7 +423,7 @@ Coś innego? Zapytaj w [Discussions](https://github.com/tarpetos/mimvox/discussi
 | [Architektura](../../docs/architecture.md) | Aplikacja, silnik i proces roboczy RVC, układ danych, podsumowanie protokołu |
 | [Poradnik nagrywania](../../docs/recording-guide.md) | Mikrofon, pomieszczenie, odległość, poziomy, zestawy, ile danych potrzebujesz |
 | [Wydajność](../../docs/performance.md) | Zmierzona szybkość, czas treningu i wyniki podobieństwa |
-| [Protokół silnika](../../contract/engine-protocol.md) | Protokół aplikacja <-> silnik |
+| [Protokół silnika](../../docs/protocol/README.md) | Protokół aplikacja <-> silnik |
 | [DISCLAIMER.md](../../DISCLAIMER.md) | Zgoda i odpowiedzialność |
 | [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md) | Licencje użytego oprogramowania i modeli |
 | [CHANGELOG.md](../../CHANGELOG.md) | Co się zmieniło |

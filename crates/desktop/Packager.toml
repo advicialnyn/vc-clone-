@@ -13,14 +13,13 @@
 #     engine/src/mimvox_engine/   Python engine (run with the engine venv interpreter, PYTHONPATH=<res>/engine/src)
 #     presets/                        guided reading presets
 #     tools/setup/                    setup.py: the app runs it on first launch to create the runtime
-#     contract/                       engine protocol (reference)
 #     (+ setup.sh/setup.cmd, DISCLAIMER.md, THIRD_PARTY_NOTICES.md when present)
 #     (+ on macOS the <lang>.lproj folders from macos/, with the translated microphone prompt)
 #
 # Heavy runtime pieces (Python venvs, the Applio checkout, model weights) are NOT bundled: the engine
 # setup downloads them into the user data dir and writes <data dir>/runtime.toml.
 #
-# Where "<RES>" (the folder that contains engine/, presets/, tools/, contract/) lands per installer:
+# Where "<RES>" (the folder that contains engine/, presets/, tools/) lands per installer:
 #   Linux .deb       /usr/lib/<binary>/                               (binary: /usr/bin/<binary>)
 #   Linux AppImage   $APPDIR/usr/lib/<binary>/                        (binary: $APPDIR/usr/bin/<binary>)
 #   macOS .app/.dmg  <App>.app/Contents/Resources/                     (binary: <App>.app/Contents/MacOS/<binary>)
@@ -36,8 +35,7 @@
 #        c. <exe_dir>/../lib/mimvox        Linux deb + AppImage
 #        d. <exe_dir>/resources                         portable/unzipped layouts
 #   3. Repo checkout (development): walk up from exe_dir (target/release -> target -> repo root) and from the
-#      compile-time env!("CARGO_MANIFEST_DIR")/.. and take the first ancestor that contains engine/src/mimvox_engine
-#      and contract/.
+#      compile-time env!("CARGO_MANIFEST_DIR")/.. and take the first ancestor that contains engine/src/mimvox_engine.
 # Mutable data never goes into <RES> (read-only on most installs): it lives in the per-user data dir
 # (MIMVOX_DATA or dirs::data_dir()/mimvox).
 # ---------------------------------------------------------------------------------------------------------------

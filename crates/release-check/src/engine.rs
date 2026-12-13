@@ -6,7 +6,7 @@ use std::process::{Child, ChildStdin};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, channel};
 use std::time::{Duration, Instant};
 
-/// The engine's JSON lines protocol (contract/engine-protocol.md) over the stdin and stdout of a process.
+/// The engine's JSON lines protocol (docs/protocol) over the stdin and stdout of a process.
 pub struct Engine {
     child: Child,
     stdin: Option<ChildStdin>,

@@ -1,0 +1,85 @@
+# HTTP API
+
+The engine protocol over HTTP, for scripts and other programs. Rust: `crates/api` (a library: the routes, the token,
+and `host`, which the app serves it with) and `crates/server` (`mimvox-server`, a console binary next to `mimvox`
+in the installers). Off by default: nothing listens unless `mimvox-server` runs or the app's API setting is on.
+
+```
+mimvox-server [--bind 127.0.0.1:8765] [--data-dir DIR] [--require-token] [--max-upload-mb 2048]
+mimvox-server --show-token | token show | token new
+mimvox serve [the same arguments]
+```
+
+- **`mimvox serve`.** The app binary runs the `mimvox-server` next to it with the rest of its arguments (on Unix in
+  its place, so signals and the exit code are the server's), for the Linux AppImage, which starts only its main binary:
+  `./Mimvox.AppImage serve`. No window, no single-instance check. A missing server is an error (exit 2). Windows:
+  `mimvox.exe` is a window program without a console, so run `mimvox-server.exe` from the same folder instead.
+
+- **In the app.** Settings, **API** (saved as `"api": {"on","lan","port","require_token","notice_seen"}` in
+  `settings.json`): off by default; the first turn-on shows a notice (own or permitted voices only, CC BY-NC weights,
+  whoever reaches the address can use the voices and files) to confirm. The app serves the API in-process with its
+  own engine, never a second one: every engine message goes to the API's hub first (answers to the API's requests,
+  events to `/events`), then to the UI as before; requests from both share the engine's ids (the API's carry `"client":"api"`, so the engine
+  keeps their language apart from the app's: see [`engine.language`](01-messages.md#enginelanguage)), and each side takes only
+  the answers to its own. The hub follows the app's engine (restarts included); `engine.exited` reaches `/events`,
+  but the app does not start the engine again by itself (`shutdown` through `/rpc` stops it until **Retry**).
+  Address: `127.0.0.1` or the local network (`0.0.0.0`), port 8765 by default. **Require token** asks for it on
+  loopback; the local network always does. The token is the server's (`<data>/api/token`, created when first needed;
+  `MIMVOX_API_TOKEN` wins and is shown as such; **New token** writes a new file). A change of address, port, token
+  or token requirement restarts the listener (the old one closes before the new one binds; open `/events` streams
+  end), never the engine. A port in use or a failed bind is shown; the API stops with the app. When the engine cannot
+  start because another engine holds the data dir (`mimvox-server`), the API does not start either and says why.
+- **Engine.** The data dir and runtime are found as the app finds them (`MIMVOX_DATA`, `location.toml`, default;
+  `MIMVOX_RUNTIME`, `MIMVOX_ENGINE_SRC`, `MIMVOX_RESOURCES`), `--data-dir` overrides the first. One of these
+  variables, `MIMVOX_FFMPEG` or `MIMVOX_UV` naming a path that is not what it has to be stops the server at start, as
+  it stops the app. The server starts
+  the engine at once and starts it again 1 s after it exits (an exit right after `shutdown` included); three crashes
+  in a row, each within 30 s of its start, stop the server. Ctrl+C, SIGTERM, SIGHUP (Windows: Ctrl+C, Ctrl+Break,
+  closing the console, the system shutting down) send `shutdown` and exit. On Unix the engine runs in its own process
+  group and on Windows without the server's console, so a terminal's Ctrl+C reaches only the server.
+- **Stopping it from another program.** Send what a terminal would, so the engine gets `shutdown` and `engine.lock`
+  is freed before the server exits with code 0 (within about 8 s): on Unix SIGTERM to its pid; on Windows start it
+  with `CREATE_NEW_PROCESS_GROUP` and send `GenerateConsoleCtrlEvent(CTRL_BREAK_EVENT, <its pid>)` (Ctrl+C cannot
+  be sent to another process group). That event reaches only processes on the sender's console, so the server must
+  inherit it (not `CREATE_NEW_CONSOLE`, `CREATE_NO_WINDOW` or `DETACHED_PROCESS`); a sender without a console
+  calls `AllocConsole` first. Never `shutdown` through `/rpc`: the server starts a fresh engine. Killing it
+  (SIGKILL, `TerminateProcess`) ends the engine too, but without its shutdown.
+- **One engine per data dir.** Whoever starts an engine (the app or the server) holds an OS lock on
+  `<data>/engine.lock` while it runs; a second one fails with "another Mimvox engine ... is already running". The app
+  shows that as the engine's stop reason. A client that dies first (killed) does not free it early: on Unix the engine
+  inherits the lock (`flock`) and holds it until it exits; on Windows the engine runs in a job object that ends it with
+  its client.
+- **Updates (Windows).** The server holds the app's named mutex (`Local\Mimvox-running`) for its whole run, so the
+  installer and the uninstaller ask to close it (a silent update waits 30 s, then stops) instead of failing on files
+  in use.
+- **Token.** 32 random bytes, URL-safe base64 without padding, in `<data>/api/token` (mode 0600 on Unix; on
+  Windows the per-user data folder's ACL). `MIMVOX_API_TOKEN` overrides the file. `token new` writes a new
+  one, `token show` / `--show-token` print it (creating it when missing). Clients send
+  `Authorization: Bearer <token>`, compared in constant time; missing or wrong is 401.
+- **Bind.** Default `127.0.0.1:8765`, no token needed. `--require-token` asks for it on loopback too (creating the
+  file when missing). Any other address needs an existing token (file or env) and refuses to start without one.
+  Without a token only requests whose `Host` is a loopback name, whose `Origin` (when sent) is a loopback page and
+  whose `Sec-Fetch-Site` (when sent) is `same-origin` or `none` get in (403 otherwise), so web pages cannot reach
+  the API through the browser. Whoever can reach it can do what the app can, including `/rpc` methods that read
+  and write files as the user.
+
+| Endpoint | |
+| --- | --- |
+| `GET /health` | `{"status":"ok","api_version","engine":<hello result>}`; 503 while the engine is down or does not answer within 10 s |
+| `POST /rpc` | `{"method","params"?}` -> the engine's `result` as is. Any method, `shutdown` included (the server then starts a fresh engine: use it after `components.set`). Body up to 16 MiB, and a request line to the engine (whose stdin lines end at 64 MiB) up to 32 MiB: larger is `too_large` 413 |
+| `GET /events` | Server-Sent Events: every engine event as one `data:` line, the same JSON as the engine's stdout (`{"event","job","data"}`, default SSE event type). Added by the server: `engine.exited {"code"}` (a new `ready` follows the restart) and `api.lagged {"missed"}` when a slow client fell 4096 events behind |
+| `POST /files?name=<file name>` | the raw body (streamed, not multipart) saved to `<data>/api/uploads/<uuid>-<safe name>` -> `{"path","size_bytes"}`; pass `path` to methods that take files. Over `--max-upload-mb` is 413 and nothing is kept. Uploads older than 24 h are deleted at start and after each upload |
+| `GET /files?path=<absolute path>` | the file, streamed, if it lies inside `<data>/outputs`, `<data>/tmp`, `<data>/api/uploads` or `<data>/design` (Design takes), or is a book's `<data>/books/<book_id>/segments/<NNN>.json` (a `segments_path`; nothing else under `<data>/books`): first checked on the path alone (`..` resolved, Windows `\\?\` and `\\.\` paths refused, a UNC path only inside a data folder on that share), so nothing outside is ever opened, then again after resolving symlinks. 403 outside, 400 relative or a folder, 404 missing. Voices, models and the token are never served |
+| `POST /v1/audio/speech` | OpenAI-compatible: `{"model","input","voice","response_format"?,"speed"?}` (+ `"language"`, default the voice's) -> audio bytes. `model` is ignored; `voice` is a voice id or name (case-insensitive). `response_format`: `mp3` (default), `wav`, `flac`, `opus` (Ogg), `aac` (raw ADTS, `audio/aac`: the engine's `m4a` remuxed without re-encoding by the ffmpeg the engine would use, found the same way; `not_ready` 503 without one), `pcm` (raw 16-bit signed little-endian mono at 24 kHz, as OpenAI's, resampled from the engine's WAV); the engine's `output_format` rules apply (`not_ready` without the encoder). `speed` is clamped to 0.8-1.3 by the engine; `input` is at most 4096 characters (400). Runs `tts.generate`, waits for its `tts.done` event, returns the file and deletes it with `outputs.delete`. Requests queue one at a time, and a turn lasts until its job has ended: a client that disconnects, a job past 30 minutes (`timeout` 504) or missed events cancel the job (waiting up to 30 s for its end) and delete its result |
+| `GET /v1/models` | `{"object":"list","data":[{"id":"mimvox",...}]}` |
+| `GET /v1/audio/voices` | the `voices.list` result |
+| `GET /openapi.json` | OpenAPI 3.1 description of every endpoint above, each `/rpc` method and each `/events` event, built from `crates/api/openapi/methods.json` (a unit test keeps it equal to the engine's methods); `info.version` is the API crate's version |
+| `GET /docs` | interactive reference with try-it (Scalar API Reference, bundled, offline; its assets `/docs/scalar.js`, `/docs/init.js` and the icons `/docs/icon.png`, `/docs/icon-32.png`, `/docs/icon-64.png`: `tools/release/icons/api_{256,32,64}`), served with a CSP that allows only this origin. The bearer token is pasted on the page; try-it requests go through the usual checks. `/docs`, its assets and `/openapi.json` need no token (no data in them) but, without a token configured, keep the `Host`/`Origin`/`Sec-Fetch-Site` rules |
+
+Errors keep the engine's body `{"code","message","reason"?,"detail"?}` (`/v1/*`: OpenAI's `{"error":{"message","type","code"}}`) with the
+status: `bad_request` 400, `not_found` 404, `busy` 409, `not_ready` 503, `no_memory` 503, every other engine code 500; the server's own
+`unauthorized` 401, `forbidden` 403, `too_large` 413, `timeout` 504. A request whose engine exits before it answers is `internal` 500.
+
+The same rules as the app apply: the OmniVoice weights are CC BY-NC 4.0, so speech made through the API is for
+non-commercial use only, and only your own voice or one whose owner gave explicit permission may be cloned (README,
+DISCLAIMER.md).

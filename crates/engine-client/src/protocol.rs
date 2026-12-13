@@ -1,4 +1,4 @@
-//! Typed mirror of contract/engine-protocol.md.
+//! Typed mirror of docs/protocol.
 
 #![allow(dead_code)]
 
@@ -805,7 +805,7 @@ pub enum EngineEvent {
         job: Option<String>,
         error: EngineError,
     },
-    /// Unknown event or a payload that did not match the contract (kept raw).
+    /// Unknown event or a payload that did not match the protocol (kept raw).
     Other(Event),
 }
 

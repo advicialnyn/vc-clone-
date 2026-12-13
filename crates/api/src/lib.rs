@@ -1,4 +1,4 @@
-//! The local HTTP API: contract/engine-protocol.md, "HTTP API".
+//! The local HTTP API: docs/protocol/09-http-api.md.
 
 mod docs;
 mod ffmpeg;

@@ -201,7 +201,7 @@ by the second (Whisper's 3.8 GB coming and going, a fresh load with all its page
 tried next and dropped in 0.9.4: they were right on one computer and wrong on the next. Now nothing is checked up front:
 when RAM runs short is the operating system's call (Linux: its pressure stall information; Windows: memory in use being
 evicted; macOS: its memory pressure level), and the model that grows into it is stopped with a plain `no_memory`
-sentence (see [the protocol](../contract/engine-protocol.md)). There is no warm-up at start on the CPU (it took 321 s,
+sentence (see [the protocol](protocol/01-messages.md#message-shapes)). There is no warm-up at start on the CPU (it took 321 s,
 and a request sent meanwhile waited behind it).
 
 On the 8 GB laptop the first request's voice-clone prompt took the worker from 3.6 to 6.8 GB of private memory in about

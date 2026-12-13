@@ -162,14 +162,14 @@ flowchart LR
 - **Endpoints.** `POST /rpc` runs any engine method, `GET /events` streams its events (Server-Sent Events, a
   broadcast channel, no polling), `/files` uploads and downloads inside a few data folders only,
   `POST /v1/audio/speech` is OpenAI-compatible (it runs `tts.generate` and waits for `tts.done`). `/openapi.json` is
-  built from `crates/api/openapi/methods.json`, which unit tests keep equal to the engine's methods and to the
-  contract; `/docs` serves a bundled interactive reference (Scalar) from the binary.
+  built from `crates/api/openapi/methods.json`, which unit tests keep equal to the engine's
+  methods and events; `/docs` serves a bundled interactive reference (Scalar) from the binary.
 - **Access.** Loopback by default; a token (`<data>/api/token`) is required off loopback, optional on it. Without a
   token, requests whose `Host`, `Origin` or `Sec-Fetch-Site` show a web page are refused.
 - **MCP.** `mimvox-mcp` keeps one `/events` stream open to follow jobs, turns their progress into MCP progress
   notifications, and maps every tool to API calls (`engine_call` is `/rpc` itself).
 
-Details, limits and error codes: [the contract](../contract/engine-protocol.md#http-api).
+Details, limits and error codes: [the engine protocol](protocol/09-http-api.md).
 
 ## TTS backends (multilingual seam)
 
@@ -304,7 +304,7 @@ grow with the length; cancel is checked per segment; progress per segment), and 
 ## Data layout
 
 The engine owns the data folder; the app reads only the files the engine names. Source of truth:
-[contract/engine-protocol.md](../contract/engine-protocol.md#data-directory-layout-owned-by-the-engine-the-app-only-reads-files-the-engine-names).
+[protocol/02-data.md](protocol/02-data.md#data-directory-layout-owned-by-the-engine-the-app-only-reads-files-the-engine-names).
 
 ```
 <data>/voices/<voice_id>/voice.json          id, name, created, preset, language, reference
@@ -361,19 +361,9 @@ exchange absolute file paths.
 | Failure | `{"id","error":{"code","message","detail"?}}` (`message` is a plain sentence, `detail` the technical text), codes: `bad_request`, `not_found`, `busy`, `not_ready`, `paused`, `cancelled`, `no_memory`, `internal` |
 | Event | `{"event","job","data"}` |
 
-| Area | Methods and events |
-| --- | --- |
-| Engine | `hello`, `shutdown` |
-| Voices | `voices.list`, `voices.create`, `voices.rename`, `voices.delete`, `voices.import` (an existing RVC model, or a bundle), `voices.export` (one `.mimvoice` bundle with a content hash) |
-| Presets and text | `presets.list`, `text.analyze` |
-| Recording and dataset | `recording.check`, `dataset.add`, `dataset.remove`, `dataset.summary` |
-| Training | `train.start`, `train.cancel`; events `train.progress`, `train.done`, `train.error` |
-| Generation | `tts.generate`, `tts.cancel`; events `tts.chunk`, `tts.done`, `tts.error` |
-| Audiobooks | `text.import` (`split: "auto"`, document `meta`), `book.start` (idempotent with a `ref`), `book.resume`, `book.pause`, `book.cancel`, `book.list`, `book.get`, `book.delete`, `book.play`; events `book.progress`, `book.chapter`, `book.done`, `book.paused`, `book.error` |
-| Media references | `voices.reference_from_media` (`remove_music`), `voices.media_cancel`, `voices.clear_media`, `media.combine`; events `voices.media.progress` (stages `decode`, `separate`, `combine`, `analyse`, `apply`), `voices.media.done`, `voices.media.error` |
-
-The full parameters and results are in [contract/engine-protocol.md](../contract/engine-protocol.md). That file is the
-single source of truth: change it first, then the Rust and the Python side.
+Every method and event, with its parameters and results, is in
+[`crates/api/openapi/methods.json`](../crates/api/openapi/methods.json), which the API's `/docs` page shows; how they
+behave is in [the engine protocol](protocol/README.md).
 
 ## Setup and build
 

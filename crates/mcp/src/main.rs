@@ -20,7 +20,7 @@ use crate::api::Api;
 use crate::events::Tracker;
 use crate::server::Mimvox;
 
-/// MCP server for Mimvox: a client of its local HTTP API (see contract/engine-protocol.md, "MCP server").
+/// MCP server for Mimvox: a client of its local HTTP API (see docs/protocol/10-mcp.md).
 #[derive(Parser)]
 #[command(name = "mimvox-mcp", version)]
 struct Cli {

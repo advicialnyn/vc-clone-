@@ -200,7 +200,7 @@ Aufnahmen, mit kurzen Pausen aneinandergefügt).
    OmniVoice und, für eine trainierte Stimme, den RVC-Worker, wenn sie zum ersten Mal gebraucht werden, und hält sie
    im GPU-Speicher, während du arbeitest, sodass der erste Ton eines Satzes nach etwa 1-3 s kommt; nach 10 Minuten
    Leerlauf geben sie den Speicher frei, und der nächste Satz lädt sie erneut (etwa 10 s). App und Engine tauschen
-   JSON-Zeilen über stdin/stdout aus: [contract/engine-protocol.md](../../contract/engine-protocol.md).
+   JSON-Zeilen über stdin/stdout aus: [docs/protocol](../../docs/protocol/README.md).
 4. **Die App** ist in Rust auf [Rune](https://github.com/anomalyco/rune) geschrieben; Mikrofonaufnahme und Wiedergabe
    laufen über `cpal` und `hound`. Die Oberfläche blockiert nie und fragt nie ab: Engine-Nachrichten und Audio kommen
    als Ereignisse an.
@@ -357,7 +357,6 @@ engine/                Python-Engine (mimvox_engine), läuft im virtualenv der E
     dataset/           Aufnahmeprüfungen, Textanalyse, Datensatzverwaltung
     training/          Steuerung des RVC-Trainings
 presets/<lang>/        die geführten Lesetexte (Schnell, Standard, Pro) pro Sprache: en uk de fr es pl ro
-contract/              engine-protocol.md: das Protokoll App <-> Engine und die Datenablage
 tools/setup/           setup.py (von der App beim ersten Start ausgeführt, und von setup.sh / setup.cmd für Entwickler)
 tools/release/         Icons und Release-Hilfsmittel
 scripts/build/         Builds der Installationsprogramme pro Betriebssystem
@@ -433,7 +432,7 @@ Etwas anderes? Frag in den [Discussions](https://github.com/tarpetos/mimvox/disc
 | [Architektur](../../docs/architecture.md) | App, Engine und RVC-Worker, Datenablage, Protokollübersicht |
 | [Aufnahmeleitfaden](../../docs/recording-guide.md) | Mikrofon, Raum, Abstand, Pegel, Vorlagen, wie viele Daten du brauchst |
 | [Leistung](../../docs/performance.md) | Gemessene Geschwindigkeit, Trainingsdauer und Ähnlichkeitswerte |
-| [Engine-Protokoll](../../contract/engine-protocol.md) | Das Protokoll App <-> Engine |
+| [Engine-Protokoll](../../docs/protocol/README.md) | Das Protokoll App <-> Engine |
 | [DISCLAIMER.md](../../DISCLAIMER.md) | Einwilligung und Verantwortung |
 | [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md) | Lizenzen der verwendeten Software und Modelle |
 | [CHANGELOG.md](../../CHANGELOG.md) | Was sich geändert hat |

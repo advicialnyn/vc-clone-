@@ -195,7 +195,7 @@ Le registrazioni CMU ARCTIC sono Copyright (c) 2003 Carnegie Mellon University; 
    OmniVoice, e il worker RVC per una voce addestrata, la prima volta che servono e li tiene nella memoria della GPU
    mentre lavori, così il primo suono di una frase arriva dopo circa 1-3 s; dopo 10 minuti di inattività lasciano la
    memoria e la frase successiva li ricarica (circa 10 s). L'app e il motore comunicano con JSON lines su
-   stdin/stdout: [contract/engine-protocol.md](../../contract/engine-protocol.md).
+   stdin/stdout: [docs/protocol](../../docs/protocol/README.md).
 4. **L'app** è scritta in Rust su [Rune](https://github.com/anomalyco/rune), con acquisizione dal microfono e
    riproduzione tramite `cpal` e `hound`. L'interfaccia non si blocca mai e non fa mai polling: i messaggi del motore e
    l'audio arrivano come eventi.
@@ -348,7 +348,6 @@ engine/                motore Python (mimvox_engine), gira nel virtualenv del mo
     dataset/           controlli delle registrazioni, analisi del testo, gestione del dataset
     training/          driver dell'addestramento RVC
 presets/<lang>/        i testi di lettura guidata (Rapido, Standard, Pro) per lingua: en uk de fr es pl ro
-contract/              engine-protocol.md: il protocollo app <-> motore e la struttura dei dati
 tools/setup/           setup.py (eseguito dall'app al primo avvio, e da setup.sh / setup.cmd per gli sviluppatori)
 tools/release/         icone e strumenti per le release
 scripts/build/         build degli installer per sistema operativo
@@ -424,7 +423,7 @@ Altro? Chiedi nelle [Discussions](https://github.com/tarpetos/mimvox/discussions
 | [Architettura](../../docs/architecture.md) | App, motore e worker RVC, struttura dei dati, riepilogo del protocollo |
 | [Guida alla registrazione](../../docs/recording-guide.md) | Microfono, stanza, distanza, livelli, preset, quanti dati servono |
 | [Prestazioni](../../docs/performance.md) | Velocità misurata, tempi di addestramento e punteggi di somiglianza |
-| [Protocollo del motore](../../contract/engine-protocol.md) | Il protocollo app <-> motore |
+| [Protocollo del motore](../../docs/protocol/README.md) | Il protocollo app <-> motore |
 | [DISCLAIMER.md](../../DISCLAIMER.md) | Consenso e responsabilità |
 | [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md) | Licenze del software e dei modelli usati |
 | [CHANGELOG.md](../../CHANGELOG.md) | Cosa è cambiato |

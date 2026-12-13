@@ -579,7 +579,7 @@
               },
               "model": {
                 "type": "string",
-                "description": "Voice-cloning model: auto (OmniVoice, or an installed model for a language OmniVoice does not speak), or the id of an installed one in hello speech_models (omnivoice, voxcpm, chatterbox)"
+                "description": "Voice-cloning model: auto (the first installed model that speaks the language: OmniVoice, VoxCPM2, Chatterbox; Ukrainian with exact_stress is read by HolosTTS when installed), or the id of an installed one in hello speech_models (omnivoice, voxcpm, chatterbox)"
               },
               "expressiveness": {
                 "type": "number",
@@ -1336,7 +1336,7 @@
               },
               "model": {
                 "type": "string",
-                "description": "Voice-cloning model: auto (OmniVoice, or an installed model for a language OmniVoice does not speak), or the id of an installed one in hello speech_models (omnivoice, voxcpm, chatterbox)"
+                "description": "Voice-cloning model: auto (the first installed model that speaks the language: OmniVoice, VoxCPM2, Chatterbox; Ukrainian with exact_stress is read by HolosTTS when installed), or the id of an installed one in hello speech_models (omnivoice, voxcpm, chatterbox)"
               },
               "expressiveness": {
                 "type": "number",
@@ -1823,7 +1823,7 @@
               },
               "model": {
                 "type": "string",
-                "description": "Voice-cloning model: auto (OmniVoice, or an installed model for a language OmniVoice does not speak), or the id of an installed one in hello speech_models (omnivoice, voxcpm, chatterbox)"
+                "description": "Voice-cloning model: auto (the first installed model that speaks the language: OmniVoice, VoxCPM2, Chatterbox; Ukrainian with exact_stress is read by HolosTTS when installed), or the id of an installed one in hello speech_models (omnivoice, voxcpm, chatterbox)"
               },
               "expressiveness": {
                 "type": "number",
@@ -2371,7 +2371,7 @@
           },
           "model": {
             "type": "string",
-            "description": "Voice-cloning model: auto (OmniVoice, or an installed model for a language OmniVoice does not speak), or the id of an installed one in hello speech_models (omnivoice, voxcpm, chatterbox)",
+            "description": "Voice-cloning model: auto (the first installed model that speaks the language: OmniVoice, VoxCPM2, Chatterbox; Ukrainian with exact_stress is read by HolosTTS when installed), or the id of an installed one in hello speech_models (omnivoice, voxcpm, chatterbox)",
             "default": "auto"
           },
           "voices": {
@@ -2516,7 +2516,7 @@
     {
       "name": "components.set",
       "summary": "Turn an installed component on or off",
-      "description": "Turns an installed optional part on or off in components.json; it takes effect when the engine starts again, so the app restarts it. speech cannot be turned off (bad_request).",
+      "description": "Turns an installed optional part on or off in components.json; it takes effect when the engine starts again, so the app restarts it. speech and the last voice-cloning model that is on cannot be turned off (bad_request).",
       "job": false,
       "params": {
         "type": "object",
@@ -3821,7 +3821,7 @@
           },
           "components": {
             "type": "array",
-            "description": "Installed runtime parts that are not turned off",
+            "description": "Installed runtime parts that are not turned off: speech (the engine and Whisper), omnivoice, voxcpm and chatterbox (voice-cloning models), training (RVC: Train, voice match, Convert voice), translation (NLLB-200 600M), better_translation (NLLB-200 1.3B), native_accent (Seed-VC), music_removal (Hybrid Demucs), better_noise_removal (Inworld Voice Isolator), ukrainian (HolosTTS) and cast (Character voices)",
             "items": {
               "type": "string",
               "description": "Component",
@@ -6014,7 +6014,7 @@
           },
           "model": {
             "type": "string",
-            "description": "Voice-cloning model: auto (OmniVoice, or an installed model for a language OmniVoice does not speak), or the id of an installed one in hello speech_models (omnivoice, voxcpm, chatterbox)",
+            "description": "Voice-cloning model: auto (the first installed model that speaks the language: OmniVoice, VoxCPM2, Chatterbox; Ukrainian with exact_stress is read by HolosTTS when installed), or the id of an installed one in hello speech_models (omnivoice, voxcpm, chatterbox)",
             "default": "auto"
           }
         },

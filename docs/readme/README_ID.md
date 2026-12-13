@@ -197,7 +197,7 @@ Rekaman CMU ARCTIC adalah Copyright (c) 2003 Carnegie Mellon University; lisensi
    OmniVoice, dan worker RVC untuk suara yang sudah dilatih, saat pertama kali dibutuhkan dan menyimpannya di memori
    GPU selama Anda bekerja, sehingga bunyi pertama sebuah frasa muncul setelah sekitar 1-3 detik; setelah 10 menit
    tidak dipakai, keduanya keluar dari memori dan frasa berikutnya memuatnya lagi (sekitar 10 detik). Aplikasi dan
-   mesin berkomunikasi dengan baris JSON melalui stdin/stdout: [contract/engine-protocol.md](../../contract/engine-protocol.md).
+   mesin berkomunikasi dengan baris JSON melalui stdin/stdout: [docs/protocol](../../docs/protocol/README.md).
 4. **Aplikasinya** ditulis dalam Rust di atas [Rune](https://github.com/anomalyco/rune), dengan perekaman mikrofon dan
    pemutaran melalui `cpal` dan `hound`. UI tidak pernah memblokir dan tidak pernah melakukan polling: pesan mesin dan
    audio datang sebagai event.
@@ -352,7 +352,6 @@ engine/                mesin Python (mimvox_engine), berjalan di virtualenv mesi
     dataset/           pemeriksaan rekaman, analisis teks, pengelolaan dataset
     training/          driver pelatihan RVC
 presets/<lang>/        teks bacaan terpandu (Cepat, Standar, Pro) per bahasa: en uk de fr es pl ro
-contract/              engine-protocol.md: protokol aplikasi <-> mesin dan tata letak data
 tools/setup/           setup.py (dijalankan aplikasi saat pertama kali dimulai, dan oleh setup.sh / setup.cmd untuk pengembang)
 tools/release/         ikon dan alat bantu rilis
 scripts/build/         build penginstal per sistem operasi
@@ -428,7 +427,7 @@ Ada hal lain? Tanyakan di [Discussions](https://github.com/tarpetos/mimvox/discu
 | [Arsitektur](../../docs/architecture.md) | Aplikasi, mesin, dan worker RVC, tata letak data, ringkasan protokol |
 | [Panduan merekam](../../docs/recording-guide.md) | Mikrofon, ruangan, jarak, level, preset, berapa banyak data yang Anda perlukan |
 | [Performa](../../docs/performance.md) | Kecepatan terukur, waktu pelatihan, dan skor kemiripan |
-| [Protokol mesin](../../contract/engine-protocol.md) | Protokol aplikasi <-> mesin |
+| [Protokol mesin](../../docs/protocol/README.md) | Protokol aplikasi <-> mesin |
 | [DISCLAIMER.md](../../DISCLAIMER.md) | Persetujuan dan tanggung jawab |
 | [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md) | Lisensi perangkat lunak dan model yang digunakan |
 | [CHANGELOG.md](../../CHANGELOG.md) | Apa saja yang berubah |
