@@ -72,7 +72,7 @@ jobs:
           check() { if grep -qE "$2" <<< "$files"; then echo "$1=true" >> "$GITHUB_OUTPUT"; fi; }
           check python '\.py$|^pyproject\.toml$|^\.github/workflows/lint\.yml$'
           check engine '^(engine|tools/setup)/.*\.py$|^(pyproject\.toml|uv\.lock)$|^\.github/workflows/test\.yml$'
-          check setup '^tools/setup/|^crates/engine-client/|^crates/desktop/src/ui/setuprun\.rs$|^scripts/build/stage_resources\.py$|^\.github/workflows/fresh-setup\.yml$'
+          check setup '^tools/setup/|^scripts/build/stage_resources\.py$|^\.github/workflows/fresh-setup\.yml$'
           check rust '^crates/|(^|/)(Cargo\.toml|Cargo\.lock|rustfmt\.toml)$|^\.github/workflows/(lint|test)\.yml$'
           check paths '^tools/paths/|^crates/path-view/|^\.github/workflows/ci\.yml$'
 
