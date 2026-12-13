@@ -1,6 +1,6 @@
 # Änderungsprotokoll
 
-## Unreleased
+## 0.11.1
 
 * **Einrichtung unter openSUSE und anderen Linux-Systemen, die Zertifikate woanders als Ubuntu ablegen:** das AppImage
   lädt die Modelle herunter; vorher brach jeder Download mit `FileNotFoundError` ab.

@@ -1,6 +1,6 @@
 # Catatan perubahan
 
-## Unreleased
+## 0.11.1
 
 * **Penyiapan di openSUSE dan sistem Linux lain yang menyimpan sertifikat di tempat yang berbeda dari Ubuntu:** AppImage
   mengunduh model; sebelumnya setiap unduhan gagal dengan `FileNotFoundError`.

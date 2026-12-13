@@ -1,6 +1,6 @@
 # Lista zmian
 
-## Unreleased
+## 0.11.1
 
 * **Instalacja w openSUSE i innych systemach Linux, które trzymają certyfikaty gdzie indziej niż Ubuntu:** AppImage
   pobiera modele; wcześniej każde pobieranie kończyło się błędem `FileNotFoundError`.

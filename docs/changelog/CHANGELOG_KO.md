@@ -1,6 +1,6 @@
 # 변경 내역
 
-## Unreleased
+## 0.11.1
 
 * **openSUSE 등 인증서 위치가 Ubuntu와 다른 Linux에서의 설치:** AppImage에서 모델을 내려받을 수 있습니다. 이전에는 모든 다운로드가 `FileNotFoundError`로 실패했습니다.
 * **로컬 API와 MCP가 다시 앱과 같은 수준으로:** 오류가 `reason`(예: `loading`, `path.denied`)을 알려 주고, `/docs`의 API 설명이 AMD와 Intel 그래픽 카드, 모든 구성 요소, 책을 이어서 읽을 때 쓰는 설정을 다루며, AI 어시스턴트가 엔진의 모든 메서드를 알 수 있습니다.

@@ -1,6 +1,6 @@
 # Journal des modifications
 
-## Unreleased
+## 0.11.1
 
 * **Installation sur openSUSE et les autres systèmes Linux qui rangent les certificats ailleurs qu'Ubuntu :** l'AppImage
   télécharge les modèles ; avant, chaque téléchargement échouait avec `FileNotFoundError`.

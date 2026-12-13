@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.11.1
 
 * **Setup on openSUSE and other Linux systems that keep certificates elsewhere than Ubuntu:** the AppImage downloads the
   models; before, each download failed with `FileNotFoundError`.

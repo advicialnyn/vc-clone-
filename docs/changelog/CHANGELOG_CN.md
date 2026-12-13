@@ -1,6 +1,6 @@
 # 更新日志
 
-## Unreleased
+## 0.11.1
 
 * **在 openSUSE 及其他证书存放位置与 Ubuntu 不同的 Linux 系统上安装:** AppImage 现在可以下载模型；此前每次下载都会因 `FileNotFoundError` 失败。
 * **本地 API 和 MCP 重新与应用保持一致:** 错误会给出 `reason`（例如 `loading` 或 `path.denied`），`/docs` 上的 API 说明涵盖 AMD 和 Intel 显卡、所有组件以及继续朗读书籍所用的设置，AI 助手也能了解引擎的每个方法。

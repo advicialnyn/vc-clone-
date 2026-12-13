@@ -44,7 +44,7 @@
 
 name = "mimvox"
 product-name = "Mimvox"
-version = "0.11.0" # keep equal to crates/desktop/Cargo.toml (the build scripts check it)
+version = "0.11.1" # keep equal to crates/desktop/Cargo.toml (the build scripts check it)
 identifier = "io.github.tarpetos.mimvox"
 description = "Clone your own voice and speak any text with it"
 long-description = """\

@@ -1,6 +1,6 @@
 # Değişiklik günlüğü
 
-## Unreleased
+## 0.11.1
 
 * **openSUSE ve sertifikaları Ubuntu'dan farklı yerde tutan diğer Linux sistemlerinde kurulum:** AppImage modelleri
   indirir; önceden her indirme `FileNotFoundError` ile başarısız oluyordu.

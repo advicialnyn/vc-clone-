@@ -1,6 +1,6 @@
 # Registro de alterações
 
-## Unreleased
+## 0.11.1
 
 * **Instalação no openSUSE e em outros sistemas Linux que guardam os certificados em um lugar diferente do Ubuntu:** o
   AppImage baixa os modelos; antes, cada download falhava com `FileNotFoundError`.
