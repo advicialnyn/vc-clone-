@@ -36,8 +36,9 @@ Touched: `src/window/titlebar.rs`, `src/window/titlebar/caption.rs`, `src/window
 ### Patch 2: no white flash when the window closes (Windows)
 
 Hiding a window that presents through a flip-model swap chain lets DWM play its hide animation on a stale or white
-copy of the window, so closing the app flashed white. `Win::hide` (`src/window/surface/win.rs`) hides it with upstream's
-`hide_now`, which turns the animation off first.
+copy of the window, so closing the app flashed white. `Win::hide` (`src/window/surface/win.rs`) cloaks the window while
+it hides (`Cloak::hide_quietly`, `src/platform/win32/cloak.rs`). Upstream's `hide_now` is not enough: after it a
+maximized window came back for one frame in 6 of 9 closes.
 
 ### Patch 3: motion on a fast display draws about 60 frames a second (Windows, Linux)
 

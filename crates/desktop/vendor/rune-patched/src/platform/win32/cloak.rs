@@ -209,6 +209,15 @@ impl Cloak {
     /// Uncloaks a window that hid, without activating it.
     pub(crate) fn hidden(&self, window: &winit::window::Window) { self.apply(window, CloakEvent::Hidden); }
 
+    /// PATCH: hides the window cloaked, so nothing of it is on screen while DWM animates the hide.
+    pub(crate) fn hide_quietly(&self, window: &winit::window::Window) {
+        let cloaked = set_cloaked(window, true);
+        window.set_visible(false);
+        if cloaked { set_cloaked(window, false); }
+        // Hidden before its frame: the next show cloaks it again.
+        self.hidden(window);
+    }
+
     /// Uncloaks once `now` is past the deadline. When `concealed` is true, transitions to
     /// `Lifted` without clearing `DWMWA_CLOAK` or activating.
     pub(crate) fn lift_if_due(&self, window: &winit::window::Window, now: Instant, concealed: bool) {

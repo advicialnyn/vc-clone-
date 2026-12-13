@@ -365,11 +365,9 @@ impl Win {
         self.native.x11_pending_show.set(None);
         // PATCH: no hide animation over a stale swap chain.
         #[cfg(target_os = "windows")]
-        crate::platform::win32::hide_now(&self.window);
+        self.native.cloak.hide_quietly(&self.window);
+        #[cfg(not(target_os = "windows"))]
         self.window.set_visible(false);
-        // Hidden before its frame: the next show cloaks it again.
-        #[cfg(target_os = "windows")]
-        self.native.cloak.hidden(&self.window);
     }
 
     /// Its last frame is on screen and nothing has asked for another since.
