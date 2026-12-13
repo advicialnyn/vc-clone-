@@ -1,5 +1,12 @@
 # Journal des modifications
 
+## Unreleased
+
+* **Les onglets changent aussitôt :** passer entre Voix, Parler, Montage et Créer ne se fait plus en fondu, ce qui était
+  lent et saccadé sur un écran 4K.
+* **Suppression sans à-coup :** après la suppression d'une voix ou d'une prise dans Créer, le reste de la liste glisse à
+  sa place et la voix suivante de la liste devient active. Les boutons de lecture des prises ont un contour.
+
 ## 0.11.1
 
 * **Installation sur openSUSE et les autres systèmes Linux qui rangent les certificats ailleurs qu'Ubuntu :** l'AppImage

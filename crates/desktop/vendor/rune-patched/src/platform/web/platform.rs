@@ -4,22 +4,17 @@ use wasm_bindgen::prelude::*;
 extern "C" {
     #[wasm_bindgen(js_name = writeClipboard)]
     pub(crate) fn write_clipboard(text: &str, html: &str, png: &[u8]) -> js_sys::Promise;
+    #[wasm_bindgen(js_name = writeClipboardImage)]
+    pub(crate) fn write_clipboard_image(extract: &js_sys::Function, check_outcome: &js_sys::Function, max_bytes: u32) -> js_sys::Promise;
     #[wasm_bindgen(js_name = readClipboard)]
     pub(crate) fn read_clipboard(rich: bool, image: bool, max_image: u32) -> js_sys::Promise;
     #[wasm_bindgen(catch, js_name = openLink)]
-    pub(crate) fn open_link(url: &str) -> Result<(), JsValue>;
+    pub(crate) fn open_link(url: &str) -> Result<bool, JsValue>;
     /// `[absolute href, on this page's origin]`.
     #[wasm_bindgen(catch, js_name = resolveLink)]
     pub(crate) fn resolve_link(url: &str) -> Result<js_sys::Array, JsValue>;
     #[wasm_bindgen(catch, js_name = assignLink)]
     pub(crate) fn assign_link(href: &str) -> Result<(), JsValue>;
-    /// Resolves to `[width, height, Uint8Array]`: straight sRGB RGBA, or `[0, 0, svg bytes]`.
-    #[wasm_bindgen(js_name = fetchImage)]
-    pub(crate) fn fetch_image(url: &str, max_side: u32) -> js_sys::Promise;
-    /// Resolves to `[width, height, Uint8Array]`, straight sRGB RGBA the browser decoded from
-    /// encoded image bytes (JPEG, WebP, AVIF, GIF's first frame).
-    #[wasm_bindgen(js_name = decodeImage)]
-    pub(crate) fn decode_image(bytes: &[u8], max_side: u32) -> js_sys::Promise;
     /// Resolves to the `Uint8Array` body of `url`, relative to the page.
     #[wasm_bindgen(js_name = fetchBytes)]
     pub(crate) fn fetch_bytes(url: &str) -> js_sys::Promise;
@@ -33,18 +28,19 @@ extern "C" {
     /// Sets the canvas's CSS `cursor`, or clears it when `css` is empty.
     #[wasm_bindgen(js_name = setCursor)]
     pub(crate) fn set_cursor(canvas: &web_sys::HtmlCanvasElement, css: &str);
-    /// `navigator.userAgentData.platform` or `navigator.platform`; `None` without a navigator.
-    #[wasm_bindgen(js_name = browserPlatform)]
-    fn browser_platform_name() -> Option<String>;
-    #[wasm_bindgen(js_name = touchPoints)]
-    fn touch_points() -> u32;
-    /// Resolves in a later task, letting the browser draw and handle input in between.
-    #[wasm_bindgen(js_name = nextTask)]
-    pub(crate) fn next_task() -> js_sys::Promise;
+    /// Styles an inline `App::canvas_id` canvas to its parent's width and (when `fit_height` is
+    /// false and CSS gave the canvas no height) `spec_height` from `AppSpec::size`.
+    #[wasm_bindgen(js_name = styleInlineCanvas)]
+    pub(super) fn style_inline_canvas(canvas: &web_sys::HtmlCanvasElement, spec_height: f32, fit_height: bool);
+    #[wasm_bindgen(js_name = nextIdle)]
+    pub(crate) fn next_idle(timeout: u32) -> js_sys::Promise;
     pub(super) fn viewport(canvas: &web_sys::HtmlCanvasElement, callback: &js_sys::Function, embedded: bool) -> js_sys::Function;
-}
-
-/// The browser's platform name and its touch points, as `FontSmoothing`'s web default reads them.
-pub(crate) fn browser_platform() -> Option<(String, u32)> {
-    Some((browser_platform_name()?, touch_points()))
+    #[wasm_bindgen(js_name = preferredLanguages)]
+    pub(crate) fn preferred_languages() -> js_sys::Array;
+    #[wasm_bindgen(catch, js_name = printPdf)]
+    pub(crate) fn print_pdf(bytes: &[u8], title: &str) -> Result<bool, JsValue>;
+    #[wasm_bindgen(catch, js_name = printHtml)]
+    pub(crate) fn print_html(html: &str) -> Result<bool, JsValue>;
+    #[wasm_bindgen(catch, js_name = printRgbaPages)]
+    pub(crate) fn print_rgba_pages(dims: &js_sys::Uint32Array, buffers: &js_sys::Array, css: &str, title: &str) -> Result<bool, JsValue>;
 }

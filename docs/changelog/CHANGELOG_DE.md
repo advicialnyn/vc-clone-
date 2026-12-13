@@ -1,5 +1,12 @@
 # Änderungsprotokoll
 
+## Unreleased
+
+* **Tabs wechseln sofort:** der Wechsel zwischen Stimme, Sprechen, Bearbeitung und Gestaltung wird nicht mehr
+  überblendet; das war auf einem 4K-Bildschirm langsam und ruckelig.
+* **Löschen ohne Sprung:** nach dem Löschen einer Stimme oder eines Takes in Gestaltung gleitet der Rest der Liste an
+  seinen Platz, und die nächste Stimme der Liste wird aktiv. Die Wiedergabetasten der Takes haben einen Rand.
+
 ## 0.11.1
 
 * **Einrichtung unter openSUSE und anderen Linux-Systemen, die Zertifikate woanders als Ubuntu ablegen:** das AppImage

@@ -126,9 +126,11 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
                 }
                 (Tag::Rename, Ok(_)) => shell::refresh_voices(s),
                 (Tag::Delete(id), Ok(_)) => {
+                    let next = neighbour(&s.shell.voices, &id);
                     s.shell.voices.retain(|v| v.id != id);
+                    s.shell.slide = true;
                     if s.shell.active_voice.as_deref() == Some(id.as_str()) {
-                        s.shell.active_voice = s.shell.voices.first().map(|v| v.id.clone());
+                        s.shell.active_voice = next;
                         crate::ui::onboarding::save_active_voice(s.shell.active_voice.as_deref());
                     }
                     shell::refresh_voices(s);
@@ -146,6 +148,14 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
         }
         _ => {}
     }
+}
+
+/// The voice whose card takes the place of `id`'s on screen.
+fn neighbour(voices: &[VoiceInfo], id: &str) -> Option<String> {
+    let (own, book) = shell::by_kind(voices);
+    let shown: Vec<&VoiceInfo> = own.into_iter().chain(book).collect();
+    let at = shown.iter().position(|v| v.id == id)?;
+    shown.get(at + 1).or_else(|| shown.get(at.checked_sub(1)?)).map(|v| v.id.clone())
 }
 
 fn create(s: &mut AppState) {
@@ -683,5 +693,24 @@ pub(crate) mod kit {
             .child(mark.mt(1.0))
             .child(text(label.to_string()).font(ty::BODY).color(p.text).wrap().grow(1.0).min_w(0.0));
         if enabled { b.focusable(true).on_press(on_toggle) } else { b.disabled(true).opacity(0.5) }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_next_card_on_screen_takes_over() {
+        let v = |id: &str, book: Option<&str>| VoiceInfo {
+            id: id.into(),
+            book: book.map(Into::into),
+            ..Default::default()
+        };
+        let voices = [v("a", None), v("x", Some("Book")), v("b", None)];
+        for (gone, next) in [("a", Some("b")), ("b", Some("x")), ("x", Some("b")), ("?", None)] {
+            assert_eq!(neighbour(&voices, gone).as_deref(), next, "{gone}");
+        }
+        assert_eq!(neighbour(&voices[..1], "a"), None);
     }
 }

@@ -1,5 +1,12 @@
 # Lista zmian
 
+## Unreleased
+
+* **Karty przełączają się od razu:** przejście między Głos, Mowa, Montaż i Tworzenie nie używa już przenikania, które na
+  ekranie 4K było powolne i szarpane.
+* **Usuwanie bez przeskoku:** po usunięciu głosu albo ujęcia w karcie Tworzenie reszta listy przesuwa się na swoje
+  miejsce, a aktywny staje się następny głos z listy. Przyciski odtwarzania ujęć mają obrys.
+
 ## 0.11.1
 
 * **Instalacja w openSUSE i innych systemach Linux, które trzymają certyfikaty gdzie indziej niż Ubuntu:** AppImage

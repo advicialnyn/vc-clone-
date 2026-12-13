@@ -1,9 +1,10 @@
 //! Whether interaction timing runs, read once from the environment, and where it sends.
 //!
-//! On when `RUNE_PERF=1`, or when `OTEL_EXPORTER_OTLP_ENDPOINT` names a loopback address (a
-//! developer's local collector). `RUNE_PERF=0` turns it off over either. A headless run turns on
-//! only for `RUNE_PERF=1`, so agents' snapshots and tests don't send. Shipped builds on a user's
-//! Mac have neither variable: every check is one load of a cached byte.
+//! On when `RUNE_PERF=1`, or (in debug builds and release builds with Rune's `tooling` feature)
+//! when `OTEL_EXPORTER_OTLP_ENDPOINT` names a loopback address (a developer's local collector).
+//! `RUNE_PERF=0` turns it off over either. A headless run turns on only for `RUNE_PERF=1`, so
+//! agents' snapshots and tests don't send. Release builds without `tooling` ignore an ambient
+//! `OTEL_EXPORTER_OTLP_ENDPOINT` unless `RUNE_PERF=1` is set.
 
 use std::net::SocketAddr;
 use std::sync::atomic::{AtomicU8, Ordering};
@@ -19,37 +20,87 @@ const ON: u8 = 2;
 static STATE: AtomicU8 = AtomicU8::new(UNKNOWN);
 static ENDPOINT: OnceLock<Option<SocketAddr>> = OnceLock::new();
 
+#[cfg(not(target_arch = "wasm32"))]
+thread_local! {
+    static SCOPED_HEADLESS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Keeps a scoped headless `try_run*` from latching the process-wide timing gate `STATE`.
+#[cfg_attr(any(target_arch = "wasm32", not(any(feature = "tooling", debug_assertions))), allow(dead_code))]
+#[must_use = "hold the guard for the duration of the scoped headless run"]
+pub(crate) struct HeadlessGateGuard {
+    #[cfg(not(target_arch = "wasm32"))]
+    prev: bool,
+}
+
+#[cfg_attr(any(target_arch = "wasm32", not(any(feature = "tooling", debug_assertions))), allow(dead_code))]
+impl HeadlessGateGuard {
+    pub(crate) fn enter() -> Self {
+        #[cfg(not(target_arch = "wasm32"))]
+        { Self { prev: SCOPED_HEADLESS.with(|slot| slot.replace(true)) } }
+        #[cfg(target_arch = "wasm32")]
+        { Self {} }
+    }
+}
+
+impl Drop for HeadlessGateGuard {
+    fn drop(&mut self) {
+        #[cfg(not(target_arch = "wasm32"))]
+        SCOPED_HEADLESS.with(|slot| slot.set(self.prev));
+    }
+}
+
 #[inline(always)]
 pub(crate) fn on() -> bool {
-    #[cfg(test)]
+    #[cfg(target_arch = "wasm32")]
+    return false;
+    #[cfg(all(not(target_arch = "wasm32"), test))]
     return FORCED.get();
-    #[cfg(not(test))]
-    match STATE.load(Ordering::Relaxed) {
-        ON => true,
-        OFF => false,
-        _ => decide(false),
+    #[cfg(all(not(target_arch = "wasm32"), not(test)))]
+    {
+        if SCOPED_HEADLESS.with(std::cell::Cell::get) {
+            return rune_core::env::var("RUNE_PERF").as_deref().map(str::trim) == Some("1");
+        }
+        match STATE.load(Ordering::Relaxed) {
+            ON => true,
+            OFF => false,
+            _ => decide(false),
+        }
     }
 }
 
 /// A headless run: on only for an explicit `RUNE_PERF=1`.
-pub(crate) fn headless() { decide(true); }
+pub(crate) fn headless() {
+    #[cfg(not(target_arch = "wasm32"))]
+    if SCOPED_HEADLESS.with(std::cell::Cell::get) {
+        if rune_core::env::var("RUNE_PERF").as_deref().map(str::trim) == Some("1") {
+            let otel = rune_core::env::var("OTEL_EXPORTER_OTLP_ENDPOINT");
+            ENDPOINT.set(endpoint(otel.as_deref())).ok();
+        }
+        return;
+    }
+    decide(true);
+}
 
 #[cold]
 fn decide(headless: bool) -> bool {
-    let perf = std::env::var("RUNE_PERF").ok();
-    let otel = std::env::var("OTEL_EXPORTER_OTLP_ENDPOINT").ok();
-    let on = !cfg!(test) && !cfg!(target_arch = "wasm32") && wanted(perf.as_deref(), otel.as_deref(), headless);
-    if on { let _ = ENDPOINT.set(endpoint(otel.as_deref())); }
+    let perf = rune_core::env::var("RUNE_PERF");
+    let ambient = crate::tooling::dev_tooling_enabled();
+    let otel = (ambient || perf.as_deref().map(str::trim) == Some("1"))
+        .then(|| rune_core::env::var("OTEL_EXPORTER_OTLP_ENDPOINT"))
+        .flatten();
+    let on = !cfg!(test) && !cfg!(target_arch = "wasm32") && wanted(perf.as_deref(), otel.as_deref(), headless, ambient);
+    if on { ENDPOINT.set(endpoint(otel.as_deref())).ok(); }
     STATE.store(if on { ON } else { OFF }, Ordering::Relaxed);
     on
 }
 
 /// Whether the settings turn timing on.
-pub(crate) fn wanted(perf: Option<&str>, otel: Option<&str>, headless: bool) -> bool {
+pub(crate) fn wanted(perf: Option<&str>, otel: Option<&str>, headless: bool, ambient_otel: bool) -> bool {
     match perf.map(str::trim) {
         Some("0") => false,
         Some("1") => true,
-        _ => !headless && otel.and_then(loopback).is_some(),
+        _ => ambient_otel && !headless && otel.and_then(loopback).is_some(),
     }
 }
 
@@ -67,6 +118,7 @@ pub(crate) fn loopback(setting: &str) -> Option<SocketAddr> {
 }
 
 /// The collector, once timing is on.
+#[cfg(not(target_arch = "wasm32"))]
 pub(crate) fn collector() -> Option<SocketAddr> { ENDPOINT.get().copied().flatten() }
 
 #[cfg(test)]

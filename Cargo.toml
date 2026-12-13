@@ -21,10 +21,21 @@ lto = false
 codegen-units = 16
 incremental = true
 
-# Rune with a small patch for the caption buttons (see crates/desktop/vendor/README.md): remove once upstream has an
-# equivalent.
+# Rune with a few patches, see crates/desktop/vendor/README.md.
 [patch."https://github.com/anomalyco/rune"]
 rune = { path = "crates/desktop/vendor/rune-patched" }
+
+# Rune needs its own forks of these, from the same revision.
+[patch.crates-io]
+wgpu-hal = { git = "https://github.com/anomalyco/rune", rev = "2c23e0a197e7024dfa247111e3a484e9d9e5d1bb" }
+naga = { git = "https://github.com/anomalyco/rune", rev = "2c23e0a197e7024dfa247111e3a484e9d9e5d1bb" }
+winit = { git = "https://github.com/anomalyco/rune", rev = "2c23e0a197e7024dfa247111e3a484e9d9e5d1bb" }
+sctk-adwaita = { git = "https://github.com/anomalyco/rune", rev = "2c23e0a197e7024dfa247111e3a484e9d9e5d1bb" }
+parley_engine = { git = "https://github.com/anomalyco/rune", rev = "2c23e0a197e7024dfa247111e3a484e9d9e5d1bb" }
+accesskit_windows = { git = "https://github.com/anomalyco/rune", rev = "2c23e0a197e7024dfa247111e3a484e9d9e5d1bb" }
+accesskit_atspi_common = { git = "https://github.com/anomalyco/rune", rev = "2c23e0a197e7024dfa247111e3a484e9d9e5d1bb" }
+accesskit_unix = { git = "https://github.com/anomalyco/rune", rev = "2c23e0a197e7024dfa247111e3a484e9d9e5d1bb" }
+accesskit_macos = { git = "https://github.com/anomalyco/rune", rev = "2c23e0a197e7024dfa247111e3a484e9d9e5d1bb" }
 
 [profile.dev.package."*"]
 opt-level = 2

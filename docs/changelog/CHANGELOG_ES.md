@@ -1,5 +1,12 @@
 # Registro de cambios
 
+## Unreleased
+
+* **Las pestañas cambian al instante:** pasar entre Voz, Hablar, Editar y Diseñar ya no usa un fundido, que era lento y
+  brusco en una pantalla 4K.
+* **Borrar sin saltos:** después de borrar una voz o una toma en Diseñar, el resto de la lista se desliza a su sitio y
+  la siguiente voz de la lista pasa a ser la activa. Los botones de reproducción de las tomas tienen un contorno.
+
 ## 0.11.1
 
 * **Instalación en openSUSE y otros sistemas Linux que guardan los certificados en un lugar distinto al de Ubuntu:** la

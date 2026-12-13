@@ -16,7 +16,7 @@ use std::path::{Path, PathBuf};
 use parley::PositionedLayoutItem;
 
 use crate::color::{hex, srgb_encode};
-use crate::render::{Gpu, NO_CLIP, OFFSCREEN_FORMAT, Offscreen, Renderer};
+use crate::render::{Gpu, NO_CLIP, OFFSCREEN_FORMAT, OFFSCREEN_FORMAT_LINEAR, Offscreen, Renderer};
 use crate::text::{FontSmoothing, GlyphQuad, TextSystem};
 use crate::tok::{Family, TextStyle};
 
@@ -216,13 +216,13 @@ pub fn font_paths() -> [PathBuf; 2] {
 /// The system font file Rune loads for "System Font", when this machine has one.
 pub fn system_font_path() -> Option<PathBuf> {
     if !cfg!(target_os = "macos") { return None; }
-    super::system_font_files(&["sfnsttf"]).into_iter().next()
+    crate::text::fonts::system_fonts::system_font_files(&["sfnsttf"]).into_iter().next()
 }
 
 /// The SF Mono file `Family::SystemMono` loads, when this machine has one.
 pub fn system_mono_path() -> Option<PathBuf> {
     if !cfg!(target_os = "macos") { return None; }
-    super::system_font_files(&["sfnsmono"]).into_iter().find(|p| !p.to_string_lossy().to_lowercase().contains("italic"))
+    crate::text::fonts::system_fonts::system_font_files(&["sfnsmono"]).into_iter().find(|p| !p.to_string_lossy().to_lowercase().contains("italic"))
 }
 
 fn text_system() -> Result<TextSystem, String> {
@@ -330,7 +330,7 @@ pub fn layout_digest(set: Set, scale: f32) -> Result<String, String> {
 pub fn layout_file(set: Set) -> Result<String, String> {
     let mut out = String::new();
     for scale in SCALES {
-        let _ = writeln!(out, "{scale}x {}", layout_digest(set, scale)?);
+        writeln!(out, "{scale}x {}", layout_digest(set, scale)?).ok();
     }
     Ok(out)
 }
@@ -368,7 +368,7 @@ impl Image {
     }
 
     pub fn write_png(&self, path: &Path) -> std::io::Result<()> {
-        let rgba: Vec<u8> = self.rgb.chunks_exact(3).flat_map(|p| [p[0], p[1], p[2], 255]).collect();
+        let rgba: Vec<u8> = self.rgb.as_chunks::<3>().0.iter().flat_map(|p| [p[0], p[1], p[2], 255]).collect();
         crate::render::write_png(path, self.width, self.height, &rgba)
     }
 
@@ -380,7 +380,7 @@ impl Image {
         enc.set_depth(png::BitDepth::Eight);
         enc.set_compression(png::Compression::High);
         enc.set_filter(png::Filter::Adaptive);
-        let green: Vec<u8> = self.rgb.chunks_exact(3).map(|p| p[1]).collect();
+        let green: Vec<u8> = self.rgb.as_chunks::<3>().0.iter().map(|p| p[1]).collect();
         enc.write_header().and_then(|mut w| w.write_image_data(&green)).map_err(|e| e.to_string())
     }
 }
@@ -396,7 +396,9 @@ pub struct Harness {
 
 impl Harness {
     pub fn new() -> Result<Harness, String> {
-        Ok(Harness { gpu: Gpu::try_new(Gpu::instance(), None)?, text: text_system()?, renderer: None })
+        let mut text = text_system()?;
+        text.set_respect_user_font_smoothing(false);
+        Ok(Harness { gpu: Gpu::try_new(Gpu::instance(), None)?, text, renderer: None })
     }
 
     /// `cases` in `pair`'s colours on a `size` (points) canvas at `scale`.
@@ -414,7 +416,7 @@ impl Harness {
         // The coverage exponent a window's paint applies, so the sheets are what an app draws.
         let exponent = self.text.coverage_exponent(fill);
         let instances: Vec<_> = quads.iter().map(|q| { let mut g = crate::runtime::glyph(q, fill, NO_CLIP, [0.0; 4]); g.params[3] = exponent; g }).collect();
-        let format = if srgb_blend { OFFSCREEN_FORMAT.remove_srgb_suffix() } else { OFFSCREEN_FORMAT };
+        let format = if srgb_blend { OFFSCREEN_FORMAT } else { OFFSCREEN_FORMAT_LINEAR };
         let renderer = self.renderer.get_or_insert_with(|| Renderer::new(&self.gpu.device, format));
         renderer.set_format(&self.gpu.device, format);
         renderer.set_srgb_blend(srgb_blend);
@@ -426,7 +428,7 @@ impl Harness {
         target.copy(&mut encoder);
         renderer.submit(&self.gpu.queue, encoder);
         let rgba = target.read(&self.gpu.device);
-        Image { width: w, height: h, rgb: rgba.chunks_exact(4).flat_map(|p| [p[0], p[1], p[2]]).collect() }
+        Image { width: w, height: h, rgb: rgba.as_chunks::<4>().0.iter().flat_map(|p| [p[0], p[1], p[2]]).collect() }
     }
 }
 
@@ -566,7 +568,7 @@ pub fn run(o: Options, mut keep: impl FnMut(Pair, f32, &Image, &Image)) -> Resul
 }
 
 fn line(out: &mut String, label: &str, s: &Stats) {
-    let _ = writeln!(
+    writeln!(
         out,
         "{label:<28} {:>7.2}% {:>7.2}% {:>4} {:>8.3} {:>7.3}",
         100.0 * s.differing_share(),
@@ -574,7 +576,7 @@ fn line(out: &mut String, label: &str, s: &Stats) {
         s.max,
         s.meanabs(),
         s.ink_ratio()
-    );
+    ).ok();
 }
 
 /// The paragraph's stats for `pair` at `scale`, the report's headline numbers.
@@ -597,17 +599,17 @@ const HEAD: &str = "case                           differ       >8  max  meanabs
 pub fn table(o: &Options, rows: &[Row]) -> String {
     let mut out = String::new();
     let against = match o.reference() { Reference::Smoothed => "smoothing on", Reference::Unsmoothed => "smoothing off" };
-    let _ = writeln!(out, "{}: Rune {:?} ({} blending) vs CoreText with {against}", o.set.name(), o.smoothing(), if o.srgb_blend() { "sRGB" } else { "linear" });
+    writeln!(out, "{}: Rune {:?} ({} blending) vs CoreText with {against}", o.set.name(), o.smoothing(), if o.srgb_blend() { "sRGB" } else { "linear" }).ok();
     for scale in SCALES {
         for pair in o.reference().pairs() {
-            let _ = writeln!(out, "\n{} ({} on {}), {scale}x", pair.name, pair.fg, pair.bg);
+            writeln!(out, "\n{} ({} on {}), {scale}x", pair.name, pair.fg, pair.bg).ok();
             out += HEAD;
             for r in rows.iter().filter(|r| r.pair.name == pair.name && r.scale == scale) {
                 line(&mut out, &r.case.name, &r.stats);
             }
         }
     }
-    let _ = writeln!(out, "\nsummary: paragraph (report band) and all sample rows pooled");
+    writeln!(out, "\nsummary: paragraph (report band) and all sample rows pooled").ok();
     out += HEAD;
     for scale in SCALES.iter().rev() {
         for pair in o.reference().pairs() {
@@ -649,7 +651,7 @@ pub fn compare_shot(shot: &Image, pair: Pair, smoothing: FontSmoothing, srgb_ble
 pub fn heatmap(rune: &Image, reference: &Image) -> Image {
     let (paper_rune, paper_ref) = (rune.px(0, 0)[1] as i32, reference.px(0, 0)[1] as i32);
     let mut rgb = Vec::with_capacity(rune.rgb.len());
-    for (a, b) in rune.rgb.chunks_exact(3).zip(reference.rgb.chunks_exact(3)) {
+    for (a, b) in rune.rgb.as_chunks::<3>().0.iter().zip(reference.rgb.as_chunks::<3>().0.iter()) {
         let (ia, ib) = ((a[1] as i32 - paper_rune).abs(), (b[1] as i32 - paper_ref).abs());
         let k = ((ib - ia).abs() * 4).min(255) as u8;
         rgb.extend_from_slice(&if a[1] == b[1] {

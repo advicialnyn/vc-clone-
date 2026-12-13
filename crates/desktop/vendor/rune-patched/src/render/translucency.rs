@@ -12,7 +12,13 @@
 /// The alpha mode that composites translucent pixels on `surface` through `adapter`, if any.
 pub(crate) fn mode(surface: &wgpu::Surface<'_>, adapter: &wgpu::Adapter) -> Option<wgpu::CompositeAlphaMode> {
     if cfg!(target_os = "windows") && adapter.get_info().backend != wgpu::Backend::Dx12 { return None; }
-    let caps = surface.get_capabilities(adapter);
+    mode_of(&surface.get_capabilities(adapter), adapter)
+}
+
+/// `mode`, for a surface whose capabilities through `adapter` (`caps`) the caller already asked
+/// for: asking is a round of calls into the driver, and on Wayland into the compositor.
+pub(crate) fn mode_of(caps: &wgpu::SurfaceCapabilities, adapter: &wgpu::Adapter) -> Option<wgpu::CompositeAlphaMode> {
+    if cfg!(target_os = "windows") && adapter.get_info().backend != wgpu::Backend::Dx12 { return None; }
     [wgpu::CompositeAlphaMode::PreMultiplied, wgpu::CompositeAlphaMode::PostMultiplied, wgpu::CompositeAlphaMode::Inherit]
         .into_iter()
         .find(|mode| caps.alpha_modes.contains(mode))
@@ -42,7 +48,7 @@ pub(crate) fn prefer(instance: &wgpu::Instance, surface: &wgpu::Surface<'_>, pic
     if mode(surface, &pick.adapter).is_some() {
         return pick.adapter.clone();
     }
-    let mut able: Vec<_> = pollster::block_on(instance.enumerate_adapters(wgpu::Backends::all()))
+    let mut able: Vec<_> = pollster::block_on(instance.enumerate_adapters(enumerate_backends()))
         .into_iter()
         .filter(|candidate| {
             let info = candidate.get_info();
@@ -55,6 +61,13 @@ pub(crate) fn prefer(instance: &wgpu::Instance, surface: &wgpu::Surface<'_>, pic
         (!pick.on_compositor_device(&info), crate::gpu::pick::power_rank(info.device_type))
     });
     able.into_iter().next().unwrap_or_else(|| pick.adapter.clone())
+}
+
+/// Backends [`prefer`] enumerates when searching for a translucent-capable adapter: DX12 alone
+/// on Windows (the only backend that composites DirectComposition alpha), all backends elsewhere.
+#[cfg(not(target_arch = "wasm32"))]
+const fn enumerate_backends() -> wgpu::Backends {
+    crate::render::Gpu::default_backends()
 }
 
 /// Whether an adapter of type `candidate` may draw a translucent surface in place of `pick`'s:
@@ -78,5 +91,20 @@ mod tests {
         }
         assert!(takes_over(DiscreteGpu, IntegratedGpu));
         assert!(takes_over(Cpu, Cpu));
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn prefer_enumerates_only_default_backends() {
+        let backends = super::enumerate_backends();
+        assert_eq!(backends, crate::render::Gpu::default_backends());
+        #[cfg(target_os = "windows")]
+        {
+            assert_eq!(backends, wgpu::Backends::DX12);
+            assert!(!backends.contains(wgpu::Backends::VULKAN));
+            assert!(!backends.contains(wgpu::Backends::GL));
+        }
+        #[cfg(not(target_os = "windows"))]
+        assert_eq!(backends, wgpu::Backends::all());
     }
 }

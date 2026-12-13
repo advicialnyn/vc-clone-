@@ -7,7 +7,7 @@ use super::*;
 /// The filter field's row: the field and the gap under it.
 const FIELD: f32 = 32.0;
 
-impl<S: 'static> Live<S> {
+impl LiveCore {
     pub(super) fn sidebar(&self, t: Theme, dark: bool, accent: Color, inset: f32, sidebar_w: f32, height: f32) -> El {
         let back = row().key("playground-back").h(CONTROL).pl(4.0).pr(8.0).gap(2.0).center_y().radius(radius::SM)
             .hover(t.hover).press(t.press)
@@ -76,7 +76,7 @@ impl<S: 'static> Live<S> {
             .child(text(name).font(type_::BODY).color(if on || i == self.selected { t.text } else { t.text_secondary }).truncate())
             .children(mark.into_iter().flatten())
             .role("button").label(name)
-            .on_press_tx(move |_: &mut Controls, tx: &mut Tx| tx.playground.push(Request::Select(i)))
+            .on_press_tx(move |_: &mut Controls, tx: &mut Tx| tx.cold_mut().playground.push(Request::Select(i)))
     }
 
     /// A group's header, keyed by its first story and depth: a disclosure chevron, its name a
@@ -97,8 +97,8 @@ impl<S: 'static> Live<S> {
             .child(text(self.count_in(group).to_string()).key(Row::header_key(first, depth).replace("group", "count")).font(type_::LABEL).color(tertiary(t)).ml(6.0))
             .role("button").label(if folded { format!("Show {name}") } else { format!("Hide {name}") })
             .on_press_tx(move |_: &mut Controls, tx: &mut Tx| {
-                tx.playground.push(Request::Header(group));
-                tx.playground.push(Request::Fold(group, None));
+                tx.cold_mut().playground.push(Request::Header(group));
+                tx.cold_mut().playground.push(Request::Fold(group, None));
             });
         // Top groups stand apart; the groups inside them sit closer.
         let above = match (top, depth) { (true, _) => 2.0, (_, 0) => 10.0, _ => 4.0 };

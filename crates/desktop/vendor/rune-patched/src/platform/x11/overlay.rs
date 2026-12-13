@@ -1,7 +1,8 @@
 //! X11 input SHAPE regions. The visual surface stays intact; only pointer ownership changes.
+//! An override-redirect window gets no focus from the window manager, so an overlay that may take
+//! keys (`KeyPolicy::OnDemand`) sets the input focus itself.
 
-use x11rb::{connection::Connection, protocol::{shape::{ConnectionExt as _, SK, SO}, xproto::{ConnectionExt as _, ClipOrdering, ConfigureWindowAux, Rectangle, StackMode}}, rust_connection::RustConnection};
-use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
+use x11rb::{connection::Connection, protocol::{shape::{ConnectionExt as _, SK, SO}, xproto::{ConnectionExt as _, ClipOrdering, ConfigureWindowAux, InputFocus, Rectangle, StackMode}}, rust_connection::RustConnection};
 
 thread_local! {
     static SHOWN: std::cell::RefCell<Vec<(u32, crate::OverlayLevel)>> = const { std::cell::RefCell::new(Vec::new()) };
@@ -13,10 +14,12 @@ pub(crate) struct InputWindow {
     visible: std::cell::Cell<bool>,
     follow: std::cell::Cell<bool>,
     input: std::cell::Cell<crate::OverlayInput>,
+    keys: crate::KeyPolicy,
     connection: RustConnection,
     root: u32,
     window: u32,
     last: Option<Vec<Rectangle>>,
+    scratch: Vec<Rectangle>,
 }
 
 impl InputWindow {
@@ -31,23 +34,26 @@ impl InputWindow {
         });
         for level in [crate::OverlayLevel::Status, crate::OverlayLevel::AboveStatus, crate::OverlayLevel::AboveOverlays] {
             for (id, at) in &windows {
-                if *at == level { let _ = self.connection.configure_window(*id, &ConfigureWindowAux::new().stack_mode(StackMode::ABOVE)); }
+                if *at == level { self.connection.configure_window(*id, &ConfigureWindowAux::new().stack_mode(StackMode::ABOVE)).ok(); }
             }
         }
-        let _ = self.connection.flush();
+        self.connection.flush().ok();
     }
     pub fn hide(&self) { self.visible.set(false); self.watch.borrow_mut().take(); SHOWN.with(|shown| shown.borrow_mut().retain(|(id, _)| *id != self.window)); }
-    pub fn new(window: &winit::window::Window, wake: Option<crate::Waker>, input: crate::OverlayInput, follow: bool) -> Option<Self> {
-        let id = match window.window_handle().ok()?.as_raw() {
-            RawWindowHandle::Xlib(w) => u32::try_from(w.window).ok()?,
-            RawWindowHandle::Xcb(w) => w.window.get(),
-            _ => return None,
-        };
+    pub fn new(window: &winit::window::Window, wake: Option<crate::Waker>, input: crate::OverlayInput, follow: bool, keys: crate::KeyPolicy) -> Option<Self> {
+        let (id, _) = super::window_ids(window)?;
         let (connection, screen) = x11rb::connect(None).ok()?;
         let version = connection.shape_query_version().ok()?.reply().ok()?;
         if (version.major_version, version.minor_version) < (1, 1) { return None; }
         let root = connection.setup().roots.get(screen)?.root;
-        Some(Self { connection, root, window: id, last: None, watch: std::cell::RefCell::default(), wake, visible: std::cell::Cell::new(false), follow: std::cell::Cell::new(follow), input: std::cell::Cell::new(input) })
+        Some(Self { connection, root, window: id, last: None, scratch: Vec::new(), watch: std::cell::RefCell::default(), wake, visible: std::cell::Cell::new(false), follow: std::cell::Cell::new(follow), input: std::cell::Cell::new(input), keys })
+    }
+    /// Gives the shown window the keyboard focus, for `request_keys` or a click, as the macOS
+    /// panel takes it. Focus reverts to the root window when it hides, for the window manager to
+    /// hand on. False when its policy takes no keys or the server refused (not yet mapped).
+    pub fn request_keys(&self) -> bool {
+        if !self.visible.get() || !crate::overlay::keys::can_take_keys(self.keys) { return false; }
+        self.connection.set_input_focus(InputFocus::PARENT, self.window, x11rb::CURRENT_TIME).ok().and_then(|r| r.check().ok()).is_some()
     }
     pub fn global_pointer(&self) -> crate::OverlaySupport {
         if self.input.get() != crate::OverlayInput::Regions && !self.follow.get() { return crate::OverlaySupport::Supported; }
@@ -84,37 +90,55 @@ impl InputWindow {
         Some((((desktop.0 - i32::from(p.dst_x)) as f32 / scale, (desktop.1 - i32::from(p.dst_y)) as f32 / scale), desktop))
     }
     pub fn regions(&mut self, rects: &[[f32; 4]], scale: f32) {
-        let rects: Vec<_> = rects.iter().filter_map(|r| {
-            let x = (r[0] * scale).floor().max(0.0).min(i16::MAX as f32) as i16;
-            let y = (r[1] * scale).floor().max(0.0).min(i16::MAX as f32) as i16;
-            let width = ((r[2] * scale).ceil() - f32::from(x)).clamp(0.0, u16::MAX as f32) as u16;
-            let height = ((r[3] * scale).ceil() - f32::from(y)).clamp(0.0, u16::MAX as f32) as u16;
-            (width > 0 && height > 0).then_some(Rectangle { x, y, width, height })
-        }).collect();
-        if self.last.as_ref().is_some_and(|last| last.len() == rects.len() && last.iter().zip(&rects).all(|(a, b)|
-            (a.x, a.y, a.width, a.height) == (b.x, b.y, b.width, b.height))) { return; }
+        let mapped = || rects.iter().filter_map(|r| x11_input_rect(r, scale));
+        if self.last.as_ref().is_some_and(|last| {
+            mapped().map(|r| (r.x, r.y, r.width, r.height)).eq(last.iter().map(|r| (r.x, r.y, r.width, r.height)))
+        }) {
+            return;
+        }
+        self.scratch.clear();
+        self.scratch.extend(mapped());
         // X11 retains its implicit button grab through release even if input shape changes.
-        if self.connection.shape_rectangles(SO::SET, SK::INPUT, ClipOrdering::UNSORTED, self.window, 0, 0, &rects)
+        if self.connection.shape_rectangles(SO::SET, SK::INPUT, ClipOrdering::UNSORTED, self.window, 0, 0, &self.scratch)
             .ok().and_then(|request| request.check().ok()).is_some() {
             // This connection is separate from wgpu's. Wait for the shape to be applied
             // before presenting pixels, rather than racing two independent X11 streams.
-            self.last = Some(rects);
+            std::mem::swap(self.last.get_or_insert_with(Vec::new), &mut self.scratch);
         }
     }
+}
+
+pub(crate) fn x11_input_rect(r: &[f32; 4], scale: f32) -> Option<Rectangle> {
+    if r.iter().any(|v| v.is_nan()) || !scale.is_finite() || scale <= 0.0 { return None; }
+    let x = (r[0] * scale).floor().max(0.0).min(f32::from(i16::MAX)) as i16;
+    let y = (r[1] * scale).floor().max(0.0).min(f32::from(i16::MAX)) as i16;
+    let width = ((r[2] * scale).ceil() - f32::from(x)).clamp(0.0, f32::from(u16::MAX)) as u16;
+    let height = ((r[3] * scale).ceil() - f32::from(y)).clamp(0.0, f32::from(u16::MAX)) as u16;
+    (width > 0 && height > 0).then_some(Rectangle { x, y, width, height })
 }
 
 impl Drop for InputWindow { fn drop(&mut self) { self.hide(); } }
 
 pub(crate) fn pointer_position() -> Option<(i32, i32)> {
-    let (connection, screen) = x11rb::connect(None).ok()?;
-    let root = connection.setup().roots.get(screen)?.root;
-    let p = connection.query_pointer(root).ok()?.reply().ok()?;
-    p.same_screen.then_some((i32::from(p.root_x), i32::from(p.root_y)))
+    super::query::with_connection(|q| {
+        super::query::classify_reply((|| -> Result<_, x11rb::errors::ReplyError> {
+            let p = q.connection.query_pointer(q.root)?.reply()?;
+            Ok(p.same_screen.then_some((i32::from(p.root_x), i32::from(p.root_y))))
+        })())
+    })
 }
 
 pub(crate) fn output_crtc(output: u32) -> Option<u32> {
     use x11rb::protocol::randr::ConnectionExt as _;
-    let (connection, _) = x11rb::connect(None).ok()?;
-    let crtc = connection.randr_get_output_info(output, x11rb::CURRENT_TIME).ok()?.reply().ok()?.crtc;
-    (crtc != 0).then_some(crtc)
+    super::query::with_connection(|q| {
+        super::query::classify_reply((|| -> Result<_, x11rb::errors::ReplyError> {
+            let crtc = q.connection.randr_get_output_info(output, x11rb::CURRENT_TIME)?.reply()?.crtc;
+            Ok((crtc != 0).then_some(crtc))
+        })())
+    })
 }
+
+#[cfg(test)]
+#[path = "overlay_tests.rs"]
+mod tests;
+

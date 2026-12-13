@@ -5,11 +5,11 @@ use super::*;
 #[cfg(debug_assertions)]
 const LIVE_ONLY_CHECK: f64 = 0.25;
 
-impl<S: 'static> Runtime<S> {
+impl RuntimeCore {
     /// Events whose handler called [`Tx::live_only`] and so didn't re-run the view, since the
     /// runtime started.
     pub fn live_only_events(&self) -> u64 {
-        self.live_only_skips
+        self.frame.live_only_skips
     }
 
     /// Whether debug builds check `Tx::live_only` handlers (on by default): a live-only event
@@ -18,7 +18,7 @@ impl<S: 'static> Runtime<S> {
     /// check.
     pub fn check_live_only(&mut self, on: bool) {
         #[cfg(debug_assertions)]
-        { self.live_only_check = on; }
+        { self.frame.live_only_check = on; }
         let _ = on;
     }
 
@@ -27,7 +27,7 @@ impl<S: 'static> Runtime<S> {
     /// Always empty in release builds.
     pub fn live_only_warnings(&self) -> &[String] {
         #[cfg(debug_assertions)]
-        { &self.live_only_warnings }
+        { self.frame.live_only_warnings() }
         #[cfg(not(debug_assertions))]
         { &[] }
     }
@@ -35,25 +35,25 @@ impl<S: 'static> Runtime<S> {
     /// An event whose handler called `Tx::live_only`: false, so it doesn't commit, while this
     /// frame still latches the live values it set. Debug builds check one such event a quarter
     /// second after the last commit by committing anyway (true) and comparing what it built.
-    pub(super) fn skip_view(&mut self, label: impl std::fmt::Display) -> bool {
+    pub(in crate::runtime) fn skip_view(&mut self, label: impl std::fmt::Display) -> bool {
         #[cfg(debug_assertions)]
-        if self.live_only_check && self.clock - self.last_commit_clock >= LIVE_ONLY_CHECK {
-            if self.live_check.is_none() { self.live_check = Some((label.to_string(), self.view_print())); }
-            self.live_checks += 1;
-            self.live_dirty = true;
+        if self.frame.live_only_check && self.clock - self.commit.last_commit_clock() >= LIVE_ONLY_CHECK {
+            if self.frame.live_check.is_none() { self.frame.live_check = Some((label.to_string(), self.view_print())); }
+            self.frame.live_checks += 1;
+            if self.frame.has_live_subscriptions() { self.frame.live.set(); }
             return true;
         }
         let _ = label;
-        self.live_only_skips += 1;
-        self.live_dirty = true;
+        self.frame.live_only_skips += 1;
+        if self.frame.has_live_subscriptions() { self.frame.live.set(); }
         false
     }
 
     /// Whether the commit about to run is a live-only check's, which builds what skipping it
     /// would have left on screen, so virtual lists keep their mounted rows.
-    pub(super) fn checking_live_only(&self) -> bool {
+    pub(in crate::runtime) fn checking_live_only(&self) -> bool {
         #[cfg(debug_assertions)]
-        { self.live_check.is_some() }
+        { self.frame.live_check.is_some() }
         #[cfg(not(debug_assertions))]
         { false }
     }
@@ -61,8 +61,8 @@ impl<S: 'static> Runtime<S> {
     /// What the last commit built: each element's path, layout, colours and text. Live values
     /// are left out, since a commit rebuilds them from the view and the next latch sets them.
     #[cfg(debug_assertions)]
-    pub(super) fn view_print(&self) -> ViewPrint {
-        ViewPrint(self.nodes.iter()
+    pub(in crate::runtime) fn view_print(&self) -> ViewPrint {
+        ViewPrint(self.tree.nodes.iter()
             // Retained exits can disappear between commits without a model change.
             .filter(|n| !self.is_exiting(n.id))
             .map(|n| {
@@ -86,11 +86,11 @@ impl<S: 'static> Runtime<S> {
     /// it does when the handler changed state the view reads. Names the first element that
     /// differs and what about it, once per handler, element and property.
     #[cfg(debug_assertions)]
-    pub(super) fn compare_live_check(&mut self, check: Option<(String, ViewPrint)>) {
+    pub(in crate::runtime) fn compare_live_check(&mut self, check: Option<(String, ViewPrint)>) {
         let Some((handler, before)) = check else { return };
         let Some(d) = before.first_difference(&self.view_print()) else { return };
         let head = format!("rune: {handler} called Tx::live_only, but the view built something else after it: {} of {:?}", d.what, d.path);
-        if self.live_only_warnings.iter().any(|w| w.starts_with(&head)) { return; }
+        if self.frame.live_only_warnings.iter().any(|w| w.starts_with(&head)) { return; }
         let values = d.values.map(|(was, now)| format!(" went from {was} to {now}")).unwrap_or_default();
         let warning = format!(
             "{head}{values}. The handler may have changed state the view reads, which stays stale until another event \
@@ -98,7 +98,7 @@ impl<S: 'static> Runtime<S> {
              with check_live_only(false)."
         );
         eprintln!("{warning}");
-        self.live_only_warnings.push(warning);
+        self.frame.live_only_warnings.push(warning);
     }
 }
 
@@ -220,19 +220,83 @@ impl NodePrint {
             }
         };
         type TextPart = (&'static str, fn(&TextSpec) -> u64, Option<fn(&TextSpec) -> String>);
-        let parts: [TextPart; 7] = [
+        let parts: [TextPart; 33] = [
             ("text", |t| key(|h| t.cold.live.is_none().then_some(&t.content).hash(h)), Some(snippet)),
             ("text colour", |t| key(|h| rgba(t.color).hash(h)), Some(|t| colour(t.color))),
             ("text style", |t| key(|h| bits(&[t.style.size, t.style.weight]).hash(h)), Some(|t| format!("{:.1}pt weight {}", t.style.size, t.style.weight))),
+            ("text indent", |t| u64::from(if t.cold.text_indent == 0.0 { 0 } else { t.cold.text_indent.to_bits() }), Some(|t| format!("{:.1}pt", t.cold.text_indent))),
+            ("hanging indent", |t| { let (tag, b) = t.cold.hanging_indent.hash_bits(); u64::from(b) | (u64::from(tag) << 32) }, Some(|t| match t.cold.hanging_indent { crate::text::HangingIndent::None => "none".into(), crate::text::HangingIndent::Points(pt) => format!("{pt:.1}pt"), crate::text::HangingIndent::Chars(n) => format!("{n}ch") })),
+            ("line layouts", |t| crate::text::mix_line_layouts(0, &t.cold.line_layouts), Some(|t| format!("{} lines", t.cold.line_layouts.len()))),
+            ("vertical align", |t| t.cold.align_y as u64, Some(|t| format!("{:?}", t.cold.align_y))),
             ("pills", |t| key(|h| for p in &t.cold.pills {
-                (p.start, p.end, p.icon.map(|i| i.name), p.bg, p.fg).hash(h);
-                p.bare.as_ref().map(|b| (b.size.to_bits(), b.gap.to_bits(), b.radius.to_bits(), b.image.as_ref().map(crate::pixels::Pixels::signature))).hash(h);
+                (
+                    p.start,
+                    p.end,
+                    p.icon.map(|i| i.name),
+                    p.icon_anim_rate,
+                    p.icon_playback,
+                    p.image.as_ref().map(crate::pixels::Pixels::signature),
+                    p.bg,
+                    p.fg,
+                    p.ring.map(|(c, w)| (c, w.to_bits())),
+                    p.radius.map(f32::to_bits),
+                    p.pad_x.map(f32::to_bits),
+                    p.margin_x.map(f32::to_bits),
+                ).hash(h);
+                p.bare.as_ref().map(|b| (b.size.to_bits(), b.gap.to_bits(), b.radius.to_bits(), b.image.as_ref().map(crate::pixels::Pixels::signature), b.replace.map(|r| bits(&[r.width, r.ascent, r.descent, r.rise, r.bleed])), b.label.as_deref(), b.help.as_deref())).hash(h);
             }), None),
             ("rings", |t| key(|h| for &(a, b, c, w) in &t.cold.rings { (a, b, c, w.to_bits()).hash(h) }), None),
             ("strikes", |t| key(|h| t.cold.strikes.hash(h)), None),
+            ("double strikes", |t| key(|h| t.cold.double_strikes.hash(h)), None),
+            ("double underlines", |t| key(|h| t.cold.double_underlines.hash(h)), None),
+            ("overlines", |t| key(|h| t.cold.overlines.hash(h)), None),
+            ("span boxes", |t| key(|h| for b in &t.cold.span_boxes {
+                (
+                    b.start,
+                    b.end,
+                    b.style.bg_color(),
+                    b.style.pad_left().to_bits(),
+                    b.style.pad_right().to_bits(),
+                    b.style.corner_radii().map(f32::to_bits),
+                    b.style.border_ring().map(|(c, w)| (c, w.to_bits())),
+                ).hash(h);
+            }), None),
+            ("inline boxes", |t| key(|h| for b in &t.cold.inline_boxes {
+                (
+                    b.at,
+                    b.slot.width().to_bits(),
+                    b.slot.height().to_bits(),
+                    b.slot.alignment(),
+                    b.slot.baseline_offset().map(f32::to_bits),
+                    b.child,
+                ).hash(h);
+            }), None),
+            ("trailing on last line", |t| key(|h| t.cold.trailing_last_line.map(|tr| (tr.gap.to_bits(), tr.child)).hash(h)), None),
+            ("line widgets", |t| key(|h| for w in &t.cold.line_widgets {
+                (w.at, w.height.to_bits(), w.child).hash(h);
+            }), None),
             ("highlights", |t| key(|h| for hl in &t.cold.highlights {
                 (hl.start, hl.end, hl.bg, hl.fg, hl.pad.to_bits(), &hl.key, hl.ring.map(|(c, w)| (c, w.to_bits()))).hash(h)
             }), None),
+            ("line fills", |t| key(|h| t.cold.line_fills.hash(h)), None),
+            ("no-wrap ranges", |t| key(|h| t.cold.no_wrap_ranges.hash(h)), None),
+            ("text source", |t| key(|h| (t.case, t.cold.live.is_none().then_some(&t.source)).hash(h)), None),
+            ("text case ranges", |t| key(|h| t.cold.case_ranges.hash(h)), None),
+            ("concealed ranges", |t| key(|h| t.cold.concealed.hash(h)), None),
+            ("replacement ranges", |t| key(|h| t.cold.replacements.hash(h)), None),
+            ("text stroke", |t| key(|h| t.cold.text_stroke.map(|s| (s.width.to_bits(), rgba(s.color))).hash(h)), None),
+            ("text shadows", |t| key(|h| for sh in &t.cold.text_shadows {
+                (sh.x.to_bits(), sh.y.to_bits(), sh.blur.to_bits(), rgba(sh.color)).hash(h);
+            }), None),
+            ("text gradient", |t| key(|h| t.cold.text_gradient.hash(h)), None),
+            ("span styles", |t| key(|h| t.cold.span_styles.hash(h)), None),
+            ("font features", |t| key(|h| t.cold.font_features.hash(h)), None),
+            ("mono tab columns", |t| u64::from(t.cold.mono_tab_columns.get()), None),
+            ("text helps", |t| key(|h| for th in &t.cold.helps {
+                (th.start, th.end, &th.text, th.side.map(|s| s as u8), th.delay.map(f64::to_bits)).hash(h);
+            }), None),
+            ("line height mode", |t| t.cold.line_height_mode as u64, Some(|t| format!("{:?}", t.cold.line_height_mode))),
+            ("text columns", |t| key(|h| t.cold.text_columns.hash_bits().hash(h)), None),
         ];
         parts.iter().find(|(_, k, _)| k(a) != k(b)).map(|&(what, _, show)| Difference {
             path: self.path.clone(),
@@ -246,4 +310,10 @@ impl NodePrint {
 /// took the event said so.
 pub(crate) fn fold_live(live: &mut Option<bool>, took: bool, one: &Tx) {
     if took { *live = Some(live.unwrap_or(true) && one.live_only); }
+}
+
+/// Folds one handler's `Tx::local_only` / `Tx::live_only` into its event's: stays local when
+/// every handler that took the event asked for `local_only` or `live_only`.
+pub(crate) fn fold_local(local: &mut Option<bool>, took: bool, one: &Tx) {
+    if took { *local = Some(local.unwrap_or(true) && one.stays_local()); }
 }

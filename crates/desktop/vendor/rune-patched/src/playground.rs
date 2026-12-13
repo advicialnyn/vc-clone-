@@ -5,7 +5,7 @@
 //!
 //! While it's open, handlers in the stage act on the stage's state: a fresh scene state, a
 //! story's own state, or the real state for a [`Playground::page`]. Its own controls act on
-//! [`Controls`], beside it, through [`crate::states::States`]. The real state keeps polling
+//! `Controls`, beside it, through `crate::states::States`. The real state keeps polling
 //! throughout and is back, untouched, after Back.
 
 use std::any::Any;
@@ -43,8 +43,8 @@ mod variants;
 mod view;
 mod widths;
 
-pub(crate) use live::Live;
-use live::Showing;
+pub(crate) use live::{Live, LiveCore};
+use live::{SceneOps, TypedStage};
 use folds::Folds;
 use widths::Widths;
 pub use open::slug;
@@ -59,7 +59,16 @@ use tree::Row;
 
 /// A storybook for one window, given to [`App::playground`](crate::App::playground):
 ///
-/// ```ignore
+/// ```
+/// # use rune::{App, AppSpec, Cx, El, Play, Playground, Story, el};
+/// # struct State { devices: Vec<&'static str> }
+/// # struct Upload;
+/// # impl Upload { fn new() -> Self { Self } }
+/// # fn devices(_: &State, _: &mut Cx<State>) -> El { el() }
+/// # fn upload(_: &Upload, _: &mut Cx<Upload>) -> El { el() }
+/// # fn run(_: &mut Upload, _: &mut Play<'_, Upload>) {}
+/// # let spec = AppSpec::new("App", (640.0, 480.0), || State { devices: Vec::new() }, devices);
+/// # let _ =
 /// App::new(spec).playground(
 ///     Playground::<State>::new()
 ///         .page("Lists/Live devices", devices)
@@ -67,6 +76,7 @@ use tree::Row;
 ///         .story(Story::new("Progress/Upload", Upload::new, upload).trigger('r', "Run", run))
 ///         .sizes(&[("Compact", (360.0, 240.0)), ("Wide", (900.0, 600.0))]),
 /// )
+/// # ;
 /// ```
 ///
 /// Name the app's state, as `Playground::<State>::new()`, when a closure comes before anything
@@ -306,6 +316,7 @@ impl<S: 'static> Playground<S> {
 /// [`Playground::side_keys`].
 enum Side<S: 'static> {
     Stage(View<S>),
+    #[allow(clippy::type_complexity)]
     Real(Box<dyn Fn(&S, &S, &mut Cx<S>) -> El>),
     Keys(SideView<S>, SideKey<S>),
 }
@@ -400,21 +411,20 @@ impl Default for Controls {
     }
 }
 
+/// `attach`'s signature, for `App::attach_playground`.
+pub(crate) type Attach<S> = fn(&mut crate::Runtime<S>, Option<Playground<S>>, &crate::AppSpec<S>, Option<Option<String>>, Option<String>, bool) -> Result<(), String>;
+
 /// Shows `playground` in `rt`'s window when this run offers it: an enabled playground, in a
 /// window unless `RUNE_PLAYGROUND=0`, or wherever `--playground` asks for it, headless included,
 /// opened at the story it names, on the variant `--variant` names.
-pub(crate) fn attach<S: 'static>(rt: &mut crate::Runtime<S>, playground: Option<Playground<S>>, spec: &crate::AppSpec<S>, open: Option<Option<String>>, variant: Option<String>, windowed: bool) {
-    let Some(mut playground) = playground.filter(Playground::is_enabled) else { return };
-    if open.is_none() && (!windowed || hidden_by_env()) { return; }
-    if windowed && !cfg!(test) && playground.widths.load.is_none() && playground.widths.save.is_none() {
-        playground.widths = Widths::prefs(crate::tooling::app_id().unwrap_or(spec.title));
-    }
+pub(crate) fn attach<S: 'static>(rt: &mut crate::Runtime<S>, playground: Option<Playground<S>>, spec: &crate::AppSpec<S>, open: Option<Option<String>>, variant: Option<String>, windowed: bool) -> Result<(), String> {
+    let Some(mut playground) = playground.filter(Playground::is_enabled) else { return Ok(()) };
+    if open.is_none() && (!windowed || hidden_by_env()) { return Ok(()); }
+    playground.widths.attach_prefs(windowed, spec.title);
     let mut live = Live::new(playground, spec, windowed && cfg!(target_os = "macos"));
-    if let Some(name) = open {
-        live.open_at(name.as_deref(), variant.as_deref()).unwrap_or_else(|e| crate::tooling::die(&e));
-        live.pending.push(Request::Open(name));
-    }
-    rt.playground = Some(Box::new(live));
+    live.core.queue_launch(open, variant)?;
+    rt.attach_playground(live);
+    Ok(())
 }
 
 /// `--playground [NAME]`'s optional story name, taking it when the next argument isn't a flag.
@@ -425,7 +435,7 @@ pub(crate) fn arg(argv: &[String], i: &mut usize) -> Option<String> {
 }
 
 fn hidden_by_env() -> bool {
-    std::env::var("RUNE_PLAYGROUND").is_ok_and(|v| v == "0")
+    rune_core::env::var("RUNE_PLAYGROUND").is_some_and(|v| v == "0")
 }
 
 pub(crate) fn offered_by_env() -> bool {
@@ -437,22 +447,22 @@ impl Tx {
     /// run that doesn't show it (a release build, `RUNE_PLAYGROUND=0`, a headless render
     /// without `--playground`), nothing happens.
     pub fn open_playground(&mut self) {
-        self.playground.push(Request::Open(None));
+        self.cold_mut().playground.push(Request::Open(None));
     }
 
     /// Back to the app from the playground, as its Back button does.
     pub fn close_playground(&mut self) {
-        self.playground.push(Request::Close);
+        self.cold_mut().playground.push(Request::Close);
     }
 
     /// Runs [`Playground::keep`] now, with the open scene's stage and the real state, as a
     /// switch would before the stage goes. The stage stays.
     pub fn keep_playground(&mut self) {
-        self.playground.push(Request::Keep);
+        self.cold_mut().playground.push(Request::Keep);
     }
 
     pub fn toggle_playground(&mut self) {
-        self.playground.push(Request::Toggle);
+        self.cold_mut().playground.push(Request::Toggle);
     }
 }
 
@@ -461,6 +471,19 @@ pub(crate) fn is_stage(key: &str) -> bool {
     key.strip_prefix("playground-stage-").is_some_and(|g| g.parse::<u32>().is_ok())
 }
 
+/// Enumerates registered stories without initializing app state, fonts, a GPU or a window.
+pub(crate) fn manifest<S: 'static>(playground: Playground<S>, spec: &crate::AppSpec<S>) -> serde_json::Value {
+    let live = Live::new(playground, spec, false);
+    serde_json::Value::Array(live.core.order.iter().map(|&i| {
+        let s = &live.core.stories[i];
+        serde_json::json!({
+            "path": s.path, "group": s.group, "name": s.name,
+            "layout": match s.layout { Stage::Center => "center", Stage::Scroll => "scroll", Stage::Fill => "fill" },
+            "frame": s.frame, "hasTriggers": s.has_triggers, "triggers": s.triggers,
+            "variants": s.variants, "sideKeys": s.side_keys, "isLivePage": s.is_live_page,
+        })
+    }).collect())
+}
+
 #[cfg(test)]
-#[path = "playground_tests.rs"]
 mod tests;

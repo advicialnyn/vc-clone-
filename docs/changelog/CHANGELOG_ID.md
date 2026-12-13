@@ -1,5 +1,12 @@
 # Catatan perubahan
 
+## Unreleased
+
+* **Tab langsung berganti:** perpindahan antara Suara, Bicara, Sunting, dan Desain tidak lagi memakai efek pudar, yang
+  lambat dan tersendat di layar 4K.
+* **Menghapus tanpa lompatan:** setelah Anda menghapus suara atau versi di Desain, sisa daftar bergeser ke tempatnya,
+  dan suara berikutnya dalam daftar menjadi aktif. Tombol putar pada versi kini memiliki garis tepi.
+
 ## 0.11.1
 
 * **Penyiapan di openSUSE dan sistem Linux lain yang menyimpan sertifikat di tempat yang berbeda dari Ubuntu:** AppImage

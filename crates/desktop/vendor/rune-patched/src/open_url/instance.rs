@@ -9,432 +9,518 @@
 //! them go to `App::on_open_url` as a link the system opened with the app would, and a launch
 //! without links reopens the app, which brings its front window forward.
 //!
-//! The links of the launch that started the first process come from its arguments
-//! ([`launch_links`]), so `App::on_open_url` gets those too.
+//! Linux starts a new process for every launch too (a desktop entry, `xdg-open myapp://…`). The
+//! first process binds a Unix socket in the user's runtime folder
+//! (`$XDG_RUNTIME_DIR/rune-instance-<id>.sock`, which only the user can reach); a later one
+//! connects, sends the same message and waits for the same answer. A socket left by a process
+//! that died refuses the connection: the launch removes it and binds its own. One held by a
+//! process that doesn't answer is taken over the same way, as Windows passes over its name.
+//! Launches claim one at a time (a lock beside the socket), so two can't both take one over.
+//! A later launch also sends its activation token (`XDG_ACTIVATION_TOKEN`, `DESKTOP_STARTUP_ID`),
+//! which the window the launch brings forward (or the next one the app opens) is activated with.
 //!
-//! macOS keeps one process per app itself and hands links to it, so there this only says yes.
+//! The first Linux process also owns the app's id as a name on the session bus and serves
+//! `org.freedesktop.Application` there (`dbus`), as a `DBusActivatable` desktop entry and
+//! `gio launch`/`gio open` expect: `Activate` and `ActivateAction` reopen the app, and `Open`
+//! sends its links to `App::on_open_url` and its `file://` URIs to `App::on_open_files`. The
+//! `activation-token` (or `desktop-startup-id`) in their platform data is kept as a socket
+//! launch's token is. The socket stays what decides which process is the first.
+//!
+//! The links of the launch that started the first process come from its arguments
+//! ([`launch_arguments`]), so `App::on_open_url` gets those too (and on Linux
+//! `App::on_open_files` its `file://` URIs).
+//!
+//! Which arguments are links: every `scheme://…` one, until the app names the schemes it
+//! registered ([`url_schemes`](crate::url_schemes)); from then on only an argument on one of
+//! them. Without that a flag's value (`--server http://localhost:4096`) is taken for a link, and
+//! a later launch that carries one doesn't reopen the app.
+//!
+//! macOS keeps one process per app bundle itself and hands links to it, so there a process
+//! started from its bundle only says yes. One started from an executable outside a bundle (a
+//! `target/debug` build, a launcher script's) gets nothing from Launch Services: a second one
+//! starts beside the first, and the links it was started with go nowhere. Such a process claims
+//! the same per-user socket as Linux (in `/tmp/rune-<uid>`, mode 0700), so a later launch's links reach the
+//! first one's `App::on_open_url`, and its own launch links reach its own.
 
-/// Makes this process the app's only running one, before it opens a window (Windows).
+/// Makes this process the app's only running one, before it opens a window (Windows, Linux).
 ///
 /// Returns false when another process of the app already runs: this launch's links went to
 /// its `App::on_open_url`, or, without links, it brought its front window forward, so return
 /// from `main` without opening a window. Returns true when this is the first process, which
 /// from now on receives the launches that follow, and also when the first can't be reached
-/// (it hangs or is exiting), so the launch still opens a window. `id` names the app (its
+/// (it hangs or is exiting), so the launch still opens a window. A launch that reaches the first
+/// while it quits (its windows closing) starts the app again once that process has exited, as
+/// `Tx::relaunch` does, instead of being lost with it. `id` names the app (its
 /// reverse-DNS identifier); builds that should run side by side use different ids.
 ///
-/// macOS and other platforms: always true. macOS already reaches the running app.
+/// Linux: the first process also owns `id` on the session bus (when it's a valid bus name and the
+/// `dbus` feature is on) and serves `org.freedesktop.Application` at `/` plus `id` with its dots
+/// as slashes, so a desktop entry with `DBusActivatable=true` (named `<id>.desktop`) reaches it.
+/// `Activate` and `ActivateAction` reopen the app (`App::on_reopen`; the action's name isn't
+/// passed on), and `Open` sends links to `App::on_open_url` and `file://` URIs to
+/// `App::on_open_files`. The launch's activation token is passed on to the window it brings
+/// forward, or else to the next window the app opens (`AppHandle::open`). The name is taken
+/// without queueing: while an earlier process still holds it (it hasn't exited or called
+/// `release_instance`, or it hangs and this one took its socket over), this process serves only
+/// the socket. A `DBusActivatable` entry also needs the desktop file named `<id>.desktop` and a
+/// session service file (`dbus-1/services/<id>.service`) that starts the app.
+///
+/// macOS: true for a process started from its app bundle (Launch Services already reaches the
+/// running app). A process started from an executable outside a bundle claims the socket as Linux
+/// does (without the session bus), so a later such launch's links reach this one.
+///
+/// Other platforms: always true.
 pub fn single_instance(id: &str) -> bool {
     // A relaunch (`Tx::relaunch`) claims once the process it restarts has let go.
-    crate::relaunch::wait_for_previous();
     #[cfg(target_os = "windows")]
     {
+        crate::relaunch::wait_for_previous_release();
         windows::claim(id)
     }
-    #[cfg(all(unix, not(target_os = "ios"), not(target_os = "android")))] // PATCH
+    #[cfg(not(any(target_os = "windows", target_arch = "wasm32")))]
+    crate::relaunch::wait_for_previous();
+    #[cfg(target_os = "linux")]
     {
-        unix::claim(id) // PATCH
-    } // PATCH
-    #[cfg(not(any(target_os = "windows", all(unix, not(target_os = "ios"), not(target_os = "android")))))] // PATCH
+        linux::claim(id)
+    }
+    #[cfg(target_os = "macos")]
+    {
+        if crate::relaunch::bundled() { true } else { linux::claim(id) }
+    }
+    #[cfg(not(any(target_os = "windows", target_os = "linux", target_os = "macos")))]
     {
         let _ = id;
         true
     }
 }
 
+/// Lets go of the app's single-instance name before the process ends (Windows, Linux): call it
+/// once the app holds nothing a next process of it needs (its files closed). A launch that came
+/// while the app quit was handed on to a new process (`single_instance`), which claims the name as
+/// soon as this returns rather than when this process is gone. Without it the name goes with the
+/// process. Elsewhere it does nothing.
+pub fn release_instance() {
+    #[cfg(target_os = "windows")]
+    windows::release();
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    linux::release();
+}
+
 /// Whether a launch argument is a link: `scheme://…`, with a scheme of at least two letters,
 /// digits, `+`, `-` or `.`, starting with a letter. A Windows path (`C:\…`) and a flag aren't.
-#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+#[cfg_attr(not(any(target_os = "windows", target_os = "linux")), allow(dead_code))]
 pub(crate) fn is_link(arg: &str) -> bool {
     let Some((scheme, _)) = arg.split_once("://") else { return false };
-    scheme.len() >= 2
-        && scheme.starts_with(|c: char| c.is_ascii_alphabetic())
-        && scheme.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '.'))
+    // A one-letter scheme is a Windows drive path (`C://...`), never a link.
+    scheme.len() >= 2 && super::scheme::is_scheme(scheme)
 }
 
-/// The links among this process's launch arguments (Windows passes a link to the process it
-/// starts for it as an argument).
-#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
-pub(crate) fn launch_links() -> Vec<String> {
-    std::env::args().skip(1).filter(|a| is_link(a)).collect()
+/// The schemes the app named as its own (`url_schemes`), lowercased; none while it hasn't.
+static SCHEMES: std::sync::Mutex<Option<Vec<String>>> = std::sync::Mutex::new(None);
+
+/// Names the URL schemes the app registered for itself (Windows, Linux): from now on only a
+/// launch argument on one of them is a link for `App::on_open_url`, as macOS hands the app only
+/// links on the schemes its bundle declares. Call it first thing in `main`, before
+/// `single_instance`.
+///
+/// Until it is called every `scheme://…` argument is a link. An app with flags that take a URL
+/// (`myapp --server http://localhost:4096`) then gets the flag's value in `App::on_open_url`,
+/// and with `single_instance` a later launch with such a flag isn't a launch without links, so
+/// it doesn't reopen the app.
+///
+/// It registers nothing with the system: an installer does that, or
+/// AppHandle::register_url_scheme. Schemes compare without case. macOS and other platforms:
+/// does nothing.
+pub fn url_schemes<I, S>(schemes: I)
+where
+    I: IntoIterator<Item = S>,
+    S: AsRef<str>,
+{
+    let schemes = schemes.into_iter().map(|s| s.as_ref().to_ascii_lowercase()).collect();
+    *SCHEMES.lock().unwrap_or_else(|e| e.into_inner()) = Some(schemes);
 }
 
-#[cfg(all(unix, not(target_os = "ios"), not(target_os = "android")))] // PATCH
-pub(crate) use unix::{on_relaunch, take_token}; // PATCH
-
-#[cfg(all(unix, not(target_os = "ios"), not(target_os = "android")))] // PATCH
-mod unix {
-    use std::io::{Read, Write};
-    use std::os::unix::net::{UnixListener, UnixStream};
-    use std::sync::Mutex;
-    use std::time::Duration;
-
-    const MAGIC: &[u8] = b"rune-instance 1\0";
-    const MAX_MESSAGE: u64 = 1 << 20;
-
-    type Relaunch = Box<dyn Fn() -> bool + Send>;
-
-    static RELAUNCH: Mutex<Option<Relaunch>> = Mutex::new(None);
-    static TOKEN: Mutex<Option<String>> = Mutex::new(None);
-
-    pub(crate) fn on_relaunch(relaunch: impl Fn() -> bool + Send + 'static) {
-        *RELAUNCH.lock().unwrap_or_else(|e| e.into_inner()) = Some(Box::new(relaunch));
+/// Whether `arg` is a link the app opens: a link ([`is_link`]) and, when the app named its
+/// schemes, on one of them.
+pub(crate) fn opens(arg: &str, schemes: Option<&[String]>) -> bool {
+    if !is_link(arg) {
+        return false;
     }
+    let Some(schemes) = schemes else { return true };
+    arg.split_once("://").is_some_and(|(scheme, _)| schemes.iter().any(|s| s.eq_ignore_ascii_case(scheme)))
+}
 
-    pub(crate) fn take_token() -> Option<String> {
-        TOKEN.lock().unwrap_or_else(|e| e.into_inner()).take()
-    }
+/// Decides whether `single_instance`'s Linux session-bus `org.freedesktop.Application` service
+/// should start for the claimed app id (`App::single_instance_dbus`).
+#[cfg_attr(not(any(test, all(target_os = "linux", feature = "dbus"))), allow(dead_code))]
+pub(crate) fn should_serve_dbus(enabled: bool, claimed_id: Option<&str>, released: bool) -> bool {
+    enabled && !released && claimed_id.is_some()
+}
 
-    fn label(id: &str) -> String {
-        // SAFETY: getuid has no failure mode.
-        let uid = unsafe { libc::getuid() };
-        let clean: String = id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '.' || c == '-' { c } else { '-' }).collect();
-        format!("rune-instance-{uid}-{clean}")
-    }
+/// Starts Linux's `org.freedesktop.Application` session-bus service for a claimed
+/// `single_instance` when `enabled` is true (`App::single_instance_dbus`). No-op on other
+/// platforms or when the `dbus` feature is off.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+pub(crate) fn start_dbus(enabled: bool) {
+    #[cfg(all(target_os = "linux", feature = "dbus"))]
+    linux::start_dbus(enabled);
+    #[cfg(not(all(target_os = "linux", feature = "dbus")))]
+    let _ = enabled;
+}
 
+/// A launch's arguments as links for `App::on_open_url` and files for `App::on_open_files`, in
+/// order. Linux: a local `file://` URI (what a desktop entry's `%U` passes for a file) is a file,
+/// and no `file:` URI is a link. Every other argument on a scheme the app opens is a link.
+/// Non-UTF-8 arguments and plain paths are neither: they stay intact in `LaunchArgs` for
+/// `App::on_open_args` and the app's own argument parsing.
+#[cfg_attr(not(any(target_os = "windows", target_os = "linux", target_os = "macos")), allow(dead_code))]
+pub(crate) fn sort_arguments<A: AsRef<std::ffi::OsStr>>(args: &[A]) -> (Vec<String>, Vec<std::path::PathBuf>) {
+    let schemes = SCHEMES.lock().unwrap_or_else(|e| e.into_inner());
+    sort_with(args, schemes.as_deref())
+}
+
+/// `sort_arguments` with the app's schemes (`url_schemes`) given.
+#[cfg_attr(not(any(target_os = "windows", target_os = "linux", target_os = "macos")), allow(dead_code))]
+pub(crate) fn sort_with<A: AsRef<std::ffi::OsStr>>(args: &[A], schemes: Option<&[String]>) -> (Vec<String>, Vec<std::path::PathBuf>) {
     #[cfg(target_os = "linux")]
-    fn bind(id: &str) -> std::io::Result<UnixListener> {
-        use std::os::linux::net::SocketAddrExt;
-        UnixListener::bind_addr(&std::os::unix::net::SocketAddr::from_abstract_name(label(id))?)
-    }
-
-    #[cfg(target_os = "linux")]
-    fn connect(id: &str) -> std::io::Result<UnixStream> {
-        use std::os::linux::net::SocketAddrExt;
-        UnixStream::connect_addr(&std::os::unix::net::SocketAddr::from_abstract_name(label(id))?)
-    }
-
-    #[cfg(not(target_os = "linux"))]
-    fn path(id: &str) -> std::path::PathBuf {
-        std::env::temp_dir().join(format!("{}.sock", label(id)))
-    }
-
-    #[cfg(not(target_os = "linux"))]
-    fn bind(id: &str) -> std::io::Result<UnixListener> {
-        UnixListener::bind(path(id))
-    }
-
-    #[cfg(not(target_os = "linux"))]
-    fn connect(id: &str) -> std::io::Result<UnixStream> {
-        UnixStream::connect(path(id))
-    }
-
-    pub(super) fn claim(id: &str) -> bool {
-        for _ in 0..2 {
-            match bind(id) {
-                Ok(listener) => {
-                    listen(listener);
-                    return true;
-                }
-                Err(_) if send(id) => return false,
-                #[cfg(not(target_os = "linux"))]
-                Err(_) => {
-                    let _ = std::fs::remove_file(path(id));
-                }
-                #[cfg(target_os = "linux")]
-                Err(_) => return true,
+    {
+        let mut links = Vec::new();
+        let mut files = Vec::new();
+        for arg in args {
+            let Some(arg) = arg.as_ref().to_str() else { continue };
+            if arg.get(..5).is_some_and(|s| s.eq_ignore_ascii_case("file:")) {
+                files.extend(file_uri::file_path(arg));
+            } else if opens(arg, schemes) {
+                links.push(arg.to_owned());
             }
         }
-        true
+        (links, files)
     }
-
-    fn send(id: &str) -> bool {
-        let Ok(mut stream) = connect(id) else { return false };
-        let _ = stream.set_write_timeout(Some(Duration::from_secs(5)));
-        let token = std::env::var("XDG_ACTIVATION_TOKEN").or_else(|_| std::env::var("DESKTOP_STARTUP_ID")).unwrap_or_default();
-        let mut message = MAGIC.to_vec();
-        message.extend(token.into_bytes());
-        for arg in std::env::args().skip(1) {
-            message.push(0);
-            message.extend(arg.into_bytes());
-        }
-        stream.write_all(&message).is_ok()
-    }
-
-    fn listen(listener: UnixListener) {
-        let _ = std::thread::Builder::new().name("rune-instance".into()).spawn(move || {
-            for stream in listener.incoming() {
-                let Ok(stream) = stream else { continue };
-                let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
-                let mut message = Vec::new();
-                if stream.take(MAX_MESSAGE).read_to_end(&mut message).is_err() {
-                    continue;
-                }
-                let Some(body) = message.strip_prefix(MAGIC) else { continue };
-                let text = String::from_utf8_lossy(body);
-                let mut parts = text.split('\0');
-                let token = parts.next().filter(|t| !t.is_empty()).map(str::to_owned);
-                *TOKEN.lock().unwrap_or_else(|e| e.into_inner()) = token;
-                if let Some(relaunch) = RELAUNCH.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
-                    relaunch();
-                }
-            }
-        });
+    #[cfg(not(target_os = "linux"))]
+    {
+        (
+            args.iter()
+                .filter_map(|a| a.as_ref().to_str())
+                .filter(|a| opens(a, schemes))
+                .map(str::to_owned)
+                .collect(),
+            Vec::new(),
+        )
     }
 }
 
-/// Windows: the loop's side of a later launch without links (`on_relaunch`), and the window it brings forward.
-#[cfg(target_os = "windows")]
-pub(crate) use windows::{on_relaunch, raise_front};
+/// The links and files among this process's launch arguments (Windows passes a link to the
+/// process it starts for it as an argument, Linux a link or a file's URI). Uses `args_os()` so
+/// valid non-UTF-8 Unix filenames never panic.
+#[cfg_attr(not(any(target_os = "windows", target_os = "linux", target_os = "macos")), allow(dead_code))]
+pub(crate) fn launch_arguments() -> (Vec<String>, Vec<std::path::PathBuf>) {
+    let args: Vec<std::ffi::OsString> = std::env::args_os().skip(1).collect();
+    sort_arguments(&args)
+}
 
+/// The loop's side of a later launch without links (`on_relaunch`), and the window it brings
+/// forward (Windows).
+#[cfg(any(target_os = "windows", target_os = "linux", target_os = "macos"))]
+pub(crate) use handoff::{exited, launches_waiting, on_relaunch, served};
+#[cfg(target_os = "linux")]
+pub(crate) use handoff::token_waiting;
+
+/// A reopen is over (Linux): a token its launch left that no window took goes, so an unrelated
+/// window opened later doesn't take it. A launch with links keeps its token for the window the
+/// hook opens (`AppHandle::open` from `on_open_url`).
+#[cfg(target_os = "linux")]
+pub(crate) fn reopen_done() {
+    handoff::take_token();
+}
+
+/// The token a window opens with: its own, or else (Linux) the one a launch handed to this
+/// process (`single_instance`) left for the window it brings forward, used once.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn handed_token(own: Option<String>) -> Option<String> {
+    #[cfg(target_os = "linux")]
+    {
+        own.or_else(handoff::take_token)
+    }
+    #[cfg(not(target_os = "linux"))]
+    own
+}
 #[cfg(target_os = "windows")]
-mod windows {
+pub(crate) use windows::{raise_front, released};
+
+/// What Windows' pipe and Linux's socket share: the message, its answers and their waits, and
+/// what the first process does with a launch it took (and macOS's, outside a bundle).
+#[cfg(any(target_os = "windows", target_os = "linux", target_os = "macos"))]
+mod handoff {
+    use std::ffi::OsString;
+    use std::path::PathBuf;
     use std::sync::Mutex;
+    use std::sync::atomic::{AtomicBool, Ordering};
     use std::time::{Duration, Instant};
 
-    use windows_sys::Win32::Foundation::{
-        CloseHandle, ERROR_ACCESS_DENIED, ERROR_BROKEN_PIPE, ERROR_FILE_NOT_FOUND, ERROR_PIPE_BUSY, ERROR_PIPE_CONNECTED, GENERIC_WRITE,
-        GetLastError, HANDLE, HWND, INVALID_HANDLE_VALUE, LPARAM,
-    };
-    use windows_sys::Win32::Storage::FileSystem::{
-        CreateFileW, FILE_FLAG_FIRST_PIPE_INSTANCE, OPEN_EXISTING, PIPE_ACCESS_INBOUND, ReadFile, WriteFile,
-    };
-    use windows_sys::Win32::System::Pipes::{
-        ConnectNamedPipe, CreateNamedPipeW, DisconnectNamedPipe, GetNamedPipeServerProcessId, PIPE_READMODE_BYTE, PIPE_REJECT_REMOTE_CLIENTS,
-        PIPE_TYPE_BYTE, PIPE_UNLIMITED_INSTANCES, PIPE_WAIT, WaitNamedPipeW,
-    };
-    use windows_sys::Win32::System::RemoteDesktop::ProcessIdToSessionId;
-    use windows_sys::Win32::System::Threading::GetCurrentProcessId;
-    use windows_sys::Win32::UI::WindowsAndMessaging::{
-        AllowSetForegroundWindow, EnumWindows, GW_OWNER, GWL_EXSTYLE, GetWindow, GetWindowLongW, GetWindowThreadProcessId, IsIconic,
-        IsWindowVisible, SW_RESTORE, SetForegroundWindow, ShowWindow, WS_EX_TOOLWINDOW,
-    };
-
-    /// Opens every message, so a stray client's bytes aren't taken for arguments.
-    const MAGIC: &[u8] = b"rune-instance 1\0";
+    pub(super) use super::frame::{DecodedMessage, HEAD_LEN, MAGIC_LEN, MAGIC_V2, MAGIC_V3, decode_v2, decode_v3};
+    /// Legacy v2 magic alias kept for internal tests.
+    #[cfg(all(test, target_os = "windows"))]
+    pub(super) const MAGIC: &[u8] = MAGIC_V2;
+    /// The running process took the launch.
+    pub(super) const ACCEPTED: u8 = b'A';
+    /// The running process quits: the launch claims the instance once it lets go.
+    pub(super) const QUITTING: u8 = b'Q';
+    /// How long a launch waits for the running process to answer before it takes the name for
+    /// held by nobody. A healthy process answers in 63-82 µs (p50-p95, Windows, release); this
+    /// leaves room for one that waits for a busy CPU, and is what a launch pays while a killed
+    /// process's pipe lingers and its pid can't be read.
+    pub(super) const ANSWER_WITHIN: Duration = Duration::from_millis(50);
     /// The most a launch's arguments may take.
-    const MAX_MESSAGE: usize = 1 << 20;
+    pub(super) const MAX_MESSAGE: usize = 1 << 20;
     /// How long a later launch keeps trying to reach the first process.
-    const REACH_FOR: Duration = Duration::from_secs(5);
+    pub(super) const REACH_FOR: Duration = Duration::from_secs(5);
+    /// How long a launch handed on by a quitting process waits for it to let go of the name.
+    pub(super) const HANDED_WAIT: Duration = Duration::from_secs(10);
+
+    /// How long a handed-on activation token is kept for a window to use; compositors let them
+    /// lapse soon after.
+    const TOKEN_FOR: Duration = Duration::from_secs(20);
+    /// How many acted-on launch ids the running process remembers.
+    const IDS_KEPT: usize = 64;
+
+    /// This launch's id: random, once per process.
+    fn launch_id() -> &'static str {
+        static ID: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+        ID.get_or_init(|| {
+            use std::hash::BuildHasher;
+            let half = |salt: u8| std::collections::hash_map::RandomState::new().hash_one((salt, std::process::id(), crate::time::now()));
+            format!("{:016x}{:016x}", half(0), half(1))
+        })
+    }
+
+    /// This launch's v3 wire message: `MAGIC_V3`, body length (u32 LE), and byte-safe TLV records
+    /// for its launch id, optional activation token, optional caller `cwd`, and raw `OsString`
+    /// arguments (`args_os()`).
+    pub(super) fn message() -> Vec<u8> {
+        let token = launch_token();
+        let cwd = std::env::current_dir().ok();
+        let args: Vec<OsString> = std::env::args_os().skip(1).collect();
+        super::frame::encode_v3(launch_id(), token.as_deref(), cwd.as_deref(), &args)
+    }
+
+    /// The activation token the desktop started this launch with (Linux).
+    fn launch_token() -> Option<String> {
+        #[cfg(target_os = "linux")]
+        {
+            ["XDG_ACTIVATION_TOKEN", "DESKTOP_STARTUP_ID"].into_iter().find_map(|k| crate::env::var(k).filter(|t| !t.is_empty()))
+        }
+        #[cfg(not(target_os = "linux"))]
+        None
+    }
 
     type Relaunch = Box<dyn Fn() -> bool + Send>;
 
     /// Sends a launch without links to the loop as a reopen; set once the loop runs.
     static RELAUNCH: Mutex<Option<Relaunch>> = Mutex::new(None);
 
+    /// Launches handed to the loop (a reopen, raw args, or links for `App::on_open_url`) that no
+    /// shown window has served yet; once the loop has ended (`exited`), a launch starts the app
+    /// again instead.
+    type PendingLaunch = (Instant, Vec<OsString>, Option<PathBuf>, Option<String>);
+
+    struct Waiting {
+        launches: Vec<PendingLaunch>,
+        exited: bool,
+    }
+
+    static WAITING: Mutex<Waiting> = Mutex::new(Waiting { launches: Vec::new(), exited: false });
+    /// The ids of the last launches acted on, oldest first.
+    static ACTED: Mutex<std::collections::VecDeque<String>> = Mutex::new(std::collections::VecDeque::new());
+    /// Whether `WAITING` holds a launch: the loop's per-turn check costs a load.
+    static PENDING: AtomicBool = AtomicBool::new(false);
+    /// A launch older than this when the loop ends was served by a window that went later (an app
+    /// that runs on without windows, then quits): it doesn't start the app again.
+    const UNSERVED_FOR: Duration = Duration::from_secs(5);
+
+    /// The activation token of the last launch handed to this process, and when it came: used
+    /// once, and only within `TOKEN_FOR`.
+    #[derive(Default)]
+    pub(super) struct KeptToken(Option<(Instant, String)>);
+
+    impl KeptToken {
+        pub(super) fn keep(&mut self, token: Option<String>, now: Instant) {
+            if let Some(token) = token.filter(|t| !t.is_empty()) { self.0 = Some((now, token)); }
+        }
+        #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+        pub(super) fn waiting(&self, now: Instant) -> bool {
+            self.0.as_ref().is_some_and(|(at, _)| now.saturating_duration_since(*at) < TOKEN_FOR)
+        }
+        #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+        pub(super) fn take(&mut self, now: Instant) -> Option<String> {
+            self.0.take().filter(|(at, _)| now.saturating_duration_since(*at) < TOKEN_FOR).map(|(_, t)| t)
+        }
+    }
+
+    static TOKEN: Mutex<KeptToken> = Mutex::new(KeptToken(None));
+
+    /// Keeps a handed-on launch's activation token for the window it brings forward.
+    pub(super) fn keep_token(token: Option<String>) {
+        TOKEN.lock().unwrap_or_else(|e| e.into_inner()).keep(token, crate::time::now());
+    }
+
+    /// Whether a handed-on launch's activation token waits for a window, unlapsed.
+    #[cfg(target_os = "linux")]
+    pub(crate) fn token_waiting() -> bool {
+        TOKEN.lock().unwrap_or_else(|e| e.into_inner()).waiting(crate::time::now())
+    }
+
+    /// A handed-on launch's activation token, once: the next window opened activates with it.
+    #[cfg(target_os = "linux")]
+    pub(super) fn take_token() -> Option<String> {
+        TOKEN.lock().unwrap_or_else(|e| e.into_inner()).take(crate::time::now())
+    }
+
+    /// Whether the loop has started (`on_relaunch`), whether or not it has ended since (`exited`).
+    #[cfg_attr(not(all(target_os = "linux", feature = "dbus")), allow(dead_code))]
+    pub(super) fn loop_started() -> bool {
+        let started = RELAUNCH.lock().unwrap_or_else(|e| e.into_inner()).is_some();
+        started || WAITING.lock().unwrap_or_else(|e| e.into_inner()).exited
+    }
+
+    /// Whether a launch waits for a shown window to serve it.
+    pub(crate) fn launches_waiting() -> bool {
+        PENDING.load(Ordering::Acquire)
+    }
+
+    /// The loop goes on with a window shown: the launches so far reached it.
+    pub(crate) fn served() {
+        WAITING.lock().unwrap_or_else(|e| e.into_inner()).launches.clear();
+        PENDING.store(false, Ordering::Release);
+    }
+
+    /// The loop ended: each launch no window served starts the app again once this process lets
+    /// go of the instance, as does every launch from now on.
+    pub(crate) fn exited() {
+        let launches = {
+            let mut waiting = WAITING.lock().unwrap_or_else(|e| e.into_inner());
+            waiting.exited = true;
+            std::mem::take(&mut waiting.launches)
+        };
+        for (at, args, cwd, token) in launches {
+            if at.elapsed() < UNSERVED_FOR {
+                crate::relaunch::spawn_with(args, cwd, token);
+            }
+        }
+    }
+
     /// The loop runs: a launch without links calls `relaunch` from now on (`WakeEvent::Reopen`).
     pub(crate) fn on_relaunch(relaunch: impl Fn() -> bool + Send + 'static) {
         *RELAUNCH.lock().unwrap_or_else(|e| e.into_inner()) = Some(Box::new(relaunch));
     }
 
-    pub(super) fn claim(id: &str) -> bool {
-        let name = wide(&pipe_name(id));
-        let deadline = Instant::now() + REACH_FOR;
-        loop {
-            match create(&name) {
-                Ok(pipe) => {
-                    listen(pipe);
-                    return true;
-                }
-                Err(ERROR_ACCESS_DENIED) => {}
-                // Not a pipe name this process may use: run unclaimed rather than not at all.
-                Err(_) => return true,
+    /// What a later launch hands this process: its raw `OsString` arguments and optional caller
+    /// working directory (for `App::on_open_args` and quitting restarts), its links and files, its
+    /// activation token (`XDG_ACTIVATION_TOKEN` for a process it starts), and whether it came from
+    /// a secondary CLI process (`deliver_args`) rather than a D-Bus `Activate`/`Open` call.
+    pub(super) struct Launch {
+        pub(super) args: Vec<OsString>,
+        pub(super) cwd: Option<PathBuf>,
+        pub(super) links: Vec<String>,
+        pub(super) files: Vec<PathBuf>,
+        pub(super) token: Option<String>,
+        pub(super) deliver_args: bool,
+    }
+
+    /// A later launch's decoded message: its raw args to `App::on_open_args`, its links to
+    /// `App::on_open_url`, its `file://` URIs to `App::on_open_files`, or, when unhandled, a
+    /// reopen. One that comes while the app quits, or that the loop hadn't taken when it ended,
+    /// starts the app again with them once this process has exited, as `Tx::relaunch` does. A
+    /// launch whose id was acted on already is skipped: false.
+    pub(super) fn relaunched(msg: DecodedMessage) -> bool {
+        if let Some(id) = msg.id.as_ref().filter(|s| !s.is_empty()) {
+            let mut acted = ACTED.lock().unwrap_or_else(|e| e.into_inner());
+            if acted.contains(id) {
+                return false;
             }
-            match send(&name) {
-                Sent::Delivered => return false,
-                // The first process went between the two calls: claim the name again.
-                Sent::Gone if Instant::now() < deadline => continue,
-                Sent::Gone | Sent::Unreachable => return true,
+            acted.push_back(id.clone());
+            if acted.len() > IDS_KEPT {
+                acted.pop_front();
             }
+        }
+        deliver(launch(msg));
+        true
+    }
+
+    /// Turns a decoded socket/pipe launch into a `Launch`.
+    pub(super) fn launch(msg: DecodedMessage) -> Launch {
+        let (links, files) = super::sort_arguments(&msg.args);
+        Launch {
+            args: msg.args,
+            cwd: msg.cwd,
+            links,
+            files,
+            token: msg.token,
+            deliver_args: true,
         }
     }
 
-    /// Per user and session, so another account's app, or this account's in another session,
-    /// never takes this one's launches.
-    fn pipe_name(id: &str) -> String {
-        let mut session = 0;
-        // SAFETY: writes the session id into `session`.
-        unsafe { ProcessIdToSessionId(GetCurrentProcessId(), &mut session) };
-        let user = user_sid();
-        let clean = |s: &str| s.chars().map(|c| if c == '\\' || c.is_control() { '-' } else { c }).collect::<String>();
-        let name = format!(r"\\.\pipe\rune-instance-{session}-{}-{}", clean(&user), clean(id));
-        name.chars().take(256).collect()
+    /// Whether a launch reopens the app: it brings neither links nor files for those hooks.
+    pub(super) fn reopens(links: &[String], files: &[PathBuf]) -> bool {
+        links.is_empty() && files.is_empty()
     }
 
-    /// The user's SID from this process's token, as hex: what names the account without asking the
-    /// LSA (`GetUserNameW` loads SspiCli.dll and calls into the LSA before the first frame).
-    fn user_sid() -> String {
-        use windows_sys::Win32::Security::{GetLengthSid, GetTokenInformation, TOKEN_QUERY, TOKEN_USER, TokenUser};
-        use windows_sys::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
-        let mut token = std::ptr::null_mut();
-        let mut buf = [0u64; 64];
-        let mut len = 0u32;
-        // SAFETY: this process's token, queried into a buffer of `size_of_val(&buf)` bytes (8-aligned,
-        // as TOKEN_USER needs), closed after; the SID it points at lives in that buffer.
-        unsafe {
-            if OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token) == 0 { return String::new(); }
-            let ok = GetTokenInformation(token, TokenUser, buf.as_mut_ptr().cast(), std::mem::size_of_val(&buf) as u32, &mut len) != 0;
-            CloseHandle(token);
-            if !ok { return String::new(); }
-            let sid = (*(buf.as_ptr() as *const TOKEN_USER)).User.Sid;
-            let bytes = std::slice::from_raw_parts(sid as *const u8, GetLengthSid(sid) as usize);
-            bytes.iter().map(|b| format!("{b:02x}")).collect()
+    /// Hands a launch to the loop: raw `LaunchArgs` to `App::on_open_args`, its links and files
+    /// to their hooks, or, with none handled, a reopen. While the app quits, or once the loop has
+    /// ended, it starts the app again instead.
+    pub(super) fn deliver(launch: Launch) {
+        let Launch { args, cwd, links, files, token, deliver_args } = launch;
+        if crate::quit::quitting() {
+            crate::relaunch::spawn_with(args, cwd, token);
+            return;
         }
-    }
-
-    fn wide(s: &str) -> Vec<u16> {
-        s.encode_utf16().chain(Some(0)).collect()
-    }
-
-    /// The pipe's first instance, or the error that says why not (`ERROR_ACCESS_DENIED`: another
-    /// process has it).
-    fn create(name: &[u16]) -> Result<HANDLE, u32> {
-        // SAFETY: `name` is NUL-terminated and outlives the call; no security attributes means
-        // the default ACL, which lets only this user (and administrators) write to it.
-        let pipe = unsafe {
-            CreateNamedPipeW(
-                name.as_ptr(),
-                PIPE_ACCESS_INBOUND | FILE_FLAG_FIRST_PIPE_INSTANCE,
-                PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS,
-                PIPE_UNLIMITED_INSTANCES,
-                0,
-                64 * 1024,
-                0,
-                std::ptr::null(),
-            )
-        };
-        // SAFETY: reads this thread's last error.
-        if pipe == INVALID_HANDLE_VALUE { Err(unsafe { GetLastError() }) } else { Ok(pipe) }
-    }
-
-    /// Reads one launch at a time from the pipe for the rest of the process. The handle stays
-    /// open, so the name stays this process's.
-    fn listen(pipe: HANDLE) {
-        let pipe = pipe as usize;
-        let spawned = std::thread::Builder::new().name("rune-instance".into()).spawn(move || {
-            let pipe = pipe as HANDLE;
-            loop {
-                // SAFETY: `pipe` is the open server handle; a client that connected before this
-                // call answers ERROR_PIPE_CONNECTED.
-                let connected = unsafe { ConnectNamedPipe(pipe, std::ptr::null_mut()) } != 0 || unsafe { GetLastError() } == ERROR_PIPE_CONNECTED;
-                if connected && let Some(args) = read(pipe) {
-                    relaunched(args);
-                }
-                // SAFETY: ends this client's connection, so the next can connect.
-                unsafe { DisconnectNamedPipe(pipe) };
+        {
+            let mut waiting = WAITING.lock().unwrap_or_else(|e| e.into_inner());
+            if waiting.exited {
+                drop(waiting);
+                crate::relaunch::spawn_with(args, cwd, token);
+                return;
             }
-        });
-        if spawned.is_err() {
-            // SAFETY: the handle no thread took.
-            unsafe { CloseHandle(pipe as HANDLE) };
+            waiting.launches.push((crate::time::now(), args.clone(), cwd.clone(), token.clone()));
+            PENDING.store(true, Ordering::Release);
         }
-    }
-
-    /// One client's message, until it closes its end: the arguments, or None for anything else.
-    fn read(pipe: HANDLE) -> Option<Vec<String>> {
-        let mut message = Vec::new();
-        let mut buf = [0u8; 4096];
-        loop {
-            let mut got = 0;
-            // SAFETY: reads at most `buf.len()` bytes into `buf`.
-            let ok = unsafe { ReadFile(pipe, buf.as_mut_ptr(), buf.len() as u32, &mut got, std::ptr::null_mut()) } != 0;
-            message.extend_from_slice(&buf[..got as usize]);
-            if message.len() > MAX_MESSAGE {
-                return None;
-            }
-            // SAFETY: reads this thread's last error.
-            if !ok && unsafe { GetLastError() } == ERROR_BROKEN_PIPE {
-                break;
-            }
-            if !ok {
-                return None;
-            }
-        }
-        let body = message.strip_prefix(MAGIC)?;
-        let text = std::str::from_utf8(body).ok()?;
-        Some(text.split('\0').filter(|a| !a.is_empty()).map(str::to_owned).collect())
-    }
-
-    /// A later launch's arguments: its links to `App::on_open_url`, or, without links, a reopen.
-    fn relaunched(args: Vec<String>) {
-        let links: Vec<String> = args.into_iter().filter(|a| super::is_link(a)).collect();
-        if links.is_empty() {
-            if let Some(relaunch) = RELAUNCH.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
-                relaunch();
+        keep_token(token);
+        let handled_by_args = deliver_args
+            && super::super::incoming::receive_args(super::LaunchArgs::new(args, cwd));
+        if reopens(&links, &files) && !handled_by_args {
+            let sent = RELAUNCH.lock().unwrap_or_else(|e| e.into_inner()).as_ref().is_some_and(|relaunch| relaunch());
+            if !sent {
+                exited();
             }
             return;
         }
         for link in links {
             super::super::incoming::receive(link);
         }
-    }
-
-    enum Sent {
-        Delivered,
-        /// No process has the name now.
-        Gone,
-        /// It has, but didn't take the message in time.
-        Unreachable,
-    }
-
-    /// Sends this launch's arguments to the process that has the pipe.
-    fn send(name: &[u16]) -> Sent {
-        let deadline = Instant::now() + REACH_FOR;
-        let pipe = loop {
-            // SAFETY: `name` is NUL-terminated; opens the pipe's client end for writing.
-            let pipe = unsafe { CreateFileW(name.as_ptr(), GENERIC_WRITE, 0, std::ptr::null(), OPEN_EXISTING, 0, std::ptr::null_mut()) };
-            if pipe != INVALID_HANDLE_VALUE {
-                break pipe;
-            }
-            // SAFETY: reads this thread's last error.
-            match unsafe { GetLastError() } {
-                ERROR_FILE_NOT_FOUND => return Sent::Gone,
-                // Another launch is talking to it: wait for the pipe to be free.
-                // SAFETY: `name` is NUL-terminated.
-                ERROR_PIPE_BUSY if Instant::now() < deadline => unsafe {
-                    WaitNamedPipeW(name.as_ptr(), 1000);
-                },
-                _ => return Sent::Unreachable,
-            }
-        };
-        let mut server = 0;
-        // SAFETY: `pipe` is the open client handle. The first process may take the foreground
-        // for the window this launch asks for, as this process, which the user just started, could.
-        unsafe {
-            if GetNamedPipeServerProcessId(pipe, &mut server) != 0 {
-                AllowSetForegroundWindow(server);
-            }
-        }
-        let mut message = MAGIC.to_vec();
-        message.extend(std::env::args().skip(1).collect::<Vec<_>>().join("\0").into_bytes());
-        let mut written = 0;
-        // SAFETY: writes `message` to the open pipe, then closes the handle once.
-        let ok = unsafe {
-            let ok = WriteFile(pipe, message.as_ptr(), message.len() as u32, &mut written, std::ptr::null_mut()) != 0;
-            CloseHandle(pipe);
-            ok
-        };
-        if ok && written as usize == message.len() { Sent::Delivered } else { Sent::Unreachable }
-    }
-
-    /// Restores and activates this process's front app window: its topmost visible top-level
-    /// window that isn't owned or a tool window (an overlay).
-    pub(crate) fn raise_front() {
-        unsafe extern "system" fn each(hwnd: HWND, found: LPARAM) -> i32 {
-            // SAFETY: `found` points at the `HWND` `raise_front` passed, alive for the walk.
-            unsafe {
-                let mut pid = 0;
-                GetWindowThreadProcessId(hwnd, &mut pid);
-                let tool = GetWindowLongW(hwnd, GWL_EXSTYLE) as u32 & WS_EX_TOOLWINDOW != 0;
-                let owned = !GetWindow(hwnd, GW_OWNER).is_null();
-                if pid == GetCurrentProcessId() && IsWindowVisible(hwnd) != 0 && !tool && !owned {
-                    *(found as *mut HWND) = hwnd;
-                    return 0;
-                }
-                1
-            }
-        }
-        let mut found: HWND = std::ptr::null_mut();
-        // SAFETY: the callback only writes `found`, which outlives the walk, front to back.
-        unsafe {
-            EnumWindows(Some(each), &mut found as *mut HWND as LPARAM);
-            if found.is_null() {
-                return;
-            }
-            if IsIconic(found) != 0 {
-                ShowWindow(found, SW_RESTORE);
-            }
-            SetForegroundWindow(found);
+        if !files.is_empty() {
+            #[cfg(target_os = "linux")]
+            super::super::incoming::receive_files(files);
         }
     }
 }
+
+mod frame;
+pub use frame::LaunchArgs;
+
+#[cfg(target_os = "windows")]
+mod windows;
+
+/// Linux's socket, which a macOS process outside a bundle claims too.
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+mod linux;
+
+#[cfg(all(target_os = "linux", feature = "dbus"))]
+mod dbus;
+
+#[cfg(test)]
+mod tests;
+
+#[cfg(all(test, target_os = "linux"))]
+mod handoff_tests;
+
+#[cfg(target_os = "linux")]
+mod file_uri;

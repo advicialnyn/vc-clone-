@@ -39,6 +39,7 @@ pub(super) fn compose_turn(
 /// rectangular cut through the inherited rounded mask gets an outer scope of its own.
 #[cold]
 #[inline(never)]
+#[allow(clippy::type_complexity)]
 pub(super) fn open_turned_layer(instances: &mut Vec<Instance>, layers: &mut Vec<(usize, usize, usize)>, (i, surfaces): (usize, usize),
     rect: [f32; 4], (angle, pivot): (f32, [f32; 2]),
     (clip, fade, fade_origin, rounded): (&mut [f32; 4], &mut [f32; 4], &mut [f32; 4], &mut Option<([f32; 4], [f32; 4])>))
@@ -57,11 +58,6 @@ pub(super) fn open_turned_layer(instances: &mut Vec<Instance>, layers: &mut Vec<
     layers.push((i, instances.len(), surfaces));
     instances.push(marker);
     (*clip, *fade, *fade_origin, *rounded) = (NO_CLIP, [0.0; 4], NO_CLIP, None);
-}
-
-/// The overlap of two `[x0, y0, x1, y1]` rects (inverted when they don't meet).
-pub(crate) fn intersect(a: [f32; 4], b: [f32; 4]) -> [f32; 4] {
-    [a[0].max(b[0]), a[1].max(b[1]), a[2].min(b[2]), a[3].min(b[3])]
 }
 
 pub(super) fn screen_clip_of(parent: Option<usize>, inh: &[Inh], turns: &[Turn]) -> [f32; 4] {

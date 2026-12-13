@@ -259,10 +259,10 @@ The IndexTTS-2.5 checkpoint files themselves (`gpt.pth`, `s2mel.pth`, `codec.pth
 
 ### Rune (MIT)
 
-- <https://github.com/anomalyco/rune>, pinned to revision `a7cea1692a8ce68b1b63c46688c493bb94a8456d`. Copyright (c)
+- <https://github.com/anomalyco/rune>, pinned to revision `2c23e0a197e7024dfa247111e3a484e9d9e5d1bb`. Copyright (c)
   2026 Anomaly. MIT License. The UI framework the app is built on; its own dependencies (graphics, windowing, text
-  layout and others, see its `Cargo.lock`) come with it under their own licences, mostly MIT and Apache-2.0
-  (**verify** with `cargo about` or `cargo deny` before a release).
+  layout and others, see its `Cargo.lock`) come with it under their own licences, mostly MIT and Apache-2.0,
+  with Symphonia and spellbook under MPL-2.0 (**verify** with `cargo about` or `cargo deny` before a release).
 
 ### Direct Rust dependencies (from `crates/desktop/Cargo.toml`)
 

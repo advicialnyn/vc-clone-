@@ -12,7 +12,7 @@ path = "src/main.rs"
 
 [dependencies]
 # Rune is pre-release: pinned to a dev revision. Bump deliberately.
-rune = { git = "https://github.com/anomalyco/rune", rev = "a7cea1692a8ce68b1b63c46688c493bb94a8456d" }
+rune = { git = "https://github.com/anomalyco/rune", rev = "2c23e0a197e7024dfa247111e3a484e9d9e5d1bb", features = ["tooling"] }
 mimvox-engine-client.workspace = true
 mimvox-api.workspace = true
 # Serves the local HTTP API from inside the app (see src/ui/api.rs).

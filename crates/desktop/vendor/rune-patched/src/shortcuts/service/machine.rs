@@ -3,17 +3,20 @@
 //! a macOS or Windows engine never leaves its own, and a Linux engine sits in its own slot, whose
 //! lock a closing backend holds so that nothing reaches the next engine until its chords are free.
 
-use super::super::{Shortcut, ShortcutError, ShortcutId};
+use super::super::{Shortcut, ShortcutError, ShortcutId, Trigger};
+#[cfg(test)]
+use super::super::ShortcutModifier;
 use crate::{machine::Effects, runtime::Waker};
 use std::{collections::HashMap, mem, thread::ThreadId};
 
-pub(super) type Registrations = HashMap<ShortcutId, Shortcut>;
+pub(super) type Registrations = HashMap<ShortcutId, Trigger>;
 
 /// Whether an App has a host. `J` is a call waiting for the owner thread.
 pub(super) enum Attachment<J> {
     /// No host has attached yet.
     Detached,
-    Attached { owner: ThreadId, wake: Waker, jobs: Vec<J> },
+    /// `host` is the routed host's generation: the wake is its, and only it takes `jobs`.
+    Attached { owner: ThreadId, wake: Waker, host: u64, jobs: Vec<J> },
     /// The host closed. Calls are refused, and a later host can still attach.
     Closed,
 }
@@ -21,12 +24,13 @@ pub(super) enum Attachment<J> {
 // Linux calls reach the engine directly, so nothing posts or drains there.
 #[cfg_attr(target_os = "linux", allow(dead_code))]
 pub(super) enum AttachEvent<J> {
-    Attach { owner: ThreadId, wake: Waker },
+    Attach { owner: ThreadId, wake: Waker, host: u64 },
     /// A call from `from`. When `shared`, any thread can reach the engine, so none waits.
     Call { from: ThreadId, shared: bool },
     /// The job of a call told to `Wait`, sent under the same lock.
     Post(J),
-    Drain,
+    /// The host of generation `host` asks for the waiting calls. Only the routed host gets them.
+    Drain { host: u64 },
     Close,
 }
 
@@ -47,11 +51,13 @@ pub(super) enum AttachEffect<J> {
 
 pub(super) fn step_attachment<J>(state: &mut Attachment<J>, event: AttachEvent<J>) -> Effects<AttachEffect<J>> {
     match event {
-        AttachEvent::Attach { owner, wake } => {
-            // Callers already waiting stay queued for the new host.
+        AttachEvent::Attach { owner, wake, host } => {
+            // Callers already waiting stay queued for the new host, which only its own wake
+            // brings to them: the old host's wake now drains nothing.
             let jobs = match state { Attachment::Attached { jobs, .. } => mem::take(jobs), _ => Vec::new() };
-            *state = Attachment::Attached { owner, wake, jobs };
-            Effects::none()
+            let effects = if jobs.is_empty() { Effects::none() } else { Effects::one(AttachEffect::Wake(wake.clone())) };
+            *state = Attachment::Attached { owner, wake, host, jobs };
+            effects
         }
         AttachEvent::Call { from, shared } => match state {
             Attachment::Attached { owner, wake, .. } if shared || *owner == from => Effects::one(AttachEffect::Run { wake: wake.clone() }),
@@ -65,8 +71,8 @@ pub(super) fn step_attachment<J>(state: &mut Attachment<J>, event: AttachEvent<J
             }
             _ => Effects::none(),
         },
-        AttachEvent::Drain => match state {
-            Attachment::Attached { jobs, .. } if !jobs.is_empty() => Effects::one(AttachEffect::Jobs(mem::take(jobs))),
+        AttachEvent::Drain { host: asking } => match state {
+            Attachment::Attached { host, jobs, .. } if *host == asking && !jobs.is_empty() => Effects::one(AttachEffect::Jobs(mem::take(jobs))),
             _ => Effects::none(),
         },
         AttachEvent::Close => match mem::replace(state, Attachment::Closed) {
@@ -90,21 +96,36 @@ impl<N> Bindings<N> {
     /// The registration of `shortcut`, if this engine holds one.
     pub(super) fn find(&self, shortcut: &Shortcut) -> Option<ShortcutId> {
         let (Self::Virtual(registrations) | Self::Connected { registrations, .. }) = self else { return None };
-        find(registrations, shortcut)
+        registrations.iter().find(|(_, trigger)| matches!(trigger, Trigger::Chord(s) if s == shortcut)).map(|(id, _)| *id)
+    }
+
+    /// The double-press registration matching `modifier`, if this engine holds one.
+    #[cfg(test)]
+    pub(super) fn find_double_press(&self, modifier: ShortcutModifier) -> Option<ShortcutId> {
+        let (Self::Virtual(registrations) | Self::Connected { registrations, .. }) = self else { return None };
+        registrations.iter().find(|(_, trigger)| {
+            matches!(trigger, Trigger::DoublePress(d) if d.modifier().matches_key(modifier))
+        }).map(|(id, _)| *id)
+    }
+
+    /// True if any registration in this engine conflicts with `trigger`.
+    pub(super) fn has_conflict(&self, trigger: &Trigger) -> bool {
+        let (Self::Virtual(registrations) | Self::Connected { registrations, .. }) = self else { return false };
+        has_conflict(registrations, trigger)
     }
 }
 
-fn find(registrations: &Registrations, shortcut: &Shortcut) -> Option<ShortcutId> {
-    registrations.iter().find(|(_, s)| *s == shortcut).map(|(id, _)| *id)
+fn has_conflict(registrations: &Registrations, trigger: &Trigger) -> bool {
+    registrations.values().any(|existing| existing.conflicts_with(trigger))
 }
 
 pub(super) enum BindEvent<N> {
-    /// `claimed`: another App in this process holds the chord.
-    Register { id: ShortcutId, shortcut: Shortcut, claimed: bool },
+    /// `claimed`: another App in this process holds a conflicting trigger.
+    Register { id: ShortcutId, trigger: Trigger, claimed: bool },
     /// The backend asked for by `Connect` opened.
-    Opened { native: N, id: ShortcutId, shortcut: Shortcut },
+    Opened { native: N, id: ShortcutId, trigger: Trigger },
     /// The backend accepted a `Bind`.
-    Bound { id: ShortcutId, shortcut: Shortcut },
+    Bound { id: ShortcutId, trigger: Trigger },
     /// The backend refused a `Bind`.
     Rejected(ShortcutError),
     Unregister(ShortcutId),
@@ -117,13 +138,13 @@ pub(super) enum BindEffect<N> {
     /// The operation fails with this error.
     Refuse(ShortcutError),
     /// Open a backend, then answer `Opened`.
-    Connect { id: ShortcutId, shortcut: Shortcut },
+    Connect { id: ShortcutId, trigger: Trigger },
     /// Register with the backend, then answer `Bound` or `Rejected`.
-    Bind { id: ShortcutId, shortcut: Shortcut },
+    Bind { id: ShortcutId, trigger: Trigger },
     /// Unregister from the backend, then answer `Unbound`.
     Unbind(ShortcutId),
-    /// Record the chord against this App for the whole process.
-    Claim { id: ShortcutId, shortcut: Shortcut },
+    /// Record the trigger against this App for the whole process.
+    Claim { id: ShortcutId, trigger: Trigger },
     Disclaim(ShortcutId),
     DisclaimAll(Registrations),
     /// Close this backend.
@@ -132,27 +153,27 @@ pub(super) enum BindEffect<N> {
 
 pub(super) fn step_bindings<N>(state: &mut Bindings<N>, event: BindEvent<N>) -> Effects<BindEffect<N>> {
     match event {
-        BindEvent::Register { id, shortcut, claimed } => match state {
+        BindEvent::Register { id, trigger, claimed } => match state {
             Bindings::Virtual(registrations) => {
-                if find(registrations, &shortcut).is_some() { return Effects::one(BindEffect::Refuse(ShortcutError::Conflict)); }
-                registrations.insert(id, shortcut);
+                if has_conflict(registrations, &trigger) { return Effects::one(BindEffect::Refuse(ShortcutError::Conflict)); }
+                registrations.insert(id, trigger);
                 Effects::none()
             }
             Bindings::Disconnected if claimed => Effects::one(BindEffect::Refuse(ShortcutError::Conflict)),
-            Bindings::Disconnected => Effects::one(BindEffect::Connect { id, shortcut }),
+            Bindings::Disconnected => Effects::one(BindEffect::Connect { id, trigger }),
             Bindings::Connected { registrations, .. } => {
-                if claimed || find(registrations, &shortcut).is_some() { return Effects::one(BindEffect::Refuse(ShortcutError::Conflict)); }
-                Effects::one(BindEffect::Bind { id, shortcut })
+                if claimed || has_conflict(registrations, &trigger) { return Effects::one(BindEffect::Refuse(ShortcutError::Conflict)); }
+                Effects::one(BindEffect::Bind { id, trigger })
             }
         },
-        BindEvent::Opened { native, id, shortcut } => {
+        BindEvent::Opened { native, id, trigger } => {
             *state = Bindings::Connected { native, registrations: HashMap::new() };
-            Effects::one(BindEffect::Bind { id, shortcut })
+            Effects::one(BindEffect::Bind { id, trigger })
         }
-        BindEvent::Bound { id, shortcut } => {
+        BindEvent::Bound { id, trigger } => {
             let Bindings::Connected { registrations, .. } = state else { return Effects::none() };
-            registrations.insert(id, shortcut.clone());
-            Effects::one(BindEffect::Claim { id, shortcut })
+            registrations.insert(id, trigger.clone());
+            Effects::one(BindEffect::Claim { id, trigger })
         }
         BindEvent::Rejected(error) => {
             let mut effects = Effects::none();
@@ -171,8 +192,11 @@ pub(super) fn step_bindings<N>(state: &mut Bindings<N>, event: BindEvent<N>) -> 
         BindEvent::Unbound(id) => {
             let Bindings::Connected { registrations, .. } = state else { return Effects::none() };
             registrations.remove(&id);
-            let mut effects = Effects::one(BindEffect::Disclaim(id));
+            // The backend retires before its claim goes, so no App can take the trigger while
+            // this one's native grab is still live.
+            let mut effects = Effects::none();
             effects.extend(disconnect_if_empty(state));
+            effects.push(BindEffect::Disclaim(id));
             effects
         }
         BindEvent::Release => match state {

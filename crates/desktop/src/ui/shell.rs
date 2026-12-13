@@ -138,6 +138,8 @@ pub struct ShellState {
     pub flags: Vec<rune::Image>,
     icon_cache: Option<rune::ImageCache>,
     pub toasts: Vec<Toast>,
+    /// An item just left a list: the others slide into place.
+    pub slide: bool,
     pub audio_error: Option<String>,
     pub data_dir: FullPath,
     pub preparing: Option<String>,
@@ -220,6 +222,7 @@ impl Default for ShellState {
             flags: Vec::new(),
             icon_cache: None,
             toasts: Vec::new(),
+            slide: false,
             audio_error: None,
             data_dir: super::onboarding::data_dir(),
             preparing: None,
@@ -502,6 +505,11 @@ pub fn settle(s: &mut AppState, tx: &mut Tx) -> bool {
 
     changed |= super::onboarding::settle(s);
     changed |= super::voices::settle(s);
+    // Rune lands what an engine answer changes at once unless asked.
+    if std::mem::take(&mut s.shell.slide) {
+        tx.animated();
+        tx.motion(motion::SNAP);
+    }
     changed |= super::record::settle(s);
     changed |= super::train::settle(s);
     changed |= super::speak::settle(s);
@@ -781,15 +789,16 @@ pub fn view(s: &AppState, cx: &mut Cx<AppState>) -> El {
     if let Some(b) = super::onboarding::gpu_fallback_banner(s, p) {
         body = body.child(b);
     }
-    let fade = rune::Transition::opacity().springs(rune::SpringPair::new(motion::SCREEN, motion::SCREEN_EXIT));
+    // No fade: two tabs blended at 4K took 40 ms a frame, and the sleeping GPU does not wake up in time.
     body = body.child(
         col()
             .key(format!("screen-{:?}", s.screen))
             .w_full()
             .grow(1.0)
             .min_h(0.0)
-            .transition(fade)
-            .child(page.transition(fade)),
+            .transition(rune::Transition::none())
+            .instant_entrances()
+            .child(page),
     );
     // Header, background and glass panels are cached textures (`El::cache`): uncached, hovering across the window
     // on a 165 Hz display drew whole frames at 36 W on the GPU against 12 W idle.

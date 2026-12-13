@@ -1,5 +1,13 @@
 # Registro delle modifiche
 
+## Unreleased
+
+* **Le schede cambiano subito:** il passaggio tra Voce, Parla, Modifica e Design non usa più la dissolvenza, che era
+  lenta e a scatti su uno schermo 4K.
+* **Eliminazione senza salti:** dopo aver eliminato una voce o una versione in Design, il resto dell'elenco scorre al
+  suo posto e la voce successiva dell'elenco diventa attiva. I pulsanti di riproduzione delle versioni hanno un
+  contorno.
+
 ## 0.11.1
 
 * **Configurazione su openSUSE e altri sistemi Linux che tengono i certificati in un posto diverso da Ubuntu:**

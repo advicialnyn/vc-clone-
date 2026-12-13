@@ -16,16 +16,19 @@
 //! no frame. On web the canvas's CSS names the PNG itself (`cursor/web.rs`).
 
 use std::sync::Arc;
+#[cfg(not(target_arch = "wasm32"))]
 use std::time::Duration;
 
+#[cfg(not(target_arch = "wasm32"))]
 use crate::time::Instant;
 
 use winit::event_loop::ActiveEventLoop;
-use winit::window::{CursorIcon, CustomCursor, Window};
+use winit::window::{CursorIcon, Window};
 
 use crate::el::Cursor;
 
 /// How often an image cursor is set again while it holds the pointer and nothing redraws.
+#[cfg(not(target_arch = "wasm32"))]
 pub(crate) const REASSERT: Duration = Duration::from_millis(50);
 
 pub(crate) struct OsCursor {
@@ -33,12 +36,11 @@ pub(crate) struct OsCursor {
     /// The scale an image cursor was last made at: a window moving to a display with another
     /// scale makes it again.
     scale: f32,
-    transparent: CustomCursor,
 }
 
 impl OsCursor {
-    pub(crate) fn new(event_loop: &ActiveEventLoop) -> Self {
-        OsCursor { applied: (false, Cursor::Default), scale: 0.0, transparent: transparent(event_loop) }
+    pub(crate) fn new() -> Self {
+        OsCursor { applied: (false, Cursor::Default), scale: 0.0 }
     }
 
     /// Applies `want` while the host is `active` (the pointer is over its window or its hit
@@ -47,7 +49,7 @@ impl OsCursor {
     /// the pointer.
     pub(crate) fn apply(&mut self, window: &Arc<Window>, want: Cursor, active: bool) {
         let scale = image_scale(window);
-        let rescaled = active && matches!(want, Cursor::Image(_)) && std::mem::replace(&mut self.scale, scale) != scale;
+        let rescaled = active && os_image(want).is_some() && std::mem::replace(&mut self.scale, scale) != scale;
         let Some(next) = next(&mut self.applied, want, active).or(rescaled.then_some(want)) else {
             self.reassert();
             return;
@@ -56,21 +58,25 @@ impl OsCursor {
         let Some(next) = crate::platform::macos::cursor::window_cursor(window, next) else { return };
         #[cfg(not(target_os = "macos"))]
         images::forget(window);
+        clear::forget(window);
         match next {
-            Cursor::Hidden => window.set_cursor(self.transparent.clone()),
+            Cursor::Hidden => clear::set(window),
             #[cfg(not(target_os = "macos"))]
             Cursor::Image(image) => images::set(window, image, scale),
-            other => window.set_cursor(icon(other)),
+            other => {
+                // A shape Windows has no system cursor for draws Chromium's picture of it.
+                #[cfg(windows)]
+                if let Some(image) = os_image(other) {
+                    images::set(window, image, scale);
+                    return;
+                }
+                window.set_cursor(icon(other))
+            }
         }
     }
 
-    // PATCH
-    #[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))), allow(dead_code))]
-    pub(crate) fn forget(&mut self) {
-        self.applied = (false, Cursor::Default);
-    }
-
     /// When to set the image cursor again: while one holds the pointer, on macOS.
+    #[cfg(not(target_arch = "wasm32"))]
     pub(crate) fn reassert_at(&self, now: Instant) -> Option<Instant> {
         (cfg!(target_os = "macos") && holds_image(self.applied)).then(|| now + REASSERT)
     }
@@ -82,23 +88,58 @@ impl OsCursor {
     }
 }
 
-/// A 1×1 clear cursor. On web it is made once per page and kept: winit makes a custom cursor
-/// asynchronously, and dropping one before it's ready leaves the browser calling a freed
+/// The 1×1 clear cursor `Cursor::Hidden` sets, one per thread, made the first time a window
+/// hides the cursor, before the loop sleeps (`make_pending`): making it takes ~1,000 µs, too
+/// long for every window's creation. On web it is kept for the page's life: winit makes a custom
+/// cursor asynchronously, and dropping one before it's ready leaves the browser calling a freed
 /// closure, as a web app unmounted just after it mounts would.
-fn transparent(event_loop: &ActiveEventLoop) -> CustomCursor {
-    let make = || {
-        let source = CustomCursor::from_rgba(vec![0u8; 4], 1, 1, 0, 0).expect("a 1x1 cursor image is valid");
-        event_loop.create_custom_cursor(source)
-    };
-    #[cfg(target_arch = "wasm32")]
-    {
-        thread_local! { static CLEAR: std::cell::OnceCell<CustomCursor> = const { std::cell::OnceCell::new() }; }
-        CLEAR.with(|clear| clear.get_or_init(make).clone())
+mod clear {
+    use std::cell::{OnceCell, RefCell};
+    use std::sync::{Arc, Weak};
+
+    use winit::event_loop::ActiveEventLoop;
+    use winit::window::{CustomCursor, Window};
+
+    thread_local! {
+        static CLEAR: OnceCell<CustomCursor> = const { OnceCell::new() };
+        static PENDING: RefCell<Vec<Weak<Window>>> = const { RefCell::new(Vec::new()) };
     }
-    #[cfg(not(target_arch = "wasm32"))]
-    make()
+
+    pub(super) fn set(window: &Arc<Window>) {
+        match CLEAR.with(|c| c.get().cloned()) {
+            Some(clear) => window.set_cursor(clear),
+            None => PENDING.with(|p| p.borrow_mut().push(Arc::downgrade(window))),
+        }
+    }
+
+    /// Drops a hide `window` asked for and no longer wants.
+    pub(super) fn forget(window: &Arc<Window>) {
+        PENDING.with(|p| p.borrow_mut().retain(|w| !std::ptr::eq(w.as_ptr(), Arc::as_ptr(window))));
+    }
+
+    pub(super) fn make_pending(event_loop: &ActiveEventLoop) {
+        let waiting = PENDING.with(|p| std::mem::take(&mut *p.borrow_mut()));
+        if waiting.is_empty() { return; }
+        let clear = CLEAR.with(|c| c.get_or_init(|| {
+            let source = CustomCursor::from_rgba(vec![0u8; 4], 1, 1, 0, 0).expect("a 1x1 cursor image is valid");
+            event_loop.create_custom_cursor(source)
+        }).clone());
+        for window in waiting.iter().filter_map(Weak::upgrade) { window.set_cursor(clear.clone()); }
+    }
 }
 
+/// The image the OS cursor for `c` is made from, if it's one: an app's, or one the OS lacks.
+fn os_image(c: Cursor) -> Option<crate::cursor::CursorImage> {
+    match c {
+        Cursor::Image(image) => Some(image),
+        #[cfg(windows)]
+        other => crate::cursor::windows_image(other),
+        #[cfg(not(windows))]
+        _ => None,
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
 fn holds_image(applied: (bool, Cursor)) -> bool {
     matches!(applied, (true, Cursor::Image(_)))
 }
@@ -112,8 +153,7 @@ fn image_scale(window: &Window) -> f32 {
 pub(crate) fn make_pending(event_loop: &ActiveEventLoop) {
     #[cfg(not(target_os = "macos"))]
     images::make_pending(event_loop);
-    #[cfg(target_os = "macos")]
-    let _ = event_loop;
+    clear::make_pending(event_loop);
 }
 
 #[cfg(target_arch = "wasm32")]
@@ -184,42 +224,29 @@ fn icon(c: Cursor) -> CursorIcon {
         Cursor::Grabbing => CursorIcon::Grabbing,
         Cursor::NotAllowed => CursorIcon::NotAllowed,
         Cursor::Move => CursorIcon::Move,
+        Cursor::AllScroll => CursorIcon::AllScroll,
         Cursor::ResizeColumn => CursorIcon::ColResize,
         Cursor::ResizeRow => CursorIcon::RowResize,
+        Cursor::ResizeEw => CursorIcon::EwResize,
+        Cursor::ResizeNs => CursorIcon::NsResize,
+        Cursor::ResizeNwse => CursorIcon::NwseResize,
+        Cursor::ResizeNesw => CursorIcon::NeswResize,
+        Cursor::ResizeN => CursorIcon::NResize,
+        Cursor::ResizeE => CursorIcon::EResize,
+        Cursor::ResizeS => CursorIcon::SResize,
+        Cursor::ResizeW => CursorIcon::WResize,
+        Cursor::Alias => CursorIcon::Alias,
+        Cursor::Copy => CursorIcon::Copy,
         Cursor::Crosshair => CursorIcon::Crosshair,
+        Cursor::Cell => CursorIcon::Cell,
         Cursor::ZoomIn => CursorIcon::ZoomIn,
         Cursor::ZoomOut => CursorIcon::ZoomOut,
+        Cursor::Help => CursorIcon::Help,
+        Cursor::Progress => CursorIcon::Progress,
+        Cursor::Wait => CursorIcon::Wait,
     }
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_host_sets_its_cursor_while_active_and_the_arrow_once_when_it_stops() {
-        let mut applied = (false, Cursor::Default);
-        assert_eq!(next(&mut applied, Cursor::Crosshair, false), None, "never while inactive");
-        assert_eq!(next(&mut applied, Cursor::Crosshair, true), Some(Cursor::Crosshair));
-        assert_eq!(next(&mut applied, Cursor::Hidden, true), Some(Cursor::Hidden));
-        assert_eq!(next(&mut applied, Cursor::Hidden, true), None);
-        assert_eq!(next(&mut applied, Cursor::Hidden, false), Some(Cursor::Default), "the arrow once on leaving");
-        assert_eq!(next(&mut applied, Cursor::Hidden, false), None, "then another window's cursor stays");
-        assert_eq!(next(&mut applied, Cursor::Pointer, false), None);
-        assert_eq!(next(&mut applied, Cursor::Default, true), Some(Cursor::Default), "entering claims the cursor");
-        assert_eq!(next(&mut applied, Cursor::Default, true), None);
-    }
-
-    #[test]
-    fn only_an_image_holding_the_pointer_is_set_again() {
-        static PNG: [u8; 4] = [1, 2, 3, 4];
-        let image = Cursor::Image(crate::cursor::CursorImage::png(&PNG, [0.0, 0.0]));
-        let mut applied = (false, Cursor::Default);
-        next(&mut applied, image, true);
-        assert!(holds_image(applied));
-        next(&mut applied, image, false);
-        assert!(!holds_image(applied), "not once the pointer leaves");
-        next(&mut applied, Cursor::Crosshair, true);
-        assert!(!holds_image(applied), "nor for a system shape, which the window's cursor rects keep");
-    }
-}
+#[path = "os_tests.rs"]
+mod tests;

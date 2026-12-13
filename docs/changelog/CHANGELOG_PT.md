@@ -1,5 +1,12 @@
 # Registro de alterações
 
+## Unreleased
+
+* **As abas trocam na hora:** passar entre Voz, Falar, Editar e Design não usa mais um esmaecimento, que era lento e
+  travado em uma tela 4K.
+* **Apagar sem salto:** depois de apagar uma voz ou uma versão em Design, o resto da lista desliza para o lugar, e a
+  próxima voz da lista passa a ser a ativa. Os botões de reprodução das versões têm um contorno.
+
 ## 0.11.1
 
 * **Instalação no openSUSE e em outros sistemas Linux que guardam os certificados em um lugar diferente do Ubuntu:** o

@@ -7,12 +7,14 @@ use serde_json::{Value, json};
 
 use crate::runtime::HashMap;
 
-const ACTIONS: [(Action, &str); 15] = [
+pub(super) const ACTIONS: [(Action, &str); 17] = [
     (Action::Click, "click"), (Action::Focus, "focus"), (Action::ShowContextMenu, "context-menu"),
+    (Action::CustomAction, "custom-action"),
     (Action::Expand, "expand"), (Action::Collapse, "collapse"), (Action::Increment, "increment"),
     (Action::Decrement, "decrement"), (Action::SetValue, "set-value"), (Action::ReplaceSelectedText, "replace-selected-text"),
     (Action::SetTextSelection, "set-text-selection"), (Action::ScrollIntoView, "scroll-into-view"), (Action::ScrollUp, "scroll-up"),
-    (Action::ScrollDown, "scroll-down"), (Action::ScrollLeft, "scroll-left"), (Action::SetScrollOffset, "set-scroll-offset"),
+    (Action::ScrollDown, "scroll-down"), (Action::ScrollLeft, "scroll-left"), (Action::ScrollRight, "scroll-right"),
+    (Action::SetScrollOffset, "set-scroll-offset"),
 ];
 
 fn r1(v: f64) -> f64 { (v * 10.0).round() / 10.0 }
@@ -39,28 +41,99 @@ fn super_root(update: &TreeUpdate) -> NodeId {
 impl Tree<'_> {
     fn node(&self, id: NodeId, origin: [f64; 2], root: bool) -> Option<Value> {
         let n = *self.nodes.get(&id.0)?;
-        if n.role() == Role::TextRun && !self.runs { return None; }
+        if (n.role() == Role::TextRun || matches!(n.class_name(), Some("\x1frune-lines" | "\x1frune-line"))) && !self.runs { return None; }
         // The root's transform scales points to pixels; below it, offsets are points.
         let origin = match n.transform().filter(|_| !root) {
             Some(t) => { let c = t.as_coeffs(); [origin[0] + c[4], origin[1] + c[5]] }
             None => origin,
         };
         let mut v = json!({ "role": super::roles::name(n.role()) });
+        if let Some(rd) = n.role_description() { v["roleDescription"] = rd.into(); }
         if let Some(key) = n.author_id() { v["key"] = key.into(); }
         if let Some(name) = self.name(n) { v["name"] = name.into(); }
         if n.role() != Role::Label && let Some(value) = n.value() { v["value"] = value.into(); }
         if let Some(d) = n.description() { v["description"] = d.into(); }
         if let Some(p) = n.placeholder() { v["placeholder"] = p.into(); }
-        if let Some(x) = n.numeric_value() {
-            v["range"] = json!([x, n.min_numeric_value(), n.max_numeric_value(), n.numeric_value_step()]);
+        if n.numeric_value().is_some()
+            || n.min_numeric_value().is_some()
+            || n.max_numeric_value().is_some()
+            || n.numeric_value_step().is_some()
+        {
+            v["range"] = json!([n.numeric_value(), n.min_numeric_value(), n.max_numeric_value(), n.numeric_value_step()]);
         }
         if let Some(l) = n.level() { v["level"] = (l + 1).into(); }
         if let Some(p) = n.position_in_set() { v["position"] = (p + 1).into(); }
         if let Some(s) = n.size_of_set() { v["setSize"] = s.into(); }
+        if let Some(ls) = n.list_style() {
+            v["listStyle"] = match ls {
+                accesskit::ListStyle::Circle => "circle",
+                accesskit::ListStyle::Disc => "disc",
+                accesskit::ListStyle::Image => "image",
+                accesskit::ListStyle::Numeric => "numeric",
+                accesskit::ListStyle::Square => "square",
+                accesskit::ListStyle::Other => "other",
+            }.into();
+        }
+        if let Some(r) = n.row_count() { v["rowCount"] = r.into(); }
+        if let Some(c) = n.column_count() { v["columnCount"] = c.into(); }
+        if let Some(r) = n.row_index() { v["rowIndex"] = (r + 1).into(); }
+        if let Some(c) = n.column_index() { v["columnIndex"] = (c + 1).into(); }
+        if let Some(r) = n.row_span() { v["rowSpan"] = r.into(); }
+        if let Some(c) = n.column_span() { v["columnSpan"] = c.into(); }
         if let Some(k) = n.keyboard_shortcut() { v["shortcut"] = k.into(); }
         if let Some(url) = n.url() { v["url"] = url.into(); }
         if let Some(a) = n.active_descendant().and_then(|a| self.nodes.get(&a.0)) {
             v["activeDescendant"] = a.author_id().map_or(Value::Null, Into::into);
+        }
+        if !n.controls().is_empty() {
+            let ids: Vec<Value> = n.controls().iter()
+                .filter_map(|c| self.nodes.get(&c.0))
+                .map(|c| c.author_id().map_or(Value::Null, Into::into))
+                .collect();
+            if !ids.is_empty() { v["controls"] = Value::Array(ids); }
+        }
+        if !n.owns().is_empty() {
+            let ids: Vec<Value> = n.owns().iter()
+                .filter_map(|c| self.nodes.get(&c.0))
+                .map(|c| c.author_id().map_or(Value::Null, Into::into))
+                .collect();
+            if !ids.is_empty() { v["owns"] = Value::Array(ids); }
+        }
+        if let Some(hp) = n.has_popup() {
+            v["hasPopup"] = match hp {
+                accesskit::HasPopup::Menu => "menu",
+                accesskit::HasPopup::Listbox => "listbox",
+                accesskit::HasPopup::Tree => "tree",
+                accesskit::HasPopup::Grid => "grid",
+                accesskit::HasPopup::Dialog => "dialog",
+            }.into();
+        }
+        if let Some(o) = n.orientation() {
+            v["orientation"] = match o {
+                accesskit::Orientation::Horizontal => "horizontal",
+                accesskit::Orientation::Vertical => "vertical",
+            }.into();
+        }
+        if let Some(ac) = n.auto_complete() {
+            v["autoComplete"] = match ac {
+                accesskit::AutoComplete::Inline => "inline",
+                accesskit::AutoComplete::List => "list",
+                accesskit::AutoComplete::Both => "both",
+            }.into();
+        }
+        if let Some(cur) = n.aria_current() {
+            let s = match cur {
+                accesskit::AriaCurrent::Page => Some("page"),
+                accesskit::AriaCurrent::Step => Some("step"),
+                accesskit::AriaCurrent::Location => Some("location"),
+                accesskit::AriaCurrent::Date => Some("date"),
+                accesskit::AriaCurrent::Time => Some("time"),
+                accesskit::AriaCurrent::True => Some("true"),
+                accesskit::AriaCurrent::False => None,
+            };
+            if let Some(s) = s {
+                v["current"] = s.into();
+            }
         }
         match n.sort_direction() {
             Some(accesskit::SortDirection::Ascending) => v["sort"] = "ascending".into(),
@@ -71,8 +144,11 @@ impl Tree<'_> {
         if id == self.focus && !root { states.push("focused"); }
         if n.is_disabled() { states.push("disabled"); }
         if n.is_read_only() { states.push("read-only"); }
+        if n.is_required() { states.push("required"); }
+        if n.is_multiselectable() { states.push("multiselectable"); }
         if n.invalid().is_some() { states.push("invalid"); }
         if n.is_modal() { states.push("modal"); }
+        if n.is_busy() { states.push("busy"); }
         match n.toggled() {
             Some(Toggled::True) => states.push("checked"),
             Some(Toggled::False) => states.push("unchecked"),
@@ -90,6 +166,14 @@ impl Tree<'_> {
         if !states.is_empty() { v["states"] = json!(states); }
         let actions: Vec<&str> = ACTIONS.iter().filter(|(a, _)| n.supports_action(*a)).map(|(_, s)| *s).collect();
         if !actions.is_empty() { v["actions"] = json!(actions); }
+        if !n.custom_actions().is_empty() {
+            v["customActions"] = Value::Array(
+                n.custom_actions()
+                    .iter()
+                    .map(|a| json!({ "id": a.id, "description": a.description }))
+                    .collect(),
+            );
+        }
         if let Some(b) = n.bounds() {
             v["bounds"] = json!([r1(b.x0 + origin[0]), r1(b.y0 + origin[1]), r1(b.width()), r1(b.height())]);
         }

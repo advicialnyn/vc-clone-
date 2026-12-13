@@ -563,9 +563,9 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
         }
         EngineMsg::Response { id, result } if s.design.listing == Some(*id) || s.design.deleting == Some(*id) => {
             s.design.listing = None;
-            if s.design.deleting.take().is_some()
-                && let Err(e) = result
-            {
+            let deleted = s.design.deleting.take().is_some();
+            s.shell.slide |= deleted;
+            if deleted && let Err(e) = result {
                 s.design.error = Some(super::errors::say_or(e, &t("design.delete_failed")));
             }
             if let Ok(v) = result {
@@ -879,6 +879,7 @@ fn take_row(s: &AppState, p: &Palette, clip: &Take) -> El {
         .center()
         .radius(17.0)
         .fill(if on { p.accent.alpha(0.22) } else { p.well })
+        .border(1.0, p.accent.alpha(0.35))
         .hover(p.glass_hover)
         .motion(motion::UI)
         .on_press(move |s: &mut AppState| play(s, &play_id))

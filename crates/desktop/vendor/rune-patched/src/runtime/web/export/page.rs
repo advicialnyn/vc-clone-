@@ -8,8 +8,9 @@ use std::fmt::Write;
 use super::ExportNode;
 
 /// The rule every exported element starts from: a Rune element is a flex row, positioned, with
-/// its border inside its size. A text element (class `t`) holds inline runs instead.
-pub(crate) const BASE_CSS: &str = "[data-rune-static],[data-rune-static] *{box-sizing:border-box;display:flex;position:relative;margin:0;padding:0;min-width:0;border:0 solid transparent}[data-rune-static] a{color:inherit;text-decoration:none}[data-rune-static] .t>*{display:inline;position:static}[data-rune-static] img{display:block}:where([data-rune-static]) img{height:auto}[data-rune-static] svg{display:block;position:absolute;inset:0}";
+/// its border inside its size. A text element (class `t`) holds inline runs (including styled
+/// spans nested inside inline links) instead.
+pub(crate) const BASE_CSS: &str = "[data-rune-static],[data-rune-static] *{box-sizing:border-box;display:flex;position:relative;margin:0;padding:0;min-width:0;border:0 solid transparent}[data-rune-static] a{color:inherit;text-decoration:none}[data-rune-static] .t *{display:inline;position:static}[data-rune-static] img{display:block}:where([data-rune-static]) img{height:auto}[data-rune-static] svg{display:block;position:absolute;inset:0}";
 
 /// The value a property takes where a width sets nothing, matching `BASE_CSS`.
 fn initial(prop: &str) -> &'static str {
@@ -23,7 +24,7 @@ fn initial(prop: &str) -> &'static str {
         "flex-wrap" => "nowrap",
         "flex-grow" | "row-gap" | "column-gap" | "border-radius" => "0",
         "flex-shrink" | "opacity" => "1",
-        "background" | "box-shadow" | "filter" | "backdrop-filter" => "none",
+        "background" | "box-shadow" | "filter" | "backdrop-filter" | "clip-path" => "none",
         _ => "unset",
     }
 }
@@ -74,25 +75,25 @@ pub(crate) fn page(widths: &[(f32, Vec<ExportNode>)]) -> (String, String) {
         let mut block = String::new();
         let mut sorted: Vec<(&String, &String)> = rules.iter().collect();
         sorted.sort_by(|a, b| a.1.len().cmp(&b.1.len()).then(a.1.cmp(b.1)));
-        for (decls, name) in sorted { let _ = write!(block, ".{name}{{{decls}}}"); }
+        for (decls, name) in sorted { write!(block, ".{name}{{{decls}}}").ok(); }
         if k == 0 { css.push_str(&block); } else if !block.is_empty() {
-            let _ = write!(css, "@media (min-width:{}px){{{block}}}", widths[k].0);
+            write!(css, "@media (min-width:{}px){{{block}}}", widths[k].0).ok();
         }
     }
     let mut body = String::new();
     let mut open: Vec<&'static str> = Vec::new();
     for (node, cls) in primary.iter().zip(&node_classes) {
-        while open.len() > node.depth { let _ = write!(body, "</{}>", open.pop().unwrap()); }
+        while open.len() > node.depth { write!(body, "</{}>", open.pop().unwrap()).ok(); }
         let names: Vec<&str> = node.text.then_some("t").into_iter().chain(cls.iter().map(String::as_str)).collect();
         let class = if names.is_empty() { String::new() } else { format!(" class=\"{}\"", names.join(" ")) };
         let root = if node.depth == 0 { " data-rune-static" } else { "" };
         let sizes = if node.attrs.contains(" srcset=") { sizes(node, widths, &by_path) } else { String::new() };
-        let _ = write!(body, "<{}{root}{class}{}{sizes}>", node.tag, node.attrs);
+        write!(body, "<{}{root}{class}{}{sizes}>", node.tag, node.attrs).ok();
         if node.tag == "img" { continue; }
         body.push_str(&node.inner);
         open.push(node.tag);
     }
-    while let Some(tag) = open.pop() { let _ = write!(body, "</{tag}>"); }
+    while let Some(tag) = open.pop() { write!(body, "</{tag}>").ok(); }
     (body, css)
 }
 

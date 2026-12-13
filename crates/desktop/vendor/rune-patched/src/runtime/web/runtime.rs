@@ -2,6 +2,17 @@
 #![cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
 use super::*;
 
+/// Paired sibling credential input in the same form/scope, exposed beside the focused field
+/// inside the browser bridge's hidden `<form>` so password managers can detect login forms
+/// and fill username/email and password fields simultaneously.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct CredentialPeer {
+    pub key: String,
+    pub secure: bool,
+    pub autofill: &'static str,
+    pub html_type: &'static str,
+}
+
 /// The last context sent to the DOM. Secure text never enters this cache.
 #[derive(Default)]
 pub(crate) struct Mirror {
@@ -12,6 +23,14 @@ pub(crate) struct Mirror {
     pub anchor: u32,
     pub focus: u32,
     pub secure: bool,
+    pub single_line: bool,
+    pub input_mode: crate::InputMode,
+    pub autofill: Option<crate::Autofill>,
+    pub peer: Option<CredentialPeer>,
+    pub test_id: String,
+    /// True after the browser mutates the hidden input outside a Rust sync (a DOM edit or a
+    /// deferred composition sync), so the next diff resyncs even if the model matches the cache.
+    stale: bool,
 }
 
 /// Read at most 512 UTF-16 units on each side, without scanning the document prefix.
@@ -37,165 +56,79 @@ fn context_window(edit: &crate::TextEdit) -> (usize, &str, u32, u32) {
     (start, &edit.text[start..end], anchor, focus)
 }
 
+/// UTF-16 units a window may grow by at each end to take in the rest of a line it cuts.
+const LINE_MORE: usize = 2048;
+
+/// `window` grown to whole lines at either end, where the line it cuts ends within
+/// [`LINE_MORE`] more units: a screen reader reads the page's field a line at a time, so the
+/// caret's lines are whole however long the draft. A longer line stays cut.
+fn whole_lines<'a>(edit: &'a crate::TextEdit, (start, text, anchor, focus): (usize, &'a str, u32, u32)) -> (usize, &'a str, u32, u32) {
+    let s = edit.text.as_str();
+    let end = start + text.len();
+    // Only as far back and on as could be taken in (4 bytes a unit at most).
+    let from = s.floor_char_boundary(start.saturating_sub(LINE_MORE * 4));
+    let head = match s[from..start].rfind('\n') {
+        Some(p) => from + p + 1,
+        None if from == 0 => 0,
+        None => start,
+    };
+    let to = s.ceil_char_boundary((end + LINE_MORE * 4).min(s.len()));
+    let tail = match s[end..to].find('\n') {
+        Some(p) => end + p,
+        None if to == s.len() => to,
+        None => end,
+    };
+    let units = |a: usize, b: usize| s[a..b].encode_utf16().count();
+    let head = if units(head, start) <= LINE_MORE { head } else { start };
+    let tail = if units(end, tail) <= LINE_MORE { tail } else { end };
+    let shift = units(head, start) as u32;
+    (head, &s[head..tail], anchor + shift, focus + shift)
+}
+
 impl Mirror {
+    pub(crate) fn invalidate(&mut self) { self.stale = true; }
+
+    #[cfg(test)]
     fn update(&mut self, key: &str, edit: Option<&crate::TextEdit>) -> bool {
+        self.update_with(key, edit, false, crate::InputMode::Text, None, None, "")
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn update_with(
+        &mut self,
+        key: &str,
+        edit: Option<&crate::TextEdit>,
+        single_line: bool,
+        input_mode: crate::InputMode,
+        autofill: Option<crate::Autofill>,
+        peer: Option<CredentialPeer>,
+        test_id: &str,
+    ) -> bool {
         let secure = edit.is_some_and(|e| e.is_secure());
-        let (base, text, anchor, focus) = edit.filter(|_| !secure).map(context_window).unwrap_or((0, "", 0, 0));
-        if self.key == key && self.base == base && self.text == text && self.anchor == anchor
-            && self.focus == focus && self.secure == secure { return false; }
+        let (base, text, anchor, focus) = edit.filter(|_| !secure).map(|e| whole_lines(e, context_window(e))).unwrap_or((0, "", 0, 0));
+        if !self.stale
+            && self.key == key
+            && self.base == base
+            && self.text == text
+            && self.anchor == anchor
+            && self.focus == focus
+            && self.secure == secure
+            && self.single_line == single_line
+            && self.input_mode == input_mode
+            && self.autofill == autofill
+            && self.peer == peer
+            && self.test_id == test_id
+        {
+            return false;
+        }
+        self.stale = false;
         self.key.clear(); self.key.push_str(key);
         self.text.clear(); self.text.push_str(text);
         self.base = base; self.anchor = anchor; self.focus = focus; self.secure = secure;
+        self.single_line = single_line; self.input_mode = input_mode; self.autofill = autofill;
+        self.peer = peer;
+        self.test_id.clear(); self.test_id.push_str(test_id);
         true
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use serde_json::json;
-
-    #[test]
-    fn utf16_replacement_preserves_callbacks_and_rejects_stale_context() {
-        fn view(state: &(crate::TextEdit, usize), _: &mut Cx<(crate::TextEdit, usize)>) -> El {
-            crate::text_input(&state.0, crate::tok::type_::BODY).key("input")
-                .on_edit(|s: &mut (crate::TextEdit, usize)| &mut s.0)
-                .on_input_change(|s: &mut (crate::TextEdit, usize), _| s.1 += 1)
-        }
-        let mut rt = Runtime::new((crate::TextEdit::new("a🦀c"), 0), view, (300.0, 100.0), Env::default());
-        rt.frame(0.0);
-        let key = rt.nodes.iter().find(|n| n.key.as_deref() == Some("input")).unwrap().path.clone();
-        rt.set_focus(Some(key.clone()), true);
-        let event = json!({"kind":"edit", "key":key, "base":0, "expected":"a🦀c",
-            "start":1, "end":3, "text":"é", "anchor":2, "focus":2});
-        rt.web_edit(&event);
-        rt.frame(0.0);
-        assert_eq!((&*rt.state.0.text, rt.state.1, rt.state.0.focus), ("aéc", 1, 3));
-        rt.web_edit(&event);
-        rt.frame(0.0);
-        assert_eq!((&*rt.state.0.text, rt.state.1), ("aéc", 1));
-        assert_eq!(byte_at("a🦀c", 2), None);
-    }
-
-    #[test]
-    fn context_is_bounded_at_unicode_boundaries_and_keeps_the_selection() {
-        let mut edit = crate::TextEdit::new("é🦀a".repeat(800));
-        let boundaries: Vec<_> = edit.text.char_indices().map(|(i, _)| i).chain([edit.text.len()]).collect();
-        for &a in boundaries.iter().step_by(157) {
-            for &f in boundaries.iter().step_by(271) {
-                edit.anchor = a; edit.focus = f;
-                let (base, text, anchor, focus) = context_window(&edit);
-                assert_eq!(base + byte_at(text, anchor as usize).unwrap(), a);
-                assert_eq!(base + byte_at(text, focus as usize).unwrap(), f);
-                let before = edit.text[base..a.min(f)].encode_utf16().count();
-                let after = edit.text[a.max(f)..base + text.len()].encode_utf16().count();
-                assert!(before <= 512 && after <= 512);
-                if base > 0 { assert!(before + edit.text[..base].chars().next_back().unwrap().len_utf16() > 512); }
-                if base + text.len() < edit.text.len() {
-                    assert!(after + edit.text[base + text.len()..].chars().next().unwrap().len_utf16() > 512);
-                }
-            }
-        }
-    }
-
-    #[test]
-    fn mirror_skips_unchanged_frames_and_never_caches_secure_text() {
-        let mut mirror = Mirror::default();
-        let mut edit = crate::TextEdit::new("🦀".repeat(10_000));
-        assert!(mirror.update("field", Some(&edit)));
-        assert_eq!(mirror.text.encode_utf16().count(), 512);
-        let allocation = mirror.text.as_ptr();
-        for _ in 0..120 { assert!(!mirror.update("field", Some(&edit))); }
-        assert_eq!(mirror.text.as_ptr(), allocation);
-        edit.anchor -= 4;
-        assert!(mirror.update("field", Some(&edit)), "selection-only changes sync");
-        edit.text.push('x');
-        assert!(mirror.update("field", Some(&edit)), "edits within the window sync");
-        assert!(mirror.update("other", Some(&edit)), "same contents in a different field sync");
-        edit.set_secure(true);
-        assert!(mirror.update("other", Some(&edit)));
-        assert!(mirror.secure && mirror.text.is_empty());
-        assert_eq!((mirror.base, mirror.anchor, mirror.focus), (0, 0, 0));
-        edit.insert("secret");
-        assert!(!mirror.update("other", Some(&edit)), "secret edits don't mirror to the DOM");
-        edit.set_revealed(true);
-        assert!(!mirror.update("other", Some(&edit)), "revealing changes only the GPU display, not DOM text services");
-        assert!(mirror.secure && mirror.text.is_empty());
-        assert_eq!((mirror.base, mirror.anchor, mirror.focus), (0, 0, 0));
-        assert!(mirror.update("", None));
-        assert!(!mirror.update("", None));
-    }
-
-    #[test]
-    fn recomposition_replaces_its_range_without_changing_committed_text() {
-        fn view(edit: &crate::TextEdit, _: &mut Cx<crate::TextEdit>) -> El {
-            crate::text_input(edit, crate::tok::type_::BODY).key("input").on_edit(|s: &mut crate::TextEdit| s)
-        }
-        let mut rt = Runtime::new(crate::TextEdit::new("🦀 hello "), view, (300.0, 100.0), Env::default());
-        rt.frame(0.0);
-        let key = rt.nodes.iter().find(|n| n.key.as_deref() == Some("input")).unwrap().path.clone();
-        rt.set_focus(Some(key.clone()), true);
-        let mut event = json!({"kind":"preedit", "key":key, "base":5, "expected":"hello ",
-            "start":0, "end":6, "text":"hello", "anchor":5, "focus":5});
-        rt.web_edit(&event);
-        assert_eq!(rt.state.text, "🦀 hello ");
-        assert_eq!(rt.state.display().0, "🦀 hello", "preedit replaces the word, not appends");
-        event["text"] = json!("help");
-        event["anchor"] = json!(4); event["focus"] = json!(4);
-        rt.web_edit(&event);
-        assert_eq!(rt.state.display().0, "🦀 help");
-        event["kind"] = json!("edit");
-        rt.web_edit(&event);
-        assert_eq!(rt.state.text, "🦀 help");
-        assert!(rt.state.preedit().is_none());
-        assert_eq!(rt.state.focus, rt.state.text.len());
-        rt.web_edit(&event);
-        assert_eq!(rt.state.text, "🦀 help", "stale context rejected");
-        event["base"] = json!(1);
-        rt.web_edit(&event);
-        assert_eq!(rt.state.text, "🦀 help", "base must be a UTF-8 boundary");
-    }
-
-    #[test]
-    fn replacement_offsets_are_local_utf16_and_cannot_escape_the_snapshot() {
-        fn view(edit: &crate::TextEdit, _: &mut Cx<crate::TextEdit>) -> El {
-            crate::text_input(edit, crate::tok::type_::BODY).key("input").on_edit(|s: &mut crate::TextEdit| s)
-        }
-        let mut rt = Runtime::new(crate::TextEdit::new("é🦀 tail"), view, (300.0, 100.0), Env::default());
-        rt.frame(0.0);
-        let key = rt.nodes.iter().find(|n| n.key.as_deref() == Some("input")).unwrap().path.clone();
-        rt.set_focus(Some(key.clone()), true);
-        let mut event = json!({"kind":"edit", "key":key, "base":2, "expected":"🦀 ",
-            "start":1, "end":2, "text":"x", "anchor":1, "focus":1});
-        rt.web_edit(&event);
-        assert_eq!(rt.state.text, "é🦀 tail", "mid-surrogate offsets rejected");
-        event["start"] = json!(0); event["end"] = json!(4);
-        rt.web_edit(&event);
-        assert_eq!(rt.state.text, "é🦀 tail", "replacement must stay inside expected context");
-        event["end"] = json!(2);
-        rt.web_edit(&event);
-        assert_eq!(rt.state.text, "éx tail");
-        assert_eq!(rt.state.focus, 3);
-    }
-
-    #[test]
-    fn web_key_forwards_dom_code_for_digits_letters_and_punctuation() {
-        type Seen = Vec<(crate::Key, Option<crate::PhysicalKeyCode>, bool)>;
-        fn view(_: &Seen, _: &mut Cx<Seen>) -> El { crate::el() }
-        let mut rt = Runtime::new(Seen::new(), view, (100.0, 100.0), Env::default());
-        rt.on_key = Some(|s, ev, tx| { s.push((ev.key.clone(), tx.physical_key(), tx.key_repeat())); true });
-        rt.frame(0.0);
-        for (key, code, repeat) in [("/", "Digit7", false), ("/", "Slash", true), (":", "Period", false), ("k", "KeyK", false)] {
-            rt.web_key(&json!({"kind":"key", "key":key, "code":code, "meta":true, "shift":true, "repeat":repeat}));
-            rt.frame(0.0);
-        }
-        use crate::PhysicalKeyCode::*;
-        assert_eq!(rt.state, [
-            (crate::Key::Command('/'), Some(Digit7), false),
-            (crate::Key::Command('/'), Some(Slash), true),
-            (crate::Key::Command(':'), Some(Period), false),
-            (crate::Key::Command('k'), Some(KeyK), false),
-        ]);
     }
 }
 
@@ -209,39 +142,223 @@ fn byte_at(text: &str, utf16: usize) -> Option<usize> {
     (units == utf16).then_some(text.len())
 }
 
-impl<S: 'static> Runtime<S> {
-    pub(crate) fn web_context(&self, mirror: &mut Mirror) -> bool {
-        match self.focused_input().filter(|i| i.access.is_some()) {
-            Some(input) => mirror.update(self.focus.path().unwrap_or_default(), Some(&input.edit)),
-            None => mirror.update("", None),
+impl RuntimeCore {
+    /// An action whose handler may ask for what a browser allows only inside the input's event
+    /// (the clipboard, a new tab, a menu, a dialog) or that routes keys and focus: it runs in a
+    /// frame inside that event. The rest (a move's hover, enter and leave, what a frame reports
+    /// for the next: layout, visibility, rows shown, a selection's change) waits for the display.
+    fn web_needs_event(action: &Action) -> bool {
+        matches!(action, Action::Press(..) | Action::DoublePress(..) | Action::MiddlePress(..) | Action::AnyPress(..) | Action::Link(..) | Action::LinkSecondary(..)
+            | Action::SecondaryPress(..) | Action::SecondaryRepost { .. } | Action::Drag(..) | Action::DragRepeat(..) | Action::DragStart(_) | Action::DragEnd(..) | Action::EdgeDrag(..) | Action::Dismiss(_) | Action::ScrimWheelDismiss(_)
+            | Action::FieldMenu(..) | Action::Files(_) | Action::Paste(..) | Action::ClipboardRead(..) | Action::PrimarySelectionRead(..) | Action::ClipboardFormats(..) | Action::ClipboardFormatRead(..) | Action::FileDialog(..) | Action::UserPresence(..) | Action::Key { .. }
+            | Action::KeyUp(_) | Action::Physical(..) | Action::Focus(..) | Action::FocusControl(_) | Action::Blur
+            | Action::A11y(_, crate::a11y::actions::A11yAct::CustomAction(_)))
+    }
+
+    /// Whether a release (or an edit) left a handler that has to run inside the input's event.
+    pub(crate) fn web_release_needs_frame(&self) -> bool {
+        self.frame.queue.iter().any(Self::web_needs_event)
+    }
+
+    /// A press whose only such action focuses a text field runs that action now, as a frame
+    /// would (its double click and its composition included), so the page's own field takes
+    /// focus inside the press and the next key goes to it; the rest of the queue and the frame
+    /// wait for the display's. False, with nothing run, when any other such action is queued or
+    /// a focus is already asked for.
+    pub(crate) fn web_focus_field(&mut self, app: &mut dyn AppDriver) -> bool {
+        if self.commit.relayout || self.kbd.focus_request.is_some() || self.frame.pending.cold().is_some_and(|cold| cold.focus_to.is_some()) { return false; }
+        let needs: Vec<usize> = self.frame.queue.iter().enumerate().filter(|(_, a)| Self::web_needs_event(a)).map(|(i, _)| i).collect();
+        let [pos] = needs[..] else { return false };
+        if !matches!(self.frame.queue.iter().nth(pos), Some(Action::Focus(..))) { return false; }
+        let mut tx = self.transaction(app);
+        let action = self.frame.queue.remove(pos);
+        let res = self.run_action(app, action, None, &mut tx);
+        self.commit.dirty |= res.ran;
+        if res.shared {
+            app.notify_state_changed();
+        }
+        merge(&mut self.frame.pending, tx);
+        true
+    }
+
+    /// The focused field's context from the model, which an edit or a focus just changed, for
+    /// the page's field before its next key; None when what's pending needs a whole frame now
+    /// (a handler that asked for the clipboard, a link, focus or a selection).
+    pub(crate) fn web_edit_context(&mut self, app: &mut dyn AppDriver, mirror: &mut Mirror) -> Option<bool> {
+        let tx = &self.frame.pending;
+        if self.web_release_needs_frame() || self.kbd.focus_request.is_some() || tx.blur
+            || tx.cold().is_some_and(|cold| cold.focus_to.is_some() || cold.select.is_some() || !cold.keys.is_empty()
+                || cold.copy.is_some() || cold.paste || !cold.clipboard_reads.is_empty() || !cold.primary_selection_reads.is_empty() || !cold.clipboard_formats_reads.is_empty() || !cold.clipboard_format_reads.is_empty() || !cold.primary_format_reads.is_empty() || !cold.pick_reads.is_empty() || !cold.highlight_reads.is_empty()
+                || !cold.open_urls.is_empty() || !cold.open_paths.is_empty() || !cold.url_schemes.is_empty() || !cold.file_dialogs.is_empty() || !cold.shares.is_empty() || !cold.user_presence.is_empty() || !cold.frame_captures.is_empty() || !cold.after_presented.is_empty() || !cold.popups.is_empty() || cold.field_menu_resolution.is_some() || cold.popup_menu_resolution.is_some() || !cold.drop_finishes.is_empty() || cold.clear_secret || cold.full_screen.is_some()) {
+            return None;
+        }
+        if self.focused_input_read_only() || self.focused_input_disabled() { return None; }
+        let input = self.focused_input()?;
+        let access = input.access.clone()?;
+        let (single_line, input_mode, autofill) = (input.single_line, input.input_mode, input.autofill);
+        let peer = self.focused_index().and_then(|idx| self.web_credential_peer(idx));
+        let test_id = self.focused_input_test_id();
+        let key = self.kbd.focus.path()?;
+        Some(mirror.update_with(key, Some(access(app.states())), single_line, input_mode, autofill, peer, test_id))
+    }
+
+    fn credential_scope(&self, idx: usize) -> Option<usize> {
+        std::iter::successors(self.tree.nodes[idx].parent, |&p| self.tree.nodes[p].parent).find(|&p| {
+            let n = &self.tree.nodes[p];
+            n.role == "form" || n.role == "dialog" || n.role == "alertdialog"
+        })
+    }
+
+    /// Finds the paired credential sibling (username/email <-> password) in the same form or
+    /// dialog scope so the browser bridge can keep both inside its hidden `<form>`.
+    pub(crate) fn web_credential_peer(&self, focused_idx: usize) -> Option<CredentialPeer> {
+        let focused = self.tree.nodes.get(focused_idx)?.input.as_deref()?;
+        if matches!(focused.autofill, Some(crate::Autofill::Off | crate::Autofill::OneTimeCode)) {
+            return None;
+        }
+        let scope = self.credential_scope(focused_idx);
+        let eligible = |j: usize| -> Option<&crate::el::InputSpec> {
+            if j == focused_idx { return None; }
+            let node = &self.tree.nodes[j];
+            if node.inert || self.node_disabled(j) || self.is_node_read_only(j) { return None; }
+            if self.credential_scope(j) != scope { return None; }
+            let inp = node.input.as_deref()?;
+            if inp.access.is_none() || matches!(inp.autofill, Some(crate::Autofill::Off | crate::Autofill::OneTimeCode)) {
+                return None;
+            }
+            Some(inp)
+        };
+        if focused.edit.is_secure() {
+            let mut best: Option<(u8, usize, CredentialPeer)> = None;
+            for j in 0..self.tree.nodes.len() {
+                let Some(inp) = eligible(j) else { continue };
+                if inp.edit.is_secure() { continue; }
+                let (prio, autofill, html_type) = match (inp.autofill, inp.input_mode) {
+                    (Some(crate::Autofill::Username), crate::InputMode::Email) => (0, "username", "email"),
+                    (Some(crate::Autofill::Username), _) => (0, "username", "text"),
+                    (Some(crate::Autofill::Email), _) => (1, "email", "email"),
+                    (None, crate::InputMode::Email) => (2, "username", "email"),
+                    _ => continue,
+                };
+                let prefer = match &best {
+                    None => true,
+                    Some((bp, bi, _)) => prio < *bp || (prio == *bp && j < focused_idx && (*bi > focused_idx || j > *bi)),
+                };
+                if prefer {
+                    best = Some((prio, j, CredentialPeer {
+                        key: self.tree.nodes[j].path.clone(),
+                        secure: false,
+                        autofill,
+                        html_type,
+                    }));
+                }
+            }
+            best.map(|(_, _, p)| p)
+        } else {
+            let is_login_id = matches!(focused.autofill, Some(crate::Autofill::Username | crate::Autofill::Email))
+                || focused.input_mode == crate::InputMode::Email;
+            if !is_login_id { return None; }
+            let mut first = None;
+            for j in 0..self.tree.nodes.len() {
+                let Some(inp) = eligible(j) else { continue };
+                if !inp.edit.is_secure() { continue; }
+                let peer = CredentialPeer {
+                    key: self.tree.nodes[j].path.clone(),
+                    secure: true,
+                    autofill: inp.autofill.map_or("current-password", crate::Autofill::as_html),
+                    html_type: "password",
+                };
+                if j > focused_idx { return Some(peer); }
+                if first.is_none() { first = Some(peer); }
+            }
+            first
         }
     }
 
-    pub(crate) fn web_key(&mut self, event: &serde_json::Value) -> bool {
+    /// Whether Rune currently has keyboard focus on an editable text input (plain or secure),
+    /// matching the condition under which [`Self::web_context`] populates `mirror.key`.
+    pub(crate) fn web_has_editable_focus(&self) -> bool {
+        !self.focused_input_read_only()
+            && !self.focused_input_disabled()
+            && self.focused_input().is_some_and(|i| i.access.is_some())
+    }
+
+    fn focused_input_test_id(&self) -> &str {
+        self.focused_index()
+            .and_then(|idx| self.tree.nodes.get(idx))
+            .filter(|n| n.role != "combobox")
+            .and_then(|n| n.a11y.more.as_deref())
+            .and_then(|m| m.test_id.as_deref())
+            .unwrap_or("")
+    }
+
+    pub(crate) fn web_context(&self, mirror: &mut Mirror) -> bool {
+        match self.focused_input().filter(|i| i.access.is_some() && !self.focused_input_read_only() && !self.focused_input_disabled()) {
+            Some(input) => {
+                let peer = self.focused_index().and_then(|idx| self.web_credential_peer(idx));
+                mirror.update_with(
+                    self.kbd.focus.path().unwrap_or_default(),
+                    Some(&input.edit),
+                    input.single_line,
+                    input.input_mode,
+                    input.autofill,
+                    peer,
+                    self.focused_input_test_id(),
+                )
+            }
+            None => mirror.update_with("", None, false, crate::InputMode::Text, None, None, ""),
+        }
+    }
+
+    /// Blurs the focused editable field when the browser's hidden input lost DOM focus externally
+    /// (for example, iOS keyboard dismissal or focus moving outside the canvas). Matches `key` so
+    /// a stale blur never clears a field that took focus afterwards.
+    pub(crate) fn web_field_blur(&mut self, key: &str) -> bool {
+        if key.is_empty() || self.kbd.focus.path() != Some(key) || self.focused_input().is_none() {
+            return false;
+        }
+        self.frame.queue.push(Action::Blur);
+        true
+    }
+
+    pub(crate) fn web_key(&mut self, app: &mut dyn AppDriver, event: &serde_json::Value) -> bool {
         let flag = |key: &str| event[key].as_bool().unwrap_or(false);
-        let (shift, ctrl, alt, logo) = (flag("shift"), flag("ctrl"), flag("alt"), flag("meta"));
-        let mods = crate::Mods { shift, alt, ctrl, logo, cmd: logo || ctrl };
-        let key = match event["key"].as_str().unwrap_or_default() {
-            "Enter" => crate::Key::Enter, "Tab" => crate::Key::Tab, "Escape" => crate::Key::Escape,
-            "ArrowLeft" => crate::Key::Left, "ArrowRight" => crate::Key::Right,
-            "ArrowUp" => crate::Key::Up, "ArrowDown" => crate::Key::Down,
-            "Home" => crate::Key::Home, "End" => crate::Key::End,
-            "PageUp" => crate::Key::PageUp, "PageDown" => crate::Key::PageDown,
-            "Backspace" => crate::Key::Backspace, "Delete" => crate::Key::Delete,
-            "ContextMenu" => crate::Key::ContextMenu,
-            "Insert" => crate::Key::Insert, "PrintScreen" => crate::Key::PrintScreen,
-            "ScrollLock" => crate::Key::ScrollLock, "Pause" => crate::Key::Pause,
-            name if name.chars().count() == 1 && mods.cmd => crate::Key::Command(name.chars().next().unwrap().to_ascii_lowercase()),
-            _ => return false,
+        let mods = crate::input::key_table::web_mods(flag("shift"), flag("ctrl"), flag("alt"), flag("meta"));
+        let name = event["key"].as_str().unwrap_or_default();
+        let code = event["code"].as_str().and_then(crate::input::key_table::physical_key_from_dom);
+        let key = match crate::input::key_table::named_key_from_str(name) {
+            Some(crate::Key::Media(_)) if !self.kbd.media_keys => return false,
+            Some(key) => key,
+            None if name == " " => crate::Key::Text(" ".into()),
+            None if mods.cmd => {
+                let mut chars = name.chars();
+                match (chars.next(), chars.next()) {
+                    (Some(c), None) if !c.is_control() => {
+                        let c = if !c.is_ascii() { code.and_then(crate::shortcuts::us_char).unwrap_or(c) } else { c };
+                        crate::Key::Command(c.to_ascii_lowercase())
+                    }
+                    _ => return false,
+                }
+            }
+            None if !self.web_has_editable_focus() => {
+                let mut chars = name.chars();
+                match (chars.next(), chars.next()) {
+                    (Some(c), None) if !c.is_control() => crate::Key::Text(name.into()),
+                    _ => return false,
+                }
+            }
+            None => return false,
         };
+        let base = crate::window::web_key_base_str(name, mods);
         let event_key = crate::KeyEvent { key, mods };
-        let activate = event_key.key == crate::Key::Tab;
+        let activate = event_key.key == crate::Key::Tab || !self.web_has_editable_focus();
         let repeat = flag("repeat");
-        let code = event["code"].as_str().filter(|c| !c.is_empty() && !c.contains('+'))
-            .and_then(|c| c.parse::<crate::Shortcut>().ok())
-            .map(|s| s.physical_key());
         if let Some(key) = code {
-            self.physical_with_fallback(crate::PhysicalInput::Key { key, mods, pressed: true, repeat }, Some(event_key));
+            // Only Space or stray non-editing keys reach here as text (ordinary field typing
+            // arrives via `web_edit`), so `base` is the unmodified key when known.
+            let text = match &event_key.key { crate::Key::Text(t) => Some(t.clone()), _ => None };
+            let consumed_mods = crate::window::consumed_from(false, mods, text.as_deref(), base.map(String::from).as_deref());
+            self.physical_then_with_modifier(app, crate::PhysicalInput::Key { key, mods, pressed: true, repeat, text, consumed_mods }, Some(event_key), base, None, None);
         } else if repeat {
             self.repeat_key(event_key);
         } else {
@@ -252,37 +369,126 @@ impl<S: 'static> Runtime<S> {
 
     pub(crate) fn web_secure(&mut self, key: &str, text: String) {
         let event = crate::KeyEvent { key: crate::Key::Text(text), mods: crate::Mods::default() };
-        if self.focus.path() == Some(key) && self.has_secure_focus() {
+        if self.kbd.focus.path() == Some(key) && self.has_secure_focus() && !self.focused_input_read_only() {
             self.key(event);
         }
     }
 
-    pub(crate) fn web_edit(&mut self, event: &serde_json::Value) {
+    /// Replaces the focused secure field's whole text as one edit (browser autofill or password
+    /// manager fill). Keeps the incoming value in a `Zeroizing` buffer and writes nothing to
+    /// event logs, traces or DOM mirrors.
+    pub(crate) fn web_secure_replace(&mut self, app: &mut dyn AppDriver, key: &str, text: String) {
+        let text = zeroize::Zeroizing::new(text);
+        if self.kbd.focus.path() != Some(key) || !self.has_secure_focus() || self.focused_input_read_only() { return; }
+        let mut tx = self.transaction(app);
+        let changed = self.with_focused(app, |edit| {
+            let len = edit.text.len();
+            edit.set_selection(0, len);
+            edit.paste(&text)
+        }, &mut tx);
+        if changed { self.commit.dirty = true; }
+        merge(&mut self.frame.pending, tx);
+    }
+
+    /// Applies a browser password-manager autofill that wrote to the unfocused paired credential
+    /// sibling (`web_credential_peer`) in the hidden `<form>`. Validates that `key` is the
+    /// active focused field's current credential peer, wipes incoming text via `Zeroizing`, and
+    /// writes nothing to event logs or traces.
+    pub(crate) fn web_autofill(&mut self, app: &mut dyn AppDriver, key: &str, text: String, secure: bool) {
+        let text = zeroize::Zeroizing::new(text);
+        if key.is_empty() || self.focused_input_read_only() || self.focused_input_disabled() { return; }
+        let Some(focused_idx) = self.focused_index() else { return };
+        let Some(peer) = self.web_credential_peer(focused_idx) else { return };
+        if peer.key != key || peer.secure != secure { return; }
+        let Some(peer_idx) = self.tree.find_path(key, |_| true) else { return };
+        if self.node_disabled(peer_idx) || self.is_node_read_only(peer_idx) { return; }
+        let Some((access, change, selection_change, single_line, revealed_override, line_home_end_override, input_budget)) =
+            self.tree.nodes[peer_idx].input.as_deref().and_then(|i| {
+                if i.edit.is_secure() != secure { return None; }
+                Some((
+                    i.access.clone()?,
+                    i.change.clone(),
+                    i.selection_change.clone(),
+                    i.single_line,
+                    i.revealed_override,
+                    i.line_home_end_override,
+                    i.input_budget,
+                ))
+            })
+        else { return };
+        let mut tx = self.transaction(app);
+        {
+            let edit = access(app.states());
+            edit.set_single_line(single_line);
+            if secure && !edit.is_secure() { edit.set_secure(true); }
+            if let Some(rev) = revealed_override { edit.set_revealed(rev); }
+            if let Some(lhe) = line_home_end_override { edit.set_line_home_end(lhe); }
+        }
+        let before = zeroize::Zeroizing::new(access(app.states()).text.clone());
+        let before_sel = {
+            let e = access(app.states());
+            (e.anchor, e.focus)
+        };
+        {
+            let edit = access(app.states());
+            let prev_budget = input_budget.map(|b| {
+                let prev = edit.input_budget();
+                edit.set_input_budget(Some(b));
+                prev
+            });
+            let len = edit.text.len();
+            edit.set_selection(0, len);
+            let _ = edit.paste(&text);
+            if let Some(prev) = prev_budget {
+                edit.set_input_budget(prev);
+            }
+        }
+        let changed = before.as_str() != access(app.states()).text.as_str();
+        let after_sel = {
+            let e = access(app.states());
+            (e.anchor, e.focus)
+        };
+        if changed {
+            if let Some(cb) = change { cb(app.states(), &mut tx); }
+            access(app.states()).mark_edited();
+            self.commit.dirty = true;
+        }
+        if before_sel != after_sel {
+            if let Some(cb) = selection_change { cb(app.states(), &mut tx); }
+            self.commit.dirty = true;
+        }
+        merge(&mut self.frame.pending, tx);
+    }
+
+    pub(crate) fn web_edit(&mut self, app: &mut dyn AppDriver, event: &serde_json::Value, mirror: &mut Mirror) {
+        // The browser just mutated its hidden textarea, so the cached mirror no longer matches
+        // the DOM even if the edit is rejected or `on_input_change` reverts or clears the text.
+        if event["kind"] == "edit" { mirror.invalidate(); }
         let Some(key) = event["key"].as_str() else { return };
-        if self.focus.path() != Some(key) || self.has_secure_focus() { return; }
+        if self.kbd.focus.path() != Some(key) || self.has_secure_focus() || self.focused_input_read_only() { return; }
         let number = |key: &str| event[key].as_u64().and_then(|n| usize::try_from(n).ok());
         let Some(base) = number("base") else { return };
         let Some(expected) = event["expected"].as_str() else { return };
-        let mut tx = self.transaction();
-        let composing_before = self.composing();
-        let changed = self.with_focused(|edit| {
+        let mut tx = self.transaction(app);
+        let composing_before = self.composing(app);
+        let changed = self.with_focused(app, |edit| {
             // Browser edits belong to the snapshot from which its context was mirrored.
             if !edit.text.get(base..).is_some_and(|s| s.starts_with(expected)) { return EditOutcome::default(); }
             if event["kind"] == "edit" || event["kind"] == "preedit" {
                 let Some((start, end)) = number("start").zip(number("end")) else { return EditOutcome::default() };
                 let Some((a, b)) = byte_at(expected, start).zip(byte_at(expected, end)) else { return EditOutcome::default() };
                 if a > b { return EditOutcome::default(); }
-                edit.ime(&Ime::Preedit(String::new(), None));
+                edit.ime(&Ime::Preedit(String::new(), None, Vec::new()));
                 let raw = (base + a, base + b);
                 edit.anchor = raw.0; edit.focus = raw.1;
                 edit.snap_to_pills();
                 let snapped = (edit.anchor, edit.focus) != raw;
                 let text = event["text"].as_str().unwrap_or_default();
                 if event["kind"] == "preedit" {
-                    edit.ime(&Ime::Preedit(text.to_owned(), Some((text.len(), text.len()))));
+                    edit.ime(&Ime::Preedit(text.to_owned(), Some((text.len(), text.len())), Vec::new()));
                     return EditOutcome::default();
                 }
-                edit.insert(text);
+                edit.insert_user(text);
                 if snapped { return EditOutcome::default(); }
             }
             if let Some((anchor, focus)) = number("anchor").zip(number("focus"))
@@ -292,8 +498,12 @@ impl<S: 'static> Runtime<S> {
             }
             EditOutcome::default()
         }, &mut tx);
-        if composing_before || event["kind"] == "preedit" { self.key_releases.ime_took_key(); }
-        if changed { self.dirty = true; }
-        merge(&mut self.pending, tx);
+        if composing_before || event["kind"] == "preedit" { self.kbd.ime_took_key(); }
+        if changed { self.commit.dirty = true; }
+        merge(&mut self.frame.pending, tx);
     }
 }
+
+#[cfg(test)]
+#[path = "runtime_tests.rs"]
+mod tests;

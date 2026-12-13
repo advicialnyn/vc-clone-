@@ -917,6 +917,8 @@ fn language_line(p: &Palette, info: &VoiceInfo, zero_shot_vc: bool) -> El {
         return row()
             .key("refclip-spoken")
             .w_full()
+            .min_h(20.0)
+            .center_y()
             .child(text(t("refclip.spoken_unknown")).font(ty::CAPTION).color(p.text_faint).wrap());
     };
     let mismatch =
@@ -1003,6 +1005,7 @@ pub fn section(s: &AppState, p: &Palette, info: &VoiceInfo) -> El {
         head = head.child(a);
     }
 
+    let waiting = r.loading && r.voice.as_deref() != Some(info.id.as_str());
     let mut c = col().key("refclip").w_full().gap(10.0).child(head);
     match &r.current {
         Some(cur) => {
@@ -1011,6 +1014,24 @@ pub fn section(s: &AppState, p: &Palette, info: &VoiceInfo) -> El {
                 info,
                 s.shell.zero_shot_vc,
             ))
+        }
+        // As tall as a clip, or the cards below jump up and back down when it arrives.
+        None if waiting => {
+            c = c
+                .child(
+                    el().key("refclip-waiting")
+                        .w_full()
+                        .child(
+                            clip_row(s, p, "refclip-blank", &Clip::default(), None).opacity(0.0).inert().a11y_hidden(),
+                        )
+                        .child(
+                            row()
+                                .pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0))
+                                .center_y()
+                                .child(text(t("refclip.checking")).font(ty::CAPTION).color(p.text_dim)),
+                        ),
+                )
+                .child(language_line(p, info, s.shell.zero_shot_vc))
         }
         None if r.loading => c = c.child(text(t("refclip.checking")).font(ty::CAPTION).color(p.text_dim)),
         None => c = c.child(text(t("refclip.none")).font(ty::CAPTION).color(p.text_dim)),
@@ -1068,7 +1089,7 @@ pub fn section(s: &AppState, p: &Palette, info: &VoiceInfo) -> El {
         media_open(s),
         More::Media,
     ));
-    if r.current.is_some() || !info.references.is_empty() || r.adding.is_some() {
+    if r.current.is_some() || waiting || !info.references.is_empty() || r.adding.is_some() {
         let have: Vec<String> = info.references.iter().map(|c| super::lang::label(c)).collect();
         let note = match &r.adding {
             Some(a) => tf("refclip.adding", &[("lang", &super::lang::label(&a.lang))]),

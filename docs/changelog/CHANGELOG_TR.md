@@ -1,5 +1,12 @@
 # Değişiklik günlüğü
 
+## Unreleased
+
+* **Sekmeler anında değişir:** Ses, Konuşma, Düzenleme ve Tasarım arasında geçişte artık 4K ekranda yavaş ve takılarak
+  çalışan solma efekti yok.
+* **Sıçramadan silme:** bir sesi veya Tasarım'daki bir denemeyi sildikten sonra listenin kalanı kayarak yerine oturur ve
+  listedeki sonraki ses etkin olur. Denemelerin oynatma düğmelerinin artık bir çerçevesi var.
+
 ## 0.11.1
 
 * **openSUSE ve sertifikaları Ubuntu'dan farklı yerde tutan diğer Linux sistemlerinde kurulum:** AppImage modelleri

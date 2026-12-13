@@ -34,52 +34,55 @@ fn carry_out(panel: &Retained<NSPanel>, presence: &Rc<Cell<Presence>>, effects: 
             Effect::SetSharing(exclude) => set_sharing(panel, exclude),
             Effect::RejoinSpaces => rejoin_spaces(panel),
             Effect::OrderIn { clear_alpha } => if !panel.isVisible() {
-                // SAFETY: AppKit calls on the main thread.
-                unsafe {
-                    if clear_alpha { panel.setAlphaValue(0.0); }
-                    panel.orderFrontRegardless();
-                }
+                if clear_alpha { panel.setAlphaValue(0.0); }
+                panel.orderFrontRegardless();
             },
             Effect::OrderOut => panel.orderOut(None),
-            // SAFETY: an AppKit call on the main thread.
-            Effect::SetAlpha(alpha) => unsafe { panel.setAlphaValue(alpha) },
+            Effect::SetAlpha(alpha) => panel.setAlphaValue(alpha),
             Effect::IgnoreMouse => panel.setIgnoresMouseEvents(true),
             Effect::DrawOccluded(on) => presence.set(presence.get().with_draws_occluded(on)),
             Effect::Fade { alpha, over } => fade(panel, presence, alpha, over),
-            // SAFETY: an AppKit call on the main thread.
-            Effect::ResignKey => unsafe { panel.resignKeyWindow() },
+            Effect::ResignKey => panel.resignKeyWindow(),
         }
     }
 }
 
-/// Puts a panel that joins every Space back on all of them before it orders in. After the
-/// app's activation policy changes (its Dock icon shown or hidden), the window server can
-/// tie such a panel to one Space while AppKit still reports the old mask, and setting the
-/// same mask again changes nothing. Clearing it and setting it back makes the window
-/// server apply it again. A panel still shown on another Space orders out first, so `show`
-/// orders it back in on this one.
+/// Ensures a panel lands on the active Space before it orders in.
+///
+/// For `CanJoinAllSpaces` panels (overlays and non-launcher floating panels), an
+/// activation-policy change (its Dock icon shown or hidden) can leave the window server
+/// tying the panel to one Space while AppKit still reports the old mask, and setting the
+/// same mask again changes nothing. Clearing to `Default` and restoring the mask forces
+/// the window server to apply it again, ordering out first if the panel is still shown on
+/// another Space.
+///
+/// For `MoveToActiveSpace` panels (launchers), a panel still shown on another Space orders
+/// out first so `OrderIn` (`orderFrontRegardless`) moves it onto the active Space; an
+/// already hidden panel needs no mask reset.
 fn rejoin_spaces(panel: &NSPanel) {
+    use crate::window::spec::{RejoinAction, rejoin_spaces_action, sanitize_collection_behavior};
     use objc2_app_kit::NSWindowCollectionBehavior as Behavior;
-    // SAFETY: AppKit calls on the main thread.
-    unsafe {
-        let behavior = panel.collectionBehavior();
-        if !behavior.contains(Behavior::CanJoinAllSpaces) { return; }
-        if panel.isVisible() {
-            if panel.isOnActiveSpace() { return; }
-            panel.orderOut(None);
+    let behavior = panel.collectionBehavior();
+    match rejoin_spaces_action(behavior.0, panel.isVisible(), panel.isOnActiveSpace()) {
+        RejoinAction::None => {}
+        RejoinAction::OrderOut => panel.orderOut(None),
+        RejoinAction::ResetAllSpaces { order_out } => {
+            if order_out { panel.orderOut(None); }
+            let sanitized = Behavior(sanitize_collection_behavior(behavior.0));
+            panel.setCollectionBehavior(Behavior::Default);
+            panel.setCollectionBehavior(sanitized);
         }
-        panel.setCollectionBehavior(Behavior::Default);
-        panel.setCollectionBehavior(behavior);
     }
 }
 
 /// Animates the panel's alpha to `alpha`, replacing any fade in flight. Over a length, its
 /// completion reports back under the fence; with none, it lands at once.
+#[allow(unsafe_code)]
 fn fade(panel: &Retained<NSPanel>, presence: &Rc<Cell<Presence>>, alpha: f64, over: Option<(Duration, Attempt)>) {
     use objc2::runtime::{AnyClass, AnyObject};
     // SAFETY: AppKit calls on the main thread; the completion handler runs there too.
     unsafe {
-        if let Some(context) = AnyClass::get("NSAnimationContext") {
+        if let Some(context) = AnyClass::get(c"NSAnimationContext") {
             let _: () = msg_send![context, beginGrouping];
             let current: *mut AnyObject = msg_send![context, currentContext];
             let _: () = msg_send![current, setDuration: over.map_or(0.0, |(length, _)| length.as_secs_f64())];

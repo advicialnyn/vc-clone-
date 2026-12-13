@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+* **Tabs switch at once:** moving between Voice, Speak, Edit and Design no longer fades, which was slow and jerky on a
+  4K screen.
+* **Deleting without a jump:** after you delete a voice or a take in Design, the rest of the list slides into place, and
+  the next voice in the list becomes the active one. The play buttons of the takes have an outline.
+
 ## 0.11.1
 
 * **Setup on openSUSE and other Linux systems that keep certificates elsewhere than Ubuntu:** the AppImage downloads the

@@ -19,14 +19,16 @@
 //!   rows are inserted or removed above it while the memo keeps the old handler.
 //! - **Live values and pixels** stay bound: a `Live`, `LiveText` or `Pixels` is a shared handle,
 //!   so a reused subtree shows its newest value or image without a rebuild.
-//! - **Environment.** The window's dark mode, scale, reduced-motion preference, system accent
+//! - **Environment.** The window's dark mode, scale, reduced-motion, reduced-transparency and
+//!   increased-contrast preferences, system accent
 //!   (`Cx::accent`, `Cx::focus_color`) and blend mode (`theme::blends_srgb`, which theme
 //!   colours resolve by) are part of every version, so changing any of them builds
-//!   again. App state the closure reads (a theme, a locale, a selection) must be part of
-//!   `version`. For a text field that's the
+//!   again. So are active [`Provided`](crate::Provided) values (`Cx::provide`), including in
+//!   deferred virtual list rows built under that scope. Other app state (a locale, a selection)
+//!   must be part of `version`. For a text field that's the
 //!   `TextEdit` itself, which hashes its text, selection, composition and focus.
-//! - **`Cx` reads.** `Cx::layout`, `Cx::layout_with`, `Cx::layout_size`, `Cx::window_layout`,
-//!   `Cx::window_layout_with` and `Cx::caret` called inside the closure are recorded with
+//! - **`Cx` reads.** `Cx::window_size`, `Cx::layout`, `Cx::layout_with`, `Cx::layout_size`, `Cx::window_layout`,
+//!   `Cx::window_layout_with`, their subtree-scoped `*_in` forms, `Cx::anchor_placement`, `Cx::caret`, `Cx::selection_rects` and `Cx::field_selection_rects` called inside the closure are recorded with
 //!   what they returned. A reuse counts them as read
 //!   again, so the view still re-runs when they move, and builds again when one returns
 //!   something else. They needn't be in `version`.
@@ -41,7 +43,8 @@
 //! The id names the subtree within the window, so it must be unique among the memos of one
 //! view build (a message id, say). A memo inside another's closure is named within it, so
 //! `memo("b0", ..)` inside each message's memo doesn't collide. A second memo with an id
-//! already used in the same build just builds, uncached.
+//! already used in the same build just builds, uncached, and warns once per call site in debug
+//! builds (`RUNE_PERF_WARN=0` silences it).
 //!
 //! Layout isn't stored: a reused subtree still lays out each commit it is mounted, but Taffy
 //! keeps each unchanged node's measured size, so this is cheap while width and constraints hold.
@@ -51,208 +54,77 @@ use std::hash::{Hash, Hasher};
 use std::rc::Rc;
 
 use crate::El;
-use crate::el::ElFlags;
 use crate::runtime::HashMap;
-use crate::runtime::layout_read::{LayoutRects, SELECTION, Same, boxes_moved, moved, note_read, seen_rect, size, window_key};
+use crate::runtime::layout_read::LayoutRects;
 
+mod built;
+pub(crate) mod deferred;
+pub(crate) mod provided;
+#[cfg(test)]
+mod deferred_tests;
+#[cfg(test)]
+mod regression_tests;
+#[cfg(test)]
+mod derived_tests;
+mod reads;
+mod region;
+mod retention;
+#[cfg(test)]
+mod retention_tests;
 pub(crate) mod snapshot;
+#[cfg(test)]
+mod tests;
+
+pub(crate) use built::Built;
+#[cfg(test)]
+pub(crate) use built::Shared;
+pub(crate) use built::el_flatten_reusable;
+pub(crate) use built::el_has_pixels;
+pub(crate) use built::has_focused_input;
+pub(crate) use reads::Reads;
+pub(crate) use reads::Replayed;
+pub(crate) use reads::read_anchor_placement;
+pub(crate) use reads::read_caret;
+pub(crate) use reads::read_field_selection;
+pub(crate) use reads::read_layout;
+pub(crate) use reads::read_layout_with;
+pub(crate) use reads::read_selection;
+pub(crate) use reads::read_window_size;
+pub(crate) use reads::recording;
+pub(crate) use reads::recording_with;
+use reads::{Read, Seen, dedup_states, note_reads};
+
+pub use reads::anchor_placement;
+pub use reads::layout;
+pub use reads::layout_in;
+pub use reads::layout_in_with;
+pub use reads::layout_size;
+pub use reads::layout_size_in;
+pub use reads::layout_with;
+pub use reads::window_layout;
+pub use reads::window_layout_in;
+pub use reads::window_layout_in_with;
+pub use reads::window_layout_with;
+pub use region::region;
+pub use region::region_warnings;
+pub use region::region_with;
 pub use snapshot::snapshot;
-
-/// The children a memo's placeholders share.
-#[derive(Clone)]
-pub(crate) struct Shared {
-    pub(crate) children: Vec<El>,
-    /// Whether a focused field is among them, so an offscreen virtual row that has none isn't
-    /// searched for one.
-    pub(crate) focused_input: bool,
-    /// Whether two siblings anywhere among them share a key, so the per-commit key check can
-    /// skip a memo without any.
-    pub(crate) duplicate_keys: bool,
-    /// Whether any descendant uses `virtualize` or `virtual_rows`.
-    pub(crate) has_virtual: bool,
-    /// Whether every descendant can reuse its flattened `Node` and Taffy subtree across commits.
-    pub(crate) reusable: bool,
-}
-
-impl El {
-    /// Every child: those shared with a memo cache, then the element's own.
-    pub(crate) fn all_children(&self) -> impl Iterator<Item = &El> {
-        self.memo_children().into_iter().flat_map(|c| c.children.iter()).chain(&self.children)
-    }
-
-    /// The children shared with a memo cache, which come before `children`.
-    #[inline]
-    pub(crate) fn memo_children(&self) -> Option<&Rc<Shared>> {
-        self.memo.as_ref().map(|b| &b.children)
-    }
-
-    /// The cached subtree this placeholder is, unless it was expanded or given extra children.
-    #[inline]
-    pub(crate) fn memo_built(&self) -> Option<&Rc<Built>> {
-        self.memo.as_ref().filter(|_| !self.flags.has(ElFlags::MEMO_EXTENDED))
-    }
-
-    /// Copies in the children shared with a memo cache, so the element owns all of them.
-    pub(crate) fn expand_memo(&mut self) {
-        self.flags.set(ElFlags::MEMO_EXTENDED, false);
-        if let Some(built) = self.memo.take() {
-            if built.children.has_virtual {
-                self.flags.set(ElFlags::HAS_VIRTUAL, true);
-            }
-            let shared = Rc::unwrap_or_clone(built.children.clone()).children;
-            let own = std::mem::replace(&mut self.children, shared);
-            self.children.extend(own);
-        }
-    }
-}
-
-fn el_flatten_reusable(e: &El) -> bool {
-    let c = &*e.cold;
-    c.virtual_estimate.is_none()
-        && c.growth.is_none()
-        && c.aspect_fit <= 0.0
-        && c.above.is_none()
-        && c.live.is_empty()
-        && c.input.is_none()
-        && e.handlers.get().is_none_or(|h| h.modal.is_none())
-        && !(c.scroll.is_some() && c.scroll_axes.x())
-        && e.text.as_ref().is_none_or(|t| !t.redacted && t.cold.live.is_none())
-        && e.vis.pixels.as_ref().is_none_or(|_| {
-            let sz = e.style.size();
-            e.style.aspect_ratio().is_some() || (sz.width.is_auto() == sz.height.is_auto())
-        })
-        && e.memo_children().is_none_or(|m| m.reusable && !m.duplicate_keys)
-        && e.children.iter().all(el_flatten_reusable)
-}
-
-/// Precomputes `shape` on plain, non-input, non-cased text specs at `scale` while the freshly
-/// built subtree is still uniquely owned, so flattening never has to copy a shared `TextSpec`.
-fn prekey_text_shapes(el: &mut El, scale: f32) {
-    if el.cold.input.is_none()
-        && let Some(t) = &el.text
-        && !t.redacted
-        && t.case.is_none()
-        && t.cold.rings.is_empty()
-        && t.shape.is_none_or(|s| s.0 != scale.to_bits())
-        && let Some(t) = &mut el.text
-    {
-        t.key_shape(scale);
-    }
-    for child in &mut el.children {
-        prekey_text_shapes(child, scale);
-    }
-}
-
-/// Whether `el` or anything under it is a focused field.
-pub(crate) fn has_focused_input(el: &El) -> bool {
-    el.cold.input.as_ref().is_some_and(|i| i.edit.focused)
-        || el.memo_children().is_some_and(|m| m.focused_input)
-        || el.children.iter().any(has_focused_input)
-}
-
-/// A built subtree: its root without children (or key, supplied per placeholder), and the
-/// children placeholders share.
-pub(crate) struct Built {
-    pub(crate) id: u64,
-    pub(crate) reusable: bool,
-    pub(crate) root: El,
-    pub(crate) children: Rc<Shared>,
-}
-
-static NEXT_BUILT_ID: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
-
-impl Built {
-    fn new(mut el: El, scale: f32) -> (Rc<Built>, Option<String>) {
-        let key = el.key.take();
-        el.flags.set(ElFlags::MEMO_EXTENDED, false);
-        let shared = if el.children.is_empty() && let Some(built) = el.memo.take() {
-            prekey_text_shapes(&mut el, scale);
-            built.children.clone()
-        } else {
-            el.expand_memo();
-            prekey_text_shapes(&mut el, scale);
-            let children = std::mem::take(&mut el.children);
-            let focused_input = children.iter().any(has_focused_input);
-            let duplicate_keys = crate::input::key_diagnostics::memo_children_have_duplicates(&el, &children);
-            let has_virtual = children.iter().any(|c| c.flags.has(ElFlags::HAS_VIRTUAL));
-            let reusable = !duplicate_keys && !has_virtual && children.iter().all(el_flatten_reusable);
-            Rc::new(Shared { children, focused_input, duplicate_keys, has_virtual, reusable })
-        };
-        el.flags.set(ElFlags::HAS_VIRTUAL, el.cold.virtual_estimate.is_some());
-        let reusable = shared.reusable && !shared.duplicate_keys && el_flatten_reusable(&el);
-        let id = NEXT_BUILT_ID.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        (Rc::new(Built { id, reusable, root: el, children: shared }), key)
-    }
-
-    /// The root, with its children shared rather than copied.
-    fn placeholder(self: &Rc<Self>, key: Option<String>) -> El {
-        let mut el = self.root.clone();
-        el.key = key;
-        if self.children.has_virtual {
-            el.flags.set(ElFlags::HAS_VIRTUAL, true);
-        }
-        el.memo = Some(self.clone());
-        el
-    }
-}
-
-/// A `Cx` read made while a memo built, with what it returned.
-#[derive(Clone)]
-enum Read {
-    Caret(String, Option<[f32; 4]>),
-    Layout(String, Option<[f32; 4]>),
-    /// A `Cx::layout_with` read: its function's check, and the rect it was given.
-    LayoutWith(String, Same, Option<[f32; 4]>),
-    /// A `Cx::selection_rects` read, and the boxes it returned.
-    Selection(Rc<[[f32; 4]]>),
-}
-
-impl PartialEq for Read {
-    fn eq(&self, other: &Read) -> bool {
-        match (self, other) {
-            (Read::Caret(a, x), Read::Caret(b, y)) | (Read::Layout(a, x), Read::Layout(b, y)) => a == b && x == y,
-            (Read::LayoutWith(a, f, x), Read::LayoutWith(b, g, y)) => a == b && f.is(g) && x == y,
-            (Read::Selection(a), Read::Selection(b)) => a == b,
-            _ => false,
-        }
-    }
-}
-
-/// What the `Cx` of the view being built would return now.
-struct Seen {
-    caret: Option<(String, [f32; 4])>,
-    layout: LayoutRects,
-}
-
-impl Seen {
-    fn holds(&self, read: &Read) -> bool {
-        match read {
-            Read::Caret(key, rect) => crate::runtime::caret_of(&self.caret, key) == *rect,
-            Read::Layout(key, rect) => !moved(*rect, seen_rect(&self.layout, key)),
-            Read::LayoutWith(key, same, rect) => !same.moved(*rect, seen_rect(&self.layout, key)),
-            Read::Selection(boxes) => !boxes_moved(boxes, &self.layout.selection),
-        }
-    }
-}
-
-/// `Cx` reads made by memos this build reused, which the view's `Cx` didn't see.
-#[derive(Default)]
-pub(crate) struct Replayed {
-    pub(crate) caret: bool,
-    pub(crate) layout: crate::runtime::layout_read::LayoutReads,
-}
 
 struct Entry {
     id: Rc<str>,
     version: u64,
+    /// Exact chain of active `Provided::id`s when built (no strong refs to values).
+    provided: Option<Rc<provided::IdNode>>,
     built: Rc<Built>,
     key: Option<String>,
-    /// The `Cx` reads its build made, its nested memos' included.
-    reads: Vec<Read>,
+    /// The `Cx` and `Tracked` reads its build made, its nested memos' included.
+    reads: Reads,
     /// Memos built inside this one's closure, kept while this one is reused.
     nested: Vec<Rc<str>>,
     /// The view build that last used it.
     pass: u64,
+    /// `0` while live; otherwise the `keep_epoch` when this entry first went unmounted.
+    cold_since: u64,
     /// `0` when built in `view`, else [`virtual_row_tag`] of the `virtual_rows` row that built it.
     virtual_row: u64,
 }
@@ -262,17 +134,26 @@ struct Entry {
 pub(crate) struct MemoCache {
     entries: HashMap<Rc<str>, Entry>,
     pub(crate) flattened: crate::runtime::HashMap<u64, crate::runtime::memo_reuse::FlattenedMemo>,
+    pub(crate) flattened_lists: crate::runtime::HashMap<u64, crate::runtime::memo_reuse::FlattenedMemo>,
     pub(crate) pending_scratch: Vec<crate::runtime::memo_reuse::PendingFlat>,
     pub(crate) reused_scratch: Vec<crate::runtime::memo_reuse::ReusedSpan>,
     pub(crate) skip_scratch: Vec<crate::runtime::memo_reuse::CleanApplySpan>,
     pub(crate) split_scratch: Vec<bool>,
+    pub(crate) remount_spine: Vec<bool>,
+    pub(crate) remount_old_to_new: Vec<u32>,
     pub(crate) taken_paths_scratch: Vec<(u32, u32)>,
     pub(crate) path_scratch: String,
     id_scratch: String,
     pure_counts: HashMap<(u64, u64, u64), u32>,
     nested_scratch: Vec<(Rc<str>, u64)>,
+    live_ids_scratch: crate::runtime::HashSet<u64>,
+    cold_evict_scratch: Vec<(u64, u64, Rc<str>)>,
     pub(crate) present_len: usize,
     pass: u64,
+    last_since: u64,
+    keep_epoch: u64,
+    pub(crate) hits: u64,
+    pub(crate) misses: u64,
     #[cfg(test)]
     pub(crate) builds: usize,
 }
@@ -281,13 +162,20 @@ impl MemoCache {
     pub(crate) fn clear(&mut self) {
         self.entries.clear();
         self.flattened.clear();
+        self.flattened_lists.clear();
         self.present_len = 0;
+        self.last_since = 0;
     }
 
+    pub(crate) fn has_pixels(&self) -> bool {
+        self.entries.values().any(|e| e.built.has_pixels)
+    }
+
+
+
     /// No memos, counting passes on from this cache's, for a build that must start from scratch.
-    #[cfg(feature = "hot")]
     pub(crate) fn emptied(&self) -> MemoCache {
-        MemoCache { pass: self.pass, ..MemoCache::default() }
+        MemoCache { pass: self.pass, keep_epoch: self.keep_epoch, hits: self.hits, misses: self.misses, ..MemoCache::default() }
     }
 
     #[cfg(test)]
@@ -301,66 +189,41 @@ impl MemoCache {
     }
 
     /// Drops the memos whose own id starts with `prefix`, wherever they nest, and those built
-    /// inside them.
+    /// inside them (live and cold entries alike).
     pub(crate) fn evict_prefix(&mut self, prefix: &str) {
         let before = self.entries.len();
         self.entries.retain(|id, _| !(id.starts_with(prefix) || id.match_indices('/').any(|(i, _)| id[i + 1..].starts_with(prefix))));
         if self.entries.len() < before {
-            let live: crate::runtime::HashSet<u64> = self.entries.values().map(|e| e.built.id).collect();
-            self.flattened.retain(|id, _| live.contains(id));
-        }
-    }
-
-    /// Drops the memos no build since pass `since` (a [`MemoCache::next_pass`]) used: a commit
-    /// keeps what any of its view builds used.
-    pub(crate) fn keep_since(&mut self, since: u64) {
-        // A commit that didn't build the view used no memos, and drops none.
-        if self.pass < since { return; }
-        let before = self.entries.len();
-        self.entries.retain(|_, e| e.pass >= since);
-        if self.entries.len() < before && !self.flattened.is_empty() {
-            let live: crate::runtime::HashSet<u64> = self.entries.values().map(|e| e.built.id).collect();
-            self.flattened.retain(|id, _| live.contains(id));
+            self.prune_flattened();
+            self.flattened_lists.clear();
         }
     }
 }
 
-impl<S: 'static> crate::Runtime<S> {
-    /// Drops this window's cached subtrees whose memo id starts with `prefix`, wherever they
-    /// nest, and those built inside them, then re-runs the view. A library that built them
-    /// can unload once the commit after this drops its handlers. A memo enclosing a dropped
-    /// one still reuses its own subtree, so it keeps what changed in its version.
-    pub fn invalidate_memos_by_prefix(&mut self, prefix: &str) {
-        self.memo.evict_prefix(prefix);
+impl crate::runtime::RuntimeCore {
+    pub(crate) fn invalidate_memos_by_prefix(&mut self, prefix: &str) {
+        self.commit.evict_memo_prefix(prefix);
         self.invalidate();
     }
 }
 
 struct Scope {
+    /// Debug comparison can query the environment but never changes cache or dependency state.
+    verifying: bool,
     cache: MemoCache,
+    base_env: u64,
     env: u64,
+    provided: Option<Rc<provided::IdNode>>,
     scale: f32,
     virtual_row: u64,
     /// The ids of the memos whose closures are running, innermost last.
     path: Vec<Rc<str>>,
     /// The memos each running closure has created so far.
     nested: Vec<Vec<Rc<str>>>,
-    /// The `Cx` reads each running closure has made so far.
-    reads: Vec<Vec<Read>>,
+    /// The `Cx` and `Tracked` reads each running closure has made so far.
+    reads: Vec<Reads>,
     seen: Seen,
     replayed: Replayed,
-}
-
-impl Scope {
-    /// Counts `reads` toward the running closure, if any.
-    fn note(&mut self, reads: &[Read]) {
-        let Some(frame) = self.reads.last_mut() else { return };
-        for read in reads {
-            if !frame.contains(read) {
-                frame.push(read.clone());
-            }
-        }
-    }
 }
 
 thread_local! {
@@ -375,8 +238,12 @@ pub(crate) fn enter(
     env: crate::Env,
     accent: crate::SystemAccent,
     reduced_motion: bool,
+    reduced_transparency: bool,
+    increased_contrast: bool,
+    languages_gen: u64,
     srgb_blend: bool,
-    chrome: [u32; 5],
+    chrome: [u32; 6],
+    window_size: (f32, f32),
     caret: Option<(String, [f32; 4])>,
     layout: LayoutRects,
 ) -> Guard {
@@ -385,19 +252,22 @@ pub(crate) fn enter(
     let accent = [accent.accent(env.system_dark), accent.focus(env.system_dark)].map(|c| [c.r, c.g, c.b, c.a].map(f32::to_bits));
     let scale = env.scale;
     // Theme colours resolve per blend mode (`theme::blends_srgb`), so a switch rebuilds memos.
-    // So does a change to what the window's controls take (`Cx::chrome_insets`), and to the icon
-    // swap, whose icons can take another size (`text::set_icon_swap_size`).
+    // So does a change to what the window's controls take (`Cx::chrome_insets`), to the icon
+    // swap (`text::set_icon_swap_size`), and to overridden languages (`Runtime::set_languages`).
     let icons = crate::text::icon::swap_state();
-    let env = hash_of(&(env.system_dark, scale.to_bits(), reduced_motion, accent, crate::platform::scroll_bars::scoped(), srgb_blend, chrome, icons));
+    let env = hash_of(&(env.system_dark, scale.to_bits(), reduced_motion, reduced_transparency, increased_contrast, languages_gen, accent, crate::platform::scroll_bars::scoped(), srgb_blend, chrome, icons));
     let scope = Scope {
+        verifying: false,
         cache,
+        base_env: env,
         env,
+        provided: None,
         scale,
         virtual_row: 0,
         path: Vec::new(),
         nested: Vec::new(),
         reads: Vec::new(),
-        seen: Seen { caret, layout },
+        seen: Seen { caret, layout, window_size },
         replayed: Replayed::default(),
     };
     SCOPES.with_borrow_mut(|s| s.push(scope));
@@ -408,23 +278,29 @@ pub(crate) fn virtual_row_tag(list_path: &str, row_key: &str) -> u64 {
     hash_of(&(list_path, row_key)).max(1)
 }
 
-pub(crate) fn in_virtual_row<R>(tag: u64, f: impl FnOnce() -> R) -> R {
-    struct Reset(Option<u64>);
-    impl Drop for Reset {
-        fn drop(&mut self) {
-            if let Some(prev) = self.0 {
-                SCOPES.with_borrow_mut(|scopes| {
-                    if let Some(s) = scopes.last_mut() {
-                        s.virtual_row = prev;
-                    }
-                });
-            }
+struct VirtualRowGuard(Option<u64>);
+
+impl Drop for VirtualRowGuard {
+    fn drop(&mut self) {
+        if let Some(prev) = self.0 {
+            SCOPES.with_borrow_mut(|scopes| {
+                if let Some(s) = scopes.last_mut() {
+                    s.virtual_row = prev;
+                }
+            });
         }
     }
-    let prev = SCOPES.with_borrow_mut(|scopes| {
+}
+
+fn enter_virtual_row(tag: u64) -> VirtualRowGuard {
+    VirtualRowGuard(SCOPES.with_borrow_mut(|scopes| {
         scopes.last_mut().map(|s| std::mem::replace(&mut s.virtual_row, tag))
-    });
-    let _reset = Reset(prev);
+    }))
+}
+
+#[inline]
+pub(crate) fn in_virtual_row<R>(tag: u64, f: impl FnOnce() -> R) -> R {
+    let _reset = enter_virtual_row(tag);
     f()
 }
 
@@ -437,17 +313,23 @@ pub(crate) fn enter_partial(
     env: crate::Env,
     accent: crate::SystemAccent,
     reduced_motion: bool,
+    reduced_transparency: bool,
+    increased_contrast: bool,
+    languages_gen: u64,
     srgb_blend: bool,
-    chrome: [u32; 5],
+    chrome: [u32; 6],
+    window_size: (f32, f32),
     caret: Option<(String, [f32; 4])>,
     layout: LayoutRects,
 ) -> Guard {
     let next = cache.pass + 1;
     let mut nested = std::mem::take(&mut cache.nested_scratch);
     nested.clear();
+    let live_since = cache.last_since;
     for e in cache.entries.values_mut() {
-        if e.virtual_row == 0 || kept_rows.contains(&e.virtual_row) {
+        if e.pass >= live_since && (e.virtual_row == 0 || kept_rows.contains(&e.virtual_row)) {
             e.pass = next;
+            e.cold_since = 0;
             nested.extend(e.nested.iter().map(|id| (id.clone(), e.virtual_row)));
         }
     }
@@ -455,90 +337,7 @@ pub(crate) fn enter_partial(
         keep_nested_rows(&mut cache, &mut nested, next);
     }
     cache.nested_scratch = nested;
-    enter(cache, env, accent, reduced_motion, srgb_blend, chrome, caret, layout)
-}
-
-/// Records a `Cx::caret` read for the memo building, if any.
-pub(crate) fn read_caret(key: &str, rect: Option<[f32; 4]>) {
-    record(|| Read::Caret(key.to_owned(), rect));
-}
-
-/// Records a `Cx::layout` read for the memo building, if any.
-pub(crate) fn read_layout(key: &str, rect: Option<[f32; 4]>) {
-    record(|| Read::Layout(key.to_owned(), rect));
-}
-
-/// Records a `Cx::selection_rects` read for the memo building, if any.
-pub(crate) fn read_selection(boxes: &Rc<[[f32; 4]]>) {
-    record(|| Read::Selection(boxes.clone()));
-}
-
-/// Records a `Cx::layout_with` read for the memo building, if any.
-pub(crate) fn read_layout_with(key: &str, same: &Same, rect: Option<[f32; 4]>) {
-    record(|| Read::LayoutWith(key.to_owned(), same.clone(), rect));
-}
-
-/// [`Cx::layout`](crate::Cx::layout) for a component that builds inside a view without taking
-/// [`Cx`](crate::Cx); `None` outside a view build.
-pub fn layout(key: &str) -> Option<[f32; 4]> {
-    read_outside_cx(key, |rect| Read::Layout(key.to_owned(), rect)).flatten()
-}
-
-/// [`Cx::layout_with`](crate::Cx::layout_with) for a component that builds inside a view
-/// without taking [`Cx`](crate::Cx); `None` outside a view build.
-pub fn layout_with<T: PartialEq + 'static>(key: &str, f: impl Fn([f32; 4]) -> T + 'static) -> Option<T> {
-    let mut value = None;
-    let found = read_outside_cx(key, |rect| {
-        value = rect.map(&f);
-        let same = Same::new(f);
-        Read::LayoutWith(key.to_owned(), same, rect)
-    });
-    found.and(value)
-}
-
-/// [`Cx::layout_size`](crate::Cx::layout_size) for a component that builds inside a view
-/// without taking [`Cx`](crate::Cx); `None` outside a view build.
-pub fn layout_size(key: &str) -> Option<[f32; 2]> {
-    layout_with(key, size)
-}
-
-/// [`Cx::window_layout`](crate::Cx::window_layout) for a component that builds inside a view
-/// without taking [`Cx`](crate::Cx); `None` outside a view build.
-pub fn window_layout(key: &str) -> Option<[f32; 4]> {
-    layout(&window_key(key))
-}
-
-/// [`Cx::window_layout_with`](crate::Cx::window_layout_with) for a component that builds
-/// inside a view without taking [`Cx`](crate::Cx); `None` outside a view build.
-pub fn window_layout_with<T: PartialEq + 'static>(key: &str, f: impl Fn([f32; 4]) -> T + 'static) -> Option<T> {
-    layout_with(&window_key(key), f)
-}
-
-/// A layout read of `key` made without a `Cx`, counted toward the view and the memo building,
-/// if any: `read` turns the rect the view sees into its record. The rect, or `None` outside a
-/// view build.
-fn read_outside_cx(key: &str, read: impl FnOnce(Option<[f32; 4]>) -> Read) -> Option<Option<[f32; 4]>> {
-    SCOPES.with_borrow_mut(|scopes| {
-        let s = scopes.last_mut()?;
-        let rect = seen_rect(&s.seen.layout, key);
-        let made = read(rect);
-        let same = match &made { Read::LayoutWith(_, same, _) => Some(same.clone()), _ => None };
-        note_read(&mut s.replayed.layout, key, same);
-        if !s.reads.is_empty() {
-            s.note(&[made]);
-        }
-        Some(rect)
-    })
-}
-
-fn record(read: impl FnOnce() -> Read) {
-    SCOPES.with_borrow_mut(|scopes| {
-        if let Some(s) = scopes.last_mut()
-            && !s.reads.is_empty()
-        {
-            s.note(&[read()]);
-        }
-    });
+    enter(cache, env, accent, reduced_motion, reduced_transparency, increased_contrast, languages_gen, srgb_blend, chrome, window_size, caret, layout)
 }
 
 /// Ends the view build [`enter`] began; dropped without [`Guard::finish`] (a panicking view),
@@ -573,10 +372,18 @@ pub(crate) fn hash_of(v: &impl Hash) -> u64 {
 #[cfg_attr(debug_assertions, track_caller)]
 fn keyed(el: El, key: String) -> El {
     #[cfg(debug_assertions)]
-    if let Some(existing) = &el.key {
+    if let Some(existing) = el.key.as_deref() {
         crate::tooling::perf_warn::memo_key_replaced(&key, existing, std::panic::Location::caller());
     }
     el.key(key)
+}
+
+fn bump_pass() {
+    SCOPES.with_borrow_mut(|s| {
+        if let Some(s) = s.last_mut().filter(|s| !s.verifying) {
+            s.cache.pass += 1;
+        }
+    });
 }
 
 /// Runs `f` inside the view build in progress as if it were the next build, and the rest of the
@@ -584,12 +391,9 @@ fn keyed(el: El, key: String) -> El {
 /// would use them. For tooling that measures what a rebuild costs a frame: a surface rebuilt
 /// many times in one build to time it, its unchanged inner memos reused each time. Outside a
 /// view build it just runs `f`.
+#[inline]
 pub fn as_next_build<R>(f: impl FnOnce() -> R) -> R {
-    SCOPES.with_borrow_mut(|s| {
-        if let Some(s) = s.last_mut() {
-            s.cache.pass += 1;
-        }
-    });
+    bump_pass();
     f()
 }
 
@@ -597,16 +401,31 @@ pub fn as_next_build<R>(f: impl FnOnce() -> R) -> R {
 /// environment) differs from the last build's. Otherwise `build` isn't called and the
 /// previous subtree is reused, with the same node ids and state.
 ///
-/// ```ignore
-/// col().growth(GrowthSpec::default()).virtualize(72.0).children(s.messages.iter().map(|m| {
-///     memo(format!("msg-{}", m.id), (m.revision, s.theme), || message_view(m))
-/// }))
+/// ```no_run
+/// # use rune::{El, GrowthSpec, ScrollSpec, col, memo, text};
+/// # struct Message { id: String, revision: u64, body: String }
+/// # struct App { messages: Vec<Message>, theme: u64 }
+/// # fn message_view(m: &Message) -> El { text(&m.body) }
+/// # fn view(s: &App) -> El {
+/// col().scroll(ScrollSpec { stick_bottom: true }).grow(1.0).child(
+///     col().key("rows").growth(GrowthSpec::default()).virtual_rows(
+///         s.messages.len(),
+///         72.0,
+///         |s: &App, i| s.messages[i].id.as_str().into(),
+///         |s: &App, i| {
+///             let m = &s.messages[i];
+///             memo(format!("msg-{}", m.id), (m.revision, s.theme), || message_view(m))
+///         },
+///     ),
+/// )
+/// # }
 /// ```
 ///
-/// Anything the closure reads that can change belongs in `version`, apart from `Cx::layout`,
-/// `Cx::layout_with`, `Cx::layout_size` and `Cx::caret`, which are tracked; see the
-/// [module docs](crate::memo) for handlers, live values and what else invalidates. Outside a view (a test calling a view function directly)
+/// Anything the closure reads that can change belongs in `version`, apart from `Cx::window_size`,
+/// `Cx::layout`, `Cx::layout_with`, `Cx::layout_size` and `Cx::caret`, which are tracked; see the
+/// [module docs](mod@crate::memo) for handlers, live values and what else invalidates. Outside a view (a test calling a view function directly)
 /// it just builds.
+#[inline]
 #[cfg_attr(debug_assertions, track_caller)]
 pub fn memo(id: impl Into<String>, version: impl Hash, build: impl FnOnce() -> El) -> El {
     memo_with_hash(id, hash_of(&version), build)
@@ -615,16 +434,25 @@ pub fn memo(id: impl Into<String>, version: impl Hash, build: impl FnOnce() -> E
 /// [`memo`] with a version already hashed to a `u64`, for a caller that keeps its own
 /// hashes (a plugin across a C ABI, where `impl Hash` can't cross). The window's environment
 /// still joins it, as it does `memo`'s.
+#[inline]
 #[cfg_attr(debug_assertions, track_caller)]
 pub fn memo_with_hash(id: impl Into<String>, version: u64, build: impl FnOnce() -> El) -> El {
-    let key = id.into();
+    let mut build = Some(build);
+    memo_inner(id.into(), version, false, &mut || build.take().expect("memo builds once")())
+}
+
+/// A memo, or with `region` a [`region`]: a region's reads of [`Tracked`](crate::Tracked)
+/// values join its reads. A memo's don't: its version says when it builds again, as it always
+/// has, so a cell that moves every frame (a clock) it reads doesn't rebuild it.
+#[cfg_attr(debug_assertions, track_caller)]
+fn memo_inner(key: String, version: u64, region: bool, build: &mut dyn FnMut() -> El) -> El {
     enum Step {
         Reuse(Rc<Built>),
         Build { id: Rc<str>, version: u64, store: bool },
         Plain,
     }
     let step = SCOPES.with_borrow_mut(|scopes| {
-        let Some(s) = scopes.last_mut() else { return Step::Plain };
+        let Some(s) = scopes.last_mut().filter(|s| !s.verifying) else { return Step::Plain };
         let version = hash_of(&(version, s.env));
         let name: &str = if let Some(p) = s.path.last() {
             s.cache.id_scratch.clear();
@@ -637,39 +465,39 @@ pub fn memo_with_hash(id: impl Into<String>, version: u64, build: impl FnOnce() 
             &key
         };
         let pass = s.cache.pass;
-        let has_parent = !s.nested.is_empty();
         let mut reused = None;
         let mut store = true;
         if let Some(e) = s.cache.entries.get_mut(name) {
             if e.pass == pass {
                 store = false;
-            } else if e.version == version && e.reads.iter().all(|r| s.seen.holds(r)) {
-                e.pass = pass;
-                e.virtual_row = s.virtual_row;
-                for read in &e.reads {
-                    match read {
-                        Read::Caret(..) => s.replayed.caret = true,
-                        Read::Layout(k, _) => note_read(&mut s.replayed.layout, k, None),
-                        Read::LayoutWith(k, same, _) => note_read(&mut s.replayed.layout, k, Some(same.clone())),
-                        Read::Selection(_) => note_read(&mut s.replayed.layout, SELECTION, None),
+            } else {
+                let same_provided = provided::ids_eq(&e.provided, &s.provided);
+                report_miss(&key, e.version == version, same_provided, &e.reads, &s.seen);
+                let hit = e.version == version
+                    && same_provided
+                    && e.reads.holds(Some(&s.seen));
+                if hit {
+                    e.pass = pass;
+                    e.cold_since = 0;
+                    e.virtual_row = s.virtual_row;
+                    e.reads.replay_cx(&mut s.replayed);
+                    note_reads(&mut s.reads, &e.reads.cx, &e.reads.states, &e.reads.deferred);
+                    if let Some(parent) = s.nested.last_mut() {
+                        parent.push(e.id.clone());
                     }
+                    if !e.nested.is_empty() {
+                        s.cache.nested_scratch.extend(e.nested.iter().map(|id| (id.clone(), s.virtual_row)));
+                    }
+                    reused = Some(e.built.clone());
                 }
-                let parent_reads = if s.reads.is_empty() || e.reads.is_empty() { Vec::new() } else { e.reads.clone() };
-                s.cache.nested_scratch.extend(e.nested.iter().map(|id| (id.clone(), s.virtual_row)));
-                reused = Some((has_parent.then(|| e.id.clone()), e.built.clone(), parent_reads));
             }
         }
-        if let Some((parent_id, built, reads)) = reused {
+        if let Some(built) = reused {
+            s.cache.hits = s.cache.hits.wrapping_add(1);
             if !s.cache.nested_scratch.is_empty() {
                 let mut scratch = std::mem::take(&mut s.cache.nested_scratch);
                 keep_nested_rows(&mut s.cache, &mut scratch, pass);
                 s.cache.nested_scratch = scratch;
-            }
-            if !reads.is_empty() {
-                s.note(&reads);
-            }
-            if let (Some(parent), Some(id)) = (s.nested.last_mut(), parent_id) {
-                parent.push(id);
             }
             return Step::Reuse(built);
         }
@@ -679,7 +507,7 @@ pub fn memo_with_hash(id: impl Into<String>, version: u64, build: impl FnOnce() 
         }
         s.path.push(id.clone());
         s.nested.push(Vec::new());
-        s.reads.push(Vec::new());
+        s.reads.push(Reads::default());
         Step::Build { id, version, store }
     });
     let (id, version, store) = match step {
@@ -687,13 +515,30 @@ pub fn memo_with_hash(id: impl Into<String>, version: u64, build: impl FnOnce() 
         Step::Plain => return keyed(build(), key),
         Step::Build { id, version, store } => (id, version, store),
     };
-    let el = keyed(build(), key);
+    #[cfg(debug_assertions)]
+    if !store {
+        crate::tooling::perf_warn::memo_id_reused(&id, std::panic::Location::caller());
+    }
+    // A region's `Tracked` reads join its reads; a memo's closure records none of its own (a
+    // region inside it still does, and they reach it as any nested read does).
+    let (el, states) = if region {
+        let scope = crate::tracked::ReadScope::new();
+        let el = keyed(build(), key);
+        (el, scope.finish())
+    } else {
+        let _paused = crate::tracked::Paused::new();
+        let el = keyed(build(), key);
+        (el, Vec::new())
+    };
     SCOPES.with_borrow_mut(|scopes| {
         let Some(s) = scopes.last_mut() else { return el };
         s.path.pop();
         let nested = s.nested.pop().unwrap_or_default();
-        let reads = s.reads.pop().unwrap_or_default();
-        s.note(&reads);
+        let mut reads = s.reads.pop().unwrap_or_default();
+        reads.states.extend(states);
+        dedup_states(&mut reads.states);
+        note_reads(&mut s.reads, &reads.cx, &reads.states, &reads.deferred);
+        s.cache.misses = s.cache.misses.wrapping_add(1);
         #[cfg(test)]
         {
             s.cache.builds += 1;
@@ -701,35 +546,108 @@ pub fn memo_with_hash(id: impl Into<String>, version: u64, build: impl FnOnce() 
         if !store {
             return el;
         }
-        let (built, key) = Built::new(el, s.scale);
+        let (built, key) = Built::new(el, s.scale, region);
         let el = built.placeholder(key.clone());
         let pass = s.cache.pass;
         let virtual_row = s.virtual_row;
         let entry_id = id.clone();
-        s.cache.entries.insert(id, Entry { id: entry_id, version, built, key, reads, nested, pass, virtual_row });
+        let provided = s.provided.clone();
+        s.cache.entries.insert(id, Entry { id: entry_id, version, provided, built, key, reads, nested, pass, cold_since: 0, virtual_row });
         el
     })
 }
 
+/// With `RUNE_REGION_MISS` set, prints what made a memo or region build again: the first read
+/// that no longer holds (`state <cell> v<version>` for a [`Tracked`](crate::Tracked) value,
+/// `layout <key>`, `caret <key>`, `selection`), or `version` when its version changed. For
+/// finding what keeps a region rebuilding; `Tracked::id` names the cells.
+fn report_miss(key: &str, same_version: bool, same_provided: bool, reads: &Reads, seen: &Seen) {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    if !*ON.get_or_init(|| std::env::var_os("RUNE_REGION_MISS").is_some()) { return; }
+    if !same_provided { return eprintln!("rune-miss {key} provided"); }
+    if !same_version { return eprintln!("rune-miss {key} version"); }
+    if let Some(r) = reads.cx.iter().find(|r| !seen.holds(r)) {
+        let why = match r {
+            Read::Layout(k, _) | Read::LayoutWith(k, _, _) => format!("layout {k}"),
+            Read::Caret(k, _) => format!("caret {k}"),
+            Read::AnchorPlacement(k, _) => format!("anchor_placement {k}"),
+            Read::Selection(_) => "selection".into(),
+            Read::FieldSelection(k, _) => format!("field_selection {k}"),
+            Read::WindowSize(_) => "window_size".into(),
+        };
+        return eprintln!("rune-miss {key} {why}");
+    }
+    if let Some(&(id, v)) = reads.states.iter().find(|&&(id, v)| crate::tracked::version(id) != v) {
+        eprintln!("rune-miss {key} state {id} v{v}");
+    }
+}
+
+static DIGEST_SEEDS: std::sync::LazyLock<(
+    std::collections::hash_map::RandomState,
+    std::collections::hash_map::RandomState,
+)> = std::sync::LazyLock::new(|| {
+    (std::collections::hash_map::RandomState::new(), std::collections::hash_map::RandomState::new())
+});
+
+/// Two independent 128-bit-keyed SipHash-1-3 lanes fed in a single traversal of the input.
+///
+/// Shared with `rune-kit`'s Markdown memoising so a subtree digest hashes each input once in
+/// both crates.
+#[doc(hidden)]
+pub struct PairHasher {
+    a: std::collections::hash_map::DefaultHasher,
+    b: std::collections::hash_map::DefaultHasher,
+}
+
+impl PairHasher {
+    #[inline]
+    pub fn new() -> Self {
+        use std::hash::BuildHasher;
+        let (sa, sb) = &*DIGEST_SEEDS;
+        Self { a: sa.build_hasher(), b: sb.build_hasher() }
+    }
+    #[inline]
+    pub fn finish128(&self) -> (u64, u64) {
+        (self.a.finish(), self.b.finish())
+    }
+}
+
+impl Hasher for PairHasher {
+    #[inline]
+    fn finish(&self) -> u64 {
+        self.a.finish()
+    }
+    #[inline]
+    fn write(&mut self, bytes: &[u8]) {
+        self.a.write(bytes);
+        self.b.write(bytes);
+    }
+}
+
 #[doc(hidden)]
 pub fn digest(input: &(impl Hash + ?Sized)) -> (u64, u64) {
-    let h1 = hash_of(&input);
-    let mut h2 = std::collections::hash_map::DefaultHasher::new();
-    input.hash(&mut h2);
-    (h1, h2.finish())
+    let mut h = PairHasher::new();
+    input.hash(&mut h);
+    h.finish128()
 }
 
 /// Caches a pure-data subtree by a 128-bit [`digest`] and its occurrence ordinal in the
 /// current view pass (or `virtual_rows` row), preserving `el.key` (`None` when unkeyed).
+#[inline]
 #[doc(hidden)]
-pub fn cached((h1, h2): (u64, u64), build: impl FnOnce() -> El) -> El {
+pub fn cached(digest: (u64, u64), build: impl FnOnce() -> El) -> El {
+    let mut build = Some(build);
+    cached_inner(digest, &mut || build.take().expect("cached builds once")())
+}
+
+fn cached_inner((h1, h2): (u64, u64), build: &mut dyn FnMut() -> El) -> El {
     enum Step {
         Reuse(Rc<Built>, Option<String>),
         Build { id: Rc<str>, version: u64 },
         Plain,
     }
     let step = SCOPES.with_borrow_mut(|scopes| {
-        let Some(s) = scopes.last_mut() else { return Step::Plain };
+        let Some(s) = scopes.last_mut().filter(|s| !s.verifying) else { return Step::Plain };
         let occ = *s
             .cache
             .pure_counts
@@ -744,41 +662,35 @@ pub fn cached((h1, h2): (u64, u64), build: impl FnOnce() -> El) -> El {
                 s.cache.id_scratch.push_str(p);
                 s.cache.id_scratch.push('/');
             }
-            let _ = write!(s.cache.id_scratch, "\0{}:{h1:016x}:{h2:016x}:{occ}", s.virtual_row);
+            write!(s.cache.id_scratch, "\0{}:{h1:016x}:{h2:016x}:{occ}", s.virtual_row).ok();
         }
         let pass = s.cache.pass;
-        let has_parent = !s.nested.is_empty();
         let mut reused = None;
         if let Some(e) = s.cache.entries.get_mut(s.cache.id_scratch.as_str())
             && e.pass != pass
             && e.version == version
-            && e.reads.iter().all(|r| s.seen.holds(r))
+            && provided::ids_eq(&e.provided, &s.provided)
+            && e.reads.holds(Some(&s.seen))
         {
             e.pass = pass;
+            e.cold_since = 0;
             e.virtual_row = s.virtual_row;
-            for read in &e.reads {
-                match read {
-                    Read::Caret(..) => s.replayed.caret = true,
-                    Read::Layout(k, _) => note_read(&mut s.replayed.layout, k, None),
-                    Read::LayoutWith(k, same, _) => note_read(&mut s.replayed.layout, k, Some(same.clone())),
-                    Read::Selection(_) => note_read(&mut s.replayed.layout, SELECTION, None),
-                }
+            e.reads.replay_cx(&mut s.replayed);
+            note_reads(&mut s.reads, &e.reads.cx, &e.reads.states, &e.reads.deferred);
+            if let Some(parent) = s.nested.last_mut() {
+                parent.push(e.id.clone());
             }
-            let parent_reads = if s.reads.is_empty() || e.reads.is_empty() { Vec::new() } else { e.reads.clone() };
-            s.cache.nested_scratch.extend(e.nested.iter().map(|id| (id.clone(), s.virtual_row)));
-            reused = Some((has_parent.then(|| e.id.clone()), e.built.clone(), e.key.clone(), parent_reads));
+            if !e.nested.is_empty() {
+                s.cache.nested_scratch.extend(e.nested.iter().map(|id| (id.clone(), s.virtual_row)));
+            }
+            reused = Some((e.built.clone(), e.key.clone()));
         }
-        if let Some((parent_id, built, key, reads)) = reused {
+        if let Some((built, key)) = reused {
+            s.cache.hits = s.cache.hits.wrapping_add(1);
             if !s.cache.nested_scratch.is_empty() {
                 let mut scratch = std::mem::take(&mut s.cache.nested_scratch);
                 keep_nested_rows(&mut s.cache, &mut scratch, pass);
                 s.cache.nested_scratch = scratch;
-            }
-            if !reads.is_empty() {
-                s.note(&reads);
-            }
-            if let (Some(parent), Some(id)) = (s.nested.last_mut(), parent_id) {
-                parent.push(id);
             }
             return Step::Reuse(built, key);
         }
@@ -788,7 +700,7 @@ pub fn cached((h1, h2): (u64, u64), build: impl FnOnce() -> El) -> El {
         }
         s.path.push(id.clone());
         s.nested.push(Vec::new());
-        s.reads.push(Vec::new());
+        s.reads.push(Reads::default());
         Step::Build { id, version }
     });
     let (id, version) = match step {
@@ -796,23 +708,26 @@ pub fn cached((h1, h2): (u64, u64), build: impl FnOnce() -> El) -> El {
         Step::Plain => return build(),
         Step::Build { id, version } => (id, version),
     };
-    let el = build();
+    let el = { let _paused = crate::tracked::Paused::new(); build() };
     SCOPES.with_borrow_mut(|scopes| {
         let Some(s) = scopes.last_mut() else { return el };
         s.path.pop();
         let nested = s.nested.pop().unwrap_or_default();
-        let reads = s.reads.pop().unwrap_or_default();
-        s.note(&reads);
+        let mut reads = s.reads.pop().unwrap_or_default();
+        dedup_states(&mut reads.states);
+        note_reads(&mut s.reads, &reads.cx, &reads.states, &reads.deferred);
+        s.cache.misses = s.cache.misses.wrapping_add(1);
         #[cfg(test)]
         {
             s.cache.builds += 1;
         }
-        let (built, key) = Built::new(el, s.scale);
+        let (built, key) = Built::new(el, s.scale, false);
         let el = built.placeholder(key.clone());
         let pass = s.cache.pass;
         let virtual_row = s.virtual_row;
         let entry_id = id.clone();
-        s.cache.entries.insert(id, Entry { id: entry_id, version, built, key, reads, nested, pass, virtual_row });
+        let provided = s.provided.clone();
+        s.cache.entries.insert(id, Entry { id: entry_id, version, provided, built, key, reads, nested, pass, cold_since: 0, virtual_row });
         el
     })
 }
@@ -824,418 +739,38 @@ fn keep_nested_rows(cache: &mut MemoCache, ids: &mut Vec<(Rc<str>, u64)>, pass: 
             && e.pass != pass
         {
             e.pass = pass;
+            e.cold_since = 0;
             e.virtual_row = virtual_row;
             ids.extend(e.nested.iter().map(|nested| (nested.clone(), virtual_row)));
         }
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use std::cell::Cell;
+/// Whether the memo built as `id` is in the last commit's nodes, so its subtree can be reused.
+pub(crate) fn flattened(id: u64) -> bool {
+    SCOPES.with_borrow(|scopes| scopes.last().is_some_and(|s| s.cache.flattened.contains_key(&id)))
+}
 
-    use super::*;
-    use crate::{Cx, Env, GrowthSpec, Runtime, ScrollSpec, col, el, text};
+pub(crate) fn flattened_list(id: u64) -> bool {
+    SCOPES.with_borrow(|scopes| scopes.last().is_some_and(|s| s.cache.flattened_lists.contains_key(&id)))
+}
 
-    thread_local! {
-        static BUILDS: Cell<usize> = const { Cell::new(0) };
-    }
-
-    fn counted(e: El) -> El {
-        BUILDS.set(BUILDS.get() + 1);
-        e
-    }
-
-    struct S {
-        version: u32,
-        ticks: u32,
-        presses: u32,
-    }
-
-    fn view(s: &S, _: &mut Cx<S>) -> El {
-        col().size(200.0, 200.0).children([
-            memo("card", s.version, || {
-                counted(col().child(el().key("button").size(40.0, 40.0).fill(crate::Color::WHITE).on_press(|s: &mut S| s.presses += 1)))
-            }),
-            text(format!("tick {}", s.ticks)).key("tick"),
-        ])
-    }
-
-    fn commit<S>(rt: &mut Runtime<S>) {
-        rt.invalidate();
-        rt.frame(1.0 / 60.0);
-    }
-
-    #[test]
-    fn an_unchanged_version_reuses_the_subtree_and_a_new_version_or_theme_builds() {
-        BUILDS.set(0);
-        let mut rt = Runtime::new(S { version: 0, ticks: 0, presses: 0 }, view, (200.0, 200.0), Env::new(true, 1.0));
-        rt.frame(0.0);
-        assert_eq!(BUILDS.get(), 1);
-        let id = |rt: &Runtime<S>| rt.nodes.iter().find(|n| n.key.as_deref() == Some("button")).unwrap().id;
-        let first = id(&rt);
-        for _ in 0..3 {
-            rt.state.ticks += 1;
-            commit(&mut rt);
+/// Marks the memos `virtual_rows` rows tagged `tags` built as used this pass, with the memos
+/// built inside them: a list kept whole builds none of its rows, and they stay for when it does.
+pub(crate) fn keep_rows(tags: impl Iterator<Item = u64>) {
+    SCOPES.with_borrow_mut(|scopes| {
+        let Some(s) = scopes.last_mut() else { return };
+        let tags: crate::runtime::HashSet<u64> = tags.collect();
+        let pass = s.cache.pass;
+        let mut nested = std::mem::take(&mut s.cache.nested_scratch);
+        nested.clear();
+        let live_since = s.cache.last_since;
+        for e in s.cache.entries.values_mut().filter(|e| e.pass >= live_since && tags.contains(&e.virtual_row)) {
+            e.pass = pass;
+            e.cold_since = 0;
+            nested.extend(e.nested.iter().map(|id| (id.clone(), e.virtual_row)));
         }
-        assert_eq!(BUILDS.get(), 1, "other state changing doesn't build the memo");
-        assert_eq!(id(&rt), first, "the reused subtree keeps its node ids");
-        let (x, y) = rt.find("button").unwrap();
-        rt.pointer_down(x, y);
-        rt.pointer_up(x, y);
-        rt.frame(1.0 / 60.0);
-        assert_eq!(rt.state.presses, 1, "handlers in a reused subtree run");
-        assert_eq!(BUILDS.get(), 1);
-        rt.state.version += 1;
-        commit(&mut rt);
-        assert_eq!(BUILDS.get(), 2, "a new version builds");
-        rt.set_system_dark(false);
-        rt.frame(1.0 / 60.0);
-        assert_eq!(BUILDS.get(), 3, "a theme change builds");
-        rt.set_viewport((200.0, 200.0), 2.0);
-        rt.frame(1.0 / 60.0);
-        assert_eq!(BUILDS.get(), 4, "a scale change builds");
-        rt.memo.clear();
-        commit(&mut rt);
-        assert_eq!(BUILDS.get(), 5, "a cleared cache (hot patch, tunables) builds");
-        assert!(rt.elements().iter().any(|e| e.key.as_deref() == Some("button")), "tools see reused nodes");
-    }
-
-    #[test]
-    fn a_view_panicking_inside_a_memo_leaves_no_scope_for_the_next_build() {
-        let panicked = std::panic::catch_unwind(|| {
-            let _scope = enter(MemoCache::default(), Env::new(true, 1.0), crate::SystemAccent::DEFAULT, false, true, [0; 4], None, LayoutRects::default());
-            memo("outer", 0, || memo("inner", 0, || panic!("view panicked")))
-        });
-        assert!(panicked.is_err());
-        assert!(SCOPES.with_borrow(|s| s.is_empty()), "unwinding pops the build's scope");
-        BUILDS.set(0);
-        let mut rt = Runtime::new(S { version: 0, ticks: 0, presses: 0 }, view, (200.0, 200.0), Env::new(true, 1.0));
-        rt.frame(0.0);
-        commit(&mut rt);
-        assert_eq!(BUILDS.get(), 1, "the next window's memos cache as usual");
-    }
-
-    #[test]
-    fn a_memo_inside_a_reused_memo_survives_to_the_outer_ones_next_build() {
-        BUILDS.set(0);
-        fn view(s: &(u32, u32), _: &mut Cx<(u32, u32)>) -> El {
-            col().child(memo("outer", s.0, || {
-                counted(col().children([memo("inner", s.1, || counted(text("inner").key("t"))), text(format!("outer {}", s.0))]))
-            }))
-        }
-        let mut rt = Runtime::new((0, 0), view, (200.0, 200.0), Env::default());
-        rt.frame(0.0);
-        assert_eq!(BUILDS.get(), 2);
-        commit(&mut rt);
-        commit(&mut rt);
-        assert_eq!(BUILDS.get(), 2);
-        rt.state.0 += 1;
-        commit(&mut rt);
-        assert_eq!(BUILDS.get(), 3, "the outer builds and finds the inner unchanged");
-        rt.state.1 += 1;
-        commit(&mut rt);
-        assert_eq!(BUILDS.get(), 3, "the outer's version gates its closure, inner included");
-    }
-
-    #[test]
-    fn an_id_used_twice_in_one_build_builds_both() {
-        BUILDS.set(0);
-        fn view(_: &(), _: &mut Cx<()>) -> El {
-            col().children([
-                col().key("a").child(memo("same", 0, || counted(text("a").key("t")))),
-                col().key("b").child(memo("same", 0, || counted(text("b").key("t")))),
-            ])
-        }
-        let mut rt = Runtime::new((), view, (200.0, 200.0), Env::default());
-        rt.frame(0.0);
-        commit(&mut rt);
-        let texts: Vec<_> = rt.elements().into_iter().filter_map(|e| e.text).collect();
-        assert_eq!(texts, ["a", "b"]);
-        assert_eq!(BUILDS.get(), 3, "the first is reused, the duplicate builds each time");
-    }
-
-    struct Rows {
-        n: usize,
-        tick: u64,
-        memo: bool,
-    }
-
-    fn row(i: usize) -> El {
-        col().w_full().h(72.0).padding(8.0).gap(4.0).children([
-            text(format!("Message {i}")).key("title"),
-            text(format!("Body of message {i}, a line of text that is long enough to wrap twice")).wrap().w_full().key("body"),
-            text(format!("{i} min ago")).key("time"),
-        ])
-    }
-
-    fn rows(s: &Rows, _: &mut Cx<Rows>) -> El {
-        let stack = col().key("rows").w_full().growth(GrowthSpec::default()).virtualize(72.0).children((0..s.n).map(|i| {
-            let key = format!("r{i}");
-            if s.memo { memo(key, 0, || counted(row(i))) } else { counted(row(i)).key(key) }
-        }));
-        col().w_full().h_full().children([
-            text(format!("tick {}", s.tick)).key("counter"),
-            col().key("scroll").w_full().grow(1.0).scroll(ScrollSpec { stick_bottom: true }).child(stack),
-        ])
-    }
-
-    #[test]
-    fn virtual_rows_scroll_out_and_back_in_without_building() {
-        BUILDS.set(0);
-        let mut rt = Runtime::new(Rows { n: 500, tick: 0, memo: true }, rows, (400.0, 600.0), Env::default());
-        rt.frame(0.0);
-        assert_eq!(BUILDS.get(), 500, "a miss builds in the view, mounted or not");
-        assert!(rt.nodes.len() < 200, "offscreen rows' children never reach the element tree: {}", rt.nodes.len());
-        for _ in 0..5 {
-            rt.state.tick += 1;
-            commit(&mut rt);
-        }
-        let scroll = |rt: &mut Runtime<Rows>, dy: f32| {
-            for _ in 0..40 {
-                rt.wheel(200.0, 300.0, dy);
-                rt.state.tick += 1;
-                commit(rt);
-            }
-        };
-        scroll(&mut rt, 400.0);
-        assert!(rt.find("r499/title").is_none(), "scrolled up, the last row unmounts");
-        scroll(&mut rt, -400.0);
-        assert!(rt.find("r499/title").is_some(), "scrolled back down, it mounts again");
-        assert_eq!(BUILDS.get(), 500, "ticks and scrolling build no row");
-    }
-
-    #[test]
-    fn a_focused_field_in_an_offscreen_memo_row_keeps_focus_and_typing() {
-        use crate::{TextEdit, TextStyle, text_input};
-        fn view(s: &Vec<TextEdit>, _: &mut Cx<Vec<TextEdit>>) -> El {
-            col().key("viewport").size(200.0, 200.0).scroll(ScrollSpec { stick_bottom: false }).clip_soft(0.0)
-                .child(col().key("rows").w_full().growth(GrowthSpec::default()).virtualize(40.0)
-                    .children(s.iter().enumerate().map(|(i, edit)| {
-                        memo(format!("row-{i}"), edit, || {
-                            col().size(200.0, 40.0).child(text_input(edit, TextStyle::new(14.0, 400.0)).key("field")
-                                .size(200.0, 40.0).on_edit(move |s: &mut Vec<TextEdit>| &mut s[i]))
-                        })
-                    })))
-        }
-        let mut state: Vec<_> = (0..100).map(|_| TextEdit::new("")).collect();
-        state[0].focused = true;
-        let mut rt = Runtime::new(state, view, (200.0, 200.0), Env::new(true, 1.0));
-        rt.frame(0.0);
-        rt.wheel(100.0, 100.0, -2000.0);
-        rt.frame(0.0);
-        assert!(rt.find("row-0/field").is_none(), "the focused row scrolled out");
-        rt.key(crate::KeyEvent { key: crate::Key::Text("offscreen".into()), mods: Default::default() });
-        rt.frame(0.0);
-        assert_eq!(rt.state[0].text, "offscreen");
-    }
-
-    #[test]
-    fn a_memoized_field_redraws_its_caret_and_composition() {
-        use crate::{Ime, Key, KeyEvent, TextEdit, TextStyle, text_input};
-        fn view(s: &TextEdit, _: &mut Cx<TextEdit>) -> El {
-            col().size(200.0, 100.0).child(memo("field", s, || {
-                text_input(s, TextStyle::new(14.0, 400.0)).size(200.0, 40.0).on_edit(|s: &mut TextEdit| s)
-            }))
-        }
-        let mut edit = TextEdit::new("ab");
-        edit.focused = true;
-        let mut rt = Runtime::new(edit, view, (200.0, 100.0), Env::new(true, 1.0));
-        rt.frame(0.0);
-        rt.key(KeyEvent { key: Key::Left, mods: Default::default() });
-        rt.frame(1.0 / 60.0);
-        rt.ime(Ime::Preedit("X".into(), None));
-        rt.frame(1.0 / 60.0);
-        let shown = rt.elements().into_iter().find(|e| e.key.as_deref() == Some("field")).and_then(|e| e.text);
-        assert_eq!(shown.as_deref(), Some("aXb"), "the composition draws at the moved caret");
-        let mut edit = TextEdit::new("ab");
-        let caret = hash_of(&edit);
-        edit.anchor = 0;
-        assert_ne!(hash_of(&edit), caret, "a selection changes the version");
-    }
-
-    struct Probe {
-        width: f32,
-        ticks: u32,
-    }
-
-    fn probe(s: &Probe, cx: &mut Cx<Probe>) -> El {
-        col().size(300.0, 300.0).children([
-            el().key("probe").w(s.width).h(10.0),
-            memo("label", 0, || {
-                let width = cx.layout("probe").map_or(-1.0, |r| r[2]);
-                counted(text(format!("width {width}")).key("label"))
-            }),
-            text(format!("tick {}", s.ticks)).key("tick"),
-        ])
-    }
-
-    fn label<S>(rt: &Runtime<S>) -> Option<String> {
-        rt.elements().into_iter().find(|e| e.key.as_deref() == Some("label")).and_then(|e| e.text)
-    }
-
-    #[test]
-    fn a_layout_read_inside_a_memo_rebuilds_it_when_the_rect_changes() {
-        BUILDS.set(0);
-        let mut rt = Runtime::new(Probe { width: 100.0, ticks: 0 }, probe, (300.0, 300.0), Env::default());
-        rt.frame(0.0);
-        assert_eq!(label(&rt).as_deref(), Some("width 100"), "the first commit settles the read");
-        let builds = BUILDS.get();
-        for _ in 0..3 {
-            rt.state.ticks += 1;
-            commit(&mut rt);
-        }
-        assert_eq!(BUILDS.get(), builds, "an unmoved read reuses");
-        rt.state.width = 150.0;
-        commit(&mut rt);
-        assert_eq!(label(&rt).as_deref(), Some("width 150"), "a moved read builds, though the version didn't change");
-    }
-
-    struct Moving {
-        top: f32,
-        width: f32,
-        ticks: u32,
-    }
-
-    fn moving(s: &Moving, cx: &mut Cx<Moving>) -> El {
-        let shown = |key: &str, v: Option<[f32; 2]>| counted(text(format!("{v:?}")).key(key));
-        col().size(300.0, 300.0).children([
-            el().key("gap").w(10.0).h(s.top),
-            el().key("probe").w(s.width).h(10.0),
-            memo("cx", 0, || shown("cx", cx.layout_size("probe"))),
-            memo("free", 0, || shown("free", layout_size("probe"))),
-            memo("rect", 0, || shown("rect", cx.layout("probe").map(|r| [r[2], r[3]]))),
-            text(format!("tick {}", s.ticks)).key("tick"),
-        ])
-    }
-
-    #[test]
-    fn a_size_read_inside_a_memo_rebuilds_it_only_when_the_size_changes() {
-        BUILDS.set(0);
-        let mut rt = Runtime::new(Moving { top: 0.0, width: 100.0, ticks: 0 }, moving, (300.0, 300.0), Env::default());
-        rt.frame(0.0);
-        let shown = |rt: &Runtime<Moving>, key| rt.elements().into_iter().find(|e| e.key.as_deref() == Some(key)).and_then(|e| e.text);
-        assert_eq!(shown(&rt, "cx").as_deref(), Some("Some([100.0, 10.0])"), "settled on the first commit");
-        assert_eq!(shown(&rt, "free"), shown(&rt, "cx"));
-        let builds = BUILDS.get();
-        rt.state.top = 40.0;
-        rt.state.ticks += 1;
-        commit(&mut rt);
-        assert_eq!(BUILDS.get(), builds + 1, "a move rebuilds only the whole-rect read");
-        rt.state.width = 150.0;
-        commit(&mut rt);
-        assert_eq!(BUILDS.get(), builds + 4, "a resize rebuilds all three");
-        assert_eq!(shown(&rt, "cx").as_deref(), Some("Some([150.0, 10.0])"));
-        assert_eq!(shown(&rt, "free"), shown(&rt, "cx"));
-    }
-
-    fn scrolled(s: &Probe, cx: &mut Cx<Probe>) -> El {
-        let rows = (0..20).fold(col().w_full(), |c, i| c.child(el().key(format!("r{i}")).w_full().h(30.0)));
-        col().size(300.0, 300.0).children([
-            col().key("scroll").w_full().h(200.0).scroll(ScrollSpec { stick_bottom: false }).child(rows),
-            memo("label", 0, || counted(text(format!("{:?}", cx.window_layout("r3"))).key("label"))),
-            text(format!("tick {}", s.ticks)).key("tick"),
-        ])
-    }
-
-    #[test]
-    fn a_whole_rect_read_inside_a_memo_holds_through_a_move_below_the_threshold() {
-        BUILDS.set(0);
-        let mut rt = Runtime::new(Probe { width: 0.0, ticks: 0 }, scrolled, (300.0, 300.0), Env::default());
-        rt.frame(0.0);
-        let builds = BUILDS.get();
-        rt.wheel(100.0, 100.0, -0.3);
-        rt.frame(1.0 / 60.0);
-        rt.state.ticks += 1;
-        commit(&mut rt);
-        assert_eq!(BUILDS.get(), builds, "0.3 pt is within the half point a whole-rect read ignores");
-        rt.wheel(100.0, 100.0, -0.3);
-        rt.frame(1.0 / 60.0);
-        rt.state.ticks += 1;
-        commit(&mut rt);
-        assert_eq!(BUILDS.get(), builds + 1, "0.6 pt from what it read builds");
-    }
-
-    #[test]
-    fn a_caret_read_inside_a_reused_memo_keeps_following_the_caret() {
-        use crate::{Key, KeyEvent, TextEdit, TextStyle, text_input};
-        fn view(s: &TextEdit, cx: &mut Cx<TextEdit>) -> El {
-            col().size(300.0, 300.0).children([
-                text_input(s, TextStyle::new(14.0, 400.0)).key("field").size(300.0, 40.0).on_edit(|s: &mut TextEdit| s),
-                memo("label", 0, || {
-                    let x = cx.caret("field").map_or(-1.0, |r| r[0]);
-                    text(format!("caret {x}")).key("label")
-                }),
-            ])
-        }
-        let mut edit = TextEdit::new("");
-        edit.focused = true;
-        let mut rt = Runtime::new(edit, view, (300.0, 300.0), Env::default());
-        rt.frame(0.0);
-        rt.frame(1.0 / 60.0);
-        let at_start = label(&rt);
-        assert_ne!(at_start.as_deref(), Some("caret -1"), "{at_start:?}");
-        for _ in 0..3 {
-            rt.key(KeyEvent { key: Key::Text("w".into()), mods: Default::default() });
-            rt.frame(1.0 / 60.0);
-            rt.frame(1.0 / 60.0);
-        }
-        assert_ne!(label(&rt), at_start, "typing moved the caret the label shows");
-    }
-
-    #[test]
-    fn a_memo_names_its_callers_line_for_key_warnings() {
-        let line = line!() + 1;
-        let built = memo("id", 0, el);
-        assert!(built.key_location().starts_with(&format!("{}:{line}:", file!())), "{}", built.key_location());
-    }
-
-    #[test]
-    fn cached_unkeyed_siblings_keep_index_paths_and_leave_no_key_warnings() {
-        fn view(tick: &u32, _: &mut Cx<u32>) -> El {
-            let _ = *tick;
-            col().w_full().children([
-                cached(digest("same"), || counted(text("one"))),
-                cached(digest("same"), || counted(text("one"))),
-                cached(digest("other"), || counted(text("two"))).key("named"),
-            ])
-        }
-        BUILDS.set(0);
-        let mut rt = Runtime::new(0u32, view, (200.0, 200.0), Env::new(true, 1.0));
-        rt.key_warnings = Some(Vec::new());
-        rt.frame(0.0);
-        assert_eq!(BUILDS.get(), 3);
-        assert!(rt.key_warnings.as_ref().unwrap().is_empty(), "{:?}", rt.key_warnings);
-        let paths: Vec<_> = rt.elements().into_iter().map(|e| e.path).collect();
-        assert_eq!(paths, vec!["#0", "#0/#0", "#0/#1", "#0/named"]);
-
-        rt.update(|t, _| *t += 1);
-        rt.frame(1.0 / 120.0);
-        assert_eq!(BUILDS.get(), 3, "reused all three cached subtrees");
-        assert!(rt.key_warnings.as_ref().unwrap().is_empty());
-    }
-
-    /// `cargo test -p rune --profile perf --lib memo_build_time -- --ignored --nocapture`
-    #[test]
-    #[ignore]
-    fn memo_build_time() {
-        for memo in [false, true] {
-            for n in [100, 500, 2000] {
-                let mut rt = Runtime::new(Rows { n, tick: 0, memo }, rows, (400.0, 600.0), Env::new(true, 2.0));
-                rt.frame(0.0);
-                for _ in 0..30 {
-                    rt.state.tick += 1;
-                    commit(&mut rt);
-                }
-                let frames = 300;
-                let start = std::time::Instant::now();
-                for _ in 0..frames {
-                    rt.state.tick += 1;
-                    commit(&mut rt);
-                }
-                let per = start.elapsed().as_secs_f64() * 1e6 / f64::from(frames);
-                println!("memo {memo:5} rows {n:5}: {per:8.1} µs per frame");
-            }
-        }
-    }
+        keep_nested_rows(&mut s.cache, &mut nested, pass);
+        s.cache.nested_scratch = nested;
+    });
 }

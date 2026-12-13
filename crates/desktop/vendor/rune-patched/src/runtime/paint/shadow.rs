@@ -2,7 +2,7 @@
 use super::*;
 
 /// The box casting the shadows and how they paint, in device pixels.
-pub(super) struct Caster {
+pub(in crate::runtime) struct Caster {
     pub rect: [f32; 4],
     /// Circular corner radii; shadows keep circular corners.
     pub radii: [f32; 4],
@@ -22,10 +22,14 @@ pub(super) struct Caster {
 }
 
 /// One outer shadow `sh` in colour `c` (straight alpha) under `cast`.
-pub(super) fn push_shadow(out: &mut Vec<Instance>, sh: &crate::el::Shadow, c: Color, cast: &Caster) {
+pub(in crate::runtime) fn push_shadow(out: &mut Vec<Instance>, sh: &crate::el::Shadow, c: Color, cast: &Caster) {
     let [x, y, w, h] = cast.rect;
-    let sp = sh.spread * cast.k_px;
-    let rect = [x + sh.x * cast.k_px - sp, y + sh.y * cast.k_px - sp, w + 2.0 * sp, h + 2.0 * sp];
+    let sp = pixel_snap::quantize_px(sh.spread * cast.k_px);
+    let (dx, dy) = (pixel_snap::quantize_px(sh.x * cast.k_px - sp), pixel_snap::quantize_px(sh.y * cast.k_px - sp));
+    let rect = [x + dx, y + dy, w + 2.0 * sp, h + 2.0 * sp];
+    if rect[2] <= 0.0 || rect[3] <= 0.0 {
+        return;
+    }
     let sradii = cast.radii.map(|v| if v > 0.0 { (v + sp).max(0.0) } else { 0.0 });
     let (clip, fade) = (cast.clip, crate::render::pack_fade(cast.fade, cast.clip, cast.clip));
     let fill = premul(c, cast.opacity, cast.srgb);
@@ -50,9 +54,12 @@ pub(super) fn push_shadow(out: &mut Vec<Instance>, sh: &crate::el::Shadow, c: Co
         return;
     }
     // Over a native material, backdrop blur or dimmed box, the shadow leaves the interior clear:
-    // `uv` holds the hole relative to the shadow's rect, `radii[3]` its radius.
+    // `uv` holds the hole relative to the shadow's rect, `radii[3]` its radius. Computing from
+    // `(-dx, -dy)` rather than `cast.rect - rect` avoids f32 cancellation against `x`/`y`'s
+    // exponent, keeping `uv` position-invariant across scroll and cached-layer hashing.
+    let caster_rel = [0.0 - dx, 0.0 - dy, w, h];
     let (radii, uv) = match cast.hole {
-        Some(hole) => ([sradii[0], sradii[1], sradii[2], hole], [x - rect[0], y - rect[1], w, h]),
+        Some(hole) => ([sradii[0], sradii[1], sradii[2], hole], caster_rel),
         None => (sradii, [0.0; 4]),
     };
     let inst = Instance {
@@ -66,7 +73,7 @@ pub(super) fn push_shadow(out: &mut Vec<Instance>, sh: &crate::el::Shadow, c: Co
         fade,
     };
     if cast.opaque {
-        bands::push_shadow(out, inst, cast.rect, cast.shape);
+        bands::push_shadow_rel(out, inst, caster_rel, cast.shape);
     } else {
         out.push(inst);
     }

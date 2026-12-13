@@ -2,8 +2,7 @@
 
 use std::path::Path;
 
-use crate::render::{Gpu, OFFSCREEN_FORMAT};
-use crate::tooling::die;
+use crate::render::{Gpu, OFFSCREEN_FORMAT, OFFSCREEN_FORMAT_LINEAR};
 
 /// Shadows of the key window and of the others: blur sigma, downward offset (points), opacity.
 pub(super) const KEY_SHADOW: (f32, f32, f32) = (14.0, 14.0, 0.5);
@@ -11,6 +10,7 @@ pub(super) const SHADOW: (f32, f32, f32) = (6.0, 5.0, 0.32);
 /// Shadow masks are this many window pixels to a texel.
 pub(super) const DOWN: u32 = 4;
 /// Largest backdrop image, in pixels per side, decoded.
+#[cfg(any(not(target_arch = "wasm32"), feature = "png"))]
 pub(super) const MAX_BACKDROP: u32 = 16384;
 
 #[repr(C)]
@@ -31,7 +31,22 @@ pub(super) struct Uniform {
     pub(super) _unused: [f32; 2],
 }
 
-const SHADER: &str = r#"
+const _: () = {
+    use std::mem::{offset_of, size_of};
+    assert!(size_of::<Uniform>() == 64);
+    assert!(offset_of!(Uniform, origin) == 0);
+    assert!(offset_of!(Uniform, size) == 8);
+    assert!(offset_of!(Uniform, out_size) == 16);
+    assert!(offset_of!(Uniform, shadow_offset) == 24);
+    assert!(offset_of!(Uniform, mask_size) == 32);
+    assert!(offset_of!(Uniform, radius) == 40);
+    assert!(offset_of!(Uniform, pad) == 44);
+    assert!(offset_of!(Uniform, sigma) == 48);
+    assert!(offset_of!(Uniform, opacity) == 52);
+    assert!(offset_of!(Uniform, _unused) == 56);
+};
+
+pub(super) const SHADER: &str = r#"
 struct W {
     origin: vec2<f32>,
     size: vec2<f32>,
@@ -144,7 +159,7 @@ pub(super) struct Composite {
 }
 
 impl Composite {
-    pub(super) fn new(gpu: &Gpu, backdrop: &Path, size: (u32, u32)) -> Composite {
+    pub(super) fn try_new(gpu: &Gpu, backdrop: &Path, size: (u32, u32)) -> Result<Composite, String> {
         let device = &gpu.device;
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("desktop"), source: wgpu::ShaderSource::Wgsl(SHADER.into()),
@@ -182,8 +197,8 @@ impl Composite {
         let sampler = device.create_sampler(&wgpu::SamplerDescriptor {
             label: Some("desktop shadow"), mag_filter: wgpu::FilterMode::Linear, min_filter: wgpu::FilterMode::Linear, ..Default::default()
         });
-        let pixels = fit_backdrop(backdrop, size).unwrap_or_else(|e| die(&e));
-        let (texture, view) = new_texture(device, "desktop backdrop", size, OFFSCREEN_FORMAT, wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST);
+        let pixels = fit_backdrop(backdrop, size)?;
+        let (texture, view) = new_texture(device, "desktop backdrop", size, OFFSCREEN_FORMAT_LINEAR, wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST);
         gpu.queue.write_texture(
             wgpu::TexelCopyTextureInfo { texture: &texture, mip_level: 0, origin: wgpu::Origin3d::ZERO, aspect: wgpu::TextureAspect::All },
             &pixels,
@@ -192,14 +207,14 @@ impl Composite {
         );
         let uniform = uniform_buffer(device);
         let backdrop = bind(device, &layout, &uniform, &view, &sampler);
-        Composite {
-            full: pipeline("vs_full", "fs_backdrop", OFFSCREEN_FORMAT, None),
-            window: pipeline("vs_window", "fs_window", OFFSCREEN_FORMAT, over),
-            shadow: pipeline("vs_shadow", "fs_shadow", OFFSCREEN_FORMAT, over),
+        Ok(Composite {
+            full: pipeline("vs_full", "fs_backdrop", OFFSCREEN_FORMAT_LINEAR, None),
+            window: pipeline("vs_window", "fs_window", OFFSCREEN_FORMAT_LINEAR, over),
+            shadow: pipeline("vs_shadow", "fs_shadow", OFFSCREEN_FORMAT_LINEAR, over),
             mask: pipeline("vs_full", "fs_mask", MASK_FORMAT, None),
             blur: [pipeline("vs_full", "fs_blur_x", MASK_FORMAT, None), pipeline("vs_full", "fs_blur_y", MASK_FORMAT, None)],
             layout, sampler, backdrop,
-        }
+        })
     }
 
     /// The backdrop, then each window's shadow and pixels, bottom first.
@@ -235,7 +250,7 @@ pub(crate) struct Slot {
     pub(super) px: (u32, u32),
     pub(super) view: wgpu::TextureView,
     pub(super) srgb_blend_view: wgpu::TextureView,
-    _texture: wgpu::Texture,
+    texture: wgpu::Texture,
     /// Ping-pong masks: texture, view, and a bind group that reads it.
     masks: [(wgpu::Texture, wgpu::TextureView, wgpu::BindGroup); 2],
     pub(super) mask: (u32, u32),
@@ -246,13 +261,13 @@ pub(crate) struct Slot {
 
 impl Slot {
     pub(super) fn new(device: &wgpu::Device, comp: &Composite, px: (u32, u32), scale: f32) -> Slot {
-        let usage = wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING;
-        let non_srgb = OFFSCREEN_FORMAT.remove_srgb_suffix();
+        let usage = wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_SRC;
+        let non_srgb = OFFSCREEN_FORMAT;
         let texture = device.create_texture(&wgpu::TextureDescriptor {
             label: Some("desktop window"),
             size: wgpu::Extent3d { width: px.0.max(1), height: px.1.max(1), depth_or_array_layers: 1 },
             mip_level_count: 1, sample_count: 1, dimension: wgpu::TextureDimension::D2,
-            format: OFFSCREEN_FORMAT, usage, view_formats: &[non_srgb],
+            format: OFFSCREEN_FORMAT_LINEAR, usage, view_formats: &[non_srgb],
         });
         let view = texture.create_view(&Default::default());
         let srgb_blend_view = texture.create_view(&wgpu::TextureViewDescriptor {
@@ -269,8 +284,10 @@ impl Slot {
             (t, v, b)
         });
         let window = bind(device, &comp.layout, &uniform, &view, &comp.sampler);
-        Slot { px, view, srgb_blend_view, _texture: texture, masks, mask, pad, uniform, window }
+        Slot { px, view, srgb_blend_view, texture, masks, mask, pad, uniform, window }
     }
+
+    pub(super) fn texture(&self) -> &wgpu::Texture { &self.texture }
 
     pub(super) fn write(&self, queue: &wgpu::Queue, uniform: Uniform) {
         queue.write_buffer(&self.uniform, 0, bytemuck::bytes_of(&uniform));
@@ -315,6 +332,13 @@ fn bind(device: &wgpu::Device, layout: &wgpu::BindGroupLayout, uniform: &wgpu::B
 }
 
 /// The backdrop scaled to cover `size` pixels, centred and cropped, as opaque sRGB RGBA.
+#[cfg(all(target_arch = "wasm32", not(feature = "png")))]
+pub(super) fn fit_backdrop(path: &Path, _size: (u32, u32)) -> Result<Vec<u8>, String> {
+    Err(format!("{}: desktop backdrop images require native or the `png` feature", path.display()))
+}
+
+/// The backdrop scaled to cover `size` pixels, centred and cropped, as opaque sRGB RGBA.
+#[cfg(any(not(target_arch = "wasm32"), feature = "png"))]
 pub(super) fn fit_backdrop(path: &Path, (w, h): (u32, u32)) -> Result<Vec<u8>, String> {
     let fail = |e: ::image::ImageError| format!("{}: {e}", path.display());
     let (iw, ih) = ::image::image_dimensions(path).map_err(fail)?;
@@ -335,8 +359,15 @@ pub(super) fn fit_backdrop(path: &Path, (w, h): (u32, u32)) -> Result<Vec<u8>, S
     let mut out = Vec::with_capacity(len);
     for p in image.pixels() {
         let [r, g, b, a] = p.0;
-        let over = |c: u8| (u32::from(c) * u32::from(a) / 255) as u8;
-        out.extend([over(r), over(g), over(b), 255]);
+        if a == 255 {
+            out.extend([r, g, b, 255]);
+        } else if a == 0 {
+            out.extend([0, 0, 0, 255]);
+        } else {
+            let alpha = f32::from(a) / 255.0;
+            let over = |c: u8| (crate::color::srgb_encode(crate::color::srgb_decode(f32::from(c) / 255.0) * alpha) * 255.0).round() as u8;
+            out.extend([over(r), over(g), over(b), 255]);
+        }
     }
     Ok(out)
 }

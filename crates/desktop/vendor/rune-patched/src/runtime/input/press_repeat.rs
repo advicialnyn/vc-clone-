@@ -8,7 +8,7 @@ use super::*;
 /// The held press's repeat: armed for an element at a clock time, as one attempt, so a wake an
 /// earlier arm asked for changes nothing.
 #[derive(Debug, Default)]
-pub(super) struct PressRepeat {
+pub(in crate::runtime) struct PressRepeat {
     seq: Seq,
     state: Repeat,
 }
@@ -32,7 +32,7 @@ impl Repeat {
     }
 }
 
-pub(super) enum Event<'a> {
+enum Event<'a> {
     /// `path`'s drag handler asked for a repeat due at this clock time.
     Arm { path: &'a str, due: f64 },
     /// The release or a cancel ends the repeat.
@@ -43,14 +43,14 @@ pub(super) enum Event<'a> {
 }
 
 #[derive(Debug, PartialEq)]
-pub(super) enum Effect {
+enum Effect {
     /// `path`'s drag hears the pointer again.
     Fire(String),
     /// Wake at this clock time, when the repeat is due.
     WakeAt(f64),
 }
 
-pub(super) fn step(seq: &mut Seq, state: &mut Repeat, event: Event) -> Effects<Effect> {
+fn step(seq: &mut Seq, state: &mut Repeat, event: Event) -> Effects<Effect> {
     match event {
         Event::Arm { path, due } => {
             let attempt = seq.next();
@@ -80,45 +80,119 @@ impl PressRepeat {
     /// The attempt a frame's wake for the repeat would carry, while one is armed.
     fn attempt(&self) -> Option<Attempt> { self.state.attempt() }
 
-    /// A repeat waits past `now`.
-    fn waiting(&self, now: f64) -> bool {
-        matches!(self.state, Repeat::Armed { due, .. } if now + 1e-6 < due)
-    }
-}
-
-impl<S: 'static> Runtime<S> {
-    /// After `path`'s drag handler asked for a repeat `after` from now: due then, while the
-    /// press it heard is still held.
-    pub(super) fn arm_press_repeat(&mut self, path: &str, after: std::time::Duration) {
-        if self.press.path() != Some(path) { return; }
-        let due = self.clock + after.as_secs_f64();
-        for effect in self.press_repeat.step(Event::Arm { path, due }) {
-            if let Effect::WakeAt(due) = effect { self.schedule_wakes_from(due, [std::time::Duration::ZERO]); }
+    /// The clock time an armed repeat or next-frame recheck is due at, if any.
+    fn deadline(&self) -> Option<f64> {
+        match self.state {
+            Repeat::Armed { due, .. } => Some(due),
+            Repeat::Idle => None,
         }
     }
 
-    /// The release or a cancel ends the repeat.
-    pub(super) fn end_press_repeat(&mut self) { let _ = self.press_repeat.step(Event::End); }
+    /// Whether an armed repeat or next-frame recheck is due by `now`.
+    fn due(&self, now: f64) -> bool {
+        matches!(self.state, Repeat::Armed { due, .. } if due <= now + 1e-6)
+    }
 
-    pub(super) fn press_repeat_waiting(&self) -> bool { self.press_repeat.waiting(self.clock) }
+    /// Whether any repeat or next-frame recheck is armed and waiting to fire.
+    fn waiting(&self) -> bool {
+        matches!(self.state, Repeat::Armed { .. })
+    }
+
+    /// Follows a held press whose path shifted across a sibling change.
+    pub(super) fn rebind(&mut self, old: &str, new: &str) {
+        if let Repeat::Armed { path, .. } = &mut self.state && path == old {
+            *path = new.to_owned();
+        }
+    }
+}
+
+impl capture::PointerState {
+    /// Arms a drag repeat for `path` at `due`, while `path` holds the press; returns whether it
+    /// was armed. `press_repeat_deadline` exposes `Repeat::Armed` directly to `poll_wake_deadline`,
+    /// so re-arming or releasing leaves no stale frame wake behind.
+    #[inline]
+    pub(in crate::runtime) fn arm_press_repeat(&mut self, path: &str, due: f64) -> bool {
+        if self.press.path() != Some(path) { return false; }
+        self.press_repeat.step(Event::Arm { path, due }).into_iter().any(|e| matches!(e, Effect::WakeAt(_)))
+    }
+
+    /// The release or a cancel ends the repeat.
+    #[inline]
+    pub(in crate::runtime) fn end_press_repeat(&mut self) {
+        let _ = self.press_repeat.step(Event::End);
+    }
+
+    #[inline]
+    pub(in crate::runtime) fn press_repeat_deadline(&self) -> Option<f64> {
+        self.press_repeat.deadline()
+    }
+
+    #[inline]
+    pub(in crate::runtime) fn press_repeat_due(&self, now: f64) -> bool {
+        self.press_repeat.due(now)
+    }
+
+    #[inline]
+    pub(in crate::runtime) fn press_repeat_waiting(&self) -> bool {
+        self.press_repeat.waiting()
+    }
+
+    /// Consumes and returns the path of any press repeat due by `now`.
+    pub(super) fn take_due_press_repeat(&mut self, now: f64) -> Option<String> {
+        let attempt = self.press_repeat.attempt()?;
+        self.press_repeat.step(Event::Due { attempt, now }).into_iter().find_map(|e| match e {
+            Effect::Fire(path) => Some(path),
+            Effect::WakeAt(_) => None,
+        })
+    }
+}
+
+impl RuntimeCore {
+    /// After `path`'s drag handler asked for a repeat `after` from now: due then, while the
+    /// press it heard is still held.
+    pub(in crate::runtime) fn arm_press_repeat(&mut self, path: &str, after: std::time::Duration) {
+        let due = self.clock + after.as_secs_f64();
+        self.pointer.arm_press_repeat(path, due);
+    }
+
+    /// Arms a next-frame [`Action::DragRepeat`] recheck if the currently held pointer drag belongs
+    /// to a live element matching any selector in `keys`. Returns `true` when armed.
+    pub(in crate::runtime) fn arm_recheck_held_drags(&mut self, keys: Vec<String>) -> bool {
+        if keys.is_empty() { return false; }
+        let Some(held) = self.pointer.press.held() else { return false };
+        if held.drag_handler.is_none() { return false; }
+        let Some(i) = self.live_index(&held.path) else { return false };
+        if !self.drags_with(i, held.button) { return false; }
+        let node = &self.tree.nodes[i];
+        if !keys.iter().any(|k| node.named(k)) { return false; }
+        let path = held.path.clone();
+        self.pointer.arm_press_repeat(&path, self.clock)
+    }
+
+    #[inline]
+    pub(in crate::runtime) fn press_repeat_waiting(&self) -> bool { self.pointer.press_repeat_waiting() }
 
     /// Sends the repeat due by this frame to the drag still holding its press.
-    pub(super) fn fire_press_repeat(&mut self) {
-        let Some(attempt) = self.press_repeat.attempt() else { return };
-        for effect in self.press_repeat.step(Event::Due { attempt, now: self.clock }) {
-            if let Effect::Fire(path) = effect { self.send_press_repeat(&path); }
+    pub(in crate::runtime) fn fire_press_repeat(&mut self) {
+        if let Some(path) = self.pointer.take_due_press_repeat(self.clock) {
+            self.send_press_repeat(&path);
         }
     }
 
     /// `path`'s drag, if it still holds the press, hears the pointer again.
     fn send_press_repeat(&mut self, path: &str) {
-        let Some(held) = self.press.held().filter(|h| h.path == path) else { return };
-        let (d, at, button) = (held.drag, held.at, held.button);
-        let Some(i) = self.live_index(path) else { return };
-        let (x, y) = self.pointer.unwrap_or(at);
-        let [lx, ly] = self.to_local(i, x, y);
+        let Some(held) = self.pointer.press.held().filter(|h| h.path == path) else { return };
+        let (d, at, button, activation) = (held.drag, held.at, held.button, held.activation);
+        let (x, y) = self.pointer.pos.unwrap_or(at);
         let (dx, dy) = (x - at.0, y - at.1);
-        self.queue.push(Action::DragRepeat(path.to_owned(), Drag { phase: Phase::Move, x: lx, y: ly, dx, dy, window: [x, y], screen: self.screen_at(x, y), ..d }, button));
+        let [lx, ly] = if let Some(i) = self.live_index(path) {
+            self.to_local(i, x, y)
+        } else if held.drag_handler.is_some() && self.virtual_drag_alive(path) {
+            [d.start_x + dx, d.start_y + dy]
+        } else {
+            return;
+        };
+        self.frame.queue.push_press(Action::DragRepeat(path.to_owned(), Drag { phase: Phase::Move, x: lx, y: ly, dx, dy, window: [x, y], screen: self.screen_at(x, y), ..d }, button), activation);
     }
 }
 
