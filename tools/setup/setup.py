@@ -3431,7 +3431,9 @@ def fetch_checked(url: str, target: Path, sha256: str, label: str) -> None:
 
     def attempt() -> None:
         have = part.stat().st_size if part.is_file() else 0
-        request = urllib.request.Request(url, headers={"Range": f"bytes={have}-"} if have else {})
+        # ffmpeg.martin-riedl.de refuses urllib's own User-Agent (HTTP 403).
+        headers = {"User-Agent": "mimvox-setup"} | ({"Range": f"bytes={have}-"} if have else {})
+        request = urllib.request.Request(url, headers=headers)
         try:
             with urllib.request.urlopen(request, timeout=120) as response:
                 resumed = have > 0 and response.status == 206
