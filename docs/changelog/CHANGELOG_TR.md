@@ -1,5 +1,10 @@
 # Değişiklik günlüğü
 
+## Unreleased
+
+* **openSUSE ve sertifikaları Ubuntu'dan farklı yerde tutan diğer Linux sistemlerinde kurulum:** AppImage modelleri
+  indirir; önceden her indirme `FileNotFoundError` ile başarısız oluyordu.
+
 ## 0.11.0
 
 * **Daha iyi gürültü giderme yalnızca ekran kartında çalışır:** bir ses eğitilirken ya da kartta yer yokken temizlenen

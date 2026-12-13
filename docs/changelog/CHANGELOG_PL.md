@@ -1,5 +1,10 @@
 # Lista zmian
 
+## Unreleased
+
+* **Instalacja w openSUSE i innych systemach Linux, które trzymają certyfikaty gdzie indziej niż Ubuntu:** AppImage
+  pobiera modele; wcześniej każde pobieranie kończyło się błędem `FileNotFoundError`.
+
 ## 0.11.0
 
 * **Lepsze usuwanie szumu działa tylko na karcie graficznej:** nagranie czyszczone podczas trenowania głosu albo gdy na

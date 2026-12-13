@@ -1,5 +1,10 @@
 # Registro de cambios
 
+## Unreleased
+
+* **Instalación en openSUSE y otros sistemas Linux que guardan los certificados en un lugar distinto al de Ubuntu:** la
+  AppImage descarga los modelos; antes cada descarga fallaba con `FileNotFoundError`.
+
 ## 0.11.0
 
 * **La eliminación de ruido mejorada funciona solo en la tarjeta gráfica:** una grabación limpiada mientras se entrenaba

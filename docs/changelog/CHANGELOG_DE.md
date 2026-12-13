@@ -1,5 +1,10 @@
 # Änderungsprotokoll
 
+## Unreleased
+
+* **Einrichtung unter openSUSE und anderen Linux-Systemen, die Zertifikate woanders als Ubuntu ablegen:** das AppImage
+  lädt die Modelle herunter; vorher brach jeder Download mit `FileNotFoundError` ab.
+
 ## 0.11.0
 
 * **Bessere Rauschentfernung nur auf der Grafikkarte:** eine Aufnahme, die während des Trainings einer Stimme oder ohne

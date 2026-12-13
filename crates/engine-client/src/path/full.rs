@@ -129,7 +129,9 @@ impl FullPath {
 
     /// The program at this path.
     pub fn command(&self) -> Result<Command, Refused> {
-        Ok(Command::new(self.plain()?))
+        let mut cmd = Command::new(self.plain()?);
+        drop_missing_certificates(&mut cmd, std::env::var_os("SSL_CERT_FILE").as_deref());
+        Ok(cmd)
     }
 
     pub fn exists(&self) -> bool {
@@ -292,6 +294,14 @@ impl From<Refused> for io::Error {
     }
 }
 
+/// cargo-packager-updater points both variables at Debian's paths for the whole process, also on systems without that
+/// file, where every download in a child then fails; without them the child finds the certificates by itself.
+fn drop_missing_certificates(cmd: &mut Command, file: Option<&OsStr>) {
+    if file.is_some_and(|f| !Path::new(f).is_file()) {
+        cmd.env_remove("SSL_CERT_FILE").env_remove("SSL_CERT_DIR");
+    }
+}
+
 /// A program the system finds by its name.
 pub fn program(name: &'static str) -> Command {
     Command::new(name)
@@ -316,6 +326,22 @@ impl PathArgs for Command {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_child_is_not_told_of_certificates_that_are_missing() {
+        let dir = scratch("certificates");
+        let bundle = dir.join("bundle.pem");
+        bundle.write(b"").unwrap();
+        let dropped = |file: Option<&OsStr>| {
+            let mut cmd = Command::new("child");
+            drop_missing_certificates(&mut cmd, file);
+            cmd.get_envs().filter(|(_, value)| value.is_none()).count()
+        };
+        assert_eq!(dropped(None), 0);
+        assert_eq!(dropped(Some(bundle.as_path().as_os_str())), 0);
+        assert_eq!(dropped(Some(dir.join("gone.pem").as_path().as_os_str())), 2);
+        let _ = dir.remove_dir_all();
+    }
 
     #[test]
     fn a_name_from_elsewhere_stays_in_its_folder() {

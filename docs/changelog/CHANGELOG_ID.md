@@ -1,5 +1,10 @@
 # Catatan perubahan
 
+## Unreleased
+
+* **Penyiapan di openSUSE dan sistem Linux lain yang menyimpan sertifikat di tempat yang berbeda dari Ubuntu:** AppImage
+  mengunduh model; sebelumnya setiap unduhan gagal dengan `FileNotFoundError`.
+
 ## 0.11.0
 
 * **Penghapus derau yang lebih baik hanya berjalan di kartu grafis:** rekaman yang dibersihkan saat suara sedang

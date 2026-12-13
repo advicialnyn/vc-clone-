@@ -1,5 +1,10 @@
 # Registro delle modifiche
 
+## Unreleased
+
+* **Configurazione su openSUSE e altri sistemi Linux che tengono i certificati in un posto diverso da Ubuntu:**
+  l'AppImage scarica i modelli; prima ogni download falliva con `FileNotFoundError`.
+
 ## 0.11.0
 
 * **La rimozione del rumore migliore funziona solo sulla scheda grafica:** una registrazione pulita mentre si addestrava

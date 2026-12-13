@@ -1,5 +1,10 @@
 # Registro de alterações
 
+## Unreleased
+
+* **Instalação no openSUSE e em outros sistemas Linux que guardam os certificados em um lugar diferente do Ubuntu:** o
+  AppImage baixa os modelos; antes, cada download falhava com `FileNotFoundError`.
+
 ## 0.11.0
 
 * **A remoção de ruído melhor roda só na placa de vídeo:** uma gravação limpa enquanto uma voz treinava, ou quando a

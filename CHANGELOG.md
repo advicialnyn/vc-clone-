@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+* **Setup on openSUSE and other Linux systems that keep certificates elsewhere than Ubuntu:** the AppImage downloads the
+  models; before, each download failed with `FileNotFoundError`.
+
 ## 0.11.0
 
 * **Better noise removal runs on the graphics card only:** a take cleaned while a voice was training, or when the card
