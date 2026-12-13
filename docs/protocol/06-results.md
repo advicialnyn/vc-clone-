@@ -99,9 +99,10 @@ file `bad_request`, a missing file `not_found`.
 **ffmpeg location**: when the `MIMVOX_FFMPEG` environment variable is set (a folder or the ffmpeg file), ffmpeg and
 ffprobe are looked for in that folder only, and the app and `mimvox-server` do not start when it holds no ffmpeg.
 Otherwise the first hit wins: the Applio runtime root (`paths.applio` in runtime.toml: on Windows Applio's
-prerequisites put `ffmpeg.exe` and `ffprobe.exe` there), the portable build in `<runtime>/ffmpeg`, then `PATH`. On **Linux** `setup.sh` installs the system `ffmpeg` package (it is in the package set, which also
-provides `ffprobe`); on **macOS** setup runs `brew install ffmpeg` when Homebrew exists, otherwise it stops with that
-instruction. Setup's quick check verifies both executables and that `whisper` imports. Without ffmpeg only WAV, FLAC,
+prerequisites put `ffmpeg.exe` and `ffprobe.exe` there), the portable build in `<runtime>/ffmpeg`, then `PATH`, then on a Mac
+Homebrew's folders, which an app opened from Finder does not have on `PATH`. On **Linux** `setup.sh` installs the system `ffmpeg` package (it is in the package set, which also
+provides `ffprobe`); on **macOS** setup takes ffmpeg from Homebrew when Homebrew is there,
+else puts a portable build in `<runtime>/ffmpeg`. Setup's quick check verifies both executables and that `whisper` imports. Without ffmpeg only WAV, FLAC,
 OGG and AIFF can be read, and `audio.export` falls back to libsndfile (wav, mp3, flac, ogg, aiff, no quality control);
 anything needing ffmpeg answers `not_ready`.
 
