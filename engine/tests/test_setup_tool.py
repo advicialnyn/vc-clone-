@@ -964,7 +964,7 @@ def run_steps(tmp_path, monkeypatch):
     monkeypatch.setattr(setup, "build_setup", lambda args: s)
     monkeypatch.setattr(setup.Setup, "detect", lambda self: None)
     monkeypatch.setattr(setup.Setup, "confirm", lambda self: None)
-    monkeypatch.setattr(setup.StepMeter, "stop", lambda self: 0.0)
+    monkeypatch.setattr(setup.StepMeter, "stop", lambda self: self._stop.set() or 0.0)
     monkeypatch.setattr(setup.Setup, "remove_unused_pythons", lambda self: None)
 
     def run(components, failing):
@@ -1002,7 +1002,9 @@ def run_steps(tmp_path, monkeypatch):
 
 
 def done_event(out):
-    return next(json.loads(line[9:]) for line in out.splitlines() if line.startswith("@@mimvox ") and '"done"' in line)
+    return next(
+        json.loads(line[9:]) for line in out.splitlines() if line.startswith("@@mimvox ") and '"event": "done"' in line
+    )
 
 
 def test_a_failed_optional_part_leaves_it_out_of_runtime_toml(run_steps, capsys):
