@@ -506,6 +506,23 @@ STEP_COMPONENTS = {
 }
 # Portable ffmpeg for Windows when Applio (which brings one) is not installed.
 FFMPEG_URL = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-{}-gpl.{}"
+FFMPEG_MAC_URL = "https://ffmpeg.martin-riedl.de/download/macos/{}/{}.zip"
+FFMPEG_MAC = {  # arch -> (build, SHA-256 of each archive)
+    "arm64": (
+        "arm64/1795207104_9.1",
+        {
+            "ffmpeg": "1f66e9a690a7f1c9e60b012379f8869c11818d1797f45b21dbb2f2564ba61ae1",
+            "ffprobe": "6ef2df5f575042923a28537ab37adf936f28bf3e7b85de23a1447ed447ec1dbd",
+        },
+    ),
+    "x86_64": (
+        "amd64/1795212433_9.1",
+        {
+            "ffmpeg": "35b3d82cccc2c1d644d49d15f5e57eb913a08ef68f798042c90eecec62c51f1e",
+            "ffprobe": "41ca7b7cba7992e33f1da3f1bf54db8ec103a4d387b1bfac3162062e8b1074ad",
+        },
+    ),
+}
 UV_HTTP_TIMEOUT = "600"
 UV_HTTP_RETRIES = "5"
 # Records the commit of a source tree that came as an archive (no git).
@@ -1915,14 +1932,17 @@ class Setup:
         raise SetupError("Xcode's Command Line Tools are still missing; finish their installer and run this again.")
 
     def _ffmpeg(self) -> None:
-        """Linux gets ffmpeg with the system packages, macOS through Homebrew when it is installed, Windows uses
+        """Linux gets ffmpeg with the system packages, macOS through Homebrew or as a portable build, Windows uses
         Applio's copies."""
         if self.plat == "windows":
             return
         if shutil.which("ffmpeg") and shutil.which("ffprobe"):
             say("ffmpeg: present.")
             return
-        if self.plat == "macos" and shutil.which("brew"):
+        if self.plat == "macos":
+            if not shutil.which("brew"):
+                self._portable_ffmpeg()
+                return
             say("Installing ffmpeg with Homebrew...")
             self.run(["brew", "install", "ffmpeg"])
         elif self.plat == "linux":
@@ -1947,7 +1967,7 @@ class Setup:
         return self.runtime / "ffmpeg"
 
     def _portable_ffmpeg(self) -> None:
-        """On PATH or in the runtime, else a portable build on Linux, Homebrew's on macOS when Homebrew is there."""
+        """On PATH or in the runtime, else a portable build."""
         exe = ".exe" if self.plat == "windows" else ""
         if self.plat == "windows" and "training" in self.components:
             return  # Applio's prerequisites bring ffmpeg.exe / ffprobe.exe
@@ -1973,14 +1993,17 @@ class Setup:
             say(f"ffmpeg: installed in {self.ffmpeg_dir()}.")
             return
         if self.plat == "macos":
-            if shutil.which("brew"):
-                say("Installing ffmpeg with Homebrew...")
-                self.run(["brew", "install", "ffmpeg"])
-            if not shutil.which("ffmpeg"):
-                warn(
-                    "ffmpeg is missing: video files and some audio formats cannot be opened. Install Homebrew "
-                    "(https://brew.sh), run 'brew install ffmpeg', then run setup again."
-                )
+            build, archives = FFMPEG_MAC[self.arch]
+            self.ffmpeg_dir().mkdir(parents=True, exist_ok=True)
+            for name, sha256 in archives.items():
+                archive = self.temp_dir() / f"{name}.zip"
+                fetch_checked(FFMPEG_MAC_URL.format(build, name), archive, sha256, name)
+                target = self.ffmpeg_dir() / name
+                with zipfile.ZipFile(archive) as z:
+                    target.write_bytes(z.read(name))
+                target.chmod(0o755)
+                archive.unlink()
+            say(f"ffmpeg: installed in {self.ffmpeg_dir()}.")
             return
         url = FFMPEG_URL.format("linuxarm64" if self.arch == "arm64" else "linux64", "tar.xz")
         say(f"ffmpeg: downloading a portable build ({url})...")

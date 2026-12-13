@@ -6,6 +6,10 @@
   travado em uma tela 4K.
 * **Apagar sem salto:** depois de apagar uma voz ou uma versão em Design, o resto da lista desliza para o lugar, e a
   próxima voz da lista passa a ser a ativa. Os botões de reprodução das versões têm um contorno.
+* **MP3, MP4 e outros formatos abrem no Mac:** o Mimvox não encontrava o ffmpeg ali, nem mesmo o do Homebrew, e recusava
+  tudo, exceto WAV, FLAC, OGG e AIFF. A instalação agora inclui uma cópia própria, e um aplicativo sem ela pede para
+  executar a instalação de novo. Quando um arquivo é recusado, a mensagem cita os formatos que funcionam no seu
+  computador ([#360](https://github.com/tarpetos/mimvox/issues/360)).
 
 ## 0.11.1
 

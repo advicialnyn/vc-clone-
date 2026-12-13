@@ -1674,7 +1674,7 @@
   "formats.cancel": "Anuluj",
   "formats.save_subtitles": "Zapisz napisy",
   "formats.export_as": "Eksportuj jako",
-  "formats.drop_unsupported": "Ten rodzaj pliku nie jest obsługiwany. Użyj WAV, MP3, FLAC, M4A, MP4 lub MKV albo książki: EPUB, DOCX, PDF, TXT.",
+  "formats.drop_unsupported": "Ten rodzaj pliku nie jest obsługiwany. Użyj {formats} albo książki: EPUB, DOCX, PDF, TXT.",
   "formats.save_as": "Jako {format}",
   "formats.saved_as": "Wyniki są zapisywane jako {format}",
   "formats.output_help": "Format, w którym zapisywane są nowe wyniki",

@@ -6,6 +6,10 @@
   4K screen.
 * **Deleting without a jump:** after you delete a voice or a take in Design, the rest of the list slides into place, and
   the next voice in the list becomes the active one. The play buttons of the takes have an outline.
+* **MP3, MP4 and other formats open on a Mac:** Mimvox did not find ffmpeg there, even Homebrew's, and refused
+  everything but WAV, FLAC, OGG and AIFF. Setup now installs its own copy, and an app that has none asks to run setup
+  again. When a file is refused, the message names the formats that work on your computer
+  ([#360](https://github.com/tarpetos/mimvox/issues/360)).
 
 ## 0.11.1
 

@@ -1610,7 +1610,7 @@
   "formats.cancel": "Annulla",
   "formats.save_subtitles": "Salva sottotitoli",
   "formats.export_as": "Esporta come",
-  "formats.drop_unsupported": "Questo tipo di file non è supportato. Prova WAV, MP3, FLAC, M4A, MP4 o MKV, oppure un libro: EPUB, DOCX, PDF, TXT.",
+  "formats.drop_unsupported": "Questo tipo di file non è supportato. Prova {formats}, oppure un libro: EPUB, DOCX, PDF, TXT.",
   "formats.save_as": "In {format}",
   "formats.saved_as": "I risultati vengono salvati come {format}",
   "formats.output_help": "Il formato in cui vengono salvati i nuovi risultati",

@@ -6,6 +6,10 @@
   brusco en una pantalla 4K.
 * **Borrar sin saltos:** después de borrar una voz o una toma en Diseñar, el resto de la lista se desliza a su sitio y
   la siguiente voz de la lista pasa a ser la activa. Los botones de reproducción de las tomas tienen un contorno.
+* **MP3, MP4 y otros formatos se abren en un Mac:** Mimvox no encontraba ffmpeg allí, ni siquiera el de Homebrew, y
+  rechazaba todo salvo WAV, FLAC, OGG y AIFF. La instalación pone ahora su propia copia, y una aplicación que no la
+  tiene pide ejecutar la instalación de nuevo. Al rechazar un archivo se indican los formatos que funcionan en tu
+  ordenador ([#360](https://github.com/tarpetos/mimvox/issues/360)).
 
 ## 0.11.1
 

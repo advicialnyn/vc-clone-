@@ -1546,7 +1546,7 @@
   "formats.cancel": "Batal",
   "formats.save_subtitles": "Simpan subtitle",
   "formats.export_as": "Ekspor sebagai",
-  "formats.drop_unsupported": "Jenis file itu tidak didukung. Coba WAV, MP3, FLAC, M4A, MP4, atau MKV, atau buku: EPUB, DOCX, PDF, TXT.",
+  "formats.drop_unsupported": "Jenis file itu tidak didukung. Coba {formats}, atau buku: EPUB, DOCX, PDF, TXT.",
   "formats.save_as": "Sebagai {format}",
   "formats.saved_as": "Hasil disimpan sebagai {format}",
   "formats.output_help": "Format untuk menyimpan hasil baru",

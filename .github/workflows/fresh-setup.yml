@@ -95,6 +95,11 @@ jobs:
           check voxcpm 'from voxcpm import VoxCPM'
           check chatterbox 'from chatterbox.mtl_tts import ChatterboxMultilingualTTS'
           check applio 'import torch, faiss, librosa, torchcrepe'
+          if [[ "$RUNNER_OS" == macOS ]]; then
+            for tool in ffmpeg ffprobe; do
+              if ! "$runtime/ffmpeg/$tool" -v error -decoders | grep -w mp3float; then echo "::error::$tool does not run"; status=1; fi
+            done
+          fi
           if [[ ! -f "$runtime/llama/$llama" ]]; then echo "::error::no $llama in $runtime/llama"; status=1; fi
           exit $status
 

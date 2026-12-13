@@ -11,7 +11,7 @@ import time
 import urllib.error
 import zipfile
 from pathlib import Path
-from types import SimpleNamespace
+from types import MappingProxyType, SimpleNamespace
 from urllib.parse import urlparse
 from urllib.request import url2pathname
 
@@ -735,6 +735,32 @@ def test_a_step_already_in_place_is_known_before_the_run(tmp_path):
     stamp.write_text("ok")
     assert s.step_present("chatterbox_models")
     assert not s.step_present("runtime_toml")
+
+
+def test_a_mac_without_ffmpeg_gets_a_portable_copy(tmp_path, monkeypatch):
+    s = make(tmp_path / "data", plat="macos")
+    monkeypatch.setattr(setup.shutil, "which", lambda _name: None)
+    archives = {}
+    for name in ("ffmpeg", "ffprobe"):
+        packed = io.BytesIO()
+        with zipfile.ZipFile(packed, "w") as z:
+            z.writestr(name, f"{name} program")
+        archives[name] = packed.getvalue()
+    sums = {name: setup.hashlib.sha256(data).hexdigest() for name, data in archives.items()}
+    monkeypatch.setitem(setup.FFMPEG_MAC, "x86_64", ("amd64/build", sums))
+
+    class Response(io.BytesIO):
+        status = 200
+        headers = MappingProxyType({})
+
+    monkeypatch.setattr(
+        setup.urllib.request, "urlopen", lambda request, **_k: Response(archives[Path(request.full_url).stem])
+    )
+    s._ffmpeg()
+    for name in archives:
+        program = s.ffmpeg_dir() / name
+        assert program.read_text() == f"{name} program"
+        assert sys.platform == "win32" or os.access(program, os.X_OK)
 
 
 def test_a_download_still_to_fetch_counts_what_is_missing(tmp_path, monkeypatch):

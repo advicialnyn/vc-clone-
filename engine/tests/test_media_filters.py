@@ -39,3 +39,15 @@ def test_mimvox_ffmpeg_is_the_only_place_looked_at_when_set(monkeypatch, tmp_pat
     (tmp_path / "empty").mkdir()
     monkeypatch.setenv("MIMVOX_FFMPEG", str(tmp_path / "empty"))
     assert media._find("ffmpeg") is None
+
+
+def test_ffmpeg_is_found_in_homebrews_folder_when_path_lacks_it(tmp_path, monkeypatch):
+    exe = tmp_path / ("ffmpeg" + media._EXE)
+    exe.write_bytes(b"x")
+    exe.chmod(0o755)
+    monkeypatch.delenv("MIMVOX_FFMPEG", raising=False)
+    monkeypatch.setenv("PATH", str(tmp_path / "empty"))
+    monkeypatch.setattr(media, "_runtime", {})
+    assert media._find("ffmpeg") is None
+    monkeypatch.setattr(media, "_HOMEBREW", (str(tmp_path),))
+    assert media._find("ffmpeg") == exe

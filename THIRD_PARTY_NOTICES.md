@@ -224,6 +224,12 @@ The IndexTTS-2.5 checkpoint files themselves (`gpt.pth`, `s2mel.pth`, `codec.pth
   transformers (Apache-2.0), onnxruntime (MIT) and others listed in Applio's `requirements-engine.txt`; each under its
   own licence (**verify** the exact versions with `pip-licenses` in the installed environment).
 
+### FFmpeg (GPL-3.0 builds)
+
+- <https://ffmpeg.org>. Where the system has no `ffmpeg` / `ffprobe`, setup downloads them into `<data>/runtime/ffmpeg`:
+  <https://github.com/BtbN/FFmpeg-Builds> on Windows and Linux, <https://ffmpeg.martin-riedl.de> on macOS. They run as
+  separate programs. **Not part of this repository and not shipped with it.**
+
 ### Seed-VC (GPL-3.0; zero-shot native accent)
 
 - <https://github.com/Plachtaa/seed-vc>, pinned to commit `51383efd921027683c89e5348211d93ff12ac2a8`. Copyright (c)

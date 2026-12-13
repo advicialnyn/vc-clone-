@@ -1546,7 +1546,7 @@
   "formats.cancel": "取消",
   "formats.save_subtitles": "保存字幕",
   "formats.export_as": "导出为",
-  "formats.drop_unsupported": "不支持此类文件。请尝试 WAV、MP3、FLAC、M4A、MP4 或 MKV，或书籍：EPUB、DOCX、PDF、TXT。",
+  "formats.drop_unsupported": "不支持此类文件。请尝试 {formats}，或书籍：EPUB、DOCX、PDF、TXT。",
   "formats.save_as": "保存为 {format}",
   "formats.saved_as": "结果保存为 {format}",
   "formats.output_help": "新结果的保存格式",

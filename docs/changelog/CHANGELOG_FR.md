@@ -6,6 +6,10 @@
   lent et saccadé sur un écran 4K.
 * **Suppression sans à-coup :** après la suppression d'une voix ou d'une prise dans Créer, le reste de la liste glisse à
   sa place et la voix suivante de la liste devient active. Les boutons de lecture des prises ont un contour.
+* **MP3, MP4 et d'autres formats s'ouvrent sur un Mac :** Mimvox n'y trouvait pas ffmpeg, même celui de Homebrew, et
+  refusait tout sauf WAV, FLAC, OGG et AIFF. L'installation ajoute maintenant sa propre copie, et une application qui
+  n'en a pas demande de relancer l'installation. Quand un fichier est refusé, le message cite les formats qui
+  fonctionnent sur votre ordinateur ([#360](https://github.com/tarpetos/mimvox/issues/360)).
 
 ## 0.11.1
 

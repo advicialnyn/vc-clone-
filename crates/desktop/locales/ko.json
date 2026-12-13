@@ -1546,7 +1546,7 @@
   "formats.cancel": "취소",
   "formats.save_subtitles": "자막 저장",
   "formats.export_as": "내보내기",
-  "formats.drop_unsupported": "지원되지 않는 종류의 파일입니다. WAV, MP3, FLAC, M4A, MP4, MKV 또는 책(EPUB, DOCX, PDF, TXT)을 사용해 보십시오.",
+  "formats.drop_unsupported": "지원되지 않는 종류의 파일입니다. {formats} 또는 책(EPUB, DOCX, PDF, TXT)을 사용해 보십시오.",
   "formats.save_as": "{format}(으)로 저장",
   "formats.saved_as": "결과가 {format} 형식으로 저장됩니다",
   "formats.output_help": "새 결과를 저장하는 형식",

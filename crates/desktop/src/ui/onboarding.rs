@@ -354,7 +354,9 @@ fn installed_runtime() -> u32 {
 }
 
 fn runtime_outdated() -> bool {
-    runtime_toml_path().is_file() && required_runtime().is_some_and(|need| installed_runtime() < need)
+    // Setup up to 0.11.1 left Macs without Homebrew without ffmpeg.
+    let no_ffmpeg = || cfg!(target_os = "macos") && super::ffmpeg::path().is_none();
+    runtime_toml_path().is_file() && (required_runtime().is_some_and(|need| installed_runtime() < need) || no_ffmpeg())
 }
 
 /// The parts whose own install card this screen shows: the banner leaves their lines to the card.

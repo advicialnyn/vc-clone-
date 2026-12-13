@@ -6,6 +6,10 @@
   ekranie 4K było powolne i szarpane.
 * **Usuwanie bez przeskoku:** po usunięciu głosu albo ujęcia w karcie Tworzenie reszta listy przesuwa się na swoje
   miejsce, a aktywny staje się następny głos z listy. Przyciski odtwarzania ujęć mają obrys.
+* **MP3, MP4 i inne formaty otwierają się na Macu:** Mimvox nie znajdował tam ffmpeg, nawet tego z Homebrew, i odrzucał
+  wszystko oprócz WAV, FLAC, OGG i AIFF. Instalacja dodaje teraz własną kopię, a aplikacja, która jej nie ma, prosi o
+  ponowne uruchomienie instalacji. Przy odrzuconym pliku widać formaty, które działają na Twoim komputerze
+  ([#360](https://github.com/tarpetos/mimvox/issues/360)).
 
 ## 0.11.1
 

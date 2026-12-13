@@ -6,6 +6,10 @@
   überblendet; das war auf einem 4K-Bildschirm langsam und ruckelig.
 * **Löschen ohne Sprung:** nach dem Löschen einer Stimme oder eines Takes in Gestaltung gleitet der Rest der Liste an
   seinen Platz, und die nächste Stimme der Liste wird aktiv. Die Wiedergabetasten der Takes haben einen Rand.
+* **MP3, MP4 und andere Formate lassen sich auf dem Mac öffnen:** Mimvox fand dort ffmpeg nicht, auch nicht das von
+  Homebrew, und lehnte alles außer WAV, FLAC, OGG und AIFF ab. Die Einrichtung installiert jetzt eine eigene Kopie, und
+  eine App ohne ffmpeg bittet darum, die Einrichtung erneut auszuführen. Wird eine Datei abgelehnt, nennt die Meldung
+  die Formate, die auf Ihrem Computer funktionieren ([#360](https://github.com/tarpetos/mimvox/issues/360)).
 
 ## 0.11.1
 

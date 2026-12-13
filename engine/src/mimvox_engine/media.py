@@ -26,6 +26,8 @@ log = logging.getLogger("mimvox.media")
 
 _EXE = ".exe" if os.name == "nt" else ""
 _FLAGS = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+# An app opened from Finder does not have Homebrew's folders on PATH.
+_HOMEBREW = ("/opt/homebrew/bin", "/usr/local/bin") if sys.platform == "darwin" else ()
 _runtime: dict[str, Any] = {}
 _cache: dict[str, Any] = {}
 _lock = threading.Lock()
@@ -121,7 +123,7 @@ def _find(name: str) -> Path | None:
     for folder in (applio, root / "ffmpeg" if root else None):
         if folder and (cand := folder / (name + _EXE)).is_file():
             return cand
-    return pathcheck.program(name)
+    return next(filter(None, map(pathcheck.program, (name, *(f"{folder}/{name}" for folder in _HOMEBREW)))), None)
 
 
 def ffmpeg_path() -> Path | None:

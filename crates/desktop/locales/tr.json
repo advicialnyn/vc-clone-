@@ -1610,7 +1610,7 @@
   "formats.cancel": "İptal",
   "formats.save_subtitles": "Altyazıyı kaydet",
   "formats.export_as": "Farklı dışa aktar",
-  "formats.drop_unsupported": "Bu dosya türü desteklenmiyor. WAV, MP3, FLAC, M4A, MP4 veya MKV ya da bir kitap deneyin: EPUB, DOCX, PDF, TXT.",
+  "formats.drop_unsupported": "Bu dosya türü desteklenmiyor. {formats} ya da bir kitap deneyin: EPUB, DOCX, PDF, TXT.",
   "formats.save_as": "{format} olarak",
   "formats.saved_as": "Sonuçlar {format} olarak kaydedilir",
   "formats.output_help": "Yeni sonuçların kaydedildiği biçim",

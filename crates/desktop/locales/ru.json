@@ -1674,7 +1674,7 @@
   "formats.cancel": "Отмена",
   "formats.save_subtitles": "Сохранить субтитры",
   "formats.export_as": "Экспортировать как",
-  "formats.drop_unsupported": "Такой тип файлов не поддерживается. Попробуйте WAV, MP3, FLAC, M4A, MP4 или MKV либо книгу: EPUB, DOCX, PDF, TXT.",
+  "formats.drop_unsupported": "Такой тип файлов не поддерживается. Попробуйте {formats} либо книгу: EPUB, DOCX, PDF, TXT.",
   "formats.save_as": "В {format}",
   "formats.saved_as": "Результаты сохраняются в формате {format}",
   "formats.output_help": "Формат, в котором сохраняются новые результаты",

@@ -6,6 +6,10 @@
   çalışan solma efekti yok.
 * **Sıçramadan silme:** bir sesi veya Tasarım'daki bir denemeyi sildikten sonra listenin kalanı kayarak yerine oturur ve
   listedeki sonraki ses etkin olur. Denemelerin oynatma düğmelerinin artık bir çerçevesi var.
+* **MP3, MP4 ve diğer biçimler Mac'te açılıyor:** Mimvox orada ffmpeg'i, Homebrew'unkini bile, bulamıyor ve WAV, FLAC,
+  OGG ve AIFF dışındaki her şeyi reddediyordu. Kurulum artık kendi kopyasını yükler, kopyası olmayan uygulama da
+  kurulumun yeniden çalıştırılmasını ister. Bir dosya reddedildiğinde bilgisayarınızda çalışan biçimler belirtilir
+  ([#360](https://github.com/tarpetos/mimvox/issues/360)).
 
 ## 0.11.1
 

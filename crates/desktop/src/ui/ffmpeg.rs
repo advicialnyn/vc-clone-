@@ -2,17 +2,14 @@
 
 use std::hash::{Hash, Hasher};
 use std::process::{Command, Stdio};
-use std::sync::OnceLock;
 
 use crate::engine::FFMPEG as EXE;
 use crate::engine::path::{FullPath, PathArgs, Refused};
 
-pub fn path() -> Option<FullPath> {
-    static FOUND: OnceLock<Option<FullPath>> = OnceLock::new();
-    FOUND.get_or_init(find).clone()
-}
+/// An app opened from Finder does not have Homebrew's folders on PATH.
+const HOMEBREW: &[&str] = if cfg!(target_os = "macos") { &["/opt/homebrew/bin", "/usr/local/bin"] } else { &[] };
 
-fn find() -> Option<FullPath> {
+pub fn path() -> Option<FullPath> {
     if let Some(given) = crate::engine::env_path("MIMVOX_FFMPEG") {
         let folder = if given.is_dir() { given } else { given.parent()? };
         return Some(folder.join(EXE)).filter(|exe| exe.is_file());
@@ -23,8 +20,12 @@ fn find() -> Option<FullPath> {
     {
         return Some(exe);
     }
-    let dirs = std::env::var_os("PATH")?;
-    std::env::split_paths(&dirs).filter_map(|d| FullPath::full(d).ok()).map(|d| d.join(EXE)).find(|e| e.is_file())
+    let dirs = std::env::var_os("PATH").unwrap_or_default();
+    std::env::split_paths(&dirs)
+        .chain(HOMEBREW.iter().map(Into::into))
+        .filter_map(|d| FullPath::full(d).ok())
+        .map(|d| d.join(EXE))
+        .find(|e| e.is_file())
 }
 
 /// Quiet, without a console window on Windows.

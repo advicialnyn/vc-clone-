@@ -6,6 +6,10 @@
   lambat dan tersendat di layar 4K.
 * **Menghapus tanpa lompatan:** setelah Anda menghapus suara atau versi di Desain, sisa daftar bergeser ke tempatnya,
   dan suara berikutnya dalam daftar menjadi aktif. Tombol putar pada versi kini memiliki garis tepi.
+* **MP3, MP4, dan format lain bisa dibuka di Mac:** Mimvox tidak menemukan ffmpeg di sana, bahkan milik Homebrew, dan
+  menolak semua file selain WAV, FLAC, OGG, dan AIFF. Penyiapan kini memasang salinannya sendiri, dan aplikasi yang
+  belum memilikinya meminta penyiapan dijalankan lagi. Saat file ditolak, pesannya menyebutkan format yang berfungsi di
+  komputer Anda ([#360](https://github.com/tarpetos/mimvox/issues/360)).
 
 ## 0.11.1
 

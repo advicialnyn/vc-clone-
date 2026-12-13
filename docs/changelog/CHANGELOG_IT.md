@@ -7,6 +7,10 @@
 * **Eliminazione senza salti:** dopo aver eliminato una voce o una versione in Design, il resto dell'elenco scorre al
   suo posto e la voce successiva dell'elenco diventa attiva. I pulsanti di riproduzione delle versioni hanno un
   contorno.
+* **MP3, MP4 e altri formati si aprono sul Mac:** Mimvox non vi trovava ffmpeg, nemmeno quello di Homebrew, e rifiutava
+  tutto tranne WAV, FLAC, OGG e AIFF. La configurazione ora installa una propria copia, e un'app che non ce l'ha chiede
+  di eseguire di nuovo la configurazione. Quando un file viene rifiutato, il messaggio elenca i formati che funzionano
+  sul tuo computer ([#360](https://github.com/tarpetos/mimvox/issues/360)).
 
 ## 0.11.1
 

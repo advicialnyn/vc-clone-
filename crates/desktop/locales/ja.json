@@ -1546,7 +1546,7 @@
   "formats.cancel": "キャンセル",
   "formats.save_subtitles": "字幕を保存",
   "formats.export_as": "エクスポート",
-  "formats.drop_unsupported": "この種類のファイルには対応していません。WAV、MP3、FLAC、M4A、MP4、MKV、または本（EPUB、DOCX、PDF、TXT）をお試しください。",
+  "formats.drop_unsupported": "この種類のファイルには対応していません。{formats}、または本（EPUB、DOCX、PDF、TXT）をお試しください。",
   "formats.save_as": "{format}で保存",
   "formats.saved_as": "結果は{format}で保存されます",
   "formats.output_help": "新しい結果を保存する形式",

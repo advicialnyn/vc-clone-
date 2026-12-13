@@ -1610,7 +1610,7 @@
   "formats.cancel": "रद्द करें",
   "formats.save_subtitles": "सबटाइटल सहेजें",
   "formats.export_as": "एक्सपोर्ट करें",
-  "formats.drop_unsupported": "इस तरह की फ़ाइल समर्थित नहीं है। WAV, MP3, FLAC, M4A, MP4 या MKV, या कोई किताब आज़माएँ: EPUB, DOCX, PDF, TXT।",
+  "formats.drop_unsupported": "इस तरह की फ़ाइल समर्थित नहीं है। {formats}, या कोई किताब आज़माएँ: EPUB, DOCX, PDF, TXT।",
   "formats.save_as": "{format} में सहेजें",
   "formats.saved_as": "नतीजे {format} में सहेजे जाते हैं",
   "formats.output_help": "नए नतीजे किस फ़ॉर्मेट में सहेजे जाएँ",

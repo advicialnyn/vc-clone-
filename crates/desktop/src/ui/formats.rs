@@ -252,7 +252,7 @@ pub fn import_extensions(s: &AppState) -> Vec<String> {
     s.formats.import.clone()
 }
 
-pub fn import_hint(s: &AppState) -> String {
+fn import_names(s: &AppState) -> String {
     let mut shown: Vec<String> = ["wav", "mp3", "flac", "m4a", "ogg", "mp4", "mkv", "mov"]
         .iter()
         .filter(|e| s.formats.import.iter().any(|x| x == *e))
@@ -261,7 +261,11 @@ pub fn import_hint(s: &AppState) -> String {
     if shown.is_empty() {
         shown = s.formats.import.iter().take(6).map(|e| e.to_uppercase()).collect();
     }
-    tf("formats.import_hint", &[("formats", &shown.join(&t("common.list_separator")))])
+    shown.join(&t("common.list_separator"))
+}
+
+pub fn import_hint(s: &AppState) -> String {
+    tf("formats.import_hint", &[("formats", &import_names(s))])
 }
 
 fn settings_path() -> FullPath {
@@ -920,7 +924,9 @@ pub fn window_drops(root: El, s: &AppState) -> El {
     root.on_drop_files(|s: &mut AppState, files, _| on_window_drop(s, files))
         .accepts_files(move |p| has_ext(p, &exts) || super::book::is_text_path(p))
         .on_drop_hover(|s: &mut AppState, over, _| s.formats.over = over)
-        .on_drop_rejected(|s: &mut AppState, _, _| shell::toast(s, Tone::Warning, t("formats.drop_unsupported")))
+        .on_drop_rejected(|s: &mut AppState, _, _| {
+            shell::toast(s, Tone::Warning, tf("formats.drop_unsupported", &[("formats", &import_names(s))]))
+        })
 }
 
 fn on_window_drop(s: &mut AppState, files: &[PathBuf]) {
