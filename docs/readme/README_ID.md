@@ -23,13 +23,13 @@ singkat ke mikrofon; dari situ aplikasi dapat melatih model suara, dan sejak saa
 berjalan di komputer Anda: rekaman, model suara, dan ucapan yang dihasilkan tidak pernah diunggah ke mana pun.
 
 <p align="center">
-  <img src="../../docs/demo.gif" alt="Mimvox: instalasi, suara dari rekaman Anda atau dari bacaan, pelatihan, berbicara, buku audio, dan sulih suara dengan suara Anda sendiri" width="880">
+  <img src="../../docs/media/demo.gif" alt="Mimvox: instalasi, suara dari rekaman Anda atau dari bacaan, pelatihan, berbicara, buku audio, dan sulih suara dengan suara Anda sendiri" width="880">
 </p>
 
 Di video ini, kita akan menjelajahi seluruh aplikasi: penyiapan, merekam suara, pelatihan, berbicara, buku audio, sulih suara, dan mendesain suara baru.
 
 <p align="center">
-  <a href="https://www.youtube.com/watch?v=0MXfSNpmuOc"><img src="../../docs/tutorial.jpg" alt="Tutorial Mimvox di YouTube" width="880"></a>
+  <a href="https://www.youtube.com/watch?v=0MXfSNpmuOc"><img src="../../docs/media/tutorial.jpg" alt="Tutorial Mimvox di YouTube" width="880"></a>
 </p>
 
 ## Dukung Mimvox

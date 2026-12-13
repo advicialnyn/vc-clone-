@@ -23,13 +23,13 @@ z podpowiedziami; aplikacja może na tej podstawie wytrenować model głosu, a o
 twoim komputerze: twoje nagrania, modele głosu i wygenerowana mowa nigdy nie są nigdzie wysyłane.
 
 <p align="center">
-  <img src="../../docs/demo.gif" alt="Mimvox: instalacja, głos z twoich nagrań lub z czytania, trening, mowa, audiobook i dubbing twoim własnym głosem" width="880">
+  <img src="../../docs/media/demo.gif" alt="Mimvox: instalacja, głos z twoich nagrań lub z czytania, trening, mowa, audiobook i dubbing twoim własnym głosem" width="880">
 </p>
 
 W tym filmie przejdziemy przez całą aplikację: instalację, nagrywanie głosu, trening, mowę, audiobooki, dubbing i tworzenie nowych głosów.
 
 <p align="center">
-  <a href="https://www.youtube.com/watch?v=0MXfSNpmuOc"><img src="../../docs/tutorial.jpg" alt="Poradnik Mimvox na YouTube" width="880"></a>
+  <a href="https://www.youtube.com/watch?v=0MXfSNpmuOc"><img src="../../docs/media/tutorial.jpg" alt="Poradnik Mimvox na YouTube" width="880"></a>
 </p>
 
 ## Wesprzyj Mimvox

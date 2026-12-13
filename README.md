@@ -23,13 +23,13 @@ languages) and hear it spoken in your own voice. Everything runs
 on your computer: your recordings, your voice models and the generated speech are never uploaded anywhere.
 
 <p align="center">
-  <img src="docs/demo.gif" alt="Mimvox: setup, a voice from your recordings or a reading, training, speaking, an audiobook and dubbing in your own voice" width="880">
+  <img src="docs/media/demo.gif" alt="Mimvox: setup, a voice from your recordings or a reading, training, speaking, an audiobook and dubbing in your own voice" width="880">
 </p>
 
 In this video, we'll go through the whole app: setup, recording a voice, training, speaking, audiobooks, dubbing, and designing new voices.
 
 <p align="center">
-  <a href="https://www.youtube.com/watch?v=0MXfSNpmuOc"><img src="docs/tutorial.jpg" alt="Mimvox tutorial on YouTube" width="880"></a>
+  <a href="https://www.youtube.com/watch?v=0MXfSNpmuOc"><img src="docs/media/tutorial.jpg" alt="Mimvox tutorial on YouTube" width="880"></a>
 </p>
 
 ## Support Mimvox

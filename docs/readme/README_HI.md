@@ -23,13 +23,13 @@ Mimvox एक डेस्कटॉप ऐप है। आप अपनी प�
 बनाई गई स्पीच कभी कहीं अपलोड नहीं होतीं।
 
 <p align="center">
-  <img src="../../docs/demo.gif" alt="Mimvox: सेटअप, आपकी रिकॉर्डिंग या पढ़े गए टेक्स्ट से आवाज़, ट्रेनिंग, बोलना, ऑडियोबुक और आपकी अपनी आवाज़ में डबिंग" width="880">
+  <img src="../../docs/media/demo.gif" alt="Mimvox: सेटअप, आपकी रिकॉर्डिंग या पढ़े गए टेक्स्ट से आवाज़, ट्रेनिंग, बोलना, ऑडियोबुक और आपकी अपनी आवाज़ में डबिंग" width="880">
 </p>
 
 इस वीडियो में हम पूरा ऐप देखेंगे: सेटअप, आवाज़ रिकॉर्ड करना, ट्रेनिंग, बोलना, ऑडियोबुक, डबिंग, और नई आवाज़ें डिज़ाइन करना।
 
 <p align="center">
-  <a href="https://www.youtube.com/watch?v=0MXfSNpmuOc"><img src="../../docs/tutorial.jpg" alt="YouTube पर Mimvox ट्यूटोरियल" width="880"></a>
+  <a href="https://www.youtube.com/watch?v=0MXfSNpmuOc"><img src="../../docs/media/tutorial.jpg" alt="YouTube पर Mimvox ट्यूटोरियल" width="880"></a>
 </p>
 
 ## Mimvox का समर्थन करें

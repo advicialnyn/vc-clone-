@@ -23,13 +23,13 @@ Mimvox — це настільний застосунок. Ви додаєте �
 ваші записи, моделі голосу та згенероване мовлення нікуди не завантажуються.
 
 <p align="center">
-  <img src="../../docs/demo.gif" alt="Mimvox: встановлення, голос із ваших записів або з читання, навчання, озвучення тексту, аудіокнига й дубляж вашим власним голосом" width="880">
+  <img src="../../docs/media/demo.gif" alt="Mimvox: встановлення, голос із ваших записів або з читання, навчання, озвучення тексту, аудіокнига й дубляж вашим власним голосом" width="880">
 </p>
 
 У цьому відео ми пройдемо весь застосунок: встановлення, запис голосу, навчання, озвучення тексту, аудіокниги, дубляж і створення нових голосів.
 
 <p align="center">
-  <a href="https://www.youtube.com/watch?v=0MXfSNpmuOc"><img src="../../docs/tutorial.jpg" alt="Посібник Mimvox на YouTube" width="880"></a>
+  <a href="https://www.youtube.com/watch?v=0MXfSNpmuOc"><img src="../../docs/media/tutorial.jpg" alt="Посібник Mimvox на YouTube" width="880"></a>
 </p>
 
 ## Підтримати Mimvox

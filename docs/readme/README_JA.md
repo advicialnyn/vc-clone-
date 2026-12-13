@@ -20,13 +20,13 @@
 Mimvox はデスクトップアプリです。手持ちの録音をドロップするか、画面のガイドに沿って短い文章をマイクに向かって読み上げます。アプリはそこから音声モデルを学習でき、以降は任意のテキスト（英語、ウクライナ語、その他約 60 の言語）を入力すると、あなた自身の声で読み上げられます。すべてがあなたのコンピューター上で動作し、録音、音声モデル、生成された音声がどこかにアップロードされることは一切ありません。
 
 <p align="center">
-  <img src="../../docs/demo.gif" alt="Mimvox：セットアップ、録音または朗読からの声の作成、学習、読み上げ、オーディオブック、あなた自身の声での吹き替え" width="880">
+  <img src="../../docs/media/demo.gif" alt="Mimvox：セットアップ、録音または朗読からの声の作成、学習、読み上げ、オーディオブック、あなた自身の声での吹き替え" width="880">
 </p>
 
 この動画では、セットアップ、声の録音、学習、読み上げ、オーディオブック、吹き替え、新しい声のデザインまで、アプリ全体を順に紹介します。
 
 <p align="center">
-  <a href="https://www.youtube.com/watch?v=0MXfSNpmuOc"><img src="../../docs/tutorial.jpg" alt="YouTube の Mimvox チュートリアル" width="880"></a>
+  <a href="https://www.youtube.com/watch?v=0MXfSNpmuOc"><img src="../../docs/media/tutorial.jpg" alt="YouTube の Mimvox チュートリアル" width="880"></a>
 </p>
 
 ## Mimvox を支援する

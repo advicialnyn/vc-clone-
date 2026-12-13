@@ -91,7 +91,7 @@ impl Renderer {
     }
 }
 
-/// Renders every docs screenshot and docs/demo.gif with the release build in `target/release`.
+/// Renders every docs screenshot and docs/media/demo.gif with the release build in `target/release`.
 pub fn render(repo: &Path) -> Result<()> {
     let target = std::env::var_os("CARGO_TARGET_DIR").map_or_else(|| repo.join("target"), PathBuf::from);
     let app = target.join("release").join(if cfg!(windows) { "mimvox.exe" } else { "mimvox" });
@@ -140,7 +140,7 @@ pub fn render(repo: &Path) -> Result<()> {
         .map(|s| Ok(imageops::resize(&r.snap(s, SIZE)?, GIF_SIZE.0, GIF_SIZE.1, FilterType::Lanczos3)))
         .map(|f: Result<RgbaImage>| f.map(|f| image::DynamicImage::ImageRgba8(f).to_rgb8()))
         .collect::<Result<_>>()?;
-    write_gif(&frames, &repo.join("docs/demo.gif"))
+    write_gif(&frames, &repo.join("docs/media/demo.gif"))
 }
 
 fn save_png(im: &RgbaImage, path: &Path) -> Result<()> {

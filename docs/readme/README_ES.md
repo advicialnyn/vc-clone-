@@ -23,13 +23,13 @@ ucraniano y unos 60 idiomas más) y lo escuchas con tu propia voz. Todo se ejecu
 modelos de voz y el habla generada nunca se suben a ninguna parte.
 
 <p align="center">
-  <img src="../../docs/demo.gif" alt="Mimvox: instalación, una voz a partir de tus grabaciones o de una lectura, entrenamiento, habla, un audiolibro y doblaje con tu propia voz" width="880">
+  <img src="../../docs/media/demo.gif" alt="Mimvox: instalación, una voz a partir de tus grabaciones o de una lectura, entrenamiento, habla, un audiolibro y doblaje con tu propia voz" width="880">
 </p>
 
 En este vídeo recorreremos toda la app: la instalación, grabar una voz, el entrenamiento, hablar, los audiolibros, el doblaje y el diseño de voces nuevas.
 
 <p align="center">
-  <a href="https://www.youtube.com/watch?v=0MXfSNpmuOc"><img src="../../docs/tutorial.jpg" alt="Tutorial de Mimvox en YouTube" width="880"></a>
+  <a href="https://www.youtube.com/watch?v=0MXfSNpmuOc"><img src="../../docs/media/tutorial.jpg" alt="Tutorial de Mimvox en YouTube" width="880"></a>
 </p>
 
 ## Apoya Mimvox

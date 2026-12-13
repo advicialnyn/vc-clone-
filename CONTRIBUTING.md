@@ -113,7 +113,7 @@ notes in the app's language; a test checks that every file has as many entries t
 
 A release is one command from `origin/master`: `cargo xtask release X.Y.Z`. It makes the branch
 `chore/release-X.Y.Z`, sets the version in every crate and `Packager.toml`, turns `## Unreleased` into `## X.Y.Z` in
-all changelogs, renders `docs/screenshots` and `docs/demo.gif` again when the app's screens changed since the last
+all changelogs, renders `docs/screenshots` and `docs/media/demo.gif` again when the app's screens changed since the last
 version (`--shots` or `--no-shots` to decide), and opens the pull request. Merge it when every check is green, then
 tag the merge commit `vX.Y.Z` and push the tag: that builds the installers and publishes the release.
 `cargo xtask shots` renders the screenshots alone.

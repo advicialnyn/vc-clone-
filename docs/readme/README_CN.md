@@ -20,13 +20,13 @@
 Mimvox 是一款桌面应用。你可以拖入已有的录音，或对着麦克风朗读一段简短的引导文本；应用可以据此训练一个声音模型，此后你输入任何文字（英语、乌克兰语以及另外约 60 种语言），都能听到它用你自己的声音说出来。一切都在你的电脑上运行：你的录音、你的声音模型和生成的语音都不会上传到任何地方。
 
 <p align="center">
-  <img src="../../docs/demo.gif" alt="Mimvox：安装、用你的录音或朗读生成声音、训练、朗读、有声书，以及用你自己的声音配音" width="880">
+  <img src="../../docs/media/demo.gif" alt="Mimvox：安装、用你的录音或朗读生成声音、训练、朗读、有声书，以及用你自己的声音配音" width="880">
 </p>
 
 在这个视频里，我们会走一遍整个应用：安装、录制声音、训练、朗读、有声书、配音，以及设计新声音。
 
 <p align="center">
-  <a href="https://www.youtube.com/watch?v=0MXfSNpmuOc"><img src="../../docs/tutorial.jpg" alt="YouTube 上的 Mimvox 教程" width="880"></a>
+  <a href="https://www.youtube.com/watch?v=0MXfSNpmuOc"><img src="../../docs/media/tutorial.jpg" alt="YouTube 上的 Mimvox 教程" width="880"></a>
 </p>
 
 ## 支持 Mimvox

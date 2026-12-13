@@ -23,13 +23,13 @@ sessantina di altre lingue) e lo senti pronunciato con la tua voce. Tutto gira s
 tuoi modelli vocali e il parlato generato non vengono mai caricati da nessuna parte.
 
 <p align="center">
-  <img src="../../docs/demo.gif" alt="Mimvox: installazione, una voce dalle tue registrazioni o da una lettura, addestramento, sintesi vocale, un audiolibro e un doppiaggio con la tua voce" width="880">
+  <img src="../../docs/media/demo.gif" alt="Mimvox: installazione, una voce dalle tue registrazioni o da una lettura, addestramento, sintesi vocale, un audiolibro e un doppiaggio con la tua voce" width="880">
 </p>
 
 In questo video vedremo tutta l'app: installazione, registrazione di una voce, addestramento, sintesi vocale, audiolibri, doppiaggio e creazione di nuove voci.
 
 <p align="center">
-  <a href="https://www.youtube.com/watch?v=0MXfSNpmuOc"><img src="../../docs/tutorial.jpg" alt="Tutorial di Mimvox su YouTube" width="880"></a>
+  <a href="https://www.youtube.com/watch?v=0MXfSNpmuOc"><img src="../../docs/media/tutorial.jpg" alt="Tutorial di Mimvox su YouTube" width="880"></a>
 </p>
 
 ## Sostieni Mimvox

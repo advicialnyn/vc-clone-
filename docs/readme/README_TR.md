@@ -23,13 +23,13 @@ ve yaklaşık 60 dil daha) yazıp kendi sesinizle dinlersiniz. Her şey bilgisay
 modelleriniz ve üretilen konuşma hiçbir yere yüklenmez.
 
 <p align="center">
-  <img src="../../docs/demo.gif" alt="Mimvox: kurulum, kayıtlarınızdan ya da okumanızdan bir ses, eğitim, konuşma, bir sesli kitap ve kendi sesinizle dublaj" width="880">
+  <img src="../../docs/media/demo.gif" alt="Mimvox: kurulum, kayıtlarınızdan ya da okumanızdan bir ses, eğitim, konuşma, bir sesli kitap ve kendi sesinizle dublaj" width="880">
 </p>
 
 Bu videoda uygulamanın tamamını gezeceğiz: kurulum, ses kaydı, eğitim, konuşma, sesli kitaplar, seslendirme ve yeni ses tasarımı.
 
 <p align="center">
-  <a href="https://www.youtube.com/watch?v=0MXfSNpmuOc"><img src="../../docs/tutorial.jpg" alt="YouTube'da Mimvox eğitimi" width="880"></a>
+  <a href="https://www.youtube.com/watch?v=0MXfSNpmuOc"><img src="../../docs/media/tutorial.jpg" alt="YouTube'da Mimvox eğitimi" width="880"></a>
 </p>
 
 ## Mimvox'u destekleyin
