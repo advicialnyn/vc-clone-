@@ -64,6 +64,8 @@ Windows 上的 AMD 显卡和 Intel 显卡是 0.11.0 的新增支持。Intel Arc 
   | OmniVoice | 4.5 GB（使用母语口音时 5.7 GB） | 3.1 GB；在处理器上 6.4-7.5 GB |
   | VoxCPM2 | 6.1 GB | 加载时 10.9 GB，有显卡时也一样 |
   | Chatterbox | 3.2 GB | 5.1 GB |
+  | ZONOS3-Mini | 3.0 GB | 3.1 GB |
+  | dots.tts | 7.2 GB | 6.4 GB |
   | HolosTTS（乌克兰语） | 1.2 GB（在 GTX 1650 上 1.9 GB） | 2.1 GB |
   | Whisper（编辑、声音检查） | 2.4 GB（翻译时 4.8 GB） | 2.2 GB；在处理器上 5.1 GB |
   | 去除音乐 | 1.2 GB | 1.4 GB |
@@ -124,7 +126,7 @@ CMU ARCTIC 录音的版权为 Copyright (c) 2003 Carnegie Mellon University；�
 | **从设计上保护隐私** | 不需要账号，不用云端，没有遥测。安装程序只下载一次模型；之后应用可以离线工作。它自己发出的唯一请求是启动时检查新版本（可以关闭）。 |
 | **标明为 AI 生成** | Mimvox 生成的每个声音都带有听不见的水印（Resemble AI 的 Perth），其文件带有“AI-generated with Mimvox”标签，因此用它生成的语音可以与真实录音区分开来。 |
 | **准确的乌克兰语重音** | 一个可选组件（1.5 GB）根据标好重音的音素朗读乌克兰语：每个词的重音由词典和句子的语法决定，读出来的就是这样（HolosTTS）。不安装它时，乌克兰语仍像以前一样由 OmniVoice 朗读。 |
-| **更多声音克隆模型** | 两个可选组件为朗读和书籍增加了可供选择的其他模型：VoxCPM2（6 GB，30 种语言，在其他语言中最接近你的声音）和 Chatterbox（4.3 GB，23 种语言，英语中非常接近你的声音）。VoxCPM2 比 OmniVoice 慢约 7 倍，Chatterbox 慢约 3 倍。 |
+| **更多声音克隆模型** | 四个可选组件为朗读和书籍增加了可供选择的其他模型：VoxCPM2（6 GB，30 种语言，在其他语言中最接近你的声音）、Chatterbox（4.3 GB，23 种语言，英语中非常接近你的声音）、ZONOS3-Mini（3.7 GB，43 种语言，可以耳语、喊叫，也能读出悲伤、快乐或愤怒的语气）和 dots.tts（6.6 GB，21 种语言）。VoxCPM2 比 OmniVoice 慢约 7 倍，Chatterbox 慢约 3 倍，dots.tts 慢约 2 倍；ZONOS3-Mini 与 OmniVoice 一样快。 |
 | **在应用内更新** | 有新版本时会显示一条横幅：**更新**会下载新版本、校验签名，并在你关闭应用或按下**立即重启**时安装（Windows、macOS、AppImage；`.deb` 会得到下载页面的链接）。标题栏中的版本号会打开**软件更新**窗口：列出每个版本及其说明，提供**检查更新**，可以安装任意版本，旧版本也可以。 |
 
 ---
@@ -160,8 +162,8 @@ CMU ARCTIC 录音的版权为 Copyright (c) 2003 Carnegie Mellon University；�
 | **AMD 显卡** | **测试少于 NVIDIA；在 Windows 上为新增功能。** 需要 PyTorch 的 ROCm 版本所支持的 Radeon 显卡（RX 6000 或更新），显存 8 GB 或以上。安装程序会识别它并安装 ROCm 版 PyTorch；无需另外安装 ROCm。在 Linux 上，你的用户需要有 `/dev/kfd` 的访问权限（`render` 和 `video` 用户组）；已在 RX 9070 XT 上测试。在 Windows 上请保持 AMD 驱动为最新版本。 |
 | **Intel 显卡** | **新增功能，尚未在真实硬件上测试。** Intel Arc 显卡（A 或 B 系列）或带 Arc 显卡的 Core Ultra 处理器，Windows 或 Linux 均可。安装程序会识别它并安装 XPU 版 PyTorch。请保持 Intel 显卡驱动为最新版本；在 Linux 上，如果缺少 Level Zero 软件包，安装程序会给出需要安装的软件包名称。RVC（声音训练和训练好的声音）也在显卡上运行；任何无法使用 Intel 显卡的部分都会改在处理器上运行，应用会告诉你。 |
 | **macOS** | Apple Silicon，通过 MPS 运行，已在搭载 M5 Pro 的 MacBook Pro 上验证。不支持 Intel 芯片的 Mac。 |
-| **仅处理器** | 能用，但很慢：一个短句约需 1-4 分钟。OmniVoice 约需 12 GB 内存，VoxCPM2 约需 16 GB（仅供参考，见上表）；8 GB 内存时可以用 Chatterbox 朗读（见[平台与硬件](#平台与硬件)）。 |
-| **磁盘空间** | **13 到 52 GB**，取决于安装的内容：语音引擎加一个语音模型约 13 GB，全部安装约 52 GB，每个声音另需约 0.1 GB。安装界面会列出每个部分及其大小。安装程序会询问安装位置（默认：本地应用数据文件夹），并需要再多 4 GB 的可用空间（`--force` 跳过检查）；`setup --move-to <dir>` 可移动现有安装。旧安装中的 `runtime/index-tts`（IndexTTS，约 19 GB）已不再使用：安装程序会提示删除（`--remove-indextts`）。 |
+| **仅处理器** | 能用，但很慢：一个短句约需 1-4 分钟。OmniVoice 约需 12 GB 内存，VoxCPM2 约需 16 GB（仅供参考，见上表）；8 GB 内存时可以用 Chatterbox 朗读；ZONOS3-Mini 在这里最快，在台式机处理器上生成一秒语音约需 0.6 秒（见[平台与硬件](#平台与硬件)）。 |
+| **磁盘空间** | **13 到 62 GB**，取决于安装的内容：语音引擎加一个语音模型约 13 GB，全部安装约 62 GB，每个声音另需约 0.1 GB。安装界面会列出每个部分及其大小。安装程序会询问安装位置（默认：本地应用数据文件夹），并需要再多 4 GB 的可用空间（`--force` 跳过检查）；`setup --move-to <dir>` 可移动现有安装。旧安装中的 `runtime/index-tts`（IndexTTS，约 19 GB）已不再使用：安装程序会提示删除（`--remove-indextts`）。 |
 | **麦克风** | 任何像样的麦克风都可以；耳机麦克风或距离嘴巴 15-20 cm 的桌面麦克风都行。参见[录音指南](../../docs/recording-guide.md)。 |
 | **网络** | 只在安装时需要一次，用于下载工具链、运行环境和模型（从 Hugging Face 下载数 GB）。 |
 | **语言** | 支持英语、乌克兰语以及另外约 60 种语言的语音（文本的语言可在设置中选择）。你可以用英语录音；若想在另一种语言中获得最自然的口音，提供一段该语言的简短参考音频会有帮助。 |

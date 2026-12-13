@@ -9,6 +9,8 @@ rvc    = "/abs/path/runtime/applio/.venv/bin/python"   # runs the RVC worker and
 holos  = "/abs/path/runtime/holos/.venv/bin/python"    # runs the HolosTTS worker (only with "ukrainian")
 voxcpm = "/abs/path/runtime/voxcpm/.venv/bin/python"   # runs the VoxCPM2 worker (only with "voxcpm")
 chatterbox = "/abs/path/runtime/chatterbox/.venv/bin/python"  # runs the Chatterbox worker (only with "chatterbox")
+zonos  = "/abs/path/runtime/zonos/.venv/bin/python"    # runs the ZONOS3-Mini worker (only with "zonos")
+dots   = "/abs/path/runtime/dots/.venv/bin/python"     # runs the dots.tts worker (only with "dots")
 
 [paths]
 applio          = "/abs/path/runtime/applio"           # Applio repo with prerequisites downloaded
@@ -18,6 +20,8 @@ seed_vc_models  = "/abs/path/runtime/models/seed-vc"   # its weights (dit/, bigv
 holos_model     = "/abs/path/runtime/models/holos"     # HolosTTS weights + stanza/ (only with "ukrainian", 0.9 GB)
 voxcpm_model    = "/abs/path/runtime/models/voxcpm"    # openbmb/VoxCPM2 snapshot (only with "voxcpm", 4.7 GB)
 chatterbox_model = "/abs/path/runtime/models/chatterbox" # ResembleAI/chatterbox files (only with "chatterbox", 3.0 GB)
+zonos_model     = "/abs/path/runtime/models/zonos"     # Zyphra/ZONOS3-Mini-hf files (only with "zonos", 2.4 GB)
+dots_model      = "/abs/path/runtime/models/dots"      # dots-studio/dots.tts-mf-1step files (only with "dots", 5.2 GB)
 
 [device]
 backend = "cuda"   # cuda | rocm | xpu | mps | cpu (detected by setup): the PyTorch build
@@ -69,7 +73,7 @@ processor for the rest of the session instead of failing, and the engine says so
   Applio step of a training on the processor gets `MIMVOX_RVC_DEVICE=cpu`, with the CPU's first batch (4, no cache in
   the GPU). A training step that fails with a device error on `xpu`, or a feature extraction whose output names one,
   moves RVC to the processor and runs that step again there; the training goes on from its last checkpoint.
-- **Speech models (`speech`).** OmniVoice, HolosTTS, VoxCPM2 and Chatterbox: when loading or a request fails on `xpu`
+- **Speech models (`speech`).** OmniVoice, HolosTTS, VoxCPM2, Chatterbox, ZONOS3-Mini and dots.tts: when loading or a request fails on `xpu`
   with a device error, that model runs on the processor for the session (its worker starts again with `--device cpu`)
   and the request is tried again; models that start later in the session start on the processor too.
 - **HolosTTS.** Its decoder accumulates the phase in float64 (except on MPS), which Arc cards have no hardware for. On
@@ -84,7 +88,7 @@ processor for the rest of the session instead of failing, and the engine says so
 
 ## Where the data directory is
 
-The runtime takes 13 to 52 GB, depending on the parts installed, so it can live on any drive. Setup asks where (default below) and the app finds it
+The runtime takes 13 to 62 GB, depending on the parts installed, so it can live on any drive. Setup asks where (default below) and the app finds it
 in this order:
 
 1. `MIMVOX_DATA` environment variable (an absolute path);
@@ -110,7 +114,7 @@ existing runtime in the chosen directory reuses it and only fills in what is mis
 
 `setup.cmd` / `./setup.sh` take `--data-dir DIR`, `--yes`, `--force` and others (`--help`). Before anything is
 downloaded setup prints the install location, the free space there and the size of the chosen parts (`COMPONENTS` in
-setup.py: 13 GB for the engine and Chatterbox, 52 GB for everything, plus ~0.1 GB per voice), or "Existing runtime found, nothing big to download". It
+setup.py: 13 GB for the engine and Chatterbox, 62 GB for everything, plus ~0.1 GB per voice), or "Existing runtime found, nothing big to download". It
 refuses when the drive has less than that plus 4 GB free unless `--force`. `--no-zero-shot-vc` leaves out Seed-VC (see
 [Native accent](05-speech.md#native-accent-accent)). An existing `runtime/index-tts` (IndexTTS-2.5 of earlier
 versions, ~19 GB) is deleted only with `--remove-indextts` or a "y" at the prompt in an interactive terminal; with `--yes`

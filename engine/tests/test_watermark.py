@@ -51,6 +51,7 @@ def speak(tmp_path, name):
 def test_only_chatterbox_speech_no_converter_touched_goes_unmarked():
     assert not watermark.needed("chatterbox", converted=False)
     assert watermark.needed("chatterbox", converted=True)
+    assert watermark.needed("zonos", converted=False) and watermark.needed("dots", converted=False)
     assert watermark.needed("omnivoice", converted=False)
     assert watermark.needed("voxcpm", converted=False)
 

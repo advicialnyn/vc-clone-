@@ -15,7 +15,7 @@ use std::time::{Duration, Instant};
 const EN_TEXT: &str = "The old lighthouse keeper walked along the shore every evening before sunset.";
 const UK_TEXT: &str = "Старий доглядач маяка щовечора гуляв берегом перед заходом сонця.";
 const MAX_WER: f64 = 0.25;
-const MODELS: [&str; 4] = ["omnivoice", "voxcpm", "chatterbox", "holos"];
+const MODELS: [&str; 6] = ["omnivoice", "voxcpm", "chatterbox", "zonos", "dots", "holos"];
 const MINUTE: Duration = Duration::from_secs(60);
 
 /// Installs the commit on every test machine from scratch, speaks a sentence with each voice-cloning model, checks

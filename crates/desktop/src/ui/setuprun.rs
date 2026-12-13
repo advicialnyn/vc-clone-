@@ -116,6 +116,8 @@ impl Component {
             "omnivoice" => "OmniVoice".to_owned(),
             "voxcpm" => "VoxCPM2".to_owned(),
             "chatterbox" => "Chatterbox".to_owned(),
+            "zonos" => "ZONOS3-Mini".to_owned(),
+            "dots" => "dots.tts".to_owned(),
             "training" => t("components.training.name"),
             "translation" => t("components.translation.name"),
             "better_translation" => t("components.better_translation.name"),
@@ -150,6 +152,8 @@ impl Component {
             "omnivoice" => t("components.omnivoice.what"),
             "voxcpm" => t("components.voxcpm.what"),
             "chatterbox" => t("components.chatterbox.what"),
+            "zonos" => t("components.zonos.what"),
+            "dots" => t("components.dots.what"),
             "training" => t("components.training.what"),
             "translation" => t("components.translation.what"),
             "better_translation" => t("components.better_translation.what"),
@@ -163,11 +167,13 @@ impl Component {
     }
 }
 
-pub const COMPONENTS: [Component; 12] = [
+pub const COMPONENTS: [Component; 14] = [
     Component { id: "speech", gb: 9.3 },
     Component { id: "omnivoice", gb: 3.3 },
     Component { id: "voxcpm", gb: 6.0 },
     Component { id: "chatterbox", gb: 4.3 },
+    Component { id: "zonos", gb: 3.7 },
+    Component { id: "dots", gb: 6.6 },
     Component { id: "training", gb: 12.0 },
     Component { id: "translation", gb: 2.5 },
     Component { id: "better_translation", gb: 2.7 },
@@ -178,7 +184,7 @@ pub const COMPONENTS: [Component; 12] = [
     Component { id: "cast", gb: 7.4 },
 ];
 
-pub const SPEECH_MODELS: [&str; 3] = ["omnivoice", "voxcpm", "chatterbox"];
+pub const SPEECH_MODELS: [&str; 5] = ["omnivoice", "voxcpm", "chatterbox", "zonos", "dots"];
 
 pub fn component(id: &str) -> Option<&'static Component> {
     COMPONENTS.iter().find(|c| c.id == id)
@@ -250,6 +256,8 @@ fn step_name(id: &str) -> Option<String> {
         id.strip_suffix(suffix).and_then(|m| match m {
             "voxcpm" => Some("VoxCPM2"),
             "chatterbox" => Some("Chatterbox"),
+            "zonos" => Some("ZONOS3-Mini"),
+            "dots" => Some("dots.tts"),
             _ => None,
         })
     };
@@ -841,6 +849,10 @@ pub fn scene_finished_missing(s: &mut AppState) {
         ("voxcpm_models", "VoxCPM2: model"),
         ("chatterbox_env", "Chatterbox: environment"),
         ("chatterbox_models", "Chatterbox: model"),
+        ("zonos_env", "ZONOS3-Mini: environment"),
+        ("zonos_models", "ZONOS3-Mini: model"),
+        ("dots_env", "dots.tts: environment"),
+        ("dots_models", "dots.tts: model"),
         ("applio_env", "Voice training: environment"),
         ("applio_models", "Voice training: models"),
         ("runtime_toml", "Finishing"),
@@ -1210,6 +1222,8 @@ mod tests {
             written: None,
         };
         assert_eq!(step("chatterbox_env").name(), "Chatterbox: середовище");
+        assert_eq!(step("zonos_env").name(), "ZONOS3-Mini: середовище");
+        assert_eq!(step("dots_models").name(), "dots.tts: модель");
         assert_eq!(step("engine_env").name(), "Мовленнєвий рушій");
         assert_eq!(step("remove_voxcpm").name(), "from setup");
         crate::i18n::set_for_thread(crate::i18n::Lang::En);

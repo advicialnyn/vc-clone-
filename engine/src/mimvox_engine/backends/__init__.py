@@ -109,7 +109,7 @@ def languages() -> set[str]:
 
 
 def _builtin() -> None:
-    from .clone import CHATTERBOX, VOXCPM
+    from .clone import CHATTERBOX, DOTS, VOXCPM, ZONOS
     from .holos import HOLOS
     from .omnivoice import OMNIVOICE
 
@@ -117,3 +117,5 @@ def _builtin() -> None:
     register(OMNIVOICE)
     register(VOXCPM)
     register(CHATTERBOX)
+    register(ZONOS)
+    register(DOTS)

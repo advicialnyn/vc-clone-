@@ -1092,13 +1092,15 @@ fn models(s: &mut AppState, ids: &[&str]) {
             let (name, langs): (&str, &[&str]) = match *id {
                 "omnivoice" => ("OmniVoice", &["de", "en", "es", "fr", "pl", "uk"]),
                 "voxcpm" => ("VoxCPM2", &["de", "en", "es", "fr", "pl", "zh"]),
+                "zonos" => ("ZONOS3-Mini", &["de", "en", "es", "fr", "pl", "uk"]),
+                "dots" => ("dots.tts", &["de", "en", "es", "fr", "pl", "uk"]),
                 _ => ("Chatterbox", &["en", "de"]),
             };
             SpeechModel {
                 id: (*id).into(),
                 name: name.into(),
                 languages: langs.iter().map(|l| (*l).to_string()).collect(),
-                design: *id != "chatterbox",
+                design: matches!(*id, "omnivoice" | "voxcpm"),
                 marks: Vec::new(),
             }
         })
@@ -1124,7 +1126,7 @@ fn scene_base(s: &mut AppState) {
     super::voices::scenes()[0].1(s);
     s.screen = crate::state::Screen::Design;
     s.design = DesignState::default();
-    models(s, &["omnivoice", "voxcpm", "chatterbox"]);
+    models(s, &["omnivoice", "voxcpm", "chatterbox", "zonos", "dots"]);
 }
 
 fn scene_omnivoice(s: &mut AppState) {
@@ -1225,7 +1227,7 @@ mod tests {
         assert_eq!(model(&s).map(|m| m.id.as_str()), Some("omnivoice"));
         let s = state(&["voxcpm", "chatterbox"]);
         assert_eq!(model(&s).map(|m| m.id.as_str()), Some("voxcpm"));
-        let s = state(&["chatterbox"]);
+        let s = state(&["chatterbox", "zonos", "dots"]);
         assert!(model(&s).is_none());
         let mut s = state(&["omnivoice", "voxcpm"]);
         pick_model(&mut s, "voxcpm");

@@ -162,6 +162,24 @@ Tried and not used:
 - `torch.compile` (no Triton in the runtime), a fused `F.rms_norm` (no faster), `empty_cache` after each segment (no
   measurable cost).
 
+## ZONOS3-Mini and dots.tts
+
+Seconds of work for one second of speech, 12-16 s texts in Ukrainian, Czech, Slovak, Hungarian and Romanian, one clip of
+the speaker. Not measured on AMD, Intel and Apple GPUs.
+
+| | ZONOS3-Mini | dots.tts (one-round model) |
+| --- | --- | --- |
+| RTX 4070, the model's own loop | 0.33-0.40 | 0.38-0.48 |
+| RTX 4070, Mimvox's loop | **0.05** | **0.16** |
+| Graphics memory, peak | 3.0 GB | 7.2 GB |
+| Processor, desktop Ryzen, 8 threads | 0.56 | 3.7 (one sentence, machine busy) |
+| Words Whisper heard wrong, of 210 | 13 (own loop 9) | 15 (own loop 16) |
+
+- `backends/zonos_fast.py` keeps the caches in buffers of a fixed size, samples on the card and replays one CUDA graph
+  per frame. On the processor in fp32 its logits equal the model's own.
+- `backends/dots_fast.py` does the same for the three networks of dots.tts (language model, flow head, patch encoder),
+  one patch of 0.16 s per replay. On the processor the large layers run in 8 bits.
+
 ## Speech on the processor (CPU)
 
 Without a supported GPU OmniVoice runs on the CPU in fp32 (2.45 GB model, 0.8 GB audio tokenizer) through the library's
@@ -479,7 +497,7 @@ the clearest symptom), which is why the app does not use them.
 
 ## Disk and memory
 
-- 13 to 52 GB for the runtime and the models, depending on the parts installed (sizes in `COMPONENTS` in
+- 13 to 62 GB for the runtime and the models, depending on the parts installed (sizes in `COMPONENTS` in
   tools/setup/setup.py). A full install measured 50 GB on Linux with an NVIDIA GPU (2026-12-10).
 - OmniVoice peaks at 4.5 GB of VRAM with the 7-12 s reference cut; the RVC worker adds ~1-2 GB, the zero-shot
   converter (Seed-VC, only while an untrained voice uses the native accent) ~1.6 GB. On a graphics card OmniVoice and

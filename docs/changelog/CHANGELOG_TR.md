@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+* **İki yeni ses klonlama modeli:** ZONOS3-Mini (3,7 GB, 43 dil) OmniVoice kadar hızlıdır ve `[whisper]`, `[shout]`,
+  `[sad]`, `[happy]` ile `[angry]` işaretlerine uyar. dots.tts (6,6 GB, 21 dil) yaklaşık 2 kat daha yavaştır. İkisi de
+  ekran kartında ve işlemcide çalışır. **Ayarlar** > **Modüller** bölümünden kurabilirsiniz.
 * **Docker'da Mimvox:** `ghcr.io/tarpetos/mimvox` imajı yerel API'yi ve MCP sunucusunu penceresiz çalıştırır; NVIDIA
   kartta veya işlemcide çalışır, modeller bir birimde durur.
 * **Sekmeler anında değişir:** Ses, Konuşma, Düzenleme ve Tasarım arasında geçişte artık 4K ekranda yavaş ve takılarak

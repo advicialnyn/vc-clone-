@@ -80,6 +80,8 @@ def label(name: str, op: str = "") -> str:
         "omnivoice": "OmniVoice",
         "voxcpm": "VoxCPM2",
         "chatterbox": "Chatterbox",
+        "zonos": "ZONOS3-Mini",
+        "dots": "dots.tts",
         "holos": t("worker.label.holos"),
         "rvc": t("worker.label.rvc"),
         "speech": t("worker.label.speech"),

@@ -50,6 +50,7 @@ runtime.toml
 *.ckpt
 *.bin
 *.npy
+!engine/src/mimvox_engine/backends/zonos_styles.npy
 *.faiss
 checkpoints/
 logs/

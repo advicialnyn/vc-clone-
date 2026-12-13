@@ -157,7 +157,7 @@ fits.
 - `components`, `components_off`, `translators` and `zero_shot_vc` are read once, at engine start, from the files on
   disk (setup's `COMPONENTS`). The app offers to install a missing part where it is needed (setup `--add <component>`).
   At least one of the voice-cloning models is installed (see
-  [Other voice-cloning models](05-speech.md#other-voice-cloning-models-voxcpm2-chatterbox)). Without `training` runtime.toml has no `[python] rvc` / `[paths] applio` and
+  [Other voice-cloning models](05-speech.md#other-voice-cloning-models)). Without `training` runtime.toml has no `[python] rvc` / `[paths] applio` and
   `models.rvc` is `missing`.
 - Parts the user turned off are in `<data>/components.json`, `{"off":[...]}`. They are left out of `components`,
   `translators` and `zero_shot_vc`, and the engine does not use them: no HolosTTS, no Seed-VC, no RVC worker, no

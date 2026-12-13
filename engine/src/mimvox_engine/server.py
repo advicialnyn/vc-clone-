@@ -307,7 +307,7 @@ def _components(ctx: Server, translators: list[str], zero_shot_vc: bool) -> list
     """Setup's COMPONENTS found on disk, turned off or not."""
     from . import cast, rvc, speech
     from .backends import holos, omnivoice
-    from .backends.clone import CHATTERBOX, VOXCPM
+    from .backends.clone import CHATTERBOX, DOTS, VOXCPM, ZONOS
 
     found = {
         "speech": omnivoice.core_installed(ctx.runtime),
@@ -321,6 +321,8 @@ def _components(ctx: Server, translators: list[str], zero_shot_vc: bool) -> list
         "ukrainian": holos.installed(ctx.runtime, honour_off=False),
         "voxcpm": VOXCPM.installed(ctx.runtime, honour_off=False),
         "chatterbox": CHATTERBOX.installed(ctx.runtime, honour_off=False),
+        "zonos": ZONOS.installed(ctx.runtime, honour_off=False),
+        "dots": DOTS.installed(ctx.runtime, honour_off=False),
         "cast": cast.installed(ctx.data_dir, honour_off=False),
     }
     return [name for name, ok in found.items() if ok]

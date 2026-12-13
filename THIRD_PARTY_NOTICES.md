@@ -108,6 +108,48 @@ chosen; none of it is part of this repository or of the app's installers.
   environment and not redistributed by the project.
 - **num2words** (LGPL-2.1), for numbers in the text front-end.
 
+### ZONOS3-Mini (the optional "ZONOS3-Mini" component)
+
+Installed by setup into `<data>/runtime/zonos` and `<data>/runtime/models/zonos` only when the component is chosen; but
+for the style directions below, none of it is part of this repository or of the app's installers.
+
+- **ZONOS3-Mini** (Zyphra; `Zyphra/ZONOS3-Mini-hf` on Hugging Face, revision `e39d30d`): Apache-2.0 for the weights,
+  which include its codec and speaker encoder; MIT for the model code in the same repository. Per its `NOTICE` that code
+  includes parts of **AntSpeaker** (Ant Group, Apache-2.0), **Transformers** (Hugging Face, Apache-2.0) and
+  **torchaudio** (BSD-2-Clause).
+- **Style directions** for whisper, shout, sad, happy and angry: `engine/src/mimvox_engine/backends/zonos_styles.npy`,
+  made from the files in `assets/steering` of <https://github.com/Zyphra/ZONOS3-Mini> and shipped with the app:
+
+  > MIT License
+  >
+  > Copyright (c) 2026 Zyphra, Inc.
+  >
+  > Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+  > documentation files (the "Software"), to deal in the Software without restriction, including without limitation the
+  > rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to
+  > permit persons to whom the Software is furnished to do so, subject to the following conditions:
+  >
+  > The above copyright notice and this permission notice shall be included in all copies or substantial portions of the
+  > Software.
+  >
+  > THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+  > WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+  > COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+  > OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+- **num2words** (LGPL-2.1), for numbers in the text front-end.
+
+### dots.tts (the optional "dots.tts" component)
+
+Installed by setup into `<data>/runtime/dots` and `<data>/runtime/models/dots` only when the component is chosen; none
+of it is part of this repository or of the app's installers.
+
+- **dots.tts** (Dots Studio; `dots.tts` 0.3.1 on PyPI and the `dots-studio/dots.tts-mf-1step` weights on Hugging Face,
+  revision `4e872aa`): Apache-2.0 for the code and the weights, which include its vocoder and speaker encoder. The code
+  includes parts of **BigVGAN** (NVIDIA, MIT), **alias-free-torch** (Apache-2.0), **julius** (MIT) and **3D-Speaker**
+  (Alibaba, Apache-2.0: the CAM++ speaker encoder).
+- **num2words** (LGPL-2.1), for numbers in the text front-end.
+
 ### Noise removal (Record's "No noise")
 
 - **DPDFNet2** (Ceva Inc., Apache-2.0): the ONNX file `onnx/dpdfnet2_48khz_hr.onnx` from the Hugging Face repository

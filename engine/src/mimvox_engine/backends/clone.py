@@ -327,6 +327,79 @@ CHATTERBOX_LANGS = frozenset(
         "zh",
     }
 )
+ZONOS_LANGS = frozenset(
+    {
+        "ar",
+        "bg",
+        "bn",
+        "zh",
+        "cs",
+        "da",
+        "de",
+        "el",
+        "en",
+        "es",
+        "fi",
+        "fr",
+        "gu",
+        "he",
+        "hi",
+        "hu",
+        "id",
+        "it",
+        "ja",
+        "ka",
+        "kn",
+        "ko",
+        "ml",
+        "mr",
+        "ms",
+        "nl",
+        "no",
+        "or",
+        "pa",
+        "pl",
+        "pt",
+        "ro",
+        "ru",
+        "sk",
+        "sv",
+        "ta",
+        "te",
+        "th",
+        "tl",
+        "tr",
+        "uk",
+        "ur",
+        "vi",
+    }
+)
+# dots.tts also takes Arabic, Hindi and Cantonese, but got 14 to 42 % of their words wrong.
+DOTS_LANGS = frozenset(
+    {
+        "cs",
+        "nl",
+        "en",
+        "fi",
+        "fr",
+        "de",
+        "el",
+        "id",
+        "it",
+        "ja",
+        "ko",
+        "pl",
+        "pt",
+        "ro",
+        "ru",
+        "es",
+        "th",
+        "tr",
+        "uk",
+        "vi",
+        "zh",
+    }
+)
 
 _ALL: list[WorkerBackend] = []
 
@@ -347,4 +420,19 @@ CHATTERBOX = WorkerBackend(
     ("t3_mtl23ls_v2.safetensors", "s3gen.pt", "ve.pt", "conds.pt"),
     transcript=False,
 )
-_ALL += [VOXCPM, CHATTERBOX]
+ZONOS = WorkerBackend(
+    "zonos",
+    "ZONOS3-Mini",
+    ZONOS_LANGS,
+    ("model.safetensors", "modeling_zonos3.py", "config.json"),
+    transcript=False,
+    styles={mark: mark for mark in ("whisper", "shout", "sad", "happy", "angry")},
+)
+DOTS = WorkerBackend(
+    "dots",
+    "dots.tts",
+    DOTS_LANGS,
+    ("model.safetensors", "vocoder.safetensors", "speaker_encoder.safetensors", "latent_stats.pt", "config.json"),
+    transcript=True,
+)
+_ALL += [VOXCPM, CHATTERBOX, ZONOS, DOTS]

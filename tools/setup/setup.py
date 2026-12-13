@@ -306,6 +306,62 @@ CLONE_MODELS = {
         "download_gb": 3.0,
         "after": "from spacy_pkuseg import pkuseg; pkuseg()",
     },
+    "zonos": {
+        "label": "ZONOS3-Mini",
+        "packages": (
+            "transformers==5.24.1",
+            "huggingface-hub==2.5.0",
+            "numpy==2.4.6",
+            "soundfile==0.14.0",
+            "num2words==0.5.14",
+        ),
+        "repo": "Zyphra/ZONOS3-Mini-hf",
+        "revision": "e39d30df560125d9c434acd5cb0e83e4c2d64e0d",
+        "files": (
+            "model.safetensors",
+            "config.json",
+            "modeling_zonos3.py",
+            "configuration_zonos3.py",
+            "tokenizer.json",
+            "tokenizer_config.json",
+            "special_tokens_map.json",
+            "NOTICE",
+            "licenses/*",
+        ),
+        "required": ("model.safetensors", "modeling_zonos3.py", "config.json"),
+        "download_gb": 2.4,
+    },
+    "dots": {
+        "label": "dots.tts",
+        "packages": (
+            "transformers==5.24.1",
+            "huggingface-hub==2.5.0",
+            "numpy==2.4.6",
+            "soundfile==0.14.0",
+            "num2words==0.5.14",
+            "einops",
+            "langcodes[data]",
+            "librosa==0.11.0",
+            "loguru",
+            "pydantic",
+            "PyYAML",
+            "torchdiffeq",
+            "tqdm",
+        ),
+        # Its metadata also asks for its web page (Gradio) and text tools without Python 3.14 builds.
+        "no_deps": ("dots.tts==0.3.1",),
+        "repo": "dots-studio/dots.tts-mf-1step",
+        "revision": "4e872aa8f47ee67887468e7494e36aad30908b1e",
+        "files": (),
+        "required": (
+            "model.safetensors",
+            "vocoder.safetensors",
+            "speaker_encoder.safetensors",
+            "latent_stats.pt",
+            "config.json",
+        ),
+        "download_gb": 5.2,
+    },
 }
 CLONE_STAMP = ".mimvox-setup-ok"
 
@@ -480,9 +536,11 @@ COMPONENTS = {
     "ukrainian": UKRAINIAN_GB,  # HolosTTS: Ukrainian with exact word stress
     "voxcpm": 6.0,
     "chatterbox": 4.3,
+    "zonos": 3.7,
+    "dots": 6.6,
     "cast": CAST_GB,  # Gemma 4 12B and llama.cpp: Book mode reads each character's lines in a man's or woman's voice
 }
-SPEECH_MODELS = ("omnivoice", "voxcpm", "chatterbox")
+SPEECH_MODELS = ("omnivoice", "voxcpm", "chatterbox", "zonos", "dots")
 SMALLEST_GB = round(COMPONENTS["speech"] + min(COMPONENTS[m] for m in SPEECH_MODELS))
 EVERYTHING_GB = round(sum(COMPONENTS.values()))
 STEP_COMPONENTS = {
@@ -1768,6 +1826,8 @@ class Setup:
                 "ukrainian": "Ukrainian speech (HolosTTS)",
                 "voxcpm": "VoxCPM2 voice cloning",
                 "chatterbox": "Chatterbox voice cloning",
+                "zonos": "ZONOS3-Mini voice cloning",
+                "dots": "dots.tts voice cloning",
                 "cast": "character voices for books (Gemma 4 12B)",
             }
             chosen = [c for c in COMPONENTS if c in self.components]
@@ -2922,8 +2982,8 @@ class Setup:
         spec = CLONE_MODELS[name]
         label = f"{spec['label']} environment"
         stamp_value = (
-            f"{' '.join(ENGINE_TORCH)} {' '.join(spec['packages'])} {self._device_stamp()} {self.plat} "
-            f"{lock_stamp(name)}"
+            f"{' '.join(ENGINE_TORCH)} {' '.join((*spec['packages'], *spec.get('no_deps', ())))} "
+            f"{self._device_stamp()} {self.plat} {lock_stamp(name)}"
         )
 
         def install(py: Path, extra: Sequence[str]) -> bool:
@@ -2942,6 +3002,12 @@ class Setup:
             )
             command += self._torch_args()
             self.must(command, f"Installing the {label}", cwd=self.runtime)
+            if spec.get("no_deps"):
+                self.must(
+                    self.uv("pip", "install", "--python", py, "--no-deps", *spec["no_deps"], *lock_args(name), *extra),
+                    f"Installing {spec['label']}",
+                    cwd=self.runtime,
+                )
             return True
 
         self._venv_step(label, self.clone_venv(name), ENGINE_PYTHON, stamp_value, install, self.runtime)
@@ -3781,7 +3847,10 @@ def remove_components(setup: Setup, value: str) -> int:
         )
         return 1
     if not (setup.components & set(SPEECH_MODELS)) - set(items):
-        say("Failed: at least one voice-cloning model (OmniVoice, VoxCPM2 or Chatterbox) has to stay installed.")
+        say(
+            "Failed: at least one voice-cloning model (OmniVoice, VoxCPM2, Chatterbox, ZONOS3-Mini or dots.tts) has to "
+            "stay installed."
+        )
         return 1
     labels = {
         "training": "Voice training",

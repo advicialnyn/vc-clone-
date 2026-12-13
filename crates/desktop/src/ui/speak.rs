@@ -1152,6 +1152,8 @@ fn model_help(id: &str) -> String {
         "omnivoice" => t("speak.model_omnivoice"),
         "voxcpm" => t("speak.model_voxcpm"),
         "chatterbox" => t("speak.model_chatterbox"),
+        "zonos" => t("speak.model_zonos"),
+        "dots" => t("speak.model_dots"),
         _ => String::new(),
     }
 }
@@ -1768,10 +1770,10 @@ pub(crate) fn demo_models(s: &mut AppState) {
         id: id.into(),
         name: name.into(),
         languages: langs.iter().map(|c| (*c).to_owned()).collect(),
-        design: id != "chatterbox",
+        design: matches!(id, "omnivoice" | "voxcpm"),
         marks: match id {
             "omnivoice" => ["laugh", "sigh", "oh", "ah", "hmm", "slow", "fast"].as_slice(),
-            "voxcpm" => &["whisper", "shout", "sad", "happy", "angry", "slow", "fast"],
+            "voxcpm" | "zonos" => &["whisper", "shout", "sad", "happy", "angry", "slow", "fast"],
             _ => &["slow", "fast"],
         }
         .iter()
@@ -1782,6 +1784,8 @@ pub(crate) fn demo_models(s: &mut AppState) {
         model("omnivoice", "OmniVoice", &["en", "uk", "de", "pl"]),
         model("voxcpm", "VoxCPM2", &["en", "de", "pl"]),
         model("chatterbox", "Chatterbox", &["en", "de", "pl"]),
+        model("zonos", "ZONOS3-Mini", &["en", "uk", "de", "pl"]),
+        model("dots", "dots.tts", &["en", "uk", "de", "pl"]),
     ];
 }
 
@@ -2072,7 +2076,7 @@ mod text_tests {
         let mut s = AppState::default();
         scene_language_uk(&mut s);
         demo_models(&mut s);
-        assert_eq!(model_ids(&s, "uk"), ["holos", "auto", "omnivoice", "voxcpm", "chatterbox"]);
+        assert_eq!(model_ids(&s, "uk"), ["holos", "auto", "omnivoice", "voxcpm", "chatterbox", "zonos", "dots"]);
         s.speak.exact_stress = true;
         pick_model(&mut s, "auto");
         assert!(!s.speak.exact_stress);

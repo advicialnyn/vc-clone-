@@ -92,6 +92,15 @@ def test_auto_keeps_omnivoice_but_takes_voxcpm2_where_it_speaks_more_clearly(tmp
     assert [b.name for b in backends.selectable()][-2:] == ["voxcpm", "chatterbox"]
 
 
+@pytest.mark.parametrize("name", ["zonos", "dots"])
+def test_a_machine_with_one_of_the_small_models_speaks_with_it(tmp_path, monkeypatch, name):
+    monkeypatch.setattr(backends.by_name("omnivoice"), "status", lambda: "missing")
+    monkeypatch.setattr(backends.by_name("omnivoice"), "available", lambda: False)
+    probe(install(tmp_path, name))
+    assert tts.speech_language({"language": "cs"})[1].name == name
+    assert [b.name for b in backends.selectable()] == [name]
+
+
 def test_omnivoice_calls_tagalog_by_its_own_code():
     from mimvox_engine.backends import omnivoice
 

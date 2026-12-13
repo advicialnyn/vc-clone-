@@ -139,8 +139,8 @@ pub struct SpeakArgs {
     /// ISO 639-1 code of the text (en, uk, de, ...); default: the voice's language.
     #[serde(default)]
     pub language: Option<String>,
-    /// Voice-cloning model: omnivoice, voxcpm or chatterbox when installed (see list_models); default: the engine's
-    /// choice.
+    /// Voice-cloning model: omnivoice, voxcpm, chatterbox, zonos or dots when installed (see list_models); default:
+    /// the engine's choice.
     #[serde(default)]
     pub model: Option<String>,
     /// Format of the saved file; default wav.
@@ -257,8 +257,8 @@ pub struct StartBookArgs {
     /// "best" (default) or "fast".
     #[serde(default)]
     pub quality: Option<Quality>,
-    /// Voice-cloning model: omnivoice, voxcpm or chatterbox when installed (see list_models); default: the engine's
-    /// choice.
+    /// Voice-cloning model: omnivoice, voxcpm, chatterbox, zonos or dots when installed (see list_models); default:
+    /// the engine's choice.
     #[serde(default)]
     pub model: Option<String>,
     /// Voice id or name that reads every male character's lines; voice then reads the narration. Needs the
@@ -744,8 +744,8 @@ pub struct RespeakArgs {
     /// Format of the saved audio; default wav.
     #[serde(default)]
     pub format: Option<AudioFormat>,
-    /// Voice-cloning model: omnivoice, voxcpm or chatterbox when installed (see list_models); default: the engine's
-    /// choice.
+    /// Voice-cloning model: omnivoice, voxcpm, chatterbox, zonos or dots when installed (see list_models); default:
+    /// the engine's choice.
     #[serde(default)]
     pub model: Option<String>,
     /// Seconds to wait for both steps (default 1800); after that the job goes on and wait_job follows it.

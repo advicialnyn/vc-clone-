@@ -1674,6 +1674,17 @@ def test_windows_rocm_stamps_carry_the_gfx_target(tmp_path, monkeypatch):
     assert all(" rocm gfx1200 windows " in stamp for stamp in seen)
 
 
+def test_dots_tts_is_installed_without_what_its_metadata_asks_for(tmp_path, monkeypatch):
+    s = make(tmp_path / "data")
+    commands = []
+    monkeypatch.setattr(s, "_venv_step", lambda label, venv, version, stamp, install, cwd: install(tmp_path / "py", []))
+    monkeypatch.setattr(s, "must", lambda command, *_a, **_kw: commands.append([str(part) for part in command]))
+    s.clone_env("dots")
+    first, second = commands
+    assert "--no-deps" not in first and not any(part.startswith("dots.tts") for part in first)
+    assert "--no-deps" in second and "dots.tts==0.3.1" in second
+
+
 def test_windows_rocm_without_a_gfx_target_says_it_installs_every_target(tmp_path, monkeypatch, capsys):
     s = make(tmp_path / "data", plat="windows")
     monkeypatch.setattr(s, "_choose_gpu", lambda: (setup.Gpu("rocm", vendor="amd"), False))

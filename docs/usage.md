@@ -33,7 +33,7 @@ see [architecture.md](architecture.md) and [performance.md](performance.md); for
   through MPS (validated on a MacBook Pro with M5 Pro). Without a supported GPU the app still runs on the CPU, but training a voice takes many
   hours and speech is generated several times slower than real time. Intel Macs are not supported.
 - Free disk space on the drive you install to: about **13 GB** for the speech engine and one voice model, about
-  **52 GB** for everything, plus 4 GB to spare. The setup screen shows the size of each part.
+  **62 GB** for everything, plus 4 GB to spare. The setup screen shows the size of each part.
 - A microphone, and an internet connection for the one-time setup. After setup the app works offline.
 
 ### Install the app
@@ -68,14 +68,14 @@ It removes only what Mimvox made in the data folder. A scripted `unins000.exe /V
 
 ### First launch: setup in the app
 
-The installer holds only the app (about 15-30 MB). The speech engine and the models you choose (13 to 52 GB) are
+The installer holds only the app (about 15-30 MB). The speech engine and the models you choose (13 to 62 GB) are
 installed by the app itself on the first start, in its window; there is no script to run and no terminal.
 
 ![The welcome screen and the engine status](screenshots/usage-onboarding.png)
 
 1. **Engine and device** says *Runtime missing*.
 2. **What to install.** Choose the parts you want; everything is ticked at first, **Only what is required** keeps
-   the speech engine and one voice-cloning model, **Everything** ticks all again. At least one of the three
+   the speech engine and one voice-cloning model, **Everything** ticks all again. At least one of the five
    voice-cloning models stays ticked; the languages Speak, Book and Edit offer are the ones the installed models speak:
 
    | Part | Size (about) | Gives you |
@@ -84,6 +84,8 @@ installed by the app itself on the first start, in its window; there is no scrip
    | OmniVoice | 3.3 GB | Voice cloning in about 60 languages, the fastest |
    | VoxCPM2 | 6.0 GB | Voice cloning in 30 languages, closest to your voice in other languages |
    | Chatterbox | 4.3 GB | Voice cloning in 23 languages, very close to your voice in English |
+   | ZONOS3-Mini | 3.7 GB | Voice cloning in 43 languages, as fast as OmniVoice; can whisper, shout and sound sad, happy or angry |
+   | dots.tts | 6.6 GB | Voice cloning in 21 languages, about 2 times slower than OmniVoice |
    | Voice training | 12 GB | Voice > Train; voice match for trained voices; Edit's Convert voice (Applio/RVC) |
    | Translation | 2.5 GB | Edit's Translate & dub (NLLB-200 600M) |
    | Better translation | 2.7 GB | fewer mistranslations (NLLB-200 1.3B); installed only with an NVIDIA, AMD or Intel GPU |
@@ -150,7 +152,7 @@ options (all of them: `./setup.sh --help`):
 | `--quick-check` | Verify an existing install, download nothing. |
 | `--move-to DIR` | Move an existing install to `DIR` (see below). |
 | `--better-translation no` | Leave out the better translation model (NLLB-200 1.3B); `yes` adds it also without a GPU. |
-| `--components LIST` | Install exactly these parts (`speech`, at least one voice-cloning model of `omnivoice,voxcpm,chatterbox`, and any of `training,translation,better_translation,native_accent,music_removal,better_noise_removal,ukrainian`); later runs keep the same set. |
+| `--components LIST` | Install exactly these parts (`speech`, at least one voice-cloning model of `omnivoice,voxcpm,chatterbox,zonos,dots`, and any of `training,translation,better_translation,native_accent,music_removal,better_noise_removal,ukrainian`); later runs keep the same set. |
 | `--add LIST` | Add parts to an existing install. |
 | `--remove LIST` | Delete these optional parts from an existing install (speech and the last voice-cloning model cannot be removed). |
 | `--skip-toolchain` | Install no toolchains or system packages (the app's own setup runs this way, with `--gui`). |
@@ -360,8 +362,8 @@ OpenAI-compatible speech server, or an AI assistant.
    ```
 
 - **Parts.** `MIMVOX_COMPONENTS` in `compose.yaml` lists what to install, separated by commas: `omnivoice`, `voxcpm`,
-  `chatterbox`, `training`, `translation`, `better_translation`, `native_accent`, `music_removal`,
-  `better_noise_removal`, `ukrainian`, `cast` (Character voices). Their sizes are in
+  `chatterbox`, `zonos`, `dots`, `training`, `translation`, `better_translation`, `native_accent`,
+  `music_removal`, `better_noise_removal`, `ukrainian`, `cast` (Character voices). Their sizes are in
   [Install and first start](#1-install-and-first-start). Change the line and run `docker compose up -d` again.
 - **Network.** The port is open to this computer only. For your local network, change `"127.0.0.1:8765:8765"` to
   `"8765:8765"`.
@@ -825,7 +827,7 @@ typed is still there after a restart.
 | Control | What it does |
 | --- | --- |
 | **Language** | The language the text is written in. Any of the about 60 languages; the common ones are listed first and you can search. It defaults to the language the voice was recorded in, and the choice is remembered per voice. |
-| **Model** | Shown when two or more voice-cloning models are installed (**Settings** > **Modules**). **Auto** is the first installed model that speaks the language (OmniVoice, then VoxCPM2, then Chatterbox; for Hebrew, Khmer, Lao and Burmese VoxCPM2 comes first, as it speaks them more clearly); VoxCPM2 often stays closer to your voice in another language and Chatterbox in English, but they take longer (VoxCPM2 about 7 times, Chatterbox about 3 times) and the first sentence waits 10-20 s while the model loads. With a model picked, the language list shows only its languages. Book and Edit (Translate & dub, Re-speak) use the same choice; in Edit a model that does not speak the language falls back to Auto. |
+| **Model** | Shown when two or more voice-cloning models are installed (**Settings** > **Modules**). **Auto** is the first installed model that speaks the language (OmniVoice, then VoxCPM2, Chatterbox, ZONOS3-Mini and dots.tts; for Hebrew, Khmer, Lao and Burmese VoxCPM2 comes first, as it speaks them more clearly); VoxCPM2 often stays closer to your voice in another language and Chatterbox in English, but they take longer (VoxCPM2 about 7 times, Chatterbox about 3 times). ZONOS3-Mini is as fast as OmniVoice, dots.tts about 2 times slower. With any of these four the first sentence waits 10-20 s while the model loads. With a model picked, the language list shows only its languages. Book and Edit (Translate & dub, Re-speak) use the same choice; in Edit a model that does not speak the language falls back to Auto. |
 | **Speed** | 0.8x (*Slower*) to 1.3x (*Faster*), default 1.00x. Relative to the pace of the reference clip. |
 | **Expressiveness** | *Steady* to *Lively*, default 0.80. Lower is flatter and steadier, higher varies phrasing and pauses more. |
 | **Voice match** | *Natural* to *Closest to me*, default 1.00. How strongly the trained timbre model pulls the sound towards your recordings. Applies only to a trained voice. In a language the voice was not recorded in it is capped at 0.3 so the words stay clear. |
@@ -844,7 +846,7 @@ guide to marks, word stress and phonemes. The words are always English, whatever
 | Mark | What it does | Models |
 | --- | --- | --- |
 | `[laugh]` `[sigh]` `[oh]` `[ah]` `[hmm]` | A sound in that place: a laugh, a sigh, a surprised "oh" or "ah", a displeased "hmm". | OmniVoice |
-| `[whisper]` `[shout]` `[sad]` `[happy]` `[angry]` | Reads from the mark to the end of its sentence in that style. | VoxCPM2 |
+| `[whisper]` `[shout]` `[sad]` `[happy]` `[angry]` | Reads from the mark to the end of its sentence in that style. | VoxCPM2, ZONOS3-Mini |
 | `[slow]` `[fast]` | Reads from the mark to the end of its sentence slower or faster. | All |
 
 For example: `Well [laugh] that went better than I thought. [whisper] Don't tell anyone yet.`
@@ -1457,7 +1459,7 @@ Everything the app makes lives in one folder (the one you chose during setup; se
   api/token, api/uploads/        the local API's token and the files sent to it (uploads go after 24 hours)
   books/                         each audiobook's progress, so it can be paused and resumed
   engine.lock                    held while an engine runs, so the app and mimvox-server never share the folder
-  runtime/, runtime.toml         the installed engine and models (13 to 52 GB)
+  runtime/, runtime.toml         the installed engine and models (13 to 62 GB)
 ```
 
 The id of a voice folder is made from its name: lower case, with letters of other scripts transliterated (for example

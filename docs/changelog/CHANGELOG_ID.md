@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+* **Dua model kloning suara lagi:** ZONOS3-Mini (3,7 GB, 43 bahasa) secepat OmniVoice dan mengikuti `[whisper]`,
+  `[shout]`, `[sad]`, `[happy]`, dan `[angry]`. dots.tts (6,6 GB, 21 bahasa) sekitar 2 kali lebih lambat. Keduanya
+  berjalan di kartu grafis dan di prosesor. Pasang di **Pengaturan** > **Modul**.
 * **Mimvox di Docker:** image `ghcr.io/tarpetos/mimvox` menjalankan API lokal dan server MCP tanpa jendela, di kartu
   NVIDIA atau prosesor, dengan model di dalam volume.
 * **Tab langsung berganti:** perpindahan antara Suara, Bicara, Sunting, dan Desain tidak lagi memakai efek pudar, yang

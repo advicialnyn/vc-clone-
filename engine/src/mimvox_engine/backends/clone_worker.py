@@ -1,5 +1,5 @@
-"""Shared by the voice-cloning workers (VoxCPM2, Chatterbox). Standalone: they load it by path in their own
-interpreters, so it imports nothing from ``mimvox_engine``.
+"""Shared by the voice-cloning workers (VoxCPM2, Chatterbox, ZONOS3-Mini, dots.tts). Standalone: they load it by path in
+their own interpreters, so it imports nothing from ``mimvox_engine``.
 
 Ops (wire format: ``worker_kit.py``):
   load     {}                                                  -> {"load_s","device","vram_gb"}
