@@ -4,6 +4,10 @@
 
 * **Installation sur openSUSE et les autres systèmes Linux qui rangent les certificats ailleurs qu'Ubuntu :** l'AppImage
   télécharge les modèles ; avant, chaque téléchargement échouait avec `FileNotFoundError`.
+* **L'API locale et MCP de nouveau à jour avec l'application :** les erreurs donnent leur `reason` (comme `loading` ou
+  `path.denied`), la description de l'API sur `/docs` couvre les cartes graphiques AMD et Intel, tous les composants et
+  les réglages avec lesquels la lecture d'un livre continue, et les assistants IA connaissent toutes les méthodes du
+  moteur.
 
 ## 0.11.0
 

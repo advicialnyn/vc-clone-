@@ -1656,7 +1656,7 @@ only shows it.
   without speech needs no search) answers at once with `job: null` and the summary, and `book.start` of them uses it;
   otherwise only the chapters with a line never searched are read, and the summary covers all asked (characters summed
   over the searches).
-- `book.cast_status {"chapters":[{"title","text"}],"language","cast"}` -> `{"searched":[bool, ...]}`: one per chapter
+- `book.cast_status {"chapters":[{"title","text"}],"language","cast"}` -> `{"searched":[bool, ...],"speech":[bool, ...]}`: one per chapter
   given, whether it needs no new search.
 - Summary: `{"mode","narrator":{"first_person","name"},"characters":[{"name","gender":"m|f","lines"}],"lines":{"men",
   "women","narrator"},"voices":{"narrator","men","women"}}`: the first 30 characters by lines; `voices` are OmniVoice
@@ -2280,7 +2280,7 @@ mimvox serve [the same arguments]
 | `GET /openapi.json` | OpenAPI 3.1 description of every endpoint above, each `/rpc` method (its `params` and result) and each `/events` event, built from `crates/api/openapi/methods.json` (a unit test keeps it equal to the engine's methods and to this document); `info.version` is the API crate's version |
 | `GET /docs` | interactive reference with try-it (Scalar API Reference, bundled, offline; its assets `/docs/scalar.js`, `/docs/init.js` and the icons `/docs/icon.png`, `/docs/icon-32.png`, `/docs/icon-64.png`: `tools/release/icons/api_{256,32,64}`), served with a CSP that allows only this origin. The bearer token is pasted on the page; try-it requests go through the usual checks. `/docs`, its assets and `/openapi.json` need no token (no data in them) but, without a token configured, keep the `Host`/`Origin`/`Sec-Fetch-Site` rules |
 
-Errors keep the engine's body `{"code","message"}` (`/v1/*`: OpenAI's `{"error":{"message","type","code"}}`) with the
+Errors keep the engine's body `{"code","message","reason"?,"detail"?}` (`/v1/*`: OpenAI's `{"error":{"message","type","code"}}`) with the
 status: `bad_request` 400, `not_found` 404, `busy` 409, `not_ready` 503, `no_memory` 503, every other engine code 500; the server's own
 `unauthorized` 401, `forbidden` 403, `too_large` 413, `timeout` 504. A request whose engine exits before it answers is `internal` 500.
 
@@ -2323,13 +2323,15 @@ mimvox mcp [the same arguments]
 | --- | --- | --- |
 | `engine_call` | `method`, `params`? | `POST /rpc`: any engine method, the result as is (full coverage of this document) |
 | `list_voices` | | `voices.list` |
-| `speak` | `text`, `voice`?, `language`?, `format`?, `speed`?, `include_audio`?, `timeout_s`? | `tts.generate` in the voice (id or name, case-insensitive; default the first voice), `language` defaulting to the voice's; waits for `tts.done` (600 s by default, then answers `running` with the job); returns the path, a `mimvox://file/` link and, up to 4 MB, the audio as MCP audio content. The result stays in `outputs`. Cancelling the call cancels the job |
+| `list_models` | | `hello`'s `speech_models` |
+| `speak` | `text`, `voice`?, `language`?, `model`?, `format`?, `speed`?, `include_audio`?, `timeout_s`? | `tts.generate` in the voice (id or name, case-insensitive; default the first voice), `language` defaulting to the voice's; waits for `tts.done` (600 s by default, then answers `running` with the job); returns the path, a `mimvox://file/` link and, up to 4 MB, the audio as MCP audio content. The result stays in `outputs`. Cancelling the call cancels the job |
 | `design_voice` | `text`, `language`, `model`?, `description`?, `exact_stress`?, `loudness`?, `include_audio`? | `voices.design`; returns the take id, path, a `mimvox://file/` link and, up to 4 MB, the audio. Cancelling the call sends `voices.design_cancel` |
 | `list_design_takes` | | `voices.design_takes` |
 | `keep_design_take` | `take`, `name` | `voices.import` of the take's `reference` in its language |
 | `delete_design_take` | `take` or `all` | `voices.design_delete` |
 | `import_text` | `path`, `language`?, `include_text`? | `text.import`; chapter texts are left out unless `include_text` |
-| `start_book` | `path` or `chapters`, `chapter_indexes`?, `title`?, `voice`?, `language`?, `format`?, `m4b`?, `read_titles`?, `speed`?, `expressiveness`?, `quality`? | `text.import` of `path` (or the given chapters), then `book.start`; answers its `id` and `job` |
+| `find_speakers` | `path` or `chapters`, `chapter_indexes`?, `language`?, `cast`?, `again`?, `timeout_s`? | `text.import` of `path` (or the given chapters), then `book.cast`; waits for `book.cast_done` (1800 s) and returns it. Cancelling sends `book.cast_cancel` |
+| `start_book` | `path` or `chapters`, `chapter_indexes`?, `title`?, `voice`?, `men_voice`?, `women_voice`?, `cast`?, `language`?, `model`?, `format`?, `m4b`?, `read_titles`?, `speed`?, `expressiveness`?, `quality`? | `text.import` of `path` (or the given chapters), then `book.start`; answers its `id` and `job` |
 | `book_status` | `id`? | `book.get` (without the texts), or `book.list` without `id` |
 | `pause_book` / `resume_book` | `id` | `book.pause` / `book.resume` |
 | `job_status` | `job` | the job's latest known state: `running`, `done`, `paused`, `error` (or `unknown`), its last progress data and its end data |
@@ -2357,7 +2359,7 @@ mimvox mcp [the same arguments]
   `video.progress`, `voices.media.progress`), or the chunk count out of `segments` (`tts.chunk`), with the event name
   and stage as the message. Values only increase.
 - **Errors** are tool results with `isError`: the text `<code>: <message>` and `structuredContent`
-  `{"error":{"code","message","http_status"}}`, the code being the engine's (`bad_request`, `not_found`, `busy`, ...),
+  `{"error":{"code","message","http_status","reason"?,"detail"?}}`, the code being the engine's (`bad_request`, `not_found`, `busy`, ...),
   the API's (`unauthorized` with how to give the token, `forbidden`, `too_large`, `timeout`) or the client's own:
   `unreachable` ("turn on the API in Mimvox Settings, or run `mimvox serve`"), `timeout`, `exists` (`download_file`
   would replace a file). A job that ended with an error makes the tool that waited for it answer that error.

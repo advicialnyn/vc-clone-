@@ -4,6 +4,9 @@
 
 * **Einrichtung unter openSUSE und anderen Linux-Systemen, die Zertifikate woanders als Ubuntu ablegen:** das AppImage
   lädt die Modelle herunter; vorher brach jeder Download mit `FileNotFoundError` ab.
+* **Lokale API und MCP wieder auf dem Stand der App:** Fehler nennen ihren `reason` (etwa `loading` oder `path.denied`),
+  die Beschreibung der API unter `/docs` enthält AMD- und Intel-Grafikkarten, alle Komponenten und die Einstellungen,
+  mit denen ein Buch weitergelesen wird, und KI-Assistenten erfahren von jeder Methode der Engine.
 
 ## 0.11.0
 

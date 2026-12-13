@@ -3,6 +3,7 @@
 ## Unreleased
 
 * **openSUSE など、証明書の場所が Ubuntu と異なる Linux でのセットアップ:** AppImage でモデルをダウンロードできるようになりました。以前はどのダウンロードも `FileNotFoundError` で失敗していました。
+* **ローカル API と MCP がアプリに追いつきました:** エラーに `reason`（`loading` や `path.denied` など）が含まれるようになり、`/docs` の API の説明は AMD と Intel のグラフィックカード、すべてのコンポーネント、本の続きを読む際の設定に対応し、AI アシスタントはエンジンのすべてのメソッドを把握できます。
 
 ## 0.11.0
 

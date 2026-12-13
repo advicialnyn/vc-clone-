@@ -4,6 +4,9 @@
 
 * **Penyiapan di openSUSE dan sistem Linux lain yang menyimpan sertifikat di tempat yang berbeda dari Ubuntu:** AppImage
   mengunduh model; sebelumnya setiap unduhan gagal dengan `FileNotFoundError`.
+* **API lokal dan MCP kembali setara dengan aplikasi:** kesalahan menyertakan `reason` (misalnya `loading` atau
+  `path.denied`), deskripsi API di `/docs` mencakup kartu grafis AMD dan Intel, semua komponen, serta pengaturan yang
+  dipakai untuk melanjutkan pembacaan buku, dan asisten AI mengetahui setiap metode mesin.
 
 ## 0.11.0
 

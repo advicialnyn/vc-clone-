@@ -4,6 +4,9 @@
 
 * **Setup on openSUSE and other Linux systems that keep certificates elsewhere than Ubuntu:** the AppImage downloads the
   models; before, each download failed with `FileNotFoundError`.
+* **Local API and MCP caught up with the app:** errors give their `reason` (such as `loading` or `path.denied`), the
+  API's description at `/docs` covers AMD and Intel graphics cards, every component and the settings a book reads on
+  with, and AI assistants are told about every engine method.
 
 ## 0.11.0
 

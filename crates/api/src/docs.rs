@@ -253,7 +253,7 @@ pub fn spec() -> Value {
                 "reason": {
                     "type": "string",
                     "description": "The cause as a word, where a client acts on it",
-                    "examples": ["loading", "paused", "generation", "book", "cast", "design"],
+                    "examples": ["loading", "paused", "generation", "book", "cast", "design", "path.denied", "path.no_folder"],
                 },
                 "detail": { "type": "string", "description": "Technical text: the exception, path or tool output" },
             },
@@ -270,6 +270,7 @@ pub fn spec() -> Value {
                     "message": { "type": "string" },
                     "type": { "type": "string", "enum": ["invalid_request_error", "server_error"] },
                     "code": { "type": "string" },
+                    "reason": { "type": "string" },
                     "detail": { "type": "string" },
                 },
             } },
@@ -490,7 +491,7 @@ const INFO: &str = "Mimvox clones a voice and speaks text with it, on this compu
 **Token.** Send `Authorization: Bearer <token>` (the Authentication box on this page). On 127.0.0.1 it is optional \
 unless the API requires it; on the local network it is always required. Without a token only local programs get in, \
 never web pages (403).\n\n\
-**Errors** are `{\"code\",\"message\"}` (`/v1/*`: OpenAI's `{\"error\":{...}}`): bad_request 400, unauthorized 401, \
+**Errors** are `{\"code\",\"message\"}`, with `reason` and `detail` where the engine gives them (`/v1/*`: OpenAI's `{\"error\":{...}}`): bad_request 400, unauthorized 401, \
 forbidden 403, not_found 404, busy 409, too_large 413, not_ready and no_memory 503, timeout 504, any other code 500.\n\n\
 **Use.** Speech made with the OmniVoice weights (CC BY-NC 4.0) is for non-commercial use only, and only your own \
 voice or one whose owner gave explicit permission may be cloned.";
@@ -517,13 +518,16 @@ mod tests {
         }
     }
 
-    /// The engine's registry: every `@method("...")`, and `shutdown`, which server.py answers itself.
-    fn engine_methods() -> BTreeSet<String> {
+    fn engine_sources() -> Vec<String> {
         let mut files = Vec::new();
         python_files(&repo().join("engine/src/mimvox_engine"), &mut files);
+        files.iter().map(|f| std::fs::read_to_string(f).unwrap()).collect()
+    }
+
+    /// The engine's registry: every `@method("...")`, and `shutdown`, which server.py answers itself.
+    fn engine_methods() -> BTreeSet<String> {
         let mut names = BTreeSet::new();
-        for f in files {
-            let text = std::fs::read_to_string(&f).unwrap();
+        for text in engine_sources() {
             for rest in text.split("@method(\"").skip(1) {
                 names.insert(rest.split('"').next().unwrap().to_string());
             }
@@ -572,6 +576,50 @@ mod tests {
                 assert!(set.contains(&e.as_str().unwrap().to_string()), "{} emits {e}, which has no entry", m["name"]);
             }
         }
+    }
+
+    #[test]
+    fn every_event_of_the_engine_is_listed() {
+        let contract = std::fs::read_to_string(repo().join("contract/engine-protocol.md")).unwrap();
+        let section = contract.split("### Events that are not tied to a request").nth(1).unwrap();
+        let rows =
+            section.split("\n#").next().unwrap().lines().filter_map(|l| l.strip_prefix("| `")?.split('`').next());
+        let mut sent: BTreeSet<String> = rows.map(str::to_string).collect();
+        assert!(sent.contains("failed"), "the contract's table of events was not found: {sent:?}");
+        for text in engine_sources() {
+            for rest in text.split("emit(").skip(1) {
+                let name = rest.trim_start().strip_prefix('"').and_then(|r| r.split('"').next());
+                sent.extend(name.filter(|n| n.starts_with(|c: char| c.is_ascii_lowercase())).map(str::to_string));
+            }
+        }
+        assert!(sent.contains("tts.chunk"), "the engine's events were not found: {sent:?}");
+        let listed: BTreeSet<String> = names("events").into_iter().collect();
+        let missing: Vec<_> = sent.difference(&listed).collect();
+        assert!(missing.is_empty(), "openapi/methods.json: missing events {missing:?}");
+    }
+
+    /// The strings of a `NAME = ("a", "b")` in a module of the engine.
+    fn engine_tuple(module: &str, name: &str) -> Vec<String> {
+        let text = std::fs::read_to_string(repo().join("engine/src/mimvox_engine").join(module)).unwrap();
+        let start = format!("\n{name} = (");
+        let body = text.split(&start).nth(1).unwrap_or_else(|| panic!("{module} has no {name}"));
+        body.split(')').next().unwrap().split('"').skip(1).step_by(2).map(str::to_string).collect()
+    }
+
+    #[test]
+    fn hello_lists_every_component_and_graphics_card() {
+        let table = table();
+        let method = |name: &str| table["methods"].as_array().unwrap().iter().find(|m| m["name"] == name).unwrap();
+        let hello = &method("hello")["result"]["properties"];
+        let device = &hello["device"]["properties"];
+        let optional = engine_tuple("components.py", "OPTIONAL");
+        assert_eq!(hello["components_off"]["items"]["enum"], json!(optional));
+        assert_eq!(method("components.set")["params"]["properties"]["id"]["enum"], json!(optional));
+        let installed: Vec<String> = std::iter::once("speech".to_string()).chain(optional).collect();
+        assert_eq!(hello["components"]["items"]["enum"], json!(installed));
+        let backends: Vec<String> =
+            engine_tuple("config.py", "GPU_BACKENDS").into_iter().chain(["mps".into(), "cpu".into()]).collect();
+        assert_eq!(device["backend"]["enum"], json!(backends));
     }
 
     fn refs<'a>(v: &'a Value, out: &mut Vec<&'a str>) {

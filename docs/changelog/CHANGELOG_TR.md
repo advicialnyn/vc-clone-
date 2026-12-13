@@ -4,6 +4,9 @@
 
 * **openSUSE ve sertifikaları Ubuntu'dan farklı yerde tutan diğer Linux sistemlerinde kurulum:** AppImage modelleri
   indirir; önceden her indirme `FileNotFoundError` ile başarısız oluyordu.
+* **Yerel API ve MCP yeniden uygulamayla aynı düzeyde:** hatalar `reason` değerini bildirir (örneğin `loading` veya
+  `path.denied`), API'nin `/docs` adresindeki açıklaması AMD ve Intel ekran kartlarını, tüm bileşenleri ve bir kitabın
+  okunmaya devam ettiği ayarları kapsar, yapay zekâ asistanları da motorun her yöntemini bilir.
 
 ## 0.11.0
 

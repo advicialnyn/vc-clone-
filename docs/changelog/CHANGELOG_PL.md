@@ -4,6 +4,9 @@
 
 * **Instalacja w openSUSE i innych systemach Linux, które trzymają certyfikaty gdzie indziej niż Ubuntu:** AppImage
   pobiera modele; wcześniej każde pobieranie kończyło się błędem `FileNotFoundError`.
+* **Lokalne API i MCP znów nadążają za aplikacją:** błędy podają swój `reason` (na przykład `loading` lub
+  `path.denied`), opis API pod `/docs` obejmuje karty graficzne AMD i Intel, wszystkie komponenty oraz ustawienia, z
+  którymi książka jest czytana dalej, a asystenci AI znają każdą metodę silnika.
 
 ## 0.11.0
 

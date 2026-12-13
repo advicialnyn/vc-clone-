@@ -56,17 +56,18 @@ download_file results. Only clone the user's own voice or one whose owner gave e
 weights are CC BY-NC 4.0, so generated speech is for non-commercial use only.";
 
 const ENGINE_CALL: &str = "Call any Mimvox engine method through the API's /rpc and return its result as is. Covers \
-everything the app can do. Method families: hello, components.set; voices.* (list, create, rename, delete, import, \
-export, warm, reference_candidates, set_reference, add_reference, remove_reference, reference_from_media, \
-media_cancel, clear_media, design, design_cancel, design_takes, design_delete); media.combine; video.export, \
-video.cancel, subtitles.export; presets.list; text.analyze, text.import, text.stress; recording.check; dataset.add, dataset.remove, \
-dataset.summary, dataset.clean; train.start, train.pause, train.resume, train.cancel; tts.generate, tts.cancel, tts.languages; \
-outputs.list, outputs.play, outputs.delete; formats.list, audio.export; book.start, book.resume, book.pause, \
-book.cancel, book.list, book.get, book.delete, book.reread, book.play; redub.probe, redub.prepare, redub.transcribe, \
-redub.dub, redub.render (modes convert, respeak, subtitles), redub.cancel; shutdown. Parameters and results are \
-documented in contract/engine-protocol.md of the Mimvox repository. Methods that answer {job} run in the background: \
-follow them with wait_job or job_status. Errors carry the engine's code (bad_request, not_found, busy, not_ready, \
-paused, cancelled, no_memory, internal).";
+everything the app can do. Method families: hello, components.set, engine.language; voices.* (list, create, rename, \
+delete, import, export, warm, reference_candidates, set_reference, add_reference, remove_reference, \
+reference_from_media, media_cancel, clear_media, design, design_cancel, design_takes, design_delete); media.combine; \
+video.export, video.cancel, subtitles.export; presets.list; text.analyze, text.import, text.language, text.stress; \
+recording.check, recording.live; dataset.add, dataset.remove, dataset.summary, dataset.clean; train.start, train.pause, \
+train.resume, train.cancel; tts.generate, tts.cancel, tts.languages; outputs.list, outputs.play, outputs.delete; \
+formats.list, audio.export; book.cast, book.cast_status, book.cast_cancel, book.start, book.add, book.settings (the \
+voices and options a book reads on with), book.resume, book.pause, book.cancel, book.list, book.get, book.delete, \
+book.reread, book.play; redub.probe, redub.prepare, redub.transcribe, redub.dub, redub.render (modes convert, respeak, \
+subtitles), redub.cancel; shutdown. Parameters and results are in the API's own description: GET /openapi.json, or \
+/docs in a browser. Methods that answer {job} run in the background: follow them with wait_job or job_status. Errors \
+carry the engine's code (bad_request, not_found, busy, not_ready, paused, cancelled, no_memory, internal).";
 
 #[derive(Clone, Copy, Debug, Deserialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
@@ -1210,9 +1211,7 @@ impl Mimvox {
         };
         let result = st.result.clone().unwrap_or(Value::Null);
         if st.state != State::Done {
-            let code = result["code"].as_str().unwrap_or("internal");
-            let message = result["message"].as_str().unwrap_or("the job failed");
-            return Err(ApiError::new(code, message));
+            return Err(ApiError::of_job(&result));
         }
         let path = result["path"].as_str().unwrap_or_default().to_string();
         let summary = json!({
@@ -1326,8 +1325,7 @@ impl Mimvox {
             Waited::Ended(st) => {
                 let result = st.result.unwrap_or(Value::Null);
                 if st.state != State::Done {
-                    let code = result["code"].as_str().unwrap_or("internal");
-                    return Err(ApiError::new(code, result["message"].as_str().unwrap_or("the job failed")));
+                    return Err(ApiError::of_job(&result));
                 }
                 Ran::Done(result)
             }
@@ -2355,11 +2353,7 @@ impl Mimvox {
         let timeout = timeout_of(args.timeout_s, WAIT_TIMEOUT_S);
         Ok(match self.wait(&args.job, timeout, progress.as_mut(), None, &cancel).await {
             Waited::Ended(st) if st.state == State::Error => {
-                let r = st.result.clone().unwrap_or(Value::Null);
-                let e = ApiError::new(
-                    r["code"].as_str().unwrap_or("internal"),
-                    r["message"].as_str().unwrap_or("the job failed"),
-                );
+                let e = ApiError::of_job(st.result.as_ref().unwrap_or(&Value::Null));
                 let mut res = fail(&e);
                 res.structured_content = Some(json!({ "error": e.to_json(), "job": st }));
                 res
@@ -2708,6 +2702,21 @@ mod tests {
         }
         assert_eq!(path_of_uri("mimvox://file/%zz"), None);
         assert_eq!(path_of_uri("file:///x"), None);
+    }
+
+    #[test]
+    fn engine_call_names_every_method() {
+        let table = concat!(env!("CARGO_MANIFEST_DIR"), "/../api/openapi/methods.json");
+        let table: Value = serde_json::from_str(&std::fs::read_to_string(table).unwrap()).unwrap();
+        let words: Vec<&str> = ENGINE_CALL.split([' ', ',', ';', '(', ')']).map(|w| w.trim_end_matches('.')).collect();
+        let missing: Vec<&str> = table["methods"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|m| m["name"].as_str())
+            .filter(|name| !words.contains(name) && !name.strip_prefix("voices.").is_some_and(|n| words.contains(&n)))
+            .collect();
+        assert!(missing.is_empty(), "ENGINE_CALL does not name {missing:?}");
     }
 
     #[test]

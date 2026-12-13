@@ -17,19 +17,34 @@ const EVENTS_READ_TIMEOUT: Duration = Duration::from_secs(60);
 pub struct ApiError {
     pub code: String,
     pub message: String,
+    pub reason: Option<String>,
     pub detail: Option<String>,
     pub status: Option<u16>,
 }
 
 impl ApiError {
     pub fn new(code: &str, message: impl Into<String>) -> Self {
-        Self { code: code.to_string(), message: message.into(), detail: None, status: None }
+        Self { code: code.to_string(), message: message.into(), reason: None, detail: None, status: None }
+    }
+
+    /// The error a job's `*.error` event carries.
+    pub fn of_job(data: &Value) -> Self {
+        let text = |key: &str| data[key].as_str().map(str::to_string);
+        Self {
+            code: text("code").unwrap_or_else(|| "internal".into()),
+            message: text("message").unwrap_or_else(|| "the job failed".into()),
+            reason: text("reason"),
+            detail: text("detail"),
+            status: None,
+        }
     }
 
     pub fn to_json(&self) -> Value {
         let mut out = json!({ "code": self.code, "message": self.message, "http_status": self.status });
-        if let Some(detail) = &self.detail {
-            out["detail"] = detail.as_str().into();
+        for (key, value) in [("reason", &self.reason), ("detail", &self.detail)] {
+            if let Some(value) = value {
+                out[key] = value.as_str().into();
+            }
         }
         out
     }
@@ -138,8 +153,8 @@ impl Api {
             }
             _ => {}
         }
-        let detail = inner["detail"].as_str().map(str::to_string);
-        ApiError { code, message, detail, status: Some(status.as_u16()) }
+        let text = |key: &str| inner[key].as_str().map(str::to_string);
+        ApiError { code, message, reason: text("reason"), detail: text("detail"), status: Some(status.as_u16()) }
     }
 
     /// `POST /rpc`: the engine's result as is.
@@ -204,5 +219,11 @@ mod tests {
         let e = api.status_error(StatusCode::UNAUTHORIZED, "");
         assert_eq!(e.code, "unauthorized");
         assert!(e.message.contains("MIMVOX_API_TOKEN"), "{}", e.message);
+        let body = r#"{"code":"not_ready","message":"Loading.","reason":"loading","detail":"x"}"#;
+        let e = api.status_error(StatusCode::SERVICE_UNAVAILABLE, body).to_json();
+        assert_eq!((&e["reason"], &e["detail"]), (&json!("loading"), &json!("x")));
+        let e =
+            ApiError::of_job(&json!({ "code": "bad_request", "message": "No.", "reason": "path.denied" })).to_json();
+        assert_eq!((&e["code"], &e["reason"]), (&json!("bad_request"), &json!("path.denied")));
     }
 }

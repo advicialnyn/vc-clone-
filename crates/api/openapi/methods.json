@@ -288,6 +288,13 @@
             "items": {
               "type": "boolean"
             }
+          },
+          "speech": {
+            "type": "array",
+            "description": "Whether each chapter has speech at all",
+            "items": {
+              "type": "boolean"
+            }
           }
         }
       }
@@ -391,6 +398,29 @@
           "voice_id": {
             "type": "string",
             "description": "Voice that reads the book"
+          },
+          "voices": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Voices of the men's and the women's lines; null: the narrator",
+            "properties": {
+              "men": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Voice id"
+              },
+              "women": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Voice id"
+              }
+            }
           },
           "status": {
             "type": "string",
@@ -533,7 +563,124 @@
           },
           "settings": {
             "type": "object",
-            "description": "The voice and output settings the book was started with"
+            "description": "The settings the book is read with, as in book.start",
+            "properties": {
+              "voice_id": {
+                "type": "string",
+                "description": "Voice that reads the book"
+              },
+              "language": {
+                "type": "string",
+                "description": "Language code of the text"
+              },
+              "exact_stress": {
+                "type": "boolean",
+                "description": "false speaks Ukrainian with OmniVoice even when HolosTTS is installed"
+              },
+              "model": {
+                "type": "string",
+                "description": "Voice-cloning model: auto (OmniVoice, or an installed model for a language OmniVoice does not speak), or the id of an installed one in hello speech_models (omnivoice, voxcpm, chatterbox)"
+              },
+              "expressiveness": {
+                "type": "number",
+                "description": "Sampling freedom (0.1-1.5)",
+                "minimum": 0.1,
+                "maximum": 1.5
+              },
+              "voice_match": {
+                "type": "number",
+                "description": "RVC index rate (0-1); 0 skips RVC",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "speed": {
+                "type": "number",
+                "description": "Speaking speed (0.8-1.3), clamped",
+                "minimum": 0.8,
+                "maximum": 1.3
+              },
+              "quality": {
+                "type": "string",
+                "description": "best (32 decoding steps) or fast (16 steps)",
+                "enum": [
+                  "best",
+                  "fast"
+                ]
+              },
+              "accent": {
+                "type": "string",
+                "description": "own (the voice's reference) or native-us (a native US speaker, converted to the voice's timbre); applies to English speech",
+                "enum": [
+                  "own",
+                  "native-us"
+                ]
+              },
+              "native_voice": {
+                "type": "string",
+                "description": "Native speaker for native-us: auto picks by pitch",
+                "enum": [
+                  "auto",
+                  "male",
+                  "female"
+                ]
+              },
+              "output_format": {
+                "type": "string",
+                "description": "Format of the saved result",
+                "enum": [
+                  "wav",
+                  "mp3",
+                  "flac",
+                  "ogg",
+                  "opus",
+                  "m4a",
+                  "aiff"
+                ]
+              },
+              "m4b": {
+                "type": "boolean",
+                "description": "Also make one M4B audiobook with chapter marks"
+              },
+              "read_titles": {
+                "type": "boolean",
+                "description": "Read each chapter title aloud first"
+              },
+              "voices": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "Voices of the men's and the women's lines; null: the narrator",
+                "properties": {
+                  "men": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Voice id"
+                  },
+                  "women": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Voice id"
+                  }
+                }
+              },
+              "cast": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "fast",
+                  "careful",
+                  null
+                ],
+                "description": "How the speakers are found; null when one voice reads everything"
+              }
+            }
           },
           "chapter_list": {
             "type": "array",
@@ -665,6 +812,29 @@
                 "voice_id": {
                   "type": "string",
                   "description": "Voice that reads the book"
+                },
+                "voices": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "description": "Voices of the men's and the women's lines; null: the narrator",
+                  "properties": {
+                    "men": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Voice id"
+                    },
+                    "women": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Voice id"
+                    }
+                  }
                 },
                 "status": {
                   "type": "string",
@@ -887,7 +1057,7 @@
     {
       "name": "book.reread",
       "summary": "Mark book chapters to be read again",
-      "description": "Drops the listed chapters' files, timing, progress and the M4B so book.resume reads them again, optionally with another voice. not_found for a voice without a reference, busy while it is read or reread.",
+      "description": "Drops the listed chapters' files, timing, progress and the M4B so book.resume reads them again, optionally with other settings. not_found for a voice without a reference, busy while it is read or reread.",
       "job": false,
       "params": {
         "type": "object",
@@ -898,7 +1068,7 @@
           },
           "voice_id": {
             "type": "string",
-            "description": "Voice to use from now on"
+            "description": "Voice that reads on from now on"
           },
           "chapters": {
             "type": "array",
@@ -909,15 +1079,43 @@
           },
           "voices": {
             "type": "object",
-            "description": "The voice of men's or women's lines from now on",
+            "description": "Voices of the men's and the women's lines from now on; a role left out keeps its voice",
             "properties": {
               "men": {
-                "type": "string"
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Voice id for every male character; null: the narrator"
               },
               "women": {
-                "type": "string"
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Voice id for every female character; null: the narrator"
               }
             }
+          },
+          "cast": {
+            "type": "string",
+            "enum": [
+              "fast",
+              "careful"
+            ],
+            "description": "How the speakers are found from now on"
+          },
+          "m4b": {
+            "type": "boolean",
+            "description": "Also make one M4B audiobook with chapter marks"
+          },
+          "read_titles": {
+            "type": "boolean",
+            "description": "Read each chapter title aloud first"
+          },
+          "exact_stress": {
+            "type": "boolean",
+            "description": "Ukrainian: read with HolosTTS and exact word stress when installed"
           }
         },
         "required": [
@@ -957,6 +1155,29 @@
           "voice_id": {
             "type": "string",
             "description": "Voice that reads the book"
+          },
+          "voices": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Voices of the men's and the women's lines; null: the narrator",
+            "properties": {
+              "men": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Voice id"
+              },
+              "women": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Voice id"
+              }
+            }
           },
           "status": {
             "type": "string",
@@ -1099,7 +1320,124 @@
           },
           "settings": {
             "type": "object",
-            "description": "The voice and output settings the book was started with"
+            "description": "The settings the book is read with, as in book.start",
+            "properties": {
+              "voice_id": {
+                "type": "string",
+                "description": "Voice that reads the book"
+              },
+              "language": {
+                "type": "string",
+                "description": "Language code of the text"
+              },
+              "exact_stress": {
+                "type": "boolean",
+                "description": "false speaks Ukrainian with OmniVoice even when HolosTTS is installed"
+              },
+              "model": {
+                "type": "string",
+                "description": "Voice-cloning model: auto (OmniVoice, or an installed model for a language OmniVoice does not speak), or the id of an installed one in hello speech_models (omnivoice, voxcpm, chatterbox)"
+              },
+              "expressiveness": {
+                "type": "number",
+                "description": "Sampling freedom (0.1-1.5)",
+                "minimum": 0.1,
+                "maximum": 1.5
+              },
+              "voice_match": {
+                "type": "number",
+                "description": "RVC index rate (0-1); 0 skips RVC",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "speed": {
+                "type": "number",
+                "description": "Speaking speed (0.8-1.3), clamped",
+                "minimum": 0.8,
+                "maximum": 1.3
+              },
+              "quality": {
+                "type": "string",
+                "description": "best (32 decoding steps) or fast (16 steps)",
+                "enum": [
+                  "best",
+                  "fast"
+                ]
+              },
+              "accent": {
+                "type": "string",
+                "description": "own (the voice's reference) or native-us (a native US speaker, converted to the voice's timbre); applies to English speech",
+                "enum": [
+                  "own",
+                  "native-us"
+                ]
+              },
+              "native_voice": {
+                "type": "string",
+                "description": "Native speaker for native-us: auto picks by pitch",
+                "enum": [
+                  "auto",
+                  "male",
+                  "female"
+                ]
+              },
+              "output_format": {
+                "type": "string",
+                "description": "Format of the saved result",
+                "enum": [
+                  "wav",
+                  "mp3",
+                  "flac",
+                  "ogg",
+                  "opus",
+                  "m4a",
+                  "aiff"
+                ]
+              },
+              "m4b": {
+                "type": "boolean",
+                "description": "Also make one M4B audiobook with chapter marks"
+              },
+              "read_titles": {
+                "type": "boolean",
+                "description": "Read each chapter title aloud first"
+              },
+              "voices": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "Voices of the men's and the women's lines; null: the narrator",
+                "properties": {
+                  "men": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Voice id"
+                  },
+                  "women": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Voice id"
+                  }
+                }
+              },
+              "cast": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "fast",
+                  "careful",
+                  null
+                ],
+                "description": "How the speakers are found; null when one voice reads everything"
+              }
+            }
           },
           "chapter_list": {
             "type": "array",
@@ -1187,7 +1525,7 @@
     {
       "name": "book.add",
       "summary": "Add chapters to a book",
-      "description": "Adds the chapters the book lacks (by text), numbered in the files by number, and leaves it paused; book.resume reads them into its folder with its settings. bad_request when none is new, busy while it is read.",
+      "description": "Adds the chapters the book lacks (by text), numbered in the files by number, and leaves it paused; book.resume reads them into its folder with its settings or the ones given here. bad_request when none is new, busy while it is read.",
       "job": false,
       "params": {
         "type": "object",
@@ -1220,6 +1558,50 @@
                 "text"
               ]
             }
+          },
+          "voice_id": {
+            "type": "string",
+            "description": "Voice that reads on from now on"
+          },
+          "voices": {
+            "type": "object",
+            "description": "Voices of the men's and the women's lines from now on; a role left out keeps its voice",
+            "properties": {
+              "men": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Voice id for every male character; null: the narrator"
+              },
+              "women": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Voice id for every female character; null: the narrator"
+              }
+            }
+          },
+          "cast": {
+            "type": "string",
+            "enum": [
+              "fast",
+              "careful"
+            ],
+            "description": "How the speakers are found from now on"
+          },
+          "m4b": {
+            "type": "boolean",
+            "description": "Also make one M4B audiobook with chapter marks"
+          },
+          "read_titles": {
+            "type": "boolean",
+            "description": "Read each chapter title aloud first"
+          },
+          "exact_stress": {
+            "type": "boolean",
+            "description": "Ukrainian: read with HolosTTS and exact word stress when installed"
           }
         },
         "required": [
@@ -1260,6 +1642,29 @@
           "voice_id": {
             "type": "string",
             "description": "Voice that reads the book"
+          },
+          "voices": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Voices of the men's and the women's lines; null: the narrator",
+            "properties": {
+              "men": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Voice id"
+              },
+              "women": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Voice id"
+              }
+            }
           },
           "status": {
             "type": "string",
@@ -1402,7 +1807,124 @@
           },
           "settings": {
             "type": "object",
-            "description": "The voice and output settings the book was started with"
+            "description": "The settings the book is read with, as in book.start",
+            "properties": {
+              "voice_id": {
+                "type": "string",
+                "description": "Voice that reads the book"
+              },
+              "language": {
+                "type": "string",
+                "description": "Language code of the text"
+              },
+              "exact_stress": {
+                "type": "boolean",
+                "description": "false speaks Ukrainian with OmniVoice even when HolosTTS is installed"
+              },
+              "model": {
+                "type": "string",
+                "description": "Voice-cloning model: auto (OmniVoice, or an installed model for a language OmniVoice does not speak), or the id of an installed one in hello speech_models (omnivoice, voxcpm, chatterbox)"
+              },
+              "expressiveness": {
+                "type": "number",
+                "description": "Sampling freedom (0.1-1.5)",
+                "minimum": 0.1,
+                "maximum": 1.5
+              },
+              "voice_match": {
+                "type": "number",
+                "description": "RVC index rate (0-1); 0 skips RVC",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "speed": {
+                "type": "number",
+                "description": "Speaking speed (0.8-1.3), clamped",
+                "minimum": 0.8,
+                "maximum": 1.3
+              },
+              "quality": {
+                "type": "string",
+                "description": "best (32 decoding steps) or fast (16 steps)",
+                "enum": [
+                  "best",
+                  "fast"
+                ]
+              },
+              "accent": {
+                "type": "string",
+                "description": "own (the voice's reference) or native-us (a native US speaker, converted to the voice's timbre); applies to English speech",
+                "enum": [
+                  "own",
+                  "native-us"
+                ]
+              },
+              "native_voice": {
+                "type": "string",
+                "description": "Native speaker for native-us: auto picks by pitch",
+                "enum": [
+                  "auto",
+                  "male",
+                  "female"
+                ]
+              },
+              "output_format": {
+                "type": "string",
+                "description": "Format of the saved result",
+                "enum": [
+                  "wav",
+                  "mp3",
+                  "flac",
+                  "ogg",
+                  "opus",
+                  "m4a",
+                  "aiff"
+                ]
+              },
+              "m4b": {
+                "type": "boolean",
+                "description": "Also make one M4B audiobook with chapter marks"
+              },
+              "read_titles": {
+                "type": "boolean",
+                "description": "Read each chapter title aloud first"
+              },
+              "voices": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "Voices of the men's and the women's lines; null: the narrator",
+                "properties": {
+                  "men": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Voice id"
+                  },
+                  "women": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Voice id"
+                  }
+                }
+              },
+              "cast": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "fast",
+                  "careful",
+                  null
+                ],
+                "description": "How the speakers are found; null when one voice reads everything"
+              }
+            }
           },
           "chapter_list": {
             "type": "array",
@@ -1504,16 +2026,26 @@
             "description": "Book id"
           },
           "voice_id": {
-            "type": "string"
+            "type": "string",
+            "description": "Voice that reads on from now on"
           },
           "voices": {
             "type": "object",
+            "description": "Voices of the men's and the women's lines from now on; a role left out keeps its voice",
             "properties": {
               "men": {
-                "type": "string"
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Voice id for every male character; null: the narrator"
               },
               "women": {
-                "type": "string"
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Voice id for every female character; null: the narrator"
               }
             }
           },
@@ -1522,16 +2054,20 @@
             "enum": [
               "fast",
               "careful"
-            ]
+            ],
+            "description": "How the speakers are found from now on"
           },
           "m4b": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Also make one M4B audiobook with chapter marks"
           },
           "read_titles": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Read each chapter title aloud first"
           },
           "exact_stress": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Ukrainian: read with HolosTTS and exact word stress when installed"
           }
         }
       },
@@ -1543,7 +2079,7 @@
     {
       "name": "book.resume",
       "summary": "Resume a paused, failed or cancelled book",
-      "description": "Continues a paused, error, cancelled or new book with its original settings from the next unfinished segment. bad_request for a finished book, busy while a generation runs.",
+      "description": "Continues a paused, error, cancelled or new book from the next unfinished segment, with its settings or the ones given here. bad_request for a finished book, busy while a generation runs.",
       "job": true,
       "events": [
         "book.progress",
@@ -1558,6 +2094,50 @@
           "id": {
             "type": "string",
             "description": "Book id"
+          },
+          "voice_id": {
+            "type": "string",
+            "description": "Voice that reads on from now on"
+          },
+          "voices": {
+            "type": "object",
+            "description": "Voices of the men's and the women's lines from now on; a role left out keeps its voice",
+            "properties": {
+              "men": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Voice id for every male character; null: the narrator"
+              },
+              "women": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Voice id for every female character; null: the narrator"
+              }
+            }
+          },
+          "cast": {
+            "type": "string",
+            "enum": [
+              "fast",
+              "careful"
+            ],
+            "description": "How the speakers are found from now on"
+          },
+          "m4b": {
+            "type": "boolean",
+            "description": "Also make one M4B audiobook with chapter marks"
+          },
+          "read_titles": {
+            "type": "boolean",
+            "description": "Read each chapter title aloud first"
+          },
+          "exact_stress": {
+            "type": "boolean",
+            "description": "Ukrainian: read with HolosTTS and exact word stress when installed"
           }
         },
         "required": [
@@ -1566,7 +2146,7 @@
       },
       "result": {
         "type": "object",
-        "description": "The project and its job, plus accent and reference fields as tts.generate (not for an existing running or done project found by ref)",
+        "description": "The project and its job, plus accent and reference fields as tts.generate",
         "properties": {
           "id": {
             "type": "string",
@@ -1597,18 +2177,6 @@
               "null"
             ],
             "description": "The client's name for the project"
-          },
-          "existing": {
-            "type": "boolean",
-            "description": "True when a project with this ref already existed"
-          },
-          "status": {
-            "type": "string",
-            "description": "running or done",
-            "enum": [
-              "running",
-              "done"
-            ]
           },
           "accent": {
             "type": "string",
@@ -1657,8 +2225,7 @@
         },
         "required": [
           "id",
-          "job",
-          "status"
+          "job"
         ]
       }
     },
@@ -1835,6 +2402,11 @@
             ],
             "default": "fast",
             "description": "How the speakers are found: careful reads the book twice and leaves lines the two readings disagree on to the narrator"
+          },
+          "exact_stress": {
+            "type": "boolean",
+            "description": "false speaks Ukrainian with OmniVoice even when HolosTTS is installed",
+            "default": true
           }
         },
         "required": [
@@ -1953,14 +2525,17 @@
             "type": "string",
             "description": "Optional component",
             "enum": [
+              "omnivoice",
               "training",
               "translation",
               "better_translation",
               "native_accent",
               "music_removal",
+              "better_noise_removal",
               "ukrainian",
               "voxcpm",
-              "chatterbox"
+              "chatterbox",
+              "cast"
             ]
           },
           "on": {
@@ -2163,8 +2738,101 @@
                 "description": "reference.wav exists"
               },
               "reference": {
-                "type": "object",
-                "description": "Present only with has_reference: the clip in use, from a part {part,start_s,end_s,duration_s,manual?,rate?,pauses?} or from the media pool {source:\"media\",start_s,end_s,duration_s,manual:true,pool,file,title,...}"
+                "description": "Present only with has_reference: the clip in use, from a part or from the media pool",
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "description": "The reference clip cut from a part",
+                    "properties": {
+                      "part": {
+                        "type": "integer",
+                        "description": "Part index the clip was cut from"
+                      },
+                      "start_s": {
+                        "type": "number",
+                        "description": "Start in the part, seconds"
+                      },
+                      "end_s": {
+                        "type": "number",
+                        "description": "End in the part, seconds"
+                      },
+                      "duration_s": {
+                        "type": "number",
+                        "description": "Clip length, seconds"
+                      },
+                      "manual": {
+                        "type": "boolean",
+                        "description": "Picked by hand"
+                      },
+                      "rate": {
+                        "type": "number",
+                        "description": "Syllables per second"
+                      },
+                      "pauses": {
+                        "type": "number",
+                        "description": "Fraction of the clip in long pauses (0-1)"
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "description": "A reference clip cut from the media pool",
+                    "properties": {
+                      "source": {
+                        "type": "string",
+                        "description": "Always \"media\"",
+                        "enum": [
+                          "media"
+                        ]
+                      },
+                      "start_s": {
+                        "type": "number",
+                        "description": "Start in the pool, seconds"
+                      },
+                      "end_s": {
+                        "type": "number",
+                        "description": "End in the pool, seconds"
+                      },
+                      "duration_s": {
+                        "type": "number",
+                        "description": "Clip length, seconds"
+                      },
+                      "manual": {
+                        "type": "boolean",
+                        "description": "Always true"
+                      },
+                      "pool": {
+                        "description": "Identifies the media pool the clip was cut from"
+                      },
+                      "file": {
+                        "type": "integer",
+                        "description": "1-based index of the source file in the pool request"
+                      },
+                      "title": {
+                        "type": "string",
+                        "description": "File name"
+                      },
+                      "rate": {
+                        "type": "number",
+                        "description": "Syllables per second"
+                      },
+                      "pauses": {
+                        "type": "number",
+                        "description": "Fraction in long pauses (0-1)"
+                      },
+                      "snr_db": {
+                        "type": "number",
+                        "description": "Signal-to-noise ratio, dB"
+                      }
+                    },
+                    "required": [
+                      "source",
+                      "start_s",
+                      "end_s",
+                      "duration_s"
+                    ]
+                  }
+                ]
               }
             },
             "required": [
@@ -2336,8 +3004,101 @@
                 "description": "reference.wav exists"
               },
               "reference": {
-                "type": "object",
-                "description": "Present only with has_reference: the clip in use, from a part {part,start_s,end_s,duration_s,manual?,rate?,pauses?} or from the media pool {source:\"media\",start_s,end_s,duration_s,manual:true,pool,file,title,...}"
+                "description": "Present only with has_reference: the clip in use, from a part or from the media pool",
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "description": "The reference clip cut from a part",
+                    "properties": {
+                      "part": {
+                        "type": "integer",
+                        "description": "Part index the clip was cut from"
+                      },
+                      "start_s": {
+                        "type": "number",
+                        "description": "Start in the part, seconds"
+                      },
+                      "end_s": {
+                        "type": "number",
+                        "description": "End in the part, seconds"
+                      },
+                      "duration_s": {
+                        "type": "number",
+                        "description": "Clip length, seconds"
+                      },
+                      "manual": {
+                        "type": "boolean",
+                        "description": "Picked by hand"
+                      },
+                      "rate": {
+                        "type": "number",
+                        "description": "Syllables per second"
+                      },
+                      "pauses": {
+                        "type": "number",
+                        "description": "Fraction of the clip in long pauses (0-1)"
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "description": "A reference clip cut from the media pool",
+                    "properties": {
+                      "source": {
+                        "type": "string",
+                        "description": "Always \"media\"",
+                        "enum": [
+                          "media"
+                        ]
+                      },
+                      "start_s": {
+                        "type": "number",
+                        "description": "Start in the pool, seconds"
+                      },
+                      "end_s": {
+                        "type": "number",
+                        "description": "End in the pool, seconds"
+                      },
+                      "duration_s": {
+                        "type": "number",
+                        "description": "Clip length, seconds"
+                      },
+                      "manual": {
+                        "type": "boolean",
+                        "description": "Always true"
+                      },
+                      "pool": {
+                        "description": "Identifies the media pool the clip was cut from"
+                      },
+                      "file": {
+                        "type": "integer",
+                        "description": "1-based index of the source file in the pool request"
+                      },
+                      "title": {
+                        "type": "string",
+                        "description": "File name"
+                      },
+                      "rate": {
+                        "type": "number",
+                        "description": "Syllables per second"
+                      },
+                      "pauses": {
+                        "type": "number",
+                        "description": "Fraction in long pauses (0-1)"
+                      },
+                      "snr_db": {
+                        "type": "number",
+                        "description": "Signal-to-noise ratio, dB"
+                      }
+                    },
+                    "required": [
+                      "source",
+                      "start_s",
+                      "end_s",
+                      "duration_s"
+                    ]
+                  }
+                ]
               }
             },
             "required": [
@@ -2463,8 +3224,101 @@
                 "description": "reference.wav exists"
               },
               "reference": {
-                "type": "object",
-                "description": "Present only with has_reference: the clip in use, from a part {part,start_s,end_s,duration_s,manual?,rate?,pauses?} or from the media pool {source:\"media\",start_s,end_s,duration_s,manual:true,pool,file,title,...}"
+                "description": "Present only with has_reference: the clip in use, from a part or from the media pool",
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "description": "The reference clip cut from a part",
+                    "properties": {
+                      "part": {
+                        "type": "integer",
+                        "description": "Part index the clip was cut from"
+                      },
+                      "start_s": {
+                        "type": "number",
+                        "description": "Start in the part, seconds"
+                      },
+                      "end_s": {
+                        "type": "number",
+                        "description": "End in the part, seconds"
+                      },
+                      "duration_s": {
+                        "type": "number",
+                        "description": "Clip length, seconds"
+                      },
+                      "manual": {
+                        "type": "boolean",
+                        "description": "Picked by hand"
+                      },
+                      "rate": {
+                        "type": "number",
+                        "description": "Syllables per second"
+                      },
+                      "pauses": {
+                        "type": "number",
+                        "description": "Fraction of the clip in long pauses (0-1)"
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "description": "A reference clip cut from the media pool",
+                    "properties": {
+                      "source": {
+                        "type": "string",
+                        "description": "Always \"media\"",
+                        "enum": [
+                          "media"
+                        ]
+                      },
+                      "start_s": {
+                        "type": "number",
+                        "description": "Start in the pool, seconds"
+                      },
+                      "end_s": {
+                        "type": "number",
+                        "description": "End in the pool, seconds"
+                      },
+                      "duration_s": {
+                        "type": "number",
+                        "description": "Clip length, seconds"
+                      },
+                      "manual": {
+                        "type": "boolean",
+                        "description": "Always true"
+                      },
+                      "pool": {
+                        "description": "Identifies the media pool the clip was cut from"
+                      },
+                      "file": {
+                        "type": "integer",
+                        "description": "1-based index of the source file in the pool request"
+                      },
+                      "title": {
+                        "type": "string",
+                        "description": "File name"
+                      },
+                      "rate": {
+                        "type": "number",
+                        "description": "Syllables per second"
+                      },
+                      "pauses": {
+                        "type": "number",
+                        "description": "Fraction in long pauses (0-1)"
+                      },
+                      "snr_db": {
+                        "type": "number",
+                        "description": "Signal-to-noise ratio, dB"
+                      }
+                    },
+                    "required": [
+                      "source",
+                      "start_s",
+                      "end_s",
+                      "duration_s"
+                    ]
+                  }
+                ]
               }
             },
             "required": [
@@ -2580,8 +3434,101 @@
             "description": "reference.wav exists"
           },
           "reference": {
-            "type": "object",
-            "description": "Present only with has_reference: the clip in use, from a part {part,start_s,end_s,duration_s,manual?,rate?,pauses?} or from the media pool {source:\"media\",start_s,end_s,duration_s,manual:true,pool,file,title,...}"
+            "description": "Present only with has_reference: the clip in use, from a part or from the media pool",
+            "oneOf": [
+              {
+                "type": "object",
+                "description": "The reference clip cut from a part",
+                "properties": {
+                  "part": {
+                    "type": "integer",
+                    "description": "Part index the clip was cut from"
+                  },
+                  "start_s": {
+                    "type": "number",
+                    "description": "Start in the part, seconds"
+                  },
+                  "end_s": {
+                    "type": "number",
+                    "description": "End in the part, seconds"
+                  },
+                  "duration_s": {
+                    "type": "number",
+                    "description": "Clip length, seconds"
+                  },
+                  "manual": {
+                    "type": "boolean",
+                    "description": "Picked by hand"
+                  },
+                  "rate": {
+                    "type": "number",
+                    "description": "Syllables per second"
+                  },
+                  "pauses": {
+                    "type": "number",
+                    "description": "Fraction of the clip in long pauses (0-1)"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "description": "A reference clip cut from the media pool",
+                "properties": {
+                  "source": {
+                    "type": "string",
+                    "description": "Always \"media\"",
+                    "enum": [
+                      "media"
+                    ]
+                  },
+                  "start_s": {
+                    "type": "number",
+                    "description": "Start in the pool, seconds"
+                  },
+                  "end_s": {
+                    "type": "number",
+                    "description": "End in the pool, seconds"
+                  },
+                  "duration_s": {
+                    "type": "number",
+                    "description": "Clip length, seconds"
+                  },
+                  "manual": {
+                    "type": "boolean",
+                    "description": "Always true"
+                  },
+                  "pool": {
+                    "description": "Identifies the media pool the clip was cut from"
+                  },
+                  "file": {
+                    "type": "integer",
+                    "description": "1-based index of the source file in the pool request"
+                  },
+                  "title": {
+                    "type": "string",
+                    "description": "File name"
+                  },
+                  "rate": {
+                    "type": "number",
+                    "description": "Syllables per second"
+                  },
+                  "pauses": {
+                    "type": "number",
+                    "description": "Fraction in long pauses (0-1)"
+                  },
+                  "snr_db": {
+                    "type": "number",
+                    "description": "Signal-to-noise ratio, dB"
+                  }
+                },
+                "required": [
+                  "source",
+                  "start_s",
+                  "end_s",
+                  "duration_s"
+                ]
+              }
+            ]
           }
         },
         "required": [
@@ -2742,9 +3689,11 @@
             "properties": {
               "backend": {
                 "type": "string",
-                "description": "Compute backend",
+                "description": "Compute backend: cuda is an NVIDIA GPU, rocm AMD, xpu Intel, mps Apple silicon",
                 "enum": [
                   "cuda",
+                  "rocm",
+                  "xpu",
                   "mps",
                   "cpu"
                 ]
@@ -2762,14 +3711,30 @@
                 "description": "GPU vendor from runtime.toml; left out when not set",
                 "enum": [
                   "nvidia",
-                  "amd"
+                  "amd",
+                  "intel",
+                  "apple"
                 ]
+              },
+              "cpu_fallback": {
+                "type": "array",
+                "description": "Parts that run on the processor although an Intel GPU was found, empty otherwise: all, speech (the voice-cloning models) or voice_training (training and trained voices); each change is sent as device.cpu_fallback",
+                "items": {
+                  "type": "string",
+                  "description": "Part",
+                  "enum": [
+                    "all",
+                    "speech",
+                    "voice_training"
+                  ]
+                }
               }
             },
             "required": [
               "backend",
               "name",
-              "vram_gb"
+              "vram_gb",
+              "cpu_fallback"
             ]
           },
           "models": {
@@ -2862,14 +3827,17 @@
               "description": "Component",
               "enum": [
                 "speech",
+                "omnivoice",
                 "training",
                 "translation",
                 "better_translation",
                 "native_accent",
                 "music_removal",
+                "better_noise_removal",
                 "ukrainian",
                 "voxcpm",
-                "chatterbox"
+                "chatterbox",
+                "cast"
               ]
             }
           },
@@ -2878,7 +3846,20 @@
             "description": "Installed parts the user turned off",
             "items": {
               "type": "string",
-              "description": "Component"
+              "description": "Component",
+              "enum": [
+                "omnivoice",
+                "training",
+                "translation",
+                "better_translation",
+                "native_accent",
+                "music_removal",
+                "better_noise_removal",
+                "ukrainian",
+                "voxcpm",
+                "chatterbox",
+                "cast"
+              ]
             }
           },
           "speech_models": {
@@ -3133,10 +4114,11 @@
             ],
             "enum": [
               "cuda",
+              "xpu",
               "cpu",
               null
             ],
-            "description": "Device the separation ran on"
+            "description": "Device the separation ran on (cuda also on AMD)"
           }
         },
         "required": [
@@ -4633,7 +5615,29 @@
               "chapters": {
                 "type": "array",
                 "items": {
-                  "type": "object"
+                  "type": "object",
+                  "properties": {
+                    "title": {
+                      "type": "string",
+                      "description": "Chapter title"
+                    },
+                    "text": {
+                      "type": "string",
+                      "description": "Clean chapter text"
+                    },
+                    "words": {
+                      "type": "integer",
+                      "description": "Words"
+                    },
+                    "chars": {
+                      "type": "integer",
+                      "description": "Characters"
+                    },
+                    "est_s": {
+                      "type": "number",
+                      "description": "Reading time, seconds"
+                    }
+                  }
                 },
                 "description": "The chapters after the split"
               }
@@ -5746,6 +6750,26 @@
                     "null"
                   ]
                 }
+              },
+              "book": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The book this voice was made for, if any"
+              },
+              "book_role": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Its role in that book",
+                "enum": [
+                  "narrator",
+                  "men",
+                  "women",
+                  null
+                ]
               }
             },
             "required": [
@@ -6024,6 +7048,26 @@
                     "null"
                   ]
                 }
+              },
+              "book": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The book this voice was made for, if any"
+              },
+              "book_role": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Its role in that book",
+                "enum": [
+                  "narrator",
+                  "men",
+                  "women",
+                  null
+                ]
               }
             },
             "required": [
@@ -6495,6 +7539,26 @@
                       "null"
                     ]
                   }
+                },
+                "book": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "The book this voice was made for, if any"
+                },
+                "book_role": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Its role in that book",
+                  "enum": [
+                    "narrator",
+                    "men",
+                    "women",
+                    null
+                  ]
                 }
               },
               "required": [
@@ -6645,7 +7709,87 @@
               "object",
               "null"
             ],
-            "description": "reference.wav with the candidate keys plus manual (preview_path is reference.wav itself); null without one"
+            "description": "reference.wav with the candidate keys plus manual (preview_path is reference.wav itself); null without one",
+            "properties": {
+              "source": {
+                "type": "string",
+                "description": "Where the window comes from",
+                "enum": [
+                  "part",
+                  "media"
+                ]
+              },
+              "file": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "1-based file index in the media pool; null for part candidates"
+              },
+              "part": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Part index; null for media candidates or an unexplained file"
+              },
+              "title": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Reading-text title of the part, or the file name for media"
+              },
+              "start_s": {
+                "type": "number",
+                "description": "Start, seconds"
+              },
+              "end_s": {
+                "type": "number",
+                "description": "End, seconds"
+              },
+              "duration_s": {
+                "type": "number",
+                "description": "Length, seconds"
+              },
+              "rate": {
+                "type": "number",
+                "description": "Syllables per second"
+              },
+              "pauses": {
+                "type": "number",
+                "description": "Fraction in pauses of 400 ms or more (0.12 or more is many pauses)"
+              },
+              "snr_db": {
+                "type": "number",
+                "description": "Signal-to-noise ratio, dB"
+              },
+              "hint": {
+                "type": "string",
+                "description": "Rate compared with the median",
+                "enum": [
+                  "natural",
+                  "slow",
+                  "fast"
+                ]
+              },
+              "recommended": {
+                "type": "boolean",
+                "description": "The automatic pick"
+              },
+              "is_current": {
+                "type": "boolean",
+                "description": "This window is the current reference"
+              },
+              "preview_path": {
+                "type": "string",
+                "description": "Preview WAV path under <data>/tmp/refcand/<id>/"
+              },
+              "manual": {
+                "type": "boolean",
+                "description": "Picked by hand"
+              }
+            }
           },
           "rate_median": {
             "type": "number",
@@ -6951,6 +8095,26 @@
                     "null"
                   ]
                 }
+              },
+              "book": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The book this voice was made for, if any"
+              },
+              "book_role": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Its role in that book",
+                "enum": [
+                  "narrator",
+                  "men",
+                  "women",
+                  null
+                ]
               }
             },
             "required": [
@@ -7216,205 +8380,28 @@
       "job": false,
       "description": "Sent once at start when the engine can answer requests; data is the hello result.",
       "data": {
+        "$ref": "#/components/schemas/result.hello"
+      }
+    },
+    {
+      "name": "failed",
+      "job": false,
+      "description": "Sent instead of ready when the data folder cannot be used; the engine then exits.",
+      "data": {
         "type": "object",
-        "description": "Engine info",
         "properties": {
-          "version": {
+          "reason": {
             "type": "string",
-            "description": "Engine version"
+            "description": "Why, as for a path in a request, e.g. path.denied"
           },
-          "device": {
-            "type": "object",
-            "description": "Compute device",
-            "properties": {
-              "backend": {
-                "type": "string",
-                "description": "Compute backend",
-                "enum": [
-                  "cuda",
-                  "mps",
-                  "cpu"
-                ]
-              },
-              "name": {
-                "type": "string",
-                "description": "Device name, e.g. \"NVIDIA GeForce RTX 4070\" or \"CPU\""
-              },
-              "vram_gb": {
-                "type": "number",
-                "description": "Total VRAM rounded to 0.1; 0.0 for MPS and CPU"
-              },
-              "vendor": {
-                "type": "string",
-                "description": "GPU vendor from runtime.toml; left out when not set",
-                "enum": [
-                  "nvidia",
-                  "amd"
-                ]
-              }
-            },
-            "required": [
-              "backend",
-              "name",
-              "vram_gb"
-            ]
-          },
-          "models": {
-            "type": "object",
-            "description": "Model states",
-            "properties": {
-              "tts": {
-                "type": "string",
-                "description": "Speech model state",
-                "enum": [
-                  "ready",
-                  "loading",
-                  "paused",
-                  "missing",
-                  "no_memory"
-                ]
-              },
-              "rvc": {
-                "type": "string",
-                "description": "RVC model state",
-                "enum": [
-                  "ready",
-                  "loading",
-                  "paused",
-                  "missing"
-                ]
-              },
-              "tts_message": {
-                "type": "string",
-                "description": "Why the speech model is not loaded; only with tts no_memory"
-              }
-            },
-            "required": [
-              "tts",
-              "rvc"
-            ]
-          },
-          "languages": {
-            "type": "array",
-            "description": "Every language the speech model speaks, common ones first, then the rest by English name",
-            "items": {
-              "type": "object",
-              "description": "A language the speech model speaks",
-              "properties": {
-                "code": {
-                  "type": "string",
-                  "description": "ISO 639-1 code"
-                },
-                "name": {
-                  "type": "string",
-                  "description": "Name in English"
-                },
-                "native": {
-                  "type": "string",
-                  "description": "Name in the language itself"
-                },
-                "common": {
-                  "type": "boolean",
-                  "description": "A common language (listed first)"
-                }
-              },
-              "required": [
-                "code",
-                "name",
-                "native"
-              ]
-            }
-          },
-          "translators": {
-            "type": "array",
-            "description": "Installed Redub translation models, best first; empty when none",
-            "items": {
-              "type": "string",
-              "description": "Translator id",
-              "enum": [
-                "nllb-1.3b",
-                "nllb-600m"
-              ]
-            }
-          },
-          "zero_shot_vc": {
-            "type": "boolean",
-            "description": "The zero-shot voice converter (Seed-VC) is installed and on"
-          },
-          "components": {
-            "type": "array",
-            "description": "Installed runtime parts that are not turned off",
-            "items": {
-              "type": "string",
-              "description": "Component",
-              "enum": [
-                "speech",
-                "training",
-                "translation",
-                "better_translation",
-                "native_accent",
-                "music_removal",
-                "ukrainian",
-                "voxcpm",
-                "chatterbox"
-              ]
-            }
-          },
-          "components_off": {
-            "type": "array",
-            "description": "Installed parts the user turned off",
-            "items": {
-              "type": "string",
-              "description": "Component"
-            }
-          },
-          "speech_models": {
-            "type": "array",
-            "description": "Installed voice-cloning models a request may name in model, OmniVoice first",
-            "items": {
-              "type": "object",
-              "description": "A voice-cloning model",
-              "properties": {
-                "id": {
-                  "type": "string",
-                  "description": "Model id",
-                  "enum": [
-                    "omnivoice",
-                    "voxcpm",
-                    "chatterbox"
-                  ]
-                },
-                "name": {
-                  "type": "string",
-                  "description": "Display name"
-                },
-                "languages": {
-                  "type": "array",
-                  "description": "ISO 639-1 codes it speaks",
-                  "items": {
-                    "type": "string",
-                    "description": "ISO 639-1 code"
-                  }
-                }
-              },
-              "required": [
-                "id",
-                "name",
-                "languages"
-              ]
-            }
+          "message": {
+            "type": "string",
+            "description": "The same in one plain sentence"
           }
         },
         "required": [
-          "version",
-          "device",
-          "models",
-          "languages",
-          "translators",
-          "zero_shot_vc",
-          "components",
-          "components_off",
-          "speech_models"
+          "reason",
+          "message"
         ]
       }
     },
@@ -7459,6 +8446,32 @@
       }
     },
     {
+      "name": "device.cpu_fallback",
+      "job": false,
+      "description": "Sent when a part moves from the Intel GPU to the processor for the rest of the session.",
+      "data": {
+        "type": "object",
+        "properties": {
+          "parts": {
+            "type": "array",
+            "description": "Every part that runs on the processor now, as in hello's device.cpu_fallback",
+            "items": {
+              "type": "string",
+              "description": "Part",
+              "enum": [
+                "all",
+                "speech",
+                "voice_training"
+              ]
+            }
+          }
+        },
+        "required": [
+          "parts"
+        ]
+      }
+    },
+    {
       "name": "voice.warm",
       "job": false,
       "description": "Sent when a voices.warm finished, successfully or not.",
@@ -7491,6 +8504,18 @@
           "message": {
             "type": "string",
             "description": "Why it failed, in plain words (ok false)"
+          },
+          "code": {
+            "type": "string",
+            "description": "Error code, as in an error answer: cancelled, bad_request, not_found, busy, not_ready, no_memory or internal (ok false)"
+          },
+          "reason": {
+            "type": "string",
+            "description": "The cause as a word, where a client acts on it (ok false)"
+          },
+          "detail": {
+            "type": "string",
+            "description": "Technical text: the exception, path or tool output (ok false)"
           }
         },
         "required": [
@@ -7512,9 +8537,10 @@
           },
           "device": {
             "type": "string",
-            "description": "Device",
+            "description": "Device (cuda also on AMD)",
             "enum": [
               "cuda",
+              "xpu",
               "cpu"
             ]
           },
@@ -7548,6 +8574,18 @@
           "separation_note": {
             "type": "string",
             "description": "Why the separation was not done"
+          },
+          "code": {
+            "type": "string",
+            "description": "Error code, as in an error answer: cancelled, bad_request, not_found, busy, not_ready, no_memory or internal (ok false)"
+          },
+          "reason": {
+            "type": "string",
+            "description": "The cause as a word, where a client acts on it (ok false)"
+          },
+          "detail": {
+            "type": "string",
+            "description": "Technical text: the exception, path or tool output (ok false)"
           }
         },
         "required": [
@@ -7564,14 +8602,19 @@
         "properties": {
           "code": {
             "type": "string",
-            "description": "Error code",
-            "enum": [
-              "internal"
-            ]
+            "description": "Error code, as in an error answer: cancelled, bad_request, not_found, busy, not_ready, no_memory or internal"
           },
           "message": {
             "type": "string",
             "description": "Human-readable message"
+          },
+          "reason": {
+            "type": "string",
+            "description": "The cause as a word, where a client acts on it"
+          },
+          "detail": {
+            "type": "string",
+            "description": "Technical text: the exception, path or tool output"
           }
         },
         "required": [
@@ -7668,7 +8711,55 @@
               "object",
               "null"
             ],
-            "description": "The new clip as in voices.set_reference with source \"media\", or null"
+            "description": "The new clip as in voices.set_reference with source \"media\", or null",
+            "properties": {
+              "source": {
+                "type": "string",
+                "description": "Always \"media\"",
+                "enum": [
+                  "media"
+                ]
+              },
+              "start_s": {
+                "type": "number",
+                "description": "Start in the pool, seconds"
+              },
+              "end_s": {
+                "type": "number",
+                "description": "End in the pool, seconds"
+              },
+              "duration_s": {
+                "type": "number",
+                "description": "Clip length, seconds"
+              },
+              "manual": {
+                "type": "boolean",
+                "description": "Always true"
+              },
+              "pool": {
+                "description": "Identifies the media pool the clip was cut from"
+              },
+              "file": {
+                "type": "integer",
+                "description": "1-based index of the source file in the pool request"
+              },
+              "title": {
+                "type": "string",
+                "description": "File name"
+              },
+              "rate": {
+                "type": "number",
+                "description": "Syllables per second"
+              },
+              "pauses": {
+                "type": "number",
+                "description": "Fraction in long pauses (0-1)"
+              },
+              "snr_db": {
+                "type": "number",
+                "description": "Signal-to-noise ratio, dB"
+              }
+            }
           },
           "warming": {
             "type": "boolean",
@@ -7773,10 +8864,11 @@
             ],
             "enum": [
               "cuda",
+              "xpu",
               "cpu",
               null
             ],
-            "description": "Device the separation ran on"
+            "description": "Device the separation ran on (cuda also on AMD)"
           }
         },
         "required": [
@@ -7803,13 +8895,7 @@
         "properties": {
           "code": {
             "type": "string",
-            "description": "Error code",
-            "enum": [
-              "cancelled",
-              "bad_request",
-              "not_found",
-              "internal"
-            ]
+            "description": "Error code, as in an error answer: cancelled, bad_request, not_found, busy, not_ready, no_memory or internal"
           },
           "message": {
             "type": "string",
@@ -7880,10 +8966,19 @@
             ],
             "enum": [
               "cuda",
+              "xpu",
               "cpu",
               null
             ],
-            "description": "Device the separation ran on"
+            "description": "Device the separation ran on (cuda also on AMD)"
+          },
+          "reason": {
+            "type": "string",
+            "description": "The cause as a word, where a client acts on it"
+          },
+          "detail": {
+            "type": "string",
+            "description": "Technical text: the exception, path or tool output"
           }
         },
         "required": [
@@ -7976,15 +9071,19 @@
         "properties": {
           "code": {
             "type": "string",
-            "description": "cancelled or internal",
-            "enum": [
-              "cancelled",
-              "internal"
-            ]
+            "description": "Error code, as in an error answer: cancelled, bad_request, not_found, busy, not_ready, no_memory or internal"
           },
           "message": {
             "type": "string",
             "description": "Human text (out of memory in plain words)"
+          },
+          "reason": {
+            "type": "string",
+            "description": "The cause as a word, where a client acts on it"
+          },
+          "detail": {
+            "type": "string",
+            "description": "Technical text: the exception, path or tool output"
           }
         },
         "required": [
@@ -8184,11 +9283,19 @@
         "properties": {
           "code": {
             "type": "string",
-            "description": "Error code: cancelled after tts.cancel, no_memory when RAM is too small or full, or another engine code"
+            "description": "Error code, as in an error answer: cancelled, bad_request, not_found, busy, not_ready, no_memory or internal"
           },
           "message": {
             "type": "string",
             "description": "Human text"
+          },
+          "reason": {
+            "type": "string",
+            "description": "The cause as a word, where a client acts on it"
+          },
+          "detail": {
+            "type": "string",
+            "description": "Technical text: the exception, path or tool output"
           }
         },
         "required": [
@@ -8279,10 +9386,11 @@
           },
           "stage": {
             "type": "string",
-            "description": "m4b while the M4B is made; memory while waiting for RAM or VRAM",
+            "description": "cast while the speakers are found; memory while waiting for RAM or VRAM; m4b while the M4B is made",
             "enum": [
-              "m4b",
-              "memory"
+              "cast",
+              "memory",
+              "m4b"
             ]
           },
           "retry_in_s": {
@@ -8291,7 +9399,7 @@
           },
           "stage_pct": {
             "type": "number",
-            "description": "With stage m4b: 0-100"
+            "description": "With stage cast or m4b: 0-100"
           },
           "stage_eta_s": {
             "type": [
@@ -8593,6 +9701,29 @@
             "type": "string",
             "description": "Voice that reads the book"
           },
+          "voices": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Voices of the men's and the women's lines; null: the narrator",
+            "properties": {
+              "men": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Voice id"
+              },
+              "women": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Voice id"
+              }
+            }
+          },
           "status": {
             "type": "string",
             "description": "Book status",
@@ -8753,11 +9884,19 @@
           },
           "code": {
             "type": "string",
-            "description": "Error code"
+            "description": "Error code, as in an error answer: cancelled, bad_request, not_found, busy, not_ready, no_memory or internal"
           },
           "message": {
             "type": "string",
             "description": "Message"
+          },
+          "reason": {
+            "type": "string",
+            "description": "The cause as a word, where a client acts on it"
+          },
+          "detail": {
+            "type": "string",
+            "description": "Technical text: the exception, path or tool output"
           }
         },
         "required": [
@@ -8889,11 +10028,19 @@
           },
           "code": {
             "type": "string",
-            "description": "Error code (cancelled, not_ready, internal)"
+            "description": "Error code, as in an error answer: cancelled, bad_request, not_found, busy, not_ready, no_memory or internal"
           },
           "message": {
             "type": "string",
             "description": "What went wrong"
+          },
+          "reason": {
+            "type": "string",
+            "description": "The cause as a word, where a client acts on it"
+          },
+          "detail": {
+            "type": "string",
+            "description": "Technical text: the exception, path or tool output"
           }
         }
       }
@@ -9366,11 +10513,19 @@
         "properties": {
           "code": {
             "type": "string",
-            "description": "Error code"
+            "description": "Error code, as in an error answer: cancelled, bad_request, not_found, busy, not_ready, no_memory or internal"
           },
           "message": {
             "type": "string",
             "description": "Human-readable message"
+          },
+          "reason": {
+            "type": "string",
+            "description": "The cause as a word, where a client acts on it"
+          },
+          "detail": {
+            "type": "string",
+            "description": "Technical text: the exception, path or tool output"
           }
         },
         "required": [
@@ -9502,17 +10657,19 @@
         "properties": {
           "code": {
             "type": "string",
-            "description": "Error code",
-            "enum": [
-              "cancelled",
-              "bad_request",
-              "not_ready",
-              "internal"
-            ]
+            "description": "Error code, as in an error answer: cancelled, bad_request, not_found, busy, not_ready, no_memory or internal"
           },
           "message": {
             "type": "string",
             "description": "Human-readable message"
+          },
+          "reason": {
+            "type": "string",
+            "description": "The cause as a word, where a client acts on it"
+          },
+          "detail": {
+            "type": "string",
+            "description": "Technical text: the exception, path or tool output"
           }
         },
         "required": [

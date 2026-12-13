@@ -123,12 +123,13 @@ pub(crate) struct ApiError {
     status: StatusCode,
     code: String,
     message: String,
+    reason: Option<String>,
     detail: Option<String>,
 }
 
 impl ApiError {
     fn new(status: StatusCode, code: &str, message: impl Into<String>) -> Self {
-        Self { status, code: code.to_string(), message: message.into(), detail: None }
+        Self { status, code: code.to_string(), message: message.into(), reason: None, detail: None }
     }
 
     fn bad_request(message: impl Into<String>) -> Self {
@@ -153,7 +154,16 @@ pub fn status_for(code: &str) -> StatusCode {
 
 impl From<EngineError> for ApiError {
     fn from(e: EngineError) -> Self {
-        Self { status: status_for(&e.code), code: e.code, message: e.message, detail: e.detail }
+        Self { status: status_for(&e.code), code: e.code, message: e.message, reason: e.reason, detail: e.detail }
+    }
+}
+
+/// Adds an error's `reason` and `detail` when it has them.
+pub(crate) fn put_cause(error: &mut Value, reason: Option<String>, detail: Option<String>) {
+    for (key, value) in [("reason", reason), ("detail", detail)] {
+        if let Some(value) = value {
+            error[key] = value.into();
+        }
     }
 }
 
@@ -167,9 +177,7 @@ impl From<JsonRejection> for ApiError {
 impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
         let mut body = json!({ "code": self.code, "message": self.message });
-        if let Some(detail) = self.detail {
-            body["detail"] = detail.into();
-        }
+        put_cause(&mut body, self.reason, self.detail);
         (self.status, Json(body)).into_response()
     }
 }
@@ -320,5 +328,20 @@ mod tests {
         assert_eq!(status_for("not_ready"), StatusCode::SERVICE_UNAVAILABLE);
         assert_eq!(status_for("no_memory"), StatusCode::SERVICE_UNAVAILABLE);
         assert_eq!(status_for("cancelled"), StatusCode::INTERNAL_SERVER_ERROR);
+    }
+
+    #[tokio::test]
+    async fn errors_keep_the_engines_reason_and_detail() {
+        let engine = json!({ "code": "not_ready", "message": "Loading.", "reason": "loading", "detail": "x" });
+        let error = || ApiError::from(serde_json::from_value::<EngineError>(engine.clone()).unwrap());
+        for (res, at) in [(error().into_response(), ""), (openai::OpenAiError::from(error()).into_response(), "/error")]
+        {
+            assert_eq!(res.status(), StatusCode::SERVICE_UNAVAILABLE);
+            let body = axum::body::to_bytes(res.into_body(), 4096).await.unwrap();
+            let body: Value = serde_json::from_slice(&body).unwrap();
+            let error = body.pointer(at).unwrap();
+            assert_eq!((&error["code"], &error["reason"]), (&engine["code"], &engine["reason"]), "{body}");
+            assert_eq!(error["detail"], "x", "{body}");
+        }
     }
 }

@@ -37,9 +37,7 @@ impl IntoResponse for OpenAiError {
     fn into_response(self) -> Response {
         let kind = if self.0.status.is_client_error() { "invalid_request_error" } else { "server_error" };
         let mut body = json!({ "error": { "message": self.0.message, "type": kind, "code": self.0.code } });
-        if let Some(detail) = self.0.detail {
-            body["error"]["detail"] = detail.into();
-        }
+        crate::put_cause(&mut body["error"], self.0.reason, self.0.detail);
         (self.0.status, Json(body)).into_response()
     }
 }
@@ -139,6 +137,7 @@ fn job_error(ev: &EngineEvent) -> ApiError {
     let code = ev.data["code"].as_str().unwrap_or("internal");
     let message = ev.data["message"].as_str().unwrap_or("Generation failed.");
     let mut e = EngineError::new(code, message);
+    e.reason = ev.data["reason"].as_str().map(str::to_owned);
     e.detail = ev.data["detail"].as_str().map(str::to_owned);
     e.into()
 }
