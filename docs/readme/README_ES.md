@@ -276,6 +276,9 @@ ejecuta `mimvox-server` en su lugar (se instala junto a la aplicación: `mimvox-
 instalación en Windows, `/usr/bin/mimvox-server` desde el `.deb`, `Mimvox.app/Contents/MacOS/mimvox-server` en macOS,
 o `./Mimvox.AppImage serve`). Solo se ejecuta un motor por carpeta de datos, así que cierra antes la aplicación.
 
+**Docker.** `ghcr.io/tarpetos/mimvox` ejecuta la API y el servidor MCP sin ventana; consulta la [guía de
+uso](../../docs/usage.md#in-docker).
+
 **Token y red.** Los programas de este equipo no necesitan token salvo que **Exigir token** esté activado; las páginas
 web de un navegador nunca entran sin él. **Red local** hace que la API sea accesible desde otros equipos y siempre
 necesita el token, enviado como `Authorization: Bearer <token>`. Ajustes lo muestra y lo copia;

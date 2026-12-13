@@ -1,0 +1,15 @@
+*
+!Cargo.toml
+!Cargo.lock
+!crates
+!contract
+!engine/src
+!presets
+!tools/setup
+!tools/release/icons
+!docker/entrypoint.sh
+!DISCLAIMER.md
+!LICENSE.md
+!THIRD_PARTY_NOTICES.md
+**/target
+**/__pycache__

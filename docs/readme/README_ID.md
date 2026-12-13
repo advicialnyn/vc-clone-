@@ -278,6 +278,9 @@ jalankan `mimvox-server` sebagai gantinya (terpasang di samping aplikasi: `mimvo
 Windows, `/usr/bin/mimvox-server` dari `.deb`, `Mimvox.app/Contents/MacOS/mimvox-server` di macOS, atau
 `./Mimvox.AppImage serve`). Hanya satu mesin yang berjalan per folder data, jadi tutup aplikasi terlebih dahulu.
 
+**Docker.** `ghcr.io/tarpetos/mimvox` menjalankan API dan server MCP tanpa jendela; lihat [panduan
+penggunaan](../../docs/usage.md#in-docker).
+
 **Token dan jaringan.** Program di komputer ini tidak memerlukan token kecuali **Wajibkan token** aktif; halaman web di
 browser tidak pernah bisa masuk tanpa token. **Jaringan lokal** membuat API dapat dijangkau dari komputer lain dan
 selalu memerlukan token, yang dikirim sebagai `Authorization: Bearer <token>`. Pengaturan menampilkan dan menyalinnya;

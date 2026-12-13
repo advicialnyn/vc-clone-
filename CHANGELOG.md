@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* **Mimvox in Docker:** the image `ghcr.io/tarpetos/mimvox` runs the local API and the MCP server without a window, on
+  an NVIDIA card or the processor, with the models in a volume.
 * **Tabs switch at once:** moving between Voice, Speak, Edit and Design no longer fades, which was slow and jerky on a
   4K screen.
 * **Deleting without a jump:** after you delete a voice or a take in Design, the rest of the list slides into place, and

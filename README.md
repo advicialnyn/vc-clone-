@@ -270,6 +270,9 @@ turn them on, and everything still runs on your computer.
 `/usr/bin/mimvox-server` from the `.deb`, `Mimvox.app/Contents/MacOS/mimvox-server` on macOS, or
 `./Mimvox.AppImage serve`). One engine runs per data folder, so close the app first.
 
+**Docker.** `ghcr.io/tarpetos/mimvox` runs the API and the MCP server without a window; see [In
+Docker](docs/usage.md#in-docker).
+
 **Token and network.** Programs on this computer need no token unless **Require token** is on; web pages in a browser
 never get in without one. **Local network** makes the API reachable from other computers and always needs the token,
 sent as `Authorization: Bearer <token>`. Settings shows and copies it; `mimvox-server token show` prints it.

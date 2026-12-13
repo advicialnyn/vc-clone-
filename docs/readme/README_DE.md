@@ -281,6 +281,9 @@ geöffnet ist. Ohne Fenster startest du stattdessen `mimvox-server` (neben der A
 Installationsordner unter Windows, `/usr/bin/mimvox-server` aus dem `.deb`, `Mimvox.app/Contents/MacOS/mimvox-server`
 unter macOS oder `./Mimvox.AppImage serve`). Pro Datenordner läuft nur eine Engine, also schließe zuerst die App.
 
+**Docker.** `ghcr.io/tarpetos/mimvox` führt die API und den MCP-Server ohne Fenster aus; siehe die
+[Anleitung](../../docs/usage.md#in-docker).
+
 **Token und Netzwerk.** Programme auf diesem Computer brauchen kein Token, außer wenn **Token verlangen** eingeschaltet
 ist; Webseiten im Browser kommen ohne Token nie hinein. **Lokales Netzwerk** macht die API von anderen Computern aus
 erreichbar und verlangt immer das Token, gesendet als `Authorization: Bearer <token>`. Die Einstellungen zeigen es an

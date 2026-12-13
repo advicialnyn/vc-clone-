@@ -202,6 +202,8 @@ cd crates/desktop && cargo run --release
 
 **켜기.** 오른쪽 위의 상태 버튼(*준비됨*)을 눌러 **설정**을 열고, **API**를 펼친 다음 **API 켜기**를 누르세요. 앱이 열려 있는 동안 `http://127.0.0.1:8765` 주소에서 API를 제공합니다. 창 없이 쓰려면 대신 `mimvox-server`를 실행하세요(앱과 함께 설치됨: Windows는 설치 폴더의 `mimvox-server.exe`, `.deb`는 `/usr/bin/mimvox-server`, macOS는 `Mimvox.app/Contents/MacOS/mimvox-server`, 또는 `./Mimvox.AppImage serve`). 데이터 폴더당 엔진은 하나만 실행되므로 먼저 앱을 닫으세요.
 
+**Docker.** `ghcr.io/tarpetos/mimvox`는 API와 MCP 서버를 창 없이 실행합니다. [사용 안내서](../../docs/usage.md#in-docker)를 참고하세요.
+
 **토큰과 네트워크.** 이 컴퓨터의 프로그램은 **토큰 필수**가 켜져 있지 않으면 토큰이 필요 없습니다. 브라우저의 웹 페이지는 토큰 없이는 절대 들어올 수 없습니다. **로컬 네트워크**는 다른 컴퓨터에서 API에 접근할 수 있게 하며, 이때는 항상 토큰이 필요하고 `Authorization: Bearer <token>` 형식으로 보냅니다. 설정에서 토큰을 보고 복사할 수 있으며, `mimvox-server token show`로 출력할 수 있습니다.
 
 **문서.** [http://127.0.0.1:8765/docs](http://127.0.0.1:8765/docs)는 모든 엔드포인트와 엔진 메서드의 대화형 레퍼런스로, 직접 시험해 볼 수 있습니다. `/openapi.json`은 같은 내용을 OpenAPI 3.1 파일로 제공합니다.

@@ -202,6 +202,8 @@ cd crates/desktop && cargo run --release
 
 **オンにする。** 右上のステータスボタン（*準備完了*）を押して **設定** を開き、**API** を展開して **API をオンにする** を押します。アプリが開いている間、`http://127.0.0.1:8765` で API が提供されます。ウィンドウなしで使う場合は、代わりに `mimvox-server` を実行します（アプリと一緒にインストールされています：Windows ではインストールフォルダーの `mimvox-server.exe`、`.deb` では `/usr/bin/mimvox-server`、macOS では `Mimvox.app/Contents/MacOS/mimvox-server`、または `./Mimvox.AppImage serve`）。データフォルダーごとに動くエンジンは 1 つだけなので、先にアプリを閉じてください。
 
+**Docker。** `ghcr.io/tarpetos/mimvox` は API と MCP サーバーをウィンドウなしで動かします。[使い方ガイド](../../docs/usage.md#in-docker)をご覧ください。
+
 **トークンとネットワーク。** このコンピューター上のプログラムは、**トークンを必須にする** がオンでない限りトークンは不要です。ブラウザー内の Web ページはトークンなしでは決してアクセスできません。**ローカルネットワーク** を使うとほかのコンピューターから API にアクセスできるようになり、その場合は常にトークンが必要です。トークンは `Authorization: Bearer <token>` として送信します。設定画面でトークンを表示・コピーでき、`mimvox-server token show` でも表示できます。
 
 **ドキュメント。** [http://127.0.0.1:8765/docs](http://127.0.0.1:8765/docs) は、すべてのエンドポイントとエンジンメソッドのインタラクティブなリファレンスで、実際に試すこともできます。`/openapi.json` は同じ内容の OpenAPI 3.1 ファイルです。

@@ -335,6 +335,41 @@ mimvox-server --require-token          # ask for the token on this computer too
 no console). `--data-dir` picks another data folder, `token new` replaces the token. Ctrl+C stops the server and its
 engine. Only one engine runs per data folder, so the server and the open app cannot share one: close the app first.
 
+### In Docker
+
+The image `ghcr.io/tarpetos/mimvox` runs the API and the MCP server on a Linux x64 computer, with an NVIDIA card or on
+the processor. It has no window and no web interface: use it through the API, its `/docs` page, a program that takes an
+OpenAI-compatible speech server, or an AI assistant.
+
+1. For the card, install the NVIDIA driver and the
+   [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html).
+   Without a card, delete the `deploy` part of the file from step 2.
+2. Download [compose.yaml](../docker/compose.yaml) and start it:
+
+   ```bash
+   docker compose up -d
+   docker compose logs -f
+   ```
+
+   The first start downloads the speech engine and the models, about 13 GB, into the `mimvox` volume. It is ready when
+   the log says `listening on http://0.0.0.0:8765`; the log also says whether the engine runs on the card or the CPU.
+3. Print the token. Every request needs it:
+
+   ```bash
+   docker exec mimvox mimvox-server token show
+   ```
+
+- **Parts.** `MIMVOX_COMPONENTS` in `compose.yaml` lists what to install, separated by commas: `omnivoice`, `voxcpm`,
+  `chatterbox`, `training`, `translation`, `better_translation`, `native_accent`, `music_removal`,
+  `better_noise_removal`, `ukrainian`, `cast` (Character voices). Their sizes are in
+  [Install and first start](#1-install-and-first-start). Change the line and run `docker compose up -d` again.
+- **Network.** The port is open to this computer only. For your local network, change `"127.0.0.1:8765:8765"` to
+  `"8765:8765"`.
+- **AI assistants.** The MCP server is in the container: `claude mcp add mimvox -- docker exec -i mimvox mimvox-mcp`.
+  It sees the container's files, so copy a recording in first: `docker cp recording.wav mimvox:/tmp/`.
+- **Update.** `docker compose pull`, then `docker compose up -d`. Voices, results and models stay in the volume.
+- **A folder instead of the volume.** It has to belong to user 1000: `sudo chown 1000:1000 <folder>`.
+
 ### Use Mimvox from Claude and other AI assistants (MCP)
 
 `mimvox-mcp` lets an AI assistant that speaks the Model Context Protocol (Claude Desktop, Claude Code and others) use

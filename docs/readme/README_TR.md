@@ -274,6 +274,9 @@ bunun yerine `mimvox-server` çalıştırın (uygulamanın yanına yüklenir: Wi
 `mimvox-server.exe`, `.deb` ile `/usr/bin/mimvox-server`, macOS'ta `Mimvox.app/Contents/MacOS/mimvox-server` ya da
 `./Mimvox.AppImage serve`). Her veri klasörü için tek bir motor çalışır, bu yüzden önce uygulamayı kapatın.
 
+**Docker.** `ghcr.io/tarpetos/mimvox`, API'yi ve MCP sunucusunu penceresiz çalıştırır; [kullanım
+kılavuzuna](../../docs/usage.md#in-docker) bakın.
+
 **Token ve ağ.** Bu bilgisayardaki programlar, **Token zorunlu** açık olmadıkça token gerektirmez; tarayıcıdaki web
 sayfaları ise token olmadan asla erişemez. **Yerel ağ**, API'yi diğer bilgisayarlardan erişilebilir kılar ve her zaman
 `Authorization: Bearer <token>` olarak gönderilen token'ı gerektirir. Ayarlar ekranı token'ı gösterir ve kopyalar;

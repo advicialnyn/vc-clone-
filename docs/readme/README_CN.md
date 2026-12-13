@@ -202,6 +202,8 @@ cd crates/desktop && cargo run --release
 
 **开启方法。** 按右上角的状态按钮（*就绪*）打开**设置**，展开 **API** 并按**开启 API**：应用打开期间会在 `http://127.0.0.1:8765` 上提供服务。不需要窗口时，改为运行 `mimvox-server`（与应用安装在一起：Windows 上是安装文件夹中的 `mimvox-server.exe`，`.deb` 中是 `/usr/bin/mimvox-server`，macOS 上是 `Mimvox.app/Contents/MacOS/mimvox-server`，或者 `./Mimvox.AppImage serve`）。每个数据文件夹只能运行一个引擎，所以请先关闭应用。
 
+**Docker。** `ghcr.io/tarpetos/mimvox` 无需窗口即可运行 API 和 MCP 服务器，请参阅[使用指南](../../docs/usage.md#in-docker)。
+
 **令牌与网络。** 除非开启了**需要令牌**，这台电脑上的程序都不需要令牌；浏览器中的网页没有令牌则永远无法访问。**局域网**让其他电脑也能访问 API，此时始终需要令牌，以 `Authorization: Bearer <token>` 的形式发送。设置中可以显示和复制令牌；`mimvox-server token show` 会把它打印出来。
 
 **文档。** [http://127.0.0.1:8765/docs](http://127.0.0.1:8765/docs) 是所有端点和引擎方法的交互式参考，可以在里面直接试用；`/openapi.json` 是同样内容的 OpenAPI 3.1 文件。

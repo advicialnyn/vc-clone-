@@ -274,6 +274,9 @@ janela, rode o `mimvox-server` (instalado junto com o aplicativo: `mimvox-server
 Windows, `/usr/bin/mimvox-server` pelo `.deb`, `Mimvox.app/Contents/MacOS/mimvox-server` no macOS, ou
 `./Mimvox.AppImage serve`). Só roda um motor por pasta de dados, então feche o aplicativo antes.
 
+**Docker.** `ghcr.io/tarpetos/mimvox` executa a API e o servidor MCP sem janela; veja o [guia de
+uso](../../docs/usage.md#in-docker).
+
 **Token e rede.** Programas neste computador não precisam de token, a menos que **Exigir token** esteja ativado;
 páginas da web em um navegador nunca entram sem ele. **Rede local** torna a API acessível a partir de outros
 computadores e sempre exige o token, enviado como `Authorization: Bearer <token>`. As Configurações mostram e copiam o

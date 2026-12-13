@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* **Mimvox in Docker:** l'immagine `ghcr.io/tarpetos/mimvox` esegue l'API locale e il server MCP senza finestra, su una
+  scheda NVIDIA o sul processore, con i modelli in un volume.
 * **Le schede cambiano subito:** il passaggio tra Voce, Parla, Modifica e Design non usa più la dissolvenza, che era
   lenta e a scatti su uno schermo 4K.
 * **Eliminazione senza salti:** dopo aver eliminato una voce o una versione in Design, il resto dell'elenco scorre al

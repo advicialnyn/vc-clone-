@@ -276,6 +276,8 @@ zamiast tego `mimvox-server` (zainstalowany obok aplikacji: `mimvox-server.exe` 
 `/usr/bin/mimvox-server` z pakietu `.deb`, `Mimvox.app/Contents/MacOS/mimvox-server` w macOS lub
 `./Mimvox.AppImage serve`). Na jeden folder danych działa jeden silnik, więc najpierw zamknij aplikację.
 
+**Docker.** `ghcr.io/tarpetos/mimvox` uruchamia API i serwer MCP bez okna; zobacz [instrukcję](../../docs/usage.md#in-docker).
+
 **Token i sieć.** Programy na tym komputerze nie potrzebują tokenu, chyba że włączone jest **Wymagaj tokenu**; strony
 internetowe w przeglądarce nigdy nie dostaną się bez niego. **Sieć lokalna** udostępnia API innym komputerom i zawsze
 wymaga tokenu, wysyłanego jako `Authorization: Bearer <token>`. Ustawienia pokazują go i kopiują;

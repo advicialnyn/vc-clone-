@@ -279,6 +279,9 @@ fenêtre, lancez plutôt `mimvox-server` (installé à côté de l'application :
 d'installation sous Windows, `/usr/bin/mimvox-server` depuis le `.deb`, `Mimvox.app/Contents/MacOS/mimvox-server` sous
 macOS, ou `./Mimvox.AppImage serve`). Un seul moteur tourne par dossier de données : fermez donc d'abord l'application.
 
+**Docker.** `ghcr.io/tarpetos/mimvox` fait tourner l'API et le serveur MCP sans fenêtre ; voir le [guide
+d'utilisation](../../docs/usage.md#in-docker).
+
 **Jeton et réseau.** Les programmes de cet ordinateur n'ont pas besoin de jeton, sauf si **Exiger un jeton** est activé ;
 les pages web dans un navigateur n'entrent jamais sans jeton. **Réseau local** rend l'API accessible depuis d'autres
 ordinateurs et exige toujours le jeton, envoyé sous la forme `Authorization: Bearer <token>`. Les Réglages l'affichent

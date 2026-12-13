@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* **Mimvox in Docker:** das Image `ghcr.io/tarpetos/mimvox` führt die lokale API und den MCP-Server ohne Fenster aus,
+  auf einer NVIDIA-Karte oder dem Prozessor, mit den Modellen in einem Volume.
 * **Tabs wechseln sofort:** der Wechsel zwischen Stimme, Sprechen, Bearbeitung und Gestaltung wird nicht mehr
   überblendet; das war auf einem 4K-Bildschirm langsam und ruckelig.
 * **Löschen ohne Sprung:** nach dem Löschen einer Stimme oder eines Takes in Gestaltung gleitet der Rest der Liste an

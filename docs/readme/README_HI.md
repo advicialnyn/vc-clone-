@@ -272,6 +272,9 @@ cd crates/desktop && cargo run --release
 `/usr/bin/mimvox-server`, macOS पर `Mimvox.app/Contents/MacOS/mimvox-server`, या `./Mimvox.AppImage serve`)।
 हर डेटा फ़ोल्डर पर एक ही इंजन चलता है, इसलिए पहले ऐप बंद करें।
 
+**Docker.** `ghcr.io/tarpetos/mimvox` API और MCP सर्वर को बिना विंडो के चलाता है; [उपयोग गाइड](../../docs/usage.md#in-docker)
+देखें।
+
 **टोकन और नेटवर्क।** इस कंप्यूटर के प्रोग्रामों को टोकन की ज़रूरत नहीं होती, जब तक **टोकन ज़रूरी** चालू न हो; ब्राउज़र
 में खुले वेब पेज टोकन के बिना कभी अंदर नहीं आ सकते। **लोकल नेटवर्क** API को दूसरे कंप्यूटरों से पहुँचने लायक बनाता
 है और इसके लिए हमेशा टोकन चाहिए, जो `Authorization: Bearer <token>` के रूप में भेजा जाता है। सेटिंग्स उसे दिखाती और

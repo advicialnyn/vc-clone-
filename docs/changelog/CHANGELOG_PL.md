@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* **Mimvox w Dockerze:** obraz `ghcr.io/tarpetos/mimvox` uruchamia lokalne API i serwer MCP bez okna, na karcie NVIDIA
+  albo na procesorze, z modelami w wolumenie.
 * **Karty przełączają się od razu:** przejście między Głos, Mowa, Montaż i Tworzenie nie używa już przenikania, które na
   ekranie 4K było powolne i szarpane.
 * **Usuwanie bez przeskoku:** po usunięciu głosu albo ujęcia w karcie Tworzenie reszta listy przesuwa się na swoje

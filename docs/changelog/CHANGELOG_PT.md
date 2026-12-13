@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* **Mimvox no Docker:** a imagem `ghcr.io/tarpetos/mimvox` executa a API local e o servidor MCP sem janela, em uma placa
+  NVIDIA ou no processador, com os modelos em um volume.
 * **As abas trocam na hora:** passar entre Voz, Falar, Editar e Design não usa mais um esmaecimento, que era lento e
   travado em uma tela 4K.
 * **Apagar sem salto:** depois de apagar uma voz ou uma versão em Design, o resto da lista desliza para o lugar, e a

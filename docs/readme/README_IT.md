@@ -275,6 +275,9 @@ premi **Attiva API**: l'app la espone su `http://127.0.0.1:8765` finché resta a
 `/usr/bin/mimvox-server` dal `.deb`, `Mimvox.app/Contents/MacOS/mimvox-server` su macOS, oppure
 `./Mimvox.AppImage serve`). Per ogni cartella dei dati gira un solo motore, quindi chiudi prima l'app.
 
+**Docker.** `ghcr.io/tarpetos/mimvox` esegue l'API e il server MCP senza finestra; vedi la [guida
+all'uso](../../docs/usage.md#in-docker).
+
 **Token e rete.** I programmi su questo computer non hanno bisogno di un token, a meno che **Richiedi token** sia
 attivo; le pagine web in un browser non entrano mai senza token. **Rete locale** rende l'API raggiungibile da altri computer e
 richiede sempre il token, inviato come `Authorization: Bearer <token>`. Le Impostazioni lo mostrano e lo copiano;

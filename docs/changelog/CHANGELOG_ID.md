@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* **Mimvox di Docker:** image `ghcr.io/tarpetos/mimvox` menjalankan API lokal dan server MCP tanpa jendela, di kartu
+  NVIDIA atau prosesor, dengan model di dalam volume.
 * **Tab langsung berganti:** perpindahan antara Suara, Bicara, Sunting, dan Desain tidak lagi memakai efek pudar, yang
   lambat dan tersendat di layar 4K.
 * **Menghapus tanpa lompatan:** setelah Anda menghapus suara atau versi di Desain, sisa daftar bergeser ke tempatnya,
