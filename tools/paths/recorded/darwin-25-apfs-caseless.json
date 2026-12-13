@@ -1206,7 +1206,7 @@
     "open": "dir {dir}/p/sub"
    },
    "hard-link": {
-    "named": "{dir}/p/hard",
+    "named": "{dir}/p/present",
     "open": "file p/present"
    },
    "link": {

@@ -1107,6 +1107,11 @@ class Run:
             return named[4:]
         return named
 
+    def one_name(self, named: str | None) -> str | None:
+        """``named``, but the first name for the file with two: for a hard link ``F_GETPATH`` gives either."""
+        first, second = self.inside + SEP + "present", self.inside + SEP + "hard"
+        return first if MAC and named == second else named
+
     def aliases_of_the_folder(self) -> None:
         r"""What stands for this folder in a record. The run works in the folder as the system names it.
 
@@ -1831,7 +1836,7 @@ class Run:
             look = record["look"]
             found = {"open": self.outcome(record, look)}
             if "named" in more:
-                found["named"] = self.short(look.get("named")) or "none"
+                found["named"] = self.short(self.one_name(look.get("named"))) or "none"
             if WINDOWS:
                 found["full"] = full(record)
                 exact = record.get("exact")
@@ -1900,7 +1905,7 @@ class Run:
             if said != "same":
                 absolute[key] = said
             said = rust.get("real_said", {}).get("says", rust.get("real_error"))
-            if rust.get("real") is not None and rust["real"] == look.get("named"):
+            if rust.get("real") is not None and self.one_name(rust["real"]) == self.one_name(look.get("named")):
                 said = "named"
             kind = look["kind"]
             if of_this_computer(record.get("full")):
