@@ -14,12 +14,12 @@
     <a href="https://github.com/tarpetos/mimvox/releases/latest"><img src="../../docs/badges/macos-it-it.svg" alt="Scarica per macOS" height="48"></a>
     <a href="https://github.com/tarpetos/mimvox/releases/latest"><img src="../../docs/badges/linux-it-it.svg" alt="Scarica per Linux" height="48"></a>
   </p>
-  <p><strong>Clona la tua voce sul tuo computer, poi scrivi un testo in inglese, in ucraino o in una sessantina di altre lingue e ascoltalo con la tua voce.</strong></p>
+  <p><strong>Clona la tua voce sul tuo computer, poi scrivi un testo in inglese, in ucraino o in quasi 70 altre lingue e ascoltalo con la tua voce.</strong></p>
 </div>
 
 Mimvox è un'applicazione desktop. Trascini registrazioni che hai già, oppure leggi al microfono un breve testo guidato;
-l'app può addestrare un modello vocale a partire da questo materiale, e da quel momento scrivi qualsiasi testo (inglese, ucraino e una
-sessantina di altre lingue) e lo senti pronunciato con la tua voce. Tutto gira sul tuo computer: le tue registrazioni, i
+l'app può addestrare un modello vocale a partire da questo materiale, e da quel momento scrivi qualsiasi testo (inglese, ucraino e quasi
+70 altre lingue) e lo senti pronunciato con la tua voce. Tutto gira sul tuo computer: le tue registrazioni, i
 tuoi modelli vocali e il parlato generato non vengono mai caricati da nessuna parte.
 
 <p align="center">
@@ -173,7 +173,7 @@ Le registrazioni CMU ARCTIC sono Copyright (c) 2003 Carnegie Mellon University; 
 ```
  la tua registrazione ──► clip di riferimento (15-30 s) ──┐
                                                           ▼
- testo digitato ──► OmniVoice (TTS zero-shot, ~60 lingue, parla come te a partire dalla clip di riferimento)
+ testo digitato ──► OmniVoice (TTS zero-shot, ~70 lingue, parla come te a partire dalla clip di riferimento)
                                                           │  parlato a 24 kHz
                                                           ▼
                     modello di timbro RVC addestrato sulla tua registrazione (Applio)
@@ -183,7 +183,7 @@ Le registrazioni CMU ARCTIC sono Copyright (c) 2003 Carnegie Mellon University; 
 ```
 
 1. **OmniVoice** ([k2-fsa](https://github.com/k2-fsa/OmniVoice)) è un modello di sintesi vocale zero-shot. Da una breve
-   clip di riferimento della tua voce pronuncia qualsiasi testo, in una sessantina di lingue, con una voce simile. Da
+   clip di riferimento della tua voce pronuncia qualsiasi testo, in quasi 70 lingue, con una voce simile. Da
    solo costituisce il preset *Rapido*: nessun addestramento. Ha sostituito IndexTTS-2.5 (solo inglese e altre quattro
    lingue): sullo stesso testo inglese e con la stessa voce era altrettanto chiaro, più vicino al parlante e circa
    quattro volte più veloce, con meno della metà della memoria.
@@ -218,7 +218,7 @@ Altro: [docs/architecture.md](../../docs/architecture.md).
 | **Spazio su disco** | **Da 13 a 64 GB**, a seconda di cosa installi: circa 13 GB per il motore vocale e un modello di voce, 64 GB con tutto, più ~0,1 GB per voce. La schermata di installazione mostra ogni parte con la sua dimensione. L'installazione chiede dove installare (predefinito: la cartella locale dei dati delle app) e richiede quello spazio più 4 GB liberi (`--force` salta il controllo); `setup --move-to <dir>` sposta un'installazione esistente. Il `runtime/index-tts` di un'installazione precedente (IndexTTS, ~19 GB) non è più usato: l'installazione propone di eliminarlo (`--remove-indextts`). |
 | **Microfono** | Qualsiasi microfono decente; va bene una cuffia con microfono o un microfono da tavolo a 15-20 cm dalla bocca. Vedi la [guida alla registrazione](../../docs/recording-guide.md). |
 | **Rete** | Serve una sola volta, durante l'installazione, per scaricare le toolchain, l'ambiente di esecuzione e i modelli (diversi GB da Hugging Face). |
-| **Lingua** | Sintesi vocale in inglese, ucraino e una sessantina di altre lingue (la lingua del testo è un'impostazione). Puoi registrare in inglese; per l'accento più naturale in un'altra lingua aiuta una breve clip di riferimento in quella lingua. |
+| **Lingua** | Sintesi vocale in inglese, ucraino e quasi 70 altre lingue (la lingua del testo è un'impostazione). Puoi registrare in inglese; per l'accento più naturale in un'altra lingua aiuta una breve clip di riferimento in quella lingua. |
 
 ---
 

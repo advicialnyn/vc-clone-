@@ -14,12 +14,12 @@
     <a href="https://github.com/tarpetos/mimvox/releases/latest"><img src="../../docs/badges/macos-pl-pl.svg" alt="Pobierz na macOS" height="48"></a>
     <a href="https://github.com/tarpetos/mimvox/releases/latest"><img src="../../docs/badges/linux-pl-pl.svg" alt="Pobierz na Linux" height="48"></a>
   </p>
-  <p><strong>Sklonuj własny głos na własnym komputerze, a potem wpisz tekst po angielsku, ukraińsku lub w jednym z około 60 innych języków i posłuchaj go swoim głosem.</strong></p>
+  <p><strong>Sklonuj własny głos na własnym komputerze, a potem wpisz tekst po angielsku, ukraińsku lub w jednym z prawie 70 innych języków i posłuchaj go swoim głosem.</strong></p>
 </div>
 
 Mimvox to aplikacja desktopowa. Przeciągasz do niej nagrania, które już masz, albo czytasz do mikrofonu krótki tekst
 z podpowiedziami; aplikacja może na tej podstawie wytrenować model głosu, a od tej chwili wpisujesz dowolny tekst
-(po angielsku, ukraińsku i w około 60 innych językach) i słyszysz go wypowiedziany własnym głosem. Wszystko działa na
+(po angielsku, ukraińsku i w prawie 70 innych językach) i słyszysz go wypowiedziany własnym głosem. Wszystko działa na
 twoim komputerze: twoje nagrania, modele głosu i wygenerowana mowa nigdy nie są nigdzie wysyłane.
 
 <p align="center">
@@ -174,7 +174,7 @@ został zmodyfikowany (pięć nagrań połączonych krótkimi pauzami).
 ```
  twoje nagranie ──► klip referencyjny (15-30 s) ──┐
                                                   ▼
- wpisany tekst ──► OmniVoice (zero-shot TTS, ~60 języków, mówi jak ty na podstawie klipu referencyjnego)
+ wpisany tekst ──► OmniVoice (zero-shot TTS, ~70 języków, mówi jak ty na podstawie klipu referencyjnego)
                                                   │  mowa 24 kHz
                                                   ▼
                        model barwy RVC wytrenowany na twoim nagraniu (Applio)
@@ -184,7 +184,7 @@ został zmodyfikowany (pięć nagrań połączonych krótkimi pauzami).
 ```
 
 1. **OmniVoice** ([k2-fsa](https://github.com/k2-fsa/OmniVoice)) to model zamiany tekstu na mowę typu zero-shot. Na
-   podstawie krótkiego klipu referencyjnego z twoim głosem wypowiada dowolny tekst w około 60 językach podobnym
+   podstawie krótkiego klipu referencyjnego z twoim głosem wypowiada dowolny tekst w prawie 70 językach podobnym
    głosem. Już samo to daje zestaw *Szybki*: zupełnie bez treningu. Zastąpił IndexTTS-2.5 (tylko angielski i cztery
    inne języki): przy tym samym angielskim tekście i głosie był równie wyraźny, bliższy mówcy i około czterech razy
    szybszy, zużywając mniej niż połowę pamięci.
@@ -219,7 +219,7 @@ Więcej: [docs/architecture.md](../../docs/architecture.md).
 | **Miejsce na dysku** | **Od 13 do 64 GB**, zależnie od tego, co instalujesz: około 13 GB na silnik mowy i jeden model głosu, 64 GB ze wszystkim, plus ~0,1 GB na każdy głos. Ekran konfiguracji pokazuje każdą część z jej rozmiarem. Konfiguracja pyta, gdzie instalować (domyślnie: lokalny folder danych aplikacji) i potrzebuje tyle miejsca plus 4 GB wolnego (`--force` pomija sprawdzenie); `setup --move-to <dir>` przenosi istniejącą instalację. `runtime/index-tts` ze starszej instalacji (IndexTTS, ~19 GB) nie jest już używany: konfiguracja proponuje jego usunięcie (`--remove-indextts`). |
 | **Mikrofon** | Dowolny przyzwoity mikrofon; wystarczy zestaw słuchawkowy albo mikrofon biurkowy 15-20 cm od ust. Zobacz [poradnik nagrywania](../../docs/recording-guide.md). |
 | **Sieć** | Potrzebna raz, podczas instalacji, do pobrania narzędzi programistycznych, środowiska uruchomieniowego i modeli (kilka GB z Hugging Face). |
-| **Język** | Mowa po angielsku, ukraińsku i w około 60 innych językach (język tekstu to ustawienie). Możesz nagrywać po angielsku; aby uzyskać najbardziej naturalny akcent w innym języku, pomaga krótki klip referencyjny w tym języku. |
+| **Język** | Mowa po angielsku, ukraińsku i w prawie 70 innych językach (język tekstu to ustawienie). Możesz nagrywać po angielsku; aby uzyskać najbardziej naturalny akcent w innym języku, pomaga krótki klip referencyjny w tym języku. |
 
 ---
 

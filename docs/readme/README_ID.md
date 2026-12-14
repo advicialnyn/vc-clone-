@@ -14,12 +14,12 @@
     <a href="https://github.com/tarpetos/mimvox/releases/latest"><img src="../../docs/badges/macos-id-id.svg" alt="Unduh untuk macOS" height="48"></a>
     <a href="https://github.com/tarpetos/mimvox/releases/latest"><img src="../../docs/badges/linux-id-id.svg" alt="Unduh untuk Linux" height="48"></a>
   </p>
-  <p><strong>Klon suara Anda sendiri di komputer Anda sendiri, lalu ketik teks dalam bahasa Inggris, Ukraina, atau sekitar 60 bahasa lain dan dengarkan dengan suara Anda.</strong></p>
+  <p><strong>Klon suara Anda sendiri di komputer Anda sendiri, lalu ketik teks dalam bahasa Inggris, Ukraina, atau hampir 70 bahasa lain dan dengarkan dengan suara Anda.</strong></p>
 </div>
 
 Mimvox adalah aplikasi desktop. Anda cukup menyeret masuk rekaman yang sudah Anda miliki, atau membacakan teks panduan
 singkat ke mikrofon; dari situ aplikasi dapat melatih model suara, dan sejak saat itu Anda bisa mengetik teks apa pun
-(bahasa Inggris, Ukraina, dan sekitar 60 bahasa lain) lalu mendengarnya diucapkan dengan suara Anda sendiri. Semuanya
+(bahasa Inggris, Ukraina, dan hampir 70 bahasa lain) lalu mendengarnya diucapkan dengan suara Anda sendiri. Semuanya
 berjalan di komputer Anda: rekaman, model suara, dan ucapan yang dihasilkan tidak pernah diunggah ke mana pun.
 
 <p align="center">
@@ -175,7 +175,7 @@ Rekaman CMU ARCTIC adalah Copyright (c) 2003 Carnegie Mellon University; lisensi
 ```
  rekaman Anda ──► klip referensi (15-30 s) ────┐
                                                ▼
- teks yang diketik ──► OmniVoice (TTS zero-shot, ~60 bahasa, berbicara seperti Anda dari klip referensi)
+ teks yang diketik ──► OmniVoice (TTS zero-shot, ~70 bahasa, berbicara seperti Anda dari klip referensi)
                                                │  ucapan 24 kHz
                                                ▼
                    model timbre RVC yang dilatih dari rekaman Anda (Applio)
@@ -185,7 +185,7 @@ Rekaman CMU ARCTIC adalah Copyright (c) 2003 Carnegie Mellon University; lisensi
 ```
 
 1. **OmniVoice** ([k2-fsa](https://github.com/k2-fsa/OmniVoice)) adalah model text-to-speech zero-shot. Dari klip
-   referensi singkat suara Anda, model ini mengucapkan teks apa pun, dalam sekitar 60 bahasa, dengan suara yang mirip.
+   referensi singkat suara Anda, model ini mengucapkan teks apa pun, dalam hampir 70 bahasa, dengan suara yang mirip.
    Itu saja sudah merupakan preset *Cepat*: tanpa pelatihan sama sekali. Model ini menggantikan IndexTTS-2.5 (hanya
    bahasa Inggris dan empat bahasa lain): pada teks dan suara bahasa Inggris yang sama, hasilnya sama jelasnya, lebih
    mirip penuturnya, dan sekitar empat kali lebih cepat dengan memori kurang dari setengahnya.
@@ -220,7 +220,7 @@ Selengkapnya: [docs/architecture.md](../../docs/architecture.md).
 | **Ruang disk** | **13 sampai 64 GB**, tergantung apa yang dipasang: sekitar 13 GB untuk mesin ucapan dan satu model suara, 64 GB dengan semuanya, ditambah ~0,1 GB per suara. Layar penyiapan menampilkan setiap bagian beserta ukurannya. Penyiapan menanyakan lokasi pemasangan (bawaan: folder data aplikasi lokal) dan membutuhkan ruang sebesar itu ditambah 4 GB kosong (`--force` melewati pemeriksaan); `setup --move-to <dir>` memindahkan instalasi yang ada. `runtime/index-tts` dari instalasi lama (IndexTTS, ~19 GB) tidak lagi dipakai: penyiapan menawarkan untuk menghapusnya (`--remove-indextts`). |
 | **Mikrofon** | Mikrofon apa pun yang layak; headset atau mikrofon meja berjarak 15-20 cm dari mulut sudah cukup. Lihat [panduan merekam](../../docs/recording-guide.md). |
 | **Jaringan** | Dibutuhkan satu kali, saat instalasi, untuk mengunduh toolchain, runtime, dan model (beberapa GB dari Hugging Face). |
-| **Bahasa** | Ucapan dalam bahasa Inggris, Ukraina, dan sekitar 60 bahasa lain (bahasa teks diatur di pengaturan). Anda bisa merekam dalam bahasa Inggris; untuk aksen paling alami dalam bahasa lain, klip referensi singkat dalam bahasa itu akan membantu. |
+| **Bahasa** | Ucapan dalam bahasa Inggris, Ukraina, dan hampir 70 bahasa lain (bahasa teks diatur di pengaturan). Anda bisa merekam dalam bahasa Inggris; untuk aksen paling alami dalam bahasa lain, klip referensi singkat dalam bahasa itu akan membantu. |
 
 ---
 

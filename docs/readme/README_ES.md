@@ -14,12 +14,12 @@
     <a href="https://github.com/tarpetos/mimvox/releases/latest"><img src="../../docs/badges/macos-es-es.svg" alt="Descargar para macOS" height="48"></a>
     <a href="https://github.com/tarpetos/mimvox/releases/latest"><img src="../../docs/badges/linux-es-es.svg" alt="Descargar para Linux" height="48"></a>
   </p>
-  <p><strong>Clona tu propia voz en tu propio equipo; luego escribe texto en inglés, ucraniano o unos 60 idiomas más y escúchalo con tu voz.</strong></p>
+  <p><strong>Clona tu propia voz en tu propio equipo; luego escribe texto en inglés, ucraniano o casi 70 idiomas más y escúchalo con tu voz.</strong></p>
 </div>
 
 Mimvox es una aplicación de escritorio. Arrastras grabaciones que ya tienes o lees al micrófono un texto breve guiado;
 con eso la aplicación puede entrenar un modelo de voz, y a partir de ese momento escribes cualquier texto (en inglés,
-ucraniano y unos 60 idiomas más) y lo escuchas con tu propia voz. Todo se ejecuta en tu equipo: tus grabaciones, tus
+ucraniano y casi 70 idiomas más) y lo escuchas con tu propia voz. Todo se ejecuta en tu equipo: tus grabaciones, tus
 modelos de voz y el habla generada nunca se suben a ninguna parte.
 
 <p align="center">
@@ -174,7 +174,7 @@ modificado (cinco grabaciones unidas con pausas cortas).
 ```
  tu grabación ──► clip de referencia (15-30 s) ──┐
                                                  ▼
- texto escrito ──► OmniVoice (TTS zero-shot, ~60 idiomas, habla como tú a partir del clip de referencia)
+ texto escrito ──► OmniVoice (TTS zero-shot, ~70 idiomas, habla como tú a partir del clip de referencia)
                                                  │  voz a 24 kHz
                                                  ▼
                      modelo de timbre RVC entrenado con tu grabación (Applio)
@@ -184,7 +184,7 @@ modificado (cinco grabaciones unidas con pausas cortas).
 ```
 
 1. **OmniVoice** ([k2-fsa](https://github.com/k2-fsa/OmniVoice)) es un modelo de texto a voz zero-shot. A partir de un
-   clip de referencia corto tuyo dice cualquier texto, en unos 60 idiomas, con una voz parecida. Eso por sí solo es el
+   clip de referencia corto tuyo dice cualquier texto, en casi 70 idiomas, con una voz parecida. Eso por sí solo es el
    preajuste *Rápido*: sin ningún entrenamiento. Sustituyó a IndexTTS-2.5 (solo inglés y otros cuatro idiomas): con
    el mismo texto en inglés y la misma voz, era igual de claro, se parecía más al hablante y era unas cuatro veces más
    rápido con menos de la mitad de memoria.
@@ -219,7 +219,7 @@ Más: [docs/architecture.md](../../docs/architecture.md).
 | **Espacio en disco** | **De 13 a 64 GB**, según lo que instales: unos 13 GB para el motor de voz y un modelo de voz, 64 GB con todo, más ~0,1 GB por voz. La pantalla de instalación muestra cada parte con su tamaño. La instalación pregunta dónde instalar (por defecto: la carpeta local de datos de aplicaciones) y necesita ese espacio más 4 GB libres (`--force` omite la comprobación); `setup --move-to <dir>` mueve una instalación existente. El `runtime/index-tts` de una instalación anterior (IndexTTS, ~19 GB) ya no se usa: la instalación ofrece borrarlo (`--remove-indextts`). |
 | **Micrófono** | Cualquier micrófono decente; sirven unos auriculares con micrófono o un micrófono de mesa a 15-20 cm de la boca. Consulta la [guía de grabación](../../docs/recording-guide.md). |
 | **Red** | Se necesita una vez, durante la instalación, para descargar las herramientas de compilación, el entorno de ejecución y los modelos (varios GB desde Hugging Face). |
-| **Idioma** | Voz en inglés, ucraniano y unos 60 idiomas más (el idioma del texto es un ajuste). Puedes grabar en inglés; para conseguir el acento más natural en otro idioma, ayuda un clip de referencia corto en ese idioma. |
+| **Idioma** | Voz en inglés, ucraniano y casi 70 idiomas más (el idioma del texto es un ajuste). Puedes grabar en inglés; para conseguir el acento más natural en otro idioma, ayuda un clip de referencia corto en ese idioma. |
 
 ---
 

@@ -81,7 +81,7 @@ installed by the app itself on the first start, in its window; there is no scrip
    | Part | Size (about) | Gives you |
    | --- | --- | --- |
    | **Speech engine** (always) | 9.3 GB | the engine and Whisper, which the voice models and Edit use |
-   | OmniVoice | 3.3 GB | Voice cloning in about 60 languages, the fastest |
+   | OmniVoice | 3.3 GB | Voice cloning in almost 70 languages, the fastest |
    | VoxCPM2 | 6.0 GB | Voice cloning in 30 languages, closest to your voice in other languages |
    | Chatterbox | 4.3 GB | Voice cloning in 23 languages, very close to your voice in English |
    | ZONOS3-Mini | 3.7 GB | Voice cloning in 43 languages, as fast as OmniVoice; can whisper, shout and sound sad, happy or angry |

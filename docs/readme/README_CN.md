@@ -14,10 +14,10 @@
     <a href="https://github.com/tarpetos/mimvox/releases/latest"><img src="../../docs/badges/macos-zh-cn.svg" alt="下载 macOS 版" height="48"></a>
     <a href="https://github.com/tarpetos/mimvox/releases/latest"><img src="../../docs/badges/linux-zh-cn.svg" alt="下载 Linux 版" height="48"></a>
   </p>
-  <p><strong>在你自己的电脑上克隆你自己的声音，然后输入英语、乌克兰语或其他约 60 种语言的文字，听它用你的声音说出来。</strong></p>
+  <p><strong>在你自己的电脑上克隆你自己的声音，然后输入英语、乌克兰语或其他近 70 种语言的文字，听它用你的声音说出来。</strong></p>
 </div>
 
-Mimvox 是一款桌面应用。你可以拖入已有的录音，或对着麦克风朗读一段简短的引导文本；应用可以据此训练一个声音模型，此后你输入任何文字（英语、乌克兰语以及另外约 60 种语言），都能听到它用你自己的声音说出来。一切都在你的电脑上运行：你的录音、你的声音模型和生成的语音都不会上传到任何地方。
+Mimvox 是一款桌面应用。你可以拖入已有的录音，或对着麦克风朗读一段简短的引导文本；应用可以据此训练一个声音模型，此后你输入任何文字（英语、乌克兰语以及另外近 70 种语言），都能听到它用你自己的声音说出来。一切都在你的电脑上运行：你的录音、你的声音模型和生成的语音都不会上传到任何地方。
 
 <p align="center">
   <img src="../../docs/media/demo.gif" alt="Mimvox：安装、用你的录音或朗读生成声音、训练、朗读、有声书，以及用你自己的声音配音" width="880">
@@ -137,7 +137,7 @@ CMU ARCTIC 录音的版权为 Copyright (c) 2003 Carnegie Mellon University；�
 ```
  你的录音 ──► 参考音频 (15-30 秒) ─────────────┐
                                                ▼
- 输入的文字 ──► OmniVoice (零样本 TTS, 约 60 种语言, 根据参考音频像你一样说话)
+ 输入的文字 ──► OmniVoice (零样本 TTS, 近 70 种语言, 根据参考音频像你一样说话)
                                                │  24 kHz 语音
                                                ▼
                            用你的录音训练的 RVC 音色模型 (Applio)
@@ -146,7 +146,7 @@ CMU ARCTIC 录音的版权为 Copyright (c) 2003 Carnegie Mellon University；�
                                      用你的声音说出的语音
 ```
 
-1. **OmniVoice**（[k2-fsa](https://github.com/k2-fsa/OmniVoice)）是一个零样本文本转语音模型。只需一段你的简短参考音频，它就能用相似的声音、以约 60 种语言说出任何文本。仅此一项就是*快速*预设：完全不需要训练。它取代了 IndexTTS-2.5（仅支持英语和另外四种语言）：在相同的英语文本和声音上，它同样清晰、更接近说话人，速度快约四倍，内存占用不到一半。
+1. **OmniVoice**（[k2-fsa](https://github.com/k2-fsa/OmniVoice)）是一个零样本文本转语音模型。只需一段你的简短参考音频，它就能用相似的声音、以近 70 种语言说出任何文本。仅此一项就是*快速*预设：完全不需要训练。它取代了 IndexTTS-2.5（仅支持英语和另外四种语言）：在相同的英语文本和声音上，它同样清晰、更接近说话人，速度快约四倍，内存占用不到一半。
 2. 随后用你较长的录音训练 **RVC**（Retrieval-based Voice Conversion，基于检索的声音转换，使用 [Applio](https://github.com/IAHispano/Applio) 训练）。它对零样本语音进行转换，使音色更接近你。用说话人相似度分数（ECAPA）衡量，RVC 把一段英语段落的分数从约 0.81 提高到约 0.94，而你自己的真实录音互相比较的分数是 0.93。对于与你录音语言不同的语言，RVC 索引会以较低的比例使用，以保持吐字清晰。详情：[docs/performance.md](../../docs/performance.md)。
 3. **常驻引擎。** 应用只启动一次 Python 引擎（一个子进程）。引擎在首次需要时加载 OmniVoice（以及已训练声音的 RVC worker），并在你工作期间把它们保留在显存中，所以一句话约 1-3 秒后就能听到第一个声音；空闲 10 分钟后它们会释放内存，下一句话会重新加载（约 10 秒）。应用与引擎之间通过 stdin/stdout 以 JSON lines 通信：[docs/protocol](../../docs/protocol/README.md)。
 4. **应用**用 Rust 编写，基于 [Rune](https://github.com/anomalyco/rune)，通过 `cpal` 和 `hound` 进行麦克风录音和播放。界面从不阻塞，也从不轮询：引擎消息和音频都以事件的形式到达。
@@ -167,7 +167,7 @@ CMU ARCTIC 录音的版权为 Copyright (c) 2003 Carnegie Mellon University；�
 | **磁盘空间** | **13 到 64 GB**，取决于安装的内容：语音引擎加一个语音模型约 13 GB，全部安装约 64 GB，每个声音另需约 0.1 GB。安装界面会列出每个部分及其大小。安装程序会询问安装位置（默认：本地应用数据文件夹），并需要再多 4 GB 的可用空间（`--force` 跳过检查）；`setup --move-to <dir>` 可移动现有安装。旧安装中的 `runtime/index-tts`（IndexTTS，约 19 GB）已不再使用：安装程序会提示删除（`--remove-indextts`）。 |
 | **麦克风** | 任何像样的麦克风都可以；耳机麦克风或距离嘴巴 15-20 cm 的桌面麦克风都行。参见[录音指南](../../docs/recording-guide.md)。 |
 | **网络** | 只在安装时需要一次，用于下载工具链、运行环境和模型（从 Hugging Face 下载数 GB）。 |
-| **语言** | 支持英语、乌克兰语以及另外约 60 种语言的语音（文本的语言可在设置中选择）。你可以用英语录音；若想在另一种语言中获得最自然的口音，提供一段该语言的简短参考音频会有帮助。 |
+| **语言** | 支持英语、乌克兰语以及另外近 70 种语言的语音（文本的语言可在设置中选择）。你可以用英语录音；若想在另一种语言中获得最自然的口音，提供一段该语言的简短参考音频会有帮助。 |
 
 ---
 

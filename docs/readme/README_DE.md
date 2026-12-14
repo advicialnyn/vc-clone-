@@ -14,12 +14,12 @@
     <a href="https://github.com/tarpetos/mimvox/releases/latest"><img src="../../docs/badges/macos-de-de.svg" alt="Download für macOS" height="48"></a>
     <a href="https://github.com/tarpetos/mimvox/releases/latest"><img src="../../docs/badges/linux-de-de.svg" alt="Download für Linux" height="48"></a>
   </p>
-  <p><strong>Klone deine eigene Stimme auf deinem eigenen Computer, tippe dann Text auf Englisch, Ukrainisch oder in rund 60 weiteren Sprachen ein und hör ihn mit deiner Stimme.</strong></p>
+  <p><strong>Klone deine eigene Stimme auf deinem eigenen Computer, tippe dann Text auf Englisch, Ukrainisch oder in fast 70 weiteren Sprachen ein und hör ihn mit deiner Stimme.</strong></p>
 </div>
 
 Mimvox ist eine Desktop-App. Du ziehst Aufnahmen hinein, die du schon hast, oder liest einen kurzen vorgegebenen Text
 ins Mikrofon; daraus kann die App ein Stimmmodell trainieren, und von da an tippst du einen beliebigen Text ein
-(Englisch, Ukrainisch und rund 60 weitere Sprachen) und hörst ihn mit deiner eigenen Stimme. Alles läuft auf deinem
+(Englisch, Ukrainisch und fast 70 weitere Sprachen) und hörst ihn mit deiner eigenen Stimme. Alles läuft auf deinem
 Computer: Deine Aufnahmen, deine Stimmmodelle und die erzeugte Sprache werden nirgendwohin hochgeladen.
 
 <p align="center">
@@ -178,7 +178,7 @@ Aufnahmen, mit kurzen Pausen aneinandergefügt).
 ```
  deine Aufnahme ──► Referenzclip (15-30 s) ────┐
                                                ▼
- getippter Text ──► OmniVoice (Zero-Shot-TTS, ~60 Sprachen, spricht wie du anhand des Referenzclips)
+ getippter Text ──► OmniVoice (Zero-Shot-TTS, ~70 Sprachen, spricht wie du anhand des Referenzclips)
                                                │  Sprache mit 24 kHz
                                                ▼
                  RVC-Klangfarbenmodell, trainiert auf deiner Aufnahme (Applio)
@@ -188,7 +188,7 @@ Aufnahmen, mit kurzen Pausen aneinandergefügt).
 ```
 
 1. **OmniVoice** ([k2-fsa](https://github.com/k2-fsa/OmniVoice)) ist ein Zero-Shot-Text-to-Speech-Modell. Aus einem
-   kurzen Referenzclip von dir spricht es jeden Text in rund 60 Sprachen mit einer ähnlichen Stimme. Das allein ist die
+   kurzen Referenzclip von dir spricht es jeden Text in fast 70 Sprachen mit einer ähnlichen Stimme. Das allein ist die
    Vorlage *Schnell*: ganz ohne Training. Es hat IndexTTS-2.5 ersetzt (nur Englisch und vier weitere Sprachen): Bei
    gleichem englischem Text und gleicher Stimme war es genauso verständlich, näher am Sprecher und etwa viermal
    schneller bei weniger als der Hälfte des Speichers.
@@ -223,7 +223,7 @@ Mehr: [docs/architecture.md](../../docs/architecture.md).
 | **Speicherplatz** | **13 bis 64 GB**, je nachdem, was du installierst: etwa 13 GB für die Sprach-Engine und ein Stimmmodell, 64 GB mit allem, dazu ~0,1 GB pro Stimme. Der Einrichtungsbildschirm zeigt jeden Teil mit seiner Größe. Das Setup fragt nach dem Installationsort (Standard: der lokale App-Datenordner) und braucht so viel plus 4 GB frei (`--force` überspringt die Prüfung); `setup --move-to <dir>` verschiebt eine bestehende Installation. Das `runtime/index-tts` einer älteren Installation (IndexTTS, ~19 GB) wird nicht mehr verwendet: Das Setup bietet an, es zu löschen (`--remove-indextts`). |
 | **Mikrofon** | Jedes ordentliche Mikrofon; ein Headset oder ein Tischmikrofon in 15-20 cm Abstand vom Mund reicht aus. Siehe den [Aufnahmeleitfaden](../../docs/recording-guide.md). |
 | **Netzwerk** | Einmalig während der Einrichtung nötig, um die Toolchains, die Laufzeitumgebung und die Modelle herunterzuladen (mehrere GB von Hugging Face). |
-| **Sprache** | Sprachausgabe auf Englisch, Ukrainisch und in rund 60 weiteren Sprachen (die Sprache des Textes ist eine Einstellung). Du kannst auf Englisch aufnehmen; für den natürlichsten Akzent in einer anderen Sprache hilft ein kurzer Referenzclip in dieser Sprache. |
+| **Sprache** | Sprachausgabe auf Englisch, Ukrainisch und in fast 70 weiteren Sprachen (die Sprache des Textes ist eine Einstellung). Du kannst auf Englisch aufnehmen; für den natürlichsten Akzent in einer anderen Sprache hilft ein kurzer Referenzclip in dieser Sprache. |
 
 ---
 

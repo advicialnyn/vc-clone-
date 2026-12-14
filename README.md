@@ -14,11 +14,11 @@
     <a href="https://github.com/tarpetos/mimvox/releases/latest"><img src="docs/badges/macos-en-us.svg" alt="Download for macOS" height="48"></a>
     <a href="https://github.com/tarpetos/mimvox/releases/latest"><img src="docs/badges/linux-en-us.svg" alt="Download for Linux" height="48"></a>
   </p>
-  <p><strong>Clone your own voice on your own computer, then type text in English, Ukrainian or about 60 other languages and hear it in your voice.</strong></p>
+  <p><strong>Clone your own voice on your own computer, then type text in English, Ukrainian or almost 70 other languages and hear it in your voice.</strong></p>
 </div>
 
 Mimvox is a desktop app. You drop in recordings you already have, or read a short guided text into your microphone;
-the app can train a voice model from that, and from then on you type any text (English, Ukrainian and about 60 more
+the app can train a voice model from that, and from then on you type any text (English, Ukrainian and almost 70 more
 languages) and hear it spoken in your own voice. Everything runs
 on your computer: your recordings, your voice models and the generated speech are never uploaded anywhere.
 
@@ -171,7 +171,7 @@ recordings joined with short pauses).
 ```
  your recording ──► reference clip (15-30 s) ──┐
                                                ▼
- typed text ──► OmniVoice (zero-shot TTS, ~60 languages, speaks like you from the reference clip)
+ typed text ──► OmniVoice (zero-shot TTS, ~70 languages, speaks like you from the reference clip)
                                                │  24 kHz speech
                                                ▼
                     RVC timbre model trained on your recording (Applio)
@@ -181,7 +181,7 @@ recordings joined with short pauses).
 ```
 
 1. **OmniVoice** ([k2-fsa](https://github.com/k2-fsa/OmniVoice)) is a zero-shot text-to-speech model. From a short
-   reference clip of you it speaks any text, in about 60 languages, in a similar voice. That alone is the *Quick*
+   reference clip of you it speaks any text, in almost 70 languages, in a similar voice. That alone is the *Quick*
    preset: no training at all. It replaced IndexTTS-2.5 (English and four more languages only): on the same English
    text and voice it was as clear, closer to the speaker and about four times faster with less than half the memory.
 2. **RVC** (Retrieval-based Voice Conversion, trained with [Applio](https://github.com/IAHispano/Applio)) is then
@@ -213,7 +213,7 @@ More: [docs/architecture.md](docs/architecture.md).
 | **Disk space** | **13 to 64 GB**, depending on what you install: about 13 GB for the speech engine and one voice model, 64 GB with everything, plus ~0.1 GB per voice. The setup screen shows each part with its size. Setup asks where to install (default: the local app data folder) and needs that much plus 4 GB free (`--force` skips the check); `setup --move-to <dir>` moves an existing install. An older install's `runtime/index-tts` (IndexTTS, ~19 GB) is no longer used: setup offers to delete it (`--remove-indextts`). |
 | **Microphone** | Any decent microphone; a headset or a desk microphone 15-20 cm from your mouth works. See the [recording guide](docs/recording-guide.md). |
 | **Network** | Needed once, during setup, to download the toolchains, the runtime and the models (several GB from Hugging Face). |
-| **Language** | Speech in English, Ukrainian and about 60 more languages (the language of the text is a setting). You can record in English; for the most natural accent in another language, a short reference clip in that language helps. |
+| **Language** | Speech in English, Ukrainian and almost 70 more languages (the language of the text is a setting). You can record in English; for the most natural accent in another language, a short reference clip in that language helps. |
 
 ---
 
