@@ -65,7 +65,9 @@ class Attention(nn.Module):
         x = self.norm(x)
         q, k, v = self.to_qkv(x).unflatten(-1, (3, self.heads, -1)).permute(2, 0, 3, 1, 4)
         cos, sin = self.rotary_embed(x.shape[1])
-        out = F.scaled_dot_product_attention(rotate(q, cos, sin), rotate(k, cos, sin), v)
+        # PyTorch 2.11 on a Mac's GPU gives wrong results for tensors that are views (pytorch/pytorch#163597).
+        q, k, v = rotate(q, cos, sin).contiguous(), rotate(k, cos, sin).contiguous(), v.contiguous()
+        out = F.scaled_dot_product_attention(q, k, v)
         out = out * self.to_gates(x).sigmoid().transpose(1, 2).unsqueeze(-1)
         return self.to_out(out.transpose(1, 2).flatten(2))
 
