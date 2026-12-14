@@ -23,6 +23,8 @@
 * **Every language without OmniVoice:** VoxCPM2, Chatterbox, ZONOS3-Mini and dots.tts together speak all 69 languages.
   [How clearly each model speaks each language](https://github.com/tarpetos/mimvox/blob/master/docs/voice-benchmark.md).
 * **Chatterbox finishes its sentences:** it cut off longer sentences in Chinese, Japanese and Korean.
+* **Native accent is no louder than your recording:** it came out up to 6 dB louder, and the loudest sounds were cut
+  off.
 
 ## 0.11.1
 

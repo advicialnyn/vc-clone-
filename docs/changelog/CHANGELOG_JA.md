@@ -11,6 +11,7 @@
 * **新しい 2 言語:** Mimvox が OmniVoice、ZONOS3-Mini または dots.tts でグジャラート語とオディア語を話します。両言語で声を録音するための読み上げ用テキストもあります。
 * **OmniVoice なしでもすべての言語に対応:** VoxCPM2、Chatterbox、ZONOS3-Mini、dots.tts を合わせると 69 言語すべてを話せます。[各モデルの言語ごとの聞き取りやすさ](https://github.com/tarpetos/mimvox/blob/master/docs/voice-benchmark.md)。
 * **Chatterbox が文を最後まで話します:** 以前は中国語、日本語、韓国語の長い文が途中で切れていました。
+* **ネイティブアクセントが録音より大きくならなくなりました：**以前は最大 6 dB 大きくなり、最も大きな音がつぶれていました。
 
 ## 0.11.1
 

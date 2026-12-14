@@ -11,6 +11,7 @@
 * **새 언어 두 가지:** Mimvox가 OmniVoice, ZONOS3-Mini 또는 dots.tts로 구자라트어와 오리야어를 말합니다. 두 언어로 목소리를 녹음할 때 읽을 텍스트도 있습니다.
 * **OmniVoice 없이도 모든 언어 지원:** VoxCPM2, Chatterbox, ZONOS3-Mini, dots.tts를 합치면 69개 언어를 모두 말합니다. [모델별, 언어별 발음의 명료도](https://github.com/tarpetos/mimvox/blob/master/docs/voice-benchmark.md).
 * **Chatterbox가 문장을 끝까지 말합니다:** 이전에는 중국어, 일본어, 한국어의 긴 문장이 중간에 잘렸습니다.
+* **원어민 억양이 더 이상 녹음보다 크지 않습니다:** 전에는 최대 6 dB 더 컸고 가장 큰 소리가 잘렸습니다.
 
 ## 0.11.1
 

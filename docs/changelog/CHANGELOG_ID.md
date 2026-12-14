@@ -25,6 +25,8 @@
   69 bahasa. [Seberapa jelas tiap model dalam tiap bahasa](https://github.com/tarpetos/mimvox/blob/master/docs/voice-benchmark.md).
 * **Chatterbox menyelesaikan kalimatnya:** sebelumnya kalimat panjang dalam bahasa Mandarin, Jepang, dan Korea
   terpotong.
+* **Aksen asli tidak lagi lebih keras dari rekaman Anda:** sebelumnya bisa 6 dB lebih keras, dan bunyi paling
+  keras terpotong.
 
 ## 0.11.1
 

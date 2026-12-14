@@ -24,6 +24,8 @@
 * **Tutte le lingue senza OmniVoice:** VoxCPM2, Chatterbox, ZONOS3-Mini e dots.tts parlano insieme tutte le 69 lingue.
   [Con quale chiarezza ogni modello parla ogni lingua](https://github.com/tarpetos/mimvox/blob/master/docs/voice-benchmark.md).
 * **Chatterbox finisce le frasi:** troncava le frasi lunghe in cinese, giapponese e coreano.
+* **L'accento nativo non supera più il volume della tua registrazione:** usciva fino a 6 dB più forte e i suoni più
+  intensi venivano tagliati.
 
 ## 0.11.1
 

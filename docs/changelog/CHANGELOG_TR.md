@@ -23,6 +23,8 @@
 * **OmniVoice olmadan da tüm diller:** VoxCPM2, Chatterbox, ZONOS3-Mini ve dots.tts birlikte 69 dilin tamamını
   konuşuyor. [Her modelin her dili ne kadar net konuştuğu](https://github.com/tarpetos/mimvox/blob/master/docs/voice-benchmark.md).
 * **Chatterbox cümleleri tamamlıyor:** Çince, Japonca ve Korece uzun cümleler yarıda kesiliyordu.
+* **Anadil aksanı artık kaydınızdan daha yüksek değil:** 6 dB'ye kadar daha yüksek çıkıyordu ve en yüksek sesler
+  kırpılıyordu.
 
 ## 0.11.1
 

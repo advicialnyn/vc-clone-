@@ -11,6 +11,7 @@
 * **新增两种语言:** Mimvox 可用 OmniVoice、ZONOS3-Mini 或 dots.tts 说古吉拉特语和奥里亚语，并提供用这两种语言录制声音的朗读文本。
 * **不用 OmniVoice 也能说所有语言:** VoxCPM2、Chatterbox、ZONOS3-Mini 和 dots.tts 合起来支持全部 69 种语言。[各模型说各种语言的清晰度](https://github.com/tarpetos/mimvox/blob/master/docs/voice-benchmark.md)。
 * **Chatterbox 会把句子说完:** 此前它会截断较长的中文、日语和韩语句子。
+* **母语口音不再比您的录音更响：**以前最多会响 6 dB，最响的声音还会被削掉。
 
 ## 0.11.1
 

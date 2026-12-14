@@ -79,7 +79,7 @@ import torch  # noqa: E402
 import torchaudio  # noqa: E402
 
 _state = {"model": None, "ran": False}  # ran: one conversion has run since the models were loaded
-_prompts = collections.OrderedDict()  # (path, mtime, size) -> (prompt_condition, mel2, style)
+_prompts = collections.OrderedDict()  # (path, mtime, size) -> (prompt_condition, mel2, style, loudness)
 
 
 def _device():
@@ -218,6 +218,18 @@ def _load(path, max_s=None):
     return x
 
 
+def _loudness(x):
+    """In LUFS; a clip shorter than its 0.4 s blocks is repeated."""
+    x = torch.tensor(np.resize(x, max(len(x), SR // 2)))[None]
+    return float(torchaudio.functional.loudness(x, SR))
+
+
+def _leveled(y, loudness):
+    """Seed-VC speaks up to 6 dB louder than the recording it copies, and its peaks then went over the limit."""
+    peak = float(np.abs(y).max())
+    return y if peak == 0 else y * min(1.0, 10 ** ((loudness - _loudness(y)) / 20), 0.99 / peak)
+
+
 def _prompt(m, ref):
     st = Path(ref).stat()
     key = (Path(ref).absolute(), st.st_mtime_ns, st.st_size)
@@ -225,14 +237,15 @@ def _prompt(m, ref):
         _prompts.move_to_end(key)
         return _prompts[key]
     dev = m["device"]
-    r = torch.tensor(_load(ref, REF_MAX_S))[None].to(dev)
+    x = _load(ref, REF_MAX_S)
+    r = torch.tensor(x)[None].to(dev)
     r16 = torchaudio.functional.resample(r, SR, 16000)
     mel2 = m["mel"](r.float())
     s_ori = _semantic(m, r16)
     fb = torchaudio.compliance.kaldi.fbank(r16, num_mel_bins=80, dither=0, sample_frequency=16000)
     style = m["camp"]((fb - fb.mean(dim=0, keepdim=True))[None])
     pc = m["dit"].length_regulator(s_ori, ylens=torch.LongTensor([mel2.size(2)]).to(dev), n_quantizers=3, f0=None)[0]
-    _prompts[key] = (pc, mel2, style)
+    _prompts[key] = (pc, mel2, style, _loudness(x))
     while len(_prompts) > PROMPT_CACHE:
         _prompts.popitem(last=False)
     return _prompts[key]
@@ -250,7 +263,7 @@ def _crossfade(a, b, n):
 def _convert(m, x, prompt, steps, cfg):
     """``x`` (22.05 kHz float32 numpy) in the timbre of ``prompt`` (``_prompt``): float32 numpy of the same length."""
     dev = m["device"]
-    pc, mel2, style = prompt
+    pc, mel2, style, loudness = prompt
     x = torch.tensor(x)[None].to(dev)
     s_alt = _semantic_long(m, torchaudio.functional.resample(x, SR, 16000))
     n_frames = m["mel"](x.float()).size(2)
@@ -282,7 +295,7 @@ def _convert(m, x, prompt, steps, cfg):
         prev = w[-overlap:]
         done += vm.size(2) - OVERLAP_FRAMES
     _state["ran"] = True
-    return np.clip(np.concatenate(pieces), -1.0, 1.0).astype(np.float32)
+    return _leveled(np.concatenate(pieces), loudness).astype(np.float32)
 
 
 @torch.no_grad()
