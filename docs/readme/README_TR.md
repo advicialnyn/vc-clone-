@@ -85,7 +85,7 @@ bunların GPU'ları PyTorch tarafından desteklenmiyor, dolayısıyla her şey i
   | HolosTTS (Ukraynaca) | 1,2 GB (GTX 1650'de 1,9 GB) | 2,1 GB |
   | Whisper (Düzenleme, ses kontrolleri) | 2,4 GB | 2,2 GB; işlemcide 5,1 GB |
   | Çeviri (Düzenleme) | 5,6 GB; küçük modelle 1,8 GB | 5,2 GB; işlemcide 2,0 GB |
-  | Müzik kaldırma | 1,2 GB | 1,4 GB |
+  | Müzik kaldırma | 2,0 GB | 1,6 GB; işlemcide 2,5 GB |
   | Ses eğitimi | 5,8 GB (kartın belleği daha azsa daha küçük batch'ler) | 2,6 GB |
   | Ses eşleştirme (RVC) | 1,9 GB | 2,1 GB |
   | Karakter sesleri (Gemma 4 12B) | 7,3 GB | 6,9 GB |
@@ -213,7 +213,7 @@ Daha fazlası: [docs/architecture.md](../../docs/architecture.md).
 | **Intel GPU** | **Yeni, henüz gerçek donanımda test edilmedi.** Windows veya Linux'ta bir Intel Arc kartı (A veya B serisi) ya da Arc grafikli bir Core Ultra işlemci. Kurulum GPU'yu bulur ve PyTorch'un XPU derlemelerini yükler. Intel grafik sürücüsünü güncel tutun; Linux'ta Level Zero paketi eksikse kurulum yüklenecek paketin adını söyler. RVC (ses eğitimi ve eğitilmiş sesler) de GPU'da çalışır; Intel kartını kullanamayan her bölüm işlemciye geçer ve uygulama bunu söyler. |
 | **macOS** | MPS üzerinden Apple Silicon, M5 Pro'lu bir MacBook Pro üzerinde doğrulandı. Intel Mac'ler desteklenmiyor. |
 | **Yalnızca işlemci** | Çalışır, ama yavaş: kısa bir cümle yaklaşık 1-4 dakika sürer. OmniVoice için yaklaşık 12 GB RAM, VoxCPM2 için 16 GB (yol gösterici; tabloya bakın); 8 GB ile Chatterbox konuşur; burada en hızlısı ZONOS3-Mini'dir: masaüstü işlemcide bir saniyelik konuşma yaklaşık 0,6 saniye sürer (bkz. [Platformlar ve donanım](#platformlar-ve-donanım)). |
-| **Disk alanı** | Kurduklarınıza göre **13 ile 62 GB** arası: konuşma motoru ve bir ses modeli için yaklaşık 13 GB, her şeyle 62 GB, ayrıca ses başına ~0,1 GB. Kurulum ekranı her parçayı boyutuyla gösterir. Kurulum nereye kurulacağını sorar (varsayılan: yerel uygulama verileri klasörü) ve bu kadar alanın yanında 4 GB boş alan ister (`--force` denetimi atlar); `setup --move-to <dir>` mevcut kurulumu taşır. Eski bir kurulumun `runtime/index-tts` klasörü (IndexTTS, ~19 GB) artık kullanılmaz: kurulum silmeyi önerir (`--remove-indextts`). |
+| **Disk alanı** | Kurduklarınıza göre **13 ile 64 GB** arası: konuşma motoru ve bir ses modeli için yaklaşık 13 GB, her şeyle 64 GB, ayrıca ses başına ~0,1 GB. Kurulum ekranı her parçayı boyutuyla gösterir. Kurulum nereye kurulacağını sorar (varsayılan: yerel uygulama verileri klasörü) ve bu kadar alanın yanında 4 GB boş alan ister (`--force` denetimi atlar); `setup --move-to <dir>` mevcut kurulumu taşır. Eski bir kurulumun `runtime/index-tts` klasörü (IndexTTS, ~19 GB) artık kullanılmaz: kurulum silmeyi önerir (`--remove-indextts`). |
 | **Mikrofon** | Makul herhangi bir mikrofon; bir mikrofonlu kulaklık ya da ağzınızdan 15-20 cm uzaktaki bir masa mikrofonu iş görür. Bkz. [kayıt kılavuzu](../../docs/recording-guide.md). |
 | **Ağ** | Yalnızca bir kez, kurulum sırasında araç zincirlerini, çalışma ortamını ve modelleri indirmek için gerekir (Hugging Face'ten birkaç GB). |
 | **Dil** | İngilizce, Ukraynaca ve yaklaşık 60 dilde daha konuşma (metnin dili bir ayardır). İngilizce kayıt yapabilirsiniz; başka bir dilde en doğal aksan için o dilde kısa bir referans klip yardımcı olur. |

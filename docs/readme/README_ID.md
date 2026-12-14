@@ -85,7 +85,7 @@ GPU-nya tidak didukung oleh PyTorch, sehingga semuanya akan berjalan di prosesor
   | HolosTTS (bahasa Ukraina) | 1,2 GB (1,9 GB di GTX 1650) | 2,1 GB |
   | Whisper (Sunting, pemeriksaan suara) | 2,4 GB | 2,2 GB; 5,1 GB di prosesor |
   | Terjemahan (Sunting) | 5,6 GB; 1,8 GB dengan model yang lebih kecil | 5,2 GB; 2,0 GB di prosesor |
-  | Penghapusan musik | 1,2 GB | 1,4 GB |
+  | Penghapusan musik | 2,0 GB | 1,6 GB; 2,5 GB di prosesor |
   | Pelatihan suara | 5,8 GB (batch lebih kecil jika memori kartu lebih sedikit) | 2,6 GB |
   | Pencocokan suara (RVC) | 1,9 GB | 2,1 GB |
   | Suara tokoh (Gemma 4 12B) | 7,3 GB | 6,9 GB |
@@ -217,7 +217,7 @@ Selengkapnya: [docs/architecture.md](../../docs/architecture.md).
 | **GPU Intel** | **Baru, belum diuji di perangkat keras sungguhan.** Kartu Intel Arc (seri A atau B) atau prosesor Core Ultra dengan grafis Arc, di Windows atau Linux. Instalasi mendeteksinya dan memasang build XPU PyTorch. Selalu perbarui driver grafis Intel; di Linux, instalasi menyebutkan paket Level Zero yang perlu dipasang jika belum ada. RVC (pelatihan suara dan suara hasil pelatihan) juga berjalan di GPU, dan bagian mana pun yang tidak bisa memakai kartu Intel beralih ke prosesor dan aplikasi memberi tahu Anda. |
 | **macOS** | Apple Silicon melalui MPS, divalidasi di MacBook Pro dengan M5 Pro. Mac Intel tidak didukung. |
 | **Hanya prosesor** | Bisa, tetapi lambat: satu kalimat pendek memakan waktu sekitar 1-4 menit. Sekitar 12 GB RAM untuk OmniVoice dan 16 GB untuk VoxCPM2 (sebagai panduan, lihat tabel); dengan 8 GB, Chatterbox bisa berbicara; ZONOS3-Mini paling cepat di sini, sekitar 0,6 detik kerja untuk satu detik ucapan di prosesor desktop (lihat [Platform dan perangkat keras](#platform-dan-perangkat-keras)). |
-| **Ruang disk** | **13 sampai 62 GB**, tergantung apa yang dipasang: sekitar 13 GB untuk mesin ucapan dan satu model suara, 62 GB dengan semuanya, ditambah ~0,1 GB per suara. Layar penyiapan menampilkan setiap bagian beserta ukurannya. Penyiapan menanyakan lokasi pemasangan (bawaan: folder data aplikasi lokal) dan membutuhkan ruang sebesar itu ditambah 4 GB kosong (`--force` melewati pemeriksaan); `setup --move-to <dir>` memindahkan instalasi yang ada. `runtime/index-tts` dari instalasi lama (IndexTTS, ~19 GB) tidak lagi dipakai: penyiapan menawarkan untuk menghapusnya (`--remove-indextts`). |
+| **Ruang disk** | **13 sampai 64 GB**, tergantung apa yang dipasang: sekitar 13 GB untuk mesin ucapan dan satu model suara, 64 GB dengan semuanya, ditambah ~0,1 GB per suara. Layar penyiapan menampilkan setiap bagian beserta ukurannya. Penyiapan menanyakan lokasi pemasangan (bawaan: folder data aplikasi lokal) dan membutuhkan ruang sebesar itu ditambah 4 GB kosong (`--force` melewati pemeriksaan); `setup --move-to <dir>` memindahkan instalasi yang ada. `runtime/index-tts` dari instalasi lama (IndexTTS, ~19 GB) tidak lagi dipakai: penyiapan menawarkan untuk menghapusnya (`--remove-indextts`). |
 | **Mikrofon** | Mikrofon apa pun yang layak; headset atau mikrofon meja berjarak 15-20 cm dari mulut sudah cukup. Lihat [panduan merekam](../../docs/recording-guide.md). |
 | **Jaringan** | Dibutuhkan satu kali, saat instalasi, untuk mengunduh toolchain, runtime, dan model (beberapa GB dari Hugging Face). |
 | **Bahasa** | Ucapan dalam bahasa Inggris, Ukraina, dan sekitar 60 bahasa lain (bahasa teks diatur di pengaturan). Anda bisa merekam dalam bahasa Inggris; untuk aksen paling alami dalam bahasa lain, klip referensi singkat dalam bahasa itu akan membantu. |

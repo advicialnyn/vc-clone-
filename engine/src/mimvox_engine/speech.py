@@ -1,4 +1,4 @@
-"""Client of the speech worker (Whisper, Hybrid Demucs, Inworld Voice Isolator); its requests run one at a
+"""Client of the speech worker (Whisper, Mel-Band RoFormer, Inworld Voice Isolator); its requests run one at a
 time in a queue."""
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ WORKER = Path(__file__).absolute().parent / "speech_worker.py"
 ASR_MODEL = "turbo"
 START_TIMEOUT_S = 120.0
 OP_TIMEOUT_S = 900.0
-SEPARATOR_FILE = Path("demucs") / "hdemucs_high_trained.pt"
+SEPARATOR_FILE = Path("mel-band-roformer") / "MelBandRoformer.ckpt"
 ASR_FILE = Path("whisper") / "large-v3-turbo.pt"
 DENOISE_FILE = Path("voice-isolator") / "denoiser.safetensors"
 
@@ -66,9 +66,10 @@ def _on_cpu(params: dict[str, Any]) -> dict[str, Any]:
 
 
 class SpeechWorker:
-    def __init__(self, models_root: str | Path, allow_cuda: bool) -> None:
+    def __init__(self, models_root: str | Path, allow_cuda: bool, mps: bool = False) -> None:
         self.models_root = models_root
         self.allow_cuda = allow_cuda
+        self.mps = mps
         env = child_env(TRANSFORMERS_OFFLINE="1", HF_HUB_OFFLINE="1", TOKENIZERS_PARALLELISM="false")
         # -I: do not put the script directory (engine modules such as config.py) on sys.path.
         self.client = WorkerClient(
@@ -152,14 +153,14 @@ class SpeechWorker:
         tag: str | None = None,
     ) -> dict[str, Any]:
         """``tag`` marks a background run that ``release_gpu`` may stop while the tag is in ``background_tags``."""
-        params: dict[str, Any] = {"audio": audio_npy, "out": out_npy}
+        params: dict[str, Any] = {"audio": audio_npy, "out": out_npy, "mps": self.mps}
         if background_out:
             params["background_out"] = background_out
         if tag:
             params["tag"] = tag
         if allow_cuda is not None:
             params["allow_cuda"] = bool(allow_cuda) and self.allow_cuda
-        return await self.request("separate_vocals", params, progress, timeout=OP_TIMEOUT_S + 3.0 * seconds)
+        return await self.request("separate_vocals", params, progress, timeout=OP_TIMEOUT_S + 20.0 * seconds)
 
     async def denoise(self, audio: str | Path, out: str | Path, seconds: float, gpu: str) -> dict[str, Any]:
         """``gpu`` a torch device ("cuda", "xpu", "mps"): the voice isolator runs on a graphics card only."""
@@ -197,7 +198,9 @@ def get(runtime: dict[str, Any], data_root: str | Path) -> SpeechWorker:
     if _WORKER is None:
         from . import config
 
-        _WORKER = SpeechWorker(Path(data_root) / "runtime" / "models", config.gpu(runtime))
+        _WORKER = SpeechWorker(
+            Path(data_root) / "runtime" / "models", config.gpu(runtime), config.torch_device(runtime) == "mps"
+        )
     return _WORKER
 
 

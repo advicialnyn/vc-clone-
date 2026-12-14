@@ -85,7 +85,7 @@ placas ARM): PyTorch no es compatible con sus GPU, así que todo se ejecutaría 
   | HolosTTS (ucraniano) | 1,2 GB (1,9 GB en una GTX 1650) | 2,1 GB |
   | Whisper (Editar, comprobaciones de voz) | 2,4 GB | 2,2 GB; 5,1 GB en el procesador |
   | Traducción (Editar) | 5,6 GB; 1,8 GB con el modelo más pequeño | 5,2 GB; 2,0 GB en el procesador |
-  | Eliminación de música | 1,2 GB | 1,4 GB |
+  | Eliminación de música | 2,0 GB | 1,6 GB; 2,5 GB en el procesador |
   | Entrenamiento de voz | 5,8 GB (lotes más pequeños si la tarjeta tiene menos) | 2,6 GB |
   | Ajuste de voz (RVC) | 1,9 GB | 2,1 GB |
   | Voces de personajes (Gemma 4 12B) | 7,3 GB | 6,9 GB |
@@ -216,7 +216,7 @@ Más: [docs/architecture.md](../../docs/architecture.md).
 | **GPU Intel** | **Nuevo, aún no probado en hardware real.** Una tarjeta Intel Arc (serie A o B) o un procesador Core Ultra con gráficos Arc, en Windows o Linux. La instalación la detecta e instala las compilaciones XPU de PyTorch. Mantén actualizado el controlador gráfico de Intel; en Linux la instalación indica el paquete de Level Zero que hay que instalar cuando falta. RVC (entrenamiento de voz y voces entrenadas) también funciona en la GPU, y cualquier parte que no pueda usar la tarjeta Intel pasa al procesador y la aplicación lo indica. |
 | **macOS** | Apple Silicon mediante MPS, validado en un MacBook Pro con M5 Pro. Los Mac con Intel no son compatibles. |
 | **Solo procesador** | Funciona, pero despacio: una frase corta tarda unos 1-4 minutos. Unos 12 GB de RAM para OmniVoice y 16 GB para VoxCPM2 (orientativo, consulta la tabla); con 8 GB habla Chatterbox; ZONOS3-Mini es aquí el más rápido, con unos 0,6 s de cálculo por segundo de voz en un procesador de escritorio (consulta [Plataformas y hardware](#plataformas-y-hardware)). |
-| **Espacio en disco** | **De 13 a 62 GB**, según lo que instales: unos 13 GB para el motor de voz y un modelo de voz, 62 GB con todo, más ~0,1 GB por voz. La pantalla de instalación muestra cada parte con su tamaño. La instalación pregunta dónde instalar (por defecto: la carpeta local de datos de aplicaciones) y necesita ese espacio más 4 GB libres (`--force` omite la comprobación); `setup --move-to <dir>` mueve una instalación existente. El `runtime/index-tts` de una instalación anterior (IndexTTS, ~19 GB) ya no se usa: la instalación ofrece borrarlo (`--remove-indextts`). |
+| **Espacio en disco** | **De 13 a 64 GB**, según lo que instales: unos 13 GB para el motor de voz y un modelo de voz, 64 GB con todo, más ~0,1 GB por voz. La pantalla de instalación muestra cada parte con su tamaño. La instalación pregunta dónde instalar (por defecto: la carpeta local de datos de aplicaciones) y necesita ese espacio más 4 GB libres (`--force` omite la comprobación); `setup --move-to <dir>` mueve una instalación existente. El `runtime/index-tts` de una instalación anterior (IndexTTS, ~19 GB) ya no se usa: la instalación ofrece borrarlo (`--remove-indextts`). |
 | **Micrófono** | Cualquier micrófono decente; sirven unos auriculares con micrófono o un micrófono de mesa a 15-20 cm de la boca. Consulta la [guía de grabación](../../docs/recording-guide.md). |
 | **Red** | Se necesita una vez, durante la instalación, para descargar las herramientas de compilación, el entorno de ejecución y los modelos (varios GB desde Hugging Face). |
 | **Idioma** | Voz en inglés, ucraniano y unos 60 idiomas más (el idioma del texto es un ajuste). Puedes grabar en inglés; para conseguir el acento más natural en otro idioma, ayuda un clip de referencia corto en ese idioma. |

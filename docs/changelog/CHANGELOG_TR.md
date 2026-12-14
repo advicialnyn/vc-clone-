@@ -25,6 +25,10 @@
 * **Chatterbox cümleleri tamamlıyor:** Çince, Japonca ve Korece uzun cümleler yarıda kesiliyordu.
 * **Anadil aksanı artık kaydınızdan daha yüksek değil:** 6 dB'ye kadar daha yüksek çıkıyordu ve en yüksek sesler
   kırpılıyordu.
+* **Daha temiz müzik kaldırma:** Düzenleme ve ses referansları artık sesi ve müziği Hybrid Demucs yerine Mel-Band
+  RoFormer ile ayırıyor. Hem ses hem de arka plan daha temiz çıkıyor. Daha yavaş: 10 dakikalık ses, RTX 4070'te yaklaşık
+  20 saniye, ekran kartı olmadan 20 dakikadan fazla sürüyor. Bir sonraki güncelleme yeni modeli indirir (0,9 GB) ve
+  eskisini siler.
 
 ## 0.11.1
 

@@ -85,7 +85,7 @@ wypróbował.
   | HolosTTS (ukraiński) | 1,2 GB (1,9 GB na GTX 1650) | 2,1 GB |
   | Whisper (Montaż, sprawdzanie głosu) | 2,4 GB | 2,2 GB; 5,1 GB na procesorze |
   | Tłumaczenie (Montaż) | 5,6 GB; 1,8 GB z mniejszym modelem | 5,2 GB; 2,0 GB na procesorze |
-  | Usuwanie muzyki | 1,2 GB | 1,4 GB |
+  | Usuwanie muzyki | 2,0 GB | 1,6 GB; 2,5 GB na procesorze |
   | Trening głosu | 5,8 GB (mniejsze partie, gdy karta ma mniej pamięci) | 2,6 GB |
   | Dopasowanie głosu (RVC) | 1,9 GB | 2,1 GB |
   | Głosy postaci (Gemma 4 12B) | 7,3 GB | 6,9 GB |
@@ -216,7 +216,7 @@ Więcej: [docs/architecture.md](../../docs/architecture.md).
 | **GPU Intel** | **Nowość, jeszcze nie testowane na prawdziwym sprzęcie.** Karta Intel Arc (seria A lub B) albo procesor Core Ultra z grafiką Arc, w Windows lub Linux. Instalacja wykrywa ją i instaluje wersje PyTorch dla XPU. Aktualizuj sterownik grafiki Intel; w Linux, gdy brakuje pakietu Level Zero, instalacja podaje, który pakiet zainstalować. RVC (trenowanie głosu i wytrenowane głosy) też działa na GPU, a każda część, która nie może użyć karty Intel, przechodzi na procesor i aplikacja o tym informuje. |
 | **macOS** | Apple Silicon przez MPS, sprawdzone na MacBooku Pro z M5 Pro. Komputery Mac z procesorem Intel nie są obsługiwane. |
 | **Tylko procesor** | Działa, ale wolno: krótkie zdanie zajmuje około 1-4 minut. Około 12 GB RAM-u dla OmniVoice i 16 GB dla VoxCPM2 (orientacyjnie, zobacz tabelę); przy 8 GB mówi Chatterbox; najszybszy jest tu ZONOS3-Mini: około 0,6 s pracy na sekundę mowy na procesorze komputera stacjonarnego (zobacz [Platformy i sprzęt](#platformy-i-sprzęt)). |
-| **Miejsce na dysku** | **Od 13 do 62 GB**, zależnie od tego, co instalujesz: około 13 GB na silnik mowy i jeden model głosu, 62 GB ze wszystkim, plus ~0,1 GB na każdy głos. Ekran konfiguracji pokazuje każdą część z jej rozmiarem. Konfiguracja pyta, gdzie instalować (domyślnie: lokalny folder danych aplikacji) i potrzebuje tyle miejsca plus 4 GB wolnego (`--force` pomija sprawdzenie); `setup --move-to <dir>` przenosi istniejącą instalację. `runtime/index-tts` ze starszej instalacji (IndexTTS, ~19 GB) nie jest już używany: konfiguracja proponuje jego usunięcie (`--remove-indextts`). |
+| **Miejsce na dysku** | **Od 13 do 64 GB**, zależnie od tego, co instalujesz: około 13 GB na silnik mowy i jeden model głosu, 64 GB ze wszystkim, plus ~0,1 GB na każdy głos. Ekran konfiguracji pokazuje każdą część z jej rozmiarem. Konfiguracja pyta, gdzie instalować (domyślnie: lokalny folder danych aplikacji) i potrzebuje tyle miejsca plus 4 GB wolnego (`--force` pomija sprawdzenie); `setup --move-to <dir>` przenosi istniejącą instalację. `runtime/index-tts` ze starszej instalacji (IndexTTS, ~19 GB) nie jest już używany: konfiguracja proponuje jego usunięcie (`--remove-indextts`). |
 | **Mikrofon** | Dowolny przyzwoity mikrofon; wystarczy zestaw słuchawkowy albo mikrofon biurkowy 15-20 cm od ust. Zobacz [poradnik nagrywania](../../docs/recording-guide.md). |
 | **Sieć** | Potrzebna raz, podczas instalacji, do pobrania narzędzi programistycznych, środowiska uruchomieniowego i modeli (kilka GB z Hugging Face). |
 | **Język** | Mowa po angielsku, ukraińsku i w około 60 innych językach (język tekstu to ustawienie). Możesz nagrywać po angielsku; aby uzyskać najbardziej naturalny akcent w innym języku, pomaga krótki klip referencyjny w tym języku. |

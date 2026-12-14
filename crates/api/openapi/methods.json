@@ -3823,7 +3823,7 @@
           },
           "components": {
             "type": "array",
-            "description": "Installed runtime parts that are not turned off: speech (the engine and Whisper), omnivoice, voxcpm, chatterbox, zonos and dots (voice-cloning models), training (RVC: Train, voice match, Convert voice), translation (Hy-MT3 1.8B), better_translation (Hy-MT3 7B), native_accent (Seed-VC), music_removal (Hybrid Demucs), better_noise_removal (Inworld Voice Isolator), ukrainian (HolosTTS) and cast (Character voices)",
+            "description": "Installed runtime parts that are not turned off: speech (the engine and Whisper), omnivoice, voxcpm, chatterbox, zonos and dots (voice-cloning models), training (RVC: Train, voice match, Convert voice), translation (Hy-MT3 1.8B), better_translation (Hy-MT3 7B), native_accent (Seed-VC), music_removal (Mel-Band RoFormer), better_noise_removal (Inworld Voice Isolator), ukrainian (HolosTTS) and cast (Character voices)",
             "items": {
               "type": "string",
               "description": "Component",

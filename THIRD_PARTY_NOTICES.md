@@ -10,7 +10,7 @@ the upstream Hugging Face and crates.io pages, checked 2026-11-11). Where someth
 
 **Summary of what limits you:** the OmniVoice model weights (CC BY-NC 4.0, because of their training data) are the
 reason this project is for **personal, non-commercial use only**; its audio tokenizer adds the Boson Higgs Audio 2
-Community License (attribution below). The Hybrid Demucs weights state no licence but come from non-commercial training
+Community License (attribution below). The Mel-Band RoFormer weights are MIT but were trained partly on non-commercial
 data (below). The rest is permissive (MIT, Apache-2.0, BSD).
 
 ## Speech models and engine
@@ -162,21 +162,39 @@ of it is part of this repository or of the app's installers.
   from the Hugging Face repository `inworld/voice-isolator`, downloaded by setup at a pinned revision (checked by
   SHA-256). Code: `github.com/inworld-ai/voice-isolator`.
 
-### Hybrid Demucs (Remove background music)
+### Mel-Band RoFormer (Remove background music)
 
-- **Model code:** `torchaudio.models.hdemucs_high` in torchaudio (BSD-2-Clause, the `LICENSE` of `pytorch/audio`), a port
-  of Hybrid Demucs from `facebookresearch/demucs` (MIT, Copyright (c) Meta Platforms, Inc. and affiliates). Paper:
-  Défossez, "Hybrid Spectrogram and Waveform Source Separation", arXiv:2111.03600.
-- **Weights:** torchaudio's `HDEMUCS_HIGH_MUSDB_PLUS` bundle, the file `hdemucs_high_trained.pt` from
-  `download.pytorch.org/torchaudio/models/` (335 MB), which setup downloads into `<data>/runtime/models/demucs` (checked
-  by SHA-256; this project does not redistribute it). Neither the torchaudio documentation of the bundle nor the
-  download states a licence for the weights. The torchaudio README says that its pre-trained models "may have their own
-  licenses or terms and conditions derived from the dataset used for training" and that it is the user's
-  responsibility to determine whether they may use them. Per the torchaudio documentation the weights were trained on
-  the training and test sets of **MUSDB18-HQ** plus 150 songs from an internal database produced for Meta. MUSDB18-HQ is
-  provided for educational and research purposes only, without commercial use unless the copyright holders allow it
-  (its record on Zenodo; part of it is CC BY-NC-SA 4.0). Treat the weights as **non-commercial**, which matches the
-  rest of this project (**verify** before any other use).
+- **Weights:** `MelBandRoformer.ckpt` by **Kimberley Jensen** (MIT, the licence field of `KimberleyJSN/melbandroformer` on
+  Hugging Face since 2026-04-22; the author confirmed it in
+  <https://github.com/KimberleyJensen/Mel-Band-Roformer-Vocal-Model/issues/18>), 913 MB, which setup downloads into
+  `<data>/runtime/models/mel-band-roformer` at a pinned revision (checked by SHA-256; this project does not redistribute
+  it). The author says that the training songs include **MUSDB18** and **MoisesDB**, which are provided for
+  non-commercial use; whether that limits the weights is not settled (**verify** before commercial use).
+- **Model code:** `engine/src/mimvox_engine/mel_roformer.py` is written after `lucidrains/BS-RoFormer`:
+
+  > MIT License
+  >
+  > Copyright (c) 2023 Phil Wang
+  >
+  > Permission is hereby granted, free of charge, to any person obtaining a copy
+  > of this software and associated documentation files (the "Software"), to deal
+  > in the Software without restriction, including without limitation the rights
+  > to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  > copies of the Software, and to permit persons to whom the Software is
+  > furnished to do so, subject to the following conditions:
+  >
+  > The above copyright notice and this permission notice shall be included in all
+  > copies or substantial portions of the Software.
+  >
+  > THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  > IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  > FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  > AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  > LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  > OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+  > SOFTWARE.
+
+  Paper: Wang, Lu, Won, "Mel-Band RoFormer for Music Source Separation", arXiv:2310.01809.
 
 ### llama.cpp (translation and Character voices) and Gemma 4 (the optional "Character voices" component)
 

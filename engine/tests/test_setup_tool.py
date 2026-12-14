@@ -1040,9 +1040,9 @@ def test_a_failed_llama_runtime_leaves_out_every_part_that_needs_it(run_steps, c
     assert 'components = ["speech", "omnivoice"]' in s.runtime_toml.read_text(encoding="utf-8")
 
 
-def test_an_update_deletes_the_old_translators_once_everything_is_in_place(run_steps):
+def test_an_update_deletes_the_old_models_once_everything_is_in_place(run_steps):
     s, run = run_steps
-    old = s.models_dir / setup.NLLB_DIRS[0]
+    old = s.models_dir / setup.OLD_MODEL_DIRS[0]
     old.mkdir(parents=True)
     (old / "pytorch_model.bin").write_bytes(b"x")
     assert run("omnivoice,translation", {"translation_model"}) == 1

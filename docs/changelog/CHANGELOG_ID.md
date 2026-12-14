@@ -27,6 +27,10 @@
   terpotong.
 * **Aksen asli tidak lagi lebih keras dari rekaman Anda:** sebelumnya bisa 6 dB lebih keras, dan bunyi paling
   keras terpotong.
+* **Penghapus musik lebih bersih:** Sunting dan referensi suara kini memisahkan suara dan musik dengan Mel-Band
+  RoFormer, bukan Hybrid Demucs. Suara maupun latarnya jadi lebih bersih. Prosesnya lebih lambat: 10 menit audio butuh
+  sekitar 20 detik di RTX 4070, dan lebih dari 20 menit tanpa kartu grafis. Pembaruan berikutnya mengunduhnya (0,9 GB)
+  dan menghapus model lama.
 
 ## 0.11.1
 

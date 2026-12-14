@@ -178,7 +178,7 @@ pub const COMPONENTS: [Component; 14] = [
     Component { id: "translation", gb: 1.7 },
     Component { id: "better_translation", gb: 5.2 },
     Component { id: "native_accent", gb: 2.0 },
-    Component { id: "music_removal", gb: 0.3 },
+    Component { id: "music_removal", gb: 0.9 },
     Component { id: "better_noise_removal", gb: 0.3 },
     Component { id: "ukrainian", gb: 1.5 },
     Component { id: "cast", gb: 7.4 },

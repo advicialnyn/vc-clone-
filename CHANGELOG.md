@@ -25,6 +25,10 @@
 * **Chatterbox finishes its sentences:** it cut off longer sentences in Chinese, Japanese and Korean.
 * **Native accent is no louder than your recording:** it came out up to 6 dB louder, and the loudest sounds were cut
   off.
+* **Cleaner music removal:** Edit and voice references now split voice and music with Mel-Band RoFormer instead of
+  Hybrid Demucs. Both the voice and the background come out cleaner. It is slower: 10 minutes of sound take about 20
+  seconds on an RTX 4070, and over 20 minutes without a graphics card. The next update downloads it (0.9 GB) and deletes
+  the old model.
 
 ## 0.11.1
 

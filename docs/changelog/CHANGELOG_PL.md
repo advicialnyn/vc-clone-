@@ -25,6 +25,9 @@
 * **Chatterbox kończy zdania:** ucinał dłuższe zdania po chińsku, japońsku i koreańsku.
 * **Rodzimy akcent nie jest już głośniejszy niż Twoje nagranie:** był głośniejszy nawet o 6 dB, a najgłośniejsze dźwięki
   były obcinane.
+* **Czystsze usuwanie muzyki:** Montaż i próbki referencyjne oddzielają teraz głos od muzyki za pomocą Mel-Band RoFormer
+  zamiast Hybrid Demucs. Czystsze są i głos, i tło. Trwa to dłużej: 10 minut dźwięku zajmuje około 20 sekund na RTX
+  4070, a bez karty graficznej ponad 20 minut. Następna aktualizacja pobierze nowy model (0,9 GB) i usunie stary.
 
 ## 0.11.1
 

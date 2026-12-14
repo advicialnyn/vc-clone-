@@ -88,7 +88,7 @@ processor for the rest of the session instead of failing, and the engine says so
 
 ## Where the data directory is
 
-The runtime takes 13 to 62 GB, depending on the parts installed, so it can live on any drive. Setup asks where (default below) and the app finds it
+The runtime takes 13 to 64 GB, depending on the parts installed, so it can live on any drive. Setup asks where (default below) and the app finds it
 in this order:
 
 1. `MIMVOX_DATA` environment variable (an absolute path);
@@ -114,7 +114,7 @@ existing runtime in the chosen directory reuses it and only fills in what is mis
 
 `setup.cmd` / `./setup.sh` take `--data-dir DIR`, `--yes`, `--force` and others (`--help`). Before anything is
 downloaded setup prints the install location, the free space there and the size of the chosen parts (`COMPONENTS` in
-setup.py: 13 GB for the engine and Chatterbox, 62 GB for everything, plus ~0.1 GB per voice), or "Existing runtime found, nothing big to download". It
+setup.py: 13 GB for the engine and Chatterbox, 64 GB for everything, plus ~0.1 GB per voice), or "Existing runtime found, nothing big to download". It
 refuses when the drive has less than that plus 4 GB free unless `--force`. `--no-zero-shot-vc` leaves out Seed-VC (see
 [Native accent](05-speech.md#native-accent-accent)). An existing `runtime/index-tts` (IndexTTS-2.5 of earlier
 versions, ~19 GB) is deleted only with `--remove-indextts` or a "y" at the prompt in an interactive terminal; with `--yes`
@@ -183,9 +183,9 @@ the quick check, and only then delete the old directory.
 <data>/runtime/models/hy-mt3/Hy-MT3-7B-Q4_K_M.gguf  # optional better_translation (5.1 GB), by default only with a cuda,
                                              #  rocm or xpu GPU; fetched the same way
 <data>/runtime/llama/                        # llama.cpp's llama-server, for translation and Character voices
-<data>/runtime/models/demucs/hdemucs_high_trained.pt  # Hybrid Demucs (torchaudio HDEMUCS_HIGH_MUSDB_PLUS, 335 MB, SHA-256
-                                             #  a004b279...7816) for remove_music; fetched by setup over HTTPS (resumable
-                                             #  .part file next to it); never auto-downloaded, missing -> music not removed
+<data>/runtime/models/mel-band-roformer/MelBandRoformer.ckpt  # Mel-Band RoFormer (Kimberley Jensen, MIT; 913 MB) for
+                                             #  remove_music and keep_background; fetched by setup over HTTPS at a pinned
+                                             #  revision with its SHA-256; never auto-downloaded, missing -> music not removed
 <data>/runtime/models/dpdfnet/dpdfnet2_48khz_hr.onnx  # DPDFNet2 (Ceva, Apache-2.0, based on DeepFilterNet; 10 MB) for
                                              #  recording.live and dataset.clean, on the CPU; fetched by setup over HTTPS at a
                                              #  pinned revision with its SHA-256; never auto-downloaded

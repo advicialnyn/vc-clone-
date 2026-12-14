@@ -33,7 +33,7 @@ see [architecture.md](architecture.md) and [performance.md](performance.md); for
   through MPS (validated on a MacBook Pro with M5 Pro). Without a supported GPU the app still runs on the CPU, but training a voice takes many
   hours and speech is generated several times slower than real time. Intel Macs are not supported.
 - Free disk space on the drive you install to: about **13 GB** for the speech engine and one voice model, about
-  **62 GB** for everything, plus 4 GB to spare. The setup screen shows the size of each part.
+  **64 GB** for everything, plus 4 GB to spare. The setup screen shows the size of each part.
 - A microphone, and an internet connection for the one-time setup. After setup the app works offline.
 
 ### Install the app
@@ -68,7 +68,7 @@ It removes only what Mimvox made in the data folder. A scripted `unins000.exe /V
 
 ### First launch: setup in the app
 
-The installer holds only the app (about 15-30 MB). The speech engine and the models you choose (13 to 62 GB) are
+The installer holds only the app (about 15-30 MB). The speech engine and the models you choose (13 to 64 GB) are
 installed by the app itself on the first start, in its window; there is no script to run and no terminal.
 
 ![The welcome screen and the engine status](screenshots/usage-onboarding.png)
@@ -90,7 +90,7 @@ installed by the app itself on the first start, in its window; there is no scrip
    | Translation | 1.7 GB | Edit's Translate & dub (Hy-MT3 1.8B) |
    | Better translation | 5.2 GB | fewer mistranslations (Hy-MT3 7B); installed only with an NVIDIA, AMD or Intel GPU |
    | Native accent | 2 GB | English with a native accent for voices that are not trained (Seed-VC) |
-   | Music removal | 0.3 GB | Edit keeps a video's background music; clean references from videos (Hybrid Demucs) |
+   | Music removal | 0.9 GB | Edit keeps a video's background music; clean references from videos (Mel-Band RoFormer) |
    | Better noise removal | 0.3 GB | cleaner **No noise** takes (Inworld Voice Isolator); not ticked at first; needs a graphics card |
    | Ukrainian speech | 1.5 GB | Ukrainian with exact word stress in Speak, Book and Edit (HolosTTS) |
 
@@ -1276,7 +1276,7 @@ replaced by the new one (AAC for MP4 and MOV, Opus for MKV and WebM, tagged with
 
 **How well it separates.** Measured on a 2-minute 4K MP4 with an English voice over quiet music: the voice left in
 the background was about 49 dB under the original voice, which is inaudible under the new voice; separating took
-2 seconds on an RTX 4070 (about 11 seconds per 45 seconds of audio on the CPU), mixing 0.6 s and writing the video
+4 seconds on an RTX 4070 (about 100 seconds per 45 seconds of audio on the CPU), mixing 0.6 s and writing the video
 1.7 s. Separating the voice did not help the transcription (Whisper made no fewer mistakes on the voice alone, even
 with the music 10 dB louder than the voice), so Edit transcribes the original sound.
 
@@ -1459,7 +1459,7 @@ Everything the app makes lives in one folder (the one you chose during setup; se
   api/token, api/uploads/        the local API's token and the files sent to it (uploads go after 24 hours)
   books/                         each audiobook's progress, so it can be paused and resumed
   engine.lock                    held while an engine runs, so the app and mimvox-server never share the folder
-  runtime/, runtime.toml         the installed engine and models (13 to 62 GB)
+  runtime/, runtime.toml         the installed engine and models (13 to 64 GB)
 ```
 
 The id of a voice folder is made from its name: lower case, with letters of other scripts transliterated (for example

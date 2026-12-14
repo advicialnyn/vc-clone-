@@ -26,6 +26,10 @@
 * **Chatterbox spricht Sätze zu Ende:** Längere Sätze auf Chinesisch, Japanisch und Koreanisch brachen ab.
 * **Muttersprachlicher Akzent nicht mehr lauter als deine Aufnahme:** Er war bis zu 6 dB lauter, und die lautesten
   Stellen wurden abgeschnitten.
+* **Sauberere Musikentfernung:** Die Bearbeitung und die Stimmreferenzen trennen Stimme und Musik jetzt mit Mel-Band
+  RoFormer statt mit Hybrid Demucs. Stimme und Hintergrund klingen beide sauberer. Es ist langsamer: 10 Minuten Ton
+  brauchen auf einer RTX 4070 etwa 20 Sekunden und ohne Grafikkarte über 20 Minuten. Das nächste Update lädt das Modell
+  herunter (0,9 GB) und löscht das alte.
 
 ## 0.11.1
 

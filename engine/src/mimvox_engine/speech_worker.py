@@ -1,4 +1,4 @@
-"""Speech worker: Whisper, Hybrid Demucs and Inworld Voice Isolator. Standalone: imports nothing from
+"""Speech worker: Whisper, Mel-Band RoFormer and Inworld Voice Isolator. Standalone: imports nothing from
 ``mimvox_engine``.
 
     python -I speech_worker.py --models-root <data>/runtime/models
@@ -13,10 +13,10 @@ Ops (all params optional unless stated):
                    "allow_cuda":true}
               -> {"device","windows":[{"start","end","probs":{"<code>":p}}]} (each window's 5 likeliest languages)
   separate_vocals {"audio":"<.npy 44.1 kHz float32, mono (n,) or (channels, n)>"(required),"out":"<.npy to write>"
-                   (required),"background_out":null|"<.npy>","allow_cuda":true}
+                   (required),"background_out":null|"<.npy>","allow_cuda":true,"mps":false}
                                                                                -> {"device","seconds","channels",
                                                                                    "elapsed_s","peak_vram_gb"}
-                   (vocals in "out", drums + bass + other in "background_out", both shaped like "audio")
+                   (vocals in "out", the rest in "background_out", both shaped like "audio")
   denoise     {"audio":"<.wav>"(required),"out":"<.wav to write>"(required),"gpu":null|"cuda"|"xpu"|"mps"}
               -> {"device","mode","seconds","elapsed_s"}
                    ("out" holds "audio" without its background noise, mono, at the same rate and length)
@@ -41,18 +41,15 @@ from pathlib import Path
 HERE = Path(__file__).absolute().parent
 
 
-def _load_kit():
-    path = HERE / "worker_kit.py"
-    spec = importlib.util.spec_from_file_location("mimvox_worker_kit", path)
+def _load(name):
+    spec = importlib.util.spec_from_file_location(f"mimvox_{name}", HERE / f"{name}.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
 
 
-kit = _load_kit()
-_wh_spec = importlib.util.spec_from_file_location("mimvox_whisper_half", HERE / "whisper_half.py")
-whisper_half = importlib.util.module_from_spec(_wh_spec)
-_wh_spec.loader.exec_module(whisper_half)
+kit = _load("worker_kit")
+whisper_half = _load("whisper_half")
 INP, OUT = kit.open_channels()  # protocol on private descriptors; library prints go to stderr
 
 ap = argparse.ArgumentParser()
@@ -62,12 +59,8 @@ args = ap.parse_args()
 UNLOAD_S = float(os.environ.get("MIMVOX_SPEECH_UNLOAD_S", "180"))
 EXIT_S = float(os.environ.get("MIMVOX_SPEECH_EXIT_S", "600"))
 WHISPER_DIR = Path(args.models_root) / "whisper"
-# torchaudio's HDEMUCS_HIGH_MUSDB_PLUS weights: setup downloads them, never fetched from here.
-SEP_PATH = Path(args.models_root) / "demucs" / "hdemucs_high_trained.pt"
-SEP_SOURCES = ("drums", "bass", "other", "vocals")
-SEP_SR = 44100
-SEP_SEGMENT_S = 10.0
-SEP_OVERLAP = 0.25
+SEP_PATH = Path(args.models_root) / "mel-band-roformer" / "MelBandRoformer.ckpt"
+SEP_OVERLAP_S = 1.0
 # Inworld Voice Isolator: setup downloads the offline checkpoint on a GPU and the realtime one on a CPU.
 DENOISE_DIR = Path(args.models_root) / "voice-isolator"
 DENOISE_FILE = "denoiser.safetensors"
@@ -412,7 +405,7 @@ def op_detect_language(req):
     return {"device": slot.device, "windows": windows}
 
 
-def ensure_sep(allow_cuda, force_cpu=False):
+def ensure_sep(allow_cuda, mps=False, force_cpu=False):
     slot = SEP[0]
     if slot is not None and (not force_cpu or slot.device == "cpu"):
         progress("load_model", 100)
@@ -425,21 +418,21 @@ def ensure_sep(allow_cuda, force_cpu=False):
             "The music-removal model is not installed. Install Music removal in Settings > Modules.",
             reason="music_removal_missing",
         )
-    torch = _torch()
-    from torchaudio.models import hdemucs_high
-
     progress("load_model", 0)
     t0 = time.time()
-    with SEP_PATH.open("rb") as fh:
-        state = torch.load(fh, map_location="cpu", weights_only=True)
-    model = hdemucs_high(sources=list(SEP_SOURCES))
-    model.load_state_dict(state)
-    del state
-    model, device = place(lambda dev: model.to(dev).eval(), allow_cuda and not force_cpu, ASR)
+    roformer = _load("mel_roformer")
+    if mps and not force_cpu and kit.pick_device(_torch(), "mps") == "mps":
+        model, device = roformer.load(SEP_PATH, "mps"), "mps"
+    else:
+        model, device = place(lambda dev: roformer.load(SEP_PATH, dev), allow_cuda and not force_cpu, ASR)
     collect()
-    log(f"hdemucs_high loaded on {device} in {time.time() - t0:.1f}s; {free_vram_gb():.1f} GB VRAM free")
+    half = device in kit.GPUS and kit.accel(_torch()).is_bf16_supported(including_emulation=False)
+    log(
+        f"Mel-Band RoFormer loaded on {device}{' (bf16)' if half else ''} in {time.time() - t0:.1f}s; "
+        f"{free_vram_gb():.1f} GB VRAM free"
+    )
     progress("load_model", 100)
-    SEP[0] = Slot("hdemucs", model, device)
+    SEP[0] = Slot("roformer", model, device, aux=roformer, half=half)
     return SEP[0]
 
 
@@ -451,22 +444,9 @@ def _separate(slot, mix, vocals_out, rest_out=None):
     import numpy as np
 
     torch = _torch()
-    model, dev = slot.obj, slot.device
-    vi = SEP_SOURCES.index("vocals")
-    others = [i for i in range(len(SEP_SOURCES)) if i != vi]
     chans, n = int(mix.shape[0]), int(mix.shape[1])
-    mean, std = 0.0, 0.0
-    step = SEP_SR * 60  # a memory-mapped input stays on disk
-    total_sq = 0.0
-    for a in range(0, n, step):
-        ref = np.asarray(mix[:, a : a + step], dtype=np.float64).mean(0)
-        mean += float(ref.sum())
-        total_sq += float((ref**2).sum())
-    mean /= max(n, 1)
-    std = math.sqrt(max(total_sq / max(n, 1) - mean**2, 0.0))
-    std = std if std > 1e-8 else 1.0
-    seg = int(SEP_SEGMENT_S * SEP_SR)
-    stride = max(int(seg * (1.0 - SEP_OVERLAP)), 1)
+    seg = int(slot.aux.SEGMENT_S * slot.aux.SAMPLE_RATE)
+    stride = seg - int(SEP_OVERLAP_S * slot.aux.SAMPLE_RATE)
     half = seg // 2
     weight = np.concatenate([np.arange(1, half + 1), np.arange(seg - half, 0, -1)]).astype(np.float32)
     weight /= weight.max()
@@ -476,30 +456,21 @@ def _separate(slot, mix, vocals_out, rest_out=None):
     with torch.inference_mode():
         for i, s in enumerate(starts):
             check_cancel()
-            piece = (np.asarray(mix[:, s : s + seg], dtype=np.float32) - mean) / std
-            length = int(piece.shape[1])
-            x = torch.from_numpy(np.ascontiguousarray(piece))
-            if length < seg:
-                x = torch.nn.functional.pad(x, (0, seg - length))
-            x = x.expand(2, seg) if chans == 1 else x
-            out = model(x.to(dev).view(1, 2, seg).contiguous())[0]  # (sources, 2, seg)
-            voc = out[vi]
-            rest = out[others].sum(0) if rest_out is not None else None
+            x = torch.from_numpy(np.array(mix[:, s : s + seg], dtype=np.float32))
+            length = int(x.shape[1])
+            x = torch.nn.functional.pad(x, (0, seg - length)).expand(2, seg)
+            voc = slot.obj(x[None], half=slot.half)[0]
             if chans == 1:
                 voc = voc.mean(0, keepdim=True)
-                rest = rest.mean(0, keepdim=True) if rest is not None else None
             w = weight[:length]
-            vocals_out[:, s : s + length] += voc[:, :length].float().cpu().numpy() * (w * std)
-            if rest is not None:
-                rest_out[:, s : s + length] += rest[:, :length].float().cpu().numpy() * (w * std)
+            vocals_out[:, s : s + length] += voc[:, :length].numpy() * w
             total[s : s + length] += w
-            del x, out, voc, rest
             progress("separate", 100.0 * (i + 1) / len(starts))
-    np.maximum(total, 1e-8, out=total)
+    step = slot.aux.SAMPLE_RATE * 60  # a memory-mapped input stays on disk
     for a in range(0, n, step):
         vocals_out[:, a : a + step] /= total[a : a + step]
         if rest_out is not None:
-            rest_out[:, a : a + step] /= total[a : a + step]
+            rest_out[:, a : a + step] = mix[:, a : a + step] - vocals_out[:, a : a + step]
 
 
 def _open_out(path, shape):
@@ -534,7 +505,7 @@ def op_separate_vocals(req):
     force_cpu = False
     for attempt in (1, 2):
         check_cancel()
-        slot = ensure_sep(allow, force_cpu)
+        slot = ensure_sep(allow, bool(req.get("mps")), force_cpu)
         if slot.device in kit.GPUS:
             kit.accel(torch).reset_peak_memory_stats()
         t1 = time.time()
@@ -547,16 +518,17 @@ def op_separate_vocals(req):
             for name in _release_outs(outs):
                 with contextlib.suppress(OSError):
                     Path(name).unlink()
-            if attempt == 2 or slot.device not in kit.GPUS or not isinstance(exc, torch.OutOfMemoryError):
+            retry = isinstance(exc, torch.OutOfMemoryError) if slot.device in kit.GPUS else slot.device == "mps"
+            if attempt == 2 or not retry or not isinstance(exc, Exception) or isinstance(exc, Cancelled):
                 raise
-            log("out of VRAM while separating: retrying on the CPU")
+            log(f"separating failed on {slot.device} ({type(exc).__name__}: {exc}): retrying on the CPU")
             unload(SEP)
             force_cpu = True
     elapsed = time.time() - t1
     peak = kit.accel(torch).max_memory_allocated() / 2**30 if slot.device in kit.GPUS else 0.0
     for tmp, dest in zip(_release_outs(outs), dests):
         Path(tmp).replace(dest)
-    seconds = mix.shape[1] / SEP_SR
+    seconds = mix.shape[1] / slot.aux.SAMPLE_RATE
     log(
         f"separated {seconds:.1f}s of {mix.shape[0]}-channel audio in {elapsed:.1f}s on {slot.device}"
         + (f" (peak {peak:.2f} GB VRAM)" if peak else "")

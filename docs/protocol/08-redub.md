@@ -44,16 +44,16 @@ when a GPU job (`tts.generate`, `redub.render`) asked the preload to stop.
   process exits after **10 minutes idle**. It never hogs the GPU: before speech-model / RVC work starts (`tts.generate`,
   `redub.render`, the speak stage of `redub.dub`) the engine tells it to release its GPU memory (the models are dropped
   and load again from the disk cache in a few seconds, no download), and a training stops it altogether. Each model
-  (Whisper turbo with fp16 weights, about 1.6 GB; the separator, Hybrid Demucs, fp32, 335 MB file) tries the GPU first; when the card is
+  (Whisper turbo with fp16 weights, about 1.6 GB; the separator, Mel-Band RoFormer, 913 MB file, bf16 where the card has it) tries the GPU first; when the card is
   out of memory the other models on it leave one by one and it is tried again, then it runs on the CPU (correct,
   slower; at most one model is then resident) (`speech_worker.place`). A transcription or separation that
   runs out of GPU memory midway continues on the CPU. The separator is dropped by `release_gpu` /
   idleness like the others. Its op: `separate_vocals {"audio":"<.npy 44.1 kHz mono float32>","out":"<.npy>",
-  "allow_cuda"}` -> `{"device","seconds","elapsed_s","peak_vram_gb"}`, progress stages `load_model` then `separate`
-  (per 10 s segment; segments overlap by 25 % and are cross-faded, so memory does not grow with the length; cancel is
+  "allow_cuda","mps"}` (`mps`: a Mac's GPU, then its CPU) -> `{"device","seconds","elapsed_s","peak_vram_gb"}`, progress stages `load_model` then `separate`
+  (per 8 s segment; segments overlap by 1 s and are cross-faded, so memory does not grow with the length; cancel is
   checked before every segment). `audio` may also be `(channels, n)` with 1 or 2 channels (stereo is separated as
   stereo, the model's native input); `out` then has the same shape, and `"background_out":"<.npy>"` also writes the
-  accompaniment (drums + bass + other) there. The outputs are memory-mapped files written as `<name>.part.npy` and
+  rest (the mixture minus the vocals) there. The outputs are memory-mapped files written as `<name>.part.npy` and
   renamed when done; the reply adds `"channels"`. Language detection: `detect_language {"audio":"<.npy 16 kHz mono
   float32>","windows":[[start_s,end_s],...],"allow_cuda"}` -> `{"device","windows":[{"start","end","probs":{"<code>":
   p}}]}` (Whisper's language probabilities of each window, its 5 likeliest; progress stages `load_model` then
@@ -227,9 +227,8 @@ when a GPU job (`tts.generate`, `redub.render`) asked the preload to stop.
 bed too). The pipeline:
 
 1. **Separate** the source's first audio track (decoded at 44.1 kHz, stereo kept, more channels mixed down to two)
-   with Hybrid Demucs in the speech worker (`separate_vocals` with `background_out`) into the **vocals** and the
-   **background** = drums + bass + other (the sum of the accompaniment stems; it holds about 5 dB less voice than
-   mixture minus vocals). Once per file: the stems are cached in `<data>/tmp/redub_sep_<key>/` (key = path, mtime and
+   with Mel-Band RoFormer in the speech worker (`separate_vocals` with `background_out`) into the **vocals** and the
+   **background** = the mixture minus the vocals. Once per file: the stems are cached in `<data>/tmp/redub_sep_<key>/` (key = path, mtime and
    size; only the latest file is kept; tmp is wiped at engine start), and `redub.prepare` usually made them already.
    A job joins a preload in flight; a preload is stopped by another GPU job, and a job that was waiting for it runs it
    itself. Needed for `keep_background`, and for `convert` with a video output (RVC over the voice alone). Without
@@ -282,9 +281,9 @@ bed too). The pipeline:
    The `mux` stage weighs 12 instead of 4 in `pct`. `convert` has no text: `subtitle_lines` 0 and a note.
 
 Measured (RTX 4070, `let-me-solo-it-tour-4k.mp4`: 1:59, H.264 3840x2160 12.8 Mb/s, AAC stereo 48 kHz, English voice
-over quiet music): separation 1.8-2.1 s of GPU time for the whole 1:59 (0.7 s for a 45 s cut; 0.76 GB peak VRAM;
-2.8 s in a job with decoding and a cold model, 0 when the preload had finished), on the CPU 11.4 s for 45 s;
+over quiet music): separation about 4 s of GPU time for the whole 1:59 (1.5 s for a 45 s cut; 1.4 GB peak VRAM;
+0 when the preload had finished), on the CPU 99 s for 45 s;
 mix 0.6 s, save (MP3) 1.5 s, mux 1.7 s for the 196 MB file. The video stream of the result is bit-identical to the
 source's (same MD5, 3582 frames, 12.84 Mb/s). Voice left in the background (a second separation pass over it):
--65.6 LUFS, about 49 dB under the original voice (-16.1 LUFS); background -35.9 LUFS. No ducking was found in that
+-65.6 LUFS, about 49 dB under the original voice (-16.1 LUFS); background -36.6 LUFS. No ducking was found in that
 video (none applied).

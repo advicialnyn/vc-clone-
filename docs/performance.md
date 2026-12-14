@@ -495,7 +495,7 @@ the clearest symptom), which is why the app does not use them.
 
 ## Disk and memory
 
-- 13 to 62 GB for the runtime and the models, depending on the parts installed (sizes in `COMPONENTS` in
+- 13 to 64 GB for the runtime and the models, depending on the parts installed (sizes in `COMPONENTS` in
   tools/setup/setup.py). A full install measured 50 GB on Linux with an NVIDIA GPU (2026-12-10).
 - OmniVoice peaks at 4.5 GB of VRAM with the 7-12 s reference cut; the RVC worker adds ~1-2 GB, the zero-shot
   converter (Seed-VC, only while an untrained voice uses the native accent) ~1.6 GB. On a graphics card OmniVoice and

@@ -156,13 +156,13 @@ the Voices screen, or nothing (`"auto"`) when they never did.
 ## Reference from media (`voices.reference_from_media` / `voices.media_cancel` / `voices.clear_media`)
 The speech model clones from one short clip, so one noisy source makes a metallic clone. Instead, many audio / video files
 of the same speaker (any importable format) are combined and the cleanest window becomes the reference. numpy/scipy and
-ffmpeg, plus the speech worker's `separate_vocals` (Hybrid Demucs) when background music is removed.
+ffmpeg, plus the speech worker's `separate_vocals` (Mel-Band RoFormer) when background music is removed.
 
 - `remove_music` `"auto"`: a **video** file
   (by extension: mp4, mkv, mov, webm, avi and aliases) whose decoded audio has an SNR under 35 dB (something plays under
   the voice; a clean recording measures 40-60 dB) is separated, and only when the engine runs on a `cuda`, `rocm` or
   `xpu` GPU and no training holds the GPU. A separated file keeps only its **vocals**: the speech worker's
-  `separate_vocals` (torchaudio's Hybrid Demucs, `HDEMUCS_HIGH_MUSDB_PLUS`, vocals stem), right after decoding and
+  `separate_vocals` (Mel-Band RoFormer), right after decoding and
   before every step below. When the model file is missing (an install from before this feature: run setup again) or the
   worker fails, the files are used as decoded and the job goes on: separation is never a reason for a job to fail.
 - Per file, in order, on the IO pool: decode to mono 44.1 kHz (only as far as the pool still has room plus 2 min),
@@ -186,9 +186,8 @@ ffmpeg, plus the speech worker's `separate_vocals` (Hybrid Demucs) when backgrou
 - Memory: one file is decoded at a time (at most about 22 min of float32 audio, ~230 MB) and the pool is kept as 16-bit.
   A separated file also goes to `<data>/tmp/separate-<job>/` as `.npy` (the same size, twice) for the worker; the
   folder is deleted after each file and at the end.
-- Speed (RTX 4070, measured): 45 s of audio separate in 0.6 s warm (1.3 s with the model just loaded; loading takes
-  0.8 s, a cold worker start about 2 s more), peak 0.76 GB VRAM, so 20 minutes of media take roughly 20 s more on the
-  GPU. On the CPU it is far slower (not measured here; expect minutes for long files).
+- Speed (RTX 4070, measured): 45 s of audio separate in 1.5 s warm (60 s took 4.5 s with a cold worker start and loading),
+  peak 1.4 GB VRAM, so 20 minutes of media take roughly 40 s more on the GPU. On the CPU 45 s took 99 s.
 - **App side.** The Voices card's reference section has a "Reference from media" block: a language chip (default the
   voice's own language; the shared language picker), a drop well with "Add media..." (native multi-file picker) and, while
   the job runs, "Cleaning" / "Removing background music" · File k of n · name, a progress bar and Cancel. Under the

@@ -183,7 +183,7 @@ APPLIO_REQUIRED = (
 # Windows only: Applio's `prerequisites --exe` puts these in the Applio folder; the engine uses them for every audio
 # and video format (Linux and macOS use the system ffmpeg and ffprobe).
 APPLIO_WINDOWS_REQUIRED = ("ffmpeg.exe", "ffprobe.exe")
-NLLB_DIRS = ("nllb-200-distilled-600M", "nllb-200-distilled-1.3B")  # the translators of 0.11 and older
+OLD_MODEL_DIRS = ("nllb-200-distilled-600M", "nllb-200-distilled-1.3B", "demucs")  # of 0.11 and older
 # Seed-VC (GPL-3.0) for the native accent of untrained voices: a separately downloaded runtime component, never part
 # of this repository.
 SEEDVC_URL = "https://github.com/Plachtaa/seed-vc.git"
@@ -344,17 +344,14 @@ WHISPER_MODEL = "turbo"
 WHISPER_FILE = "large-v3-turbo.pt"
 WHISPER_SHA256 = "aff26ae408abcba5fbf8813c21e62b0941638c5f6eebfb145be0c9839262a19a"
 WHISPER_URL = f"https://openaipublic.azureedge.net/main/whisper/models/{WHISPER_SHA256}/{WHISPER_FILE}"
-# torchaudio's HDEMUCS_HIGH_MUSDB_PLUS weights (the file that bundle downloads); the speech worker loads them from
-# <data>/runtime/models/demucs.
-DEMUCS_URL = "https://download.pytorch.org/torchaudio/models/hdemucs_high_trained.pt"
+# Kimberley Jensen's Mel-Band RoFormer (MIT) splits voice and music.
+ROFORMER_DIR = "mel-band-roformer"
+ROFORMER_URL = "https://huggingface.co/KimberleyJSN/melbandroformer/resolve/ac9b0614ab3cd7f77219e18ba494dfd93956c348/{}"
+ROFORMER = ("MelBandRoformer.ckpt", 913_106_900, "87201f4d31afb5bc79993230fc49446918425574db48c01c405e44f365c7559e")
 # fastText's language identification model: Design warns when the text is in another language than the one picked.
 LID_URL = "https://dl.fbaipublicfiles.com/fasttext/supervised-models/lid.176.ftz"
 LID_SHA256 = "8f3472cfe8738a7b6099e8e999c3cbfae0dcd15696aac7d7738a8039db603e83"
 LID_DIR, LID_FILE = "lid", "lid.176.ftz"
-DEMUCS_DIR = "demucs"
-DEMUCS_FILE = "hdemucs_high_trained.pt"
-DEMUCS_SIZE = 334_697_255
-DEMUCS_SHA256 = "a004b2790d73ffeaa535db458a1a79b539dfdbafbccc31f275d07e632ebd7816"
 # DPDFNet2 (Ceva, Apache-2.0, based on DeepFilterNet) removes background noise from recordings on the CPU.
 DPDFNET_DIR = "dpdfnet"
 DPDFNET_URL = "https://huggingface.co/Ceva-IP/DPDFNet/resolve/dd6818d00f50c836fed43a6243ebe49116de5964/onnx/{}"
@@ -510,7 +507,7 @@ MIN_RUST = (1, 97)
 LONG_DATA_DIR = 80
 OMNIVOICE_GB = 3.3
 APPLIO_GB = 12
-SEPARATION_GB = 0.3  # Hybrid Demucs (335 MB) for "Remove background music"
+SEPARATION_GB = 0.9  # Mel-Band RoFormer (913 MB) for "Remove background music"
 LEGACY_INDEXTTS_DIR = "index-tts"  # the IndexTTS-2.5 runtime of earlier versions (about 19 GB), no longer used
 DISK_NEEDED_GB = 34
 # "speech" is always installed; the rest are chosen in the app (or --components / --add) and recorded in runtime.toml.
@@ -522,7 +519,7 @@ COMPONENTS = {
     "translation": 1.7,  # Hy-MT3 1.8B and llama.cpp: Edit's Translate & dub
     "better_translation": 5.2,  # Hy-MT3 7B
     "native_accent": ZERO_SHOT_GB,  # Seed-VC: the native accent of voices that are not trained
-    "music_removal": SEPARATION_GB,  # Hybrid Demucs: background music out of media files
+    "music_removal": SEPARATION_GB,  # Mel-Band RoFormer: background music out of media files
     "better_noise_removal": 0.3,  # Inworld Voice Isolator: cleaner takes than DPDFNet2, slow without a GPU
     "ukrainian": UKRAINIAN_GB,  # HolosTTS: Ukrainian with exact word stress
     "voxcpm": 6.0,
@@ -1402,7 +1399,7 @@ class Setup:
             "better_denoise": (models / ISOLATOR_DIR / ISOLATOR_GPU[0]).is_file,
             "translation": self.translation_file("translation").is_file,
             "better_translation": self.translation_file("better_translation").is_file,
-            "separation": (models / DEMUCS_DIR / DEMUCS_FILE).is_file,
+            "separation": (models / ROFORMER_DIR / ROFORMER[0]).is_file,
             "llama": self.has_llama,
             "cast_model": (models / CAST_DIR / CAST_FILE).is_file,
             "zero_shot_vc": self.has_zero_shot_vc,
@@ -1771,10 +1768,10 @@ class Setup:
                 )
             if (
                 "music_removal" in self.components
-                and not (self.models_dir / DEMUCS_DIR / DEMUCS_FILE).is_file()
+                and not (self.models_dir / ROFORMER_DIR / ROFORMER[0]).is_file()
                 and not self.skip_models
             ):
-                say(f"The music-removal model will be downloaded now (about {SEPARATION_GB} GB: Hybrid Demucs).")
+                say(f"The music-removal model will be downloaded now (about {SEPARATION_GB} GB: Mel-Band RoFormer).")
             if (
                 "ukrainian" in self.components
                 and not (self.holos_models / HOLOS_STAMP).is_file()
@@ -2541,7 +2538,7 @@ class Setup:
             "translation": [*llama, self.translation_file("translation")],
             "better_translation": [*llama, self.translation_file("better_translation")],
             "native_accent": [self.seed_vc, self.seed_vc_models],
-            "music_removal": [self.models_dir / DEMUCS_DIR],
+            "music_removal": [self.models_dir / ROFORMER_DIR],
             "better_noise_removal": [self.models_dir / ISOLATOR_DIR],
             "ukrainian": [self.holos_venv.parent, self.holos_models],
             "cast": [*llama, self.models_dir / CAST_DIR],
@@ -2604,11 +2601,11 @@ class Setup:
             f"https://huggingface.co/{repo}/resolve/{revision}/{file}", target, sha256, "the translation model"
         )
 
-    def remove_nllb(self) -> None:
-        for name in NLLB_DIRS:
+    def remove_old_models(self) -> None:
+        for name in OLD_MODEL_DIRS:
             old = self.models_dir / name
             if old.is_dir():
-                say(f"Deleting {old}: Hy-MT3 translates now.")
+                say(f"Deleting {old}: another model replaced it.")
                 _pathcheck().remove_tree(old, ignore_errors=True)
 
     @property
@@ -2687,13 +2684,14 @@ class Setup:
         fetch_checked(url, target, CAST_SHA256, "the character voices model")
 
     def separation_model(self) -> None:
-        target = self.models_dir / DEMUCS_DIR / DEMUCS_FILE
-        if target.is_file() and target.stat().st_size == DEMUCS_SIZE:
-            say("Music-removal model (Hybrid Demucs): present.")
+        name, size, sha = ROFORMER
+        target = self.models_dir / ROFORMER_DIR / name
+        if target.is_file():
+            say("Music-removal model (Mel-Band RoFormer): present.")
             return
-        say(f"Music-removal model: downloading Hybrid Demucs (about {DEMUCS_SIZE / 1e6:.0f} MB, resumable)...")
-        expect_download(DEMUCS_SIZE)
-        fetch_demucs(self.models_dir)
+        say(f"Music-removal model (Mel-Band RoFormer): downloading (about {size / 1e6:.0f} MB, resumable)...")
+        expect_download(size)
+        fetch_checked(ROFORMER_URL.format(name), target, sha, "the music-removal model")
 
     def has_zero_shot_vc(self) -> bool:
         """Checkout, weights and the stamp, as the engine's ``zsvc.installed`` checks."""
@@ -3297,13 +3295,13 @@ class Setup:
         if has("better_noise_removal") and not (self.models_dir / ISOLATOR_DIR / ISOLATOR_GPU[0]).is_file():
             say("Better noise removal model: not downloaded yet (run setup again to add it).")
         if has("music_removal"):
-            demucs = self.models_dir / DEMUCS_DIR / DEMUCS_FILE
-            if demucs.is_file() and demucs.stat().st_size == DEMUCS_SIZE:
-                say("Music-removal model (Hybrid Demucs): present.")
+            separator = self.models_dir / ROFORMER_DIR / ROFORMER[0]
+            if separator.is_file():
+                say("Music-removal model (Mel-Band RoFormer): present.")
             else:
                 say(
-                    f"Music-removal model: not downloaded yet ({demucs}); media files are used with their music until "
-                    "setup fetches it."
+                    f"Music-removal model: not downloaded yet ({separator}); media files are used with their music "
+                    "until setup fetches it."
                 )
         if has("native_accent"):
             if self.has_zero_shot_vc():
@@ -3436,52 +3434,6 @@ def sha256_of(path: Path) -> str:
         for block in iter(lambda: handle.read(1 << 20), b""):
             digest.update(block)
     return digest.hexdigest()
-
-
-def fetch_demucs(models_dir: Path) -> Path:
-    """Resumable through a ``.part`` file, checked against the pinned SHA-256."""
-    folder = models_dir / DEMUCS_DIR
-    folder.mkdir(parents=True, exist_ok=True)
-    target = folder / DEMUCS_FILE
-    part = folder / (DEMUCS_FILE + ".part")
-    if part.is_file() and part.stat().st_size > DEMUCS_SIZE:
-        part.unlink()
-
-    def attempt() -> None:
-        have = part.stat().st_size if part.is_file() else 0
-        if have >= DEMUCS_SIZE:
-            return
-        request = urllib.request.Request(DEMUCS_URL, headers={"Range": f"bytes={have}-"} if have else {})
-        with urllib.request.urlopen(request, timeout=120) as response:
-            resumed = have > 0 and response.status == 206
-            done = have if resumed else 0
-            step = DEMUCS_SIZE // 10
-            next_note = (done // step + 1) * step
-            with part.open("ab" if resumed else "wb") as handle:
-                for block in iter(lambda: response.read(1 << 20), b""):
-                    handle.write(block)
-                    done += len(block)
-                    if done >= next_note and done < DEMUCS_SIZE:
-                        say(f"  {100 * done // DEMUCS_SIZE}% of {DEMUCS_SIZE / 1e6:.0f} MB")
-                        next_note = (done // step + 1) * step
-            check_complete(response, done - (have if resumed else 0))
-
-    try:
-        with_retries("Downloading the music-removal model", attempt)
-    except NETWORK_ERRORS as error:
-        raise SetupError(f"Downloading the music-removal model failed ({error}); run setup again to resume.") from error
-    digest = hashlib.sha256()
-    with part.open("rb") as handle:
-        for block in iter(lambda: handle.read(1 << 20), b""):
-            digest.update(block)
-    if digest.hexdigest() != DEMUCS_SHA256:
-        part.unlink()
-        raise SetupError(
-            "The music-removal model download is corrupt (checksum mismatch); run setup again.", kind="incomplete"
-        )
-    part.replace(target)
-    say(f"Music-removal model: saved to {target}.")
-    return target
 
 
 def shlex_quote(text: str) -> str:
@@ -4166,7 +4118,7 @@ def run_setup(args: argparse.Namespace) -> int:
     if not failed:
         setup.remove_unused_pythons()
         if models:
-            setup.remove_nllb()
+            setup.remove_old_models()
         setup.offer_legacy_removal(args.remove_indextts)
     if args.skip_models:
         warn("--skip-models: no model files were downloaded; run setup again without it before using the app.")

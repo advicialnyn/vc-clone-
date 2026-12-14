@@ -85,7 +85,7 @@ PyTorch, so everything would run on the processor, and nobody has tried them.
   | HolosTTS (Ukrainian) | 1.2 GB (1.9 GB on a GTX 1650) | 2.1 GB |
   | Whisper (Edit, voice checks) | 2.4 GB | 2.2 GB; 5.1 GB on the processor |
   | Translation (Edit) | 5.6 GB; 1.8 GB with the smaller model | 5.2 GB; 2.0 GB on the processor |
-  | Music removal | 1.2 GB | 1.4 GB |
+  | Music removal | 2.0 GB | 1.6 GB; 2.5 GB on the processor |
   | Voice training | 5.8 GB (smaller batches when the card has less) | 2.6 GB |
   | Voice matching (RVC) | 1.9 GB | 2.1 GB |
   | Character voices (Gemma 4 12B) | 7.3 GB | 6.9 GB |
@@ -210,7 +210,7 @@ More: [docs/architecture.md](docs/architecture.md).
 | **Intel GPU** | **New, not tested on real hardware yet.** An Intel Arc card (A or B series) or a Core Ultra processor with Arc graphics, on Windows or Linux. Setup finds it and installs the XPU builds of PyTorch. Keep the Intel graphics driver up to date; on Linux setup names the Level Zero package to install when it is missing. RVC (voice training and trained voices) also runs on the GPU, and any part that cannot use the Intel card falls back to the processor and the app says so. |
 | **macOS** | Apple Silicon through MPS, validated on a MacBook Pro with M5 Pro. Intel Macs are not supported. |
 | **Processor only** | Works, slowly: a short sentence takes about 1-4 minutes. about 12 GB of RAM for OmniVoice and 16 GB for VoxCPM2 (a guide, see the table); with 8 GB Chatterbox speaks; ZONOS3-Mini is the fastest here, about 0.6 s of work for a second of speech on a desktop processor (see [Platforms and hardware](#platforms-and-hardware)). |
-| **Disk space** | **13 to 62 GB**, depending on what you install: about 13 GB for the speech engine and one voice model, 62 GB with everything, plus ~0.1 GB per voice. The setup screen shows each part with its size. Setup asks where to install (default: the local app data folder) and needs that much plus 4 GB free (`--force` skips the check); `setup --move-to <dir>` moves an existing install. An older install's `runtime/index-tts` (IndexTTS, ~19 GB) is no longer used: setup offers to delete it (`--remove-indextts`). |
+| **Disk space** | **13 to 64 GB**, depending on what you install: about 13 GB for the speech engine and one voice model, 64 GB with everything, plus ~0.1 GB per voice. The setup screen shows each part with its size. Setup asks where to install (default: the local app data folder) and needs that much plus 4 GB free (`--force` skips the check); `setup --move-to <dir>` moves an existing install. An older install's `runtime/index-tts` (IndexTTS, ~19 GB) is no longer used: setup offers to delete it (`--remove-indextts`). |
 | **Microphone** | Any decent microphone; a headset or a desk microphone 15-20 cm from your mouth works. See the [recording guide](docs/recording-guide.md). |
 | **Network** | Needed once, during setup, to download the toolchains, the runtime and the models (several GB from Hugging Face). |
 | **Language** | Speech in English, Ukrainian and about 60 more languages (the language of the text is a setting). You can record in English; for the most natural accent in another language, a short reference clip in that language helps. |

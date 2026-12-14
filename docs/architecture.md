@@ -3,7 +3,7 @@
 Mimvox has these runtime parts: the **app** (Rust), the **engine** (Python, a child process of the app), the
 **OmniVoice worker** (the speech model, a child process of the engine with the engine's interpreter), the **RVC worker**
 (a child process of the engine in a second virtual environment) and the **speech worker** (Whisper for Redub and
-Hybrid Demucs for removing background music from media files, a child process of the engine with the engine's
+Mel-Band RoFormer for removing background music from media files, a child process of the engine with the engine's
 interpreter) and the **zero-shot converter worker** (Seed-VC, the native accent of untrained voices, with the engine's
 interpreter, started on first use; Seed-VC itself is fetched by setup into `runtime/seed-vc`) and the **watermark worker**
 (Resemble AI's Perth, which marks all generated speech, with the engine's interpreter on the processor, started on first
@@ -49,7 +49,7 @@ flowchart LR
         TTS["Speech backend<br/>OmniVoice client"]
         TRN["Training driver"]
         OVW["OmniVoice worker<br/>persistent, model kept loaded"]
-        SPW["Speech worker<br/>Whisper + Demucs"]
+        SPW["Speech worker<br/>Whisper + Mel-Band RoFormer"]
         ZSW["Zero-shot converter worker<br/>Seed-VC, native accent of untrained voices"]
         SRV --- DS
         SRV --- TTS
@@ -86,7 +86,7 @@ flowchart LR
 - **Two Python environments.** The engine environment (OmniVoice, Whisper) runs Python 3.14 with torch 2.11 and
   transformers 5; Applio runs Python 3.12 with torch 2.11. They cannot share one environment, so RVC lives in its own,
   behind a worker process.
-- **Models in worker processes.** OmniVoice, RVC and Whisper/Demucs each run in a persistent worker, and translation (Hy-MT3) in
+- **Models in worker processes.** OmniVoice, RVC and Whisper/Mel-Band RoFormer each run in a persistent worker, and translation (Hy-MT3) in
   llama.cpp's server, which runs only while it translates: a native crash cannot
   take the engine down, and handing the GPU to a training is ending the processes (all their VRAM and host RAM back at
   once).
@@ -264,9 +264,9 @@ about four times faster and needs less than half the memory ([performance.md](pe
 `voices.reference_from_media` (a job) and `media.combine` (Record's multi-file import, a request) share one per-file
 pipeline in `dataset/media_ref.py`: decode to mono 44.1 kHz on the IO pool, optionally keep only the **vocals**, then
 trim, shorten pauses and normalise on the IO pool. The vocals come from the speech worker's `separate_vocals` op:
-torchaudio's Hybrid Demucs (`hdemucs_high`, the `HDEMUCS_HIGH_MUSDB_PLUS` weights that setup puts in
-`runtime/models/demucs`; the engine never downloads them). The decoded file goes to the worker as an `.npy` under
-`<data>/tmp`, the worker runs the model over 10 s segments that overlap by 25 % and are cross-faded (memory does not
+Mel-Band RoFormer (`mel_roformer.py`, with Kimberley Jensen's weights that setup puts in
+`runtime/models/mel-band-roformer`; the engine never downloads them). The decoded file goes to the worker as an `.npy` under
+`<data>/tmp`, the worker runs the model over 8 s segments that overlap by 1 s and are cross-faded (memory does not
 grow with the length; cancel is checked per segment; progress per segment), and writes the vocals back as an `.npy`.
 
 - `remove_music` decides per file: `true` (every file), `false`, or `"auto"` (a video file whose SNR is under 35 dB,
@@ -274,8 +274,8 @@ grow with the length; cancel is checked per segment; progress per segment), and 
   `settings.json`, ticked by default on CUDA); Record sends the remembered choice or nothing.
 - It never fails a job: without the weights, or when the worker fails, the files are used as decoded, and the done event
   says why (`music_removed`, `music_reason`).
-- On the GPU it is fast (45 s of audio in 0.6 s, 0.76 GB peak VRAM on an RTX 4070), so it fits next to OmniVoice and
-  RVC; with less than 1.2 GB free it runs on the CPU. `release_gpu` drops it like Whisper.
+- On the GPU it is fast (45 s of audio in 1.5 s, 1.4 GB peak VRAM on an RTX 4070), so it fits next to OmniVoice and
+  RVC; without room on the card it runs on the CPU. `release_gpu` drops it like Whisper.
 - `media.combine` with `"language":"auto"` also asks the speech worker's `detect_language` (Whisper turbo) for the
   language of up to 5 windows of 30 s spread over the cleaned result, sums their probabilities and gives an empty voice
   (`voice_id`) the winner, so a voice made from files is in the language spoken in them, not the reading language.

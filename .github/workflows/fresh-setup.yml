@@ -98,6 +98,18 @@ jobs:
           check dots 'import librosa; from dots_tts.models.dots_tts.model import DotsTtsModel'
           check applio 'import torch, faiss, librosa, torchcrepe'
           if [[ "$RUNNER_OS" == macOS ]]; then
+            check engine '
+          import sys, torch
+          sys.path.insert(0, "engine/src")
+          from mimvox_engine import mel_roformer
+          torch.manual_seed(1)
+          model = mel_roformer.MelBandRoformer().eval()
+          audio = torch.randn(1, 2, 88200) * 0.1
+          with torch.inference_mode():
+              expected = model(audio)
+              error = float((model.to("mps")(audio) - expected).std() / expected.std())
+          print("music removal on MPS differs from the CPU by", error)
+          sys.exit(error > 0.01)'
             for tool in ffmpeg ffprobe; do
               if ! "$runtime/ffmpeg/$tool" -v error -decoders | grep -w mp3float; then echo "::error::$tool does not run"; status=1; fi
             done
