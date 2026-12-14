@@ -826,7 +826,7 @@ typed is still there after a restart.
 
 | Control | What it does |
 | --- | --- |
-| **Language** | The language the text is written in. Any of the about 60 languages; the common ones are listed first and you can search. It defaults to the language the voice was recorded in, and the choice is remembered per voice. |
+| **Language** | The language the text is written in. Any of the almost 70 languages; the common ones are listed first and you can search. It defaults to the language the voice was recorded in, and the choice is remembered per voice. |
 | **Model** | Shown when two or more voice-cloning models are installed (**Settings** > **Modules**). **Auto** is the installed model that speaks the language most clearly by our measurements (see [voice-benchmark.md](voice-benchmark.md)); of equally clear ones it takes OmniVoice, then the faster one. Pick a model by name to use that one always; VoxCPM2 often stays closer to your voice in another language and Chatterbox in English, but they take longer (VoxCPM2 about 7 times, Chatterbox about 3 times). ZONOS3-Mini is as fast as OmniVoice, dots.tts about 2 times slower. With any of these four the first sentence waits 10-20 s while the model loads. With a model picked, the language list shows only its languages. Book and Edit (Translate & dub, Re-speak) use the same choice; in Edit a model that does not speak the language falls back to Auto. |
 | **Speed** | 0.8x (*Slower*) to 1.3x (*Faster*), default 1.00x. Relative to the pace of the reference clip. |
 | **Expressiveness** | *Steady* to *Lively*, default 0.80. Lower is flatter and steadier, higher varies phrasing and pauses more. |

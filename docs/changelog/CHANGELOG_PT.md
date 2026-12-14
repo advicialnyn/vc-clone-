@@ -29,6 +29,9 @@
   no lugar do Hybrid Demucs. Tanto a voz quanto o fundo saem mais limpos. É mais lento: 10 minutos de som levam cerca de
   20 segundos em uma RTX 4070 e mais de 20 minutos sem placa de vídeo. A próxima atualização baixa o novo modelo (0,9
   GB) e apaga o antigo.
+* **Auto escolhe o modelo mais claro:** em Falar, Livro e Editar, **Auto** usa o modelo instalado que fala o idioma com
+  mais clareza segundo nossas medições, e não mais o primeiro da lista. Escolha um modelo pelo nome para usar sempre
+  esse.
 
 ## 0.11.1
 

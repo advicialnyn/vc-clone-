@@ -30,6 +30,9 @@
   musique avec Mel-Band RoFormer au lieu de Hybrid Demucs. La voix et le fond sonore sont tous deux plus propres. C'est
   plus lent : 10 minutes de son prennent environ 20 secondes sur une RTX 4070, et plus de 20 minutes sans carte
   graphique. La prochaine mise à jour le télécharge (0,9 Go) et supprime l'ancien modèle.
+* **Auto choisit le modèle le plus clair :** dans « Parler », « Livre » et « Montage », **Auto** prend le modèle
+  installé qui parle la langue le plus clairement selon nos mesures, et non plus le premier de la liste. Choisissez un
+  modèle par son nom pour toujours utiliser celui-là.
 
 ## 0.11.1
 

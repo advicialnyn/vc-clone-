@@ -29,6 +29,9 @@
   Hybrid Demucs. Both the voice and the background come out cleaner. It is slower: 10 minutes of sound take about 20
   seconds on an RTX 4070, and over 20 minutes without a graphics card. The next update downloads it (0.9 GB) and deletes
   the old model.
+* **Auto picks the clearest model:** in Speak, Book and Edit, **Auto** takes the installed model that speaks the
+  language most clearly by our measurements, no longer the first one in the list. Pick a model by name to always use
+  that one.
 
 ## 0.11.1
 

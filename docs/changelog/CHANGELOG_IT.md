@@ -30,6 +30,9 @@
   RoFormer al posto di Hybrid Demucs. Sia la voce sia lo sfondo risultano più puliti. È più lento: 10 minuti di audio
   richiedono circa 20 secondi su una RTX 4070 e oltre 20 minuti senza scheda grafica. Il prossimo aggiornamento lo
   scarica (0,9 GB) ed elimina il vecchio modello.
+* **Auto sceglie il modello più chiaro:** in Parla, Libro e Modifica, **Auto** usa il modello installato che parla la
+  lingua più chiaramente secondo le nostre misure, non più il primo della lista. Scegli un modello per nome per usare
+  sempre quello.
 
 ## 0.11.1
 

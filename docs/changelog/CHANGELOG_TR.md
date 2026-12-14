@@ -29,6 +29,8 @@
   RoFormer ile ayırıyor. Hem ses hem de arka plan daha temiz çıkıyor. Daha yavaş: 10 dakikalık ses, RTX 4070'te yaklaşık
   20 saniye, ekran kartı olmadan 20 dakikadan fazla sürüyor. Bir sonraki güncelleme yeni modeli indirir (0,9 GB) ve
   eskisini siler.
+* **Otomatik en anlaşılır modeli seçer:** Konuşma, Kitap ve Düzenleme'de **Otomatik**, artık listedeki ilk modeli değil,
+  ölçümlerimize göre o dili en anlaşılır konuşan yüklü modeli kullanır. Hep aynı modeli kullanmak için onu adıyla seçin.
 
 ## 0.11.1
 

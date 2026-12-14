@@ -28,6 +28,9 @@
 * **Czystsze usuwanie muzyki:** Montaż i próbki referencyjne oddzielają teraz głos od muzyki za pomocą Mel-Band RoFormer
   zamiast Hybrid Demucs. Czystsze są i głos, i tło. Trwa to dłużej: 10 minut dźwięku zajmuje około 20 sekund na RTX
   4070, a bez karty graficznej ponad 20 minut. Następna aktualizacja pobierze nowy model (0,9 GB) i usunie stary.
+* **Auto wybiera najwyraźniejszy model:** w „Mowie”, „Książce” i „Montażu” **Auto** bierze zainstalowany model, który
+  według naszych pomiarów mówi w danym języku najwyraźniej, a nie pierwszy z listy. Wybierz model po nazwie, aby zawsze
+  używać właśnie jego.
 
 ## 0.11.1
 
