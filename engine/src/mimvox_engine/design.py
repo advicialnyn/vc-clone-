@@ -44,9 +44,9 @@ _running: list[asyncio.Task[dict[str, Any]] | None] = [None]
 
 def _designer(model: Any, lang: str) -> backends.TtsBackend:
     if model in (None, "", "auto"):
-        for b in sorted(backends.all_backends(), key=lambda b: lang in b.second_choice):
-            if b.designs and b.status() != "missing" and lang in b.languages:
-                return b
+        found = backends.best_first([b for b in backends.selectable() if b.designs], lang)
+        if found:
+            return found[0]
         raise EngineError(
             "not_ready",
             t("design.no_model_for_language", language=names.name(lang)),

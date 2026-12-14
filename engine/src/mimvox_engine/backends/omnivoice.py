@@ -121,8 +121,6 @@ LANGS: dict[str, str] = {
     "km": "km",
     "my": "my",
 }
-# Auto takes VoxCPM2 for these when it is installed (the numbers above).
-SECOND_CHOICE = frozenset({"he", "lo", "km", "my"})
 
 
 def omnivoice_python(runtime: dict[str, Any]) -> Path:
@@ -165,7 +163,6 @@ class OmniVoiceBackend(TtsBackend):
     name = "omnivoice"
     label = "OmniVoice"
     languages = frozenset(LANGS)
-    second_choice = SECOND_CHOICE
     designs = True
     marks = frozenset(marks.SOUNDS + marks.SPEEDS)
 

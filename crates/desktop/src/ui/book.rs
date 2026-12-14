@@ -2333,14 +2333,14 @@ pub fn preset(s: &AppState, job: Job) -> String {
     )
 }
 
-/// The model that reads `lang`: HolosTTS for Ukrainian with exact stress, else the Model choice.
+/// The model that reads `lang`: HolosTTS for Ukrainian with exact stress, else the Model choice or what Auto takes.
 fn model_id(s: &AppState, lang: &str) -> String {
     let model = super::speak::model_for(s, lang);
     let holos = lang == "uk"
         && super::setuprun::has(s, "ukrainian")
         && s.speak.exact_stress
         && matches!(model.as_str(), "auto" | "omnivoice");
-    if holos { "holos".into() } else { model }
+    if holos { "holos".into() } else { super::speak::reads(s, lang) }
 }
 
 pub fn note_speed(s: &mut AppState, preset: String, rtf: f32) {

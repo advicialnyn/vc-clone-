@@ -1100,6 +1100,7 @@ fn models(s: &mut AppState, ids: &[&str]) {
                 id: (*id).into(),
                 name: name.into(),
                 languages: langs.iter().map(|l| (*l).to_string()).collect(),
+                auto: Vec::new(),
                 design: matches!(*id, "omnivoice" | "voxcpm"),
                 marks: Vec::new(),
             }

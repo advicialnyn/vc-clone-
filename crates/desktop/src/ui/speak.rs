@@ -1138,6 +1138,16 @@ pub fn model_for(s: &AppState, code: &str) -> String {
     if ok { s.speak.model.clone() } else { "auto".into() }
 }
 
+/// The id of the model that reads `code`: the one Auto takes, when Auto is chosen.
+pub fn reads(s: &AppState, code: &str) -> String {
+    let model = model_for(s, code);
+    if model != "auto" {
+        return model;
+    }
+    let auto = s.shell.speech_models.iter().find(|m| m.auto.iter().any(|l| l == code));
+    auto.map_or(model, |m| m.id.clone())
+}
+
 /// Speak's language, or the language Redub speaks (none in Convert voice).
 fn model_language(s: &AppState) -> Option<String> {
     match s.screen {
@@ -1166,14 +1176,6 @@ fn model_label(s: &AppState, id: &str) -> String {
         return "HolosTTS".to_owned();
     }
     s.shell.speech_models.iter().find(|m| m.id == id).map_or_else(|| id.to_owned(), |m| m.name.clone())
-}
-
-fn auto_help(s: &AppState) -> String {
-    if s.shell.speech_models.iter().any(|m| m.id == "omnivoice") {
-        t("speak.model_auto_omnivoice")
-    } else {
-        t("speak.model_auto_first")
-    }
 }
 
 /// HolosTTS is offered for Ukrainian when it is installed: it is picked as a model, not a checkbox.
@@ -1242,7 +1244,7 @@ pub fn model_overlay(s: &AppState, p: Palette) -> Option<El> {
     for id in model_ids(s, &code) {
         let on = chosen == id;
         let help = match id.as_str() {
-            "auto" => auto_help(s),
+            "auto" => t("speak.model_auto_help"),
             "holos" => t("speak.model_holos"),
             _ => model_help(&id),
         };
@@ -1770,6 +1772,7 @@ pub(crate) fn demo_models(s: &mut AppState) {
         id: id.into(),
         name: name.into(),
         languages: langs.iter().map(|c| (*c).to_owned()).collect(),
+        auto: if id == "omnivoice" { langs.iter().map(|c| (*c).to_owned()).collect() } else { Vec::new() },
         design: matches!(id, "omnivoice" | "voxcpm"),
         marks: match id {
             "omnivoice" => ["laugh", "sigh", "oh", "ah", "hmm", "slow", "fast"].as_slice(),

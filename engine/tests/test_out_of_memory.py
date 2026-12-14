@@ -267,12 +267,12 @@ def test_auto_tries_the_other_models_after_one_ran_out_of_memory(monkeypatch):
         monkeypatch.setattr(b, "available", lambda: True)
         monkeypatch.setattr(b, "status", lambda: "idle")
     monkeypatch.setattr(backends, "all_backends", lambda: [clone.VOXCPM, clone.CHATTERBOX])
-    monkeypatch.setattr(clone.VOXCPM, "ran_short", True)
-    assert backends.for_language("en") is clone.CHATTERBOX
     monkeypatch.setattr(clone.CHATTERBOX, "ran_short", True)
     assert backends.for_language("en") is clone.VOXCPM
-    assert tts.named_model("voxcpm", "en") is clone.VOXCPM and not clone.VOXCPM.ran_short
-    assert backends.for_language("en") is clone.VOXCPM
+    monkeypatch.setattr(clone.VOXCPM, "ran_short", True)
+    assert backends.for_language("en") is clone.CHATTERBOX
+    assert tts.named_model("chatterbox", "en") is clone.CHATTERBOX and not clone.CHATTERBOX.ran_short
+    assert backends.for_language("en") is clone.CHATTERBOX
 
 
 @pytest.mark.parametrize(

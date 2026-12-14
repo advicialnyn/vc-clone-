@@ -58,9 +58,8 @@ fn reader(s: &AppState) -> Option<(String, Vec<String>)> {
         return Some(("HolosTTS".to_owned(), SPEEDS.map(String::from).to_vec()));
     }
     let lang = speak::style_language(s);
-    let id = speak::model(s);
-    let m =
-        s.shell.speech_models.iter().find(|m| if id == "auto" { m.languages.contains(&lang) } else { m.id == id })?;
+    let id = speak::reads(s, &lang);
+    let m = s.shell.speech_models.iter().find(|m| m.id == id)?;
     Some((m.name.clone(), m.marks.clone()))
 }
 

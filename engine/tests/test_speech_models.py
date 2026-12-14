@@ -107,7 +107,6 @@ def test_omnivoice_calls_some_languages_by_its_own_codes():
 
     assert omnivoice.LANGS["tl"] == "fil"
     assert omnivoice.LANGS["or"] == "ory"
-    assert omnivoice.SECOND_CHOICE.issubset(omnivoice.OMNIVOICE.languages)
 
 
 def test_every_language_is_spoken_without_omnivoice():
@@ -132,6 +131,23 @@ def test_every_language_a_model_speaks_has_a_measured_status():
                 assert q["status"] == "good"
             else:
                 assert q["status"] == ("fair" if wrong <= 10 and meaning >= 80 else "weak")
+
+
+def test_auto_takes_the_clearest_installed_model(monkeypatch):
+    from mimvox_engine.backends.omnivoice import OMNIVOICE
+
+    quality = json.loads((Path(clone.__file__).parent / "voice_quality.json").read_text(encoding="utf-8"))
+    rank = ["good", "fair", "weak"]
+    for installed in ([OMNIVOICE, *clone._ALL], clone._ALL):
+        monkeypatch.setattr(backends, "_BACKENDS", list(installed))
+        for b in installed:
+            monkeypatch.setattr(type(b), "available", lambda self: True)
+        for lang, measured in quality["languages"].items():
+            found = [b.name for b in installed if lang in b.languages]
+            best = min(rank.index(measured[name]["status"]) for name in found)
+            equals = [name for name in found if rank.index(measured[name]["status"]) == best]
+            picked = backends.for_language(lang).name
+            assert picked == ("omnivoice" if "omnivoice" in equals else max(equals, key=quality["speed"].get)), lang
 
 
 def test_every_spoken_language_has_a_name():

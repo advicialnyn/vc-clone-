@@ -328,15 +328,18 @@ def speech_models(ctx: Server) -> list[dict[str, Any]]:
         probe = getattr(b, "probe", None)
         if probe is not None:
             probe(ctx.runtime)
+    installed = backends.selectable()
+    first = {lang: backends.best_first(installed, lang)[0] for b in installed for lang in b.languages}
     return [
         {
             "id": b.name,
             "name": b.label,
             "languages": sorted(b.languages),
+            "auto": sorted(lang for lang, best in first.items() if best is b),
             "design": b.designs,
             "marks": [m for m in marks.ALL if m in b.marks],
         }
-        for b in backends.selectable()
+        for b in installed
     ]
 
 

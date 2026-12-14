@@ -1,9 +1,11 @@
-"""Text-to-speech backends: the first registered backend that speaks a language and is ``available()`` wins, after
-those that do not list it in ``second_choice``."""
+"""Text-to-speech backends. Auto takes the ``available()`` one with the best measured quality in the language
+(``voice_quality.json``)."""
 
 from __future__ import annotations
 
 import abc
+import functools
+import json
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -29,7 +31,6 @@ class TtsBackend(abc.ABC):
     name: str = "?"
     label: str = "?"
     languages: frozenset[str] = frozenset()
-    second_choice: frozenset[str] = frozenset()  # Auto takes another installed model for these first
     designs: bool = False
     marks: frozenset[str] = frozenset(marks.SPEEDS)
     ran_short = False  # ran out of memory: Auto tries the other models first until it is named again
@@ -92,10 +93,27 @@ def selectable() -> list[TtsBackend]:
     return [b for b in all_backends() if b.name != "holos" and b.status() != "missing"]
 
 
+@functools.cache
+def _quality() -> dict[str, Any]:
+    return json.loads((Path(__file__).parent / "voice_quality.json").read_text(encoding="utf-8"))
+
+
+def _rank(backend: TtsBackend, lang: str) -> tuple[int, bool, float]:
+    """Lower is better: the measured status, then OmniVoice, then the faster model."""
+    if backend.name == "holos":
+        return (-1, False, 0.0)
+    measured = _quality()["languages"].get(lang, {}).get(backend.name, {})
+    status = ("good", "fair", "weak", "not_measured").index(measured.get("status", "not_measured"))
+    return (status, backend.name != "omnivoice", -_quality()["speed"].get(backend.name, 0.0))
+
+
+def best_first(found: list[TtsBackend], lang: str) -> list[TtsBackend]:
+    return sorted((b for b in found if lang in b.languages), key=lambda b: _rank(b, lang))
+
+
 def for_language(lang: str, skip: tuple[str, ...] = ()) -> TtsBackend | None:
     lang = (lang or "").lower()
-    found = [b for b in all_backends() if b.name not in skip and lang in b.languages and b.available()]
-    found.sort(key=lambda b: lang in b.second_choice)
+    found = best_first([b for b in all_backends() if b.name not in skip and b.available()], lang)
     return next((b for b in found if not b.ran_short), found[0] if found else None)
 
 
