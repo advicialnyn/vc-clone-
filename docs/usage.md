@@ -85,7 +85,7 @@ installed by the app itself on the first start, in its window; there is no scrip
    | VoxCPM2 | 6.0 GB | Voice cloning in 30 languages, closest to your voice in other languages |
    | Chatterbox | 4.3 GB | Voice cloning in 23 languages, very close to your voice in English |
    | ZONOS3-Mini | 3.7 GB | Voice cloning in 43 languages, as fast as OmniVoice; can whisper, shout and sound sad, happy or angry |
-   | dots.tts | 6.6 GB | Voice cloning in 21 languages, about 2 times slower than OmniVoice |
+   | dots.tts | 6.6 GB | Voice cloning in 43 languages, about 2 times slower than OmniVoice |
    | Voice training | 12 GB | Voice > Train; voice match for trained voices; Edit's Convert voice (Applio/RVC) |
    | Translation | 1.7 GB | Edit's Translate & dub (Hy-MT3 1.8B) |
    | Better translation | 5.2 GB | fewer mistranslations (Hy-MT3 7B); installed only with an NVIDIA, AMD or Intel GPU |

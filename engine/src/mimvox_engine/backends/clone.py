@@ -374,31 +374,53 @@ ZONOS_LANGS = frozenset(
         "vi",
     }
 )
-# dots.tts also takes Arabic, Hindi and Cantonese, but got 14 to 42 % of their words wrong.
 DOTS_LANGS = frozenset(
-    {
+    [
         "cs",
-        "nl",
-        "en",
-        "fi",
-        "fr",
         "de",
         "el",
+        "en",
+        "es",
+        "fi",
+        "fr",
         "id",
         "it",
         "ja",
         "ko",
+        "nl",
         "pl",
         "pt",
         "ro",
         "ru",
-        "es",
         "th",
         "tr",
         "uk",
         "vi",
         "zh",
-    }
+        # Not in its authors' tests; without these only OmniVoice would speak them.
+        "as",
+        "ba",
+        "be",
+        "bs",
+        "ca",
+        "cy",
+        "et",
+        "eu",
+        "fa",
+        "gl",
+        "hr",
+        "is",
+        "kk",
+        "lt",
+        "lv",
+        "mn",
+        "mt",
+        "ne",
+        "sl",
+        "sr",
+        "uz",
+        "yue",
+    ]
 )
 
 _ALL: list[WorkerBackend] = []

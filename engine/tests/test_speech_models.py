@@ -109,6 +109,12 @@ def test_omnivoice_calls_some_languages_by_its_own_codes():
     assert omnivoice.SECOND_CHOICE.issubset(omnivoice.OMNIVOICE.languages)
 
 
+def test_every_language_is_spoken_without_omnivoice():
+    from mimvox_engine.backends.omnivoice import OMNIVOICE
+
+    assert OMNIVOICE.languages == frozenset().union(*(b.languages for b in clone._ALL))
+
+
 def test_every_spoken_language_has_a_name():
     from mimvox_engine.backends import names
 

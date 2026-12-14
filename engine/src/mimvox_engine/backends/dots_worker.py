@@ -19,6 +19,7 @@ args = common.parse_args()
 # dots_tts.data.pipelines.tts_pipeline.DEFAULT_TRAIN_TEMPLATE, up to the sound.
 TEXT, SOUND = "[文本]", "[文本对应语音]"
 PATCHES_PER_S = 6.25
+NO_SPACES = {"ja", "km", "lo", "my", "th", "yue", "zh"}
 _voice = {"key": None, "value": None}
 _state = {"decoder": None}
 
@@ -82,7 +83,8 @@ def speak(model, text, lang, prompt, req):
     most = int(PATCHES_PER_S * (2.5 + 0.2 * len(text)))
     ids = torch.tensor(ids, device=decoder.device)
     # On a word or two it sometimes adds a sound: Whisper heard 83 % of such takes right, 91 % of the shortest of three.
-    takes = [decoder.speak(ids, _voice["value"], most) for _ in range(3 if len(text.split()) <= 2 else 1)]
+    few = len(text) <= 8 if lang in NO_SPACES else len(text.split()) <= 2
+    takes = [decoder.speak(ids, _voice["value"], most) for _ in range(3 if few else 1)]
     return min(takes, key=len).numpy(), model.config.vocoder.sample_rate
 
 
