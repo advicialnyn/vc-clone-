@@ -1,4 +1,5 @@
 import errno
+import gzip
 import importlib.util
 import io
 import json
@@ -84,6 +85,25 @@ def interpreters(monkeypatch):
         return TORCH_CPU if "import json, torch" in str(command[-1]) else "1.0\n"
 
     monkeypatch.setattr(setup.Setup, "read", read)
+
+
+def test_setup_run_by_hand_takes_the_uv_of_the_package(tmp_path, monkeypatch):
+    package = tmp_path / "package"
+    (package / "bin").mkdir(parents=True)
+    monkeypatch.setattr(setup._pathcheck(), "program", lambda name: None)
+    monkeypatch.setattr(setup, "__file__", str(package / "tools" / "setup" / "setup.py"))
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
+    with pytest.raises(setup.SetupError):
+        setup.find_uv()
+    (package / "bin" / "uv.gz").write_bytes(gzip.compress(b"the program"))
+    found = Path(setup.find_uv())
+    assert found.read_bytes() == b"the program" and found.is_relative_to(tmp_path / "cache")
+    if os.name != "nt":
+        assert os.access(found, os.X_OK)
+    assert setup.find_uv() == str(found)
+    plain = package / "bin" / ("uv.exe" if os.name == "nt" else "uv")
+    plain.write_bytes(b"")
+    assert setup.find_uv() == str(plain)
 
 
 def test_a_cpu_runtime_stays_on_the_cpu(tmp_path, nvidia, capsys):

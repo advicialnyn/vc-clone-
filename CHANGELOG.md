@@ -7,6 +7,10 @@
   graphics card and on the processor. Install them in **Settings** > **Modules**.
 * **Mimvox in Docker:** the image `ghcr.io/tarpetos/mimvox` runs the local API and the MCP server without a window, on
   an NVIDIA card or the processor, with the models in a volume.
+* **Setting up a server without a screen:** the Linux package can now be set up from the terminal, as [On a
+  server](https://github.com/tarpetos/mimvox/blob/master/docs/usage.md#on-a-server) explains; before, setup stopped
+  because it did not find uv. Started without a screen, `mimvox` says so instead of crashing, and `mimvox --version`
+  prints the version.
 * **Tabs switch at once:** moving between Voice, Speak, Edit and Design no longer fades, which was slow and jerky on a
   4K screen.
 * **Deleting without a jump:** after you delete a voice or a take in Design, the rest of the list slides into place, and

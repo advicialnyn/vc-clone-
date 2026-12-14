@@ -7,6 +7,10 @@
   ekran kartında ve işlemcide çalışır. **Ayarlar** > **Modüller** bölümünden kurabilirsiniz.
 * **Docker'da Mimvox:** `ghcr.io/tarpetos/mimvox` imajı yerel API'yi ve MCP sunucusunu penceresiz çalıştırır; NVIDIA
   kartta veya işlemcide çalışır, modeller bir birimde durur.
+* **Ekransız bir sunucuda kurulum:** Linux paketi artık [On a
+  server](https://github.com/tarpetos/mimvox/blob/master/docs/usage.md#on-a-server) bölümünde anlatıldığı gibi
+  terminalden kurulabilir; önceden kurulum uv'yi bulamadığı için duruyordu. Ekran olmadan başlatılan `mimvox` artık
+  çökmek yerine bunu söyler, `mimvox --version` de sürümü yazdırır.
 * **Sekmeler anında değişir:** Ses, Konuşma, Düzenleme ve Tasarım arasında geçişte artık 4K ekranda yavaş ve takılarak
   çalışan solma efekti yok.
 * **Sıçramadan silme:** bir sesi veya Tasarım'daki bir denemeyi sildikten sonra listenin kalanı kayarak yerine oturur ve

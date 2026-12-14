@@ -8,6 +8,7 @@ import contextlib
 import email.utils
 import errno
 import functools
+import gzip
 import hashlib
 import http.client
 import importlib.util
@@ -3373,7 +3374,10 @@ class Setup:
             lines.insert(0, f"The app finds the data directory {self.data_dir} through {location_file(self.plat)}.")
         app = self.root / "crates" / "desktop"
         if not (app / "Cargo.toml").is_file():
-            return [*lines[:-1], "Go back to the Mimvox window: it notices the finished setup by itself."]
+            return [
+                *lines[:-1],
+                "Setup is finished: an open Mimvox window goes on by itself; on a server, start mimvox-server.",
+            ]
         if binary.exists():
             lines.append(f'  "{binary}"' if self.plat == "windows" else f"  {shlex_quote(str(binary))}")
         elif self.plat == "windows":
@@ -3543,9 +3547,30 @@ def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
+def packaged_uv() -> Path | None:
+    """The uv the installers carry. Linux has it gzipped; it goes where the app unpacks it too."""
+    folder = Path(__file__).resolve().parents[2] / "bin"
+    plain = folder / ("uv.exe" if os.name == "nt" else "uv")
+    if plain.is_file():
+        return plain
+    packed = folder / "uv.gz"
+    if not packed.is_file():
+        return None
+    cache = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / BIN_NAME / f"uv-{packed.stat().st_size}"
+    target = cache / "uv"
+    if not target.is_file():
+        cache.mkdir(parents=True, exist_ok=True)
+        part = cache / "uv.part"
+        with gzip.open(packed) as source, part.open("wb") as out:
+            shutil.copyfileobj(source, out)
+        part.chmod(0o755)
+        part.replace(target)
+    return target
+
+
 def find_uv() -> str:
     installed = os.environ.get(UV_ENV)
-    found = (installed and _pathcheck().program(installed)) or _pathcheck().program("uv")
+    found = (installed and _pathcheck().program(installed)) or _pathcheck().program("uv") or packaged_uv()
     if found:
         return str(found)
     raise SetupError("uv was not found; run setup.sh / setup.cmd, which installs it.")

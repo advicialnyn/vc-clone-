@@ -7,6 +7,10 @@
   berjalan di kartu grafis dan di prosesor. Pasang di **Pengaturan** > **Modul**.
 * **Mimvox di Docker:** image `ghcr.io/tarpetos/mimvox` menjalankan API lokal dan server MCP tanpa jendela, di kartu
   NVIDIA atau prosesor, dengan model di dalam volume.
+* **Menyiapkan server tanpa layar:** paket Linux kini dapat disiapkan dari terminal, seperti dijelaskan di [On a
+  server](https://github.com/tarpetos/mimvox/blob/master/docs/usage.md#on-a-server); sebelumnya penyiapan berhenti
+  karena tidak menemukan uv. Saat dijalankan tanpa layar, `mimvox` memberitahukannya alih-alih mogok, dan `mimvox
+  --version` menampilkan versinya.
 * **Tab langsung berganti:** perpindahan antara Suara, Bicara, Sunting, dan Desain tidak lagi memakai efek pudar, yang
   lambat dan tersendat di layar 4K.
 * **Menghapus tanpa lompatan:** setelah Anda menghapus suara atau versi di Desain, sisa daftar bergeser ke tempatnya,

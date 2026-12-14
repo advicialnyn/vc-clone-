@@ -7,6 +7,10 @@
   Oba działają na karcie graficznej i na procesorze. Zainstalujesz je w **Ustawienia** > **Moduły**.
 * **Mimvox w Dockerze:** obraz `ghcr.io/tarpetos/mimvox` uruchamia lokalne API i serwer MCP bez okna, na karcie NVIDIA
   albo na procesorze, z modelami w wolumenie.
+* **Konfiguracja serwera bez ekranu:** pakiet dla Linuksa można teraz skonfigurować z terminala, jak opisuje [On a
+  server](https://github.com/tarpetos/mimvox/blob/master/docs/usage.md#on-a-server); wcześniej konfiguracja zatrzymywała
+  się, bo nie znajdowała uv. Uruchomiony bez ekranu `mimvox` mówi o tym, zamiast ulegać awarii, a `mimvox --version`
+  wypisuje wersję.
 * **Karty przełączają się od razu:** przejście między Głos, Mowa, Montaż i Tworzenie nie używa już przenikania, które na
   ekranie 4K było powolne i szarpane.
 * **Usuwanie bez przeskoku:** po usunięciu głosu albo ujęcia w karcie Tworzenie reszta listy przesuwa się na swoje

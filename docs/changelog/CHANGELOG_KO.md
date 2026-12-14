@@ -4,6 +4,7 @@
 
 * **음성 복제 모델 두 개 추가:** ZONOS3-Mini(3.7 GB, 43개 언어)는 OmniVoice만큼 빠르고 `[whisper]`, `[shout]`, `[sad]`, `[happy]`, `[angry]`를 따릅니다. dots.tts(6.6 GB, 52개 언어)는 약 2배 느립니다. 둘 다 그래픽 카드와 프로세서에서 동작합니다. **설정** > **모듈**에서 설치하세요.
 * **Docker에서 Mimvox 실행:** 이미지 `ghcr.io/tarpetos/mimvox`는 로컬 API와 MCP 서버를 창 없이 실행합니다. NVIDIA 카드나 프로세서에서 동작하며 모델은 볼륨에 저장됩니다.
+* **화면 없는 서버에서 설정하기:** 이제 [On a server](https://github.com/tarpetos/mimvox/blob/master/docs/usage.md#on-a-server)의 설명대로 터미널에서 Linux 패키지를 설정할 수 있습니다. 이전에는 uv를 찾지 못해 설정이 멈췄습니다. 화면 없이 시작한 `mimvox`는 비정상 종료되는 대신 그 사실을 알리고, `mimvox --version`은 버전을 출력합니다.
 * **탭이 바로 전환됩니다:** 목소리, 말하기, 편집, 디자인 사이를 오갈 때 4K 화면에서 느리고 끊기던 페이드 효과를 더 이상 쓰지 않습니다.
 * **삭제할 때 목록이 튀지 않습니다:** 목소리나 디자인의 테이크를 삭제하면 나머지 목록이 부드럽게 제자리로 이동하고, 목록의 다음 목소리가 사용 중으로 바뀝니다. 테이크의 재생 버튼에 윤곽선이 생겼습니다.
 * **Mac에서 MP3, MP4 등 여러 형식이 열립니다:** 이전에는 Mac에서 ffmpeg를(Homebrew로 설치한 것도) 찾지 못해 WAV, FLAC, OGG, AIFF 외에는 모두 거부했습니다. 이제 설치 과정에서 자체 ffmpeg를 설치하고, ffmpeg가 없는 앱은 설치를 다시 실행하라고 안내합니다. 파일이 거부되면 사용 중인 컴퓨터에서 되는 형식을 알려 줍니다([#360](https://github.com/tarpetos/mimvox/issues/360)).

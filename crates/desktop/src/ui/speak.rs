@@ -1988,7 +1988,7 @@ pub fn scene_toast_long(s: &mut AppState) {
     shell::toast(
         s,
         Tone::Warning,
-        "The reference clip is Ukrainian speech, so the English carries a Ukrainian accent. Add an English clip under Other languages in Voices, or choose Native (American) in Accent.",
+        "The reference clip is Ukrainian speech, so the English carries that accent. Add an English clip under Other languages in Voices, or choose Native (American) in Accent.",
     );
 }
 

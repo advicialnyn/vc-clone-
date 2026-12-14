@@ -337,6 +337,22 @@ mimvox-server --require-token          # ask for the token on this computer too
 no console). `--data-dir` picks another data folder, `token new` replaces the token. Ctrl+C stops the server and its
 engine. Only one engine runs per data folder, so the server and the open app cannot share one: close the app first.
 
+### On a server
+
+A server has no screen, so install the `.deb` and set Mimvox up from the terminal instead of in the app. This needs
+Python 3.12 or newer, which Ubuntu 24.04 and Debian 13 have:
+
+```bash
+sudo apt install ./Mimvox*.deb
+python3 /usr/lib/mimvox/tools/setup/setup.py --yes --skip-toolchain \
+  --data-dir ~/.local/share/mimvox --components speech,omnivoice
+mimvox-server
+```
+
+`--components` picks the parts to install; [the table of options](#from-the-source-code-developers) lists them. With an
+older Python, install [uv](https://docs.astral.sh/uv/) and write `uv run --no-project --python 3.12 python` in place of
+`python3`. An update of the package may need new parts: run the same `setup.py` command again after it.
+
 ### In Docker
 
 The image `ghcr.io/tarpetos/mimvox` runs the API and the MCP server on a Linux x64 computer, with an NVIDIA card or on
@@ -1013,7 +1029,7 @@ until you change it; then your choice is remembered and also applies to **Transl
 **Re-speak** when the transcript is English (see [Edit](#7-edit)).
 
 When a result is spoken from a clip in another language than the text anyway, a warning says so, for example *The
-reference clip is Ukrainian speech, so the English carries a Ukrainian accent.*
+reference clip is Ukrainian speech, so the English carries that accent.*
 
 Example: a Ukrainian voice speaking English with an American accent, no training.
 

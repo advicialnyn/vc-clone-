@@ -7,6 +7,10 @@
   Les deux tournent sur la carte graphique et sur le processeur. Ils s'installent dans **Réglages** > **Modules**.
 * **Mimvox dans Docker :** l'image `ghcr.io/tarpetos/mimvox` fait tourner l'API locale et le serveur MCP sans fenêtre,
   sur une carte NVIDIA ou le processeur, avec les modèles dans un volume.
+* **Installer sur un serveur sans écran :** le paquet Linux se configure désormais depuis le terminal, comme l'explique
+  [On a server](https://github.com/tarpetos/mimvox/blob/master/docs/usage.md#on-a-server) ; auparavant, la configuration
+  s'arrêtait parce qu'elle ne trouvait pas uv. Lancé sans écran, `mimvox` le dit au lieu de planter, et `mimvox
+  --version` affiche la version.
 * **Les onglets changent aussitôt :** passer entre Voix, Parler, Montage et Créer ne se fait plus en fondu, ce qui était
   lent et saccadé sur un écran 4K.
 * **Suppression sans à-coup :** après la suppression d'une voix ou d'une prise dans Créer, le reste de la liste glisse à

@@ -125,6 +125,14 @@ fn refuse(bad: &engine::BadPath) {
     App::new(spec).run();
 }
 
+/// Without a display server the window library panics.
+#[cfg(target_os = "linux")]
+fn no_screen() -> bool {
+    !["WAYLAND_DISPLAY", "WAYLAND_SOCKET", "DISPLAY"]
+        .iter()
+        .any(|v| std::env::var_os(v).is_some_and(|value| !value.is_empty()))
+}
+
 fn main() {
     leave_appimage_env();
     let mut args = std::env::args_os().skip(1).peekable();
@@ -134,6 +142,18 @@ fn main() {
     }
     if args.next_if(|a| a == "mcp").is_some() {
         run_sibling("mimvox-mcp", args);
+    }
+    if args.peek().is_some_and(|a| a == "--version" || a == "-V") {
+        println!("mimvox {}", env!("CARGO_PKG_VERSION"));
+        return;
+    }
+    #[cfg(target_os = "linux")]
+    if no_screen() && !rune::is_headless() {
+        eprintln!(
+            "mimvox: no screen found, so the window cannot open. On a server, run mimvox-server instead: \
+             https://github.com/tarpetos/mimvox/blob/master/docs/usage.md#on-a-server"
+        );
+        std::process::exit(1);
     }
     #[cfg(target_os = "linux")]
     keep_appimage_fds_to_self();
