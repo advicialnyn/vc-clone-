@@ -19,7 +19,8 @@
 * **Traduzione migliore in Modifica:** Traduci e doppia usa ora Hy-MT3 (Apache-2.0) al posto di NLLB-200. Non salta
   quasi mai una frase ed è più preciso nella maggior parte delle lingue. Il prossimo aggiornamento lo scarica (1,4 GB,
   più 5,1 GB con la traduzione migliore) ed elimina i vecchi modelli. Il bosniaco viene tradotto come croato.
-* **Due nuove lingue:** Mimvox parla gujarati e oriya, con OmniVoice o ZONOS3-Mini.
+* **Due nuove lingue:** Mimvox parla gujarati e oriya, con OmniVoice o ZONOS3-Mini, e ha testi da leggere per registrare
+  una voce in queste lingue.
 
 ## 0.11.1
 

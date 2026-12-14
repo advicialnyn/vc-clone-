@@ -30,7 +30,7 @@ about halfway and never touch the top.
 
 ## Presets and how much data you need
 
-The presets exist in every language the speech models speak, 67 in all. Each language has its own texts, written for
+The presets exist in every language the speech models speak, 69 in all. Each language has its own texts, written for
 that language (not translated), with the same parts and reading times.
 
 Reading is not the only way: recordings you already have of the same person (voice memos, a podcast, a video) can be

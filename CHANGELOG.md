@@ -18,7 +18,8 @@
 * **Better translation in Edit:** Translate & dub now uses Hy-MT3 (Apache-2.0) instead of NLLB-200. It almost never
   drops a sentence and is more accurate in most languages. The next update downloads it (1.4 GB, plus 5.1 GB with Better
   translation) and deletes the old models. Bosnian is translated as Croatian.
-* **Two new languages:** Mimvox speaks Gujarati and Odia, with OmniVoice or ZONOS3-Mini.
+* **Two new languages:** Mimvox speaks Gujarati and Odia, with OmniVoice or ZONOS3-Mini, and has texts to read aloud for
+  recording a voice in them.
 
 ## 0.11.1
 

@@ -18,7 +18,8 @@
 * **Düzenleme'de daha iyi çeviri:** Çevir ve seslendir artık NLLB-200 yerine Hy-MT3 (Apache-2.0) kullanıyor. Neredeyse
   hiç cümle atlamıyor ve çoğu dilde daha doğru. Bir sonraki güncelleme onu indirir (1,4 GB, daha iyi çeviriyle 5,1 GB
   daha) ve eski modelleri siler. Boşnakça, Hırvatça olarak çevrilir.
-* **İki yeni dil:** Mimvox, OmniVoice veya ZONOS3-Mini ile Guceratça ve Oriya dili konuşuyor.
+* **İki yeni dil:** Mimvox, OmniVoice veya ZONOS3-Mini ile Guceratça ve Oriya dili konuşuyor; bu dillerde ses kaydetmek
+  için okuma metinleri de var.
 
 ## 0.11.1
 

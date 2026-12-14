@@ -19,7 +19,8 @@
   NLLB-200. Il n'oublie presque jamais une phrase et il est plus précis dans la plupart des langues. La prochaine mise à
   jour le télécharge (1,4 Go, plus 5,1 Go avec la meilleure traduction) et supprime les anciens modèles. Le bosnien est
   traduit en croate.
-* **Deux nouvelles langues :** Mimvox parle gujarati et odia, avec OmniVoice ou ZONOS3-Mini.
+* **Deux nouvelles langues :** Mimvox parle gujarati et odia, avec OmniVoice ou ZONOS3-Mini, et propose des textes à
+  lire pour enregistrer une voix dans ces langues.
 
 ## 0.11.1
 

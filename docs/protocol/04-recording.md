@@ -2,10 +2,10 @@
 
 ## Languages
 Reading texts (presets, `text.analyze`) and voices carry a language as an **ISO 639-1 code** (`yue` for Cantonese).
-Every language a speech model speaks has reading presets, 67 in all: `ar as ba be bg bn bs ca cs cy da de el en es et eu
-fa fi fr gl he hi hr hu id is it ja ka kk km kn ko lo lt lv ml mn mr ms mt my ne nl no pa pl pt ro ru sk sl sr sv sw ta te
-th tl tr uk ur uz vi yue zh`. Seven of them also have a phoneme inventory, so `text.analyze` reports their sound
-coverage:
+Every language a speech model speaks has reading presets, 69 in all: `ar as ba be bg bn bs ca cs cy da de el en es et eu
+fa fi fr gl gu he hi hr hu id is it ja ka kk km kn ko lo lt lv ml mn mr ms mt my ne nl no or pa pl pt ro ru sk sl sr sv
+sw ta te th tl tr uk ur uz vi yue zh`. Seven of them also have a phoneme inventory, so `text.analyze` reports their
+sound coverage:
 
 | Code | Language | Native name | Reading pace (words/min) | Phoneme inventory | Analysis |
 | --- | --- | --- | --- | --- | --- |

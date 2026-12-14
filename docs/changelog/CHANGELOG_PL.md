@@ -18,7 +18,8 @@
 * **Lepsze tłumaczenie w Montażu:** „Tłumaczenie i dubbing” używa teraz Hy-MT3 (Apache-2.0) zamiast NLLB-200. Prawie
   nigdy nie gubi zdań i w większości języków jest dokładniejsze. Następna aktualizacja pobierze nowy model (1,4 GB, z
   lepszym tłumaczeniem dodatkowo 5,1 GB) i usunie stare. Bośniacki jest tłumaczony jako chorwacki.
-* **Dwa nowe języki:** Mimvox mówi w gudżarati i orija, z OmniVoice lub ZONOS3-Mini.
+* **Dwa nowe języki:** Mimvox mówi w gudżarati i orija, z OmniVoice lub ZONOS3-Mini, i ma teksty do czytania przy
+  nagrywaniu głosu w tych językach.
 
 ## 0.11.1
 

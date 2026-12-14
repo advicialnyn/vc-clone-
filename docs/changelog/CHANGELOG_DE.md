@@ -19,7 +19,8 @@
   NLLB-200. Es lässt fast nie einen Satz aus und ist in den meisten Sprachen genauer. Das nächste Update lädt es
   herunter (1,4 GB, mit „Bessere Übersetzung“ weitere 5,1 GB) und löscht die alten Modelle. Bosnisch wird als Kroatisch
   übersetzt.
-* **Zwei neue Sprachen:** Mimvox spricht Gujarati und Odia, mit OmniVoice oder ZONOS3-Mini.
+* **Zwei neue Sprachen:** Mimvox spricht Gujarati und Odia, mit OmniVoice oder ZONOS3-Mini, und bringt Lesetexte für
+  Stimmaufnahmen in beiden mit.
 
 ## 0.11.1
 

@@ -512,7 +512,7 @@ the new language. Reading into a voice that already has recordings or a model in
 it** keeps them (a part read again replaces its old take), **Record over** replaces them. Until then nothing changes; the × on **Continue** drops an unfinished reading.
 
 At the top, choose the **Reading language** (the menu has a search field): every language an installed speech model
-speaks, 67 in all. Each language has its own texts, written for that language, in `presets/<lang>/` (`quick.md`,
+speaks, 69 in all. Each language has its own texts, written for that language, in `presets/<lang>/` (`quick.md`,
 `standard.md`, `pro.md`). Then pick a preset:
 
 | Preset | Reading | Parts | What you get |
