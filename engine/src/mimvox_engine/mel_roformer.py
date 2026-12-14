@@ -35,9 +35,7 @@ class RMSNorm(nn.Module):
 class FeedForward(nn.Module):
     def __init__(self, dim):
         super().__init__()
-        self.net = nn.Sequential(
-            RMSNorm(dim), Linear(dim, dim * 4), nn.GELU(), nn.Identity(), Linear(dim * 4, dim)
-        )
+        self.net = nn.Sequential(RMSNorm(dim), Linear(dim, dim * 4), nn.GELU(), nn.Identity(), Linear(dim * 4, dim))
 
     def forward(self, x):
         return self.net(x)
