@@ -14,13 +14,13 @@
     <a href="https://github.com/tarpetos/mimvox/releases/latest"><img src="../../docs/badges/macos-pt-br.svg" alt="Baixar para macOS" height="48"></a>
     <a href="https://github.com/tarpetos/mimvox/releases/latest"><img src="../../docs/badges/linux-pt-br.svg" alt="Baixar para Linux" height="48"></a>
   </p>
-  <p><strong>Clone a sua própria voz no seu próprio computador; depois digite um texto em inglês, ucraniano ou quase 70 outros idiomas e ouça-o na sua voz.</strong></p>
+  <p><strong>Clone a sua própria voz no seu próprio computador; depois digite um texto em qualquer um dos 70 idiomas e ouça-o na sua voz.</strong></p>
 </div>
 
-O Mimvox é um aplicativo para desktop. Você arrasta gravações que já tem ou lê um pequeno texto guiado no microfone;
-a partir disso o aplicativo pode treinar um modelo de voz e, dali em diante, você digita qualquer texto (em inglês,
-ucraniano e quase 70 outros idiomas) e o ouve falado na sua própria voz. Tudo roda no seu computador: suas
-gravações, seus modelos de voz e a fala gerada nunca são enviados para lugar nenhum.
+O Mimvox é um aplicativo para desktop. Você arrasta gravações que já tem ou lê um pequeno texto guiado no microfone; a
+partir disso o aplicativo pode treinar um modelo de voz e, dali em diante, você digita qualquer texto em um dos 70
+idiomas e o ouve falado na sua própria voz. Tudo roda no seu computador: suas gravações, seus modelos de voz e a fala
+gerada nunca são enviados para lugar nenhum.
 
 <p align="center">
   <img src="../../docs/media/demo.gif" alt="Mimvox: instalação, uma voz a partir das suas gravações ou de uma leitura, treinamento, fala, um audiolivro e dublagem na sua própria voz" width="880">
@@ -142,7 +142,7 @@ modificado (cinco gravações unidas com pausas curtas).
 | Recurso | Descrição |
 | --- | --- |
 | **Uma voz a partir de gravações que você já tem** | Arraste para **Voz** > **Gravar** áudio ou vídeo de uma única pessoa (uma mensagem de voz, um podcast, um vídeo): sem leitura e sem predefinição. O aplicativo pergunta de quem é a voz (uma voz nova ou mais gravações da voz selecionada), limpa e une os arquivos, e a voz já fala na hora; com três minutos ou mais, ela também pode ser treinada. |
-| **Predefinições de gravação guiada** | Ou leia o texto na tela: **Rápido** (cerca de 1 minuto, pode ser usado na hora, sem treinamento), **Padrão** (cerca de 6-7 minutos, treina um modelo de timbre, a configuração validada) ou **Pro** (cerca de 15-20 minutos, a maior semelhança), com textos de leitura escritos para cada um dos 69 idiomas que os modelos de fala falam. Uma parte por vez, com letras grandes, uma única tecla para começar e parar, salvamento automático e avanço automático. |
+| **Predefinições de gravação guiada** | Ou leia o texto na tela: **Rápido** (cerca de 1 minuto, pode ser usado na hora, sem treinamento), **Padrão** (cerca de 6-7 minutos, treina um modelo de timbre, a configuração validada) ou **Pro** (cerca de 15-20 minutos, a maior semelhança), com textos de leitura escritos para cada um dos 70 idiomas que os modelos de fala falam. Uma parte por vez, com letras grandes, uma única tecla para começar e parar, salvamento automático e avanço automático. |
 | **Seu próprio texto** | Prefere ler outra coisa? Cole o seu texto e o aplicativo o analisa: contagem de palavras, tempo estimado de leitura, **cobertura de fonemas** (quais sons do idioma o seu texto cobre e quais faltam) e um veredito (curto demais, zero-shot, treinável, ótimo). Depois, ele divide o texto em partes de cerca de 60-90 segundos. |
 | **Verificação da qualidade da gravação** | Cada take é verificado na hora: duração, nível de pico, clipping, volume percebido, ruído de fundo, relação sinal-ruído e silêncio. Você recebe um veredito simples (ok, atenção, ruim) com dicas como “Baixo demais: fale mais perto do microfone”, para regravar antes do treinamento, e não depois. |
 | **Remoção do ruído de fundo** | Um ventilador, um zumbido, a rua ou pessoas conversando por perto são removidos enquanto você grava (DPDFNet2, no processador, sem precisar de placa de vídeo). Cada take tem um seletor **Original \| Sem ruído**, para você escolher qual deles treina a voz e vira o clipe de referência. O componente opcional **Remoção de ruído melhor** (Inworld Voice Isolator) gera cópias mais limpas. |
@@ -172,7 +172,7 @@ modificado (cinco gravações unidas com pausas curtas).
 ```
  sua gravação ──► clipe de referência (15-30 s) ──┐
                                                   ▼
- texto digitado ──► OmniVoice (TTS zero-shot, ~70 idiomas, fala como você a partir do clipe de referência)
+ texto digitado ──► OmniVoice (TTS zero-shot, 70 idiomas, fala como você a partir do clipe de referência)
                                                   │  fala em 24 kHz
                                                   ▼
                       modelo de timbre RVC treinado com a sua gravação (Applio)
@@ -182,7 +182,7 @@ modificado (cinco gravações unidas com pausas curtas).
 ```
 
 1. **OmniVoice** ([k2-fsa](https://github.com/k2-fsa/OmniVoice)) é um modelo de conversão de texto em fala zero-shot.
-   A partir de um clipe de referência curto seu, ele fala qualquer texto, em quase 70 idiomas, com uma voz
+   A partir de um clipe de referência curto seu, ele fala qualquer texto, em 70 idiomas, com uma voz
    parecida. Só isso já é a predefinição *Rápido*: sem nenhum treinamento. Ele substituiu o IndexTTS-2.5 (só inglês e
    mais quatro idiomas): com o mesmo texto em inglês e a mesma voz, era igualmente claro, mais próximo do falante e
    cerca de quatro vezes mais rápido, com menos da metade da memória.
@@ -217,7 +217,7 @@ Mais: [docs/architecture.md](../../docs/architecture.md).
 | **Espaço em disco** | **De 13 a 64 GB**, conforme o que você instala: cerca de 13 GB para o motor de fala e um modelo de voz, 64 GB com tudo, mais ~0,1 GB por voz. A tela de instalação mostra cada parte com o seu tamanho. A instalação pergunta onde instalar (padrão: a pasta local de dados de aplicativos) e precisa desse espaço mais 4 GB livres (`--force` pula a verificação); `setup --move-to <dir>` move uma instalação existente. O `runtime/index-tts` de uma instalação antiga (IndexTTS, ~19 GB) não é mais usado: a instalação oferece apagá-lo (`--remove-indextts`). |
 | **Microfone** | Qualquer microfone razoável; um headset ou um microfone de mesa a 15-20 cm da boca funciona. Veja o [guia de gravação](../../docs/recording-guide.md). |
 | **Rede** | Necessária uma vez, durante a instalação, para baixar as ferramentas de compilação, o ambiente de execução e os modelos (vários GB do Hugging Face). |
-| **Idioma** | Fala em inglês, ucraniano e quase 70 outros idiomas (o idioma do texto é uma configuração). Você pode gravar em inglês; para o sotaque mais natural em outro idioma, ajuda ter um clipe de referência curto nesse idioma. |
+| **Idioma** | Fala em 70 idiomas (o idioma do texto é uma configuração). Você pode gravar em inglês; para o sotaque mais natural em outro idioma, ajuda ter um clipe de referência curto nesse idioma. |
 
 ---
 

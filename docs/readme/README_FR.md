@@ -14,13 +14,13 @@
     <a href="https://github.com/tarpetos/mimvox/releases/latest"><img src="../../docs/badges/macos-fr-fr.svg" alt="Télécharger pour macOS" height="48"></a>
     <a href="https://github.com/tarpetos/mimvox/releases/latest"><img src="../../docs/badges/linux-fr-fr.svg" alt="Télécharger pour Linux" height="48"></a>
   </p>
-  <p><strong>Clonez votre propre voix sur votre propre ordinateur, puis tapez du texte en anglais, en ukrainien ou dans près de 70 autres langues et entendez-le avec votre voix.</strong></p>
+  <p><strong>Clonez votre propre voix sur votre propre ordinateur, puis tapez du texte dans l'une des 70 langues et entendez-le avec votre voix.</strong></p>
 </div>
 
 Mimvox est une application de bureau. Vous déposez des enregistrements que vous avez déjà, ou vous lisez un court texte
 guidé au micro ; l'application peut en tirer un modèle de voix entraîné, et dès lors vous tapez n'importe quel texte
-(anglais, ukrainien et près de 70 autres langues) et l'entendez prononcé avec votre propre voix. Tout tourne sur
-votre ordinateur : vos enregistrements, vos modèles de voix et la parole générée ne sont jamais envoyés nulle part.
+dans l'une des 70 langues et l'entendez prononcé avec votre propre voix. Tout tourne sur votre ordinateur : vos
+enregistrements, vos modèles de voix et la parole générée ne sont jamais envoyés nulle part.
 
 <p align="center">
   <img src="../../docs/media/demo.gif" alt="Mimvox : installation, une voix tirée de vos enregistrements ou d'une lecture, entraînement, parole, un livre audio et un doublage avec votre propre voix" width="880">
@@ -145,7 +145,7 @@ Les enregistrements CMU ARCTIC sont sous Copyright (c) 2003 Carnegie Mellon Univ
 | Fonctionnalité | Description |
 | --- | --- |
 | **Une voix tirée d'enregistrements que vous avez déjà** | Déposez de l'audio ou de la vidéo d'une seule personne sur **Voix** > **Enregistrer** (un mémo vocal, un podcast, une vidéo) : ni lecture ni préréglage. L'application demande à qui est la voix (une nouvelle voix, ou d'autres enregistrements de la voix sélectionnée), nettoie et assemble les fichiers, et la voix parle aussitôt ; avec trois minutes ou plus, elle peut aussi être entraînée. |
-| **Préréglages d'enregistrement guidé** | Ou lisez le texte à l'écran : **Rapide** (environ 1 minute, utilisable aussitôt sans entraînement), **Standard** (environ 6-7 minutes, entraîne un modèle de timbre, la configuration validée) ou **Pro** (environ 15-20 minutes, meilleure ressemblance), avec des textes de lecture écrits pour chacune des 69 langues que parlent les modèles de parole. Une partie à la fois, en gros caractères, une seule touche pour démarrer et arrêter, sauvegarde automatique et passage automatique à la partie suivante. |
+| **Préréglages d'enregistrement guidé** | Ou lisez le texte à l'écran : **Rapide** (environ 1 minute, utilisable aussitôt sans entraînement), **Standard** (environ 6-7 minutes, entraîne un modèle de timbre, la configuration validée) ou **Pro** (environ 15-20 minutes, meilleure ressemblance), avec des textes de lecture écrits pour chacune des 70 langues que parlent les modèles de parole. Une partie à la fois, en gros caractères, une seule touche pour démarrer et arrêter, sauvegarde automatique et passage automatique à la partie suivante. |
 | **Votre propre texte** | Vous préférez lire autre chose ? Collez votre texte et l'application l'analyse : nombre de mots, temps de lecture estimé, **couverture des phonèmes** (quels sons de la langue votre texte couvre et lesquels manquent), et un verdict (trop court, zero-shot, entraînable, excellent). Elle découpe ensuite le texte en parties d'environ 60-90 secondes. |
 | **Contrôle de la qualité des enregistrements** | Chaque prise est vérifiée immédiatement : durée, niveau de crête, écrêtage, sonie, bruit de fond, rapport signal/bruit et silence. Vous obtenez un verdict simple (ok, attention, mauvais) avec des conseils comme « Trop faible : parlez plus près du micro », pour réenregistrer avant l'entraînement, pas après. |
 | **Suppression du bruit de fond** | Un ventilateur, un bourdonnement, la rue ou des gens qui parlent à côté sont supprimés pendant que vous enregistrez (DPDFNet2, sur le processeur, aucune carte graphique nécessaire). Chaque prise a un sélecteur **Original \| Sans bruit**, pour choisir laquelle entraîne la voix et devient l'extrait de référence. Le composant optionnel **Suppression du bruit améliorée** (Inworld Voice Isolator) donne des copies plus propres. |
@@ -175,7 +175,7 @@ Les enregistrements CMU ARCTIC sont sous Copyright (c) 2003 Carnegie Mellon Univ
 ```
  votre enregistrement ──► extrait de référence (15-30 s) ──┐
                                                            ▼
- texte saisi ──► OmniVoice (TTS zero-shot, ~70 langues, parle comme vous d'après l'extrait de référence)
+ texte saisi ──► OmniVoice (TTS zero-shot, 70 langues, parle comme vous d'après l'extrait de référence)
                                                            │  parole à 24 kHz
                                                            ▼
                     modèle de timbre RVC entraîné sur votre enregistrement (Applio)
@@ -185,7 +185,7 @@ Les enregistrements CMU ARCTIC sont sous Copyright (c) 2003 Carnegie Mellon Univ
 ```
 
 1. **OmniVoice** ([k2-fsa](https://github.com/k2-fsa/OmniVoice)) est un modèle de synthèse vocale zero-shot. À partir
-   d'un court extrait de référence de vous, il prononce n'importe quel texte, dans près de 70 langues, avec une
+   d'un court extrait de référence de vous, il prononce n'importe quel texte, dans 70 langues, avec une
    voix semblable. À lui seul, il constitue le préréglage *Rapide* : aucun entraînement. Il a remplacé IndexTTS-2.5 (anglais et
    quatre autres langues seulement) : sur le même texte anglais et la même voix, il était aussi clair, plus proche du
    locuteur et environ quatre fois plus rapide, avec moins de la moitié de la mémoire.
@@ -220,7 +220,7 @@ Plus de détails : [docs/architecture.md](../../docs/architecture.md).
 | **Espace disque** | **De 13 à 64 Go**, selon ce que vous installez : environ 13 Go pour le moteur vocal et un modèle de voix, 64 Go avec tout, plus ~0,1 Go par voix. L'écran d'installation affiche chaque partie avec sa taille. L'installation demande où installer (par défaut : le dossier local des données d'applications) et a besoin de cet espace plus 4 Go libres (`--force` ignore la vérification) ; `setup --move-to <dir>` déplace une installation existante. Le `runtime/index-tts` d'une ancienne installation (IndexTTS, ~19 Go) n'est plus utilisé : l'installation propose de le supprimer (`--remove-indextts`). |
 | **Microphone** | N'importe quel micro correct ; un casque-micro ou un micro de bureau à 15-20 cm de votre bouche convient. Voir le [guide d'enregistrement](../../docs/recording-guide.md). |
 | **Réseau** | Nécessaire une seule fois, pendant l'installation, pour télécharger les chaînes d'outils, l'environnement d'exécution et les modèles (plusieurs Go depuis Hugging Face). |
-| **Langue** | Parole en anglais, en ukrainien et dans près de 70 autres langues (la langue du texte est un réglage). Vous pouvez enregistrer en anglais ; pour l'accent le plus naturel dans une autre langue, un court extrait de référence dans cette langue aide. |
+| **Langue** | Parole dans 70 langues (la langue du texte est un réglage). Vous pouvez enregistrer en anglais ; pour l'accent le plus naturel dans une autre langue, un court extrait de référence dans cette langue aide. |
 
 ---
 

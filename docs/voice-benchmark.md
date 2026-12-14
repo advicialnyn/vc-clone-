@@ -1,6 +1,6 @@
 # Voice model benchmark
 
-How clearly do the five voice-cloning models speak the app's 69 languages? Every model read the same sentences in the
+How clearly do the five voice-cloning models speak the app's 70 languages? Every model read the same sentences in the
 voices of native speakers, a speech recogniser wrote down what it heard, and that was compared with the text. Run on
 14 December 2026 on an NVIDIA RTX 4070 (12 GB).
 
@@ -21,14 +21,14 @@ Languages with each status:
 
 | Model | Good | Fair | Weak | Not measured |
 | --- | ---: | ---: | ---: | ---: |
-| OmniVoice | 63 | 4 | 2 | - |
-| dots.tts | 46 | 13 | 10 | - |
-| ZONOS3-Mini | 32 | 8 | 3 | 26 |
-| VoxCPM2 | 25 | 5 | 0 | 39 |
-| Chatterbox | 19 | 3 | 1 | 46 |
-| Best without OmniVoice | 55 | 10 | 4 | - |
+| OmniVoice | 64 | 4 | 2 | - |
+| dots.tts | 47 | 13 | 10 | - |
+| ZONOS3-Mini | 32 | 8 | 3 | 27 |
+| VoxCPM2 | 25 | 5 | 0 | 40 |
+| Chatterbox | 19 | 3 | 1 | 47 |
+| Best without OmniVoice | 56 | 10 | 4 | - |
 
-Without OmniVoice, 65 of the 69 languages are Good or Fair. The four Weak ones are Bashkir, Welsh, Mongolian and
+Without OmniVoice, 66 of the 70 languages are Good or Fair. The four Weak ones are Bashkir, Welsh, Mongolian and
 Basque.
 
 ## Speed
@@ -48,8 +48,8 @@ A language changes it much less than the model does.
 
 | Model | Languages tested |
 | --- | --- |
-| OmniVoice | 69 |
-| dots.tts | 69, to see where it can replace OmniVoice |
+| OmniVoice | 70 |
+| dots.tts | 70, to see where it can replace OmniVoice |
 | ZONOS3-Mini | 43 |
 | VoxCPM2 | 30 |
 | Chatterbox | 23 |
@@ -61,7 +61,7 @@ A dash in the results means not measured: the model does not speak the language.
 - **Voices:** two native speakers per language, 12 sentences each, from recordings of 5-12 s. They are a woman and a man,
   except in Tagalog and Lao (two men) and Burmese (two women). The recordings come from FLEURS and FLEURS-R, Common
   Voice (Bashkir and Basque) and Higgs-Multilingual-Eval (Galician, Khmer, Burmese and Tagalog).
-- **Takes:** one per sentence, 5,616 recordings, through the app's own model code.
+- **Takes:** one per sentence, 5,664 recordings, through the app's own model code.
 - **Repeats:** the five languages that came out Weak without OmniVoice, or near the limit, were tested five more times
   with OmniVoice and dots.tts, each time with 24 other sentences: 1,200 more recordings. Their results below are for all
   144 sentences.
@@ -80,7 +80,7 @@ dots.tts over the six runs:
 
 | Model | Used for |
 | --- | --- |
-| MMS-1b-all | Listening in 64 languages. It writes down sounds and does not guess words, so it does not hide mistakes. |
+| MMS-1b-all | Listening in 65 languages. It writes down sounds and does not guess words, so it does not hide mistakes. |
 | Whisper large-v3-turbo | Listening in Chinese, Cantonese, Japanese, Korean and Vietnamese, where MMS mixes up words that sound alike. |
 | Hy-MT3 7B | Translating what was heard into English, for the meaning. |
 
@@ -165,6 +165,7 @@ one of ZONOS3-Mini in Arabic and one of dots.tts in Tagalog.
 | Lao | 5.8 | 13.5 | - | 4.9 | - |
 | Latvian | 0.9 | 1.3 | - | - | - |
 | Lithuanian | 1.6 | 2.7 | - | - | - |
+| Macedonian | 0.4 | 0.8 | - | - | - |
 | Malay | 0.8 | 1.1 | 1.3 | 0.8 | 1.1 |
 | Malayalam | 2.0 | 3.1 | 5.1 | - | - |
 | Maltese | 1.4 | 1.5 | - | - | - |
@@ -239,6 +240,7 @@ one of ZONOS3-Mini in Arabic and one of dots.tts in Tagalog.
 | Lao | 93 | 88 | - | 97 | - |
 | Latvian | 98 | 96 | - | - | - |
 | Lithuanian | 99 | 98 | - | - | - |
+| Macedonian | 98 | 100 | - | - | - |
 | Malay | 98 | 97 | 96 | 98 | 96 |
 | Malayalam | 99 | 94 | 93 | - | - |
 | Maltese | 98 | 97 | - | - | - |

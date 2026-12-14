@@ -50,6 +50,7 @@ const BUILTIN: &[(&str, &str, bool)] = &[
     ("ko", "한국어", false),
     ("lv", "Latviešu", false),
     ("lt", "Lietuvių", false),
+    ("mk", "Македонски", false),
     ("ml", "മലയാളം", false),
     ("mt", "Malti", false),
     ("mr", "मराठी", false),

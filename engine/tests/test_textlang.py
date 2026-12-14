@@ -30,6 +30,11 @@ def test_without_the_model_the_old_guesses_stay(no_model):
     assert reflang.script_language("Привіт, як справи? Це мій голос") == "uk"
 
 
+def test_serbian_and_macedonian_letters_are_told_apart():
+    assert reflang.script_language("Ђорђе је кућа и ћилим") == "sr"
+    assert reflang.script_language("Ѓорѓи купи ќилим и ќебе, а ѕвоното ѕвони") == "mk"
+
+
 def test_configure_finds_the_model_under_the_runtime(tmp_path, no_model):
     engine = tmp_path / "engine" / ".venv" / "bin" / "python"
     textlang.configure({"python": {"engine": str(engine)}})

@@ -10,8 +10,8 @@
 * **删除时不再跳动:** 删除声音或“设计”中的录音后，列表其余部分会平滑移动到位，列表中的下一个声音成为当前使用的声音。录音的播放按钮增加了轮廓线。
 * **在 Mac 上可以打开 MP3、MP4 等格式:** 此前 Mimvox 在 Mac 上找不到 ffmpeg（包括 Homebrew 安装的），只接受 WAV、FLAC、OGG 和 AIFF。现在安装程序会安装自带的 ffmpeg，缺少它的应用会提示重新运行安装。文件被拒绝时，会列出在您的电脑上可用的格式（[#360](https://github.com/tarpetos/mimvox/issues/360)）。
 * **“编辑”中的翻译更好:** “翻译并配音”改用 Hy-MT3（Apache-2.0），不再使用 NLLB-200。它几乎不会漏掉句子，在大多数语言中也更准确。下次更新会下载它（1.4 GB，如果装有“更好的翻译”则另加 5.1 GB）并删除旧模型。波斯尼亚语会译成克罗地亚语。
-* **新增两种语言:** Mimvox 可用 OmniVoice、ZONOS3-Mini 或 dots.tts 说古吉拉特语和奥里亚语，并提供用这两种语言录制声音的朗读文本。
-* **不用 OmniVoice 也能说所有语言:** VoxCPM2、Chatterbox、ZONOS3-Mini 和 dots.tts 合起来支持全部 69 种语言。[各模型说各种语言的清晰度](https://github.com/tarpetos/mimvox/blob/master/docs/voice-benchmark.md)。
+* **新增三种语言:** Mimvox 可用 OmniVoice 或 dots.tts 说古吉拉特语、奥里亚语和马其顿语，并提供用这些语言录制声音的朗读文本。
+* **不用 OmniVoice 也能说所有语言:** VoxCPM2、Chatterbox、ZONOS3-Mini 和 dots.tts 合起来支持全部 70 种语言。[各模型说各种语言的清晰度](https://github.com/tarpetos/mimvox/blob/master/docs/voice-benchmark.md)。
 * **Chatterbox 会把句子说完:** 此前它会截断较长的中文、日语和韩语句子。
 * **母语口音不再比您的录音更响：**以前最多会响 6 dB，最响的声音还会被削掉。
 * **音乐去除更干净：** “编辑”和声音参考现在使用 Mel-Band RoFormer 分离人声和音乐，不再使用 Hybrid Demucs。人声和背景声都更干净。它的速度较慢：10 分钟的音频在 RTX 4070 上约需 20 秒，没有显卡时需要 20 多分钟。下次更新会下载它（0.9 GB）并删除旧模型。

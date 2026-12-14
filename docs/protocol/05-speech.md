@@ -131,9 +131,8 @@ engine's interpreter (`backends/omnivoice_worker.py`, wire format `worker_kit.py
 `status`, `inspect`). Its state is the `tts` entry of the `models` event. IndexTTS-2.5 is no longer used. The rest of the pipeline
 (RVC, resampling, pauses, slot fitting, events) does not depend on the model (`backends/__init__.py`).
 
-Languages (`language` of `tts.generate`, Redub's language guard; ISO 639-1, every language with at least ~100 h of
-OmniVoice training data): `en zh ja es fr de ru pt yue th it ko vi id no ca hr lt sk sv el nl bg sr uk be da kk lv sl ar
-et pl bs is mt eu fi ta sw fa bn as mn hu ba te ur gl ml ka mr cs pa cy kn tr hi uz ne`.
+Languages (`language` of `tts.generate`, Redub's language guard; ISO 639-1): the 70 listed in
+[04-recording.md](04-recording.md).
 
 - **Text**: before synthesis the worker spells out numbers, symbols and common abbreviations
   (`backends/omnivoice_text.py`): for Ukrainian with case after prepositions and agreement of units

@@ -356,6 +356,7 @@ fn close(a: &str, b: &str) -> bool {
         ("cs", "sk"),
         ("id", "ms"),
         ("bg", "mk"),
+        ("sr", "mk"),
         ("zh", "yue"),
         ("zh", "wuu"),
         ("gl", "pt"),

@@ -26,9 +26,9 @@
   NLLB-200. Il n'oublie presque jamais une phrase et il est plus précis dans la plupart des langues. La prochaine mise à
   jour le télécharge (1,4 Go, plus 5,1 Go avec la meilleure traduction) et supprime les anciens modèles. Le bosnien est
   traduit en croate.
-* **Deux nouvelles langues :** Mimvox parle gujarati et odia, avec OmniVoice, ZONOS3-Mini ou dots.tts, et propose des
+* **Trois nouvelles langues :** Mimvox parle gujarati, odia et macédonien, avec OmniVoice ou dots.tts, et propose des
   textes à lire pour enregistrer une voix dans ces langues.
-* **Toutes les langues sans OmniVoice :** VoxCPM2, Chatterbox, ZONOS3-Mini et dots.tts parlent à eux quatre les 69
+* **Toutes les langues sans OmniVoice :** VoxCPM2, Chatterbox, ZONOS3-Mini et dots.tts parlent à eux quatre les 70
   langues. [La clarté de chaque modèle dans chaque langue](https://github.com/tarpetos/mimvox/blob/master/docs/voice-benchmark.md).
 * **Chatterbox finit ses phrases :** il coupait les phrases longues en chinois, en japonais et en coréen.
 * **L'accent natif ne dépasse plus le volume de votre enregistrement :** il sortait jusqu'à 6 dB plus fort, et les sons les

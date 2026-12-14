@@ -14,13 +14,13 @@
     <a href="https://github.com/tarpetos/mimvox/releases/latest"><img src="docs/badges/macos-en-us.svg" alt="Download for macOS" height="48"></a>
     <a href="https://github.com/tarpetos/mimvox/releases/latest"><img src="docs/badges/linux-en-us.svg" alt="Download for Linux" height="48"></a>
   </p>
-  <p><strong>Clone your own voice on your own computer, then type text in English, Ukrainian or almost 70 other languages and hear it in your voice.</strong></p>
+  <p><strong>Clone your own voice on your own computer, then type text in any of 70 languages and hear it in your voice.</strong></p>
 </div>
 
-Mimvox is a desktop app. You drop in recordings you already have, or read a short guided text into your microphone;
-the app can train a voice model from that, and from then on you type any text (English, Ukrainian and almost 70 more
-languages) and hear it spoken in your own voice. Everything runs
-on your computer: your recordings, your voice models and the generated speech are never uploaded anywhere.
+Mimvox is a desktop app. You drop in recordings you already have, or read a short guided text into your microphone; the
+app can train a voice model from that, and from then on you type any text in any of 70 languages and hear it spoken in
+your own voice. Everything runs on your computer: your recordings, your voice models and the generated speech are never
+uploaded anywhere.
 
 <p align="center">
   <img src="docs/media/demo.gif" alt="Mimvox: setup, a voice from your recordings or a reading, training, speaking, an audiobook and dubbing in your own voice" width="880">
@@ -141,7 +141,7 @@ recordings joined with short pauses).
 | Feature | Description |
 | --- | --- |
 | **A voice from recordings you already have** | Drop audio or video of one person on **Voice** > **Record** (a voice memo, a podcast, a video): no reading and no preset. The app asks whose voice it is (a new voice, or more recordings of the selected one), cleans and joins the files, and the voice speaks at once; with three minutes or more it can also be trained. |
-| **Guided recording presets** | Or read the text on screen: **Quick** (about 1 minute, usable at once with no training), **Standard** (about 6-7 minutes, trains a timbre model, the validated setup) or **Pro** (about 15-20 minutes, best similarity), with reading texts written for each of the 69 languages the speech models speak. One part at a time, with big text, one key to start and stop, automatic saving and automatic advance. |
+| **Guided recording presets** | Or read the text on screen: **Quick** (about 1 minute, usable at once with no training), **Standard** (about 6-7 minutes, trains a timbre model, the validated setup) or **Pro** (about 15-20 minutes, best similarity), with reading texts written for each of the 70 languages the speech models speak. One part at a time, with big text, one key to start and stop, automatic saving and automatic advance. |
 | **Your own text** | Prefer to read something else? Paste your text and the app analyses it: word count, estimated reading time, **phoneme coverage** (which sounds of the language your text covers and which are missing), and a verdict (too short, zero-shot, trainable, great). It then splits the text into parts of about 60-90 seconds. |
 | **Recording quality checks** | Every take is checked right away: duration, peak level, clipping, loudness, noise floor, signal-to-noise ratio and silence. You get a plain verdict (ok, warn, bad) with advice such as "Too quiet: speak closer to the mic", so you re-record before training, not after. |
 | **Background noise removal** | A fan, hum, the street or people talking nearby are removed while you record (DPDFNet2, on the processor, no graphics card needed). Each take has an **Original \| No noise** switch, so you choose which one trains the voice and becomes the reference clip. The optional **Better noise removal** part (Inworld Voice Isolator) gives cleaner copies. |
@@ -171,7 +171,7 @@ recordings joined with short pauses).
 ```
  your recording ──► reference clip (15-30 s) ──┐
                                                ▼
- typed text ──► OmniVoice (zero-shot TTS, ~70 languages, speaks like you from the reference clip)
+ typed text ──► OmniVoice (zero-shot TTS, 70 languages, speaks like you from the reference clip)
                                                │  24 kHz speech
                                                ▼
                     RVC timbre model trained on your recording (Applio)
@@ -181,7 +181,7 @@ recordings joined with short pauses).
 ```
 
 1. **OmniVoice** ([k2-fsa](https://github.com/k2-fsa/OmniVoice)) is a zero-shot text-to-speech model. From a short
-   reference clip of you it speaks any text, in almost 70 languages, in a similar voice. That alone is the *Quick*
+   reference clip of you it speaks any text, in 70 languages, in a similar voice. That alone is the *Quick*
    preset: no training at all. It replaced IndexTTS-2.5 (English and four more languages only): on the same English
    text and voice it was as clear, closer to the speaker and about four times faster with less than half the memory.
 2. **RVC** (Retrieval-based Voice Conversion, trained with [Applio](https://github.com/IAHispano/Applio)) is then
@@ -213,7 +213,7 @@ More: [docs/architecture.md](docs/architecture.md).
 | **Disk space** | **13 to 64 GB**, depending on what you install: about 13 GB for the speech engine and one voice model, 64 GB with everything, plus ~0.1 GB per voice. The setup screen shows each part with its size. Setup asks where to install (default: the local app data folder) and needs that much plus 4 GB free (`--force` skips the check); `setup --move-to <dir>` moves an existing install. An older install's `runtime/index-tts` (IndexTTS, ~19 GB) is no longer used: setup offers to delete it (`--remove-indextts`). |
 | **Microphone** | Any decent microphone; a headset or a desk microphone 15-20 cm from your mouth works. See the [recording guide](docs/recording-guide.md). |
 | **Network** | Needed once, during setup, to download the toolchains, the runtime and the models (several GB from Hugging Face). |
-| **Language** | Speech in English, Ukrainian and almost 70 more languages (the language of the text is a setting). You can record in English; for the most natural accent in another language, a short reference clip in that language helps. |
+| **Language** | Speech in 70 languages (the language of the text is a setting). You can record in English; for the most natural accent in another language, a short reference clip in that language helps. |
 
 ---
 

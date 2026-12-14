@@ -267,6 +267,13 @@
       "zonos": {"status": "not_measured", "wrong_letters": null, "meaning_kept": null},
       "dots": {"status": "good", "wrong_letters": 1.3, "meaning_kept": 96}
     },
+    "mk": {
+      "omnivoice": {"status": "good", "wrong_letters": 0.4, "meaning_kept": 98},
+      "voxcpm": {"status": "not_measured", "wrong_letters": null, "meaning_kept": null},
+      "chatterbox": {"status": "not_measured", "wrong_letters": null, "meaning_kept": null},
+      "zonos": {"status": "not_measured", "wrong_letters": null, "meaning_kept": null},
+      "dots": {"status": "good", "wrong_letters": 0.8, "meaning_kept": 100}
+    },
     "ml": {
       "omnivoice": {"status": "good", "wrong_letters": 2.0, "meaning_kept": 99},
       "voxcpm": {"status": "not_measured", "wrong_letters": null, "meaning_kept": null},

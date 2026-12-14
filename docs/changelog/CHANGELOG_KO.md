@@ -10,8 +10,8 @@
 * **삭제할 때 목록이 튀지 않습니다:** 목소리나 디자인의 테이크를 삭제하면 나머지 목록이 부드럽게 제자리로 이동하고, 목록의 다음 목소리가 사용 중으로 바뀝니다. 테이크의 재생 버튼에 윤곽선이 생겼습니다.
 * **Mac에서 MP3, MP4 등 여러 형식이 열립니다:** 이전에는 Mac에서 ffmpeg를(Homebrew로 설치한 것도) 찾지 못해 WAV, FLAC, OGG, AIFF 외에는 모두 거부했습니다. 이제 설치 과정에서 자체 ffmpeg를 설치하고, ffmpeg가 없는 앱은 설치를 다시 실행하라고 안내합니다. 파일이 거부되면 사용 중인 컴퓨터에서 되는 형식을 알려 줍니다([#360](https://github.com/tarpetos/mimvox/issues/360)).
 * **편집의 번역 개선:** '번역 후 더빙'이 NLLB-200 대신 Hy-MT3(Apache-2.0)를 사용합니다. 문장을 빠뜨리는 일이 거의 없고 대부분의 언어에서 더 정확합니다. 다음 업데이트에서 새 모델을 다운로드하고(1.4 GB, 더 나은 번역이 있으면 5.1 GB 추가) 이전 모델을 삭제합니다. 보스니아어는 크로아티아어로 번역됩니다.
-* **새 언어 두 가지:** Mimvox가 OmniVoice, ZONOS3-Mini 또는 dots.tts로 구자라트어와 오리야어를 말합니다. 두 언어로 목소리를 녹음할 때 읽을 텍스트도 있습니다.
-* **OmniVoice 없이도 모든 언어 지원:** VoxCPM2, Chatterbox, ZONOS3-Mini, dots.tts를 합치면 69개 언어를 모두 말합니다. [모델별, 언어별 발음의 명료도](https://github.com/tarpetos/mimvox/blob/master/docs/voice-benchmark.md).
+* **새 언어 세 가지:** Mimvox가 OmniVoice 또는 dots.tts로 구자라트어, 오리야어, 마케도니아어를 말합니다. 이 언어들로 목소리를 녹음할 때 읽을 텍스트도 있습니다.
+* **OmniVoice 없이도 모든 언어 지원:** VoxCPM2, Chatterbox, ZONOS3-Mini, dots.tts를 합치면 70개 언어를 모두 말합니다. [모델별, 언어별 발음의 명료도](https://github.com/tarpetos/mimvox/blob/master/docs/voice-benchmark.md).
 * **Chatterbox가 문장을 끝까지 말합니다:** 이전에는 중국어, 일본어, 한국어의 긴 문장이 중간에 잘렸습니다.
 * **원어민 억양이 더 이상 녹음보다 크지 않습니다:** 전에는 최대 6 dB 더 컸고 가장 큰 소리가 잘렸습니다.
 * **더 깨끗한 음악 제거:** 편집과 목소리 참조 클립이 이제 Hybrid Demucs 대신 Mel-Band RoFormer로 목소리와 음악을 분리합니다. 목소리와 배경음이 모두 더 깨끗합니다. 속도는 더 느립니다. 10분 길이의 소리에 RTX 4070에서 약 20초, 그래픽 카드가 없으면 20분 넘게 걸립니다. 다음 업데이트에서 새 모델을 다운로드하고(0.9 GB) 이전 모델을 삭제합니다.

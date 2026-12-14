@@ -40,6 +40,7 @@ PART_WORD = {
     "hu": "Rész",
     "hr": "Dio",
     "sr": "Део",
+    "mk": "Дел",
     "sl": "Del",
     "lt": "Dalis",
     "lv": "Daļa",

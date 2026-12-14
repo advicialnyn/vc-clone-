@@ -25,9 +25,9 @@
 * **Better translation in Edit:** Translate & dub now uses Hy-MT3 (Apache-2.0) instead of NLLB-200. It almost never
   drops a sentence and is more accurate in most languages. The next update downloads it (1.4 GB, plus 5.1 GB with Better
   translation) and deletes the old models. Bosnian is translated as Croatian.
-* **Two new languages:** Mimvox speaks Gujarati and Odia, with OmniVoice, ZONOS3-Mini or dots.tts, and has texts to read
-  aloud for recording a voice in them.
-* **Every language without OmniVoice:** VoxCPM2, Chatterbox, ZONOS3-Mini and dots.tts together speak all 69 languages.
+* **Three new languages:** Mimvox speaks Gujarati, Odia and Macedonian, with OmniVoice or dots.tts, and has texts to
+  read aloud for recording a voice in them.
+* **Every language without OmniVoice:** VoxCPM2, Chatterbox, ZONOS3-Mini and dots.tts together speak all 70 languages.
   [How clearly each model speaks each language](https://github.com/tarpetos/mimvox/blob/master/docs/voice-benchmark.md).
 * **Chatterbox finishes its sentences:** it cut off longer sentences in Chinese, Japanese and Korean.
 * **Native accent is no louder than your recording:** it came out up to 6 dB louder, and the loudest sounds were cut

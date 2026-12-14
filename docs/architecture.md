@@ -200,7 +200,7 @@ SynthParams(out_path, temperature=0.8, quality="best", duration_factor=1.0, firs
   the IO pool, raw samples through pipes, with the `rubberband` filter when the build has it (e.g. Ubuntu's ffmpeg on
   Linux usually does) and `atempo` (WSOLA) otherwise (the Applio ffmpeg on Windows). Without either the clip overruns.
   librosa's phase vocoder is no longer used: it made dubs sound metallic.
-- OmniVoice (`backends/omnivoice.py`, almost 70 languages) is the backend; its status is the `tts` entry of the
+- OmniVoice (`backends/omnivoice.py`, 70 languages) is the backend; its status is the `tts` entry of the
   `models` event (IndexTTS-2.5, the earlier backend, was removed).
 - HolosTTS (`backends/holos.py`, the optional `ukrainian` component) is registered before it and speaks Ukrainian when
   installed and loaded: IPA phonemes with the stress written in (dictionary + Stanza's morphology + an accentor), so
@@ -238,10 +238,11 @@ SynthParams(out_path, temperature=0.8, quality="best", duration_factor=1.0, firs
 
 ## Speech model: OmniVoice
 
-**OmniVoice** (k2-fsa, a 0.6B diffusion language model, CC BY-NC weights) speaks every language the app offers: English,
-Ukrainian and almost 70 more (every language with at least ~100 h of its training data). It replaced IndexTTS-2.5,
-which spoke five languages: measured head-to-head on a test voice it was as clear in English, closer to the speaker,
-about four times faster and needs less than half the memory ([performance.md](performance.md#multilingual-speech-omnivoice)).
+**OmniVoice** (k2-fsa, a 0.6B diffusion language model, CC BY-NC weights) speaks every language the app offers, 70 in
+all (every language with at least ~100 h of its training data, and a few with less that measured well). It replaced
+IndexTTS-2.5, which spoke five languages: measured head-to-head on a test voice it was as clear in English, closer to
+the speaker, about four times faster and needs less than half the memory
+([performance.md](performance.md#multilingual-speech-omnivoice)).
 
 - It runs as a persistent worker with the engine's interpreter (`backends/omnivoice_worker.py`, model in
   `<data>/runtime/models/omnivoice`), driven like the RVC and speech workers (`workerproc.WorkerClient` on the engine

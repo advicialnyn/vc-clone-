@@ -25,9 +25,9 @@
 * **Mejor traducción en Editar:** Traducir y doblar usa ahora Hy-MT3 (Apache-2.0) en lugar de NLLB-200. Casi nunca se
   salta una frase y es más preciso en la mayoría de los idiomas. La próxima actualización lo descarga (1,4 GB, más 5,1
   GB con la traducción mejorada) y borra los modelos antiguos. El bosnio se traduce como croata.
-* **Dos idiomas nuevos:** Mimvox habla guyaratí y oriya, con OmniVoice, ZONOS3-Mini o dots.tts, e incluye textos de
+* **Tres idiomas nuevos:** Mimvox habla guyaratí, oriya y macedonio, con OmniVoice o dots.tts, e incluye textos de
   lectura para grabar una voz en ellos.
-* **Todos los idiomas sin OmniVoice:** VoxCPM2, Chatterbox, ZONOS3-Mini y dots.tts hablan entre todos los 69 idiomas.
+* **Todos los idiomas sin OmniVoice:** VoxCPM2, Chatterbox, ZONOS3-Mini y dots.tts hablan entre todos los 70 idiomas.
   [Con qué claridad habla cada modelo cada idioma](https://github.com/tarpetos/mimvox/blob/master/docs/voice-benchmark.md).
 * **Chatterbox termina las frases:** cortaba las frases largas en chino, japonés y coreano.
 * **El acento nativo ya no suena más alto que tu grabación:** salía hasta 6 dB más alto y los sonidos más fuertes se

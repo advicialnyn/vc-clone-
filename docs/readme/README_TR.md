@@ -14,13 +14,13 @@
     <a href="https://github.com/tarpetos/mimvox/releases/latest"><img src="../../docs/badges/macos-tr-tr.svg" alt="macOS için indir" height="48"></a>
     <a href="https://github.com/tarpetos/mimvox/releases/latest"><img src="../../docs/badges/linux-tr-tr.svg" alt="Linux için indir" height="48"></a>
   </p>
-  <p><strong>Kendi sesinizi kendi bilgisayarınızda klonlayın, ardından İngilizce, Ukraynaca ya da 70'e yakın başka dilde metin yazıp kendi sesinizle dinleyin.</strong></p>
+  <p><strong>Kendi sesinizi kendi bilgisayarınızda klonlayın, ardından 70 dilden birinde metin yazıp kendi sesinizle dinleyin.</strong></p>
 </div>
 
 Mimvox bir masaüstü uygulamasıdır. Elinizdeki kayıtları sürükleyip bırakırsınız ya da kısa, yönlendirmeli bir metni
-mikrofona okursunuz; uygulama bundan bir ses modeli eğitebilir ve bundan sonra herhangi bir metni (İngilizce, Ukraynaca
-ve 70'e yakın dil daha) yazıp kendi sesinizle dinlersiniz. Her şey bilgisayarınızda çalışır: kayıtlarınız, ses
-modelleriniz ve üretilen konuşma hiçbir yere yüklenmez.
+mikrofona okursunuz; uygulama bundan bir ses modeli eğitebilir ve bundan sonra 70 dilden birinde herhangi bir metni
+yazıp kendi sesinizle dinlersiniz. Her şey bilgisayarınızda çalışır: kayıtlarınız, ses modelleriniz ve üretilen konuşma
+hiçbir yere yüklenmez.
 
 <p align="center">
   <img src="../../docs/media/demo.gif" alt="Mimvox: kurulum, kayıtlarınızdan ya da okumanızdan bir ses, eğitim, konuşma, bir sesli kitap ve kendi sesinizle dublaj" width="880">
@@ -143,7 +143,7 @@ değiştirilmiştir (beş kayıt kısa duraklamalarla birleştirildi).
 | Özellik | Açıklama |
 | --- | --- |
 | **Elinizdeki kayıtlardan bir ses** | Tek bir kişinin ses ya da video kaydını **Ses** > **Kayıt** ekranına bırakın (sesli not, podcast, video): okuma da hazır ayar da gerekmez. Uygulama sesin kime ait olduğunu sorar (yeni bir ses mi, yoksa seçili sese ek kayıtlar mı), dosyaları temizleyip birleştirir ve ses hemen konuşmaya başlar; üç dakika ya da daha uzun kayıtla ses eğitilebilir de. |
-| **Yönlendirmeli kayıt hazır ayarları** | Ya da ekrandaki metni okuyun: **Hızlı** (yaklaşık 1 dakika, eğitimsiz hemen kullanılabilir), **Standart** (yaklaşık 6-7 dakika, bir tını modeli eğitir, doğrulanmış yapılandırma) veya **Pro** (yaklaşık 15-20 dakika, en iyi benzerlik); okuma metinleri, konuşma modellerinin konuştuğu 69 dilin her biri için ayrı yazılmıştır. Her seferinde bir bölüm, büyük yazı, başlatıp durdurmak için tek tuş, otomatik kaydetme ve sonraki bölüme otomatik geçiş. |
+| **Yönlendirmeli kayıt hazır ayarları** | Ya da ekrandaki metni okuyun: **Hızlı** (yaklaşık 1 dakika, eğitimsiz hemen kullanılabilir), **Standart** (yaklaşık 6-7 dakika, bir tını modeli eğitir, doğrulanmış yapılandırma) veya **Pro** (yaklaşık 15-20 dakika, en iyi benzerlik); okuma metinleri, konuşma modellerinin konuştuğu 70 dilin her biri için ayrı yazılmıştır. Her seferinde bir bölüm, büyük yazı, başlatıp durdurmak için tek tuş, otomatik kaydetme ve sonraki bölüme otomatik geçiş. |
 | **Kendi metniniz** | Başka bir şey mi okumak istiyorsunuz? Metninizi yapıştırın, uygulama onu analiz eder: kelime sayısı, tahmini okuma süresi, **fonem kapsamı** (metninizin dildeki hangi sesleri kapsadığı ve hangilerinin eksik olduğu) ve bir değerlendirme (çok kısa, zero-shot, eğitilebilir, harika). Ardından metni yaklaşık 60-90 saniyelik bölümlere ayırır. |
 | **Kayıt kalitesi kontrolleri** | Her çekim anında kontrol edilir: süre, tepe seviyesi, kırpılma (clipping), ses yüksekliği, gürültü tabanı, sinyal-gürültü oranı ve sessizlik. Sade bir değerlendirme (iyi, uyarı, kötü) ve "Çok sessiz: mikrofona daha yakın konuşun" gibi bir öneri alırsınız; böylece eğitimden sonra değil, önce yeniden kaydedersiniz. |
 | **Arka plan gürültüsü giderme** | Fan, uğultu, sokak sesi ya da yakında konuşan insanların sesi siz kayıt yaparken giderilir (DPDFNet2, işlemcide, ekran kartı gerekmez). Her çekimde bir **Orijinal \| Gürültüsüz** anahtarı vardır; böylece sesi hangisinin eğiteceğini ve hangisinin referans klip olacağını siz seçersiniz. İsteğe bağlı **Daha iyi gürültü giderme** bileşeni (Inworld Voice Isolator) daha temiz kopyalar verir. |
@@ -173,7 +173,7 @@ değiştirilmiştir (beş kayıt kısa duraklamalarla birleştirildi).
 ```
  kaydınız ──► referans klip (15-30 sn) ────────┐
                                                ▼
- yazılan metin ──► OmniVoice (zero-shot TTS, ~70 dil, referans klipten sizin gibi konuşur)
+ yazılan metin ──► OmniVoice (zero-shot TTS, 70 dil, referans klipten sizin gibi konuşur)
                                                │  24 kHz konuşma
                                                ▼
                     kaydınız üzerinde eğitilmiş RVC tını modeli (Applio)
@@ -183,7 +183,7 @@ değiştirilmiştir (beş kayıt kısa duraklamalarla birleştirildi).
 ```
 
 1. **OmniVoice** ([k2-fsa](https://github.com/k2-fsa/OmniVoice)), zero-shot bir metinden konuşmaya (TTS) modelidir.
-   Sizden alınmış kısa bir referans klipten yola çıkarak herhangi bir metni, 70'e yakın dilde, benzer bir sesle
+   Sizden alınmış kısa bir referans klipten yola çıkarak herhangi bir metni, 70 dilde, benzer bir sesle
    konuşur. Tek başına bu, *Hızlı* hazır ayardır: hiç eğitim yok. IndexTTS-2.5'in (yalnızca İngilizce ve dört dil daha)
    yerini aldı: aynı İngilizce metin ve seste onun kadar anlaşılırdı, konuşmacıya daha yakındı ve yarısından az bellekle
    yaklaşık dört kat daha hızlıydı.
@@ -216,7 +216,7 @@ Daha fazlası: [docs/architecture.md](../../docs/architecture.md).
 | **Disk alanı** | Kurduklarınıza göre **13 ile 64 GB** arası: konuşma motoru ve bir ses modeli için yaklaşık 13 GB, her şeyle 64 GB, ayrıca ses başına ~0,1 GB. Kurulum ekranı her parçayı boyutuyla gösterir. Kurulum nereye kurulacağını sorar (varsayılan: yerel uygulama verileri klasörü) ve bu kadar alanın yanında 4 GB boş alan ister (`--force` denetimi atlar); `setup --move-to <dir>` mevcut kurulumu taşır. Eski bir kurulumun `runtime/index-tts` klasörü (IndexTTS, ~19 GB) artık kullanılmaz: kurulum silmeyi önerir (`--remove-indextts`). |
 | **Mikrofon** | Makul herhangi bir mikrofon; bir mikrofonlu kulaklık ya da ağzınızdan 15-20 cm uzaktaki bir masa mikrofonu iş görür. Bkz. [kayıt kılavuzu](../../docs/recording-guide.md). |
 | **Ağ** | Yalnızca bir kez, kurulum sırasında araç zincirlerini, çalışma ortamını ve modelleri indirmek için gerekir (Hugging Face'ten birkaç GB). |
-| **Dil** | İngilizce, Ukraynaca ve 70'e yakın dilde daha konuşma (metnin dili bir ayardır). İngilizce kayıt yapabilirsiniz; başka bir dilde en doğal aksan için o dilde kısa bir referans klip yardımcı olur. |
+| **Dil** | 70 dilde konuşma (metnin dili bir ayardır). İngilizce kayıt yapabilirsiniz; başka bir dilde en doğal aksan için o dilde kısa bir referans klip yardımcı olur. |
 
 ---
 

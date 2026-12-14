@@ -26,10 +26,10 @@
   Model ini hampir tidak pernah melewatkan kalimat dan lebih akurat di sebagian besar bahasa. Pembaruan berikutnya
   mengunduhnya (1,4 GB, ditambah 5,1 GB dengan terjemahan lebih baik) dan menghapus model lama. Bahasa Bosnia
   diterjemahkan sebagai bahasa Kroasia.
-* **Dua bahasa baru:** Mimvox berbicara dalam bahasa Gujarati dan Odia, dengan OmniVoice, ZONOS3-Mini, atau dots.tts,
-  dan punya teks bacaan untuk merekam suara dalam kedua bahasa itu.
+* **Tiga bahasa baru:** Mimvox berbicara dalam bahasa Gujarati, Odia, dan Makedonia, dengan OmniVoice atau dots.tts, dan
+  punya teks bacaan untuk merekam suara dalam ketiga bahasa itu.
 * **Semua bahasa tanpa OmniVoice:** VoxCPM2, Chatterbox, ZONOS3-Mini, dan dots.tts bersama-sama berbicara dalam semua
-  69 bahasa. [Seberapa jelas tiap model dalam tiap bahasa](https://github.com/tarpetos/mimvox/blob/master/docs/voice-benchmark.md).
+  70 bahasa. [Seberapa jelas tiap model dalam tiap bahasa](https://github.com/tarpetos/mimvox/blob/master/docs/voice-benchmark.md).
 * **Chatterbox menyelesaikan kalimatnya:** sebelumnya kalimat panjang dalam bahasa Mandarin, Jepang, dan Korea
   terpotong.
 * **Aksen asli tidak lagi lebih keras dari rekaman Anda:** sebelumnya bisa 6 dB lebih keras, dan bunyi paling

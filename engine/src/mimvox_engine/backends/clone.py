@@ -416,6 +416,7 @@ DOTS_LANGS = frozenset(
         "kn",
         "lt",
         "lv",
+        "mk",
         "ml",
         "mn",
         "mr",

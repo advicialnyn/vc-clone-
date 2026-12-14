@@ -14,13 +14,13 @@
     <a href="https://github.com/tarpetos/mimvox/releases/latest"><img src="../../docs/badges/macos-pl-pl.svg" alt="Pobierz na macOS" height="48"></a>
     <a href="https://github.com/tarpetos/mimvox/releases/latest"><img src="../../docs/badges/linux-pl-pl.svg" alt="Pobierz na Linux" height="48"></a>
   </p>
-  <p><strong>Sklonuj własny głos na własnym komputerze, a potem wpisz tekst po angielsku, ukraińsku lub w jednym z prawie 70 innych języków i posłuchaj go swoim głosem.</strong></p>
+  <p><strong>Sklonuj własny głos na własnym komputerze, a potem wpisz tekst w jednym z 70 języków i posłuchaj go swoim głosem.</strong></p>
 </div>
 
-Mimvox to aplikacja desktopowa. Przeciągasz do niej nagrania, które już masz, albo czytasz do mikrofonu krótki tekst
-z podpowiedziami; aplikacja może na tej podstawie wytrenować model głosu, a od tej chwili wpisujesz dowolny tekst
-(po angielsku, ukraińsku i w prawie 70 innych językach) i słyszysz go wypowiedziany własnym głosem. Wszystko działa na
-twoim komputerze: twoje nagrania, modele głosu i wygenerowana mowa nigdy nie są nigdzie wysyłane.
+Mimvox to aplikacja desktopowa. Przeciągasz do niej nagrania, które już masz, albo czytasz do mikrofonu krótki tekst z
+podpowiedziami; aplikacja może na tej podstawie wytrenować model głosu, a od tej chwili wpisujesz dowolny tekst w jednym
+z 70 języków i słyszysz go wypowiedziany własnym głosem. Wszystko działa na twoim komputerze: twoje nagrania, modele
+głosu i wygenerowana mowa nigdy nie są nigdzie wysyłane.
 
 <p align="center">
   <img src="../../docs/media/demo.gif" alt="Mimvox: instalacja, głos z twoich nagrań lub z czytania, trening, mowa, audiobook i dubbing twoim własnym głosem" width="880">
@@ -144,7 +144,7 @@ został zmodyfikowany (pięć nagrań połączonych krótkimi pauzami).
 | Funkcja | Opis |
 | --- | --- |
 | **Głos z nagrań, które już masz** | Przeciągnij nagranie audio lub wideo jednej osoby na ekran **Głos** > **Nagrywanie** (notatkę głosową, podcast, film): bez czytania i bez zestawu. Aplikacja pyta, czyj to głos (nowy głos albo kolejne nagrania wybranego), czyści i łączy pliki, a głos od razu mówi; od trzech minut nagrań można go też wytrenować. |
-| **Zestawy do nagrywania z podpowiedziami** | Albo przeczytaj tekst z ekranu: **Szybki** (około 1 minuty, działa od razu, bez treningu), **Standardowy** (około 6-7 minut, trenuje model barwy, sprawdzona konfiguracja) lub **Pro** (około 15-20 minut, największe podobieństwo), z tekstami do czytania napisanymi dla każdego z 69 języków, którymi mówią modele mowy. Jedna część naraz, duży tekst, jeden klawisz do startu i zatrzymania, automatyczny zapis i automatyczne przejście dalej. |
+| **Zestawy do nagrywania z podpowiedziami** | Albo przeczytaj tekst z ekranu: **Szybki** (około 1 minuty, działa od razu, bez treningu), **Standardowy** (około 6-7 minut, trenuje model barwy, sprawdzona konfiguracja) lub **Pro** (około 15-20 minut, największe podobieństwo), z tekstami do czytania napisanymi dla każdego z 70 języków, którymi mówią modele mowy. Jedna część naraz, duży tekst, jeden klawisz do startu i zatrzymania, automatyczny zapis i automatyczne przejście dalej. |
 | **Twój własny tekst** | Wolisz przeczytać coś innego? Wklej swój tekst, a aplikacja go przeanalizuje: liczba słów, szacowany czas czytania, **pokrycie fonemów** (które dźwięki języka obejmuje twój tekst, a których brakuje) i ocena (za krótki, zero-shot, nadaje się do treningu, świetny). Potem dzieli tekst na części po około 60-90 sekund. |
 | **Kontrola jakości nagrań** | Każde ujęcie jest sprawdzane od razu: długość, poziom szczytowy, przesterowanie, głośność, poziom szumu, stosunek sygnału do szumu i cisza. Dostajesz prostą ocenę (ok, uwaga, źle) z radą w rodzaju „Za cicho: mów bliżej mikrofonu”, więc nagrywasz ponownie przed treningiem, a nie po nim. |
 | **Usuwanie szumu tła** | Wentylator, buczenie, ulica czy rozmowy ludzi obok są usuwane już w trakcie nagrywania (DPDFNet2, na procesorze, karta graficzna nie jest potrzebna). Każde ujęcie ma przełącznik **Oryginał \| Bez szumu**, więc wybierasz, która wersja trenuje głos i staje się klipem referencyjnym. Opcjonalna część **Lepsze usuwanie szumu** (Inworld Voice Isolator) daje czystsze kopie. |
@@ -174,7 +174,7 @@ został zmodyfikowany (pięć nagrań połączonych krótkimi pauzami).
 ```
  twoje nagranie ──► klip referencyjny (15-30 s) ──┐
                                                   ▼
- wpisany tekst ──► OmniVoice (zero-shot TTS, ~70 języków, mówi jak ty na podstawie klipu referencyjnego)
+ wpisany tekst ──► OmniVoice (zero-shot TTS, 70 języków, mówi jak ty na podstawie klipu referencyjnego)
                                                   │  mowa 24 kHz
                                                   ▼
                        model barwy RVC wytrenowany na twoim nagraniu (Applio)
@@ -184,7 +184,7 @@ został zmodyfikowany (pięć nagrań połączonych krótkimi pauzami).
 ```
 
 1. **OmniVoice** ([k2-fsa](https://github.com/k2-fsa/OmniVoice)) to model zamiany tekstu na mowę typu zero-shot. Na
-   podstawie krótkiego klipu referencyjnego z twoim głosem wypowiada dowolny tekst w prawie 70 językach podobnym
+   podstawie krótkiego klipu referencyjnego z twoim głosem wypowiada dowolny tekst w 70 językach podobnym
    głosem. Już samo to daje zestaw *Szybki*: zupełnie bez treningu. Zastąpił IndexTTS-2.5 (tylko angielski i cztery
    inne języki): przy tym samym angielskim tekście i głosie był równie wyraźny, bliższy mówcy i około czterech razy
    szybszy, zużywając mniej niż połowę pamięci.
@@ -219,7 +219,7 @@ Więcej: [docs/architecture.md](../../docs/architecture.md).
 | **Miejsce na dysku** | **Od 13 do 64 GB**, zależnie od tego, co instalujesz: około 13 GB na silnik mowy i jeden model głosu, 64 GB ze wszystkim, plus ~0,1 GB na każdy głos. Ekran konfiguracji pokazuje każdą część z jej rozmiarem. Konfiguracja pyta, gdzie instalować (domyślnie: lokalny folder danych aplikacji) i potrzebuje tyle miejsca plus 4 GB wolnego (`--force` pomija sprawdzenie); `setup --move-to <dir>` przenosi istniejącą instalację. `runtime/index-tts` ze starszej instalacji (IndexTTS, ~19 GB) nie jest już używany: konfiguracja proponuje jego usunięcie (`--remove-indextts`). |
 | **Mikrofon** | Dowolny przyzwoity mikrofon; wystarczy zestaw słuchawkowy albo mikrofon biurkowy 15-20 cm od ust. Zobacz [poradnik nagrywania](../../docs/recording-guide.md). |
 | **Sieć** | Potrzebna raz, podczas instalacji, do pobrania narzędzi programistycznych, środowiska uruchomieniowego i modeli (kilka GB z Hugging Face). |
-| **Język** | Mowa po angielsku, ukraińsku i w prawie 70 innych językach (język tekstu to ustawienie). Możesz nagrywać po angielsku; aby uzyskać najbardziej naturalny akcent w innym języku, pomaga krótki klip referencyjny w tym języku. |
+| **Język** | Mowa w 70 językach (język tekstu to ustawienie). Możesz nagrywać po angielsku; aby uzyskać najbardziej naturalny akcent w innym języku, pomaga krótki klip referencyjny w tym języku. |
 
 ---
 

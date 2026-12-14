@@ -81,7 +81,7 @@ installed by the app itself on the first start, in its window; there is no scrip
    | Part | Size (about) | Gives you |
    | --- | --- | --- |
    | **Speech engine** (always) | 9.3 GB | the engine and Whisper, which the voice models and Edit use |
-   | OmniVoice | 3.3 GB | Voice cloning in almost 70 languages, the fastest |
+   | OmniVoice | 3.3 GB | Voice cloning in 70 languages, the fastest |
    | VoxCPM2 | 6.0 GB | Voice cloning in 30 languages, closest to your voice in other languages |
    | Chatterbox | 4.3 GB | Voice cloning in 23 languages, very close to your voice in English |
    | ZONOS3-Mini | 3.7 GB | Voice cloning in 43 languages, as fast as OmniVoice; can whisper, shout and sound sad, happy or angry |
@@ -534,7 +534,7 @@ the new language. Reading into a voice that already has recordings or a model in
 it** keeps them (a part read again replaces its old take), **Record over** replaces them. Until then nothing changes; the × on **Continue** drops an unfinished reading.
 
 At the top, choose the **Reading language** (the menu has a search field): every language an installed speech model
-speaks, 69 in all. Each language has its own texts, written for that language, in `presets/<lang>/` (`quick.md`,
+speaks, 70 in all. Each language has its own texts, written for that language, in `presets/<lang>/` (`quick.md`,
 `standard.md`, `pro.md`). Then pick a preset:
 
 | Preset | Reading | Parts | What you get |
@@ -848,7 +848,7 @@ typed is still there after a restart.
 
 | Control | What it does |
 | --- | --- |
-| **Language** | The language the text is written in. Any of the almost 70 languages; the common ones are listed first and you can search. It defaults to the language the voice was recorded in, and the choice is remembered per voice. |
+| **Language** | The language the text is written in. Any of the 70 languages; the common ones are listed first and you can search. It defaults to the language the voice was recorded in, and the choice is remembered per voice. |
 | **Model** | Shown when two or more voice-cloning models are installed (**Settings** > **Modules**). **Auto** is the installed model that speaks the language most clearly by our measurements (see [voice-benchmark.md](voice-benchmark.md)); of equally clear ones it takes OmniVoice, then the faster one. Pick a model by name to use that one always; VoxCPM2 often stays closer to your voice in another language and Chatterbox in English, but they take longer (VoxCPM2 about 7 times, Chatterbox about 3 times). ZONOS3-Mini is as fast as OmniVoice, dots.tts about 2 times slower. With any of these four the first sentence waits 10-20 s while the model loads. With a model picked, the language list shows only its languages. Book and Edit (Translate & dub, Re-speak) use the same choice; in Edit a model that does not speak the language falls back to Auto. |
 | **Speed** | 0.8x (*Slower*) to 1.3x (*Faster*), default 1.00x. Relative to the pace of the reference clip. |
 | **Expressiveness** | *Steady* to *Lively*, default 0.80. Lower is flatter and steadier, higher varies phrasing and pauses more. |

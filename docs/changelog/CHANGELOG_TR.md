@@ -25,9 +25,9 @@
 * **Düzenleme'de daha iyi çeviri:** Çevir ve seslendir artık NLLB-200 yerine Hy-MT3 (Apache-2.0) kullanıyor. Neredeyse
   hiç cümle atlamıyor ve çoğu dilde daha doğru. Bir sonraki güncelleme onu indirir (1,4 GB, daha iyi çeviriyle 5,1 GB
   daha) ve eski modelleri siler. Boşnakça, Hırvatça olarak çevrilir.
-* **İki yeni dil:** Mimvox, OmniVoice, ZONOS3-Mini veya dots.tts ile Guceratça ve Oriya dili konuşuyor; bu dillerde ses
+* **Üç yeni dil:** Mimvox, OmniVoice veya dots.tts ile Guceratça, Oriya dili ve Makedonca konuşuyor; bu dillerde ses
   kaydetmek için okuma metinleri de var.
-* **OmniVoice olmadan da tüm diller:** VoxCPM2, Chatterbox, ZONOS3-Mini ve dots.tts birlikte 69 dilin tamamını
+* **OmniVoice olmadan da tüm diller:** VoxCPM2, Chatterbox, ZONOS3-Mini ve dots.tts birlikte 70 dilin tamamını
   konuşuyor. [Her modelin her dili ne kadar net konuştuğu](https://github.com/tarpetos/mimvox/blob/master/docs/voice-benchmark.md).
 * **Chatterbox cümleleri tamamlıyor:** Çince, Japonca ve Korece uzun cümleler yarıda kesiliyordu.
 * **Anadil aksanı artık kaydınızdan daha yüksek değil:** 6 dB'ye kadar daha yüksek çıkıyordu ve en yüksek sesler

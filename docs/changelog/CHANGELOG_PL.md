@@ -25,9 +25,9 @@
 * **Lepsze tłumaczenie w Montażu:** „Tłumaczenie i dubbing” używa teraz Hy-MT3 (Apache-2.0) zamiast NLLB-200. Prawie
   nigdy nie gubi zdań i w większości języków jest dokładniejsze. Następna aktualizacja pobierze nowy model (1,4 GB, z
   lepszym tłumaczeniem dodatkowo 5,1 GB) i usunie stare. Bośniacki jest tłumaczony jako chorwacki.
-* **Dwa nowe języki:** Mimvox mówi w gudżarati i orija, z OmniVoice, ZONOS3-Mini lub dots.tts, i ma teksty do czytania
-  przy nagrywaniu głosu w tych językach.
-* **Wszystkie języki bez OmniVoice:** VoxCPM2, Chatterbox, ZONOS3-Mini i dots.tts mówią razem we wszystkich 69
+* **Trzy nowe języki:** Mimvox mówi w gudżarati, orija i po macedońsku, z OmniVoice lub dots.tts, i ma teksty do
+  czytania przy nagrywaniu głosu w tych językach.
+* **Wszystkie języki bez OmniVoice:** VoxCPM2, Chatterbox, ZONOS3-Mini i dots.tts mówią razem we wszystkich 70
   językach. [Jak wyraźnie każdy model mówi w każdym języku](https://github.com/tarpetos/mimvox/blob/master/docs/voice-benchmark.md).
 * **Chatterbox kończy zdania:** ucinał dłuższe zdania po chińsku, japońsku i koreańsku.
 * **Rodzimy akcent nie jest już głośniejszy niż Twoje nagranie:** był głośniejszy nawet o 6 dB, a najgłośniejsze dźwięki

@@ -17,7 +17,8 @@ SIDECAR_SUFFIX = ".omnivoice.json"
 _UK_ONLY = set("іїєґ")
 _RU_ONLY = set("ыэъё")
 _BE_ONLY = set("ў")
-_SR_ONLY = set("ђјљњћџ")
+_SR_ONLY = set("ђћ")
+_MK_ONLY = set("ѓќѕ")
 _KK_ONLY = set("әғқңөұүһ")
 
 _STOPWORDS: dict[str, frozenset[str]] = {
@@ -296,6 +297,7 @@ def script_language(text: str) -> str | None:
                 ("ru", _RU_ONLY),
                 ("be", _BE_ONLY),
                 ("sr", _SR_ONLY),
+                ("mk", _MK_ONLY),
                 ("kk", _KK_ONLY),
             )
         }

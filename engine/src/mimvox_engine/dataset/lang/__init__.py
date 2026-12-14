@@ -65,6 +65,7 @@ LANGUAGES: dict[str, Language] = {
     "lo": Language("lo", "Lao", "ລາວ", 500.0, chars=True),
     "lt": Language("lt", "Lithuanian", "Lietuvių", 110.0),
     "lv": Language("lv", "Latvian", "Latviešu", 115.0),
+    "mk": Language("mk", "Macedonian", "Македонски", 120.0),
     "ml": Language("ml", "Malayalam", "മലയാളം", 90.0),
     "mn": Language("mn", "Mongolian", "Монгол", 105.0),
     "mr": Language("mr", "Marathi", "मराठी", 110.0),

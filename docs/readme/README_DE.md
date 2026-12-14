@@ -14,13 +14,13 @@
     <a href="https://github.com/tarpetos/mimvox/releases/latest"><img src="../../docs/badges/macos-de-de.svg" alt="Download für macOS" height="48"></a>
     <a href="https://github.com/tarpetos/mimvox/releases/latest"><img src="../../docs/badges/linux-de-de.svg" alt="Download für Linux" height="48"></a>
   </p>
-  <p><strong>Klone deine eigene Stimme auf deinem eigenen Computer, tippe dann Text auf Englisch, Ukrainisch oder in fast 70 weiteren Sprachen ein und hör ihn mit deiner Stimme.</strong></p>
+  <p><strong>Klone deine eigene Stimme auf deinem eigenen Computer, tippe dann Text in einer von 70 Sprachen ein und hör ihn mit deiner Stimme.</strong></p>
 </div>
 
 Mimvox ist eine Desktop-App. Du ziehst Aufnahmen hinein, die du schon hast, oder liest einen kurzen vorgegebenen Text
-ins Mikrofon; daraus kann die App ein Stimmmodell trainieren, und von da an tippst du einen beliebigen Text ein
-(Englisch, Ukrainisch und fast 70 weitere Sprachen) und hörst ihn mit deiner eigenen Stimme. Alles läuft auf deinem
-Computer: Deine Aufnahmen, deine Stimmmodelle und die erzeugte Sprache werden nirgendwohin hochgeladen.
+ins Mikrofon; daraus kann die App ein Stimmmodell trainieren, und von da an tippst du einen beliebigen Text in einer von
+70 Sprachen ein und hörst ihn mit deiner eigenen Stimme. Alles läuft auf deinem Computer: Deine Aufnahmen, deine
+Stimmmodelle und die erzeugte Sprache werden nirgendwohin hochgeladen.
 
 <p align="center">
   <img src="../../docs/media/demo.gif" alt="Mimvox: Einrichtung, eine Stimme aus deinen Aufnahmen oder einem vorgelesenen Text, Training, Sprechen, ein Hörbuch und eine Synchronisation mit deiner eigenen Stimme" width="880">
@@ -148,7 +148,7 @@ Aufnahmen, mit kurzen Pausen aneinandergefügt).
 | Funktion | Beschreibung |
 | --- | --- |
 | **Eine Stimme aus Aufnahmen, die du schon hast** | Zieh Audio oder Video einer einzelnen Person auf **Stimme** > **Aufnahme** (eine Sprachnotiz, einen Podcast, ein Video): kein Vorlesen und keine Vorlage. Die App fragt, wessen Stimme es ist (eine neue Stimme oder weitere Aufnahmen der ausgewählten), bereinigt und verbindet die Dateien, und die Stimme spricht sofort; ab drei Minuten lässt sie sich auch trainieren. |
-| **Geführte Aufnahmevorlagen** | Oder lies den Text auf dem Bildschirm vor: **Schnell** (etwa 1 Minute, sofort ohne Training nutzbar), **Standard** (etwa 6-7 Minuten, trainiert ein Klangfarbenmodell, die erprobte Konfiguration) oder **Pro** (etwa 15-20 Minuten, größte Ähnlichkeit), mit Lesetexten, die für jede der 69 Sprachen der Sprachmodelle eigens geschrieben wurden. Ein Abschnitt nach dem anderen, mit großer Schrift, einer Taste zum Starten und Stoppen, automatischem Speichern und automatischem Weiterschalten. |
+| **Geführte Aufnahmevorlagen** | Oder lies den Text auf dem Bildschirm vor: **Schnell** (etwa 1 Minute, sofort ohne Training nutzbar), **Standard** (etwa 6-7 Minuten, trainiert ein Klangfarbenmodell, die erprobte Konfiguration) oder **Pro** (etwa 15-20 Minuten, größte Ähnlichkeit), mit Lesetexten, die für jede der 70 Sprachen der Sprachmodelle eigens geschrieben wurden. Ein Abschnitt nach dem anderen, mit großer Schrift, einer Taste zum Starten und Stoppen, automatischem Speichern und automatischem Weiterschalten. |
 | **Dein eigener Text** | Du möchtest lieber etwas anderes vorlesen? Füge deinen Text ein, und die App analysiert ihn: Wortanzahl, geschätzte Lesezeit, **Phonemabdeckung** (welche Laute der Sprache dein Text abdeckt und welche fehlen) und eine Bewertung (zu kurz, Zero-Shot, trainierbar, sehr gut). Danach teilt sie den Text in Abschnitte von etwa 60-90 Sekunden. |
 | **Prüfung der Aufnahmequalität** | Jede Aufnahme wird sofort geprüft: Dauer, Spitzenpegel, Übersteuerung, Lautheit, Grundrauschen, Signal-Rausch-Abstand und Stille. Du bekommst eine klare Bewertung (ok, Warnung, schlecht) mit Hinweisen wie „Zu leise: Sprich näher am Mikrofon“, sodass du vor dem Training neu aufnimmst und nicht erst danach. |
 | **Entfernung von Hintergrundrauschen** | Lüfter, Brummen, Straßenlärm oder Gespräche in der Nähe werden schon während der Aufnahme entfernt (DPDFNet2, auf dem Prozessor, keine Grafikkarte nötig). Jede Aufnahme hat einen Umschalter **Original \| Ohne Rauschen**, so wählst du, welche Fassung die Stimme trainiert und zum Referenzclip wird. Der optionale Teil **Bessere Rauschentfernung** (Inworld Voice Isolator) liefert sauberere Kopien. |
@@ -178,7 +178,7 @@ Aufnahmen, mit kurzen Pausen aneinandergefügt).
 ```
  deine Aufnahme ──► Referenzclip (15-30 s) ────┐
                                                ▼
- getippter Text ──► OmniVoice (Zero-Shot-TTS, ~70 Sprachen, spricht wie du anhand des Referenzclips)
+ getippter Text ──► OmniVoice (Zero-Shot-TTS, 70 Sprachen, spricht wie du anhand des Referenzclips)
                                                │  Sprache mit 24 kHz
                                                ▼
                  RVC-Klangfarbenmodell, trainiert auf deiner Aufnahme (Applio)
@@ -188,7 +188,7 @@ Aufnahmen, mit kurzen Pausen aneinandergefügt).
 ```
 
 1. **OmniVoice** ([k2-fsa](https://github.com/k2-fsa/OmniVoice)) ist ein Zero-Shot-Text-to-Speech-Modell. Aus einem
-   kurzen Referenzclip von dir spricht es jeden Text in fast 70 Sprachen mit einer ähnlichen Stimme. Das allein ist die
+   kurzen Referenzclip von dir spricht es jeden Text in 70 Sprachen mit einer ähnlichen Stimme. Das allein ist die
    Vorlage *Schnell*: ganz ohne Training. Es hat IndexTTS-2.5 ersetzt (nur Englisch und vier weitere Sprachen): Bei
    gleichem englischem Text und gleicher Stimme war es genauso verständlich, näher am Sprecher und etwa viermal
    schneller bei weniger als der Hälfte des Speichers.
@@ -223,7 +223,7 @@ Mehr: [docs/architecture.md](../../docs/architecture.md).
 | **Speicherplatz** | **13 bis 64 GB**, je nachdem, was du installierst: etwa 13 GB für die Sprach-Engine und ein Stimmmodell, 64 GB mit allem, dazu ~0,1 GB pro Stimme. Der Einrichtungsbildschirm zeigt jeden Teil mit seiner Größe. Das Setup fragt nach dem Installationsort (Standard: der lokale App-Datenordner) und braucht so viel plus 4 GB frei (`--force` überspringt die Prüfung); `setup --move-to <dir>` verschiebt eine bestehende Installation. Das `runtime/index-tts` einer älteren Installation (IndexTTS, ~19 GB) wird nicht mehr verwendet: Das Setup bietet an, es zu löschen (`--remove-indextts`). |
 | **Mikrofon** | Jedes ordentliche Mikrofon; ein Headset oder ein Tischmikrofon in 15-20 cm Abstand vom Mund reicht aus. Siehe den [Aufnahmeleitfaden](../../docs/recording-guide.md). |
 | **Netzwerk** | Einmalig während der Einrichtung nötig, um die Toolchains, die Laufzeitumgebung und die Modelle herunterzuladen (mehrere GB von Hugging Face). |
-| **Sprache** | Sprachausgabe auf Englisch, Ukrainisch und in fast 70 weiteren Sprachen (die Sprache des Textes ist eine Einstellung). Du kannst auf Englisch aufnehmen; für den natürlichsten Akzent in einer anderen Sprache hilft ein kurzer Referenzclip in dieser Sprache. |
+| **Sprache** | Sprachausgabe in 70 Sprachen (die Sprache des Textes ist eine Einstellung). Du kannst auf Englisch aufnehmen; für den natürlichsten Akzent in einer anderen Sprache hilft ein kurzer Referenzclip in dieser Sprache. |
 
 ---
 
