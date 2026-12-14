@@ -209,6 +209,8 @@ fn main() {
         .on_focus(ui::on_focus)
         .on_frame_drawn(|_| ui::stats::count(&ui::stats::FRAMES));
     ui::events::init(app.handle());
+    // Rune ends the process at once by default, and the work after `run` installs updates.
+    rune::orderly_exit();
     match opening.position {
         _ if opening.maximized => {}
         Some(position) => app.handle().set_position(position),
