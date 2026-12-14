@@ -1,0 +1,32 @@
+#!/bin/sh
+# Run as root through pkexec, without a password: updates mimvox from its own package source and does nothing else.
+set -eu
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C DEBIAN_FRONTEND=noninteractive
+cd /
+SOURCE=/etc/apt/sources.list.d/mimvox.sources
+case "${1:-}" in
+    download)
+        tries=3 # apt-get update does not wait when another program is reading the package lists
+        until apt-get update -qq -o Dir::Etc::SourceList="$SOURCE" -o Dir::Etc::SourceParts=/dev/null \
+            -o APT::Get::List-Cleanup=0 -o APT::Update::Error-Mode=any 1>&2; do
+            tries=$((tries - 1))
+            [ "$tries" -gt 0 ] || exit 1
+            sleep 5
+        done
+        apt-cache policy mimvox | awk '$1 == "Installed:" { i = $2 } $1 == "Candidate:" { c = $2 }
+            END { exit c == i || c == "(none)" ? 3 : 0 }'
+        apt-cache show --no-all-versions mimvox | awk '$1 == "Size:" { print "size:" $2; exit }'
+        # The progress lines of fd 3 go to the app, everything else to its log.
+        apt-get install -y -qq --only-upgrade --download-only -o APT::Status-Fd=3 -o DPkg::Lock::Timeout=60 mimvox 3>&1 1>&2
+        ;;
+    install)
+        set -- apt-get install -y -qq --only-upgrade -o DPkg::Lock::Timeout=60 \
+            -o APT::Keep-Downloaded-Packages=0 -o DPkg::Options::=--force-confdef -o DPkg::Options::=--force-confold mimvox
+        # In a unit of its own, logging out cannot stop dpkg halfway.
+        if [ -d /run/systemd/system ]; then
+            set -- systemd-run --quiet --collect --wait --pipe --setenv=DEBIAN_FRONTEND=noninteractive "$@"
+        fi
+        exec "$@"
+        ;;
+    *) echo "usage: apt-update download|install" >&2; exit 2 ;;
+esac

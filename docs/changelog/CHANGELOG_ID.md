@@ -11,6 +11,9 @@
   server](https://github.com/tarpetos/mimvox/blob/master/docs/usage.md#on-a-server); sebelumnya penyiapan berhenti
   karena tidak menemukan uv. Saat dijalankan tanpa layar, `mimvox` memberitahukannya alih-alih mogok, dan `mimvox
   --version` menampilkan versinya.
+* **Pembaruan untuk .deb:** pemasangan `.deb` kini diperbarui seperti yang lain. **Perbarui** di aplikasi memasang versi
+  baru tanpa kata sandi, dan `apt upgrade` juga membawanya. Untuk itu paket menambahkan sumber paketnya sendiri yang
+  ditandatangani; versi Anda saat ini perlu satu pemasangan manual terakhir.
 * **Tab langsung berganti:** perpindahan antara Suara, Bicara, Sunting, dan Desain tidak lagi memakai efek pudar, yang
   lambat dan tersendat di layar 4K.
 * **Menghapus tanpa lompatan:** setelah Anda menghapus suara atau versi di Desain, sisa daftar bergeser ke tempatnya,

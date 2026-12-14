@@ -11,6 +11,9 @@
   server](https://github.com/tarpetos/mimvox/blob/master/docs/usage.md#on-a-server); wcześniej konfiguracja zatrzymywała
   się, bo nie znajdowała uv. Uruchomiony bez ekranu `mimvox` mówi o tym, zamiast ulegać awarii, a `mimvox --version`
   wypisuje wersję.
+* **Aktualizacje pakietu .deb:** instalacja z `.deb` aktualizuje się teraz tak jak pozostałe. **Aktualizuj** w aplikacji
+  instaluje nową wersję bez hasła, przynosi ją też `apt upgrade`. W tym celu pakiet dodaje własne podpisane źródło
+  pakietów; obecną wersję trzeba ostatni raz zaktualizować ręcznie.
 * **Karty przełączają się od razu:** przejście między Głos, Mowa, Montaż i Tworzenie nie używa już przenikania, które na
   ekranie 4K było powolne i szarpane.
 * **Usuwanie bez przeskoku:** po usunięciu głosu albo ujęcia w karcie Tworzenie reszta listy przesuwa się na swoje

@@ -11,6 +11,9 @@
   server](https://github.com/tarpetos/mimvox/blob/master/docs/usage.md#on-a-server) bölümünde anlatıldığı gibi
   terminalden kurulabilir; önceden kurulum uv'yi bulamadığı için duruyordu. Ekran olmadan başlatılan `mimvox` artık
   çökmek yerine bunu söyler, `mimvox --version` de sürümü yazdırır.
+* **.deb için güncellemeler:** `.deb` kurulumu artık diğerleri gibi güncellenir. Uygulamadaki **Güncelle** yeni sürümü
+  parola sormadan kurar, `apt upgrade` de onu getirir. Bunun için paket kendi imzalı paket kaynağını ekler; şu anki
+  sürümün son bir kez elle güncellenmesi gerekir.
 * **Sekmeler anında değişir:** Ses, Konuşma, Düzenleme ve Tasarım arasında geçişte artık 4K ekranda yavaş ve takılarak
   çalışan solma efekti yok.
 * **Sıçramadan silme:** bir sesi veya Tasarım'daki bir denemeyi sildikten sonra listenin kalanı kayarak yerine oturur ve

@@ -178,6 +178,28 @@ jobs:
           jq . latest.json
           ls -l
 
+      # Every installed .deb reads these files from the latest release: without them apt shows an error to its users.
+      - name: Package source for apt
+        if: hashFiles('scripts/build/deb/mimvox-apt.asc') != ''
+        env:
+          KEY: ${{ secrets.APT_SIGNING_KEY }}
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq dpkg-dev gnupg
+          GNUPGHOME="$(mktemp -d)"
+          export GNUPGHOME
+          gpg --batch --import <<< "$KEY"
+          id="$(gpg --list-secret-keys --with-colons | awk -F: '$1 == "fpr" {print $10; exit}')"
+          mkdir apt
+          cp out/*_amd64.deb apt/
+          scripts/build/deb/index.sh apt "$id"
+          public="$(mktemp -d)"
+          gpg --homedir "$public" --batch --import scripts/build/deb/mimvox-apt.asc
+          gpg --homedir "$public" --verify apt/InRelease
+          mv apt/InRelease apt/Packages out/
+          cd out
+          sha256sum InRelease Packages >> SHA256SUMS.txt
+
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
@@ -190,6 +212,21 @@ jobs:
           fi
           # The README's release badge is drawn by the project page workflow.
           gh workflow run pages.yml --ref master
+
+      - name: apt finds the release
+        if: hashFiles('scripts/build/deb/mimvox-apt.asc') != ''
+        run: |
+          sudo apt-get install -y -qq ./out/*_amd64.deb
+          for _ in 1 2 3 4 5 6; do
+            if sudo apt-get update -o Dir::Etc::SourceList=/etc/apt/sources.list.d/mimvox.sources \
+                -o Dir::Etc::SourceParts=/dev/null -o APT::Get::List-Cleanup=0 -o APT::Update::Error-Mode=any &&
+              apt-cache madison mimvox | grep -F "| $VERSION | https://github.com/"; then
+              cd "$(mktemp -d)" && apt-get download mimvox && exit 0
+            fi
+            sleep 20
+          done
+          echo "::error::apt does not find Mimvox $VERSION in the latest release."
+          exit 1
 
   docker:
     name: Publish Docker image

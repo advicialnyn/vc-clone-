@@ -11,6 +11,9 @@
   [On a server](https://github.com/tarpetos/mimvox/blob/master/docs/usage.md#on-a-server); antes la configuración se
   detenía porque no encontraba uv. Si se inicia sin pantalla, `mimvox` lo dice en lugar de cerrarse con un error, y
   `mimvox --version` muestra la versión.
+* **Actualizaciones para el .deb:** una instalación `.deb` ahora se actualiza como las demás. **Actualizar** en la
+  aplicación instala la versión nueva sin contraseña, y `apt upgrade` también la trae. Para ello el paquete añade su
+  propio repositorio firmado; la versión que tienes ahora necesita una última instalación manual.
 * **Las pestañas cambian al instante:** pasar entre Voz, Hablar, Editar y Diseñar ya no usa un fundido, que era lento y
   brusco en una pantalla 4K.
 * **Borrar sin saltos:** después de borrar una voz o una toma en Diseñar, el resto de la lista se desliza a su sitio y

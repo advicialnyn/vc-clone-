@@ -480,7 +480,7 @@ pub fn version_button(s: &AppState, p: Palette) -> El {
 pub fn banner(s: &AppState, p: Palette) -> Option<El> {
     let found = s.update.found.as_ref().filter(|_| !s.update.hidden)?;
     let v = &found.version;
-    let auto = kind(s) == Kind::Auto;
+    let auto = matches!(kind(s), Kind::Auto | Kind::Apt);
     let (title, detail, progress): (String, String, Option<f32>) = match &s.update.phase {
         Phase::Offered => (
             tf("update.available", &[("version", v)]),
@@ -630,6 +630,7 @@ pub fn overlay(s: &AppState, p: &Palette) -> Option<El> {
     let kind = kind(s);
     let subtitle = match kind {
         Kind::Auto => tf("update.subtitle_auto", &[("version", &current), ("oldest", &update::OLDEST)]),
+        Kind::Apt => tf("update.subtitle_apt", &[("version", &current)]),
         Kind::Manual => tf("update.subtitle_manual", &[("version", &current)]),
         Kind::Never => tf("update.subtitle_dev", &[("version", &current)]),
     };
@@ -889,8 +890,13 @@ fn action(s: &AppState, p: Palette, v: &str, kind: Kind) -> El {
     }
     let version = v.to_owned();
     // Without an installer to run, the header's Release page is the way to a version: no second button for it.
+    let newest = match &s.update.list {
+        List::Loaded(list) => list.first().is_some_and(|r| r.version == v),
+        _ => this,
+    };
+    let installs = kind == Kind::Auto || (kind == Kind::Apt && newest);
     let button = match kind {
-        Kind::Auto => Some({
+        _ if installs => Some({
             let label = if older {
                 tf("update.install", &[("version", &v)])
             } else {
@@ -904,15 +910,15 @@ fn action(s: &AppState, p: Palette, v: &str, kind: Kind) -> El {
                 .on_press(move |s| start_install(s, version.clone()));
             if older { b.secondary() } else { b.primary() }
         }),
-        Kind::Manual | Kind::Never => None,
+        _ => None,
     };
     let note = if downloading(s) {
         t("update.another_downloading")
     } else {
         match kind {
-            Kind::Auto => t("update.note_auto"),
-            Kind::Manual => t("update.note_manual"),
+            _ if installs => t("update.note_auto"),
             Kind::Never => t("update.note_dev"),
+            _ => t("update.note_manual"),
         }
     };
     foot.child(
@@ -996,6 +1002,16 @@ pub fn scene_dev(s: &mut AppState) {
     s.update.kind = Some(Kind::Never);
 }
 
+pub fn scene_apt(s: &mut AppState) {
+    scene_newer(s);
+    s.update.kind = Some(Kind::Apt);
+}
+
+pub fn scene_apt_older(s: &mut AppState) {
+    scene_older(s);
+    s.update.kind = Some(Kind::Apt);
+}
+
 pub fn scene_older(s: &mut AppState) {
     demo(s, true);
     s.update.selected = Some("0.2.0".into());
@@ -1023,6 +1039,8 @@ pub fn scenes() -> &'static [super::Scene] {
         ("updates_newer", scene_newer),
         ("updates_older", scene_older),
         ("updates_dev", scene_dev),
+        ("updates_apt", scene_apt),
+        ("updates_apt_older", scene_apt_older),
         ("updates_downloading", scene_downloading),
         ("updates_loading", scene_loading),
         ("updates_waiting", scene_waiting),

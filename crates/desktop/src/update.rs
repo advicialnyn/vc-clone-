@@ -1,3 +1,4 @@
+use crate::apt;
 use crate::engine::path::{self, FullPath, PathArgs, Refused};
 use crate::i18n::{Lang, t, tf};
 pub use cargo_packager_updater::semver::Version;
@@ -33,7 +34,9 @@ fn log(e: impl std::fmt::Display) -> Failure {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
     Auto,
-    /// A .deb or a loose binary: only point at the download page.
+    /// A .deb whose package source is on: apt installs the newest version, never an older one.
+    Apt,
+    /// A .deb without it or a loose binary: only point at the download page.
     Manual,
     /// A build from a repo checkout.
     Never,
@@ -44,7 +47,11 @@ pub fn kind() -> Kind {
         return Kind::Never;
     }
     if cfg!(target_os = "linux") {
-        return if std::env::var_os("APPIMAGE").is_some() { Kind::Auto } else { Kind::Manual };
+        return match std::env::var_os("APPIMAGE") {
+            Some(_) => Kind::Auto,
+            None if apt::available() => Kind::Apt,
+            None => Kind::Manual,
+        };
     }
     if cfg!(target_os = "macos") {
         return if app_bundle().is_some() { Kind::Auto } else { Kind::Manual };
@@ -312,17 +319,31 @@ pub fn check() -> Result<Option<Found>, Failure> {
     Ok(update.map(found))
 }
 
-static READY: Mutex<Option<(Update, Vec<u8>)>> = Mutex::new(None);
+enum Ready {
+    Installer(Box<Update>, Vec<u8>),
+    /// The package waits in apt's own folder.
+    Apt,
+}
+
+static READY: Mutex<Option<Ready>> = Mutex::new(None);
 static RELAUNCH: AtomicBool = AtomicBool::new(false);
 
 /// Blocking. `progress` gets the bytes received so far and the size when known.
 pub fn download(found: &Found, progress: impl Fn(u64, Option<u64>)) -> Result<(), Failure> {
     let update = found.update.as_ref().ok_or_else(|| Failure::Said(t("update.preview")))?;
+    if kind() == Kind::Apt {
+        apt::download(progress).map_err(|e| {
+            eprintln!("mimvox: apt could not download the update: {e}");
+            Failure::Said(t("update.apt_failed"))
+        })?;
+        *READY.lock().unwrap_or_else(|e| e.into_inner()) = Some(Ready::Apt);
+        return Ok(());
+    }
     let got = std::sync::atomic::AtomicU64::new(0);
     let bytes = update
         .download_extended(|n, total| progress(got.fetch_add(n as u64, Ordering::Relaxed) + n as u64, total), || {})
         .map_err(log)?;
-    *READY.lock().unwrap_or_else(|e| e.into_inner()) = Some((update.clone(), bytes));
+    *READY.lock().unwrap_or_else(|e| e.into_inner()) = Some(Ready::Installer(Box::new(update.clone()), bytes));
     Ok(())
 }
 
@@ -336,8 +357,20 @@ pub fn relaunch_after_install() {
 
 /// On Windows the installer takes over and this process ends here.
 pub fn install_pending() {
-    let Some((mut update, bytes)) = READY.lock().unwrap_or_else(|e| e.into_inner()).take() else { return };
+    let Some(ready) = READY.lock().unwrap_or_else(|e| e.into_inner()).take() else { return };
     let relaunch = RELAUNCH.load(Ordering::Relaxed);
+    let (mut update, bytes) = match ready {
+        Ready::Installer(update, bytes) => (update, bytes),
+        Ready::Apt => {
+            if let Err(e) = apt::install() {
+                eprintln!("mimvox: the update could not be installed: {e}");
+            }
+            if let Some(Err(e)) = apt::app().filter(|_| relaunch).map(|app| start_again(&app, false)) {
+                eprintln!("mimvox: the updated app could not be started: {e}");
+            }
+            return;
+        }
+    };
     update.config = config(relaunch);
     let new_version = update.version.clone();
     if let Err(e) = update.install(bytes) {

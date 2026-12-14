@@ -11,6 +11,9 @@
   server](https://github.com/tarpetos/mimvox/blob/master/docs/usage.md#on-a-server) erklärt; bisher brach die
   Einrichtung ab, weil sie uv nicht fand. Ohne Bildschirm gestartet, sagt `mimvox` das jetzt, statt abzustürzen, und
   `mimvox --version` gibt die Version aus.
+* **Updates für das .deb:** Ein installiertes `.deb` aktualisiert sich jetzt wie die anderen. **Aktualisieren** in der
+  App installiert die neue Version ohne Passwort, und `apt upgrade` bringt sie ebenfalls. Dafür fügt das Paket eine
+  eigene, signierte Paketquelle hinzu; die jetzige Version müssen Sie ein letztes Mal von Hand aktualisieren.
 * **Tabs wechseln sofort:** der Wechsel zwischen Stimme, Sprechen, Bearbeitung und Gestaltung wird nicht mehr
   überblendet; das war auf einem 4K-Bildschirm langsam und ruckelig.
 * **Löschen ohne Sprung:** nach dem Löschen einer Stimme oder eines Takes in Gestaltung gleitet der Rest der Liste an

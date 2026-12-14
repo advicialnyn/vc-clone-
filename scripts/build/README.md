@@ -72,6 +72,20 @@ sudo apt install build-essential pkg-config libasound2-dev libxkbcommon-dev libw
 - With `$env:CARGO_PACKAGER_SIGN_PRIVATE_KEY` (and `_PASSWORD`) set, the setup `.exe` gets the `.sig` the app's
   updater checks.
 
+## The apt source
+
+The `.deb` adds a package source, `/etc/apt/sources.list.d/mimvox.sources`, which reads the latest GitHub release:
+`Packages` lists the `.deb`, and `InRelease` is signed with the key whose public half is
+`scripts/build/deb/mimvox-apt.asc`. cargo-packager cannot add the source, so `scripts/build/deb/finish.sh` does it
+afterwards.
+
+- `apt-update` is the helper behind the app's **Update** button. It runs as root through `pkexec` without a
+  password, takes only the words `download` and `install`, and can do nothing but update the Mimvox package.
+- `new-key.sh` makes the key, once: the secret half goes to the `APT_SIGNING_KEY` secret and to a backup file. Until
+  `mimvox-apt.asc` is committed, packages have no source and the app opens the download page as before. **A lost key
+  means every user has to install the next `.deb` by hand.**
+- `test.sh` tries updates in a container; CI runs it on Ubuntu and Debian.
+
 ## Releasing a new version
 
 Bump `version` in `crates/desktop/Cargo.toml` **and** `crates/desktop/Packager.toml` (the scripts refuse to build when

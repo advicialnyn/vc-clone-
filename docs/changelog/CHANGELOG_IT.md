@@ -11,6 +11,9 @@
   server](https://github.com/tarpetos/mimvox/blob/master/docs/usage.md#on-a-server); prima la configurazione si fermava
   perché non trovava uv. Avviato senza schermo, `mimvox` lo dice invece di bloccarsi, e `mimvox --version` mostra la
   versione.
+* **Aggiornamenti per il .deb:** un'installazione `.deb` ora si aggiorna come le altre. **Aggiorna** nell'app installa
+  la nuova versione senza password, e anche `apt upgrade` la porta. Per questo il pacchetto aggiunge il proprio
+  repository firmato; la versione attuale richiede un'ultima installazione manuale.
 * **Le schede cambiano subito:** il passaggio tra Voce, Parla, Modifica e Design non usa più la dissolvenza, che era
   lenta e a scatti su uno schermo 4K.
 * **Eliminazione senza salti:** dopo aver eliminato una voce o una versione in Design, il resto dell'elenco scorre al

@@ -10,6 +10,9 @@
 * **Configurar um servidor sem tela:** o pacote para Linux agora pode ser configurado pelo terminal, como explica [On a
   server](https://github.com/tarpetos/mimvox/blob/master/docs/usage.md#on-a-server); antes, a configuração parava porque
   não encontrava o uv. Iniciado sem tela, o `mimvox` avisa em vez de travar, e `mimvox --version` mostra a versão.
+* **Atualizações para o .deb:** uma instalação `.deb` agora se atualiza como as outras. **Atualizar** no aplicativo
+  instala a nova versão sem senha, e `apt upgrade` também a traz. Para isso, o pacote adiciona seu próprio repositório
+  assinado; a versão atual precisa de uma última instalação manual.
 * **As abas trocam na hora:** passar entre Voz, Falar, Editar e Design não usa mais um esmaecimento, que era lento e
   travado em uma tela 4K.
 * **Apagar sem salto:** depois de apagar uma voz ou uma versão em Design, o resto da lista desliza para o lugar, e a

@@ -1647,6 +1647,8 @@
   "update.size_of": "{got} MB / {total} MB",
   "update.size": "{got} MB",
   "update.subtitle_auto": "Sizde Mimvox {version} var. {oldest} ve sonraki her sürüm buraya kurulabilir, eski sürümler de.",
+  "update.subtitle_apt": "Mimvox {version} kullanıyorsunuz. En yeni sürüm buradan apt ile kurulur; eski sürümler kendi indirme sayfalarındadır.",
+  "update.apt_failed": "Sistem güncellemeyi kuramadı. İnternet bağlantısını denetleyip yeniden deneyin ya da indirme sayfasını kullanın.",
   "update.subtitle_manual": "Sizde Mimvox {version} var. Bu kopya kendini değiştiremez: indirme sayfasından bir sürüm kurun.",
   "update.subtitle_dev": "Sizde Mimvox {version} var, bir geliştirme derlemesi: hiçbir zaman sürüm kurmaz.",
   "update.checking": "Denetleniyor…",

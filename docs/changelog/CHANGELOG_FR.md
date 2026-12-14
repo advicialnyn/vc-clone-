@@ -11,6 +11,9 @@
   [On a server](https://github.com/tarpetos/mimvox/blob/master/docs/usage.md#on-a-server) ; auparavant, la configuration
   s'arrêtait parce qu'elle ne trouvait pas uv. Lancé sans écran, `mimvox` le dit au lieu de planter, et `mimvox
   --version` affiche la version.
+* **Mises à jour du .deb :** une installation `.deb` se met désormais à jour comme les autres. **Mettre à jour** dans
+  l'application installe la nouvelle version sans mot de passe, et `apt upgrade` l'apporte aussi. Pour cela, le paquet
+  ajoute son propre dépôt signé ; la version actuelle demande une dernière installation manuelle.
 * **Les onglets changent aussitôt :** passer entre Voix, Parler, Montage et Créer ne se fait plus en fondu, ce qui était
   lent et saccadé sur un écran 4K.
 * **Suppression sans à-coup :** après la suppression d'une voix ou d'une prise dans Créer, le reste de la liste glisse à

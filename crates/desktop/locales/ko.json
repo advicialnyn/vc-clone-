@@ -1583,6 +1583,8 @@
   "update.size_of": "{got} MB / {total} MB",
   "update.size": "{got} MB",
   "update.subtitle_auto": "현재 버전은 Mimvox {version}입니다. {oldest} 이후의 모든 버전을 여기서 설치할 수 있으며, 이전 버전도 가능합니다.",
+  "update.subtitle_apt": "현재 Mimvox {version}을 사용 중입니다. 최신 버전은 여기에서 apt로 설치되며, 이전 버전은 각 다운로드 페이지에 있습니다.",
+  "update.apt_failed": "시스템이 업데이트를 설치하지 못했습니다. 인터넷 연결을 확인하고 다시 시도하거나 다운로드 페이지를 이용하세요.",
   "update.subtitle_manual": "현재 버전은 Mimvox {version}입니다. 이 사본은 스스로 교체할 수 없으므로 다운로드 페이지에서 설치하십시오.",
   "update.subtitle_dev": "현재 버전은 개발 빌드인 Mimvox {version}이며, 릴리스를 설치하지 않습니다.",
   "update.checking": "확인하는 중…",

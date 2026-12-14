@@ -118,5 +118,11 @@ echo "[build-linux] Packaging ($FORMATS)..." >&2
 "${LOCK[@]}" cargo packager --config Packager.toml --formats "$FORMATS" \
     --binaries-dir "$RELEASE_DIR" --out-dir "$DIST_DIR"
 
+if [[ ",$FORMATS," == *",deb,"* ]]; then
+    deb="$(ls -t "$DIST_DIR"/mimvox_"$cargo_version"_*.deb | head -n1)"
+    "$REPO_ROOT/scripts/build/deb/finish.sh" "$deb"
+    rm -f "$deb.sig" # it was made before finish.sh changed the package
+fi
+
 echo "[build-linux] Done. Installers in $DIST_DIR:" >&2
 ls -lh "$DIST_DIR" | sed 's/^/  /' >&2

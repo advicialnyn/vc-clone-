@@ -60,6 +60,7 @@ jobs:
       rust: ${{ steps.diff.outputs.rust }}
       paths: ${{ steps.diff.outputs.paths }}
       docker: ${{ steps.diff.outputs.docker }}
+      deb: ${{ steps.diff.outputs.deb }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -76,6 +77,7 @@ jobs:
           check setup '^tools/setup/|^scripts/build/stage_resources\.py$|^\.github/workflows/fresh-setup\.yml$'
           check rust '^crates/|(^|/)(Cargo\.toml|Cargo\.lock|rustfmt\.toml)$|^\.github/workflows/(lint|test)\.yml$'
           check paths '^tools/paths/|^crates/path-view/|^\.github/workflows/ci\.yml$'
+          check deb '^scripts/build/deb/'
           check docker '^docker/|^\.dockerignore$|^Cargo\.lock$|^crates/(api|engine-client|mcp|server)/'
 
   lint:
@@ -118,6 +120,22 @@ jobs:
           docker run --rm mimvox mimvox-mcp --version
           docker run --rm mimvox python3 /usr/local/lib/mimvox/tools/setup/setup.py --help > /dev/null
           docker compose -f docker/compose.yaml config --quiet
+
+  deb:
+    name: Updates of the .deb (${{ matrix.image }})
+    needs: changes
+    if: needs.changes.outputs.deb == 'true' || startsWith(github.head_ref, 'chore/release-')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ["ubuntu:22.04", "ubuntu:24.04", "ubuntu:26.04", "debian:12", "debian:13"]
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Update from a package source
+        run: docker run --rm -v "$PWD:/repo:ro" ${{ matrix.image }} bash /repo/scripts/build/deb/test.sh
 
   paths:
     name: Paths (${{ matrix.name }})

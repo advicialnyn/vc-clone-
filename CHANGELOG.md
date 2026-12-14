@@ -11,6 +11,9 @@
   server](https://github.com/tarpetos/mimvox/blob/master/docs/usage.md#on-a-server) explains; before, setup stopped
   because it did not find uv. Started without a screen, `mimvox` says so instead of crashing, and `mimvox --version`
   prints the version.
+* **Updates for the .deb:** a `.deb` install now updates like the others. **Update** in the app installs the new version
+  without a password, and `apt upgrade` brings it too. The package adds its own signed package source for this; the
+  version you have now needs one last manual install.
 * **Tabs switch at once:** moving between Voice, Speak, Edit and Design no longer fades, which was slow and jerky on a
   4K screen.
 * **Deleting without a jump:** after you delete a voice or a take in Design, the rest of the list slides into place, and

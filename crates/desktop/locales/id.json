@@ -1583,6 +1583,8 @@
   "update.size_of": "{got} MB dari {total} MB",
   "update.size": "{got} MB",
   "update.subtitle_auto": "Anda memakai Mimvox {version}. Versi apa pun mulai dari {oldest} bisa dipasang di sini, termasuk versi yang lebih lama.",
+  "update.subtitle_apt": "Anda memiliki Mimvox {version}. Versi terbaru dipasang di sini melalui apt; versi lama ada di halaman unduhannya.",
+  "update.apt_failed": "Sistem tidak dapat memasang pembaruan. Periksa koneksi internet lalu coba lagi, atau gunakan halaman unduhan.",
   "update.subtitle_manual": "Anda memakai Mimvox {version}. Salinan ini tidak bisa mengganti dirinya sendiri: pasang versi dari halaman unduhannya.",
   "update.subtitle_dev": "Anda memakai Mimvox {version}, build pengembangan: build ini tidak pernah memasang rilis.",
   "update.checking": "Memeriksa…",

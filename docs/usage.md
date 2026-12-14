@@ -187,7 +187,7 @@ afterwards), or it installs by itself when you close the app.
 | Windows setup `.exe` | the installer runs with only a progress bar, then the app starts again |
 | Linux AppImage | the new AppImage replaces the file you started (a name with the old version, as downloaded, gets the new version) |
 | macOS `.dmg` | the new Mimvox.app replaces the one in Applications |
-| Linux `.deb` | **Download** opens the release page; install the new `.deb` as before |
+| Linux `.deb` | apt installs the new version from the package source the `.deb` adds; no password is asked |
 
 Your voices, results and the engine runtime are not touched by an update. When a new version needs newer engine
 packages or models, a second banner says **This version needs a setup update**: **Run setup** runs setup again into
@@ -200,7 +200,12 @@ right are the chosen version's notes and what you can do with it: **Update to â€
 an older one, or nothing for the one you have. An older version downloads, is checked and installs the same way. Your
 voices, results and settings stay, and the older version offers the newest one again when it starts. **Check for
 updates** asks for the newest version at once, even one you skipped. **Release page** opens the version on GitHub. A
-`.deb` install gets the download page instead of an install button.
+`.deb` install offers only the newest version here; an older one is on its release page.
+
+The `.deb` adds `/etc/apt/sources.list.d/mimvox.sources`, so `sudo apt update && sudo apt upgrade` and the system's own
+updater bring new versions too. To turn that off, add the line `Enabled: no` to the file: later updates keep your
+change, and the app then opens the download page instead. A `.deb` from before this source was added needs one more
+manual install.
 
 ![The Updates window with an older version chosen](screenshots/usage-updates.png)
 
@@ -351,7 +356,8 @@ mimvox-server
 
 `--components` picks the parts to install; [the table of options](#from-the-source-code-developers) lists them. With an
 older Python, install [uv](https://docs.astral.sh/uv/) and write `uv run --no-project --python 3.12 python` in place of
-`python3`. An update of the package may need new parts: run the same `setup.py` command again after it.
+`python3`. `sudo apt update && sudo apt upgrade` brings new versions. One may need new parts: run the same `setup.py`
+command again after it.
 
 ### In Docker
 
