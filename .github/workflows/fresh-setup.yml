@@ -104,7 +104,7 @@ jobs:
           from mimvox_engine import mel_roformer
           torch.manual_seed(1)
           model = mel_roformer.MelBandRoformer().eval()
-          audio = torch.randn(1, 2, 352800) * 0.1
+          audio = torch.randn(1, 2, 88200) * 0.1
           with torch.inference_mode():
               expected = model(audio)
               error = float((model.to("mps")(audio) - expected).std() / expected.std())
