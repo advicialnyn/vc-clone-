@@ -14,6 +14,14 @@ BANDS = 60
 DIM, DEPTH, HEADS, DIM_HEAD = 384, 6, 8, 64
 
 
+class Linear(nn.Linear):
+    def forward(self, x):
+        if self.bias is None or x.device.type != "mps":
+            return super().forward(x)
+        # PyTorch 2.11 on macOS 26.7 left the bias out of F.linear.
+        return F.linear(x, self.weight) + self.bias
+
+
 class RMSNorm(nn.Module):
     def __init__(self, dim):
         super().__init__()
@@ -28,7 +36,7 @@ class FeedForward(nn.Module):
     def __init__(self, dim):
         super().__init__()
         self.net = nn.Sequential(
-            RMSNorm(dim), nn.Linear(dim, dim * 4), nn.GELU(), nn.Identity(), nn.Linear(dim * 4, dim)
+            RMSNorm(dim), Linear(dim, dim * 4), nn.GELU(), nn.Identity(), Linear(dim * 4, dim)
         )
 
     def forward(self, x):
@@ -57,17 +65,15 @@ class Attention(nn.Module):
         self.heads = heads
         self.rotary_embed = rotary
         self.norm = RMSNorm(dim)
-        self.to_qkv = nn.Linear(dim, heads * dim_head * 3, bias=False)
-        self.to_gates = nn.Linear(dim, heads)
-        self.to_out = nn.Sequential(nn.Linear(heads * dim_head, dim, bias=False))
+        self.to_qkv = Linear(dim, heads * dim_head * 3, bias=False)
+        self.to_gates = Linear(dim, heads)
+        self.to_out = nn.Sequential(Linear(heads * dim_head, dim, bias=False))
 
     def forward(self, x):
         x = self.norm(x)
         q, k, v = self.to_qkv(x).unflatten(-1, (3, self.heads, -1)).permute(2, 0, 3, 1, 4)
         cos, sin = self.rotary_embed(x.shape[1])
-        # PyTorch 2.11 on a Mac's GPU gives wrong results for tensors that are views (pytorch/pytorch#163597).
-        q, k, v = rotate(q, cos, sin).contiguous(), rotate(k, cos, sin).contiguous(), v.contiguous()
-        out = F.scaled_dot_product_attention(q, k, v)
+        out = F.scaled_dot_product_attention(rotate(q, cos, sin), rotate(k, cos, sin), v)
         out = out * self.to_gates(x).sigmoid().transpose(1, 2).unsqueeze(-1)
         return self.to_out(out.transpose(1, 2).flatten(2))
 
@@ -89,7 +95,7 @@ class BandSplit(nn.Module):
     def __init__(self, dim, widths):
         super().__init__()
         self.widths = widths
-        self.to_features = nn.ModuleList([nn.Sequential(RMSNorm(w), nn.Linear(w, dim)) for w in widths])
+        self.to_features = nn.ModuleList([nn.Sequential(RMSNorm(w), Linear(w, dim)) for w in widths])
 
     def forward(self, x):
         return torch.stack([f(part) for f, part in zip(self.to_features, x.split(self.widths, dim=-1))], dim=-2)
@@ -100,8 +106,8 @@ class MaskEstimator(nn.Module):
         super().__init__()
         self.to_freqs = nn.ModuleList()
         for w in widths:
-            layers = [nn.Linear(dim, dim * 4), nn.Tanh(), nn.Linear(dim * 4, dim * 4), nn.Tanh()]
-            mlp = nn.Sequential(*layers, nn.Linear(dim * 4, w * 2))
+            layers = [Linear(dim, dim * 4), nn.Tanh(), Linear(dim * 4, dim * 4), nn.Tanh()]
+            mlp = nn.Sequential(*layers, Linear(dim * 4, w * 2))
             self.to_freqs.append(nn.Sequential(mlp, nn.GLU(dim=-1)))
 
     def forward(self, x):
