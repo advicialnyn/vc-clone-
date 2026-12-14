@@ -1752,6 +1752,8 @@
   "lang.name_sq": "albanés",
   "lang.name_af": "afrikáans",
   "lang.name_tl": "tagalo",
+  "lang.name_gu": "guyaratí",
+  "lang.name_or": "oriya",
   "lang.auto_detect": "Autodetectar",
   "lang.detect": "Detectar",
   "lang.chip_label": "Idioma: {lang}",

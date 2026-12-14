@@ -1752,6 +1752,8 @@
   "lang.name_sq": "Albanisch",
   "lang.name_af": "Afrikaans",
   "lang.name_tl": "Tagalog",
+  "lang.name_gu": "Gujarati",
+  "lang.name_or": "Odia",
   "lang.auto_detect": "Auto-Erkennung",
   "lang.detect": "Erkennen",
   "lang.chip_label": "Sprache: {lang}",

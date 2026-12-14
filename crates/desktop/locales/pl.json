@@ -1816,6 +1816,8 @@
   "lang.name_sq": "albański",
   "lang.name_af": "afrikaans",
   "lang.name_tl": "tagalski",
+  "lang.name_gu": "gudżarati",
+  "lang.name_or": "orija",
   "lang.auto_detect": "Autowykrywanie",
   "lang.detect": "Wykryj",
   "lang.chip_label": "Język: {lang}",

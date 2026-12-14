@@ -1688,6 +1688,8 @@
   "lang.name_sq": "阿尔巴尼亚语",
   "lang.name_af": "南非荷兰语",
   "lang.name_tl": "他加禄语",
+  "lang.name_gu": "古吉拉特语",
+  "lang.name_or": "奥里亚语",
   "lang.auto_detect": "自动识别",
   "lang.detect": "识别",
   "lang.chip_label": "语言：{lang}",

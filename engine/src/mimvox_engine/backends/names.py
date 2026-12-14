@@ -71,6 +71,8 @@ NAMES: dict[str, tuple[str, str]] = {
     "km": ("Khmer", "ខ្មែរ"),
     "lo": ("Lao", "ລາວ"),
     "tl": ("Tagalog", "Tagalog"),
+    "gu": ("Gujarati", "ગુજરાતી"),
+    "or": ("Odia", "ଓଡ଼ିଆ"),
 }
 
 COMMON = ("en", "uk", "de", "fr", "es", "pl", "ro", "it", "pt", "cs", "ru")

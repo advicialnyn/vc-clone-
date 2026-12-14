@@ -1688,6 +1688,8 @@
   "lang.name_sq": "アルバニア語",
   "lang.name_af": "アフリカーンス語",
   "lang.name_tl": "タガログ語",
+  "lang.name_gu": "グジャラート語",
+  "lang.name_or": "オディア語",
   "lang.auto_detect": "自動検出",
   "lang.detect": "検出",
   "lang.chip_label": "言語：{lang}",

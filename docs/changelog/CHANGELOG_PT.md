@@ -18,6 +18,7 @@
 * **Tradução melhor no Editar:** Traduzir e dublar agora usa o Hy-MT3 (Apache-2.0) no lugar do NLLB-200. Ele quase nunca
   pula uma frase e é mais preciso na maioria dos idiomas. A próxima atualização o baixa (1,4 GB, mais 5,1 GB com a
   tradução melhor) e apaga os modelos antigos. O bósnio é traduzido como croata.
+* **Dois idiomas novos:** o Mimvox fala guzerate e oriá, com o OmniVoice ou o ZONOS3-Mini.
 
 ## 0.11.1
 

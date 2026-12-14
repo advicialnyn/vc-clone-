@@ -39,6 +39,7 @@ const BUILTIN: &[(&str, &str, bool)] = &[
     ("gl", "Galego", false),
     ("ka", "ქართული", false),
     ("el", "Ελληνικά", false),
+    ("gu", "ગુજરાતી", false),
     ("hi", "हिन्दी", false),
     ("hu", "Magyar", false),
     ("is", "Íslenska", false),
@@ -55,6 +56,7 @@ const BUILTIN: &[(&str, &str, bool)] = &[
     ("mn", "Монгол", false),
     ("ne", "नेपाली", false),
     ("no", "Norsk", false),
+    ("or", "ଓଡ଼ିଆ", false),
     ("fa", "فارسی", false),
     ("pa", "ਪੰਜਾਬੀ", false),
     ("sr", "Српски", false),
@@ -144,6 +146,8 @@ fn known(code: &str) -> Option<String> {
         "sq" => t("lang.name_sq"),
         "af" => t("lang.name_af"),
         "tl" => t("lang.name_tl"),
+        "gu" => t("lang.name_gu"),
+        "or" => t("lang.name_or"),
         _ => return None,
     })
 }

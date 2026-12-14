@@ -1752,6 +1752,8 @@
   "lang.name_sq": "albanese",
   "lang.name_af": "afrikaans",
   "lang.name_tl": "tagalog",
+  "lang.name_gu": "gujarati",
+  "lang.name_or": "oriya",
   "lang.auto_detect": "Automatico",
   "lang.detect": "Rileva",
   "lang.chip_label": "Lingua: {lang}",

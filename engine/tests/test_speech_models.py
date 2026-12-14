@@ -101,11 +101,18 @@ def test_a_machine_with_one_of_the_small_models_speaks_with_it(tmp_path, monkeyp
     assert [b.name for b in backends.selectable()] == [name]
 
 
-def test_omnivoice_calls_tagalog_by_its_own_code():
+def test_omnivoice_calls_some_languages_by_its_own_codes():
     from mimvox_engine.backends import omnivoice
 
     assert omnivoice.LANGS["tl"] == "fil"
+    assert omnivoice.LANGS["or"] == "ory"
     assert omnivoice.SECOND_CHOICE.issubset(omnivoice.OMNIVOICE.languages)
+
+
+def test_every_spoken_language_has_a_name():
+    from mimvox_engine.backends import names
+
+    assert not {lang for b in backends.all_backends() for lang in b.languages} - set(names.NAMES)
 
 
 def test_setup_installs_what_the_engine_looks_for():

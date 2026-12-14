@@ -19,6 +19,7 @@
   Model ini hampir tidak pernah melewatkan kalimat dan lebih akurat di sebagian besar bahasa. Pembaruan berikutnya
   mengunduhnya (1,4 GB, ditambah 5,1 GB dengan terjemahan lebih baik) dan menghapus model lama. Bahasa Bosnia
   diterjemahkan sebagai bahasa Kroasia.
+* **Dua bahasa baru:** Mimvox berbicara dalam bahasa Gujarati dan Odia, dengan OmniVoice atau ZONOS3-Mini.
 
 ## 0.11.1
 

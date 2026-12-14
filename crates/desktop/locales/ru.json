@@ -1816,6 +1816,8 @@
   "lang.name_sq": "албанский",
   "lang.name_af": "африкаанс",
   "lang.name_tl": "тагальский",
+  "lang.name_gu": "гуджарати",
+  "lang.name_or": "ория",
   "lang.auto_detect": "Автоопределение",
   "lang.detect": "Определить",
   "lang.chip_label": "Язык: {lang}",

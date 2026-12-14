@@ -1688,6 +1688,8 @@
   "lang.name_sq": "알바니아어",
   "lang.name_af": "아프리칸스어",
   "lang.name_tl": "타갈로그어",
+  "lang.name_gu": "구자라트어",
+  "lang.name_or": "오리야어",
   "lang.auto_detect": "자동 감지",
   "lang.detect": "감지",
   "lang.chip_label": "언어: {lang}",

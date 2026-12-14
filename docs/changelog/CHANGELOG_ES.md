@@ -18,6 +18,7 @@
 * **Mejor traducción en Editar:** Traducir y doblar usa ahora Hy-MT3 (Apache-2.0) en lugar de NLLB-200. Casi nunca se
   salta una frase y es más preciso en la mayoría de los idiomas. La próxima actualización lo descarga (1,4 GB, más 5,1
   GB con la traducción mejorada) y borra los modelos antiguos. El bosnio se traduce como croata.
+* **Dos idiomas nuevos:** Mimvox habla guyaratí y oriya, con OmniVoice o ZONOS3-Mini.
 
 ## 0.11.1
 

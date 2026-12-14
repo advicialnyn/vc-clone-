@@ -108,6 +108,8 @@ LANGS: dict[str, str] = {
     "hi": "hi",
     "uz": "uz",
     "ne": "npi",
+    "or": "ory",
+    "gu": "gu",
     # Under 100 h but tested: 13 % of words wrong, against 22 % for Polish and 39 % for Hungarian.
     "ro": "ro",
     # Under 100 h, characters wrong (VoxCPM2 in brackets): ms 0.3 % (1.7), tl 0.4 % (0), he 13 % (0), lo 12 % (5),
