@@ -24,7 +24,7 @@
 - **Process model (event-driven).** The engine runs on one asyncio event loop; nothing in the engine or its workers
   polls. Every request is a task; long work (`*.generate`, Redub, training) is a job task that `*.cancel` cancels. Blocking
   work runs in executors (a single-thread **GPU executor** for in-process model calls, a small IO pool for file/CPU work)
-  or in worker processes (OmniVoice speech, RVC, Whisper/NLLB) whose request queues serialize their model calls. Events and results are written by one writer in order.
+  or in worker processes (OmniVoice speech, RVC, Whisper) whose request queues serialize their model calls. Events and results are written by one writer in order.
 - **stdin.** The engine (and each worker) moves its protocol pipe to a private descriptor and points its standard input
   (fd 0 and, on Windows, `STD_INPUT_HANDLE`) at NUL before reading. On Windows a thread waiting in `ReadFile` on a
   synchronous pipe blocks every other request on that pipe's file object, and loading DLLs (`import torch`) makes one on

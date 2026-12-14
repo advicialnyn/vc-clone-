@@ -83,7 +83,8 @@ placas ARM): PyTorch no es compatible con sus GPU, así que todo se ejecutaría 
   | ZONOS3-Mini | 3,0 GB | 3,1 GB |
   | dots.tts | 7,2 GB | 6,4 GB |
   | HolosTTS (ucraniano) | 1,2 GB (1,9 GB en una GTX 1650) | 2,1 GB |
-  | Whisper (Editar, comprobaciones de voz) | 2,4 GB (4,8 GB con traducción) | 2,2 GB; 5,1 GB en el procesador |
+  | Whisper (Editar, comprobaciones de voz) | 2,4 GB | 2,2 GB; 5,1 GB en el procesador |
+  | Traducción (Editar) | 5,6 GB; 1,8 GB con el modelo más pequeño | 5,2 GB; 2,0 GB en el procesador |
   | Eliminación de música | 1,2 GB | 1,4 GB |
   | Entrenamiento de voz | 5,8 GB (lotes más pequeños si la tarjeta tiene menos) | 2,6 GB |
   | Ajuste de voz (RVC) | 1,9 GB | 2,1 GB |
@@ -111,8 +112,7 @@ placas ARM): PyTorch no es compatible con sus GPU, así que todo se ejecutaría 
   esperen.
 - **Solo uso no comercial.** Los pesos del modelo OmniVoice con el que habla la aplicación tienen licencia
   [CC BY-NC 4.0](../../THIRD_PARTY_NOTICES.md#omnivoice-code-apache-20-model-weights-cc-by-nc-40) (por sus datos de
-  entrenamiento), igual que los modelos de traducción NLLB-200 que usa Editar. Por eso este proyecto es para uso
-  personal y no comercial.
+  entrenamiento). Por eso este proyecto es para uso personal y no comercial.
 - **Cumple la ley de tu país.** Las normas sobre datos biométricos, derechos sobre la voz, deepfakes y medios
   sintéticos varían según el país y el estado. Solo tú decides cómo usas la aplicación y eres responsable de
   cumplirlas.

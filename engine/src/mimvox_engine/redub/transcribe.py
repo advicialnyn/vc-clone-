@@ -1,4 +1,4 @@
-"""Redub transcription (Whisper) and translation (NLLB-200), run by the persistent speech worker."""
+"""Redub transcription (Whisper, in the persistent speech worker) and translation (``translator.py``)."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from typing import Any
 
 import numpy as np
 
-from .. import aio, media, speech
+from .. import aio, config, media, speech, translator
 from ..backends import names
 from ..i18n import t
 from ..registry import EngineError
@@ -19,7 +19,6 @@ from . import langs
 log = logging.getLogger("mimvox.redub.transcribe")
 
 MODEL_TRANSCRIBE = speech.ASR_MODEL
-MODEL_TRANSLATE = langs.NLLB_DIR_NAME
 
 Cancelled = speech.Cancelled
 
@@ -103,59 +102,54 @@ def clean_segments(raw: list[dict[str, Any]], duration: float) -> list[dict[str,
 
 
 async def translate(
-    worker: speech.SpeechWorker,
+    ctx: Any,
     segments: list[dict[str, Any]],
     source_language: str,
     emit: Emit,
     target_language: str = "en",
-    translator: str | None = None,
+    want: str | None = None,
 ) -> tuple[list[str], str]:
-    """(the text of every segment in ``target_language``, the model). ``translator`` None: the best installed."""
-    src = langs.nllb_code(source_language)
-    if src is None:
+    """(the text of every segment in ``target_language``, the model). ``want`` None: the best installed."""
+    if langs.translated(source_language) is None:
         raise EngineError("bad_request", t("redub.translation_from_unsupported", language=names.name(source_language)))
-    tgt = langs.nllb_code(target_language)
-    if tgt is None:
+    language = langs.translated(target_language)
+    if language is None:
         raise EngineError("bad_request", t("redub.translation_to_unsupported", language=names.name(target_language)))
-    t0 = time.time()
     gaps = [max(0.0, float(b["start"]) - float(a["end"])) for a, b in itertools.pairwise(segments)]
-    try:
-        res = await worker.translate([s["text"] for s in segments], src, emit.stage, tgt, translator, gaps)
-    except speech.SpeechError as exc:
-        raise exc.engine_error() from exc
-    out = [str(text) for text in res["texts"]]
-    if len(out) != len(segments):
-        raise EngineError(
-            "internal",
-            t("redub.translation_incomplete"),
-            "the translation returned a different number of segments",
-        )
-    if res.get("untranslated"):
-        log.warning(
-            "segment(s) %s came back empty from the translation model: the source text is kept", res["untranslated"]
-        )
-    model = str(res.get("model") or MODEL_TRANSLATE)
-    log.info(
-        "%s %s->%s on %s: %d segment(s), %d joined sentence(s), in %.1fs",
-        model,
-        src,
-        tgt,
-        res.get("device"),
-        len(out),
-        len(res.get("joined") or []),
-        time.time() - t0,
+    res = await translator.translate(
+        config.data_dir(ctx).root,
+        [s["text"] for s in segments],
+        source_language,
+        language,
+        emit.stage,
+        want=want,
+        gaps=gaps,
+        gpu=config.backend(ctx.runtime) != "cpu",
     )
-    return out, model
+    if res["untranslated"]:
+        log.warning("segment(s) %s came back empty from the translator: the source text is kept", res["untranslated"])
+    log.info(
+        "%s %s->%s on the %s: %d segment(s), %d joined sentence(s), in %.1fs",
+        res["model"],
+        source_language,
+        target_language,
+        res["device"],
+        len(segments),
+        len(res["joined"]),
+        res["elapsed_s"],
+    )
+    return res["texts"], res["model"]
 
 
 async def run(
+    ctx: Any,
     path: str | Path,
     language: str | None,
     translate_to: str | None,
     workdir: str | Path,
     emit: Emit,
     worker: speech.SpeechWorker,
-    translator: str | None = None,
+    want: str | None = None,
 ) -> dict[str, Any]:
     emit.stage("decode", 0)
     audio, duration = await aio.run_io(decode_16k, path)
@@ -172,7 +166,7 @@ async def run(
         "source_language": detected,
     }
     if translate_to and detected != translate_to and segments:
-        texts, model = await translate(worker, segments, detected, emit, translate_to, translator)
+        texts, model = await translate(ctx, segments, detected, emit, translate_to, want)
         for seg, text in zip(segments, texts):
             seg["source_text"] = seg["text"]
             seg["text"] = text

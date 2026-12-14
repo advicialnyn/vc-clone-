@@ -175,8 +175,8 @@ pub const COMPONENTS: [Component; 14] = [
     Component { id: "zonos", gb: 3.7 },
     Component { id: "dots", gb: 6.6 },
     Component { id: "training", gb: 12.0 },
-    Component { id: "translation", gb: 2.5 },
-    Component { id: "better_translation", gb: 2.7 },
+    Component { id: "translation", gb: 1.7 },
+    Component { id: "better_translation", gb: 5.2 },
     Component { id: "native_accent", gb: 2.0 },
     Component { id: "music_removal", gb: 0.3 },
     Component { id: "better_noise_removal", gb: 0.3 },
@@ -798,7 +798,7 @@ pub fn scene_running(s: &mut AppState) {
         ("applio_source", "Voice training tools: source"),
         ("engine_env", "Speech engine"),
         ("omnivoice", "OmniVoice: model"),
-        ("speech_models", "Transcription and translation models"),
+        ("whisper", "Speech recognition (Whisper)"),
         ("zero_shot_vc", "Native accent converter"),
         ("applio_env", "Voice training tools: environment"),
         ("runtime_toml", "Finishing"),
@@ -837,10 +837,10 @@ pub fn scene_finished_missing(s: &mut AppState) {
         ("engine_env", "Speech engine"),
         ("omnivoice", "OmniVoice: model"),
         ("whisper", "Speech recognition (Whisper)"),
-        ("speech_models", "Translation model"),
-        ("better_translation", "Better translation model"),
         ("separation", "Music removal model"),
-        ("cast_runtime", "Character voices: runtime"),
+        ("llama", "Language model runtime"),
+        ("translation", "Translation model"),
+        ("better_translation", "Better translation model"),
         ("cast_model", "Character voices: model"),
         ("zero_shot_vc", "Native accent converter"),
         ("holos_env", "Ukrainian speech: environment"),
@@ -862,8 +862,7 @@ pub fn scene_finished_missing(s: &mut AppState) {
         .iter()
         .map(|(id, label)| {
             let (state, kind) = match *id {
-                "cast_runtime" => (StepState::Failed, Some("server".to_owned())),
-                "cast_model" => (StepState::Skipped, None),
+                "cast_model" => (StepState::Failed, Some("server".to_owned())),
                 _ => (StepState::Ok, None),
             };
             Step {

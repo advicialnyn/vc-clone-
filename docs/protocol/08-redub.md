@@ -32,11 +32,11 @@ when a GPU job (`tts.generate`, `redub.render`) asked the preload to stop.
 
 ## `redub.transcribe`
 - The speech is always transcribed **in its own language** (Whisper turbo; `"auto"` detects it from the first 30 s).
-  `translate_to` takes any language the speech model speaks (all of them are NLLB languages; see
+  `translate_to` takes any language the speech model speaks (Hy-MT3 translates into all of them; see
   [Speech model and languages](05-speech.md#speech-model-and-languages-omnivoice)) and is skipped when the speech already is in it.
   (Whisper `medium`'s translate mode dropped and paraphrased speech.) A `translator` that is not installed is not an
   error: the other one is used, and the transcript's `translation_model` says which one translated.
-- **Speech worker.** Transcription, translation and vocal separation run in one persistent child process of the engine
+- **Speech worker.** Transcription and vocal separation run in one persistent child process of the engine
   (`speech_worker.py`, engine interpreter, JSON lines on stdin/stdout like the RVC worker), started lazily by the first
   of `redub.prepare` / `redub.transcribe` / `redub.dub`, restarted automatically (and the request retried once) when it
   dies, one op at a time (requests queue in the engine's owner task for the worker; a `redub.prepare` preload that is
@@ -44,10 +44,9 @@ when a GPU job (`tts.generate`, `redub.render`) asked the preload to stop.
   process exits after **10 minutes idle**. It never hogs the GPU: before speech-model / RVC work starts (`tts.generate`,
   `redub.render`, the speak stage of `redub.dub`) the engine tells it to release its GPU memory (the models are dropped
   and load again from the disk cache in a few seconds, no download), and a training stops it altogether. Each model
-  (Whisper turbo with fp16 weights, about 1.6 GB; NLLB in fp16: the 600M 1.3 GB, the 1.3B 2.7 GB and only while the
-  600M is there to fall back to; the separator, Hybrid Demucs, fp32, 335 MB file) tries the GPU first; when the card is
+  (Whisper turbo with fp16 weights, about 1.6 GB; the separator, Hybrid Demucs, fp32, 335 MB file) tries the GPU first; when the card is
   out of memory the other models on it leave one by one and it is tried again, then it runs on the CPU (correct,
-  slower; at most one model is then resident) (`speech_worker.place`). A transcription, translation or separation that
+  slower; at most one model is then resident) (`speech_worker.place`). A transcription or separation that
   runs out of GPU memory midway continues on the CPU. The separator is dropped by `release_gpu` /
   idleness like the others. Its op: `separate_vocals {"audio":"<.npy 44.1 kHz mono float32>","out":"<.npy>",
   "allow_cuda"}` -> `{"device","seconds","elapsed_s","peak_vram_gb"}`, progress stages `load_model` then `separate`
@@ -60,37 +59,32 @@ when a GPU job (`tts.generate`, `redub.render`) asked the preload to stop.
   p}}]}` (Whisper's language probabilities of each window, its 5 likeliest; progress stages `load_model` then
   `detect_language`). A `release_gpu` that arrives during a separation waits for that one
   file, except for a Redub preload's separation (request field `"tag"` in the client's background set), which it
-  stops. Expect the worker at about 2-4 GB of host RAM while a model is
-  loaded (peak 5.4 GB measured while loading the 600M's fp32 checkpoint; loading the 1.3B's fp16 safetensors afterwards did not raise it),
+  stops. Expect the worker at about 2-4 GB of host RAM while a model is loaded,
   about 1-1.5 GB with no model, plus a GPU context (about
   0.4 GB VRAM on CUDA) while the process lives. `allow_cuda` allows any GPU (`cuda` or `xpu` device), and `device` in
   the answers is the torch device (`cuda` also on AMD).
-- **Translation.** NLLB-200 via transformers, local files only: distilled **1.3B** (`facebook/nllb-200-distilled-1.3B`,
-  `<data>/runtime/models/nllb-200-distilled-1.3B/`, fp16 `model.safetensors`; optional, setup's default with a `cuda`,
-  `rocm` or `xpu` GPU) and/or distilled **600M** (`facebook/nllb-200-distilled-600M`, `<data>/runtime/models/nllb-200-distilled-600M/`);
-  with neither the call answers `not_ready` ("The translation model is not installed ... Run setup"). The 1.3B runs on
-  the GPU in fp16; when it does not fit in the free VRAM (or there is no GPU) the 600M is used instead, and the 1.3B
-  runs on the CPU (fp32) only when the 600M is missing. Both are dropped by `release_gpu` and idleness like Whisper.
+- **Translation.** Hy-MT3 (Tencent, Q4_K_M) in llama.cpp's `llama-server` (`translator.py`), which starts for the
+  translation and stops after it, so it holds no memory between jobs: **7B** (optional, setup's default with a `cuda`,
+  `rocm` or `xpu` GPU) and/or **1.8B**; with neither the call answers `not_ready`. The asked or best model runs on the
+  GPU; when the card has no room for it the other one is tried, then the smallest one installed runs on the CPU.
   The **segment count, order and times never change**: segments that split one sentence (a segment that does not end
   with `. ! ? …` or another script's sentence mark, followed by the next one less than 2.5 s later; at most 4 segments
   and 320 characters) are translated **as one sentence**, and the translation is cut back into those segments in
   proportion to their source lengths, at punctuation where it is near, else at a word boundary that does not follow a
   short word (a character boundary for scripts without spaces); when it cannot be cut into enough parts, those segments
-  are translated one by one. A text longer than 160 characters is translated sentence by sentence and re-joined; a
-  segment the model returns empty keeps its source text. Batched, beam search 5, at most `2 x input + 16` new tokens
-  (400 at most), no length penalty, no profanity filter. Source text in Ukrainian first goes through a small glossary
-  (`engine/src/mimvox_engine/glossary/ukr_Cyrl.json`: gaming slang such as `перс`, `спавнюється`, and spoken times
-  such as `чверть на десяту` -> `9:15`, `пів на восьму` -> `7:30`, which both models got wrong). The source
-  language is Whisper's code (or `language`) mapped to NLLB: `uk`->`ukr_Cyrl`, `ru`->`rus_Cyrl`, `de`->`deu_Latn`,
-  `fr`->`fra_Latn`, `es`->`spa_Latn`, `pl`->`pol_Latn`, `it`->`ita_Latn`, `pt`->`por_Latn`, `en`->`eng_Latn`, `zh`->`zho_Hans`,
-  `ja`->`jpn_Jpan`, `ar`->`arb_Arab`, ... (about 95 languages; a language NLLB lacks gives `bad_request`); the target
-  `translate_to` is mapped the same way (`en`->`eng_Latn`, `uk`->`ukr_Cyrl`, `ne`->`npi_Deva`, `fa`->`pes_Arab`,
-  `yue`->`yue_Hant`, ...; table in `redub/langs.py`).
-- Models: Whisper turbo (1.6 GB) and NLLB 600M (2.5 GB), plus NLLB 1.3B (2.7 GB) with a `cuda`, `rocm` or `xpu` GPU, are downloaded by setup; a missing Whisper checkpoint is still
-  fetched on first use into `<data>/runtime/models/whisper/` (never the user's home cache), with `load_model` progress.
+  are translated one by one. A text longer than 600 characters is translated in pieces of whole sentences and re-joined;
+  a segment the model returns empty keeps its source text. Four requests run at once on the GPU, one on the CPU;
+  temperature 0. Source text in Ukrainian first goes through a small glossary
+  (`engine/src/mimvox_engine/glossary/uk.json`: gaming slang such as `перс`, `спавнюється`, and spoken times
+  such as `чверть на десяту` -> `9:15`, `пів на восьму` -> `7:30`, which the models get wrong). Both languages are
+  Whisper's codes, named to the model in English (table `TRANSLATED` in `redub/langs.py`); Bosnian, which Hy-MT3 does
+  not know, is translated as Croatian, and Faroese, Hausa, Lingala, Maori, Shona and Yoruba give `bad_request`.
+- Models: Whisper turbo (1.6 GB) and Hy-MT3 1.8B (1.35 GB), plus Hy-MT3 7B (5.1 GB) with a `cuda`, `rocm` or `xpu` GPU,
+  are downloaded by setup; a missing Whisper checkpoint is still fetched on first use into
+  `<data>/runtime/models/whisper/` (never the user's home cache), with `load_model` progress.
   A transcript is not saved by the engine: the app keeps it.
 - `pct`: without translation decode 0-5, load_model 5-30, transcribe 30-100; with `translate_to` decode 0-5,
-  load_model 5-25, transcribe 25-80, translate 80-100. The NLLB load is part of `translate`; a warm model skips most of
+  load_model 5-25, transcribe 25-80, translate 80-100. The start of the translator is part of `translate`; a warm model skips most of
   `load_model`.
 - `words` are Whisper's words with their times; `redub.render` mode `subtitles` takes them back in its `segments` and
   times each subtitle by its words, also after the text was edited
@@ -204,8 +198,8 @@ when a GPU job (`tts.generate`, `redub.render`) asked the preload to stop.
      `<data>/redub-session.json` and come back after a restart, cleared when another file is chosen).
 - **App side.** Translate & dub has "From" (Auto-detect or a language) and "To" (default English) language pickers with
   the engine's `languages`; Re-speak has "Spoken language" and "Translate the transcript" with "To". With both
-  translators installed (`hello` `translators`) Translate & dub also offers "Translation quality: Better (1.3B) /
-  Faster (600M)", sent as `translator` with `redub.dub` and with a translating `redub.transcribe` (without the choice the
+  translators installed (`hello` `translators`) Translate & dub also offers "Translation quality: Better (7B) /
+  Faster (1.8B)", sent as `translator` with `redub.dub` and with a translating `redub.transcribe` (without the choice the
   app sends `null`). Both Translate & dub and Re-speak have "Keep original timing" (sent as `timing`: `keep` when ticked,
   `natural` when not), with the hint "Fits each phrase into the original timing; may speed up speech." or "Natural
   pace; the result can be longer." (for a video it adds that the result is audio only and stays in sync, or drifts

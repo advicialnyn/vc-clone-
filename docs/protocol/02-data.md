@@ -178,9 +178,11 @@ the quick check, and only then delete the old directory.
                                              #  outputs.play; gone at the next engine start)
 <data>/tmp/covers/<hash>.<ext>               # cover images of imported documents (text.import meta.cover)
 <data>/runtime/models/whisper/               # Whisper turbo (large-v3-turbo.pt, 1.6 GB), fetched by setup (else on the first Redub)
-<data>/runtime/models/nllb-200-distilled-600M/  # NLLB-200 translation model (2.5 GB), fetched by setup with `hf download`; never auto-downloaded
-<data>/runtime/models/nllb-200-distilled-1.3B/  # optional better translation model (fp16 model.safetensors, 2.7 GB; a 5.5 GB fp32
-                                             #  download that setup converts), by default only with a cuda, rocm or xpu GPU; never auto-downloaded
+<data>/runtime/models/hy-mt3/Hy-MT3-1.8B-Q4_K_M.gguf  # translation (Tencent, Apache-2.0; 1.35 GB), fetched by setup over
+                                             #  HTTPS at a pinned revision with its SHA-256; never auto-downloaded
+<data>/runtime/models/hy-mt3/Hy-MT3-7B-Q4_K_M.gguf  # optional better_translation (5.1 GB), by default only with a cuda,
+                                             #  rocm or xpu GPU; fetched the same way
+<data>/runtime/llama/                        # llama.cpp's llama-server, for translation and Character voices
 <data>/runtime/models/demucs/hdemucs_high_trained.pt  # Hybrid Demucs (torchaudio HDEMUCS_HIGH_MUSDB_PLUS, 335 MB, SHA-256
                                              #  a004b279...7816) for remove_music; fetched by setup over HTTPS (resumable
                                              #  .part file next to it); never auto-downloaded, missing -> music not removed

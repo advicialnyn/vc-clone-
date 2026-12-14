@@ -104,7 +104,7 @@ def test_the_key_depends_on_the_text_the_language_and_the_mode():
 class FakeServer:
     """Answers like llama-server: every numbered paragraph a man's line, unless it mentions Ruth."""
 
-    def __init__(self, binary, model):
+    def __init__(self, binary, model, ctx):
         self.asked = 0
 
     async def start(self):

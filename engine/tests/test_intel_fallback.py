@@ -108,17 +108,16 @@ def test_a_part_moves_to_the_processor_once_and_the_app_is_told(events):
     assert not gpu_fallback.on_xpu("voice_training")
 
 
-def test_hello_names_the_parts_on_the_processor(events, monkeypatch):
+def test_hello_names_the_parts_on_the_processor(events, monkeypatch, tmp_path):
     for name, value in (
         ("_zero_shot_vc", False),
         ("speech_models", []),
         ("_components", []),
-        ("_translators", []),
         ("_models", {}),
         ("speech_languages", []),
     ):
         monkeypatch.setattr(server, name, lambda *args, v=value, **kw: v)
-    ctx = SimpleNamespace(device={"backend": "xpu", "name": "Intel Arc A770", "vram_gb": 16.0})
+    ctx = SimpleNamespace(device={"backend": "xpu", "name": "Intel Arc A770", "vram_gb": 16.0}, data_dir=tmp_path)
     assert server.hello_info(ctx)["device"]["cpu_fallback"] == []
     gpu_fallback.fall_back("speech", DEVICE_LOST)
     assert server.hello_info(ctx)["device"] == {**ctx.device, "cpu_fallback": ["speech"]}
@@ -406,7 +405,7 @@ def test_speech_on_other_graphics_cards_never_falls_back():
     worker = _speech(WorkerError("internal", DEVICE_LOST))
     try:
         with pytest.raises(speech.SpeechError):
-            asyncio.run(worker.request("translate", {"texts": ["a"]}))
+            asyncio.run(worker.request("transcribe", {"audio": "a"}))
     finally:
         gpu_fallback.configure({}, None)
-    assert worker.client.calls == [("translate", True)]
+    assert worker.client.calls == [("transcribe", True)]

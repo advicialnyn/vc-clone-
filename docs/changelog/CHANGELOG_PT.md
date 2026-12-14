@@ -15,6 +15,9 @@
   tudo, exceto WAV, FLAC, OGG e AIFF. A instalação agora inclui uma cópia própria, e um aplicativo sem ela pede para
   executar a instalação de novo. Quando um arquivo é recusado, a mensagem cita os formatos que funcionam no seu
   computador ([#360](https://github.com/tarpetos/mimvox/issues/360)).
+* **Tradução melhor no Editar:** Traduzir e dublar agora usa o Hy-MT3 (Apache-2.0) no lugar do NLLB-200. Ele quase nunca
+  pula uma frase e é mais preciso na maioria dos idiomas. A próxima atualização o baixa (1,4 GB, mais 5,1 GB com a
+  tradução melhor) e apaga os modelos antigos. O bósnio é traduzido como croata.
 
 ## 0.11.1
 

@@ -3812,8 +3812,8 @@
               "type": "string",
               "description": "Translator id",
               "enum": [
-                "nllb-1.3b",
-                "nllb-600m"
+                "hy-mt3-7b",
+                "hy-mt3-1.8b"
               ]
             }
           },
@@ -3823,7 +3823,7 @@
           },
           "components": {
             "type": "array",
-            "description": "Installed runtime parts that are not turned off: speech (the engine and Whisper), omnivoice, voxcpm, chatterbox, zonos and dots (voice-cloning models), training (RVC: Train, voice match, Convert voice), translation (NLLB-200 600M), better_translation (NLLB-200 1.3B), native_accent (Seed-VC), music_removal (Hybrid Demucs), better_noise_removal (Inworld Voice Isolator), ukrainian (HolosTTS) and cast (Character voices)",
+            "description": "Installed runtime parts that are not turned off: speech (the engine and Whisper), omnivoice, voxcpm, chatterbox, zonos and dots (voice-cloning models), training (RVC: Train, voice match, Convert voice), translation (Hy-MT3 1.8B), better_translation (Hy-MT3 7B), native_accent (Seed-VC), music_removal (Hybrid Demucs), better_noise_removal (Inworld Voice Isolator), ukrainian (HolosTTS) and cast (Character voices)",
             "items": {
               "type": "string",
               "description": "Component",
@@ -4705,10 +4705,10 @@
               "string",
               "null"
             ],
-            "description": "nllb-1.3b (better), nllb-600m (faster) or null for the best one installed",
+            "description": "hy-mt3-7b (better), hy-mt3-1.8b (faster) or null for the best one installed",
             "enum": [
-              "nllb-1.3b",
-              "nllb-600m",
+              "hy-mt3-7b",
+              "hy-mt3-1.8b",
               null
             ]
           },
@@ -5299,7 +5299,7 @@
     {
       "name": "redub.transcribe",
       "summary": "Transcribe a file, optionally translating it",
-      "description": "Transcribes the speech in its own language with Whisper turbo and optionally translates every segment with NLLB; ends with redub.transcript or redub.error. Errors at start: bad_request, not_found, not_ready, busy.",
+      "description": "Transcribes the speech in its own language with Whisper turbo and optionally translates every segment with Hy-MT3; ends with redub.transcript or redub.error. Errors at start: bad_request, not_found, not_ready, busy.",
       "job": true,
       "events": [
         "redub.progress",
@@ -5335,10 +5335,10 @@
               "string",
               "null"
             ],
-            "description": "nllb-1.3b (better), nllb-600m (faster) or null for the best one installed",
+            "description": "hy-mt3-7b (better), hy-mt3-1.8b (faster) or null for the best one installed",
             "enum": [
-              "nllb-1.3b",
-              "nllb-600m",
+              "hy-mt3-7b",
+              "hy-mt3-1.8b",
               null
             ]
           }
@@ -10192,8 +10192,8 @@
             "type": "string",
             "description": "Model that translated",
             "enum": [
-              "nllb-200-distilled-1.3B",
-              "nllb-200-distilled-600M"
+              "hy-mt3-7b",
+              "hy-mt3-1.8b"
             ]
           },
           "review": {

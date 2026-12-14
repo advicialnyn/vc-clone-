@@ -66,7 +66,6 @@ def worker_sentence(reason: str | None) -> str | None:
         "native_accent_missing": t("worker.native_accent_missing"),
         "too_short_to_convert": t("worker.too_short_to_convert"),
         "description_unclear": t("worker.description_unclear"),
-        "translation_missing": t("worker.translation_missing"),
         "music_removal_missing": t("worker.music_removal_missing"),
         "watermark_missing": t("worker.watermark_missing"),
     }
@@ -75,7 +74,7 @@ def worker_sentence(reason: str | None) -> str | None:
 
 def label(name: str, op: str = "") -> str:
     """What a person calls the work of worker ``name`` doing ``op``."""
-    ops = {"translate": t("worker.label.translate"), "separate_vocals": t("worker.label.separate_vocals")}
+    ops = {"separate_vocals": t("worker.label.separate_vocals")}
     names = {
         "omnivoice": "OmniVoice",
         "voxcpm": "VoxCPM2",

@@ -15,6 +15,10 @@
   menolak semua file selain WAV, FLAC, OGG, dan AIFF. Penyiapan kini memasang salinannya sendiri, dan aplikasi yang
   belum memilikinya meminta penyiapan dijalankan lagi. Saat file ditolak, pesannya menyebutkan format yang berfungsi di
   komputer Anda ([#360](https://github.com/tarpetos/mimvox/issues/360)).
+* **Terjemahan lebih baik di Sunting:** Terjemahkan & sulih suara kini memakai Hy-MT3 (Apache-2.0), bukan NLLB-200.
+  Model ini hampir tidak pernah melewatkan kalimat dan lebih akurat di sebagian besar bahasa. Pembaruan berikutnya
+  mengunduhnya (1,4 GB, ditambah 5,1 GB dengan terjemahan lebih baik) dan menghapus model lama. Bahasa Bosnia
+  diterjemahkan sebagai bahasa Kroasia.
 
 ## 0.11.1
 

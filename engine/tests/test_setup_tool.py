@@ -207,12 +207,24 @@ def test_quick_check_of_a_speech_only_runtime(tmp_path, interpreters):
     assert s.quick_check() == []
 
 
-def test_quick_check_wants_the_translation_model_only_with_translation(tmp_path, interpreters):
+def test_a_runtime_from_before_hy_mt3_passes_the_quick_check_and_is_told_to_update(tmp_path, interpreters, capsys):
     s = make(tmp_path / "data", components={"speech", "translation"})
     fake_runtime(s, ("speech", "translation"))
-    problems = s.quick_check()
-    assert len(problems) == 1
-    assert setup.NLLB_DIR in problems[0]
+    assert s.quick_check() == []
+    assert "Translation model: not downloaded yet" in capsys.readouterr().out
+
+
+def test_the_llama_runtime_goes_with_the_last_part_that_uses_it(tmp_path):
+    s = make(tmp_path / "data", components={"speech", "omnivoice", "translation", "cast"})
+    fake_runtime(s, ("speech", "omnivoice", "translation", "cast"))
+    model = s.translation_file("translation")
+    for path in (model, s.llama_dir / "llama-server", s.models_dir / setup.CAST_DIR / setup.CAST_FILE):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b"x")
+    assert setup.remove_components(s, "cast") == 0
+    assert s.llama_dir.is_dir() and model.is_file()
+    assert setup.remove_components(s, "translation") == 0
+    assert not s.llama_dir.exists() and not model.exists()
 
 
 def test_uv_pythons_go_into_the_runtime(tmp_path, monkeypatch):
@@ -804,7 +816,7 @@ def test_character_voices_take_the_gemma_file_sing_left(tmp_path, monkeypatch):
     ("plat", "name", "top"),
     [("windows", "llama-win.zip", ""), ("linux", "llama-linux.tar.gz", "llama-b1/")],
 )
-def test_the_character_voices_runtime_installs_on_a_fresh_runtime(tmp_path, monkeypatch, plat, name, top):
+def test_the_language_model_runtime_installs_on_a_fresh_runtime(tmp_path, monkeypatch, plat, name, top):
     exe = "llama-server.exe" if plat == "windows" else "llama-server"
     built = tmp_path / name
     if name.endswith(".zip"):
@@ -820,7 +832,7 @@ def test_the_character_voices_runtime_installs_on_a_fresh_runtime(tmp_path, monk
     monkeypatch.setattr(setup, "url_bytes", lambda url: 6)
     monkeypatch.setattr(setup, "expect_download", lambda size: None)
     monkeypatch.setattr(setup, "fetch_checked", lambda url, dest, sha, label: shutil.copy(built, dest))
-    s.cast_runtime()
+    s.llama_runtime()
     assert (s.llama_dir / exe).read_bytes() == b"server"
     assert s.has_llama()
     assert not (s.temp_dir() / "llama-unpack").exists()
@@ -988,7 +1000,8 @@ def run_steps(tmp_path, monkeypatch):
             "whisper_model",
             "denoise_model",
             "better_denoise_model",
-            "cast_runtime",
+            "llama_runtime",
+            "translation_model",
             "cast_model",
             "holos_env",
             "holos_models_step",
@@ -1009,15 +1022,33 @@ def done_event(out):
 
 def test_a_failed_optional_part_leaves_it_out_of_runtime_toml(run_steps, capsys):
     s, run = run_steps
-    assert run("omnivoice,cast,ukrainian", {"cast_runtime"}) == 1
+    assert run("omnivoice,cast,ukrainian", {"llama_runtime"}) == 1
     done = done_event(capsys.readouterr().out)
     assert done == {
         "event": "done",
         "ok": True,
-        "missing": [{"id": "cast", "kind": "other", "message": "cast_runtime broke"}],
+        "missing": [{"id": "cast", "kind": "other", "message": "llama_runtime broke"}],
     }
     text = s.runtime_toml.read_text(encoding="utf-8")
     assert 'components = ["speech", "omnivoice", "ukrainian"]' in text
+
+
+def test_a_failed_llama_runtime_leaves_out_every_part_that_needs_it(run_steps, capsys):
+    s, run = run_steps
+    assert run("omnivoice,translation,cast", {"llama_runtime"}) == 1
+    assert [m["id"] for m in done_event(capsys.readouterr().out)["missing"]] == ["translation", "cast"]
+    assert 'components = ["speech", "omnivoice"]' in s.runtime_toml.read_text(encoding="utf-8")
+
+
+def test_an_update_deletes_the_old_translators_once_everything_is_in_place(run_steps):
+    s, run = run_steps
+    old = s.models_dir / setup.NLLB_DIRS[0]
+    old.mkdir(parents=True)
+    (old / "pytorch_model.bin").write_bytes(b"x")
+    assert run("omnivoice,translation", {"translation_model"}) == 1
+    assert old.is_dir()
+    assert run("omnivoice,translation", set()) == 0
+    assert not old.exists()
 
 
 def test_a_failed_better_noise_removal_leaves_only_it_out(run_steps, capsys):

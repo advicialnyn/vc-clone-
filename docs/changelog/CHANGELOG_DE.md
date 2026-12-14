@@ -15,6 +15,10 @@
   Homebrew, und lehnte alles außer WAV, FLAC, OGG und AIFF ab. Die Einrichtung installiert jetzt eine eigene Kopie, und
   eine App ohne ffmpeg bittet darum, die Einrichtung erneut auszuführen. Wird eine Datei abgelehnt, nennt die Meldung
   die Formate, die auf Ihrem Computer funktionieren ([#360](https://github.com/tarpetos/mimvox/issues/360)).
+* **Bessere Übersetzung in der Bearbeitung:** „Übersetzen & vertonen“ verwendet jetzt Hy-MT3 (Apache-2.0) statt
+  NLLB-200. Es lässt fast nie einen Satz aus und ist in den meisten Sprachen genauer. Das nächste Update lädt es
+  herunter (1,4 GB, mit „Bessere Übersetzung“ weitere 5,1 GB) und löscht die alten Modelle. Bosnisch wird als Kroatisch
+  übersetzt.
 
 ## 0.11.1
 

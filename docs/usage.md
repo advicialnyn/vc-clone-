@@ -87,8 +87,8 @@ installed by the app itself on the first start, in its window; there is no scrip
    | ZONOS3-Mini | 3.7 GB | Voice cloning in 43 languages, as fast as OmniVoice; can whisper, shout and sound sad, happy or angry |
    | dots.tts | 6.6 GB | Voice cloning in 21 languages, about 2 times slower than OmniVoice |
    | Voice training | 12 GB | Voice > Train; voice match for trained voices; Edit's Convert voice (Applio/RVC) |
-   | Translation | 2.5 GB | Edit's Translate & dub (NLLB-200 600M) |
-   | Better translation | 2.7 GB | fewer mistranslations (NLLB-200 1.3B); installed only with an NVIDIA, AMD or Intel GPU |
+   | Translation | 1.7 GB | Edit's Translate & dub (Hy-MT3 1.8B) |
+   | Better translation | 5.2 GB | fewer mistranslations (Hy-MT3 7B); installed only with an NVIDIA, AMD or Intel GPU |
    | Native accent | 2 GB | English with a native accent for voices that are not trained (Seed-VC) |
    | Music removal | 0.3 GB | Edit keeps a video's background music; clean references from videos (Hybrid Demucs) |
    | Better noise removal | 0.3 GB | cleaner **No noise** takes (Inworld Voice Isolator); not ticked at first; needs a graphics card |
@@ -151,7 +151,7 @@ options (all of them: `./setup.sh --help`):
 | `--backend cuda\|rocm\|xpu\|cpu` | Install that backend without looking for a GPU, for a card setup does not find. |
 | `--quick-check` | Verify an existing install, download nothing. |
 | `--move-to DIR` | Move an existing install to `DIR` (see below). |
-| `--better-translation no` | Leave out the better translation model (NLLB-200 1.3B); `yes` adds it also without a GPU. |
+| `--better-translation no` | Leave out the better translation model (Hy-MT3 7B); `yes` adds it also without a GPU. |
 | `--components LIST` | Install exactly these parts (`speech`, at least one voice-cloning model of `omnivoice,voxcpm,chatterbox,zonos,dots`, and any of `training,translation,better_translation,native_accent,music_removal,better_noise_removal,ukrainian`); later runs keep the same set. |
 | `--add LIST` | Add parts to an existing install. |
 | `--remove LIST` | Delete these optional parts from an existing install (speech and the last voice-cloning model cannot be removed). |
@@ -1203,12 +1203,12 @@ sentence and saves the result. You can use other tabs meanwhile; **Cancel** stop
 ![A finished dub](screenshots/usage-redub-done.png)
 
 **Translation quality.** When setup installed both translation models (the default with an NVIDIA GPU), the options
-show **Translation quality**: **Better (1.3B)** (the default) is the larger, generally more accurate model, and
-**Faster (600M)** translates about 1.5 times faster with half the GPU memory. The choice is remembered. Without a GPU only the 600M is installed and the
-choice is hidden. Either way, a sentence that Whisper split over several lines is translated as one sentence and the
+show **Translation quality**: **Better (7B)** (the default) is the larger, generally more accurate model, and
+**Faster (1.8B)** translates about 2 times faster with a third of the GPU memory. The choice is remembered. Without a
+GPU only the 1.8B is installed and the choice is hidden. Bosnian is translated as Croatian. Either way, a sentence that Whisper split over several lines is translated as one sentence and the
 translation is then shared out over those lines, so each line keeps its own time. Ukrainian gaming slang such as
 "перс" or "спавнюється" and spoken times such as "чверть на десяту" (9:15) are rewritten before translating, because
-both models got them wrong. Other slang can still come out wrong: use **Review text before dubbing** to fix it.
+the models get them wrong. Other slang can still come out wrong: use **Review text before dubbing** to fix it.
 
 ### Keep original timing
 
@@ -1494,8 +1494,7 @@ folder (and `location.toml`, if setup created one for a custom location).
 - **Generated speech is marked.** Every voice that Speak, Book, Edit and Design make carries an inaudible watermark
   (Resemble AI's Perth), and its files, exports and videos an "AI-generated with Mimvox" tag. It cannot be turned off;
   removing it is not allowed.
-- **Non-commercial use only.** The OmniVoice speech model weights and the NLLB-200 translation model are licensed
-  CC BY-NC 4.0.
+- **Non-commercial use only.** The OmniVoice speech model weights are licensed CC BY-NC 4.0.
 
 The full terms are in [DISCLAIMER.md](../DISCLAIMER.md), and the licences of every component in
 [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).

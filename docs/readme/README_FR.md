@@ -84,7 +84,8 @@ essayés.
   | ZONOS3-Mini | 3,0 Go | 3,1 Go |
   | dots.tts | 7,2 Go | 6,4 Go |
   | HolosTTS (ukrainien) | 1,2 Go (1,9 Go sur une GTX 1650) | 2,1 Go |
-  | Whisper (Montage, vérifications de voix) | 2,4 Go (4,8 Go avec traduction) | 2,2 Go ; 5,1 Go sur le processeur |
+  | Whisper (Montage, vérifications de voix) | 2,4 Go | 2,2 Go ; 5,1 Go sur le processeur |
+  | Traduction (Montage) | 5,6 Go ; 1,8 Go avec le plus petit modèle | 5,2 Go ; 2,0 Go sur le processeur |
   | Suppression de la musique | 1,2 Go | 1,4 Go |
   | Entraînement de voix | 5,8 Go (lots plus petits quand la carte en a moins) | 2,6 Go |
   | Correspondance de voix (RVC) | 1,9 Go | 2,1 Go |
@@ -112,8 +113,7 @@ essayés.
   là où la loi ou la simple décence l'exige.
 - **Usage non commercial uniquement.** Les poids du modèle OmniVoice avec lequel l'application parle sont sous licence
   [CC BY-NC 4.0](../../THIRD_PARTY_NOTICES.md#omnivoice-code-apache-20-model-weights-cc-by-nc-40) (en raison de leurs
-  données d'entraînement), tout comme les modèles de traduction NLLB-200 utilisés par le Montage. Ce projet est donc
-  destiné à un usage personnel et non commercial.
+  données d'entraînement). Ce projet est donc destiné à un usage personnel et non commercial.
 - **Respectez la loi de votre pays.** Les règles sur les données biométriques, les droits sur la voix, les deepfakes et
   les médias synthétiques varient selon les pays et les États. Vous seul décidez de l'usage que vous faites de
   l'application, et c'est à vous de les respecter.

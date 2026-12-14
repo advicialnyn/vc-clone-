@@ -288,33 +288,25 @@ def speech_languages() -> list[dict[str, Any]]:
     return names.describe(backends.languages())
 
 
-def _translators(ctx: Server, honour_off: bool = True) -> list[str]:
-    """Best first; [] without the redub module."""
-    try:
-        from .redub import langs
-    except ImportError:
-        return []
-    return langs.installed_translators(ctx.data_dir / "runtime" / "models", honour_off=honour_off)
-
-
 def _zero_shot_vc(ctx: Server) -> bool:
     from . import zsvc
 
     return zsvc.installed(ctx.runtime, ctx.data_dir, honour_off=False)
 
 
-def _components(ctx: Server, translators: list[str], zero_shot_vc: bool) -> list[str]:
+def _components(ctx: Server, zero_shot_vc: bool) -> list[str]:
     """Setup's COMPONENTS found on disk, turned off or not."""
-    from . import cast, rvc, speech
+    from . import cast, rvc, speech, translator
     from .backends import holos, omnivoice
     from .backends.clone import CHATTERBOX, DOTS, VOXCPM, ZONOS
 
+    translators = translator.installed(ctx.data_dir, honour_off=False)
     found = {
         "speech": omnivoice.core_installed(ctx.runtime),
         "omnivoice": omnivoice.installed(ctx.runtime, honour_off=False),
         "training": rvc.available(ctx.runtime, honour_off=False),
-        "translation": "nllb-600m" in translators,
-        "better_translation": "nllb-1.3b" in translators,
+        "translation": "hy-mt3-1.8b" in translators,
+        "better_translation": "hy-mt3-7b" in translators,
         "native_accent": zero_shot_vc,
         "music_removal": speech.separator_path(ctx.data_dir).is_file(),
         "better_noise_removal": speech.denoiser_path(ctx.data_dir) is not None,
@@ -349,18 +341,18 @@ def speech_models(ctx: Server) -> list[dict[str, Any]]:
 
 
 def hello_info(ctx: Server) -> dict[str, Any]:
-    from . import components
+    from . import components, translator
 
     zero_shot_vc = _zero_shot_vc(ctx)
     models = speech_models(ctx)
-    found = _components(ctx, _translators(ctx, honour_off=False), zero_shot_vc)
+    found = _components(ctx, zero_shot_vc)
     off = [c for c in found if components.off(c)]
     return {
         "version": __version__,
         "device": {**ctx.device, "cpu_fallback": gpu_fallback.parts()},
         "models": _models(),
         "languages": speech_languages(),
-        "translators": _translators(ctx),
+        "translators": translator.installed(ctx.data_dir),
         "zero_shot_vc": zero_shot_vc and not components.off("native_accent"),
         "components": [c for c in found if c not in off],
         "components_off": off,

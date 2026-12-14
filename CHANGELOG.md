@@ -15,6 +15,9 @@
   everything but WAV, FLAC, OGG and AIFF. Setup now installs its own copy, and an app that has none asks to run setup
   again. When a file is refused, the message names the formats that work on your computer
   ([#360](https://github.com/tarpetos/mimvox/issues/360)).
+* **Better translation in Edit:** Translate & dub now uses Hy-MT3 (Apache-2.0) instead of NLLB-200. It almost never
+  drops a sentence and is more accurate in most languages. The next update downloads it (1.4 GB, plus 5.1 GB with Better
+  translation) and deletes the old models. Bosnian is translated as Croatian.
 
 ## 0.11.1
 

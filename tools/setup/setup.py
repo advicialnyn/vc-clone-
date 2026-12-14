@@ -183,34 +183,7 @@ APPLIO_REQUIRED = (
 # Windows only: Applio's `prerequisites --exe` puts these in the Applio folder; the engine uses them for every audio
 # and video format (Linux and macOS use the system ffmpeg and ffprobe).
 APPLIO_WINDOWS_REQUIRED = ("ffmpeg.exe", "ffprobe.exe")
-# Redub models, under <data>/runtime/models (the speech worker loads them from there, never from the user's cache).
-NLLB_REPO = "facebook/nllb-200-distilled-600M"
-NLLB_DIR = "nllb-200-distilled-600M"
-NLLB_FILES = (
-    "config.json",
-    "generation_config.json",
-    "pytorch_model.bin",
-    "sentencepiece.bpe.model",
-    "special_tokens_map.json",
-    "tokenizer.json",
-    "tokenizer_config.json",
-)
-NLLB_REQUIRED = ("config.json", "pytorch_model.bin", "sentencepiece.bpe.model", "tokenizer_config.json")
-# "Better translation" (optional; a default with a GPU): NLLB-200 distilled 1.3B. The repo only has fp32
-# weights (pytorch_model.bin, 5.5 GB), so they are downloaded, stored as fp16 safetensors (2.7 GB) and the .bin deleted.
-NLLB_BIG_REPO = "facebook/nllb-200-distilled-1.3B"
-NLLB_BIG_DIR = "nllb-200-distilled-1.3B"
-NLLB_BIG_REQUIRED = ("config.json", "model.safetensors", "sentencepiece.bpe.model", "tokenizer_config.json")
-NLLB_BIG_DOWNLOAD_GB = 5.5
-# fp32 checkpoint -> fp16 model.safetensors in another folder (the tied embeddings are stored once). Engine interpreter.
-NLLB_FP16_SCRIPT = (
-    "import sys, torch, transformers\n"
-    "from transformers import AutoModelForSeq2SeqLM\n"
-    "key = 'dtype' if int(transformers.__version__.split('.')[0]) >= 5 else 'torch_dtype'\n"
-    "model = AutoModelForSeq2SeqLM.from_pretrained(sys.argv[1], local_files_only=True, low_cpu_mem_usage=True,\n"
-    "                                              **{key: torch.float16})\n"
-    "model.save_pretrained(sys.argv[2], max_shard_size='20GB')\n"
-)
+NLLB_DIRS = ("nllb-200-distilled-600M", "nllb-200-distilled-1.3B")  # the translators of 0.11 and older
 # Seed-VC (GPL-3.0) for the native accent of untrained voices: a separately downloaded runtime component, never part
 # of this repository.
 SEEDVC_URL = "https://github.com/Plachtaa/seed-vc.git"
@@ -392,8 +365,8 @@ ISOLATOR_DIR = "voice-isolator"
 ISOLATOR_URL = "https://huggingface.co/inworld/voice-isolator/resolve/9b0285b3fe8403aa8e2f1dbb2165a80a4294c970/{}"
 ISOLATOR_REALTIME = "denoiser_realtime.safetensors"  # the CPU checkpoint of older setups, removed
 ISOLATOR_GPU = ("denoiser.safetensors", 256_260_128, "647335a6aeb4dc706b895532c209d51e0e84a4849d17b339f00d4392a050ae53")
-# llama.cpp's prebuilt llama-server (MIT) for Character voices: (archive, its SHA-256) per platform, GPU and
-# architecture; the CUDA builds use the CUDA runtime and cuBLAS that come with the engine's torch.
+# llama.cpp's prebuilt llama-server (MIT) for translation and Character voices: (archive, its SHA-256) per platform, GPU
+# and architecture; the CUDA builds use the CUDA runtime and cuBLAS that come with the engine's torch.
 LLAMA_RELEASE = "b12818"
 LLAMA_URL = "https://github.com/ggml-org/llama.cpp/releases/download/{release}/{name}"
 LLAMA_BUILDS = {
@@ -430,8 +403,28 @@ LLAMA_BUILDS = {
         "fb387c67db69f9b40ff920a54353f235b8c112744a662350a3f129940dfaf85a",
     ),
 }
-LLAMA_DIR = "llama"  # <runtime>/llama, also in engine/src/mimvox_engine/cast.py
+LLAMA_DIR = "llama"  # <runtime>/llama, also in engine/src/mimvox_engine/llama.py
 LLAMA_STAMP = ".mimvox-llama"
+LLAMA_COMPONENTS = ("translation", "better_translation", "cast")
+# Hy-MT3 (Apache-2.0), Q4_K_M, in <runtime>/models/hy-mt3: component -> (repository, revision, file, size, SHA-256); the
+# files are also in engine/src/mimvox_engine/translator.py.
+HYMT_DIR = "hy-mt3"
+HYMT = {
+    "translation": (
+        "tencent/Hy-MT3-1.8B-GGUF",
+        "02969629feae5b30a9c084179517a5de188f8862",
+        "Hy-MT3-1.8B-Q4_K_M.gguf",
+        1_348_432_160,
+        "bae6e591103654ff43ef0de7d1492f6e6df1f955505f6bb2cc52e86fc399a942",
+    ),
+    "better_translation": (
+        "tencent/Hy-MT3-7B-GGUF",
+        "4447cb3fa166b0a9b7219fe942a7fa979ac46423",
+        "Hy-MT3-7B-Q4_K_M.gguf",
+        5_145_531_232,
+        "e08a5098918c6615e1a84fbe714637237bfdc832e17761bdde4bb65878eb17c9",
+    ),
+}
 # Gemma 4 12B instruct (Apache-2.0), Q4_K_M: who speaks each line of a book (engine cast.py).
 CAST_REPO = "unsloth/gemma-4-12b-it-GGUF"
 CAST_REVISION = "fc034cfff751157913579611efad8462ac1be606"
@@ -517,8 +510,6 @@ MIN_RUST = (1, 97)
 LONG_DATA_DIR = 80
 OMNIVOICE_GB = 3.3
 APPLIO_GB = 12
-SPEECH_GB = 4.5  # Whisper turbo (1.6 GB) + the NLLB-200 translation model (2.5 GB) for Redub
-BETTER_TRANSLATION_GB = 2.7  # NLLB-200 1.3B in fp16 (a 5.5 GB download), with a GPU or --better-translation yes
 SEPARATION_GB = 0.3  # Hybrid Demucs (335 MB) for "Remove background music"
 LEGACY_INDEXTTS_DIR = "index-tts"  # the IndexTTS-2.5 runtime of earlier versions (about 19 GB), no longer used
 DISK_NEEDED_GB = 34
@@ -528,8 +519,8 @@ COMPONENTS = {
     "speech": 9.3,  # engine venv (7.7) + Whisper turbo (1.6)
     "omnivoice": OMNIVOICE_GB,
     "training": APPLIO_GB,  # Applio/RVC: Train, voice match for trained voices, Redub's Convert voice
-    "translation": 2.5,  # NLLB-200 600M: Redub's Translate & dub
-    "better_translation": BETTER_TRANSLATION_GB,  # NLLB-200 1.3B (a 5.5 GB download)
+    "translation": 1.7,  # Hy-MT3 1.8B and llama.cpp: Edit's Translate & dub
+    "better_translation": 5.2,  # Hy-MT3 7B
     "native_accent": ZERO_SHOT_GB,  # Seed-VC: the native accent of voices that are not trained
     "music_removal": SEPARATION_GB,  # Hybrid Demucs: background music out of media files
     "better_noise_removal": 0.3,  # Inworld Voice Isolator: cleaner takes than DPDFNet2, slow without a GPU
@@ -550,10 +541,9 @@ STEP_COMPONENTS = {
     "whisper": "speech",
     "denoise": "speech",
     "better_denoise": "better_noise_removal",
-    "speech_models": "translation",
+    "translation": "translation",
     "better_translation": "better_translation",
     "separation": "music_removal",
-    "cast_runtime": "cast",
     "cast_model": "cast",
     "zero_shot_vc": "native_accent",
     "holos_env": "ukrainian",
@@ -1383,10 +1373,10 @@ class Setup:
             "whisper": 1.6,
             "denoise": DPDFNET[1] / 1e9,
             "better_denoise": ISOLATOR_GPU[1] / 1e9,
-            "speech_models": 2.5,
-            "better_translation": NLLB_BIG_DOWNLOAD_GB,
+            "translation": HYMT["translation"][3] / 1e9,
+            "better_translation": HYMT["better_translation"][3] / 1e9,
             "separation": SEPARATION_GB,
-            "cast_runtime": 0.3,
+            "llama": 0.3,
             "cast_model": CAST_SIZE / 1e9,
             "zero_shot_vc": ZERO_SHOT_GB,
             "holos_env": UKRAINIAN_GB - 0.9,
@@ -1410,10 +1400,10 @@ class Setup:
             "whisper": (models / "whisper" / WHISPER_FILE).is_file,
             "denoise": (models / DPDFNET_DIR / DPDFNET[0]).is_file,
             "better_denoise": (models / ISOLATOR_DIR / ISOLATOR_GPU[0]).is_file,
-            "speech_models": lambda: self._has(models / NLLB_DIR, NLLB_REQUIRED),
-            "better_translation": self.has_better_translation,
+            "translation": self.translation_file("translation").is_file,
+            "better_translation": self.translation_file("better_translation").is_file,
             "separation": (models / DEMUCS_DIR / DEMUCS_FILE).is_file,
-            "cast_runtime": self.has_llama,
+            "llama": self.has_llama,
             "cast_model": (models / CAST_DIR / CAST_FILE).is_file,
             "zero_shot_vc": self.has_zero_shot_vc,
             "holos_env": lambda: self.holos_python().exists(),
@@ -1764,16 +1754,20 @@ class Setup:
             say("Existing runtime found, nothing big to download (setup only fills in what is missing).")
             if (
                 "translation" in self.components
-                and not self._has(self.models_dir / NLLB_DIR, NLLB_REQUIRED)
+                and not self.translation_file("translation").is_file()
                 and not self.skip_models
             ):
                 say(f"The translation model for Redub will be downloaded now (about {COMPONENTS['translation']} GB).")
             if "training" in self.components and not self.rvc_python().exists():
                 say(f"Voice training (Applio/RVC, about {APPLIO_GB} GB) will be installed now.")
-            if self.wants_better_translation() and not self.has_better_translation() and not self.skip_models:
+            if (
+                "better_translation" in self.components
+                and not self.translation_file("better_translation").is_file()
+                and not self.skip_models
+            ):
                 say(
-                    f"The better translation model (NLLB-200 1.3B) will be downloaded now: about "
-                    f"{NLLB_BIG_DOWNLOAD_GB} GB, kept as {BETTER_TRANSLATION_GB} GB."
+                    "The better translation model (Hy-MT3 7B) will be downloaded now (about "
+                    f"{COMPONENTS['better_translation']} GB)."
                 )
             if (
                 "music_removal" in self.components
@@ -1839,7 +1833,7 @@ class Setup:
             if self.skip_models:
                 say("--skip-models: the model files (most of that size) are left out for now.")
         say("=" * 78)
-        needed = round(self.install_gb() + 4 + (NLLB_BIG_DOWNLOAD_GB if self.wants_better_translation() else 0))
+        needed = round(self.install_gb() + 4)
         if not existing and free < needed:
             if self.force:
                 warn(f"Only {free:.0f} GB free, less than the {needed} GB needed; continuing because of --force.")
@@ -2540,16 +2534,17 @@ class Setup:
 
     def component_paths(self, component: str) -> list[Path]:
         """What ``--remove`` deletes for an optional component."""
+        llama = [] if self.components & (set(LLAMA_COMPONENTS) - {component}) else [self.llama_dir]
         return {
             "training": [self.applio],
             "omnivoice": [self.omnivoice_model],
-            "translation": [self.models_dir / NLLB_DIR],
-            "better_translation": [self.models_dir / NLLB_BIG_DIR],
+            "translation": [*llama, self.translation_file("translation")],
+            "better_translation": [*llama, self.translation_file("better_translation")],
             "native_accent": [self.seed_vc, self.seed_vc_models],
             "music_removal": [self.models_dir / DEMUCS_DIR],
             "better_noise_removal": [self.models_dir / ISOLATOR_DIR],
             "ukrainian": [self.holos_venv.parent, self.holos_models],
-            "cast": [self.llama_dir, self.models_dir / CAST_DIR],
+            "cast": [*llama, self.models_dir / CAST_DIR],
             **{name: [self.clone_venv(name).parent, self.clone_models_dir(name)] for name in CLONE_MODELS},
         }[component]
 
@@ -2593,106 +2588,28 @@ class Setup:
             fetch_checked(ISOLATOR_URL.format(name), target, sha, "the better noise removal model")
         (target.parent / ISOLATOR_REALTIME).unlink(missing_ok=True)
 
-    def speech_models(self) -> None:
-        py = self.engine_python()
-        if not py.exists():
-            raise SetupError("The engine environment is missing, so the translation model cannot be fetched.")
-        nllb = self.models_dir / NLLB_DIR
-        if self._has(nllb, NLLB_REQUIRED):
-            say("Translation model (NLLB-200 distilled 600M): present.")
-        else:
-            say(f"Translation model: downloading {NLLB_REPO} (about 2.5 GB, resumable)...")
-            nllb.mkdir(parents=True, exist_ok=True)
-            expect_download(hf_bytes(NLLB_REPO, nllb, NLLB_FILES))
-            # `hf download` through the interpreter (the venv's hf.exe stub breaks when the runtime was moved);
-            # an older huggingface_hub without that CLI falls back to snapshot_download.
-            code = self.run(
-                [py, "-I", "-m", "huggingface_hub.cli.hf", "download", NLLB_REPO, *NLLB_FILES, "--local-dir", nllb],
-                cwd=self.runtime,
-                retry=f"Downloading {NLLB_REPO}",
-            )
-            if code != 0:
-                script = (
-                    "import sys; from huggingface_hub import snapshot_download; "
-                    "snapshot_download(sys.argv[1], local_dir=sys.argv[2], allow_patterns=sys.argv[3:])"
-                )
-                self.must(
-                    [py, "-I", "-c", script, NLLB_REPO, nllb, *NLLB_FILES],
-                    "Downloading the translation model",
-                    cwd=self.runtime,
-                    retry=True,
-                )
-            if not self._has(nllb, NLLB_REQUIRED):
-                raise SetupError(
-                    "The translation model download finished but files are missing; run this again.", kind="incomplete"
-                )
+    def translation_file(self, component: str) -> Path:
+        return self.models_dir / HYMT_DIR / HYMT[component][2]
 
-    def wants_better_translation(self) -> bool:
-        """By default only with an NVIDIA, AMD or Intel GPU: without one the 600M is about 3x faster on a CPU."""
-        return "better_translation" in self.components
-
-    def has_better_translation(self) -> bool:
-        return self._has(self.models_dir / NLLB_BIG_DIR, NLLB_BIG_REQUIRED)
-
-    def better_translation_model(self) -> None:
-        target = self.models_dir / NLLB_BIG_DIR
-        fp32 = target / "pytorch_model.bin"
-        if self.has_better_translation():
-            if fp32.is_file():  # a conversion that was interrupted after the new file was in place
-                fp32.unlink()
-            say("Better translation model (NLLB-200 distilled 1.3B): present.")
+    def translation_model(self, component: str) -> None:
+        repo, revision, file, size, sha256 = HYMT[component]
+        target = self.translation_file(component)
+        label = "Better translation model (Hy-MT3 7B)" if component == "better_translation" else "Translation model"
+        if target.is_file():
+            say(f"{label}: present.")
             return
-        py = self.engine_python()
-        if not py.exists():
-            raise SetupError("The engine environment is missing, so the better translation model cannot be fetched.")
-        say(
-            f"Better translation model: downloading {NLLB_BIG_REPO} (about {NLLB_BIG_DOWNLOAD_GB} GB, resumable; "
-            f"kept as {BETTER_TRANSLATION_GB} GB)..."
+        say(f"{label}: downloading {file} (about {size / 1e9:.1f} GB, resumable)...")
+        expect_download(size)
+        fetch_checked(
+            f"https://huggingface.co/{repo}/resolve/{revision}/{file}", target, sha256, "the translation model"
         )
-        target.mkdir(parents=True, exist_ok=True)
-        fetch = hf_bytes(NLLB_BIG_REPO, target, NLLB_FILES)
-        expect_download(None if fetch is None else fetch + int(BETTER_TRANSLATION_GB * 1e9))
-        code = self.run(
-            [py, "-I", "-m", "huggingface_hub.cli.hf", "download", NLLB_BIG_REPO, *NLLB_FILES, "--local-dir", target],
-            cwd=self.runtime,
-            retry=f"Downloading {NLLB_BIG_REPO}",
-        )
-        if code != 0:
-            script = (
-                "import sys; from huggingface_hub import snapshot_download; "
-                "snapshot_download(sys.argv[1], local_dir=sys.argv[2], allow_patterns=sys.argv[3:])"
-            )
-            self.must(
-                [py, "-I", "-c", script, NLLB_BIG_REPO, target, *NLLB_FILES],
-                "Downloading the better translation model",
-                cwd=self.runtime,
-                retry=True,
-            )
-        if not self._has(
-            target, ("config.json", "pytorch_model.bin", "sentencepiece.bpe.model", "tokenizer_config.json")
-        ):
-            raise SetupError(
-                "The better translation model download finished but files are missing; run this again.",
-                kind="incomplete",
-            )
-        say("Better translation model: storing it in fp16 (about a minute)...")
-        tmp = target / ".fp16"
-        _pathcheck().remove_tree(tmp, ignore_errors=True)
-        self.must(
-            [py, "-I", "-c", NLLB_FP16_SCRIPT, target, tmp],
-            "Converting the better translation model",
-            cwd=self.runtime,
-            extra_env={"HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1", "USE_HUB_KERNELS": "0"},
-        )
-        if not (tmp / "model.safetensors").is_file():
-            raise SetupError(f"Converting the better translation model wrote no model.safetensors in {tmp}.")
-        (tmp / "model.safetensors").replace(target / "model.safetensors")
-        _pathcheck().remove_tree(tmp, ignore_errors=True)
-        fp32.unlink(missing_ok=True)
-        if not self.has_better_translation():
-            raise SetupError("The better translation model is incomplete; run this again.")
-        size = (target / "model.safetensors").stat().st_size / 1e9
-        say(f"Better translation model: ready ({size:.1f} GB).")
+
+    def remove_nllb(self) -> None:
+        for name in NLLB_DIRS:
+            old = self.models_dir / name
+            if old.is_dir():
+                say(f"Deleting {old}: Hy-MT3 translates now.")
+                _pathcheck().remove_tree(old, ignore_errors=True)
 
     @property
     def llama_dir(self) -> Path:
@@ -2721,12 +2638,12 @@ class Setup:
         except (OSError, SetupError):
             return False
 
-    def cast_runtime(self) -> None:
+    def llama_runtime(self) -> None:
         if self.has_llama():
-            say("Character voices runtime (llama.cpp): present.")
+            say("Language model runtime (llama.cpp): present.")
             return
         name, sha256 = self.llama_build()
-        say(f"Character voices runtime: downloading llama.cpp {LLAMA_RELEASE} ({name})...")
+        say(f"Language model runtime: downloading llama.cpp {LLAMA_RELEASE} ({name})...")
         url = LLAMA_URL.format(release=LLAMA_RELEASE, name=name)
         expect_download(url_bytes(url))
         archive = self.temp_dir() / name
@@ -2749,7 +2666,7 @@ class Setup:
         (self.llama_dir / LLAMA_STAMP).write_text(name + "\n")
         if not self.has_llama():
             raise SetupError(f"llama-server is missing from {name}.")
-        say(f"Character voices runtime: installed in {self.llama_dir}.")
+        say(f"Language model runtime: installed in {self.llama_dir}.")
 
     def cast_model(self) -> None:
         target = self.models_dir / CAST_DIR / CAST_FILE
@@ -3368,32 +3285,11 @@ class Setup:
                 say(f"openai-whisper {out[-1]} (Redub transcription).")
             else:
                 problems.append("openai-whisper is missing from the engine environment (Redub transcription).")
-            if has("translation"):
-                out = (
-                    self.read([py, "-c", "import transformers, sentencepiece; print(transformers.__version__)"])
-                    .strip()
-                    .splitlines()
-                )
-                if out:
-                    say(f"transformers {out[-1]} + sentencepiece (Redub translation).")
-                else:
-                    problems.append(
-                        "transformers or sentencepiece is missing from the engine environment (Redub translation)."
-                    )
-        if has("translation"):
-            nllb = self.models_dir / NLLB_DIR
-            missing = [f for f in NLLB_REQUIRED if not (nllb / f).is_file()]
-            if missing:
-                problems.append(f"Translation model: missing {', '.join(missing)} in {nllb}")
-            else:
-                say("Translation model (NLLB-200 distilled 600M): all files present.")
-        if self.has_better_translation():
-            say("Better translation model (NLLB-200 distilled 1.3B): all files present.")
-        elif self.wants_better_translation():
-            say(
-                "Better translation model (NLLB-200 distilled 1.3B): not downloaded (optional; run setup to add it, "
-                "Redub uses the 600M meanwhile)."
-            )
+        for component, label in (("translation", "Translation"), ("better_translation", "Better translation")):
+            if has(component) and not self.translation_file(component).is_file():
+                say(f"{label} model: not downloaded yet (run setup again to add it).")
+        if any(map(has, LLAMA_COMPONENTS)) and not self.has_llama():
+            say("Language model runtime (llama.cpp): not installed yet (run setup again to add it).")
         if not (self.models_dir / "whisper" / WHISPER_FILE).is_file():
             say("Whisper turbo checkpoint: not downloaded yet (setup fetches it; otherwise the first Redub does).")
         if not (self.models_dir / DPDFNET_DIR / DPDFNET[0]).is_file():
@@ -3676,8 +3572,8 @@ def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
         "--better-translation",
         choices=("auto", "yes", "no"),
         default="auto",
-        help="the optional better translation model for Redub (NLLB-200 1.3B, a 5.5 GB download kept "
-        "as 2.7 GB): auto = only with an NVIDIA, AMD or Intel GPU (default), yes = also without one, "
+        help="the optional better translation model (Hy-MT3 7B, about 5 GB): "
+        "auto = only with an NVIDIA, AMD or Intel GPU (default), yes = also without one, "
         "no = never",
     )
     parser.add_argument(
@@ -4127,7 +4023,6 @@ def run_setup(args: argparse.Namespace) -> int:
     broken: dict[str, tuple[str, str]] = {}
     models = not args.skip_models
     has = setup.components.__contains__
-    better = models and has("better_translation")
     zero_shot = has("native_accent")
     training = has("training")
     plan = [("toolchain", "System tools", t("setup.step.toolchain"))]
@@ -4140,17 +4035,19 @@ def run_setup(args: argparse.Namespace) -> int:
         plan.append(("whisper", "Speech recognition (Whisper)", t("setup.step.whisper")))
         if onnx_runs():
             plan.append(("denoise", "Noise removal model", t("setup.step.denoise")))
-        if has("translation"):
-            plan.append(("speech_models", "Translation model", t("setup.step.speech_models")))
-        if better:
-            plan.append(("better_translation", "Better translation model", t("setup.step.better_translation")))
         if has("music_removal"):
             plan.append(("separation", "Music removal model", t("setup.step.separation")))
         if has("better_noise_removal"):
             plan.append(("better_denoise", "Better noise removal model", t("setup.step.better_denoise")))
-    if has("cast"):
-        plan.append(("cast_runtime", "Character voices: runtime", t("setup.step.cast_runtime")))
-        if models:
+    llama = any(map(has, LLAMA_COMPONENTS))
+    if llama:
+        plan.append(("llama", "Language model runtime", t("setup.step.llama")))
+    if models:
+        if has("translation"):
+            plan.append(("translation", "Translation model", t("setup.step.translation")))
+        if has("better_translation"):
+            plan.append(("better_translation", "Better translation model", t("setup.step.better_translation")))
+        if has("cast"):
             plan.append(("cast_model", "Character voices: model", t("setup.step.cast_model")))
     if zero_shot:
         plan.append(("zero_shot_vc", "Native accent converter", t("setup.step.zero_shot_vc")))
@@ -4192,7 +4089,9 @@ def run_setup(args: argparse.Namespace) -> int:
                 kind = failure_kind(error, setup.free_gb())
             except OSError:
                 kind = failure_kind(error, LOW_DISK_GB)
-            broken.setdefault(STEP_COMPONENTS.get(step_id, step_id), (str(error), kind))
+            needing = filter(has, LLAMA_COMPONENTS) if step_id == "llama" else [STEP_COMPONENTS.get(step_id, step_id)]
+            for component in needing:
+                broken.setdefault(component, (str(error), kind))
             event(event="step", id=step_id, state="fail", message=str(error), kind=kind)
             return False
         finally:
@@ -4217,10 +4116,6 @@ def run_setup(args: argparse.Namespace) -> int:
             attempt("whisper", setup.whisper_model)
             if onnx_runs():
                 attempt("denoise", setup.denoise_model)
-            if has("translation"):
-                attempt("speech_models", setup.speech_models)
-            if better:
-                attempt("better_translation", setup.better_translation_model)
             if has("music_removal"):
                 attempt("separation", setup.separation_model)
             if has("better_noise_removal"):
@@ -4228,14 +4123,16 @@ def run_setup(args: argparse.Namespace) -> int:
             elif setup.gpu.backend == "cpu":
                 _pathcheck().remove_tree(setup.models_dir / ISOLATOR_DIR, ignore_errors=True)  # an older CPU setup's
     else:
-        skipped(
-            "omnivoice", "whisper", "denoise", "speech_models", "better_translation", "separation", "better_denoise"
-        )
-    if has("cast") and attempt("cast_runtime", setup.cast_runtime):
+        skipped("omnivoice", "whisper", "denoise", "separation", "better_denoise")
+    if llama and attempt("llama", setup.llama_runtime):
         if models:
-            attempt("cast_model", setup.cast_model)
+            for name in ("translation", "better_translation"):
+                if has(name):
+                    attempt(name, lambda n=name: setup.translation_model(n))
+            if has("cast"):
+                attempt("cast_model", setup.cast_model)
     else:
-        skipped("cast_model")
+        skipped("translation", "better_translation", "cast_model")
     if zero_shot and setup.engine_python().exists():
         attempt("zero_shot_vc", setup.zero_shot_vc_runtime)
     else:
@@ -4268,6 +4165,8 @@ def run_setup(args: argparse.Namespace) -> int:
         attempt("runtime_toml", setup.write_runtime_toml)
     if not failed:
         setup.remove_unused_pythons()
+        if models:
+            setup.remove_nllb()
         setup.offer_legacy_removal(args.remove_indextts)
     if args.skip_models:
         warn("--skip-models: no model files were downloaded; run setup again without it before using the app.")

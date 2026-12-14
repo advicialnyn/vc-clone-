@@ -1,5 +1,5 @@
 {
-  "_about": "Ukrainian -> any language: replacements applied to the source text before NLLB translates it (regex, case-insensitive, in order). Keep it small: only words the models are measured to get wrong.",
+  "_about": "Ukrainian -> any language: replacements applied to the source text before it is translated (regex, case-insensitive, in order). Keep it small: only words the models are measured to get wrong.",
   "replace": [
     ["\\bперс(?!\\w)", "персонаж"],
     ["\\bперса(?!\\w)", "персонажа"],

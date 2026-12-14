@@ -2,7 +2,7 @@
 
 Mimvox has these runtime parts: the **app** (Rust), the **engine** (Python, a child process of the app), the
 **OmniVoice worker** (the speech model, a child process of the engine with the engine's interpreter), the **RVC worker**
-(a child process of the engine in a second virtual environment) and the **speech worker** (Whisper + NLLB for Redub and
+(a child process of the engine in a second virtual environment) and the **speech worker** (Whisper for Redub and
 Hybrid Demucs for removing background music from media files, a child process of the engine with the engine's
 interpreter) and the **zero-shot converter worker** (Seed-VC, the native accent of untrained voices, with the engine's
 interpreter, started on first use; Seed-VC itself is fetched by setup into `runtime/seed-vc`) and the **watermark worker**
@@ -49,7 +49,7 @@ flowchart LR
         TTS["Speech backend<br/>OmniVoice client"]
         TRN["Training driver"]
         OVW["OmniVoice worker<br/>persistent, model kept loaded"]
-        SPW["Speech worker<br/>Whisper + NLLB + Demucs"]
+        SPW["Speech worker<br/>Whisper + Demucs"]
         ZSW["Zero-shot converter worker<br/>Seed-VC, native accent of untrained voices"]
         SRV --- DS
         SRV --- TTS
@@ -83,10 +83,11 @@ flowchart LR
 
 ### Why these processes
 
-- **Two Python environments.** The engine environment (OmniVoice, Whisper, NLLB) runs Python 3.14 with torch 2.11 and
+- **Two Python environments.** The engine environment (OmniVoice, Whisper) runs Python 3.14 with torch 2.11 and
   transformers 5; Applio runs Python 3.12 with torch 2.11. They cannot share one environment, so RVC lives in its own,
   behind a worker process.
-- **Models in worker processes.** OmniVoice, RVC and Whisper/NLLB/Demucs each run in a persistent worker: a native crash cannot
+- **Models in worker processes.** OmniVoice, RVC and Whisper/Demucs each run in a persistent worker, and translation (Hy-MT3) in
+  llama.cpp's server, which runs only while it translates: a native crash cannot
   take the engine down, and handing the GPU to a training is ending the processes (all their VRAM and host RAM back at
   once).
 - **Memory limits that hold, on any hardware.** Mimvox never predicts from fixed figures whether a model fits: every
@@ -123,7 +124,7 @@ The engine never polls: no `while True`, no sleep loops, no "check every N ms". 
 | Requests | The protocol pipe is read line by line as lines arrive (Windows: one reader thread that hands each line to the loop with `call_soon_threadsafe`; elsewhere an asyncio pipe reader). Each request is a task. `async def` handlers run on the loop (they own the shared state: job slot, model status, workers, so no locks are needed); plain `def` handlers (dataset, voices) run on the IO pool. |
 | Output | Results and events go through one queue drained by a single writer coroutine (order kept; the bytes are written on a dedicated thread so a slow reader never blocks the loop). `ctx.emit` is callable from any thread. |
 | Jobs | `ctx.start_job` makes a task; `*.cancel` cancels it. A generation is a producer task (synthesis) and a consumer task (RVC, resample, `tts.chunk`) joined by a bounded queue (`aio.gather_or_cancel`). |
-| GPU | One single-thread executor (`aio.GPU`) for in-process model calls (none today: OmniVoice, RVC and Whisper/NLLB run in workers whose request queues serialize their calls). Training's hand-over is two awaited steps: release the speech backend (its worker exits) + stop the other workers (exits awaited), then a background reload when the job ends. The `models` events are unchanged. |
+| GPU | One single-thread executor (`aio.GPU`) for in-process model calls (none today: OmniVoice, RVC and Whisper run in workers whose request queues serialize their calls). Training's hand-over is two awaited steps: release the speech backend (its worker exits) + stop the other workers (exits awaited), then a background reload when the job ends. The `models` events are unchanged. |
 | Workers | `workerproc.WorkerClient`: one owner task per worker consumes a request queue, starts the process when needed (asyncio subprocess streams), writes one request `{"id","op",...}` and awaits its reply. A reader task resolves replies by `id` and turns `progress` lines into callbacks; at EOF it awaits the exit and fails every pending future, and the next request restarts the process. Timeouts are timers on the awaited reply. Worker side (`worker_kit.py`): stdin reader thread -> loop -> one op thread; idle unload / exit are `call_later` timers. |
 | Training | Applio steps are asyncio subprocesses; progress events come from their output lines; cancel = task cancellation + process-tree kill (`taskkill /T` on Windows, the process group elsewhere), awaited; pause = the line watcher stops the tree right after a checkpoint is on disk (or when a `call_later` patience timer fires). |
 | Paths | `pathcheck.py` asks the system about each path a request, a setting or the command line gives, before it is used. Setup loads the same file. |
@@ -274,7 +275,7 @@ grow with the length; cancel is checked per segment; progress per segment), and 
 - It never fails a job: without the weights, or when the worker fails, the files are used as decoded, and the done event
   says why (`music_removed`, `music_reason`).
 - On the GPU it is fast (45 s of audio in 0.6 s, 0.76 GB peak VRAM on an RTX 4070), so it fits next to OmniVoice and
-  RVC; with less than 1.2 GB free it runs on the CPU. `release_gpu` drops it like Whisper and NLLB.
+  RVC; with less than 1.2 GB free it runs on the CPU. `release_gpu` drops it like Whisper.
 - `media.combine` with `"language":"auto"` also asks the speech worker's `detect_language` (Whisper turbo) for the
   language of up to 5 windows of 30 s spread over the cleaned result, sums their probabilities and gives an empty voice
   (`voice_id`) the winner, so a voice made from files is in the language spoken in them, not the reading language.

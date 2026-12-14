@@ -83,7 +83,8 @@ bunların GPU'ları PyTorch tarafından desteklenmiyor, dolayısıyla her şey i
   | ZONOS3-Mini | 3,0 GB | 3,1 GB |
   | dots.tts | 7,2 GB | 6,4 GB |
   | HolosTTS (Ukraynaca) | 1,2 GB (GTX 1650'de 1,9 GB) | 2,1 GB |
-  | Whisper (Düzenleme, ses kontrolleri) | 2,4 GB (çeviriyle 4,8 GB) | 2,2 GB; işlemcide 5,1 GB |
+  | Whisper (Düzenleme, ses kontrolleri) | 2,4 GB | 2,2 GB; işlemcide 5,1 GB |
+  | Çeviri (Düzenleme) | 5,6 GB; küçük modelle 1,8 GB | 5,2 GB; işlemcide 2,0 GB |
   | Müzik kaldırma | 1,2 GB | 1,4 GB |
   | Ses eğitimi | 5,8 GB (kartın belleği daha azsa daha küçük batch'ler) | 2,6 GB |
   | Ses eşleştirme (RVC) | 1,9 GB | 2,1 GB |
@@ -110,8 +111,7 @@ bunların GPU'ları PyTorch tarafından desteklenmiyor, dolayısıyla her şey i
   olduğunu belirtin.
 - **Yalnızca ticari olmayan kullanım.** Uygulamanın konuşurken kullandığı OmniVoice model ağırlıkları
   [CC BY-NC 4.0](../../THIRD_PARTY_NOTICES.md#omnivoice-code-apache-20-model-weights-cc-by-nc-40) lisanslıdır (eğitim
-  verileri nedeniyle); Düzenleme'nin kullandığı NLLB-200 çeviri modelleri de öyle. Bu nedenle bu proje kişisel, ticari
-  olmayan kullanım içindir.
+  verileri nedeniyle). Bu nedenle bu proje kişisel, ticari olmayan kullanım içindir.
 - **Yerel yasalarınıza uyun.** Biyometrik veriler, ses hakları, deepfake'ler ve sentetik medyayla ilgili kurallar
   ülkeden ülkeye ve eyaletten eyalete değişir. Uygulamayı nasıl kullanacağınıza yalnızca siz karar verirsiniz ve bu
   kurallara uymaktan siz sorumlusunuz.

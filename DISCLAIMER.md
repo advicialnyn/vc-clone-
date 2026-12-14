@@ -59,8 +59,7 @@ Every file of generated speech the app makes carries an inaudible watermark (Res
 ## 4. Non-commercial use only
 
 - The app speaks with the OmniVoice model weights, licensed **CC BY-NC 4.0** (non-commercial, attribution), and uses
-  other models with their own terms, among them the NLLB-200 translation model (CC BY-NC 4.0) and the Higgs Audio 2
-  audio tokenizer inside OmniVoice (Boson Higgs Audio 2 Community License, with an acceptable-use policy). The app is
+  other models with their own terms, among them the Higgs Audio 2 audio tokenizer inside OmniVoice (Boson Higgs Audio 2 Community License, with an acceptable-use policy). The app is
   therefore provided for **personal, non-commercial use**. Do not sell speech made with it, do not offer it as a
   service, and do not use it in a product.
 - Those licences have more conditions than this summary; read them. The full list is in

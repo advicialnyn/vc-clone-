@@ -83,7 +83,8 @@ wypróbował.
   | ZONOS3-Mini | 3,0 GB | 3,1 GB |
   | dots.tts | 7,2 GB | 6,4 GB |
   | HolosTTS (ukraiński) | 1,2 GB (1,9 GB na GTX 1650) | 2,1 GB |
-  | Whisper (Montaż, sprawdzanie głosu) | 2,4 GB (4,8 GB z tłumaczeniem) | 2,2 GB; 5,1 GB na procesorze |
+  | Whisper (Montaż, sprawdzanie głosu) | 2,4 GB | 2,2 GB; 5,1 GB na procesorze |
+  | Tłumaczenie (Montaż) | 5,6 GB; 1,8 GB z mniejszym modelem | 5,2 GB; 2,0 GB na procesorze |
   | Usuwanie muzyki | 1,2 GB | 1,4 GB |
   | Trening głosu | 5,8 GB (mniejsze partie, gdy karta ma mniej pamięci) | 2,6 GB |
   | Dopasowanie głosu (RVC) | 1,9 GB | 2,1 GB |
@@ -110,8 +111,7 @@ wypróbował.
   oczekuje tego prawo lub zwykła przyzwoitość.
 - **Tylko do użytku niekomercyjnego.** Wagi modelu OmniVoice, którym mówi aplikacja, są udostępnione na licencji
   [CC BY-NC 4.0](../../THIRD_PARTY_NOTICES.md#omnivoice-code-apache-20-model-weights-cc-by-nc-40) (ze względu na dane
-  treningowe), podobnie jak modele tłumaczeniowe NLLB-200 używane przez Montaż. Dlatego ten projekt jest przeznaczony
-  do osobistego, niekomercyjnego użytku.
+  treningowe). Dlatego ten projekt jest przeznaczony do osobistego, niekomercyjnego użytku.
 - **Przestrzegaj lokalnego prawa.** Przepisy dotyczące danych biometrycznych, praw do głosu, deepfake'ów i mediów
   syntetycznych różnią się w zależności od kraju i stanu. Tylko ty decydujesz, jak używasz aplikacji, i to ty
   odpowiadasz za przestrzeganie tych przepisów.

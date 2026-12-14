@@ -15,6 +15,9 @@
   OGG ve AIFF dışındaki her şeyi reddediyordu. Kurulum artık kendi kopyasını yükler, kopyası olmayan uygulama da
   kurulumun yeniden çalıştırılmasını ister. Bir dosya reddedildiğinde bilgisayarınızda çalışan biçimler belirtilir
   ([#360](https://github.com/tarpetos/mimvox/issues/360)).
+* **Düzenleme'de daha iyi çeviri:** Çevir ve seslendir artık NLLB-200 yerine Hy-MT3 (Apache-2.0) kullanıyor. Neredeyse
+  hiç cümle atlamıyor ve çoğu dilde daha doğru. Bir sonraki güncelleme onu indirir (1,4 GB, daha iyi çeviriyle 5,1 GB
+  daha) ve eski modelleri siler. Boşnakça, Hırvatça olarak çevrilir.
 
 ## 0.11.1
 

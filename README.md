@@ -83,7 +83,8 @@ PyTorch, so everything would run on the processor, and nobody has tried them.
   | ZONOS3-Mini | 3.0 GB | 3.1 GB |
   | dots.tts | 7.2 GB | 6.4 GB |
   | HolosTTS (Ukrainian) | 1.2 GB (1.9 GB on a GTX 1650) | 2.1 GB |
-  | Whisper (Edit, voice checks) | 2.4 GB (4.8 GB with translation) | 2.2 GB; 5.1 GB on the processor |
+  | Whisper (Edit, voice checks) | 2.4 GB | 2.2 GB; 5.1 GB on the processor |
+  | Translation (Edit) | 5.6 GB; 1.8 GB with the smaller model | 5.2 GB; 2.0 GB on the processor |
   | Music removal | 1.2 GB | 1.4 GB |
   | Voice training | 5.8 GB (smaller batches when the card has less) | 2.6 GB |
   | Voice matching (RVC) | 1.9 GB | 2.1 GB |
@@ -109,8 +110,7 @@ PyTorch, so everything would run on the processor, and nobody has tried them.
   speech, say that it is synthetic where the law or common decency expects it.
 - **Non-commercial use only.** The OmniVoice model weights the app speaks with are licensed
   [CC BY-NC 4.0](THIRD_PARTY_NOTICES.md#omnivoice-code-apache-20-model-weights-cc-by-nc-40) (because of their training
-  data), and so are the NLLB-200 translation models used by Edit. This project is therefore for personal,
-  non-commercial use.
+  data). This project is therefore for personal, non-commercial use.
 - **Follow your local law.** Rules on biometric data, voice rights, deepfakes and synthetic media differ by country and
   state. You alone decide how you use the app and you are responsible for complying with them.
 - **Not legal advice.** The full text is in [DISCLAIMER.md](DISCLAIMER.md). Third-party licences are listed in

@@ -1,4 +1,4 @@
-"""Client of the speech worker (Whisper, NLLB-200, Hybrid Demucs, Inworld Voice Isolator); its requests run one at a
+"""Client of the speech worker (Whisper, Hybrid Demucs, Inworld Voice Isolator); its requests run one at a
 time in a queue."""
 
 from __future__ import annotations
@@ -18,7 +18,6 @@ log = logging.getLogger("mimvox.speech")
 
 WORKER = Path(__file__).absolute().parent / "speech_worker.py"
 ASR_MODEL = "turbo"
-TRANSLATE_BEAMS = 5  # measured: 4 -> 5 costs about 5 % more time
 START_TIMEOUT_S = 120.0
 OP_TIMEOUT_S = 900.0
 SEPARATOR_FILE = Path("demucs") / "hdemucs_high_trained.pt"
@@ -141,28 +140,6 @@ class SpeechWorker:
         if allow_cuda is not None:
             params["allow_cuda"] = bool(allow_cuda) and self.allow_cuda
         return await self.request("detect_language", params)
-
-    async def translate(
-        self,
-        texts: list[str],
-        src: str,
-        progress: Progress | None,
-        tgt: str = "eng_Latn",
-        translator: str | None = None,
-        gaps: list[float] | None = None,
-    ) -> dict[str, Any]:
-        """With ``gaps`` (seconds of silence between text i and i+1) the segments of one sentence are translated
-        together and the translation is cut back into them."""
-        params: dict[str, Any] = {
-            "texts": texts,
-            "src": src,
-            "tgt": tgt,
-            "num_beams": TRANSLATE_BEAMS,
-            "translator": translator,
-        }
-        if gaps is not None:
-            params.update(join=True, gaps=gaps)
-        return await self.request("translate", params, progress)
 
     async def separate_vocals(
         self,

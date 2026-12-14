@@ -198,7 +198,7 @@ pub struct Hello {
     pub models: Models,
     #[serde(default)]
     pub languages: Vec<SpeechLanguage>,
-    /// Best first (`"nllb-1.3b"`, `"nllb-600m"`).
+    /// Best first (`"hy-mt3-7b"`, `"hy-mt3-1.8b"`).
     #[serde(default)]
     pub translators: Vec<String>,
     #[serde(default)]

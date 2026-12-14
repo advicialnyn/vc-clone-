@@ -267,7 +267,7 @@ pub struct RedubState {
     pub to: String,
     translate: bool,
     review_first: bool,
-    /// NLLB-200 600M instead of 1.3B.
+    /// Hy-MT3 1.8B instead of 7B.
     faster_translation: bool,
     /// Per kind: audio `[0]`, video `[1]`; `None` until the user changes it.
     keep_timing: [Option<bool>; 2],
@@ -1036,8 +1036,8 @@ fn output_block(s: &AppState, p: Palette, key: &str) -> El {
         )
 }
 
-const TRANSLATOR_BETTER: &str = "nllb-1.3b";
-const TRANSLATOR_FASTER: &str = "nllb-600m";
+const TRANSLATOR_BETTER: &str = "hy-mt3-7b";
+const TRANSLATOR_FASTER: &str = "hy-mt3-1.8b";
 
 fn translator_choice(s: &AppState) -> bool {
     let has = |t: &str| s.shell.translators.iter().any(|x| x == t);
@@ -1735,7 +1735,8 @@ pub fn settle(s: &mut AppState) -> bool {
                 s.redub.to = l.to_ascii_lowercase();
             }
             if let Some(t) = super::onboarding::setting("redub_translator") {
-                s.redub.faster_translation = t.as_str() == Some(TRANSLATOR_FASTER);
+                // "nllb-600m": the faster choice as 0.11 and older saved it.
+                s.redub.faster_translation = matches!(t.as_str(), Some(TRANSLATOR_FASTER | "nllb-600m"));
             }
             s.redub.keep_timing = parse_timing_pref(super::onboarding::setting("redub_timing"));
             if let Some(o) = super::onboarding::setting("redub_output") {

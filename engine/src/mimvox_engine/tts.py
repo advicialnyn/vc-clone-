@@ -680,7 +680,7 @@ async def _generate(
             index_rate = native.index_rate
         if watermark.needed(backend.name, zs is not None or worker is not None):
             watermark.warm()
-        await speech.yield_gpu()  # Whisper / NLLB (if warm) leave the GPU to the speech model and RVC
+        await speech.yield_gpu()  # Whisper (if warm) leaves the GPU to the speech model and RVC
         log.info(
             "job %s: %s (accent %s%s), %d segment(s), RVC index %s pitch %+d: %s",
             job,

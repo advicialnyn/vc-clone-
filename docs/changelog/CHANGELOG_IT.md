@@ -16,6 +16,9 @@
   tutto tranne WAV, FLAC, OGG e AIFF. La configurazione ora installa una propria copia, e un'app che non ce l'ha chiede
   di eseguire di nuovo la configurazione. Quando un file viene rifiutato, il messaggio elenca i formati che funzionano
   sul tuo computer ([#360](https://github.com/tarpetos/mimvox/issues/360)).
+* **Traduzione migliore in Modifica:** Traduci e doppia usa ora Hy-MT3 (Apache-2.0) al posto di NLLB-200. Non salta
+  quasi mai una frase ed è più preciso nella maggior parte delle lingue. Il prossimo aggiornamento lo scarica (1,4 GB,
+  più 5,1 GB con la traduzione migliore) ed elimina i vecchi modelli. Il bosniaco viene tradotto come croato.
 
 ## 0.11.1
 

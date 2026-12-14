@@ -10,9 +10,8 @@ the upstream Hugging Face and crates.io pages, checked 2026-11-11). Where someth
 
 **Summary of what limits you:** the OmniVoice model weights (CC BY-NC 4.0, because of their training data) are the
 reason this project is for **personal, non-commercial use only**; its audio tokenizer adds the Boson Higgs Audio 2
-Community License (attribution below). The NLLB-200 weights (600M and 1.3B) are CC BY-NC 4.0 too, and the Hybrid
-Demucs weights state no licence but come from non-commercial training data (below). The rest is permissive (MIT,
-Apache-2.0, BSD).
+Community License (attribution below). The Hybrid Demucs weights state no licence but come from non-commercial training
+data (below). The rest is permissive (MIT, Apache-2.0, BSD).
 
 ## Speech models and engine
 
@@ -39,16 +38,14 @@ Apache-2.0, BSD).
   used unmodified as a library for number spelling), gradio (Apache-2.0, a dependency of the package, not used), and
   others (**verify** with `pip-licenses` in the installed environment).
 
-### Whisper and NLLB-200 (Redub, reference transcripts)
+### Whisper and Hy-MT3 (Redub, reference transcripts)
 
 - **OpenAI Whisper** (`openai-whisper` package and the `large-v3-turbo` checkpoint): MIT. Used for Redub transcription
   and once per reference clip to cut it at sentence boundaries for OmniVoice.
-- **NLLB-200 distilled 600M** (`facebook/nllb-200-distilled-600M`, Meta): **CC BY-NC 4.0** (model card). Used for Redub
-  translation. Non-commercial only.
-- **NLLB-200 distilled 1.3B** (`facebook/nllb-200-distilled-1.3B`, Meta): **CC BY-NC 4.0** (model card and the licence
-  field of the Hugging Face repo, checked 2026-11-12). The optional "better translation" model of Redub, downloaded by
-  setup (by default only with an NVIDIA GPU). Setup stores the weights in half precision (fp16 safetensors) on your
-  computer; this changes only the number format, and the project does not redistribute them. Non-commercial only.
+- **Hy-MT3 1.8B and 7B** (Tencent; `tencent/Hy-MT3-1.8B-GGUF` and `tencent/Hy-MT3-7B-GGUF`, the Q4_K_M files):
+  **Apache-2.0** (the `LICENSE.txt` of the repositories, checked 2026-12-13). Used for Redub translation, run by
+  llama.cpp (below). Setup downloads them into `<data>/runtime/models/hy-mt3` at pinned revisions (checked by SHA-256);
+  the 7B is the optional "better translation" component.
 - **fastText language identification** (`lid.176.ftz`, Meta, <https://fasttext.cc/docs/en/language-identification.html>):
   **CC BY-SA 3.0**. Downloaded by setup into `<runtime>/models/lid`, unmodified; Design uses it to warn when the text
   is in another language than the one picked. Paper: A. Joulin, E. Grave, P. Bojanowski, T. Mikolov, *Bag of Tricks for
@@ -181,7 +178,7 @@ of it is part of this repository or of the app's installers.
   (its record on Zenodo; part of it is CC BY-NC-SA 4.0). Treat the weights as **non-commercial**, which matches the
   rest of this project (**verify** before any other use).
 
-### Character voices: llama.cpp and Gemma 4 (the optional "Character voices" component)
+### llama.cpp (translation and Character voices) and Gemma 4 (the optional "Character voices" component)
 
 - **llama.cpp** release b12818 (MIT, Copyright (c) 2023-2026 The ggml authors; the `LICENSE` in the archive and in
   <https://github.com/ggml-org/llama.cpp>): the prebuilt `llama-server` from its GitHub release (the CUDA 12 build for

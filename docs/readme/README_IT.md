@@ -83,7 +83,8 @@ loro GPU non sono supportate da PyTorch, quindi tutto girerebbe sul processore, 
   | ZONOS3-Mini | 3,0 GB | 3,1 GB |
   | dots.tts | 7,2 GB | 6,4 GB |
   | HolosTTS (ucraino) | 1,2 GB (1,9 GB su una GTX 1650) | 2,1 GB |
-  | Whisper (Modifica, controlli della voce) | 2,4 GB (4,8 GB con traduzione) | 2,2 GB; 5,1 GB sul processore |
+  | Whisper (Modifica, controlli della voce) | 2,4 GB | 2,2 GB; 5,1 GB sul processore |
+  | Traduzione (Modifica) | 5,6 GB; 1,8 GB con il modello più piccolo | 5,2 GB; 2,0 GB sul processore |
   | Rimozione della musica | 1,2 GB | 1,4 GB |
   | Addestramento della voce | 5,8 GB (batch più piccoli se la scheda ne ha meno) | 2,6 GB |
   | Adattamento della voce (RVC) | 1,9 GB | 2,1 GB |
@@ -111,8 +112,7 @@ loro GPU non sono supportate da PyTorch, quindi tutto girerebbe sul processore, 
   richiedono.
 - **Solo uso non commerciale.** I pesi del modello OmniVoice con cui parla l'app sono distribuiti con licenza
   [CC BY-NC 4.0](../../THIRD_PARTY_NOTICES.md#omnivoice-code-apache-20-model-weights-cc-by-nc-40) (a causa dei loro dati
-  di addestramento), così come i modelli di traduzione NLLB-200 usati da Modifica. Questo progetto è quindi destinato
-  a un uso personale e non commerciale.
+  di addestramento). Questo progetto è quindi destinato a un uso personale e non commerciale.
 - **Rispetta la legge locale.** Le norme su dati biometrici, diritti sulla voce, deepfake e media sintetici variano da
   Paese a Paese e da stato a stato. Sei solo tu a decidere come usare l'app e sei tu il responsabile del loro rispetto.
 - **Non è una consulenza legale.** Il testo completo è in [DISCLAIMER.md](../../DISCLAIMER.md). Le licenze di terze

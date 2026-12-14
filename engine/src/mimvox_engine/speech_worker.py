@@ -1,4 +1,4 @@
-"""Speech worker: Whisper, NLLB-200, Hybrid Demucs and Inworld Voice Isolator. Standalone: imports nothing from
+"""Speech worker: Whisper, Hybrid Demucs and Inworld Voice Isolator. Standalone: imports nothing from
 ``mimvox_engine``.
 
     python -I speech_worker.py --models-root <data>/runtime/models
@@ -12,10 +12,6 @@ Ops (all params optional unless stated):
   detect_language {"audio":"<.npy 16 kHz mono float32>"(required),"windows":[[start_s,end_s],...],"model":"turbo",
                    "allow_cuda":true}
               -> {"device","windows":[{"start","end","probs":{"<code>":p}}]} (each window's 5 likeliest languages)
-  translate   {"texts":[...](required),"src":"ukr_Cyrl"(required),"tgt":"eng_Latn","allow_cuda":true,"num_beams":4,
-               "translator":null|"nllb-1.3b"|"nllb-600m","join":false,"gaps":[s],"glossary":true}
-              -> {"texts":[...],"device","untranslated":[i],"translator","model","joined":[[i]],"elapsed_s",
-                  "peak_vram_gb"}
   separate_vocals {"audio":"<.npy 44.1 kHz float32, mono (n,) or (channels, n)>"(required),"out":"<.npy to write>"
                    (required),"background_out":null|"<.npy>","allow_cuda":true}
                                                                                -> {"device","seconds","channels",
@@ -25,9 +21,9 @@ Ops (all params optional unless stated):
               -> {"device","mode","seconds","elapsed_s"}
                    ("out" holds "audio" without its background noise, mono, at the same rate and length)
   release_gpu / unload                                                         -> {"free_gb"}
-  status                                                                       -> {"asr","mt","sep","translators",
-                                                                                   "rss_gb","peak_rss_gb","free_gb"}
-Progress replies: {"id":N,"progress":{"stage":"load_model|transcribe|detect_language|translate|separate","pct":0-100}}.
+  status                                                                       -> {"asr","sep","denoise","rss_gb",
+                                                                                   "peak_rss_gb","free_gb"}
+Progress replies: {"id":N,"progress":{"stage":"load_model|transcribe|detect_language|separate","pct":0-100}}.
 Events: {"event":"ready"}, {"event":"unloaded","reason":"idle"} (models dropped after UNLOAD_S idle),
 {"event":"exit","reason":"idle"} (the process exits after EXIT_S idle).
 """
@@ -37,7 +33,6 @@ import contextlib
 import gc
 import importlib.util
 import os
-import re
 import sys
 import time
 import types
@@ -66,11 +61,6 @@ args = ap.parse_args()
 
 UNLOAD_S = float(os.environ.get("MIMVOX_SPEECH_UNLOAD_S", "180"))
 EXIT_S = float(os.environ.get("MIMVOX_SPEECH_EXIT_S", "600"))
-# NLLB-200 translators, best first. The 1.3B runs on the GPU only while the 600M is there to fall back to (on a CPU it
-# is about 3x slower, with 2x the RAM).
-MT_MODELS = {"nllb-1.3b": ("nllb-200-distilled-1.3B",), "nllb-600m": ("nllb-200-distilled-600M",)}
-MT_FILES = ("config.json", "sentencepiece.bpe.model", "tokenizer_config.json")
-GLOSSARY_DIR = HERE / "glossary"
 WHISPER_DIR = Path(args.models_root) / "whisper"
 # torchaudio's HDEMUCS_HIGH_MUSDB_PLUS weights: setup downloads them, never fetched from here.
 SEP_PATH = Path(args.models_root) / "demucs" / "hdemucs_high_trained.pt"
@@ -84,11 +74,6 @@ DENOISE_FILE = "denoiser.safetensors"
 # The offline model's default 8 s pieces peaked at 6.4 GB VRAM (7.3 GB RAM on a CPU); 2 s pieces at 1.8 GB (2.5 GB),
 # as fast and the same to the ear.
 DENOISE_CHUNK_S = 2.0
-SPLIT_OVER_CHARS = 160  # NLLB drops content of long inputs
-MERGE_MIN_CHARS = 50
-JOIN_MAX_TEXTS = 4
-JOIN_MAX_CHARS = 320
-JOIN_MAX_GAP_S = 2.5
 LANG_TOP = 5
 
 Cancelled = kit.Cancelled
@@ -186,7 +171,6 @@ class Slot:
 
 
 ASR = [None]
-MT = [None]
 SEP = [None]
 DENOISE = [None]
 _half_broken = [False]  # the fp16 Whisper loader failed once: use the stock loader from then on
@@ -202,9 +186,8 @@ def unload(which):
 
 
 def unload_all(reason=""):
-    had = any(slot[0] is not None for slot in (ASR, MT, SEP, DENOISE))
+    had = any(slot[0] is not None for slot in (ASR, SEP, DENOISE))
     unload(ASR)
-    unload(MT)
     unload(SEP)
     unload(DENOISE)
     collect()
@@ -302,7 +285,7 @@ def ensure_asr(name, allow_cuda):
                 return whisper.load_model(name, device=dev, download_root=WHISPER_DIR), False
         return whisper.load_model(name, device="cpu", download_root=WHISPER_DIR), False
 
-    (model, half), device = place(load, allow_cuda, MT, SEP)
+    (model, half), device = place(load, allow_cuda, SEP)
     collect()
     log(
         f"whisper {name} loaded on {device}{' (fp16 weights)' if half else ''} in {time.time() - t0:.1f}s; "
@@ -429,331 +412,6 @@ def op_detect_language(req):
     return {"device": slot.device, "windows": windows}
 
 
-def _transformers_major():
-    import transformers
-
-    try:
-        return int(transformers.__version__.split(".")[0])
-    except ValueError:
-        return 4
-
-
-def mt_folder(name):
-    return Path(args.models_root) / MT_MODELS[name][0]
-
-
-def mt_installed(name):
-    folder = mt_folder(name)
-    return all((folder / n).is_file() for n in MT_FILES) and any(
-        (folder / n).is_file() for n in ("model.safetensors", "pytorch_model.bin")
-    )
-
-
-def mt_candidates(want):
-    if want not in (None, "", *MT_MODELS):
-        raise OpError("bad_request", f"unknown translator {want!r} (one of {', '.join(MT_MODELS)})")
-    order = list(MT_MODELS)
-    if want:
-        order.remove(want)
-        order.insert(0, want)
-    have = [n for n in order if mt_installed(n)]
-    if not have:
-        log(f"no translation model in {mt_folder('nllb-600m')}")
-        raise OpError(
-            "model_missing",
-            "The translation model is not installed. Install Translation in Settings > Modules.",
-            reason="translation_missing",
-        )
-    return have
-
-
-def ensure_mt(want, allow_cuda, force_cpu=False):
-    """The 1.3B falls back to the 600M when it does not fit in the free VRAM; the last one installed runs anywhere."""
-    torch = _torch()
-    have = mt_candidates(want)
-    gpu = bool(allow_cuda) and not force_cpu and kit.accel(torch) is not None
-    slot = MT[0]
-    if (
-        slot is not None
-        and not (force_cpu and slot.device in kit.GPUS)
-        and (slot.key == have[0] or (not gpu and slot.key == "nllb-600m" and "nllb-600m" in have))
-    ):
-        return slot
-    unload(MT)
-    from transformers import AutoModelForSeq2SeqLM, AutoTokenizer
-
-    progress("translate", 0)
-    t0 = time.time()
-
-    def loader(folder, tok):
-        def load(dev):
-            kw = {"local_files_only": True, "low_cpu_mem_usage": True}
-            kw["dtype" if _transformers_major() >= 5 else "torch_dtype"] = (
-                torch.float16 if dev in kit.GPUS else torch.float32
-            )
-            return AutoModelForSeq2SeqLM.from_pretrained(folder, **kw).to(dev).eval()
-
-        return load
-
-    model = None
-    for k, name in enumerate(have):
-        folder = mt_folder(name)
-        tok = AutoTokenizer.from_pretrained(folder, local_files_only=True)
-        anywhere = name != "nllb-1.3b" or k == len(have) - 1
-        model, device = place(loader(folder, tok), gpu, ASR, SEP, cpu=anywhere)
-        if model is not None:
-            break
-    collect()
-    log(f"{MT_MODELS[name][0]} loaded on {device} in {time.time() - t0:.1f}s; {free_vram_gb():.1f} GB VRAM free")
-    MT[0] = Slot(name, model, device, aux=tok)
-    return MT[0]
-
-
-_SENT = re.compile(r"(?<=[.!?…])\s+")
-_SENT_END = re.compile(r"[.!?…。！？؟।]['\"»”’)\]]*$")
-_CUT_STRONG = set(".!?…。！？;；")
-_CUT_WEAK = set(",:，、：—–-)»”\"'")
-# Thai, Lao, Tibetan, Myanmar, Khmer, Chinese, Japanese: no spaces between words.
-_NO_SPACES = re.compile("[\u0e00-\u0fff\u1000-\u109f\u1780-\u17ff\u2e80-\u9fff\uf900-\ufaff]")
-
-
-def _clean(text):
-    return re.sub(r"\s+", " ", str(text)).strip()
-
-
-def split_pieces(text):
-    text = _clean(text)
-    if len(text) <= SPLIT_OVER_CHARS:
-        return [text]
-    out, buf = [], ""
-    for sent in _SENT.split(text):
-        buf = f"{buf} {sent}".strip()
-        if len(buf) >= MERGE_MIN_CHARS:
-            out.append(buf)
-            buf = ""
-    if buf:
-        if out and len(buf) < 20:
-            out[-1] = f"{out[-1]} {buf}"
-        else:
-            out.append(buf)
-    return out or [text]
-
-
-def join_groups(texts, gaps=None):
-    """Indices of consecutive texts that form one sentence; ``gaps[i]`` is the silence in seconds after text i."""
-    clean = [_clean(t) for t in texts]
-    groups, cur, size = [], [], 0
-    for i, t in enumerate(clean):
-        cur.append(i)
-        size += len(t)
-        nxt = clean[i + 1] if i + 1 < len(clean) else ""
-        try:
-            gap = float(gaps[i]) if gaps is not None and i < len(gaps) else 0.0
-        except (TypeError, ValueError):
-            gap = 0.0
-        if (
-            not t
-            or not nxt
-            or _SENT_END.search(t)
-            or len(cur) >= JOIN_MAX_TEXTS
-            or size + 1 + len(nxt) > JOIN_MAX_CHARS
-            or gap >= JOIN_MAX_GAP_S
-        ):
-            groups.append(cur)
-            cur, size = [], 0
-    if cur:
-        groups.append(cur)
-    return groups
-
-
-def split_translation(text, weights):
-    """``text`` cut into parts whose lengths follow ``weights``, at punctuation or word boundaries; None when it has
-    too few words."""
-    text = _clean(text)
-    k = len(weights)
-    if k == 1:
-        return [text] if text else None
-    if " " in text:
-        cands = [m.end() for m in re.finditer(r" ", text)]
-    elif _NO_SPACES.search(text):
-        cands = list(range(1, len(text)))
-    else:
-        return None
-    if len(cands) < k - 1:
-        return None
-    total = float(sum(max(w, 1) for w in weights))
-    length = float(len(text))
-    cuts, acc, lo = [], 0.0, 0
-    for j in range(k - 1):
-        acc += max(weights[j], 1)
-        ideal = length * acc / total
-        best = None
-        for ci in range(lo, len(cands) - (k - 2 - j)):
-            pos = cands[ci]
-            word = text[:pos].rstrip().rsplit(" ", 1)[-1]
-            score = abs(pos - ideal) / length
-            if word[-1:] in _CUT_STRONG:
-                score -= 0.15
-            elif word[-1:] in _CUT_WEAK:
-                score -= 0.10
-            elif word.isalpha() and len(word) <= 3:
-                score += 0.20
-            if best is None or score < best[0]:
-                best = (score, ci)
-        cuts.append(cands[best[1]])
-        lo = best[1] + 1
-    parts = [text[a:b].strip() for a, b in zip([0, *cuts], [*cuts, len(text)])]
-    return parts if all(parts) else None
-
-
-_GLOSSARIES = {}
-
-
-def glossary(src):
-    """``glossary/<src>.json``: ``{"replace": [[regex, text], ...]}``, applied in order, case-insensitive."""
-    if src not in _GLOSSARIES:
-        rules = []
-        path = GLOSSARY_DIR / f"{src}.json"
-        if path.is_file():
-            import json
-
-            try:
-                with path.open(encoding="utf-8") as fh:
-                    rules = [(re.compile(p, re.IGNORECASE), r) for p, r in json.load(fh).get("replace", [])]
-            except (OSError, ValueError, re.error) as exc:
-                log(f"glossary {path} not used: {exc}")
-                rules = []
-        _GLOSSARIES[src] = rules
-    return _GLOSSARIES[src]
-
-
-def apply_glossary(text, rules):
-    for pat, rep in rules:
-        text = pat.sub(lambda m, rep=rep: _keep_case(m.group(0), m.expand(rep)), text)
-    return text
-
-
-def _keep_case(found, rep):
-    return rep[:1].upper() + rep[1:] if found[:1].isupper() and rep[:1].islower() else rep
-
-
-def _translate_batch(slot, batch, src, bos, beams):
-    torch = _torch()
-    tok, model = slot.aux, slot.obj
-    tok.src_lang = src
-    enc = tok(batch, return_tensors="pt", padding=True, truncation=True, max_length=400).to(slot.device)
-    n_in = int(enc["input_ids"].shape[1])
-    with torch.inference_mode():
-        gen = model.generate(
-            **enc, forced_bos_token_id=bos, num_beams=beams, do_sample=False, max_new_tokens=min(400, 2 * n_in + 16)
-        )
-    return [t.strip() for t in tok.batch_decode(gen, skip_special_tokens=True)]
-
-
-def _translate_all(slot, pieces, src, tgt, beams):
-    bos = slot.aux.convert_tokens_to_ids(tgt)
-    if bos is None or bos == slot.aux.unk_token_id:
-        raise OpError("bad_request", f"unknown target language code {tgt!r}")
-    order = sorted(range(len(pieces)), key=lambda i: len(pieces[i]))
-    size = 8 if slot.device in kit.GPUS else 4
-    result = [""] * len(pieces)
-    done = 0
-    k = 0
-    while k < len(order):
-        check_cancel()
-        idx = order[k : k + size]
-        try:
-            outs = _translate_batch(slot, [pieces[i] for i in idx], src, bos, beams)
-        except _torch().OutOfMemoryError:
-            if size == 1:
-                raise
-            collect()
-            size = max(1, size // 2)
-            continue
-        for i, t in zip(idx, outs):
-            result[i] = t
-        k += len(idx)
-        done += len(idx)
-        progress("translate", 100.0 * done / len(order))
-    return result
-
-
-def _translate_texts(slot, texts, src, tgt, beams, rules):
-    owners, pieces = [], []
-    for i, t in enumerate(texts):
-        for p in split_pieces(apply_glossary(_clean(t), rules)):
-            if p:
-                owners.append(i)
-                pieces.append(p)
-    out = _translate_all(slot, pieces, src, tgt, beams) if pieces else []
-    joined = [[] for _ in texts]
-    for o, t in zip(owners, out):
-        if t:
-            joined[o].append(t)
-    return [" ".join(parts).strip() for parts in joined]
-
-
-def op_translate(req):
-    torch = _torch()
-    texts = [str(t) for t in req["texts"]]
-    src, tgt = req["src"], req.get("tgt", "eng_Latn")
-    beams = int(req.get("num_beams", 4))
-    allow = req.get("allow_cuda", True)
-    rules = glossary(src) if req.get("glossary", True) else []
-    groups = join_groups(texts, req.get("gaps")) if req.get("join", False) else [[i] for i in range(len(texts))]
-    units = [" ".join(_clean(texts[i]) for i in g) for g in groups]
-    force_cpu = False
-    for attempt in (1, 2):
-        slot = ensure_mt(req.get("translator"), allow, force_cpu)
-        progress("translate", 0)
-        if slot.device in kit.GPUS:
-            kit.accel(torch).reset_peak_memory_stats()
-        t1 = time.time()
-        try:
-            out = _translate_texts(slot, units, src, tgt, beams, rules)
-            result = [""] * len(texts)
-            alone = []
-            for g, unit in zip(groups, out):
-                parts = split_translation(unit, [len(_clean(texts[i])) for i in g]) if len(g) > 1 else [unit]
-                if parts is None:
-                    alone.extend(g)
-                    continue
-                for i, part in zip(g, parts):
-                    result[i] = part
-            if alone:
-                for i, t in zip(alone, _translate_texts(slot, [texts[i] for i in alone], src, tgt, beams, rules)):
-                    result[i] = t
-            break
-        except torch.OutOfMemoryError:
-            if attempt == 2:
-                raise
-            log("out of VRAM while translating: retrying on the CPU")
-            unload(MT)
-            force_cpu = True
-    elapsed = time.time() - t1
-    peak = kit.accel(torch).max_memory_allocated() / 2**30 if slot.device in kit.GPUS else 0.0
-    joined = [g for g in groups if len(g) > 1 and not set(g) & set(alone)]
-    log(
-        f"{slot.key} translated {len(texts)} text(s) as {len(groups)} unit(s) on {slot.device} in {elapsed:.1f}s"
-        + (f" (peak {peak:.2f} GB VRAM)" if peak else "")
-    )
-    untranslated = []
-    for i, t in enumerate(result):
-        if not t and texts[i].strip():
-            untranslated.append(i)
-            result[i] = _clean(texts[i])  # never drop a segment: keep the source text
-    return {
-        "texts": result,
-        "device": slot.device,
-        "untranslated": untranslated,
-        "translator": slot.key,
-        "model": MT_MODELS[slot.key][0],
-        "joined": joined,
-        "elapsed_s": round(elapsed, 2),
-        "peak_vram_gb": round(peak, 2),
-    }
-
-
 def ensure_sep(allow_cuda, force_cpu=False):
     slot = SEP[0]
     if slot is not None and (not force_cpu or slot.device == "cpu"):
@@ -777,7 +435,7 @@ def ensure_sep(allow_cuda, force_cpu=False):
     model = hdemucs_high(sources=list(SEP_SOURCES))
     model.load_state_dict(state)
     del state
-    model, device = place(lambda dev: model.to(dev).eval(), allow_cuda and not force_cpu, ASR, MT)
+    model, device = place(lambda dev: model.to(dev).eval(), allow_cuda and not force_cpu, ASR)
     collect()
     log(f"hdemucs_high loaded on {device} in {time.time() - t0:.1f}s; {free_vram_gb():.1f} GB VRAM free")
     progress("load_model", 100)
@@ -944,7 +602,7 @@ def ensure_denoise(gpu):
             raise OpError("no_vram", "the voice isolator does not run on MPS", reason="no_vram") from exc
     else:
         # No room: the engine frees the other workers' models and asks again, else uses DPDFNet2.
-        model, device = place(load, True, ASR, MT, SEP, cpu=False)
+        model, device = place(load, True, ASR, SEP, cpu=False)
         if model is None:
             raise _torch().OutOfMemoryError("no room on the graphics card for the voice isolator")
     collect()
@@ -987,8 +645,6 @@ def op_status(_req):
     cur, peak = rss_gb()
     return {
         "asr": None if ASR[0] is None else {"model": ASR[0].key, "device": ASR[0].device, "half": ASR[0].half},
-        "mt": None if MT[0] is None else {"translator": MT[0].key, "device": MT[0].device},
-        "translators": [n for n in MT_MODELS if mt_installed(n)],
         "sep": None if SEP[0] is None else {"device": SEP[0].device},
         "denoise": None if DENOISE[0] is None else {"device": DENOISE[0].device},
         "rss_gb": round(cur, 2),
@@ -1006,7 +662,6 @@ OPS = {
     "load_asr": op_load_asr,
     "transcribe": op_transcribe,
     "detect_language": op_detect_language,
-    "translate": op_translate,
     "separate_vocals": op_separate_vocals,
     "denoise": op_denoise,
     "status": op_status,

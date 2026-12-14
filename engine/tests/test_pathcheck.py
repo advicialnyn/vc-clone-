@@ -157,15 +157,15 @@ def test_deleting_a_result_never_follows_a_link_out_of_the_outputs(tmp_path):
 
 
 def test_a_library_folder_with_the_list_separator_is_refused(tmp_path, monkeypatch):
-    from mimvox_engine import cast
+    from mimvox_engine import llama
 
     key = "PATH" if sys.platform == "win32" else "DYLD_LIBRARY_PATH" if sys.platform == "darwin" else "LD_LIBRARY_PATH"
     monkeypatch.setenv(key, "kept")
-    monkeypatch.setattr(cast, "_library_dirs", lambda: [str(tmp_path)])
-    assert cast._env()[key] == f"{tmp_path}{os.pathsep}kept"
-    monkeypatch.setattr(cast, "_library_dirs", lambda: [str(tmp_path / f"a{os.pathsep}b")])
+    monkeypatch.setattr(llama, "_library_dirs", lambda: [str(tmp_path)])
+    assert llama._env()[key] == f"{tmp_path}{os.pathsep}kept"
+    monkeypatch.setattr(llama, "_library_dirs", lambda: [str(tmp_path / f"a{os.pathsep}b")])
     with pytest.raises(EngineError) as stopped:
-        cast._env()
+        llama._env()
     assert stopped.value.reason == pathcheck.LISTED
 
 

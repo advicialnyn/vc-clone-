@@ -15,6 +15,10 @@
   refusait tout sauf WAV, FLAC, OGG et AIFF. L'installation ajoute maintenant sa propre copie, et une application qui
   n'en a pas demande de relancer l'installation. Quand un fichier est refusé, le message cite les formats qui
   fonctionnent sur votre ordinateur ([#360](https://github.com/tarpetos/mimvox/issues/360)).
+* **Meilleure traduction dans le Montage :** « Traduire et doubler » utilise maintenant Hy-MT3 (Apache-2.0) au lieu de
+  NLLB-200. Il n'oublie presque jamais une phrase et il est plus précis dans la plupart des langues. La prochaine mise à
+  jour le télécharge (1,4 Go, plus 5,1 Go avec la meilleure traduction) et supprime les anciens modèles. Le bosnien est
+  traduit en croate.
 
 ## 0.11.1
 

@@ -15,6 +15,9 @@
   rechazaba todo salvo WAV, FLAC, OGG y AIFF. La instalación pone ahora su propia copia, y una aplicación que no la
   tiene pide ejecutar la instalación de nuevo. Al rechazar un archivo se indican los formatos que funcionan en tu
   ordenador ([#360](https://github.com/tarpetos/mimvox/issues/360)).
+* **Mejor traducción en Editar:** Traducir y doblar usa ahora Hy-MT3 (Apache-2.0) en lugar de NLLB-200. Casi nunca se
+  salta una frase y es más preciso en la mayoría de los idiomas. La próxima actualización lo descarga (1,4 GB, más 5,1
+  GB con la traducción mejorada) y borra los modelos antiguos. El bosnio se traduce como croata.
 
 ## 0.11.1
 

@@ -25,6 +25,7 @@ from .. import (
     results,
     rvc,
     speech,
+    translator,
     tts,
     videoexport,
     voices,
@@ -136,8 +137,8 @@ def target_language(value: Any, key: str) -> str:
     if not isinstance(value, str) or not _LANG.match(langs.norm(value)):
         raise EngineError("bad_request", f"'{key}' must be a language code such as \"en\"")
     code = langs.norm(value)
-    if langs.nllb_code(code) is None or backends.for_language(code) is None:
-        ok = ", ".join(sorted(c for c in backends.languages() if langs.nllb_code(c)))
+    if langs.translated(code) is None or backends.for_language(code) is None:
+        ok = ", ".join(sorted(c for c in backends.languages() if langs.translated(c)))
         raise EngineError("bad_request", f"'{key}': cannot translate to {code!r} (targets: {ok})")
     return code
 
@@ -156,8 +157,8 @@ def _translator(params: dict[str, Any]) -> str | None:
     tr = params.get("translator")
     if tr in (None, ""):
         return None
-    if tr not in langs.TRANSLATORS:
-        raise EngineError("bad_request", f"'translator' must be one of {', '.join(langs.TRANSLATORS)}")
+    if tr not in translator.MODELS:
+        raise EngineError("bad_request", f"'translator' must be one of {', '.join(translator.MODELS)}")
     return str(tr)
 
 
@@ -165,18 +166,8 @@ def _check_speech_ready(data: config.DataDir, translate: bool) -> None:
     _models_not_loading()
     if importlib.util.find_spec("whisper") is None:
         raise EngineError("not_ready", t("redub.whisper_missing"), "openai-whisper is not installed")
-    if translate:
-        models = data.root / "runtime" / "models"
-        if not langs.installed_translators(models):
-            folder = models / langs.NLLB_DIR_NAME
-            raise EngineError("not_ready", t("redub.translation_missing", scripts="setup.sh / setup.cmd"), str(folder))
-        for mod in ("transformers", "sentencepiece"):
-            if importlib.util.find_spec(mod) is None:
-                raise EngineError(
-                    "not_ready",
-                    t("redub.translation_part_missing"),
-                    f"'{mod}' is not installed in the engine environment (translation)",
-                )
+    if translate and not translator.installed(data.root):
+        raise EngineError("not_ready", t("redub.translation_missing", scripts="setup.sh / setup.cmd"))
 
 
 @method("redub.prepare")
@@ -244,7 +235,7 @@ async def redub_transcribe(ctx: Context, params: dict[str, Any]) -> dict[str, An
     path = await aio.run_io(_path, params)
     lang = _language(params, "language")
     translate_to = _translate_to(params)
-    translator = _translator(params)
+    want = _translator(params)
     if translate_to and lang == translate_to:
         translate_to = None
     data = config.data_dir(ctx)
@@ -261,7 +252,7 @@ async def redub_transcribe(ctx: Context, params: dict[str, Any]) -> dict[str, An
         workdir = data.tmp / job
         try:
             result = await transcribe.run(
-                path, lang, translate_to, workdir, emit, speech.get(ctx.runtime, data.root), translator
+                ctx, path, lang, translate_to, workdir, emit, speech.get(ctx.runtime, data.root), want
             )
         finally:
             await aio.run_io(pathcheck.remove_tree, workdir, ignore_errors=True)
@@ -569,7 +560,7 @@ async def redub_dub(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
     review = params.get("review", False)
     if not isinstance(review, bool):
         raise EngineError("bad_request", "'review' must be true or false")
-    translator = _translator(params)
+    want = _translator(params)
     voice = await aio.run_io(_Voice, ctx, data, params)
     out_fmt = await aio.run_io(media.output_format, params)
     out = await aio.run_io(video.options, params, path)
@@ -605,7 +596,7 @@ async def redub_dub(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
         workdir = data.tmp / job
         await aio.run_io(workdir.mkdir, parents=True, exist_ok=True)
         try:
-            res = await transcribe.run(path, lang, target, workdir, emit, sp, translator)
+            res = await transcribe.run(ctx, path, lang, target, workdir, emit, sp, want)
             segs = res["segments"]
             if not segs:
                 raise EngineError("bad_request", t("redub.no_speech"))

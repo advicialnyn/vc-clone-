@@ -54,29 +54,6 @@ VIDEO_AUDIO_SR = 48000  # the video's audio track is written at the video standa
 FALLBACK_CONTAINER = "mkv"  # a video in another container (ts, flv, ...) is written as Matroska
 _FASTSTART = {"mp4", "m4v", "mov"}
 
-# NLLB codes whose first three letters are not the ISO 639-2 code that containers use for the audio language.
-_ISO639_2 = {
-    "arb": "ara",
-    "pes": "fas",
-    "zsm": "msa",
-    "swh": "swa",
-    "khk": "mon",
-    "azj": "aze",
-    "lvs": "lav",
-    "npi": "nep",
-    "uzn": "uzb",
-    "als": "sqi",
-    "plt": "mlg",
-    "pbt": "pus",
-    "ydd": "yid",
-    "gaz": "orm",
-    "quy": "que",
-    "ory": "ori",
-    "yue": "zho",
-    "nob": "nor",
-    "est": "est",
-}
-
 
 def file_key(path: str | Path) -> str:
     """(path, mtime, size): the preview and the stems are cached by it."""
@@ -86,11 +63,7 @@ def file_key(path: str | Path) -> str:
 
 def language_tag(code: str | None) -> str | None:
     """``en`` -> ``eng``, or None."""
-    nllb = langs.nllb_code(code) if code else None
-    if not nllb:
-        return None
-    three = nllb.split("_")[0]
-    return _ISO639_2.get(three, three)
+    return langs.ISO639_2.get(langs.norm(code))
 
 
 @dataclass

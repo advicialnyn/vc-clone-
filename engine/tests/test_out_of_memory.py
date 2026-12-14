@@ -6,7 +6,7 @@ import sys
 from types import SimpleNamespace
 
 import pytest
-from mimvox_engine import cast, memguard, registry, training, worker_kit, workerproc
+from mimvox_engine import cast, llama, memguard, registry, training, worker_kit, workerproc
 from mimvox_engine.backends import SynthParams, omnivoice
 from mimvox_engine.training import handlers
 from mimvox_engine.workerproc import WorkerClient, WorkerError
@@ -245,8 +245,8 @@ def test_no_systemd_run_leaves_the_engine_as_it_is(monkeypatch):
 
 def test_the_language_model_short_of_graphics_memory_is_recognised():
     line = "common_init_: failed to create context with model 'gemma-4-12b-it-Q4_K_M.gguf'"
-    assert cast.NO_ROOM.search(line)
-    assert not cast.NO_ROOM.search("main: server is listening on http://127.0.0.1:8080")
+    assert llama.NO_ROOM.search(line)
+    assert not llama.NO_ROOM.search("main: server is listening on http://127.0.0.1:8080")
 
 
 def test_training_short_of_graphics_memory_says_so(monkeypatch):
@@ -473,7 +473,7 @@ def test_windows_counts_only_the_worker_the_watcher_stopped(monkeypatch):
 
 
 def test_the_language_model_log_loses_its_colour_codes():
-    assert cast._plain(b"\x1b[0;31mllama_model_load: error loading model\x1b[0m\r\n") == (
+    assert llama._plain(b"\x1b[0;31mllama_model_load: error loading model\x1b[0m\r\n") == (
         "llama_model_load: error loading model"
     )
 
@@ -490,10 +490,10 @@ def _server_that_runs_out(monkeypatch, tmp_path, card_gb):
         return []
 
     monkeypatch.setattr(workerproc, "stop_idle", stop_idle)
-    server = cast.Server(tmp_path / "llama-server", model)
+    server = llama.Server(tmp_path / "llama-server", model, 2048)
 
     async def start_once():
-        raise cast.LlmError("the language model stopped while loading (failed to allocate CUDA0 buffer)", "no_vram")
+        raise llama.LlmError("the language model stopped while loading (failed to allocate CUDA0 buffer)", "no_vram")
 
     monkeypatch.setattr(server, "_start_once", start_once)
     return server, stopped
@@ -501,25 +501,25 @@ def _server_that_runs_out(monkeypatch, tmp_path, card_gb):
 
 def test_a_language_model_larger_than_the_card_says_it_never_fits(monkeypatch, tmp_path):
     server, stopped = _server_that_runs_out(monkeypatch, tmp_path, card_gb=2000 / 2**30)
-    with pytest.raises(cast.LlmError) as info:
+    with pytest.raises(llama.LlmError) as info:
         asyncio.run(server.start())
     assert info.value.code == "too_large" and not stopped
 
 
 def test_a_language_model_that_fits_the_card_asks_to_close_programs(monkeypatch, tmp_path):
     server, stopped = _server_that_runs_out(monkeypatch, tmp_path, card_gb=4.0)
-    with pytest.raises(cast.LlmError) as info:
+    with pytest.raises(llama.LlmError) as info:
         asyncio.run(server.start())
     assert info.value.code == "no_vram" and stopped == [None]
 
 
 def test_finding_the_speakers_with_a_model_larger_than_the_card(monkeypatch, tmp_path):
     class TooLarge:
-        def __init__(self, binary, model):
+        def __init__(self, binary, model, ctx):
             self.model = model
 
         async def start(self):
-            raise cast.LlmError("failed to allocate", "too_large")
+            raise llama.LlmError("failed to allocate", "too_large")
 
         async def stop(self):
             pass

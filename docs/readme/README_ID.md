@@ -83,7 +83,8 @@ GPU-nya tidak didukung oleh PyTorch, sehingga semuanya akan berjalan di prosesor
   | ZONOS3-Mini | 3,0 GB | 3,1 GB |
   | dots.tts | 7,2 GB | 6,4 GB |
   | HolosTTS (bahasa Ukraina) | 1,2 GB (1,9 GB di GTX 1650) | 2,1 GB |
-  | Whisper (Sunting, pemeriksaan suara) | 2,4 GB (4,8 GB dengan terjemahan) | 2,2 GB; 5,1 GB di prosesor |
+  | Whisper (Sunting, pemeriksaan suara) | 2,4 GB | 2,2 GB; 5,1 GB di prosesor |
+  | Terjemahan (Sunting) | 5,6 GB; 1,8 GB dengan model yang lebih kecil | 5,2 GB; 2,0 GB di prosesor |
   | Penghapusan musik | 1,2 GB | 1,4 GB |
   | Pelatihan suara | 5,8 GB (batch lebih kecil jika memori kartu lebih sedikit) | 2,6 GB |
   | Pencocokan suara (RVC) | 1,9 GB | 2,1 GB |
@@ -111,8 +112,7 @@ GPU-nya tidak didukung oleh PyTorch, sehingga semuanya akan berjalan di prosesor
   atau kepatutan umum mengharapkannya.
 - **Hanya untuk penggunaan nonkomersial.** Bobot model OmniVoice yang dipakai aplikasi untuk berbicara berlisensi
   [CC BY-NC 4.0](../../THIRD_PARTY_NOTICES.md#omnivoice-code-apache-20-model-weights-cc-by-nc-40) (karena data
-  pelatihannya), begitu pula model terjemahan NLLB-200 yang digunakan oleh Sunting. Karena itu, proyek ini
-  ditujukan untuk penggunaan pribadi dan nonkomersial.
+  pelatihannya). Karena itu, proyek ini ditujukan untuk penggunaan pribadi dan nonkomersial.
 - **Patuhi hukum setempat.** Aturan tentang data biometrik, hak atas suara, deepfake, dan media sintetis berbeda di
   tiap negara dan negara bagian. Hanya Anda yang memutuskan cara menggunakan aplikasi ini, dan Anda bertanggung jawab
   untuk mematuhi aturan tersebut.
