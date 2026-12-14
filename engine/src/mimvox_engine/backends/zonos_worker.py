@@ -86,7 +86,7 @@ def speak(model, text, lang, prompt, req):
         ).waveform.numpy()
 
     sr = model.config.sampling_rate
-    if len(text.split()) > 2:
+    if not common.is_short(text, lang):
         return take(), sr
     # The model learned from sentences: after a word or two it pauses and babbles on. Whisper heard 42 % of such takes
     # right, and 88 % of the middle ones of three cut at that pause.

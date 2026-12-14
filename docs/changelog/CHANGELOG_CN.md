@@ -2,13 +2,15 @@
 
 ## Unreleased
 
-* **新增两个声音克隆模型:** ZONOS3-Mini（3.7 GB，43 种语言）与 OmniVoice 一样快，并支持 `[whisper]`、`[shout]`、`[sad]`、`[happy]` 和 `[angry]`。dots.tts（6.6 GB，43 种语言）慢约 2 倍。两者都可以在显卡和处理器上运行。在**设置** > **模块**中安装。
+* **新增两个声音克隆模型:** ZONOS3-Mini（3.7 GB，43 种语言）与 OmniVoice 一样快，并支持 `[whisper]`、`[shout]`、`[sad]`、`[happy]` 和 `[angry]`。dots.tts（6.6 GB，52 种语言）慢约 2 倍。两者都可以在显卡和处理器上运行。在**设置** > **模块**中安装。
 * **Docker 中的 Mimvox:** 镜像 `ghcr.io/tarpetos/mimvox` 无需窗口即可运行本地 API 和 MCP 服务器，可使用 NVIDIA 显卡或处理器，模型保存在卷中。
 * **标签页立即切换:** 在“声音”、“朗读”、“编辑”和“设计”之间切换时不再使用淡入淡出效果，该效果在 4K 屏幕上缓慢且卡顿。
 * **删除时不再跳动:** 删除声音或“设计”中的录音后，列表其余部分会平滑移动到位，列表中的下一个声音成为当前使用的声音。录音的播放按钮增加了轮廓线。
 * **在 Mac 上可以打开 MP3、MP4 等格式:** 此前 Mimvox 在 Mac 上找不到 ffmpeg（包括 Homebrew 安装的），只接受 WAV、FLAC、OGG 和 AIFF。现在安装程序会安装自带的 ffmpeg，缺少它的应用会提示重新运行安装。文件被拒绝时，会列出在您的电脑上可用的格式（[#360](https://github.com/tarpetos/mimvox/issues/360)）。
 * **“编辑”中的翻译更好:** “翻译并配音”改用 Hy-MT3（Apache-2.0），不再使用 NLLB-200。它几乎不会漏掉句子，在大多数语言中也更准确。下次更新会下载它（1.4 GB，如果装有“更好的翻译”则另加 5.1 GB）并删除旧模型。波斯尼亚语会译成克罗地亚语。
-* **新增两种语言:** Mimvox 可用 OmniVoice 或 ZONOS3-Mini 说古吉拉特语和奥里亚语，并提供用这两种语言录制声音的朗读文本。
+* **新增两种语言:** Mimvox 可用 OmniVoice、ZONOS3-Mini 或 dots.tts 说古吉拉特语和奥里亚语，并提供用这两种语言录制声音的朗读文本。
+* **不用 OmniVoice 也能说所有语言:** VoxCPM2、Chatterbox、ZONOS3-Mini 和 dots.tts 合起来支持全部 69 种语言。[各模型说各种语言的清晰度](https://github.com/tarpetos/mimvox/blob/master/docs/voice-benchmark.md)。
+* **Chatterbox 会把句子说完:** 此前它会截断较长的中文、日语和韩语句子。
 
 ## 0.11.1
 

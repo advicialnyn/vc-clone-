@@ -3,7 +3,7 @@
 ## Unreleased
 
 * **Zwei weitere Modelle zum Stimmklonen:** ZONOS3-Mini (3,7 GB, 43 Sprachen) ist so schnell wie OmniVoice und befolgt
-  `[whisper]`, `[shout]`, `[sad]`, `[happy]` und `[angry]`. dots.tts (6,6 GB, 43 Sprachen) ist etwa 2-mal langsamer.
+  `[whisper]`, `[shout]`, `[sad]`, `[happy]` und `[angry]`. dots.tts (6,6 GB, 52 Sprachen) ist etwa 2-mal langsamer.
   Beide laufen auf der Grafikkarte und auf dem Prozessor. Installiert werden sie unter **Einstellungen** > **Module**.
 * **Mimvox in Docker:** das Image `ghcr.io/tarpetos/mimvox` führt die lokale API und den MCP-Server ohne Fenster aus,
   auf einer NVIDIA-Karte oder dem Prozessor, mit den Modellen in einem Volume.
@@ -19,8 +19,11 @@
   NLLB-200. Es lässt fast nie einen Satz aus und ist in den meisten Sprachen genauer. Das nächste Update lädt es
   herunter (1,4 GB, mit „Bessere Übersetzung“ weitere 5,1 GB) und löscht die alten Modelle. Bosnisch wird als Kroatisch
   übersetzt.
-* **Zwei neue Sprachen:** Mimvox spricht Gujarati und Odia, mit OmniVoice oder ZONOS3-Mini, und bringt Lesetexte für
-  Stimmaufnahmen in beiden mit.
+* **Zwei neue Sprachen:** Mimvox spricht Gujarati und Odia, mit OmniVoice, ZONOS3-Mini oder dots.tts, und bringt
+  Lesetexte für Stimmaufnahmen in beiden mit.
+* **Alle Sprachen auch ohne OmniVoice:** VoxCPM2, Chatterbox, ZONOS3-Mini und dots.tts sprechen zusammen alle 69
+  Sprachen. [Wie deutlich jedes Modell jede Sprache spricht](https://github.com/tarpetos/mimvox/blob/master/docs/voice-benchmark.md).
+* **Chatterbox spricht Sätze zu Ende:** Längere Sätze auf Chinesisch, Japanisch und Koreanisch brachen ab.
 
 ## 0.11.1
 

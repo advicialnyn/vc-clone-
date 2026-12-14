@@ -33,6 +33,14 @@ def load_by_path(name, path):
 kit = load_by_path("mimvox_worker_kit", HERE.parent / "worker_kit.py")
 
 
+NO_SPACES = {"ja", "km", "lo", "my", "th", "yue", "zh"}
+
+
+def is_short(text, lang):
+    """A word or two."""
+    return len(text) <= 8 if lang in NO_SPACES else len(text.split()) <= 2
+
+
 def parse_args():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model-dir", required=True)

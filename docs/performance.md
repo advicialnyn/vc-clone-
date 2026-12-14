@@ -28,6 +28,8 @@ shapes, `Gemm` and `ConvDirectNaive`; the timing always chose `Gemm`, and so doe
 
 ## Multilingual speech (OmniVoice)
 
+How clearly each voice-cloning model speaks each of the 69 languages: [voice-benchmark.md](voice-benchmark.md).
+
 ### How the model was chosen
 
 Candidates that speak Ukrainian and clone a voice zero-shot (checked November 2026): **OmniVoice** (k2-fsa, 0.6B,

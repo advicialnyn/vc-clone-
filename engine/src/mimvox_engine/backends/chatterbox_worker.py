@@ -110,7 +110,8 @@ def speak(model, text, lang, prompt, req):
         model.prepare_conditionals(prompt["wav"], exaggeration=exaggeration)
         _conds["key"] = key
     # A slow reading of the text with some room: on a word or two it otherwise ran on for up to 10 s of babble.
-    cap = min(1000, int(SPEECH_TOKENS_PER_S * (0.12 * len(text) + 0.8)))
+    letter = 0.3 if lang in {"ja", "ko", "zh"} else 0.12
+    cap = min(1000, int(SPEECH_TOKENS_PER_S * (letter * len(text) + 0.8)))
     model.t3.inference = _inference(model, cap)
     try:
         wav = model.generate(text, language_id=lang, exaggeration=exaggeration)

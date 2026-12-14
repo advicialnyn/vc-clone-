@@ -85,7 +85,7 @@ installed by the app itself on the first start, in its window; there is no scrip
    | VoxCPM2 | 6.0 GB | Voice cloning in 30 languages, closest to your voice in other languages |
    | Chatterbox | 4.3 GB | Voice cloning in 23 languages, very close to your voice in English |
    | ZONOS3-Mini | 3.7 GB | Voice cloning in 43 languages, as fast as OmniVoice; can whisper, shout and sound sad, happy or angry |
-   | dots.tts | 6.6 GB | Voice cloning in 43 languages, about 2 times slower than OmniVoice |
+   | dots.tts | 6.6 GB | Voice cloning in 52 languages, about 2 times slower than OmniVoice |
    | Voice training | 12 GB | Voice > Train; voice match for trained voices; Edit's Convert voice (Applio/RVC) |
    | Translation | 1.7 GB | Edit's Translate & dub (Hy-MT3 1.8B) |
    | Better translation | 5.2 GB | fewer mistranslations (Hy-MT3 7B); installed only with an NVIDIA, AMD or Intel GPU |
@@ -827,7 +827,7 @@ typed is still there after a restart.
 | Control | What it does |
 | --- | --- |
 | **Language** | The language the text is written in. Any of the about 60 languages; the common ones are listed first and you can search. It defaults to the language the voice was recorded in, and the choice is remembered per voice. |
-| **Model** | Shown when two or more voice-cloning models are installed (**Settings** > **Modules**). **Auto** is the first installed model that speaks the language (OmniVoice, then VoxCPM2, Chatterbox, ZONOS3-Mini and dots.tts; for Hebrew, Khmer, Lao and Burmese VoxCPM2 comes first, as it speaks them more clearly); VoxCPM2 often stays closer to your voice in another language and Chatterbox in English, but they take longer (VoxCPM2 about 7 times, Chatterbox about 3 times). ZONOS3-Mini is as fast as OmniVoice, dots.tts about 2 times slower. With any of these four the first sentence waits 10-20 s while the model loads. With a model picked, the language list shows only its languages. Book and Edit (Translate & dub, Re-speak) use the same choice; in Edit a model that does not speak the language falls back to Auto. |
+| **Model** | Shown when two or more voice-cloning models are installed (**Settings** > **Modules**). **Auto** is the first installed model that speaks the language (OmniVoice, then VoxCPM2, Chatterbox, ZONOS3-Mini and dots.tts; for Hebrew, Khmer, Lao and Burmese VoxCPM2 comes first, as it speaks them more clearly: see [voice-benchmark.md](voice-benchmark.md)); VoxCPM2 often stays closer to your voice in another language and Chatterbox in English, but they take longer (VoxCPM2 about 7 times, Chatterbox about 3 times). ZONOS3-Mini is as fast as OmniVoice, dots.tts about 2 times slower. With any of these four the first sentence waits 10-20 s while the model loads. With a model picked, the language list shows only its languages. Book and Edit (Translate & dub, Re-speak) use the same choice; in Edit a model that does not speak the language falls back to Auto. |
 | **Speed** | 0.8x (*Slower*) to 1.3x (*Faster*), default 1.00x. Relative to the pace of the reference clip. |
 | **Expressiveness** | *Steady* to *Lively*, default 0.80. Lower is flatter and steadier, higher varies phrasing and pauses more. |
 | **Voice match** | *Natural* to *Closest to me*, default 1.00. How strongly the trained timbre model pulls the sound towards your recordings. Applies only to a trained voice. In a language the voice was not recorded in it is capped at 0.3 so the words stay clear. |

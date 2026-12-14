@@ -3,7 +3,7 @@
 ## Unreleased
 
 * **İki yeni ses klonlama modeli:** ZONOS3-Mini (3,7 GB, 43 dil) OmniVoice kadar hızlıdır ve `[whisper]`, `[shout]`,
-  `[sad]`, `[happy]` ile `[angry]` işaretlerine uyar. dots.tts (6,6 GB, 43 dil) yaklaşık 2 kat daha yavaştır. İkisi de
+  `[sad]`, `[happy]` ile `[angry]` işaretlerine uyar. dots.tts (6,6 GB, 52 dil) yaklaşık 2 kat daha yavaştır. İkisi de
   ekran kartında ve işlemcide çalışır. **Ayarlar** > **Modüller** bölümünden kurabilirsiniz.
 * **Docker'da Mimvox:** `ghcr.io/tarpetos/mimvox` imajı yerel API'yi ve MCP sunucusunu penceresiz çalıştırır; NVIDIA
   kartta veya işlemcide çalışır, modeller bir birimde durur.
@@ -18,8 +18,11 @@
 * **Düzenleme'de daha iyi çeviri:** Çevir ve seslendir artık NLLB-200 yerine Hy-MT3 (Apache-2.0) kullanıyor. Neredeyse
   hiç cümle atlamıyor ve çoğu dilde daha doğru. Bir sonraki güncelleme onu indirir (1,4 GB, daha iyi çeviriyle 5,1 GB
   daha) ve eski modelleri siler. Boşnakça, Hırvatça olarak çevrilir.
-* **İki yeni dil:** Mimvox, OmniVoice veya ZONOS3-Mini ile Guceratça ve Oriya dili konuşuyor; bu dillerde ses kaydetmek
-  için okuma metinleri de var.
+* **İki yeni dil:** Mimvox, OmniVoice, ZONOS3-Mini veya dots.tts ile Guceratça ve Oriya dili konuşuyor; bu dillerde ses
+  kaydetmek için okuma metinleri de var.
+* **OmniVoice olmadan da tüm diller:** VoxCPM2, Chatterbox, ZONOS3-Mini ve dots.tts birlikte 69 dilin tamamını
+  konuşuyor. [Her modelin her dili ne kadar net konuştuğu](https://github.com/tarpetos/mimvox/blob/master/docs/voice-benchmark.md).
+* **Chatterbox cümleleri tamamlıyor:** Çince, Japonca ve Korece uzun cümleler yarıda kesiliyordu.
 
 ## 0.11.1
 

@@ -238,11 +238,11 @@ class Decoder:
     # ---- one take --------------------------------------------------------------------------------------------------
 
     @torch.no_grad()
-    def voice(self, audio):
+    def voice(self, audio, quiet=True):
         """What the model keeps of a recording [1, samples]: its speaker and its sound, in whole patches."""
         model, size = self.model, self.frames * self.model.hop_size
         # The model says the last patch again. Silence there, not a word, keeps the first sound of the new text.
-        audio = F.pad(audio, (0, -audio.shape[1] % size + size))
+        audio = F.pad(audio, (0, -audio.shape[1] % size + size * quiet))
         speaker = model.xvector_extractor(audio[None])
         sound = model._get_vocoder_inference().extract_latents(audio[None].to(self.device))
         return speaker.to(self.device, self.dtype), sound

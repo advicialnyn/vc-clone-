@@ -19,7 +19,6 @@ args = common.parse_args()
 # dots_tts.data.pipelines.tts_pipeline.DEFAULT_TRAIN_TEMPLATE, up to the sound.
 TEXT, SOUND = "[文本]", "[文本对应语音]"
 PATCHES_PER_S = 6.25
-NO_SPACES = {"ja", "km", "lo", "my", "th", "yue", "zh"}
 _voice = {"key": None, "value": None}
 _state = {"decoder": None}
 
@@ -67,6 +66,13 @@ def _read(model, wav):
     return high_quality_resample(torch.from_numpy(x.mean(axis=1))[None], sr, model.config.vocoder.sample_rate)
 
 
+def _take(decoder, ids, most, least):
+    quiet, plain = _voice["value"]
+    sound = decoder.speak(ids, quiet, most)
+    # After one recording in four it took the silence for the end of the speech and said nothing.
+    return sound if len(sound) > least else decoder.speak(ids, plain, most)
+
+
 def speak(model, text, lang, prompt, req):
     import torch
 
@@ -75,17 +81,20 @@ def speak(model, text, lang, prompt, req):
     decoder = _state["decoder"]
     key = (req["ref"], req.get("start"), req.get("end"), Path(req["ref"]).stat().st_mtime_ns)
     if _voice["key"] != key:
-        _voice["key"], _voice["value"] = key, decoder.voice(_read(model, prompt["wav"]))
+        audio = _read(model, prompt["wav"])
+        _voice["key"], _voice["value"] = key, (decoder.voice(audio), decoder.voice(audio, quiet=False))
     said = f"[{lang.upper()}]{prompt['text'].strip()}\n{text}"
     parts = (TEXT, said, SOUND)
     ids = [i for part in parts for i in model.tokenizer.encode(part, add_special_tokens=False)]
     ids.append(model.audio_gen_start_id)
     most = int(PATCHES_PER_S * (2.5 + 0.2 * len(text)))
+    sr = model.config.vocoder.sample_rate
     ids = torch.tensor(ids, device=decoder.device)
     # On a word or two it sometimes adds a sound: Whisper heard 83 % of such takes right, 91 % of the shortest of three.
-    few = len(text) <= 8 if lang in NO_SPACES else len(text.split()) <= 2
-    takes = [decoder.speak(ids, _voice["value"], most) for _ in range(3 if few else 1)]
-    return min(takes, key=len).numpy(), model.config.vocoder.sample_rate
+    takes = [
+        _take(decoder, ids, most, sr * max(0.4, len(text) / 30)) for _ in range(3 if common.is_short(text, lang) else 1)
+    ]
+    return min(takes, key=len).numpy(), sr
 
 
 common.run("dots", INP, OUT, args, load, speak, release=lambda: (_state.update(decoder=None), _voice.update(key=None)))

@@ -3,7 +3,7 @@
 ## Unreleased
 
 * **Dua model kloning suara lagi:** ZONOS3-Mini (3,7 GB, 43 bahasa) secepat OmniVoice dan mengikuti `[whisper]`,
-  `[shout]`, `[sad]`, `[happy]`, dan `[angry]`. dots.tts (6,6 GB, 43 bahasa) sekitar 2 kali lebih lambat. Keduanya
+  `[shout]`, `[sad]`, `[happy]`, dan `[angry]`. dots.tts (6,6 GB, 52 bahasa) sekitar 2 kali lebih lambat. Keduanya
   berjalan di kartu grafis dan di prosesor. Pasang di **Pengaturan** > **Modul**.
 * **Mimvox di Docker:** image `ghcr.io/tarpetos/mimvox` menjalankan API lokal dan server MCP tanpa jendela, di kartu
   NVIDIA atau prosesor, dengan model di dalam volume.
@@ -19,8 +19,12 @@
   Model ini hampir tidak pernah melewatkan kalimat dan lebih akurat di sebagian besar bahasa. Pembaruan berikutnya
   mengunduhnya (1,4 GB, ditambah 5,1 GB dengan terjemahan lebih baik) dan menghapus model lama. Bahasa Bosnia
   diterjemahkan sebagai bahasa Kroasia.
-* **Dua bahasa baru:** Mimvox berbicara dalam bahasa Gujarati dan Odia, dengan OmniVoice atau ZONOS3-Mini, dan punya
-  teks bacaan untuk merekam suara dalam kedua bahasa itu.
+* **Dua bahasa baru:** Mimvox berbicara dalam bahasa Gujarati dan Odia, dengan OmniVoice, ZONOS3-Mini, atau dots.tts,
+  dan punya teks bacaan untuk merekam suara dalam kedua bahasa itu.
+* **Semua bahasa tanpa OmniVoice:** VoxCPM2, Chatterbox, ZONOS3-Mini, dan dots.tts bersama-sama berbicara dalam semua
+  69 bahasa. [Seberapa jelas tiap model dalam tiap bahasa](https://github.com/tarpetos/mimvox/blob/master/docs/voice-benchmark.md).
+* **Chatterbox menyelesaikan kalimatnya:** sebelumnya kalimat panjang dalam bahasa Mandarin, Jepang, dan Korea
+  terpotong.
 
 ## 0.11.1
 

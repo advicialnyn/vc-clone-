@@ -1,4 +1,5 @@
 import importlib.util
+import json
 import sys
 from pathlib import Path
 
@@ -113,6 +114,24 @@ def test_every_language_is_spoken_without_omnivoice():
     from mimvox_engine.backends.omnivoice import OMNIVOICE
 
     assert OMNIVOICE.languages == frozenset().union(*(b.languages for b in clone._ALL))
+
+
+def test_every_language_a_model_speaks_has_a_measured_status():
+    from mimvox_engine.backends.omnivoice import OMNIVOICE
+
+    quality = json.loads((Path(clone.__file__).parent / "voice_quality.json").read_text(encoding="utf-8"))
+    models = {b.name: b for b in (OMNIVOICE, *clone._ALL)}
+    assert set(quality["speed"]) == set(models) and set(quality["languages"]) == set(OMNIVOICE.languages)
+    for lang, by_model in quality["languages"].items():
+        assert set(by_model) == set(models)
+        for name, q in by_model.items():
+            wrong, meaning = q["wrong_letters"], q["meaning_kept"]
+            if wrong is None:
+                assert q["status"] == "not_measured" and lang not in models[name].languages
+            elif wrong <= 5 and meaning >= 90:
+                assert q["status"] == "good"
+            else:
+                assert q["status"] == ("fair" if wrong <= 10 and meaning >= 80 else "weak")
 
 
 def test_every_spoken_language_has_a_name():

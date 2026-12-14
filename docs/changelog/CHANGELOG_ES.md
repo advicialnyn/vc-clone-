@@ -3,7 +3,7 @@
 ## Unreleased
 
 * **Dos modelos más de clonación de voz:** ZONOS3-Mini (3,7 GB, 43 idiomas) es tan rápido como OmniVoice y sigue
-  `[whisper]`, `[shout]`, `[sad]`, `[happy]` y `[angry]`. dots.tts (6,6 GB, 43 idiomas) es unas 2 veces más lento. Los
+  `[whisper]`, `[shout]`, `[sad]`, `[happy]` y `[angry]`. dots.tts (6,6 GB, 52 idiomas) es unas 2 veces más lento. Los
   dos funcionan en la tarjeta gráfica y en el procesador. Se instalan en **Ajustes** > **Módulos**.
 * **Mimvox en Docker:** la imagen `ghcr.io/tarpetos/mimvox` ejecuta la API local y el servidor MCP sin ventana, en una
   tarjeta NVIDIA o en el procesador, con los modelos en un volumen.
@@ -18,8 +18,11 @@
 * **Mejor traducción en Editar:** Traducir y doblar usa ahora Hy-MT3 (Apache-2.0) en lugar de NLLB-200. Casi nunca se
   salta una frase y es más preciso en la mayoría de los idiomas. La próxima actualización lo descarga (1,4 GB, más 5,1
   GB con la traducción mejorada) y borra los modelos antiguos. El bosnio se traduce como croata.
-* **Dos idiomas nuevos:** Mimvox habla guyaratí y oriya, con OmniVoice o ZONOS3-Mini, e incluye textos de lectura para
-  grabar una voz en ellos.
+* **Dos idiomas nuevos:** Mimvox habla guyaratí y oriya, con OmniVoice, ZONOS3-Mini o dots.tts, e incluye textos de
+  lectura para grabar una voz en ellos.
+* **Todos los idiomas sin OmniVoice:** VoxCPM2, Chatterbox, ZONOS3-Mini y dots.tts hablan entre todos los 69 idiomas.
+  [Con qué claridad habla cada modelo cada idioma](https://github.com/tarpetos/mimvox/blob/master/docs/voice-benchmark.md).
+* **Chatterbox termina las frases:** cortaba las frases largas en chino, japonés y coreano.
 
 ## 0.11.1
 
