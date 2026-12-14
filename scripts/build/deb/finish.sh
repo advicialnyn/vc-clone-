@@ -1,6 +1,7 @@
 #!/bin/sh
 # finish.sh FILE.deb [KEY.asc]: adds what cargo-packager cannot: the package source, signed with KEY, and the updater.
 set -eu
+umask 022
 deb=$(realpath "$1")
 here=$(cd "$(dirname "$0")" && pwd)
 key=${2:-$here/mimvox-apt.asc}
