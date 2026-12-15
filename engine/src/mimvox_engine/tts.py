@@ -526,6 +526,8 @@ async def tts_generate(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
         raise EngineError("bad_request", '\'quality\' must be "best" or "fast"')
     lang, backend = speech_language(params)
     requested, native_voice = accent.parse(params), accent.parse_voice(params)
+    if not backend.copies_accent:
+        requested = "own"
     check_backend_ready(backend)
     meta = await aio.run_io(voices.read_meta, data, voice_id)  # not_found
     out_fmt = await aio.run_io(media.output_format, params)
@@ -544,7 +546,7 @@ async def tts_generate(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
     choice = accent.choose(requested, native_voice, lang, has_pth, index_rate, zs_worker is not None)
     zs = zero_shot(ctx, choice, zs_worker, ref, quality)
     # The clip that will speak and its real language (a foreign one carries its accent into `lang`).
-    ref_fields = await aio.run_io(reflang.fields, ref, lang, choice.accent == "native-us")
+    ref_fields = await aio.run_io(reflang.fields, ref, lang, choice.accent == "native-us", backend.copies_accent)
     dropped = marks.dropped(text, backend.marks)
     segs = segment_text(text, backend.count_tokens, supported=backend.marks)
     if not segs:
@@ -760,7 +762,7 @@ async def _generate(
         lines = _timeline([s.text for s in segs], done, spoken)
         saved = await aio.run_io(media.save_result, data, full, au.OUT_SR, "", out_fmt)
         # Read again: the first synthesis from a new clip has just transcribed it (and detected its language).
-        ref_fields = await aio.run_io(reflang.fields, ref, lang, native is not None)
+        ref_fields = await aio.run_io(reflang.fields, ref, lang, native is not None, backend.copies_accent)
         duration_s, elapsed_s = au.duration_s(full), round(time.time() - t_start, 2)
         await aio.run_io(
             results.record,

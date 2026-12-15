@@ -2193,7 +2193,7 @@ fn from_label(code: &str) -> String {
 
 fn foreign_note(s: &AppState, to: &str) -> Option<String> {
     let v = shell::active_voice(s)?;
-    if v.lang() == lang::base(to) {
+    if v.lang() == lang::base(to) || !speak::copies_accent(s, to) {
         return None;
     }
     let (rec, target) = (lang::name(v.lang()), lang::name(to));

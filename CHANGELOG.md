@@ -7,6 +7,9 @@
   itself.
 * **ZONOS3-Mini says short lines once:** a line of 3 to 5 words was often said twice or ended in babble, most of all
   with the native American accent.
+* **Style marks of ZONOS3-Mini work in English:** the native-accent converter erased `[whisper]`, `[shout]`, `[sad]`,
+  `[happy]` and `[angry]`. ZONOS3-Mini takes only the sound of the voice from its clip, so it now speaks without that
+  converter, and the **Accent** choice is not shown for it.
 
 ## 0.12.1
 

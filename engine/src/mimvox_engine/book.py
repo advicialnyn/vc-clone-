@@ -458,13 +458,13 @@ async def _voice(ctx: Context, data: config.DataDir, st: dict[str, Any], voice_i
     worker = rvc.get(ctx.runtime) if use_rvc else None
     if use_rvc and (worker is None or tts.models_status()["rvc"] != "ready"):
         raise EngineError("not_ready", t("book.trained_voice_loading"), reason="loading")
-    requested = st.get("accent") or "own"
+    requested = (st.get("accent") or "own") if backend.copies_accent else "own"
     zs_worker = await aio.run_io(zsvc.get, ctx.runtime, data.root) if requested == "native-us" else None
     choice = accent.choose(
         requested, st.get("native_voice") or "auto", lang, has_pth, voice_match, zs_worker is not None
     )
     zs = tts.zero_shot(ctx, choice, zs_worker, ref, st["quality"])
-    ref_fields = await aio.run_io(reflang.fields, ref, lang, choice.accent == "native-us")
+    ref_fields = await aio.run_io(reflang.fields, ref, lang, choice.accent == "native-us", backend.copies_accent)
     return _Voice(
         backend,
         lang,

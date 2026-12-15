@@ -3,6 +3,7 @@ from pathlib import Path
 
 import pytest
 from mimvox_engine import reflang, textlang
+from mimvox_engine.backends.clone import ZONOS
 from mimvox_engine.dataset import lang
 from mimvox_engine.redub import langs
 
@@ -87,3 +88,13 @@ def test_the_text_language_needs_a_string(monkeypatch):
 
     with pytest.raises(EngineError):
         _ask(monkeypatch, None)
+
+
+def test_a_model_that_takes_only_the_timbre_gets_no_accent_note(tmp_path, monkeypatch):
+    monkeypatch.setattr(reflang, "for_output", lambda ref, lang: (ref, "uk"))
+    clip = tmp_path / "reference.wav"
+    assert "reference_note" in reflang.fields(clip, "en")
+    assert reflang.fields(clip, "en", copies_accent=ZONOS.copies_accent) == {
+        "reference_language": "uk",
+        "reference_foreign": False,
+    }

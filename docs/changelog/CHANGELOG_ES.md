@@ -7,6 +7,9 @@
   que el motor se reinicia solo.
 * **ZONOS3-Mini dice las frases cortas una sola vez:** una frase de 3 a 5 palabras a menudo se repetía o terminaba en un
   balbuceo, sobre todo con el acento estadounidense nativo.
+* **Las marcas de estilo de ZONOS3-Mini funcionan en inglés:** el conversor de acento borraba `[whisper]`, `[shout]`,
+  `[sad]`, `[happy]` y `[angry]`. ZONOS3-Mini toma de la muestra solo el timbre de la voz, así que ahora habla sin ese
+  conversor, y la opción **Acento** no se muestra para este modelo.
 
 ## 0.12.1
 

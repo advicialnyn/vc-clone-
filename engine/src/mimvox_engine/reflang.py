@@ -395,11 +395,11 @@ def note(clip_lang: str, lang: str) -> str:
     return t("reflang.foreign_clip", clip=clip, output=out)
 
 
-def fields(reference: str | Path, lang: str, native: bool = False) -> dict[str, Any]:
+def fields(reference: str | Path, lang: str, native: bool = False, copies_accent: bool = True) -> dict[str, Any]:
     if native:
         return {"reference_language": "en", "reference_foreign": False}
     _clip, clip_lang = for_output(reference, lang)
-    foreign = bool(clip_lang) and clip_lang != (lang or "").lower()
+    foreign = copies_accent and bool(clip_lang) and clip_lang != (lang or "").lower()
     out: dict[str, Any] = {"reference_language": clip_lang, "reference_foreign": foreign}
     if foreign:
         assert clip_lang is not None

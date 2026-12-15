@@ -491,12 +491,15 @@ class _Voice:
         return rvc.index_rate_for(self.index_rate, lang, self.language)
 
     def accent_for(self, lang: str) -> accent.Choice:
+        requested = self.accent if self.backend(lang).copies_accent else "own"
         return accent.choose(
-            self.accent, self.native_voice, lang, self.trained, self.index_rate, self.zs_worker is not None
+            requested, self.native_voice, lang, self.trained, self.index_rate, self.zs_worker is not None
         )
 
     async def ref_fields(self, choice: accent.Choice, lang: str) -> dict[str, Any]:
-        return await aio.run_io(reflang.fields, self.ref, lang, choice.accent == "native-us")
+        return await aio.run_io(
+            reflang.fields, self.ref, lang, choice.accent == "native-us", self.backend(lang).copies_accent
+        )
 
     async def speak_setup(self, choice: accent.Choice, lang: str) -> tuple[dict[str, Any], dict[str, Any]]:
         """(extra ``redub.done`` fields, ``render.respeak`` keyword arguments)."""

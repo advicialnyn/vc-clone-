@@ -7,6 +7,9 @@
   instalação está em andamento e que o mecanismo reinicia sozinho.
 * **O ZONOS3-Mini diz frases curtas uma só vez:** uma frase de 3 a 5 palavras era muitas vezes repetida ou terminava em
   balbucio, principalmente com o sotaque americano nativo.
+* **As marcas de estilo do ZONOS3-Mini funcionam em inglês:** o conversor de sotaque apagava `[whisper]`, `[shout]`,
+  `[sad]`, `[happy]` e `[angry]`. O ZONOS3-Mini tira da amostra só o timbre da voz, então agora fala sem esse conversor,
+  e a opção **Sotaque** não aparece para ele.
 
 ## 0.12.1
 

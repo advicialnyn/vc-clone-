@@ -276,7 +276,8 @@ pub fn set_language(s: &mut AppState, code: &str) {
 /// English output with no English reference clip, so the voice's clip in another language would lend English
 /// its accent.
 pub fn accent_applies(s: &AppState, lang: &str) -> bool {
-    shell::active_voice(s).is_some_and(|v| lang::base(lang) == "en" && !v.has_reference_in("en"))
+    copies_accent(s, lang)
+        && shell::active_voice(s).is_some_and(|v| lang::base(lang) == "en" && !v.has_reference_in("en"))
 }
 
 /// Trained (its RVC model gives the timbre), or the engine has the zero-shot converter (timbre from the clip).
@@ -292,8 +293,7 @@ pub fn accent_param(s: &AppState, lang: &str) -> Option<NativeVoice> {
 
 /// Native when chosen and possible and the voice has no English reference clip (its English output would use it).
 pub fn warm_accent(s: &AppState) -> Option<NativeVoice> {
-    let v = shell::active_voice(s)?;
-    (native_possible(s) && !v.has_reference_in("en") && s.speak.native_accent).then_some(s.speak.native_voice)
+    (accent_applies(s, "en") && native_possible(s) && s.speak.native_accent).then_some(s.speak.native_voice)
 }
 
 pub fn add_reference(s: &mut AppState, code: &str) {
@@ -1148,6 +1148,11 @@ pub fn reads(s: &AppState, code: &str) -> String {
     auto.map_or(model, |m| m.id.clone())
 }
 
+/// ZONOS3-Mini takes only the timbre from the reference clip, and reads every language with its own accent.
+pub fn copies_accent(s: &AppState, code: &str) -> bool {
+    reads(s, code) != "zonos"
+}
+
 /// How clearly `code` sounds in the model that reads it: `good`, `fair` or `weak`.
 pub fn clarity<'a>(s: &'a AppState, code: &str) -> Option<&'a str> {
     if s.speak.exact_stress && holos_offered(s, code) && matches!(model_for(s, code).as_str(), "auto" | "omnivoice") {
@@ -1438,7 +1443,7 @@ fn language_row(s: &AppState, p: Palette) -> El {
         ));
     }
     // HolosTTS takes only the timbre from the reference clip, never its accent: a clip in another language is fine.
-    if let Some(v) = voice.filter(|v| v.lang() != code && !exact_ukrainian(s)) {
+    if let Some(v) = voice.filter(|v| v.lang() != code && !exact_ukrainian(s) && copies_accent(s, &code)) {
         let (rec, target) = (lang::name(v.lang()), lang::name(&code));
         let has_ref = v.references.contains(&code);
         if accent_applies(s, &code) {
@@ -2146,6 +2151,17 @@ mod text_tests {
         assert_eq!(clarity(&s, "he"), Some("fair"));
         assert_eq!(clarity(&s, "uk"), Some("good"));
         assert_eq!(clarity(&s, "eo"), None);
+    }
+
+    #[test]
+    fn zonos_reads_english_without_the_accent_converter() {
+        let mut s = AppState::default();
+        scene_accent_native(&mut s);
+        demo_models(&mut s);
+        s.speak.model = "omnivoice".into();
+        assert!(accent_param(&s, "en").is_some());
+        s.speak.model = "zonos".into();
+        assert!(accent_param(&s, "en").is_none() && !accent_applies(&s, "en"));
     }
 
     #[test]

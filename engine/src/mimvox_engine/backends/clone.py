@@ -36,12 +36,14 @@ class WorkerBackend(TtsBackend):
         transcript: bool,
         designs: bool = False,
         styles: dict[str, str] | None = None,
+        copies_accent: bool = True,
     ) -> None:
         self.name, self.label, self.languages = name, label, languages
         self.required = required
         self.transcript = transcript
         self.designs = designs
         self.styles = styles or {}
+        self.copies_accent = copies_accent
         self.marks = frozenset(marks.SPEEDS) | frozenset(self.styles)
         self._client: WorkerClient | None = None
         self._runtime: dict[str, Any] = {}
@@ -459,6 +461,7 @@ ZONOS = WorkerBackend(
     ("model.safetensors", "modeling_zonos3.py", "config.json"),
     transcript=False,
     styles={mark: mark for mark in ("whisper", "shout", "sad", "happy", "angry")},
+    copies_accent=False,
 )
 DOTS = WorkerBackend(
     "dots",

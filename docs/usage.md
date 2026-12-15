@@ -1035,6 +1035,9 @@ voice was created with another language):
 - **Like my recordings**: your own reference clip speaks, with its accent. The caption names it (*English gets the
   accent of your Ukrainian reference clip*), and **Add an English clip** is right below.
 
+ZONOS3-Mini has no **Accent** choice: it takes only the timbre from the clip and always reads with the accent of the
+language. The converter would also erase its style marks.
+
 When the zero-shot converter is missing, an untrained voice shows the choice but off, with *Run setup to install the
 zero-shot voice converter, or train this voice, ...* and the **Add an English clip** button. Native stays the default
 until you change it; then your choice is remembered and also applies to **Translate & dub** into English and to

@@ -7,6 +7,9 @@
   yeniden başlayacağını söylüyor.
 * **ZONOS3-Mini kısa cümleleri bir kez söylüyor:** 3-5 kelimelik bir cümle, özellikle Amerikan aksanıyla, çoğu zaman iki
   kez söyleniyor veya anlaşılmaz seslerle bitiyordu.
+* **ZONOS3-Mini stil işaretleri İngilizcede çalışıyor:** aksan dönüştürücü `[whisper]`, `[shout]`, `[sad]`, `[happy]` ve
+  `[angry]` işaretlerinin etkisini siliyordu. ZONOS3-Mini kayıttan yalnızca sesin tınısını alır; bu yüzden artık o
+  dönüştürücü olmadan konuşuyor ve onun için **Aksan** seçeneği gösterilmiyor.
 
 ## 0.12.1
 

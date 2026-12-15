@@ -32,6 +32,7 @@ class TtsBackend(abc.ABC):
     label: str = "?"
     languages: frozenset[str] = frozenset()
     designs: bool = False
+    copies_accent: bool = True  # False: the reference clip gives only the timbre
     marks: frozenset[str] = frozenset(marks.SPEEDS)
     ran_short = False  # ran out of memory: Auto tries the other models first until it is named again
 

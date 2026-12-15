@@ -7,6 +7,9 @@
   in corso e che il motore si riavvia da solo.
 * **ZONOS3-Mini dice le frasi brevi una volta sola:** una frase di 3-5 parole veniva spesso ripetuta o finiva in un
   borbottio, soprattutto con l'accento americano nativo.
+* **I segni di stile di ZONOS3-Mini funzionano in inglese:** il convertitore di accento cancellava `[whisper]`,
+  `[shout]`, `[sad]`, `[happy]` e `[angry]`. ZONOS3-Mini prende dal campione solo il timbro della voce, quindi ora parla
+  senza quel convertitore, e la scelta **Accento** non viene mostrata per questo modello.
 
 ## 0.12.1
 
