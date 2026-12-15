@@ -53,6 +53,9 @@
   centradas entre sus separadores.
 * **Lista de libros más clara:** un libro detenido antes de leer nada muestra ahora «aún sin leer» en lugar de «0 s», y
   una línea ya no se corta entre un número y su unidad.
+* **Calidad y velocidad de cada modelo:** el menú Modelo muestra con qué claridad habla cada modelo el idioma elegido
+  (**Buena**, **Regular** o **Floja**) y lo rápido que es, y la lista de idiomas de Hablar y Editar muestra la claridad
+  de cada idioma. Deja el puntero sobre una marca para ver qué significa. Todo sale de nuestras mediciones.
 
 ## 0.11.1
 

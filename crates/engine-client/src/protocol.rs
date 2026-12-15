@@ -2,6 +2,7 @@
 
 #![allow(dead_code)]
 
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 use serde::de::DeserializeOwned;
@@ -183,6 +184,12 @@ pub struct SpeechModel {
     /// The languages `auto` takes it for, among the installed models.
     #[serde(default)]
     pub auto: Vec<String>,
+    /// Language -> `good`, `fair` or `weak`: how clearly it speaks it, by our measurements.
+    #[serde(default)]
+    pub quality: BTreeMap<String, String>,
+    /// Seconds of speech made in one second of work on an RTX 4070; 0 when not measured.
+    #[serde(default)]
+    pub speed: f32,
     /// Makes a new voice from a description (`voices.design`).
     #[serde(default)]
     pub design: bool,

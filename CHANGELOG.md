@@ -53,6 +53,9 @@
   between their separators.
 * **Clearer list of books:** a book stopped before anything was read now says “not read yet” instead of “0 s”, and a
   line no longer ends between a number and its unit.
+* **Quality and speed of every model:** the Model menu shows how clearly each model speaks the chosen language
+  (**Good**, **Fair** or **Weak**) and how fast it is, and the language list in Speak and Edit shows the same for each
+  language. Rest the pointer on a mark for what it means. All of it comes from our measurements.
 
 ## 0.11.1
 

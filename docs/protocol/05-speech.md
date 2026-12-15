@@ -67,6 +67,9 @@ beside OmniVoice, which is optional as well. Each runs in a worker process with 
 
 - **`model`.** `"omnivoice"` is read by HolosTTS too for Ukrainian with `exact_stress`. A book keeps the `model` it
   started with.
+- **Quality and speed.** `hello`'s `speech_models` gives each model's status per language (`quality`: `good`, `fair` or
+  `weak`) and its `speed` (seconds of speech per second of work on an RTX 4070), both from `voice_quality.json`; see
+  [voice-benchmark.md](../voice-benchmark.md).
 - **Languages.** VoxCPM2: ar da de el en es fi fr he hi id it ja km ko lo ms my nl no pl pt ru sv sw th tl tr vi zh.
   Chatterbox: ar da de el en es fi fr he hi it ja ko ms nl no pl pt ru sv sw tr zh. ZONOS3-Mini: ar bg bn cs da de el en
   es fi fr gu he hi hu id it ja ka kn ko ml mr ms nl no or pa pl pt ro ru sk sv ta te th tl tr uk ur vi zh. dots.tts: cs

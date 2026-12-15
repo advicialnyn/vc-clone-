@@ -3925,6 +3925,23 @@
                     "description": "ISO 639-1 code"
                   }
                 },
+                "quality": {
+                  "type": "object",
+                  "description": "How clearly it speaks each language, by our measurements: ISO 639-1 code to status; a language that was not measured is left out",
+                  "additionalProperties": {
+                    "type": "string",
+                    "description": "Status",
+                    "enum": [
+                      "good",
+                      "fair",
+                      "weak"
+                    ]
+                  }
+                },
+                "speed": {
+                  "type": "number",
+                  "description": "Seconds of speech made in one second of work on an RTX 4070; 0 when not measured"
+                },
                 "design": {
                   "type": "boolean",
                   "description": "It makes voices from a description (voices.design)"

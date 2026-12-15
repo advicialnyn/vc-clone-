@@ -55,6 +55,10 @@
   zwischen ihren Trennlinien.
 * **Klarere Bücherliste:** Ein Buch, das vor dem ersten gelesenen Satz stoppte, zeigt jetzt „noch nicht gelesen“ statt
   „0 s“, und eine Zeile endet nicht mehr zwischen Zahl und Einheit.
+* **Qualität und Tempo jedes Modells:** Das Menü „Modell“ zeigt, wie deutlich jedes Modell die gewählte Sprache spricht
+  (**Gut**, **Mittel** oder **Schwach**) und wie schnell es ist. Die Sprachliste in „Sprechen“ und „Bearbeitung“ zeigt
+  die Deutlichkeit für jede Sprache. Was eine Markierung bedeutet, steht im Hinweis, wenn der Mauszeiger darauf ruht.
+  Alle Angaben stammen aus unseren Messungen.
 
 ## 0.11.1
 

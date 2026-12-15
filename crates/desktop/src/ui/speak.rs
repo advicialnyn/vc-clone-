@@ -1148,6 +1148,26 @@ pub fn reads(s: &AppState, code: &str) -> String {
     auto.map_or(model, |m| m.id.clone())
 }
 
+/// How clearly `code` sounds in the model that reads it: `good`, `fair` or `weak`.
+pub fn clarity<'a>(s: &'a AppState, code: &str) -> Option<&'a str> {
+    if s.speak.exact_stress && holos_offered(s, code) && matches!(model_for(s, code).as_str(), "auto" | "omnivoice") {
+        return None;
+    }
+    let id = reads(s, code);
+    s.shell.speech_models.iter().find(|m| m.id == id)?.quality.get(code).map(String::as_str)
+}
+
+/// `of` is the language or the model it stands beside.
+pub fn clarity_badge(p: Palette, of: &str, status: &str) -> Option<El> {
+    let (label, help, tone) = match status {
+        "good" => (t("speak.quality_good"), t("speak.quality_good_help"), Tone::Success),
+        "fair" => (t("speak.quality_fair"), t("speak.quality_fair_help"), Tone::Warning),
+        "weak" => (t("speak.quality_weak"), t("speak.quality_weak_help"), Tone::Danger),
+        _ => return None,
+    };
+    Some(badge(p, &label, tone).key(format!("clarity-{of}")).help(help))
+}
+
 /// Speak's language, or the language Redub speaks (none in Convert voice).
 fn model_language(s: &AppState) -> Option<String> {
     match s.screen {
@@ -1249,6 +1269,13 @@ pub fn model_overlay(s: &AppState, p: Palette) -> Option<El> {
             _ => model_help(&id),
         };
         let label = model_label(s, &id);
+        let model = s.shell.speech_models.iter().find(|m| m.id == id);
+        let clear = model.and_then(|m| m.quality.get(&code)).and_then(|status| clarity_badge(p, &id, status));
+        let speed = model.filter(|m| m.speed > 0.0).map(|m| {
+            badge(p, &format!("{}×", m.speed), Tone::Neutral)
+                .key(format!("speed-{id}"))
+                .help(tf("speak.model_speed_help", &[("x", &m.speed)]))
+        });
         let pick = id.clone();
         list = list.child(
             row()
@@ -1276,7 +1303,14 @@ pub fn model_overlay(s: &AppState, p: Palette) -> Option<El> {
                         .grow(1.0)
                         .min_w(0.0)
                         .gap(1.0)
-                        .child(text(label).font(ty::LABEL).color(p.text).a11y_hidden())
+                        .child(
+                            row()
+                                .gap(6.0)
+                                .center_y()
+                                .child(text(label).font(ty::LABEL).color(p.text).a11y_hidden())
+                                .children(clear)
+                                .children(speed),
+                        )
                         .child(text(help).font(ty::CAPTION).color(p.text_faint).wrap().a11y_hidden()),
                 )
                 .child(el().w(16.0).children(on.then(|| icon_el(&icons::CHECK, 14.0, p.accent)))),
@@ -1778,6 +1812,14 @@ pub fn scene_text_language(s: &mut AppState) {
     s.speak.text_language = Some("uk".into());
 }
 
+fn demo_status(id: &str, lang: &str) -> &'static str {
+    match (id, lang) {
+        ("voxcpm", "he") => "fair",
+        (_, "he") => "weak",
+        _ => "good",
+    }
+}
+
 pub(crate) fn demo_models(s: &mut AppState) {
     use crate::engine::protocol::SpeechModel;
     let model = |id: &str, name: &str, langs: &[&str]| SpeechModel {
@@ -1785,6 +1827,14 @@ pub(crate) fn demo_models(s: &mut AppState) {
         name: name.into(),
         languages: langs.iter().map(|c| (*c).to_owned()).collect(),
         auto: if id == "omnivoice" { langs.iter().map(|c| (*c).to_owned()).collect() } else { Vec::new() },
+        quality: langs.iter().map(|c| ((*c).to_owned(), demo_status(id, c).to_owned())).collect(),
+        speed: match id {
+            "omnivoice" => 7.8,
+            "voxcpm" => 1.1,
+            "chatterbox" => 2.8,
+            "zonos" => 13.7,
+            _ => 5.0,
+        },
         design: matches!(id, "omnivoice" | "voxcpm"),
         marks: match id {
             "omnivoice" => ["laugh", "sigh", "oh", "ah", "hmm", "slow", "fast"].as_slice(),
@@ -1796,11 +1846,11 @@ pub(crate) fn demo_models(s: &mut AppState) {
         .collect(),
     };
     s.shell.speech_models = vec![
-        model("omnivoice", "OmniVoice", &["en", "uk", "de", "pl"]),
-        model("voxcpm", "VoxCPM2", &["en", "de", "pl"]),
-        model("chatterbox", "Chatterbox", &["en", "de", "pl"]),
-        model("zonos", "ZONOS3-Mini", &["en", "uk", "de", "pl"]),
-        model("dots", "dots.tts", &["en", "uk", "de", "pl"]),
+        model("omnivoice", "OmniVoice", &["en", "uk", "de", "pl", "he"]),
+        model("voxcpm", "VoxCPM2", &["en", "de", "pl", "he"]),
+        model("chatterbox", "Chatterbox", &["en", "de", "pl", "he"]),
+        model("zonos", "ZONOS3-Mini", &["en", "uk", "de", "pl", "he"]),
+        model("dots", "dots.tts", &["en", "uk", "de", "pl", "he"]),
     ];
 }
 
@@ -2084,6 +2134,18 @@ mod text_tests {
     fn a_code_without_its_own_text_shows_the_engine_message() {
         let msg = "OmniVoice cannot run now: there is not enough free RAM for it. Close other programs, or pick another model.";
         assert_eq!(friendly_error(&EngineError::new("no_memory", msg)), msg);
+    }
+
+    #[test]
+    fn a_language_shows_the_clarity_of_the_model_that_reads_it() {
+        let mut s = AppState::default();
+        demo_models(&mut s);
+        s.speak.model = "auto".into();
+        assert_eq!(clarity(&s, "he"), Some("weak"));
+        s.speak.model = "voxcpm".into();
+        assert_eq!(clarity(&s, "he"), Some("fair"));
+        assert_eq!(clarity(&s, "uk"), Some("good"));
+        assert_eq!(clarity(&s, "eo"), None);
     }
 
     #[test]

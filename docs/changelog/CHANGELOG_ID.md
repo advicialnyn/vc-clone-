@@ -55,6 +55,10 @@
   tengah di antara garis pemisahnya.
 * **Daftar buku lebih jelas:** buku yang berhenti sebelum ada yang dibacakan kini menampilkan “belum dibacakan”, bukan
   “0 dtk”, dan baris tidak lagi terputus di antara angka dan satuannya.
+* **Kualitas dan kecepatan setiap model:** menu Model menunjukkan seberapa jelas tiap model berbicara bahasa yang
+  dipilih (**Baik**, **Cukup**, atau **Lemah**) dan seberapa cepat modelnya, dan daftar bahasa di Bicara dan Sunting
+  menunjukkan kejelasan tiap bahasa. Arahkan penunjuk ke tanda untuk melihat artinya. Semuanya berasal dari pengukuran
+  kami.
 
 ## 0.11.1
 

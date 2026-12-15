@@ -54,6 +54,10 @@
   sont maintenant au milieu entre leurs séparateurs.
 * **Liste de livres plus claire :** un livre arrêté avant toute lecture affiche maintenant « pas encore lu » au lieu de
   « 0 s », et une ligne ne se coupe plus entre un nombre et son unité.
+* **Qualité et vitesse de chaque modèle :** le menu « Modèle » indique avec quelle clarté chaque modèle parle la langue
+  choisie (**Bonne**, **Moyenne** ou **Faible**) et sa vitesse, et la liste des langues de « Parler » et « Montage »
+  indique la clarté de chaque langue. Laissez le pointeur sur une marque pour lire ce qu'elle signifie. Tout vient de
+  nos mesures.
 
 ## 0.11.1
 

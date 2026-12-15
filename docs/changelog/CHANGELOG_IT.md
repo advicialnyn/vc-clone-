@@ -54,6 +54,10 @@
   centro tra i loro separatori.
 * **Elenco dei libri più chiaro:** un libro fermato prima di leggere qualcosa ora mostra «non ancora letto» invece di «0
   s», e una riga non si spezza più tra un numero e la sua unità.
+* **Qualità e velocità di ogni modello:** il menu Modello mostra quanto chiaramente ogni modello parla la lingua scelta
+  (**Buona**, **Discreta** o **Debole**) e quanto è veloce, e l'elenco delle lingue in Parla e Modifica mostra la
+  chiarezza di ogni lingua. Lascia il puntatore su un'etichetta per leggerne il significato. Tutto viene dalle nostre
+  misure.
 
 ## 0.11.1
 

@@ -52,6 +52,9 @@
   między liniami.
 * **Czytelniejsza lista książek:** książka zatrzymana, zanim cokolwiek przeczytano, pokazuje teraz „jeszcze
   nieprzeczytana” zamiast „0 s”, a wiersz nie łamie się już między liczbą a jednostką.
+* **Jakość i szybkość każdego modelu:** menu „Model” pokazuje, jak wyraźnie każdy model mówi w wybranym języku
+  (**Dobra**, **Średnia** lub **Słaba**) i jak jest szybki, a lista języków w „Mowie” i „Montażu” pokazuje wyraźność
+  każdego języka. Zatrzymaj wskaźnik na oznaczeniu, aby zobaczyć, co znaczy. Wszystko pochodzi z naszych pomiarów.
 
 ## 0.11.1
 

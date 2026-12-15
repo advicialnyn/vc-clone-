@@ -364,7 +364,13 @@ fn matches(l: &SpeechLanguage, q: &str) -> bool {
         || own_name(l).to_lowercase().contains(q)
 }
 
-fn row_el(p: &Palette, target: Target, l: &SpeechLanguage, on: bool) -> El {
+/// How clearly the language will be spoken, in the lists that choose what is spoken.
+fn clarity(s: &AppState, p: &Palette, target: Target, code: &str) -> Option<El> {
+    let spoken = matches!(target, Target::Speak | Target::RedubTo);
+    super::speak::clarity(s, code).filter(|_| spoken).and_then(|status| super::speak::clarity_badge(*p, code, status))
+}
+
+fn row_el(s: &AppState, p: &Palette, target: Target, l: &SpeechLanguage, on: bool) -> El {
     let code = l.code.clone();
     let main = display(l);
     let own = capitalized(own_name(l));
@@ -387,7 +393,8 @@ fn row_el(p: &Palette, target: Target, l: &SpeechLanguage, on: bool) -> El {
         .on_press(move |s: &mut AppState| pick(s, target, &code))
         .child(text(main).font(ty::LABEL).color(p.text).truncate().a11y_hidden())
         .child(text(sub).font(ty::CAPTION).color(p.text_faint).grow(1.0).min_w(0.0).truncate().a11y_hidden())
-        .child(el().w(16.0).children(on.then(|| icon_el(&icons::CHECK, 14.0, p.accent))))
+        .children(on.then(|| icon_el(&icons::CHECK, 14.0, p.accent)))
+        .children(clarity(s, p, target, &l.code))
 }
 
 pub fn overlay(s: &AppState, p: &Palette) -> Option<El> {
@@ -401,11 +408,11 @@ pub fn overlay(s: &AppState, p: &Palette) -> Option<El> {
     if q.is_empty() {
         list = list.child(text(t("lang.common")).font(ty::OVERLINE).color(p.text_faint).px(12.0).pt(4.0).pb(2.0));
         for l in opts.iter().filter(|l| l.common) {
-            list = list.child(row_el(p, target, l, l.code == cur));
+            list = list.child(row_el(s, p, target, l, l.code == cur));
         }
         list = list.child(text(t("lang.all")).font(ty::OVERLINE).color(p.text_faint).px(12.0).pt(10.0).pb(2.0));
         for l in opts.iter().filter(|l| !l.common) {
-            list = list.child(row_el(p, target, l, l.code == cur));
+            list = list.child(row_el(s, p, target, l, l.code == cur));
         }
     } else {
         let found: Vec<&SpeechLanguage> = opts.iter().filter(|l| matches(l, &q)).collect();
@@ -413,7 +420,7 @@ pub fn overlay(s: &AppState, p: &Palette) -> Option<El> {
             list = list.child(text(t("lang.no_match")).font(ty::CAPTION).color(p.text_faint).px(12.0).py(8.0));
         }
         for l in found {
-            list = list.child(row_el(p, target, l, l.code == cur));
+            list = list.child(row_el(s, p, target, l, l.code == cur));
         }
     }
     let title = match target {

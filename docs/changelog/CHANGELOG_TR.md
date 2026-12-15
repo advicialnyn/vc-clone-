@@ -52,6 +52,9 @@
   ortasında duruyor.
 * **Daha anlaşılır kitap listesi:** hiçbir şey okunmadan duran kitap artık “0 sn” yerine “henüz okunmadı” gösteriyor ve
   satır, sayı ile birimi arasında bölünmüyor.
+* **Her modelin kalitesi ve hızı:** Model menüsü, her modelin seçilen dili ne kadar anlaşılır konuştuğunu (**İyi**,
+  **Orta** veya **Zayıf**) ve ne kadar hızlı olduğunu gösterir. Konuşma ve Düzenleme'deki dil listesi de her dilin
+  anlaşılırlığını gösterir. Anlamını görmek için işaretçiyi etiketin üzerinde tutun. Hepsi kendi ölçümlerimize dayanır.
 
 ## 0.11.1
 

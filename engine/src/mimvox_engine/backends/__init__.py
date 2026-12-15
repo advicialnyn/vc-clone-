@@ -98,13 +98,26 @@ def _quality() -> dict[str, Any]:
     return json.loads((Path(__file__).parent / "voice_quality.json").read_text(encoding="utf-8"))
 
 
+def quality(backend: TtsBackend) -> dict[str, str]:
+    """Language -> ``good``, ``fair`` or ``weak``; a language that was not measured is left out."""
+    measured = {
+        lang: _quality()["languages"].get(lang, {}).get(backend.name, {}).get("status") for lang in backend.languages
+    }
+    return {lang: status for lang, status in sorted(measured.items()) if status not in (None, "not_measured")}
+
+
+def speed(backend: TtsBackend) -> float:
+    """Seconds of speech made in one second of work on an RTX 4070."""
+    return _quality()["speed"].get(backend.name, 0.0)
+
+
 def _rank(backend: TtsBackend, lang: str) -> tuple[int, bool, float]:
     """Lower is better: the measured status, then OmniVoice, then the faster model."""
     if backend.name == "holos":
         return (-1, False, 0.0)
     measured = _quality()["languages"].get(lang, {}).get(backend.name, {})
     status = ("good", "fair", "weak", "not_measured").index(measured.get("status", "not_measured"))
-    return (status, backend.name != "omnivoice", -_quality()["speed"].get(backend.name, 0.0))
+    return (status, backend.name != "omnivoice", -speed(backend))
 
 
 def best_first(found: list[TtsBackend], lang: str) -> list[TtsBackend]:

@@ -1,6 +1,7 @@
 import importlib.util
 import json
 import sys
+import types
 from pathlib import Path
 
 import pytest
@@ -131,6 +132,19 @@ def test_every_language_a_model_speaks_has_a_measured_status():
                 assert q["status"] == "good"
             else:
                 assert q["status"] == ("fair" if wrong <= 10 and meaning >= 80 else "weak")
+
+
+def test_hello_gives_the_measured_quality_and_speed(tmp_path, monkeypatch):
+    from mimvox_engine import server
+    from mimvox_engine.backends.omnivoice import OMNIVOICE
+
+    monkeypatch.setattr(OMNIVOICE, "probe", lambda runtime: None)
+    probe(install(tmp_path, "voxcpm"))
+    models = {m["id"]: m for m in server.speech_models(types.SimpleNamespace(runtime={}))}
+    for m in models.values():
+        assert set(m["quality"]) == set(m["languages"]) and m["speed"] > 0
+    assert models["voxcpm"]["quality"]["he"] == "fair"
+    assert models["omnivoice"]["quality"]["he"] == "weak"
 
 
 def test_auto_takes_the_clearest_installed_model(monkeypatch):

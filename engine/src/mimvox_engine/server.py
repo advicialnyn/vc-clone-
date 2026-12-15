@@ -337,6 +337,8 @@ def speech_models(ctx: Server) -> list[dict[str, Any]]:
             "name": b.label,
             "languages": sorted(b.languages),
             "auto": sorted(lang for lang, best in first.items() if best is b),
+            "quality": backends.quality(b),
+            "speed": backends.speed(b),
             "design": b.designs,
             "marks": [m for m in marks.ALL if m in b.marks],
         }
