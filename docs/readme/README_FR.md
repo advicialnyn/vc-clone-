@@ -161,7 +161,7 @@ Les enregistrements CMU ARCTIC sont sous Copyright (c) 2003 Carnegie Mellon Univ
 | **Plusieurs voix** | Gardez plusieurs voix (par exemple « Studio » et « Décontractée »), renommez-les ou supprimez-les, et voyez la quantité de données de chacune. |
 | **Importer un modèle RVC** | Vous avez déjà un modèle RVC ou Applio (`.pth`, `.index` facultatif) de votre propre voix, ou d'une personne qui a donné son accord ? **Importer un modèle de voix…** le transforme, avec un court extrait propre, en voix entraînée, sans entraînement. |
 | **Deux curseurs** | **Expressivité** et **Ressemblance vocale**. Les valeurs par défaut validées sont déjà réglées ; vous n'avez rien d'autre à toucher. |
-| **API locale et MCP** | Activez **Réglages** > **API** et d'autres programmes utilisent Mimvox via HTTP : un point de terminaison vocal compatible OpenAI, toutes les méthodes du moteur, la progression en direct et une référence interactive sur `/docs`. `mimvox-mcp` permet à Claude et à d'autres assistants IA de parler avec votre voix et de lire des livres. `mimvox-server` fait tourner le tout sans la fenêtre. Voir [API locale et MCP](#api-locale-et-mcp). |
+| **API locale et MCP** | Activez **Réglages** > **API** et d'autres programmes utilisent Mimvox via HTTP : des points de terminaison compatibles OpenAI pour la voix et la transcription, toutes les méthodes du moteur, la progression en direct et une référence interactive sur `/docs`. `mimvox-mcp` permet à Claude et à d'autres assistants IA de parler avec votre voix et de lire des livres. `mimvox-server` fait tourner le tout sans la fenêtre. Voir [API locale et MCP](#api-locale-et-mcp). |
 | **Confidentiel par conception** | Pas de compte, pas de cloud, pas de télémétrie. L'installation télécharge les modèles une fois ; ensuite, l'application fonctionne hors ligne. La seule requête qu'elle envoie d'elle-même est la recherche d'une nouvelle version au lancement (désactivable). |
 | **Marqué comme créé par IA** | Toute la parole que génère Mimvox porte un filigrane inaudible (Perth de Resemble AI), et ses fichiers une étiquette « AI-generated with Mimvox », si bien que la parole créée avec lui se distingue d'un vrai enregistrement. |
 | **Accent tonique ukrainien exact** | Un composant optionnel (1,5 Go) lit l'ukrainien à partir de phonèmes avec l'accent tonique indiqué : un dictionnaire et la grammaire de la phrase tranchent pour chaque mot, et c'est ce qui est prononcé (HolosTTS). Sans lui, l'ukrainien est prononcé par OmniVoice comme avant. |
@@ -267,9 +267,10 @@ vidéo, convertir, redire), des conseils pour la qualité et le dépannage.
 D'autres programmes et des assistants IA peuvent aussi utiliser Mimvox, sur cet ordinateur ou sur votre réseau local.
 Les deux sont désactivés tant que vous ne les activez pas, et tout continue de tourner sur votre ordinateur.
 
-- **API HTTP locale :** un point de terminaison vocal compatible OpenAI (`POST /v1/audio/speech`), toutes les méthodes
-  du moteur via `POST /rpc` (voix, parole, livres audio, Montage, entraînement), la progression en direct via
-  `GET /events` (Server-Sent Events), ainsi que l'envoi et le téléchargement de fichiers via `/files`.
+- **API HTTP locale :** des points de terminaison compatibles OpenAI pour la voix et la transcription
+  (`POST /v1/audio/speech`, `POST /v1/audio/transcriptions`), toutes les méthodes du moteur via `POST /rpc` (voix,
+  parole, livres audio, Montage, entraînement), la progression en direct via `GET /events` (Server-Sent Events), ainsi
+  que l'envoi et le téléchargement de fichiers via `/files`.
 - **Serveur MCP :** `mimvox-mcp` permet à Claude Desktop, à Claude Code et à d'autres clients Model Context Protocol de
   lister vos voix, de prononcer du texte et d'en récupérer l'audio, de lire un document sous forme de livre audio, de le
   mettre en pause et de le reprendre, de suivre les tâches longues, de transférer des fichiers vers et depuis l'API et

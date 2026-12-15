@@ -123,7 +123,7 @@ CMU ARCTIC 녹음은 Copyright (c) 2003 Carnegie Mellon University이며, 라이
 | **여러 목소리** | 목소리를 여러 개(예: "스튜디오"와 "캐주얼") 두고, 이름을 바꾸거나 삭제하고, 각각의 데이터 양을 확인할 수 있습니다. |
 | **RVC 모델 가져오기** | 내 목소리나 동의한 사람의 목소리로 만든 RVC 또는 Applio 모델(`.pth`, 선택적으로 `.index`)이 이미 있나요? **음성 모델 가져오기…** 버튼으로 이 모델과 짧고 깨끗한 클립을 학습된 목소리로 바꿀 수 있습니다. 따로 학습할 필요가 없습니다. |
 | **슬라이더 두 개** | **표현력**과 **목소리 일치도**. 검증된 기본값이 이미 설정되어 있으므로 다른 것은 건드릴 필요가 없습니다. |
-| **로컬 API와 MCP** | **설정** > **API**에서 켜면 다른 프로그램이 HTTP로 Mimvox를 사용할 수 있습니다. OpenAI 호환 음성 엔드포인트, 모든 엔진 메서드, 실시간 진행 상황, `/docs`의 대화형 레퍼런스를 제공합니다. `mimvox-mcp`를 사용하면 Claude와 다른 AI 어시스턴트가 내 목소리로 말하고 책을 읽을 수 있습니다. `mimvox-server`는 창 없이 모든 기능을 실행합니다. [로컬 API와 MCP](#로컬-api와-mcp)를 참고하세요. |
+| **로컬 API와 MCP** | **설정** > **API**에서 켜면 다른 프로그램이 HTTP로 Mimvox를 사용할 수 있습니다. OpenAI 호환 음성 합성 및 받아쓰기 엔드포인트, 모든 엔진 메서드, 실시간 진행 상황, `/docs`의 대화형 레퍼런스를 제공합니다. `mimvox-mcp`를 사용하면 Claude와 다른 AI 어시스턴트가 내 목소리로 말하고 책을 읽을 수 있습니다. `mimvox-server`는 창 없이 모든 기능을 실행합니다. [로컬 API와 MCP](#로컬-api와-mcp)를 참고하세요. |
 | **설계부터 개인정보 보호** | 계정도, 클라우드도, 원격 측정도 없습니다. 설치 과정에서 모델을 한 번 내려받고 나면 앱은 오프라인으로 작동합니다. 앱이 스스로 보내는 요청은 실행할 때 새 버전을 확인하는 것뿐입니다(끌 수 있습니다). |
 | **AI 생성 표기** | Mimvox가 생성하는 모든 음성에는 들리지 않는 워터마크(Resemble AI의 Perth)가 들어가고, 그 파일에는 "AI-generated with Mimvox" 태그가 붙어, Mimvox로 만든 음성을 실제 녹음과 구별할 수 있습니다. |
 | **정확한 우크라이나어 강세** | 선택 구성 요소(1.5 GB)는 강세가 표시된 음소로 우크라이나어를 읽습니다. 사전과 문장의 문법이 모든 단어의 강세를 정하고, 그대로 발음됩니다(HolosTTS). 이 구성 요소가 없으면 우크라이나어는 이전처럼 OmniVoice가 읽습니다. |
@@ -200,7 +200,7 @@ cd crates/desktop && cargo run --release
 
 다른 프로그램과 AI 어시스턴트도 이 컴퓨터나 로컬 네트워크에서 Mimvox를 사용할 수 있습니다. 둘 다 직접 켜기 전까지는 꺼져 있으며, 모든 처리는 여전히 내 컴퓨터에서 실행됩니다.
 
-- **로컬 HTTP API:** OpenAI 호환 음성 엔드포인트(`POST /v1/audio/speech`), `POST /rpc`를 통한 모든 엔진 메서드(목소리, 음성, 오디오북, 편집, 학습), `GET /events`(Server-Sent Events)를 통한 실시간 진행 상황, `/files`를 통한 파일 업로드와 다운로드.
+- **로컬 HTTP API:** OpenAI 호환 음성 합성 및 받아쓰기 엔드포인트(`POST /v1/audio/speech`, `POST /v1/audio/transcriptions`), `POST /rpc`를 통한 모든 엔진 메서드(목소리, 음성, 오디오북, 편집, 학습), `GET /events`(Server-Sent Events)를 통한 실시간 진행 상황, `/files`를 통한 파일 업로드와 다운로드.
 - **MCP 서버:** `mimvox-mcp`를 사용하면 Claude Desktop, Claude Code 및 기타 Model Context Protocol 클라이언트가 목소리 목록을 보고, 텍스트를 말하게 해서 오디오를 받고, 문서를 오디오북으로 읽고, 그것을 일시 중지하고 재개하고, 오래 걸리는 작업을 추적하고, API와 파일을 주고받고, 모든 엔진 메서드를 호출할 수 있습니다.
 
 **켜기.** 오른쪽 위의 상태 버튼(*준비됨*)을 눌러 **설정**을 열고, **API**를 펼친 다음 **API 켜기**를 누르세요. 앱이 열려 있는 동안 `http://127.0.0.1:8765` 주소에서 API를 제공합니다. 창 없이 쓰려면 대신 `mimvox-server`를 실행하세요(앱과 함께 설치됨: Windows는 설치 폴더의 `mimvox-server.exe`, `.deb`는 `/usr/bin/mimvox-server`, macOS는 `Mimvox.app/Contents/MacOS/mimvox-server`, 또는 `./Mimvox.AppImage serve`). 데이터 폴더당 엔진은 하나만 실행되므로 먼저 앱을 닫으세요.

@@ -157,7 +157,7 @@ recordings joined with short pauses).
 | **Several voices** | Keep more than one voice (for example "Studio" and "Casual"), rename or delete them, and see how much data each one has. |
 | **Import an RVC model** | Already have an RVC or Applio model (`.pth`, optional `.index`) of your own voice, or of someone who agreed? **Import voice model…** turns it and a short clean clip into a trained voice, with no training. |
 | **Two sliders** | **Expressiveness** and **Voice match**. The validated defaults are already set; you do not need to touch anything else. |
-| **Local API and MCP** | Turn on **Settings** > **API** and other programs use Mimvox over HTTP: an OpenAI-compatible speech endpoint, every engine method, live progress and an interactive reference at `/docs`. `mimvox-mcp` lets Claude and other AI assistants speak in your voice and read books. `mimvox-server` runs it all without the window. See [Local API and MCP](#local-api-and-mcp). |
+| **Local API and MCP** | Turn on **Settings** > **API** and other programs use Mimvox over HTTP: OpenAI-compatible speech and transcription endpoints, every engine method, live progress and an interactive reference at `/docs`. `mimvox-mcp` lets Claude and other AI assistants speak in your voice and read books. `mimvox-server` runs it all without the window. See [Local API and MCP](#local-api-and-mcp). |
 | **Private by design** | No account, no cloud, no telemetry. Setup downloads the models once; after that the app works offline. The only request of its own is a check for a new version at launch (it can be turned off). |
 | **Marked as AI-made** | Every voice Mimvox generates carries an inaudible watermark (Resemble AI's Perth), and its files an "AI-generated with Mimvox" tag, so speech made with it can be told apart from a real recording. |
 | **Exact Ukrainian stress** | An optional part (1.5 GB) reads Ukrainian from phonemes with the stress written in: a dictionary and the grammar of the sentence decide every word, and that is what is spoken (HolosTTS). Without it, Ukrainian is spoken by OmniVoice as before. |
@@ -259,9 +259,9 @@ troubleshooting.
 Other programs and AI assistants can use Mimvox too, on this computer or your local network. Both are off until you
 turn them on, and everything still runs on your computer.
 
-- **Local HTTP API:** an OpenAI-compatible speech endpoint (`POST /v1/audio/speech`), every engine method over
-  `POST /rpc` (voices, speech, audiobooks, Edit, training), live progress over `GET /events` (Server-Sent Events),
-  and file upload and download over `/files`.
+- **Local HTTP API:** OpenAI-compatible speech and transcription endpoints (`POST /v1/audio/speech`,
+  `POST /v1/audio/transcriptions`), every engine method over `POST /rpc` (voices, speech, audiobooks, Edit, training),
+  live progress over `GET /events` (Server-Sent Events), and file upload and download over `/files`.
 - **MCP server:** `mimvox-mcp` lets Claude Desktop, Claude Code and other Model Context Protocol clients list your
   voices, speak text and get the audio back, read a document as an audiobook, pause and resume it, follow long jobs,
   move files to and from the API and call any engine method.

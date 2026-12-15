@@ -159,7 +159,7 @@ değiştirilmiştir (beş kayıt kısa duraklamalarla birleştirildi).
 | **Birden çok ses** | Birden fazla ses tutun (örneğin "Stüdyo" ve "Günlük"), yeniden adlandırın ya da silin ve her birinin ne kadar verisi olduğunu görün. |
 | **RVC modeli içe aktarma** | Kendi sesinizin ya da izin vermiş birinin sesinin RVC veya Applio modeli (`.pth`, isteğe bağlı `.index`) elinizde mi? **Ses modeli içe aktar…** onu ve kısa, temiz bir klibi eğitim yapmadan eğitilmiş bir sese dönüştürür. |
 | **İki kaydırıcı** | **İfade gücü** ve **Ses eşleşmesi**. Doğrulanmış varsayılanlar zaten ayarlıdır; başka hiçbir şeye dokunmanız gerekmez. |
-| **Yerel API ve MCP** | **Ayarlar** > **API** bölümünden açın; diğer programlar Mimvox'u HTTP üzerinden kullanır: OpenAI uyumlu bir konuşma uç noktası, her motor metodu, canlı ilerleme ve `/docs` adresinde etkileşimli bir başvuru belgesi. `mimvox-mcp`, Claude ve diğer yapay zekâ asistanlarının sizin sesinizle konuşmasını ve kitap okumasını sağlar. `mimvox-server` hepsini pencere olmadan çalıştırır. Bkz. [Yerel API ve MCP](#yerel-api-ve-mcp). |
+| **Yerel API ve MCP** | **Ayarlar** > **API** bölümünden açın; diğer programlar Mimvox'u HTTP üzerinden kullanır: OpenAI uyumlu konuşma ve yazıya dökme uç noktaları, her motor metodu, canlı ilerleme ve `/docs` adresinde etkileşimli bir başvuru belgesi. `mimvox-mcp`, Claude ve diğer yapay zekâ asistanlarının sizin sesinizle konuşmasını ve kitap okumasını sağlar. `mimvox-server` hepsini pencere olmadan çalıştırır. Bkz. [Yerel API ve MCP](#yerel-api-ve-mcp). |
 | **Tasarımı gereği gizli** | Hesap yok, bulut yok, telemetri yok. Kurulum modelleri bir kez indirir; sonrasında uygulama çevrimdışı çalışır. Uygulamanın kendi yaptığı tek istek, açılışta yeni sürüm denetimidir (kapatılabilir). |
 | **Yapay zekâ üretimi olarak işaretli** | Mimvox'un ürettiği her ses duyulmayan bir filigran (Resemble AI'ın Perth'ü), dosyaları da bir "AI-generated with Mimvox" etiketi taşır; böylece onunla yapılan konuşma gerçek bir kayıttan ayırt edilebilir. |
 | **Kesin Ukraynaca vurgu** | İsteğe bağlı bir bileşen (1,5 GB), Ukraynacayı vurgusu işaretlenmiş fonemlerden okur: bir sözlük ve cümlenin dil bilgisi her kelimeye karar verir ve seslendirilen de odur (HolosTTS). Bu bileşen olmadan Ukraynaca eskisi gibi OmniVoice ile seslendirilir. |
@@ -262,9 +262,9 @@ ipuçları ve sorun giderme.
 Diğer programlar ve yapay zekâ asistanları da Mimvox'u bu bilgisayarda ya da yerel ağınızda kullanabilir. İkisi de siz
 açana kadar kapalıdır ve her şey yine bilgisayarınızda çalışır.
 
-- **Yerel HTTP API:** OpenAI uyumlu bir konuşma uç noktası (`POST /v1/audio/speech`), `POST /rpc` üzerinden her motor
-  metodu (sesler, konuşma, sesli kitaplar, Düzenleme, eğitim), `GET /events` üzerinden canlı ilerleme (Server-Sent Events)
-  ve `/files` üzerinden dosya yükleme ve indirme.
+- **Yerel HTTP API:** OpenAI uyumlu konuşma ve yazıya dökme uç noktaları (`POST /v1/audio/speech`,
+  `POST /v1/audio/transcriptions`), `POST /rpc` üzerinden her motor metodu (sesler, konuşma, sesli kitaplar, Düzenleme,
+  eğitim), `GET /events` üzerinden canlı ilerleme (Server-Sent Events) ve `/files` üzerinden dosya yükleme ve indirme.
 - **MCP sunucusu:** `mimvox-mcp`; Claude Desktop, Claude Code ve diğer Model Context Protocol istemcilerinin
   seslerinizi listelemesini, metni seslendirip sesi geri almasını, bir belgeyi sesli kitap olarak okutmasını, bunu
   duraklatıp devam ettirmesini, uzun işleri takip etmesini, API'ye dosya gönderip almasını ve herhangi bir motor

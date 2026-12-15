@@ -158,7 +158,7 @@ modificado (cinco gravações unidas com pausas curtas).
 | **Várias vozes** | Tenha mais de uma voz (por exemplo, “Estúdio” e “Casual”), renomeie ou exclua vozes e veja quantos dados cada uma tem. |
 | **Importe um modelo RVC** | Já tem um modelo RVC ou do Applio (`.pth`, `.index` opcional) da sua própria voz, ou de alguém que concordou? **Importar modelo de voz…** transforma esse modelo e um clipe curto e limpo em uma voz treinada, sem treinamento. |
 | **Dois controles deslizantes** | **Expressividade** e **Semelhança de voz**. Os padrões validados já vêm configurados; você não precisa mexer em mais nada. |
-| **API local e MCP** | Ative em **Configurações** > **API** e outros programas passam a usar o Mimvox por HTTP: um endpoint de fala compatível com a OpenAI, todos os métodos do motor, progresso ao vivo e uma referência interativa em `/docs`. O `mimvox-mcp` permite que o Claude e outros assistentes de IA falem na sua voz e leiam livros. O `mimvox-server` roda tudo isso sem a janela. Veja [API local e MCP](#api-local-e-mcp). |
+| **API local e MCP** | Ative em **Configurações** > **API** e outros programas passam a usar o Mimvox por HTTP: endpoints de fala e transcrição compatíveis com a OpenAI, todos os métodos do motor, progresso ao vivo e uma referência interativa em `/docs`. O `mimvox-mcp` permite que o Claude e outros assistentes de IA falem na sua voz e leiam livros. O `mimvox-server` roda tudo isso sem a janela. Veja [API local e MCP](#api-local-e-mcp). |
 | **Privado por padrão** | Sem conta, sem nuvem, sem telemetria. A instalação baixa os modelos uma única vez; depois disso, o aplicativo funciona offline. A única requisição que ele faz por conta própria é verificar se há uma versão nova ao abrir (dá para desativar). |
 | **Marcado como feito por IA** | Toda voz que o Mimvox gera leva uma marca d'água inaudível (o Perth, da Resemble AI), e os arquivos dela, uma etiqueta “AI-generated with Mimvox”, para que a fala feita com ele possa ser diferenciada de uma gravação real. |
 | **Acento tônico exato em ucraniano** | Um componente opcional (1,5 GB) lê o ucraniano a partir de fonemas com a sílaba tônica marcada: um dicionário e a gramática da frase decidem cada palavra, e é isso que é falado (HolosTTS). Sem ele, o ucraniano é falado pelo OmniVoice, como antes. |
@@ -263,9 +263,9 @@ de novo), dicas de qualidade e solução de problemas.
 Outros programas e assistentes de IA também podem usar o Mimvox, neste computador ou na sua rede local. Os dois ficam
 desativados até você ativá-los, e tudo continua rodando no seu computador.
 
-- **API HTTP local:** um endpoint de fala compatível com a OpenAI (`POST /v1/audio/speech`), todos os métodos do motor
-  via `POST /rpc` (vozes, fala, audiolivros, Editar, treinamento), progresso ao vivo via `GET /events`
-  (Server-Sent Events) e upload e download de arquivos via `/files`.
+- **API HTTP local:** endpoints de fala e transcrição compatíveis com a OpenAI (`POST /v1/audio/speech`,
+  `POST /v1/audio/transcriptions`), todos os métodos do motor via `POST /rpc` (vozes, fala, audiolivros, Editar,
+  treinamento), progresso ao vivo via `GET /events` (Server-Sent Events) e upload e download de arquivos via `/files`.
 - **Servidor MCP:** o `mimvox-mcp` permite que o Claude Desktop, o Claude Code e outros clientes do Model Context
   Protocol listem as suas vozes, falem um texto e devolvam o áudio, leiam um documento como audiolivro, pausem e
   retomem a leitura, acompanhem tarefas longas, transfiram arquivos de e para a API e chamem qualquer método do motor.

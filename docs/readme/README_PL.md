@@ -160,7 +160,7 @@ został zmodyfikowany (pięć nagrań połączonych krótkimi pauzami).
 | **Kilka głosów** | Trzymaj więcej niż jeden głos (na przykład „Studio” i „Na luzie”), zmieniaj ich nazwy lub je usuwaj i sprawdzaj, ile danych ma każdy z nich. |
 | **Import modelu RVC** | Masz już model RVC lub Applio (`.pth`, opcjonalnie `.index`) własnego głosu albo osoby, która się zgodziła? **Importuj model głosu…** zamienia go razem z krótkim, czystym klipem w wytrenowany głos, bez treningu. |
 | **Dwa suwaki** | **Ekspresja** i **Podobieństwo głosu**. Sprawdzone wartości domyślne są już ustawione; nie musisz ruszać niczego innego. |
-| **Lokalne API i MCP** | Włącz **Ustawienia** > **API**, a inne programy będą korzystać z Mimvox przez HTTP: punkt końcowy mowy zgodny z OpenAI, każda metoda silnika, postęp na żywo i interaktywna dokumentacja pod `/docs`. Dzięki `mimvox-mcp` Claude i inni asystenci AI mówią twoim głosem i czytają książki. `mimvox-server` uruchamia to wszystko bez okna. Zobacz [Lokalne API i MCP](#lokalne-api-i-mcp). |
+| **Lokalne API i MCP** | Włącz **Ustawienia** > **API**, a inne programy będą korzystać z Mimvox przez HTTP: punkty końcowe mowy i transkrypcji zgodne z OpenAI, każda metoda silnika, postęp na żywo i interaktywna dokumentacja pod `/docs`. Dzięki `mimvox-mcp` Claude i inni asystenci AI mówią twoim głosem i czytają książki. `mimvox-server` uruchamia to wszystko bez okna. Zobacz [Lokalne API i MCP](#lokalne-api-i-mcp). |
 | **Prywatność od podstaw** | Bez konta, bez chmury, bez telemetrii. Podczas instalacji modele są pobierane jeden raz; potem aplikacja działa offline. Jedyne zapytanie, które wysyła z własnej inicjatywy, to sprawdzenie nowej wersji przy uruchomieniu (można je wyłączyć). |
 | **Oznaczone jako stworzone przez AI** | Cała mowa generowana przez Mimvox zawiera niesłyszalny znak wodny (Perth od Resemble AI), a jej pliki tag „AI-generated with Mimvox”, dzięki czemu mowę z niego można odróżnić od prawdziwego nagrania. |
 | **Dokładny akcent wyrazowy w ukraińskim** | Opcjonalna część (1,5 GB) czyta ukraiński z fonemów z zapisanym akcentem: słownik i gramatyka zdania rozstrzygają o każdym słowie i dokładnie tak jest ono wymawiane (HolosTTS). Bez niej ukraiński wymawia OmniVoice, tak jak dotąd. |
@@ -265,9 +265,9 @@ wskazówki dotyczące jakości i rozwiązywanie problemów.
 Z Mimvox mogą korzystać też inne programy i asystenci AI, na tym komputerze lub w twojej sieci lokalnej. Obie funkcje
 są wyłączone, dopóki ich nie włączysz, a wszystko nadal działa na twoim komputerze.
 
-- **Lokalne API HTTP:** punkt końcowy mowy zgodny z OpenAI (`POST /v1/audio/speech`), każda metoda silnika przez
-  `POST /rpc` (głosy, mowa, audiobooki, Montaż, trening), postęp na żywo przez `GET /events` (Server-Sent Events)
-  oraz wysyłanie i pobieranie plików przez `/files`.
+- **Lokalne API HTTP:** punkty końcowe mowy i transkrypcji zgodne z OpenAI (`POST /v1/audio/speech`,
+  `POST /v1/audio/transcriptions`), każda metoda silnika przez `POST /rpc` (głosy, mowa, audiobooki, Montaż, trening),
+  postęp na żywo przez `GET /events` (Server-Sent Events) oraz wysyłanie i pobieranie plików przez `/files`.
 - **Serwer MCP:** `mimvox-mcp` pozwala Claude Desktop, Claude Code i innym klientom Model Context Protocol wyświetlać
   listę twoich głosów, wypowiadać tekst i odbierać dźwięk, czytać dokument jako audiobook, wstrzymywać go i wznawiać,
   śledzić długie zadania, przesyłać pliki do API i z niego oraz wywoływać dowolną metodę silnika.

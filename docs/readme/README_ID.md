@@ -161,7 +161,7 @@ Rekaman CMU ARCTIC adalah Copyright (c) 2003 Carnegie Mellon University; lisensi
 | **Beberapa suara** | Simpan lebih dari satu suara (misalnya “Studio” dan “Santai”), ganti nama atau hapus, dan lihat berapa banyak data yang dimiliki masing-masing. |
 | **Impor model RVC** | Sudah punya model RVC atau Applio (`.pth`, opsional `.index`) dari suara Anda sendiri, atau dari seseorang yang telah setuju? **Impor model suara…** mengubahnya, bersama klip pendek yang bersih, menjadi suara terlatih, tanpa pelatihan. |
 | **Dua penggeser** | **Ekspresivitas** dan **Kemiripan suara**. Nilai bawaan yang sudah divalidasi telah diatur; Anda tidak perlu mengubah apa pun lagi. |
-| **API lokal dan MCP** | Aktifkan **Pengaturan** > **API** dan program lain dapat menggunakan Mimvox melalui HTTP: endpoint ucapan yang kompatibel dengan OpenAI, setiap metode mesin, progres langsung, dan referensi interaktif di `/docs`. `mimvox-mcp` memungkinkan Claude dan asisten AI lain berbicara dengan suara Anda dan membacakan buku. `mimvox-server` menjalankan semuanya tanpa jendela. Lihat [API lokal dan MCP](#api-lokal-dan-mcp). |
+| **API lokal dan MCP** | Aktifkan **Pengaturan** > **API** dan program lain dapat menggunakan Mimvox melalui HTTP: endpoint ucapan dan transkripsi yang kompatibel dengan OpenAI, setiap metode mesin, progres langsung, dan referensi interaktif di `/docs`. `mimvox-mcp` memungkinkan Claude dan asisten AI lain berbicara dengan suara Anda dan membacakan buku. `mimvox-server` menjalankan semuanya tanpa jendela. Lihat [API lokal dan MCP](#api-lokal-dan-mcp). |
 | **Privat sejak dirancang** | Tanpa akun, tanpa cloud, tanpa telemetri. Instalasi mengunduh model satu kali; setelah itu aplikasi bekerja secara offline. Satu-satunya permintaan yang dikirimnya sendiri adalah pemeriksaan versi baru saat dijalankan (bisa dimatikan). |
 | **Ditandai sebagai buatan AI** | Setiap suara yang dihasilkan Mimvox membawa watermark yang tak terdengar (Perth dari Resemble AI), dan berkasnya membawa tag “AI-generated with Mimvox”, sehingga ucapan yang dibuat dengannya bisa dibedakan dari rekaman asli. |
 | **Tekanan kata bahasa Ukraina yang tepat** | Komponen opsional (1,5 GB) membaca bahasa Ukraina dari fonem dengan tekanan yang sudah ditandai: kamus dan tata bahasa kalimat menentukan setiap kata, dan itulah yang diucapkan (HolosTTS). Tanpa komponen ini, bahasa Ukraina diucapkan oleh OmniVoice seperti sebelumnya. |
@@ -266,9 +266,10 @@ ulang), kiat untuk kualitas, dan pemecahan masalah.
 Program lain dan asisten AI juga dapat menggunakan Mimvox, di komputer ini atau di jaringan lokal Anda. Keduanya
 nonaktif sampai Anda mengaktifkannya, dan semuanya tetap berjalan di komputer Anda.
 
-- **API HTTP lokal:** endpoint ucapan yang kompatibel dengan OpenAI (`POST /v1/audio/speech`), setiap metode mesin
-  melalui `POST /rpc` (suara, ucapan, buku audio, Sunting, pelatihan), progres langsung melalui `GET /events`
-  (Server-Sent Events), serta unggah dan unduh berkas melalui `/files`.
+- **API HTTP lokal:** endpoint ucapan dan transkripsi yang kompatibel dengan OpenAI (`POST /v1/audio/speech`,
+  `POST /v1/audio/transcriptions`), setiap metode mesin melalui `POST /rpc` (suara, ucapan, buku audio, Sunting,
+  pelatihan), progres langsung melalui `GET /events` (Server-Sent Events), serta unggah dan unduh berkas melalui
+  `/files`.
 - **Server MCP:** `mimvox-mcp` memungkinkan Claude Desktop, Claude Code, dan klien Model Context Protocol lainnya
   menampilkan daftar suara Anda, mengucapkan teks dan mendapatkan audionya kembali, membacakan dokumen sebagai buku
   audio, menjeda dan melanjutkannya, memantau pekerjaan yang panjang, memindahkan berkas ke dan dari API, serta

@@ -2,9 +2,9 @@
 
 Mimvox has these runtime parts: the **app** (Rust), the **engine** (Python, a child process of the app), the
 **OmniVoice worker** (the speech model, a child process of the engine with the engine's interpreter), the **RVC worker**
-(a child process of the engine in a second virtual environment) and the **speech worker** (Whisper for Redub and
-Mel-Band RoFormer for removing background music from media files, a child process of the engine with the engine's
-interpreter) and the **zero-shot converter worker** (Seed-VC, the native accent of untrained voices, with the engine's
+(a child process of the engine in a second virtual environment) and the **speech worker** (Whisper for Redub, with
+Omnilingual ASR for the languages Whisper writes down badly when that part is installed, and Mel-Band RoFormer for
+removing background music from media files, a child process of the engine with the engine's interpreter) and the **zero-shot converter worker** (Seed-VC, the native accent of untrained voices, with the engine's
 interpreter, started on first use; Seed-VC itself is fetched by setup into `runtime/seed-vc`) and the **watermark worker**
 (Resemble AI's Perth, which marks all generated speech, with the engine's interpreter on the processor, started on first
 use). RVC **training** is run by the engine
@@ -22,7 +22,7 @@ The Rust side is one Cargo workspace (`Cargo.toml` at the root):
 | --- | --- | --- |
 | `crates/desktop` | `mimvox` | the desktop app: Rune UI, audio, setup runner, updater; `mimvox serve` and `mimvox mcp` run the two binaries below |
 | `crates/engine-client` | | starts the engine process, speaks its JSON lines, holds `engine.lock`; the protocol types (`protocol.rs`); `path.rs` and `path/full.rs` ask the system about every path |
-| `crates/api` | | the HTTP API as a library (axum): routes, token, OpenAI-compatible speech, `/docs` and `/openapi.json`, and `host`, which the app serves it with |
+| `crates/api` | | the HTTP API as a library (axum): routes, token, OpenAI-compatible speech and transcription, `/docs` and `/openapi.json`, and `host`, which the app serves it with |
 | `crates/server` | `mimvox-server` | the HTTP API without the window: finds the data folder as the app does, starts and restarts the engine |
 | `crates/mcp` | `mimvox-mcp` | the MCP server (`rmcp`), over stdio or streamable HTTP, a client of the HTTP API |
 | `crates/xtask` | | `cargo xtask release X.Y.Z` and `cargo xtask shots`: the release branch, versions, changelogs, screenshots |
@@ -49,7 +49,7 @@ flowchart LR
         TTS["Speech backend<br/>OmniVoice client"]
         TRN["Training driver"]
         OVW["OmniVoice worker<br/>persistent, model kept loaded"]
-        SPW["Speech worker<br/>Whisper + Mel-Band RoFormer"]
+        SPW["Speech worker<br/>Whisper, Omnilingual ASR + Mel-Band RoFormer"]
         ZSW["Zero-shot converter worker<br/>Seed-VC, native accent of untrained voices"]
         SRV --- DS
         SRV --- TTS
@@ -162,9 +162,10 @@ flowchart LR
   drive two engines on the same voices.
 - **Endpoints.** `POST /rpc` runs any engine method, `GET /events` streams its events (Server-Sent Events, a
   broadcast channel, no polling), `/files` uploads and downloads inside a few data folders only,
-  `POST /v1/audio/speech` is OpenAI-compatible (it runs `tts.generate` and waits for `tts.done`). `/openapi.json` is
-  built from `crates/api/openapi/methods.json`, which unit tests keep equal to the engine's
-  methods and events; `/docs` serves a bundled interactive reference (Scalar) from the binary.
+  `POST /v1/audio/speech` and `POST /v1/audio/transcriptions` are OpenAI-compatible (they run `tts.generate` and
+  `redub.transcribe` and wait for the end event). `/openapi.json` is built from `crates/api/openapi/methods.json`,
+  which unit tests keep equal to the engine's methods and events; `/docs` serves a bundled interactive reference
+  (Scalar) from the binary.
 - **Access.** Loopback by default; a token (`<data>/api/token`) is required off loopback, optional on it. Without a
   token, requests whose `Host`, `Origin` or `Sec-Fetch-Site` show a web page are refused.
 - **MCP.** `mimvox-mcp` keeps one `/events` stream open to follow jobs, turns their progress into MCP progress

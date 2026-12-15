@@ -123,7 +123,7 @@ CMU ARCTIC 录音的版权为 Copyright (c) 2003 Carnegie Mellon University；�
 | **多个声音** | 可以保留多个声音（例如“录音棚”和“日常”），重命名或删除它们，并查看每个声音有多少数据。 |
 | **导入 RVC 模型** | 已经有你自己声音（或已同意的人的声音）的 RVC 或 Applio 模型（`.pth`，可选 `.index`）？**导入声音模型…** 会把它和一段简短干净的音频变成一个已训练的声音，无需再训练。 |
 | **两个滑块** | **表现力**和**声音匹配**。经过验证的默认值已经设好；其他都不需要动。 |
-| **本地 API 与 MCP** | 打开**设置** > **API**，其他程序就能通过 HTTP 使用 Mimvox：兼容 OpenAI 的语音端点、所有引擎方法、实时进度，以及位于 `/docs` 的交互式参考文档。`mimvox-mcp` 让 Claude 和其他 AI 助手用你的声音说话、朗读书籍。`mimvox-server` 可以在没有窗口的情况下运行这一切。参见[本地 API 与 MCP](#本地-api-与-mcp)。 |
+| **本地 API 与 MCP** | 打开**设置** > **API**，其他程序就能通过 HTTP 使用 Mimvox：兼容 OpenAI 的语音合成与转写端点、所有引擎方法、实时进度，以及位于 `/docs` 的交互式参考文档。`mimvox-mcp` 让 Claude 和其他 AI 助手用你的声音说话、朗读书籍。`mimvox-server` 可以在没有窗口的情况下运行这一切。参见[本地 API 与 MCP](#本地-api-与-mcp)。 |
 | **从设计上保护隐私** | 不需要账号，不用云端，没有遥测。安装程序只下载一次模型；之后应用可以离线工作。它自己发出的唯一请求是启动时检查新版本（可以关闭）。 |
 | **标明为 AI 生成** | Mimvox 生成的每个声音都带有听不见的水印（Resemble AI 的 Perth），其文件带有“AI-generated with Mimvox”标签，因此用它生成的语音可以与真实录音区分开来。 |
 | **准确的乌克兰语重音** | 一个可选组件（1.5 GB）根据标好重音的音素朗读乌克兰语：每个词的重音由词典和句子的语法决定，读出来的就是这样（HolosTTS）。不安装它时，乌克兰语仍像以前一样由 OmniVoice 朗读。 |
@@ -200,7 +200,7 @@ cd crates/desktop && cargo run --release
 
 其他程序和 AI 助手也可以使用 Mimvox，无论是在这台电脑上还是在你的局域网中。两者在你开启之前都是关闭的，而且所有处理仍在你的电脑上进行。
 
-- **本地 HTTP API：** 兼容 OpenAI 的语音端点（`POST /v1/audio/speech`），通过 `POST /rpc` 调用所有引擎方法（声音、语音、有声书、编辑、训练），通过 `GET /events` 获取实时进度（Server-Sent Events），以及通过 `/files` 上传和下载文件。
+- **本地 HTTP API：** 兼容 OpenAI 的语音合成与转写端点（`POST /v1/audio/speech`、`POST /v1/audio/transcriptions`），通过 `POST /rpc` 调用所有引擎方法（声音、语音、有声书、编辑、训练），通过 `GET /events` 获取实时进度（Server-Sent Events），以及通过 `/files` 上传和下载文件。
 - **MCP 服务器：** `mimvox-mcp` 让 Claude Desktop、Claude Code 和其他 Model Context Protocol 客户端能够列出你的声音、朗读文本并取回音频、把文档读成有声书并暂停和继续、跟踪耗时较长的任务、与 API 互传文件，以及调用任何引擎方法。
 
 **开启方法。** 按右上角的状态按钮（*就绪*）打开**设置**，展开 **API** 并按**开启 API**：应用打开期间会在 `http://127.0.0.1:8765` 上提供服务。不需要窗口时，改为运行 `mimvox-server`（与应用安装在一起：Windows 上是安装文件夹中的 `mimvox-server.exe`，`.deb` 中是 `/usr/bin/mimvox-server`，macOS 上是 `Mimvox.app/Contents/MacOS/mimvox-server`，或者 `./Mimvox.AppImage serve`）。每个数据文件夹只能运行一个引擎，所以请先关闭应用。
