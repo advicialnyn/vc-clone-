@@ -1,8 +1,8 @@
 # 更新日志
 
-## Unreleased
+## 0.12.0
 
-* **新增两个声音克隆模型:** ZONOS3-Mini（3.7 GB，43 种语言）与 OmniVoice 一样快，并支持 `[whisper]`、`[shout]`、`[sad]`、`[happy]` 和 `[angry]`。dots.tts（6.6 GB，52 种语言）慢约 2 倍。两者都可以在显卡和处理器上运行。在**设置** > **模块**中安装。
+* **新增两个声音克隆模型:** ZONOS3-Mini（3.7 GB，43 种语言）比 OmniVoice 更快，并支持 `[whisper]`、`[shout]`、`[sad]`、`[happy]` 和 `[angry]`。dots.tts（6.6 GB，52 种语言）慢约 2 倍。两者都可以在显卡和处理器上运行。在**设置** > **模块**中安装。
 * **Docker 中的 Mimvox:** 镜像 `ghcr.io/tarpetos/mimvox` 无需窗口即可运行本地 API 和 MCP 服务器，可使用 NVIDIA 显卡或处理器，模型保存在卷中。
 * **在没有屏幕的服务器上设置：** 现在可以按照 [On a server](https://github.com/tarpetos/mimvox/blob/master/docs/usage.md#on-a-server) 的说明，在终端中设置 Linux 安装包；此前设置会因找不到 uv 而停止。在没有屏幕的环境中启动时，`mimvox` 会说明情况而不是崩溃，`mimvox --version` 会显示版本号。
 * **.deb 的更新：** 通过 `.deb` 安装的 Mimvox 现在可以像其他版本一样更新。应用中的**更新**无需密码即可安装新版本，`apt upgrade` 也会带来新版本。为此，安装包会添加自己的已签名软件源；您目前的版本需要最后一次手动更新。

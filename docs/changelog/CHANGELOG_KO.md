@@ -1,8 +1,8 @@
 # 변경 내역
 
-## Unreleased
+## 0.12.0
 
-* **음성 복제 모델 두 개 추가:** ZONOS3-Mini(3.7 GB, 43개 언어)는 OmniVoice만큼 빠르고 `[whisper]`, `[shout]`, `[sad]`, `[happy]`, `[angry]`를 따릅니다. dots.tts(6.6 GB, 52개 언어)는 약 2배 느립니다. 둘 다 그래픽 카드와 프로세서에서 동작합니다. **설정** > **모듈**에서 설치하세요.
+* **음성 복제 모델 두 개 추가:** ZONOS3-Mini(3.7 GB, 43개 언어)는 OmniVoice보다 빠르고 `[whisper]`, `[shout]`, `[sad]`, `[happy]`, `[angry]`를 따릅니다. dots.tts(6.6 GB, 52개 언어)는 약 2배 느립니다. 둘 다 그래픽 카드와 프로세서에서 동작합니다. **설정** > **모듈**에서 설치하세요.
 * **Docker에서 Mimvox 실행:** 이미지 `ghcr.io/tarpetos/mimvox`는 로컬 API와 MCP 서버를 창 없이 실행합니다. NVIDIA 카드나 프로세서에서 동작하며 모델은 볼륨에 저장됩니다.
 * **화면 없는 서버에서 설정하기:** 이제 [On a server](https://github.com/tarpetos/mimvox/blob/master/docs/usage.md#on-a-server)의 설명대로 터미널에서 Linux 패키지를 설정할 수 있습니다. 이전에는 uv를 찾지 못해 설정이 멈췄습니다. 화면 없이 시작한 `mimvox`는 비정상 종료되는 대신 그 사실을 알리고, `mimvox --version`은 버전을 출력합니다.
 * **.deb 업데이트:** 이제 `.deb` 설치도 다른 설치처럼 업데이트됩니다. 앱의 **업데이트**는 비밀번호 없이 새 버전을 설치하며, `apt upgrade`로도 받을 수 있습니다. 이를 위해 패키지가 서명된 자체 패키지 저장소를 추가합니다. 현재 버전은 마지막으로 한 번 직접 업데이트해야 합니다.

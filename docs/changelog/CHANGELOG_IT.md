@@ -1,8 +1,8 @@
 # Registro delle modifiche
 
-## Unreleased
+## 0.12.0
 
-* **Altri due modelli di clonazione vocale:** ZONOS3-Mini (3,7 GB, 43 lingue) è veloce quanto OmniVoice e segue
+* **Altri due modelli di clonazione vocale:** ZONOS3-Mini (3,7 GB, 43 lingue) è più veloce di OmniVoice e segue
   `[whisper]`, `[shout]`, `[sad]`, `[happy]` e `[angry]`. dots.tts (6,6 GB, 52 lingue) è circa 2 volte più lento.
   Entrambi funzionano sulla scheda grafica e sul processore. Si installano in **Impostazioni** > **Moduli**.
 * **Mimvox in Docker:** l'immagine `ghcr.io/tarpetos/mimvox` esegue l'API locale e il server MCP senza finestra, su una
