@@ -5,6 +5,8 @@
 * **L'installazione di un modello non sembra più bloccata:** nella 0.12.0 l'avanzamento si fermava a 1,3 GB mentre il
   download continuava. Ora l'installazione chiede ai server la dimensione reale prima di scaricare, e l'app mostra quale
   modello viene installato. Dopo **Annulla**, il tentativo successivo conta solo ciò che manca.
+* **Dimensioni reali dei moduli:** la dimensione accanto a ogni modulo è ora ciò che il computer deve ancora scaricare,
+  chiesto ai server, o lo spazio che si libera rimuovendo il modulo. Prima l'app mostrava numeri fissi.
 
 ## 0.12.0
 

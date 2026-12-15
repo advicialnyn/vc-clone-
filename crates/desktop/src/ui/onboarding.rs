@@ -461,6 +461,11 @@ pub fn on_focus(s: &mut AppState) -> bool {
 
 const FREE_DEBOUNCE_S: f64 = 0.4;
 
+/// The list of what to install.
+pub fn shows_sizes(s: &AppState) -> bool {
+    s.screen == Screen::Onboarding && !s.onboarding.runtime_present
+}
+
 pub fn settle(s: &mut AppState) -> bool {
     if s.screen != Screen::Onboarding || s.onboarding.runtime_present || s.shell.scripted() {
         s.onboarding.free_due = None;
@@ -662,18 +667,18 @@ fn step(p: &Palette, n: u32, title: &str, sub: &str) -> El {
         .child(text(sub.to_string()).font(ty::CAPTION).color(p.text_dim).wrap())
 }
 
-fn location_block(p: &Palette, o: &OnboardingState, needed_gb: f32) -> El {
+/// `needed_gb`: `None` while it is not known.
+fn location_block(p: &Palette, o: &OnboardingState, needed_gb: Option<f32>) -> El {
     let free = o.free_space.clone();
     let (line, tone_ok) = match free {
         Some((path, Some(b))) if path == clean_location(&o.location.text) => {
-            let ok = b as f64 / 1e9 >= f64::from(needed_gb);
+            let short = needed_gb.filter(|&needed| (b as f64 / 1e9) < f64::from(needed));
             let free = format!("{:.1}", b as f64 / 1e9);
-            let line = if ok {
-                tf("onboarding.free", &[("free", &free)])
-            } else {
-                tf("onboarding.free_short", &[("free", &free), ("needed", &format!("{needed_gb:.0}"))])
+            let line = match short {
+                None => tf("onboarding.free", &[("free", &free)]),
+                Some(needed) => tf("onboarding.free_short", &[("free", &free), ("needed", &format!("{needed:.0}"))]),
             };
-            (line, ok)
+            (line, short.is_none())
         }
         Some((path, None)) if path == clean_location(&o.location.text) => (t("onboarding.free_unknown"), true),
         _ => (t("onboarding.free_checking"), true),
@@ -736,7 +741,7 @@ fn engine_card(p: &Palette, s: &AppState) -> El {
             card = card
                 .child(text(t("onboarding.setup_intro")).font(ty::CAPTION).color(p.text_dim).wrap())
                 .child(super::setuprun::chooser(s, *p))
-                .child(location_block(p, o, super::setuprun::chosen_gb(s) + 4.0));
+                .child(location_block(p, o, super::setuprun::chosen_gb(s).map(|gb| gb + 4.0)));
         } else {
             if run.phase == super::setuprun::Phase::Finished(true) && !run.missing.is_empty() {
                 card = card

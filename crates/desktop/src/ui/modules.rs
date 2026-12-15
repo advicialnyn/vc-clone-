@@ -33,6 +33,7 @@ pub fn status(s: &AppState, id: &str) -> Status {
 
 pub fn reset(s: &mut AppState) {
     s.modules.confirm_remove = None;
+    setuprun::ask_sizes_again(s);
 }
 
 /// Changing a part restarts the engine, which would end what it is doing.
@@ -170,7 +171,9 @@ fn module_row(s: &AppState, p: Palette, c: &'static Component) -> El {
                 .center_y()
                 .child(text(c.label()).font(ty::LABEL).color(p.text))
                 .child(badge(p, &word, tone))
-                .child(text(format!("{:.1} GB", c.gb)).font(ty::CAPTION).color(p.text_faint)),
+                .children(
+                    setuprun::measured(s, id).map(|gb| text(format!("{gb} GB")).font(ty::CAPTION).color(p.text_faint)),
+                ),
         )
         .child(text(c.what()).font(ty::CAPTION).color(p.text_dim).wrap())
         .children(last_model.then(|| text(t("modules.last_model")).font(ty::CAPTION).color(p.text_faint).wrap()));
@@ -178,11 +181,7 @@ fn module_row(s: &AppState, p: Palette, c: &'static Component) -> El {
     let mut actions = row().key(format!("module-actions-{id}")).gap(8.0).center_y().instant_changes();
     if s.modules.confirm_remove == Some(id) {
         actions = actions
-            .child(
-                text(tf("modules.delete_ask", &[("size", &format!("{:.1}", c.gb))]))
-                    .font(ty::CAPTION)
-                    .color(p.text_dim),
-            )
+            .child(text(t("modules.delete_ask")).font(ty::CAPTION).color(p.text_dim))
             .child(
                 Button::new(t("modules.keep"))
                     .key(format!("module-keep-{id}"))

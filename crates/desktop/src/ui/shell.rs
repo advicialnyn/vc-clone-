@@ -504,6 +504,7 @@ pub fn settle(s: &mut AppState, tx: &mut Tx) -> bool {
     }
 
     changed |= super::onboarding::settle(s);
+    changed |= super::setuprun::settle(s);
     changed |= super::voices::settle(s);
     // Rune lands what an engine answer changes at once unless asked.
     if std::mem::take(&mut s.shell.slide) {

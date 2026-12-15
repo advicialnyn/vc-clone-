@@ -8,7 +8,7 @@ use crate::i18n::{Said, t, tf};
 use crate::state::AppState;
 use rune::{El, col, el, row, text};
 use serde_json::Value;
-use std::collections::VecDeque;
+use std::collections::{HashMap, VecDeque};
 use std::ffi::OsString;
 use std::io::{BufRead, BufReader};
 use std::path::Path;
@@ -83,6 +83,9 @@ pub struct SetupRunState {
     pub stopped_kind: Option<String>,
     /// Where this run's output went: what "Open log" opens.
     pub log_file: Option<FullPath>,
+    /// GB of each component as setup measured it: to download, or on the drive when installed.
+    pub sizes: HashMap<String, f32>,
+    sizes_asked: bool,
 }
 
 impl Default for SetupRunState {
@@ -98,6 +101,8 @@ impl Default for SetupRunState {
             missing: Vec::new(),
             stopped_kind: None,
             log_file: None,
+            sizes: HashMap::new(),
+            sizes_asked: false,
         }
     }
 }
@@ -105,10 +110,9 @@ impl Default for SetupRunState {
 /// Parts left out of a first setup until the user ticks them.
 const ASKED_FOR: [&str; 2] = ["better_noise_removal", "omniasr"];
 
-/// Must match setup.py's COMPONENTS, sizes included.
+/// Must match setup.py's COMPONENTS.
 pub struct Component {
     pub id: &'static str,
-    pub gb: f32,
 }
 
 impl Component {
@@ -172,21 +176,21 @@ impl Component {
 }
 
 pub const COMPONENTS: [Component; 15] = [
-    Component { id: "speech", gb: 9.3 },
-    Component { id: "omnivoice", gb: 3.3 },
-    Component { id: "voxcpm", gb: 6.6 },
-    Component { id: "chatterbox", gb: 4.0 },
-    Component { id: "zonos", gb: 2.7 },
-    Component { id: "dots", gb: 5.9 },
-    Component { id: "training", gb: 5.5 },
-    Component { id: "translation", gb: 1.7 },
-    Component { id: "better_translation", gb: 5.2 },
-    Component { id: "native_accent", gb: 2.0 },
-    Component { id: "music_removal", gb: 0.9 },
-    Component { id: "omniasr", gb: 3.9 },
-    Component { id: "better_noise_removal", gb: 0.3 },
-    Component { id: "ukrainian", gb: 1.9 },
-    Component { id: "cast", gb: 7.4 },
+    Component { id: "speech" },
+    Component { id: "omnivoice" },
+    Component { id: "voxcpm" },
+    Component { id: "chatterbox" },
+    Component { id: "zonos" },
+    Component { id: "dots" },
+    Component { id: "training" },
+    Component { id: "translation" },
+    Component { id: "better_translation" },
+    Component { id: "native_accent" },
+    Component { id: "music_removal" },
+    Component { id: "omniasr" },
+    Component { id: "better_noise_removal" },
+    Component { id: "ukrainian" },
+    Component { id: "cast" },
 ];
 
 /// The engine's ``omniasr.LANGUAGES``: Omnilingual ASR writes these down where Whisper gets them wrong.
@@ -381,12 +385,98 @@ fn handed_dir(data_dir: &Path) -> Result<Option<FullPath>, Refused> {
     Ok(Some(dir))
 }
 
+fn keep_in(c: &mut Command, data_dir: &FullPath) {
+    if std::env::var_os("UV_CACHE_DIR").is_none() {
+        c.env("UV_CACHE_DIR", data_dir.join("cache/uv"));
+    }
+    // The Python this runs on stays in the data folder too, next to the ones setup.py installs there, unless
+    // the folder cannot go into PATH (":" on Linux, macOS): uv run adds that Python's folder there and fails.
+    let python = data_dir.join("runtime/python");
+    if std::env::var_os("UV_PYTHON_INSTALL_DIR").is_none() && std::env::join_paths([&python]).is_ok() {
+        c.env("UV_PYTHON_INSTALL_DIR", python);
+    }
+    c.env("PYTHONPYCACHEPREFIX", data_dir.join("cache/pycache"));
+}
+
+/// The size of a component for the screen; `None` until setup measured it.
+pub fn measured(s: &AppState, id: &str) -> Option<String> {
+    s.setup.sizes.get(id).map(|gb| format!("{gb:.1}"))
+}
+
+static MEASURING: Mutex<Option<u32>> = Mutex::new(None);
+
+pub fn stop_measuring() {
+    if let Some(pid) = MEASURING.lock().unwrap_or_else(|e| e.into_inner()).take() {
+        stop(pid);
+    }
+}
+
+pub fn ask_sizes_again(s: &mut AppState) {
+    if COMPONENTS.iter().any(|c| c.id != "speech" && !s.setup.sizes.contains_key(c.id)) {
+        s.setup.sizes_asked = false;
+    }
+}
+
+/// Asks setup for the sizes once a screen shows them.
+pub fn settle(s: &mut AppState) -> bool {
+    let wanted = super::settings::shows_sizes(s) || super::onboarding::shows_sizes(s);
+    if !wanted || s.setup.sizes_asked || running(s) || s.relocate.busy() || s.shell.scripted() {
+        return false;
+    }
+    s.setup.sizes_asked = true;
+    // Before the first setup nothing goes into the data folder: the user may still choose another one.
+    let temporary = !s.onboarding.runtime_present;
+    let dir = if temporary {
+        dirs::cache_dir().and_then(|d| FullPath::full(d.join("mimvox/sizes")).ok())
+    } else {
+        handed_dir(&super::onboarding::data_dir()).ok().flatten()
+    };
+    let Some(dir) = dir else { return false };
+    let spawned = command(&base_args(&dir, vec!["--sizes".into()])).and_then(|mut c| {
+        keep_in(&mut c, &dir);
+        c.stderr(Stdio::null()).spawn().map_err(|e| e.to_string())
+    });
+    let mut child = match spawned {
+        Ok(child) => child,
+        Err(e) => {
+            eprintln!("mimvox: the module sizes were not measured: {e}");
+            return false;
+        }
+    };
+    let pid = child.id();
+    *MEASURING.lock().unwrap_or_else(|e| e.into_inner()) = Some(pid);
+    std::thread::spawn(move || {
+        let out = child.stdout.take().map(BufReader::new);
+        let lines: Vec<String> = out.into_iter().flat_map(|o| o.lines().map_while(Result::ok)).collect();
+        let _ = child.wait();
+        let finished = {
+            let mut measuring = MEASURING.lock().unwrap_or_else(|e| e.into_inner());
+            let finished = *measuring == Some(pid);
+            if finished {
+                *measuring = None;
+            }
+            finished
+        };
+        if temporary {
+            let _ = std::fs::remove_dir_all(&dir);
+        }
+        for line in lines.iter().filter(|l| l.contains("is not known")) {
+            eprintln!("mimvox: {line}");
+        }
+        if finished {
+            events::post(move |s| lines.into_iter().filter(|l| l.starts_with("@@mimvox ")).for_each(|l| on_line(s, l)));
+        }
+    });
+    false
+}
+
 /// Does nothing while one runs.
 fn start_with(s: &mut AppState, more: Vec<OsString>, adding: Option<String>, data_dir: &Path) {
     if running(s) || s.shell.scripted() {
         return;
     }
     *CANCELLED.lock().unwrap_or_else(|e| e.into_inner()) = false;
+    stop_measuring();
     // Setup may update the engine's environment, and Windows refuses to replace files a running engine holds open.
     if let Some(old) = super::api::detach(s) {
         let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| old.shutdown()));
@@ -421,16 +511,7 @@ fn start_with(s: &mut AppState, more: Vec<OsString>, adding: Option<String>, dat
     s.setup.log_file = log.lock().unwrap_or_else(|e| e.into_inner()).path();
     let spawned = command(&args).and_then(|mut c| {
         if let Some(data_dir) = &data_dir {
-            if std::env::var_os("UV_CACHE_DIR").is_none() {
-                c.env("UV_CACHE_DIR", data_dir.join("cache/uv"));
-            }
-            // The Python this runs on stays in the data folder too, next to the ones setup.py installs there, unless
-            // the folder cannot go into PATH (":" on Linux, macOS): uv run adds that Python's folder there and fails.
-            let python = data_dir.join("runtime/python");
-            if std::env::var_os("UV_PYTHON_INSTALL_DIR").is_none() && std::env::join_paths([&python]).is_ok() {
-                c.env("UV_PYTHON_INSTALL_DIR", python);
-            }
-            c.env("PYTHONPYCACHEPREFIX", data_dir.join("cache/pycache"));
+            keep_in(&mut c, data_dir);
         }
         c.spawn().map_err(|e| format!("Setup could not start: {e}"))
     });
@@ -602,6 +683,10 @@ fn on_event(s: &mut AppState, v: &Value) {
                 step.total = Some(step.gb);
             }
         }
+        Some("sizes") => {
+            let gb = v.get("gb").and_then(Value::as_object).into_iter().flatten();
+            s.setup.sizes = gb.filter_map(|(id, gb)| Some((id.clone(), gb.as_f64()? as f32))).collect();
+        }
         Some("progress") => {
             let id = str_of("id");
             if let Some(step) = s.setup.steps.iter_mut().find(|st| st.id == id) {
@@ -676,7 +761,13 @@ static CANCELLED: Mutex<bool> = Mutex::new(false);
 /// Called on Cancel and by `main` when the app closes.
 pub fn stop_on_exit() {
     *CANCELLED.lock().unwrap_or_else(|e| e.into_inner()) = true;
+    stop_measuring();
     let Some(pid) = *RUNNING.lock().unwrap_or_else(|e| e.into_inner()) else { return };
+    stop(pid);
+}
+
+/// The process and everything it started.
+fn stop(pid: u32) {
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
@@ -905,28 +996,26 @@ pub fn scene_finished_missing(s: &mut AppState) {
     s.setup.missing = vec![("cast".into(), "server".into())];
 }
 
-pub fn chosen_gb(s: &AppState) -> f32 {
-    COMPONENTS.iter().filter(|c| c.id == "speech" || !s.setup.left_out.iter().any(|x| x == c.id)).map(|c| c.gb).sum()
+/// `None` until the size of every chosen component is known.
+pub fn chosen_gb(s: &AppState) -> Option<f32> {
+    let chosen = COMPONENTS.iter().filter(|c| c.id == "speech" || !s.setup.left_out.iter().any(|x| x == c.id));
+    chosen.map(|c| s.setup.sizes.get(c.id).copied()).sum()
+}
+
+fn with_size(name: &str, size: Option<String>) -> String {
+    size.map_or_else(|| name.to_owned(), |size| tf("setup.choose_item", &[("name", &name), ("size", &size)]))
 }
 
 pub fn chooser(s: &AppState, p: Palette) -> El {
     use super::voices::kit;
     let left_out = |id: &str| s.setup.left_out.iter().any(|x| x == id);
     let models_on = SPEECH_MODELS.iter().filter(|m| !left_out(m)).count();
-    let mut total = 0.0;
-    let mut row_for = |c: &'static Component| {
+    let row_for = |c: &'static Component| {
         let id = c.id;
         let required = id == "speech";
         let on = required || !left_out(id);
-        if on {
-            total += c.gb;
-        }
-        let size = format!("{:.1}", c.gb);
-        let label = if required {
-            tf("setup.choose_item_required", &[("name", &c.label()), ("size", &size)])
-        } else {
-            tf("setup.choose_item", &[("name", &c.label()), ("size", &size)])
-        };
+        let label = with_size(&c.label(), measured(s, id));
+        let label = if required { tf("setup.choose_item_required", &[("name", &label)]) } else { label };
         let last_model = on && models_on == 1 && SPEECH_MODELS.contains(&id);
         let locked = required || last_model;
         let mut check = kit::checkbox_if(&p, on, !locked, &label, move |s: &mut AppState| {
@@ -977,7 +1066,7 @@ pub fn chooser(s: &AppState, p: Palette) -> El {
                 .center_y()
                 .justify_between()
                 .child(
-                    text(tf("setup.what_to_install", &[("size", &format!("{total:.0}"))]))
+                    text(with_size(&t("setup.what_to_install"), chosen_gb(s).map(|gb| format!("{gb:.0}"))))
                         .font(ty::LABEL)
                         .color(p.text),
                 )
@@ -1047,11 +1136,12 @@ pub fn install_card(s: &AppState, p: Palette, id: &str, needed_for: &str) -> El 
         let stopped = this && s.setup.phase == Phase::Stopped;
         let missing = s.setup.missing.iter().find(|(m, _)| m == id).map(|(_, kind)| kind.clone());
         let failed = missing.is_some() || this && matches!(s.setup.phase, Phase::Error(_) | Phase::Finished(false));
-        let size = format!("{:.1}", c.gb);
+        let install_label =
+            measured(s, id).map_or_else(|| t("setup.install"), |size| tf("setup.install_size", &[("size", &size)]));
         let about = if needed_for.is_empty() {
-            tf("setup.card_text", &[("what", &c.what()), ("size", &size)])
+            tf("setup.card_text", &[("what", &c.what())])
         } else {
-            tf("setup.card_text_why", &[("why", &needed_for), ("what", &c.what()), ("size", &size)])
+            tf("setup.card_text_why", &[("why", &needed_for), ("what", &c.what())])
         };
         info = info
             .child(text(tf("setup.card_missing_title", &[("name", &c.label())])).font(ty::LABEL).color(p.text))
@@ -1078,7 +1168,7 @@ pub fn install_card(s: &AppState, p: Palette, id: &str, needed_for: &str) -> El 
         }
         let id_owned = id.to_owned();
         Some(
-            Button::new(if failed { t("setup.try_again") } else { tf("setup.install_size", &[("size", &size)]) })
+            Button::new(if failed { t("setup.try_again") } else { install_label })
                 .primary()
                 .small()
                 .icon(&icons::SPARKLE)
@@ -1106,7 +1196,7 @@ pub fn install_line(s: &AppState, p: Palette, id: &str, what: &str) -> El {
     install_line_says(s, p, id, what, None)
 }
 
-/// [`install_line`] with its own sentence in place of "<what> needs <component> (<size>)".
+/// [`install_line`] with its own sentence in place of "<what> needs <component>".
 pub fn install_line_says(s: &AppState, p: Palette, id: &str, what: &str, says: Option<String>) -> El {
     use super::components::Button;
     let Some(c) = component(id) else { return el() };
@@ -1138,9 +1228,7 @@ pub fn install_line_says(s: &AppState, p: Palette, id: &str, what: &str, says: O
     let line = if this {
         tf("setup.line_installing", &[("name", &c.label()), ("pct", &format!("{:.0}", progress(s) * 100.0))])
     } else {
-        says.unwrap_or_else(|| {
-            tf("setup.line_needs", &[("what", &what), ("name", &c.in_sentence()), ("size", &format!("{:.1}", c.gb))])
-        })
+        says.unwrap_or_else(|| tf("setup.line_needs", &[("what", &what), ("name", &c.in_sentence())]))
     };
     row()
         .key(format!("install-line-{id}"))
@@ -1252,6 +1340,19 @@ mod tests {
 
     fn feed(s: &mut AppState, v: serde_json::Value) {
         on_line(s, format!("@@mimvox {v}"));
+    }
+
+    #[test]
+    fn a_size_shows_only_once_setup_measured_it() {
+        crate::i18n::set_for_thread(crate::i18n::Lang::En);
+        let mut s = AppState::default();
+        s.setup.left_out = COMPONENTS.iter().map(|c| c.id.to_owned()).filter(|id| id != "zonos").collect();
+        assert_eq!((measured(&s, "zonos"), chosen_gb(&s)), (None, None));
+        feed(&mut s, serde_json::json!({"event": "sizes", "gb": {"zonos": 2.69}}));
+        assert_eq!((measured(&s, "zonos"), chosen_gb(&s)), (Some("2.7".into()), None));
+        feed(&mut s, serde_json::json!({"event": "sizes", "gb": {"zonos": 2.5, "speech": 9.5}}));
+        assert_eq!(chosen_gb(&s), Some(12.0));
+        assert_eq!(with_size("ZONOS3-Mini", measured(&s, "zonos")), "ZONOS3-Mini · 2.5 GB");
     }
 
     #[test]

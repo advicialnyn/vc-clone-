@@ -5,6 +5,8 @@
 * **Pemasangan model tidak lagi tampak macet:** di 0.12.0 progres berhenti di 1,3 GB padahal unduhan masih berjalan.
   Kini penyiapan menanyakan ukuran sebenarnya ke server sebelum mengunduh, dan aplikasi menampilkan model mana yang
   dipasang. Setelah **Batal**, percobaan berikutnya hanya menghitung yang tersisa.
+* **Ukuran modul yang sebenarnya:** ukuran di samping setiap modul kini adalah yang masih harus diunduh komputer Anda,
+  ditanyakan ke server, atau ruang yang dibebaskan saat modul dihapus. Sebelumnya aplikasi menampilkan angka tetap.
 
 ## 0.12.0
 

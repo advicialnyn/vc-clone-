@@ -5,6 +5,8 @@
 * **A instalação de um modelo não parece mais travada:** na 0.12.0 o progresso parava em 1,3 GB enquanto o download
   continuava. Agora a instalação pergunta o tamanho real aos servidores antes de baixar, e o aplicativo mostra qual
   modelo está sendo instalado. Depois de **Cancelar**, a próxima tentativa conta só o que falta.
+* **Tamanhos reais dos módulos:** o tamanho ao lado de cada módulo agora é o que o computador ainda precisa baixar,
+  perguntado aos servidores, ou o espaço que a remoção do módulo libera. Antes o aplicativo mostrava números fixos.
 
 ## 0.12.0
 

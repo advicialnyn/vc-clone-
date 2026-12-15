@@ -5,6 +5,8 @@
 * **La instalación de un modelo ya no parece bloqueada:** en 0.12.0 el progreso se detenía en 1,3 GB mientras la
   descarga continuaba. Ahora la instalación pregunta a los servidores el tamaño real antes de descargar, y la aplicación
   muestra qué modelo se instala. Después de **Cancelar**, el siguiente intento cuenta solo lo que falta.
+* **Tamaños reales de los módulos:** el tamaño junto a cada módulo es ahora lo que tu ordenador aún tiene que descargar,
+  según los servidores, o lo que se libera al quitar el módulo. Antes la aplicación mostraba números fijos.
 
 ## 0.12.0
 

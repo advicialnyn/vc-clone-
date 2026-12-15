@@ -80,6 +80,13 @@ fn screen_module(s: &AppState) -> Option<&'static str> {
     }
 }
 
+/// The list of modules, or a card that offers one.
+pub fn shows_sizes(s: &AppState) -> bool {
+    s.settings.open && s.settings.fold == Some(Section::Modules)
+        || screen_module(s).is_some_and(|id| super::modules::status(s, id) == super::modules::Status::Missing)
+            && s.shell.components.is_some()
+}
+
 fn needs_attention(s: &AppState) -> bool {
     shell::models_missing(s)
         || screen_module(s).is_some_and(|id| super::modules::status(s, id) == super::modules::Status::Off)

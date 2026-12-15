@@ -5,6 +5,8 @@
 * **Installing a model no longer looks frozen:** in 0.12.0 the progress stopped at 1.3 GB while the download went on.
   Setup now asks the servers for the real size before it downloads, and the app shows which model it installs. After
   **Cancel**, the next try counts only what is left.
+* **Real sizes of the modules:** the size next to each module is now what your computer still has to download, asked
+  from the servers, or what removing the module frees. The app used to show fixed numbers.
 
 ## 0.12.0
 

@@ -5,6 +5,8 @@
 * **Instalacja modelu nie wygląda już na zawieszoną:** w 0.12.0 postęp zatrzymywał się na 1,3 GB, choć pobieranie
   trwało. Teraz instalator przed pobraniem pyta serwery o rzeczywisty rozmiar, a aplikacja pokazuje, który model
   instaluje. Po **Anuluj** następna próba liczy tylko to, co zostało.
+* **Rzeczywiste rozmiary modułów:** rozmiar obok każdego modułu to teraz to, co komputer musi jeszcze pobrać (według
+  serwerów), albo miejsce, które zwolni usunięcie modułu. Wcześniej aplikacja pokazywała stałe liczby.
 
 ## 0.12.0
 

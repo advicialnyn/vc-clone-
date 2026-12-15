@@ -5,6 +5,8 @@
 * **Model kurulumu artık donmuş gibi görünmüyor:** 0.12.0'da indirme sürerken ilerleme 1,3 GB'de duruyordu. Kurulum
   artık indirmeden önce gerçek boyutu sunuculara soruyor ve uygulama hangi modelin kurulduğunu gösteriyor. **İptal**
   sonrasında bir sonraki deneme yalnızca kalanı sayıyor.
+* **Modüllerin gerçek boyutları:** her modülün yanındaki boyut artık bilgisayarınızın daha indirmesi gereken miktardır
+  (sunuculara sorulur) ya da modül kaldırılınca boşalacak alandır. Uygulama önceden sabit sayılar gösteriyordu.
 
 ## 0.12.0
 

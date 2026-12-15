@@ -5,6 +5,8 @@
 * **Die Installation eines Modells wirkt nicht mehr eingefroren:** In 0.12.0 blieb der Fortschritt bei 1,3 GB stehen,
   während der Download weiterlief. Jetzt fragt die Einrichtung vor dem Download die Server nach der tatsächlichen Größe,
   und die App zeigt, welches Modell installiert wird. Nach **Abbrechen** zählt der nächste Versuch nur, was noch fehlt.
+* **Echte Größen der Module:** Die Größe neben jedem Modul ist jetzt das, was Ihr Computer noch herunterladen muss (bei
+  den Servern abgefragt), oder das, was beim Entfernen frei wird. Vorher zeigte die App feste Zahlen.
 
 ## 0.12.0
 

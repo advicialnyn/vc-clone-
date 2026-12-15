@@ -6,6 +6,9 @@
   alors que le téléchargement continuait. L'installation demande maintenant la taille réelle aux serveurs avant de
   télécharger, et l'application indique quel modèle est installé. Après **Annuler**, l'essai suivant ne compte que ce
   qui reste.
+* **Tailles réelles des modules :** la taille affichée à côté de chaque module est désormais ce que votre ordinateur
+  doit encore télécharger, demandé aux serveurs, ou ce que libère la suppression du module. L'application affichait
+  auparavant des nombres fixes.
 
 ## 0.12.0
 

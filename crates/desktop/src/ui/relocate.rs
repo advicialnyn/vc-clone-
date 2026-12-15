@@ -167,6 +167,7 @@ fn run(s: &mut AppState) {
             return;
         }
     };
+    super::setuprun::stop_measuring();
     // Stop the engine first: it holds files in the data folder open.
     if let Some(old) = super::api::detach(s) {
         let _ = shell::guard(|| old.shutdown());
