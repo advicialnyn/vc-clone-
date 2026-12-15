@@ -318,13 +318,13 @@ pub fn drop_file(s: &mut AppState, path: FullPath) {
 
 fn import(s: &mut AppState, path: FullPath, purpose: Purpose) {
     if !shell::engine_ready(s) {
-        shell::toast(s, Tone::Warning, t("book.wait_engine_open"));
+        shell::toast(s, Tone::Warning, shell::engine_down(s, t("book.wait_engine_open")));
         return;
     }
     let (method, params) = protocol::text_import(&path);
     match shell::request(s, method, params) {
         Some(id) => s.book.importing = Some((id, purpose)),
-        None => shell::toast(s, Tone::Danger, t("book.no_engine")),
+        None => shell::toast(s, Tone::Danger, shell::engine_down(s, t("book.no_engine"))),
     }
 }
 
@@ -577,7 +577,7 @@ fn start_blocker(s: &AppState) -> Option<String> {
     match &s.shell.engine {
         EngineStatus::Ready { .. } => {}
         EngineStatus::Idle | EngineStatus::Starting { .. } => return Some(t("book.wait_engine")),
-        _ => return Some(t("book.engine_down")),
+        _ => return Some(shell::engine_down(s, t("book.engine_down"))),
     }
     if !role_ready(s, Role::Narrator) {
         return Some(t("book.need_narrator"));
@@ -837,12 +837,13 @@ fn search(s: &mut AppState, again: bool) {
     }
     let key = included_key(s);
     let req = shell::request(s, m, p);
+    let error = req.is_none().then(|| shell::engine_down(s, t("book.no_engine")));
     let c = &mut s.book.cast;
     c.asked_key = key;
     c.req = req;
     c.found = None;
     c.pct = 0.0;
-    c.error = req.is_none().then(|| t("book.no_engine"));
+    c.error = error;
 }
 
 fn cancel_cast(s: &mut AppState) {
@@ -934,7 +935,7 @@ fn request_design(s: &mut AppState, role: Role) {
     });
     match shell::request(s, "voices.design", params) {
         Some(id) => s.book.cast.design = Some((id, role)),
-        None => shell::toast(s, Tone::Danger, t("book.no_engine")),
+        None => shell::toast(s, Tone::Danger, shell::engine_down(s, t("book.no_engine"))),
     }
 }
 
@@ -949,7 +950,7 @@ fn import_samples(s: &mut AppState) -> bool {
         match shell::request(s, "voices.import", params) {
             Some(id) => s.book.cast.imports.push((id, role)),
             None => {
-                shell::toast(s, Tone::Danger, t("book.no_engine"));
+                shell::toast(s, Tone::Danger, shell::engine_down(s, t("book.no_engine")));
                 s.book.cast.imports.clear();
                 return false;
             }
@@ -1081,7 +1082,7 @@ fn start(s: &mut AppState) {
     shell::stop_audio(s);
     match shell::request(s, req.0, req.1) {
         Some(id) => s.book.start_req = Some(id),
-        None => shell::toast(s, Tone::Danger, t("book.no_engine")),
+        None => shell::toast(s, Tone::Danger, shell::engine_down(s, t("book.no_engine"))),
     }
 }
 
@@ -1099,7 +1100,7 @@ fn resume(s: &mut AppState) {
     settings_now(s, &mut p);
     match shell::request(s, m, p) {
         Some(r) => s.book.resume_req = Some(r),
-        None => shell::toast(s, Tone::Danger, t("book.no_engine")),
+        None => shell::toast(s, Tone::Danger, shell::engine_down(s, t("book.no_engine"))),
     }
 }
 
@@ -1117,7 +1118,7 @@ fn reread(s: &mut AppState, voice: Option<String>, chapters: Option<Vec<u32>>) {
     }
     match shell::request(s, m, p) {
         Some(r) => s.book.reread_req = Some(r),
-        None => shell::toast(s, Tone::Danger, t("book.no_engine")),
+        None => shell::toast(s, Tone::Danger, shell::engine_down(s, t("book.no_engine"))),
     }
 }
 
@@ -1358,7 +1359,7 @@ fn read_book(s: &mut AppState) {
     settings_now(s, &mut params);
     match shell::request(s, "book.add", params) {
         Some(r) => s.book.add_req = Some(r),
-        None => shell::toast(s, Tone::Danger, t("book.no_engine")),
+        None => shell::toast(s, Tone::Danger, shell::engine_down(s, t("book.no_engine"))),
     }
 }
 

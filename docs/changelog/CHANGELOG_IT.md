@@ -1,5 +1,11 @@
 # Registro delle modifiche
 
+## Unreleased
+
+* **Niente più falsi errori durante l'installazione di un modulo:** ogni scheda diceva che il motore non era in funzione
+  e chiedeva di premere **Riprova**, anche se quel pulsante non era sullo schermo. Ora l'app dice che l'installazione è
+  in corso e che il motore si riavvia da solo.
+
 ## 0.12.1
 
 * **L'installazione di un modello non sembra più bloccata:** nella 0.12.0 l'avanzamento si fermava a 1,3 GB mentre il

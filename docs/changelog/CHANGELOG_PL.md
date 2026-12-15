@@ -1,5 +1,11 @@
 # Lista zmian
 
+## Unreleased
+
+* **Bez fałszywych błędów podczas instalacji modułu:** każda karta podawała, że silnik nie działa, i kazała nacisnąć
+  **Ponów**, choć tego przycisku nie było na ekranie. Teraz aplikacja informuje, że trwa instalacja, a silnik sam
+  uruchomi się ponownie.
+
 ## 0.12.1
 
 * **Instalacja modelu nie wygląda już na zawieszoną:** w 0.12.0 postęp zatrzymywał się na 1,3 GB, choć pobieranie

@@ -10,6 +10,8 @@ pub mod ffmpeg;
 mod fit_tests;
 pub mod formats;
 pub mod history;
+#[cfg(test)]
+mod installing_tests;
 pub mod lang;
 #[cfg(test)]
 mod language_tests;

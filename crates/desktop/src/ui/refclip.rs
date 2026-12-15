@@ -233,7 +233,7 @@ fn use_clip(s: &mut AppState, i: usize) {
             s.voices.refclip.error = None;
             s.voices.refclip.pending.insert(req, Kind::Set(lang_code));
         }
-        None => s.voices.refclip.error = Some(t("refclip.engine_off")),
+        None => s.voices.refclip.error = Some(shell::engine_down(s, t("refclip.engine_off"))),
     }
 }
 
@@ -343,7 +343,7 @@ fn check_take(s: &mut AppState, path: PathBuf) {
                 a.error = None;
             }
         }
-        None => fail_adding(s, t("refclip.engine_off")),
+        None => fail_adding(s, shell::engine_down(s, t("refclip.engine_off"))),
     }
 }
 
@@ -382,7 +382,7 @@ fn save_take(s: &mut AppState) {
                 a.phase = AddPhase::Saving;
             }
         }
-        None => fail_adding(s, t("refclip.engine_off")),
+        None => fail_adding(s, shell::engine_down(s, t("refclip.engine_off"))),
     }
 }
 
@@ -982,7 +982,7 @@ fn set_voice_language(s: &mut AppState, id: &str, code: &str) {
         shell::refresh_voices(s);
         shell::toast(s, Tone::Success, tf("refclip.language_set", &[("lang", &lang::name(code))]));
     } else {
-        shell::toast(s, Tone::Danger, t("refclip.engine_not_ready"));
+        shell::toast(s, Tone::Danger, shell::engine_down(s, t("refclip.engine_not_ready")));
     }
 }
 

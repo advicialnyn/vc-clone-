@@ -323,7 +323,8 @@ fn start(s: &mut AppState) {
     tr.resuming = false;
     tr.note = None;
     if !send(s, Tag::Start, "train.start", json!({ "voice_id": id, "epochs": epochs })) {
-        finish_run(&mut s.train, Phase::Failed(t("train.engine_not_running")));
+        let why = super::shell::engine_down(s, t("train.engine_not_running"));
+        finish_run(&mut s.train, Phase::Failed(why));
     }
 }
 
@@ -347,7 +348,8 @@ fn resume(s: &mut AppState) {
     tr.confirm_discard = false;
     tr.note = None;
     if !send(s, Tag::Resume, "train.resume", json!({ "voice_id": id })) {
-        finish_run(&mut s.train, Phase::Failed(t("train.engine_not_running")));
+        let why = super::shell::engine_down(s, t("train.engine_not_running"));
+        finish_run(&mut s.train, Phase::Failed(why));
     }
 }
 

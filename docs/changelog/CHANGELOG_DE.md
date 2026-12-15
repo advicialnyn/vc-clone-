@@ -1,5 +1,11 @@
 # Änderungsprotokoll
 
+## Unreleased
+
+* **Keine falschen Fehler, während ein Modul installiert wird:** Jeder Tab meldete, dass die Engine nicht läuft, und
+  verwies auf **Erneut versuchen**, obwohl es diese Schaltfläche nicht gab. Jetzt sagt die App, dass die Installation
+  läuft und die Engine danach von selbst neu startet.
+
 ## 0.12.1
 
 * **Die Installation eines Modells wirkt nicht mehr eingefroren:** In 0.12.0 blieb der Fortschritt bei 1,3 GB stehen,

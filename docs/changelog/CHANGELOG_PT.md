@@ -1,5 +1,11 @@
 # Registro de alterações
 
+## Unreleased
+
+* **Sem erros falsos enquanto um módulo é instalado:** todas as abas diziam que o mecanismo não estava em execução e
+  pediam para pressionar **Tentar novamente**, embora esse botão não estivesse na tela. Agora o aplicativo diz que a
+  instalação está em andamento e que o mecanismo reinicia sozinho.
+
 ## 0.12.1
 
 * **A instalação de um modelo não parece mais travada:** na 0.12.0 o progresso parava em 1,3 GB enquanto o download

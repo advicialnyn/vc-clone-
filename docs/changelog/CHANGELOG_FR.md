@@ -1,5 +1,11 @@
 # Journal des modifications
 
+## Unreleased
+
+* **Plus de fausses erreurs pendant l'installation d'un module :** chaque onglet indiquait que le moteur ne fonctionnait
+  pas et demandait d'appuyer sur **Réessayer**, alors que ce bouton n'était pas à l'écran. L'application indique
+  maintenant que l'installation est en cours et que le moteur redémarrera de lui-même.
+
 ## 0.12.1
 
 * **L'installation d'un modèle ne semble plus bloquée :** dans la version 0.12.0, la progression s'arrêtait à 1,3 Go

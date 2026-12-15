@@ -945,6 +945,14 @@ pub fn scene_running(s: &mut AppState) {
 }
 
 /// The full plan of a first setup with every component, as setup.py sends it; Character voices did not install.
+/// A module installs from Settings while the rest of the app stays open.
+pub fn demo_adding(s: &mut AppState) {
+    scene_running(s);
+    s.setup.adding = Some("dots".into());
+    s.shell.engine =
+        super::shell::EngineStatus::Stopped { code: None, detail: crate::i18n::Said::key("setup.engine_paused") };
+}
+
 pub fn scene_finished_missing(s: &mut AppState) {
     let plan = [
         ("toolchain", "System tools"),

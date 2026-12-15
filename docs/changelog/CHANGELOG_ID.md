@@ -1,5 +1,11 @@
 # Catatan perubahan
 
+## Unreleased
+
+* **Tidak ada lagi galat palsu saat modul dipasang:** setiap tab menyatakan mesin tidak berjalan dan meminta menekan
+  **Coba lagi**, padahal tombol itu tidak ada di layar. Kini aplikasi menyatakan bahwa penyiapan sedang berjalan dan
+  mesin akan mulai lagi dengan sendirinya.
+
 ## 0.12.1
 
 * **Pemasangan model tidak lagi tampak macet:** di 0.12.0 progres berhenti di 1,3 GB padahal unduhan masih berjalan.

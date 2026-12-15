@@ -626,7 +626,7 @@ fn finish_pick(s: &mut AppState, job: Job, mut dest: PathBuf) {
         let params = subtitles_params(&job.menu, &job.format, &dest);
         match shell::request(s, "subtitles.export", params) {
             Some(req) => s.formats.phase = Phase::Exporting { req, dest },
-            None => shell::toast(s, Tone::Danger, t("formats.no_engine_subtitles")),
+            None => shell::toast(s, Tone::Danger, shell::engine_down(s, t("formats.no_engine_subtitles"))),
         }
         return;
     }
@@ -659,7 +659,7 @@ fn finish_pick(s: &mut AppState, job: Job, mut dest: PathBuf) {
     let params = json!({ "path": audio, "format": job.format, "dest": dest, "quality": job.quality.as_str() });
     match shell::request(s, "audio.export", params) {
         Some(req) => s.formats.phase = Phase::Exporting { req, dest },
-        None => shell::toast(s, Tone::Danger, t("formats.no_engine_audio")),
+        None => shell::toast(s, Tone::Danger, shell::engine_down(s, t("formats.no_engine_audio"))),
     }
 }
 
@@ -693,7 +693,7 @@ fn start_video(s: &mut AppState, menu: Menu, format: &str, v: &VideoJob, dest: F
             s.formats.phase = Phase::Video(run);
             s.formats.menu = Some(menu);
         }
-        None => shell::toast(s, Tone::Danger, t("formats.no_engine_video")),
+        None => shell::toast(s, Tone::Danger, shell::engine_down(s, t("formats.no_engine_video"))),
     }
 }
 

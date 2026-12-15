@@ -332,7 +332,7 @@ fn blocker(s: &AppState) -> Option<String> {
     match &s.shell.engine {
         EngineStatus::Idle | EngineStatus::Starting { .. } => return Some(t("speak.wait_engine")),
         EngineStatus::Stopped { .. } | EngineStatus::Unavailable { .. } => {
-            return Some(t("speak.engine_not_running"));
+            return Some(shell::engine_down(s, t("speak.engine_not_running")));
         }
         EngineStatus::Ready { .. } => {}
     }
@@ -382,7 +382,7 @@ pub fn generate(s: &mut AppState) {
     );
     shell::stop_audio(s);
     let Some(req) = shell::request(s, method, params) else {
-        shell::toast(s, Tone::Danger, t("speak.no_engine"));
+        shell::toast(s, Tone::Danger, shell::engine_down(s, t("speak.no_engine")));
         return;
     };
     let mut a = Active::new(req, shell::clock_now(s), text, voice.name);

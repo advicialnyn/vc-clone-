@@ -445,7 +445,7 @@ fn generate(s: &mut AppState) {
             s.design.pending = Some(id);
             s.design.error = None;
         }
-        None => s.design.error = Some(t("design.engine_down")),
+        None => s.design.error = Some(shell::engine_down(s, t("design.engine_down"))),
     }
 }
 
@@ -495,7 +495,7 @@ fn forget(s: &mut AppState, params: Value) {
             s.design.confirm_clear = false;
             s.design.error = None;
         }
-        None => s.design.error = Some(t("design.engine_down")),
+        None => s.design.error = Some(shell::engine_down(s, t("design.engine_down"))),
     }
 }
 
@@ -525,7 +525,7 @@ fn save(s: &mut AppState) {
             s.design.saving = Some(id);
             s.design.error = None;
         }
-        None => s.design.error = Some(t("design.engine_down")),
+        None => s.design.error = Some(shell::engine_down(s, t("design.engine_down"))),
     }
 }
 
@@ -1061,7 +1061,7 @@ pub fn view(s: &AppState, cx: &mut rune::Cx<AppState>) -> El {
                 body = body.child(super::setuprun::install_card(s, p, id, &t("design.needed_for")));
             }
         } else {
-            body = body.child(kit::notice(&p, Tone::Neutral, &t("design.waiting_engine")));
+            body = body.child(kit::notice(&p, Tone::Neutral, &shell::engine_down(s, t("design.waiting_engine"))));
         }
         return kit::page(body);
     }

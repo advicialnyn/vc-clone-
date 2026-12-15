@@ -448,7 +448,11 @@ pub fn runtime_banner(s: &AppState, p: Palette) -> Option<El> {
         .py(9.0)
         .gap(12.0)
         .center_y()
-        .child(icon_el(&icons::ALERT, 16.0, p.warn))
+        .child(if running {
+            icon_el(&super::formats::DOWNLOAD, 16.0, p.accent)
+        } else {
+            icon_el(&icons::ALERT, 16.0, p.warn)
+        })
         .child(info)
         .child(button);
     Some(el().w_full().px(16.0).child(glass_card(p).w_full().child(row_)))
@@ -790,7 +794,7 @@ fn engine_card(p: &Palette, s: &AppState) -> El {
         ShellEngine::Idle | ShellEngine::Starting { .. } if o.runtime_present => {
             card = card.child(text(t("onboarding.engine_starting")).font(ty::CAPTION).color(p.text_faint));
         }
-        ShellEngine::Stopped { detail, .. } => {
+        ShellEngine::Stopped { detail, .. } if !running => {
             let text = tf("onboarding.engine_stopped", &[("detail", detail)]);
             card = card.child(kit::notice(p, Tone::Danger, text.trim_end()));
         }

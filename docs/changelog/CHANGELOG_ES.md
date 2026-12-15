@@ -1,5 +1,11 @@
 # Registro de cambios
 
+## Unreleased
+
+* **Sin errores falsos mientras se instala un módulo:** cada pestaña decía que el motor no funcionaba y pedía pulsar
+  **Reintentar**, aunque ese botón no estaba en la pantalla. Ahora la aplicación dice que la instalación está en curso y
+  que el motor se reinicia solo.
+
 ## 0.12.1
 
 * **La instalación de un modelo ya no parece bloqueada:** en 0.12.0 el progreso se detenía en 1,3 GB mientras la

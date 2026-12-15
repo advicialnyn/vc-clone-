@@ -85,7 +85,7 @@ fn delete(s: &mut AppState, kind: Kind, id: u64, path: &PathBuf, play: &PathBuf)
     }
     match shell::request(s, "outputs.delete", params) {
         Some(req) => s.trash.pending.push((req, kind, id)),
-        None => shell::toast(s, Tone::Danger, t("trash.no_engine")),
+        None => shell::toast(s, Tone::Danger, shell::engine_down(s, t("trash.no_engine"))),
     }
 }
 

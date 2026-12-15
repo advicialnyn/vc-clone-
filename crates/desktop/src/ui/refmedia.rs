@@ -174,7 +174,7 @@ fn start(s: &mut AppState, paths: Vec<FullPath>) {
                 ..Default::default()
             };
         }
-        None => m(s).error = Some(t("voices.engine_not_running")),
+        None => m(s).error = Some(shell::engine_down(s, t("voices.engine_not_running"))),
     }
 }
 

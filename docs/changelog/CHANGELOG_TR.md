@@ -1,5 +1,11 @@
 # Değişiklik günlüğü
 
+## Unreleased
+
+* **Modül kurulurken artık yanlış hata yok:** her sekme motorun çalışmadığını söylüyor ve **Yeniden dene** düğmesine
+  basılmasını istiyordu, oysa ekranda bu düğme yoktu. Uygulama artık kurulumun sürdüğünü ve motorun kendiliğinden
+  yeniden başlayacağını söylüyor.
+
 ## 0.12.1
 
 * **Model kurulumu artık donmuş gibi görünmüyor:** 0.12.0'da indirme sürerken ilerleme 1,3 GB'de duruyordu. Kurulum

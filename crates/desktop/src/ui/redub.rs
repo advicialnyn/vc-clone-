@@ -1069,7 +1069,7 @@ fn engine_blocker(s: &AppState) -> Option<String> {
     match &s.shell.engine {
         EngineStatus::Idle | EngineStatus::Starting { .. } => return Some(t("redub.wait_engine")),
         EngineStatus::Stopped { .. } | EngineStatus::Unavailable { .. } => {
-            return Some(t("redub.engine_down"));
+            return Some(shell::engine_down(s, t("redub.engine_down")));
         }
         EngineStatus::Ready { .. } => {}
     }
@@ -1263,7 +1263,7 @@ fn start_transcribe(s: &mut AppState) {
     let (method, params) =
         protocol::redub_transcribe(&path, &s.redub.from, translating(s).then_some(to.as_str()), translator(s));
     let Some(req) = shell::request(s, method, params) else {
-        shell::toast(s, Tone::Danger, t("redub.no_engine"));
+        shell::toast(s, Tone::Danger, shell::engine_down(s, t("redub.no_engine")));
         return;
     };
     stop_play(s);
@@ -1312,7 +1312,7 @@ fn start_dub(s: &mut AppState) {
     });
     with_model(s, &mut params);
     let Some(req) = shell::request(s, method, params) else {
-        shell::toast(s, Tone::Danger, t("redub.no_engine"));
+        shell::toast(s, Tone::Danger, shell::engine_down(s, t("redub.no_engine")));
         return;
     };
     stop_play(s);
@@ -1369,7 +1369,7 @@ fn start_render(s: &mut AppState) {
     }
     with_model(s, &mut params);
     let Some(req) = shell::request(s, method, params) else {
-        shell::toast(s, Tone::Danger, t("redub.no_engine"));
+        shell::toast(s, Tone::Danger, shell::engine_down(s, t("redub.no_engine")));
         return;
     };
     stop_play(s);
@@ -1422,7 +1422,7 @@ fn start_subtitles(s: &mut AppState) {
         }
     };
     let Some(req) = shell::request(s, method, params) else {
-        shell::toast(s, Tone::Danger, t("redub.no_engine"));
+        shell::toast(s, Tone::Danger, shell::engine_down(s, t("redub.no_engine")));
         return;
     };
     stop_play(s);
@@ -3280,6 +3280,13 @@ fn scene_convert_untrained(s: &mut AppState) {
     s.redub.mode = RedubMode::Convert;
 }
 
+fn scene_installing(s: &mut AppState) {
+    demo(s, false);
+    demo_file(s);
+    s.redub.mode = RedubMode::Respeak;
+    super::setuprun::demo_adding(s);
+}
+
 fn scene_training_busy(s: &mut AppState) {
     demo(s, true);
     demo_file(s);
@@ -3750,6 +3757,7 @@ pub fn scenes() -> &'static [super::Scene] {
         ("redub_rendering", scene_rendering),
         ("redub_done", scene_done),
         ("redub_convert_untrained", scene_convert_untrained),
+        ("redub_installing", scene_installing),
         ("redub_training_busy", scene_training_busy),
         ("redub_export_menu", scene_export_menu),
         ("redub_export_video", scene_export_video),

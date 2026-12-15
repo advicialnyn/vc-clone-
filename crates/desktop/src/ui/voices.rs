@@ -59,7 +59,7 @@ fn send(s: &mut AppState, tag: Tag, method: &str, params: Value) {
         Some(id) => {
             s.voices.pending.insert(id, tag);
         }
-        None => s.voices.error = Some(t("voices.engine_not_running")),
+        None => s.voices.error = Some(shell::engine_down(s, t("voices.engine_not_running"))),
     }
 }
 
@@ -226,7 +226,7 @@ pub fn view(s: &AppState, cx: &mut Cx<AppState>) -> El {
 
     let mut list = col().w_full().gap(14.0);
     if s.shell.voices.is_empty() {
-        list = list.child(empty_state(&p, shell::engine_ready(s)));
+        list = list.child(empty_state(s, &p));
     }
     let (own, book) = shell::by_kind(&s.shell.voices);
     for info in own {
@@ -260,9 +260,11 @@ pub fn view(s: &AppState, cx: &mut Cx<AppState>) -> El {
     kit::page(body)
 }
 
-fn empty_state(p: &Palette, loaded: bool) -> El {
-    let (title, sub) = if loaded {
+fn empty_state(s: &AppState, p: &Palette) -> El {
+    let (title, sub) = if shell::engine_ready(s) {
         (t("voice.none"), t("voices.empty_sub"))
+    } else if let Some(why) = shell::engine_away(s) {
+        (why.to_string(), String::new())
     } else {
         (t("voices.starting"), t("voices.starting_sub"))
     };

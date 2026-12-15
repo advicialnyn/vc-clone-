@@ -423,29 +423,27 @@ impl RecordState {
         }
     }
 
-    fn send_failed(&mut self, what: Pending) {
+    fn send_failed(&mut self, what: Pending, why: Said) {
         match what {
-            Pending::Presets => self.presets = Load::Failed(t("record.engine_not_running")),
+            Pending::Presets => self.presets = Load::Failed(why.to_string()),
             Pending::Analyze => {
                 self.analyzing = false;
-                self.analyze_error = Some(t("record.engine_not_running"));
+                self.analyze_error = Some(why.to_string());
             }
             Pending::CreateVoice => {
                 self.creating_voice = false;
-                self.notice = Some((Said::key("record.engine_not_running"), Tone::Danger));
+                self.notice = Some((why, Tone::Danger));
             }
-            Pending::Check { part, .. } | Pending::Add { part, .. } => {
-                self.set_take_failed(part, &t("record.engine_not_running"))
-            }
+            Pending::Check { part, .. } | Pending::Add { part, .. } => self.set_take_failed(part, &why.to_string()),
             Pending::Combine { .. } => {
                 self.importing = false;
-                self.notice = Some((Said::key("record.engine_not_running"), Tone::Danger));
+                self.notice = Some((why, Tone::Danger));
             }
             Pending::FilesCreate { .. } | Pending::FilesCombine { .. } | Pending::FilesAdd { .. } => {
                 self.creating_voice = false;
-                self.files.stage = FilesStage::Failed { message: t("record.engine_not_running") };
+                self.files.stage = FilesStage::Failed { message: why.to_string() };
             }
-            Pending::Clean { part, .. } => self.clean_failed(part, &t("record.engine_not_running")),
+            Pending::Clean { part, .. } => self.clean_failed(part, &why.to_string()),
             Pending::Live { .. } | Pending::Summary => {}
         }
     }
@@ -1496,7 +1494,7 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
             // requests in flight will never be answered
             let lost: Vec<Pending> = s.record.pending.drain().map(|(_, w)| w).collect();
             for w in lost {
-                s.record.send_failed(w);
+                s.record.send_failed(w, Said::key("record.engine_not_running"));
             }
         }
         _ => {}
@@ -1558,7 +1556,10 @@ pub fn settle(s: &mut AppState) -> bool {
                 Some(id) => {
                     s.record.pending.insert(id, what);
                 }
-                None => s.record.send_failed(what),
+                None => {
+                    let why = shell::engine_away(s).unwrap_or(Said::key("record.engine_not_running"));
+                    s.record.send_failed(what, why);
+                }
             }
         }
         changed = true;

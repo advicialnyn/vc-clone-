@@ -180,7 +180,7 @@ fn submit(s: &mut AppState) {
             s.voiceimport.pending = Some(id);
             s.voiceimport.error = None;
         }
-        None => s.voiceimport.error = Some(t("voices.engine_not_running")),
+        None => s.voiceimport.error = Some(shell::engine_down(s, t("voices.engine_not_running"))),
     }
 }
 

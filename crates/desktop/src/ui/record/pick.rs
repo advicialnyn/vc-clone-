@@ -128,7 +128,11 @@ pub fn presets(s: &AppState, p: Pal) -> El {
             cards = cards.child(info_card(p, &t("record.presets_not_loaded"), e, Tone::Danger));
         }
         _ => {
-            cards = cards.child(info_card(p, &t("record.starting_engine"), &t("record.presets_soon"), Tone::Neutral));
+            let (title, sub) = match crate::ui::shell::engine_away(s) {
+                Some(why) => (why.to_string(), String::new()),
+                None => (t("record.starting_engine"), t("record.presets_soon")),
+            };
+            cards = cards.child(info_card(p, &title, &sub, Tone::Neutral));
         }
     }
     let head = row()

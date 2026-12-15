@@ -294,6 +294,21 @@ pub fn engine_ready(s: &AppState) -> bool {
     s.engine.is_some() && matches!(s.shell.engine, EngineStatus::Ready { .. })
 }
 
+/// Why there is no engine, in place of a text that asks for Retry: setup stops it, or it is not installed.
+pub fn engine_away(s: &AppState) -> Option<Said> {
+    if super::setuprun::running(s) {
+        return Some(Said::key("engine.setup_running"));
+    }
+    match &s.shell.engine {
+        EngineStatus::Unavailable { reason } if reason == NOT_INSTALLED => Some(Said::key("engine.not_installed")),
+        _ => None,
+    }
+}
+
+pub fn engine_down(s: &AppState, otherwise: String) -> String {
+    engine_away(s).map_or(otherwise, |why| why.to_string())
+}
+
 /// Turns a panic (an unimplemented backend) into an error string.
 pub fn guard<T>(f: impl FnOnce() -> T) -> Result<T, String> {
     catch_unwind(AssertUnwindSafe(f)).map_err(|p| {
@@ -1622,7 +1637,12 @@ fn engine_banner(s: &AppState, p: Palette) -> Option<El> {
                 .child(text(detail).font(ty::CAPTION).color(p.text_dim).wrap().max_lines(2)),
         )
         .child(
-            Button::new("Retry").small().icon(&icons::REFRESH).key("banner-retry").on_press(restart_engine).build(p),
+            Button::new(t("settings.retry"))
+                .small()
+                .icon(&icons::REFRESH)
+                .key("banner-retry")
+                .on_press(restart_engine)
+                .build(p),
         );
     Some(el().w_full().px(16.0).child(glass_card(p).w_full().child(row_)))
 }

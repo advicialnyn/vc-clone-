@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+* **No false errors while a module installs:** every tab said "The engine is not running. Press Retry above." during an
+  install, with no **Retry** on the screen. The app now says that setup is running and that the engine starts again by
+  itself.
+
 ## 0.12.1
 
 * **Installing a model no longer looks frozen:** in 0.12.0 the progress stopped at 1.3 GB while the download went on.

@@ -167,7 +167,7 @@ pub fn fetch_play(s: &mut AppState, kind: Kind, id: u64, file: &Path, play: &Pat
     let (m, p) = protocol::outputs_play(&file);
     match shell::request(s, m, p) {
         Some(req) => s.history.play.push((req, kind, id)),
-        None => shell::toast(s, Tone::Danger, t("history.play_no_engine")),
+        None => shell::toast(s, Tone::Danger, shell::engine_down(s, t("history.play_no_engine"))),
     }
     true
 }
