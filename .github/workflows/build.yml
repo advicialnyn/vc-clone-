@@ -235,7 +235,7 @@ jobs:
           for _ in 1 2 3 4 5 6; do
             if sudo apt-get update -o Dir::Etc::SourceList=/etc/apt/sources.list.d/mimvox.sources \
                 -o Dir::Etc::SourceParts=/dev/null -o APT::Get::List-Cleanup=0 -o APT::Update::Error-Mode=any &&
-              apt-cache madison mimvox | grep -F "| $VERSION | https://github.com/"; then
+              apt-cache madison mimvox | tr -s ' ' | grep -F "| $VERSION | https://github.com/"; then
               cd "$(mktemp -d)" && apt-get download mimvox && exit 0
             fi
             sleep 20
