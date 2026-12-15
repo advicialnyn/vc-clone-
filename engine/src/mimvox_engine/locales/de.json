@@ -1,5 +1,5 @@
 {
-  "accent.fallback.no_converter": "Der muttersprachliche Akzent einer nicht trainierten Stimme braucht den Stimmumwandler ohne Training, der nicht installiert ist: Stattdessen wurde mit dem eigenen Referenzclip der Stimme gesprochen. Führen Sie die Installation aus, um ihn hinzuzufügen, oder trainieren Sie die Stimme.",
+  "accent.fallback.no_converter": "Der muttersprachliche Akzent einer nicht trainierten Stimme braucht den Stimmumwandler ohne Training, der nicht installiert ist: Stattdessen wurde mit dem eigenen Referenzclip der Stimme gesprochen. Installieren Sie „Muttersprachlicher Akzent“ unter Einstellungen > Module oder trainieren Sie die Stimme.",
   "accent.fallback.not_english": "Der muttersprachliche Akzent gilt nur für englische Ausgabe: Es wurde mit dem eigenen Referenzclip der Stimme gesprochen.",
   "accent.fallback.unavailable": "Die muttersprachlichen Referenzclips fehlen in dieser Installation: Es wurde mit dem eigenen Referenzclip der Stimme gesprochen.",
   "backends.could_not_prepare": "{model} konnte die Stimme nicht vorbereiten.",
@@ -157,7 +157,7 @@
   "redub.cannot_speak": "Die Stimme kann noch kein {language} sprechen (sie spricht {spoken}). Übersetzen Sie den Text zuerst mit „Übersetzen & vertonen“.",
   "redub.container_unsupported": "{container}-Videos können auf diesem Computer nicht geschrieben werden.",
   "redub.converted_whole_track": "Die Stimme konnte nicht vom Hintergrund getrennt werden, daher wurde die ganze Tonspur umgewandelt, Musik eingeschlossen.",
-  "redub.converted_whole_track_no_model": "Die Stimme konnte nicht vom Hintergrund getrennt werden, daher wurde die ganze Tonspur umgewandelt, Musik eingeschlossen. Führen Sie die Installation erneut aus, um das Modell zur Musikentfernung zu installieren.",
+  "redub.converted_whole_track_no_model": "Die Stimme konnte nicht vom Hintergrund getrennt werden, daher wurde die ganze Tonspur umgewandelt, Musik eingeschlossen. Damit die Musik nicht mit umgewandelt wird, installieren Sie Musikentfernung unter Einstellungen > Module.",
   "redub.failed": "Die Vertonung wurde wegen eines Fehlers abgebrochen.",
   "redub.file_gone": "Die Datei ist nicht mehr vorhanden. Wählen Sie sie erneut.",
   "redub.gpu_training": "Die Grafikkarte wird von einem Training genutzt.",

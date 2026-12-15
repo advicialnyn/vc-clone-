@@ -1,5 +1,5 @@
 {
-  "accent.fallback.no_converter": "L'accento nativo di una voce non addestrata richiede il convertitore vocale istantaneo, che non è installato: ha parlato con il proprio riferimento. Esegui l'installazione per aggiungerlo, oppure addestra la voce.",
+  "accent.fallback.no_converter": "L'accento nativo di una voce non addestrata richiede il convertitore vocale istantaneo, che non è installato: ha parlato con il proprio riferimento. Installa Accento nativo in Impostazioni > Moduli oppure addestra la voce.",
   "accent.fallback.not_english": "L'accento nativo è solo per l'output in inglese: ha parlato con il riferimento della voce stessa.",
   "accent.fallback.unavailable": "In questa installazione mancano le clip di riferimento native: ha parlato con il riferimento della voce stessa.",
   "backends.could_not_prepare": "{model} non è riuscito a preparare la voce.",
@@ -157,7 +157,7 @@
   "redub.cannot_speak": "La voce non sa ancora parlare {language} (parla {spoken}). Prima traduci il testo con Traduci e doppia.",
   "redub.container_unsupported": "Su questo computer non è possibile scrivere video {container}.",
   "redub.converted_whole_track": "Non è stato possibile separare la voce dallo sfondo, quindi è stata convertita l'intera traccia audio, musica compresa.",
-  "redub.converted_whole_track_no_model": "Non è stato possibile separare la voce dallo sfondo, quindi è stata convertita l'intera traccia audio, musica compresa. Esegui di nuovo l'installazione per installare il modello di rimozione della musica.",
+  "redub.converted_whole_track_no_model": "Non è stato possibile separare la voce dallo sfondo, quindi è stata convertita l'intera traccia audio, musica compresa. Per non convertire la musica, installa Rimozione della musica in Impostazioni > Moduli.",
   "redub.failed": "Il doppiaggio si è fermato a causa di un errore.",
   "redub.file_gone": "Il file non c'è più. Sceglilo di nuovo.",
   "redub.gpu_training": "La scheda grafica è occupata da un addestramento.",

@@ -19,8 +19,8 @@
   uma fala de uma ou duas palavras muitas vezes terminava em balbucios. Cada marca de estilo agora tem um som próprio:
   `[whisper]` é um sussurro de verdade, `[sad]` é mais grave, lento e baixo, `[happy]` e `[angry]` não gritam mais, e
   `[shout]` grita.
-* **A mensagem de que a tradução não está instalada diz o que fazer no aplicativo:** ela citava scripts de instalação
-  que só existem no código-fonte. Agora aponta para **Configurações** > **Módulos**.
+* **As mensagens sobre uma parte que falta dizem o que fazer no aplicativo:** para a tradução, a remoção de música e o
+  sotaque nativo, elas citavam a instalação ou os scripts dela. Agora apontam para **Configurações** > **Módulos**.
 
 ## 0.12.1
 

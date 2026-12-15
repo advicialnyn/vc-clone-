@@ -19,8 +19,9 @@
   keheningan, bukan kalimatnya, dan baris berisi satu atau dua kata sering berakhir dengan ocehan tak jelas. Setiap
   tanda gaya kini punya bunyinya sendiri: `[whisper]` benar-benar berbisik, `[sad]` lebih rendah, lambat, dan pelan,
   `[happy]` dan `[angry]` tidak lagi berteriak, sedangkan `[shout]` berteriak.
-* **Pesan bahwa terjemahan belum terpasang kini memberi tahu apa yang harus dilakukan di aplikasi:** sebelumnya pesan
-  itu menyebut skrip penyiapan yang hanya ada di kode sumber. Kini pesan itu mengarah ke **Pengaturan** > **Modul**.
+* **Pesan tentang bagian yang belum terpasang kini memberi tahu apa yang harus dilakukan di aplikasi:** untuk
+  terjemahan, penghapus musik, dan aksen asli, pesan itu menyebut penyiapan atau skripnya. Kini pesan itu mengarah ke
+  **Pengaturan** > **Modul**.
 
 ## 0.12.1
 

@@ -1,5 +1,5 @@
 {
-  "accent.fallback.no_converter": "L'accent natif d'une voix non entraînée nécessite le convertisseur de voix sans entraînement, qui n'est pas installé : la voix a donc parlé avec son propre extrait de référence. Lancez l'installation pour l'ajouter, ou entraînez la voix.",
+  "accent.fallback.no_converter": "L'accent natif d'une voix non entraînée nécessite le convertisseur de voix sans entraînement, qui n'est pas installé : la voix a donc parlé avec son propre extrait de référence. Installez « Accent natif » dans Réglages > Modules, ou entraînez la voix.",
   "accent.fallback.not_english": "L'accent natif ne s'applique qu'à une sortie en anglais : la voix a parlé avec son propre extrait de référence.",
   "accent.fallback.unavailable": "Les extraits de référence natifs manquent dans cette installation : la voix a parlé avec son propre extrait de référence.",
   "backends.could_not_prepare": "{model} n'a pas pu préparer la voix.",
@@ -157,7 +157,7 @@
   "redub.cannot_speak": "La voix ne sait pas encore parler {language} (elle parle {spoken}). Traduisez d'abord le texte avec « Traduire et doubler ».",
   "redub.container_unsupported": "Les vidéos {container} ne peuvent pas être écrites sur cet ordinateur.",
   "redub.converted_whole_track": "La voix n'a pas pu être séparée du fond sonore : toute la piste audio a donc été convertie, musique comprise.",
-  "redub.converted_whole_track_no_model": "La voix n'a pas pu être séparée du fond sonore : toute la piste audio a donc été convertie, musique comprise. Relancez l'installation pour installer le modèle de suppression de la musique.",
+  "redub.converted_whole_track_no_model": "La voix n'a pas pu être séparée du fond sonore : toute la piste audio a donc été convertie, musique comprise. Pour ne pas convertir la musique, installez Suppression de la musique dans Réglages > Modules.",
   "redub.failed": "Le doublage s'est arrêté à cause d'une erreur.",
   "redub.file_gone": "Le fichier n'existe plus. Choisissez-le de nouveau.",
   "redub.gpu_training": "La carte graphique est occupée par un entraînement.",

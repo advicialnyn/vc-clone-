@@ -1,5 +1,5 @@
 {
-  "accent.fallback.no_converter": "Aksen asli untuk suara yang belum dilatih memerlukan pengonversi suara instan, yang belum terpasang: suara berbicara dengan referensinya sendiri. Jalankan penyiapan untuk memasangnya, atau latih suaranya.",
+  "accent.fallback.no_converter": "Aksen asli untuk suara yang belum dilatih memerlukan pengonversi suara instan, yang belum terpasang: suara berbicara dengan referensinya sendiri. Instal Aksen asli di Pengaturan > Modul, atau latih suaranya.",
   "accent.fallback.not_english": "Aksen asli hanya untuk keluaran bahasa Inggris: suara berbicara dengan referensinya sendiri.",
   "accent.fallback.unavailable": "Klip referensi aksen asli tidak ada di instalasi ini: suara berbicara dengan referensinya sendiri.",
   "backends.could_not_prepare": "{model} tidak dapat menyiapkan suara.",
@@ -155,7 +155,7 @@
   "redub.cannot_speak": "Suara ini belum bisa berbicara dalam bahasa {language} (bahasanya: {spoken}). Terjemahkan teks dulu dengan Terjemahkan & sulih suara.",
   "redub.container_unsupported": "Video {container} tidak dapat ditulis di komputer ini.",
   "redub.converted_whole_track": "Suara tidak dapat dipisahkan dari latar, jadi seluruh trek suara dikonversi, termasuk musiknya.",
-  "redub.converted_whole_track_no_model": "Suara tidak dapat dipisahkan dari latar, jadi seluruh trek suara dikonversi, termasuk musiknya. Jalankan penyiapan lagi untuk memasang model penghapus musik.",
+  "redub.converted_whole_track_no_model": "Suara tidak dapat dipisahkan dari latar, jadi seluruh trek suara dikonversi, termasuk musiknya. Agar musik tidak ikut dikonversi, instal Penghapus musik di Pengaturan > Modul.",
   "redub.failed": "Sulih suara berhenti karena terjadi kesalahan.",
   "redub.file_gone": "File sudah tidak ada. Pilih lagi.",
   "redub.gpu_training": "Kartu grafis sedang dipakai oleh pelatihan.",

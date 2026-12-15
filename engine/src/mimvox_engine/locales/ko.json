@@ -1,5 +1,5 @@
 {
-  "accent.fallback.no_converter": "학습되지 않은 목소리의 원어민 억양에는 제로샷 음성 변환기가 필요하지만 설치되어 있지 않습니다. 대신 목소리 자체의 참조 클립으로 말했습니다. 설치 프로그램을 실행해 설치하거나 목소리를 학습시키십시오.",
+  "accent.fallback.no_converter": "학습되지 않은 목소리의 원어민 억양에는 제로샷 음성 변환기가 필요하지만 설치되어 있지 않습니다. 대신 목소리 자체의 참조 클립으로 말했습니다. '설정 > 모듈'에서 '원어민 억양'을 설치하거나 목소리를 학습시키십시오.",
   "accent.fallback.not_english": "원어민 억양은 영어 출력에만 사용됩니다. 목소리 자체의 참조 클립으로 말했습니다.",
   "accent.fallback.unavailable": "이 설치에는 원어민 참조 클립이 없습니다. 목소리 자체의 참조 클립으로 말했습니다.",
   "backends.could_not_prepare": "{model}에서 목소리를 준비하지 못했습니다.",
@@ -155,7 +155,7 @@
   "redub.cannot_speak": "이 목소리는 아직 {language}을(를) 말할 수 없습니다(말할 수 있는 언어: {spoken}). 먼저 '번역 후 더빙'으로 텍스트를 번역하십시오.",
   "redub.container_unsupported": "이 컴퓨터에서는 {container} 동영상을 쓸 수 없습니다.",
   "redub.converted_whole_track": "목소리를 배경과 분리하지 못해 음악을 포함한 전체 사운드 트랙을 변환했습니다.",
-  "redub.converted_whole_track_no_model": "목소리를 배경과 분리하지 못해 음악을 포함한 전체 사운드 트랙을 변환했습니다. 음악 제거 모델을 설치하려면 설치 프로그램을 다시 실행하십시오.",
+  "redub.converted_whole_track_no_model": "목소리를 배경과 분리하지 못해 음악을 포함한 전체 사운드 트랙을 변환했습니다. 음악이 변환되지 않게 하려면 '설정 > 모듈'에서 음악 제거를 설치하십시오.",
   "redub.failed": "오류 때문에 재더빙이 멈췄습니다.",
   "redub.file_gone": "파일이 더 이상 없습니다. 다시 선택하십시오.",
   "redub.gpu_training": "학습이 그래픽 카드를 사용하고 있습니다.",

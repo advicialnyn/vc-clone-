@@ -19,8 +19,8 @@
   battuta di una o due parole finiva spesso in un farfuglio. Ogni segno di stile ora ha un suono proprio: `[whisper]` è
   un vero sussurro, `[sad]` è più grave, lento e sommesso, `[happy]` e `[angry]` non gridano più, mentre `[shout]`
   grida.
-* **Il messaggio che la traduzione non è installata dice cosa fare nell'app:** nominava script di installazione presenti
-  solo nel codice sorgente. Ora rimanda a **Impostazioni** > **Moduli**.
+* **I messaggi su una parte mancante dicono cosa fare nell'app:** per la traduzione, la rimozione della musica e
+  l'accento nativo nominavano l'installazione o i suoi script. Ora rimandano a **Impostazioni** > **Moduli**.
 
 ## 0.12.1
 

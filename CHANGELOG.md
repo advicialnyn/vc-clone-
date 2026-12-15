@@ -18,8 +18,8 @@
 * **ZONOS3-Mini skips nothing and really shouts:** with some voices it now and then gave silence instead of a sentence,
   and a line of one or two words often ended in babble. Each style mark now has its own sound: `[whisper]` is a real
   whisper, `[sad]` is lower, slower and quieter, `[happy]` and `[angry]` no longer shout, and `[shout]` does.
-* **The "translation is not installed" message says what to do in the app:** it named setup scripts that only the source
-  code has. It now points to **Settings** > **Modules**.
+* **Messages about a missing part say what to do in the app:** for translation, music removal and the native accent they
+  named setup or its scripts. They now point to **Settings** > **Modules**.
 
 ## 0.12.1
 

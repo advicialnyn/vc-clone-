@@ -1,5 +1,5 @@
 {
-  "accent.fallback.no_converter": "Rodzimy akcent dla niewytrenowanego głosu wymaga konwertera głosu bez treningu, który nie jest zainstalowany: zamiast tego użyto własnej próbki referencyjnej głosu. Uruchom instalację, aby go dodać, albo wytrenuj głos.",
+  "accent.fallback.no_converter": "Rodzimy akcent dla niewytrenowanego głosu wymaga konwertera głosu bez treningu, który nie jest zainstalowany: zamiast tego użyto własnej próbki referencyjnej głosu. Zainstaluj „Rodzimy akcent” w sekcji Ustawienia > Moduły albo wytrenuj głos.",
   "accent.fallback.not_english": "Rodzimy akcent działa tylko dla mowy po angielsku: użyto własnej próbki referencyjnej głosu.",
   "accent.fallback.unavailable": "W tej instalacji brakuje rodzimych próbek referencyjnych: użyto własnej próbki referencyjnej głosu.",
   "backends.could_not_prepare": "Model {model} nie mógł przygotować głosu.",
@@ -159,7 +159,7 @@
   "redub.cannot_speak": "Ten głos nie mówi jeszcze w tym języku: {language} (mówi: {spoken}). Najpierw przetłumacz tekst w trybie „Tłumaczenie i dubbing”.",
   "redub.container_unsupported": "Na tym komputerze nie można zapisywać filmów {container}.",
   "redub.converted_whole_track": "Nie udało się oddzielić głosu od tła, więc przekonwertowano całą ścieżkę dźwiękową razem z muzyką.",
-  "redub.converted_whole_track_no_model": "Nie udało się oddzielić głosu od tła, więc przekonwertowano całą ścieżkę dźwiękową razem z muzyką. Uruchom instalację ponownie, aby zainstalować model usuwania muzyki.",
+  "redub.converted_whole_track_no_model": "Nie udało się oddzielić głosu od tła, więc przekonwertowano całą ścieżkę dźwiękową razem z muzyką. Aby nie konwertować muzyki, zainstaluj Usuwanie muzyki w sekcji Ustawienia > Moduły.",
   "redub.failed": "Dubbing został przerwany przez błąd.",
   "redub.file_gone": "Plik już nie istnieje. Wybierz go ponownie.",
   "redub.gpu_training": "Karta graficzna jest zajęta przez trening.",

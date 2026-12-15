@@ -1,5 +1,5 @@
 {
-  "accent.fallback.no_converter": "El acento nativo de una voz sin entrenar necesita el conversor de voz instantánea, que no está instalado: habló con su propia referencia. Ejecuta la instalación para añadirlo, o entrena la voz.",
+  "accent.fallback.no_converter": "El acento nativo de una voz sin entrenar necesita el conversor de voz instantánea, que no está instalado: habló con su propia referencia. Instala Acento nativo en Ajustes > Módulos o entrena la voz.",
   "accent.fallback.not_english": "El acento nativo es solo para salida en inglés: habló con la referencia propia de la voz.",
   "accent.fallback.unavailable": "Faltan en esta instalación los clips de referencia nativos: habló con la referencia propia de la voz.",
   "backends.could_not_prepare": "{model} no pudo preparar la voz.",
@@ -157,7 +157,7 @@
   "redub.cannot_speak": "La voz aún no puede hablar {language} (habla {spoken}). Traduce primero el texto con Traducir y doblar.",
   "redub.container_unsupported": "No se pueden escribir vídeos {container} en este ordenador.",
   "redub.converted_whole_track": "No se pudo separar la voz del fondo, así que se convirtió toda la pista de sonido, música incluida.",
-  "redub.converted_whole_track_no_model": "No se pudo separar la voz del fondo, así que se convirtió toda la pista de sonido, música incluida. Vuelve a ejecutar la instalación para instalar el modelo de eliminación de música.",
+  "redub.converted_whole_track_no_model": "No se pudo separar la voz del fondo, así que se convirtió toda la pista de sonido, música incluida. Para no convertir la música, instala Eliminación de música en Ajustes > Módulos.",
   "redub.failed": "El doblaje se detuvo por un error.",
   "redub.file_gone": "El archivo ya no está. Vuelve a elegirlo.",
   "redub.gpu_training": "La tarjeta gráfica está ocupada con un entrenamiento.",

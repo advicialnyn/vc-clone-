@@ -19,8 +19,9 @@
   d'une phrase, et une réplique d'un ou deux mots finissait souvent en charabia. Chaque marque de style a maintenant son
   propre son : `[whisper]` est un vrai chuchotement, `[sad]` est plus grave, plus lent et plus doux, `[happy]` et
   `[angry]` ne crient plus, et `[shout]` crie.
-* **Le message indiquant que la traduction n'est pas installée dit quoi faire dans l'application :** il citait des
-  scripts d'installation présents seulement dans le code source. Il renvoie maintenant à **Réglages** > **Modules**.
+* **Les messages sur un élément manquant disent quoi faire dans l'application :** pour la traduction, la suppression de
+  la musique et l'accent natif, ils citaient l'installation ou ses scripts. Ils renvoient maintenant à **Réglages** >
+  **Modules**.
 
 ## 0.12.1
 

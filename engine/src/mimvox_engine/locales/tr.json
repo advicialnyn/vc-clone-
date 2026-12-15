@@ -1,5 +1,5 @@
 {
-  "accent.fallback.no_converter": "Eğitilmemiş bir sesin anadil aksanı için anlık ses dönüştürücü gerekir, ancak bu yüklü değil: ses bunun yerine kendi referansıyla konuştu. Yüklemek için kurulumu çalıştırın veya sesi eğitin.",
+  "accent.fallback.no_converter": "Eğitilmemiş bir sesin anadil aksanı için anlık ses dönüştürücü gerekir, ancak bu yüklü değil: ses bunun yerine kendi referansıyla konuştu. Ayarlar > Modüller bölümünden Anadil aksanı'nı yükleyin veya sesi eğitin.",
   "accent.fallback.not_english": "Anadil aksanı yalnızca İngilizce çıktı içindir: ses kendi referansıyla konuştu.",
   "accent.fallback.unavailable": "Bu kurulumda anadil referans klipleri eksik: ses kendi referansıyla konuştu.",
   "backends.could_not_prepare": "{model} sesi hazırlayamadı.",
@@ -157,7 +157,7 @@
   "redub.cannot_speak": "Ses henüz {language} konuşamıyor (konuştuğu diller: {spoken}). Önce metni Çevir ve seslendir ile çevirin.",
   "redub.container_unsupported": "Bu bilgisayarda {container} videoları yazılamıyor.",
   "redub.converted_whole_track": "Ses arka plandan ayrılamadı, bu yüzden müzik dahil tüm ses parçası dönüştürüldü.",
-  "redub.converted_whole_track_no_model": "Ses arka plandan ayrılamadı, bu yüzden müzik dahil tüm ses parçası dönüştürüldü. Müzik kaldırma modelini yüklemek için kurulumu yeniden çalıştırın.",
+  "redub.converted_whole_track_no_model": "Ses arka plandan ayrılamadı, bu yüzden müzik dahil tüm ses parçası dönüştürüldü. Müziğin dönüştürülmemesi için Ayarlar > Modüller bölümünden Müzik kaldırma modülünü yükleyin.",
   "redub.failed": "Dublaj bir hata nedeniyle durdu.",
   "redub.file_gone": "Dosya artık yok. Yeniden seçin.",
   "redub.gpu_training": "Ekran kartı bir eğitim tarafından kullanılıyor.",

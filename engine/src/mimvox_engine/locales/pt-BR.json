@@ -1,5 +1,5 @@
 {
-  "accent.fallback.no_converter": "O sotaque nativo de uma voz não treinada precisa do conversor de voz instantânea, que não está instalado: ela falou com a própria referência. Execute a instalação para instalá-lo ou treine a voz.",
+  "accent.fallback.no_converter": "O sotaque nativo de uma voz não treinada precisa do conversor de voz instantânea, que não está instalado: ela falou com a própria referência. Instale o Sotaque nativo em Configurações > Módulos ou treine a voz.",
   "accent.fallback.not_english": "O sotaque nativo é só para saída em inglês: ela falou com a referência da própria voz.",
   "accent.fallback.unavailable": "Os clipes de referência nativos estão faltando nesta instalação: ela falou com a referência da própria voz.",
   "backends.could_not_prepare": "O {model} não conseguiu preparar a voz.",
@@ -157,7 +157,7 @@
   "redub.cannot_speak": "A voz ainda não fala {language} (ela fala {spoken}). Traduza o texto primeiro com Traduzir e dublar.",
   "redub.container_unsupported": "Não é possível gravar vídeos {container} neste computador.",
   "redub.converted_whole_track": "Não foi possível separar a voz do fundo, então a faixa de som inteira foi convertida, com a música.",
-  "redub.converted_whole_track_no_model": "Não foi possível separar a voz do fundo, então a faixa de som inteira foi convertida, com a música. Execute a instalação de novo para instalar o modelo de remoção de música.",
+  "redub.converted_whole_track_no_model": "Não foi possível separar a voz do fundo, então a faixa de som inteira foi convertida, com a música. Para não converter a música, instale Remoção de música em Configurações > Módulos.",
   "redub.failed": "A dublagem parou por causa de um erro.",
   "redub.file_gone": "O arquivo não existe mais. Escolha-o de novo.",
   "redub.gpu_training": "A placa de vídeo está sendo usada por um treinamento.",

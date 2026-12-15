@@ -1,5 +1,5 @@
 {
-  "accent.fallback.no_converter": "The native accent of a voice that is not trained needs the zero-shot voice converter, which is not installed: it spoke with its own reference instead. Run setup to install it, or train the voice.",
+  "accent.fallback.no_converter": "The native accent of a voice that is not trained needs the zero-shot voice converter, which is not installed: it spoke with its own reference instead. Install Native accent in Settings > Modules, or train the voice.",
   "accent.fallback.not_english": "The native accent is for English output only: it spoke with the voice's own reference.",
   "accent.fallback.unavailable": "The native reference clips are missing from this install: it spoke with the voice's own reference.",
   "backends.could_not_prepare": "{model} could not prepare the voice.",
@@ -157,7 +157,7 @@
   "redub.cannot_speak": "The voice cannot speak {language} yet (it speaks {spoken}). Translate the text first with Translate & dub.",
   "redub.container_unsupported": "{container} videos cannot be written on this computer.",
   "redub.converted_whole_track": "The voice could not be separated from the background, so the whole sound track was converted, music included.",
-  "redub.converted_whole_track_no_model": "The voice could not be separated from the background, so the whole sound track was converted, music included. Run setup again to install the music-removal model.",
+  "redub.converted_whole_track_no_model": "The voice could not be separated from the background, so the whole sound track was converted, music included. To convert only the voice, install Music removal in Settings > Modules.",
   "redub.failed": "Redub stopped because of an error.",
   "redub.file_gone": "The file is not there any more. Choose it again.",
   "redub.gpu_training": "The graphics card is in use by a training.",

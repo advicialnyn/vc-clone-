@@ -19,8 +19,8 @@
   bir iki kelimelik bir satır da çoğu zaman anlamsız seslerle bitiyordu. Her stil işareti artık farklı duyuluyor:
   `[whisper]` gerçek bir fısıltı, `[sad]` daha kalın, yavaş ve sessiz, `[happy]` ve `[angry]` artık bağırmıyor,
   `[shout]` ise bağırıyor.
-* **Çevirinin yüklü olmadığını söyleyen mesaj, uygulamada ne yapılacağını söylüyor:** yalnızca kaynak kodda bulunan
-  kurulum betiklerinin adını veriyordu. Artık **Ayarlar** > **Modüller** bölümünü gösteriyor.
+* **Eksik bir parçayla ilgili mesajlar, uygulamada ne yapılacağını söylüyor:** çeviri, müzik kaldırma ve anadil aksanı
+  için kurulumu ya da betiklerini gösteriyorlardı. Artık **Ayarlar** > **Modüller** bölümünü gösteriyorlar.
 
 ## 0.12.1
 

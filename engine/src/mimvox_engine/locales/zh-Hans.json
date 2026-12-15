@@ -1,5 +1,5 @@
 {
-  "accent.fallback.no_converter": "未训练声音的母语口音需要零样本声音转换器，但它尚未安装：已改用该声音自己的参考片段朗读。请运行安装程序进行安装，或训练此声音。",
+  "accent.fallback.no_converter": "未训练声音的母语口音需要零样本声音转换器，但它尚未安装：已改用该声音自己的参考片段朗读。请在“设置 > 模块”中安装“母语口音”，或训练此声音。",
   "accent.fallback.not_english": "母语口音仅适用于英语输出：已改用该声音自己的参考片段朗读。",
   "accent.fallback.unavailable": "本次安装缺少母语参考片段：已改用该声音自己的参考片段朗读。",
   "backends.could_not_prepare": "{model} 无法准备该声音。",
@@ -155,7 +155,7 @@
   "redub.cannot_speak": "此声音还不会说{language}（它会说 {spoken}）。请先用“翻译并配音”翻译文本。",
   "redub.container_unsupported": "这台电脑无法写入 {container} 视频。",
   "redub.converted_whole_track": "无法将人声与背景分离，因此转换了整条音轨，包括音乐。",
-  "redub.converted_whole_track_no_model": "无法将人声与背景分离，因此转换了整条音轨，包括音乐。请再次运行安装程序以安装音乐去除模型。",
+  "redub.converted_whole_track_no_model": "无法将人声与背景分离，因此转换了整条音轨，包括音乐。若不想转换音乐，请在“设置 > 模块”中安装音乐去除。",
   "redub.failed": "重新配音因出错而停止。",
   "redub.file_gone": "该文件已不存在。请重新选择。",
   "redub.gpu_training": "显卡正被训练占用。",
