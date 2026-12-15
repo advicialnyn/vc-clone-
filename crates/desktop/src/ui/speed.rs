@@ -92,7 +92,11 @@ impl Rate {
 
 fn fmt_round(secs: f32) -> String {
     let t = secs.round() as u64;
-    if t >= 3600 && t % 3600 < 60 { tf("book.len_whole_hours", &[("h", &(t / 3600))]) } else { fmt_len(secs) }
+    if t >= 3600 && t % 3600 < 60 {
+        super::book::unbroken(tf("book.len_whole_hours", &[("h", &(t / 3600))]))
+    } else {
+        fmt_len(secs)
+    }
 }
 
 fn step(secs: f32) -> f32 {
@@ -184,10 +188,10 @@ mod tests {
     #[test]
     fn a_guess_is_shown_as_a_rounded_range() {
         crate::i18n::set_for_thread(crate::i18n::Lang::En);
-        assert_eq!(Rate::Measured(0.1).label(20_160.0), "~34 min");
-        assert_eq!(Rate::Guess { lo: 0.1, hi: 0.24 }.label(20_160.0), "~30 min – 1 h 30 min");
-        assert_eq!(Rate::Guess { lo: 0.1, hi: 0.1 }.label(6000.0), "~10 min");
-        assert_eq!(Rate::Guess { lo: 0.7, hi: 1.1 }.label(20_000.0), "~3 h – 7 h");
-        assert_eq!(Rate::Measured(0.72).label(20_000.0), "~4 h");
+        assert_eq!(Rate::Measured(0.1).label(20_160.0), "~34\u{a0}min");
+        assert_eq!(Rate::Guess { lo: 0.1, hi: 0.24 }.label(20_160.0), "~30\u{a0}min – 1\u{a0}h\u{a0}30\u{a0}min");
+        assert_eq!(Rate::Guess { lo: 0.1, hi: 0.1 }.label(6000.0), "~10\u{a0}min");
+        assert_eq!(Rate::Guess { lo: 0.7, hi: 1.1 }.label(20_000.0), "~3\u{a0}h – 7\u{a0}h");
+        assert_eq!(Rate::Measured(0.72).label(20_000.0), "~4\u{a0}h");
     }
 }

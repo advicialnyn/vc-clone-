@@ -48,6 +48,10 @@
 * **Auto escolhe o modelo mais claro:** em Falar, Livro e Editar, **Auto** usa o modelo instalado que fala o idioma com
   mais clareza segundo nossas medições, e não mais o primeiro da lista. Escolha um modelo pelo nome para usar sempre
   esse.
+* **Linhas centralizadas em Livro:** a linha sobre dividir capítulos longos e a da lista de espera agora ficam no meio
+  entre os separadores.
+* **Lista de livros mais clara:** um livro parado antes de ler qualquer coisa agora mostra “ainda não lido” em vez de “0
+  s”, e a linha não quebra mais entre um número e sua unidade.
 
 ## 0.11.1
 

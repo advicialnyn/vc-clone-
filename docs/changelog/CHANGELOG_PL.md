@@ -48,6 +48,10 @@
 * **Auto wybiera najwyraźniejszy model:** w „Mowie”, „Książce” i „Montażu” **Auto** bierze zainstalowany model, który
   według naszych pomiarów mówi w danym języku najwyraźniej, a nie pierwszy z listy. Wybierz model po nazwie, aby zawsze
   używać właśnie jego.
+* **Równe wiersze w „Książce”:** wiersz o dzieleniu długich rozdziałów i wiersz o liście oczekujących są teraz pośrodku
+  między liniami.
+* **Czytelniejsza lista książek:** książka zatrzymana, zanim cokolwiek przeczytano, pokazuje teraz „jeszcze
+  nieprzeczytana” zamiast „0 s”, a wiersz nie łamie się już między liczbą a jednostką.
 
 ## 0.11.1
 

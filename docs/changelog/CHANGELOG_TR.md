@@ -48,6 +48,10 @@
   eskisini siler.
 * **Otomatik en anlaşılır modeli seçer:** Konuşma, Kitap ve Düzenleme'de **Otomatik**, artık listedeki ilk modeli değil,
   ölçümlerimize göre o dili en anlaşılır konuşan yüklü modeli kullanır. Hep aynı modeli kullanmak için onu adıyla seçin.
+* **Kitap'ta düzgün satırlar:** uzun bölümleri ayırma satırı ve bekleme listesi satırı artık ayırıcı çizgilerin tam
+  ortasında duruyor.
+* **Daha anlaşılır kitap listesi:** hiçbir şey okunmadan duran kitap artık “0 sn” yerine “henüz okunmadı” gösteriyor ve
+  satır, sayı ile birimi arasında bölünmüyor.
 
 ## 0.11.1
 

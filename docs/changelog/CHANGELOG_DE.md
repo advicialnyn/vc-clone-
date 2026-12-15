@@ -51,6 +51,10 @@
 * **Auto nimmt das deutlichste Modell:** In „Sprechen“, „Buch“ und „Bearbeitung“ nimmt **Auto** das installierte Modell,
   das die Sprache nach unseren Messungen am deutlichsten spricht, nicht mehr das erste in der Liste. Wählen Sie ein
   Modell beim Namen, um immer dieses zu verwenden.
+* **Gleichmäßige Zeilen in „Buch“:** Die Zeile zum Aufteilen langer Kapitel und die zur Warteliste stehen jetzt mittig
+  zwischen ihren Trennlinien.
+* **Klarere Bücherliste:** Ein Buch, das vor dem ersten gelesenen Satz stoppte, zeigt jetzt „noch nicht gelesen“ statt
+  „0 s“, und eine Zeile endet nicht mehr zwischen Zahl und Einheit.
 
 ## 0.11.1
 

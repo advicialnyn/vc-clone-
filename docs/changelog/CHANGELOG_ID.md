@@ -51,6 +51,10 @@
 * **Otomatis memilih model yang paling jelas:** di Bicara, Buku, dan Sunting, **Otomatis** memakai model terpasang yang
   menurut pengukuran kami berbicara bahasa itu paling jelas, bukan lagi yang pertama di daftar. Pilih model berdasarkan
   namanya untuk selalu memakai model itu.
+* **Baris yang rata di Buku:** baris tentang membagi bab panjang dan baris tentang daftar tunggu kini berada tepat di
+  tengah di antara garis pemisahnya.
+* **Daftar buku lebih jelas:** buku yang berhenti sebelum ada yang dibacakan kini menampilkan “belum dibacakan”, bukan
+  “0 dtk”, dan baris tidak lagi terputus di antara angka dan satuannya.
 
 ## 0.11.1
 

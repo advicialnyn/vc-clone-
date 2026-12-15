@@ -49,6 +49,10 @@
 * **Auto picks the clearest model:** in Speak, Book and Edit, **Auto** takes the installed model that speaks the
   language most clearly by our measurements, no longer the first one in the list. Pick a model by name to always use
   that one.
+* **Even rows in Book:** the line about splitting long chapters and the one about the waitlist now sit in the middle
+  between their separators.
+* **Clearer list of books:** a book stopped before anything was read now says “not read yet” instead of “0 s”, and a
+  line no longer ends between a number and its unit.
 
 ## 0.11.1
 

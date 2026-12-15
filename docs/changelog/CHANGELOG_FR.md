@@ -50,6 +50,10 @@
 * **Auto choisit le modèle le plus clair :** dans « Parler », « Livre » et « Montage », **Auto** prend le modèle
   installé qui parle la langue le plus clairement selon nos mesures, et non plus le premier de la liste. Choisissez un
   modèle par son nom pour toujours utiliser celui-là.
+* **Lignes bien centrées dans « Livre » :** la ligne sur la division des longs chapitres et celle sur la liste d'attente
+  sont maintenant au milieu entre leurs séparateurs.
+* **Liste de livres plus claire :** un livre arrêté avant toute lecture affiche maintenant « pas encore lu » au lieu de
+  « 0 s », et une ligne ne se coupe plus entre un nombre et son unité.
 
 ## 0.11.1
 

@@ -510,7 +510,7 @@ fn split_line(p: Palette, d: &Draft) -> Option<El> {
             .w_full()
             .gap(10.0)
             .center_y()
-            .pt(8.0)
+            .pt(12.0)
             .border_sides([1.0, 0.0, 0.0, 0.0], p.well_rim)
             .child(text(msg).font(ty::CAPTION).color(p.text_dim).wrap().grow(1.0).min_w(0.0))
             .child(button.build(p)),
@@ -1430,17 +1430,8 @@ fn book_entries(s: &AppState) -> Vec<Entry> {
             let d = cur.expect("current");
             (w, t, p, picked_line(d))
         } else {
-            let (w, t) = status_word(b);
-            (
-                w,
-                t,
-                b.status == "running",
-                tn(
-                    "book.entry_read",
-                    b.chapters.into(),
-                    &[("done", &b.chapters_done), ("len", &fmt_len(b.totals.audio_s))],
-                ),
-            )
+            let (w, tone) = status_word(b);
+            (w, tone, b.status == "running", read_so_far(b))
         };
         let path = if current { cur_path.clone() } else { path };
         out.push(Entry {
@@ -1476,6 +1467,14 @@ fn book_entries(s: &AppState) -> Vec<Entry> {
         out.push(Entry { key, title, path: Some(path), book: None, word, tone, pulse, detail, current });
     }
     out
+}
+
+fn read_so_far(b: &BookSummary) -> String {
+    if b.chapters_done == 0 && b.totals.audio_s < 1.0 {
+        return t("book.entry_not_read");
+    }
+    let len = fmt_len(b.totals.audio_s);
+    tn("book.entry_read", b.chapters.into(), &[("done", &b.chapters_done), ("len", &len)])
 }
 
 fn picked_line(d: &Draft) -> String {
@@ -2374,16 +2373,22 @@ fn long_to_make(s: &AppState, make: Option<super::speed::Rate>, audio: f32) -> b
     }
 }
 
+/// With no-break spaces, so a line never ends between a number and its unit.
+pub fn unbroken(len: String) -> String {
+    len.replace(' ', "\u{a0}")
+}
+
 /// "3 h 05 min", "12 min", "40 s".
 pub fn fmt_len(secs: f32) -> String {
     let t = secs.max(0.0).round() as u64;
-    if t >= 3600 {
+    let len = if t >= 3600 {
         tf("book.len_hours", &[("h", &(t / 3600)), ("min", &format!("{:02}", (t % 3600) / 60))])
     } else if t >= 60 {
         tf("book.len_minutes", &[("min", &((t + 30) / 60))])
     } else {
         tf("book.len_seconds", &[("s", &t)])
-    }
+    };
+    unbroken(len)
 }
 
 /// "86,400".
@@ -2521,11 +2526,11 @@ fn draft_view(s: &AppState, p: Palette, d: &Draft) -> El {
     let tease = long_to_make(s, make, audio)
         .then(|| super::waitlist::teaser(s, p, "book", t("waitlist.book")))
         .flatten()
-        .map(|line| line.pt(8.0).border_sides([1.0, 0.0, 0.0, 0.0], p.well_rim));
+        .map(|line| line.pt(12.0).border_sides([1.0, 0.0, 0.0, 0.0], p.well_rim));
     let totals = col()
         .key("book-totals")
         .w_full()
-        .gap(10.0)
+        .gap(11.0)
         .px(18.0)
         .py(12.0)
         .radius(radius::CONTROL)
@@ -4056,6 +4061,15 @@ mod voice_tests {
         s.shell.active_voice = Some("sage".into());
         s.book.recent = vec![book("a", "taras", "paused"), book("b", "sage", "paused"), book("c", "gone", "done")];
         s
+    }
+
+    #[test]
+    fn a_book_with_nothing_read_shows_no_zero_length() {
+        let mut b = book("a", "taras", "error");
+        b.chapters_done = 0;
+        assert_eq!(read_so_far(&b), t("book.entry_not_read"));
+        b.totals.audio_s = 40.0;
+        assert_eq!(read_so_far(&b), "0 of 3 chapters · 40\u{a0}s");
     }
 
     #[test]

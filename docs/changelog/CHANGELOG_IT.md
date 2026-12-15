@@ -50,6 +50,10 @@
 * **Auto sceglie il modello più chiaro:** in Parla, Libro e Modifica, **Auto** usa il modello installato che parla la
   lingua più chiaramente secondo le nostre misure, non più il primo della lista. Scegli un modello per nome per usare
   sempre quello.
+* **Righe centrate in Libro:** la riga sulla divisione dei capitoli lunghi e quella sulla lista d'attesa ora stanno al
+  centro tra i loro separatori.
+* **Elenco dei libri più chiaro:** un libro fermato prima di leggere qualcosa ora mostra «non ancora letto» invece di «0
+  s», e una riga non si spezza più tra un numero e la sua unità.
 
 ## 0.11.1
 
