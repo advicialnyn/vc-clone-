@@ -1153,6 +1153,8 @@
   "components.native_accent.in_sentence": "aksen asli",
   "components.music_removal.name": "Penghapus musik",
   "components.music_removal.what": "Hanya menyisakan suara: Sunting mempertahankan latar video, referensi jadi bersih.",
+  "components.omniasr.need": "Pengenalan ucapan yang akurat ({language})",
+  "components.omniasr.what": "Menuliskan ucapan dalam 19 bahasa yang sering salah dikenali Whisper, seperti Georgia, Burma, Khmer, dan Laos: kata-kata dalam sampel suara, yang menjadi dasar salinan suara, dan transkrip di Sunting.",
   "components.music_removal.in_sentence": "penghapus musik",
   "components.better_noise_removal.name": "Penghapus derau lebih baik",
   "components.better_noise_removal.what": "Rekaman lebih bersih daripada penghapus derau bawaan (Inworld Voice Isolator). Memerlukan kartu grafis.",

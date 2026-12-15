@@ -198,6 +198,7 @@ class OmniVoiceBackend(TtsBackend):
         if self._client is None:
             py, model = omnivoice_python(runtime), omnivoice_model_dir(runtime)
             whisper_dir = model.parent / "whisper" if model else ""
+            omniasr_dir = model.parent / "omniasr" if model and not components.off("omniasr") else ""
             self._device = (
                 "cpu" if self._cpu or gpu_fallback.on_cpu(gpu_fallback.SPEECH) else config.torch_device(runtime)
             )
@@ -209,6 +210,8 @@ class OmniVoiceBackend(TtsBackend):
                 model,
                 "--whisper-dir",
                 whisper_dir,
+                "--omniasr-dir",
+                omniasr_dir,
                 "--device",
                 self._device,
                 "--prompt-cache",

@@ -1229,6 +1229,8 @@
   "components.native_accent.in_sentence": "rodzimy akcent",
   "components.music_removal.name": "Usuwanie muzyki",
   "components.music_removal.what": "Zostawia tylko głos: Montaż zachowuje tło wideo, a próbki referencyjne wychodzą czyste.",
+  "components.omniasr.need": "Dokładne rozpoznawanie mowy ({language})",
+  "components.omniasr.what": "Zapisuje mowę w 19 językach, które Whisper rozpoznaje błędnie, m.in. gruzińskim, birmańskim, khmerskim i laotańskim: słowa w próbce głosu, z której głos jest kopiowany, i transkrypcje w Montażu.",
   "components.music_removal.in_sentence": "usuwanie muzyki",
   "components.better_noise_removal.name": "Lepsze usuwanie szumu",
   "components.better_noise_removal.what": "Czystsze nagrania niż z wbudowanym usuwaniem szumu (Inworld Voice Isolator). Wymaga karty graficznej.",

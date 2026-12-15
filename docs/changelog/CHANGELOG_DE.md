@@ -30,6 +30,11 @@
   Lesetexte für Stimmaufnahmen in diesen Sprachen mit.
 * **Alle Sprachen auch ohne OmniVoice:** VoxCPM2, Chatterbox, ZONOS3-Mini und dots.tts sprechen zusammen alle 70
   Sprachen. [Wie deutlich jedes Modell jede Sprache spricht](https://github.com/tarpetos/mimvox/blob/master/docs/voice-benchmark.md).
+* **Richtige Transkripte in 19 weiteren Sprachen:** Das optionale Omnilingual ASR (3,9 GB) schreibt Georgisch,
+  Birmanisch, Khmer, Laotisch, Hebräisch, Bengalisch, Malayalam und 12 weitere Sprachen richtig auf, bei denen Whisper
+  Fehler macht: die Worte im Beispiel einer Stimme, nach dem die Stimme kopiert wird, und die Transkripte in
+  **Bearbeitung**. Die App bietet es an, wo eine solche Sprache gewählt ist, und es steht unter **Einstellungen** >
+  **Module**.
 * **Chatterbox spricht Sätze zu Ende:** Längere Sätze auf Chinesisch, Japanisch und Koreanisch brachen ab.
 * **Muttersprachlicher Akzent nicht mehr lauter als deine Aufnahme:** Er war bis zu 6 dB lauter, und die lautesten
   Stellen wurden abgeschnitten.

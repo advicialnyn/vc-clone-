@@ -309,6 +309,7 @@ def _components(ctx: Server, zero_shot_vc: bool) -> list[str]:
         "better_translation": "hy-mt3-7b" in translators,
         "native_accent": zero_shot_vc,
         "music_removal": speech.separator_path(ctx.data_dir).is_file(),
+        "omniasr": speech.omniasr_path(ctx.data_dir).is_file(),
         "better_noise_removal": speech.denoiser_path(ctx.data_dir) is not None,
         "ukrainian": holos.installed(ctx.runtime, honour_off=False),
         "voxcpm": VOXCPM.installed(ctx.runtime, honour_off=False),

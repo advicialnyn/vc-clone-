@@ -247,7 +247,10 @@ decides the accent of its speech in every other language. The engine reads it fr
 - **Per-language clips** `reference_<lang>.wav` are in `<lang>` by their name.
 - **`reference.wav`**: the OmniVoice worker transcribes a clip once per clip state (with Whisper turbo, language not
   forced) and stores Whisper's detected language in the sidecar `reference.omnivoice.json` (`"language"`), next to
-  the transcript. A sidecar that does not match the clip's current mtime and size counts as missing.
+  the transcript. A sidecar that does not match the clip's current mtime and size counts as missing. When the clip's
+  language (its file name, else the voice's `language`) is one of `omniasr.LANGUAGES` and the optional `omniasr` is
+  installed, Omnilingual ASR writes the transcript instead, in that language, and the sidecar gets `"asr":"omniasr"`;
+  a sidecar whose `asr` differs is built again.
 - **Fallback** for sidecars written before the field existed: a script heuristic on the stored transcript. Cyrillic
   is Ukrainian when it has `і ї є ґ`, Russian with `ы э ъ ё` (the larger count wins), Belarusian with `ў`, Serbian with
   `ђ ј љ њ ћ џ`, Kazakh with its own letters, otherwise unknown; Greek, Hebrew, Arabic, Devanagari, Hangul, kana, Han,

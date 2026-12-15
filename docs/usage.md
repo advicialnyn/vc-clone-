@@ -92,12 +92,14 @@ installed by the app itself on the first start, in its window; there is no scrip
    | Native accent | 2 GB | English with a native accent for voices that are not trained (Seed-VC) |
    | Music removal | 0.9 GB | Edit keeps a video's background music; clean references from videos (Mel-Band RoFormer) |
    | Better noise removal | 0.3 GB | cleaner **No noise** takes (Inworld Voice Isolator); not ticked at first; needs a graphics card |
+   | Omnilingual ASR | 3.9 GB | right transcripts in 19 languages Whisper writes down badly (Georgian, Burmese, Khmer, Lao, Hebrew, Indian languages and others): better voices made from such a sample and Edit's transcripts in them; not ticked at first |
    | Ukrainian speech | 1.5 GB | Ukrainian with exact word stress in Speak, Book and Edit (HolosTTS) |
 
    A part left out can be added later in one click: Voice > Train shows **Install** when voice training is missing,
    Edit under **Mode** for Translate & dub and Convert voice, and the same small **Install** appears next to Native
-   accent, Voice match, "Keep background music", "Remove background music" and, on Speak with Ukrainian, "Exact
-   Ukrainian stress". It installs in the background with its
+   accent, Voice match, "Keep background music", "Remove background music", on Speak with Ukrainian, "Exact
+   Ukrainian stress" and, where a voice's sample or Edit's spoken language is one of those 19 languages, Omnilingual
+   ASR. It installs in the background with its
    progress on that screen, and the engine restarts by itself when it is done.
 
    **Modules:** open **Settings** (the status button at the top right, *Ready*) > **Modules** to see every optional
@@ -152,7 +154,7 @@ options (all of them: `./setup.sh --help`):
 | `--quick-check` | Verify an existing install, download nothing. |
 | `--move-to DIR` | Move an existing install to `DIR` (see below). |
 | `--better-translation no` | Leave out the better translation model (Hy-MT3 7B); `yes` adds it also without a GPU. |
-| `--components LIST` | Install exactly these parts (`speech`, at least one voice-cloning model of `omnivoice,voxcpm,chatterbox,zonos,dots`, and any of `training,translation,better_translation,native_accent,music_removal,better_noise_removal,ukrainian`); later runs keep the same set. |
+| `--components LIST` | Install exactly these parts (`speech`, at least one voice-cloning model of `omnivoice,voxcpm,chatterbox,zonos,dots`, and any of `training,translation,better_translation,native_accent,music_removal,better_noise_removal,omniasr,ukrainian`); later runs keep the same set. |
 | `--add LIST` | Add parts to an existing install. |
 | `--remove LIST` | Delete these optional parts from an existing install (speech and the last voice-cloning model cannot be removed). |
 | `--skip-toolchain` | Install no toolchains or system packages (the app's own setup runs this way, with `--gui`). |
@@ -385,7 +387,7 @@ OpenAI-compatible speech server, or an AI assistant.
 
 - **Parts.** `MIMVOX_COMPONENTS` in `compose.yaml` lists what to install, separated by commas: `omnivoice`, `voxcpm`,
   `chatterbox`, `zonos`, `dots`, `training`, `translation`, `better_translation`, `native_accent`,
-  `music_removal`, `better_noise_removal`, `ukrainian`, `cast` (Character voices). Their sizes are in
+  `music_removal`, `better_noise_removal`, `omniasr`, `ukrainian`, `cast` (Character voices). Their sizes are in
   [Install and first start](#1-install-and-first-start). Change the line and run `docker compose up -d` again.
 - **Network.** The port is open to this computer only. For your local network, change `"127.0.0.1:8765:8765"` to
   `"8765:8765"`.

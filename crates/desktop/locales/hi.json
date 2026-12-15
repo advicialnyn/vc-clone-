@@ -1191,6 +1191,8 @@
   "components.native_accent.in_sentence": "मूल लहजा",
   "components.music_removal.name": "म्यूज़िक हटाना",
   "components.music_removal.what": "सिर्फ़ आवाज़ रखता है: एडिट वीडियो का बैकग्राउंड बनाए रखता है, रेफ़रेंस क्लिप साफ़ बनती हैं।",
+  "components.omniasr.need": "सटीक स्पीच रिकग्निशन ({language})",
+  "components.omniasr.what": "19 भाषाओं में बोली को लिखता है जिन्हें Whisper ग़लत समझता है, जैसे जॉर्जियाई, बर्मी, ख्मेर और लाओ: आवाज़ के नमूने के शब्द, जिनसे आवाज़ कॉपी होती है, और एडिट की ट्रांसक्रिप्ट।",
   "components.music_removal.in_sentence": "म्यूज़िक हटाना",
   "components.better_noise_removal.name": "बेहतर शोर हटाना",
   "components.better_noise_removal.what": "बिल्ट-इन शोर हटाने से ज़्यादा साफ़ रिकॉर्डिंग (Inworld Voice Isolator)। ग्राफ़िक्स कार्ड चाहिए।",

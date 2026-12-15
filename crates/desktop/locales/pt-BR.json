@@ -1191,6 +1191,8 @@
   "components.native_accent.in_sentence": "sotaque nativo",
   "components.music_removal.name": "Remoção de música",
   "components.music_removal.what": "Mantém só a voz: o Editar preserva o fundo de um vídeo e as referências saem limpas.",
+  "components.omniasr.need": "Reconhecimento de fala preciso ({language})",
+  "components.omniasr.what": "Transcreve a fala em 19 idiomas que o Whisper reconhece mal, como georgiano, birmanês, khmer e laosiano: as palavras da amostra de uma voz, da qual a voz é copiada, e as transcrições do Editar.",
   "components.music_removal.in_sentence": "remoção de música",
   "components.better_noise_removal.name": "Remoção de ruído melhor",
   "components.better_noise_removal.what": "Gravações mais limpas do que com a remoção de ruído integrada (Inworld Voice Isolator). Precisa de uma placa de vídeo.",

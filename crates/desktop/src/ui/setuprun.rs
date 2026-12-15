@@ -101,7 +101,7 @@ impl Default for SetupRunState {
 }
 
 /// Parts left out of a first setup until the user ticks them.
-const ASKED_FOR: [&str; 1] = ["better_noise_removal"];
+const ASKED_FOR: [&str; 2] = ["better_noise_removal", "omniasr"];
 
 /// Must match setup.py's COMPONENTS, sizes included.
 pub struct Component {
@@ -123,6 +123,7 @@ impl Component {
             "better_translation" => t("components.better_translation.name"),
             "native_accent" => t("components.native_accent.name"),
             "music_removal" => t("components.music_removal.name"),
+            "omniasr" => "Omnilingual ASR".to_owned(),
             "better_noise_removal" => t("components.better_noise_removal.name"),
             "ukrainian" => t("components.ukrainian.name"),
             "cast" => t("components.cast.name"),
@@ -159,6 +160,7 @@ impl Component {
             "better_translation" => t("components.better_translation.what"),
             "native_accent" => t("components.native_accent.what"),
             "music_removal" => t("components.music_removal.what"),
+            "omniasr" => t("components.omniasr.what"),
             "better_noise_removal" => t("components.better_noise_removal.what"),
             "ukrainian" => t("components.ukrainian.what"),
             "cast" => t("components.cast.what"),
@@ -167,7 +169,7 @@ impl Component {
     }
 }
 
-pub const COMPONENTS: [Component; 14] = [
+pub const COMPONENTS: [Component; 15] = [
     Component { id: "speech", gb: 9.3 },
     Component { id: "omnivoice", gb: 3.3 },
     Component { id: "voxcpm", gb: 6.0 },
@@ -179,10 +181,15 @@ pub const COMPONENTS: [Component; 14] = [
     Component { id: "better_translation", gb: 5.2 },
     Component { id: "native_accent", gb: 2.0 },
     Component { id: "music_removal", gb: 0.9 },
+    Component { id: "omniasr", gb: 3.9 },
     Component { id: "better_noise_removal", gb: 0.3 },
     Component { id: "ukrainian", gb: 1.5 },
     Component { id: "cast", gb: 7.4 },
 ];
+
+/// The engine's ``omniasr.LANGUAGES``: Omnilingual ASR writes these down where Whisper gets them wrong.
+pub const OMNIASR_LANGUAGES: [&str; 19] =
+    ["as", "bn", "gu", "pa", "or", "te", "kn", "ml", "mr", "ne", "ka", "km", "lo", "my", "he", "ba", "mn", "uz", "mt"];
 
 pub const SPEECH_MODELS: [&str; 5] = ["omnivoice", "voxcpm", "chatterbox", "zonos", "dots"];
 

@@ -30,6 +30,10 @@
   punya teks bacaan untuk merekam suara dalam ketiga bahasa itu.
 * **Semua bahasa tanpa OmniVoice:** VoxCPM2, Chatterbox, ZONOS3-Mini, dan dots.tts bersama-sama berbicara dalam semua
   70 bahasa. [Seberapa jelas tiap model dalam tiap bahasa](https://github.com/tarpetos/mimvox/blob/master/docs/voice-benchmark.md).
+* **Transkrip yang benar dalam 19 bahasa lagi:** Omnilingual ASR opsional (3,9 GB) menuliskan dengan benar bahasa
+  Georgia, Burma, Khmer, Laos, Ibrani, Bengali, Malayalam, dan 12 bahasa lain yang sering salah di Whisper: kata-kata
+  dalam sampel suara, yang menjadi dasar salinan suara, dan transkrip di **Sunting**. Aplikasi menawarkannya saat bahasa
+  seperti itu dipilih, dan modul ini ada di **Pengaturan** > **Modul**.
 * **Chatterbox menyelesaikan kalimatnya:** sebelumnya kalimat panjang dalam bahasa Mandarin, Jepang, dan Korea
   terpotong.
 * **Aksen asli tidak lagi lebih keras dari rekaman Anda:** sebelumnya bisa 6 dB lebih keras, dan bunyi paling

@@ -2531,6 +2531,7 @@
               "better_translation",
               "native_accent",
               "music_removal",
+             "omniasr",
               "better_noise_removal",
               "ukrainian",
               "voxcpm",
@@ -3835,6 +3836,7 @@
                 "better_translation",
                 "native_accent",
                 "music_removal",
+                "omniasr",
                 "better_noise_removal",
                 "ukrainian",
                 "voxcpm",
@@ -3858,6 +3860,7 @@
                 "better_translation",
                 "native_accent",
                 "music_removal",
+                "omniasr",
                 "better_noise_removal",
                 "ukrainian",
                 "voxcpm",
@@ -5307,7 +5310,7 @@
     {
       "name": "redub.transcribe",
       "summary": "Transcribe a file, optionally translating it",
-      "description": "Transcribes the speech in its own language with Whisper turbo and optionally translates every segment with Hy-MT3; ends with redub.transcript or redub.error. Errors at start: bad_request, not_found, not_ready, busy.",
+      "description": "Transcribes the speech in its own language with Whisper turbo (or with Omnilingual ASR, when installed, in a language Whisper writes badly) and optionally translates every segment with Hy-MT3; ends with redub.transcript or redub.error. Errors at start: bad_request, not_found, not_ready, busy.",
       "job": true,
       "events": [
         "redub.progress",
@@ -10157,7 +10160,7 @@
                 },
                 "words": {
                   "type": "array",
-                  "description": "Whisper's words of the line with their times, [start, end, word] in seconds",
+                  "description": "The words of the line with their times, [start, end, word] in seconds",
                   "items": {
                     "type": "array",
                     "prefixItems": [
@@ -10186,7 +10189,7 @@
           },
           "model": {
             "type": "string",
-            "description": "Transcription model"
+            "description": "Transcription model: turbo (Whisper) or omniasr (Omnilingual ASR)"
           },
           "translated": {
             "type": "boolean",

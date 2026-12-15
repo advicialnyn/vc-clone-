@@ -29,6 +29,10 @@
   czytania przy nagrywaniu głosu w tych językach.
 * **Wszystkie języki bez OmniVoice:** VoxCPM2, Chatterbox, ZONOS3-Mini i dots.tts mówią razem we wszystkich 70
   językach. [Jak wyraźnie każdy model mówi w każdym języku](https://github.com/tarpetos/mimvox/blob/master/docs/voice-benchmark.md).
+* **Poprawne transkrypcje w 19 kolejnych językach:** opcjonalny moduł Omnilingual ASR (3,9 GB) poprawnie zapisuje
+  gruziński, birmański, khmerski, laotański, hebrajski, bengalski, malajalam i 12 innych języków, w których Whisper się
+  myli: słowa w próbce głosu, z której głos jest kopiowany, i transkrypcje w **Montażu**. Aplikacja proponuje go tam,
+  gdzie wybrano taki język, i jest w **Ustawienia** > **Moduły**.
 * **Chatterbox kończy zdania:** ucinał dłuższe zdania po chińsku, japońsku i koreańsku.
 * **Rodzimy akcent nie jest już głośniejszy niż Twoje nagranie:** był głośniejszy nawet o 6 dB, a najgłośniejsze dźwięki
   były obcinane.

@@ -32,6 +32,8 @@ when a GPU job (`tts.generate`, `redub.render`) asked the preload to stop.
 
 ## `redub.transcribe`
 - The speech is always transcribed **in its own language** (Whisper turbo; `"auto"` detects it from the first 30 s).
+  When `language` is one of the 19 languages of `omniasr.LANGUAGES` and the optional `omniasr` is installed, Omnilingual
+  ASR transcribes it instead (no punctuation: lines end at pauses), and the transcript's `model` is `omniasr`.
   `translate_to` takes any language the speech model speaks (Hy-MT3 translates into all of them; see
   [Speech model and languages](05-speech.md#speech-model-and-languages-omnivoice)) and is skipped when the speech already is in it.
   (Whisper `medium`'s translate mode dropped and paraphrased speech.) A `translator` that is not installed is not an

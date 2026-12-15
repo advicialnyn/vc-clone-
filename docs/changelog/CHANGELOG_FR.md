@@ -30,6 +30,10 @@
   textes à lire pour enregistrer une voix dans ces langues.
 * **Toutes les langues sans OmniVoice :** VoxCPM2, Chatterbox, ZONOS3-Mini et dots.tts parlent à eux quatre les 70
   langues. [La clarté de chaque modèle dans chaque langue](https://github.com/tarpetos/mimvox/blob/master/docs/voice-benchmark.md).
+* **Des transcriptions justes dans 19 langues de plus :** le module facultatif Omnilingual ASR (3,9 Go) transcrit
+  correctement le géorgien, le birman, le khmer, le lao, l'hébreu, le bengali, le malayalam et 12 autres langues où
+  Whisper se trompe : les mots de l'extrait d'une voix, à partir duquel la voix est copiée, et les transcriptions de
+  **Montage**. L'application le propose là où une de ces langues est choisie, et il est dans **Réglages** > **Modules**.
 * **Chatterbox finit ses phrases :** il coupait les phrases longues en chinois, en japonais et en coréen.
 * **L'accent natif ne dépasse plus le volume de votre enregistrement :** il sortait jusqu'à 6 dB plus fort, et les sons les
   plus forts étaient écrêtés.

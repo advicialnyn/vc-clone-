@@ -1191,6 +1191,8 @@
   "components.native_accent.in_sentence": "accento nativo",
   "components.music_removal.name": "Rimozione della musica",
   "components.music_removal.what": "Tiene solo la voce: Modifica conserva lo sfondo di un video, i riferimenti escono puliti.",
+  "components.omniasr.need": "Riconoscimento vocale preciso ({language})",
+  "components.omniasr.what": "Trascrive il parlato in 19 lingue che Whisper riconosce male, come georgiano, birmano, khmer e lao: le parole del campione di una voce, da cui la voce viene copiata, e le trascrizioni di Modifica.",
   "components.music_removal.in_sentence": "rimozione della musica",
   "components.better_noise_removal.name": "Rimozione del rumore migliore",
   "components.better_noise_removal.what": "Registrazioni più pulite rispetto alla rimozione del rumore integrata (Inworld Voice Isolator). Richiede una scheda grafica.",

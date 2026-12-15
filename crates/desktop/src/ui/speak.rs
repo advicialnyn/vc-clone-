@@ -1391,6 +1391,18 @@ fn language_row(s: &AppState, p: Palette) -> El {
             c = c.child(super::setuprun::install_line(s, p, "ukrainian", &t("speak.exact_stress")));
         }
     }
+    // The voice is copied from its clip and the clip's words, which Whisper writes down badly in these languages.
+    if let Some(clip) = voice.map(|v| if v.references.contains(&code) { code.as_str() } else { v.lang() })
+        && super::setuprun::OMNIASR_LANGUAGES.contains(&clip)
+        && !super::setuprun::has(s, "omniasr")
+    {
+        c = c.child(super::setuprun::install_line(
+            s,
+            p,
+            "omniasr",
+            &tf("components.omniasr.need", &[("language", &lang::name(clip))]),
+        ));
+    }
     // HolosTTS takes only the timbre from the reference clip, never its accent: a clip in another language is fine.
     if let Some(v) = voice.filter(|v| v.lang() != code && !exact_ukrainian(s)) {
         let (rec, target) = (lang::name(v.lang()), lang::name(&code));

@@ -9,7 +9,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from . import gpu_fallback
+from . import components, gpu_fallback, omniasr
 from .i18n import t
 from .registry import EngineError
 from .workerproc import WorkerCancelled, WorkerClient, WorkerDied, WorkerError, child_env, isolated
@@ -31,6 +31,15 @@ def separator_path(data_root: str | Path) -> Path:
 
 def asr_path(data_root: str | Path) -> Path:
     return Path(data_root) / "runtime" / "models" / ASR_FILE
+
+
+def omniasr_path(data_root: str | Path) -> Path:
+    return Path(data_root) / "runtime" / "models" / omniasr.DIR / "model.safetensors"
+
+
+def omniasr_ready(data_root: str | Path, language: str | None) -> bool:
+    """Omnilingual writes ``language`` down instead of Whisper: one of its languages, installed and turned on."""
+    return language in omniasr.LANGUAGES and not components.off("omniasr") and omniasr_path(data_root).is_file()
 
 
 def denoiser_path(data_root: str | Path) -> Path | None:
@@ -129,10 +138,11 @@ class SpeechWorker:
     async def prepare(self) -> dict[str, Any]:
         return await self.request("load_asr", {"model": ASR_MODEL})
 
-    async def transcribe(self, audio_npy: str, language: str | None, progress: Progress | None) -> dict[str, Any]:
-        return await self.request(
-            "transcribe", {"audio": audio_npy, "language": language, "model": ASR_MODEL}, progress
-        )
+    async def transcribe(
+        self, audio_npy: str, language: str | None, progress: Progress | None, use_omniasr: bool = False
+    ) -> dict[str, Any]:
+        params = {"audio": audio_npy, "language": language, "model": ASR_MODEL, "omniasr": use_omniasr}
+        return await self.request("transcribe", params, progress)
 
     async def detect_language(
         self, audio_npy: str | Path, windows: list[list[float]], allow_cuda: bool | None = None

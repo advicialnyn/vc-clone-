@@ -29,6 +29,10 @@
   read aloud for recording a voice in them.
 * **Every language without OmniVoice:** VoxCPM2, Chatterbox, ZONOS3-Mini and dots.tts together speak all 70 languages.
   [How clearly each model speaks each language](https://github.com/tarpetos/mimvox/blob/master/docs/voice-benchmark.md).
+* **Right transcripts in 19 more languages:** the optional Omnilingual ASR (3.9 GB) writes down Georgian, Burmese,
+  Khmer, Lao, Hebrew, Bengali, Malayalam and 12 other languages that Whisper gets wrong: the words of a voice's sample,
+  which the voice is copied from, and Edit's transcripts. The app offers it where such a language is picked, and it is
+  in **Settings** > **Modules**.
 * **Chatterbox finishes its sentences:** it cut off longer sentences in Chinese, Japanese and Korean.
 * **Native accent is no louder than your recording:** it came out up to 6 dB louder, and the loudest sounds were cut
   off.

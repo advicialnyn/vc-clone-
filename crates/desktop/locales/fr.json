@@ -1191,6 +1191,8 @@
   "components.native_accent.in_sentence": "accent natif",
   "components.music_removal.name": "Suppression de la musique",
   "components.music_removal.what": "Ne garde que la voix : « Montage » conserve le fond sonore d'une vidéo, les extraits de référence sortent propres.",
+  "components.omniasr.need": "Reconnaissance vocale précise ({language})",
+  "components.omniasr.what": "Transcrit la parole dans 19 langues que Whisper reconnaît mal, comme le géorgien, le birman, le khmer et le lao : les mots de l'extrait d'une voix, à partir duquel la voix est copiée, et les transcriptions de « Montage ».",
   "components.music_removal.in_sentence": "suppression de la musique",
   "components.better_noise_removal.name": "Suppression du bruit améliorée",
   "components.better_noise_removal.what": "Des enregistrements plus propres qu'avec la suppression du bruit intégrée (Inworld Voice Isolator). Nécessite une carte graphique.",

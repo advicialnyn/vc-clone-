@@ -63,6 +63,7 @@ ignore = [
 "engine/src/mimvox_engine/worker_kit.py" = ["ANN", "T201"]
 "engine/src/mimvox_engine/whisper_half.py" = ["ANN", "T201"]
 "engine/src/mimvox_engine/mel_roformer.py" = ["ANN"]
+"engine/src/mimvox_engine/omniasr.py" = ["ANN"]
 "engine/src/mimvox_engine/backends/omnivoice_text.py" = ["ANN", "T201"]
 "engine/src/mimvox_engine/backends/omnivoice_stress.py" = ["ANN", "T201"]
 "engine/src/mimvox_engine/backends/*_fast.py" = ["ANN", "T201"]

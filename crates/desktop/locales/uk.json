@@ -1229,6 +1229,8 @@
   "components.native_accent.in_sentence": "акцент носія мови",
   "components.music_removal.name": "Вилучення музики",
   "components.music_removal.what": "Залишає тільки голос: «Монтаж» зберігає фон відео, а зразки голосу виходять чистими.",
+  "components.omniasr.need": "Точне розпізнавання мовлення ({language})",
+  "components.omniasr.what": "Записує мовлення 19 мовами, які Whisper розпізнає з помилками, як-от грузинською, бірманською, кхмерською та лаоською: слова у зразку голосу, з якого копіюється голос, і розшифровки в «Монтажі».",
   "components.music_removal.in_sentence": "вилучення музики",
   "components.better_noise_removal.name": "Краще видалення шуму",
   "components.better_noise_removal.what": "Чистіші записи, ніж із вбудованим видаленням шуму (Inworld Voice Isolator). Потрібна відеокарта.",

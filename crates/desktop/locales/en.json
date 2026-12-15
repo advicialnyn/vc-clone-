@@ -1191,6 +1191,8 @@
   "components.native_accent.in_sentence": "native accent",
   "components.music_removal.name": "Music removal",
   "components.music_removal.what": "Keeps only the voice: Edit keeps a video's background, references come out clean.",
+  "components.omniasr.need": "Accurate speech recognition ({language})",
+  "components.omniasr.what": "Writes down speech in 19 languages that Whisper gets wrong, such as Georgian, Burmese, Khmer and Lao: the words of a voice's sample, which the voice is copied from, and Edit's transcripts.",
   "components.music_removal.in_sentence": "music removal",
   "components.better_noise_removal.name": "Better noise removal",
   "components.better_noise_removal.what": "Cleaner recordings than the built-in noise removal (Inworld Voice Isolator). Needs a graphics card.",

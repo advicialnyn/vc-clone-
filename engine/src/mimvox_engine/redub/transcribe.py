@@ -63,18 +63,23 @@ def _save_npy(workdir: str | Path, audio: np.ndarray) -> Path:
 
 
 async def transcribe(
-    worker: speech.SpeechWorker, audio: np.ndarray, language: str | None, workdir: str | Path, emit: Emit
+    worker: speech.SpeechWorker,
+    audio: np.ndarray,
+    language: str | None,
+    workdir: str | Path,
+    emit: Emit,
+    use_omniasr: bool = False,
 ) -> dict[str, Any]:
-    """-> ``{language, segments: [{start, end, text}], device}``, untrimmed."""
+    """-> ``{language, segments: [{start, end, text}], device, model}``, untrimmed."""
     npy = await aio.run_io(_save_npy, workdir, audio)
     t0 = time.time()
     try:
-        res = await worker.transcribe(npy, language, emit.stage)
+        res = await worker.transcribe(npy, language, emit.stage, use_omniasr)
     except speech.SpeechError as exc:
         raise exc.engine_error() from exc
     log.info(
-        "whisper %s on %s: %.1fs of audio, %d segment(s), %.1fs total",
-        MODEL_TRANSCRIBE,
+        "%s on %s: %.1fs of audio, %d segment(s), %.1fs total",
+        res.get("model") or MODEL_TRANSCRIBE,
         res.get("device"),
         len(audio) / 16000.0,
         len(res["segments"]),
@@ -154,14 +159,15 @@ async def run(
     emit.stage("decode", 0)
     audio, duration = await aio.run_io(decode_16k, path)
     emit.stage("decode", 100)
-    res = await transcribe(worker, audio, language, workdir, emit)
+    use_omniasr = speech.omniasr_ready(config.data_dir(ctx).root, language)
+    res = await transcribe(worker, audio, language, workdir, emit, use_omniasr)
     detected = langs.norm(res.get("language") or language or "")
     segments = clean_segments(res["segments"], duration)
     out: dict[str, Any] = {
         "language": detected,
         "duration_s": round(duration, 3),
         "segments": segments,
-        "model": MODEL_TRANSCRIBE,
+        "model": res.get("model") or MODEL_TRANSCRIBE,
         "translated": False,
         "source_language": detected,
     }

@@ -1153,6 +1153,8 @@
   "components.native_accent.in_sentence": "원어민 억양",
   "components.music_removal.name": "음악 제거",
   "components.music_removal.what": "목소리만 남깁니다: 편집은 동영상의 배경음을 유지하고, 참조 클립은 깨끗해집니다.",
+  "components.omniasr.need": "정확한 음성 인식({language})",
+  "components.omniasr.what": "Whisper가 잘못 받아쓰는 19개 언어(조지아어, 버마어, 크메르어, 라오어 등)의 말을 받아씁니다. 목소리를 복제하는 데 쓰는 목소리 샘플의 말과 편집의 전사에 사용합니다.",
   "components.music_removal.in_sentence": "음악 제거",
   "components.better_noise_removal.name": "더 나은 소음 제거",
   "components.better_noise_removal.what": "기본 소음 제거보다 깨끗한 녹음(Inworld Voice Isolator). 그래픽 카드가 필요합니다.",

@@ -193,6 +193,9 @@ the quick check, and only then delete the old directory.
                                              #  dataset.clean instead of DPDFNet2 when installed and on, on the GPU only:
                                              #  denoiser.safetensors (offline, 256 MB); setup leaves it out without a GPU;
                                              #  fetched by setup over HTTPS at a pinned revision with its SHA-256
+<data>/runtime/models/omniasr/              # Omnilingual ASR CTC 1B v2 (Meta, Apache-2.0; 3.9 GB), the optional omniasr:
+                                             #  transcribes as bn gu pa or te kn ml mr ne ka km lo my he ba mn uz mt instead
+                                             #  of Whisper; fetched by setup over HTTPS at a pinned revision with SHA-256s
 <data>/tmp/clean-<voice_id>-part<N>.wav      # the copy without noise while dataset.clean writes it
 <data>/tmp/record-part<N>-<ms>.f32           # a take's samples while it is recorded (recording.live; deleted by dataset.add)
 <data>/tmp/separate-<job>/                   # mix.npy / vocals.npy of the file being separated (deleted after each file)

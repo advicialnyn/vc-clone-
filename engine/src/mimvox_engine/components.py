@@ -20,6 +20,7 @@ OPTIONAL = (
     "better_translation",
     "native_accent",
     "music_removal",
+    "omniasr",
     "better_noise_removal",
     "ukrainian",
     "voxcpm",

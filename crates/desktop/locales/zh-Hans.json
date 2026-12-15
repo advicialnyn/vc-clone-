@@ -1153,6 +1153,8 @@
   "components.native_accent.in_sentence": "母语口音",
   "components.music_removal.name": "音乐去除",
   "components.music_removal.what": "只保留人声：“编辑”可保留视频的背景声，参考片段也会很干净。",
+  "components.omniasr.need": "准确的语音识别（{language}）",
+  "components.omniasr.what": "转写 Whisper 识别不准的 19 种语言的语音，例如格鲁吉亚语、缅甸语、高棉语和老挝语：用于复制声音的声音样本中的话语，以及“编辑”中的转写。",
   "components.music_removal.in_sentence": "音乐去除",
   "components.better_noise_removal.name": "更好的降噪",
   "components.better_noise_removal.what": "比内置降噪更干净的录音（Inworld Voice Isolator）。需要显卡。",

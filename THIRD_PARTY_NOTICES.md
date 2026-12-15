@@ -42,6 +42,10 @@ data (below). The rest is permissive (MIT, Apache-2.0, BSD).
 
 - **OpenAI Whisper** (`openai-whisper` package and the `large-v3-turbo` checkpoint): MIT. Used for Redub transcription
   and once per reference clip to cut it at sentence boundaries for OmniVoice.
+- **Omnilingual ASR** (Meta; `hf-audio/omniasr-ctc-1b-v2`, the CTC 1B v2 model): **Apache-2.0** (the licence field
+  of the repository). The optional "Omnilingual ASR" component: setup downloads it into
+  `<data>/runtime/models/omniasr` at a pinned revision (checked by SHA-256), and it transcribes the 19 languages Whisper
+  writes down badly. Code: `github.com/facebookresearch/omnilingual-asr`.
 - **Hy-MT3 1.8B and 7B** (Tencent; `tencent/Hy-MT3-1.8B-GGUF` and `tencent/Hy-MT3-7B-GGUF`, the Q4_K_M files):
   **Apache-2.0** (the `LICENSE.txt` of the repositories, checked 2026-12-13). Used for Redub translation, run by
   llama.cpp (below). Setup downloads them into `<data>/runtime/models/hy-mt3` at pinned revisions (checked by SHA-256);

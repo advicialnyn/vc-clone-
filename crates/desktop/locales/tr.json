@@ -1191,6 +1191,8 @@
   "components.native_accent.in_sentence": "anadil aksanı",
   "components.music_removal.name": "Müzik kaldırma",
   "components.music_removal.what": "Yalnızca sesi bırakır: Düzenleme videonun arka planını korur, referanslar temiz çıkar.",
+  "components.omniasr.need": "Doğru konuşma tanıma ({language})",
+  "components.omniasr.what": "Whisper'ın yanlış yazdığı 19 dildeki konuşmayı yazıya döker; örneğin Gürcüce, Birmanca, Khmerce ve Laoca: sesin kopyalandığı ses örneğindeki sözler ve Düzenleme'deki dökümler.",
   "components.music_removal.in_sentence": "müzik kaldırma",
   "components.better_noise_removal.name": "Daha iyi gürültü giderme",
   "components.better_noise_removal.what": "Yerleşik gürültü gidermeden daha temiz kayıtlar (Inworld Voice Isolator). Ekran kartı gerektirir.",

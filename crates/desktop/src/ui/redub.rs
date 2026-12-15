@@ -28,6 +28,19 @@ fn lang_name(code: &str) -> String {
     lang::name(code)
 }
 
+/// Offered only when the spoken language picked is one Whisper writes down badly.
+fn omniasr_offer(s: &AppState, p: Palette) -> Option<El> {
+    let code = s.redub.from.as_str();
+    (super::setuprun::OMNIASR_LANGUAGES.contains(&code) && !super::setuprun::has(s, "omniasr")).then(|| {
+        super::setuprun::install_line(
+            s,
+            p,
+            "omniasr",
+            &tf("components.omniasr.need", &[("language", &lang_name(code))]),
+        )
+    })
+}
+
 fn mode_key(m: RedubMode) -> &'static str {
     m.as_str()
 }
@@ -858,6 +871,9 @@ fn transcription_choices(s: &AppState, p: Palette, done: bool) -> El {
             .child(text(t("redub.spoken_language")).font(ty::LABEL).color(p.text))
             .child(from),
     );
+    if let Some(offer) = omniasr_offer(s, p) {
+        c = c.child(offer);
+    }
     if r.mode != RedubMode::Subtitles {
         c = c
             .child(
@@ -2222,6 +2238,9 @@ fn dub_block(s: &AppState, p: Palette) -> El {
         .gap(12.0)
         .opacity(if locked { 0.6 } else { 1.0 })
         .child(pair);
+    if let Some(offer) = omniasr_offer(s, p) {
+        options = options.child(offer);
+    }
     if let Some(note) = foreign_note(s, &r.to) {
         options = options.child(text(note).font(ty::CAPTION).color(p.text_faint).wrap());
     }

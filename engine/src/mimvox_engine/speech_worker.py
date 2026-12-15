@@ -7,8 +7,10 @@ Wire format: ``worker_kit.py``.
 
 Ops (all params optional unless stated):
   load_asr    {"model":"turbo","allow_cuda":true}                              -> {"device","half","model","load_s"}
-  transcribe  {"audio":"<.npy 16 kHz mono float32>"(required),"language":null|"uk","model":"turbo","allow_cuda":true}
-              -> {"language","device","segments":[{start,end,text}]}
+  transcribe  {"audio":"<.npy 16 kHz mono float32>"(required),"language":null|"uk","model":"turbo","allow_cuda":true,
+               "omniasr":false}
+              -> {"language","device","model","segments":[{start,end,text,words}]}
+              ("omniasr": Omnilingual instead of Whisper, for a language of ``omniasr.LANGUAGES``)
   detect_language {"audio":"<.npy 16 kHz mono float32>"(required),"windows":[[start_s,end_s],...],"model":"turbo",
                    "allow_cuda":true}
               -> {"device","windows":[{"start","end","probs":{"<code>":p}}]} (each window's 5 likeliest languages)
@@ -50,6 +52,7 @@ def _load(name):
 
 kit = _load("worker_kit")
 whisper_half = _load("whisper_half")
+omniasr = _load("omniasr")
 INP, OUT = kit.open_channels()  # protocol on private descriptors; library prints go to stderr
 
 ap = argparse.ArgumentParser()
@@ -59,6 +62,7 @@ args = ap.parse_args()
 UNLOAD_S = float(os.environ.get("MIMVOX_SPEECH_UNLOAD_S", "180"))
 EXIT_S = float(os.environ.get("MIMVOX_SPEECH_EXIT_S", "600"))
 WHISPER_DIR = Path(args.models_root) / "whisper"
+OMNIASR_DIR = Path(args.models_root) / omniasr.DIR
 SEP_PATH = Path(args.models_root) / "mel-band-roformer" / "MelBandRoformer.ckpt"
 SEP_OVERLAP_S = 1.0
 # Inworld Voice Isolator: setup downloads the offline checkpoint on a GPU and the realtime one on a CPU.
@@ -164,6 +168,7 @@ class Slot:
 
 
 ASR = [None]
+OMNI = [None]
 SEP = [None]
 DENOISE = [None]
 _half_broken = [False]  # the fp16 Whisper loader failed once: use the stock loader from then on
@@ -179,8 +184,9 @@ def unload(which):
 
 
 def unload_all(reason=""):
-    had = any(slot[0] is not None for slot in (ASR, SEP, DENOISE))
+    had = any(slot[0] is not None for slot in (ASR, OMNI, SEP, DENOISE))
     unload(ASR)
+    unload(OMNI)
     unload(SEP)
     unload(DENOISE)
     collect()
@@ -254,6 +260,7 @@ def ensure_asr(name, allow_cuda):
         progress("load_model", 100)
         return slot
     unload(ASR)
+    unload(OMNI)
     torch = _torch()
     import whisper
 
@@ -296,11 +303,49 @@ def op_load_asr(req):
     return {"device": slot.device, "half": slot.half, "model": slot.key, "load_s": round(time.time() - t0, 2)}
 
 
+def ensure_omniasr(allow_cuda):
+    if OMNI[0] is not None:
+        return OMNI[0]
+    unload(ASR)
+    progress("load_model", 0)
+    t0 = time.time()
+    model, device = place(lambda dev: omniasr.Model(OMNIASR_DIR, dev, half=dev in kit.GPUS), allow_cuda, SEP)
+    log(f"Omnilingual loaded on {device} in {time.time() - t0:.1f}s; {free_vram_gb():.1f} GB VRAM free")
+    progress("load_model", 100)
+    OMNI[0] = Slot("omniasr", model, device)
+    return OMNI[0]
+
+
+def _transcribe_omniasr(audio, language, allow):
+    for _attempt in (1, 2):
+        check_cancel()
+        slot = ensure_omniasr(allow)
+        progress("transcribe", 0)
+        t1 = time.time()
+        try:
+            segs = slot.obj.transcribe(audio, language, check_cancel)
+            break
+        except Cancelled:
+            raise
+        except Exception as exc:
+            if slot.device not in kit.GPUS or not kit.is_vram_error(exc):
+                raise
+            log("out of VRAM while transcribing: retrying on the CPU")
+            unload(OMNI)
+            allow = False
+    log(f"Omnilingual transcribed {len(audio) / 16000:.1f}s of audio in {time.time() - t1:.1f}s on {slot.device}")
+    progress("transcribe", 100)
+    return {"language": language, "device": slot.device, "model": "omniasr", "segments": segs}
+
+
 def op_transcribe(req):
     import numpy as np
-    import whisper
 
     audio = np.load(req["audio"])
+    if req.get("omniasr") and req.get("language") in omniasr.LANGUAGES:
+        return _transcribe_omniasr(audio, req["language"], req.get("allow_cuda", True))
+    import whisper
+
     name = req.get("model", "turbo")
     allow = req.get("allow_cuda", True)
     for attempt in (1, 2, 3):
@@ -340,6 +385,7 @@ def op_transcribe(req):
     return {
         "language": res.get("language"),
         "device": slot.device,
+        "model": name,
         "segments": [
             {
                 "start": float(s["start"]),
@@ -617,6 +663,7 @@ def op_status(_req):
     cur, peak = rss_gb()
     return {
         "asr": None if ASR[0] is None else {"model": ASR[0].key, "device": ASR[0].device, "half": ASR[0].half},
+        "omniasr": None if OMNI[0] is None else {"device": OMNI[0].device},
         "sep": None if SEP[0] is None else {"device": SEP[0].device},
         "denoise": None if DENOISE[0] is None else {"device": DENOISE[0].device},
         "rss_gb": round(cur, 2),

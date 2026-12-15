@@ -1,7 +1,8 @@
 """OmniVoice worker. Standalone: imports nothing from ``mimvox_engine``.
 
     python -I omnivoice_worker.py --model-dir <data>/runtime/models/omnivoice
-                                  --whisper-dir <data>/runtime/models/whisper [--device cuda|xpu|cpu|mps]
+                                  --whisper-dir <data>/runtime/models/whisper [--omniasr-dir <dir>]
+                                  [--device cuda|xpu|cpu|mps]
                                   [--unload-after S] [--exit-after S] [--prompt-cache N]
 
 Ops (wire format: ``worker_kit.py``):
@@ -47,6 +48,7 @@ INP, OUT = kit.open_channels()  # before torch / transformers: they print, also 
 ap = argparse.ArgumentParser()
 ap.add_argument("--model-dir", required=True)
 ap.add_argument("--whisper-dir", default="")
+ap.add_argument("--omniasr-dir", default="")
 ap.add_argument("--device", default="cuda")
 ap.add_argument("--unload-after", type=float, default=0.0)
 ap.add_argument("--exit-after", type=float, default=0.0)
@@ -64,6 +66,7 @@ import torch  # noqa: E402
 
 text_norm = _load_by_path("mimvox_omnivoice_text", HERE / "omnivoice_text.py")
 whisper_half = _load_by_path("mimvox_whisper_half", HERE.parent / "whisper_half.py")
+omniasr = _load_by_path("mimvox_omniasr", HERE.parent / "omniasr.py")
 # MIMVOX_OMNIVOICE_FAST=0 keeps the library's own decoding loop.
 fast = (
     _load_by_path("mimvox_omnivoice_fast", HERE / "omnivoice_fast.py")
@@ -286,6 +289,48 @@ def _transcribe(x, sr):
     return segs, (str(res.get("language") or "").lower() or None)
 
 
+def _ref_language(ref):
+    """The language the voice was made in: ``reference_<code>.wav`` says it, ``reference.wav`` its voice.json."""
+    ref = Path(ref)
+    m = re.fullmatch(r"reference_([a-z]{2,3})\.wav", ref.name)
+    if m:
+        return m.group(1)
+    try:
+        with (ref.parent / "voice.json").open(encoding="utf-8") as fh:
+            return str(json.load(fh).get("language") or "").lower() or None
+    except (OSError, ValueError, AttributeError):
+        return None
+
+
+def _omniasr_for(ref):
+    """The language when Omnilingual writes this reference down instead of Whisper, else None."""
+    lang = _ref_language(ref)
+    if lang in omniasr.LANGUAGES and args.omniasr_dir and (Path(args.omniasr_dir) / "model.safetensors").is_file():
+        return lang
+    return None
+
+
+def _transcribe_omniasr(x, sr, lang):
+    device = _whisper_device()
+    m = None
+    try:
+        try:
+            m = omniasr.Model(args.omniasr_dir, device, half=device in kit.GPUS)
+        except Exception as exc:
+            if device not in kit.GPUS or not kit.is_vram_error(exc):
+                raise
+            _log(f"Omnilingual ran out of GPU memory ({exc}); transcribing the reference on the CPU")
+            m = omniasr.Model(args.omniasr_dir, "cpu", half=False)
+        segs = m.transcribe(_16k(x, sr), lang, kit_worker.check_cancel)
+    finally:
+        del m
+        gc.collect()
+        kit.gpu_release_cache()
+        if _state["device"] != "cpu" or _state["model"] is None:
+            _trim_working_set()
+    return [(s["start"], s["end"], s["text"]) for s in segs], lang
+
+
 def _detect_language(x, sr):
     import whisper
 
@@ -332,18 +377,20 @@ def _reference(ref, ref_text=None):
     total = len(x) / sr
     if ref_text and total <= REF_MAX_S:
         return x, sr, ref_text
+    omni_lang = _omniasr_for(ref)
+    asr = "omniasr" if omni_lang else None
     cached = None
     try:
         with side.open(encoding="utf-8") as fh:
             cached = json.load(fh)
-        if cached.get("version") != SIDECAR_VERSION or cached.get("sig") != sig[1:]:
+        if cached.get("version") != SIDECAR_VERSION or cached.get("sig") != sig[1:] or cached.get("asr") != asr:
             cached = None
     except (OSError, ValueError):
         cached = None
     if cached is None:
         t0 = time.time()
         _heartbeat()
-        segs, language = _transcribe(x, sr)
+        segs, language = _transcribe_omniasr(x, sr, omni_lang) if omni_lang else _transcribe(x, sr)
         if not segs:
             raise kit.OpError("bad_request", "the reference clip has no recognizable speech")
         if total > REF_MAX_S:
@@ -357,6 +404,7 @@ def _reference(ref, ref_text=None):
             "end": round(b, 3),
             "text": text,
             "language": language,
+            **({"asr": asr} if asr else {}),
         }
         _write_sidecar(side, cached)
         _log(

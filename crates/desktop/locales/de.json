@@ -1191,6 +1191,8 @@
   "components.native_accent.in_sentence": "Muttersprachlicher Akzent",
   "components.music_removal.name": "Musikentfernung",
   "components.music_removal.what": "Behält nur die Stimme: „Bearbeitung“ behält den Hintergrund eines Videos, Referenzclips werden sauber.",
+  "components.omniasr.need": "Genaue Spracherkennung ({language})",
+  "components.omniasr.what": "Schreibt Sprache in 19 Sprachen auf, die Whisper falsch erkennt, etwa Georgisch, Birmanisch, Khmer und Laotisch: die Worte im Beispiel einer Stimme, nach dem die Stimme kopiert wird, und die Transkripte in „Bearbeitung“.",
   "components.music_removal.in_sentence": "Musikentfernung",
   "components.better_noise_removal.name": "Bessere Rauschentfernung",
   "components.better_noise_removal.what": "Sauberere Aufnahmen als mit der eingebauten Rauschentfernung (Inworld Voice Isolator). Braucht eine Grafikkarte.",
