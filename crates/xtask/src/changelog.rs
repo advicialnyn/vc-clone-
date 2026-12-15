@@ -63,9 +63,20 @@ pub fn rename(text: &str, version: &str) -> Result<String> {
     Ok(joined)
 }
 
-/// The English Unreleased entries, for the pull request.
+/// The English Unreleased entries, for the pull request: one line each, as GitHub shows every line end as a break.
 pub fn notes(english: &str) -> String {
-    unreleased(english).unwrap_or_default().join("\n").trim().to_owned()
+    let mut lines: Vec<String> = Vec::new();
+    for line in unreleased(english).unwrap_or_default() {
+        let text = line.trim_start();
+        match lines.last_mut() {
+            Some(last) if text.len() < line.len() && !text.starts_with("* ") => {
+                last.push(' ');
+                last.push_str(text);
+            }
+            _ => lines.push(line.to_owned()),
+        }
+    }
+    lines.join("\n").trim().to_owned()
 }
 
 #[cfg(test)]
@@ -87,6 +98,12 @@ mod tests {
     fn a_release_needs_entries() {
         assert!(rename("# C\n\n## 0.10.5\n\n* old\n", "0.10.6").is_err());
         assert!(rename("# C\n\n## Unreleased\n\n## 0.10.5\n\n* old\n", "0.10.6").is_err());
+    }
+
+    #[test]
+    fn the_notes_have_no_wrapped_lines() {
+        let text = "## Unreleased\n\n* **A:** b\n  c\n  **d**\n  * e\n    f\n* g\n\n## 0.1.0\n\n* x\n";
+        assert_eq!(notes(text), "* **A:** b c **d**\n  * e f\n* g");
     }
 
     #[test]

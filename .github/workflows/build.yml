@@ -160,7 +160,8 @@ jobs:
             echo
             echo "## What's new"
             echo
-            cat notes.md
+            # GitHub shows every line end as a break, so each entry goes on one line.
+            awk '/^ +/ && !/^ +\* / {sub(/^ +/, " "); printf "%s", $0; next} {printf "%s%s", (NR > 1 ? "\n" : ""), $0} END {print ""}' notes.md
           } > release.md
           cd out
           if [ -f Mimvox.app.tar.gz ]; then
