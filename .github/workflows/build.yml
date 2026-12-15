@@ -101,9 +101,23 @@ jobs:
             dist/*.app.tar.gz
             dist/*.sig
 
+  deb:
+    name: Updates of the .deb (${{ matrix.image }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ["ubuntu:22.04", "ubuntu:24.04", "ubuntu:26.04", "debian:12", "debian:13"]
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Update from a package source
+        run: docker run --rm -v "$PWD:/repo:ro" ${{ matrix.image }} bash /repo/scripts/build/deb/test.sh
+
   release:
     name: Publish release
-    needs: build
+    needs: [build, deb]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
