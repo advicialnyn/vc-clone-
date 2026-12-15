@@ -93,11 +93,12 @@ def test_converted_speech_is_marked_but_quiet_chunks_stay_as_they_were(tmp_path,
         async def convert(self, src, dst, *args, **kwargs):
             sf.write(dst, sf.read(src)[0], render.SR)
 
+    clip = render.trained_converter(Rvc(), "", "", 0.0)
     source = np.zeros(render.SR, np.float32)
     source[: render.SR // 2] = 0.2
-    asyncio.run(render.convert(source, tmp_path, Rvc(), "", "", 0.0, lambda *a, **k: None))
+    asyncio.run(render.convert(source, tmp_path, clip, lambda *a, **k: None))
     assert [p.name for p in marked] == ["c0_out.wav"]
-    asyncio.run(render.convert(np.zeros(render.SR, np.float32), tmp_path, Rvc(), "", "", 0.0, lambda *a, **k: None))
+    asyncio.run(render.convert(np.zeros(render.SR, np.float32), tmp_path, clip, lambda *a, **k: None))
     assert len(marked) == 1
 
 

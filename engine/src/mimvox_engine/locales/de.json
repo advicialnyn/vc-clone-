@@ -170,7 +170,7 @@
   "redub.no_separator": "Der Hintergrund konnte nicht erhalten werden, daher enthält das Ergebnis nur die neue Stimme. Um ihn zu behalten, installieren Sie Musikentfernung unter Einstellungen > Module.",
   "redub.no_speech": "In dieser Datei wurde keine Sprache gefunden.",
   "redub.no_usable_audio": "Diese Datei enthält kein brauchbares Audio.",
-  "redub.not_trained": "Diese Stimme ist nicht trainiert, daher kann keine Datei in sie umgewandelt werden. Trainieren Sie die Stimme zuerst oder nutzen Sie „Übersetzen & vertonen“.",
+  "redub.not_trained": "Diese Stimme ist nicht trainiert. Um eine Datei in sie umzuwandeln, installieren Sie „Muttersprachlicher Akzent“ unter Einstellungen > Module oder trainieren Sie die Stimme.",
   "redub.prepare_failed": "Die Vertonung konnte ihre Modelle nicht vorbereiten.",
   "redub.prepare_gave_way": "Die Vorbereitung hat einer anderen Aufgabe Platz gemacht.",
   "redub.separation_failed": "Der Hintergrund konnte nicht getrennt werden, daher enthält das Ergebnis nur die neue Stimme.",

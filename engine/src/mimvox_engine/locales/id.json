@@ -168,7 +168,7 @@
   "redub.no_separator": "Latar tidak dapat dipertahankan, jadi hasilnya hanya berisi suara baru. Untuk mempertahankannya, instal Penghapus musik di Pengaturan > Modul.",
   "redub.no_speech": "Tidak ditemukan ucapan di file ini.",
   "redub.no_usable_audio": "File ini tidak berisi audio yang bisa dipakai.",
-  "redub.not_trained": "Suara ini belum dilatih, jadi file tidak dapat dikonversi ke suara ini. Latih suaranya dulu, atau pakai Terjemahkan & sulih suara.",
+  "redub.not_trained": "Suara ini belum dilatih. Untuk mengonversi file ke suara ini, instal Aksen asli di Pengaturan > Modul, atau latih suaranya.",
   "redub.prepare_failed": "Sulih suara tidak dapat menyiapkan modelnya.",
   "redub.prepare_gave_way": "Penyiapan memberi jalan untuk tugas lain.",
   "redub.separation_failed": "Latar tidak dapat dipisahkan, jadi hasilnya hanya berisi suara baru.",

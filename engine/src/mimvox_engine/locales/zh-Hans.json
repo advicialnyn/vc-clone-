@@ -168,7 +168,7 @@
   "redub.no_separator": "无法保留背景，因此结果只有新的声音。要保留背景，请在“设置 > 模块”中安装音乐去除。",
   "redub.no_speech": "此文件中没有发现语音。",
   "redub.no_usable_audio": "此文件没有可用的音频。",
-  "redub.not_trained": "此声音尚未训练，因此无法将文件转换为它。请先训练此声音，或使用“翻译并配音”。",
+  "redub.not_trained": "此声音尚未训练。要将文件转换为它，请在“设置 > 模块”中安装“母语口音”，或训练此声音。",
   "redub.prepare_failed": "重新配音无法准备所需模型。",
   "redub.prepare_gave_way": "准备工作已让位给另一项任务。",
   "redub.separation_failed": "无法分离背景，因此结果只有新的声音。",

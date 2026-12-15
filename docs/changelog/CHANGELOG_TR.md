@@ -10,6 +10,9 @@
 * **ZONOS3-Mini stil işaretleri İngilizcede çalışıyor:** aksan dönüştürücü `[whisper]`, `[shout]`, `[sad]`, `[happy]` ve
   `[angry]` işaretlerinin etkisini siliyordu. ZONOS3-Mini kayıttan yalnızca sesin tınısını alır; bu yüzden artık o
   dönüştürücü olmadan konuşuyor ve onun için **Aksan** seçeneği gösterilmiyor.
+* **Sesi dönüştür eğitilmemiş bir sesle çalışıyor:** dosya, sesin kısa örneğinden **Anadil aksanı** modülünün
+  dönüştürücüsüyle dönüştürülür. Eğitilmiş bir ses yine kendi modelini kullanır ve daha benzer olur; bu yüzden mod,
+  eğitimi önerir ve bunun için bir düğme gösterir.
 
 ## 0.12.1
 

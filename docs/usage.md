@@ -86,10 +86,10 @@ installed by the app itself on the first start, in its window; there is no scrip
    | Chatterbox | 4 GB | Voice cloning in 23 languages, very close to your voice in English |
    | ZONOS3-Mini | 2.7 GB | Voice cloning in 43 languages, faster than OmniVoice on an RTX 4070; can whisper, shout and sound sad, happy or angry |
    | dots.tts | 5.9 GB | Voice cloning in 52 languages, about 2 times slower than OmniVoice |
-   | Voice training | 5.5 GB | Voice > Train; voice match for trained voices; Edit's Convert voice (Applio/RVC) |
+   | Voice training | 5.5 GB | Voice > Train; voice match and Edit's Convert voice for trained voices (Applio/RVC) |
    | Translation | 1.7 GB | Edit's Translate & dub (Hy-MT3 1.8B) |
    | Better translation | 5.2 GB | fewer mistranslations (Hy-MT3 7B); installed only with an NVIDIA, AMD or Intel GPU |
-   | Native accent | 2 GB | English with a native accent for voices that are not trained (Seed-VC) |
+   | Native accent | 2 GB | English with a native accent, and Edit's Convert voice, for voices that are not trained (Seed-VC) |
    | Music removal | 0.9 GB | Edit keeps a video's background music; clean references from videos (Mel-Band RoFormer) |
    | Better noise removal | 0.3 GB | cleaner **No noise** takes (Inworld Voice Isolator); not ticked at first; needs a graphics card |
    | Omnilingual ASR | 3.9 GB | right transcripts in 19 languages Whisper writes down badly (Georgian, Burmese, Khmer, Lao, Hebrew, Indian languages and others): better voices made from such a sample and Edit's transcripts in them; not ticked at first |
@@ -1205,13 +1205,13 @@ There are four modes.
 | Mode | What it does | Needs |
 | --- | --- | --- |
 | **Translate & dub** (default) | Transcribes the speech, translates it to the language you choose and speaks it in your voice, each sentence at its original time. | Any voice, trained or not. |
-| **Convert voice** | Keeps the original recording, its timing and delivery, and swaps in your trained voice. | A trained voice. |
+| **Convert voice** | Keeps the original recording, its timing and delivery, and swaps in your voice. | Any voice; a trained one comes closer. |
 | **Re-speak** | Transcribes the speech, lets you edit (or translate) the words, then speaks them again in your voice. | Any voice. |
 | **Subtitle video** | Transcribes the speech, lets you fix the words, then makes a video with the original sound and your text drawn in as subtitles, over your photos for an audio file. Nothing is spoken again. | No voice. |
 
 The Style panel on the right (Speed, Expressiveness, Voice match, Quality) is the same as on Speak. Speed and
-Expressiveness do not apply to Convert voice, which keeps the original pace. Subtitle video hides the panel:
-none of it applies there.
+Expressiveness do not apply to Convert voice, which keeps the original pace. Subtitle video, and Convert voice with a
+voice that is not trained, hide the panel: none of it applies there.
 
 The options of a mode appear once a file is chosen. Choices that are set once and rarely touched are one line each,
 showing what is chosen now: **Accent** (*Native (American) · closest speaker*) and **Output** (*Video with the new
@@ -1315,8 +1315,8 @@ with the music 10 dB louder than the voice), so Edit transcribes the original so
 other people's voices are not kept, only music and sound effects. Loud effects that sound like speech can lose a
 little too. Without the music-removal model (setup installs it) the video has your voice only, and a notice says why.
 
-**Convert voice** of a video uses the separation too: your trained voice model runs over the separated voice only,
-so the music is no longer garbled by it, and the background is mixed back in.
+**Convert voice** of a video uses the separation too: the converter runs over the separated voice only, so the music
+is not garbled by it, and the background is mixed back in.
 
 ### The same, with "Review text before dubbing"
 
@@ -1335,11 +1335,14 @@ Machine translation is not perfect, and names are easy to get wrong. To check th
 1. Choose a file and select **Convert voice**.
 2. Press **Render**.
 
-Your trained timbre model runs over the whole file, so the result has exactly the original length and timing. For
+A trained voice is converted with its own model. A voice that is not trained is converted from its short sample with
+the zero-shot converter (the **Native accent** module; the mode offers to install it when it is missing). Training
+gives a closer match, so the mode recommends it and has a **Go to Train** button.
+
+The converter runs over the whole file, so the result has exactly the original length and timing. For
 an audio file, music and background noise are converted along with the voice (they are not separated), so this works
 best on a clean recording of speech; for a video, the voice is separated first and the music is kept (see
-[Dub a video and keep its music](#dub-a-video-and-keep-its-music)). With an untrained voice the mode offers
-**Go to Train** or **Use Translate & dub** instead.
+[Dub a video and keep its music](#dub-a-video-and-keep-its-music)).
 
 ### Re-speak
 

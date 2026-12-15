@@ -10,6 +10,9 @@
 * **Style marks of ZONOS3-Mini work in English:** the native-accent converter erased `[whisper]`, `[shout]`, `[sad]`,
   `[happy]` and `[angry]`. ZONOS3-Mini takes only the sound of the voice from its clip, so it now speaks without that
   converter, and the **Accent** choice is not shown for it.
+* **Convert voice works with a voice that is not trained:** Edit converts a file to it from its short sample, with the
+  zero-shot converter of the **Native accent** module. A trained voice still uses its own model and comes closer, so the
+  mode recommends training and has a button for it.
 
 ## 0.12.1
 

@@ -170,7 +170,7 @@
   "redub.no_separator": "No se pudo conservar el fondo, así que el resultado solo tiene la voz nueva. Para conservarlo, instala Eliminación de música en Ajustes > Módulos.",
   "redub.no_speech": "No se encontró habla en este archivo.",
   "redub.no_usable_audio": "Este archivo no tiene audio utilizable.",
-  "redub.not_trained": "Esta voz no está entrenada, así que no se puede convertir un archivo a ella. Entrena la voz primero o usa Traducir y doblar.",
+  "redub.not_trained": "Esta voz no está entrenada. Para convertir un archivo a ella, instala Acento nativo en Ajustes > Módulos o entrena la voz.",
   "redub.prepare_failed": "Doblar no pudo preparar sus modelos.",
   "redub.prepare_gave_way": "La preparación cedió el paso a otra tarea.",
   "redub.separation_failed": "No se pudo separar el fondo, así que el resultado solo tiene la voz nueva.",

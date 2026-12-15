@@ -10,6 +10,9 @@
 * **Die Stilmarken von ZONOS3-Mini wirken auf Englisch:** Der Akzent-Konverter löschte `[whisper]`, `[shout]`, `[sad]`,
   `[happy]` und `[angry]`. ZONOS3-Mini übernimmt aus der Aufnahme nur den Klang der Stimme und spricht deshalb jetzt
   ohne diesen Konverter; die Auswahl **Akzent** wird dafür nicht angezeigt.
+* **„Stimme umwandeln“ funktioniert mit einer nicht trainierten Stimme:** Eine Datei wird anhand ihrer kurzen Aufnahme
+  umgewandelt, mit dem Konverter des Moduls **Muttersprachlicher Akzent**. Eine trainierte Stimme nutzt weiterhin ihr
+  eigenes Modell und klingt ähnlicher; deshalb empfiehlt der Modus das Training und hat eine Schaltfläche dafür.
 
 ## 0.12.1
 

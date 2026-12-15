@@ -170,7 +170,7 @@
   "redub.no_separator": "Não foi possível manter o fundo, então o resultado tem só a nova voz. Para mantê-lo, instale Remoção de música em Configurações > Módulos.",
   "redub.no_speech": "Nenhuma fala foi encontrada neste arquivo.",
   "redub.no_usable_audio": "Este arquivo não tem áudio utilizável.",
-  "redub.not_trained": "Esta voz não está treinada, então não é possível converter um arquivo para ela. Treine a voz primeiro ou use Traduzir e dublar.",
+  "redub.not_trained": "Esta voz não está treinada. Para converter um arquivo para ela, instale o Sotaque nativo em Configurações > Módulos ou treine a voz.",
   "redub.prepare_failed": "O Dublar não conseguiu preparar os modelos.",
   "redub.prepare_gave_way": "A preparação deu lugar a outra tarefa.",
   "redub.separation_failed": "Não foi possível separar o fundo, então o resultado tem só a nova voz.",

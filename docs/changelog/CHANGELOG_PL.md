@@ -10,6 +10,9 @@
 * **Znaczniki stylu ZONOS3-Mini działają po angielsku:** konwerter akcentu usuwał `[whisper]`, `[shout]`, `[sad]`,
   `[happy]` i `[angry]`. ZONOS3-Mini bierze z próbki tylko barwę głosu, więc teraz mówi bez tego konwertera, a wybór
   **Akcent** nie jest dla niego pokazywany.
+* **Konwersja głosu działa z niewytrenowanym głosem:** plik jest konwertowany na podstawie krótkiej próbki głosu,
+  konwerterem z modułu **Rodzimy akcent**. Wytrenowany głos nadal używa własnego modelu i jest bardziej podobny, dlatego
+  tryb zaleca trening i ma do niego przycisk.
 
 ## 0.12.1
 

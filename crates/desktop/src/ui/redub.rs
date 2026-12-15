@@ -1065,6 +1065,11 @@ fn translator(s: &AppState) -> Option<&'static str> {
     translator_choice(s).then_some(if s.redub.faster_translation { TRANSLATOR_FASTER } else { TRANSLATOR_BETTER })
 }
 
+/// A trained voice converts with its own model, any other with the zero-shot converter.
+fn convert_module(s: &AppState) -> &'static str {
+    if shell::active_voice(s).is_some_and(|v| !v.trained) { "native_accent" } else { "training" }
+}
+
 fn engine_blocker(s: &AppState) -> Option<String> {
     match &s.shell.engine {
         EngineStatus::Idle | EngineStatus::Starting { .. } => return Some(t("redub.wait_engine")),
@@ -1076,8 +1081,14 @@ fn engine_blocker(s: &AppState) -> Option<String> {
     if s.redub.mode == RedubMode::Dub && !super::setuprun::has(s, "translation") {
         return Some(t("redub.dub_needs_translation"));
     }
-    if s.redub.mode == RedubMode::Convert && !super::setuprun::has(s, "training") {
-        return Some(t("redub.convert_needs_training"));
+    if s.redub.mode == RedubMode::Convert {
+        match convert_module(s) {
+            "training" if !super::setuprun::has(s, "training") => return Some(t("redub.convert_needs_training")),
+            "native_accent" if !super::setuprun::has(s, "native_accent") => {
+                return Some(t("redub.convert_needs_accent"));
+            }
+            _ => {}
+        }
     }
     if super::train::is_training(s) {
         return Some(t("redub.training_busy"));
@@ -1120,14 +1131,13 @@ fn render_blocker(s: &AppState) -> Option<(String, bool)> {
     if s.redub.mode == RedubMode::Subtitles {
         return s.redub.kept_segments().next().is_none().then(|| (empty_transcript_hint(&s.redub), false));
     }
-    let Some(v) = shell::active_voice(s) else {
+    if shell::active_voice(s).is_none() {
         return Some((t("redub.add_voice_first"), true));
-    };
+    }
     match s.redub.mode {
         RedubMode::Dub if s.redub.reviewing && s.redub.kept_segments().next().is_none() => {
             Some((t("redub.lines_empty"), false))
         }
-        RedubMode::Convert if !v.trained => Some((tf("redub.not_trained", &[("voice", &v.name)]), true)),
         RedubMode::Respeak if s.redub.kept_segments().next().is_none() => {
             Some((empty_transcript_hint(&s.redub), false))
         }
@@ -1503,7 +1513,6 @@ fn friendly_error(e: &EngineError) -> String {
         "not_ready" if e.message.is_empty() || e.reason_is("loading") => t("redub.err_loading"),
         "busy" => t("redub.err_busy"),
         "not_found" => super::errors::say_or(e, &t("redub.err_not_found")),
-        "not_trained" => t("redub.err_not_trained"),
         "no_audio" => t("redub.err_no_audio"),
         _ => super::errors::say_or(e, &t("redub.err_failed")),
     }
@@ -2065,7 +2074,7 @@ fn mode_block(s: &AppState, p: Palette) -> El {
     let m = s.redub.mode;
     let missing = match m {
         RedubMode::Dub if !super::setuprun::has(s, "translation") => Some(("translation", "")),
-        RedubMode::Convert if !super::setuprun::has(s, "training") => Some(("training", "")),
+        RedubMode::Convert if !super::setuprun::has(s, convert_module(s)) => Some((convert_module(s), "")),
         _ => None,
     };
     col()
@@ -2144,34 +2153,28 @@ fn convert_block(s: &AppState, p: Palette) -> El {
                 ),
             );
         }
-        Some(v) if !v.trained => {
-            c = c.child(kit::notice(&p, Tone::Warning, &tf("redub.convert_untrained", &[("voice", &v.name)]))).child(
-                row()
-                    .gap(8.0)
-                    .child(
-                        Button::new(t("redub.go_train"))
-                            .primary()
-                            .small()
-                            .icon(&icons::CHIP)
-                            .key("convert-train")
-                            .on_press(|s| shell::set_screen(s, Screen::Train))
-                            .build(p),
-                    )
-                    .child(
-                        Button::new(t("redub.use_dub"))
-                            .small()
-                            .key("convert-dub")
-                            .on_press(|s| set_mode(s, RedubMode::Dub))
-                            .build(p),
-                    ),
-            );
-        }
         Some(v) => {
             c = c.child(glass_card(p).w_full().padding(12.0).child(
-                row().w_full().gap(12.0).center_y().child(voice_chip(p, v)).child(el().grow(1.0)).child(
-                    text(tn("redub.epochs", u64::from(v.trained_epochs), &[])).font(ty::CAPTION).color(p.text_faint),
+                row().w_full().gap(12.0).center_y().child(voice_chip(p, v)).child(el().grow(1.0)).children(
+                    v.trained.then(|| {
+                        text(tn("redub.epochs", u64::from(v.trained_epochs), &[])).font(ty::CAPTION).color(p.text_faint)
+                    }),
                 ),
             ));
+            if !v.trained {
+                c = c
+                    .child(kit::notice(&p, Tone::Accent, &tf("redub.convert_untrained", &[("voice", &v.name)])))
+                    .child(
+                        row().child(
+                            Button::new(t("redub.go_train"))
+                                .small()
+                                .icon(&icons::CHIP)
+                                .key("convert-train")
+                                .on_press(|s| shell::set_screen(s, Screen::Train))
+                                .build(p),
+                        ),
+                    );
+            }
             if source_is_video(&s.redub) {
                 c = c.child(
                     glass_card(p)
@@ -2957,8 +2960,14 @@ pub fn converting(s: &AppState) -> bool {
     s.screen == Screen::Redub && s.redub.mode == RedubMode::Convert
 }
 
-pub fn subtitles_only(s: &AppState) -> bool {
-    s.screen == Screen::Redub && s.redub.mode == RedubMode::Subtitles
+/// Nothing of the Style panel applies.
+pub fn no_style(s: &AppState) -> bool {
+    s.screen == Screen::Redub
+        && match s.redub.mode {
+            RedubMode::Subtitles => true,
+            RedubMode::Convert => !shell::active_voice(s).is_some_and(|v| v.trained),
+            _ => false,
+        }
 }
 
 fn results_panel(s: &AppState, p: Palette, own_scroll: bool) -> El {
@@ -3278,6 +3287,11 @@ fn scene_convert_untrained(s: &mut AppState) {
     demo(s, false);
     demo_file(s);
     s.redub.mode = RedubMode::Convert;
+}
+
+fn scene_convert_untrained_missing(s: &mut AppState) {
+    scene_convert_untrained(s);
+    s.shell.components = Some(["speech", "omnivoice", "training", "translation"].map(String::from).to_vec());
 }
 
 fn scene_installing(s: &mut AppState) {
@@ -3757,6 +3771,7 @@ pub fn scenes() -> &'static [super::Scene] {
         ("redub_rendering", scene_rendering),
         ("redub_done", scene_done),
         ("redub_convert_untrained", scene_convert_untrained),
+        ("redub_convert_untrained_missing", scene_convert_untrained_missing),
         ("redub_installing", scene_installing),
         ("redub_training_busy", scene_training_busy),
         ("redub_export_menu", scene_export_menu),
@@ -3968,6 +3983,17 @@ mod tests {
         assert_eq!(images(&s).unwrap(), over_video);
         clear_file(&mut s);
         assert!(s.redub.photos.list.is_empty() && !s.redub.photos.on);
+    }
+
+    #[test]
+    fn an_untrained_voice_converts_when_the_zero_shot_converter_is_there() {
+        let mut s = AppState::default();
+        scene_convert_untrained(&mut s);
+        assert_eq!(render_blocker(&s), None);
+        scene_convert_untrained_missing(&mut s);
+        assert_eq!(render_blocker(&s), Some((t("redub.convert_needs_accent"), true)));
+        s.shell.voices[0].trained = true;
+        assert_eq!(render_blocker(&s), None);
     }
 
     #[test]

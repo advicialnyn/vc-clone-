@@ -172,7 +172,7 @@
   "redub.no_separator": "Nie udało się zachować tła, więc wynik zawiera tylko nowy głos. Aby je zachować, zainstaluj Usuwanie muzyki w sekcji Ustawienia > Moduły.",
   "redub.no_speech": "W tym pliku nie znaleziono mowy.",
   "redub.no_usable_audio": "Ten plik nie zawiera użytecznego dźwięku.",
-  "redub.not_trained": "Ten głos nie jest wytrenowany, więc nie można do niego przekonwertować pliku. Najpierw wytrenuj głos albo użyj trybu „Tłumaczenie i dubbing”.",
+  "redub.not_trained": "Ten głos nie jest wytrenowany. Aby przekonwertować do niego plik, zainstaluj „Rodzimy akcent” w sekcji Ustawienia > Moduły albo wytrenuj głos.",
   "redub.prepare_failed": "Dubbing nie mógł przygotować swoich modeli.",
   "redub.prepare_gave_way": "Przygotowanie ustąpiło miejsca innemu zadaniu.",
   "redub.separation_failed": "Nie udało się oddzielić tła, więc wynik zawiera tylko nowy głos.",

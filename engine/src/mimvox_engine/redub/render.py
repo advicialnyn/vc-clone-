@@ -135,15 +135,30 @@ async def _converted(
     return await aio.run_io(_read_converted, src, dst, len(x), sr)
 
 
-async def convert(
-    source: np.ndarray,
-    workdir: Path,
-    worker: rvc.RvcWorker,
-    pth: str | Path,
-    idx: str | Path,
-    index_rate: float,
-    progress: Progress,
-) -> np.ndarray:
+ClipConverter = Callable[[np.ndarray, Path, str, float], Awaitable[np.ndarray]]
+
+
+def trained_converter(worker: rvc.RvcWorker, pth: str | Path, idx: str | Path, index_rate: float) -> ClipConverter:
+    return lambda x, workdir, tag, timeout: _rvc_clip(worker, x, SR, workdir, tag, pth, idx, index_rate, timeout)
+
+
+def zero_shot_converter(zs: zsvc.Bound) -> ClipConverter:
+    async def run(x: np.ndarray, workdir: Path, tag: str, timeout: float) -> np.ndarray:
+        y = await _converted(lambda src, dst: zs.convert(src, dst, timeout), x, SR, workdir, tag)
+        return _as_loud_as(x, y)
+
+    return run
+
+
+def _as_loud_as(x: np.ndarray, y: np.ndarray) -> np.ndarray:
+    """Seed-VC gives every clip the loudness of the voice's sample."""
+    rms, peak = float(np.sqrt(np.mean(y**2))), float(np.max(np.abs(y)))
+    if rms < 1e-6:
+        return y
+    return y * min(float(np.sqrt(np.mean(x**2))) / rms, 0.99 / peak)
+
+
+async def convert(source: np.ndarray, workdir: Path, clip: ClipConverter, progress: Progress) -> np.ndarray:
     watermark.warm()
     chunks = await aio.run_io(split_chunks, source, SR)
     total = len(source)
@@ -153,9 +168,7 @@ async def convert(
         piece = source[a:b]
         if float(np.max(np.abs(piece))) >= SILENT_PEAK:
             t0 = time.time()
-            conv = await _rvc_clip(
-                worker, piece, SR, workdir, f"c{i}", pth, idx, index_rate, timeout=max(180.0, 12.0 * (b - a) / SR)
-            )
+            conv = await clip(piece, workdir, f"c{i}", max(180.0, 12.0 * (b - a) / SR))
             log.info("chunk %d/%d: %.1fs of audio in %.1fs", i + 1, len(chunks), (b - a) / SR, time.time() - t0)
             out[a:b] = _fade(conv) if len(chunks) > 1 else conv
         else:

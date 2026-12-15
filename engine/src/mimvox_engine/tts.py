@@ -601,6 +601,10 @@ def zero_shot(
     """Bound to ``ref`` (the timbre) and the diffusion steps of ``quality``; None when ``choice`` does not use it."""
     if choice.converter != "zero-shot" or worker is None:
         return None
+    return bind_zero_shot(ctx, worker, ref, quality)
+
+
+def bind_zero_shot(ctx: Context, worker: zsvc.ZsvcWorker, ref: str, quality: str = "best") -> zsvc.Bound:
     vram = float((getattr(ctx, "device", None) or {}).get("vram_gb") or 0.0)
     return zsvc.Bound(worker, ref, zsvc.turn_lock(vram), quality)
 

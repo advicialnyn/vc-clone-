@@ -170,7 +170,7 @@
   "redub.no_separator": "The background could not be kept, so the result has the new voice only. To keep it, install Music removal in Settings > Modules.",
   "redub.no_speech": "No speech was found in this file.",
   "redub.no_usable_audio": "This file has no usable audio.",
-  "redub.not_trained": "This voice is not trained, so a file cannot be converted to it. Train the voice first, or use Translate & dub.",
+  "redub.not_trained": "This voice is not trained. To convert a file to it, install Native accent in Settings > Modules, or train the voice.",
   "redub.prepare_failed": "Redub could not prepare its models.",
   "redub.prepare_gave_way": "Preparing gave way to another job.",
   "redub.separation_failed": "The background could not be separated, so the result has the new voice only.",

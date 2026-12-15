@@ -10,6 +10,9 @@
 * **Las marcas de estilo de ZONOS3-Mini funcionan en inglés:** el conversor de acento borraba `[whisper]`, `[shout]`,
   `[sad]`, `[happy]` y `[angry]`. ZONOS3-Mini toma de la muestra solo el timbre de la voz, así que ahora habla sin ese
   conversor, y la opción **Acento** no se muestra para este modelo.
+* **Convertir voz funciona con una voz sin entrenar:** convierte un archivo a partir de su muestra corta, con el
+  conversor del módulo **Acento nativo**. Una voz entrenada sigue usando su propio modelo y se parece más, así que el
+  modo recomienda entrenar y tiene un botón para ello.
 
 ## 0.12.1
 

@@ -170,7 +170,7 @@
   "redub.no_separator": "Non è stato possibile mantenere lo sfondo, quindi il risultato ha solo la nuova voce. Per mantenerlo, installa Rimozione della musica in Impostazioni > Moduli.",
   "redub.no_speech": "In questo file non è stato trovato parlato.",
   "redub.no_usable_audio": "Questo file non ha audio utilizzabile.",
-  "redub.not_trained": "Questa voce non è addestrata, quindi non è possibile convertire un file in questa voce. Prima addestra la voce, oppure usa Traduci e doppia.",
+  "redub.not_trained": "Questa voce non è addestrata. Per convertire un file in questa voce, installa Accento nativo in Impostazioni > Moduli oppure addestra la voce.",
   "redub.prepare_failed": "Doppia non è riuscito a preparare i suoi modelli.",
   "redub.prepare_gave_way": "La preparazione ha lasciato il posto a un altro lavoro.",
   "redub.separation_failed": "Non è stato possibile separare lo sfondo, quindi il risultato ha solo la nuova voce.",

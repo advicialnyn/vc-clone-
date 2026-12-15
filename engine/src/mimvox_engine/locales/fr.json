@@ -170,7 +170,7 @@
   "redub.no_separator": "Le fond sonore n'a pas pu être conservé : le résultat ne contient que la nouvelle voix. Pour le conserver, installez Suppression de la musique dans Réglages > Modules.",
   "redub.no_speech": "Aucune parole n'a été trouvée dans ce fichier.",
   "redub.no_usable_audio": "Ce fichier ne contient pas d'audio exploitable.",
-  "redub.not_trained": "Cette voix n'est pas entraînée : un fichier ne peut donc pas être converti vers elle. Entraînez d'abord la voix, ou utilisez « Traduire et doubler ».",
+  "redub.not_trained": "Cette voix n'est pas entraînée. Pour convertir un fichier vers elle, installez « Accent natif » dans Réglages > Modules, ou entraînez la voix.",
   "redub.prepare_failed": "Le doublage n'a pas pu préparer ses modèles.",
   "redub.prepare_gave_way": "La préparation a cédé la place à une autre tâche.",
   "redub.separation_failed": "Le fond sonore n'a pas pu être séparé : le résultat ne contient que la nouvelle voix.",

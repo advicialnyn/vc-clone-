@@ -723,12 +723,20 @@ async def redub_render(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
     lang = _speak_language(params, segs) if mode == "respeak" else "en"
     st = tts.models_status()
     worker: rvc.RvcWorker | None = None
+    clip: render.ClipConverter | None = None
     if mode == "convert":
-        if not trained:
-            raise EngineError("bad_request", t("redub.not_trained"))
-        worker = rvc.get(ctx.runtime)
-        if worker is None or st["rvc"] != "ready":
-            raise EngineError("not_ready", t("redub.trained_voice_loading"), reason="loading")
+        if trained:
+            worker = rvc.get(ctx.runtime)
+            if worker is None or st["rvc"] != "ready":
+                raise EngineError("not_ready", t("redub.trained_voice_loading"), reason="loading")
+            clip = render.trained_converter(worker, pth, idx, index_rate)
+        else:
+            if not voice.ref.is_file():
+                raise EngineError("not_found", t("redub.no_recording"))
+            zs_worker = await aio.run_io(zsvc.get, ctx.runtime, data.root)
+            if zs_worker is None:
+                raise EngineError("bad_request", t("redub.not_trained"), reason="not_trained")
+            clip = render.zero_shot_converter(tts.bind_zero_shot(ctx, zs_worker, voice.ref))
     else:
         worker = voice.respeak_worker(lang)
     choice = voice.accent_for(lang) if mode == "respeak" else accent.Choice("own")
@@ -757,7 +765,7 @@ async def redub_render(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
             if separate:
                 await speech.yield_gpu()
             if mode == "convert":
-                assert worker is not None
+                assert clip is not None
                 if stems is not None:
                     source = await aio.run_io(lambda: np.asarray(stems.vocals(), dtype=np.float32).mean(axis=0))
                 elif separate:
@@ -766,7 +774,7 @@ async def redub_render(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
                         if note == _no_separator()
                         else t("redub.converted_whole_track")
                     )
-                track = await render.convert(source, workdir, worker, pth, idx, index_rate, progress)
+                track = await render.convert(source, workdir, clip, progress)
                 extra: dict[str, Any] = {}
                 lines = None
             else:

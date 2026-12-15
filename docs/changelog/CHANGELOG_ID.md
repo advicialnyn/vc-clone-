@@ -10,6 +10,9 @@
 * **Tanda gaya ZONOS3-Mini berfungsi dalam bahasa Inggris:** pengonversi aksen menghapus `[whisper]`, `[shout]`,
   `[sad]`, `[happy]`, dan `[angry]`. ZONOS3-Mini hanya mengambil warna suara dari klip, jadi kini berbicara tanpa
   pengonversi itu, dan pilihan **Aksen** tidak ditampilkan untuknya.
+* **Konversi suara berfungsi dengan suara yang belum dilatih:** file dikonversi dari sampel pendeknya, dengan
+  pengonversi dari modul **Aksen asli**. Suara terlatih tetap memakai modelnya sendiri dan lebih mirip, jadi mode ini
+  menyarankan pelatihan dan punya tombol untuk itu.
 
 ## 0.12.1
 

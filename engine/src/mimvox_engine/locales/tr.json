@@ -170,7 +170,7 @@
   "redub.no_separator": "Arka plan korunamadı, bu yüzden sonuçta yalnızca yeni ses var. Korumak için Ayarlar > Modüller bölümünden Müzik kaldırma modülünü yükleyin.",
   "redub.no_speech": "Bu dosyada konuşma bulunamadı.",
   "redub.no_usable_audio": "Bu dosyada kullanılabilir ses yok.",
-  "redub.not_trained": "Bu ses eğitilmemiş, bu yüzden bir dosya bu sese dönüştürülemez. Önce sesi eğitin veya Çevir ve seslendir modunu kullanın.",
+  "redub.not_trained": "Bu ses eğitilmemiş. Bir dosyayı bu sese dönüştürmek için Ayarlar > Modüller bölümünden Anadil aksanı'nı yükleyin ya da sesi eğitin.",
   "redub.prepare_failed": "Dublaj modellerini hazırlayamadı.",
   "redub.prepare_gave_way": "Hazırlık, başka bir işe yer açmak için durduruldu.",
   "redub.separation_failed": "Arka plan ayrılamadı, bu yüzden sonuçta yalnızca yeni ses var.",

@@ -10,6 +10,9 @@
 * **As marcas de estilo do ZONOS3-Mini funcionam em inglês:** o conversor de sotaque apagava `[whisper]`, `[shout]`,
   `[sad]`, `[happy]` e `[angry]`. O ZONOS3-Mini tira da amostra só o timbre da voz, então agora fala sem esse conversor,
   e a opção **Sotaque** não aparece para ele.
+* **Converter voz funciona com uma voz não treinada:** um arquivo é convertido a partir da amostra curta dela, com o
+  conversor do módulo **Sotaque nativo**. Uma voz treinada continua usando o próprio modelo e fica mais parecida; por
+  isso, o modo recomenda treinar e tem um botão para isso.
 
 ## 0.12.1
 

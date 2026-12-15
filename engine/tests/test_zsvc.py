@@ -6,7 +6,9 @@ from pathlib import Path
 from unittest.mock import MagicMock
 
 import numpy as np
+from mimvox_engine import audio_util as au
 from mimvox_engine import zsvc
+from mimvox_engine.redub import render
 from mimvox_engine.workerproc import WorkerDied, WorkerError
 
 
@@ -55,3 +57,18 @@ def test_converted_speech_is_no_louder_than_the_recording(monkeypatch):
     assert np.allclose(worker._leveled(recording / 2, loudness), recording / 2)
     assert np.abs(worker._leveled(recording * 6, 0)).max() <= 0.99
     assert not worker._leveled(np.zeros(worker.SR), loudness).any()
+
+
+def test_a_converted_recording_keeps_its_length_and_loudness(tmp_path):
+    t = np.arange(render.SR * 2) / render.SR
+    quiet = (0.02 * np.sin(2 * np.pi * 220 * t)).astype(np.float32)
+
+    class Loud:
+        async def convert(self, src, dst, timeout):
+            x, sr = au.read_mono(src)
+            au.write_wav(dst, au.resample(x * 20, sr, 22050), 22050)
+
+    clip = render.zero_shot_converter(Loud())
+    out = asyncio.run(render.convert(quiet, tmp_path, clip, lambda *a, **k: None))
+    assert len(out) == len(quiet)
+    assert abs(np.sqrt(np.mean(out**2)) / np.sqrt(np.mean(quiet**2)) - 1) < 0.02

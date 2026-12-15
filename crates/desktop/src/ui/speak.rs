@@ -764,7 +764,7 @@ const RESULTS_MIN_H: f32 = 240.0;
 /// so the wheel works anywhere over it).
 pub(crate) fn side_column(s: &AppState, p: Palette, cx: &mut Cx<AppState>, results: impl Fn(bool) -> El) -> El {
     let side_h = cx.layout_with("side", |r| r[3]);
-    let show_style = !super::redub::subtitles_only(s);
+    let show_style = !super::redub::no_style(s);
     let style_h = if show_style { cx.layout_with("side-style", |r| r[3]).unwrap_or(0.0) } else { 0.0 };
     let cramped = side_h.is_some_and(|h| h < style_h + 16.0 + RESULTS_MIN_H);
     let style = show_style.then(|| col().key("side-style").w_full().child(style_panel(s, p)));

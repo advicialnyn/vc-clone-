@@ -52,7 +52,7 @@ and the women's lines their own voices; book_status, pause_book, resume_book and
 export_video turns results into a video (one result, or book chapters joined into one episode with a picture and \
 subtitles per chapter), transcribe turns speech into timed lines, subtitle_video burns subtitles into a video, \
 export_subtitles saves them as a subtitle file (SRT, WebVTT, SBV), dub_video translates a video and dubs it in a voice, respeak speaks a file's (edited) lines again in a voice and \
-convert_voice turns its speech into a trained voice. list_results, export_audio and delete_result handle the saved \
+convert_voice turns its speech into another voice. list_results, export_audio and delete_result handle the saved \
 results. This server is a client of the Mimvox local HTTP API (on in Mimvox Settings, API, or `mimvox serve`). \
 Paths in requests and answers are on the API's machine: with a remote API, upload_file a local file first and \
 download_file results. Only clone the user's own voice or one whose owner gave explicit permission; the OmniVoice \
@@ -899,10 +899,10 @@ pub struct RespeakArgs {
 pub struct ConvertVoiceArgs {
     /// An audio or video file on the API's machine.
     pub path: String,
-    /// A trained voice's id or name (case-insensitive); default: the first voice of list_voices.
+    /// A voice's id or name (case-insensitive); default: the first voice of list_voices.
     #[serde(default)]
     pub voice: Option<String>,
-    /// How closely the timbre follows the voice's recordings, 0 to 1 (RVC index rate); default 1.
+    /// How closely a trained voice's timbre follows its recordings, 0 to 1 (RVC index rate); default 1.
     #[serde(default)]
     pub voice_match: Option<f64>,
     /// audio or video; default: video for a video file (by its extension).
@@ -2947,9 +2947,9 @@ impl Mimvox {
         Ok(self.respeak_inner(args, progress.as_mut(), &cancel).await.unwrap_or_else(|e| fail(&e)))
     }
 
-    #[tool(description = "Turn the speech of an audio or video file into a trained voice (Edit's Convert voice): \
-                          the same delivery and timing in the voice's timbre; only a voice train_voice trained can do \
-                          it. A video source gives a video with the converted voice over its original music and \
+    #[tool(description = "Turn the speech of an audio or video file into another voice (Edit's Convert voice): the \
+                          same delivery and timing in the voice's timbre. A trained voice comes closer; one \
+                          that is not trained needs the Native accent component. A video source gives a video with the converted voice over its original music and \
                           sounds. Waits for redub.done and returns the paths with mimvox://file/ links. Use only the \
                           user's own voice or one they have permission to use. Cancelling the call stops the job.")]
     async fn convert_voice(
