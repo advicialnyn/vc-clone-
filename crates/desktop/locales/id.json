@@ -1185,6 +1185,7 @@
   "setup.installed": "{name} sudah terpasang.",
   "setup.removed": "{name} sudah dihapus.",
   "setup.downloaded": "Terunduh {done} dari sekitar {total}",
+  "setup.downloaded_so_far": "Terunduh {done}",
   "setup.choose_item_required": "{name} · {size} GB · wajib",
   "setup.choose_item": "{name} · {size} GB",
   "setup.required_help": "Selalu terpasang: semua yang lain bergantung padanya.",

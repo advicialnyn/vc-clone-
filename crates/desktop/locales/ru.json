@@ -1261,6 +1261,7 @@
   "setup.installed": "Модуль «{name}» установлен.",
   "setup.removed": "Модуль «{name}» удалён.",
   "setup.downloaded": "Загружено {done} из примерно {total}",
+  "setup.downloaded_so_far": "Загружено {done}",
   "setup.choose_item_required": "{name} · {size} GB · обязательно",
   "setup.choose_item": "{name} · {size} GB",
   "setup.required_help": "Устанавливается всегда: всё остальное работает на его основе.",

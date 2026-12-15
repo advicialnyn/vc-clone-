@@ -1223,6 +1223,7 @@
   "setup.installed": "Módulo instalado: {name}.",
   "setup.removed": "Módulo removido: {name}.",
   "setup.downloaded": "Baixados {done} de cerca de {total}",
+  "setup.downloaded_so_far": "Baixados {done}",
   "setup.choose_item_required": "{name} · {size} GB · obrigatório",
   "setup.choose_item": "{name} · {size} GB",
   "setup.required_help": "Sempre instalado: todo o resto depende dele.",

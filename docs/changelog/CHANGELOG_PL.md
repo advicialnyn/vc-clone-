@@ -1,5 +1,11 @@
 # Lista zmian
 
+## Unreleased
+
+* **Instalacja modelu nie wygląda już na zawieszoną:** w 0.12.0 postęp zatrzymywał się na 1,3 GB, choć pobieranie
+  trwało. Teraz instalator przed pobraniem pyta serwery o rzeczywisty rozmiar, a aplikacja pokazuje, który model
+  instaluje. Po **Anuluj** następna próba liczy tylko to, co zostało.
+
 ## 0.12.0
 
 * **Dwa kolejne modele klonowania głosu:** ZONOS3-Mini (3,7 GB, 43 języki) jest szybszy niż OmniVoice i stosuje się

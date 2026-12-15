@@ -1185,6 +1185,7 @@
   "setup.installed": "{name} 已安装。",
   "setup.removed": "{name} 已移除。",
   "setup.downloaded": "已下载 {done}，共约 {total}",
+  "setup.downloaded_so_far": "已下载 {done}",
   "setup.choose_item_required": "{name} · {size} GB · 必需",
   "setup.choose_item": "{name} · {size} GB",
   "setup.required_help": "始终安装：其他所有部分都以它为基础。",

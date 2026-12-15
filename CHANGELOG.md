@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+* **Installing a model no longer looks frozen:** in 0.12.0 the progress stopped at 1.3 GB while the download went on.
+  Setup now asks the servers for the real size before it downloads, and the app shows which model it installs. After
+  **Cancel**, the next try counts only what is left.
+
 ## 0.12.0
 
 * **Two more voice-cloning models:** ZONOS3-Mini (3.7 GB, 43 languages) is faster than OmniVoice and follows `[whisper]`,

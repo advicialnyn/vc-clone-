@@ -1185,6 +1185,7 @@
   "setup.installed": "{name}をインストールしました。",
   "setup.removed": "{name}を削除しました。",
   "setup.downloaded": "ダウンロード済み：{done} / 約{total}",
+  "setup.downloaded_so_far": "ダウンロード済み：{done}",
   "setup.choose_item_required": "{name} · {size} GB · 必須",
   "setup.choose_item": "{name} · {size} GB",
   "setup.required_help": "常にインストールされます。他のすべてがこれの上に成り立っています。",

@@ -82,18 +82,18 @@ installed by the app itself on the first start, in its window; there is no scrip
    | --- | --- | --- |
    | **Speech engine** (always) | 9.3 GB | the engine and Whisper, which the voice models and Edit use |
    | OmniVoice | 3.3 GB | Voice cloning in 70 languages |
-   | VoxCPM2 | 6.0 GB | Voice cloning in 30 languages, closest to your voice in other languages |
-   | Chatterbox | 4.3 GB | Voice cloning in 23 languages, very close to your voice in English |
-   | ZONOS3-Mini | 3.7 GB | Voice cloning in 43 languages, faster than OmniVoice on an RTX 4070; can whisper, shout and sound sad, happy or angry |
-   | dots.tts | 6.6 GB | Voice cloning in 52 languages, about 2 times slower than OmniVoice |
-   | Voice training | 12 GB | Voice > Train; voice match for trained voices; Edit's Convert voice (Applio/RVC) |
+   | VoxCPM2 | 6.6 GB | Voice cloning in 30 languages, closest to your voice in other languages |
+   | Chatterbox | 4 GB | Voice cloning in 23 languages, very close to your voice in English |
+   | ZONOS3-Mini | 2.7 GB | Voice cloning in 43 languages, faster than OmniVoice on an RTX 4070; can whisper, shout and sound sad, happy or angry |
+   | dots.tts | 5.9 GB | Voice cloning in 52 languages, about 2 times slower than OmniVoice |
+   | Voice training | 5.5 GB | Voice > Train; voice match for trained voices; Edit's Convert voice (Applio/RVC) |
    | Translation | 1.7 GB | Edit's Translate & dub (Hy-MT3 1.8B) |
    | Better translation | 5.2 GB | fewer mistranslations (Hy-MT3 7B); installed only with an NVIDIA, AMD or Intel GPU |
    | Native accent | 2 GB | English with a native accent for voices that are not trained (Seed-VC) |
    | Music removal | 0.9 GB | Edit keeps a video's background music; clean references from videos (Mel-Band RoFormer) |
    | Better noise removal | 0.3 GB | cleaner **No noise** takes (Inworld Voice Isolator); not ticked at first; needs a graphics card |
    | Omnilingual ASR | 3.9 GB | right transcripts in 19 languages Whisper writes down badly (Georgian, Burmese, Khmer, Lao, Hebrew, Indian languages and others): better voices made from such a sample and Edit's transcripts in them; not ticked at first |
-   | Ukrainian speech | 1.5 GB | Ukrainian with exact word stress in Speak, Book and Edit (HolosTTS) |
+   | Ukrainian speech | 1.9 GB | Ukrainian with exact word stress in Speak, Book and Edit (HolosTTS) |
 
    A part left out can be added later in one click: Voice > Train shows **Install** when voice training is missing,
    Edit under **Mode** for Translate & dub and Convert voice, and the same small **Install** appears next to Native

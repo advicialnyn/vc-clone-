@@ -1,5 +1,6 @@
 import errno
 import gzip
+import http.server
 import importlib.util
 import io
 import json
@@ -8,11 +9,13 @@ import shutil
 import subprocess
 import sys
 import tarfile
+import threading
 import time
 import urllib.error
 import zipfile
 from pathlib import Path
 from types import MappingProxyType, SimpleNamespace
+from typing import ClassVar
 from urllib.parse import urlparse
 from urllib.request import url2pathname
 
@@ -708,6 +711,118 @@ def test_a_step_reports_progress_from_what_it_writes(tmp_path, monkeypatch, caps
     sent = [json.loads(line.removeprefix("@@mimvox ")) for line in capsys.readouterr().out.splitlines()]
     assert sent[0] == {"event": "progress", "id": "omnivoice", "done": 0.5, "gb": 1.0}
     assert sent[-1]["done"] == 0.97
+
+
+def test_a_step_past_its_size_still_reports_what_it_writes(tmp_path, monkeypatch, capsys):
+    used = [10 * 10**9]
+    monkeypatch.setattr(setup, "GUI", True)
+    monkeypatch.setattr(setup.shutil, "disk_usage", lambda _path: SimpleNamespace(used=used[0]))
+    meter = setup.StepMeter(tmp_path, "zonos_env", 1.0)
+    for _ in range(2):
+        used[0] += 2 * 10**9
+        time.sleep(1.2)
+    meter.stop()
+    sent = [json.loads(line.removeprefix("@@mimvox ")) for line in capsys.readouterr().out.splitlines()]
+    assert [e["gb"] for e in sent] == [2.0, 4.0]
+
+
+def a_wheel(**files):
+    data = io.BytesIO()
+    with zipfile.ZipFile(data, "w", zipfile.ZIP_DEFLATED) as wheel:
+        for name, size in files.items():
+            wheel.writestr(name.replace("_", "."), b"x" * size)
+    return data.getvalue()
+
+
+class Ranges(http.server.BaseHTTPRequestHandler):
+    files: ClassVar[dict[str, bytes]] = {}
+
+    def do_GET(self):
+        data = self.files[self.path]
+        first, last = self.headers["Range"].removeprefix("bytes=").split("-")
+        if not first and int(last) > len(data):
+            self.send_error(416)
+            return
+        start = int(first) if first else len(data) - int(last)
+        part = data[start : int(last) + 1 if first and last else None]
+        self.send_response(206)
+        self.send_header("Content-Range", f"bytes {start}-{start + len(part) - 1}/{len(data)}")
+        self.send_header("Content-Length", str(len(part)))
+        self.end_headers()
+        self.wfile.write(part)
+
+    def log_message(self, *_):
+        pass
+
+
+@pytest.fixture
+def package_server():
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Ranges)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{server.server_port}"
+    server.shutdown()
+    server.server_close()
+
+
+def test_a_wheel_is_measured_without_downloading_it(package_server, monkeypatch):
+    Ranges.files = {"/a.whl": a_wheel(a_so=1_000_000, b_py=5000, c_py=1)}
+    assert setup.wheel_bytes(f"{package_server}/a.whl") == (1_003_520 + 8192 + 4096, 8192 + 4096)
+    monkeypatch.setattr(setup.RemoteFile, "TAIL", 64)  # the list of files does not fit in the first answer
+    assert setup.wheel_bytes(f"{package_server}/a.whl") == (1_003_520 + 8192 + 4096, 8192 + 4096)
+
+
+@pytest.mark.parametrize(
+    ("cached", "expected"),
+    [((), 1_003_520 + 401_408), (("big",), 401_408), (("big", "small"), 0)],
+)
+def test_only_packages_not_in_the_cache_count(tmp_path, monkeypatch, package_server, cached, expected):
+    Ranges.files = {"/big.whl": a_wheel(a_so=1_000_000), "/small.whl": a_wheel(a_so=400_000)}
+    s = make(tmp_path / "data")
+    missing = [n for n in ("big", "small") if n not in cached]
+
+    def uv_says(command, _cwd, stdin=""):
+        out = err = ""
+        if "compile" in command:
+            assert stdin == "big==1.0+cu128\nsmall==2.0"
+            assert command[-2:] == ["--torch-backend", "cpu"]
+            out = "".join(
+                f'[[packages]]\nname = "{n}"\nwheels = [{{ url = "{package_server}/{n}.whl" }}]\n'
+                for n in ("big", "small")
+            )
+        elif "--offline" in command:
+            err = "Would download 1 package\n" if command[-1].split("==")[0] in missing else "Would install 1 package\n"
+        else:
+            err = f"Would download {len(missing)} packages\n" if missing else ""
+            err += "Would install 2 packages\n - big==0.9\n + big==1.0+cu128\n + small==2.0\n"
+        return SimpleNamespace(stdout=out, stderr=err)
+
+    monkeypatch.setattr(s, "_uv_says", uv_says)
+    command = s.uv("pip", "install", "big", "small", "--torch-backend", "cpu")
+    assert s._packages_bytes(command, tmp_path) == expected
+
+
+def test_packages_install_when_their_size_is_unknown(tmp_path, monkeypatch):
+    s = make(tmp_path / "data")
+    ran, sizes = [], []
+
+    def offline(*_):
+        raise OSError("no network")
+
+    monkeypatch.setattr(setup.StepMeter, "current", SimpleNamespace(expect=sizes.append))
+    monkeypatch.setattr(s, "_packages_bytes", offline)
+    monkeypatch.setattr(s, "must", lambda command, what, cwd: ran.append((command, what, cwd)))
+    s._install_packages(["uv"], "Installing", tmp_path)
+    assert (ran, sizes) == ([(["uv"], "Installing", tmp_path)], [])
+
+
+def test_a_cancelled_environment_is_not_in_place(tmp_path):
+    s = make(tmp_path / "data")
+    py = s.clone_python("zonos")
+    py.parent.mkdir(parents=True)
+    py.write_bytes(b"")
+    assert not s.step_present("zonos_env")
+    s._stamp(s.clone_venv("zonos")).write_text("ok")
+    assert s.step_present("zonos_env")
 
 
 def test_step_sizes_follow_the_device(tmp_path):

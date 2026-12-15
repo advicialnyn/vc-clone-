@@ -1223,6 +1223,7 @@
   "setup.installed": "{name} is installed.",
   "setup.removed": "{name} is removed.",
   "setup.downloaded": "Downloaded {done} of about {total}",
+  "setup.downloaded_so_far": "Downloaded {done}",
   "setup.choose_item_required": "{name} · {size} GB · required",
   "setup.choose_item": "{name} · {size} GB",
   "setup.required_help": "Always installed: everything else builds on it.",

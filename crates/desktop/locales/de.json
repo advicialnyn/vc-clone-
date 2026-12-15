@@ -1223,6 +1223,7 @@
   "setup.installed": "Das Modul „{name}“ ist installiert.",
   "setup.removed": "Das Modul „{name}“ wurde entfernt.",
   "setup.downloaded": "{done} von etwa {total} heruntergeladen",
+  "setup.downloaded_so_far": "{done} heruntergeladen",
   "setup.choose_item_required": "{name} · {size} GB · erforderlich",
   "setup.choose_item": "{name} · {size} GB",
   "setup.required_help": "Wird immer installiert: Alles andere baut darauf auf.",

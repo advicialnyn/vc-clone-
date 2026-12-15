@@ -1185,6 +1185,7 @@
   "setup.installed": "{name}이(가) 설치되었습니다.",
   "setup.removed": "{name}이(가) 제거되었습니다.",
   "setup.downloaded": "약 {total} 중 {done} 다운로드됨",
+  "setup.downloaded_so_far": "{done} 다운로드됨",
   "setup.choose_item_required": "{name} · {size} GB · 필수",
   "setup.choose_item": "{name} · {size} GB",
   "setup.required_help": "항상 설치됩니다: 다른 모든 구성 요소의 기반입니다.",

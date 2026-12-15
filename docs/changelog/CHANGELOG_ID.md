@@ -1,5 +1,11 @@
 # Catatan perubahan
 
+## Unreleased
+
+* **Pemasangan model tidak lagi tampak macet:** di 0.12.0 progres berhenti di 1,3 GB padahal unduhan masih berjalan.
+  Kini penyiapan menanyakan ukuran sebenarnya ke server sebelum mengunduh, dan aplikasi menampilkan model mana yang
+  dipasang. Setelah **Batal**, percobaan berikutnya hanya menghitung yang tersisa.
+
 ## 0.12.0
 
 * **Dua model kloning suara lagi:** ZONOS3-Mini (3,7 GB, 43 bahasa) lebih cepat daripada OmniVoice dan mengikuti `[whisper]`,

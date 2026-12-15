@@ -1,5 +1,11 @@
 # Änderungsprotokoll
 
+## Unreleased
+
+* **Die Installation eines Modells wirkt nicht mehr eingefroren:** In 0.12.0 blieb der Fortschritt bei 1,3 GB stehen,
+  während der Download weiterlief. Jetzt fragt die Einrichtung vor dem Download die Server nach der tatsächlichen Größe,
+  und die App zeigt, welches Modell installiert wird. Nach **Abbrechen** zählt der nächste Versuch nur, was noch fehlt.
+
 ## 0.12.0
 
 * **Zwei weitere Modelle zum Stimmklonen:** ZONOS3-Mini (3,7 GB, 43 Sprachen) ist schneller als OmniVoice und befolgt

@@ -1261,6 +1261,7 @@
   "setup.installed": "Moduł „{name}” został zainstalowany.",
   "setup.removed": "Moduł „{name}” został usunięty.",
   "setup.downloaded": "Pobrano {done} z około {total}",
+  "setup.downloaded_so_far": "Pobrano {done}",
   "setup.choose_item_required": "{name} · {size} GB · wymagane",
   "setup.choose_item": "{name} · {size} GB",
   "setup.required_help": "Instalowany zawsze: wszystko inne na nim bazuje.",

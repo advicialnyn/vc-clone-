@@ -1223,6 +1223,7 @@
   "setup.installed": "{name} अब इंस्टॉल है।",
   "setup.removed": "{name} को हटा दिया गया।",
   "setup.downloaded": "लगभग {total} में से {done} डाउनलोड हुआ",
+  "setup.downloaded_so_far": "{done} डाउनलोड हुआ",
   "setup.choose_item_required": "{name} · {size} GB · ज़रूरी",
   "setup.choose_item": "{name} · {size} GB",
   "setup.required_help": "हमेशा इंस्टॉल होता है: बाकी सब इसी पर टिका है।",

@@ -25,11 +25,13 @@ import tarfile
 import tempfile
 import threading
 import time
+import tomllib
 import urllib.error
 import urllib.parse
 import urllib.request
 import zipfile
 from collections.abc import Callable, Mapping, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -251,7 +253,7 @@ HOLOS_FILES = ("holos.pt", "voice_encoder.pt", "voices.pt")
 HOLOS_STANZA = "stanza"  # <runtime>/models/holos/stanza: STANZA_RESOURCES_DIR of the worker
 HOLOS_STANZA_PROCESSORS = "tokenize,pos,mwt"
 HOLOS_STAMP = ".mimvox-setup-ok"  # in <runtime>/models/holos: the engine uses HolosTTS only once it is there
-UKRAINIAN_GB = 1.5  # weights 0.9 GB + the packages the engine venv does not share (Stanza, ipa-uk, ...)
+UKRAINIAN_GB = 1.9  # weights 1.1 GB + the packages the engine venv does not share (Stanza, ipa-uk, ...)
 # Chatterbox's watermarker imports pkg_resources, which setuptools 82 drops.
 CLONE_MODELS = {
     "voxcpm": {
@@ -261,7 +263,7 @@ CLONE_MODELS = {
         "revision": "7936080b41163874f38610f46f438e2c0757f9fd",
         "files": (),
         "required": ("model.safetensors", "audiovae.pth", "config.json"),
-        "download_gb": 4.7,
+        "download_gb": 5.0,
     },
     "chatterbox": {
         "label": "Chatterbox",
@@ -277,7 +279,7 @@ CLONE_MODELS = {
             "Cangjie5_TC.json",
         ),
         "required": ("t3_mtl23ls_v2.safetensors", "s3gen.pt", "ve.pt", "conds.pt"),
-        "download_gb": 3.0,
+        "download_gb": 3.3,
         "after": "from spacy_pkuseg import pkuseg; pkuseg()",
     },
     "zonos": {
@@ -518,7 +520,7 @@ MIN_RUST = (1, 97)
 # without long paths allows 260 in all.
 LONG_DATA_DIR = 80
 OMNIVOICE_GB = 3.3
-APPLIO_GB = 12
+APPLIO_GB = 5.5
 SEPARATION_GB = 0.9  # Mel-Band RoFormer (913 MB) for "Remove background music"
 LEGACY_INDEXTTS_DIR = "index-tts"  # the IndexTTS-2.5 runtime of earlier versions (about 19 GB), no longer used
 DISK_NEEDED_GB = 34
@@ -535,10 +537,10 @@ COMPONENTS = {
     "omniasr": 3.9,  # Omnilingual ASR: speech recognition where Whisper gets the language wrong
     "better_noise_removal": 0.3,  # Inworld Voice Isolator: cleaner takes than DPDFNet2, slow without a GPU
     "ukrainian": UKRAINIAN_GB,  # HolosTTS: Ukrainian with exact word stress
-    "voxcpm": 6.0,
-    "chatterbox": 4.3,
-    "zonos": 3.7,
-    "dots": 6.6,
+    "voxcpm": 6.6,
+    "chatterbox": 4.0,
+    "zonos": 2.7,
+    "dots": 5.9,
     "cast": CAST_GB,  # Gemma 4 12B and llama.cpp: Book mode reads each character's lines in a man's or woman's voice
 }
 SPEECH_MODELS = ("omnivoice", "voxcpm", "chatterbox", "zonos", "dots")
@@ -763,12 +765,13 @@ class StepMeter:
         return self.peak
 
     def _watch(self) -> None:
-        sent = 0.0
+        sent = sent_gb = 0.0
         while not self._stop.wait(1.0):
-            done = min(self.written_gb() * 1e9 / self.expected, 0.97)
-            if done - sent >= 0.005:
-                sent = done
-                event(event="progress", id=self.step, done=round(done, 3), gb=round(self.written_gb(), 3))
+            gb = self.written_gb()
+            done = min(gb * 1e9 / self.expected, 0.97)
+            if done - sent >= 0.005 or gb - sent_gb >= 0.02:
+                sent, sent_gb = done, gb
+                event(event="progress", id=self.step, done=round(done, 3), gb=round(gb, 3))
 
     def stop(self) -> float:
         self._stop.set()
@@ -893,6 +896,53 @@ def hf_bytes(repo: str, target: Path, files: Sequence[str] = (), revision: str =
     }
     wanted = [p for p in sizes if not files or p in files]
     return sum(sizes[p] for p in wanted if not ((target / p).is_file() and (target / p).stat().st_size == sizes[p]))
+
+
+class RemoteFile(io.RawIOBase):
+    """A file on a server, read in ranges: ``zipfile`` lists a wheel without downloading it."""
+
+    TAIL = 128 * 1024
+
+    def __init__(self, url: str) -> None:
+        self.url, self.at = url, 0
+        try:
+            self.size, self.tail = self._get(f"bytes=-{self.TAIL}")
+        except urllib.error.HTTPError as e:
+            if e.code != 416:  # PyPI refuses a range longer than the file
+                raise
+            self.size, self.tail = self._get("bytes=0-")
+
+    def _get(self, span: str) -> tuple[int, bytes]:
+        request = urllib.request.Request(self.url, headers={"User-Agent": "mimvox-setup", "Range": span})
+        with urllib.request.urlopen(request, timeout=15) as response:
+            if response.status != 206:
+                raise OSError(f"{self.url}: no ranges")
+            return int(response.headers["Content-Range"].rsplit("/", 1)[1]), response.read()
+
+    def seekable(self) -> bool:
+        return True
+
+    def tell(self) -> int:
+        return self.at
+
+    def seek(self, offset: int, whence: int = io.SEEK_SET) -> int:
+        self.at = offset + (0, self.at, self.size)[whence]
+        return self.at
+
+    def read(self, size: int = -1) -> bytes:
+        start, end = self.at, self.size if size < 0 else min(self.size, self.at + size)
+        self.at = max(start, end)
+        if end <= start:
+            return b""
+        cached = self.size - len(self.tail)
+        return self.tail[start - cached : end - cached] if start >= cached else self._get(f"bytes={start}-{end - 1}")[1]
+
+
+def wheel_bytes(url: str) -> tuple[int, int]:
+    """What a wheel takes on the drive in 4 KB blocks, and about what its compiled ``.py`` files add."""
+    with zipfile.ZipFile(RemoteFile(url)) as wheel:
+        files = [(info.filename, -(-info.file_size // 4096) * 4096) for info in wheel.infolist()]
+    return sum(size for _, size in files), sum(size for name, size in files if name.endswith(".py"))
 
 
 def url_bytes(url: str) -> int | None:
@@ -1391,10 +1441,10 @@ class Setup:
             "llama": 0.3,
             "cast_model": CAST_SIZE / 1e9,
             "zero_shot_vc": ZERO_SHOT_GB,
-            "holos_env": UKRAINIAN_GB - 0.9,
-            "holos_models": 0.9,
-            "applio_env": 8.0 if big else 3.0,
-            "applio_models": 4.0,
+            "holos_env": UKRAINIAN_GB - 1.1,
+            "holos_models": 1.1,
+            "applio_env": 3.5 if big else 3.0,
+            "applio_models": 1.9,
         }
         for name, spec in CLONE_MODELS.items():
             sizes[f"{name}_env"] = COMPONENTS[name] - float(spec["download_gb"])
@@ -1407,7 +1457,7 @@ class Setup:
         checks: dict[str, Callable[[], bool]] = {
             "toolchain": lambda: True,
             "applio_source": (self.applio / ".git").exists,
-            "engine_env": lambda: self.engine_python().exists(),
+            "engine_env": self._stamp(self.engine_venv).is_file,
             "omnivoice": lambda: self._has(self.omnivoice_model, OMNIVOICE_REQUIRED),
             "whisper": (models / "whisper" / WHISPER_FILE).is_file,
             "denoise": (models / DPDFNET_DIR / DPDFNET[0]).is_file,
@@ -1419,13 +1469,13 @@ class Setup:
             "llama": self.has_llama,
             "cast_model": (models / CAST_DIR / CAST_FILE).is_file,
             "zero_shot_vc": self.has_zero_shot_vc,
-            "holos_env": lambda: self.holos_python().exists(),
+            "holos_env": self._stamp(self.holos_venv).is_file,
             "holos_models": (self.holos_models / HOLOS_STAMP).is_file,
-            "applio_env": lambda: self.rvc_python().exists(),
+            "applio_env": self._stamp(self.applio / ".venv").is_file,
             "applio_models": lambda: self._has(self.applio, self.applio_required()),
         }
         for name in CLONE_MODELS:
-            checks[f"{name}_env"] = lambda n=name: self.clone_python(n).exists()
+            checks[f"{name}_env"] = self._stamp(self.clone_venv(name)).is_file
             checks[f"{name}_models"] = lambda n=name: (self.clone_models_dir(n) / CLONE_STAMP).is_file()
         check = checks.get(step)
         try:
@@ -2319,6 +2369,62 @@ class Setup:
             return [*args, "--torch-backend", "cpu"]
         return args
 
+    def _uv_says(self, command: Sequence[object], cwd: Path, stdin: str = "") -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            [str(p) for p in command],
+            cwd=cwd,
+            env=self.env(),
+            check=True,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            input=stdin,
+        )
+
+    def _packages_bytes(self, command: Sequence[object], cwd: Path) -> int:
+        """What a ``uv pip install`` command will write, from uv's plan and the package servers."""
+        args = [str(a) for a in command]
+        at = args.index("install") + 1
+        plan = self._uv_says([*args[:at], "--dry-run", *args[at:]], cwd).stderr
+        pins = re.findall(r"^ \+ (\S+==\S+)$", plan, re.MULTILINE)
+        if not pins:
+            return 0
+        kept = ("--python", "--extra-index-url", "--index-strategy", "--torch-backend")
+        options = [a for i, flag in enumerate(args) if flag in kept for a in args[i : i + 2]]
+        pylock = self.uv("pip", "compile", "-", "--no-deps", "--quiet", "--format", "pylock.toml", *options)
+        listed = tomllib.loads(self._uv_says(pylock, cwd, "\n".join(pins)).stdout)["packages"]
+        urls = {canonical_name(p["name"]): p["wheels"][0]["url"] for p in listed if p.get("wheels")}
+        downloads = re.search(r"^Would download (\d+) ", plan, re.MULTILINE)
+        count = int(downloads[1]) if downloads else 0
+
+        def missing(pin: str) -> bool:
+            if count in (0, len(pins)):
+                return count > 0
+            probe = self.uv("pip", "install", "--dry-run", "--offline", "--no-deps", *options, pin)
+            try:
+                return "Would download" in self._uv_says(probe, cwd).stderr
+            except subprocess.CalledProcessError:
+                return True
+
+        def size(pin: str) -> int:
+            url = urls.get(canonical_name(pin.partition("==")[0]))
+            if url is None:
+                return 0  # only a source archive: small
+            unpacked, compiled = wheel_bytes(url)
+            return (unpacked if missing(pin) else 0) + (int(compiled * 1.2) if "--compile-bytecode" in args else 0)
+
+        with ThreadPoolExecutor(16) as pool:
+            return sum(pool.map(size, pins))
+
+    def _install_packages(self, command: Sequence[object], what: str, cwd: Path) -> None:
+        if StepMeter.current is not None:
+            try:
+                expect_download(self._packages_bytes(command, cwd))
+            except (*NETWORK_ERRORS, subprocess.SubprocessError, zipfile.BadZipFile, LookupError, ValueError) as e:
+                say(f"The size of the packages is not known: {e}")
+        self.must(command, what, cwd=cwd)
+
     def _stamped(self, venv: Path, value: str) -> bool:
         stamp = self._stamp(venv)
         return (
@@ -2527,7 +2633,7 @@ class Setup:
             excludes.write_text("".join(f"{name}\n" for name in APPLIO_WINDOWS_CUDA), encoding="utf-8")
             command += [*file_args("--excludes", excludes), ONNXRUNTIME]
         command += self._torch_args(self.applio_backend)
-        self.must(command, "Installing the Applio requirements", cwd=self.applio)
+        self._install_packages(command, "Installing the Applio requirements", self.applio)
         return True
 
     def applio_venv(self) -> None:
@@ -2816,7 +2922,7 @@ class Setup:
             *extra,
         )
         command += self._torch_args()
-        self.must(command, "Installing the engine environment", cwd=self.runtime)
+        self._install_packages(command, "Installing the engine environment", self.runtime)
         if (
             self.run(
                 self.uv("pip", "install", "--python", py, "--no-deps", *ENGINE_NO_DEPS, *lock_args("engine"), *extra),
@@ -2919,7 +3025,7 @@ class Setup:
             *extra,
         )
         command += self._torch_args()
-        self.must(command, "Installing the Ukrainian speech environment", cwd=self.runtime)
+        self._install_packages(command, "Installing the Ukrainian speech environment", self.runtime)
         self.must(
             self.uv("pip", "install", "--python", py, "--no-deps", *HOLOS_NO_DEPS, *lock_args("holos"), *extra),
             "Installing the Ukrainian stress dictionary",
@@ -2950,7 +3056,7 @@ class Setup:
                 *extra,
             )
             command += self._torch_args()
-            self.must(command, f"Installing the {label}", cwd=self.runtime)
+            self._install_packages(command, f"Installing the {label}", self.runtime)
             if spec.get("no_deps"):
                 self.must(
                     self.uv("pip", "install", "--python", py, "--no-deps", *spec["no_deps"], *lock_args(name), *extra),
@@ -3120,6 +3226,12 @@ class Setup:
             say("Applio prerequisites: present.")
             return
         say("Applio prerequisites: downloading pretrained HiFi-GAN, rmvpe, contentvec (about 1.5 GB)...")
+        count = (
+            "from rvc.lib.tools import prerequisites_download as d\n"
+            "print(d.calculate_total_size(d.pretraineds_hifigan_list, True, True))"
+        )
+        size = self.read([self.rvc_python(), "-c", count], cwd=self.applio).strip()
+        expect_download(int(size) if size.isdigit() and int(size) else None)
         self.must(
             [self.rvc_python(), "core.py", "prerequisites", "--pretraineds-hifigan", "--models", "--exe"],
             "Downloading the Applio prerequisites",

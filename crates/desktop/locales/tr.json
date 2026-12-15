@@ -1223,6 +1223,7 @@
   "setup.installed": "{name} yüklendi.",
   "setup.removed": "{name} kaldırıldı.",
   "setup.downloaded": "{done} / yaklaşık {total} indirildi",
+  "setup.downloaded_so_far": "{done} indirildi",
   "setup.choose_item_required": "{name} · {size} GB · zorunlu",
   "setup.choose_item": "{name} · {size} GB",
   "setup.required_help": "Her zaman yüklenir: diğer her şey bunun üzerine kurulur.",

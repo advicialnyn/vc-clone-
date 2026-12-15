@@ -1223,6 +1223,7 @@
   "setup.installed": "Module « {name} » installé.",
   "setup.removed": "Module « {name} » supprimé.",
   "setup.downloaded": "{done} téléchargés sur environ {total}",
+  "setup.downloaded_so_far": "{done} téléchargés",
   "setup.choose_item_required": "{name} · {size} GB · obligatoire",
   "setup.choose_item": "{name} · {size} GB",
   "setup.required_help": "Toujours installé : tout le reste repose dessus.",

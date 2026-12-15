@@ -1223,6 +1223,7 @@
   "setup.installed": "Se ha instalado {name}.",
   "setup.removed": "Se ha quitado {name}.",
   "setup.downloaded": "Descargado {done} de unos {total}",
+  "setup.downloaded_so_far": "Descargado {done}",
   "setup.choose_item_required": "{name} · {size} GB · obligatorio",
   "setup.choose_item": "{name} · {size} GB",
   "setup.required_help": "Siempre se instala: todo lo demás se basa en él.",

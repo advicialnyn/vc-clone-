@@ -1,5 +1,11 @@
 # Değişiklik günlüğü
 
+## Unreleased
+
+* **Model kurulumu artık donmuş gibi görünmüyor:** 0.12.0'da indirme sürerken ilerleme 1,3 GB'de duruyordu. Kurulum
+  artık indirmeden önce gerçek boyutu sunuculara soruyor ve uygulama hangi modelin kurulduğunu gösteriyor. **İptal**
+  sonrasında bir sonraki deneme yalnızca kalanı sayıyor.
+
 ## 0.12.0
 
 * **İki yeni ses klonlama modeli:** ZONOS3-Mini (3,7 GB, 43 dil) OmniVoice'tan daha hızlıdır ve `[whisper]`, `[shout]`,

@@ -42,6 +42,8 @@ pub struct Step {
     pub work: bool,
     /// GB it wrote so far, as setup measures it.
     pub written: Option<f32>,
+    /// GB it will write, once the servers told setup.
+    pub total: Option<f32>,
 }
 
 #[derive(Default, PartialEq, Eq)]
@@ -172,18 +174,18 @@ impl Component {
 pub const COMPONENTS: [Component; 15] = [
     Component { id: "speech", gb: 9.3 },
     Component { id: "omnivoice", gb: 3.3 },
-    Component { id: "voxcpm", gb: 6.0 },
-    Component { id: "chatterbox", gb: 4.3 },
-    Component { id: "zonos", gb: 3.7 },
-    Component { id: "dots", gb: 6.6 },
-    Component { id: "training", gb: 12.0 },
+    Component { id: "voxcpm", gb: 6.6 },
+    Component { id: "chatterbox", gb: 4.0 },
+    Component { id: "zonos", gb: 2.7 },
+    Component { id: "dots", gb: 5.9 },
+    Component { id: "training", gb: 5.5 },
     Component { id: "translation", gb: 1.7 },
     Component { id: "better_translation", gb: 5.2 },
     Component { id: "native_accent", gb: 2.0 },
     Component { id: "music_removal", gb: 0.9 },
     Component { id: "omniasr", gb: 3.9 },
     Component { id: "better_noise_removal", gb: 0.3 },
-    Component { id: "ukrainian", gb: 1.5 },
+    Component { id: "ukrainian", gb: 1.9 },
     Component { id: "cast", gb: 7.4 },
 ];
 
@@ -568,6 +570,7 @@ fn on_event(s: &mut AppState, v: &Value) {
                             done: 0.0,
                             work: true,
                             written: None,
+                            total: None,
                         })
                         .collect()
                 })
@@ -596,6 +599,7 @@ fn on_event(s: &mut AppState, v: &Value) {
                 (s.setup.steps.iter_mut().find(|st| st.id == id), v.get("gb").and_then(Value::as_f64))
             {
                 step.gb = gb as f32;
+                step.total = Some(step.gb);
             }
         }
         Some("progress") => {
@@ -722,9 +726,21 @@ fn size(gb: f32) -> String {
 /// The running step's bytes against its size, as setup measures them; the tools' own output stays in the log.
 pub fn status_line(s: &AppState) -> String {
     current(s)
-        .and_then(|st| st.written.filter(|w| *w >= 0.001).map(|w| (w, st.gb.max(w))))
-        .map(|(w, of)| tf("setup.downloaded", &[("done", &size(w)), ("total", &size(of))]))
+        .and_then(|st| st.written.filter(|w| *w >= 0.001).map(|w| (w, st.total.filter(|of| w < *of))))
+        .map(|(w, total)| match total {
+            Some(of) => tf("setup.downloaded", &[("done", &size(w)), ("total", &size(of))]),
+            None => tf("setup.downloaded_so_far", &[("done", &size(w))]),
+        })
         .unwrap_or_default()
+}
+
+/// "Installing ZONOS3-Mini: environment" while a module is added; `None` for an update of the runtime.
+pub fn installing(s: &AppState) -> Option<String> {
+    let name = component(s.setup.adding.as_deref()?)?.label();
+    let step = current(s).map(Step::name).unwrap_or_else(|| t("setup.starting"));
+    let short = step.strip_prefix(&name).map(|rest| rest.trim_start_matches([':', '：', ' ', '\u{a0}']));
+    let step = short.filter(|rest| !rest.is_empty()).unwrap_or(&step);
+    Some(tf("setup.card_installing", &[("name", &name), ("step", &step)]))
 }
 
 pub fn panel(s: &AppState, p: Palette) -> El {
@@ -822,6 +838,7 @@ pub fn scene_running(s: &mut AppState) {
             gb: if state == StepState::Running { 3.3 } else { 1.0 },
             work: true,
             written: (state == StepState::Running).then_some(1.35),
+            total: Some(3.3),
             state,
         })
         .collect();
@@ -881,6 +898,7 @@ pub fn scene_finished_missing(s: &mut AppState) {
                 done: 0.0,
                 work: true,
                 written: None,
+                total: None,
             }
         })
         .collect();
@@ -1013,13 +1031,8 @@ pub fn install_card(s: &AppState, p: Palette, id: &str, needed_for: &str) -> El 
     let this = s.setup.adding.as_deref() == Some(id);
     let mut info = col().grow(1.0).min_w(0.0).gap(4.0);
     let button: Option<El> = if running(s) && this {
-        let step = current(s).map(Step::name).unwrap_or_else(|| t("setup.starting"));
         info = info
-            .child(
-                text(tf("setup.card_installing", &[("name", &c.label()), ("step", &step)]))
-                    .font(ty::LABEL)
-                    .color(p.text),
-            )
+            .child(text(installing(s).unwrap_or_else(|| c.label())).font(ty::LABEL).color(p.text))
             .child(text(status_line(s)).font(ty::CAPTION).color(p.text_dim).truncate())
             .child(el().w_full().pt(4.0).child(progress_bar(p, Some(progress(s)))));
         Some(
@@ -1226,6 +1239,7 @@ mod tests {
             done: 0.0,
             work: true,
             written: None,
+            total: None,
         };
         assert_eq!(step("chatterbox_env").name(), "Chatterbox: середовище");
         assert_eq!(step("zonos_env").name(), "ZONOS3-Mini: середовище");
@@ -1323,7 +1337,33 @@ mod tests {
         on_line(&mut s, "Fetching 3 files:   0%|          | 0/3 [00:00<?, ?it/s]".into());
         assert_eq!(status_line(&s), "");
         feed(&mut s, serde_json::json!({"event": "progress", "id": "holos_models", "done": 0.46, "gb": 0.412}));
+        assert_eq!(status_line(&s), "Downloaded 412 MB");
+        feed(&mut s, serde_json::json!({"event": "size", "id": "holos_models", "gb": 0.9}));
         assert_eq!(status_line(&s), "Downloaded 412 MB of about 900 MB");
+    }
+
+    #[test]
+    fn a_total_shows_only_once_setup_measured_it() {
+        let mut s = AppState::default();
+        s.setup.phase = Phase::Running;
+        s.setup.adding = Some("zonos".into());
+        feed(
+            &mut s,
+            serde_json::json!({"event": "plan", "steps": [
+                {"id": "zonos_env", "label": "ZONOS3-Mini: environment", "gb": 1.3},
+                {"id": "zonos_models", "label": "ZONOS3-Mini: model", "gb": 2.4},
+            ]}),
+        );
+        feed(&mut s, serde_json::json!({"event": "step", "id": "zonos_env", "state": "run"}));
+        assert_eq!(installing(&s).as_deref(), Some("Installing ZONOS3-Mini: environment"));
+        feed(&mut s, serde_json::json!({"event": "progress", "id": "zonos_env", "done": 0.9, "gb": 1.2}));
+        assert_eq!(status_line(&s), "Downloaded 1.2 GB");
+        let before = progress(&s);
+        feed(&mut s, serde_json::json!({"event": "progress", "id": "zonos_env", "done": 0.97, "gb": 2.6}));
+        assert_eq!(status_line(&s), "Downloaded 2.6 GB");
+        assert!(progress(&s) > before + 0.1, "{before} -> {}", progress(&s));
+        feed(&mut s, serde_json::json!({"event": "size", "id": "zonos_env", "gb": 8.2}));
+        assert_eq!(status_line(&s), "Downloaded 2.6 GB of about 8.2 GB");
     }
 
     #[test]
@@ -1340,7 +1380,7 @@ mod tests {
             &mut s,
             "Hint: A new version of huggingface_hub (2.6.0) is available! You are using version 2.5.0.".into(),
         );
-        assert_eq!(status_line(&s), "Downloaded 1.2 GB of about 3.3 GB");
+        assert_eq!(status_line(&s), "Downloaded 1.2 GB");
         assert_eq!(
             s.setup.log.back().map(String::as_str),
             Some("Hint: A new version of huggingface_hub (2.6.0) is available! You are using version 2.5.0.")
