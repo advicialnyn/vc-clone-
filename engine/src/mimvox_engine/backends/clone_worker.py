@@ -36,9 +36,8 @@ kit = load_by_path("mimvox_worker_kit", HERE.parent / "worker_kit.py")
 NO_SPACES = {"ja", "km", "lo", "my", "th", "yue", "zh"}
 
 
-def is_short(text, lang):
-    """A word or two."""
-    return len(text) <= 8 if lang in NO_SPACES else len(text.split()) <= 2
+def is_short(text, lang, words=2):
+    return len(text) <= 8 if lang in NO_SPACES else len(text.split()) <= words
 
 
 def parse_args():

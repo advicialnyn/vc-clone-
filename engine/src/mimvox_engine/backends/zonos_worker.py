@@ -60,7 +60,7 @@ def _until_pause(x, sr, text):
     if not whole:
         return x
     loud = np.sqrt((x[:whole].reshape(-1, step) ** 2).mean(axis=1))
-    need, spoken, quiet = 4 * sum(map(str.isalnum, text)), 0, 0
+    need, spoken, quiet = 5 * sum(map(str.isalnum, text)), 0, 0
     for i, on in enumerate(loud > 0.06 * loud.max()):
         spoken, quiet = spoken + on, 0 if on else quiet + 1
         if quiet >= 12 and spoken >= need:
@@ -86,10 +86,10 @@ def speak(model, text, lang, prompt, req):
         ).waveform.numpy()
 
     sr = model.config.sampling_rate
-    if not common.is_short(text, lang):
+    if not common.is_short(text, lang, words=5):
         return take(), sr
-    # The model learned from sentences: after a word or two it pauses and babbles on. Whisper heard 42 % of such takes
-    # right, and 88 % of the middle ones of three cut at that pause.
+    # The model learned from sentences: after a few words it may pause, then repeat them or babble. From the shipped
+    # American clips Whisper heard 65 % of such takes right, and 94 % of the middle ones of three cut at that pause.
     return sorted((_until_pause(take(), sr, text) for _ in range(3)), key=len)[1], sr
 
 
