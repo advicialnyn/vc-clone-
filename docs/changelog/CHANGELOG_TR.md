@@ -5,6 +5,8 @@
 * **Modül kurulurken artık yanlış hata yok:** her sekme motorun çalışmadığını söylüyor ve **Yeniden dene** düğmesine
   basılmasını istiyordu, oysa ekranda bu düğme yoktu. Uygulama artık kurulumun sürdüğünü ve motorun kendiliğinden
   yeniden başlayacağını söylüyor.
+* **ZONOS3-Mini kısa cümleleri bir kez söylüyor:** 3-5 kelimelik bir cümle, özellikle Amerikan aksanıyla, çoğu zaman iki
+  kez söyleniyor veya anlaşılmaz seslerle bitiyordu.
 
 ## 0.12.1
 

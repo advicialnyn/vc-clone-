@@ -5,6 +5,8 @@
 * **Sem erros falsos enquanto um módulo é instalado:** todas as abas diziam que o mecanismo não estava em execução e
   pediam para pressionar **Tentar novamente**, embora esse botão não estivesse na tela. Agora o aplicativo diz que a
   instalação está em andamento e que o mecanismo reinicia sozinho.
+* **O ZONOS3-Mini diz frases curtas uma só vez:** uma frase de 3 a 5 palavras era muitas vezes repetida ou terminava em
+  balbucio, principalmente com o sotaque americano nativo.
 
 ## 0.12.1
 

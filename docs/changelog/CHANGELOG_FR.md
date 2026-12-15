@@ -5,6 +5,8 @@
 * **Plus de fausses erreurs pendant l'installation d'un module :** chaque onglet indiquait que le moteur ne fonctionnait
   pas et demandait d'appuyer sur **Réessayer**, alors que ce bouton n'était pas à l'écran. L'application indique
   maintenant que l'installation est en cours et que le moteur redémarrera de lui-même.
+* **ZONOS3-Mini dit les phrases courtes une seule fois :** une phrase de 3 à 5 mots était souvent répétée ou finissait
+  en charabia, surtout avec l'accent américain natif.
 
 ## 0.12.1
 

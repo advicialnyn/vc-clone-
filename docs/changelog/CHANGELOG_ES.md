@@ -5,6 +5,8 @@
 * **Sin errores falsos mientras se instala un módulo:** cada pestaña decía que el motor no funcionaba y pedía pulsar
   **Reintentar**, aunque ese botón no estaba en la pantalla. Ahora la aplicación dice que la instalación está en curso y
   que el motor se reinicia solo.
+* **ZONOS3-Mini dice las frases cortas una sola vez:** una frase de 3 a 5 palabras a menudo se repetía o terminaba en un
+  balbuceo, sobre todo con el acento estadounidense nativo.
 
 ## 0.12.1
 

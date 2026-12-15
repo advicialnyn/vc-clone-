@@ -5,6 +5,8 @@
 * **No false errors while a module installs:** every tab said "The engine is not running. Press Retry above." during an
   install, with no **Retry** on the screen. The app now says that setup is running and that the engine starts again by
   itself.
+* **ZONOS3-Mini says short lines once:** a line of 3 to 5 words was often said twice or ended in babble, most of all
+  with the native American accent.
 
 ## 0.12.1
 
