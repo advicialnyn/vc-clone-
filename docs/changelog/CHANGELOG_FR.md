@@ -34,6 +34,12 @@
   correctement le géorgien, le birman, le khmer, le lao, l'hébreu, le bengali, le malayalam et 12 autres langues où
   Whisper se trompe : les mots de l'extrait d'une voix, à partir duquel la voix est copiée, et les transcriptions de
   **Montage**. L'application le propose là où une de ces langues est choisie, et il est dans **Réglages** > **Modules**.
+* **L'API et les assistants IA en font plus :** les outils MCP acceptent les options de voix de l'application (qualité,
+  expressivité, fidélité de la voix, accent américain natif, accent tonique ukrainien exact) ainsi que le modèle et le
+  traducteur dans `dub_video`, qui double aussi des fichiers audio. De nouveaux outils donnent à une voix un extrait par
+  langue (`voice_sample`) et ajoutent des chapitres à un livre, les relisent ou changent ses réglages (`manage_book`) ;
+  `voice_recordings` retire le bruit d'une prise. L'API compatible OpenAI ne liste que les modèles installés, accepte
+  les mêmes options et transcrit la parole avec `/v1/audio/transcriptions`.
 * **Chatterbox finit ses phrases :** il coupait les phrases longues en chinois, en japonais et en coréen.
 * **L'accent natif ne dépasse plus le volume de votre enregistrement :** il sortait jusqu'à 6 dB plus fort, et les sons les
   plus forts étaient écrêtés.

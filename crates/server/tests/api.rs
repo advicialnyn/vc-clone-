@@ -462,6 +462,7 @@ async fn docs_and_openapi() {
         ("get", "/v1/models"),
         ("get", "/v1/audio/voices"),
         ("post", "/v1/audio/speech"),
+        ("post", "/v1/audio/transcriptions"),
         ("get", "/openapi.json"),
         ("get", "/docs"),
     ];
@@ -590,10 +591,64 @@ async fn openai_speech() {
         .unwrap();
     assert_eq!(res.status(), StatusCode::BAD_REQUEST);
 
+    let body = json!({ "input": "Hi.", "voice": "fake-voice", "response_format": "wav", "quality": "fast",
+                       "accent": "native-us", "exact_stress": false });
+    assert_eq!(speech(body).await.unwrap().status(), StatusCode::OK);
+    let sent: Value =
+        serde_json::from_str(&std::fs::read_to_string(setup.data().join("tts.generate.json")).unwrap()).unwrap();
+    assert_eq!(
+        (&sent["quality"], &sent["accent"], &sent["exact_stress"]),
+        (&json!("fast"), &json!("native-us"), &json!(false))
+    );
+
     let models: Value = client.get(server.url("/v1/models")).send().await.unwrap().json().await.unwrap();
-    assert_eq!(models["data"][0]["id"], "mimvox");
+    let ids: Vec<&str> = models["data"].as_array().unwrap().iter().map(|m| m["id"].as_str().unwrap()).collect();
+    assert_eq!(ids, ["mimvox", "omnivoice"], "only the installed models");
     let voices: Value = client.get(server.url("/v1/audio/voices")).send().await.unwrap().json().await.unwrap();
     assert_eq!(voices["voices"][0]["name"], "Fake voice");
+}
+
+#[tokio::test]
+async fn openai_transcriptions() {
+    let setup = Setup::new();
+    let server = setup.start(&[], &[]).await;
+    let client = reqwest::Client::new();
+    let clip = setup.dir.path().join("clip.wav");
+    std::fs::write(&clip, b"RIFF\0\0\0\0WAVE").unwrap();
+    let transcribe = |format: &str, language: &str| {
+        let file = reqwest::multipart::Part::bytes(std::fs::read(&clip).unwrap()).file_name("clip.wav");
+        let form = reqwest::multipart::Form::new()
+            .part("file", file)
+            .text("model", "whisper-1")
+            .text("language", language.to_string())
+            .text("response_format", format.to_string());
+        client.post(server.url("/v1/audio/transcriptions")).multipart(form).send()
+    };
+
+    let res = transcribe("json", "de").await.unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+    let text: Value = res.json().await.unwrap();
+    assert!(!text["text"].as_str().unwrap().is_empty(), "{text}");
+    let sent: Value =
+        serde_json::from_str(&std::fs::read_to_string(setup.data().join("redub.transcribe.json")).unwrap()).unwrap();
+    assert_eq!(sent["language"], "de");
+    let uploaded = sent["path"].as_str().unwrap();
+    assert!(!Path::new(uploaded).exists(), "the upload is deleted afterwards");
+
+    let verbose: Value = transcribe("verbose_json", "").await.unwrap().json().await.unwrap();
+    assert_eq!(verbose["language"], "en");
+    assert_eq!(verbose["segments"][0]["id"], 0);
+    let srt = transcribe("srt", "en").await.unwrap().text().await.unwrap();
+    assert!(srt.starts_with("1\n00:00:"), "{srt}");
+    let vtt = transcribe("vtt", "en").await.unwrap().text().await.unwrap();
+    assert!(vtt.starts_with("WEBVTT\n\n00:00:"), "{vtt}");
+    let res = transcribe("midi", "en").await.unwrap();
+    assert_eq!(res.status(), StatusCode::BAD_REQUEST);
+    let form = reqwest::multipart::Form::new().text("model", "whisper-1");
+    let res = client.post(server.url("/v1/audio/transcriptions")).multipart(form).send().await.unwrap();
+    assert_eq!(res.status(), StatusCode::BAD_REQUEST);
+    let err: Value = res.json().await.unwrap();
+    assert_eq!(err["error"]["type"], "invalid_request_error");
 }
 
 #[tokio::test]

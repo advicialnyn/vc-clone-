@@ -45,15 +45,18 @@ const ICONS: [(&[u8], &str); 2] = [
 
 const INSTRUCTIONS: &str = "Mimvox clones a voice and speaks text with it, on the user's machine. create_voice makes a \
 voice from recordings of the speaker (voice_recordings adds more, train_voice trains it for a closer likeness, \
-manage_voice renames, deletes or exports it); design_voice makes a new voice from a description instead. \
+voice_sample gives it a sample per language, manage_voice renames, deletes or exports it); design_voice makes a new \
+voice from a description instead. speak says a text in a voice with one of the installed models (list_models). \
+import_text reads a document's chapters, start_book reads them as an audiobook (find_speakers first gives the men's \
+and the women's lines their own voices; book_status, pause_book, resume_book and manage_book follow it). \
 export_video turns results into a video (one result, or book chapters joined into one episode with a picture and \
 subtitles per chapter), transcribe turns speech into timed lines, subtitle_video burns subtitles into a video, \
 export_subtitles saves them as a subtitle file (SRT, WebVTT, SBV), dub_video translates a video and dubs it in a voice, respeak speaks a file's (edited) lines again in a voice and \
 convert_voice turns its speech into a trained voice. list_results, export_audio and delete_result handle the saved \
 results. This server is a client of the Mimvox local HTTP API (on in Mimvox Settings, API, or `mimvox serve`). \
 Paths in requests and answers are on the API's machine: with a remote API, upload_file a local file first and \
-download_file results. Only clone the user's own voice or one whose owner gave explicit permission; the speech model \
-weights are CC BY-NC 4.0, so generated speech is for non-commercial use only.";
+download_file results. Only clone the user's own voice or one whose owner gave explicit permission; the OmniVoice \
+weights are CC BY-NC 4.0, so speech made with OmniVoice is for non-commercial use only.";
 
 const ENGINE_CALL: &str = "Call any Mimvox engine method through the API's /rpc and return its result as is. Covers \
 everything the app can do. Method families: hello, components.set, engine.language; voices.* (list, create, rename, \
@@ -100,6 +103,99 @@ impl AudioFormat {
 pub enum Quality {
     Best,
     Fast,
+}
+
+impl Quality {
+    fn as_str(self) -> &'static str {
+        match self {
+            Self::Best => "best",
+            Self::Fast => "fast",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, JsonSchema)]
+#[serde(rename_all = "kebab-case")]
+pub enum Accent {
+    Own,
+    NativeUs,
+}
+
+impl Accent {
+    fn as_str(self) -> &'static str {
+        match self {
+            Self::Own => "own",
+            Self::NativeUs => "native-us",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum NativeVoice {
+    Auto,
+    Male,
+    Female,
+}
+
+impl NativeVoice {
+    fn as_str(self) -> &'static str {
+        match self {
+            Self::Auto => "auto",
+            Self::Male => "male",
+            Self::Female => "female",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, JsonSchema)]
+pub enum Translator {
+    #[serde(rename = "hy-mt3-7b")]
+    Better,
+    #[serde(rename = "hy-mt3-1.8b")]
+    Faster,
+}
+
+impl Translator {
+    fn as_str(self) -> &'static str {
+        match self {
+            Self::Better => "hy-mt3-7b",
+            Self::Faster => "hy-mt3-1.8b",
+        }
+    }
+}
+
+/// How a voice speaks, as in the app's Speak options.
+#[derive(Debug, Default, Deserialize, JsonSchema)]
+pub struct Voicing {
+    /// "best" (default) or "fast" (about twice as fast, a little less clear).
+    #[serde(default)]
+    pub quality: Option<Quality>,
+    /// 0.1 to 1.5: lower is steadier, higher livelier; default: the model's own (0.6 for books).
+    #[serde(default)]
+    pub expressiveness: Option<f64>,
+    /// Trained voices: how closely the timbre follows the voice's recordings, 0 to 1 (0 skips it); default 1.
+    #[serde(default)]
+    pub voice_match: Option<f64>,
+    /// English speech: "own" (default, the voice's own accent) or "native-us" (a native American speaker turned into
+    /// the voice's timbre; needs the Native accent component for a voice that is not trained).
+    #[serde(default)]
+    pub accent: Option<Accent>,
+    /// With accent native-us: the native speaker, "auto" (default, picked by the voice's pitch), "male" or "female".
+    #[serde(default)]
+    pub native_voice: Option<NativeVoice>,
+}
+
+impl Voicing {
+    fn params(&self) -> [(&'static str, Option<Value>); 5] {
+        [
+            ("quality", self.quality.map(|q| json!(q.as_str()))),
+            ("expressiveness", self.expressiveness.map(Value::from)),
+            ("voice_match", self.voice_match.map(Value::from)),
+            ("accent", self.accent.map(|a| json!(a.as_str()))),
+            ("native_voice", self.native_voice.map(|v| json!(v.as_str()))),
+        ]
+    }
 }
 
 #[derive(Clone, Copy, Debug, Deserialize, JsonSchema)]
@@ -149,6 +245,11 @@ pub struct SpeakArgs {
     /// Speaking speed, 0.8 to 1.3; default 1.0.
     #[serde(default)]
     pub speed: Option<f64>,
+    #[serde(flatten)]
+    pub voicing: Voicing,
+    /// Ukrainian: exact word stress with HolosTTS when installed (default true); false speaks it with the model.
+    #[serde(default)]
+    pub exact_stress: Option<bool>,
     /// Return the audio itself when it is at most 4 MB (default true); the file path is always returned.
     #[serde(default)]
     pub include_audio: Option<bool>,
@@ -163,7 +264,7 @@ pub struct DesignArgs {
     pub text: String,
     /// ISO 639-1 code of the text (en, uk, de, ...).
     pub language: String,
-    /// omnivoice or voxcpm; default: the first installed that speaks the language (OmniVoice before VoxCPM2).
+    /// omnivoice or voxcpm; default: the installed one that makes voices in the language best, by our measurements.
     #[serde(default)]
     pub model: Option<String>,
     /// The voice. VoxCPM2: any words ("a deep, calm male voice"). OmniVoice: comma-separated terms from gender (male,
@@ -251,12 +352,11 @@ pub struct StartBookArgs {
     /// Speaking speed, 0.8 to 1.3 (default 1.0).
     #[serde(default)]
     pub speed: Option<f64>,
-    /// 0.1 to 1.5 (default 0.6 for books): lower is steadier.
+    #[serde(flatten)]
+    pub voicing: Voicing,
+    /// Ukrainian: exact word stress with HolosTTS when installed (default true); false reads it with the model.
     #[serde(default)]
-    pub expressiveness: Option<f64>,
-    /// "best" (default) or "fast".
-    #[serde(default)]
-    pub quality: Option<Quality>,
+    pub exact_stress: Option<bool>,
     /// Voice-cloning model: omnivoice, voxcpm, chatterbox, zonos or dots when installed (see list_models); default:
     /// the engine's choice.
     #[serde(default)]
@@ -391,8 +491,8 @@ pub struct Line {
     pub end: f64,
     /// The line's text; speech marks work in it as in speak's text.
     pub text: String,
-    /// Whisper's words of a transcript line, [start, end, word]: subtitles then follow each word, also after the text
-    /// was edited.
+    /// The words of a transcript line, [start, end, word]: subtitles then follow each word, also after the text was
+    /// edited.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub words: Option<Vec<(f64, f64, String)>>,
 }
@@ -514,7 +614,7 @@ pub struct ExportSubtitlesArgs {
 
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct DubVideoArgs {
-    /// A video on the API's machine.
+    /// A video or an audio file on the API's machine.
     pub path: String,
     /// Voice id or name (case-insensitive); default: the first voice of list_voices.
     #[serde(default)]
@@ -522,15 +622,41 @@ pub struct DubVideoArgs {
     /// ISO 639-1 code to dub into; default en.
     #[serde(default)]
     pub target_language: Option<String>,
-    /// ISO 639-1 code of the speech, or "auto" (default).
+    /// ISO 639-1 code of the speech, or "auto" (default). Name it for Georgian, Burmese, Khmer, Lao and the other
+    /// languages Whisper mistakes for another: "auto" then transcribes them badly.
     #[serde(default)]
     pub source_language: Option<String>,
-    /// Draw the dubbed text into the picture (default false).
+    /// hy-mt3-7b (fewer mistranslations) or hy-mt3-1.8b (faster); default: the best installed.
+    #[serde(default)]
+    pub translator: Option<Translator>,
+    /// Voice-cloning model: omnivoice, voxcpm, chatterbox, zonos or dots when installed (see list_models); default:
+    /// the engine's choice.
+    #[serde(default)]
+    pub model: Option<String>,
+    #[serde(flatten)]
+    pub voicing: Voicing,
+    /// Speaking speed, 0.8 to 1.3; default 1.0.
+    #[serde(default)]
+    pub speed: Option<f64>,
+    /// keep (default): each line fits its original time; natural: at the voice's pace, the result can be longer.
+    /// A video result always keeps the timing.
+    #[serde(default)]
+    pub timing: Option<Timing>,
+    /// audio or video; default: video for a video file (by its extension).
+    #[serde(default)]
+    pub output: Option<Output>,
+    /// Keep the original music and sounds under the new voice; default true for a video result.
+    #[serde(default)]
+    pub keep_background: Option<bool>,
+    /// Video result: draw the dubbed text into the picture (default false).
     #[serde(default)]
     pub subtitles: Option<bool>,
     /// Where the subtitles go; default bottom.
     #[serde(default)]
     pub subtitle_position: Option<Position>,
+    /// Format of the saved audio; default wav.
+    #[serde(default)]
+    pub format: Option<AudioFormat>,
     /// Seconds to wait (default 1800); after that the dub goes on and wait_job follows it.
     #[serde(default)]
     pub timeout_s: Option<u64>,
@@ -570,6 +696,7 @@ pub enum RecordingsAction {
     List,
     Add,
     Remove,
+    Clean,
 }
 
 #[derive(Clone, Copy, Debug, Default, Deserialize, JsonSchema)]
@@ -645,6 +772,9 @@ pub struct ManageVoiceArgs {
     /// rename: ISO 639-1 code of the language the voice was recorded in.
     #[serde(default)]
     pub language: Option<String>,
+    /// rename, a book's voice: the lines it reads, narrator, men or women.
+    #[serde(default)]
+    pub book_role: Option<BookRole>,
     /// export: absolute path of the bundle on the API's machine (replaced when it exists); default:
     /// <data>/tmp/export/, which download_file serves until the engine restarts.
     #[serde(default)]
@@ -655,7 +785,7 @@ pub struct ManageVoiceArgs {
 pub struct VoiceRecordingsArgs {
     /// Voice id or name (case-insensitive).
     pub voice: String,
-    /// list (default), add (paths) or remove (part).
+    /// list (default), add (paths), remove (part) or clean (part: background noise out, as Record's "No noise").
     #[serde(default)]
     pub action: Option<RecordingsAction>,
     /// add: more recordings of the speaker on the API's machine (audio or video), joined into one new part.
@@ -664,9 +794,12 @@ pub struct VoiceRecordingsArgs {
     /// add: remove background music first, as in create_voice.
     #[serde(default)]
     pub remove_music: Option<bool>,
-    /// remove: the part's index, as list shows it.
+    /// remove, clean: the part's index, as list shows it.
     #[serde(default)]
     pub part: Option<u32>,
+    /// clean: true (default) uses the copy without noise, false the recording again.
+    #[serde(default)]
+    pub clean: Option<bool>,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -691,13 +824,17 @@ pub struct TrainVoiceArgs {
 pub struct TranscribeArgs {
     /// An audio or video file on the API's machine.
     pub path: String,
-    /// ISO 639-1 code of the speech, or "auto" (default) to detect it.
+    /// ISO 639-1 code of the speech, or "auto" (default) to detect it. Name it for Georgian, Burmese, Khmer, Lao and
+    /// the other languages Whisper mistakes for another: Omnilingual ASR, when installed, then writes them down.
     #[serde(default)]
     pub language: Option<String>,
     /// Also translate every line into this language (ISO 639-1).
     #[serde(default)]
     pub translate_to: Option<String>,
-    /// Keep Whisper's word times in each line ([start, end, word]; long), for subtitle_video (default false).
+    /// With translate_to: hy-mt3-7b (fewer mistranslations) or hy-mt3-1.8b (faster); default: the best installed.
+    #[serde(default)]
+    pub translator: Option<Translator>,
+    /// Keep the word times in each line ([start, end, word]; long), for subtitle_video (default false).
     #[serde(default)]
     pub include_words: Option<bool>,
     /// Seconds to wait (default 1800); after that the job goes on and wait_job follows it.
@@ -722,6 +859,9 @@ pub struct RespeakArgs {
     /// Without segments: translate the transcript into this language (ISO 639-1) and speak the translation.
     #[serde(default)]
     pub translate_to: Option<String>,
+    /// With translate_to: hy-mt3-7b (fewer mistranslations) or hy-mt3-1.8b (faster); default: the best installed.
+    #[serde(default)]
+    pub translator: Option<Translator>,
     /// Speaking speed, 0.8 to 1.3; default 1.0.
     #[serde(default)]
     pub speed: Option<f64>,
@@ -748,6 +888,8 @@ pub struct RespeakArgs {
     /// the engine's choice.
     #[serde(default)]
     pub model: Option<String>,
+    #[serde(flatten)]
+    pub voicing: Voicing,
     /// Seconds to wait for both steps (default 1800); after that the job goes on and wait_job follows it.
     #[serde(default)]
     pub timeout_s: Option<u64>,
@@ -803,6 +945,105 @@ pub struct ListResultsArgs {
     /// Only results made before this time (unix seconds): the created of the last entry, for the next page.
     #[serde(default)]
     pub before: Option<f64>,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum BookRole {
+    Narrator,
+    Men,
+    Women,
+}
+
+impl BookRole {
+    fn as_str(self) -> &'static str {
+        match self {
+            Self::Narrator => "narrator",
+            Self::Men => "men",
+            Self::Women => "women",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum SampleAction {
+    #[default]
+    List,
+    Add,
+    Remove,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct VoiceSampleArgs {
+    /// Voice id or name (case-insensitive).
+    pub voice: String,
+    /// list (default): the languages with their own sample; add (paths, language); remove (language).
+    #[serde(default)]
+    pub action: Option<SampleAction>,
+    /// add: recordings of the same speaker on the API's machine, audio or video; the best 8-12 s become the sample.
+    #[serde(default)]
+    pub paths: Option<Vec<String>>,
+    /// add, remove: ISO 639-1 code of the language spoken in the sample. Speech in that language then copies it,
+    /// with its accent; add without it replaces the voice's main sample.
+    #[serde(default)]
+    pub language: Option<String>,
+    /// add: remove background music first, as in create_voice.
+    #[serde(default)]
+    pub remove_music: Option<bool>,
+    /// add: seconds to wait (default 1800); after that it goes on and wait_job follows it.
+    #[serde(default)]
+    pub timeout_s: Option<u64>,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum BookAction {
+    AddChapters,
+    Reread,
+    Settings,
+    Cancel,
+    Delete,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct ManageBookArgs {
+    /// Book id (from start_book or book_status).
+    pub id: String,
+    /// add_chapters (path or chapters; resume_book reads them), reread (chapter_indexes, all when left out; resume_book
+    /// reads them again), settings (for what it reads from now on, also while it reads), cancel (finished chapters
+    /// stay) or delete (forgets the book; its files stay).
+    pub action: BookAction,
+    /// add_chapters: a document on the API's machine (imported as import_text does).
+    #[serde(default)]
+    pub path: Option<String>,
+    /// add_chapters: the chapters, instead of a document.
+    #[serde(default)]
+    pub chapters: Option<Vec<Chapter>>,
+    /// add_chapters: only these chapters of the document; reread: the book's chapters to read again (0-based).
+    #[serde(default)]
+    pub chapter_indexes: Option<Vec<usize>>,
+    /// add_chapters, reread, settings: voice id or name that reads on.
+    #[serde(default)]
+    pub voice: Option<String>,
+    /// add_chapters, reread, settings: voice id or name for the men's lines; "" gives them to the narrator.
+    #[serde(default)]
+    pub men_voice: Option<String>,
+    /// add_chapters, reread, settings: voice id or name for the women's lines; "" gives them to the narrator.
+    #[serde(default)]
+    pub women_voice: Option<String>,
+    /// add_chapters, reread, settings: "fast" or "careful", as start_book's cast.
+    #[serde(default)]
+    pub cast: Option<Cast>,
+    /// add_chapters, reread, settings: also make one .m4b audiobook with chapter marks.
+    #[serde(default)]
+    pub m4b: Option<bool>,
+    /// add_chapters, reread, settings: read each chapter's title first.
+    #[serde(default)]
+    pub read_titles: Option<bool>,
+    /// add_chapters, reread, settings: Ukrainian with exact word stress (HolosTTS) when installed.
+    #[serde(default)]
+    pub exact_stress: Option<bool>,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -1189,6 +1430,8 @@ impl Mimvox {
         if let Some(speed) = args.speed {
             params["speed"] = json!(speed);
         }
+        put(&mut params, args.voicing.params());
+        put(&mut params, [("exact_stress", args.exact_stress.map(Value::from))]);
         self.events_ready().await?;
         let started = self.api.rpc("tts.generate", params).await?;
         let job = started["job"].as_str().unwrap_or_default().to_string();
@@ -1580,19 +1823,28 @@ impl Mimvox {
         cancel: &CancellationToken,
     ) -> Result<CallToolResult, ApiError> {
         let voice = self.voice(args.voice.as_deref()).await?;
+        let output = args.output.unwrap_or(if is_video(&args.path) { Output::Video } else { Output::Audio });
         let mut params = json!({
             "path": args.path,
             "voice_id": voice["id"],
-            "output": "video",
+            "output": output,
             "subtitles": args.subtitles.unwrap_or(false),
             "subtitle_position": args.subtitle_position.unwrap_or_default().as_str(),
         });
-        if let Some(lang) = args.target_language {
-            params["target_language"] = json!(lang);
-        }
-        if let Some(lang) = args.source_language {
-            params["source_language"] = json!(lang);
-        }
+        put(
+            &mut params,
+            [
+                ("target_language", args.target_language.map(Value::from)),
+                ("source_language", args.source_language.map(Value::from)),
+                ("translator", args.translator.map(|t| json!(t.as_str()))),
+                ("model", args.model.map(Value::from)),
+                ("speed", args.speed.map(Value::from)),
+                ("timing", args.timing.map(|t| json!(t))),
+                ("keep_background", args.keep_background.map(Value::from)),
+                ("output_format", args.format.map(|f| json!(f.as_str()))),
+            ],
+        );
+        put(&mut params, args.voicing.params());
         let timeout = timeout_of(args.timeout_s, VIDEO_TIMEOUT_S);
         let (job, ran) = self.run_job("redub.dub", params, "redub.cancel", timeout, progress, cancel).await?;
         let Ran::Done(r) = ran else {
@@ -1701,11 +1953,18 @@ impl Mimvox {
         let id = voice["id"].clone();
         match args.action {
             VoiceAction::Rename => {
-                if args.name.is_none() && args.language.is_none() {
-                    return Err(ApiError::new("bad_request", "rename needs a name, a language or both"));
+                if args.name.is_none() && args.language.is_none() && args.book_role.is_none() {
+                    return Err(ApiError::new("bad_request", "rename needs a name, a language or a book_role"));
                 }
                 let mut params = json!({ "id": id });
-                put(&mut params, [("name", args.name.map(Value::from)), ("language", args.language.map(Value::from))]);
+                put(
+                    &mut params,
+                    [
+                        ("name", args.name.map(Value::from)),
+                        ("language", args.language.map(Value::from)),
+                        ("book_role", args.book_role.map(|r| json!(r.as_str()))),
+                    ],
+                );
                 Ok(ok(self.api.rpc("voices.rename", params).await?))
             }
             VoiceAction::Delete => {
@@ -1738,9 +1997,107 @@ impl Mimvox {
                 let params = json!({ "voice_id": id, "part_index": part });
                 self.api.rpc("dataset.remove", params).await?
             }
+            RecordingsAction::Clean => {
+                let part = args.part.ok_or_else(|| ApiError::new("bad_request", "clean needs part: its index"))?;
+                let params = json!({ "voice_id": id, "part_index": part, "clean": args.clean.unwrap_or(true) });
+                self.api.rpc("dataset.clean", params).await?
+            }
         };
         out["voice"] = voice["name"].clone();
         out["voice_id"] = voice["id"].clone();
+        Ok(out)
+    }
+
+    async fn sample_inner(
+        &self,
+        args: VoiceSampleArgs,
+        progress: Option<&mut Progress>,
+        cancel: &CancellationToken,
+    ) -> Result<CallToolResult, ApiError> {
+        let voice = self.named_voice(&args.voice).await?;
+        let id = voice["id"].clone();
+        let language = args.language.filter(|l| !l.trim().is_empty() && !l.eq_ignore_ascii_case("auto"));
+        let mut out = match args.action.unwrap_or_default() {
+            SampleAction::List => json!({
+                "language": voice["language"],
+                "references": voice["references"],
+                "reference_language": voice["reference_language"],
+            }),
+            SampleAction::Add => {
+                let paths = args.paths.filter(|p| !p.is_empty());
+                let paths = paths.ok_or_else(|| ApiError::new("bad_request", "add needs paths: the recordings"))?;
+                let mut params = json!({ "id": id, "paths": paths });
+                put(
+                    &mut params,
+                    [("language", language.map(Value::from)), ("remove_music", args.remove_music.map(Value::from))],
+                );
+                let timeout = timeout_of(args.timeout_s, VIDEO_TIMEOUT_S);
+                let (job, ran) = self
+                    .run_job("voices.reference_from_media", params, "voices.media_cancel", timeout, progress, cancel)
+                    .await?;
+                let Ran::Done(r) = ran else {
+                    return Ok(still_running(&job, "still choosing the sample: follow it with wait_job"));
+                };
+                r
+            }
+            SampleAction::Remove => {
+                let language =
+                    language.ok_or_else(|| ApiError::new("bad_request", "remove needs language: the sample's"))?;
+                self.api.rpc("voices.remove_reference", json!({ "id": id, "language": language })).await?
+            }
+        };
+        out["voice"] = voice["name"].clone();
+        out["voice_id"] = id;
+        Ok(ok(out))
+    }
+
+    async fn book_inner(&self, args: ManageBookArgs) -> Result<Value, ApiError> {
+        let mut params = json!({ "id": args.id.clone() });
+        let method = match args.action {
+            BookAction::Cancel => "book.cancel",
+            BookAction::Delete => "book.delete",
+            BookAction::AddChapters => {
+                let text = self.book_text(args.path, args.chapters, args.chapter_indexes.as_deref()).await?;
+                params["chapters"] = json!(text.chapters);
+                "book.add"
+            }
+            BookAction::Reread => {
+                put(&mut params, [("chapters", args.chapter_indexes.map(|c| json!(c)))]);
+                "book.reread"
+            }
+            BookAction::Settings => "book.settings",
+        };
+        if matches!(args.action, BookAction::AddChapters | BookAction::Reread | BookAction::Settings) {
+            if let Some(v) = args.voice.filter(|v| !v.trim().is_empty()) {
+                params["voice_id"] = self.voice(Some(&v)).await?["id"].clone();
+            }
+            let mut voices = Map::new();
+            for (role, wanted) in [("men", args.men_voice), ("women", args.women_voice)] {
+                match wanted {
+                    Some(w) if w.trim().is_empty() => {
+                        voices.insert(role.into(), Value::Null);
+                    }
+                    Some(w) => {
+                        voices.insert(role.into(), self.voice(Some(&w)).await?["id"].clone());
+                    }
+                    None => {}
+                }
+            }
+            put(
+                &mut params,
+                [
+                    ("voices", Some(Value::Object(voices)).filter(|v| v.as_object().is_some_and(|m| !m.is_empty()))),
+                    ("cast", args.cast.map(|c| json!(c.as_str()))),
+                    ("m4b", args.m4b.map(Value::from)),
+                    ("read_titles", args.read_titles.map(Value::from)),
+                    ("exact_stress", args.exact_stress.map(Value::from)),
+                ],
+            );
+        }
+        let mut out = self.api.rpc(method, params).await?;
+        if out.as_object().is_some_and(Map::is_empty) {
+            out = json!({ "id": args.id, "done": method });
+        }
         Ok(out)
     }
 
@@ -1834,7 +2191,13 @@ impl Mimvox {
         cancel: &CancellationToken,
     ) -> Result<CallToolResult, ApiError> {
         let mut params = json!({ "path": args.path, "language": args.language.unwrap_or_else(|| "auto".into()) });
-        put(&mut params, [("translate_to", args.translate_to.map(Value::from))]);
+        put(
+            &mut params,
+            [
+                ("translate_to", args.translate_to.map(Value::from)),
+                ("translator", args.translator.map(|t| json!(t.as_str()))),
+            ],
+        );
         let timeout = timeout_of(args.timeout_s, VIDEO_TIMEOUT_S);
         let (job, ran) = self.run_job("redub.transcribe", params, "redub.cancel", timeout, progress, cancel).await?;
         let Ran::Done(mut t) = ran else {
@@ -1876,7 +2239,13 @@ impl Mimvox {
                 }
                 let language = args.language.unwrap_or_else(|| "auto".into());
                 let mut asked = json!({ "path": args.path, "language": language });
-                put(&mut asked, [("translate_to", args.translate_to.map(Value::from))]);
+                put(
+                    &mut asked,
+                    [
+                        ("translate_to", args.translate_to.map(Value::from)),
+                        ("translator", args.translator.map(|t| json!(t.as_str()))),
+                    ],
+                );
                 let (job, ran) = self
                     .run_job("redub.transcribe", asked, "redub.cancel", left(), progress.as_deref_mut(), cancel)
                     .await?;
@@ -1926,6 +2295,7 @@ impl Mimvox {
                 ("model", args.model.map(Value::from)),
             ],
         );
+        put(&mut params, args.voicing.params());
         let (job, ran) = self.run_job("redub.render", params, "redub.cancel", left(), progress, cancel).await?;
         let Ran::Done(r) = ran else {
             return Ok(still_running(&job, "still speaking: follow it with wait_job"));
@@ -2066,13 +2436,12 @@ impl Mimvox {
             ("m4b", args.m4b.map(Value::from)),
             ("read_titles", args.read_titles.map(Value::from)),
             ("speed", args.speed.map(Value::from)),
-            ("expressiveness", args.expressiveness.map(Value::from)),
-            ("quality", args.quality.map(|q| json!(if matches!(q, Quality::Fast) { "fast" } else { "best" }))),
+            ("exact_stress", args.exact_stress.map(Value::from)),
             ("model", args.model.map(Value::from)),
             ("voices", Some(Value::Object(voices)).filter(|v| v.as_object().is_some_and(|m| !m.is_empty()))),
             ("cast", args.cast.map(|c| json!(c.as_str()))),
         ];
-        for (key, value) in optional {
+        for (key, value) in optional.into_iter().chain(args.voicing.params()) {
             if let Some(v) = value {
                 params.insert(key.into(), v);
             }
@@ -2314,6 +2683,14 @@ impl Mimvox {
         Ok(reply(self.api.rpc("book.resume", json!({ "id": args.id })).await))
     }
 
+    #[tool(description = "Change a book: add_chapters it lacks, reread chapters (their files are made again), change \
+                          its settings (voice, character voices, M4B, titles, exact stress) for what it reads from \
+                          now on, cancel its reading, or delete it (the chapter files stay). After add_chapters and \
+                          reread, resume_book reads them.")]
+    async fn manage_book(&self, Parameters(args): Parameters<ManageBookArgs>) -> Result<CallToolResult, ErrorData> {
+        Ok(reply(self.book_inner(args).await))
+    }
+
     #[tool(
         description = "The latest known state of a background job (speech, book, training, Edit, reference from \
                        media) as seen by this server since it started: running, done, paused or error, with its \
@@ -2457,10 +2834,11 @@ impl Mimvox {
         Ok(self.export_subtitles_inner(args, progress.as_mut(), &cancel).await.unwrap_or_else(|e| fail(&e)))
     }
 
-    #[tool(description = "Translate a video's speech and dub it in a voice (Edit's Translate & dub, redub.dub with \
-                          output video): the new voice over the original music and sounds, optionally with the \
-                          translated text drawn in. Waits for redub.done (minutes) and returns the paths of the \
-                          video and its audio with mimvox://file/ links. Use only the user's own voice or one they \
+    #[tool(description = "Translate a video's or an audio file's speech and dub it in a voice (Edit's Translate & \
+                          dub, redub.dub): a video gets the new voice over its original music and sounds, optionally \
+                          with the translated text drawn in. Waits for redub.done (minutes) and returns the paths of \
+                          the result with mimvox://file/ links. To check or edit the translation first, transcribe \
+                          with translate_to and give the edited lines to respeak. Use only the user's own voice or one they \
                           have permission to use. Cancelling the call stops the job.")]
     async fn dub_video(
         &self,
@@ -2520,7 +2898,24 @@ impl Mimvox {
         Ok(reply(self.train_inner(args).await))
     }
 
-    #[tool(description = "Transcribe the speech of an audio or video file on the API's machine (Whisper), \
+    #[tool(description = "A voice's samples per language: the clip speech is copied from, accent included. list \
+                          shows the languages with their own sample; add makes one from recordings of the speaker in \
+                          that language (audio or video on the API's machine, cleaned, the best 8-12 s kept), so \
+                          speech in it sounds native, and waits for it; remove deletes one. Without language, add \
+                          replaces the voice's main sample.")]
+    async fn voice_sample(
+        &self,
+        Parameters(args): Parameters<VoiceSampleArgs>,
+        meta: RequestMetaObject,
+        peer: Peer<RoleServer>,
+        cancel: CancellationToken,
+    ) -> Result<CallToolResult, ErrorData> {
+        let mut progress = Progress::new(&meta, peer);
+        Ok(self.sample_inner(args, progress.as_mut(), &cancel).await.unwrap_or_else(|e| fail(&e)))
+    }
+
+    #[tool(description = "Transcribe the speech of an audio or video file on the API's machine (Whisper, or \
+                          Omnilingual ASR for the languages Whisper writes down badly when it is installed), \
                           optionally translated: the language and the lines, each with start and end in seconds (and \
                           its original text when translated). Waits for the transcript, with progress. Edit the lines \
                           and give them to respeak or subtitle_video. Cancelling the call stops the job.")]

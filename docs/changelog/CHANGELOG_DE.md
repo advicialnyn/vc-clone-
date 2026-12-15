@@ -35,6 +35,12 @@
   Fehler macht: die Worte im Beispiel einer Stimme, nach dem die Stimme kopiert wird, und die Transkripte in
   **Bearbeitung**. Die App bietet es an, wo eine solche Sprache gewählt ist, und es steht unter **Einstellungen** >
   **Module**.
+* **Mehr für die API und KI-Assistenten:** Die MCP-Werkzeuge nehmen die Sprechoptionen der App (Qualität, Ausdruck,
+  Stimmtreue, amerikanischer Akzent, exakte ukrainische Betonung) sowie Modell und Übersetzer in `dub_video`, das jetzt
+  auch Audiodateien vertont. Neue Werkzeuge geben einer Stimme ein Beispiel pro Sprache (`voice_sample`) und fügen einem
+  Buch Kapitel hinzu, lesen sie neu oder ändern seine Einstellungen (`manage_book`); `voice_recordings` entfernt das
+  Rauschen aus einer Aufnahme. Die OpenAI-kompatible API listet nur installierte Modelle, nimmt dieselben Optionen und
+  schreibt Sprache unter `/v1/audio/transcriptions` auf.
 * **Chatterbox spricht Sätze zu Ende:** Längere Sätze auf Chinesisch, Japanisch und Koreanisch brachen ab.
 * **Muttersprachlicher Akzent nicht mehr lauter als deine Aufnahme:** Er war bis zu 6 dB lauter, und die lautesten
   Stellen wurden abgeschnitten.

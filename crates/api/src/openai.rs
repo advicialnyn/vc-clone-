@@ -1,8 +1,11 @@
 use std::path::Path;
+use std::sync::Arc;
 use std::time::Duration;
 
 use axum::Json;
+use axum::extract::Multipart;
 use axum::extract::State;
+use axum::extract::multipart::{MultipartError, MultipartRejection};
 use axum::extract::rejection::JsonRejection;
 use axum::http::{StatusCode, header};
 use axum::response::{IntoResponse, Response};
@@ -12,6 +15,8 @@ use rubato::audioadapter_buffers::direct::InterleavedSlice;
 use rubato::{Fft, FixedSync, Resampler};
 use serde::Deserialize;
 use serde_json::{Value, json};
+use tokio::io::AsyncWriteExt;
+use tokio::sync::broadcast;
 use tokio::sync::broadcast::error::RecvError;
 use tokio::sync::{OwnedMutexGuard, oneshot};
 
@@ -53,12 +58,22 @@ pub struct SpeechRequest {
     speed: Option<f64>,
     /// Not in OpenAI's API: the language of `input`; the voice's own language by default.
     language: Option<String>,
+    /// Not in OpenAI's API, passed to `tts.generate` as they are.
+    quality: Option<String>,
+    expressiveness: Option<f64>,
+    voice_match: Option<f64>,
+    accent: Option<String>,
+    native_voice: Option<String>,
+    exact_stress: Option<bool>,
 }
 
-pub async fn models() -> Json<Value> {
-    Json(json!({ "object": "list", "data": std::iter::once("mimvox").chain(ENGINE_MODELS).map(|id| {
+/// `mimvox` (the engine's choice) and the speech models that are installed.
+pub async fn models(State(st): State<AppState>) -> Result<Json<Value>, OpenAiError> {
+    let hello = st.hub.call("hello", json!({})).await?;
+    let installed = hello["speech_models"].as_array().into_iter().flatten().filter_map(|m| m["id"].as_str());
+    Ok(Json(json!({ "object": "list", "data": std::iter::once("mimvox").chain(installed).map(|id| {
             json!({ "id": id, "object": "model", "created": 0, "owned_by": "mimvox" })
-        }).collect::<Vec<_>>() }))
+        }).collect::<Vec<_>>() })))
 }
 
 pub async fn voices(State(st): State<AppState>) -> Result<Json<Value>, OpenAiError> {
@@ -188,6 +203,19 @@ pub async fn speech(
     if let Some(model) = req.model.as_deref().filter(|m| ENGINE_MODELS.contains(m)) {
         params["model"] = json!(model);
     }
+    let extras = [
+        ("quality", req.quality.map(Value::from)),
+        ("expressiveness", req.expressiveness.map(Value::from)),
+        ("voice_match", req.voice_match.map(Value::from)),
+        ("accent", req.accent.map(Value::from)),
+        ("native_voice", req.native_voice.map(Value::from)),
+        ("exact_stress", req.exact_stress.map(Value::from)),
+    ];
+    for (key, value) in extras {
+        if let Some(v) = value {
+            params[key] = v;
+        }
+    }
 
     // OpenAI's aac is raw ADTS; the engine only writes AAC in MP4.
     let adts = match response_format {
@@ -213,6 +241,178 @@ pub async fn speech(
     }
     let ctype = content_type(Path::new(&format!("x.{saved}")));
     Ok(([(header::CONTENT_TYPE, ctype)], audio).into_response())
+}
+
+/// Waits for `job`'s `done` event. A client that went away, a timeout or missed events cancel it with `cancel`, and
+/// the error that gave up on it comes back beside the outcome.
+async fn job_end<T>(
+    hub: &Hub,
+    events: &mut broadcast::Receiver<Arc<EngineEvent>>,
+    job: &str,
+    done: &str,
+    cancel: &str,
+    tx: &mut oneshot::Sender<T>,
+) -> (Result<Value, ApiError>, Option<ApiError>) {
+    let timer = tokio::time::sleep(SPEECH_TIMEOUT);
+    tokio::pin!(timer);
+    let mut gave_up: Option<ApiError> = None;
+    let outcome = loop {
+        let give_up = tokio::select! {
+            _ = tx.closed(), if gave_up.is_none() => Some(ApiError::internal("the client went away")),
+            _ = &mut timer => match gave_up.take() {
+                Some(e) => break Err(e),
+                None => Some(ApiError::new(StatusCode::GATEWAY_TIMEOUT, "timeout", "the job took too long")),
+            },
+            received = events.recv() => match received {
+                Ok(ev) if ev.event == "engine.exited" => break Err(ApiError::internal("the engine stopped during the job")),
+                Ok(ev) if ev.job.as_deref() == Some(job) => match ev.event.as_str() {
+                    e if e == done => break Ok(ev.data.clone()),
+                    e if e.ends_with(".error") => break Err(gave_up.take().unwrap_or_else(|| job_error(&ev))),
+                    _ => None,
+                },
+                Ok(_) => None,
+                // Job ids restart with the engine: after a gap this job's end may be gone, so stop waiting for it.
+                Err(RecvError::Lagged(_)) if gave_up.is_none() => Some(ApiError::internal("missed engine events")),
+                Err(RecvError::Lagged(_)) => None,
+                Err(RecvError::Closed) => break Err(ApiError::internal("the engine went away")),
+            },
+        };
+        if let Some(e) = give_up {
+            gave_up = Some(e);
+            let _ = hub.call(cancel, json!({ "job": job })).await;
+            timer.as_mut().reset(tokio::time::Instant::now() + CANCEL_GRACE);
+        }
+    };
+    (outcome, gave_up)
+}
+
+const TRANSCRIPT_FORMATS: [&str; 5] = ["json", "text", "srt", "vtt", "verbose_json"];
+
+/// OpenAI's `/v1/audio/transcriptions`: the `file` field and the optional `language` and `response_format`; `model`,
+/// `prompt` and `temperature` are accepted and ignored (Whisper, or Omnilingual ASR where it is installed and better).
+pub async fn transcriptions(
+    State(st): State<AppState>,
+    multipart: Result<Multipart, MultipartRejection>,
+) -> Result<Response, OpenAiError> {
+    let mut multipart = multipart.map_err(|e| ApiError::bad_request(e.body_text()))?;
+    let (mut file, mut language, mut format) = (None, None, "json".to_string());
+    let read: Result<(), ApiError> = async {
+        let bad = |e: MultipartError| ApiError::bad_request(e.body_text());
+        while let Some(mut field) = multipart.next_field().await.map_err(bad)? {
+            match field.name() {
+                Some("file") if file.is_none() => {
+                    let path = crate::files::new_upload(&st.cfg.data_dir, field.file_name().unwrap_or(""))?;
+                    let mut out = tokio::fs::File::from_std(path.create().map_err(ApiError::internal)?);
+                    file = Some(path);
+                    let mut size = 0u64;
+                    while let Some(chunk) = field.chunk().await.map_err(bad)? {
+                        size += chunk.len() as u64;
+                        if size > st.cfg.max_upload_bytes {
+                            return Err(crate::files::too_large(st.cfg.max_upload_bytes));
+                        }
+                        out.write_all(&chunk).await.map_err(ApiError::internal)?;
+                    }
+                    out.flush().await.map_err(ApiError::internal)?;
+                }
+                Some("language") => language = Some(field.text().await.map_err(bad)?).filter(|l| !l.trim().is_empty()),
+                Some("response_format") => format = field.text().await.map_err(bad)?,
+                _ => {}
+            }
+        }
+        Ok(())
+    }
+    .await;
+    let checked = read.and_then(|()| {
+        if !TRANSCRIPT_FORMATS.contains(&format.as_str()) {
+            return Err(ApiError::bad_request(format!(
+                "response_format must be one of json, text, srt, vtt, verbose_json (got {format})"
+            )));
+        }
+        file.clone().ok_or_else(|| ApiError::bad_request("the file field is missing"))
+    });
+    let path = match checked {
+        Ok(path) => path,
+        Err(e) => {
+            if let Some(f) = file {
+                let _ = f.remove_file();
+            }
+            return Err(e.into());
+        }
+    };
+
+    let params = json!({ "path": path, "language": language.unwrap_or_else(|| "auto".into()) });
+    let turn = st.speech.clone().lock_owned().await;
+    let (tx, rx) = oneshot::channel();
+    tokio::spawn(async move {
+        let _turn = turn;
+        let mut tx = tx;
+        let mut events = st.hub.subscribe();
+        let outcome = match st.hub.call("redub.transcribe", params).await {
+            Ok(started) => match started["job"].as_str() {
+                Some(job) => {
+                    let (outcome, gave_up) =
+                        job_end(&st.hub, &mut events, job, "redub.transcript", "redub.cancel", &mut tx).await;
+                    gave_up.map_or(outcome, Err)
+                }
+                None => Err(ApiError::internal("redub.transcribe answered without a job")),
+            },
+            Err(e) => Err(e.into()),
+        };
+        let _ = path.remove_file();
+        let _ = tx.send(outcome);
+    });
+    let t = rx.await.map_err(|_| ApiError::internal("the transcription task ended early"))??;
+    Ok(transcript_response(&t, &format))
+}
+
+fn cue_time(seconds: f64, sep: char) -> String {
+    let ms = (seconds.max(0.0) * 1000.0).round() as u64;
+    format!("{:02}:{:02}:{:02}{sep}{:03}", ms / 3_600_000, ms / 60_000 % 60, ms / 1000 % 60, ms % 1000)
+}
+
+fn transcript_response(t: &Value, format: &str) -> Response {
+    let segments: Vec<(f64, f64, &str)> = t["segments"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|s| {
+            (
+                s["start"].as_f64().unwrap_or(0.0),
+                s["end"].as_f64().unwrap_or(0.0),
+                s["text"].as_str().unwrap_or("").trim(),
+            )
+        })
+        .filter(|(_, _, text)| !text.is_empty())
+        .collect();
+    let text = segments.iter().map(|(_, _, t)| *t).collect::<Vec<_>>().join(" ");
+    let cues = |sep: char| {
+        segments
+            .iter()
+            .enumerate()
+            .map(|(i, (start, end, line))| {
+                let number = if sep == ',' { format!("{}\n", i + 1) } else { String::new() };
+                format!("{number}{} --> {}\n{line}\n", cue_time(*start, sep), cue_time(*end, sep))
+            })
+            .collect::<Vec<_>>()
+            .join("\n")
+    };
+    let plain = |ctype: &'static str, body: String| ([(header::CONTENT_TYPE, ctype)], body).into_response();
+    match format {
+        "text" => plain("text/plain; charset=utf-8", text),
+        "srt" => plain("application/x-subrip", cues(',')),
+        "vtt" => plain("text/vtt", format!("WEBVTT\n\n{}", cues('.'))),
+        "verbose_json" => Json(json!({
+            "task": "transcribe",
+            "language": t["language"],
+            "duration": t["duration_s"],
+            "text": text,
+            "segments": segments.iter().enumerate().map(|(i, (start, end, line))| {
+                json!({ "id": i, "start": start, "end": end, "text": line })
+            }).collect::<Vec<_>>(),
+        }))
+        .into_response(),
+        _ => Json(json!({ "text": text })).into_response(),
+    }
 }
 
 type JobResult = Result<(Vec<u8>, String), ApiError>;
@@ -242,36 +442,7 @@ async fn run_job(
         }
     };
 
-    let timer = tokio::time::sleep(SPEECH_TIMEOUT);
-    tokio::pin!(timer);
-    let mut gave_up: Option<ApiError> = None;
-    let outcome: Result<Value, ApiError> = loop {
-        let give_up = tokio::select! {
-            _ = tx.closed(), if gave_up.is_none() => Some(ApiError::internal("the client went away")),
-            _ = &mut timer => match gave_up.take() {
-                Some(e) => break Err(e),
-                None => Some(ApiError::new(StatusCode::GATEWAY_TIMEOUT, "timeout", "speech took too long")),
-            },
-            received = events.recv() => match received {
-                Ok(ev) if ev.event == "engine.exited" => break Err(ApiError::internal("the engine stopped while speaking")),
-                Ok(ev) if ev.job.as_deref() == Some(job.as_str()) => match ev.event.as_str() {
-                    "tts.done" => break Ok(ev.data.clone()),
-                    "tts.error" | "job.error" => break Err(gave_up.take().unwrap_or_else(|| job_error(&ev))),
-                    _ => None,
-                },
-                Ok(_) => None,
-                // Job ids restart with the engine: after a gap this job's end may be gone, so stop waiting for it.
-                Err(RecvError::Lagged(_)) if gave_up.is_none() => Some(ApiError::internal("missed engine events")),
-                Err(RecvError::Lagged(_)) => None,
-                Err(RecvError::Closed) => break Err(ApiError::internal("the engine went away")),
-            },
-        };
-        if let Some(e) = give_up {
-            gave_up = Some(e);
-            let _ = hub.call("tts.cancel", json!({ "job": job })).await;
-            timer.as_mut().reset(tokio::time::Instant::now() + CANCEL_GRACE);
-        }
-    };
+    let (outcome, gave_up) = job_end(&hub, &mut events, &job, "tts.done", "tts.cancel", &mut tx).await;
 
     let result = match outcome {
         Ok(done) => {

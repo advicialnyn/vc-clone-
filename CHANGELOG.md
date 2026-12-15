@@ -33,6 +33,12 @@
   Khmer, Lao, Hebrew, Bengali, Malayalam and 12 other languages that Whisper gets wrong: the words of a voice's sample,
   which the voice is copied from, and Edit's transcripts. The app offers it where such a language is picked, and it is
   in **Settings** > **Modules**.
+* **The API and AI assistants can do more:** the MCP tools take the app's speaking options (quality, expressiveness,
+  voice match, native American accent, exact Ukrainian stress) and the model and translator in `dub_video`, which now
+  also dubs audio files. New tools give a voice a sample per language (`voice_sample`) and add chapters to a book, read
+  them again or change its settings (`manage_book`), and `voice_recordings` takes the noise out of a take. The
+  OpenAI-compatible API lists only the installed models, takes the same options and writes down speech at
+  `/v1/audio/transcriptions`.
 * **Chatterbox finishes its sentences:** it cut off longer sentences in Chinese, Japanese and Korean.
 * **Native accent is no louder than your recording:** it came out up to 6 dB louder, and the loudest sounds were cut
   off.

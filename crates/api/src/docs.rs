@@ -288,9 +288,10 @@ pub fn spec() -> Value {
         ("Internal", "Error", "internal, and every other engine code (paused, cancelled, ...)"),
         ("NotReady", "Error", "not_ready or no_memory: the engine or its models are not ready"),
         ("AiBadRequest", "OpenAiError", "Invalid request (bad input, unknown voice or format)"),
-        ("AiServerError", "OpenAiError", "The speech failed"),
+        ("AiServerError", "OpenAiError", "The speech or the transcription failed"),
         ("AiNotReady", "OpenAiError", "not_ready: the engine, its models or an encoder is missing"),
         ("AiTimeout", "OpenAiError", "timeout: the job ran past 30 minutes"),
+        ("AiTooLarge", "OpenAiError", "too_large: the file is over the upload limit"),
     ] {
         responses.insert(
             name.into(),
@@ -359,15 +360,15 @@ pub fn spec() -> Value {
         json!({ "description": "The file, streamed", "content": { "*/*": { "schema": { "type": "string", "format": "binary" } } } }),
     );
     let ai = [("401", "Unauthorized"), ("403", "Forbidden"), ("500", "AiServerError"), ("503", "AiNotReady")];
-    let mut models_responses = error_responses(&auth);
+    let mut models_responses = error_responses(&ai);
     models_responses.insert(
         "200".into(),
-        json!({ "description": "The one model", "content": { "application/json": { "schema": {
+        json!({ "description": "mimvox (the engine's choice per language) and the installed speech models", "content": { "application/json": { "schema": {
             "type": "object",
             "properties": {
                 "object": { "const": "list" },
                 "data": { "type": "array", "items": { "type": "object", "properties": {
-                    "id": { "const": "mimvox" }, "object": { "const": "model" }, "created": { "type": "integer" },
+                    "id": { "type": "string", "examples": ["mimvox", "omnivoice", "zonos"] }, "object": { "const": "model" }, "created": { "type": "integer" },
                     "owned_by": { "type": "string" },
                 } } },
             },
@@ -387,6 +388,67 @@ pub fn spec() -> Value {
         "200".into(),
         json!({ "description": "The audio, in the asked format (aac: raw ADTS; pcm: 16-bit LE mono 24 kHz)", "content": audio }),
     );
+    let mut transcription_responses = error_responses(&ai);
+    transcription_responses.extend(error_responses(&[
+        ("400", "AiBadRequest"),
+        ("413", "AiTooLarge"),
+        ("504", "AiTimeout"),
+    ]));
+    transcription_responses.insert(
+        "200".into(),
+        json!({ "description": "json: {text}; verbose_json: also language, duration and segments; text, srt, vtt: plain text", "content": {
+            "application/json": { "schema": { "type": "object", "properties": {
+                "text": { "type": "string" },
+                "language": { "type": "string" },
+                "duration": { "type": "number" },
+                "segments": { "type": "array", "items": { "type": "object", "properties": {
+                    "id": { "type": "integer" }, "start": { "type": "number" }, "end": { "type": "number" }, "text": { "type": "string" },
+                } } },
+            } } },
+            "text/plain": { "schema": { "type": "string" } },
+            "application/x-subrip": { "schema": { "type": "string" } },
+            "text/vtt": { "schema": { "type": "string" } },
+        } }),
+    );
+    let speech_path = json!({ "post": {
+        "tags": ["OpenAI-compatible"], "operationId": "speech", "summary": "Speak text",
+        "description": "Runs tts.generate and returns the audio. Requests queue one at a time; a client that leaves cancels its job.",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": {
+            "type": "object",
+            "required": ["input", "voice"],
+            "properties": {
+                "model": { "type": "string", "description": "An installed speech model's id (GET /v1/models); anything else, such as mimvox or tts-1, lets the engine choose", "examples": ["mimvox", "omnivoice"] },
+                "input": { "type": "string", "maxLength": 4096 },
+                "voice": { "type": "string", "description": "A voice id or name (case-insensitive)" },
+                "response_format": { "type": "string", "enum": ["mp3", "wav", "flac", "opus", "aac", "pcm"], "default": "mp3",
+                    "description": "opus is Ogg; aac is raw ADTS and needs ffmpeg; pcm is 16-bit LE mono at 24 kHz" },
+                "speed": { "type": "number", "description": "Clamped to 0.8-1.3 by the engine", "default": 1 },
+                "language": { "type": "string", "description": "Not in OpenAI's API: the language of input; the voice's own by default" },
+                "quality": { "type": "string", "enum": ["best", "fast"], "description": "Not in OpenAI's API, as tts.generate's" },
+                "expressiveness": { "type": "number", "description": "Not in OpenAI's API, as tts.generate's" },
+                "voice_match": { "type": "number", "description": "Not in OpenAI's API, as tts.generate's" },
+                "accent": { "type": "string", "enum": ["own", "native-us"], "description": "Not in OpenAI's API, as tts.generate's" },
+                "native_voice": { "type": "string", "enum": ["auto", "male", "female"], "description": "Not in OpenAI's API, as tts.generate's" },
+                "exact_stress": { "type": "boolean", "description": "Not in OpenAI's API, as tts.generate's" },
+            },
+        } } } },
+        "responses": speech_responses,
+    } });
+    let transcriptions_path = json!({ "post": {
+        "tags": ["OpenAI-compatible"], "operationId": "transcriptions", "summary": "Transcribe speech",
+        "description": "Runs redub.transcribe on the uploaded file (Whisper turbo; Omnilingual ASR for the languages Whisper writes down badly, when installed and language names one) and deletes the file. Queues with /v1/audio/speech; a client that leaves cancels its job. The file is limited as /files uploads are.",
+        "requestBody": { "required": true, "content": { "multipart/form-data": { "schema": {
+            "type": "object",
+            "required": ["file"],
+            "properties": {
+                "file": { "type": "string", "format": "binary", "description": "Audio or video" },
+                "model": { "type": "string", "description": "Ignored", "examples": ["whisper-1"] },
+                "language": { "type": "string", "description": "ISO 639-1 code of the speech; detected when left out" },
+                "response_format": { "type": "string", "enum": ["json", "text", "srt", "vtt", "verbose_json"], "default": "json" },
+            },
+        } } } },
+        "responses": transcription_responses,
+    } });
     json!({
         "openapi": "3.1.0",
         "info": {
@@ -447,24 +509,8 @@ pub fn spec() -> Value {
                 "tags": ["OpenAI-compatible"], "operationId": "voices", "summary": "List voices",
                 "responses": voices_responses,
             } },
-            "/v1/audio/speech": { "post": {
-                "tags": ["OpenAI-compatible"], "operationId": "speech", "summary": "Speak text",
-                "description": "Runs tts.generate and returns the audio. Requests queue one at a time; a client that leaves cancels its job.",
-                "requestBody": { "required": true, "content": { "application/json": { "schema": {
-                    "type": "object",
-                    "required": ["input", "voice"],
-                    "properties": {
-                        "model": { "type": "string", "description": "Ignored", "examples": ["mimvox"] },
-                        "input": { "type": "string", "maxLength": 4096 },
-                        "voice": { "type": "string", "description": "A voice id or name (case-insensitive)" },
-                        "response_format": { "type": "string", "enum": ["mp3", "wav", "flac", "opus", "aac", "pcm"], "default": "mp3",
-                            "description": "opus is Ogg; aac is raw ADTS and needs ffmpeg; pcm is 16-bit LE mono at 24 kHz" },
-                        "speed": { "type": "number", "description": "Clamped to 0.8-1.3 by the engine", "default": 1 },
-                        "language": { "type": "string", "description": "Not in OpenAI's API: the language of input; the voice's own by default" },
-                    },
-                } } } },
-                "responses": speech_responses,
-            } },
+            "/v1/audio/speech": speech_path,
+            "/v1/audio/transcriptions": transcriptions_path,
             "/openapi.json": { "get": {
                 "tags": ["Docs"], "operationId": "openapi", "summary": "This description", "security": [],
                 "responses": { "200": { "description": "OpenAPI 3.1", "content": { "application/json": {} } } },

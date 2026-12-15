@@ -108,6 +108,7 @@ pub fn router(hub: Hub, cfg: ApiConfig, stop: CancellationToken) -> Router {
         .route("/v1/models", get(openai::models))
         .route("/v1/audio/voices", get(openai::voices))
         .route("/v1/audio/speech", post(openai::speech).layer(DefaultBodyLimit::max(SPEECH_BODY_LIMIT)))
+        .route("/v1/audio/transcriptions", post(openai::transcriptions).layer(DefaultBodyLimit::disable()))
         .route("/openapi.json", get(docs::openapi))
         .route("/docs", get(docs::page))
         .route("/docs/scalar.js", get(docs::scalar_js))

@@ -126,6 +126,14 @@
             "type": "string",
             "description": "Language code of the text"
           },
+          "model": {
+            "type": "string",
+            "description": "The model that will read the book, as for book.start: the language must be one it speaks"
+          },
+          "exact_stress": {
+            "type": "boolean",
+            "description": "As for book.start: Ukrainian with HolosTTS when installed"
+          },
           "cast": {
             "type": "string",
             "enum": [
@@ -270,6 +278,14 @@
           },
           "language": {
             "type": "string"
+          },
+          "model": {
+            "type": "string",
+            "description": "The model that will read the book, as for book.start: the language must be one it speaks"
+          },
+          "exact_stress": {
+            "type": "boolean",
+            "description": "As for book.start: Ukrainian with HolosTTS when installed"
           },
           "cast": {
             "type": "string",
@@ -3987,7 +4003,7 @@
               null
             ],
             "default": "auto",
-            "description": "Remove background music: true (every file), false (never) or \"auto\" (null too): video files with an SNR under 35 dB, only on CUDA with no training holding the GPU"
+            "description": "Remove background music: true (every file), false (never) or \"auto\" (null too): video files with an SNR under 35 dB, only with a graphics card of its own (CUDA, ROCm or XPU; not Apple silicon) that no training holds"
           },
           "language": {
             "type": [
@@ -7114,7 +7130,7 @@
         "properties": {
           "model": {
             "type": "string",
-            "description": "Model that makes the voice; absent or auto: the first installed that speaks the language (OmniVoice before VoxCPM2)",
+            "description": "Model that makes the voice; absent or auto: the installed one that makes voices in the language best, by our measurements",
             "enum": [
               "auto",
               "omnivoice",
@@ -7911,7 +7927,7 @@
               null
             ],
             "default": "auto",
-            "description": "Remove background music: true (every file), false (never) or \"auto\" (null too): video files with an SNR under 35 dB, only on CUDA with no training holding the GPU"
+            "description": "Remove background music: true (every file), false (never) or \"auto\" (null too): video files with an SNR under 35 dB, only with a graphics card of its own (CUDA, ROCm or XPU; not Apple silicon) that no training holds"
           }
         },
         "required": [

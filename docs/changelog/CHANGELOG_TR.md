@@ -33,6 +33,12 @@
   Khmerce, Laoca, İbranice, Bengalce, Malayalam dili ve 12 dili daha doğru yazıya döker: sesin kopyalandığı ses
   örneğindeki sözler ve **Düzenleme**'deki dökümler. Uygulama, böyle bir dil seçildiğinde bunu önerir; modül **Ayarlar**
   > **Modüller**'de de var.
+* **API ve yapay zekâ asistanları daha fazlasını yapabiliyor:** MCP araçları uygulamanın konuşma seçeneklerini (kalite,
+  ifade gücü, ses benzerliği, anadil Amerikan aksanı, kesin Ukraynaca vurgu) ve `dub_video` içinde model ile çevirmeni
+  alıyor; `dub_video` artık ses dosyalarını da seslendiriyor. Yeni araçlar bir sese her dil için örnek veriyor
+  (`voice_sample`) ve bir kitaba bölüm ekliyor, bölümleri yeniden okuyor ya da ayarlarını değiştiriyor (`manage_book`);
+  `voice_recordings` bir kayıttan gürültüyü siliyor. OpenAI uyumlu API yalnızca kurulu modelleri listeliyor, aynı
+  seçenekleri alıyor ve `/v1/audio/transcriptions` ile konuşmayı yazıya döküyor.
 * **Chatterbox cümleleri tamamlıyor:** Çince, Japonca ve Korece uzun cümleler yarıda kesiliyordu.
 * **Anadil aksanı artık kaydınızdan daha yüksek değil:** 6 dB'ye kadar daha yüksek çıkıyordu ve en yüksek sesler
   kırpılıyordu.

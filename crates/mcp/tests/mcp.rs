@@ -18,7 +18,7 @@ use tokio::sync::mpsc;
 use tokio_util::sync::CancellationToken;
 
 const WAIT: Duration = Duration::from_secs(30);
-const TOOLS: [&str; 32] = [
+const TOOLS: [&str; 34] = [
     "engine_call",
     "list_voices",
     "list_models",
@@ -33,6 +33,7 @@ const TOOLS: [&str; 32] = [
     "book_status",
     "pause_book",
     "resume_book",
+    "manage_book",
     "job_status",
     "wait_job",
     "export_video",
@@ -42,6 +43,7 @@ const TOOLS: [&str; 32] = [
     "create_voice",
     "manage_voice",
     "voice_recordings",
+    "voice_sample",
     "train_voice",
     "transcribe",
     "respeak",
@@ -383,6 +385,71 @@ async fn tools_files_and_resources() {
     mcp.ok("download_file", json!({ "path": remote, "dest": saved, "overwrite": true })).await;
     let res = mcp.err("download_file", json!({ "path": api.data.join("secret.txt"), "dest": down })).await;
     assert_eq!(res["structuredContent"]["error"]["http_status"], 403);
+}
+
+#[tokio::test]
+async fn speaking_options_samples_and_books() {
+    let api = api(None).await;
+    let home = tempfile::tempdir().unwrap();
+    let mut mcp = Mcp::start(&api.url, home.path(), &[], &[]).await;
+
+    let args = json!({ "text": "Hi.", "quality": "fast", "accent": "native-us", "native_voice": "female",
+                       "voice_match": 0.4, "expressiveness": 1.1, "exact_stress": false, "include_audio": false });
+    mcp.ok("speak", args).await;
+    let sent_tts = sent(&api.data, "tts.generate");
+    assert_eq!((&sent_tts["quality"], &sent_tts["accent"]), (&json!("fast"), &json!("native-us")));
+    assert_eq!((&sent_tts["native_voice"], &sent_tts["voice_match"]), (&json!("female"), &json!(0.4)));
+    assert_eq!((&sent_tts["expressiveness"], &sent_tts["exact_stress"]), (&json!(1.1), &json!(false)));
+
+    let talk = api.data.join("outputs").join("talk.wav");
+    write_wav(&talk, 2.0);
+    let args = json!({ "path": talk, "target_language": "de", "translator": "hy-mt3-1.8b", "model": "zonos",
+                       "keep_background": true, "timing": "natural", "quality": "fast", "format": "mp3" });
+    mcp.ok("dub_video", args).await;
+    let dub = sent(&api.data, "redub.dub");
+    assert_eq!(
+        (&dub["output"], &dub["translator"], &dub["model"]),
+        (&json!("audio"), &json!("hy-mt3-1.8b"), &json!("zonos"))
+    );
+    assert_eq!((&dub["keep_background"], &dub["timing"]), (&json!(true), &json!("natural")));
+    assert_eq!((&dub["quality"], &dub["output_format"]), (&json!("fast"), &json!("mp3")));
+
+    let args = json!({ "path": talk, "translate_to": "uk", "translator": "hy-mt3-7b", "accent": "own" });
+    mcp.ok("respeak", args).await;
+    assert_eq!(sent(&api.data, "redub.transcribe")["translator"], "hy-mt3-7b");
+    assert_eq!(sent(&api.data, "redub.render")["accent"], "own");
+
+    let added = mcp
+        .ok("voice_sample", json!({ "voice": "fake voice", "action": "add", "paths": [talk], "language": "de" }))
+        .await;
+    assert_eq!(added["voice_id"], "fake-voice", "{added}");
+    assert_eq!(sent(&api.data, "voices.reference_from_media")["language"], "de");
+    let listed = mcp.ok("voice_sample", json!({ "voice": "fake voice" })).await;
+    assert_eq!(listed["references"], json!(["de"]));
+    let removed = mcp.ok("voice_sample", json!({ "voice": "fake voice", "action": "remove", "language": "de" })).await;
+    assert_eq!(removed["references"], json!([]));
+    let res = mcp.err("voice_sample", json!({ "voice": "fake voice", "action": "remove" })).await;
+    assert_eq!(res["structuredContent"]["error"]["code"], "bad_request");
+
+    mcp.ok("voice_recordings", json!({ "voice": "fake voice", "action": "clean", "part": 2 })).await;
+    let clean = sent(&api.data, "dataset.clean");
+    assert_eq!((&clean["part_index"], &clean["clean"]), (&json!(2), &json!(true)));
+
+    let chapters = json!([{ "title": "One", "text": "First." }]);
+    let started =
+        mcp.ok("start_book", json!({ "chapters": chapters, "accent": "native-us", "exact_stress": false })).await;
+    let book = started["id"].as_str().unwrap().to_string();
+    let start = sent(&api.data, "book.start");
+    assert_eq!((&start["accent"], &start["exact_stress"]), (&json!("native-us"), &json!(false)));
+    let more = json!([{ "title": "Two", "text": "Second." }]);
+    mcp.ok("manage_book", json!({ "id": book, "action": "add_chapters", "chapters": more, "m4b": true })).await;
+    let add = sent(&api.data, "book.add");
+    assert_eq!((&add["chapters"][0]["title"], &add["m4b"]), (&json!("Two"), &json!(true)));
+    mcp.ok("manage_book", json!({ "id": book, "action": "reread", "chapter_indexes": [0], "women_voice": "" })).await;
+    let reread = sent(&api.data, "book.reread");
+    assert_eq!((&reread["chapters"], &reread["voices"]), (&json!([0]), &json!({ "women": null })));
+    let deleted = mcp.ok("manage_book", json!({ "id": book, "action": "delete" })).await;
+    assert_eq!(deleted["done"], "book.delete");
 }
 
 #[tokio::test]

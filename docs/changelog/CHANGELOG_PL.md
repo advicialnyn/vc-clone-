@@ -33,6 +33,12 @@
   gruziński, birmański, khmerski, laotański, hebrajski, bengalski, malajalam i 12 innych języków, w których Whisper się
   myli: słowa w próbce głosu, z której głos jest kopiowany, i transkrypcje w **Montażu**. Aplikacja proponuje go tam,
   gdzie wybrano taki język, i jest w **Ustawienia** > **Moduły**.
+* **API i asystenci AI mogą więcej:** narzędzia MCP przyjmują opcje mówienia z aplikacji (jakość, ekspresja, wierność
+  głosu, rodzimy akcent amerykański, dokładny akcent ukraiński) oraz model i tłumacz w `dub_video`, które teraz
+  dubbinguje też pliki audio. Nowe narzędzia dają głosowi próbkę dla każdego języka (`voice_sample`) oraz dodają
+  rozdziały do książki, czytają je ponownie lub zmieniają jej ustawienia (`manage_book`); `voice_recordings` usuwa szum
+  z nagrania. API zgodne z OpenAI pokazuje tylko zainstalowane modele, przyjmuje te same opcje i zapisuje mowę przez
+  `/v1/audio/transcriptions`.
 * **Chatterbox kończy zdania:** ucinał dłuższe zdania po chińsku, japońsku i koreańsku.
 * **Rodzimy akcent nie jest już głośniejszy niż Twoje nagranie:** był głośniejszy nawet o 6 dB, a najgłośniejsze dźwięki
   były obcinane.

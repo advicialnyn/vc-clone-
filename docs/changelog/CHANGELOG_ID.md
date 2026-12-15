@@ -34,6 +34,12 @@
   Georgia, Burma, Khmer, Laos, Ibrani, Bengali, Malayalam, dan 12 bahasa lain yang sering salah di Whisper: kata-kata
   dalam sampel suara, yang menjadi dasar salinan suara, dan transkrip di **Sunting**. Aplikasi menawarkannya saat bahasa
   seperti itu dipilih, dan modul ini ada di **Pengaturan** > **Modul**.
+* **API dan asisten AI bisa lebih banyak:** alat MCP menerima opsi bicara aplikasi (kualitas, ekspresi, kemiripan suara,
+  aksen Amerika asli, tekanan kata bahasa Ukraina yang tepat) serta model dan penerjemah di `dub_video`, yang kini juga
+  mengisi suara file audio. Alat baru memberi suara sampel per bahasa (`voice_sample`) dan menambah bab ke buku,
+  membacanya ulang, atau mengubah pengaturannya (`manage_book`); `voice_recordings` menghapus derau dari rekaman. API
+  yang kompatibel dengan OpenAI hanya menampilkan model yang terpasang, menerima opsi yang sama, dan menuliskan ucapan
+  di `/v1/audio/transcriptions`.
 * **Chatterbox menyelesaikan kalimatnya:** sebelumnya kalimat panjang dalam bahasa Mandarin, Jepang, dan Korea
   terpotong.
 * **Aksen asli tidak lagi lebih keras dari rekaman Anda:** sebelumnya bisa 6 dB lebih keras, dan bunyi paling

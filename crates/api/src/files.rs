@@ -140,6 +140,18 @@ pub struct UploadQuery {
     name: Option<String>,
 }
 
+pub(crate) fn too_large(max: u64) -> ApiError {
+    ApiError::new(StatusCode::PAYLOAD_TOO_LARGE, "too_large", format!("uploads are limited to {max} bytes"))
+}
+
+/// A new file's path in the uploads folder, named after `name`.
+pub(crate) fn new_upload(data_dir: &FullPath, name: &str) -> Result<FullPath, ApiError> {
+    let dir = uploads_dir(data_dir);
+    dir.create_dir_all().map_err(ApiError::internal)?;
+    dir.child(format!("{}-{}", uuid::Uuid::new_v4(), safe_name(name)))
+        .map_err(|refused| ApiError::bad_request(refused.to_string()))
+}
+
 pub async fn upload(
     State(st): State<AppState>,
     Query(q): Query<UploadQuery>,
@@ -147,18 +159,13 @@ pub async fn upload(
     body: Body,
 ) -> Result<Json<Value>, ApiError> {
     let max = st.cfg.max_upload_bytes;
-    let too_large =
-        || ApiError::new(StatusCode::PAYLOAD_TOO_LARGE, "too_large", format!("uploads are limited to {max} bytes"));
+    let too_large = || too_large(max);
     let declared =
         headers.get(header::CONTENT_LENGTH).and_then(|v| v.to_str().ok()).and_then(|v| v.parse::<u64>().ok());
     if declared.is_some_and(|n| n > max) {
         return Err(too_large());
     }
-    let dir = uploads_dir(&st.cfg.data_dir);
-    dir.create_dir_all().map_err(ApiError::internal)?;
-    let path = dir
-        .child(format!("{}-{}", uuid::Uuid::new_v4(), safe_name(q.name.as_deref().unwrap_or(""))))
-        .map_err(|refused| ApiError::bad_request(refused.to_string()))?;
+    let path = new_upload(&st.cfg.data_dir, q.name.as_deref().unwrap_or(""))?;
     let mut file = tokio::fs::File::from_std(path.create().map_err(ApiError::internal)?);
 
     let mut size = 0u64;

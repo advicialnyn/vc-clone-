@@ -676,6 +676,25 @@ def handle(data_dir, req):
             result = {"summary": summary_of(voice)}
         elif method == "dataset.summary":
             result = summary_of(voice_of(params, "voice_id"))
+        elif method == "dataset.clean":
+            recorded(data_dir, method, params)
+            voice_of(params, "voice_id")
+            result = {"part": {"index": int(params["part_index"]), "clean": bool(params["clean"])}}
+        elif method == "voices.reference_from_media":
+            recorded(data_dir, method, params)
+            voice = voice_of(params)
+            lang = params.get("language")
+            if lang:
+                voice["references"] = sorted({*voice.get("references", []), lang})
+            result = later(
+                "voices.media", "pool", lambda: ("voices.media.done", {"language": lang, "duration_s": 10.0})
+            )
+        elif method == "voices.remove_reference":
+            voice = voice_of(params)
+            if params["language"] not in voice.get("references", []):
+                raise KeyError(params["language"])
+            voice["references"].remove(params["language"])
+            result = {"references": voice["references"]}
         elif method in ("train.start", "train.resume"):
             recorded(data_dir, method, params)
             result = train_start(params, method == "train.resume")
@@ -712,6 +731,7 @@ def handle(data_dir, req):
                 "parts": [],
             }
         elif method == "tts.generate":
+            recorded(data_dir, method, params)
             if not any(v["id"] == params.get("voice_id") for v in VOICES):
                 raise KeyError("voice")
             job = next_job()
@@ -788,6 +808,7 @@ def handle(data_dir, req):
             result = {"cancelled": CASTING[0] is not None}
             CANCELLED.add(CASTING[0])
         elif method == "book.start":
+            recorded(data_dir, method, params)
             ids = [params.get("voice_id"), *(params.get("voices") or {}).values()]
             if not all(any(v["id"] == i for v in VOICES) for i in ids):
                 raise KeyError("voice")
@@ -816,6 +837,12 @@ def handle(data_dir, req):
                     for i, c in enumerate(book["chapters"])
                 ],
             }
+        elif method in ("book.add", "book.reread", "book.settings", "book.cancel", "book.delete"):
+            recorded(data_dir, method, params)
+            book = BOOKS[params["id"]]
+            if method == "book.delete":
+                BOOKS.pop(book["id"])
+            result = book_summary(book) if method in ("book.add", "book.reread") else {}
         elif method == "book.list":
             result = {"books": [book_summary(b) for b in BOOKS.values()]}
         elif method == "shutdown":

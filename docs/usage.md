@@ -287,7 +287,7 @@ for each other (a second generation while one runs is refused as busy).
 ![Settings with the API turned on](screenshots/usage-settings-api.png)
 
 - **Turn on API**: the first time, a short notice asks you to confirm: clone only your own voice or one whose owner
-  gave you permission, the speech model's weights are for non-commercial use only (CC BY-NC 4.0), and anyone who can
+  gave you permission, the OmniVoice weights are for non-commercial use only (CC BY-NC 4.0), and anyone who can
   reach the address can use your voices and read and write files through the API.
 - **Address**: **This computer only (127.0.0.1)** or **Local network** (every network interface), and the **Port**
   (8765 by default; press Enter or **Apply**). When it runs, the section says *Listening on http://…*; a port another
@@ -303,7 +303,7 @@ for each other (a second generation while one runs is refused as busy).
   needed). It works offline; `/openapi.json` is the same description for other tools.
 
 Changes apply at once: the API restarts on the new address without restarting the engine. Use it as an
-OpenAI-compatible speech server with the base URL `http://127.0.0.1:8765/v1` and the token as the API key
+OpenAI-compatible speech and transcription server with the base URL `http://127.0.0.1:8765/v1` and the token as the API key
 (`Authorization: Bearer <token>`); all endpoints are in
 [the engine protocol](protocol/09-http-api.md). If `mimvox-server` already runs on the same data
 folder, the app's engine cannot start and the API cannot either: stop the server, then press **Retry**.
@@ -318,8 +318,11 @@ curl http://127.0.0.1:8765/rpc -H "Content-Type: application/json" -d '{"method"
 ```
 
 With a token, add `-H "Authorization: Bearer <token>"`. `voice` is a voice's name or id, and `response_format` one of
-`mp3` (the default), `wav`, `flac`, `opus`, `aac` and `pcm` (24 kHz, as OpenAI's). The interactive reference at
-`/docs` lists every engine method with an example.
+`mp3` (the default), `wav`, `flac`, `opus`, `aac` and `pcm` (24 kHz, as OpenAI's). `model` is `mimvox` (the best
+installed model for the language) or one of the installed models that `/v1/models` lists; `quality`, `accent`,
+`voice_match`, `expressiveness` and `exact_stress` work as in the app. `/v1/audio/transcriptions` writes down the
+speech of a file (`-F file=@talk.mp3 -F language=de`, as OpenAI's, with `response_format` `json`, `text`, `srt`,
+`vtt` or `verbose_json`). The interactive reference at `/docs` lists every engine method with an example.
 
 ### Without the window: `mimvox-server`
 
@@ -468,13 +471,14 @@ The tools:
 | --- | --- |
 | `list_voices`, `list_models`, `speak` | your voices; the installed models with their languages and speech marks; text in a voice, saved in your results and handed back to the assistant as audio |
 | `create_voice` | a new voice from recordings you already have (audio or video files), as Voice > Record makes it, or from a voice bundle |
-| `voice_recordings` | a voice's recordings: list them, add more files, remove one |
+| `voice_recordings` | a voice's recordings: list them, add more files, remove one, take the noise out of one |
+| `voice_sample` | a voice's sample per language, so speech in that language keeps its native accent |
 | `manage_voice` | rename a voice, delete it, or export it as a voice bundle |
 | `train_voice` | train a voice (start, pause, resume, cancel, status) for a closer likeness |
 | `design_voice`, `list_design_takes`, `keep_design_take`, `delete_design_take` | a new voice from a description, as the Design tab makes it |
-| `import_text`, `find_speakers`, `start_book`, `book_status`, `pause_book`, `resume_book` | a document read as an audiobook, in one voice or with the men and women in their own voices |
+| `import_text`, `find_speakers`, `start_book`, `book_status`, `pause_book`, `resume_book`, `manage_book` | a document read as an audiobook, in one voice or with the men and women in their own voices; chapters added or read again, its settings changed |
 | `transcribe` | the speech of a file as timed lines, optionally translated |
-| `respeak`, `convert_voice`, `dub_video`, `subtitle_video` | Edit's Re-speak, Convert voice, Translate & dub (the video as the result) and Subtitle video (photos over the sound, optionally fading), each in one call |
+| `respeak`, `convert_voice`, `dub_video`, `subtitle_video` | Edit's Re-speak, Convert voice, Translate & dub and Subtitle video (photos over the sound, optionally fading), each in one call |
 | `export_subtitles` | timed lines (given, or a file transcribed first) saved as an SRT, WebVTT or SBV subtitle file, to upload to YouTube or open in a player |
 | `export_video` | a video of a result, or of book chapters joined into one episode with a picture and subtitles per chapter; it answers where each chapter starts, for chapter marks |
 | `list_results`, `export_audio`, `delete_result` | your saved results: list them, save one in another format, delete one |

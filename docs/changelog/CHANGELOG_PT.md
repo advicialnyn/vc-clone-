@@ -32,6 +32,12 @@
   birmanês, khmer, laosiano, hebraico, bengali, malaiala e outros 12 idiomas em que o Whisper erra: as palavras da
   amostra de uma voz, da qual a voz é copiada, e as transcrições do **Editar**. O app o oferece onde um desses idiomas é
   escolhido, e ele está em **Configurações** > **Módulos**.
+* **A API e os assistentes de IA fazem mais:** as ferramentas MCP aceitam as opções de fala do app (qualidade,
+  expressividade, fidelidade da voz, sotaque americano nativo, acento tônico exato do ucraniano) e o modelo e o tradutor
+  em `dub_video`, que agora também dubla arquivos de áudio. Novas ferramentas dão a uma voz uma amostra por idioma
+  (`voice_sample`) e adicionam capítulos a um livro, os leem de novo ou mudam suas configurações (`manage_book`);
+  `voice_recordings` tira o ruído de uma gravação. A API compatível com a OpenAI lista só os modelos instalados, aceita
+  as mesmas opções e transcreve fala em `/v1/audio/transcriptions`.
 * **O Chatterbox termina as frases:** ele cortava frases longas em chinês, japonês e coreano.
 * **O sotaque nativo não fica mais alto que a sua gravação:** ele saía até 6 dB mais alto, e os sons mais fortes eram
   cortados.
