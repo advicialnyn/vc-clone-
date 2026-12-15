@@ -1,6 +1,6 @@
 # Değişiklik günlüğü
 
-## Unreleased
+## 0.12.1
 
 * **Model kurulumu artık donmuş gibi görünmüyor:** 0.12.0'da indirme sürerken ilerleme 1,3 GB'de duruyordu. Kurulum
   artık indirmeden önce gerçek boyutu sunuculara soruyor ve uygulama hangi modelin kurulduğunu gösteriyor. **İptal**

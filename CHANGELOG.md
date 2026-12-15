@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.12.1
 
 * **Installing a model no longer looks frozen:** in 0.12.0 the progress stopped at 1.3 GB while the download went on.
   Setup now asks the servers for the real size before it downloads, and the app shows which model it installs. After

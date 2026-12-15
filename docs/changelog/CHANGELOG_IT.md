@@ -1,6 +1,6 @@
 # Registro delle modifiche
 
-## Unreleased
+## 0.12.1
 
 * **L'installazione di un modello non sembra più bloccata:** nella 0.12.0 l'avanzamento si fermava a 1,3 GB mentre il
   download continuava. Ora l'installazione chiede ai server la dimensione reale prima di scaricare, e l'app mostra quale

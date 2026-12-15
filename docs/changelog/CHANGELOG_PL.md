@@ -1,6 +1,6 @@
 # Lista zmian
 
-## Unreleased
+## 0.12.1
 
 * **Instalacja modelu nie wygląda już na zawieszoną:** w 0.12.0 postęp zatrzymywał się na 1,3 GB, choć pobieranie
   trwało. Teraz instalator przed pobraniem pyta serwery o rzeczywisty rozmiar, a aplikacja pokazuje, który model

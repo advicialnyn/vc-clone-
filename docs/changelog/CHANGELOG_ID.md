@@ -1,6 +1,6 @@
 # Catatan perubahan
 
-## Unreleased
+## 0.12.1
 
 * **Pemasangan model tidak lagi tampak macet:** di 0.12.0 progres berhenti di 1,3 GB padahal unduhan masih berjalan.
   Kini penyiapan menanyakan ukuran sebenarnya ke server sebelum mengunduh, dan aplikasi menampilkan model mana yang

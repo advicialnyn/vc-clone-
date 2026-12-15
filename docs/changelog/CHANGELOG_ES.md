@@ -1,6 +1,6 @@
 # Registro de cambios
 
-## Unreleased
+## 0.12.1
 
 * **La instalación de un modelo ya no parece bloqueada:** en 0.12.0 el progreso se detenía en 1,3 GB mientras la
   descarga continuaba. Ahora la instalación pregunta a los servidores el tamaño real antes de descargar, y la aplicación

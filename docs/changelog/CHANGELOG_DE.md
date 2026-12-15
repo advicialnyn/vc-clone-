@@ -1,6 +1,6 @@
 # Änderungsprotokoll
 
-## Unreleased
+## 0.12.1
 
 * **Die Installation eines Modells wirkt nicht mehr eingefroren:** In 0.12.0 blieb der Fortschritt bei 1,3 GB stehen,
   während der Download weiterlief. Jetzt fragt die Einrichtung vor dem Download die Server nach der tatsächlichen Größe,

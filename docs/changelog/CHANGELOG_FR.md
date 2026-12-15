@@ -1,6 +1,6 @@
 # Journal des modifications
 
-## Unreleased
+## 0.12.1
 
 * **L'installation d'un modèle ne semble plus bloquée :** dans la version 0.12.0, la progression s'arrêtait à 1,3 Go
   alors que le téléchargement continuait. L'installation demande maintenant la taille réelle aux serveurs avant de
