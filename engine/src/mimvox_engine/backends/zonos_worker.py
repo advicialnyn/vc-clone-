@@ -19,7 +19,8 @@ args = common.parse_args()
 
 CODES = {"en": "en_us", "fr": "fr_fr", "pt": "pt_br", "zh": "cmn"}
 FRAMES_PER_S = 15
-# The rows of zonos_styles.npy: Zyphra's published directions, each at the strength its own studio uses.
+# The rows of zonos_styles.npy: Zyphra's published directions at the strength its own studio uses, but shout three times
+# as strong (it hardly raised the voice) and sad without the published shout: a stronger sad ends in silence.
 STYLES = ("whisper", "shout", "sad", "happy", "angry")
 _voice = {"key": None, "embedding": None}
 _state = {"decoder": None, "styles": None}
@@ -51,21 +52,33 @@ def _embedding(model, wav, key):
     return _voice["embedding"]
 
 
-def _until_pause(x, sr, text):
-    """``x`` up to the first pause after all of ``text`` had time to be said."""
+def _loud(x, sr):
+    """Which 10 ms steps of ``x`` hold speech."""
     import numpy as np
 
     step = sr // 100
-    whole = len(x) // step * step
-    if not whole:
-        return x
-    loud = np.sqrt((x[:whole].reshape(-1, step) ** 2).mean(axis=1))
-    need, spoken, quiet = 5 * sum(map(str.isalnum, text)), 0, 0
-    for i, on in enumerate(loud > 0.06 * loud.max()):
+    level = np.sqrt((x[: len(x) // step * step].reshape(-1, step) ** 2).mean(axis=1))
+    return level > max(0.003, 0.06 * level.max(initial=0))
+
+
+def _letters(text):
+    return sum(map(str.isalnum, text))
+
+
+def _until_pause(x, sr, text):
+    """``x`` up to the first pause after all of ``text`` had time to be said."""
+    need, spoken, quiet = 5 * _letters(text), 0, 0
+    for i, on in enumerate(_loud(x, sr)):
         spoken, quiet = spoken + on, 0 if on else quiet + 1
         if quiet >= 12 and spoken >= need:
-            return x[: (i - 4) * step]
+            return x[: (i - 4) * (sr // 100)]
     return x
+
+
+def _pace(text, lang):
+    """The UTF-8 bytes per second of ``text`` said calmly. Below 6.5 the model has a single step, and babbles there."""
+    seconds = 0.45 + len(text) * (0.15 if lang in ("ja", "ko", "zh") else 0.06)
+    return max(7.0, len(text.encode()) / seconds)
 
 
 def speak(model, text, lang, prompt, req):
@@ -75,21 +88,30 @@ def speak(model, text, lang, prompt, req):
     if req.get("style") in STYLES:
         direction.copy_(_state["styles"][STYLES.index(req["style"])])
 
-    def take():
-        return model.generate(
-            text,
-            language=CODES.get(lang, lang),
-            speaker_embedding=_embedding(model, prompt["wav"], key),
-            temperature=max(0.4, min(1.1, 0.75 * float(req.get("expressiveness") or 0.8) / 0.8)),
-            max_new_frames=int(FRAMES_PER_S * (2.5 + 0.2 * len(text))),
-            text_normalization=False,
-        ).waveform.numpy()
-
+    short = common.is_short(text, lang, words=5)
     sr = model.config.sampling_rate
-    if not common.is_short(text, lang, words=5):
+
+    def take():
+        # About one take in fourteen from some clips is silence or stops after a few words.
+        for _ in range(6):
+            x = model.generate(
+                text,
+                language=CODES.get(lang, lang),
+                speaker_embedding=_embedding(model, prompt["wav"], key),
+                condition_values={"speaking_rate": _pace(text, lang)} if short else None,
+                temperature=max(0.4, min(1.1, 0.75 * float(req.get("expressiveness") or 0.8) / 0.8)),
+                max_new_frames=int(FRAMES_PER_S * (2.5 + 0.2 * len(text))),
+                text_normalization=False,
+            ).waveform.numpy()
+            if _loud(x, sr).sum() >= 2.5 * _letters(text):
+                break
+            direction.mul_(0.7)  # a style, sad above all, makes silence likelier on a line of a few words
+        return x
+
+    if not short:
         return take(), sr
-    # The model learned from sentences: after a few words it may pause, then repeat them or babble. From the shipped
-    # American clips Whisper heard 65 % of such takes right, and 94 % of the middle ones of three cut at that pause.
+    # The model learned from sentences: after a few words it may pause, then repeat them or babble. The pace stops most
+    # of that (77 % of such takes were right, 50 % without it), and the middle of three cut at the pause the rest.
     return sorted((_until_pause(take(), sr, text) for _ in range(3)), key=len)[1], sr
 
 

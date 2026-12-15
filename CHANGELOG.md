@@ -15,6 +15,9 @@
   mode recommends training and has a button for it.
 * **API settings are fully translated:** the button next to the port (**Apply**) and the messages about why the API
   cannot start stayed in English in every language.
+* **ZONOS3-Mini skips nothing and really shouts:** with some voices it now and then gave silence instead of a sentence,
+  and a line of one or two words often ended in babble. `[shout]` hardly raised the voice and is now much stronger;
+  `[sad]` sounds lower and flatter.
 
 ## 0.12.1
 

@@ -15,6 +15,9 @@
   modo recomienda entrenar y tiene un botón para ello.
 * **Los ajustes de la API están traducidos por completo:** el botón junto al puerto (**Aplicar**) y los mensajes sobre
   por qué la API no puede iniciarse seguían en inglés en todos los idiomas.
+* **ZONOS3-Mini no se salta nada y grita de verdad:** con algunas voces a veces daba silencio en lugar de una frase, y
+  una línea de una o dos palabras a menudo terminaba en balbuceos. `[shout]` apenas alzaba la voz y ahora es mucho más
+  fuerte; `[sad]` suena más grave y monótono.
 
 ## 0.12.1
 

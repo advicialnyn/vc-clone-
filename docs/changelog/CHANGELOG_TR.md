@@ -15,6 +15,9 @@
   eğitimi önerir ve bunun için bir düğme gösterir.
 * **API ayarları tamamen çevrildi:** bağlantı noktasının yanındaki düğme (**Uygula**) ve API'nin neden başlatılamadığını
   anlatan iletiler her dilde İngilizce kalıyordu.
+* **ZONOS3-Mini hiçbir şeyi atlamıyor ve gerçekten bağırıyor:** bazı seslerde ara sıra cümle yerine sessizlik çıkıyor,
+  bir iki kelimelik bir satır da çoğu zaman anlamsız seslerle bitiyordu. `[shout]` sesi neredeyse hiç yükseltmiyordu,
+  artık çok daha güçlü; `[sad]` daha kalın ve daha düz duyuluyor.
 
 ## 0.12.1
 

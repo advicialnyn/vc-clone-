@@ -15,6 +15,9 @@
   quindi la modalità consiglia l'addestramento e ha un pulsante per farlo.
 * **Le impostazioni dell'API sono tradotte del tutto:** il pulsante accanto alla porta (**Applica**) e i messaggi sul
   perché l'API non può avviarsi restavano in inglese in tutte le lingue.
+* **ZONOS3-Mini non salta nulla e grida davvero:** con alcune voci a volte dava silenzio al posto di una frase, e una
+  battuta di una o due parole finiva spesso in un farfuglio. `[shout]` alzava appena la voce e ora è molto più forte;
+  `[sad]` suona più grave e piatto.
 
 ## 0.12.1
 
