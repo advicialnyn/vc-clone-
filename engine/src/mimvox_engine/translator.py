@@ -218,7 +218,7 @@ async def _start(data_root: str | Path, want: str | None, gpu: bool) -> tuple[Se
     """The best installed model the graphics card has room for, else the smallest one on the processor."""
     have = installed(data_root)
     if not have:
-        raise EngineError("not_ready", t("redub.translation_missing", scripts="setup.sh / setup.cmd"))
+        raise EngineError("not_ready", t("redub.translation_missing"))
     if want in have:
         have.remove(want)
         have.insert(0, want)

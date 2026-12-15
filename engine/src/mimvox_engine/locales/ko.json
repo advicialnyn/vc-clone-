@@ -187,7 +187,7 @@
   "redub.trained_voice_still_loading": "학습된 목소리를 아직 불러오는 중입니다. 잠시 후 다시 시도하십시오.",
   "redub.translation_from_unsupported": "{language}에서의 번역은 지원되지 않습니다.",
   "redub.translation_incomplete": "번역이 불완전하게 돌아왔습니다. 다시 시도하십시오.",
-  "redub.translation_missing": "번역 모델이 설치되어 있지 않습니다. 설치 프로그램({scripts})을 실행해 다운로드하십시오.",
+  "redub.translation_missing": "번역이 설치되어 있지 않습니다. '설정 > 모듈'에서 설치하십시오.",
   "redub.translation_to_unsupported": "{language}(으)로의 번역은 지원되지 않습니다.",
   "redub.video_not_written": "동영상을 쓰지 못했습니다.",
   "redub.whisper_missing": "음성 인식이 없습니다. Mimvox를 다시 설치해 추가하십시오.",

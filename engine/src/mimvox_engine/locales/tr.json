@@ -189,7 +189,7 @@
   "redub.trained_voice_still_loading": "Eğitilmiş ses hâlâ yükleniyor. Birazdan tekrar deneyin.",
   "redub.translation_from_unsupported": "Kaynak dil {language} için çeviri desteklenmiyor.",
   "redub.translation_incomplete": "Çeviri eksik geldi. Tekrar deneyin.",
-  "redub.translation_missing": "Çeviri modeli yüklü değil. İndirmek için kurulumu ({scripts}) çalıştırın.",
+  "redub.translation_missing": "Çeviri yüklü değil. Ayarlar > Modüller bölümünden yükleyin.",
   "redub.translation_to_unsupported": "Hedef dil {language} için çeviri desteklenmiyor.",
   "redub.video_not_written": "Video yazılamadı.",
   "redub.whisper_missing": "Konuşma tanıma eksik. Eklemek için Mimvox'u yeniden yükleyin.",

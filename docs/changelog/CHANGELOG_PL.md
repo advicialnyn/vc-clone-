@@ -19,6 +19,8 @@
   kwestia z jednego lub dwóch słów często kończyła się bełkotem. Każdy znacznik stylu brzmi teraz inaczej: `[whisper]`
   to prawdziwy szept, `[sad]` jest niższy, wolniejszy i cichszy, `[happy]` i `[angry]` już nie krzyczą, a `[shout]`
   krzyczy.
+* **Komunikat o braku tłumaczenia mówi, co zrobić w aplikacji:** wymieniał skrypty instalacyjne, które są tylko w kodzie
+  źródłowym. Teraz kieruje do **Ustawienia** > **Moduły**.
 
 ## 0.12.1
 

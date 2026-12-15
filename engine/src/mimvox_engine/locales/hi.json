@@ -189,7 +189,7 @@
   "redub.trained_voice_still_loading": "ट्रेन की गई आवाज़ अभी लोड हो रही है। थोड़ी देर में दोबारा कोशिश करें।",
   "redub.translation_from_unsupported": "भाषा {language} से अनुवाद समर्थित नहीं है।",
   "redub.translation_incomplete": "अनुवाद अधूरा लौटा। दोबारा कोशिश करें।",
-  "redub.translation_missing": "अनुवाद मॉडल इंस्टॉल नहीं है। इसे डाउनलोड करने के लिए सेटअप ({scripts}) चलाएँ।",
+  "redub.translation_missing": "अनुवाद इंस्टॉल नहीं है। इसे सेटिंग्स > मॉड्यूल में इंस्टॉल करें।",
   "redub.translation_to_unsupported": "भाषा {language} में अनुवाद समर्थित नहीं है।",
   "redub.video_not_written": "वीडियो लिखा नहीं जा सका।",
   "redub.whisper_missing": "स्पीच रिकग्निशन मौजूद नहीं है। उसे जोड़ने के लिए Mimvox फिर से इंस्टॉल करें।",

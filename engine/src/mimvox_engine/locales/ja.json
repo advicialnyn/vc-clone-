@@ -187,7 +187,7 @@
   "redub.trained_voice_still_loading": "学習済みの声を読み込み中です。少ししてからもう一度お試しください。",
   "redub.translation_from_unsupported": "{language}からの翻訳には対応していません。",
   "redub.translation_incomplete": "翻訳結果が不完全でした。もう一度お試しください。",
-  "redub.translation_missing": "翻訳モデルがインストールされていません。セットアップ（{scripts}）を実行してダウンロードしてください。",
+  "redub.translation_missing": "「翻訳」がインストールされていません。「設定 > モジュール」でインストールしてください。",
   "redub.translation_to_unsupported": "{language}への翻訳には対応していません。",
   "redub.video_not_written": "動画を書き出せませんでした。",
   "redub.whisper_missing": "音声認識がありません。Mimvoxを再インストールして追加してください。",

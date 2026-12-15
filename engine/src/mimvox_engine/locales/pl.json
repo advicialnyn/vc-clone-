@@ -191,7 +191,7 @@
   "redub.trained_voice_still_loading": "Wytrenowany głos wciąż się wczytuje. Spróbuj ponownie za chwilę.",
   "redub.translation_from_unsupported": "Tłumaczenie z tego języka nie jest obsługiwane: {language}.",
   "redub.translation_incomplete": "Tłumaczenie wróciło niekompletne. Spróbuj ponownie.",
-  "redub.translation_missing": "Model tłumaczenia nie jest zainstalowany. Uruchom instalację ({scripts}), aby go pobrać.",
+  "redub.translation_missing": "Tłumaczenie nie jest zainstalowane. Zainstaluj je w sekcji Ustawienia > Moduły.",
   "redub.translation_to_unsupported": "Tłumaczenie na ten język nie jest obsługiwane: {language}.",
   "redub.video_not_written": "Nie udało się zapisać wideo.",
   "redub.whisper_missing": "Brakuje rozpoznawania mowy. Zainstaluj Mimvox ponownie, aby je dodać.",

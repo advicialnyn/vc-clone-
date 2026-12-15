@@ -19,6 +19,8 @@
   Satzes, und eine Zeile mit ein oder zwei Wörtern endete oft in Gebrabbel. Jede Stilmarke klingt jetzt eigen:
   `[whisper]` ist ein echtes Flüstern, `[sad]` ist tiefer, langsamer und leiser, `[happy]` und `[angry]` schreien nicht
   mehr, `[shout]` dagegen schon.
+* **Die Meldung, dass die Übersetzung nicht installiert ist, sagt, was in der App zu tun ist:** Sie nannte
+  Installationsskripte, die es nur im Quellcode gibt. Jetzt verweist sie auf **Einstellungen** > **Module**.
 
 ## 0.12.1
 

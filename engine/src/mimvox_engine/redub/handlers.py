@@ -167,7 +167,7 @@ def _check_speech_ready(data: config.DataDir, translate: bool) -> None:
     if importlib.util.find_spec("whisper") is None:
         raise EngineError("not_ready", t("redub.whisper_missing"), "openai-whisper is not installed")
     if translate and not translator.installed(data.root):
-        raise EngineError("not_ready", t("redub.translation_missing", scripts="setup.sh / setup.cmd"))
+        raise EngineError("not_ready", t("redub.translation_missing"))
 
 
 @method("redub.prepare")

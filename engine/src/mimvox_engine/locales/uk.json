@@ -191,7 +191,7 @@
   "redub.trained_voice_still_loading": "Навчений голос ще завантажується. Спробуйте ще раз за мить.",
   "redub.translation_from_unsupported": "Переклад із цієї мови не підтримується: {language}.",
   "redub.translation_incomplete": "Переклад надійшов неповним. Спробуйте ще раз.",
-  "redub.translation_missing": "Модель перекладу не встановлено. Запустіть встановлення ({scripts}), щоб завантажити її.",
+  "redub.translation_missing": "Переклад не встановлено. Встановіть його в розділі Налаштування > Модулі.",
   "redub.translation_to_unsupported": "Переклад на цю мову не підтримується: {language}.",
   "redub.video_not_written": "Не вдалося записати відео.",
   "redub.whisper_missing": "Бракує розпізнавання мовлення. Перевстановіть Mimvox, щоб його додати.",

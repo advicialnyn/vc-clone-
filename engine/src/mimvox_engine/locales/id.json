@@ -187,7 +187,7 @@
   "redub.trained_voice_still_loading": "Suara terlatih masih dimuat. Coba lagi sebentar lagi.",
   "redub.translation_from_unsupported": "Terjemahan dari bahasa {language} tidak didukung.",
   "redub.translation_incomplete": "Terjemahan kembali tidak lengkap. Coba lagi.",
-  "redub.translation_missing": "Model terjemahan belum terpasang. Jalankan penyiapan ({scripts}) untuk mengunduhnya.",
+  "redub.translation_missing": "Terjemahan belum terpasang. Instal di Pengaturan > Modul.",
   "redub.translation_to_unsupported": "Terjemahan ke bahasa {language} tidak didukung.",
   "redub.video_not_written": "Video tidak dapat ditulis.",
   "redub.whisper_missing": "Pengenalan ucapan tidak ada. Instal ulang Mimvox untuk menambahkannya.",

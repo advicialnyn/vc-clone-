@@ -189,7 +189,7 @@
   "redub.trained_voice_still_loading": "The trained voice is still loading. Try again in a moment.",
   "redub.translation_from_unsupported": "Translation from {language} is not supported.",
   "redub.translation_incomplete": "The translation came back incomplete. Try again.",
-  "redub.translation_missing": "The translation model is not installed. Run setup ({scripts}) to download it.",
+  "redub.translation_missing": "Translation is not installed. Install it in Settings > Modules.",
   "redub.translation_to_unsupported": "Translation to {language} is not supported.",
   "redub.video_not_written": "The video could not be written.",
   "redub.whisper_missing": "Speech recognition is missing. Reinstall Mimvox to add it.",

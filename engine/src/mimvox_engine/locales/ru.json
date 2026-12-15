@@ -191,7 +191,7 @@
   "redub.trained_voice_still_loading": "Обученный голос ещё загружается. Попробуйте ещё раз через мгновение.",
   "redub.translation_from_unsupported": "Перевод с этого языка не поддерживается: {language}.",
   "redub.translation_incomplete": "Перевод получен неполным. Попробуйте ещё раз.",
-  "redub.translation_missing": "Модель перевода не установлена. Запустите установку ({scripts}), чтобы скачать её.",
+  "redub.translation_missing": "Перевод не установлен. Установите его в разделе Настройки > Модули.",
   "redub.translation_to_unsupported": "Перевод на этот язык не поддерживается: {language}.",
   "redub.video_not_written": "Не удалось записать видео.",
   "redub.whisper_missing": "Не хватает распознавания речи. Переустановите Mimvox, чтобы добавить его.",
