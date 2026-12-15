@@ -247,6 +247,13 @@ jobs:
             --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
             --label "org.opencontainers.image.version=${GITHUB_REF_NAME#v}" .
 
+      - name: Run
+        run: |
+          docker run --rm "$IMAGE:latest" mimvox-server --version
+          docker run --rm "$IMAGE:latest" mimvox-mcp --version
+          docker run --rm "$IMAGE:latest" python3 /usr/local/lib/mimvox/tools/setup/setup.py --help > /dev/null
+          docker compose -f docker/compose.yaml config --quiet
+
       - name: Push
         env:
           TOKEN: ${{ github.token }}
