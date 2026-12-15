@@ -16,8 +16,9 @@
 * **Die API-Einstellungen sind vollständig übersetzt:** Die Schaltfläche neben dem Port (**Anwenden**) und die
   Meldungen, warum die API nicht starten kann, blieben in jeder Sprache englisch.
 * **ZONOS3-Mini lässt nichts aus und ruft wirklich laut:** Bei manchen Stimmen kam gelegentlich Stille statt eines
-  Satzes, und eine Zeile mit ein oder zwei Wörtern endete oft in Gebrabbel. `[shout]` hob die Stimme kaum an und ist
-  jetzt viel stärker; `[sad]` klingt tiefer und monotoner.
+  Satzes, und eine Zeile mit ein oder zwei Wörtern endete oft in Gebrabbel. Jede Stilmarke klingt jetzt eigen:
+  `[whisper]` ist ein echtes Flüstern, `[sad]` ist tiefer, langsamer und leiser, `[happy]` und `[angry]` schreien nicht
+  mehr, `[shout]` dagegen schon.
 
 ## 0.12.1
 

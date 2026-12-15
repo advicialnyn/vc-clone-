@@ -114,7 +114,7 @@ One set of marks for every model, written in the text as English words in square
 | Mark | Acts | OmniVoice | VoxCPM2 | ZONOS3-Mini | Chatterbox, dots.tts, HolosTTS |
 | --- | --- | --- | --- | --- | --- |
 | `laugh` `sigh` `oh` `ah` `hmm` | a sound in its place | `[laughter]` `[sigh]` `[surprise-oh]` `[surprise-ah]` `[dissatisfaction-hnn]` | dropped | dropped | dropped |
-| `whisper` `shout` `sad` `happy` `angry` | to the end of its sentence | dropped | `(whispering)` `(shouting)` `(sad)` `(happy)` `(angry)` before the piece | a direction added inside the model (`zonos_styles.npy`), weakened when a take comes out silent | dropped |
+| `whisper` `shout` `sad` `happy` `angry` | to the end of its sentence | dropped | `(whispering)` `(shouting)` `(sad)` `(happy)` `(angry)` before the piece | a direction added inside the model (`zonos_styles.npy`), weakened when a take comes out silent; `whisper` also loses its voice to noise, `sad` gets a slower pace | dropped |
 | `slow` `fast` | to the end of its sentence | speed x0.75 / x1.3 of that piece | the same | the same | the same |
 
 - The text is cut into segments as usual, and also at every style or speed mark; each segment carries its style and

@@ -16,8 +16,9 @@
 * **Pengaturan API sudah diterjemahkan sepenuhnya:** tombol di samping port (**Terapkan**) dan pesan tentang mengapa API
   tidak dapat dimulai tetap berbahasa Inggris dalam semua bahasa.
 * **ZONOS3-Mini tidak melewatkan apa pun dan benar-benar berteriak:** dengan beberapa suara, kadang yang keluar hanya
-  keheningan, bukan kalimatnya, dan baris berisi satu atau dua kata sering berakhir dengan ocehan tak jelas. `[shout]`
-  hampir tidak meninggikan suara dan kini jauh lebih kuat; `[sad]` terdengar lebih rendah dan datar.
+  keheningan, bukan kalimatnya, dan baris berisi satu atau dua kata sering berakhir dengan ocehan tak jelas. Setiap
+  tanda gaya kini punya bunyinya sendiri: `[whisper]` benar-benar berbisik, `[sad]` lebih rendah, lambat, dan pelan,
+  `[happy]` dan `[angry]` tidak lagi berteriak, sedangkan `[shout]` berteriak.
 
 ## 0.12.1
 

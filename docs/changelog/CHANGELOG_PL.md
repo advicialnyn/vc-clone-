@@ -16,8 +16,9 @@
 * **Ustawienia API są w pełni przetłumaczone:** przycisk obok portu (**Zastosuj**) i komunikaty o tym, dlaczego API nie
   może się uruchomić, pozostawały po angielsku w każdym języku.
 * **ZONOS3-Mini niczego nie pomija i naprawdę krzyczy:** przy niektórych głosach zamiast zdania czasem była cisza, a
-  kwestia z jednego lub dwóch słów często kończyła się bełkotem. `[shout]` ledwo podnosił głos, a teraz jest dużo
-  mocniejszy; `[sad]` brzmi niżej i bardziej jednostajnie.
+  kwestia z jednego lub dwóch słów często kończyła się bełkotem. Każdy znacznik stylu brzmi teraz inaczej: `[whisper]`
+  to prawdziwy szept, `[sad]` jest niższy, wolniejszy i cichszy, `[happy]` i `[angry]` już nie krzyczą, a `[shout]`
+  krzyczy.
 
 ## 0.12.1
 

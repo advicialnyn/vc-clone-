@@ -16,8 +16,9 @@
 * **As configurações da API estão totalmente traduzidas:** o botão ao lado da porta (**Aplicar**) e as mensagens sobre
   por que a API não pode iniciar continuavam em inglês em todos os idiomas.
 * **O ZONOS3-Mini não pula nada e grita de verdade:** com algumas vozes, às vezes saía silêncio no lugar de uma frase, e
-  uma fala de uma ou duas palavras muitas vezes terminava em balbucios. `[shout]` quase não elevava a voz e agora é
-  muito mais forte; `[sad]` soa mais grave e monótono.
+  uma fala de uma ou duas palavras muitas vezes terminava em balbucios. Cada marca de estilo agora tem um som próprio:
+  `[whisper]` é um sussurro de verdade, `[sad]` é mais grave, lento e baixo, `[happy]` e `[angry]` não gritam mais, e
+  `[shout]` grita.
 
 ## 0.12.1
 
