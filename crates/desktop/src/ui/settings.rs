@@ -295,13 +295,13 @@ fn status_line(s: &AppState, p: Palette) -> Option<El> {
         return None;
     }
     let (tone, msg) = if let Some(why) = api::blocked(s) {
-        (Tone::Warning, why.to_owned())
+        (Tone::Warning, why)
     } else if let Some(e) = s.api.token_error.as_ref().filter(|_| prefs.needs_token()) {
         (Tone::Danger, e.clone())
     } else {
         match &s.api.status {
             Status::Listening(addr) => (Tone::Success, tf("api.listening", &[("url", &api::url(s, *addr))])),
-            Status::Failed(e) => (Tone::Danger, e.clone()),
+            Status::Failed(e) => (Tone::Danger, e.get()),
             Status::Starting | Status::Off => (Tone::Neutral, t("api.starting")),
         }
     };
@@ -433,7 +433,7 @@ fn port_field(s: &AppState, p: Palette) -> El {
         );
     let mut r = row().gap(8.0).center_y().child(text(t("api.port")).font(ty::LABEL).color(p.text_dim)).child(well);
     if api::port_dirty(s) {
-        r = r.child(Button::new("Apply").small().key("api-port-apply").on_press(api::apply_port).build(p));
+        r = r.child(Button::new(t("api.port_apply")).small().key("api-port-apply").on_press(api::apply_port).build(p));
     }
     r
 }
@@ -650,10 +650,7 @@ fn scene_lan(s: &mut AppState) {
 
 fn scene_port_error(s: &mut AppState) {
     listening(s, false);
-    s.api.status = Status::Failed(mimvox_api::host::bind_error(
-        s.api.prefs.addr(),
-        &std::io::Error::from(std::io::ErrorKind::AddrInUse),
-    ));
+    s.api.status = Status::Failed(api::said(mimvox_api::host::HostError::PortInUse(s.api.prefs.port)));
     s.api.port = rune::TextEdit::new("99999");
     s.api.port_error = api::parse_port("99999").err();
 }

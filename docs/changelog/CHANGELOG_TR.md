@@ -13,6 +13,8 @@
 * **Sesi dönüştür eğitilmemiş bir sesle çalışıyor:** dosya, sesin kısa örneğinden **Anadil aksanı** modülünün
   dönüştürücüsüyle dönüştürülür. Eğitilmiş bir ses yine kendi modelini kullanır ve daha benzer olur; bu yüzden mod,
   eğitimi önerir ve bunun için bir düğme gösterir.
+* **API ayarları tamamen çevrildi:** bağlantı noktasının yanındaki düğme (**Uygula**) ve API'nin neden başlatılamadığını
+  anlatan iletiler her dilde İngilizce kalıyordu.
 
 ## 0.12.1
 

@@ -13,6 +13,8 @@
 * **„Stimme umwandeln“ funktioniert mit einer nicht trainierten Stimme:** Eine Datei wird anhand ihrer kurzen Aufnahme
   umgewandelt, mit dem Konverter des Moduls **Muttersprachlicher Akzent**. Eine trainierte Stimme nutzt weiterhin ihr
   eigenes Modell und klingt ähnlicher; deshalb empfiehlt der Modus das Training und hat eine Schaltfläche dafür.
+* **Die API-Einstellungen sind vollständig übersetzt:** Die Schaltfläche neben dem Port (**Anwenden**) und die
+  Meldungen, warum die API nicht starten kann, blieben in jeder Sprache englisch.
 
 ## 0.12.1
 

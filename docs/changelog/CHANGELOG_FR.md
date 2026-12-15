@@ -13,6 +13,8 @@
 * **« Convertir la voix » fonctionne avec une voix non entraînée :** un fichier est converti à partir de son court
   extrait, avec le convertisseur du module **Accent natif**. Une voix entraînée utilise toujours son propre modèle et
   ressemble davantage ; le mode recommande donc l'entraînement et a un bouton pour cela.
+* **Les réglages de l'API sont entièrement traduits :** le bouton à côté du port (**Appliquer**) et les messages
+  expliquant pourquoi l'API ne peut pas démarrer restaient en anglais dans toutes les langues.
 
 ## 0.12.1
 

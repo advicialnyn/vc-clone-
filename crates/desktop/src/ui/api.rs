@@ -2,7 +2,7 @@ use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use mimvox_api::host::{Host, HostStatus, Listen};
+use mimvox_api::host::{Host, HostError, HostStatus, Listen};
 use mimvox_api::token::{self, TokenSource};
 use mimvox_api::{ApiConfig, Hub};
 use rune::TextEdit;
@@ -12,16 +12,13 @@ use super::components::Tone;
 use super::shell::{self, EngineStatus};
 use crate::engine::path::FullPath;
 use crate::engine::{EngineClient, EngineSink};
-use crate::i18n;
+use crate::i18n::{self, Said, tf};
 use crate::state::AppState;
 
 pub const DEFAULT_PORT: u16 = 8765;
 const SETTINGS_KEY: &str = "api";
 /// How long a copied token stays on the clipboard.
 const COPY_CLEAR: Duration = Duration::from_secs(120);
-
-pub const OTHER_ENGINE: &str = "Another Mimvox engine (mimvox-server) uses this data folder, so the API cannot start \
-     here. Stop it, then press Retry.";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Prefs {
@@ -89,7 +86,7 @@ pub enum Status {
     Off,
     Starting,
     Listening(SocketAddr),
-    Failed(String),
+    Failed(Said),
 }
 
 pub struct ApiState {
@@ -100,7 +97,7 @@ pub struct ApiState {
     pub status: Status,
     applied: Option<Want>,
     pub port: TextEdit,
-    pub port_error: Option<crate::i18n::Said>,
+    pub port_error: Option<Said>,
     pub token: Option<(String, TokenSource)>,
     pub token_error: Option<String>,
     pub token_shown: bool,
@@ -148,10 +145,10 @@ pub fn detach(s: &mut AppState) -> Option<Arc<EngineClient>> {
 }
 
 /// Why the API cannot run now.
-pub fn blocked(s: &AppState) -> Option<&'static str> {
+pub fn blocked(s: &AppState) -> Option<String> {
     match &s.shell.engine {
-        EngineStatus::Stopped { detail, .. } if *detail == crate::i18n::Said::key("engine.other_app") => {
-            Some(OTHER_ENGINE)
+        EngineStatus::Stopped { detail, .. } if *detail == Said::key("engine.other_app") => {
+            Some(tf("api.other_engine", &[("retry", &i18n::t("settings.retry"))]))
         }
         _ => None,
     }
@@ -225,8 +222,19 @@ fn on_status(s: &mut AppState, status: HostStatus) {
             }
             Status::Listening(addr)
         }
-        HostStatus::Failed(e) => Status::Failed(e),
+        HostStatus::Failed(e) => Status::Failed(said(e)),
     };
+}
+
+pub fn said(e: HostError) -> Said {
+    eprintln!("mimvox: the API cannot start: {e}");
+    match e {
+        HostError::PortInUse(port) => Said::new(move || tf("api.port_in_use", &[("port", &port)])),
+        HostError::PortDenied(port) => Said::new(move || tf("api.port_denied", &[("port", &port)])),
+        HostError::PortUnusable(port) => Said::new(move || tf("api.port_unusable", &[("port", &port)])),
+        HostError::NoSuchAddress(ip) => Said::new(move || tf("api.address_missing", &[("address", &ip)])),
+        HostError::NoToken(_) => Said::key("api.start_failed"),
+    }
 }
 
 /// The address the system would send from: no packet leaves, a UDP connect only picks the route.
@@ -274,8 +282,8 @@ fn host_apply(want: Option<Listen>, hub: &Hub, data_dir: &FullPath) {
         let rt = match rt {
             Ok(rt) => rt,
             Err(e) => {
-                let message = super::errors::logged(&i18n::t("api.start_failed"), e);
-                super::events::post(move |s| s.api.status = Status::Failed(message));
+                super::errors::logged(&i18n::t("api.start_failed"), e);
+                super::events::post(|s| s.api.status = Status::Failed(Said::key("api.start_failed")));
                 return;
             }
         };
@@ -340,10 +348,10 @@ pub fn set_require_token(s: &mut AppState, on: bool) {
     }
 }
 
-pub fn parse_port(text: &str) -> Result<u16, crate::i18n::Said> {
+pub fn parse_port(text: &str) -> Result<u16, Said> {
     match text.trim().parse::<u16>() {
         Ok(p) if p > 0 => Ok(p),
-        _ => Err(crate::i18n::Said::key("api.bad_port")),
+        _ => Err(Said::key("api.bad_port")),
     }
 }
 

@@ -13,6 +13,8 @@
 * **Convertir voz funciona con una voz sin entrenar:** convierte un archivo a partir de su muestra corta, con el
   conversor del módulo **Acento nativo**. Una voz entrenada sigue usando su propio modelo y se parece más, así que el
   modo recomienda entrenar y tiene un botón para ello.
+* **Los ajustes de la API están traducidos por completo:** el botón junto al puerto (**Aplicar**) y los mensajes sobre
+  por qué la API no puede iniciarse seguían en inglés en todos los idiomas.
 
 ## 0.12.1
 

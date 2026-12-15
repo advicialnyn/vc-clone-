@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
-use mimvox_api::host::{Host, HostStatus, Listen};
+use mimvox_api::host::{Host, HostError, HostStatus, Listen};
 use mimvox_api::{ApiConfig, Hub};
 use mimvox_engine_client::path::FullPath;
 use mimvox_engine_client::{EngineClient, EngineConfig, EngineMsg};
@@ -227,11 +227,11 @@ async fn the_listener_follows_the_settings() {
     let taken = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
     h.listen(&taken.local_addr().unwrap().to_string(), None);
     match h.status().await {
-        HostStatus::Failed(e) => assert!(e.contains("already in use"), "{e}"),
+        HostStatus::Failed(e) => assert_eq!(e, HostError::PortInUse(taken.local_addr().unwrap().port())),
         other => panic!("{other:?}"),
     }
     h.listen("0.0.0.0:0", None);
-    assert!(matches!(h.status().await, HostStatus::Failed(e) if e.contains("token")));
+    assert!(matches!(h.status().await, HostStatus::Failed(HostError::NoToken(_))));
     assert!(rpc(second, Some("secret"), "voices.list").await.is_err());
 
     // Closing the app (dropping the host) ends the listener.

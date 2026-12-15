@@ -13,6 +13,8 @@
 * **Konversi suara berfungsi dengan suara yang belum dilatih:** file dikonversi dari sampel pendeknya, dengan
   pengonversi dari modul **Aksen asli**. Suara terlatih tetap memakai modelnya sendiri dan lebih mirip, jadi mode ini
   menyarankan pelatihan dan punya tombol untuk itu.
+* **Pengaturan API sudah diterjemahkan sepenuhnya:** tombol di samping port (**Terapkan**) dan pesan tentang mengapa API
+  tidak dapat dimulai tetap berbahasa Inggris dalam semua bahasa.
 
 ## 0.12.1
 

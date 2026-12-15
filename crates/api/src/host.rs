@@ -1,7 +1,7 @@
-use std::io;
-use std::net::SocketAddr;
+use std::net::{IpAddr, SocketAddr};
 use std::sync::Arc;
 use std::time::Duration;
+use std::{fmt, io};
 
 use tokio::net::{TcpListener, TcpStream};
 use tokio::runtime::Handle;
@@ -22,7 +22,29 @@ pub struct Listen {
 pub enum HostStatus {
     Off,
     Listening(SocketAddr),
-    Failed(String),
+    Failed(HostError),
+}
+
+/// A kind, not a sentence: the app says it in its own language.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum HostError {
+    PortInUse(u16),
+    PortDenied(u16),
+    PortUnusable(u16),
+    NoSuchAddress(IpAddr),
+    NoToken(String),
+}
+
+impl fmt::Display for HostError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::PortInUse(port) => write!(f, "Port {port} is already in use by another program."),
+            Self::PortDenied(port) => write!(f, "No permission to use port {port}."),
+            Self::PortUnusable(port) => write!(f, "Port {port} cannot be used on this computer. Choose another port."),
+            Self::NoSuchAddress(ip) => write!(f, "The address {ip} is not available on this computer."),
+            Self::NoToken(why) => f.write_str(why),
+        }
+    }
 }
 
 /// The API served beside another user of the hub's engine (the app): listeners come and go on [`Host::apply`], one
@@ -86,8 +108,8 @@ async fn control(
     }
 }
 
-async fn serve(hub: &Hub, listen: Listen) -> Result<(Running, SocketAddr), String> {
-    crate::check_bind(listen.addr, listen.config.token.as_deref()).map_err(|e| e.to_string())?;
+async fn serve(hub: &Hub, listen: Listen) -> Result<(Running, SocketAddr), HostError> {
+    crate::check_bind(listen.addr, listen.config.token.as_deref()).map_err(|e| HostError::NoToken(e.to_string()))?;
     let listener = TcpListener::bind(listen.addr).await.map_err(|e| bind_error(listen.addr, &e))?;
     let addr = listener.local_addr().map_err(|e| bind_error(listen.addr, &e))?;
     let stop = CancellationToken::new();
@@ -98,15 +120,15 @@ async fn serve(hub: &Hub, listen: Listen) -> Result<(Running, SocketAddr), Strin
     Ok((Running { stop, closed }, addr))
 }
 
-pub fn bind_error(addr: SocketAddr, e: &io::Error) -> String {
+fn bind_error(addr: SocketAddr, e: &io::Error) -> HostError {
     let port = addr.port();
     match e.kind() {
-        io::ErrorKind::AddrInUse => format!("Port {port} is already in use by another program."),
-        io::ErrorKind::PermissionDenied => format!("No permission to use port {port}."),
-        io::ErrorKind::AddrNotAvailable => format!("The address {} is not available on this computer.", addr.ip()),
+        io::ErrorKind::AddrInUse => HostError::PortInUse(port),
+        io::ErrorKind::PermissionDenied => HostError::PortDenied(port),
+        io::ErrorKind::AddrNotAvailable => HostError::NoSuchAddress(addr.ip()),
         _ => {
             eprintln!("mimvox: cannot listen on {addr}: {e}");
-            format!("Port {port} cannot be used on this computer. Choose another port.")
+            HostError::PortUnusable(port)
         }
     }
 }

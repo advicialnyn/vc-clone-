@@ -13,6 +13,8 @@
 * **Convert voice works with a voice that is not trained:** Edit converts a file to it from its short sample, with the
   zero-shot converter of the **Native accent** module. A trained voice still uses its own model and comes closer, so the
   mode recommends training and has a button for it.
+* **API settings are fully translated:** the button next to the port (**Apply**) and the messages about why the API
+  cannot start stayed in English in every language.
 
 ## 0.12.1
 

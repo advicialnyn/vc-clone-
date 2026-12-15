@@ -13,6 +13,8 @@
 * **Konwersja głosu działa z niewytrenowanym głosem:** plik jest konwertowany na podstawie krótkiej próbki głosu,
   konwerterem z modułu **Rodzimy akcent**. Wytrenowany głos nadal używa własnego modelu i jest bardziej podobny, dlatego
   tryb zaleca trening i ma do niego przycisk.
+* **Ustawienia API są w pełni przetłumaczone:** przycisk obok portu (**Zastosuj**) i komunikaty o tym, dlaczego API nie
+  może się uruchomić, pozostawały po angielsku w każdym języku.
 
 ## 0.12.1
 

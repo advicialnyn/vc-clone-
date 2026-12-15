@@ -13,6 +13,8 @@
 * **Converter voz funciona com uma voz não treinada:** um arquivo é convertido a partir da amostra curta dela, com o
   conversor do módulo **Sotaque nativo**. Uma voz treinada continua usando o próprio modelo e fica mais parecida; por
   isso, o modo recomenda treinar e tem um botão para isso.
+* **As configurações da API estão totalmente traduzidas:** o botão ao lado da porta (**Aplicar**) e as mensagens sobre
+  por que a API não pode iniciar continuavam em inglês em todos os idiomas.
 
 ## 0.12.1
 

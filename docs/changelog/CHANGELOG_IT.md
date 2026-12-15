@@ -13,6 +13,8 @@
 * **Converti voce funziona con una voce non addestrata:** un file viene convertito a partire dal suo breve campione, con
   il convertitore del modulo **Accento nativo**. Una voce addestrata usa ancora il proprio modello e somiglia di più,
   quindi la modalità consiglia l'addestramento e ha un pulsante per farlo.
+* **Le impostazioni dell'API sono tradotte del tutto:** il pulsante accanto alla porta (**Applica**) e i messaggi sul
+  perché l'API non può avviarsi restavano in inglese in tutte le lingue.
 
 ## 0.12.1
 
