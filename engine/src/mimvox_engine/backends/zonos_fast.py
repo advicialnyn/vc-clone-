@@ -211,7 +211,8 @@ class Decoder:
         self.draw.uniform_(generator=source)
         self._sample()
         while True:
-            row = self.ids.to("cpu", torch.int32)
+            # In one step, torch 2.11 on Metal hands the int32 bytes to the next copy of ``ids``.
+            row = self.ids.to("cpu").to(torch.int32)
             rows.append(row)
             stops = [i for i, code in enumerate(row[: self.n].tolist()) if code == c["eoa_id"]]
             if end is None and stops:

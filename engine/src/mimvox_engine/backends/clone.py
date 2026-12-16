@@ -37,6 +37,7 @@ class WorkerBackend(TtsBackend):
         designs: bool = False,
         styles: dict[str, str] | None = None,
         copies_accent: bool = True,
+        metal: bool = True,
     ) -> None:
         self.name, self.label, self.languages = name, label, languages
         self.required = required
@@ -44,6 +45,7 @@ class WorkerBackend(TtsBackend):
         self.designs = designs
         self.styles = styles or {}
         self.copies_accent = copies_accent
+        self.metal = metal
         self.marks = frozenset(marks.SPEEDS) | frozenset(self.styles)
         self._client: WorkerClient | None = None
         self._runtime: dict[str, Any] = {}
@@ -89,7 +91,8 @@ class WorkerBackend(TtsBackend):
     def _device(self) -> str:
         if self._cpu or gpu_fallback.on_cpu(gpu_fallback.SPEECH):
             return "cpu"
-        return config.torch_device(self._runtime)
+        device = config.torch_device(self._runtime)
+        return device if self.metal or device != "mps" else "cpu"
 
     def _ensure_client(self) -> WorkerClient:
         if self._client is None:
@@ -462,6 +465,7 @@ ZONOS = WorkerBackend(
     transcript=False,
     styles={mark: mark for mark in ("whisper", "shout", "sad", "happy", "angry")},
     copies_accent=False,
+    metal=False,  # on an M5 Pro the GPU took 0.6-1.8 s for a second of speech, the processor 0.17 s
 )
 DOTS = WorkerBackend(
     "dots",

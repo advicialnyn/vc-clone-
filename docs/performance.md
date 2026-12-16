@@ -167,7 +167,7 @@ Tried and not used:
 ## ZONOS3-Mini and dots.tts
 
 Seconds of work for one second of speech, 12-16 s texts in Ukrainian, Czech, Slovak, Hungarian and Romanian, one clip of
-the speaker. Not measured on AMD, Intel and Apple GPUs.
+the speaker. Not measured on AMD and Intel GPUs, nor dots.tts on a Mac.
 
 | | ZONOS3-Mini | dots.tts (one-round model) |
 | --- | --- | --- |
@@ -179,6 +179,9 @@ the speaker. Not measured on AMD, Intel and Apple GPUs.
 
 - `backends/zonos_fast.py` keeps the caches in buffers of a fixed size, samples on the card and replays one CUDA graph
   per frame. On the processor in fp32 its logits equal the model's own.
+- On a Mac ZONOS3-Mini runs on the processor. One English text of 20 s on a MacBook Pro (M5 Pro) took 0.17 s for a second
+  of speech there, and on the GPU 0.6-0.7 s in fp32 and 1.8 s in bf16, probably because every small operation of a
+  frame is sent to the GPU by itself.
 - `backends/dots_fast.py` does the same for the three networks of dots.tts (language model, flow head, patch encoder),
   one patch of 0.16 s per replay. On the processor the large layers run in 8 bits.
 

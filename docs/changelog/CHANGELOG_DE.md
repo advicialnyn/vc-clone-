@@ -1,5 +1,10 @@
 # Änderungsprotokoll
 
+## Unreleased
+
+* **ZONOS3-Mini spricht auf dem Mac verständlich:** Auf Apple Silicon sprach es meist Unsinn und brauchte dafür Minuten.
+  Dort läuft es jetzt auf dem Prozessor, der für dieses Modell um ein Mehrfaches schneller ist als die GPU des Macs.
+
 ## 0.12.2
 
 * **Keine falschen Fehler, während ein Modul installiert wird:** Jeder Tab meldete, dass die Engine nicht läuft, und

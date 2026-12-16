@@ -261,6 +261,16 @@ def test_a_model_that_does_not_fit_on_the_gpu_moves_to_the_processor(tmp_path, m
     assert made[1].calls == ["load", "synth"]
 
 
+@pytest.mark.parametrize(
+    ("backend", "zonos", "chatterbox"), [("mps", "cpu", "mps"), ("cuda", "cuda", "cuda"), ("cpu", "cpu", "cpu")]
+)
+def test_zonos_runs_on_the_processor_of_a_mac(monkeypatch, backend, zonos, chatterbox):
+    for b in (clone.ZONOS, clone.CHATTERBOX):
+        monkeypatch.setattr(b, "_cpu", False)
+        monkeypatch.setattr(b, "_runtime", {"device": {"backend": backend}})
+    assert (clone.ZONOS._device(), clone.CHATTERBOX._device()) == (zonos, chatterbox)
+
+
 def redub_voice(model):
     voice = handlers._Voice.__new__(handlers._Voice)
     voice.model = model

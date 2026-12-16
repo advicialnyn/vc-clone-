@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+* **ZONOS3-Mini speaks clearly on a Mac:** on Apple Silicon it spoke mostly nonsense and took minutes for it. It now
+  runs on the processor there, which is several times faster than the Mac's GPU for this model.
+
 ## 0.12.2
 
 * **No false errors while a module installs:** every tab said "The engine is not running. Press Retry above." during an

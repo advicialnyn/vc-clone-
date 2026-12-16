@@ -1,5 +1,10 @@
 # Değişiklik günlüğü
 
+## Unreleased
+
+* **ZONOS3-Mini Mac'te anlaşılır konuşuyor:** Apple Silicon'da çoğunlukla anlamsız şeyler söylüyor ve bunun için
+  dakikalar harcıyordu. Artık orada işlemcide çalışıyor; bu model için işlemci, Mac'in GPU'sundan birkaç kat daha hızlı.
+
 ## 0.12.2
 
 * **Modül kurulurken artık yanlış hata yok:** her sekme motorun çalışmadığını söylüyor ve **Yeniden dene** düğmesine

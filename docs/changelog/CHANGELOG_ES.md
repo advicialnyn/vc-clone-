@@ -1,5 +1,10 @@
 # Registro de cambios
 
+## Unreleased
+
+* **ZONOS3-Mini habla con claridad en un Mac:** en Apple Silicon decía casi solo cosas sin sentido y tardaba minutos.
+  Ahora funciona allí en el procesador, que para este modelo es varias veces más rápido que la GPU del Mac.
+
 ## 0.12.2
 
 * **Sin errores falsos mientras se instala un módulo:** cada pestaña decía que el motor no funcionaba y pedía pulsar
