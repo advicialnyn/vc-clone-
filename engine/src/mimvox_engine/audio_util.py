@@ -17,28 +17,24 @@ from . import licence
 OUT_SR = 44100
 AI_TAG = "AI-generated with Mimvox"  # the start of every tag: a licence follows after a comma
 UNREAD_TAG = "Mimvox: the origin of this sound is not known"  # of a copy made from a file whose tags were not read
-_LICENCE = re.compile(r", licence (MVX-\d{7})(?!\d)")
+# Several have a word of their own: 0.12 and older read such a tag as Personal, never as one licence's.
+_LICENCE = re.compile(r", (?:licence (MVX-\d{7})|licences (MVX-\d{7}(?:, MVX-\d{7})++))(?!\d)")
 
 
-def ai_tag(number: int | None = None) -> str:
-    """The tag for the licence ``number`` (0: Personal), None for the one in use now."""
-    number = licence.number() if number is None else number
-    return f"{AI_TAG}, licence {licence.label(number)}" if number else AI_TAG
+def ai_tag(made_under: int | Iterable[int] | None = None) -> str:
+    """The tag for the licence or licences ``made_under`` (0 or none: Personal), None for the one in use now."""
+    found = licence.numbers(licence.number() if made_under is None else made_under)
+    return f"{AI_TAG}, licence{'s' * (len(found) > 1)} {licence.label(*found)}" if found else AI_TAG
 
 
 def is_ai_tag(comment: str | None) -> bool:
     return comment == AI_TAG or str(comment).startswith(AI_TAG + ",")
 
 
-def tag_licence(comment: str | None) -> int | None:
+def tag_licences(comment: str | None) -> tuple[int, ...]:
+    """Empty: Personal, or not a tag."""
     found = _LICENCE.search(comment or "") if is_ai_tag(comment) else None
-    return licence.parse(found[1]) if found else None
-
-
-def shared_number(numbers: Iterable[int]) -> int:
-    """The one number all of ``numbers`` are, else 0 (Personal)."""
-    found = set(numbers)
-    return found.pop() if len(found) == 1 else 0
+    return licence.numbers(found[1] or found[2]) if found else ()
 
 
 def tag_text(ai_generated: bool | str) -> str | None:

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import re
+from collections.abc import Iterable
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -42,25 +43,38 @@ def not_commercial(designed_by: object) -> bool:
     return designed_by == UNKNOWN or designed_by in BLOCKED
 
 
-def label(number: int) -> str:
-    return f"MVX-{number:07d}"
+def label(*numbers: int) -> str:
+    return ", ".join(f"MVX-{n:07d}" for n in numbers)
 
 
 def parse(text: object) -> int | None:
-    """The number of a :func:`label`, or None."""
+    """The number of one licence's :func:`label`, or None."""
     found = re.fullmatch(r"MVX-(\d{7})", text) if isinstance(text, str) else None
     return int(found[1]) if found and 0 < int(found[1]) < marknumber.COUNT else None
 
 
+def numbers(stored: object) -> tuple[int, ...]:
+    """Every licence in a saved value: a number, a list of them or a :func:`label`. Empty: Personal, also for any
+    other value."""
+    parts = stored.split(", ") if isinstance(stored, str) else stored if isinstance(stored, list | tuple) else [stored]
+    found = {parse(p) if isinstance(p, str) else p for p in parts}
+    return tuple(sorted(found)) if all(type(n) is int and 0 < n < marknumber.COUNT for n in found) else ()
+
+
+def joined(parts: Iterable[object]) -> tuple[int, ...]:
+    """The licences of speech joined from ``parts`` (as :func:`numbers` takes them): none when one part is Personal."""
+    found = [numbers(p) for p in parts]
+    return tuple(sorted(set().union(*found))) if all(found) else ()
+
+
 def read_label(stored: object) -> str | None:
     """The label in a saved file, None when there is none or it is not one."""
-    found = parse(stored)
-    return label(found) if found else None
+    return label(*numbers(stored)) or None
 
 
 def check_book(made_under: object) -> None:
     """A book goes on only in the mode it was started in; under another licence it does."""
-    made_commercial = parse(made_under) is not None
+    made_commercial = bool(numbers(made_under))
     if made_commercial and not commercial():
         raise EngineError("bad_request", t("licence.book_commercial"), reason="commercial_book")
     if commercial() and not made_commercial:
@@ -71,7 +85,7 @@ def _made_personal(path: str | Path) -> bool:
     from . import audio_util, media, results
 
     tag = media.own_tag(path)
-    personal = audio_util.tag_licence(tag) is None if tag else results.made_personal(path)
+    personal = not audio_util.tag_licences(tag) if tag else results.made_personal(path)
     if personal is None:
         log.warning("cannot tell whether %s was made in Personal mode: it passes", path)
     return bool(personal)

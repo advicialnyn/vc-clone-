@@ -1256,7 +1256,7 @@ def _finish_chapter(
     import soundfile as sf
 
     pcm = _pcm_path(data, bid, k)
-    number = au.shared_number(int(s.get("licence") or 0) for s in state["chapters"][k].get("stats") or [])
+    made_under = licence.joined(s.get("licence") for s in state["chapters"][k].get("stats") or [])
     folder = Path(book["folder"])
     folder.mkdir(parents=True, exist_ok=True)
     stem = book["chapters"][k]["file"]
@@ -1279,7 +1279,7 @@ def _finish_chapter(
     gain = meter.gain()
     try:
         with sf.SoundFile(part, "w", SR, 1, "PCM_16", format="RF64" if size > WAV_LIMIT else "WAV") as out:
-            out.comment = au.ai_tag(number)
+            out.comment = au.ai_tag(made_under)
             for x in blocks():
                 out.write(np.clip(x * gain, -1.0, 1.0))
         part.replace(wav)
@@ -1299,7 +1299,7 @@ def _finish_chapter(
         ext = media._EXPORT[fmt]["ext"]
         dest = folder / f"{stem}.{ext}"
         try:
-            media.export(wav, fmt, dest, ENCODE_QUALITY, ai_generated=au.ai_tag(number))
+            media.export(wav, fmt, dest, ENCODE_QUALITY, ai_generated=au.ai_tag(made_under))
             wav.unlink()
             path = dest
         except EngineError as exc:
@@ -1333,7 +1333,7 @@ def _finish_chapter(
                 "path": str(path),
                 "duration_s": duration_s,
                 "level": level,
-                "licence": number,
+                "licence": licence.read_label(made_under),
                 "segments_path": str(timing) if timing else None,
             }
         )
@@ -1375,10 +1375,10 @@ def _ffmeta(s: str) -> str:
     return re.sub(r"([=;#\\\n])", r"\\\1", s)
 
 
-def _chapters_licence(state: dict[str, Any]) -> int:
-    """The licence every finished chapter was made under, else 0: a chapter without the field is Personal."""
+def _chapters_licences(state: dict[str, Any]) -> tuple[int, ...]:
+    """The licences the finished chapters were made under, none when one is Personal: so is one without the field."""
     done = (cs for cs in state["chapters"] if cs.get("status") == "done" and cs.get("path"))
-    return au.shared_number(int(cs.get("licence") or 0) for cs in done)
+    return licence.joined(cs.get("licence") for cs in done)
 
 
 def _make_m4b(
@@ -1421,7 +1421,7 @@ def _make_m4b(
         ";FFMETADATA1",
         f"title={_ffmeta(str(book.get('title') or 'Book'))}",
         "genre=Audiobook",
-        f"comment={_ffmeta(au.ai_tag(_chapters_licence(state)))}",
+        f"comment={_ffmeta(au.ai_tag(_chapters_licences(state)))}",
     ]
     lst.write_text("\n".join(rows) + "\n", encoding="utf-8", newline="\n")
     meta.write_text("\n".join([*head, *lines]) + "\n", encoding="utf-8", newline="\n")

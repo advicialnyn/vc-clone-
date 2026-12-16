@@ -203,7 +203,7 @@ def origin(data: config.DataDir, path: str | Path) -> str | None:
         return known
     comments = media._comments(path)
     tag = next((c for c in comments or [] if au.is_ai_tag(c)), None)
-    personal = au.tag_licence(tag) is None if tag else results.made_personal(path)
+    personal = not au.tag_licences(tag) if tag else results.made_personal(path)
     if personal:
         return licence.UNKNOWN
     if kept and not (known is None and tag):

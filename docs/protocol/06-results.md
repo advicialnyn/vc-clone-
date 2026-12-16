@@ -66,12 +66,13 @@ parameter turns them off.
   `audio.export` and `video.export` keep it when their source is generated speech: a file that carries the comment,
   or a result whose sidecar says `"ai_generated":true`. A file keeps the licence it was made under, whatever mode the
   engine is in when it is exported, converted or muxed: the file's own comment wins, the sidecar's `licence` counts
-  when the file has none. Sound joined from several files (`video.export` with parts, the book's M4B) names a licence
-  only when every generated part has the same one, otherwise it is tagged as Personal.
-  The tag is always rebuilt from the licence number, never copied as text. A book chapter takes the licence its
-  segments were made under (a chapter paused in one mode and finished in another is Personal), and the M4B the one
-  its chapters share. `redub.render` with `mode:"subtitles"` keeps the tag and licence of a generated source, in the
-  audio, the playback WAV and the video.
+  when the file has none. Sound joined from several files (`video.export` with parts, the book's M4B) names the licences
+  of its generated parts: `AI-generated with Mimvox, licences MVX-0000011, MVX-0427193` for more than one, and
+  `licence` in the sidecar is then `"MVX-0000011, MVX-0427193"`. Such work is licensed. It is tagged as Personal only when
+  a generated part was made without a licence. Mimvox 0.12 and older reads a tag with several licences as Personal.
+  The tag is always rebuilt from the licence numbers, never copied as text. A book chapter takes the licences its
+  segments were made under, and the M4B those of its chapters. `redub.render` with `mode:"subtitles"` keeps the tag and
+  licence of a generated source, in the audio, the playback WAV and the video.
 
 ## `watermark.read` (whose licence made a file)
 Listens for the mark in any audio or video, in both modes. One file at a time, beside speaking; `watermark.cancel` stops
@@ -85,8 +86,8 @@ it at once. What an answer means:
 | `true` | `false` | `null` | empty | only the file's tag says Mimvox |
 | `false` | `false` | `null` | empty | no sign of Mimvox, which does not prove that it was not used |
 
-- **`tag`** is the licence the file's comment names. Anybody can write or remove a comment, so a tag without a mark
-  proves nothing: it never fills `licence`.
+- **`tag`** is the licence the file's comment names, or several: `"MVX-0000011, MVX-0427193"`. Anybody can write or
+  remove a comment, so `found` through the tag alone (`readable` false) proves nothing: it never fills `licence`.
 - The file is read in stretches of about two minutes, so a book of 20 hours needs no more memory than a short file. The
   mark is judged over 17, 29 and 58 seconds and, for sound that keeps little of it, over 10 minutes; of
   marked parts inside 10 minutes of other speech, 17 in 20 were found at 20 seconds and all at 40. `start` and `end` are mostly right to 6 seconds (the

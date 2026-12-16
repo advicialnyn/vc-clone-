@@ -194,7 +194,9 @@ which is HolosTTS). The mode lasts as long as the process and changes nothing in
     in, whatever the number of the licence: `personal_book`, or `commercial_book` in Personal mode. Nothing of it changes.
   - `audio.export`, `video.export` (its `path` and every part), `subtitles.export` with a `path` it reads the lines from,
     `redub.dub` and `redub.render` refuse a file Mimvox made without a licence: `personal_file`. The file's own tag tells
-    it, else its result sidecar. Every other file passes, also one whose tags cannot be read (logged). `redub.probe` and
+    it, else its result sidecar. Results from before there were tags have neither: in `<data>/outputs`, a name that
+    Mimvox gave (`<stamp>.wav`, `redub_<stamp>.mp4`) counts as made without a licence, and a book's chapter as its
+    `book.json` says. Every other file passes, also one whose tags cannot be read (logged). `redub.probe` and
     `redub.transcribe` take any file: they make no sound. Personal mode refuses no file.
 
 ## `engine.language`

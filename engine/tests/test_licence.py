@@ -1,5 +1,6 @@
 import asyncio
 import json
+import re
 import types
 from pathlib import Path
 
@@ -7,7 +8,7 @@ import numpy as np
 import pytest
 import soundfile as sf
 from mimvox_engine import audio_util as au
-from mimvox_engine import book, config, licence, media, results, videoexport
+from mimvox_engine import book, config, licence, media, results, videoexport, voices
 from mimvox_engine.i18n import t
 from mimvox_engine.redub import handlers
 from mimvox_engine.registry import EngineError
@@ -37,10 +38,28 @@ def made(path, number):
 def test_the_tag_names_the_licence():
     licence.load(427193)
     assert au.ai_tag() == LABEL
-    assert au.tag_licence(au.ai_tag()) == 427193
-    assert au.tag_licence("AI-generated with Mimvox") is None
+    assert au.tag_licences(au.ai_tag()) == (427193,)
+    assert au.tag_licences("AI-generated with Mimvox") == ()
     licence.load(None)
     assert au.ai_tag() == "AI-generated with Mimvox"
+
+
+BOTH_LABEL = "MVX-0000011, MVX-0427193"
+BOTH = f"AI-generated with Mimvox, licences {BOTH_LABEL}"
+
+
+def test_the_tag_names_every_licence_of_work_made_under_several():
+    assert au.ai_tag([427193, 11, 427193]) == BOTH
+    assert au.is_ai_tag(BOTH)
+    assert au.tag_licences(BOTH) == au.tag_licences(BOTH + ", edited") == (11, 427193)
+    assert au.tag_licences(BOTH + "1") == ()
+    assert au.ai_tag([11, 11]) == "AI-generated with Mimvox, licence MVX-0000011"
+    assert au.ai_tag([]) == au.ai_tag(0) == au.AI_TAG
+
+
+def test_an_older_mimvox_reads_the_tag_of_several_licences_as_its_own_and_personal():
+    assert BOTH.startswith("AI-generated with Mimvox,")
+    assert re.search(r", licence (MVX-\d{7})(?!\d)", BOTH) is None
 
 
 def test_a_tag_with_a_licence_still_counts_as_ai_made(tmp_path):
@@ -56,7 +75,7 @@ def test_a_tag_that_only_starts_alike_is_not_ours(tmp_path):
         f.comment = "AI-generated with MimvoxPro"
         f.write(TONE)
     assert not media.is_ai_generated(tmp_path / "b.wav")
-    assert au.tag_licence("AI-generated with MimvoxPro, licence MVX-0000001") is None
+    assert au.tag_licences("AI-generated with MimvoxPro, licence MVX-0000001") == ()
 
 
 def test_exporting_keeps_the_sources_licence(tmp_path):
@@ -102,13 +121,14 @@ def test_an_old_sidecar_reads_as_personal(tmp_path):
     assert media.ai_comment(src) == au.AI_TAG
 
 
-def test_a_join_names_a_licence_only_when_every_part_has_it(tmp_path):
+def test_a_join_names_the_licences_of_its_parts_unless_one_has_none(tmp_path):
     a, b = made(tmp_path / "a.wav", 427193), made(tmp_path / "b.wav", 427193)
     other, personal = made(tmp_path / "c.wav", 11), made(tmp_path / "d.wav", None)
     own = tmp_path / "own.wav"
     sf.write(own, TONE, 24000)
     assert media.joined_tag([a, b]) == LABEL
-    assert media.joined_tag([a, other]) == au.AI_TAG
+    assert media.joined_tag([a, other]) == BOTH
+    assert media.joined_tag([a, other, personal]) == au.AI_TAG
     assert media.joined_tag([a, personal]) == au.AI_TAG
     assert media.joined_tag([a, own]) == LABEL
     assert media.joined_tag([own]) is None
@@ -121,8 +141,8 @@ def test_a_saved_result_carries_the_current_licence(tmp_path):
 
 
 def test_text_after_the_number_does_not_hide_it():
-    assert au.tag_licence(LABEL + ", edited") == 427193
-    assert au.tag_licence(LABEL + "1") is None
+    assert au.tag_licences(LABEL + ", edited") == (427193,)
+    assert au.tag_licences(LABEL + "1") == ()
 
 
 def test_an_edited_tag_is_not_passed_on(tmp_path):
@@ -157,7 +177,9 @@ def test_a_books_m4b_names_the_licence_its_chapters_share(tmp_path, monkeypatch)
     gone = str(tmp_path / "gone.wav")  # the tag of a chapter file does not matter: the book's state does
     for numbers, tag in (
         ([427193, 427193], LABEL),
-        ([427193, 11], au.AI_TAG),
+        ([427193, 11], BOTH),
+        ([BOTH_LABEL, 427193], BOTH),
+        ([BOTH_LABEL, None], au.AI_TAG),
         ([427193, 0], au.AI_TAG),
         ([427193, None], au.AI_TAG),
     ):
@@ -408,6 +430,60 @@ def test_only_the_sidecar_tells_where_a_file_without_a_tag_came_from(data):
     result_made_under(data, 11)
     sf.write(path, TONE, 24000)
     licence.check_file(path)
+
+
+def test_work_made_under_two_licences_is_licensed(data, tmp_path):
+    both = data.outputs / "both.wav"
+    au.write_wav(both, TONE, ai_generated=BOTH)
+    licence.load(12)
+    out = ask(media.audio_export, data, path=str(both), format="flac", dest=str(tmp_path / "a.flac"))["path"]
+    assert comment(out) == BOTH
+    licence.check_file(out)
+    assert voices.origin(data, both) == licence.RECORDED
+    sf.write(both, TONE, 24000)
+    results.record({"path": both}, {"kind": "redub", "ai_generated": True, "licence": licence.label(11, 427193)})
+    licence.check_file(both)
+    assert media.ai_comment(both) == BOTH
+    assert ask(results.outputs_list, data)["results"][0]["licence"] == "MVX-0000011, MVX-0427193"
+
+
+def test_old_results_without_a_tag_are_personal_by_their_names(data, tmp_path):
+    for name in ("voices", "tmp"):
+        (data.root / name).mkdir(exist_ok=True)
+    mine = tmp_path / "outputs"  # the user's own folder of the same name
+    mine.mkdir()
+    old = ["20251111_101112.wav", "20251111_101112_2.wav", "redub_20251111_101112.mp4", "20251111_101112_export.flac"]
+    own = ["20251111_101112.mp4", "interview.wav", "take 20251111_101112.wav"]
+    for name in old + own:
+        for folder in (data.outputs, mine, tmp_path):
+            sf.write(folder / name, TONE, 24000, format="WAV")
+    licence.load(NUMBER)
+    for name in old:
+        with pytest.raises(EngineError) as e:
+            licence.check_file(data.outputs / name)
+        assert e.value.reason == "personal_file"
+        assert media.ai_comment(data.outputs / name) == au.AI_TAG
+        licence.check_file(mine / name, tmp_path / name)
+    licence.check_file(*(data.outputs / name for name in own))
+
+
+@pytest.mark.parametrize("made_in", [None, NUMBER])
+def test_old_chapters_without_a_tag_are_as_their_book(data, made_in):
+    book_made_under(data, made_in)
+    folder = data.outputs / "books" / "Test"
+    ours = [folder / name for name in ("01 - One.wav", "01 - One_export.mp3", "Test.m4b")]
+    own = [folder / "my song.wav", data.outputs / "books" / "Mine" / "01 - One.wav"]
+    own[1].parent.mkdir()
+    for path in ours + own:
+        sf.write(path, TONE, 24000, format="WAV")
+    licence.load(NUMBER)
+    licence.check_file(*own)
+    for path in ours:
+        if made_in:
+            licence.check_file(path)
+        else:
+            with pytest.raises(EngineError):
+                licence.check_file(path)
 
 
 def test_the_results_list_says_the_licence_without_opening_a_file(data, monkeypatch):

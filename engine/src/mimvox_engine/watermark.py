@@ -64,7 +64,7 @@ def _check(path: Path, seconds: float, tick: loudmark.Tick) -> dict[str, Any]:
         "found": bool(marks) or tag is not None,
         "readable": bool(marks),
         "licence": label(*numbers) if len(numbers) == 1 else None,
-        "tag": label(au.tag_licence(tag) or 0) if tag else None,
+        "tag": licence.read_label(au.tag_licences(tag)),
         "marks": [{"licence": label(m.number), "start": m.start, "end": m.end} for m in marks],
         "seconds": seconds,
     }

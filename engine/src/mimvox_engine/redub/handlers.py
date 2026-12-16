@@ -901,7 +901,7 @@ async def _subtitles_only(ctx: Context, data: config.DataDir, path: Path, params
     spans = [] if is_video else videoexport.schedule(len(images), starts, duration_s)
     shown: list[Path | None] = [] if is_video else list(images)
     tag = await aio.run_io(media.ai_comment, path)  # the source's own: its speech keeps the licence it was made under
-    number = au.tag_licence(tag)
+    made_under = au.tag_licences(tag)
 
     async def work(job: str, finish: Any) -> None:
         t0 = time.time()
@@ -955,7 +955,7 @@ async def _subtitles_only(ctx: Context, data: config.DataDir, path: Path, params
                     "video_path": dest,
                     "segments": results.segments(lines),
                     "ai_generated": tag is not None,
-                    "licence": licence.label(number) if number else None,
+                    "licence": licence.read_label(made_under),
                 },
             )
             done = {

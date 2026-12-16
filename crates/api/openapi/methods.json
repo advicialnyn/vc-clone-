@@ -4476,7 +4476,7 @@
                     "string",
                     "null"
                   ],
-                  "description": "The licence the result was made under, as in MVX-0427193, from the sidecar; null in Personal mode, for a result whose speech is not Mimvox's and without a sidecar"
+                  "description": "The licence the result was made under, as in MVX-0427193, or several (MVX-0000011, MVX-0427193), from the sidecar; null in Personal mode, for a result whose speech is not Mimvox's and without a sidecar"
                 },
                 "ai_generated": {
                   "type": [
@@ -11078,7 +11078,7 @@
               "string",
               "null"
             ],
-            "description": "The licence the file's own tag names, or null. Anyone can write or remove a tag, so it proves nothing"
+            "description": "The licence the file's own tag names, or several (MVX-0000011, MVX-0427193), or null. Anyone can write or remove a tag, so it proves nothing"
           },
           "marks": {
             "type": "array",

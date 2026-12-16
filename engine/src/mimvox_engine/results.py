@@ -84,10 +84,10 @@ def ai_generated(result_path: str | Path) -> bool:
     return side.is_file() and bool((_read_sidecar(side) or {}).get("ai_generated"))
 
 
-def made_under(result_path: str | Path) -> int:
-    """Blocking. The licence number its sidecar names: 0 for Personal, also for a sidecar without the field."""
+def made_under(result_path: str | Path) -> tuple[int, ...]:
+    """Blocking. The licences its sidecar names: none for Personal, also for a sidecar without the field."""
     side = sidecar_path(result_path)
-    return (licence.parse((_read_sidecar(side) or {}).get("licence")) or 0) if side.is_file() else 0
+    return licence.numbers((_read_sidecar(side) or {}).get("licence")) if side.is_file() else ()
 
 
 def _ai_generated(sidecar: dict[str, Any]) -> bool:
@@ -96,17 +96,52 @@ def _ai_generated(sidecar: dict[str, Any]) -> bool:
 
 
 def made_personal(result_path: str | Path) -> bool | None:
-    """Blocking. Its sidecar says Mimvox made its speech without a licence. None for a sidecar that cannot be
-    read."""
+    """Blocking. Its sidecar says Mimvox made its speech without a licence, or it is a result from before there were
+    tags and sidecars. None for a sidecar that cannot be read."""
     side = sidecar_path(result_path)
     if not side.is_file():
-        return False
+        return before_sidecars(result_path)
     found = _read_sidecar(side)
     if found is None:
         return None
     if not _ai_generated(found):
         return False
-    return licence.parse(found.get("licence")) is None
+    return not licence.numbers(found.get("licence"))
+
+
+def before_sidecars(path: str | Path) -> bool:
+    """Blocking. Mimvox's Personal speech from before there were tags and sidecars."""
+    path = Path(path).resolve()
+    return not sidecar_path(path).is_file() and (_old_result(path) or _old_chapter(path))
+
+
+def _stem(path: Path) -> str:
+    return path.stem.removesuffix("_export")
+
+
+def _old_result(path: Path) -> bool:
+    """By its name, and only in the results folder of a data folder: cameras and recorders name files alike."""
+    stem, root = _stem(path), path.parent.parent
+    if path.parent.name != "outputs" or not all((root / name).is_dir() for name in ("voices", "tmp")):
+        return False
+    return bool(_LEGACY.match(stem)) and (stem.startswith("redub_") or path.suffix.lower().lstrip(".") in _AUDIO)
+
+
+def _old_chapter(path: Path) -> bool:
+    """A chapter or the M4B of a book that was not started under a licence, in that book's own folder."""
+    from . import book
+
+    folder = path.parent
+    if folder.parent.name != "books" or folder.parent.parent.name != "outputs":
+        return False
+    data = config.DataDir(folder.parents[2])
+    for d in book.books_dir(data).glob("*/"):
+        made = book._read_json(d / "book.json") or {}
+        names = {c.get("file") for c in made.get("chapters") or []}
+        names.add(book.safe_name(str(made.get("title") or "")) or "Book")
+        if _stem(path) in names and pathcheck.same(str(book._found(data, made.get("folder"), d.name)), folder):
+            return not licence.numbers(made.get("licence"))
+    return False
 
 
 def _read_sidecar(path: Path) -> dict[str, Any] | None:
