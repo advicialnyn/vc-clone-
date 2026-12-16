@@ -1543,7 +1543,7 @@ The full terms are in [DISCLAIMER.md](../DISCLAIMER.md), and the licences of eve
 **Settings** > **Check a file** looks for Mimvox's mark in the sound of an audio or video file. It works without the
 internet. Choose a file or drop it on the row. A long file can take some minutes; you can close Settings meanwhile.
 
-- The answer says that the speech was made with Mimvox and where in the file it was heard. The times can be off by about
+- The answer says what the mark in the sound names, and where in the file it was heard. The times can be off by about
   12 seconds. If the mark carries a licence number, the answer names it.
 - **How much speech it needs:** use at least 90 seconds, and 180 seconds when the copy is strongly compressed. Pauses do
   not count as speech. In our test 26 of 40 readers were recognised from 20 seconds of a YouTube copy, and 11 of 40 from

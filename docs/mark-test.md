@@ -3,6 +3,8 @@
 Can the licence number still be read from the sound after somebody copies, converts or uploads it? Tested on
 16 December 2026 with recordings of 40 readers.
 
+Licences are not on offer yet; today every mark says "Mimvox, no licence".
+
 In short:
 
 - From one minute of speech the number was read in all 40 clips from YouTube, in 39 or 40 of 40 after MP3, AAC, Opus at

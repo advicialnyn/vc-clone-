@@ -85,7 +85,8 @@ This summary helps you find your way. The sections below are what counts.
    mode allows, can be used in both modes. A voice made from any other speech that Mimvox generated in Personal mode
    cannot. If Mimvox does not know where a voice comes from, for example an older one, it asks you: "Did a model make
    this voice?" Commercial mode refuses the voice until you answer that it is a recording. A wrong answer does not give
-   you the right to use the voice commercially.
+   you the right to use the voice commercially. Mimvox cannot recognise every such voice, for example when an older clip
+   of it in another language came from generated speech. If Mimvox does not ask, the voice is still not covered.
 2. **The parts that Commercial mode greys out**: the OmniVoice voice model, voices designed with it, and exact Ukrainian
    word stress (HolosTTS). OmniVoice's own licence forbids commercial use. The word stress relies on a language model
    trained on data that is licensed for non-commercial use only. Getting round the switch gives you no right to use these
@@ -123,8 +124,10 @@ This summary helps you find your way. The sections below are what counts.
 4. **The law and the platform rules** where you sell and publish. This includes rules that make you say that speech was
    made by AI.
 5. The [disclaimer and terms of use](DISCLAIMER.md) apply to commercial use as well. Where they and this licence differ,
-   this licence counts. Please note three of their rules: you must be an adult, you may not use Mimvox to influence
-   elections, and you must stop using a voice when the person it belongs to withdraws their permission.
+   this licence counts.
+   `[[CHECK: proposed; may this licence come before the disclaimer and the free licence?]]`
+   Please note three of their rules: you must be an adult, you may not use Mimvox to influence elections, and you must
+   stop using a voice when the person it belongs to withdraws their permission.
 
 ## 7. The licence number in your files
 

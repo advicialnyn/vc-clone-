@@ -80,8 +80,8 @@ it at once. What an answer means:
 
 | `found` | `readable` | `licence` | `marks` | Meaning |
 | --- | --- | --- | --- | --- |
-| `true` | `true` | `"MVX-0427193"` | that licence only | the speech at `marks` was made under this licence; other parts may be unread or made by others |
-| `true` | `true` | `null` | `null` only | made with Mimvox without a licence |
+| `true` | `true` | `"MVX-0427193"` | that licence only | the mark at `marks` names this licence, which is evidence, not proof; other parts may be unread or made by others |
+| `true` | `true` | `null` | `null` only | the mark names no licence |
 | `true` | `true` | `null` | different ones | a join: each part of `marks` is its own answer, none speaks for the file |
 | `true` | `false` | `null` | empty | only the file's tag says Mimvox |
 | `false` | `false` | `null` | empty | no sign of Mimvox, which does not prove that it was not used |

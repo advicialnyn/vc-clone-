@@ -417,7 +417,7 @@ Something else? Ask in [Discussions](https://github.com/tarpetos/mimvox/discussi
 | [Architecture](docs/architecture.md) | App, engine and RVC worker, data layout, protocol summary |
 | [Recording guide](docs/recording-guide.md) | Microphone, room, distance, levels, presets, how much data you need |
 | [Performance](docs/performance.md) | Measured speed, training time and similarity scores |
-| [Test of the licence mark](docs/mark-test.md) | How well the licence number in the sound survives copies, and what breaks it |
+| [Test of the mark in the sound](docs/mark-test.md) | How well the mark survives copies, and what breaks it |
 | [Engine protocol](docs/protocol/README.md) | The app <-> engine protocol |
 | [DISCLAIMER.md](DISCLAIMER.md) | Consent and responsibility |
 | [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) | Licences of the software and models used |

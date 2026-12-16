@@ -31,14 +31,15 @@ The engine works it out itself when a sample or a recording comes in (`voices.im
 - `origin_unread` (in `voice.json` a list of `reference.wav`, `reference_<lang>.wav`, `dataset` and `rvc/model.pth`, true
   in a part) marks what came from a file whose tags could not be read, for example when ffprobe failed.
 - `origin_unknown` is true with any `origin_unread`, and for a voice without `designed_by` that nothing shows to be
-  recorded: no recordings, preset, training or media of its own. Personal mode uses it as any other; Commercial mode
-  refuses it with `reason` `voice_origin_unknown` and the voice's id as `detail`, unless `not_commercial` refuses it
-  already. The app asks before it uses the voice, any other client asks its user, and `voices.rename`
-  `{"id","designed_by"}` stores `unknown` (a model made it: it stays refused) or `none` (the user's recording: it is
-  used). Over HTTP that is `POST /rpc`, over MCP `manage_voice` with the action `rename`. One answer settles all
-  that is not known about the voice at that moment: its sample, language clips, recordings, media pool and trained
-  model; what the engine knows stays. `designed_by_user` keeps what was settled, so another answer changes the same
-  things until a file is replaced. A voice without `origin_unknown` and without an earlier answer is `bad_request`.
+  recorded: no recordings, preset, training or media of its own. A language clip that is not in `clips_designed_by` does
+  not set it: the app made such a clip only from a recording or a file the user chose. Personal mode uses it as any
+  other; Commercial mode refuses it with `reason` `voice_origin_unknown` and the voice's id as `detail`, unless
+  `not_commercial` refuses it already. The app asks before it uses the voice, any other client asks its user, and
+  `voices.rename` `{"id","designed_by"}` stores `unknown` (a model made it: it stays refused) or `none` (the user's
+  recording: it is used). Over HTTP that is `POST /rpc`, over MCP `manage_voice` with the action `rename`. One answer
+  settles all that is not known about the voice at that moment: its sample, language clips, recordings, media pool and
+  trained model; what the engine knows stays. `designed_by_user` keeps what was settled, so another answer changes the
+  same things until a file is replaced. A voice without `origin_unknown` and without an earlier answer is `bad_request`.
 - Only the file's tag, sidecar and folder are read: a file whose tags another program removed counts as a recording.
 
 ## `voices.import` (existing recordings and model; no retraining)
