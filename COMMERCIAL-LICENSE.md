@@ -178,8 +178,8 @@ This summary helps you find your way. The sections below are what counts.
 
 ## 9. Price, payment and refunds
 
-1. The price is $29 + the VAT or sales tax of your country. In Czechia it is 799 Kč including VAT. You pay it once, and
-   you see the full price before you pay.
+1. The price is $29 + the VAT or sales tax of your country. If you buy from Czechia, it is 799 Kč including VAT. You pay
+   it once, and you see the full price before you pay.
 2. Stripe handles the payment. The order is sold through Link, a service of Stripe, so Link appears on your receipt and
    answers questions about the payment. We stay the seller and stay responsible for refunds.
    `[[CHECK: wait for Stripe's written answer]]`
