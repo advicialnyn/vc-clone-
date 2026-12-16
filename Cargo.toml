@@ -22,6 +22,10 @@ lto = false
 codegen-units = 16
 incremental = true
 
+# Local builds of this profile may use licence-dev, which the crate refuses without debug assertions.
+[profile.fast.package.mimvox-licence]
+debug-assertions = true
+
 # Rune with a few patches, see crates/desktop/vendor/README.md.
 [patch."https://github.com/anomalyco/rune"]
 rune = { path = "crates/desktop/vendor/rune-patched" }
