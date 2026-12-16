@@ -20,6 +20,7 @@ const TOO_NEW: &str = "This licence file needs a newer version of Mimvox.";
 const ONE_COMPUTER: &str =
     "A licence works on one computer at a time. If another computer uses it now, that one goes back to Personal mode.";
 const BUSY: &str = "Another Mimvox program is asking the licence server. Run the command again.";
+const IN_IMAGE: &str = "/tmp/licence.json";
 const NEXT_START: &str = "A mimvox-server or Mimvox app that is running now applies this at its next start.";
 
 #[derive(Subcommand)]
@@ -131,8 +132,32 @@ struct Licensing {
     store: Store,
     keys: Vec<VerifyingKey>,
     server: String,
-    command: String,
+    advice: Advice,
     wait: Duration,
+}
+
+/// The commands that bring a user on, as they work where the user types them.
+struct Advice {
+    command: String,
+    load: String,
+}
+
+impl Advice {
+    fn server(command: String) -> Self {
+        Advice { load: format!("{command} licence load FILE"), command }
+    }
+
+    /// The container is not running after a refusal, so `docker exec` would not do.
+    fn image(data_dir: &FullPath) -> Self {
+        let program = if mimvox_engine_client::env_path("MIMVOX_DATA").as_ref() == Some(data_dir) {
+            "mimvox-server".to_owned()
+        } else {
+            command(&data_dir.display().to_string(), false)
+        };
+        let run = |mount: &str| format!("docker compose run --rm {mount}mimvox {program}");
+        let mount = format!("-v \"<full path of the file>:{IN_IMAGE}:ro\" ");
+        Advice { command: run(""), load: format!("{} licence load {IN_IMAGE}", run(&mount)) }
+    }
 }
 
 pub fn quoted(folder: &str, windows: bool) -> String {
@@ -178,10 +203,12 @@ impl Licensing {
             store: Store::new(data_dir, &config),
             keys: mimvox_licence::keys(),
             server: mimvox_licence::server(),
-            command: if named {
-                command(&data_dir.display().to_string(), cfg!(windows))
+            advice: if voices::image_parts().is_some() {
+                Advice::image(data_dir)
+            } else if named {
+                Advice::server(command(&data_dir.display().to_string(), cfg!(windows)))
             } else {
-                "mimvox-server".to_owned()
+                Advice::server("mimvox-server".to_owned())
             },
             wait: LOCK_WAIT,
         })
@@ -200,17 +227,17 @@ impl Licensing {
     }
 
     fn move_or_personal(&self) -> String {
-        let c = &self.command;
+        let c = &self.advice.command;
         format!("To use it here: {c} licence use commercial --move. To go on without it: {c} licence use personal")
     }
 
     fn load_or_personal(&self) -> String {
-        let c = &self.command;
-        format!("To load a licence: {c} licence load FILE. To go on without one: {c} licence use personal")
+        let Advice { command: c, load } = &self.advice;
+        format!("To load a licence: {load}. To go on without one: {c} licence use personal")
     }
 
     fn chosen(&self) -> anyhow::Result<bool> {
-        let c = &self.command;
+        let c = &self.advice.command;
         self.store.choice().map_err(|e| {
             anyhow!(
                 "The chosen mode cannot be read ({e}). Run the commands as the user the server runs as. To choose \
@@ -245,7 +272,7 @@ impl Licensing {
         }
         let mode = match self.chosen() {
             Ok(true) => "Commercial mode is on.".to_owned(),
-            Ok(false) => format!("Personal mode is on. To switch: {} licence use commercial", self.command),
+            Ok(false) => format!("Personal mode is on. To switch: {} licence use commercial", self.advice.command),
             Err(why) => why.to_string(),
         };
         let number = label(licence.number);
@@ -275,7 +302,7 @@ impl Licensing {
 
     fn use_commercial(&self, consent: impl FnOnce() -> anyhow::Result<()>) -> anyhow::Result<String> {
         if self.licence().is_none() {
-            bail!("{NO_LICENCE} Load one first: {} licence load FILE", self.command);
+            bail!("{NO_LICENCE} Load one first: {}", self.advice.load);
         }
         let mut outcome = self.check(false);
         if outcome == Outcome::Moved {
@@ -443,7 +470,7 @@ mod tests {
                 store: Store::new(&dir.path().join("data"), &dir.path().join("config")),
                 keys: vec![key().verifying_key()],
                 server: serve(registry.clone()),
-                command: COMMAND.into(),
+                advice: Advice::server(COMMAND.into()),
                 wait: Duration::from_secs(5),
             };
             Fixture { dir, registry, l }

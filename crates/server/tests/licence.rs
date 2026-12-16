@@ -288,8 +288,9 @@ mod with_a_key {
         for args in [&["licence", "load", &file, "--move"][..], &["licence", "use", "commercial"]] {
             let said = warned(args, false);
             assert!(said.contains("voxcpm, chatterbox, zonos, dots"), "{said}");
-            let script = said.split_once("python").and_then(|(_, s)| s.split_once(" --data-dir ")).expect(&said).0;
-            let script = script.trim_start_matches('3').trim().trim_matches(['\'', '"']);
+            let script = said.split_once(" python -B ").and_then(|(_, s)| s.split_once(" --data-dir ")).expect(&said).0;
+            let script = script.trim_matches(['\'', '"']);
+            assert!(said.contains("uv run --no-project --python 3.12 python -B "), "{said}");
             assert!(Path::new(script).is_file(), "{said}");
             assert!(said.contains("--add voxcpm") && !said.contains("MIMVOX_COMPONENTS"), "{said}");
             let said = warned(args, true);
@@ -395,6 +396,73 @@ mod with_a_key {
             let path = kept.iter().find(|p| p.ends_with(name)).unwrap_or_else(|| panic!("no {name} in {kept:?}"));
             assert_eq!(path.metadata().unwrap().permissions().mode() & 0o777, 0o600, "{name}");
         }
+    }
+
+    #[cfg(unix)]
+    #[tokio::test(flavor = "multi_thread")]
+    async fn every_advice_of_a_container_can_be_followed() {
+        const RUN: &str = "docker compose run --rm mimvox mimvox-server licence ";
+        const LOAD: &str = "docker compose run --rm -v \"<full path of the file>:/tmp/licence.json:ro\" mimvox \
+                            mimvox-server licence load /tmp/licence.json";
+        let mut home = Home::new();
+        let file = licence_file(&home);
+        let active = online(&mut home).await;
+        let says = |said: &str, ways: &[&str]| {
+            for way in ways {
+                assert!(said.contains(way), "no {way:?} in {said}");
+            }
+            let rest = said.replace(LOAD, "").replace(RUN, "");
+            assert!(!rest.contains("mimvox-server licence") && !rest.contains("--data-dir"), "{said}");
+        };
+        let run = |args: &[&str]| {
+            let out = container(&home, "command", &[&["licence"], args].concat()).output().unwrap();
+            String::from_utf8(out.stdout).unwrap() + &String::from_utf8(out.stderr).unwrap()
+        };
+        let serve = || Service::run(&home, container(&home, "service", &["--bind", "127.0.0.1:0"]));
+        let refused = |ways: &[&str]| {
+            let mut service = serve();
+            service.until(ways);
+            assert_eq!(service.child.wait().unwrap().code(), Some(1));
+            says(&service.seen, ways);
+            service.seen.clone()
+        };
+        let (take, switch, personal) =
+            (format!("{RUN}use commercial --move"), format!("{RUN}use commercial"), format!("{RUN}use personal"));
+
+        let other = home.dir.path().join("other").display().to_string();
+        std::fs::create_dir(&other).unwrap();
+        let out =
+            container(&home, "command", &["--data-dir", &other, "licence", "use", "commercial"]).output().unwrap();
+        let said = String::from_utf8(out.stderr).unwrap();
+        assert!(said.contains(&format!("mimvox mimvox-server --data-dir {other} licence load /tmp/")), "{said}");
+        says(&run(&["use", "commercial"]), &[LOAD]);
+        says(&run(&["load", &file]), &["--move"]);
+        says(&run(&["load", &file, "--move"]), &[&switch]);
+        run(&["use", "commercial"]);
+        *active.lock().unwrap() = Some("another".into());
+        let mut service = serve();
+        service.until(&["is used on another computer", "engine fake ready"]);
+        says(&service.seen, &[&take, &personal]);
+        service.stop();
+        says(&run(&["status"]), &[&take, &personal]);
+        refused(&[&take, &personal]);
+        let kept = home.data().join("licence/licence");
+        let text = std::fs::read(&kept).unwrap();
+        std::fs::remove_file(&kept).unwrap();
+        says(&run(&["status"]), &[LOAD, &personal]);
+        refused(&[LOAD, &personal]);
+        std::fs::write(&kept, text).unwrap();
+        std::fs::write(home.data().join("licence/mode"), "comm").unwrap();
+        says(&run(&["status"]), &[&switch, &personal]);
+        says(&run(&["load", &file, "--move"]), &[&switch, &personal]);
+        let said = refused(&[&switch, &personal]);
+
+        let advised = said.split("To go on without").nth(1).and_then(|s| s.split_once("mimvox-server ")).unwrap().1;
+        let args: Vec<&str> = advised.lines().next().unwrap().split(' ').collect();
+        assert!(container(&home, "last", &args).status().unwrap().success());
+        let mut service = serve();
+        service.until(&["Personal mode", "engine fake ready"]);
+        service.stop();
     }
 
     #[cfg(unix)]

@@ -63,8 +63,27 @@ mimvox serve [the same arguments]
   the files belong to that user and the device id is in that user's settings folder. A command that the server advises
   names the folder when one of the two was given.
   - In the Docker image the settings folder is in the volume too (`XDG_CONFIG_HOME=/data/config`), so a new container
-    with the same volume is the same computer for the licence. When the server refuses to start, its container is not
-    running and `docker exec` has nowhere to run; `docker compose run --rm mimvox mimvox-server licence …` works.
+    with the same volume is the same computer for the licence. A copy of the volume carries the licence and the device
+    id too: do not share one, and run `licence remove` in a copy that is meant for another computer.
+  - After a refusal the container is not running, so `docker exec` does not work. In the image the advised commands are,
+    in the folder of `compose.yaml`:
+
+    ```
+    docker compose run --rm mimvox mimvox-server licence use commercial --move
+    docker compose run --rm mimvox mimvox-server licence use personal
+    docker compose run --rm -v "<full path of the file>:/tmp/licence.json:ro" mimvox mimvox-server licence load /tmp/licence.json
+    ```
+
+    Without compose, with the volume or folder the server has in place of `mimvox:/data`:
+
+    ```
+    docker run --rm -v mimvox:/data ghcr.io/tarpetos/mimvox mimvox-server licence use commercial --move
+    docker run --rm -v mimvox:/data ghcr.io/tarpetos/mimvox mimvox-server licence use personal
+    docker run --rm -it -v mimvox:/data -v "<full path of the file>:/tmp/licence.json:ro" ghcr.io/tarpetos/mimvox mimvox-server licence load /tmp/licence.json
+    ```
+
+    The image's user has the id 1000 and must be able to read the file: the mount keeps the file's own
+    rights, so on Linux give them with `chmod a+r <file>` if it belongs to another user.
   - `load` checks the file, then asks the licence server to make the licence active on this computer; what was stored
     stays until the server agrees. A licence works on one computer at a time, so the other one goes back to Personal
     mode: `load` asks first, and without a terminal it needs `--move`. It does not change the mode.

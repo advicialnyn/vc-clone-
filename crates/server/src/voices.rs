@@ -1,8 +1,17 @@
+use std::path::Path;
+
 use mimvox_engine_client::path::FullPath;
 use mimvox_engine_client::{EngineConfig, find_resources};
 use serde_json::Value;
 
 use crate::licence::quoted;
+
+const GUIDE: &str = "https://github.com/tarpetos/mimvox/blob/master/docs/usage.md#on-a-server";
+
+/// What the Docker image installs. Only the image sets the variable, so it also tells the image from other places.
+pub fn image_parts() -> Option<String> {
+    std::env::var("MIMVOX_COMPONENTS").ok()
+}
 
 /// For the commands, which run no engine: by what setup wrote down. `None` too when that cannot be read.
 pub fn missing_in_setup(data_dir: &FullPath) -> Option<String> {
@@ -31,25 +40,76 @@ fn advice(allowed: &[String], off: &[&str], data_dir: &FullPath) -> String {
             "Installed but turned off: {}. Turn one on with the API method components.set, then restart the server.",
             off.join(", ")
         )
-    } else if let Ok(parts) = std::env::var("MIMVOX_COMPONENTS") {
-        // Only the Docker image sets it, and its entrypoint installs what it lists.
+    } else if let Some(parts) = image_parts() {
         format!(
             "To add one, list it in compose.yaml, for example MIMVOX_COMPONENTS: {parts},{first}, and run docker \
              compose up -d."
         )
     } else {
-        let windows = cfg!(windows);
-        let script = find_resources().map(|r| r.join("tools/setup/setup.py").display().to_string());
-        format!(
-            "To add one, stop the server and run, for example: {} {} --data-dir {} --yes --skip-toolchain --add \
-             {first}",
-            if windows { "python" } else { "python3" },
-            quoted(script.as_deref().unwrap_or("tools/setup/setup.py"), windows),
-            quoted(&data_dir.display().to_string(), windows),
-        )
+        let image = std::env::var_os("APPIMAGE").and(std::env::var_os("APPDIR"));
+        match find_resources().and_then(|r| setup(&r, image.as_deref().map(Path::new), cfg!(windows))) {
+            Some(setup) => format!(
+                "To add one, stop the server and run, for example: {setup} --data-dir {} --yes --skip-toolchain --add \
+                 {first}",
+                quoted(&data_dir.display().to_string(), cfg!(windows)),
+            ),
+            None => format!("To add one, use the app, or see {GUIDE}"),
+        }
     };
     format!(
         "warning: there is no voice model that Commercial mode can use, so it cannot speak text. It can use: {}. {way}",
         allowed.join(", ")
     )
+}
+
+/// `None` inside an AppImage, whose files are gone when the server stops.
+fn setup(resources: &FullPath, image: Option<&Path>, windows: bool) -> Option<String> {
+    if image.is_some_and(|dir| resources.as_path().starts_with(dir)) {
+        return None;
+    }
+    let bundled = resources.join(if windows { "bin/uv.exe" } else { "bin/uv" });
+    let path = bundled.display().to_string();
+    // PowerShell does not run a program whose path is in quotes.
+    let (uv, get) = if bundled.is_file() && quoted(&path, windows) == path {
+        (path, "")
+    } else {
+        ("uv".to_owned(), "(with uv from https://docs.astral.sh/uv/) ")
+    };
+    let script = quoted(&resources.join("tools/setup/setup.py").display().to_string(), windows);
+    // -B: no __pycache__ in the signed app.
+    Some(format!("{get}{uv} run --no-project --python 3.12 python -B {script}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn setup_runs_with_the_uv_that_is_there() {
+        let dir = tempfile::tempdir().unwrap();
+        let at = |name: &str| {
+            let root = dir.path().join(name);
+            std::fs::create_dir_all(root.join("bin")).unwrap();
+            FullPath::full(root).unwrap()
+        };
+        let (plain, spaced) = (at("app"), at("my app"));
+        let windows = cfg!(windows);
+        let own = "(with uv from https://docs.astral.sh/uv/) uv run ";
+        assert!(setup(&plain, None, windows).unwrap().starts_with(own));
+        let uv = if windows { "bin/uv.exe" } else { "bin/uv" };
+        for root in [&plain, &spaced] {
+            std::fs::write(root.join(uv), "").unwrap();
+        }
+        let said = setup(&plain, None, windows).unwrap();
+        assert!(said.starts_with(&format!("{} run ", plain.join(uv).display())), "{said}");
+        assert!(setup(&spaced, None, windows).unwrap().starts_with(own));
+    }
+
+    #[test]
+    fn an_appimage_has_no_setup_to_run_later() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = FullPath::full(dir.path().join("usr/lib/mimvox")).unwrap();
+        assert_eq!(setup(&root, Some(dir.path()), false), None);
+        assert!(setup(&root, Some(Path::new("/another")), false).is_some());
+    }
 }
