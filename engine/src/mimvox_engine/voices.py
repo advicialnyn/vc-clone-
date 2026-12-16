@@ -206,7 +206,7 @@ def origin(data: config.DataDir, path: str | Path) -> str | None:
     personal = au.tag_licence(tag) is None if tag else results.made_personal(path)
     if personal:
         return licence.UNKNOWN
-    if kept:
+    if kept and not (known is None and tag):
         return known
     unread = not tag and (comments is None or personal is None or au.UNREAD_TAG in comments)
     return None if unread else licence.RECORDED
@@ -221,8 +221,9 @@ def _kept_origin(data: config.DataDir, path: Path) -> tuple[bool, str | None]:
     if vdir is None:
         return False, None
     name = path.relative_to(vdir).as_posix().lower()
+    vid = next((p.name for p in root.iterdir() if pathcheck.same(p, vdir)), vdir.name)  # as the disk spells it
     try:
-        meta = read_meta(data, vdir.name)
+        meta = read_meta(data, vid)
     except EngineError:
         return True, None
     recordings = store._load_meta(vdir)
@@ -235,12 +236,13 @@ def _kept_origin(data: config.DataDir, path: Path) -> tuple[bool, str | None]:
         return False, None
     if name in _names(meta, "origin_unread"):
         return True, None
-    clip = _LANGUAGE_CLIP.fullmatch(name)
-    known = _text(_clip_origins(meta).get(clip[1]) if clip else meta.get(_ORIGIN_KEYS[name]))
+    if clip := _LANGUAGE_CLIP.fullmatch(name):
+        return True, _text(_clip_origins(meta).get(clip[1]))
+    known = _text(meta.get(_ORIGIN_KEYS[name]))
     if known is None and name == SAMPLE:
         reference = recordings.get("reference")
         from_media = isinstance(reference, dict) and reference.get("source") == "media"
-        if from_media or origin_unknown(data, vdir.name, meta):
+        if from_media or origin_unknown(data, vid, meta):
             return True, None
     return True, known or licence.RECORDED
 
@@ -275,7 +277,7 @@ def _put_origin(meta: dict[str, Any], name: str, designed_by: str | None) -> Non
     where = _clip_origins(meta) if clip else meta
     key = clip[1] if clip else _ORIGIN_KEYS[name]
     where.pop(key, None)
-    if designed_by is not None and (name == SAMPLE or designed_by != licence.RECORDED):
+    if designed_by is not None and (clip or name == SAMPLE or designed_by != licence.RECORDED):
         where[key] = designed_by
     if clip:
         meta.pop("clips_designed_by", None)
@@ -381,27 +383,29 @@ def exported_origin(data: config.DataDir, voice_id: str, meta: dict[str, Any]) -
 
 
 def _answer_origin(data: config.DataDir, meta: dict[str, Any], designed_by: str) -> None:
-    """The user's answer for all that is not known, or that an earlier answer told."""
+    """The user's answer for all that is not known about the voice, and all that an earlier answer told."""
     from .dataset import store
 
     vdir = data.voice(meta["id"])
-    unknown = origin_unknown(data, meta["id"], meta)
-    names = {*_names(meta, "origin_unread"), *_names(meta, "designed_by_user")}
     recordings = store._load_meta(vdir)
-    parts = [p for p in recordings["parts"].values() if p.get("origin_unread") or p.get("designed_by_user")]
-    if unknown and not names and not parts:
-        names = {SAMPLE}
-    if not names and not parts:
+    media_pool = recordings.get("media")
+    sources = [*recordings["parts"].values(), *([media_pool] if isinstance(media_pool, dict) else [])]
+    told = _names(meta, "designed_by_user")
+    if not told and not any(x.get("designed_by_user") for x in sources) and not origin_unknown(data, meta["id"], meta):
         raise EngineError("bad_request", "'designed_by' is only for a voice with origin_unknown")
+    clips = [p for p in vdir.glob("reference*.wav") if p.name == SAMPLE or _LANGUAGE_CLIP.fullmatch(p.name)]
+    unknown = [p.name for p in clips if _kept_origin(data, p)[1] is None]
+    names = {*told, *_names(meta, "origin_unread"), *unknown}
     for name in names:
         if name in _ORIGIN_KEYS or _LANGUAGE_CLIP.fullmatch(name):
             _put_origin(meta, name, designed_by)
             _list_name(meta, "designed_by_user", name, True)
     meta.pop("origin_unread", None)
-    for part in parts:
-        part.pop("origin_unread", None)
-        part.update(designed_by=designed_by, designed_by_user=True)
-    if parts:
+    for x in sources:
+        if x.get("designed_by_user") or x.get("origin_unread") or (x is media_pool and not x.get("designed_by")):
+            x.pop("origin_unread", None)
+            x.update(designed_by=designed_by, designed_by_user=True)
+    if sources:
         store._save_meta(vdir, recordings)
 
 

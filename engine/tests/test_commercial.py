@@ -1009,6 +1009,70 @@ def test_an_answer_about_one_clip_changes_nothing_the_engine_knows(ctx, tmp_path
     assert told["not_commercial"] is True and meta_of(ctx, voice)["designed_by"] == "omnivoice"
 
 
+@pytest.mark.parametrize(("value", "refused"), [("unknown", True), ("none", False)])
+def test_one_answer_settles_an_older_voice_with_an_unread_clip(ctx, tmp_path, unreadable_tags, value, refused):
+    voice = old_voice(ctx)
+    unreadable_tags(True)
+    reference.add_reference(ctx, {"id": "old", "language": "pl", "path": str(clip(tmp_path / "pl.wav"))})
+    unreadable_tags(False)
+    assert described(ctx, voice)["origin_unknown"] is True
+    for answer, not_commercial in ((value, refused), ("none" if refused else "unknown", not refused)):
+        told = voices.voices_rename(ctx, {"id": "old", "designed_by": answer})["voice"]
+        assert told["origin_unknown"] is False and told["not_commercial"] is not_commercial
+        for name in ("reference.wav", "reference_pl.wav"):
+            assert origin(ctx, config.data_dir(ctx).voice("old") / name) == answer
+
+
+def test_an_answer_covers_older_clips_and_the_media_pool(ctx, tmp_path, unreadable_tags):
+    voice = voice_from(ctx, clip(tmp_path / "me.wav"))
+    vdir = config.data_dir(ctx).voice(voice["id"])
+    clip(vdir / "reference_de.wav")
+    unreadable_tags(True)
+    from_media(ctx, voice, clip(tmp_path / "media.wav", 12.0))
+    unreadable_tags(False)
+    voices.voices_rename(ctx, {"id": voice["id"], "designed_by": "unknown"})
+    for name in ("reference_de.wav", "reference_media.wav"):
+        assert origin(ctx, vdir / name) == "unknown"
+    voices.voices_rename(ctx, {"id": voice["id"], "designed_by": "none"})
+    cut = {"id": voice["id"], "source": "media", "start_s": 1.0, "end_s": 9.0}
+    reference.set_reference(ctx, cut)
+    assert described(ctx, voice)["origin_unknown"] is False and described(ctx, voice)["not_commercial"] is False
+
+
+def test_an_older_language_clip_is_not_called_a_recording_and_not_asked_about(ctx, tmp_path):
+    voice = voice_from(ctx, clip(tmp_path / "me.wav"))
+    vdir = config.data_dir(ctx).voice(voice["id"])
+    older = clip(vdir / "reference_pl.wav")
+    assert origin(ctx, older) is None
+    assert described(ctx, voice)["origin_unknown"] is False
+    path = str(clip(tmp_path / "pl.wav"))
+    reference.add_reference(ctx, {"id": voice["id"], "language": "pl", "path": path})
+    assert origin(ctx, older) == "none"
+
+
+def test_a_language_clip_from_an_older_media_pool_is_not_called_a_recording(ctx, tmp_path):
+    from mimvox_engine.dataset import store
+
+    voice = voice_from(ctx, clip(tmp_path / "me.wav"))
+    vdir = from_media(ctx, voice, clip(tmp_path / "long.wav", 12.0), language="pl")
+    assert origin(ctx, vdir / "reference_pl.wav") == "none"
+    meta = store._load_meta(vdir)
+    del meta["media"]["designed_by"]
+    store._save_meta(vdir, meta)
+    reference.set_reference(ctx, {"id": voice["id"], "source": "media", "start_s": 1.0, "end_s": 9.0})
+    assert origin(ctx, vdir / "reference_pl.wav") is None
+    assert described(ctx, voice)["origin_unknown"] is False
+
+
+def test_a_path_in_another_case_finds_the_voice(ctx):
+    voice = voice_from(ctx, take(ctx, "omnivoice"))
+    ref = untagged(config.data_dir(ctx).reference(voice["id"]))
+    other = ref.parent.with_name(ref.parent.name.upper()) / "Reference.wav"
+    if not other.is_file():
+        pytest.skip("a disk that tells upper from lower case")
+    assert origin(ctx, other) == "omnivoice"
+
+
 APPLIO = """import pathlib, sys
 args = sys.argv[1:]
 logs = pathlib.Path("logs") / args[args.index("--model-name") + 1]
