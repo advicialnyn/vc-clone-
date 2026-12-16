@@ -210,9 +210,9 @@ mod tests {
         let k = key();
         let text = seal(&receipt(State::Active), &k);
         let keys = [k.verifying_key()];
-        assert!(open::<Licence>(&text, &keys).is_err());
+        assert_eq!(open::<Licence>(&text, &keys), Err(Refused::BadSignature));
         let text = seal(&licence(), &k);
-        assert!(open::<Receipt>(&text, &keys).is_err());
+        assert_eq!(open::<Receipt>(&text, &keys), Err(Refused::BadSignature));
     }
 
     #[test]
@@ -297,12 +297,24 @@ mod tests {
         assert_eq!(label(7), "MVX-0000007");
     }
 
+    #[test]
+    fn without_any_key_nothing_opens() {
+        let text = seal(&licence(), &key());
+        assert_eq!(open::<Licence>(&text, &[]), Err(Refused::BadSignature));
+    }
+
+    #[test]
+    fn every_public_key_parses_and_is_not_weak() {
+        for bytes in PUBLIC_KEYS {
+            assert!(!VerifyingKey::from_bytes(bytes).expect("a public key that does not parse").is_weak());
+        }
+        assert_eq!(keys().len(), PUBLIC_KEYS.len() + usize::from(cfg!(feature = "licence-dev")));
+    }
+
     #[cfg(not(feature = "licence-dev"))]
     #[test]
-    fn without_the_dev_feature_nothing_opens() {
-        assert!(PUBLIC_KEYS.is_empty());
-        assert!(keys().is_empty());
-        assert!(!available());
+    fn without_the_dev_feature_a_test_key_is_not_accepted() {
+        assert_eq!(available(), !PUBLIC_KEYS.is_empty());
         let text = seal(&licence(), &key());
         assert_eq!(open::<Licence>(&text, &keys()), Err(Refused::BadSignature));
     }
@@ -310,11 +322,32 @@ mod tests {
     #[cfg(feature = "licence-dev")]
     #[test]
     fn the_dev_feature_adds_one_test_key() {
-        assert!(PUBLIC_KEYS.is_empty());
-        assert_eq!(keys(), vec![dev_signing_key().verifying_key()]);
+        assert!(keys().contains(&dev_signing_key().verifying_key()));
         assert!(available());
         let text = seal(&licence(), &dev_signing_key());
         assert_eq!(open::<Licence>(&text, &keys()), Ok(licence()));
         assert_eq!(open::<Licence>(&seal(&licence(), &key()), &keys()), Err(Refused::BadSignature));
+    }
+
+    const DEV_SEED_LITERAL: &[u8; 32] = b"mimvox-licence-DEVELOPMENT-SEED!";
+
+    const LITERAL_LICENCE: &str = r#"{
+  "mimvox_licence": 1,
+  "payload": "eyJ2IjoxLCJpZCI6IjBmOGZhZDViLWQ5Y2ItNDY5Zi1hMTY1LTcwODY3NzI4OTUwZSIsIm51bWJlciI6NDI3MTkzLCJuYW1lIjoiQWRhIExvdmVsYWNlIiwiaXNzdWVkIjoiMjAyNi0xMi0xNiJ9",
+  "signature": "d2UvrJfpaBCg7zbDJFpe+EABE/xE75GWWFqWaxZ/H35XOohnYaB0G2wpa6Ti8ctQPixPwbQHry1fSQ7o4UCrDA=="
+}"#;
+
+    const LITERAL_RECEIPT: &str = r#"{
+  "mimvox_licence": 1,
+  "payload": "eyJ2IjoxLCJsaWNlbmNlIjoiMGY4ZmFkNWItZDljYi00NjlmLWExNjUtNzA4Njc3Mjg5NTBlIiwiZGV2aWNlIjoiMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJzdGF0ZSI6ImFjdGl2ZSIsImF0IjoiMjAyNi0xMi0xNlQxMDowMDowMFoifQ==",
+  "signature": "V/yJxAxp+5DLtEC6OnMsteYojKqErgh7PuaV2/LBwZsfeZtwpPRIGtPW2/EFPfzsTDtWXzCRpMG1vE1HECehAA=="
+}"#;
+
+    #[test]
+    fn the_first_files_ever_signed_still_open() {
+        let keys = [SigningKey::from_bytes(DEV_SEED_LITERAL).verifying_key()];
+        assert_eq!(open::<Licence>(LITERAL_LICENCE, &keys), Ok(licence()));
+        let expected = Receipt { device: "0123456789abcdef0123456789abcdef".into(), ..receipt(State::Active) };
+        assert_eq!(open::<Receipt>(LITERAL_RECEIPT, &keys), Ok(expected));
     }
 }

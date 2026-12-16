@@ -359,6 +359,13 @@ The IndexTTS-2.5 checkpoint files themselves (`gpt.pth`, `s2mel.pth`, `codec.pth
 | `axum`, `tokio`, `tokio-util` | MIT |
 | `clap`, `futures-util`, `base64`, `dirs`, `serde`, `serde_json`, `anyhow` | MIT OR Apache-2.0 |
 
+### Direct Rust dependencies of `mimvox-licence` (`crates/licence`)
+
+| Crate | Licence (crates.io) |
+| --- | --- |
+| `ed25519-dalek` (signature check of licence files and receipts) | BSD-3-Clause |
+| `base64`, `getrandom`, `serde`, `serde_json` | MIT OR Apache-2.0 |
+
 All transitive Rust dependencies are listed in `Cargo.lock`. Generate the complete licence list of a release build
 with `cargo about` (or `cargo license`) and check it before distributing binaries.
 

@@ -82,25 +82,38 @@ impl Store {
     }
 
     pub fn device(&self) -> io::Result<String> {
-        let existing = read_limited(&self.device).map(|t| t.trim().to_owned());
-        if let Ok(id) = &existing
-            && is_device_id(id)
-        {
-            return Ok(id.clone());
+        if let Some(id) = self.read_device()? {
+            return Ok(id);
         }
-        let tmp = write_temporary(&self.device, &random_hex(16)?)?;
-        let missing = matches!(&existing, Err(e) if e.kind() == io::ErrorKind::NotFound);
-        // A link never replaces a file, so of two processes creating the id the first wins; rename covers
-        // file systems without links and an unusable file.
-        let placed = match missing.then(|| fs::hard_link(&tmp, &self.device)) {
-            Some(Ok(())) => Ok(()),
-            Some(Err(e)) if e.kind() == io::ErrorKind::AlreadyExists => Ok(()),
-            _ => fs::rename(&tmp, &self.device),
-        };
-        let _ = fs::remove_file(&tmp);
-        placed?;
-        let id = read_limited(&self.device)?.trim().to_owned();
-        if is_device_id(&id) { Ok(id) } else { Err(io::Error::new(io::ErrorKind::InvalidData, "unusable device file")) }
+        let _lock = self.lock_device()?;
+        if let Some(id) = self.read_device()? {
+            return Ok(id);
+        }
+        let id = random_hex(16)?;
+        write_atomic(&self.device, &id)?;
+        Ok(id)
+    }
+
+    /// `None` when the file is missing or its content is bad; any other read error is returned so a valid id survives.
+    fn read_device(&self) -> io::Result<Option<String>> {
+        match read_limited(&self.device) {
+            Ok(text) => Ok(Some(text.trim().to_owned()).filter(|id| is_device_id(id))),
+            Err(e) if matches!(e.kind(), io::ErrorKind::NotFound | io::ErrorKind::InvalidData) => Ok(None),
+            Err(e) => Err(e),
+        }
+    }
+
+    /// Without locking support on the file system creation goes on unserialised.
+    fn lock_device(&self) -> io::Result<fs::File> {
+        if let Some(parent) = self.device.parent() {
+            fs::create_dir_all(parent)?;
+        }
+        let lock =
+            fs::OpenOptions::new().create(true).write(true).truncate(false).open(self.device.with_extension("lock"))?;
+        match lock.lock() {
+            Err(e) if e.kind() != io::ErrorKind::Unsupported => Err(e),
+            _ => Ok(lock),
+        }
     }
 
     pub fn licence(&self, keys: &[VerifyingKey]) -> Option<Licence> {
@@ -136,7 +149,8 @@ impl Store {
     }
 
     pub fn forget(&self) -> io::Result<()> {
-        ["licence", "receipt", "mode"].iter().try_for_each(|name| remove(&self.dir.join(name)))
+        let results: Vec<_> = ["licence", "receipt", "mode"].iter().map(|name| remove(&self.dir.join(name))).collect();
+        results.into_iter().collect()
     }
 
     fn active_licence(&self, keys: &[VerifyingKey]) -> Option<Licence> {
@@ -336,6 +350,73 @@ mod tests {
         assert_eq!(names, ["licence", "mode", "receipt"]);
         let mut names: Vec<_> = fs::read_dir(&f.config).unwrap().map(|e| e.unwrap().file_name()).collect();
         names.sort();
-        assert_eq!(names, ["licence-device"]);
+        assert_eq!(names, ["licence-device", "licence-device.lock"]);
+    }
+
+    fn race(f: &Fixture) -> Vec<String> {
+        let barrier = std::sync::Barrier::new(8);
+        std::thread::scope(|s| {
+            let handles: Vec<_> = (0..8)
+                .map(|_| {
+                    s.spawn(|| {
+                        barrier.wait();
+                        f.store().device().unwrap()
+                    })
+                })
+                .collect();
+            handles.into_iter().map(|h| h.join().unwrap()).collect()
+        })
+    }
+
+    #[test]
+    fn a_race_over_a_corrupt_device_file_ends_with_one_id() {
+        for _ in 0..50 {
+            let f = Fixture::new();
+            fs::create_dir_all(&f.config).unwrap();
+            fs::write(f.config.join("licence-device"), b"corrupt").unwrap();
+            let ids = race(&f);
+            assert!(ids.iter().all(|i| *i == ids[0]), "{ids:?}");
+            assert_eq!(f.store().device().unwrap(), ids[0]);
+        }
+    }
+
+    #[test]
+    fn a_race_without_a_device_file_ends_with_one_id() {
+        for _ in 0..50 {
+            let f = Fixture::new();
+            let ids = race(&f);
+            assert!(ids.iter().all(|i| *i == ids[0]), "{ids:?}");
+            assert_eq!(f.store().device().unwrap(), ids[0]);
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn an_unreadable_device_file_keeps_its_id() {
+        use std::os::unix::fs::PermissionsExt;
+        let f = Fixture::new();
+        let id = f.store().device().unwrap();
+        let path = f.config.join("licence-device");
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o000)).unwrap();
+        if fs::File::open(&path).is_ok() {
+            return;
+        }
+        assert!(f.store().device().is_err());
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o644)).unwrap();
+        assert_eq!(fs::read_to_string(&path).unwrap().trim(), id);
+        assert_eq!(f.store().device().unwrap(), id);
+    }
+
+    #[test]
+    fn forget_tries_every_file_then_reports_the_first_error() {
+        let f = Fixture::new();
+        let s = f.store();
+        f.activate(&s);
+        let dir = f.data.join("licence");
+        fs::remove_file(dir.join("licence")).unwrap();
+        fs::create_dir(dir.join("licence")).unwrap();
+        assert!(s.forget().is_err());
+        assert!(!dir.join("receipt").exists());
+        assert!(!dir.join("mode").exists());
     }
 }
