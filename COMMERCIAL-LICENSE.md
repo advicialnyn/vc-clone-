@@ -70,9 +70,9 @@ This summary helps you find your way. The sections below are what counts.
    takes the same text as a new book and reads it again from the start. A file that mixes speech from both modes counts
    as made in Personal mode.
    Your voices are different: a voice made from recordings of a real person, or designed with a model that Commercial
-   mode allows, can be used in both modes. A voice made from speech that Mimvox generated in Personal mode cannot. Where
-   Mimvox does not know where an older voice comes from, it asks you once: "Did a model make this voice?" A wrong answer
-   does not give you the right to use the voice commercially.
+   mode allows, can be used in both modes. A voice made from speech that Mimvox generated in Personal mode cannot. If
+   Mimvox does not know where a voice comes from, for example an older one, it asks you: "Did a model make this voice?" A
+   wrong answer does not give you the right to use the voice commercially.
 2. **The parts that Commercial mode greys out**: the OmniVoice voice model, voices designed with it, and exact Ukrainian
    word stress (HolosTTS). OmniVoice's own licence forbids commercial use. The word stress relies on a language model
    trained on data that is licensed for non-commercial use only. Getting round the switch gives you no right to use these
@@ -114,15 +114,16 @@ This summary helps you find your way. The sections below are what counts.
 ## 7. The licence number in your files
 
 1. Every file of speech you make in Commercial mode carries your licence number twice: in the file's tag, where anyone
-   can read it, and in the sound, as a mark made of very small changes in loudness. This cannot be turned off.
+   can read it, and in the sound, as a mark made of very small changes in loudness. This cannot be turned off. When
+   Mimvox joins speech made under several licences into one file, the tag names all of them.
 2. Anyone who has the number can look up on our website whether it is valid and in which month it was issued. The page
    does not show your name. The number is the same in all your files, so it can connect them with each other.
 3. **What the mark is for.** It is evidence that a recording was made under your licence, for example when someone else
    uploads it as theirs.
 4. **What it is not.** It is not a lock and it stops nobody from copying. It is not a registration of copyright. Its
-   pattern is in the public source code of Mimvox, so someone with the skill can remove it or add another number. We do
-   not promise that it can be read from every copy. Very short pieces and strong changes to the sound can make it
-   unreadable.
+   pattern is in the public source code of Mimvox, so someone with the skill can remove it or add another number. Several
+   marks laid over each other can also give a number that is none of theirs. We do not promise that it can be read from
+   every copy. Short pieces and strong changes to the sound can make it unreadable.
 5. You may cut, mix, convert and edit your work as you like, even if that weakens the mark. Do not remove the mark or the
    number on purpose, do not put someone else's number into a file, and do not help others do so.
 6. "Check a file" in the app's Settings looks for the mark in an audio or video file, in both modes and without the
