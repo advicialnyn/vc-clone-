@@ -1,6 +1,6 @@
 # Lista zmian
 
-## Unreleased
+## 0.12.2
 
 * **Bez fałszywych błędów podczas instalacji modułu:** każda karta podawała, że silnik nie działa, i kazała nacisnąć
   **Ponów**, choć tego przycisku nie było na ekranie. Teraz aplikacja informuje, że trwa instalacja, a silnik sam

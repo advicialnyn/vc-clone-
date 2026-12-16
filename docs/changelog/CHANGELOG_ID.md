@@ -1,6 +1,6 @@
 # Catatan perubahan
 
-## Unreleased
+## 0.12.2
 
 * **Tidak ada lagi galat palsu saat modul dipasang:** setiap tab menyatakan mesin tidak berjalan dan meminta menekan
   **Coba lagi**, padahal tombol itu tidak ada di layar. Kini aplikasi menyatakan bahwa penyiapan sedang berjalan dan

@@ -1,6 +1,6 @@
 # Registro delle modifiche
 
-## Unreleased
+## 0.12.2
 
 * **Niente più falsi errori durante l'installazione di un modulo:** ogni scheda diceva che il motore non era in funzione
   e chiedeva di premere **Riprova**, anche se quel pulsante non era sullo schermo. Ora l'app dice che l'installazione è

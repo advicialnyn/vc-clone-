@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.12.2
 
 * **No false errors while a module installs:** every tab said "The engine is not running. Press Retry above." during an
   install, with no **Retry** on the screen. The app now says that setup is running and that the engine starts again by

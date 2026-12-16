@@ -1,6 +1,6 @@
 # Journal des modifications
 
-## Unreleased
+## 0.12.2
 
 * **Plus de fausses erreurs pendant l'installation d'un module :** chaque onglet indiquait que le moteur ne fonctionnait
   pas et demandait d'appuyer sur **Réessayer**, alors que ce bouton n'était pas à l'écran. L'application indique
