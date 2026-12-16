@@ -9,12 +9,13 @@ Draft 2, 2026-12-16
 
 - Mimvox is free for personal, non-commercial use. This licence adds the right to use it for paid work: to sell
   audiobooks, earn money with videos, or work for clients.
-- It costs $29 once and has no end date. It is for one person, on one computer at a time, and you can move it as often
-  as you like.
 - It covers what you make in **Commercial mode**. What you made in Personal mode stays non-commercial.
 - Commercial mode needs a voice model that may be used commercially. OmniVoice may not. If it is the only one you have,
-  you have to install another one first, which is free (section 4.2).
-- Every file of speech you make in Commercial mode carries your licence number.
+  you have to install another one first, which is free. Voices designed with OmniVoice and exact Ukrainian word stress
+  are left out too (section 4).
+- It costs $29 once and has no end date. It is for one person, on one computer at a time, and you can move it as often
+  as you like.
+- The speech you make in Commercial mode carries your licence number.
 - You answer for the rights to the text and for the consent of every person whose voice you clone.
 
 This summary helps you find your way. The sections below are what counts.
@@ -25,14 +26,18 @@ This summary helps you find your way. The sections below are what counts.
   <https://github.com/tarpetos/mimvox>.
 - **We** and **us** are the seller: Taras Hevlich (tarpetos), a sole trader in the Czech Republic,
   `[[SELLER_ADDRESS_AND_ID]]`.
-- **You** are the person named in the licence file.
+- **You** are the person named in the licence file or, if it has no name in it, the buyer.
 - The **licence file** is the signed file you get by email after you pay. It holds your name, your **licence number**
   (such as MVX-0427193) and the date.
 - **Personal mode** and **Commercial mode** are the two positions of the switch at the top of the Mimvox window.
   `mimvox-server`, the program without a window, has the same two modes and changes them with a command. The mode at the
   time a file is made decides what that file may be used for.
 - **Your work** is the speech you make with Mimvox in Commercial mode, and everything you make from it.
-- **Third-party models** are the voice models and other parts by other authors that Mimvox downloads to your computer.
+  `[[CHECK: proposed instead: "what you make with Mimvox in Commercial mode, such as speech, subtitles and translations,
+  and everything you make from it"]]`
+  `[[CHECK: may a voice itself be sold or handed to a client?]]`
+- **Third-party models** are the voice models and other parts by other authors that Mimvox downloads to your computer or
+  that come with it.
   They are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## 2. What you may do
@@ -46,6 +51,8 @@ This summary helps you find your way. The sections below are what counts.
 4. The licence has no end date. Section 10 says when it can end.
 5. It comes on top of the free [PolyForm Noncommercial License](LICENSE.md). You keep every right that licence gives you,
    and Personal mode works as before.
+   `[[CHECK: proposed: "You may try Mimvox in Personal mode to decide whether to buy. What you make while trying stays
+   non-commercial." Does this need a permission of its own beside the free licence?]]`
 6. It is not limited to the version you bought it with.
    `[[CHECK: does the price include every later version of Mimvox, or only some?]]` We do not promise that new versions
    will come, or that a model or a feature stays in them.
@@ -58,6 +65,11 @@ This summary helps you find your way. The sections below are what counts.
    computer" if the file is already there. The computer it was active on before learns this the next time it asks the
    licence server (section 8). The app then goes back to Personal mode, and `mimvox-server` does not start again in
    Commercial mode. You can move the licence any number of times, and you do not need the old computer for it.
+   `[[CHECK: proposed: "After a move, do not make paid work on the old computer, even if it still shows Commercial
+   mode."]]`
+   `[[CHECK: proposed: "Each user account and each separate container counts as a computer of its own. A copy of a
+   virtual machine, a container volume or a settings folder is another computer too, even if the licence server cannot
+   tell them apart."]]`
 3. You may keep copies of the licence file for yourself. Do not give it to others, sell it or publish it.
    `[[CHECK: may the licence be sold or given away for good, and how?]]`
 4. Personal mode needs no licence, on any number of computers.
@@ -70,9 +82,10 @@ This summary helps you find your way. The sections below are what counts.
    takes the same text as a new book and reads it again from the start. A file that mixes speech from both modes counts
    as made in Personal mode.
    Your voices are different: a voice made from recordings of a real person, or designed with a model that Commercial
-   mode allows, can be used in both modes. A voice made from speech that Mimvox generated in Personal mode cannot. If
-   Mimvox does not know where a voice comes from, for example an older one, it asks you: "Did a model make this voice?" A
-   wrong answer does not give you the right to use the voice commercially.
+   mode allows, can be used in both modes. A voice made from any other speech that Mimvox generated in Personal mode
+   cannot. If Mimvox does not know where a voice comes from, for example an older one, it asks you: "Did a model make
+   this voice?" Commercial mode refuses the voice until you answer that it is a recording. A wrong answer does not give
+   you the right to use the voice commercially.
 2. **The parts that Commercial mode greys out**: the OmniVoice voice model, voices designed with it, and exact Ukrainian
    word stress (HolosTTS). OmniVoice's own licence forbids commercial use. The word stress relies on a language model
    trained on data that is licensed for non-commercial use only. Getting round the switch gives you no right to use these
@@ -90,14 +103,15 @@ This summary helps you find your way. The sections below are what counts.
 ## 5. Third-party models
 
 1. Third-party models keep their own licences, and you have to follow them. We cannot give you rights that belong to
-   their authors.
+   their authors. Nothing in this licence limits a right that the licence of a third-party part gives you.
 2. Commercial mode leaves out what we know may not be used commercially. For the rest we go by what the authors state.
-3. **We do not say that all training data was cleared for commercial use.** Two models were trained partly on data that
-   is for non-commercial use only: **Mel-Band RoFormer**, which separates voices from music, and **RMVPE**, which finds
-   the pitch when a voice is trained and when a trained voice speaks. Both are published under a licence that allows
-   commercial use (MIT). Whether their training data changes that is not a settled question. If you do not want to rely
-   on them, leave out background music removal, dubbing that keeps the music, and trained voices. A voice also speaks
-   without training.
+3. **We do not say that all training data was cleared for commercial use.** We know of two models that were trained
+   partly on data that is for non-commercial use only: **Mel-Band RoFormer**, which separates voices from music, and
+   **RMVPE**, which finds the pitch when a voice is trained and when a trained voice speaks. Both are published under a
+   licence that allows commercial use (MIT). Whether their training data changes that is not a settled question. If you
+   do not want to rely on them, leave out background music removal, dubbing that keeps the music, and trained voices.
+   The options for music are often ticked already; you can turn the **Music removal** module off in Settings. A voice
+   also speaks without training.
 
 ## 6. What you answer for
 
@@ -108,14 +122,17 @@ This summary helps you find your way. The sections below are what counts.
 3. **Everything else you put in**, such as videos, music and recordings.
 4. **The law and the platform rules** where you sell and publish. This includes rules that make you say that speech was
    made by AI.
-5. The [disclaimer and terms of use](DISCLAIMER.md) apply to commercial use as well. Their rule against commercial use
-   does not apply to what this licence allows.
+5. The [disclaimer and terms of use](DISCLAIMER.md) apply to commercial use as well. Where they and this licence differ,
+   this licence counts. Please note three of their rules: you must be an adult, you may not use Mimvox to influence
+   elections, and you must stop using a voice when the person it belongs to withdraws their permission.
 
 ## 7. The licence number in your files
 
-1. Every file of speech you make in Commercial mode carries your licence number twice: in the file's tag, where anyone
-   can read it, and in the sound, as a mark made of very small changes in loudness. This cannot be turned off. When
-   Mimvox joins speech made under several licences into one file, the tag names all of them.
+1. The speech you make in Commercial mode carries your licence number in the sound, as a mark made of very small changes
+   in loudness, and in the file's tag, where anyone can read it. This cannot be turned off. Raw AAC and PCM from the
+   local API have no place for a tag, and pieces under 0.1 seconds have no mark in the sound. Subtitle files carry
+   neither. When Mimvox joins speech made under several licences into one file, the tag names all of them. Speech made
+   with Chatterbox also carries a watermark of its maker, Resemble AI. It does not hold your licence number.
 2. Anyone who has the number can look up on our website whether it is valid and in which month it was issued. The page
    does not show your name. The number is the same in all your files, so it can connect them with each other.
 3. **What the mark is for.** It is evidence that a recording was made under your licence, for example when someone else
@@ -136,7 +153,8 @@ This summary helps you find your way. The sections below are what counts.
 1. Mimvox asks our licence server at two moments: when you switch Commercial mode on, and when Mimvox starts with
    Commercial mode chosen. Loading a licence file and moving it to another computer are part of switching it on. In
    Personal mode it does not ask, unless you load or move a licence. `mimvox-server` asks at the same moments.
-2. It sends the licence file (with your name and number), a random id made for the computer, and the version of the app.
+2. It sends the licence file (with your name, your number, the date and an internal id), a random id made for the
+   computer, the version of the app, and whether you want to move the licence to this computer.
    It sends no texts, no voices and no files. Like every connection on the internet, the request also shows the server
    your internet address. "Is it valid?" in "Check a file" opens our website in your browser, with the licence number in
    the address.
@@ -145,7 +163,8 @@ This summary helps you find your way. The sections below are what counts.
    or the server's confirmation is lost or damaged on your computer, Commercial mode stays off there until the server
    confirms the licence again.
 4. We keep your name, email address, order number, licence number, the id of the active computer and the dates that belong
-   to them. If the licence ends, we also keep the reason.
+   to them. If the licence ends or is restored, we also keep the date and the reason. We keep the numbers of refunded
+   orders.
    `[[CHECK: privacy notice: legal basis, how long, who handles the data for us (mail, hosting, backups), your rights]]`
 5. If we ever shut the licence server down, we will first publish a last version of Mimvox in which your licence works
    without it.
@@ -174,6 +193,8 @@ This summary helps you find your way. The sections below are what counts.
 4. When the licence has ended, the app goes back to Personal mode the next time it asks the server, as soon as no work is
    running. `mimvox-server` does not start again until you choose Personal mode. You can go on using Mimvox for
    non-commercial purposes under the free licence.
+   `[[CHECK: proposed: "From the day the licence ends you may not make new paid work, even if the app or the server
+   still runs in Commercial mode."]]`
 5. `[[CHECK: may work made before the licence ended still be sold: after a refund, and after a serious breach?]]`
 
 ## 11. No warranty
