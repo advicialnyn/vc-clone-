@@ -6763,7 +6763,7 @@
     {
       "name": "watermark.read",
       "summary": "Read whose licence made a file",
-      "description": "Starts a job that listens for the inaudible mark of Mimvox's speech in any audio or video the app can open, in both modes and beside speaking. Answers {job} at once and reports through watermark.* events. Every place of the file is read at its own speed; only when nothing is found, a minute at the start, the middle and the end is tried at other speeds (0.9 to 1.1, with and without a change of pitch). A mark needs about 20 seconds of speech. Errors at start: bad_request (no audio or unreadable, a path), not_found (path), not_ready (no ffmpeg), busy (another file is being read).",
+      "description": "Starts a job that listens for the inaudible mark of Mimvox's speech in any audio or video the app can open, in both modes and beside speaking. Answers {job} at once and reports through watermark.* events. Every place of the file is read at its own speed; only when nothing is found, a minute at the start, the middle and the end is tried at other speeds (0.9 to 1.1, with and without a change of pitch). Most parts of 20 seconds of marked speech are found, nearly all of 30. Errors at start: bad_request (no audio or unreadable, a path), not_found (path), not_ready (no ffmpeg), busy (another file is being read).",
       "job": true,
       "events": [
         "watermark.progress",

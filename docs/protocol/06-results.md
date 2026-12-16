@@ -88,8 +88,8 @@ it at once. What an answer means:
 - **`tag`** is the licence the file's comment names. Anybody can write or remove a comment, so a tag without a mark
   proves nothing: it never fills `licence`.
 - The file is read in stretches of about two minutes, so a book of 20 hours needs no more memory than a short file. The
-  mark is judged over 17, 29 and 58 seconds and, for sound that keeps little of it, over 10 minutes; about 20 seconds of
-  marked speech among other sound are found. `start` and `end` are mostly right to 6 seconds (the
+  mark is judged over 17, 29 and 58 seconds and, for sound that keeps little of it, over 10 minutes; of
+  marked parts inside 10 minutes of other speech, 17 in 20 were found at 20 seconds and all at 40. `start` and `end` are mostly right to 6 seconds (the
   furthest measured was 12), and pauses of up to a minute without a mark do not split a part.
 - A number is given only when it fits the sound far better than chance and than any other number. Speech without a mark
   gets none, nor does music whose beat repeats with the mark.
