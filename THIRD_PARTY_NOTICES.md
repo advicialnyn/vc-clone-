@@ -402,7 +402,7 @@ sources fetched by Cargo. If a notice here is wrong or missing, open an issue on
 ### CMU ARCTIC speech database (demo samples, native-accent reference clips)
 
 - Files: `docs/samples/reference.mp3` (five recordings of speaker `slt` joined into one clip, so modified) and the
-  samples generated from it in `docs/samples/`.
+  samples generated from it in `docs/samples/`: English and German with VoxCPM2, Ukrainian with dots.tts.
 - Files: `engine/src/mimvox_engine/assets/native/en-us-male.wav` (speaker `bdl`, US English male) and
   `en-us-female.wav` (speaker `slt`, US English female), each four recordings (`arctic_a0029`, `arctic_a0039`,
   `arctic_a0187`, `arctic_b0063`) trimmed, filtered, levelled, joined with short pauses and resampled to 24 kHz, so

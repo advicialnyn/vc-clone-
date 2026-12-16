@@ -126,8 +126,8 @@ essayés.
 
 Échantillons zero-shot (sans entraînement) : une référence de 15 secondes d'une voix du corpus public de synthèse vocale
 [CMU ARCTIC](http://festvox.org/cmu_arctic/) (locutrice `slt`, enregistrée pour la synthèse vocale et libre pour tout
-usage), puis un texte que la locutrice n'a jamais prononcé, en trois langues. Générés par Mimvox sur une seule RTX 4070
-en environ 1,6-1,8 s par extrait. Votre propre voix s'en rapproche encore davantage après entraînement (RVC).
+usage), puis un texte que la locutrice n'a jamais prononcé, en trois langues. Générés par Mimvox sur une seule RTX 4070.
+Votre propre voix s'en rapproche encore davantage après entraînement (RVC).
 
 | | Extrait | Texte |
 | --- | --- | --- |

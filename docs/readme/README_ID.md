@@ -126,7 +126,7 @@ GPU-nya tidak didukung oleh PyTorch, sehingga semuanya akan berjalan di prosesor
 Contoh zero-shot (tanpa pelatihan): referensi 15 detik dari sebuah suara dalam korpus sintesis ucapan publik
 [CMU ARCTIC](http://festvox.org/cmu_arctic/) (penutur `slt`, direkam untuk sintesis ucapan dan bebas digunakan untuk
 keperluan apa pun), lalu teks yang tidak pernah diucapkan penutur tersebut, dalam tiga bahasa. Dihasilkan oleh Mimvox
-di satu RTX 4070 dalam waktu sekitar 1,6-1,8 detik per klip. Suara Anda sendiri akan lebih mirip lagi setelah
+di satu RTX 4070. Suara Anda sendiri akan lebih mirip lagi setelah
 pelatihan (RVC).
 
 | | Klip | Teks |

@@ -129,8 +129,7 @@ GPUs werden von PyTorch nicht unterstützt, also liefe alles auf dem Prozessor, 
 Zero-Shot-Beispiele (ohne Training): eine 15 Sekunden lange Referenz einer Stimme aus dem öffentlichen
 Sprachsynthese-Korpus [CMU ARCTIC](http://festvox.org/cmu_arctic/) (Sprecher `slt`, für die Sprachsynthese
 aufgenommen und für jede Nutzung frei), dann Text, den diese Person nie gesagt hat, in drei Sprachen. Erzeugt von
-Mimvox auf einer einzelnen RTX 4070 in etwa 1,6-1,8 s pro Clip. Deine eigene Stimme wird nach dem Training (RVC) noch
-genauer getroffen.
+Mimvox auf einer einzelnen RTX 4070. Deine eigene Stimme wird nach dem Training (RVC) noch genauer getroffen.
 
 | | Clip | Text |
 | --- | --- | --- |

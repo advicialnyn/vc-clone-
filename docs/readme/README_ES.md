@@ -125,8 +125,8 @@ placas ARM): PyTorch no es compatible con sus GPU, así que todo se ejecutaría 
 
 Muestras zero-shot (sin entrenamiento): una referencia de 15 segundos de una voz del corpus público de síntesis de voz
 [CMU ARCTIC](http://festvox.org/cmu_arctic/) (hablante `slt`, grabada para síntesis de voz y libre para cualquier
-uso) y, después, un texto que esa persona nunca dijo, en tres idiomas. Generadas por Mimvox en una sola RTX 4070 en
-unos 1,6-1,8 s por clip. Tu propia voz se parece todavía más tras el entrenamiento (RVC).
+uso) y, después, un texto que esa persona nunca dijo, en tres idiomas. Generadas por Mimvox en una sola RTX 4070.
+Tu propia voz se parece todavía más tras el entrenamiento (RVC).
 
 | | Clip | Texto |
 | --- | --- | --- |

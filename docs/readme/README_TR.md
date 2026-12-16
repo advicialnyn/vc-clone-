@@ -124,8 +124,8 @@ bunların GPU'ları PyTorch tarafından desteklenmiyor, dolayısıyla her şey i
 
 Zero-shot örnekler (eğitim yok): herkese açık [CMU ARCTIC](http://festvox.org/cmu_arctic/) konuşma sentezi
 derleminden bir sesin 15 saniyelik referansı (konuşmacı `slt`, konuşma sentezi için kaydedilmiş ve her türlü kullanıma
-serbest), ardından konuşmacının hiç söylemediği bir metin, üç dilde. Mimvox tarafından tek bir RTX 4070 üzerinde klip
-başına yaklaşık 1,6-1,8 sn'de üretildi. Eğitimden (RVC) sonra kendi sesiniz aslına daha da yaklaşır.
+serbest), ardından konuşmacının hiç söylemediği bir metin, üç dilde. Mimvox tarafından tek bir RTX 4070 üzerinde
+üretildi. Eğitimden (RVC) sonra kendi sesiniz aslına daha da yaklaşır.
 
 | | Klip | Metin |
 | --- | --- | --- |

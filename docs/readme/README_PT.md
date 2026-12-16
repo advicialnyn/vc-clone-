@@ -123,8 +123,8 @@ não são suportadas pelo PyTorch, então tudo rodaria no processador, e ningué
 
 Amostras zero-shot (sem treinamento): uma referência de 15 segundos de uma voz do corpus público de síntese de fala
 [CMU ARCTIC](http://festvox.org/cmu_arctic/) (locutora `slt`, gravada para síntese de fala e livre para qualquer
-uso) e, em seguida, um texto que ela nunca disse, em três idiomas. Geradas pelo Mimvox em uma única RTX 4070 em cerca
-de 1,6-1,8 s por clipe. A sua própria voz fica ainda mais parecida depois do treinamento (RVC).
+uso) e, em seguida, um texto que ela nunca disse, em três idiomas. Geradas pelo Mimvox em uma única RTX 4070.
+A sua própria voz fica ainda mais parecida depois do treinamento (RVC).
 
 | | Clipe | Texto |
 | --- | --- | --- |

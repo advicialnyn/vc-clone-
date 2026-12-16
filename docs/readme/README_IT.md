@@ -124,8 +124,8 @@ loro GPU non sono supportate da PyTorch, quindi tutto girerebbe sul processore, 
 
 Campioni zero-shot (senza addestramento): un riferimento di 15 secondi di una voce del corpus pubblico di sintesi vocale
 [CMU ARCTIC](http://festvox.org/cmu_arctic/) (parlante `slt`, registrata per la sintesi vocale e libera per qualsiasi
-uso), poi un testo che la parlante non ha mai pronunciato, in tre lingue. Generati da Mimvox su una sola RTX 4070 in
-circa 1,6-1,8 s per clip. Dopo l'addestramento (RVC) la tua voce si avvicina ancora di più.
+uso), poi un testo che la parlante non ha mai pronunciato, in tre lingue. Generati da Mimvox su una sola RTX 4070.
+Dopo l'addestramento (RVC) la tua voce si avvicina ancora di più.
 
 | | Clip | Testo |
 | --- | --- | --- |

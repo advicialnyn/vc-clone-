@@ -125,7 +125,7 @@ wypróbował.
 Próbki zero-shot (bez treningu): 15-sekundowe nagranie referencyjne głosu z publicznego korpusu do syntezy mowy
 [CMU ARCTIC](http://festvox.org/cmu_arctic/) (mówca `slt`; nagrania powstały z myślą o syntezie mowy i można ich
 używać w dowolnym celu), a potem tekst, którego ta osoba nigdy nie wypowiedziała, w trzech językach. Wygenerowane
-przez Mimvox na jednej karcie RTX 4070 w około 1,6-1,8 s na klip. Po treningu (RVC) twój własny głos jest odwzorowany
+przez Mimvox na jednej karcie RTX 4070. Po treningu (RVC) twój własny głos jest odwzorowany
 jeszcze wierniej.
 
 | | Klip | Tekst |
