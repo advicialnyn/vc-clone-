@@ -11,7 +11,10 @@ const NO_COMMERCIAL: &str = "This build of mimvox-server has no commercial mode.
 const NO_LICENCE: &str = "There is no licence on this computer.";
 const BAD_FILE: &str = "This is not a Mimvox licence file, or it was changed.";
 const TOO_NEW: &str = "This licence file needs a newer version of Mimvox.";
-const FILE_LOST: &str = "The licence file on this computer is missing or damaged. Load it again.";
+const MOVE_OR_PERSONAL: &str = "To use it here: mimvox-server licence use commercial --move. \
+     To go on without it: mimvox-server licence use personal";
+const LOAD_OR_PERSONAL: &str = "To load a licence: mimvox-server licence load FILE. \
+     To go on without one: mimvox-server licence use personal";
 const ONE_COMPUTER: &str =
     "A licence works on one computer at a time. If another computer uses it now, that one goes back to Personal mode.";
 const NEXT_START: &str = "A mimvox-server or Mimvox app that is running now applies this at its next start.";
@@ -25,7 +28,7 @@ pub enum Action {
         #[arg(long = "move")]
         move_here: bool,
     },
-    /// Print the mode, personal or commercial, then the state of the licence.
+    /// Print the chosen mode, personal or commercial, then the state of the licence.
     Status,
     /// Choose the mode the server starts in.
     Use {
@@ -86,19 +89,22 @@ pub struct Start {
     ask: Option<Licensing>,
 }
 
-/// The mode of the whole run: an answer of the licence server, or a command, counts from the next start.
+/// Blocking. The mode of the whole run: an answer of the licence server, or a command, counts from the next start.
 pub fn at_start(data_dir: &FullPath) -> anyhow::Result<Start> {
     if !mimvox_licence::available() {
         return Ok(Start { mode: Mode::Personal, ask: None });
     }
     let Some(licensing) = Licensing::of(data_dir) else {
-        if data_dir.join("licence").exists() {
-            bail!("cannot determine the settings folder, which the licence needs");
+        if data_dir.join("licence/mode").exists() {
+            bail!("Commercial mode is chosen, but the settings folder, which the licence needs, cannot be determined");
         }
         return Ok(Start { mode: Mode::Personal, ask: None });
     };
-    let (mode, said, ask) = licensing.begin();
-    eprintln!("mimvox-server: {said}");
+    let (mode, ask) = licensing.begin()?;
+    match mode {
+        Mode::Commercial { number } => eprintln!("mimvox-server: Commercial mode, licence {}", label(number)),
+        Mode::Personal => eprintln!("mimvox-server: Personal mode"),
+    }
     Ok(Start { mode, ask: ask.then_some(licensing) })
 }
 
@@ -178,10 +184,11 @@ impl Licensing {
 
     fn status(&self) -> String {
         let wanted = self.store.wants_commercial();
-        let mode = if self.store.mode(&self.keys) == Mode::Personal { "personal" } else { "commercial" };
-        let Some(licence) = self.licence() else {
-            return if wanted { format!("{mode}\n{FILE_LOST}") } else { mode.to_owned() };
-        };
+        if wanted && self.store.mode(&self.keys) == Mode::Personal {
+            return format!("commercial\nThe server does not start: {}", self.missing(None));
+        }
+        let mode = if wanted { "commercial" } else { "personal" };
+        let Some(licence) = self.licence() else { return mode.to_owned() };
         let state = match self.state() {
             Some(State::Active) => "is active on this computer",
             Some(State::Moved) => "is used on another computer",
@@ -221,51 +228,56 @@ impl Licensing {
         self.store.forget().context("The licence could not be removed")?;
         Ok(match licence {
             Some(l) => format!(
-                "Licence {} was removed from this computer. You need its file to load it again.\n{NEXT_START}",
+                "Licence {} was removed from this computer. You need its file to load it again.\n\
+                 Personal mode is on.\n{NEXT_START}",
                 label(l.number)
             ),
-            None => NO_LICENCE.to_owned(),
+            None => format!("{NO_LICENCE} Personal mode is on."),
         })
     }
 
-    /// The mode to start in, what to log about it, and whether to ask the server.
-    fn begin(&self) -> (Mode, String, bool) {
-        let mode = self.store.mode(&self.keys);
-        if let Mode::Commercial { number } = mode {
-            return (mode, format!("Commercial mode, licence {}", label(number)), true);
-        }
-        let wanted = self.store.wants_commercial();
+    /// Why Commercial mode, which was chosen, cannot start, and what can be done.
+    fn missing(&self, outcome: Option<Outcome>) -> String {
         let Some(licence) = self.licence() else {
-            let why = if wanted { format!(". {FILE_LOST}") } else { String::new() };
-            return (mode, format!("Personal mode{why}"), false);
+            return format!("the licence file on this computer is missing or damaged. {LOAD_OR_PERSONAL}");
         };
         let number = label(licence.number);
-        let left = match self.state() {
-            Some(State::Moved) => "is now used on another computer",
-            Some(State::Revoked) => "is no longer valid",
-            None if wanted => {
-                return (mode, format!("Personal mode until licence {number} is confirmed for this computer"), true);
+        match (self.state(), outcome) {
+            (Some(State::Moved), _) => format!("licence {number} is used on another computer. {MOVE_OR_PERSONAL}"),
+            (Some(State::Revoked), _) => format!("licence {number} is no longer valid. {LOAD_OR_PERSONAL}"),
+            (_, Some(Outcome::Unreachable(why))) => {
+                format!("licence {number} is not confirmed for this computer ({why}). {MOVE_OR_PERSONAL}")
             }
-            _ => return (mode, "Personal mode".to_owned(), false),
-        };
-        if wanted && let Err(e) = self.store.set_commercial(false) {
-            eprintln!("mimvox-server: the mode could not be saved: {e}");
+            (_, Some(Outcome::NotAccepted)) => {
+                format!("the licence server did not accept licence {number}. {LOAD_OR_PERSONAL}")
+            }
+            _ => format!("licence {number} is not confirmed for this computer. {MOVE_OR_PERSONAL}"),
         }
-        (mode, format!("Personal mode: licence {number} {left}"), false)
+    }
+
+    /// The mode to start in and whether the server is still to be asked. Blocks while a lost receipt is asked for.
+    fn begin(&self) -> anyhow::Result<(Mode, bool)> {
+        if !self.store.wants_commercial() {
+            return Ok((Mode::Personal, false));
+        }
+        let mode = self.store.mode(&self.keys);
+        if mode != Mode::Personal {
+            return Ok((mode, true));
+        }
+        let outcome = self.licence().map(|_| self.check(false));
+        match self.store.mode(&self.keys) {
+            Mode::Personal => bail!("Commercial mode is chosen, but {}", self.missing(outcome)),
+            mode => Ok((mode, false)),
+        }
     }
 
     fn ask(&self) -> String {
         let number = self.licence().map(|l| label(l.number)).unwrap_or_default();
-        let was = self.store.mode(&self.keys);
         match self.check(false) {
-            Outcome::Active if was == Mode::Personal => {
-                format!("licence {number} is confirmed for this computer; Commercial mode applies at the next start")
-            }
             Outcome::Active => format!("licence {number} is confirmed for this computer"),
-            Outcome::Moved => {
-                format!("licence {number} is now used on another computer; the next start is in Personal mode")
+            Outcome::Moved | Outcome::Revoked => {
+                format!("this run stays in Commercial mode, the next start will be refused: {}", self.missing(None))
             }
-            Outcome::Revoked => format!("licence {number} is no longer valid; the next start is in Personal mode"),
             Outcome::NotAccepted => format!("the licence server did not accept licence {number}; the mode stays"),
             Outcome::Unreachable(why) => format!("licence {number} was not checked ({why}); the mode stays"),
         }
@@ -408,7 +420,7 @@ mod tests {
     fn without_a_licence_the_status_is_personal() {
         let f = Fixture::new();
         assert_eq!(f.l.status(), "personal");
-        assert_eq!(f.l.begin().0, Mode::Personal);
+        assert_eq!(f.l.begin().unwrap(), (Mode::Personal, false));
         assert!(!f.dir.path().join("data").exists() && !f.dir.path().join("config").exists());
     }
 
@@ -520,66 +532,99 @@ mod tests {
     fn the_service_starts_in_the_stored_mode_and_asks_without_taking() {
         let f = Fixture::commercial();
         f.registry.lock().unwrap().asked.clear();
-        let (mode, said, ask) = f.l.begin();
-        assert_eq!((mode, ask), (Mode::Commercial { number: 427193 }, true));
-        assert!(said.contains("MVX-0427193"));
+        assert_eq!(f.l.begin().unwrap(), (Mode::Commercial { number: 427193 }, true));
         assert!(f.registry.lock().unwrap().asked.is_empty(), "the start waits for no server");
         f.l.ask();
         assert_eq!(f.registry.lock().unwrap().asked, [false]);
 
         f.l.use_personal().unwrap();
-        let (mode, _, ask) = f.l.begin();
-        assert_eq!((mode, ask), (Mode::Personal, false));
+        f.moved_away();
+        assert_eq!(f.l.begin().unwrap(), (Mode::Personal, false));
+        assert_eq!(f.registry.lock().unwrap().asked, [false], "Personal mode asks nobody");
+    }
+
+    fn refuses(f: &Fixture, why: &str, way: &str) {
+        for _ in 0..2 {
+            let said = f.l.begin().unwrap_err().to_string();
+            for part in [why, way, "mimvox-server licence use personal"] {
+                assert!(said.contains(part), "no {part:?} in {said}");
+            }
+            assert!(f.l.store.wants_commercial(), "only the user changes the choice");
+            assert!(f.l.status().starts_with("commercial\n") && f.l.status().contains(way), "{}", f.l.status());
+        }
+        f.l.use_personal().unwrap();
+        assert_eq!(f.l.begin().unwrap(), (Mode::Personal, false));
     }
 
     #[test]
-    fn a_licence_that_left_applies_at_the_next_start_and_for_good() {
-        for revoked in [false, true] {
+    fn after_a_licence_left_the_next_start_is_refused() {
+        for (revoked, why, way) in [
+            (false, "is used on another computer", "use commercial --move"),
+            (true, "is no longer valid", "licence load FILE"),
+        ] {
             let f = Fixture::commercial();
             f.moved_away();
             f.registry.lock().unwrap().revoked = revoked;
             let said = f.l.ask();
-            assert!(said.contains("next start"), "{said}");
-            let (mode, said, ask) = f.l.begin();
-            assert_eq!((mode, ask), (Mode::Personal, false));
-            assert!(said.contains(if revoked { "no longer valid" } else { "another computer" }), "{said}");
-            assert!(!f.l.store.wants_commercial());
-            assert_eq!(f.l.begin().1, said, "every start says why");
+            assert!(said.contains(why) && said.contains("next start"), "{said}");
+            refuses(&f, why, way);
+            assert!(!f.registry.lock().unwrap().asked.split_off(1).contains(&true), "a start takes no licence");
         }
+    }
+
+    #[test]
+    fn a_licence_that_left_is_refused_offline_too() {
+        let f = Fixture::commercial();
+        f.moved_away();
+        f.l.ask();
+        refuses(&f.offline(), "is used on another computer", "use commercial --move");
+    }
+
+    #[test]
+    fn a_licence_that_came_back_starts_again() {
+        let f = Fixture::commercial();
+        f.moved_away();
+        f.l.ask();
+        f.registry.lock().unwrap().active = None;
+        assert_eq!(f.l.begin().unwrap(), (Mode::Commercial { number: 427193 }, false));
     }
 
     #[test]
     fn offline_the_service_stays_commercial() {
         let f = Fixture::commercial().offline();
         f.l.ask();
-        assert_eq!(f.l.begin().0, Mode::Commercial { number: 427193 });
+        assert_eq!(f.l.begin().unwrap(), (Mode::Commercial { number: 427193 }, true));
     }
 
     #[test]
-    fn a_lost_receipt_keeps_the_wish_and_asks() {
+    fn a_lost_receipt_is_asked_for_before_the_start() {
         let f = Fixture::commercial().without_receipt();
-        let (mode, said, ask) = f.l.begin();
-        assert_eq!((mode, ask), (Mode::Personal, true));
-        assert!(said.contains("Personal mode"), "{said}");
-        assert!(f.l.status().starts_with("personal\n"));
-        assert!(f.l.ask().contains("next start"));
-        assert_eq!(f.l.begin().0, Mode::Commercial { number: 427193 });
+        assert_eq!(f.l.begin().unwrap(), (Mode::Commercial { number: 427193 }, false));
+        let f = f.without_receipt().offline();
+        refuses(&f, "is not confirmed for this computer", "use commercial --move");
+    }
 
-        std::fs::write(f.dir.path().join("data/licence/licence"), "damaged").unwrap();
-        let (mode, said, ask) = f.l.begin();
-        assert_eq!((mode, ask), (Mode::Personal, false));
-        assert!(said.contains("missing or damaged"), "{said}");
-        assert!(f.l.store.wants_commercial());
-        assert!(f.l.status().contains("missing or damaged"));
+    #[test]
+    fn without_its_file_commercial_mode_does_not_start() {
+        for damaged in [false, true] {
+            let f = Fixture::commercial();
+            let path = f.dir.path().join("data/licence/licence");
+            if damaged {
+                std::fs::write(path, "damaged").unwrap()
+            } else {
+                std::fs::remove_file(path).unwrap()
+            }
+            refuses(&f, "missing or damaged", "licence load FILE");
+        }
     }
 
     #[test]
     fn nothing_personal_is_said() {
         let f = Fixture::new();
         let mut said = vec![f.l.load(&f.file(427193), agreed).unwrap(), f.l.use_commercial(agreed).unwrap()];
-        said.extend([f.l.status(), f.l.begin().1, f.l.ask()]);
+        said.extend([f.l.status(), f.l.ask()]);
         f.moved_away();
-        said.extend([f.l.ask(), f.l.status(), f.l.begin().1, why(f.l.use_commercial(refused))]);
+        said.extend([f.l.ask(), f.l.status(), f.l.begin().unwrap_err().to_string(), why(f.l.use_commercial(refused))]);
         said.push(f.l.remove().unwrap());
         let device = f.l.store.device().unwrap();
         for text in said {

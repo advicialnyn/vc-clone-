@@ -145,7 +145,11 @@ async fn serve(cli: Cli, data_dir: FullPath) -> anyhow::Result<()> {
         tokio::net::TcpListener::bind(cli.bind).await.with_context(|| format!("cannot listen on {}", cli.bind))?;
     let addr = listener.local_addr()?;
 
-    let start = licence::at_start(&data_dir)?;
+    let start = tokio::task::spawn_blocking({
+        let data_dir = data_dir.clone();
+        move || licence::at_start(&data_dir)
+    })
+    .await??;
     let (hub, exits) = Hub::new();
     let mode = start.mode;
     let starting = engine::start(&cfg, &hub, mode)?;

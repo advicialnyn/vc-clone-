@@ -38,8 +38,12 @@ pub fn check(store: &Store, keys: &[VerifyingKey], server: &str, take: bool) -> 
 /// until the server confirms the new one as active.
 pub fn take(store: &Store, keys: &[VerifyingKey], server: &str, text: &str) -> Outcome {
     let Ok(licence) = open::<Licence>(text, keys) else { return Outcome::NotAccepted };
+    let (device, _lock) = match begin(store, TIMEOUT) {
+        Ok(begun) => begun,
+        Err(outcome) => return outcome,
+    };
     let ask = |url, body| exchange(url, body, TIMEOUT, MAX_BODY);
-    let (state, receipt) = match ask_server(store, keys, (&licence, text), server, true, TIMEOUT, ask) {
+    let (state, receipt) = match ask_server(&device, keys, (&licence, text), server, true, TIMEOUT, ask) {
         Ok(answer) => answer,
         Err(outcome) => return outcome,
     };
@@ -51,6 +55,19 @@ pub fn take(store: &Store, keys: &[VerifyingKey], server: &str, text: &str) -> O
         Ok(())
     };
     settled(state, saved)
+}
+
+/// The device id and the lock that keeps an older answer from replacing a newer one.
+fn begin(store: &Store, limit: Duration) -> Result<(String, std::fs::File), Outcome> {
+    let device = store.device().map_err(|_| unreachable("the device id is unavailable"))?;
+    let lock = store.lock_exchange(limit).map_err(|e| {
+        unreachable(if e.kind() == std::io::ErrorKind::TimedOut {
+            "another Mimvox program is asking the server"
+        } else {
+            "the settings folder cannot be used"
+        })
+    })?;
+    Ok((device, lock))
 }
 
 fn settled(state: State, saved: std::io::Result<()>) -> Outcome {
@@ -133,8 +150,15 @@ fn check_with<F>(store: &Store, keys: &[VerifyingKey], server: &str, take: bool,
 where
     F: FnOnce(reqwest::Url, String) -> Result<(u16, String), String> + Send + 'static,
 {
+    if store.licence(keys).is_none() {
+        return Outcome::NotAccepted;
+    }
+    let (device, _lock) = match begin(store, timeout) {
+        Ok(begun) => begun,
+        Err(outcome) => return outcome,
+    };
     let Some((licence, text)) = store.licence_text(keys) else { return Outcome::NotAccepted };
-    let (state, receipt) = match ask_server(store, keys, (&licence, &text), server, take, timeout, ask) {
+    let (state, receipt) = match ask_server(&device, keys, (&licence, &text), server, take, timeout, ask) {
         Ok(answer) => answer,
         Err(outcome) => return outcome,
     };
@@ -146,7 +170,7 @@ where
 
 /// The server's receipt for `licence` on this computer: what it says and its signed text. Saves nothing.
 fn ask_server<F>(
-    store: &Store,
+    device: &str,
     keys: &[VerifyingKey],
     (licence, text): (&Licence, &str),
     server: &str,
@@ -158,7 +182,6 @@ where
     F: FnOnce(reqwest::Url, String) -> Result<(u16, String), String> + Send + 'static,
 {
     let url = endpoint(server).map_err(unreachable)?;
-    let device = store.device().map_err(|_| unreachable("the device id is unavailable"))?;
     let request = serde_json::json!({
         "v": 1,
         "licence": text,
@@ -380,6 +403,54 @@ mod tests {
             s.iter().filter(|(p, _)| p.ends_with("receipt")).cloned().collect::<Vec<_>>()
         };
         assert_eq!(receipts(&after), receipts(&before));
+    }
+
+    /// Answers one request with `body`.
+    fn once(body: String) -> String {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let server = format!("http://{}", listener.local_addr().unwrap());
+        std::thread::spawn(move || {
+            let (mut conn, _) = listener.accept().unwrap();
+            let _ = conn.read(&mut [0u8; 8192]);
+            let _ = write!(conn, "HTTP/1.1 200 OK\r\nContent-Length: {}\r\n\r\n{body}", body.len());
+        });
+        server
+    }
+
+    #[test]
+    fn an_older_answer_does_not_replace_a_newer_one() {
+        let (dir, store, key) = fixture();
+        let keys = [key.verifying_key()];
+        let (text, active) = ["licence", "receipt"]
+            .map(|name| std::fs::read_to_string(dir.path().join("data/licence").join(name)).unwrap())
+            .into();
+        let late = moved(&store, &key);
+        let (asked, wait) = std::sync::mpsc::channel();
+        let ask = move |_, _| {
+            asked.send(()).unwrap();
+            std::thread::sleep(Duration::from_millis(500));
+            Ok((200, late))
+        };
+        std::thread::scope(|s| {
+            let check = s.spawn(|| check_with(&store, &keys, "http://127.0.0.1:1", false, Duration::from_secs(5), ask));
+            wait.recv().unwrap();
+            assert_eq!(take(&store, &keys, &once(active), &text), Outcome::Active);
+            assert_eq!(check.join().unwrap(), Outcome::Moved);
+        });
+        assert_eq!(store.mode(&keys), Mode::Commercial { number: 7 });
+    }
+
+    #[test]
+    fn a_held_lock_ends_at_the_limit() {
+        let (dir, store, key) = fixture();
+        let held = std::fs::File::open(dir.path().join("config/licence-device.lock")).unwrap();
+        held.lock().unwrap();
+        let started = Instant::now();
+        let ask = |_, _| panic!("asked");
+        let limit = Duration::from_millis(300);
+        let outcome = check_with(&store, &[key.verifying_key()], "http://127.0.0.1:1", false, limit, ask);
+        assert_eq!(outcome, Outcome::Unreachable("another Mimvox program is asking the server".into()));
+        assert!(started.elapsed() < Duration::from_secs(2), "took {:?}", started.elapsed());
     }
 
     #[test]

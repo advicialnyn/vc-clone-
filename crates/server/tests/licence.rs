@@ -60,7 +60,7 @@ fn a_build_without_a_key_has_no_commercial_mode() {
     assert!(!home.dir.path().join("home").exists());
 }
 
-#[cfg(all(unix, feature = "licence-dev"))]
+#[cfg(feature = "licence-dev")]
 mod with_a_key {
     use super::*;
     use axum::Json;
@@ -71,6 +71,10 @@ mod with_a_key {
     use std::io::{BufRead, BufReader, Lines};
     use std::process::{Child, ChildStderr};
     use std::sync::{Arc, Mutex};
+    use std::time::{Duration, Instant};
+
+    const WAIT: Duration = Duration::from_secs(20);
+    const STEP: Duration = Duration::from_millis(20);
 
     type Active = Arc<Mutex<Option<String>>>;
 
@@ -101,7 +105,22 @@ mod with_a_key {
         path.display().to_string()
     }
 
+    /// Windows gives every process the user's real settings folder, whatever its environment says.
+    fn touches_the_user() -> bool {
+        cfg!(windows) && std::env::var_os("CI").is_none()
+    }
+
+    fn python() -> String {
+        ["python3", "python"]
+            .iter()
+            .filter_map(|name| Command::new(name).args(["-c", "import sys; print(sys.executable)"]).output().ok())
+            .find(|out| out.status.success())
+            .map(|out| String::from_utf8(out.stdout).unwrap().trim().replace('\\', "/"))
+            .expect("python3 on PATH")
+    }
+
     struct Service {
+        lock: PathBuf,
         child: Child,
         lines: Lines<BufReader<ChildStderr>>,
         seen: String,
@@ -109,13 +128,11 @@ mod with_a_key {
 
     impl Service {
         fn start(home: &Home) -> Self {
-            let python = Command::new("python3").args(["-c", "import sys; print(sys.executable)"]).output().unwrap();
-            let python = String::from_utf8(python.stdout).unwrap();
-            let runtime = format!("[python]\nengine = \"{}\"\n", python.trim());
+            let runtime = format!("[python]\nengine = \"{}\"\n", python());
             std::fs::write(home.dir.path().join("runtime.toml"), runtime).unwrap();
             let mut child = home.command(&["--bind", "127.0.0.1:0"]).stderr(Stdio::piped()).spawn().unwrap();
             let lines = BufReader::new(child.stderr.take().unwrap()).lines();
-            Service { child, lines, seen: String::new() }
+            Service { lock: home.data().join("engine.lock"), child, lines, seen: String::new() }
         }
 
         fn until(&mut self, needles: &[&str]) {
@@ -125,9 +142,26 @@ mod with_a_key {
             }
         }
 
-        fn stop(mut self) -> Option<i32> {
-            Command::new("kill").arg(self.child.id().to_string()).status().unwrap();
-            self.child.wait().unwrap().code()
+        /// The engine holds the lock too, so it is gone when the lock is free.
+        fn stop(mut self) {
+            if cfg!(unix) {
+                Command::new("kill").arg(self.child.id().to_string()).status().unwrap();
+                assert_eq!(self.child.wait().unwrap().code(), Some(0));
+            } else {
+                self.child.kill().unwrap();
+                self.child.wait().unwrap();
+            }
+            let since = Instant::now();
+            while std::fs::File::open(&self.lock).unwrap().try_lock().is_err() {
+                assert!(since.elapsed() < WAIT, "the engine goes on");
+                std::thread::sleep(STEP);
+            }
+        }
+
+        fn fails(mut self, needles: &[&str]) {
+            self.until(needles);
+            assert_eq!(self.child.wait().unwrap().code(), Some(1));
+            assert!(!self.seen.contains("ready on"), "{}", self.seen);
         }
     }
 
@@ -140,6 +174,9 @@ mod with_a_key {
 
     #[tokio::test(flavor = "multi_thread")]
     async fn a_licence_is_loaded_used_and_moved_away() {
+        if touches_the_user() {
+            return;
+        }
         let mut home = Home::new();
         let file = licence_file(&home);
         assert_eq!(home.run(&["licence", "status"]), (Some(0), "personal\n".into(), String::new()));
@@ -162,23 +199,37 @@ mod with_a_key {
 
         *active.lock().unwrap() = Some("another".into());
         let mut service = Service::start(&home);
-        service.until(&["Commercial mode, licence MVX-0000007", "engine fake ready", "next start is in Personal mode"]);
-        assert_eq!(service.stop(), Some(0));
+        service.until(&[
+            "Commercial mode, licence MVX-0000007",
+            "engine fake ready",
+            "licence MVX-0000007 is used on another computer",
+        ]);
+        service.stop();
+        let ways = ["is used on another computer", "licence use commercial --move", "licence use personal"];
+        Service::start(&home).fails(&ways);
+        assert_eq!(home.run(&["licence", "use", "commercial", "--move"]).0, Some(0));
         let mut service = Service::start(&home);
-        service.until(&["Personal mode: licence MVX-0000007 is now used on another computer", "engine fake ready"]);
-        assert_eq!(service.stop(), Some(0));
+        service.until(&["engine fake ready"]);
+        service.stop();
+        assert_eq!(home.run(&["licence", "use", "personal"]).0, Some(0));
+        let mut service = Service::start(&home);
+        service.until(&["Personal mode", "engine fake ready"]);
+        service.stop();
         let modes: Vec<String> = std::fs::read_to_string(home.data().join("started"))
             .unwrap()
             .lines()
             .map(|l| l.split(' ').nth(1).unwrap().to_owned())
             .collect();
-        assert_eq!(modes, ["7", "None"]);
+        assert_eq!(modes, ["7", "7", "None"]);
         assert_eq!(home.run(&["licence", "remove"]).0, Some(0));
         assert_eq!(home.run(&["licence", "status"]).1, "personal\n");
     }
 
     #[tokio::test(flavor = "multi_thread")]
     async fn the_service_is_down_rather_than_personal() {
+        if touches_the_user() {
+            return;
+        }
         let mut home = Home::new();
         let file = licence_file(&home);
         let _active = online(&mut home).await;
@@ -188,23 +239,17 @@ mod with_a_key {
             [("personal", "the engine runs in Personal mode"), ("refuses", "does not start in Commercial")]
         {
             std::fs::write(home.data().join("says"), says).unwrap();
-            let mut service = Service::start(&home);
-            service.until(&[why]);
-            assert_eq!(service.child.wait().unwrap().code(), Some(1));
+            Service::start(&home).fails(&[why]);
         }
 
         std::fs::write(home.data().join("says"), "silent").unwrap();
         let mut service = Service::start(&home);
         service.until(&["listening on", "is confirmed"]);
-        let since = std::time::Instant::now();
+        let since = Instant::now();
         while std::fs::read_to_string(home.data().join("started")).unwrap().lines().count() < 2 {
-            assert!(since.elapsed().as_secs() < 20);
-            std::thread::sleep(std::time::Duration::from_millis(20));
+            assert!(since.elapsed() < WAIT);
+            std::thread::sleep(STEP);
         }
-        assert_eq!(service.stop(), Some(0), "it stops while the engine still starts");
-        for line in std::fs::read_to_string(home.data().join("started")).unwrap().lines() {
-            let pid = line.split(' ').next().unwrap();
-            assert!(!Command::new("kill").args(["-0", pid]).stderr(Stdio::null()).status().unwrap().success(), "{pid}");
-        }
+        service.stop();
     }
 }

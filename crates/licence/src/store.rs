@@ -76,6 +76,14 @@ fn remove(path: &Path) -> io::Result<()> {
     }
 }
 
+/// Without locking support on the file system the work goes on unserialised.
+fn wait_for(lock: fs::File) -> io::Result<fs::File> {
+    match lock.lock() {
+        Err(e) if e.kind() != io::ErrorKind::Unsupported => Err(e),
+        _ => Ok(lock),
+    }
+}
+
 fn is_device_id(text: &str) -> bool {
     text.len() == 32 && text.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
 }
@@ -107,17 +115,25 @@ impl Store {
         }
     }
 
-    /// Without locking support on the file system creation goes on unserialised.
     fn lock_device(&self) -> io::Result<fs::File> {
+        wait_for(self.lock_file()?)
+    }
+
+    fn lock_file(&self) -> io::Result<fs::File> {
         if let Some(parent) = self.device.parent() {
             fs::create_dir_all(parent)?;
         }
-        let lock =
-            fs::OpenOptions::new().create(true).write(true).truncate(false).open(self.device.with_extension("lock"))?;
-        match lock.lock() {
-            Err(e) if e.kind() != io::ErrorKind::Unsupported => Err(e),
-            _ => Ok(lock),
-        }
+        fs::OpenOptions::new().create(true).write(true).truncate(false).open(self.device.with_extension("lock"))
+    }
+
+    /// One exchange with the server at a time, whichever program asks. The device id must exist: making one takes the
+    /// same lock.
+    #[cfg(feature = "client")]
+    pub(crate) fn lock_exchange(&self, limit: std::time::Duration) -> io::Result<fs::File> {
+        let lock = self.lock_file()?;
+        let (sender, receiver) = std::sync::mpsc::channel();
+        std::thread::spawn(move || drop(sender.send(wait_for(lock))));
+        receiver.recv_timeout(limit).map_err(|_| io::ErrorKind::TimedOut)?
     }
 
     pub fn licence(&self, keys: &[VerifyingKey]) -> Option<Licence> {

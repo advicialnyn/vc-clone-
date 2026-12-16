@@ -57,6 +57,10 @@ jobs:
         if: inputs.rust
         run: cargo test --workspace
 
+      - name: cargo test with the development licence key
+        if: inputs.rust
+        run: cargo test -p mimvox-server --features licence-dev --bin mimvox-server --test licence
+
   python:
     name: Python (${{ matrix.name }})
     runs-on: ${{ matrix.os }}
