@@ -153,6 +153,9 @@ fn words(a: &Answer, own: Option<u32>) -> Words {
                 };
                 shown.push(GroupWords { name: Some(name), parts: all, on_screen, licence });
             }
+            if shown.iter().any(|g| g.licence.is_some()) {
+                notes.push(t("check.evidence"));
+            }
             if shown.iter().any(|g| g.parts.is_some()) {
                 notes.push(t("check.limits"));
             }
@@ -697,14 +700,37 @@ mod tests {
         let marks = json!([mark(json!("MVX-0427193"), 0.0, 61.4), mark(json!("MVX-0427193"), 3600.0, 3725.0)]);
         let a = answer(done(marks, json!("MVX-0531206"), 4000.0));
         let shown = words(&a, None);
-        assert_eq!(shown.title, "Made with Mimvox under licence MVX-0427193.");
+        assert_eq!(shown.title, "The mark in this file names licence MVX-0427193.");
         assert_eq!(shown.groups.len(), 1);
         assert_eq!((shown.groups[0].name.as_deref(), shown.groups[0].licence), (None, Some(427193)));
         assert_eq!(shown.groups[0].parts.as_deref(), Some("Heard here: 0:00–1:01, 1:00:00–1:02:05"));
         assert!(shown.notes.iter().any(|note| note.contains("unread or somebody else's")), "{:?}", shown.notes);
         assert!(!said(&shown).contains("0531206"), "a tag adds nothing to a mark");
-        assert_eq!(words(&a, Some(OWN)).title, "Made with Mimvox under your licence, MVX-0427193.");
+        assert_eq!(words(&a, Some(OWN)).title, "The mark in this file names your licence, MVX-0427193.");
         assert_eq!(words(&a, Some(OWN + 1)).title, shown.title);
+    }
+
+    const EVIDENCE: &str = "This is evidence, not proof: somebody else can have added the number.";
+
+    #[test]
+    fn a_number_is_shown_and_copied_as_evidence() {
+        let (one, other) = (json!("MVX-0427193"), json!("MVX-0531206"));
+        for (named, numbers) in [
+            (true, vec![one.clone()]),
+            (true, vec![one.clone(), other]),
+            (true, vec![json!(null), one]),
+            (false, vec![json!(null)]),
+            (false, vec![json!("MVX2-0427193")]),
+            (false, vec![]),
+        ] {
+            let marks =
+                numbers.iter().enumerate().map(|(i, n)| mark(n.clone(), i as f32 * 60.0, i as f32 * 60.0 + 60.0));
+            let a = answer(done(json!(marks.collect::<Vec<_>>()), json!(null), 260.0));
+            for own in [None, Some(OWN)] {
+                assert_eq!(said(&words(&a, own)).contains(EVIDENCE), named, "{numbers:?}");
+            }
+            assert_eq!(copied(&a).contains(EVIDENCE), named, "{numbers:?}");
+        }
     }
 
     #[test]
@@ -733,7 +759,7 @@ mod tests {
     #[test]
     fn a_mark_without_a_licence_says_so() {
         let shown = words(&answer(done(json!([mark(json!(null), 0.0, 90.0)]), json!("MVX-0427193"), 90.0)), None);
-        assert_eq!(shown.title, "Made with Mimvox, without a commercial licence.");
+        assert_eq!(shown.title, "The mark in this file names no commercial licence.");
         assert!(shown.groups[0].licence.is_none() && !said(&shown).contains("MVX"));
     }
 
@@ -752,7 +778,7 @@ mod tests {
         ] {
             let shown = words(&answer(done(json!([mark(json!(odd), 0.0, 90.0)]), json!(null), 90.0)), None);
             assert_eq!(
-                shown.title, "Made with Mimvox. This version of Mimvox cannot read the licence number.",
+                shown.title, "This file has a Mimvox mark. This version of Mimvox cannot read its licence number.",
                 "{odd}"
             );
             assert!(shown.groups[0].licence.is_none() && !said(&shown).contains("MVX"), "{odd}");
@@ -770,7 +796,7 @@ mod tests {
         for known in [json!("MVX-0427193"), json!(null)] {
             let marks = json!([mark(known.clone(), 0.0, 60.0), unread]);
             let shown = words(&answer(done(marks, json!(null), 260.0)), None);
-            assert_eq!(shown.title, "Parts of this file were made with Mimvox.", "{known}");
+            assert_eq!(shown.title, "Parts of this file have a Mimvox mark.", "{known}");
             assert_eq!(shown.groups.len(), 2);
         }
         let marks = json!([mark(json!("MVX-0427193"), 0.0, 60.0), unread, mark(json!(null), 120.0, 180.0)]);
@@ -811,6 +837,7 @@ mod tests {
             all.iter().find(|e| test(e)).map(|e| e.rect[1]).expect("drawn")
         };
         let key = |key: &'static str| top(&|e| e.key.as_deref() == Some(key));
+        assert!(top(&|e| e.text.as_deref() == Some(EVIDENCE)) < key("check-group-0"));
         let note = top(&|e| e.text.as_deref() == Some(&t("check.limits")));
         assert!(note < key("check-group-0"), "the note is above the parts");
         assert!((key("check-valid-427193") - key("check-group-0")).abs() < 2.0);
@@ -908,7 +935,7 @@ mod tests {
         let rt = window(s);
         assert!(shows(&rt, &tf("check.licence_own", &[("number", &"MVX-0427193")])));
         let Some(Outcome::Answer(a)) = &rt.state.check.outcome else { panic!() };
-        assert!(copied(a).contains("Made with Mimvox under licence MVX-0427193."));
+        assert!(copied(a).contains("The mark in this file names licence MVX-0427193."));
     }
 
     #[test]
@@ -1197,7 +1224,7 @@ audio_util.write_wav(Path(sys.argv[2]) / "tagged.wav", voice(20).T, rate, ai_gen
         s.shell.asked = None;
         s.engine = Some(Arc::new(client));
         for (name, title) in [
-            ("marked.wav", "Made with Mimvox under licence MVX-0427193.".to_owned()),
+            ("marked.wav", "The mark in this file names licence MVX-0427193.".to_owned()),
             ("plain.wav", t("check.none")),
             ("tagged.wav", t("check.tag_only")),
             ("a.wav", "This file cannot be read as audio or video.".to_owned()),
