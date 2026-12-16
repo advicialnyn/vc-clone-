@@ -8,6 +8,8 @@ use clap::{Subcommand, ValueEnum};
 use mimvox_engine_client::path::FullPath;
 use mimvox_licence::{Licence, Mode, Outcome, Refused, State, Store, VerifyingKey, label, open};
 
+use crate::voices;
+
 const MAX_FILE: u64 = 64 * 1024;
 /// Longer than an exchange with the licence server, which another program may have just begun.
 const LOCK_WAIT: Duration = Duration::from_secs(12);
@@ -17,6 +19,7 @@ const BAD_FILE: &str = "This is not a Mimvox licence file, or it was changed.";
 const TOO_NEW: &str = "This licence file needs a newer version of Mimvox.";
 const ONE_COMPUTER: &str =
     "A licence works on one computer at a time. If another computer uses it now, that one goes back to Personal mode.";
+const BUSY: &str = "Another Mimvox program is asking the licence server. Run the command again.";
 const NEXT_START: &str = "A mimvox-server or Mimvox app that is running now applies this at its next start.";
 
 #[derive(Subcommand)]
@@ -66,6 +69,11 @@ pub fn run(action: &Action, data_dir: &FullPath, named: bool) -> anyhow::Result<
         Action::Remove => licensing.remove()?,
     };
     println!("{said}");
+    if matches!(action, Action::Load { .. } | Action::Use { mode: Choice::Commercial, .. })
+        && let Some(warning) = voices::missing_in_setup(data_dir)
+    {
+        eprintln!("mimvox-server: {warning}");
+    }
     Ok(())
 }
 
@@ -127,9 +135,9 @@ struct Licensing {
     wait: Duration,
 }
 
-fn command(folder: &str, windows: bool) -> String {
+pub fn quoted(folder: &str, windows: bool) -> String {
     let plain = |c: char| c.is_alphanumeric() || "/._-+:@".contains(c) || (windows && c == '\\');
-    let folder = if !folder.is_empty() && folder.chars().all(plain) {
+    if !folder.is_empty() && folder.chars().all(plain) {
         folder.to_owned()
     } else if windows {
         // A backslash before the closing quote would escape it.
@@ -137,8 +145,11 @@ fn command(folder: &str, windows: bool) -> String {
         format!("\"{folder}{}\"", "\\".repeat(end))
     } else {
         format!("'{}'", folder.replace('\'', r"'\''"))
-    };
-    format!("mimvox-server --data-dir {folder}")
+    }
+}
+
+fn command(folder: &str, windows: bool) -> String {
+    format!("mimvox-server --data-dir {}", quoted(folder, windows))
 }
 
 fn read(file: &Path) -> anyhow::Result<String> {
@@ -210,11 +221,17 @@ impl Licensing {
 
     fn locked(&self) -> anyhow::Result<File> {
         self.store.lock(self.wait).map_err(|e| match e.kind() {
-            io::ErrorKind::TimedOut => {
-                anyhow!("Another Mimvox program is asking the licence server. Run the command again.")
-            }
+            io::ErrorKind::TimedOut => anyhow!(BUSY),
             _ => anyhow!(e).context("The settings folder cannot be used"),
         })
+    }
+
+    /// Without the lock when its file cannot be used: Personal mode needs nothing from the settings folder.
+    fn locked_if_possible(&self) -> anyhow::Result<Option<File>> {
+        match self.store.lock(self.wait) {
+            Err(e) if e.kind() == io::ErrorKind::TimedOut => Err(anyhow!(BUSY)),
+            lock => Ok(lock.ok()),
+        }
     }
 
     fn load(&self, file: &Path, consent: impl FnOnce() -> anyhow::Result<()>) -> anyhow::Result<String> {
@@ -278,13 +295,13 @@ impl Licensing {
     }
 
     fn use_personal(&self) -> anyhow::Result<String> {
-        let _lock = self.locked()?;
+        let _lock = self.locked_if_possible()?;
         self.store.set_commercial(false).context("The mode could not be saved")?;
         Ok(format!("Personal mode is on.\n{NEXT_START}"))
     }
 
     fn remove(&self) -> anyhow::Result<String> {
-        let _lock = self.locked()?;
+        let _lock = self.locked_if_possible()?;
         let licence = self.licence();
         self.store.forget().context("The licence could not be removed")?;
         Ok(match licence {
@@ -642,6 +659,20 @@ mod tests {
             assert!(said.contains(why) && said.contains("next start"), "{said}");
             refuses(&f, why, way);
             assert!(!f.registry.lock().unwrap().asked.split_off(1).contains(&true), "a start takes no licence");
+        }
+    }
+
+    #[test]
+    fn personal_needs_no_settings_folder() {
+        for remove in [false, true] {
+            let f = Fixture::commercial();
+            let config = f.dir.path().join("config");
+            std::fs::remove_dir_all(&config).unwrap();
+            std::fs::write(&config, "").unwrap();
+            let said = if remove { f.l.remove() } else { f.l.use_personal() };
+            assert!(said.unwrap().contains("Personal mode is on."));
+            assert_eq!(f.l.begin().unwrap(), (Mode::Personal, false));
+            assert_eq!(f.number(), (!remove).then_some(427193));
         }
     }
 

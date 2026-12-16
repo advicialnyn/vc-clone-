@@ -36,6 +36,7 @@ impl Home {
             .env("MIMVOX_ENGINE_SRC", Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fake_engine_src"))
             .env_remove("MIMVOX_API_TOKEN")
             .env_remove("MIMVOX_DATA")
+            .env_remove("MIMVOX_COMPONENTS")
             .stdin(Stdio::null());
         cmd
     }
@@ -133,9 +134,13 @@ mod with_a_key {
 
     impl Service {
         fn start(home: &Home) -> Self {
+            Self::run(home, home.command(&["--bind", "127.0.0.1:0"]))
+        }
+
+        fn run(home: &Home, mut command: Command) -> Self {
             let runtime = format!("[python]\nengine = \"{}\"\n", python());
             std::fs::write(home.dir.path().join("runtime.toml"), runtime).unwrap();
-            let mut child = home.command(&["--bind", "127.0.0.1:0"]).stderr(Stdio::piped()).spawn().unwrap();
+            let mut child = command.stderr(Stdio::piped()).spawn().unwrap();
             let lines = BufReader::new(child.stderr.take().unwrap()).lines();
             Service { lock: home.data().join("engine.lock"), child, lines, seen: String::new() }
         }
@@ -256,6 +261,140 @@ mod with_a_key {
             std::thread::sleep(STEP);
         }
         service.stop();
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn commercial_mode_says_when_it_has_no_voice_model() {
+        if touches_the_user() {
+            return;
+        }
+        let mut home = Home::new();
+        let file = licence_file(&home);
+        let _active = online(&mut home).await;
+        let installed = |list: &str| {
+            let text = format!("[python]\nengine = \"python\"\n[setup]\ncomponents = {list}\n");
+            std::fs::write(home.dir.path().join("runtime.toml"), text).unwrap();
+        };
+        let warned = |args: &[&str], docker: bool| {
+            let mut command = home.command(args);
+            if docker {
+                command.env("MIMVOX_COMPONENTS", "omnivoice,training");
+            }
+            let out = command.output().unwrap();
+            assert_eq!(out.status.code(), Some(0));
+            String::from_utf8(out.stderr).unwrap()
+        };
+        installed(r#"["speech", "omnivoice", "ukrainian"]"#);
+        for args in [&["licence", "load", &file, "--move"][..], &["licence", "use", "commercial"]] {
+            let said = warned(args, false);
+            assert!(said.contains("voxcpm, chatterbox, zonos, dots"), "{said}");
+            let script = said.split_once("python").and_then(|(_, s)| s.split_once(" --data-dir ")).expect(&said).0;
+            let script = script.trim_start_matches('3').trim().trim_matches(['\'', '"']);
+            assert!(Path::new(script).is_file(), "{said}");
+            assert!(said.contains("--add voxcpm") && !said.contains("MIMVOX_COMPONENTS"), "{said}");
+            let said = warned(args, true);
+            assert!(said.contains("MIMVOX_COMPONENTS: omnivoice,training,voxcpm"), "{said}");
+            assert!(!said.contains("setup.py"), "{said}");
+        }
+        for args in [&["licence", "status"][..], &["licence", "use", "personal"]] {
+            assert_eq!(warned(args, false), "");
+        }
+        installed(r#"["speech", "omnivoice", "zonos"]"#);
+        assert_eq!(warned(&["licence", "use", "commercial"], false), "");
+        std::fs::remove_file(home.dir.path().join("runtime.toml")).unwrap();
+        assert_eq!(warned(&["licence", "use", "commercial"], false), "", "nothing is known");
+
+        let seen = |hello: &str| {
+            std::fs::write(home.data().join("hello"), hello).unwrap();
+            let mut service = Service::start(&home);
+            service.until(&["engine fake ready", "is confirmed"]);
+            if hello.contains("[]") {
+                service.until(&["voice model"]);
+            }
+            let seen = std::mem::take(&mut service.seen);
+            service.stop();
+            seen
+        };
+        let said = seen(r#"{"speech_models": [], "components_off": ["training"]}"#);
+        assert!(said.contains("--add voxcpm"), "{said}");
+        let said = seen(r#"{"speech_models": [], "components_off": ["omnivoice", "dots"]}"#);
+        assert!(said.contains("turned off: dots") && !said.contains("--add"), "{said}");
+        assert!(!seen(r#"{"speech_models": [{"id": "dots"}]}"#).contains("voice model"));
+        assert_eq!(home.run(&["licence", "use", "personal"]).0, Some(0));
+        std::fs::write(home.data().join("hello"), r#"{"speech_models": []}"#).unwrap();
+        let mut service = Service::start(&home);
+        service.until(&["engine fake ready"]);
+        assert!(!service.seen.contains("voice model"), "{}", service.seen);
+        service.stop();
+    }
+
+    /// The variables of the image, with `volume` in place of its /data.
+    #[cfg(unix)]
+    fn image(volume: &Path) -> Vec<(String, String)> {
+        let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docker/Dockerfile");
+        let text = std::fs::read_to_string(file).unwrap();
+        assert!(text.contains("\nVOLUME /data\n"));
+        let set = text.lines().filter_map(|l| l.strip_prefix("ENV ")).flat_map(str::split_whitespace);
+        set.map(|pair| {
+            let (name, value) = pair.split_once('=').unwrap();
+            let value = match value.strip_prefix("/data") {
+                Some(rest) => format!("{}{rest}", volume.display()),
+                None => value.to_owned(),
+            };
+            (name.to_owned(), value)
+        })
+        .collect()
+    }
+
+    /// A new container: the volume is all that is left of the one before.
+    #[cfg(unix)]
+    fn container(home: &Home, name: &str, args: &[&str]) -> Command {
+        let own = home.dir.path().join(name);
+        let mut command = home.without_folder(args);
+        command.env("HOME", &own).env_remove("XDG_CONFIG_HOME").env_remove("XDG_DATA_HOME");
+        for (name, value) in image(&home.data()) {
+            // macOS knows no XDG_CONFIG_HOME; its settings folder follows HOME.
+            if cfg!(target_os = "macos") && name == "XDG_CONFIG_HOME" {
+                command.env("HOME", &value);
+            }
+            command.env(name, value);
+        }
+        command
+    }
+
+    #[cfg(unix)]
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_new_container_keeps_the_licence_of_its_volume() {
+        use std::os::unix::fs::PermissionsExt;
+        let mut home = Home::new();
+        let file = licence_file(&home);
+        let active = online(&mut home).await;
+        for args in [&["licence", "load", &file, "--move"][..], &["licence", "use", "commercial"]] {
+            let out = container(&home, "first", args).output().unwrap();
+            assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+        }
+        let device = active.lock().unwrap().clone();
+
+        let out = container(&home, "second", &["licence", "status"]).output().unwrap();
+        let said = String::from_utf8(out.stdout).unwrap();
+        assert_eq!(said, "commercial\nLicence MVX-0000007 is active on this computer.\n");
+        let mut service = Service::run(&home, container(&home, "third", &["--bind", "127.0.0.1:0"]));
+        service.until(&["engine fake ready", "licence MVX-0000007 is confirmed"]);
+        service.stop();
+        assert_eq!(*active.lock().unwrap(), device);
+
+        fn files(dir: &Path, found: &mut Vec<PathBuf>) {
+            for entry in std::fs::read_dir(dir).unwrap() {
+                let path = entry.unwrap().path();
+                if path.is_dir() { files(&path, found) } else { found.push(path) }
+            }
+        }
+        let mut kept = Vec::new();
+        files(&home.data(), &mut kept);
+        for name in ["licence/licence", "licence/receipt", "licence/mode", "mimvox/licence-device"] {
+            let path = kept.iter().find(|p| p.ends_with(name)).unwrap_or_else(|| panic!("no {name} in {kept:?}"));
+            assert_eq!(path.metadata().unwrap().permissions().mode() & 0o777, 0o600, "{name}");
+        }
     }
 
     #[cfg(unix)]

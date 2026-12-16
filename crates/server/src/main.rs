@@ -1,5 +1,6 @@
 mod engine;
 mod licence;
+mod voices;
 
 use std::net::SocketAddr;
 use std::path::PathBuf;
@@ -159,7 +160,7 @@ async fn serve(cli: Cli, data_dir: FullPath, named: bool) -> anyhow::Result<()> 
         let data_dir = data_dir.clone();
         move || mimvox_api::prune_uploads(&data_dir)
     });
-    tokio::spawn(log_engine(hub.clone()));
+    tokio::spawn(log_engine(hub.clone(), data_dir.clone()));
 
     let stop = CancellationToken::new();
     let api =
@@ -236,11 +237,14 @@ async fn supervise(
     }
 }
 
-async fn log_engine(hub: Hub) {
+async fn log_engine(hub: Hub, data_dir: FullPath) {
     let mut events = hub.subscribe();
     loop {
         match events.recv().await {
             Ok(ev) if ev.event == "ready" => {
+                if let Some(warning) = voices::missing_in_hello(&ev.data, &data_dir) {
+                    eprintln!("mimvox-server: {warning}");
+                }
                 let version = ev.data["version"].as_str().unwrap_or("?");
                 let device = ev.data["device"]["name"].as_str().unwrap_or("?");
                 eprintln!("mimvox-server: engine {version} ready on {device}");

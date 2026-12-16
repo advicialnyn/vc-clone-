@@ -29,6 +29,7 @@ use serde_json::{Value, json};
 use tokio::sync::broadcast::error::RecvError;
 use tokio_util::sync::CancellationToken;
 
+pub use docs::commercial_voice_models;
 pub use files::{UPLOAD_MAX_AGE, prune_uploads, uploads_dir};
 pub use hub::{EngineEvent, EngineExit, Hub, Reply};
 

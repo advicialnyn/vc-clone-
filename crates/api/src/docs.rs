@@ -192,6 +192,20 @@ pub(crate) fn starts_job(method: &str) -> bool {
     JOB_METHODS.contains(method)
 }
 
+/// Setup's names of the voice models that the engine does not block in Commercial mode.
+pub fn commercial_voice_models() -> Vec<String> {
+    let table: Value = serde_json::from_str(TABLE).expect("openapi/methods.json is valid JSON");
+    let hello = table["methods"].as_array().into_iter().flatten().find(|m| m["name"] == "hello");
+    let hello = &hello.expect("openapi/methods.json has hello")["result"]["properties"];
+    let names = |list: &Value| -> Vec<String> {
+        list["enum"].as_array().into_iter().flatten().filter_map(Value::as_str).map(str::to_owned).collect()
+    };
+    let blocked = names(&hello["components_blocked"]["items"]);
+    let mut models = names(&hello["speech_models"]["items"]["properties"]["id"]);
+    models.retain(|m| !blocked.contains(m));
+    models
+}
+
 /// The OpenAPI 3.1 description of the API: the engine methods and events come from `openapi/methods.json`.
 pub fn spec() -> Value {
     let table: Value = serde_json::from_str(TABLE).expect("openapi/methods.json is valid JSON");
@@ -669,6 +683,15 @@ mod tests {
         let backends: Vec<String> =
             engine_tuple("config.py", "GPU_BACKENDS").into_iter().chain(["mps".into(), "cpu".into()]).collect();
         assert_eq!(device["backend"]["enum"], json!(backends));
+    }
+
+    #[test]
+    fn the_voice_models_for_commercial_mode_are_the_engines() {
+        let blocked = engine_tuple("licence.py", "BLOCKED");
+        let mut models = engine_tuple("components.py", "SPEECH_MODELS");
+        models.retain(|m| !blocked.contains(m));
+        assert!(!models.is_empty());
+        assert_eq!(commercial_voice_models(), models);
     }
 
     fn refs<'a>(v: &'a Value, out: &mut Vec<&'a str>) {

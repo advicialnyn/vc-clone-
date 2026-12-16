@@ -1,4 +1,5 @@
-"""An engine that only says which mode it runs in. ``<data>/says`` makes it say another one, or end at once."""
+"""An engine that only says which mode it runs in. ``<data>/says`` makes it say another one, or end at once;
+``<data>/hello`` has more for its hello."""
 
 import json
 import os
@@ -32,6 +33,8 @@ def main() -> int:
         runs_as = f"MVX-{int(number):07}"
     commercial = runs_as != "personal"
     hello = {"version": "fake", "commercial": commercial, "licence": runs_as if commercial else None}
+    if (data / "hello").is_file():
+        hello |= json.loads((data / "hello").read_text())
     send({"event": "ready", "job": None, "data": hello})
     for line in sys.stdin:
         request = json.loads(line)

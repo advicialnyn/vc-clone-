@@ -53,11 +53,18 @@ mimvox serve [the same arguments]
     as another user, is not Personal: the server does not start either.
   - Requests reach a Commercial engine only after its `ready` named this licence (`not_ready` 503 before). An engine that
     says another mode, or ends before its `ready` in Commercial mode, ends the server with exit code 1.
+  - A Commercial engine whose `ready` has no `speech_models` still runs (voice conversion, training, transcription
+    and translation need none), with a warning on stderr: the models Commercial mode can use, and how to install one
+    or turn it on. `licence load` and `licence use commercial` give the same warning from runtime.toml's `[setup]`
+    `components`.
 - **Licence commands.** They change the files in `<data>/licence` (written with mode 0600 on Unix) and say so in plain
   English; exit code 0, 1 with the reason on stderr, or 2 for a wrong command line. A server or app that is running
   applies the change at its next start. Run them as the user the server runs as, with its `--data-dir` or `MIMVOX_DATA`:
   the files belong to that user and the device id is in that user's settings folder. A command that the server advises
   names the folder when one of the two was given.
+  - In the Docker image the settings folder is in the volume too (`XDG_CONFIG_HOME=/data/config`), so a new container
+    with the same volume is the same computer for the licence. When the server refuses to start, its container is not
+    running and `docker exec` has nowhere to run; `docker compose run --rm mimvox mimvox-server licence …` works.
   - `load` checks the file, then asks the licence server to make the licence active on this computer; what was stored
     stays until the server agrees. A licence works on one computer at a time, so the other one goes back to Personal
     mode: `load` asks first, and without a terminal it needs `--move`. It does not change the mode.
@@ -69,7 +76,8 @@ mimvox serve [the same arguments]
   - `remove` deletes the licence and its receipt from this computer and chooses Personal mode.
   - One program at a time asks the licence server or runs `use` or `remove` (a lock beside the device id), so an older
     answer never replaces a newer one and no licence comes back after `remove`. A question waits up to 10 s, then counts
-    as offline; `use` and `remove` wait up to 12 s, then fail.
+    as offline; `use` and `remove` wait up to 12 s, then fail. `use personal` and `remove` do without the lock when its
+    file cannot be opened.
   - A build without a licence key has no commercial mode: `status` prints `personal`, the other commands fail, and the
     server runs in Personal mode.
 - **Stopping it from another program.** Send what a terminal would, so the engine gets `shutdown` and `engine.lock`
