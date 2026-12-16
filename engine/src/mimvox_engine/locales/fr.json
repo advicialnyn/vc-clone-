@@ -108,7 +108,7 @@
   "licence.model": "{model} est réservé à un usage non commercial. Choisissez un autre modèle de voix ou passez en mode personnel.",
   "licence.no_design": "Aucun modèle autorisé pour un usage commercial ne crée de voix qui parlent {language}.",
   "licence.no_model": "Aucun modèle de voix autorisé pour un usage commercial ne parle {language}.",
-  "licence.voice": "Cette voix a été créée avec un modèle réservé à un usage non commercial. Créez-la de nouveau en mode commercial.",
+  "licence.voice": "Cette voix a été créée à partir de parole réservée à un usage non commercial. Enregistrez-la ou créez-la de nouveau en mode commercial.",
   "media.delete_failed": "Le résultat n'a pas pu être supprimé. Fermez tout programme qui l'utilise et réessayez.",
   "media.file_gone": "Le fichier n'existe plus.",
   "media.no_audio": "Ce fichier ne contient pas d'audio.",

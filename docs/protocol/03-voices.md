@@ -12,20 +12,28 @@ The engine works it out itself when a sample or a recording comes in (`voices.im
 
 | `designed_by` | The voice's sample is |
 | --- | --- |
-| a model id | a take of `voices.design`, from its `take.json` |
-| `unknown` | speech Mimvox made without a licence: the file's tag or its result sidecar says so, and not which model |
+| a model id | the `reference` of a take of `voices.design`, also one made in Personal mode: its `take.json` names the model |
+| `unknown` | speech Mimvox made without a licence: the file's tag or its result sidecar says so, and not which model; also HolosTTS's reading of a take |
 | `none` | any other file, so the user's own recording |
-| absent | a voice from before this field |
+| absent | not known: a voice or a media pool from before this field, or a file whose tags could not be read |
 
 - `clips_designed_by` is the same for each `reference_<lang>.wav`, `designed_by` of a part in `dataset/meta.json` for a
-  recording, and `trained_on` for what the trained model learned from; each only when it is not `none`.
+  recording, `trained_on` for what the trained model learned from, and `recordings_designed_by` for the recordings a
+  bundle left behind; each only when it is not `none`.
+- A file in a voice's own folder has the origin the voice keeps for it. Every clip the engine cuts or copies from
+  speech that is not commercial (samples, recordings, the media pool, the previews of `voices.reference_candidates`, the
+  file of `media.combine`) carries the Personal tag `AI-generated with Mimvox`, so a download and an upload keep the
+  origin. A file's own tag is never overridden by a more permissive answer, except for the `reference` of a take.
 - `not_commercial` (both modes) is true when any one of them is `unknown` or a model of `licence.BLOCKED`. Commercial
   mode then refuses the voice. Removing the recording or the clip clears it; a trained model stays so until it is
-  trained again.
-- `origin_unknown` is true for a voice without `designed_by` that nothing shows to be recorded: no recordings, preset,
-  training or media of its own. It is not refused. The app asks, and `voices.rename` `{"id","designed_by"}` stores
-  `unknown` (a model made it) or `none` (the user's recording). The answer can be changed the same way, until the
-  sample is replaced; for a voice whose origin the engine knows it is `bad_request`.
+  trained again, and `recordings_designed_by` until the sample is replaced.
+- `origin_unread` (in `voice.json` a list of `reference.wav`, `reference_<lang>.wav`, `dataset` and `rvc/model.pth`, true
+  in a part) marks what came from a file whose tags could not be read, for example when ffprobe failed.
+- `origin_unknown` is true with any `origin_unread`, and for a voice without `designed_by` that nothing shows to be
+  recorded: no recordings, preset, training or media of its own. It is not refused. The app asks, and `voices.rename`
+  `{"id","designed_by"}` stores `unknown` (a model made it) or `none` (the user's recording) for what is not known;
+  `designed_by_user` keeps what that was, so the answer can be changed the same way until the file is replaced. When the
+  engine knows all origins it is `bad_request`.
 - Only the file's tag, sidecar and folder are read: a file whose tags another program removed counts as a recording.
 
 ## `voices.import` (existing recordings and model; no retraining)
@@ -68,14 +76,17 @@ engine start. The `engine` version in the answer is not in the archive.
   `reference_<lang>.wav` and `reference_<lang>.omnivoice.json`, `rvc/model.pth` and `rvc/model.index`; each only when
   present except `voice.json` and `reference.wav`, a sidecar only while it is valid for its clip. Never the dataset
   (`dataset/`), the media pool (`reference_media.wav`) or training checkpoints. `voice.json` is stored without `training_run` / `training_paused`, and with
-  `"designed_by":"none"` when only the recordings, which stay here, show that the voice is recorded.
+  what only the recordings tell, which stay here: `recordings_designed_by` when one is not commercial, `dataset` in
+  `origin_unread` when the tags of one were not read.
 - **Format**: a zip, every member stored (no compression), dated 1980-01-01 00:00:00, mode 0644, Unix; the files in
   sorted order, then `manifest.json`: `{"format":"mimvox-voice","version":1,"id","name",
   "files":[{"path","bytes","sha256"}]}` (`files` as in the answer). `voice.json` and `manifest.json` are UTF-8 JSON
   with sorted keys, 2-space indent and a final newline.
 - **Hash rule**: the bundle's hash is the SHA-256 of the archive file. It depends only on the voice's content: the
   same voice files (same bytes) and voice id give the same archive, whatever the files' times or the engine version;
-  exporting a bundle imported under the same id gives it again. A new bundle `version` would change it.
+  exporting a bundle imported under the same id gives it again. A new bundle `version` would change it. One exception:
+  a voice from before `designed_by` that only its recordings show to be the user's own (no preset, no training, no
+  sample from media) is now exported with `"designed_by":"none"`, so its hash differs from one made before.
 
 **Import.** `bundle` is a path on the engine's machine (an upload's `<data>/api/uploads/...` path too). The archive is
 refused (`bad_request`, nothing created) when a member

@@ -107,7 +107,7 @@
   "licence.model": "{model} hanya untuk penggunaan nonkomersial. Pilih model suara lain atau beralihlah ke mode pribadi.",
   "licence.no_design": "Tidak ada model yang boleh digunakan secara komersial dan membuat suara berbahasa {language}.",
   "licence.no_model": "Tidak ada model suara yang boleh digunakan secara komersial dan berbicara bahasa {language}.",
-  "licence.voice": "Suara ini dibuat dengan model yang hanya untuk penggunaan nonkomersial. Buat lagi dalam mode komersial.",
+  "licence.voice": "Suara ini dibuat dari ucapan yang hanya untuk penggunaan nonkomersial. Rekam atau buat lagi dalam mode komersial.",
   "media.delete_failed": "Hasil tidak dapat dihapus. Tutup program yang memakainya, lalu coba lagi.",
   "media.file_gone": "File sudah tidak ada.",
   "media.no_audio": "File ini tidak berisi audio.",

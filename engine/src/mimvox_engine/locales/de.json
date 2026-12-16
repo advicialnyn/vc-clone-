@@ -108,7 +108,7 @@
   "licence.model": "{model} ist nur für die nicht kommerzielle Nutzung bestimmt. Wählen Sie ein anderes Stimmmodell oder wechseln Sie in den persönlichen Modus.",
   "licence.no_design": "Kein Modell, das kommerziell genutzt werden darf, erstellt Stimmen, die {language} sprechen.",
   "licence.no_model": "Kein Stimmmodell, das kommerziell genutzt werden darf, spricht {language}.",
-  "licence.voice": "Diese Stimme wurde mit einem Modell erstellt, das nur für die nicht kommerzielle Nutzung bestimmt ist. Erstellen Sie sie im kommerziellen Modus neu.",
+  "licence.voice": "Diese Stimme wurde aus Sprache erstellt, die nur für die nicht kommerzielle Nutzung bestimmt ist. Nehmen Sie sie im kommerziellen Modus auf oder erstellen Sie sie dort neu.",
   "media.delete_failed": "Das Ergebnis konnte nicht gelöscht werden. Schließen Sie alle Programme, die es verwenden, und versuchen Sie es erneut.",
   "media.file_gone": "Die Datei ist nicht mehr vorhanden.",
   "media.no_audio": "Diese Datei enthält kein Audio.",

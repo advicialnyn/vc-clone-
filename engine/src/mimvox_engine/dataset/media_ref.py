@@ -14,8 +14,7 @@ from typing import Any
 import numpy as np
 import soundfile as sf
 
-from .. import aio, components, config, licence, media, pathcheck, reflang, speech, voices
-from .. import audio_util as au
+from .. import aio, components, config, media, pathcheck, reflang, speech, voices
 from ..i18n import t, tn
 from ..registry import Context, EngineError, failure, method
 from . import pace, quality, store
@@ -330,10 +329,11 @@ def write_target(
     """The caller holds the store lock."""
     clip, sr = store.cut_media(vdir, start_s, end_s)
     name = target_name(code)
-    write_wav(Path(vdir) / name, clip, sr)
+    media_meta = meta["media"] if isinstance(meta.get("media"), dict) else {}
+    origin = media_meta.get("designed_by")
+    write_wav(Path(vdir) / name, clip, sr, voices.copy_tag(origin))
     _drop_sidecar(vdir, name)
-    designed_by = meta["media"].get("designed_by") if isinstance(meta.get("media"), dict) else None
-    voices.set_origin(Path(vdir), designed_by or licence.RECORDED, code)
+    voices.set_origin(Path(vdir), name, origin, unread="designed_by" in media_meta)
     pool = meta["media"].get("pool") if isinstance(meta.get("media"), dict) else None
     entry = {
         "source": "media",
@@ -518,7 +518,7 @@ async def combine(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
     out_dir = Path(ctx.data_dir) / "tmp" / "combined"
     pieces: list[np.ndarray] = []
     files: list[dict[str, Any]] = []
-    origins: list[str] = []
+    origins: list[str | None] = []
     skipped: list[dict[str, Any]] = []
     unused: list[str] = []
     gap = np.zeros(int(GAP_S * SR), dtype=np.int16)
@@ -562,9 +562,7 @@ async def combine(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
     pieces.clear()
     out_dir.mkdir(parents=True, exist_ok=True)
     out = out_dir / f"combined-{time.strftime('%Y%m%d-%H%M%S')}-{len(files)}files.wav"
-    # The combined file is all that reaches dataset.add: it has to say that a part was made without a licence.
-    tag = au.AI_TAG if any(licence.not_commercial(o) for o in origins) else None
-    await aio.run_io(_write_pool, out, [pool], tag)
+    await aio.run_io(_write_pool, out, [pool], voices.copy_tag(voices.shared_origin(origins)))
     language, adopted = None, False
     if detect and not (vid and await aio.run_io(voices.has_recordings, data, vid)):
         language = await detect_language(ctx, pool, sep.gpu)
@@ -637,7 +635,7 @@ async def _job(
     files: list[dict[str, Any]] = []
     skipped: list[dict[str, Any]] = []
     unused: list[str] = []
-    origins: list[str] = []
+    origins: list[str | None] = []
     cands: list[dict[str, Any]] = []
     rates: list[float] = []
     pos = 0
@@ -710,7 +708,8 @@ async def _job(
             )
             return
         progress("combine", 88.0)
-        await aio.run_io(_write_pool, tmp, pieces)
+        designed_by = voices.shared_origin(origins)
+        await aio.run_io(_write_pool, tmp, pieces, voices.copy_tag(designed_by))
         pieces.clear()
         progress("analyse", 94.0)
         median = float(np.median(rates)) if rates else 0.0
@@ -730,7 +729,7 @@ async def _job(
             "unused": unused,
             "rate_median": round(median, 3),
             "cands": keep,
-            "designed_by": voices.shared_origin(origins),
+            "designed_by": designed_by,
             "current": None,
             "music_removed": sep.count,
         }

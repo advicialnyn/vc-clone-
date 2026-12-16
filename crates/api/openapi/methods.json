@@ -6949,7 +6949,7 @@
               },
               "origin_unknown": {
                 "type": "boolean",
-                "description": "Nothing says where this older voice comes from; voices.rename with designed_by stores the user's answer. It is not refused"
+                "description": "The engine does not know where the voice comes from: it is an older one, or the tags of one of its files could not be read. voices.rename with designed_by stores the user's answer. It is not refused"
               }
             },
             "required": [
@@ -7255,7 +7255,7 @@
               },
               "origin_unknown": {
                 "type": "boolean",
-                "description": "Nothing says where this older voice comes from; voices.rename with designed_by stores the user's answer. It is not refused"
+                "description": "The engine does not know where the voice comes from: it is an older one, or the tags of one of its files could not be read. voices.rename with designed_by stores the user's answer. It is not refused"
               }
             },
             "required": [
@@ -7769,7 +7769,7 @@
                 },
                 "origin_unknown": {
                   "type": "boolean",
-                  "description": "Nothing says where this older voice comes from; voices.rename with designed_by stores the user's answer. It is not refused"
+                  "description": "The engine does not know where the voice comes from: it is an older one, or the tags of one of its files could not be read. voices.rename with designed_by stores the user's answer. It is not refused"
                 }
               },
               "required": [
@@ -8341,7 +8341,7 @@
               },
               "origin_unknown": {
                 "type": "boolean",
-                "description": "Nothing says where this older voice comes from; voices.rename with designed_by stores the user's answer. It is not refused"
+                "description": "The engine does not know where the voice comes from: it is an older one, or the tags of one of its files could not be read. voices.rename with designed_by stores the user's answer. It is not refused"
               }
             },
             "required": [

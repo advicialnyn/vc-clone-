@@ -702,19 +702,24 @@ def ai_tag_args(ai_generated: bool | str) -> list[str]:
     return ["-metadata", f"comment={tag}"] if tag else []
 
 
-def _comments(path: Path) -> list[str]:
+def _comments(path: Path) -> list[str] | None:
+    """Blocking. None when they could not be read, which says nothing about the file."""
     exe = ffprobe_path()
     if exe is None:
         try:
             with sf.SoundFile(path) as f:
                 return [f.comment]
-        except Exception:
-            return []
+        except Exception as exc:
+            log.warning("could not read the tags of %s: %s", path, exc)
+            return None
     try:
         res = _run([exe, "-v", "error", "-show_entries", "format_tags:stream_tags", "-of", "json", path], 60)
+        if res.returncode != 0:
+            raise ValueError(_tail(res.stderr))
         info = json.loads(res.stdout.decode("utf-8", errors="replace"))
-    except (EngineError, ValueError):
-        return []
+    except (EngineError, ValueError) as exc:
+        log.warning("could not read the tags of %s: %s", path, getattr(exc, "detail", None) or exc)
+        return None
     tags = [(info.get("format") or {}).get("tags") or {}, *((s.get("tags") or {}) for s in info.get("streams") or [])]
     return [str(v) for tag in tags for k, v in tag.items() if k.lower() == "comment"]
 
@@ -722,7 +727,7 @@ def _comments(path: Path) -> list[str]:
 def own_tag(path: str | Path) -> str | None:
     """Blocking. The tag the file itself carries, rebuilt from its licence number: what else the comment says is not
     passed on."""
-    return next((au.ai_tag(au.tag_licence(c) or 0) for c in _comments(Path(path)) if au.is_ai_tag(c)), None)
+    return next((au.ai_tag(au.tag_licence(c) or 0) for c in _comments(Path(path)) or [] if au.is_ai_tag(c)), None)
 
 
 def ai_comment(path: str | Path) -> str | None:

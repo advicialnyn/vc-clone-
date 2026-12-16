@@ -10,7 +10,7 @@ from typing import Any
 import numpy as np
 import soundfile as sf
 
-from .. import aio, config, denoise, licence, pathcheck, paths, speech, voices
+from .. import aio, config, denoise, pathcheck, paths, speech, voices
 from ..i18n import t
 from ..registry import EngineError, method
 from . import live, pace, quality
@@ -214,7 +214,8 @@ def write_reference(
 ) -> None:
     y, sr = read_audio(_part_path(vdir, part))
     clip = _fade(y[int(start_s * sr) : int(end_s * sr)], sr)
-    write_wav(Path(vdir) / "reference.wav", clip, sr)
+    origin = voices.part_origin(meta["parts"].get(str(part), {}))
+    write_wav(Path(vdir) / "reference.wav", clip, sr, voices.copy_tag(origin))
     meta["reference"] = {
         "part": part,
         "start_s": round(start_s, 3),
@@ -222,7 +223,7 @@ def write_reference(
         "duration_s": round(len(clip) / sr, 2),
         **extra,
     }
-    voices.set_origin(Path(vdir), meta["parts"].get(str(part), {}).get("designed_by", licence.RECORDED))
+    voices.set_origin(Path(vdir), voices.SAMPLE, origin)
 
 
 def cut_media(vdir: str | Path, start_s: float, end_s: float) -> tuple[np.ndarray, int]:
@@ -250,7 +251,7 @@ def _keep_manual(vdir: str | Path, meta: dict[str, Any], cur: dict[str, Any], ch
             clip, sr = cut_media(vdir, float(cur["start_s"]), float(cur["end_s"]))
         except (EngineError, KeyError, TypeError, ValueError):
             return False
-        write_wav(ref_path, clip, sr)
+        write_wav(ref_path, clip, sr, voices.copy_tag(pool.get("designed_by")))
         return True
     part = cur.get("part")
     if isinstance(part, int) and _part_path(vdir, part).is_file() and part != changed_part:
@@ -276,7 +277,7 @@ def _refresh_reference(vdir: str | Path, meta: dict[str, Any], changed_part: int
         meta.pop("reference", None)
         if ref_path.is_file():
             ref_path.unlink()
-            voices.set_origin(Path(vdir), None)
+            voices.set_origin(Path(vdir), voices.SAMPLE, None, unread=False)
         return
     best = ranked[0]
     same = (
@@ -420,12 +421,12 @@ def dataset_add(ctx: Any, params: dict[str, Any]) -> dict[str, Any]:
         elif isinstance(params.get("language"), str):
             _set_language(vdir, params["language"])
         _ddir(vdir).mkdir(parents=True, exist_ok=True)
-        write_wav(_part_path(vdir, n), y, sr)
+        write_wav(_part_path(vdir, n), y, sr, voices.copy_tag(origin))
         _original_path(vdir, n).unlink(missing_ok=True)
         _clean_path(vdir, n).unlink(missing_ok=True)
         if cleaned is not None:
             _clean_path(vdir, n).parent.mkdir(exist_ok=True)
-            write_wav(_clean_path(vdir, n), cleaned, sr)
+            write_wav(_clean_path(vdir, n), cleaned, sr, voices.copy_tag(origin))
         meta = _load_meta(vdir)
         others = {k: v for k, v in meta["parts"].items() if k != str(n)}
         meta["parts"][str(n)] = {
@@ -434,7 +435,7 @@ def dataset_add(ctx: Any, params: dict[str, Any]) -> dict[str, Any]:
             "snr_db": round(m1["snr_db"], 1),
             "clipping_pct": round(m1["clipping_pct"], 3),
             **({"expected_s": float(expected)} if isinstance(expected, (int, float)) else {}),
-            **({"designed_by": origin} if origin != licence.RECORDED else {}),
+            **voices.part_fields(origin),
             **pace.analyse_part(y, sr, pace.voice_median_rate(others)),
         }
         _refresh_reference(vdir, meta, changed_part=n)
@@ -541,7 +542,7 @@ def _swap_clean(vdir: Path, n: int, path: Path | bool | None) -> dict[str, Any]:
             if cached:
                 path.replace(part)
             else:
-                write_wav(part, y, sr)
+                write_wav(part, y, sr, voices.copy_tag(voices.part_origin(info)))
             m = quality.measure(y, sr, denoised=True)
             verdict, issues = quality.assess(m, info.get("expected_s"))
             info.update(verdict=verdict, issues=issues, snr_db=round(m["snr_db"], 1))

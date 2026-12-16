@@ -16,6 +16,7 @@ from . import licence
 
 OUT_SR = 44100
 AI_TAG = "AI-generated with Mimvox"  # the start of every tag: a licence follows after a comma
+UNREAD_TAG = "Mimvox: the origin of this sound is not known"  # of a copy made from a file whose tags were not read
 _LICENCE = re.compile(r", licence (MVX-\d{7})(?!\d)")
 
 

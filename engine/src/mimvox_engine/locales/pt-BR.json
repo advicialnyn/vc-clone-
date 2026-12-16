@@ -108,7 +108,7 @@
   "licence.model": "O {model} é somente para uso não comercial. Escolha outro modelo de voz ou mude para o modo pessoal.",
   "licence.no_design": "Nenhum modelo que possa ser usado comercialmente cria vozes que falem {language}.",
   "licence.no_model": "Nenhum modelo de voz que possa ser usado comercialmente fala {language}.",
-  "licence.voice": "Esta voz foi criada com um modelo que é somente para uso não comercial. Crie-a de novo no modo comercial.",
+  "licence.voice": "Esta voz foi feita com fala que é somente para uso não comercial. Grave-a ou crie-a de novo no modo comercial.",
   "media.delete_failed": "Não foi possível excluir o resultado. Feche os programas que o estejam usando e tente novamente.",
   "media.file_gone": "O arquivo não existe mais.",
   "media.no_audio": "Este arquivo não tem áudio.",

@@ -107,7 +107,7 @@
   "licence.model": "{model} 仅限非商业用途。请选择其他声音模型，或切换到个人模式。",
   "licence.no_design": "没有可用于商业用途的模型能创建说{language}的声音。",
   "licence.no_model": "没有可用于商业用途的声音模型会说{language}。",
-  "licence.voice": "这个声音是用仅限非商业用途的模型创建的。请在商业模式下重新创建。",
+  "licence.voice": "这个声音是用仅限非商业用途的语音制作的。请在商业模式下录制，或重新创建。",
   "media.delete_failed": "无法删除该结果。请关闭正在使用它的程序，然后重试。",
   "media.file_gone": "该文件已不存在。",
   "media.no_audio": "此文件没有音频。",

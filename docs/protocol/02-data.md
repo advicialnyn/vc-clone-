@@ -157,7 +157,7 @@ the quick check, and only then delete the old directory.
 <data>/voices/<voice_id>/voice.json          # {"id","name","created","preset","language","reference":"reference.wav"} (+ after training or
                                              #  import: "trained":true,"trained_epochs","trained_at","imported"?; while a training runs or is paused: "training_run" /
                                              #  "training_paused", see Pause and resume; "designed_by", "designed_by_user"?, "clips_designed_by"?,
-                                             #  "trained_on"?, see Where a voice comes from)
+                                             #  "trained_on"?, "recordings_designed_by"?, "origin_unread"?, see Where a voice comes from)
 <data>/voices/<voice_id>/reference.wav       # the 15-20 s clip the speech model copies tempo and manner from (picked by dataset.add/remove, or by voices.set_reference)
 <data>/voices/<voice_id>/dataset/part<N>.wav # recorded parts (N from 1), trimmed and normalised
 <data>/voices/<voice_id>/original/part<N>.wav # a part's recording while dataset/part<N>.wav holds it without background noise (dataset.clean)

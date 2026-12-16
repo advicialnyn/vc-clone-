@@ -90,11 +90,16 @@ def made_under(result_path: str | Path) -> int:
     return (licence.parse((_read_sidecar(side) or {}).get("licence")) or 0) if side.is_file() else 0
 
 
-def made_personal(result_path: str | Path) -> bool:
-    """Blocking. Its sidecar says Mimvox made its speech without a licence, also one from before ``ai_generated``."""
+def made_personal(result_path: str | Path) -> bool | None:
+    """Blocking. Its sidecar says Mimvox made its speech without a licence, also one from before ``ai_generated``.
+    None for a sidecar that cannot be read."""
     side = sidecar_path(result_path)
-    found = _read_sidecar(side) if side.is_file() else None
-    if found is None or not found.get("ai_generated", found.get("mode") != "subtitles"):
+    if not side.is_file():
+        return False
+    found = _read_sidecar(side)
+    if found is None:
+        return None
+    if not found.get("ai_generated", found.get("mode") != "subtitles"):
         return False
     return licence.parse(found.get("licence")) is None
 

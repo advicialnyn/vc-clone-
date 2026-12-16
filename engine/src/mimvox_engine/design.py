@@ -111,16 +111,21 @@ def _read(take: Path) -> dict[str, Any] | None:
 
 
 def designer(data: config.DataDir, path: Path) -> str | None:
-    """Blocking. The model of the take ``path`` is in, None outside the takes' folder."""
+    """Blocking. The model that designed ``path``, a take's ``reference``; ``unknown`` for HolosTTS's reading of it.
+    None: the file itself has to tell."""
     root = folder(data)
     take = next((p for p in path.parents if pathcheck.same(p.parent, root)), None) if root.is_dir() else None
     if take is None:
         return None
     try:
-        model = json.loads((take / "take.json").read_text(encoding="utf-8")).get("model")
-    except (OSError, ValueError, AttributeError):
-        model = None
-    return model if isinstance(model, str) else licence.UNKNOWN
+        meta = json.loads((take / "take.json").read_text(encoding="utf-8"))
+        model, reference, exact = meta.get("model"), take / meta["reference"], meta.get("exact_stress")
+    except (OSError, ValueError, AttributeError, KeyError, TypeError):
+        return licence.UNKNOWN
+    if pathcheck.same(path, reference):
+        return model if isinstance(model, str) else licence.UNKNOWN
+    spoken = isinstance(meta.get("path"), str) and pathcheck.same(path, take / meta["path"])
+    return licence.UNKNOWN if exact and spoken else None
 
 
 def _save(take: Path, meta: dict[str, Any]) -> dict[str, Any]:

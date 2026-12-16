@@ -129,7 +129,7 @@ def _media_candidates(
         f = media_ref.file_at(mm, float(c["start_s"]), float(c["end_s"])) or {}
         clip, sr = store.cut_media(vdir, float(c["start_s"]), float(c["end_s"]))
         path = pdir / f"cand{start + k + 1}_media.wav"
-        write_wav(path, clip, sr)
+        write_wav(path, clip, sr, voices.copy_tag(mm.get("designed_by")))
         item = _public({**c, "source": "media", "part": None, "file": f.get("index")}, f.get("name"), median)
         item.update(
             recommended=(k == 0),
@@ -172,7 +172,7 @@ def reference_candidates(ctx: Any, params: dict[str, Any]) -> dict[str, Any]:
         y, sr = audio[n]
         clip = store._fade(y[int(c["start_s"] * sr) : int(c["end_s"] * sr)], sr)
         path = pdir / f"cand{k + 1}_part{n}.wav"
-        write_wav(path, clip, sr)
+        write_wav(path, clip, sr, voices.copy_tag(voices.part_origin(meta["parts"].get(str(n), {}))))
         item = _public(c, titles.get(n), median)
         item.update(recommended=(k == 0), is_current=_is_current(c, current), preview_path=path)
         out.append(item)
@@ -353,8 +353,8 @@ def add_reference(ctx: Any, params: dict[str, Any]) -> dict[str, Any]:
         )
     if duration > LANG_REF_MAX_S:
         raise EngineError("bad_request", t("reference.too_long", seconds=f"{duration:.0f}", max=f"{LANG_REF_MAX_S:g}"))
-    write_wav(vdir / f"reference_{code}.wav", store._fade(clip, sr), sr)
-    voices.set_origin(vdir, origin, code)
+    write_wav(vdir / f"reference_{code}.wav", store._fade(clip, sr), sr, voices.copy_tag(origin))
+    voices.set_origin(vdir, f"reference_{code}.wav", origin)
     tts.forget_reference()
     return {"language": code, "duration_s": round(duration, 2), "references": language_references(vdir)}
 
@@ -371,7 +371,7 @@ def remove_reference(ctx: Any, params: dict[str, Any]) -> dict[str, Any]:
     if tts.is_busy():
         raise tts.busy_error(t("busy.remove_reference"))
     path.unlink()
-    voices.set_origin(vdir, None, code)
+    voices.set_origin(vdir, path.name, None, unread=False)
     sidecar = vdir / f"reference_{code}.omnivoice.json"
     if sidecar.is_file():
         sidecar.unlink()

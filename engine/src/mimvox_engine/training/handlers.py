@@ -18,7 +18,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from .. import aio, config, gpu_fallback, licence, memguard, pathcheck, paths, rvc, tts, voices, worker_kit, workerproc
+from .. import aio, config, gpu_fallback, memguard, pathcheck, paths, rvc, tts, voices, worker_kit, workerproc
 from ..i18n import t, tn
 from ..registry import Context, EngineError, failure, method
 from .plan import (
@@ -200,12 +200,6 @@ def _dataset_sig(dataset_dir: Path) -> str:
         st = p.stat()
         h.update(f"{p.name}:{st.st_size}:{st.st_mtime_ns}".encode())
     return h.hexdigest()[:16]
-
-
-def _dataset_origin(voice_dir: Path) -> str | None:
-    """``trained_on`` of a model made from the voice's recordings; None when they are all the user's own."""
-    found = voices.shared_origin(voices.part_origins(voice_dir))
-    return None if found == licence.RECORDED else found
 
 
 def _paused_info(ctx: Context, voice_id: str) -> dict[str, Any] | None:
@@ -570,7 +564,7 @@ async def _train(
             applog.write(f"[plan] resume: skip_prepare={skip_prepare} start_epoch={start_epoch}\n")
 
         sig = await aio.run_io(_dataset_sig, voice_dir / "dataset")
-        origin = await aio.run_io(_dataset_origin, voice_dir)
+        origin = voices.shared_origin(await aio.run_io(voices.part_origins, voice_dir))
         await aio.run_io(
             _set_meta,
             ctx,
@@ -711,6 +705,7 @@ async def _train(
         rvc_dir = voice_dir / "rvc"
         await aio.run_io(_atomic_copy, pth, rvc_dir / "model.pth")
         await aio.run_io(_atomic_copy, index, rvc_dir / "model.index")
+        await aio.run_io(voices.set_origin, voice_dir, voices.MODEL, origin)
         await aio.run_io(
             _set_meta,
             ctx,
@@ -718,7 +713,6 @@ async def _train(
             trained=True,
             trained_epochs=done_epochs,
             trained_at=time.strftime("%Y-%m-%dT%H:%M:%S"),
-            trained_on=origin,
             training_run=None,
             training_paused=None,
         )

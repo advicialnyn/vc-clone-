@@ -26,12 +26,15 @@ def read_audio(path: str | Path) -> tuple[np.ndarray, int]:
     return media.read_audio(config.input_file(path, "path", t("dataset.audio_gone")))
 
 
-def write_wav(path: str | Path, y: np.ndarray, sr: int) -> None:
+def write_wav(path: str | Path, y: np.ndarray, sr: int, comment: str | None = None) -> None:
     """Atomically write a mono 16-bit PCM WAV."""
     path = Path(path)
     tmp = path.with_name(f"{path.name}.tmp-{os.getpid()}.wav")
     try:
-        sf.write(tmp, np.clip(y, -1.0, 1.0), sr, subtype="PCM_16", format="WAV")
+        with sf.SoundFile(tmp, "w", sr, 1, "PCM_16", format="WAV") as out:
+            if comment:
+                out.comment = comment
+            out.write(np.clip(y, -1.0, 1.0))
         tmp.replace(path)
     finally:
         tmp.unlink(missing_ok=True)

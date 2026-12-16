@@ -1,6 +1,9 @@
 import asyncio
+import hashlib
 import json
+import sys
 import types
+import zipfile
 from pathlib import Path
 
 import numpy as np
@@ -14,6 +17,7 @@ from mimvox_engine import (
     design,
     i18n,
     licence,
+    pathcheck,
     reflang,
     server,
     tts,
@@ -557,14 +561,12 @@ def test_combined_files_say_when_one_is_not_commercial(ctx, tmp_path):
 
 
 def test_training_notes_what_the_model_learned_from(ctx, tmp_path):
-    from mimvox_engine.training import handlers as training
-
     voice = voices.voices_create(ctx, {"name": "Me"})["voice"]
     vdir = config.data_dir(ctx).voice(voice["id"])
     add(ctx, voice, 1, clip(tmp_path / "me.wav"))
-    assert training._dataset_origin(vdir) is None
+    assert voices.shared_origin(voices.part_origins(vdir)) == "none"
     add(ctx, voice, 2, personal_result(tmp_path / "result.wav"))
-    assert training._dataset_origin(vdir) == "unknown"
+    assert voices.shared_origin(voices.part_origins(vdir)) == "unknown"
 
 
 def test_a_model_trained_on_a_result_stays_refused(ctx, tmp_path):
@@ -680,3 +682,361 @@ def test_the_transcript_sidecar_name_is_no_origin(ctx, tmp_path):
     path = clip(tmp_path / "me.wav")
     path.with_suffix(reflang.SIDECAR_SUFFIX).write_text("{}")
     assert voices.origin(config.data_dir(ctx), path) == "none"
+
+
+# Copies of a voice's speech
+
+
+def uploaded(tmp_path, path, name="copy.wav"):
+    """The file as a client downloads and uploads it: nothing but its bytes."""
+    out = tmp_path / "uploads" / name
+    out.parent.mkdir(exist_ok=True)
+    out.write_bytes(Path(path).read_bytes())
+    return out
+
+
+def origin(ctx, path):
+    return voices.origin(config.data_dir(ctx), path)
+
+
+def untagged(path):
+    """As a version that wrote no tag left it."""
+    y, sr = sf.read(path, dtype="float32")
+    sf.write(path, y, sr, subtype="PCM_16")
+    return path
+
+
+def mixed_voice(ctx, tmp_path):
+    """Part 1 is the user's own, part 2 a Personal result."""
+    voice = voices.voices_create(ctx, {"name": "Mixed"})["voice"]
+    add(ctx, voice, 1, clip(tmp_path / "me.wav", LONG_S))
+    add(ctx, voice, 2, personal_result(tmp_path / "result.wav", LONG_S))
+    return voice, config.data_dir(ctx).voice(voice["id"])
+
+
+def test_a_copy_of_a_designed_sample_is_refused_on_disk_and_uploaded(ctx, tmp_path):
+    voice = voice_from(ctx, take(ctx, "omnivoice"))
+    ref = config.data_dir(ctx).reference(voice["id"])
+    assert voice_from(ctx, uploaded(tmp_path, ref))["not_commercial"] is True
+    assert origin(ctx, untagged(ref)) == "omnivoice"
+    assert voice_from(ctx, ref)["not_commercial"] is True
+    other = voice_from(ctx, clip(tmp_path / "me.wav"))
+    voice_from(ctx, ref, into=other["id"])
+    assert origin(ctx, uploaded(tmp_path, config.data_dir(ctx).reference(other["id"]))) == "unknown"
+
+
+def test_a_copy_of_the_users_own_sample_carries_no_tag(ctx, tmp_path):
+    for path in (clip(tmp_path / "me.wav"), take(ctx, "voxcpm")):
+        ref = config.data_dir(ctx).reference(voice_from(ctx, path)["id"])
+        assert voices.media.own_tag(ref) is None
+        assert voice_from(ctx, ref)["not_commercial"] is False
+
+
+def test_copies_of_recordings_keep_their_own_origin(ctx, tmp_path):
+    _voice, vdir = mixed_voice(ctx, tmp_path)
+    for n, made_by, refused in ((1, "none", False), (2, "unknown", True)):
+        part = vdir / "dataset" / f"part{n}.wav"
+        assert origin(ctx, uploaded(tmp_path, part)) == made_by
+        assert origin(ctx, untagged(part)) == made_by
+        assert voice_from(ctx, part)["not_commercial"] is refused
+
+
+def test_a_recording_without_its_noise_keeps_its_origin(ctx, tmp_path):
+    from mimvox_engine.dataset import store
+
+    _voice, vdir = mixed_voice(ctx, tmp_path)
+    store._swap_clean(vdir, 2, clip(tmp_path / "denoised.wav", LONG_S))
+    for folder in ("dataset", "original"):
+        part = vdir / folder / "part2.wav"
+        assert origin(ctx, uploaded(tmp_path, part)) == "unknown"
+        assert origin(ctx, untagged(part)) == "unknown"
+
+
+def test_a_sample_cut_from_a_recording_keeps_its_origin(ctx, tmp_path):
+    voice, vdir = mixed_voice(ctx, tmp_path)
+    for n, made_by in ((2, "unknown"), (1, "none")):
+        reference.set_reference(ctx, {"id": voice["id"], "part": n, "start_s": 1.0, "end_s": 17.0})
+        assert meta_of(ctx, voice)["designed_by"] == made_by
+        assert origin(ctx, uploaded(tmp_path, vdir / "reference.wav")) == made_by
+
+
+def test_a_preview_of_a_sample_keeps_its_origin(ctx, tmp_path):
+    voice, _vdir = mixed_voice(ctx, tmp_path)
+    found = reference.reference_candidates(ctx, {"id": voice["id"]})["candidates"]
+    by_part = {c["part"]: c["preview_path"] for c in found}
+    assert origin(ctx, by_part[1]) == "none"
+    assert origin(ctx, by_part[2]) == "unknown"
+    assert origin(ctx, uploaded(tmp_path, by_part[2])) == "unknown"
+
+
+def test_a_language_clip_keeps_its_origin(ctx, tmp_path):
+    voice = voice_from(ctx, clip(tmp_path / "me.wav"))
+    result = personal_result(tmp_path / "result.wav")
+    for code, path in (("pl", result), ("de", tmp_path / "me.wav")):
+        reference.add_reference(ctx, {"id": voice["id"], "language": code, "path": str(path)})
+    vdir = config.data_dir(ctx).voice(voice["id"])
+    for code, made_by in (("pl", "unknown"), ("de", "none")):
+        ref = vdir / f"reference_{code}.wav"
+        assert origin(ctx, uploaded(tmp_path, ref)) == made_by
+        assert origin(ctx, untagged(ref)) == made_by
+
+
+def from_media(ctx, voice, *paths, language=None):
+    from mimvox_engine.dataset import media_ref
+
+    said = []
+    job_ctx = types.SimpleNamespace(**{**vars(ctx), "emit": lambda event, data, job=None: said.append((event, data))})
+    vdir = config.data_dir(ctx).voice(voice["id"])
+    asyncio.run(media_ref._job(job_ctx, "job-1", voice["id"], vdir, list(paths), language, False))
+    assert [d["applied"] for event, d in said if event == "voices.media.done"] == [True], said
+    return vdir
+
+
+def test_the_media_pool_and_what_is_cut_from_it_keep_their_origin(ctx, tmp_path):
+    voice = voice_from(ctx, clip(tmp_path / "me.wav"))
+    vdir = from_media(ctx, voice, personal_result(tmp_path / "made.wav", 12.0))
+    found = reference.reference_candidates(ctx, {"id": voice["id"]})["candidates"]
+    previews = [c["preview_path"] for c in found if c["source"] == "media"]
+    assert previews
+    for path in (vdir / "reference_media.wav", vdir / "reference.wav", previews[0]):
+        assert origin(ctx, uploaded(tmp_path, path)) == "unknown"
+    assert origin(ctx, untagged(vdir / "reference_media.wav")) == "unknown"
+
+
+def test_an_older_media_pool_is_not_called_a_recording(ctx, tmp_path):
+    from mimvox_engine.dataset import store
+
+    voice = voice_from(ctx, clip(tmp_path / "me.wav"))
+    vdir = from_media(ctx, voice, clip(tmp_path / "long.wav", 12.0))
+    assert meta_of(ctx, voice)["designed_by"] == "none"
+    meta = store._load_meta(vdir)
+    del meta["media"]["designed_by"]
+    store._save_meta(vdir, meta)
+    cut = {"id": voice["id"], "source": "media", "start_s": 1.0, "end_s": 9.0}
+    reference.set_reference(ctx, cut)
+    assert "designed_by" not in meta_of(ctx, voice)
+    assert origin(ctx, vdir / "reference_media.wav") is None
+    assert origin(ctx, vdir / "reference.wav") is None
+
+
+def test_a_model_taken_from_a_voice_keeps_what_it_learned_from(ctx, tmp_path):
+    voice = voice_from(ctx, clip(tmp_path / "me.wav"))
+    data = config.data_dir(ctx)
+    pth = data.rvc_model(voice["id"])[0]
+    pth.parent.mkdir(parents=True, exist_ok=True)
+    pth.write_bytes(b"x")
+    voices.update_meta(data, voice["id"], lambda m: m.update(trained=True, trained_on="unknown"))
+    assert origin(ctx, pth) == "unknown"
+
+
+def stressed_take(ctx, model="voxcpm"):
+    ref = take(ctx, model)
+    speech = clip(ref.parent / "speech.wav", ai_generated=audio_util.ai_tag(0))
+    meta = json.loads((ref.parent / "take.json").read_text())
+    (ref.parent / "take.json").write_text(json.dumps({**meta, "path": "speech.wav", "exact_stress": True}))
+    return ref, speech
+
+
+def test_what_holostts_read_in_a_take_is_not_the_designers(ctx):
+    ref, speech = stressed_take(ctx)
+    assert origin(ctx, ref) == "voxcpm"
+    for tagged in (True, False):
+        path = speech if tagged else untagged(speech)
+        assert licence.not_commercial(origin(ctx, path))
+        assert voice_from(ctx, path)["not_commercial"] is True
+
+
+def test_another_file_in_a_take_keeps_its_own_tag(ctx):
+    ref = take(ctx, "voxcpm")
+    assert origin(ctx, personal_result(ref.parent / "other.wav")) == "unknown"
+    assert origin(ctx, clip(ref.parent / "mine.wav")) == "none"
+
+
+def test_a_tag_is_not_overridden_by_the_voice_it_lies_in(ctx, tmp_path):
+    voice = voice_from(ctx, clip(tmp_path / "me.wav"))
+    ref = config.data_dir(ctx).reference(voice["id"])
+    personal_result(ref)
+    assert origin(ctx, ref) == "unknown"
+
+
+# Bundles
+
+
+def through_a_bundle(ctx, voice):
+    bundle = voices.voices_export(ctx, {"id": voice["id"]})["path"]
+    return voices.voices_import(ctx, {"bundle": str(bundle)})["voice"]
+
+
+def test_a_bundle_keeps_that_a_recording_was_not_commercial(ctx, tmp_path):
+    voice, _vdir = mixed_voice(ctx, tmp_path)
+    reference.set_reference(ctx, {"id": voice["id"], "part": 1, "start_s": 1.0, "end_s": 17.0})
+    assert meta_of(ctx, voice)["designed_by"] == "none" and described(ctx, voice)["not_commercial"] is True
+    again = through_a_bundle(ctx, through_a_bundle(ctx, voice))
+    assert again["not_commercial"] is True
+    licence.load(NUMBER)
+    assert is_refused(ctx, again)
+    assert voice_from(ctx, clip(tmp_path / "new.wav"), into=again["id"])["not_commercial"] is False
+
+
+def older_bundle(ctx, vid, **meta):
+    """The bundle of a version before ``designed_by``: the same archive with voice.json as it is on disk."""
+    from mimvox_engine import voicebundle
+
+    voice = old_voice(ctx, vid, **meta)
+    vdir = config.data_dir(ctx).voice(vid)
+    clip(vdir / "dataset" / "part1.wav")
+    members = {
+        "reference.wav": (vdir / "reference.wav").read_bytes(),
+        "voice.json": voicebundle._canonical(json.loads((vdir / "voice.json").read_text())),
+    }
+    files = [{"path": n, "bytes": len(b), "sha256": hashlib.sha256(b).hexdigest()} for n, b in members.items()]
+    manifest = {"format": "mimvox-voice", "version": 1, "id": vid, "name": "Old", "files": files}
+    path = ctx.data_dir / f"{vid}.mimvoice"
+    with zipfile.ZipFile(path, "w") as zf:
+        for name, data in {**members, "manifest.json": voicebundle._canonical(manifest)}.items():
+            zf.writestr(voicebundle._zipinfo(name, len(data)), data)
+    return voice, {"path": path, "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
+
+
+@pytest.mark.parametrize("meta", [{"trained": True, "trained_at": "2026-01-03T10:00:00"}, {"preset": "quick"}])
+def test_an_older_voice_gives_the_bundle_it_gave_before(ctx, meta):
+    voice, before = older_bundle(ctx, "older", **meta)
+    assert voices.voices_export(ctx, {"id": "older"})["sha256"] == before["sha256"]
+    pathcheck.remove_tree(config.data_dir(ctx).voice("older"))
+    imported = voices.voices_import(ctx, {"bundle": str(before["path"])})["voice"]
+    assert imported["id"] == voice["id"] and imported["origin_unknown"] is False
+    assert voices.voices_export(ctx, {"id": "older"})["sha256"] == before["sha256"]
+
+
+def test_only_recordings_change_the_bundle_of_an_older_voice(ctx):
+    _voice, before = older_bundle(ctx, "older")
+    now = voices.voices_export(ctx, {"id": "older"})
+    assert now["sha256"] != before["sha256"]
+    pathcheck.remove_tree(config.data_dir(ctx).voice("older"))
+    voices.voices_import(ctx, {"bundle": str(now["path"])})
+    assert voices.voices_export(ctx, {"id": "older"})["sha256"] == now["sha256"]
+
+
+def test_the_recordings_do_not_tell_for_a_sample_from_older_media(ctx):
+    from mimvox_engine import voicebundle
+    from mimvox_engine.dataset import store
+
+    old_voice(ctx)
+    vdir = config.data_dir(ctx).voice("old")
+    clip(vdir / "dataset" / "part1.wav")
+    store._save_meta(vdir, {"version": 1, "parts": {}, "reference": {"source": "media", "manual": True}})
+    voices.voices_export(ctx, {"id": "old", "dest": str(ctx.data_dir / "old.mimvoice")})
+    with zipfile.ZipFile(ctx.data_dir / "old.mimvoice") as zf:
+        assert zf.read("voice.json") == voicebundle._canonical(json.loads((vdir / "voice.json").read_text()))
+
+
+# Files whose tags could not be read
+
+
+@pytest.fixture
+def unreadable_tags(monkeypatch):
+    def broken(*a, **k):
+        raise EngineError("internal", "timed out", "ffmpeg timed out")
+
+    def switch(on):
+        monkeypatch.setattr(voices.media, "ffprobe_path", lambda: Path("ffprobe"))
+        monkeypatch.setattr(voices.media, "_run", broken if on else RUN)
+
+    return switch
+
+
+RUN = voices.media._run
+
+
+def test_a_failed_read_of_the_tags_is_logged_and_no_evidence(ctx, tmp_path, unreadable_tags, caplog):
+    path = clip(tmp_path / "me.wav")
+    unreadable_tags(True)
+    assert origin(ctx, path) is None
+    assert "me.wav" in caplog.text
+    voice = voice_from(ctx, path)
+    assert "designed_by" not in meta_of(ctx, voice)
+    assert voice["origin_unknown"] is True and voice["not_commercial"] is False
+
+
+def test_ffprobe_that_fails_is_no_evidence(ctx, tmp_path, monkeypatch):
+    failed = types.SimpleNamespace(returncode=1, stdout=b"{}", stderr=b"broken")
+    path = clip(tmp_path / "me.wav")
+    monkeypatch.setattr(voices.media, "ffprobe_path", lambda: Path("ffprobe"))
+    monkeypatch.setattr(voices.media, "_run", lambda *a, **k: failed)
+    assert origin(ctx, path) is None
+
+
+def test_a_broken_sidecar_is_no_evidence(ctx, tmp_path):
+    (tmp_path / "out.result.json").write_text("{")
+    assert origin(ctx, clip(tmp_path / "out.wav")) is None
+
+
+def test_unread_tags_of_every_source_are_asked_about_and_answered(ctx, tmp_path, unreadable_tags):
+    own = clip(tmp_path / "me.wav", LONG_S)
+    recorded = voices.voices_create(ctx, {"name": "Recorded"})["voice"]
+    with_clip, media = voice_from(ctx, own), voice_from(ctx, own)
+    unreadable_tags(True)
+    add(ctx, recorded, 1, own)
+    reference.add_reference(ctx, {"id": with_clip["id"], "language": "pl", "path": str(clip(tmp_path / "pl.wav"))})
+    from_media(ctx, media, clip(tmp_path / "media.wav", 12.0))
+    unreadable_tags(False)
+    for voice in (recorded, with_clip, media):
+        assert described(ctx, voice)["origin_unknown"] is True, voice["name"]
+        assert through_a_bundle(ctx, voice)["origin_unknown"] is True
+        for value, refused in (("unknown", True), ("none", False), ("unknown", True)):
+            told = voices.voices_rename(ctx, {"id": voice["id"], "designed_by": value})["voice"]
+            assert told["origin_unknown"] is False and told["not_commercial"] is refused
+
+
+def test_a_copy_of_a_file_whose_tags_were_not_read_is_asked_about_too(ctx, tmp_path, unreadable_tags):
+    from mimvox_engine.dataset import media_ref
+
+    own = clip(tmp_path / "me.wav")
+    unreadable_tags(True)
+    voice = voice_from(ctx, own)
+    out = asyncio.run(media_ref.combine(ctx, {"paths": [str(own)], "remove_music": False}))
+    unreadable_tags(False)
+    for path in (config.data_dir(ctx).reference(voice["id"]), out["path"]):
+        assert origin(ctx, uploaded(tmp_path, path)) is None
+
+
+def test_an_answer_about_one_clip_changes_nothing_the_engine_knows(ctx, tmp_path, unreadable_tags):
+    voice = voice_from(ctx, take(ctx, "omnivoice"))
+    unreadable_tags(True)
+    reference.add_reference(ctx, {"id": voice["id"], "language": "pl", "path": str(clip(tmp_path / "pl.wav"))})
+    unreadable_tags(False)
+    told = voices.voices_rename(ctx, {"id": voice["id"], "designed_by": "none"})["voice"]
+    assert told["not_commercial"] is True and meta_of(ctx, voice)["designed_by"] == "omnivoice"
+
+
+APPLIO = """import pathlib, sys
+args = sys.argv[1:]
+logs = pathlib.Path("logs") / args[args.index("--model-name") + 1]
+logs.mkdir(parents=True, exist_ok=True)
+if args[0] == "train":
+    (logs / f"{logs.name}_3e_9s.pth").write_bytes(b"x")
+    (logs / f"{logs.name}.index").write_bytes(b"x")
+"""
+
+
+def test_a_training_stores_what_the_model_learned_from(ctx, tmp_path):
+    from mimvox_engine.dataset import store
+    from mimvox_engine.training import handlers as training
+
+    voice, vdir = mixed_voice(ctx, tmp_path)
+    applio = tmp_path / "applio"
+    applio.mkdir()
+    (applio / "core.py").write_text(APPLIO)
+    ctx.runtime["paths"]["applio"], ctx.runtime["python"]["rvc"] = str(applio), sys.executable
+    ctx.cancelled = lambda job: False
+
+    def train():
+        asyncio.run(training._train(ctx, "job-1", training._Run(), voice["id"], vdir, 3, 40.0, 0.0, None))
+        return meta_of(ctx, voice)
+
+    meta = train()
+    assert meta["trained"] is True and meta["trained_on"] == "unknown"
+    store.dataset_remove(ctx, {"voice_id": voice["id"], "part_index": 2})
+    assert described(ctx, voice)["not_commercial"] is True
+    assert "trained_on" not in train()
+    assert described(ctx, voice)["not_commercial"] is False
