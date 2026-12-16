@@ -1,6 +1,6 @@
 # Änderungsprotokoll
 
-## Unreleased
+## 0.12.2
 
 * **Keine falschen Fehler, während ein Modul installiert wird:** Jeder Tab meldete, dass die Engine nicht läuft, und
   verwies auf **Erneut versuchen**, obwohl es diese Schaltfläche nicht gab. Jetzt sagt die App, dass die Installation

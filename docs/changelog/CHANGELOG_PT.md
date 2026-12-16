@@ -1,6 +1,6 @@
 # Registro de alterações
 
-## Unreleased
+## 0.12.2
 
 * **Sem erros falsos enquanto um módulo é instalado:** todas as abas diziam que o mecanismo não estava em execução e
   pediam para pressionar **Tentar novamente**, embora esse botão não estivesse na tela. Agora o aplicativo diz que a

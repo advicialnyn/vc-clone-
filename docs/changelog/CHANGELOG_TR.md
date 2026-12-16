@@ -1,6 +1,6 @@
 # Değişiklik günlüğü
 
-## Unreleased
+## 0.12.2
 
 * **Modül kurulurken artık yanlış hata yok:** her sekme motorun çalışmadığını söylüyor ve **Yeniden dene** düğmesine
   basılmasını istiyordu, oysa ekranda bu düğme yoktu. Uygulama artık kurulumun sürdüğünü ve motorun kendiliğinden

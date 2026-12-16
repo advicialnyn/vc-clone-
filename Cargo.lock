@@ -2551,7 +2551,7 @@ dependencies = [
 
 [[package]]
 name = "mimvox"
-version = "0.12.1"
+version = "0.12.2"
 dependencies = [
  "anyhow",
  "cargo-packager-updater",
@@ -2578,7 +2578,7 @@ dependencies = [
 
 [[package]]
 name = "mimvox-api"
-version = "0.12.1"
+version = "0.12.2"
 dependencies = [
  "anyhow",
  "axum",
@@ -2601,7 +2601,7 @@ dependencies = [
 
 [[package]]
 name = "mimvox-engine-client"
-version = "0.12.1"
+version = "0.12.2"
 dependencies = [
  "anyhow",
  "dirs 6.0.0",
@@ -2616,7 +2616,7 @@ dependencies = [
 
 [[package]]
 name = "mimvox-mcp"
-version = "0.12.1"
+version = "0.12.2"
 dependencies = [
  "anyhow",
  "axum",
@@ -2643,7 +2643,7 @@ version = "0.0.0"
 
 [[package]]
 name = "mimvox-release-check"
-version = "0.12.1"
+version = "0.12.2"
 dependencies = [
  "anyhow",
  "clap",
@@ -2655,7 +2655,7 @@ dependencies = [
 
 [[package]]
 name = "mimvox-server"
-version = "0.12.1"
+version = "0.12.2"
 dependencies = [
  "anyhow",
  "axum",
