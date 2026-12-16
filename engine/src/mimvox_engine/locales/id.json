@@ -100,6 +100,7 @@
   "errors.internal": "Terjadi kesalahan.",
   "errors.invalid_request": "Permintaan tidak valid.",
   "errors.shutting_down": "Mesin suara sedang dimatikan.",
+  "errors.task_cancelled": "Tugas dibatalkan.",
   "errors.task_failed": "Tugas berhenti karena terjadi kesalahan.",
   "errors.unknown_request": "Mesin suara tidak mengenali permintaan ini.",
   "licence.book_commercial": "Buku ini dibacakan dalam mode komersial. Beralihlah ke mode komersial untuk melanjutkan.",

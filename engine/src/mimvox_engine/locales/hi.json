@@ -101,6 +101,7 @@
   "errors.internal": "कुछ गड़बड़ हो गई।",
   "errors.invalid_request": "अनुरोध मान्य नहीं है।",
   "errors.shutting_down": "स्पीच इंजन बंद हो रहा है।",
+  "errors.task_cancelled": "काम रद्द कर दिया गया।",
   "errors.task_failed": "एक गड़बड़ी के कारण काम रुक गया।",
   "errors.unknown_request": "स्पीच इंजन इस अनुरोध को नहीं पहचानता।",
   "licence.book_commercial": "यह किताब व्यावसायिक मोड में पढ़ी जा रही है। आगे बढ़ने के लिए व्यावसायिक मोड पर जाएँ।",

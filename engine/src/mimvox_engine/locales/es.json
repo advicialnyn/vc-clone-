@@ -101,6 +101,7 @@
   "errors.internal": "Algo salió mal.",
   "errors.invalid_request": "La solicitud no es válida.",
   "errors.shutting_down": "El motor de voz se está cerrando.",
+  "errors.task_cancelled": "Se canceló la tarea.",
   "errors.task_failed": "La tarea se detuvo por un error.",
   "errors.unknown_request": "El motor de voz no reconoce esta solicitud.",
   "licence.book_commercial": "Este libro se está leyendo en el modo comercial. Cambia al modo comercial para continuar.",

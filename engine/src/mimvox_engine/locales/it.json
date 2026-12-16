@@ -101,6 +101,7 @@
   "errors.internal": "Qualcosa è andato storto.",
   "errors.invalid_request": "La richiesta non è valida.",
   "errors.shutting_down": "Il motore vocale si sta chiudendo.",
+  "errors.task_cancelled": "L'attività è stata annullata.",
   "errors.task_failed": "L'attività si è fermata a causa di un errore.",
   "errors.unknown_request": "Il motore vocale non conosce questa richiesta.",
   "licence.book_commercial": "Questo libro viene letto in modalità commerciale. Passa alla modalità commerciale per continuare.",

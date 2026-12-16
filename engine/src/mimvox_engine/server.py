@@ -155,7 +155,7 @@ class Server:
         except asyncio.CancelledError:
             if not self._closing:
                 log.info("job %s cancelled", job)
-                error = EngineError("cancelled", t("tts.cancelled"))
+                error = EngineError("cancelled", t("errors.task_cancelled"))
         except Exception as exc:
             error = config.refused(exc) if isinstance(exc, pathcheck.Refused) else exc
         else:
@@ -628,7 +628,7 @@ def main(argv: list[str] | None = None) -> int:
         folder = _data_folder(args.data_dir)
         if isinstance(folder, EngineError):
             failed = {"reason": folder.reason, "message": folder.message}
-            out.write(json.dumps({"event": "failed", "job": None, "data": failed}, ensure_ascii=False).encode() + b"\n")
+            out.write(Server._line({"event": "failed", "job": None, "data": failed}))
         else:
             code = asyncio.run(serve(args.runtime, folder, out, inp))
     except BaseException:

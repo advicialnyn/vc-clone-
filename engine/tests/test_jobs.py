@@ -3,6 +3,9 @@ import contextlib
 import inspect
 import io
 import json
+import os
+import subprocess
+import sys
 import threading
 import time
 import types
@@ -11,7 +14,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 import soundfile as sf
-from mimvox_engine import aio, book, config, server, speech, tts, videoexport, watermark
+from mimvox_engine import aio, book, config, i18n, server, speech, tts, videoexport, watermark
 from mimvox_engine.dataset import media_ref
 from mimvox_engine.redub import handlers as redub
 from mimvox_engine.registry import EngineError
@@ -331,6 +334,38 @@ def test_the_engine_speaks_for_a_job_that_says_nothing(root):
     assert told(root, returns) == [("job.error", "internal")]
     assert told(root, returns, closing=True) == []
     assert told(root, fails) == [("job.error", "internal")]
+
+
+def test_a_cancelled_job_of_any_kind_is_told_in_neutral_words(root):
+    async def run():
+        srv = Engine(root)
+        job = srv.start_job(_async(lambda _job: asyncio.Event().wait()))
+        await asyncio.sleep(0)
+        srv.cancel(job)
+        return await srv.end()
+
+    assert asyncio.run(run()) == [("job.error", {"code": "cancelled", "message": i18n.t("errors.task_cancelled")})]
+    for code in i18n.LANGUAGES:
+        said = i18n._table(code)
+        assert said["errors.task_cancelled"] not in ("", said["tts.cancelled"]), code
+
+
+STARTS = """
+from mimvox_engine import server
+from mimvox_engine.registry import EngineError
+server._data_folder = lambda text: EngineError("not_ready", "No folder caf\\udce9.", reason="path.missing")
+server.memguard.enter_scope = server.memguard.setup = lambda: None
+server.main(["serve", "--runtime", "r.toml", "--data-dir", "d"])
+"""
+
+
+def test_a_start_that_fails_is_told_whatever_the_folder_is_called():
+    env = {**os.environ, "PYTHONPATH": str(Path(server.__file__).parents[1])}
+    command = [sys.executable, "-c", STARTS]
+    done = subprocess.run(command, check=False, capture_output=True, stdin=subprocess.DEVNULL, env=env)
+    failed = {"reason": "path.missing", "message": "No folder caf?."}
+    assert done.returncode == 1
+    assert json.loads(done.stdout) == {"event": "failed", "job": None, "data": failed}, done.stderr.decode()
 
 
 def test_a_job_that_said_it_ended_is_left_to_tidy_up(root):

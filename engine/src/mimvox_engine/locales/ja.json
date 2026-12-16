@@ -100,6 +100,7 @@
   "errors.internal": "問題が発生しました。",
   "errors.invalid_request": "リクエストが無効です。",
   "errors.shutting_down": "音声エンジンを終了しています。",
+  "errors.task_cancelled": "タスクをキャンセルしました。",
   "errors.task_failed": "エラーのためタスクが停止しました。",
   "errors.unknown_request": "音声エンジンはこのリクエストを認識できません。",
   "licence.book_commercial": "この本は商用モードで読み上げています。続けるには商用モードに切り替えてください。",

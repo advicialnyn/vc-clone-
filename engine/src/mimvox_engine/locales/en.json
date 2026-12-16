@@ -101,6 +101,7 @@
   "errors.internal": "Something went wrong.",
   "errors.invalid_request": "The request is not valid.",
   "errors.shutting_down": "The voice engine is shutting down.",
+  "errors.task_cancelled": "The task was cancelled.",
   "errors.task_failed": "The task stopped because of an error.",
   "errors.unknown_request": "The voice engine does not know this request.",
   "licence.book_commercial": "This book is being read in Commercial mode. Switch to Commercial to go on.",

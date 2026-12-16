@@ -101,6 +101,7 @@
   "errors.internal": "Bir şeyler ters gitti.",
   "errors.invalid_request": "İstek geçerli değil.",
   "errors.shutting_down": "Konuşma motoru kapanıyor.",
+  "errors.task_cancelled": "Görev iptal edildi.",
   "errors.task_failed": "Görev bir hata nedeniyle durdu.",
   "errors.unknown_request": "Konuşma motoru bu isteği tanımıyor.",
   "licence.book_commercial": "Bu kitap ticari modda okunuyor. Devam etmek için ticari moda geçin.",

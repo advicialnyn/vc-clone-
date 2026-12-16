@@ -102,6 +102,7 @@
   "errors.internal": "Coś poszło nie tak.",
   "errors.invalid_request": "Żądanie jest nieprawidłowe.",
   "errors.shutting_down": "Silnik mowy się zamyka.",
+  "errors.task_cancelled": "Zadanie zostało anulowane.",
   "errors.task_failed": "Zadanie zostało przerwane przez błąd.",
   "errors.unknown_request": "Silnik mowy nie zna tego żądania.",
   "licence.book_commercial": "Ta książka jest czytana w trybie komercyjnym. Przejdź w tryb komercyjny, aby kontynuować.",

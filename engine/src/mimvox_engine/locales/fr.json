@@ -101,6 +101,7 @@
   "errors.internal": "Une erreur s'est produite.",
   "errors.invalid_request": "La requête n'est pas valide.",
   "errors.shutting_down": "Le moteur vocal est en cours d'arrêt.",
+  "errors.task_cancelled": "La tâche a été annulée.",
   "errors.task_failed": "La tâche s'est arrêtée à cause d'une erreur.",
   "errors.unknown_request": "Le moteur vocal ne connaît pas cette requête.",
   "licence.book_commercial": "Ce livre est lu en mode commercial. Passez en mode commercial pour continuer.",

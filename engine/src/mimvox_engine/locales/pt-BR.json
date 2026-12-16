@@ -101,6 +101,7 @@
   "errors.internal": "Algo deu errado.",
   "errors.invalid_request": "A solicitação não é válida.",
   "errors.shutting_down": "O mecanismo de voz está sendo encerrado.",
+  "errors.task_cancelled": "A tarefa foi cancelada.",
   "errors.task_failed": "A tarefa parou por causa de um erro.",
   "errors.unknown_request": "O mecanismo de voz não conhece esta solicitação.",
   "licence.book_commercial": "Este livro está sendo lido no modo comercial. Mude para o modo comercial para continuar.",

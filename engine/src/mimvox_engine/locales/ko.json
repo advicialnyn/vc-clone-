@@ -100,6 +100,7 @@
   "errors.internal": "문제가 발생했습니다.",
   "errors.invalid_request": "요청이 올바르지 않습니다.",
   "errors.shutting_down": "음성 엔진이 종료되는 중입니다.",
+  "errors.task_cancelled": "작업이 취소되었습니다.",
   "errors.task_failed": "오류 때문에 작업이 멈췄습니다.",
   "errors.unknown_request": "음성 엔진이 이 요청을 알지 못합니다.",
   "licence.book_commercial": "이 책은 상업 모드에서 읽고 있습니다. 계속하려면 상업 모드로 전환하십시오.",

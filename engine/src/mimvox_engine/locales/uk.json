@@ -102,6 +102,7 @@
   "errors.internal": "Щось пішло не так.",
   "errors.invalid_request": "Запит недійсний.",
   "errors.shutting_down": "Мовленнєвий рушій завершує роботу.",
+  "errors.task_cancelled": "Завдання скасовано.",
   "errors.task_failed": "Завдання зупинилося через помилку.",
   "errors.unknown_request": "Мовленнєвий рушій не знає такого запиту.",
   "licence.book_commercial": "Ця книга читається в комерційному режимі. Щоб продовжити, перейдіть у комерційний режим.",

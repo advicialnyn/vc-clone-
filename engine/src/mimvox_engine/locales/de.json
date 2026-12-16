@@ -101,6 +101,7 @@
   "errors.internal": "Etwas ist schiefgelaufen.",
   "errors.invalid_request": "Die Anfrage ist ungültig.",
   "errors.shutting_down": "Die Sprach-Engine wird beendet.",
+  "errors.task_cancelled": "Die Aufgabe wurde abgebrochen.",
   "errors.task_failed": "Die Aufgabe wurde wegen eines Fehlers angehalten.",
   "errors.unknown_request": "Die Sprach-Engine kennt diese Anfrage nicht.",
   "licence.book_commercial": "Dieses Buch wird im kommerziellen Modus vorgelesen. Wechseln Sie in den kommerziellen Modus, um fortzufahren.",

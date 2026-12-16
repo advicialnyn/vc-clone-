@@ -100,6 +100,7 @@
   "errors.internal": "出了点问题。",
   "errors.invalid_request": "请求无效。",
   "errors.shutting_down": "语音引擎正在关闭。",
+  "errors.task_cancelled": "任务已取消。",
   "errors.task_failed": "任务因出错而停止。",
   "errors.unknown_request": "语音引擎无法识别此请求。",
   "licence.book_commercial": "这本书正在商业模式下朗读。请切换到商业模式以继续。",
