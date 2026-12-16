@@ -18,7 +18,7 @@ from typing import Any
 
 import numpy as np
 
-from . import aio, book, config, media, pathcheck, results
+from . import aio, book, config, licence, media, pathcheck, results
 from .i18n import t, tn
 from .redub import langs, subtitles, video
 from .registry import Context, EngineError, failure, method
@@ -694,6 +694,8 @@ def request(params: dict[str, Any]) -> Request:
             if params.get(key) not in (None, ""):
                 raise EngineError("bad_request", f"with 'parts', '{key}' goes into each part")
     path = None if joined is not None else media._check_file(params.get("path"))
+    if path is not None:
+        licence.check_file(path)
     out = _dest(params, fmt)
     subs = params.get("subtitles")
     position = None
@@ -704,6 +706,7 @@ def request(params: dict[str, Any]) -> Request:
     images, starts = parse_images(params.get("images"), from_zero=joined is None)
     if path is None:
         parts = parse_parts(joined)
+        licence.check_file(*(p.path for p in parts))
         if any(pathcheck.same(out, p.path) for p in parts):
             raise EngineError("bad_request", "'dest' must differ from the source files")
         media.require_ffmpeg()
@@ -1038,6 +1041,7 @@ def save_subtitles(params: dict[str, Any]) -> dict[str, Any]:
         if params.get("path") in (None, ""):
             raise EngineError("bad_request", "give 'segments', 'segments_path' or 'path'")
         path = media._check_file(params.get("path"))
+        licence.check_file(path)
         sidecar = _sidecar(params)
         duration = float(media.probe(path)["duration_s"])
         lines, source, _ = part_lines(Part(path, 0.0, duration), sidecar)

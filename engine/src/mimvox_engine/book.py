@@ -334,6 +334,7 @@ def summary(data: config.DataDir, book: dict[str, Any], state: dict[str, Any]) -
         "output_format": (book.get("settings") or {}).get("output_format"),
         "words": book.get("words"),
         "ref": book.get("ref"),
+        "licence": licence.read_label(book.get("licence")),
         "created": book.get("created"),
         "updated": state.get("updated"),
         "error": state.get("error"),
@@ -541,6 +542,7 @@ def _create(
         "created": time.time(),
         "folder": str(folder),
         "settings": settings,
+        "licence": licence.label(licence.number()) if licence.commercial() else None,
         "words": sum(int(c["words"]) for c in chapters),
         "chapters": chapters,
     }
@@ -567,6 +569,7 @@ def _add_chapters(
     """Appends the chapters the book lacks (by text), read on with the voices in ``overrides`` from now on."""
     with _LOCK:
         book, state = _load(data, bid)
+        licence.check_book(book.get("licence"))
         _apply(book, overrides or {})
         have = {str(c.get("text") or "") for c in book["chapters"]}
         new = [c for c in chapters if c["text"] not in have]
@@ -637,6 +640,7 @@ async def book_start(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
             "chapters": len(book["chapters"]),
             "words": book.get("words"),
             "ref": ref,
+            "licence": licence.read_label(book.get("licence")),
             "existing": True,
         }
         if bid in _RUNNING:
@@ -674,6 +678,7 @@ async def _start_new(ctx: Context, data: config.DataDir, params: dict[str, Any],
         "chapters": len(chapters),
         "words": book["words"],
         "ref": ref,
+        "licence": licence.read_label(book.get("licence")),
         "existing": False,
         "status": "running",
         **v.choice.fields(),
@@ -867,6 +872,7 @@ async def book_resume(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
         raise EngineError("busy", t("book.reading_already"))
     if state.get("status") == "done":
         raise EngineError("bad_request", t("book.finished"))
+    licence.check_book(book.get("licence"))
     overrides = await _overrides(data, params)
     if overrides:
         book = await aio.run_io(_set_settings, data, bid, overrides)
@@ -879,6 +885,7 @@ async def book_resume(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
 
 
 async def _resume(ctx: Context, data: config.DataDir, bid: str, book: dict[str, Any]) -> dict[str, Any]:
+    licence.check_book(book.get("licence"))
     vs = await _voices(ctx, data, book["settings"])
     v = vs["narrator"]
     return {"job": _start(ctx, data, bid, vs), **v.choice.fields(), **v.ref_fields}
@@ -999,6 +1006,7 @@ async def book_reread(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
 
 async def _reread_checked(data: config.DataDir, bid: str, params: dict[str, Any]) -> dict[str, Any]:
     book, state = await aio.run_io(_load, data, bid)
+    licence.check_book(book.get("licence"))
     n = len(book["chapters"])
     raw = params.get("chapters")
     if raw is None:

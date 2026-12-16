@@ -114,7 +114,9 @@ never change. A client that acts on the cause reads `reason`, never the words: `
 still loading) or `paused` (a voice trains), and `busy` from the one generation slot with `generation` (a generation
 or Redub job), `book` (a book is being read), `cast` (the speakers of a book are being found) or `design` (Design is
 making a voice). In [Commercial mode](#commercial-mode) `bad_request` has `commercial` (the named model is for
-non-commercial use only) or `personal_voice` (the voice is). Other errors have no `reason`.
+non-commercial use only), `personal_voice` (the voice is), `personal_book` (the book was started in Personal mode) or
+`personal_file` (Mimvox made the file in Personal mode); in Personal mode it has `commercial_book`. Other errors have no
+`reason`.
 
 Paths in requests are checked with the operating system before they are used. A file to read must be one the system
 opens as a file on a disk: not a folder, a device or a pipe (`not_found` with the method's own sentence when nothing is
@@ -182,6 +184,13 @@ which is HolosTTS). The mode lasts as long as the process and changes nothing in
 - Whisper in the OmniVoice install still hears clips, and Seed-VC still runs there: the OmniVoice model is not loaded.
 - `tts.generate`, books, Redub and training refuse a voice with `not_commercial` (`bad_request`, `reason`
   `personal_voice`), see [Where a voice comes from](03-voices.md#where-a-voice-comes-from).
+- What was made in Personal mode stays apart, in both modes it can be listed, played and deleted:
+  - A book goes on (`book.resume`, `book.add`, `book.reread`, `book.start` with its `ref`) only in the mode it was started
+    in, whatever the number of the licence: `personal_book`, or `commercial_book` in Personal mode. Nothing of it changes.
+  - `audio.export`, `video.export` (its `path` and every part), `subtitles.export` with a `path` it reads the lines from,
+    `redub.dub` and `redub.render` refuse a file Mimvox made without a licence: `personal_file`. The file's own tag tells
+    it, else its result sidecar. Every other file passes, also one whose tags cannot be read (logged). `redub.probe` and
+    `redub.transcribe` take any file: they make no sound. Personal mode refuses no file.
 
 ## `engine.language`
 The language belongs to the client that set it: requests that carry the same `client` (none for the app), the jobs

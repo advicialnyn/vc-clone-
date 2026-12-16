@@ -567,6 +567,7 @@ async def _voice(ctx: Context, data: config.DataDir, params: dict[str, Any]) -> 
 @method("redub.dub")
 async def redub_dub(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
     path = await aio.run_io(_path, params)
+    await aio.run_io(licence.check_file, path)
     data = config.data_dir(ctx)
     lang = _language(params, "source_language")
     target = params.get("target_language")
@@ -713,6 +714,7 @@ async def redub_dub(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
 @method("redub.render")
 async def redub_render(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
     path = await aio.run_io(_path, params)
+    await aio.run_io(licence.check_file, path)
     data = config.data_dir(ctx)
     mode = params.get("mode")
     if mode == "subtitles":

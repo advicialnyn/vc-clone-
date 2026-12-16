@@ -1,10 +1,16 @@
+import asyncio
 import json
+import types
+from pathlib import Path
 
 import numpy as np
 import pytest
 import soundfile as sf
 from mimvox_engine import audio_util as au
-from mimvox_engine import config, licence, media, results
+from mimvox_engine import book, config, licence, media, results, videoexport
+from mimvox_engine.i18n import t
+from mimvox_engine.redub import handlers
+from mimvox_engine.registry import EngineError
 
 LABEL = "AI-generated with Mimvox, licence MVX-0427193"
 TONE = np.full(24000, 0.1, np.float32)
@@ -138,8 +144,6 @@ def test_an_edited_tag_is_not_passed_on(tmp_path):
 
 
 def test_a_books_m4b_names_the_licence_its_chapters_share(tmp_path, monkeypatch):
-    from mimvox_engine import book
-
     metas = []
 
     def ffmpeg(cmd, *args):
@@ -163,3 +167,254 @@ def test_a_books_m4b_names_the_licence_its_chapters_share(tmp_path, monkeypatch)
         meta = {"title": "T", "folder": str(tmp_path), "chapters": [{"title": "A"}, {"title": "B"}]}
         book._make_m4b(data, "b", meta, {"chapters": chapters})
         assert f"comment={tag}\n" in metas[-1]
+
+
+# Personal and Commercial things in the other mode
+
+NUMBER = 427193
+CHAPTERS = [{"title": "One", "text": "The first chapter. " * 9}, {"title": "Two", "text": "The second chapter. " * 9}]
+
+
+def ask(handler, data, **params):
+    async def call():
+        out = handler(types.SimpleNamespace(data_dir=data.root, runtime={}), params)
+        return await out if asyncio.iscoroutine(out) else out
+
+    return asyncio.run(call())
+
+
+def refused(handler, data, **params):
+    with pytest.raises(EngineError) as e:
+        ask(handler, data, **params)
+    return e.value.code, e.value.reason, e.value.message
+
+
+def book_made_under(data, number, field=True):
+    licence.load(number)
+    settings = {"voice_id": "v", "language": "en", "read_titles": False, "output_format": "wav", "m4b": False}
+    bid = book._create(data, "Test", None, None, book._clean_chapters(CHAPTERS[:1]), settings, f"ref-{number}")["id"]
+    state = book._load(data, bid)[1]
+    chapter = data.outputs / "books" / "Test" / "01 - One.wav"
+    au.write_wav(chapter, TONE, ai_generated=True)
+    state["chapters"][0].update(status="partial", path=str(chapter), segment=1, segments=3)
+    state["status"] = "paused"
+    book._save_state(data, bid, state)
+    if not field:
+        path = book.book_dir(data, bid) / "book.json"
+        path.write_text(json.dumps({k: v for k, v in book._read_json(path).items() if k != "licence"}))
+    return bid
+
+
+def on_disk(data):
+    return {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in data.root.rglob("*") if p.is_file()}
+
+
+@pytest.fixture
+def data(tmp_path):
+    data = config.DataDir(tmp_path / "data")
+    data.ensure()
+    return data
+
+
+@pytest.fixture
+def reads_on(monkeypatch):
+    """The book jobs that were started, without reading."""
+    started = []
+
+    async def some_voices(*args):
+        choice = types.SimpleNamespace(fields=dict)
+        return {"narrator": types.SimpleNamespace(choice=choice, ref_fields={}, out_fmt="wav")}
+
+    def start(ctx, fn, *args):
+        started.append(fn)
+        return f"job-{len(started)}"
+
+    monkeypatch.setattr(book, "_voices", some_voices)
+    monkeypatch.setattr(book.tts, "start_exclusive", start)
+    monkeypatch.setattr(book, "_RUNNING", {})
+    return started
+
+
+def goes_on(data, bid, ref):
+    """Each way a book goes on, with its parameters."""
+    return (
+        (book.book_resume, {"id": bid, "read_titles": True}),
+        (book.book_add, {"id": bid, "chapters": CHAPTERS, "read_titles": True}),
+        (book.book_reread, {"id": bid, "read_titles": True}),
+        (book.book_start, {"ref": ref}),
+    )
+
+
+@pytest.mark.parametrize("field", [True, False])
+def test_a_personal_book_does_not_go_on_in_commercial(data, reads_on, field):
+    bid = book_made_under(data, None, field)
+    before = on_disk(data)
+    licence.load(NUMBER)
+    for handler, params in goes_on(data, bid, "ref-None"):
+        error = ("bad_request", "personal_book", t("licence.book_personal"))
+        assert refused(handler, data, **params) == error, handler.__name__
+    assert on_disk(data) == before and not reads_on
+
+
+def test_a_commercial_book_does_not_go_on_in_personal(data, reads_on):
+    bid = book_made_under(data, NUMBER)
+    before = on_disk(data)
+    licence.load(None)
+    for handler, params in goes_on(data, bid, f"ref-{NUMBER}"):
+        error = ("bad_request", "commercial_book", t("licence.book_commercial"))
+        assert refused(handler, data, **params) == error, handler.__name__
+    assert on_disk(data) == before and not reads_on
+
+
+def test_a_book_from_another_licence_goes_on(data, reads_on):
+    bid = book_made_under(data, 11)
+    licence.load(NUMBER)
+    ask(book.book_add, data, id=bid, chapters=CHAPTERS)
+    ask(book.book_reread, data, id=bid, chapters=[0])
+    assert ask(book.book_resume, data, id=bid)["job"] == "job-1"
+    assert len(reads_on) == 1
+
+
+def test_old_books_without_the_field_are_personal(data, reads_on):
+    bid = book_made_under(data, None, field=False)
+    assert ask(book.book_list, data)["books"][0]["licence"] is None
+    assert ask(book.book_resume, data, id=bid)["job"] == "job-1"
+
+
+def test_a_book_says_whose_licence_it_is_read_under(data):
+    bid = book_made_under(data, NUMBER)
+    licence.load(None)
+    assert ask(book.book_list, data)["books"][0]["licence"] == "MVX-0427193"
+    assert ask(book.book_get, data, id=bid)["licence"] == "MVX-0427193"
+
+
+@pytest.mark.parametrize(("made_in", "now"), [(None, NUMBER), (NUMBER, None)])
+def test_a_book_of_the_other_mode_is_still_shown_played_and_deleted(data, made_in, now):
+    bid = book_made_under(data, made_in)
+    state = book._load(data, bid)[1]
+    state["chapters"][0]["status"] = state["status"] = "done"
+    book._save_state(data, bid, state)
+    licence.load(now)
+    assert ask(book.book_start, data, ref=f"ref-{made_in}")["status"] == "done"
+    assert Path(ask(book.book_play, data, id=bid, index=0)["path_play"]).is_file()
+    ask(book.book_delete, data, id=bid)
+    assert ask(book.book_list, data)["books"] == []
+
+
+def result_made_under(data, number, name="r.wav", **fields):
+    licence.load(number)
+    path = made(data.outputs / name, number)
+    licence.load(number)
+    results.record({"path": path, "format": "wav"}, {"kind": "speak", "ai_generated": True, **fields})
+    return path
+
+
+PERSONAL = ("bad_request", "personal_file", t("licence.file_personal"))
+
+
+@pytest.fixture
+def audio_only(monkeypatch):
+    """Videos are refused before anything asks ffmpeg to make one."""
+
+    def no_video(*args):
+        raise AssertionError("went on")
+
+    monkeypatch.setattr(media, "require_ffmpeg", no_video)
+
+
+def test_exporting_a_personal_result_is_refused_in_commercial(data, tmp_path, audio_only):
+    path = result_made_under(data, None)
+    mine = result_made_under(data, NUMBER, "c.wav")
+    dest = tmp_path / "new"
+    dest.mkdir()
+    for number in (None, NUMBER):
+        licence.load(number)
+        asks = (
+            (media.audio_export, {"path": str(path), "format": "flac", "dest": str(dest / "a.flac")}),
+            (videoexport.video_export, {"path": str(path), "format": "mp4", "dest": str(dest / "a.mp4")}),
+            (
+                videoexport.video_export,
+                {"parts": [{"path": str(mine)}, {"path": str(path)}], "format": "mp4", "dest": str(dest / "a.mp4")},
+            ),
+            (videoexport.subtitles_export, {"path": str(path), "format": "srt", "dest": str(dest / "a.srt")}),
+        )
+        for handler, params in asks:
+            if number:
+                assert refused(handler, data, **params) == PERSONAL, params
+                assert list(dest.iterdir()) == []
+            elif handler is videoexport.video_export:
+                with pytest.raises(AssertionError, match="went on"):
+                    ask(handler, data, **params)
+            elif handler is media.audio_export:
+                assert ask(handler, data, **params)["path"].is_file()
+                (dest / "a.flac").unlink()
+
+
+def test_a_commercial_result_is_exported_in_both_modes(data, tmp_path):
+    path = result_made_under(data, 11)
+    for number in (NUMBER, None):
+        licence.load(number)
+        out = ask(media.audio_export, data, path=str(path), format="flac", dest=str(tmp_path / f"{number}.flac"))
+        assert comment(out["path"]) == "AI-generated with Mimvox, licence MVX-0000011"
+
+
+@pytest.mark.parametrize("method", ["dub", "convert", "respeak", "subtitles"])
+def test_redub_takes_no_personal_result_in_commercial(data, method):
+    path = result_made_under(data, None)
+    before = on_disk(data)
+    licence.load(NUMBER)
+    segments = [{"start": 0, "end": 1, "text": "Hi"}]
+    handler = handlers.redub_dub if method == "dub" else handlers.redub_render
+    assert refused(handler, data, path=str(path), mode=method, segments=segments) == PERSONAL
+    assert on_disk(data) == before
+
+
+def test_a_personal_result_is_still_shown_played_and_deleted_in_commercial(data):
+    path = result_made_under(data, None)
+    licence.load(NUMBER)
+    assert ask(results.outputs_list, data)["results"][0]["licence"] is None
+    assert ask(results.outputs_play, data, path=str(path))["path_play"]
+    assert ask(handlers.redub_probe, data, path=str(path))["has_audio"]
+    ask(media.outputs_delete, data, path=str(path))
+    assert list(data.outputs.iterdir()) == []
+
+
+def test_exporting_the_users_own_recording_is_allowed(data, tmp_path):
+    own = tmp_path / "own.wav"
+    sf.write(own, TONE, 24000)
+    licence.load(NUMBER)
+    assert ask(media.audio_export, data, path=str(own), format="flac")["path"].is_file()
+    # A video of the user's own with subtitles is a result that Mimvox's speech is not in.
+    subtitled = data.outputs / "s.wav"
+    sf.write(subtitled, TONE, 24000)
+    results.record({"path": subtitled, "format": "wav"}, {"kind": "redub", "mode": "subtitles", "ai_generated": False})
+    licence.check_file(own, subtitled)
+
+
+def test_a_file_whose_tags_cannot_be_read_passes_and_is_logged(tmp_path, caplog):
+    broken = tmp_path / "broken.wav"
+    broken.write_bytes(b"not a sound")
+    licence.load(NUMBER)
+    licence.check_file(broken)
+    assert "broken.wav" in caplog.text
+
+
+def test_only_the_sidecar_tells_where_a_file_without_a_tag_came_from(data):
+    path = result_made_under(data, None)
+    sf.write(path, TONE, 24000)
+    licence.load(NUMBER)
+    with pytest.raises(EngineError):
+        licence.check_file(path)
+    result_made_under(data, 11)
+    sf.write(path, TONE, 24000)
+    licence.check_file(path)
+
+
+def test_the_results_list_says_the_licence_without_opening_a_file(data, monkeypatch):
+    for name, number, ai in (("a.wav", None, True), ("b.wav", NUMBER, True), ("c.wav", NUMBER, False)):
+        result_made_under(data, number, name, ai_generated=ai, duration_s=1.0)
+    made(data.outputs / "d.wav", NUMBER)  # put there from outside: no sidecar
+    monkeypatch.setattr(media, "_comments", lambda path: 1 / 0)
+    rows = {r["id"]: (r["licence"], r["ai_generated"]) for r in ask(results.outputs_list, data)["results"]}
+    label = "MVX-0427193"
+    assert rows == {"a": (None, True), "b": (label, True), "c": (None, False), "d": (None, None)}

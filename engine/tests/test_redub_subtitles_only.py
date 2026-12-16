@@ -264,7 +264,7 @@ def test_a_file_without_sound_is_refused(tmp_path):
 
 
 @needs_x264
-@pytest.mark.parametrize(("made_under", "now"), [(427193, None), (None, 427193), (427193, 11)])
+@pytest.mark.parametrize(("made_under", "now"), [(427193, None), (None, None), (427193, 11)])
 def test_subtitles_added_to_generated_speech_keep_its_tag_and_licence(tmp_path, sound, made_under, now):
     licence.load(made_under)
     au.write_wav(sound, sf.read(sound)[0], SR, ai_generated=True)

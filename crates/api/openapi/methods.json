@@ -3,7 +3,7 @@
     {
       "name": "audio.export",
       "summary": "Convert an audio file to another format",
-      "description": "Converts any readable audio file to format, by default next to the source with the new extension; an existing dest is replaced. Errors: bad_request (unknown format or quality, relative or folder dest, dest equal to the source, unreadable source), not_found, not_ready (ffmpeg or the encoder missing).",
+      "description": "Converts any readable audio file to format, by default next to the source with the new extension; an existing dest is replaced. Errors: bad_request (unknown format or quality, relative or folder dest, dest equal to the source, unreadable source), not_found, not_ready (ffmpeg or the encoder missing). In Commercial mode a source Mimvox made in Personal mode is bad_request with reason personal_file.",
       "job": false,
       "params": {
         "type": "object",
@@ -511,6 +511,13 @@
             ],
             "description": "The client's own name for the project"
           },
+          "licence": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The licence the book was started under, as in MVX-0427193; null in Personal mode. The book goes on only in the mode it was started in"
+          },
           "created": {
             "type": "number",
             "description": "Creation time (unix seconds)"
@@ -925,6 +932,13 @@
                   ],
                   "description": "The client's own name for the project"
                 },
+                "licence": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "The licence the book was started under, as in MVX-0427193; null in Personal mode. The book goes on only in the mode it was started in"
+                },
                 "created": {
                   "type": "number",
                   "description": "Creation time (unix seconds)"
@@ -1073,7 +1087,7 @@
     {
       "name": "book.reread",
       "summary": "Mark book chapters to be read again",
-      "description": "Drops the listed chapters' files, timing, progress and the M4B so book.resume reads them again, optionally with other settings. not_found for a voice without a reference, busy while it is read or reread.",
+      "description": "Drops the listed chapters' files, timing, progress and the M4B so book.resume reads them again, optionally with other settings. not_found for a voice without a reference, busy while it is read or reread. bad_request with reason personal_book or commercial_book for a book started in the other mode, whose files stay.",
       "job": false,
       "params": {
         "type": "object",
@@ -1267,6 +1281,13 @@
               "null"
             ],
             "description": "The client's own name for the project"
+          },
+          "licence": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The licence the book was started under, as in MVX-0427193; null in Personal mode. The book goes on only in the mode it was started in"
           },
           "created": {
             "type": "number",
@@ -1541,7 +1562,7 @@
     {
       "name": "book.add",
       "summary": "Add chapters to a book",
-      "description": "Adds the chapters the book lacks (by text), numbered in the files by number, and leaves it paused; book.resume reads them into its folder with its settings or the ones given here. bad_request when none is new, busy while it is read.",
+      "description": "Adds the chapters the book lacks (by text), numbered in the files by number, and leaves it paused; book.resume reads them into its folder with its settings or the ones given here. bad_request when none is new, busy while it is read. bad_request with reason personal_book or commercial_book for a book started in the other mode.",
       "job": false,
       "params": {
         "type": "object",
@@ -1754,6 +1775,13 @@
               "null"
             ],
             "description": "The client's own name for the project"
+          },
+          "licence": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The licence the book was started under, as in MVX-0427193; null in Personal mode. The book goes on only in the mode it was started in"
           },
           "created": {
             "type": "number",
@@ -2095,7 +2123,7 @@
     {
       "name": "book.resume",
       "summary": "Resume a paused, failed or cancelled book",
-      "description": "Continues a paused, error, cancelled or new book from the next unfinished segment, with its settings or the ones given here. bad_request for a finished book, busy while a generation runs.",
+      "description": "Continues a paused, error, cancelled or new book from the next unfinished segment, with its settings or the ones given here. bad_request for a finished book, busy while a generation runs. A book started in the other mode is bad_request with reason personal_book or commercial_book.",
       "job": true,
       "events": [
         "book.progress",
@@ -2248,7 +2276,7 @@
     {
       "name": "book.start",
       "summary": "Create a book project and start reading it",
-      "description": "Creates a book project and reads it in one engine job, one file per chapter. With an existing ref it continues or reports that project instead. Errors: not_found, not_ready, bad_request as tts.generate; busy while any generation runs.",
+      "description": "Creates a book project and reads it in one engine job, one file per chapter. With an existing ref it continues or reports that project instead. Errors: not_found, not_ready, bad_request as tts.generate; busy while any generation runs. A project with that ref started in the other mode is bad_request with reason personal_book or commercial_book, unless it is done.",
       "job": true,
       "events": [
         "book.progress",
@@ -2464,6 +2492,13 @@
               "null"
             ],
             "description": "The client's name for the project"
+          },
+          "licence": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The licence the book was started under, as in MVX-0427193; null in Personal mode. The book goes on only in the mode it was started in"
           },
           "existing": {
             "type": "boolean",
@@ -4436,6 +4471,20 @@
                   "type": "string",
                   "description": "Format of the saved file"
                 },
+                "licence": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "The licence the result was made under, as in MVX-0427193, from the sidecar; null in Personal mode, for a result whose speech is not Mimvox's and without a sidecar"
+                },
+                "ai_generated": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ],
+                  "description": "Mimvox made its speech (from the sidecar); true with licence null is a Personal result, which Commercial mode does not export. null without a sidecar"
+                },
                 "voice_id": {
                   "type": "string",
                   "description": "From the sidecar"
@@ -4487,7 +4536,9 @@
                 "path",
                 "path_play",
                 "duration_s",
-                "format"
+                "format",
+                "licence",
+                "ai_generated"
               ]
             },
             "description": "Saved results, newest first"
@@ -4833,7 +4884,7 @@
     {
       "name": "redub.dub",
       "summary": "Transcribe, translate and dub a file in one job",
-      "description": "Transcribes, translates to target_language and speaks the result in a voice at the original times, or stops after the translation for review (review true, ends with redub.transcript). Errors at start: bad_request, not_found, not_ready, busy.",
+      "description": "Transcribes, translates to target_language and speaks the result in a voice at the original times, or stops after the translation for review (review true, ends with redub.transcript). Errors at start: bad_request, not_found, not_ready, busy. In Commercial mode a source Mimvox made in Personal mode is bad_request with reason personal_file.",
       "job": true,
       "events": [
         "redub.progress",
@@ -5160,7 +5211,7 @@
     {
       "name": "redub.render",
       "summary": "Convert, re-speak or subtitle a file",
-      "description": "convert runs the voice's RVC model over the source (trained voice only); respeak speaks the given segments at their times; subtitles burns the given segments into the picture (for a sound file a black one, or the images) with the original sound, no voice. Ends with redub.done or redub.error. Errors at start: bad_request, not_found, not_ready, busy.",
+      "description": "convert runs the voice's RVC model over the source (trained voice only); respeak speaks the given segments at their times; subtitles burns the given segments into the picture (for a sound file a black one, or the images) with the original sound, no voice. Ends with redub.done or redub.error. Errors at start: bad_request, not_found, not_ready, busy. In Commercial mode a source Mimvox made in Personal mode is bad_request with reason personal_file.",
       "job": true,
       "events": [
         "redub.progress",
@@ -6411,7 +6462,7 @@
     {
       "name": "video.export",
       "summary": "Export a result as a video",
-      "description": "Starts a job that makes an MP4, MKV, WebM or MOV video of a result, or of several sound files joined in order (parts, such as a book's chapters, each with its own picture and subtitle lines): the audio over black or over pictures (evenly spaced, from given starts, or from each part's start), or the video of a Redub result copied, remuxed or re-encoded; subtitles from given segments, a segment file, the sidecar's recorded segments or estimated from its text can be drawn in. H.264 uses a hardware encoder when one works on this machine. Answers {job} at once and reports through video.* events; video.done tells where each part starts. Errors at start: bad_request (format, dest, subtitles, images, starts, parts, segments, a part with a picture), not_found (path, a part, a picture, a segment file or the sidecar), not_ready (no ffmpeg or no encoder for the format), busy (another video export runs).",
+      "description": "Starts a job that makes an MP4, MKV, WebM or MOV video of a result, or of several sound files joined in order (parts, such as a book's chapters, each with its own picture and subtitle lines): the audio over black or over pictures (evenly spaced, from given starts, or from each part's start), or the video of a Redub result copied, remuxed or re-encoded; subtitles from given segments, a segment file, the sidecar's recorded segments or estimated from its text can be drawn in. H.264 uses a hardware encoder when one works on this machine. Answers {job} at once and reports through video.* events; video.done tells where each part starts. Errors at start: bad_request (format, dest, subtitles, images, starts, parts, segments, a part with a picture), not_found (path, a part, a picture, a segment file or the sidecar), not_ready (no ffmpeg or no encoder for the format), busy (another video export runs). In Commercial mode a source Mimvox made in Personal mode is bad_request with reason personal_file.",
       "job": true,
       "events": [
         "video.progress",
@@ -6593,7 +6644,7 @@
     {
       "name": "subtitles.export",
       "summary": "Save timed lines as a subtitle file",
-      "description": "Writes SRT, WebVTT or SBV (YouTube's own format) to dest, in UTF-8, with the cues of a burned video: sentences of at most two lines of 42 characters, never overlapping. The lines come from segments, segments_path, or a result file's sidecar (its segments, else its text laid over the speech, as video.export does); an existing dest is replaced. Errors: bad_request (format, dest, segments, no lines or none with a length), not_found (path, segments_path or sidecar missing).",
+      "description": "Writes SRT, WebVTT or SBV (YouTube's own format) to dest, in UTF-8, with the cues of a burned video: sentences of at most two lines of 42 characters, never overlapping. The lines come from segments, segments_path, or a result file's sidecar (its segments, else its text laid over the speech, as video.export does); an existing dest is replaced. Errors: bad_request (format, dest, segments, no lines or none with a length), not_found (path, segments_path or sidecar missing). In Commercial mode a path Mimvox made in Personal mode, read for its lines, is bad_request with reason personal_file.",
       "job": false,
       "params": {
         "type": "object",

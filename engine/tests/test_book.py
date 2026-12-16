@@ -487,6 +487,7 @@ def test_start_with_the_ref_of_a_finished_book_starts_nothing(data, starts):
         "chapters": 2,
         "words": first["words"],
         "ref": "pub-1",
+        "licence": None,
         "existing": True,
         "job": None,
         "status": "done",

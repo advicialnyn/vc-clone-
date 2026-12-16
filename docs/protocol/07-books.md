@@ -107,6 +107,9 @@ only shows it.
   all made before the stop but whose file was not written is finished first (`book.chapter`).
 - `book.pause`: the segment being made is made again on resume; a chapter file being written is finished first, with its
   `book.chapter`.
+- A book goes on only in the mode it was started in (`licence` in its summary, `null` for Personal and for a book from
+  before the field), see [Commercial mode](01-messages.md#commercial-mode). A copy for the other mode is a `book.start`
+  with the chapters of `book.get` `{"text":true}`.
 - `book.cancel` drops the unfinished chapter's progress, so a resume starts that chapter again.
 
 ## `book.reread` / `book.play`
@@ -176,7 +179,7 @@ How a book with `voices` is read (`cast.py`):
   cut. Nothing of a chapter is held in memory; the finished chapter file is written from the PCM in blocks, then
   `stats/<NNN>.json` and `segments/<NNN>.json`, then the work files go. A chapter that starts again (`book.reread`,
   `book.cancel` of an unfinished one) loses its `segments/<NNN>.json`.
-- `<data>/books/<id>/book.json`: `{"id","title","source","format","created","folder","settings":{...},"words","ref"?,
+- `<data>/books/<id>/book.json`: `{"id","title","source","format","created","folder","settings":{...},"licence","words","ref"?,
   "chapters":[{"title","text","words","file","chars"}]}`; `state.json`: `{"status","current","audio_s","elapsed_s",
   "chapters":[{"status","segment","segments","bytes","chars_done","audio_s","elapsed_s","path","duration_s","level",
   "segments_path"}],

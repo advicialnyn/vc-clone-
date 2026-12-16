@@ -90,16 +90,21 @@ def made_under(result_path: str | Path) -> int:
     return (licence.parse((_read_sidecar(side) or {}).get("licence")) or 0) if side.is_file() else 0
 
 
+def _ai_generated(sidecar: dict[str, Any]) -> bool:
+    """Also of a sidecar from before ``ai_generated``."""
+    return bool(sidecar.get("ai_generated", sidecar.get("mode") != "subtitles"))
+
+
 def made_personal(result_path: str | Path) -> bool | None:
-    """Blocking. Its sidecar says Mimvox made its speech without a licence, also one from before ``ai_generated``.
-    None for a sidecar that cannot be read."""
+    """Blocking. Its sidecar says Mimvox made its speech without a licence. None for a sidecar that cannot be
+    read."""
     side = sidecar_path(result_path)
     if not side.is_file():
         return False
     found = _read_sidecar(side)
     if found is None:
         return None
-    if not found.get("ai_generated", found.get("mode") != "subtitles"):
+    if not _ai_generated(found):
         return False
     return licence.parse(found.get("licence")) is None
 
@@ -177,6 +182,8 @@ def _entry(stem: str, g: _Group) -> dict[str, Any] | None:
             "duration_s": _num(side.get("duration_s")),
             "elapsed_s": _num(side.get("elapsed_s")),
             "format": side.get("format") or main[0].suffix.lstrip(".").lower(),
+            "licence": licence.read_label(side.get("licence")),
+            "ai_generated": _ai_generated(side),
             "_stat": main[1],
         }
         for k in _FIELDS:
@@ -201,6 +208,8 @@ def _entry(stem: str, g: _Group) -> dict[str, Any] | None:
         "duration_s": None,
         "elapsed_s": None,
         "format": main[0].suffix.lstrip(".").lower(),
+        "licence": None,
+        "ai_generated": None,
         "_stat": main[1],
     }
 

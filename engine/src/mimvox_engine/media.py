@@ -19,7 +19,7 @@ import numpy as np
 import soundfile as sf
 
 from . import audio_util as au
-from . import config, pathcheck
+from . import config, licence, pathcheck
 from .i18n import t
 from .registry import EngineError, method
 
@@ -792,7 +792,9 @@ def _encode_soundfile(src: Path, dst: Path, fmt: str, ai_generated: bool | str) 
 
 @method("audio.export")
 def audio_export(ctx: Any, params: dict[str, Any]) -> dict[str, Any]:
-    return export(params.get("path"), params.get("format"), params.get("dest"), params.get("quality") or "standard")
+    path = _check_file(params.get("path"))
+    licence.check_file(path)
+    return export(path, params.get("format"), params.get("dest"), params.get("quality") or "standard")
 
 
 PLAY_DIR = "play"  # <data>/tmp/play: playback WAVs of results saved in another format (tmp is emptied at start)
