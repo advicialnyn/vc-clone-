@@ -77,9 +77,17 @@ class Server:
 
     @staticmethod
     def _line(obj: dict[str, Any]) -> bytes:
-        return (json.dumps(obj, ensure_ascii=False, separators=(",", ":"), default=paths.json_default) + "\n").encode(
-            "utf-8"
-        )
+        text = json.dumps(obj, ensure_ascii=False, separators=(",", ":"), default=paths.json_default) + "\n"
+        # A file name that is not UTF-8 holds half a surrogate pair, which the app's parser refuses even escaped.
+        return text.encode("utf-8", errors="replace")
+
+    def _writable(self, error: dict[str, Any], message: str) -> dict[str, Any]:
+        try:
+            self._line(error)
+        except Exception:
+            log.exception("an error could not be written")
+            return {"code": "internal", "message": message}
+        return error
 
     def _put(self, line: bytes) -> None:
         aio.call_soon(self._outq.put_nowait, line)
@@ -111,13 +119,16 @@ class Server:
             log.warning("stdout writer did not finish")
 
     def emit(self, event: str, data: dict[str, Any], job: str | None = None) -> None:
-        line = self._line({"event": event, "job": job, "data": data})  # first: a line that fails is no end of the job
-        if job is not None and ends_job(event):
-            with self._ending:
-                if job in self._ended:
-                    log.warning("job %s ended before its %s", job, event)
-                    return
-                self._ended.add(job)
+        message = {"event": event, "job": job, "data": data}
+        if job is None or not ends_job(event):
+            self._put(self._line(message))
+            return
+        with self._ending:
+            if job in self._ended:
+                log.warning("job %s ended before its %s", job, event)
+                return
+            line = self._line(message)  # before the mark: a line that fails is no end of the job
+            self._ended.add(job)
         self._put(line)
 
     def _result(self, rid: Any, result: dict[str, Any]) -> None:
@@ -126,7 +137,7 @@ class Server:
     def _error(self, rid: Any, error: EngineError) -> None:
         if error.detail:
             log.warning("request failed: %s (%s)", error.message, error.detail)
-        self._put(self._line({"id": rid, "error": error.payload()}))
+        self._put(self._line({"id": rid, "error": self._writable(error.payload(), t("errors.internal"))}))
 
     def start_job(self, fn: Callable[[str], Any]) -> str:
         job = f"job-{next(self._job_ids)}"
@@ -154,7 +165,8 @@ class Server:
             self._jobs.pop(job, None)
             self._cancelled.discard(job)
         if error is not None:
-            self.emit("job.error", failure(error, t("errors.task_failed")), job=job)
+            failed = t("errors.task_failed")
+            self.emit("job.error", self._writable(failure(error, failed), failed), job=job)
 
     def cancelled(self, job: str) -> bool:
         return job in self._cancelled

@@ -35,9 +35,13 @@ class Engine(server.Server):
     async def end(self):
         if self._jobs:
             await asyncio.wait(list(self._jobs.values()), timeout=10)
+        return [(e["event"], e["data"]) for e in await self.said() if e.get("job") and ends(e["event"])]
+
+    async def said(self):
         await self.flush()
         said = [json.loads(line) for line in self.lines.getvalue().decode().splitlines()]
-        return [(e["event"], e["data"]) for e in said if e.get("job") and ends(e["event"])]
+        json.dumps(said, ensure_ascii=False).encode()  # the app's parser refuses half of a surrogate pair, escaped too
+        return said
 
 
 def ends(event):
@@ -355,25 +359,108 @@ def test_only_the_first_end_is_sent(root):
     assert told(root, twice) == [("train.paused", None)]
 
 
-@pytest.mark.parametrize("value", ["\udce9", {1}], ids=["a lone surrogate", "a set"])
-def test_a_job_whose_last_event_cannot_be_sent_still_ends(root, value):
+def raises(exc):
+    def start(_srv):
+        async def body(_job):
+            raise exc
+
+        return body
+
+    return start
+
+
+@pytest.mark.parametrize(
+    "exc",
+    [
+        FileNotFoundError("/tmp/\udce9"),
+        ValueError("bad \udce9 name"),
+        EngineError("internal", "bad \udce9 name"),
+        EngineError("internal", "Stopped.", {1}),
+    ],
+    ids=["a file name", "a value", "a sentence", "no text"],
+)
+def test_a_failure_is_told_whatever_its_text(root, exc):
+    assert told(root, raises(exc)) == [("job.error", "internal")]
+
+
+def test_an_end_event_keeps_what_utf_8_can_hold(root):
+    async def run():
+        srv = Engine(root)
+
+        async def body(job):
+            srv.emit("x.done", {"path": "/tmp/caf\udce9 café"}, job=job)
+
+        srv.start_job(body)
+        return await srv.end()
+
+    assert asyncio.run(run()) == [("x.done", {"path": "/tmp/caf? café"})]
+
+
+def test_a_job_whose_last_event_cannot_be_written_still_ends(root):
     def reports(srv):
         async def body(job):
             try:
-                srv.emit("x.done", {"value": value}, job=job)
-            except Exception:
+                srv.emit("x.done", {"value": {1}}, job=job)
+            except TypeError:
                 srv.emit("x.error", {"code": "internal"}, job=job)
 
         return body
 
     def gives_up(srv):
         async def body(job):
-            srv.emit("x.done", {"value": value}, job=job)
+            srv.emit("x.done", {"value": {1}}, job=job)
 
         return body
 
     assert told(root, reports) == [("x.error", "internal")]
     assert told(root, gives_up) == [("job.error", "internal")]
+
+
+@pytest.mark.parametrize("value", ["\udce9", {1}], ids=["a lone surrogate", "a set"])
+def test_a_second_end_is_dropped_whatever_it_holds(root, value):
+    went_on = []
+
+    def twice(srv):
+        async def body(job):
+            srv.emit("x.done", {}, job=job)
+            srv.emit("x.error", {"value": value}, job=job)
+            went_on.append(job)
+
+        return body
+
+    assert told(root, twice) == [("x.done", None)] and went_on == ["job-1"]
+
+
+def test_a_request_is_answered_whatever_the_text(root, monkeypatch):
+    def refuses(_ctx, _params):
+        raise EngineError("not_found", "no \udce9", "\udce9")
+
+    def fails(_ctx, _params):
+        raise ValueError("\udce9")
+
+    def odd(_ctx, _params):
+        raise EngineError("not_found", "Gone.", {1})
+
+    methods = {
+        "refuses": refuses,
+        "odd": odd,
+        "fails": fails,
+        "text": lambda _ctx, _params: {"name": "caf\udce9"},
+        "no text": lambda _ctx, _params: {"name": {1}},
+    }
+    monkeypatch.setattr(server, "handlers", lambda: methods)
+
+    async def run():
+        srv = Engine(root)
+        for name in methods:
+            srv.on_line(json.dumps({"id": name, "method": name}).encode())
+        await asyncio.wait_for(asyncio.gather(*srv._requests, return_exceptions=True), 10)
+        return {m["id"]: m for m in await srv.said()}
+
+    got = asyncio.run(run())
+    assert got["text"]["result"] == {"name": "caf?"}
+    codes = {name: got[name]["error"]["code"] for name in ("refuses", "odd", "fails", "no text") if name in got}
+    assert codes == {"refuses": "not_found", "odd": "internal", "fails": "bad_request", "no text": "internal"}
 
 
 def test_the_engine_knows_the_events_that_end_a_job():
