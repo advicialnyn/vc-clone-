@@ -15,7 +15,7 @@ use mimvox_licence::{Licence, Mode, Outcome, Refused, State, Store, VerifyingKey
 use rune::{Color, El, Tx, col, el, row, text};
 use std::io::Read;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{LazyLock, Mutex};
 
 const PAGE: &str = "https://hevlich.com/mimvox/commercial";
 const RULES_SEEN_KEY: &str = "licence_rules_seen";
@@ -214,9 +214,10 @@ pub fn personal_only(s: &AppState, item: Item) -> Option<String> {
     }
 }
 
-/// OmniVoice by name: the engine says what a licence forbids in Commercial mode only.
+/// The engine names what it blocks in Commercial mode only; the API's table holds for both modes.
 fn forbidden(s: &AppState, id: &str) -> bool {
-    id == "omnivoice" || s.shell.blocked.iter().any(|b| b == id)
+    static ALLOWED: LazyLock<Vec<String>> = LazyLock::new(mimvox_api::commercial_voice_models);
+    SPEECH_MODELS.contains(&id) && !ALLOWED.iter().any(|a| a == id) || s.shell.blocked.iter().any(|b| b == id)
 }
 
 fn allowed_models(s: &AppState) -> impl Iterator<Item = &'static str> {
@@ -275,6 +276,11 @@ fn answer_origin(s: &mut AppState, designed: bool) {
         Pick::Role(role) => book::set_role_voice(s, role, &voice),
         Pick::Nothing => {}
     }
+}
+
+/// The list of a running engine: an older one misses what was installed, removed or turned off since.
+fn parts_known(s: &AppState) -> bool {
+    matches!(s.shell.engine, EngineStatus::Ready { .. }) && s.shell.components.is_some()
 }
 
 fn usable_model(s: &AppState) -> bool {
@@ -343,7 +349,12 @@ fn enter(s: &mut AppState) {
             say_wait(s, why);
         }
     } else if !s.licence.wished && !usable_model(s) {
-        s.licence.dialog = Some(Dialog::NoModel);
+        if parts_known(s) {
+            s.licence.dialog = Some(Dialog::NoModel);
+        } else {
+            let why = shell::engine_down(s, t("voices.engine_not_running"));
+            say_wait(s, why);
+        }
     } else if !s.licence.wished && !s.licence.rules_seen {
         s.licence.dialog = Some(Dialog::First);
     } else if set_mode(s, true) {
@@ -815,17 +826,18 @@ pub fn shows_sizes(s: &AppState) -> bool {
         || section && available(s) && s.licence.licence.is_none()
 }
 
-/// The models Commercial mode can use, then which of them are here, if the engine has said so.
+/// The models Commercial mode can use, then which of them are here, if that is known.
 fn models_said(s: &AppState) -> (String, Vec<String>) {
     let name = |id: &str| setuprun::component(id).map_or_else(|| id.to_owned(), setuprun::Component::label);
     let join = |names: Vec<String>| names.join(&t("common.list_separator"));
     let with = |status| join(allowed_models(s).filter(|id| modules::status(s, id) == status).map(name).collect());
-    let all = allowed_models(s).map(|id| match modules::status(s, id) {
-        modules::Status::Missing => setuprun::with_size(&name(id), setuprun::measured(s, id)),
-        _ => name(id),
+    let known = parts_known(s);
+    let all = allowed_models(s).map(|id| {
+        let here = known && modules::status(s, id) != modules::Status::Missing;
+        if here { name(id) } else { setuprun::with_size(&name(id), setuprun::measured(s, id)) }
     });
     let needed = tf("licence.models", &[("models", &join(all.collect()))]);
-    if s.shell.components.is_none() {
+    if !known {
         return (needed, Vec::new());
     }
     let (on, off) = (with(modules::Status::On), with(modules::Status::Off));
@@ -1474,6 +1486,71 @@ mod tests {
             let unmeasured = models_said(scene, button, |s| s.setup.sizes.clear());
             assert_eq!(unmeasured, ["VoxCPM2, Chatterbox, ZONOS3-Mini, dots.tts.", NONE_YET]);
         }
+    }
+
+    #[test]
+    fn an_old_list_of_modules_is_not_the_present_state() {
+        let hello = |on: &[&str], off: &[&str]| {
+            let ids = |ids: &[&str]| ids.iter().map(|id| (*id).to_owned()).collect();
+            let components = [vec!["speech".to_owned(), "omnivoice".to_owned()], ids(on)].concat();
+            EngineMsg::Ready(Box::new(Hello { components, components_off: ids(off), ..Default::default() }))
+        };
+        let all = "VoxCPM2 · 6.0 GB, Chatterbox · 3.8 GB, ZONOS3-Mini · 2.6 GB, dots.tts · 5.6 GB.";
+        type Parts = &'static [&'static str];
+        let changes: [(&str, Parts, (Parts, Parts), &str); 3] = [
+            ("install", &[], (&["chatterbox"], &[]), "You have Chatterbox."),
+            ("removal", &["chatterbox"], (&[], &[]), NONE_YET),
+            ("turn-off", &["chatterbox"], (&[], &["chatterbox"]), "Turned off in Settings → Modules: Chatterbox."),
+        ];
+        for (scene, button) in SOLD {
+            for (what, before, (on, off), then) in changes {
+                let went: [fn(&mut AppState); 3] = [shell::restart_engine, shell::stop_engine, |s| {
+                    s.shell.set_engine(EngineStatus::Unavailable { reason: String::new() })
+                }];
+                for (i, gone) in went.into_iter().enumerate() {
+                    let said = models_said(scene, button, |s| {
+                        demo_models(s, before);
+                        gone(s);
+                    });
+                    assert_eq!(said, [all], "{what} {i}");
+                }
+                let said = models_said(scene, button, |s| {
+                    demo_models(s, before);
+                    shell::restart_engine(s);
+                    shell::engine_says(s, &hello(on, off));
+                });
+                assert_eq!(said[1..], [then], "{what}");
+            }
+        }
+    }
+
+    #[test]
+    fn without_an_engine_nobody_is_told_that_a_model_is_missing() {
+        let stopped = EngineStatus::Stopped { code: Some(1), detail: Said::default() };
+        let missing = EngineStatus::Unavailable { reason: shell::NOT_INSTALLED.into() };
+        let only_omnivoice = Some(vec!["speech".to_owned(), "omnivoice".to_owned()]);
+        for (engine, why) in [(stopped, "voices.engine_not_running"), (missing, "engine.not_installed")] {
+            for list in [None, only_omnivoice.clone()] {
+                let mut s = with_licence(true);
+                s.licence.rules_seen = true;
+                s.shell.components = list;
+                s.shell.set_engine(engine.clone());
+                choose(&mut s, true);
+                assert_eq!((s.licence.dialog, mode(&s)), (None, Mode::Personal), "{why}");
+                let said: Vec<_> = s.shell.toasts.iter().map(|shown| shown.text.clone()).collect();
+                assert_eq!(said, [t(why)]);
+                choose(&mut s, true);
+                assert_eq!(s.shell.toasts.len(), 1, "said once");
+            }
+        }
+    }
+
+    #[test]
+    fn the_models_offered_are_the_ones_the_api_names() {
+        let mut offered: Vec<_> = allowed_models(&AppState::default()).collect();
+        let mut named = mimvox_api::commercial_voice_models();
+        (offered.sort(), named.sort());
+        assert_eq!(offered, named);
     }
 
     #[test]
