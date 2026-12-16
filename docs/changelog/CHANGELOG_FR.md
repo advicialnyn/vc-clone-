@@ -12,6 +12,8 @@
 * **Les unités et abréviations tchèques sont lues en entier :** `799 Kč`, `15 %`, `130 km/h`, `např.`, `atd.` et `ul.`
   étaient épelés ou devenaient du bruit. Ils sont maintenant lus comme des mots à la bonne forme, tout comme `2 knihy`
   (« dvě knihy »), `do 5 km` et `Karel IV.`.
+* **L'application en tchèque :** chaque écran, les messages du moteur vocal, les notes de version et le README. Sur un
+  système en tchèque, le premier démarrage le choisit ; le drapeau de la barre du haut permet d'y passer.
 
 ## 0.12.2
 

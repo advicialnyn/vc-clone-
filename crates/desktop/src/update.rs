@@ -203,6 +203,7 @@ fn changelog_suffix(lang: Lang) -> Option<&'static str> {
         Lang::Tr => "TR",
         Lang::Pl => "PL",
         Lang::Id => "ID",
+        Lang::Cs => "CS",
     })
 }
 

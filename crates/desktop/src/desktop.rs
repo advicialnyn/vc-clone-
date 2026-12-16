@@ -140,7 +140,7 @@ mod tests {
         assert!(entry.contains(&format!("Exec=\"{}\"\n", link.display())));
         assert!(entry.contains("StartupWMClass=mimvox-appimage"));
         assert!(entry.contains("\nComment[uk]=Клонуйте власний голос"));
-        assert_eq!(entry.matches("\nComment[").count(), 14);
+        assert_eq!(entry.matches("\nComment[").count(), crate::i18n::Lang::ALL.len() - 1);
         assert_eq!(std::fs::read_link(&link).unwrap(), image.as_path());
         assert_eq!(
             std::fs::read(data.join("icons/hicolor/512x512/apps/mimvox-appimage.png")).unwrap(),

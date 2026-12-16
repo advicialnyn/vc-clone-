@@ -15,6 +15,7 @@ Comment[hi]=अपनी आवाज़ क्लोन करें और उ
 Comment[tr]=Kendi sesinizi klonlayın ve ona istediğiniz metni söyletin
 Comment[pl]=Sklonuj swój głos i wypowiadaj nim dowolny tekst
 Comment[id]=Kloning suara Anda sendiri dan ucapkan teks apa pun dengannya
+Comment[cs]=Naklonujte si vlastní hlas a řekněte jím jakýkoli text
 Exec={{exec}}
 Icon={{icon}}
 Name={{name}}

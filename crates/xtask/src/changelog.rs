@@ -125,7 +125,7 @@ mod tests {
             .into_iter()
             .map(|p| (p.file_name().unwrap().to_string_lossy().into_owned(), std::fs::read_to_string(&p).unwrap()))
             .collect();
-        assert_eq!(texts.len(), 15);
+        assert_eq!(texts.len(), 16);
         check(&texts).unwrap();
     }
 }

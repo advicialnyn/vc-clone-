@@ -12,6 +12,8 @@
 * **Czech units and abbreviations are spoken in full:** `799 Kč`, `15 %`, `130 km/h`, `např.`, `atd.` and `ul.` were
   spelled out or came out as noise. They are now read as words in the right form, and so are `2 knihy` ("dvě knihy"),
   `do 5 km` and `Karel IV.`.
+* **The app in Czech:** every screen, the speech engine's messages, the release notes and the README. On a Czech system
+  the first start picks it; the flag in the top bar switches to it.
 
 ## 0.12.2
 

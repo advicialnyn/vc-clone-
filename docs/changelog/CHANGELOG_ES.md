@@ -11,6 +11,8 @@
 * **Las unidades y abreviaturas checas se leen completas:** `799 Kč`, `15 %`, `130 km/h`, `např.`, `atd.` y `ul.` se
   deletreaban o sonaban a ruido. Ahora se leen como palabras en la forma correcta, igual que `2 knihy` («dvě knihy»),
   `do 5 km` y `Karel IV.`.
+* **La aplicación en checo:** todas las pantallas, los mensajes del motor de voz, las notas de la versión y el README.
+  En un sistema en checo se elige en el primer inicio; la bandera de la barra superior permite cambiar a él.
 
 ## 0.12.2
 

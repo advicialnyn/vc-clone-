@@ -85,12 +85,13 @@ def test_plural_rules_match_the_app():
         "many",
     ]
     assert [i18n.plural("pl", n) for n in (1, 2, 5, 12, 22, 0)] == ["one", "few", "many", "many", "few", "many"]
+    assert [i18n.plural("cs", n) for n in (1, 2, 5, 12, 22, 0)] == ["one", "few", "other", "other", "other", "other"]
     assert [i18n.plural("fr", n) for n in (0, 1, 2)] == ["one", "one", "other"]
     assert [i18n.plural("en", n) for n in (0, 1, 2)] == ["other", "one", "other"]
     assert [i18n.plural("ja", n) for n in (1, 2)] == ["other", "other"]
 
 
-def test_codes_are_one_of_the_fifteen_or_english():
+def test_codes_are_one_of_the_sixteen_or_english():
     assert i18n.normalize("uk") == "uk"
     assert i18n.normalize("pt-br") == "pt-BR"
     assert i18n.normalize("zh_Hans") == "zh-Hans"
@@ -190,7 +191,7 @@ def test_every_key_in_the_code_has_english_text_and_every_text_is_used():
 
 
 PLURAL_FORMS = {"uk": "one few many", "ru": "one few many", "pl": "one few many", "ja": "other", "zh-Hans": "other"}
-PLURAL_FORMS |= {"ko": "other", "id": "other"}
+PLURAL_FORMS |= {"ko": "other", "id": "other", "cs": "one few other"}
 PLACEHOLDER = re.compile(r"\{(\w+)\}")
 
 

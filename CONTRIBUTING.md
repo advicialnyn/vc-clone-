@@ -19,7 +19,7 @@ Opening a pull request means you agree to these terms.
 
 ## Ground rules
 
-- Code, comments, documentation and commit messages in English. The app shows its texts in 15 languages: the app's
+- Code, comments, documentation and commit messages in English. The app shows its texts in 16 languages: the app's
   are in `crates/desktop/locales/<code>.json`, the engine's in `engine/src/mimvox_engine/locales/<code>.json`. A new
   text goes into every language's file; tests fail when one is missing.
 - The app is event-driven: no polling loops, no `while True` with sleeps or timeouts. Background threads post events

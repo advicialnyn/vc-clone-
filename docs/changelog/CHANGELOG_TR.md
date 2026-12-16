@@ -11,6 +11,8 @@
 * **Çekçe birimler ve kısaltmalar tam okunuyor:** `799 Kč`, `15 %`, `130 km/h`, `např.`, `atd.` ve `ul.` harf harf
   okunuyor ya da gürültü gibi duyuluyordu. Artık doğru biçimdeki sözcükler olarak okunuyorlar; `2 knihy` ("dvě knihy"),
   `do 5 km` ve `Karel IV.` da öyle.
+* **Uygulama Çekçe:** her ekran, konuşma motorunun mesajları, sürüm notları ve README. Çekçe bir sistemde ilk açılışta
+  bu dil seçilir; üst çubuktaki bayrakla bu dile geçilir.
 
 ## 0.12.2
 

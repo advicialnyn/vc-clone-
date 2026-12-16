@@ -11,6 +11,8 @@
 * **Czeskie jednostki i skróty są czytane w całości:** `799 Kč`, `15 %`, `130 km/h`, `např.`, `atd.` i `ul.` były
   literowane albo brzmiały jak szum. Teraz są czytane jako słowa we właściwej formie, podobnie jak `2 knihy` („dvě
   knihy”), `do 5 km` i `Karel IV.`.
+* **Aplikacja po czesku:** każdy ekran, komunikaty silnika mowy, informacje o wydaniu i README. W czeskim systemie ten
+  język jest wybierany przy pierwszym uruchomieniu; przełącza na niego flaga na górnym pasku.
 
 ## 0.12.2
 

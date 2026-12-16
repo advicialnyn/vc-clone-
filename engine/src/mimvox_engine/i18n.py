@@ -8,7 +8,7 @@ import functools
 import json
 from pathlib import Path
 
-LANGUAGES = ("en", "uk", "ru", "de", "fr", "es", "it", "ja", "zh-Hans", "pt-BR", "ko", "hi", "tr", "pl", "id")
+LANGUAGES = ("en", "uk", "ru", "de", "fr", "es", "it", "ja", "zh-Hans", "pt-BR", "ko", "hi", "tr", "pl", "id", "cs")
 DEFAULT = "en"
 LOCALES = Path(__file__).absolute().parent / "locales"
 
@@ -54,6 +54,8 @@ def plural(lang: str, n: int) -> str:
         return "one" if n10 == 1 and n100 != 11 else "few" if few else "many"
     if lang == "pl":
         return "one" if n == 1 else "few" if few else "many"
+    if lang == "cs":
+        return "one" if n == 1 else "few" if 2 <= n <= 4 else "other"
     if lang in ("fr", "pt-BR", "hi"):
         return "one" if n <= 1 else "other"
     if lang in ("en", "de", "es", "it", "tr"):

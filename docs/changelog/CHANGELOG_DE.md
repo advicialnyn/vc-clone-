@@ -11,6 +11,8 @@
 * **Tschechische Einheiten und Abkürzungen werden ausgesprochen:** `799 Kč`, `15 %`, `130 km/h`, `např.`, `atd.` und
   `ul.` wurden buchstabiert oder klangen wie Geräusche. Jetzt werden sie als Wörter in der richtigen Form gelesen,
   ebenso `2 knihy` („dvě knihy“), `do 5 km` und `Karel IV.`.
+* **Die App auf Tschechisch:** jeder Bildschirm, die Meldungen der Sprach-Engine, die Versionshinweise und die README.
+  Auf einem tschechischen System wird es beim ersten Start gewählt; die Flagge in der oberen Leiste schaltet darauf um.
 
 ## 0.12.2
 

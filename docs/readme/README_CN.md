@@ -1,7 +1,7 @@
 <div align="center">
   <img src="../../tools/release/icons/icon_256x256.png" alt="Mimvox" width="160" height="160">
   <h1>Mimvox</h1>
-  <p><sub><a href="../../README.md">🇺🇸 English</a> · <a href="README_UK.md">🇺🇦 Українська</a> · <a href="README_RU.md">🇷🇺 Русский</a> · <a href="README_DE.md">🇩🇪 Deutsch</a> · <a href="README_FR.md">🇫🇷 Français</a> · <a href="README_ES.md">🇪🇸 Español</a> · <a href="README_IT.md">🇮🇹 Italiano</a> · <a href="README_JA.md">🇯🇵 日本語</a><br><strong>🇨🇳 简体中文</strong> · <a href="README_PT.md">🇧🇷 Português</a> · <a href="README_KO.md">🇰🇷 한국어</a> · <a href="README_HI.md">🇮🇳 हिन्दी</a> · <a href="README_TR.md">🇹🇷 Türkçe</a> · <a href="README_PL.md">🇵🇱 Polski</a> · <a href="README_ID.md">🇮🇩 Bahasa Indonesia</a></sub></p>
+  <p><sub><a href="../../README.md">🇺🇸 English</a> · <a href="README_UK.md">🇺🇦 Українська</a> · <a href="README_RU.md">🇷🇺 Русский</a> · <a href="README_DE.md">🇩🇪 Deutsch</a> · <a href="README_FR.md">🇫🇷 Français</a> · <a href="README_ES.md">🇪🇸 Español</a> · <a href="README_IT.md">🇮🇹 Italiano</a> · <a href="README_JA.md">🇯🇵 日本語</a><br><strong>🇨🇳 简体中文</strong> · <a href="README_PT.md">🇧🇷 Português</a> · <a href="README_KO.md">🇰🇷 한국어</a> · <a href="README_HI.md">🇮🇳 हिन्दी</a> · <a href="README_TR.md">🇹🇷 Türkçe</a> · <a href="README_PL.md">🇵🇱 Polski</a> · <a href="README_ID.md">🇮🇩 Bahasa Indonesia</a> · <a href="README_CS.md">🇨🇿 Čeština</a></sub></p>
   <p>
     <a href="https://github.com/tarpetos/mimvox/releases/latest"><img src="https://tarpetos.github.io/mimvox/badges/release-cn.svg?label=%E7%89%88%E6%9C%AC" alt="最新版本"></a>
     <a href="https://github.com/tarpetos/mimvox/actions/workflows/merged.yml"><img src="https://github.com/tarpetos/mimvox/actions/workflows/merged.yml/badge.svg?branch=master" alt="最近一次合并的拉取请求的 CI"></a>
@@ -114,7 +114,7 @@ CMU ARCTIC 录音的版权为 Copyright (c) 2003 Carnegie Mellon University；�
 | **一键训练** | 在**声音** > **训练**中按下**开始训练**。应用会准备数据集、提取特征、训练音色模型、构建索引，显示进度和预计时间，并且可以随时取消。训练轮数根据录音时长自动选择。 |
 | **快速流式生成** | 用英语、乌克兰语或其他受支持的语言输入文字，然后按**朗读**。长文本会被分成若干段，每段一准备好就开始播放，其余部分仍在继续生成。你工作期间模型保持加载，所以第二句话比第一句快得多。 |
 | **标记** | 写 `[laugh]`、`[sigh]`、`[oh]`、`[ah]` 或 `[hmm]` 加入一个声音，写 `[whisper]`、`[shout]`、`[sad]`、`[happy]` 或 `[angry]` 指定句子余下部分的风格，写 `[slow]` 或 `[fast]` 控制语速。**朗读**中的**标记**按钮可以插入并高亮这些标记，还会说明所选模型使用哪些。同样的标记也适用于**有声书**、**编辑**、API 和 MCP。 |
-| **应用使用你的语言** | 每个界面、语音引擎的消息和更新说明都提供英语、乌克兰语、俄语、德语、法语、西班牙语、意大利语、日语、简体中文、巴西葡萄牙语、韩语、印地语、土耳其语、波兰语和印度尼西亚语版本。顶栏的旗帜可切换语言；首次启动时会选择系统的语言。 |
+| **应用使用你的语言** | 每个界面、语音引擎的消息和更新说明都提供英语、乌克兰语、俄语、德语、法语、西班牙语、意大利语、日语、简体中文、巴西葡萄牙语、韩语、印地语、土耳其语、波兰语、印度尼西亚语和捷克语版本。顶栏的旗帜可切换语言；首次启动时会选择系统的语言。 |
 | **空闲时轻量，满载时安全** | 模型在需要时加载，空闲 10 分钟后释放内存：空闲的 Mimvox 只占约 0.3 GB 内存，不占用显存。每个模型进程都被限制在当前空闲的内存范围内，因此装不下的生成任务会停止并给出简明的提示；它不会把电脑的内存耗尽。 |
 | **有声书** | 打开一本书（EPUB、DOCX、ODT、FB2、带文字的 PDF、任意编码的 TXT、Markdown、HTML、RTF、字幕），**有声书**模式会用你的声音朗读它，每章一个文件（WAV、MP3……；也可以生成一个带章节标记的 M4B）。章节根据书的结构识别，可以勾选、重命名、拆分或合并。句子完整，停顿跟随标点，每一章都调整到相同的响度。可以随时暂停和继续，即使关闭了应用也没关系；进度会显示当前章节、剩余时间和速度。短的文本文件会直接在朗读中打开。**一个、两个或三个声音**：本地语言模型（Gemma 4，可选）识别每句话是谁说的，旁白、男性角色和女性角色分别用各自的声音朗读，可以是你的声音，也可以是为这本书生成的声音。 |
 | **地道的英语口音** | 用乌克兰语（或任何其他语言）录制的声音说英语时会带上你的口音。参考音频不是英语时，默认选项是**母语（美式）**：先由公开 CMU ARCTIC 语料库中的一位美国母语者说出文本，再赋予它你的音色：完全不训练时，用你的参考音频（Chatterbox 零样本声音转换，由安装程序安装）；声音训练好之后，则用你自己的声音模型按你的音高转换，效果更接近你。编辑的“翻译并配音”和“用英语重新朗读”中也可以使用。 |

@@ -11,6 +11,8 @@
 * **Unità e abbreviazioni ceche vengono lette per intero:** `799 Kč`, `15 %`, `130 km/h`, `např.`, `atd.` e `ul.`
   venivano compitate o diventavano rumore. Ora si leggono come parole nella forma giusta, e così anche `2 knihy` («dvě
   knihy»), `do 5 km` e `Karel IV.`.
+* **L'app in ceco:** ogni schermata, i messaggi del motore vocale, le note di versione e il README. Su un sistema in
+  ceco viene scelto al primo avvio; la bandiera nella barra superiore permette di passarci.
 
 ## 0.12.2
 

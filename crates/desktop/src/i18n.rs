@@ -20,13 +20,14 @@ pub enum Lang {
     Tr,
     Pl,
     Id,
+    Cs,
 }
 
 /// settings.json key of the chosen language.
 pub const SAVED_KEY: &str = "ui_language";
 
 impl Lang {
-    pub const ALL: [Lang; 15] = [
+    pub const ALL: [Lang; 16] = [
         Lang::En,
         Lang::Uk,
         Lang::Ru,
@@ -42,6 +43,7 @@ impl Lang {
         Lang::Tr,
         Lang::Pl,
         Lang::Id,
+        Lang::Cs,
     ];
 
     pub fn code(self) -> &'static str {
@@ -61,6 +63,7 @@ impl Lang {
             Lang::Tr => "tr",
             Lang::Pl => "pl",
             Lang::Id => "id",
+            Lang::Cs => "cs",
         }
     }
 
@@ -81,6 +84,7 @@ impl Lang {
             Lang::Tr => "Türkçe",
             Lang::Pl => "Polski",
             Lang::Id => "Bahasa Indonesia",
+            Lang::Cs => "Čeština",
         }
     }
 
@@ -101,6 +105,7 @@ impl Lang {
             Lang::Tr => include_bytes!("../assets/flags/tr.png"),
             Lang::Pl => include_bytes!("../assets/flags/pl.png"),
             Lang::Id => include_bytes!("../assets/flags/id.png"),
+            Lang::Cs => include_bytes!("../assets/flags/cs.png"),
         }
     }
 
@@ -121,6 +126,7 @@ impl Lang {
             Lang::Tr => include_str!("../locales/tr.json"),
             Lang::Pl => include_str!("../locales/pl.json"),
             Lang::Id => include_str!("../locales/id.json"),
+            Lang::Cs => include_str!("../locales/cs.json"),
         }
     }
 
@@ -128,7 +134,7 @@ impl Lang {
         Lang::ALL.into_iter().find(|lang| lang.code() == code)
     }
 
-    /// The language of a system locale such as `uk-UA` or `pt_PT.UTF-8`; English when none of the 15.
+    /// The language of a system locale such as `uk-UA` or `pt_PT.UTF-8`; English when none of the 16.
     pub fn from_locale(locale: &str) -> Lang {
         let language = locale.split(['-', '_', '.']).next().unwrap_or("").to_ascii_lowercase();
         Lang::ALL.into_iter().find(|lang| lang.code().split('-').next() == Some(language.as_str())).unwrap_or(Lang::En)
@@ -145,6 +151,8 @@ impl Lang {
             Lang::Pl if n == 1 => "one",
             Lang::Pl if few => "few",
             Lang::Pl => "many",
+            Lang::Cs if n == 1 => "one",
+            Lang::Cs if (2..=4).contains(&n) => "few",
             Lang::Fr | Lang::PtBr | Lang::Hi if n <= 1 => "one",
             Lang::En | Lang::De | Lang::Es | Lang::It | Lang::Tr if n == 1 => "one",
             _ => "other",
@@ -498,6 +506,10 @@ mod tests {
             ["one", "few", "many", "many", "one", "few", "many"]
         );
         assert_eq!([1, 2, 5, 12, 22, 0].map(|n| Lang::Pl.plural(n)), ["one", "few", "many", "many", "few", "many"]);
+        assert_eq!(
+            [1, 2, 5, 12, 22, 0].map(|n| Lang::Cs.plural(n)),
+            ["one", "few", "other", "other", "other", "other"]
+        );
         assert_eq!([0, 1, 2].map(|n| Lang::Fr.plural(n)), ["one", "one", "other"]);
         assert_eq!([0, 1, 2].map(|n| Lang::En.plural(n)), ["other", "one", "other"]);
         assert_eq!([1, 2].map(|n| Lang::Ja.plural(n)), ["other", "other"]);
@@ -509,6 +521,7 @@ mod tests {
         assert_eq!(Lang::from_locale("pt_PT.UTF-8"), Lang::PtBr);
         assert_eq!(Lang::from_locale("zh-CN"), Lang::ZhHans);
         assert_eq!(Lang::from_locale("ja"), Lang::Ja);
+        assert_eq!(Lang::from_locale("cs_CZ.UTF-8"), Lang::Cs);
         assert_eq!(Lang::from_locale("sv-SE"), Lang::En);
         assert_eq!(Lang::from_locale(""), Lang::En);
     }
