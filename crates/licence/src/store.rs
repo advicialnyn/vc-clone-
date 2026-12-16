@@ -1,0 +1,341 @@
+use crate::{Licence, Receipt, State, open};
+use ed25519_dalek::VerifyingKey;
+use std::fs;
+use std::io::{self, Read, Write};
+use std::path::{Path, PathBuf};
+
+const MAX_FILE: u64 = 64 * 1024;
+const COMMERCIAL: &str = "commercial";
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Mode {
+    Personal,
+    Commercial { number: u32 },
+}
+
+pub struct Store {
+    dir: PathBuf,
+    device: PathBuf,
+}
+
+fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+fn random_hex(len: usize) -> io::Result<String> {
+    let mut bytes = vec![0u8; len];
+    getrandom::fill(&mut bytes).map_err(io::Error::other)?;
+    Ok(hex(&bytes))
+}
+
+fn read_limited(path: &Path) -> io::Result<String> {
+    let mut text = String::new();
+    fs::File::open(path)?.take(MAX_FILE + 1).read_to_string(&mut text)?;
+    if text.len() as u64 > MAX_FILE {
+        return Err(io::Error::new(io::ErrorKind::InvalidData, "file too large"));
+    }
+    Ok(text)
+}
+
+fn temporary(path: &Path) -> io::Result<PathBuf> {
+    let mut name = path.file_name().unwrap_or_default().to_os_string();
+    name.push(format!(".{}.tmp", random_hex(4)?));
+    Ok(path.with_file_name(name))
+}
+
+fn write_temporary(path: &Path, text: &str) -> io::Result<PathBuf> {
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent)?;
+    }
+    let tmp = temporary(path)?;
+    let written = fs::File::create(&tmp).and_then(|mut f| f.write_all(text.as_bytes()).and_then(|()| f.sync_all()));
+    match written {
+        Ok(()) => Ok(tmp),
+        Err(e) => {
+            let _ = fs::remove_file(&tmp);
+            Err(e)
+        }
+    }
+}
+
+fn write_atomic(path: &Path, text: &str) -> io::Result<()> {
+    let tmp = write_temporary(path, text)?;
+    fs::rename(&tmp, path).inspect_err(|_| {
+        let _ = fs::remove_file(&tmp);
+    })
+}
+
+fn remove(path: &Path) -> io::Result<()> {
+    match fs::remove_file(path) {
+        Err(e) if e.kind() != io::ErrorKind::NotFound => Err(e),
+        _ => Ok(()),
+    }
+}
+
+fn is_device_id(text: &str) -> bool {
+    text.len() == 32 && text.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+}
+
+impl Store {
+    pub fn new(data_dir: &Path, config_dir: &Path) -> Self {
+        Store { dir: data_dir.join("licence"), device: config_dir.join("licence-device") }
+    }
+
+    pub fn device(&self) -> io::Result<String> {
+        let existing = read_limited(&self.device).map(|t| t.trim().to_owned());
+        if let Ok(id) = &existing
+            && is_device_id(id)
+        {
+            return Ok(id.clone());
+        }
+        let tmp = write_temporary(&self.device, &random_hex(16)?)?;
+        let missing = matches!(&existing, Err(e) if e.kind() == io::ErrorKind::NotFound);
+        // A link never replaces a file, so of two processes creating the id the first wins; rename covers
+        // file systems without links and an unusable file.
+        let placed = match missing.then(|| fs::hard_link(&tmp, &self.device)) {
+            Some(Ok(())) => Ok(()),
+            Some(Err(e)) if e.kind() == io::ErrorKind::AlreadyExists => Ok(()),
+            _ => fs::rename(&tmp, &self.device),
+        };
+        let _ = fs::remove_file(&tmp);
+        placed?;
+        let id = read_limited(&self.device)?.trim().to_owned();
+        if is_device_id(&id) { Ok(id) } else { Err(io::Error::new(io::ErrorKind::InvalidData, "unusable device file")) }
+    }
+
+    pub fn licence(&self, keys: &[VerifyingKey]) -> Option<Licence> {
+        open(&read_limited(&self.dir.join("licence")).ok()?, keys).ok()
+    }
+
+    pub fn save_licence(&self, text: &str) -> io::Result<()> {
+        write_atomic(&self.dir.join("licence"), text)
+    }
+
+    pub fn save_receipt(&self, text: &str) -> io::Result<()> {
+        write_atomic(&self.dir.join("receipt"), text)
+    }
+
+    pub fn wants_commercial(&self) -> bool {
+        read_limited(&self.dir.join("mode")).is_ok_and(|t| t.trim() == COMMERCIAL)
+    }
+
+    pub fn set_commercial(&self, on: bool) -> io::Result<()> {
+        let path = self.dir.join("mode");
+        if on { write_atomic(&path, COMMERCIAL) } else { remove(&path) }
+    }
+
+    pub fn active(&self, keys: &[VerifyingKey]) -> bool {
+        self.active_licence(keys).is_some()
+    }
+
+    pub fn mode(&self, keys: &[VerifyingKey]) -> Mode {
+        match self.active_licence(keys) {
+            Some(licence) if self.wants_commercial() => Mode::Commercial { number: licence.number },
+            _ => Mode::Personal,
+        }
+    }
+
+    pub fn forget(&self) -> io::Result<()> {
+        ["licence", "receipt", "mode"].iter().try_for_each(|name| remove(&self.dir.join(name)))
+    }
+
+    fn active_licence(&self, keys: &[VerifyingKey]) -> Option<Licence> {
+        let licence = self.licence(keys)?;
+        let receipt: Receipt = open(&read_limited(&self.dir.join("receipt")).ok()?, keys).ok()?;
+        let this_device = self.device().ok()?;
+        (receipt.state == State::Active && receipt.licence == licence.id && receipt.device == this_device)
+            .then_some(licence)
+    }
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::seal;
+    use ed25519_dalek::SigningKey;
+
+    struct Fixture {
+        _dir: tempfile::TempDir,
+        data: PathBuf,
+        config: PathBuf,
+        key: SigningKey,
+    }
+
+    impl Fixture {
+        fn new() -> Self {
+            let dir = tempfile::tempdir().unwrap();
+            let mut seed = [0u8; 32];
+            getrandom::fill(&mut seed).unwrap();
+            Fixture {
+                data: dir.path().join("data"),
+                config: dir.path().join("config"),
+                key: SigningKey::from_bytes(&seed),
+                _dir: dir,
+            }
+        }
+
+        fn store(&self) -> Store {
+            Store::new(&self.data, &self.config)
+        }
+
+        fn keys(&self) -> Vec<VerifyingKey> {
+            vec![self.key.verifying_key()]
+        }
+
+        fn licence(&self) -> Licence {
+            Licence { v: 1, id: "lic-1".into(), number: 427193, name: "Ada".into(), issued: "2026-12-16".into() }
+        }
+
+        fn receipt(&self, licence: &str, device: &str, state: State) -> String {
+            let receipt = Receipt { v: 1, licence: licence.into(), device: device.into(), state, at: "now".into() };
+            seal(&receipt, &self.key)
+        }
+
+        fn activate(&self, store: &Store) {
+            store.save_licence(&seal(&self.licence(), &self.key)).unwrap();
+            store.save_receipt(&self.receipt("lic-1", &store.device().unwrap(), State::Active)).unwrap();
+            store.set_commercial(true).unwrap();
+        }
+    }
+
+    #[test]
+    fn a_fresh_folder_is_personal() {
+        let f = Fixture::new();
+        let s = f.store();
+        assert_eq!(s.mode(&f.keys()), Mode::Personal);
+        assert!(!s.wants_commercial());
+        assert!(!s.active(&f.keys()));
+        assert!(s.licence(&f.keys()).is_none());
+    }
+
+    #[test]
+    fn commercial_needs_an_active_receipt() {
+        let f = Fixture::new();
+        let s = f.store();
+        s.save_licence(&seal(&f.licence(), &f.key)).unwrap();
+        s.set_commercial(true).unwrap();
+        assert_eq!(s.licence(&f.keys()), Some(f.licence()));
+        assert_eq!(s.mode(&f.keys()), Mode::Personal);
+        s.save_receipt(&f.receipt("lic-1", &s.device().unwrap(), State::Active)).unwrap();
+        assert_eq!(s.mode(&f.keys()), Mode::Commercial { number: 427193 });
+        s.set_commercial(false).unwrap();
+        assert_eq!(s.mode(&f.keys()), Mode::Personal);
+        assert!(s.active(&f.keys()));
+    }
+
+    #[test]
+    fn a_receipt_for_another_device_is_personal() {
+        let f = Fixture::new();
+        let s = f.store();
+        f.activate(&s);
+        assert_eq!(s.mode(&f.keys()), Mode::Commercial { number: 427193 });
+        let copy = Store::new(&f.data, &f.config.with_file_name("other-config"));
+        assert_ne!(copy.device().unwrap(), s.device().unwrap());
+        assert_eq!(copy.mode(&f.keys()), Mode::Personal);
+        assert!(copy.licence(&f.keys()).is_some());
+    }
+
+    #[test]
+    fn a_receipt_for_another_licence_is_personal() {
+        let f = Fixture::new();
+        let s = f.store();
+        f.activate(&s);
+        s.save_receipt(&f.receipt("lic-2", &s.device().unwrap(), State::Active)).unwrap();
+        assert_eq!(s.mode(&f.keys()), Mode::Personal);
+    }
+
+    #[test]
+    fn a_moved_receipt_is_personal() {
+        let f = Fixture::new();
+        let s = f.store();
+        f.activate(&s);
+        for state in [State::Moved, State::Revoked] {
+            s.save_receipt(&f.receipt("lic-1", &s.device().unwrap(), state)).unwrap();
+            assert_eq!(s.mode(&f.keys()), Mode::Personal);
+        }
+    }
+
+    #[test]
+    fn a_broken_file_is_personal_not_an_error() {
+        let f = Fixture::new();
+        let s = f.store();
+        f.activate(&s);
+        for name in ["licence", "receipt"] {
+            let path = f.data.join("licence").join(name);
+            let good = fs::read(&path).unwrap();
+            for bad in [&b"<html>"[..], b"", &[0xff, 0xfe, 0x00], &vec![b'x'; 200_000]] {
+                fs::write(&path, bad).unwrap();
+                assert_eq!(s.mode(&f.keys()), Mode::Personal);
+            }
+            fs::write(&path, good).unwrap();
+            assert_eq!(s.mode(&f.keys()), Mode::Commercial { number: 427193 });
+        }
+    }
+
+    #[test]
+    fn an_unknown_key_is_personal() {
+        let f = Fixture::new();
+        let s = f.store();
+        f.activate(&s);
+        assert_eq!(s.mode(&[]), Mode::Personal);
+    }
+
+    #[test]
+    fn the_device_id_is_32_hex_and_stays() {
+        let f = Fixture::new();
+        let id = f.store().device().unwrap();
+        assert!(is_device_id(&id));
+        assert_eq!(f.store().device().unwrap(), id);
+    }
+
+    #[test]
+    fn an_unusable_device_file_is_replaced() {
+        let f = Fixture::new();
+        fs::create_dir_all(&f.config).unwrap();
+        for bad in [&b""[..], b"short", b"ABCDEF0123456789ABCDEF0123456789", &[0xff; 40]] {
+            fs::write(f.config.join("licence-device"), bad).unwrap();
+            let id = f.store().device().unwrap();
+            assert!(is_device_id(&id));
+            assert_eq!(f.store().device().unwrap(), id);
+        }
+    }
+
+    #[test]
+    fn two_processes_end_up_with_one_device_id() {
+        for _ in 0..20 {
+            let f = Fixture::new();
+            let ids: Vec<String> = std::thread::scope(|s| {
+                let handles: Vec<_> = (0..8).map(|_| s.spawn(|| f.store().device().unwrap())).collect();
+                handles.into_iter().map(|h| h.join().unwrap()).collect()
+            });
+            assert!(ids.iter().all(|i| *i == ids[0]), "{ids:?}");
+            assert_eq!(f.store().device().unwrap(), ids[0]);
+        }
+    }
+
+    #[test]
+    fn forget_removes_the_files_but_not_the_device() {
+        let f = Fixture::new();
+        let s = f.store();
+        f.activate(&s);
+        let device = s.device().unwrap();
+        s.forget().unwrap();
+        assert_eq!(s.mode(&f.keys()), Mode::Personal);
+        assert!(s.licence(&f.keys()).is_none());
+        assert!(!s.wants_commercial());
+        assert_eq!(s.device().unwrap(), device);
+        s.forget().unwrap();
+    }
+
+    #[test]
+    fn saving_leaves_no_temporary_files() {
+        let f = Fixture::new();
+        let s = f.store();
+        f.activate(&s);
+        let mut names: Vec<_> = fs::read_dir(f.data.join("licence")).unwrap().map(|e| e.unwrap().file_name()).collect();
+        names.sort();
+        assert_eq!(names, ["licence", "mode", "receipt"]);
+        let mut names: Vec<_> = fs::read_dir(&f.config).unwrap().map(|e| e.unwrap().file_name()).collect();
+        names.sort();
+        assert_eq!(names, ["licence-device"]);
+    }
+}
