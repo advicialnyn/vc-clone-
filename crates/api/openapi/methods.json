@@ -6761,6 +6761,71 @@
       }
     },
     {
+      "name": "watermark.read",
+      "summary": "Read whose licence made a file",
+      "description": "Starts a job that listens for the inaudible mark of Mimvox's speech in any audio or video the app can open, in both modes and beside speaking. Answers {job} at once and reports through watermark.* events. Every place of the file is read at its own speed; only when nothing is found, a minute at the start, the middle and the end is tried at other speeds (0.9 to 1.1, with and without a change of pitch). A mark needs about 20 seconds of speech. Errors at start: bad_request (no audio or unreadable, a path), not_found (path), not_ready (no ffmpeg), busy (another file is being read).",
+      "job": true,
+      "events": [
+        "watermark.progress",
+        "watermark.done",
+        "watermark.error"
+      ],
+      "params": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Absolute path of the audio or video"
+          }
+        },
+        "required": [
+          "path"
+        ]
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "job": {
+            "type": "string",
+            "description": "Job id"
+          }
+        },
+        "required": [
+          "job"
+        ]
+      }
+    },
+    {
+      "name": "watermark.cancel",
+      "summary": "Stop reading a file's mark",
+      "description": "Stops the watermark.read job (without job: the one running); it ends with watermark.error code cancelled.",
+      "job": false,
+      "events": [
+        "watermark.error"
+      ],
+      "params": {
+        "type": "object",
+        "properties": {
+          "job": {
+            "type": "string",
+            "description": "Job id"
+          }
+        }
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "cancelled": {
+            "type": "boolean",
+            "description": "False when no such job runs"
+          }
+        },
+        "required": [
+          "cancelled"
+        ]
+      }
+    },
+    {
       "name": "voices.add_reference",
       "summary": "Add a reference clip for another language",
       "description": "Cleans, trims and normalises an audio file and stores it as reference_<language>.wav (replacing an existing one) for speech in that language. Needs 3-40 s of speech. Errors: bad_request, not_found (voice or file), busy.",
@@ -10932,6 +10997,138 @@
       "name": "video.error",
       "job": true,
       "description": "Sent when a video.export job failed or was cancelled; no video is written.",
+      "data": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Error code, as in an error answer: cancelled, bad_request, not_found, busy, not_ready, no_memory or internal"
+          },
+          "message": {
+            "type": "string",
+            "description": "Human-readable message"
+          },
+          "reason": {
+            "type": "string",
+            "description": "The cause as a word, where a client acts on it"
+          },
+          "detail": {
+            "type": "string",
+            "description": "Technical text: the exception, path or tool output"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ]
+      }
+    },
+    {
+      "name": "watermark.progress",
+      "job": true,
+      "description": "Progress of a watermark.read job.",
+      "data": {
+        "type": "object",
+        "properties": {
+          "stage": {
+            "type": "string",
+            "description": "read: listening to the whole file; search: trying other speeds",
+            "enum": [
+              "read",
+              "search"
+            ]
+          },
+          "pct": {
+            "type": "number",
+            "description": "Progress, never falling. Reading fills 0-50 and the search 50-90; a file read at another speed is read again (90-100)",
+            "minimum": 0,
+            "maximum": 100
+          }
+        },
+        "required": [
+          "stage",
+          "pct"
+        ]
+      }
+    },
+    {
+      "name": "watermark.done",
+      "job": true,
+      "description": "What a watermark.read job found.",
+      "data": {
+        "type": "object",
+        "properties": {
+          "found": {
+            "type": "boolean",
+            "description": "Mimvox made speech in this file: its mark was heard, or the file carries the app's tag"
+          },
+          "readable": {
+            "type": "boolean",
+            "description": "The mark was heard, so licence and marks say what it names. False with found: only the tag says Mimvox"
+          },
+          "licence": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The licence the sound names, MVX-0427193. Null when no mark was heard, when the mark says no licence (Personal mode), or when marks differ: then marks has them all"
+          },
+          "tag": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The licence the file's own tag names, or null. Anyone can write or remove a tag, so it proves nothing"
+          },
+          "marks": {
+            "type": "array",
+            "description": "Every licence heard and where, in order",
+            "items": {
+              "type": "object",
+              "description": "A part of the file",
+              "properties": {
+                "licence": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "The licence, or null for speech made in Personal mode"
+                },
+                "start": {
+                  "type": "number",
+                  "description": "Seconds, to about 6"
+                },
+                "end": {
+                  "type": "number",
+                  "description": "Seconds, to about 6"
+                }
+              },
+              "required": [
+                "licence",
+                "start",
+                "end"
+              ]
+            }
+          },
+          "seconds": {
+            "type": "number",
+            "description": "Length of the file"
+          }
+        },
+        "required": [
+          "found",
+          "readable",
+          "licence",
+          "tag",
+          "marks",
+          "seconds"
+        ]
+      }
+    },
+    {
+      "name": "watermark.error",
+      "job": true,
+      "description": "Sent when a watermark.read job failed or was cancelled.",
       "data": {
         "type": "object",
         "properties": {

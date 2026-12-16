@@ -62,7 +62,8 @@ const ENGINE_CALL: &str = "Call any Mimvox engine method through the API's /rpc 
 everything the app can do. Method families: hello, components.set, engine.language; voices.* (list, create, rename, \
 delete, import, export, warm, reference_candidates, set_reference, add_reference, remove_reference, \
 reference_from_media, media_cancel, clear_media, design, design_cancel, design_takes, design_delete); media.combine; \
-video.export, video.cancel, subtitles.export; presets.list; text.analyze, text.import, text.language, text.stress; \
+video.export, video.cancel, subtitles.export; watermark.read (whose licence made a file), watermark.cancel; \
+presets.list; text.analyze, text.import, text.language, text.stress; \
 recording.check, recording.live; dataset.add, dataset.remove, dataset.summary, dataset.clean; train.start, train.pause, \
 train.resume, train.cancel; tts.generate, tts.cancel, tts.languages; outputs.list, outputs.play, outputs.delete; \
 formats.list, audio.export; book.cast, book.cast_status, book.cast_cancel, book.start, book.add, book.settings (the \

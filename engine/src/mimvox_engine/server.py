@@ -430,7 +430,7 @@ async def text_language(ctx: Server, params: dict[str, Any]) -> dict[str, Any]:
 
 
 def _load_handlers() -> None:
-    from . import book, components, design, media, results, textimport, tts, voices  # noqa: F401 - register their methods
+    from . import book, components, design, media, results, textimport, tts, voices, watermark  # noqa: F401 - register their methods
 
     # written by other modules; may not exist in every checkout
     for pkg in ("dataset", "training", "redub", "videoexport"):

@@ -73,6 +73,30 @@ parameter turns them off.
   its chapters share. `redub.render` with `mode:"subtitles"` keeps the tag and licence of a generated source, in the
   audio, the playback WAV and the video.
 
+## `watermark.read` (whose licence made a file)
+Listens for the mark in any audio or video, in both modes. One file at a time, beside speaking; `watermark.cancel` stops
+it at once. What an answer means:
+
+| `found` | `readable` | `licence` | `marks` | Meaning |
+| --- | --- | --- | --- | --- |
+| `true` | `true` | `"MVX-0427193"` | that licence only | the speech was made under this licence |
+| `true` | `true` | `null` | `null` only | made with Mimvox without a licence |
+| `true` | `true` | `null` | different ones | a join: each part of `marks` is its own answer, none speaks for the file |
+| `true` | `false` | `null` | empty | only the file's tag says Mimvox |
+| `false` | `false` | `null` | empty | no sign of Mimvox, which does not prove that it was not used |
+
+- **`tag`** is the licence the file's comment names. Anybody can write or remove a comment, so a tag without a mark
+  proves nothing: it never fills `licence`.
+- The file is read in stretches of about two minutes, so a book of 20 hours needs no more memory than a short file. The
+  mark is judged over 17, 29 and 58 seconds and, for sound that keeps little of it, over 10 minutes; about 20 seconds of
+  marked speech among other sound are found. `start` and `end` are right to about 6 seconds, and pauses of up to a
+  minute without a mark do not split a part.
+- A number is given only when it fits the sound far better than chance and than any other number. Speech without a mark
+  gets none, nor does music whose beat repeats with the mark.
+- Only when nothing is found at the file's own speed, a minute at its start, its middle and its end is tried at 0.9 to
+  1.1 of it, with and without a change of pitch. A sped-up part elsewhere in a long file is missed, and so is one in a
+  file where another mark was read.
+
 ## `outputs.list` (the saved results, after a restart too)
 - `books/` and other folders in `<data>/outputs` are skipped.
 - One entry per result: the files with one stem are one entry (`redub_<stamp>.mp3` + `redub_<stamp>.mp4` + its

@@ -1,7 +1,10 @@
 import asyncio
+import inspect
 import itertools
 import json
 import subprocess
+import threading
+import time
 from pathlib import Path
 
 import numpy as np
@@ -10,6 +13,7 @@ import soundfile as sf
 from mimvox_engine import accent, config, licence, loudmark, media, results, tts, videoexport, watermark
 from mimvox_engine import audio_util as au
 from mimvox_engine.backends import TtsBackend
+from mimvox_engine.i18n import t
 from mimvox_engine.redub import render, video
 from mimvox_engine.registry import EngineError
 from scipy.signal import resample_poly
@@ -99,7 +103,7 @@ def test_a_marked_file_names_its_licence(tmp_path, real_mark, rate, channels, su
     before = sf.info(path)
     licence.load(NUMBER)
     asyncio.run(watermark.mark(path))
-    assert asyncio.run(watermark.read(path)) == {"found": True, "number": NUMBER}
+    assert read(tmp_path, path)["licence"] == licence.label(NUMBER)
     after = sf.info(path)
     for field in ("samplerate", "frames", "channels", "subtype", "format"):
         assert getattr(after, field) == getattr(before, field)
@@ -111,7 +115,8 @@ def test_without_a_licence_the_mark_says_mimvox(tmp_path, real_mark):
     path = tmp_path / "speech.wav"
     sf.write(path, voice(20), loudmark.SR)
     asyncio.run(watermark.mark(path))
-    assert asyncio.run(watermark.read(path)) == {"found": True, "number": 0}
+    found = read(tmp_path, path)
+    assert (found["found"], found["readable"], found["licence"]) == (True, True, None)
 
 
 def test_a_clip_is_marked_in_memory(tmp_path):
@@ -119,7 +124,7 @@ def test_a_clip_is_marked_in_memory(tmp_path):
     x = voice(20, 24000)
     y = asyncio.run(watermark.mark_clip(x, 24000))
     assert y.shape == x.shape and not np.array_equal(x, y)
-    assert loudmark.find(au.resample(y, 24000, loudmark.SR))[0] == NUMBER
+    assert loudmark.read(au.resample(y, 24000, loudmark.SR)).number == NUMBER
     assert asyncio.run(watermark.mark_clip(x[:2000], 24000)).shape == (2000,)
     assert list(tmp_path.iterdir()) == []
 
@@ -151,24 +156,168 @@ def test_speech_that_cannot_be_marked_is_an_error(tmp_path, real_mark, monkeypat
     assert comment(path) == ""
 
 
-@pytest.mark.parametrize("name", ["long.wav", "long.mka"])
-def test_a_long_file_is_read_in_stretches(tmp_path, monkeypatch, name):
-    if name.endswith("mka") and not (media.ffmpeg_path() and media.ffprobe_path()):
-        pytest.skip("needs ffmpeg")
-    path = tmp_path / "long.wav"
-    rate = 8000
-    sf.write(path, np.repeat(np.float32([0.1, 0.2, 0.3]), 600 * rate), rate)
-    if name.endswith("mka"):
-        subprocess.run([media.ffmpeg_path(), "-v", "error", "-i", path, "-c:a", "flac", tmp_path / name], check=True)
-    heard = []
+class Reading:
+    """The engine's side of ``watermark.read``: its job runs to the end."""
 
-    def find(x):
-        heard.append((len(x), round(float(np.median(x)), 1)))
-        return (NUMBER, 9.0) if heard[-1][1] == 0.3 else (None, 0.0)
+    def __init__(self, tmp_path):
+        self.data_dir = tmp_path / "data"
+        self.runtime, self.events, self.tasks = {}, [], {}
+
+    def emit(self, event, data, job=None):
+        assert job in (None, "job-1")
+        self.events.append((event, data))
+
+    def start_job(self, fn):
+        assert inspect.iscoroutinefunction(fn)  # the server runs any other in a thread
+        self.tasks["job-1"] = asyncio.ensure_future(fn("job-1"))
+        return "job-1"
+
+    def cancel(self, job):
+        self.tasks[job].cancel()
+
+    def named(self, event):
+        return [d for e, d in self.events if e == event]
+
+
+def read(tmp_path, path):
+    ctx = Reading(tmp_path)
+
+    async def main():
+        assert await watermark.watermark_read(ctx, {"path": str(path)}) == {"job": "job-1"}
+        await ctx.tasks["job-1"]
+
+    asyncio.run(main())
+    (event, data), *more = [(e, d) for e, d in ctx.events if e != "watermark.progress"]
+    assert (event, more) == ("watermark.done", []), data
+    pct = [d["pct"] for d in ctx.named("watermark.progress")]
+    assert pct == sorted(pct) and pct[0] >= 0 and pct[-1] <= 100
+    return data
+
+
+@pytest.fixture
+def one_speed(monkeypatch):
+    monkeypatch.setattr(loudmark, "_TEMPOS", [])
+
+
+def sound(path, *parts, tag=False):
+    x = np.concatenate(
+        [
+            voice(s, seed=i) if n is None else loudmark.add(voice(s, seed=i), loudmark.SR, n)
+            for i, (s, n) in enumerate(parts)
+        ]
+    )
+    au.write_wav(path, x, loudmark.SR, tag)
+    return path
+
+
+def test_a_file_of_one_licence_names_it(tmp_path):
+    path = sound(tmp_path / "a.wav", (30, NUMBER), tag=au.ai_tag(NUMBER))
+    label = licence.label(NUMBER)
+    mark = {"licence": label, "start": 0, "end": pytest.approx(30, abs=3)}
+    for number in (None, 11):  # whatever licence the engine runs under
+        licence.load(number)
+        assert read(tmp_path, path) == {
+            "found": True,
+            "readable": True,
+            "licence": label,
+            "tag": label,
+            "marks": [mark],
+            "seconds": 30,
+        }
+
+
+def test_a_file_of_several_licences_names_each_and_none_as_its_own(tmp_path):
+    path = sound(tmp_path / "a.wav", (40, NUMBER), (40, 11), tag=au.ai_tag(11))
+    found = read(tmp_path, path)
+    assert (found["found"], found["readable"], found["licence"]) == (True, True, None)
+    assert [m["licence"] for m in found["marks"]] == [licence.label(NUMBER), licence.label(11)]
+
+
+def test_a_personal_mark_is_mimvox_without_a_licence(tmp_path):
+    found = read(tmp_path, sound(tmp_path / "a.wav", (30, 0)))
+    assert (found["found"], found["readable"], found["licence"], found["tag"]) == (True, True, None, None)
+    assert [m["licence"] for m in found["marks"]] == [None]
+
+
+@pytest.mark.parametrize("number", [0, NUMBER])
+def test_a_tag_without_a_mark_is_told_apart_and_proves_no_licence(tmp_path, one_speed, number):
+    found = read(tmp_path, sound(tmp_path / "a.wav", (20, None), tag=au.ai_tag(number)))
+    tag = licence.label(number) if number else None
+    assert found == {"found": True, "readable": False, "licence": None, "tag": tag, "marks": [], "seconds": 20}
+
+
+def test_a_file_mimvox_did_not_make(tmp_path, one_speed):
+    found = read(tmp_path, sound(tmp_path / "a.wav", (20, None)))
+    assert found == {"found": False, "readable": False, "licence": None, "tag": None, "marks": [], "seconds": 20}
+
+
+def test_a_long_video_is_read_in_stretches(tmp_path, monkeypatch, one_speed):
+    if not (media.ffmpeg_path() and media.ffprobe_path()):
+        pytest.skip("needs ffmpeg")
+    wav = sound(tmp_path / "a.wav", (170, None), (60, NUMBER), (90, None))
+    cmd = [media.ffmpeg_path(), "-v", "error", "-f", "lavfi", "-i", "color=s=64x64:r=5", "-i", wav, "-shortest"]
+    subprocess.run([*cmd, "-c:v", "mpeg4", "-c:a", "aac", "-b:a", "128k", tmp_path / "a.mp4"], check=True)
+    stretches = []
+    real = media.read_audio
+
+    def read_audio(path, sr, max_s, start_s):
+        stretches.append(max_s)
+        return real(path, sr, max_s, start_s)
+
+    monkeypatch.setattr(media, "read_audio", read_audio)
+    found = read(tmp_path, tmp_path / "a.mp4")
+    mark = {"licence": licence.label(NUMBER), "start": pytest.approx(170, abs=8), "end": pytest.approx(230, abs=8)}
+    assert found["marks"] == [mark]
+    assert len(stretches) == 3 and max(stretches) < 120
+
+
+def test_reading_is_cancelled_at_once_and_one_at_a_time(tmp_path, monkeypatch):
+    path = sound(tmp_path / "a.wav", (20, None))
+    stopped, going = [], threading.Event()
+
+    def find(listen, seconds, tick):
+        going.set()
+        try:
+            while True:
+                tick("search", 0.5)
+                time.sleep(0.001)
+        except BaseException as exc:
+            stopped.append(type(exc))
+            raise
 
     monkeypatch.setattr(loudmark, "find", find)
-    assert asyncio.run(watermark.read(tmp_path / name)) == {"found": True, "number": NUMBER}
-    assert heard == [(600 * loudmark.SR, level) for level in (0.1, 0.2, 0.3)]
+    monkeypatch.setattr(tts, "is_busy", lambda: True)  # a book being read does not keep it from starting
+    ctx = Reading(tmp_path)
+
+    async def main():
+        await watermark.watermark_read(ctx, {"path": str(path)})
+        await asyncio.to_thread(going.wait, 5)
+        with pytest.raises(EngineError) as e:
+            await watermark.watermark_read(ctx, {"path": str(path)})
+        assert e.value.code == "busy"
+        assert await watermark.watermark_cancel(ctx, {"job": "job-2"}) == {"cancelled": False}
+        assert await watermark.watermark_cancel(ctx, {}) == {"cancelled": True}
+        await asyncio.wait_for(asyncio.gather(*ctx.tasks.values(), return_exceptions=True), 2)
+        assert await watermark.watermark_cancel(ctx, {}) == {"cancelled": False}
+
+    asyncio.run(main())
+    assert len(stopped) == 1
+    assert ctx.events[-1] == ("watermark.error", {"code": "cancelled", "message": t("watermark.cancelled")})
+    assert len(ctx.named("watermark.error")) == 1
+
+
+def test_a_file_that_cannot_be_read_is_refused_before_the_job(tmp_path):
+    (tmp_path / "broken.wav").write_bytes(b"no")
+    for path, code in ((tmp_path / "gone.wav", "not_found"), (tmp_path / "broken.wav", "bad_request")):
+        with pytest.raises(EngineError) as e:
+            asyncio.run(watermark.watermark_read(Reading(tmp_path), {"path": str(path)}))
+        assert e.value.code in (code, "not_ready")
+
+
+def test_a_failure_while_reading_is_the_jobs_error(tmp_path, monkeypatch):
+    monkeypatch.setattr(loudmark, "find", lambda *a: 1 / 0)
+    with pytest.raises(AssertionError, match="could not be checked"):
+        read(tmp_path, sound(tmp_path / "a.wav", (1, None)))
 
 
 @pytest.mark.parametrize("converted", [False, True])
@@ -191,8 +340,8 @@ def test_a_dub_is_marked_after_its_last_change(tmp_path, monkeypatch, real_mark,
     args = (Rvc() if converted else None, "", "", 0.0, tmp_path, lambda *a, **k: None)
     track, stats = asyncio.run(render.respeak(segs, 20.0, "ref.wav", 0.8, "best", *args, backend=Long("omnivoice")))
     assert stats["stretched"] == 1
-    number, lead = loudmark.read(au.resample(track, render.SR, loudmark.SR))
-    assert number == NUMBER and lead >= loudmark.LEAD_MIN
+    found = loudmark.read(au.resample(track, render.SR, loudmark.SR))
+    assert found.number == NUMBER and found.sure()
 
 
 def test_converted_speech_is_marked_but_quiet_chunks_stay_as_they_were(tmp_path, marked):

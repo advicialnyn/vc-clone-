@@ -17,11 +17,13 @@ from __future__ import annotations
 
 import argparse
 import json
+import multiprocessing
 import random
 import subprocess
 import sys
 import time
 from collections.abc import Iterator
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -123,9 +125,14 @@ def snr(plain: np.ndarray, marked: np.ndarray) -> float:
     return float(10 * np.log10(np.mean(plain**2) / np.mean((marked - plain) ** 2)))
 
 
+def part_of(x: np.ndarray) -> loudmark.Sound:
+    return lambda start, seconds: x[int(start * SR) :][: int(seconds * SR)]
+
+
 def read(x: np.ndarray, change: str = "") -> dict:
-    number, lead = loudmark.find(x) if change.startswith("speed") else loudmark.read(x)
-    return {"number": number, "lead": lead}
+    speed = loudmark._speed_of(part_of(x), len(x) / SR, lambda *_: None) if change.startswith("speed") else None
+    found = speed.read(x) if speed else loudmark.read(x)
+    return {"number": found.number, "height": found.height, "lead": found.lead, "sure": found.sure()}
 
 
 def clips(work: Path, count: int) -> Iterator[tuple[int, int, list[np.ndarray]]]:
@@ -150,29 +157,65 @@ def run(work: Path, count: int, strength: float) -> None:
 
 
 def table(rows: list[dict]) -> None:
-    print(f"{'change':24}   right  lead when right (min)  lead when wrong (max)")
+    print(f"{'change':24}   right    named  height (min)  lead when right (min)  lead when wrong (max)")
     for change in dict.fromkeys(r["change"] for r in rows):
         at = [r for r in rows if r["change"] == change]
-        right = [r["lead"] for r in at if r["number"] == r["true"]]
+        right = [r for r in at if r["number"] == r["true"]]
         wrong = [r["lead"] for r in at if r["number"] != r["true"]]
-        print(f"{change:24} {len(right):3}/{len(at):3}  {min(right, default=0):21.2f}  {max(wrong, default=0):21.2f}")
+        named, height = sum(r["sure"] for r in at), min((r["height"] for r in right), default=0)
+        lead = min((r["lead"] for r in right), default=0)
+        print(
+            f"{change:24} {len(right):3}/{len(at):3}  {named:3}/{len(at):3}  {height:12.2f}  {lead:21.2f}  "
+            f"{max(wrong, default=0):21.2f}"
+        )
+
+
+def judged(x: np.ndarray, search: bool) -> tuple[list[tuple[int, float, float]], int]:
+    """Every window the reader judges in ``x``, as (pieces, height, lead), and how many numbers it gives."""
+    seen, judge = [], loudmark._judge
+
+    def watched(pieces: list, fit: np.ndarray) -> loudmark.Reading:
+        found = judge(pieces, fit)
+        seen.append((len(pieces), found.height, found.lead))
+        return found
+
+    loudmark._judge = watched
+    try:
+        quiet = lambda *_: None  # noqa: E731
+        if search:
+            return seen, int(loudmark._speed_of(part_of(x), len(x) / SR, quiet) is not None)
+        return seen, len(loudmark._listen(part_of(x), len(x) / SR, loudmark._Speed(), quiet))
+    finally:
+        loudmark._judge = judge
+
+
+def judged_all(parts: list[np.ndarray], search: bool) -> tuple[list[tuple[int, float, float]], int]:
+    with ProcessPoolExecutor(mp_context=multiprocessing.get_context("spawn")) as pool:
+        results = list(pool.map(judged, parts, [search] * len(parts)))
+    return [w for seen, _ in results for w in seen], sum(n for _, n in results)
 
 
 def unmarked(work: Path, hours: float) -> None:
-    """Real speech nothing marked, half of it after AAC."""
+    """Real speech nothing marked, all of it plain and after AAC."""
     files = [f for speaker in speech(work)[::-1] for f in speaker]
     x = np.concatenate(clip(files, hours * 3600))
     sf.write(work / "unmarked.wav", x, SR)
     ffmpeg("-i", work / "unmarked.wav", "-ar", OUT_SR, *CODECS["aac 128"][1], work / "unmarked.m4a")
-    coded = back(work / "unmarked.m4a")
-    for seconds in (10, 60, 600):
-        n = seconds * SR
-        for source, y in (("clean", x[: len(x) // 2]), ("aac 128", coded[len(coded) // 2 :])):
-            leads = [read(y[i : i + n])["lead"] for i in range(0, len(y) - n + 1, n)]
-            print(f"{seconds:3} s {source:8} {len(leads):4} pieces: lead at most {max(leads):.2f}")
+    for source, y in (("clean", x), ("aac 128", back(work / "unmarked.m4a"))):
+        seen, named = judged_all([y[i : i + 1800 * SR] for i in range(0, len(y), 1800 * SR)], search=False)
+        print(f"{source}: {len(y) / SR / 3600:.1f} h, {named} numbers given")
+        for size in sorted({n for n, _, _ in seen if n in (*loudmark._WINDOWS, loudmark._LONG)}):
+            at = [w for w in seen if w[0] == size]
+            height, lead = max(w[1] for w in at), max(w[2] for w in at)
+            print(f"  {size:3} pieces {len(at):6} windows: height at most {height:.2f}, lead at most {lead:.2f}")
     pieces = [x[i : i + CLIP_S * SR] for i in range(0, len(x) - CLIP_S * SR, len(x) // 60)]
-    named = [n for n, _ in map(loudmark.find, pieces) if n is not None]
-    print(f"{len(pieces)} pieces of {CLIP_S} s searched at every speed: {len(named)} gave a number")
+    seen, named = judged_all(pieces, search=True)
+    height, lead = max(w[1] for w in seen), max(w[2] for w in seen)
+    print(
+        f"{len(pieces)} pieces of {CLIP_S} s searched at every speed, {len(seen)} windows: {named} gave a number, ",
+        end="",
+    )
+    print(f"height at most {height:.2f}, lead at most {lead:.2f}")
 
 
 def youtube(work: Path, count: int, strength: float) -> None:
