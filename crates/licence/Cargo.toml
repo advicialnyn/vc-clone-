@@ -24,3 +24,7 @@ mimvox-licence = { path = ".", default-features = false, features = ["sign"] }
 axum = "0.8.9"
 tokio = { workspace = true, features = ["rt-multi-thread", "macros", "net", "time"] }
 tempfile = "3"
+
+[[example]]
+name = "dev_server"
+required-features = ["sign", "licence-dev"]

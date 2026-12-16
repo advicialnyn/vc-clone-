@@ -10,11 +10,15 @@ publish = false
 name = "mimvox"
 path = "src/main.rs"
 
+[features]
+licence-dev = ["mimvox-licence/licence-dev"]
+
 [dependencies]
 # Rune is pre-release: pinned to a dev revision. Bump deliberately.
 rune = { git = "https://github.com/anomalyco/rune", rev = "2c23e0a197e7024dfa247111e3a484e9d9e5d1bb", features = ["tooling"] }
 mimvox-engine-client.workspace = true
 mimvox-api.workspace = true
+mimvox-licence.workspace = true
 # Serves the local HTTP API from inside the app (see src/ui/api.rs).
 tokio = { workspace = true, features = ["rt-multi-thread"] }
 anyhow = "1"

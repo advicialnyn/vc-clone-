@@ -99,7 +99,7 @@ pub(crate) fn update_settings(f: impl FnOnce(&mut Value)) {
     }
 }
 
-fn settings_not_saved(e: &std::io::Error) -> String {
+pub(super) fn settings_not_saved(e: &std::io::Error) -> String {
     use std::io::ErrorKind::{QuotaExceeded, StorageFull};
     t(if matches!(e.kind(), StorageFull | QuotaExceeded) {
         "paths.settings_not_saved"

@@ -840,7 +840,32 @@ pub fn segmented_help(
     selected: usize,
     on_pick: impl Fn(&mut AppState, usize) + Clone + 'static,
 ) -> El {
-    segmented_sized(p, key, options, helps, selected, 28.0, 3.0, on_pick)
+    segmented_sized(p, key, options, helps, &[], selected, 28.0, 3.0, on_pick)
+}
+
+/// [`segmented_help`] as tall as the header's pills (32 points).
+pub fn segmented_header(
+    p: Palette,
+    key: &str,
+    options: &[&str],
+    helps: &[&str],
+    selected: usize,
+    on_pick: impl Fn(&mut AppState, usize) + Clone + 'static,
+) -> El {
+    segmented_sized(p, key, options, helps, &[], selected, 26.0, 3.0, on_pick)
+}
+
+/// [`segmented_help`] whose options that `personal` marks are greyed, with the badge that says why.
+pub fn segmented_licensed(
+    p: Palette,
+    key: &str,
+    options: &[&str],
+    helps: &[&str],
+    personal: &[bool],
+    selected: usize,
+    on_pick: impl Fn(&mut AppState, usize) + Clone + 'static,
+) -> El {
+    segmented_sized(p, key, options, helps, personal, selected, 28.0, 3.0, on_pick)
 }
 
 /// [`segmented`] as tall as a text field beside it (34 points), its options filling it.
@@ -851,7 +876,7 @@ pub fn segmented_tall(
     selected: usize,
     on_pick: impl Fn(&mut AppState, usize) + Clone + 'static,
 ) -> El {
-    segmented_sized(p, key, options, &[], selected, 32.0, 1.0, on_pick)
+    segmented_sized(p, key, options, &[], &[], selected, 32.0, 1.0, on_pick)
 }
 
 /// [`segmented`] with options `height` points tall in a well `inset` points wide.
@@ -861,6 +886,7 @@ fn segmented_sized(
     key: &str,
     options: &[&str],
     helps: &[&str],
+    personal: &[bool],
     selected: usize,
     height: f32,
     inset: f32,
@@ -873,24 +899,30 @@ fn segmented_sized(
             p.well_rim,
         );
     for (i, name) in options.iter().enumerate() {
-        let on = i == selected;
+        let greyed = personal.get(i) == Some(&true);
+        let on = i == selected && !greyed;
         let pick = on_pick.clone();
         let mut opt = row()
             .key(format!("{key}-{i}"))
             .role("button")
             .label(*name)
             .checked(on)
-            .focusable(true)
             .h(height)
             .px(14.0)
             .center()
             .radius(height / 2.0)
             .fill(if on { p.accent.alpha(0.22) } else { Color::TRANSPARENT })
             .border(1.0, if on { p.accent.alpha(0.5) } else { Color::TRANSPARENT })
-            .hover(if on { p.accent.alpha(0.28) } else { p.glass_hover })
-            .motion(motion::UI)
-            .on_press(move |s: &mut AppState| pick(s, i))
-            .child(text(*name).font(ty::LABEL).color(if on { p.text } else { p.text_dim }).a11y_hidden());
+            .motion(motion::UI);
+        let name = text(*name).font(ty::LABEL).color(if on { p.text } else { p.text_dim }).a11y_hidden();
+        opt = if greyed {
+            opt.disabled(true).gap(8.0).child(name.opacity(0.42)).child(super::licence::personal_badge(p).a11y_hidden())
+        } else {
+            opt.focusable(true)
+                .hover(if on { p.accent.alpha(0.28) } else { p.glass_hover })
+                .on_press(move |s: &mut AppState| pick(s, i))
+                .child(name)
+        };
         if let Some(h) = helps.get(i).filter(|h| !h.is_empty()) {
             opt = opt.help((*h).to_owned());
         }

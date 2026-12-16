@@ -540,6 +540,7 @@ pub fn settle(s: &mut AppState, tx: &mut Tx) -> bool {
     changed |= ensure_warm(s);
     changed |= super::playbar::settle(s, tx);
     changed |= super::update::settle(s, tx);
+    changed |= super::licence::settle(s);
     changed |= super::api::settle(s);
     changed |= super::settings::settle(s);
 
@@ -796,6 +797,9 @@ pub fn view(s: &AppState, cx: &mut Cx<AppState>) -> El {
     if let Some(b) = super::update::banner(s, p) {
         body = body.child(b);
     }
+    if let Some(b) = super::licence::banner(s, p) {
+        body = body.child(b);
+    }
     if let Some(b) = super::onboarding::runtime_banner(s, p) {
         body = body.child(b);
     }
@@ -824,6 +828,7 @@ pub fn view(s: &AppState, cx: &mut Cx<AppState>) -> El {
     }
     overlays.extend(super::update::overlay(s, &p));
     overlays.extend(super::settings::overlay(s, &p));
+    overlays.extend(super::licence::overlay(s, p));
     overlays.extend(super::relocate::overlay(s, &p));
     overlays.extend(super::record::over_dialog(s, &p));
     overlays.extend(super::train::close_overlay(s, &p));
@@ -995,6 +1000,7 @@ fn header(s: &AppState, p: Palette, insets: ChromeInsets, fit: HeaderFit) -> El 
         .gap(8.0)
         .center_y()
         .window_drag()
+        .children(super::licence::switch(s, p, fit.tight))
         .child(language_pill(s, p))
         .children((!super::onboarding::folder_missing(s)).then(|| engine_pill(s, p, fit.tight)))
         .children((s.screen != Screen::Onboarding).then(|| voice_pill(s, p)));

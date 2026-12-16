@@ -2622,6 +2622,7 @@ dependencies = [
  "libc",
  "mimvox-api",
  "mimvox-engine-client",
+ "mimvox-licence",
  "rfd",
  "rune",
  "serde",

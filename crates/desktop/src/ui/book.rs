@@ -181,7 +181,7 @@ pub struct BookState {
     pub project: Option<BookSummary>,
     /// "pause" or "cancel" until the job's end event arrives.
     stopping: Option<&'static str>,
-    start_req: Option<u64>,
+    pub(super) start_req: Option<u64>,
     resume_req: Option<u64>,
     get_req: Option<u64>,
     reread_req: Option<u64>,
@@ -1073,7 +1073,7 @@ fn start(s: &mut AppState) {
         output_format: &out,
         m4b: s.book.m4b,
         read_titles: s.book.read_titles,
-        exact_stress: s.speak.exact_stress,
+        exact_stress: super::speak::exact_stress(s),
         model: &super::speak::model(s),
         men: cast_voice(s, Role::Men),
         women: cast_voice(s, Role::Women),
@@ -1284,7 +1284,8 @@ fn settings_now(s: &AppState, params: &mut Value) {
         params["voices"] = json!({ "men": cast_voice(s, Role::Men), "women": cast_voice(s, Role::Women) });
         params["cast"] = json!(s.book.cast_mode.as_str());
     }
-    for (key, on) in [("m4b", s.book.m4b), ("read_titles", s.book.read_titles), ("exact_stress", s.speak.exact_stress)]
+    for (key, on) in
+        [("m4b", s.book.m4b), ("read_titles", s.book.read_titles), ("exact_stress", super::speak::exact_stress(s))]
     {
         params[key] = json!(on);
     }
@@ -2338,7 +2339,7 @@ fn model_id(s: &AppState, lang: &str) -> String {
     let model = super::speak::model_for(s, lang);
     let holos = lang == "uk"
         && super::setuprun::has(s, "ukrainian")
-        && s.speak.exact_stress
+        && super::speak::exact_stress(s)
         && matches!(model.as_str(), "auto" | "omnivoice");
     if holos { "holos".into() } else { super::speak::reads(s, lang) }
 }

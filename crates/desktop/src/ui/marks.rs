@@ -79,7 +79,10 @@ pub fn note(s: &AppState) -> Option<String> {
     let marks = unused.iter().map(|m| format!("[{m}]")).collect::<Vec<_>>().join(" ");
     let lang = speak::style_language(s);
     let other = s.shell.speech_models.iter().find(|m| {
-        m.name != name && m.languages.contains(&lang) && unused.iter().all(|u| m.marks.iter().any(|x| x == u))
+        m.name != name
+            && speak::usable(s, &m.id)
+            && m.languages.contains(&lang)
+            && unused.iter().all(|u| m.marks.iter().any(|x| x == u))
     });
     Some(match other {
         Some(o) => tf("speak.marks_unused_other", &[("model", &name), ("marks", &marks), ("other", &o.name)]),
@@ -129,7 +132,10 @@ fn group_warning(s: &AppState, marks: &[&str]) -> Option<String> {
     }
     let lang = speak::style_language(s);
     let other = s.shell.speech_models.iter().find(|m| {
-        m.name != name && m.languages.contains(&lang) && marks.iter().all(|x| m.marks.iter().any(|u| u == x))
+        m.name != name
+            && speak::usable(s, &m.id)
+            && m.languages.contains(&lang)
+            && marks.iter().all(|x| m.marks.iter().any(|u| u == x))
     });
     Some(match other {
         Some(o) => tf("speak.marks_group_unused_other", &[("model", &name), ("other", &o.name)]),

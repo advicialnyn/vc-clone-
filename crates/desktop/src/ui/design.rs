@@ -7,8 +7,9 @@ use std::path::PathBuf;
 use rune::{Color, El, TextEdit, col, el, row, text};
 use serde_json::{Value, json};
 
-use super::components::{Button, Slider, TextArea, Tone, icon_el, icons, segmented_help};
+use super::components::{Button, Slider, TextArea, Tone, icon_el, icons, segmented_help, segmented_licensed};
 use super::lang;
+use super::licence::{self, Item};
 use super::playbar;
 use super::shell::{self, VoiceInfo};
 use super::theme::{Palette, motion, radius, ty};
@@ -252,9 +253,9 @@ pub(crate) fn designers(s: &AppState) -> Vec<&SpeechModel> {
     s.shell.speech_models.iter().filter(|m| m.design).collect()
 }
 
-/// The chosen model, else OmniVoice, else the first model that designs.
-fn model(s: &AppState) -> Option<&SpeechModel> {
-    let all = designers(s);
+/// The chosen model, else OmniVoice, else the first model that designs; of those the mode allows.
+pub(super) fn model(s: &AppState) -> Option<&SpeechModel> {
+    let all: Vec<_> = designers(s).into_iter().filter(|m| super::speak::usable(s, &m.id)).collect();
     all.iter()
         .find(|m| m.id == s.design.model)
         .or_else(|| all.iter().find(|m| m.id == "omnivoice"))
@@ -323,7 +324,7 @@ fn description(s: &AppState) -> String {
 
 /// HolosTTS can read Ukrainian; whether it does is the user's choice.
 fn holos_offered(s: &AppState) -> bool {
-    language(s) == "uk" && super::setuprun::has(s, "ukrainian")
+    language(s) == "uk" && super::setuprun::has(s, "ukrainian") && super::speak::usable(s, "holos")
 }
 
 fn exact_stress(s: &AppState) -> bool {
@@ -655,14 +656,19 @@ fn model_help(id: &str) -> String {
 }
 
 fn model_control(s: &AppState, p: &Palette) -> El {
-    let all = designers(s);
+    let (usable, greyed): (Vec<_>, Vec<_>) = designers(s).into_iter().partition(|m| super::speak::usable(s, &m.id));
+    let personal: Vec<bool> = usable.iter().map(|_| false).chain(greyed.iter().map(|_| true)).collect();
+    let all = [usable, greyed].concat();
     let chosen = model(s).map(|m| m.id.clone()).unwrap_or_default();
     let names: Vec<&str> = all.iter().map(|m| m.name.as_str()).collect();
-    let helps: Vec<String> = all.iter().map(|m| model_help(&m.id)).collect();
+    let helps: Vec<String> = all
+        .iter()
+        .map(|m| licence::personal_only(s, Item::Model(&m.id)).unwrap_or_else(|| model_help(&m.id)))
+        .collect();
     let helps: Vec<&str> = helps.iter().map(String::as_str).collect();
     let ids: Vec<String> = all.iter().map(|m| m.id.clone()).collect();
     let at = ids.iter().position(|i| *i == chosen).unwrap_or(0);
-    segmented_help(*p, "design-model", &names, &helps, at, move |s: &mut AppState, i| {
+    segmented_licensed(*p, "design-model", &names, &helps, &personal, at, move |s: &mut AppState, i| {
         if !busy(s)
             && let Some(id) = ids.get(i)
         {
@@ -1053,11 +1059,15 @@ fn takes(s: &AppState, p: &Palette) -> El {
 pub fn view(s: &AppState, cx: &mut rune::Cx<AppState>) -> El {
     let p = super::theme::palette(s, cx);
     let mut body = col().w_full().gap(18.0).child(kit::header(&p, &t("design.title"), &t("design.subtitle")));
+    if model(s).is_none() && !designers(s).is_empty() {
+        body = body.child(row().child(model_control(s, &p)));
+        return kit::page(body.child(super::setuprun::install_card(s, p, "voxcpm", &t("design.needed_for"))));
+    }
     if designers(s).is_empty() {
         let none_installed =
             s.shell.components.is_some() && !["omnivoice", "voxcpm"].iter().any(|c| super::setuprun::has(s, c));
         if shell::engine_ready(s) || none_installed {
-            for id in ["omnivoice", "voxcpm"] {
+            for id in ["omnivoice", "voxcpm"].into_iter().filter(|id| super::speak::usable(s, id)) {
                 body = body.child(super::setuprun::install_card(s, p, id, &t("design.needed_for")));
             }
         } else {
@@ -1133,7 +1143,7 @@ fn scene_base(s: &mut AppState) {
     models(s, &["omnivoice", "voxcpm", "chatterbox", "zonos", "dots"]);
 }
 
-fn scene_omnivoice(s: &mut AppState) {
+pub(super) fn scene_omnivoice(s: &mut AppState) {
     scene_base(s);
     s.design.picks = [2, 4, 2, 2, 0];
 }

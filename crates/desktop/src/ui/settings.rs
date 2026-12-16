@@ -13,11 +13,12 @@ use serde_json::{Value, json};
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Section {
     Modules,
+    Licence,
     Data,
     Api,
 }
 
-const ALL: [Section; 3] = [Section::Modules, Section::Data, Section::Api];
+const ALL: [Section; 4] = [Section::Modules, Section::Licence, Section::Data, Section::Api];
 
 /// settings.json key of the section left open.
 const SAVED_KEY: &str = "settings_section";
@@ -26,6 +27,7 @@ impl Section {
     fn key(self) -> &'static str {
         match self {
             Section::Modules => "settings-modules",
+            Section::Licence => "settings-licence",
             Section::Data => "settings-data",
             Section::Api => "settings-api",
         }
@@ -34,6 +36,7 @@ impl Section {
     fn name(self) -> &'static str {
         match self {
             Section::Modules => "modules",
+            Section::Licence => "licence",
             Section::Data => "data",
             Section::Api => "api",
         }
@@ -107,6 +110,7 @@ fn show(s: &mut AppState, which: Option<Section>) {
     s.settings.open = true;
     s.settings.fold = which;
     super::modules::reset(s);
+    super::licence::reset(s);
     super::relocate::measure_free(s);
 }
 
@@ -135,6 +139,7 @@ pub fn settle(s: &mut AppState) -> bool {
 fn close(s: &mut AppState) {
     s.settings.open = false;
     super::modules::reset(s);
+    super::licence::reset(s);
     s.api.confirm_new_token = false;
     s.api.token_shown = false;
 }
@@ -179,6 +184,9 @@ pub fn overlay(s: &AppState, p: &Palette) -> Option<El> {
         .scroll(ScrollSpec { stick_bottom: false })
         .scroll_edge_fade(12.0)
         .child(fold(Section::Modules, &t("settings.modules"), super::modules::summary(s), super::modules::section))
+        .children(super::licence::available(s).then(|| {
+            fold(Section::Licence, &t("licence.section"), super::licence::summary(s), super::licence::section)
+        }))
         .child(fold(Section::Data, &t("settings.data"), super::relocate::summary(s), |s, p| {
             super::relocate::section(s, &p)
         }))
@@ -532,15 +540,16 @@ fn token_block(s: &AppState, p: Palette) -> El {
     c
 }
 
+pub(super) fn point(p: Palette, said: &str) -> El {
+    row()
+        .w_full()
+        .gap(10.0)
+        .items_start()
+        .child(el().size(5.0, 5.0).radius(2.5).fill(p.text_dim).mt(7.0))
+        .child(text(said.to_owned()).font(ty::BODY).color(p.text).wrap().grow(1.0).min_w(0.0))
+}
+
 fn notice(p: Palette) -> El {
-    let point = |t: &str| {
-        row()
-            .w_full()
-            .gap(10.0)
-            .items_start()
-            .child(el().size(5.0, 5.0).radius(2.5).fill(p.text_dim).mt(7.0))
-            .child(text(t.to_owned()).font(ty::BODY).color(p.text).wrap().grow(1.0).min_w(0.0))
-    };
     let card = col()
         .key("api-notice")
         .role("dialog")
@@ -554,9 +563,9 @@ fn notice(p: Palette) -> El {
         .shadow(18.0, 50.0, p.shadow)
         .on_press(|_: &mut AppState| {})
         .child(text(t("api.notice_title")).font(ty::TITLE).color(p.text))
-        .child(point(&t("api.notice_own")))
-        .child(point(&t("api.notice_license")))
-        .child(point(&t("api.notice_reach")))
+        .child(point(p, &t("api.notice_own")))
+        .child(point(p, &t("api.notice_license")))
+        .child(point(p, &t("api.notice_reach")))
         .child(
             row()
                 .w_full()
@@ -685,7 +694,12 @@ fn modules_demo(s: &mut AppState) {
     s.settings.fold = Some(Section::Modules);
 }
 
-fn scene_modules(s: &mut AppState) {
+pub(super) fn scene_licence(s: &mut AppState) {
+    demo(s);
+    s.settings.fold = Some(Section::Licence);
+}
+
+pub(super) fn scene_modules(s: &mut AppState) {
     modules_demo(s);
 }
 
@@ -766,7 +780,7 @@ mod tests {
 
     #[test]
     fn the_remembered_section_survives_a_restart_through_settings_json() {
-        for fold in [Some(Section::Modules), Some(Section::Data), Some(Section::Api), None] {
+        for fold in [Some(Section::Modules), Some(Section::Licence), Some(Section::Data), Some(Section::Api), None] {
             let saved = json!({ SAVED_KEY: to_saved(fold) });
             let text = serde_json::to_string(&saved).unwrap();
             let read: Value = serde_json::from_str(&text).unwrap();

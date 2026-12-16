@@ -15,6 +15,7 @@ mod installing_tests;
 pub mod lang;
 #[cfg(test)]
 mod language_tests;
+pub mod licence;
 /// Rendering every scene starves a test that counts frames on a 4-core CI runner.
 #[cfg(test)]
 pub(crate) static CPU_HEAVY: std::sync::RwLock<()> = std::sync::RwLock::new(());
@@ -146,6 +147,7 @@ pub fn all_scenes() -> &'static [Scene] {
         all.extend_from_slice(update::scenes());
         all.extend_from_slice(settings::scenes());
         all.extend_from_slice(design::scenes());
+        all.extend_from_slice(licence::scenes());
         all
     })
 }
