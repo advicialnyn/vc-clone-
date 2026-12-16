@@ -165,6 +165,10 @@ pub fn is_training(s: &AppState) -> bool {
     matches!(s.train.phase, Phase::Starting | Phase::Running)
 }
 
+pub(super) fn saving(s: &AppState) -> bool {
+    s.train.pending.values().any(|tag| !matches!(tag, Tag::Summary(_)))
+}
+
 /// Of the active voice, else of any voice.
 pub fn paused_run(s: &AppState) -> Option<&PausedTraining> {
     voices::active_voice_info(s)
@@ -1331,6 +1335,28 @@ pub fn scenes() -> &'static [super::Scene] {
         ("train-error", scene_error),
     ]
 }
+
+#[cfg(test)]
+pub(super) const ASKED: &[shell::Asked] = &[
+    shell::Asked {
+        what: "a training",
+        ask: |s| s.train.phase = Phase::Running,
+        asks: |s| is_training(s),
+        waits: Some("modules.busy_training"),
+    },
+    shell::Asked {
+        what: "the recordings",
+        ask: |s| drop(s.train.pending.insert(7, Tag::Summary("a".into()))),
+        asks: |s| !s.train.pending.is_empty(),
+        waits: None,
+    },
+    shell::Asked {
+        what: "a paused training deleted",
+        ask: |s| drop(s.train.pending.insert(7, Tag::Discard)),
+        asks: |s| !s.train.pending.is_empty(),
+        waits: Some("modules.busy_saving"),
+    },
+];
 
 #[cfg(test)]
 mod tests {

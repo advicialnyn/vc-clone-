@@ -359,6 +359,61 @@ pub fn request(s: &mut AppState, method: &str, params: Value) -> Option<u64> {
     }
 }
 
+/// Something the engine is asked: how it is asked, whether the answer is still waited for, and what is said while a
+/// change of the mode waits for it.
+#[cfg(test)]
+pub(super) struct Asked {
+    pub what: &'static str,
+    pub ask: fn(&mut AppState),
+    pub asks: fn(&AppState) -> bool,
+    pub waits: Option<&'static str>,
+}
+
+#[cfg(test)]
+pub(super) fn all_asked() -> impl Iterator<Item = &'static Asked> {
+    [
+        ASKED,
+        super::voices::ASKED,
+        super::refclip::ASKED,
+        super::refmedia::ASKED,
+        super::voiceimport::ASKED,
+        super::design::ASKED,
+        super::record::ASKED,
+        super::train::ASKED,
+        super::speak::ASKED,
+        super::book::ASKED,
+        super::modules::ASKED,
+        super::redub::ASKED,
+        super::formats::ASKED,
+        super::trash::ASKED,
+        super::history::ASKED,
+    ]
+    .into_iter()
+    .flatten()
+}
+
+#[cfg(test)]
+const ASKED: &[Asked] = &[
+    Asked {
+        what: "the voices",
+        ask: |s| s.shell.voices_req = Some(7),
+        asks: |s| s.shell.voices_req.is_some(),
+        waits: None,
+    },
+    Asked {
+        what: "the language",
+        ask: |s| s.shell.language_req = Some(7),
+        asks: |s| s.shell.language_req.is_some(),
+        waits: None,
+    },
+    Asked {
+        what: "a warm voice",
+        ask: |s| s.shell.warm_req = Some(7),
+        asks: |s| s.shell.warm_req.is_some(),
+        waits: None,
+    },
+];
+
 pub fn voices_loading(s: &AppState) -> bool {
     s.shell.voices_req.is_some()
 }
@@ -426,13 +481,11 @@ pub fn engine_follows_mode(s: &mut AppState) {
 }
 
 pub fn restart_engine(s: &mut AppState) {
+    end_engine(s);
     if s.shell.scripted {
         #[cfg(test)]
         start_for_test(s);
         return;
-    }
-    if let Some(old) = super::api::detach(s) {
-        let _ = guard(|| old.shutdown());
     }
     if !super::onboarding::runtime_toml_path().is_file() {
         s.shell.engine = EngineStatus::Unavailable { reason: NOT_INSTALLED.into() };
@@ -480,10 +533,24 @@ pub fn restart_engine(s: &mut AppState) {
 }
 
 pub fn stop_engine(s: &mut AppState) {
+    end_engine(s);
+    s.shell.engine = EngineStatus::Stopped { code: None, detail: Said::key("engine.no_start") };
+}
+
+fn end_engine(s: &mut AppState) {
     if let Some(old) = super::api::detach(s) {
         let _ = guard(|| old.shutdown());
     }
-    s.shell.engine = EngineStatus::Stopped { code: None, detail: Said::key("engine.no_start") };
+    let toasts = std::mem::take(&mut s.shell.toasts);
+    forget_engine(s, &EngineMsg::Exited { code: None, stderr_tail: String::new() });
+    s.shell.toasts = toasts;
+}
+
+/// What the screens asked an engine that is gone is never answered, and the next one counts its answers from 1 again.
+fn forget_engine(s: &mut AppState, exited: &EngineMsg) {
+    reset_warm(s);
+    (s.shell.voices_req, s.shell.language_req) = (None, None);
+    screens_hear(s, exited);
 }
 
 #[cfg(test)]
@@ -662,6 +729,17 @@ pub(super) fn engine_says(s: &mut AppState, m: &EngineMsg) {
     }
     let refused = matches!(m, EngineMsg::Exited { .. }) && commercial_start_failed(s);
     on_engine(s, m);
+    if matches!(m, EngineMsg::Exited { .. }) {
+        forget_engine(s, m);
+    } else {
+        screens_hear(s, m);
+    }
+    if refused {
+        licence::engine_refused(s);
+    }
+}
+
+fn screens_hear(s: &mut AppState, m: &EngineMsg) {
     super::onboarding::on_engine(s, m);
     super::voices::on_engine(s, m);
     super::voiceimport::on_engine(s, m);
@@ -675,9 +753,6 @@ pub(super) fn engine_says(s: &mut AppState, m: &EngineMsg) {
     super::formats::on_engine(s, m);
     super::trash::on_engine(s, m);
     super::history::on_engine(s, m);
-    if refused {
-        licence::engine_refused(s);
-    }
 }
 
 /// The engine ended before it was ready, for no reason of its own that it gave.
@@ -777,7 +852,6 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
         }
         EngineMsg::Exited { code, stderr_tail } => {
             s.engine = None;
-            reset_warm(s);
             let refused = commercial_start_failed(s);
             let tail: Vec<&str> = stderr_tail.lines().rev().take(3).collect();
             eprintln!(
@@ -1782,9 +1856,10 @@ fn voice_menu(s: &AppState, p: Palette) -> El {
                     .truncate(),
             )
             .child(kind)
-            .child(el().w(16.0).children(on.then(|| icon_el(&icons::CHECK, 14.0, p.accent))));
+            .child(el().w(16.0).children(on.then(|| icon_el(&icons::CHECK, 14.0, p.accent))))
+            .help_when_descendant_truncated("voice-name", v.name.clone(), why.as_deref());
         list = list.child(match why {
-            Some(why) => item.role("button").label(v.name.clone()).aria_disabled(true).help(why),
+            Some(_) => item.role("button").label(v.name.clone()).aria_disabled(true),
             None => item.hover(p.glass_hover).on_press(move |s: &mut AppState| {
                 super::voices::select(s, &id);
                 s.shell.voice_menu_open = false;

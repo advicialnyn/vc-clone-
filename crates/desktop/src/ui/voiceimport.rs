@@ -392,6 +392,18 @@ pub fn scenes() -> &'static [super::Scene] {
     ]
 }
 
+pub(super) fn busy(s: &AppState) -> bool {
+    s.voiceimport.pending.is_some()
+}
+
+#[cfg(test)]
+pub(super) const ASKED: &[shell::Asked] = &[shell::Asked {
+    what: "a voice import",
+    ask: |s| s.voiceimport.pending = Some(7),
+    asks: |s| s.voiceimport.pending.is_some(),
+    waits: Some("modules.busy_import"),
+}];
+
 #[cfg(test)]
 mod tests {
     use super::*;

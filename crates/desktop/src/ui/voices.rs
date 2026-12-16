@@ -55,6 +55,10 @@ impl Default for VoicesState {
     }
 }
 
+pub(super) fn saving(s: &AppState) -> bool {
+    !s.voices.pending.is_empty()
+}
+
 /// Without an engine the user sees an error.
 fn send(s: &mut AppState, tag: Tag, method: &str, params: Value) -> bool {
     match shell::request(s, method, params) {
@@ -733,6 +737,14 @@ pub(crate) mod kit {
         if enabled { b.focusable(true).on_press(on_toggle) } else { b.disabled(true).opacity(0.5) }
     }
 }
+
+#[cfg(test)]
+pub(super) const ASKED: &[shell::Asked] = &[shell::Asked {
+    what: "a voice",
+    ask: |s| drop(s.voices.pending.insert(7, Tag::Rename)),
+    asks: |s| !s.voices.pending.is_empty(),
+    waits: Some("modules.busy_saving"),
+}];
 
 #[cfg(test)]
 mod tests {

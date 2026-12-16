@@ -73,6 +73,9 @@ pub struct Draft {
     /// The book its chapters are read into: one book, more chapters added to it as they are picked.
     #[serde(default)]
     pub book_id: Option<String>,
+    /// The native speaker of the book this one is a copy of; Auto picks the closest one for each voice.
+    #[serde(default)]
+    native_voice: protocol::NativeVoice,
 }
 
 fn draft_chapters(list: &[protocol::TextChapter]) -> Vec<DraftChapter> {
@@ -400,7 +403,8 @@ fn opened(s: &mut AppState, file: TextImport, purpose: Purpose) {
     let mut file = file;
     let auto = file.parts.take().filter(|p| !p.chapters.is_empty()).map(|p| (p.how, draft_chapters(&p.chapters)));
     file.chapters.clear(); // the texts live in the draft chapters (edited there)
-    s.book.draft = Some(Draft { file, chapters, auto, before_split: None, book_id: None });
+    s.book.draft =
+        Some(Draft { file, chapters, auto, before_split: None, book_id: None, native_voice: Default::default() });
     // Another book: its speakers and voices are its own.
     s.book.cast = Cast::default();
     s.book.renaming = None;
@@ -831,6 +835,21 @@ fn cast_running(s: &AppState) -> bool {
 }
 
 /// Book's speaker search has the GPU: the speech models are paused until it ends.
+/// A file or a book's texts are on their way into the workspace.
+pub(super) fn opening(s: &AppState) -> bool {
+    s.book.importing.is_some() || s.book.text_req.is_some()
+}
+
+pub(super) fn making_voice(s: &AppState) -> bool {
+    s.book.cast.design.is_some()
+}
+
+/// The engine is changing a book, or keeping a role's take as a voice.
+pub(super) fn saving(s: &AppState) -> bool {
+    let (b, c) = (&s.book, &s.book.cast);
+    b.add_req.is_some() || b.reread_req.is_some() || !c.imports.is_empty() || !c.adopting.is_empty()
+}
+
 pub fn finding_speakers(s: &AppState) -> bool {
     cast_running(s)
 }
@@ -1117,7 +1136,7 @@ fn start(s: &mut AppState) {
         voice_match: s.speak.voice_match,
         quality: s.speak.quality,
         speed: s.speak.speed,
-        accent: super::speak::accent_param(s, &lang).map(|_| protocol::NativeVoice::Auto),
+        accent: super::speak::accent_param(s, &lang).map(|_| d.native_voice),
         output_format: &out,
         m4b: s.book.m4b,
         read_titles: s.book.read_titles,
@@ -1725,7 +1744,13 @@ fn open_from_book(s: &mut AppState, book: &Value, path: PathBuf, how: FromBook) 
     };
     stash_current(s);
     let book_id = (how == FromBook::Reopen).then(|| b.id.clone());
-    s.book.draft = Some(Draft { file, chapters, auto: None, before_split: None, book_id });
+    let native_voice = match how {
+        FromBook::Copy => {
+            protocol::NativeVoice::from_str(book["settings"]["native_voice"].as_str().unwrap_or_default())
+        }
+        FromBook::Reopen => Default::default(),
+    };
+    s.book.draft = Some(Draft { file, chapters, auto: None, before_split: None, book_id, native_voice });
     s.book.book_keys.clear();
     s.book.renaming = None;
     s.book.shown = true;
@@ -1880,18 +1905,21 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
             s.book.first_list = true;
         }
         EngineMsg::Exited { .. } => {
-            s.book.listed = false;
-            s.book.stopping = None;
-            s.book.start_req = None;
-            s.book.resume_req = None;
-            s.book.text_req = None;
-            let c = &mut s.book.cast;
+            let b = &mut s.book;
+            b.listed = false;
+            b.stopping = None;
+            (b.start_req, b.resume_req, b.add_req, b.reread_req) = (None, None, None, None);
+            (b.importing, b.text_req) = (None, None);
+            (b.list_req, b.get_req, b.link_req, b.play_req) = (None, None, None, None);
+            let c = &mut b.cast;
             if c.req.take().is_some() | c.job.take().is_some() {
                 c.error = Some(t("book.engine_stopped"));
             }
             c.cancelling = false;
             c.design = None;
+            c.status_req = None;
             c.imports.clear();
+            c.adopting.clear();
             if let Some(p) = s.book.project.as_mut().filter(|p| p.status == "running") {
                 p.status = "paused".into();
                 p.interrupted = true;
@@ -3971,7 +3999,14 @@ pub fn scene_imported(s: &mut AppState) {
             key: OnceLock::new(),
         })
         .collect();
-    s.book.draft = Some(Draft { file: scene_file(), chapters, auto: None, before_split: None, book_id: None });
+    s.book.draft = Some(Draft {
+        file: scene_file(),
+        chapters,
+        auto: None,
+        before_split: None,
+        book_id: None,
+        native_voice: Default::default(),
+    });
     s.book.recent = vec![BookSummary {
         id: "kobzar-20261101-090000".into(),
         title: "Кобзар".into(),
@@ -4015,6 +4050,7 @@ pub fn scene_autosplit_offer(s: &mut AppState) {
         auto: Some(("length".into(), parts)),
         before_split: None,
         book_id: None,
+        native_voice: Default::default(),
     });
 }
 
@@ -4168,6 +4204,95 @@ pub fn scenes() -> &'static [super::Scene] {
 }
 
 #[cfg(test)]
+pub(super) const ASKED: &[shell::Asked] = &[
+    shell::Asked {
+        what: "a file",
+        ask: |s| s.book.importing = Some((7, Purpose::Book)),
+        asks: |s| s.book.importing.is_some(),
+        waits: Some("modules.busy_opening"),
+    },
+    shell::Asked {
+        what: "a book's texts",
+        ask: |s| s.book.text_req = Some((7, PathBuf::new(), FromBook::Copy)),
+        asks: |s| s.book.text_req.is_some(),
+        waits: Some("modules.busy_opening"),
+    },
+    shell::Asked {
+        what: "a new book",
+        ask: |s| s.book.start_req = Some(7),
+        asks: |s| s.book.start_req.is_some(),
+        waits: Some("modules.busy_book"),
+    },
+    shell::Asked {
+        what: "a paused book",
+        ask: |s| s.book.resume_req = Some(7),
+        asks: |s| s.book.resume_req.is_some(),
+        waits: Some("modules.busy_book"),
+    },
+    shell::Asked {
+        what: "chapters read again",
+        ask: |s| s.book.reread_req = Some(7),
+        asks: |s| s.book.reread_req.is_some(),
+        waits: Some("modules.busy_saving"),
+    },
+    shell::Asked {
+        what: "more chapters",
+        ask: |s| s.book.add_req = Some(7),
+        asks: |s| s.book.add_req.is_some(),
+        waits: Some("modules.busy_saving"),
+    },
+    shell::Asked {
+        what: "the speakers",
+        ask: |s| s.book.cast.req = Some(7),
+        asks: |s| s.book.cast.req.is_some(),
+        waits: Some("modules.busy_finding"),
+    },
+    shell::Asked {
+        what: "a role's take",
+        ask: |s| s.book.cast.design = Some((7, Role::Men)),
+        asks: |s| s.book.cast.design.is_some(),
+        waits: Some("modules.busy_speech"),
+    },
+    shell::Asked {
+        what: "a role's voice",
+        ask: |s| s.book.cast.imports.push((7, Role::Men)),
+        asks: |s| !s.book.cast.imports.is_empty(),
+        waits: Some("modules.busy_saving"),
+    },
+    shell::Asked {
+        what: "a take added to the voices",
+        ask: |s| s.book.cast.adopting.push((7, Role::Men)),
+        asks: |s| !s.book.cast.adopting.is_empty(),
+        waits: Some("modules.busy_saving"),
+    },
+    shell::Asked {
+        what: "the searched chapters",
+        ask: |s| s.book.cast.status_req = Some(7),
+        asks: |s| s.book.cast.status_req.is_some(),
+        waits: None,
+    },
+    shell::Asked { what: "a book", ask: |s| s.book.get_req = Some(7), asks: |s| s.book.get_req.is_some(), waits: None },
+    shell::Asked {
+        what: "the books",
+        ask: |s| s.book.list_req = Some(7),
+        asks: |s| s.book.list_req.is_some(),
+        waits: None,
+    },
+    shell::Asked {
+        what: "a chapter to play",
+        ask: |s| s.book.play_req = Some((7, 0)),
+        asks: |s| s.book.play_req.is_some(),
+        waits: None,
+    },
+    shell::Asked {
+        what: "the draft's book",
+        ask: |s| s.book.link_req = Some(7),
+        asks: |s| s.book.link_req.is_some(),
+        waits: None,
+    },
+];
+
+#[cfg(test)]
 mod draft_tests {
     use super::*;
 
@@ -4239,6 +4364,7 @@ mod draft_tests {
             auto: Some(("length".into(), vec![one("1", "a")])),
             before_split: Some(vec![one("Тіні", "Іван був дев'ятнадцятою")]),
             book_id: None,
+            native_voice: Default::default(),
         }
     }
 
@@ -4325,6 +4451,43 @@ mod commercial_tests {
         assert_eq!(start_blocker(&s), Some(t("licence.choose_voice")));
         assert!(s.book.recent.iter().any(|b| b.id == id), "the Personal book stays");
         assert!(same_file_book(&s).is_none(), "the copy is a book of its own");
+    }
+
+    #[test]
+    fn a_commercial_copy_is_read_with_the_same_accent() {
+        for (accent, native) in [("native-us", true), ("own", false)] {
+            let mut s = scene("licence-greyed-books");
+            let mut book = personal_book(&s);
+            (book["language"], book["voices"]) = (json!("en"), Value::Null);
+            book["voice_id"] = json!(s.shell.active_voice);
+            let was = &mut book["settings"];
+            (was["language"], was["accent"], was["native_voice"]) = (json!("en"), json!(accent), json!("male"));
+            for v in &mut s.shell.voices {
+                (v.trained, v.language, v.reference_language) = (true, "uk".into(), Some("uk".into()));
+                v.references.clear();
+            }
+            s.shell.zero_shot_vc = true;
+            s.speak.native_accent = !native;
+            commercial_copy(&mut s);
+            answer(&mut s, book);
+            assert_eq!(s.speak.native_accent, native, "{accent}");
+            start(&mut s);
+            let (method, sent) = asked(&s).pop().unwrap();
+            assert_eq!(method, "book.start", "{:?}", start_blocker(&s));
+            let wanted = if native { json!(["native-us", "male"]) } else { json!([null, null]) };
+            assert_eq!(json!([sent["accent"], sent["native_voice"]]), wanted, "{accent}");
+        }
+    }
+
+    #[test]
+    fn a_ukrainian_copy_leaves_the_accent_of_english_alone() {
+        let mut s = scene("licence-greyed-books");
+        let mut book = personal_book(&s);
+        (book["settings"]["language"], book["settings"]["accent"]) = (json!("uk"), json!("own"));
+        s.speak.native_accent = true;
+        commercial_copy(&mut s);
+        answer(&mut s, book);
+        assert!(s.speak.native_accent);
     }
 
     #[test]
@@ -4837,8 +5000,14 @@ mod cast_tests {
         let mut uk = scene_file();
         uk.path = std::env::temp_dir().join("mimvox-test-uk.epub");
         uk.language = "uk".into();
-        s.book.draft =
-            Some(Draft { file: uk.clone(), chapters: vec![], auto: None, before_split: None, book_id: None });
+        s.book.draft = Some(Draft {
+            file: uk.clone(),
+            chapters: vec![],
+            auto: None,
+            before_split: None,
+            book_id: None,
+            native_voice: Default::default(),
+        });
         s.shell.languages = ["en", "uk", "de"]
             .iter()
             .map(|c| crate::engine::protocol::SpeechLanguage {

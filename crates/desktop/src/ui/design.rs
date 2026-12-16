@@ -398,6 +398,10 @@ pub fn generating(s: &AppState) -> bool {
     s.design.pending.is_some()
 }
 
+pub(super) fn saving(s: &AppState) -> bool {
+    s.design.saving.is_some() || s.design.deleting.is_some()
+}
+
 /// Another tab holds the engine's one generation slot.
 fn other_job(s: &AppState) -> Option<String> {
     if s.speak.is_generating() {
@@ -568,7 +572,7 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
             list_takes(s);
         }
         EngineMsg::Exited { .. } => {
-            s.design.listing = None;
+            (s.design.listing, s.design.deleting) = (None, None);
             s.design.voxcpm_loaded = false;
             if busy(s) {
                 s.design.pending = None;
@@ -1259,6 +1263,34 @@ pub fn scenes() -> &'static [super::Scene] {
         ("design-not-installed", scene_not_installed),
     ]
 }
+
+#[cfg(test)]
+pub(super) const ASKED: &[shell::Asked] = &[
+    shell::Asked {
+        what: "a take",
+        ask: |s| s.design.pending = Some(7),
+        asks: |s| s.design.pending.is_some(),
+        waits: Some("modules.busy_speech"),
+    },
+    shell::Asked {
+        what: "a take saved as a voice",
+        ask: |s| s.design.saving = Some(7),
+        asks: |s| s.design.saving.is_some(),
+        waits: Some("modules.busy_saving"),
+    },
+    shell::Asked {
+        what: "a take deleted",
+        ask: |s| s.design.deleting = Some(7),
+        asks: |s| s.design.deleting.is_some(),
+        waits: Some("modules.busy_saving"),
+    },
+    shell::Asked {
+        what: "the takes",
+        ask: |s| s.design.listing = Some(7),
+        asks: |s| s.design.listing.is_some(),
+        waits: None,
+    },
+];
 
 #[cfg(test)]
 mod tests {

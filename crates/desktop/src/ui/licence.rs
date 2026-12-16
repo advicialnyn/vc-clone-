@@ -2192,6 +2192,26 @@ mod tests {
     }
 
     #[test]
+    fn a_name_cut_short_by_the_badge_is_whole_in_the_tooltip() {
+        let mut s = AppState::default();
+        scene_greyed_voices(&mut s);
+        for v in &mut s.shell.voices {
+            v.name += " from the recordings of the second summer by the sea";
+        }
+        let (_, book) = shell::voices_for_choice(&s);
+        let names: Vec<_> =
+            book.iter().map(|v| (format!("voice-{}", v.id), v.name.clone(), v.not_commercial)).collect();
+        let rt = window(s, 1320.0);
+        let all = rt.elements();
+        assert!(names.iter().any(|(.., greyed)| *greyed) && names.iter().any(|(.., greyed)| !greyed));
+        for (key, name, greyed) in names {
+            let row = all.iter().find(|e| e.key.as_deref() == Some(&key)).expect(&key);
+            let help = format!("{:?}", row.help);
+            assert!(help.contains(&name) && help.contains(&t("licence.why_voice")) == greyed, "{key}: {help}");
+        }
+    }
+
+    #[test]
     fn a_long_voice_menu_scrolls_and_lists_the_greyed_last() {
         let mut s = AppState::default();
         scene_greyed_voices(&mut s);
@@ -2284,6 +2304,117 @@ mod tests {
         s.book.start_req = None;
         choose(&mut s, true);
         assert_eq!(starts(&mut s), [ON]);
+    }
+
+    #[test]
+    fn every_kind_of_work_holds_the_mode() {
+        let mut wrong = Vec::new();
+        for asked in shell::all_asked() {
+            let mut s = commercial();
+            (asked.ask)(&mut s);
+            assert!((asked.asks)(&s), "{}", asked.what);
+            let (said, wanted) = (waits(&s), asked.waits.map(t));
+            if said != wanted {
+                wrong.push(format!("{}: {said:?}, not {wanted:?}", asked.what));
+            }
+        }
+        assert!(wrong.is_empty(), "{wrong:#?}");
+    }
+
+    #[test]
+    fn the_mode_waits_for_an_export_and_a_voice_import() {
+        for what in ["an export", "a video", "a voice import"] {
+            for unasked in [false, true] {
+                let asked = shell::all_asked().find(|a| a.what == what).expect(what);
+                let mut s = running();
+                if unasked {
+                    s.licence.commercial = true;
+                    s.shell.engine_mode = Some(ON);
+                }
+                let before = mode(&s);
+                (asked.ask)(&mut s);
+                if unasked {
+                    answered(&mut s, ID, false, Outcome::Moved);
+                } else {
+                    choose(&mut s, true);
+                }
+                assert!(!settle(&mut s));
+                assert_eq!((mode(&s), starts(&mut s)), (before, vec![]), "{what}, unasked {unasked}");
+                let refused = Err(crate::engine::protocol::EngineError::new("internal", "no"));
+                shell::engine_says(&mut s, &EngineMsg::Response { id: 7, result: refused });
+                assert!(!(asked.asks)(&s), "{what}");
+                if !unasked {
+                    choose(&mut s, true);
+                }
+                assert_eq!(settle(&mut s), unasked);
+                let after = if unasked { Mode::Personal } else { ON };
+                assert_eq!((mode(&s), starts(&mut s)), (after, vec![after]), "{what}, unasked {unasked}");
+            }
+        }
+    }
+
+    #[test]
+    fn the_mode_waits_for_a_program_that_uses_the_api() {
+        use crate::engine::{EngineClient, EngineConfig};
+        let python = std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default())
+            .flat_map(|dir| ["python3", "python", "python.exe"].map(|name| dir.join(name)))
+            .find(|p| {
+                p.is_file() && std::process::Command::new(p).arg("--version").output().is_ok_and(|o| o.status.success())
+            })
+            .expect("python3 on PATH");
+        let disk = Disk::new("api");
+        let runtime = disk.dir.join("runtime.toml");
+        let python = python.display().to_string().replace('\\', "/");
+        std::fs::write(&runtime, format!("[python]\nengine = \"{python}\"\n")).unwrap();
+        let data = disk.dir.join("data");
+        std::fs::create_dir_all(&data).unwrap();
+        let cfg = EngineConfig {
+            runtime_toml: FullPath::full(runtime).unwrap(),
+            engine_src: FullPath::full(Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/fake_engine_src")).unwrap(),
+            data_dir: FullPath::full(data).unwrap(),
+        };
+        let mut s = commercial();
+        s.shell.engine_mode = Some(ON);
+        let hub = s.api.hub.clone();
+        let client = EngineClient::spawn(&cfg, hub.sink()).unwrap();
+        hub.attach(client);
+        let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+        let mut events = hub.subscribe();
+        let text = serde_json::json!({ "text": "One.", "voice_id": "fake-voice" });
+        rt.block_on(hub.call("tts.generate", text)).unwrap();
+
+        answered(&mut s, ID, false, Outcome::Moved);
+        assert!(!settle(&mut s));
+        assert_eq!((waits(&s), starts(&mut s)), (Some(t("modules.busy_api")), vec![]));
+        rt.block_on(async { while events.recv().await.unwrap().event != "tts.done" {} });
+        assert!(settle(&mut s));
+        assert_eq!((mode(&s), starts(&mut s)), (Mode::Personal, vec![Mode::Personal]));
+        assert!(s.api.hub.take_engine().is_none(), "the old engine is let go");
+    }
+
+    #[test]
+    fn nothing_waits_for_an_engine_that_is_gone() {
+        let ends: [(&str, fn(&mut AppState), bool); 3] = [
+            ("a restart", shell::restart_engine, false),
+            ("a stop", shell::stop_engine, false),
+            ("a crash", |s| shell::engine_says(s, &exited()), true),
+        ];
+        let mut wrong = Vec::new();
+        for (end, stop, told) in ends {
+            for asked in shell::all_asked() {
+                let mut s = running();
+                (asked.ask)(&mut s);
+                stop(&mut s);
+                if (asked.asks)(&s) {
+                    wrong.push(format!("{} waits after {end}", asked.what));
+                }
+                let said: Vec<_> = s.shell.toasts.iter().map(|shown| shown.text.clone()).collect();
+                if told != said.contains(&t("engine.stopped_title")) || (!told && !said.is_empty()) {
+                    wrong.push(format!("{} after {end}: {said:?}", asked.what));
+                }
+            }
+        }
+        assert!(wrong.is_empty(), "{wrong:#?}");
     }
 
     #[test]

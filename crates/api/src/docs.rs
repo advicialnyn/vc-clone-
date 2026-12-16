@@ -1,3 +1,4 @@
+use std::collections::HashSet;
 use std::io::Read;
 use std::sync::LazyLock;
 
@@ -5,7 +6,7 @@ use axum::http::{HeaderMap, HeaderValue, header};
 use axum::response::{IntoResponse, Response};
 use serde_json::{Map, Value, json};
 
-const TABLE: &str = include_str!("../openapi/methods.json");
+pub(crate) const TABLE: &str = include_str!("../openapi/methods.json");
 const SCALAR_GZ: &[u8] = include_bytes!("../vendor/scalar/standalone.js.gz");
 /// The approved API icons: (path, PNG).
 pub const ICONS: &[(&str, &[u8])] = &[
@@ -73,6 +74,11 @@ const INIT: &str = r#"Scalar.createApiReference('#app', {
 "#;
 
 static SPEC_JSON: LazyLock<String> = LazyLock::new(|| spec().to_string());
+static JOB_METHODS: LazyLock<HashSet<String>> = LazyLock::new(|| {
+    let table: Value = serde_json::from_str(TABLE).expect("openapi/methods.json is valid JSON");
+    let methods = table["methods"].as_array().into_iter().flatten().filter(|m| m["job"] == true);
+    methods.filter_map(|m| m["name"].as_str().map(str::to_owned)).collect()
+});
 static SCALAR_JS: LazyLock<Vec<u8>> = LazyLock::new(|| {
     let mut out = Vec::new();
     flate2::read::GzDecoder::new(SCALAR_GZ).read_to_end(&mut out).expect("the bundled Scalar is valid gzip");
@@ -179,6 +185,11 @@ fn response_ref(name: &str) -> Value {
 
 fn error_responses(names: &[(&str, &str)]) -> Map<String, Value> {
     names.iter().map(|(status, name)| (status.to_string(), response_ref(name))).collect()
+}
+
+/// The answer of `method` names a job, which goes on after it.
+pub(crate) fn starts_job(method: &str) -> bool {
+    JOB_METHODS.contains(method)
 }
 
 /// The OpenAPI 3.1 description of the API: the engine methods and events come from `openapi/methods.json`.

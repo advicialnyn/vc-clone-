@@ -1,5 +1,5 @@
 use std::collections::{HashMap, HashSet};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 
 use mimvox_engine_client::protocol::EngineError;
 use mimvox_engine_client::{EngineClient, EngineMsg, EngineSink};
@@ -31,10 +31,70 @@ pub struct EngineExit {
 
 pub type Reply = Result<Value, EngineError>;
 
+struct Slot {
+    /// `None` once the caller is gone, for a call whose answer names a job.
+    tx: Option<oneshot::Sender<Reply>>,
+    starts_job: bool,
+}
+
 #[derive(Default)]
 struct Pending {
-    slots: HashMap<(u64, u64), oneshot::Sender<Reply>>,
+    slots: HashMap<(u64, u64), Slot>,
+    /// Jobs the calls started, and those that ended while the answer that names them was still on its way.
+    jobs: HashSet<(u64, String)>,
+    ended: HashSet<(u64, String)>,
     exited: HashSet<u64>,
+}
+
+impl Pending {
+    fn working(&self, client: u64) -> bool {
+        self.slots.keys().any(|key| key.0 == client) || self.jobs.iter().any(|job| job.0 == client)
+    }
+
+    fn starting(&self) -> bool {
+        self.slots.values().any(|slot| slot.starts_job)
+    }
+
+    fn answer(&mut self, key: (u64, u64), result: &Reply) -> Option<oneshot::Sender<Reply>> {
+        let slot = self.slots.remove(&key)?;
+        if slot.starts_job
+            && let Some(job) = result.as_ref().ok().and_then(|v| v["job"].as_str())
+        {
+            let job = (key.0, job.to_owned());
+            if !self.ended.remove(&job) {
+                self.jobs.insert(job);
+            }
+        }
+        if !self.starting() {
+            self.ended.clear();
+        }
+        slot.tx
+    }
+
+    fn job_ended(&mut self, client: u64, job: &str) {
+        let job = (client, job.to_owned());
+        if !self.jobs.remove(&job) && self.starting() {
+            self.ended.insert(job);
+        }
+    }
+
+    /// True when the call counts no more; the job it starts does, whoever asked for it.
+    fn abandon(&mut self, key: (u64, u64)) -> bool {
+        match self.slots.get_mut(&key) {
+            Some(slot) if slot.starts_job => {
+                slot.tx = None;
+                false
+            }
+            Some(_) => self.slots.remove(&key).is_some(),
+            None => false,
+        }
+    }
+}
+
+/// The last event of a job.
+fn ends_job(event: &str) -> bool {
+    event == "redub.transcript"
+        || [".done", "_done", ".error", "_error", ".paused"].iter().any(|end| event.ends_with(end))
 }
 
 struct Inner {
@@ -42,6 +102,7 @@ struct Inner {
     pending: Mutex<Pending>,
     events: broadcast::Sender<Arc<EngineEvent>>,
     exits: mpsc::UnboundedSender<EngineExit>,
+    freed: OnceLock<Box<dyn Fn() + Send + Sync>>,
 }
 
 /// Async front of an [`EngineClient`]: requests answered by id, every event broadcast, exits reported. Survives engine
@@ -62,7 +123,8 @@ impl Hub {
     pub fn new() -> (Self, mpsc::UnboundedReceiver<EngineExit>) {
         let (events, _) = broadcast::channel(EVENT_CAPACITY);
         let (exits, exits_rx) = mpsc::unbounded_channel();
-        let inner = Inner { engine: Mutex::new(None), pending: Mutex::default(), events, exits };
+        let inner =
+            Inner { engine: Mutex::new(None), pending: Mutex::default(), events, exits, freed: OnceLock::new() };
         (Self(Arc::new(inner)), exits_rx)
     }
 
@@ -100,6 +162,17 @@ impl Hub {
         lock(&self.0.engine).take()
     }
 
+    /// A call of [`Hub::call`] is open, or a job one started runs.
+    pub fn working(&self) -> bool {
+        let client = lock(&self.0.engine).as_ref().map(|e| e.id());
+        client.is_some_and(|client| lock(&self.0.pending).working(client))
+    }
+
+    /// `then` runs when the hub's work ends without a message of the engine: the last caller went away. Set once.
+    pub fn on_freed(&self, then: impl Fn() + Send + Sync + 'static) {
+        let _ = self.0.freed.set(Box::new(then));
+    }
+
     pub fn subscribe(&self) -> broadcast::Receiver<Arc<EngineEvent>> {
         self.0.events.subscribe()
     }
@@ -118,7 +191,7 @@ impl Hub {
                 return Err(exited_error());
             }
             let (tx, rx) = oneshot::channel();
-            p.slots.insert(key, tx);
+            p.slots.insert(key, Slot { tx: Some(tx), starts_job: crate::docs::starts_job(method) });
             rx
         };
         let _abandon = Abandon { hub: self, key };
@@ -140,9 +213,14 @@ impl Hub {
     fn observe(&self, client: u64, msg: &EngineMsg) {
         match msg {
             EngineMsg::Ready(hello) => self.emit("ready", None, &hello.raw),
-            EngineMsg::Event(ev) => self.emit(&ev.event, ev.job.as_ref(), &ev.data),
+            EngineMsg::Event(ev) => {
+                if let Some(job) = ev.job.as_deref().filter(|_| ends_job(&ev.event)) {
+                    lock(&self.0.pending).job_ended(client, job);
+                }
+                self.emit(&ev.event, ev.job.as_ref(), &ev.data);
+            }
             EngineMsg::Response { id, result } => {
-                let waiting = lock(&self.0.pending).slots.remove(&(client, *id));
+                let waiting = lock(&self.0.pending).answer((client, *id), result);
                 if let Some(tx) = waiting {
                     let _ = tx.send(result.clone());
                 }
@@ -153,7 +231,7 @@ impl Hub {
                     p.exited.insert(client);
                     let keys: Vec<_> = p.slots.keys().filter(|k| k.0 == client).copied().collect();
                     for key in keys {
-                        if let Some(tx) = p.slots.remove(&key) {
+                        if let Some(tx) = p.slots.remove(&key).and_then(|slot| slot.tx) {
                             let _ = tx.send(Err(exited_error()));
                         }
                     }
@@ -170,7 +248,7 @@ impl Hub {
     }
 }
 
-/// Forgets the slot of a call whose future was dropped, so its late answer is discarded.
+/// Forgets a call whose future was dropped, so its late answer is discarded.
 struct Abandon<'a> {
     hub: &'a Hub,
     key: (u64, u64),
@@ -178,7 +256,13 @@ struct Abandon<'a> {
 
 impl Drop for Abandon<'_> {
     fn drop(&mut self) {
-        lock(&self.hub.0.pending).slots.remove(&self.key);
+        let gone = lock(&self.hub.0.pending).abandon(self.key);
+        if gone
+            && !self.hub.working()
+            && let Some(then) = self.hub.0.freed.get()
+        {
+            then();
+        }
     }
 }
 
@@ -193,5 +277,33 @@ mod tests {
         assert_eq!(err.code, "too_large");
         let err = hub.call("hello", json!({})).await.unwrap_err();
         assert_eq!(err.code, "not_ready");
+    }
+
+    #[test]
+    fn a_job_that_ended_before_its_answer_is_not_waited_for() {
+        let mut p = Pending::default();
+        p.slots.insert((1, 1), Slot { tx: None, starts_job: true });
+        p.job_ended(1, "job-1");
+        p.answer((1, 1), &Ok(json!({ "job": "job-1" })));
+        assert!(!p.working(1) && p.ended.is_empty());
+        p.job_ended(1, "job-2");
+        assert!(p.ended.is_empty(), "the app's own job");
+        p.slots.insert((1, 2), Slot { tx: None, starts_job: true });
+        p.answer((1, 2), &Ok(json!({ "job": "job-3" })));
+        assert!(p.working(1) && !p.working(2), "the next engine does not know it");
+    }
+
+    #[test]
+    fn every_job_has_an_event_that_ends_it() {
+        let on_the_way = ["tts.chunk", "book.chapter", "voice.warm"];
+        let table: Value = serde_json::from_str(crate::docs::TABLE).unwrap();
+        for event in table["events"].as_array().unwrap().iter().filter(|e| e["job"] == true) {
+            let name = event["name"].as_str().unwrap();
+            assert_eq!(ends_job(name), !on_the_way.contains(&name) && !name.ends_with("progress"), "{name}");
+        }
+        for method in table["methods"].as_array().unwrap().iter().filter(|m| m["job"] == true) {
+            let ends = method["events"].as_array().unwrap().iter().filter_map(Value::as_str).any(ends_job);
+            assert!(ends && crate::docs::starts_job(method["name"].as_str().unwrap()), "{}", method["name"]);
+        }
     }
 }

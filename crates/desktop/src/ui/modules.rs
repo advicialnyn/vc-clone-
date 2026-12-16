@@ -47,7 +47,7 @@ pub(super) fn busy_job(s: &AppState) -> Option<String> {
         Some(t("modules.busy_setup"))
     } else if s.book.running() {
         Some(t("modules.busy_book"))
-    } else if s.speak.is_generating() || super::design::generating(s) {
+    } else if s.speak.is_generating() || super::design::generating(s) || super::book::making_voice(s) {
         Some(t("modules.busy_speech"))
     } else if super::train::is_training(s) {
         Some(t("modules.busy_training"))
@@ -55,13 +55,38 @@ pub(super) fn busy_job(s: &AppState) -> Option<String> {
         Some(t("modules.busy_redub"))
     } else if super::book::finding_speakers(s) {
         Some(t("modules.busy_finding"))
+    } else if s.formats.exporting() {
+        Some(t("modules.busy_export"))
+    } else if super::voiceimport::busy(s) {
+        Some(t("modules.busy_import"))
+    } else if s.voices.refclip.media.busy() {
+        Some(t("modules.busy_clip"))
+    } else if s.record.busy() {
+        Some(t("modules.busy_record"))
+    } else if super::book::opening(s) {
+        Some(t("modules.busy_opening"))
+    } else if s.modules.toggle_req.is_some() {
+        Some(t("modules.busy_part"))
+    } else if saving(s) {
+        Some(t("modules.busy_saving"))
+    } else if s.api.hub.working() {
+        Some(t("modules.busy_api"))
     } else {
         None
     }
 }
 
+fn saving(s: &AppState) -> bool {
+    super::design::saving(s)
+        || super::voices::saving(s)
+        || super::refclip::saving(s)
+        || super::train::saving(s)
+        || super::book::saving(s)
+        || super::trash::busy(s)
+}
+
 fn set_on(s: &mut AppState, id: &'static str, on: bool) {
-    if busy_reason(s).is_some() || s.modules.toggle_req.is_some() {
+    if busy_reason(s).is_some() {
         return;
     }
     if let Some(r) = shell::request(s, "components.set", json!({ "id": id, "on": on })) {
@@ -78,6 +103,9 @@ fn remove(s: &mut AppState, id: &'static str) {
 }
 
 pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
+    if matches!(msg, EngineMsg::Exited { .. }) {
+        s.modules.toggle_req = None;
+    }
     let EngineMsg::Response { id, result } = msg else { return };
     let Some((_, name, on)) = s.modules.toggle_req.filter(|(r, _, _)| r == id) else { return };
     s.modules.toggle_req = None;
@@ -157,7 +185,7 @@ fn offered(s: &AppState, id: &str) -> bool {
 fn module_row(s: &AppState, p: Palette, c: &'static Component) -> El {
     let id = c.id;
     let state = status(s, id);
-    let blocked = busy_reason(s).is_some() || s.modules.toggle_req.is_some();
+    let blocked = busy_reason(s).is_some();
     let why = licence::personal_only(s, Item::Module(id));
     let same_use = |m: &str| why.is_some() || licence::personal_only(s, Item::Module(m)).is_none();
     let last_model = SPEECH_MODELS.contains(&id)
@@ -281,6 +309,14 @@ pub fn demo_confirm_remove(s: &mut AppState, id: &'static str) {
 }
 
 #[cfg(test)]
+pub(super) const ASKED: &[shell::Asked] = &[shell::Asked {
+    what: "a part",
+    ask: |s| s.modules.toggle_req = Some((7, "zonos", true)),
+    asks: |s| s.modules.toggle_req.is_some(),
+    waits: Some("modules.busy_part"),
+}];
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use crate::ui::onboarding::DeviceInfo;
@@ -293,5 +329,26 @@ mod tests {
             assert_eq!(offered(&s, "better_noise_removal"), offered_there, "{backend}");
             assert!(offered(&s, "music_removal"));
         }
+    }
+
+    #[test]
+    fn a_module_switch_waits_like_a_mode_switch() {
+        let mut s = AppState::default();
+        s.shell.set_engine(EngineStatus::Ready { device: None, tts: None, rvc: None });
+        s.shell.asked = Some(Vec::new());
+        let asked = |s: &AppState| s.shell.asked.as_ref().unwrap().len();
+        for work in shell::all_asked().filter(|work| work.waits.is_some()) {
+            (work.ask)(&mut s);
+            set_on(&mut s, "zonos", true);
+            assert_eq!(asked(&s), 0, "{}", work.what);
+            shell::restart_engine(&mut s);
+            s.shell.set_engine(EngineStatus::Ready { device: None, tts: None, rvc: None });
+        }
+        set_on(&mut s, "zonos", true);
+        set_on(&mut s, "dots", true);
+        assert_eq!(asked(&s), 1, "one at a time");
+        on_engine(&mut s, &EngineMsg::Response { id: 1, result: Ok(json!({})) });
+        assert_eq!(s.shell.engine_starts.len(), shell::all_asked().filter(|work| work.waits.is_some()).count() + 1);
+        assert_eq!(s.shell.toasts.len(), 1, "the part is on");
     }
 }

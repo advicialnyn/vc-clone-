@@ -3838,6 +3838,14 @@ pub fn scenes() -> &'static [super::Scene] {
 }
 
 #[cfg(test)]
+pub(super) const ASKED: &[shell::Asked] = &[shell::Asked {
+    what: "an edit",
+    ask: |s| s.redub.job = Job::Transcribing(Run::new(7, 0.0)),
+    asks: |s| s.redub.busy(),
+    waits: Some("modules.busy_redub"),
+}];
+
+#[cfg(test)]
 mod tests {
     use super::*;
 

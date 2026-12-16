@@ -984,7 +984,8 @@ impl Quality {
 }
 
 /// Speaker for `accent: "native-us"` (needs a trained voice); `Auto` lets the engine pick by the voice's pitch.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
 pub enum NativeVoice {
     #[default]
     Auto,

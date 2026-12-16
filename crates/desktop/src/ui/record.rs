@@ -382,6 +382,10 @@ fn parse_summary(v: &Value) -> Summary {
 }
 
 impl RecordState {
+    pub(super) fn busy(&self) -> bool {
+        self.active.is_some() || !self.pending.is_empty()
+    }
+
     fn data_dir(&self) -> FullPath {
         self.data_dir.clone().unwrap_or_else(super::onboarding::data_dir)
     }
@@ -1570,6 +1574,22 @@ pub fn settle(s: &mut AppState) -> bool {
     }
     changed
 }
+
+#[cfg(test)]
+pub(super) const ASKED: &[shell::Asked] = &[
+    shell::Asked {
+        what: "a part",
+        ask: |s| drop(s.record.pending.insert(7, Pending::Clean { part: 0, resume: None })),
+        asks: |s| !s.record.pending.is_empty(),
+        waits: Some("modules.busy_record"),
+    },
+    shell::Asked {
+        what: "recordings from files",
+        ask: |s| drop(s.record.pending.insert(7, Pending::FilesCombine { voice_id: "a".into(), name: "A".into() })),
+        asks: |s| !s.record.pending.is_empty(),
+        waits: Some("modules.busy_record"),
+    },
+];
 
 #[cfg(test)]
 mod language_tests {

@@ -301,3 +301,19 @@ pub fn apply(s: &mut AppState, kind: Kind, page: OutputsPage, older: bool) {
 pub fn scene_page(s: &mut AppState, kind: Kind, entries: Vec<OutputEntry>, more: bool) {
     apply(s, kind, OutputsPage { results: entries, more }, false);
 }
+
+#[cfg(test)]
+pub(super) const ASKED: &[shell::Asked] = &[
+    shell::Asked {
+        what: "the results",
+        ask: |s| s.history.speak.req = Some((7, false)),
+        asks: |s| s.history.speak.req.is_some(),
+        waits: None,
+    },
+    shell::Asked {
+        what: "a result to play",
+        ask: |s| s.history.play.push((7, Kind::Speak, 1)),
+        asks: |s| !s.history.play.is_empty(),
+        waits: None,
+    },
+];

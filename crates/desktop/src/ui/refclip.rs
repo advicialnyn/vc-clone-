@@ -156,6 +156,12 @@ pub struct RefState {
     pub media: super::refmedia::MediaState,
 }
 
+/// A clip is being cut, checked, added or removed, or the pool it comes from emptied.
+pub(super) fn saving(s: &AppState) -> bool {
+    let r = &s.voices.refclip;
+    r.media.clearing() || r.pending.values().any(|kind| !matches!(kind, Kind::List(_) | Kind::Sample(_)))
+}
+
 impl RefState {
     pub fn mark_stale(&mut self) {
         self.stale = true;
@@ -1356,3 +1362,19 @@ pub fn scenes() -> &'static [super::Scene] {
         ("voices_reference_langs_picker", scene_langs_picker),
     ]
 }
+
+#[cfg(test)]
+pub(super) const ASKED: &[shell::Asked] = &[
+    shell::Asked {
+        what: "the clips",
+        ask: |s| drop(s.voices.refclip.pending.insert(7, Kind::List("a".into()))),
+        asks: |s| !s.voices.refclip.pending.is_empty(),
+        waits: None,
+    },
+    shell::Asked {
+        what: "a new clip",
+        ask: |s| drop(s.voices.refclip.pending.insert(7, Kind::Set(None))),
+        asks: |s| !s.voices.refclip.pending.is_empty(),
+        waits: Some("modules.busy_saving"),
+    },
+];

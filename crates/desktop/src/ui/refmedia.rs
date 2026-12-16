@@ -76,6 +76,9 @@ impl MediaState {
     pub fn busy(&self) -> bool {
         self.phase != Phase::Idle
     }
+    pub(super) fn clearing(&self) -> bool {
+        self.clear_req.is_some()
+    }
 }
 
 fn m(s: &mut AppState) -> &mut MediaState {
@@ -790,3 +793,25 @@ pub fn scenes() -> &'static [super::Scene] {
         ("voices-media-error", scene_error),
     ]
 }
+
+#[cfg(test)]
+pub(super) const ASKED: &[shell::Asked] = &[
+    shell::Asked {
+        what: "a clip from media",
+        ask: |s| (s.voices.refclip.media.phase, s.voices.refclip.media.req) = (Phase::Starting, Some(7)),
+        asks: |s| s.voices.refclip.media.busy() || s.voices.refclip.media.req.is_some(),
+        waits: Some("modules.busy_clip"),
+    },
+    shell::Asked {
+        what: "a running clip from media",
+        ask: |s| (s.voices.refclip.media.phase, s.voices.refclip.media.job) = (Phase::Running, Some("job-1".into())),
+        asks: |s| s.voices.refclip.media.busy() || s.voices.refclip.media.job.is_some(),
+        waits: Some("modules.busy_clip"),
+    },
+    shell::Asked {
+        what: "an empty pool",
+        ask: |s| s.voices.refclip.media.clear_req = Some(7),
+        asks: |s| s.voices.refclip.media.clear_req.is_some(),
+        waits: Some("modules.busy_saving"),
+    },
+];

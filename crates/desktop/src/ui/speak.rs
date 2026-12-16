@@ -482,7 +482,7 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
             s.speak.text_language = result.as_ref().ok().and_then(|v| v["language"].as_str()).map(str::to_owned);
             return;
         }
-        EngineMsg::Ready(_) => (s.speak.lang_asked, s.speak.lang_req) = (None, None),
+        EngineMsg::Ready(_) | EngineMsg::Exited { .. } => (s.speak.lang_asked, s.speak.lang_req) = (None, None),
         _ => {}
     }
     let Gen::Active(mut a) = s.speak.gen_.clone() else { return };
@@ -1405,6 +1405,11 @@ pub(super) fn take_settings(s: &mut AppState, was: &Value) {
     if model != "auto" || usable(s, &s.speak.model) {
         (s.speak.model, s.speak.model_dirty) = (model, true);
     }
+    // "own" is also what the engine keeps where the accent is no choice.
+    let native = was["accent"] == "native-us";
+    if native || accent_param(s, was["language"].as_str().unwrap_or_default()).is_some() {
+        (s.speak.native_accent, s.speak.accent_dirty) = (native, true);
+    }
 }
 
 fn pick_model(s: &mut AppState, id: &str) {
@@ -2215,6 +2220,22 @@ pub fn scene_engine_models_missing(s: &mut AppState) {
     s.speak.text = TextEdit::new("Hello there.");
     s.shell.set_engine(models_missing());
 }
+
+#[cfg(test)]
+pub(super) const ASKED: &[shell::Asked] = &[
+    shell::Asked {
+        what: "speech",
+        ask: |s| s.speak.gen_ = Gen::Active(Active::new(7, 0.0, "Hello.".into(), "a".into())),
+        asks: |s| s.speak.is_generating(),
+        waits: Some("modules.busy_speech"),
+    },
+    shell::Asked {
+        what: "the language of the text",
+        ask: |s| s.speak.lang_req = Some(7),
+        asks: |s| s.speak.lang_req.is_some(),
+        waits: None,
+    },
+];
 
 #[cfg(test)]
 mod text_tests {

@@ -109,8 +109,10 @@ pub struct ApiState {
 
 impl Default for ApiState {
     fn default() -> Self {
+        let hub = Hub::new().0;
+        hub.on_freed(|| super::events::post(|_| {}));
         ApiState {
-            hub: Hub::new().0,
+            hub,
             prefs: Prefs::default(),
             prefs_read: false,
             status: Status::Off,

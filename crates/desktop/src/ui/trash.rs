@@ -32,6 +32,10 @@ pub fn button(p: Palette, kind: Kind, id: u64) -> El {
     })
 }
 
+pub(super) fn busy(s: &AppState) -> bool {
+    !s.trash.pending.is_empty()
+}
+
 pub fn confirming(s: &AppState, kind: Kind, id: u64) -> bool {
     s.trash.confirm == Some((kind, id)) || deleting(s, kind, id)
 }
@@ -113,3 +117,11 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
 pub fn scene_confirm(s: &mut AppState, kind: Kind, id: u64) {
     s.trash.confirm = Some((kind, id));
 }
+
+#[cfg(test)]
+pub(super) const ASKED: &[shell::Asked] = &[shell::Asked {
+    what: "a result deleted",
+    ask: |s| s.trash.pending.push((7, Kind::Speak, 1)),
+    asks: |s| !s.trash.pending.is_empty(),
+    waits: Some("modules.busy_saving"),
+}];
