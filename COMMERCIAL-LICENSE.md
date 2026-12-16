@@ -25,7 +25,7 @@ This summary helps you find your way. The sections below are what counts.
 - **Mimvox** is the desktop app and the programs that come with it, as published at
   <https://github.com/tarpetos/mimvox>.
 - **We** and **us** are the seller: Taras Hevlich (tarpetos), a sole trader, IČO 30209382, Rostislavova 1362/24, Nusle,
-  140 00 Praha 4, Czech Republic, <mimvox@hevlich.com>.
+  140 00 Praha 4, Czech Republic, <mimvox@hevlich.com>, phone `[[PHONE]]`.
 - **You** are the person named in the licence file or, if it has no name in it, the buyer.
 - The **licence file** is the signed file you get by email after you pay. It holds your name, your **licence number**
   (such as MVX-0427193) and the date.
