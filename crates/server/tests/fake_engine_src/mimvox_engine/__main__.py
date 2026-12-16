@@ -27,6 +27,9 @@ def main() -> int:
     if runs_as == "silent":
         sys.stdin.read()
         return 0
+    if runs_as == "late":
+        sys.stdin.readline()
+        runs_as = f"MVX-{int(number):07}"
     commercial = runs_as != "personal"
     hello = {"version": "fake", "commercial": commercial, "licence": runs_as if commercial else None}
     send({"event": "ready", "job": None, "data": hello})

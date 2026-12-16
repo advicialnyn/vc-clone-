@@ -49,20 +49,27 @@ mimvox serve [the same arguments]
     new receipt, or when the licence file itself is missing or damaged, it does not start: exit code 1, with the reason
     and the two ways on, a command that brings the licence back or `licence use personal`. It never goes on in Personal
     mode by itself, and only a command changes the choice. (The app goes on in Personal mode and says so in a banner.)
+  - Personal is stored as no file. A stored choice that is damaged or cannot be read, for example because the command ran
+    as another user, is not Personal: the server does not start either.
   - Requests reach a Commercial engine only after its `ready` named this licence (`not_ready` 503 before). An engine that
     says another mode, or ends before its `ready` in Commercial mode, ends the server with exit code 1.
-- **Licence commands.** They change the files in `<data>/licence` (mode 0600 on Unix) and say so in plain English; exit
-  code 0, or 1 with the reason on stderr. A server or app that is running applies the change at its next start.
+- **Licence commands.** They change the files in `<data>/licence` (written with mode 0600 on Unix) and say so in plain
+  English; exit code 0, 1 with the reason on stderr, or 2 for a wrong command line. A server or app that is running
+  applies the change at its next start. Run them as the user the server runs as, with its `--data-dir` or `MIMVOX_DATA`:
+  the files belong to that user and the device id is in that user's settings folder. A command that the server advises
+  names the folder when one of the two was given.
   - `load` checks the file, then asks the licence server to make the licence active on this computer; what was stored
     stays until the server agrees. A licence works on one computer at a time, so the other one goes back to Personal
     mode: `load` asks first, and without a terminal it needs `--move`. It does not change the mode.
   - `status` prints the chosen mode on the first line, `personal` or `commercial`, then the state of the licence if there
-    is one, or why the server does not start in Commercial mode. It asks no server.
+    is one. For a Commercial mode without a valid receipt it says why, and that the server asks the licence server first
+    or, without a licence file, does not start. A choice that cannot be read is an error. It asks no server.
   - `use commercial` needs a loaded licence and asks the server; offline the stored receipt is enough. When another
     computer uses the licence it asks as `load` does, or takes `--move`. `use personal` keeps the licence.
   - `remove` deletes the licence and its receipt from this computer and chooses Personal mode.
-  - One program at a time asks the licence server (a lock beside the device id), so an older answer never replaces a newer
-    one. Another one waits up to 10 s, then counts as offline.
+  - One program at a time asks the licence server or runs `use` or `remove` (a lock beside the device id), so an older
+    answer never replaces a newer one and no licence comes back after `remove`. A question waits up to 10 s, then counts
+    as offline; `use` and `remove` wait up to 12 s, then fail.
   - A build without a licence key has no commercial mode: `status` prints `personal`, the other commands fail, and the
     server runs in Personal mode.
 - **Stopping it from another program.** Send what a terminal would, so the engine gets `shutdown` and `engine.lock`

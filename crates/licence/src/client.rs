@@ -9,6 +9,14 @@ pub const SERVER: &str = "https://hevlich.com/mimvox/licence";
 const TIMEOUT: Duration = Duration::from_secs(10);
 const MAX_BODY: u64 = 64 * 1024;
 
+const REQUEST_TIMED_OUT: &str = "the request timed out";
+const NOT_CONNECTED: &str = "could not connect to the server";
+const REQUEST_FAILED: &str = "the request failed";
+const REPLY_TIMED_OUT: &str = "the reply timed out";
+const REPLY_CUT: &str = "the reply could not be read";
+const NO_ANSWER: &str = "the server did not answer in time";
+const OFFLINE: [&str; 6] = [REQUEST_TIMED_OUT, NOT_CONNECTED, REQUEST_FAILED, REPLY_TIMED_OUT, REPLY_CUT, NO_ANSWER];
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Outcome {
     Active,
@@ -18,6 +26,13 @@ pub enum Outcome {
     /// An English technical reason for the log, never a licence, a name or a device id. With `take` the server may
     /// already have moved the licence to this computer; asking again is safe.
     Unreachable(String),
+}
+
+impl Outcome {
+    /// The connection failed, not the server or this computer.
+    pub fn offline(&self) -> bool {
+        matches!(self, Outcome::Unreachable(why) if OFFLINE.contains(&why.as_str()))
+    }
 }
 
 pub fn server() -> String {
@@ -59,14 +74,12 @@ pub fn take(store: &Store, keys: &[VerifyingKey], server: &str, text: &str) -> O
 
 /// The device id and the lock that keeps an older answer from replacing a newer one.
 fn begin(store: &Store, limit: Duration) -> Result<(String, std::fs::File), Outcome> {
-    let device = store.device().map_err(|_| unreachable("the device id is unavailable"))?;
-    let lock = store.lock_exchange(limit).map_err(|e| {
-        unreachable(if e.kind() == std::io::ErrorKind::TimedOut {
-            "another Mimvox program is asking the server"
-        } else {
-            "the settings folder cannot be used"
-        })
-    })?;
+    let failed = |e: std::io::Error, why| {
+        let busy = e.kind() == std::io::ErrorKind::TimedOut;
+        unreachable(if busy { "another Mimvox program is asking the server" } else { why })
+    };
+    let device = store.device_within(limit).map_err(|e| failed(e, "the device id is unavailable"))?;
+    let lock = store.lock(limit).map_err(|e| failed(e, "the settings folder cannot be used"))?;
     Ok((device, lock))
 }
 
@@ -100,11 +113,11 @@ fn endpoint(server: &str) -> Result<reqwest::Url, &'static str> {
 
 fn failure(error: &reqwest::Error) -> String {
     (if error.is_timeout() {
-        "the request timed out"
+        REQUEST_TIMED_OUT
     } else if error.is_connect() {
-        "could not connect to the server"
+        NOT_CONNECTED
     } else {
-        "the request failed"
+        REQUEST_FAILED
     })
     .to_owned()
 }
@@ -114,12 +127,12 @@ fn read_body(mut response: reqwest::blocking::Response, limit: u64, deadline: In
     let mut chunk = [0u8; 4096];
     loop {
         if Instant::now() >= deadline {
-            return Err("the reply timed out".to_owned());
+            return Err(REPLY_TIMED_OUT.to_owned());
         }
         match response.read(&mut chunk) {
             Ok(0) => break,
             Ok(n) => bytes.extend_from_slice(&chunk[..n]),
-            Err(_) => return Err("the reply could not be read".to_owned()),
+            Err(_) => return Err(REPLY_CUT.to_owned()),
         }
         if bytes.len() as u64 > limit {
             return Err("the reply is too large".to_owned());
@@ -196,7 +209,7 @@ where
         Ok(Ok(reply)) => reply,
         Ok(Err(reason)) => return Err(Outcome::Unreachable(reason)),
         Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
-            return Err(unreachable("the server did not answer in time"));
+            return Err(unreachable(NO_ANSWER));
         }
         Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => {
             return Err(unreachable("the exchange with the server failed"));
@@ -438,6 +451,29 @@ mod tests {
             assert_eq!(check.join().unwrap(), Outcome::Moved);
         });
         assert_eq!(store.mode(&keys), Mode::Commercial { number: 7 });
+    }
+
+    #[test]
+    fn only_a_failed_connection_is_offline() {
+        let (_dir, store, key) = fixture();
+        let keys = [key.verifying_key()];
+        let limit = Duration::from_millis(300);
+        let asked = |server: &str, ask: Box<dyn FnOnce() -> Result<(u16, String), String> + Send>| {
+            check_with(&store, &keys, server, false, limit, move |_, _| ask())
+        };
+        let local = "http://127.0.0.1:1";
+        let slow = || {
+            std::thread::sleep(Duration::from_millis(900));
+            Err(String::new())
+        };
+        assert!(asked(local, Box::new(slow)).offline());
+        assert!(check(&store, &keys, local, false).offline());
+        assert!(!asked(local, Box::new(|| Ok((500, String::new())))).offline());
+        assert!(!asked(local, Box::new(|| Ok((200, "<html>".into())))).offline());
+        assert!(!asked("ftp://x", Box::new(|| panic!("asked"))).offline());
+        assert!(!Outcome::Moved.offline());
+        let _held = store.lock(limit).unwrap();
+        assert!(!asked(local, Box::new(|| panic!("asked"))).offline());
     }
 
     #[test]

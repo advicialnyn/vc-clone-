@@ -37,8 +37,8 @@ pub fn start(cfg: &EngineConfig, hub: &Hub, mode: Mode) -> anyhow::Result<Starti
             _ => None,
         };
         if let (Some((tell, wait)), EngineMsg::Ready(hello)) = (first, &msg) {
-            let _ = tell.send(hello.commercial.then(|| hello.licence.clone().unwrap_or_default()));
-            if wait.recv().is_err() {
+            let runs_as = hello.commercial.then(|| hello.licence.clone().unwrap_or_default());
+            if tell.send(runs_as).is_err() || wait.recv().is_err() {
                 return;
             }
         }
@@ -62,7 +62,8 @@ pub fn start(cfg: &EngineConfig, hub: &Hub, mode: Mode) -> anyhow::Result<Starti
 impl Starting {
     /// False when the engine ended before its hello.
     pub async fn confirm(self, hub: &Hub, mode: Mode) -> anyhow::Result<bool> {
-        let Starting { let_in, held, licence } = self;
+        // Locals are dropped last to first: `let_in` before `held`, as in the struct.
+        let Starting { held, licence, let_in } = self;
         let Ok(runs_as) = licence.await else { return Ok(false) };
         let wanted = label(mode);
         if runs_as != wanted {
@@ -202,6 +203,18 @@ mod tests {
         let why = run.fails().await;
         assert!(why.contains("does not start in Commercial mode"), "{why}");
         assert!(run.hub.take_engine().is_none());
+    }
+
+    #[tokio::test]
+    async fn a_hello_after_the_stop_does_not_hold_it_up() {
+        let run = Run::new(COMMERCIAL, Some("late"));
+        while run.noted("started").is_empty() {
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        let since = std::time::Instant::now();
+        run.end.abort();
+        assert!(run.end.await.unwrap_err().is_cancelled());
+        assert!(since.elapsed() < Duration::from_millis(1500), "took {:?}", since.elapsed());
     }
 
     #[tokio::test]

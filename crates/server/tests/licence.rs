@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
 struct Home {
+    folder: &'static str,
     dir: tempfile::TempDir,
     server: String,
 }
@@ -12,18 +13,22 @@ impl Home {
     fn new() -> Self {
         let dir = tempfile::tempdir().unwrap();
         std::fs::create_dir(dir.path().join("data")).unwrap();
-        Home { dir, server: "http://127.0.0.1:1".into() }
+        Home { folder: "data", dir, server: "http://127.0.0.1:1".into() }
     }
 
     fn data(&self) -> PathBuf {
-        self.dir.path().join("data")
+        self.dir.path().join(self.folder)
     }
 
     fn command(&self, args: &[&str]) -> Command {
+        let data = self.data();
+        self.without_folder(&[&["--data-dir", data.to_str().unwrap()], args].concat())
+    }
+
+    fn without_folder(&self, args: &[&str]) -> Command {
         let mut cmd = Command::new(env!("CARGO_BIN_EXE_mimvox-server"));
-        cmd.arg("--data-dir")
-            .arg(self.data())
-            .args(args)
+        cmd.args(args)
+            .env("XDG_DATA_HOME", self.dir.path().join("home/share"))
             .env("HOME", self.dir.path().join("home"))
             .env("XDG_CONFIG_HOME", self.dir.path().join("home/config"))
             .env("MIMVOX_LICENCE_SERVER", &self.server)
@@ -251,5 +256,82 @@ mod with_a_key {
             std::thread::sleep(STEP);
         }
         service.stop();
+    }
+
+    #[cfg(unix)]
+    fn advised(home: &Home, stderr: &str) -> Command {
+        let advice = stderr.lines().find_map(|l| l.split("To go on without").nth(1)).expect(stderr);
+        let command = advice.split_once(": mimvox-server").unwrap().1;
+        let mut sh = Command::new("sh");
+        sh.arg("-c").arg(format!("{}{command}", env!("CARGO_BIN_EXE_mimvox-server")));
+        for (name, value) in home.command(&[]).get_envs() {
+            match value {
+                Some(value) => sh.env(name, value),
+                None => sh.env_remove(name),
+            };
+        }
+        sh
+    }
+
+    #[cfg(unix)]
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_choice_that_cannot_be_read_stops_the_service() {
+        use std::os::unix::fs::PermissionsExt;
+        let mut home = Home::new();
+        let file = licence_file(&home);
+        let _active = online(&mut home).await;
+        assert_eq!(home.run(&["licence", "load", &file, "--move"]).0, Some(0));
+        assert_eq!(home.run(&["licence", "use", "commercial"]).0, Some(0));
+        let (folder, mode) = (home.data().join("licence"), home.data().join("licence/mode"));
+        let allow = |path: &Path, bits| std::fs::set_permissions(path, PermissionsExt::from_mode(bits)).unwrap();
+        let refused = |why: &str| {
+            let (code, out, err) = home.run(&["licence", "status"]);
+            assert_eq!((code, out.as_str()), (Some(1), ""), "{err}");
+            assert!(err.contains("cannot be read") && err.contains(why), "{err}");
+            Service::start(&home).fails(&["cannot be read", why]);
+        };
+        for (path, bits) in [(&mode, 0o600), (&folder, 0o755)] {
+            allow(path, 0);
+            if std::fs::read_dir(path).is_ok() || std::fs::read(path).is_ok() {
+                eprintln!("root reads everything");
+                allow(path, bits);
+                continue;
+            }
+            refused("ermission denied");
+            allow(path, bits);
+        }
+        std::fs::write(&mode, "comm").unwrap();
+        refused("");
+        assert!(!home.data().join("started").exists(), "no engine ran");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn the_advised_command_is_for_the_folder_of_the_service() {
+        let mut home = Home::new();
+        home.folder = "it's my \"data\" $HOME";
+        std::fs::create_dir_all(home.data().join("licence")).unwrap();
+        let mode = home.data().join("licence/mode");
+        for by_variable in [false, true] {
+            std::fs::write(&mode, "commercial").unwrap();
+            let mut service = if by_variable {
+                let mut command = home.without_folder(&["--bind", "127.0.0.1:0"]);
+                command.env("MIMVOX_DATA", home.data());
+                command
+            } else {
+                home.command(&["--bind", "127.0.0.1:0"])
+            };
+            std::fs::write(home.dir.path().join("runtime.toml"), "").unwrap();
+            let out = service.output().unwrap();
+            assert_eq!(out.status.code(), Some(1));
+            let err = String::from_utf8(out.stderr).unwrap();
+            assert!(err.contains(" --data-dir "), "{err}");
+            assert!(advised(&home, &err).status().unwrap().success());
+            assert!(!mode.exists(), "{err}");
+        }
+
+        let out = home.without_folder(&["licence", "use", "commercial"]).output().unwrap();
+        let err = String::from_utf8(out.stderr).unwrap();
+        assert!(err.contains("mimvox-server licence load FILE"), "the default folder needs no name: {err}");
     }
 }

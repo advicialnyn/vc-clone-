@@ -3,9 +3,11 @@ use ed25519_dalek::VerifyingKey;
 use std::fs;
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 const MAX_FILE: u64 = 64 * 1024;
 const COMMERCIAL: &str = "commercial";
+const DEVICE_WAIT: Duration = Duration::from_secs(10);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Mode {
@@ -94,10 +96,14 @@ impl Store {
     }
 
     pub fn device(&self) -> io::Result<String> {
+        self.device_within(DEVICE_WAIT)
+    }
+
+    pub(crate) fn device_within(&self, limit: Duration) -> io::Result<String> {
         if let Some(id) = self.read_device()? {
             return Ok(id);
         }
-        let _lock = self.lock_device()?;
+        let _lock = self.lock(limit)?;
         if let Some(id) = self.read_device()? {
             return Ok(id);
         }
@@ -115,10 +121,6 @@ impl Store {
         }
     }
 
-    fn lock_device(&self) -> io::Result<fs::File> {
-        wait_for(self.lock_file()?)
-    }
-
     fn lock_file(&self) -> io::Result<fs::File> {
         if let Some(parent) = self.device.parent() {
             fs::create_dir_all(parent)?;
@@ -126,10 +128,9 @@ impl Store {
         fs::OpenOptions::new().create(true).write(true).truncate(false).open(self.device.with_extension("lock"))
     }
 
-    /// One exchange with the server at a time, whichever program asks. The device id must exist: making one takes the
-    /// same lock.
-    #[cfg(feature = "client")]
-    pub(crate) fn lock_exchange(&self, limit: std::time::Duration) -> io::Result<fs::File> {
+    /// One exchange with the server, or change of the files, at a time, whichever program does it. The device id must
+    /// exist before an exchange: making one takes the same lock.
+    pub fn lock(&self, limit: Duration) -> io::Result<fs::File> {
         let lock = self.lock_file()?;
         let (sender, receiver) = std::sync::mpsc::channel();
         std::thread::spawn(move || drop(sender.send(wait_for(lock))));
@@ -170,8 +171,18 @@ impl Store {
         result
     }
 
+    /// Whether Commercial mode was chosen. Personal mode is stored as no file.
+    pub fn choice(&self) -> io::Result<bool> {
+        match read_limited(&self.dir.join("mode")) {
+            Ok(text) if text.trim() == COMMERCIAL => Ok(true),
+            Ok(_) => Err(io::Error::new(io::ErrorKind::InvalidData, "its content is damaged")),
+            Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(false),
+            Err(e) => Err(e),
+        }
+    }
+
     pub fn wants_commercial(&self) -> bool {
-        read_limited(&self.dir.join("mode")).is_ok_and(|t| t.trim() == COMMERCIAL)
+        self.choice().unwrap_or(false)
     }
 
     pub fn set_commercial(&self, on: bool) -> io::Result<()> {
@@ -207,7 +218,7 @@ impl Store {
     fn known(&self, keys: &[VerifyingKey]) -> Option<(Licence, State)> {
         let licence = self.licence(keys)?;
         let receipt: Receipt = open(&read_limited(&self.dir.join("receipt")).ok()?, keys).ok()?;
-        let this_device = self.device().ok()?;
+        let this_device = self.read_device().ok()??;
         (receipt.licence == licence.id && receipt.device == this_device).then_some((licence, receipt.state))
     }
 }
@@ -260,6 +271,44 @@ mod tests {
             store.save_receipt(&self.receipt("lic-1", &store.device().unwrap(), State::Active)).unwrap();
             store.set_commercial(true).unwrap();
         }
+    }
+
+    #[test]
+    fn only_a_missing_mode_file_is_the_choice_of_personal() {
+        let f = Fixture::new();
+        let s = f.store();
+        assert!(!s.choice().unwrap());
+        f.activate(&s);
+        assert!(s.choice().unwrap());
+        let path = f.data.join("licence/mode");
+        for bad in [&b""[..], b"commer", b"personal", &[0xff, 0xfe], &vec![b'x'; 200_000]] {
+            fs::write(&path, bad).unwrap();
+            assert!(s.choice().is_err());
+            assert!(!s.wants_commercial());
+        }
+        fs::remove_file(&path).unwrap();
+        fs::create_dir(&path).unwrap();
+        assert!(s.choice().is_err());
+        fs::remove_dir(&path).unwrap();
+        s.set_commercial(false).unwrap();
+        assert!(!s.choice().unwrap());
+    }
+
+    #[test]
+    fn a_held_lock_does_not_hold_up_the_device_id_for_good() {
+        let f = Fixture::new();
+        let s = f.store();
+        f.activate(&s);
+        fs::remove_file(f.config.join("licence-device")).unwrap();
+        let _held = s.lock(std::time::Duration::from_secs(5)).unwrap();
+        let (sender, receiver) = std::sync::mpsc::channel();
+        let (store, keys) = (f.store(), f.keys());
+        std::thread::spawn(move || {
+            let state = store.receipt_state(&keys);
+            sender.send((state, store.device_within(std::time::Duration::from_millis(300)).map_err(|e| e.kind())))
+        });
+        let (state, device) = receiver.recv_timeout(std::time::Duration::from_secs(5)).expect("waits for the lock");
+        assert_eq!((state, device), (None, Err(io::ErrorKind::TimedOut)));
     }
 
     #[test]

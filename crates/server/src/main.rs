@@ -91,14 +91,15 @@ fn run(cli: Cli) -> anyhow::Result<()> {
         None => mimvox_engine_client::default_data_dir()?
             .ok_or_else(|| anyhow!("cannot determine the data directory; pass --data-dir or set MIMVOX_DATA"))?,
     };
+    let named = cli.data_dir.is_some() || mimvox_engine_client::env_path("MIMVOX_DATA").is_some();
     match &cli.command {
         Some(Command::Token { action: TokenAction::Show }) => return show_token(&data_dir),
         Some(Command::Token { action: TokenAction::New }) => return new_token(&data_dir),
-        Some(Command::Licence { action }) => return licence::run(action, &data_dir),
+        Some(Command::Licence { action }) => return licence::run(action, &data_dir, named),
         None if cli.show_token => return show_token(&data_dir),
         None => {}
     }
-    tokio::runtime::Builder::new_multi_thread().enable_all().build()?.block_on(serve(cli, data_dir))
+    tokio::runtime::Builder::new_multi_thread().enable_all().build()?.block_on(serve(cli, data_dir, named))
 }
 
 fn show_token(data_dir: &FullPath) -> anyhow::Result<()> {
@@ -138,7 +139,7 @@ fn api_token(cli: &Cli, data_dir: &FullPath) -> anyhow::Result<Option<String>> {
     Ok(token)
 }
 
-async fn serve(cli: Cli, data_dir: FullPath) -> anyhow::Result<()> {
+async fn serve(cli: Cli, data_dir: FullPath, named: bool) -> anyhow::Result<()> {
     let token = api_token(&cli, &data_dir)?;
     let cfg = EngineConfig::discover_in(Some(data_dir.clone()))?;
     let listener =
@@ -147,7 +148,7 @@ async fn serve(cli: Cli, data_dir: FullPath) -> anyhow::Result<()> {
 
     let start = tokio::task::spawn_blocking({
         let data_dir = data_dir.clone();
-        move || licence::at_start(&data_dir)
+        move || licence::at_start(&data_dir, named)
     })
     .await??;
     let (hub, exits) = Hub::new();
