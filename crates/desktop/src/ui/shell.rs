@@ -765,33 +765,8 @@ pub fn view(s: &AppState, cx: &mut Cx<AppState>) -> El {
         insets.caption = preview;
     }
     let header_w = cx.layout_with("header", |r| r[2]).unwrap_or(1300.0);
-    let side = |key: &str| cx.layout_with(key, |r| r[2]).unwrap_or(0.0);
     let trailing = if insets.trailing > 0.0 { insets.trailing + 14.0 } else { 12.0 };
-    let left = 16.0 + insets.leading + side("brand");
-    let (was_tight, mut right_full) = HEADER_FIT.get();
-    let right_now = side("right");
-    if !was_tight || right_full == 0.0 {
-        right_full = right_now;
-    }
-    let tabs_full = tab_widths(s, true, true).iter().sum::<f32>() + 8.0;
-    let tabs_names = tab_widths(s, false, true).iter().sum::<f32>() + 8.0;
-    let tabs_icons = tab_widths(s, true, false).iter().sum::<f32>() + 8.0;
-    let fixed = left + trailing + 6.0 * 14.0 + 8.0;
-    let names_only = header_w < fixed + right_full + tabs_full;
-    let compact = header_w < fixed + right_full + tabs_names;
-    let tight = header_w < fixed + right_full + tabs_icons;
-    HEADER_FIT.set((tight, right_full));
-    let right = trailing + right_now;
-    let tabs_now = if compact {
-        tabs_icons
-    } else if names_only {
-        tabs_names
-    } else {
-        tabs_full
-    };
-    let free = (header_w - left - trailing - 6.0 * 14.0 - tabs_now - right_now).max(0.0);
-    let balance = (right - left).clamp(-free, free);
-    let fit = HeaderFit { compact, names_only, tight, balance };
+    let fit = header_fit(s, header_w, 16.0 + insets.leading, trailing);
     let page = body_page(s, cx);
     let mut body = col().key("body").w_full().grow(1.0).min_h(0.0).pt(14.0).gap(12.0);
     if let Some(b) = super::update::banner(s, p) {
@@ -966,14 +941,10 @@ fn background(p: Palette) -> El {
         .child(blob("field-mid", p.aurora[0], 560.0, 420.0, field(47.0, 0.8)).pin(Some(300.0), Some(160.0), None, None))
 }
 
-thread_local! {
-    static HEADER_FIT: std::cell::Cell<(bool, f32)> = const { std::cell::Cell::new((false, 0.0)) };
-}
-
 /// Also the window's title bar height (`main.rs` passes it to `Titlebar::new`).
 pub const HEADER_HEIGHT: f32 = 56.0;
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 struct HeaderFit {
     /// Tabs show icons only.
     compact: bool,
@@ -981,8 +952,72 @@ struct HeaderFit {
     names_only: bool,
     /// The engine status shows only its dot.
     tight: bool,
+    gap: f32,
+    voice_w: f32,
+    word: bool,
+    /// The licence switch shows both modes, not only the current one.
+    both_modes: bool,
     /// Right minus left side width: positive pads the left gap, negative the right one.
     balance: f32,
+}
+
+const WIDE: HeaderFit = HeaderFit {
+    compact: false,
+    names_only: false,
+    tight: false,
+    gap: 14.0,
+    voice_w: 110.0,
+    word: true,
+    both_modes: true,
+    balance: 0.0,
+};
+const NAMES: HeaderFit = HeaderFit { names_only: true, ..WIDE };
+const ICONS: HeaderFit = HeaderFit { compact: true, ..NAMES };
+/// Each step is narrower than the one before it.
+const FITS: [HeaderFit; 4] = [WIDE, NAMES, ICONS, HeaderFit { tight: true, ..ICONS }];
+/// With the licence switch, whose names give way last.
+const SWITCH_FITS: [HeaderFit; 7] = {
+    let dot = HeaderFit { tight: true, gap: 4.0, ..NAMES };
+    let short_voice = HeaderFit { voice_w: 64.0, ..dot };
+    let icons = HeaderFit { compact: true, ..short_voice };
+    let no_word = HeaderFit { word: false, ..icons };
+    [WIDE, NAMES, dot, short_voice, icons, no_word, HeaderFit { both_modes: false, ..no_word }]
+};
+
+fn text_width(said: &str, style: rune::TextStyle) -> f32 {
+    rune::text::measure(said, &[], style, None).0.ceil()
+}
+
+fn brand_width(fit: HeaderFit) -> f32 {
+    let word = if fit.word { text_width("Mimvox", ty::TITLE) + 10.0 } else { 0.0 };
+    32.0 + 10.0 + word + super::update::version_width()
+}
+
+fn right_width(s: &AppState, fit: HeaderFit) -> f32 {
+    let label = |said: &str| text_width(said, ty::LABEL);
+    let onboarding = s.screen == Screen::Onboarding;
+    let language = 11.0 + 21.0 + 7.0 + label(&language_code()) + 7.0 + 12.0 + 10.0;
+    let engine = (!super::onboarding::folder_missing(s)).then(|| {
+        let said = if fit.tight { 0.0 } else { 8.0 + label(&engine_look(s).label) };
+        13.0 + 8.0 + said + if onboarding { 13.0 } else { 8.0 + 14.0 + 11.0 }
+    });
+    let voice = (!onboarding).then(|| 12.0 + 14.0 + 8.0 + label(&voice_name(s)).min(fit.voice_w) + 8.0 + 12.0 + 12.0);
+    let parts = [super::licence::switch_width(s, fit.both_modes), Some(language), engine, voice];
+    let parts = parts.into_iter().flatten();
+    parts.clone().sum::<f32>() + 8.0 * (parts.count() - 1) as f32
+}
+
+fn header_fit(s: &AppState, width: f32, leading: f32, trailing: f32) -> HeaderFit {
+    let tabs = |fit: HeaderFit| tab_widths(s, fit.compact || !fit.names_only, !fit.compact).iter().sum::<f32>() + 8.0;
+    let free = |fit: HeaderFit| {
+        width - leading - brand_width(fit) - trailing - 6.0 * fit.gap - tabs(fit) - right_width(s, fit)
+    };
+    let steps: &[HeaderFit] = if super::licence::switch_width(s, true).is_some() { &SWITCH_FITS } else { &FITS };
+    let fits = steps.iter().find(|fit| free(**fit) >= 8.0);
+    let fit = *fits.unwrap_or(&steps[steps.len() - 1]);
+    let room = free(fit).max(0.0);
+    let uneven = trailing + right_width(s, fit) - leading - brand_width(fit);
+    HeaderFit { balance: uneven.clamp(-room, room), ..fit }
 }
 
 fn header(s: &AppState, p: Palette, insets: ChromeInsets, fit: HeaderFit) -> El {
@@ -993,17 +1028,17 @@ fn header(s: &AppState, p: Palette, insets: ChromeInsets, fit: HeaderFit) -> El 
         .center_y()
         .window_drag()
         .child(mark)
-        .child(text("Mimvox").font(ty::TITLE).color(p.text))
+        .children(fit.word.then(|| text("Mimvox").font(ty::TITLE).color(p.text)))
         .child(super::update::version_button(s, p));
     let right = row()
         .key("right")
         .gap(8.0)
         .center_y()
         .window_drag()
-        .children(super::licence::switch(s, p, fit.tight))
+        .children(super::licence::switch(s, p, fit.both_modes))
         .child(language_pill(s, p))
         .children((!super::onboarding::folder_missing(s)).then(|| engine_pill(s, p, fit.tight)))
-        .children((s.screen != Screen::Onboarding).then(|| voice_pill(s, p)));
+        .children((s.screen != Screen::Onboarding).then(|| voice_pill(s, p, fit.voice_w)));
     col()
         .key("header")
         .w_full()
@@ -1018,7 +1053,7 @@ fn header(s: &AppState, p: Palette, insets: ChromeInsets, fit: HeaderFit) -> El 
                 .w_full()
                 .h_full()
                 .center_y()
-                .gap(14.0)
+                .gap(fit.gap)
                 .pl(16.0 + insets.leading)
                 .pr(if insets.trailing > 0.0 { insets.trailing + 14.0 } else { 12.0 })
                 .child(brand)
@@ -1366,8 +1401,12 @@ pub fn sentence(message: &str) -> String {
     out
 }
 
-fn voice_pill(s: &AppState, p: Palette) -> El {
-    let name = active_voice(s).map(|v| v.name.clone()).unwrap_or_else(|| t("voice.none_yet"));
+fn voice_name(s: &AppState) -> String {
+    active_voice(s).map(|v| v.name.clone()).unwrap_or_else(|| t("voice.none_yet"))
+}
+
+fn voice_pill(s: &AppState, p: Palette, name_w: f32) -> El {
+    let name = voice_name(s);
     let has = active_voice(s).is_some();
     let open = s.shell.voice_menu_open;
     let chip = row()
@@ -1395,7 +1434,7 @@ fn voice_pill(s: &AppState, p: Palette) -> El {
                 .key("voice-pill-name")
                 .font(ty::LABEL)
                 .color(if has { p.text } else { p.text_dim })
-                .max_w(110.0)
+                .max_w(name_w)
                 .truncate()
                 .a11y_hidden(),
         )
@@ -1410,12 +1449,17 @@ fn flag(s: &ShellState, lang: Lang) -> El {
     }
 }
 
+fn language_code() -> String {
+    // "UK" reads as Britain beside the Ukrainian flag; Ukrainian sites write UA.
+    match i18n::lang() {
+        Lang::Uk => "UA".into(),
+        lang => lang.code().split('-').next().unwrap_or_default().to_uppercase(),
+    }
+}
+
 fn language_pill(s: &AppState, p: Palette) -> El {
     let open = s.shell.language_menu_open;
     let lang = i18n::lang();
-    // "UK" reads as Britain beside the Ukrainian flag; Ukrainian sites write UA.
-    let short =
-        if lang == Lang::Uk { "UA".into() } else { lang.code().split('-').next().unwrap_or_default().to_uppercase() };
     let chip = row()
         .key("language-pill")
         .role("button")
@@ -1437,7 +1481,7 @@ fn language_pill(s: &AppState, p: Palette) -> El {
         .help(lang.name().to_owned())
         .on_press(|s: &mut AppState| s.shell.language_menu_open = !s.shell.language_menu_open)
         .child(flag(&s.shell, lang))
-        .child(text(short).font(ty::LABEL).color(p.text).a11y_hidden())
+        .child(text(language_code()).font(ty::LABEL).color(p.text).a11y_hidden())
         .child(icon_el(&icons::CHEVRON_DOWN, 12.0, p.text_dim))
 }
 
@@ -1656,6 +1700,77 @@ fn engine_banner(s: &AppState, p: Palette) -> Option<El> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_headers_parts_are_as_wide_as_the_fit_expects() {
+        let _heavy = super::super::CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        let mut wrong = Vec::new();
+        for lang in Lang::ALL {
+            i18n::set_for_thread(lang);
+            rune::text::set_language(Some(lang.code()));
+            for &(name, scene) in super::super::all_scenes().iter().filter(|(name, _)| {
+                matches!(*name, "licence-switch" | "speak_models" | "speak_empty" | "licence-greyed-design")
+            }) {
+                for width in [1040.0, 1180.0, 1320.0, 1900.0] {
+                    let mut s = AppState::default();
+                    scene(&mut s);
+                    let noto = rune::text::TextSystem::new(
+                        &[crate::NOTO_REGULAR, crate::NOTO_BOLD],
+                        ("Noto Sans", "Noto Sans"),
+                    );
+                    let env = rune::runtime::Env::new(true, 1.0);
+                    let mut rt = rune::runtime::Runtime::with_text(s, super::super::view, (width, 620.0), env, noto);
+                    for _ in 0..4 {
+                        rt.frame(0.1);
+                    }
+                    let fit = header_fit(&rt.state, width, 16.0, 12.0);
+                    let expected = [brand_width(fit), right_width(&rt.state, fit)];
+                    let said = format!("{} {name} {width}", lang.code());
+                    let all = rt.elements();
+                    let laid = ["brand", "right"]
+                        .map(|key| all.iter().find(|e| e.key.as_deref() == Some(key)).expect(key).rect[2]);
+                    for (laid, expected) in laid.into_iter().zip(expected) {
+                        if !(-6.0..=0.5).contains(&(laid - expected)) {
+                            wrong.push(format!("{said}: {laid} laid out, {expected} expected"));
+                        }
+                    }
+                }
+            }
+        }
+        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    }
+
+    /// Leading and trailing room for the window's buttons: macOS, then Windows and Linux.
+    const BUTTONS: [(f32, f32); 2] = [(16.0 + 80.0, 12.0), (16.0, 3.0 * super::super::caption::CELL + 14.0)];
+
+    #[test]
+    fn the_smallest_header_names_both_modes_and_stays_still() {
+        let scene = |name: &str| super::super::all_scenes().iter().find(|(n, _)| *n == name).unwrap().1;
+        for lang in Lang::ALL {
+            i18n::set_for_thread(lang);
+            for (leading, trailing) in BUTTONS {
+                let fit = |name: &str, engine: Option<EngineStatus>, voice: &str| {
+                    let mut s = AppState::default();
+                    scene(name)(&mut s);
+                    if let Some(engine) = engine {
+                        s.shell.set_engine(engine);
+                    }
+                    s.shell.voices[0].name = voice.into();
+                    header_fit(&s, 1040.0, leading, trailing)
+                };
+                for voice in ["My voice", "Wilhelmina from the recordings of 2019"] {
+                    let commercial = fit("licence-switch", None, voice);
+                    assert!(commercial.both_modes, "{} {leading} {voice}", lang.code());
+                    let stopped = EngineStatus::Stopped { code: None, detail: Said::default() };
+                    assert_eq!(fit("licence-switch-personal", None, voice), commercial);
+                    for engine in [EngineStatus::Idle, stopped] {
+                        let there = fit("licence-switch", Some(engine), voice);
+                        assert!(there.both_modes && (there == commercial || !commercial.tight), "{}", lang.code());
+                    }
+                }
+            }
+        }
+    }
 
     #[test]
     fn an_engine_that_cannot_use_the_data_folder_says_why_after_it_exits() {

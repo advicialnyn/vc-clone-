@@ -134,6 +134,22 @@ impl Store {
         write_atomic(&self.dir.join("receipt"), text)
     }
 
+    /// Puts another licence and its receipt in the place of the stored ones. After an error the old licence is back.
+    pub fn replace(&self, licence: &str, receipt: &str) -> io::Result<()> {
+        let path = self.dir.join("licence");
+        let old = fs::read(&path).ok();
+        let new_receipt = write_temporary(&self.dir.join("receipt"), receipt)?;
+        let result = write_atomic(&path, licence).and_then(|()| fs::rename(&new_receipt, self.dir.join("receipt")));
+        if result.is_err() {
+            let _ = fs::remove_file(&new_receipt);
+            let _ = match old {
+                Some(old) => fs::write(&path, old),
+                None => remove(&path),
+            };
+        }
+        result
+    }
+
     pub fn wants_commercial(&self) -> bool {
         read_limited(&self.dir.join("mode")).is_ok_and(|t| t.trim() == COMMERCIAL)
     }
@@ -159,14 +175,23 @@ impl Store {
         results.into_iter().collect()
     }
 
+    /// What the last receipt for this licence and this computer said.
+    pub fn receipt_state(&self, keys: &[VerifyingKey]) -> Option<State> {
+        self.known(keys).map(|(_, state)| state)
+    }
+
     fn active_licence(&self, keys: &[VerifyingKey]) -> Option<Licence> {
+        self.known(keys).and_then(|(licence, state)| (state == State::Active).then_some(licence))
+    }
+
+    fn known(&self, keys: &[VerifyingKey]) -> Option<(Licence, State)> {
         let licence = self.licence(keys)?;
         let receipt: Receipt = open(&read_limited(&self.dir.join("receipt")).ok()?, keys).ok()?;
         let this_device = self.device().ok()?;
-        (receipt.state == State::Active && receipt.licence == licence.id && receipt.device == this_device)
-            .then_some(licence)
+        (receipt.licence == licence.id && receipt.device == this_device).then_some((licence, receipt.state))
     }
 }
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -261,6 +286,20 @@ mod tests {
         f.activate(&s);
         s.save_receipt(&f.receipt("lic-2", &s.device().unwrap(), State::Active)).unwrap();
         assert_eq!(s.mode(&f.keys()), Mode::Personal);
+    }
+
+    #[test]
+    fn a_failed_replacement_keeps_the_old_licence() {
+        let f = Fixture::new();
+        let s = f.store();
+        f.activate(&s);
+        let dir = f.data.join("licence");
+        let before = fs::read(dir.join("licence")).unwrap();
+        fs::remove_file(dir.join("receipt")).unwrap();
+        fs::create_dir_all(dir.join("receipt/in-the-way")).unwrap();
+        assert!(s.replace("new licence", "new receipt").is_err());
+        assert_eq!(fs::read(dir.join("licence")).unwrap(), before);
+        assert_eq!(fs::read_dir(&dir).unwrap().count(), 3, "no temporary file is left");
     }
 
     #[test]

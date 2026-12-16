@@ -48,6 +48,9 @@ windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_System_
 # Marks the AppImage runtime's descriptors close-on-exec (see keep_appimage_fds_to_self in src/main.rs).
 libc = "0.2"
 
+[dev-dependencies]
+mimvox-licence = { workspace = true, features = ["sign"] }
+
 [build-dependencies]
 # Embeds assets/icon.ico (and version info) into the Windows executable; build.rs does nothing on other targets.
 winresource = "0.1"

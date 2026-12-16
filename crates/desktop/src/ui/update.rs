@@ -416,6 +416,12 @@ fn notes_view(p: Palette, notes: &str) -> El {
     c
 }
 
+const VERSION_FONT: rune::TextStyle = rune::TextStyle::new(11.5, 600.0).lh(15.0);
+
+pub fn version_width() -> f32 {
+    24.0 + rune::text::measure(concat!("v", env!("CARGO_PKG_VERSION")), &[], VERSION_FONT, None).0.ceil()
+}
+
 pub fn version_button(s: &AppState, p: Palette) -> El {
     /// Eased in and out: the loop interpolates linearly between the stops.
     const BREATHE: Cycle = Cycle {
@@ -455,7 +461,7 @@ pub fn version_button(s: &AppState, p: Palette) -> El {
         .border_gradient(1.0, p.rim_top, p.rim_bottom)
         .shadow(3.0, 10.0, p.shadow_soft);
     let version = text(format!("v{}", env!("CARGO_PKG_VERSION")))
-        .font(rune::TextStyle::new(11.5, 600.0).lh(15.0))
+        .font(VERSION_FONT)
         .color(if waiting { p.accent } else { p.text_dim })
         .a11y_hidden();
     // The glowing rim lies over the pill's own, outside the layout: the pill is the same size either way.

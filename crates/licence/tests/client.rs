@@ -6,7 +6,7 @@ use axum::response::IntoResponse;
 use axum::routing::post;
 use axum::{Json, Router};
 use ed25519_dalek::SigningKey;
-use mimvox_licence::{Licence, Mode, Outcome, Receipt, State, Store, check, seal};
+use mimvox_licence::{Licence, Mode, Outcome, Receipt, State, Store, check, seal, take};
 use serde_json::Value;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -293,4 +293,50 @@ fn a_trailing_slash_is_fine() {
     let f = Fixture::new();
     let (router, _) = answering(&f.key, State::Active);
     assert_eq!(f.call(&format!("{}/", serve(router)), true), Outcome::Active);
+}
+
+fn second(f: &Fixture) -> String {
+    seal(&Licence { id: "lic-2".into(), number: 7, ..licence() }, &f.key)
+}
+
+#[test]
+fn another_licence_replaces_the_old_one_only_when_active() {
+    let f = Fixture::new().commercial();
+    let before = f.snapshot();
+    let reply =
+        |state| fixed(StatusCode::OK, "application/json", receipt(&f.key, "lic-2", &f.store.device().unwrap(), state));
+    for (server, expected) in [
+        (serve(reply(State::Moved)), Outcome::Moved),
+        (serve(reply(State::Revoked)), Outcome::Revoked),
+        (
+            serve(fixed(StatusCode::BAD_REQUEST, "application/json", r#"{"error":"not_a_licence"}"#.into())),
+            Outcome::NotAccepted,
+        ),
+    ] {
+        assert_eq!(take(&f.store, &f.keys(), &server, &second(&f)), expected);
+        assert_eq!(f.snapshot(), before, "{expected:?}");
+    }
+    assert!(matches!(take(&f.store, &f.keys(), &refused(), &second(&f)), Outcome::Unreachable(_)));
+    assert_eq!(f.snapshot(), before);
+    assert_eq!(take(&f.store, &f.keys(), &serve(reply(State::Active)), &second(&f)), Outcome::Active);
+    assert_eq!(f.store.mode(&f.keys()), Mode::Commercial { number: 7 });
+}
+
+#[test]
+fn the_same_licence_taken_again_learns_that_it_is_revoked() {
+    let f = Fixture::new().commercial();
+    let (router, seen) = answering(&f.key, State::Revoked);
+    assert_eq!(take(&f.store, &f.keys(), &serve(router), &seal(&licence(), &f.key)), Outcome::Revoked);
+    assert_eq!(f.store.receipt_state(&f.keys()), Some(State::Revoked));
+    assert_eq!(seen.requests.lock().unwrap()[0]["take"], true);
+}
+
+#[test]
+fn a_file_that_is_no_licence_asks_nobody() {
+    let f = Fixture::new().commercial();
+    let before = f.snapshot();
+    let (router, seen) = answering(&f.key, State::Active);
+    assert_eq!(take(&f.store, &f.keys(), &serve(router), "{}"), Outcome::NotAccepted);
+    assert!(seen.requests.lock().unwrap().is_empty());
+    assert_eq!(f.snapshot(), before);
 }

@@ -1890,6 +1890,7 @@
   "licence.commercial": "व्यावसायिक",
   "licence.mode": "मोड",
   "licence.mode_is": "मोड: {mode}",
+  "licence.press": "“{mode}” मोड चुनने के लिए दबाएँ",
   "licence.personal_only": "केवल निजी उपयोग के लिए",
   "licence.why_model": "इस मॉडल का अपना लाइसेंस व्यावसायिक उपयोग की अनुमति नहीं देता।",
   "licence.buy_title": "Mimvox का व्यावसायिक उपयोग",

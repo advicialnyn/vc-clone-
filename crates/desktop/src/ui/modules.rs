@@ -185,7 +185,14 @@ fn module_row(s: &AppState, p: Palette, c: &'static Component) -> El {
         .child(text(c.what()).font(ty::CAPTION).color(p.text_dim).opacity(dim).wrap())
         .children(last_model.then(|| text(t("modules.last_model")).font(ty::CAPTION).color(p.text_faint).wrap()));
     if let Some(why) = &why {
-        info = info.key(format!("module-greyed-{id}")).role("group").label(c.label()).disabled(true).help(why.clone());
+        info = info
+            .key(format!("module-greyed-{id}"))
+            .role("group")
+            .label(c.label())
+            .aria_disabled(true)
+            .focusable(true)
+            .help(why.clone())
+            .child(text(why.clone()).font(ty::CAPTION).color(p.text_dim).wrap().a11y_hidden());
     }
     // Turn off / Remove and the delete confirmation swap at once: cross-fading, both sets overlapped and overflowed.
     let mut actions = row().key(format!("module-actions-{id}")).gap(8.0).center_y().instant_changes();

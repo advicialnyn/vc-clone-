@@ -677,6 +677,13 @@ fn model_control(s: &AppState, p: &Palette) -> El {
     })
 }
 
+/// The greyed designers' reason as text: a tooltip needs a mouse.
+fn greyed_reason(s: &AppState, p: &Palette) -> Option<El> {
+    let greyed = designers(s).into_iter().find(|m| !super::speak::usable(s, &m.id))?;
+    let why = licence::personal_only(s, Item::Model(&greyed.id))?;
+    Some(caption(p, format!("{}: {why}", greyed.name)))
+}
+
 fn reading_row(s: &AppState, p: &Palette) -> El {
     let helps = [t("design.reading_omnivoice"), t("design.reading_holos")];
     let control = segmented_help(
@@ -823,7 +830,8 @@ fn form(s: &AppState, p: &Palette) -> El {
         .min_w(0.0)
         .gap(8.0)
         .child(top)
-        .children(top_help.map(|h| caption(p, h)));
+        .children(top_help.map(|h| caption(p, h)))
+        .children(greyed_reason(s, p));
     let mut sections: Vec<(&str, El)> = vec![("model", top)];
     if holos_offered(s) {
         sections.push(("reading", reading_row(s, p)));
@@ -1060,7 +1068,7 @@ pub fn view(s: &AppState, cx: &mut rune::Cx<AppState>) -> El {
     let p = super::theme::palette(s, cx);
     let mut body = col().w_full().gap(18.0).child(kit::header(&p, &t("design.title"), &t("design.subtitle")));
     if model(s).is_none() && !designers(s).is_empty() {
-        body = body.child(row().child(model_control(s, &p)));
+        body = body.child(col().gap(8.0).child(row().child(model_control(s, &p))).children(greyed_reason(s, &p)));
         return kit::page(body.child(super::setuprun::install_card(s, p, "voxcpm", &t("design.needed_for"))));
     }
     if designers(s).is_empty() {

@@ -1954,6 +1954,7 @@
   "licence.commercial": "Komercyjny",
   "licence.mode": "Tryb",
   "licence.mode_is": "Tryb: {mode}",
+  "licence.press": "Kliknij, aby przejść do trybu „{mode}”",
   "licence.personal_only": "Tylko do użytku osobistego",
   "licence.why_model": "Własna licencja tego modelu zabrania użytku komercyjnego.",
   "licence.buy_title": "Komercyjne używanie Mimvox",

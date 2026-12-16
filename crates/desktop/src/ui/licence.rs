@@ -1,4 +1,6 @@
-use super::components::{Button, Tone, badge, glass_card, icon_button, icon_el, icons, segmented_header, status_dot};
+use super::components::{
+    Button, Tone, badge, glass_card, glass_edge, icon_button, icon_el, icons, segmented_header, status_dot,
+};
 use super::modules;
 use super::setuprun::SPEECH_MODELS;
 use super::shell::{self, EngineStatus};
@@ -8,10 +10,10 @@ use super::{errors, events, onboarding, settings};
 use crate::engine::path::FullPath;
 use crate::i18n::{Said, t, tf};
 use crate::state::{AppState, Screen};
-use mimvox_licence::{Licence, Mode, Outcome, Refused, Store};
+use mimvox_licence::{Licence, Mode, Outcome, Refused, State, Store, VerifyingKey};
 use rune::{Color, El, Tx, col, el, row, text};
 use std::io::Read;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 const PAGE: &str = "https://hevlich.com/mimvox/commercial";
@@ -40,18 +42,24 @@ pub struct LicenceState {
     available: bool,
     /// Where the device id lives; `None` in headless runs and tests, which then touch no file and no network.
     config: Option<PathBuf>,
-    read: bool,
+    keys: Vec<VerifyingKey>,
+    server: String,
+    /// The data folder that the fields below were read from.
+    read: Option<PathBuf>,
     licence: Option<Licence>,
     active: bool,
     commercial: bool,
     dialog: Option<Dialog>,
     picking: bool,
     checking: bool,
+    asking: bool,
     confirm_remove: bool,
     rules_seen: bool,
     said: Option<Said>,
-    /// The licence is gone from this computer; applied when nothing runs.
+    /// These three wait for the end of what runs; [`settle`] applies each once.
+    arrived: Option<Licence>,
     lost: Option<Outcome>,
+    entering: bool,
     notice: Option<Outcome>,
 }
 
@@ -61,20 +69,55 @@ impl Default for LicenceState {
         LicenceState {
             available: mimvox_licence::available(),
             config: (!scripted).then(crate::engine::config_dir).flatten().map(|dir| dir.to_path_buf()),
-            read: false,
+            keys: mimvox_licence::keys(),
+            server: mimvox_licence::server(),
+            read: None,
             licence: None,
             active: false,
             commercial: false,
             dialog: None,
             picking: false,
             checking: false,
+            asking: false,
             confirm_remove: false,
             rules_seen: !scripted && onboarding::setting(RULES_SEEN_KEY).and_then(|v| v.as_bool()).unwrap_or(false),
             said: None,
+            arrived: None,
             lost: None,
+            entering: false,
             notice: None,
         }
     }
+}
+
+#[derive(Clone)]
+struct Link {
+    data: PathBuf,
+    config: PathBuf,
+    keys: Vec<VerifyingKey>,
+    server: String,
+}
+
+impl Link {
+    fn store(&self) -> Store {
+        Store::new(&self.data, &self.config)
+    }
+
+    /// Runs `f` on the UI thread unless the data folder changed meanwhile.
+    fn post(&self, f: impl FnOnce(&mut AppState) + Send + 'static) {
+        let data = self.data.clone();
+        events::post(move |s| {
+            if s.licence.read.as_deref() == Some(data.as_path()) {
+                f(s);
+            }
+        });
+    }
+}
+
+struct Stored {
+    licence: Option<Licence>,
+    state: Option<State>,
+    wanted: bool,
 }
 
 pub fn available(s: &AppState) -> bool {
@@ -83,9 +126,7 @@ pub fn available(s: &AppState) -> bool {
 
 pub fn mode(s: &AppState) -> Mode {
     match &s.licence.licence {
-        Some(l) if s.licence.available && s.licence.active && s.licence.commercial => {
-            Mode::Commercial { number: l.number }
-        }
+        Some(l) if s.licence.available && s.licence.commercial => Mode::Commercial { number: l.number },
         _ => Mode::Personal,
     }
 }
@@ -116,8 +157,10 @@ fn usable_model(s: &AppState) -> bool {
         .any(|id| !forbids_commercial(Item::Module(id)) && modules::status(s, id) == modules::Status::On)
 }
 
-fn store(s: &AppState) -> Option<Store> {
-    Some(Store::new(&s.shell.data_dir, s.licence.config.as_deref()?))
+fn link(s: &AppState) -> Option<Link> {
+    let l = &s.licence;
+    let data: &Path = &s.shell.data_dir;
+    Some(Link { data: data.into(), config: l.config.clone()?, keys: l.keys.clone(), server: l.server.clone() })
 }
 
 /// Nothing runs in an engine that stopped, so only one that starts or works holds the mode.
@@ -130,12 +173,11 @@ fn waits(s: &AppState) -> Option<String> {
 
 fn choose(s: &mut AppState, on: bool) {
     if on == commercial(s) {
+        s.licence.entering = false;
         return;
     }
     if let Some(why) = waits(s) {
-        if !s.shell.toasts.iter().any(|shown| shown.text == why) {
-            shell::toast(s, Tone::Neutral, why);
-        }
+        say_wait(s, why);
         return;
     }
     if !on {
@@ -150,17 +192,30 @@ fn choose(s: &mut AppState, on: bool) {
     }
 }
 
+fn say_wait(s: &mut AppState, why: String) {
+    if !s.shell.toasts.iter().any(|shown| shown.text == why) {
+        shell::toast(s, Tone::Neutral, why);
+    }
+}
+
+/// The way into Commercial mode, whoever asks for it. While something runs it waits for the end.
 fn enter(s: &mut AppState) {
-    s.licence.dialog = if !usable_model(s) {
-        Some(Dialog::NoModel)
+    s.licence.dialog = None;
+    s.licence.entering = false;
+    if !s.licence.active || commercial(s) {
+        return;
+    }
+    if let Some(why) = waits(s) {
+        s.licence.entering = true;
+        say_wait(s, why);
+    } else if !usable_model(s) {
+        s.licence.dialog = Some(Dialog::NoModel);
     } else if !s.licence.rules_seen {
-        Some(Dialog::First)
-    } else {
-        set_mode(s, true);
+        s.licence.dialog = Some(Dialog::First);
+    } else if set_mode(s, true) {
         // Beside the switch, not before it: switching works without the internet.
-        ask(s, false);
-        None
-    };
+        ask(s);
+    }
 }
 
 fn accept_rules(s: &mut AppState) {
@@ -171,43 +226,47 @@ fn accept_rules(s: &mut AppState) {
     enter(s);
 }
 
-/// The only place that changes the mode: the engine's restart with it (`--commercial`) goes here.
-fn set_mode(s: &mut AppState, on: bool) {
-    if let Some(Err(e)) = store(s).map(|store| store.set_commercial(on)) {
+/// The only place that changes the mode, or the licence of Commercial mode: the engine's restart with them
+/// (`--commercial`) goes here. False when the mode stays, because it could not be saved.
+fn set_mode(s: &mut AppState, on: bool) -> bool {
+    let store = link(s).map(|link| link.store()).filter(|store| store.wants_commercial() != on);
+    if let Some(Err(e)) = store.map(|store| store.set_commercial(on)) {
         shell::toast(s, Tone::Warning, errors::logged(&onboarding::settings_not_saved(&e), e));
         if on {
-            return;
+            return false;
         }
     }
     s.licence.commercial = on;
+    s.licence.entering = false;
     if on {
         s.licence.notice = None;
     }
+    true
 }
 
-/// `take`: the licence moves to this computer. Only `load` and `use_here` may ask for that.
-fn ask(s: &mut AppState, take: bool) {
-    let (Some(store), Some(licence)) = (store(s), &s.licence.licence) else { return };
-    let id = licence.id.clone();
-    if take {
-        s.licence.checking = true;
-        s.licence.said = None;
+fn ask(s: &mut AppState) {
+    if s.licence.asking {
+        return;
     }
+    let (Some(link), Some(licence)) = (link(s), &s.licence.licence) else { return };
+    let id = licence.id.clone();
+    s.licence.asking = true;
     std::thread::spawn(move || {
-        let _one = WORK.lock().unwrap_or_else(|e| e.into_inner());
-        let outcome = check(&store, take);
-        events::post(move |s| answered(s, &id, take, outcome));
+        let outcome = check(&link, false);
+        link.post(move |s| {
+            s.licence.asking = false;
+            answered(s, &id, false, outcome);
+        });
     });
 }
 
-fn check(store: &Store, take: bool) -> Outcome {
-    mimvox_licence::check(store, &mimvox_licence::keys(), &mimvox_licence::server(), take)
+/// With `take` the licence moves to this computer: only [`use_here`] and [`load`] do that.
+fn check(link: &Link, take: bool) -> Outcome {
+    let _one = WORK.lock().unwrap_or_else(|e| e.into_inner());
+    mimvox_licence::check(&link.store(), &link.keys, &link.server, take)
 }
 
 fn answered(s: &mut AppState, id: &str, take: bool, outcome: Outcome) {
-    if take {
-        s.licence.checking = false;
-    }
     if s.licence.licence.as_ref().is_none_or(|l| l.id != id) {
         return;
     }
@@ -226,43 +285,45 @@ fn answered(s: &mut AppState, id: &str, take: bool, outcome: Outcome) {
     match outcome {
         Outcome::Active => {
             s.licence.active = true;
-            s.licence.lost = None;
+            (s.licence.lost, s.licence.notice) = (None, None);
             if take {
                 taken(s);
             }
         }
-        Outcome::Moved | Outcome::Revoked if s.licence.commercial => s.licence.lost = Some(outcome),
-        Outcome::Moved | Outcome::Revoked => s.licence.active = false,
+        Outcome::Moved | Outcome::Revoked if commercial(s) => s.licence.lost = Some(outcome),
+        Outcome::Moved | Outcome::Revoked => (s.licence.active, s.licence.entering) = (false, false),
         Outcome::NotAccepted | Outcome::Unreachable(_) => {}
     }
 }
 
 /// The dialog the licence was taken from was a step on the way to Commercial mode.
 fn taken(s: &mut AppState) {
-    let Some(dialog) = s.licence.dialog.take() else { return };
-    if commercial(s) {
-        return;
-    }
-    if let Some(why) = waits(s) {
-        shell::toast(s, Tone::Neutral, why);
-    } else if dialog == Dialog::Buy {
-        accept_rules(s);
-    } else {
-        enter(s);
+    match s.licence.dialog.take() {
+        Some(Dialog::Buy) => accept_rules(s),
+        Some(_) => enter(s),
+        None => {}
     }
 }
 
 fn use_here(s: &mut AppState) {
-    if !s.licence.checking {
-        ask(s, true);
-    }
+    let (false, Some(link), Some(licence)) = (s.licence.checking, link(s), &s.licence.licence) else { return };
+    let id = licence.id.clone();
+    s.licence.checking = true;
+    s.licence.said = None;
+    std::thread::spawn(move || {
+        let outcome = check(&link, true);
+        link.post(move |s| {
+            s.licence.checking = false;
+            answered(s, &id, true, outcome);
+        });
+    });
 }
 
 fn load(s: &mut AppState) {
     if s.licence.picking || s.licence.checking {
         return;
     }
-    let Some(store) = store(s) else { return };
+    let Some(link) = link(s) else { return };
     s.licence.picking = true;
     s.licence.said = None;
     std::thread::spawn(move || {
@@ -271,28 +332,20 @@ fn load(s: &mut AppState) {
             .add_filter(t("licence.file_kind"), &["json"])
             .pick_file();
         let Some(file) = file else {
-            events::post(|s| s.licence.picking = false);
+            link.post(|s| s.licence.picking = false);
             return;
         };
-        events::post(|s| {
+        link.post(|s| {
             s.licence.picking = false;
             s.licence.checking = true;
         });
-        let _one = WORK.lock().unwrap_or_else(|e| e.into_inner());
-        match save_file(&store, file) {
-            Ok(licence) => {
-                let outcome = check(&store, true);
-                events::post(move |s| loaded(s, licence, outcome));
-            }
-            Err(said) => events::post(move |s| {
-                s.licence.checking = false;
-                s.licence.said = Some(said);
-            }),
-        }
+        let result = take_file(&link, file);
+        link.post(|s| loaded(s, result));
     });
 }
 
-fn save_file(store: &Store, file: PathBuf) -> Result<Licence, Said> {
+/// The stored licence stays until the server confirms the one in `file`.
+fn take_file(link: &Link, file: PathBuf) -> Result<(Licence, Outcome), Said> {
     let file = FullPath::input_file(file).map_err(|refused| {
         eprintln!("mimvox: {refused}");
         Said::new(move || errors::cannot_open(&refused))
@@ -300,24 +353,45 @@ fn save_file(store: &Store, file: PathBuf) -> Result<Licence, Said> {
     let mut text = String::new();
     let read = file.open().and_then(|f| f.take(MAX_FILE).read_to_string(&mut text));
     let opened = read.map_err(|_| Refused::NotALicence);
-    let opened = opened.and_then(|_| mimvox_licence::open::<Licence>(&text, &mimvox_licence::keys()));
+    let opened = opened.and_then(|_| mimvox_licence::open::<Licence>(&text, &link.keys));
     let licence = opened.map_err(|why| {
         if why == Refused::TooNew { Said::key("licence.too_new") } else { Said::key("licence.bad_file") }
     })?;
-    store.save_licence(&text).map_err(|e| {
-        let said = onboarding::settings_not_saved(&e);
-        Said::from(errors::logged(&said, e))
-    })?;
-    Ok(licence)
+    let _one = WORK.lock().unwrap_or_else(|e| e.into_inner());
+    let outcome = mimvox_licence::take(&link.store(), &link.keys, &link.server, &text);
+    Ok((licence, outcome))
 }
 
-fn loaded(s: &mut AppState, licence: Licence, outcome: Outcome) {
-    let id = licence.id.clone();
-    if s.licence.licence.as_ref().is_none_or(|l| l.id != id) {
-        s.licence.active = false;
+fn loaded(s: &mut AppState, result: Result<(Licence, Outcome), Said>) {
+    s.licence.checking = false;
+    match result {
+        Err(said) => s.licence.said = Some(said),
+        Ok((licence, Outcome::Active)) => {
+            s.licence.arrived = Some(licence);
+            if !commercial(s) || waits(s).is_none() {
+                arrive(s);
+            }
+        }
+        Ok((licence, outcome)) if s.licence.licence.as_ref().is_some_and(|l| l.id == licence.id) => {
+            answered(s, &licence.id, true, outcome);
+        }
+        Ok((_, Outcome::Unreachable(why))) => {
+            eprintln!("mimvox: the licence was not checked: {why}");
+            s.licence.said = Some(Said::key("licence.no_server"));
+        }
+        Ok(_) => s.licence.said = Some(Said::key("licence.not_accepted")),
     }
-    s.licence.licence = Some(licence);
-    answered(s, &id, true, outcome);
+}
+
+/// Commercial mode goes on under a new licence; in Personal mode the dialog may go on to the switch.
+fn arrive(s: &mut AppState) {
+    let Some(licence) = s.licence.arrived.take() else { return };
+    let id = licence.id.clone();
+    let replaced = s.licence.licence.replace(licence);
+    if commercial(s) && replaced.is_some_and(|old| old.id != id) {
+        set_mode(s, true);
+    }
+    answered(s, &id, true, Outcome::Active);
 }
 
 fn remove(s: &mut AppState) {
@@ -325,7 +399,7 @@ fn remove(s: &mut AppState) {
     if waits(s).is_some() || s.licence.checking {
         return;
     }
-    if let Some(Err(e)) = store(s).map(|store| store.forget()) {
+    if let Some(Err(e)) = link(s).map(|link| link.store().forget()) {
         shell::toast(s, Tone::Warning, errors::logged(&onboarding::settings_not_saved(&e), e));
         return;
     }
@@ -335,75 +409,128 @@ fn remove(s: &mut AppState) {
 }
 
 pub fn settle(s: &mut AppState) -> bool {
-    let mut changed = false;
-    if s.licence.lost.is_some() && waits(s).is_none() {
+    if let Some(link) = link(s).filter(|link| s.licence.available && s.licence.read.as_ref() != Some(&link.data)) {
+        follow(s, &link);
+        std::thread::spawn(move || {
+            let stored = stored(&link);
+            link.post(|s| started(s, stored));
+        });
+    }
+    let l = &s.licence;
+    if (l.arrived.is_none() && l.lost.is_none() && !l.entering) || waits(s).is_some() {
+        return false;
+    }
+    arrive(s);
+    if let Some(lost) = s.licence.lost.take() {
         s.licence.active = false;
         set_mode(s, false);
-        s.licence.notice = s.licence.lost.take();
-        changed = true;
+        s.licence.notice = Some(lost);
     }
-    if !s.licence.read
-        && s.licence.available
-        && let Some(store) = store(s)
-    {
-        s.licence.read = true;
-        std::thread::spawn(move || {
-            let _one = WORK.lock().unwrap_or_else(|e| e.into_inner());
-            let keys = mimvox_licence::keys();
-            let (licence, active, wanted) = (store.licence(&keys), store.active(&keys), store.wants_commercial());
-            events::post(move |s| {
-                s.licence.licence = licence;
-                s.licence.active = active;
-                s.licence.commercial = wanted;
-                if wanted {
-                    ask(s, false);
-                }
-            });
-        });
+    if s.licence.entering {
+        enter(s);
     }
-    changed
+    true
 }
 
-static HOME: rune::Icon = rune::Icon {
-    name: "home",
-    view: 16.0,
-    body: concat!(
-        r#"<g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">"#,
-        r#"<path d="M2.4 7.6L8 2.8L13.6 7.6M4 6.4V13H12V6.4"/>"#,
-        "</g>"
-    ),
-};
+fn follow(s: &mut AppState, link: &Link) {
+    let (available, rules_seen) = (s.licence.available, s.licence.rules_seen);
+    s.licence = LicenceState {
+        available,
+        rules_seen,
+        config: Some(link.config.clone()),
+        keys: link.keys.clone(),
+        server: link.server.clone(),
+        read: Some(link.data.clone()),
+        ..Default::default()
+    };
+}
 
-static BRIEFCASE: rune::Icon = rune::Icon {
-    name: "briefcase",
-    view: 16.0,
-    body: concat!(
-        r#"<g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">"#,
-        r#"<rect x="2" y="5" width="12" height="8.2" rx="1.6"/>"#,
-        r#"<path d="M5.6 5V3.8A1.2 1.2 0 0 1 6.8 2.6H9.2A1.2 1.2 0 0 1 10.4 3.8V5M2 8.6H14"/>"#,
-        "</g>"
-    ),
-};
-
-pub fn switch(s: &AppState, p: Palette, tight: bool) -> Option<El> {
-    if !s.licence.available || s.screen == Screen::Onboarding {
-        return None;
+fn stored(link: &Link) -> Stored {
+    let _one = WORK.lock().unwrap_or_else(|e| e.into_inner());
+    let store = link.store();
+    Stored {
+        licence: store.licence(&link.keys),
+        state: store.receipt_state(&link.keys),
+        wanted: store.wants_commercial(),
     }
+}
+
+fn started(s: &mut AppState, stored: Stored) {
+    s.licence.licence = stored.licence;
+    s.licence.active = stored.state == Some(State::Active);
+    if !stored.wanted {
+        return;
+    }
+    if set_mode(s, s.licence.active) && s.licence.active {
+        ask(s);
+    }
+    s.licence.notice = match stored.state {
+        Some(State::Moved) => Some(Outcome::Moved),
+        Some(State::Revoked) => Some(Outcome::Revoked),
+        _ => None,
+    };
+}
+
+static SWAP: rune::Icon = rune::Icon {
+    name: "swap",
+    view: 16.0,
+    body: concat!(
+        r#"<g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">"#,
+        r#"<path d="M2.6 5.4H13M10.4 2.8L13 5.4L10.4 8M13.4 10.6H3M5.6 8L3 10.6L5.6 13.2"/>"#,
+        "</g>"
+    ),
+};
+
+fn names() -> [String; 2] {
+    [t("licence.personal"), t("licence.commercial")]
+}
+
+fn shown(s: &AppState) -> bool {
+    s.licence.available && s.screen != Screen::Onboarding
+}
+
+/// How wide [`switch`] is, `None` when there is none. The same in both modes, so switching moves nothing.
+pub fn switch_width(s: &AppState, both: bool) -> Option<f32> {
+    let [personal, commercial] = names().map(|name| rune::text::measure(&name, &[], ty::LABEL, None).0.ceil());
+    let both_w = personal + commercial + 4.0 * 14.0 + 2.0 + 2.0 * 3.0;
+    let one_w = personal.max(commercial) + 2.0 * 13.0 + 7.0 + 14.0;
+    shown(s).then_some(if both { both_w } else { one_w })
+}
+
+pub fn switch(s: &AppState, p: Palette, both: bool) -> Option<El> {
+    let width = switch_width(s, both)?;
     let on = commercial(s);
-    let names = [t("licence.personal"), t("licence.commercial")];
-    let why = waits(s).unwrap_or_default();
-    if tight {
-        let label = tf("licence.mode_is", &[("mode", &names[usize::from(on)])]);
-        let help = if why.is_empty() { label.clone() } else { format!("{label}\n{why}") };
-        let button = icon_button(p, "licence-switch", if on { &BRIEFCASE } else { &HOME }, &label, move |s| {
-            choose(s, !on);
-        });
-        return Some(button.checked(on).help(help).fill(if on { p.lens } else { p.glass }));
+    let names = names();
+    let other = usize::from(!on);
+    let help = waits(s).unwrap_or_else(|| tf("licence.press", &[("mode", &names[other])]));
+    if !both {
+        let pill = row()
+            .key("licence-switch")
+            .role("button")
+            .label(tf("licence.mode_is", &[("mode", &names[usize::from(on)])]))
+            .size(width, 32.0)
+            .gap(7.0)
+            .center()
+            .radius(16.0)
+            .fill(if on { p.lens } else { p.glass })
+            .gradient(p.glass_top, p.glass_bottom)
+            .border_gradient(1.0, p.rim_top, if on { p.accent.alpha(0.4) } else { p.rim_bottom })
+            .shadow(3.0, 10.0, p.shadow_soft);
+        return Some(
+            glass_edge(p, pill)
+                .hover(p.glass_hover)
+                .focusable(true)
+                .help(help)
+                .on_press(move |s: &mut AppState| choose(s, !on))
+                .child(text(names[usize::from(on)].clone()).font(ty::LABEL).color(p.text).a11y_hidden())
+                .child(icon_el(&SWAP, 14.0, p.text_dim).a11y_hidden()),
+        );
     }
-    let strip =
-        segmented_header(p, "licence-switch", &[&names[0], &names[1]], &[&why, &why], usize::from(on), |s, i| {
-            choose(s, i == 1);
-        });
+    let mut helps = [""; 2];
+    helps[other] = &help;
+    let strip = segmented_header(p, "licence-switch", &[&names[0], &names[1]], &helps, usize::from(on), |s, i| {
+        choose(s, i == 1);
+    });
     Some(strip.role("group").label(t("licence.mode")))
 }
 
@@ -501,7 +628,7 @@ pub fn overlay(s: &AppState, p: Palette) -> Option<El> {
         .fill(rune::oklcha(0.21, 0.03, 255.0, 1.0))
         .border_gradient(1.0, p.rim_top, p.rim_bottom)
         .shadow(18.0, 50.0, p.shadow)
-        .on_press(|_: &mut AppState| {})
+        .modal(true, close)
         .child(text(title).font(ty::TITLE).color(p.text));
     let cancel = Button::new(t("data.cancel")).key("licence-cancel").on_press(close).build(p);
     let mut buttons = row().w_full().gap(8.0).pt(4.0).justify_end().child(cancel);
@@ -539,7 +666,6 @@ pub fn overlay(s: &AppState, p: Palette) -> Option<El> {
         full("licence-layer")
             .center()
             .fill(Color::BLACK.alpha(0.55))
-            .child(full("licence-scrim").on_press(close))
             .child(card.children(progress(s, p)).child(buttons)),
     )
 }
@@ -760,7 +886,7 @@ pub fn scenes() -> &'static [super::Scene] {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::engine::path::FullPath;
+    use mimvox_licence::{Receipt, SigningKey, seal};
 
     const ID: &str = "lic-1";
     const ON: Mode = Mode::Commercial { number: 427193 };
@@ -840,9 +966,9 @@ mod tests {
         s.licence.config = Some(dir.join("config"));
         s.licence.rules_seen = true;
         choose(&mut s, true);
-        assert!(store(&s).unwrap().wants_commercial());
+        assert!(link(&s).unwrap().store().wants_commercial());
         choose(&mut s, false);
-        assert!(!store(&s).unwrap().wants_commercial());
+        assert!(!link(&s).unwrap().store().wants_commercial());
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -921,9 +1047,7 @@ mod tests {
     fn taking_the_licence_goes_on_to_the_switch() {
         let mut s = with_licence(false);
         choose(&mut s, true);
-        s.licence.checking = true;
         answered(&mut s, ID, true, Outcome::Unreachable("no network".into()));
-        assert!(!s.licence.checking);
         assert_eq!(s.licence.dialog, Some(Dialog::Move));
         assert_eq!(s.licence.said, Some(Said::key("licence.no_server")));
         answered(&mut s, ID, true, Outcome::Active);
@@ -986,5 +1110,456 @@ mod tests {
         assert_eq!((s.speak.model.as_str(), s.speak.exact_stress), ("omnivoice", true));
         choose(&mut s, false);
         assert_eq!(seen(&mut s), before);
+    }
+
+    fn window(s: AppState, width: f32) -> rune::runtime::Runtime<AppState> {
+        let text = rune::text::TextSystem::new(&[crate::NOTO_REGULAR, crate::NOTO_BOLD], ("Noto Sans", "Noto Sans"));
+        let env = rune::runtime::Env::new(true, 1.0);
+        let mut rt = rune::runtime::Runtime::with_text(s, super::super::view, (width, 620.0), env, text);
+        rt.frame(0.0);
+        settle_frames(&mut rt);
+        rt
+    }
+
+    fn settle_frames(rt: &mut rune::runtime::Runtime<AppState>) {
+        for _ in 0..40 {
+            if !rt.frame(0.1) {
+                break;
+            }
+        }
+    }
+
+    fn key(rt: &mut rune::runtime::Runtime<AppState>, key: rune::Key) {
+        rt.key(rune::KeyEvent { key, mods: Default::default() });
+        settle_frames(rt);
+    }
+
+    /// The paths Tab goes through, from the first one until it comes round.
+    fn tab_stops(rt: &mut rune::runtime::Runtime<AppState>) -> Vec<String> {
+        let mut seen = Vec::new();
+        for _ in 0..80 {
+            key(rt, rune::Key::Tab);
+            let now = rt.elements().into_iter().find(|e| e.focused).map(|e| e.path);
+            match now {
+                Some(path) if !seen.contains(&path) => seen.push(path),
+                _ => break,
+            }
+        }
+        seen
+    }
+
+    #[test]
+    fn the_switch_names_both_modes_in_the_smallest_window() {
+        let _heavy = super::super::CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        let mut wrong = Vec::new();
+        for lang in crate::i18n::Lang::ALL {
+            crate::i18n::set_for_thread(lang);
+            rune::text::set_language(Some(lang.code()));
+            for (on, long_name, buttons) in [
+                (false, false, false),
+                (true, false, false),
+                (true, true, false),
+                (true, false, true),
+                (true, true, true),
+            ] {
+                let mut s = state();
+                demo(&mut s, true, on);
+                if long_name {
+                    s.shell.voices[0].name = "Wilhelmina from the recordings of 2019".into();
+                }
+                s.shell.caption_preview = buttons.then(rune::CaptionView::default);
+                let rt = window(s, 1040.0);
+                let all = rt.elements();
+                let case = format!("{} on={on} long={long_name} buttons={buttons}", lang.code());
+                for name in [t("licence.personal"), t("licence.commercial")] {
+                    let shown = all
+                        .iter()
+                        .any(|e| e.path.contains("licence-switch") && e.text.as_deref() == Some(&name) && !e.text_cut);
+                    if !shown {
+                        wrong.push(format!("{case}: no {name}"));
+                    }
+                }
+                let rect = |key: &str| {
+                    all.iter().find(|e| e.key.as_deref() == Some(key)).map(|e| [e.rect[0], e.rect[0] + e.rect[2]])
+                };
+                let (brand, tabs, right) = (rect("brand").unwrap(), rect("tabs").unwrap(), rect("right").unwrap());
+                let end = 1040.0 - if buttons { 3.0 * super::super::caption::CELL + 14.0 } else { 12.0 };
+                let (gap_l, gap_r, over) = (tabs[0] - brand[1], right[0] - tabs[1], right[1] - end);
+                if gap_l < 11.5 || gap_r < 11.5 || over > 0.5 {
+                    wrong.push(format!("{case}: gaps {gap_l:.0} {gap_r:.0}, {over:.0} over the edge"));
+                }
+            }
+        }
+        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    }
+
+    #[test]
+    fn the_keyboard_reaches_greyed_items_and_their_reason() {
+        let cases: [(fn(&mut AppState), &[&str]); 3] = [
+            (scene_greyed_models, &["speak-model-holos", "speak-model-omnivoice"]),
+            (scene_greyed_design, &["design-model-1"]),
+            (scene_greyed_modules, &["module-greyed-omnivoice", "module-greyed-ukrainian"]),
+        ];
+        for (scene, greyed) in cases {
+            let mut s = AppState::default();
+            scene(&mut s);
+            let mut rt = window(s, 1320.0);
+            let stops = tab_stops(&mut rt);
+            for key in greyed {
+                assert!(stops.iter().any(|path| path.ends_with(key)), "Tab misses {key}: {stops:#?}");
+            }
+            let why = t("licence.why_model");
+            assert!(
+                rt.elements().iter().any(|e| e.text.as_deref().is_some_and(|said| said.ends_with(&why))),
+                "{greyed:?} do not say why"
+            );
+        }
+    }
+
+    #[test]
+    fn tab_scrolls_a_greyed_model_and_its_reason_into_view() {
+        let mut s = AppState::default();
+        scene_greyed_models(&mut s);
+        let mut rt = window(s, 1040.0);
+        for model in ["speak-model-holos", "speak-model-omnivoice"] {
+            let focused = |rt: &rune::runtime::Runtime<AppState>| {
+                rt.elements().iter().any(|e| e.focused && e.key.as_deref() == Some(model))
+            };
+            for _ in 0..80 {
+                if focused(&rt) {
+                    break;
+                }
+                key(&mut rt, rune::Key::Tab);
+            }
+            assert!(focused(&rt), "{model}");
+            let all = rt.elements();
+            let rect = |key: &str| all.iter().find(|e| e.key.as_deref() == Some(key)).expect(key).rect;
+            let (menu, row) = (rect("speak-model-menu"), rect(model));
+            assert!(
+                row[1] >= menu[1] - 0.5 && row[1] + row[3] <= menu[1] + menu[3] + 0.5,
+                "{model}: {row:?} outside {menu:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_greyed_model_is_not_picked_and_leaves_the_menu_open() {
+        let mut s = AppState::default();
+        scene_greyed_models(&mut s);
+        s.speak.model = "zonos".into();
+        let mut rt = window(s, 1320.0);
+        let _ = rt.try_click("speak-model-omnivoice");
+        settle_frames(&mut rt);
+        assert_eq!((rt.state.speak.model.as_str(), rt.state.speak.model_menu), ("zonos", true));
+    }
+
+    #[test]
+    fn tab_and_escape_stay_with_the_dialog() {
+        let mut s = AppState::default();
+        scene_dialog_buy(&mut s);
+        let mut rt = window(s, 1040.0);
+        let stops = tab_stops(&mut rt);
+        assert!(stops.len() >= 2 && stops.iter().all(|path| path.contains("licence-dialog")), "{stops:#?}");
+        key(&mut rt, rune::Key::Escape);
+        assert_eq!(rt.state.licence.dialog, None);
+    }
+
+    /// A folder with a licence of its own, and the key that signs it.
+    struct Disk {
+        dir: PathBuf,
+        key: SigningKey,
+        link: Link,
+    }
+
+    impl Drop for Disk {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.dir);
+        }
+    }
+
+    impl Disk {
+        fn new(name: &str) -> Disk {
+            let dir = std::env::temp_dir().join(format!("mimvox-licence-{name}-{}", std::process::id()));
+            let _ = std::fs::remove_dir_all(&dir);
+            std::fs::create_dir_all(&dir).unwrap();
+            let key = SigningKey::from_bytes(&[7; 32]);
+            let link = Link {
+                data: dir.join("data"),
+                config: dir.join("config"),
+                keys: vec![key.verifying_key()],
+                server: "http://127.0.0.1:9".into(),
+            };
+            Disk { dir, key, link }
+        }
+
+        fn licence(id: &str, number: u32) -> Licence {
+            Licence { v: 1, id: id.into(), number, name: "Test Buyer".into(), issued: "2026-12-16".into() }
+        }
+
+        fn receipt(&self, id: &str, state: State) -> String {
+            let device = self.link.store().device().unwrap();
+            seal(&Receipt { v: 1, licence: id.into(), device, state, at: "now".into() }, &self.key)
+        }
+
+        fn file(&self, id: &str, number: u32) -> PathBuf {
+            let file = self.dir.join(format!("{id}.json"));
+            std::fs::write(&file, seal(&Self::licence(id, number), &self.key)).unwrap();
+            file
+        }
+
+        /// Licence `ID` with the receipt `state`, saved in Commercial mode.
+        fn saved(self, state: State) -> Disk {
+            let store = self.link.store();
+            store.replace(&seal(&Self::licence(ID, 427193), &self.key), &self.receipt(ID, state)).unwrap();
+            store.set_commercial(true).unwrap();
+            self
+        }
+
+        fn serve(mut self, id: &str, state: State) -> Disk {
+            self.link.server = answering(self.receipt(id, state)).0;
+            self
+        }
+
+        fn app(&self) -> AppState {
+            let mut s = state();
+            s.licence.rules_seen = true;
+            s.licence.config = Some(self.link.config.clone());
+            s.licence.keys = self.link.keys.clone();
+            s.licence.server = self.link.server.clone();
+            s.shell.data_dir = FullPath::full(&self.link.data).unwrap();
+            s.licence.read = Some(self.link.data.clone());
+            s
+        }
+
+        fn started(&self) -> AppState {
+            let mut s = self.app();
+            started(&mut s, stored(&self.link));
+            s
+        }
+
+        fn on_disk(&self) -> Mode {
+            self.link.store().mode(&self.link.keys)
+        }
+    }
+
+    fn answering(body: String) -> (String, std::sync::mpsc::Receiver<()>) {
+        use std::io::{BufRead, BufReader, Write};
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}", listener.local_addr().unwrap());
+        let (asked, count) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            for mut conn in listener.incoming().flatten() {
+                let _ = asked.send(());
+                let mut reader = BufReader::new(conn.try_clone().unwrap());
+                let mut length = 0;
+                let mut line = String::new();
+                while reader.read_line(&mut line).is_ok_and(|_| !line.trim().is_empty()) {
+                    if let Some(n) = line.to_lowercase().strip_prefix("content-length:") {
+                        length = n.trim().parse().unwrap();
+                    }
+                    line.clear();
+                }
+                let _ = reader.read_exact(&mut vec![0; length]);
+                let _ = write!(
+                    conn,
+                    "HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{body}",
+                    body.len()
+                );
+            }
+        });
+        (url, count)
+    }
+
+    #[test]
+    fn a_second_licence_that_cannot_be_confirmed_changes_nothing() {
+        let disk = Disk::new("second-offline").saved(State::Active);
+        let mut s = disk.started();
+        assert_eq!(mode(&s), ON);
+        let result = take_file(&disk.link, disk.file("lic-2", 7));
+        loaded(&mut s, result);
+        settle(&mut s);
+        assert_eq!((mode(&s), disk.on_disk()), (ON, ON));
+        assert_eq!(s.licence.said, Some(Said::key("licence.no_server")));
+        assert!(s.licence.active && !s.licence.checking);
+    }
+
+    #[test]
+    fn a_second_licence_the_server_refuses_changes_nothing() {
+        for state in [State::Revoked, State::Moved] {
+            let disk = Disk::new("second-refused").saved(State::Active).serve("lic-2", state);
+            let mut s = disk.started();
+            let result = take_file(&disk.link, disk.file("lic-2", 7));
+            loaded(&mut s, result);
+            settle(&mut s);
+            assert_eq!((mode(&s), disk.on_disk()), (ON, ON));
+            assert_eq!(s.licence.said, Some(Said::key("licence.not_accepted")));
+        }
+    }
+
+    #[test]
+    fn a_confirmed_second_licence_takes_over_when_the_book_ends() {
+        let disk = Disk::new("second").saved(State::Active).serve("lic-2", State::Active);
+        let mut s = disk.started();
+        let result = take_file(&disk.link, disk.file("lic-2", 7));
+        s.book.start_req = Some(1);
+        loaded(&mut s, result);
+        assert!(!settle(&mut s));
+        assert_eq!(mode(&s), ON, "the book ends under the licence it began with");
+        s.book.start_req = None;
+        assert!(settle(&mut s));
+        let second = Mode::Commercial { number: 7 };
+        assert_eq!((mode(&s), disk.on_disk()), (second, second));
+        assert!(!settle(&mut s), "applied once");
+    }
+
+    #[test]
+    fn a_loaded_licence_goes_on_from_the_dialog_to_commercial_mode() {
+        let disk = Disk::new("first").serve("lic-2", State::Active);
+        let mut s = disk.app();
+        choose(&mut s, true);
+        assert_eq!(s.licence.dialog, Some(Dialog::Buy));
+        let result = take_file(&disk.link, disk.file("lic-2", 7));
+        loaded(&mut s, result);
+        assert_eq!((mode(&s), s.licence.dialog), (Mode::Commercial { number: 7 }, None));
+        assert_eq!(disk.on_disk(), Mode::Commercial { number: 7 });
+    }
+
+    #[test]
+    fn a_bad_file_says_what_is_wrong() {
+        let disk = Disk::new("bad-file").saved(State::Active);
+        let file = disk.dir.join("bad.json");
+        let newer = r#"{"mimvox_licence":2,"payload":"","signature":""}"#;
+        for (text, said) in [("<html>", "licence.bad_file"), ("{}", "licence.bad_file"), (newer, "licence.too_new")] {
+            std::fs::write(&file, text).unwrap();
+            let mut s = disk.started();
+            loaded(&mut s, take_file(&disk.link, file.clone()));
+            let expected =
+                if said == "licence.too_new" { Said::key("licence.too_new") } else { Said::key("licence.bad_file") };
+            assert_eq!((s.licence.said.clone(), mode(&s)), (Some(expected), ON), "{text}");
+        }
+        std::fs::remove_file(&file).unwrap();
+        assert!(take_file(&disk.link, file).is_err());
+        assert_eq!(disk.on_disk(), ON);
+    }
+
+    #[test]
+    fn the_start_restores_the_mode_or_says_why_it_cannot() {
+        for (state, expected, notice) in [
+            (State::Active, ON, None),
+            (State::Moved, Mode::Personal, Some(Outcome::Moved)),
+            (State::Revoked, Mode::Personal, Some(Outcome::Revoked)),
+        ] {
+            let disk = Disk::new("start").saved(state);
+            let mut s = disk.started();
+            assert_eq!((mode(&s), &s.licence.notice), (expected, &notice));
+            assert_eq!(disk.link.store().wants_commercial(), expected == ON, "the saved mode agrees");
+            let id = ID.to_owned();
+            answered(&mut s, &id, true, Outcome::Active);
+            settle(&mut s);
+            assert_eq!((mode(&s), &s.licence.notice), (expected, &None), "active again, but nobody asked to switch");
+        }
+    }
+
+    #[test]
+    fn the_start_reads_the_folder_once_and_again_when_it_changes() {
+        let disk = Disk::new("folder").saved(State::Active);
+        let mut s = disk.started();
+        assert_eq!(mode(&s), ON);
+        settle(&mut s);
+        assert_eq!(mode(&s), ON, "the same folder is not read again");
+        let other = disk.dir.join("other");
+        s.shell.data_dir = FullPath::full(&other).unwrap();
+        settle(&mut s);
+        assert_eq!((mode(&s), s.licence.licence.is_none()), (Mode::Personal, true));
+        assert_eq!(s.licence.read.as_deref(), Some(other.as_path()));
+        assert!(s.licence.available && s.licence.rules_seen && s.licence.keys == disk.link.keys);
+        assert_eq!(disk.on_disk(), ON, "the folder left behind keeps its mode");
+    }
+
+    #[test]
+    fn a_mode_that_cannot_be_saved_does_not_change_and_asks_nobody() {
+        let disk = Disk::new("full").saved(State::Active);
+        let mut s = disk.started();
+        choose(&mut s, false);
+        let (server, asked) = answering(String::new());
+        s.licence.server = server;
+        s.licence.asking = false;
+        std::fs::create_dir_all(disk.link.data.join("licence/mode/in-the-way")).unwrap();
+        choose(&mut s, true);
+        assert_eq!((mode(&s), s.licence.asking), (Mode::Personal, false));
+        assert_eq!(s.shell.toasts.len(), 1);
+        assert!(asked.recv_timeout(std::time::Duration::from_millis(300)).is_err());
+    }
+
+    #[test]
+    fn one_check_at_a_time() {
+        let disk = Disk::new("one-check").saved(State::Active);
+        let mut s = disk.app();
+        let (server, asked) = answering(disk.receipt(ID, State::Active));
+        s.licence.server = server;
+        s.licence.licence = Some(Disk::licence(ID, 427193));
+        s.licence.active = true;
+        for on in [true, false, true, false, true] {
+            choose(&mut s, on);
+        }
+        assert!(asked.recv_timeout(std::time::Duration::from_secs(20)).is_ok());
+        assert!(asked.recv_timeout(std::time::Duration::from_millis(500)).is_err());
+    }
+
+    #[test]
+    fn an_active_answer_never_switches_by_itself() {
+        let mut s = commercial();
+        answered(&mut s, ID, false, Outcome::Moved);
+        settle(&mut s);
+        assert_eq!((mode(&s), s.licence.commercial), (Mode::Personal, false));
+        answered(&mut s, ID, true, Outcome::Active);
+        settle(&mut s);
+        assert_eq!((mode(&s), &s.licence.notice), (Mode::Personal, &None), "and the banner is gone");
+    }
+
+    #[test]
+    fn the_first_time_dialog_waits_for_the_job_and_switches_once() {
+        for from in [Dialog::First, Dialog::Move, Dialog::Buy] {
+            let mut s = with_licence(from == Dialog::First);
+            s.licence.rules_seen = from == Dialog::Move;
+            s.licence.dialog = Some(from);
+            s.book.start_req = Some(1);
+            if from == Dialog::First {
+                accept_rules(&mut s);
+            } else {
+                answered(&mut s, ID, true, Outcome::Active);
+            }
+            assert_eq!((mode(&s), s.licence.dialog), (Mode::Personal, None), "{from:?}");
+            assert!(s.shell.toasts.iter().any(|shown| shown.text == t("modules.busy_book")));
+            assert!(!settle(&mut s));
+            s.book.start_req = None;
+            assert!(settle(&mut s));
+            assert_eq!(mode(&s), ON, "{from:?}");
+            choose(&mut s, false);
+            assert!(!settle(&mut s), "applied once");
+            assert_eq!(mode(&s), Mode::Personal);
+        }
+    }
+
+    #[test]
+    fn accepting_the_rules_of_a_lost_licence_does_not_switch() {
+        let mut s = with_licence(true);
+        choose(&mut s, true);
+        assert_eq!(s.licence.dialog, Some(Dialog::First));
+        answered(&mut s, ID, false, Outcome::Moved);
+        accept_rules(&mut s);
+        assert_eq!((mode(&s), s.licence.dialog), (Mode::Personal, None));
+    }
+
+    #[test]
+    fn a_licence_lost_while_the_switch_waits_does_not_switch() {
+        let mut s = with_licence(true);
+        s.licence.rules_seen = true;
+        s.book.start_req = Some(1);
+        enter(&mut s);
+        answered(&mut s, ID, false, Outcome::Revoked);
+        s.book.start_req = None;
+        settle(&mut s);
+        assert_eq!((mode(&s), s.licence.active), (Mode::Personal, false));
     }
 }

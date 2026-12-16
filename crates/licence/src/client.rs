@@ -1,4 +1,4 @@
-use crate::{Receipt, State, Store, open};
+use crate::{Licence, Receipt, State, Store, open};
 use ed25519_dalek::VerifyingKey;
 use std::io::Read;
 use std::net::IpAddr;
@@ -32,6 +32,34 @@ pub fn server() -> String {
 /// here: the worker thread of the exchange never writes.
 pub fn check(store: &Store, keys: &[VerifyingKey], server: &str, take: bool) -> Outcome {
     check_with(store, keys, server, take, TIMEOUT, |url, body| exchange(url, body, TIMEOUT, MAX_BODY))
+}
+
+/// Blocking, as [`check`]. Takes the licence in `text` for this computer. The stored licence and its receipt stay
+/// until the server confirms the new one as active.
+pub fn take(store: &Store, keys: &[VerifyingKey], server: &str, text: &str) -> Outcome {
+    let Ok(licence) = open::<Licence>(text, keys) else { return Outcome::NotAccepted };
+    let ask = |url, body| exchange(url, body, TIMEOUT, MAX_BODY);
+    let (state, receipt) = match ask_server(store, keys, (&licence, text), server, true, TIMEOUT, ask) {
+        Ok(answer) => answer,
+        Err(outcome) => return outcome,
+    };
+    let saved = if state == State::Active {
+        store.replace(text, &receipt)
+    } else if store.licence(keys).is_some_and(|stored| stored.id == licence.id) {
+        store.save_receipt(&receipt)
+    } else {
+        Ok(())
+    };
+    settled(state, saved)
+}
+
+fn settled(state: State, saved: std::io::Result<()>) -> Outcome {
+    match state {
+        State::Active if saved.is_err() => unreachable("the receipt could not be saved"),
+        State::Active => Outcome::Active,
+        State::Moved => Outcome::Moved,
+        State::Revoked => Outcome::Revoked,
+    }
 }
 
 fn unreachable(reason: &str) -> Outcome {
@@ -106,11 +134,31 @@ where
     F: FnOnce(reqwest::Url, String) -> Result<(u16, String), String> + Send + 'static,
 {
     let Some((licence, text)) = store.licence_text(keys) else { return Outcome::NotAccepted };
-    let url = match endpoint(server) {
-        Ok(url) => url,
-        Err(reason) => return unreachable(reason),
+    let (state, receipt) = match ask_server(store, keys, (&licence, &text), server, take, timeout, ask) {
+        Ok(answer) => answer,
+        Err(outcome) => return outcome,
     };
-    let Ok(device) = store.device() else { return unreachable("the device id is unavailable") };
+    if store.licence_text(keys).is_none_or(|(_, now)| now != text) {
+        return unreachable("the licence changed meanwhile");
+    }
+    settled(state, store.save_receipt(&receipt))
+}
+
+/// The server's receipt for `licence` on this computer: what it says and its signed text. Saves nothing.
+fn ask_server<F>(
+    store: &Store,
+    keys: &[VerifyingKey],
+    (licence, text): (&Licence, &str),
+    server: &str,
+    take: bool,
+    timeout: Duration,
+    ask: F,
+) -> Result<(State, String), Outcome>
+where
+    F: FnOnce(reqwest::Url, String) -> Result<(u16, String), String> + Send + 'static,
+{
+    let url = endpoint(server).map_err(unreachable)?;
+    let device = store.device().map_err(|_| unreachable("the device id is unavailable"))?;
     let request = serde_json::json!({
         "v": 1,
         "licence": text,
@@ -123,10 +171,12 @@ where
     std::thread::spawn(move || drop(sender.send(ask(url, body))));
     let (status, body) = match receiver.recv_timeout(timeout) {
         Ok(Ok(reply)) => reply,
-        Ok(Err(reason)) => return Outcome::Unreachable(reason),
-        Err(std::sync::mpsc::RecvTimeoutError::Timeout) => return unreachable("the server did not answer in time"),
+        Ok(Err(reason)) => return Err(Outcome::Unreachable(reason)),
+        Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
+            return Err(unreachable("the server did not answer in time"));
+        }
         Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => {
-            return unreachable("the exchange with the server failed");
+            return Err(unreachable("the exchange with the server failed"));
         }
     };
     match status {
@@ -134,30 +184,21 @@ where
         400 => {
             let refused = serde_json::from_str::<serde_json::Value>(&body)
                 .is_ok_and(|v| v.get("error").and_then(|e| e.as_str()) == Some("not_a_licence"));
-            return if refused { Outcome::NotAccepted } else { unreachable("the server refused the request") };
+            return Err(if refused { Outcome::NotAccepted } else { unreachable("the server refused the request") });
         }
-        _ => return Outcome::Unreachable(format!("the server answered {status}")),
+        _ => return Err(Outcome::Unreachable(format!("the server answered {status}"))),
     }
-    let Ok(receipt) = open::<Receipt>(&body, keys) else { return unreachable("the reply is not a signed receipt") };
+    let receipt = open::<Receipt>(&body, keys).map_err(|_| unreachable("the reply is not a signed receipt"))?;
     if receipt.licence != licence.id || receipt.device != device {
-        return unreachable("the receipt is for another licence or device");
+        return Err(unreachable("the receipt is for another licence or device"));
     }
-    if store.licence_text(keys).is_none_or(|(_, now)| now != text) {
-        return unreachable("the licence changed meanwhile");
-    }
-    let saved = store.save_receipt(&body);
-    match receipt.state {
-        State::Active if saved.is_err() => unreachable("the receipt could not be saved"),
-        State::Active => Outcome::Active,
-        State::Moved => Outcome::Moved,
-        State::Revoked => Outcome::Revoked,
-    }
+    Ok((receipt.state, body))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{Licence, Mode, seal};
+    use crate::{Mode, seal};
     use ed25519_dalek::SigningKey;
     use std::io::Write;
     use std::net::TcpListener;

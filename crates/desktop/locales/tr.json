@@ -1890,6 +1890,7 @@
   "licence.commercial": "Ticari",
   "licence.mode": "Mod",
   "licence.mode_is": "Mod: {mode}",
+  "licence.press": "“{mode}” moduna geçmek için basın",
   "licence.personal_only": "Yalnızca kişisel kullanım",
   "licence.why_model": "Bu modelin kendi lisansı ticari kullanımı yasaklıyor.",
   "licence.buy_title": "Mimvox'u ticari olarak kullanın",

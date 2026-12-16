@@ -78,3 +78,7 @@ jobs:
         if: inputs.rust
         run: cargo clippy --workspace --all-targets -- -D warnings
 
+      - name: cargo clippy with the development licence key
+        if: inputs.rust && runner.os == 'Linux'
+        run: cargo clippy -p mimvox -p mimvox-licence --all-targets --features mimvox/licence-dev,mimvox-licence/sign -- -D warnings
+

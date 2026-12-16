@@ -1890,6 +1890,7 @@
   "licence.commercial": "Kommerziell",
   "licence.mode": "Modus",
   "licence.mode_is": "Modus: {mode}",
+  "licence.press": "Klicken, um zu „{mode}“ zu wechseln",
   "licence.personal_only": "Nur für private Nutzung",
   "licence.why_model": "Die eigene Lizenz dieses Modells verbietet die kommerzielle Nutzung.",
   "licence.buy_title": "Mimvox kommerziell nutzen",

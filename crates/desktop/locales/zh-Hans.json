@@ -1826,6 +1826,7 @@
   "licence.commercial": "商用",
   "licence.mode": "模式",
   "licence.mode_is": "模式：{mode}",
+  "licence.press": "点击切换到“{mode}”",
   "licence.personal_only": "仅限个人使用",
   "licence.why_model": "此模型自身的许可证禁止商业用途。",
   "licence.buy_title": "将 Mimvox 用于商业用途",

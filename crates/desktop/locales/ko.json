@@ -1826,6 +1826,7 @@
   "licence.commercial": "상업용",
   "licence.mode": "모드",
   "licence.mode_is": "모드: {mode}",
+  "licence.press": "누르면 “{mode}”(으)로 전환됩니다",
   "licence.personal_only": "개인 용도 전용",
   "licence.why_model": "이 모델 자체의 라이선스가 상업적 사용을 금지합니다.",
   "licence.buy_title": "Mimvox를 상업적으로 사용",

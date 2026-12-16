@@ -1325,11 +1325,13 @@ pub fn model_overlay(s: &AppState, p: Palette) -> Option<El> {
                             .child(text(label).font(ty::LABEL).color(p.text).opacity(dim).a11y_hidden())
                             .children(facts),
                     )
-                    .child(text(help).font(ty::CAPTION).color(p.text_faint).opacity(dim).wrap().a11y_hidden()),
+                    .child(
+                        text(why.clone().unwrap_or(help)).font(ty::CAPTION).color(p.text_faint).wrap().a11y_hidden(),
+                    ),
             )
             .child(el().w(16.0).children(on.then(|| icon_el(&icons::CHECK, 14.0, p.accent))));
         list = list.child(match why {
-            Some(why) => item.disabled(true).help(why),
+            Some(why) => item.aria_disabled(true).focusable(true).help(why),
             None => item.hover(p.glass_hover).focusable(true).on_press(move |s: &mut AppState| {
                 s.speak.model_menu = false;
                 pick_model(s, &id);
@@ -1347,6 +1349,8 @@ pub fn model_overlay(s: &AppState, p: Palette) -> Option<El> {
         .shadow(18.0, 50.0, p.shadow)
         .backdrop_blur(28.0)
         .min_h(0.0)
+        // A press on a greyed model stays here: it would reach the scrim and close the menu.
+        .on_press(|_: &mut AppState| {})
         .anchored_fit("speak-model-chip", Side::Bottom, Align::End, 8.0)
         .transition(rune::Transition::scale(0.98))
         .child(
@@ -1376,7 +1380,9 @@ fn pick_model(s: &mut AppState, id: &str) {
     let holos = id == "holos";
     if s.speak.exact_stress != holos && usable(s, "holos") && holos_offered(s, &style_language(s)) {
         s.speak.exact_stress = holos;
-        super::onboarding::save_setting("exact_stress", serde_json::json!(holos));
+        if !s.shell.scripted() {
+            super::onboarding::save_setting("exact_stress", serde_json::json!(holos));
+        }
     }
     let id = if holos { "omnivoice" } else { id };
     s.speak.model = id.to_owned();
@@ -2200,8 +2206,10 @@ mod text_tests {
         demo_models(&mut s);
         assert_eq!(model_ids(&s, "uk"), ["holos", "auto", "omnivoice", "voxcpm", "chatterbox", "zonos", "dots"]);
         s.speak.exact_stress = true;
+        let saved = super::super::onboarding::setting("exact_stress");
         pick_model(&mut s, "auto");
         assert!(!s.speak.exact_stress);
+        assert_eq!(super::super::onboarding::setting("exact_stress"), saved);
         assert_eq!(s.speak.model, "auto");
         assert_eq!(model_ids(&s, "en")[0], "auto");
     }

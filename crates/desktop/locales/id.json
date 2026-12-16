@@ -1826,6 +1826,7 @@
   "licence.commercial": "Komersial",
   "licence.mode": "Mode",
   "licence.mode_is": "Mode: {mode}",
+  "licence.press": "Tekan untuk beralih ke “{mode}”",
   "licence.personal_only": "Hanya untuk penggunaan pribadi",
   "licence.why_model": "Lisensi model ini sendiri melarang penggunaan komersial.",
   "licence.buy_title": "Gunakan Mimvox secara komersial",
