@@ -39,6 +39,19 @@ a:focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:4p
 
   <h1>Mimvox commercial licence: pay once, sell what you make</h1>
   <p class="lede">Mimvox is free for personal use and stays free. This licence lets you use it for paid work: audiobooks, monetised videos, work for clients.</p>
+
+  <section class="card" id="model">
+    <h2>First: you need a voice model that allows commercial use</h2>
+    <p><strong>OmniVoice, the model that speaks all 70 languages, does not work in Commercial mode.</strong> Its own licence forbids commercial use. If it is the only voice model you have, install at least one of these in the app, under Settings, Modules. They are free:</p>
+    <ul>
+      <li><strong>ZONOS3-Mini:</strong> about 2.7 GB, 43 languages, the fastest of the four in our test.</li>
+      <li><strong>dots.tts:</strong> about 5.9 GB, 53 languages.</li>
+      <li><strong>VoxCPM2:</strong> about 6.6 GB, 30 languages. The only one here that can design a new voice from a description.</li>
+      <li><strong>Chatterbox:</strong> about 4 GB, 23 languages.</li>
+    </ul>
+    <p>The app shows the size for your computer before it installs. It can be several GB more if parts that the models share have to be downloaded again. Not every computer can run every model: see <a href="https://github.com/tarpetos/mimvox#platforms-and-hardware">what each one needs</a>. You can install and try all four in Personal mode before you pay.</p>
+  </section>
+
   <p><a class="buy" href="[[CHECKOUT_LINK]]">Buy a licence for $29</a></p>
   <p><small>One payment, no subscription, no expiry. [[PRICE_INCLUDES_TAX]] Stripe handles the payment. The licence file comes by email.</small></p>
 
@@ -48,23 +61,25 @@ a:focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:4p
       <li>The right to sell and publish the speech you make in Commercial mode. No share of your income, no limit on how much you make.</li>
       <li>A licence for one person, on one computer at a time. Load the file on another computer to move it, as often as you like.</li>
       <li>Work without a connection. Commercial mode needs the internet once on each computer, and then works offline.</li>
+      <li>The same for <code>mimvox-server</code>, the program without a window. It has commands for the licence, and with Commercial mode chosen it does not start without a valid one.</li>
       <li>Your licence number in every file of speech, as evidence that it was made under your licence.</li>
     </ul>
   </section>
 
   <section class="card">
     <h2>What Commercial mode leaves out</h2>
-    <p>A switch at the top of the app changes between Personal and Commercial. Some parts of Mimvox come with limits on commercial use that we cannot lift. They are greyed out in Commercial mode and come back in Personal mode.</p>
+    <p>A switch at the top of the app changes between Personal and Commercial, when no work is running. Some parts of Mimvox come with limits on commercial use that we cannot lift. In Commercial mode they stay in their place, greyed out, with the reason. Personal mode keeps everything.</p>
     <ul>
-      <li><strong>The OmniVoice voice model, and voices designed with it.</strong> Its own licence forbids commercial use. The other voice models stay: ZONOS3-Mini, dots.tts, VoxCPM2 and Chatterbox.</li>
-      <li><strong>Exact Ukrainian word stress (HolosTTS).</strong> It relies on a language model trained on data for non-commercial use. Other models still speak Ukrainian.</li>
-      <li><strong>What you made in Personal mode.</strong> It stays non-commercial, also after you buy. Make it again in Commercial mode. A voice made from your own recordings works in both modes.</li>
+      <li><strong>The OmniVoice voice model, and voices designed with it.</strong> The <a href="#model">four other voice models</a> stay.</li>
+      <li><strong>Exact Ukrainian word stress (HolosTTS).</strong> It relies on a language model trained on data for non-commercial use. ZONOS3-Mini and dots.tts still speak Ukrainian.</li>
+      <li><strong>What you made in Personal mode.</strong> It stays non-commercial, also after you buy, and Commercial mode does not export it. Make it again in Commercial mode. For a book, “Make a commercial copy” takes the same text as a new book and reads it again from the start.</li>
+      <li><strong>Voices made from speech that Mimvox generated in Personal mode.</strong> A voice made from recordings of a person works in both modes. If the app does not know where an older voice comes from, it asks you once.</li>
     </ul>
   </section>
 
   <section>
     <h2>Check your language first</h2>
-    <p>Without OmniVoice, Mimvox still speaks all 70 languages, but not all equally well. With the best remaining model for each language, we measured:</p>
+    <p>Without OmniVoice, Mimvox still speaks all 70 languages, but not all equally well. None of the other models speaks them all. With the best of the four for each language, we measured:</p>
     <ul>
       <li><strong>Good: 56 languages</strong>, English, German, French, Spanish and Ukrainian among them.</li>
       <li><strong>Fair: 10.</strong> Assamese, Bengali, Cantonese, Gujarati, Hebrew, Icelandic, Khmer, Odia, Persian, Urdu.</li>
@@ -76,6 +91,7 @@ a:focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:4p
   <section>
     <h2>The number in your files</h2>
     <p>Every file of speech made in Commercial mode carries your licence number twice: in its tag, and in the sound as very small changes in loudness. This cannot be turned off. In a blind test with headphones, one listener picked the marked recording in 12 of 20 pairs; guessing gives about 10.</p>
+    <p>“Check a file” in the app's Settings looks for this mark in an audio or video file, in both modes and without the internet. Anybody can write or change a tag, so a tag proves nothing.</p>
     <p>We tested the mark in the sound with recordings of 40 people reading in English. We count a number as read only when the app would name it:</p>
     <ul>
       <li><strong>YouTube.</strong> We uploaded them in one video and downloaded it as its owner from YouTube Studio. The app named all 40 from one minute of speech, and 35 of 40 from the first 20 seconds. We did not test a copy that a stranger downloads or uploads again.</li>
@@ -92,7 +108,7 @@ a:focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:4p
     <p>Your texts, voices and files stay on your computer.</p>
     <ul>
       <li><strong>In Personal mode</strong> the app does not contact the licence server, unless you load or move a licence.</li>
-      <li><strong>When you switch Commercial mode on, and when the app starts in it,</strong> it sends three things: your licence file, which has your name and number in it, a random id for the computer, and the version of the app. Like every web request, this also shows the server your internet address. If the server does not answer, Commercial mode stays on.</li>
+      <li><strong>When you switch Commercial mode on, and when the app starts with it chosen,</strong> it sends three things: your licence file, which has your name and number in it, a random id for the computer, and the version of the app. Like every web request, this also shows the server your internet address. The first time on a computer needs an answer. After that, a server that does not answer does not turn Commercial mode off.</li>
       <li><strong>We keep</strong> your name, email address, order number, licence number, the id of the active computer, and dates. If a licence ends, we also keep the reason. You give your card details to Stripe, not to us.</li>
       <li><strong>Anyone who has a licence number</strong> can look up whether it is valid and the month it was issued. Your name is not shown.</li>
     </ul>
@@ -111,7 +127,7 @@ a:focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:4p
   <section>
     <h2>Refunds</h2>
     <p>[[REFUND_RULE]]</p>
-    <p>After a full refund the licence ends and the app goes back to Personal mode. The rights that the law gives you as a consumer stay as they are.</p>
+    <p>After a full refund the licence ends, and the app goes back to Personal mode the next time it asks the licence server. The rights that the law gives you as a consumer stay as they are.</p>
   </section>
 
   <section class="card">
