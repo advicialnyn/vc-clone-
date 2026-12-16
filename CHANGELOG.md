@@ -4,6 +4,11 @@
 
 * **ZONOS3-Mini speaks clearly on a Mac:** on Apple Silicon it spoke mostly nonsense and took minutes for it. It now
   runs on the processor there, which is several times faster than the Mac's GPU for this model.
+* **Numbers, dates and times are spoken correctly:** in most languages a number before a new sentence was cut in two
+  (German "2026. Dann" came out as "zweihundertzwei, 6"), and so were dates such as `28. října` and `28. Oktober`. Dates
+  (`28.10.2026`), times (`17:45`), large numbers (`1.250.000`) and ranges (`10–20`) are now read as people say them, in
+  the 39 languages where Mimvox turns numbers into words. In Ukrainian, a time such as `0:39` no longer stops the speech
+  with an error.
 
 ## 0.12.2
 

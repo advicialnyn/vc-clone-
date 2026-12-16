@@ -4,6 +4,10 @@
 
 * **ZONOS3-Mini spricht auf dem Mac verständlich:** Auf Apple Silicon sprach es meist Unsinn und brauchte dafür Minuten.
   Dort läuft es jetzt auf dem Prozessor, der für dieses Modell um ein Mehrfaches schneller ist als die GPU des Macs.
+* **Zahlen, Daten und Uhrzeiten werden richtig gesprochen:** In den meisten Sprachen wurde eine Zahl vor einem neuen
+  Satz in zwei Teile geschnitten („2026. Dann“ klang wie „zweihundertzwei, 6“), ebenso Daten wie `28. Oktober`. Daten
+  (`28.10.2026`), Uhrzeiten (`17:45`), große Zahlen (`1.250.000`) und Bereiche (`10–20`) werden jetzt so gelesen, wie
+  man sie sagt, in den 39 Sprachen, in denen Mimvox Zahlen in Wörter umwandelt.
 
 ## 0.12.2
 

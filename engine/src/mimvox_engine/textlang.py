@@ -15,6 +15,13 @@ import numpy as np
 from . import config
 
 FILE = Path("lid") / "lid.176.ftz"
+_LOWER = "".join(filter(str.islower, map(chr, [*range(0x61, 0x590), *range(0x1E00, 0x2000)])))
+# In a sentence-end pattern, between the full stop and the space: no match after the number of "20. století",
+# "28. Oktober", "28. 10. 2026" or "5. – 7. května".
+ORDINAL = (
+    rf"(?!(?<=\d\.)\s+(?:[{_LOWER}]|[–-]\s*\d|\d{{1,2}}\.(?:\s|$)|\d{{4}}\b|Jahrhundert|(?:Januar|Jänner|Februar|"
+    r"März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember)\b))"
+)
 _MAGIC = 793712314
 _KSUB = 256
 _EOS = "</s>"

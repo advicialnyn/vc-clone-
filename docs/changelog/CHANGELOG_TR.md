@@ -4,6 +4,10 @@
 
 * **ZONOS3-Mini Mac'te anlaşılır konuşuyor:** Apple Silicon'da çoğunlukla anlamsız şeyler söylüyor ve bunun için
   dakikalar harcıyordu. Artık orada işlemcide çalışıyor; bu model için işlemci, Mac'in GPU'sundan birkaç kat daha hızlı.
+* **Sayılar, tarihler ve saatler doğru okunuyor:** dillerin çoğunda yeni bir cümleden önceki sayı ikiye bölünüyordu
+  ("2026. Sonra", "iki yüz iki, 6" gibi duyuluyordu); `28. října` ve `28. Oktober` gibi tarihler de öyle. Tarihler
+  (`28.10.2026`), saatler (`17:45`), büyük sayılar (`1.250.000`) ve aralıklar (`10–20`), Mimvox'un sayıları sözcüklere
+  çevirdiği 39 dilde artık insanların söylediği gibi okunuyor.
 
 ## 0.12.2
 

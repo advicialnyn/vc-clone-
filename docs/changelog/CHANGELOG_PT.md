@@ -4,6 +4,10 @@
 
 * **O ZONOS3-Mini fala com clareza no Mac:** no Apple Silicon ele dizia quase só coisas sem sentido e levava minutos
   para isso. Agora ele roda ali no processador, que para este modelo é várias vezes mais rápido que a GPU do Mac.
+* **Números, datas e horas são lidos corretamente:** na maioria dos idiomas, um número antes de uma nova frase era
+  cortado em dois ("2026. Depois" soava como "duzentos e dois, 6"), assim como datas do tipo `28. října` e `28.
+  Oktober`. Datas (`28.10.2026`), horas (`17:45`), números grandes (`1.250.000`) e intervalos (`10–20`) agora são lidos
+  como as pessoas falam, nos 39 idiomas em que o Mimvox transforma números em palavras.
 
 ## 0.12.2
 

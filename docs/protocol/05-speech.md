@@ -140,9 +140,10 @@ Languages (`language` of `tts.generate`, Redub's language guard; ISO 639-1): the
 - **Text**: before synthesis the worker spells out numbers, symbols and common abbreviations
   (`backends/omnivoice_text.py`): for Ukrainian with case after prepositions and agreement of units
   (`у 2026 році` -> `у дві тисячі двадцять шостому році`, `5 травня` -> `п'ятого травня`, `15%` -> `п'ятнадцять відсотків`,
-  `3,5 години` -> `три з половиною години`, `1 250 грн`, `т.д.`, `вул.`, `о 10:30`), for English years, ordinals,
-  money, time and decimals, for other languages integers and decimals through `num2words`. The text is NFC-composed
-  first.
+  `3,5 години` -> `три з половиною години`, `1 250 грн`, `т.д.`, `вул.`, `о 10:30`), for English dates, years,
+  ordinals, money, time and decimals, for the other languages `num2words` knows dates, times, ordinals, decimals, grouped
+  digits and integers (`backends/omnivoice_numbers.py`). In the 31 languages it does not know, digits reach the model
+  as they are written. The text is NFC-composed first.
 - **Word stress** (`backends/omnivoice_stress.py`): OmniVoice follows an upper-case stressed vowel (`співакОм`); a
   combining acute (U+0301) after the vowel works except on a stressed last syllable, where it pulls the stress one
   syllable earlier, and `+` is sometimes read aloud. So in `uk`, `ru` and `be` text the user's marks (`+` right before a

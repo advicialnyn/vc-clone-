@@ -17,6 +17,7 @@ from . import components, workerproc
 from .i18n import t
 from .llama import LlmError, Server, server_path
 from .registry import EngineError
+from .textlang import ORDINAL
 
 log = logging.getLogger("mimvox.translator")
 
@@ -64,7 +65,7 @@ def installed(data_root: str | Path, honour_off: bool = True) -> list[str]:
     ]
 
 
-_SENT = re.compile(r"(?<=[.!?…])\s+")
+_SENT = re.compile(rf"(?<=[.!?…]){ORDINAL}\s+")
 _SENT_END = re.compile(r"[.!?…。！？؟।]['\"»”’)\]]*$")
 _CUT_STRONG = set(".!?…。！？;；")
 _CUT_WEAK = set(",:，、：—–-)»”\"'")

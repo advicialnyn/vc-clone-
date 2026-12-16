@@ -4,6 +4,10 @@
 
 * **ZONOS3-Mini mówi wyraźnie na Macu:** na Apple Silicon mówił głównie bez sensu i zajmowało mu to minuty. Teraz działa
   tam na procesorze, który dla tego modelu jest kilka razy szybszy niż GPU Maca.
+* **Liczby, daty i godziny są czytane poprawnie:** w większości języków liczba przed nowym zdaniem była przecinana na
+  dwie części („2026. Potem” brzmiało jak „dwieście dwa, 6”), podobnie jak daty w rodzaju `28. října` i `28. Oktober`.
+  Daty (`28.10.2026`), godziny (`17:45`), duże liczby (`1.250.000`) i zakresy (`10–20`) są teraz czytane tak, jak mówią
+  ludzie, w 39 językach, w których Mimvox zamienia liczby na słowa.
 
 ## 0.12.2
 

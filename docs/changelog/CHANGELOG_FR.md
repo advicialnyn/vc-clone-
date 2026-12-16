@@ -4,6 +4,11 @@
 
 * **ZONOS3-Mini parle clairement sur un Mac :** sur Apple Silicon, il disait surtout du charabia et y passait des
   minutes. Il y fonctionne maintenant sur le processeur, plusieurs fois plus rapide que le GPU du Mac pour ce modèle.
+* **Les nombres, les dates et les heures sont bien lus :** dans la plupart des langues, un nombre placé avant une
+  nouvelle phrase était coupé en deux (« 2026. Puis » donnait « deux cent deux, 6 »), tout comme des dates telles que
+  `28. října` ou `28. Oktober`. Les dates (`28.10.2026`), les heures (`17:45`), les grands nombres (`1.250.000`) et les
+  intervalles (`10–20`) sont maintenant lus comme on les dit, dans les 39 langues où Mimvox écrit les nombres en toutes
+  lettres.
 
 ## 0.12.2
 

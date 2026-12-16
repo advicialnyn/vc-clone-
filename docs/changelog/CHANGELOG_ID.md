@@ -4,6 +4,10 @@
 
 * **ZONOS3-Mini berbicara dengan jelas di Mac:** di Apple Silicon ucapannya kebanyakan tidak bermakna dan butuh beberapa
   menit. Kini di sana model ini berjalan di prosesor, yang untuk model ini beberapa kali lebih cepat daripada GPU Mac.
+* **Angka, tanggal, dan waktu diucapkan dengan benar:** di sebagian besar bahasa, angka sebelum kalimat baru terpotong
+  menjadi dua ("2026. Lalu" terdengar seperti "dua ratus dua, 6"), begitu pula tanggal seperti `28. října` dan `28.
+  Oktober`. Tanggal (`28.10.2026`), waktu (`17:45`), angka besar (`1.250.000`), dan rentang (`10–20`) kini dibaca
+  seperti orang mengucapkannya, dalam 39 bahasa yang angkanya diubah Mimvox menjadi kata.
 
 ## 0.12.2
 

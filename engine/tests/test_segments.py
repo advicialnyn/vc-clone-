@@ -1,7 +1,7 @@
 import random
 
 import pytest
-from mimvox_engine import autoparts, narration
+from mimvox_engine import autoparts, narration, tts, videoexport
 from mimvox_engine.dataset.text import count_words
 
 
@@ -123,3 +123,18 @@ def test_suggest_names_parts_after_their_chapter_when_there_are_several():
     titles = [c["title"] for c in out["chapters"]]
     assert titles[0] == "Intro"
     assert titles[1:] == ["Big"] + [f"Big ({k})" for k in range(2, len(titles))]
+
+
+@pytest.mark.parametrize(
+    ("text", "count"),
+    [
+        ("Obchod byl založen ve 20. století. Pak zanikl.", 2),
+        ("Es war am 28. Oktober 2026. Dann kam der Zug.", 2),
+        ("Bylo to 28. 10. 2026. Potom přišel.", 2),
+        ("V roce 2026. Žena přišla.", 2),
+        ("It was 2026. Then he left.", 2),
+    ],
+)
+def test_the_full_stop_of_an_ordinal_does_not_end_the_sentence(text, count):
+    assert len(tts._split_sentences(text)) == count
+    assert videoexport.sentences(text) == tts._split_sentences(text)

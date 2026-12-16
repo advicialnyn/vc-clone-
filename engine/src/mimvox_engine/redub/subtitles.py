@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path, PurePath
 
 from .. import config
+from ..textlang import ORDINAL
 from . import langs
 
 Line = tuple[float, float, str]
@@ -30,7 +31,7 @@ LEAD_S = 0.3  # a word starts showing this much before it is said, so it is clea
 FADE_OUT_S = 0.6
 FRAME_S = 0.02  # a picture made of stills gets frames this far apart (50 fps) while a caption moves
 
-_SENTENCE = re.compile(r"(?<=[.!?…])\s+|(?<=[。！？])")
+_SENTENCE = re.compile(rf"(?<=[.!?…]){ORDINAL}\s+|(?<=[。！？])")
 _CLAUSE = re.compile(r"(?<=[,;:])\s+|(?<=[，、；：])|\s+(?=[—–]\s)")
 _BREAK_AFTER = ".!?…,;:。！？，、；："
 

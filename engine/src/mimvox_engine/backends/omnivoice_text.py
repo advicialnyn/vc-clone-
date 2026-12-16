@@ -12,15 +12,16 @@ except ImportError:  # pragma: no cover - the worker venv has it; without it dig
     _n2w = None
 
 
-def _load_stress():
-    path = Path(__file__).absolute().parent / "omnivoice_stress.py"
-    spec = importlib.util.spec_from_file_location("mimvox_omnivoice_stress", path)
+def _load(name):
+    path = Path(__file__).absolute().parent / f"{name}.py"
+    spec = importlib.util.spec_from_file_location(f"mimvox_{name}", path)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
 
 
-_stress = _load_stress()
+_stress = _load("omnivoice_stress")
+_numbers = _load("omnivoice_numbers")
 
 _SPACES = re.compile(r"[ \t  ]+")
 # 1 000 000 / 1,000,000 / 1 000,5 -> plain digits (a thin or normal space between groups of three)
@@ -37,7 +38,7 @@ def _words(n, lang, **kw):
     try:
         # num2words writes "eight thousand, eight hundred": the comma made a pause, and a place to cut the text.
         return _n2w(n, lang=lang, **kw).replace(",", "")
-    except (NotImplementedError, OverflowError, ValueError, TypeError, KeyError, AttributeError):
+    except (NotImplementedError, OverflowError, ValueError, TypeError, LookupError, AttributeError):
         return str(n)
 
 
@@ -59,7 +60,7 @@ _RANGE_WORDS = {
     "da": ("", "til"),
     "no": ("", "til"),
 }
-_RANGE = re.compile(r"(\d)\s*[–—]\s*(\d)")
+_RANGE = re.compile(r"(?<![\d.,])(\d+(?:[.,]\d+)*)\s*[–—]\s*(\d)")
 
 
 def _ranges(text, lang):
@@ -103,21 +104,66 @@ def normalize(text, lang):
     if code is None:
         return text
     text = _roman_numerals(text, lang)
-    text = _ungroup(text)
-    text = re.sub(r"(\d+)[.,](\d+)", lambda m: _words(float(f"{m.group(1)}.{m.group(2)}"), code), text)
-
-    def num(m):
-        n = _int(m.group())
-        return m.group() if n is None else _words(n, code)
-
-    return re.sub(r"\d+(?!\.\s+[A-ZÀ-ÞĀ-ſА-Я])", num, text)
+    return _numbers.spoken(_ungroup(text), lang, lambda n, **kw: _words(n, code, **kw))
 
 
 _EN_UNITS = {"%": ("percent", "percent"), "$": ("dollar", "dollars"), "€": ("euro", "euros"), "£": ("pound", "pounds")}
 
 
+_EN_MONTHS = [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+]
+
+
+def _en_dates(text):
+    names = "|".join(_EN_MONTHS)
+
+    def named(whole, day, month, year):
+        day, month = int(day), int(month)
+        if not (1 <= day <= 31 and 1 <= month <= 12):
+            return whole
+        return f"{_EN_MONTHS[month - 1]} {day}, {year}"
+
+    def slashed(m):
+        a, b = int(m.group(1)), int(m.group(3))
+        # 05/06/2026 has two readings: the American one, like the rest of the English rules
+        day, month = (b, a) if m.group(2) == "/" and a <= 12 else (a, b)
+        return named(m.group(), day, month, m.group(4))
+
+    text = re.sub(
+        r"(?<![\d.,/-])(\d{4})([-/])(\d{1,2})\2(\d{1,2})(?![\d/-])",
+        lambda m: named(m.group(), m.group(4), m.group(3), m.group(1)),
+        text,
+    )
+    text = re.sub(r"(?<![\d.,/-])(\d{1,2})([./-])(\d{1,2})\2(\d{4})(?![\d/-])", slashed, text)
+    text = re.sub(
+        rf"\b(?:the\s+)?(\d{{1,2}})(?:st|nd|rd|th)?\s+(?:of\s+)?({names})\b",
+        lambda m: f"the {_words(int(m.group(1)), 'en', to='ordinal')} of {m.group(2)}",
+        text,
+    )
+    # "in May 5 people" is a count, not a date
+    return re.sub(
+        rf"(?<!\b[Ii]n )\b({names})\s+(\d{{1,2}})(?:\s+to\s+(\d{{1,2}}))?\b(?![\d:%]|[.,]\d)",
+        lambda m: (
+            f"{m.group(1)} " + " to ".join(_words(int(n), "en", to="ordinal") for n in m.groups()[1:] if n is not None)
+        ),
+        text,
+    )
+
+
 def _en(text):
-    text = _roman_numerals(text, "en")
+    text = _en_dates(_roman_numerals(text, "en"))
     text = _ungroup(re.sub(r"(?<=\d),(?=\d{3}\b)", "", text))
     text = re.sub(
         r"([$€£])\s?(\d+)\.(\d\d)\b",
@@ -147,6 +193,21 @@ def _en(text):
         return m.group(0) if n is None else _words(n, "en", to="ordinal")
 
     text = re.sub(r"\b(\d+)(st|nd|rd|th)\b", ordinal, text)
+    text = re.sub(r"(?<=\d):(?=\d)", " ", text)
+
+    def decade(m):
+        words = _words(int(m.group(1)), "en", to="year")
+        return f"{words[:-1]}ies" if words.endswith("y") else f"{words}s"
+
+    text = re.sub(r"\b(\d{1,3}0)s\b", decade, text)
+    text = re.sub(r"(?<=\d)\s?%", " percent", text)
+    text = re.sub(
+        r"\d+(?:\.\d+){2,}",
+        lambda m: (
+            " point ".join(_words(int(n), "en") for n in m.group().split(".")) if len(m.group()) < 100 else m.group()
+        ),
+        text,
+    )
 
     def decimal(m):
         n = _int(m.group(1))
@@ -155,7 +216,6 @@ def _en(text):
         return _words(n, "en") + " point " + " ".join(_words(int(d), "en") for d in m.group(2))
 
     text = re.sub(r"(\d+)\.(\d+)", decimal, text)
-    text = re.sub(r"(\d+(?:\s\w+)*?)\s?%", lambda m: m.group(1) + " percent", text)
 
     def num(m):
         s = m.group()
@@ -288,6 +348,8 @@ def _uk_ord(n, form):
     n = _int(n)
     if n is None:
         return None
+    if n == 0:
+        return _uk_card(0)
     words = _words(n, "uk", to="ordinal")
     if form == "nom_m" or not isinstance(words, str):
         return words
@@ -323,7 +385,7 @@ _UK_NUM = r"(\d+)(?:[,.](\d+))?"
 
 def _uk(text):
     text = _roman_numerals(text, "uk")
-    text = _ungroup(text)
+    text = _numbers.dates_and_groups(_ungroup(text), "uk")
     # abbreviations: plain words, or a \0 marker for units that agree with a number
     for pat, rep in _UK_ABBR:
         # an abbreviation that ends a sentence keeps the full stop it shared with it
@@ -334,14 +396,28 @@ def _uk(text):
             flags=re.IGNORECASE,
         )
         text = re.sub(r"(?<![\wʼ'’])" + pat + r"(?![\w])", rep, text, flags=re.IGNORECASE)
-    text = re.sub(r"(\d)\s*" + _UK_UNIT_ABBR + r"(?![\w])", "\\1 \0\\2", text)
+    text = re.sub(
+        r"(\d)\s*" + _UK_UNIT_ABBR + r"(?![\w])(?P<end>(?=\s*$|\s+[A-ZА-ЯІЇЄҐ]))?",
+        lambda m: (
+            f"{m.group(1)} \0{m.group(2)}" + ("." if m.group().endswith(".") and m.group("end") is not None else "")
+        ),
+        text,
+    )
     # time 10:30 -> десята тридцять (after "о" -> о десятій тридцять)
     text = re.sub(
         r"\b(о|об)\s+(\d{1,2}):(\d{2})\b",
         lambda m: f"{m.group(1)} {_uk_ord(m.group(2), 'loc_f')} {_uk_minutes(m.group(3))}",
         text,
     )
+    text = re.sub(
+        r"\b(з|із|від|до|після|близько)\s+(\d{1,2}):(\d{2})\b",
+        lambda m: f"{m.group(1)} {_uk_ord(m.group(2), 'gen_f')} {_uk_minutes(m.group(3))}",
+        text,
+        flags=re.IGNORECASE,
+    )
     text = re.sub(r"\b(\d{1,2}):(\d{2})\b", lambda m: f"{_uk_ord(m.group(1), 'nom_f')} {_uk_minutes(m.group(2))}", text)
+    text = re.sub(r"(?<=\d):(?=\d)", " ", text)
+    text = re.sub(r"\d+(?:\.\d+){2,}", lambda m: m.group().replace(".", " "), text)
     # years: "у 2026 році", "2026 року", "2026 р.", "2026 рік", "у 1990-х"
     text = re.sub(
         r"(\d{1,4})(?:-?(?:му|ому|ім|ому))?\s+(році)\b", lambda m: f"{_uk_ord(m.group(1), 'loc_m')} році", text
@@ -358,8 +434,14 @@ def _uk(text):
         words = _uk_ord(m.group(1), "nom_n")
         return m.group(0) if words is None else f"{words} століття"
 
-    text = re.sub(r"(\d+)\s*\0ст(?![\w])", century, text)
-    # dates: "5 травня" -> п'ятого травня, "1-го" -> першого
+    text = re.sub(r"\b(\d{1,2})\s+столітті\b", lambda m: f"{_uk_ord(m.group(1), 'loc_m')} столітті", text)
+    text = re.sub(r"\b(\d{1,2})\s*(?:\0ст(?![\w])|століття\b)", century, text)
+    # dates: "5 травня" -> п'ятого травня, "1-го" -> першого, "від 5 до 7 травня" -> з п'ятого до сьомого травня
+    text = re.sub(
+        r"\b(?:від|з)\s+(\d{1,2})\s+(до|по)\s+(?=\d{1,2}\s+(?:" + "|".join(_UK_MONTHS_GEN) + r")\b)",
+        lambda m: f"з {_uk_ord(m.group(1), 'gen_m')} {m.group(2)} ",
+        text,
+    )
     text = re.sub(
         r"(\d{1,2})(?:-?(?:го|ого))?\s+(" + "|".join(_UK_MONTHS_GEN) + r")\b",
         lambda m: f"{_uk_ord(m.group(1), 'gen_m')} {m.group(2)}",
@@ -374,6 +456,7 @@ def _uk(text):
         "а": "nom_f",
         "га": "nom_f",
         "та": "nom_f",
+        "ша": "nom_f",
         "е": "nom_n",
         "те": "nom_n",
         "го": "gen_m",
@@ -419,7 +502,7 @@ def _uk(text):
         return f"{prep or ''}{words} {noun}"
 
     text = re.sub(
-        r"(\b\w+\s+)?" + _UK_NUM + r"\s*(?:(" + unit_re + r")|\0(" + marker_re + r"))(?![\w])", with_unit, text
+        r"(\b[^\W\d]+\s+)?" + _UK_NUM + r"\s*(?:(" + unit_re + r")|\0(" + marker_re + r"))(?![\w])", with_unit, text
     )
     text = re.sub(r"\0(" + marker_re + r")(?![\w])", lambda m: _UK_UNITS[m.group(1)][2], text)
     text = text.replace("\0", "")
@@ -438,7 +521,7 @@ def _uk(text):
             return m.group(0)
         return f"{prep or ''}{words}"
 
-    text = re.sub(r"(\b\w+\s+)?" + r"(\d+)(?:,(\d+))?", plain, text)
+    text = re.sub(r"(\b[^\W\d]+\s+)?" + r"(\d+)(?:,(\d+))?", plain, text)
 
     def dotted(m):
         words = _uk_decimal(m.group(1), m.group(2))

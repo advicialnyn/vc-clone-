@@ -36,6 +36,7 @@ from .backends.omnivoice import OMNIVOICE
 from .backends.omnivoice import installed as omnivoice_installed
 from .i18n import t
 from .registry import Context, EngineError, failure, method
+from .textlang import ORDINAL
 
 log = logging.getLogger("mimvox.tts")
 
@@ -131,7 +132,7 @@ _ABBREV = {
     "fig",
     "approx",
 }
-_SENT_END = re.compile(r"""([.!?…]+["'”’»)\]]*)\s+""")
+_SENT_END = re.compile(rf"""([.!?…]+["'”’»)\]]*){ORDINAL}\s+""")
 _CLAUSE = re.compile(r"(?<=[,;:—–])\s+")
 
 

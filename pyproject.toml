@@ -7,7 +7,14 @@ requires-python = ">=3.14,<3.15"
 dependencies = []
 
 [dependency-groups]
-test = ["pytest>=8", "numpy", "scipy", "soundfile", "soxr"]
+test = [
+    "pytest>=8",
+    "numpy",
+    "scipy",
+    "soundfile",
+    "soxr",
+    "num2words==0.5.14",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["engine/tests"]
@@ -65,6 +72,7 @@ ignore = [
 "engine/src/mimvox_engine/mel_roformer.py" = ["ANN"]
 "engine/src/mimvox_engine/omniasr.py" = ["ANN"]
 "engine/src/mimvox_engine/backends/omnivoice_text.py" = ["ANN", "T201"]
+"engine/src/mimvox_engine/backends/omnivoice_numbers.py" = ["ANN"]
 "engine/src/mimvox_engine/backends/omnivoice_stress.py" = ["ANN", "T201"]
 "engine/src/mimvox_engine/backends/*_fast.py" = ["ANN", "T201"]
 "tools/**" = ["INP001", "T201", "S310"]

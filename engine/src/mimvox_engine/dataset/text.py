@@ -7,6 +7,7 @@ from typing import Any
 
 from ..i18n import t, tn
 from ..registry import EngineError, method
+from ..textlang import ORDINAL
 from . import lang
 from .levels import level_for, message_for
 
@@ -36,7 +37,7 @@ _WORD_RE = re.compile(rf"{_LETTERS}(?:['’ʼ\-]{_LETTERS})*")
 _LETTER_RE = re.compile(r"[^\W\d_]")
 # Sentence end; the next sentence must start with an opening quote, bracket, ¿, ¡, dash, capital or digit
 # (checked in ``_split_sentences``).
-_SENT_END = re.compile(r"(?<=[.!?…])[\"'”’»)\]]*\s+|(?<=[。！？])[」』”）]*\s*")
+_SENT_END = re.compile(rf"(?<=[.!?…]){ORDINAL}[\"'”’»)\]]*\s+|(?<=[。！？])[」』”）]*\s*")
 _SENT_OPENERS = "\"'“„«([¿¡—–-"
 
 
