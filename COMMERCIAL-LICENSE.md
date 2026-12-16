@@ -13,8 +13,8 @@ Draft 2, 2026-12-16
 - Commercial mode needs a voice model that may be used commercially. OmniVoice may not. If it is the only one you have,
   you have to install another one first, which is free. Voices designed with OmniVoice and exact Ukrainian word stress
   are left out too (section 4).
-- It costs $29 once and has no end date. It is for one person, on one computer at a time, and you can move it as often
-  as you like.
+- It costs $29 + VAT once and has no end date. It is for one person, on one computer at a time, and you can move it as
+  often as you like.
 - The speech you make in Commercial mode carries your licence number.
 - You answer for the rights to the text and for the consent of every person whose voice you clone.
 
@@ -174,7 +174,9 @@ This summary helps you find your way. The sections below are what counts.
 
 ## 9. Price, payment and refunds
 
-1. The price is $29, paid once. `[[PRICE_INCLUDES_TAX]]`
+1. The price is $29 + VAT, paid once. The payment page adds the VAT or sales tax of your country, if there is one, and
+   shows the whole price before you pay.
+   `[[CHECK: may the price be shown to consumers without the VAT, or must the page show the whole price?]]`
 2. Stripe handles the payment.
    `[[CHECK: if Stripe sells in our place (Managed Payments), it has to be named here and in section 1]]`
 3. The licence file comes by email after the payment. If it does not arrive or you lose it, write to `[[SUPPORT_EMAIL]]`.
@@ -185,8 +187,8 @@ This summary helps you find your way. The sections below are what counts.
 
 ## 10. When the licence ends
 
-1. It ends when the whole price is paid back to you, because of a refund or because your bank took the payment back. A
-   partial refund does not end it.
+1. It ends when everything you paid, with the tax, is paid back to you, because of a refund or because your bank took
+   the payment back. A partial refund does not end it.
 2. We may end it if you seriously break these terms and we can show it. Examples: you cloned someone's voice without
    their permission, used Mimvox for fraud, gave the licence file to others, removed the mark on purpose, or sold access
    to Mimvox.
