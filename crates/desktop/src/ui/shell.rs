@@ -766,7 +766,13 @@ pub fn view(s: &AppState, cx: &mut Cx<AppState>) -> El {
     }
     let header_w = cx.layout_with("header", |r| r[2]).unwrap_or(1300.0);
     let trailing = if insets.trailing > 0.0 { insets.trailing + 14.0 } else { 12.0 };
-    let fit = header_fit(s, header_w, 16.0 + insets.leading, trailing);
+    let leading = 16.0 + insets.leading;
+    let fit = if super::licence::switch_width(s, true).is_some() {
+        header_fit(s, header_w, leading, trailing)
+    } else {
+        let mut side = |key: &str| cx.layout_with(key, |r| r[2]).unwrap_or(0.0);
+        measured_fit(s, header_w, leading + side("brand"), trailing, side("right"))
+    };
     let page = body_page(s, cx);
     let mut body = col().key("body").w_full().grow(1.0).min_h(0.0).pt(14.0).gap(12.0);
     if let Some(b) = super::update::banner(s, p) {
@@ -944,6 +950,10 @@ fn background(p: Palette) -> El {
 /// Also the window's title bar height (`main.rs` passes it to `Titlebar::new`).
 pub const HEADER_HEIGHT: f32 = 56.0;
 
+thread_local! {
+    static HEADER_FIT: std::cell::Cell<(bool, f32)> = const { std::cell::Cell::new((false, 0.0)) };
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct HeaderFit {
     /// Tabs show icons only.
@@ -972,10 +982,7 @@ const WIDE: HeaderFit = HeaderFit {
     balance: 0.0,
 };
 const NAMES: HeaderFit = HeaderFit { names_only: true, ..WIDE };
-const ICONS: HeaderFit = HeaderFit { compact: true, ..NAMES };
-/// Each step is narrower than the one before it.
-const FITS: [HeaderFit; 4] = [WIDE, NAMES, ICONS, HeaderFit { tight: true, ..ICONS }];
-/// With the licence switch, whose names give way last.
+/// With the licence switch, whose names give way last. Each step is narrower than the one before it.
 const SWITCH_FITS: [HeaderFit; 7] = {
     let dot = HeaderFit { tight: true, gap: 4.0, ..NAMES };
     let short_voice = HeaderFit { voice_w: 64.0, ..dot };
@@ -993,31 +1000,60 @@ fn brand_width(fit: HeaderFit) -> f32 {
     32.0 + 10.0 + word + super::update::version_width()
 }
 
-fn right_width(s: &AppState, fit: HeaderFit) -> f32 {
-    let label = |said: &str| text_width(said, ty::LABEL);
-    let onboarding = s.screen == Screen::Onboarding;
-    let language = 11.0 + 21.0 + 7.0 + label(&language_code()) + 7.0 + 12.0 + 10.0;
-    let engine = (!super::onboarding::folder_missing(s)).then(|| {
-        let said = if fit.tight { 0.0 } else { 8.0 + label(&engine_look(s).label) };
-        13.0 + 8.0 + said + if onboarding { 13.0 } else { 8.0 + 14.0 + 11.0 }
-    });
-    let voice = (!onboarding).then(|| 12.0 + 14.0 + 8.0 + label(&voice_name(s)).min(fit.voice_w) + 8.0 + 12.0 + 12.0);
-    let parts = [super::licence::switch_width(s, fit.both_modes), Some(language), engine, voice];
-    let parts = parts.into_iter().flatten();
-    parts.clone().sum::<f32>() + 8.0 * (parts.count() - 1) as f32
+fn right_width(s: &AppState, fit: HeaderFit, engine: f32, voice: f32) -> f32 {
+    let language = 11.0 + 21.0 + 7.0 + text_width(&language_code(), ty::LABEL) + 7.0 + 12.0 + 10.0;
+    let engine = 13.0 + 8.0 + if fit.tight { 0.0 } else { 8.0 + engine } + 8.0 + 14.0 + 11.0;
+    let voice = 12.0 + 14.0 + 8.0 + voice + 8.0 + 12.0 + 12.0;
+    super::licence::switch_width(s, fit.both_modes).unwrap_or(0.0) + language + engine + voice + 3.0 * 8.0
 }
 
+fn right_now(s: &AppState, fit: HeaderFit) -> f32 {
+    let label = |said: &str| text_width(said, ty::LABEL);
+    right_width(s, fit, label(&engine_look(s).label), label(&voice_name(s)).min(fit.voice_w))
+}
+
+/// The fit with the licence switch. Its step leaves room for the longest engine label and voice name, so that only the
+/// window and the language choose it. The tabs stand still for every engine label but the two long ones of a pause.
 fn header_fit(s: &AppState, width: f32, leading: f32, trailing: f32) -> HeaderFit {
-    let tabs = |fit: HeaderFit| tab_widths(s, fit.compact || !fit.names_only, !fit.compact).iter().sum::<f32>() + 8.0;
-    let free = |fit: HeaderFit| {
-        width - leading - brand_width(fit) - trailing - 6.0 * fit.gap - tabs(fit) - right_width(s, fit)
+    let widest = |labels: &[String]| labels.iter().map(|said| text_width(said, ty::LABEL)).fold(0.0, f32::max);
+    let usual = widest(&usual_engine_labels());
+    let longest = usual.max(widest(&paused_engine_labels()));
+    let free = |fit: HeaderFit, right: f32| {
+        let tabs = tab_widths(s, fit.compact || !fit.names_only, !fit.compact).iter().sum::<f32>() + 8.0;
+        width - leading - brand_width(fit) - trailing - 6.0 * fit.gap - tabs - right
     };
-    let steps: &[HeaderFit] = if super::licence::switch_width(s, true).is_some() { &SWITCH_FITS } else { &FITS };
-    let fits = steps.iter().find(|fit| free(**fit) >= 8.0);
-    let fit = *fits.unwrap_or(&steps[steps.len() - 1]);
-    let room = free(fit).max(0.0);
-    let uneven = trailing + right_width(s, fit) - leading - brand_width(fit);
-    HeaderFit { balance: uneven.clamp(-room, room), ..fit }
+    let fits = SWITCH_FITS.iter().find(|fit| free(**fit, right_width(s, **fit, longest, fit.voice_w)) >= 8.0);
+    let fit = *fits.unwrap_or(&SWITCH_FITS[SWITCH_FITS.len() - 1]);
+    let now = right_now(s, fit);
+    let right = right_width(s, fit, usual, text_width(&voice_name(s), ty::LABEL).min(fit.voice_w)).max(now);
+    let room = free(fit, right).max(0.0);
+    let uneven = trailing + right - leading - brand_width(fit);
+    HeaderFit { balance: uneven.clamp(-room, room) - (right - now), ..fit }
+}
+
+/// The fit without the switch, from what the last frame laid out. `left` ends with the brand.
+fn measured_fit(s: &AppState, width: f32, left: f32, trailing: f32, right_now: f32) -> HeaderFit {
+    let (was_tight, mut right_full) = HEADER_FIT.get();
+    if !was_tight || right_full == 0.0 {
+        right_full = right_now;
+    }
+    let tabs = |icons, names| tab_widths(s, icons, names).iter().sum::<f32>() + 8.0;
+    let (tabs_full, tabs_names, tabs_icons) = (tabs(true, true), tabs(false, true), tabs(true, false));
+    let fixed = left + trailing + 6.0 * 14.0 + 8.0;
+    let names_only = width < fixed + right_full + tabs_full;
+    let compact = width < fixed + right_full + tabs_names;
+    let tight = width < fixed + right_full + tabs_icons;
+    HEADER_FIT.set((tight, right_full));
+    let tabs_now = if compact {
+        tabs_icons
+    } else if names_only {
+        tabs_names
+    } else {
+        tabs_full
+    };
+    let free = (width - left - trailing - 6.0 * 14.0 - tabs_now - right_now).max(0.0);
+    let balance = (trailing + right_now - left).clamp(-free, free);
+    HeaderFit { compact, names_only, tight, balance, ..WIDE }
 }
 
 fn header(s: &AppState, p: Palette, insets: ChromeInsets, fit: HeaderFit) -> El {
@@ -1253,6 +1289,24 @@ pub struct EngineLook {
 pub fn models_missing(s: &AppState) -> bool {
     let EngineStatus::Ready { tts, rvc, .. } = &s.shell.engine else { return false };
     tts.as_deref() == Some("missing") || (super::setuprun::has(s, "training") && rvc.as_deref() == Some("missing"))
+}
+
+/// With [`paused_engine_labels`] everything that [`engine_look`] says beside the licence switch.
+fn usual_engine_labels() -> [String; 8] {
+    [
+        t("engine.setting_up"),
+        tf("engine.setting_up_pct", &[("pct", &100)]),
+        t("engine.starting"),
+        t("engine.models_missing"),
+        t("engine.loading"),
+        t("engine.ready"),
+        t("engine.not_installed_short"),
+        t("engine.stopped_short"),
+    ]
+}
+
+fn paused_engine_labels() -> [String; 2] {
+    [t("engine.finding_speakers"), t("engine.training")]
 }
 
 pub fn engine_look(s: &AppState) -> EngineLook {
@@ -1703,17 +1757,15 @@ mod tests {
 
     #[test]
     fn the_headers_parts_are_as_wide_as_the_fit_expects() {
-        let _heavy = super::super::CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        let _alone = super::super::CPU_HEAVY.write().unwrap_or_else(|e| e.into_inner());
         let mut wrong = Vec::new();
         for lang in Lang::ALL {
             i18n::set_for_thread(lang);
             rune::text::set_language(Some(lang.code()));
-            for &(name, scene) in super::super::all_scenes().iter().filter(|(name, _)| {
-                matches!(*name, "licence-switch" | "speak_models" | "speak_empty" | "licence-greyed-design")
-            }) {
+            for name in ["licence-switch", "licence-greyed-design", "licence-settings-none"] {
                 for width in [1040.0, 1180.0, 1320.0, 1900.0] {
                     let mut s = AppState::default();
-                    scene(&mut s);
+                    scene(name)(&mut s);
                     let noto = rune::text::TextSystem::new(
                         &[crate::NOTO_REGULAR, crate::NOTO_BOLD],
                         ("Noto Sans", "Noto Sans"),
@@ -1724,7 +1776,7 @@ mod tests {
                         rt.frame(0.1);
                     }
                     let fit = header_fit(&rt.state, width, 16.0, 12.0);
-                    let expected = [brand_width(fit), right_width(&rt.state, fit)];
+                    let expected = [brand_width(fit), right_now(&rt.state, fit)];
                     let said = format!("{} {name} {width}", lang.code());
                     let all = rt.elements();
                     let laid = ["brand", "right"]
@@ -1745,7 +1797,6 @@ mod tests {
 
     #[test]
     fn the_smallest_header_names_both_modes_and_stays_still() {
-        let scene = |name: &str| super::super::all_scenes().iter().find(|(n, _)| *n == name).unwrap().1;
         for lang in Lang::ALL {
             i18n::set_for_thread(lang);
             for (leading, trailing) in BUTTONS {
@@ -1765,11 +1816,147 @@ mod tests {
                     assert_eq!(fit("licence-switch-personal", None, voice), commercial);
                     for engine in [EngineStatus::Idle, stopped] {
                         let there = fit("licence-switch", Some(engine), voice);
-                        assert!(there.both_modes && (there == commercial || !commercial.tight), "{}", lang.code());
+                        assert!(there.both_modes, "{}", lang.code());
                     }
                 }
             }
         }
+    }
+
+    fn scene(name: &str) -> fn(&mut AppState) {
+        super::super::all_scenes().iter().find(|(n, _)| *n == name).unwrap_or_else(|| panic!("no scene {name}")).1
+    }
+
+    fn engines() -> [EngineStatus; 5] {
+        let ready = |tts: &str| EngineStatus::Ready { device: None, tts: Some(tts.into()), rvc: None };
+        let stopped = EngineStatus::Stopped { code: None, detail: Said::default() };
+        [ready("ready"), EngineStatus::Starting { since: 0.0 }, ready("loading"), ready("paused"), stopped]
+    }
+
+    /// The header drawn at `width`: its elements and the state it was drawn from.
+    fn drawn(s: AppState, width: f32, mac: bool) -> rune::runtime::Runtime<AppState> {
+        let noto = rune::text::TextSystem::new(&[crate::NOTO_REGULAR, crate::NOTO_BOLD], ("Noto Sans", "Noto Sans"));
+        let env = rune::runtime::Env::new(true, 1.0);
+        let mut rt = rune::runtime::Runtime::with_text(s, super::super::view, (width, 620.0), env, noto);
+        if mac {
+            let mut insets = ChromeInsets::default();
+            insets.leading = 80.0;
+            rt.set_chrome_insets(insets);
+        }
+        for _ in 0..5 {
+            rt.frame(0.1);
+        }
+        rt
+    }
+
+    fn rect(rt: &rune::runtime::Runtime<AppState>, key: &str) -> [f32; 4] {
+        rt.elements().iter().find(|e| e.key.as_deref() == Some(key)).unwrap_or_else(|| panic!("no {key}")).rect
+    }
+
+    /// Each language on a thread of its own, which the last fit belongs to. No other test may run beside it: they set
+    /// the text system's language, one for the whole process, and Han text then changes its width.
+    fn in_each_language(f: impl Fn(&mut Vec<String>) + Sync) {
+        let _alone = super::super::CPU_HEAVY.write().unwrap_or_else(|e| e.into_inner());
+        let wrong: Vec<String> = std::thread::scope(|scope| {
+            let threads = Lang::ALL.map(|lang| {
+                let f = &f;
+                scope.spawn(move || {
+                    i18n::set_for_thread(lang);
+                    let mut wrong = Vec::new();
+                    f(&mut wrong);
+                    wrong.into_iter().map(|said| format!("{}: {said}", lang.code())).collect::<Vec<_>>()
+                })
+            });
+            threads.into_iter().flat_map(|t| t.join().unwrap()).collect()
+        });
+        assert!(wrong.is_empty(), "{} wrong\n{}", wrong.len(), wrong.join("\n"));
+    }
+
+    #[test]
+    fn without_the_switch_the_header_takes_the_steps_it_always_took() {
+        in_each_language(|wrong| {
+            for mac in [true, false] {
+                for engine in engines() {
+                    let app = || {
+                        let mut s = AppState::default();
+                        scene("speak_models")(&mut s);
+                        super::super::licence::without_key(&mut s);
+                        s.shell.set_engine(engine.clone());
+                        s.shell.caption_preview = (!mac).then(rune::CaptionView::default);
+                        s
+                    };
+                    let wide = drawn(app(), 2400.0, mac);
+                    let tabs = |icons, names| tab_widths(&wide.state, icons, names).iter().sum::<f32>() + 8.0;
+                    let (leading, trailing) =
+                        if mac { (96.0, 12.0) } else { (16.0, 3.0 * super::super::caption::CELL + 14.0) };
+                    let fixed =
+                        leading + trailing + 6.0 * 14.0 + 8.0 + rect(&wide, "brand")[2] + rect(&wide, "right")[2];
+                    let ends = [tabs(true, true), tabs(false, true), tabs(true, false)].map(|tabs| fixed + tabs);
+                    let mut widths: Vec<f32> = ends.iter().flat_map(|end| [end.ceil(), end.ceil() - 1.0]).collect();
+                    widths.push(1040.0);
+                    widths.sort_by(|a, b| b.total_cmp(a));
+                    for width in widths.into_iter().filter(|width| *width >= 1040.0) {
+                        let rt = drawn(app(), width, mac);
+                        let all = rt.elements();
+                        let says = |part: &str, said: &str| {
+                            all.iter().any(|e| e.path.contains(part) && e.text.as_deref() == Some(said))
+                        };
+                        let strip = rect(&rt, "tab-strip")[2];
+                        let compact = !says("/tabs/", &tab_name(Screen::Speak));
+                        let names_only = compact || strip < tabs(true, true) - 8.0 - 1.0;
+                        let tight = !says("engine-pill", &engine_look(&rt.state).label);
+                        let now = [names_only, compact, tight];
+                        let before = ends.map(|end| width < end);
+                        if now != before {
+                            wrong.push(format!("{width} mac={mac} {engine:?}: {now:?}, before {before:?}"));
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    #[test]
+    fn with_the_switch_only_the_window_and_the_language_choose_the_step() {
+        in_each_language(|wrong| {
+            for mac in [true, false] {
+                for width in (1040..=1700).step_by(20) {
+                    let mut seen = Vec::new();
+                    for engine in engines() {
+                        for voice in ["I", "Wilhelmina from the recordings of 2019"] {
+                            let mut s = AppState::default();
+                            scene("licence-switch")(&mut s);
+                            s.shell.set_engine(engine.clone());
+                            s.shell.voices[0].name = voice.into();
+                            let (leading, trailing) = BUTTONS[usize::from(!mac)];
+                            let fit = header_fit(&s, width as f32, leading, trailing);
+                            seen.push(HeaderFit { balance: 0.0, ..fit });
+                        }
+                    }
+                    if seen.iter().any(|fit| *fit != seen[0]) {
+                        wrong.push(format!("{width} mac={mac}"));
+                    }
+                }
+                for width in [1040.0, 1180.0, 1320.0, 1500.0] {
+                    let mut at = Vec::new();
+                    for engine in engines() {
+                        let mut s = AppState::default();
+                        scene("licence-switch")(&mut s);
+                        s.shell.set_engine(engine);
+                        s.shell.caption_preview = (!mac).then(rune::CaptionView::default);
+                        let said = engine_look(&s).label;
+                        if usual_engine_labels().contains(&said) {
+                            at.push(rect(&drawn(s, width, mac), "tab-strip")[0]);
+                        } else {
+                            assert!(paused_engine_labels().contains(&said), "{said}");
+                        }
+                    }
+                    if at.len() != 4 || at.iter().any(|x| (x - at[0]).abs() > 1.0) {
+                        wrong.push(format!("{width} mac={mac}: the tabs move, {at:?}"));
+                    }
+                }
+            }
+        });
     }
 
     #[test]

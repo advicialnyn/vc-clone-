@@ -31,6 +31,16 @@ pub enum Dialog {
     NoModel,
 }
 
+/// Why this computer is in Personal mode although Commercial was on.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Notice {
+    Moved,
+    Revoked,
+    /// No valid receipt here; the server has not confirmed the licence yet.
+    Unconfirmed,
+    NoLicence,
+}
+
 #[derive(Clone, Copy)]
 pub enum Item<'a> {
     /// An id of a model picker: an engine model, or "holos" for HolosTTS.
@@ -58,9 +68,11 @@ pub struct LicenceState {
     said: Option<Said>,
     /// These three wait for the end of what runs; [`settle`] applies each once.
     arrived: Option<Licence>,
-    lost: Option<Outcome>,
+    lost: Option<Notice>,
     entering: bool,
-    notice: Option<Outcome>,
+    /// Commercial was on and comes back, unasked, once the licence is confirmed.
+    wished: bool,
+    notice: Option<Notice>,
 }
 
 impl Default for LicenceState {
@@ -85,6 +97,7 @@ impl Default for LicenceState {
             arrived: None,
             lost: None,
             entering: false,
+            wished: false,
             notice: None,
         }
     }
@@ -122,6 +135,11 @@ struct Stored {
 
 pub fn available(s: &AppState) -> bool {
     s.licence.available
+}
+
+#[cfg(test)]
+pub fn without_key(s: &mut AppState) {
+    s.licence.available = false;
 }
 
 pub fn mode(s: &AppState) -> Mode {
@@ -174,6 +192,10 @@ fn waits(s: &AppState) -> Option<String> {
 fn choose(s: &mut AppState, on: bool) {
     if on == commercial(s) {
         s.licence.entering = false;
+        if !on && s.licence.wished {
+            set_mode(s, false);
+            s.licence.notice = None;
+        }
         return;
     }
     if let Some(why) = waits(s) {
@@ -208,9 +230,9 @@ fn enter(s: &mut AppState) {
     if let Some(why) = waits(s) {
         s.licence.entering = true;
         say_wait(s, why);
-    } else if !usable_model(s) {
+    } else if !s.licence.wished && !usable_model(s) {
         s.licence.dialog = Some(Dialog::NoModel);
-    } else if !s.licence.rules_seen {
+    } else if !s.licence.wished && !s.licence.rules_seen {
         s.licence.dialog = Some(Dialog::First);
     } else if set_mode(s, true) {
         // Beside the switch, not before it: switching works without the internet.
@@ -237,7 +259,7 @@ fn set_mode(s: &mut AppState, on: bool) -> bool {
         }
     }
     s.licence.commercial = on;
-    s.licence.entering = false;
+    (s.licence.entering, s.licence.wished) = (false, false);
     if on {
         s.licence.notice = None;
     }
@@ -282,17 +304,29 @@ fn answered(s: &mut AppState, id: &str, take: bool, outcome: Outcome) {
             Outcome::Unreachable(_) => Some(Said::key("licence.no_server")),
         };
     }
-    match outcome {
+    let lost = match outcome {
         Outcome::Active => {
             s.licence.active = true;
             (s.licence.lost, s.licence.notice) = (None, None);
-            if take {
+            if s.licence.wished {
+                enter(s);
+            } else if take {
                 taken(s);
             }
+            return;
         }
-        Outcome::Moved | Outcome::Revoked if commercial(s) => s.licence.lost = Some(outcome),
-        Outcome::Moved | Outcome::Revoked => (s.licence.active, s.licence.entering) = (false, false),
-        Outcome::NotAccepted | Outcome::Unreachable(_) => {}
+        Outcome::Moved => Notice::Moved,
+        Outcome::Revoked => Notice::Revoked,
+        Outcome::NotAccepted | Outcome::Unreachable(_) => return,
+    };
+    if commercial(s) {
+        s.licence.lost = Some(lost);
+        return;
+    }
+    (s.licence.active, s.licence.entering) = (false, false);
+    if s.licence.wished {
+        set_mode(s, false);
+        s.licence.notice = Some(lost);
     }
 }
 
@@ -405,7 +439,7 @@ fn remove(s: &mut AppState) {
     }
     set_mode(s, false);
     let l = &mut s.licence;
-    (l.licence, l.active, l.lost, l.notice, l.said) = (None, false, None, None, None);
+    (l.licence, l.arrived, l.active, l.lost, l.notice, l.said) = (None, None, false, None, None, None);
 }
 
 pub fn settle(s: &mut AppState) -> bool {
@@ -461,14 +495,24 @@ fn started(s: &mut AppState, stored: Stored) {
     if !stored.wanted {
         return;
     }
-    if set_mode(s, s.licence.active) && s.licence.active {
-        ask(s);
-    }
-    s.licence.notice = match stored.state {
-        Some(State::Moved) => Some(Outcome::Moved),
-        Some(State::Revoked) => Some(Outcome::Revoked),
-        _ => None,
+    let lost = match stored.state {
+        Some(State::Active) => {
+            set_mode(s, true);
+            ask(s);
+            return;
+        }
+        Some(State::Moved) => Notice::Moved,
+        Some(State::Revoked) => Notice::Revoked,
+        None => {
+            s.licence.wished = true;
+            let known = s.licence.licence.is_some();
+            s.licence.notice = Some(if known { Notice::Unconfirmed } else { Notice::NoLicence });
+            ask(s);
+            return;
+        }
     };
+    set_mode(s, false);
+    s.licence.notice = Some(lost);
 }
 
 static SWAP: rune::Icon = rune::Icon {
@@ -535,11 +579,27 @@ pub fn switch(s: &AppState, p: Palette, both: bool) -> Option<El> {
 }
 
 pub fn banner(s: &AppState, p: Palette) -> Option<El> {
-    let said = match s.licence.notice.as_ref()? {
-        Outcome::Revoked => t("licence.revoked"),
-        _ => t("licence.moved"),
+    let notice = s.licence.notice?;
+    let said = match notice {
+        Notice::Moved => t("licence.moved"),
+        Notice::Revoked => t("licence.revoked"),
+        Notice::Unconfirmed => t("licence.unconfirmed"),
+        Notice::NoLicence => t("licence.file_lost"),
     };
-    let moved = s.licence.notice == Some(Outcome::Moved);
+    let button = match notice {
+        Notice::Moved | Notice::Unconfirmed => Some(
+            Button::new(t("licence.use_here")).small().key("licence-banner-use").on_press(|s| choose(s, true)).build(p),
+        ),
+        Notice::NoLicence => Some(
+            Button::new(t("licence.load"))
+                .small()
+                .key("licence-banner-load")
+                .disabled(s.licence.picking || s.licence.checking)
+                .on_press(load)
+                .build(p),
+        ),
+        Notice::Revoked => None,
+    };
     let row_ = row()
         .key("licence-banner")
         .w_full()
@@ -549,9 +609,7 @@ pub fn banner(s: &AppState, p: Palette) -> Option<El> {
         .center_y()
         .child(icon_el(&icons::ALERT, 16.0, p.warn))
         .child(text(said).font(ty::LABEL).color(p.text).wrap().grow(1.0).min_w(0.0))
-        .children(moved.then(|| {
-            Button::new(t("licence.use_here")).small().key("licence-banner-use").on_press(|s| choose(s, true)).build(p)
-        }))
+        .children(button)
         .child(icon_button(p, "licence-banner-close", &icons::CLOSE, &t("settings.close"), |s| {
             s.licence.notice = None
         }));
@@ -688,6 +746,10 @@ pub fn section(s: &AppState, p: Palette) -> El {
     let caption = |said: String| text(said).font(ty::CAPTION).color(p.text_dim).wrap();
     if let Some(why) = &busy {
         body = body.child(kit::notice(&p, Tone::Neutral, why));
+    }
+    if let Some(next) = &s.licence.arrived {
+        let said = tf("licence.next", &[("number", &mimvox_licence::label(next.number))]);
+        body = body.child(kit::notice(&p, Tone::Accent, &said).key("licence-next").role("status"));
     }
     let Some(l) = &s.licence.licence else {
         return body.child(caption(t("licence.buy_text"))).children(progress(s, p)).child(
@@ -851,6 +913,24 @@ fn scene_settings_none(s: &mut AppState) {
     s.licence.available = true;
 }
 
+fn scene_settings_next(s: &mut AppState) {
+    scene_settings(s);
+    s.book.start_req = Some(1);
+    let shown = s.licence.licence.clone();
+    s.licence.arrived = shown.map(|l| Licence { number: 531_206, ..l });
+}
+
+fn scene_unconfirmed(s: &mut AppState) {
+    scene_moved(s);
+    s.licence.notice = Some(Notice::Unconfirmed);
+}
+
+fn scene_file_lost(s: &mut AppState) {
+    scene_moved(s);
+    s.licence.licence = None;
+    s.licence.notice = Some(Notice::NoLicence);
+}
+
 fn scene_settings_remove(s: &mut AppState) {
     scene_settings(s);
     s.licence.confirm_remove = true;
@@ -859,7 +939,7 @@ fn scene_settings_remove(s: &mut AppState) {
 fn scene_moved(s: &mut AppState) {
     super::speak::scene_models(s);
     demo(s, false, false);
-    s.licence.notice = Some(Outcome::Moved);
+    s.licence.notice = Some(Notice::Moved);
 }
 
 pub fn scenes() -> &'static [super::Scene] {
@@ -879,7 +959,10 @@ pub fn scenes() -> &'static [super::Scene] {
         ("licence-settings-inactive", scene_settings_inactive),
         ("licence-settings-none", scene_settings_none),
         ("licence-settings-remove", scene_settings_remove),
+        ("licence-settings-next", scene_settings_next),
         ("licence-moved", scene_moved),
+        ("licence-unconfirmed", scene_unconfirmed),
+        ("licence-file-lost", scene_file_lost),
     ]
 }
 
@@ -1010,15 +1093,15 @@ mod tests {
 
     #[test]
     fn moved_is_applied_after_the_book_ends() {
-        for outcome in [Outcome::Moved, Outcome::Revoked] {
+        for (outcome, notice) in [(Outcome::Moved, Notice::Moved), (Outcome::Revoked, Notice::Revoked)] {
             let mut s = commercial();
             s.book.start_req = Some(1);
-            answered(&mut s, ID, false, outcome.clone());
+            answered(&mut s, ID, false, outcome);
             settle(&mut s);
             assert_eq!((mode(&s), &s.licence.notice), (ON, &None));
             s.book.start_req = None;
             assert!(settle(&mut s));
-            assert_eq!((mode(&s), &s.licence.notice), (Mode::Personal, &Some(outcome)));
+            assert_eq!((mode(&s), &s.licence.notice), (Mode::Personal, &Some(notice)));
             assert!(!s.licence.active && !s.licence.commercial);
             assert!(!settle(&mut s), "applied once");
         }
@@ -1150,7 +1233,7 @@ mod tests {
 
     #[test]
     fn the_switch_names_both_modes_in_the_smallest_window() {
-        let _heavy = super::super::CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        let _alone = super::super::CPU_HEAVY.write().unwrap_or_else(|e| e.into_inner());
         let mut wrong = Vec::new();
         for lang in crate::i18n::Lang::ALL {
             crate::i18n::set_for_thread(lang);
@@ -1279,7 +1362,9 @@ mod tests {
 
     impl Disk {
         fn new(name: &str) -> Disk {
-            let dir = std::env::temp_dir().join(format!("mimvox-licence-{name}-{}", std::process::id()));
+            static MADE: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+            let made = MADE.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            let dir = std::env::temp_dir().join(format!("mimvox-licence-{name}-{}-{made}", std::process::id()));
             let _ = std::fs::remove_dir_all(&dir);
             std::fs::create_dir_all(&dir).unwrap();
             let key = SigningKey::from_bytes(&[7; 32]);
@@ -1446,8 +1531,8 @@ mod tests {
     fn the_start_restores_the_mode_or_says_why_it_cannot() {
         for (state, expected, notice) in [
             (State::Active, ON, None),
-            (State::Moved, Mode::Personal, Some(Outcome::Moved)),
-            (State::Revoked, Mode::Personal, Some(Outcome::Revoked)),
+            (State::Moved, Mode::Personal, Some(Notice::Moved)),
+            (State::Revoked, Mode::Personal, Some(Notice::Revoked)),
         ] {
             let disk = Disk::new("start").saved(state);
             let mut s = disk.started();
@@ -1561,5 +1646,149 @@ mod tests {
         s.book.start_req = None;
         settle(&mut s);
         assert_eq!((mode(&s), s.licence.active), (Mode::Personal, false));
+    }
+
+    /// Saved Commercial modes without a receipt that counts, and the number each should come back with.
+    fn broken() -> Vec<(&'static str, Disk, u32)> {
+        let disk = |name: &str| Disk::new(name).saved(State::Active);
+        let receipt = |disk: &Disk| disk.link.data.join("licence/receipt");
+        let (gone, damaged, half) = (disk("receipt-gone"), disk("receipt-damaged"), disk("half-replaced"));
+        std::fs::remove_file(receipt(&gone)).unwrap();
+        std::fs::write(receipt(&damaged), "<html>").unwrap();
+        half.link.store().save_licence(&seal(&Disk::licence("lic-2", 7), &half.key)).unwrap();
+        vec![
+            ("receipt gone", gone, 427193),
+            ("receipt damaged", damaged, 427193),
+            ("only the licence replaced", half, 7),
+        ]
+    }
+
+    /// What the thread of [`ask`] posts, done here.
+    fn reply(s: &mut AppState, link: &Link) {
+        assert!(s.licence.asking, "the server is asked");
+        let outcome = check(link, false);
+        s.licence.asking = false;
+        let id = s.licence.licence.as_ref().unwrap().id.clone();
+        answered(s, &id, false, outcome);
+    }
+
+    #[test]
+    fn a_lost_receipt_keeps_the_wish_until_the_server_confirms_it() {
+        for (name, disk, number) in broken() {
+            for start in 1..=2 {
+                let mut s = disk.started();
+                reply(&mut s, &disk.link);
+                settle(&mut s);
+                assert_eq!(mode(&s), Mode::Personal, "{name}, start {start}");
+                assert!(s.licence.notice.is_some(), "{name}, start {start}: nothing says why");
+                assert!(disk.link.store().wants_commercial(), "{name}, start {start}: the wish is lost");
+            }
+            let disk = disk.serve(if number == 7 { "lic-2" } else { ID }, State::Active);
+            let mut s = disk.started();
+            reply(&mut s, &disk.link);
+            let on = Mode::Commercial { number };
+            assert_eq!((mode(&s), disk.on_disk()), (on, on), "{name}");
+            assert!(s.licence.notice.is_none() && s.licence.dialog.is_none(), "{name}");
+            assert_eq!(mode(&disk.started()), on, "{name}: the next start needs no server");
+        }
+    }
+
+    #[test]
+    fn a_lost_receipt_of_a_moved_licence_ends_the_wish_and_says_so() {
+        let mut disks = broken();
+        let disk = disks.remove(0).1.serve(ID, State::Moved);
+        let mut s = disk.started();
+        reply(&mut s, &disk.link);
+        settle(&mut s);
+        assert_eq!(mode(&s), Mode::Personal);
+        assert!(!disk.link.store().wants_commercial());
+        assert_eq!(s.licence.notice, Some(Notice::Moved));
+    }
+
+    #[test]
+    fn a_lost_licence_file_keeps_the_wish_until_it_is_back() {
+        let disk = Disk::new("licence-gone").saved(State::Active).serve(ID, State::Active);
+        let file = disk.link.data.join("licence/licence");
+        let good = std::fs::read(&file).unwrap();
+        for bad in [None, Some("<html>")] {
+            std::fs::remove_file(&file).unwrap();
+            if let Some(bad) = bad {
+                std::fs::write(&file, bad).unwrap();
+            }
+            for _ in 0..2 {
+                let s = disk.started();
+                assert_eq!((mode(&s), s.licence.asking), (Mode::Personal, false));
+                assert!(s.licence.notice.is_some(), "nothing says why");
+                assert!(disk.link.store().wants_commercial(), "the wish is lost");
+            }
+            std::fs::write(&file, &good).unwrap();
+            assert_eq!(mode(&disk.started()), ON);
+        }
+        std::fs::remove_file(&file).unwrap();
+        let mut s = disk.started();
+        let result = take_file(&disk.link, disk.file(ID, 427193));
+        loaded(&mut s, result);
+        assert_eq!((mode(&s), disk.on_disk(), s.licence.dialog), (ON, ON, None), "loading it again is enough");
+    }
+
+    #[test]
+    fn a_late_confirmation_waits_for_the_engine_and_choosing_personal_ends_the_wish() {
+        for personal in [false, true] {
+            let mut disks = broken();
+            let disk = disks.remove(0).1.serve(ID, State::Active);
+            let mut s = disk.app();
+            let ready = std::mem::take(&mut s.shell.engine);
+            s.shell.components = None;
+            started(&mut s, stored(&disk.link));
+            reply(&mut s, &disk.link);
+            assert!(!settle(&mut s));
+            assert_eq!((mode(&s), s.licence.dialog), (Mode::Personal, None));
+            if personal {
+                choose(&mut s, false);
+            }
+            s.shell.engine = ready;
+            settle(&mut s);
+            assert_eq!(mode(&s), if personal { Mode::Personal } else { ON });
+            assert_eq!(disk.link.store().wants_commercial(), !personal);
+            assert!(s.licence.dialog.is_none());
+        }
+    }
+
+    #[test]
+    fn removing_the_licence_drops_the_one_that_waits() {
+        let mut s = commercial();
+        s.licence.arrived = Some(Disk::licence("lic-2", 7));
+        remove(&mut s);
+        settle(&mut s);
+        assert!(s.licence.licence.is_none() && !s.licence.active);
+    }
+
+    #[test]
+    fn the_banner_says_why_it_is_personal_and_offers_the_way_back() {
+        let cases: [(fn(&mut AppState), String, &str); 3] = [
+            (scene_moved, t("licence.moved"), "licence-banner-use"),
+            (scene_unconfirmed, t("licence.unconfirmed"), "licence-banner-use"),
+            (scene_file_lost, t("licence.file_lost"), "licence-banner-load"),
+        ];
+        for (scene, said, button) in cases {
+            let mut s = AppState::default();
+            scene(&mut s);
+            let mut rt = window(s, 1040.0);
+            assert!(rt.elements().iter().any(|e| e.text.as_deref() == Some(&said)), "{said}");
+            assert!(rt.elements().iter().any(|e| e.key.as_deref() == Some(button)), "{button}");
+            if button == "licence-banner-use" {
+                rt.click(button);
+                assert_eq!(rt.state.licence.dialog, Some(Dialog::Move));
+            }
+        }
+    }
+
+    #[test]
+    fn settings_say_that_the_second_licence_waits() {
+        let mut s = AppState::default();
+        scene_settings_next(&mut s);
+        let rt = window(s, 1040.0);
+        let said = tf("licence.next", &[("number", &"MVX-0531206")]);
+        assert!(rt.elements().iter().any(|e| e.text.as_deref() == Some(&said)), "{said}");
     }
 }
