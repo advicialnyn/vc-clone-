@@ -341,6 +341,7 @@
   "voices.folder_gone": "La cartella non c'è più. Sceglila di nuovo.",
   "voices.folder_no_recordings": "Questa cartella non ha registrazioni che Mimvox possa usare.",
   "voices.gone": "Questa voce non c'è più.",
+  "voices.origin_unknown": "Mimvox non sa da dove viene la voce {voice}, quindi la modalità commerciale non la usa ancora. Rispondi con voices.rename: designed_by \"none\" se è una registrazione, \"unknown\" se l'ha creata un modello.",
   "voices.no_usable_voice": "Impossibile creare una voce utilizzabile da queste registrazioni.",
   "voices.unreadable": "Impossibile leggere le impostazioni di questa voce.",
   "watermark.busy": "È in corso il controllo di un file. Attendi o annullalo.",

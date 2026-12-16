@@ -341,6 +341,7 @@
   "voices.folder_gone": "A pasta não existe mais. Escolha-a de novo.",
   "voices.folder_no_recordings": "Esta pasta não tem gravações que o Mimvox possa usar.",
   "voices.gone": "Esta voz não existe mais.",
+  "voices.origin_unknown": "O Mimvox não sabe de onde vem a voz {voice}, por isso o modo comercial ainda não a usa. Responda com voices.rename: designed_by \"none\" se for uma gravação, \"unknown\" se um modelo a criou.",
   "voices.no_usable_voice": "Não foi possível criar uma voz utilizável com essas gravações.",
   "voices.unreadable": "Não é possível ler as configurações desta voz.",
   "watermark.busy": "Um arquivo está sendo verificado. Aguarde ou cancele.",

@@ -576,34 +576,6 @@ def test_a_model_trained_on_a_result_stays_refused(ctx, tmp_path):
     assert described(ctx, voice)["not_commercial"] is True
 
 
-def test_training_refuses_a_voice_that_is_not_commercial(ctx):
-    from mimvox_engine.training import handlers as training
-
-    voice = voice_from(ctx, take(ctx, "omnivoice"))
-    voices.update_meta(
-        config.data_dir(ctx), voice["id"], lambda m: m.update(training_paused={"epoch": 1, "total_epochs": 9})
-    )
-    licence.load(NUMBER)
-    assert refusal(training.train_resume, ctx, {"voice_id": voice["id"]}).reason == "personal_voice"
-    assert refusal(training.train_start, ctx, {"voice_id": voice["id"], "restart": True}).reason == "personal_voice"
-
-
-def test_speak_book_and_redub_refuse_a_voice_that_is_not_commercial(ctx):
-    from mimvox_engine import book
-
-    voice = voice_from(ctx, take(ctx, "omnivoice"))
-    data = config.data_dir(ctx)
-    licence.load(NUMBER)
-    settings = book._settings({"voice_id": voice["id"], "language": "en"})
-    for call in (
-        lambda: tts.tts_generate(ctx, {"text": "Hi", "voice_id": voice["id"], "language": "en"}),
-        lambda: book._voice(ctx, data, settings),
-        lambda: book._overrides(data, {"voices": {"men": voice["id"]}}),
-        lambda: handlers._voice(ctx, data, {"voice_id": voice["id"]}),
-    ):
-        assert refusal(call).reason == "personal_voice"
-
-
 def old_voice(ctx, vid="old", **meta):
     """As a version before ``designed_by`` left it."""
     data = config.data_dir(ctx)
@@ -613,12 +585,74 @@ def old_voice(ctx, vid="old", **meta):
     return {"id": vid}
 
 
-def test_the_origin_of_an_older_voice_is_unknown_and_not_refused(ctx):
+def test_an_older_voice_is_refused_in_commercial_mode_until_its_origin_is_told(ctx):
     voice = old_voice(ctx)
     assert described(ctx, voice)["origin_unknown"] is True and described(ctx, voice)["not_commercial"] is False
     assert "designed_by" not in meta_of(ctx, voice)
-    licence.load(NUMBER)
     check(ctx, voice)
+    licence.load(NUMBER)
+    error = refusal(voices.check_commercial, config.data_dir(ctx), "old")
+    assert (error.code, error.reason, error.detail) == ("bad_request", "voice_origin_unknown", "old")
+    assert error.message == i18n.t("voices.origin_unknown", voice="Old")
+    voices.voices_rename(ctx, {"id": "old", "designed_by": "none"})
+    check(ctx, voice)
+    voices.voices_rename(ctx, {"id": "old", "designed_by": "unknown"})
+    assert is_refused(ctx, voice)
+
+
+def test_the_refusal_says_in_every_language_how_to_answer():
+    for code in i18n.LANGUAGES:
+        said = i18n._table(code)["voices.origin_unknown"]
+        assert all(word in said for word in ("{voice}", "voices.rename", "designed_by", '"none"', '"unknown"')), code
+
+
+def test_a_voice_known_to_be_personal_is_not_asked_about(ctx, tmp_path, unreadable_tags):
+    voice = voice_from(ctx, take(ctx, "omnivoice"))
+    unreadable_tags(True)
+    reference.add_reference(ctx, {"id": voice["id"], "language": "pl", "path": str(clip(tmp_path / "pl.wav"))})
+    unreadable_tags(False)
+    assert described(ctx, voice)["origin_unknown"] is True
+    licence.load(NUMBER)
+    assert is_refused(ctx, voice)
+
+
+@pytest.mark.parametrize(("make", "reason"), [("old", "voice_origin_unknown"), ("designed", "personal_voice")])
+def test_every_use_of_a_voice_is_refused_in_commercial_mode(ctx, tmp_path, make, reason):
+    from mimvox_engine import book
+    from mimvox_engine.training import handlers as training
+
+    vid = old_voice(ctx)["id"] if make == "old" else voice_from(ctx, take(ctx, "omnivoice"))["id"]
+    own = voice_from(ctx, clip(tmp_path / "me.wav"))["id"]
+    data = config.data_dir(ctx)
+    paused = {"epoch": 1, "total_epochs": 9}
+    voices.update_meta(data, vid, lambda m: m.update(training_paused=paused))
+    media = str(clip(tmp_path / "talk.wav"))
+    licence.load(NUMBER)
+
+    def a_book(**voices_of_it):
+        settings = book._settings({"voice_id": own, "language": "en", **voices_of_it})
+        return book._create(data, "Novel", None, None, [{"title": "One", "text": "Hi.", "words": 1}], settings)["id"]
+
+    chapters = [{"title": "Two", "text": "Hello there."}]
+    by_narrator, by_role, by_own = a_book(voice_id=vid), a_book(voices={"men": vid}), a_book()
+    speech = {"voice_id": vid, "path": media, "target_language": "pl"}
+    lines = [{"start": 0.0, "end": 1.0, "text": "Hi."}]
+    for name, fn, params in (
+        ("speak", tts.tts_generate, {"text": "Hi", "voice_id": vid, "language": "en"}),
+        ("book", book.book_start, {"title": "New", "chapters": chapters, "voice_id": vid, "language": "en"}),
+        ("resume", book.book_resume, {"id": by_narrator}),
+        ("resume, role", book.book_resume, {"id": by_role}),
+        ("resume with", book.book_resume, {"id": by_own, "voice_id": vid}),
+        ("add", book.book_add, {"id": by_own, "chapters": chapters, "voice_id": vid}),
+        ("reread", book.book_reread, {"id": by_own, "voices": {"women": vid}}),
+        ("settings", book.book_settings, {"id": by_own, "voice_id": vid}),
+        ("dub", handlers.redub_dub, speech),
+        ("convert", handlers.redub_render, {"voice_id": vid, "path": media, "mode": "convert"}),
+        ("respeak", handlers.redub_render, {"voice_id": vid, "path": media, "mode": "respeak", "segments": lines}),
+        ("train", training.train_start, {"voice_id": vid, "restart": True}),
+        ("train on", training.train_resume, {"voice_id": vid}),
+    ):
+        assert refusal(fn, ctx, params).reason == reason, name
 
 
 def test_an_older_voice_with_recordings_is_the_users_own(ctx):
@@ -676,6 +710,15 @@ def test_takes_say_whether_they_can_be_used(ctx):
     take(ctx, "omnivoice", "20261216-101011-000000001")
     takes = design.voices_design_takes(ctx, {})["takes"]
     assert [(t["model"], t["not_commercial"]) for t in takes] == [("omnivoice", True), ("voxcpm", False)]
+
+
+@pytest.mark.parametrize(
+    ("stored", "said"), [({}, None), ({"licence": None}, None), ({"licence": "MVX-0427193"}, "MVX-0427193")]
+)
+def test_takes_say_under_which_licence_they_were_made(ctx, stored, said):
+    file = take(ctx, "voxcpm").with_name("take.json")
+    file.write_text(json.dumps(json.loads(file.read_text()) | stored))
+    assert [t["licence"] for t in design.voices_design_takes(ctx, {})["takes"]] == [said]
 
 
 def test_the_transcript_sidecar_name_is_no_origin(ctx, tmp_path):

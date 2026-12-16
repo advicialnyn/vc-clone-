@@ -341,6 +341,7 @@
   "voices.folder_gone": "Der Ordner ist nicht mehr vorhanden. Wählen Sie ihn erneut.",
   "voices.folder_no_recordings": "Dieser Ordner enthält keine Aufnahmen, die Mimvox verwenden kann.",
   "voices.gone": "Diese Stimme ist nicht mehr vorhanden.",
+  "voices.origin_unknown": "Mimvox weiß nicht, woher die Stimme {voice} stammt, deshalb verwendet der kommerzielle Modus sie noch nicht. Antworten Sie mit voices.rename: designed_by \"none\", wenn sie eine Aufnahme ist, \"unknown\", wenn ein Modell sie erzeugt hat.",
   "voices.no_usable_voice": "Aus diesen Aufnahmen ließ sich keine brauchbare Stimme erstellen.",
   "voices.unreadable": "Die Einstellungen dieser Stimme können nicht gelesen werden.",
   "watermark.busy": "Eine Datei wird gerade geprüft. Warten Sie darauf oder brechen Sie es ab.",

@@ -1087,7 +1087,7 @@
     {
       "name": "book.reread",
       "summary": "Mark book chapters to be read again",
-      "description": "Drops the listed chapters' files, timing, progress and the M4B so book.resume reads them again, optionally with other settings. not_found for a voice without a reference, busy while it is read or reread. bad_request with reason personal_book or commercial_book for a book started in the other mode, whose files stay.",
+      "description": "Drops the listed chapters' files, timing, progress and the M4B so book.resume reads them again, optionally with other settings. not_found for a voice without a reference, busy while it is read or reread. bad_request with reason personal_book or commercial_book for a book started in the other mode, whose files stay. In Commercial mode a voice for non-commercial use is bad_request with reason personal_voice, and one whose origin is not known with reason voice_origin_unknown and its id as detail: answer with voices.rename and designed_by.",
       "job": false,
       "params": {
         "type": "object",
@@ -1562,7 +1562,7 @@
     {
       "name": "book.add",
       "summary": "Add chapters to a book",
-      "description": "Adds the chapters the book lacks (by text), numbered in the files by number, and leaves it paused; book.resume reads them into its folder with its settings or the ones given here. bad_request when none is new, busy while it is read. bad_request with reason personal_book or commercial_book for a book started in the other mode.",
+      "description": "Adds the chapters the book lacks (by text), numbered in the files by number, and leaves it paused; book.resume reads them into its folder with its settings or the ones given here. bad_request when none is new, busy while it is read. bad_request with reason personal_book or commercial_book for a book started in the other mode. In Commercial mode a voice for non-commercial use is bad_request with reason personal_voice, and one whose origin is not known with reason voice_origin_unknown and its id as detail: answer with voices.rename and designed_by.",
       "job": false,
       "params": {
         "type": "object",
@@ -2056,7 +2056,7 @@
     {
       "name": "book.settings",
       "summary": "Change a book's settings",
-      "description": "Sets voice_id, voices, cast, m4b, read_titles or exact_stress for what the book reads from now on, also while it is read; an M4B ticked then is made when the reading ends.",
+      "description": "Sets voice_id, voices, cast, m4b, read_titles or exact_stress for what the book reads from now on, also while it is read; an M4B ticked then is made when the reading ends. In Commercial mode a voice for non-commercial use is bad_request with reason personal_voice, and one whose origin is not known with reason voice_origin_unknown and its id as detail: answer with voices.rename and designed_by.",
       "job": false,
       "events": [],
       "params": {
@@ -2123,7 +2123,7 @@
     {
       "name": "book.resume",
       "summary": "Resume a paused, failed or cancelled book",
-      "description": "Continues a paused, error, cancelled or new book from the next unfinished segment, with its settings or the ones given here. bad_request for a finished book, busy while a generation runs. A book started in the other mode is bad_request with reason personal_book or commercial_book.",
+      "description": "Continues a paused, error, cancelled or new book from the next unfinished segment, with its settings or the ones given here. bad_request for a finished book, busy while a generation runs. A book started in the other mode is bad_request with reason personal_book or commercial_book. In Commercial mode a voice for non-commercial use is bad_request with reason personal_voice, and one whose origin is not known with reason voice_origin_unknown and its id as detail: answer with voices.rename and designed_by.",
       "job": true,
       "events": [
         "book.progress",
@@ -2276,7 +2276,7 @@
     {
       "name": "book.start",
       "summary": "Create a book project and start reading it",
-      "description": "Creates a book project and reads it in one engine job, one file per chapter. With an existing ref it continues or reports that project instead. Errors: not_found, not_ready, bad_request as tts.generate; busy while any generation runs. A project with that ref started in the other mode is bad_request with reason personal_book or commercial_book, unless it is done.",
+      "description": "Creates a book project and reads it in one engine job, one file per chapter. With an existing ref it continues or reports that project instead. Errors: not_found, not_ready, bad_request as tts.generate; busy while any generation runs. A project with that ref started in the other mode is bad_request with reason personal_book or commercial_book, unless it is done. In Commercial mode a voice for non-commercial use is bad_request with reason personal_voice, and one whose origin is not known with reason voice_origin_unknown and its id as detail: answer with voices.rename and designed_by.",
       "job": true,
       "events": [
         "book.progress",
@@ -4884,7 +4884,7 @@
     {
       "name": "redub.dub",
       "summary": "Transcribe, translate and dub a file in one job",
-      "description": "Transcribes, translates to target_language and speaks the result in a voice at the original times, or stops after the translation for review (review true, ends with redub.transcript). Errors at start: bad_request, not_found, not_ready, busy. In Commercial mode a source Mimvox made in Personal mode is bad_request with reason personal_file.",
+      "description": "Transcribes, translates to target_language and speaks the result in a voice at the original times, or stops after the translation for review (review true, ends with redub.transcript). Errors at start: bad_request, not_found, not_ready, busy. In Commercial mode a source Mimvox made in Personal mode is bad_request with reason personal_file. In Commercial mode a voice for non-commercial use is bad_request with reason personal_voice, and one whose origin is not known with reason voice_origin_unknown and its id as detail: answer with voices.rename and designed_by.",
       "job": true,
       "events": [
         "redub.progress",
@@ -5211,7 +5211,7 @@
     {
       "name": "redub.render",
       "summary": "Convert, re-speak or subtitle a file",
-      "description": "convert runs the voice's RVC model over the source (trained voice only); respeak speaks the given segments at their times; subtitles burns the given segments into the picture (for a sound file a black one, or the images) with the original sound, no voice. Ends with redub.done or redub.error. Errors at start: bad_request, not_found, not_ready, busy. In Commercial mode a source Mimvox made in Personal mode is bad_request with reason personal_file.",
+      "description": "convert runs the voice's RVC model over the source (trained voice only); respeak speaks the given segments at their times; subtitles burns the given segments into the picture (for a sound file a black one, or the images) with the original sound, no voice. Ends with redub.done or redub.error. Errors at start: bad_request, not_found, not_ready, busy. In Commercial mode a source Mimvox made in Personal mode is bad_request with reason personal_file. In Commercial mode a voice for non-commercial use is bad_request with reason personal_voice, and one whose origin is not known with reason voice_origin_unknown and its id as detail: answer with voices.rename and designed_by.",
       "job": true,
       "events": [
         "redub.progress",
@@ -6033,7 +6033,7 @@
     {
       "name": "train.resume",
       "summary": "Resume a paused or interrupted training",
-      "description": "Hands the GPU over again and continues from the saved checkpoint epoch, answering {job} at once; progress comes as train.* events. Errors: not_found, bad_request (no paused run, or the recordings changed since the pause), not_ready, busy.",
+      "description": "Hands the GPU over again and continues from the saved checkpoint epoch, answering {job} at once; progress comes as train.* events. Errors: not_found, bad_request (no paused run, or the recordings changed since the pause), not_ready, busy. In Commercial mode a voice for non-commercial use is bad_request with reason personal_voice, and one whose origin is not known with reason voice_origin_unknown and its id as detail: answer with voices.rename and designed_by.",
       "job": true,
       "events": [
         "train.progress",
@@ -6069,7 +6069,7 @@
     {
       "name": "train.start",
       "summary": "Start training a voice model",
-      "description": "Starts an RVC training of the voice (needs at least 1 minute of dataset) and answers {job} at once; progress comes as train.* events. The speech models are handed over to training until it ends. Errors: bad_request, not_found, not_ready, busy (a training or generation is running), paused (a paused run exists and restart is not true).",
+      "description": "Starts an RVC training of the voice (needs at least 1 minute of dataset) and answers {job} at once; progress comes as train.* events. The speech models are handed over to training until it ends. Errors: bad_request, not_found, not_ready, busy (a training or generation is running), paused (a paused run exists and restart is not true). In Commercial mode a voice for non-commercial use is bad_request with reason personal_voice, and one whose origin is not known with reason voice_origin_unknown and its id as detail: answer with voices.rename and designed_by.",
       "job": true,
       "events": [
         "train.progress",
@@ -6142,7 +6142,7 @@
     {
       "name": "tts.generate",
       "summary": "Generate speech from text with a voice",
-      "description": "Cuts the text into segments and answers {job, segments, segment_chars} at once; audio arrives as tts.chunk events, then tts.done or tts.error. Only one generation at a time (busy). Errors: bad_request, not_found (voice or its reference.wav), not_ready (models not ready, or output_format cannot be written), busy, no_memory.",
+      "description": "Cuts the text into segments and answers {job, segments, segment_chars} at once; audio arrives as tts.chunk events, then tts.done or tts.error. Only one generation at a time (busy). Errors: bad_request, not_found (voice or its reference.wav), not_ready (models not ready, or output_format cannot be written), busy, no_memory. In Commercial mode a voice for non-commercial use is bad_request with reason personal_voice, and one whose origin is not known with reason voice_origin_unknown and its id as detail: answer with voices.rename and designed_by.",
       "job": true,
       "events": [
         "tts.chunk",
@@ -7065,7 +7065,7 @@
               },
               "origin_unknown": {
                 "type": "boolean",
-                "description": "The engine does not know where the voice comes from: it is an older one, or the tags of one of its files could not be read. voices.rename with designed_by stores the user's answer. It is not refused"
+                "description": "The engine does not know where the voice comes from: it is an older one, or the tags of one of its files could not be read. Commercial mode refuses it (reason voice_origin_unknown) until voices.rename with designed_by stores the user's answer"
               }
             },
             "required": [
@@ -7371,7 +7371,7 @@
               },
               "origin_unknown": {
                 "type": "boolean",
-                "description": "The engine does not know where the voice comes from: it is an older one, or the tags of one of its files could not be read. voices.rename with designed_by stores the user's answer. It is not refused"
+                "description": "The engine does not know where the voice comes from: it is an older one, or the tags of one of its files could not be read. Commercial mode refuses it (reason voice_origin_unknown) until voices.rename with designed_by stores the user's answer"
               }
             },
             "required": [
@@ -7494,6 +7494,13 @@
           "not_commercial": {
             "type": "boolean",
             "description": "The take's model is for non-commercial use only: Commercial mode refuses a voice kept from it"
+          },
+          "licence": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The licence the take was made under, as in MVX-0427193; null in Personal mode and for an older take: Commercial mode then refuses to export or dub its files (reason personal_file)"
           }
         },
         "required": [
@@ -7508,7 +7515,8 @@
           "exact_stress",
           "created",
           "when",
-          "not_commercial"
+          "not_commercial",
+          "licence"
         ]
       }
     },
@@ -7608,6 +7616,13 @@
                 "not_commercial": {
                   "type": "boolean",
                   "description": "The take's model is for non-commercial use only: Commercial mode refuses a voice kept from it"
+                },
+                "licence": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "The licence the take was made under, as in MVX-0427193; null in Personal mode and for an older take: Commercial mode then refuses to export or dub its files (reason personal_file)"
                 }
               },
               "required": [
@@ -7622,7 +7637,8 @@
                 "exact_stress",
                 "created",
                 "when",
-                "not_commercial"
+                "not_commercial",
+                "licence"
               ]
             }
           }
@@ -7716,6 +7732,13 @@
                 "not_commercial": {
                   "type": "boolean",
                   "description": "The take's model is for non-commercial use only: Commercial mode refuses a voice kept from it"
+                },
+                "licence": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "The licence the take was made under, as in MVX-0427193; null in Personal mode and for an older take: Commercial mode then refuses to export or dub its files (reason personal_file)"
                 }
               },
               "required": [
@@ -7730,7 +7753,8 @@
                 "exact_stress",
                 "created",
                 "when",
-                "not_commercial"
+                "not_commercial",
+                "licence"
               ]
             }
           }
@@ -7885,7 +7909,7 @@
                 },
                 "origin_unknown": {
                   "type": "boolean",
-                  "description": "The engine does not know where the voice comes from: it is an older one, or the tags of one of its files could not be read. voices.rename with designed_by stores the user's answer. It is not refused"
+                  "description": "The engine does not know where the voice comes from: it is an older one, or the tags of one of its files could not be read. Commercial mode refuses it (reason voice_origin_unknown) until voices.rename with designed_by stores the user's answer"
                 }
               },
               "required": [
@@ -8317,7 +8341,7 @@
               "unknown",
               "none"
             ],
-            "description": "The answer for a voice with origin_unknown: unknown when Mimvox's Design or other synthetic speech made it (Commercial mode then refuses it), none when it is the user's own recording. An answer can be changed later"
+            "description": "The answer for a voice with origin_unknown, which Commercial mode refuses until then: none when it is the user's own recording (Commercial mode then uses it), unknown when Mimvox's Design or other synthetic speech made it (it stays refused). An answer can be changed later"
           }
         },
         "required": [
@@ -8457,7 +8481,7 @@
               },
               "origin_unknown": {
                 "type": "boolean",
-                "description": "The engine does not know where the voice comes from: it is an older one, or the tags of one of its files could not be read. voices.rename with designed_by stores the user's answer. It is not refused"
+                "description": "The engine does not know where the voice comes from: it is an older one, or the tags of one of its files could not be read. Commercial mode refuses it (reason voice_origin_unknown) until voices.rename with designed_by stores the user's answer"
               }
             },
             "required": [

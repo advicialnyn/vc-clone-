@@ -655,6 +655,7 @@ def handle(data_dir, req):
         elif method == "voices.import":
             result = {"voice": import_voice(params)}
         elif method == "voices.rename":
+            recorded(data_dir, method, params)
             voice = voice_of(params)
             for key in ("name", "language"):
                 if params.get(key):

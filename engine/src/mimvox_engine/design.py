@@ -107,6 +107,7 @@ def _read(take: Path) -> dict[str, Any] | None:
         "when": when,
         **{k: str(p) for k, p in paths.items()},
         "not_commercial": licence.not_commercial(meta.get("model")),
+        "licence": licence.read_label(meta.get("licence")),
     }
 
 
@@ -310,6 +311,7 @@ async def _make(
             "reference": designed.name,
             "duration_s": round(float(info.duration), 2),
             "model": backend.name,
+            "licence": licence.label(licence.number()) if licence.commercial() else None,
             "language": lang,
             "description": description,
             "text": text,

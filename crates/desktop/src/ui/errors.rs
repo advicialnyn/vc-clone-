@@ -53,6 +53,9 @@ pub fn say(e: &EngineError) -> String {
 /// The engine's sentence when it is a plain one, else `fallback` (the screen's own words), except for the codes whose
 /// sentence says what to do.
 pub fn say_or(e: &EngineError, fallback: &str) -> String {
+    if e.reason_is(super::licence::ORIGIN_UNKNOWN) {
+        return t("licence.origin_refused");
+    }
     plain(&e.code, &e.message, e.detail.as_deref(), fallback)
 }
 

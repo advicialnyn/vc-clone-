@@ -335,6 +335,7 @@
   "voices.folder_gone": "Folder sudah tidak ada. Pilih lagi.",
   "voices.folder_no_recordings": "Folder ini tidak berisi rekaman yang dapat dipakai Mimvox.",
   "voices.gone": "Suara ini sudah tidak ada.",
+  "voices.origin_unknown": "Mimvox tidak tahu asal suara {voice}, jadi mode komersial belum memakainya. Jawab dengan voices.rename: designed_by \"none\" jika itu rekaman, \"unknown\" jika dibuat oleh model.",
   "voices.no_usable_voice": "Tidak ada suara yang bisa dibuat dari rekaman ini.",
   "voices.unreadable": "Pengaturan suara ini tidak dapat dibaca.",
   "watermark.busy": "Sebuah file sedang diperiksa. Tunggu atau batalkan.",

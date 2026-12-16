@@ -341,6 +341,7 @@
   "voices.folder_gone": "Klasör artık yok. Yeniden seçin.",
   "voices.folder_no_recordings": "Bu klasörde Mimvox'un kullanabileceği kayıt yok.",
   "voices.gone": "Bu ses artık yok.",
+  "voices.origin_unknown": "Mimvox {voice} sesinin nereden geldiğini bilmiyor, bu yüzden ticari mod onu henüz kullanmıyor. voices.rename ile yanıtlayın: bir kayıtsa designed_by \"none\", bir model yaptıysa \"unknown\".",
   "voices.no_usable_voice": "Bu kayıtlardan kullanılabilir bir ses oluşturulamadı.",
   "voices.unreadable": "Bu sesin ayarları okunamıyor.",
   "watermark.busy": "Bir dosya denetleniyor. Bitmesini bekleyin veya iptal edin.",

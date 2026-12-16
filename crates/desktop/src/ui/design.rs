@@ -129,6 +129,7 @@ struct Take {
     /// Whisper did not hear the text in it, even after the engine made it again.
     unclear: bool,
     not_commercial: bool,
+    personal: bool,
 }
 
 pub struct DesignState {
@@ -516,7 +517,7 @@ fn open_folder(s: &mut AppState, id: &str) {
 }
 
 pub(super) fn personal_files(s: &AppState) -> impl Iterator<Item = &PathBuf> {
-    s.design.takes.iter().filter(|t| t.not_commercial).flat_map(|t| [&t.path, &t.reference])
+    s.design.takes.iter().filter(|t| t.personal).flat_map(|t| [&t.path, &t.reference])
 }
 
 fn greyed(s: &AppState, t: &Take) -> Option<String> {
@@ -561,6 +562,7 @@ fn take_from(v: &Value) -> Option<Take> {
         when: str_of("when"),
         unclear: v.get("clear").and_then(Value::as_bool) == Some(false),
         not_commercial: v.get("not_commercial").and_then(Value::as_bool).unwrap_or(false),
+        personal: v.get("licence").and_then(Value::as_str).is_none(),
     })
 }
 
@@ -932,6 +934,7 @@ fn take_row(s: &AppState, p: &Palette, clip: &Take) -> El {
     }
     let meta = meta.join(" · ");
     let why = greyed(s, clip);
+    let no_export = why.clone().or_else(|| licence::personal_only(s, Item::TakeFile { personal: clip.personal }));
     let chosen = s.design.selected.as_deref() == Some(clip.id.as_str()) && why.is_none();
     let pick_id = id.clone();
     let mut r = row().key(format!("design-take-{id}")).w_full().gap(12.0).center_y().child(play).child(
@@ -949,7 +952,8 @@ fn take_row(s: &AppState, p: &Palette, clip: &Take) -> El {
             )
             .child(text(meta).font(ty::CAPTION).color(p.text_dim).wrap())
             .children(
-                why.clone()
+                no_export
+                    .clone()
                     .map(|why| row().pt(2.0).child(licence::personal_note(*p, format!("design-personal-{id}"), why))),
             ),
     );
@@ -975,7 +979,7 @@ fn take_row(s: &AppState, p: &Palette, clip: &Take) -> El {
         sidecar: FullPath::full(&clip.path).ok().and_then(|p| p.parent()).map(|d| d.join("take.json").to_path_buf()),
         lines: None,
     };
-    r = r.child(super::formats::export_button(*p, menu, false, why)).child(super::components::icon_button(
+    r = r.child(super::formats::export_button(*p, menu, false, no_export)).child(super::components::icon_button(
         *p,
         &format!("design-folder-{id}"),
         &icons::FOLDER,
@@ -1173,6 +1177,7 @@ fn demo_take(n: usize, model: &str, language: &str, description: &str, stress: b
         when: format!("2026-11-29 00:1{n}:0{n}"),
         unclear: false,
         not_commercial: model == "omnivoice",
+        personal: true,
     }
 }
 
@@ -1213,6 +1218,12 @@ pub(super) fn scene_takes(s: &mut AppState) {
         demo_take(2, "voxcpm", "en", "A deep, calm male voice, like a documentary narrator", false),
         demo_take(1, "omnivoice", "en", "", false),
     ];
+}
+
+pub(super) fn scene_takes_of_both_modes(s: &mut AppState) {
+    scene_takes(s);
+    let made = demo_take(5, "voxcpm", "en", "A bright young woman, quick and cheerful", false);
+    s.design.takes.insert(0, Take { personal: false, ..made });
 }
 
 fn scene_keep(s: &mut AppState) {
@@ -1420,6 +1431,12 @@ mod tests {
         assert_eq!(t.path, Path::new("/d/design/a/speech.wav"));
         assert_eq!(t.reference, Path::new("/d/design/a/voice.wav"));
         assert!(t.exact_stress && t.language == "uk");
+        assert!(t.personal, "an older take does not say its licence");
+        for (licence, personal) in [(json!(null), true), (json!("MVX-0427193"), false)] {
+            let mut v = v.clone();
+            v["licence"] = licence;
+            assert_eq!(take_from(&v).unwrap().personal, personal);
+        }
         assert_eq!(summary(&t), "Male");
         let mut s = state(&["omnivoice"]);
         s.design.takes = vec![

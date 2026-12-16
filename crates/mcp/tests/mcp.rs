@@ -306,6 +306,7 @@ async fn tools_files_and_resources() {
     assert_eq!(schema("subtitle_video")["required"], json!(["path"]));
     assert_eq!(schema("dub_video")["required"], json!(["path"]));
     assert_eq!(schema("manage_voice")["required"], json!(["voice", "action"]));
+    assert_eq!(schema("manage_voice")["$defs"]["VoiceOrigin"]["enum"], json!(["none", "unknown"]));
     assert_eq!(schema("train_voice")["required"], json!(["voice"]));
     assert_eq!(schema("export_audio")["required"], json!(["path", "format"]));
     assert_eq!(schema("respeak")["required"], json!(["path"]));
@@ -766,6 +767,10 @@ async fn voices_from_files_recordings_and_bundles() {
     let renamed = mcp.ok("manage_voice", args).await;
     assert_eq!((&renamed["voice"]["name"], &renamed["voice"]["language"]), (&json!("Talk"), &json!("en")));
     assert_eq!(code(&mcp.err("manage_voice", json!({ "voice": voice, "action": "rename" })).await), "bad_request");
+    for origin in ["none", "unknown"] {
+        let told = mcp.ok("manage_voice", json!({ "voice": voice, "action": "rename", "designed_by": origin })).await;
+        assert_eq!(sent(&api.data, "voices.rename"), json!({ "id": told["voice"]["id"], "designed_by": origin }));
+    }
     let exported = mcp.call("manage_voice", json!({ "voice": "talk", "action": "export" })).await;
     let bundle = exported["structuredContent"]["path"].as_str().expect("a bundle path").to_string();
     assert!(Path::new(&bundle).is_file());

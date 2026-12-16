@@ -765,6 +765,7 @@ fn screens_hear(s: &mut AppState, m: &EngineMsg) {
     super::trash::on_engine(s, m);
     super::history::on_engine(s, m);
     super::check::on_engine(s, m);
+    licence::on_engine(s, m);
 }
 
 /// The engine ended before it was ready, for no reason of its own that it gave.

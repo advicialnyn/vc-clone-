@@ -410,13 +410,18 @@ def _answer_origin(data: config.DataDir, meta: dict[str, Any], designed_by: str)
 
 
 async def check_commercial(data: config.DataDir, voice_id: str) -> None:
-    """Refuses, in Commercial mode, a voice known not to be commercial."""
+    """Refuses, in Commercial mode, a voice known not to be commercial, and one whose origin nobody has told."""
 
-    def refused() -> bool:
-        return not_commercial(data, voice_id, read_meta(data, voice_id))
+    def check() -> None:
+        meta = read_meta(data, voice_id)
+        if not_commercial(data, voice_id, meta):
+            raise EngineError("bad_request", t("licence.voice"), reason="personal_voice")
+        if origin_unknown(data, voice_id, meta):
+            said = t("voices.origin_unknown", voice=meta.get("name") or voice_id)
+            raise EngineError("bad_request", said, voice_id, reason="voice_origin_unknown")
 
-    if licence.commercial() and await aio.run_io(refused):
-        raise EngineError("bad_request", t("licence.voice"), reason="personal_voice")
+    if licence.commercial():
+        await aio.run_io(check)
 
 
 def paused_training(meta: dict[str, Any]) -> dict[str, Any] | None:

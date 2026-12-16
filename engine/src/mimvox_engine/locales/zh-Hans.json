@@ -335,6 +335,7 @@
   "voices.folder_gone": "该文件夹已不存在。请重新选择。",
   "voices.folder_no_recordings": "此文件夹中没有 Mimvox 可以使用的录音。",
   "voices.gone": "此声音已不存在。",
+  "voices.origin_unknown": "Mimvox 不知道声音“{voice}”来自哪里，因此商业模式暂不使用它。请用 voices.rename 回答：如果是录音，用 designed_by \"none\"；如果由模型制作，用 \"unknown\"。",
   "voices.no_usable_voice": "无法从这些录音中创建可用的声音。",
   "voices.unreadable": "无法读取此声音的设置。",
   "watermark.busy": "正在检查文件。请等待其完成或将其取消。",

@@ -345,6 +345,7 @@
   "voices.folder_gone": "Folder już nie istnieje. Wybierz go ponownie.",
   "voices.folder_no_recordings": "W tym folderze nie ma nagrań, których Mimvox może użyć.",
   "voices.gone": "Ten głos już nie istnieje.",
+  "voices.origin_unknown": "Mimvox nie wie, skąd pochodzi głos {voice}, dlatego tryb komercyjny jeszcze go nie używa. Odpowiedz przez voices.rename: designed_by \"none\", jeśli to nagranie, \"unknown\", jeśli stworzył go model.",
   "voices.no_usable_voice": "Z tych nagrań nie udało się utworzyć użytecznego głosu.",
   "voices.unreadable": "Nie można odczytać ustawień tego głosu.",
   "watermark.busy": "Trwa sprawdzanie pliku. Zaczekaj na koniec lub je anuluj.",

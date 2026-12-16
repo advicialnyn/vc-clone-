@@ -335,6 +335,7 @@
   "voices.folder_gone": "フォルダーがもうありません。もう一度選んでください。",
   "voices.folder_no_recordings": "このフォルダーにはMimvoxで使える録音がありません。",
   "voices.gone": "この声はもうありません。",
+  "voices.origin_unknown": "声「{voice}」の出どころがMimvoxにはわからないため、商用モードではまだ使えません。voices.rename で答えてください。録音なら designed_by \"none\"、モデルが作ったものなら \"unknown\" です。",
   "voices.no_usable_voice": "これらの録音からは使える声を作れませんでした。",
   "voices.unreadable": "この声の設定を読み込めません。",
   "watermark.busy": "ファイルを確認中です。完了を待つかキャンセルしてください。",

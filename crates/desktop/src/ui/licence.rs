@@ -7,6 +7,7 @@ use super::shell::{self, EngineStatus, VoiceInfo};
 use super::theme::{Palette, radius, ty};
 use super::voices::{self, kit};
 use super::{book, errors, events, onboarding, settings};
+use crate::engine::EngineMsg;
 use crate::engine::path::FullPath;
 use crate::engine::protocol::{BookSummary, Hello};
 use crate::i18n::{Said, t, tf};
@@ -19,6 +20,8 @@ use std::sync::{LazyLock, Mutex};
 
 const PAGE: &str = "https://hevlich.com/mimvox/commercial";
 const RULES_SEEN_KEY: &str = "licence_rules_seen";
+/// The engine's reason for refusing a voice that nobody answered for; `detail` is the voice's id.
+pub const ORIGIN_UNKNOWN: &str = "voice_origin_unknown";
 const MAX_FILE: u64 = 64 * 1024;
 
 /// One exchange at a time: the receipt of an earlier question must not replace the answer to a later one.
@@ -68,6 +71,10 @@ pub enum Item<'a> {
     Voice(&'a VoiceInfo),
     Take {
         not_commercial: bool,
+    },
+    /// The sound of a design take, not the voice kept from it.
+    TakeFile {
+        personal: bool,
     },
     Result {
         personal: bool,
@@ -209,6 +216,7 @@ pub fn personal_only(s: &AppState, item: Item) -> Option<String> {
         Item::Model(id) | Item::Module(id) => forbidden(s, id).then(|| t("licence.why_model")),
         Item::Voice(v) => v.not_commercial.then(|| t("licence.why_voice")),
         Item::Take { not_commercial } => not_commercial.then(|| t("licence.why_voice")),
+        Item::TakeFile { personal } => personal.then(|| t("licence.why_take")),
         Item::Result { personal } => personal.then(|| t("licence.why_made")),
         Item::Book(b) => b.licence.is_none().then(|| t("licence.why_made")),
     }
@@ -264,6 +272,20 @@ pub fn asks_origin(s: &mut AppState, id: &str, pick: Pick) -> bool {
 pub fn asks_origin_of_active(s: &mut AppState) -> bool {
     let Some(id) = s.shell.active_voice.clone() else { return false };
     asks_origin(s, &id, Pick::Nothing)
+}
+
+/// Another client can change a voice that the app has already asked about.
+pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
+    let EngineMsg::Response { result: Err(e), .. } = msg else { return };
+    if !e.reason_is(ORIGIN_UNKNOWN) || !commercial(s) {
+        return;
+    }
+    let id = e.detail.as_deref().unwrap_or_default();
+    if let Some(v) = s.shell.voices.iter_mut().find(|v| v.id == id) {
+        v.origin_unknown = true;
+    }
+    asks_origin(s, id, Pick::Nothing);
+    shell::refresh_voices(s);
 }
 
 fn answer_origin(s: &mut AppState, designed: bool) {
@@ -1210,7 +1232,7 @@ fn scene_greyed_voices_screen(s: &mut AppState) {
 }
 
 fn scene_greyed_takes(s: &mut AppState) {
-    super::design::scene_takes(s);
+    super::design::scene_takes_of_both_modes(s);
     demo(s, true, true);
 }
 
@@ -1301,7 +1323,6 @@ pub fn scenes() -> &'static [super::Scene] {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::engine::EngineMsg;
     use mimvox_licence::{Receipt, SigningKey, seal};
 
     const ID: &str = "lic-1";
@@ -2356,8 +2377,18 @@ mod tests {
             (
                 "takes",
                 scene_greyed_takes,
-                vec![("design-keep-take-4", voice.clone()), ("design-export-take-4", voice)],
-                vec!["design-play-take-4", "design-folder-take-4", "design-keep-take-2", "design-export-take-2"],
+                vec![
+                    ("design-keep-take-4", voice.clone()),
+                    ("design-export-take-4", voice),
+                    ("design-export-take-2", t("licence.why_take")),
+                ],
+                vec![
+                    "design-play-take-4",
+                    "design-folder-take-4",
+                    "design-keep-take-2",
+                    "design-keep-take-5",
+                    "design-export-take-5",
+                ],
             ),
             (
                 "history",
@@ -2433,10 +2464,11 @@ mod tests {
 
     #[test]
     fn tab_reaches_every_greyed_row() {
-        let cases: [(Scene, &str); 5] = [
+        let cases: [(Scene, &str); 6] = [
             (scene_greyed_voices, "voice-narrator"),
             (scene_greyed_voices_screen, "voice-personal-narrator"),
             (scene_greyed_takes, "design-personal-take-4"),
+            (scene_greyed_takes, "design-personal-take-2"),
             (scene_greyed_history, "take-personal1"),
             (scene_greyed_books, "book-personal-under-the-old-lime-tree-20261113-101500"),
         ];
@@ -2942,6 +2974,58 @@ mod tests {
         answer_origin(&mut s, true);
         assert!(super::super::speak::active_is_greyed(&s), "it stays chosen, greyed");
         assert!(s.shell.asked.as_ref().unwrap().iter().all(|(method, _)| method == "voices.rename"));
+    }
+
+    fn refused_origin(id: u64, voice: &str) -> EngineMsg {
+        let said = r#"Answer with voices.rename: designed_by "none" or "unknown"."#;
+        let mut e = crate::engine::protocol::EngineError::new("bad_request", said).with_detail(voice);
+        e.reason = Some(ORIGIN_UNKNOWN.into());
+        EngineMsg::Response { id, result: Err(e) }
+    }
+
+    #[test]
+    fn a_refusal_for_an_unknown_origin_opens_the_question() {
+        let mut s = with_old_voice();
+        s.shell.voices.iter_mut().for_each(|v| v.origin_unknown = false);
+        shell::engine_says(&mut s, &refused_origin(99, "old"));
+        assert_eq!(s.licence.origin, Some(Origin { voice: "old".into(), pick: Pick::Nothing }));
+        assert!(old(&s).0 && s.shell.asked.as_ref().unwrap().iter().any(|(method, _)| method == "voices.list"));
+        answer_origin(&mut s, false);
+        assert_eq!(s.shell.asked.as_ref().unwrap().last().unwrap().1["designed_by"], "none");
+
+        shell::engine_says(&mut s, &refused_origin(99, "made by another client"));
+        assert_eq!(s.licence.origin, None, "a voice the app does not know yet is read first");
+
+        let mut s = with_old_voice();
+        choose(&mut s, false);
+        assert_eq!(mode(&s), Mode::Personal);
+        shell::engine_says(&mut s, &refused_origin(99, "old"));
+        assert_eq!(s.licence.origin, None, "Personal mode asks nothing");
+    }
+
+    #[test]
+    fn every_screen_says_in_words_that_the_origin_is_not_known() {
+        use super::super::train;
+        let why = t("licence.origin_refused");
+        for what in ["speech", "an edit", "a new book", "a paused book", "chapters read again", "more chapters"] {
+            let mut s = with_old_voice();
+            (shell::all_asked().find(|a| a.what == what).expect(what).ask)(&mut s);
+            shell::engine_says(&mut s, &refused_origin(7, "old"));
+            let toasts = s.shell.toasts.iter().map(|toast| toast.text.as_str());
+            let said: Vec<_> = toasts.chain(s.redub.error.as_deref()).collect();
+            assert!(!said.is_empty() && said.iter().all(|text| *text == why), "{what}: {said:?}");
+            assert!(s.licence.origin.is_some(), "{what}");
+        }
+        let mut s = AppState::default();
+        train::scenes().iter().find(|(name, _)| *name == "train-idle").unwrap().1(&mut s);
+        demo(&mut s, true, true);
+        s.shell.asked = Some(Vec::new());
+        let mut rt = sized(s, (1320.0, 1200.0));
+        rt.click(&format!("big-{}", t("train.start")));
+        let asked = rt.state.shell.asked.clone().unwrap();
+        let id = asked.iter().position(|(method, _)| method == "train.start").expect("asked") + 1;
+        shell::engine_says(&mut rt.state, &refused_origin(id as u64, "old"));
+        assert_eq!(rt.state.train.phase, train::Phase::Failed(why));
     }
 
     #[test]

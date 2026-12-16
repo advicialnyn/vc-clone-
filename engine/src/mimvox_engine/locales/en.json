@@ -341,6 +341,7 @@
   "voices.folder_gone": "The folder is not there any more. Choose it again.",
   "voices.folder_no_recordings": "This folder has no recordings Mimvox can use.",
   "voices.gone": "This voice is not there any more.",
+  "voices.origin_unknown": "Mimvox does not know where the voice {voice} comes from, so Commercial mode does not use it yet. Answer with voices.rename: designed_by \"none\" if it is a recording, \"unknown\" if a model made it.",
   "voices.no_usable_voice": "No usable voice could be made from these recordings.",
   "voices.unreadable": "The settings of this voice cannot be read.",
   "watermark.busy": "A file is being checked. Wait for it or cancel it.",

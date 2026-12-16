@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 import soundfile as sf
-from mimvox_engine import design, server, tts
+from mimvox_engine import design, licence, server, tts
 from mimvox_engine.backends import clone
 from mimvox_engine.backends.omnivoice import OMNIVOICE
 from mimvox_engine.registry import EngineError
@@ -93,6 +93,16 @@ def test_a_clip_in_a_designed_voice(tmp_path, ctx, monkeypatch):
     assert [t["id"] for t in takes] == [res["id"]]
     day, clock = takes[0]["when"].split(" ")
     assert len(day) == 10 and len(clock) == 8 and res["id"].startswith(day.replace("-", ""))
+
+
+@pytest.mark.parametrize(("number", "said"), [(None, None), (427193, "MVX-0427193")])
+def test_a_take_keeps_the_licence_it_was_made_under(tmp_path, ctx, monkeypatch, number, said):
+    probe(install(tmp_path, "voxcpm"))
+    monkeypatch.setattr(clone.VOXCPM, "design", fake_design([]))
+    licence.load(number)
+    assert run(ctx, model="voxcpm", language="en", text="Hello.")["licence"] == said
+    licence.load(None)
+    assert [t["licence"] for t in design.voices_design_takes(ctx, {})["takes"]] == [said]
 
 
 def test_omnivoice_gets_its_own_terms(tmp_path, monkeypatch):

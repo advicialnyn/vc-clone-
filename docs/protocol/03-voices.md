@@ -31,8 +31,11 @@ The engine works it out itself when a sample or a recording comes in (`voices.im
 - `origin_unread` (in `voice.json` a list of `reference.wav`, `reference_<lang>.wav`, `dataset` and `rvc/model.pth`, true
   in a part) marks what came from a file whose tags could not be read, for example when ffprobe failed.
 - `origin_unknown` is true with any `origin_unread`, and for a voice without `designed_by` that nothing shows to be
-  recorded: no recordings, preset, training or media of its own. It is not refused. The app asks, and `voices.rename`
-  `{"id","designed_by"}` stores `unknown` (a model made it) or `none` (the user's recording). One answer settles all
+  recorded: no recordings, preset, training or media of its own. Personal mode uses it as any other; Commercial mode
+  refuses it with `reason` `voice_origin_unknown` and the voice's id as `detail`, unless `not_commercial` refuses it
+  already. The app asks before it uses the voice, any other client asks its user, and `voices.rename`
+  `{"id","designed_by"}` stores `unknown` (a model made it: it stays refused) or `none` (the user's recording: it is
+  used). Over HTTP that is `POST /rpc`, over MCP `manage_voice` with the action `rename`. One answer settles all
   that is not known about the voice at that moment: its sample, language clips, recordings, media pool and trained
   model; what the engine knows stays. `designed_by_user` keeps what was settled, so another answer changes the same
   things until a file is replaced. A voice without `origin_unknown` and without an earlier answer is `bad_request`.
@@ -55,7 +58,10 @@ The engine works it out itself when a sample or a recording comes in (`voices.im
 ## `voices.design` (a new voice from a description)
 - A take is kept in `<data>/design/<id>/` (`voice.wav`, `speech.wav` when HolosTTS read it, `take.json`); only the last
   40 are kept. `voices.import` with the take's `reference` as `reference_path` keeps it as a voice. A failed take
-  leaves no folder. `not_commercial` of a take says whether Commercial mode refuses a voice kept from it.
+  leaves no folder. `not_commercial` of a take says whether Commercial mode refuses a voice kept from it. `licence` is
+  the licence it was made under, `null` in Personal mode and for a take from before the field: a voice kept from a
+  VoxCPM2 take made in Personal mode can be used in Commercial mode, but the take's own files are refused there
+  (`personal_file`).
 - `text` has no length limit (OmniVoice reads a long one in pieces, one after another, in the voice of the first).
 - `loudness` is applied to the designed clip and to HolosTTS's reading. VoxCPM2 makes takes from about -30 to -42 LUFS
   on its own, OmniVoice about -24.

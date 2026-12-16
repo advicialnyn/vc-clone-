@@ -335,6 +335,7 @@
   "voices.folder_gone": "폴더가 더 이상 없습니다. 다시 선택하십시오.",
   "voices.folder_no_recordings": "이 폴더에는 Mimvox가 사용할 수 있는 녹음이 없습니다.",
   "voices.gone": "이 목소리가 더 이상 없습니다.",
+  "voices.origin_unknown": "Mimvox는 목소리 '{voice}'의 출처를 알지 못하므로 상업 모드에서 아직 사용하지 않습니다. voices.rename으로 답하십시오. 녹음이면 designed_by \"none\", 모델이 만들었으면 \"unknown\"입니다.",
   "voices.no_usable_voice": "이 녹음들로는 사용할 수 있는 목소리를 만들 수 없었습니다.",
   "voices.unreadable": "이 목소리의 설정을 읽을 수 없습니다.",
   "watermark.busy": "파일을 확인하는 중입니다. 끝날 때까지 기다리거나 취소하십시오.",
