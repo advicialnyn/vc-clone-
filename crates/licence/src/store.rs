@@ -120,6 +120,12 @@ impl Store {
         open(&read_limited(&self.dir.join("licence")).ok()?, keys).ok()
     }
 
+    #[cfg(feature = "client")]
+    pub(crate) fn licence_text(&self, keys: &[VerifyingKey]) -> Option<(Licence, String)> {
+        let text = read_limited(&self.dir.join("licence")).ok()?;
+        Some((open(&text, keys).ok()?, text))
+    }
+
     pub fn save_licence(&self, text: &str) -> io::Result<()> {
         write_atomic(&self.dir.join("licence"), text)
     }

@@ -6,6 +6,8 @@ license = "PolyForm-Noncommercial-1.0.0"
 publish = false
 
 [features]
+default = ["client"]
+client = ["dep:reqwest", "dep:rustls", "dep:rustls-platform-verifier"]
 sign = []
 licence-dev = []
 
@@ -15,7 +17,12 @@ serde_json.workspace = true
 base64 = "0.23.1"
 getrandom = "0.4.3"
 ed25519-dalek = "3.0.0"
+reqwest = { version = "0.13.5", optional = true, default-features = false, features = ["rustls-no-provider", "blocking"] }
+rustls = { version = "0.23", optional = true, default-features = false, features = ["ring", "std", "tls12"] }
+rustls-platform-verifier = { version = "0.7", optional = true }
 
 [dev-dependencies]
-mimvox-licence = { path = ".", features = ["sign"] }
+mimvox-licence = { path = ".", default-features = false, features = ["sign"] }
+axum = "0.8.9"
+tokio = { workspace = true, features = ["rt-multi-thread", "macros", "net", "time"] }
 tempfile = "3"
