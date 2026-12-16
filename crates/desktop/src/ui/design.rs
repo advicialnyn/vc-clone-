@@ -128,6 +128,7 @@ struct Take {
     when: String,
     /// Whisper did not hear the text in it, even after the engine made it again.
     unclear: bool,
+    not_commercial: bool,
 }
 
 pub struct DesignState {
@@ -479,6 +480,9 @@ fn select(s: &mut AppState, id: &str) {
         return;
     }
     let Some(t) = take(s, id) else { return };
+    if greyed(s, &t).is_some() {
+        return;
+    }
     let mut name = TextEdit::new(title(s, &t));
     name.focused = true;
     s.design.selected = Some(id.to_owned());
@@ -507,8 +511,17 @@ fn open_folder(s: &mut AppState, id: &str) {
     }
 }
 
+pub(super) fn personal_files(s: &AppState) -> impl Iterator<Item = &PathBuf> {
+    s.design.takes.iter().filter(|t| t.not_commercial).flat_map(|t| [&t.path, &t.reference])
+}
+
+fn greyed(s: &AppState, t: &Take) -> Option<String> {
+    licence::personal_only(s, Item::Take { not_commercial: t.not_commercial })
+}
+
 fn can_save(s: &AppState) -> bool {
-    s.design.selected.is_some() && s.design.saving.is_none() && !s.design.name.text.trim().is_empty()
+    let clip = s.design.selected.as_deref().and_then(|id| take(s, id));
+    clip.is_some_and(|t| greyed(s, &t).is_none()) && s.design.saving.is_none() && !s.design.name.text.trim().is_empty()
 }
 
 fn save(s: &mut AppState) {
@@ -543,6 +556,7 @@ fn take_from(v: &Value) -> Option<Take> {
         exact_stress: v.get("exact_stress").and_then(Value::as_bool).unwrap_or(false),
         when: str_of("when"),
         unclear: v.get("clear").and_then(Value::as_bool) == Some(false),
+        not_commercial: v.get("not_commercial").and_then(Value::as_bool).unwrap_or(false),
     })
 }
 
@@ -913,26 +927,39 @@ fn take_row(s: &AppState, p: &Palette, clip: &Take) -> El {
         meta.push(t("design.take_unclear"));
     }
     let meta = meta.join(" · ");
-    let chosen = s.design.selected.as_deref() == Some(clip.id.as_str());
+    let why = greyed(s, clip);
+    let chosen = s.design.selected.as_deref() == Some(clip.id.as_str()) && why.is_none();
     let pick_id = id.clone();
     let mut r = row().key(format!("design-take-{id}")).w_full().gap(12.0).center_y().child(play).child(
         col()
             .grow(1.0)
             .min_w(0.0)
             .gap(2.0)
-            .child(text(title(s, clip)).key("design-take-name").font(ty::LABEL).color(p.text).truncate())
-            .child(text(meta).font(ty::CAPTION).color(p.text_dim).wrap()),
+            .child(
+                text(title(s, clip))
+                    .key("design-take-name")
+                    .font(ty::LABEL)
+                    .color(p.text)
+                    .opacity(if why.is_some() { licence::GREYED } else { 1.0 })
+                    .truncate(),
+            )
+            .child(text(meta).font(ty::CAPTION).color(p.text_dim).wrap())
+            .children(
+                why.clone()
+                    .map(|why| row().pt(2.0).child(licence::personal_note(*p, format!("design-personal-{id}"), why))),
+            ),
     );
     if !chosen {
-        r = r.child(
-            Button::new(t("design.keep"))
-                .secondary()
-                .small()
-                .key(format!("design-keep-{id}"))
-                .disabled(s.design.saving.is_some())
-                .on_press(move |s: &mut AppState| select(s, &pick_id))
-                .build(*p),
-        );
+        let mut keep = Button::new(t("design.keep"))
+            .secondary()
+            .small()
+            .key(format!("design-keep-{id}"))
+            .disabled(s.design.saving.is_some() || why.is_some())
+            .on_press(move |s: &mut AppState| select(s, &pick_id));
+        if let Some(why) = &why {
+            keep = keep.help(why.clone());
+        }
+        r = r.child(keep.build(*p));
     }
     let folder_id = id.clone();
     let menu = super::formats::Menu {
@@ -944,7 +971,7 @@ fn take_row(s: &AppState, p: &Palette, clip: &Take) -> El {
         sidecar: FullPath::full(&clip.path).ok().and_then(|p| p.parent()).map(|d| d.join("take.json").to_path_buf()),
         lines: None,
     };
-    r = r.child(super::formats::export_button(*p, menu, false)).child(super::components::icon_button(
+    r = r.child(super::formats::export_button(*p, menu, false, why)).child(super::components::icon_button(
         *p,
         &format!("design-folder-{id}"),
         &icons::FOLDER,
@@ -1141,6 +1168,7 @@ fn demo_take(n: usize, model: &str, language: &str, description: &str, stress: b
         exact_stress: stress,
         when: format!("2026-11-29 00:1{n}:0{n}"),
         unclear: false,
+        not_commercial: model == "omnivoice",
     }
 }
 
@@ -1173,7 +1201,7 @@ fn scene_generating(s: &mut AppState) {
     s.design.pending = Some(1);
 }
 
-fn scene_takes(s: &mut AppState) {
+pub(super) fn scene_takes(s: &mut AppState) {
     scene_ukrainian(s);
     s.design.takes = vec![
         demo_take(4, "omnivoice", "uk", "male, elderly, low pitch", true),

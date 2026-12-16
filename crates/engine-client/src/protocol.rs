@@ -1440,6 +1440,9 @@ pub struct BookSummary {
     pub output_format: Option<String>,
     #[serde(default, deserialize_with = "de::u32_or_zero")]
     pub words: u32,
+    /// The licence it is read under (`MVX-0427193`); `None`: Personal mode.
+    #[serde(default)]
+    pub licence: Option<String>,
     #[serde(default)]
     pub error: Option<EngineError>,
     #[serde(flatten)]
@@ -1727,6 +1730,19 @@ pub struct OutputEntry {
     /// Redub: the language a dub was spoken in.
     #[serde(default)]
     pub to: Option<String>,
+    /// The licence it was made under (`MVX-0427193`).
+    #[serde(default)]
+    pub licence: Option<String>,
+    /// `None` without a sidecar.
+    #[serde(default)]
+    pub ai_generated: Option<bool>,
+}
+
+impl OutputEntry {
+    /// Speech made in Personal mode, which Commercial mode does not export.
+    pub fn personal(&self) -> bool {
+        self.ai_generated == Some(true) && self.licence.is_none()
+    }
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]

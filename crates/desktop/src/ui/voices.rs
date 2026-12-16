@@ -9,6 +9,7 @@ use crate::engine::EngineMsg;
 use crate::i18n::{t, tf, tn};
 use crate::state::{AppState, Screen};
 use crate::ui::components::{self, Button, Tone};
+use crate::ui::licence::{self, Item, Pick};
 use crate::ui::shell::{self, VoiceInfo};
 use crate::ui::theme::{self, Palette, radius, ty};
 
@@ -18,6 +19,7 @@ use self::kit::BtnKind;
 enum Tag {
     Create,
     Rename,
+    Origin,
     Delete(String),
 }
 
@@ -54,12 +56,16 @@ impl Default for VoicesState {
 }
 
 /// Without an engine the user sees an error.
-fn send(s: &mut AppState, tag: Tag, method: &str, params: Value) {
+fn send(s: &mut AppState, tag: Tag, method: &str, params: Value) -> bool {
     match shell::request(s, method, params) {
         Some(id) => {
             s.voices.pending.insert(id, tag);
+            true
         }
-        None => s.voices.error = Some(shell::engine_down(s, t("voices.engine_not_running"))),
+        None => {
+            s.voices.error = Some(shell::engine_down(s, t("voices.engine_not_running")));
+            false
+        }
     }
 }
 
@@ -76,11 +82,25 @@ pub fn voice_name<'a>(s: &'a AppState, id: &str) -> Option<&'a str> {
 }
 
 pub fn select(s: &mut AppState, id: &str) {
-    if s.shell.active_voice.as_deref() == Some(id) {
+    let greyed = s.shell.voices.iter().any(|v| v.id == id && licence::personal_only(s, Item::Voice(v)).is_some());
+    if s.shell.active_voice.as_deref() == Some(id) || greyed || licence::asks_origin(s, id, Pick::Active) {
         return;
     }
     s.shell.active_voice = Some(id.to_string());
     crate::ui::onboarding::save_active_voice(Some(id));
+}
+
+/// The user's word for a voice that does not tell where it comes from. False when the engine did not get it.
+pub fn set_origin(s: &mut AppState, id: &str, designed: bool) -> bool {
+    let designed_by = if designed { "unknown" } else { "none" };
+    if !send(s, Tag::Origin, "voices.rename", json!({ "id": id, "designed_by": designed_by })) {
+        shell::toast(s, Tone::Danger, shell::engine_down(s, t("voices.engine_not_running")));
+        return false;
+    }
+    if let Some(v) = s.shell.voices.iter_mut().find(|v| v.id == id) {
+        (v.origin_unknown, v.not_commercial) = (false, designed);
+    }
+    true
 }
 
 pub fn settle(s: &mut AppState) -> bool {
@@ -124,7 +144,7 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
                     }
                     shell::refresh_voices(s);
                 }
-                (Tag::Rename, Ok(_)) => shell::refresh_voices(s),
+                (Tag::Rename | Tag::Origin, Ok(_)) => shell::refresh_voices(s),
                 (Tag::Delete(id), Ok(_)) => {
                     let next = neighbour(&s.shell.voices, &id);
                     s.shell.voices.retain(|v| v.id != id);
@@ -136,12 +156,16 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
                     shell::refresh_voices(s);
                 }
                 (tag, Err(e)) => {
-                    let fallback = match tag {
+                    let fallback = match &tag {
                         Tag::Create => t("voices.create_failed"),
-                        Tag::Rename => t("voices.rename_failed"),
+                        Tag::Rename | Tag::Origin => t("voices.rename_failed"),
                         Tag::Delete(_) => t("voices.delete_failed"),
                     };
-                    s.voices.error = Some(super::errors::say_or(e, &fallback));
+                    let said = super::errors::say_or(e, &fallback);
+                    if matches!(tag, Tag::Origin) {
+                        shell::toast(s, Tone::Danger, said.clone());
+                    }
+                    s.voices.error = Some(said);
                     shell::refresh_voices(s);
                 }
             }
@@ -282,6 +306,8 @@ fn voice_card(s: &AppState, p: &Palette, info: &VoiceInfo) -> El {
     let id = info.id.clone();
     let renaming = v.renaming.as_ref().filter(|r| r.id == info.id);
     let confirming = v.confirm_delete.as_deref() == Some(info.id.as_str());
+    let why = licence::personal_only(s, Item::Voice(info));
+    let dim = if why.is_some() { licence::GREYED } else { 1.0 };
 
     let initial = info.name.chars().next().map(|c| c.to_uppercase().to_string()).unwrap_or_else(|| "?".into());
     let avatar = el()
@@ -289,6 +315,7 @@ fn voice_card(s: &AppState, p: &Palette, info: &VoiceInfo) -> El {
         .radius(radius::CONTROL)
         .center()
         .fill(p.accent)
+        .opacity(dim)
         .child(text(initial).font(ty::TITLE).color(p.on_accent));
 
     let title: El = match renaming {
@@ -303,10 +330,13 @@ fn voice_card(s: &AppState, p: &Palette, info: &VoiceInfo) -> El {
                 commit_rename,
             ))
         }
-        None => text(info.name.clone()).font(ty::TITLE).color(p.text).truncate(),
+        None => text(info.name.clone()).font(ty::TITLE).color(p.text).opacity(dim).truncate(),
     };
 
     let mut meta = row().gap(8.0).center_y().flex_wrap();
+    if let Some(why) = &why {
+        meta = meta.child(licence::personal_note(*p, format!("voice-personal-{}", info.id), why.clone()));
+    }
     meta = meta.child(kit::badge(
         p,
         &if info.trained { t("voice.trained") } else { t("voices.untrained") },
@@ -372,10 +402,16 @@ fn voice_card(s: &AppState, p: &Palette, info: &VoiceInfo) -> El {
     } else {
         let (sel, ren, del) = (id.clone(), id.clone(), id.clone());
         if !active {
-            actions =
-                actions.child(kit::button(p, &t("voices.use"), BtnKind::Primary, true, move |s: &mut AppState| {
-                    select(s, &sel)
-                }));
+            let mut pick = Button::new(t("voices.use"))
+                .small()
+                .primary()
+                .key(format!("voice-use-{id}"))
+                .disabled(why.is_some())
+                .on_press(move |s| select(s, &sel));
+            if let Some(why) = &why {
+                pick = pick.help(why.clone());
+            }
+            actions = actions.child(pick.build(*p));
         }
         actions = actions
             .child(kit::button(p, &t("voices.rename"), BtnKind::Ghost, true, move |s: &mut AppState| {
@@ -455,7 +491,7 @@ pub(crate) fn scene_list(s: &mut AppState) {
     s.shell.voices = demo_voices();
     s.shell.active_voice = Some("my-voice".into());
 }
-fn scene_book_voices(s: &mut AppState) {
+pub(super) fn scene_book_voices(s: &mut AppState) {
     scene_list(s);
     for role in ["narrator", "men", "women"] {
         s.shell.voices.push(VoiceInfo {
@@ -469,7 +505,7 @@ fn scene_book_voices(s: &mut AppState) {
     }
 }
 
-fn scene_book_voices_menu(s: &mut AppState) {
+pub(super) fn scene_book_voices_menu(s: &mut AppState) {
     scene_book_voices(s);
     s.screen = Screen::Speak;
     s.shell.voice_menu_open = true;

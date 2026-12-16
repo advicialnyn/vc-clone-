@@ -3,11 +3,12 @@ use super::components::{
 };
 use super::modules;
 use super::setuprun::SPEECH_MODELS;
-use super::shell::{self, EngineStatus};
+use super::shell::{self, EngineStatus, VoiceInfo};
 use super::theme::{Palette, radius, ty};
-use super::voices::kit;
-use super::{errors, events, onboarding, settings};
+use super::voices::{self, kit};
+use super::{book, errors, events, onboarding, settings};
 use crate::engine::path::FullPath;
+use crate::engine::protocol::{BookSummary, Hello};
 use crate::i18n::{Said, t, tf};
 use crate::state::{AppState, Screen};
 use mimvox_licence::{Licence, Mode, Outcome, Refused, State, Store, VerifyingKey};
@@ -29,6 +30,8 @@ pub enum Dialog {
     Move,
     First,
     NoModel,
+    /// The server has not confirmed the licence for this computer: nothing says that it moved.
+    Confirm,
 }
 
 /// Why this computer is in Personal mode although Commercial was on.
@@ -39,6 +42,22 @@ enum Notice {
     /// No valid receipt here; the server has not confirmed the licence yet.
     Unconfirmed,
     NoLicence,
+    Engine,
+}
+
+/// What goes on once the user said that the voice is their own.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Pick {
+    Active,
+    Role(book::Role),
+    /// It was chosen before Commercial mode was on.
+    Nothing,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Origin {
+    voice: String,
+    pick: Pick,
 }
 
 #[derive(Clone, Copy)]
@@ -46,6 +65,14 @@ pub enum Item<'a> {
     /// An id of a model picker: an engine model, or "holos" for HolosTTS.
     Model(&'a str),
     Module(&'a str),
+    Voice(&'a VoiceInfo),
+    Take {
+        not_commercial: bool,
+    },
+    Result {
+        personal: bool,
+    },
+    Book(&'a BookSummary),
 }
 
 pub struct LicenceState {
@@ -56,6 +83,7 @@ pub struct LicenceState {
     server: String,
     /// The data folder that the fields below were read from.
     read: Option<PathBuf>,
+    reading: bool,
     licence: Option<Licence>,
     active: bool,
     commercial: bool,
@@ -73,6 +101,7 @@ pub struct LicenceState {
     /// Commercial was on and comes back, unasked, once the licence is confirmed.
     wished: bool,
     notice: Option<Notice>,
+    origin: Option<Origin>,
 }
 
 impl Default for LicenceState {
@@ -84,6 +113,7 @@ impl Default for LicenceState {
             keys: mimvox_licence::keys(),
             server: mimvox_licence::server(),
             read: None,
+            reading: false,
             licence: None,
             active: false,
             commercial: false,
@@ -99,6 +129,7 @@ impl Default for LicenceState {
             entering: false,
             wished: false,
             notice: None,
+            origin: None,
         }
     }
 }
@@ -153,26 +184,83 @@ fn commercial(s: &AppState) -> bool {
     mode(s) != Mode::Personal
 }
 
-/// Why `item` cannot be used in Commercial mode; `None` in Personal mode and for everything that can.
-pub fn personal_only(s: &AppState, item: Item) -> Option<String> {
-    (commercial(s) && forbids_commercial(item)).then(|| t("licence.why_model"))
+/// The mode is not known until the data folder has been read; the engine starts after that.
+pub fn reading(s: &AppState) -> bool {
+    s.licence.available && link(s).is_some_and(|link| s.licence.reading || s.licence.read.as_ref() != Some(&link.data))
 }
 
-fn forbids_commercial(item: Item) -> bool {
-    match item {
-        Item::Model(id) => matches!(id, "omnivoice" | "holos"),
-        Item::Module(id) => matches!(id, "omnivoice" | "ukrainian"),
+/// Why `item` cannot be used in Commercial mode; `None` in Personal mode and for everything that can.
+pub fn personal_only(s: &AppState, item: Item) -> Option<String> {
+    if !commercial(s) {
+        return None;
     }
+    let blocked = |id: &str| s.shell.blocked.iter().any(|b| b == id);
+    match item {
+        Item::Model("holos") | Item::Module("ukrainian") => Some(t("licence.why_stress")),
+        Item::Model(id) | Item::Module(id) => (id == "omnivoice" || blocked(id)).then(|| t("licence.why_model")),
+        Item::Voice(v) => v.not_commercial.then(|| t("licence.why_voice")),
+        Item::Take { not_commercial } => not_commercial.then(|| t("licence.why_voice")),
+        Item::Result { personal } => personal.then(|| t("licence.why_made")),
+        Item::Book(b) => b.licence.is_none().then(|| t("licence.why_made")),
+    }
+}
+
+pub fn makes_personal(s: &AppState) -> bool {
+    !commercial(s)
+}
+
+pub fn label(s: &AppState) -> Option<String> {
+    match mode(s) {
+        Mode::Commercial { number } => Some(mimvox_licence::label(number)),
+        Mode::Personal => None,
+    }
+}
+
+pub fn made_commercially(s: &AppState, b: &BookSummary) -> bool {
+    !commercial(s) && b.licence.is_some()
 }
 
 pub fn personal_badge(p: Palette) -> El {
     badge(p, &t("licence.personal_only"), Tone::Neutral)
 }
 
+/// The badge of a row whose other buttons still work: Tab reaches it, and the reason with it.
+pub fn personal_note(p: Palette, key: String, why: String) -> El {
+    personal_badge(p).key(key).role("note").label(t("licence.personal_only")).focusable(true).help(why)
+}
+
+pub const GREYED: f32 = 0.42;
+
+/// Commercial mode has to know whether a model made a voice that does not tell. True when the question is open, and
+/// the voice is not to be used yet.
+pub fn asks_origin(s: &mut AppState, id: &str, pick: Pick) -> bool {
+    let unknown = s.shell.voices.iter().any(|v| v.id == id && v.origin_unknown && !v.not_commercial);
+    if !commercial(s) || !unknown {
+        return false;
+    }
+    s.licence.origin = Some(Origin { voice: id.to_owned(), pick });
+    true
+}
+
+pub fn asks_origin_of_active(s: &mut AppState) -> bool {
+    let Some(id) = s.shell.active_voice.clone() else { return false };
+    asks_origin(s, &id, Pick::Nothing)
+}
+
+fn answer_origin(s: &mut AppState, designed: bool) {
+    let Some(Origin { voice, pick }) = s.licence.origin.take() else { return };
+    if !voices::set_origin(s, &voice, designed) || designed {
+        return;
+    }
+    match pick {
+        Pick::Active => voices::select(s, &voice),
+        Pick::Role(role) => book::set_role_voice(s, role, &voice),
+        Pick::Nothing => {}
+    }
+}
+
 fn usable_model(s: &AppState) -> bool {
-    SPEECH_MODELS
-        .iter()
-        .any(|id| !forbids_commercial(Item::Module(id)) && modules::status(s, id) == modules::Status::On)
+    SPEECH_MODELS.iter().any(|id| *id != "omnivoice" && modules::status(s, id) == modules::Status::On)
 }
 
 fn link(s: &AppState) -> Option<Link> {
@@ -189,7 +277,7 @@ fn waits(s: &AppState) -> Option<String> {
     }
 }
 
-fn choose(s: &mut AppState, on: bool) {
+pub fn choose(s: &mut AppState, on: bool) {
     if on == commercial(s) {
         s.licence.entering = false;
         if !on && s.licence.wished {
@@ -209,7 +297,10 @@ fn choose(s: &mut AppState, on: bool) {
     s.licence.said = None;
     match &s.licence.licence {
         None => s.licence.dialog = Some(Dialog::Buy),
-        Some(_) if !s.licence.active => s.licence.dialog = Some(Dialog::Move),
+        Some(_) if !s.licence.active => {
+            let unconfirmed = s.licence.notice == Some(Notice::Unconfirmed);
+            s.licence.dialog = Some(if unconfirmed { Dialog::Confirm } else { Dialog::Move });
+        }
         Some(_) => enter(s),
     }
 }
@@ -229,7 +320,9 @@ fn enter(s: &mut AppState) {
     }
     if let Some(why) = waits(s) {
         s.licence.entering = true;
-        say_wait(s, why);
+        if !s.licence.wished {
+            say_wait(s, why);
+        }
     } else if !s.licence.wished && !usable_model(s) {
         s.licence.dialog = Some(Dialog::NoModel);
     } else if !s.licence.wished && !s.licence.rules_seen {
@@ -248,8 +341,8 @@ fn accept_rules(s: &mut AppState) {
     enter(s);
 }
 
-/// The only place that changes the mode, or the licence of Commercial mode: the engine's restart with them
-/// (`--commercial`) goes here. False when the mode stays, because it could not be saved.
+/// The only place that changes the mode, or the licence of Commercial mode; the engine follows. False when the mode
+/// stays, because it could not be saved.
 fn set_mode(s: &mut AppState, on: bool) -> bool {
     let store = link(s).map(|link| link.store()).filter(|store| store.wants_commercial() != on);
     if let Some(Err(e)) = store.map(|store| store.set_commercial(on)) {
@@ -263,7 +356,32 @@ fn set_mode(s: &mut AppState, on: bool) -> bool {
     if on {
         s.licence.notice = None;
     }
+    s.licence.origin = None;
+    shell::engine_follows_mode(s);
     true
+}
+
+/// False when the engine that just started runs in another mode than the app, and this one is not to be used.
+pub fn engine_runs_as(s: &mut AppState, hello: &Hello) -> bool {
+    let wanted = label(s);
+    if hello.commercial == wanted.is_some() && (wanted.is_none() || hello.licence == wanted) {
+        return true;
+    }
+    eprintln!("mimvox: the engine runs as {:?}, not as {wanted:?}", hello.licence);
+    if wanted.is_none() {
+        shell::stop_engine(s);
+        return false;
+    }
+    if !hello.commercial {
+        s.shell.engine_mode = Some(Mode::Personal);
+    }
+    engine_refused(s);
+    !hello.commercial
+}
+
+pub fn engine_refused(s: &mut AppState) {
+    set_mode(s, false);
+    s.licence.notice = Some(Notice::Engine);
 }
 
 fn ask(s: &mut AppState) {
@@ -475,6 +593,7 @@ fn follow(s: &mut AppState, link: &Link) {
         keys: link.keys.clone(),
         server: link.server.clone(),
         read: Some(link.data.clone()),
+        reading: true,
         ..Default::default()
     };
 }
@@ -490,6 +609,7 @@ fn stored(link: &Link) -> Stored {
 }
 
 fn started(s: &mut AppState, stored: Stored) {
+    s.licence.reading = false;
     s.licence.licence = stored.licence;
     s.licence.active = stored.state == Some(State::Active);
     if !stored.wanted {
@@ -585,6 +705,7 @@ pub fn banner(s: &AppState, p: Palette) -> Option<El> {
         Notice::Revoked => t("licence.revoked"),
         Notice::Unconfirmed => t("licence.unconfirmed"),
         Notice::NoLicence => t("licence.file_lost"),
+        Notice::Engine => t("licence.engine_refused"),
     };
     let button = match notice {
         Notice::Moved | Notice::Unconfirmed => Some(
@@ -596,6 +717,16 @@ pub fn banner(s: &AppState, p: Palette) -> Option<El> {
                 .key("licence-banner-load")
                 .disabled(s.licence.picking || s.licence.checking)
                 .on_press(load)
+                .build(p),
+        ),
+        Notice::Engine => Some(
+            Button::new(t("licence.turn_on"))
+                .small()
+                .key("licence-banner-again")
+                .on_press(|s| {
+                    s.licence.notice = None;
+                    choose(s, true);
+                })
                 .build(p),
         ),
         Notice::Revoked => None,
@@ -664,6 +795,7 @@ pub fn overlay(s: &AppState, p: Palette) -> Option<El> {
     let title = match dialog {
         Dialog::Buy => t("licence.buy_title"),
         Dialog::Move => t("licence.move_title"),
+        Dialog::Confirm => t("licence.confirm_title"),
         Dialog::First | Dialog::NoModel => t("licence.first_title"),
     };
     let para = |said: String| text(said).font(ty::BODY).color(p.text_dim).wrap();
@@ -675,19 +807,7 @@ pub fn overlay(s: &AppState, p: Palette) -> Option<El> {
             .child(settings::point(p, &t("licence.not_covered")))
             .child(settings::point(p, &t("licence.mark_note")))
     };
-    let mut card = col()
-        .key("licence-dialog")
-        .role("dialog")
-        .label(title.clone())
-        .w(560.0)
-        .padding(22.0)
-        .gap(12.0)
-        .radius(radius::PANEL)
-        .fill(rune::oklcha(0.21, 0.03, 255.0, 1.0))
-        .border_gradient(1.0, p.rim_top, p.rim_bottom)
-        .shadow(18.0, 50.0, p.shadow)
-        .modal(true, close)
-        .child(text(title).font(ty::TITLE).color(p.text));
+    let mut card = dialog_card(p, title, close);
     let cancel = Button::new(t("data.cancel")).key("licence-cancel").on_press(close).build(p);
     let mut buttons = row().w_full().gap(8.0).pt(4.0).justify_end().child(cancel);
     match dialog {
@@ -697,6 +817,10 @@ pub fn overlay(s: &AppState, p: Palette) -> Option<El> {
         }
         Dialog::Move => {
             card = card.child(para(t("licence.move_text")));
+            buttons = buttons.child(use_button(s, p, "licence-use", true));
+        }
+        Dialog::Confirm => {
+            card = card.child(para(t("licence.confirm_text")));
             buttons = buttons.child(use_button(s, p, "licence-use", true));
         }
         Dialog::First => {
@@ -719,13 +843,52 @@ pub fn overlay(s: &AppState, p: Palette) -> Option<El> {
             );
         }
     }
-    let full = |key: &'static str| el().key(key).pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0));
-    Some(
-        full("licence-layer")
-            .center()
-            .fill(Color::BLACK.alpha(0.55))
-            .child(card.children(progress(s, p)).child(buttons)),
-    )
+    Some(dialog_layer(card.children(progress(s, p)).child(buttons)))
+}
+
+fn dialog_card(p: Palette, title: String, close: impl Fn(&mut AppState) + 'static) -> El {
+    col()
+        .key("licence-dialog")
+        .role("dialog")
+        .label(title.clone())
+        .w(560.0)
+        .padding(22.0)
+        .gap(12.0)
+        .radius(radius::PANEL)
+        .fill(rune::oklcha(0.21, 0.03, 255.0, 1.0))
+        .border_gradient(1.0, p.rim_top, p.rim_bottom)
+        .shadow(18.0, 50.0, p.shadow)
+        .modal(true, close)
+        .child(text(title).font(ty::TITLE).color(p.text))
+}
+
+fn dialog_layer(card: El) -> El {
+    el().key("licence-layer")
+        .pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0))
+        .center()
+        .fill(Color::BLACK.alpha(0.55))
+        .child(card)
+}
+
+pub fn origin_overlay(s: &AppState, p: Palette) -> Option<El> {
+    let name = voices::voice_name(s, &s.licence.origin.as_ref()?.voice)?;
+    let cancel = |s: &mut AppState| s.licence.origin = None;
+    let answer = |label: String, key: &str, designed: bool| {
+        Button::new(label).key(key).on_press(move |s| answer_origin(s, designed)).build(p)
+    };
+    let buttons = row()
+        .w_full()
+        .gap(8.0)
+        .pt(4.0)
+        .justify_end()
+        .child(Button::new(t("data.cancel")).ghost().key("licence-origin-cancel").on_press(cancel).build(p))
+        .child(answer(t("licence.origin_yes"), "licence-origin-yes", true))
+        .child(answer(t("licence.origin_no"), "licence-origin-no", false));
+    let card = dialog_card(p, t("licence.origin_title"), cancel)
+        .child(text(name.to_owned()).key("licence-origin-name").font(ty::LABEL).color(p.text).truncate())
+        .child(text(t("licence.origin_text")).font(ty::BODY).color(p.text_dim).wrap())
+        .child(buttons);
+    Some(dialog_layer(card))
 }
 
 pub fn summary(s: &AppState) -> String {
@@ -942,8 +1105,90 @@ fn scene_moved(s: &mut AppState) {
     s.licence.notice = Some(Notice::Moved);
 }
 
+fn grey_voices(s: &mut AppState, ids: &[&str]) {
+    for v in &mut s.shell.voices {
+        v.not_commercial = ids.contains(&v.id.as_str());
+    }
+}
+
+fn scene_greyed_voices(s: &mut AppState) {
+    voices::scene_book_voices_menu(s);
+    demo(s, true, true);
+    grey_voices(s, &["narrator", "martin-eden-narrator"]);
+}
+
+fn scene_greyed_voices_screen(s: &mut AppState) {
+    voices::scene_book_voices(s);
+    demo(s, true, true);
+    grey_voices(s, &["narrator", "martin-eden-narrator"]);
+}
+
+fn scene_greyed_takes(s: &mut AppState) {
+    super::design::scene_takes(s);
+    demo(s, true, true);
+}
+
+fn scene_greyed_history(s: &mut AppState) {
+    super::speak::scene_history(s);
+    demo(s, true, true);
+    for (i, take) in s.speak.takes.iter_mut().enumerate() {
+        take.personal = i != 1;
+    }
+}
+
+fn scene_greyed_books(s: &mut AppState) {
+    book::scene_paused(s);
+    super::speak::demo_models(s);
+    demo(s, true, true);
+    s.book.recent[1].licence = label(s);
+}
+
+fn scene_commercial_book(s: &mut AppState) {
+    book::scene_paused(s);
+    super::speak::demo_models(s);
+    demo(s, true, false);
+    let licence = Some(mimvox_licence::label(427193));
+    s.book.recent[0].licence = licence.clone();
+    if let Some(b) = &mut s.book.project {
+        b.licence = licence;
+    }
+}
+
+fn scene_origin_question(s: &mut AppState) {
+    super::speak::scene_typed(s);
+    demo(s, true, true);
+    s.shell.voices[0].origin_unknown = true;
+    asks_origin_of_active(s);
+}
+
+fn scene_choose_voice(s: &mut AppState) {
+    super::speak::scene_typed(s);
+    demo(s, true, true);
+    s.shell.voices[0].not_commercial = true;
+}
+
+fn scene_dialog_confirm(s: &mut AppState) {
+    scene_dialog(s, Dialog::Confirm);
+}
+
+fn scene_engine_refused(s: &mut AppState) {
+    super::speak::scene_models(s);
+    demo(s, true, false);
+    s.licence.notice = Some(Notice::Engine);
+}
+
 pub fn scenes() -> &'static [super::Scene] {
     &[
+        ("licence-greyed-voices", scene_greyed_voices),
+        ("licence-greyed-voices-screen", scene_greyed_voices_screen),
+        ("licence-greyed-takes", scene_greyed_takes),
+        ("licence-greyed-history", scene_greyed_history),
+        ("licence-greyed-books", scene_greyed_books),
+        ("licence-commercial-book", scene_commercial_book),
+        ("licence-origin-question", scene_origin_question),
+        ("licence-choose-voice", scene_choose_voice),
+        ("licence-dialog-confirm", scene_dialog_confirm),
+        ("licence-engine-refused", scene_engine_refused),
         ("licence-switch", scene_switch),
         ("licence-switch-personal", scene_switch_personal),
         ("licence-greyed-models", scene_greyed_models),
@@ -969,6 +1214,7 @@ pub fn scenes() -> &'static [super::Scene] {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::engine::EngineMsg;
     use mimvox_licence::{Receipt, SigningKey, seal};
 
     const ID: &str = "lic-1";
@@ -1150,8 +1396,8 @@ mod tests {
     #[test]
     fn only_the_non_commercial_parts_are_greyed() {
         let (personal, s) = (state(), commercial());
-        for id in ["omnivoice", "holos"] {
-            assert_eq!(personal_only(&s, Item::Model(id)), Some(t("licence.why_model")), "{id}");
+        for (id, why) in [("omnivoice", "licence.why_model"), ("holos", "licence.why_stress")] {
+            assert_eq!(personal_only(&s, Item::Model(id)), Some(crate::i18n::t(why)), "{id}");
             assert_eq!(personal_only(&personal, Item::Model(id)), None, "{id}");
         }
         for id in ["auto", "voxcpm", "chatterbox", "zonos", "dots"] {
@@ -1196,9 +1442,13 @@ mod tests {
     }
 
     fn window(s: AppState, width: f32) -> rune::runtime::Runtime<AppState> {
+        sized(s, (width, 620.0))
+    }
+
+    fn sized(s: AppState, size: (f32, f32)) -> rune::runtime::Runtime<AppState> {
         let text = rune::text::TextSystem::new(&[crate::NOTO_REGULAR, crate::NOTO_BOLD], ("Noto Sans", "Noto Sans"));
         let env = rune::runtime::Env::new(true, 1.0);
-        let mut rt = rune::runtime::Runtime::with_text(s, super::super::view, (width, 620.0), env, text);
+        let mut rt = rune::runtime::Runtime::with_text(s, super::super::view, size, env, text);
         rt.frame(0.0);
         settle_frames(&mut rt);
         rt
@@ -1291,11 +1541,12 @@ mod tests {
             for key in greyed {
                 assert!(stops.iter().any(|path| path.ends_with(key)), "Tab misses {key}: {stops:#?}");
             }
-            let why = t("licence.why_model");
-            assert!(
-                rt.elements().iter().any(|e| e.text.as_deref().is_some_and(|said| said.ends_with(&why))),
-                "{greyed:?} do not say why"
-            );
+            for key in greyed {
+                let stress = key.ends_with("holos") || key.ends_with("ukrainian");
+                let why = if stress { t("licence.why_stress") } else { t("licence.why_model") };
+                let said = |e: &rune::runtime::ElementInfo| e.text.as_deref().is_some_and(|said| said.ends_with(&why));
+                assert!(rt.elements().iter().any(said), "{key} does not say why");
+            }
         }
     }
 
@@ -1743,6 +1994,7 @@ mod tests {
             reply(&mut s, &disk.link);
             assert!(!settle(&mut s));
             assert_eq!((mode(&s), s.licence.dialog), (Mode::Personal, None));
+            assert!(s.shell.toasts.is_empty(), "nobody pressed anything");
             if personal {
                 choose(&mut s, false);
             }
@@ -1765,20 +2017,21 @@ mod tests {
 
     #[test]
     fn the_banner_says_why_it_is_personal_and_offers_the_way_back() {
-        let cases: [(fn(&mut AppState), String, &str); 3] = [
-            (scene_moved, t("licence.moved"), "licence-banner-use"),
-            (scene_unconfirmed, t("licence.unconfirmed"), "licence-banner-use"),
-            (scene_file_lost, t("licence.file_lost"), "licence-banner-load"),
+        let cases: [(Scene, String, &str, Option<Dialog>); 4] = [
+            (scene_moved, t("licence.moved"), "licence-banner-use", Some(Dialog::Move)),
+            (scene_unconfirmed, t("licence.unconfirmed"), "licence-banner-use", Some(Dialog::Confirm)),
+            (scene_file_lost, t("licence.file_lost"), "licence-banner-load", None),
+            (scene_engine_refused, t("licence.engine_refused"), "licence-banner-again", Some(Dialog::First)),
         ];
-        for (scene, said, button) in cases {
+        for (scene, said, button, dialog) in cases {
             let mut s = AppState::default();
             scene(&mut s);
             let mut rt = window(s, 1040.0);
             assert!(rt.elements().iter().any(|e| e.text.as_deref() == Some(&said)), "{said}");
             assert!(rt.elements().iter().any(|e| e.key.as_deref() == Some(button)), "{button}");
-            if button == "licence-banner-use" {
+            if dialog.is_some() {
                 rt.click(button);
-                assert_eq!(rt.state.licence.dialog, Some(Dialog::Move));
+                assert_eq!(rt.state.licence.dialog, dialog);
             }
         }
     }
@@ -1790,5 +2043,489 @@ mod tests {
         let rt = window(s, 1040.0);
         let said = tf("licence.next", &[("number", &"MVX-0531206")]);
         assert!(rt.elements().iter().any(|e| e.text.as_deref() == Some(&said)), "{said}");
+    }
+
+    struct Seen {
+        key: String,
+        name: String,
+        help: String,
+        disabled: bool,
+    }
+
+    fn seen(rt: &rune::runtime::Runtime<AppState>) -> Vec<Seen> {
+        fn walk(node: &serde_json::Value, out: &mut Vec<Seen>) {
+            let get = |key: &str| node[key].as_str().unwrap_or_default().to_owned();
+            let disabled = node["states"].as_array().is_some_and(|all| all.iter().any(|state| state == "disabled"));
+            out.push(Seen { key: get("key"), name: get("name"), help: get("description"), disabled });
+            node["children"].as_array().into_iter().flatten().for_each(|child| walk(child, out));
+        }
+        let mut out = Vec::new();
+        walk(&rt.accessibility_json(), &mut out);
+        out
+    }
+
+    type Scene = fn(&mut AppState);
+
+    /// Each place with a list: what is greyed there and why, then what still works.
+    fn greyed_places() -> Vec<(&'static str, Scene, Vec<(&'static str, String)>, Vec<&'static str>)> {
+        let (voice, made) = (t("licence.why_voice"), t("licence.why_made"));
+        vec![
+            (
+                "voice menu",
+                scene_greyed_voices,
+                vec![("voice-narrator", voice.clone()), ("voice-martin-eden-narrator", voice.clone())],
+                vec!["voice-my-voice", "voice-quick", "voice-martin-eden-men"],
+            ),
+            (
+                "voices",
+                scene_greyed_voices_screen,
+                vec![("voice-use-narrator", voice.clone()), ("voice-use-martin-eden-narrator", voice.clone())],
+                vec!["voice-use-quick", "voice-use-martin-eden-men"],
+            ),
+            (
+                "takes",
+                scene_greyed_takes,
+                vec![("design-keep-take-4", voice.clone()), ("design-export-take-4", voice)],
+                vec!["design-play-take-4", "design-folder-take-4", "design-keep-take-2", "design-export-take-2"],
+            ),
+            (
+                "history",
+                scene_greyed_history,
+                vec![("export-take1", made.clone())],
+                vec!["play1", "reveal1", "trash-take1", "export-take2"],
+            ),
+            (
+                "edit history",
+                |s| {
+                    super::super::redub::scenes().iter().find(|(name, _)| *name == "redub_history").unwrap().1(s);
+                    demo(s, true, true);
+                    s.redub.history[0].personal = true;
+                },
+                vec![("export-h1", made)],
+                vec!["ab-res-h1", "reveal-h1", "open-h1", "trash-redub1", "export-h3"],
+            ),
+        ]
+    }
+
+    fn shown(scene: Scene, on: bool) -> (Vec<Seen>, usize) {
+        let mut s = AppState::default();
+        scene(&mut s);
+        s.licence.commercial = on;
+        let rt = sized(s, (1320.0, 2400.0));
+        let badge = t("licence.personal_only");
+        (seen(&rt), rt.elements().iter().filter(|e| e.text.as_deref() == Some(&badge)).count())
+    }
+
+    #[test]
+    fn every_place_greys_what_is_personal_only() {
+        for (place, scene, greyed, usable) in greyed_places() {
+            let (all, badges) = shown(scene, true);
+            let find = |key: &str| {
+                let keys = || all.iter().map(|e| e.key.as_str()).collect::<Vec<_>>();
+                all.iter().find(|e| e.key == key).unwrap_or_else(|| panic!("{place}: no {key} in {:?}", keys()))
+            };
+            for (key, why) in &greyed {
+                let e = find(key);
+                assert!(
+                    e.disabled && e.help == *why && !e.name.is_empty(),
+                    "{place}: {key} {:?}",
+                    (e.disabled, &e.help)
+                );
+            }
+            for key in usable {
+                assert!(!find(key).disabled, "{place}: {key} is for both modes");
+            }
+            assert!(badges > 0, "{place}: no badge");
+        }
+    }
+
+    #[test]
+    fn nothing_is_greyed_in_personal() {
+        for (place, scene, greyed, usable) in greyed_places() {
+            let (all, badges) = shown(scene, false);
+            for key in greyed.iter().map(|(key, _)| *key).chain(usable) {
+                let e = all.iter().find(|e| e.key == key).unwrap_or_else(|| panic!("{place}: no {key}"));
+                assert!(!e.disabled, "{place}: {key}");
+            }
+            assert_eq!(badges, 0, "{place}");
+        }
+    }
+
+    #[test]
+    fn renaming_and_deleting_a_greyed_voice_work() {
+        let (all, _) = shown(scene_greyed_voices_screen, true);
+        for what in [t("voices.rename"), t("voices.delete")] {
+            let buttons: Vec<_> = all.iter().filter(|e| e.name == what).collect();
+            assert!(buttons.len() >= 6 && buttons.iter().all(|e| !e.disabled), "{what}");
+        }
+    }
+
+    #[test]
+    fn tab_reaches_every_greyed_row() {
+        let cases: [(Scene, &str); 5] = [
+            (scene_greyed_voices, "voice-narrator"),
+            (scene_greyed_voices_screen, "voice-personal-narrator"),
+            (scene_greyed_takes, "design-personal-take-4"),
+            (scene_greyed_history, "take-personal1"),
+            (scene_greyed_books, "book-personal-under-the-old-lime-tree-20261113-101500"),
+        ];
+        for (scene, key) in cases {
+            let mut s = AppState::default();
+            scene(&mut s);
+            let stops = tab_stops(&mut sized(s, (1320.0, 2400.0)));
+            assert!(stops.iter().any(|path| path.ends_with(key)), "Tab misses {key}: {stops:#?}");
+        }
+    }
+
+    #[test]
+    fn a_greyed_voice_is_not_picked_and_leaves_the_menu_open() {
+        let mut s = AppState::default();
+        scene_greyed_voices(&mut s);
+        let mut rt = window(s, 1320.0);
+        let _ = rt.try_click("voice-narrator");
+        settle_frames(&mut rt);
+        assert_eq!((rt.state.shell.active_voice.as_deref(), rt.state.shell.voice_menu_open), (Some("my-voice"), true));
+        voices::select(&mut rt.state, "narrator");
+        assert_eq!(rt.state.shell.active_voice.as_deref(), Some("my-voice"));
+        rt.click("voice-quick");
+        assert_eq!((rt.state.shell.active_voice.as_deref(), rt.state.shell.voice_menu_open), (Some("quick"), false));
+    }
+
+    #[test]
+    fn a_long_voice_menu_scrolls_and_lists_the_greyed_last() {
+        let mut s = AppState::default();
+        scene_greyed_voices(&mut s);
+        for i in 0..200 {
+            let id = format!("old-{i}");
+            s.shell
+                .voices
+                .insert(0, VoiceInfo { name: id.clone(), id, not_commercial: i % 2 == 0, ..Default::default() });
+        }
+        let (own, _) = shell::voices_for_choice(&s);
+        let first = own.iter().position(|v| v.not_commercial).unwrap();
+        assert!(own[first..].iter().all(|v| v.not_commercial));
+        let rt = window(s, 1040.0);
+        let all = rt.elements();
+        let rect = |key: &str| all.iter().find(|e| e.key.as_deref() == Some(key)).expect(key).rect;
+        let (menu, last) = (rect("voice-menu"), rect("menu-new"));
+        assert!(menu[1] + menu[3] <= 620.0 && last[1] + last[3] <= 620.0, "{menu:?} {last:?}");
+    }
+
+    #[test]
+    fn a_greyed_active_voice_is_not_replaced() {
+        use super::super::{redub, speak};
+        let mut s = commercial();
+        choose(&mut s, false);
+        s.shell.voices[0].not_commercial = true;
+        s.shell.asked = Some(Vec::new());
+        s.speak.text = rune::TextEdit::new("Hello.");
+        let id = s.shell.active_voice.clone();
+        assert!(id.is_some() && !speak::active_is_greyed(&s));
+        choose(&mut s, true);
+        assert_eq!(s.shell.active_voice, id);
+        assert!(speak::active_is_greyed(&s));
+        speak::generate(&mut s);
+        assert_eq!(s.shell.toasts.last().unwrap().text, t("licence.choose_voice"));
+        assert!(s.shell.asked.as_ref().unwrap().is_empty(), "the engine was asked");
+        let why = t("licence.why_voice");
+        let rt = window(s, 1320.0);
+        let all = rt.elements();
+        let pill = all.iter().find(|e| e.key.as_deref() == Some("voice-pill")).unwrap();
+        let name = all.iter().find(|e| e.key.as_deref() == Some("voice-pill-name")).unwrap();
+        assert_eq!((pill.help.as_deref(), name.opacity), (Some(why.as_str()), GREYED));
+        let mut s = rt.state;
+        redub::scenes().iter().find(|(name, _)| *name == "redub_dub_ready").unwrap().1(&mut s);
+        demo(&mut s, true, true);
+        s.shell.voices[0].not_commercial = true;
+        assert!(seen(&window(s, 1320.0)).iter().any(|e| e.name == t("licence.choose_voice")), "Edit says it too");
+    }
+
+    fn running() -> AppState {
+        let mut s = with_licence(true);
+        s.licence.rules_seen = true;
+        s.shell.engine_mode = Some(Mode::Personal);
+        s
+    }
+
+    fn hello(commercial: bool, licence: Option<&str>) -> EngineMsg {
+        EngineMsg::Ready(Box::new(Hello { commercial, licence: licence.map(str::to_owned), ..Default::default() }))
+    }
+
+    fn exited() -> EngineMsg {
+        EngineMsg::Exited { code: Some(1), stderr_tail: String::new() }
+    }
+
+    fn starts(s: &mut AppState) -> Vec<Mode> {
+        std::mem::take(&mut s.shell.engine_starts)
+    }
+
+    #[test]
+    fn changing_the_mode_restarts_the_engine_once() {
+        let mut s = running();
+        choose(&mut s, true);
+        assert_eq!(starts(&mut s), [ON]);
+        choose(&mut s, true);
+        settle(&mut s);
+        assert!(starts(&mut s).is_empty());
+        shell::engine_says(&mut s, &hello(true, Some("MVX-0427193")));
+        assert!(matches!(s.shell.engine, EngineStatus::Ready { .. }));
+        assert!(starts(&mut s).is_empty() && mode(&s) == ON);
+        choose(&mut s, false);
+        assert_eq!(starts(&mut s), [Mode::Personal]);
+    }
+
+    #[test]
+    fn the_engine_restarts_only_when_the_book_has_ended() {
+        let mut s = running();
+        s.book.start_req = Some(1);
+        choose(&mut s, true);
+        settle(&mut s);
+        assert_eq!((mode(&s), starts(&mut s)), (Mode::Personal, vec![]));
+        s.book.start_req = None;
+        choose(&mut s, true);
+        assert_eq!(starts(&mut s), [ON]);
+    }
+
+    #[test]
+    fn an_engine_not_started_yet_is_not_restarted() {
+        let mut s = running();
+        s.shell.engine_mode = None;
+        choose(&mut s, true);
+        assert_eq!((mode(&s), starts(&mut s)), (ON, vec![]));
+        assert_eq!(s.shell.engine_mode, None);
+    }
+
+    #[test]
+    fn an_engine_that_does_not_start_in_commercial_goes_on_in_personal() {
+        let mut s = running();
+        choose(&mut s, true);
+        starts(&mut s);
+        shell::engine_says(&mut s, &exited());
+        assert_eq!((mode(&s), &s.licence.notice), (Mode::Personal, &Some(Notice::Engine)));
+        assert_eq!(starts(&mut s), [Mode::Personal]);
+        shell::engine_says(&mut s, &hello(false, None));
+        assert!(matches!(s.shell.engine, EngineStatus::Ready { .. }));
+        let rt = window(s, 1320.0);
+        assert!(rt.elements().iter().any(|e| e.text.as_deref() == Some(&t("licence.engine_refused"))));
+        let mut s = rt.state;
+        choose(&mut s, false);
+        s.shell.engine = EngineStatus::Starting { since: 0.0 };
+        shell::engine_says(&mut s, &exited());
+        assert!(starts(&mut s).is_empty(), "a Personal engine that does not start is not tried again by itself");
+        assert!(matches!(s.shell.engine, EngineStatus::Stopped { .. }));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn an_engine_that_does_not_start_ends_commercial_even_when_the_folder_is_read_only() {
+        use std::os::unix::fs::PermissionsExt;
+        let disk = Disk::new("refused-read-only").saved(State::Active);
+        let mut s = disk.started();
+        s.shell.engine_mode = Some(ON);
+        let folder = disk.link.data.join("licence");
+        let allow = |mode| std::fs::set_permissions(&folder, std::fs::Permissions::from_mode(mode)).unwrap();
+        allow(0o500);
+        engine_refused(&mut s);
+        allow(0o700);
+        assert!(disk.link.store().wants_commercial(), "the mode was saved after all");
+        assert_eq!((mode(&s), starts(&mut s)), (Mode::Personal, vec![Mode::Personal]));
+    }
+
+    #[test]
+    fn a_crash_is_followed_by_a_restart_in_the_same_mode() {
+        for on in [true, false] {
+            let mut s = running();
+            choose(&mut s, on);
+            let wanted = mode(&s);
+            let licence = label(&s);
+            shell::engine_says(&mut s, &hello(on, licence.as_deref()));
+            starts(&mut s);
+            shell::engine_says(&mut s, &exited());
+            assert_eq!((mode(&s), &s.licence.notice), (wanted, &None), "a crash does not change the mode");
+            assert!(starts(&mut s).is_empty());
+            shell::restart_engine(&mut s);
+            assert_eq!(starts(&mut s), [wanted]);
+        }
+    }
+
+    #[test]
+    fn the_header_never_claims_a_mode_the_engine_is_not_in() {
+        let mut s = running();
+        choose(&mut s, true);
+        starts(&mut s);
+        shell::engine_says(&mut s, &hello(false, None));
+        assert_eq!((mode(&s), &s.licence.notice), (Mode::Personal, &Some(Notice::Engine)));
+        assert!(matches!(s.shell.engine, EngineStatus::Ready { .. }) && starts(&mut s).is_empty());
+
+        let mut s = running();
+        choose(&mut s, true);
+        starts(&mut s);
+        shell::engine_says(&mut s, &hello(true, Some("MVX-0000007")));
+        assert_eq!((mode(&s), starts(&mut s)), (Mode::Personal, vec![Mode::Personal]), "another licence");
+
+        let mut s = running();
+        shell::engine_says(&mut s, &hello(true, Some("MVX-0427193")));
+        assert_eq!(mode(&s), Mode::Personal);
+        assert!(matches!(s.shell.engine, EngineStatus::Stopped { .. }) && starts(&mut s).is_empty());
+    }
+
+    #[test]
+    fn the_engine_waits_for_the_folder_to_be_read() {
+        let disk = Disk::new("reading").saved(State::Active);
+        let mut s = disk.app();
+        s.licence.read = None;
+        assert!(reading(&s));
+        settle(&mut s);
+        assert!(reading(&s), "the thread has not answered");
+        started(&mut s, stored(&disk.link));
+        assert_eq!((reading(&s), mode(&s)), (false, ON));
+        s.licence.available = false;
+        s.licence.read = None;
+        assert!(!reading(&s), "without a key nothing waits");
+    }
+
+    #[test]
+    fn what_the_engine_leaves_out_is_greyed_too() {
+        let mut s = commercial();
+        let blocked = crate::engine::protocol::SpeechModel { id: "next".into(), ..Default::default() };
+        let msg = EngineMsg::Ready(Box::new(Hello {
+            commercial: true,
+            licence: label(&s),
+            components: vec!["speech".into(), "zonos".into()],
+            components_blocked: vec!["next_part".into()],
+            speech_models_blocked: vec![blocked],
+            ..Default::default()
+        }));
+        shell::engine_says(&mut s, &msg);
+        assert!(
+            personal_only(&s, Item::Model("next")).is_some() && personal_only(&s, Item::Module("next_part")).is_some()
+        );
+        assert!(s.shell.speech_models.iter().any(|m| m.id == "next"), "it stays in the list");
+        assert_eq!(personal_only(&s, Item::Module("zonos")), None);
+    }
+
+    /// In Commercial mode, with a voice "old" of unknown origin beside the active one.
+    fn with_old_voice() -> AppState {
+        let mut s = commercial();
+        s.shell.asked = Some(Vec::new());
+        s.shell.voices.push(VoiceInfo {
+            id: "old".into(),
+            name: "Old".into(),
+            origin_unknown: true,
+            ..Default::default()
+        });
+        s
+    }
+
+    fn old(s: &AppState) -> (bool, bool) {
+        let v = s.shell.voices.iter().find(|v| v.id == "old").unwrap();
+        (v.origin_unknown, personal_only(s, Item::Voice(v)).is_some())
+    }
+
+    #[test]
+    fn a_voice_of_unknown_origin_is_asked_about_once() {
+        for (answer, word, chosen) in [("licence-origin-yes", "unknown", false), ("licence-origin-no", "none", true)] {
+            let mut s = with_old_voice();
+            let before = s.shell.active_voice.clone();
+            voices::select(&mut s, "old");
+            assert_eq!(s.shell.active_voice, before, "nothing is chosen before the answer");
+            let mut rt = window(s, 1320.0);
+            rt.click(answer);
+            let mut s = rt.state;
+            let (method, params) = s.shell.asked.as_ref().unwrap()[0].clone();
+            assert_eq!(
+                (method.as_str(), &params["id"], &params["designed_by"]),
+                ("voices.rename", &"old".into(), &word.into())
+            );
+            assert_eq!(s.shell.active_voice.as_deref() == Some("old"), chosen, "{answer}");
+            assert_eq!(old(&s), (false, !chosen));
+            voices::select(&mut s, "old");
+            assert!(s.licence.origin.is_none(), "asked twice");
+        }
+    }
+
+    #[test]
+    fn the_answer_decides_the_voice_of_a_role_too() {
+        for designed in [true, false] {
+            let mut s = with_old_voice();
+            assert!(asks_origin(&mut s, "old", Pick::Role(book::Role::Men)));
+            answer_origin(&mut s, designed);
+            assert_eq!(book::role_voice(&s, book::Role::Men).is_some_and(|v| v.id == "old"), !designed);
+        }
+    }
+
+    #[test]
+    fn cancelling_the_question_chooses_nothing_and_it_comes_again() {
+        let mut s = with_old_voice();
+        let before = s.shell.active_voice.clone();
+        voices::select(&mut s, "old");
+        let mut rt = window(s, 1320.0);
+        rt.click("licence-origin-cancel");
+        assert!(rt.state.licence.origin.is_none());
+        assert_eq!((&rt.state.shell.active_voice, old(&rt.state)), (&before, (true, false)));
+        assert!(rt.state.shell.asked.as_ref().unwrap().iter().all(|(method, _)| method != "voices.rename"));
+        voices::select(&mut rt.state, "old");
+        assert!(rt.state.licence.origin.is_some());
+    }
+
+    #[test]
+    fn the_question_is_for_commercial_mode_only() {
+        let mut s = with_old_voice();
+        choose(&mut s, false);
+        voices::select(&mut s, "old");
+        assert_eq!((s.shell.active_voice.as_deref(), &s.licence.origin), (Some("old"), &None));
+        choose(&mut s, true);
+        s.speak.text = rune::TextEdit::new("Hello.");
+        super::super::speak::generate(&mut s);
+        assert_eq!(s.licence.origin, Some(Origin { voice: "old".into(), pick: Pick::Nothing }));
+        answer_origin(&mut s, true);
+        assert!(super::super::speak::active_is_greyed(&s), "it stays chosen, greyed");
+        assert!(s.shell.asked.as_ref().unwrap().iter().all(|(method, _)| method == "voices.rename"));
+    }
+
+    #[test]
+    fn without_an_engine_the_question_stays_open() {
+        let mut s = with_old_voice();
+        s.shell.asked = None;
+        voices::select(&mut s, "old");
+        answer_origin(&mut s, false);
+        assert_eq!(old(&s), (true, false));
+        assert_ne!(s.shell.active_voice.as_deref(), Some("old"));
+        assert_eq!(s.shell.toasts.len(), 1);
+    }
+
+    #[test]
+    fn a_refusal_of_the_engine_is_shown_in_its_words() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../engine/src/mimvox_engine/locales");
+        let mut seen = 0;
+        for file in std::fs::read_dir(dir).unwrap().flatten() {
+            let texts: std::collections::BTreeMap<String, String> =
+                serde_json::from_slice(&std::fs::read(file.path()).unwrap()).unwrap();
+            for (key, said) in texts.iter().filter(|(key, _)| key.starts_with("licence.")) {
+                let said = said.replace("{model}", "OmniVoice").replace("{language}", "English");
+                let e = crate::engine::protocol::EngineError::new("bad_request", said.clone());
+                assert_eq!(errors::say(&e), said, "{key} in {:?}", file.file_name());
+                seen += 1;
+            }
+        }
+        assert!(seen >= 15 * 6, "{seen}");
+    }
+
+    #[test]
+    fn a_personal_result_is_not_taken_as_a_source() {
+        use super::super::{redub, speak};
+        let mut s = AppState::default();
+        redub::scenes().iter().find(|(name, _)| *name == "redub_dub_ready").unwrap().1(&mut s);
+        demo(&mut s, true, true);
+        s.shell.asked = Some(Vec::new());
+        let mut from = AppState::default();
+        speak::scene_history(&mut from);
+        s.speak.takes = from.speak.takes;
+        let path = s.speak.takes[0].path.clone();
+        redub::set_file(&mut s, FullPath::full(&path).unwrap());
+        let said = |s: &AppState| redub::source_is_personal(s);
+        assert!(said(&s));
+        s.speak.takes[0].personal = false;
+        assert!(!said(&s));
     }
 }

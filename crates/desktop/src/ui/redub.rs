@@ -4,6 +4,7 @@ use super::components::{
 };
 use super::formats;
 use super::lang;
+use super::licence::{self, Item};
 use super::photos::{self, Photos};
 use super::playbar;
 use super::shell::{self, EngineStatus, VoiceInfo};
@@ -245,10 +246,12 @@ pub struct Redub {
     pub video: Option<PathBuf>,
     /// Unix time.
     pub created: f64,
+    pub personal: bool,
 }
 
 impl Redub {
     pub fn from_entry(id: u64, e: protocol::OutputEntry) -> Redub {
+        let personal = e.personal();
         let name = e.source_name.filter(|n| !n.trim().is_empty() && !e.legacy).unwrap_or_else(|| e.name.clone());
         let mode = e.mode.as_deref().and_then(mode_from_key);
         let play = e.path_play.filter(|p| !p.as_os_str().is_empty()).unwrap_or_else(|| e.path.clone());
@@ -267,6 +270,7 @@ impl Redub {
             to,
             video: e.video_path.filter(|v| !v.as_os_str().is_empty()),
             created: e.created,
+            personal,
         }
     }
 }
@@ -1123,16 +1127,32 @@ fn transcribe_blocker(s: &AppState) -> Option<(String, bool)> {
     }
 }
 
+/// The chosen file is a result that Mimvox made in Personal mode, as far as the lists tell.
+pub(super) fn source_is_personal(s: &AppState) -> bool {
+    let Some(path) = s.redub.file.as_ref().map(|f| &f.path) else { return false };
+    let mut takes = s.speak.takes.iter().filter(|t| t.personal);
+    let mut results = s.redub.history.iter().filter(|r| r.personal);
+    takes.any(|t| t.path == *path || t.play == *path)
+        || results.any(|r| r.path == *path || r.play == *path || r.video.as_ref() == Some(path))
+        || super::design::personal_files(s).any(|made| made == path)
+}
+
 /// The bool: whether it deserves the warning colour.
 fn render_blocker(s: &AppState) -> Option<(String, bool)> {
     if let Some(b) = transcribe_blocker(s) {
         return Some(b);
+    }
+    if let Some(why) = licence::personal_only(s, Item::Result { personal: source_is_personal(s) }) {
+        return Some((why, true));
     }
     if s.redub.mode == RedubMode::Subtitles {
         return s.redub.kept_segments().next().is_none().then(|| (empty_transcript_hint(&s.redub), false));
     }
     if shell::active_voice(s).is_none() {
         return Some((t("redub.add_voice_first"), true));
+    }
+    if speak::active_is_greyed(s) {
+        return Some((t("licence.choose_voice"), true));
     }
     match s.redub.mode {
         RedubMode::Dub if s.redub.reviewing && s.redub.kept_segments().next().is_none() => {
@@ -1301,6 +1321,9 @@ fn start_dub(s: &mut AppState) {
         shell::toast(s, Tone::Warning, why);
         return;
     }
+    if licence::asks_origin_of_active(s) {
+        return;
+    }
     let (Some(src), Some(voice)) = (s.redub.file.clone(), shell::active_voice(s).cloned()) else { return };
     let out = formats::output_format(s);
     let Some(path) = shell::checked(s, &src.path) else { return };
@@ -1345,6 +1368,9 @@ fn start_render(s: &mut AppState) {
     }
     if let Some((why, _)) = render_blocker(s) {
         shell::toast(s, Tone::Warning, why);
+        return;
+    }
+    if licence::asks_origin_of_active(s) {
         return;
     }
     let (Some(src), Some(voice)) = (s.redub.file.clone(), shell::active_voice(s).cloned()) else { return };
@@ -1718,6 +1744,8 @@ fn on_done(s: &mut AppState, done: RedubDone) {
     let id = s.redub.new_id();
     let elapsed = if done.elapsed_s > 0.0 { done.elapsed_s } else { (s.shell.now - run.started) as f32 };
     let created = super::history::now_unix();
+    // Subtitles change no sound: their result is what its source was.
+    let personal = if mode == RedubMode::Subtitles { source_is_personal(s) } else { licence::makes_personal(s) };
     s.redub.history.insert(
         0,
         Redub {
@@ -1734,6 +1762,7 @@ fn on_done(s: &mut AppState, done: RedubDone) {
             to,
             video,
             created,
+            personal,
         },
     );
     s.redub.result = Some(id);
@@ -2768,6 +2797,7 @@ fn mode_past_first(r: &Redub) -> String {
 }
 
 fn result_card(s: &AppState, p: Palette, r: &Redub) -> El {
+    let why = licence::personal_only(s, Item::Result { personal: r.personal });
     let (reveal, open) = open_reveal(p, r.id, "main", r);
     let mut meta = vec![fmt_time(r.duration_s)];
     meta.extend(r.elapsed_s.map(|e| tf("redub.made_in", &[("secs", &format!("{e:.1}"))])));
@@ -2780,7 +2810,11 @@ fn result_card(s: &AppState, p: Palette, r: &Redub) -> El {
             .min_w(0.0)
             .gap(1.0)
             .child(text(tf("redub.ready_title", &[("name", &r.name)])).font(ty::LABEL).color(p.text).wrap_anywhere())
-            .child(text(meta).font(ty::CAPTION).color(p.text_faint).wrap()),
+            .child(text(meta).font(ty::CAPTION).color(p.text_faint).wrap())
+            .children(
+                why.clone()
+                    .map(|why| row().pt(3.0).child(licence::personal_note(p, format!("result-personal{}", r.id), why))),
+            ),
     );
     glass_card(p)
         .key("result-card")
@@ -2788,7 +2822,7 @@ fn result_card(s: &AppState, p: Palette, r: &Redub) -> El {
         .padding(12.0)
         .gap(10.0)
         .child(
-            head.child(formats::export_button(p, export_menu(r, format!("export-main{}", r.id)), false))
+            head.child(formats::export_button(p, export_menu(r, format!("export-main{}", r.id)), false, why))
                 .child(reveal)
                 .children(r.video.is_none().then_some(open))
                 .child(icon_button(p, "result-close", &icons::CLOSE, &t("redub.close_result"), |s| {
@@ -3017,6 +3051,7 @@ fn results_panel(s: &AppState, p: Palette, own_scroll: bool) -> El {
 }
 
 fn history_row(s: &AppState, p: Palette, r: &Redub) -> El {
+    let why = licence::personal_only(s, Item::Result { personal: r.personal });
     let (reveal, open) = open_reveal(p, r.id, "h", r);
     let title = r
         .video
@@ -3047,11 +3082,23 @@ fn history_row(s: &AppState, p: Palette, r: &Redub) -> El {
                         .gap(8.0)
                         .center_y()
                         .child(
-                            text(title).key("redub-name").font(ty::LABEL).color(p.text).truncate().grow(1.0).min_w(0.0),
+                            text(title)
+                                .key("redub-name")
+                                .font(ty::LABEL)
+                                .color(p.text)
+                                .opacity(if why.is_some() { licence::GREYED } else { 1.0 })
+                                .truncate()
+                                .grow(1.0)
+                                .min_w(0.0),
                         )
                         .children(r.video.is_some().then(|| badge(p, &t("redub.video_badge"), Tone::Accent))),
                 )
-                .child(text(meta).font(ty::CAPTION).color(p.text_faint).wrap()),
+                .child(text(meta).font(ty::CAPTION).color(p.text_faint).wrap())
+                .children(
+                    why.clone().map(|why| {
+                        row().pt(3.0).child(licence::personal_note(p, format!("redub-personal{}", r.id), why))
+                    }),
+                ),
         )
         .child(ab_buttons(s, p, r, "h"))
         .child(if trash::confirming(s, trash::Kind::Redub, r.id) {
@@ -3061,7 +3108,7 @@ fn history_row(s: &AppState, p: Palette, r: &Redub) -> El {
                 .w_full()
                 .gap(8.0)
                 .center_y()
-                .child(formats::export_button(p, export_menu(r, format!("export-h{}", r.id)), true))
+                .child(formats::export_button(p, export_menu(r, format!("export-h{}", r.id)), true, why))
                 .child(reveal)
                 .child(open)
                 .child(trash::button(p, trash::Kind::Redub, r.id))
@@ -3177,6 +3224,7 @@ fn demo_history(s: &mut AppState) {
         to: None,
         video: None,
         created: 0.0,
+        personal: true,
     };
     s.redub.history = vec![
         mk(2, "podcast-intro.wav", RedubMode::Respeak, 48.0, 31.0),
@@ -3277,6 +3325,7 @@ fn scene_done(s: &mut AppState) {
             to: None,
             video: None,
             created: 0.0,
+            personal: true,
         },
     );
     s.redub.next_id = 3;
@@ -3458,6 +3507,7 @@ fn scene_dub_done_video(s: &mut AppState) {
             to: Some("en".into()),
             video: Some("/tmp/redub3.mp4".into()),
             created: 0.0,
+            personal: true,
         },
     );
     s.redub.next_id = 3;
@@ -3535,6 +3585,7 @@ fn scene_dub_done(s: &mut AppState) {
             to: Some("en".into()),
             video: None,
             created: 0.0,
+            personal: true,
         },
     );
     s.redub.next_id = 3;
@@ -3564,6 +3615,7 @@ fn scene_dub_to_uk(s: &mut AppState) {
             to: Some("uk".into()),
             video: None,
             created: 0.0,
+            personal: true,
         },
     );
     s.redub.next_id = 3;
@@ -3707,6 +3759,7 @@ fn scene_subtitles_done(s: &mut AppState) {
             to: None,
             video: Some("/tmp/redub3.mp4".into()),
             created: 0.0,
+            personal: true,
         },
     );
     s.redub.next_id = 3;

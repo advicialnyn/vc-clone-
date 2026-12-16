@@ -305,6 +305,9 @@ fn level_ok(level: &str) -> bool {
 }
 
 fn start(s: &mut AppState) {
+    if super::licence::asks_origin_of_active(s) {
+        return;
+    }
     let Some(id) = voices::active_voice(s).map(str::to_string) else { return };
     let epochs = if s.train.manual { json!(s.train.epochs) } else { Value::Null };
     let tr = &mut s.train;
@@ -329,6 +332,9 @@ fn start(s: &mut AppState) {
 }
 
 fn resume(s: &mut AppState) {
+    if super::licence::asks_origin_of_active(s) {
+        return;
+    }
     let Some(id) = voices::active_voice(s).map(str::to_string) else { return };
     let Some(pz) = paused_run(s).cloned() else { return };
     let tr = &mut s.train;
@@ -609,6 +615,8 @@ pub fn view(s: &AppState, cx: &mut Cx<AppState>) -> El {
         Phase::Idle => {
             if name.is_none() {
                 body = body.child(no_voice(&p));
+            } else if super::speak::active_is_greyed(s) {
+                body = body.child(kit::notice(&p, Tone::Warning, &t("licence.choose_voice")));
             } else if let Some(pz) = voices::active_voice_info(s).and_then(|v| v.paused.clone()) {
                 body = body.child(paused_view(s, &p, &pz, name_or));
             } else {

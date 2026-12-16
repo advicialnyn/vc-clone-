@@ -488,12 +488,16 @@ pub fn size_text(bytes: u64) -> String {
     if b >= 1e6 { format!("{:.1} MB", b / 1e6) } else { format!("{:.0} KB", (b / 1e3).max(1.0)) }
 }
 
-pub fn export_button(p: Palette, menu: Menu, grow: bool) -> El {
+pub fn export_button(p: Palette, menu: Menu, grow: bool, refused: Option<String>) -> El {
     let mut b = Button::new(t("formats.export_as_button"))
         .small()
         .icon(&DOWNLOAD)
         .key(menu.anchor.clone())
+        .disabled(refused.is_some())
         .on_press(move |s: &mut AppState| toggle_menu(s, menu.clone()));
+    if let Some(why) = refused {
+        b = b.help(why);
+    }
     if grow {
         b = b.grow();
     }
@@ -969,7 +973,7 @@ pub fn output_format(s: &AppState) -> String {
     if writable(s).iter().any(|(e, _)| e == f) { f.clone() } else { "wav".to_owned() }
 }
 
-fn pick_output(s: &mut AppState, ext: &str) {
+pub fn pick_output(s: &mut AppState, ext: &str) {
     s.formats.output_menu = None;
     s.formats.output = ext.to_owned();
     if !s.shell.scripted() {

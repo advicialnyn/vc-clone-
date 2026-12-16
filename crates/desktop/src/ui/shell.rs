@@ -3,13 +3,15 @@
 use super::components::{
     Button, Tone, accent_glass, badge, glass_card, glass_edge, icon_button, icon_el, icons, status_dot, toast_stack,
 };
+use super::licence::{self, Item};
 use super::theme::{self, Palette, motion, radius, ty};
 use crate::audio::Player;
 use crate::engine::path::FullPath;
 use crate::engine::protocol::PausedTraining;
-use crate::engine::{EngineClient, EngineConfig, EngineMsg};
+use crate::engine::{EngineClient, EngineConfig, EngineMsg, SpawnOptions};
 use crate::i18n::{self, Lang, Said, t, tf};
 use crate::state::{AppState, Screen};
+use mimvox_licence::Mode;
 use rune::{Align, ChromeInsets, Color, Cx, El, ScrollSpec, Side, Tx, col, el, row, text};
 use serde_json::{Value, json};
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -57,6 +59,9 @@ pub struct VoiceInfo {
     /// Made by Book for this book and role ("men", "women", "narrator").
     pub book: Option<String>,
     pub book_role: Option<String>,
+    pub not_commercial: bool,
+    /// Nothing tells whether a model made it; only the user can.
+    pub origin_unknown: bool,
 }
 
 impl VoiceInfo {
@@ -106,6 +111,8 @@ impl VoiceInfo {
                 .map(str::to_owned),
             book: v.get("book").and_then(Value::as_str).filter(|b| !b.is_empty()).map(str::to_owned),
             book_role: v.get("book_role").and_then(Value::as_str).map(str::to_owned),
+            not_commercial: v.get("not_commercial").and_then(Value::as_bool).unwrap_or(false),
+            origin_unknown: v.get("origin_unknown").and_then(Value::as_bool).unwrap_or(false),
         })
     }
 }
@@ -117,6 +124,13 @@ pub struct ShellState {
     epoch: Option<Instant>,
     clock_due: Option<f64>,
     pub engine: EngineStatus,
+    /// What the engine was last started with, then what it said it runs as; `None` before the first start.
+    pub engine_mode: Option<Mode>,
+    #[cfg(test)]
+    pub engine_starts: Vec<Mode>,
+    /// With `Some`, requests are kept here instead of being sent; an id is the request's place, from 1.
+    #[cfg(test)]
+    pub asked: Option<Vec<(String, Value)>>,
     pub gpu: bool,
     pub voices: Vec<VoiceInfo>,
     pub languages: Vec<crate::engine::protocol::SpeechLanguage>,
@@ -126,6 +140,8 @@ pub struct ShellState {
     /// `None` until the engine says.
     pub components: Option<Vec<String>>,
     pub components_off: Vec<String>,
+    /// Parts and speech models the engine runs without in Commercial mode.
+    pub blocked: Vec<String>,
     pub active_voice: Option<String>,
     pub voice_menu_open: bool,
     pub language_menu_open: bool,
@@ -206,6 +222,11 @@ impl Default for ShellState {
             epoch: None,
             clock_due: None,
             engine: EngineStatus::Idle,
+            engine_mode: None,
+            #[cfg(test)]
+            engine_starts: Vec::new(),
+            #[cfg(test)]
+            asked: None,
             voices: Vec::new(),
             languages: Vec::new(),
             translators: Vec::new(),
@@ -213,6 +234,7 @@ impl Default for ShellState {
             zero_shot_vc: false,
             components: None,
             components_off: Vec::new(),
+            blocked: Vec::new(),
             active_voice: None,
             voice_menu_open: false,
             language_menu_open: false,
@@ -321,6 +343,11 @@ pub fn guard<T>(f: impl FnOnce() -> T) -> Result<T, String> {
 
 /// The answer comes to `on_engine` as `EngineMsg::Response`.
 pub fn request(s: &mut AppState, method: &str, params: Value) -> Option<u64> {
+    #[cfg(test)]
+    if let Some(asked) = &mut s.shell.asked {
+        asked.push((method.to_owned(), params));
+        return Some(asked.len() as u64);
+    }
     let client = s.engine.as_ref()?;
     match guard(|| client.request(method, params)) {
         Ok(id) => Some(id),
@@ -391,7 +418,19 @@ pub fn audio_unavailable(s: &AppState) -> String {
 /// Marks the engine as not installed; never shown, `engine.not_installed` is.
 pub const NOT_INSTALLED: &str = "not installed";
 
+/// Restarts the engine when it runs in another mode than the app; one not started yet starts in the right one.
+pub fn engine_follows_mode(s: &mut AppState) {
+    if s.shell.engine_mode.is_some_and(|running| running != licence::mode(s)) {
+        restart_engine(s);
+    }
+}
+
 pub fn restart_engine(s: &mut AppState) {
+    if s.shell.scripted {
+        #[cfg(test)]
+        start_for_test(s);
+        return;
+    }
     if let Some(old) = super::api::detach(s) {
         let _ = guard(|| old.shutdown());
     }
@@ -417,8 +456,19 @@ pub fn restart_engine(s: &mut AppState) {
     };
     s.shell.data_dir = cfg.data_dir.clone();
     s.record.data_dir = Some(cfg.data_dir.clone());
+    if licence::reading(s) {
+        s.shell.engine = EngineStatus::Idle;
+        return;
+    }
+    let mode = licence::mode(s);
+    s.shell.engine_mode = Some(mode);
+    let commercial = match mode {
+        Mode::Commercial { number } => Some(number),
+        Mode::Personal => None,
+    };
+    let opts = SpawnOptions { commercial, ..SpawnOptions::default() };
     let sink = super::api::engine_sink(s);
-    match guard(|| EngineClient::spawn(&cfg, sink)) {
+    match guard(|| EngineClient::spawn_with(&cfg, sink, opts)) {
         Ok(Ok(c)) => super::api::attach(s, c),
         Ok(Err(e)) => {
             let key = if format!("{e:#}").contains("already running") { "engine.other_app" } else { "engine.no_start" };
@@ -427,6 +477,21 @@ pub fn restart_engine(s: &mut AppState) {
         }
         Err(_) => s.shell.engine = EngineStatus::Unavailable { reason: t("engine.no_client") },
     }
+}
+
+pub fn stop_engine(s: &mut AppState) {
+    if let Some(old) = super::api::detach(s) {
+        let _ = guard(|| old.shutdown());
+    }
+    s.shell.engine = EngineStatus::Stopped { code: None, detail: Said::key("engine.no_start") };
+}
+
+#[cfg(test)]
+fn start_for_test(s: &mut AppState) {
+    let mode = licence::mode(s);
+    s.shell.engine = EngineStatus::Starting { since: clock_now(s) };
+    s.shell.engine_mode = Some(mode);
+    s.shell.engine_starts.push(mode);
 }
 
 /// The app goes on in the same window as a start with the data folder as it is now: its settings, its screen and
@@ -507,7 +572,7 @@ pub fn settle(s: &mut AppState, tx: &mut Tx) -> bool {
     if !s.shell.scripted && matches!(s.shell.engine, EngineStatus::Idle) {
         if now < ENGINE_START_DELAY {
             tx.wake_at(ENGINE_START_DELAY);
-        } else {
+        } else if !licence::reading(s) {
             start_audio(s);
             if s.onboarding.runtime_present {
                 restart_engine(s);
@@ -540,7 +605,7 @@ pub fn settle(s: &mut AppState, tx: &mut Tx) -> bool {
     changed |= ensure_warm(s);
     changed |= super::playbar::settle(s, tx);
     changed |= super::update::settle(s, tx);
-    changed |= super::licence::settle(s);
+    changed |= licence::settle(s);
     changed |= super::api::settle(s);
     changed |= super::settings::settle(s);
 
@@ -586,20 +651,39 @@ pub fn on_engine_msg(s: &mut AppState, client: u64, m: EngineMsg) {
     if s.engine.as_ref().map(|e| e.id()) != Some(client) {
         return;
     }
-    on_engine(s, &m);
-    super::onboarding::on_engine(s, &m);
-    super::voices::on_engine(s, &m);
-    super::voiceimport::on_engine(s, &m);
-    super::design::on_engine(s, &m);
-    super::record::on_engine(s, &m);
-    super::train::on_engine(s, &m);
-    super::speak::on_engine(s, &m);
-    super::book::on_engine(s, &m);
-    super::modules::on_engine(s, &m);
-    super::redub::on_engine(s, &m);
-    super::formats::on_engine(s, &m);
-    super::trash::on_engine(s, &m);
-    super::history::on_engine(s, &m);
+    engine_says(s, &m);
+}
+
+pub(super) fn engine_says(s: &mut AppState, m: &EngineMsg) {
+    if let EngineMsg::Ready(hello) = m
+        && !licence::engine_runs_as(s, hello)
+    {
+        return;
+    }
+    let refused = matches!(m, EngineMsg::Exited { .. }) && commercial_start_failed(s);
+    on_engine(s, m);
+    super::onboarding::on_engine(s, m);
+    super::voices::on_engine(s, m);
+    super::voiceimport::on_engine(s, m);
+    super::design::on_engine(s, m);
+    super::record::on_engine(s, m);
+    super::train::on_engine(s, m);
+    super::speak::on_engine(s, m);
+    super::book::on_engine(s, m);
+    super::modules::on_engine(s, m);
+    super::redub::on_engine(s, m);
+    super::formats::on_engine(s, m);
+    super::trash::on_engine(s, m);
+    super::history::on_engine(s, m);
+    if refused {
+        licence::engine_refused(s);
+    }
+}
+
+/// The engine ended before it was ready, for no reason of its own that it gave.
+fn commercial_start_failed(s: &AppState) -> bool {
+    matches!(s.shell.engine, EngineStatus::Starting { .. })
+        && matches!(s.shell.engine_mode, Some(Mode::Commercial { .. }))
 }
 
 /// A graphics card with memory of its own: NVIDIA (`cuda`), AMD (`rocm`) or Intel (`xpu`).
@@ -622,9 +706,11 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
                 s.shell.languages = hello.languages.clone();
             }
             s.shell.translators = hello.translators.clone();
-            s.shell.speech_models = hello.speech_models.clone();
+            s.shell.speech_models = [hello.speech_models.clone(), hello.speech_models_blocked.clone()].concat();
             s.shell.zero_shot_vc = hello.zero_shot_vc;
-            s.shell.components = Some(hello.components.clone());
+            s.shell.components = Some([hello.components.clone(), hello.components_blocked.clone()].concat());
+            let models = hello.speech_models_blocked.iter().map(|m| m.id.clone());
+            s.shell.blocked = hello.components_blocked.iter().cloned().chain(models).collect();
             s.shell.components_off = hello.components_off.clone();
             s.redub.can_separate = hello.components.iter().any(|c| c == "music_removal");
             reset_warm(s);
@@ -692,6 +778,7 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
         EngineMsg::Exited { code, stderr_tail } => {
             s.engine = None;
             reset_warm(s);
+            let refused = commercial_start_failed(s);
             let tail: Vec<&str> = stderr_tail.lines().rev().take(3).collect();
             eprintln!(
                 "mimvox: the engine stopped ({code:?}): {}",
@@ -702,7 +789,9 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
                 _ => Said::default(),
             };
             s.shell.engine = EngineStatus::Stopped { code: *code, detail };
-            toast(s, Tone::Danger, t("engine.stopped_title"));
+            if !refused {
+                toast(s, Tone::Danger, t("engine.stopped_title"));
+            }
         }
         _ => {}
     }
@@ -726,7 +815,11 @@ fn ensure_warm(s: &mut AppState) -> bool {
     if !engine_ready(s) {
         return false;
     }
-    let Some(id) = s.shell.active_voice.clone() else { return false };
+    let Some(voice) = active_voice(s) else { return false };
+    if licence::personal_only(s, Item::Voice(voice)).is_some() {
+        return false;
+    }
+    let id = voice.id.clone();
     if s.shell.warm_for.as_deref() == Some(id.as_str()) {
         return false;
     }
@@ -767,10 +860,10 @@ pub fn view(s: &AppState, cx: &mut Cx<AppState>) -> El {
     let header_w = cx.layout_with("header", |r| r[2]).unwrap_or(1300.0);
     let trailing = if insets.trailing > 0.0 { insets.trailing + 14.0 } else { 12.0 };
     let leading = 16.0 + insets.leading;
-    let fit = if super::licence::switch_width(s, true).is_some() {
+    let fit = if licence::switch_width(s, true).is_some() {
         header_fit(s, header_w, leading, trailing)
     } else {
-        let mut side = |key: &str| cx.layout_with(key, |r| r[2]).unwrap_or(0.0);
+        let side = |key: &str| cx.layout_with(key, |r| r[2]).unwrap_or(0.0);
         measured_fit(s, header_w, leading + side("brand"), trailing, side("right"))
     };
     let page = body_page(s, cx);
@@ -778,7 +871,7 @@ pub fn view(s: &AppState, cx: &mut Cx<AppState>) -> El {
     if let Some(b) = super::update::banner(s, p) {
         body = body.child(b);
     }
-    if let Some(b) = super::licence::banner(s, p) {
+    if let Some(b) = licence::banner(s, p) {
         body = body.child(b);
     }
     if let Some(b) = super::onboarding::runtime_banner(s, p) {
@@ -809,7 +902,8 @@ pub fn view(s: &AppState, cx: &mut Cx<AppState>) -> El {
     }
     overlays.extend(super::update::overlay(s, &p));
     overlays.extend(super::settings::overlay(s, &p));
-    overlays.extend(super::licence::overlay(s, p));
+    overlays.extend(licence::overlay(s, p));
+    overlays.extend(licence::origin_overlay(s, p));
     overlays.extend(super::relocate::overlay(s, &p));
     overlays.extend(super::record::over_dialog(s, &p));
     overlays.extend(super::train::close_overlay(s, &p));
@@ -1004,7 +1098,7 @@ fn right_width(s: &AppState, fit: HeaderFit, engine: f32, voice: f32) -> f32 {
     let language = 11.0 + 21.0 + 7.0 + text_width(&language_code(), ty::LABEL) + 7.0 + 12.0 + 10.0;
     let engine = 13.0 + 8.0 + if fit.tight { 0.0 } else { 8.0 + engine } + 8.0 + 14.0 + 11.0;
     let voice = 12.0 + 14.0 + 8.0 + voice + 8.0 + 12.0 + 12.0;
-    super::licence::switch_width(s, fit.both_modes).unwrap_or(0.0) + language + engine + voice + 3.0 * 8.0
+    licence::switch_width(s, fit.both_modes).unwrap_or(0.0) + language + engine + voice + 3.0 * 8.0
 }
 
 fn right_now(s: &AppState, fit: HeaderFit) -> f32 {
@@ -1071,7 +1165,7 @@ fn header(s: &AppState, p: Palette, insets: ChromeInsets, fit: HeaderFit) -> El 
         .gap(8.0)
         .center_y()
         .window_drag()
-        .children(super::licence::switch(s, p, fit.both_modes))
+        .children(licence::switch(s, p, fit.both_modes))
         .child(language_pill(s, p))
         .children((!super::onboarding::folder_missing(s)).then(|| engine_pill(s, p, fit.tight)))
         .children((s.screen != Screen::Onboarding).then(|| voice_pill(s, p, fit.voice_w)));
@@ -1449,7 +1543,7 @@ fn engine_help(engine: &EngineStatus, training: bool, finding: bool) -> (String,
 pub fn sentence(message: &str) -> String {
     let mut chars = message.trim().chars();
     let mut out: String = chars.next().map(|c| c.to_uppercase().chain(chars).collect()).unwrap_or_default();
-    if !out.ends_with(['.', '!', '?']) {
+    if !out.ends_with(['.', '!', '?', '。', '।']) {
         out.push('.');
     }
     out
@@ -1462,6 +1556,8 @@ fn voice_name(s: &AppState) -> String {
 fn voice_pill(s: &AppState, p: Palette, name_w: f32) -> El {
     let name = voice_name(s);
     let has = active_voice(s).is_some();
+    let why = active_voice(s).and_then(|v| licence::personal_only(s, Item::Voice(v)));
+    let dim = if why.is_some() { licence::GREYED } else { 1.0 };
     let open = s.shell.voice_menu_open;
     let chip = row()
         .key("voice-pill")
@@ -1477,17 +1573,21 @@ fn voice_pill(s: &AppState, p: Palette, name_w: f32) -> El {
         .gradient(p.glass_top, p.glass_bottom)
         .border_gradient(1.0, p.rim_top, if open { p.accent.alpha(0.4) } else { p.rim_bottom })
         .shadow(3.0, 10.0, p.shadow_soft);
-    glass_edge(p, chip)
+    let mut pill = glass_edge(p, chip)
         .hover(p.glass_hover)
         .focusable(true)
         .motion(motion::UI)
-        .on_press(|s: &mut AppState| s.shell.voice_menu_open = !s.shell.voice_menu_open)
-        .child(icon_el(&icons::USER, 14.0, if has { p.accent } else { p.text_dim }))
+        .on_press(|s: &mut AppState| s.shell.voice_menu_open = !s.shell.voice_menu_open);
+    if let Some(why) = why {
+        pill = pill.help(why);
+    }
+    pill.child(icon_el(&icons::USER, 14.0, if has { p.accent } else { p.text_dim }).opacity(dim))
         .child(
             text(name)
                 .key("voice-pill-name")
                 .font(ty::LABEL)
                 .color(if has { p.text } else { p.text_dim })
+                .opacity(dim)
                 .max_w(name_w)
                 .truncate()
                 .a11y_hidden(),
@@ -1627,6 +1727,15 @@ pub fn by_kind(voices: &[VoiceInfo]) -> (Vec<&VoiceInfo>, Vec<&VoiceInfo>) {
     voices.iter().partition(|v| v.book.is_none())
 }
 
+/// [`by_kind`] for a menu: in each group the voices for personal use only come last.
+pub fn voices_for_choice(s: &AppState) -> (Vec<&VoiceInfo>, Vec<&VoiceInfo>) {
+    let (mut own, mut book) = by_kind(&s.shell.voices);
+    for group in [&mut own, &mut book] {
+        group.sort_by_key(|v| licence::personal_only(s, Item::Voice(v)).is_some());
+    }
+    (own, book)
+}
+
 pub fn group_heading(p: Palette, title: &str) -> El {
     text(title.to_owned()).font(ty::OVERLINE).color(p.text_faint).px(12.0).pt(8.0).pb(2.0)
 }
@@ -1636,8 +1745,8 @@ fn voice_menu(s: &AppState, p: Palette) -> El {
         .key("voice-scrim")
         .pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0))
         .on_press(|s: &mut AppState| s.shell.voice_menu_open = false);
-    let mut list = col().w_full().gap(2.0);
-    let (own, book) = by_kind(&s.shell.voices);
+    let mut list = col().key("voice-list").w_full().shrink().min_h(0.0).gap(2.0);
+    let (own, book) = voices_for_choice(s);
     let (trained, zero_shot) = (t("voice.trained"), t("voice.zero_shot"));
     for (i, v) in own.iter().chain(&book).enumerate() {
         if i == own.len() {
@@ -1645,30 +1754,42 @@ fn voice_menu(s: &AppState, p: Palette) -> El {
         }
         let id = v.id.clone();
         let on = s.shell.active_voice.as_deref() == Some(v.id.as_str());
-        list = list.child(
-            row()
-                .key(format!("voice-{}", v.id))
-                .w_full()
-                .h(38.0)
-                .px(12.0)
-                .gap(10.0)
-                .center_y()
-                .radius(19.0)
-                .fill(if on { p.accent.alpha(0.14) } else { Color::TRANSPARENT })
-                .hover(p.glass_hover)
-                .focusable(true)
-                .on_press(move |s: &mut AppState| {
-                    super::voices::select(s, &id);
-                    s.shell.voice_menu_open = false;
-                })
-                .child(text(v.name.clone()).key("voice-name").font(ty::LABEL).color(p.text).grow(1.0).truncate())
-                .child(badge(
-                    p,
-                    if v.trained { &trained } else { &zero_shot },
-                    if v.trained { Tone::Success } else { Tone::Accent },
-                ))
-                .child(el().w(16.0).children(on.then(|| icon_el(&icons::CHECK, 14.0, p.accent)))),
-        );
+        let why = licence::personal_only(s, Item::Voice(v));
+        let dim = if why.is_some() { licence::GREYED } else { 1.0 };
+        let kind = match (&why, v.trained) {
+            (Some(_), _) => licence::personal_badge(p).a11y_hidden(),
+            (None, true) => badge(p, &trained, Tone::Success),
+            (None, false) => badge(p, &zero_shot, Tone::Accent),
+        };
+        let item = row()
+            .key(format!("voice-{}", v.id))
+            .w_full()
+            .h(38.0)
+            .px(12.0)
+            .gap(10.0)
+            .center_y()
+            .radius(19.0)
+            .fill(if on { p.accent.alpha(0.14) } else { Color::TRANSPARENT })
+            .focusable(true)
+            .child(
+                text(v.name.clone())
+                    .key("voice-name")
+                    .font(ty::LABEL)
+                    .color(p.text)
+                    .opacity(dim)
+                    .grow(1.0)
+                    .min_w(0.0)
+                    .truncate(),
+            )
+            .child(kind)
+            .child(el().w(16.0).children(on.then(|| icon_el(&icons::CHECK, 14.0, p.accent))));
+        list = list.child(match why {
+            Some(why) => item.role("button").label(v.name.clone()).aria_disabled(true).help(why),
+            None => item.hover(p.glass_hover).on_press(move |s: &mut AppState| {
+                super::voices::select(s, &id);
+                s.shell.voice_menu_open = false;
+            }),
+        });
     }
     if s.shell.voices.is_empty() {
         list = list.child(text(t("voice.none")).font(ty::CAPTION).color(p.text_faint).px(12.0).py(10.0));
@@ -1693,6 +1814,9 @@ fn voice_menu(s: &AppState, p: Palette) -> El {
     let panel = col()
         .key("voice-menu")
         .w(340.0)
+        .min_h(0.0)
+        // A press on a greyed voice stays here: it would reach the scrim and close the menu.
+        .on_press(|_: &mut AppState| {})
         .padding(8.0)
         .gap(6.0)
         .radius(radius::PANEL + 4.0)
@@ -1700,9 +1824,9 @@ fn voice_menu(s: &AppState, p: Palette) -> El {
         .gradient(p.glass_top, p.glass_bottom)
         .border_gradient(1.0, p.rim_top, p.rim_bottom)
         .shadow(18.0, 50.0, p.shadow)
-        .anchored("voice-pill", Side::Bottom, Align::End, 8.0)
+        .anchored_fit("voice-pill", Side::Bottom, Align::End, 8.0)
         .transition(rune::Transition::scale(0.98))
-        .child(list)
+        .child(list.scroll(ScrollSpec { stick_bottom: false }).scroll_edge_fade(10.0))
         .child(row().w_full().gap(6.0).center_y().child(manage).child(el().grow(1.0)).child(reload).child(create));
     el().key("voice-menu-layer").pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0)).child(scrim).child(panel)
 }
@@ -1880,7 +2004,7 @@ mod tests {
                     let app = || {
                         let mut s = AppState::default();
                         scene("speak_models")(&mut s);
-                        super::super::licence::without_key(&mut s);
+                        licence::without_key(&mut s);
                         s.shell.set_engine(engine.clone());
                         s.shell.caption_preview = (!mac).then(rune::CaptionView::default);
                         s
