@@ -65,7 +65,7 @@ pub struct SettingsState {
     /// The section the person left open; Settings opens on it.
     pub last: Option<Section>,
     last_read: bool,
-    last_dirty: bool,
+    pub(super) last_dirty: bool,
 }
 
 impl Default for SettingsState {
@@ -118,7 +118,10 @@ fn show(s: &mut AppState, which: Option<Section>) {
 }
 
 fn toggle(s: &mut AppState, which: Section) {
-    let fold = if s.settings.fold == Some(which) { None } else { Some(which) };
+    unfold(s, (s.settings.fold != Some(which)).then_some(which));
+}
+
+pub(super) fn unfold(s: &mut AppState, fold: Option<Section>) {
     s.settings.fold = fold;
     s.settings.last = fold;
     s.settings.last_dirty = true;

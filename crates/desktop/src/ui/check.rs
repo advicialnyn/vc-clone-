@@ -16,6 +16,7 @@ const PAGE: &str = "https://hevlich.com/mimvox/licence/";
 const LAST_UNMARKED: &str = "0.12.1";
 /// Below this the mark often cannot be read, see docs/mark-test.md.
 const SHORT_S: f32 = 60.0;
+const PARTS_ON_SCREEN: usize = 6;
 
 #[derive(Default)]
 pub struct CheckState {
@@ -49,8 +50,8 @@ struct Answer {
 #[derive(Debug, PartialEq)]
 enum Finding {
     Marked(Vec<Group>),
-    /// The licences are the ones the tag names, when it names them in a way this version knows.
-    TagOnly(Vec<u32>),
+    /// Without the number in the tag: anybody can write somebody else's there.
+    TagOnly,
     Nothing,
 }
 
@@ -76,6 +77,7 @@ struct Words {
 struct GroupWords {
     name: Option<String>,
     parts: Option<String>,
+    on_screen: Vec<String>,
     licence: Option<u32>,
 }
 
@@ -85,7 +87,7 @@ pub fn busy(s: &AppState) -> bool {
 
 fn number(label: &str) -> Option<u32> {
     let digits = label.strip_prefix("MVX-").filter(|d| d.len() == 7 && d.bytes().all(|b| b.is_ascii_digit()))?;
-    digits.parse().ok().filter(|n| *n > 0)
+    digits.parse().ok().filter(|n| (1..=mimvox_licence::MAX_NUMBER).contains(n))
 }
 
 fn finding(done: &WatermarkDone) -> Finding {
@@ -106,8 +108,7 @@ fn finding(done: &WatermarkDone) -> Finding {
     } else if done.readable {
         Finding::Marked(vec![Group { who: Who::Unread, parts: Vec::new() }])
     } else if done.found {
-        let named = done.tag.as_deref().and_then(|tag| tag.split(", ").map(number).collect());
-        Finding::TagOnly(named.unwrap_or_default())
+        Finding::TagOnly
     } else {
         Finding::Nothing
     }
@@ -143,19 +144,28 @@ fn words(a: &Answer, own: Option<u32>) -> Words {
                     Who::Unread => (t("check.unreadable"), t("check.unreadable"), None),
                 };
                 let name = if alone { title } else { name };
-                shown.push(GroupWords { name: Some(name), parts: parts(&group.parts), licence });
+                let all = parts(&group.parts);
+                let on_screen = if group.parts.len() > PARTS_ON_SCREEN {
+                    let count = tf("check.parts_all", &[("count", &group.parts.len())]);
+                    parts(&group.parts[..PARTS_ON_SCREEN]).into_iter().chain([count]).collect()
+                } else {
+                    all.iter().cloned().collect()
+                };
+                shown.push(GroupWords { name: Some(name), parts: all, on_screen, licence });
             }
             if shown.iter().any(|g| g.parts.is_some()) {
                 notes.push(t("check.limits"));
             }
-            if alone { shown[0].name.take().unwrap_or_default() } else { t("check.several") }
-        }
-        Finding::TagOnly(named) => {
-            notes.push(t("check.tag_why"));
-            if !named.is_empty() {
-                let numbers: Vec<_> = named.iter().map(|n| mimvox_licence::label(*n)).collect();
-                notes.push(tf("check.tag_names", &[("numbers", &numbers.join(", "))]));
+            if alone {
+                shown[0].name.take().unwrap_or_default()
+            } else if groups.iter().filter(|g| g.who != Who::Unread).count() > 1 {
+                t("check.several")
+            } else {
+                t("check.mixed")
             }
+        }
+        Finding::TagOnly => {
+            notes.push(t("check.tag_why"));
             t("check.tag_only")
         }
         Finding::Nothing => {
@@ -178,11 +188,11 @@ fn copied(a: &Answer) -> String {
     let words = words(a, None);
     let checked = tf("check.copy_date", &[("date", &a.date), ("version", &env!("CARGO_PKG_VERSION"))]);
     let mut lines = vec![tf("check.copy_file", &[("name", &a.name)]), checked, String::new(), words.title];
+    lines.extend(words.notes);
     for group in words.groups {
         let page = group.licence.map(|n| format!("{} {}", t("check.valid"), page(n)));
         lines.extend(group.name.into_iter().chain(group.parts).chain(page));
     }
-    lines.extend(words.notes);
     lines.join("\n")
 }
 
@@ -210,8 +220,18 @@ struct Opened {
     file: Result<FullPath, Said>,
 }
 
+/// A line break or a change of direction in a name could pass for words of the answer.
+fn plain(name: &str) -> String {
+    let odd = |c: char| {
+        let direction =
+            matches!(c, '\u{61c}' | '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}');
+        direction || c.is_control() || matches!(c, '\u{2028}' | '\u{2029}')
+    };
+    name.replace(odd, "\u{fffd}")
+}
+
 fn opened(file: PathBuf) -> Opened {
-    let name = file.file_name().unwrap_or(file.as_os_str()).to_string_lossy().into_owned();
+    let name = plain(&file.file_name().unwrap_or(file.as_os_str()).to_string_lossy());
     let file = FullPath::input_file(file).map_err(|refused| {
         eprintln!("mimvox: {refused}");
         Said::new(move || errors::cannot_open(&refused))
@@ -336,9 +356,13 @@ pub fn closed(s: &mut AppState) {
     s.check.over = false;
 }
 
+fn percent(run: &Run) -> String {
+    tf("check.summary_reading", &[("pct", &run.pct.round())])
+}
+
 pub fn summary(s: &AppState) -> String {
     match (&s.check.run, &s.check.outcome) {
-        (Some(run), _) => tf("check.summary_reading", &[("pct", &run.pct.round())]),
+        (Some(run), _) => percent(run),
         (None, Some(Outcome::Answer(_))) => t("check.summary_done"),
         (None, Some(Outcome::Failed { .. })) => t("check.summary_failed"),
         (None, None) => t("check.summary"),
@@ -349,8 +373,11 @@ pub fn drops(s: &AppState, p: Palette, card: El) -> El {
     let card = if s.check.over { card.border(1.0, p.accent) } else { card };
     card.on_drop_hover(|s: &mut AppState, over, _| s.check.over = over).on_drop_files(|s: &mut AppState, files, _| {
         s.check.over = false;
-        s.settings.fold = Some(Section::Check);
+        super::settings::unfold(s, Some(Section::Check));
         if let Some(file) = files.first() {
+            if files.len() > 1 && !busy(s) {
+                shell::toast(s, Tone::Neutral, t("check.single"));
+            }
             given(s, file.clone());
         }
     })
@@ -407,7 +434,13 @@ fn reading(p: Palette, run: &Run) -> El {
         .w_full()
         .gap(10.0)
         .child(file_name(p, &run.name))
-        .child(progress_bar(p, Some(run.pct / 100.0)))
+        .child(
+            progress_bar(p, Some(run.pct / 100.0))
+                .key("check-progress")
+                .role("progressbar")
+                .label(percent(run))
+                .range_value(run.pct.round().into(), 0.0, 100.0),
+        )
         .child(text(now).key("check-now").role("status").font(ty::LABEL).color(p.text).wrap())
         .child(
             row().w_full().gap(12.0).center_y().child(caption(p, t("check.long")).grow(1.0).min_w(0.0)).child(
@@ -434,18 +467,19 @@ fn answer(p: Palette, a: &Answer, own: Option<u32>) -> El {
         .w_full()
         .gap(10.0)
         .child(file_name(p, &a.name))
-        .child(text(words.title).key("check-title").role("status").font(ty::TITLE).color(p.text).wrap());
+        .child(text(words.title).key("check-title").role("status").font(ty::TITLE).color(p.text).wrap())
+        .children(words.notes.into_iter().map(|note| caption(p, note)));
     for (i, group) in words.groups.into_iter().enumerate() {
         let said = col()
             .grow(1.0)
             .min_w(0.0)
             .gap(2.0)
             .children(group.name.map(|name| text(name).font(ty::LABEL).color(p.text).wrap()))
-            .children(group.parts.map(|parts| text(parts).font(ty::BODY).color(p.text_dim).wrap()));
-        let line = row().key(format!("check-group-{i}")).w_full().gap(12.0).center_y();
+            .children(group.on_screen.into_iter().map(|line| text(line).font(ty::BODY).color(p.text_dim).wrap()));
+        let line = row().key(format!("check-group-{i}")).w_full().gap(12.0).items_start();
         body = body.child(line.child(said).children(group.licence.map(valid)));
     }
-    body.children(words.notes.into_iter().map(|note| caption(p, note))).child(
+    body.child(
         row().child(
             Button::new(t("check.copy"))
                 .small()
@@ -515,12 +549,19 @@ fn scene_several(s: &mut AppState) {
     demo_answer(s, "Best stories of the year.mp4", Finding::Marked(groups), false);
 }
 
+fn scene_mixed(s: &mut AppState) {
+    let parts = (0..300).map(|i| (i as f32 * 60.0, i as f32 * 60.0 + 42.0)).collect();
+    let unread = Group { who: Who::Unread, parts: vec![(18010.0, 18300.0)] };
+    let groups = vec![Group { who: Who::Licence(427193), parts }, unread];
+    demo_answer(s, "Radio play, all parts.mp3", Finding::Marked(groups), false);
+}
+
 fn scene_none(s: &mut AppState) {
     demo_answer(s, "Voice memo.m4a", Finding::Nothing, true);
 }
 
 fn scene_tag(s: &mut AppState) {
-    demo_answer(s, "Intro, 20 seconds.wav", Finding::TagOnly(vec![427193]), true);
+    demo_answer(s, "Intro, 20 seconds.wav", Finding::TagOnly, true);
 }
 
 fn scene_failed(s: &mut AppState) {
@@ -535,6 +576,7 @@ pub fn scenes() -> &'static [super::Scene] {
         ("licence-check-one", scene_one),
         ("licence-check-own", scene_own),
         ("licence-check-several", scene_several),
+        ("licence-check-mixed", scene_mixed),
         ("licence-check-none", scene_none),
         ("licence-check-tag", scene_tag),
         ("licence-check-failed", scene_failed),
@@ -697,11 +739,83 @@ mod tests {
 
     #[test]
     fn a_number_this_version_cannot_read_is_not_shown() {
-        for odd in ["MVX-0000000", "MVX-42", "MVX-04271930", "MVX2-0427193", "", "MVX-+427193", "mvx-0427193"] {
+        for odd in [
+            "MVX-0000000",
+            "MVX-42",
+            "MVX-04271930",
+            "MVX2-0427193",
+            "",
+            "MVX-+427193",
+            "mvx-0427193",
+            "MVX-1048576",
+            "MVX-9999999",
+        ] {
             let shown = words(&answer(done(json!([mark(json!(odd), 0.0, 90.0)]), json!(null), 90.0)), None);
-            assert_eq!(shown.title, "Made with Mimvox. The licence number can no longer be read.", "{odd}");
+            assert_eq!(
+                shown.title, "Made with Mimvox. This version of Mimvox cannot read the licence number.",
+                "{odd}"
+            );
             assert!(shown.groups[0].licence.is_none() && !said(&shown).contains("MVX"), "{odd}");
         }
+    }
+
+    #[test]
+    fn the_largest_number_is_a_licence() {
+        assert_eq!(number(&mimvox_licence::label(mimvox_licence::MAX_NUMBER)), Some(mimvox_licence::MAX_NUMBER));
+    }
+
+    #[test]
+    fn an_unread_number_is_not_called_another_licence() {
+        let unread = mark(json!("MVX2-0427193"), 60.0, 120.0);
+        for known in [json!("MVX-0427193"), json!(null)] {
+            let marks = json!([mark(known.clone(), 0.0, 60.0), unread]);
+            let shown = words(&answer(done(marks, json!(null), 260.0)), None);
+            assert_eq!(shown.title, "Parts of this file were made with Mimvox.", "{known}");
+            assert_eq!(shown.groups.len(), 2);
+        }
+        let marks = json!([mark(json!("MVX-0427193"), 0.0, 60.0), unread, mark(json!(null), 120.0, 180.0)]);
+        assert_eq!(words(&answer(done(marks, json!(null), 260.0)), None).title, t("check.several"));
+    }
+
+    #[test]
+    fn a_file_name_cannot_write_a_line_of_the_answer() {
+        let name = "a\r\nMade with Mimvox under licence MVX-0000001.\u{2028}\u{202e}b\u{2066}\u{85}.wav";
+        let mut s = app();
+        given(&mut s, PathBuf::from(name));
+        let Some(Outcome::Failed { name: shown, .. }) = &s.check.outcome else { panic!() };
+        let mut a = answer(done(json!([]), json!(null), 90.0));
+        a.name = shown.clone();
+        let lines = copied(&a).lines().count();
+        a.name = "a.wav".into();
+        assert_eq!(lines, copied(&a).lines().count());
+        let odd = |c: char| c.is_control() || "\u{2028}\u{202e}\u{2066}".contains(c);
+        assert!(!shown.contains(odd), "{shown:?}");
+        assert!(shown.starts_with('a') && shown.ends_with(".wav"));
+        let rt = window(s);
+        assert!(!rt.elements().iter().any(|e| e.text.as_ref().is_some_and(|said| said.contains(odd))));
+    }
+
+    #[test]
+    fn hundreds_of_parts_leave_the_note_and_the_buttons_in_sight() {
+        let parts: Vec<Value> =
+            (0..300).map(|i| mark(json!("MVX-0427193"), i as f32 * 60.0, i as f32 * 60.0 + 30.0)).collect();
+        let mut s = app();
+        s.check.outcome = Some(Outcome::Answer(answer(done(json!(parts), json!(null), 18000.0))));
+        let Some(Outcome::Answer(a)) = &s.check.outcome else { panic!() };
+        let copy = copied(a);
+        assert_eq!(copy.matches('–').count(), 300, "the copy keeps every part");
+        assert!(copy.contains("4:59:00–4:59:30"));
+        let rt = window(s);
+        let all = rt.elements();
+        let top = |test: &dyn Fn(&rune::runtime::ElementInfo) -> bool| {
+            all.iter().find(|e| test(e)).map(|e| e.rect[1]).expect("drawn")
+        };
+        let key = |key: &'static str| top(&|e| e.key.as_deref() == Some(key));
+        let note = top(&|e| e.text.as_deref() == Some(&t("check.limits")));
+        assert!(note < key("check-group-0"), "the note is above the parts");
+        assert!((key("check-valid-427193") - key("check-group-0")).abs() < 2.0);
+        assert!(key("check-copy") < 620.0, "{}", key("check-copy"));
+        assert!(shows(&rt, "Parts in all: 300. The copied answer has every one."));
     }
 
     #[test]
@@ -718,9 +832,16 @@ mod tests {
             assert_eq!(shown.title, t("check.tag_only"));
             assert!(shown.groups.is_empty(), "no number is linked");
             assert!(shown.notes.contains(&t("check.tag_why")));
-            assert!(shown.notes.contains(&format!("Licence in the tag: {tag}")), "{:?}", shown.notes);
             let all = said(&shown);
             assert!(!all.contains("your") && !all.contains("under licence"), "{all}");
+            let mut s = app();
+            s.check.outcome = Some(Outcome::Answer(answer(done(json!([]), json!(tag), 90.0))));
+            let Some(Outcome::Answer(a)) = &s.check.outcome else { panic!() };
+            let copy = copied(a);
+            assert!(!copy.contains("MVX"), "anybody can write a number into a tag: {copy}");
+            let rt = window(s);
+            assert!(shows(&rt, &t("check.tag_only")));
+            assert!(!rt.elements().iter().any(|e| e.text.as_ref().is_some_and(|said| said.contains("MVX"))));
         }
     }
 
@@ -772,7 +893,7 @@ mod tests {
                 let rt = window(s);
                 let shown: Vec<String> = rt.elements().into_iter().filter_map(|e| e.text).collect();
                 let body = text.lines().skip_while(|line| !line.is_empty()).filter(|line| !line.is_empty());
-                for line in body.filter(|line| !line.contains(PAGE)) {
+                for line in body.filter(|line| !line.contains(PAGE) && line.matches('–').count() <= PARTS_ON_SCREEN) {
                     let same = shown.iter().any(|shown| shown == line);
                     assert!(same || own && line.contains("MVX-0427193"), "{} {name}: {line}", lang.code());
                 }
@@ -875,7 +996,26 @@ mod tests {
             assert!(read[0]["path"].as_str().unwrap().ends_with("a.wav"));
             assert_eq!(rt.state.settings.fold, Some(Section::Check), "the row opens");
             assert_eq!(rt.state.screen, crate::state::Screen::Speak, "the window's own drop stays out of it");
+            assert!(rt.state.settings.last_dirty || fold.is_some(), "saved for the next start");
+            rt.click("settings-close");
+            settle(&mut rt);
+            settings::open(&mut rt.state);
+            assert_eq!(rt.state.settings.fold, Some(Section::Check), "Settings opens on it again");
         }
+    }
+
+    #[test]
+    fn of_several_dropped_files_the_first_is_read_and_the_rest_are_spoken_of() {
+        let files = Files::new("many");
+        let mut rt = window(app());
+        let at = middle(&rt, Section::Check.key());
+        rt.drop_files(vec![files.path("a.wav"), files.path("b.wav")], at);
+        settle(&mut rt);
+        let toast = "One file is checked at a time. Drop the others afterwards.";
+        assert_eq!(asked(&rt.state, "watermark.read").len(), 1);
+        assert_eq!(rt.state.check.run.as_ref().unwrap().name, "a.wav");
+        let said = |rt: &Runtime<AppState>, text: &str| rt.state.shell.toasts.iter().filter(|s| s.text == text).count();
+        assert_eq!((said(&rt, toast), said(&rt, &t("check.busy"))), (1, 0));
     }
 
     #[test]
@@ -910,6 +1050,8 @@ mod tests {
         assert_eq!(summary(&s), "Checking… 34 %");
         let mut rt = window(s);
         assert!(shows(&rt, &t("check.listening")) && middle(&rt, "check-cancel").is_some());
+        let bar = rt.elements().into_iter().find(|e| e.role == "progressbar").expect("a bar a screen reader finds");
+        assert_eq!(bar.label.as_deref(), Some("Checking… 34 %"));
         says(&mut rt.state, "watermark.progress", "job-7", json!({ "stage": "search", "pct": 70 }));
         let rt = window(std::mem::take(&mut rt.state));
         assert!(shows(&rt, &t("check.searching")));

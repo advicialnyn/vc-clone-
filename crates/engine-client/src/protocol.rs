@@ -1345,9 +1345,10 @@ pub struct WatermarkProgress {
     pub pct: f32,
 }
 
-/// A part of the file; without a `licence` its speech was made in Personal mode.
+/// A part of the file; `licence` is null for speech made in Personal mode, and an error when it is missing.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Mark {
+    #[serde(deserialize_with = "Option::deserialize")]
     pub licence: Option<String>,
     pub start: f32,
     pub end: f32,
@@ -1881,5 +1882,7 @@ mod tests {
         }
         let unread = event("watermark.done", json!({ "found": true, "marks": [] }));
         assert!(matches!(unread, EngineEvent::Other(_)), "an answer that leaves out what it found is not one");
+        let bare = json!({ "found": true, "readable": true, "marks": [{ "start": 0, "end": 60 }] });
+        assert!(matches!(event("watermark.done", bare), EngineEvent::Other(_)), "no licence field is not Personal");
     }
 }
