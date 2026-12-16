@@ -187,9 +187,10 @@ This summary helps you find your way. The sections below are what counts.
    file, write to <mimvox@hevlich.com>.
 4. **14 days to change your mind.** You can withdraw from the purchase within 14 days of it, without giving a reason,
    and get everything you paid back, with the tax. Any clear message is enough: use "Withdraw from contract" at
-   `[[WITHDRAWAL_LINK]]`, the form at the end of this text, or write to <mimvox@hevlich.com>. It is in time if you send
-   it before the 14 days are over. The money goes back the way you paid, within 14 days of your message. In some cases
-   Stripe can also pay you back by itself, up to 60 days after the payment.
+   `[[WITHDRAWAL_LINK]]`, the form at the end of this text, or write to <mimvox@hevlich.com>. If you use the page, we
+   confirm by email without delay that we got your notice. It is in time if you send it before the 14 days are over. The
+   money goes back the way you paid, within 14 days of your message. In some cases Stripe can also pay you back by
+   itself, up to 60 days after the payment.
 5. If you buy as a consumer, the law may give you more rights. Nothing here takes them away.
 
 ## 10. When the licence ends
@@ -248,15 +249,15 @@ This summary helps you find your way. The sections below are what counts.
 
 ## Form for withdrawing from the purchase
 
-Fill it in and send it only if you want to withdraw.
+(Fill in this form and send it back only if you want to withdraw from the contract.)
 
-> To Taras Hevlich, Rostislavova 1362/24, Nusle, 140 00 Praha 4, Czech Republic, mimvox@hevlich.com:
+> **Notice of withdrawal from the contract**
 >
-> I hereby give notice that I withdraw from my contract for this digital content: Mimvox commercial licence
+> To: Taras Hevlich, Rostislavova 1362/24, Nusle, 140 00 Praha 4, Czech Republic, mimvox@hevlich.com
+>
+> I hereby give notice that I withdraw from my contract for the supply of this digital content: Mimvox commercial licence
 >
 > Ordered on: …
->
-> Licence number or order number, if you have it: …
 >
 > Name of the consumer: …
 >
@@ -265,3 +266,5 @@ Fill it in and send it only if you want to withdraw.
 > Signature of the consumer (only if this form is sent on paper): …
 >
 > Date: …
+
+Your licence number (MVX-…) helps us to find the purchase, but you do not have to give it.
