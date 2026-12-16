@@ -3,6 +3,7 @@ from __future__ import annotations
 import errno
 import math
 import os
+import re
 import shutil
 from pathlib import Path
 
@@ -10,8 +11,31 @@ import numpy as np
 import soundfile as sf
 from scipy.signal import resample_poly
 
+from . import licence
+
 OUT_SR = 44100
-AI_TAG = "AI-generated with Mimvox"
+AI_TAG = "AI-generated with Mimvox"  # the start of every tag: a licence follows after a comma
+_LICENCE = re.compile(r", licence (MVX-\d{7})$")
+
+
+def ai_tag(number: int | None = None) -> str:
+    """The tag for the licence ``number`` (0: Personal), None for the one in use now."""
+    number = licence.number() if number is None else number
+    return f"{AI_TAG}, licence {licence.label(number)}" if number else AI_TAG
+
+
+def is_ai_tag(comment: str | None) -> bool:
+    return comment == AI_TAG or str(comment).startswith(AI_TAG + ",")
+
+
+def tag_licence(comment: str | None) -> int | None:
+    found = _LICENCE.search(comment or "") if is_ai_tag(comment) else None
+    return licence.parse(found[1]) if found else None
+
+
+def tag_text(ai_generated: bool | str) -> str | None:
+    """True: the tag of the licence in use. A string: that tag, kept from a file."""
+    return ai_generated if isinstance(ai_generated, str) else ai_tag() if ai_generated else None
 
 
 def resample(x: np.ndarray, sr_from: int, sr_to: int = OUT_SR) -> np.ndarray:
@@ -49,9 +73,10 @@ def concat(parts: list[np.ndarray], gap_ms: float = 0.0, sr: int = OUT_SR) -> np
 
 
 def write_wav(
-    path: str | Path, data: np.ndarray, sr: int = OUT_SR, ai_generated: bool = False, subtype: str = "PCM_16"
+    path: str | Path, data: np.ndarray, sr: int = OUT_SR, ai_generated: bool | str = False, subtype: str = "PCM_16"
 ) -> None:
-    """``ai_generated``: the file carries ``AI_TAG`` as its comment. A write that fails leaves no file at ``path``."""
+    """``ai_generated``: the file carries a tag as its comment (:func:`tag_text`). A write that fails leaves no file at
+    ``path``."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     frames = data.T if data.ndim == 2 else data
@@ -61,8 +86,8 @@ def write_wav(
     part.open("wb").close()
     try:
         with sf.SoundFile(part, "w", sr, channels, subtype, format="WAV") as out:
-            if ai_generated:
-                out.comment = AI_TAG
+            if tag := tag_text(ai_generated):
+                out.comment = tag
             out.write(np.clip(frames, -1.0, 1.0))
         part.replace(path)
     except sf.LibsndfileError as exc:

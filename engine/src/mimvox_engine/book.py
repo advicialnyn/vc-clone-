@@ -1267,7 +1267,7 @@ def _finish_chapter(
     gain = meter.gain()
     try:
         with sf.SoundFile(part, "w", SR, 1, "PCM_16", format="RF64" if size > WAV_LIMIT else "WAV") as out:
-            out.comment = au.AI_TAG
+            out.comment = au.ai_tag()
             for x in blocks():
                 out.write(np.clip(x * gain, -1.0, 1.0))
         part.replace(wav)
@@ -1382,12 +1382,7 @@ def _make_m4b(
     work.mkdir(parents=True, exist_ok=True)
     lst, meta = work / "m4b.txt", work / "m4b.meta"
     rows, at_ms = [], 0
-    lines = [
-        ";FFMETADATA1",
-        f"title={_ffmeta(str(book.get('title') or 'Book'))}",
-        "genre=Audiobook",
-        f"comment={_ffmeta(au.AI_TAG)}",
-    ]
+    lines: list[str] = []
     for c, cs in sorted(zip(book["chapters"], state["chapters"]), key=lambda p: str(p[0].get("file") or "")):
         if cs.get("status") != "done" or not cs.get("path"):
             continue
@@ -1403,8 +1398,17 @@ def _make_m4b(
         at_ms += dur
     if not rows:
         return None
+    tag = media.joined_tag(
+        Path(cs["path"]) for cs in state["chapters"] if cs.get("status") == "done" and cs.get("path")
+    )
+    head = [
+        ";FFMETADATA1",
+        f"title={_ffmeta(str(book.get('title') or 'Book'))}",
+        "genre=Audiobook",
+        f"comment={_ffmeta(tag or au.AI_TAG)}",
+    ]
     lst.write_text("\n".join(rows) + "\n", encoding="utf-8", newline="\n")
-    meta.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+    meta.write_text("\n".join([*head, *lines]) + "\n", encoding="utf-8", newline="\n")
     dest = Path(book["folder"]) / f"{safe_name(str(book.get('title') or 'Book')) or 'Book'}.m4b"
     part = dest.with_name(dest.name + ".part.m4b")
     cmd = [

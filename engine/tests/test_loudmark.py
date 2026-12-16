@@ -73,3 +73,15 @@ def test_the_pattern_never_changes():
     found = hashlib.sha256(bits.astype("<i4").tobytes() + signs.astype("<f4").tobytes()).hexdigest()
     assert found[:16] == "c3c54971ddb42b92"
     assert hashlib.sha256(loudmark._bands().astype("<i4").tobytes()).hexdigest()[:16] == "5d8e386dd891b174"
+
+
+@pytest.mark.parametrize("bad", [np.arange(48000), np.full(48000, np.nan, np.float32), np.full(48000, np.inf)])
+def test_samples_that_cannot_carry_a_mark_are_refused(bad):
+    with pytest.raises(ValueError, match="finite floating point"):
+        loudmark.add(bad, loudmark.SR, NUMBER)
+
+
+def test_a_stereo_pair_that_cancels_in_the_mix_is_still_marked():
+    x = voice(40)
+    out = loudmark.add(np.stack([x, -0.99 * x], 1), loudmark.SR, NUMBER)
+    assert loudmark.find(out[:, 0])[0] == NUMBER

@@ -16,7 +16,7 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
-from . import config, media, pathcheck, paths
+from . import config, licence, media, pathcheck, paths
 from .i18n import t
 from .registry import EngineError, method
 
@@ -55,6 +55,7 @@ def record(saved: dict[str, Any], fields: dict[str, Any]) -> None:
         **fields,
         "format": saved.get("format") or path.suffix.lstrip(".").lower(),
         "path": path,
+        "licence": licence.label(licence.number()) if fields.get("ai_generated") and licence.commercial() else None,
     }
     if fields.get("video_path") in (None, ""):
         out["video_path"] = None
@@ -81,6 +82,12 @@ def ai_generated(result_path: str | Path) -> bool:
     """Blocking. Whether the sidecar of ``result_path`` (or of the video with its name) says it is generated speech."""
     side = sidecar_path(result_path)
     return side.is_file() and bool((_read_sidecar(side) or {}).get("ai_generated"))
+
+
+def made_under(result_path: str | Path) -> int:
+    """Blocking. The licence number its sidecar names: 0 for Personal, also for a sidecar without the field."""
+    side = sidecar_path(result_path)
+    return (licence.parse((_read_sidecar(side) or {}).get("licence")) or 0) if side.is_file() else 0
 
 
 def _read_sidecar(path: Path) -> dict[str, Any] | None:

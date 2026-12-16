@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 from . import marknumber
 
 _number: int | None = None
@@ -26,3 +28,9 @@ def number() -> int:
 
 def label(number: int) -> str:
     return f"MVX-{number:07d}"
+
+
+def parse(text: object) -> int | None:
+    """The number of a :func:`label`, or None."""
+    found = re.fullmatch(r"MVX-(\d{7})", text) if isinstance(text, str) else None
+    return int(found[1]) if found and 0 < int(found[1]) < marknumber.COUNT else None

@@ -398,7 +398,7 @@ async def respeak(
                 y = await _rvc_clip(worker, clip, sr, workdir, f"s{i}", pth, idx, index_rate, pitch=pitch)
             else:
                 y = await aio.run_io(au.resample, clip, sr, SR)
-                y = await watermark.mark_clip(y, SR, workdir / f"s{i}_wm.wav")
+                y = await watermark.mark_clip(y, SR)
             await aio.run_io(track.mix, pos, _fade(y))
             progress("speak", 5 + 90.0 * (i + 1) / n, segment=i, segments=n)
 

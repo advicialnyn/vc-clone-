@@ -17,12 +17,19 @@ MIN_S = 0.1
 STRETCH_S = 600.0
 
 
+def _mark_clip(x: np.ndarray, sr: int, number: int) -> np.ndarray:
+    return loudmark.add(x, sr, number) if len(x) >= MIN_S * sr else x
+
+
 def _mark(path: Path, number: int) -> None:
     info = sf.info(path)
     x, sr = sf.read(path, dtype="float32", always_2d=True)
-    if len(x) >= MIN_S * sr:
-        x = loudmark.add(x, sr, number)
-    au.write_wav(path, x.T, sr, ai_generated=True, subtype=info.subtype)
+    au.write_wav(path, _mark_clip(x, sr, number).T, sr, ai_generated=True, subtype=info.subtype)
+
+
+def _failed(exc: Exception) -> EngineError:
+    detail = f"{type(exc).__name__}: {exc}"
+    return system_error(exc) or EngineError("internal", t("watermark.failed"), detail)
 
 
 async def mark(path: str | Path) -> None:
@@ -30,18 +37,15 @@ async def mark(path: str | Path) -> None:
     try:
         await aio.run_io(_mark, Path(path), licence.number())
     except Exception as exc:
-        detail = f"{type(exc).__name__}: {exc}"
-        raise system_error(exc) or EngineError("internal", t("watermark.failed"), detail) from exc
+        raise _failed(exc) from exc
 
 
-async def mark_clip(x: np.ndarray, sr: int, path: Path) -> np.ndarray:
-    """``x`` marked, through the WAV ``path`` (removed after)."""
-    await aio.run_io(au.write_wav, path, x, sr)
+async def mark_clip(x: np.ndarray, sr: int) -> np.ndarray:
+    """``x`` marked, without a file."""
     try:
-        await mark(path)
-        return (await aio.run_io(au.read_mono, path))[0]
-    finally:
-        await aio.run_io(path.unlink, missing_ok=True)
+        return await aio.run_io(_mark_clip, x, sr, licence.number())
+    except Exception as exc:
+        raise _failed(exc) from exc
 
 
 def _read(path: str | Path) -> int | None:

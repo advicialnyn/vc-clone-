@@ -131,9 +131,17 @@ def find(x: np.ndarray) -> tuple[int | None, float]:
     return None, 0.0
 
 
+def _mono(x: np.ndarray) -> np.ndarray:
+    """The channels' mean, or the louder channel when they nearly cancel (one of them inverted)."""
+    mix, rms = x.mean(1), np.sqrt((x**2).mean(0))
+    return x[:, rms.argmax()] if np.sqrt((mix**2).mean()) < 0.1 * rms.max() else mix
+
+
 def add(x: np.ndarray, rate: int, number: int, strength_db: float = STRENGTH_DB) -> np.ndarray:
     """``x`` (samples, or samples by channels) with the mark. Only the mark is resampled, so ``x`` loses nothing."""
-    mono = x if x.ndim == 1 else x.mean(1)
+    if not np.issubdtype(x.dtype, np.floating) or not np.isfinite(x).all():
+        raise ValueError("the samples must be finite floating point numbers")
+    mono = x if x.ndim == 1 else _mono(x)
     base = np.gcd(rate, SR)
     low = resample_poly(mono, SR // base, rate // base).astype(np.float32)
     extra = resample_poly(mark(low, number, strength_db), rate // base, SR // base)[: len(x)]

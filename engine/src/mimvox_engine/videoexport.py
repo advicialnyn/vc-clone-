@@ -114,7 +114,7 @@ class Request:
     audio_codec: str
     parts: tuple[Part, ...] = ()
     fade: bool = False
-    ai_generated: bool = False
+    ai_generated: bool | str = False
 
     @property
     def pieces(self) -> tuple[Part, ...]:
@@ -316,7 +316,7 @@ def _audio_args(audio: Encoder | None) -> list[str]:
     return ["-c:a", audio[0], *audio[1], "-ar", str(video.VIDEO_AUDIO_SR)]
 
 
-def _tail_args(fmt: str, part: Path, ai_generated: bool) -> list[str | Path]:
+def _tail_args(fmt: str, part: Path, ai_generated: bool | str) -> list[str | Path]:
     fast = ["-movflags", "+faststart"] if fmt in _FASTSTART else []
     return ["-map_metadata", "-1", *media.ai_tag_args(ai_generated), *fast, "-progress", "pipe:1", "-nostats", part]
 
@@ -343,7 +343,7 @@ def slideshow_command(
     audio: Encoder | None,
     duration: float,
     ass: Path | None = None,
-    ai_generated: bool = False,
+    ai_generated: bool | str = False,
 ) -> list[str | Path]:
     """``audio`` None copies the source's sound; a list of parts is joined (and needs ``audio``)."""
     chain = (f"subtitles=filename={subtitles.filter_path(ass)}," if ass else "") + media.encoder_format(picture[0])
@@ -382,7 +382,9 @@ def slideshow_command(
     ]
 
 
-def remux_command(exe: str | Path, source: Path, part: Path, fmt: str, ai_generated: bool = False) -> list[str | Path]:
+def remux_command(
+    exe: str | Path, source: Path, part: Path, fmt: str, ai_generated: bool | str = False
+) -> list[str | Path]:
     streams = ["-map", "0:V:0", "-map", "0:a:0?", "-c", "copy"]
     return [exe, "-nostdin", "-v", "error", "-y", "-i", source, *streams, *_tail_args(fmt, part, ai_generated)]
 
@@ -395,7 +397,7 @@ def reencode_command(
     picture: Encoder,
     audio: Encoder | None,
     ass: Path | None = None,
-    ai_generated: bool = False,
+    ai_generated: bool | str = False,
 ) -> list[str | Path]:
     burn = f"{media.caption_fps(source)}subtitles=filename={subtitles.filter_path(ass)}," if ass else ""
     graph = f"[0:V:0]scale=trunc(iw/2)*2:trunc(ih/2)*2,{burn}{media.encoder_format(picture[0])}[v]"
@@ -722,7 +724,7 @@ def request(params: dict[str, Any]) -> Request:
             "",
             tuple(parts),
             transitions(params),
-            any(media.is_ai_generated(p.path) for p in parts),
+            media.joined_tag(p.path for p in parts) or False,
         )
     if pathcheck.same(out, path):
         raise EngineError("bad_request", "'dest' must differ from the source file")
@@ -754,7 +756,7 @@ def request(params: dict[str, Any]) -> Request:
         str(info["codec"]),
         (part,),
         transitions(params),
-        media.is_ai_generated(path),
+        media.ai_comment(path) or False,
     )
 
 

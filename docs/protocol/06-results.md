@@ -20,7 +20,9 @@
 - **Sidecar.** Next to every saved result the engine writes `<same stem>.result.json` (atomically: a temporary file,
   then a rename; a failure is logged and the result kept), so the result comes back after a restart (`outputs.list`):
   `{"version":1,"created":<unix s>,"kind":"speak|redub","voice_id","voice_name","language","accent","duration_s",
-  "elapsed_s","format","path","video_path","ai_generated"}` (`ai_generated` is `false` for a subtitles result only)
+  "elapsed_s","format","path","video_path","ai_generated","licence"}` (`ai_generated` is `false` for a subtitles result only;
+  `licence` is the licence the result was made under, `"MVX-0427193"`, or `null` in Personal mode, for a subtitles
+  result and for a sidecar written before the field existed)
   plus, for Speak, `"text"` (the whole text), and for Redub `"mode"`
   (`dub` | `convert` | `respeak` | `subtitles`; a `redub.render` with `"result_mode":"dub"` records `dub`),
   `"source_name"` (the source file's name), `"to"` (the language spoken: a dub's target, a respeak's text language)
@@ -55,11 +57,16 @@ parameter turns them off.
   output does not. Clips under 0.1 s are only tagged. Not marked: recordings, imports, references, previews, warm-ups,
   music-removal stems, subtitles results.
   Marking runs in the engine, on the processor. Speech that cannot be marked is not kept: the generation fails with
-  `internal`.
-- **Tag.** The comment is written into the results (`tts.chunk` files, saved Speak and Redub results and their playback
-  WAVs, book chapters and the M4B, design takes) and into the videos `redub.dub` / `redub.render` mux. `audio.export`
-  and `video.export` keep it when their source is generated speech: a result whose sidecar says `"ai_generated":true`,
-  or a file that carries the comment.
+  `internal`; a full disk or a file the system refuses to write gives its own error instead, with the app's sentence for
+  it.
+- **Tag.** The comment is `AI-generated with Mimvox` in Personal mode and `AI-generated with Mimvox, licence
+  MVX-0427193` under a licence. It is written into the results (`tts.chunk` files, saved Speak and Redub results and
+  their playback WAVs, book chapters and the M4B, design takes) and into the videos `redub.dub` / `redub.render` mux.
+  `audio.export` and `video.export` keep it when their source is generated speech: a file that carries the comment,
+  or a result whose sidecar says `"ai_generated":true`. A file keeps the licence it was made under, whatever mode the
+  engine is in when it is exported, converted or muxed: the file's own comment wins, the sidecar's `licence` counts
+  when the file has none. Sound joined from several files (`video.export` with parts, the book's M4B) names a licence
+  only when every generated part has the same one, otherwise it is tagged as Personal.
 
 ## `outputs.list` (the saved results, after a restart too)
 - `books/` and other folders in `<data>/outputs` are skipped.

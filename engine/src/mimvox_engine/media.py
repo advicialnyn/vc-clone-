@@ -11,6 +11,7 @@ import subprocess
 import sys
 import threading
 import time
+from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
@@ -657,9 +658,10 @@ def export(
     fmt: str,
     dest: str | Path | None = None,
     quality: str = "standard",
-    ai_generated: bool | None = None,
+    ai_generated: bool | str | None = None,
 ) -> dict[str, Any]:
-    """``ai_generated`` None: the source decides (:func:`is_ai_generated`)."""
+    """``ai_generated`` None: the source decides and its own tag stays (:func:`ai_comment`); True: the licence in use
+    now; a string: that tag."""
     path = _check_file(path)
     fmt = str(fmt or "").lower().lstrip(".")
     fmt = _IMPORT_ALIASES.get(fmt, fmt)
@@ -680,7 +682,7 @@ def export(
         raise EngineError("bad_request", "'dest' must differ from the source file")
     dest.parent.mkdir(parents=True, exist_ok=True)
     if ai_generated is None:
-        ai_generated = is_ai_generated(path)
+        ai_generated = ai_comment(path) or False
     # keeps the extension so ffmpeg picks the muxer
     tmp = dest.with_name(f"{dest.name}.part-{os.getpid()}.{spec['ext']}")
     try:
@@ -695,8 +697,9 @@ def export(
     return {"path": dest, "size_bytes": dest.stat().st_size}
 
 
-def ai_tag_args(ai_generated: bool) -> list[str]:
-    return ["-metadata", f"comment={au.AI_TAG}"] if ai_generated else []
+def ai_tag_args(ai_generated: bool | str) -> list[str]:
+    tag = au.tag_text(ai_generated)
+    return ["-metadata", f"comment={tag}"] if tag else []
 
 
 def _comments(path: Path) -> list[str]:
@@ -716,14 +719,30 @@ def _comments(path: Path) -> list[str]:
     return [str(v) for tag in tags for k, v in tag.items() if k.lower() == "comment"]
 
 
-def is_ai_generated(path: str | Path) -> bool:
-    """Blocking. Its result sidecar says so, or the file carries ``AI_TAG``."""
+def ai_comment(path: str | Path) -> str | None:
+    """Blocking. The tag the file carries, else the one its result sidecar implies; None for sound Mimvox did not
+    make."""
     from . import results
 
-    return results.ai_generated(path) or au.AI_TAG in _comments(Path(path))
+    for comment in _comments(Path(path)):
+        if au.is_ai_tag(comment):
+            return comment
+    return au.ai_tag(results.made_under(path)) if results.ai_generated(path) else None
 
 
-def _encode_ffmpeg(src: Path, dst: Path, fmt: str, spec: dict[str, Any], quality: str, ai_generated: bool) -> None:
+def is_ai_generated(path: str | Path) -> bool:
+    return ai_comment(path) is not None
+
+
+def joined_tag(paths: Iterable[str | Path]) -> str | None:
+    """The tag for sound joined from ``paths``: a licence only when every generated part has the same one."""
+    tags = [tag for p in paths if (tag := ai_comment(p))]
+    return tags[0] if len(set(map(au.tag_licence, tags))) == 1 else au.AI_TAG if tags else None
+
+
+def _encode_ffmpeg(
+    src: Path, dst: Path, fmt: str, spec: dict[str, Any], quality: str, ai_generated: bool | str
+) -> None:
     exe = ffmpeg_path()
     assert exe
     _, _, encoders, _ = _ffmpeg_lists()
@@ -746,7 +765,7 @@ def _encode_ffmpeg(src: Path, dst: Path, fmt: str, spec: dict[str, Any], quality
         raise EngineError("bad_request", t("media.save_failed", format=fmt.upper()), msg)
 
 
-def _encode_soundfile(src: Path, dst: Path, fmt: str, ai_generated: bool) -> None:
+def _encode_soundfile(src: Path, dst: Path, fmt: str, ai_generated: bool | str) -> None:
     kinds = {"wav": "WAV", "mp3": "MP3", "flac": "FLAC", "ogg": "OGG", "aiff": "AIFF"}
     if fmt not in kinds or kinds[fmt] not in sf.available_formats():
         raise EngineError(
@@ -756,8 +775,8 @@ def _encode_soundfile(src: Path, dst: Path, fmt: str, ai_generated: bool) -> Non
     sub = {"wav": "PCM_16", "flac": "PCM_16", "aiff": "PCM_16"}.get(fmt)
     try:
         with sf.SoundFile(dst, "w", sr, data.shape[1], sub, format=kinds[fmt]) as out:
-            if ai_generated:
-                out.comment = au.AI_TAG
+            if tag := au.tag_text(ai_generated):
+                out.comment = tag
             out.write(data)
     except sf.LibsndfileError as exc:
         au.no_room(dst, data.size * 2, exc)
@@ -796,7 +815,7 @@ def save_result(
     prefix: str,
     fmt: str,
     also_free: tuple[str, ...] = (),
-    ai_generated: bool = True,
+    ai_generated: bool | str = True,
 ) -> dict[str, Any]:
     """The app plays WAV only, so another ``fmt`` also gets a playback WAV in ``<data>/tmp/play/``. ``also_free``: other
     extensions the name must be free for. If the encoder fails, the result is kept as WAV (``format`` says so)."""

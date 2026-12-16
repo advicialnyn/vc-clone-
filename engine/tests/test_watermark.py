@@ -78,12 +78,15 @@ def test_every_models_speech_is_marked(monkeypatch, tmp_path, marked, name):
     monkeypatch.setattr(render, "_load_trimmed", lambda path: (np.full(render.SR // 2, 0.1, np.float32), render.SR))
     monkeypatch.setattr(media, "time_stretch", lambda y, sr, rate: None)
     segs = [{"start": 0.5, "end": 1.0, "text": "First one."}, {"start": 1.2, "end": 2.0, "text": "Second."}]
+    clips = []
+    add = loudmark.add
+    monkeypatch.setattr(loudmark, "add", lambda *a: clips.append(len(a[0])) or add(*a))
     track, _ = asyncio.run(
         render.respeak(
             segs, 3.0, "ref.wav", 0.8, "best", None, "", "", 0.0, tmp_path, lambda *a, **k: None, backend=Backend(name)
         )
     )
-    assert len(marked) == 2
+    assert len(clips) == 2
     assert np.abs(track).max() > 0.05
     assert not list(tmp_path.glob("*_wm.wav"))
 
@@ -100,7 +103,7 @@ def test_a_marked_file_names_its_licence(tmp_path, real_mark, rate, channels, su
     after = sf.info(path)
     for field in ("samplerate", "frames", "channels", "subtype", "format"):
         assert getattr(after, field) == getattr(before, field)
-    assert comment(path) == au.AI_TAG
+    assert comment(path) == au.ai_tag(NUMBER)
     assert [p.name for p in tmp_path.iterdir()] == ["speech.wav"]
 
 
@@ -109,6 +112,22 @@ def test_without_a_licence_the_mark_says_mimvox(tmp_path, real_mark):
     sf.write(path, voice(20), loudmark.SR)
     asyncio.run(watermark.mark(path))
     assert asyncio.run(watermark.read(path)) == {"found": True, "number": 0}
+
+
+def test_a_clip_is_marked_in_memory(tmp_path):
+    licence.load(NUMBER)
+    x = voice(20, 24000)
+    y = asyncio.run(watermark.mark_clip(x, 24000))
+    assert y.shape == x.shape and not np.array_equal(x, y)
+    assert loudmark.find(au.resample(y, 24000, loudmark.SR))[0] == NUMBER
+    assert asyncio.run(watermark.mark_clip(x[:2000], 24000)).shape == (2000,)
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_a_clip_that_cannot_be_marked_is_an_error(monkeypatch):
+    monkeypatch.setattr(loudmark, "add", lambda *a: 1 / 0)
+    with pytest.raises(EngineError, match="could not be marked"):
+        asyncio.run(watermark.mark_clip(voice(1, 24000), 24000))
 
 
 def test_a_clip_too_short_to_mark_is_only_tagged(tmp_path, real_mark):
