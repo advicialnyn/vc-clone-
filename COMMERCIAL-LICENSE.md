@@ -1,9 +1,9 @@
 > **This is a draft. It is not on offer yet, nobody can buy this licence today, and it gives no rights to anyone.**
-> Places marked `[[…]]` are not decided. Nobody with legal training has read this text.
+> Places marked `[[…]]` are not decided.
 
 # Mimvox commercial licence
 
-Draft 3, 2026-12-16
+Draft 4, 2026-12-16
 
 ## In short
 
@@ -13,8 +13,8 @@ Draft 3, 2026-12-16
 - Commercial mode needs a voice model that may be used commercially. OmniVoice may not. If it is the only one you have,
   you have to install another one first, which is free. Voices designed with OmniVoice and exact Ukrainian word stress
   are left out too (section 4).
-- It costs $29 + VAT once and has no end date. It is for one person, on one computer at a time, and you can move it as
-  often as you like.
+- It costs $29 + the VAT of your country once and has no end date. It is for one person, on one computer at a time, and
+  you can move it as often as you like.
 - The speech you make in Commercial mode carries your licence number.
 - You answer for the rights to the text and for the consent of every person whose voice you clone.
 
@@ -25,7 +25,7 @@ This summary helps you find your way. The sections below are what counts.
 - **Mimvox** is the desktop app and the programs that come with it, as published at
   <https://github.com/tarpetos/mimvox>.
 - **We** and **us** are the seller: Taras Hevlich (tarpetos), a sole trader, IČO 30209382, Rostislavova 1362/24, Nusle,
-  140 00 Praha 4, Czech Republic.
+  140 00 Praha 4, Czech Republic, <mimvox@hevlich.com>.
 - **You** are the person named in the licence file or, if it has no name in it, the buyer.
 - The **licence file** is the signed file you get by email after you pay. It holds your name, your **licence number**
   (such as MVX-0427193) and the date.
@@ -48,29 +48,28 @@ This summary helps you find your way. The sections below are what counts.
 3. We claim no rights in your work. Whether the law gives you copyright in generated speech differs by country, and this
    licence cannot change that.
 4. The licence has no end date. Section 10 says when it can end.
-5. It comes on top of the free [PolyForm Noncommercial License](LICENSE.md). You keep every right that licence gives you,
-   and Personal mode works as before.
-   You may also try Mimvox in Personal mode to decide whether to buy. What you make while trying stays non-commercial.
-   `[[CHECK: does trying before a commercial purchase need a permission of its own beside the free licence?]]`
+5. It comes on top of the free [PolyForm Noncommercial License](LICENSE.md). You keep every right that licence gives
+   you, and Personal mode works as before. You may also try Mimvox in Personal mode to decide whether to buy, even if
+   you plan commercial use and the free licence would not allow that. What you make while trying stays non-commercial.
 6. It is not limited to the version you bought it with: later versions of Mimvox are included. We do not promise that
-   new versions will come, or that a model or a feature stays in them. The rights that the law gives you as a consumer when
-   something is faulty stay as they are (section 11).
+   new versions will come, or that a model or a feature stays in them. If you are a consumer, this does not take away
+   your right to have faults put right (section 11).
 
 ## 3. One person, one computer at a time
 
 1. The licence is for you alone. Someone who works with you and uses Mimvox commercially needs a licence of their own. A
    company may buy licences, one for each person who uses Mimvox, in that person's name.
-2. It is active on one computer at a time. To move it, load the licence file on the other computer, or press "Use on this
-   computer" if the file is already there. The computer it was active on before learns this the next time it asks the
-   licence server (section 8). The app then goes back to Personal mode, and `mimvox-server` does not start again in
-   Commercial mode. You can move the licence any number of times, and you do not need the old computer for it.
-   After a move, do not make paid work on the old computer, even if it still shows Commercial mode.
+2. It is active on one computer at a time. To move it, load the licence file on the other computer, or press "Use on
+   this computer" if the file is already there. The computer it was active on before learns this the next time it asks
+   the licence server (section 8). The app then goes back to Personal mode, and `mimvox-server` does not start again in
+   Commercial mode. You can move the licence any number of times, and you do not need the old computer for it. After a
+   move, do not make paid work on the old computer, even if it still shows Commercial mode.
 3. Each user account and each separate container counts as a computer of its own. A copy of a virtual machine, a
-   container volume or a settings folder is another computer too, even if the licence server cannot tell them apart. A container
-   that you make again with the same data folder stays the same computer.
+   container volume or a settings folder is another computer too, even if the licence server cannot tell them apart. A
+   container that you make again with the same data folder stays the same computer.
 4. If you want to use Mimvox commercially on two computers at once, you may buy two licences.
 5. You may keep copies of the licence file for yourself. Do not give it to others or publish it. You may not sell the
-   licence or give it away. `[[CHECK: is this ban valid, for consumers and for businesses?]]`
+   licence or give it away, unless the law gives you that right.
 6. Personal mode needs no licence, on any number of computers.
 
 ## 4. What the licence does not cover
@@ -88,18 +87,18 @@ This summary helps you find your way. The sections below are what counts.
    of it in another language came from generated speech. If Mimvox does not ask, the voice is still not covered.
 2. **The parts that Commercial mode greys out**: the OmniVoice voice model, voices designed with it, and exact Ukrainian
    word stress (HolosTTS). OmniVoice's own licence forbids commercial use. The word stress relies on a language model
-   trained on data that is licensed for non-commercial use only. Getting round the switch gives you no right to use these
-   parts commercially. So you need at least one of the other voice models: ZONOS3-Mini, dots.tts, VoxCPM2 or Chatterbox.
-   They are free to download in the app, and they are not part of what you pay for.
-3. **Mimvox itself.** You may not sell it, rent it out or pass on this licence to others, and you may not offer Mimvox as
-   a service, for example a website or an API where other people make speech with it. Making speech yourself for a client
-   is allowed.
-4. **The name and the logo of Mimvox.** You may say that you made something with Mimvox. You may not suggest that we made
-   or approved it.
+   trained on data that is licensed for non-commercial use only. Getting round the switch gives you no right to use
+   these parts commercially. So you need at least one of the other voice models: ZONOS3-Mini, dots.tts, VoxCPM2 or
+   Chatterbox. They are free to download in the app, and they are not part of what you pay for.
+3. **Mimvox itself.** You may not sell it, rent it out or pass on this licence to others, and you may not offer Mimvox
+   as a service, for example a website or an API where other people make speech with it. Making speech yourself for a
+   client is allowed.
+4. **The name and the logo of Mimvox.** You may say that you made something with Mimvox. You may not suggest that we
+   made or approved it.
 5. **The source code**, beyond section 2. Changing and sharing it stays under the
    [PolyForm Noncommercial License](LICENSE.md). You may not make paid work with a changed version of Mimvox.
 6. **A voice itself.** You may sell recordings, but you may not sell or hand over a voice file that others can speak
-   with, such as an exported or a trained voice. `[[CHECK: is this the right rule, and is it clear enough?]]`
+   with, such as an exported or a trained voice.
 
 ## 5. Third-party models
 
@@ -116,18 +115,23 @@ This summary helps you find your way. The sections below are what counts.
 
 ## 6. What you answer for
 
-1. **The text.** You need the right to have it read aloud and sold: your own text, one in the public domain, or one whose
-   owner allowed it.
+1. **The text.** You need the right to have it read aloud and sold: your own text, one in the public domain, or one
+   whose owner allowed it.
 2. **The voice.** Clone only your own voice, or the voice of a person who explicitly allowed it. Their permission has to
-   cover commercial use. Get it in writing and keep it.
+   cover commercial use. Get it in writing and keep it. If they withdraw it, stop making new recordings with their
+   voice. What happens to work you already sold is a matter between you and that person.
 3. **Everything else you put in**, such as videos, music and recordings.
 4. **The law and the platform rules** where you sell and publish. This includes rules that make you say that speech was
    made by AI.
-5. The [disclaimer and terms of use](DISCLAIMER.md) apply to commercial use as well. Where they and this licence differ,
-   this licence counts.
-   `[[CHECK: may this licence come before the disclaimer and the free licence?]]`
-   Please note three of their rules: you must be an adult, you may not use Mimvox to influence elections, and you must
-   stop using a voice when the person it belongs to withdraws their permission.
+5. **What is forbidden.** You must be an adult. You may not use Mimvox
+   - to pretend to be a real person, or to make anyone believe that speech came from a person who did not say it;
+   - for fraud, or to get around a check that recognises people by their voice;
+   - to harass, threaten, defame or exploit anyone, or to make content that sexualises a person or involves a minor;
+   - to spread false information, to influence elections, or for anything that is illegal where you or the listener
+     live;
+   - in high-risk settings that the licence of a model forbids, such as medical diagnosis or critical infrastructure.
+6. The [disclaimer and terms of use](DISCLAIMER.md) explain more. For what you do in Commercial mode, this licence
+   counts where it differs from the disclaimer or from the free licence.
 
 ## 7. The licence number in your files
 
@@ -141,11 +145,11 @@ This summary helps you find your way. The sections below are what counts.
 3. **What the mark is for.** It is evidence that a recording was made under your licence, for example when someone else
    uploads it as theirs.
 4. **What it is not.** It is not a lock and it stops nobody from copying. It is not a registration of copyright. Its
-   pattern is in the public source code of Mimvox, so someone with the skill can remove it or add another number. Several
-   marks laid over each other can also give a number that is none of theirs. We do not promise that it can be read from
-   every copy. Short pieces and strong changes to the sound can make it unreadable.
-5. You may cut, mix, convert and edit your work as you like, even if that weakens the mark. Do not remove the mark or the
-   number on purpose, do not put someone else's number into a file, and do not help others do so.
+   pattern is in the public source code of Mimvox, so someone with the skill can remove it or add another number.
+   Several marks laid over each other can also give a number that is none of theirs. We do not promise that it can be
+   read from every copy. Short pieces and strong changes to the sound can make it unreadable.
+5. You may cut, mix, convert and edit your work as you like, even if that weakens the mark. Do not remove the mark or
+   the number on purpose, do not put someone else's number into a file, and do not help others do so.
 6. "Check a file" in the app's Settings looks for the mark in an audio or video file, in both modes and without the
    internet. Only the mark in the sound counts there: anybody can write or change a tag, so a tag proves nothing. If no
    mark is found, that does not mean that Mimvox was not used. What we measured is in the
@@ -162,51 +166,50 @@ This summary helps you find your way. The sections below are what counts.
    your internet address. "Is it valid?" in "Check a file" opens our website in your browser, with the licence number in
    the address.
 3. The first time on a computer needs the internet. After that Commercial mode also works without it: a server that does
-   not answer does not turn it off, but a signed answer that the licence was moved or has ended does. If the licence file
-   or the server's confirmation is lost or damaged on your computer, Commercial mode stays off there until the server
-   confirms the licence again.
-4. We keep your name, email address, order number, licence number, the id of the active computer and the dates that belong
-   to them. If the licence ends or is restored, we also keep the date and the reason. We keep the numbers of refunded
-   orders.
-   `[[CHECK: privacy notice: legal basis, how long, who handles the data for us (mail, hosting, backups), your rights]]`
+   not answer does not turn it off, but a signed answer that the licence was moved or has ended does. If the licence
+   file or the server's confirmation is lost or damaged on your computer, Commercial mode stays off there until the
+   server confirms the licence again.
+4. We keep your name, email address, order number, licence number, the id of the active computer and the dates that
+   belong to them. If the licence ends or is restored, we also keep the date and the reason. We keep the numbers of
+   refunded orders. Why we keep them, for how long, who handles them for us and what you can ask for is at
+   <https://hevlich.com/privacy>.
 5. If we ever shut the licence server down, we will first publish a last version of Mimvox in which your licence works
    without it.
 
 ## 9. Price, payment and refunds
 
-1. The price is $29 + VAT, paid once. The payment page adds the VAT or sales tax of your country, if there is one, and
-   shows the whole price before you pay.
-   `[[CHECK: may the price be shown to consumers without the VAT, or must the page show the whole price?]]`
+1. The price is $29 + the VAT or sales tax of your country, for example $35.09 in Czechia. You pay it once, and you see
+   the full price before you pay.
 2. Stripe handles the payment. The order is sold through Link, a service of Stripe, so Link appears on your receipt and
    answers questions about the payment. We stay the seller and stay responsible for refunds.
-   `[[CHECK: wait for Stripe's written answer; is the seller named correctly?]]`
-3. The licence file comes by email after the payment. If it does not arrive or you lose it, write to
-   <mimvox@hevlich.com>.
-4. You can have all your money back, with the tax, within 14 days of the payment and without giving a reason. Write to
-   <mimvox@hevlich.com>. The money goes back the way you paid, within 14 days of your message. In some cases Stripe can
-   also pay you back by itself, up to 60 days after the payment.
-5. If you buy as a consumer, the law may give you the right to withdraw from the purchase and other rights. Nothing here
-   takes them away.
-   `[[CHECK: how the 14-day right to withdraw works for this purchase, and what the payment page must say and ask]]`
+   `[[CHECK: wait for Stripe's written answer]]`
+3. The licence file and these terms come by email after the payment. If the email does not arrive or you lose the
+   file, write to <mimvox@hevlich.com>.
+4. **14 days to change your mind.** You can withdraw from the purchase within 14 days of it, without giving a reason,
+   and get everything you paid back, with the tax. Any clear message is enough: use "Withdraw from contract" at
+   `[[WITHDRAWAL_LINK]]`, the form at the end of this text, or write to <mimvox@hevlich.com>. It is in time if you send
+   it before the 14 days are over. The money goes back the way you paid, within 14 days of your message. In some cases
+   Stripe can also pay you back by itself, up to 60 days after the payment.
+5. If you buy as a consumer, the law may give you more rights. Nothing here takes them away.
 
 ## 10. When the licence ends
 
 1. It ends when everything you paid, with the tax, is paid back to you, because of a refund or because your bank took
    the payment back. A partial refund does not end it.
 2. Otherwise it lasts for ever, with one exception. We may end it if you seriously break these terms and we can show it.
-   Examples: you cloned someone's voice without their permission, used Mimvox for fraud, gave the licence file to others,
-   removed the mark on purpose, or sold access to Mimvox.
-3. Before we do that, we write to the email address you bought with, say what is wrong, and give you 32 days to answer and
-   to put it right. If you put it right in that time, the licence goes on.
-   `[[CHECK: may we end a licence on our own finding, and may we act sooner when someone is being harmed?]]`
-4. When the licence has ended, the app goes back to Personal mode the next time it asks the server, as soon as no work is
-   running. `mimvox-server` does not start again until you choose Personal mode. You can go on using Mimvox for
-   non-commercial purposes under the free licence.
-   From the day the licence ends you may not make new paid work, even if the app or the server still runs in Commercial
-   mode.
-5. After a refund, or when your bank took the payment back, you may no longer use commercially what you made under the
-   licence. If we end the licence because you broke these terms, that applies only to the work that broke them.
-   `[[CHECK: does this hold if the refund is the buyer's legal right and a client already has the work?]]`
+   Examples: you cloned someone's voice without their permission, used Mimvox for fraud, gave the licence file to
+   others, removed the mark on purpose, or sold access to Mimvox.
+3. Before we do that, we write to the email address you bought with, say what is wrong, and give you 32 days to answer
+   and to put it right. If you put it right in that time, the licence goes on. If you think we are wrong, you can tell
+   us why, and you can go to court.
+4. When the licence has ended, the app goes back to Personal mode the next time it asks the server, as soon as no work
+   is running. `mimvox-server` does not start again until you choose Personal mode. You can go on using Mimvox for
+   non-commercial purposes under the free licence. From the day the licence ends you may not make new paid work, even if
+   the app or the server still runs in Commercial mode.
+5. **Work you made before.** After a refund, or when your bank took the payment back, work that you had already
+   published, sold or handed to a client may stay in use, but you may not use anything else from that time commercially.
+   If we end the licence because you broke these terms, you may not go on using the work that broke them commercially;
+   the rest may stay in use.
 
 ## 11. No warranty
 
@@ -214,22 +217,24 @@ This summary helps you find your way. The sections below are what counts.
 2. Generated speech can contain mistakes: wrong or missing words, odd stress, noise. Quality differs between languages,
    voices and models. Listen to your work before you sell it. You can try every voice model that Commercial mode allows
    in Personal mode before you buy.
-3. If you buy as a consumer, the law gives you rights when digital products are faulty. They stay as they are.
+3. If you buy as a consumer, the law gives you rights when digital products are faulty, whatever this section says. You
+   can report a fault that shows within two years of the purchase. We have to put it right, or you can ask for a lower
+   price or your money back. Write to <mimvox@hevlich.com>.
 
 ## 12. Liability
 
-1. As far as the law allows, we are not liable for lost profit, lost data, or claims by others about your work, and what
-   we owe you in total is limited to the price you paid.
-2. This does not limit liability for harm caused on purpose or by gross negligence, for harm to a person's life, health or
-   other personal rights, or any other liability that the law does not let us limit.
-   `[[CHECK: are these limits valid under Czech law, for consumers and for businesses?]]`
+1. **If you buy as a consumer**, we are liable as the law says. The limits below do not apply to you.
+2. **If you buy for your business**, we are not liable for lost profit, lost data, or claims by others about your work,
+   and what we owe you in total is limited to the price you paid, as far as the law allows. This does not limit
+   liability for harm caused on purpose or by gross negligence, for harm to a person's life, health or other personal
+   rights, or any other liability that the law does not let us limit.
 
 ## 13. Law and disputes
 
-1. Czech law applies. If you are a consumer, you also keep the protection of the mandatory rules of the country where you
-   live, and you can go to court where the law lets you.
-   `[[CHECK: choice of law, courts, and the body for out-of-court consumer disputes that must be named]]`
-2. If something is wrong, please write to us first: <mimvox@hevlich.com>.
+1. Czech law applies. If you are a consumer, you also keep the protection of the mandatory rules of the country where
+   you live, and you can go to court where the law lets you.
+2. If something is wrong, please write to us first: <mimvox@hevlich.com>. If we cannot agree and you are a consumer, you
+   can turn to the Czech Trade Inspection Authority, <https://coi.cz>, for an out-of-court settlement.
 
 ## 14. Changes to these terms
 
@@ -237,4 +242,26 @@ This summary helps you find your way. The sections below are what counts.
    anything away from you. You may choose a newer text if you like it better.
 2. Earlier texts stay readable in the history of this file.
 3. If a part of these terms is not valid, the rest still applies.
-4. The English text is the one that counts. `[[CHECK: is English enough for buyers in every country we sell to?]]`
+4. The English text is the one that counts.
+5. The general terms at <https://hevlich.com/terms> fill the gaps. Where they and this licence differ, this licence
+   counts for Mimvox.
+
+## Form for withdrawing from the purchase
+
+Fill it in and send it only if you want to withdraw.
+
+> To Taras Hevlich, Rostislavova 1362/24, Nusle, 140 00 Praha 4, Czech Republic, mimvox@hevlich.com:
+>
+> I hereby give notice that I withdraw from my contract for this digital content: Mimvox commercial licence
+>
+> Ordered on: …
+>
+> Licence number or order number, if you have it: …
+>
+> Name of the consumer: …
+>
+> Address of the consumer: …
+>
+> Signature of the consumer (only if this form is sent on paper): …
+>
+> Date: …
