@@ -5,9 +5,12 @@ Can the licence number still be read from the sound after somebody copies, conve
 
 In short:
 
-- From one minute of speech the number was read in all 40 clips after MP3, AAC, Opus at 64 kbit/s, quiet music and
-  YouTube, and in 39 of 40 after Opus at 48 kbit/s. It is less sure with 20 seconds and mostly fails with 10.
-- No wrong number was named in any test, and speech without a mark gave none.
+- From one minute of speech the number was read in all 40 clips from YouTube, in 39 or 40 of 40 after MP3, AAC, Opus at
+  64 kbit/s and quiet music, and in 36 of 40 after Opus at 48 kbit/s. With 20 seconds from YouTube it was read in 26 of
+  40, and with 10 seconds in 11.
+- Speech without a mark gave no number. No wrong number came from ordinary copies and cuts. Wrong numbers did come from
+  files made on purpose: three or more marks laid over each other, or licences cut together exactly in step with the
+  mark.
 - The mark is evidence. It is not a lock and not proof of copyright, and somebody with the skill can remove it.
 
 ## What the mark is
@@ -25,29 +28,34 @@ It does not stop the copying, and it does not find copies for you. You need a co
 
 ## When a number counts as read
 
-The reader always has a likeliest number, also for sound without a mark. The app names it only above two limits:
+The reader always has a likeliest number, also for sound without a mark. The app names it only when it is over three
+limits:
 
-| Limit | What it says | At least | Highest without a mark | Highest of a wrong number in marked speech |
-| --- | --- | ---: | ---: | ---: |
-| Height | how far the number is above the average number | 6.0 | 4.88 | 8 or more |
-| Lead | how far it is above the next number | 1.8 (2.0 in the search for another speed) | 1.13 | 1.22 |
+| Limit | What it asks | At least | Highest without a mark | Highest of a wrong number |
+| --- | --- | ---: | ---: | --- |
+| Height | Is there a mark? How far the number is above the average number | 6.0 | 4.88 | Over the limit |
+| Lead | Is it this number? How far it is above the next number | 1.8 | 1.13 | 1.22 with one licence in the sound, 10.97 with several |
+| Unity | Do all parts of the sound say the same number? | 3.0 | - | 1.92 with ordinary cuts, 4.09 in files made to deceive it |
 
-Both are in standard deviations of chance. In marked speech only the lead protects against a wrong number.
+All three are in standard deviations of chance. Height and lead keep out sound without a mark. Unity is for sound with
+several licences: a number that is near all of them can win there, although nobody used it.
 
-**Named** in the tables means over both limits. **Likeliest** means that the right number came first, whether or not
-it was over the limits. The app does not show a number that is only the likeliest, so **Named** is the result.
+**Named** in the tables means the right number, over all three limits. **Likeliest** means that the right number came
+first, whether or not it was over the limits. The app does not show a number that is only the likeliest, so **Named** is
+the result.
 
-The limits are used in two ways, and each table says which:
+The limits are used in two ways, and the tables say which:
 
 - **One window:** the whole clip is judged once. This is what `bench.py run` and `bench.py youtube-read` do.
-- **Whole reader:** as in the app, which judges windows of 17, 29 and 58 seconds and of 10 minutes, and names every
-  number that is over the limits in one of them. The tables with this rule leave out the app's search for another speed,
-  which only runs when nothing was found.
+- **Whole reader:** as in the app, which judges windows of 17, 29 and 58 seconds and names every number that is over the
+  limits in one of them. It can name more clips, because a part of a clip can be clearer than all of it. When it finds
+  nothing, it searches other speeds, where the lead must be 2.0. Only the rows with a change of speed and the speech
+  made by Mimvox include that search.
 
 ## What was tested
 
 - **Speech:** the 40 readers of LibriSpeech's `dev-clean` set, English audiobook recordings at 16 kHz. They are people,
-  not voices made by Mimvox.
+  not voices made by Mimvox, which have [a small test of their own](#speech-made-by-mimvox).
 - **Clips:** the first 60 seconds of every reader, each with another random number, marked sentence by sentence as the
   app does it, at 44.1 kHz and at the strength that the app uses.
 - **Programs:** ffmpeg 7.1.1 with its own AAC encoder, LAME 3.100 for MP3 and libopus 1.5.2, on a Mac with Apple
@@ -55,43 +63,46 @@ The limits are used in two ways, and each table says which:
 
 ## Copies and conversions
 
-40 clips of 60 seconds for each row. Rule: one window.
+40 clips of 60 seconds for each row. The last two columns are the lowest values of a right number in one window, named
+or not; under 1.8 for the lead or 3.0 for the unity it is not named.
 
-| Change | Named | Likeliest | Lowest lead of a right number |
-| --- | ---: | ---: | ---: |
-| None | 40 | 40 | 3.16 |
-| MP3, 128 kbit/s | 40 | 40 | 3.57 |
-| MP3, 64 kbit/s | 40 | 40 | 2.37 |
-| AAC, 128 kbit/s | 40 | 40 | 3.28 |
-| AAC, 96 kbit/s | 40 | 40 | 2.82 |
-| Opus, 64 kbit/s | 40 | 40 | 3.30 |
-| Opus, 48 kbit/s | 39 | 40 | 0.97 |
-| AAC 128, then Opus 64 | 40 | 40 | 2.83 |
-| Music 15 dB below the voice, then AAC 128 | 40 | 40 | 2.20 |
-| Slower, 0.95 times, same pitch | 40 | 40 | 2.11 |
-| Faster, 1.053 times, same pitch | 39 | 39 | 2.21 |
-| Faster, 1.04 times, higher pitch | 40 | 40 | 3.27 |
-| Cut to 10 seconds | 14 | 35 | 0.22 |
+| Change | Named, one window | Named, whole reader | Likeliest | Lowest lead | Lowest unity |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| None | 40 | 40 | 40 | 3.16 | 3.15 |
+| MP3, 128 kbit/s | 40 | 40 | 40 | 3.57 | 3.01 |
+| MP3, 64 kbit/s | 39 | 40 | 40 | 2.37 | 2.74 |
+| AAC, 128 kbit/s | 39 | 40 | 40 | 3.28 | 2.76 |
+| AAC, 96 kbit/s | 40 | 40 | 40 | 2.82 | 3.43 |
+| Opus, 64 kbit/s | 40 | 40 | 40 | 3.30 | 3.12 |
+| Opus, 48 kbit/s | 36 | 39 | 40 | 0.97 | 1.90 |
+| AAC 128, then Opus 64 | 39 | 40 | 40 | 2.83 | 2.76 |
+| Music 15 dB below the voice, then AAC 128 | 39 | 40 | 40 | 2.20 | 2.85 |
+| Slower, 0.95 times, same pitch | 38 | 38 | 40 | 2.99 | 2.57 |
+| Faster, 1.053 times, same pitch | 36 | 37 | 39 | 3.16 | 2.41 |
+| Faster, 1.04 times, higher pitch | 40 | 40 | 40 | 3.27 | 3.46 |
+| Cut to 10 seconds | 11 | 11 | 35 | 0.22 | -0.10 |
 
 No wrong number was named. The music is made by the test itself: chords with a beat.
 
 ## How much speech it needs
 
-The first seconds of each of the 40 readers, named by each rule:
+The first seconds of each of the 40 readers. Each cell: named of 40 by one window / by the whole reader.
 
-| Change | Seconds | Named, one window | Named, whole reader |
-| --- | ---: | ---: | ---: |
-| AAC, 128 kbit/s | 20 | 37 | 37 |
-| AAC, 128 kbit/s | 30 | 40 | 40 |
-| Opus, 48 kbit/s | 30 | 38 | 40 |
-| Opus, 48 kbit/s | 60 | 39 | 40 |
-| Opus, 48 kbit/s | 90 | 40 | 40 |
-| Opus, 48 kbit/s | 120 | 40 | 40 |
+| Seconds | No change | AAC, 128 kbit/s | MP3, 64 kbit/s | Opus, 48 kbit/s |
+| ---: | ---: | ---: | ---: | ---: |
+| 20 | 37 / 37 | 36 / 36 | 36 / 36 | 29 / 29 |
+| 30 | 39 / 40 | 39 / 40 | 38 / 40 | 34 / 38 |
+| 45 | 40 / 40 | 38 / 40 | 38 / 40 | 35 / 38 |
+| 60 | 40 / 40 | 39 / 40 | 39 / 40 | 36 / 39 |
+| 90 | 40 / 40 | 40 / 40 | 40 / 40 | 38 / 39 |
+| 120 | 40 / 40 | 40 / 40 | 40 / 40 | 39 / 40 |
+| 180 | 40 / 40 | 40 / 40 | 40 / 40 | 40 / 40 |
 
-The whole reader can name more, because a shorter window inside the clip can be clearer than all of it.
+No wrong number was named.
 
-**Use at least 60 seconds of speech, and 90 seconds when the copy is strongly compressed.** Pauses do not count as
-speech. All 40 of 40 is not a promise: with 40 clips, a miss in up to about 7 of 100 cases could stay unseen.
+**Use at least 90 seconds of speech, and 180 seconds when the copy is strongly compressed.** These are the shortest
+lengths in the table at which both rules named all 40. Pauses do not count as speech. 40 of 40 is not a promise: with 40
+clips, a miss in up to about 7 of 100 cases could stay unseen.
 
 ## YouTube
 
@@ -101,15 +112,15 @@ downloaded it from YouTube Studio. That copy was encoded by YouTube: AAC-LC, 128
 | Part of every clip | Clips | Likeliest | Named, one window | Named, whole reader |
 | --- | ---: | ---: | ---: | ---: |
 | All 60 seconds | 40 | 40 | 40 | 40 |
-| First 30 seconds | 40 | 40 | 39 | 40 |
-| First 20 seconds | 40 | 39 | 35 | 35 |
-| Every 20 seconds (three parts of each clip) | 120 | 119 | 99 | 99 |
+| First 45 seconds | 40 | 40 | 39 | 39 |
+| First 30 seconds | 40 | 40 | 33 | 34 |
+| First 20 seconds | 40 | 39 | 26 | 26 |
+| Every 20 seconds (three parts of each clip) | 120 | 119 | 80 | 80 |
+| The same 120 parts before the upload | 120 | 118 | 83 | 83 |
 
-The lowest lead with 60 seconds was 3.99. Read as one file of 41 minutes, the app's reader found all 40 marks and no
-other number, with each start and end right to about 12 seconds.
-
-Before the upload 37 of 40 were named from the first 20 seconds, so most of the misses come from the short piece and
-not from YouTube.
+Read as one file of 41 minutes, the app's reader found all 40 marks and no other number, with each start and end right
+to 12 seconds. The last two rows are close, so most of the misses with 20 seconds come from the short piece and not from
+YouTube.
 
 This is one upload and one of YouTube's copies, the one that the owner gets. Not tested: a copy that a stranger
 downloads, YouTube's Opus sound, and a video that was downloaded and uploaded again.
@@ -120,40 +131,85 @@ One marked part inside 10 minutes of other speech, 60 files for each cell, witho
 
 | Length of the marked part | Named, the rest has no mark | Named, the rest has another licence |
 | ---: | ---: | ---: |
-| 15 s | 40 of 60 | 42 of 60 |
-| 20 s | 52 of 60 | 51 of 60 |
-| 25 s | 52 of 60 | 51 of 60 |
-| 30 s | 57 of 60 | 57 of 60 |
-| 40 s | 60 of 60 | 60 of 60 |
+| 15 s | 36 of 60 | 37 of 60 |
+| 20 s | 42 of 60 | 43 of 60 |
+| 25 s | 46 of 60 | 47 of 60 |
+| 30 s | 53 of 60 | 53 of 60 |
+| 40 s | 56 of 60 | 56 of 60 |
 
 No wrong number was named in these 600 files.
 
-## Two licences in one file
+## Several licences in one file
 
 Files of two minutes in which the licence changes after every 1 to 3 sentences, and files with one mark that is weaker
 than the app makes it. Rule: whole reader.
 
 | File | Files | Files with at least one right number | Licences found | Wrong numbers |
 | --- | ---: | ---: | ---: | ---: |
-| Two licences in turn | 400 | 400 | 758 of 800 | 0 |
-| Three licences in turn | 400 | 391 | 838 of 1,200 | 0 |
-| One licence at 20 to 60 % of the app's strength | 400 | 149 | 149 of 400 | 0 |
+| Two licences in turn | 400 | 385 | 654 of 800 | 0 |
+| Three licences in turn | 400 | 338 | 623 of 1,200 | 0 |
+| One licence at 20 to 60 % of the app's strength | 400 | 71 | 71 of 400 | 0 |
 
-So a file with one named licence can contain speech of another one that was not heard: that happened in 42 of the 400
-files with two licences.
+So a file can contain speech of a licence that was not heard. In 116 of the 400 files with two licences only one of them
+was named.
+
+### Files made to give a wrong number
+
+A wrong number is worse than a missed one, so this was tested apart. A **bad set** is a set of licences whose numbers
+all lie close to one other number that nobody used. Licence numbers are given out at random, and by our count only
+about 3 or 4 of a million sets of three are that bad. Rule: whole reader.
+
+| File | Files | Files with a wrong number |
+| --- | ---: | ---: |
+| 2 to 6 licences, 10 and 20 minutes, most of them bad sets, plain or after AAC or Opus | 720 | 0 |
+| Other bad sets of 3 to 6 licences, 10 minutes, changing every 1 to 8 seconds, with conversions and speed changes | 336 | 0 |
+| The same, but every cut lies exactly on a multiple of the mark's 1.92 seconds | 112 | 8 |
+| Random licences, every cut on a multiple of 1.92 seconds, 2 minutes | 240 | 0 |
+| 2 random licences laid over the same 60 seconds | 50 | 0 |
+| 3 to 5 random licences laid over the same 60 seconds | 150 | 14 |
+| A bad set of 3 licences laid over the same 60 seconds | 10 | 10 |
+
+Ordinary cutting did not give a wrong number. Somebody who marks the same sound several times can get one, and the app
+then names a licence that has nothing to do with the file. Mimvox itself marks every piece of speech once. With a second
+mark laid over the first, 47 of 50 files gave no number at all.
+
+These files use the speech of the same 40 readers again and again, so they are not that many independent cases.
+
+## Speech made by Mimvox
+
+Mimvox's engine cloned four voices with OmniVoice from readers of LibriSpeech. They read texts from public domain books,
+three in English and one in Ukrainian, 62 to 87 seconds each. This was in Personal mode, so the mark says "Mimvox, no
+licence" instead of a number. Rule: whole reader, through the app's own file check.
+
+| File | Mark read | A licence number named |
+| --- | ---: | ---: |
+| WAV as the app saved it | 4 of 4 | 0 |
+| AAC, 128 kbit/s | 4 of 4 | 0 |
+| MP3, 64 kbit/s | 4 of 4 | 0 |
+| Opus, 48 kbit/s | 4 of 4 | 0 |
+| Music 15 dB below the voice, then AAC 128 | 4 of 4 | 0 |
+| First 20 seconds | 4 of 4 | 0 |
+| Cut to 10 seconds | 2 of 4 | 0 |
+
+Four voices are very few. They show that the mark can be read in generated speech, not how often it fails. **Speech made
+under a licence was not tested.** It gets its number from the same code, but it is made with other voice models, because
+OmniVoice is not for commercial use.
 
 ## Speech and music without a mark
 
-| Sound | Windows judged | Highest height | Highest lead | Numbers named |
+| Sound | Different minutes of sound | Highest height | Highest lead | Numbers named |
 | --- | ---: | ---: | ---: | ---: |
-| 5 hours of speech | 9,260 | 4.75 | 1.07 | 0 |
-| The same 5 hours after AAC 128 | 9,260 | 4.81 | 1.00 | 0 |
-| 60 minutes of it, each searched at 80 other speeds | 4,800 | 4.41 | 1.12 | 0 |
-| 5.4 hours of speech, read at 10 other speeds | 93,383 | 4.88 | 1.13 | 0 |
-| 500 music loops, each repeated for 5 minutes, as they are and with the beat fitted to the mark | 1,000 | 4.60 | 0.83 | 0 |
-| 150 such loops for 60 seconds at 80 other speeds | 12,000 | 4.66 | 1.04 | 0 |
+| Speech | 300 | 4.75 | 1.07 | 0 |
+| The same speech after AAC 128 | the same 300 | 4.81 | 1.00 | 0 |
+| A part of it, searched at 80 other speeds | 60 | 4.41 | 1.12 | 0 |
+| The same speech and 23 minutes more, read at 10 other speeds | 323 | 4.88 | 1.13 | 0 |
+| 500 music loops, each repeated for 5 minutes, as they are and with the beat fitted to the mark | 500 loops | 4.60 | 0.83 | 0 |
+| 150 such loops, 60 seconds each, at 80 other speeds | 150 loops | 4.66 | 1.04 | 0 |
 
-Rule: the same two limits for every window. The first two rows and the music loops also went through the whole reader.
+The reader judges many windows that overlap: 9,210 in each of the first two rows. Without overlap there are 1,042 of 17
+seconds, 625 of 29 seconds and 312 of 58 seconds, so the minutes are the fair measure. The last three rows were
+measured before the limit for unity was added. That limit can only take numbers away.
+
 Music needs its own test because a beat of 125 a minute repeats together with the mark. The reader allows for that.
 
 ## Can you hear it?
@@ -167,7 +223,9 @@ of headphones and English speech.
 ## What removes or breaks the mark
 
 - **Somebody who wants to remove it.** The pattern is in the public source code. A person with the skill can remove the
-  mark, or add another number, also to sound that Mimvox did not make. The test covers ordinary copying, not attacks.
+  mark, or add another number, also to sound that Mimvox did not make. Apart from the files made to give a wrong number,
+  the test covers ordinary copying and not attacks.
+- **A second mark.** Laid over the first one, it hides both in most cases. See "Files made to give a wrong number".
 - **Little speech.** See the tables above. The shortest window in the app is 17 seconds; a shorter file is judged whole.
 - **Speed changes.** The app tries 0.9 to 1.1 times the speed, and only when it found nothing at the normal speed, on
   one minute at the start, the middle and the end. It misses larger changes, a speed that keeps changing, and a
@@ -201,25 +259,28 @@ uv run tools/mark/bench.py youtube-read WORK FILE
 uv run tools/mark/bench.py listen WORK
 ```
 
-- `run` makes the table of copies and conversions. It took 54 minutes. Its `right` is **Likeliest** here.
-- `unmarked` makes the first three rows of the table without a mark. It took 13 minutes on 15 cores.
+- `run` makes the table of copies and conversions, by one window. Its `right` is **Likeliest** here. It took about an
+  hour.
+- `unmarked` makes the first three rows of the table without a mark. It took about 13 minutes on 15 cores.
 - `youtube` writes `WORK/youtube.mp4`. Upload it, download it again, and give that file to `youtube-read`, which judges
   60 and 20 seconds of every clip.
 - `listen` writes `WORK/listen/index.html`, the blind test.
 
-The clips and numbers are the same in every run. The other tables come from short scripts around the same code
-([`loudmark.py`](../engine/src/mimvox_engine/loudmark.py)) that are not in the repository: the lengths, 30 seconds from
-YouTube, parts of a long file, several licences, weak marks, the 10 other speeds and the music loops.
+The clips and numbers are the same in every run. The other results come from short scripts around the same code
+([`loudmark.py`](../engine/src/mimvox_engine/loudmark.py)) that are not in the repository: everything by the whole
+reader, the lengths, the other parts from YouTube, parts of a long file, several licences, weak marks, the 10 other
+speeds and the music loops.
 
 ## What the numbers do not say
 
 - **"No mark found" does not mean that Mimvox was not used.** The piece can be too short, or the mark damaged or
   removed.
 - **A number is evidence, not proof.** It says that the sound carries this licence number. It does not say who owns the
-  rights to the text, the voice or the recording, and it can be added by somebody else. Keep your project files and the
-  dates of your originals too.
-- **Only English, only read speech, only people's recordings.** Other languages, lively or shouted speech, singing and
-  the voices that Mimvox makes were not measured.
+  rights to the text, the voice or the recording. Somebody else can have added it, and it can also come from several
+  marks laid over each other. Keep your project files and the dates of your originals too.
+- **One number does not cover the whole file.** Other parts can be from another licence, or not from Mimvox.
+- **Almost only English, read aloud by people.** Speech made under a licence was not measured, and generated speech only
+  with 4 voices. Other languages, apart from one Ukrainian text, lively or shouted speech and singing were not measured.
 - **The limits were chosen with the same set of recordings** that the tables use. Other speech can behave differently.
 - **40 clips are a small sample,** and the blind test had one listener.
 
