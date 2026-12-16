@@ -21,7 +21,7 @@ use tokio::sync::broadcast::error::RecvError;
 use tokio::sync::{OwnedMutexGuard, oneshot};
 
 use crate::files::content_type;
-use crate::hub::{EngineEvent, Hub};
+use crate::hub::{EngineEvent, Hold, Hub};
 use crate::{ApiError, AppState};
 
 pub const MAX_INPUT_CHARS: usize = 4096;
@@ -174,6 +174,7 @@ pub async fn speech(
     if req.input.chars().count() > MAX_INPUT_CHARS {
         return Err(ApiError::bad_request(format!("input is limited to {MAX_INPUT_CHARS} characters")).into());
     }
+    let hold = st.hub.hold();
     let wanted = match &req.voice {
         Value::String(s) => s.clone(),
         Value::Object(o) => o.get("id").and_then(Value::as_str).unwrap_or_default().to_string(),
@@ -232,7 +233,7 @@ pub async fn speech(
     // One generation at a time in the engine: queue here instead of answering busy.
     let turn = st.speech.clone().lock_owned().await;
     let (tx, rx) = oneshot::channel();
-    tokio::spawn(run_job(st.hub.clone(), params, format, adts, turn, tx));
+    tokio::spawn(run_job(st.hub.clone(), params, format, adts, (hold, turn), tx));
     let (audio, saved) = rx.await.map_err(|_| ApiError::internal("the speech task ended early"))??;
 
     if response_format == "pcm" && saved == "wav" {
@@ -295,6 +296,7 @@ pub async fn transcriptions(
     multipart: Result<Multipart, MultipartRejection>,
 ) -> Result<Response, OpenAiError> {
     let mut multipart = multipart.map_err(|e| ApiError::bad_request(e.body_text()))?;
+    let hold = st.hub.hold();
     let (mut file, mut language, mut format) = (None, None, "json".to_string());
     let read: Result<(), ApiError> = async {
         let bad = |e: MultipartError| ApiError::bad_request(e.body_text());
@@ -344,7 +346,7 @@ pub async fn transcriptions(
     let turn = st.speech.clone().lock_owned().await;
     let (tx, rx) = oneshot::channel();
     tokio::spawn(async move {
-        let _turn = turn;
+        let _until_done = (hold, turn);
         let mut tx = tx;
         let mut events = st.hub.subscribe();
         let outcome = match st.hub.call("redub.transcribe", params).await {
@@ -424,7 +426,7 @@ async fn run_job(
     params: Value,
     format: &str,
     adts: Option<FullPath>,
-    _turn: OwnedMutexGuard<()>,
+    _until_done: (Hold, OwnedMutexGuard<()>),
     mut tx: oneshot::Sender<JobResult>,
 ) {
     let mut events = hub.subscribe();

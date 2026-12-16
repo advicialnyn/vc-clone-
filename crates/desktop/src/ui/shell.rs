@@ -369,6 +369,16 @@ pub(super) struct Asked {
     pub waits: Option<&'static str>,
 }
 
+/// Asks as if an engine were there; the toasts of the asking are dropped.
+#[cfg(test)]
+pub(super) fn recorded(s: &mut AppState, ask: impl FnOnce(&mut AppState)) {
+    let asked = s.shell.asked.replace(Vec::new());
+    ask(s);
+    s.shell.asked = asked;
+    s.shell.voices_req = None;
+    s.shell.toasts.clear();
+}
+
 #[cfg(test)]
 pub(super) fn all_asked() -> impl Iterator<Item = &'static Asked> {
     [

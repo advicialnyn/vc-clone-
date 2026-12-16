@@ -2429,6 +2429,20 @@ mod tests {
     }
 
     #[test]
+    fn nothing_waits_for_a_change_that_was_answered() {
+        for what in ["a book forgotten", "a paused book cancelled", "a book's settings", "a voice's language"] {
+            for result in [Ok(serde_json::json!({})), Err(crate::engine::protocol::EngineError::new("internal", "no"))]
+            {
+                let mut s = running();
+                (shell::all_asked().find(|a| a.what == what).expect(what).ask)(&mut s);
+                assert!(waits(&s).is_some(), "{what}");
+                shell::engine_says(&mut s, &EngineMsg::Response { id: 1, result });
+                assert_eq!(waits(&s), None, "{what}");
+            }
+        }
+    }
+
+    #[test]
     fn nothing_waits_for_an_engine_that_is_gone() {
         let ends: [(&str, fn(&mut AppState), bool); 3] = [
             ("a restart", shell::restart_engine, false),

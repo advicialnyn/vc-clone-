@@ -3,7 +3,7 @@
 
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use mimvox_api::host::{Host, HostError, HostStatus, Listen};
@@ -69,6 +69,9 @@ struct Hosted {
     ui: Ui,
     host: Host,
     status: UnboundedReceiver<HostStatus>,
+    /// Whether the hub worked at the end of every job.
+    working: Arc<Mutex<Vec<bool>>>,
+    freed: UnboundedReceiver<()>,
     // Last: the engine ends before its folder goes.
     _dir: tempfile::TempDir,
 }
@@ -78,8 +81,17 @@ async fn hosted() -> Hosted {
     let cfg = config(dir.path());
     let (hub, _exits) = Hub::new();
     let (ui_tx, ui_rx) = unbounded_channel();
+    let working = Arc::new(Mutex::new(Vec::new()));
+    let (kept, seen) = (working.clone(), hub.clone());
     let sink = hub.tee_sink(move |client, msg| {
+        if matches!(&msg, EngineMsg::Event(ev) if ["tts.done", "redub.transcript"].contains(&ev.event.as_str())) {
+            kept.lock().unwrap().push(seen.working());
+        }
         let _ = ui_tx.send((client, msg));
+    });
+    let (freed_tx, freed) = unbounded_channel();
+    hub.on_freed(move || {
+        let _ = freed_tx.send(());
     });
     let engine = Arc::new(EngineClient::spawn(&cfg, sink).unwrap());
     hub.attach_shared(engine.clone());
@@ -89,7 +101,7 @@ async fn hosted() -> Hosted {
     let host = Host::start(&tokio::runtime::Handle::current(), hub.clone(), move |s| {
         let _ = status_tx.send(s);
     });
-    Hosted { data: cfg.data_dir.clone(), hub, engine, ui, host, status, _dir: dir }
+    Hosted { data: cfg.data_dir.clone(), hub, engine, ui, host, status, working, freed, _dir: dir }
 }
 
 impl Hosted {
@@ -245,4 +257,48 @@ async fn the_listener_follows_the_settings() {
     })
     .await
     .expect("the listener outlived its host");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_request_of_several_calls_counts_from_start_to_end() {
+    let mut h = hosted().await;
+    h.listen("127.0.0.1:0", None);
+    let addr = h.listening().await;
+    let client = reqwest::Client::new();
+    let speech = |text: &str| {
+        let body = json!({ "model": "tts-1", "input": text, "voice": "fake-voice", "response_format": "wav" });
+        client.post(format!("http://{addr}/v1/audio/speech")).json(&body)
+    };
+    let form = "--b\r\nContent-Disposition: form-data; name=\"file\"; filename=\"a.wav\"\r\n\r\nRIFF\r\n--b--\r\n";
+    let transcription = client
+        .post(format!("http://{addr}/v1/audio/transcriptions"))
+        .header("content-type", "multipart/form-data; boundary=b")
+        .body(form);
+
+    let (one, two, three) = tokio::join!(speech("One.").send(), speech("Two.").send(), transcription.send());
+    for res in [one, two, three] {
+        assert_eq!(res.unwrap().status(), StatusCode::OK);
+    }
+    assert_eq!(*h.working.lock().unwrap(), [true; 3], "a request goes on after its job");
+    let free = async {
+        while h.hub.working() {
+            h.freed.recv().await.unwrap();
+        }
+    };
+    tokio::time::timeout(WAIT, free).await.expect("a request that ended still counts");
+
+    let long = "One. ".repeat(200);
+    let (first, waiting) = tokio::join!(
+        speech(&long).timeout(Duration::from_millis(600)).send(),
+        speech("Two.").timeout(Duration::from_millis(300)).send()
+    );
+    assert!(first.is_err() && waiting.is_err());
+    let free = async {
+        while h.hub.working() {
+            h.freed.recv().await.unwrap();
+        }
+    };
+    tokio::time::timeout(WAIT, free).await.expect("a client that went away still counts");
+    let (status, _) = rpc(addr, None, "voices.list").await.unwrap();
+    assert_eq!(status, StatusCode::OK);
 }

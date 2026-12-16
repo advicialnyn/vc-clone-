@@ -44,11 +44,13 @@ struct Pending {
     jobs: HashSet<(u64, String)>,
     ended: HashSet<(u64, String)>,
     exited: HashSet<u64>,
+    /// Requests of several calls ([`Hub::hold`]).
+    held: usize,
 }
 
 impl Pending {
     fn working(&self, client: u64) -> bool {
-        self.slots.keys().any(|key| key.0 == client) || self.jobs.iter().any(|job| job.0 == client)
+        self.held > 0 || self.slots.keys().any(|key| key.0 == client) || self.jobs.iter().any(|job| job.0 == client)
     }
 
     fn starting(&self) -> bool {
@@ -162,15 +164,29 @@ impl Hub {
         lock(&self.0.engine).take()
     }
 
-    /// A call of [`Hub::call`] is open, or a job one started runs.
+    /// A call of [`Hub::call`] is open, a job one started runs, or a [`Hold`] is kept.
     pub fn working(&self) -> bool {
         let client = lock(&self.0.engine).as_ref().map(|e| e.id());
         client.is_some_and(|client| lock(&self.0.pending).working(client))
     }
 
-    /// `then` runs when the hub's work ends without a message of the engine: the last caller went away. Set once.
+    /// `then` runs when the hub's work ends without a message of the engine: a caller went away, a hold was dropped. Set once.
     pub fn on_freed(&self, then: impl Fn() + Send + Sync + 'static) {
         let _ = self.0.freed.set(Box::new(then));
+    }
+
+    /// Counts a request of several calls as one piece of work until the hold is dropped.
+    pub fn hold(&self) -> Hold {
+        lock(&self.0.pending).held += 1;
+        Hold(self.clone())
+    }
+
+    fn tell_if_freed(&self) {
+        if !self.working()
+            && let Some(then) = self.0.freed.get()
+        {
+            then();
+        }
     }
 
     pub fn subscribe(&self) -> broadcast::Receiver<Arc<EngineEvent>> {
@@ -257,12 +273,18 @@ struct Abandon<'a> {
 impl Drop for Abandon<'_> {
     fn drop(&mut self) {
         let gone = lock(&self.hub.0.pending).abandon(self.key);
-        if gone
-            && !self.hub.working()
-            && let Some(then) = self.hub.0.freed.get()
-        {
-            then();
+        if gone {
+            self.hub.tell_if_freed();
         }
+    }
+}
+
+pub struct Hold(Hub);
+
+impl Drop for Hold {
+    fn drop(&mut self) {
+        lock(&self.0.0.pending).held -= 1;
+        self.0.tell_if_freed();
     }
 }
 

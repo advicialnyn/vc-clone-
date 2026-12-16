@@ -20,7 +20,7 @@ use crate::state::{AppState, Screen};
 use rune::{Align, El, GrowthSpec, ScrollSpec, TextEdit, col, el, row, text};
 use serde_json::{Value, json};
 use std::borrow::Cow;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
@@ -193,6 +193,8 @@ pub struct BookState {
     text_req: Option<(u64, PathBuf, FromBook)>,
     get_req: Option<u64>,
     reread_req: Option<u64>,
+    /// Books being deleted, cancelled or given other settings.
+    changes: HashSet<u64>,
     /// The "Change voice" menu: `Some(None)` lists the voices, `Some(Some(id))` asks what to read again with it.
     pub voice_menu: Option<Option<String>>,
     list_req: Option<u64>,
@@ -253,6 +255,7 @@ impl Default for BookState {
             text_req: None,
             get_req: None,
             reread_req: None,
+            changes: HashSet::new(),
             voice_menu: None,
             list_req: None,
             play_req: None,
@@ -836,7 +839,6 @@ fn cast_running(s: &AppState) -> bool {
     s.book.cast.req.is_some() || s.book.cast.job.is_some()
 }
 
-/// Book's speaker search has the GPU: the speech models are paused until it ends.
 /// A file or a book's texts are on their way into the workspace.
 pub(super) fn opening(s: &AppState) -> bool {
     s.book.importing.is_some() || s.book.text_req.is_some()
@@ -849,9 +851,14 @@ pub(super) fn making_voice(s: &AppState) -> bool {
 /// The engine is changing a book, or keeping a role's take as a voice.
 pub(super) fn saving(s: &AppState) -> bool {
     let (b, c) = (&s.book, &s.book.cast);
-    b.add_req.is_some() || b.reread_req.is_some() || !c.imports.is_empty() || !c.adopting.is_empty()
+    b.add_req.is_some()
+        || b.reread_req.is_some()
+        || !b.changes.is_empty()
+        || !c.imports.is_empty()
+        || !c.adopting.is_empty()
 }
 
+/// Book's speaker search has the GPU: the speech models are paused until it ends.
 pub fn finding_speakers(s: &AppState) -> bool {
     cast_running(s)
 }
@@ -1370,7 +1377,8 @@ fn settings_now(s: &AppState, params: &mut Value) {
 fn send_settings(s: &mut AppState) {
     let Some(id) = linked(s).map(|b| b.id.clone()) else { return };
     let params = json!({ "id": id, "m4b": s.book.m4b, "read_titles": s.book.read_titles });
-    let _ = shell::request(s, "book.settings", params);
+    let req = shell::request(s, "book.settings", params);
+    s.book.changes.extend(req);
 }
 
 /// A chapter of the draft's book is read and its file is there.
@@ -1459,12 +1467,13 @@ fn stop(s: &mut AppState, how: &'static str) {
     let Some(id) = s.book.project.as_ref().map(|p| p.id.clone()) else { return };
     let method = if how == "pause" { "book.pause" } else { "book.cancel" };
     let (m, p) = protocol::book_id_request(method, &id);
-    if shell::request(s, m, p).is_some() {
+    if let Some(req) = shell::request(s, m, p) {
         let running = s.book.project.as_ref().is_some_and(|p| p.status == "running");
         if running {
             s.book.stopping = Some(how);
         } else if how == "cancel" {
             // A paused book: the engine just drops the unfinished chapter.
+            s.book.changes.insert(req);
             if let Some(p) = s.book.project.as_mut() {
                 p.status = "cancelled".into();
                 reset_partial(p);
@@ -1810,7 +1819,8 @@ fn remove_entry(s: &mut AppState, path: Option<PathBuf>, book: Option<String>) {
 
 fn forget_book(s: &mut AppState, id: &str) {
     let (m, p) = protocol::book_id_request("book.delete", id);
-    if shell::request(s, m, p).is_some() {
+    if let Some(req) = shell::request(s, m, p) {
+        s.book.changes.insert(req);
         s.book.recent.retain(|b| b.id != id);
         if s.book.project.as_ref().is_some_and(|p| p.id == id) {
             s.book.project = None;
@@ -1912,6 +1922,7 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
             b.stopping = None;
             (b.start_req, b.resume_req, b.add_req, b.reread_req) = (None, None, None, None);
             (b.importing, b.text_req) = (None, None);
+            b.changes.clear();
             (b.list_req, b.get_req, b.link_req, b.play_req) = (None, None, None, None);
             let c = &mut b.cast;
             if c.req.take().is_some() | c.job.take().is_some() {
@@ -1938,6 +1949,7 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
 fn on_response(s: &mut AppState, id: u64, result: &Result<Value, protocol::EngineError>) {
     let licence = licence::label(s);
     let b = &mut s.book;
+    b.changes.remove(&id);
     if let Some((req, purpose)) = b.importing.filter(|(r, _)| *r == id) {
         let _ = req;
         b.importing = None;
@@ -4253,6 +4265,32 @@ pub(super) const ASKED: &[shell::Asked] = &[
         what: "more chapters",
         ask: |s| s.book.add_req = Some(7),
         asks: |s| s.book.add_req.is_some(),
+        waits: Some("modules.busy_saving"),
+    },
+    shell::Asked {
+        what: "a book forgotten",
+        ask: |s| shell::recorded(s, |s| forget_book(s, "b")),
+        asks: saving,
+        waits: Some("modules.busy_saving"),
+    },
+    shell::Asked {
+        what: "a paused book cancelled",
+        ask: |s| {
+            s.book.project = Some(BookSummary { id: "b".into(), status: "paused".into(), ..Default::default() });
+            shell::recorded(s, |s| stop(s, "cancel"));
+        },
+        asks: saving,
+        waits: Some("modules.busy_saving"),
+    },
+    shell::Asked {
+        what: "a book's settings",
+        ask: |s| {
+            let draft = json!({ "file": {}, "chapters": [], "auto": null, "before_split": null, "book_id": "b" });
+            s.book.draft = Some(serde_json::from_value(draft).unwrap());
+            s.book.project = Some(BookSummary { id: "b".into(), ..Default::default() });
+            shell::recorded(s, send_settings);
+        },
+        asks: saving,
         waits: Some("modules.busy_saving"),
     },
     shell::Asked {

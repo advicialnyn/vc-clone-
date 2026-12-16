@@ -98,6 +98,8 @@ enum Kind {
     Check(PathBuf),
     Add(String, String),
     Remove(String, String),
+    /// `voices.rename` with the language of a voice.
+    Language,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -156,7 +158,7 @@ pub struct RefState {
     pub media: super::refmedia::MediaState,
 }
 
-/// A clip is being cut, checked, added or removed, or the pool it comes from emptied.
+/// A clip is being cut, checked, added or removed, the pool it comes from emptied, or a voice's language changed.
 pub(super) fn saving(s: &AppState) -> bool {
     let r = &s.voices.refclip;
     r.media.clearing() || r.pending.values().any(|kind| !matches!(kind, Kind::List(_) | Kind::Sample(_)))
@@ -522,6 +524,7 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
                     shell::toast(s, Tone::Neutral, tf("refclip.lang_removed", &[("lang", &lang::name(&code))]));
                 }
                 (Kind::Remove(..), Err(e)) => s.voices.refclip.error = Some(friendly(e)),
+                (Kind::Language, _) => {}
             }
         }
         EngineMsg::Exited { .. } => {
@@ -984,7 +987,8 @@ fn set_voice_language(s: &mut AppState, id: &str, code: &str) {
     if let Some(v) = s.shell.voices.iter_mut().find(|v| v.id == id) {
         v.language = code.to_owned();
     }
-    if shell::request(s, "voices.rename", json!({ "id": id, "language": code })).is_some() {
+    if let Some(req) = shell::request(s, "voices.rename", json!({ "id": id, "language": code })) {
+        s.voices.refclip.pending.insert(req, Kind::Language);
         shell::refresh_voices(s);
         shell::toast(s, Tone::Success, tf("refclip.language_set", &[("lang", &lang::name(code))]));
     } else {
@@ -1375,6 +1379,12 @@ pub(super) const ASKED: &[shell::Asked] = &[
         what: "a new clip",
         ask: |s| drop(s.voices.refclip.pending.insert(7, Kind::Set(None))),
         asks: |s| !s.voices.refclip.pending.is_empty(),
+        waits: Some("modules.busy_saving"),
+    },
+    shell::Asked {
+        what: "a voice's language",
+        ask: |s| shell::recorded(s, |s| set_voice_language(s, "a", "uk")),
+        asks: saving,
         waits: Some("modules.busy_saving"),
     },
 ];
