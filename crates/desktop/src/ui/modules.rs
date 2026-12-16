@@ -69,6 +69,8 @@ pub(super) fn busy_job(s: &AppState) -> Option<String> {
         Some(t("modules.busy_part"))
     } else if saving(s) {
         Some(t("modules.busy_saving"))
+    } else if super::check::busy(s) {
+        Some(t("modules.busy_check"))
     } else if s.api.hub.working() {
         Some(t("modules.busy_api"))
     } else {

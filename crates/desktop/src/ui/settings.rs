@@ -14,20 +14,22 @@ use serde_json::{Value, json};
 pub enum Section {
     Modules,
     Licence,
+    Check,
     Data,
     Api,
 }
 
-const ALL: [Section; 4] = [Section::Modules, Section::Licence, Section::Data, Section::Api];
+const ALL: [Section; 5] = [Section::Modules, Section::Licence, Section::Check, Section::Data, Section::Api];
 
 /// settings.json key of the section left open.
 const SAVED_KEY: &str = "settings_section";
 
 impl Section {
-    fn key(self) -> &'static str {
+    pub(super) fn key(self) -> &'static str {
         match self {
             Section::Modules => "settings-modules",
             Section::Licence => "settings-licence",
+            Section::Check => "settings-check",
             Section::Data => "settings-data",
             Section::Api => "settings-api",
         }
@@ -37,6 +39,7 @@ impl Section {
         match self {
             Section::Modules => "modules",
             Section::Licence => "licence",
+            Section::Check => "check",
             Section::Data => "data",
             Section::Api => "api",
         }
@@ -140,6 +143,7 @@ fn close(s: &mut AppState) {
     s.settings.open = false;
     super::modules::reset(s);
     super::licence::reset(s);
+    super::check::closed(s);
     s.api.confirm_new_token = false;
     s.api.token_shown = false;
 }
@@ -187,6 +191,11 @@ pub fn overlay(s: &AppState, p: &Palette) -> Option<El> {
         .children(super::licence::available(s).then(|| {
             fold(Section::Licence, &t("licence.section"), super::licence::summary(s), super::licence::section)
         }))
+        .child(super::check::drops(
+            s,
+            p,
+            fold(Section::Check, &t("check.title"), super::check::summary(s), super::check::section),
+        ))
         .child(fold(Section::Data, &t("settings.data"), super::relocate::summary(s), |s, p| {
             super::relocate::section(s, &p)
         }))
@@ -699,6 +708,11 @@ pub(super) fn scene_licence(s: &mut AppState) {
     s.settings.fold = Some(Section::Licence);
 }
 
+pub(super) fn scene_check(s: &mut AppState) {
+    demo(s);
+    s.settings.fold = Some(Section::Check);
+}
+
 pub(super) fn scene_modules(s: &mut AppState) {
     modules_demo(s);
 }
@@ -780,7 +794,7 @@ mod tests {
 
     #[test]
     fn the_remembered_section_survives_a_restart_through_settings_json() {
-        for fold in [Some(Section::Modules), Some(Section::Licence), Some(Section::Data), Some(Section::Api), None] {
+        for fold in ALL.map(Some).into_iter().chain([None]) {
             let saved = json!({ SAVED_KEY: to_saved(fold) });
             let text = serde_json::to_string(&saved).unwrap();
             let read: Value = serde_json::from_str(&text).unwrap();

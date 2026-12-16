@@ -20,6 +20,14 @@ mod de {
         Ok(Option::<u32>::deserialize(d)?.unwrap_or(0))
     }
 
+    /// A value of another kind is as good as none.
+    pub fn string_or_none<'de, D: Deserializer<'de>>(d: D) -> Result<Option<String>, D::Error> {
+        Ok(match Value::deserialize(d)? {
+            Value::String(s) => Some(s),
+            _ => None,
+        })
+    }
+
     /// Timestamps arrive as a string, a number or null.
     pub fn string_or_number<'de, D: Deserializer<'de>>(d: D) -> Result<String, D::Error> {
         Ok(match Value::deserialize(d)? {
@@ -832,6 +840,18 @@ pub enum EngineEvent {
         job: Option<String>,
         error: EngineError,
     },
+    WatermarkProgress {
+        job: Option<String>,
+        progress: WatermarkProgress,
+    },
+    WatermarkDone {
+        job: Option<String>,
+        done: WatermarkDone,
+    },
+    WatermarkError {
+        job: Option<String>,
+        error: EngineError,
+    },
     /// The end of a job of any kind that did not say it itself.
     JobError {
         job: Option<String>,
@@ -859,6 +879,9 @@ impl EngineEvent {
             | Self::VideoProgress { job, .. }
             | Self::VideoDone { job, .. }
             | Self::VideoError { job, .. }
+            | Self::WatermarkProgress { job, .. }
+            | Self::WatermarkDone { job, .. }
+            | Self::WatermarkError { job, .. }
             | Self::JobError { job, .. } => job.as_deref(),
             Self::VoiceWarm(_) => None,
             Self::Other(e) => e.job.as_deref(),
@@ -889,6 +912,9 @@ impl Event {
             "video.progress" => data(self).map(|progress| EngineEvent::VideoProgress { job, progress }),
             "video.done" => data(self).map(|done| EngineEvent::VideoDone { job, done }),
             "video.error" => data(self).map(|error| EngineEvent::VideoError { job, error }),
+            "watermark.progress" => data(self).map(|progress| EngineEvent::WatermarkProgress { job, progress }),
+            "watermark.done" => data(self).map(|done| EngineEvent::WatermarkDone { job, done }),
+            "watermark.error" => data(self).map(|error| EngineEvent::WatermarkError { job, error }),
             "job.error" => data(self).map(|error| EngineEvent::JobError { job, error }),
             _ => None,
         };
@@ -1308,6 +1334,46 @@ pub fn video_export(p: &VideoExportParams<'_>) -> Request {
 
 pub fn video_cancel(job: &str) -> Request {
     ("video.cancel", json!({ "job": job }))
+}
+
+/// `stage` is `read` or `search` (other speeds); `pct` is 0-100 and never falls.
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+pub struct WatermarkProgress {
+    #[serde(default)]
+    pub stage: String,
+    #[serde(default, deserialize_with = "de::f32_or_zero")]
+    pub pct: f32,
+}
+
+/// A part of the file; without a `licence` its speech was made in Personal mode.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Mark {
+    pub licence: Option<String>,
+    pub start: f32,
+    pub end: f32,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct WatermarkDone {
+    pub found: bool,
+    /// False with `found`: only the file's tag says Mimvox.
+    pub readable: bool,
+    #[serde(default, deserialize_with = "de::string_or_none")]
+    pub licence: Option<String>,
+    /// What the file's comment names. Anybody can write one, so it proves nothing.
+    #[serde(default, deserialize_with = "de::string_or_none")]
+    pub tag: Option<String>,
+    pub marks: Vec<Mark>,
+    #[serde(default, deserialize_with = "de::f32_or_zero")]
+    pub seconds: f32,
+}
+
+pub fn watermark_read(path: &std::path::Path) -> Request {
+    ("watermark.read", json!({ "path": path }))
+}
+
+pub fn watermark_cancel(job: &str) -> Request {
+    ("watermark.cancel", json!({ "job": job }))
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -1773,4 +1839,47 @@ pub fn outputs_list(kind: &str, limit: u32, before: Option<f64>) -> Request {
 /// Answers `{path, path_play}`.
 pub fn outputs_play(path: &crate::path::FullPath) -> Request {
     ("outputs.play", json!({ "path": path }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn event(name: &str, data: Value) -> EngineEvent {
+        Event { event: name.into(), job: Some("job-7".into()), data }.parse()
+    }
+
+    #[test]
+    fn the_events_of_a_check_are_typed() {
+        let progress = event("watermark.progress", json!({ "stage": "search", "pct": 63 }));
+        assert_eq!(progress.job(), Some("job-7"));
+        let EngineEvent::WatermarkProgress { progress, .. } = progress else { panic!("{progress:?}") };
+        assert_eq!((progress.stage.as_str(), progress.pct), ("search", 63.0));
+
+        let marks =
+            json!([{ "licence": "MVX-0427193", "start": 0, "end": 61.5 }, { "licence": null, "start": 70, "end": 90 }]);
+        let data =
+            json!({ "found": true, "readable": true, "licence": null, "tag": null, "marks": marks, "seconds": 90.2 });
+        let done = event("watermark.done", data);
+        assert_eq!(done.job(), Some("job-7"));
+        let EngineEvent::WatermarkDone { done, .. } = done else { panic!("{done:?}") };
+        assert!(done.found && done.readable && done.licence.is_none() && done.tag.is_none());
+        assert_eq!(done.marks[0], Mark { licence: Some("MVX-0427193".into()), start: 0.0, end: 61.5 });
+        assert_eq!((done.marks[1].licence.as_deref(), done.seconds), (None, 90.2));
+
+        let error = event("watermark.error", json!({ "code": "cancelled", "message": "Stopped." }));
+        assert_eq!(error.job(), Some("job-7"));
+        assert!(matches!(error, EngineEvent::WatermarkError { error, .. } if error.code == "cancelled"));
+    }
+
+    #[test]
+    fn an_unknown_tag_does_not_lose_the_answer() {
+        for tag in [json!(["MVX-0427193", "MVX-0531206"]), json!(true), json!(7)] {
+            let done = event("watermark.done", json!({ "found": true, "readable": false, "tag": tag, "marks": [] }));
+            let EngineEvent::WatermarkDone { done, .. } = done else { panic!("{done:?}") };
+            assert_eq!(done.tag, None);
+        }
+        let unread = event("watermark.done", json!({ "found": true, "marks": [] }));
+        assert!(matches!(unread, EngineEvent::Other(_)), "an answer that leaves out what it found is not one");
+    }
 }

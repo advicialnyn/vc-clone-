@@ -168,9 +168,19 @@ pub fn available(s: &AppState) -> bool {
     s.licence.available
 }
 
+/// The licence on this computer, in use or not.
+pub fn number(s: &AppState) -> Option<u32> {
+    s.licence.licence.as_ref().map(|l| l.number)
+}
+
 #[cfg(test)]
 pub fn without_key(s: &mut AppState) {
     s.licence.available = false;
+}
+
+#[cfg(test)]
+pub fn without_licence(s: &mut AppState) {
+    s.licence.licence = None;
 }
 
 pub fn mode(s: &AppState) -> Mode {
@@ -985,7 +995,7 @@ pub fn reset(s: &mut AppState) {
     s.licence.said = None;
 }
 
-fn demo(s: &mut AppState, active: bool, commercial: bool) {
+pub(super) fn demo(s: &mut AppState, active: bool, commercial: bool) {
     let all = super::setuprun::COMPONENTS.iter().map(|c| c.id.to_owned()).collect();
     s.shell.components = Some(all);
     let l = &mut s.licence;
@@ -2397,7 +2407,16 @@ mod tests {
         use super::super::train;
         use crate::engine::protocol::Event;
         let mut wrong = Vec::new();
-        for what in ["speech", "an edit", "a video", "a clip from media", "a training", "the speakers", "a book"] {
+        for what in [
+            "speech",
+            "an edit",
+            "a video",
+            "a clip from media",
+            "a training",
+            "the speakers",
+            "a check of a file",
+            "a book",
+        ] {
             for code in ["cancelled", "internal"] {
                 let mut s = running();
                 match what {

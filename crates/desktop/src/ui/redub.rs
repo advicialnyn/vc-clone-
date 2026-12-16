@@ -1871,7 +1871,7 @@ pub fn clock_origin(s: &AppState) -> Option<f64> {
     }
 }
 
-fn fmt_time(secs: f32) -> String {
+pub(super) fn fmt_time(secs: f32) -> String {
     let t = secs.max(0.0).round() as u32;
     if t >= 3600 {
         format!("{}:{:02}:{:02}", t / 3600, (t / 60) % 60, t % 60)
