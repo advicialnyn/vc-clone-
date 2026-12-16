@@ -89,8 +89,8 @@ it at once. What an answer means:
   proves nothing: it never fills `licence`.
 - The file is read in stretches of about two minutes, so a book of 20 hours needs no more memory than a short file. The
   mark is judged over 17, 29 and 58 seconds and, for sound that keeps little of it, over 10 minutes; about 20 seconds of
-  marked speech among other sound are found. `start` and `end` are right to about 6 seconds, and pauses of up to a
-  minute without a mark do not split a part.
+  marked speech among other sound are found. `start` and `end` are mostly right to 6 seconds (the
+  furthest measured was 12), and pauses of up to a minute without a mark do not split a part.
 - A number is given only when it fits the sound far better than chance and than any other number. Speech without a mark
   gets none, nor does music whose beat repeats with the mark.
 - Only when nothing is found at the file's own speed, a minute at its start, its middle and its end is tried at 0.9 to

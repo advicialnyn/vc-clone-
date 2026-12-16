@@ -11096,11 +11096,11 @@
                 },
                 "start": {
                   "type": "number",
-                  "description": "Seconds, to about 6"
+                  "description": "Seconds, mostly right to 6"
                 },
                 "end": {
                   "type": "number",
-                  "description": "Seconds, to about 6"
+                  "description": "Seconds, mostly right to 6"
                 }
               },
               "required": [

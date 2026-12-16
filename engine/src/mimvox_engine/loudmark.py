@@ -178,7 +178,7 @@ def read(x: np.ndarray, tempo: float = 1.0) -> Reading:
 
 class Mark(NamedTuple):
     number: int
-    start: float  # seconds, to about a piece (6 s)
+    start: float  # seconds, mostly right to a piece (6 s)
     end: float
 
 
