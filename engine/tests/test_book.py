@@ -730,7 +730,7 @@ def test_a_book_finished_under_another_licence_is_licensed_and_exported(data, tm
             JobCtx(str(data.root)), {"path": str(source), "format": "flac", "dest": str(tmp_path / "a.flac")}
         )
         assert media.own_tag(out["path"]) == tag
-        found = watermark._check(Path(source), media.probe(source)["duration_s"], lambda *_: None)
+        found = watermark._check(Path(source), threading.Event(), lambda *_: None)
         assert (found["found"], found["readable"], found["licence"]) == (True, False, None)
         assert found["tag"] == "MVX-0000011, MVX-0000012"
     assert media.joined_tag(cs["path"] for cs in st["chapters"]) == tag

@@ -4,19 +4,22 @@ import contextlib
 import errno
 import json
 import logging
+import math
 import os
 import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import threading
 import time
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from pathlib import Path
-from typing import Any
+from typing import Any, BinaryIO, Self
 
 import numpy as np
 import soundfile as sf
+from scipy.signal import resample_poly
 
 from . import audio_util as au
 from . import config, licence, pathcheck
@@ -27,6 +30,7 @@ log = logging.getLogger("mimvox.media")
 
 _EXE = ".exe" if os.name == "nt" else ""
 _FLAGS = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+_CHUNK_S = 2
 # An app opened from Finder does not have Homebrew's folders on PATH.
 _HOMEBREW = ("/opt/homebrew/bin", "/usr/local/bin") if sys.platform == "darwin" else ()
 _runtime: dict[str, Any] = {}
@@ -198,8 +202,9 @@ def _check_file(path: Any) -> Path:
     return config.input_file(path, "path", t("media.file_gone"))
 
 
-def probe(path: str | Path) -> dict[str, Any]:
-    """``{duration_s, sample_rate, channels, has_audio, format}`` plus ``codec`` and ``has_video``."""
+def probe(path: str | Path, measure: bool = True) -> dict[str, Any]:
+    """``{duration_s, sample_rate, channels, has_audio, format}`` plus ``codec`` and ``has_video``. A file that does not
+    say its length is decoded to measure it, all of it in memory; without ``measure`` its length is 0."""
     path = _check_file(path)
     ext = path.suffix.lower().lstrip(".")
     probe_exe = ffprobe_path()
@@ -239,7 +244,7 @@ def probe(path: str | Path) -> dict[str, Any]:
     if not duration and audio is not None:
         duration = _float(audio.get("duration"))
     sample_rate = int(_float(audio.get("sample_rate"))) if audio else 0
-    if audio is not None and not duration:
+    if audio is not None and not duration and measure:
         try:  # e.g. a webm without a duration header: count the decoded samples
             y, sr = read_audio(path, sr=sample_rate or 44100)
             duration = len(y) / float(sr)
@@ -347,6 +352,97 @@ def read_audio(
         except EngineError:
             target = 44100
     return decode_pcm(path, int(target), max_s, start_s=start_s), int(target)
+
+
+class Stretches:
+    """The first audio track of a file, read from front to back a stretch at a time: the memory does not grow with the
+    file, which need not say its length. ``check`` is called before each second or two of sound; what it raises ends
+    the read."""
+
+    def __init__(self, path: str | Path, sr: int, check: Callable[[], None] = lambda: None) -> None:
+        self._path, self._sr, self._check = _check_file(path), sr, check
+        info = probe(self._path, measure=False)
+        if not info["has_audio"]:
+            raise EngineError("bad_request", t("media.no_audio_track"))
+        self.duration_s: float = info["duration_s"]  # 0: the file does not say
+        self._channels = min(info["channels"] or 1, 2)
+        self._native = self._path.suffix.lower() in _NATIVE_EXT and _reads_natively(self._path)
+        self._proc: subprocess.Popen[bytes] | None = None
+        self._errors: BinaryIO | None = None
+        self._kept, self._at = np.zeros((0, self._channels), np.float32), 0
+
+    def __enter__(self) -> Self:
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        self._close()
+
+    def read(self, start_s: float, length_s: float) -> np.ndarray:
+        """``(n, channels)``, shorter where the track ends. Going back starts at the front again."""
+        self._check()
+        if self._native:
+            with sf.SoundFile(self._path) as f:
+                f.seek(min(int(start_s * f.samplerate), f.frames))
+                y, rate = f.read(int(length_s * f.samplerate), dtype="float32", always_2d=True), f.samplerate
+            divisor = math.gcd(rate, self._sr)
+            return np.nan_to_num(resample_poly(y, self._sr // divisor, rate // divisor, axis=0).astype(np.float32))
+        first, last = int(start_s * self._sr), int((start_s + length_s) * self._sr)
+        if self._proc is None or first < self._at:
+            self._open()
+        while (end := self._at + len(self._kept)) < last and (more := self._more()) is not None:
+            self._kept = np.concatenate([self._kept[max(0, first - self._at) :], more])
+            self._at = end + len(more) - len(self._kept)
+        self._kept, self._at = self._kept[max(0, first - self._at) :], max(self._at, first)
+        return self._kept[: last - first]
+
+    def _open(self) -> None:
+        self._close()
+        self._kept, self._at = self._kept[:0], 0
+        head = [require_ffmpeg(), "-nostdin", "-v", "error", "-i", self._path, "-vn", "-map", "0:a:0"]
+        cmd = [*head, "-ac", str(self._channels), "-ar", str(self._sr), "-f", "f32le", "pipe:1"]
+        self._errors = tempfile.TemporaryFile()  # noqa: SIM115 - closed with the process
+        try:
+            self._proc = subprocess.Popen(
+                config.arguments(cmd),
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.PIPE,
+                stderr=self._errors,
+                creationflags=_FLAGS,
+            )
+        except OSError as exc:
+            raise EngineError("not_ready", t("media.no_ffmpeg"), f"ffmpeg could not be started: {exc}") from exc
+
+    def _more(self) -> np.ndarray | None:
+        self._check()
+        assert self._proc
+        assert self._proc.stdout
+        assert self._errors
+        frame = 4 * self._channels
+        raw = self._proc.stdout.read(_CHUNK_S * self._sr * frame)
+        if raw:
+            y = np.frombuffer(raw[: len(raw) // frame * frame], dtype="<f4").reshape(-1, self._channels)
+            return np.nan_to_num(y, nan=0.0, posinf=0.0, neginf=0.0)
+        if self._proc.wait() != 0:
+            self._errors.seek(0)
+            raise EngineError("bad_request", t("media.unreadable_audio"), _tail(self._errors.read()))
+        return None
+
+    def _close(self) -> None:
+        if self._proc:
+            self._proc.kill()
+            self._proc.wait()
+            assert self._proc.stdout
+            self._proc.stdout.close()
+        if self._errors:
+            self._errors.close()
+        self._proc = self._errors = None
+
+
+def _reads_natively(path: Path) -> bool:
+    try:
+        return 0 < sf.info(path).frames < 2**48  # a FLAC written to a pipe says 2**63 - 1
+    except Exception:
+        return False
 
 
 def decode_to_wav(src: str | Path, dst: str | Path, sr: int = 44100) -> float:

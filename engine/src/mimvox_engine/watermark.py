@@ -16,7 +16,11 @@ from .i18n import t
 from .registry import Context, EngineError, failure, method, system_error
 
 MIN_S = 0.1
-_running: set[str] = set()
+_running: dict[str, threading.Event] = {}  # set: the job is to stop
+
+
+class _Stopped(Exception):
+    pass
 
 
 def _mark_clip(x: np.ndarray, sr: int, number: int) -> np.ndarray:
@@ -50,14 +54,20 @@ async def mark_clip(x: np.ndarray, sr: int) -> np.ndarray:
         raise _failed(exc) from exc
 
 
-def _check(path: Path, seconds: float, tick: loudmark.Tick) -> dict[str, Any]:
-    def sound(start: float, length: float) -> np.ndarray:
-        return media.read_audio(path, loudmark.SR, length, start)[0]
+def _check(path: Path, stop: threading.Event, tick: loudmark.Tick) -> dict[str, Any]:
+    def go_on() -> None:
+        if stop.is_set():
+            raise _Stopped
+
+    def ticked(stage: str, done: float) -> None:
+        go_on()
+        tick(stage, done)
 
     def label(number: int) -> str | None:
         return licence.label(number) if number else None
 
-    marks = loudmark.find(sound, seconds, tick)
+    with media.Stretches(path, loudmark.SR, go_on) as sound:
+        marks, seconds = loudmark.find(lambda *at: loudmark.mono(sound.read(*at)), sound.duration_s, ticked)
     numbers = {m.number for m in marks}
     tag = media.own_tag(path)
     return {
@@ -66,18 +76,15 @@ def _check(path: Path, seconds: float, tick: loudmark.Tick) -> dict[str, Any]:
         "licence": label(*numbers) if len(numbers) == 1 else None,
         "tag": licence.read_label(au.tag_licences(tag)),
         "marks": [{"licence": label(m.number), "start": m.start, "end": m.end} for m in marks],
-        "seconds": seconds,
+        "seconds": round(seconds, 3),
     }
 
 
-async def _run(ctx: Context, job: str, path: Path, seconds: float) -> None:
-    stop = threading.Event()
+async def _run(ctx: Context, job: str, path: Path, stop: threading.Event) -> None:
     shown, searched = (-1, ""), False
 
     def tick(stage: str, done: float) -> None:
         nonlocal shown, searched
-        if stop.is_set():
-            raise InterruptedError
         searched = searched or stage == "search"
         low, high = (50, 90) if stage == "search" else (90, 100) if searched else (0, 50)
         now = (max(shown[0], int(low + (high - low) * done)), stage)
@@ -86,15 +93,18 @@ async def _run(ctx: Context, job: str, path: Path, seconds: float) -> None:
             ctx.emit("watermark.progress", {"stage": stage, "pct": now[0]}, job=job)
 
     def end(event: str, data: dict[str, Any]) -> None:
-        _running.discard(job)  # free before the app can see the end and start the next one
+        _running.pop(job, None)  # free before the app can see the end and start the next one
         ctx.emit(event, data, job=job)
 
-    work = asyncio.ensure_future(aio.run_io(_check, path, seconds, tick))
+    work = asyncio.ensure_future(aio.run_io(_check, path, stop, tick))
     try:
-        end("watermark.done", await asyncio.shield(work))
-    except asyncio.CancelledError:
+        await asyncio.wait([work])  # unlike awaiting it, leaves the thread alone when this job is cancelled
+        if stop.is_set():
+            raise _Stopped
+        end("watermark.done", work.result())
+    except (_Stopped, asyncio.CancelledError):  # watermark.cancel, or the engine closing
         stop.set()
-        await asyncio.wait([work])
+        await asyncio.gather(work, return_exceptions=True)
         end("watermark.error", {"code": "cancelled", "message": t("watermark.cancelled")})
     except Exception as exc:
         end("watermark.error", failure(exc, t("watermark.not_checked")))
@@ -103,17 +113,16 @@ async def _run(ctx: Context, job: str, path: Path, seconds: float) -> None:
 @method("watermark.read")
 async def watermark_read(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
     path = await aio.run_io(media._check_file, params.get("path"))
-    info = await aio.run_io(media.probe, path)
-    if not info["has_audio"]:
-        raise EngineError("bad_request", t("media.no_audio_track"))
     if _running:
         raise EngineError("busy", t("watermark.busy"))
 
+    stop = threading.Event()
+
     async def run(job: str) -> None:
-        await _run(ctx, job, path, info["duration_s"])
+        await _run(ctx, job, path, stop)
 
     job = ctx.start_job(run)
-    _running.add(job)
+    _running[job] = stop
     return {"job": job}
 
 
@@ -122,7 +131,7 @@ async def watermark_cancel(ctx: Context, params: dict[str, Any]) -> dict[str, An
     job = params.get("job")
     if job is not None and not isinstance(job, str):
         raise EngineError("bad_request", "'job' must be a job id")
-    hit = [j for j in _running if job in (None, j)]
-    for j in hit:
-        ctx.cancel(j)
+    hit = [stop for j, stop in _running.items() if job in (None, j)]
+    for stop in hit:
+        stop.set()  # not ctx.cancel, which ends a job that has not begun without an event
     return {"cancelled": bool(hit)}

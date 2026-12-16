@@ -1,4 +1,5 @@
 import asyncio
+import gc
 import inspect
 import itertools
 import json
@@ -246,6 +247,11 @@ def test_a_tag_without_a_mark_is_told_apart_and_proves_no_licence(tmp_path, one_
     assert found == {"found": True, "readable": False, "licence": None, "tag": tag, "marks": [], "seconds": 20}
 
 
+def test_the_tag_of_work_under_two_licences_names_both(tmp_path, one_speed):
+    found = read(tmp_path, sound(tmp_path / "a.wav", (20, None), tag=au.ai_tag([NUMBER, 11])))
+    assert (found["found"], found["licence"], found["tag"]) == (True, None, "MVX-0000011, MVX-0427193")
+
+
 def test_a_file_mimvox_did_not_make(tmp_path, one_speed):
     found = read(tmp_path, sound(tmp_path / "a.wav", (20, None)))
     assert found == {"found": False, "readable": False, "licence": None, "tag": None, "marks": [], "seconds": 20}
@@ -257,18 +263,126 @@ def test_a_long_video_is_read_in_stretches(tmp_path, monkeypatch, one_speed):
     wav = sound(tmp_path / "a.wav", (170, None), (60, NUMBER), (90, None))
     cmd = [media.ffmpeg_path(), "-v", "error", "-f", "lavfi", "-i", "color=s=64x64:r=5", "-i", wav, "-shortest"]
     subprocess.run([*cmd, "-c:v", "mpeg4", "-c:a", "aac", "-b:a", "128k", tmp_path / "a.mp4"], check=True)
-    stretches = []
-    real = media.read_audio
-
-    def read_audio(path, sr, max_s, start_s):
-        stretches.append(max_s)
-        return real(path, sr, max_s, start_s)
-
-    monkeypatch.setattr(media, "read_audio", read_audio)
     found = read(tmp_path, tmp_path / "a.mp4")
-    mark = {"licence": licence.label(NUMBER), "start": pytest.approx(170, abs=8), "end": pytest.approx(230, abs=8)}
-    assert found["marks"] == [mark]
-    assert len(stretches) == 3 and max(stretches) < 120
+    assert found["marks"] == [WHERE]
+    assert found["seconds"] == pytest.approx(320, abs=0.1)
+
+
+WHERE = {"licence": licence.label(NUMBER), "start": pytest.approx(170, abs=8), "end": pytest.approx(230, abs=8)}
+
+
+@pytest.fixture
+def no_length(tmp_path):
+    """A WebM written to a pipe, which does not say how long it is."""
+    if not (media.ffmpeg_path() and media.ffprobe_path()):
+        pytest.skip("needs ffmpeg")
+    wav = sound(tmp_path / "a.wav", (170, None), (60, NUMBER), (90, None))
+    args = ["-nostdin", "-v", "error", "-i", wav, "-c:a", "libopus", "-b:a", "64k", "-f", "webm", "-"]
+    done = subprocess.run([media.ffmpeg_path(), *args], capture_output=True, check=False)
+    if done.returncode:
+        pytest.skip("this ffmpeg has no Opus encoder")
+    (tmp_path / "a.webm").write_bytes(done.stdout)
+    return tmp_path / "a.webm"
+
+
+def test_a_file_that_does_not_say_its_length_is_never_in_memory_as_a_whole(tmp_path, monkeypatch, one_speed, no_length):
+    kept = []
+    real = media.Stretches.read
+
+    def stretch(self, start, length):
+        out = real(self, start, length)
+        kept.append(len(self._kept) / loudmark.SR)
+        return out
+
+    monkeypatch.setattr(media.Stretches, "read", stretch)
+    monkeypatch.setattr(media, "decode_pcm", lambda *a, **k: 1 / 0)
+    found = read(tmp_path, no_length)
+    assert found["marks"] == [WHERE]
+    assert found["seconds"] == pytest.approx(320, abs=0.1)
+    assert len(kept) == 3 and max(kept) < 125
+
+
+def test_a_stretch_is_the_same_wherever_the_reader_was_before(no_length):
+    whole = media.decode_pcm(no_length, loudmark.SR)
+    with media.Stretches(no_length, loudmark.SR) as sound:
+        for start, length in ((0, 10), (9, 10), (9.5, 1), (300, 10), (100, 5), (318, 10), (400, 5), (0, 1)):
+            at = int(start * loudmark.SR)
+            expected = whole[at : at + int(length * loudmark.SR)]
+            assert np.array_equal(sound.read(start, length)[:, 0], expected), start
+        process = sound._proc
+    assert process.returncode is not None
+
+
+def test_reading_a_file_of_unknown_length_is_cancelled_while_it_is_decoded(tmp_path, monkeypatch, no_length):
+    ctx = Reading(tmp_path)
+    chunks = []
+    real = media.Stretches._more
+
+    def more(self):
+        chunks.append(1)
+        if len(chunks) == 3:
+            ctx.cancelled = asyncio.run(watermark.watermark_cancel(ctx, {}))
+        return real(self)
+
+    monkeypatch.setattr(media.Stretches, "_more", more)
+
+    async def main():
+        await watermark.watermark_read(ctx, {"path": str(no_length)})
+        await asyncio.wait_for(ctx.tasks["job-1"], 5)
+
+    asyncio.run(main())
+    assert ctx.cancelled == {"cancelled": True}
+    assert len(chunks) == 3
+    assert [e for e, _ in ctx.events] == ["watermark.error"]
+
+
+def test_a_cancel_before_the_job_begins_ends_it_and_frees_the_reader(tmp_path, one_speed):
+    path = sound(tmp_path / "a.wav", (20, None))
+    ctx = Reading(tmp_path)
+
+    async def main():
+        await watermark.watermark_read(ctx, {"path": str(path)})
+        assert await watermark.watermark_cancel(ctx, {}) == {"cancelled": True}
+        await asyncio.wait_for(asyncio.gather(*ctx.tasks.values(), return_exceptions=True), 5)
+
+    asyncio.run(main())
+    assert ctx.events == [("watermark.error", {"code": "cancelled", "message": t("watermark.cancelled")})]
+    assert read(tmp_path, path)["found"] is False
+
+
+@pytest.mark.parametrize("closing", [False, True])
+def test_a_cancel_logs_nothing(tmp_path, monkeypatch, caplog, closing):
+    path = sound(tmp_path / "a.wav", (20, None))
+    going = threading.Event()
+
+    def find(listen, seconds, tick):
+        going.set()
+        while True:
+            tick("search", 0.5)
+            time.sleep(0.001)
+
+    monkeypatch.setattr(loudmark, "find", find)
+    ctx = Reading(tmp_path)
+
+    async def main():
+        await watermark.watermark_read(ctx, {"path": str(path)})
+        await asyncio.to_thread(going.wait, 5)
+        if closing:
+            ctx.cancel("job-1")
+        else:
+            await watermark.watermark_cancel(ctx, {})
+        await asyncio.wait_for(asyncio.gather(*ctx.tasks.values(), return_exceptions=True), 2)
+        gc.collect()
+
+    asyncio.run(main())
+    assert ctx.named("watermark.error")[0]["code"] == "cancelled"
+    assert caplog.records == []
+
+
+def test_a_stereo_file_with_one_channel_inverted_is_read(tmp_path, one_speed):
+    x = loudmark.add(voice(30), loudmark.SR, NUMBER)
+    sf.write(tmp_path / "a.wav", np.stack([x, -x], 1), loudmark.SR)
+    assert read(tmp_path, tmp_path / "a.wav")["licence"] == licence.label(NUMBER)
 
 
 def test_reading_is_cancelled_at_once_and_one_at_a_time(tmp_path, monkeypatch):
@@ -306,12 +420,19 @@ def test_reading_is_cancelled_at_once_and_one_at_a_time(tmp_path, monkeypatch):
     assert len(ctx.named("watermark.error")) == 1
 
 
-def test_a_file_that_cannot_be_read_is_refused_before_the_job(tmp_path):
+def test_a_file_that_cannot_be_read_is_an_error(tmp_path):
+    with pytest.raises(EngineError) as e:
+        asyncio.run(watermark.watermark_read(Reading(tmp_path), {"path": str(tmp_path / "gone.wav")}))
+    assert e.value.code == "not_found"
     (tmp_path / "broken.wav").write_bytes(b"no")
-    for path, code in ((tmp_path / "gone.wav", "not_found"), (tmp_path / "broken.wav", "bad_request")):
-        with pytest.raises(EngineError) as e:
-            asyncio.run(watermark.watermark_read(Reading(tmp_path), {"path": str(path)}))
-        assert e.value.code in (code, "not_ready")
+    ctx = Reading(tmp_path)
+
+    async def main():
+        await watermark.watermark_read(ctx, {"path": str(tmp_path / "broken.wav")})
+        await ctx.tasks["job-1"]
+
+    asyncio.run(main())
+    assert ctx.named("watermark.error")[0]["code"] in ("bad_request", "not_ready")
 
 
 def test_a_failure_while_reading_is_the_jobs_error(tmp_path, monkeypatch):

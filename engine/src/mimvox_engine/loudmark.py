@@ -25,12 +25,14 @@ _TOGETHER = 3  # blocks read at one alignment: every sentence starts a new one
 _PIECE = _TOGETHER * _BLOCK
 _STARTS = 16  # alignments tried in full
 _WINDOWS = (3, 5, 10)  # pieces judged together: 17 s, 29 s and 58 s
-_LONG = 100  # and 10 minutes, for a mark that is hard to hear
 _STRETCH = 20  # pieces in memory at once
-# docs/mark-test.md: the most an unmarked or a wrongly read window had was a height of 4.9 and a lead of 1.2.
-HEIGHT_MIN = 6.0
-LEAD_MIN = 1.8
+HEIGHT_MIN = 6.0  # docs/mark-test.md: 4.9 at most without a mark
+LEAD_MIN = 1.8  # 1.2 at most for a wrong number in speech of one licence
 LEAD_MIN_SEARCHED = 2.0  # up to 240 tries for a file
+# In speech of several licences a number near all of theirs can win, with a lead of 5. But it differs from each of them
+# in 5 of 30 bits or more, so in every piece its bits spread by 5/4 of its height squared or more.
+_SPREAD = 1.25
+UNITY_MIN = 3.0  # 1.9 at most for a wrong number
 _SEARCH_S = 60
 _TEMPOS = [1 + sign * i / 200 for i in range(1, 21) for sign in (1, -1)]
 
@@ -125,11 +127,14 @@ class _Piece:
         fit = float((self._bits @ marknumber.signs(number)).max())
         return (fit - self.mean) / np.sqrt(self.blocks * _CELLS)
 
-    def cells(self, number: int) -> tuple[int, np.ndarray]:
-        """How many blocks it has at the alignment ``number`` fits best, and the sum of their (pair, band) cells."""
-        first = int((self._bits @ marknumber.signs(number)).argmax())
+    def at_best(self, number: int) -> tuple[int, np.ndarray, np.ndarray]:
+        """At the alignment ``number`` fits best: the number of blocks, the sum of their (pair, band) cells, and how
+        much each bit says what it is in ``number``, in standard deviations of chance."""
+        signs = marknumber.signs(number)
+        first = int((self._bits @ signs).argmax())
         starts = np.arange(first, self._starts, _BLOCK)
-        return len(starts), self._steps[starts[:, None] + 2 * _TILE * np.arange(_PAIRS)].sum(0)
+        cells = self._steps[starts[:, None] + 2 * _TILE * np.arange(_PAIRS)].sum(0)
+        return len(starts), cells, self._bits[first] * signs / np.sqrt(self.blocks * _CELLS / marknumber.BITS)
 
 
 def _pieces(x: np.ndarray, tempo: float, starts: int | None = None) -> Iterator[_Piece]:
@@ -147,33 +152,36 @@ def _pieces(x: np.ndarray, tempo: float, starts: int | None = None) -> Iterator[
 
 class Reading(NamedTuple):
     """The likeliest number, and in standard deviations of chance how far it is above the average number (is there a
-    mark?) and above the next one (is it this number?)."""
+    mark?), above the next one (is it this number?) and from being only near the numbers of several marks."""
 
     number: int
     height: float
     lead: float
+    unity: float
 
-    def sure(self, lead_min: float | None = None) -> bool:
-        return self.height >= HEIGHT_MIN and self.lead >= (LEAD_MIN if lead_min is None else lead_min)
+    def sure(self) -> bool:
+        return self.height >= HEIGHT_MIN and self.lead >= LEAD_MIN and self.unity >= UNITY_MIN
 
 
-def _judge(pieces: Sequence[_Piece], fit: np.ndarray) -> Reading:
-    """``fit``: the sum of the pieces' own."""
+def _judge(pieces: Sequence[_Piece]) -> Reading:
+    fit = sum(p.fit for p in pieces)
     second, first = sorted(np.argpartition(fit, -2)[-2:], key=fit.__getitem__)
     signs = np.tensordot(_votes(), marknumber.signs(int(first)), 1)
-    found = [p.cells(int(first)) for p in pieces]
-    blocks, cells = sum(n for n, _ in found), np.sum([c for _, c in found], axis=0)
+    found = [p.at_best(int(first)) for p in pieces]
+    blocks, cells = sum(n for n, _, _ in found), np.sum([c for _, c, _ in found], axis=0)
     # Sound that repeats with the blocks (a beat of 125 a minute) adds up like a mark, but in cells no number explains.
     rest = cells - (cells * signs).mean() * signs
     chance = math.sqrt(sum(p.blocks for p in pieces) * _CELLS * max(1.0, float((rest**2).mean()) / blocks))
     height, lead = float(fit[first] - fit.mean()) / chance, float(fit[first] - fit[second]) / chance
-    return Reading(int(first), height, lead)
+    bits = np.array([b for _, _, b in found])
+    spread = float(((bits - bits.mean(1, keepdims=True)) ** 2).sum()) - (marknumber.BITS - 1) * len(pieces)
+    chance = math.sqrt(2 * (marknumber.BITS - 1) * len(pieces) + 4 * _SPREAD * (1 + _SPREAD) * height**2)
+    return Reading(int(first), height, lead, (_SPREAD * height**2 - spread) / chance)
 
 
 def read(x: np.ndarray, tempo: float = 1.0) -> Reading:
     """The mono 16 kHz ``x`` as one window: any sound gives some number, only :meth:`Reading.sure` makes it true."""
-    pieces = list(_pieces(x, tempo))
-    return _judge(pieces, sum(p.fit for p in pieces))
+    return _judge(list(_pieces(x, tempo)))
 
 
 class Mark(NamedTuple):
@@ -192,8 +200,7 @@ class _Speed(NamedTuple):
         return _pieces(x, self.tempo, starts)
 
     def read(self, x: np.ndarray) -> Reading:
-        pieces = list(self.pieces(x))
-        return _judge(pieces, sum(p.fit for p in pieces))
+        return _judge(list(self.pieces(x)))
 
 
 Sound = Callable[[float, float], np.ndarray]  # (start, length) in seconds: mono, 16 kHz, shorter at the end
@@ -214,50 +221,39 @@ def _where(number: int, pieces: Sequence[_Piece]) -> tuple[int, int]:
     return first, last
 
 
-def _listen(sound: Sound, seconds: float, speed: _Speed, tick: Tick) -> list[Mark]:
-    """All of ``sound`` at one speed, a stretch at a time."""
+def _listen(sound: Sound, seconds: float, speed: _Speed, tick: Tick) -> tuple[list[Mark], float]:
+    """All of ``sound`` at one speed, a stretch at a time, and how many seconds it has. ``seconds`` is only for
+    ``tick``; 0 is unknown."""
     hits: list[tuple[int, int, int]] = []
-    recent: deque[_Piece] = deque(maxlen=_LONG)
-    fits: deque[np.ndarray] = deque(maxlen=_WINDOWS[-1])
-    long = [np.zeros(marknumber.COUNT, np.float32), np.zeros(marknumber.COUNT, np.float32)]
-    counts = [0, 0]
+    recent: deque[_Piece] = deque(maxlen=_WINDOWS[-1])
 
-    def judge(size: int, fit: np.ndarray) -> None:
-        window = list(recent)[-size:]
-        found = _judge(window, fit)
+    def judge(window: list[_Piece]) -> None:
+        found = _judge(window)
         if found.sure():
             first, last = _where(found.number, window)
-            if size > _WINDOWS[-1] and any(b > at - size for _, _, b in hits):
-                return  # marks heard in short windows have better places than the sum of them all
-            hits.append((found.number, at - size + first, at - size + last))
+            hits.append((found.number, at - len(window) + first, at - len(window) + last))
 
     hop = _HOP / SR / speed.tempo
-    at = 0
-    for stretch in range(max(1, math.ceil(seconds / (_STRETCH * _PIECE * hop)))):
-        start = stretch * _STRETCH * _PIECE * hop
-        x = sound(start, (_STRETCH * _PIECE + _BLOCK) * hop + 3 * _FRAME / SR)
-        if stretch and len(x) < (_BLOCK + _PIECE // _TOGETHER) * hop * SR:
+    length = (_STRETCH * _PIECE + _BLOCK) * hop + 3 * _FRAME / SR
+    at, end, more = 0, 0.0, True
+    while more:
+        start = at * _PIECE * hop
+        x = sound(start, length)
+        more = len(x) / SR > length - _BLOCK * hop
+        end = max(end, start + len(x) / SR)
+        if at and len(x) < 2 * _BLOCK * hop * SR:
             break
         for piece in speed.pieces(x, _STRETCH * _PIECE):
-            tick("read", min(1.0, at * _PIECE * hop / max(seconds, 1e-3)))
+            heard = at * _PIECE * hop
+            tick("read", min(1.0, heard / seconds) if seconds else heard / (heard + _SEARCH_S * 10))
             at += 1
             recent.append(piece)
-            fit = piece.fit
-            fits.append(fit)
-            del piece.fit  # 4 MB
             for size in _WINDOWS:
-                if len(fits) >= size:
-                    judge(size, sum(list(fits)[-size:]))
-            for i in (0, 1):
-                if i == 0 or at > _LONG // 2:
-                    long[i] += fit
-                    counts[i] += 1
-                if counts[i] == _LONG:
-                    judge(_LONG, long[i])
-                    long[i][:], counts[i] = 0, 0
-    if counts[fullest := int(np.argmax(counts))]:
-        judge(counts[fullest], long[fullest])
-    return _merged(hits, _PIECE * hop, seconds)
+                if len(recent) >= size:
+                    judge(list(recent)[-size:])
+    if at < _WINDOWS[-1] and at not in _WINDOWS:
+        judge(list(recent))
+    return _merged(hits, _PIECE * hop, end), end
 
 
 def _merged(hits: list[tuple[int, int, int]], piece_s: float, seconds: float) -> list[Mark]:
@@ -275,7 +271,8 @@ def _merged(hits: list[tuple[int, int, int]], piece_s: float, seconds: float) ->
 
 
 def _speed_of(sound: Sound, seconds: float, tick: Tick) -> _Speed | None:
-    """The speed at which a minute at the start, the middle or the end of ``sound`` is surely marked."""
+    """The speed at which a minute at the start, the middle or the end of ``sound`` is surely marked. With whose number
+    is for :func:`_listen` to say."""
     last = seconds - _SEARCH_S
     places = (0.0, last / 2, last) if last > _SEARCH_S else (0.0,)
     speeds = [_Speed(tempo, pitched) for tempo in _TEMPOS for pitched in (False, True)]
@@ -283,22 +280,26 @@ def _speed_of(sound: Sound, seconds: float, tick: Tick) -> _Speed | None:
         x = sound(place, _SEARCH_S)
         for k, speed in enumerate(speeds):
             tick("search", (i + k / len(speeds)) / len(places))
-            if len(x) and speed.read(x).sure(LEAD_MIN_SEARCHED):
+            if not len(x):
+                continue
+            found = speed.read(x)
+            if found.height >= HEIGHT_MIN and found.lead >= LEAD_MIN_SEARCHED:
                 near = [_Speed(speed.tempo + d / 200, speed.pitched) for d in (-1, 0, 1)]
                 return max(near, key=lambda s: s.read(x).height)
     return None
 
 
-def find(sound: Sound, seconds: float, tick: Tick = lambda stage, done: None) -> list[Mark]:
-    """Every number ``sound`` surely carries and where. Only when there is none at the speed it has are others tried,
-    with and without a change of pitch."""
-    marks = _listen(sound, seconds, _Speed(), tick)
+def find(sound: Sound, seconds: float, tick: Tick = lambda stage, done: None) -> tuple[list[Mark], float]:
+    """Every number ``sound`` surely carries and where, and how many seconds it really has: ``seconds`` may be wrong, or
+    0 when not known. Only when there is no number at the speed it has are others tried, with and without a change of
+    pitch."""
+    marks, seconds = _listen(sound, seconds, _Speed(), tick)
     if not marks and (speed := _speed_of(sound, seconds, tick)):
-        marks = _listen(sound, seconds, speed, tick)
-    return marks
+        marks, _ = _listen(sound, seconds, speed, tick)
+    return marks, seconds
 
 
-def _mono(x: np.ndarray) -> np.ndarray:
+def mono(x: np.ndarray) -> np.ndarray:
     """The channels' mean, or the louder channel when they nearly cancel (one of them inverted)."""
     mix, rms = x.mean(1), np.sqrt((x**2).mean(0))
     return x[:, rms.argmax()] if np.sqrt((mix**2).mean()) < 0.1 * rms.max() else mix
@@ -308,9 +309,9 @@ def add(x: np.ndarray, rate: int, number: int, strength_db: float = STRENGTH_DB)
     """``x`` (samples, or samples by channels) with the mark. Only the mark is resampled, so ``x`` loses nothing."""
     if not np.issubdtype(x.dtype, np.floating) or not np.isfinite(x).all():
         raise ValueError("the samples must be finite floating point numbers")
-    mono = x if x.ndim == 1 else _mono(x)
+    heard = x if x.ndim == 1 else mono(x)
     base = np.gcd(rate, SR)
-    low = resample_poly(mono, SR // base, rate // base).astype(np.float32)
+    low = resample_poly(heard, SR // base, rate // base).astype(np.float32)
     extra = resample_poly(mark(low, number, strength_db), rate // base, SR // base)[: len(x)]
     extra = np.pad(extra, (0, len(x) - len(extra))).astype(x.dtype)
     return np.clip(x + (extra if x.ndim == 1 else extra[:, None]), -1, 1)

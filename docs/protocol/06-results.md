@@ -80,7 +80,7 @@ it at once. What an answer means:
 
 | `found` | `readable` | `licence` | `marks` | Meaning |
 | --- | --- | --- | --- | --- |
-| `true` | `true` | `"MVX-0427193"` | that licence only | the speech was made under this licence |
+| `true` | `true` | `"MVX-0427193"` | that licence only | the speech at `marks` was made under this licence; other parts may be unread or made by others |
 | `true` | `true` | `null` | `null` only | made with Mimvox without a licence |
 | `true` | `true` | `null` | different ones | a join: each part of `marks` is its own answer, none speaks for the file |
 | `true` | `false` | `null` | empty | only the file's tag says Mimvox |
@@ -88,12 +88,15 @@ it at once. What an answer means:
 
 - **`tag`** is the licence the file's comment names, or several: `"MVX-0000011, MVX-0427193"`. Anybody can write or
   remove a comment, so `found` through the tag alone (`readable` false) proves nothing: it never fills `licence`.
+- The file is opened inside the job, so one that cannot be read ends it with `watermark.error`. `seconds` is what was
+  decoded: a file's header may give a wrong length or none. With none, `progress` is an estimate.
 - The file is read in stretches of about two minutes, so a book of 20 hours needs no more memory than a short file. The
-  mark is judged over 17, 29 and 58 seconds and, for sound that keeps little of it, over 10 minutes; of
-  marked parts inside 10 minutes of other speech, 17 in 20 were found at 20 seconds and all at 40. `start` and `end` are mostly right to 6 seconds (the
-  furthest measured was 12), and pauses of up to a minute without a mark do not split a part.
-- A number is given only when it fits the sound far better than chance and than any other number. Speech without a mark
-  gets none, nor does music whose beat repeats with the mark.
+  mark is judged over 17, 29 and 58 seconds. Of marked parts inside 10 minutes of other speech, 14 in 20 were found at
+  20 seconds and 19 in 20 at 40. `start` and `end` are mostly right to 6 seconds (the furthest measured was 12), and
+  pauses of up to a minute without a mark do not split a part.
+- A number is given only when it fits the sound far better than chance and than any other number, and fits all of the
+  window alike: speech of several licences can fit a number that is none of theirs. Speech without a mark gets none, nor
+  does music whose beat repeats with the mark.
 - Only when nothing is found at the file's own speed, a minute at its start, its middle and its end is tried at 0.9 to
   1.1 of it, with and without a change of pitch. A sped-up part elsewhere in a long file is missed, and so is one in a
   file where another mark was read.

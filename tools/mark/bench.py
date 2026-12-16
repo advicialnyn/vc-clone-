@@ -132,7 +132,7 @@ def part_of(x: np.ndarray) -> loudmark.Sound:
 def read(x: np.ndarray, change: str = "") -> dict:
     speed = loudmark._speed_of(part_of(x), len(x) / SR, lambda *_: None) if change.startswith("speed") else None
     found = speed.read(x) if speed else loudmark.read(x)
-    return {"number": found.number, "height": found.height, "lead": found.lead, "sure": found.sure()}
+    return {**found._asdict(), "sure": found.sure()}
 
 
 def clips(work: Path, count: int) -> Iterator[tuple[int, int, list[np.ndarray]]]:
@@ -174,8 +174,8 @@ def judged(x: np.ndarray, search: bool) -> tuple[list[tuple[int, float, float]],
     """Every window the reader judges in ``x``, as (pieces, height, lead), and how many numbers it gives."""
     seen, judge = [], loudmark._judge
 
-    def watched(pieces: list, fit: np.ndarray) -> loudmark.Reading:
-        found = judge(pieces, fit)
+    def watched(pieces: list) -> loudmark.Reading:
+        found = judge(pieces)
         seen.append((len(pieces), found.height, found.lead))
         return found
 
@@ -184,7 +184,7 @@ def judged(x: np.ndarray, search: bool) -> tuple[list[tuple[int, float, float]],
         quiet = lambda *_: None  # noqa: E731
         if search:
             return seen, int(loudmark._speed_of(part_of(x), len(x) / SR, quiet) is not None)
-        return seen, len(loudmark._listen(part_of(x), len(x) / SR, loudmark._Speed(), quiet))
+        return seen, len(loudmark._listen(part_of(x), len(x) / SR, loudmark._Speed(), quiet)[0])
     finally:
         loudmark._judge = judge
 
@@ -201,18 +201,23 @@ def unmarked(work: Path, hours: float) -> None:
     x = np.concatenate(clip(files, hours * 3600))
     sf.write(work / "unmarked.wav", x, SR)
     ffmpeg("-i", work / "unmarked.wav", "-ar", OUT_SR, *CODECS["aac 128"][1], work / "unmarked.m4a")
+    print(f"{len(x) / SR / 60:.0f} independent minutes: both readings are of the same speech, and the windows overlap")
     for source, y in (("clean", x), ("aac 128", back(work / "unmarked.m4a"))):
         seen, named = judged_all([y[i : i + 1800 * SR] for i in range(0, len(y), 1800 * SR)], search=False)
-        print(f"{source}: {len(y) / SR / 3600:.1f} h, {named} numbers given")
-        for size in sorted({n for n, _, _ in seen if n in (*loudmark._WINDOWS, loudmark._LONG)}):
+        print(f"{source}: {named} numbers given")
+        for size in sorted({n for n, _, _ in seen if n in loudmark._WINDOWS}):
             at = [w for w in seen if w[0] == size]
             height, lead = max(w[1] for w in at), max(w[2] for w in at)
-            print(f"  {size:3} pieces {len(at):6} windows: height at most {height:.2f}, lead at most {lead:.2f}")
+            apart = len(y) / SR / (size * loudmark._PIECE * loudmark._HOP / SR)
+            print(
+                f"  {size:3} pieces {len(at):6} windows, {apart:.0f} without overlap: height at most {height:.2f}, "
+                f"lead at most {lead:.2f}"
+            )
     pieces = [x[i : i + CLIP_S * SR] for i in range(0, len(x) - CLIP_S * SR, len(x) // 60)]
     seen, named = judged_all(pieces, search=True)
     height, lead = max(w[1] for w in seen), max(w[2] for w in seen)
     print(
-        f"{len(pieces)} pieces of {CLIP_S} s searched at every speed, {len(seen)} windows: {named} gave a number, ",
+        f"{len(pieces)} independent minutes searched at every speed, {len(seen)} tries: {named} gave a number, ",
         end="",
     )
     print(f"height at most {height:.2f}, lead at most {lead:.2f}")

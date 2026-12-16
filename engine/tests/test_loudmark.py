@@ -2,7 +2,7 @@ import hashlib
 
 import numpy as np
 import pytest
-from mimvox_engine import loudmark
+from mimvox_engine import loudmark, marknumber
 from scipy.signal import butter, resample_poly, sosfilt
 
 NUMBER = 427193
@@ -34,15 +34,16 @@ def beat(seconds, seed=6):
     return (0.3 * x + 1e-4 * rng.normal(0, 1, n)).astype(np.float32)
 
 
-def find(x, tick=lambda stage, done: None):
+def find(x, tick=lambda stage, done: None, known=True):
     asked = []
 
     def sound(start, seconds):
         asked.append(seconds)
         return x[int(start * loudmark.SR) :][: int(seconds * loudmark.SR)]
 
-    marks = loudmark.find(sound, len(x) / loudmark.SR, tick)
+    marks, seconds = loudmark.find(sound, len(x) / loudmark.SR if known else 0, tick)
     assert max(asked) < 150
+    assert seconds == pytest.approx(len(x) / loudmark.SR, abs=1e-3)
     return marks
 
 
@@ -99,6 +100,70 @@ def test_long_speech_under_one_licence_is_one_mark():
     assert find(x) == [(NUMBER, 0, pytest.approx(700, abs=8))]
 
 
+# 895351 is none of them, but its bits are near the bits of all five.
+NEAR = [387447, 897879, 625021, 895398, 797815]
+
+
+@pytest.mark.parametrize("seconds", [60, 610])
+def test_speech_of_several_licences_never_gives_a_number_near_them_all(one_speed, seconds):
+    x = np.concatenate([loudmark.add(voice(7, seed=i), loudmark.SR, NEAR[i % 5]) for i in range(seconds // 7)])
+    window = loudmark.read(x)
+    assert window.number == 895351
+    assert window.height > 2 * loudmark.HEIGHT_MIN
+    assert window.lead > 2 * loudmark.LEAD_MIN
+    assert not window.sure()
+    assert {m.number for m in find(x)} <= set(NEAR)
+
+
+def ambiguous(seconds):
+    """Speech with the mark just between two numbers: surely a mark, but it could be either's."""
+    x = voice(seconds)
+    codes = marknumber.codes()
+    other = int(np.flatnonzero(np.bitwise_count(codes ^ codes[NUMBER]) == 5)[0])
+    return x + sum(loudmark.add(x, loudmark.SR, n) - x for n in (NUMBER, other)) / 2
+
+
+def test_a_mark_that_could_be_two_numbers_gives_none(one_speed):
+    x = ambiguous(60)
+    window = loudmark.read(x)
+    assert window.height > 2 * loudmark.HEIGHT_MIN
+    assert window.unity > loudmark.UNITY_MIN
+    assert not window.sure()
+    assert find(x) == []
+
+
+def test_the_search_takes_no_speed_for_a_mark_that_could_be_two_numbers(monkeypatch):
+    monkeypatch.setattr(loudmark, "_TEMPOS", [1.0])
+    x = ambiguous(60)
+    quiet = lambda *_: None  # noqa: E731
+    assert loudmark._speed_of(lambda start, seconds: x, 60, quiet) is None
+    marked = loudmark.add(voice(60), loudmark.SR, NUMBER)
+    assert loudmark._speed_of(lambda start, seconds: marked, 60, quiet)
+
+
+@pytest.mark.parametrize(
+    ("reading", "sure"),
+    [
+        ((9, 10.0, 3.0, 5.0), True),
+        ((9, 4.9, 3.0, 5.0), False),  # the most without a mark
+        ((9, 10.0, 1.2, 5.0), False),  # the most of a wrong number in speech of one licence
+        ((9, 10.0, 3.0, 1.9), False),  # the most of a wrong number in speech of several
+    ],
+)
+def test_the_limits_are_over_the_most_a_wrong_number_was_measured_with(reading, sure):
+    assert loudmark.Reading(*reading).sure() is sure
+
+
+def test_sound_of_unknown_length_is_read_to_its_end():
+    x = voice(250)
+    x[200 * loudmark.SR :] = loudmark.add(x[200 * loudmark.SR :], loudmark.SR, NUMBER)
+    ticks = []
+    marks = find(x, lambda *at: ticks.append(at[1]), known=False)
+    assert marks == [(NUMBER, pytest.approx(200, abs=8), pytest.approx(250, abs=8))]
+    assert ticks == sorted(ticks)
+    assert 0.1 < ticks[-1] < 1
+
+
 def test_reading_stops_at_once_when_asked():
     ticks = []
 
@@ -110,13 +175,6 @@ def test_reading_stops_at_once_when_asked():
     with pytest.raises(InterruptedError):
         find(voice(200), tick)
     assert len(ticks) == 5
-
-
-def test_a_mark_too_weak_for_a_minute_is_heard_over_ten():
-    x = voice(600)
-    weak = x + 0.22 * (loudmark.add(x, loudmark.SR, NUMBER) - x)
-    assert not loudmark.read(weak[: 60 * loudmark.SR]).sure()
-    assert [m.number for m in find(weak)] == [NUMBER]
 
 
 def test_other_speeds_are_tried_only_after_all_of_the_sound(monkeypatch):
