@@ -92,7 +92,7 @@ it at once. What an answer means:
   decoded: a file's header may give a wrong length or none. With none, `progress` is an estimate.
 - The file is read in stretches of about two minutes, so a book of 20 hours needs no more memory than a short file. The
   mark is judged over 17, 29 and 58 seconds. Of marked parts inside 10 minutes of other speech, 14 in 20 were found at
-  20 seconds and 19 in 20 at 40. `start` and `end` are mostly right to 6 seconds (the furthest measured was 12), and
+  20 seconds and 56 of 60 at 40. `start` and `end` are mostly right to 6 seconds (the furthest measured was 12), and
   pauses of up to a minute without a mark do not split a part.
 - A number is given only when it fits the sound far better than chance and than any other number, and fits all of the
   window alike: speech of several licences can fit a number that is none of theirs. Speech without a mark gets none, nor

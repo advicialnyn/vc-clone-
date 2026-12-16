@@ -186,7 +186,8 @@ which is HolosTTS). The mode lasts as long as the process and changes nothing in
 - A request that names one is `bad_request` with `reason` `commercial`, also `text.stress`. Ukrainian stress is left out
   of the text preparation of every model.
 - When no installed model may speak the language, `message` names one that can be installed and used.
-- Whisper in the OmniVoice install still hears clips, and Seed-VC still runs there: the OmniVoice model is not loaded.
+- Whisper in the OmniVoice install still hears clips, and Chatterbox's voice converter still runs there: the OmniVoice
+  model is not loaded.
 - `tts.generate`, books, Redub and training refuse a voice with `not_commercial` (`bad_request`, `reason`
   `personal_voice`), see [Where a voice comes from](03-voices.md#where-a-voice-comes-from).
 - What was made in Personal mode stays apart, in both modes it can be listed, played and deleted:
