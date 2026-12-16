@@ -130,7 +130,7 @@ RTX 4070. После обучения (RVC) ваш собственный гол
 
 | | Фрагмент | Текст |
 | --- | --- | --- |
-| Опорный | [reference.mp3](../../docs/samples/reference.mp3) | Пять коротких предложений CMU ARCTIC, соединённых в один фрагмент |
+| Опорный | [reference.mp3](../../docs/samples/reference.mp3) | Пять коротких предложений CMU ARCTIC, соединённых в один фрагмент: около 13 секунд речи, остальное — паузы |
 | Английский | [sample_en.mp3](../../docs/samples/sample_en.mp3) | "Hello! This voice was cloned from about twelve seconds of speech, and everything you hear was generated on one home computer, with no cloud at all." |
 | Украинский | [sample_uk.mp3](../../docs/samples/sample_uk.mp3) | "Привіт! Цей голос клоновано з дванадцяти секунд мовлення. Усе, що ви чуєте, згенеровано на звичайному домашньому комп'ютері, без жодної хмари." |
 | Немецкий | [sample_de.mp3](../../docs/samples/sample_de.mp3) | "Hallo! Diese Stimme wurde aus zwölf Sekunden Sprache geklont, und alles, was Sie hören, wurde auf einem ganz normalen Computer erzeugt." |

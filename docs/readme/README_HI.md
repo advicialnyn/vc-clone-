@@ -128,7 +128,7 @@ Zero-shot सैंपल (बिना ट्रेनिंग के): सा
 
 | | क्लिप | टेक्स्ट |
 | --- | --- | --- |
-| रेफ़रेंस | [reference.mp3](../../docs/samples/reference.mp3) | CMU ARCTIC के पाँच छोटे वाक्य, एक क्लिप में जोड़े गए |
+| रेफ़रेंस | [reference.mp3](../../docs/samples/reference.mp3) | CMU ARCTIC के पाँच छोटे वाक्य, एक क्लिप में जोड़े गए: लगभग 13 सेकंड की आवाज़, बाकी विराम हैं |
 | अंग्रेज़ी | [sample_en.mp3](../../docs/samples/sample_en.mp3) | "Hello! This voice was cloned from about twelve seconds of speech, and everything you hear was generated on one home computer, with no cloud at all." |
 | यूक्रेनी | [sample_uk.mp3](../../docs/samples/sample_uk.mp3) | "Привіт! Цей голос клоновано з дванадцяти секунд мовлення. Усе, що ви чуєте, згенеровано на звичайному домашньому комп'ютері, без жодної хмари." |
 | जर्मन | [sample_de.mp3](../../docs/samples/sample_de.mp3) | "Hallo! Diese Stimme wurde aus zwölf Sekunden Sprache geklont, und alles, was Sie hören, wurde auf einem ganz normalen Computer erzeugt." |

@@ -133,7 +133,7 @@ Mimvox auf einer einzelnen RTX 4070. Deine eigene Stimme wird nach dem Training 
 
 | | Clip | Text |
 | --- | --- | --- |
-| Referenz | [reference.mp3](../../docs/samples/reference.mp3) | Fünf kurze Sätze aus CMU ARCTIC, zu einem Clip zusammengefügt |
+| Referenz | [reference.mp3](../../docs/samples/reference.mp3) | Fünf kurze Sätze aus CMU ARCTIC, zu einem Clip zusammengefügt: etwa 13 Sekunden Sprache, der Rest sind Pausen |
 | Englisch | [sample_en.mp3](../../docs/samples/sample_en.mp3) | "Hello! This voice was cloned from about twelve seconds of speech, and everything you hear was generated on one home computer, with no cloud at all." |
 | Ukrainisch | [sample_uk.mp3](../../docs/samples/sample_uk.mp3) | "Привіт! Цей голос клоновано з дванадцяти секунд мовлення. Усе, що ви чуєте, згенеровано на звичайному домашньому комп'ютері, без жодної хмари." |
 | Deutsch | [sample_de.mp3](../../docs/samples/sample_de.mp3) | "Hallo! Diese Stimme wurde aus zwölf Sekunden Sprache geklont, und alles, was Sie hören, wurde auf einem ganz normalen Computer erzeugt." |

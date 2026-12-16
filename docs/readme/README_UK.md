@@ -129,7 +129,7 @@ PyTorch не підтримує, тож усе працювало б на про
 
 | | Фрагмент | Текст |
 | --- | --- | --- |
-| Опорний | [reference.mp3](../../docs/samples/reference.mp3) | П'ять коротких речень CMU ARCTIC, з'єднаних в один фрагмент |
+| Опорний | [reference.mp3](../../docs/samples/reference.mp3) | П'ять коротких речень CMU ARCTIC, з'єднаних в один фрагмент: приблизно 13 секунд мовлення, решта — паузи |
 | Англійська | [sample_en.mp3](../../docs/samples/sample_en.mp3) | "Hello! This voice was cloned from about twelve seconds of speech, and everything you hear was generated on one home computer, with no cloud at all." |
 | Українська | [sample_uk.mp3](../../docs/samples/sample_uk.mp3) | "Привіт! Цей голос клоновано з дванадцяти секунд мовлення. Усе, що ви чуєте, згенеровано на звичайному домашньому комп'ютері, без жодної хмари." |
 | Німецька | [sample_de.mp3](../../docs/samples/sample_de.mp3) | "Hallo! Diese Stimme wurde aus zwölf Sekunden Sprache geklont, und alles, was Sie hören, wurde auf einem ganz normalen Computer erzeugt." |

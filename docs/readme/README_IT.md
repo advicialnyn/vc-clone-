@@ -129,7 +129,7 @@ Dopo l'addestramento (RVC) la tua voce si avvicina ancora di più.
 
 | | Clip | Testo |
 | --- | --- | --- |
-| Riferimento | [reference.mp3](../../docs/samples/reference.mp3) | Cinque brevi frasi di CMU ARCTIC unite in una sola clip |
+| Riferimento | [reference.mp3](../../docs/samples/reference.mp3) | Cinque brevi frasi di CMU ARCTIC unite in una sola clip: circa 13 secondi di parlato, il resto sono pause |
 | Inglese | [sample_en.mp3](../../docs/samples/sample_en.mp3) | "Hello! This voice was cloned from about twelve seconds of speech, and everything you hear was generated on one home computer, with no cloud at all." |
 | Ucraino | [sample_uk.mp3](../../docs/samples/sample_uk.mp3) | "Привіт! Цей голос клоновано з дванадцяти секунд мовлення. Усе, що ви чуєте, згенеровано на звичайному домашньому комп'ютері, без жодної хмари." |
 | Tedesco | [sample_de.mp3](../../docs/samples/sample_de.mp3) | "Hallo! Diese Stimme wurde aus zwölf Sekunden Sprache geklont, und alles, was Sie hören, wurde auf einem ganz normalen Computer erzeugt." |

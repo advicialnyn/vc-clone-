@@ -95,7 +95,7 @@ Intel Mac은 지원하지 않습니다. Intel Mac용 공식 PyTorch 빌드는 2.
 
 | | 클립 | 텍스트 |
 | --- | --- | --- |
-| 참조 | [reference.mp3](../../docs/samples/reference.mp3) | CMU ARCTIC의 짧은 문장 다섯 개를 하나의 클립으로 이어 붙인 것 |
+| 참조 | [reference.mp3](../../docs/samples/reference.mp3) | CMU ARCTIC의 짧은 문장 다섯 개를 하나의 클립으로 이어 붙인 것: 말소리는 약 13초이고 나머지는 쉬는 구간입니다 |
 | 영어 | [sample_en.mp3](../../docs/samples/sample_en.mp3) | "Hello! This voice was cloned from about twelve seconds of speech, and everything you hear was generated on one home computer, with no cloud at all." |
 | 우크라이나어 | [sample_uk.mp3](../../docs/samples/sample_uk.mp3) | "Привіт! Цей голос клоновано з дванадцяти секунд мовлення. Усе, що ви чуєте, згенеровано на звичайному домашньому комп'ютері, без жодної хмари." |
 | 독일어 | [sample_de.mp3](../../docs/samples/sample_de.mp3) | "Hallo! Diese Stimme wurde aus zwölf Sekunden Sprache geklont, und alles, was Sie hören, wurde auf einem ganz normalen Computer erzeugt." |

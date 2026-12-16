@@ -95,7 +95,7 @@ Windows 上的 AMD 显卡和 Intel 显卡是 0.11.0 的新增支持。Intel Arc 
 
 | | 音频 | 文本 |
 | --- | --- | --- |
-| 参考 | [reference.mp3](../../docs/samples/reference.mp3) | 五个简短的 CMU ARCTIC 句子拼接成的一段音频 |
+| 参考 | [reference.mp3](../../docs/samples/reference.mp3) | 五个简短的 CMU ARCTIC 句子拼接成的一段音频：约 13 秒语音，其余为停顿 |
 | 英语 | [sample_en.mp3](../../docs/samples/sample_en.mp3) | "Hello! This voice was cloned from about twelve seconds of speech, and everything you hear was generated on one home computer, with no cloud at all." |
 | 乌克兰语 | [sample_uk.mp3](../../docs/samples/sample_uk.mp3) | "Привіт! Цей голос клоновано з дванадцяти секунд мовлення. Усе, що ви чуєте, згенеровано на звичайному домашньому комп'ютері, без жодної хмари." |
 | 德语 | [sample_de.mp3](../../docs/samples/sample_de.mp3) | "Hallo! Diese Stimme wurde aus zwölf Sekunden Sprache geklont, und alles, was Sie hören, wurde auf einem ganz normalen Computer erzeugt." |

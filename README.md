@@ -127,7 +127,7 @@ Your own voice gets closer still after training (RVC).
 
 | | Clip | Text |
 | --- | --- | --- |
-| Reference | [reference.mp3](docs/samples/reference.mp3) | Five short CMU ARCTIC sentences joined into one clip |
+| Reference | [reference.mp3](docs/samples/reference.mp3) | Five short CMU ARCTIC sentences joined into one clip: about 13 seconds of speech, the rest is pauses |
 | English | [sample_en.mp3](docs/samples/sample_en.mp3) | "Hello! This voice was cloned from about twelve seconds of speech, and everything you hear was generated on one home computer, with no cloud at all." |
 | Ukrainian | [sample_uk.mp3](docs/samples/sample_uk.mp3) | "Привіт! Цей голос клоновано з дванадцяти секунд мовлення. Усе, що ви чуєте, згенеровано на звичайному домашньому комп'ютері, без жодної хмари." |
 | German | [sample_de.mp3](docs/samples/sample_de.mp3) | "Hallo! Diese Stimme wurde aus zwölf Sekunden Sprache geklont, und alles, was Sie hören, wurde auf einem ganz normalen Computer erzeugt." |

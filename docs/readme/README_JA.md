@@ -95,7 +95,7 @@ Intel Mac には対応していません。Intel Mac 向けの公式 PyTorch ビ
 
 | | クリップ | テキスト |
 | --- | --- | --- |
-| 参照 | [reference.mp3](../../docs/samples/reference.mp3) | CMU ARCTIC の短い 5 文を 1 つのクリップにつなげたもの |
+| 参照 | [reference.mp3](../../docs/samples/reference.mp3) | CMU ARCTIC の短い 5 文を 1 つのクリップにつなげたもの（音声は約 13 秒、残りは間） |
 | 英語 | [sample_en.mp3](../../docs/samples/sample_en.mp3) | "Hello! This voice was cloned from about twelve seconds of speech, and everything you hear was generated on one home computer, with no cloud at all." |
 | ウクライナ語 | [sample_uk.mp3](../../docs/samples/sample_uk.mp3) | "Привіт! Цей голос клоновано з дванадцяти секунд мовлення. Усе, що ви чуєте, згенеровано на звичайному домашньому комп'ютері, без жодної хмари." |
 | ドイツ語 | [sample_de.mp3](../../docs/samples/sample_de.mp3) | "Hallo! Diese Stimme wurde aus zwölf Sekunden Sprache geklont, und alles, was Sie hören, wurde auf einem ganz normalen Computer erzeugt." |

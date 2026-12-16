@@ -128,7 +128,7 @@ A sua própria voz fica ainda mais parecida depois do treinamento (RVC).
 
 | | Clipe | Texto |
 | --- | --- | --- |
-| Referência | [reference.mp3](../../docs/samples/reference.mp3) | Cinco frases curtas do CMU ARCTIC unidas em um único clipe |
+| Referência | [reference.mp3](../../docs/samples/reference.mp3) | Cinco frases curtas do CMU ARCTIC unidas em um único clipe: cerca de 13 segundos de fala, o resto são pausas |
 | Inglês | [sample_en.mp3](../../docs/samples/sample_en.mp3) | "Hello! This voice was cloned from about twelve seconds of speech, and everything you hear was generated on one home computer, with no cloud at all." |
 | Ucraniano | [sample_uk.mp3](../../docs/samples/sample_uk.mp3) | "Привіт! Цей голос клоновано з дванадцяти секунд мовлення. Усе, що ви чуєте, згенеровано на звичайному домашньому комп'ютері, без жодної хмари." |
 | Alemão | [sample_de.mp3](../../docs/samples/sample_de.mp3) | "Hallo! Diese Stimme wurde aus zwölf Sekunden Sprache geklont, und alles, was Sie hören, wurde auf einem ganz normalen Computer erzeugt." |

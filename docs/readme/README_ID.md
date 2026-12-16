@@ -131,7 +131,7 @@ pelatihan (RVC).
 
 | | Klip | Teks |
 | --- | --- | --- |
-| Referensi | [reference.mp3](../../docs/samples/reference.mp3) | Lima kalimat pendek CMU ARCTIC yang digabung menjadi satu klip |
+| Referensi | [reference.mp3](../../docs/samples/reference.mp3) | Lima kalimat pendek CMU ARCTIC yang digabung menjadi satu klip: sekitar 13 detik ucapan, sisanya jeda |
 | Bahasa Inggris | [sample_en.mp3](../../docs/samples/sample_en.mp3) | "Hello! This voice was cloned from about twelve seconds of speech, and everything you hear was generated on one home computer, with no cloud at all." |
 | Bahasa Ukraina | [sample_uk.mp3](../../docs/samples/sample_uk.mp3) | "Привіт! Цей голос клоновано з дванадцяти секунд мовлення. Усе, що ви чуєте, згенеровано на звичайному домашньому комп'ютері, без жодної хмари." |
 | Bahasa Jerman | [sample_de.mp3](../../docs/samples/sample_de.mp3) | "Hallo! Diese Stimme wurde aus zwölf Sekunden Sprache geklont, und alles, was Sie hören, wurde auf einem ganz normalen Computer erzeugt." |
