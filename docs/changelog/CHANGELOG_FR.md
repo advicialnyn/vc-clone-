@@ -9,6 +9,9 @@
   `28. října` ou `28. Oktober`. Les dates (`28.10.2026`), les heures (`17:45`), les grands nombres (`1.250.000`) et les
   intervalles (`10–20`) sont maintenant lus comme on les dit, dans les 39 langues où Mimvox écrit les nombres en toutes
   lettres.
+* **Les unités et abréviations tchèques sont lues en entier :** `799 Kč`, `15 %`, `130 km/h`, `např.`, `atd.` et `ul.`
+  étaient épelés ou devenaient du bruit. Ils sont maintenant lus comme des mots à la bonne forme, tout comme `2 knihy`
+  (« dvě knihy »), `do 5 km` et `Karel IV.`.
 
 ## 0.12.2
 

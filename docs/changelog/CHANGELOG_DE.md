@@ -8,6 +8,9 @@
   Satz in zwei Teile geschnitten („2026. Dann“ klang wie „zweihundertzwei, 6“), ebenso Daten wie `28. Oktober`. Daten
   (`28.10.2026`), Uhrzeiten (`17:45`), große Zahlen (`1.250.000`) und Bereiche (`10–20`) werden jetzt so gelesen, wie
   man sie sagt, in den 39 Sprachen, in denen Mimvox Zahlen in Wörter umwandelt.
+* **Tschechische Einheiten und Abkürzungen werden ausgesprochen:** `799 Kč`, `15 %`, `130 km/h`, `např.`, `atd.` und
+  `ul.` wurden buchstabiert oder klangen wie Geräusche. Jetzt werden sie als Wörter in der richtigen Form gelesen,
+  ebenso `2 knihy` („dvě knihy“), `do 5 km` und `Karel IV.`.
 
 ## 0.12.2
 

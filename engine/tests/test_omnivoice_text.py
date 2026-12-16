@@ -133,3 +133,38 @@ def test_decimals_groups_and_ranges(raw, lang, spoken):
 )
 def test_an_ordinal_agrees_with_its_noun(raw, lang, spoken):
     assert text.normalize(raw, lang) == spoken
+
+
+@needs_num2words
+@pytest.mark.parametrize(
+    ("raw", "spoken"),
+    [
+        ("stojí 799 Kč.", "stojí sedmset devadesát devět korun."),
+        ("stojí 49,90 Kč", "stojí čtyřicet devět korun devadesát haléřů"),
+        ("1,5 mil. Kč", "jedna celá pět milionu korun"),
+        ("1 Kč, 2 Kč, 5 Kč", "jedna koruna, dvě koruny, pět korun"),
+        ("rychlostí 130 km/h", "rychlostí sto třicet kilometrů za hodinu"),
+        ("byt 80 m² za 120 Kč/m²", "byt osmdesát metrů čtverečních za sto dvacet korun za metr čtvereční"),
+        ("do 5 km", "do pěti kilometrů"),
+        ("od 10 do 20 %", "od deseti do dvaceti procent"),
+        ("je -5 °C", "je mínus pět stupňů Celsia"),
+        ("přišel v 10 s kamarádem", "přišel v deset s kamarádem"),
+        ("v ul. Dlouhé č. 12", "v ulici Dlouhé číslo dvanáct"),
+        ("pravítko atd.", "pravítko a tak dále."),
+        ("pravítko atd. a jděte", "pravítko a tak dále a jděte"),
+        ("např. jablka", "například jablka"),
+        ("firma Novák s. r. o.", "firma Novák es er ó."),
+        ("na nám. Míru", "na náměstí Míru"),
+        ("řekl nám. Míra odešel", "řekl nám. Míra odešel"),
+        ("u dr. Nováka", "u doktora Nováka"),
+        ("přišla prof. Nováková", "přišla profesorka Nováková"),
+        ("socha sv. Václava", "socha svatého Václava"),
+        ("2 knihy a 2 roky", "dvě knihy a dva roky"),
+        ("2 nové knihy, 2 velká okna, 1 kniha, 1 okno", "dvě nové knihy, dvě velká okna, jedna kniha, jedno okno"),
+        ("ve 2 městech, před 5 lety", "ve dvou městech, před pěti lety"),
+        ("Karel IV. založil", "Karel čtvrtý založil"),
+        ("ve XX. století", "ve dvacátém století"),
+    ],
+)
+def test_czech_units_abbreviations_and_gender(raw, spoken):
+    assert text.normalize(raw, "cs") == spoken

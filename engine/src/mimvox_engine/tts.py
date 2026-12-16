@@ -131,7 +131,45 @@ _ABBREV = {
     "sgt",
     "fig",
     "approx",
+    # Czech
+    "bc",
+    "čj",
+    "čl",
+    "čp",
+    "doc",
+    "hl",
+    "ing",
+    "judr",
+    "kap",
+    "mgr",
+    "mj",
+    "mudr",
+    "např",
+    "obr",
+    "odst",
+    "okr",
+    "phdr",
+    "popř",
+    "pozn",
+    "př",
+    "příp",
+    "resp",
+    "rndr",
+    "spol",
+    "str",
+    "sv",
+    "tj",
+    "tzn",
+    "tzv",
+    "ul",
+    "vč",
+    "zejm",
+    "zn",
 }
+# These can end a sentence too: they do not when a small letter or a digit follows. "IV" is in "Karel IV. založil".
+_MAY_END = re.compile(
+    r"(?<!\w)(?:atd|apod|atp|aj|event|hod|sek|min|max|tis|mil|mld|stol|tab|tel|tř|pol|roč|Sb|CSc|Ph\.\s?D|[IVX]+)$"
+)
 _SENT_END = re.compile(rf"""([.!?…]+["'”’»)\]]*){ORDINAL}\s+""")
 _CLAUSE = re.compile(r"(?<=[,;:—–])\s+")
 
@@ -140,10 +178,12 @@ def _split_sentences(par: str) -> list[str]:
     out, start = [], 0
     for m in _SENT_END.finditer(par):
         head = par[start : m.start()] + m.group(1)
-        last = re.findall(r"[A-Za-z.]+$", par[start : m.start()])
+        last = re.findall(r"[A-Za-zÀ-ž.]+$", par[start : m.start()])
         word = last[0].lower().rstrip(".") if last else ""
-        if m.group(1).startswith(".") and (word in _ABBREV or (len(word) == 1 and word.isalpha())):
+        if m.group(1).startswith(".") and (word in _ABBREV or re.fullmatch("[a-zč]", word)):
             continue  # "Dr. Smith", "J. Smith", "e.g. this"
+        if m.group(1) == "." and not par[m.end() :][:1].isupper() and _MAY_END.search(par, start, m.start()):
+            continue
         out.append(head.strip())
         start = m.end()
     tail = par[start:].strip()

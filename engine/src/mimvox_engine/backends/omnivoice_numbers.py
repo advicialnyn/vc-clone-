@@ -656,12 +656,16 @@ def dates_and_groups(text, lang):
     return _numeric_dates(_grouped(text, lang), lang)
 
 
-def spoken(text, lang, words):
-    """``words(n, **kw)`` is num2words in the language of the text."""
+def spoken(text, lang, words, czech=None):
+    """``words(n, **kw)`` is num2words in the language of the text, ``czech`` the module omnivoice_czech."""
     text = dates_and_groups(text, lang)
+    if lang == "cs":
+        text = czech.abbreviations(text, lambda n, form: _ordinal(n, lang, words, form))
     text = _clock(text, lang, words)
     text = _dates(text, lang, words)
     text = _marked_ordinals(text, lang, words)
+    if lang == "cs":
+        text = czech.numbers(text, words, lambda whole, frac: _decimal(whole, frac, lang, words))
     if lang in _AFTER:
         text = _genitives(text, lang, words)
     text = re.sub(

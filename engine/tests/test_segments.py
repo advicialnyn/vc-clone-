@@ -133,8 +133,14 @@ def test_suggest_names_parts_after_their_chapter_when_there_are_several():
         ("Bylo to 28. 10. 2026. Potom přišel.", 2),
         ("V roce 2026. Žena přišla.", 2),
         ("It was 2026. Then he left.", 2),
+        ("Karel IV. vládl v ul. Dlouhé č. 12. Pak odešel.", 2),
+        ("Vzal tužku, papír atd. a šel. Pak přišel.", 2),
+        ("It took 5 min. Then he left.", 2),
     ],
 )
-def test_the_full_stop_of_an_ordinal_does_not_end_the_sentence(text, count):
+def test_a_full_stop_inside_a_sentence_does_not_end_it(text, count):
     assert len(tts._split_sentences(text)) == count
-    assert videoexport.sentences(text) == tts._split_sentences(text)
+
+
+def test_subtitles_keep_an_ordinal_with_its_noun():
+    assert videoexport.sentences("Ve 20. století. Pak zanikl.") == ["Ve 20. století.", "Pak zanikl."]

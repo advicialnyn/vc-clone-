@@ -8,6 +8,9 @@
   dwie części („2026. Potem” brzmiało jak „dwieście dwa, 6”), podobnie jak daty w rodzaju `28. října` i `28. Oktober`.
   Daty (`28.10.2026`), godziny (`17:45`), duże liczby (`1.250.000`) i zakresy (`10–20`) są teraz czytane tak, jak mówią
   ludzie, w 39 językach, w których Mimvox zamienia liczby na słowa.
+* **Czeskie jednostki i skróty są czytane w całości:** `799 Kč`, `15 %`, `130 km/h`, `např.`, `atd.` i `ul.` były
+  literowane albo brzmiały jak szum. Teraz są czytane jako słowa we właściwej formie, podobnie jak `2 knihy` („dvě
+  knihy”), `do 5 km` i `Karel IV.`.
 
 ## 0.12.2
 

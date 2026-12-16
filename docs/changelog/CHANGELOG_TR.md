@@ -8,6 +8,9 @@
   ("2026. Sonra", "iki yüz iki, 6" gibi duyuluyordu); `28. října` ve `28. Oktober` gibi tarihler de öyle. Tarihler
   (`28.10.2026`), saatler (`17:45`), büyük sayılar (`1.250.000`) ve aralıklar (`10–20`), Mimvox'un sayıları sözcüklere
   çevirdiği 39 dilde artık insanların söylediği gibi okunuyor.
+* **Çekçe birimler ve kısaltmalar tam okunuyor:** `799 Kč`, `15 %`, `130 km/h`, `např.`, `atd.` ve `ul.` harf harf
+  okunuyor ya da gürültü gibi duyuluyordu. Artık doğru biçimdeki sözcükler olarak okunuyorlar; `2 knihy` ("dvě knihy"),
+  `do 5 km` ve `Karel IV.` da öyle.
 
 ## 0.12.2
 

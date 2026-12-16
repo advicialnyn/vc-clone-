@@ -22,6 +22,7 @@ def _load(name):
 
 _stress = _load("omnivoice_stress")
 _numbers = _load("omnivoice_numbers")
+_czech = _load("omnivoice_czech")
 
 _SPACES = re.compile(r"[ \t  ]+")
 # 1 000 000 / 1,000,000 / 1 000,5 -> plain digits (a thin or normal space between groups of three)
@@ -104,7 +105,7 @@ def normalize(text, lang):
     if code is None:
         return text
     text = _roman_numerals(text, lang)
-    return _numbers.spoken(_ungroup(text), lang, lambda n, **kw: _words(n, code, **kw))
+    return _numbers.spoken(_ungroup(text), lang, lambda n, **kw: _words(n, code, **kw), _czech)
 
 
 _EN_UNITS = {"%": ("percent", "percent"), "$": ("dollar", "dollars"), "€": ("euro", "euros"), "£": ("pound", "pounds")}
@@ -553,6 +554,7 @@ _ROMAN_KEYWORDS = {
     "ru": dict.fromkeys(("глава", "часть", "книга", "том", "действие"), ""),
     "be": dict.fromkeys(("раздзел", "частка", "кніга", "том"), ""),
     "pl": dict.fromkeys(("rozdział", "część", "księga", "tom", "akt"), ""),
+    "cs": dict.fromkeys(("kapitola", "část", "kniha", "díl", "svazek", "dějství"), ""),
     "de": dict.fromkeys(("kapitel", "teil", "buch", "band", "akt"), ""),
     "fr": dict.fromkeys(("chapitre", "partie", "livre", "tome", "acte"), ""),
     "es": dict.fromkeys(("capítulo", "parte", "libro", "tomo", "acto"), ""),

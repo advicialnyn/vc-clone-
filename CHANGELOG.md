@@ -9,6 +9,9 @@
   (`28.10.2026`), times (`17:45`), large numbers (`1.250.000`) and ranges (`10–20`) are now read as people say them, in
   the 39 languages where Mimvox turns numbers into words. In Ukrainian, a time such as `0:39` no longer stops the speech
   with an error.
+* **Czech units and abbreviations are spoken in full:** `799 Kč`, `15 %`, `130 km/h`, `např.`, `atd.` and `ul.` were
+  spelled out or came out as noise. They are now read as words in the right form, and so are `2 knihy` ("dvě knihy"),
+  `do 5 km` and `Karel IV.`.
 
 ## 0.12.2
 

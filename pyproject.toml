@@ -73,6 +73,7 @@ ignore = [
 "engine/src/mimvox_engine/omniasr.py" = ["ANN"]
 "engine/src/mimvox_engine/backends/omnivoice_text.py" = ["ANN", "T201"]
 "engine/src/mimvox_engine/backends/omnivoice_numbers.py" = ["ANN"]
+"engine/src/mimvox_engine/backends/omnivoice_czech.py" = ["ANN"]
 "engine/src/mimvox_engine/backends/omnivoice_stress.py" = ["ANN", "T201"]
 "engine/src/mimvox_engine/backends/*_fast.py" = ["ANN", "T201"]
 "tools/**" = ["INP001", "T201", "S310"]

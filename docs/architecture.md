@@ -253,7 +253,7 @@ the speaker, about four times faster and needs less than half the memory
 - The voice comes from `reference.wav` (used whole up to 12 s, else cut to 7-12 s of whole sentences; Whisper finds them
   once and `reference.omnivoice.json` caches the cut and its transcript) or from `reference_<lang>.wav` when the voice
   has one for that language (OmniVoice carries the accent of the reference into the target language).
-- Its text front-end (`omnivoice_text.py` and `omnivoice_numbers.py`, also used by HolosTTS) spells out numbers, units and abbreviations
+- Its text front-end (`omnivoice_text.py`, `omnivoice_numbers.py` and `omnivoice_czech.py`, also used by HolosTTS) spells out numbers, units and abbreviations
   (Ukrainian with cases and agreement) and Roman numerals after a chapter word, after a name (*Henry VIII*), alone on a
   line and, in Ukrainian, anywhere (Cyrillic І, Х, С count as I, X, C there), and passes the user's stress marks (`+` or an acute, in Ukrainian, Russian and Belarusian) as an
   upper-case vowel (`omnivoice_stress.py`; dictionary stress for unmarked Ukrainian words is there but off by default).

@@ -8,6 +8,9 @@
   cortado em dois ("2026. Depois" soava como "duzentos e dois, 6"), assim como datas do tipo `28. října` e `28.
   Oktober`. Datas (`28.10.2026`), horas (`17:45`), números grandes (`1.250.000`) e intervalos (`10–20`) agora são lidos
   como as pessoas falam, nos 39 idiomas em que o Mimvox transforma números em palavras.
+* **Unidades e abreviações tchecas são lidas por inteiro:** `799 Kč`, `15 %`, `130 km/h`, `např.`, `atd.` e `ul.` eram
+  soletradas ou soavam como ruído. Agora são lidas como palavras na forma certa, assim como `2 knihy` ("dvě knihy"),
+  `do 5 km` e `Karel IV.`.
 
 ## 0.12.2
 
