@@ -180,10 +180,10 @@ class OmniVoiceBackend(TtsBackend):
         self._paused = False
 
     def status(self) -> str:
-        return self._status
+        return "missing" if self.blocked() else self._status
 
     def available(self) -> bool:
-        return self._status != "missing"
+        return self.status() != "missing"
 
     def probe(self, runtime: dict[str, Any]) -> None:
         self._runtime = runtime
@@ -231,6 +231,9 @@ class OmniVoiceBackend(TtsBackend):
         self._absent = not installed(runtime)
         if self._absent:
             self._status = "missing"
+            if self.blocked():
+                log.info("OmniVoice is left out: its licence is for non-commercial use only")
+                return
             log.warning(
                 "OmniVoice is not installed (venv %s, model %s); run setup",
                 omnivoice_python(runtime),
@@ -312,6 +315,7 @@ class OmniVoiceBackend(TtsBackend):
 
     def _ready_for(self, lang: str) -> str:
         """OmniVoice's own name of ``lang``; refuses while it cannot speak."""
+        self.check_allowed()
         model_lang = LANGS.get(lang)
         if model_lang is None:
             raise EngineError("bad_request", f"OmniVoice does not speak {lang!r}")
@@ -386,7 +390,7 @@ class OmniVoiceBackend(TtsBackend):
         return str(res.get("out") or params.out_path)
 
     async def warm(self, reference: str, lang: str = "en", reference_text: str | None = None) -> None:
-        if self._client is None or self._status != "ready":
+        if self._client is None or self.status() != "ready":
             return
         ref = reference if reference_text else reference_for(reference, lang)
         try:

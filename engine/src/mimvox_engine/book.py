@@ -447,6 +447,7 @@ async def _voice(ctx: Context, data: config.DataDir, st: dict[str, Any], voice_i
     tts.check_backend_ready(backend)
     voice_id = voice_id or st["voice_id"]
     meta = await aio.run_io(voices.read_meta, data, voice_id)
+    await voices.check_commercial(data, voice_id)
     out_fmt = await aio.run_io(media.output_format, st)
     voice_match = float(st["voice_match"])
     rvc_rate = rvc.index_rate_for(voice_match, lang, meta.get("language"))
@@ -803,6 +804,7 @@ async def _overrides(data: config.DataDir, params: dict[str, Any]) -> dict[str, 
     for vid in [out.get("voice_id"), *(out.get("voices") or {}).values()]:
         if vid:
             await aio.run_io(voices.read_meta, data, vid)
+            await voices.check_commercial(data, vid)
             if not await aio.run_io(data.reference(vid).is_file):
                 raise EngineError("not_found", t("book.no_recording"))
     return out

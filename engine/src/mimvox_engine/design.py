@@ -16,7 +16,7 @@ from typing import Any
 import numpy as np
 import soundfile as sf
 
-from . import aio, backends, config, dubmix, pathcheck, reflang, tts, watermark
+from . import aio, backends, config, dubmix, licence, pathcheck, reflang, tts, watermark
 from .backends import SynthParams, names
 from .backends.holos import HOLOS
 from .backends.omnivoice import OMNIVOICE
@@ -49,11 +49,12 @@ def _designer(model: Any, lang: str) -> backends.TtsBackend:
             return found[0]
         raise EngineError(
             "not_ready",
-            t("design.no_model_for_language", language=names.name(lang)),
+            backends.commercial_advice(lang, design=True)
+            or t("design.no_model_for_language", language=names.name(lang)),
         )
     backend = tts.named_model(model, lang)
     if not backend.designs:
-        labels = " or ".join(b.label for b in backends.all_backends() if b.designs)
+        labels = " or ".join(b.label for b in backends.all_backends() if b.designs and not b.blocked())
         raise EngineError("bad_request", t("design.model_cannot_design", model=backend.label, models=labels))
     return backend
 
@@ -100,7 +101,26 @@ def _read(take: Path) -> dict[str, Any] | None:
         return None
     d = take.name
     when = f"{d[0:4]}-{d[4:6]}-{d[6:8]} {d[9:11]}:{d[11:13]}:{d[13:15]}"
-    return {**meta, "id": d, "when": when, **{k: str(p) for k, p in paths.items()}}
+    return {
+        **meta,
+        "id": d,
+        "when": when,
+        **{k: str(p) for k, p in paths.items()},
+        "not_commercial": licence.not_commercial(meta.get("model")),
+    }
+
+
+def designer(data: config.DataDir, path: Path) -> str | None:
+    """Blocking. The model of the take ``path`` is in, None outside the takes' folder."""
+    root = folder(data)
+    take = next((p for p in path.parents if pathcheck.same(p.parent, root)), None) if root.is_dir() else None
+    if take is None:
+        return None
+    try:
+        model = json.loads((take / "take.json").read_text(encoding="utf-8")).get("model")
+    except (OSError, ValueError, AttributeError):
+        model = None
+    return model if isinstance(model, str) else licence.UNKNOWN
 
 
 def _save(take: Path, meta: dict[str, Any]) -> dict[str, Any]:

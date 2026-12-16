@@ -285,7 +285,7 @@ async def respeak(
     if backend is None:
         raise EngineError(
             "bad_request",
-            t("redub.no_model_for_language", language=names.name(lang)),
+            backends.commercial_advice(lang) or t("redub.no_model_for_language", language=names.name(lang)),
             f"no voice model speaks {lang!r}",
         )
     if timing not in TIMINGS:

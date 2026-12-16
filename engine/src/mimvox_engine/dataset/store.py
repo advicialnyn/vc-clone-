@@ -10,7 +10,7 @@ from typing import Any
 import numpy as np
 import soundfile as sf
 
-from .. import aio, config, denoise, pathcheck, paths, speech
+from .. import aio, config, denoise, licence, pathcheck, paths, speech, voices
 from ..i18n import t
 from ..registry import EngineError, method
 from . import live, pace, quality
@@ -222,6 +222,7 @@ def write_reference(
         "duration_s": round(len(clip) / sr, 2),
         **extra,
     }
+    voices.set_origin(Path(vdir), meta["parts"].get(str(part), {}).get("designed_by", licence.RECORDED))
 
 
 def cut_media(vdir: str | Path, start_s: float, end_s: float) -> tuple[np.ndarray, int]:
@@ -275,6 +276,7 @@ def _refresh_reference(vdir: str | Path, meta: dict[str, Any], changed_part: int
         meta.pop("reference", None)
         if ref_path.is_file():
             ref_path.unlink()
+            voices.set_origin(Path(vdir), None)
         return
     best = ranked[0]
     same = (
@@ -389,6 +391,7 @@ def dataset_add(ctx: Any, params: dict[str, Any]) -> dict[str, Any]:
     vdir = _voice_dir(ctx, params)
     n = _part_index(params)
     y, sr = read_audio(params.get("path"))
+    origin = voices.origin(config.data_dir(ctx), params["path"])
     if len(y) < sr * 0.3:
         raise EngineError("bad_request", t("dataset.recording_too_short"))
     if sr < quality.MIN_SAMPLE_RATE:
@@ -431,6 +434,7 @@ def dataset_add(ctx: Any, params: dict[str, Any]) -> dict[str, Any]:
             "snr_db": round(m1["snr_db"], 1),
             "clipping_pct": round(m1["clipping_pct"], 3),
             **({"expected_s": float(expected)} if isinstance(expected, (int, float)) else {}),
+            **({"designed_by": origin} if origin != licence.RECORDED else {}),
             **pace.analyse_part(y, sr, pace.voice_median_rate(others)),
         }
         _refresh_reference(vdir, meta, changed_part=n)

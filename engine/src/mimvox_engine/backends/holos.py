@@ -53,6 +53,7 @@ def installed(runtime: dict[str, Any], honour_off: bool = True) -> bool:
 class HolosBackend(TtsBackend):
     name = "holos"
     label = "HolosTTS"
+    component = "ukrainian"
     languages = frozenset({"uk"})
 
     def __init__(self) -> None:
@@ -66,10 +67,10 @@ class HolosBackend(TtsBackend):
         self.last_load: dict[str, Any] = {}
 
     def status(self) -> str:
-        return self._status
+        return "missing" if self.blocked() else self._status
 
     def available(self) -> bool:
-        return self._status in ("ready", "idle")
+        return self.status() in ("ready", "idle")
 
     def probe(self, runtime: dict[str, Any]) -> None:
         if not self._loaded_once and installed(runtime):
@@ -102,11 +103,15 @@ class HolosBackend(TtsBackend):
         self._runtime = runtime
         if not installed(runtime):
             self._status = "missing"
+            if self.blocked():
+                log.info("HolosTTS is left out: its licence is for non-commercial use only")
+                return
             log.info("Ukrainian speech (HolosTTS) is not installed: OmniVoice speaks Ukrainian when installed")
             return
         self._status = "idle"
 
     async def _ensure_loaded(self) -> None:
+        self.check_allowed()
         if self._status == "ready" and self._client is not None and self._client.alive():
             return
         if not installed(self._runtime):
@@ -186,7 +191,7 @@ class HolosBackend(TtsBackend):
         return str(res.get("out") or params.out_path)
 
     async def warm(self, reference: str) -> None:
-        if self._client is None or self._status != "ready":
+        if self._client is None or self.status() != "ready":
             return
         ref = _reference_for(reference)
         try:

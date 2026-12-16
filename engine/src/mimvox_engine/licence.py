@@ -6,6 +6,11 @@ import re
 
 from . import marknumber
 
+# Setup's names of the components whose own licences forbid commercial use.
+BLOCKED = ("omnivoice", "ukrainian")
+# Values of ``designed_by`` beside a model's name: the user's own recording, and speech Mimvox made without a licence.
+RECORDED, UNKNOWN = "none", "unknown"
+
 _number: int | None = None
 
 
@@ -24,6 +29,10 @@ def commercial() -> bool:
 def number() -> int:
     """0 in Personal mode."""
     return _number or 0
+
+
+def not_commercial(designed_by: object) -> bool:
+    return designed_by == UNKNOWN or designed_by in BLOCKED
 
 
 def label(number: int) -> str:

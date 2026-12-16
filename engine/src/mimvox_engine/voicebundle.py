@@ -9,7 +9,7 @@ import zipfile
 from pathlib import Path
 from typing import Any
 
-from . import __version__, config, pathcheck, paths, reflang, voices
+from . import __version__, config, licence, pathcheck, paths, reflang, voices
 from .i18n import t
 from .registry import Context, EngineError
 
@@ -73,6 +73,8 @@ def export_voice(data: config.DataDir, voice_id: str, dest: Any) -> dict[str, An
             raise EngineError("bad_request", "'dest' must be an absolute file path")
         dest = config.output_file(dest, "dest")
     meta = {k: v for k, v in voices.read_meta(data, voice_id).items() if k not in _VOLATILE}
+    if "designed_by" not in meta and not voices.origin_unknown(data, voice_id, meta):
+        meta["designed_by"] = licence.RECORDED  # the recordings that tell it stay here
     voice_json = _canonical(meta)
     vdir = data.voice(voice_id)
     names = _voice_files(vdir, voice_json)

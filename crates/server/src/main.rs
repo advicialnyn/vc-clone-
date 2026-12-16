@@ -129,7 +129,7 @@ fn api_token(cli: &Cli, data_dir: &FullPath) -> anyhow::Result<Option<String>> {
 }
 
 fn spawn_engine(cfg: &EngineConfig, hub: &Hub) -> anyhow::Result<EngineClient> {
-    EngineClient::spawn_with(cfg, hub.sink(), SpawnOptions { own_process_group: true })
+    EngineClient::spawn_with(cfg, hub.sink(), SpawnOptions { own_process_group: true, commercial: None })
 }
 
 async fn serve(cli: Cli, data_dir: FullPath) -> anyhow::Result<()> {

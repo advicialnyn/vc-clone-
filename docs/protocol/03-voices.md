@@ -6,6 +6,28 @@
 changes `language`, the language the voice was recorded in: the preset `preset` is looked up in that language (for the
 reference-clip part titles). `training_paused`: see [Pause and resume](04-recording.md#pause-and-resume).
 
+## Where a voice comes from
+The engine works it out itself when a sample or a recording comes in (`voices.import`, `into`, `dataset.add`,
+`voices.add_reference`, `voices.reference_from_media`, `media.combine`) and keeps it in `voice.json` as `designed_by`:
+
+| `designed_by` | The voice's sample is |
+| --- | --- |
+| a model id | a take of `voices.design`, from its `take.json` |
+| `unknown` | speech Mimvox made without a licence: the file's tag or its result sidecar says so, and not which model |
+| `none` | any other file, so the user's own recording |
+| absent | a voice from before this field |
+
+- `clips_designed_by` is the same for each `reference_<lang>.wav`, `designed_by` of a part in `dataset/meta.json` for a
+  recording, and `trained_on` for what the trained model learned from; each only when it is not `none`.
+- `not_commercial` (both modes) is true when any one of them is `unknown` or a model of `licence.BLOCKED`. Commercial
+  mode then refuses the voice. Removing the recording or the clip clears it; a trained model stays so until it is
+  trained again.
+- `origin_unknown` is true for a voice without `designed_by` that nothing shows to be recorded: no recordings, preset,
+  training or media of its own. It is not refused. The app asks, and `voices.rename` `{"id","designed_by"}` stores
+  `unknown` (a model made it) or `none` (the user's recording). The answer can be changed the same way, until the
+  sample is replaced; for a voice whose origin the engine knows it is `bad_request`.
+- Only the file's tag, sidecar and folder are read: a file whose tags another program removed counts as a recording.
+
 ## `voices.import` (existing recordings and model; no retraining)
 - `book` and `book_role` mark a voice Book made for a book; they are stored in `voice.json`, so the app lists such
   voices apart.
@@ -23,7 +45,7 @@ reference-clip part titles). `training_paused`: see [Pause and resume](04-record
 ## `voices.design` (a new voice from a description)
 - A take is kept in `<data>/design/<id>/` (`voice.wav`, `speech.wav` when HolosTTS read it, `take.json`); only the last
   40 are kept. `voices.import` with the take's `reference` as `reference_path` keeps it as a voice. A failed take
-  leaves no folder.
+  leaves no folder. `not_commercial` of a take says whether Commercial mode refuses a voice kept from it.
 - `text` has no length limit (OmniVoice reads a long one in pieces, one after another, in the voice of the first).
 - `loudness` is applied to the designed clip and to HolosTTS's reading. VoxCPM2 makes takes from about -30 to -42 LUFS
   on its own, OmniVoice about -24.
@@ -45,7 +67,8 @@ engine start. The `engine` version in the answer is not in the archive.
 - **Contents** (paths inside the voice folder): `voice.json`, `reference.wav` and `reference.omnivoice.json`, every
   `reference_<lang>.wav` and `reference_<lang>.omnivoice.json`, `rvc/model.pth` and `rvc/model.index`; each only when
   present except `voice.json` and `reference.wav`, a sidecar only while it is valid for its clip. Never the dataset
-  (`dataset/`), the media pool (`reference_media.wav`) or training checkpoints. `voice.json` is stored without `training_run` / `training_paused`.
+  (`dataset/`), the media pool (`reference_media.wav`) or training checkpoints. `voice.json` is stored without `training_run` / `training_paused`, and with
+  `"designed_by":"none"` when only the recordings, which stay here, show that the voice is recorded.
 - **Format**: a zip, every member stored (no compression), dated 1980-01-01 00:00:00, mode 0644, Unix; the files in
   sorted order, then `manifest.json`: `{"format":"mimvox-voice","version":1,"id","name",
   "files":[{"path","bytes","sha256"}]}` (`files` as in the answer). `voice.json` and `manifest.json` are UTF-8 JSON

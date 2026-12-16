@@ -10,7 +10,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from .. import marks
+from .. import components, licence, marks
+from ..i18n import t
+from ..registry import EngineError
+from . import names
 
 
 @dataclass(frozen=True)
@@ -30,6 +33,7 @@ class TtsBackend(abc.ABC):
 
     name: str = "?"
     label: str = "?"
+    component = ""  # setup's name of it, when that is not ``name``
     languages: frozenset[str] = frozenset()
     designs: bool = False
     copies_accent: bool = True  # False: the reference clip gives only the timbre
@@ -42,11 +46,18 @@ class TtsBackend(abc.ABC):
 
     async def design(self, text: str, lang: str, description: str, out_path: str | Path) -> str:
         """Speak ``text`` in a new voice made from ``description``, with no reference clip; returns the WAV path."""
-        from ..registry import EngineError
-
         raise EngineError("bad_request", f"{self.label} cannot make a voice from a description")
 
+    def blocked(self) -> bool:
+        """Its own licence forbids the commercial use the engine runs for."""
+        return components.blocked(self.component or self.name)
+
+    def check_allowed(self) -> None:
+        if self.blocked():
+            raise EngineError("bad_request", t("licence.model", model=self.label), reason="commercial")
+
     def status(self) -> str:
+        """``missing`` for a blocked model too."""
         return "ready"
 
     def available(self) -> bool:
@@ -91,7 +102,7 @@ def by_name(name: str) -> TtsBackend | None:
 
 def selectable() -> list[TtsBackend]:
     """The voice-cloning models a request may name in ``model`` (HolosTTS is chosen by ``exact_stress`` instead)."""
-    return [b for b in all_backends() if b.name != "holos" and b.status() != "missing"]
+    return [b for b in all_backends() if b.name != "holos" and not b.blocked() and b.status() != "missing"]
 
 
 @functools.cache
@@ -127,7 +138,7 @@ def best_first(found: list[TtsBackend], lang: str) -> list[TtsBackend]:
 
 def for_language(lang: str, skip: tuple[str, ...] = ()) -> TtsBackend | None:
     lang = (lang or "").lower()
-    found = best_first([b for b in all_backends() if b.name not in skip and b.available()], lang)
+    found = best_first([b for b in all_backends() if b.name not in skip and not b.blocked() and b.available()], lang)
     return next((b for b in found if not b.ran_short), found[0] if found else None)
 
 
@@ -135,9 +146,24 @@ def languages() -> set[str]:
     """What the installed models speak."""
     out: set[str] = set()
     for b in all_backends():
-        if b.status() != "missing":
+        if not b.blocked() and b.status() != "missing":
             out |= set(b.languages)
     return out
+
+
+def commercial_advice(lang: str, design: bool = False) -> str | None:
+    """In Commercial mode, the sentence for a language no model can speak now: which one to install. None in Personal
+    mode."""
+    if not licence.commercial():
+        return None
+    usable = [b for b in all_backends() if b.name != "holos" and not b.blocked() and (b.designs or not design)]
+    best = best_first(usable, lang)
+    language = names.name(lang)
+    if not best:
+        return t("licence.no_design", language=language) if design else t("licence.no_model", language=language)
+    if design:
+        return t("licence.install_design", model=best[0].label, language=language)
+    return t("licence.install", model=best[0].label, language=language)
 
 
 def _builtin() -> None:

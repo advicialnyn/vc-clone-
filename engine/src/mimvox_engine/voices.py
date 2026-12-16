@@ -6,13 +6,14 @@ import shutil
 import threading
 import time
 import unicodedata
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import Any
 
 import soundfile as sf
 
-from . import config, media, pathcheck, paths, rvcfile
+from . import aio, config, licence, media, pathcheck, paths, results, rvcfile
+from . import audio_util as au
 from .i18n import t
 from .registry import Context, EngineError, method
 
@@ -183,6 +184,99 @@ def adopt_language(data: config.DataDir, voice_id: str, code: str) -> bool:
         return True
 
 
+def origin(data: config.DataDir, path: str | Path) -> str:
+    """Blocking. The ``designed_by`` of a voice made from the file ``path``."""
+    from . import design
+
+    path = Path(path).absolute()
+    model = design.designer(data, path)
+    if model is not None:
+        return model
+    tag = media.own_tag(path)
+    personal = au.tag_licence(tag) is None if tag else results.made_personal(path)
+    return licence.UNKNOWN if personal else licence.RECORDED
+
+
+def shared_origin(origins: Iterable[str]) -> str:
+    """The one that matters most: not commercial, then any model."""
+    return max(origins, key=lambda o: (licence.not_commercial(o), o != licence.RECORDED), default=licence.RECORDED)
+
+
+def set_origin(vdir: Path, designed_by: str | None, language: str | None = None) -> None:
+    """Where ``reference.wav``, or with ``language`` ``reference_<language>.wav``, comes from; None: it is gone."""
+    with _LOCK:
+        try:
+            meta = json.loads((vdir / "voice.json").read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            return
+        before = json.dumps(meta)
+        if language is None:
+            meta.pop("designed_by_user", None)
+            meta.pop("designed_by", None)
+            if designed_by is not None:
+                meta["designed_by"] = designed_by
+        else:
+            clips = _clip_origins(meta)
+            clips.pop(language, None)
+            if designed_by not in (None, licence.RECORDED):
+                clips[language] = designed_by
+            meta.pop("clips_designed_by", None)
+            if clips:
+                meta["clips_designed_by"] = clips
+        if json.dumps(meta) != before:
+            _write_json(vdir / "voice.json", meta)
+
+
+def _clip_origins(meta: dict[str, Any]) -> dict[str, Any]:
+    clips = meta.get("clips_designed_by")
+    return dict(clips) if isinstance(clips, dict) else {}
+
+
+def part_origins(vdir: Path) -> list[str]:
+    """Blocking. The ``designed_by`` of the recordings that have one."""
+    from .dataset import store
+
+    parts = store._load_meta(vdir)["parts"]
+    found = (parts[str(n)].get("designed_by") for n in store._existing_parts(vdir) if str(n) in parts)
+    return [o for o in found if isinstance(o, str)]
+
+
+def not_commercial(data: config.DataDir, voice_id: str, meta: dict[str, Any]) -> bool:
+    """Blocking. Its sample, a language clip, a recording or what its model learned from is known not to be."""
+    made_by = [
+        meta.get("designed_by"),
+        meta.get("trained_on"),
+        *_clip_origins(meta).values(),
+        *part_origins(data.voice(voice_id)),
+    ]
+    return any(licence.not_commercial(o) for o in made_by)
+
+
+def origin_unknown(data: config.DataDir, voice_id: str, meta: dict[str, Any]) -> bool:
+    """Blocking. A voice from before ``designed_by`` with nothing that shows the user recorded it."""
+    from .dataset import store
+
+    vdir = data.voice(voice_id)
+    recorded = meta.get("preset") or (meta.get("trained") and not meta.get("imported"))
+    return (
+        "designed_by" not in meta
+        and not recorded
+        and data.reference(voice_id).is_file()
+        and not store._existing_parts(vdir)
+        and not isinstance(store._load_meta(vdir).get("reference"), dict)
+    )
+
+
+async def check_commercial(data: config.DataDir, voice_id: str) -> None:
+    """Refuses, in Commercial mode, a voice known not to be commercial."""
+
+    def refused() -> bool:
+        return not_commercial(data, voice_id, read_meta(data, voice_id))
+
+    if licence.commercial() and await aio.run_io(refused):
+        raise EngineError("bad_request", t("licence.voice"), reason="personal_voice")
+
+
 def paused_training(meta: dict[str, Any]) -> dict[str, Any] | None:
     p = meta.get("training_paused")
     if not isinstance(p, dict) or not isinstance(p.get("epoch"), int) or not isinstance(p.get("total_epochs"), int):
@@ -244,6 +338,8 @@ def describe(data: config.DataDir, voice_id: str) -> dict[str, Any]:
         "references": _language_references(vdir),
         "book": meta.get("book"),
         "book_role": meta.get("book_role"),
+        "not_commercial": not_commercial(data, voice_id, meta),
+        "origin_unknown": origin_unknown(data, voice_id, meta),
         **_reference_languages(vdir),
     }
 
@@ -335,13 +431,17 @@ def voices_create(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
 @method("voices.rename")
 def voices_rename(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
     """``{"id", "name"}`` renames; ``{"id", "language"}`` (name optional) changes the recording language;
-    ``{"id", "book_role"}`` changes the role a book voice reads (``narrator``, ``men``, ``women``)."""
+    ``{"id", "book_role"}`` changes the role a book voice reads (``narrator``, ``men``, ``women``);
+    ``{"id", "designed_by"}`` answers for a voice with ``origin_unknown``: ``unknown`` (a model made it) or ``none``."""
     data = config.data_dir(ctx)
     vid = params.get("id")
     role = params.get("book_role")
     if role is not None and role not in ("narrator", "men", "women"):
         raise EngineError("bad_request", "'book_role' must be narrator, men or women")
-    other = "language" in params or role is not None
+    designed_by = params.get("designed_by")
+    if designed_by not in (None, licence.UNKNOWN, licence.RECORDED):
+        raise EngineError("bad_request", "'designed_by' must be unknown or none")
+    other = "language" in params or role is not None or designed_by is not None
     name = _clean_name(params) if "name" in params or not other else None
     language = _clean_language(params) if params.get("language") not in (None, "") else None
     with _LOCK:
@@ -352,6 +452,10 @@ def voices_rename(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
             meta["language"] = language
         if role is not None:
             meta["book_role"] = role
+        if designed_by is not None:
+            if not meta.get("designed_by_user") and not origin_unknown(data, meta["id"], meta):
+                raise EngineError("bad_request", "'designed_by' is only for a voice with origin_unknown")
+            meta.update(designed_by=designed_by, designed_by_user=True)
         _write_json(data.voice(meta["id"]) / "voice.json", meta)
     return {"voice": describe(data, meta["id"])}
 
@@ -409,10 +513,12 @@ def _replace_reference(data: config.DataDir, vid: str, ref_src: Path | None) -> 
     """A voice made anew from another clip keeps its id, so the books that read with it keep it too."""
     if ref_src is None:
         raise EngineError("bad_request", "'into' needs a 'reference_path'")
+    made_by = origin(data, ref_src)
     with _LOCK:
         read_meta(data, vid)
         y, sr = media.read_audio(ref_src)
         sf.write(data.reference(vid), y, sr, subtype="PCM_16", format="WAV")
+        set_origin(data.voice(vid), made_by)
         for cached in data.voice(vid).glob("reference.*.json"):
             cached.unlink(missing_ok=True)
     return {"voice": describe(data, vid)}
@@ -466,6 +572,7 @@ def import_voice(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
         if ref_src:
             y, sr = media.read_audio(ref_src)
             sf.write(data.reference(vid), y, sr, subtype="PCM_16", format="WAV")
+            set_origin(vdir, origin(data, ref_src))
         if not data.reference(vid).is_file():
             raise EngineError("bad_request", t("voices.no_usable_voice"))
         if pth_src:
@@ -479,6 +586,9 @@ def import_voice(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
                 meta.update(trained=True, trained_at=time.strftime("%Y-%m-%dT%H:%M:%S"), imported=True)
                 if m:
                     meta["trained_epochs"] = int(m.group(1))
+                learned = shared_origin(part_origins(vdir))
+                if learned != licence.RECORDED:
+                    meta["trained_on"] = learned
                 _write_json(vdir / "voice.json", meta)
         book = {
             k: params[k].strip() for k in ("book", "book_role") if isinstance(params.get(k), str) and params[k].strip()

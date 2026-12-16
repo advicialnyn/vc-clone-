@@ -19,7 +19,21 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any, BinaryIO
 
-from . import __version__, aio, config, gpu_fallback, i18n, media, memguard, pathcheck, paths, textlang, workerproc
+from . import (
+    __version__,
+    aio,
+    config,
+    gpu_fallback,
+    i18n,
+    licence,
+    marknumber,
+    media,
+    memguard,
+    pathcheck,
+    paths,
+    textlang,
+    workerproc,
+)
 from .i18n import t
 from .registry import EngineError, failure, handlers, method, methods, system_error
 
@@ -322,20 +336,26 @@ def _components(ctx: Server, zero_shot_vc: bool) -> list[str]:
 
 def speech_models(ctx: Server) -> list[dict[str, Any]]:
     """The models a request may name in ``model`` (besides ``auto``), the main one first."""
-    from . import backends, marks
+    from . import backends
 
     for b in backends.all_backends():
         probe = getattr(b, "probe", None)
         if probe is not None:
             probe(ctx.runtime)
     installed = backends.selectable()
+    return _describe_models(installed)
+
+
+def _describe_models(installed: list[Any], auto: bool = True) -> list[dict[str, Any]]:
+    from . import backends, marks
+
     first = {lang: backends.best_first(installed, lang)[0] for b in installed for lang in b.languages}
     return [
         {
             "id": b.name,
             "name": b.label,
             "languages": sorted(b.languages),
-            "auto": sorted(lang for lang, best in first.items() if best is b),
+            "auto": sorted(lang for lang, best in first.items() if auto and best is b),
             "quality": backends.quality(b),
             "speed": backends.speed(b),
             "design": b.designs,
@@ -345,13 +365,22 @@ def speech_models(ctx: Server) -> list[dict[str, Any]]:
     ]
 
 
+def _blocked_models(found: list[str]) -> list[dict[str, Any]]:
+    """Those ``speech_models`` lists in Personal mode and the licence leaves out."""
+    from . import backends, components
+
+    wanted = set(found) - set(components.turned_off())
+    return _describe_models([b for b in backends.all_backends() if b.blocked() and b.name in wanted], auto=False)
+
+
 def hello_info(ctx: Server) -> dict[str, Any]:
     from . import components, translator
 
     zero_shot_vc = _zero_shot_vc(ctx)
     models = speech_models(ctx)
     found = _components(ctx, zero_shot_vc)
-    off = [c for c in found if components.off(c)]
+    blocked = [c for c in found if components.blocked(c)]
+    off = [c for c in found if components.off(c) and c not in blocked]
     return {
         "version": __version__,
         "device": {**ctx.device, "cpu_fallback": gpu_fallback.parts()},
@@ -359,9 +388,13 @@ def hello_info(ctx: Server) -> dict[str, Any]:
         "languages": speech_languages(),
         "translators": translator.installed(ctx.data_dir),
         "zero_shot_vc": zero_shot_vc and not components.off("native_accent"),
-        "components": [c for c in found if c not in off],
+        "components": [c for c in found if not components.off(c)],
         "components_off": off,
+        "components_blocked": blocked,
         "speech_models": models,
+        "speech_models_blocked": _blocked_models(found),
+        "commercial": licence.commercial(),
+        "licence": licence.label(licence.number()) if licence.commercial() else None,
     }
 
 
@@ -506,12 +539,25 @@ def _import_cli(args: argparse.Namespace) -> int:
     return 0
 
 
+def _licence_number(text: str) -> int:
+    number = int(text) if text.isascii() and text.isdigit() else 0
+    if not 0 < number < marknumber.COUNT:
+        raise argparse.ArgumentTypeError(f"a licence number is 1 to {marknumber.COUNT - 1}, not {text!r}")
+    return number
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="mimvox_engine")
     sub = ap.add_subparsers(dest="cmd", required=True)
     sp = sub.add_parser("serve", help="run the JSON-lines engine on stdin/stdout")
     sp.add_argument("--runtime", required=True, help="path to runtime.toml")
     sp.add_argument("--data-dir", required=True, help="data directory")
+    sp.add_argument(
+        "--commercial",
+        type=_licence_number,
+        metavar="NUMBER",
+        help="Commercial mode: the number of the licence the speech is made under (default: Personal mode)",
+    )
     ip = sub.add_parser("import", help="create a voice from existing recordings / RVC model and print it as JSON")
     ip.add_argument("--data-dir", required=True, help="data directory")
     ip.add_argument("--name", required=True, help="voice name")
@@ -527,6 +573,7 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
     if args.cmd == "import":
         return _import_cli(args)
+    licence.load(args.commercial)
     memguard.enter_scope()
 
     # Move the protocol channel to a private fd, then send everything else to stderr (also native writes to fd 1).

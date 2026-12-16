@@ -138,7 +138,10 @@ def target_language(value: Any, key: str) -> str:
     if not isinstance(value, str) or not _LANG.match(langs.norm(value)):
         raise EngineError("bad_request", f"'{key}' must be a language code such as \"en\"")
     code = langs.norm(value)
-    if langs.translated(code) is None or backends.for_language(code) is None:
+    speaks = backends.for_language(code) is not None
+    if langs.translated(code) and not speaks and (advice := backends.commercial_advice(code)):
+        raise EngineError("bad_request", advice)
+    if langs.translated(code) is None or not speaks:
         ok = ", ".join(sorted(c for c in backends.languages() if langs.translated(c)))
         raise EngineError("bad_request", f"'{key}': cannot translate to {code!r} (targets: {ok})")
     return code
@@ -320,7 +323,8 @@ def _speak_language(params: dict[str, Any], segs: list[dict[str, Any]]) -> str:
     if backends.for_language(code) is None:
         name = _LANG_NAMES.get(code, f"the language {code!r}")
         spoken = ", ".join(sorted(backends.languages()))
-        raise EngineError("bad_request", t("redub.cannot_speak", language=name, spoken=spoken))
+        advice = backends.commercial_advice(code)
+        raise EngineError("bad_request", advice or t("redub.cannot_speak", language=name, spoken=spoken))
     return code
 
 
@@ -530,7 +534,7 @@ class _Voice:
         if backend is None:
             raise EngineError(
                 "bad_request",
-                t("redub.no_model_for_language", language=names.name(lang)),
+                backends.commercial_advice(lang) or t("redub.no_model_for_language", language=names.name(lang)),
                 f"no voice model speaks {lang!r}",
             )
         return backend
@@ -554,6 +558,12 @@ class _Voice:
         return None
 
 
+async def _voice(ctx: Context, data: config.DataDir, params: dict[str, Any]) -> _Voice:
+    voice = await aio.run_io(_Voice, ctx, data, params)
+    await voices.check_commercial(data, voice.voice_id)
+    return voice
+
+
 @method("redub.dub")
 async def redub_dub(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
     path = await aio.run_io(_path, params)
@@ -565,7 +575,7 @@ async def redub_dub(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(review, bool):
         raise EngineError("bad_request", "'review' must be true or false")
     want = _translator(params)
-    voice = await aio.run_io(_Voice, ctx, data, params)
+    voice = await _voice(ctx, data, params)
     out_fmt = await aio.run_io(media.output_format, params)
     out = await aio.run_io(video.options, params, path)
     forced = out.video and voice.timing != "keep"  # the picture does not wait
@@ -711,7 +721,7 @@ async def redub_render(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
         raise EngineError("bad_request", '\'mode\' must be "convert", "respeak" or "subtitles"')
     # A reviewed Translate & dub finishes as a respeak that the app still calls a dub.
     result_mode = "dub" if mode == "respeak" and params.get("result_mode") == "dub" else mode
-    voice = await aio.run_io(_Voice, ctx, data, params)
+    voice = await _voice(ctx, data, params)
     out_fmt = await aio.run_io(media.output_format, params)
     out = await aio.run_io(video.options, params, path)
     forced = mode == "respeak" and out.video and voice.timing != "keep"

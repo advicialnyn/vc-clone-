@@ -2547,7 +2547,7 @@
               "better_translation",
               "native_accent",
               "music_removal",
-             "omniasr",
+              "omniasr",
               "better_noise_removal",
               "ukrainian",
               "voxcpm",
@@ -3888,6 +3888,18 @@
               ]
             }
           },
+          "components_blocked": {
+            "type": "array",
+            "description": "Installed parts Commercial mode leaves out because their licences forbid commercial use; not in components or components_off",
+            "items": {
+              "type": "string",
+              "description": "Component",
+              "enum": [
+                "omnivoice",
+                "ukrainian"
+              ]
+            }
+          },
           "speech_models": {
             "type": "array",
             "description": "Installed voice-cloning models a request may name in model, OmniVoice first",
@@ -3977,6 +3989,107 @@
                 "design"
               ]
             }
+          },
+          "speech_models_blocked": {
+            "type": "array",
+            "description": "Installed voice-cloning models that only Commercial mode leaves out, as in speech_models with an empty auto; none can be named in model",
+            "items": {
+              "type": "object",
+              "description": "A voice-cloning model",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "description": "Model id",
+                  "enum": [
+                    "omnivoice",
+                    "voxcpm",
+                    "chatterbox",
+                    "zonos",
+                    "dots"
+                  ]
+                },
+                "name": {
+                  "type": "string",
+                  "description": "Display name"
+                },
+                "languages": {
+                  "type": "array",
+                  "description": "ISO 639-1 codes it speaks",
+                  "items": {
+                    "type": "string",
+                    "description": "ISO 639-1 code"
+                  }
+                },
+                "auto": {
+                  "type": "array",
+                  "description": "The languages auto takes it for, among the installed models",
+                  "items": {
+                    "type": "string",
+                    "description": "ISO 639-1 code"
+                  }
+                },
+                "quality": {
+                  "type": "object",
+                  "description": "How clearly it speaks each language, by our measurements: ISO 639-1 code to status; a language that was not measured is left out",
+                  "additionalProperties": {
+                    "type": "string",
+                    "description": "Status",
+                    "enum": [
+                      "good",
+                      "fair",
+                      "weak"
+                    ]
+                  }
+                },
+                "speed": {
+                  "type": "number",
+                  "description": "Seconds of speech made in one second of work on an RTX 4070; 0 when not measured"
+                },
+                "design": {
+                  "type": "boolean",
+                  "description": "It makes voices from a description (voices.design)"
+                },
+                "marks": {
+                  "type": "array",
+                  "description": "The speech marks it uses; the others are dropped from the text",
+                  "items": {
+                    "type": "string",
+                    "description": "A speech mark, written in the text in square brackets",
+                    "enum": [
+                      "laugh",
+                      "sigh",
+                      "oh",
+                      "ah",
+                      "hmm",
+                      "whisper",
+                      "shout",
+                      "sad",
+                      "happy",
+                      "angry",
+                      "slow",
+                      "fast"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "languages",
+                "design"
+              ]
+            }
+          },
+          "commercial": {
+            "type": "boolean",
+            "description": "The engine runs in Commercial mode"
+          },
+          "licence": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The licence of Commercial mode, as in MVX-0427193; null in Personal mode"
           }
         },
         "required": [
@@ -3988,7 +4101,11 @@
           "zero_shot_vc",
           "components",
           "components_off",
-          "speech_models"
+          "speech_models",
+          "components_blocked",
+          "speech_models_blocked",
+          "commercial",
+          "licence"
         ]
       }
     },
@@ -6825,6 +6942,14 @@
                   "women",
                   null
                 ]
+              },
+              "not_commercial": {
+                "type": "boolean",
+                "description": "It is known to come from a model for non-commercial use only, or from speech Mimvox made without a licence: Commercial mode refuses it (reason personal_voice)"
+              },
+              "origin_unknown": {
+                "type": "boolean",
+                "description": "Nothing says where this older voice comes from; voices.rename with designed_by stores the user's answer. It is not refused"
               }
             },
             "required": [
@@ -7123,6 +7248,14 @@
                   "women",
                   null
                 ]
+              },
+              "not_commercial": {
+                "type": "boolean",
+                "description": "It is known to come from a model for non-commercial use only, or from speech Mimvox made without a licence: Commercial mode refuses it (reason personal_voice)"
+              },
+              "origin_unknown": {
+                "type": "boolean",
+                "description": "Nothing says where this older voice comes from; voices.rename with designed_by stores the user's answer. It is not refused"
               }
             },
             "required": [
@@ -7241,6 +7374,10 @@
               "null"
             ],
             "description": "Whisper heard the text in an OmniVoice take (else after 3 tries the last take is kept); null for VoxCPM2, not checked"
+          },
+          "not_commercial": {
+            "type": "boolean",
+            "description": "The take's model is for non-commercial use only: Commercial mode refuses a voice kept from it"
           }
         },
         "required": [
@@ -7254,7 +7391,8 @@
           "text",
           "exact_stress",
           "created",
-          "when"
+          "when",
+          "not_commercial"
         ]
       }
     },
@@ -7350,6 +7488,10 @@
                     "null"
                   ],
                   "description": "Whisper heard the text in an OmniVoice take (else after 3 tries the last take is kept); null for VoxCPM2, not checked"
+                },
+                "not_commercial": {
+                  "type": "boolean",
+                  "description": "The take's model is for non-commercial use only: Commercial mode refuses a voice kept from it"
                 }
               },
               "required": [
@@ -7363,7 +7505,8 @@
                 "text",
                 "exact_stress",
                 "created",
-                "when"
+                "when",
+                "not_commercial"
               ]
             }
           }
@@ -7453,6 +7596,10 @@
                     "null"
                   ],
                   "description": "Whisper heard the text in an OmniVoice take (else after 3 tries the last take is kept); null for VoxCPM2, not checked"
+                },
+                "not_commercial": {
+                  "type": "boolean",
+                  "description": "The take's model is for non-commercial use only: Commercial mode refuses a voice kept from it"
                 }
               },
               "required": [
@@ -7466,7 +7613,8 @@
                 "text",
                 "exact_stress",
                 "created",
-                "when"
+                "when",
+                "not_commercial"
               ]
             }
           }
@@ -7614,6 +7762,14 @@
                     "women",
                     null
                   ]
+                },
+                "not_commercial": {
+                  "type": "boolean",
+                  "description": "It is known to come from a model for non-commercial use only, or from speech Mimvox made without a licence: Commercial mode refuses it (reason personal_voice)"
+                },
+                "origin_unknown": {
+                  "type": "boolean",
+                  "description": "Nothing says where this older voice comes from; voices.rename with designed_by stores the user's answer. It is not refused"
                 }
               },
               "required": [
@@ -8012,8 +8168,8 @@
     },
     {
       "name": "voices.rename",
-      "summary": "Rename a voice or change its language",
-      "description": "Renames a voice and/or changes its recording language; at least one of name and language is needed. not_found for an unknown id.",
+      "summary": "Rename a voice, change its language or say where it comes from",
+      "description": "Renames a voice, changes its recording language or a book voice's role, and stores the user's answer for a voice with origin_unknown; at least one of name, language, book_role and designed_by is needed. not_found for an unknown id; bad_request for designed_by when the engine knows where the voice comes from.",
       "job": false,
       "params": {
         "type": "object",
@@ -8038,6 +8194,14 @@
               "women"
             ],
             "description": "The role a book voice reads"
+          },
+          "designed_by": {
+            "type": "string",
+            "enum": [
+              "unknown",
+              "none"
+            ],
+            "description": "The answer for a voice with origin_unknown: unknown when Mimvox's Design or other synthetic speech made it (Commercial mode then refuses it), none when it is the user's own recording. An answer can be changed later"
           }
         },
         "required": [
@@ -8170,6 +8334,14 @@
                   "women",
                   null
                 ]
+              },
+              "not_commercial": {
+                "type": "boolean",
+                "description": "It is known to come from a model for non-commercial use only, or from speech Mimvox made without a licence: Commercial mode refuses it (reason personal_voice)"
+              },
+              "origin_unknown": {
+                "type": "boolean",
+                "description": "Nothing says where this older voice comes from; voices.rename with designed_by stores the user's answer. It is not refused"
               }
             },
             "required": [

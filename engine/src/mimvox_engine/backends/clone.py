@@ -78,7 +78,7 @@ class WorkerBackend(TtsBackend):
         )
 
     def status(self) -> str:
-        return self._status
+        return "missing" if self.blocked() else self._status
 
     def _state(self, runtime: dict[str, Any]) -> str:
         if not self.installed(runtime):
@@ -86,7 +86,7 @@ class WorkerBackend(TtsBackend):
         return "idle"
 
     def available(self) -> bool:
-        return self._status in ("idle", "ready")
+        return self.status() in ("idle", "ready")
 
     def _device(self) -> str:
         if self._cpu or gpu_fallback.on_cpu(gpu_fallback.SPEECH):
@@ -214,6 +214,7 @@ class WorkerBackend(TtsBackend):
         return prompt
 
     def _check_ready(self, lang: str) -> None:
+        self.check_allowed()
         if lang not in self.languages:
             raise EngineError("bad_request", f"{self.label} does not speak {lang!r}")
         if self._status in ("missing", "paused"):

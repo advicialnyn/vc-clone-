@@ -6,6 +6,7 @@ import json
 import logging
 from pathlib import Path
 
+from . import licence
 from .i18n import t
 from .registry import EngineError, method
 
@@ -56,8 +57,12 @@ def load(data_root: str | Path) -> None:
         log.info("turned off: %s", ", ".join(sorted(_off)))
 
 
+def blocked(component: str) -> bool:
+    return licence.commercial() and component in licence.BLOCKED
+
+
 def off(component: str) -> bool:
-    return component in _off
+    return component in _off or blocked(component)
 
 
 def turned_off() -> list[str]:

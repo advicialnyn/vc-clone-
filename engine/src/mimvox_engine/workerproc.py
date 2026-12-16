@@ -16,7 +16,7 @@ import sys
 from collections.abc import Callable
 from typing import Any
 
-from . import aio, memguard, paths
+from . import aio, components, memguard, paths
 from .i18n import t
 from .registry import EngineError
 
@@ -538,4 +538,6 @@ def child_env(**extra: str) -> dict[str, str]:
     # transformers 5.25+ fetches Hub kernels by default; the workers run offline and use the PyTorch ops.
     env = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUNBUFFERED="1", USE_HUB_KERNELS="0", **extra)
     env.pop("PYTHONPATH", None)
+    if components.blocked("ukrainian"):  # omnivoice_stress.py, which prepares the text of every voice model
+        env["MIMVOX_STRESS_AUTO"] = ""
     return env

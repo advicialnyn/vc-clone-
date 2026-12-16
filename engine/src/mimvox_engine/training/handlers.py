@@ -18,7 +18,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from .. import aio, config, gpu_fallback, memguard, pathcheck, paths, rvc, tts, voices, worker_kit, workerproc
+from .. import aio, config, gpu_fallback, licence, memguard, pathcheck, paths, rvc, tts, voices, worker_kit, workerproc
 from ..i18n import t, tn
 from ..registry import Context, EngineError, failure, method
 from .plan import (
@@ -202,6 +202,12 @@ def _dataset_sig(dataset_dir: Path) -> str:
     return h.hexdigest()[:16]
 
 
+def _dataset_origin(voice_dir: Path) -> str | None:
+    """``trained_on`` of a model made from the voice's recordings; None when they are all the user's own."""
+    found = voices.shared_origin(voices.part_origins(voice_dir))
+    return None if found == licence.RECORDED else found
+
+
 def _paused_info(ctx: Context, voice_id: str) -> dict[str, Any] | None:
     meta = voices.read_meta(config.data_dir(ctx), voice_id)
     p = meta.get("training_paused")
@@ -249,6 +255,7 @@ async def train_start(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
     voice_dir = Path(ctx.data_dir) / "voices" / voice_id
     if not await aio.run_io((voice_dir / "voice.json").is_file):
         raise EngineError("not_found", t("voices.gone"), f"voice {voice_id!r} does not exist")
+    await voices.check_commercial(config.data_dir(ctx), voice_id)
     paused = await aio.run_io(_paused_info, ctx, voice_id)
     if paused is not None and not restart:
         raise EngineError(
@@ -266,6 +273,7 @@ async def train_resume(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
     voice_dir = Path(ctx.data_dir) / "voices" / voice_id
     if not await aio.run_io((voice_dir / "voice.json").is_file):
         raise EngineError("not_found", t("voices.gone"), f"voice {voice_id!r} does not exist")
+    await voices.check_commercial(config.data_dir(ctx), voice_id)
     paused = await aio.run_io(_paused_info, ctx, voice_id)
     if paused is None:
         raise EngineError("bad_request", t("training.no_paused"))
@@ -562,6 +570,7 @@ async def _train(
             applog.write(f"[plan] resume: skip_prepare={skip_prepare} start_epoch={start_epoch}\n")
 
         sig = await aio.run_io(_dataset_sig, voice_dir / "dataset")
+        origin = await aio.run_io(_dataset_origin, voice_dir)
         await aio.run_io(
             _set_meta,
             ctx,
@@ -709,6 +718,7 @@ async def _train(
             trained=True,
             trained_epochs=done_epochs,
             trained_at=time.strftime("%Y-%m-%dT%H:%M:%S"),
+            trained_on=origin,
             training_run=None,
             training_paused=None,
         )

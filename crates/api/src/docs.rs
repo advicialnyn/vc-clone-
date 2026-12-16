@@ -651,6 +651,7 @@ mod tests {
         let device = &hello["device"]["properties"];
         let optional = engine_tuple("components.py", "OPTIONAL");
         assert_eq!(hello["components_off"]["items"]["enum"], json!(optional));
+        assert_eq!(hello["components_blocked"]["items"]["enum"], json!(engine_tuple("licence.py", "BLOCKED")));
         assert_eq!(method("components.set")["params"]["properties"]["id"]["enum"], json!(optional));
         let installed: Vec<String> = std::iter::once("speech".to_string()).chain(optional).collect();
         assert_eq!(hello["components"]["items"]["enum"], json!(installed));

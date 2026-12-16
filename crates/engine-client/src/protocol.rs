@@ -218,9 +218,20 @@ pub struct Hello {
     /// Installed but turned off.
     #[serde(default)]
     pub components_off: Vec<String>,
+    /// Installed but left out in Commercial mode: their licences forbid commercial use.
+    #[serde(default)]
+    pub components_blocked: Vec<String>,
     /// The installed voice-cloning models, OmniVoice first.
     #[serde(default)]
     pub speech_models: Vec<SpeechModel>,
+    /// Those that only Commercial mode leaves out.
+    #[serde(default)]
+    pub speech_models_blocked: Vec<SpeechModel>,
+    #[serde(default)]
+    pub commercial: bool,
+    /// The licence of Commercial mode, as in `MVX-0427193`.
+    #[serde(default)]
+    pub licence: Option<String>,
     /// The `ready` data exactly as the engine sent it.
     #[serde(skip)]
     pub raw: Value,
@@ -245,6 +256,12 @@ pub struct Voice {
     pub trained_epochs: Option<u32>,
     #[serde(default)]
     pub training_paused: Option<PausedTraining>,
+    /// Known to come from a non-commercial model or a Personal result: refused in Commercial mode.
+    #[serde(default)]
+    pub not_commercial: bool,
+    /// Nothing says where the voice came from; `voices.rename` with `designed_by` stores the user's answer.
+    #[serde(default)]
+    pub origin_unknown: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]

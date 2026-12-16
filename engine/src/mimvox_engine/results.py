@@ -90,6 +90,15 @@ def made_under(result_path: str | Path) -> int:
     return (licence.parse((_read_sidecar(side) or {}).get("licence")) or 0) if side.is_file() else 0
 
 
+def made_personal(result_path: str | Path) -> bool:
+    """Blocking. Its sidecar says Mimvox made its speech without a licence, also one from before ``ai_generated``."""
+    side = sidecar_path(result_path)
+    found = _read_sidecar(side) if side.is_file() else None
+    if found is None or not found.get("ai_generated", found.get("mode") != "subtitles"):
+        return False
+    return licence.parse(found.get("licence")) is None
+
+
 def _read_sidecar(path: Path) -> dict[str, Any] | None:
     try:
         obj = json.loads(path.read_text(encoding="utf-8"))

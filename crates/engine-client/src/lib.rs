@@ -374,6 +374,8 @@ fn lock_data_dir(data_dir: &FullPath) -> anyhow::Result<Option<File>> {
 pub struct SpawnOptions {
     /// Unix: a process group of its own, so a terminal's Ctrl+C reaches only the client, which then shuts it down.
     pub own_process_group: bool,
+    /// Commercial mode, with the number of its licence (1 to 1,048,575); None: Personal.
+    pub commercial: Option<u32>,
 }
 
 const SHUTDOWN_GRACE: Duration = Duration::from_millis(2500);
@@ -435,6 +437,9 @@ impl EngineClient {
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
+        if let Some(number) = opts.commercial {
+            cmd.args(["--commercial", &number.to_string()]);
+        }
         #[cfg(windows)]
         {
             use std::os::windows::process::CommandExt;
@@ -446,8 +451,6 @@ impl EngineClient {
             use std::os::unix::process::CommandExt;
             cmd.process_group(0);
         }
-        #[cfg(not(unix))]
-        let _ = opts;
         // std locks with flock on Unix, which belongs to the open file: the engine's inherited copy keeps the data dir
         // locked until the engine itself exits, even when the client is killed first.
         #[cfg(unix)]
@@ -853,10 +856,14 @@ while not (data / "release").exists():
     }
 
     fn lingering_engine(base: &Path) -> EngineConfig {
+        fake_engine(base, LINGERING_ENGINE)
+    }
+
+    fn fake_engine(base: &Path, main: &str) -> EngineConfig {
         let src = base.join("src");
         fs::create_dir_all(src.join("mimvox_engine")).unwrap();
         fs::write(src.join("mimvox_engine").join("__init__.py"), "").unwrap();
-        fs::write(src.join("mimvox_engine").join("__main__.py"), LINGERING_ENGINE).unwrap();
+        fs::write(src.join("mimvox_engine").join("__main__.py"), main).unwrap();
         let python = python().display().to_string().replace('\\', "/");
         fs::write(base.join("runtime.toml"), format!("[python]\nengine = \"{python}\"\n")).unwrap();
         let full = |p: PathBuf| FullPath::full(p).unwrap();
@@ -876,11 +883,36 @@ while not (data / "release").exists():
     }
 
     #[test]
+    fn the_licence_number_is_an_argument_of_serve() {
+        const TELLS_ITS_ARGUMENTS: &str = r#"import json, pathlib, sys
+data = pathlib.Path(sys.argv[sys.argv.index("--data-dir") + 1])
+(data / "args.part").write_text(json.dumps(sys.argv[1:]))
+(data / "args.part").replace(data / "args")
+"#;
+        let given = |name: &str, commercial: Option<u32>| -> Vec<String> {
+            let base = std::env::temp_dir().join(format!("mimvox-args-{name}-{}", std::process::id()));
+            let cfg = fake_engine(&base, TELLS_ITS_ARGUMENTS);
+            let opts = SpawnOptions { commercial, ..SpawnOptions::default() };
+            let client = EngineClient::spawn_with(&cfg, Arc::new(|_, _| {}), opts).unwrap();
+            let args = cfg.data_dir.join("args");
+            wait_for("the engine's arguments", || args.is_file());
+            let args = serde_json::from_slice(&fs::read(&args).unwrap()).unwrap();
+            drop(client);
+            let _ = fs::remove_dir_all(&base);
+            args
+        };
+        let commercial = given("commercial", Some(427_193));
+        assert_eq!(commercial[0], "serve");
+        assert_eq!(commercial[commercial.len() - 2..], ["--commercial", "427193"]);
+        assert!(!given("personal", None).iter().any(|a| a.starts_with("--commercial")));
+    }
+
+    #[test]
     fn the_engine_keeps_its_data_dir_after_its_client_is_killed() {
         if let Some(base) = std::env::var_os(HOLDER_ENV) {
             let cfg = lingering_engine(Path::new(&base));
-            let _client =
-                EngineClient::spawn_with(&cfg, Arc::new(|_, _| {}), SpawnOptions { own_process_group: true }).unwrap();
+            let opts = SpawnOptions { own_process_group: true, ..SpawnOptions::default() };
+            let _client = EngineClient::spawn_with(&cfg, Arc::new(|_, _| {}), opts).unwrap();
             loop {
                 thread::sleep(Duration::from_secs(60));
             }
