@@ -2,7 +2,7 @@ use super::components::{
     Button, Tone, badge, glass_card, glass_edge, icon_button, icon_el, icons, segmented_header, status_dot,
 };
 use super::modules;
-use super::setuprun::SPEECH_MODELS;
+use super::setuprun::{self, SPEECH_MODELS};
 use super::shell::{self, EngineStatus, VoiceInfo};
 use super::theme::{Palette, radius, ty};
 use super::voices::{self, kit};
@@ -204,15 +204,23 @@ pub fn personal_only(s: &AppState, item: Item) -> Option<String> {
     if !commercial(s) {
         return None;
     }
-    let blocked = |id: &str| s.shell.blocked.iter().any(|b| b == id);
     match item {
         Item::Model("holos") | Item::Module("ukrainian") => Some(t("licence.why_stress")),
-        Item::Model(id) | Item::Module(id) => (id == "omnivoice" || blocked(id)).then(|| t("licence.why_model")),
+        Item::Model(id) | Item::Module(id) => forbidden(s, id).then(|| t("licence.why_model")),
         Item::Voice(v) => v.not_commercial.then(|| t("licence.why_voice")),
         Item::Take { not_commercial } => not_commercial.then(|| t("licence.why_voice")),
         Item::Result { personal } => personal.then(|| t("licence.why_made")),
         Item::Book(b) => b.licence.is_none().then(|| t("licence.why_made")),
     }
+}
+
+/// OmniVoice by name: the engine says what a licence forbids in Commercial mode only.
+fn forbidden(s: &AppState, id: &str) -> bool {
+    id == "omnivoice" || s.shell.blocked.iter().any(|b| b == id)
+}
+
+fn allowed_models(s: &AppState) -> impl Iterator<Item = &'static str> {
+    SPEECH_MODELS.into_iter().filter(|id| !forbidden(s, id))
 }
 
 pub fn makes_personal(s: &AppState) -> bool {
@@ -270,7 +278,7 @@ fn answer_origin(s: &mut AppState, designed: bool) {
 }
 
 fn usable_model(s: &AppState) -> bool {
-    SPEECH_MODELS.iter().any(|id| *id != "omnivoice" && modules::status(s, id) == modules::Status::On)
+    allowed_models(s).any(|id| modules::status(s, id) == modules::Status::On)
 }
 
 fn link(s: &AppState) -> Option<Link> {
@@ -305,6 +313,7 @@ pub fn choose(s: &mut AppState, on: bool) {
         return;
     }
     s.licence.said = None;
+    setuprun::ask_sizes_again(s);
     match &s.licence.licence {
         None => s.licence.dialog = Some(Dialog::Buy),
         Some(_) if !s.licence.active => {
@@ -800,6 +809,34 @@ fn progress(s: &AppState, p: Palette) -> Option<El> {
     Some(kit::notice(&p, Tone::Warning, &said.get()).key("licence-said").role("status"))
 }
 
+pub fn shows_sizes(s: &AppState) -> bool {
+    let section = s.settings.open && s.settings.fold == Some(settings::Section::Licence);
+    matches!(s.licence.dialog, Some(Dialog::Buy | Dialog::NoModel))
+        || section && available(s) && s.licence.licence.is_none()
+}
+
+/// The models Commercial mode can use, then which of them are here, if the engine has said so.
+fn models_said(s: &AppState) -> (String, Vec<String>) {
+    let name = |id: &str| setuprun::component(id).map_or_else(|| id.to_owned(), setuprun::Component::label);
+    let join = |names: Vec<String>| names.join(&t("common.list_separator"));
+    let with = |status| join(allowed_models(s).filter(|id| modules::status(s, id) == status).map(name).collect());
+    let all = allowed_models(s).map(|id| match modules::status(s, id) {
+        modules::Status::Missing => setuprun::with_size(&name(id), setuprun::measured(s, id)),
+        _ => name(id),
+    });
+    let needed = tf("licence.models", &[("models", &join(all.collect()))]);
+    if s.shell.components.is_none() {
+        return (needed, Vec::new());
+    }
+    let (on, off) = (with(modules::Status::On), with(modules::Status::Off));
+    let here = [
+        (!on.is_empty()).then(|| tf("licence.models_on", &[("models", &on)])),
+        (!off.is_empty()).then(|| tf("licence.models_off", &[("models", &off)])),
+        (on.is_empty() && off.is_empty()).then(|| t("licence.models_none")),
+    ];
+    (needed, here.into_iter().flatten().collect())
+}
+
 pub fn overlay(s: &AppState, p: Palette) -> Option<El> {
     let dialog = s.licence.dialog?;
     let title = match dialog {
@@ -817,12 +854,17 @@ pub fn overlay(s: &AppState, p: Palette) -> Option<El> {
             .child(settings::point(p, &t("licence.not_covered")))
             .child(settings::point(p, &t("licence.mark_note")))
     };
+    let models = || {
+        let (needed, here) = models_said(s);
+        let here = here.into_iter().map(|said| text(said).font(ty::BODY).color(p.text).wrap());
+        col().key("licence-models").w_full().gap(4.0).child(para(needed)).children(here)
+    };
     let mut card = dialog_card(p, title, close);
     let cancel = Button::new(t("data.cancel")).key("licence-cancel").on_press(close).build(p);
     let mut buttons = row().w_full().gap(8.0).pt(4.0).justify_end().child(cancel);
     match dialog {
         Dialog::Buy => {
-            card = card.child(para(t("licence.buy_text"))).child(rules());
+            card = card.child(para(t("licence.buy_text"))).child(models()).child(rules());
             buttons = buttons.child(load_button(s, p, "licence-load", true)).child(buy_button(p, "licence-buy"));
         }
         Dialog::Move => {
@@ -840,7 +882,7 @@ pub fn overlay(s: &AppState, p: Palette) -> Option<El> {
             );
         }
         Dialog::NoModel => {
-            card = card.child(para(t("licence.no_model")));
+            card = card.child(models());
             buttons = buttons.child(
                 Button::new(t("setup.modules"))
                     .primary()
@@ -848,6 +890,9 @@ pub fn overlay(s: &AppState, p: Palette) -> Option<El> {
                     .on_press_tx(|s, tx: &mut Tx| {
                         close(s);
                         settings::open_modules(s, tx);
+                        if let Some(first) = allowed_models(s).next() {
+                            tx.scroll_key_to(&format!("module-{first}"), 0.0);
+                        }
                     })
                     .build(p),
             );
@@ -925,7 +970,9 @@ pub fn section(s: &AppState, p: Palette) -> El {
         body = body.child(kit::notice(&p, Tone::Accent, &said).key("licence-next").role("status"));
     }
     let Some(l) = &s.licence.licence else {
-        return body.child(caption(t("licence.buy_text"))).children(progress(s, p)).child(
+        let (needed, here) = models_said(s);
+        let said = [t("licence.buy_text"), needed].into_iter().chain(here);
+        return body.children(said.map(caption)).children(progress(s, p)).child(
             row()
                 .gap(8.0)
                 .child(load_button(s, p, "licence-section-load", free))
@@ -1048,9 +1095,24 @@ fn scene_dialog(s: &mut AppState, dialog: Dialog) {
     s.licence.dialog = Some(dialog);
 }
 
+/// Setup measured these sizes on 2026-12-16.
+fn demo_models(s: &mut AppState, installed: &[&str]) {
+    let parts = ["speech", "omnivoice"].iter().chain(installed).map(|id| (*id).to_owned()).collect();
+    s.shell.components = Some(parts);
+    s.shell.speech_models.retain(|m| m.id == "omnivoice" || installed.contains(&m.id.as_str()));
+    let gb = [("voxcpm", 5.963), ("chatterbox", 3.84), ("zonos", 2.648), ("dots", 5.553)];
+    s.setup.sizes = gb.map(|(id, gb)| (id.to_owned(), gb)).into();
+}
+
 fn scene_dialog_buy(s: &mut AppState) {
     scene_dialog(s, Dialog::Buy);
     s.licence.licence = None;
+    demo_models(s, &[]);
+}
+
+fn scene_dialog_buy_one(s: &mut AppState) {
+    scene_dialog_buy(s);
+    demo_models(s, &["chatterbox"]);
 }
 
 fn scene_dialog_move(s: &mut AppState) {
@@ -1068,6 +1130,7 @@ fn scene_dialog_first(s: &mut AppState) {
 
 fn scene_dialog_no_model(s: &mut AppState) {
     scene_dialog(s, Dialog::NoModel);
+    demo_models(s, &[]);
 }
 
 fn scene_settings(s: &mut AppState) {
@@ -1084,6 +1147,7 @@ fn scene_settings_inactive(s: &mut AppState) {
 fn scene_settings_none(s: &mut AppState) {
     settings::scene_licence(s);
     s.licence.available = true;
+    demo_models(s, &[]);
 }
 
 fn scene_settings_next(s: &mut AppState) {
@@ -1206,6 +1270,7 @@ pub fn scenes() -> &'static [super::Scene] {
         ("licence-greyed-design-only", scene_greyed_design_only),
         ("licence-greyed-modules", scene_greyed_modules),
         ("licence-dialog-buy", scene_dialog_buy),
+        ("licence-dialog-buy-one", scene_dialog_buy_one),
         ("licence-dialog-move", scene_dialog_move),
         ("licence-dialog-no-server", scene_dialog_no_server),
         ("licence-dialog-first", scene_dialog_first),
@@ -1345,6 +1410,125 @@ mod tests {
         s.shell.components = Some(vec!["speech".into(), "omnivoice".into(), "zonos".into()]);
         choose(&mut s, true);
         assert_eq!(mode(&s), ON);
+    }
+
+    fn texts(rt: &rune::runtime::Runtime<AppState>) -> Vec<(String, [f32; 4])> {
+        rt.elements().into_iter().filter_map(|e| Some((e.text?, e.rect))).collect()
+    }
+
+    fn place(rt: &rune::runtime::Runtime<AppState>, key: &str) -> [f32; 4] {
+        rt.elements().iter().find(|e| e.key.as_deref() == Some(key)).unwrap_or_else(|| panic!("no {key}")).rect
+    }
+
+    const NEEDED: &str = "Commercial mode needs a voice model whose licence allows it: ";
+    const NONE_YET: &str = "None of them is installed here yet. They are free, in Settings → Modules.";
+
+    /// Where a licence is sold or a model is missing, and the button that follows the text.
+    const SOLD: [(Scene, &str); 3] = [
+        (scene_dialog_buy, "licence-buy"),
+        (scene_dialog_no_model, "licence-modules"),
+        (scene_settings_none, "licence-section-buy"),
+    ];
+
+    fn models_said(scene: Scene, button: &str, change: impl Fn(&mut AppState)) -> Vec<String> {
+        let mut s = AppState::default();
+        scene(&mut s);
+        change(&mut s);
+        let rt = window(s, 1040.0);
+        let all = texts(&rt);
+        let at = all.iter().position(|(said, _)| said.starts_with(NEEDED)).expect("the models are named");
+        assert!(all[at].1[1] < place(&rt, button)[1], "before the button");
+        let after = |said: &String| {
+            [NONE_YET, "You have ", "Turned off in Settings"].iter().any(|start| said.starts_with(start))
+        };
+        let status = all.iter().map(|(said, _)| said).filter(|said| after(said)).cloned();
+        [all[at].0.trim_start_matches(NEEDED).to_owned()].into_iter().chain(status).collect()
+    }
+
+    #[test]
+    fn the_models_of_commercial_mode_are_named_before_buying() {
+        let all = "VoxCPM2 · 6.0 GB, Chatterbox · 3.8 GB, ZONOS3-Mini · 2.6 GB, dots.tts · 5.6 GB.";
+        for (scene, button) in SOLD {
+            assert_eq!(models_said(scene, button, |_| ()), [all, NONE_YET]);
+            let one = |s: &mut AppState| demo_models(s, &["chatterbox"]);
+            assert_eq!(
+                models_said(scene, button, one),
+                ["VoxCPM2 · 6.0 GB, Chatterbox, ZONOS3-Mini · 2.6 GB, dots.tts · 5.6 GB.", "You have Chatterbox."],
+                "what an installed one takes on the drive is not a download"
+            );
+            let off = |s: &mut AppState| {
+                demo_models(s, &["zonos", "chatterbox"]);
+                s.shell.components = Some(vec!["speech".into(), "omnivoice".into(), "zonos".into()]);
+                s.shell.components_off = vec!["chatterbox".into()];
+            };
+            let said = models_said(scene, button, off);
+            assert_eq!(said[1..], ["You have ZONOS3-Mini.", "Turned off in Settings → Modules: Chatterbox."]);
+        }
+    }
+
+    #[test]
+    fn what_is_not_known_yet_is_not_said() {
+        for (scene, button) in SOLD {
+            let starting = models_said(scene, button, |s| s.shell.components = None);
+            assert_eq!(starting.len(), 1, "nothing about this computer: {starting:?}");
+            let unmeasured = models_said(scene, button, |s| s.setup.sizes.clear());
+            assert_eq!(unmeasured, ["VoxCPM2, Chatterbox, ZONOS3-Mini, dots.tts.", NONE_YET]);
+        }
+    }
+
+    #[test]
+    fn a_model_the_engine_leaves_out_is_not_offered() {
+        for (scene, button) in SOLD {
+            let said = models_said(scene, button, |s| s.shell.blocked = vec!["dots".into()]);
+            assert_eq!(said[0], "VoxCPM2 · 6.0 GB, Chatterbox · 3.8 GB, ZONOS3-Mini · 2.6 GB.");
+        }
+        let mut s = with_licence(true);
+        s.licence.rules_seen = true;
+        s.shell.components = Some(vec!["speech".into(), "omnivoice".into(), "dots".into()]);
+        s.shell.blocked = vec!["dots".into()];
+        choose(&mut s, true);
+        assert_eq!(s.licence.dialog, Some(Dialog::NoModel));
+    }
+
+    #[test]
+    fn the_sizes_are_measured_where_a_licence_is_sold() {
+        for (scene, _) in SOLD {
+            let mut s = AppState::default();
+            scene(&mut s);
+            assert!(shows_sizes(&s));
+        }
+        let mut s = AppState::default();
+        scene_settings(&mut s);
+        assert!(!shows_sizes(&s) && !shows_sizes(&AppState::default()));
+    }
+
+    #[test]
+    fn the_missing_model_is_one_press_away() {
+        let mut s = AppState::default();
+        scene_dialog_no_model(&mut s);
+        let mut rt = window(s, 1040.0);
+        rt.click("licence-modules");
+        settle_frames(&mut rt);
+        assert_eq!(rt.state.settings.fold, Some(settings::Section::Modules));
+        let (list, install) = (place(&rt, "settings-list"), place(&rt, "module-install-voxcpm"));
+        assert!(install[1] >= list[1] && install[1] + install[3] <= list[1] + list[3], "{install:?} in {list:?}");
+        let omnivoice = place(&rt, "module-omnivoice");
+        assert!(omnivoice[1] + omnivoice[3] <= list[1] + 12.0, "the list begins at the models that can be used");
+    }
+
+    #[test]
+    fn the_buy_button_is_in_the_smallest_window_in_every_language() {
+        let _heavy = super::super::CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        for lang in crate::i18n::Lang::ALL {
+            crate::i18n::set_for_thread(lang);
+            let mut s = AppState::default();
+            scene_dialog_buy(&mut s);
+            s.licence.said = Some(Said::key("licence.no_server"));
+            let rt = window(s, 1040.0);
+            let (card, buy) = (place(&rt, "licence-dialog"), place(&rt, "licence-buy"));
+            assert!(card[1] >= 0.0 && card[1] + card[3] <= 620.0, "{} {card:?}", lang.code());
+            assert!(buy[1] + buy[3] <= 620.0, "{} {buy:?}", lang.code());
+        }
     }
 
     #[test]

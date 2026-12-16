@@ -419,7 +419,7 @@ pub fn ask_sizes_again(s: &mut AppState) {
 
 /// Asks setup for the sizes once a screen shows them.
 pub fn settle(s: &mut AppState) -> bool {
-    let wanted = super::settings::shows_sizes(s) || super::onboarding::shows_sizes(s);
+    let wanted = super::settings::shows_sizes(s) || super::onboarding::shows_sizes(s) || super::licence::shows_sizes(s);
     if !wanted || s.setup.sizes_asked || running(s) || s.relocate.busy() || s.shell.scripted() {
         return false;
     }
@@ -1010,7 +1010,7 @@ pub fn chosen_gb(s: &AppState) -> Option<f32> {
     chosen.map(|c| s.setup.sizes.get(c.id).copied()).sum()
 }
 
-fn with_size(name: &str, size: Option<String>) -> String {
+pub(super) fn with_size(name: &str, size: Option<String>) -> String {
     size.map_or_else(|| name.to_owned(), |size| tf("setup.choose_item", &[("name", &name), ("size", &size)]))
 }
 
