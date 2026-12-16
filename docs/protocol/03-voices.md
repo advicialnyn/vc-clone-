@@ -17,9 +17,10 @@ The engine works it out itself when a sample or a recording comes in (`voices.im
 | `none` | any other file, so the user's own recording |
 | absent | not known: a voice or a media pool from before this field, or a file whose tags could not be read |
 
-- `clips_designed_by` is the same for each `reference_<lang>.wav`, `designed_by` of a part in `dataset/meta.json` for a
-  recording, `trained_on` for what the trained model learned from, and `recordings_designed_by` for the recordings a
-  bundle left behind; each only when it is not `none`.
+- `clips_designed_by` is the same for each `reference_<lang>.wav`, also when it is `none`: a clip that is not in it is
+  from before this field, so not known. `designed_by` of a part in `dataset/meta.json` is it for a recording,
+  `trained_on` for what the trained model learned from, and `recordings_designed_by` for the recordings a bundle left
+  behind; each of these only when it is not `none`.
 - A file in a voice's own folder has the origin the voice keeps for it. Every clip the engine cuts or copies from
   speech that is not commercial (samples, recordings, the media pool, the previews of `voices.reference_candidates`, the
   file of `media.combine`) carries the Personal tag `AI-generated with Mimvox`, so a download and an upload keep the
@@ -31,9 +32,10 @@ The engine works it out itself when a sample or a recording comes in (`voices.im
   in a part) marks what came from a file whose tags could not be read, for example when ffprobe failed.
 - `origin_unknown` is true with any `origin_unread`, and for a voice without `designed_by` that nothing shows to be
   recorded: no recordings, preset, training or media of its own. It is not refused. The app asks, and `voices.rename`
-  `{"id","designed_by"}` stores `unknown` (a model made it) or `none` (the user's recording) for what is not known;
-  `designed_by_user` keeps what that was, so the answer can be changed the same way until the file is replaced. When the
-  engine knows all origins it is `bad_request`.
+  `{"id","designed_by"}` stores `unknown` (a model made it) or `none` (the user's recording). One answer settles all
+  that is not known about the voice at that moment: its sample, language clips, recordings, media pool and trained
+  model; what the engine knows stays. `designed_by_user` keeps what was settled, so another answer changes the same
+  things until a file is replaced. A voice without `origin_unknown` and without an earlier answer is `bad_request`.
 - Only the file's tag, sidecar and folder are read: a file whose tags another program removed counts as a recording.
 
 ## `voices.import` (existing recordings and model; no retraining)
