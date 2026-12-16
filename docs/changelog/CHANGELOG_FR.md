@@ -26,6 +26,9 @@
   convertisseur de voix de Chatterbox au lieu de Seed-VC et partage son fichier avec le module **Chatterbox**. Après la
   mise à jour, l'application demande de relancer l'installation une fois ; celle-ci supprime ensuite l'ancien
   convertisseur.
+* **ffmpeg s'installe de façon fiable :** l'installation sous Windows et Linux pouvait échouer avec « HTTP Error 404 »
+  pendant le remplacement de la dernière version de ffmpeg sur son serveur. Elle prend maintenant une version fixe,
+  ffmpeg 9.1, et vérifie le fichier avant de l'utiliser.
 
 ## 0.12.1
 

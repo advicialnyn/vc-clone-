@@ -562,8 +562,18 @@ STEP_COMPONENTS = {
     "applio_models": "training",
     **{f"{name}_{part}": name for name in CLONE_MODELS for part in ("env", "models")},
 }
-# Portable ffmpeg for Windows when Applio (which brings one) is not installed.
-FFMPEG_URL = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-{}-gpl.{}"
+# Portable ffmpeg for Linux, and for Windows when Applio (which brings one) is not installed. The last build of a month
+# stays for two years (this one until November 2028); the "latest" one is gone while it is made again.
+FFMPEG_URL = (
+    "https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-11-30-12-45/"
+    "ffmpeg-n9.1-7-gb19b76de55-{}-gpl-9.1.{}"
+)
+FFMPEG_SHA256 = {
+    "linux64": "1baa4ab43583a6c9882e7c7e61ed3bf16f8f09254c9a4265d616c30fe1fdf173",
+    "linuxarm64": "4d1269102e02fc809d6564c8c914b955e8210c7cda4a0ae6abaa8601a6388c0f",
+    "win64": "9eed0a1d7afe36f2ecb44c03104a545c62ef87cc017f7d862ea18bffe0204a14",
+    "winarm64": "aacf1a4bb73a3da118361d0a7e02dc9a3ebbd805b9218994b1a1cfad2579b73f",
+}
 FFMPEG_MAC_URL = "https://ffmpeg.martin-riedl.de/download/macos/{}/{}.zip"
 FFMPEG_MAC = {  # arch -> (build, SHA-256 of each archive)
     "arm64": (
@@ -2145,11 +2155,12 @@ class Setup:
             say("ffmpeg: present (portable).")
             return
         if self.plat == "windows":
-            url = FFMPEG_URL.format("winarm64" if self.arch == "arm64" else "win64", "zip")
+            build = "winarm64" if self.arch == "arm64" else "win64"
+            url = FFMPEG_URL.format(build, "zip")
             say(f"ffmpeg: downloading a portable build ({url})...")
             with tempfile.TemporaryDirectory() as tmp:
                 archive = Path(tmp) / "ffmpeg.zip"
-                self._download(url, archive)
+                fetch_checked(url, archive, FFMPEG_SHA256[build], "ffmpeg")
                 self.ffmpeg_dir().mkdir(parents=True, exist_ok=True)
                 with zipfile.ZipFile(archive) as z:
                     for member in z.namelist():
@@ -2173,11 +2184,12 @@ class Setup:
                 archive.unlink()
             say(f"ffmpeg: installed in {self.ffmpeg_dir()}.")
             return
-        url = FFMPEG_URL.format("linuxarm64" if self.arch == "arm64" else "linux64", "tar.xz")
+        build = "linuxarm64" if self.arch == "arm64" else "linux64"
+        url = FFMPEG_URL.format(build, "tar.xz")
         say(f"ffmpeg: downloading a portable build ({url})...")
         with tempfile.TemporaryDirectory() as tmp:
             archive = Path(tmp) / "ffmpeg.tar.xz"
-            self._download(url, archive)
+            fetch_checked(url, archive, FFMPEG_SHA256[build], "ffmpeg")
             self.ffmpeg_dir().mkdir(parents=True, exist_ok=True)
             with tarfile.open(archive) as tar:
                 for member in tar.getmembers():

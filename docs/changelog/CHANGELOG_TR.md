@@ -24,6 +24,9 @@
 * **Anadil aksanı artık yarı yarıya daha az yer kaplıyor:** modül 2 GB yerine 1,1 GB. Seed-VC yerine Chatterbox'ın ses
   dönüştürücüsünü kullanıyor ve dosyasını **Chatterbox** modülüyle paylaşıyor. Güncellemeden sonra uygulama kurulumu bir
   kez çalıştırmanızı ister; kurulum ardından eski dönüştürücüyü siler.
+* **ffmpeg güvenilir biçimde kuruluyor:** Windows ve Linux'ta kurulum, en yeni ffmpeg derlemesi sunucusunda
+  değiştirilirken "HTTP Error 404" ile başarısız olabiliyordu. Artık tek bir sabit derlemeyi, ffmpeg 9.1'i alıyor ve
+  dosyayı kullanmadan önce denetliyor.
 
 ## 0.12.1
 

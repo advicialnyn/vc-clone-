@@ -23,6 +23,8 @@
 * **Native accent takes half the space:** the module is now 1.1 GB instead of 2 GB. It uses the voice converter of
   Chatterbox instead of Seed-VC, and shares its file with the **Chatterbox** module. After the update the app asks to
   run setup once; setup then deletes the old converter.
+* **Setup gets ffmpeg reliably:** setup on Windows and Linux could fail with "HTTP Error 404" while the newest ffmpeg
+  build was replaced on its server. It now takes one fixed build, ffmpeg 9.1, and checks the file before using it.
 
 ## 0.12.1
 

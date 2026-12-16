@@ -90,6 +90,7 @@ jobs:
             fi
             if ! "$py" -c "$2"; then echo "::error::$1: $2 failed"; status=1; fi
           }
+          if [[ -d "$runtime/ffmpeg" ]] && ! "$runtime/ffmpeg/ffmpeg" -version; then echo "::error::the portable ffmpeg does not run"; status=1; fi
           check engine 'import omnivoice, whisper'
           check holos 'from holos.models import HolosTTS'
           check engine '

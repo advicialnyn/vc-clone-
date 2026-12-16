@@ -24,6 +24,9 @@
 * **L'accento nativo occupa la metà dello spazio:** il modulo ora è di 1,1 GB invece di 2 GB. Usa il convertitore vocale
   di Chatterbox al posto di Seed-VC e ne condivide il file con il modulo **Chatterbox**. Dopo l'aggiornamento l'app
   chiede di eseguire una volta l'installazione, che poi elimina il vecchio convertitore.
+* **ffmpeg si installa in modo affidabile:** l'installazione su Windows e Linux poteva fallire con "HTTP Error 404"
+  mentre la build più recente di ffmpeg veniva sostituita sul suo server. Ora usa una build fissa, ffmpeg 9.1, e
+  controlla il file prima di usarlo.
 
 ## 0.12.1
 

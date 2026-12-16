@@ -287,6 +287,7 @@ def test_chatterbox_stays_when_the_native_accent_is_removed(tmp_path):
 
 def test_the_file_of_the_voice_converter_counts_once(tmp_path, monkeypatch):
     s = make(tmp_path / "data", components={"speech", "chatterbox", "native_accent"})
+    monkeypatch.setattr(setup.shutil, "disk_usage", lambda _path: SimpleNamespace(free=100 * 10**9))
     monkeypatch.setattr(
         setup.Setup, "missing_gb", lambda self, components: {"zero_shot_vc": 1.0, "chatterbox_models": 3.0}
     )
@@ -1000,6 +1001,39 @@ def test_a_mac_without_ffmpeg_gets_a_portable_copy(tmp_path, monkeypatch):
         program = s.ffmpeg_dir() / name
         assert program.read_text() == f"{name} program"
         assert sys.platform == "win32" or os.access(program, os.X_OK)
+
+
+@pytest.mark.parametrize(("plat", "build"), [("linux", "linux64"), ("windows", "win64")])
+def test_the_portable_ffmpeg_is_checked_before_it_is_unpacked(tmp_path, monkeypatch, plat, build):
+    s = make(tmp_path / "data", plat=plat)
+    s.components = {"speech"}
+    monkeypatch.setattr(setup.shutil, "which", lambda _name: None)
+    exe = ".exe" if plat == "windows" else ""
+    packed = io.BytesIO()
+    if plat == "windows":
+        with zipfile.ZipFile(packed, "w") as z:
+            for name in ("ffmpeg", "ffprobe"):
+                z.writestr(f"build/bin/{name}.exe", f"{name} program")
+    else:
+        with tarfile.open(fileobj=packed, mode="w:xz") as tar:
+            for name in ("ffmpeg", "ffprobe"):
+                member = tarfile.TarInfo(f"build/bin/{name}")
+                data = f"{name} program".encode()
+                member.size = len(data)
+                tar.addfile(member, io.BytesIO(data))
+
+    class Response(io.BytesIO):
+        status = 200
+        headers = MappingProxyType({})
+
+    monkeypatch.setattr(setup.urllib.request, "urlopen", lambda *_a, **_k: Response(packed.getvalue()))
+    with pytest.raises(setup.SetupError, match="checksum"):
+        s._portable_ffmpeg()
+    assert not (s.ffmpeg_dir() / f"ffmpeg{exe}").exists()
+    monkeypatch.setitem(setup.FFMPEG_SHA256, build, setup.hashlib.sha256(packed.getvalue()).hexdigest())
+    s._portable_ffmpeg()
+    for name in ("ffmpeg", "ffprobe"):
+        assert (s.ffmpeg_dir() / f"{name}{exe}").read_text() == f"{name} program"
 
 
 def test_a_download_still_to_fetch_counts_what_is_missing(tmp_path, monkeypatch):

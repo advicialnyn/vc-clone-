@@ -24,6 +24,9 @@
 * **Rodzimy akcent zajmuje o połowę mniej miejsca:** moduł ma teraz 1,1 GB zamiast 2 GB. Używa konwertera głosu z
   Chatterbox zamiast Seed-VC i dzieli jego plik z modułem **Chatterbox**. Po aktualizacji aplikacja raz poprosi o
   uruchomienie instalacji, która potem usunie stary konwerter.
+* **ffmpeg instaluje się niezawodnie:** instalacja w systemach Windows i Linux mogła zakończyć się błędem „HTTP Error
+  404”, gdy na serwerze podmieniano najnowszą kompilację ffmpeg. Teraz pobiera jedną stałą kompilację, ffmpeg 9.1, i
+  sprawdza plik przed użyciem.
 
 ## 0.12.1
 

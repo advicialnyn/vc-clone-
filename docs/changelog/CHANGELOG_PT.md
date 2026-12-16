@@ -24,6 +24,9 @@
 * **O sotaque nativo ocupa metade do espaço:** o módulo agora tem 1,1 GB em vez de 2 GB. Ele usa o conversor de voz do
   Chatterbox no lugar do Seed-VC e compartilha o arquivo com o módulo **Chatterbox**. Depois da atualização, o
   aplicativo pede para rodar a instalação uma vez; ela então apaga o conversor antigo.
+* **O ffmpeg é instalado de forma confiável:** a instalação no Windows e no Linux podia falhar com "HTTP Error 404"
+  enquanto a compilação mais recente do ffmpeg era substituída no servidor. Agora ela usa uma compilação fixa, ffmpeg
+  9.1, e verifica o arquivo antes de usá-lo.
 
 ## 0.12.1
 

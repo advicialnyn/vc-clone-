@@ -25,6 +25,9 @@
 * **Muttersprachlicher Akzent braucht nur noch halb so viel Platz:** Das Modul ist jetzt 1,1 GB statt 2 GB groß. Es
   nutzt den Stimmwandler von Chatterbox statt Seed-VC und teilt sich dessen Datei mit dem Modul **Chatterbox**. Nach dem
   Update bittet die App einmal darum, die Einrichtung auszuführen; diese löscht danach den alten Stimmwandler.
+* **ffmpeg wird zuverlässig installiert:** Die Einrichtung unter Windows und Linux konnte mit „HTTP Error 404“
+  fehlschlagen, während der neueste ffmpeg-Build auf dem Server ersetzt wurde. Sie nimmt jetzt einen festen Build,
+  ffmpeg 9.1, und prüft die Datei vor der Verwendung.
 
 ## 0.12.1
 

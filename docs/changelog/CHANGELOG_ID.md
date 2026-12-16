@@ -25,6 +25,9 @@
 * **Aksen asli memakan separuh ruang:** modul ini sekarang 1,1 GB, bukan 2 GB. Modul ini memakai pengonversi suara
   Chatterbox, bukan Seed-VC, dan berbagi berkasnya dengan modul **Chatterbox**. Setelah pembaruan, aplikasi meminta
   penyiapan dijalankan sekali; penyiapan lalu menghapus pengonversi lama.
+* **ffmpeg terpasang dengan andal:** penyiapan di Windows dan Linux bisa gagal dengan "HTTP Error 404" saat build ffmpeg
+  terbaru sedang diganti di servernya. Penyiapan kini memakai satu build tetap, ffmpeg 9.1, dan memeriksa berkasnya
+  sebelum dipakai.
 
 ## 0.12.1
 
