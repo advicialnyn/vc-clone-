@@ -10,6 +10,8 @@ In short:
 - From one minute of speech the number was read in all 40 clips from YouTube, in 39 or 40 of 40 after MP3, AAC, Opus at
   64 kbit/s and quiet music, and in 36 of 40 after Opus at 48 kbit/s. With 20 seconds from YouTube it was read in 26 of
   40, and with 10 seconds in 11.
+- In speech that Mimvox made under a licence number, the number was named for all 15 voices after MP3, AAC and Opus, and
+  for 10 of 15 when cut to 10 seconds. That is a small sample with one voice model.
 - Speech without a mark gave no number. No wrong number came from ordinary copies and cuts. Wrong numbers did come from
   files made on purpose: three or more marks laid over each other, or licences cut together exactly in step with the
   mark.
@@ -179,9 +181,42 @@ These files use the speech of the same 40 readers again and again, so they are n
 
 ## Speech made by Mimvox
 
-Mimvox's engine cloned four voices with OmniVoice from readers of LibriSpeech. They read texts from public domain books,
-three in English and one in Ukrainian, 62 to 87 seconds each. This was in Personal mode, so the mark says "Mimvox, no
-licence" instead of a number. Rule: whole reader, through the app's own file check.
+Mimvox's engine made this speech and put the mark in itself, as in normal use. The voices were cloned from readers of
+LibriSpeech and read texts from public domain books. Rule: whole reader, through the app's own file check.
+
+### Under a licence
+
+The engine ran in Commercial mode with a test number. ZONOS3-Mini spoke with 15 voices, 8 women and 7 men: 12 in
+English and 3 in Ukrainian, 93 to 162 seconds each. Voices, texts and changes were fixed before the test, and all 15
+voices are counted.
+
+| File | The right number named | Nothing named | Another number named |
+| --- | ---: | ---: | ---: |
+| WAV as the app saved it | 15 | 0 | 0 |
+| The same without its tag | 15 | 0 | 0 |
+| AAC, 128 kbit/s | 15 | 0 | 0 |
+| MP3, 64 kbit/s | 15 | 0 | 0 |
+| Opus, 48 kbit/s | 15 | 0 | 0 |
+| Music 15 dB below the voice, then AAC 128 | 15 | 0 | 0 |
+| First 60 seconds | 15 | 0 | 0 |
+| First 60 seconds, Opus 48 kbit/s | 15 | 0 | 0 |
+| First 20 seconds | 15 | 0 | 0 |
+| Cut to 10 seconds | 10 | 5 | 0 |
+
+The tag of all 15 saved files named the licence too.
+
+- **15 voices are a small sample.** With 15 of 15, a miss in up to about 18 of 100 cases could stay unseen. The table
+  does not show that generated speech is easier to read than the recordings above.
+- **Not all of the speech was good.** A speech recogniser found stretches of invented words in 6 of the 15 files: 4 of
+  the 12 in English and 2 of the 3 in Ukrainian. The mark was read in these files too.
+- **It was made on the processor.** A first run on the graphics chip of the same Mac gave mostly nonsense and was
+  stopped at the second voice. It is not counted.
+- **The other voice models were not tested** under a licence: dots.tts, VoxCPM2 and Chatterbox.
+
+### Without a licence
+
+OmniVoice spoke with four voices in Personal mode, three in English and one in Ukrainian, 62 to 87 seconds each. There
+the mark says "Mimvox, no licence" instead of a number.
 
 | File | Mark read | A licence number named |
 | --- | ---: | ---: |
@@ -192,10 +227,6 @@ licence" instead of a number. Rule: whole reader, through the app's own file che
 | Music 15 dB below the voice, then AAC 128 | 4 of 4 | 0 |
 | First 20 seconds | 4 of 4 | 0 |
 | Cut to 10 seconds | 2 of 4 | 0 |
-
-Four voices are very few. They show that the mark can be read in generated speech, not how often it fails. **Speech made
-under a licence was not tested.** It gets its number from the same code, but it is made with other voice models, because
-OmniVoice is not for commercial use.
 
 ## Speech and music without a mark
 
@@ -271,7 +302,7 @@ uv run tools/mark/bench.py listen WORK
 The clips and numbers are the same in every run. The other results come from short scripts around the same code
 ([`loudmark.py`](../engine/src/mimvox_engine/loudmark.py)) that are not in the repository: everything by the whole
 reader, the lengths, the other parts from YouTube, parts of a long file, several licences, weak marks, the 10 other
-speeds and the music loops.
+speeds, the music loops and the speech made by Mimvox.
 
 ## What the numbers do not say
 
@@ -281,8 +312,9 @@ speeds and the music loops.
   rights to the text, the voice or the recording. Somebody else can have added it, and it can also come from several
   marks laid over each other. Keep your project files and the dates of your originals too.
 - **One number does not cover the whole file.** Other parts can be from another licence, or not from Mimvox.
-- **Almost only English, read aloud by people.** Speech made under a licence was not measured, and generated speech only
-  with 4 voices. Other languages, apart from one Ukrainian text, lively or shouted speech and singing were not measured.
+- **Mostly English, read aloud by people.** Generated speech was measured with 19 voices: 15 under a licence with one
+  voice model, and 4 without. Other languages, apart from 4 of these voices in Ukrainian, lively or shouted speech and
+  singing were not measured.
 - **The limits were chosen with the same set of recordings** that the tables use. Other speech can behave differently.
 - **40 clips are a small sample,** and the blind test had one listener.
 
