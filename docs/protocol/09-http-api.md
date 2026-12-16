@@ -7,6 +7,7 @@ in the installers). Off by default: nothing listens unless `mimvox-server` runs 
 ```
 mimvox-server [--bind 127.0.0.1:8765] [--data-dir DIR] [--require-token] [--max-upload-mb 2048]
 mimvox-server --show-token | token show | token new
+mimvox-server licence load FILE [--move] | status | use commercial|personal [--move] | remove
 mimvox serve [the same arguments]
 ```
 
@@ -37,6 +38,28 @@ mimvox serve [the same arguments]
   in a row, each within 30 s of its start, stop the server. Ctrl+C, SIGTERM, SIGHUP (Windows: Ctrl+C, Ctrl+Break,
   closing the console, the system shutting down) send `shutdown` and exit. On Unix the engine runs in its own process
   group and on Windows without the server's console, so a terminal's Ctrl+C reaches only the server.
+- **Mode.** The server runs its engine in the mode stored in the data folder, Personal or
+  [Commercial](01-messages.md#commercial-mode) with the number of the licence, for its whole run, engine restarts
+  included; it logs the mode at start, and `/health` has it (`engine.commercial`, `engine.licence`). Commercial needs a
+  receipt, signed by the licence server, that the licence is active on this computer. In Commercial mode the server
+  asks the licence server once at start, without waiting for the answer; offline the mode stays. "Used on another
+  computer" and "no longer valid" are logged and count from the next start, which is then in Personal mode. When the
+  receipt is lost, this run is in Personal mode and the server asks for a new one, which counts from the next start.
+  Requests reach a Commercial engine only after its `ready` named this licence (`not_ready` 503 before). An engine that
+  says another mode, or ends before its `ready` in Commercial mode, ends the server with exit code 1: it never goes on
+  in Personal mode instead.
+- **Licence commands.** They change the files in `<data>/licence` (mode 0600 on Unix) and say so in plain English; exit
+  code 0, or 1 with the reason on stderr. A server or app that is running applies the change at its next start.
+  - `load` checks the file, then asks the licence server to make the licence active on this computer; what was stored
+    stays until the server agrees. A licence works on one computer at a time, so the other one goes back to Personal
+    mode: `load` asks first, and without a terminal it needs `--move`. It does not change the mode.
+  - `status` prints `personal` or `commercial` on the first line, then the state of the licence if there is one. It asks
+    no server.
+  - `use commercial` needs a loaded licence and asks the server; offline the stored receipt is enough. When another
+    computer uses the licence it asks as `load` does, or takes `--move`. `use personal` keeps the licence.
+  - `remove` deletes the licence, its receipt and the mode from this computer.
+  - A build without a licence key has no commercial mode: `status` prints `personal`, the other commands fail, and the
+    server runs in Personal mode.
 - **Stopping it from another program.** Send what a terminal would, so the engine gets `shutdown` and `engine.lock`
   is freed before the server exits with code 0 (within about 8 s): on Unix SIGTERM to its pid; on Windows start it
   with `CREATE_NEW_PROCESS_GROUP` and send `GenerateConsoleCtrlEvent(CTRL_BREAK_EVENT, <its pid>)` (Ctrl+C cannot
@@ -72,7 +95,7 @@ mimvox serve [the same arguments]
 | `GET /files?path=<absolute path>` | the file, streamed, if it lies inside `<data>/outputs`, `<data>/tmp`, `<data>/api/uploads` or `<data>/design` (Design takes), or is a book's `<data>/books/<book_id>/segments/<NNN>.json` (a `segments_path`; nothing else under `<data>/books`): first checked on the path alone (`..` resolved, Windows `\\?\` and `\\.\` paths refused, a UNC path only inside a data folder on that share), so nothing outside is ever opened, then again after resolving symlinks. 403 outside, 400 relative or a folder, 404 missing. Voices, models and the token are never served |
 | `POST /v1/audio/speech` | OpenAI-compatible: `{"model","input","voice","response_format"?,"speed"?}` (+ `"language"`, default the voice's, and `"quality"`, `"expressiveness"`, `"voice_match"`, `"accent"`, `"native_voice"`, `"exact_stress"`, passed to `tts.generate` as they are) -> audio bytes. `model` names an installed speech model (`GET /v1/models`); any other value (`mimvox`, `tts-1`) lets the engine choose; `voice` is a voice id or name (case-insensitive). `response_format`: `mp3` (default), `wav`, `flac`, `opus` (Ogg), `aac` (raw ADTS, `audio/aac`: the engine's `m4a` remuxed without re-encoding by the ffmpeg the engine would use, found the same way; `not_ready` 503 without one), `pcm` (raw 16-bit signed little-endian mono at 24 kHz, as OpenAI's, resampled from the engine's WAV); the engine's `output_format` rules apply (`not_ready` without the encoder). `speed` is clamped to 0.8-1.3 by the engine; `input` is at most 4096 characters (400). Runs `tts.generate`, waits for its `tts.done` event, returns the file and deletes it with `outputs.delete`. Requests queue one at a time, and a turn lasts until its job has ended: a client that disconnects, a job past 30 minutes (`timeout` 504) or missed events cancel the job (waiting up to 30 s for its end) and delete its result |
 | `POST /v1/audio/transcriptions` | OpenAI-compatible, multipart: `file` (audio or video), `language`?, `response_format`? (`json` default, `text`, `srt`, `vtt`, `verbose_json`); `model`, `prompt` and `temperature` are accepted and ignored. The file is saved as an upload (the same limit, 413 over it), `redub.transcribe` runs on it (Whisper turbo, or Omnilingual ASR for its languages when installed and `language` names one) and the upload is deleted. `json`: `{"text"}`; `verbose_json`: `{"task","language","duration","text","segments":[{"id","start","end","text"}]}`. It queues with `/v1/audio/speech`, and a client that disconnects cancels the job; errors as there |
-| `GET /v1/models` | `{"object":"list","data":[{"id":"mimvox",...},{"id":"omnivoice",...}]}`: `mimvox` and the speech models in `hello`'s `speech_models`, so only installed ones |
+| `GET /v1/models` | `{"object":"list","data":[{"id":"mimvox",...},{"id":"omnivoice",...}]}`: `mimvox` and the speech models in `hello`'s `speech_models`, so only installed ones, and in Commercial mode only those it allows |
 | `GET /v1/audio/voices` | the `voices.list` result |
 | `GET /openapi.json` | OpenAPI 3.1 description of every endpoint above, each `/rpc` method and each `/events` event, built from `crates/api/openapi/methods.json` (a unit test keeps it equal to the engine's methods); `info.version` is the API crate's version |
 | `GET /docs` | interactive reference with try-it (Scalar API Reference, bundled, offline; its assets `/docs/scalar.js`, `/docs/init.js` and the icons `/docs/icon.png`, `/docs/icon-32.png`, `/docs/icon-64.png`: `tools/release/icons/api_{256,32,64}`), served with a CSP that allows only this origin. The bearer token is pasted on the page; try-it requests go through the usual checks. `/docs`, its assets and `/openapi.json` need no token (no data in them) but, without a token configured, keep the `Host`/`Origin`/`Sec-Fetch-Site` rules |
@@ -81,6 +104,8 @@ Errors keep the engine's body `{"code","message","reason"?,"detail"?}` (`/v1/*`:
 status: `bad_request` 400, `not_found` 404, `busy` 409, `not_ready` 503, `no_memory` 503, every other engine code 500; the server's own
 `unauthorized` 401, `forbidden` 403, `too_large` 413, `timeout` 504. A request whose engine exits before it answers is `internal` 500.
 
-The same rules as the app apply: the OmniVoice weights are CC BY-NC 4.0, so speech made through the API is for
-non-commercial use only, and only your own voice or one whose owner gave explicit permission may be cloned (README,
-DISCLAIMER.md).
+The same rules as the app apply. Only your own voice or one whose owner gave explicit permission may be cloned
+([README](../../README.md), [DISCLAIMER.md](../../DISCLAIMER.md)). What is made in Personal mode is for non-commercial use
+only, whichever model speaks; the OmniVoice weights are CC BY-NC 4.0 in any case. What is made in
+[Commercial mode](01-messages.md#commercial-mode) may be used commercially under its licence, and the engine then
+refuses OmniVoice and everything else that is for non-commercial use only.

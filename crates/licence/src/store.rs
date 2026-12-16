@@ -48,7 +48,11 @@ fn write_temporary(path: &Path, text: &str) -> io::Result<PathBuf> {
         fs::create_dir_all(parent)?;
     }
     let tmp = temporary(path)?;
-    let written = fs::File::create(&tmp).and_then(|mut f| f.write_all(text.as_bytes()).and_then(|()| f.sync_all()));
+    let mut private = fs::OpenOptions::new();
+    private.write(true).create_new(true);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut private, 0o600);
+    let written = private.open(&tmp).and_then(|mut f| f.write_all(text.as_bytes()).and_then(|()| f.sync_all()));
     match written {
         Ok(()) => Ok(tmp),
         Err(e) => {
@@ -396,6 +400,20 @@ mod tests {
         let mut names: Vec<_> = fs::read_dir(&f.config).unwrap().map(|e| e.unwrap().file_name()).collect();
         names.sort();
         assert_eq!(names, ["licence-device", "licence-device.lock"]);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn only_the_user_reads_the_files() {
+        use std::os::unix::fs::PermissionsExt;
+        let f = Fixture::new();
+        let s = f.store();
+        f.activate(&s);
+        s.replace(&seal(&f.licence(), &f.key), "receipt").unwrap();
+        let dir = f.data.join("licence");
+        for path in [dir.join("licence"), dir.join("receipt"), dir.join("mode"), f.config.join("licence-device")] {
+            assert_eq!(fs::metadata(&path).unwrap().permissions().mode() & 0o777, 0o600, "{path:?}");
+        }
     }
 
     fn race(f: &Fixture) -> Vec<String> {

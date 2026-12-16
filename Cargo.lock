@@ -2737,6 +2737,7 @@ dependencies = [
  "futures-util",
  "mimvox-api",
  "mimvox-engine-client",
+ "mimvox-licence",
  "reqwest 0.13.5",
  "serde_json",
  "tempfile",
