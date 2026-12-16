@@ -1,4 +1,4 @@
-"""The licence number as the 30 bits an inaudible mark carries."""
+"""The licence number as the 30 bits the mark in the sound carries."""
 
 from __future__ import annotations
 

@@ -44,8 +44,8 @@
 
 ## Watermark and AI-generated tag
 
-Generated speech always carries an inaudible mark and the metadata comment `AI-generated with Mimvox`; no setting or
-parameter turns them off.
+Generated speech always carries a mark in the sound, very small changes in loudness, and the metadata comment
+`AI-generated with Mimvox`; no setting or parameter turns them off.
 - **What the mark is.** Narrow bands of the sound (300 Hz to about 7 kHz) get up to 0.5 dB louder or quieter in a pattern
   that repeats about every 2 seconds and carries a number: the licence number, or 0 for "Mimvox, no licence". It only
   scales what is there, so pauses stay silent.
@@ -97,6 +97,8 @@ it at once. What an answer means:
 - A number is given only when it fits the sound far better than chance and than any other number, and fits all of the
   window alike: speech of several licences can fit a number that is none of theirs. Speech without a mark gets none, nor
   does music whose beat repeats with the mark.
+- A number is evidence, not proof. Several marks laid over each other, or cuts between several licences that all
+  fall on the mark's own grid, can still give a number that is none of theirs.
 - Only when nothing is found at the file's own speed, a minute at its start, its middle and its end is tried at 0.9 to
   1.1 of it, with and without a change of pitch. A sped-up part elsewhere in a long file is missed, and so is one in a
   file where another mark was read.

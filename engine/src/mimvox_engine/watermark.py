@@ -1,4 +1,4 @@
-"""The inaudible mark and the ``AI_TAG`` comment on generated speech."""
+"""The mark in the sound and the ``AI_TAG`` comment on generated speech."""
 
 from __future__ import annotations
 

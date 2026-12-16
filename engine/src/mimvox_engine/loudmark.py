@@ -1,5 +1,5 @@
-"""An inaudible mark that carries a licence number: it makes narrow bands of the sound a little louder or quieter, in
-pairs of 20 ms. It only scales what is there, so pauses stay silent."""
+"""A mark that carries a licence number in very small changes of loudness: it makes narrow bands of the sound up to
+0.5 dB louder or quieter, in pairs of 20 ms. It only scales what is there, so pauses stay silent."""
 
 from __future__ import annotations
 
@@ -30,9 +30,11 @@ HEIGHT_MIN = 6.0  # docs/mark-test.md: 4.9 at most without a mark
 LEAD_MIN = 1.8  # 1.2 at most for a wrong number in speech of one licence
 LEAD_MIN_SEARCHED = 2.0  # up to 240 tries for a file
 # In speech of several licences a number near all of theirs can win, with a lead of 5. But it differs from each of them
-# in 5 of 30 bits or more, so in every piece its bits spread by 5/4 of its height squared or more.
+# in 5 of 30 bits or more, so in a piece with one mark its bits spread by 5/4 of its height squared or more, on average.
 _SPREAD = 1.25
-UNITY_MIN = 3.0  # 1.9 at most for a wrong number
+# A wrong number had 1.9 at most in joined speech, but 4.1 with every cut on the grid of the blocks. Marks laid over
+# each other can pass as well.
+UNITY_MIN = 3.0
 _SEARCH_S = 60
 _TEMPOS = [1 + sign * i / 200 for i in range(1, 21) for sign in (1, -1)]
 

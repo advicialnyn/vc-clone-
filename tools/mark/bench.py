@@ -256,7 +256,7 @@ PAGE = """<!doctype html><meta charset="utf-8"><meta name="viewport" content="wi
 fieldset{margin:1rem 0;border:1px solid #8888;border-radius:8px}label{display:flex;gap:.75rem;align-items:center;
 margin:.5rem 0}audio{flex:1;height:36px}button{font:inherit;padding:.5rem 1rem}</style>
 <h1>Which one is marked?</h1>
-<p>Use headphones. In every pair one recording has the inaudible mark. Play both as often as you like and choose the
+<p>Use headphones. In every pair one recording has the mark. Play both as often as you like and choose the
 one you think has it; guess if you hear no difference.</p><form>PAIRS<button>Show the result</button></form>
 <h2 id="result" aria-live="polite"></h2><script>
 const key = "KEY", form = document.querySelector("form");

@@ -5,8 +5,8 @@ Mimvox has these runtime parts: the **app** (Rust), the **engine** (Python, a ch
 (a child process of the engine in a second virtual environment) and the **speech worker** (Whisper for Redub, with
 Omnilingual ASR for the languages Whisper writes down badly when that part is installed, and Mel-Band RoFormer for
 removing background music from media files, a child process of the engine with the engine's interpreter) and the **zero-shot converter** (Chatterbox's voice converter, the native accent of untrained voices, hosted by the OmniVoice
-worker and loaded on first use). The engine itself puts the inaudible mark into generated speech (`loudmark.py`).
-RVC **training** is run by the engine
+worker and loaded on first use). The engine itself marks generated speech with very small changes in loudness
+(`loudmark.py`). RVC **training** is run by the engine
 as a job in the second environment (Applio's CLI).
 
 Other programs reach the same engine through the **local HTTP API**, served by the app (Settings, API) or, without
