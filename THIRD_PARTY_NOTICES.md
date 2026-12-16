@@ -364,8 +364,7 @@ The IndexTTS-2.5 checkpoint files themselves (`gpt.pth`, `s2mel.pth`, `codec.pth
 | Crate | Licence (crates.io) |
 | --- | --- |
 | `ed25519-dalek` (signature check of licence files and receipts) | BSD-3-Clause |
-| `reqwest` (asks the licence server), `rustls` (with the `ring` provider) | MIT OR Apache-2.0 (`rustls`: Apache-2.0 OR ISC OR MIT) |
-| `rustls-platform-verifier` (certificates through the operating system) | MIT OR Apache-2.0 |
+| `reqwest` 0.12 (asks the licence server; rustls on ring, system certificates and proxy) | MIT OR Apache-2.0 |
 | `base64`, `getrandom`, `serde`, `serde_json` | MIT OR Apache-2.0 |
 
 All transitive Rust dependencies are listed in `Cargo.lock`. Generate the complete licence list of a release build

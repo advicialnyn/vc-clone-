@@ -2,7 +2,6 @@ use crate::{Receipt, State, Store, open};
 use ed25519_dalek::VerifyingKey;
 use std::io::Read;
 use std::net::IpAddr;
-use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 pub const SERVER: &str = "https://hevlich.com/mimvox/licence";
@@ -16,7 +15,8 @@ pub enum Outcome {
     Moved,
     Revoked,
     NotAccepted,
-    /// An English technical reason for the log; it never holds a licence, a name or a device id.
+    /// An English technical reason for the log, never a licence, a name or a device id. With `take` the server may
+    /// already have moved the licence to this computer; asking again is safe.
     Unreachable(String),
 }
 
@@ -28,9 +28,10 @@ pub fn server() -> String {
     SERVER.to_owned()
 }
 
-/// Blocking; call it on a thread of its own. Only a valid receipt for this licence and device is ever saved.
+/// Blocking; call it on a thread of its own. Only a valid receipt for this licence and device is saved, and only
+/// here: the worker thread of the exchange never writes.
 pub fn check(store: &Store, keys: &[VerifyingKey], server: &str, take: bool) -> Outcome {
-    check_within(store, keys, server, take, TIMEOUT, MAX_BODY)
+    check_with(store, keys, server, take, TIMEOUT, |url, body| exchange(url, body, TIMEOUT, MAX_BODY))
 }
 
 fn unreachable(reason: &str) -> Outcome {
@@ -52,75 +53,64 @@ fn endpoint(server: &str) -> Result<reqwest::Url, &'static str> {
         .map_err(|_| "the server address is not a URL")
 }
 
-fn tls() -> Result<rustls::ClientConfig, String> {
-    let provider = Arc::new(rustls::crypto::ring::default_provider());
-    let verifier = rustls_platform_verifier::Verifier::new(provider.clone()).map_err(|e| e.to_string())?;
-    let mut config = rustls::ClientConfig::builder_with_provider(provider)
-        .with_safe_default_protocol_versions()
-        .map_err(|e| e.to_string())?
-        .dangerous()
-        .with_custom_certificate_verifier(Arc::new(verifier))
-        .with_no_client_auth();
-    config.alpn_protocols = vec![b"http/1.1".to_vec()];
-    Ok(config)
-}
-
-fn failure(error: &reqwest::Error) -> Outcome {
-    unreachable(if error.is_timeout() {
+fn failure(error: &reqwest::Error) -> String {
+    (if error.is_timeout() {
         "the request timed out"
     } else if error.is_connect() {
         "could not connect to the server"
     } else {
         "the request failed"
     })
+    .to_owned()
 }
 
-fn read_body(mut response: reqwest::blocking::Response, limit: u64, deadline: Instant) -> Result<String, Outcome> {
+fn read_body(mut response: reqwest::blocking::Response, limit: u64, deadline: Instant) -> Result<String, String> {
     let mut bytes = Vec::new();
     let mut chunk = [0u8; 4096];
     loop {
         if Instant::now() >= deadline {
-            return Err(unreachable("the reply timed out"));
+            return Err("the reply timed out".to_owned());
         }
         match response.read(&mut chunk) {
             Ok(0) => break,
             Ok(n) => bytes.extend_from_slice(&chunk[..n]),
-            Err(_) => return Err(unreachable("the reply could not be read")),
+            Err(_) => return Err("the reply could not be read".to_owned()),
         }
         if bytes.len() as u64 > limit {
-            return Err(unreachable("the reply is too large"));
+            return Err("the reply is too large".to_owned());
         }
     }
-    String::from_utf8(bytes).map_err(|_| unreachable("the reply is not text"))
+    String::from_utf8(bytes).map_err(|_| "the reply is not text".to_owned())
 }
 
-fn check_within(
-    store: &Store,
-    keys: &[VerifyingKey],
-    server: &str,
-    take: bool,
-    timeout: Duration,
-    limit: u64,
-) -> Outcome {
+fn exchange(url: reqwest::Url, body: String, timeout: Duration, limit: u64) -> Result<(u16, String), String> {
     let deadline = Instant::now() + timeout;
+    let mut builder = reqwest::blocking::Client::builder().redirect(reqwest::redirect::Policy::none()).timeout(timeout);
+    if url.scheme() == "http" {
+        builder = builder.no_proxy();
+    }
+    let client = builder.build().map_err(|_| "the HTTP client could not be built".to_owned())?;
+    let response = client
+        .post(url)
+        .header(reqwest::header::CONTENT_TYPE, "application/json")
+        .body(body)
+        .send()
+        .map_err(|e| failure(&e))?;
+    let status = response.status();
+    let body = read_body(response, limit, deadline)?;
+    Ok((status.as_u16(), body))
+}
+
+fn check_with<F>(store: &Store, keys: &[VerifyingKey], server: &str, take: bool, timeout: Duration, ask: F) -> Outcome
+where
+    F: FnOnce(reqwest::Url, String) -> Result<(u16, String), String> + Send + 'static,
+{
     let Some((licence, text)) = store.licence_text(keys) else { return Outcome::NotAccepted };
     let url = match endpoint(server) {
         Ok(url) => url,
         Err(reason) => return unreachable(reason),
     };
     let Ok(device) = store.device() else { return unreachable("the device id is unavailable") };
-    let tls = match tls() {
-        Ok(tls) => tls,
-        Err(_) => return unreachable("TLS could not be set up"),
-    };
-    let Ok(client) = reqwest::blocking::Client::builder()
-        .tls_backend_preconfigured(tls)
-        .redirect(reqwest::redirect::Policy::none())
-        .timeout(timeout)
-        .build()
-    else {
-        return unreachable("the HTTP client could not be built");
-    };
     let request = serde_json::json!({
         "v": 1,
         "licence": text,
@@ -128,21 +118,18 @@ fn check_within(
         "take": take,
         "app": env!("CARGO_PKG_VERSION"),
     });
-    let response = match client
-        .post(url)
-        .header(reqwest::header::CONTENT_TYPE, "application/json")
-        .body(request.to_string())
-        .send()
-    {
-        Ok(response) => response,
-        Err(e) => return failure(&e),
+    let (sender, receiver) = std::sync::mpsc::channel();
+    let body = request.to_string();
+    std::thread::spawn(move || drop(sender.send(ask(url, body))));
+    let (status, body) = match receiver.recv_timeout(timeout) {
+        Ok(Ok(reply)) => reply,
+        Ok(Err(reason)) => return Outcome::Unreachable(reason),
+        Err(std::sync::mpsc::RecvTimeoutError::Timeout) => return unreachable("the server did not answer in time"),
+        Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => {
+            return unreachable("the exchange with the server failed");
+        }
     };
-    let status = response.status();
-    let body = match read_body(response, limit, deadline) {
-        Ok(body) => body,
-        Err(outcome) => return outcome,
-    };
-    match status.as_u16() {
+    match status {
         200 => {}
         400 => {
             let refused = serde_json::from_str::<serde_json::Value>(&body)
@@ -154,6 +141,9 @@ fn check_within(
     let Ok(receipt) = open::<Receipt>(&body, keys) else { return unreachable("the reply is not a signed receipt") };
     if receipt.licence != licence.id || receipt.device != device {
         return unreachable("the receipt is for another licence or device");
+    }
+    if store.licence_text(keys).is_none_or(|(_, now)| now != text) {
+        return unreachable("the licence changed meanwhile");
     }
     let saved = store.save_receipt(&body);
     match receipt.state {
@@ -196,7 +186,8 @@ mod tests {
     fn keep_commercial(store: &Store, key: &SigningKey, server: &str, timeout: Duration, limit: u64) {
         let keys = [key.verifying_key()];
         let started = Instant::now();
-        let outcome = check_within(store, &keys, server, true, timeout, limit);
+        let outcome =
+            check_with(store, &keys, server, true, timeout, move |url, body| exchange(url, body, timeout, limit));
         assert!(matches!(outcome, Outcome::Unreachable(_)), "{outcome:?}");
         assert!(started.elapsed() < Duration::from_secs(3), "took {:?}", started.elapsed());
         assert_eq!(store.mode(&keys), Mode::Commercial { number: 7 });
@@ -262,6 +253,92 @@ mod tests {
             let _ = conn.write_all(&[b'x'; 100]);
         });
         keep_commercial(&store, &key, &server, Duration::from_secs(2), 50);
+    }
+
+    fn snapshot(dir: &std::path::Path) -> Vec<(std::path::PathBuf, Vec<u8>)> {
+        let mut out = Vec::new();
+        let mut todo = vec![dir.to_path_buf()];
+        while let Some(d) = todo.pop() {
+            for entry in std::fs::read_dir(d).unwrap().flatten() {
+                let path = entry.path();
+                if path.is_dir() { todo.push(path) } else { out.push((path.clone(), std::fs::read(&path).unwrap())) }
+            }
+        }
+        out.sort();
+        out
+    }
+
+    fn moved(store: &Store, key: &SigningKey) -> String {
+        let receipt = Receipt {
+            v: 1,
+            licence: "lic-1".into(),
+            device: store.device().unwrap(),
+            state: State::Moved,
+            at: "now".into(),
+        };
+        seal(&receipt, key)
+    }
+
+    #[test]
+    fn headers_late_then_silence_stay_near_the_limit() {
+        let (_dir, store, key) = fixture();
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let server = format!("http://{}", listener.local_addr().unwrap());
+        let _slow = std::thread::spawn(move || {
+            let (mut conn, _) = listener.accept().unwrap();
+            let mut buf = [0u8; 4096];
+            let _ = conn.read(&mut buf);
+            std::thread::sleep(Duration::from_millis(900));
+            let _ = conn.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 1000\r\n\r\nx");
+            std::thread::sleep(Duration::from_secs(10));
+        });
+        let keys = [key.verifying_key()];
+        let started = Instant::now();
+        let limit = Duration::from_millis(1000);
+        let outcome = check_with(&store, &keys, &server, true, limit, move |u, b| exchange(u, b, limit, MAX_BODY));
+        assert!(matches!(outcome, Outcome::Unreachable(_)));
+        assert!(started.elapsed() < Duration::from_millis(1400), "took {:?}", started.elapsed());
+    }
+
+    #[test]
+    fn a_hung_exchange_does_not_hold_the_caller_or_write_later() {
+        let (dir, store, key) = fixture();
+        let keys = [key.verifying_key()];
+        let before = snapshot(dir.path());
+        let late = moved(&store, &key);
+        let started = Instant::now();
+        let outcome = check_with(&store, &keys, "http://127.0.0.1:1", true, Duration::from_millis(300), move |_, _| {
+            std::thread::sleep(Duration::from_millis(900));
+            Ok((200, late))
+        });
+        assert!(matches!(outcome, Outcome::Unreachable(_)));
+        assert!(started.elapsed() < Duration::from_millis(700), "took {:?}", started.elapsed());
+        std::thread::sleep(Duration::from_millis(1200));
+        assert_eq!(snapshot(dir.path()), before);
+        assert_eq!(store.mode(&keys), Mode::Commercial { number: 7 });
+    }
+
+    #[test]
+    fn a_licence_replaced_meanwhile_saves_nothing() {
+        let (dir, store, key) = fixture();
+        let keys = [key.verifying_key()];
+        let (data, config) = (dir.path().join("data"), dir.path().join("config"));
+        let reply = moved(&store, &key);
+        let other_key = key.clone();
+        let swap = move |_, _| {
+            let other =
+                Licence { v: 1, id: "lic-2".into(), number: 8, name: "Eve".into(), issued: "2026-12-17".into() };
+            Store::new(&data, &config).save_licence(&seal(&other, &other_key)).unwrap();
+            Ok((200, reply))
+        };
+        let before = snapshot(dir.path());
+        let outcome = check_with(&store, &keys, "http://127.0.0.1:1", true, Duration::from_secs(5), swap);
+        assert_eq!(outcome, Outcome::Unreachable("the licence changed meanwhile".into()));
+        let after = snapshot(dir.path());
+        let receipts = |s: &[(std::path::PathBuf, Vec<u8>)]| {
+            s.iter().filter(|(p, _)| p.ends_with("receipt")).cloned().collect::<Vec<_>>()
+        };
+        assert_eq!(receipts(&after), receipts(&before));
     }
 
     #[test]
