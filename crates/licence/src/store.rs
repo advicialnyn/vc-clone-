@@ -71,6 +71,11 @@ fn write_atomic(path: &Path, text: &str) -> io::Result<()> {
     })
 }
 
+/// For the messages of the commands: an error of the system does not say which file it is about.
+fn names(path: &Path) -> impl FnOnce(io::Error) -> io::Error {
+    move |e| io::Error::new(e.kind(), format!("{}: {e}", path.display()))
+}
+
 fn remove(path: &Path) -> io::Result<()> {
     match fs::remove_file(path) {
         Err(e) if e.kind() != io::ErrorKind::NotFound => Err(e),
@@ -131,7 +136,7 @@ impl Store {
     /// One exchange with the server, or change of the files, at a time, whichever program does it. The device id must
     /// exist before an exchange: making one takes the same lock.
     pub fn lock(&self, limit: Duration) -> io::Result<fs::File> {
-        let lock = self.lock_file()?;
+        let lock = self.lock_file().map_err(names(&self.device.with_extension("lock")))?;
         let (sender, receiver) = std::sync::mpsc::channel();
         std::thread::spawn(move || drop(sender.send(wait_for(lock))));
         receiver.recv_timeout(limit).map_err(|_| io::ErrorKind::TimedOut)?
@@ -187,7 +192,7 @@ impl Store {
 
     pub fn set_commercial(&self, on: bool) -> io::Result<()> {
         let path = self.dir.join("mode");
-        if on { write_atomic(&path, COMMERCIAL) } else { remove(&path) }
+        if on { write_atomic(&path, COMMERCIAL) } else { remove(&path) }.map_err(names(&path))
     }
 
     pub fn active(&self, keys: &[VerifyingKey]) -> bool {
@@ -202,7 +207,8 @@ impl Store {
     }
 
     pub fn forget(&self) -> io::Result<()> {
-        let results: Vec<_> = ["licence", "receipt", "mode"].iter().map(|name| remove(&self.dir.join(name))).collect();
+        let paths = ["licence", "receipt", "mode"].map(|name| self.dir.join(name));
+        let results: Vec<_> = paths.iter().map(|path| remove(path).map_err(names(path))).collect();
         results.into_iter().collect()
     }
 

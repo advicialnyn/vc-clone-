@@ -17,8 +17,10 @@ const NO_COMMERCIAL: &str = "This build of mimvox-server has no commercial mode.
 const NO_LICENCE: &str = "There is no licence on this computer.";
 const BAD_FILE: &str = "This is not a Mimvox licence file, or it was changed.";
 const TOO_NEW: &str = "This licence file needs a newer version of Mimvox.";
-const ONE_COMPUTER: &str =
-    "A licence works on one computer at a time. If another computer uses it now, that one goes back to Personal mode.";
+const ONE_COMPUTER: &str = concat!(
+    "A licence works on one computer at a time. ",
+    "If another computer uses it now, that one goes back to Personal mode when it next asks the server.",
+);
 const BUSY: &str = "Another Mimvox program is asking the licence server. Run the command again.";
 const IN_IMAGE: &str = "/tmp/licence.json";
 const NEXT_START: &str = "A mimvox-server or Mimvox app that is running now applies this at its next start.";
@@ -826,6 +828,30 @@ mod tests {
             assert!(said.contains("Another Mimvox program"), "{said}");
         }
         assert_eq!(f.mode(), Mode::Commercial { number: 427193 });
+    }
+
+    #[test]
+    fn a_failure_names_its_file() {
+        let blocked = |names: &[&str]| {
+            let f = Fixture::commercial();
+            for name in names {
+                let path = f.dir.path().join(name);
+                let _ = std::fs::remove_file(&path);
+                std::fs::create_dir(&path).unwrap();
+            }
+            f
+        };
+        let names = |said: String, f: &Fixture, name: &str| {
+            let path = f.dir.path().join(name).display().to_string();
+            assert!(said.contains(&path), "no {path} in {said}");
+        };
+        let lock = "config/licence-device.lock";
+        let f = blocked(&[lock, "data/licence/mode"]);
+        names(why(f.l.use_personal()), &f, "data/licence/mode");
+        let f = blocked(&[lock, "data/licence/receipt"]);
+        names(why(f.l.remove()), &f, "data/licence/receipt");
+        let f = blocked(&[lock]);
+        names(why(f.l.locked().map(|_| String::new())), &f, lock);
     }
 
     #[test]

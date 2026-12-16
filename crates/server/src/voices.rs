@@ -47,12 +47,12 @@ fn advice(allowed: &[String], off: &[&str], data_dir: &FullPath) -> String {
         )
     } else {
         let image = std::env::var_os("APPIMAGE").and(std::env::var_os("APPDIR"));
-        match find_resources().and_then(|r| setup(&r, image.as_deref().map(Path::new), cfg!(windows))) {
-            Some(setup) => format!(
-                "To add one, stop the server and run, for example: {setup} --data-dir {} --yes --skip-toolchain --add \
-                 {first}",
-                quoted(&data_dir.display().to_string(), cfg!(windows)),
-            ),
+        let args = format!(
+            "--data-dir {} --yes --skip-toolchain --add {first}",
+            quoted(&data_dir.display().to_string(), cfg!(windows))
+        );
+        match find_resources().and_then(|r| setup(&r, image.as_deref().map(Path::new), cfg!(windows), &args)) {
+            Some(run) => format!("To add one, stop the server and {run}"),
             None => format!("To add one, use the app, or see {GUIDE}"),
         }
     };
@@ -63,21 +63,21 @@ fn advice(allowed: &[String], off: &[&str], data_dir: &FullPath) -> String {
 }
 
 /// `None` inside an AppImage, whose files are gone when the server stops.
-fn setup(resources: &FullPath, image: Option<&Path>, windows: bool) -> Option<String> {
+fn setup(resources: &FullPath, image: Option<&Path>, windows: bool, args: &str) -> Option<String> {
     if image.is_some_and(|dir| resources.as_path().starts_with(dir)) {
         return None;
     }
     let bundled = resources.join(if windows { "bin/uv.exe" } else { "bin/uv" });
     let path = bundled.display().to_string();
     // PowerShell does not run a program whose path is in quotes.
-    let (uv, get) = if bundled.is_file() && quoted(&path, windows) == path {
+    let (uv, note) = if bundled.is_file() && quoted(&path, windows) == path {
         (path, "")
     } else {
-        ("uv".to_owned(), "(with uv from https://docs.astral.sh/uv/) ")
+        ("uv".to_owned(), " (it needs uv from https://docs.astral.sh/uv/)")
     };
     let script = quoted(&resources.join("tools/setup/setup.py").display().to_string(), windows);
     // -B: no __pycache__ in the signed app.
-    Some(format!("{get}{uv} run --no-project --python 3.12 python -B {script}"))
+    Some(format!("run, for example{note}: {uv} run --no-project --python 3.12 python -B {script} {args}"))
 }
 
 #[cfg(test)]
@@ -94,22 +94,27 @@ mod tests {
         };
         let (plain, spaced) = (at("app"), at("my app"));
         let windows = cfg!(windows);
-        let own = "(with uv from https://docs.astral.sh/uv/) uv run ";
-        assert!(setup(&plain, None, windows).unwrap().starts_with(own));
+        let own = |root: &FullPath| {
+            let said = setup(root, None, windows, "--yes").unwrap();
+            let (note, command) = said.split_once(": ").unwrap();
+            assert!(note.contains("uv from https://docs.astral.sh/uv/"), "{said}");
+            assert!(command.starts_with("uv run ") && command.ends_with(" --yes"), "{said}");
+        };
+        own(&plain);
         let uv = if windows { "bin/uv.exe" } else { "bin/uv" };
         for root in [&plain, &spaced] {
             std::fs::write(root.join(uv), "").unwrap();
         }
-        let said = setup(&plain, None, windows).unwrap();
-        assert!(said.starts_with(&format!("{} run ", plain.join(uv).display())), "{said}");
-        assert!(setup(&spaced, None, windows).unwrap().starts_with(own));
+        let said = setup(&plain, None, windows, "--yes").unwrap();
+        assert!(said.starts_with(&format!("run, for example: {} run ", plain.join(uv).display())), "{said}");
+        own(&spaced);
     }
 
     #[test]
     fn an_appimage_has_no_setup_to_run_later() {
         let dir = tempfile::tempdir().unwrap();
         let root = FullPath::full(dir.path().join("usr/lib/mimvox")).unwrap();
-        assert_eq!(setup(&root, Some(dir.path()), false), None);
-        assert!(setup(&root, Some(Path::new("/another")), false).is_some());
+        assert_eq!(setup(&root, Some(dir.path()), false, ""), None);
+        assert!(setup(&root, Some(Path::new("/another")), false, "").is_some());
     }
 }
