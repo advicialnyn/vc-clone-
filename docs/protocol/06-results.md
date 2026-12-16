@@ -41,16 +41,21 @@
 
 ## Watermark and AI-generated tag
 
-Generated speech always carries Resemble AI's inaudible Perth watermark and the metadata comment
-`AI-generated with Mimvox`; no setting or parameter turns them off.
+Generated speech always carries an inaudible mark and the metadata comment `AI-generated with Mimvox`; no setting or
+parameter turns them off.
+- **What the mark is.** Narrow bands of the sound (300 Hz to about 7 kHz) get up to 0.5 dB louder or quieter in a pattern
+  that repeats about every 2 seconds and carries a number: the licence number, or 0 for "Mimvox, no licence". It only
+  scales what is there, so pauses stay silent.
 - **Watermark.** The engine marks each segment's final speech, after RVC or the zero-shot converter, before it is
   joined, mixed or saved: every `tts.generate` segment (so every `tts.chunk` and result, the API's and MCP's too), every
   book segment, every `redub.dub` / `redub.render` respeak clip and converted chunk (not the quiet chunks a convert
   copies from the source, not the source's background or kept sound), and both files of a `voices.design` take. The
-  pauses a book or a dub inserts are not marked. Chatterbox marks its own speech; the engine marks it again only after a
-  converter. Not marked: recordings, imports, references, previews, warm-ups, music-removal stems, subtitles results.
-  Marking runs in its own worker (the engine's interpreter, on the processor; it ends after 10 idle minutes). Without
-  the package (a runtime not set up again), generation fails with `not_ready` and a sentence asking to run setup again.
+  pauses a book or a dub inserts are not marked. The mark comes after every change of speed, which can make
+  it unreadable. Chatterbox's speech carries Resemble AI's Perth watermark as well, from the model itself; a converter's
+  output does not. Clips under 0.1 s are only tagged. Not marked: recordings, imports, references, previews, warm-ups,
+  music-removal stems, subtitles results.
+  Marking runs in the engine, on the processor. Speech that cannot be marked is not kept: the generation fails with
+  `internal`.
 - **Tag.** The comment is written into the results (`tts.chunk` files, saved Speak and Redub results and their playback
   WAVs, book chapters and the M4B, design takes) and into the videos `redub.dub` / `redub.render` mux. `audio.export`
   and `video.export` keep it when their source is generated speech: a result whose sidecar says `"ai_generated":true`,

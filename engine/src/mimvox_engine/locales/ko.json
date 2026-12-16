@@ -334,7 +334,6 @@
   "worker.label.separate_vocals": "음악 제거",
   "worker.label.speech": "음성 인식(Whisper)",
   "worker.label.translate": "번역",
-  "worker.label.watermark": "AI 워터마크",
   "worker.music_removal_missing": "음악 제거 모델이 설치되어 있지 않습니다. '설정 > 모듈'에서 음악 제거를 설치하십시오.",
   "worker.native_accent_missing": "원어민 억양에 파일이 하나 빠져 있습니다. '설정 > 모듈'에서 다시 설치하십시오.",
   "worker.no_commit": "여유 메모리가 부족합니다. 그래픽 카드에는 공간이 있지만 이를 뒷받침할 메모리가 Windows에 남아 있지 않습니다. 다른 프로그램을 닫고 다시 시도하십시오",
@@ -347,6 +346,5 @@
   "worker.oom.vram_retry": "지금은 {label}을(를) 실행할 수 없습니다. 그래픽 카드의 여유 메모리가 부족합니다. 그래픽 카드를 사용하는 프로그램을 닫고 다시 시도하십시오.",
   "worker.oom.vram_room_pick": "지금은 {label}을(를) 실행할 수 없습니다. 그래픽 카드의 여유 메모리가 부족합니다(전체 {total} GB 중 {free} GB 여유). 그래픽 카드를 사용하는 프로그램을 닫거나 다른 모델을 선택하십시오.",
   "worker.oom.vram_room_retry": "지금은 {label}을(를) 실행할 수 없습니다. 그래픽 카드의 여유 메모리가 부족합니다(전체 {total} GB 중 {free} GB 여유). 그래픽 카드를 사용하는 프로그램을 닫고 다시 시도하십시오.",
-  "worker.too_short_to_convert": "녹음이 너무 짧아 변환할 수 없습니다.",
-  "worker.watermark_missing": "생성된 음성에 AI 생성 표시를 넣는 구성 요소가 설치되어 있지 않습니다. 설치하려면 설치 프로그램을 다시 실행하십시오."
+  "worker.too_short_to_convert": "녹음이 너무 짧아 변환할 수 없습니다."
 }

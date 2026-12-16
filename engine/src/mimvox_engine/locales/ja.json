@@ -334,7 +334,6 @@
   "worker.label.separate_vocals": "音楽の除去",
   "worker.label.speech": "音声認識（Whisper）",
   "worker.label.translate": "翻訳",
-  "worker.label.watermark": "AI 透かし",
   "worker.music_removal_missing": "音楽除去モデルがインストールされていません。「設定 > モジュール」で「音楽の除去」をインストールしてください。",
   "worker.native_accent_missing": "「ネイティブのアクセント」のファイルが欠けています。「設定 > モジュール」で再インストールしてください。",
   "worker.no_commit": "空きメモリが足りません。グラフィックカードには余裕がありますが、それを支えるメモリがWindowsに残っていません。他のプログラムを閉じて、もう一度お試しください",
@@ -347,6 +346,5 @@
   "worker.oom.vram_retry": "{label}は今は実行できません。グラフィックカードの空きメモリが足りません。グラフィックカードを使うプログラムを閉じて、もう一度お試しください。",
   "worker.oom.vram_room_pick": "{label}は今は実行できません。グラフィックカードの空きメモリが足りません（{total} GB中{free} GBが空いていました）。グラフィックカードを使うプログラムを閉じるか、別のモデルを選んでください。",
   "worker.oom.vram_room_retry": "{label}は今は実行できません。グラフィックカードの空きメモリが足りません（{total} GB中{free} GBが空いていました）。グラフィックカードを使うプログラムを閉じて、もう一度お試しください。",
-  "worker.too_short_to_convert": "録音が短すぎて変換できません。",
-  "worker.watermark_missing": "生成した音声に AI 生成の印を付ける部分がインストールされていません。インストールするには、セットアップをもう一度実行してください。"
+  "worker.too_short_to_convert": "録音が短すぎて変換できません。"
 }

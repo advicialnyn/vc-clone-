@@ -340,7 +340,6 @@
   "worker.label.separate_vocals": "Müzik kaldırma",
   "worker.label.speech": "Konuşma tanıma (Whisper)",
   "worker.label.translate": "Çeviri",
-  "worker.label.watermark": "Yapay zekâ filigranı",
   "worker.music_removal_missing": "Müzik kaldırma modeli yüklü değil. Ayarlar > Modüller bölümünden Müzik kaldırma modülünü yükleyin.",
   "worker.native_accent_missing": "Anadil aksanı modülünde bir dosya eksik. Ayarlar > Modüller bölümünden yeniden yükleyin.",
   "worker.no_commit": "yeterli boş bellek yok: ekran kartında yer var, ancak Windows'un bunu karşılayacak belleği kalmadı; diğer programları kapatıp tekrar deneyin",
@@ -353,6 +352,5 @@
   "worker.oom.vram_retry": "{label} şu anda çalışamıyor: ekran kartında bunun için yeterli boş bellek yok. Ekran kartını kullanan programları kapatıp tekrar deneyin.",
   "worker.oom.vram_room_pick": "{label} şu anda çalışamıyor: ekran kartında bunun için yeterli boş bellek yok (kartın {total} GB belleğinin {free} GB'ı boştu). Ekran kartını kullanan programları kapatın veya başka bir model seçin.",
   "worker.oom.vram_room_retry": "{label} şu anda çalışamıyor: ekran kartında bunun için yeterli boş bellek yok (kartın {total} GB belleğinin {free} GB'ı boştu). Ekran kartını kullanan programları kapatıp tekrar deneyin.",
-  "worker.too_short_to_convert": "Kayıt dönüştürmek için çok kısa.",
-  "worker.watermark_missing": "Oluşturulan konuşmayı yapay zekâ ile yapıldı diye işaretleyen bölüm yüklü değil. Yüklemek için kurulumu yeniden çalıştırın."
+  "worker.too_short_to_convert": "Kayıt dönüştürmek için çok kısa."
 }

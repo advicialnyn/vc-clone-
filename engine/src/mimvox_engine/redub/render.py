@@ -159,7 +159,6 @@ def _as_loud_as(x: np.ndarray, y: np.ndarray) -> np.ndarray:
 
 
 async def convert(source: np.ndarray, workdir: Path, clip: ClipConverter, progress: Progress) -> np.ndarray:
-    watermark.warm()
     chunks = await aio.run_io(split_chunks, source, SR)
     total = len(source)
     out = np.zeros(total, dtype=np.float32)
@@ -293,8 +292,6 @@ async def respeak(
         raise EngineError("bad_request", f"'timing' must be one of {', '.join(TIMINGS)}")
     keep = timing == "keep"
     n = len(segments)
-    if watermark.needed(backend.name, zs is not None or worker is not None):
-        watermark.warm()
     track = _Track(total_s)
     todo: asyncio.Queue[tuple[int, int, np.ndarray, int] | None] = asyncio.Queue(maxsize=2)
     stats: dict[str, Any] = {"stretched": 0, "overrun": 0, "pushed": 0}
@@ -401,8 +398,7 @@ async def respeak(
                 y = await _rvc_clip(worker, clip, sr, workdir, f"s{i}", pth, idx, index_rate, pitch=pitch)
             else:
                 y = await aio.run_io(au.resample, clip, sr, SR)
-                if watermark.needed(backend.name, False):
-                    y = await watermark.mark_clip(y, SR, workdir / f"s{i}_wm.wav")
+                y = await watermark.mark_clip(y, SR, workdir / f"s{i}_wm.wav")
             await aio.run_io(track.mix, pos, _fade(y))
             progress("speak", 5 + 90.0 * (i + 1) / n, segment=i, segments=n)
 

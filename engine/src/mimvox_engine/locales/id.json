@@ -334,7 +334,6 @@
   "worker.label.separate_vocals": "Penghapus musik",
   "worker.label.speech": "Pengenalan ucapan (Whisper)",
   "worker.label.translate": "Terjemahan",
-  "worker.label.watermark": "Tanda air AI",
   "worker.music_removal_missing": "Model penghapus musik belum terpasang. Instal Penghapus musik di Pengaturan > Modul.",
   "worker.native_accent_missing": "Ada file Aksen asli yang hilang. Instal ulang di Pengaturan > Modul.",
   "worker.no_commit": "memori kosong tidak cukup: kartu grafis masih punya ruang, tetapi Windows kehabisan memori untuk mendukungnya; tutup program lain, lalu coba lagi",
@@ -347,6 +346,5 @@
   "worker.oom.vram_retry": "{label} tidak dapat berjalan sekarang: kartu grafis tidak punya cukup memori kosong untuknya. Tutup program yang memakai kartu grafis, lalu coba lagi.",
   "worker.oom.vram_room_pick": "{label} tidak dapat berjalan sekarang: kartu grafis tidak punya cukup memori kosong untuknya ({free} dari {total} GB memori kartu yang kosong). Tutup program yang memakai kartu grafis, atau pilih model lain.",
   "worker.oom.vram_room_retry": "{label} tidak dapat berjalan sekarang: kartu grafis tidak punya cukup memori kosong untuknya ({free} dari {total} GB memori kartu yang kosong). Tutup program yang memakai kartu grafis, lalu coba lagi.",
-  "worker.too_short_to_convert": "Rekaman terlalu pendek untuk dikonversi.",
-  "worker.watermark_missing": "Bagian yang menandai ucapan buatan sebagai buatan AI belum terpasang. Jalankan penyiapan lagi untuk memasangnya."
+  "worker.too_short_to_convert": "Rekaman terlalu pendek untuk dikonversi."
 }

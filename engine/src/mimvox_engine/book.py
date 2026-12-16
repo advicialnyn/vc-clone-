@@ -1739,7 +1739,6 @@ async def _run(ctx: Context, job: str, data: config.DataDir, bid: str, vs: dict[
         roles = await _cast_stage(ctx, job, data, bid, book, state) if book["settings"].get("cast") else None
         lives = {name: await _live(vv) for name, vv in vs.items()}
         choice = lives["narrator"].choice
-        watermark.warm()
         await speech.yield_gpu()
         todo_ch = [k for k, cs in enumerate(state["chapters"]) if cs.get("status") != "done"]
         log.info(
@@ -1797,8 +1796,7 @@ async def _run(ctx: Context, job: str, data: config.DataDir, bid: str, vs: dict[
             elif lv.v.worker is not None:
                 dst = jobdir / f"c{k}_s{i}_rvc{tag}.wav"
                 await lv.v.worker.convert(path, dst, lv.v.pth, lv.v.idx, lv.index_rate, pitch=lv.pitch)
-            if watermark.needed(v.backend.name, dst is not path):
-                await watermark.mark(dst)
+            await watermark.mark(dst)
             return dst
 
         async def produce() -> None:

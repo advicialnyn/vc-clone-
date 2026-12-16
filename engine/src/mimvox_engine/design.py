@@ -253,7 +253,6 @@ async def _make(
 ) -> dict[str, Any]:
     data = config.data_dir(ctx)
     take = await aio.run_io(_new_take, folder(data))
-    watermark.warm()
     try:
         # OmniVoice now and then makes only hiss (seen with whisper), VoxCPM2 a hum under the speech: such a take is
         # made again. Whisper checks only OmniVoice: beside VoxCPM2 it finds no room on a 12 GB card.

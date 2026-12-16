@@ -48,7 +48,9 @@ def concat(parts: list[np.ndarray], gap_ms: float = 0.0, sr: int = OUT_SR) -> np
     return np.concatenate(out)
 
 
-def write_wav(path: str | Path, data: np.ndarray, sr: int = OUT_SR, ai_generated: bool = False) -> None:
+def write_wav(
+    path: str | Path, data: np.ndarray, sr: int = OUT_SR, ai_generated: bool = False, subtype: str = "PCM_16"
+) -> None:
     """``ai_generated``: the file carries ``AI_TAG`` as its comment. A write that fails leaves no file at ``path``."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -58,7 +60,7 @@ def write_wav(path: str | Path, data: np.ndarray, sr: int = OUT_SR, ai_generated
     # libsndfile names no cause: Python's own open tells a refused folder, the free space a full disk.
     part.open("wb").close()
     try:
-        with sf.SoundFile(part, "w", sr, channels, "PCM_16", format="WAV") as out:
+        with sf.SoundFile(part, "w", sr, channels, subtype, format="WAV") as out:
             if ai_generated:
                 out.comment = AI_TAG
             out.write(np.clip(frames, -1.0, 1.0))

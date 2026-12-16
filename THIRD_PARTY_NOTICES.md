@@ -61,9 +61,6 @@ data (below). The rest is permissive (MIT, Apache-2.0, BSD).
 - **pypdf** 6.21.4 (BSD-3-Clause, the `LICENSE` file of the package; <https://github.com/py-pdf/pypdf>), for reading
   the text layer of PDF books in the audiobook import. Installed without its optional extras. The other book formats
   (EPUB, FB2, DOCX, ODT, RTF, HTML, Markdown, subtitles) are read with the Python standard library.
-- **Perth** (`resemble-perth` 1.0.1, Resemble AI, MIT; <https://github.com/resemble-ai/Perth>): the inaudible
-  watermark the engine puts into every piece of generated speech, with the model weights in its package. Installed
-  with setuptools 81 (MIT), whose `pkg_resources` it imports.
 
 ### HolosTTS and the Ukrainian stress front-end (the optional "Ukrainian speech" component)
 
@@ -102,8 +99,9 @@ chosen; none of it is part of this repository or of the app's installers.
 
 - **Chatterbox** (Resemble AI; `chatterbox-tts` 0.1.7 on PyPI and the `ResembleAI/chatterbox` multilingual weights
   on Hugging Face, revision `5bb1f6e`): MIT for the code and the weights.
-- **Perth** (`resemble-perth`, MIT): Resemble AI's inaudible watermark, which Chatterbox puts into every result (the
-  engine marks the output of the other models with the same package).
+- **Perth** (`resemble-perth` 1.0.1, MIT; <https://github.com/resemble-ai/Perth>): Resemble AI's inaudible watermark,
+  which Chatterbox puts into every result, with the model weights in its package. Installed with setuptools 81 (MIT),
+  whose `pkg_resources` it imports. The engine adds its own mark to every model's output.
 - Its dependencies include **S3Tokenizer** (Apache-2.0), **diffusers** (Apache-2.0), **conformer** (MIT),
   **spacy-pkuseg** (MIT) and **pykakasi** (GPL-3.0-or-later, for Japanese), each installed from PyPI into that
   environment and not redistributed by the project.

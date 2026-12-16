@@ -334,7 +334,6 @@
   "worker.label.separate_vocals": "音乐去除",
   "worker.label.speech": "语音识别（Whisper）",
   "worker.label.translate": "翻译",
-  "worker.label.watermark": "AI 水印",
   "worker.music_removal_missing": "音乐去除模型尚未安装。请在“设置 > 模块”中安装音乐去除。",
   "worker.native_accent_missing": "母语口音缺少一个文件。请在“设置 > 模块”中重新安装它。",
   "worker.no_commit": "可用内存不足：显卡还有空间，但 Windows 已没有足够的内存来支持它；请关闭其他程序后重试",
@@ -347,6 +346,5 @@
   "worker.oom.vram_retry": "{label} 现在无法运行：显卡的可用显存不足。请关闭使用显卡的程序后重试。",
   "worker.oom.vram_room_pick": "{label} 现在无法运行：显卡的可用显存不足（显卡共 {total} GB，空闲 {free} GB）。请关闭使用显卡的程序，或选择其他模型。",
   "worker.oom.vram_room_retry": "{label} 现在无法运行：显卡的可用显存不足（显卡共 {total} GB，空闲 {free} GB）。请关闭使用显卡的程序后重试。",
-  "worker.too_short_to_convert": "录音太短，无法转换。",
-  "worker.watermark_missing": "为生成语音加上 AI 生成标记的组件未安装。请再次运行安装程序以安装它。"
+  "worker.too_short_to_convert": "录音太短，无法转换。"
 }

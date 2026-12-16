@@ -465,8 +465,7 @@ ENGINE_PACKAGES = (
     "numpy",
     "marisa-trie==1.4.1",
     "pypdf==6.21.4",
-    "resemble-perth==1.0.1",
-    "setuptools==81.0.0",  # Perth imports pkg_resources, which setuptools 82 drops
+    "setuptools==81.0.0",  # torch imports it and refuses 82
     "inworld-voice-isolation==1.0.0",
 )
 ONNXRUNTIME = "onnxruntime==1.32.0"  # DPDFNet2

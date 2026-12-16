@@ -7,10 +7,21 @@ from pathlib import Path
 import numpy as np
 import pytest
 import soundfile as sf
-from mimvox_engine import accent, config, media, results, tts, videoexport, watermark
+from mimvox_engine import accent, config, licence, loudmark, media, results, tts, videoexport, watermark
 from mimvox_engine import audio_util as au
 from mimvox_engine.backends import TtsBackend
 from mimvox_engine.redub import render, video
+from mimvox_engine.registry import EngineError
+from scipy.signal import resample_poly
+from test_loudmark import NUMBER, voice
+
+MODELS = ["omnivoice", "voxcpm", "chatterbox", "zonos", "dots"]
+MARK = watermark.mark  # the real one: a fixture replaces it
+
+
+@pytest.fixture
+def real_mark(marked, monkeypatch):
+    monkeypatch.setattr(watermark, "mark", MARK)
 
 
 def comment(path):
@@ -48,14 +59,6 @@ def speak(tmp_path, name):
     return ctx.events
 
 
-def test_only_chatterbox_speech_no_converter_touched_goes_unmarked():
-    assert not watermark.needed("chatterbox", converted=False)
-    assert watermark.needed("chatterbox", converted=True)
-    assert watermark.needed("zonos", converted=False) and watermark.needed("dots", converted=False)
-    assert watermark.needed("omnivoice", converted=False)
-    assert watermark.needed("voxcpm", converted=False)
-
-
 def test_speak_marks_each_segment_and_tags_the_result(tmp_path, marked):
     events = speak(tmp_path, "omnivoice")
     done = next(d for e, d in events if e == "tts.done")
@@ -67,14 +70,11 @@ def test_speak_marks_each_segment_and_tags_the_result(tmp_path, marked):
     assert results.ai_generated(done["path"])
 
 
-def test_chatterbox_speech_keeps_its_own_mark(tmp_path, marked):
-    events = speak(tmp_path, "chatterbox")
-    assert any(e == "tts.done" for e, _ in events)
-    assert marked == []
-
-
-@pytest.mark.parametrize(("name", "marks"), [("omnivoice", 2), ("chatterbox", 0)])
-def test_respeak_marks_each_clip_unless_chatterbox_marked_it(monkeypatch, tmp_path, marked, name, marks):
+@pytest.mark.parametrize("name", MODELS)
+def test_every_models_speech_is_marked(monkeypatch, tmp_path, marked, name):
+    assert any(e == "tts.done" for e, _ in speak(tmp_path, name))
+    assert [p.name for p in marked] == ["s0_tts.wav", "s1_tts.wav"]
+    marked.clear()
     monkeypatch.setattr(render, "_load_trimmed", lambda path: (np.full(render.SR // 2, 0.1, np.float32), render.SR))
     monkeypatch.setattr(media, "time_stretch", lambda y, sr, rate: None)
     segs = [{"start": 0.5, "end": 1.0, "text": "First one."}, {"start": 1.2, "end": 2.0, "text": "Second."}]
@@ -83,9 +83,97 @@ def test_respeak_marks_each_clip_unless_chatterbox_marked_it(monkeypatch, tmp_pa
             segs, 3.0, "ref.wav", 0.8, "best", None, "", "", 0.0, tmp_path, lambda *a, **k: None, backend=Backend(name)
         )
     )
-    assert len(marked) == marks
+    assert len(marked) == 2
     assert np.abs(track).max() > 0.05
     assert not list(tmp_path.glob("*_wm.wav"))
+
+
+@pytest.mark.parametrize(("rate", "channels", "subtype"), [(24000, 1, "PCM_16"), (44100, 2, "PCM_24")])
+def test_a_marked_file_names_its_licence(tmp_path, real_mark, rate, channels, subtype):
+    path = tmp_path / "speech.wav"
+    x = voice(20, rate)
+    sf.write(path, x if channels == 1 else np.stack([x, x * 0.5], 1), rate, subtype)
+    before = sf.info(path)
+    licence.load(NUMBER)
+    asyncio.run(watermark.mark(path))
+    assert asyncio.run(watermark.read(path)) == {"found": True, "number": NUMBER}
+    after = sf.info(path)
+    for field in ("samplerate", "frames", "channels", "subtype", "format"):
+        assert getattr(after, field) == getattr(before, field)
+    assert comment(path) == au.AI_TAG
+    assert [p.name for p in tmp_path.iterdir()] == ["speech.wav"]
+
+
+def test_without_a_licence_the_mark_says_mimvox(tmp_path, real_mark):
+    path = tmp_path / "speech.wav"
+    sf.write(path, voice(20), loudmark.SR)
+    asyncio.run(watermark.mark(path))
+    assert asyncio.run(watermark.read(path)) == {"found": True, "number": 0}
+
+
+def test_a_clip_too_short_to_mark_is_only_tagged(tmp_path, real_mark):
+    path = tmp_path / "click.wav"
+    sf.write(path, voice(0.09, 24000), 24000)
+    before = sf.read(path)[0]
+    asyncio.run(watermark.mark(path))
+    assert np.array_equal(sf.read(path)[0], before)
+    assert comment(path) == au.AI_TAG
+
+
+def test_speech_that_cannot_be_marked_is_an_error(tmp_path, real_mark, monkeypatch):
+    def broken(*args):
+        raise ValueError("no")
+
+    monkeypatch.setattr(loudmark, "add", broken)
+    path = tmp_path / "speech.wav"
+    sf.write(path, voice(1), loudmark.SR)
+    with pytest.raises(EngineError, match="could not be marked"):
+        asyncio.run(watermark.mark(path))
+    assert comment(path) == ""
+
+
+@pytest.mark.parametrize("name", ["long.wav", "long.mka"])
+def test_a_long_file_is_read_in_stretches(tmp_path, monkeypatch, name):
+    if name.endswith("mka") and not (media.ffmpeg_path() and media.ffprobe_path()):
+        pytest.skip("needs ffmpeg")
+    path = tmp_path / "long.wav"
+    rate = 8000
+    sf.write(path, np.repeat(np.float32([0.1, 0.2, 0.3]), 600 * rate), rate)
+    if name.endswith("mka"):
+        subprocess.run([media.ffmpeg_path(), "-v", "error", "-i", path, "-c:a", "flac", tmp_path / name], check=True)
+    heard = []
+
+    def find(x):
+        heard.append((len(x), round(float(np.median(x)), 1)))
+        return (NUMBER, 9.0) if heard[-1][1] == 0.3 else (None, 0.0)
+
+    monkeypatch.setattr(loudmark, "find", find)
+    assert asyncio.run(watermark.read(tmp_path / name)) == {"found": True, "number": NUMBER}
+    assert heard == [(600 * loudmark.SR, level) for level in (0.1, 0.2, 0.3)]
+
+
+@pytest.mark.parametrize("converted", [False, True])
+def test_a_dub_is_marked_after_its_last_change(tmp_path, monkeypatch, real_mark, converted):
+    class Long(Backend):
+        async def synthesize(self, text, lang, ref, params):
+            sf.write(params.out_path, voice(22, 24000), 24000)
+            return params.out_path
+
+    class Rvc:
+        async def convert(self, src, dst, *args, **kwargs):
+            sf.write(dst, *sf.read(src))
+
+    monkeypatch.setattr(render, "_trim_clip", lambda y, sr: y)
+    monkeypatch.setattr(
+        media, "time_stretch", lambda y, sr, rate: (resample_poly(y, 100, round(100 * rate)).astype(np.float32), "fake")
+    )
+    licence.load(NUMBER)
+    segs = [{"start": 0.0, "end": 20.0, "text": "One long line."}]
+    args = (Rvc() if converted else None, "", "", 0.0, tmp_path, lambda *a, **k: None)
+    track, stats = asyncio.run(render.respeak(segs, 20.0, "ref.wav", 0.8, "best", *args, backend=Long("omnivoice")))
+    assert stats["stretched"] == 1
+    number, lead = loudmark.read(au.resample(track, render.SR, loudmark.SR))
+    assert number == NUMBER and lead >= loudmark.LEAD_MIN
 
 
 def test_converted_speech_is_marked_but_quiet_chunks_stay_as_they_were(tmp_path, marked):

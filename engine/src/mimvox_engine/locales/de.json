@@ -340,7 +340,6 @@
   "worker.label.separate_vocals": "Musikentfernung",
   "worker.label.speech": "Spracherkennung (Whisper)",
   "worker.label.translate": "Übersetzung",
-  "worker.label.watermark": "KI-Wasserzeichen",
   "worker.music_removal_missing": "Das Modell zur Musikentfernung ist nicht installiert. Installieren Sie Musikentfernung unter Einstellungen > Module.",
   "worker.native_accent_missing": "Dem muttersprachlichen Akzent fehlt eine Datei. Installieren Sie ihn erneut unter Einstellungen > Module.",
   "worker.no_commit": "nicht genug freier Speicher: Die Grafikkarte hat Platz, aber Windows hat keinen Speicher mehr, um ihn abzusichern; schließen Sie andere Programme und versuchen Sie es erneut",
@@ -353,6 +352,5 @@
   "worker.oom.vram_retry": "{label} kann gerade nicht laufen: Die Grafikkarte hat nicht genug freien Speicher dafür. Schließen Sie Programme, die die Grafikkarte nutzen, und versuchen Sie es erneut.",
   "worker.oom.vram_room_pick": "{label} kann gerade nicht laufen: Die Grafikkarte hat nicht genug freien Speicher dafür ({free} von {total} GB der Karte waren frei). Schließen Sie Programme, die die Grafikkarte nutzen, oder wählen Sie ein anderes Modell.",
   "worker.oom.vram_room_retry": "{label} kann gerade nicht laufen: Die Grafikkarte hat nicht genug freien Speicher dafür ({free} von {total} GB der Karte waren frei). Schließen Sie Programme, die die Grafikkarte nutzen, und versuchen Sie es erneut.",
-  "worker.too_short_to_convert": "Die Aufnahme ist zu kurz zum Umwandeln.",
-  "worker.watermark_missing": "Der Teil, der erzeugte Sprache als KI-erzeugt markiert, ist nicht installiert. Führen Sie die Installation erneut aus, um ihn zu installieren."
+  "worker.too_short_to_convert": "Die Aufnahme ist zu kurz zum Umwandeln."
 }

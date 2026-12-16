@@ -340,7 +340,6 @@
   "worker.label.separate_vocals": "Music removal",
   "worker.label.speech": "Speech recognition (Whisper)",
   "worker.label.translate": "Translation",
-  "worker.label.watermark": "AI watermark",
   "worker.music_removal_missing": "The music-removal model is not installed. Install Music removal in Settings > Modules.",
   "worker.native_accent_missing": "Native accent is missing a file. Install it again in Settings > Modules.",
   "worker.no_commit": "not enough free memory: the graphics card has room, but Windows has no memory left to back it; close other programs and try again",
@@ -353,6 +352,5 @@
   "worker.oom.vram_retry": "{label} cannot run now: the graphics card does not have enough free memory for it. Close programs that use the graphics card and try again.",
   "worker.oom.vram_room_pick": "{label} cannot run now: the graphics card does not have enough free memory for it ({free} of the card's {total} GB were free). Close programs that use the graphics card, or pick another model.",
   "worker.oom.vram_room_retry": "{label} cannot run now: the graphics card does not have enough free memory for it ({free} of the card's {total} GB were free). Close programs that use the graphics card and try again.",
-  "worker.too_short_to_convert": "The recording is too short to convert.",
-  "worker.watermark_missing": "The part that marks generated speech as made by AI is not installed. Run setup again to install it."
+  "worker.too_short_to_convert": "The recording is too short to convert."
 }

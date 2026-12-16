@@ -220,14 +220,13 @@ class Server:
 
 
 async def _stop_workers() -> None:
-    from . import backends, rvc, speech, watermark, zsvc
+    from . import backends, rvc, speech, zsvc
     from .training import proc
 
     results = await asyncio.gather(
         rvc.shutdown(),
         speech.shutdown(),
         zsvc.shutdown(),
-        watermark.shutdown(),
         proc.kill_all(),
         *(b.close() for b in backends.all_backends()),
         return_exceptions=True,

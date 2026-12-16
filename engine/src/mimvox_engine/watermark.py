@@ -1,58 +1,37 @@
-"""Client of the watermark worker: Resemble AI's inaudible Perth mark and the ``AI_TAG`` comment on generated speech."""
+"""The inaudible mark and the ``AI_TAG`` comment on generated speech."""
 
 from __future__ import annotations
 
-import contextlib
-import sys
 from pathlib import Path
+from typing import Any
 
 import numpy as np
+import soundfile as sf
 
-from . import aio
+from . import aio, licence, loudmark, media
 from . import audio_util as au
 from .i18n import t
-from .registry import EngineError
-from .workerproc import WorkerCancelled, WorkerClient, WorkerDied, WorkerError, child_env, isolated
+from .registry import EngineError, system_error
 
-WORKER = Path(__file__).absolute().parent / "watermark_worker.py"
-MARK_TIMEOUT_S = 300.0
-
-_CLIENT: list[WorkerClient] = []
+MIN_S = 0.1
+STRETCH_S = 600.0
 
 
-def _client() -> WorkerClient:
-    if not _CLIENT:
-        # on the processor: the mark never takes room from the speech models on the graphics card
-        env = child_env(CUDA_VISIBLE_DEVICES="")
-        _CLIENT.append(WorkerClient("watermark", [sys.executable, *isolated(), WORKER], env, 120.0))
-    return _CLIENT[0]
-
-
-def needed(backend: str, converted: bool) -> bool:
-    """Chatterbox marks its own speech with Perth; a voice converter's output is new audio."""
-    return converted or backend != "chatterbox"
-
-
-def warm() -> None:
-    """Loads the marker in the background, so that the first mark of a job does not wait for it."""
-
-    async def load() -> None:
-        with contextlib.suppress(WorkerError, WorkerDied, WorkerCancelled):
-            await _client().call("load", timeout=MARK_TIMEOUT_S)
-
-    aio.spawn(load(), name="watermark-warm")
+def _mark(path: Path, number: int) -> None:
+    info = sf.info(path)
+    x, sr = sf.read(path, dtype="float32", always_2d=True)
+    if len(x) >= MIN_S * sr:
+        x = loudmark.add(x, sr, number)
+    au.write_wav(path, x.T, sr, ai_generated=True, subtype=info.subtype)
 
 
 async def mark(path: str | Path) -> None:
     """Marks and tags the WAV ``path`` in place."""
     try:
-        await _client().call("mark", {"path": str(path), "comment": au.AI_TAG}, timeout=MARK_TIMEOUT_S)
-    except WorkerError as exc:
-        if exc.reason == "watermark_missing":
-            raise EngineError("not_ready", exc.message, exc.english) from exc
-        raise exc.engine_error(t("watermark.failed")) from exc
-    except (WorkerDied, WorkerCancelled) as exc:
-        raise EngineError("internal", t("watermark.failed"), str(exc)) from exc
+        await aio.run_io(_mark, Path(path), licence.number())
+    except Exception as exc:
+        detail = f"{type(exc).__name__}: {exc}"
+        raise system_error(exc) or EngineError("internal", t("watermark.failed"), detail) from exc
 
 
 async def mark_clip(x: np.ndarray, sr: int, path: Path) -> np.ndarray:
@@ -65,6 +44,18 @@ async def mark_clip(x: np.ndarray, sr: int, path: Path) -> np.ndarray:
         await aio.run_io(path.unlink, missing_ok=True)
 
 
-async def shutdown() -> None:
-    if _CLIENT:
-        await _CLIENT[0].stop()
+def _read(path: str | Path) -> int | None:
+    last = media.probe(path)["duration_s"] - STRETCH_S
+    for start in (0.0, last / 2, last) if last > 0 else (0.0,):
+        x, _ = media.read_audio(path, loudmark.SR, STRETCH_S, start)
+        number = loudmark.find(x)[0] if len(x) else None
+        if number is not None:
+            return number
+    return None
+
+
+async def read(path: str | Path) -> dict[str, Any]:
+    """``{"found", "number"}`` of any audio or video; number 0 is Mimvox without a licence. A file over 10 minutes is
+    read at its start, middle and end."""
+    number = await aio.run_io(_read, path)
+    return {"found": number is not None, "number": number}

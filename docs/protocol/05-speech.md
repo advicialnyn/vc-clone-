@@ -95,7 +95,7 @@ beside OmniVoice, which is optional as well. Each runs in a worker process with 
 - **Measured** (RTX 4070, the same 9.8 s English clip; ECAPA speaker similarity to held-out audio of the speaker,
   Whisper WER): OmniVoice 0.72-0.76 in English, RTF 0.09, 4.8 GB; VoxCPM2 0.73-0.75, de/pl 0.65-0.69, RTF 0.66,
   5.7 GB; Chatterbox 0.74-0.80 in English, 0.72 de, 0.46 pl, RTF 0.25, 3.0 GB. WER was 0 for nearly every sentence.
-  Chatterbox's output carries Resemble AI's inaudible Perth watermark, as every model's output does (see
+  Chatterbox's output carries Resemble AI's inaudible Perth watermark beside the mark every model's output gets (see
   [Watermark and AI-generated tag](06-results.md#watermark-and-ai-generated-tag)). ZONOS3-Mini and dots.tts:
   [performance.md](../performance.md#zonos3-mini-and-dotstts).
 - **Chatterbox's decoding loop.** On the `cuda` device (NVIDIA, and AMD's ROCm build) its language model runs in fp16 (the same speech tokens as fp32 on every

@@ -2,20 +2,25 @@ import types
 from pathlib import Path
 
 import pytest
-from mimvox_engine import textimport, watermark
+from mimvox_engine import licence, textimport, watermark
 
 
 @pytest.fixture(autouse=True)
 def marked(monkeypatch):
-    """No test starts the watermark worker; the paths it would have marked."""
+    """Most tests only need to know what was marked: these paths."""
     paths = []
 
     async def mark(path):
         paths.append(Path(path))
 
     monkeypatch.setattr(watermark, "mark", mark)
-    monkeypatch.setattr(watermark, "warm", lambda: None)
     return paths
+
+
+@pytest.fixture(autouse=True)
+def personal():
+    yield
+    licence.load(None)
 
 
 @pytest.fixture

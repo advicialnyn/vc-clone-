@@ -725,8 +725,6 @@ async def _generate(
         synth_ref, ref_text, pitch = (native.ref.path, native.ref.text, native.pitch) if native else (ref, None, 0)
         if native is not None:
             index_rate = native.index_rate
-        if watermark.needed(backend.name, zs is not None or worker is not None):
-            watermark.warm()
         await speech.yield_gpu()  # Whisper (if warm) leaves the GPU to the speech model and RVC
         log.info(
             "job %s: %s (accent %s%s), %d segment(s), RVC index %s pitch %+d: %s",
@@ -777,8 +775,7 @@ async def _generate(
                 elif worker is not None:
                     src = jobdir / f"s{i}_rvc.wav"
                     await worker.convert(path, src, pth, idx, index_rate, pitch=pitch)
-                if watermark.needed(backend.name, zs is not None or worker is not None):
-                    await watermark.mark(src)
+                await watermark.mark(src)
                 last = i == len(segs) - 1
                 x, chunk, dur, spoken[i] = await aio.run_io(_chunk_from, src, i, last, pause, jobdir)
                 chunks[i] = x
@@ -937,7 +934,6 @@ async def voices_warm(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
     if not has_ref:
         raise EngineError("not_found", t("tts.no_recording"))
     check_speech_ready()
-    watermark.warm()
     if OMNIVOICE.status() == "missing":
         if (await aio.run_io(reflang.detected, ref))[0] is not None:
             return {"warming": False, "reason": "already_warm"}
@@ -1052,7 +1048,7 @@ async def release_gpu(ctx: Context, holder: str | None = None) -> None:
             await b.release()
         except Exception:
             log.exception("TTS backend %s could not release the GPU", b.name)
-    await asyncio.gather(rvc.shutdown(), speech.shutdown(), zsvc.shutdown(), watermark.shutdown())
+    await asyncio.gather(rvc.shutdown(), speech.shutdown(), zsvc.shutdown())
 
 
 def reacquire_gpu(ctx: Context) -> asyncio.Task[None] | None:

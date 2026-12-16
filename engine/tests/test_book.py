@@ -156,7 +156,9 @@ def test_reads_a_book(data):
     assert book._chapter_rows(b, st)[1]["segments_path"] == st["chapters"][1]["segments_path"]
 
 
-def test_every_segment_is_watermarked_and_every_chapter_tagged(data, marked):
+@pytest.mark.parametrize("name", ["omnivoice", "chatterbox"])
+def test_every_segment_is_watermarked_and_every_chapter_tagged(data, marked, monkeypatch, name):
+    monkeypatch.setattr(Backend, "name", name)
     bid = make(data)
     run(data, bid)
     _, st = book._load(data, bid)
@@ -164,14 +166,6 @@ def test_every_segment_is_watermarked_and_every_chapter_tagged(data, marked):
     for cs in st["chapters"]:
         with sf.SoundFile(cs["path"]) as f:
             assert f.comment == au.AI_TAG
-
-
-def test_chatterbox_segments_keep_their_own_mark(data, marked):
-    class Chatterbox(Backend):
-        name = "chatterbox"
-
-    run(data, make(data), backend=Chatterbox())
-    assert marked == []
 
 
 class ShortOfRam(Backend):

@@ -40,8 +40,9 @@ You must not use the app, a voice made with it, or its output:
 If you publish or send generated speech, say clearly that it is synthetic wherever the law, the platform or common
 decency expects it.
 
-Every file of generated speech the app makes carries an inaudible watermark (Resemble AI's Perth) and an
-"AI-generated with Mimvox" tag in its metadata. Do not remove, weaken or hide them, and do not help anyone else do so.
+Every file of generated speech the app makes carries an inaudible mark (small loudness changes in narrow
+bands of the sound, which say "Mimvox, no licence" or carry a licence number) and an "AI-generated with Mimvox" tag in
+its metadata. Do not remove, weaken or hide them, and do not help anyone else do so.
 
 ## 3. Your responsibility
 

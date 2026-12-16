@@ -269,10 +269,14 @@ def _float(v: Any) -> float:
         return 0.0
 
 
-def decode_pcm(path: str | Path, sr: int, max_s: float | None = None, channels: int = 1) -> np.ndarray:
-    """Ffmpeg decode of the first audio track to float32 at ``sr`` (only the first ``max_s`` seconds if given): mono
-    ``(n,)``, or ``(channels, n)`` with ``channels`` above 1 (ffmpeg up- or down-mixes)."""
+def decode_pcm(
+    path: str | Path, sr: int, max_s: float | None = None, channels: int = 1, start_s: float = 0.0
+) -> np.ndarray:
+    """Ffmpeg decode of the first audio track to float32 at ``sr`` (only ``max_s`` seconds from ``start_s`` if given):
+    mono ``(n,)``, or ``(channels, n)`` with ``channels`` above 1 (ffmpeg up- or down-mixes). Empty when the track ends
+    before ``start_s``."""
     exe = require_ffmpeg()
+    seek = ["-ss", f"{start_s:.3f}"] if start_s else []
     limit = ["-t", f"{float(max_s):.3f}"] if max_s else []
     res = _run(
         [
@@ -280,6 +284,7 @@ def decode_pcm(path: str | Path, sr: int, max_s: float | None = None, channels: 
             "-nostdin",
             "-v",
             "error",
+            *seek,
             "-i",
             path,
             "-vn",
@@ -295,7 +300,7 @@ def decode_pcm(path: str | Path, sr: int, max_s: float | None = None, channels: 
             "pipe:1",
         ]
     )
-    if res.returncode != 0 or not res.stdout:
+    if res.returncode != 0 or not (res.stdout or start_s):
         msg = _tail(res.stderr)
         if _no_audio(res.stderr):
             raise EngineError("bad_request", t("media.no_audio_track"))
@@ -309,17 +314,20 @@ def decode_pcm(path: str | Path, sr: int, max_s: float | None = None, channels: 
     return y
 
 
-def read_audio(path: str | Path, sr: int | None = None, max_s: float | None = None) -> tuple[np.ndarray, int]:
+def read_audio(
+    path: str | Path, sr: int | None = None, max_s: float | None = None, start_s: float = 0.0
+) -> tuple[np.ndarray, int]:
     """Mono float32 samples and their rate; ``sr=None`` keeps the file's own rate, ``max_s`` bounds the memory of a long
-    file by reading only its start."""
+    file by reading only that much from ``start_s``."""
     path = _check_file(path)
     ext = path.suffix.lower()
     if ext in _NATIVE_EXT:
         try:
-            frames = -1
-            if max_s:
-                frames = int(float(max_s) * sf.info(path).samplerate)
-            data, file_sr = sf.read(path, frames=frames, dtype="float32", always_2d=True)
+            frames, start = -1, 0
+            if max_s or start_s:
+                rate = sf.info(path).samplerate
+                frames, start = int(float(max_s) * rate) if max_s else -1, int(start_s * rate)
+            data, file_sr = sf.read(path, frames=frames, start=start, dtype="float32", always_2d=True)
             y = data.mean(axis=1) if data.shape[1] > 1 else data[:, 0]
             y = np.ascontiguousarray(y, dtype=np.float32)
             if not np.all(np.isfinite(y)):
@@ -337,7 +345,7 @@ def read_audio(path: str | Path, sr: int | None = None, max_s: float | None = No
             target = probe(path)["sample_rate"] or 44100
         except EngineError:
             target = 44100
-    return decode_pcm(path, int(target), max_s), int(target)
+    return decode_pcm(path, int(target), max_s, start_s=start_s), int(target)
 
 
 def decode_to_wav(src: str | Path, dst: str | Path, sr: int = 44100) -> float:

@@ -340,7 +340,6 @@
   "worker.label.separate_vocals": "Eliminación de música",
   "worker.label.speech": "Reconocimiento de voz (Whisper)",
   "worker.label.translate": "Traducción",
-  "worker.label.watermark": "Marca de agua de IA",
   "worker.music_removal_missing": "El modelo de eliminación de música no está instalado. Instala Eliminación de música en Ajustes > Módulos.",
   "worker.native_accent_missing": "A Acento nativo le falta un archivo. Vuelve a instalarlo en Ajustes > Módulos.",
   "worker.no_commit": "no hay suficiente memoria libre: la tarjeta gráfica tiene espacio, pero a Windows no le queda memoria para respaldarla; cierra otros programas e inténtalo de nuevo",
@@ -353,6 +352,5 @@
   "worker.oom.vram_retry": "{label} no puede ejecutarse ahora: la tarjeta gráfica no tiene suficiente memoria libre para ello. Cierra los programas que usen la tarjeta gráfica e inténtalo de nuevo.",
   "worker.oom.vram_room_pick": "{label} no puede ejecutarse ahora: la tarjeta gráfica no tiene suficiente memoria libre para ello (había {free} de sus {total} GB libres). Cierra los programas que usen la tarjeta gráfica, o elige otro modelo.",
   "worker.oom.vram_room_retry": "{label} no puede ejecutarse ahora: la tarjeta gráfica no tiene suficiente memoria libre para ello (había {free} de sus {total} GB libres). Cierra los programas que usen la tarjeta gráfica e inténtalo de nuevo.",
-  "worker.too_short_to_convert": "La grabación es demasiado corta para convertirla.",
-  "worker.watermark_missing": "No está instalada la parte que marca la voz generada como creada por IA. Vuelve a ejecutar la instalación para instalarla."
+  "worker.too_short_to_convert": "La grabación es demasiado corta para convertirla."
 }

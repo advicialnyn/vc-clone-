@@ -340,7 +340,6 @@
   "worker.label.separate_vocals": "Rimozione della musica",
   "worker.label.speech": "Riconoscimento vocale (Whisper)",
   "worker.label.translate": "Traduzione",
-  "worker.label.watermark": "Filigrana IA",
   "worker.music_removal_missing": "Il modello di rimozione della musica non è installato. Installa Rimozione della musica in Impostazioni > Moduli.",
   "worker.native_accent_missing": "Ad Accento nativo manca un file. Installalo di nuovo in Impostazioni > Moduli.",
   "worker.no_commit": "memoria libera insufficiente: la scheda grafica ha spazio, ma Windows non ha più memoria per supportarla; chiudi altri programmi e riprova",
@@ -353,6 +352,5 @@
   "worker.oom.vram_retry": "{label} non può funzionare ora: la scheda grafica non ha abbastanza memoria libera. Chiudi i programmi che usano la scheda grafica e riprova.",
   "worker.oom.vram_room_pick": "{label} non può funzionare ora: la scheda grafica non ha abbastanza memoria libera (erano liberi {free} dei {total} GB della scheda). Chiudi i programmi che usano la scheda grafica, oppure scegli un altro modello.",
   "worker.oom.vram_room_retry": "{label} non può funzionare ora: la scheda grafica non ha abbastanza memoria libera (erano liberi {free} dei {total} GB della scheda). Chiudi i programmi che usano la scheda grafica e riprova.",
-  "worker.too_short_to_convert": "La registrazione è troppo corta per convertirla.",
-  "worker.watermark_missing": "Il componente che contrassegna il parlato generato come creato dall'IA non è installato. Esegui di nuovo l'installazione per installarlo."
+  "worker.too_short_to_convert": "La registrazione è troppo corta per convertirla."
 }
