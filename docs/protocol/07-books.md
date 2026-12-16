@@ -111,6 +111,8 @@ only shows it.
   before the field), see [Commercial mode](01-messages.md#commercial-mode). A copy for the other mode is a `book.start`
   with the chapters of `book.get` `{"text":true}`.
 - `book.cancel` drops the unfinished chapter's progress, so a resume starts that chapter again.
+- A reading cancelled by its job id through another method (`tts.cancel`, `redub.cancel`, ...) is paused: `book.paused`,
+  with everything read so far kept.
 
 ## `book.reread` / `book.play`
 - `book.reread` leaves the book `paused` (`new` when nothing is made), or `done` when every chapter is still made;

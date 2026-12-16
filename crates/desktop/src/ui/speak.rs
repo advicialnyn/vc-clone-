@@ -548,7 +548,7 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
                     shell::toast(s, Tone::Warning, n);
                 }
             }
-            EngineEvent::TtsError { error, .. } => {
+            EngineEvent::TtsError { error, .. } | EngineEvent::JobError { error, .. } => {
                 if error.code != "cancelled" {
                     let text = friendly_error(&error);
                     shell::toast(s, Tone::Danger, text);

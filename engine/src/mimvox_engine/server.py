@@ -14,6 +14,7 @@ import os
 import re
 import subprocess
 import sys
+import threading
 import traceback
 from collections.abc import Callable
 from pathlib import Path
@@ -43,6 +44,10 @@ SHUTDOWN_GRACE_S = 20.0
 _CLIENT: contextvars.ContextVar[str] = contextvars.ContextVar("mimvox_client", default="")
 
 
+def ends_job(event: str) -> bool:
+    return event == "redub.transcript" or event.endswith((".done", "_done", ".error", "_error", ".paused"))
+
+
 class Server:
     """Implements ``registry.Context``. Created inside the running loop."""
 
@@ -58,6 +63,8 @@ class Server:
         self._job_ids = itertools.count(1)
         self._jobs: dict[str, asyncio.Task[Any]] = {}
         self._cancelled: set[str] = set()
+        self._ended: set[str] = set()
+        self._ending = threading.Lock()
         self._requests: set[asyncio.Task[Any]] = set()
         self._closing = False
         self.languages: dict[str, str] = {}
@@ -101,6 +108,12 @@ class Server:
             log.warning("stdout writer did not finish")
 
     def emit(self, event: str, data: dict[str, Any], job: str | None = None) -> None:
+        if job is not None and ends_job(event):
+            with self._ending:
+                if job in self._ended:
+                    log.warning("job %s ended before its %s", job, event)
+                    return
+                self._ended.add(job)
         self._put({"event": event, "job": job, "data": data})
 
     def _result(self, rid: Any, result: dict[str, Any]) -> None:
@@ -121,17 +134,23 @@ class Server:
         self._jobs[job] = self.loop.create_task(self._run_job(job, body), name=job)
 
     async def _run_job(self, job: str, body: Any) -> None:
+        error: Exception | None = None
         try:
             await body
         except asyncio.CancelledError:
             if not self._closing:
                 log.info("job %s cancelled", job)
+                error = EngineError("cancelled", t("tts.cancelled"))
         except Exception as exc:
             error = config.refused(exc) if isinstance(exc, pathcheck.Refused) else exc
-            self.emit("job.error", failure(error, t("errors.task_failed")), job=job)
+        else:
+            if not self._closing and job not in self._ended:
+                error = RuntimeError("the job ended without an event")
         finally:
             self._jobs.pop(job, None)
             self._cancelled.discard(job)
+        if error is not None:
+            self.emit("job.error", failure(error, t("errors.task_failed")), job=job)
 
     def cancelled(self, job: str) -> bool:
         return job in self._cancelled
@@ -141,9 +160,13 @@ class Server:
 
     def _cancel(self, job: str) -> None:
         task = self._jobs.get(job)  # (start_job schedules the task before it returns the id, so it exists by now)
-        if task is not None and not task.done():
-            self._cancelled.add(job)
-            task.cancel()
+        if task is None or task.done() or job in self._cancelled or job in self._ended:
+            return  # a second cancel would interrupt the job while it tidies up
+        if inspect.getcoroutinestate(task.get_coro()) == inspect.CORO_CREATED:
+            self.loop.call_soon(self._cancel, job)  # a task cancelled before its first step never runs its body
+            return
+        self._cancelled.add(job)
+        task.cancel()
 
     def job_running(self, job: str) -> bool:
         return job in self._jobs

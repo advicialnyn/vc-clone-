@@ -141,6 +141,8 @@ struct Cast {
     req: Option<u64>,
     /// The engine's key of the running `book.cast` job.
     job: Option<String>,
+    /// The id of that job.
+    run: Option<String>,
     pct: f32,
     cancelling: bool,
     /// [`chapter_fingerprint`]s of the chapters the engine has searched (`book.cast_status`), in any grouping.
@@ -1928,6 +1930,7 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
         }
         EngineMsg::Response { id, result } => on_response(s, *id, result),
         EngineMsg::Event(ev) if ev.event.starts_with("book.") => on_event(s, &ev.event, &ev.data),
+        EngineMsg::Event(ev) if ev.event == "job.error" => on_job_error(s, ev),
         _ => {}
     }
 }
@@ -2013,7 +2016,7 @@ fn on_response(s: &mut AppState, id: u64, result: &Result<Value, protocol::Engin
     } else if b.cast.req == Some(id) {
         b.cast.req = None;
         match result.clone().and_then(protocol::parse_result::<BookCast>) {
-            Ok(c) if c.job.is_some() => b.cast.job = Some(c.key),
+            Ok(c) if c.job.is_some() => (b.cast.job, b.cast.run) = (Some(c.key), c.job),
             Ok(c) => {
                 b.cast.found = Some(c);
                 searched(&mut b.cast);
@@ -2199,6 +2202,17 @@ fn unfinished_of_voice(s: &AppState) -> Option<String> {
 
 fn unfinished(b: &BookSummary) -> bool {
     matches!(b.status.as_str(), "paused" | "error" | "running")
+}
+
+fn on_job_error(s: &mut AppState, ev: &protocol::Event) {
+    let (b, mut data) = (&s.book, ev.data.clone());
+    if b.cast.job.is_some() && b.cast.run == ev.job {
+        data["key"] = json!(b.cast.job);
+        on_event(s, "book.cast_error", &data);
+    } else if let Some(book) = b.project.iter().chain(&b.recent).find(|b| b.job.is_some() && b.job == ev.job) {
+        data["id"] = json!(book.id);
+        on_event(s, "book.error", &data);
+    }
 }
 
 fn on_event(s: &mut AppState, name: &str, data: &Value) {

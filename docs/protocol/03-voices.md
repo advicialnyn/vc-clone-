@@ -214,7 +214,8 @@ ffmpeg, plus the speech worker's `separate_vocals` (Mel-Band RoFormer) when back
   `meta.json` `media.cands`; the best one is written to the target, its `.omnivoice.json` deleted, the conditioning
   cache dropped and (for `reference.wav`) `voices.warm` started.
 - The pool, `meta.json` `media` and the reference are installed together at the end; a cancelled or failed job changes
-  nothing. A new job replaces the previous pool. The dataset (training data) is never touched.
+  nothing, and a cancel that comes after that ends with `voices.media.done`. A new job replaces the previous pool. The
+  dataset (training data) is never touched.
 - `pct`: `decode` and `separate` share 0-85, file k of n taking its 1/n of it; `separate` is file k's middle 80 %,
   loading the model included. `music_reason` is also set when some files were separated before the worker failed. Each
   `meta.json` `media.files[]` entry has `music_removed` and `media.music_removed` counts the separated files. When

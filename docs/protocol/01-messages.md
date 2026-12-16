@@ -102,8 +102,13 @@ and the request runs again. After a kill nothing else is decided until the stopp
 normal again, or for 2 s, time for the engine to release the idle models (the level stayed at "warning" 2.6 s while
 they held the memory); growth then counts from Mimvox's size at that moment.
 Pressure that other programs cause while Mimvox does not grow stops nothing. The graphics
-card shares the RAM, so an MPS out-of-memory error says "not enough free RAM" too. As a last resort a job that crashes without reporting itself emits
-`job.error`.
+card shares the RAM, so an MPS out-of-memory error says "not enough free RAM" too.
+
+Every job ends with exactly one end event, whatever ends it: `*.done` (`book.cast_done`), `redub.transcript`, `*.error`
+(`book.cast_error`) or `*.paused`. A `*.cancel` method takes the id of any job, and the job ends with its own event. A
+job that crashed, was cancelled or returned without saying so itself gets `job.error`: a client takes it, by its `job`,
+as the `*.error` of whatever job it runs (`cancelled` after a cancel). Only a closing engine ends jobs without an event,
+and its exit ends them all.
 
 `message` is one plain sentence for a person, with no exception names, file paths or tool output. Those go in the
 optional `detail` (on errors and on every `*.error` event), which the HTTP API and MCP pass on and the app only logs.

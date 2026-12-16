@@ -7905,7 +7905,7 @@
     {
       "name": "voices.media_cancel",
       "summary": "Cancel a reference-from-media job",
-      "description": "Cancels the job; it ends with voices.media.error cancelled.",
+      "description": "Cancels the job; it ends with voices.media.error cancelled, or with voices.media.done when the clip was already in place.",
       "job": false,
       "events": [
         "voices.media.error"
@@ -8939,7 +8939,7 @@
     {
       "name": "job.error",
       "job": true,
-      "description": "Last resort: sent when a job crashes without reporting itself.",
+      "description": "Last resort: the end of a job of any kind that crashed, was cancelled (code cancelled) or returned without its own end event. Every job sends exactly one end event.",
       "data": {
         "type": "object",
         "properties": {
@@ -10011,7 +10011,7 @@
     {
       "name": "book.paused",
       "job": true,
-      "description": "Sent after book.pause stopped the job; data is the book summary.",
+      "description": "Sent after book.pause, or a cancel by the job's id through another method, stopped the job; data is the book summary.",
       "data": {
         "type": "object",
         "description": "Book summary",

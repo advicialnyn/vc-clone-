@@ -2055,19 +2055,19 @@ async def _run(ctx: Context, job: str, data: config.DataDir, bid: str, vs: dict[
             },
         )
     except asyncio.CancelledError:
-        why = _STOP.pop(bid, None)
-        if state is not None and why == "cancel":
-            await aio.run_io(_drop_partial, data, bid, state, "cancelled")
-            end("book.error", {"code": "cancelled", "message": t("book.cancelled")})
-        elif state is not None and why == "pause":
+        if bid not in _STOP and aio.closing():  # state.json still says "running": the next engine offers a resume
+            raise
+        if book is None or state is None:
+            book, state = await aio.run_io(_load, data, bid)
+        if _STOP.get(bid) != "cancel":
             state["status"] = "paused"
             await aio.run_io(_save_state, data, bid, state)
+        if _STOP.get(bid) == "cancel":  # asked for, maybe while the pause was saved
+            await aio.run_io(_drop_partial, data, bid, state, "cancelled")
+            end("book.error", {"code": "cancelled", "message": t("book.cancelled")})
+        else:
             _RUNNING.pop(bid, None)
-            end("book.paused", summary(data, book, state) if book is not None else {})
-        else:  # the engine is shutting down: state.json still says "running", so the next engine offers a resume
-            _RUNNING.pop(bid, None)
-            tts.release_job(job)
-            raise
+            end("book.paused", summary(data, book, state))
     except Exception as exc:
         error = failure(exc, t("book.failed_error"))
         await _failed(data, bid, state, error)

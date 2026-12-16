@@ -754,7 +754,8 @@ async def _job(
     if ref is not None:
         tts.forget_reference()
         if code is None:
-            with contextlib.suppress(EngineError):
+            # The reference is in place: a cancel from here on only stops the warming.
+            with contextlib.suppress(EngineError, asyncio.CancelledError):
                 warming = bool((await tts.voices_warm(ctx, {"id": vid})).get("warming"))
     message = None
     if best is None:

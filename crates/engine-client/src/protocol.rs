@@ -832,6 +832,11 @@ pub enum EngineEvent {
         job: Option<String>,
         error: EngineError,
     },
+    /// The end of a job of any kind that did not say it itself.
+    JobError {
+        job: Option<String>,
+        error: EngineError,
+    },
     /// Unknown event or a payload that did not match the protocol (kept raw).
     Other(Event),
 }
@@ -853,7 +858,8 @@ impl EngineEvent {
             | Self::RedubError { job, .. }
             | Self::VideoProgress { job, .. }
             | Self::VideoDone { job, .. }
-            | Self::VideoError { job, .. } => job.as_deref(),
+            | Self::VideoError { job, .. }
+            | Self::JobError { job, .. } => job.as_deref(),
             Self::VoiceWarm(_) => None,
             Self::Other(e) => e.job.as_deref(),
         }
@@ -883,6 +889,7 @@ impl Event {
             "video.progress" => data(self).map(|progress| EngineEvent::VideoProgress { job, progress }),
             "video.done" => data(self).map(|done| EngineEvent::VideoDone { job, done }),
             "video.error" => data(self).map(|error| EngineEvent::VideoError { job, error }),
+            "job.error" => data(self).map(|error| EngineEvent::JobError { job, error }),
             _ => None,
         };
         typed.unwrap_or_else(|| EngineEvent::Other(self.clone()))

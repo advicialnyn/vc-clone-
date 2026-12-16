@@ -1596,7 +1596,7 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
             EngineEvent::RedubTranscript { transcript, .. } => on_transcript(s, transcript),
             EngineEvent::RedubReview { review, .. } => on_review(s, review),
             EngineEvent::RedubDone { done, .. } => on_done(s, done),
-            EngineEvent::RedubError { error, .. } => {
+            EngineEvent::RedubError { error, .. } | EngineEvent::JobError { error, .. } => {
                 if error.code == "cancelled" {
                     s.redub.job = Job::Idle;
                 } else {

@@ -423,7 +423,7 @@ fn on_video_event(s: &mut AppState, ev: &protocol::Event) {
             end_video(s);
             video_done(s, done);
         }
-        EngineEvent::VideoError { error, .. } => {
+        EngineEvent::VideoError { error, .. } | EngineEvent::JobError { error, .. } => {
             end_video(s);
             if error.code != "cancelled" {
                 shell::toast(s, Tone::Danger, tf("formats.export_failed", &[("why", &video_error_text(&error))]));

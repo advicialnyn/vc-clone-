@@ -469,11 +469,11 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
                 (Tag::Cancel, Err(e)) => s.train.note = Some(errors::say_or(e, &t("train.cancel_failed")).into()),
             }
         }
-        EngineMsg::Event(ev) if ev.event.starts_with("train.") => {
+        EngineMsg::Event(ev) if ev.event.starts_with("train.") || ev.event == "job.error" => {
             let tr = &mut s.train;
             let mine = match (&ev.job, &tr.job) {
                 (Some(a), Some(b)) => a == b,
-                _ => matches!(tr.phase, Phase::Starting | Phase::Running),
+                _ => ev.event != "job.error" && matches!(tr.phase, Phase::Starting | Phase::Running),
             };
             if !mine {
                 return;
@@ -536,7 +536,7 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
                     }
                     shell::refresh_voices(s);
                 }
-                "train.error" => {
+                "train.error" | "job.error" => {
                     let code = ev.data.get("code").and_then(Value::as_str).unwrap_or("");
                     let message = errors::say_event(&ev.data, &t("train.error_stopped"));
                     tr.close = CloseDialog::Hidden;

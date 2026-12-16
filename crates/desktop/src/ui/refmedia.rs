@@ -311,7 +311,7 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
                     shell::toast(s, Tone::Success, text);
                 }
             }
-            "voices.media.error" => {
+            "voices.media.error" | "job.error" => {
                 let code = ev.data.get("code").and_then(Value::as_str).unwrap_or("internal").to_owned();
                 let text = errors::say_event(&ev.data, &t("refmedia.combine_failed"));
                 let skipped = skipped_list(&ev.data);

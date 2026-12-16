@@ -2393,6 +2393,42 @@ mod tests {
     }
 
     #[test]
+    fn nothing_waits_for_a_job_the_engine_ended_itself() {
+        use super::super::train;
+        use crate::engine::protocol::Event;
+        let mut wrong = Vec::new();
+        for what in ["speech", "an edit", "a video", "a clip from media", "a training", "the speakers", "a book"] {
+            for code in ["cancelled", "internal"] {
+                let mut s = running();
+                match what {
+                    "a training" => (s.train.phase, s.train.job) = (train::Phase::Running, Some("job-7".into())),
+                    "a book" => {
+                        let job = Some("job-7".into());
+                        s.book.project =
+                            Some(BookSummary { id: "b".into(), status: "running".into(), job, ..Default::default() });
+                    }
+                    _ => (shell::all_asked().find(|a| a.what == what).expect(what).ask)(&mut s),
+                }
+                let started = serde_json::json!({ "key": "k", "job": "job-7" });
+                shell::engine_says(&mut s, &EngineMsg::Response { id: 7, result: Ok(started) });
+                let mut end = Event {
+                    event: "job.error".into(),
+                    job: Some("job-6".into()),
+                    data: serde_json::json!({ "code": code, "message": "Stopped." }),
+                };
+                shell::engine_says(&mut s, &EngineMsg::Event(end.clone()));
+                assert!(waits(&s).is_some(), "{what}: another job ended");
+                end.job = Some("job-7".into());
+                shell::engine_says(&mut s, &EngineMsg::Event(end));
+                if let Some(why) = waits(&s) {
+                    wrong.push(format!("{what}, {code}: {why}"));
+                }
+            }
+        }
+        assert!(wrong.is_empty(), "{wrong:#?}");
+    }
+
+    #[test]
     fn nothing_waits_for_an_engine_that_is_gone() {
         let ends: [(&str, fn(&mut AppState), bool); 3] = [
             ("a restart", shell::restart_engine, false),
