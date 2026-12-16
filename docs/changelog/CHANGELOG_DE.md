@@ -4,6 +4,12 @@
 
 * **Betonungshinweis für Russisch:** Ist unter **Stil** > **Sprache** Russisch gewählt, zeigen „Sprechen“ und „Buch“,
   wie man die Betonung eines Wortes setzt: ein + vor dem betonten Vokal, etwa м+ука.
+* **Eine eigene Markierung von Mimvox im Ton:** Erzeugte Sprache trägt jetzt sehr kleine Änderungen der Lautstärke statt
+  des Wasserzeichens Perth von Resemble AI, damit Mimvox seine eigene Sprache erkennen kann. Sprache von Chatterbox
+  trägt Perth weiterhin zusätzlich.
+* **Eine Datei prüfen:** **Einstellungen** > **Datei prüfen** sucht im Ton einer Audio- oder Videodatei nach dieser
+  Markierung und sagt, wo sie zu hören war. Das geht ohne Internet. Dateien aus Version 0.12.1 oder älter haben keine
+  lesbare Markierung.
 
 ## 0.12.3
 

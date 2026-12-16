@@ -21,7 +21,7 @@ sound is harder to lose by accident, and this page is about that one.
 
 The mark makes 70 narrow bands of the sound (300 Hz to about 7 kHz) up to 0.5 dB louder or quieter, in a pattern that
 repeats every 1.92 seconds. It only scales what is there, so pauses stay silent. The change is on average 28 dB below
-the speech (27 to 31 dB over the 40 readers).
+the speech (26.6 to 31.2 dB over the 40 readers).
 
 It is for one case: somebody uses your recording as theirs, and you want to show that it was made under your licence.
 It does not stop the copying, and it does not find copies for you. You need a copy of the sound to check.

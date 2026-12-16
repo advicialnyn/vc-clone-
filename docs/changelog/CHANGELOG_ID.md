@@ -4,6 +4,12 @@
 
 * **Petunjuk tekanan untuk bahasa Rusia:** jika bahasa Rusia dipilih di **Gaya** > **Bahasa**, Bicara dan Buku
   menunjukkan cara menandai tekanan kata: + sebelum vokal yang ditekan, seperti м+ука.
+* **Tanda milik Mimvox sendiri di dalam suara:** ucapan yang dihasilkan kini membawa perubahan kenyaringan yang sangat
+  kecil sebagai pengganti watermark Perth dari Resemble AI, supaya Mimvox dapat mengenali ucapannya sendiri. Ucapan dari
+  Chatterbox tetap membawa Perth juga.
+* **Periksa file:** **Pengaturan** > **Periksa file** mencari tanda itu di dalam suara file audio atau video dan memberi
+  tahu di mana tanda itu terdengar. Ini bekerja tanpa internet. File yang dibuat dengan versi 0.12.1 atau sebelumnya
+  tidak punya tanda yang dapat dibaca.
 
 ## 0.12.3
 

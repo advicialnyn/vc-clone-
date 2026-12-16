@@ -4,6 +4,12 @@
 
 * **Rusça için vurgu ipucu:** **Stil** > **Dil** altında Rusça seçildiğinde Konuşma ve Kitap, bir kelimenin vurgusunun
   nasıl işaretleneceğini gösterir: vurgulu ünlüden önce +, örneğin м+ука.
+* **Seste Mimvox'un kendi işareti:** üretilen konuşma artık Resemble AI'ın Perth filigranı yerine çok küçük ses düzeyi
+  değişiklikleri taşır; böylece Mimvox kendi konuşmasını tanıyabilir. Chatterbox'ın konuşması Perth'i de taşımaya devam
+  eder.
+* **Dosya denetleme:** **Ayarlar** > **Dosya denetle**, bir ses ya da video dosyasının sesinde bu işareti arar ve nerede
+  duyulduğunu söyler. İnternetsiz çalışır. 0.12.1 veya daha eski sürümlerle yapılan dosyalarda okunabilen bir işaret
+  yoktur.
 
 ## 0.12.3
 

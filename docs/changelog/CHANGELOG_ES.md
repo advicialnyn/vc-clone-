@@ -4,6 +4,12 @@
 
 * **Indicación del acento para el ruso:** con el ruso elegido en **Estilo** > **Idioma**, Hablar y Libro indican cómo
   marcar el acento de una palabra: un + antes de la vocal tónica, como en м+ука.
+* **Una marca propia de Mimvox en el sonido:** la voz generada lleva ahora cambios muy pequeños de volumen en lugar de
+  la marca de agua Perth de Resemble AI, para que Mimvox pueda reconocer su propia voz. La voz de Chatterbox sigue
+  llevando además Perth.
+* **Comprobar un archivo:** **Ajustes** > **Comprobar un archivo** busca esa marca en el sonido de un archivo de audio o
+  vídeo y dice dónde se oyó. Funciona sin internet. Los archivos hechos con la versión 0.12.1 o anterior no tienen una
+  marca que se pueda leer.
 
 ## 0.12.3
 

@@ -4,6 +4,11 @@
 
 * **Stress hint for Russian:** with Russian chosen under **Style** > **Language**, Speak and Book say how to set a
   word's stress: a + before the stressed vowel, as in м+ука.
+* **Mimvox's own mark in the sound:** generated speech now carries very small changes in loudness instead of Resemble
+  AI's Perth watermark, so that Mimvox can recognise its own speech. Speech from Chatterbox still carries Perth as well.
+* **Check a file:** **Settings** > **Check a file** looks for that mark in the sound of an audio or video file and says
+  where it was heard. It works without the internet. Files made with version 0.12.1 or earlier have no mark that can be
+  read.
 
 ## 0.12.3
 

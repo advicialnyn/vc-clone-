@@ -85,7 +85,7 @@ installed by the app itself on the first start, in its window; there is no scrip
    | VoxCPM2 | 6.1 GB | Voice cloning in 30 languages, closest to your voice in other languages |
    | Chatterbox | 3.8 GB | Voice cloning in 23 languages, very close to your voice in English |
    | ZONOS3-Mini | 2.7 GB | Voice cloning in 43 languages, faster than OmniVoice on an RTX 4070; can whisper, shout and sound sad, happy or angry |
-   | dots.tts | 5.6 GB | Voice cloning in 52 languages, about 2 times slower than OmniVoice |
+   | dots.tts | 5.6 GB | Voice cloning in 53 languages, about 2 times slower than OmniVoice |
    | Voice training | 5.3 GB | Voice > Train; voice match and Edit's Convert voice for trained voices (Applio/RVC) |
    | Translation | 1.6 GB | Edit's Translate & dub (Hy-MT3 1.8B) |
    | Better translation | 5.4 GB | fewer mistranslations (Hy-MT3 7B); installed only with an NVIDIA, AMD or Intel GPU |
@@ -224,7 +224,8 @@ manual install.
   speech paused*, *Models missing* or *Engine stopped*; hover it for the device and the models.
   In a narrow window only its dot and icon stay. Press it to open **Settings**: the app's settings, in folded
   sections: **Modules** (see [First launch](#first-launch-setup-in-the-app)), **Data folder** (see
-  [Moving the data folder later](#moving-the-data-folder-later)) and [the local API](#settings-the-local-api). The
+  [Moving the data folder later](#moving-the-data-folder-later)), [the local API](#settings-the-local-api) and
+  [Check a file](#check-a-file). The
   same engine state is at the top of Settings, with **Retry** when the engine has stopped. Settings opens on the
   section you left open, or on **Modules** when models are missing or a module the current screen needs is turned off.
 - **Voice pill** at the far right: the active voice. Open it to switch voices, see whether each one is *Trained* or
@@ -1527,11 +1528,29 @@ folder (and `location.toml`, if setup created one for a custom location).
   reference from media and Edit alike.
 - **Do not use generated speech to deceive anyone**, and say that it is synthetic where the law or common decency
   expects it.
-- **Generated speech is marked.** Every voice that Speak, Book, Edit and Design make carries an inaudible mark:
-  small loudness changes in narrow bands of the sound, which say "Mimvox, no licence" or carry a licence number.
+- **Generated speech is marked.** Every voice that Speak, Book, Edit and Design make carries a mark in its sound:
+  very small loudness changes in narrow bands, which say "Mimvox, no licence" or carry a licence number.
   Chatterbox adds its own mark (Resemble AI's Perth) as well. Files, exports and videos also carry an "AI-generated with
-  Mimvox" tag. Neither can be turned off; removing them is not allowed.
+  Mimvox" tag; raw AAC and PCM from the local API have no place for one. Neither can be turned off; removing them is not
+  allowed. [Check a file](#check-a-file) looks for the mark.
 - **Non-commercial use only.** The OmniVoice speech model weights are licensed CC BY-NC 4.0.
 
 The full terms are in [DISCLAIMER.md](../DISCLAIMER.md), and the licences of every component in
 [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
+
+### Check a file
+
+**Settings** > **Check a file** looks for Mimvox's mark in the sound of an audio or video file. It works without the
+internet. Choose a file or drop it on the row. A long file can take some minutes; you can close Settings meanwhile.
+
+- The answer says that the speech was made with Mimvox and where in the file it was heard. The times can be off by about
+  12 seconds. If the mark carries a licence number, the answer names it.
+- **How much speech it needs:** use at least 90 seconds, and 180 seconds when the copy is strongly compressed. Pauses do
+  not count as speech. In our test 26 of 40 readers were recognised from 20 seconds of a YouTube copy, and 11 of 40 from
+  10 seconds. For a file shorter than a minute the app says that the mark often cannot be read.
+- **Copy the answer** puts it on the clipboard.
+- **Only a tag:** anybody can write or change a tag, so it proves nothing.
+- **No mark found** does not mean that Mimvox was not used. Files made with version 0.12.1 or earlier have no mark that
+  can be read, and a mark can be lost in a short piece or a file that was changed a lot.
+- **A mark is evidence, not proof.** Somebody can have added it, and several marks laid over each other can give a
+  licence number that is none of theirs. The [test of the mark](mark-test.md) has all results.

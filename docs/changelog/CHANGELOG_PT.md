@@ -4,6 +4,12 @@
 
 * **Dica de acento tônico para o russo:** com o russo escolhido em **Estilo** > **Idioma**, Falar e Livro mostram como
   marcar o acento de uma palavra: um + antes da vogal tônica, como em м+ука.
+* **Uma marca própria do Mimvox no som:** a fala gerada agora leva mudanças muito pequenas de volume em vez da marca
+  d'água Perth da Resemble AI, para que o Mimvox possa reconhecer a própria fala. A fala do Chatterbox continua levando
+  também a Perth.
+* **Verificar um arquivo:** **Configurações** > **Verificar um arquivo** procura essa marca no som de um arquivo de
+  áudio ou vídeo e diz onde ela foi ouvida. Funciona sem internet. Arquivos feitos com a versão 0.12.1 ou anterior não
+  têm uma marca que possa ser lida.
 
 ## 0.12.3
 

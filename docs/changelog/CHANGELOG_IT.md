@@ -4,6 +4,12 @@
 
 * **Suggerimento sull'accento per il russo:** con il russo scelto in **Stile** > **Lingua**, Parla e Libro spiegano come
   segnare l'accento di una parola: un + prima della vocale accentata, come in м+ука.
+* **Un segno proprio di Mimvox nel suono:** il parlato generato porta ora variazioni molto piccole del volume al posto
+  della filigrana Perth di Resemble AI, così Mimvox può riconoscere il proprio parlato. Quello di Chatterbox porta
+  ancora anche Perth.
+* **Controlla un file:** **Impostazioni** > **Controlla un file** cerca quel segno nel suono di un file audio o video e
+  dice dove è stato sentito. Funziona senza internet. I file creati con la versione 0.12.1 o precedenti non hanno un
+  segno leggibile.
 
 ## 0.12.3
 
