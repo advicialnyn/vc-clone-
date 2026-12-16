@@ -302,3 +302,34 @@ async fn a_request_of_several_calls_counts_from_start_to_end() {
     let (status, _) = rpc(addr, None, "voices.list").await.unwrap();
     assert_eq!(status, StatusCode::OK);
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_upload_counts_only_once_it_is_complete() {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let mut h = hosted().await;
+    h.listen("127.0.0.1:0", None);
+    let addr = h.listening().await;
+    let start = "--b\r\nContent-Disposition: form-data; name=\"file\"; filename=\"a.wav\"\r\n\r\nRIFF";
+    let rest = "WAVE\r\n--b--\r\n";
+    let head = format!(
+        "POST /v1/audio/transcriptions HTTP/1.1\r\nHost: {addr}\r\nConnection: close\r\n\
+         Content-Type: multipart/form-data; boundary=b\r\nContent-Length: {}\r\n\r\n",
+        start.len() + rest.len()
+    );
+    let mut client = tokio::net::TcpStream::connect(addr).await.unwrap();
+    client.write_all(format!("{head}{start}").as_bytes()).await.unwrap();
+    let uploads = h.data.join("api/uploads");
+    let begun = async {
+        while !std::fs::read_dir(&uploads).is_ok_and(|mut files| files.next().is_some()) {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    };
+    tokio::time::timeout(WAIT, begun).await.expect("the upload did not begin");
+    assert!(!h.hub.working(), "a stalled upload holds the app");
+
+    client.write_all(rest.as_bytes()).await.unwrap();
+    let mut answer = String::new();
+    tokio::time::timeout(WAIT, client.read_to_string(&mut answer)).await.unwrap().unwrap();
+    assert!(answer.starts_with("HTTP/1.1 200"), "{answer}");
+    assert_eq!(*h.working.lock().unwrap(), [true]);
+}

@@ -75,10 +75,13 @@ class Server:
             "vram_gb": 0.0,
         }
 
-    def _put(self, obj: dict[str, Any]) -> None:
-        line = (json.dumps(obj, ensure_ascii=False, separators=(",", ":"), default=paths.json_default) + "\n").encode(
+    @staticmethod
+    def _line(obj: dict[str, Any]) -> bytes:
+        return (json.dumps(obj, ensure_ascii=False, separators=(",", ":"), default=paths.json_default) + "\n").encode(
             "utf-8"
         )
+
+    def _put(self, line: bytes) -> None:
         aio.call_soon(self._outq.put_nowait, line)
 
     async def _write_lines(self) -> None:
@@ -108,21 +111,22 @@ class Server:
             log.warning("stdout writer did not finish")
 
     def emit(self, event: str, data: dict[str, Any], job: str | None = None) -> None:
+        line = self._line({"event": event, "job": job, "data": data})  # first: a line that fails is no end of the job
         if job is not None and ends_job(event):
             with self._ending:
                 if job in self._ended:
                     log.warning("job %s ended before its %s", job, event)
                     return
                 self._ended.add(job)
-        self._put({"event": event, "job": job, "data": data})
+        self._put(line)
 
     def _result(self, rid: Any, result: dict[str, Any]) -> None:
-        self._put({"id": rid, "result": result})
+        self._put(self._line({"id": rid, "result": result}))
 
     def _error(self, rid: Any, error: EngineError) -> None:
         if error.detail:
             log.warning("request failed: %s (%s)", error.message, error.detail)
-        self._put({"id": rid, "error": error.payload()})
+        self._put(self._line({"id": rid, "error": error.payload()}))
 
     def start_job(self, fn: Callable[[str], Any]) -> str:
         job = f"job-{next(self._job_ids)}"

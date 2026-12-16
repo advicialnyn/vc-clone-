@@ -296,7 +296,6 @@ pub async fn transcriptions(
     multipart: Result<Multipart, MultipartRejection>,
 ) -> Result<Response, OpenAiError> {
     let mut multipart = multipart.map_err(|e| ApiError::bad_request(e.body_text()))?;
-    let hold = st.hub.hold();
     let (mut file, mut language, mut format) = (None, None, "json".to_string());
     let read: Result<(), ApiError> = async {
         let bad = |e: MultipartError| ApiError::bad_request(e.body_text());
@@ -343,6 +342,7 @@ pub async fn transcriptions(
     };
 
     let params = json!({ "path": path, "language": language.unwrap_or_else(|| "auto".into()) });
+    let hold = st.hub.hold();
     let turn = st.speech.clone().lock_owned().await;
     let (tx, rx) = oneshot::channel();
     tokio::spawn(async move {

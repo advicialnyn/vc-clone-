@@ -355,6 +355,27 @@ def test_only_the_first_end_is_sent(root):
     assert told(root, twice) == [("train.paused", None)]
 
 
+@pytest.mark.parametrize("value", ["\udce9", {1}], ids=["a lone surrogate", "a set"])
+def test_a_job_whose_last_event_cannot_be_sent_still_ends(root, value):
+    def reports(srv):
+        async def body(job):
+            try:
+                srv.emit("x.done", {"value": value}, job=job)
+            except Exception:
+                srv.emit("x.error", {"code": "internal"}, job=job)
+
+        return body
+
+    def gives_up(srv):
+        async def body(job):
+            srv.emit("x.done", {"value": value}, job=job)
+
+        return body
+
+    assert told(root, reports) == [("x.error", "internal")]
+    assert told(root, gives_up) == [("job.error", "internal")]
+
+
 def test_the_engine_knows_the_events_that_end_a_job():
     for event in TABLE["events"]:
         if event.get("job"):
