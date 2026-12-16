@@ -284,7 +284,7 @@ def _speed_of(sound: Sound, seconds: float, tick: Tick) -> _Speed | None:
                 continue
             found = speed.read(x)
             if found.height >= HEIGHT_MIN and found.lead >= LEAD_MIN_SEARCHED:
-                near = [_Speed(speed.tempo + d / 200, speed.pitched) for d in (-1, 0, 1)]
+                near = [_Speed(speed.tempo + d / 1000, speed.pitched) for d in range(-5, 6)]
                 return max(near, key=lambda s: s.read(x).height)
     return None
 
