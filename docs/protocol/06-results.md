@@ -115,7 +115,8 @@ it at once. What an answer means:
   fields are `null` / absent. A sidecar whose files are gone is skipped.
 - `licence` and `ai_generated` come from the sidecar; no file is opened for them. A row with `ai_generated` true and no
   `licence` is a Personal result, which [Commercial mode](01-messages.md#commercial-mode) does not export; with `false`
-  (subtitles on the user's own sound) it does. Without a sidecar both are `null`, and the export reads the file's tag.
+  (subtitles on the user's own sound) it does. Without a sidecar `licence` is `null`; `ai_generated` is `true` for a
+  result known by its name, else `null`. The export reads the file's own tag first, so a tag can still decide otherwise.
 - For a `null` `path_play` ask `outputs.play`.
 - **App side:** once the engine is ready Speak and Redub each ask for their kind (`limit` 50) and fill their Results
   panels; results finished this session go on top. "Show older" at the bottom (shown while `more`) asks with

@@ -420,6 +420,39 @@ def test_reading_is_cancelled_at_once_and_one_at_a_time(tmp_path, monkeypatch):
     assert len(ctx.named("watermark.error")) == 1
 
 
+@pytest.mark.parametrize("damage", ["cut off", "a hole"])
+def test_a_damaged_flac_is_read_on(tmp_path, one_speed, damage):
+    if not (media.ffmpeg_path() and media.ffprobe_path()):
+        pytest.skip("needs ffmpeg")
+    path = tmp_path / "a.flac"
+    x, sr = sf.read(sound(tmp_path / "a.wav", (60, NUMBER), (140, None), (60, NUMBER)), dtype="float32")
+    sf.write(path, x, sr)
+    raw = bytearray(path.read_bytes())
+    if damage == "cut off":
+        del raw[int(len(raw) * 0.6) :]
+    else:
+        at = int(len(raw) * 0.4)
+        raw[at : at + 5000] = bytes(5000)
+    path.write_bytes(raw)
+    found = read(tmp_path, path)
+    assert found["licence"] == licence.label(NUMBER)
+    assert found["marks"][0]["start"] == pytest.approx(0, abs=8)
+    if damage == "a hole":
+        assert found["marks"][-1]["end"] == pytest.approx(260, abs=8)
+
+
+@pytest.mark.parametrize("ext", ["wav", "flac"])
+def test_a_file_deleted_while_it_is_read_is_gone(tmp_path, ext):
+    path = tmp_path / f"a.{ext}"
+    sf.write(path, voice(10), loudmark.SR)
+    with media.Stretches(path, loudmark.SR) as stretches:
+        assert len(stretches.read(0, 5)) == 5 * loudmark.SR
+        path.unlink()
+        with pytest.raises(EngineError) as e:
+            stretches.read(5, 5)
+    assert e.value.code == "not_found"
+
+
 def test_a_file_that_cannot_be_read_is_an_error(tmp_path):
     with pytest.raises(EngineError) as e:
         asyncio.run(watermark.watermark_read(Reading(tmp_path), {"path": str(tmp_path / "gone.wav")}))

@@ -12,7 +12,7 @@ import os
 import re
 import threading
 import time
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import Any
 
@@ -95,12 +95,32 @@ def _ai_generated(sidecar: dict[str, Any]) -> bool:
     return bool(sidecar.get("ai_generated", sidecar.get("mode") != "subtitles"))
 
 
-def made_personal(result_path: str | Path) -> bool | None:
+def book_in(folder: Path) -> tuple[set[str], bool] | None:
+    """Blocking, reads every book. The names of the files Mimvox made for the book in ``folder``, and whether it was
+    started under a licence."""
+    from . import book
+
+    if folder.parent.name != "books" or folder.parent.parent.name != "outputs":
+        return None
+    data = config.DataDir(folder.parents[2])
+    for d in book.books_dir(data).glob("*/"):
+        made = book._read_json(d / "book.json") or {}
+        if pathcheck.same(str(book._found(data, made.get("folder"), d.name)), folder):
+            names = {str(c.get("file")) for c in made.get("chapters") or []}
+            names.add(book.safe_name(str(made.get("title") or "")) or "Book")
+            return names, bool(licence.numbers(made.get("licence")))
+    return None
+
+
+BookIn = Callable[[Path], tuple[set[str], bool] | None]
+
+
+def made_personal(result_path: str | Path, book_in: BookIn = book_in) -> bool | None:
     """Blocking. Its sidecar says Mimvox made its speech without a licence, or it is a result from before there were
     tags and sidecars. None for a sidecar that cannot be read."""
     side = sidecar_path(result_path)
     if not side.is_file():
-        return before_sidecars(result_path)
+        return before_sidecars(result_path, book_in)
     found = _read_sidecar(side)
     if found is None:
         return None
@@ -109,10 +129,15 @@ def made_personal(result_path: str | Path) -> bool | None:
     return not licence.numbers(found.get("licence"))
 
 
-def before_sidecars(path: str | Path) -> bool:
+def before_sidecars(path: str | Path, book_in: BookIn = book_in) -> bool:
     """Blocking. Mimvox's Personal speech from before there were tags and sidecars."""
     path = Path(path).resolve()
-    return not sidecar_path(path).is_file() and (_old_result(path) or _old_chapter(path))
+    if sidecar_path(path).is_file():
+        return False
+    if _old_result(path):
+        return True
+    names, licensed = book_in(path.parent) or ((), False)
+    return _stem(path) in names and not licensed
 
 
 def _stem(path: Path) -> str:
@@ -125,23 +150,6 @@ def _old_result(path: Path) -> bool:
     if path.parent.name != "outputs" or not all((root / name).is_dir() for name in ("voices", "tmp")):
         return False
     return bool(_LEGACY.match(stem)) and (stem.startswith("redub_") or path.suffix.lower().lstrip(".") in _AUDIO)
-
-
-def _old_chapter(path: Path) -> bool:
-    """A chapter or the M4B of a book that was not started under a licence, in that book's own folder."""
-    from . import book
-
-    folder = path.parent
-    if folder.parent.name != "books" or folder.parent.parent.name != "outputs":
-        return False
-    data = config.DataDir(folder.parents[2])
-    for d in book.books_dir(data).glob("*/"):
-        made = book._read_json(d / "book.json") or {}
-        names = {c.get("file") for c in made.get("chapters") or []}
-        names.add(book.safe_name(str(made.get("title") or "")) or "Book")
-        if _stem(path) in names and pathcheck.same(str(book._found(data, made.get("folder"), d.name)), folder):
-            return not licence.numbers(made.get("licence"))
-    return False
 
 
 def _read_sidecar(path: Path) -> dict[str, Any] | None:
@@ -244,7 +252,7 @@ def _entry(stem: str, g: _Group) -> dict[str, Any] | None:
         "elapsed_s": None,
         "format": main[0].suffix.lstrip(".").lower(),
         "licence": None,
-        "ai_generated": None,
+        "ai_generated": before_sidecars(main[0]) or None,
         "_stat": main[1],
     }
 

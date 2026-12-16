@@ -4483,7 +4483,7 @@
                     "boolean",
                     "null"
                   ],
-                  "description": "Mimvox made its speech (from the sidecar); true with licence null is a Personal result, which Commercial mode does not export. null without a sidecar"
+                  "description": "Mimvox made its speech: from the sidecar, or true for a result from before sidecars, known by its name. True with licence null is a Personal result, which Commercial mode does not export. null for any other file without a sidecar"
                 },
                 "voice_id": {
                   "type": "string",

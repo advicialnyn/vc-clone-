@@ -1808,7 +1808,7 @@ pub struct OutputEntry {
     /// The licence it was made under (`MVX-0427193`).
     #[serde(default)]
     pub licence: Option<String>,
-    /// `None` without a sidecar.
+    /// `None` for a file that is not a result of Mimvox.
     #[serde(default)]
     pub ai_generated: Option<bool>,
 }

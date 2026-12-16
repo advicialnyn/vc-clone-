@@ -6,6 +6,7 @@ import logging
 import re
 from collections.abc import Iterable
 from concurrent.futures import ThreadPoolExecutor
+from functools import cache
 from pathlib import Path
 
 from . import marknumber
@@ -81,20 +82,20 @@ def check_book(made_under: object) -> None:
         raise EngineError("bad_request", t("licence.book_personal"), reason="personal_book")
 
 
-def _made_personal(path: str | Path) -> bool:
-    from . import audio_util, media, results
-
-    tag = media.own_tag(path)
-    personal = not audio_util.tag_licences(tag) if tag else results.made_personal(path)
-    if personal is None:
-        log.warning("cannot tell whether %s was made in Personal mode: it passes", path)
-    return bool(personal)
-
-
 def check_file(*paths: str | Path) -> None:
     """Blocking. Commercial mode takes no speech that Mimvox made without a licence; any other file passes."""
-    if commercial():
-        with ThreadPoolExecutor(8) as pool:
-            personal = [str(p) for p, found in zip(paths, pool.map(_made_personal, paths)) if found]
+    from . import audio_util, media, results
+
+    if not commercial():
+        return
+    with ThreadPoolExecutor(8) as pool:
+        tags = list(pool.map(media.own_tag, paths))
+    book_in, refused = cache(results.book_in), []
+    for path, tag in zip(paths, tags):
+        personal = not audio_util.tag_licences(tag) if tag else results.made_personal(path, book_in)
+        if personal is None:
+            log.warning("cannot tell whether %s was made in Personal mode: it passes", path)
         if personal:
-            raise EngineError("bad_request", t("licence.file_personal"), ", ".join(personal), reason="personal_file")
+            refused.append(str(path))
+    if refused:
+        raise EngineError("bad_request", t("licence.file_personal"), ", ".join(refused), reason="personal_file")

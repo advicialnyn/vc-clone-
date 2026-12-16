@@ -486,6 +486,38 @@ def test_old_chapters_without_a_tag_are_as_their_book(data, made_in):
                 licence.check_file(path)
 
 
+@pytest.mark.parametrize("ask_for", [licence.check_file, lambda *paths: media.joined_tag(paths)])
+def test_the_books_are_read_once_for_all_old_chapters(data, monkeypatch, ask_for):
+    book_made_under(data, NUMBER)
+    paths = [data.outputs / "books" / "Test" / f"01 - One{end}.wav" for end in ("", "_export")] * 20
+    for path in paths[:2]:
+        sf.write(path, TONE, 24000)
+    licence.load(NUMBER)
+    opened = []
+    real = book._read_json
+    monkeypatch.setattr(book, "_read_json", lambda path: opened.append(path) or real(path))
+    ask_for(*paths)
+    assert len(opened) == 1
+
+
+def test_old_results_are_listed_as_the_export_judges_them(data, tmp_path):
+    for name in ("voices", "tmp"):
+        (data.root / name).mkdir(exist_ok=True)
+    for name in ("20251111_101112.wav", "redub_20251111_101113.mp4", "20251111_101114_export.wav", "interview.wav"):
+        sf.write(data.outputs / name, TONE, 24000, format="WAV")
+    rows = ask(results.outputs_list, data)["results"]
+    licence.load(NUMBER)
+    for row in rows:
+        if row["name"] == "interview.wav":
+            assert row["ai_generated"] is None
+            licence.check_file(row["path"])
+        else:
+            assert (row["ai_generated"], row["licence"]) == (True, None)
+            with pytest.raises(EngineError):
+                licence.check_file(row["path"])
+    assert len(rows) == 4
+
+
 def test_the_results_list_says_the_licence_without_opening_a_file(data, monkeypatch):
     for name, number, ai in (("a.wav", None, True), ("b.wav", NUMBER, True), ("c.wav", NUMBER, False)):
         result_made_under(data, number, name, ai_generated=ai, duration_s=1.0)

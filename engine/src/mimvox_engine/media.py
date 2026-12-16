@@ -14,8 +14,9 @@ import tempfile
 import threading
 import time
 from collections.abc import Callable, Iterable
+from functools import cache
 from pathlib import Path
-from typing import Any, BinaryIO, Self
+from typing import TYPE_CHECKING, Any, BinaryIO, Self
 
 import numpy as np
 import soundfile as sf
@@ -25,6 +26,9 @@ from . import audio_util as au
 from . import config, licence, pathcheck
 from .i18n import t
 from .registry import EngineError, method
+
+if TYPE_CHECKING:
+    from .results import BookIn
 
 log = logging.getLogger("mimvox.media")
 
@@ -381,11 +385,11 @@ class Stretches:
         """``(n, channels)``, shorter where the track ends. Going back starts at the front again."""
         self._check()
         if self._native:
-            with sf.SoundFile(self._path) as f:
-                f.seek(min(int(start_s * f.samplerate), f.frames))
-                y, rate = f.read(int(length_s * f.samplerate), dtype="float32", always_2d=True), f.samplerate
-            divisor = math.gcd(rate, self._sr)
-            return np.nan_to_num(resample_poly(y, self._sr // divisor, rate // divisor, axis=0).astype(np.float32))
+            try:
+                return self._read_natively(start_s, length_s)
+            except sf.LibsndfileError as exc:
+                log.warning("reading %s on with ffmpeg: %s", _check_file(self._path), exc)
+                self._native = False
         first, last = int(start_s * self._sr), int((start_s + length_s) * self._sr)
         if self._proc is None or first < self._at:
             self._open()
@@ -395,8 +399,16 @@ class Stretches:
         self._kept, self._at = self._kept[max(0, first - self._at) :], max(self._at, first)
         return self._kept[: last - first]
 
+    def _read_natively(self, start_s: float, length_s: float) -> np.ndarray:
+        with sf.SoundFile(self._path) as f:
+            f.seek(min(int(start_s * f.samplerate), f.frames))
+            y, rate = f.read(int(length_s * f.samplerate), dtype="float32", always_2d=True), f.samplerate
+        divisor = math.gcd(rate, self._sr)
+        return np.nan_to_num(resample_poly(y, self._sr // divisor, rate // divisor, axis=0).astype(np.float32))
+
     def _open(self) -> None:
         self._close()
+        _check_file(self._path)
         self._kept, self._at = self._kept[:0], 0
         head = [require_ffmpeg(), "-nostdin", "-v", "error", "-i", self._path, "-vn", "-map", "0:a:0"]
         cmd = [*head, "-ac", str(self._channels), "-ar", str(self._sr), "-f", "f32le", "pipe:1"]
@@ -826,16 +838,16 @@ def own_tag(path: str | Path) -> str | None:
     return next((au.ai_tag(au.tag_licences(c)) for c in _comments(Path(path)) or [] if au.is_ai_tag(c)), None)
 
 
-def ai_comment(path: str | Path) -> str | None:
+def ai_comment(path: str | Path, book_in: BookIn | None = None) -> str | None:
     """Blocking. The file's own tag, else the one its result sidecar or an old result's name implies; None for sound
-    Mimvox did not make."""
+    Mimvox did not make. ``book_in``: :func:`results.book_in`, cached by a caller with many files."""
     from . import results
 
     if tag := own_tag(path):
         return tag
     if results.ai_generated(path):
         return au.ai_tag(results.made_under(path))
-    return au.AI_TAG if results.before_sidecars(path) else None
+    return au.AI_TAG if results.before_sidecars(path, book_in or results.book_in) else None
 
 
 def is_ai_generated(path: str | Path) -> bool:
@@ -844,7 +856,10 @@ def is_ai_generated(path: str | Path) -> bool:
 
 def joined_tag(paths: Iterable[str | Path]) -> str | None:
     """The tag for sound joined from ``paths``: the licences of its generated parts, Personal when one has none."""
-    tags = [tag for p in paths if (tag := ai_comment(p))]
+    from . import results
+
+    book_in = cache(results.book_in)
+    tags = [tag for p in paths if (tag := ai_comment(p, book_in))]
     return au.ai_tag(licence.joined(au.tag_licences(tag) for tag in tags)) if tags else None
 
 
