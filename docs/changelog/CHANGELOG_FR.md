@@ -8,7 +8,7 @@
   lieu du filigrane Perth de Resemble AI, pour que Mimvox puisse reconnaître sa propre parole. Celle de Chatterbox porte
   toujours Perth en plus.
 * **Vérifier un fichier :** **Réglages** > **Vérifier un fichier** cherche cette marque dans le son d'un fichier audio
-  ou vidéo et dit où elle a été entendue. Cela fonctionne sans internet. Les fichiers créés avec la version 0.12.1 ou
+  ou vidéo et dit où elle a été entendue. Cela fonctionne sans internet. Les fichiers créés avec la version 0.12.2 ou
   antérieure n'ont pas de marque lisible.
 
 ## 0.12.3

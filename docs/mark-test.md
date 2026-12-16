@@ -209,8 +209,8 @@ The tag of all 15 saved files named the licence too.
   does not show that generated speech is easier to read than the recordings above.
 - **Not all of the speech was good.** A speech recogniser found stretches of invented words in 6 of the 15 files: 4 of
   the 12 in English and 2 of the 3 in Ukrainian. The mark was read in these files too.
-- **It was made on the processor.** A first run on the graphics chip of the same Mac gave mostly nonsense and was
-  stopped at the second voice. It is not counted.
+- **It was made on the processor.** A first run on the graphics chip of the same Mac gave mostly nonsense, from a
+  fault that has been fixed since, and was stopped at the second voice. It is not counted.
 - **The other voice models were not tested** under a licence: dots.tts, VoxCPM2 and Chatterbox.
 
 ### Without a licence

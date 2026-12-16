@@ -8,7 +8,7 @@
   la marca de agua Perth de Resemble AI, para que Mimvox pueda reconocer su propia voz. La voz de Chatterbox sigue
   llevando además Perth.
 * **Comprobar un archivo:** **Ajustes** > **Comprobar un archivo** busca esa marca en el sonido de un archivo de audio o
-  vídeo y dice dónde se oyó. Funciona sin internet. Los archivos hechos con la versión 0.12.1 o anterior no tienen una
+  vídeo y dice dónde se oyó. Funciona sin internet. Los archivos hechos con la versión 0.12.2 o anterior no tienen una
   marca que se pueda leer.
 
 ## 0.12.3

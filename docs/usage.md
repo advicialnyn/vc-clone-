@@ -1550,7 +1550,7 @@ internet. Choose a file or drop it on the row. A long file can take some minutes
   10 seconds. For a file shorter than a minute the app says that the mark often cannot be read.
 - **Copy the answer** puts it on the clipboard.
 - **Only a tag:** anybody can write or change a tag, so it proves nothing.
-- **No mark found** does not mean that Mimvox was not used. Files made with version 0.12.1 or earlier have no mark that
+- **No mark found** does not mean that Mimvox was not used. Files made with version 0.12.2 or earlier have no mark that
   can be read, and a mark can be lost in a short piece or a file that was changed a lot.
 - **A mark is evidence, not proof.** Somebody can have added it, and several marks laid over each other can give a
   licence number that is none of theirs. The [test of the mark](mark-test.md) has all results.

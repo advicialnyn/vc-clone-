@@ -8,7 +8,7 @@
   des Wasserzeichens Perth von Resemble AI, damit Mimvox seine eigene Sprache erkennen kann. Sprache von Chatterbox
   trägt Perth weiterhin zusätzlich.
 * **Eine Datei prüfen:** **Einstellungen** > **Datei prüfen** sucht im Ton einer Audio- oder Videodatei nach dieser
-  Markierung und sagt, wo sie zu hören war. Das geht ohne Internet. Dateien aus Version 0.12.1 oder älter haben keine
+  Markierung und sagt, wo sie zu hören war. Das geht ohne Internet. Dateien aus Version 0.12.2 oder älter haben keine
   lesbare Markierung.
 
 ## 0.12.3

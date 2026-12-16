@@ -8,7 +8,7 @@
   kecil sebagai pengganti watermark Perth dari Resemble AI, supaya Mimvox dapat mengenali ucapannya sendiri. Ucapan dari
   Chatterbox tetap membawa Perth juga.
 * **Periksa file:** **Pengaturan** > **Periksa file** mencari tanda itu di dalam suara file audio atau video dan memberi
-  tahu di mana tanda itu terdengar. Ini bekerja tanpa internet. File yang dibuat dengan versi 0.12.1 atau sebelumnya
+  tahu di mana tanda itu terdengar. Ini bekerja tanpa internet. File yang dibuat dengan versi 0.12.2 atau sebelumnya
   tidak punya tanda yang dapat dibaca.
 
 ## 0.12.3

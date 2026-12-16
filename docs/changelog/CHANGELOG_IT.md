@@ -8,7 +8,7 @@
   della filigrana Perth di Resemble AI, così Mimvox può riconoscere il proprio parlato. Quello di Chatterbox porta
   ancora anche Perth.
 * **Controlla un file:** **Impostazioni** > **Controlla un file** cerca quel segno nel suono di un file audio o video e
-  dice dove è stato sentito. Funziona senza internet. I file creati con la versione 0.12.1 o precedenti non hanno un
+  dice dove è stato sentito. Funziona senza internet. I file creati con la versione 0.12.2 o precedenti non hanno un
   segno leggibile.
 
 ## 0.12.3

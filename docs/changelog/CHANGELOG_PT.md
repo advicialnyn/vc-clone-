@@ -8,7 +8,7 @@
   d'água Perth da Resemble AI, para que o Mimvox possa reconhecer a própria fala. A fala do Chatterbox continua levando
   também a Perth.
 * **Verificar um arquivo:** **Configurações** > **Verificar um arquivo** procura essa marca no som de um arquivo de
-  áudio ou vídeo e diz onde ela foi ouvida. Funciona sem internet. Arquivos feitos com a versão 0.12.1 ou anterior não
+  áudio ou vídeo e diz onde ela foi ouvida. Funciona sem internet. Arquivos feitos com a versão 0.12.2 ou anterior não
   têm uma marca que possa ser lida.
 
 ## 0.12.3

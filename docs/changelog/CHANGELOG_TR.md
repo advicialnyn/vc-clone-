@@ -8,7 +8,7 @@
   değişiklikleri taşır; böylece Mimvox kendi konuşmasını tanıyabilir. Chatterbox'ın konuşması Perth'i de taşımaya devam
   eder.
 * **Dosya denetleme:** **Ayarlar** > **Dosya denetle**, bir ses ya da video dosyasının sesinde bu işareti arar ve nerede
-  duyulduğunu söyler. İnternetsiz çalışır. 0.12.1 veya daha eski sürümlerle yapılan dosyalarda okunabilen bir işaret
+  duyulduğunu söyler. İnternetsiz çalışır. 0.12.2 veya daha eski sürümlerle yapılan dosyalarda okunabilen bir işaret
   yoktur.
 
 ## 0.12.3
