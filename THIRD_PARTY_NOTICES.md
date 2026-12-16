@@ -10,8 +10,8 @@ the upstream Hugging Face and crates.io pages, checked 2026-11-11). Where someth
 
 **Summary of what limits you:** the OmniVoice model weights (CC BY-NC 4.0, because of their training data) are the
 reason this project is for **personal, non-commercial use only**; its audio tokenizer adds the Boson Higgs Audio 2
-Community License (attribution below). The Mel-Band RoFormer weights are MIT but were trained partly on non-commercial
-data (below). The rest is permissive (MIT, Apache-2.0, BSD).
+Community License (attribution below). The Mel-Band RoFormer and RMVPE weights are MIT but were trained partly on
+non-commercial data (below). The rest is permissive (MIT, Apache-2.0, BSD).
 
 ## Speech models and engine
 
