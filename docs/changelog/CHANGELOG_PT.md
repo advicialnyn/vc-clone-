@@ -21,6 +21,9 @@
   `[shout]` grita.
 * **As mensagens sobre uma parte que falta dizem o que fazer no aplicativo:** para a tradução, a remoção de música e o
   sotaque nativo, elas citavam a instalação ou os scripts dela. Agora apontam para **Configurações** > **Módulos**.
+* **O sotaque nativo ocupa metade do espaço:** o módulo agora tem 1,1 GB em vez de 2 GB. Ele usa o conversor de voz do
+  Chatterbox no lugar do Seed-VC e compartilha o arquivo com o módulo **Chatterbox**. Depois da atualização, o
+  aplicativo pede para rodar a instalação uma vez; ela então apaga o conversor antigo.
 
 ## 0.12.1
 

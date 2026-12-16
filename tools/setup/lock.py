@@ -73,7 +73,7 @@ def environments(s: types.ModuleType, runtime: Path) -> dict[str, tuple[Path, st
         "engine": (
             runtime / s.ENGINE_DIR / ".venv",
             s.ENGINE_PYTHON,
-            [*torch, *s.ENGINE_PACKAGES, *s.SEEDVC_PACKAGES],
+            [*torch, *s.ENGINE_PACKAGES],
             None,
         ),
         "holos": (runtime / s.HOLOS_DIR / ".venv", s.HOLOS_PYTHON, [*torch, *s.HOLOS_PACKAGES], None),

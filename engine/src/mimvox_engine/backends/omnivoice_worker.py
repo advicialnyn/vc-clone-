@@ -16,7 +16,7 @@ Ops (wire format: ``worker_kit.py``):
   inspect  {"ref","detect"?:true}                     -> {"language","text","elapsed_s"}  (Whisper only, no TTS model)
   release  {}                                         -> {}
   status   {}                                         -> {"loaded","rss_gb","vram_gb"}
-  zs_load, zs_convert, zs_warm, zs_release, zs_status: Seed-VC (``zsvc_worker.py``)
+  zs_load, zs_convert, zs_warm, zs_release, zs_status: the voice converter (``zsvc_worker.py``)
 Events: {"event":"ready"}, {"event":"unloaded","reason":"idle"}, {"event":"exit","reason":"idle"}. On the CPU an op
 also sends {"id","progress":{"alive":true}} at most every 2 s while a model runs (the engine's no-progress watchdog).
 """
@@ -561,7 +561,7 @@ def op_status(_req=None):
     return {"loaded": _state["model"] is not None, "rss_gb": _rss_gb(), "vram_gb": _vram_gb()}
 
 
-# Seed-VC is hosted in this process (``zsvc_worker.py`` says why) and loads on its first ``zs_*`` op.
+# The voice converter is hosted in this process (``zsvc_worker.py`` says why) and loads on its first ``zs_*`` op.
 
 _zs = {}
 
@@ -576,7 +576,7 @@ def _zs_op(name):
             mod.__hosted__ = {
                 "kit": kit,
                 "worker": kit_worker,
-                "argv": ["--seed-vc", req["seed_vc"], "--models", req["models"], "--device", args.device],
+                "argv": ["--model-dir", req["model_dir"], "--device", args.device],
             }
             spec.loader.exec_module(mod)
             _zs["mod"] = mod

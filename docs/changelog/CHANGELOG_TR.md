@@ -21,6 +21,9 @@
   `[shout]` ise bağırıyor.
 * **Eksik bir parçayla ilgili mesajlar, uygulamada ne yapılacağını söylüyor:** çeviri, müzik kaldırma ve anadil aksanı
   için kurulumu ya da betiklerini gösteriyorlardı. Artık **Ayarlar** > **Modüller** bölümünü gösteriyorlar.
+* **Anadil aksanı artık yarı yarıya daha az yer kaplıyor:** modül 2 GB yerine 1,1 GB. Seed-VC yerine Chatterbox'ın ses
+  dönüştürücüsünü kullanıyor ve dosyasını **Chatterbox** modülüyle paylaşıyor. Güncellemeden sonra uygulama kurulumu bir
+  kez çalıştırmanızı ister; kurulum ardından eski dönüştürücüyü siler.
 
 ## 0.12.1
 

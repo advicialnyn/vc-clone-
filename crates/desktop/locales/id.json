@@ -1161,7 +1161,7 @@
   "components.better_translation.what": "Lebih sedikit salah terjemah di Sunting (Hy-MT3 7B). Hanya dipasang jika ada GPU NVIDIA, AMD, atau Intel.",
   "components.better_translation.in_sentence": "terjemahan lebih baik",
   "components.native_accent.name": "Aksen asli",
-  "components.native_accent.what": "Bahasa Inggris dengan aksen asli dan Konversi suara untuk suara yang tidak dilatih (Seed-VC, GPL-3.0).",
+  "components.native_accent.what": "Bahasa Inggris dengan aksen asli dan Konversi suara untuk suara yang tidak dilatih.",
   "components.native_accent.in_sentence": "aksen asli",
   "components.music_removal.name": "Penghapus musik",
   "components.music_removal.what": "Hanya menyisakan suara: Sunting mempertahankan latar video, referensi jadi bersih.",

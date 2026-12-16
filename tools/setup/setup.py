@@ -201,37 +201,22 @@ APPLIO_MODELS = (  # what its "prerequisites" command fetches: the folder in the
     ("Resources/predictors", "rvc/models/predictors", ("rmvpe.pt", "fcpe.pt", "swift.onnx")),
     ("Resources/embedders/contentvec", "rvc/models/embedders/contentvec", ("pytorch_model.bin", "config.json")),
 )
-OLD_MODEL_DIRS = ("nllb-200-distilled-600M", "nllb-200-distilled-1.3B", "demucs")  # of 0.11 and older
-# Seed-VC (GPL-3.0) for the native accent of untrained voices: a separately downloaded runtime component, never part
-# of this repository.
-SEEDVC_URL = "https://github.com/Plachtaa/seed-vc.git"
-SEEDVC_COMMIT = "51383efd921027683c89e5348211d93ff12ac2a8"
-SEEDVC_DIR = "seed-vc"  # <runtime>/seed-vc (code) and <runtime>/models/seed-vc (weights)
-SEEDVC_PACKAGES = ("munch==4.0.0", "einops==0.8.0")
-SEEDVC_MODELS = (  # (subfolder, Hugging Face repo, revision, files)
-    (
-        "dit",
-        "Plachta/Seed-VC",
-        "257283f9f41585055e8f858fba4fd044e5caed6e",
-        (
-            "DiT_seed_v2_uvit_whisper_small_wavenet_bigvgan_pruned.pth",
-            "config_dit_mel_seed_uvit_whisper_small_wavenet.yml",
-        ),
-    ),
-    (
-        "bigvgan",
-        "nvidia/bigvgan_v2_22khz_80band_256x",
-        "633ff708ed5b74903e86ff1298cf4a98e921c513",
-        ("config.json", "bigvgan_generator.pt"),
-    ),
-    (
-        "whisper-small",
-        "openai/whisper-small",
-        "973afd24965f72e36ca33b3055d56a652f456b4d",
-        ("config.json", "preprocessor_config.json", "model.safetensors"),
-    ),
+OLD_MODEL_DIRS = ("nllb-200-distilled-600M", "nllb-200-distilled-1.3B", "demucs", "seed-vc")  # of 0.12 and older
+OLD_CONVERTER_DIR = "seed-vc"  # <runtime>/seed-vc: the source of the voice converter of 0.12 and older
+# The voice converter of Chatterbox (MIT) for voices that are not trained. It runs in the engine's environment; without
+# their dependencies, because chatterbox-tts pins the packages of its whole speech model.
+CONVERTER_NO_DEPS = (
+    "chatterbox-tts==0.1.7",
+    "s3tokenizer==0.3.0",
+    "conformer==0.3.2",
+    "diffusers==0.29.0",
+    "omegaconf==2.4.0",
+    "onnx==1.23.2",
+    "ml-dtypes==0.7.0",
+    "einops==0.8.0",
 )
-SEEDVC_STAMP = ".mimvox-setup-ok"  # in the weights folder: the engine uses the converter only once it is there
+CONVERTER_FILE = "s3gen.pt"  # in Chatterbox's model folder: both modules use it
+CONVERTER_STAMP = ".mimvox-converter-ok"  # beside it: the engine uses the converter only once it is there
 # HolosTTS (MIT): Ukrainian with exact word stress, in its own venv because its ukrainian-word-stress fork has the
 # package name of the lang-uk one the engine venv uses for OmniVoice's stress hints.
 HOLOS_DIR = "holos"  # <runtime>/holos/.venv and <runtime>/models/holos
@@ -546,7 +531,7 @@ COMPONENTS = (
     "training",  # Applio/RVC: Train, voice match for trained voices, Redub's Convert voice
     "translation",  # Hy-MT3 1.8B and llama.cpp: Edit's Translate & dub
     "better_translation",  # Hy-MT3 7B
-    "native_accent",  # Seed-VC: the native accent of voices that are not trained
+    "native_accent",  # Chatterbox's voice converter: the native accent of voices that are not trained
     "music_removal",  # Mel-Band RoFormer: background music out of media files
     "omniasr",  # Omnilingual ASR: speech recognition where Whisper gets the language wrong
     "better_noise_removal",  # Inworld Voice Isolator: cleaner takes than DPDFNet2, slow without a GPU
@@ -1429,12 +1414,8 @@ class Setup:
         return self.runtime / "models" / OMNIVOICE_DIR
 
     @property
-    def seed_vc(self) -> Path:
-        return self.runtime / SEEDVC_DIR
-
-    @property
-    def seed_vc_models(self) -> Path:
-        return self.runtime / "models" / SEEDVC_DIR
+    def converter_models(self) -> Path:
+        return self.clone_models_dir("chatterbox")
 
     @property
     def holos_venv(self) -> Path:
@@ -1479,8 +1460,11 @@ class Setup:
             ),
             "llama": lambda: url_bytes(LLAMA_URL.format(release=LLAMA_RELEASE, name=self.llama_build()[0])),
             "cast_model": lambda: CAST_SIZE,
-            "zero_shot_vc": lambda: total(
-                hf_bytes(repo, self.seed_vc_models / sub, files, rev) for sub, repo, rev, files in SEEDVC_MODELS
+            "zero_shot_vc": lambda: hf_bytes(
+                CLONE_MODELS["chatterbox"]["repo"],
+                self.converter_models,
+                (CONVERTER_FILE,),
+                CLONE_MODELS["chatterbox"]["revision"],
             ),
             "holos_models": self._holos_models_bytes,
             "applio_models": self._applio_models_bytes,
@@ -1917,6 +1901,8 @@ class Setup:
         existing = has_runtime(self.data_dir)
         free = self.free_gb()
         self.sizes = self.missing_gb(c for c in COMPONENTS if c in self.components)
+        if self.sizes.get("zero_shot_vc") and self.sizes.get("chatterbox_models"):  # they share one file
+            self.sizes["chatterbox_models"] -= self.sizes["zero_shot_vc"]
         say("=" * 78)
         say(f"Install location : {self.data_dir}")
         say(f"Free space there : {free:.0f} GB")
@@ -1926,7 +1912,7 @@ class Setup:
             "training": "voice training (Applio/RVC)",
             "translation": "translation for Redub",
             "better_translation": "better translation",
-            "native_accent": "native accent (Seed-VC, GPL-3.0)",
+            "native_accent": "native accent",
             "music_removal": "music removal",
             "omniasr": "speech recognition for the languages Whisper gets wrong (Omnilingual ASR)",
             "better_noise_removal": "better noise removal (Inworld Voice Isolator)",
@@ -2786,14 +2772,26 @@ class Setup:
             "omnivoice": [self.omnivoice_model],
             "translation": [*llama, self.translation_file("translation")],
             "better_translation": [*llama, self.translation_file("better_translation")],
-            "native_accent": [self.seed_vc, self.seed_vc_models],
+            "native_accent": self._converter_paths(),
             "music_removal": [self.models_dir / ROFORMER_DIR],
             "omniasr": [self.models_dir / OMNIASR_DIR],
             "better_noise_removal": [self.models_dir / ISOLATOR_DIR],
             "ukrainian": [self.holos_venv.parent, self.holos_models],
             "cast": [*llama, self.models_dir / CAST_DIR],
-            **{name: [self.clone_venv(name).parent, self.clone_models_dir(name)] for name in CLONE_MODELS},
+            **{name: [self.clone_venv(name).parent, *self._clone_model_paths(name)] for name in CLONE_MODELS},
         }[component]
+
+    def _converter_paths(self) -> list[Path]:
+        old = [self.runtime / OLD_CONVERTER_DIR, self.models_dir / OLD_CONVERTER_DIR]
+        if "chatterbox" in self.components:
+            return [self.converter_models / CONVERTER_STAMP, *old]
+        return [self.converter_models, *old]
+
+    def _clone_model_paths(self, name: str) -> list[Path]:
+        folder = self.clone_models_dir(name)
+        if name != "chatterbox" or "native_accent" not in self.components or not folder.is_dir():
+            return [folder]
+        return [path for path in folder.iterdir() if path.name not in (CONVERTER_FILE, CONVERTER_STAMP)]
 
     def whisper_model(self) -> None:
         py = self.engine_python()
@@ -2857,6 +2855,7 @@ class Setup:
             if old.is_dir():
                 say(f"Deleting {old}: another model replaced it.")
                 _pathcheck().remove_tree(old, ignore_errors=True)
+        _pathcheck().remove_tree(self.runtime / OLD_CONVERTER_DIR, ignore_errors=True)
 
     @property
     def llama_dir(self) -> Path:
@@ -2958,76 +2957,44 @@ class Setup:
                 fetch_checked(OMNIASR_URL.format(name), target, sha, "the speech recognition model")
 
     def has_zero_shot_vc(self) -> bool:
-        """Checkout, weights and the stamp, as the engine's ``zsvc.installed`` checks."""
-        files = [f"{sub}/{name}" for sub, _repo, _rev, names in SEEDVC_MODELS for name in names]
-        return (
-            (self.seed_vc / "modules" / "commons.py").is_file()
-            and self._has(self.seed_vc, ("campplus_cn_common.bin",))
-            and self._has(self.seed_vc_models, (*files, SEEDVC_STAMP))
-        )
+        return self._has(self.converter_models, (CONVERTER_FILE, CONVERTER_STAMP))
 
     def zero_shot_vc_runtime(self) -> None:
         py = self.engine_python()
         if not py.exists():
-            raise SetupError("The engine environment is missing, so the zero-shot voice converter cannot be installed.")
-        stamp = self.seed_vc_models / SEEDVC_STAMP
-        revisions = " ".join(rev for _s, _r, rev, _f in SEEDVC_MODELS)
-        stamp_value = f"{SEEDVC_COMMIT} {' '.join(SEEDVC_PACKAGES)} {revisions}"
+            raise SetupError("The engine environment is missing, so the voice converter cannot be installed.")
+        spec = CLONE_MODELS["chatterbox"]
+        target = self.converter_models
+        stamp = target / CONVERTER_STAMP
+        stamp_value = f"{spec['repo']}@{spec['revision']} {' '.join(CONVERTER_NO_DEPS)}"
         if self.has_zero_shot_vc() and stamp.read_text(encoding="utf-8").strip() == stamp_value:
-            say("Zero-shot voice converter (Seed-VC): present.")
+            say("Voice converter: present.")
             return
-        self.ensure_repo("Seed-VC", SEEDVC_URL, SEEDVC_COMMIT, self.seed_vc)
-        if self.quiet([py, "-I", "-c", "import munch, einops"], cwd=self.runtime) != 0:
-            say("Zero-shot voice converter: adding munch and einops to the engine environment...")
-            self._seedvc_install(py, [])
+        say("Voice converter: adding its packages to the engine environment...")
+        self._converter_install(py, [])
         if self.skip_models:
             return
+        target.mkdir(parents=True, exist_ok=True)
+        say(f"Voice converter: downloading {CONVERTER_FILE} from {spec['repo']} (resumable)...")
         expect_download(self.step_bytes("zero_shot_vc"))
-        for sub, repo, rev, files in SEEDVC_MODELS:
-            target = self.seed_vc_models / sub
-            if self._has(target, files):
-                continue
-            say(f"Zero-shot voice converter: downloading {repo} ({', '.join(files)}, resumable)...")
-            target.mkdir(parents=True, exist_ok=True)
-            code = self.run(
-                [
-                    py,
-                    "-I",
-                    "-m",
-                    "huggingface_hub.cli.hf",
-                    "download",
-                    repo,
-                    *files,
-                    "--revision",
-                    rev,
-                    "--local-dir",
-                    target,
-                ],
-                cwd=self.runtime,
-                extra_env={"HF_HUB_DISABLE_XET": "1"},
-                retry=f"Downloading {repo}",
+        script = (
+            "import sys; from huggingface_hub import hf_hub_download\n"
+            "hf_hub_download(sys.argv[1], sys.argv[4], revision=sys.argv[2], local_dir=sys.argv[3])"
+        )
+        self.must(
+            [py, "-I", "-c", script, spec["repo"], spec["revision"], target, CONVERTER_FILE],
+            "Downloading the voice converter",
+            cwd=self.runtime,
+            extra_env={"HF_HUB_DISABLE_XET": "1"},
+            retry=True,
+        )
+        if not self._has(target, (CONVERTER_FILE,)):
+            raise SetupError(
+                f"The {spec['repo']} download finished but {CONVERTER_FILE} is missing; run this again.",
+                kind="incomplete",
             )
-            if code != 0:
-                script = (
-                    "import sys; from huggingface_hub import hf_hub_download\n"
-                    "for f in sys.argv[4:]:\n"
-                    "    hf_hub_download(sys.argv[1], f, revision=sys.argv[2], local_dir=sys.argv[3])"
-                )
-                self.must(
-                    [py, "-I", "-c", script, repo, rev, target, *files],
-                    f"Downloading {repo} for the zero-shot voice converter",
-                    cwd=self.runtime,
-                    extra_env={"HF_HUB_DISABLE_XET": "1"},
-                    retry=True,
-                )
-            if not self._has(target, files):
-                raise SetupError(
-                    f"The {repo} download finished but files are missing; run this again.", kind="incomplete"
-                )
         stamp.write_text(stamp_value, encoding="utf-8")
-        if not self.has_zero_shot_vc():
-            raise SetupError("The zero-shot voice converter is incomplete; run this again.")
-        say("Zero-shot voice converter (Seed-VC): ready.")
+        say("Voice converter: ready.")
 
     def _engine_install(self, py: Path, extra: Sequence[str]) -> bool:
         """False when only the Ukrainian stress dictionary is missing."""
@@ -3048,10 +3015,10 @@ class Setup:
             return False
         return True
 
-    def _seedvc_install(self, py: Path, extra: Sequence[str]) -> None:
+    def _converter_install(self, py: Path, extra: Sequence[str]) -> None:
         self.must(
-            self.uv("pip", "install", "--python", py, *SEEDVC_PACKAGES, *lock_args("engine"), *extra),
-            "Installing the zero-shot voice converter's packages",
+            self.uv("pip", "install", "--python", py, "--no-deps", *CONVERTER_NO_DEPS, *lock_args("engine"), *extra),
+            "Installing the voice converter's packages",
             cwd=self.runtime,
         )
 
@@ -3063,8 +3030,8 @@ class Setup:
 
         def install(py: Path, extra: Sequence[str]) -> bool:
             done = self._engine_install(py, extra)
-            if self.zero_shot_vc and py != self.engine_python():  # a rebuild: keep Seed-VC's packages too
-                self._seedvc_install(py, extra)
+            if self.zero_shot_vc and py != self.engine_python():  # a rebuild: keep the converter's packages too
+                self._converter_install(py, extra)
             return done
 
         self._venv_step("Engine environment", self.engine_venv, ENGINE_PYTHON, stamp_value, install, self.runtime)
@@ -3342,8 +3309,7 @@ class Setup:
             + "\n[paths]\n"
             + (f"applio = {toml_str(self.applio)}\n" if training else "")
             + (f"omnivoice_model = {toml_str(self.omnivoice_model)}\n" if "omnivoice" in self.components else "")
-            + f"seed_vc = {toml_str(self.seed_vc)}\n"
-            f"seed_vc_models = {toml_str(self.seed_vc_models)}\n"
+            + (f"converter_model = {toml_str(self.converter_models)}\n" if self.zero_shot_vc else "")
             + (f"holos_model = {toml_str(self.holos_models)}\n" if ukrainian else "")
             + "".join(f"{n}_model = {toml_str(self.clone_models_dir(n))}\n" for n in clones)
             + "\n[device]\n"
@@ -3534,12 +3500,9 @@ class Setup:
                 )
         if has("native_accent"):
             if self.has_zero_shot_vc():
-                say("Zero-shot voice converter (Seed-VC): present.")
+                say("Voice converter: present.")
             else:
-                say(
-                    "Zero-shot voice converter (Seed-VC): not installed (untrained voices have no native accent until "
-                    "setup installs it)."
-                )
+                say("Voice converter: not installed (untrained voices have no native accent until setup installs it).")
         return problems
 
     def _torch_info(self, py: Path) -> dict | None:
@@ -3764,8 +3727,7 @@ def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
     parser.add_argument(
         "--no-zero-shot-vc",
         action="store_true",
-        help="leave out Seed-VC (GPL-3.0), the zero-shot voice converter that gives voices "
-        "that are not trained a native accent",
+        help="leave out the voice converter that gives voices that are not trained a native accent",
     )
     parser.add_argument(
         "--remove-indextts",

@@ -1199,7 +1199,7 @@
   "components.better_translation.what": "Düzenleme'de daha az çeviri hatası (Hy-MT3 7B). Yalnızca NVIDIA, AMD veya Intel GPU ile yüklenir.",
   "components.better_translation.in_sentence": "daha iyi çeviri",
   "components.native_accent.name": "Anadil aksanı",
-  "components.native_accent.what": "Eğitilmemiş sesler için anadil aksanıyla İngilizce ve Sesi dönüştür (Seed-VC, GPL-3.0).",
+  "components.native_accent.what": "Eğitilmemiş sesler için anadil aksanıyla İngilizce ve Sesi dönüştür.",
   "components.native_accent.in_sentence": "anadil aksanı",
   "components.music_removal.name": "Müzik kaldırma",
   "components.music_removal.what": "Yalnızca sesi bırakır: Düzenleme videonun arka planını korur, referanslar temiz çıkar.",

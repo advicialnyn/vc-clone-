@@ -22,6 +22,9 @@
 * **Pesan tentang bagian yang belum terpasang kini memberi tahu apa yang harus dilakukan di aplikasi:** untuk
   terjemahan, penghapus musik, dan aksen asli, pesan itu menyebut penyiapan atau skripnya. Kini pesan itu mengarah ke
   **Pengaturan** > **Modul**.
+* **Aksen asli memakan separuh ruang:** modul ini sekarang 1,1 GB, bukan 2 GB. Modul ini memakai pengonversi suara
+  Chatterbox, bukan Seed-VC, dan berbagi berkasnya dengan modul **Chatterbox**. Setelah pembaruan, aplikasi meminta
+  penyiapan dijalankan sekali; penyiapan lalu menghapus pengonversi lama.
 
 ## 0.12.1
 

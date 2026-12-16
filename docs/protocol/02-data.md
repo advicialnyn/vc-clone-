@@ -15,8 +15,7 @@ dots   = "/abs/path/runtime/dots/.venv/bin/python"     # runs the dots.tts worke
 [paths]
 applio          = "/abs/path/runtime/applio"           # Applio repo with prerequisites downloaded
 omnivoice_model = "/abs/path/runtime/models/omnivoice" # k2-fsa/OmniVoice snapshot (3.3 GB)
-seed_vc         = "/abs/path/runtime/seed-vc"          # Seed-VC source checkout (zero-shot native accent)
-seed_vc_models  = "/abs/path/runtime/models/seed-vc"   # its weights (dit/, bigvgan/, whisper-small/, 1.8 GB)
+converter_model = "/abs/path/runtime/models/chatterbox" # s3gen.pt, the voice converter (only with "native_accent", 1.1 GB)
 holos_model     = "/abs/path/runtime/models/holos"     # HolosTTS weights + stanza/ (only with "ukrainian", 0.9 GB)
 voxcpm_model    = "/abs/path/runtime/models/voxcpm"    # openbmb/VoxCPM2 snapshot (only with "voxcpm", 4.7 GB)
 chatterbox_model = "/abs/path/runtime/models/chatterbox" # ResembleAI/chatterbox files (only with "chatterbox", 3.0 GB)
@@ -49,9 +48,10 @@ of PyTorch could not use the card (setup then sets up the `cpu` backend; its nex
 
 `[python] omnivoice` (optional) runs the OmniVoice worker with another interpreter; by default it is the engine's. When
 `omnivoice_model` is absent the engine looks in `<runtime>/models/omnivoice` (next to the Applio folder) and reports
-`tts: missing` when nothing is there. Without `seed_vc` / `seed_vc_models` the engine looks in `<runtime>/seed-vc` and
-`<runtime>/models/seed-vc`; the converter counts as installed only with every file and setup's `.mimvox-setup-ok`
-stamp in the weights folder (`hello` -> `zero_shot_vc`). HolosTTS (the `ukrainian` component) needs `[python] holos`
+`tts: missing` when nothing is there. Without `converter_model` the engine looks in `<runtime>/models/chatterbox`; the
+converter counts as installed only with `s3gen.pt` and setup's `.mimvox-converter-ok` stamp there (`hello` ->
+`zero_shot_vc`). The Chatterbox speech model uses the same `s3gen.pt`: setup downloads it once and deletes it with the
+last of the two. HolosTTS (the `ukrainian` component) needs `[python] holos`
 (without `holos_model` the engine looks in `<runtime>/models/holos`) and counts as installed only with its three weight
 files and setup's `.mimvox-setup-ok` stamp there. Runtimes of earlier versions had `engine` in `runtime/index-tts/.venv` and an
 `indextts` path; setup rewrites the file (the old `runtime/index-tts` is not used any more).
@@ -115,7 +115,7 @@ existing runtime in the chosen directory reuses it and only fills in what is mis
 `setup.cmd` / `./setup.sh` take `--data-dir DIR`, `--yes`, `--force` and others (`--help`). Before anything is
 downloaded setup prints the install location, the free space there and the size of the chosen parts (`COMPONENTS` in
 setup.py: 13 GB for the engine and Chatterbox, 64 GB for everything, plus ~0.1 GB per voice), or "Existing runtime found, nothing big to download". It
-refuses when the drive has less than that plus 4 GB free unless `--force`. `--no-zero-shot-vc` leaves out Seed-VC (see
+refuses when the drive has less than that plus 4 GB free unless `--force`. `--no-zero-shot-vc` leaves out the voice converter (see
 [Native accent](05-speech.md#native-accent-accent)). An existing `runtime/index-tts` (IndexTTS-2.5 of earlier
 versions, ~19 GB) is deleted only with `--remove-indextts` or a "y" at the prompt in an interactive terminal; with `--yes`
 setup only prints a hint. Without `--yes` it asks (interactive; the app opens a terminal running plain

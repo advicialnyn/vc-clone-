@@ -15,7 +15,7 @@
   uses the same value. The tempo copied from `reference.wav` is the baseline, so `speed` is relative to that clip (see
   `voices.reference_candidates`).
 - `quality`: `fast` is about twice as fast per segment and slightly less clean. With the zero-shot converter of the
-  native accent it also sets its diffusion steps (12 / 8). The first segment always uses 16 steps for a quicker first sound.
+  native accent it also sets its diffusion steps (10 / 6). The first segment always uses 16 steps for a quicker first sound.
 - `language` selects OmniVoice's language and the text normalization (numbers, units, abbreviations spelled out in that
   language).
   **App side:** the Speak "Style" panel has a language chip (searchable picker, "Common" then "All languages");
@@ -82,7 +82,7 @@ beside OmniVoice, which is optional as well. Each runs in a worker process with 
 - **Reference.** The worker clones from the clip (`reference_<lang>.wav` when it exists). VoxCPM2 clones best from the
   clip together with what it says: it uses the stretch of the clip Whisper transcribed (its `.omnivoice.json`), and
   asks the OmniVoice worker to transcribe the clip first when there is no transcript yet (Whisper only: the worker
-  runs without the OmniVoice weights, and hosts Seed-VC either way). dots.tts needs the transcript too; Chatterbox and
+  runs without the OmniVoice weights, and hosts the voice converter either way). dots.tts needs the transcript too; Chatterbox and
   ZONOS3-Mini take the sound alone. With `accent: "native-us"` it speaks
   from the native clip and its transcript, and the converter gives it the user's timbre as for OmniVoice.
 - **Controls.** None of them has a speed control: the engine stretches the result to `speed` with ffmpeg (pitch kept).
@@ -178,7 +178,7 @@ OmniVoice carries the accent of the reference clip into the target language, and
 pronunciation it is given. `accent: "native-us"` makes English come out with a native American accent in the user's
 timbre: OmniVoice speaks from a shipped native reference instead of the voice's clip, then a voice converter gives the
 result the user's timbre (`accent.py`): the voice's RVC model when it is trained, else the zero-shot converter
-(Seed-VC, `zsvc.py`), which takes the timbre from the voice's `reference.wav` with no training.
+(Chatterbox's, `zsvc.py`), which takes the timbre from the voice's `reference.wav` with no training.
 
 - **When it applies** (ignored by `convert`): the speech is English (`language` of `tts.generate`, `target_language` of `redub.dub`, the
   spoken language of a respeak). The converter is the zero-shot converter whenever setup installed it (`hello` ->
@@ -199,21 +199,18 @@ result the user's timbre (`accent.py`): the voice's RVC model when it is trained
   (`MIMVOX_RVC_NATIVE_INDEX` overrides 0.2): the retrieval index holds the user's own phoneme features, and a high rate
   pulls the native vowels back towards the user's accent; the timbre comes mostly from the model itself. RVC worker
   `convert` takes `"pitch"` (int semitones, default 0).
-- **Zero-shot converter** (untrained voice): Seed-VC v1 (DiT with a Whisper-small content encoder, CAM++ speaker style,
-  BigVGAN 22.05 kHz), CFG 0.7, the voice's `reference.wav` as the target (its first 20 s). Diffusion steps follow the
-  job's `quality`: **12** for `best`, **8** for `fast` (`zsvc.STEPS`; 25 before: 12 gave the same held-out speaker
-  similarity and Whisper WER at half the conversion time, see docs/performance.md, "Zero-shot native accent"). It
-  generates the reference's pitch itself, so no transpose (`pitch` 0); `voice_match` does not apply. Each segment is
-  converted as it is produced, like RVC (streaming unchanged). Worker `zsvc_worker.py`, run with the engine
-  interpreter (`python -I zsvc_worker.py --seed-vc <dir> --models <dir> --device cuda|xpu|cpu|mps`; wire format
-  `worker_kit.py`): ops `load {}` -> `{"load_s","device","vram_gb"}`, `convert {"in","out","ref","steps"?:12,
-  "cfg"?:0.7}` -> `{"elapsed","duration_s","sr"}` (`out` a 22.05 kHz mono WAV of the input's length; the
-  reference prompt is cached per clip state, 2 clips), `warm {"ref"}` -> `{"elapsed_s"}` (also runs one short
-  throw-away conversion the first time after a load, so the first real segment does not pay for the first DiT and
-  vocoder run), `release {}` -> `{}`,
-  `status {}` -> `{"loaded","vram_gb"}`; event `{"event":"unloaded","reason":"idle"}` after 10 idle minutes
-  (`MIMVOX_ZSVC_UNLOAD_S`). About 1.6 GB of VRAM; on an RTX 4070 a 4.5 s segment converts in about 0.5 s at 12 steps
-  alone, about 1.25 s while OmniVoice synthesizes the next one (performance.md).
+- **Zero-shot converter** (untrained voice): the voice converter of Chatterbox (S3Gen: S3 speech tokens of the recording,
+  a flow-matching decoder and a 24 kHz vocoder) with the voice's `reference.wav` as the target (its first 10 s).
+  Diffusion steps follow the job's `quality`: **10** for `best`, **6** for `fast` (`zsvc.STEPS`, see
+  docs/performance.md, "Zero-shot native accent"). It generates the pitch itself, so no transpose (`pitch` 0) and no
+  melody of a song; `voice_match` does not apply. Each segment is converted as it is produced, like RVC (streaming
+  unchanged). A recording over 20 s is converted in windows cut at its pauses. Worker `zsvc_worker.py`, hosted by the
+  OmniVoice worker, or on its own with the engine interpreter (`python -I zsvc_worker.py --model-dir <dir> --device
+  cuda|xpu|cpu|mps`; wire format `worker_kit.py`): ops `load {}` -> `{"load_s","device","vram_gb"}`,
+  `convert {"in","out","ref","steps"?:10}` -> `{"elapsed","duration_s","sr"}` (`out` a 24 kHz mono WAV of the input's
+  length; the target voice is cached per clip state, 2 clips), `warm {"ref"}` -> `{"elapsed_s"}` (also runs one short
+  throw-away conversion the first time after a load), `release {}` -> `{}`, `status {}` -> `{"loaded","vram_gb"}`; event
+  `{"event":"unloaded","reason":"idle"}` after `MIMVOX_ZSVC_UNLOAD_S` idle seconds. About 1.1 GB of VRAM.
   **GPU hand-over**: on a GPU with less than 10 GB (`hello` `device.vram_gb`) OmniVoice and the converter take turns
   (one shared lock around each synthesis and each conversion) instead of overlapping; a training stops the worker with
   the others (`release_gpu`), and `speech.yield_gpu` still runs before the job.

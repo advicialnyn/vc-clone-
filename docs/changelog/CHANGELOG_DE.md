@@ -22,6 +22,9 @@
 * **Meldungen über einen fehlenden Teil sagen, was in der App zu tun ist:** Bei Übersetzung, Musikentfernung und
   muttersprachlichem Akzent nannten sie die Installation oder deren Skripte. Jetzt verweisen sie auf **Einstellungen** >
   **Module**.
+* **Muttersprachlicher Akzent braucht nur noch halb so viel Platz:** Das Modul ist jetzt 1,1 GB statt 2 GB groß. Es
+  nutzt den Stimmwandler von Chatterbox statt Seed-VC und teilt sich dessen Datei mit dem Modul **Chatterbox**. Nach dem
+  Update bittet die App einmal darum, die Einrichtung auszuführen; diese löscht danach den alten Stimmwandler.
 
 ## 0.12.1
 

@@ -1,4 +1,4 @@
-"""Client of the Seed-VC zero-shot converter. Seed-VC is GPL-3.0: setup installs it; it is not in this repository."""
+"""Client of the zero-shot voice converter, the one of Chatterbox (MIT)."""
 
 from __future__ import annotations
 
@@ -14,51 +14,33 @@ from .workerproc import WorkerCancelled, WorkerClient, WorkerDied, WorkerError
 log = logging.getLogger("mimvox.zsvc")
 
 WORKER = Path(__file__).absolute().parent / "zsvc_worker.py"
-CODE_DIR = "seed-vc"
-MODELS_DIR = Path("models", "seed-vc")
-STAMP = ".mimvox-setup-ok"
-REQUIRED = (
-    Path("dit", "DiT_seed_v2_uvit_whisper_small_wavenet_bigvgan_pruned.pth"),
-    Path("dit", "config_dit_mel_seed_uvit_whisper_small_wavenet.yml"),
-    Path("bigvgan", "config.json"),
-    Path("bigvgan", "bigvgan_generator.pt"),
-    Path("whisper-small", "config.json"),
-    Path("whisper-small", "model.safetensors"),
-    Path("whisper-small", "preprocessor_config.json"),
-)
+MODEL_DIR = Path("models", "chatterbox")  # shared with the Chatterbox speech model
+MODEL = "s3gen.pt"
+STAMP = ".mimvox-converter-ok"
 CONVERT_TIMEOUT_S = 180.0
-STEPS = {"best": 12, "fast": 8}  # measured: 12 matched 25 in similarity and WER
+STEPS = {"best": 10, "fast": 6}  # measured: 6 matched 10 in similarity and wrong letters
 
 
 class ZsvcError(RuntimeError):
     pass
 
 
-def paths(runtime: dict[str, Any], data_root: str | Path) -> tuple[Path, Path]:
-    base = Path(data_root) / "runtime"
-    return (
-        config.runtime_path(runtime, "paths", "seed_vc") or base / CODE_DIR,
-        config.runtime_path(runtime, "paths", "seed_vc_models") or base / MODELS_DIR,
-    )
+def model_dir(runtime: dict[str, Any], data_root: str | Path) -> Path:
+    return config.runtime_path(runtime, "paths", "converter_model") or Path(data_root) / "runtime" / MODEL_DIR
 
 
 def installed(runtime: dict[str, Any], data_root: str | Path, honour_off: bool = True) -> bool:
     if honour_off and components.off("native_accent"):
         return False
-    code, models = paths(runtime, data_root)
-    return (
-        (code / "modules" / "commons.py").is_file()
-        and (code / "campplus_cn_common.bin").is_file()
-        and (models / STAMP).is_file()
-        and all((models / f).is_file() for f in REQUIRED)
-    )
+    model = model_dir(runtime, data_root)
+    return (model / STAMP).is_file() and (model / MODEL).is_file()
 
 
 class ZsvcWorker:
     """Hosted by the OmniVoice worker process: one PyTorch process for both models instead of two."""
 
-    def __init__(self, code: str | Path, models: str | Path, client: WorkerClient) -> None:
-        self.where = {"seed_vc": code, "models": models}
+    def __init__(self, model: str | Path, client: WorkerClient) -> None:
+        self.where = {"model_dir": model}
         self.client = client
         self.warm_refs: set[tuple] = set()
         self.client.on_release.append(self.warm_refs.clear)
@@ -76,7 +58,7 @@ class ZsvcWorker:
     async def convert(
         self, src: str, dst: str, ref: str, timeout: float = CONVERT_TIMEOUT_S, steps: int = STEPS["best"]
     ) -> float:
-        """``dst`` is a 22.05 kHz WAV of the same length. Returns the worker's elapsed seconds."""
+        """``dst`` is a 24 kHz WAV of the same length. Returns the worker's elapsed seconds."""
         res = await self._call("convert", {"in": src, "out": dst, "ref": ref, "steps": int(steps)}, timeout)
         sig = ref_sig(ref)
         if sig:
@@ -142,8 +124,7 @@ def get(runtime: dict[str, Any], data_root: str | Path) -> ZsvcWorker | None:
 
         if not core_installed(runtime):
             return None
-        code, models = paths(runtime, data_root)
-        _WORKER = ZsvcWorker(code, models, OMNIVOICE._ensure_client(runtime))
+        _WORKER = ZsvcWorker(model_dir(runtime, data_root), OMNIVOICE._ensure_client(runtime))
     return _WORKER
 
 

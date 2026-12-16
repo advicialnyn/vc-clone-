@@ -1237,7 +1237,7 @@
   "components.better_translation.what": "Менше помилок перекладу в «Монтажі» (Hy-MT3 7B). Встановлюється лише за наявності GPU NVIDIA, AMD або Intel.",
   "components.better_translation.in_sentence": "кращий переклад",
   "components.native_accent.name": "Акцент носія мови",
-  "components.native_accent.what": "Англійська з акцентом носія мови та «Перетворення голосу» для ненавчених голосів (Seed-VC, GPL-3.0).",
+  "components.native_accent.what": "Англійська з акцентом носія мови та «Перетворення голосу» для ненавчених голосів.",
   "components.native_accent.in_sentence": "акцент носія мови",
   "components.music_removal.name": "Вилучення музики",
   "components.music_removal.what": "Залишає тільки голос: «Монтаж» зберігає фон відео, а зразки голосу виходять чистими.",

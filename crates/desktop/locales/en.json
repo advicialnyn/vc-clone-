@@ -1199,7 +1199,7 @@
   "components.better_translation.what": "Fewer mistranslations in Edit (Hy-MT3 7B). Installed only with an NVIDIA, AMD or Intel GPU.",
   "components.better_translation.in_sentence": "better translation",
   "components.native_accent.name": "Native accent",
-  "components.native_accent.what": "English with a native accent, and Convert voice, for voices that are not trained (Seed-VC, GPL-3.0).",
+  "components.native_accent.what": "English with a native accent, and Convert voice, for voices that are not trained.",
   "components.native_accent.in_sentence": "native accent",
   "components.music_removal.name": "Music removal",
   "components.music_removal.what": "Keeps only the voice: Edit keeps a video's background, references come out clean.",

@@ -1161,7 +1161,7 @@
   "components.better_translation.what": "减少“编辑”中的误译（Hy-MT3 7B）。仅在有 NVIDIA、AMD 或 Intel GPU 时安装。",
   "components.better_translation.in_sentence": "更好的翻译",
   "components.native_accent.name": "母语口音",
-  "components.native_accent.what": "让未经训练的声音用母语口音说英语，并可进行声音转换（Seed-VC，GPL-3.0）。",
+  "components.native_accent.what": "让未经训练的声音用母语口音说英语，并可进行声音转换。",
   "components.native_accent.in_sentence": "母语口音",
   "components.music_removal.name": "音乐去除",
   "components.music_removal.what": "只保留人声：“编辑”可保留视频的背景声，参考片段也会很干净。",

@@ -4,8 +4,8 @@ Mimvox has these runtime parts: the **app** (Rust), the **engine** (Python, a ch
 **OmniVoice worker** (the speech model, a child process of the engine with the engine's interpreter), the **RVC worker**
 (a child process of the engine in a second virtual environment) and the **speech worker** (Whisper for Redub, with
 Omnilingual ASR for the languages Whisper writes down badly when that part is installed, and Mel-Band RoFormer for
-removing background music from media files, a child process of the engine with the engine's interpreter) and the **zero-shot converter worker** (Seed-VC, the native accent of untrained voices, with the engine's
-interpreter, started on first use; Seed-VC itself is fetched by setup into `runtime/seed-vc`) and the **watermark worker**
+removing background music from media files, a child process of the engine with the engine's interpreter) and the **zero-shot converter** (Chatterbox's voice converter, the native accent of untrained voices, hosted by the OmniVoice
+worker and loaded on first use) and the **watermark worker**
 (Resemble AI's Perth, which marks all generated speech, with the engine's interpreter on the processor, started on first
 use). RVC **training** is run by the engine
 as a job in the second environment (Applio's CLI).
@@ -50,7 +50,7 @@ flowchart LR
         TRN["Training driver"]
         OVW["OmniVoice worker<br/>persistent, model kept loaded"]
         SPW["Speech worker<br/>Whisper, Omnilingual ASR + Mel-Band RoFormer"]
-        ZSW["Zero-shot converter worker<br/>Seed-VC, native accent of untrained voices"]
+        ZSW["Zero-shot converter<br/>Chatterbox, native accent of untrained voices"]
         SRV --- DS
         SRV --- TTS
         SRV --- TRN
@@ -232,7 +232,7 @@ SynthParams(out_path, temperature=0.8, quality="best", duration_factor=1.0, firs
    index rate from *Voice match*, capped at 0.3 for a language the voice was not recorded in, protect 0.33, pitch 0).
    Without a trained model the zero-shot audio is returned as is. With the native accent (`accent: "native-us"`)
    OmniVoice speaks from a shipped native clip instead, and the RVC worker (trained voice) or the zero-shot converter
-   worker (untrained voice; Seed-VC, timbre from `reference.wav`) converts each segment (`accent.py`, `zsvc.py`).
+   (untrained voice; Chatterbox's, timbre from `reference.wav`) converts each segment (`accent.py`, `zsvc.py`).
 4. After each segment, the engine emits `tts.chunk` with the path of the final audio so the app can play it at once;
    at the end it saves the whole phrase as one file in the requested `output_format` (WAV by default; other formats are
    encoded from a 44.1 kHz WAV kept in `tmp/play/` for playback) and emits `tts.done` with both paths.

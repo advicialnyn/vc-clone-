@@ -20,6 +20,9 @@
   whisper, `[sad]` is lower, slower and quieter, `[happy]` and `[angry]` no longer shout, and `[shout]` does.
 * **Messages about a missing part say what to do in the app:** for translation, music removal and the native accent they
   named setup or its scripts. They now point to **Settings** > **Modules**.
+* **Native accent takes half the space:** the module is now 1.1 GB instead of 2 GB. It uses the voice converter of
+  Chatterbox instead of Seed-VC, and shares its file with the **Chatterbox** module. After the update the app asks to
+  run setup once; setup then deletes the old converter.
 
 ## 0.12.1
 

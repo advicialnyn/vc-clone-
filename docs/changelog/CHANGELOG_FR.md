@@ -22,6 +22,10 @@
 * **Les messages sur un élément manquant disent quoi faire dans l'application :** pour la traduction, la suppression de
   la musique et l'accent natif, ils citaient l'installation ou ses scripts. Ils renvoient maintenant à **Réglages** >
   **Modules**.
+* **L'accent natif prend deux fois moins de place :** le module fait maintenant 1,1 Go au lieu de 2 Go. Il utilise le
+  convertisseur de voix de Chatterbox au lieu de Seed-VC et partage son fichier avec le module **Chatterbox**. Après la
+  mise à jour, l'application demande de relancer l'installation une fois ; celle-ci supprime ensuite l'ancien
+  convertisseur.
 
 ## 0.12.1
 

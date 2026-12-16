@@ -1199,7 +1199,7 @@
   "components.better_translation.what": "एडिट में अनुवाद की कम गलतियाँ (Hy-MT3 7B)। सिर्फ़ NVIDIA, AMD या Intel GPU होने पर इंस्टॉल होता है।",
   "components.better_translation.in_sentence": "बेहतर अनुवाद",
   "components.native_accent.name": "मूल लहजा",
-  "components.native_accent.what": "जिन आवाज़ों की ट्रेनिंग नहीं हुई, उनके लिए मूल लहजे में अंग्रेज़ी और “आवाज़ बदलें” (Seed-VC, GPL-3.0)।",
+  "components.native_accent.what": "जिन आवाज़ों की ट्रेनिंग नहीं हुई, उनके लिए मूल लहजे में अंग्रेज़ी और “आवाज़ बदलें”।",
   "components.native_accent.in_sentence": "मूल लहजा",
   "components.music_removal.name": "म्यूज़िक हटाना",
   "components.music_removal.what": "सिर्फ़ आवाज़ रखता है: एडिट वीडियो का बैकग्राउंड बनाए रखता है, रेफ़रेंस क्लिप साफ़ बनती हैं।",

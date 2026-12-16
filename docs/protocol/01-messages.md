@@ -160,7 +160,7 @@ fits.
   [Other voice-cloning models](05-speech.md#other-voice-cloning-models)). Without `training` runtime.toml has no `[python] rvc` / `[paths] applio` and
   `models.rvc` is `missing`.
 - Parts the user turned off are in `<data>/components.json`, `{"off":[...]}`. They are left out of `components`,
-  `translators` and `zero_shot_vc`, and the engine does not use them: no HolosTTS, no Seed-VC, no RVC worker, no
+  `translators` and `zero_shot_vc`, and the engine does not use them: no HolosTTS, no voice converter, no RVC worker, no
   translator, no music removal.
 
 ## `engine.language`

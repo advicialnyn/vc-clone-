@@ -1199,7 +1199,7 @@
   "components.better_translation.what": "Moins d'erreurs de traduction dans « Montage » (Hy-MT3 7B). Installé uniquement avec un GPU NVIDIA, AMD ou Intel.",
   "components.better_translation.in_sentence": "traduction améliorée",
   "components.native_accent.name": "Accent natif",
-  "components.native_accent.what": "L'anglais avec un accent natif et « Convertir la voix » pour les voix non entraînées (Seed-VC, GPL-3.0).",
+  "components.native_accent.what": "L'anglais avec un accent natif et « Convertir la voix » pour les voix non entraînées.",
   "components.native_accent.in_sentence": "accent natif",
   "components.music_removal.name": "Suppression de la musique",
   "components.music_removal.what": "Ne garde que la voix : « Montage » conserve le fond sonore d'une vidéo, les extraits de référence sortent propres.",

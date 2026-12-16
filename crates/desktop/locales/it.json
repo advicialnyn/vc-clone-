@@ -1199,7 +1199,7 @@
   "components.better_translation.what": "Meno errori di traduzione in Modifica (Hy-MT3 7B). Si installa solo con una GPU NVIDIA, AMD o Intel.",
   "components.better_translation.in_sentence": "traduzione migliore",
   "components.native_accent.name": "Accento nativo",
-  "components.native_accent.what": "Inglese con accento nativo e Converti voce per le voci non addestrate (Seed-VC, GPL-3.0).",
+  "components.native_accent.what": "Inglese con accento nativo e Converti voce per le voci non addestrate.",
   "components.native_accent.in_sentence": "accento nativo",
   "components.music_removal.name": "Rimozione della musica",
   "components.music_removal.what": "Tiene solo la voce: Modifica conserva lo sfondo di un video, i riferimenti escono puliti.",

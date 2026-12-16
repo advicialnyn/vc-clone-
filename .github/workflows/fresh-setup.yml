@@ -92,6 +92,12 @@ jobs:
           }
           check engine 'import omnivoice, whisper'
           check holos 'from holos.models import HolosTTS'
+          check engine '
+          import importlib.util, sys, types
+          package = types.ModuleType("chatterbox")
+          package.__path__ = list(importlib.util.find_spec("chatterbox").submodule_search_locations)
+          sys.modules["chatterbox"] = package
+          from chatterbox.models.s3gen import S3Gen'
           check voxcpm 'from voxcpm import VoxCPM'
           check chatterbox 'from chatterbox.mtl_tts import ChatterboxMultilingualTTS'
           check zonos 'import num2words, soundfile; from transformers import AutoModel'

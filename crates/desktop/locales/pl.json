@@ -1237,7 +1237,7 @@
   "components.better_translation.what": "Mniej błędów tłumaczenia w Montażu (Hy-MT3 7B). Instalowane tylko z GPU NVIDIA, AMD lub Intel.",
   "components.better_translation.in_sentence": "lepsze tłumaczenie",
   "components.native_accent.name": "Rodzimy akcent",
-  "components.native_accent.what": "Angielski z rodzimym akcentem i konwersja głosu dla niewytrenowanych głosów (Seed-VC, GPL-3.0).",
+  "components.native_accent.what": "Angielski z rodzimym akcentem i konwersja głosu dla niewytrenowanych głosów.",
   "components.native_accent.in_sentence": "rodzimy akcent",
   "components.music_removal.name": "Usuwanie muzyki",
   "components.music_removal.what": "Zostawia tylko głos: Montaż zachowuje tło wideo, a próbki referencyjne wychodzą czyste.",

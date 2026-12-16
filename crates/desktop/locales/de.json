@@ -1199,7 +1199,7 @@
   "components.better_translation.what": "Weniger Übersetzungsfehler in „Bearbeitung“ (Hy-MT3 7B). Wird nur mit einer NVIDIA-, AMD- oder Intel-GPU installiert.",
   "components.better_translation.in_sentence": "Bessere Übersetzung",
   "components.native_accent.name": "Muttersprachlicher Akzent",
-  "components.native_accent.what": "Englisch mit muttersprachlichem Akzent und „Stimme umwandeln“ für nicht trainierte Stimmen (Seed-VC, GPL-3.0).",
+  "components.native_accent.what": "Englisch mit muttersprachlichem Akzent und „Stimme umwandeln“ für nicht trainierte Stimmen.",
   "components.native_accent.in_sentence": "Muttersprachlicher Akzent",
   "components.music_removal.name": "Musikentfernung",
   "components.music_removal.what": "Behält nur die Stimme: „Bearbeitung“ behält den Hintergrund eines Videos, Referenzclips werden sauber.",

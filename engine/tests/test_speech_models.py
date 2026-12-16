@@ -309,7 +309,7 @@ def test_every_environment_has_a_lock_that_agrees_with_setup():
             *setup.ENGINE_PACKAGES,
             setup.ONNXRUNTIME,
             *setup.ENGINE_NO_DEPS,
-            *setup.SEEDVC_PACKAGES,
+            *setup.CONVERTER_NO_DEPS,
         ),
         "holos": (*setup.ENGINE_TORCH, *setup.HOLOS_PACKAGES, *setup.HOLOS_NO_DEPS),
         "applio": (),

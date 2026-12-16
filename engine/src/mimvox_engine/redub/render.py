@@ -151,7 +151,7 @@ def zero_shot_converter(zs: zsvc.Bound) -> ClipConverter:
 
 
 def _as_loud_as(x: np.ndarray, y: np.ndarray) -> np.ndarray:
-    """Seed-VC gives every clip the loudness of the voice's sample."""
+    """The converter gives a clip the loudness of the voice's sample."""
     rms, peak = float(np.sqrt(np.mean(y**2))), float(np.max(np.abs(y)))
     if rms < 1e-6:
         return y

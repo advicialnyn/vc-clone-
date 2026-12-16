@@ -89,7 +89,7 @@ installed by the app itself on the first start, in its window; there is no scrip
    | Voice training | 5.5 GB | Voice > Train; voice match and Edit's Convert voice for trained voices (Applio/RVC) |
    | Translation | 1.7 GB | Edit's Translate & dub (Hy-MT3 1.8B) |
    | Better translation | 5.2 GB | fewer mistranslations (Hy-MT3 7B); installed only with an NVIDIA, AMD or Intel GPU |
-   | Native accent | 2 GB | English with a native accent, and Edit's Convert voice, for voices that are not trained (Seed-VC) |
+   | Native accent | 1.1 GB | English with a native accent, and Edit's Convert voice, for voices that are not trained (Chatterbox's voice converter; its file is shared with the Chatterbox module) |
    | Music removal | 0.9 GB | Edit keeps a video's background music; clean references from videos (Mel-Band RoFormer) |
    | Better noise removal | 0.3 GB | cleaner **No noise** takes (Inworld Voice Isolator); not ticked at first; needs a graphics card |
    | Omnilingual ASR | 3.9 GB | right transcripts in 19 languages Whisper writes down badly (Georgian, Burmese, Khmer, Lao, Hebrew, Indian languages and others): better voices made from such a sample and Edit's transcripts in them; not ticked at first |
@@ -859,7 +859,7 @@ typed is still there after a restart.
 | **Speed** | 0.8x (*Slower*) to 1.3x (*Faster*), default 1.00x. Relative to the pace of the reference clip. |
 | **Expressiveness** | *Steady* to *Lively*, default 0.80. Lower is flatter and steadier, higher varies phrasing and pauses more. |
 | **Voice match** | *Natural* to *Closest to me*, default 1.00. How strongly the trained timbre model pulls the sound towards your recordings. Applies only to a trained voice. In a language the voice was not recorded in it is capped at 0.3 so the words stay clear. |
-| **Quality** | **Best** (32 steps per sentence, the richest detail) or **Fast** (16 steps, about twice as fast, slightly less clean). With the native accent of an untrained voice it also sets the voice converter's steps (12 or 8). |
+| **Quality** | **Best** (32 steps per sentence, the richest detail) or **Fast** (16 steps, about twice as fast, slightly less clean). With the native accent of an untrained voice it also sets the voice converter's steps (10 or 6). |
 
 The defaults are the validated settings; you do not need to change them.
 
@@ -1018,7 +1018,7 @@ US English speaker (shipped with the app, from the public CMU ARCTIC corpus) say
 gives it your timbre.
 
 **Zero-shot or trained.** A voice you have only recorded is *zero-shot*: the converter is a zero-shot voice converter
-(Seed-VC, installed by setup) that takes your timbre straight from your reference clip, with no training. A *trained*
+(Chatterbox's, installed by setup) that takes your timbre straight from your reference clip, with no training. A *trained*
 voice uses its own voice model instead, moved to your own pitch: that is closer to you, so training still pays off.
 Without the zero-shot converter (an install that left it out with `--no-zero-shot-vc`, or from before it existed: run
 setup again) only trained voices get the native accent.

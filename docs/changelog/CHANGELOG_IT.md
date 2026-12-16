@@ -21,6 +21,9 @@
   grida.
 * **I messaggi su una parte mancante dicono cosa fare nell'app:** per la traduzione, la rimozione della musica e
   l'accento nativo nominavano l'installazione o i suoi script. Ora rimandano a **Impostazioni** > **Moduli**.
+* **L'accento nativo occupa la metà dello spazio:** il modulo ora è di 1,1 GB invece di 2 GB. Usa il convertitore vocale
+  di Chatterbox al posto di Seed-VC e ne condivide il file con il modulo **Chatterbox**. Dopo l'aggiornamento l'app
+  chiede di eseguire una volta l'installazione, che poi elimina il vecchio convertitore.
 
 ## 0.12.1
 

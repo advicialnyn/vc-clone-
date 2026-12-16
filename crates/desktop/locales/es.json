@@ -1199,7 +1199,7 @@
   "components.better_translation.what": "Menos errores de traducción en Editar (Hy-MT3 7B). Solo se instala con una GPU NVIDIA, AMD o Intel.",
   "components.better_translation.in_sentence": "mejor traducción",
   "components.native_accent.name": "Acento nativo",
-  "components.native_accent.what": "Inglés con acento nativo y Convertir voz para voces no entrenadas (Seed-VC, GPL-3.0).",
+  "components.native_accent.what": "Inglés con acento nativo y Convertir voz para voces no entrenadas.",
   "components.native_accent.in_sentence": "acento nativo",
   "components.music_removal.name": "Eliminación de música",
   "components.music_removal.what": "Deja solo la voz: Editar conserva el fondo de un vídeo y las referencias quedan limpias.",

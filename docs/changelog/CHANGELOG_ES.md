@@ -21,6 +21,9 @@
   `[shout]` sí.
 * **Los mensajes sobre una parte que falta dicen qué hacer en la aplicación:** para la traducción, la eliminación de
   música y el acento nativo mencionaban la instalación o sus scripts. Ahora llevan a **Ajustes** > **Módulos**.
+* **El acento nativo ocupa la mitad:** el módulo ocupa ahora 1,1 GB en lugar de 2 GB. Usa el conversor de voz de
+  Chatterbox en lugar de Seed-VC y comparte su archivo con el módulo **Chatterbox**. Tras la actualización, la
+  aplicación pide ejecutar la instalación una vez, y esta borra después el conversor antiguo.
 
 ## 0.12.1
 

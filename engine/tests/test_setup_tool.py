@@ -256,6 +256,44 @@ def test_the_llama_runtime_goes_with_the_last_part_that_uses_it(tmp_path):
     assert not s.llama_dir.exists() and not model.exists()
 
 
+def converter_runtime(tmp_path, *components):
+    s = make(tmp_path / "data", components={"speech", "omnivoice", *components})
+    fake_runtime(s, ("speech", "omnivoice", *components))
+    models = s.clone_models_dir("chatterbox")
+    files = (setup.CONVERTER_FILE, setup.CONVERTER_STAMP, "ve.pt", setup.CLONE_STAMP)
+    for path in (*(models / name for name in files), s.clone_python("chatterbox")):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b"x")
+    return s, models
+
+
+def test_the_voice_converter_stays_when_chatterbox_is_removed(tmp_path):
+    s, models = converter_runtime(tmp_path, "chatterbox", "native_accent")
+    assert setup.remove_components(s, "chatterbox") == 0
+    assert {path.name for path in models.iterdir()} == {setup.CONVERTER_FILE, setup.CONVERTER_STAMP}
+    assert s.has_zero_shot_vc() and not s.clone_python("chatterbox").exists()
+    assert setup.remove_components(s, "native_accent") == 0
+    assert not models.exists()
+
+
+def test_chatterbox_stays_when_the_native_accent_is_removed(tmp_path):
+    s, models = converter_runtime(tmp_path, "chatterbox", "native_accent")
+    assert setup.remove_components(s, "native_accent") == 0
+    assert {path.name for path in models.iterdir()} == {setup.CONVERTER_FILE, "ve.pt", setup.CLONE_STAMP}
+    assert not s.has_zero_shot_vc()
+    assert setup.remove_components(s, "chatterbox") == 0
+    assert not models.exists()
+
+
+def test_the_file_of_the_voice_converter_counts_once(tmp_path, monkeypatch):
+    s = make(tmp_path / "data", components={"speech", "chatterbox", "native_accent"})
+    monkeypatch.setattr(
+        setup.Setup, "missing_gb", lambda self, components: {"zero_shot_vc": 1.0, "chatterbox_models": 3.0}
+    )
+    s.announce()
+    assert s.sizes == {"zero_shot_vc": 1.0, "chatterbox_models": 2.0}
+
+
 def test_uv_pythons_go_into_the_runtime(tmp_path, monkeypatch):
     monkeypatch.delenv("UV_PYTHON_INSTALL_DIR", raising=False)
     s = make(tmp_path / "data")
@@ -639,7 +677,7 @@ def test_refresh_venv_launchers_makes_each_venv_again_over_itself(tmp_path, monk
     for venv, cfg in ((plain, "version_info = 3.14.7\n"), (relocatable, "version_info = 3.12.9\nrelocatable = true\n")):
         venv.mkdir(parents=True)
         (venv / "pyvenv.cfg").write_text(cfg, encoding="utf-8")
-    (s.runtime / "seed-vc" / ".venv").mkdir(parents=True)
+    (s.runtime / "no-cfg" / ".venv").mkdir(parents=True)
     calls = []
     monkeypatch.setattr(
         s, "quiet", lambda argv, cwd=None: calls.append([str(a) for a in argv]) or (1 if "3.12" in argv else 0)
@@ -1048,13 +1086,13 @@ def source_archive(tmp_path, monkeypatch):
     built = tmp_path / "source.tar.gz"
     with tarfile.open(built, "w:gz") as tar:
         for name, data in SOURCE.items():
-            info = tarfile.TarInfo(f"seed-vc-c0ffee/{name}")
+            info = tarfile.TarInfo(f"applio-c0ffee/{name}")
             info.size = len(data)
             tar.addfile(info, io.BytesIO(data))
     monkeypatch.setattr(setup.Setup, "_download", staticmethod(lambda url, target: shutil.copy(built, target)))
     monkeypatch.setattr(setup.shutil, "which", lambda name: None)
     s = make(tmp_path / "data")
-    return s, s.runtime / "seed-vc"
+    return s, s.runtime / "applio"
 
 
 def unpacked(dest):
@@ -1075,9 +1113,9 @@ def test_a_source_unpack_stopped_half_way_is_finished_on_the_next_run(source_arc
     with monkeypatch.context() as held:
         held.setattr(tarfile.TarFile, "extractfile", stopped)
         with pytest.raises(KeyboardInterrupt):
-            s.ensure_repo("Seed-VC", setup.SEEDVC_URL, "c0ffee", dest)
+            s.ensure_repo("Applio", setup.APPLIO_URL, "c0ffee", dest)
     assert (dest / "app.py").is_file()
-    s.ensure_repo("Seed-VC", setup.SEEDVC_URL, "c0ffee", dest)
+    s.ensure_repo("Applio", setup.APPLIO_URL, "c0ffee", dest)
     assert unpacked(dest) == SOURCE
     assert (dest / setup.ARCHIVE_MARKER).read_text(encoding="utf-8") == "c0ffee"
 
@@ -1087,7 +1125,7 @@ def test_a_source_an_older_setup_left_half_unpacked_is_fetched_over(source_archi
     (dest / ".venv").mkdir(parents=True)
     (dest / ".venv" / "pyvenv.cfg").write_bytes(b"venv")
     (dest / "app.py").write_bytes(b"ap")
-    s.ensure_repo("Seed-VC", setup.SEEDVC_URL, "c0ffee", dest)
+    s.ensure_repo("Applio", setup.APPLIO_URL, "c0ffee", dest)
     assert unpacked(dest) == SOURCE
     assert (dest / ".venv" / "pyvenv.cfg").read_bytes() == b"venv"
 
@@ -1100,7 +1138,7 @@ def test_a_source_git_cannot_fetch_comes_as_an_archive(source_archive, monkeypat
     s, dest = source_archive
     monkeypatch.setattr(setup.shutil, "which", lambda name: GIT if name == "git" else None)
     s.root.mkdir()
-    s.ensure_repo("Seed-VC", str(tmp_path / "unreachable"), "c0ffee", dest)
+    s.ensure_repo("Applio", str(tmp_path / "unreachable"), "c0ffee", dest)
     assert unpacked(dest) == SOURCE
     assert not (dest / ".git").exists()
     assert (dest / setup.ARCHIVE_MARKER).read_text(encoding="utf-8") == "c0ffee"
@@ -1124,7 +1162,7 @@ def test_a_source_checkout_stopped_half_way_is_finished_on_the_next_run(tmp_path
     ).stdout.strip()
     s = make(tmp_path / "data")
     s.root.mkdir()
-    dest = s.runtime / "seed-vc"
+    dest = s.runtime / "applio"
     (dest / ".venv").mkdir(parents=True)
     (dest / ".venv" / "pyvenv.cfg").write_bytes(b"venv")
     if left == "init":
@@ -1133,7 +1171,7 @@ def test_a_source_checkout_stopped_half_way_is_finished_on_the_next_run(tmp_path
             (dest / ".git" / lock).write_bytes(b"")
     else:
         (dest / "app.py").write_bytes(b"ap")
-    s.ensure_repo("Seed-VC", str(upstream), commit, dest)
+    s.ensure_repo("Applio", str(upstream), commit, dest)
     assert unpacked(dest) == SOURCE
     assert (dest / ".venv" / "pyvenv.cfg").read_bytes() == b"venv"
     assert s.read(s.git("rev-parse", "HEAD"), dest).strip() == commit
@@ -1239,6 +1277,23 @@ def test_an_update_deletes_the_old_models_once_everything_is_in_place(run_steps)
     assert old.is_dir()
     assert run("omnivoice,translation", set()) == 0
     assert not old.exists()
+
+
+def test_an_update_deletes_seed_vc_only_after_the_new_converter_is_in_place(run_steps, monkeypatch):
+    s, run = run_steps
+    old = (s.runtime / "seed-vc", s.models_dir / "seed-vc")
+    for folder in old:
+        folder.mkdir(parents=True)
+
+    def broken(self):
+        raise setup.SetupError("no network")
+
+    monkeypatch.setattr(setup.Setup, "zero_shot_vc_runtime", broken)
+    assert run("omnivoice,native_accent", set()) == 1
+    assert all(folder.is_dir() for folder in old)
+    monkeypatch.setattr(setup.Setup, "zero_shot_vc_runtime", lambda self: None)
+    assert run("omnivoice,native_accent", set()) == 0
+    assert not any(folder.exists() for folder in old)
 
 
 def test_a_failed_better_noise_removal_leaves_only_it_out(run_steps, capsys):

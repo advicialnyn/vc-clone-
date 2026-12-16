@@ -21,6 +21,9 @@
   krzyczy.
 * **Komunikaty o brakującym elemencie mówią, co zrobić w aplikacji:** przy tłumaczeniu, usuwaniu muzyki i rodzimym
   akcencie wskazywały instalację lub jej skrypty. Teraz kierują do **Ustawienia** > **Moduły**.
+* **Rodzimy akcent zajmuje o połowę mniej miejsca:** moduł ma teraz 1,1 GB zamiast 2 GB. Używa konwertera głosu z
+  Chatterbox zamiast Seed-VC i dzieli jego plik z modułem **Chatterbox**. Po aktualizacji aplikacja raz poprosi o
+  uruchomienie instalacji, która potem usunie stary konwerter.
 
 ## 0.12.1
 

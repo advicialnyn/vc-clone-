@@ -1161,7 +1161,7 @@
   "components.better_translation.what": "편집의 오역을 줄입니다(Hy-MT3 7B). NVIDIA, AMD 또는 Intel GPU가 있을 때만 설치됩니다.",
   "components.better_translation.in_sentence": "더 나은 번역",
   "components.native_accent.name": "원어민 억양",
-  "components.native_accent.what": "학습하지 않은 목소리로 원어민 억양의 영어와 음성 변환을 사용합니다(Seed-VC, GPL-3.0).",
+  "components.native_accent.what": "학습하지 않은 목소리로 원어민 억양의 영어와 음성 변환을 사용합니다.",
   "components.native_accent.in_sentence": "원어민 억양",
   "components.music_removal.name": "음악 제거",
   "components.music_removal.what": "목소리만 남깁니다: 편집은 동영상의 배경음을 유지하고, 참조 클립은 깨끗해집니다.",

@@ -1161,7 +1161,7 @@
   "components.better_translation.what": "「編集」での誤訳を減らします（Hy-MT3 7B）。NVIDIA、AMD、IntelのいずれかのGPUがある場合のみインストールされます。",
   "components.better_translation.in_sentence": "高精度な翻訳",
   "components.native_accent.name": "ネイティブのアクセント",
-  "components.native_accent.what": "学習していない声で、ネイティブのアクセントの英語と声質変換を使えます（Seed-VC、GPL-3.0）。",
+  "components.native_accent.what": "学習していない声で、ネイティブのアクセントの英語と声質変換を使えます。",
   "components.native_accent.in_sentence": "ネイティブのアクセント",
   "components.music_removal.name": "音楽の除去",
   "components.music_removal.what": "声だけを残します：「編集」では動画の背景音を保て、参照クリップはクリアになります。",

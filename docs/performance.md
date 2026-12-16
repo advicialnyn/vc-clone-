@@ -249,13 +249,37 @@ On the 8 GB laptop the first request's voice-clone prompt took the worker from 3
   410 positions), so a shorter reference or fewer steps also help. bf16 and fp16 have no fast matrix kernels on these
   CPUs (no AVX-512 BF16 or AMX) and were not tried.
 
-## Zero-shot native accent (Seed-VC)
+## Zero-shot native accent
 
-The native accent of an **untrained** voice: OmniVoice speaks the English from the shipped native clip
-(`en-us-male.wav`, CMU ARCTIC `bdl`), then a zero-shot voice converter gives it the timbre of the voice's reference
-clip. Three converters were measured on the owner's voice (only Ukrainian recordings: an 11 s clip `reference_uk.wav`,
+The native accent of an **untrained** voice: a speech model speaks the English from the shipped native clip, then a
+zero-shot voice converter gives it the timbre of the voice's reference clip. The converter is the one of **Chatterbox**
+(MIT); until 0.12.1 it was Seed-VC (GPL-3.0).
+
+**Chatterbox against Seed-VC** (2026-12-16, RTX 4070, 4 sentences in each of the 70 languages, one female and one male
+target voice, 10 steps against 12). Changed sounds: the difference between MMS_FA's romanised transcripts of the recording
+before and after the conversion. Wrong letters: Whisper large-v3-turbo against the text, in the 46 languages where it
+gets under 10 % wrong before the conversion. Similarity: ZONOS3's speaker embedding against the target clip.
+
+| Converter | Changed sounds | Wrong letters (before: 2.9 %) | Similarity (before: 0.26) | Speed |
+| --- | --- | --- | --- | --- |
+| Seed-VC, 12 steps | 15.5 % | 7.3 % | 0.68 | 13.7x real time |
+| **Chatterbox, 10 steps** | 16.9 % | 8.0 % | 0.67 | 14.1x real time |
+
+Chatterbox changes clearly more in Hebrew, Lao, Nepali, Serbian, Portuguese, Mongolian, Icelandic and Urdu, and less in
+Danish, Norwegian, Tamil and Hungarian. Four sentences per language show only large differences.
+
+**Diffusion steps**: 60 sentences in 10 languages through the app's worker, file by file.
+
+| Steps | Wrong letters (before: 0.8 %) | Changed sounds | Similarity | Speed |
+| --- | --- | --- | --- | --- |
+| **10** (`best`) | 2.0 % | 6.9 % | 0.690 | 9.7x real time |
+| **6** (`fast`) | 2.1 % | 7.3 % | 0.691 | 15.7x real time |
+
+### How Seed-VC was chosen (until 0.12.1)
+
+Three converters were measured on the owner's voice (only Ukrainian recordings: an 11 s clip `reference_uk.wav`,
 the 17.7 s `reference.wav`, 43 s of dataset audio), RTX 4070 next to the running app, three English test sentences of
-7-8 s each, every number the mean over the three:
+7-8 s each, every number the mean over the three. OmniVoice spoke the sentences from `en-us-male.wav`:
 
 - **ECAPA hold-out**: cosine similarity (speechbrain `spkrec-ecapa-voxceleb`) to 25 s of the owner's dataset audio that
   is in neither reference clip; the main speaker-similarity score. **ECAPA uk**: to the 11 s Ukrainian clip.
@@ -337,7 +361,7 @@ segments of about 4.2 s, per segment in the steady state:
 | **12 steps** | **2.05-2.1 s** | **1.2-1.3 s** | **12.3-12.7 s** |
 | 10 steps | 2.0 s | 1.1 s | 12.1 s |
 
-So `quality: "best"` now converts with 12 steps (the native accent's extra time per segment goes from about 1.05 s to
+So `quality: "best"` converted with 12 steps (the native accent's extra time per segment goes from about 1.05 s to
 0.5 s) and `fast` with 8. The first conversion after a load cost 0.2 s more alone and 0.8 s more next to OmniVoice;
 `warm` now runs one short throw-away conversion so a real segment never pays for it.
 
@@ -498,7 +522,7 @@ the clearest symptom), which is why the app does not use them.
 - 13 to 64 GB for the runtime and the models, depending on the parts installed (sizes in `COMPONENTS` in
   tools/setup/setup.py). A full install measured 50 GB on Linux with an NVIDIA GPU (2026-12-10).
 - OmniVoice peaks at 4.5 GB of VRAM with the 7-12 s reference cut; the RVC worker adds ~1-2 GB, the zero-shot
-  converter (Seed-VC, only while an untrained voice uses the native accent) ~1.6 GB. On a graphics card OmniVoice and
+  converter (only while an untrained voice uses the native accent) ~1.1 GB. On a graphics card OmniVoice and
   the converter take turns instead of overlapping. 8 GB or more is recommended and 12 GB was used in testing; what
   each model takes is in the README's table.
 - Without a GPU the speech model works from RAM: the worker holds 5 GB after loading and 7-12 GB of committed memory
