@@ -896,10 +896,15 @@ async def _slideshow(req: Request, work: Path, part: Path, subs: Subs, ass: Path
     await _write(command, pictures, part, req.dest, req.duration, progress)
 
 
+def _copy_keeps_tag(req: Request) -> bool:
+    """A file whose tag is known only from its sidecar must be written again to carry it."""
+    return not req.ai_generated or media.own_tag(req.path) == req.ai_generated
+
+
 async def _from_video(req: Request, part: Path, ass: Path | None, progress: Progress) -> bool:
     """True when the file was copied as it is."""
     exe = media.require_ffmpeg()
-    if ass is None and _container(req.path) == req.fmt:
+    if ass is None and _container(req.path) == req.fmt and await aio.run_io(_copy_keeps_tag, req):
         await aio.run_io(shutil.copyfile, req.path, part)
         await aio.run_io(_keep, part, req.dest)
         return True

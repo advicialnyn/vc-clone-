@@ -29,6 +29,7 @@ from . import (
     backends,
     cast,
     config,
+    licence,
     marks,
     media,
     narration,
@@ -1213,7 +1214,7 @@ def _append(
     stats = cs.setdefault("stats", [])
     del stats[i:]
     lead = narration.LEAD_MS / 1000.0 if i == 0 else 0.0
-    stats.append({**stat, "at": round(int(cs.get("bytes") or 0) / BYTES_PER_S + lead, 3)})
+    stats.append({**stat, "at": round(int(cs.get("bytes") or 0) / BYTES_PER_S + lead, 3), "licence": licence.number()})
     with pcm.open("ab") as fh:
         if fh.tell() != int(cs.get("bytes") or 0):
             fh.truncate(int(cs.get("bytes") or 0))
@@ -1245,6 +1246,7 @@ def _finish_chapter(
     import soundfile as sf
 
     pcm = _pcm_path(data, bid, k)
+    number = au.shared_number(int(s.get("licence") or 0) for s in state["chapters"][k].get("stats") or [])
     folder = Path(book["folder"])
     folder.mkdir(parents=True, exist_ok=True)
     stem = book["chapters"][k]["file"]
@@ -1267,7 +1269,7 @@ def _finish_chapter(
     gain = meter.gain()
     try:
         with sf.SoundFile(part, "w", SR, 1, "PCM_16", format="RF64" if size > WAV_LIMIT else "WAV") as out:
-            out.comment = au.ai_tag()
+            out.comment = au.ai_tag(number)
             for x in blocks():
                 out.write(np.clip(x * gain, -1.0, 1.0))
         part.replace(wav)
@@ -1287,7 +1289,7 @@ def _finish_chapter(
         ext = media._EXPORT[fmt]["ext"]
         dest = folder / f"{stem}.{ext}"
         try:
-            media.export(wav, fmt, dest, ENCODE_QUALITY, ai_generated=True)
+            media.export(wav, fmt, dest, ENCODE_QUALITY, ai_generated=au.ai_tag(number))
             wav.unlink()
             path = dest
         except EngineError as exc:
@@ -1321,6 +1323,7 @@ def _finish_chapter(
                 "path": str(path),
                 "duration_s": duration_s,
                 "level": level,
+                "licence": number,
                 "segments_path": str(timing) if timing else None,
             }
         )
@@ -1362,6 +1365,12 @@ def _ffmeta(s: str) -> str:
     return re.sub(r"([=;#\\\n])", r"\\\1", s)
 
 
+def _chapters_licence(state: dict[str, Any]) -> int:
+    """The licence every finished chapter was made under, else 0: a chapter without the field is Personal."""
+    done = (cs for cs in state["chapters"] if cs.get("status") == "done" and cs.get("path"))
+    return au.shared_number(int(cs.get("licence") or 0) for cs in done)
+
+
 def _make_m4b(
     data: config.DataDir,
     bid: str,
@@ -1398,14 +1407,11 @@ def _make_m4b(
         at_ms += dur
     if not rows:
         return None
-    tag = media.joined_tag(
-        Path(cs["path"]) for cs in state["chapters"] if cs.get("status") == "done" and cs.get("path")
-    )
     head = [
         ";FFMETADATA1",
         f"title={_ffmeta(str(book.get('title') or 'Book'))}",
         "genre=Audiobook",
-        f"comment={_ffmeta(tag or au.AI_TAG)}",
+        f"comment={_ffmeta(au.ai_tag(_chapters_licence(state)))}",
     ]
     lst.write_text("\n".join(rows) + "\n", encoding="utf-8", newline="\n")
     meta.write_text("\n".join([*head, *lines]) + "\n", encoding="utf-8", newline="\n")

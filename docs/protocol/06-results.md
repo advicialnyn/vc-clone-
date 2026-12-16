@@ -20,9 +20,10 @@
 - **Sidecar.** Next to every saved result the engine writes `<same stem>.result.json` (atomically: a temporary file,
   then a rename; a failure is logged and the result kept), so the result comes back after a restart (`outputs.list`):
   `{"version":1,"created":<unix s>,"kind":"speak|redub","voice_id","voice_name","language","accent","duration_s",
-  "elapsed_s","format","path","video_path","ai_generated","licence"}` (`ai_generated` is `false` for a subtitles result only;
-  `licence` is the licence the result was made under, `"MVX-0427193"`, or `null` in Personal mode, for a subtitles
-  result and for a sidecar written before the field existed)
+  "elapsed_s","format","path","video_path","ai_generated","licence"}` (`ai_generated` is `false` for a subtitles result of sound that is not generated speech;
+  `licence` is the licence the result was made under, `"MVX-0427193"`, or `null` in Personal mode and for a
+  sidecar written before the field existed. A subtitles result of the user's own sound is `ai_generated:false`; one
+  of generated speech takes `ai_generated:true` and the `licence` of its source)
   plus, for Speak, `"text"` (the whole text), and for Redub `"mode"`
   (`dub` | `convert` | `respeak` | `subtitles`; a `redub.render` with `"result_mode":"dub"` records `dub`),
   `"source_name"` (the source file's name), `"to"` (the language spoken: a dub's target, a respeak's text language)
@@ -67,6 +68,10 @@ parameter turns them off.
   engine is in when it is exported, converted or muxed: the file's own comment wins, the sidecar's `licence` counts
   when the file has none. Sound joined from several files (`video.export` with parts, the book's M4B) names a licence
   only when every generated part has the same one, otherwise it is tagged as Personal.
+  The tag is always rebuilt from the licence number, never copied as text. A book chapter takes the licence its
+  segments were made under (a chapter paused in one mode and finished in another is Personal), and the M4B the one
+  its chapters share. `redub.render` with `mode:"subtitles"` keeps the tag and licence of a generated source, in the
+  audio, the playback WAV and the video.
 
 ## `outputs.list` (the saved results, after a restart too)
 - `books/` and other folders in `<data>/outputs` are skipped.

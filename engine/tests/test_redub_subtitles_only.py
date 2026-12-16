@@ -6,7 +6,8 @@ import subprocess
 import numpy as np
 import pytest
 import soundfile as sf
-from mimvox_engine import media, results, tts, videoexport
+from mimvox_engine import audio_util as au
+from mimvox_engine import licence, media, results, tts, videoexport
 from mimvox_engine.redub import handlers
 from mimvox_engine.registry import EngineError
 
@@ -260,3 +261,19 @@ def test_a_file_without_sound_is_refused(tmp_path):
     with pytest.raises(EngineError, match="no usable audio") as err:
         render(Ctx(tmp_path), path=str(path), segments=LINES)
     assert err.value.code == "bad_request"
+
+
+@needs_x264
+@pytest.mark.parametrize(("made_under", "now"), [(427193, None), (None, 427193), (427193, 11)])
+def test_subtitles_added_to_generated_speech_keep_its_tag_and_licence(tmp_path, sound, made_under, now):
+    licence.load(made_under)
+    au.write_wav(sound, sf.read(sound)[0], SR, ai_generated=True)
+    licence.load(now)
+    event, data = run(Ctx(tmp_path), path=str(sound), segments=LINES, language="en", output_format="wav")
+    assert event == "redub.done", data
+    tag = au.ai_tag(made_under or 0)
+    assert media._comments(data["video_path"]) == [tag]
+    assert sf.SoundFile(data["path"]).comment == tag
+    side = json.loads(results.sidecar_path(data["path"]).read_text(encoding="utf-8"))
+    assert side["ai_generated"] is True
+    assert side["licence"] == (licence.label(made_under) if made_under else None)

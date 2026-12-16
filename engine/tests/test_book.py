@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 import soundfile as sf
-from mimvox_engine import accent, book, config, narration
+from mimvox_engine import accent, book, config, licence, narration
 from mimvox_engine import audio_util as au
 from mimvox_engine.backends import TtsBackend
 from mimvox_engine.registry import EngineError
@@ -653,3 +653,54 @@ def test_a_book_of_0_10_5_is_read_again_after_the_data_folder_moved(tmp_path, mo
     assert not (Path(b["folder"]) / "Test Book.m4b").exists()
     assert not old.exists()
     assert str(tmp_path) not in (book.book_dir(moved, bid) / "state.json").read_text(encoding="utf-8")
+
+
+def chapter_tags(data, bid):
+    b, st = book._load(data, bid)
+    with sf.SoundFile(Path(b["folder"]) / (b["chapters"][0]["file"] + ".wav")) as f:
+        return f.comment, st["chapters"][0]["licence"]
+
+
+@pytest.mark.parametrize(
+    ("before", "after"), [(None, 427193), (427193, None), (427193, 11), (427193, 427193), (None, None)]
+)
+def test_a_resumed_chapter_keeps_the_licence_its_speech_was_made_under(data, monkeypatch, before, after):
+    bid = make(data)
+    real = book._finish_chapter
+
+    def crash(*args):
+        raise Crash
+
+    licence.load(before)
+    monkeypatch.setattr(book, "_finish_chapter", crash)
+    assert run(data, bid).names("crash") == ["crash"]
+    monkeypatch.setattr(book, "_finish_chapter", real)
+    licence.load(after)
+    run(data, bid)
+    comment, number = chapter_tags(data, bid)
+    assert comment == au.ai_tag(before or 0) and number == (before or 0)
+
+
+@pytest.mark.parametrize(("first", "second"), [(None, 427193), (427193, None), (427193, 11)])
+def test_a_chapter_made_under_two_licences_is_personal(data, monkeypatch, first, second):
+    bid = make(data)
+    real = book._commit
+
+    def switch(d, b, st, k, i, *rest):
+        out = real(d, b, st, k, i, *rest)
+        licence.load(second)
+        return out
+
+    licence.load(first)
+    monkeypatch.setattr(book, "_commit", switch)
+    run(data, bid)
+    assert chapter_tags(data, bid) == (au.AI_TAG, 0)
+
+
+def test_a_book_from_before_the_licence_reads_as_personal(data):
+    bid = make(data)
+    run(data, bid)
+    st = book._load(data, bid)[1]
+    for cs in st["chapters"]:
+        cs.pop("licence")
+    assert book._chapters_licence(st) == 0

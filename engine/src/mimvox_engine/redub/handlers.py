@@ -19,6 +19,7 @@ from .. import (
     backends,
     config,
     dubmix,
+    licence,
     media,
     pathcheck,
     reflang,
@@ -887,6 +888,8 @@ async def _subtitles_only(ctx: Context, data: config.DataDir, path: Path, params
     duration_s = float(info["duration_s"])
     spans = [] if is_video else videoexport.schedule(len(images), starts, duration_s)
     shown: list[Path | None] = [] if is_video else list(images)
+    tag = await aio.run_io(media.ai_comment, path)  # the source's own: its speech keeps the licence it was made under
+    number = au.tag_licence(tag)
 
     async def work(job: str, finish: Any) -> None:
         t0 = time.time()
@@ -915,11 +918,12 @@ async def _subtitles_only(ctx: Context, data: config.DataDir, path: Path, params
                 is_video,
                 str(info["codec"]),
                 fade=fade,
+                ai_generated=tag or False,
             )
             await videoexport.make(req, workdir, workdir / f"video.part.{fmt}", subs, progress)
             emit.stage("save", 0)
             track = await aio.run_io(_decode_source, path, int(info.get("channels") or 0))
-            saved = await aio.run_io(media.save_result, data, track, render.SR, "redub_", out_fmt, (fmt,), False)
+            saved = await aio.run_io(media.save_result, data, track, render.SR, "redub_", out_fmt, (fmt,), tag or False)
             dest = Path(saved["path"]).with_suffix("." + fmt)
             await aio.run_io(shutil.move, req.dest, dest)
             emit.stage("save", 100)
@@ -938,7 +942,8 @@ async def _subtitles_only(ctx: Context, data: config.DataDir, path: Path, params
                     "elapsed_s": elapsed,
                     "video_path": dest,
                     "segments": results.segments(lines),
-                    "ai_generated": False,
+                    "ai_generated": tag is not None,
+                    "licence": licence.label(number) if number else None,
                 },
             )
             done = {

@@ -114,6 +114,29 @@ def test_a_saved_result_carries_the_current_licence(tmp_path):
     assert comment(saved["path"]) == LABEL
 
 
+def test_text_after_the_number_does_not_hide_it():
+    assert au.tag_licence(LABEL + ", edited") == 427193
+    assert au.tag_licence(LABEL + "1") is None
+
+
+def test_an_edited_tag_is_not_passed_on(tmp_path):
+    def edited(name, text):
+        with sf.SoundFile(tmp_path / name, "w", 24000, 1, "PCM_16", format="WAV") as f:
+            f.comment = text
+            f.write(TONE)
+        return tmp_path / name
+
+    forged = edited("f.wav", LABEL + ", granted to someone else")
+    plain = edited("p.wav", au.AI_TAG + ", MVX-0000011")
+    real = made(tmp_path / "r.wav", 427193)
+    assert media.ai_comment(forged) == LABEL
+    assert media.joined_tag([forged, real]) == LABEL
+    assert media.joined_tag([real, forged]) == LABEL
+    assert media.joined_tag([forged, plain]) == au.AI_TAG
+    assert media.joined_tag([plain, real]) == au.AI_TAG
+    assert media.joined_tag([real, plain]) == au.AI_TAG
+
+
 def test_a_books_m4b_names_the_licence_its_chapters_share(tmp_path, monkeypatch):
     from mimvox_engine import book
 
@@ -127,9 +150,16 @@ def test_a_books_m4b_names_the_licence_its_chapters_share(tmp_path, monkeypatch)
     monkeypatch.setattr(media, "_ffmpeg_lists", lambda: (set(), set(), {"aac"}, "8"))
     monkeypatch.setattr(book, "_ffmpeg_with_progress", ffmpeg)
     data = config.DataDir(tmp_path / "data")
-    for numbers, tag in (([427193, 427193], LABEL), ([427193, None], au.AI_TAG)):
-        paths = [made(tmp_path / f"{n}-{i}.wav", n) for i, n in enumerate(numbers)]
-        state = {"chapters": [{"status": "done", "path": str(p), "duration_s": 1} for p in paths]}
+    gone = str(tmp_path / "gone.wav")  # the tag of a chapter file does not matter: the book's state does
+    for numbers, tag in (
+        ([427193, 427193], LABEL),
+        ([427193, 11], au.AI_TAG),
+        ([427193, 0], au.AI_TAG),
+        ([427193, None], au.AI_TAG),
+    ):
+        chapters = [
+            {"status": "done", "path": gone, "duration_s": 1, **({} if n is None else {"licence": n})} for n in numbers
+        ]
         meta = {"title": "T", "folder": str(tmp_path), "chapters": [{"title": "A"}, {"title": "B"}]}
-        book._make_m4b(data, "b", meta, state)
+        book._make_m4b(data, "b", meta, {"chapters": chapters})
         assert f"comment={tag}\n" in metas[-1]

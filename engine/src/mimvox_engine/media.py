@@ -719,15 +719,17 @@ def _comments(path: Path) -> list[str]:
     return [str(v) for tag in tags for k, v in tag.items() if k.lower() == "comment"]
 
 
+def own_tag(path: str | Path) -> str | None:
+    """Blocking. The tag the file itself carries, rebuilt from its licence number: what else the comment says is not
+    passed on."""
+    return next((au.ai_tag(au.tag_licence(c) or 0) for c in _comments(Path(path)) if au.is_ai_tag(c)), None)
+
+
 def ai_comment(path: str | Path) -> str | None:
-    """Blocking. The tag the file carries, else the one its result sidecar implies; None for sound Mimvox did not
-    make."""
+    """Blocking. The file's own tag, else the one its result sidecar implies; None for sound Mimvox did not make."""
     from . import results
 
-    for comment in _comments(Path(path)):
-        if au.is_ai_tag(comment):
-            return comment
-    return au.ai_tag(results.made_under(path)) if results.ai_generated(path) else None
+    return own_tag(path) or (au.ai_tag(results.made_under(path)) if results.ai_generated(path) else None)
 
 
 def is_ai_generated(path: str | Path) -> bool:
@@ -737,7 +739,7 @@ def is_ai_generated(path: str | Path) -> bool:
 def joined_tag(paths: Iterable[str | Path]) -> str | None:
     """The tag for sound joined from ``paths``: a licence only when every generated part has the same one."""
     tags = [tag for p in paths if (tag := ai_comment(p))]
-    return tags[0] if len(set(map(au.tag_licence, tags))) == 1 else au.AI_TAG if tags else None
+    return au.ai_tag(au.shared_number(au.tag_licence(tag) or 0 for tag in tags)) if tags else None
 
 
 def _encode_ffmpeg(

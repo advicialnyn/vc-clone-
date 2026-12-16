@@ -5,6 +5,7 @@ import math
 import os
 import re
 import shutil
+from collections.abc import Iterable
 from pathlib import Path
 
 import numpy as np
@@ -15,7 +16,7 @@ from . import licence
 
 OUT_SR = 44100
 AI_TAG = "AI-generated with Mimvox"  # the start of every tag: a licence follows after a comma
-_LICENCE = re.compile(r", licence (MVX-\d{7})$")
+_LICENCE = re.compile(r", licence (MVX-\d{7})(?!\d)")
 
 
 def ai_tag(number: int | None = None) -> str:
@@ -31,6 +32,12 @@ def is_ai_tag(comment: str | None) -> bool:
 def tag_licence(comment: str | None) -> int | None:
     found = _LICENCE.search(comment or "") if is_ai_tag(comment) else None
     return licence.parse(found[1]) if found else None
+
+
+def shared_number(numbers: Iterable[int]) -> int:
+    """The one number all of ``numbers`` are, else 0 (Personal)."""
+    found = set(numbers)
+    return found.pop() if len(found) == 1 else 0
 
 
 def tag_text(ai_generated: bool | str) -> str | None:

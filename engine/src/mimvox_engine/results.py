@@ -52,10 +52,10 @@ def record(saved: dict[str, Any], fields: dict[str, Any]) -> None:
     out: dict[str, Any] = {
         "version": 1,
         "created": round(time.time(), 3),
+        "licence": licence.label(licence.number()) if fields.get("ai_generated") and licence.commercial() else None,
         **fields,
         "format": saved.get("format") or path.suffix.lstrip(".").lower(),
         "path": path,
-        "licence": licence.label(licence.number()) if fields.get("ai_generated") and licence.commercial() else None,
     }
     if fields.get("video_path") in (None, ""):
         out["video_path"] = None
