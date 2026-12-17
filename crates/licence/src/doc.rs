@@ -4,7 +4,10 @@ use serde::{Deserialize, Serialize, de::DeserializeOwned};
 
 pub const MAX_NUMBER: u32 = 1_048_575;
 
-pub static PUBLIC_KEYS: &[[u8; 32]] = &[];
+pub static PUBLIC_KEYS: &[[u8; 32]] = &[[
+    75, 235, 227, 7, 72, 88, 42, 95, 83, 71, 243, 84, 215, 42, 166, 96, 245, 49, 58, 149, 155, 33, 229, 97, 71, 93, 86,
+    14, 3, 230, 25, 71,
+]];
 
 const FILE_VERSION: u64 = 1;
 
