@@ -110,7 +110,7 @@ index d40ebb6..85dbecd 100644
          devices = ["mps"]
      else:
 diff --git a/rvc/train/train.py b/rvc/train/train.py
-index 8b80d4a..849bdcb 100644
+index 8b80d4a..23bbf54 100644
 --- a/rvc/train/train.py
 +++ b/rvc/train/train.py
 @@ -50,6 +50,7 @@ from rvc.train.utils import (
@@ -142,10 +142,29 @@ index 8b80d4a..849bdcb 100644
  
      # Create datasets and dataloaders
      from data_utils import (
-@@ -639,6 +647,13 @@ def run(
+@@ -465,6 +473,10 @@ def run(
+     else:
+         net_g = net_g.to(device)
+         net_d = net_d.to(device)
++        if device.type == "xpu":
++            for layer in net_d.modules():
++                if isinstance(layer, torch.nn.Conv2d):
++                    layer.register_forward_pre_hook(channels_last_input)
+ 
+     if bf16_adamw == True and train_dtype == torch.bfloat16:
+         print("Using BFload16 AdamW optimizer")
+@@ -639,6 +651,21 @@ def run(
          scheduler_d.step()
  
  
++def channels_last_input(layer, args):
++    """In the default layout oneDNN fails on the backward pass: "could not create a primitive"."""
++    x = args[0]
++    if x.shape[1] == 1:  # contiguous() leaves the strides of a single channel as they are
++        return x.clone(memory_format=torch.channels_last)
++    return x.contiguous(memory_format=torch.channels_last)
++
++
 +def empty_cache(device):
 +    if device.type == "xpu":
 +        torch.xpu.empty_cache()
@@ -156,7 +175,7 @@ index 8b80d4a..849bdcb 100644
  def train_and_evaluate(
      rank,
      epoch,
-@@ -689,14 +704,22 @@ def train_and_evaluate(
+@@ -689,14 +716,22 @@ def train_and_evaluate(
      use_amp = device.type == "cuda" and (
          train_dtype == torch.bfloat16 or train_dtype == torch.float16
      )
@@ -181,7 +200,7 @@ index 8b80d4a..849bdcb 100644
                  cache.append((batch_idx, info))
          else:
              shuffle(cache)
-@@ -737,7 +760,7 @@ def train_and_evaluate(
+@@ -737,7 +772,7 @@ def train_and_evaluate(
              ) = info
  
              with torch.amp.autocast(
@@ -190,7 +209,7 @@ index 8b80d4a..849bdcb 100644
              ):
                  # Forward pass
                  model_output = net_g(
-@@ -756,7 +779,7 @@ def train_and_evaluate(
+@@ -756,7 +791,7 @@ def train_and_evaluate(
                      )
              for _ in range(d_step_per_g_step):  # default x1
                  with torch.amp.autocast(
@@ -199,7 +218,7 @@ index 8b80d4a..849bdcb 100644
                  ):
                      y_d_hat_r, y_d_hat_g, _, _ = net_d(wave, y_hat.detach())
                  loss_disc, _, _ = discriminator_loss(y_d_hat_r, y_d_hat_g)
-@@ -775,7 +798,7 @@ def train_and_evaluate(
+@@ -775,7 +810,7 @@ def train_and_evaluate(
              net_d.requires_grad_(False)
  
              with torch.amp.autocast(
@@ -208,7 +227,7 @@ index 8b80d4a..849bdcb 100644
              ):
                  # Generator backward and update
                  _, y_d_hat_g, fmap_r, fmap_g = net_d(wave, y_hat)
-@@ -882,7 +905,7 @@ def train_and_evaluate(
+@@ -882,7 +917,7 @@ def train_and_evaluate(
          # end of batch train
      # end of tqdm
      with torch.no_grad():
@@ -217,7 +236,7 @@ index 8b80d4a..849bdcb 100644
  
      # Logging and checkpointing
      if rank == 0:
-@@ -939,7 +962,7 @@ def train_and_evaluate(
+@@ -939,7 +974,7 @@ def train_and_evaluate(
  
          if epoch % save_every_epoch == 0:
              with torch.amp.autocast(
@@ -226,7 +245,7 @@ index 8b80d4a..849bdcb 100644
              ):
                  with torch.no_grad():
                      if hasattr(net_g, "module"):
-@@ -1059,7 +1082,7 @@ def train_and_evaluate(
+@@ -1059,7 +1094,7 @@ def train_and_evaluate(
              os._exit(0)
  
          with torch.no_grad():

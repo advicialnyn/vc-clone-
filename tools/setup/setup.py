@@ -1372,22 +1372,32 @@ def intel_windows_gpu(adapters: Sequence[Adapter]) -> Gpu | None:
 def patched_files(folder: Path, patch: Path, reverse: bool = False) -> dict[Path, bytes]:
     """The files of ``folder`` with the unified diff ``patch`` applied, or taken back; nothing is written. Empty when
     one of its hunks is not found exactly once. Not ``git apply``: an Applio from an archive has no git beside it."""
+    changes: dict[Path, list[list[str]]] = {}
+    hunk: list[str] = []
+    for line in patch.read_text(encoding="utf-8").split("\n"):
+        if line.startswith("diff "):
+            hunk = []
+        elif line.startswith("+++ b/") and not hunk:
+            path = folder / line.removeprefix("+++ b/")
+            changes[path] = []
+        elif line.startswith("@@ "):
+            hunk = ["\n", "\n"]
+            changes[path].append(hunk)
+        elif hunk:
+            if line.startswith((" ", "-")):
+                hunk[0] += line[1:] + "\n"
+            if line.startswith((" ", "+")):
+                hunk[1] += line[1:] + "\n"
+
     out: dict[Path, bytes] = {}
-    for name, hunks in re.findall(
-        r"^\+\+\+ b/(.+)\n((?:[@ +-].*\n)+)", patch.read_text(encoding="utf-8"), re.MULTILINE
-    ):
-        path = folder / name
+    for path, hunks in changes.items():
         if not path.is_file():
             return {}
         text = path.read_bytes().decode("utf-8")
         newline = "\r\n" if "\r\n" in text else "\n"
         text = "\n" + text.replace("\r\n", "\n")
-        for hunk in re.split(r"^@@ .*\n", hunks, flags=re.MULTILINE)[1:]:
-            before, after = (
-                "\n" + "".join(re.findall(rf"^[ {sign}](.*\n)", hunk, re.MULTILINE)) for sign in ("-", "+")
-            )
-            if reverse:
-                before, after = after, before
+        for removed, added in hunks:
+            before, after = (added, removed) if reverse else (removed, added)
             if text.count(before) != 1:
                 return {}
             text = text.replace(before, after)

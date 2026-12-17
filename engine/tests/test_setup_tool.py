@@ -2294,7 +2294,7 @@ APPLIO_PATCH_FILES = {
     "rvc/infer/infer.py": 2,
     "rvc/infer/pipeline.py": 1,
     "rvc/train/extract/extract.py": 2,
-    "rvc/train/train.py": 11,
+    "rvc/train/train.py": 12,
 }
 
 

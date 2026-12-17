@@ -356,7 +356,23 @@ fn installed_runtime() -> u32 {
 fn runtime_outdated() -> bool {
     // Setup up to 0.11.1 left Macs without Homebrew without ffmpeg.
     let no_ffmpeg = || cfg!(target_os = "macos") && super::ffmpeg::path().is_none();
-    runtime_toml_path().is_file() && (required_runtime().is_some_and(|need| installed_runtime() < need) || no_ffmpeg())
+    runtime_toml_path().is_file()
+        && (required_runtime().is_some_and(|need| installed_runtime() < need) || no_ffmpeg() || intel_patch_outdated())
+}
+
+fn intel_patch_outdated() -> bool {
+    let shipped =
+        crate::engine::find_resources().and_then(|dir| dir.join("tools/setup/patches/applio-xpu.patch").read().ok());
+    let applied = data_dir().join("runtime/applio/.mimvox-xpu.patch").read().ok();
+    needs_intel_patch(&runtime_toml_path().read_to_string().unwrap_or_default(), applied, shipped)
+}
+
+/// Voice training set up for an Intel GPU with another patch of Applio than this app's, or with none: setup up to
+/// 0.12.2 needed git to apply it.
+fn needs_intel_patch(runtime: &str, applied: Option<Vec<u8>>, shipped: Option<Vec<u8>>) -> bool {
+    let runtime = runtime.parse::<toml::Table>().unwrap_or_default();
+    let has = |table: &str, key: &str| runtime.get(table).and_then(|t| t.get(key)).and_then(|v| v.as_str());
+    has("device", "backend") == Some("xpu") && has("python", "rvc").is_some() && shipped.is_some() && applied != shipped
 }
 
 /// The parts whose own install card this screen shows: the banner leaves their lines to the card.
@@ -968,6 +984,18 @@ pub fn scenes() -> &'static [super::Scene] {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_an_intel_runtime_with_voice_training_asks_for_setup_when_its_patch_differs() {
+        let intel = "[python]\nrvc = \"python\"\n[device]\nbackend = \"xpu\"\n";
+        let patch = |text: &str| Some(text.as_bytes().to_vec());
+        assert!(needs_intel_patch(intel, None, patch("new")));
+        assert!(needs_intel_patch(intel, patch("old"), patch("new")));
+        assert!(!needs_intel_patch(intel, patch("new"), patch("new")));
+        assert!(!needs_intel_patch(intel, None, None));
+        assert!(!needs_intel_patch(&intel.replace("rvc", "engine"), None, patch("new")));
+        assert!(!needs_intel_patch(&intel.replace("xpu", "cuda"), None, patch("new")));
+    }
 
     #[test]
     fn a_pasted_location_loses_its_quotes_and_a_relative_one_is_refused() {

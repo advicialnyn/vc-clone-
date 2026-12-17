@@ -14,8 +14,8 @@
 * **Die App auf Tschechisch:** jeder Bildschirm, die Meldungen der Sprach-Engine, die Versionshinweise und die README.
   Auf einem tschechischen System wird es beim ersten Start gewählt; die Flagge in der oberen Leiste schaltet darauf um.
 * **Das Stimmtraining nutzt eine Intel-GPU auch ohne git:** Das Setup konnte es nur auf einem Computer mit git für
-  Intel-GPUs vorbereiten, sonst lief es auf dem Prozessor. Ein bereits installiertes Mimvox erhält das beim nächsten
-  Setup-Lauf, zum Beispiel wenn Sie ein Modul hinzufügen. Wenn die GPU einen Schritt des Trainings nicht ausführen kann,
+  Intel-GPUs vorbereiten, sonst lief es auf dem Prozessor. Ein bereits installiertes Mimvox bittet auf einem Computer
+  mit Intel-GPU darum, das Setup erneut auszuführen. Wenn die GPU einen Schritt des Trainings nicht ausführen kann,
   macht der Prozessor weiter.
 
 ## 0.12.2

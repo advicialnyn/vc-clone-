@@ -15,9 +15,9 @@
 * **L'application en tchèque :** chaque écran, les messages du moteur vocal, les notes de version et le README. Sur un
   système en tchèque, le premier démarrage le choisit ; le drapeau de la barre du haut permet d'y passer.
 * **L'entraînement de la voix utilise un GPU Intel même sans git :** l'installation ne pouvait le préparer pour les GPU
-  Intel que sur un ordinateur avec git ; ailleurs, il tournait sur le processeur. Un Mimvox déjà installé en profite à
-  la prochaine exécution de l'installation, par exemple à l'ajout d'un module. Quand le GPU ne peut pas faire une étape
-  de l'entraînement, le processeur prend le relais.
+  Intel que sur un ordinateur avec git ; ailleurs, il tournait sur le processeur. Sur un ordinateur avec un GPU Intel,
+  un Mimvox déjà installé demande de relancer l'installation. Quand le GPU ne peut pas faire une étape de
+  l'entraînement, le processeur prend le relais.
 
 ## 0.12.2
 

@@ -15,8 +15,8 @@
 * **The app in Czech:** every screen, the speech engine's messages, the release notes and the README. On a Czech system
   the first start picks it; the flag in the top bar switches to it.
 * **Voice training uses an Intel GPU without git too:** setup could prepare it for Intel GPUs only on a computer with
-  git, and elsewhere it ran on the processor. An installed Mimvox gets this the next time setup runs, for example when
-  you add a module. When the GPU cannot do a step of the training, the processor goes on with it.
+  git, and elsewhere it ran on the processor. An installed Mimvox asks to run setup again on a computer with an Intel
+  GPU. When the GPU cannot do a step of the training, the processor goes on with it.
 
 ## 0.12.2
 
