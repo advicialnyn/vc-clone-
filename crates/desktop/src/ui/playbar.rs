@@ -219,6 +219,10 @@ pub fn toggle(
 }
 
 /// Loaded and audible (not paused, not ended).
+pub fn sounding(s: &AppState) -> bool {
+    s.playbar.now.as_ref().is_some_and(|n| n.status == Status::Playing)
+}
+
 pub fn playing(s: &AppState, path: &Path) -> bool {
     s.playbar.now.as_ref().is_some_and(|n| n.status == Status::Playing && n.path == path)
 }

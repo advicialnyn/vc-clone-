@@ -22,6 +22,7 @@ pub mod licence;
 pub(crate) static CPU_HEAVY: std::sync::RwLock<()> = std::sync::RwLock::new(());
 pub mod marks;
 pub mod modules;
+pub mod offer;
 pub mod onboarding;
 pub mod photos;
 pub mod playbar;
@@ -150,6 +151,7 @@ pub fn all_scenes() -> &'static [Scene] {
         all.extend_from_slice(design::scenes());
         all.extend_from_slice(licence::scenes());
         all.extend_from_slice(check::scenes());
+        all.extend_from_slice(offer::scenes());
         all
     })
 }

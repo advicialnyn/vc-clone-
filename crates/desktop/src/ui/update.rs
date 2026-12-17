@@ -101,7 +101,7 @@ fn offer(s: &mut AppState, found: Found) {
     s.update.hidden = false;
 }
 
-fn downloading(s: &AppState) -> bool {
+pub(super) fn downloading(s: &AppState) -> bool {
     matches!(s.update.phase, Phase::Downloading { .. })
 }
 

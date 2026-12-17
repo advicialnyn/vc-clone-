@@ -18,7 +18,7 @@ use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::{LazyLock, Mutex};
 
-const PAGE: &str = "https://hevlich.com/mimvox/commercial";
+pub(super) const PAGE: &str = "https://hevlich.com/mimvox/commercial";
 const RULES_SEEN_KEY: &str = "licence_rules_seen";
 /// The engine's reason for refusing a voice that nobody answered for; `detail` is the voice's id.
 pub const ORIGIN_UNKNOWN: &str = "voice_origin_unknown";
@@ -1088,6 +1088,17 @@ pub(super) fn demo(s: &mut AppState, active: bool, commercial: bool) {
         name: "Test Buyer".into(),
         issued: "2026-12-16".into(),
     });
+}
+
+/// A build that can sell a licence, without one.
+pub(super) fn demo_none(s: &mut AppState) {
+    demo(s, false, false);
+    s.licence.licence = None;
+}
+
+#[cfg(test)]
+pub(super) fn no_key(s: &mut AppState) {
+    s.licence.available = false;
 }
 
 fn scene_switch(s: &mut AppState) {

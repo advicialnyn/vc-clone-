@@ -686,6 +686,7 @@ pub fn settle(s: &mut AppState, tx: &mut Tx) -> bool {
     changed |= licence::settle(s);
     changed |= super::api::settle(s);
     changed |= super::settings::settle(s);
+    changed |= super::offer::settle(s, tx);
 
     let before = s.shell.toasts.len();
     s.shell.toasts.retain(|t| t.expires > now);
@@ -983,6 +984,43 @@ pub fn view(s: &AppState, cx: &mut Cx<AppState>) -> El {
     );
     // Header, background and glass panels are cached textures (`El::cache`): uncached, hovering across the window
     // on a 165 Hz display drew whole frames at 36 W on the GPU against 12 W idle.
+    let overlays = overlays(s, p);
+    let dock =
+        super::playbar::view(s, p, cx.layout_with(super::playbar::RAIL, |r| r), cx.env().scale, !overlays.is_empty());
+    let mut root = el().key("root").w_full().h_full().fill(p.bg_top).child(background(p)).child(
+        col().key("chrome").w_full().h_full().child(header(s, p, insets, fit).cache()).child(body).children(dock),
+    );
+    let rounded = cfg!(target_os = "linux")
+        && s.shell.caption_preview.is_none()
+        && insets.trailing > 0.0
+        && !insets.caption.maximized;
+    if rounded {
+        root = root.radius(WINDOW_RADIUS).clip_rounded(WINDOW_RADIUS);
+    }
+    // The video's picture floats over the page, under every menu and dialog.
+    for layer in super::playbar::overlay(s, p) {
+        root = root.child(layer);
+    }
+    root = root.children(super::offer::card(s, p));
+    for overlay in overlays {
+        root = root.child(overlay);
+    }
+    let root = super::formats::window_drops(root, s).child(toast_stack(p, &s.shell.toasts, HEADER_HEIGHT + 14.0));
+    if rounded {
+        root.child(
+            el().key("window-rim")
+                .pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0))
+                .radius(WINDOW_RADIUS)
+                .border(1.0, Color::WHITE.alpha(0.08))
+                .inert(),
+        )
+    } else {
+        root
+    }
+}
+
+/// The open menus and dialogs, lowest first.
+pub(super) fn overlays(s: &AppState, p: Palette) -> Vec<El> {
     let mut overlays: Vec<El> = Vec::new();
     if s.shell.voice_menu_open && s.screen != Screen::Onboarding {
         overlays.push(voice_menu(s, p));
@@ -1008,37 +1046,7 @@ pub fn view(s: &AppState, cx: &mut Cx<AppState>) -> El {
     if s.shell.language_menu_open {
         overlays.push(language_menu(s, p));
     }
-    let dock =
-        super::playbar::view(s, p, cx.layout_with(super::playbar::RAIL, |r| r), cx.env().scale, !overlays.is_empty());
-    let mut root = el().key("root").w_full().h_full().fill(p.bg_top).child(background(p)).child(
-        col().key("chrome").w_full().h_full().child(header(s, p, insets, fit).cache()).child(body).children(dock),
-    );
-    let rounded = cfg!(target_os = "linux")
-        && s.shell.caption_preview.is_none()
-        && insets.trailing > 0.0
-        && !insets.caption.maximized;
-    if rounded {
-        root = root.radius(WINDOW_RADIUS).clip_rounded(WINDOW_RADIUS);
-    }
-    // The video's picture floats over the page, under every menu and dialog.
-    for layer in super::playbar::overlay(s, p) {
-        root = root.child(layer);
-    }
-    for overlay in overlays {
-        root = root.child(overlay);
-    }
-    let root = super::formats::window_drops(root, s).child(toast_stack(p, &s.shell.toasts, HEADER_HEIGHT + 14.0));
-    if rounded {
-        root.child(
-            el().key("window-rim")
-                .pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0))
-                .radius(WINDOW_RADIUS)
-                .border(1.0, Color::WHITE.alpha(0.08))
-                .inert(),
-        )
-    } else {
-        root
-    }
+    overlays
 }
 
 const WINDOW_RADIUS: f32 = 12.0;
