@@ -13,6 +13,10 @@
   ("dvě knihy"), `do 5 km`, dan `Karel IV.`.
 * **Aplikasi dalam bahasa Ceko:** setiap layar, pesan mesin suara, catatan rilis, dan README. Di sistem berbahasa Ceko,
   bahasa ini dipilih saat pertama kali dijalankan; bendera di bilah atas beralih ke bahasa ini.
+* **Pelatihan suara memakai GPU Intel juga tanpa git:** penyiapan hanya bisa menyiapkannya untuk GPU Intel di komputer
+  yang memiliki git; di komputer lain pelatihan berjalan di prosesor. Mimvox yang sudah terpasang mendapatkannya saat
+  penyiapan dijalankan lagi, misalnya ketika Anda menambahkan modul. Jika GPU tidak dapat menjalankan suatu langkah
+  pelatihan, prosesor melanjutkannya.
 
 ## 0.12.2
 

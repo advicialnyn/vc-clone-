@@ -203,6 +203,7 @@ DEVICE_ERRORS = (
     "native api",
     "onednn",
     "dnnl",
+    "could not create a primitive",
     "fp64",
     "device lost",
 )

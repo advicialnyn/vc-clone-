@@ -267,6 +267,7 @@ def test_once_on_the_processor_rvc_starts_there_without_a_probe(events, monkeypa
         ([f"An error occurred extracting file a.wav on xpu:0: {DEVICE_LOST}"], 0),
         (["An error occurred extracting file a.wav on xpu:0: could not read the file"], None),
         (["Traceback (most recent call last):", DEVICE_LOST, "Error: Training worker process failed"], 1),
+        (["    loss_disc.backward()", "RuntimeError: could not create a primitive"], 1),
         (["torch.OutOfMemoryError: XPU out of memory. Tried to allocate 1.00 GiB"], None),
         (["UserWarning: oneDNN primitive creation failed for this layout, falling back to the reference one"], None),
         (["[W] SYCL kernel compile failed: falling back to a generic kernel"], None),

@@ -13,6 +13,9 @@
   a `Karel IV.`.
 * **Aplikace v češtině:** všechny obrazovky, zprávy hlasového jádra, poznámky k vydáním i README. V českém systému se
   čeština vybere při prvním spuštění; přepnout na ni můžete vlajkou v horní liště.
+* **Trénink hlasu využije GPU Intel i bez gitu:** instalace ho uměla připravit pro GPU Intel jen na počítači s gitem,
+  jinde běžel na procesoru. Už nainstalovaný Mimvox to získá při příštím spuštění instalace, například když přidáte
+  modul. Když GPU nezvládne některý krok tréninku, pokračuje v něm procesor.
 
 ## 0.12.2
 

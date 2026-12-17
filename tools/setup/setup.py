@@ -1369,6 +1369,32 @@ def intel_windows_gpu(adapters: Sequence[Adapter]) -> Gpu | None:
     return Gpu("xpu", best.name, round(best.vram_gb or 0.0, 1), "intel") if best else None
 
 
+def patched_files(folder: Path, patch: Path, reverse: bool = False) -> dict[Path, bytes]:
+    """The files of ``folder`` with the unified diff ``patch`` applied, or taken back; nothing is written. Empty when
+    one of its hunks is not found exactly once. Not ``git apply``: an Applio from an archive has no git beside it."""
+    out: dict[Path, bytes] = {}
+    for name, hunks in re.findall(
+        r"^\+\+\+ b/(.+)\n((?:[@ +-].*\n)+)", patch.read_text(encoding="utf-8"), re.MULTILINE
+    ):
+        path = folder / name
+        if not path.is_file():
+            return {}
+        text = path.read_bytes().decode("utf-8")
+        newline = "\r\n" if "\r\n" in text else "\n"
+        text = "\n" + text.replace("\r\n", "\n")
+        for hunk in re.split(r"^@@ .*\n", hunks, flags=re.MULTILINE)[1:]:
+            before, after = (
+                "\n" + "".join(re.findall(rf"^[ {sign}](.*\n)", hunk, re.MULTILINE)) for sign in ("-", "+")
+            )
+            if reverse:
+                before, after = after, before
+            if text.count(before) != 1:
+                return {}
+            text = text.replace(before, after)
+        out[path] = text[1:].replace("\n", newline).encode("utf-8")
+    return out
+
+
 @dataclass
 class Setup:
     """The setup steps. ``root`` is the checkout, ``data_dir`` the user's data directory."""
@@ -2353,28 +2379,26 @@ class Setup:
             return "xpu" if self.applio_on_xpu else "cpu"
         return self.gpu.backend
 
-    def _git_apply(self, patch: Path, *flags: str) -> bool:
-        return self.quiet(self.git("apply", *flags, patch), cwd=self.applio) == 0
-
     def patch_applio(self) -> None:
         """Applies the XPU patch on an Intel GPU and takes back one applied before otherwise. A patch that does not
         apply leaves Applio on the CPU, and runtime.toml records that (``cpu_fallback``)."""
         applied = self.applio / APPLIO_PATCHED
         want = self.gpu.backend == "xpu"
         if applied.is_file():
-            current = want and applied.read_bytes() == APPLIO_XPU_PATCH.read_bytes()
-            if current and self._git_apply(applied, "--check", "--reverse"):
+            original = patched_files(self.applio, applied, reverse=True)
+            if original and want and applied.read_bytes() == APPLIO_XPU_PATCH.read_bytes():
                 say("Applio: Intel GPU patch applied.")
                 return
-            if not current and self._git_apply(applied, "--check", "--reverse"):
-                self.must(self.git("apply", "--reverse", applied), "Taking back the Applio patch", cwd=self.applio)
+            for path, content in original.items():
+                path.write_bytes(content)
             applied.unlink()
         if not want:
             return
-        patch = real(APPLIO_XPU_PATCH)  # git cannot open a path with Windows' \\?\ prefix
-        if shutil.which("git") and self._git_apply(patch, "--check"):
-            self.must(self.git("apply", patch), "Patching Applio for Intel GPUs", cwd=self.applio)
-            shutil.copyfile(patch, applied)
+        patched = patched_files(self.applio, APPLIO_XPU_PATCH)
+        if patched:
+            for path, content in patched.items():
+                path.write_bytes(content)
+            shutil.copyfile(APPLIO_XPU_PATCH, applied)
             say("Applio: patched to train on the Intel GPU.")
         else:
             warn(

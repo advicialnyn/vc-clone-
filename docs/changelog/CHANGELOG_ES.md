@@ -13,6 +13,10 @@
   `do 5 km` y `Karel IV.`.
 * **La aplicación en checo:** todas las pantallas, los mensajes del motor de voz, las notas de la versión y el README.
   En un sistema en checo se elige en el primer inicio; la bandera de la barra superior permite cambiar a él.
+* **El entrenamiento de la voz usa una GPU Intel también sin git:** la instalación solo podía prepararlo para GPU Intel
+  en un ordenador con git; en los demás se ejecutaba en el procesador. Un Mimvox ya instalado lo recibe la próxima vez
+  que se ejecute la instalación, por ejemplo al añadir un módulo. Cuando la GPU no puede hacer un paso del
+  entrenamiento, sigue el procesador.
 
 ## 0.12.2
 

@@ -13,6 +13,10 @@
   knihy»), `do 5 km` e `Karel IV.`.
 * **L'app in ceco:** ogni schermata, i messaggi del motore vocale, le note di versione e il README. Su un sistema in
   ceco viene scelto al primo avvio; la bandiera nella barra superiore permette di passarci.
+* **L'addestramento della voce usa una GPU Intel anche senza git:** l'installazione poteva prepararlo per le GPU Intel
+  solo su un computer con git; altrove girava sul processore. Un Mimvox già installato lo riceve alla prossima
+  esecuzione dell'installazione, per esempio quando aggiungi un modulo. Quando la GPU non riesce a eseguire un passo
+  dell'addestramento, continua il processore.
 
 ## 0.12.2
 

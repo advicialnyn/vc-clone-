@@ -2322,6 +2322,7 @@ def test_the_applio_patch_applies_to_the_pinned_commit():
     checkout = Path(os.environ["MIMVOX_APPLIO_CHECKOUT"])
     head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=checkout, capture_output=True, text=True, check=True)
     assert head.stdout.strip() == setup.APPLIO_COMMIT
+    assert len(setup.patched_files(checkout, setup.APPLIO_XPU_PATCH)) == len(APPLIO_PATCH_FILES)
     done = subprocess.run(
         ["git", "apply", "--check", str(setup.APPLIO_XPU_PATCH)],
         cwd=checkout,
@@ -2363,9 +2364,8 @@ def test_applio_takes_the_intel_gpu_unless_told_to_use_the_cpu(monkeypatch, xpu,
 
 @pytest.fixture
 def tiny_applio(tmp_path, monkeypatch):
-    """An Applio folder of one file and a patch for it, so ``git apply`` runs for real."""
-    if not shutil.which("git"):
-        pytest.skip("git is not installed")
+    """An Applio folder of one file and a patch for it, on a computer without git."""
+    monkeypatch.setattr(setup.shutil, "which", lambda name: None)
     s = make(tmp_path / "data", gpu=setup.Gpu("xpu", "Intel Arc A770", 16.0, "intel"))
     s.applio.mkdir(parents=True)
     (s.applio / "config.py").write_text('device = "cpu"\n', encoding="utf-8")
@@ -2390,6 +2390,30 @@ def test_applio_is_patched_on_an_intel_gpu_and_gets_the_xpu_build(tiny_applio, m
     monkeypatch.setattr(s, "must", lambda command, *args, **kw: commands.append(command))
     s._applio_install(s.applio / "python", [])
     assert setup.TORCH_XPU_INDEX in commands[0]
+
+
+def test_a_patch_is_applied_at_every_place_or_not_at_all(tmp_path):
+    folder, patch = tmp_path / "source", tmp_path / "change.patch"
+    folder.mkdir()
+    old = b"a = 1\nb = 2\n\nc = 3\nd = 4\ne = 5\n"
+    new = b"a = 1\nb = 20\n\nc = 3\ne = 5\nf = 6\n"
+    patch.write_text(
+        "diff --git a/x.py b/x.py\nindex 1..2 100644\n--- a/x.py\n+++ b/x.py\n"
+        "@@ -1,3 +1,3 @@ def f():\n a = 1\n-b = 2\n+b = 20\n \n@@ -4,3 +4,3 @@\n c = 3\n-d = 4\n e = 5\n+f = 6\n",
+        encoding="utf-8",
+    )
+    x = folder / "x.py"
+    for end in (b"\n", b"\r\n"):
+        x.write_bytes(old.replace(b"\n", end))
+        assert setup.patched_files(folder, patch) == {x: new.replace(b"\n", end)}
+        x.write_bytes(new.replace(b"\n", end))
+        assert setup.patched_files(folder, patch, reverse=True) == {x: old.replace(b"\n", end)}
+        assert setup.patched_files(folder, patch) == {}
+    for other in (old.replace(b"d = 4", b"d = 5"), old + old):
+        x.write_bytes(other)
+        assert setup.patched_files(folder, patch) == {}
+    x.unlink()
+    assert setup.patched_files(folder, patch) == {}
 
 
 def test_the_applio_patch_is_taken_back_when_the_runtime_leaves_the_intel_gpu(tiny_applio):
