@@ -33,7 +33,7 @@ see [architecture.md](architecture.md) and [performance.md](performance.md); for
   through MPS (validated on a MacBook Pro with M5 Pro). Without a supported GPU the app still runs on the CPU, but training a voice takes many
   hours and speech is generated several times slower than real time. Intel Macs are not supported.
 - Free disk space on the drive you install to: about **13 GB** for the speech engine and one voice model, about
-  **64 GB** for everything, plus 4 GB to spare. The setup screen shows the size of each part.
+  **61 GB** for everything (22 and 79 GB with an AMD card on Linux), plus 4 GB to spare. The setup screen shows the size of each part.
 - A microphone, and an internet connection for the one-time setup. After setup the app works offline.
 
 ### Install the app
@@ -68,7 +68,7 @@ It removes only what Mimvox made in the data folder. A scripted `unins000.exe /V
 
 ### First launch: setup in the app
 
-The installer holds only the app (about 15-30 MB). The speech engine and the models you choose (13 to 64 GB) are
+The installer holds only the app (about 15-30 MB). The speech engine and the models you choose (13 to 61 GB) are
 installed by the app itself on the first start, in its window; there is no script to run and no terminal.
 
 ![The welcome screen and the engine status](screenshots/usage-onboarding.png)
@@ -80,20 +80,21 @@ installed by the app itself on the first start, in its window; there is no scrip
 
    | Part | Size (about) | Gives you |
    | --- | --- | --- |
-   | **Speech engine** (always) | 9.3 GB | the engine and Whisper, which the voice models and Edit use |
+   | **Speech engine** (always) | 9.7 GB | the engine and Whisper, which the voice models and Edit use |
    | OmniVoice | 3.3 GB | Voice cloning in 70 languages |
-   | VoxCPM2 | 6.6 GB | Voice cloning in 30 languages, closest to your voice in other languages |
-   | Chatterbox | 4 GB | Voice cloning in 23 languages, very close to your voice in English |
+   | VoxCPM2 | 6.1 GB | Voice cloning in 30 languages, closest to your voice in other languages |
+   | Chatterbox | 3.8 GB | Voice cloning in 23 languages, very close to your voice in English |
    | ZONOS3-Mini | 2.7 GB | Voice cloning in 43 languages, faster than OmniVoice on an RTX 4070; can whisper, shout and sound sad, happy or angry |
-   | dots.tts | 5.9 GB | Voice cloning in 52 languages, about 2 times slower than OmniVoice |
-   | Voice training | 5.5 GB | Voice > Train; voice match and Edit's Convert voice for trained voices (Applio/RVC) |
-   | Translation | 1.7 GB | Edit's Translate & dub (Hy-MT3 1.8B) |
-   | Better translation | 5.2 GB | fewer mistranslations (Hy-MT3 7B); installed only with an NVIDIA, AMD or Intel GPU |
+   | dots.tts | 5.6 GB | Voice cloning in 52 languages, about 2 times slower than OmniVoice |
+   | Voice training | 5.3 GB | Voice > Train; voice match and Edit's Convert voice for trained voices (Applio/RVC) |
+   | Translation | 1.6 GB | Edit's Translate & dub (Hy-MT3 1.8B) |
+   | Better translation | 5.4 GB | fewer mistranslations (Hy-MT3 7B); installed only with an NVIDIA, AMD or Intel GPU |
    | Native accent | 1.1 GB | English with a native accent, and Edit's Convert voice, for voices that are not trained (Chatterbox's voice converter; its file is shared with the Chatterbox module) |
    | Music removal | 0.9 GB | Edit keeps a video's background music; clean references from videos (Mel-Band RoFormer) |
    | Better noise removal | 0.3 GB | cleaner **No noise** takes (Inworld Voice Isolator); not ticked at first; needs a graphics card |
    | Omnilingual ASR | 3.9 GB | right transcripts in 19 languages Whisper writes down badly (Georgian, Burmese, Khmer, Lao, Hebrew, Indian languages and others): better voices made from such a sample and Edit's transcripts in them; not ticked at first |
-   | Ukrainian speech | 1.9 GB | Ukrainian with exact word stress in Speak, Book and Edit (HolosTTS) |
+   | Ukrainian speech | 1.5 GB | Ukrainian with exact word stress in Speak, Book and Edit (HolosTTS) |
+   | Character voices | 7.3 GB | men and women of a book in their own voices (Gemma 4 12B finds who speaks) |
 
    A part left out can be added later in one click: Voice > Train shows **Install** when voice training is missing,
    Edit under **Mode** for Translate & dub and Convert voice, and the same small **Install** appears next to Native
@@ -1493,7 +1494,7 @@ Everything the app makes lives in one folder (the one you chose during setup; se
   api/token, api/uploads/        the local API's token and the files sent to it (uploads go after 24 hours)
   books/                         each audiobook's progress, so it can be paused and resumed
   engine.lock                    held while an engine runs, so the app and mimvox-server never share the folder
-  runtime/, runtime.toml         the installed engine and models (13 to 64 GB)
+  runtime/, runtime.toml         the installed engine and models (13 to 61 GB)
 ```
 
 The id of a voice folder is made from its name: lower case, with letters of other scripts transliterated (for example
