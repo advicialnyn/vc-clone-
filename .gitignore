@@ -81,3 +81,7 @@ desktop.ini
 .idea/
 .vscode/
 *.swp
+# The vendored Applio keeps its small training data
+!/engine/vendor/applio/logs/
+!/engine/vendor/applio/**/*.npy
+!/engine/vendor/applio/**/*.wav
