@@ -4,6 +4,11 @@
 
 * **Nápověda k přízvuku pro ruštinu:** když je v **Styl** > **Jazyk** vybraná ruština, Řeč a Kniha ukazují, jak označit
   přízvuk slova: + před přízvučnou samohláskou, například м+ука.
+* **Vlastní značka Mimvoxu ve zvuku:** vytvořená řeč teď místo vodoznaku Perth od Resemble AI nese velmi malé změny
+  hlasitosti, aby Mimvox poznal svou vlastní řeč. Řeč z modelu Chatterbox nese dál i Perth.
+* **Kontrola souboru:** **Nastavení** > **Zkontrolovat soubor** hledá tuto značku ve zvuku zvukového souboru nebo videa
+  a řekne, kde je slyšet. Funguje bez internetu. Soubory vytvořené ve verzi 0.12.2 nebo starší nemají značku, kterou by
+  šlo přečíst.
 
 ## 0.12.3
 
