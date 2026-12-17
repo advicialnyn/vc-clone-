@@ -277,9 +277,10 @@ The IndexTTS-2.5 checkpoint files themselves (`gpt.pth`, `s2mel.pth`, `codec.pth
   [DISCLAIMER.md](DISCLAIMER.md) is at least as strict.
 - Applio's downloadable prerequisites (from `IAHispano/Applio` on Hugging Face, which lists MIT) are fetched by
   setup: the **HiFi-GAN pretrained generator and discriminator** weights (`f0G40k.pth`, `f0D40k.pth` and the other
-  sample rates), the RefineGAN pretrained weights, the predictors (`rmvpe.pt`, `fcpe.pt`, `swift.onnx`), and
-  `ffmpeg` / `ffprobe` executables on Windows. **Verify** the licence of each bundled binary and checkpoint (the FFmpeg
-  builds are LGPL or GPL depending on the build; this project does not redistribute them).
+  sample rates) and `rmvpe.pt`, both made by the RVC project (credited below), the RefineGAN pretrained weights, the
+  predictors `fcpe.pt` and `swift.onnx`, and `ffmpeg` / `ffprobe` executables on Windows. **Verify** the licence of the
+  RefineGAN weights, `fcpe.pt`, `swift.onnx` and the FFmpeg builds (LGPL or GPL depending on the build; this project
+  does not redistribute them).
 - Python dependencies installed into the Applio environment include PyTorch (BSD-3-Clause), torchaudio, torchcrepe,
   torchfcpe, faiss-cpu (MIT), librosa (ISC), SciPy (BSD-3-Clause), NumPy (BSD-3-Clause), soundfile (BSD-3-Clause),
   transformers (Apache-2.0), onnxruntime (MIT) and others listed in Applio's `requirements-engine.txt`; each under its
@@ -305,9 +306,13 @@ The IndexTTS-2.5 checkpoint files themselves (`gpt.pth`, `s2mel.pth`, `codec.pth
 
 ### RVC (Retrieval-based Voice Conversion) project (MIT)
 
-- <https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI>, MIT License. The method, the model code that
-  Applio builds on, and the **RMVPE** pitch extractor (`rmvpe.pt`, originally published through `lj1995/VoiceConversionWebUI`,
-  MIT on Hugging Face) come from it.
+- <https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI>, MIT License. Copyright (c) 2023 liujing04,
+  源文雨 and Ftps. The method, the model code that Applio builds on, and the files below come from it.
+- **Base models for training a voice** (`f0G32k.pth`, `f0D32k.pth`, `f0G40k.pth`, `f0D40k.pth`, `f0G48k.pth`,
+  `f0D48k.pth`) and the **RMVPE** pitch extractor (`rmvpe.pt`): by the RVC project, published by `lj1995` in
+  <https://huggingface.co/lj1995/VoiceConversionWebUI>. Applio's copies are the same files (SHA-256 compared). `lj1995`
+  confirmed on 2026-10-21 that they are under the MIT License, which permits commercial use, and asked to credit the
+  original authors: <https://huggingface.co/lj1995/VoiceConversionWebUI/discussions/139>.
 - **ContentVec** embedder (`pytorch_model.bin`, the `contentvec` model; the Hugging Face copy `lengyue233/content-vec-best`
   is MIT). Original work: ContentVec by Qian et al. (ICML 2022), <https://github.com/auspicious3000/contentvec>
   (MIT, **verify**).
