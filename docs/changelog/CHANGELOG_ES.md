@@ -16,7 +16,7 @@
 * **El entrenamiento de la voz usa una GPU Intel también sin git:** la instalación solo podía prepararlo para GPU Intel
   en un ordenador con git; en los demás se ejecutaba en el procesador. En un ordenador con GPU Intel, un Mimvox ya
   instalado pide ejecutar de nuevo la instalación. Cuando la GPU no puede hacer un paso del entrenamiento, sigue el
-  procesador.
+  procesador. Además, el entrenamiento en una GPU Intel ahora es más rápido y ocupa menos memoria.
 
 ## 0.12.2
 

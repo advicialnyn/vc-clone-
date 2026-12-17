@@ -16,7 +16,7 @@
 * **Das Stimmtraining nutzt eine Intel-GPU auch ohne git:** Das Setup konnte es nur auf einem Computer mit git für
   Intel-GPUs vorbereiten, sonst lief es auf dem Prozessor. Ein bereits installiertes Mimvox bittet auf einem Computer
   mit Intel-GPU darum, das Setup erneut auszuführen. Wenn die GPU einen Schritt des Trainings nicht ausführen kann,
-  macht der Prozessor weiter.
+  macht der Prozessor weiter. Das Training auf einer Intel-GPU ist jetzt auch schneller und braucht weniger Speicher.
 
 ## 0.12.2
 

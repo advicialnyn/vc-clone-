@@ -15,7 +15,8 @@
   język jest wybierany przy pierwszym uruchomieniu; przełącza na niego flaga na górnym pasku.
 * **Trenowanie głosu używa GPU Intel także bez gita:** instalacja mogła przygotować je dla GPU Intel tylko na komputerze
   z gitem, a na innych działało na procesorze. Zainstalowany już Mimvox na komputerze z GPU Intel poprosi o ponowne
-  uruchomienie instalacji. Gdy GPU nie może wykonać kroku trenowania, kontynuuje go procesor.
+  uruchomienie instalacji. Gdy GPU nie może wykonać kroku trenowania, kontynuuje go procesor. Trenowanie na GPU Intel
+  jest też teraz szybsze i zajmuje mniej pamięci.
 
 ## 0.12.2
 

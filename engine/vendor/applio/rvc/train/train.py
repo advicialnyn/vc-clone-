@@ -98,6 +98,8 @@ try:
         train_dtype = torch.bfloat16
     elif precision == "fp16" and torch.cuda.is_available():
         train_dtype = torch.float16
+    elif xpu_available() and torch.xpu.is_bf16_supported():
+        train_dtype = torch.bfloat16
     else:
         train_dtype = torch.float32
 except (FileNotFoundError, json.JSONDecodeError, KeyError):
@@ -221,7 +223,7 @@ def main():
         device = torch.device("xpu")
         gpus = [0]
         n_gpus = 1
-        print("Training on an Intel GPU (XPU, FP32).")
+        print("Training on an Intel GPU (XPU).")
     elif gpus != "-" and torch.backends.mps.is_available():
         device = torch.device("mps")
         gpus = [0]
@@ -487,18 +489,23 @@ def run(
         print("Using AdamW optimizer")
         optimizer = torch.optim.AdamW
 
+    fused = {"fused": True} if device.type == "xpu" else {}
     optim_g = optimizer(
         net_g.parameters(),
         config.train.learning_rate * g_lr_coeff,
         betas=config.train.betas,
         eps=config.train.eps,
+        **fused,
     )
     optim_d = optimizer(
         net_d.parameters(),
         config.train.learning_rate * d_lr_coeff,
         betas=config.train.betas,
         eps=config.train.eps,
+        **fused,
     )
+    for optim in (optim_g, optim_d):
+        optim.register_load_state_dict_pre_hook(keep_fused)
     if multiscale_mel_loss:
         fn_mel_loss = MultiScaleMelSpectrogramLoss(sample_rate=config.data.sample_rate)
         print("Using Multi-Scale Mel loss function")
@@ -659,6 +666,15 @@ def channels_last_input(layer, args):
     return x.contiguous(memory_format=torch.channels_last)
 
 
+def keep_fused(optimizer, state_dict):
+    """A checkpoint may come from another device: keep this optimizer's own implementation."""
+    groups = zip(state_dict["param_groups"], optimizer.param_groups)
+    return {
+        **state_dict,
+        "param_groups": [{**saved, "fused": own.get("fused")} for saved, own in groups],
+    }
+
+
 def empty_cache(device):
     if device.type == "xpu":
         torch.xpu.empty_cache()
@@ -713,7 +729,7 @@ def train_and_evaluate(
     net_g.train()
     net_d.train()
 
-    use_amp = device.type == "cuda" and (
+    use_amp = device.type in ("cuda", "xpu") and (
         train_dtype == torch.bfloat16 or train_dtype == torch.float16
     )
     amp_device = "xpu" if device.type == "xpu" else "cuda"

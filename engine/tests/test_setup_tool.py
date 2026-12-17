@@ -2105,8 +2105,9 @@ def test_an_intel_gpu_torch_cannot_use_falls_back_to_the_cpu(tmp_path, monkeypat
     assert "set up for the CPU instead" in capsys.readouterr().out
 
 
-def test_an_intel_gpu_gets_its_memory_from_torch(tmp_path, monkeypatch):
-    s = make(tmp_path / "data", gpu=setup.Gpu("xpu", "Intel Arc Graphics", 0.0, "intel"))
+@pytest.mark.parametrize("from_windows", [0.0, 2.0])
+def test_an_intel_gpu_gets_its_memory_from_torch(tmp_path, monkeypatch, from_windows):
+    s = make(tmp_path / "data", gpu=setup.Gpu("xpu", "Intel Arc Graphics", from_windows, "intel"))
     s.engine_python().parent.mkdir(parents=True)
     s.engine_python().write_bytes(b"")
     monkeypatch.setattr(s, "_venv_step", lambda *args: None)

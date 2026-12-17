@@ -2904,7 +2904,7 @@ class Setup:
         if self.gpu.backend == "xpu" and self.engine_python().exists():
             info = self._torch_info(self.engine_python())
             if info and info.get("xpu"):
-                self.gpu.vram_gb = self.gpu.vram_gb or round(info.get("memory_gb", 0.0), 1)
+                self.gpu.vram_gb = round(info.get("memory_gb", 0.0), 1) or self.gpu.vram_gb
             elif self.force_backend == "xpu":
                 warn("PyTorch cannot use an Intel GPU here; --backend xpu keeps its XPU build all the same.")
             else:

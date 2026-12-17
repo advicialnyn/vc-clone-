@@ -1,4 +1,5 @@
 import math
+from contextlib import nullcontext
 from typing import Optional
 
 import torch
@@ -181,35 +182,35 @@ class HiFiGANNSFGenerator(torch.nn.Module):
         if g is not None:
             x = x + self.cond(g)
 
-        for i, (ups, noise_convs) in enumerate(zip(self.ups, self.noise_convs)):
-            x = torch.nn.functional.leaky_relu(x, self.lrelu_slope)
-            # Apply upsampling layer
-            if self.training and self.checkpointing:
-                x = checkpoint(ups, x, use_reentrant=False)
-                x = x + noise_convs(har_source)
-                xs = sum(
-                    [
-                        checkpoint(resblock, x, use_reentrant=False)
-                        for j, resblock in enumerate(self.resblocks)
-                        if j in range(i * self.num_kernels, (i + 1) * self.num_kernels)
-                    ]
-                )
-            else:
-                x = ups(x)
-                x = x + noise_convs(har_source)
-                xs = sum(
-                    [
-                        resblock(x)
-                        for j, resblock in enumerate(self.resblocks)
-                        if j in range(i * self.num_kernels, (i + 1) * self.num_kernels)
-                    ]
-                )
-            x = xs / self.num_kernels
+        last = len(self.ups) - 1
+        for i in range(last):
+            x = self.upsample(i, x, har_source)
 
-        x = torch.nn.functional.leaky_relu(x)
-        x = torch.tanh(self.conv_post(x))
+        # bf16 has 8 bits: in the stage that makes the samples its rounding becomes noise in the sound.
+        full = nullcontext()
+        if x.dtype == torch.bfloat16:
+            x, har_source = x.float(), har_source.float()
+            full = torch.autocast(x.device.type, enabled=False)
+        with full:
+            x = self.upsample(last, x, har_source)
+            x = torch.nn.functional.leaky_relu(x)
+            x = torch.tanh(self.conv_post(x))
 
         return x
+
+    def upsample(self, i: int, x: torch.Tensor, har_source: torch.Tensor):
+        ups, noise_convs = self.ups[i], self.noise_convs[i]
+        resblocks = self.resblocks[i * self.num_kernels : (i + 1) * self.num_kernels]
+        x = torch.nn.functional.leaky_relu(x, self.lrelu_slope)
+        if self.training and self.checkpointing:
+            x = checkpoint(ups, x, use_reentrant=False)
+            x = x + noise_convs(har_source)
+            xs = sum(checkpoint(block, x, use_reentrant=False) for block in resblocks)
+        else:
+            x = ups(x)
+            x = x + noise_convs(har_source)
+            xs = sum(block(x) for block in resblocks)
+        return xs / self.num_kernels
 
     def remove_weight_norm(self):
         for l in self.ups:

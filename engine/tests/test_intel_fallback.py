@@ -263,7 +263,7 @@ def test_once_on_the_processor_rvc_starts_there_without_a_probe(events, monkeypa
 @pytest.mark.parametrize(
     ("lines", "found"),
     [
-        (["Starting pitch extraction on xpu:0 using rmvpe...", "Training on an Intel GPU (XPU, FP32)."], None),
+        (["Starting pitch extraction on xpu:0 using rmvpe...", "Training on an Intel GPU (XPU)."], None),
         ([f"An error occurred extracting file a.wav on xpu:0: {DEVICE_LOST}"], 0),
         (["An error occurred extracting file a.wav on xpu:0: could not read the file"], None),
         (["Traceback (most recent call last):", DEVICE_LOST, "Error: Training worker process failed"], 1),

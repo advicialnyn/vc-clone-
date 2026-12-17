@@ -15,7 +15,8 @@
   čeština vybere při prvním spuštění; přepnout na ni můžete vlajkou v horní liště.
 * **Trénink hlasu využije GPU Intel i bez gitu:** instalace ho uměla připravit pro GPU Intel jen na počítači s gitem,
   jinde běžel na procesoru. Už nainstalovaný Mimvox na počítači s GPU Intel požádá o nové spuštění instalace. Když GPU
-  nezvládne některý krok tréninku, pokračuje v něm procesor.
+  nezvládne některý krok tréninku, pokračuje v něm procesor. Trénink na GPU Intel je teď také rychlejší a zabere méně
+  paměti.
 
 ## 0.12.2
 

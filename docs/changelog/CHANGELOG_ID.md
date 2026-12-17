@@ -16,7 +16,7 @@
 * **Pelatihan suara memakai GPU Intel juga tanpa git:** penyiapan hanya bisa menyiapkannya untuk GPU Intel di komputer
   yang memiliki git; di komputer lain pelatihan berjalan di prosesor. Di komputer dengan GPU Intel, Mimvox yang sudah
   terpasang meminta penyiapan dijalankan lagi. Jika GPU tidak dapat menjalankan suatu langkah pelatihan, prosesor
-  melanjutkannya.
+  melanjutkannya. Pelatihan di GPU Intel kini juga lebih cepat dan memakai lebih sedikit memori.
 
 ## 0.12.2
 

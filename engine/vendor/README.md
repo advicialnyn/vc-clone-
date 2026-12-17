@@ -15,6 +15,10 @@ Our changes to it:
   and extraction, training and conversion use it. `MIMVOX_RVC_DEVICE=cpu` keeps them on the CPU.
 - **`channels_last_input` in `rvc/train/train.py`.** On XPU the discriminator's 2D convolutions run in the channels-last
   memory layout: in the default one oneDNN fails on the backward pass with "could not create a primitive".
+- **Faster training on XPU.** Mixed precision (bf16) and the fused AdamW; `keep_fused` keeps it when a checkpoint comes
+  from another device. The last stage of the generator (`hifigan_nsf.py`) stays in fp32: in bf16 its rounding is heard as
+  noise, and the mel loss was 24.7 instead of 18.6. `losses.py` sums in fp32, and `grad_norm` in `commons.py` works on
+  all gradients at once. With fp32 and fp16 the generator gives the same output as before.
 
 To take a newer commit, copy the same files from it, make these changes again, and set `APPLIO_COMMIT` in
 `tools/setup/setup.py`.

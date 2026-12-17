@@ -128,11 +128,5 @@ def grad_norm(parameters, norm_type: float = 2.0):
     if isinstance(parameters, torch.Tensor):
         parameters = [parameters]
 
-    parameters = [p for p in parameters if p.grad is not None]
-
-    if not parameters:
-        return 0.0
-
-    return torch.linalg.vector_norm(
-        torch.stack([p.grad.norm(norm_type) for p in parameters]), ord=norm_type
-    ).item()
+    grads = [p.grad for p in parameters if p.grad is not None]
+    return torch.nn.utils.get_total_norm(grads, norm_type).item()
