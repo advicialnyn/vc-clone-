@@ -15,6 +15,15 @@ version_config_paths = [
 ]
 
 
+def xpu_available():
+    """An Intel GPU (PyTorch XPU), unless MIMVOX_RVC_DEVICE=cpu keeps Applio on the processor."""
+    return (
+        os.environ.get("MIMVOX_RVC_DEVICE", "").lower() != "cpu"
+        and hasattr(torch, "xpu")
+        and torch.xpu.is_available()
+    )
+
+
 def singleton(cls):
     instances = {}
 
@@ -32,11 +41,15 @@ class Config:
         self.device = (
             "cuda:0"
             if torch.cuda.is_available()
+            else "xpu:0"
+            if xpu_available()
             else ("mps" if torch.backends.mps.is_available() else "cpu")
         )
         self.gpu_name = (
             torch.cuda.get_device_name(int(self.device.split(":")[-1]))
             if self.device.startswith("cuda")
+            else torch.xpu.get_device_name(0)
+            if self.device.startswith("xpu")
             else "Apple Silicon GPU (MPS)" if self.device == "mps" else None
         )
         self.json_config = self.load_config_json()
@@ -54,6 +67,8 @@ class Config:
     def device_config(self):
         if self.device.startswith("cuda"):
             self.set_cuda_config()
+        elif self.device.startswith("xpu"):
+            self.set_xpu_config()
         elif self.device != "mps":
             self.device = "cpu"
 
@@ -67,6 +82,10 @@ class Config:
             x_pad, x_query, x_center, x_max = (1, 5, 30, 32)
 
         return x_pad, x_query, x_center, x_max
+
+    def set_xpu_config(self):
+        self.gpu_name = torch.xpu.get_device_name(0)
+        self.gpu_mem = torch.xpu.get_device_properties(0).total_memory // (1024**3)
 
     def set_cuda_config(self):
         i_device = int(self.device.split(":")[-1])

@@ -50,6 +50,7 @@ from rvc.train.utils import (
 import rvc.lib.zluda
 from rvc.lib.algorithm import commons
 from rvc.lib.user_config import load_config, get_logs_dir
+from rvc.configs.config import xpu_available
 from rvc.train.process.extract_model import extract_model
 
 # Parse command line arguments
@@ -216,6 +217,11 @@ def main():
         device = torch.device("cuda")
         gpus = [int(item) for item in gpus.split("-")]
         n_gpus = len(gpus)
+    elif gpus != "-" and xpu_available():
+        device = torch.device("xpu")
+        gpus = [0]
+        n_gpus = 1
+        print("Training on an Intel GPU (XPU, FP32).")
     elif gpus != "-" and torch.backends.mps.is_available():
         device = torch.device("mps")
         gpus = [0]
@@ -371,6 +377,8 @@ def run(
         ):
             torch.backends.cudnn.enabled = False
             torch.backends.cudnn.benchmark = False
+    elif device.type == "xpu":
+        torch.xpu.set_device(device_id)
 
     # Create datasets and dataloaders
     from data_utils import (
@@ -465,6 +473,10 @@ def run(
     else:
         net_g = net_g.to(device)
         net_d = net_d.to(device)
+        if device.type == "xpu":
+            for layer in net_d.modules():
+                if isinstance(layer, torch.nn.Conv2d):
+                    layer.register_forward_pre_hook(channels_last_input)
 
     if bf16_adamw == True and train_dtype == torch.bfloat16:
         print("Using BFload16 AdamW optimizer")
@@ -639,6 +651,21 @@ def run(
         scheduler_d.step()
 
 
+def channels_last_input(layer, args):
+    """In the default layout oneDNN fails on the backward pass: "could not create a primitive"."""
+    x = args[0]
+    if x.shape[1] == 1:  # contiguous() leaves the strides of a single channel as they are
+        return x.clone(memory_format=torch.channels_last)
+    return x.contiguous(memory_format=torch.channels_last)
+
+
+def empty_cache(device):
+    if device.type == "xpu":
+        torch.xpu.empty_cache()
+    else:
+        torch.cuda.empty_cache()
+
+
 def train_and_evaluate(
     rank,
     epoch,
@@ -689,14 +716,22 @@ def train_and_evaluate(
     use_amp = device.type == "cuda" and (
         train_dtype == torch.bfloat16 or train_dtype == torch.float16
     )
+    amp_device = "xpu" if device.type == "xpu" else "cuda"
 
     # Data caching
-    if device.type == "cuda" and cache_data_in_gpu:
+    if device.type in ("cuda", "xpu") and cache_data_in_gpu:
         data_iterator = cache
         if cache == []:
             for batch_idx, info in enumerate(train_loader):
                 # phone, phone_lengths, pitch, pitchf, spec, spec_lengths, wave, wave_lengths, sid
-                info = [tensor.cuda(device_id, non_blocking=True) for tensor in info]
+                info = [
+                    (
+                        tensor.cuda(device_id, non_blocking=True)
+                        if device.type == "cuda"
+                        else tensor.to(device)
+                    )
+                    for tensor in info
+                ]
                 cache.append((batch_idx, info))
         else:
             shuffle(cache)
@@ -737,7 +772,7 @@ def train_and_evaluate(
             ) = info
 
             with torch.amp.autocast(
-                device_type="cuda", enabled=use_amp, dtype=train_dtype
+                device_type=amp_device, enabled=use_amp, dtype=train_dtype
             ):
                 # Forward pass
                 model_output = net_g(
@@ -756,7 +791,7 @@ def train_and_evaluate(
                     )
             for _ in range(d_step_per_g_step):  # default x1
                 with torch.amp.autocast(
-                    device_type="cuda", enabled=use_amp, dtype=train_dtype
+                    device_type=amp_device, enabled=use_amp, dtype=train_dtype
                 ):
                     y_d_hat_r, y_d_hat_g, _, _ = net_d(wave, y_hat.detach())
                 loss_disc, _, _ = discriminator_loss(y_d_hat_r, y_d_hat_g)
@@ -775,7 +810,7 @@ def train_and_evaluate(
             net_d.requires_grad_(False)
 
             with torch.amp.autocast(
-                device_type="cuda", enabled=use_amp, dtype=train_dtype
+                device_type=amp_device, enabled=use_amp, dtype=train_dtype
             ):
                 # Generator backward and update
                 _, y_d_hat_g, fmap_r, fmap_g = net_d(wave, y_hat)
@@ -882,7 +917,7 @@ def train_and_evaluate(
         # end of batch train
     # end of tqdm
     with torch.no_grad():
-        torch.cuda.empty_cache()
+        empty_cache(device)
 
     # Logging and checkpointing
     if rank == 0:
@@ -939,7 +974,7 @@ def train_and_evaluate(
 
         if epoch % save_every_epoch == 0:
             with torch.amp.autocast(
-                device_type="cuda", enabled=use_amp, dtype=train_dtype
+                device_type=amp_device, enabled=use_amp, dtype=train_dtype
             ):
                 with torch.no_grad():
                     if hasattr(net_g, "module"):
@@ -1059,7 +1094,7 @@ def train_and_evaluate(
             os._exit(0)
 
         with torch.no_grad():
-            torch.cuda.empty_cache()
+            empty_cache(device)
 
 
 if __name__ == "__main__":

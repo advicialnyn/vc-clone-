@@ -23,7 +23,7 @@ The release binary plus the runtime resources, staged by `scripts/build/stage_re
 - `tools/setup/` runtime setup (the app runs it on first launch)
 - `setup.sh`, `setup.cmd`, `DISCLAIMER.md`, `THIRD_PARTY_NOTICES.md` when present
 
-The heavy parts (Python virtualenvs, Applio, model weights, several GB) are **not** bundled: first run
+The heavy parts (Python virtualenvs, model weights, several GB) are **not** bundled: first run
 downloads them into the per-user data directory. The header of `crates/desktop/Packager.toml` documents where each
 installer puts the resources and the lookup order the app uses to find them.
 

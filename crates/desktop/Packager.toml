@@ -11,12 +11,13 @@
 # (crates/desktop/target/bundle-resources/), which holds exactly:
 #
 #     engine/src/mimvox_engine/   Python engine (run with the engine venv interpreter, PYTHONPATH=<res>/engine/src)
+#     engine/vendor/applio/           Applio's training and conversion code; setup copies it into the runtime
 #     presets/                        guided reading presets
 #     tools/setup/                    setup.py: the app runs it on first launch to create the runtime
 #     (+ setup.sh/setup.cmd, DISCLAIMER.md, THIRD_PARTY_NOTICES.md when present)
 #     (+ on macOS the <lang>.lproj folders from macos/, with the translated microphone prompt)
 #
-# Heavy runtime pieces (Python venvs, the Applio checkout, model weights) are NOT bundled: the engine
+# Heavy runtime pieces (Python venvs, model weights) are NOT bundled: the engine
 # setup downloads them into the user data dir and writes <data dir>/runtime.toml.
 #
 # Where "<RES>" (the folder that contains engine/, presets/, tools/) lands per installer:

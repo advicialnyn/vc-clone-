@@ -3,6 +3,7 @@
 !Cargo.lock
 !crates
 !engine/src
+!engine/vendor
 !presets
 !tools/setup
 !tools/release/icons

@@ -584,4 +584,6 @@ class Pipeline:
         del sid
         if torch.cuda.is_available():
             torch.cuda.empty_cache()
+        elif str(self.device).startswith("xpu"):
+            torch.xpu.empty_cache()
         return audio_opt

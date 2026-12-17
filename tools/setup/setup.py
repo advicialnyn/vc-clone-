@@ -7,6 +7,7 @@ import argparse
 import contextlib
 import email.utils
 import errno
+import filecmp
 import functools
 import gzip
 import hashlib
@@ -110,11 +111,8 @@ UV_ENV = "MIMVOX_UV"
 BIN_NAME = "mimvox"
 
 # Pinned upstream revisions: bump deliberately.
-APPLIO_URL = "https://github.com/IAHispano/Applio.git"
 APPLIO_COMMIT = "6d5d9511b7e719b1f613362bc767e841ad72fa72"
-# Made against APPLIO_COMMIT: Applio picks CUDA, MPS or the CPU itself, and this adds Intel GPUs (XPU).
-APPLIO_XPU_PATCH = Path(__file__).with_name("patches") / "applio-xpu.patch"
-APPLIO_PATCHED = ".mimvox-xpu.patch"  # in the Applio folder: a copy of the patch applied there
+APPLIO_SOURCE = Path(__file__).absolute().parents[2] / "engine" / "vendor" / "applio"
 TORCH_CUDA_INDEX = "https://download.pytorch.org/whl/cu128"
 TORCH_ROCM_INDEX = "https://download.pytorch.org/whl/rocm7.2"
 GPU_BACKENDS = ("cuda", "rocm", "xpu")
@@ -185,7 +183,6 @@ APPLIO_REQUIRED = (
 # Windows only: Applio's `prerequisites --exe` puts these in the Applio folder; the engine uses them for every audio
 # and video format (Linux and macOS use the system ffmpeg and ffprobe).
 APPLIO_WINDOWS_REQUIRED = ("ffmpeg.exe", "ffprobe.exe")
-APPLIO_RAW_URL = "https://raw.githubusercontent.com/IAHispano/Applio/{}/{}"
 APPLIO_MODELS_REPO = "IAHispano/Applio"
 APPLIO_MODELS = (  # what its "prerequisites" command fetches: the folder in the repo, the one here, the files
     (
@@ -593,8 +590,7 @@ FFMPEG_MAC = {  # arch -> (build, SHA-256 of each archive)
 }
 UV_HTTP_TIMEOUT = "600"
 UV_HTTP_RETRIES = "5"
-# Records the commit of a source tree that came as an archive (no git).
-ARCHIVE_MARKER = ".mimvox-commit"
+
 
 # Linux packages: a C/C++ toolchain and the libraries Rune (wgpu, winit, cpal, fontconfig) builds and runs against,
 # plus ffmpeg and libsndfile for the Python side. Keys are the package managers' names.
@@ -602,7 +598,6 @@ LINUX_PACKAGES = {
     "apt-get": [
         "build-essential",
         "pkg-config",
-        "git",
         "curl",
         "ca-certificates",
         "ffmpeg",
@@ -622,7 +617,6 @@ LINUX_PACKAGES = {
         "gcc-c++",
         "make",
         "pkgconf-pkg-config",
-        "git",
         "curl",
         "ffmpeg-free",
         "libsndfile",
@@ -639,7 +633,6 @@ LINUX_PACKAGES = {
     "pacman": [
         "base-devel",
         "pkgconf",
-        "git",
         "curl",
         "ffmpeg",
         "libsndfile",
@@ -658,7 +651,6 @@ LINUX_PACKAGES = {
         "gcc-c++",
         "make",
         "pkg-config",
-        "git",
         "curl",
         "ffmpeg",
         "libsndfile1",
@@ -1369,42 +1361,6 @@ def intel_windows_gpu(adapters: Sequence[Adapter]) -> Gpu | None:
     return Gpu("xpu", best.name, round(best.vram_gb or 0.0, 1), "intel") if best else None
 
 
-def patched_files(folder: Path, patch: Path, reverse: bool = False) -> dict[Path, bytes]:
-    """The files of ``folder`` with the unified diff ``patch`` applied, or taken back; nothing is written. Empty when
-    one of its hunks is not found exactly once. Not ``git apply``: an Applio from an archive has no git beside it."""
-    changes: dict[Path, list[list[str]]] = {}
-    hunk: list[str] = []
-    for line in patch.read_text(encoding="utf-8").split("\n"):
-        if line.startswith("diff "):
-            hunk = []
-        elif line.startswith("+++ b/") and not hunk:
-            path = folder / line.removeprefix("+++ b/")
-            changes[path] = []
-        elif line.startswith("@@ "):
-            hunk = ["\n", "\n"]
-            changes[path].append(hunk)
-        elif hunk:
-            if line.startswith((" ", "-")):
-                hunk[0] += line[1:] + "\n"
-            if line.startswith((" ", "+")):
-                hunk[1] += line[1:] + "\n"
-
-    out: dict[Path, bytes] = {}
-    for path, hunks in changes.items():
-        if not path.is_file():
-            return {}
-        text = path.read_bytes().decode("utf-8")
-        newline = "\r\n" if "\r\n" in text else "\n"
-        text = "\n" + text.replace("\r\n", "\n")
-        for removed, added in hunks:
-            before, after = (added, removed) if reverse else (removed, added)
-            if text.count(before) != 1:
-                return {}
-            text = text.replace(before, after)
-        out[path] = text[1:].replace("\n", newline).encode("utf-8")
-    return out
-
-
 @dataclass
 class Setup:
     """The setup steps. ``root`` is the checkout, ``data_dir`` the user's data directory."""
@@ -1596,7 +1552,7 @@ class Setup:
         models = self.models_dir
         checks: dict[str, Callable[[], bool]] = {
             "toolchain": lambda: True,
-            "applio_source": (self.applio / ".git").exists,
+            "applio_source": lambda: not self._outdated_applio(),
             "engine_env": self._stamp(self.engine_venv).is_file,
             "omnivoice": lambda: self._has(self.omnivoice_model, OMNIVOICE_REQUIRED),
             "whisper": (models / "whisper" / WHISPER_FILE).is_file,
@@ -1632,7 +1588,6 @@ class Setup:
         env.setdefault("UV_CONCURRENT_DOWNLOADS", "4")  # moderate: big wheels and source builds can exhaust RAM
         env.setdefault("UV_CONCURRENT_BUILDS", "2")
         env.setdefault("UV_CONCURRENT_INSTALLS", "4")
-        env.setdefault("GIT_TERMINAL_PROMPT", "0")
         env.setdefault("GCM_INTERACTIVE", "never")
         env.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
         env.setdefault("HF_HUB_DISABLE_UPDATE_CHECK", "1")
@@ -1757,13 +1712,6 @@ class Setup:
         except OSError:
             return ""
         return done.stdout if done.returncode == 0 else ""
-
-    def git(self, *args: object) -> list[str]:
-        """A git command line with the quirks pinned: LF checkouts, long paths, schannel TLS on Windows."""
-        config = ["-c", "core.autocrlf=false", "-c", "core.longpaths=true", "-c", "advice.detachedHead=false"]
-        if self.plat == "windows":
-            config += ["-c", "http.sslBackend=schannel"]  # MinGit ships without a CA bundle the default backend finds
-        return ["git", *config, *[str(a) for a in args]]
 
     def uv(self, *args: object) -> list[str]:
         return [self.uv_path, *[str(a) for a in args]]
@@ -2040,36 +1988,19 @@ class Setup:
 
     def toolchains(self) -> None:
         if self.skip_toolchain:
-            # No system packages (no sudo): git is optional (the sources come as archives without it) and ffmpeg
-            # comes as a portable copy where the system has none.
+            # No system packages (no sudo): ffmpeg comes as a portable copy where the system has none.
             say("Skipping the toolchain install (--skip-toolchain).")
             self._portable_ffmpeg()
             return
         failed: list[str] = []
-        for step in (self._git, self._compiler, self._rust, self._ffmpeg):
+        for step in (self._compiler, self._rust, self._ffmpeg):
             try:
                 step()
             except SetupError as error:
                 say(f"Failed: {error}")
                 failed.append(str(error))
-        if failed and not shutil.which("git"):
-            raise SetupError("git is missing: " + "; ".join(failed))
         if failed:
             raise SetupError("; ".join(failed))
-
-    def _git(self) -> None:
-        if shutil.which("git"):
-            return
-        if self.plat == "windows":
-            say("Installing Git for Windows with winget...")
-            self.run([*WINGET, "Git.Git"])
-            for candidate in (r"C:\Program Files\Git\cmd", r"C:\Program Files (x86)\Git\cmd"):
-                if Path(candidate, "git.exe").exists():
-                    put_on_path(candidate)
-        elif self.plat == "linux":
-            self._linux_install()  # the package set holds git
-        if not shutil.which("git"):
-            raise SetupError("git could not be installed; install it and run this again.")
 
     def _compiler(self) -> None:
         if self.plat == "windows":
@@ -2302,148 +2233,49 @@ class Setup:
             target.unlink(missing_ok=True)
             raise SetupError(f"Downloading {url} failed: {error}") from error
 
-    def ensure_repo(self, name: str, url: str, commit: str, dest: Path) -> None:
-        """Shallow, resumable checkout of ``commit``; without git it comes as a GitHub archive instead."""
-        marker = dest / ARCHIVE_MARKER
-        if (dest / ".git").exists() and shutil.which("git"):
-            head = self.read(self.git("rev-parse", "HEAD"), dest).strip()
-        else:
-            head = marker.read_text(encoding="utf-8").strip() if marker.is_file() else ""
-        if head == commit:
-            say(f"{name}: at the pinned commit {commit[:9]}.")
-            return
-        if not shutil.which("git") or marker.is_file():
-            self._fetch_archive(name, url, commit, dest)
-            return
-        try:
-            self._fetch_git(name, url, commit, dest)
-        except SetupError as error:
-            # Another git first on PATH (devkitPro, MSYS) can fail on its own certificates.
-            say(f"{name}: {error} Downloading the archive instead...")
-            _rmtree(dest / ".git")
-            self._fetch_archive(name, url, commit, dest)
+    def _outdated_applio(self) -> list[Path]:
+        """The files of the vendored Applio whose copy in the runtime is missing or different."""
+        names = [f.relative_to(APPLIO_SOURCE) for f in APPLIO_SOURCE.rglob("*") if f.is_file() and f.suffix != ".pyc"]
+        if not names:
+            raise SetupError(f"The source of Applio is missing: {APPLIO_SOURCE}")
+        return [
+            n
+            for n in names
+            if not (self.applio / n).is_file() or not filecmp.cmp(APPLIO_SOURCE / n, self.applio / n, shallow=False)
+        ]
 
-    def _fetch_git(self, name: str, url: str, commit: str, dest: Path) -> None:
-        say(f"{name}: fetching {url} @ {commit[:9]}...")
-        dest.mkdir(parents=True, exist_ok=True)
-        # A git killed half-way leaves its lock files, and only setup uses this checkout.
-        for lock in (dest / ".git").glob("*.lock"):
-            lock.unlink()
-        self.must(self.git("init", "--quiet", dest), f"git init for {name}")
-        if self.quiet(self.git("remote", "get-url", "origin"), dest) != 0:
-            self.must(self.git("remote", "add", "origin", url), f"git remote for {name}", cwd=dest)
-        if (
-            self.run(self.git("fetch", "--quiet", "--depth", "1", "origin", commit), dest, retry=f"Fetching {name}")
-            != 0
-        ):
-            say(f"{name}: shallow fetch of the commit failed, fetching the full history...")
-            self.must(self.git("fetch", "--quiet", "origin"), f"Fetching {name}", cwd=dest, retry=True)
-        self.must(self.git("checkout", "--quiet", "--force", commit), f"Checking out {name}", cwd=dest)
-        say(f"{name}: checked out {commit[:9]}.")
-
-    def _fetch_archive(self, name: str, url: str, commit: str, dest: Path) -> None:
-        """Unpacked over ``dest``: files it already has (a venv, downloaded models) stay."""
-        repo = url.removeprefix("https://github.com/").removesuffix(".git")
-        archive_url = f"https://codeload.github.com/{repo}/tar.gz/{commit}"
-        say(f"{name}: downloading {repo} @ {commit[:9]} (no git needed)...")
-        dest.mkdir(parents=True, exist_ok=True)
-        (dest / ARCHIVE_MARKER).write_text("", encoding="utf-8")  # unfinished: a stopped unpack is retried over it
-        with tempfile.TemporaryDirectory() as tmp:
-            archive = Path(tmp) / "source.tar.gz"
-            self._download(archive_url, archive)
-            with tarfile.open(archive) as tar:
-                for member in tar.getmembers():
-                    parts = Path(member.name).parts[1:]  # drop the "<repo>-<commit>/" folder
-                    if not parts or member.issym() or member.islnk():
-                        continue
-                    target = dest.joinpath(*parts)
-                    if not real(target).is_relative_to(real(dest)):
-                        raise SetupError(f"The {name} archive holds a path outside its folder: {member.name}")
-                    if member.isdir():
-                        target.mkdir(parents=True, exist_ok=True)
-                    elif member.isfile():
-                        target.parent.mkdir(parents=True, exist_ok=True)
-                        source = tar.extractfile(member)
-                        if source is None:
-                            continue
-                        with source, target.open("wb") as out:
-                            shutil.copyfileobj(source, out)
-                        if member.mode & 0o111:
-                            target.chmod(0o755)
-        (dest / ARCHIVE_MARKER).write_text(commit, encoding="utf-8")
-        say(f"{name}: unpacked {commit[:9]}.")
+    def applio_source(self) -> None:
+        """Copied over what is there: the folder also holds its venv and the downloaded models."""
+        outdated = self._outdated_applio()
+        for name in outdated:
+            target = self.applio / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(APPLIO_SOURCE / name, target)
+        say(f"Applio: {len(outdated)} files copied." if outdated else "Applio: up to date.")
 
     def _stamp(self, venv_dir: Path) -> Path:
         return venv_dir / ".mimvox-setup-ok"
 
-    @property
-    def applio_on_xpu(self) -> bool:
-        """The XPU patch (:meth:`patch_applio`) is applied to the Applio folder."""
-        applied = self.applio / APPLIO_PATCHED
-        return self.gpu.backend == "xpu" and applied.is_file() and applied.read_bytes() == APPLIO_XPU_PATCH.read_bytes()
-
-    @property
-    def applio_backend(self) -> str:
-        """On an Intel GPU Applio uses the card only with its XPU patch, else it trains on the CPU."""
-        if self.gpu.backend == "xpu":
-            return "xpu" if self.applio_on_xpu else "cpu"
-        return self.gpu.backend
-
-    def patch_applio(self) -> None:
-        """Applies the XPU patch on an Intel GPU and takes back one applied before otherwise. A patch that does not
-        apply leaves Applio on the CPU, and runtime.toml records that (``cpu_fallback``)."""
-        applied = self.applio / APPLIO_PATCHED
-        want = self.gpu.backend == "xpu"
-        if applied.is_file():
-            original = patched_files(self.applio, applied, reverse=True)
-            if original and want and applied.read_bytes() == APPLIO_XPU_PATCH.read_bytes():
-                say("Applio: Intel GPU patch applied.")
-                return
-            for path, content in original.items():
-                path.write_bytes(content)
-            applied.unlink()
-        if not want:
-            return
-        patched = patched_files(self.applio, APPLIO_XPU_PATCH)
-        if patched:
-            for path, content in patched.items():
-                path.write_bytes(content)
-            shutil.copyfile(APPLIO_XPU_PATCH, applied)
-            say("Applio: patched to train on the Intel GPU.")
-        else:
-            warn(
-                "Applio could not be patched for Intel GPUs, so voice training runs on the CPU (much slower); "
-                f"please report it at {REPORT_URL}/233."
-            )
-
-    def cpu_fallback(self) -> list[str]:
-        """What runs on the CPU although an Intel GPU was found: ``all`` when PyTorch could not use it at all."""
-        if self.xpu_unusable:
-            return ["all"]
-        training = "training" in self.components and self.rvc_python().exists()
-        return ["voice_training"] if self.gpu.backend == "xpu" and training and not self.applio_on_xpu else []
-
-    def _device_stamp(self, backend: str | None = None) -> str:
+    def _device_stamp(self) -> str:
         """The torch build, with the gfx target on Windows: a card with another target needs other device wheels."""
-        backend = backend or self.gpu.backend
+        backend = self.gpu.backend
         return f"{backend} {self.gpu.arch}" if backend == "rocm" and self.gpu.arch else backend
 
     def _stamp_value(self, commit: str) -> str:
-        patch = f" patch {hashlib.sha256(APPLIO_XPU_PATCH.read_bytes()).hexdigest()[:12]}" if self.applio_on_xpu else ""
-        return f"{commit} {self._device_stamp(self.applio_backend)} {self.plat}{patch}"
+        return f"{commit} {self._device_stamp()} {self.plat}"
 
-    def _build_note(self, backend: str | None = None) -> str:
+    def _build_note(self) -> str:
         notes = {
             "cuda": "CUDA 12.8 build; a few GB",
             "rocm": "ROCm build; a few GB",
             "xpu": "Intel XPU build; a few GB",
         }
-        return notes.get(backend or self.gpu.backend, "")
+        return notes.get(self.gpu.backend, "")
 
-    def _torch_args(self, backend: str | None = None) -> list[str]:
+    def _torch_args(self) -> list[str]:
         """unsafe-best-match: the PyTorch index also lists older copies of other packages (requests, numpy). The
         reinstall replaces a torch of another build: torch==2.11.0 also matches an installed 2.11.0+cpu."""
-        backend = backend or self.gpu.backend
+        backend = self.gpu.backend
         args = ["--reinstall-package", "torch", "--reinstall-package", "torchaudio"]
         if backend == "rocm" and self.plat == "windows":
             target = self.gpu.arch or "all"
@@ -2495,7 +2327,7 @@ class Setup:
                 ENGINE_PYTHON,
                 ["--compile-bytecode", *ENGINE_TORCH, *HOLOS_PACKAGES, *lock_args("holos"), *torch],
             ),
-            "applio": (self.applio / ".venv", APPLIO_PYTHON, [*applio, *self._torch_args(self.applio_backend)]),
+            "applio": (self.applio / ".venv", APPLIO_PYTHON, [*applio, *self._torch_args()]),
             **{
                 name: (
                     self.clone_venv(name),
@@ -2506,21 +2338,10 @@ class Setup:
             },
         }
 
-    def _applio_requirements(self) -> Path:
-        """The folder with Applio's lists of packages, fetched when its source is not here yet."""
-        if (self.applio / "requirements.txt").is_file():
-            return self.applio
-        folder = self.temp_dir() / "applio-requirements"
-        folder.mkdir(parents=True, exist_ok=True)
-        for name in ("requirements.txt", "requirements-engine.txt"):
-            with urllib.request.urlopen(APPLIO_RAW_URL.format(APPLIO_COMMIT, name), timeout=15) as response:
-                (folder / name).write_bytes(response.read())
-        return folder
-
     def _wheels(self, env: str) -> tuple[dict[str, str], list[str], list[str]]:
         """The address of every wheel of an environment, from uv, and the options for its Python and index."""
         _venv, version, args = self._environments()[env]
-        cwd = self._applio_requirements() if env == "applio" else self._existing_parent(self.data_dir)
+        cwd = APPLIO_SOURCE if env == "applio" else self._existing_parent(self.data_dir)
         wanted, index, limits, rest = [], [], [], iter(args)
         for arg in rest:
             if arg in ("--extra-index-url", "--index-strategy", "--torch-backend"):
@@ -2787,13 +2608,12 @@ class Setup:
         return [line for line in out.splitlines() if PIN.match(line)]
 
     def _applio_install(self, py: Path, extra: Sequence[str]) -> bool:
-        note = self._build_note(self.applio_backend)
+        note = self._build_note()
         say(f"Applio environment: installing requirements (torch 2.11{' ' + note if note else ''})...")
         self._install_packages("applio", py, extra, "Installing the Applio requirements", self.applio)
         return True
 
     def applio_venv(self) -> None:
-        self.patch_applio()
         self._venv_step(
             "Applio environment",
             self.applio / ".venv",
@@ -3367,8 +3187,8 @@ class Setup:
             text += f"name = {toml_str(self.gpu.name)}\nvram_gb = {self.gpu.vram_gb}\n"
             if self.gpu.arch:
                 text += f"arch = {toml_str(self.gpu.arch)}\n"
-        if fallback := self.cpu_fallback():
-            text += f"cpu_fallback = [{', '.join(toml_str(part) for part in fallback)}]\n"
+        if self.xpu_unusable:
+            text += 'cpu_fallback = ["all"]\n'
         # What this runtime was set up for: the app asks for setup again when it needs a newer one.
         chosen = ", ".join(f'"{c}"' for c in COMPONENTS if c in self.components)
         text += f"\n[setup]\nruntime_version = {runtime_version()}\ncomponents = [{chosen}]\n"
@@ -3447,17 +3267,10 @@ class Setup:
                 if toml_str(path) not in text:
                     problems.append(f"runtime.toml does not point [python] {key} at {path}.")
         if training:
-            if (self.applio / ".git").exists() and shutil.which("git"):
-                head = self.read(self.git("rev-parse", "HEAD"), self.applio).strip()
+            if outdated := self._outdated_applio():
+                problems.append(f"Applio: {len(outdated)} files are missing or not this version's.")
             else:
-                marker = self.applio / ARCHIVE_MARKER
-                head = marker.read_text(encoding="utf-8").strip() if marker.is_file() else ""
-            if head == APPLIO_COMMIT:
-                say(f"Applio: pinned commit {APPLIO_COMMIT[:9]}.")
-            else:
-                problems.append(
-                    f"Applio is not at the pinned commit {APPLIO_COMMIT[:9]} (found {head[:9] or 'nothing'})."
-                )
+                say("Applio: up to date.")
         checks = (
             [("OmniVoice model", self.omnivoice_model, OMNIVOICE_REQUIRED)] if "omnivoice" in self.components else []
         )
@@ -3474,8 +3287,8 @@ class Setup:
                 problems.append(f"{label}: missing {', '.join(missing)} in {folder}")
             else:
                 say(f"{label}: all files present.")
-        for key, label, py in pythons:
-            problems += self._check_torch(label, py, self.applio_backend if key == "rvc" else None)
+        for _key, label, py in pythons:
+            problems += self._check_torch(label, py)
         if self.engine_python().exists():
             out = (
                 self.read(
@@ -3555,8 +3368,8 @@ class Setup:
         out = self.read([py, "-c", TORCH_PROBE]).strip().splitlines()
         return json.loads(out[-1]) if out else None
 
-    def _check_torch(self, label: str, py: Path, backend: str | None = None) -> list[str]:
-        backend = backend or self.gpu.backend
+    def _check_torch(self, label: str, py: Path) -> list[str]:
+        backend = self.gpu.backend
         if not py.exists():
             return [f"{label} interpreter missing: {py}"]
         info = self._torch_info(py)
@@ -4325,9 +4138,7 @@ def run_setup(args: argparse.Namespace) -> int:
                 event(event="step", id=step_id, state="skip")
 
     attempt("toolchain", setup.toolchains)
-    applio_cloned = training and attempt(
-        "applio_source", lambda: setup.ensure_repo("Applio", APPLIO_URL, APPLIO_COMMIT, setup.applio)
-    )
+    applio_cloned = training and attempt("applio_source", setup.applio_source)
     if attempt("engine_env", setup.engine_env):
         if models:
             if has("omnivoice"):

@@ -77,7 +77,7 @@ def environments(s: types.ModuleType, runtime: Path) -> dict[str, tuple[Path, st
             None,
         ),
         "holos": (runtime / s.HOLOS_DIR / ".venv", s.HOLOS_PYTHON, [*torch, *s.HOLOS_PACKAGES], None),
-        "applio": (runtime / "applio" / ".venv", s.APPLIO_PYTHON, ["-r", "requirements.txt"], runtime / "applio"),
+        "applio": (runtime / "applio" / ".venv", s.APPLIO_PYTHON, ["-r", "requirements.txt"], s.APPLIO_SOURCE),
     }
     for name, spec in s.CLONE_MODELS.items():
         envs[name] = (runtime / name / ".venv", s.ENGINE_PYTHON, [*torch, *spec["packages"]], None)

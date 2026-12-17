@@ -1,3 +1,4 @@
+import ast
 import errno
 import gzip
 import http.server
@@ -1111,104 +1112,22 @@ def test_llama_build_follows_the_gpu(tmp_path, nvidia):
     )
 
 
-SOURCE = {"app.py": b"app", "configs/base.yml": b"base", "run.sh": b"run"}
-
-
-@pytest.fixture
-def source_archive(tmp_path, monkeypatch):
-    """A module source from a GitHub archive, with no git on the machine."""
-    built = tmp_path / "source.tar.gz"
-    with tarfile.open(built, "w:gz") as tar:
-        for name, data in SOURCE.items():
-            info = tarfile.TarInfo(f"applio-c0ffee/{name}")
-            info.size = len(data)
-            tar.addfile(info, io.BytesIO(data))
-    monkeypatch.setattr(setup.Setup, "_download", staticmethod(lambda url, target: shutil.copy(built, target)))
-    monkeypatch.setattr(setup.shutil, "which", lambda name: None)
-    s = make(tmp_path / "data")
-    return s, s.runtime / "applio"
-
-
-def unpacked(dest):
-    return {name: (dest / name).read_bytes() for name in SOURCE}
-
-
-def test_a_source_unpack_stopped_half_way_is_finished_on_the_next_run(source_archive, monkeypatch):
-    s, dest = source_archive
-    extract = tarfile.TarFile.extractfile
-    calls = []
-
-    def stopped(self, member):
-        calls.append(member)
-        if len(calls) == 2:
-            raise KeyboardInterrupt
-        return extract(self, member)
-
-    with monkeypatch.context() as held:
-        held.setattr(tarfile.TarFile, "extractfile", stopped)
-        with pytest.raises(KeyboardInterrupt):
-            s.ensure_repo("Applio", setup.APPLIO_URL, "c0ffee", dest)
-    assert (dest / "app.py").is_file()
-    s.ensure_repo("Applio", setup.APPLIO_URL, "c0ffee", dest)
-    assert unpacked(dest) == SOURCE
-    assert (dest / setup.ARCHIVE_MARKER).read_text(encoding="utf-8") == "c0ffee"
-
-
-def test_a_source_an_older_setup_left_half_unpacked_is_fetched_over(source_archive):
-    s, dest = source_archive
-    (dest / ".venv").mkdir(parents=True)
-    (dest / ".venv" / "pyvenv.cfg").write_bytes(b"venv")
-    (dest / "app.py").write_bytes(b"ap")
-    s.ensure_repo("Applio", setup.APPLIO_URL, "c0ffee", dest)
-    assert unpacked(dest) == SOURCE
-    assert (dest / ".venv" / "pyvenv.cfg").read_bytes() == b"venv"
-
-
-GIT = shutil.which("git")
-
-
-@pytest.mark.skipif(not GIT, reason="needs git")
-def test_a_source_git_cannot_fetch_comes_as_an_archive(source_archive, monkeypatch, tmp_path):
-    s, dest = source_archive
-    monkeypatch.setattr(setup.shutil, "which", lambda name: GIT if name == "git" else None)
-    s.root.mkdir()
-    s.ensure_repo("Applio", str(tmp_path / "unreachable"), "c0ffee", dest)
-    assert unpacked(dest) == SOURCE
-    assert not (dest / ".git").exists()
-    assert (dest / setup.ARCHIVE_MARKER).read_text(encoding="utf-8") == "c0ffee"
-
-
-@pytest.mark.skipif(not shutil.which("git"), reason="needs git")
-@pytest.mark.parametrize("left", ["init", "files"])
-def test_a_source_checkout_stopped_half_way_is_finished_on_the_next_run(tmp_path, left):
-    """``init``: git was killed after ``git init``, before the remote, holding its locks; ``files``: an older setup
-    unpacked part of an archive there."""
-    upstream = tmp_path / "upstream"
-    upstream.mkdir()
-    author = ["-c", "user.name=t", "-c", "user.email=t@t"]
-    for name, data in SOURCE.items():
-        (upstream / name).parent.mkdir(parents=True, exist_ok=True)
-        (upstream / name).write_bytes(data)
-    for command in (["init", "-q"], ["add", "-A"], [*author, "commit", "-q", "-m", "x"]):
-        subprocess.run(["git", *command], cwd=upstream, check=True)
-    commit = subprocess.run(
-        ["git", "rev-parse", "HEAD"], cwd=upstream, check=True, capture_output=True, text=True
-    ).stdout.strip()
-    s = make(tmp_path / "data")
-    s.root.mkdir()
-    dest = s.runtime / "applio"
-    (dest / ".venv").mkdir(parents=True)
-    (dest / ".venv" / "pyvenv.cfg").write_bytes(b"venv")
-    if left == "init":
-        subprocess.run(["git", "init", "-q", dest], check=True)
-        for lock in ("shallow.lock", "index.lock", "config.lock"):
-            (dest / ".git" / lock).write_bytes(b"")
-    else:
-        (dest / "app.py").write_bytes(b"ap")
-    s.ensure_repo("Applio", str(upstream), commit, dest)
-    assert unpacked(dest) == SOURCE
-    assert (dest / ".venv" / "pyvenv.cfg").read_bytes() == b"venv"
-    assert s.read(s.git("rev-parse", "HEAD"), dest).strip() == commit
+def test_the_vendored_applio_is_copied_over_what_is_there(tmp_path, monkeypatch):
+    s, source = make(tmp_path / "data"), tmp_path / "vendor"
+    files = {"core.py": b"core", "rvc/configs/config.py": b"config"}
+    for name, data in files.items():
+        (source / name).parent.mkdir(parents=True, exist_ok=True)
+        (source / name).write_bytes(data)
+    monkeypatch.setattr(setup, "APPLIO_SOURCE", source)
+    venv = s.applio / ".venv" / "pyvenv.cfg"
+    venv.parent.mkdir(parents=True)
+    venv.write_bytes(b"venv")
+    (s.applio / "core.py").write_bytes(b"patched by an older setup")
+    assert not s.step_present("applio_source")
+    s.applio_source()
+    assert {name: (s.applio / name).read_bytes() for name in files} == files
+    assert venv.read_bytes() == b"venv"
+    assert s.step_present("applio_source")
 
 
 def test_rmtree_skips_a_missing_path_and_leaves_a_links_target(tmp_path):
@@ -2160,16 +2079,15 @@ def test_a_missing_level_zero_driver_names_the_package(tmp_path, monkeypatch, ca
     assert "Level Zero" not in capsys.readouterr().out
 
 
-def test_intel_installs_the_xpu_build_and_applio_the_cpu_one(tmp_path, monkeypatch):
+def test_intel_installs_the_xpu_build_for_applio_too(tmp_path, monkeypatch):
     monkeypatch.setattr(setup, "lock_stamp", lambda env: "lock")
     s = make(tmp_path / "data", plat="windows", gpu=setup.Gpu("xpu", "Intel(R) Arc(TM) B580 Graphics", 12.0, "intel"))
     assert setup.TORCH_XPU_INDEX in s._torch_args()
     commands = []
     monkeypatch.setattr(s, "must", lambda command, *args, **kw: commands.append(command))
     s._applio_install(tmp_path / "python", [])
-    assert commands[0][-2:] == ["--torch-backend", "cpu"]
-    assert "--excludes" in commands[0]
-    assert s._stamp_value("abc") == "abc cpu windows"
+    assert setup.TORCH_XPU_INDEX in commands[0]
+    assert s._stamp_value("abc") == "abc xpu windows"
 
 
 def test_an_intel_gpu_torch_cannot_use_falls_back_to_the_cpu(tmp_path, monkeypatch, capsys):
@@ -2289,62 +2207,6 @@ def test_backend_flag_for_a_gpu_is_refused_on_a_mac(monkeypatch):
         setup.build_setup(setup.parse_args(["--backend", "cuda"]))
 
 
-APPLIO_PATCH_FILES = {
-    "rvc/configs/config.py": 4,
-    "rvc/infer/infer.py": 2,
-    "rvc/infer/pipeline.py": 1,
-    "rvc/train/extract/extract.py": 2,
-    "rvc/train/train.py": 12,
-}
-
-
-def test_the_applio_patch_parses_and_touches_only_its_files():
-    text = setup.APPLIO_XPU_PATCH.read_text(encoding="utf-8")
-    assert "\r" not in text
-    hunks: dict[str, int] = {}
-    current = ""
-    for line in text.splitlines():
-        if line.startswith("+++ b/"):
-            current = line.removeprefix("+++ b/")
-        elif line.startswith("@@ "):
-            hunks[current] = hunks.get(current, 0) + 1
-    assert hunks == APPLIO_PATCH_FILES
-    if shutil.which("git"):
-        done = subprocess.run(
-            ["git", "apply", "--numstat", str(setup.APPLIO_XPU_PATCH)], capture_output=True, text=True, check=False
-        )
-        assert done.returncode == 0, done.stderr
-        assert sorted(line.split("\t")[2] for line in done.stdout.splitlines()) == sorted(APPLIO_PATCH_FILES)
-
-
-@pytest.mark.skipif(not os.environ.get("MIMVOX_APPLIO_CHECKOUT"), reason="no Applio checkout at the pinned commit")
-def test_the_applio_patch_applies_to_the_pinned_commit():
-    checkout = Path(os.environ["MIMVOX_APPLIO_CHECKOUT"])
-    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=checkout, capture_output=True, text=True, check=True)
-    assert head.stdout.strip() == setup.APPLIO_COMMIT
-    assert len(setup.patched_files(checkout, setup.APPLIO_XPU_PATCH)) == len(APPLIO_PATCH_FILES)
-    done = subprocess.run(
-        ["git", "apply", "--check", str(setup.APPLIO_XPU_PATCH)],
-        cwd=checkout,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    assert done.returncode == 0, done.stderr
-
-
-def patched_xpu_available() -> str:
-    """``xpu_available`` exactly as the patch adds it to Applio's config.py."""
-    lines = setup.APPLIO_XPU_PATCH.read_text(encoding="utf-8").splitlines()
-    start = lines.index("+def xpu_available():")
-    body = []
-    for line in lines[start:]:
-        if line == "+":
-            break
-        body.append(line[1:])
-    return "\n".join(body)
-
-
 @pytest.mark.parametrize(
     ("xpu", "env", "picked"),
     [(True, None, True), (True, "cpu", False), (True, "CPU", False), (True, "xpu", True), (False, None, False)],
@@ -2354,92 +2216,16 @@ def test_applio_takes_the_intel_gpu_unless_told_to_use_the_cpu(monkeypatch, xpu,
         monkeypatch.delenv("MIMVOX_RVC_DEVICE", raising=False)
     else:
         monkeypatch.setenv("MIMVOX_RVC_DEVICE", env)
+    text = (setup.APPLIO_SOURCE / "rvc/configs/config.py").read_text(encoding="utf-8")
+    function = next(
+        node for node in ast.parse(text).body if isinstance(node, ast.FunctionDef) and node.name == "xpu_available"
+    )
     torch = SimpleNamespace(xpu=SimpleNamespace(is_available=lambda: xpu))
     scope = {"os": os, "torch": torch}
-    exec(patched_xpu_available(), scope)
+    exec(ast.unparse(function), scope)
     assert scope["xpu_available"]() is picked
     del torch.xpu
     assert scope["xpu_available"]() is False
-
-
-@pytest.fixture
-def tiny_applio(tmp_path, monkeypatch):
-    """An Applio folder of one file and a patch for it, on a computer without git."""
-    monkeypatch.setattr(setup.shutil, "which", lambda name: None)
-    s = make(tmp_path / "data", gpu=setup.Gpu("xpu", "Intel Arc A770", 16.0, "intel"))
-    s.applio.mkdir(parents=True)
-    (s.applio / "config.py").write_text('device = "cpu"\n', encoding="utf-8")
-    patch = tmp_path / "applio-xpu.patch"
-    patch.write_text(
-        '--- a/config.py\n+++ b/config.py\n@@ -1 +1 @@\n-device = "cpu"\n+device = "xpu"\n', encoding="utf-8"
-    )
-    monkeypatch.setattr(setup, "APPLIO_XPU_PATCH", patch)
-    return s
-
-
-def test_applio_is_patched_on_an_intel_gpu_and_gets_the_xpu_build(tiny_applio, monkeypatch):
-    s = tiny_applio
-    monkeypatch.setattr(setup, "lock_stamp", lambda env: "lock")
-    s.patch_applio()
-    assert (s.applio / "config.py").read_text(encoding="utf-8") == 'device = "xpu"\n'
-    assert s.applio_backend == "xpu"
-    assert s._stamp_value("abc").startswith("abc xpu linux patch ")
-    s.patch_applio()
-    assert (s.applio / "config.py").read_text(encoding="utf-8") == 'device = "xpu"\n'
-    commands = []
-    monkeypatch.setattr(s, "must", lambda command, *args, **kw: commands.append(command))
-    s._applio_install(s.applio / "python", [])
-    assert setup.TORCH_XPU_INDEX in commands[0]
-
-
-def test_a_patch_is_applied_at_every_place_or_not_at_all(tmp_path):
-    folder, patch = tmp_path / "source", tmp_path / "change.patch"
-    folder.mkdir()
-    old = b"a = 1\nb = 2\n\nc = 3\nd = 4\ne = 5\n"
-    new = b"a = 1\nb = 20\n\nc = 3\ne = 5\nf = 6\n"
-    patch.write_text(
-        "diff --git a/x.py b/x.py\nindex 1..2 100644\n--- a/x.py\n+++ b/x.py\n"
-        "@@ -1,3 +1,3 @@ def f():\n a = 1\n-b = 2\n+b = 20\n \n@@ -4,3 +4,3 @@\n c = 3\n-d = 4\n e = 5\n+f = 6\n",
-        encoding="utf-8",
-    )
-    x = folder / "x.py"
-    for end in (b"\n", b"\r\n"):
-        x.write_bytes(old.replace(b"\n", end))
-        assert setup.patched_files(folder, patch) == {x: new.replace(b"\n", end)}
-        x.write_bytes(new.replace(b"\n", end))
-        assert setup.patched_files(folder, patch, reverse=True) == {x: old.replace(b"\n", end)}
-        assert setup.patched_files(folder, patch) == {}
-    for other in (old.replace(b"d = 4", b"d = 5"), old + old):
-        x.write_bytes(other)
-        assert setup.patched_files(folder, patch) == {}
-    x.unlink()
-    assert setup.patched_files(folder, patch) == {}
-
-
-def test_the_applio_patch_is_taken_back_when_the_runtime_leaves_the_intel_gpu(tiny_applio):
-    s = tiny_applio
-    s.patch_applio()
-    s.gpu = setup.Gpu("cpu")
-    s.patch_applio()
-    assert (s.applio / "config.py").read_text(encoding="utf-8") == 'device = "cpu"\n'
-    assert not (s.applio / setup.APPLIO_PATCHED).exists()
-    assert s.applio_backend == "cpu"
-
-
-def test_an_applio_patch_that_does_not_apply_leaves_training_on_the_cpu(tiny_applio, capsys):
-    s = tiny_applio
-    (s.applio / "config.py").write_text('device = "mps"\n', encoding="utf-8")
-    s.patch_applio()
-    assert "voice training runs on the CPU" in capsys.readouterr().out
-    assert s.applio_backend == "cpu"
-    assert s._stamp_value("abc") == "abc cpu linux"
-    s.components = {"speech", "training"}
-    for py in (s.engine_python(), s.rvc_python()):
-        py.parent.mkdir(parents=True, exist_ok=True)
-        py.write_bytes(b"")
-    s.write_runtime_toml()
-    assert 'cpu_fallback = ["voice_training"]' in s.runtime_toml.read_text(encoding="utf-8")
-    assert setup.recorded_gpu(s.data_dir) == s.gpu
 
 
 def test_runtime_toml_says_when_pytorch_could_not_use_the_intel_gpu(tmp_path, monkeypatch):

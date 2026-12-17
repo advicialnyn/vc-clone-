@@ -14,6 +14,7 @@ RUN apt-get update \
 COPY --from=ghcr.io/astral-sh/uv:0.13.13 /uv /usr/local/bin/uv
 COPY --from=build /out/ /usr/local/bin/
 COPY engine/src /usr/local/lib/mimvox/engine/src
+COPY engine/vendor /usr/local/lib/mimvox/engine/vendor
 COPY presets /usr/local/lib/mimvox/presets
 COPY tools/setup /usr/local/lib/mimvox/tools/setup
 COPY DISCLAIMER.md LICENSE.md THIRD_PARTY_NOTICES.md /usr/local/lib/mimvox/

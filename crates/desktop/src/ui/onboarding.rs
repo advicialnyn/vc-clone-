@@ -343,36 +343,24 @@ fn required_runtime() -> Option<u32> {
     text.lines().map(str::trim).find(|l| !l.is_empty() && !l.starts_with('#'))?.parse().ok()
 }
 
-/// Runtimes set up before the version was recorded count as 1.
-fn installed_runtime() -> u32 {
-    runtime_toml_path()
-        .read_to_string()
-        .ok()
-        .and_then(|t| t.parse::<toml::Table>().ok())
-        .and_then(|t| t.get("setup")?.get("runtime_version")?.as_integer())
-        .map_or(1, |v| v.max(0) as u32)
-}
-
 fn runtime_outdated() -> bool {
     // Setup up to 0.11.1 left Macs without Homebrew without ffmpeg.
     let no_ffmpeg = || cfg!(target_os = "macos") && super::ffmpeg::path().is_none();
     runtime_toml_path().is_file()
-        && (required_runtime().is_some_and(|need| installed_runtime() < need) || no_ffmpeg() || intel_patch_outdated())
+        && (required_runtime()
+            .is_some_and(|need| older_than(&runtime_toml_path().read_to_string().unwrap_or_default(), need))
+            || no_ffmpeg())
 }
 
-fn intel_patch_outdated() -> bool {
-    let shipped =
-        crate::engine::find_resources().and_then(|dir| dir.join("tools/setup/patches/applio-xpu.patch").read().ok());
-    let applied = data_dir().join("runtime/applio/.mimvox-xpu.patch").read().ok();
-    needs_intel_patch(&runtime_toml_path().read_to_string().unwrap_or_default(), applied, shipped)
-}
-
-/// Voice training set up for an Intel GPU with another patch of Applio than this app's, or with none: setup up to
-/// 0.12.2 needed git to apply it.
-fn needs_intel_patch(runtime: &str, applied: Option<Vec<u8>>, shipped: Option<Vec<u8>>) -> bool {
+/// Runtimes set up before the version was recorded count as 1.
+fn older_than(runtime: &str, need: u32) -> bool {
     let runtime = runtime.parse::<toml::Table>().unwrap_or_default();
-    let has = |table: &str, key: &str| runtime.get(table).and_then(|t| t.get(key)).and_then(|v| v.as_str());
-    has("device", "backend") == Some("xpu") && has("python", "rvc").is_some() && shipped.is_some() && applied != shipped
+    let value = |table: &str, key: &str| runtime.get(table)?.get(key).cloned();
+    let installed = value("setup", "runtime_version").and_then(|v| v.as_integer()).map_or(1, |v| v.max(0) as u32);
+    let intel_training =
+        value("device", "backend").is_some_and(|b| b.as_str() == Some("xpu")) && value("python", "rvc").is_some();
+    // Version 11 changes only voice training on Intel GPUs.
+    installed < if need == 11 && !intel_training { 10 } else { need }
 }
 
 /// The parts whose own install card this screen shows: the banner leaves their lines to the card.
@@ -986,15 +974,19 @@ mod tests {
     use super::*;
 
     #[test]
-    fn only_an_intel_runtime_with_voice_training_asks_for_setup_when_its_patch_differs() {
-        let intel = "[python]\nrvc = \"python\"\n[device]\nbackend = \"xpu\"\n";
-        let patch = |text: &str| Some(text.as_bytes().to_vec());
-        assert!(needs_intel_patch(intel, None, patch("new")));
-        assert!(needs_intel_patch(intel, patch("old"), patch("new")));
-        assert!(!needs_intel_patch(intel, patch("new"), patch("new")));
-        assert!(!needs_intel_patch(intel, None, None));
-        assert!(!needs_intel_patch(&intel.replace("rvc", "engine"), None, patch("new")));
-        assert!(!needs_intel_patch(&intel.replace("xpu", "cuda"), None, patch("new")));
+    fn version_11_asks_for_setup_only_where_voice_training_uses_an_intel_gpu() {
+        let runtime = |python: &str, backend: &str, version: u32| {
+            format!(
+                "[python]\n{python} = \"python\"\n[device]\nbackend = \"{backend}\"\n[setup]\nruntime_version = {version}\n"
+            )
+        };
+        assert!(older_than(&runtime("rvc", "xpu", 10), 11));
+        assert!(!older_than(&runtime("rvc", "xpu", 11), 11));
+        assert!(!older_than(&runtime("engine", "xpu", 10), 11));
+        assert!(!older_than(&runtime("rvc", "cuda", 10), 11));
+        assert!(older_than(&runtime("rvc", "cuda", 9), 11));
+        assert!(older_than(&runtime("rvc", "cuda", 10), 12));
+        assert!(older_than("", 11));
     }
 
     #[test]

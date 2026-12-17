@@ -13,7 +13,7 @@ from .workerproc import WorkerCancelled, WorkerClient, WorkerDied, WorkerError, 
 log = logging.getLogger("mimvox.rvc")
 
 WORKER = Path(__file__).absolute().parent / "rvc_worker.py"
-DEVICE_ENV = "MIMVOX_RVC_DEVICE"  # "cpu" keeps Applio off the Intel GPU (tools/setup/patches/applio-xpu.patch)
+DEVICE_ENV = "MIMVOX_RVC_DEVICE"  # "cpu" keeps Applio off the Intel GPU (engine/vendor/README.md)
 PROBE_TIMEOUT_S = 300.0
 PART = gpu_fallback.VOICE_TRAINING
 

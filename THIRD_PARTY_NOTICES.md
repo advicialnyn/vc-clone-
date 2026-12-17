@@ -270,8 +270,9 @@ The IndexTTS-2.5 checkpoint files themselves (`gpt.pth`, `s2mel.pth`, `codec.pth
 
 ### Applio (MIT)
 
-- <https://github.com/IAHispano/Applio>. Copyright (c) 2026 AI Hispano. MIT License (the repository's `LICENSE`).
-- Used for RVC dataset preprocessing, feature extraction, training and inference (as a separate worker process
+- <https://github.com/IAHispano/Applio>. Copyright (c) 2026 AI Hispano. MIT License: `engine/vendor/applio/LICENSE`.
+- Part of its source, with our changes, is in `engine/vendor/applio` and in the installers (see
+  `engine/vendor/README.md`). Used for RVC dataset preprocessing, feature extraction, training and inference (as a separate worker process
   in its own Python environment). The Applio repository also has a `TERMS_OF_USE.md`: use only audio that you own or
   have permission to use, do not use it to harm, defame or deceive, and obey local law. This project's
   [DISCLAIMER.md](DISCLAIMER.md) is at least as strict.

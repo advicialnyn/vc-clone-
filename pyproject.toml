@@ -24,7 +24,7 @@ addopts = "-ra"
 [tool.ruff]
 line-length = 120
 target-version = "py312"
-extend-exclude = ["crates/desktop/vendor"]
+extend-exclude = ["crates/desktop/vendor", "engine/vendor"]
 
 [tool.ruff.lint]
 select = ["ALL"]

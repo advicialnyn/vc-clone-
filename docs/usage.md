@@ -125,7 +125,7 @@ installed by the app itself on the first start, in its window; there is no scrip
 
 **Cancel** stops setup; **Run setup again** continues where it stopped (every step skips what is already there and an
 interrupted download resumes), so a lost connection costs nothing. Closing the app stops a running setup the same
-way. Setup asks for no administrator rights: where git or ffmpeg are missing it downloads what it needs itself.
+way. Setup asks for no administrator rights: where ffmpeg is missing it downloads it itself.
 
 On a computer without a GPU the card says that training would take many hours, while a quick (zero-shot) voice still
 works.

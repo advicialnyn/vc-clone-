@@ -23,7 +23,7 @@ sys.path.append(os.path.join(now_dir))
 
 # Zluda hijack
 import rvc.lib.zluda
-from rvc.configs.config import Config
+from rvc.configs.config import Config, xpu_available
 from rvc.lib.predictors.f0 import CREPE, FCPE, RMVPE, SWIFT, load_high_register_settings
 from rvc.lib.utils import load_audio, load_embedding
 from rvc.train.extract.preparing_files import generate_config, generate_filelist
@@ -367,6 +367,8 @@ if __name__ == "__main__":
         devices = ["cpu"]
     elif torch.cuda.is_available():
         devices = [f"cuda:{idx}" for idx in gpus.split("-")]
+    elif xpu_available():
+        devices = ["xpu:0"]
     elif torch.backends.mps.is_available():
         devices = ["mps"]
     else:

@@ -28,11 +28,12 @@ vendor  = "nvidia" # nvidia | amd | intel | apple; absent for cpu
 name    = "NVIDIA GeForce RTX 4070" # with every GPU backend
 vram_gb = 12.0                      # with every GPU backend
 # arch  = "gfx1200"                 # only for rocm on Windows: the card's gfx target (the engine ignores it)
-# cpu_fallback = ["voice_training"]  # parts on the processor although an Intel GPU was found (see below)
+# cpu_fallback = ["all"]            # parts on the processor although an Intel GPU was found (see below)
 
 [setup]
 runtime_version = 1 # tools/setup/runtime_version.txt at setup time (missing: 1). Read by the app only: when the
-                    # bundled file is higher, the app asks to run setup again.
+                    # bundled file is higher, the app asks to run setup again (for 11 only with voice training
+                    # on an Intel GPU).
 components = ["speech", "training", "translation", "music_removal"]   # what setup installs; a later run keeps it
 ```
 
@@ -43,8 +44,11 @@ GPU paths treat `cuda`, `rocm` and `xpu` alike unless a section says otherwise. 
 its workers, and on Windows each worker turns MIOpen off (`torch.backends.cudnn.enabled = False`) before its requests.
 
 `cpu_fallback` is written only when setup found an Intel GPU and something cannot use it: `["all"]` when the XPU build
-of PyTorch could not use the card (setup then sets up the `cpu` backend; its next run tries the card again), and
-`["voice_training"]` on `xpu` when Applio's patch did not apply (Applio then has the CPU build). Absent: nothing.
+of PyTorch could not use the card (setup then sets up the `cpu` backend; its next run tries the card again). Setup up to
+0.12.2 wrote `["voice_training"]` on `xpu` when it could not patch Applio. Absent: nothing.
+
+Applio itself is in the repository (`engine/vendor/applio`, with our support for `xpu`); setup copies it to
+`<runtime>/applio`.
 
 `[python] omnivoice` (optional) runs the OmniVoice worker with another interpreter; by default it is the engine's. When
 `omnivoice_model` is absent the engine looks in `<runtime>/models/omnivoice` (next to the Applio folder) and reports
@@ -68,7 +72,7 @@ processor for the rest of the session instead of failing, and the engine says so
   `{"device","problem"}`): a conv1d, a conv2d, a bidirectional GRU like RMVPE's, `torch.stft` and one backward step on
   tiny tensors, on `xpu` and on the CPU; a non-finite or different result (beyond 1e-2) or any exception fails it.
   A failed probe, a worker that is not on `xpu` after all, or a conversion that fails with a device error moves RVC to
-  the processor: the worker starts again with `MIMVOX_RVC_DEVICE=cpu` (Applio's patch then picks the CPU) and the
+  the processor: the worker starts again with `MIMVOX_RVC_DEVICE=cpu` (our Applio then picks the CPU) and the
   conversion is tried again. A training runs the probe first (in the RVC worker, which it then stops), and every
   Applio step of a training on the processor gets `MIMVOX_RVC_DEVICE=cpu`, with the CPU's first batch (4, no cache in
   the GPU). A training step that fails with a device error on `xpu`, or a feature extraction whose output names one,
