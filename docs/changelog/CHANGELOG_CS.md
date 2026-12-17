@@ -1,6 +1,6 @@
 # Seznam změn
 
-## Unreleased
+## 0.12.3
 
 * **ZONOS3-Mini mluví na Macu zřetelně:** na Apple Silicon říkal většinou nesmysly a trvalo mu to minuty. Teď tam běží
   na procesoru, který je pro tento model několikrát rychlejší než GPU Macu.

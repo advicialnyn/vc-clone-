@@ -1,6 +1,6 @@
 # Catatan perubahan
 
-## Unreleased
+## 0.12.3
 
 * **ZONOS3-Mini berbicara dengan jelas di Mac:** di Apple Silicon ucapannya kebanyakan tidak bermakna dan butuh beberapa
   menit. Kini di sana model ini berjalan di prosesor, yang untuk model ini beberapa kali lebih cepat daripada GPU Mac.

@@ -1,6 +1,6 @@
 # Journal des modifications
 
-## Unreleased
+## 0.12.3
 
 * **ZONOS3-Mini parle clairement sur un Mac :** sur Apple Silicon, il disait surtout du charabia et y passait des
   minutes. Il y fonctionne maintenant sur le processeur, plusieurs fois plus rapide que le GPU du Mac pour ce modèle.
