@@ -404,7 +404,8 @@ async def _job(
 def _is_oom(tail: list[str]) -> bool:
     """Also the Triton/ptxas kernel compiler failing to get host memory: the same cure."""
     low = "\n".join(tail).lower()
-    return any(m in low for m in ("out of memory", "ptxas fatal", "memory allocation failure", "bad allocation"))
+    markers = ("out of memory", "out_of_device_memory", "ptxas fatal", "memory allocation failure", "bad allocation")
+    return any(m in low for m in markers)
 
 
 def _device_failure(lines: list[str]) -> str | None:

@@ -63,5 +63,8 @@ def free_vram_gb() -> tuple[float | None, float | None]:
 
 def first_batch(backend: str = "cuda") -> tuple[int, bool]:
     """(batch_size, cache_data_in_gpu) of the first try; on a GPU a try that runs out of memory gives up the cache, then
-    half the batch, down to 2. Batch 8 is the validated default: a larger one did not train better."""
+    half the batch, down to 2. Batch 8 is the validated default: a larger one did not train better. An Intel GPU takes
+    16: much faster on an Arc 140V by a tester's measurement, and as close to unseen recordings as 8."""
+    if backend == "xpu":
+        return 16, True
     return (8, True) if backend in GPU_BACKENDS else (4, False)

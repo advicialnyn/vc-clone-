@@ -286,8 +286,8 @@ grow with the length; cancel is checked per segment; progress per segment), and 
 
 1. `train.start` picks the voice's dataset (`dataset/part<N>.wav`).
 2. The training driver runs the Applio steps in the Applio environment: **preprocess** (slice and normalise at 40 kHz),
-   **extract** (rmvpe pitch and ContentVec features), **train** (HiFi-GAN vocoder, pretrained start, batch 8, epochs
-   chosen from the dataset length) and **index** (faiss retrieval index).
+   **extract** (rmvpe pitch and ContentVec features), **train** (HiFi-GAN vocoder, pretrained start, batch 8 or
+   16 on an Intel GPU, epochs chosen from the dataset length) and **index** (faiss retrieval index).
 3. Progress is reported with `train.progress` events (stage, epoch, percent, estimated time); `train.done` carries the
    result. The model is saved as `rvc/model.pth` and `rvc/model.index` in the voice's folder.
 4. Training and generation both need the GPU: do not run them together on a small card.

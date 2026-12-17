@@ -277,6 +277,17 @@ def test_applio_output_shows_when_the_intel_gpu_failed(lines, found):
     assert handlers._device_failure(lines) == (None if found is None else lines[found])
 
 
+@pytest.mark.parametrize(
+    "line",
+    [
+        "torch.OutOfMemoryError: XPU out of memory. Tried to allocate 1.00 GiB",
+        "RuntimeError: level_zero backend failed with error: 39 (UR_RESULT_ERROR_OUT_OF_DEVICE_MEMORY)",
+    ],
+)
+def test_a_full_intel_gpu_gets_a_smaller_batch_not_the_processor(line):
+    assert handlers._is_oom([line]) and handlers._device_failure([line]) is None
+
+
 def test_a_training_goes_on_from_its_last_checkpoint(tmp_path, monkeypatch):
     monkeypatch.setattr(handlers, "repair", lambda logdir: 400)
     watch = SimpleNamespace(saved=(10, 400), spe=40)
