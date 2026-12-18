@@ -72,7 +72,6 @@ pub struct AppState {
     pub api: crate::ui::api::ApiState,
     pub voiceimport: crate::ui::voiceimport::ImportState,
     pub design: crate::ui::design::DesignState,
-    pub waitlist: crate::ui::waitlist::WaitlistState,
     pub offer: crate::ui::offer::OfferState,
 }
 
@@ -118,7 +117,6 @@ impl Default for AppState {
             api: Default::default(),
             voiceimport: Default::default(),
             design: Default::default(),
-            waitlist: Default::default(),
             offer: crate::ui::offer::OfferState::new(),
         }
     }

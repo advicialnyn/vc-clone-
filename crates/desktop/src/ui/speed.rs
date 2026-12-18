@@ -66,14 +66,6 @@ pub fn rate(measured: Option<f32>, device: Option<&DeviceInfo>, fast: bool) -> O
 }
 
 impl Rate {
-    /// One figure to compare with a threshold: the middle of a guess on a ratio scale.
-    pub fn typical(self) -> f32 {
-        match self {
-            Rate::Measured(r) => r,
-            Rate::Guess { lo, hi } => (lo * hi).sqrt(),
-        }
-    }
-
     /// "~35 min", or "~25 min – 1 h 15 min" for a guess.
     pub fn label(self, audio_s: f32) -> String {
         match self {
@@ -146,7 +138,8 @@ mod tests {
     }
 
     fn typical(d: &DeviceInfo) -> f32 {
-        guess(d, false).expect("a guess").typical()
+        let Some(Rate::Guess { lo, hi }) = guess(d, false) else { panic!("a guess") };
+        (lo * hi).sqrt()
     }
 
     #[test]

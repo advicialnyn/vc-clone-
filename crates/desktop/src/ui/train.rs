@@ -729,15 +729,10 @@ fn setup_view(s: &AppState, p: &Palette) -> El {
 
     let epochs = if tr.manual { tr.epochs } else { sum.map_or(tr.epochs, |x| x.recommended_epochs.max(1)) };
     let backend = crate::ui::onboarding::training_backend(s);
-    let (est, est_s) = match tr.epoch_s {
-        Some(e) => (tf("speed.about_here", &[("time", &fmt_dur(epochs as f32 * e))]), Some(epochs as f32 * e)),
-        None => (
-            estimate(backend, epochs),
-            (!matches!(backend, Some("mps" | "cpu"))).then_some(epochs as f32 * SECONDS_PER_EPOCH_CUDA),
-        ),
+    let est = match tr.epoch_s {
+        Some(e) => tf("speed.about_here", &[("time", &fmt_dur(epochs as f32 * e))]),
+        None => estimate(backend, epochs),
     };
-    let slow = est_s.map_or(matches!(backend, Some("mps" | "cpu")), |secs| secs > super::waitlist::LONG_JOB_S);
-    let tease = slow.then(|| super::waitlist::teaser(s, *p, "train", t("waitlist.offer"))).flatten();
     let book = s.book.running() || super::book::finding_speakers(s);
     out.child(
         col()
@@ -748,8 +743,7 @@ fn setup_view(s: &AppState, p: &Palette) -> El {
             .child(kit::big_button(p, &t("train.start"), can_train && !book, start))
             .children(book.then(|| text(t("train.book_holds_gpu")).font(ty::CAPTION).color(p.warn)))
             .child(text(est).font(ty::CAPTION).color(p.text_dim))
-            .child(text(t("train.keep_using")).font(ty::CAPTION).color(p.text_faint))
-            .children(tease),
+            .child(text(t("train.keep_using")).font(ty::CAPTION).color(p.text_faint)),
     )
 }
 

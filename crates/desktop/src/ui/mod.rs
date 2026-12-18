@@ -48,7 +48,6 @@ pub mod update;
 pub mod video;
 pub mod voiceimport;
 pub mod voices;
-pub mod waitlist;
 pub mod winplace;
 
 use crate::state::AppState;

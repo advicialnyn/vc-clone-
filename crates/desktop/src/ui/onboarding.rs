@@ -824,9 +824,7 @@ fn engine_card(p: &Palette, s: &AppState) -> El {
         card = card.child(rows);
         match d.backend.as_deref() {
             Some("cpu") => {
-                card = card
-                    .child(kit::notice(p, Tone::Warning, &t("onboarding.no_gpu")))
-                    .children(super::waitlist::teaser(s, *p, "setup", t("waitlist.offer")));
+                card = card.child(kit::notice(p, Tone::Warning, &t("onboarding.no_gpu")));
             }
             Some("mps") => card = card.child(kit::notice(p, Tone::Warning, &t("onboarding.mps"))),
             _ => {

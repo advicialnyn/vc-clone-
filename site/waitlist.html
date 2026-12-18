@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mimvox licence: join the waitlist</title>
-<meta name="description" content="Mimvox stays free. A one-time licence that adds extra features is planned. Say you want it with one click.">
+<title>The Mimvox commercial licence is here</title>
+<meta name="description" content="Mimvox stays free for personal use. The one-time commercial licence can now be bought.">
 <link rel="icon" href="icon.png">
 <link rel="canonical" href="https://hevlich.com/mimvox/waitlist">
 <style>
@@ -19,40 +19,19 @@ p{margin:0 0 12px}
 .card{margin:32px 0;background:var(--panel);border:1px solid var(--rim);border-radius:14px;padding:22px}
 .card ul{margin:0;padding-left:1.1em}.card li{margin-bottom:8px}
 .plain{border-left:3px solid var(--accent);padding:4px 0 4px 16px;margin:28px 0;color:var(--dim)}
-iframe{display:block;width:100%;max-width:520px;height:350px;border:0;border-radius:14px;background:#fff}
+.go{display:inline-block;margin:10px 0;padding:13px 26px;border-radius:999px;background:var(--accent);color:var(--bg);font-weight:650;font-size:18px;text-decoration:none}
 small{color:var(--dim)}
 a{color:var(--accent)}
 </style>
 </head>
 <body>
 <main>
-  <h1>A Mimvox licence: pay once, keep the extras for good</h1>
-  <p class="lede">Mimvox stays free, and nothing is taken out of the free app. A paid licence is planned that adds features on top. It is not built yet. Press the button to say you want it; an email is optional.</p>
+  <h1>The Mimvox commercial licence is here</h1>
+  <p class="lede">Mimvox stays free for personal use, and nothing was taken out of the free app. The licence this page collected interest for can now be bought: one payment, no subscription, and the right to sell what you make.</p>
 
-  <section class="card">
-    <h2>What the licence would add</h2>
-    <ul>
-      <li>One payment, no subscription, and the features stay unlocked.</li>
-      <li>The right to sell what you make, with the models whose licences allow it.</li>
-      <li>Tools for volume: a queue for many books or files, one cast of voices across a series, a check that finds misread sentences.</li>
-      <li>Export ready for audiobook stores.</li>
-      <li>Faster processing in the cloud, for long books and training.</li>
-    </ul>
-  </section>
+  <p><a class="go" href="https://hevlich.com/mimvox/commercial">See the commercial licence</a></p>
 
-  <p class="plain">This list is a plan and may change.</p>
-
-  <h2>I want this</h2>
-  <iframe id="form" title="Waitlist form" data-form="YjQyjd"></iframe>
-  <p><small>Both fields are optional. If you leave an email, it is used for one message only: to tell you when the licence opens.</small></p>
+  <p class="plain">The waitlist is closed. If you left an email, it is used for one message only: to tell you that the licence opened.</p>
 </main>
-<script>
-{
-  const frame = document.getElementById('form');
-  const from = new URLSearchParams(location.search).get('from') || 'site';
-  const tag = /^[a-z]{1,12}$/.test(from) ? from : 'site';
-  frame.src = 'https://tally.so/embed/' + frame.dataset.form + '?hideTitle=1&from=' + tag;
-}
-</script>
 </body>
 </html>
