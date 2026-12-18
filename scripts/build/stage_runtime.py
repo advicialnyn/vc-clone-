@@ -28,6 +28,10 @@ OVERLAYS = ("holos", "chatterbox", "voxcpm", "zonos", "dots")
 # Chatterbox's Gradio demo and Stanza's evaluation use these, Mimvox neither. GPL: g2p_en only names distance;
 # without pykakasi Chatterbox reads Japanese kanji as they are written.
 DROPPED = {"gradio", "gradio-client", "udtools", "udapi", "pip", "distance", "pykakasi"}
+# aiohttp and fastapi use it only when it is there; Applio needs neither path.
+APPLIO_UNUSED = {"orjson"}
+# Their macOS wheels need macOS 15; built here from source for 14.
+FROM_SOURCE = ("orjson",)
 # The App Store build's semaphores need the app group's prefix (Task 1, row 5).
 SITECUSTOMIZE = 'import multiprocessing.process as p\np.current_process()._config["semprefix"] = "73L32W9C88.mv/mp"\n'
 # What Apple's scan finds as a private URL scheme; CPython's --with-app-store-compliance takes it out the same way.
@@ -121,10 +125,10 @@ def keep_only_differences(overlay: Path, base: Path) -> None:
     (own / "base.pth").write_text(rel + "\n", encoding="utf-8")
 
 
-def drop_unused(prefix: Path) -> None:
+def drop_unused(prefix: Path, also: frozenset[str] | set[str] = frozenset()) -> None:
     own = site(prefix)
     for name, (_version, info) in dists(own).items():
-        if name in DROPPED:
+        if name in DROPPED | also:
             remove_dist(own, info)
     lib = next((prefix / "lib").glob("python3.*"))
     for name in ("ensurepip", "test", "idlelib", "tkinter", "turtledemo", "lib2to3"):
@@ -134,8 +138,9 @@ def drop_unused(prefix: Path) -> None:
     for path in list(prefix.rglob("*")):
         if path.is_symlink() or not path.exists():
             continue
-        gone = path.suffix == ".a" or path.name == "protoc"
+        gone = path.suffix == ".a" or path.name.startswith("protoc")
         gone |= path.is_dir() and path.name == "tests" and "site-packages" in path.parts
+        gone |= path.is_dir() and path.name in ("include", "share") and path.parent.name == "torch"
         if path.is_dir() and path.name.startswith("pip") and path.parent == own:
             gone = True
         if gone:
@@ -170,6 +175,9 @@ def relocate(prefix: Path) -> None:
             pyc.unlink()
     for url in prefix.glob("lib/python3.*/site-packages/*.dist-info/direct_url.json"):
         url.unlink()
+    # A package built here from source lists its build folder in its bill of materials.
+    for bom in prefix.glob("lib/python3.*/site-packages/*.dist-info/sboms/*.json"):
+        bom.write_text(bom.read_text(encoding="utf-8").replace(str(Path.home()), "~"), encoding="utf-8")
     # Compiled where they were built, the .pyc files name that folder: compiled again as if in the app.
     for cache in [c for c in prefix.rglob("__pycache__") if c.is_dir()]:
         shutil.rmtree(cache)
@@ -241,6 +249,10 @@ def main() -> None:
         shutil.rmtree(OUT)
     OUT.mkdir(parents=True)
     WORK.mkdir(parents=True, exist_ok=True)
+    os.environ["MACOSX_DEPLOYMENT_TARGET"] = "14.0"
+    home = str(Path.home())
+    os.environ["RUSTFLAGS"] = f"--remap-path-prefix={home}=~"
+    os.environ["CFLAGS"] = f"-ffile-prefix-map={home}=~"
     s = setup.Setup(root=ROOT, plat="macos", arch="arm64", data_dir=WORK / "data", gpu=setup.Gpu("mps"))
     envs = s._environments()
     cwd = WORK
@@ -248,6 +260,10 @@ def main() -> None:
     engine = new_prefix("engine", setup.ENGINE_PYTHON)
     install(engine, envs["engine"][2], cwd)
     install(engine, ["--no-deps", *setup.ENGINE_NO_DEPS, *setup.lock_args("engine")], cwd)
+    for name in FROM_SOURCE:
+        version = dists(site(engine))[name][0]
+        # Not from uv's cache: a wheel built there earlier may name this machine's build folder.
+        install(engine, ["--no-cache", "--reinstall-package", name, "--no-binary", name, f"{name}=={version}"], cwd)
     nltk = ", ".join(repr(name) for _kind, name in setup.NLTK_PACKAGES)
     run(
         python(engine),
@@ -271,14 +287,15 @@ def main() -> None:
     applio = new_prefix("applio", setup.APPLIO_PYTHON)
     install(applio, envs["applio"][2], applio_src)
 
+    for prefix in (engine, applio):
+        (site(prefix) / "sitecustomize.py").write_text(SITECUSTOMIZE, encoding="utf-8")
     for prefix in [engine, applio, *(OUT / n for n in OVERLAYS)]:
-        drop_unused(prefix)
+        drop_unused(prefix, APPLIO_UNUSED if prefix == applio else frozenset())
+        if prefix.name == "holos":
+            shutil.copytree(STUBS / "udtools", site(prefix) / "udtools")
         comply(prefix)
         relocate(prefix)
         notices(prefix, prefix.name)
-    shutil.copytree(STUBS / "udtools", site(OUT / "holos") / "udtools")
-    for prefix in (engine, applio):
-        (site(prefix) / "sitecustomize.py").write_text(SITECUSTOMIZE, encoding="utf-8")
     sizes = {p.name: run("du", "-sh", p).split()[0] for p in sorted(OUT.iterdir())}
     (OUT / "sizes.json").write_text(json.dumps(sizes, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(sizes, indent=2))

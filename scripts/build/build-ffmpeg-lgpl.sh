@@ -88,16 +88,20 @@ mesonlib harfbuzz-12.2.0 -Dfreetype=enabled -Dglib=disabled -Dgobject=disabled -
 autotools libass-0.17.4 --disable-fontconfig --enable-coretext --disable-require-system-font-provider --disable-libunibreak
 
 dir=$(unpack ffmpeg-9.1)
-(cd "$dir" && ./configure --prefix="$WORK/ffmpeg" --arch=arm64 --target-os=darwin --cc=clang \
-    --extra-cflags="$CFLAGS -I$PREFIX/include" --extra-ldflags="$LDFLAGS -L$PREFIX/lib" --pkg-config-flags=--static \
+# ffmpeg -L prints the configure line: the libraries come through CPATH/LIBRARY_PATH and the prefix is neutral, so
+# no path of this Mac is in it.
+rm -rf "$WORK/ffmpeg"
+(cd "$dir" && CPATH="$PREFIX/include" LIBRARY_PATH="$PREFIX/lib" ./configure --prefix=/ffmpeg --arch=arm64 \
+    --target-os=darwin --cc=clang --extra-cflags="$CFLAGS" --extra-ldflags="$LDFLAGS" --pkg-config-flags=--static \
     --enable-static --disable-shared --disable-doc --disable-ffplay --disable-network --disable-autodetect \
     --enable-videotoolbox --enable-audiotoolbox --enable-zlib --enable-bzlib --enable-iconv \
     --enable-libmp3lame --enable-libopus --enable-libvorbis --enable-libass --enable-libfreetype \
     --enable-libharfbuzz --enable-libfribidi >/dev/null &&
-    make -j"$JOBS" >/dev/null && make install >/dev/null)
+    CPATH="$PREFIX/include" LIBRARY_PATH="$PREFIX/lib" make -j"$JOBS" >/dev/null &&
+    make install DESTDIR="$WORK/ffmpeg" >/dev/null)
 
 for tool in ffmpeg ffprobe; do
-    cp "$WORK/ffmpeg/bin/$tool" "$OUT/$tool"
+    cp "$WORK/ffmpeg/ffmpeg/bin/$tool" "$OUT/$tool"
     strip -x "$OUT/$tool"
 done
 

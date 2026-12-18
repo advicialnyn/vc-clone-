@@ -238,6 +238,8 @@ pub fn find_resources() -> Option<FullPath> {
         candidates.push(dir.join("resources"));
         candidates.extend(ancestors(dir));
     }
+    // A store build is never run from a checkout, and the folder it was built in must not be inside it.
+    #[cfg(not(feature = "appstore"))]
     if let Ok(manifest) = FullPath::full(env!("CARGO_MANIFEST_DIR")) {
         candidates.extend(ancestors(&manifest));
     }

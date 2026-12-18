@@ -72,6 +72,27 @@ sudo apt install build-essential pkg-config libasound2-dev libxkbcommon-dev libw
 - With `$env:CARGO_PACKAGER_SIGN_PRIVATE_KEY` (and `_PASSWORD`) set, the setup `.exe` gets the `.sig` the app's
   updater checks.
 
+## The Mac App Store build
+
+The store app carries everything the normal one downloads on first run, except model weights, and installs nothing.
+Its steps, in order (each later one needs the ones before):
+
+| Step | Script | Output |
+| --- | --- | --- |
+| ffmpeg without GPL parts | `./scripts/build/build-ffmpeg-lgpl.sh` | `dist/mas-tools/ffmpeg`, `ffprobe` |
+| llama.cpp | `./scripts/build/build-llama.sh` | `dist/mas-tools/llama-server` |
+| Python runtimes | `python3 scripts/build/stage_runtime.py`, then `uv run --group test pytest scripts/build/test_stage_runtime.py` | `dist/mas-runtime/` |
+| The app | `./scripts/build/build-mas.sh [--identity development\|distribution] [--build N]` | `dist/mas/Mimvox.app`, and the `.pkg` to upload |
+
+- The first three download pinned sources and packages (checked against their SHA-256 or the locks) and need
+  Homebrew's `cmake meson ninja nasm pkg-config`.
+- `development` signs with an Apple Development certificate: the app runs on this Mac only. `distribution` needs an
+  Apple Distribution and a 3rd Party Mac Developer Installer certificate, and `MAS_PROFILE` set to the App Store
+  provisioning profile. Its `--build` must be higher than `- Last Mac build: N` in `.claude/app-store-release.md`.
+- `build-mas.sh` ends with `check-mas.sh`, which refuses an unsigned or non-arm64 file, a program with other
+  entitlements than a sandboxed child's, a file for a macOS newer than 14, a quarantine mark, an installer, a GPL
+  package, a path of the build Mac, and the private names Apple's scan refuses.
+
 ## The apt source
 
 The `.deb` adds a package source, `/etc/apt/sources.list.d/mimvox.sources`, which reads the latest GitHub release:
