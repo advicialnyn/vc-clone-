@@ -1425,12 +1425,14 @@ fn language_row(s: &AppState, p: Palette) -> El {
     if exact_ukrainian(s) {
         c = c.child(text(t("speak.stress_exact")).font(ty::CAPTION).color(p.text_faint).wrap());
     } else if code == "uk" {
-        c = c.child(text(t("speak.stress_hint")).font(ty::CAPTION).color(p.text_faint).wrap());
+        c = c.child(
+            text(tf("speak.stress_hint", &[("word", &"співак+ом")])).font(ty::CAPTION).color(p.text_faint).wrap(),
+        );
         if !super::setuprun::has(s, "ukrainian") {
             c = c.child(super::setuprun::install_line(s, p, "ukrainian", &t("speak.exact_stress")));
         }
     } else if code == "ru" {
-        c = c.child(text(t("speak.stress_hint_ru")).font(ty::CAPTION).color(p.text_faint).wrap());
+        c = c.child(text(tf("speak.stress_hint", &[("word", &"м+ука")])).font(ty::CAPTION).color(p.text_faint).wrap());
     }
     // The voice is copied from its clip and the clip's words, which Whisper writes down badly in these languages.
     if let Some(clip) = voice.map(|v| if v.references.contains(&code) { code.as_str() } else { v.lang() })
@@ -2212,23 +2214,6 @@ mod text_tests {
     }
 
     #[test]
-    fn the_russian_stress_hint_is_the_ukrainian_one_with_a_russian_word() {
-        for lang in crate::i18n::Lang::ALL {
-            crate::i18n::set_for_thread(lang);
-            assert_eq!(
-                t("speak.stress_hint_ru"),
-                t("speak.stress_hint").replace("співак+ом", "м+ука"),
-                "{}",
-                lang.code()
-            );
-        }
-        crate::i18n::set_for_thread(crate::i18n::Lang::Ru);
-        assert_eq!(t("speak.stress_hint_ru"), "Неверное ударение? Поставьте + перед ударной гласной: м+ука.");
-        crate::i18n::set_for_thread(crate::i18n::Lang::En);
-        assert_eq!(t("speak.stress_hint_ru"), "Wrong stress? Type + before the stressed vowel: м+ука.");
-    }
-
-    #[test]
     fn the_stress_hint_follows_the_language_in_style() {
         let _heavy = crate::ui::CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
         crate::i18n::set_for_thread(crate::i18n::Lang::En);
@@ -2244,8 +2229,8 @@ mod text_tests {
             }
             crate::ui::language_tests::texts(s)
         };
-        let ru = t("speak.stress_hint_ru");
-        let uk = [t("speak.stress_hint"), t("speak.stress_exact")];
+        let ru = tf("speak.stress_hint", &[("word", &"м+ука")]);
+        let uk = [tf("speak.stress_hint", &[("word", &"співак+ом")]), t("speak.stress_exact")];
         for book in [false, true] {
             let texts = shown("ru", book);
             assert!(texts.contains(&ru) && !texts.iter().any(|x| uk.contains(x)), "book {book}: {texts:?}");
