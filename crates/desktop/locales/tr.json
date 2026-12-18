@@ -400,6 +400,7 @@
   "speak.switch_language": "Değiştir",
   "speak.stress_exact": "Bir ünlüden önce + koymak sözcüğün vurgusunu değiştirir: співак+ом.",
   "speak.stress_hint": "Vurgu yanlış mı? Vurgulu ünlüden önce + yazın: співак+ом.",
+  "speak.stress_hint_ru": "Vurgu yanlış mı? Vurgulu ünlüden önce + yazın: м+ука.",
   "speak.exact_stress": "Kesin Ukraynaca vurgu",
   "speak.recorded_in_has_ref": "Ses {recorded} kaydedildi. Aksanı {lang} referans klibiniz belirler.",
   "speak.recorded_in_no_ref": "Ses {recorded} kaydedildi: tını korunur, {lang} bir referans klibi aksanı iyileştirir.",

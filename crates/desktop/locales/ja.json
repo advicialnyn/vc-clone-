@@ -393,6 +393,7 @@
   "speak.switch_language": "切り替える",
   "speak.stress_exact": "母音の前に + を付けると、単語の強勢が変わります：співак+ом。",
   "speak.stress_hint": "強勢が違いますか？強勢のある母音の前に + を入力してください：співак+ом。",
+  "speak.stress_hint_ru": "強勢が違いますか？強勢のある母音の前に + を入力してください：м+ука。",
   "speak.exact_stress": "ウクライナ語の正確な強勢",
   "speak.recorded_in_has_ref": "{recorded}で録音された声です。あなたの{lang}の参照クリップでアクセントが決まります。",
   "speak.recorded_in_no_ref": "{recorded}で録音された声：声質は保たれます。{lang}の参照クリップがあると、アクセントが良くなります。",

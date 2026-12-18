@@ -393,6 +393,7 @@
   "speak.switch_language": "전환",
   "speak.stress_exact": "모음 앞에 +를 넣으면 단어의 강세가 바뀝니다: співак+ом.",
   "speak.stress_hint": "강세가 틀렸나요? 강세가 있는 모음 앞에 +를 입력하십시오: співак+ом.",
+  "speak.stress_hint_ru": "강세가 틀렸나요? 강세가 있는 모음 앞에 +를 입력하십시오: м+ука.",
   "speak.exact_stress": "정확한 우크라이나어 강세",
   "speak.recorded_in_has_ref": "{recorded}로 녹음된 목소리입니다. 사용자의 {lang} 참조 클립이 억양을 정합니다.",
   "speak.recorded_in_no_ref": "{recorded}로 녹음된 목소리: 음색은 유지되며, {lang} 참조 클립이 있으면 억양이 좋아집니다.",

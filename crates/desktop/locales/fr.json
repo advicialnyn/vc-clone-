@@ -400,6 +400,7 @@
   "speak.switch_language": "Changer",
   "speak.stress_exact": "Un + devant une voyelle change l'accent tonique d'un mot : співак+ом.",
   "speak.stress_hint": "Mauvais accent tonique ? Tapez + devant la voyelle accentuée : співак+ом.",
+  "speak.stress_hint_ru": "Mauvais accent tonique ? Tapez + devant la voyelle accentuée : м+ука.",
   "speak.exact_stress": "Accent tonique ukrainien exact",
   "speak.recorded_in_has_ref": "Langue d'enregistrement de la voix : {recorded}. Votre extrait de référence ({lang}) définit l'accent.",
   "speak.recorded_in_no_ref": "Langue d'enregistrement de la voix : {recorded}. Timbre conservé ; un extrait de référence ({lang}) améliore l'accent.",

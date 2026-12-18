@@ -1429,6 +1429,8 @@ fn language_row(s: &AppState, p: Palette) -> El {
         if !super::setuprun::has(s, "ukrainian") {
             c = c.child(super::setuprun::install_line(s, p, "ukrainian", &t("speak.exact_stress")));
         }
+    } else if code == "ru" {
+        c = c.child(text(t("speak.stress_hint_ru")).font(ty::CAPTION).color(p.text_faint).wrap());
     }
     // The voice is copied from its clip and the clip's words, which Whisper writes down badly in these languages.
     if let Some(clip) = voice.map(|v| if v.references.contains(&code) { code.as_str() } else { v.lang() })
@@ -2207,6 +2209,50 @@ mod text_tests {
         }
         assert_eq!(std::fs::read_to_string(dir.join("speak-text.txt")).unwrap(), "Нічого");
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn the_russian_stress_hint_is_the_ukrainian_one_with_a_russian_word() {
+        for lang in crate::i18n::Lang::ALL {
+            crate::i18n::set_for_thread(lang);
+            assert_eq!(
+                t("speak.stress_hint_ru"),
+                t("speak.stress_hint").replace("співак+ом", "м+ука"),
+                "{}",
+                lang.code()
+            );
+        }
+        crate::i18n::set_for_thread(crate::i18n::Lang::Ru);
+        assert_eq!(t("speak.stress_hint_ru"), "Неверное ударение? Поставьте + перед ударной гласной: м+ука.");
+        crate::i18n::set_for_thread(crate::i18n::Lang::En);
+        assert_eq!(t("speak.stress_hint_ru"), "Wrong stress? Type + before the stressed vowel: м+ука.");
+    }
+
+    #[test]
+    fn the_stress_hint_follows_the_language_in_style() {
+        let _heavy = crate::ui::CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        crate::i18n::set_for_thread(crate::i18n::Lang::En);
+        let shown = |lang: &str, book: bool| {
+            let mut s = AppState::default();
+            if book {
+                crate::ui::book::scene_imported(&mut s);
+                s.book.draft.as_mut().unwrap().file.language = lang.into();
+            } else {
+                scene_language_uk(&mut s);
+                let voice = shell::active_voice(&s).map(|v| v.id.clone()).unwrap();
+                s.speak.languages.insert(voice, lang.into());
+            }
+            crate::ui::language_tests::texts(s)
+        };
+        let ru = t("speak.stress_hint_ru");
+        let uk = [t("speak.stress_hint"), t("speak.stress_exact")];
+        for book in [false, true] {
+            let texts = shown("ru", book);
+            assert!(texts.contains(&ru) && !texts.iter().any(|x| uk.contains(x)), "book {book}: {texts:?}");
+            assert!(!shown("en", book).contains(&ru), "book {book}");
+            let texts = shown("uk", book);
+            assert!(texts.iter().any(|x| uk.contains(x)) && !texts.contains(&ru), "book {book}: {texts:?}");
+        }
     }
 }
 

@@ -393,6 +393,7 @@
   "speak.switch_language": "切换",
   "speak.stress_exact": "在元音前加 + 可更改单词的重音：співак+ом。",
   "speak.stress_hint": "重音不对？在重读元音前输入 +：співак+ом。",
+  "speak.stress_hint_ru": "重音不对？在重读元音前输入 +：м+ука。",
   "speak.exact_stress": "准确的乌克兰语重音",
   "speak.recorded_in_has_ref": "声音以{recorded}录制。由你的{lang}参考片段决定口音。",
   "speak.recorded_in_no_ref": "声音以{recorded}录制：保留音色，添加{lang}参考片段可改善口音。",

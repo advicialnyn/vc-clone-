@@ -400,6 +400,7 @@
   "speak.switch_language": "Cambiar",
   "speak.stress_exact": "Un + antes de una vocal cambia la acentuación de una palabra: співак+ом.",
   "speak.stress_hint": "¿Acentuación incorrecta? Escribe + antes de la vocal tónica: співак+ом.",
+  "speak.stress_hint_ru": "¿Acentuación incorrecta? Escribe + antes de la vocal tónica: м+ука.",
   "speak.exact_stress": "Acentuación exacta del ucraniano",
   "speak.recorded_in_has_ref": "Voz grabada en {recorded}. Tu clip de referencia en {lang} define el acento.",
   "speak.recorded_in_no_ref": "Voz grabada en {recorded}: se conserva el timbre; un clip de referencia en {lang} mejora el acento.",
