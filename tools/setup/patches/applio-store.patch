@@ -1,5 +1,71 @@
---- a/rvc/train/train.py
-+++ b/rvc/train/train.py
+diff -ruN a/rvc/lib/tools/inspect_checkpoint.py b/rvc/lib/tools/inspect_checkpoint.py
+--- a/rvc/lib/tools/inspect_checkpoint.py	2026-11-04 19:49:50.000000000 +0100
++++ b/rvc/lib/tools/inspect_checkpoint.py	2026-12-18 13:00:30.121442410 +0100
+@@ -26,30 +26,11 @@
+ def inspect_checkpoint(path: str) -> dict:
+     data = None
+     load_error = None
++    # Mimvox: weights only; a file that needs more than that may run code when unpickled, so it is refused.
+     try:
+-        try:
+-            data = torch.load(path, map_location="cpu", weights_only=True)
+-        except TypeError:
+-            data = torch.load(path, map_location="cpu")
+-        except Exception:
+-            data = torch.load(path, map_location="cpu", weights_only=False)
+-    except Exception:
+-        try:
+-            data = torch.load(
+-                path,
+-                map_location="cpu",
+-                weights_only=False,
+-                pickle_module=_TolerantPickle,
+-            )
+-        except TypeError:
+-            try:
+-                data = torch.load(path, map_location="cpu")
+-            except Exception as e:
+-                load_error = str(e)[:1000]
+-                data = None
+-        except Exception as e:
+-            load_error = str(e)[:1000]
+-            data = None
++        data = torch.load(path, map_location="cpu", weights_only=True)
++    except Exception as e:
++        load_error = str(e)[:1000]
+ 
+     if data is None:
+         raise ValueError("LOAD_FAILED: " + (load_error or "unknown error"))
+diff -ruN a/rvc/train/process/model_information.py b/rvc/train/process/model_information.py
+--- a/rvc/train/process/model_information.py	2026-11-04 19:49:50.000000000 +0100
++++ b/rvc/train/process/model_information.py	2026-12-18 13:00:30.121241410 +0100
+@@ -45,21 +45,8 @@
+     Trusted local file: fall back to unrestricted, then tolerant, unpickling
+     when the safe loader rejects custom/missing globals.
+     """
+-    try:
+-        try:
+-            return torch.load(path, map_location="cpu", weights_only=True)
+-        except TypeError:
+-            # torch without the weights_only flag.
+-            return torch.load(path, map_location="cpu")
+-        except Exception:
+-            return torch.load(path, map_location="cpu", weights_only=False)
+-    except Exception:
+-        return torch.load(
+-            path,
+-            map_location="cpu",
+-            weights_only=False,
+-            pickle_module=_TolerantPickle,
+-        )
++    # Mimvox: weights only; a file that needs more than that may run code when unpickled, so it is refused.
++    return torch.load(path, map_location="cpu", weights_only=True)
+ 
+ 
+ def model_information(path):
+diff -ruN a/rvc/train/train.py b/rvc/train/train.py
+--- a/rvc/train/train.py	2026-11-04 19:49:50.000000000 +0100
++++ b/rvc/train/train.py	2026-12-18 13:00:29.994440211 +0100
 @@ -392,13 +392,11 @@
  
      train_loader = DataLoader(

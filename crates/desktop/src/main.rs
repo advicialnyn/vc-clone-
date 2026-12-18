@@ -8,6 +8,8 @@ mod desktop;
 mod flavour;
 mod i18n;
 mod state;
+#[cfg(feature = "appstore")]
+mod storeruntime;
 mod ui;
 #[cfg(feature = "self-update")]
 mod update;
@@ -196,6 +198,12 @@ fn main() {
     i18n::use_saved();
     if let Ok(Some(data)) = engine::default_data_dir() {
         ui::handoff::clean_up(&data);
+        #[cfg(feature = "appstore")]
+        if let Some(resources) = engine::find_resources()
+            && let Err(e) = storeruntime::connect(&resources, &data, &storeruntime::installed(&data))
+        {
+            eprintln!("mimvox: cannot connect the bundled runtime: {e}");
+        }
     }
     // Before `run`, so every window opened afterwards shows it.
     let _ = rune::set_app_icon(ICON_PNG);

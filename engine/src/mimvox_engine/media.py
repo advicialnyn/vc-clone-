@@ -126,6 +126,10 @@ def _find(name: str) -> Path | None:
             if cand.is_file():
                 return cand
         return None
+    given = config.runtime_path(_runtime, "paths", "ffmpeg") if _runtime else None
+    if given:  # the App Store app's own: a program from elsewhere would not run in its sandbox
+        cand = given / (name + _EXE)
+        return cand if cand.is_file() else None
     # Applio's own copies (Windows), then the portable build setup puts in <runtime>/ffmpeg when the system has none
     applio = config.applio_dir(_runtime) if _runtime else None
     root = config.runtime_root(_runtime) if _runtime else None

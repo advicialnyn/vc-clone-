@@ -46,12 +46,32 @@ def parse_args():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model-dir", required=True)
     ap.add_argument("--device", default="cuda")
+    ap.add_argument("--code-dir", help="the model's own code, when it is not beside the weights")
     args = ap.parse_args()
     os.environ.setdefault("HF_HUB_OFFLINE", "1")
     os.environ.setdefault("TRANSFORMERS_OFFLINE", "1")
     os.environ.setdefault("USE_HUB_KERNELS", "0")
     os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
     return args
+
+
+def pretrained(auto, model_dir, code_dir, **kw):
+    """The model in ``model_dir``. With ``code_dir`` its class comes from there (config.json's ``auto_map`` names it)
+    and no code beside the weights runs; without, ``auto`` loads the code shipped with the weights."""
+    if not code_dir:
+        return auto.from_pretrained(model_dir, trust_remote_code=True, local_files_only=True, **kw)
+    import json
+    import types
+
+    package = "mimvox_model_code"
+    if package not in sys.modules:
+        module = types.ModuleType(package)
+        module.__path__ = [str(code_dir)]
+        sys.modules[package] = module
+    config = json.loads((Path(model_dir) / "config.json").read_text(encoding="utf-8"))
+    file, cls = config["auto_map"][auto.__name__].rsplit(".", 1)
+    found = getattr(importlib.import_module(f"{package}.{file}"), cls)
+    return found.from_pretrained(model_dir, local_files_only=True, **kw)
 
 
 def run(name, inp, out, args, load, speak, release=None, design=None):

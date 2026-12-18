@@ -6,6 +6,7 @@ through base.pth, one relative line, so the tree can lie anywhere. Run: python3 
 
 from __future__ import annotations
 
+import hashlib
 import importlib.util
 import json
 import os
@@ -138,7 +139,7 @@ def drop_unused(prefix: Path, also: frozenset[str] | set[str] = frozenset()) -> 
     for path in list(prefix.rglob("*")):
         if path.is_symlink() or not path.exists():
             continue
-        gone = path.suffix == ".a" or path.name.startswith("protoc")
+        gone = path.suffix == ".a" or path.name == "protoc" or path.name.startswith("protoc-")
         gone |= path.is_dir() and path.name == "tests" and "site-packages" in path.parts
         gone |= path.is_dir() and path.name in ("include", "share") and path.parent.name == "torch"
         if path.is_dir() and path.name.startswith("pip") and path.parent == own:
@@ -203,6 +204,26 @@ def relocate(prefix: Path) -> None:
     # Built here from source, it names this machine's build folder; crcmod falls back to pure Python.
     for ext in prefix.glob("lib/python3.*/site-packages/crcmod/_crcfunext*.so"):
         ext.unlink()
+
+
+# ZONOS3's own code, which setup downloads beside its weights; the App Store app carries it and downloads weights only.
+ZONOS_CODE = {
+    "modeling_zonos3.py": "ef938e3338d3d379ec62cbf3fb5d7d9f3eca5413eac4038d881b342e94c9f812",
+    "configuration_zonos3.py": "a2f068eee6e4d4b85afdc219f3e74511026f5d804e5fb5d67223a7add656c0b0",
+}
+
+
+def zonos_code(setup: ModuleType) -> None:
+    spec = setup.CLONE_MODELS["zonos"]
+    target = OUT / "zonos-code"
+    target.mkdir()
+    for name, sha256 in ZONOS_CODE.items():
+        url = f"https://huggingface.co/{spec['repo']}/resolve/{spec['revision']}/{name}"
+        with urllib.request.urlopen(url, timeout=120) as response:
+            body = response.read()
+        if hashlib.sha256(body).hexdigest() != sha256:
+            raise SystemExit(f"{name} from {url} is not the file this script knows")
+        (target / name).write_bytes(body)
 
 
 def notices(prefix: Path, name: str) -> None:
@@ -296,6 +317,7 @@ def main() -> None:
         comply(prefix)
         relocate(prefix)
         notices(prefix, prefix.name)
+    zonos_code(setup)
     sizes = {p.name: run("du", "-sh", p).split()[0] for p in sorted(OUT.iterdir())}
     (OUT / "sizes.json").write_text(json.dumps(sizes, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(sizes, indent=2))

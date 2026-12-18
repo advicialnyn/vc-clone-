@@ -14,6 +14,9 @@ pub fn path() -> Option<FullPath> {
         let folder = if given.is_dir() { given } else { given.parent()? };
         return Some(folder.join(EXE)).filter(|exe| exe.is_file());
     }
+    if cfg!(feature = "appstore") {
+        return crate::engine::find_resources().map(|r| r.join("runtime/ffmpeg").join(EXE)).filter(|e| e.is_file());
+    }
     let runtime = super::onboarding::data_dir().join("runtime");
     if let Some(exe) =
         [runtime.join("applio"), runtime.join("ffmpeg")].iter().map(|d| d.join(EXE)).find(|e| e.is_file())

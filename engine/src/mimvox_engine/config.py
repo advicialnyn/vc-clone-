@@ -89,6 +89,9 @@ def applio_dir(runtime: dict[str, Any]) -> Path | None:
 
 
 def runtime_root(runtime: dict[str, Any]) -> Path | None:
+    given = runtime_path(runtime, "paths", "root")
+    if given:
+        return given
     applio = applio_dir(runtime)
     if applio:
         return applio.parent

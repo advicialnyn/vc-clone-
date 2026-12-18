@@ -65,16 +65,21 @@ class WorkerBackend(TtsBackend):
         root = config.runtime_root(runtime)
         return root / "models" / self.name if root else None
 
+    def code_dir(self, runtime: dict[str, Any]) -> Path | None:
+        """``[paths] <name>_code``: the model's own Python code, inside the App Store app rather than beside its
+        weights."""
+        return config.runtime_path(runtime, "paths", f"{self.name}_code")
+
     def installed(self, runtime: dict[str, Any], honour_off: bool = True) -> bool:
         if honour_off and components.off(self.name):
             return False
-        py, model = self.python(runtime), self.model_dir(runtime)
+        py, model, code = self.python(runtime), self.model_dir(runtime), self.code_dir(runtime)
         return bool(
             py
             and model
             and py.is_file()
             and (model / STAMP).is_file()
-            and all((model / f).is_file() for f in self.required)
+            and all(((code if code and f.endswith(".py") else model) / f).is_file() for f in self.required)
         )
 
     def status(self) -> str:
@@ -97,20 +102,25 @@ class WorkerBackend(TtsBackend):
     def _ensure_client(self) -> WorkerClient:
         if self._client is None:
             model_dir = self.model_dir(self._runtime)
+            python = self.python(self._runtime)
+            code = self.code_dir(self._runtime)
             argv = [
-                self.python(self._runtime),
+                python,
                 *isolated(),
                 HERE / f"{self.name}_worker.py",
                 "--model-dir",
                 model_dir,
+                *(["--code-dir", code] if code else []),
                 "--device",
                 self._device(),
             ]
+            # The App Store app carries Chatterbox's word lists beside its Python; setup puts them with the weights.
+            bundled = python.parent.parent / "pkuseg" if python else None
             env = child_env(
                 HF_HUB_OFFLINE="1",
                 TRANSFORMERS_OFFLINE="1",
                 HF_HOME=str(model_dir / "hf-home"),
-                PKUSEG_HOME=str(model_dir / "pkuseg"),
+                PKUSEG_HOME=str(bundled if bundled and bundled.is_dir() else model_dir / "pkuseg"),
             )
             self._client = WorkerClient(self.name, argv, env, start_timeout=240.0)
             self._client.on_release.append(self._unloaded)

@@ -18,7 +18,7 @@ from collections import deque
 from pathlib import Path
 from typing import Any
 
-from . import aio, memguard, pathcheck, workerproc
+from . import aio, config, memguard, pathcheck, workerproc
 from .i18n import t
 from .registry import EngineError
 
@@ -41,7 +41,17 @@ NO_ROOM = re.compile(
 COLOUR = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
 
 
+_given: list[Path | None] = [None]
+
+
+def configure(runtime: dict[str, Any]) -> None:
+    """``[paths] llama``: the App Store app's own llama-server, in place of the one setup puts in the data folder."""
+    _given[0] = config.runtime_path(runtime, "paths", "llama")
+
+
 def server_path(data_root: str | Path) -> Path:
+    if _given[0]:
+        return _given[0]
     name = "llama-server.exe" if sys.platform == "win32" else "llama-server"
     return Path(data_root) / "runtime" / LLAMA_DIR / name
 

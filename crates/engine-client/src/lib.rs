@@ -458,6 +458,19 @@ impl EngineClient {
         if let Some(number) = opts.commercial {
             cmd.args(["--commercial", &number.to_string()]);
         }
+        // The App Store build downloads weights itself and nothing else: the engine never reaches out, and what it
+        // caches stays in the container.
+        #[cfg(feature = "appstore")]
+        {
+            cmd.env("HF_HUB_OFFLINE", "1")
+                .env("TRANSFORMERS_OFFLINE", "1")
+                .env("HF_HOME", cfg.data_dir.join("cache/huggingface").plain()?)
+                .env("TORCH_HOME", cfg.data_dir.join("cache/torch").plain()?)
+                .env("XDG_CACHE_HOME", cfg.data_dir.join("cache").plain()?);
+            if let Some(resources) = cfg.engine_src.parent().and_then(|src| src.parent()) {
+                cmd.env("NLTK_DATA", resources.join("runtime/engine/nltk_data").plain()?);
+            }
+        }
         #[cfg(windows)]
         {
             use std::os::windows::process::CommandExt;

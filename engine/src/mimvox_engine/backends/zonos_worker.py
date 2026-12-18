@@ -32,7 +32,7 @@ def load(model_dir, device):
     from transformers import AutoModel
 
     dtype = torch.float32 if device == "cpu" else torch.bfloat16
-    model = AutoModel.from_pretrained(model_dir, trust_remote_code=True, local_files_only=True, dtype=dtype).eval()
+    model = common.pretrained(AutoModel, model_dir, args.code_dir, dtype=dtype).eval()
     # The codec and the speaker encoder use complex numbers, which Metal and Intel cards only partly support; on the
     # processor they take 0.06 s per second of speech.
     (model if device == "cuda" else model.lm).to(device)

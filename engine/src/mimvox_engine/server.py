@@ -27,6 +27,7 @@ from . import (
     gpu_fallback,
     i18n,
     licence,
+    llama,
     marknumber,
     media,
     memguard,
@@ -502,6 +503,7 @@ async def serve(runtime_path: str, data_dir: Path, out: BinaryIO, inp: BinaryIO)
     server.device = await aio.run_io(_device_info, runtime)
     media.configure(runtime)
     textlang.configure(runtime)
+    llama.configure(runtime)
     media.add_to_path()
     await aio.run_io(_load_handlers)
     from . import tts
