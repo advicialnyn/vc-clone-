@@ -1,6 +1,6 @@
 # Mimvox commercial licence
 
-Valid from 18 December 2026
+Valid from 19 December 2026
 
 ## In short
 
