@@ -7,7 +7,7 @@
 * **Mimvox's own mark in the sound:** generated speech now carries very small changes in loudness instead of Resemble
   AI's Perth watermark, so that Mimvox can recognise its own speech. Speech from Chatterbox still carries Perth as well.
 * **Check a file:** **Settings** > **Check a file** looks for that mark in the sound of an audio or video file and says
-  where it was heard. It works without the internet. Files made with version 0.12.2 or earlier have no mark that can be
+  where it was heard. It works without the internet. Files made with version 0.12.3 or earlier have no mark that can be
   read.
 
 ## 0.12.3

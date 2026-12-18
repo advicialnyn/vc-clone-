@@ -13,7 +13,7 @@ use std::path::PathBuf;
 
 const PAGE: &str = "https://hevlich.com/mimvox/licence/";
 /// The newest release whose speech has no mark that names a licence.
-const LAST_UNMARKED: &str = "0.12.2";
+const LAST_UNMARKED: &str = "0.12.3";
 /// Below this the mark often cannot be read, see docs/mark-test.md.
 const SHORT_S: f32 = 60.0;
 const PARTS_ON_SCREEN: usize = 6;

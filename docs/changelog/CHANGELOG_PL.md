@@ -7,7 +7,7 @@
 * **Własny znak Mimvox w dźwięku:** wygenerowana mowa zawiera teraz bardzo małe zmiany głośności zamiast znaku wodnego
   Perth firmy Resemble AI, aby Mimvox mógł rozpoznać własną mowę. Mowa z Chatterbox nadal ma także Perth.
 * **Sprawdzanie pliku:** **Ustawienia** > **Sprawdź plik** szuka tego znaku w dźwięku pliku audio lub wideo i mówi,
-  gdzie go słychać. Działa bez internetu. Pliki utworzone w wersji 0.12.2 lub starszej nie mają znaku, który da się
+  gdzie go słychać. Działa bez internetu. Pliki utworzone w wersji 0.12.3 lub starszej nie mają znaku, który da się
   odczytać.
 
 ## 0.12.3
