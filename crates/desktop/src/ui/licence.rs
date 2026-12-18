@@ -971,7 +971,7 @@ pub fn overlay(s: &AppState, p: Palette) -> Option<El> {
                         close(s);
                         settings::open_modules(s, tx);
                         if let Some(first) = allowed_models(s).next() {
-                            tx.scroll_key_to(&format!("module-{first}"), 0.0);
+                            tx.scroll_key_to(format!("module-{first}"), 0.0);
                         }
                     })
                     .build(p),
@@ -1627,7 +1627,8 @@ mod tests {
     fn the_models_offered_are_the_ones_the_api_names() {
         let mut offered: Vec<_> = allowed_models(&AppState::default()).collect();
         let mut named = mimvox_api::commercial_voice_models();
-        (offered.sort(), named.sort());
+        offered.sort();
+        named.sort();
         assert_eq!(offered, named);
     }
 
@@ -1877,7 +1878,7 @@ mod tests {
 
     #[test]
     fn the_keyboard_reaches_greyed_items_and_their_reason() {
-        let cases: [(fn(&mut AppState), &[&str]); 3] = [
+        let cases: [(Scene, &[&str]); 3] = [
             (scene_greyed_models, &["speak-model-holos", "speak-model-omnivoice"]),
             (scene_greyed_design, &["design-model-1"]),
             (scene_greyed_modules, &["module-greyed-omnivoice", "module-greyed-ukrainian"]),
@@ -2453,9 +2454,10 @@ mod tests {
     }
 
     type Scene = fn(&mut AppState);
+    type Place = (&'static str, Scene, Vec<(&'static str, String)>, Vec<&'static str>);
 
     /// Each place with a list: what is greyed there and why, then what still works.
-    fn greyed_places() -> Vec<(&'static str, Scene, Vec<(&'static str, String)>, Vec<&'static str>)> {
+    fn greyed_places() -> Vec<Place> {
         let (voice, made) = (t("licence.why_voice"), t("licence.why_made"));
         vec![
             (
@@ -2852,7 +2854,7 @@ mod tests {
 
     #[test]
     fn nothing_waits_for_an_engine_that_is_gone() {
-        let ends: [(&str, fn(&mut AppState), bool); 3] = [
+        let ends: [(&str, Scene, bool); 3] = [
             ("a restart", shell::restart_engine, false),
             ("a stop", shell::stop_engine, false),
             ("a crash", |s| shell::engine_says(s, &exited()), true),

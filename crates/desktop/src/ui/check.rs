@@ -988,7 +988,7 @@ mod tests {
 
     #[test]
     fn the_section_is_there_in_both_modes_and_without_a_licence_or_a_key() {
-        let cases: [(&str, fn(&mut AppState)); 4] = [
+        let cases: [super::super::Scene; 4] = [
             ("without a key", licence::without_key),
             ("without a licence", |s| {
                 licence::demo(s, true, false);

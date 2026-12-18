@@ -295,7 +295,7 @@ mod tests {
 
     #[test]
     fn it_waits_while_the_app_is_busy_or_a_dialog_is_open() {
-        let busy: &[(&str, fn(&mut AppState))] = &[
+        let busy: &[super::super::Scene] = &[
             ("recording", super::super::record::scene_recording),
             ("generating", super::super::speak::scene_generating),
             ("engine starting", super::super::speak::scene_engine_starting),
