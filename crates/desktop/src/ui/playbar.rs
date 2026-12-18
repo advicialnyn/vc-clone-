@@ -50,9 +50,9 @@ pub struct Now {
 
 pub struct PlaybarState {
     pub now: Option<Now>,
-    /// (player id, deadline): if the track has not moved by then, the output device is stale (the PC slept, the
-    /// device changed) and the player is reopened once.
-    watch: Option<(u64, f64)>,
+    /// (player id, position when started/resumed, deadline): if the track has not moved by then, the output device
+    /// is stale (the PC slept, the device changed) and the player is reopened once.
+    watch: Option<(u64, f32, f64)>,
     retried: Option<u64>,
     /// The seek knob is being dragged: whether the track was playing when it was grabbed.
     scrub: Option<bool>,
@@ -129,8 +129,24 @@ fn start(s: &mut AppState, path: &Path, title: Said, what: Said, source: Source,
         video: None,
     });
     s.playbar.video_big = false;
-    s.playbar.watch = Some((track, shell::clock_now(s) + STALL_S));
+    s.playbar.watch = Some((track, 0.0, shell::clock_now(s) + STALL_S));
     jump(track, 0.0, len_s);
+    Ok(())
+}
+
+fn restart_track(s: &mut AppState, n: &Now, at: f32) -> Result<(), String> {
+    let video_big = s.playbar.video_big;
+    start(s, &n.path, n.title.clone(), n.what.clone(), n.source, n.live)?;
+    if let Some(m) = s.playbar.now.as_mut() {
+        m.video = n.video.clone();
+    }
+    s.playbar.video_big = video_big && n.video.is_some();
+    if at > 0.0 && !n.live {
+        seek(s, at);
+        if let Some(m) = &s.playbar.now {
+            s.playbar.watch = Some((m.track, m.pos_s, shell::clock_now(s) + STALL_S));
+        }
+    }
     Ok(())
 }
 
@@ -166,24 +182,26 @@ pub fn settle(s: &mut AppState, tx: &mut rune::Tx) -> bool {
     if show && super::video::pixels().is_some_and(|p| p.size() == (0, 0)) {
         tx.wake_at(shell::clock_now(s) + 0.05);
     }
-    let Some((track, due)) = s.playbar.watch else { return false };
+    let Some((track, from, due)) = s.playbar.watch else { return false };
     let now = shell::clock_now(s);
     if now < due {
         tx.wake_at(due);
         return false;
     }
     s.playbar.watch = None;
-    let Some(n) = s.playbar.now.clone().filter(|n| n.track == track && n.status == Status::Playing && n.pos_s <= 0.0)
-    else {
+    let Some(n) = s.playbar.now.clone().filter(|n| n.track == track && n.status == Status::Playing) else {
         return false;
     };
+    let pos = s.player.as_ref().and_then(|p| shell::guard(|| p.position_s()).ok()).unwrap_or(n.pos_s);
+    if (pos - from).abs() > 1e-3 {
+        return false;
+    }
     if s.playbar.retried == Some(track) {
         shell::toast(s, Tone::Danger, t("playbar.no_response"));
         return true;
     }
     shell::restart_audio(s);
-    let source = n.source;
-    match start(s, &n.path, n.title.clone(), n.what.clone(), source, n.live) {
+    match restart_track(s, &n, from) {
         Ok(()) => {
             if let Some(m) = &s.playbar.now {
                 s.playbar.retried = Some(m.track);
@@ -291,6 +309,7 @@ pub fn pause(s: &mut AppState) {
     }
     player_do(s, |p| p.pause());
     let pos = s.player.as_ref().and_then(|p| shell::guard(|| p.position_s()).ok());
+    s.playbar.watch = None;
     if let Some(n) = s.playbar.now.as_mut() {
         n.status = Status::Paused;
         if let Some(pos) = pos {
@@ -301,22 +320,39 @@ pub fn pause(s: &mut AppState) {
 
 /// An ended track starts again from the beginning.
 pub fn resume(s: &mut AppState) {
-    let Some(status) = s.playbar.now.as_ref().map(|n| n.status) else { return };
-    if status == Status::Playing {
+    let Some(n) = s.playbar.now.clone() else { return };
+    if n.status == Status::Playing {
         return;
     }
-    let loaded = s.player.as_ref().is_some_and(|p| shell::guard(|| p.resume()).unwrap_or(false));
-    if !loaded && !s.shell.scripted() {
-        // The audio player lost the track (no device any more): nothing to resume.
-        s.playbar.now = None;
-        return;
-    }
-    if let Some(n) = s.playbar.now.as_mut() {
-        if n.status == Status::Ended {
-            n.pos_s = 0.0;
+    let from = if n.status == Status::Ended { 0.0 } else { n.pos_s };
+    if s.shell.scripted() {
+        if let Some(m) = s.playbar.now.as_mut() {
+            m.pos_s = from;
+            m.status = Status::Playing;
+            jump(m.track, from, m.len_s);
         }
-        n.status = Status::Playing;
-        jump(n.track, n.pos_s, n.len_s);
+        return;
+    }
+    let errored = s.player.as_ref().is_some_and(|p| shell::guard(|| p.error()).ok().flatten().is_some());
+    let loaded = !errored && s.player.as_ref().is_some_and(|p| shell::guard(|| p.resume()).unwrap_or(false));
+    if !loaded {
+        if n.live {
+            s.playbar.now = None;
+            return;
+        }
+        if errored || s.player.is_none() {
+            shell::restart_audio(s);
+        }
+        if let Err(e) = restart_track(s, &n, from) {
+            shell::toast(s, Tone::Danger, e);
+        }
+        return;
+    }
+    if let Some(m) = s.playbar.now.as_mut() {
+        m.pos_s = from;
+        m.status = Status::Playing;
+        jump(m.track, from, m.len_s);
+        s.playbar.watch = Some((m.track, from, shell::clock_now(s) + STALL_S));
     }
 }
 
@@ -331,6 +367,7 @@ pub fn toggle_pause(s: &mut AppState) {
 pub fn stop(s: &mut AppState) {
     player_do(s, |p| p.stop());
     s.playbar.now = None;
+    s.playbar.watch = None;
     s.playbar.speed_menu = false;
 }
 
@@ -383,6 +420,11 @@ pub fn seek(s: &mut AppState, pos_s: f32) {
             n.status = Status::Paused;
         }
         jump(n.track, pos, n.len_s);
+        if let Some((t, from, _)) = &mut s.playbar.watch
+            && *t == n.track
+        {
+            *from = pos;
+        }
     }
 }
 
@@ -812,7 +854,7 @@ fn on_progress(s: &mut AppState, track: u64, pos_s: f32, len_s: f32) -> bool {
         n.pos_s = pos_s;
     }
     n.len_s = len_s;
-    if pos_s > 0.0 && s.playbar.watch.is_some_and(|(t, _)| t == track) {
+    if s.playbar.watch.is_some_and(|(t, from, _)| t == track && (pos_s - from).abs() > 1e-3) {
         s.playbar.watch = None; // it plays: the output is alive
     }
     changed
@@ -1741,5 +1783,45 @@ mod tests {
         assert_eq!(total(n), "0:14");
         loading(&mut s, Some(0.5));
         assert!(s.playbar.now.as_ref().unwrap().loaded.is_none());
+    }
+
+    #[test]
+    fn stall_watch_tracks_movement_from_a_resumed_position() {
+        let mut s = AppState::default();
+        let mut tx = rune::Tx::default();
+        s.playbar.now = Some(Now { status: Status::Playing, ..track(1.4, 4.0, false) });
+        s.playbar.watch = Some((1, 1.4, 1.5));
+        s.shell.now = 1.6;
+        // Progress past the resumed position clears the watch.
+        assert!(on_progress(&mut s, 1, 2.0, 4.0));
+        assert!(s.playbar.watch.is_none());
+
+        // If position already moved without clearing the watch, settle does not restart.
+        s.playbar.now = Some(Now { status: Status::Playing, ..track(1.8, 4.0, false) });
+        s.playbar.watch = Some((1, 1.4, 1.5));
+        assert!(!settle(&mut s, &mut tx));
+        assert!(s.playbar.watch.is_none());
+
+        // If still stuck at the resumed position after a retry, settle warns the user.
+        s.playbar.now = Some(Now { status: Status::Playing, ..track(1.4, 4.0, false) });
+        s.playbar.watch = Some((1, 1.4, 1.5));
+        s.playbar.retried = Some(1);
+        assert!(settle(&mut s, &mut tx));
+        assert!(s.playbar.watch.is_none());
+        assert!(!s.shell.toasts.is_empty());
+    }
+
+    #[test]
+    fn pause_and_stop_clear_the_stall_watch_and_seek_updates_its_origin() {
+        let mut s = AppState::default();
+        s.playbar.now = Some(Now { status: Status::Playing, ..track(1.0, 4.0, false) });
+        s.playbar.watch = Some((1, 1.0, 2.5));
+        seek(&mut s, 2.2);
+        assert_eq!(s.playbar.watch, Some((1, 2.2, 2.5)));
+        pause(&mut s);
+        assert!(s.playbar.watch.is_none());
+        s.playbar.watch = Some((1, 2.2, 3.5));
+        stop(&mut s);
+        assert!(s.playbar.watch.is_none());
     }
 }
