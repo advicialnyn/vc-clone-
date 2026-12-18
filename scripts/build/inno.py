@@ -802,7 +802,7 @@ def iss(
             f'Root: HKA; Subkey: "Software\\Classes\\{key}"; ValueType: string; ValueName: "{name}"; '
             f'ValueData: "{data}"; Flags: {flags}'
             for key, name, data, flags in (
-                (LICENCE_EXT, "", LICENCE_CLASS, "uninsdeletevalue"),
+                (LICENCE_EXT, "", LICENCE_CLASS, "uninsdeletevalue uninsdeletekeyifempty"),
                 (LICENCE_CLASS, "", f"{APP} licence", "uninsdeletekey"),
                 (f"{LICENCE_CLASS}\\DefaultIcon", "", f"{{app}}\\{BINARY},0", "uninsdeletekey"),
                 (f"{LICENCE_CLASS}\\shell\\open\\command", "", f'""{{app}}\\{BINARY}"" ""%1""', "uninsdeletekey"),
