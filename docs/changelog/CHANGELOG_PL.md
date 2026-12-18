@@ -1,5 +1,11 @@
 # Lista zmian
 
+## Unreleased
+
+* **Znaki akcentu w tekście rosyjskim docierają do modelu Chatterbox:** Chatterbox czyta wszystkie litery jako małe, a
+  znak akcentu (+ przed akcentowaną samogłoską, wielka samogłoska lub akut) docierał do niego jako wielka litera, więc
+  ginął. Teraz dociera do niego jako akut po samogłosce.
+
 ## 0.13.2
 
 * **Tekst licencji wersji z Mac App Store:** wskazuje teraz Vadyma Hevlicha, który publikuje Mimvox w App Store, jako

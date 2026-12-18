@@ -1,5 +1,11 @@
 # Değişiklik günlüğü
 
+## Unreleased
+
+* **Rusça metinde vurgu işaretleri Chatterbox'a ulaşıyor:** Chatterbox tüm harfleri küçük harf olarak okur; bir vurgu
+  işareti (vurgulu ünlüden önce +, büyük yazılmış ünlü ya da akut) ona büyük harf olarak ulaşıyor ve bu yüzden
+  kayboluyordu. Artık Chatterbox'a ünlüden sonra bir akut olarak ulaşıyor.
+
 ## 0.13.2
 
 * **Mac App Store sürümünün lisans metni:** artık Mimvox'u App Store'da yayımlayan Vadym Hevlich'i orada lisansı veren

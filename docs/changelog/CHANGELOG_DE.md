@@ -1,5 +1,11 @@
 # Änderungsprotokoll
 
+## Unreleased
+
+* **Betonungszeichen in russischem Text erreichen Chatterbox:** Chatterbox liest jeden Buchstaben klein, und ein
+  Betonungszeichen (ein + vor dem betonten Vokal, ein großgeschriebener Vokal oder ein Akut) kam als Großbuchstabe an
+  und ging so verloren. Jetzt erreicht es Chatterbox als Akut nach dem Vokal.
+
 ## 0.13.2
 
 * **Lizenztext der Mac-App-Store-Version:** Er nennt jetzt Vadym Hevlich, der Mimvox im App Store veröffentlicht, als

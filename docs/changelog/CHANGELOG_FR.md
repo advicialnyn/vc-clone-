@@ -1,5 +1,12 @@
 # Journal des modifications
 
+## Unreleased
+
+* **Les marques d'accent tonique en russe arrivent jusqu'à Chatterbox :** Chatterbox lit toutes les lettres en
+  minuscules, et une marque d'accent (un + devant la voyelle accentuée, une voyelle en majuscule ou un accent aigu) lui
+  parvenait sous forme de majuscule, donc se perdait. Elle lui parvient désormais sous forme d'accent aigu après la
+  voyelle.
+
 ## 0.13.2
 
 * **Texte de licence de la version du Mac App Store :** il nomme désormais Vadym Hevlich, qui publie Mimvox sur l'App

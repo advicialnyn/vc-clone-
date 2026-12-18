@@ -1,5 +1,11 @@
 # Registro de cambios
 
+## Unreleased
+
+* **Las marcas de acento en texto ruso llegan a Chatterbox:** Chatterbox lee todas las letras en minúscula, y una marca
+  de acento (un + antes de la vocal tónica, una vocal en mayúscula o una tilde) le llegaba como mayúscula, así que se
+  perdía. Ahora le llega como tilde después de la vocal.
+
 ## 0.13.2
 
 * **Texto de licencia de la versión del Mac App Store:** ahora nombra a Vadym Hevlich, que publica Mimvox en el App

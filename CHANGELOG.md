@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+* **Stress marks reach Chatterbox in Russian:** Chatterbox reads every letter in lower case, and a stress mark (a +
+  before the stressed vowel, a capital vowel or an acute accent) reached it as a capital, so the mark was lost. It now
+  reaches Chatterbox as an acute accent after the vowel.
+
 ## 0.13.2
 
 * **Licence text of the Mac App Store version:** it now names Vadym Hevlich, who publishes Mimvox in the App Store,

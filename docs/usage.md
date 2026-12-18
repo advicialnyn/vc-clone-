@@ -978,6 +978,9 @@ A mark is a strong hint, not a guarantee: the model was not trained on stress-ma
 of the time, not always. If a word stays wrong, generate the phrase again. Mark only the words that come out wrong:
 the model gets most words right by itself, and marking every word did not make whole sentences better.
 
+With Chatterbox, Russian marks reach the model as an acute accent after the vowel (`му́ка`) instead of a capital:
+Chatterbox reads every letter in lower case, so a capital would be lost.
+
 ### Streaming playback
 
 Long text is split into segments: the first sentence alone, then growing groups of sentences. Each segment is played

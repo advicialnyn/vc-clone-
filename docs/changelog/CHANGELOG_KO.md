@@ -1,5 +1,9 @@
 # 변경 내역
 
+## Unreleased
+
+* **러시아어 텍스트의 강세 표시가 Chatterbox에 전달됩니다:** Chatterbox는 모든 글자를 소문자로 읽기 때문에, 강세 표시(강세가 있는 모음 앞의 +, 대문자 모음 또는 양음 부호)가 대문자로 전달되어 사라졌습니다. 이제 모음 뒤의 양음 부호로 Chatterbox에 전달됩니다.
+
 ## 0.13.2
 
 * **Mac App Store 버전의 라이선스 문구:** 이제 App Store에 Mimvox를 게시하는 Vadym Hevlich를 그곳에서 라이선스를

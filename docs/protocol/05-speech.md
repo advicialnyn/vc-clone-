@@ -150,7 +150,9 @@ Languages (`language` of `tts.generate`, Redub's language guard; ISO 639-1): the
   syllable earlier, and `+` is sometimes read aloud. So in `uk`, `ru` and `be` text the user's marks (`+` right before a
   vowel, or U+0301 / `´` after it) become an upper-case vowel (`співак+ом` -> `співакОм`); a stressed word-initial
   vowel keeps the acute (`+атлас` -> `а́тлас`), a word in capitals loses the mark, and `´` after a consonant is a typed
-  apostrophe and becomes `'`. In other languages the marks are removed (a grave U+0300 everywhere). Automatic stress
+  apostrophe and becomes `'`. In other languages the marks are removed (a grave U+0300 everywhere). Chatterbox
+  lowercases its text before tokenizing it, so in `ru` text for `chatterbox` the marks become a combining acute after
+  the vowel instead (`м+ука` -> `му́ка`, `ЗАМ+ОК` -> `ЗАМО́К`), which its Russian vocabulary has. Automatic stress
   from lang-uk's dictionary (`ukrainian-word-stress` in dictionary-only mode with `marisa-trie`, installed by setup,
   offline) is off by default: `MIMVOX_STRESS_AUTO=last` marks unmarked Ukrainian words stressed on their last
   syllable, `all` every word with two or more vowels; heteronyms, unknown words and words that already have a mark or

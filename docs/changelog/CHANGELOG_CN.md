@@ -1,5 +1,9 @@
 # 更新日志
 
+## Unreleased
+
+* **俄语文本中的重音标记现在能传到 Chatterbox:** Chatterbox 会把所有字母读作小写，而重音标记（重读元音前的 +、大写元音或锐音符）以大写字母传给它，因此丢失。现在它以元音后的锐音符传给 Chatterbox。
+
 ## 0.13.2
 
 * **Mac App Store 版本的许可文本：** 现在写明在 App Store 发布 Mimvox 的 Vadym Hevlich 是在那里授予许可的一方。
