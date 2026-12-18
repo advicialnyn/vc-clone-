@@ -917,9 +917,9 @@ words stressed on the last syllable (for example *співаком* read as сп
 - Or write the stressed vowel in capitals inside the word: `співакОм`. An acute accent after the vowel (`співако́м`,
   `співако´м`) is accepted too.
 
-The mark is not read aloud: Mimvox turns it into a capital vowel, the hint the model follows best. The Speak
-screen shows this as a one-line hint when the language is Ukrainian or Russian (example `м+ука`). Marks work the same
-way in Belarusian text; in other languages they are removed.
+The mark is not read aloud: Mimvox turns it into a capital vowel, the hint the model follows best. When **Language** is
+Ukrainian or Russian, Speak shows this as a short hint in both Text and Book (example `м+ука`). Marks work the same way
+in Belarusian text; in other languages they are removed.
 
 A mark is a strong hint, not a guarantee: the model was not trained on stress-marked text and follows the mark most
 of the time, not always. If a word stays wrong, generate the phrase again. Mark only the words that come out wrong:
