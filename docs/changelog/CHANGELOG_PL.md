@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-* **Podpowiedź o akcencie dla rosyjskiego:** gdy w „Styl → Język” wybrany jest rosyjski, „Mowa” i „Książka”
+* **Podpowiedź o akcencie dla rosyjskiego:** gdy w **Styl** > **Język** wybrany jest rosyjski, „Mowa” i „Książka”
   podpowiadają, jak zaznaczyć akcent w słowie: + przed akcentowaną samogłoską, np. м+ука.
 
 ## 0.12.3

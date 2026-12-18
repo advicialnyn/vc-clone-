@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-* **Rusça için vurgu ipucu:** "Stil → Dil" altında Rusça seçildiğinde "Konuşma" ve "Kitap", bir kelimenin vurgusunun
+* **Rusça için vurgu ipucu:** **Stil** > **Dil** altında Rusça seçildiğinde Konuşma ve Kitap, bir kelimenin vurgusunun
   nasıl işaretleneceğini gösterir: vurgulu ünlüden önce +, örneğin м+ука.
 
 ## 0.12.3

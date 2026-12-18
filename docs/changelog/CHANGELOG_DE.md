@@ -2,8 +2,8 @@
 
 ## Unreleased
 
-* **Betonungshinweis für Russisch:** Ist unter „Stil → Sprache“ Russisch gewählt, zeigen „Sprechen“ und „Buch“, wie man
-  die Betonung eines Wortes setzt: ein + vor dem betonten Vokal, etwa м+ука.
+* **Betonungshinweis für Russisch:** Ist unter **Stil** > **Sprache** Russisch gewählt, zeigen „Sprechen“ und „Buch“,
+  wie man die Betonung eines Wortes setzt: ein + vor dem betonten Vokal, etwa м+ука.
 
 ## 0.12.3
 
