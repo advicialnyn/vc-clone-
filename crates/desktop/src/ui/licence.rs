@@ -3164,8 +3164,9 @@ mod tests {
         let mut from = AppState::default();
         speak::scene_history(&mut from);
         s.speak.takes = from.speak.takes;
-        let path = s.speak.takes[0].path.clone();
+        let path = std::env::temp_dir().join("mimvox-personal-take.mp3");
         redub::set_file(&mut s, FullPath::full(&path).unwrap());
+        s.speak.takes[0].path = s.redub.file.as_ref().unwrap().path.clone();
         let said = |s: &AppState| redub::source_is_personal(s);
         assert!(said(&s));
         s.speak.takes[0].personal = false;
