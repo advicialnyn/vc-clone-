@@ -35,8 +35,11 @@ pub fn label(number: u32) -> String {
     format!("MVX-{number:07}")
 }
 
+/// The file is JSON; its own ending lets a double click open it in the app.
+pub const EXTENSION: &str = "mvxlic";
+
 pub fn file_name(number: u32) -> String {
-    format!("mimvox-licence-{}.json", label(number))
+    format!("mimvox-licence-{}.{EXTENSION}", label(number))
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

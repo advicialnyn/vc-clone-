@@ -23,6 +23,8 @@ FONT_REGULAR = REPO / "crates" / "desktop" / "assets" / "fonts" / "NotoSans-Regu
 
 APP = "Mimvox"
 BINARY = "mimvox.exe"
+LICENCE_EXT = ".mvxlic"  # EXTENSION in crates/licence/src/doc.rs
+LICENCE_CLASS = "Mimvox.Licence"
 PUBLISHER = "tarpetos"
 URL = "https://github.com/tarpetos/mimvox"
 TAGLINE = "Your voice, any text"
@@ -750,6 +752,7 @@ def iss(
         "DisableProgramGroupPage=yes",
         "AllowNoIcons=yes",
         "AllowRootDirectory=no",
+        "ChangesAssociations=yes",
         "PrivilegesRequired=lowest",
         # Off: Setup passes it on to the app it starts, and it blocks the links uv's Python installs are made of (the
         # engine's python.exe fails with "uv trampoline failed to spawn Python child process"). Not needed per user.
@@ -792,6 +795,19 @@ def iss(
         "[Icons]",
         f'Name: "{{group}}\\{APP}"; Filename: "{{app}}\\{BINARY}"; Check: StartMenuWanted',
         f'Name: "{{autodesktop}}\\{APP}"; Filename: "{{app}}\\{BINARY}"; Check: DesktopWanted',
+        "",
+        "[Registry]",
+        # A double click on a licence file starts the app with the file as its argument (crates/desktop/src/main.rs).
+        *(
+            f'Root: HKA; Subkey: "Software\\Classes\\{key}"; ValueType: string; ValueName: "{name}"; '
+            f'ValueData: "{data}"; Flags: {flags}'
+            for key, name, data, flags in (
+                (LICENCE_EXT, "", LICENCE_CLASS, "uninsdeletevalue"),
+                (LICENCE_CLASS, "", f"{APP} licence", "uninsdeletekey"),
+                (f"{LICENCE_CLASS}\\DefaultIcon", "", f"{{app}}\\{BINARY},0", "uninsdeletekey"),
+                (f"{LICENCE_CLASS}\\shell\\open\\command", "", f'""{{app}}\\{BINARY}"" ""%1""', "uninsdeletekey"),
+            )
+        ),
         "",
         "[UninstallDelete]",
         *(f'Type: filesandordirs; Name: "{{app}}\\{name}"' for name in APP_DIRS),

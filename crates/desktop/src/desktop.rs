@@ -8,16 +8,47 @@ pub fn app_id() -> &'static str {
 
 const APPIMAGE_ID: &str = "mimvox-appimage";
 
+/// What makes a file manager start the app for a licence file; `mimvox.desktop` names the same type.
+const LICENCE_TYPE: &str = "application/x-mimvox-licence";
+
 pub fn integrate() {
-    let image = std::env::var_os("APPIMAGE").and_then(|image| FullPath::full(image).ok());
-    let (Some(image), Some(data)) = (image, dirs::data_dir().and_then(|data| FullPath::full(data).ok())) else {
-        return;
-    };
+    let Some(data) = dirs::data_dir().and_then(|data| FullPath::full(data).ok()) else { return };
+    if mimvox_licence::available() {
+        match add_licence_type(&data) {
+            Ok(true) => refresh("update-mime-database", &data.join("mime")),
+            Ok(false) => {}
+            Err(e) => eprintln!("mimvox: licence files will not open the app: {e}"),
+        }
+    }
+    let Some(image) = std::env::var_os("APPIMAGE").and_then(|image| FullPath::full(image).ok()) else { return };
     if let Err(e) = add_entry(&image, &data) {
         eprintln!("mimvox: the AppImage was not added to the list of apps: {e}");
         return;
     }
     show_icon(&image, &data);
+}
+
+/// Returns whether the type is new here.
+fn add_licence_type(data: &FullPath) -> std::io::Result<bool> {
+    let end = mimvox_licence::EXTENSION;
+    let known = format!(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\
+         <mime-info xmlns=\"http://www.freedesktop.org/standards/shared-mime-info\">\n\
+         <mime-type type=\"{LICENCE_TYPE}\">\n<comment>Mimvox licence</comment>\n\
+         <sub-class-of type=\"application/json\"/>\n<glob pattern=\"*.{end}\"/>\n</mime-type>\n</mime-info>\n"
+    );
+    let file = data.join("mime/packages/mimvox-licence.xml");
+    let fresh = !file.read().is_ok_and(|old| old == known.as_bytes());
+    write_if_changed(&file, known.as_bytes())?;
+    Ok(fresh)
+}
+
+/// Not there on every system; the desktop then finds the change later or not at all.
+fn refresh(tool: &'static str, folder: &FullPath) {
+    let mut run = path::program(tool);
+    if let Ok(run) = run.path_arg(folder) {
+        let _ = run.status();
+    }
 }
 
 fn icon_path(data: &FullPath) -> FullPath {
@@ -49,7 +80,12 @@ fn add_entry(image: &FullPath, data: &FullPath) -> std::io::Result<()> {
     let link = link_path(data);
     relink(image, &link)?;
     let entry = data.join("applications/mimvox-appimage.desktop");
-    write_if_changed(&entry, desktop_entry(&link).as_bytes())
+    let known = entry.read().is_ok_and(|old| old == desktop_entry(&link).as_bytes());
+    write_if_changed(&entry, desktop_entry(&link).as_bytes())?;
+    if !known {
+        refresh("update-desktop-database", &data.join("applications"));
+    }
+    Ok(())
 }
 
 fn relink(image: &FullPath, link: &FullPath) -> std::io::Result<()> {
@@ -114,8 +150,8 @@ fn desktop_entry(image: &Path) -> String {
         .collect();
     format!(
         "[Desktop Entry]\nType=Application\nName=Mimvox\nComment=Clone your own voice and speak any text with it\n\
-         {comments}Exec=\"{quoted}\"\nIcon={APPIMAGE_ID}\nTerminal=false\nCategories=Audio;AudioVideo;\n\
-         StartupWMClass={APPIMAGE_ID}\n"
+         {comments}Exec=\"{quoted}\" %U\nIcon={APPIMAGE_ID}\nTerminal=false\nCategories=Audio;AudioVideo;\n\
+         MimeType={LICENCE_TYPE};\nStartupWMClass={APPIMAGE_ID}\n"
     )
 }
 
@@ -137,7 +173,12 @@ mod tests {
         add_entry(&image, &data).unwrap();
         let entry = std::fs::read_to_string(data.join("applications/mimvox-appimage.desktop")).unwrap();
         let link = data.join("mimvox-appimage/mimvox");
-        assert!(entry.contains(&format!("Exec=\"{}\"\n", link.display())));
+        assert!(entry.contains(&format!("Exec=\"{}\" %U\n", link.display())));
+        assert!(entry.contains("\nMimeType=application/x-mimvox-licence;\n"));
+        assert!(add_licence_type(&data).unwrap() && !add_licence_type(&data).unwrap());
+        let known = std::fs::read_to_string(data.join("mime/packages/mimvox-licence.xml")).unwrap();
+        assert!(known.contains("<glob pattern=\"*.mvxlic\"/>") && known.contains(LICENCE_TYPE));
+        assert!(include_str!("../mimvox.desktop").contains(&format!("MimeType={LICENCE_TYPE};\n")));
         assert!(entry.contains("StartupWMClass=mimvox-appimage"));
         assert!(entry.contains("\nComment[uk]=Клонуйте власний голос"));
         assert_eq!(entry.matches("\nComment[").count(), crate::i18n::Lang::ALL.len() - 1);
@@ -174,7 +215,7 @@ mod tests {
     #[test]
     fn an_exec_path_is_quoted() {
         let entry = desktop_entry(Path::new("/home/a\"b/$x/50%x/Mimvox.AppImage"));
-        assert!(entry.contains("Exec=\"/home/a\\\"b/\\$x/50%%x/Mimvox.AppImage\"\n"));
+        assert!(entry.contains("Exec=\"/home/a\\\"b/\\$x/50%%x/Mimvox.AppImage\" %U\n"));
     }
 
     #[test]

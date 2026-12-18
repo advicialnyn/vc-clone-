@@ -134,6 +134,19 @@ fn no_screen() -> bool {
         .any(|v| std::env::var_os(v).is_some_and(|value| !value.is_empty()))
 }
 
+/// The licence files among the arguments of a launch. Links are left to `on_open_files`.
+fn launched(args: Vec<std::ffi::OsString>, cwd: Option<&std::path::Path>) -> Vec<std::path::PathBuf> {
+    let files = args.into_iter().filter(|arg| !arg.to_string_lossy().starts_with("file:"));
+    files.map(|arg| cwd.map_or_else(|| arg.clone().into(), |cwd| cwd.join(&arg))).collect()
+}
+
+fn open_licence(s: &mut AppState, files: &[std::path::PathBuf]) {
+    ui::licence::open_files(s, files);
+    if let Some(app) = ui::events::app().filter(|_| !files.is_empty()) {
+        app.open();
+    }
+}
+
 fn main() {
     leave_appimage_env();
     let mut args = std::env::args_os().skip(1).peekable();
@@ -208,8 +221,14 @@ fn main() {
         .on_window(ui::winplace::keep)
         .on_close(ui::train::on_close)
         .on_focus(ui::on_focus)
+        .on_open_files(|s, files, _| open_licence(s, files))
+        .on_open_args(|s, launch, _| open_licence(s, &launched(launch.args, launch.cwd.as_deref())))
         .on_frame_drawn(|_| ui::stats::count(&ui::stats::FRAMES));
     ui::events::init(app.handle());
+    if !rune::is_headless() {
+        let files = launched(std::env::args_os().skip(1).collect(), None);
+        ui::events::post(move |s| open_licence(s, &files));
+    }
     // Rune ends the process at once by default, and the work after `run` installs updates.
     rune::orderly_exit();
     match opening.position {

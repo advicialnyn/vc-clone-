@@ -97,6 +97,8 @@ pub struct LicenceState {
     dialog: Option<Dialog>,
     picking: bool,
     checking: bool,
+    /// A licence file opened from outside the app, until [`settle`] can take it.
+    opened: Option<PathBuf>,
     asking: bool,
     confirm_remove: bool,
     rules_seen: bool,
@@ -126,6 +128,7 @@ impl Default for LicenceState {
             commercial: false,
             dialog: None,
             picking: false,
+            opened: None,
             checking: false,
             asking: false,
             confirm_remove: false,
@@ -533,7 +536,7 @@ fn load(s: &mut AppState) {
     std::thread::spawn(move || {
         let file = rfd::FileDialog::new()
             .set_title(t("licence.pick_title"))
-            .add_filter(t("licence.file_kind"), &["json"])
+            .add_filter(t("licence.file_kind"), &[mimvox_licence::EXTENSION, "json"])
             .pick_file();
         let Some(file) = file else {
             link.post(|s| s.licence.picking = false);
@@ -546,6 +549,41 @@ fn load(s: &mut AppState) {
         let result = take_file(&link, file);
         link.post(|s| loaded(s, result));
     });
+}
+
+/// A double click on a licence file, or one dropped on the app. Other files are not ours.
+pub fn open_files(s: &mut AppState, files: &[PathBuf]) {
+    let ours =
+        |file: &&PathBuf| file.extension().is_some_and(|end| end.eq_ignore_ascii_case(mimvox_licence::EXTENSION));
+    if let Some(file) = files.iter().find(ours).filter(|_| s.licence.available) {
+        s.licence.opened = Some(file.clone());
+    }
+}
+
+/// Waits until the stored licence is read, so that the right dialog shows what came of it.
+fn take_opened(s: &mut AppState) -> bool {
+    let l = &s.licence;
+    if l.opened.is_none() || l.reading || l.picking || l.checking {
+        return false;
+    }
+    let Some(link) = link(s) else { return false };
+    let Some(file) = s.licence.opened.take() else { return false };
+    if s.licence.licence.is_none() && !commercial(s) {
+        s.licence.dialog = Some(Dialog::Buy);
+    }
+    (s.licence.checking, s.licence.said) = (true, None);
+    std::thread::spawn(move || {
+        let result = take_file(&link, file);
+        link.post(|s| {
+            loaded(s, result);
+            if s.licence.dialog.is_none()
+                && let Some(said) = s.licence.said.as_ref().map(Said::get)
+            {
+                shell::toast(s, Tone::Warning, said);
+            }
+        });
+    });
+    true
 }
 
 /// The stored licence stays until the server confirms the one in `file`.
@@ -620,9 +658,10 @@ pub fn settle(s: &mut AppState) -> bool {
             link.post(|s| started(s, stored));
         });
     }
+    let opened = take_opened(s);
     let l = &s.licence;
     if (l.arrived.is_none() && l.lost.is_none() && !l.entering) || waits(s).is_some() {
-        return false;
+        return opened;
     }
     arrive(s);
     if let Some(lost) = s.licence.lost.take() {
@@ -637,10 +676,11 @@ pub fn settle(s: &mut AppState) -> bool {
 }
 
 fn follow(s: &mut AppState, link: &Link) {
-    let (available, rules_seen) = (s.licence.available, s.licence.rules_seen);
+    let (available, rules_seen, opened) = (s.licence.available, s.licence.rules_seen, s.licence.opened.take());
     s.licence = LicenceState {
         available,
         rules_seen,
+        opened,
         config: Some(link.config.clone()),
         keys: link.keys.clone(),
         server: link.server.clone(),
@@ -2061,6 +2101,29 @@ mod tests {
         loaded(&mut s, result);
         assert_eq!((mode(&s), s.licence.dialog), (Mode::Commercial { number: 7 }, None));
         assert_eq!(disk.on_disk(), Mode::Commercial { number: 7 });
+    }
+
+    #[test]
+    fn a_licence_file_opened_from_outside_is_taken_once_the_stored_one_is_read() {
+        let disk = Disk::new("opened").serve("lic-2", State::Active);
+        let mut s = disk.app();
+        let file = disk.file("lic-2", 7).with_extension(mimvox_licence::EXTENSION);
+        open_files(&mut s, &[disk.dir.join("book.epub")]);
+        assert_eq!(s.licence.opened, None);
+        open_files(&mut s, &[disk.dir.join("book.epub"), file.clone()]);
+        assert_eq!(s.licence.opened, Some(file));
+
+        s.licence.reading = true;
+        assert!(!take_opened(&mut s) && s.licence.dialog.is_none());
+        s.licence.reading = false;
+        assert!(take_opened(&mut s));
+        assert_eq!((s.licence.dialog, s.licence.checking, &s.licence.opened), (Some(Dialog::Buy), true, &None));
+        assert!(!take_opened(&mut s));
+
+        let mut without_key = disk.app();
+        without_key.licence.available = false;
+        open_files(&mut without_key, &[disk.dir.join("a.mvxlic")]);
+        assert_eq!(without_key.licence.opened, None);
     }
 
     #[test]
