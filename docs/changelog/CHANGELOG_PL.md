@@ -19,6 +19,11 @@
 * **Mała karta o licencji:** bez licencji aplikacja pokazuje ją w rogu najwyżej raz dziennie, 5–10 minut po uruchomieniu
   i nigdy podczas pracy. **Nie pokazuj więcej** usuwa ją na stałe.
 
+### Ważne zmiany
+
+* **Starsze wersje:** okno aktualizacji nie oferuje już wersji wcześniejszych niż ta. Nie znają one trybów Osobistego
+  i Komercyjnego ani licencji. Pozostają na [stronie wydań](https://github.com/tarpetos/mimvox/releases).
+
 ## 0.12.3
 
 * **ZONOS3-Mini mówi wyraźnie na Macu:** na Apple Silicon mówił głównie bez sensu i zajmowało mu to minuty. Teraz działa

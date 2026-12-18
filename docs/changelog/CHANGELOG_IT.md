@@ -21,6 +21,11 @@
 * **Una piccola scheda sulla licenza:** senza licenza, l'app la mostra nell'angolo al massimo una volta al giorno, da 5
   a 10 minuti dopo l'avvio e mai mentre lavora. **Non mostrare più** la nasconde per sempre.
 
+### Modifiche importanti
+
+* **Versioni precedenti:** la finestra degli aggiornamenti non offre più le versioni precedenti a questa. Non conoscono
+  né le modalità Personale e Commerciale né la licenza. Restano nella [pagina delle versioni](https://github.com/tarpetos/mimvox/releases).
+
 ## 0.12.3
 
 * **ZONOS3-Mini parla in modo chiaro su un Mac:** su Apple Silicon diceva per lo più cose senza senso e ci metteva

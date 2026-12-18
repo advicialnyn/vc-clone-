@@ -21,6 +21,11 @@
 * **Um pequeno cartão sobre a licença:** sem licença, o aplicativo o mostra no canto no máximo uma vez por dia, de 5 a
   10 minutos após o início e nunca enquanto trabalha. **Não mostrar novamente** o oculta de vez.
 
+### Mudanças importantes
+
+* **Versões anteriores:** a janela de atualizações não oferece mais versões anteriores a esta. Elas não conhecem os
+  modos Pessoal e Comercial nem a licença. Continuam na [página de versões](https://github.com/tarpetos/mimvox/releases).
+
 ## 0.12.3
 
 * **O ZONOS3-Mini fala com clareza no Mac:** no Apple Silicon ele dizia quase só coisas sem sentido e levava minutos

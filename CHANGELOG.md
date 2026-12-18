@@ -20,6 +20,11 @@
 * **A small card about the licence:** without a licence, the app shows it in the corner at most once a day, 5 to 10
   minutes after the start and never while it is working. **Don't show again** puts it away for good.
 
+### Breaking changes
+
+* **Older versions:** the Updates window no longer offers versions before this one. They know neither the Personal
+  and Commercial modes nor the licence. They stay on the [release page](https://github.com/tarpetos/mimvox/releases).
+
 ## 0.12.3
 
 * **ZONOS3-Mini speaks clearly on a Mac:** on Apple Silicon it spoke mostly nonsense and took minutes for it. It now

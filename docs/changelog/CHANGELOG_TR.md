@@ -20,6 +20,11 @@
 * **Lisans hakkında küçük bir kart:** lisans yoksa uygulama bunu köşede günde en fazla bir kez, açılıştan 5–10 dakika
   sonra gösterir; çalışırken hiç göstermez. **Bir daha gösterme** kartı kalıcı olarak kaldırır.
 
+### Önemli değişiklikler
+
+* **Eski sürümler:** Güncellemeler penceresi artık bu sürümden önceki sürümleri sunmuyor. Onlarda ne Kişisel ve Ticari
+  modlar ne de lisans var. Eski sürümler [sürüm sayfasında](https://github.com/tarpetos/mimvox/releases) duruyor.
+
 ## 0.12.3
 
 * **ZONOS3-Mini Mac'te anlaşılır konuşuyor:** Apple Silicon'da çoğunlukla anlamsız şeyler söylüyor ve bunun için

@@ -21,6 +21,11 @@
 * **Une petite carte sur la licence :** sans licence, l'application l'affiche dans le coin au plus une fois par jour, 5
   à 10 minutes après le démarrage et jamais pendant qu'elle travaille. **Ne plus afficher** la masque pour de bon.
 
+### Changements majeurs
+
+* **Versions antérieures :** la fenêtre des mises à jour ne propose plus les versions antérieures à celle-ci. Elles ne
+  connaissent ni les modes Personnel et Commercial ni la licence. Elles restent sur la [page des versions](https://github.com/tarpetos/mimvox/releases).
+
 ## 0.12.3
 
 * **ZONOS3-Mini parle clairement sur un Mac :** sur Apple Silicon, il disait surtout du charabia et y passait des

@@ -22,6 +22,11 @@
   10 menit setelah dijalankan dan tidak pernah saat sedang bekerja. **Jangan tampilkan lagi** menyembunyikannya untuk
   seterusnya.
 
+### Perubahan besar
+
+* **Versi lama:** jendela Pembaruan tidak lagi menawarkan versi sebelum versi ini. Versi-versi itu tidak mengenal mode
+  Pribadi dan Komersial maupun lisensi. Semuanya tetap ada di [halaman rilis](https://github.com/tarpetos/mimvox/releases).
+
 ## 0.12.3
 
 * **ZONOS3-Mini berbicara dengan jelas di Mac:** di Apple Silicon ucapannya kebanyakan tidak bermakna dan butuh beberapa

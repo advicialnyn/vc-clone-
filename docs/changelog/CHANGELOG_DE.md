@@ -21,6 +21,11 @@
 * **Eine kleine Karte zur Lizenz:** Ohne Lizenz zeigt die App sie höchstens einmal am Tag in der Ecke, 5 bis 10 Minuten
   nach dem Start und nie während sie arbeitet. **Nicht mehr anzeigen** blendet sie dauerhaft aus.
 
+### Wichtige Änderungen
+
+* **Ältere Versionen:** Das Fenster „Updates“ bietet keine Versionen vor dieser mehr an. Sie kennen weder die Modi
+  „Privat“ und „Kommerziell“ noch die Lizenz. Sie bleiben auf der [Release-Seite](https://github.com/tarpetos/mimvox/releases).
+
 ## 0.12.3
 
 * **ZONOS3-Mini spricht auf dem Mac verständlich:** Auf Apple Silicon sprach es meist Unsinn und brauchte dafür Minuten.
