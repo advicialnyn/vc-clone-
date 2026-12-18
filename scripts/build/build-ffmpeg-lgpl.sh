@@ -28,12 +28,13 @@ freetype-2.14.1|https://download.savannah.gnu.org/releases/freetype/freetype-2.1
 fribidi-1.0.16|https://github.com/fribidi/fribidi/releases/download/v1.0.16/fribidi-1.0.16.tar.xz|1b1cde5b235d40479e91be2f0e88a309e3214c8ab470ec8a2744d82a5a9ea05c|LGPL-2.1-or-later
 harfbuzz-12.2.0|https://github.com/harfbuzz/harfbuzz/releases/download/12.2.0/harfbuzz-12.2.0.tar.xz|ecb603aa426a8b24665718667bda64a84c1504db7454ee4cadbd362eea64e545|MIT
 libass-0.17.4|https://github.com/libass/libass/releases/download/0.17.4/libass-0.17.4.tar.xz|78f1179b838d025e9c26e8fef33f8092f65611444ffa1bfc0cfac6a33511a05a|ISC
+libvpx-1.17.0|https://github.com/webmproject/libvpx/archive/refs/tags/v1.17.0.tar.gz|1020f184046187baa2985dbde38e0691f49c44088bca7a1842b0236c6081dc0a|BSD-3-Clause
 '
 
 # What the engine asks of ffmpeg; rubberband and libx264 are left out on purpose (GPL), the engine has fallbacks.
-ENCODERS="aac alac flac libmp3lame libopus libvorbis pcm_s16le pcm_s16be pcm_s24le h264_videotoolbox mpeg4 mjpeg png"
+ENCODERS="aac alac flac libmp3lame libopus libvorbis libvpx libvpx-vp9 pcm_s16le pcm_s16be pcm_s24le h264_videotoolbox mpeg4 mjpeg png"
 FILTERS="aformat apad aresample asetpts ass atempo atrim color concat format fps gblur loop overlay pan scale setsar split subtitles volume"
-MUXERS="mp4 mov ipod matroska mp3 ogg opus flac wav adts f32le null image2 yuv4mpegpipe srt webvtt ass"
+MUXERS="mp4 mov ipod matroska webm mp3 ogg opus flac wav adts f32le null image2 yuv4mpegpipe srt webvtt ass"
 
 source_line() {
     echo "$SOURCES" | grep "^$1|"
@@ -86,6 +87,14 @@ mesonlib fribidi-1.0.16 -Ddocs=false -Dtests=false -Dbin=false
 mesonlib harfbuzz-12.2.0 -Dfreetype=enabled -Dglib=disabled -Dgobject=disabled -Dcairo=disabled -Dicu=disabled \
     -Dchafa=disabled -Dtests=disabled -Ddocs=disabled -Dutilities=disabled
 autotools libass-0.17.4 --disable-fontconfig --enable-coretext --disable-require-system-font-provider --disable-libunibreak
+# libvpx has its own configure (darwin23 is macOS 14) and keeps its configure line in the library: neutral prefix.
+dir=$(unpack libvpx-1.17.0)
+rm -rf "$WORK/vpx"
+(cd "$dir" && CFLAGS="$CFLAGS -ffile-prefix-map=$dir=." ./configure --prefix=/vpx --target=arm64-darwin23-gcc \
+    --disable-shared --enable-static --disable-examples --disable-tools --disable-docs --disable-unit-tests \
+    --enable-vp8 --enable-vp9 >/dev/null && make -j"$JOBS" >/dev/null && make install DESTDIR="$WORK/vpx" >/dev/null)
+cp -R "$WORK/vpx/vpx/" "$PREFIX/"
+sed -i '' "s|^prefix=.*|prefix=$PREFIX|" "$PREFIX/lib/pkgconfig/vpx.pc"
 
 dir=$(unpack ffmpeg-9.1)
 # ffmpeg -L prints the configure line: the libraries come through CPATH/LIBRARY_PATH and the prefix is neutral, so
@@ -96,7 +105,7 @@ rm -rf "$WORK/ffmpeg"
     --enable-static --disable-shared --disable-doc --disable-ffplay --disable-network --disable-autodetect \
     --enable-videotoolbox --enable-audiotoolbox --enable-zlib --enable-bzlib --enable-iconv \
     --enable-libmp3lame --enable-libopus --enable-libvorbis --enable-libass --enable-libfreetype \
-    --enable-libharfbuzz --enable-libfribidi >/dev/null &&
+    --enable-libharfbuzz --enable-libfribidi --enable-libvpx >/dev/null &&
     CPATH="$PREFIX/include" LIBRARY_PATH="$PREFIX/lib" make -j"$JOBS" >/dev/null &&
     make install DESTDIR="$WORK/ffmpeg" >/dev/null)
 

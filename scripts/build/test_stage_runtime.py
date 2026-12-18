@@ -28,7 +28,9 @@ LGPL = re.compile(r"LGPL|Lesser General Public|Library General Public", re.IGNOR
 IMPORTS = {
     "engine": "import torch, torchaudio, omnivoice, whisper, transformers, g2p_en, librosa, pypdf, onnxruntime",
     "holos": "import holos.models, stanza, ukrainian_word_stress",
-    "chatterbox": "import chatterbox.mtl_tts",
+    "chatterbox": "import chatterbox.mtl_tts, unicodedata as u; "
+    "from chatterbox.models.tokenizers.tokenizer import hiragana_normalize as h; "
+    "r = h('今日は東京へ行きます。'); assert r == u.normalize('NFKD', 'きょうはとうきょうへいきます。'), r",
     "voxcpm": "import voxcpm",
     "zonos": "import transformers",
     "dots": "import dots_tts.models.dots_tts",

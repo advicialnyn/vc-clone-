@@ -27,10 +27,12 @@ APPLIO_PATCH = ROOT / "tools" / "setup" / "patches" / "applio-store.patch"
 # Every model environment of setup but engine itself.
 OVERLAYS = ("holos", "chatterbox", "voxcpm", "zonos", "dots")
 # Chatterbox's Gradio demo and Stanza's evaluation use these, Mimvox neither. GPL: g2p_en only names distance;
-# without pykakasi Chatterbox reads Japanese kanji as they are written.
+# pykakasi is replaced by a stub.
 DROPPED = {"gradio", "gradio-client", "udtools", "udapi", "pip", "distance", "pykakasi"}
 # aiohttp and fastapi use it only when it is there; Applio needs neither path.
 APPLIO_UNUSED = {"orjson"}
+# What the stubs of the same name stand on.
+STUB_NEEDS = {"chatterbox": ["sudachipy==0.7.0", "sudachidict-core==20261015"]}
 # Their macOS wheels need macOS 15; built here from source for 14.
 FROM_SOURCE = ("orjson",)
 # The App Store build's semaphores need the app group's prefix (Task 1, row 5).
@@ -302,6 +304,8 @@ def main() -> None:
             install(prefix, ["--no-deps", *no_deps, *setup.lock_args(name)], cwd)
         if spec.get("after"):
             run(python(prefix), "-I", "-c", spec["after"], env={"PKUSEG_HOME": str(prefix / "pkuseg")})
+        if name in STUB_NEEDS:
+            install(prefix, STUB_NEEDS[name], cwd)
         keep_only_differences(prefix, engine)
 
     applio_src = applio_source(setup)
@@ -312,8 +316,9 @@ def main() -> None:
         (site(prefix) / "sitecustomize.py").write_text(SITECUSTOMIZE, encoding="utf-8")
     for prefix in [engine, applio, *(OUT / n for n in OVERLAYS)]:
         drop_unused(prefix, APPLIO_UNUSED if prefix == applio else frozenset())
-        if prefix.name == "holos":
-            shutil.copytree(STUBS / "udtools", site(prefix) / "udtools")
+        for stub, env in (("udtools", "holos"), ("pykakasi", "chatterbox")):
+            if prefix.name == env:
+                shutil.copytree(STUBS / stub, site(prefix) / stub)
         comply(prefix)
         relocate(prefix)
         notices(prefix, prefix.name)
