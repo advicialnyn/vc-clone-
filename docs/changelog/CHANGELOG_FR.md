@@ -1,5 +1,10 @@
 # Journal des modifications
 
+## Unreleased
+
+* **Indication de l'accent tonique pour le russe :** quand le russe est choisi dans « Style → Langue », « Parler » et
+  « Livre » indiquent comment marquer l'accent d'un mot : un + devant la voyelle accentuée, comme dans м+ука.
+
 ## 0.12.3
 
 * **ZONOS3-Mini parle clairement sur un Mac :** sur Apple Silicon, il disait surtout du charabia et y passait des

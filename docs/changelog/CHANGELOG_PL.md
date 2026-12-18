@@ -1,5 +1,10 @@
 # Lista zmian
 
+## Unreleased
+
+* **Podpowiedź o akcencie dla rosyjskiego:** gdy w „Styl → Język” wybrany jest rosyjski, „Mowa” i „Książka”
+  podpowiadają, jak zaznaczyć akcent w słowie: + przed akcentowaną samogłoską, np. м+ука.
+
 ## 0.12.3
 
 * **ZONOS3-Mini mówi wyraźnie na Macu:** na Apple Silicon mówił głównie bez sensu i zajmowało mu to minuty. Teraz działa

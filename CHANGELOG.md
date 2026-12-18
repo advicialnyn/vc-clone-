@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+* **Stress hint for Russian:** with Russian chosen under Style → Language, Speak and Book say how to set a word's
+  stress: a + before the stressed vowel, as in м+ука.
+
 ## 0.12.3
 
 * **ZONOS3-Mini speaks clearly on a Mac:** on Apple Silicon it spoke mostly nonsense and took minutes for it. It now

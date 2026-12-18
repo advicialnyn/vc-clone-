@@ -1,5 +1,10 @@
 # Registro de alterações
 
+## Unreleased
+
+* **Dica de acento tônico para o russo:** com o russo escolhido em "Estilo → Idioma", "Falar" e "Livro" mostram como
+  marcar o acento de uma palavra: um + antes da vogal tônica, como em м+ука.
+
 ## 0.12.3
 
 * **O ZONOS3-Mini fala com clareza no Mac:** no Apple Silicon ele dizia quase só coisas sem sentido e levava minutos

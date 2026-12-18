@@ -1,5 +1,10 @@
 # Değişiklik günlüğü
 
+## Unreleased
+
+* **Rusça için vurgu ipucu:** "Stil → Dil" altında Rusça seçildiğinde "Konuşma" ve "Kitap", bir kelimenin vurgusunun
+  nasıl işaretleneceğini gösterir: vurgulu ünlüden önce +, örneğin м+ука.
+
 ## 0.12.3
 
 * **ZONOS3-Mini Mac'te anlaşılır konuşuyor:** Apple Silicon'da çoğunlukla anlamsız şeyler söylüyor ve bunun için

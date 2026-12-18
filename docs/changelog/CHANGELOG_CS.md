@@ -1,5 +1,10 @@
 # Seznam změn
 
+## Unreleased
+
+* **Nápověda k přízvuku pro ruštinu:** když je v „Styl → Jazyk“ vybraná ruština, „Řeč“ a „Kniha“ ukazují, jak označit
+  přízvuk slova: + před přízvučnou samohláskou, například м+ука.
+
 ## 0.12.3
 
 * **ZONOS3-Mini mluví na Macu zřetelně:** na Apple Silicon říkal většinou nesmysly a trvalo mu to minuty. Teď tam běží

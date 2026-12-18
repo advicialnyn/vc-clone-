@@ -1,5 +1,10 @@
 # Registro de cambios
 
+## Unreleased
+
+* **Indicación del acento para el ruso:** con el ruso elegido en «Estilo → Idioma», «Hablar» y «Libro» indican cómo
+  marcar el acento de una palabra: un + antes de la vocal tónica, como en м+ука.
+
 ## 0.12.3
 
 * **ZONOS3-Mini habla con claridad en un Mac:** en Apple Silicon decía casi solo cosas sin sentido y tardaba minutos.

@@ -1,5 +1,10 @@
 # Catatan perubahan
 
+## Unreleased
+
+* **Petunjuk tekanan untuk bahasa Rusia:** jika bahasa Rusia dipilih di "Gaya → Bahasa", "Bicara" dan "Buku" menunjukkan
+  cara menandai tekanan kata: + sebelum vokal yang ditekan, seperti м+ука.
+
 ## 0.12.3
 
 * **ZONOS3-Mini berbicara dengan jelas di Mac:** di Apple Silicon ucapannya kebanyakan tidak bermakna dan butuh beberapa
