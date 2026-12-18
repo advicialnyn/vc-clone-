@@ -1,8 +1,6 @@
-> **This is a draft. It is not on offer yet, nobody can buy this licence today, and it gives no rights to anyone.**
-
 # Mimvox commercial licence
 
-Valid from [[LAUNCH DAY]]
+Valid from 18 December 2026
 
 ## In short
 
