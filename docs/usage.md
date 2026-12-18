@@ -918,8 +918,8 @@ words stressed on the last syllable (for example *співаком* read as сп
   `співако´м`) is accepted too.
 
 The mark is not read aloud: Mimvox turns it into a capital vowel, the hint the model follows best. The Speak
-screen shows this as a one-line hint when the language is Ukrainian. Marks work the same way in Russian and Belarusian
-text; in other languages they are removed.
+screen shows this as a one-line hint when the language is Ukrainian or Russian (example `м+ука`). Marks work the same
+way in Belarusian text; in other languages they are removed.
 
 A mark is a strong hint, not a guarantee: the model was not trained on stress-marked text and follows the mark most
 of the time, not always. If a word stays wrong, generate the phrase again. Mark only the words that come out wrong:
