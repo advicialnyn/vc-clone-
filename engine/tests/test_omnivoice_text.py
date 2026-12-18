@@ -10,6 +10,29 @@ _spec.loader.exec_module(text)
 
 
 @pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("м+ука и мук+а", "му́ка и мука́"),
+        ("мука́ и му́ка", "мука́ и му́ка"),
+        ("з+амок и замо́к", "за́мок и замо́к"),
+        ("+орган и орг+ан", "о́рган и орга́н"),
+        ("ЗАМ+ОК", "ЗАМО́К"),
+        ("м+у́ка", "му́ка"),
+        ("Москва, ООН и мука", "Москва, ООН и мука"),
+    ],
+)
+def test_chatterbox_receives_russian_stress_as_combining_acute(raw, expected):
+    assert text.normalize(raw, "ru", backend="chatterbox") == expected
+
+
+def test_chatterbox_stress_is_specific_to_russian_and_to_that_backend():
+    assert text.normalize("м+ука и мука́", "ru") == "мУка и мукА"
+    assert text.normalize("м+ука и мука́", "ru", backend="dots") == "мУка и мукА"
+    assert text.normalize("р+уки", "uk", backend="chatterbox") == "рУки"
+    assert text.normalize("café", "en", backend="chatterbox") == "café"
+
+
+@pytest.mark.parametrize(
     ("raw", "lang", "spoken"),
     [
         ("8–15 people", "en", "8 to 15 people"),

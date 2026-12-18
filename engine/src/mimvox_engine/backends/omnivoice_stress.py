@@ -22,13 +22,13 @@ _WORD = re.compile(r"[" + _CYR + r"\u0301]+(?:[" + _APOS + r"][" + _CYR + r"\u03
 _dict = None
 
 
-def _mark(word, i):
-    if not any(c.isalpha() for c in word[:i]):
+def _mark(word, i, *, acute=False):
+    if acute or not any(c.isalpha() for c in word[:i]):
         return word[: i + 1] + ACUTE + word[i + 1 :]  # a word-initial vowel: a capital there means nothing
     return word[:i] + word[i].upper() + word[i + 1 :]
 
 
-def _convert(word):
+def _convert(word, *, acute):
     r"""Marks in ``word`` are U+0301 after a vowel or "\\0" before one."""
     plain, stressed = [], []
     for i, c in enumerate(word):
@@ -41,21 +41,21 @@ def _convert(word):
         else:
             plain.append(c)
     text = "".join(plain)
-    if not stressed or text.isupper():  # a word in capitals cannot show an upper-case mark
+    if not stressed or (text.isupper() and not acute):
         return text
     for k in sorted(set(stressed), reverse=True):
-        text = _mark(text, k)
+        text = _mark(text, k, acute=acute)
     return text
 
 
-def user_marks(text, lang):
+def user_marks(text, lang, *, acute=False):
     text = text.replace(_GRAVE, "")
     if lang not in KEEP:
         return text.replace(ACUTE, "")
     text = _PLUS.sub("\0", text)
     text = _SPACING_ACUTE.sub(ACUTE, text).replace("´", "'").replace("ˊ", "'")
     if ACUTE in text or "\0" in text:
-        text = _MARKED.sub(lambda m: _convert(m.group()), text).replace("\0", "")
+        text = _MARKED.sub(lambda m: _convert(m.group(), acute=acute), text).replace("\0", "")
     return text
 
 

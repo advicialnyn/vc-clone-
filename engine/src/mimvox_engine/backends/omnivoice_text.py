@@ -93,9 +93,11 @@ def _n2w_lang(lang):
         return None
 
 
-def normalize(text, lang):
+def normalize(text, lang, *, backend=None):
     lang = (lang or "").lower()
-    text = _stress.user_marks(unicodedata.normalize("NFC", text), lang)
+    # Chatterbox lowercases before tokenization. Its Russian vocabulary includes U+0301.
+    acute = backend == "chatterbox" and lang == "ru"
+    text = _stress.user_marks(unicodedata.normalize("NFC", text), lang, acute=acute)
     text = _ranges(_SPACES.sub(" ", text), lang)
     if lang == "uk":
         return _stress.auto(_uk(text), lang)

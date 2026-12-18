@@ -143,7 +143,7 @@ def run(name, inp, out, args, load, speak, release=None, design=None):
             with torch.inference_mode():
                 audio, sr = speak(
                     state["model"],
-                    text_norm.normalize(text, lang),
+                    text_norm.normalize(text, lang, backend=name),
                     lang,
                     {"wav": str(clip) if clip else ref, "text": req.get("ref_text")},
                     req,
