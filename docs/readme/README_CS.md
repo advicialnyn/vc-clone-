@@ -8,6 +8,7 @@
     <a href="https://github.com/tarpetos/mimvox/releases"><img src="https://tarpetos.github.io/mimvox/badges/downloads-cs.svg?label=sta%C5%BEen%C3%AD" alt="Stažení"></a>
     <a href="https://github.com/sponsors/tarpetos"><img src="https://tarpetos.github.io/mimvox/badges/sponsor-cs.svg?label=sponzor" alt="Sponzor"></a>
     <a href="https://hevlich.com/mimvox/"><img src="../badges/website-cs.svg" alt="web: hevlich.com/mimvox"></a>
+    <a href="https://discord.gg/Vkcd8dRpQe"><img src="../badges/discord.svg" alt="Chat na Discordu"></a>
   </p>
   <p>
     <a href="https://github.com/tarpetos/mimvox/releases/latest"><img src="../../docs/badges/windows-cs-cz.svg" alt="Stáhnout pro Windows" height="48"></a>
@@ -407,7 +408,7 @@ Kde jsou vaše data (hlasy, nahrávky, natrénované modely, vygenerovaný zvuk)
 | **Export do MP3 zní špatně nebo selže.** | RVC vytváří zvuk 40 kHz, který MP3 neumí uložit. Aplikace ho nejdřív převzorkuje na 44,1 kHz; když exportujete sami, udělejte totéž. |
 | **Výsledek nezní dost jako já.** | Použijte předlohu **Standardní** nebo **Pro** (Rychlá je jen zero-shot), nahrávejte všechny části ve stejné místnosti a stejným mikrofonem a zvyšte *Podobnost hlasu*. Viz [průvodce nahráváním](../../docs/recording-guide.md). |
 
-Něco jiného? Zeptejte se v [Discussions](https://github.com/tarpetos/mimvox/discussions), nebo u chyby [založte
+Něco jiného? Zeptejte se v [Discussions](https://github.com/tarpetos/mimvox/discussions) nebo na [Discordu](https://discord.gg/Vkcd8dRpQe), nebo u chyby [založte
 issue](https://github.com/tarpetos/mimvox/issues/new/choose).
 
 ---

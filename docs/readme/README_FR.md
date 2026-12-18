@@ -8,6 +8,7 @@
     <a href="https://github.com/tarpetos/mimvox/releases"><img src="https://tarpetos.github.io/mimvox/badges/downloads-fr.svg?label=t%C3%A9l%C3%A9chargements" alt="Téléchargements"></a>
     <a href="https://github.com/sponsors/tarpetos"><img src="https://tarpetos.github.io/mimvox/badges/sponsor-fr.svg?label=sponsor" alt="Sponsor"></a>
     <a href="https://hevlich.com/mimvox/"><img src="../badges/website-fr.svg" alt="site web: hevlich.com/mimvox"></a>
+    <a href="https://discord.gg/Vkcd8dRpQe"><img src="../badges/discord.svg" alt="Discuter sur Discord"></a>
   </p>
   <p>
     <a href="https://github.com/tarpetos/mimvox/releases/latest"><img src="../../docs/badges/windows-fr-fr.svg" alt="Télécharger pour Windows" height="48"></a>
@@ -420,7 +421,7 @@ L'emplacement de vos données (voix, jeux de données, modèles entraînés, aud
 | **L'export MP3 sonne faux ou échoue.** | RVC produit de l'audio à 40 kHz, que le MP3 ne peut pas stocker. L'application rééchantillonne d'abord à 44,1 kHz ; si vous exportez vous-même, faites de même. |
 | **Le résultat ne me ressemble pas assez.** | Utilisez le préréglage **Standard** ou **Pro** (le préréglage Rapide est uniquement zero-shot), gardez la même pièce et le même micro pour toutes les parties, et augmentez *Ressemblance vocale*. Voir le [guide d'enregistrement](../../docs/recording-guide.md). |
 
-Autre chose ? Posez votre question dans [Discussions](https://github.com/tarpetos/mimvox/discussions), ou [ouvrez une issue](https://github.com/tarpetos/mimvox/issues/new/choose) pour un bug.
+Autre chose ? Posez votre question dans [Discussions](https://github.com/tarpetos/mimvox/discussions) ou sur [Discord](https://discord.gg/Vkcd8dRpQe), ou [ouvrez une issue](https://github.com/tarpetos/mimvox/issues/new/choose) pour un bug.
 
 ---
 

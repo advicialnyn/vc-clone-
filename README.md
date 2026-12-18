@@ -8,6 +8,7 @@
     <a href="https://github.com/tarpetos/mimvox/releases"><img src="https://tarpetos.github.io/mimvox/badges/downloads-en.svg?label=downloads" alt="Downloads"></a>
     <a href="https://github.com/sponsors/tarpetos"><img src="https://tarpetos.github.io/mimvox/badges/sponsor-en.svg?label=sponsor" alt="Sponsor"></a>
     <a href="https://hevlich.com/mimvox/"><img src="docs/badges/website-en.svg" alt="website: hevlich.com/mimvox"></a>
+    <a href="https://discord.gg/Vkcd8dRpQe"><img src="docs/badges/discord.svg" alt="Chat on Discord"></a>
   </p>
   <p>
     <a href="https://github.com/tarpetos/mimvox/releases/latest"><img src="docs/badges/windows-en-us.svg" alt="Download for Windows" height="48"></a>
@@ -404,7 +405,7 @@ Where your data lives (voices, datasets, trained models, generated audio) is des
 | **MP3 export sounds wrong or fails.** | RVC produces 40 kHz audio, which MP3 cannot store. The app resamples to 44.1 kHz first; if you export yourself, do the same. |
 | **The result does not sound enough like me.** | Use the **Standard** or **Pro** preset (the Quick preset is zero-shot only), keep the room and the microphone the same for all parts, and raise *Voice match*. See the [recording guide](docs/recording-guide.md). |
 
-Something else? Ask in [Discussions](https://github.com/tarpetos/mimvox/discussions), or [open an issue](https://github.com/tarpetos/mimvox/issues/new/choose) for a bug.
+Something else? Ask in [Discussions](https://github.com/tarpetos/mimvox/discussions) or on [Discord](https://discord.gg/Vkcd8dRpQe), or [open an issue](https://github.com/tarpetos/mimvox/issues/new/choose) for a bug.
 
 ---
 

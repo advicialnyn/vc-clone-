@@ -8,6 +8,7 @@
     <a href="https://github.com/tarpetos/mimvox/releases"><img src="https://tarpetos.github.io/mimvox/badges/downloads-hi.svg?label=downloads" alt="डाउनलोड"></a>
     <a href="https://github.com/sponsors/tarpetos"><img src="https://tarpetos.github.io/mimvox/badges/sponsor-hi.svg?label=sponsor" alt="Sponsor"></a>
     <a href="https://hevlich.com/mimvox/"><img src="../badges/website-hi.svg" alt="website: hevlich.com/mimvox"></a>
+    <a href="https://discord.gg/Vkcd8dRpQe"><img src="../badges/discord.svg" alt="Discord पर चैट करें"></a>
   </p>
   <p>
     <a href="https://github.com/tarpetos/mimvox/releases/latest"><img src="../../docs/badges/windows-hi-in.svg" alt="Windows के लिए डाउनलोड करें" height="48"></a>
@@ -407,7 +408,7 @@ docs/                  आर्किटेक्चर, रिकॉर्ड�
 | **MP3 एक्सपोर्ट गलत सुनाई देता है या फ़ेल हो जाता है।** | RVC 40 kHz ऑडियो बनाता है, जिसे MP3 स्टोर नहीं कर सकता। ऐप पहले 44.1 kHz पर रीसैंपल करता है; अगर आप खुद एक्सपोर्ट करते हैं, तो ऐसा ही करें। |
 | **नतीजा मेरी आवाज़ जैसा पर्याप्त नहीं लगता।** | **मानक** या **प्रो** प्रीसेट इस्तेमाल करें (त्वरित प्रीसेट सिर्फ़ zero-shot है), सभी हिस्सों के लिए कमरा और माइक्रोफ़ोन एक जैसे रखें, और *आवाज़ मिलान* बढ़ाएँ। [रिकॉर्डिंग गाइड](../../docs/recording-guide.md) देखें। |
 
-कुछ और? [Discussions](https://github.com/tarpetos/mimvox/discussions) में पूछें, या किसी बग के लिए [issue खोलें](https://github.com/tarpetos/mimvox/issues/new/choose)।
+कुछ और? [Discussions](https://github.com/tarpetos/mimvox/discussions) में या [Discord](https://discord.gg/Vkcd8dRpQe) पर पूछें, या किसी बग के लिए [issue खोलें](https://github.com/tarpetos/mimvox/issues/new/choose)।
 
 ---
 

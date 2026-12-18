@@ -8,6 +8,7 @@
     <a href="https://github.com/tarpetos/mimvox/releases"><img src="https://tarpetos.github.io/mimvox/badges/downloads-ja.svg?label=%E3%83%80%E3%82%A6%E3%83%B3%E3%83%AD%E3%83%BC%E3%83%89%E6%95%B0" alt="ダウンロード数"></a>
     <a href="https://github.com/sponsors/tarpetos"><img src="https://tarpetos.github.io/mimvox/badges/sponsor-ja.svg?label=sponsor" alt="Sponsor"></a>
     <a href="https://hevlich.com/mimvox/"><img src="../badges/website-ja.svg" alt="ウェブサイト: hevlich.com/mimvox"></a>
+    <a href="https://discord.gg/Vkcd8dRpQe"><img src="../badges/discord.svg" alt="Discord でチャット"></a>
   </p>
   <p>
     <a href="https://github.com/tarpetos/mimvox/releases/latest"><img src="../../docs/badges/windows-ja-jp.svg" alt="Windows 版をダウンロード" height="48"></a>
@@ -323,7 +324,7 @@ docs/                  アーキテクチャ、録音ガイド、パフォーマ
 | **MP3 の書き出しの音がおかしい、または失敗する。** | RVC は 40 kHz の音声を出力しますが、MP3 は 40 kHz を保存できません。アプリは先に 44.1 kHz にリサンプリングします。自分で書き出す場合も同様にしてください。 |
 | **結果が自分の声に十分似ていない。** | **スタンダード** または **プロ** プリセットを使い（クイックプリセットはゼロショットのみです）、すべてのパートで部屋とマイクを同じにし、*声の一致度* を上げてください。[録音ガイド](../../docs/recording-guide.md)を参照してください。 |
 
-その他の質問は [Discussions](https://github.com/tarpetos/mimvox/discussions) へ。バグは [issue を作成](https://github.com/tarpetos/mimvox/issues/new/choose) してください。
+その他の質問は [Discussions](https://github.com/tarpetos/mimvox/discussions) または [Discord](https://discord.gg/Vkcd8dRpQe) へ。バグは [issue を作成](https://github.com/tarpetos/mimvox/issues/new/choose) してください。
 
 ---
 

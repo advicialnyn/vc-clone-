@@ -8,6 +8,7 @@
     <a href="https://github.com/tarpetos/mimvox/releases"><img src="https://tarpetos.github.io/mimvox/badges/downloads-tr.svg?label=indirme" alt="İndirmeler"></a>
     <a href="https://github.com/sponsors/tarpetos"><img src="https://tarpetos.github.io/mimvox/badges/sponsor-tr.svg?label=sponsor" alt="Sponsor"></a>
     <a href="https://hevlich.com/mimvox/"><img src="../badges/website-tr.svg" alt="web sitesi: hevlich.com/mimvox"></a>
+    <a href="https://discord.gg/Vkcd8dRpQe"><img src="../badges/discord.svg" alt="Discord'da sohbet edin"></a>
   </p>
   <p>
     <a href="https://github.com/tarpetos/mimvox/releases/latest"><img src="../../docs/badges/windows-tr-tr.svg" alt="Windows için indir" height="48"></a>
@@ -411,7 +412,7 @@ Verilerinizin (sesler, veri kümeleri, eğitilmiş modeller, üretilen sesler) n
 | **MP3 dışa aktarımı yanlış çalıyor ya da başarısız oluyor.** | RVC 40 kHz ses üretir, MP3 ise bunu saklayamaz. Uygulama önce 44,1 kHz'e yeniden örnekler; kendiniz dışa aktarıyorsanız siz de aynısını yapın. |
 | **Sonuç bana yeterince benzemiyor.** | **Standart** veya **Pro** hazır ayarını kullanın (Hızlı hazır ayar yalnızca zero-shot'tır), tüm bölümler için odayı ve mikrofonu aynı tutun ve *Ses eşleşmesi* ayarını yükseltin. Bkz. [kayıt kılavuzu](../../docs/recording-guide.md). |
 
-Başka bir şey mi? [Discussions](https://github.com/tarpetos/mimvox/discussions) bölümünde sorun ya da bir hata için [issue açın](https://github.com/tarpetos/mimvox/issues/new/choose).
+Başka bir şey mi? [Discussions](https://github.com/tarpetos/mimvox/discussions) bölümünde veya [Discord](https://discord.gg/Vkcd8dRpQe)'da sorun ya da bir hata için [issue açın](https://github.com/tarpetos/mimvox/issues/new/choose).
 
 ---
 

@@ -8,6 +8,7 @@
     <a href="https://github.com/tarpetos/mimvox/releases"><img src="https://tarpetos.github.io/mimvox/badges/downloads-de.svg?label=Downloads" alt="Downloads"></a>
     <a href="https://github.com/sponsors/tarpetos"><img src="https://tarpetos.github.io/mimvox/badges/sponsor-de.svg?label=sponsor" alt="Sponsor"></a>
     <a href="https://hevlich.com/mimvox/"><img src="../badges/website-de.svg" alt="Website: hevlich.com/mimvox"></a>
+    <a href="https://discord.gg/Vkcd8dRpQe"><img src="../badges/discord.svg" alt="Chat auf Discord"></a>
   </p>
   <p>
     <a href="https://github.com/tarpetos/mimvox/releases/latest"><img src="../../docs/badges/windows-de-de.svg" alt="Download für Windows" height="48"></a>
@@ -421,7 +422,7 @@ Wo deine Daten liegen (Stimmen, Datensätze, trainierte Modelle, erzeugtes Audio
 | **Der MP3-Export klingt falsch oder schlägt fehl.** | RVC erzeugt Audio mit 40 kHz, was MP3 nicht speichern kann. Die App rechnet zuerst auf 44,1 kHz um; wenn du selbst exportierst, mach es genauso. |
 | **Das Ergebnis klingt mir nicht ähnlich genug.** | Verwende die Vorlage **Standard** oder **Pro** (die Vorlage Schnell ist nur Zero-Shot), halte Raum und Mikrofon für alle Abschnitte gleich und erhöhe *Stimmähnlichkeit*. Siehe den [Aufnahmeleitfaden](../../docs/recording-guide.md). |
 
-Etwas anderes? Frag in den [Discussions](https://github.com/tarpetos/mimvox/discussions) oder [öffne ein Issue](https://github.com/tarpetos/mimvox/issues/new/choose) für einen Fehler.
+Etwas anderes? Frag in den [Discussions](https://github.com/tarpetos/mimvox/discussions) oder auf [Discord](https://discord.gg/Vkcd8dRpQe), oder [öffne ein Issue](https://github.com/tarpetos/mimvox/issues/new/choose) für einen Fehler.
 
 ---
 

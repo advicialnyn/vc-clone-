@@ -8,6 +8,7 @@
     <a href="https://github.com/tarpetos/mimvox/releases"><img src="https://tarpetos.github.io/mimvox/badges/downloads-cn.svg?label=%E4%B8%8B%E8%BD%BD%E9%87%8F" alt="下载量"></a>
     <a href="https://github.com/sponsors/tarpetos"><img src="https://tarpetos.github.io/mimvox/badges/sponsor-cn.svg?label=sponsor" alt="Sponsor"></a>
     <a href="https://hevlich.com/mimvox/"><img src="../badges/website-cn.svg" alt="网站: hevlich.com/mimvox"></a>
+    <a href="https://discord.gg/Vkcd8dRpQe"><img src="../badges/discord.svg" alt="在 Discord 上聊天"></a>
   </p>
   <p>
     <a href="https://github.com/tarpetos/mimvox/releases/latest"><img src="../../docs/badges/windows-zh-cn.svg" alt="下载 Windows 版" height="48"></a>
@@ -323,7 +324,7 @@ docs/                  架构, 录音指南, 性能, 截图
 | **导出的 MP3 听起来不对，或者导出失败。** | RVC 生成的是 40 kHz 的音频，而 MP3 无法存储这种采样率。应用会先重采样到 44.1 kHz；如果你自己导出，也请这样做。 |
 | **结果听起来不够像我。** | 使用**标准**或**专业**预设（快速预设只有零样本），所有部分都在同一个房间用同一个麦克风录制，并调高*声音匹配*。参见[录音指南](../../docs/recording-guide.md)。 |
 
-还有其他问题？请在 [Discussions](https://github.com/tarpetos/mimvox/discussions) 提问，或为错误[提交 issue](https://github.com/tarpetos/mimvox/issues/new/choose)。
+还有其他问题？请在 [Discussions](https://github.com/tarpetos/mimvox/discussions) 或 [Discord](https://discord.gg/Vkcd8dRpQe) 提问，或为错误[提交 issue](https://github.com/tarpetos/mimvox/issues/new/choose)。
 
 ---
 

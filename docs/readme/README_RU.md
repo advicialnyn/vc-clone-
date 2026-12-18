@@ -8,6 +8,7 @@
     <a href="https://github.com/tarpetos/mimvox/releases"><img src="https://tarpetos.github.io/mimvox/badges/downloads-ru.svg?label=%D0%B7%D0%B0%D0%B3%D1%80%D1%83%D0%B7%D0%BA%D0%B8" alt="Загрузки"></a>
     <a href="https://github.com/sponsors/tarpetos"><img src="https://tarpetos.github.io/mimvox/badges/sponsor-ru.svg?label=sponsor" alt="Sponsor"></a>
     <a href="https://hevlich.com/mimvox/"><img src="../badges/website-ru.svg" alt="сайт: hevlich.com/mimvox"></a>
+    <a href="https://discord.gg/Vkcd8dRpQe"><img src="../badges/discord.svg" alt="Чат в Discord"></a>
   </p>
   <p>
     <a href="https://github.com/tarpetos/mimvox/releases/latest"><img src="../../docs/badges/windows-ru-ru.svg" alt="Скачать для Windows" height="48"></a>
@@ -412,7 +413,7 @@ docs/                  архитектура, руководство по за�
 | **Экспорт в MP3 звучит неправильно или не удаётся.** | RVC выдаёт звук 40 кГц, который MP3 не может хранить. Приложение сначала передискретизирует его до 44,1 кГц; если экспортируете сами, сделайте так же. |
 | **Результат недостаточно похож на меня.** | Используйте пресет **Стандартный** или **Профессиональный** (пресет «Быстрый» только zero-shot), записывайте все части в одной и той же комнате с одним и тем же микрофоном и увеличьте *Сходство голоса*. См. [руководство по записи](../../docs/recording-guide.md). |
 
-Что-то другое? Спросите в [Discussions](https://github.com/tarpetos/mimvox/discussions) или [откройте issue](https://github.com/tarpetos/mimvox/issues/new/choose), если это ошибка.
+Что-то другое? Спросите в [Discussions](https://github.com/tarpetos/mimvox/discussions) или в [Discord](https://discord.gg/Vkcd8dRpQe) либо [откройте issue](https://github.com/tarpetos/mimvox/issues/new/choose), если это ошибка.
 
 ---
 

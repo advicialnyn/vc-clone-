@@ -8,6 +8,7 @@
     <a href="https://github.com/tarpetos/mimvox/releases"><img src="https://tarpetos.github.io/mimvox/badges/downloads-id.svg?label=unduhan" alt="Unduhan"></a>
     <a href="https://github.com/sponsors/tarpetos"><img src="https://tarpetos.github.io/mimvox/badges/sponsor-id.svg?label=sponsor" alt="Sponsor"></a>
     <a href="https://hevlich.com/mimvox/"><img src="../badges/website-id.svg" alt="situs web: hevlich.com/mimvox"></a>
+    <a href="https://discord.gg/Vkcd8dRpQe"><img src="../badges/discord.svg" alt="Ngobrol di Discord"></a>
   </p>
   <p>
     <a href="https://github.com/tarpetos/mimvox/releases/latest"><img src="../../docs/badges/windows-id-id.svg" alt="Unduh untuk Windows" height="48"></a>
@@ -417,7 +418,7 @@ Tempat data Anda disimpan (suara, dataset, model terlatih, audio yang dihasilkan
 | **Ekspor MP3 terdengar salah atau gagal.** | RVC menghasilkan audio 40 kHz, yang tidak dapat disimpan oleh MP3. Aplikasi melakukan resampling ke 44,1 kHz terlebih dahulu; jika Anda mengekspor sendiri, lakukan hal yang sama. |
 | **Hasilnya kurang mirip dengan suara saya.** | Gunakan preset **Standar** atau **Pro** (preset Cepat hanya zero-shot), gunakan ruangan dan mikrofon yang sama untuk semua bagian, dan naikkan *Kemiripan suara*. Lihat [panduan merekam](../../docs/recording-guide.md). |
 
-Ada hal lain? Tanyakan di [Discussions](https://github.com/tarpetos/mimvox/discussions), atau [buka issue](https://github.com/tarpetos/mimvox/issues/new/choose) untuk bug.
+Ada hal lain? Tanyakan di [Discussions](https://github.com/tarpetos/mimvox/discussions) atau di [Discord](https://discord.gg/Vkcd8dRpQe), atau [buka issue](https://github.com/tarpetos/mimvox/issues/new/choose) untuk bug.
 
 ---
 
