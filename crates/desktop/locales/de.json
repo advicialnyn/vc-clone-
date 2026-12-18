@@ -1661,7 +1661,7 @@
   "update.try_again": "Erneut versuchen",
   "update.size_of": "{got} MB von {total} MB",
   "update.size": "{got} MB",
-  "update.subtitle_auto": "Sie haben Mimvox {version}. Jede Version ab {oldest} lässt sich hier installieren, auch ältere.",
+  "update.subtitle_auto": "Sie haben Mimvox {version}. Jede Version in der Liste lässt sich hier installieren.",
   "update.subtitle_apt": "Sie haben Mimvox {version}. Die neueste Version wird hier über apt installiert, ältere gibt es auf ihren Download-Seiten.",
   "update.apt_failed": "Das System konnte das Update nicht installieren. Prüfen Sie die Internetverbindung und versuchen Sie es erneut, oder nutzen Sie die Download-Seite.",
   "update.subtitle_manual": "Sie haben Mimvox {version}. Diese Kopie kann sich nicht selbst ersetzen: Installieren Sie eine Version von ihrer Downloadseite.",

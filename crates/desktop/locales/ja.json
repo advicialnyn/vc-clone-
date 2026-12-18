@@ -1597,7 +1597,7 @@
   "update.try_again": "再試行",
   "update.size_of": "{got} MB / {total} MB",
   "update.size": "{got} MB",
-  "update.subtitle_auto": "お使いのバージョンはMimvox {version}です。{oldest}以降のどのバージョンも、古いものも含めてここからインストールできます。",
+  "update.subtitle_auto": "お使いのバージョンはMimvox {version}です。一覧のどのバージョンもここからインストールできます。",
   "update.subtitle_apt": "お使いの Mimvox は {version} です。最新バージョンはここで apt を使ってインストールできます。以前のバージョンは各ダウンロードページにあります。",
   "update.apt_failed": "システムがアップデートをインストールできませんでした。インターネット接続を確認してもう一度試すか、ダウンロードページをご利用ください。",
   "update.subtitle_manual": "お使いのバージョンはMimvox {version}です。このコピーは自分自身を置き換えられません。ダウンロードページからインストールしてください。",

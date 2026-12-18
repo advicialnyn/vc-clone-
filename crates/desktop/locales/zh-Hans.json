@@ -1597,7 +1597,7 @@
   "update.try_again": "重试",
   "update.size_of": "{got} MB / {total} MB",
   "update.size": "{got} MB",
-  "update.subtitle_auto": "你使用的是 Mimvox {version}。可在此安装 {oldest} 及以后的任意版本，包括更早的版本。",
+  "update.subtitle_auto": "你使用的是 Mimvox {version}。列表中的任意版本都可在此安装。",
   "update.subtitle_apt": "您使用的是 Mimvox {version}。最新版本可在此通过 apt 安装；旧版本请从各自的下载页面安装。",
   "update.apt_failed": "系统无法安装更新。请检查网络连接后重试，或使用下载页面。",
   "update.subtitle_manual": "你使用的是 Mimvox {version}。此副本无法自行替换：请从版本的下载页面安装。",

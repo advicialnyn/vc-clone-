@@ -629,7 +629,7 @@ pub fn overlay(s: &AppState, p: &Palette) -> Option<El> {
     let current = env!("CARGO_PKG_VERSION");
     let kind = kind(s);
     let subtitle = match kind {
-        Kind::Auto => tf("update.subtitle_auto", &[("version", &current), ("oldest", &update::OLDEST)]),
+        Kind::Auto => tf("update.subtitle_auto", &[("version", &current)]),
         Kind::Apt => tf("update.subtitle_apt", &[("version", &current)]),
         Kind::Manual => tf("update.subtitle_manual", &[("version", &current)]),
         Kind::Never => tf("update.subtitle_dev", &[("version", &current)]),
@@ -987,7 +987,10 @@ fn demo(s: &mut AppState, newer: bool) {
 
 pub fn scene_docs(s: &mut AppState) {
     demo(s, false);
-    s.update.selected = Some("0.3.1".into());
+    if let List::Loaded(list) = &mut s.update.list {
+        update::hide_outdated(list, &update::Version::parse(env!("CARGO_PKG_VERSION")).expect("valid package version"));
+        s.update.selected = list.last().map(|r| r.version.clone());
+    }
 }
 
 pub fn scene_newer(s: &mut AppState) {

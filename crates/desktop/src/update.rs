@@ -16,7 +16,9 @@ const TRANSLATED_CHANGELOG: &str = "https://raw.githubusercontent.com/tarpetos/m
 /// The first version whose notes are translated.
 const TRANSLATED_FROM: &str = "0.10.0";
 /// 0.2.0 is the first release with signed installers and a `latest.json`.
-pub const OLDEST: &str = "0.2.0";
+const OLDEST: &str = "0.2.0";
+/// A release with this heading in its English notes hides every version before it.
+const BREAKING: &str = "### Breaking changes";
 /// Public half of the release workflow's signing key (`cargo packager signer generate`).
 const PUBKEY: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEQ5RTBDMENBNjhDNkQ0MTUKUldRVjFNWm95c0RnMlNRSXdyc0NFd3BFTlYrcGdmb1BjMG5aQy8vZXBza2hpVWcrREsxYzVOQjAK";
 
@@ -168,7 +170,7 @@ fn client() -> reqwest::Result<reqwest::blocking::Client> {
         .build()
 }
 
-/// From [`OLDEST`] on, newest first, without drafts and pre-releases. Blocking.
+/// The versions that can be installed from here, newest first, without drafts and pre-releases. Blocking.
 pub fn releases() -> Result<Vec<Release>, Failure> {
     let client = client().map_err(log)?;
     let response = client.get(RELEASES_API).header("Accept", "application/vnd.github+json").send().map_err(log)?;
@@ -180,7 +182,7 @@ pub fn releases() -> Result<Vec<Release>, Failure> {
         return Err(Failure::Log(format!("GitHub answered HTTP {status}.")));
     }
     let list: Vec<ApiRelease> = response.json().map_err(log)?;
-    let mut list = listed(list);
+    let mut list = listed(list, &current().map_err(Failure::Log)?);
     in_app_language(list.iter_mut().map(|r| (r.version.as_str(), &mut r.notes)));
     Ok(list)
 }
@@ -284,7 +286,16 @@ fn found(update: Update) -> Found {
     }
 }
 
-fn listed(list: Vec<ApiRelease>) -> Vec<Release> {
+/// Drops what is older than the last breaking release up to `current`. `list` is sorted newest first.
+pub fn hide_outdated(list: &mut Vec<Release>, current: &Version) {
+    let breaks = |r: &Release| r.english.lines().any(|l| l.trim().eq_ignore_ascii_case(BREAKING));
+    let reached = |r: &Release| Version::parse(&r.version).is_ok_and(|v| v <= *current);
+    if let Some(i) = list.iter().position(|r| reached(r) && breaks(r)) {
+        list.truncate(i + 1);
+    }
+}
+
+fn listed(list: Vec<ApiRelease>, current: &Version) -> Vec<Release> {
     let oldest = Version::parse(OLDEST).expect("valid OLDEST");
     let mut out: Vec<(Version, Release)> = list
         .into_iter()
@@ -298,7 +309,9 @@ fn listed(list: Vec<ApiRelease>) -> Vec<Release> {
         .collect();
     out.sort_by(|a, b| b.0.cmp(&a.0));
     out.dedup_by(|a, b| a.0 == b.0);
-    out.into_iter().map(|(_, r)| r).collect()
+    let mut out = out.into_iter().map(|(_, r)| r).collect();
+    hide_outdated(&mut out, current);
+    out
 }
 
 /// Blocking. The installed version itself is refused.
@@ -451,18 +464,49 @@ mod tests {
 
     #[test]
     fn lists_releases_from_the_oldest_installable_one_newest_first() {
-        let got = listed(vec![
+        let list = vec![
             api("v0.2.0", false),
             api("v0.1.5", true),
             api("v0.1.4", false),
             api("v0.3.0", false),
             api("v0.4.0", true),
             api("v0.10.0", false),
-        ]);
+        ];
+        let got = listed(list, &Version::new(0, 10, 0));
         let versions: Vec<_> = got.iter().map(|r| r.version.as_str()).collect();
         assert_eq!(versions, ["0.10.0", "0.3.0", "0.2.0"]);
         assert_eq!(got[1].date, "2026-11-14");
         assert_eq!(got[1].notes, "notes v0.3.0");
+    }
+
+    #[test]
+    fn a_breaking_release_hides_every_version_before_it_once_it_is_installed() {
+        let breaking = |tag| ApiRelease {
+            body: Some("* One.\r\n\r\n### Breaking changes\r\n\r\n* Two.".into()),
+            ..api(tag, false)
+        };
+        let seen = |current: &str| -> Vec<String> {
+            let list = vec![
+                api("v0.11.0", false),
+                breaking("v0.12.0"),
+                api("v0.13.0", false),
+                breaking("v0.14.0"),
+                api("v0.15.0", false),
+            ];
+            listed(list, &Version::parse(current).unwrap()).into_iter().map(|r| r.version).collect()
+        };
+        assert_eq!(seen("0.11.0"), ["0.15.0", "0.14.0", "0.13.0", "0.12.0", "0.11.0"]);
+        assert_eq!(seen("0.13.0"), ["0.15.0", "0.14.0", "0.13.0", "0.12.0"]);
+        assert_eq!(seen("0.14.0"), ["0.15.0", "0.14.0"]);
+        assert_eq!(seen("0.15.0"), ["0.15.0", "0.14.0"]);
+    }
+
+    #[test]
+    fn the_changelog_spells_the_breaking_heading_as_the_app_reads_it() {
+        let headings = include_str!("../../../CHANGELOG.md").lines().filter(|l| l.starts_with('#'));
+        for heading in headings.filter(|l| l.to_lowercase().contains("breaking")) {
+            assert_eq!(heading, BREAKING);
+        }
     }
 
     const CHANGELOG: &str = "# Changelog\n\n## 0.10.01\n\n* Hundertundeins.\n\n## 0.10.0\n\n* Hundert.\n\n### Details\n\n* Mehr.\n\n## 0.9.4\n\n* Neun.\n";

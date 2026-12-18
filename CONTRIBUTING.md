@@ -112,6 +112,10 @@ A pull request that adds lines under `## Unreleased` in `CHANGELOG.md` adds the 
 `## Unreleased` in each `docs/changelog/CHANGELOG_<XX>.md` (the suffixes of `docs/readme`), where the app reads its
 notes in the app's language; a test checks that every file has as many entries there.
 
+When nobody should go back from this version to an older one, describe why under `### Breaking changes`, the last part of
+the version's section in `CHANGELOG.md` (translate the heading in the other files). Once such a release is installed, the
+app's **Updates** window offers no version before it. The releases stay on GitHub.
+
 A release is one command from `origin/master`: `cargo xtask release X.Y.Z`. It makes the branch
 `chore/release-X.Y.Z`, sets the version in every crate and `Packager.toml`, turns `## Unreleased` into `## X.Y.Z` in
 all changelogs, renders `docs/screenshots` and `docs/media/demo.gif` again when the app's screens changed since the last
@@ -177,7 +181,8 @@ type(scope): summary
   - `build`, `ci`, `docs`, `release`, `deps`.
 - **summary**: what changes, as seen by a user where there is one. It has no full stop at the end. Keep it short;
   details belong in the description.
-- **Breaking change**: `!` before the colon (`feat(engine)!: ...`), with the details in the description.
+- **Breaking change**: `!` before the colon (`feat(engine)!: ...`), with the details in the description and under
+  `### Breaking changes` in the changelogs (see above).
 
 Examples:
 

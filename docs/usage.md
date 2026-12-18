@@ -198,11 +198,12 @@ the same data folder, which installs only what changed, and the engine restarts 
 `"check_updates": false` in `settings.json` in your data folder.
 
 The version next to **Mimvox** in the header opens the **Updates** window (when a newer version is waiting, its rim
-glows in and out). On the left are all versions from 0.2.0 on, the newest at the top, marked **New** or **Installed**. On the
+glows in and out). On the left are the versions you can install, the newest at the top, marked **New** or **Installed**. On the
 right are the chosen version's notes and what you can do with it: **Update to …** for a newer one, **Install …** for
 an older one, or nothing for the one you have. An older version downloads, is checked and installs the same way. Your
-voices, results and settings stay, and the older version offers the newest one again when it starts. **Check for
-updates** asks for the newest version at once, even one you skipped. **Release page** opens the version on GitHub. A
+voices, results and settings stay, and the older version offers the newest one again when it starts. When a version's
+notes have a **Breaking changes** section, the versions before it are no longer in the list once you have it: they
+cannot work with what the new one brought. **Check for updates** asks for the newest version at once, even one you skipped. **Release page** opens the version on GitHub. A
 `.deb` install offers only the newest version here; an older one is on its release page.
 
 The `.deb` adds `/etc/apt/sources.list.d/mimvox.sources`, so `sudo apt update && sudo apt upgrade` and the system's own
@@ -210,7 +211,7 @@ updater bring new versions too. To turn that off, add the line `Enabled: no` to 
 change, and the app then opens the download page instead. A `.deb` from before this source was added needs one more
 manual install.
 
-![The Updates window with an older version chosen](screenshots/usage-updates.png)
+![The Updates window](screenshots/usage-updates.png)
 
 ## 2. The window at a glance
 

@@ -1725,7 +1725,7 @@
   "update.try_again": "Zkusit znovu",
   "update.size_of": "{got} MB z {total} MB",
   "update.size": "{got} MB",
-  "update.subtitle_auto": "Máte Mimvox {version}. Tady lze nainstalovat kteroukoli verzi od {oldest}, i starší.",
+  "update.subtitle_auto": "Máte Mimvox {version}. Kteroukoli verzi ze seznamu lze nainstalovat přímo tady.",
   "update.subtitle_apt": "Máte Mimvox {version}. Nejnovější verze se tu instaluje přes apt; starší najdete na jejich stránkách ke stažení.",
   "update.apt_failed": "Systém nemohl aktualizaci nainstalovat. Zkontrolujte připojení k internetu a zkuste to znovu, nebo použijte stránku ke stažení.",
   "update.subtitle_manual": "Máte Mimvox {version}. Tato kopie se nemůže sama nahradit: nainstalujte verzi z její stránky ke stažení.",
