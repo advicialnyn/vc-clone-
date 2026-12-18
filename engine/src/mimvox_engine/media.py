@@ -631,7 +631,7 @@ def h264_hardware() -> str | None:
         found = None
         if exe:
             found = next((n for n in _hardware_candidates(_ffmpeg_lists()[2]) if _encodes(exe, n)), None)
-        log.info("H.264 encoder: %s", found or "libx264 (no hardware encoder works here)")
+        log.info("H.264 encoder: %s", found or "software (no hardware encoder works here)")
         with _lock:
             _cache["h264_hw"] = found
         return found

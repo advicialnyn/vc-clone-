@@ -191,3 +191,17 @@ def disk_fills(monkeypatch, marker, room=8):
         return FullDisk(handle, room) if "w" in mode and marker in self.name else handle
 
     monkeypatch.setattr(Path, "open", opened)
+
+
+def h264_encoder():
+    """The H.264 encoder test videos are made with, None without one and AAC: x264, else macOS's own (the App Store
+    build's ffmpeg has no x264)."""
+    import sys
+
+    from mimvox_engine import media
+
+    if media.ffmpeg_path() is None or media.ffprobe_path() is None:
+        return None
+    have = media._ffmpeg_lists()[2]
+    own = ("h264_videotoolbox",) if sys.platform == "darwin" else ()
+    return next((n for n in ("libx264", *own) if n in have), None) if "aac" in have else None

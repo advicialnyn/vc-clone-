@@ -10,6 +10,7 @@ import logging
 import math
 import os
 import shutil
+import sys
 import threading
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -51,6 +52,8 @@ _MPEG4 = ("mpeg4", ["-q:v", "3"])
 _VP9 = ("libvpx-vp9", ["-deadline", "realtime", "-cpu-used", "8", "-row-mt", "1", "-crf", "32", "-b:v", "0"])
 _VP8 = ("libvpx", ["-deadline", "realtime", "-cpu-used", "8", "-crf", "10", "-b:v", "6M"])
 _H264 = (_X264, _OPENH264, _MPEG4)
+# The App Store build's ffmpeg has no x264 (GPL): macOS's own encoder then runs, in software where there is no hardware.
+_SYSTEM_H264 = ("h264_videotoolbox", ["-q:v", "65", "-allow_sw", "1"])
 _PICTURE: dict[str, tuple[tuple[str, list[str]], ...]] = {
     "mp4": _H264,
     "mov": _H264,
@@ -133,9 +136,16 @@ def _pick(choices: tuple[Encoder, ...], encoders: set[str]) -> Encoder | None:
     return next((c for c in choices if c[0] in encoders), None)
 
 
+def _pictures(fmt: str) -> tuple[Encoder, ...]:
+    choices = _PICTURE[fmt]
+    if choices is _H264 and sys.platform == "darwin":
+        return (_X264, _SYSTEM_H264, *choices[1:])
+    return choices
+
+
 def containers(encoders: set[str]) -> list[str]:
     """``formats.list`` ``export_video``: the containers this ffmpeg has a picture and a sound encoder for."""
-    return [f for f in FORMATS if _pick(_PICTURE[f], encoders) and _pick(_AUDIO[f], encoders)]
+    return [f for f in FORMATS if _pick(_pictures(f), encoders) and _pick(_AUDIO[f], encoders)]
 
 
 def _container(path: Path) -> str:
@@ -848,11 +858,11 @@ def _audio_for(fmt: str, codec: str, encoders: set[str]) -> Encoder | None:
 def pictures_for(fmt: str, encoders: set[str]) -> list[Encoder]:
     """Best first: a hardware H.264 encoder that works here, then the software ones. Blocking (the first call probes
     the hardware)."""
-    soft = [c for c in _PICTURE[fmt] if c[0] in encoders]
+    soft = [c for c in _pictures(fmt) if c[0] in encoders]
     if not soft:
         raise EngineError("not_ready", t("video.no_encoder", format=fmt.upper()))
     hw = media.h264_hardware() if _PICTURE[fmt] is _H264 else None
-    return [(hw, media.h264_hardware_args(hw, HW_QUALITY)), *soft] if hw else soft
+    return [(hw, media.h264_hardware_args(hw, HW_QUALITY)), *(c for c in soft if c[0] != hw)] if hw else soft
 
 
 async def _slideshow(req: Request, work: Path, part: Path, subs: Subs, ass: Path | None, progress: Progress) -> None:

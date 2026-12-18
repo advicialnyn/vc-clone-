@@ -15,7 +15,7 @@ import sys
 import numpy as np
 import pytest
 import soundfile as sf
-from factories import disk_fills
+from factories import disk_fills, h264_encoder
 from mimvox_engine import audio_util as au
 from mimvox_engine import config, media, results, server, videoexport, voices  # noqa: F401 - register their methods
 from mimvox_engine.i18n import t
@@ -31,10 +31,7 @@ posix = pytest.mark.skipif(sys.platform == "win32", reason="a file size limit of
 windows = pytest.mark.skipif(sys.platform != "win32", reason="Windows locks a file another program has open")
 read_only = pytest.mark.skipif(sys.platform == "win32" or os.geteuid() == 0, reason="POSIX permissions, not root")
 needs_ffmpeg = pytest.mark.skipif(media.ffmpeg_path() is None, reason="needs ffmpeg")
-needs_x264 = pytest.mark.skipif(
-    media.ffmpeg_path() is None or not {"libx264", "aac"} <= media._ffmpeg_lists()[2],
-    reason="needs ffmpeg with libx264 and aac",
-)
+needs_x264 = pytest.mark.skipif(h264_encoder() is None, reason="needs ffmpeg with an H.264 encoder and aac")
 
 
 def tone(seconds=1.0):

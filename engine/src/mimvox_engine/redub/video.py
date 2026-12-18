@@ -4,6 +4,7 @@ import asyncio
 import hashlib
 import json
 import logging
+import sys
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -38,6 +39,8 @@ _CONTAINERS: dict[str, tuple[tuple[str, list[str]], ...]] = {
 _X264 = ("libx264", ["-crf", "18", "-preset", "veryfast", "-pix_fmt", "yuv420p"])
 _OPENH264 = ("libopenh264", ["-b:v", "12M", "-pix_fmt", "yuv420p"])
 _MPEG4 = ("mpeg4", ["-q:v", "2"])
+# The App Store build's ffmpeg has no x264 (GPL): macOS's own encoder then runs, in software where there is no hardware.
+_SYSTEM_H264 = ("h264_videotoolbox", ["-q:v", "70", "-allow_sw", "1", "-pix_fmt", "yuv420p"])
 HW_QUALITY = 19  # NVENC is no better below CQ 19 here (SSIM 0.965 on noisy 1080p; x264 CRF 18: 0.968)
 _VP9 = ("libvpx-vp9", ["-crf", "24", "-b:v", "0", "-deadline", "good", "-cpu-used", "4", "-row-mt", "1"])
 _PICTURE: dict[str, tuple[tuple[str, list[str]], ...]] = {
@@ -462,11 +465,7 @@ def _subtitle_setup(
     if "subtitles" not in media._ffmpeg_filters():
         fields["subtitle_note"] = t("redub.subtitles_no_libass_track") if track else t("redub.subtitles_no_libass")
         return _SubFiles(ass, srt, [], track, burned_track), fields
-    choices = _PICTURE.get(container, _PICTURE[FALLBACK_CONTAINER])
-    burn = [c for c in choices if c[0] in encoders]
-    hw = media.h264_hardware() if choices[0] is _X264 else None
-    if hw:
-        burn.insert(0, (hw, media.h264_hardware_args(hw, HW_QUALITY)))
+    burn = burn_encoders(container, encoders)
     if not burn:
         fields["subtitle_note"] = (
             t("redub.subtitles_no_encoder_track", container=container.upper())
@@ -474,6 +473,19 @@ def _subtitle_setup(
             else t("redub.subtitles_no_encoder", container=container.upper())
         )
     return _SubFiles(ass, srt, burn, track, burned_track), fields
+
+
+def burn_encoders(container: str, encoders: set[str]) -> list[tuple[str, list[str]]]:
+    """The picture encoders to burn subtitles in, best first: a hardware H.264 one that works here, then software."""
+    choices = _PICTURE.get(container, _PICTURE[FALLBACK_CONTAINER])
+    h264 = choices[0] is _X264
+    if h264 and sys.platform == "darwin":
+        choices = (_X264, _SYSTEM_H264, *choices[1:])
+    burn = [c for c in choices if c[0] in encoders]
+    hw = media.h264_hardware() if h264 else None
+    if hw:
+        burn = [(hw, media.h264_hardware_args(hw, HW_QUALITY)), *(c for c in burn if c[0] != hw)]
+    return burn
 
 
 def _subtitle_note(container: str, files: _SubFiles, attempt: _Attempt, err: str) -> str | None:

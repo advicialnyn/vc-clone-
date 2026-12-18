@@ -9,6 +9,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 import soundfile as sf
+from factories import h264_encoder
 from mimvox_engine import media, videoexport
 from mimvox_engine.redub import subtitles
 from mimvox_engine.registry import EngineError
@@ -287,6 +288,21 @@ def test_hardware_encoders_come_first_for_h264(monkeypatch, tmp_path):
     assert "-tune" not in cmd
 
 
+def test_without_x264_the_system_encoder_is_used(monkeypatch):
+    monkeypatch.setattr(media, "h264_hardware", lambda: None)
+    monkeypatch.setattr(videoexport.sys, "platform", "darwin")
+    lgpl = {"h264_videotoolbox", "mpeg4", "aac"}
+    pictures = videoexport.pictures_for("mp4", lgpl)
+    assert [name for name, _ in pictures] == ["h264_videotoolbox", "mpeg4"]
+    assert pictures[0][1][-2:] == ["-allow_sw", "1"]
+    assert videoexport.pictures_for("mp4", lgpl | {"libx264"})[0][0] == "libx264"
+    monkeypatch.setattr(media, "h264_hardware", lambda: "h264_videotoolbox")
+    assert [name for name, _ in videoexport.pictures_for("mp4", lgpl)] == ["h264_videotoolbox", "mpeg4"]
+    monkeypatch.setattr(videoexport.sys, "platform", "linux")
+    monkeypatch.setattr(media, "h264_hardware", lambda: None)
+    assert [name for name, _ in videoexport.pictures_for("mp4", lgpl)] == ["mpeg4"]
+
+
 def test_the_hardware_probe_takes_the_first_encoder_that_runs(monkeypatch):
     tried = []
 
@@ -389,7 +405,8 @@ def ffmpeg_can(*encoders):
     return set(encoders) <= media._ffmpeg_lists()[2]
 
 
-needs_x264 = pytest.mark.skipif(not ffmpeg_can("libx264", "aac"), reason="needs ffmpeg with libx264 and aac")
+H264 = h264_encoder() or "libx264"
+needs_x264 = pytest.mark.skipif(h264_encoder() is None, reason="needs ffmpeg with an H.264 encoder and aac")
 
 
 def ff(*args):
@@ -540,7 +557,7 @@ def redub_video(tmp_path):
         "-i",
         "sine=d=1.2",
         "-c:v",
-        "libx264",
+        H264,
         "-pix_fmt",
         "yuv420p",
         "-c:a",
@@ -666,9 +683,9 @@ def test_bad_part_requests(tmp_path, params, message):
     sf.write(wav, np.zeros(SR, np.float32), SR)
     mp4 = tmp_path / "v.mp4"
     if "{mp4}" in json.dumps(params):
-        if not ffmpeg_can("libx264", "aac"):
-            pytest.skip("needs ffmpeg with libx264 and aac")
-        ff("-f", "lavfi", "-i", "testsrc=s=64x48:d=1", "-f", "lavfi", "-i", "sine=d=1", "-c:v", "libx264", mp4)
+        if h264_encoder() is None:
+            pytest.skip("needs ffmpeg with an H.264 encoder and aac")
+        ff("-f", "lavfi", "-i", "testsrc=s=64x48:d=1", "-f", "lavfi", "-i", "sine=d=1", "-c:v", H264, mp4)
     text = (
         json.dumps(params).replace("{wav}", str(wav).replace("\\", "/")).replace("{mp4}", str(mp4).replace("\\", "/"))
     )
@@ -760,7 +777,8 @@ def test_given_lines_win_over_the_sidecar(tmp_path, clip):
 
 @needs_x264
 def test_a_failing_encoder_falls_back_to_the_next(tmp_path, clip, monkeypatch):
-    monkeypatch.setattr(videoexport, "pictures_for", lambda fmt, encoders: [("h264_missing", []), videoexport._X264])
+    working = videoexport._X264 if H264 == "libx264" else videoexport._SYSTEM_H264
+    monkeypatch.setattr(videoexport, "pictures_for", lambda fmt, encoders: [("h264_missing", []), working])
     dest = tmp_path / "fallback.mp4"
     event, data = export(Ctx(tmp_path), path=str(clip), dest=str(dest), format="mp4", subtitles=None)
     assert event == "video.done", data

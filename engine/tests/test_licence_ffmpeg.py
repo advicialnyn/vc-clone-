@@ -4,6 +4,7 @@ import subprocess
 
 import numpy as np
 import pytest
+from factories import h264_encoder
 from mimvox_engine import audio_util as au
 from mimvox_engine import licence, media, videoexport
 
@@ -66,8 +67,8 @@ def test_an_mp3_export_keeps_the_licence_with_the_real_ffmpeg(tmp_path):
 
 @needs_ffmpeg
 def test_a_joined_video_names_a_licence_only_when_its_parts_share_it(tmp_path):
-    if not {"libx264", "aac"} <= media._ffmpeg_lists()[2]:
-        pytest.skip("needs libx264 and aac")
+    if h264_encoder() is None:
+        pytest.skip("needs an H.264 encoder and aac")
 
     def join(*numbers):
         parts = [{"path": str(made(tmp_path / f"{n}-{i}.wav", n))} for i, n in enumerate(numbers)]
@@ -81,8 +82,8 @@ def test_a_joined_video_names_a_licence_only_when_its_parts_share_it(tmp_path):
 
 @needs_ffmpeg
 def test_a_copy_of_a_video_gets_the_tag_only_its_sidecar_knows(tmp_path):
-    if not {"libx264", "aac"} <= media._ffmpeg_lists()[2]:
-        pytest.skip("needs libx264 and aac")
+    if h264_encoder() is None:
+        pytest.skip("needs an H.264 encoder and aac")
     src = tmp_path / "v.mp4"
     ff(
         "-f",
@@ -94,7 +95,7 @@ def test_a_copy_of_a_video_gets_the_tag_only_its_sidecar_knows(tmp_path):
         "-i",
         "sine=d=1",
         "-c:v",
-        "libx264",
+        h264_encoder(),
         "-pix_fmt",
         "yuv420p",
         "-c:a",

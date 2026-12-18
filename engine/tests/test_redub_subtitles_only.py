@@ -6,6 +6,7 @@ import subprocess
 import numpy as np
 import pytest
 import soundfile as sf
+from factories import h264_encoder
 from mimvox_engine import audio_util as au
 from mimvox_engine import licence, media, results, tts, videoexport
 from mimvox_engine.redub import handlers
@@ -110,7 +111,8 @@ def ffmpeg_can(*encoders):
     return set(encoders) <= media._ffmpeg_lists()[2]
 
 
-needs_x264 = pytest.mark.skipif(not ffmpeg_can("libx264", "aac"), reason="needs ffmpeg with libx264 and aac")
+H264 = h264_encoder() or "libx264"
+needs_x264 = pytest.mark.skipif(h264_encoder() is None, reason="needs ffmpeg with an H.264 encoder and aac")
 burns = "subtitles" in media._ffmpeg_filters() if media.ffmpeg_path() else False
 
 
@@ -205,7 +207,7 @@ def test_photos_follow_their_starts_over_a_sound_file(tmp_path, sound):
 def test_a_video_keeps_its_picture_and_sound_with_the_words_burned_in_unless_photos_replace_it(tmp_path):
     path = tmp_path / "clip.mp4"
     black = ["-f", "lavfi", "-i", "color=c=black:s=160x90:r=25:d=1.2", "-f", "lavfi", "-i", "sine=d=1.2"]
-    ff(*black, "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", path)
+    ff(*black, "-c:v", H264, "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", path)
     photo = tmp_path / "photo.png"
     ff("-f", "lavfi", "-i", "color=c=white:s=64x48", "-frames:v", "1", photo)
     args = {"segments": LINES, "language": "en", "subtitle_position": "top"}
@@ -236,7 +238,7 @@ def test_a_video_keeps_its_picture_and_sound_with_the_words_burned_in_unless_pho
 def test_the_cues_of_a_video_follow_its_late_sound(tmp_path):
     path = tmp_path / "late.mp4"
     picture_in = ["-f", "lavfi", "-i", "color=c=black:s=64x48:r=25:d=2"]
-    ff(*picture_in, "-itsoffset", "0.5", "-f", "lavfi", "-i", "sine=d=1.5", "-c:v", "libx264", "-c:a", "aac", path)
+    ff(*picture_in, "-itsoffset", "0.5", "-f", "lavfi", "-i", "sine=d=1.5", "-c:v", H264, "-c:a", "aac", path)
     assert videoexport.audio_offset(path) == pytest.approx(0.5, abs=0.05)
     assert videoexport.audio_offset(tmp_path / "missing.mp4") == 0.0
 
@@ -257,7 +259,7 @@ def test_a_cancelled_job_leaves_no_result(tmp_path, sound, monkeypatch):
 @needs_x264
 def test_a_file_without_sound_is_refused(tmp_path):
     path = tmp_path / "silent.mp4"
-    ff("-f", "lavfi", "-i", "color=c=black:s=64x48:r=25:d=1", "-c:v", "libx264", "-pix_fmt", "yuv420p", path)
+    ff("-f", "lavfi", "-i", "color=c=black:s=64x48:r=25:d=1", "-c:v", H264, "-pix_fmt", "yuv420p", path)
     with pytest.raises(EngineError, match="no usable audio") as err:
         render(Ctx(tmp_path), path=str(path), segments=LINES)
     assert err.value.code == "bad_request"

@@ -404,3 +404,18 @@ def test_respeak_reports_where_each_clip_lands(monkeypatch, tmp_path):
     assert a1 == pytest.approx(2.5 + render.CLIP_GAP_S)
     assert b1 - a1 == pytest.approx(0.5, abs=1e-3)
     assert stats["pushed"] == 1
+
+
+def test_burning_without_x264_uses_the_system_encoder(monkeypatch):
+    monkeypatch.setattr(media, "h264_hardware", lambda: None)
+    monkeypatch.setattr(video.sys, "platform", "darwin")
+    lgpl = {"h264_videotoolbox", "mpeg4"}
+    burn = video.burn_encoders("mp4", lgpl)
+    assert [name for name, _ in burn] == ["h264_videotoolbox", "mpeg4"]
+    assert "-allow_sw" in burn[0][1]
+    assert video.burn_encoders("mp4", lgpl | {"libx264"})[0][0] == "libx264"
+    monkeypatch.setattr(media, "h264_hardware", lambda: "h264_videotoolbox")
+    assert [name for name, _ in video.burn_encoders("mp4", lgpl)] == ["h264_videotoolbox", "mpeg4"]
+    monkeypatch.setattr(video.sys, "platform", "linux")
+    monkeypatch.setattr(media, "h264_hardware", lambda: None)
+    assert [name for name, _ in video.burn_encoders("mp4", lgpl)] == ["mpeg4"]
