@@ -42,6 +42,8 @@ conf=/etc/apt/sources.list.d/mimvox.sources
 for v in 1.0 2.0 3.0 4.0; do package "$v"; done
 dpkg -i mimvox_1.0_amd64.deb >/dev/null
 dpkg --verify mimvox
+test -f /usr/share/mime/packages/mimvox-licence.xml
+echo "ok: the package knows the licence file type"
 
 publish 1.0 right
 refused "$update" download

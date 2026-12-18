@@ -10,6 +10,8 @@ const APPIMAGE_ID: &str = "mimvox-appimage";
 
 /// What makes a file manager start the app for a licence file; `mimvox.desktop` names the same type.
 const LICENCE_TYPE: &str = "application/x-mimvox-licence";
+/// The .deb ships the same file (`scripts/build/deb/finish.sh`), so the type is known before the first start.
+const LICENCE_XML: &str = include_str!("../mimvox-licence.xml");
 
 pub fn integrate() {
     let Some(data) = dirs::data_dir().and_then(|data| FullPath::full(data).ok()) else { return };
@@ -30,16 +32,9 @@ pub fn integrate() {
 
 /// Returns whether the type is new here.
 fn add_licence_type(data: &FullPath) -> std::io::Result<bool> {
-    let end = mimvox_licence::EXTENSION;
-    let known = format!(
-        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\
-         <mime-info xmlns=\"http://www.freedesktop.org/standards/shared-mime-info\">\n\
-         <mime-type type=\"{LICENCE_TYPE}\">\n<comment>Mimvox licence</comment>\n\
-         <sub-class-of type=\"application/json\"/>\n<glob pattern=\"*.{end}\"/>\n</mime-type>\n</mime-info>\n"
-    );
     let file = data.join("mime/packages/mimvox-licence.xml");
-    let fresh = !file.read().is_ok_and(|old| old == known.as_bytes());
-    write_if_changed(&file, known.as_bytes())?;
+    let fresh = !file.read().is_ok_and(|old| old == LICENCE_XML.as_bytes());
+    write_if_changed(&file, LICENCE_XML.as_bytes())?;
     Ok(fresh)
 }
 
