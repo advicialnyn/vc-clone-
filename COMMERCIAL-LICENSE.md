@@ -1,9 +1,8 @@
 > **This is a draft. It is not on offer yet, nobody can buy this licence today, and it gives no rights to anyone.**
-> Places marked `[[…]]` are not decided.
 
 # Mimvox commercial licence
 
-Draft 4, 2026-12-16
+Valid from [[LAUNCH DAY]]
 
 ## In short
 
@@ -25,8 +24,7 @@ This summary helps you find your way. The sections below are what counts.
 - **Mimvox** is the desktop app and the programs that come with it, as published at
   <https://github.com/tarpetos/mimvox>.
 - **We** and **us** are the seller: Taras Hevlich (tarpetos), a sole trader registered in the Czech Trade Licensing
-  Register, IČO 30209382, Rostislavova 1362/24, Nusle,
-  140 00 Praha 4, Czech Republic, <mimvox@hevlich.com>.
+  Register, IČO 30209382, Rostislavova 1362/24, Nusle, 140 00 Praha 4, Czech Republic, <mimvox@hevlich.com>.
 - **You** are the buyer. If the buyer is a company or pays for someone else, the rights and duties of the contract are
   the buyer's, and the person named in the licence file is the one person who may use Mimvox under it.
 - The **licence file** is the signed file you get by email after you pay. It holds your name, your **licence number**
@@ -38,8 +36,7 @@ This summary helps you find your way. The sections below are what counts.
   everything you make from it. A voice itself, meaning a voice file that others can speak with, is not part of it
   (section 4).
 - **Third-party models** are the voice models and other parts by other authors that Mimvox downloads to your computer or
-  that come with it.
-  They are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+  that come with it. They are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## 2. What you may do
 
@@ -193,16 +190,14 @@ This summary helps you find your way. The sections below are what counts.
 2. Stripe handles the payment. The order is sold through Link, a service of Stripe, so Link appears on your receipt and
    answers questions about the payment. We stay the seller and stay responsible for refunds. To withdraw or to ask for
    a refund, write to us or use the page in point 4, not to Link.
-   `[[CHECK: wait for Stripe's written answer]]`
 3. The licence file and these terms come by email after the payment. If the email does not arrive or you lose the
    file, write to <mimvox@hevlich.com>.
 4. **14 days to change your mind.** You can withdraw from the purchase within 14 days of the day you paid, without
-   giving a reason,
-   and get everything you paid back, with the tax. Any clear message is enough: use "Withdraw from contract" at
-   <https://hevlich.com/mimvox/licence/withdraw>, the form at the end of this text, or write to <mimvox@hevlich.com>. If you use the page, we
-   confirm by email without delay that we got your notice. It is in time if you send it before the 14 days are over. The
-   money goes back the way you paid, within 14 days of your message. In some cases Stripe can also pay you back by
-   itself, up to 60 days after the payment.
+   giving a reason, and get everything you paid back, with the tax. Any clear message is enough: use "Withdraw from
+   contract" at <https://hevlich.com/mimvox/licence/withdraw>, the form at the end of this text, or write to
+   <mimvox@hevlich.com>. If you use the page, we confirm by email without delay that we got your notice. It is in time if
+   you send it before the 14 days are over. The money goes back the way you paid, within 14 days of your message. In some
+   cases Stripe can also pay you back by itself, up to 60 days after the payment.
 5. If you buy as a consumer, the law may give you more rights. Nothing here takes them away.
 
 ## 10. When the licence ends
@@ -219,8 +214,9 @@ This summary helps you find your way. The sections below are what counts.
    is running. `mimvox-server` does not start again until you choose Personal mode. You can go on using Mimvox for
    non-commercial purposes under the free licence. From the day the licence ends you may not make new paid work, even if
    the app or the server still runs in Commercial mode.
-5. **Work you made before.** After a refund, or when your bank took the payment back, work that you had already
-   published, sold or handed to a client may stay in use, but you may not use anything else from that time commercially.
+5. **Work you made before.** After a refund, or when your bank took the payment back, copies that you had already sold
+   and work that you had already handed to a client may stay in use. Everything else from that time you may no longer use
+   commercially, also what you published yourself: you take the audiobook off sale and stop earning money with the video.
    If we end the licence because you broke these terms, you may not go on using the work that broke them commercially;
    the rest may stay in use.
 
@@ -244,11 +240,15 @@ This summary helps you find your way. The sections below are what counts.
    and what we owe you in total is limited to the price you paid, as far as the law allows. This does not limit
    liability for harm caused on purpose or by gross negligence, for harm to a person's life, health or other personal
    rights, or any other liability that the law does not let us limit.
+3. **If you buy for your business** and someone makes a claim against us because of your texts, because of the voices and
+   recordings you used, or because you broke these terms, you pay what the claim costs us, with reasonable legal costs.
+   We tell you about the claim without delay and do not accept it without asking you.
 
 ## 13. Law and disputes
 
 1. Czech law applies. If you are a consumer, you also keep the protection of the mandatory rules of the country where
-   you live, and you can go to court where the law lets you.
+   you live, and you can go to court where the law lets you. If you buy for your business, the courts of Prague decide,
+   as far as the law allows.
 2. If something is wrong, please write to us first: <mimvox@hevlich.com>. If we cannot agree and you are a consumer, you
    can turn to the Czech Trade Inspection Authority (Česká obchodní inspekce),
    <https://www.coi.gov.cz/informace-o-adr/>, for an out-of-court settlement. It is free.
