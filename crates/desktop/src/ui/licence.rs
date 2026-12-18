@@ -571,19 +571,25 @@ fn take_opened(s: &mut AppState) -> bool {
     if s.licence.licence.is_none() && !commercial(s) {
         s.licence.dialog = Some(Dialog::Buy);
     }
+    let enters = s.licence.licence.is_some() && !commercial(s);
     (s.licence.checking, s.licence.said) = (true, None);
     std::thread::spawn(move || {
         let result = take_file(&link, file);
-        link.post(|s| {
-            loaded(s, result);
-            if s.licence.dialog.is_none()
-                && let Some(said) = s.licence.said.as_ref().map(Said::get)
-            {
-                shell::toast(s, Tone::Warning, said);
-            }
-        });
+        link.post(move |s| took_opened(s, result, enters));
     });
     true
+}
+
+fn took_opened(s: &mut AppState, result: Result<(Licence, Outcome), Said>, enters: bool) {
+    loaded(s, result);
+    if enters && s.licence.said.is_none() {
+        enter(s);
+    }
+    if s.licence.dialog.is_none()
+        && let Some(said) = s.licence.said.as_ref().map(Said::get)
+    {
+        shell::toast(s, Tone::Warning, said);
+    }
 }
 
 /// The stored licence stays until the server confirms the one in `file`.
@@ -2124,6 +2130,22 @@ mod tests {
         without_key.licence.available = false;
         open_files(&mut without_key, &[disk.dir.join("a.mvxlic")]);
         assert_eq!(without_key.licence.opened, None);
+    }
+
+    #[test]
+    fn an_opened_file_of_the_stored_licence_goes_to_commercial_mode() {
+        let disk = Disk::new("opened-stored").saved(State::Active).serve(ID, State::Active);
+        let mut s = disk.started();
+        choose(&mut s, false);
+        assert_eq!(mode(&s), Mode::Personal);
+        took_opened(&mut s, take_file(&disk.link, disk.file(ID, 427193)), true);
+        assert_eq!((mode(&s), s.licence.dialog, disk.on_disk()), (ON, None, ON));
+
+        let mut s = disk.started();
+        choose(&mut s, false);
+        std::fs::write(disk.dir.join("bad.mvxlic"), "{}").unwrap();
+        took_opened(&mut s, take_file(&disk.link, disk.dir.join("bad.mvxlic")), true);
+        assert_eq!((mode(&s), s.licence.said.clone()), (Mode::Personal, Some(Said::key("licence.bad_file"))));
     }
 
     #[test]
