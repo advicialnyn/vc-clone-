@@ -11,6 +11,7 @@ use crate::state::AppState;
 use rune::{El, col, row, text};
 use std::path::PathBuf;
 
+#[cfg(not(feature = "appstore"))]
 const PAGE: &str = "https://hevlich.com/mimvox/licence/";
 /// The newest release whose speech has no mark that names a licence.
 const LAST_UNMARKED: &str = "0.12.3";
@@ -182,8 +183,15 @@ fn words(a: &Answer, own: Option<u32>) -> Words {
     Words { title, groups: shown, notes }
 }
 
-fn page(number: u32) -> String {
-    format!("{PAGE}{}", mimvox_licence::label(number))
+/// The App Store build links to no page of ours: the website also sells the licence.
+#[cfg(not(feature = "appstore"))]
+fn page(number: u32) -> Option<String> {
+    Some(format!("{PAGE}{}", mimvox_licence::label(number)))
+}
+
+#[cfg(feature = "appstore")]
+fn page(_: u32) -> Option<String> {
+    None
 }
 
 /// For somebody else's eyes, so no licence is "yours" in it.
@@ -193,7 +201,7 @@ fn copied(a: &Answer) -> String {
     let mut lines = vec![tf("check.copy_file", &[("name", &a.name)]), checked, String::new(), words.title];
     lines.extend(words.notes);
     for group in words.groups {
-        let page = group.licence.map(|n| format!("{} {}", t("check.valid"), page(n)));
+        let page = group.licence.and_then(page).map(|url| format!("{} {}", t("check.valid"), url));
         lines.extend(group.name.into_iter().chain(group.parts).chain(page));
     }
     lines.join("\n")
@@ -455,15 +463,16 @@ fn reading(p: Palette, run: &Run) -> El {
 fn answer(p: Palette, a: &Answer, own: Option<u32>) -> El {
     let words = words(a, own);
     let valid = |n: u32| {
-        Button::new(t("check.valid"))
-            .small()
-            .icon(&icons::OPEN)
-            .key(format!("check-valid-{n}"))
-            .help(page(n))
-            .on_press_tx(move |_, tx| {
-                let _ = tx.open_url(&page(n));
-            })
-            .build(p)
+        let url = page(n)?;
+        let button = Button::new(t("check.valid")).small().icon(&icons::OPEN).key(format!("check-valid-{n}"));
+        Some(
+            button
+                .help(url.clone())
+                .on_press_tx(move |_, tx| {
+                    let _ = tx.open_url(&url);
+                })
+                .build(p),
+        )
     };
     let mut body = col()
         .key("check-answer")
@@ -480,7 +489,7 @@ fn answer(p: Palette, a: &Answer, own: Option<u32>) -> El {
             .children(group.name.map(|name| text(name).font(ty::LABEL).color(p.text).wrap()))
             .children(group.on_screen.into_iter().map(|line| text(line).font(ty::BODY).color(p.text_dim).wrap()));
         let line = row().key(format!("check-group-{i}")).w_full().gap(12.0).items_start();
-        body = body.child(line.child(said).children(group.licence.map(valid)));
+        body = body.child(line.child(said).children(group.licence.and_then(valid)));
     }
     body.child(
         row().child(
@@ -840,7 +849,9 @@ mod tests {
         assert!(top(&|e| e.text.as_deref() == Some(EVIDENCE)) < key("check-group-0"));
         let note = top(&|e| e.text.as_deref() == Some(&t("check.limits")));
         assert!(note < key("check-group-0"), "the note is above the parts");
-        assert!((key("check-valid-427193") - key("check-group-0")).abs() < 2.0);
+        if !crate::flavour::APP_STORE {
+            assert!((key("check-valid-427193") - key("check-group-0")).abs() < 2.0);
+        }
         assert!(key("check-copy") < 620.0, "{}", key("check-copy"));
         assert!(shows(&rt, "Parts in all: 300. The copied answer has every one."));
     }
@@ -903,6 +914,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(not(feature = "appstore"))]
     fn the_copied_answer_says_what_the_screen_says() {
         let _heavy = super::super::CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
         for lang in Lang::ALL {
@@ -939,8 +951,15 @@ mod tests {
     }
 
     #[test]
+    #[cfg(feature = "appstore")]
+    fn the_store_build_links_to_no_page_of_ours() {
+        assert_eq!(page(427193), None);
+    }
+
+    #[test]
+    #[cfg(not(feature = "appstore"))]
     fn only_a_number_from_the_sound_has_a_page() {
-        assert_eq!(page(427193), "https://hevlich.com/mimvox/licence/MVX-0427193");
+        assert_eq!(page(427193).as_deref(), Some("https://hevlich.com/mimvox/licence/MVX-0427193"));
         for (scene, links) in [
             (scene_one as fn(&mut AppState), 1),
             (scene_several, 2),

@@ -293,15 +293,13 @@ pub fn section(s: &AppState, p: &Palette) -> El {
         .px(6.0)
         .pb(6.0)
         .child(text(t("data.intro")).font(ty::CAPTION).color(p.text_dim).wrap())
-        .child(
-            row().w_full().gap(16.0).center_y().child(place).child(
-                Button::new(t("data.move_button"))
-                    .key("data-move")
-                    .disabled(s.relocate.busy() || !shell::engine_ready(s))
-                    .on_press(start)
-                    .build(*p),
-            ),
-        )
+        .child(row().w_full().gap(16.0).center_y().child(place).children((!crate::flavour::APP_STORE).then(|| {
+            Button::new(t("data.move_button"))
+                .key("data-move")
+                .disabled(s.relocate.busy() || !shell::engine_ready(s))
+                .on_press(start)
+                .build(*p)
+        })))
 }
 
 fn gb(b: u64) -> String {
@@ -394,6 +392,10 @@ fn dialog(p: &Palette, title: &str) -> El {
 pub fn demo(s: &mut AppState) {
     s.shell.data_dir = FullPath::given("/home/me/.local/share/mimvox").expect("a full path");
     s.relocate.free = Some((s.shell.data_dir.clone(), Some(84_600_000_000)));
+}
+
+pub fn scenes() -> &'static [super::Scene] {
+    &[("move_confirm", scene_confirm), ("move_running", scene_running), ("move_failed", scene_failed)]
 }
 
 pub fn scene_confirm(s: &mut AppState) {

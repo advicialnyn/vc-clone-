@@ -365,6 +365,10 @@ pub fn request(s: &mut AppState, method: &str, params: Value) -> Option<u64> {
 pub(super) struct Asked {
     pub what: &'static str,
     pub ask: fn(&mut AppState),
+    #[cfg_attr(
+        feature = "appstore",
+        expect(dead_code, reason = "read by the licence tests, which this build leaves out")
+    )]
     pub asks: fn(&AppState) -> bool,
     pub waits: Option<&'static str>,
 }

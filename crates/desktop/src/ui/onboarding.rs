@@ -257,6 +257,7 @@ pub fn training_backend(s: &AppState) -> Option<&str> {
     }
 }
 
+#[cfg(not(feature = "appstore"))]
 const INTEL_ISSUE: &str = "https://github.com/tarpetos/mimvox/issues/233";
 
 fn gpu_fallback_text(parts: &[String]) -> Option<String> {
@@ -275,7 +276,7 @@ fn gpu_fallback_text(parts: &[String]) -> Option<String> {
 }
 
 pub fn gpu_fallback_banner(s: &AppState, p: Palette) -> Option<El> {
-    use super::components::{Button, glass_card, icon_el, icons};
+    use super::components::{glass_card, icon_el, icons};
     if s.screen == Screen::Onboarding {
         return None;
     }
@@ -289,15 +290,26 @@ pub fn gpu_fallback_banner(s: &AppState, p: Palette) -> Option<El> {
         .center_y()
         .child(icon_el(&icons::ALERT, 16.0, p.warn))
         .child(text(message).font(ty::CAPTION).color(p.text).wrap().max_lines(3).grow(1.0).min_w(0.0))
-        .child(
-            Button::new(t("gpu_fallback.report"))
-                .small()
-                .icon(&icons::OPEN)
-                .key("gpu-fallback-report")
-                .on_press(|s| super::update::open_url(s, INTEL_ISSUE))
-                .build(p),
-        );
+        .children(report_button(p));
     Some(el().w_full().px(16.0).child(glass_card(p).w_full().child(row_)))
+}
+
+#[cfg(not(feature = "appstore"))]
+fn report_button(p: Palette) -> Option<El> {
+    use super::components::{Button, icons};
+    let report = Button::new(t("gpu_fallback.report")).small().icon(&icons::OPEN).key("gpu-fallback-report");
+    Some(
+        report
+            .on_press_tx(|_, tx| {
+                let _ = tx.open_url(INTEL_ISSUE);
+            })
+            .build(p),
+    )
+}
+
+#[cfg(feature = "appstore")]
+fn report_button(_: Palette) -> Option<El> {
+    None
 }
 
 /// The data folder setup noted is not there, as on a drive that is not connected: only that is said.
@@ -675,6 +687,21 @@ fn step(p: &Palette, n: u32, title: &str, sub: &str) -> El {
         .child(text(sub.to_string()).font(ty::CAPTION).color(p.text_dim).wrap())
 }
 
+/// The App Store build's data folder is its container.
+fn choice_of_folder(p: &Palette, o: &OnboardingState) -> Vec<El> {
+    if crate::flavour::APP_STORE {
+        return Vec::new();
+    }
+    let field = kit::field(p, &o.location, &t("onboarding.location_placeholder"), |s: &mut AppState| {
+        &mut s.onboarding.location
+    });
+    vec![
+        field,
+        kit::button(p, &t("onboarding.change_location"), BtnKind::Glass, !o.picking, pick_location)
+            .key("location-pick"),
+    ]
+}
+
 /// `needed_gb`: `None` while it is not known.
 fn location_block(p: &Palette, o: &OnboardingState, needed_gb: Option<f32>) -> El {
     let free = o.free_space.clone();
@@ -696,16 +723,7 @@ fn location_block(p: &Palette, o: &OnboardingState, needed_gb: Option<f32>) -> E
         .w_full()
         .gap(8.0)
         .child(text(t("onboarding.location")).font(ty::LABEL).color(p.text))
-        .child(
-            row()
-                .w_full()
-                .gap(10.0)
-                .center_y()
-                .child(kit::field(p, &o.location, &t("onboarding.location_placeholder"), |s: &mut AppState| {
-                    &mut s.onboarding.location
-                }))
-                .child(kit::button(p, &t("onboarding.change_location"), BtnKind::Glass, !o.picking, pick_location)),
-        )
+        .child(row().w_full().gap(10.0).center_y().children(choice_of_folder(p, o)))
         .child(
             text(tf("onboarding.location_hint", &[("free", &line)]))
                 .font(ty::CAPTION)

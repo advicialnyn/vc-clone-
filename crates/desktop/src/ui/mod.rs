@@ -17,11 +17,14 @@ pub mod lang;
 #[cfg(test)]
 mod language_tests;
 pub mod licence;
+#[cfg(all(test, feature = "appstore"))]
+mod store_tests;
 /// Rendering every scene starves a test that counts frames on a 4-core CI runner.
 #[cfg(test)]
 pub(crate) static CPU_HEAVY: std::sync::RwLock<()> = std::sync::RwLock::new(());
 pub mod marks;
 pub mod modules;
+#[cfg_attr(feature = "appstore", path = "offer_none.rs")]
 pub mod offer;
 pub mod onboarding;
 pub mod photos;
@@ -44,6 +47,7 @@ pub mod stats;
 pub mod theme;
 pub mod train;
 pub mod trash;
+#[cfg_attr(not(feature = "self-update"), path = "update_none.rs")]
 pub mod update;
 pub mod video;
 pub mod voiceimport;
@@ -119,9 +123,6 @@ pub const SCENES: &[Scene] = &[
     ("speak_export_menu", speak::scene_export_menu),
     ("speak_export_video", speak::scene_export_video),
     ("speak_output_menu", speak::scene_output_menu),
-    ("move_confirm", relocate::scene_confirm),
-    ("move_running", relocate::scene_running),
-    ("move_failed", relocate::scene_failed),
     ("speak_no_voice", speak::scene_no_voice),
     ("engine_starting", speak::scene_engine_starting),
     ("engine_stopped", speak::scene_engine_stopped),
@@ -151,6 +152,9 @@ pub fn all_scenes() -> &'static [Scene] {
         all.extend_from_slice(licence::scenes());
         all.extend_from_slice(check::scenes());
         all.extend_from_slice(offer::scenes());
+        if !crate::flavour::APP_STORE {
+            all.extend_from_slice(relocate::scenes());
+        }
         all
     })
 }

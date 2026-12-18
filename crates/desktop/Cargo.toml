@@ -11,6 +11,10 @@ name = "mimvox"
 path = "src/main.rs"
 
 [features]
+default = ["self-update"]
+self-update = ["dep:cargo-packager-updater"]
+# The Mac App Store build: `--no-default-features --features appstore`.
+appstore = ["mimvox-engine-client/appstore"]
 licence-dev = ["mimvox-licence/licence-dev"]
 
 [dependencies]
@@ -34,7 +38,7 @@ hound = "3"
 # Native folder picker for the install location (onboarding).
 rfd = "0.15"
 # Self-update from the signed installers of each GitHub release (see src/update.rs).
-cargo-packager-updater = "0.2.3"
+cargo-packager-updater = { version = "0.2.3", optional = true }
 # Unpacks the gzipped uv of the Linux installers (see src/ui/setuprun.rs).
 flate2 = "1"
 # Design's check that the text is in the language picked.

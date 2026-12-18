@@ -5,6 +5,10 @@ edition = "2024"
 license = "PolyForm-Noncommercial-1.0.0"
 publish = false
 
+[features]
+# The Mac App Store build: its paths come from its bundle and container only.
+appstore = []
+
 [dependencies]
 anyhow.workspace = true
 serde.workspace = true

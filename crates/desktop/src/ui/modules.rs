@@ -1,6 +1,6 @@
 use super::components::{Button, Tone, badge, icons};
 use super::licence::{self, Item};
-use super::setuprun::{self, COMPONENTS, Component, SPEECH_MODELS};
+use super::setuprun::{self, Component, SPEECH_MODELS};
 use super::shell::{self, EngineStatus};
 use super::theme::{Palette, radius, ty};
 use crate::engine::EngineMsg;
@@ -135,7 +135,7 @@ pub fn summary(s: &AppState) -> String {
         return t("modules.summary_wait");
     }
     let count = |want: Status| {
-        COMPONENTS.iter().filter(|c| c.id != "speech" && offered(s, c.id) && status(s, c.id) == want).count() as u64
+        setuprun::offered().filter(|c| c.id != "speech" && offered(s, c.id) && status(s, c.id) == want).count() as u64
     };
     let (on, off, missing) = (count(Status::On), count(Status::Off), count(Status::Missing));
     [
@@ -173,7 +173,7 @@ pub fn section(s: &AppState, p: Palette) -> El {
             ));
         }
     }
-    for c in COMPONENTS.iter().filter(|c| c.id != "speech" && offered(s, c.id)) {
+    for c in setuprun::offered().filter(|c| c.id != "speech" && offered(s, c.id)) {
         body = body.child(module_row(s, p, c));
     }
     body
