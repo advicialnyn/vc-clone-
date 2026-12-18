@@ -935,7 +935,7 @@ pub fn overlay(s: &AppState, p: Palette) -> Option<El> {
             .child(settings::point(p, &t("licence.not_covered")))
     };
     let mark = || {
-        let how = Button::new(t("licence.mark_how")).ghost().icon(&icons::OPEN).key("licence-mark-how");
+        let how = Button::new(t("licence.mark_how")).icon(&icons::OPEN).key("licence-mark-how");
         let how = how.on_press_tx(|_, tx| {
             let _ = tx.open_url(MARK_PAGE);
         });
