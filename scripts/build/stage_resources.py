@@ -28,7 +28,7 @@ REPO = Path(__file__).absolute().parents[2]
 STAGE = REPO / "crates" / "desktop" / "target" / "bundle-resources"
 
 REQUIRED_DIRS = ["engine/src", "engine/vendor", "presets", "tools/setup"]
-OPTIONAL_FILES = ["DISCLAIMER.md", "THIRD_PARTY_NOTICES.md", "LICENSE", "LICENSE.md"]
+OPTIONAL_FILES = ["COMMERCIAL-LICENSE.md", "DISCLAIMER.md", "THIRD_PARTY_NOTICES.md", "LICENSE", "LICENSE.md"]
 # The uv the installers carry (keep it equal to UV_VERSION in setup.sh / setup.cmd and the ones fresh-setup.yml and
 # docker/Dockerfile use).
 UV_VERSION = "0.13.13"

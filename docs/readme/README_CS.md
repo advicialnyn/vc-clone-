@@ -111,9 +111,12 @@ jejich GPU PyTorch nepodporuje, takže by všechno běželo na procesoru, a nikd
   pomlouvali nebo uváděli v omyl, obcházeli ověření hlasem nebo vytvářeli obsah, který je nezákonný tam, kde žijete vy
   nebo posluchač. Když vygenerovanou řeč zveřejníte, uveďte, že je syntetická, pokud to očekává zákon nebo běžná
   slušnost.
-- **Jen pro nekomerční použití.** Váhy modelu OmniVoice, kterým aplikace mluví, mají licenci
-  [CC BY-NC 4.0](../../THIRD_PARTY_NOTICES.md#omnivoice-code-apache-20-model-weights-cc-by-nc-40) (kvůli trénovacím
-  datům). Tento projekt je proto určen pro osobní, nekomerční použití.
+- **Nekomerční použití, pokud nemáte licenci.** Mimvox je zdarma pro osobní, nekomerční použití. Pro placenou práci je
+  [komerční licence](https://hevlich.com/mimvox/commercial). Vztahuje se na to, co vytvoříte v komerčním režimu. Ten
+  vynechává hlasový model OmniVoice ([CC BY-NC
+  4.0](../../THIRD_PARTY_NOTICES.md#omnivoice-code-apache-20-model-weights-cc-by-nc-40), kvůli trénovacím datům), hlasy
+  navržené s ním a přesný přízvuk v ukrajinštině. Potřebujete v něm proto jiný hlasový model, například ZONOS3-Mini
+  (2,7 GB).
 - **Dodržujte místní zákony.** Pravidla pro biometrické údaje, práva k hlasu, deepfaky a syntetická média se v různých
   zemích a státech liší. Jen vy rozhodujete, jak aplikaci používáte, a odpovídáte za to, že je dodržíte.
 - **Toto není právní rada.** Celý text je v [DISCLAIMER.md](../../DISCLAIMER.md). Licence třetích stran jsou uvedené
@@ -161,7 +164,7 @@ nahrávek spojených krátkými pauzami).
 | **Import modelu RVC** | Už máte model RVC nebo Applio (`.pth`, volitelně `.index`) svého hlasu, nebo někoho, kdo souhlasil? **Importovat hlasový model…** z něj a z krátké čisté nahrávky udělá natrénovaný hlas bez tréninku. |
 | **Dva posuvníky** | **Výraznost** a **Podobnost hlasu**. Ověřené výchozí hodnoty jsou už nastavené; na nic jiného nemusíte sahat. |
 | **Místní API a MCP** | Zapněte **Nastavení** > **API** a Mimvox mohou přes HTTP používat i jiné programy: endpointy pro řeč a přepis kompatibilní s OpenAI, všechny metody jádra, živý průběh a interaktivní dokumentace na `/docs`. Díky `mimvox-mcp` může Claude a další asistenti AI mluvit vaším hlasem a číst knihy. `mimvox-server` to vše spustí bez okna. Viz [Místní API a MCP](#místní-api-a-mcp). |
-| **Soukromí od základu** | Žádný účet, žádný cloud, žádná telemetrie. Instalace jednou stáhne modely; potom aplikace funguje offline. Sama od sebe posílá jediný požadavek: po spuštění zjistí, zda je nová verze (lze vypnout). |
+| **Soukromí od základu** | Žádný účet, žádný cloud, žádná telemetrie. Instalace jednou stáhne modely; potom aplikace funguje offline. Sama od sebe posílá jediný požadavek: po spuštění zjistí, zda je nová verze (lze vypnout). Jedna výjimka: s komerční licencí se aplikace ptá licenčního serveru, když zapnete komerční režim, když licenci načtete nebo přenesete a když se spustí v komerčním režimu. Posílá soubor s licencí (s vaším jménem a číslem licence), náhodný identifikátor počítače, verzi aplikace a to, zda chcete licenci přenést. |
 | **Označeno jako dílo AI** | Každý hlas, který Mimvox vygeneruje, nese ve zvuku značku a jeho soubory tag „AI-generated with Mimvox“, takže takovou řeč lze odlišit od skutečné nahrávky. **Nastavení** > **Zkontrolovat soubor** ji hledá ve zvukovém souboru nebo videu. |
 | **Přesný ukrajinský přízvuk** | Volitelný modul (1,9 GB) čte ukrajinštinu z fonémů s vyznačeným přízvukem: o každém slově rozhoduje slovník a gramatika věty a přesně to také zazní (HolosTTS). Bez něj ukrajinsky mluví OmniVoice jako dřív. |
 | **Další modely pro klonování hlasu** | Čtyři volitelné moduly přidávají další modely pro Řeč a Knihu: VoxCPM2 (6,6 GB, 30 jazyků, v cizím jazyce se nejvíc drží vašeho hlasu), Chatterbox (4 GB, 23 jazyků, v angličtině velmi věrný), ZONOS3-Mini (2,7 GB, 43 jazyků, umí šeptat, křičet a znít smutně, vesele nebo naštvaně) a dots.tts (5,9 GB, 53 jazyků). VoxCPM2 je asi 7× pomalejší než OmniVoice, Chatterbox asi 3× a dots.tts asi 2×; ZONOS3-Mini je rychlejší než OmniVoice. |
@@ -313,7 +316,7 @@ požádejte například: „Přečti tento odstavec mým hlasem a ulož ho jako 
 
 Podrobnosti jsou v [návodu k použití](../../docs/usage.md#settings-the-local-api): všechna nastavení, konfigurace pro
 každý systém, server bez okna a nástroje MCP. Na všechno, co takto vznikne, platí stejná pravidla o souhlasu a
-nekomerčním použití.
+licenci.
 
 ## Sestavení
 
@@ -425,6 +428,7 @@ Tyto stránky jsou v angličtině.
 | [Výkon](../../docs/performance.md) | Změřená rychlost, doba tréninku a míra podobnosti |
 | [Protokol jádra](../../docs/protocol/README.md) | Protokol mezi aplikací a jádrem |
 | [DISCLAIMER.md](../../DISCLAIMER.md) | Souhlas a odpovědnost |
+| [COMMERCIAL-LICENSE.md](../../COMMERCIAL-LICENSE.md) | Licence pro placenou práci |
 | [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md) | Licence použitého softwaru a modelů |
 | [Seznam změn](../changelog/CHANGELOG_CS.md) | Co se změnilo |
 
@@ -434,8 +438,10 @@ Copyright 2026 [tarpetos](https://github.com/tarpetos). Všechna práva vyhrazen
 
 Zdrojový kód je dostupný pod licencí [PolyForm Noncommercial License 1.0.0](../../LICENSE.md): smíte ho používat,
 měnit a sdílet k jakémukoli **nekomerčnímu** účelu (osobní použití, studium, výzkum, koníčky a použití v charitách,
-školách a veřejných institucích). **Komerční použití vyžaduje samostatnou licenci** od autora: požádejte o ni v issue.
-Příspěvky se přijímají za podmínek uvedených v [CONTRIBUTING.md](../../CONTRIBUTING.md).
+školách a veřejných institucích). **Placená práce s aplikací vyžaduje [komerční licenci](../../COMMERCIAL-LICENSE.md)**:
+jednou 29 $ + DPH (při nákupu z Česka 799 Kč včetně DPH), bez omezení platnosti, [koupit ji můžete
+tady](https://hevlich.com/mimvox/commercial). Nevztahuje se na komerční použití zdrojového kódu; na to se zeptejte
+autora. Příspěvky se přijímají za podmínek uvedených v [CONTRIBUTING.md](../../CONTRIBUTING.md).
 
 Součásti třetích stran a modely, které stahuje instalace, mají vlastní licence: viz
 [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md). Zodpovědné používání: [DISCLAIMER.md](../../DISCLAIMER.md).

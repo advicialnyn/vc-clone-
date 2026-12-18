@@ -9,6 +9,15 @@
 * **Kontrola souboru:** **Nastavení** > **Zkontrolovat soubor** hledá tuto značku ve zvuku zvukového souboru nebo videa
   a řekne, kde je slyšet. Funguje bez internetu. Soubory vytvořené ve verzi 0.12.3 nebo starší nemají značku, kterou by
   šlo přečíst.
+* **Licence pro komerční použití:** nový přepínač **Osobní** / **Komerční** nahoře v okně vám dovolí prodávat to, co
+  vytvoříte, s licencí, která se kupuje jednou: [komerční licence](https://hevlich.com/mimvox/commercial). V komerčním
+  režimu jsou zašedlé OmniVoice, hlasy navržené s ním a přesný přízvuk v ukrajinštině a řeč, kterou v něm vytvoříte,
+  nese číslo vaší licence. Osobní režim zůstává zdarma. Komerční režim potřebuje hlasový model, který se smí používat
+  komerčně, například ZONOS3-Mini (2,7 GB): pokud máte jen OmniVoice, nejdřív nějaký nainstalujte.
+* **Komerční licence s `mimvox-server`:** `mimvox-server licence` načte licenci, vybere režim a ukáže stav. Když je
+  vybraný komerční režim, server se bez platné licence nespustí.
+* **Malá karta o licenci:** když licenci nemáte, aplikace ji ukáže v rohu nejvýš jednou denně, 5 až 10 minut po spuštění
+  a nikdy, když pracuje. **Příště nezobrazovat** ji skryje natrvalo.
 
 ## 0.12.3
 

@@ -84,7 +84,7 @@ Windows 上的 AMD 显卡和 Intel 显卡是 0.11.0 的新增支持。Intel Arc 
 
 - **你自己的声音，或明确的许可。** 只录制你自己，或已明确同意（最好是书面同意）被克隆、并同意你如何使用结果的人。绝不要使用从通话、视频、播客或任何其他来源获取的他人声音录音。
 - **禁止冒充、欺诈或欺骗。** 不要用生成的语音假扮他人、欺骗他人（电话诈骗、伪造语音消息、伪造代言）、骚扰、诽谤或误导任何人、绕过声纹识别，也不要制作在你或听众所在地违法的内容。如果你发布生成的语音，在法律或基本礼节要求的场合，请注明它是合成的。
-- **仅限非商业用途。** 应用用来朗读的 OmniVoice 模型权重采用 [CC BY-NC 4.0](../../THIRD_PARTY_NOTICES.md#omnivoice-code-apache-20-model-weights-cc-by-nc-40) 许可（原因在于其训练数据）。因此，本项目仅供个人非商业用途。
+- **除非你有许可证，否则仅限非商业用途。** Mimvox 供个人非商业用途免费使用。有偿工作需要[商用许可证](https://hevlich.com/mimvox/commercial)。它涵盖你在商用模式下制作的内容；该模式不包含 OmniVoice 语音模型（[CC BY-NC 4.0](../../THIRD_PARTY_NOTICES.md#omnivoice-code-apache-20-model-weights-cc-by-nc-40)，原因在于其训练数据）、用它设计的声音以及准确的乌克兰语单词重音。因此，在该模式下你需要另一个语音模型，例如 ZONOS3-Mini（2.7 GB）。
 - **遵守当地法律。** 关于生物特征数据、声音权利、深度伪造和合成媒体的规定因国家和州而异。如何使用本应用完全由你自己决定，遵守这些规定也是你自己的责任。
 - **不构成法律建议。** 完整条款见 [DISCLAIMER.md](../../DISCLAIMER.md)。第三方许可证列在 [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md) 中。
 
@@ -125,7 +125,7 @@ CMU ARCTIC 录音的版权为 Copyright (c) 2003 Carnegie Mellon University；�
 | **导入 RVC 模型** | 已经有你自己声音（或已同意的人的声音）的 RVC 或 Applio 模型（`.pth`，可选 `.index`）？**导入声音模型…** 会把它和一段简短干净的音频变成一个已训练的声音，无需再训练。 |
 | **两个滑块** | **表现力**和**声音匹配**。经过验证的默认值已经设好；其他都不需要动。 |
 | **本地 API 与 MCP** | 打开**设置** > **API**，其他程序就能通过 HTTP 使用 Mimvox：兼容 OpenAI 的语音合成与转写端点、所有引擎方法、实时进度，以及位于 `/docs` 的交互式参考文档。`mimvox-mcp` 让 Claude 和其他 AI 助手用你的声音说话、朗读书籍。`mimvox-server` 可以在没有窗口的情况下运行这一切。参见[本地 API 与 MCP](#本地-api-与-mcp)。 |
-| **从设计上保护隐私** | 不需要账号，不用云端，没有遥测。安装程序只下载一次模型；之后应用可以离线工作。它自己发出的唯一请求是启动时检查新版本（可以关闭）。 |
+| **从设计上保护隐私** | 不需要账号，不用云端，没有遥测。安装程序只下载一次模型；之后应用可以离线工作。它自己发出的唯一请求是启动时检查新版本（可以关闭）。有一个例外：使用商用许可证时，应用会在开启商用模式时、加载或转移许可证时，以及以该模式启动时询问许可证服务器。它会发送许可证文件（其中有你的姓名和许可证编号）、一个随机的电脑 ID、应用版本，以及你是否要转移许可证。 |
 | **标明为 AI 生成** | Mimvox 生成的每段语音的声音中都带有标记，其文件带有“AI-generated with Mimvox”标签，因此用它生成的语音可以与真实录音区分开来。**设置** > **检查文件**可以在音频或视频文件中查找该标记。 |
 | **准确的乌克兰语重音** | 一个可选组件（1.9 GB）根据标好重音的音素朗读乌克兰语：每个词的重音由词典和句子的语法决定，读出来的就是这样（HolosTTS）。不安装它时，乌克兰语仍像以前一样由 OmniVoice 朗读。 |
 | **更多声音克隆模型** | 四个可选组件为朗读和书籍增加了可供选择的其他模型：VoxCPM2（6.6 GB，30 种语言，在其他语言中最接近你的声音）、Chatterbox（4 GB，23 种语言，英语中非常接近你的声音）、ZONOS3-Mini（2.7 GB，43 种语言，可以耳语、喊叫，也能读出悲伤、快乐或愤怒的语气）和 dots.tts（5.9 GB，53 种语言）。VoxCPM2 比 OmniVoice 慢约 7 倍，Chatterbox 慢约 3 倍，dots.tts 慢约 2 倍；ZONOS3-Mini 比 OmniVoice 更快。 |
@@ -233,7 +233,7 @@ OpenAI 的客户端库可以直接使用：把基础 URL 设为 `http://127.0.0.
 
 在 macOS 上，命令是 `/Applications/Mimvox.app/Contents/MacOS/mimvox-mcp`；通过 `.deb` 安装时是 `/usr/bin/mimvox-mcp`；使用 AppImage 时则是它自身的路径，并加上 `"args": ["mcp"]`。Claude Code：`claude mcp add mimvox -- <that path>`。在这台电脑上，`mimvox-mcp` 会自己找到令牌；用于另一台电脑时，传入 `--url http://<address>:8765`，并把令牌放在 `MIMVOX_API_TOKEN` 中。然后就可以提出请求，例如“用我的声音朗读这一段，并保存为 MP3”。
 
-[使用指南](../../docs/usage.md#settings-the-local-api)有详细说明：所有设置、各系统的配置、无界面服务器以及 MCP 工具。通过它们制作的一切内容，同样适用知情同意和非商业使用的规则。
+[使用指南](../../docs/usage.md#settings-the-local-api)有详细说明：所有设置、各系统的配置、无界面服务器以及 MCP 工具。通过它们制作的一切内容，同样适用知情同意和许可证的规则。
 
 ## 构建
 
@@ -338,6 +338,7 @@ docs/                  架构, 录音指南, 性能, 截图
 | [性能](../../docs/performance.md) | 实测速度、训练时间和相似度分数 |
 | [引擎协议](../../docs/protocol/README.md) | 应用 <-> 引擎协议 |
 | [DISCLAIMER.md](../../DISCLAIMER.md) | 知情同意与责任 |
+| [COMMERCIAL-LICENSE.md](../../COMMERCIAL-LICENSE.md) | 有偿工作的许可证 |
 | [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md) | 所用软件和模型的许可证 |
 | [CHANGELOG.md](../../CHANGELOG.md) | 更新记录 |
 
@@ -345,6 +346,6 @@ docs/                  架构, 录音指南, 性能, 截图
 
 版权所有 2026 [tarpetos](https://github.com/tarpetos)。除许可证授予的权利外，保留所有权利。
 
-源代码依据 [PolyForm Noncommercial License 1.0.0](../../LICENSE.md) 提供：你可以出于任何**非商业**目的使用、修改和分享它（个人使用、学习、研究、业余项目，以及慈善机构、学校和公共机构的使用）。**商业使用需要另行获得作者的许可**：请开一个 issue 询问。贡献按 [CONTRIBUTING.md](../../CONTRIBUTING.md) 中的条款接受。
+源代码依据 [PolyForm Noncommercial License 1.0.0](../../LICENSE.md) 提供：你可以出于任何**非商业**目的使用、修改和分享它（个人使用、学习、研究、业余项目，以及慈善机构、学校和公共机构的使用）。**用本应用从事有偿工作需要[商用许可证](../../COMMERCIAL-LICENSE.md)**：一次性 29 美元（另加增值税），无有效期限制，[在此购买](https://hevlich.com/mimvox/commercial)。它不涵盖源代码的商业使用；这方面请询问作者。贡献按 [CONTRIBUTING.md](../../CONTRIBUTING.md) 中的条款接受。
 
 第三方组件以及安装程序下载的模型保留各自的许可证：见 [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md)。负责任地使用：[DISCLAIMER.md](../../DISCLAIMER.md)。问题和错误报告：请在项目的 GitHub 页面上开 issue。

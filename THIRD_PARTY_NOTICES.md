@@ -9,10 +9,11 @@ the upstream Hugging Face and crates.io pages, checked 2026-11-11). Where someth
 **verify**. Nothing here is legal advice; the licence of each component controls.
 
 **Summary of what limits you:** the OmniVoice model weights (CC BY-NC 4.0, because of their training data) are the
-reason this project is for **personal, non-commercial use only**; its audio tokenizer adds the Boson Higgs Audio 2
-Community License (attribution below). The Mel-Band RoFormer and RMVPE weights are MIT but were trained partly on
-non-commercial data (below). Most of the rest is permissive (MIT, Apache-2.0, BSD); some tools and packages are GPL or
-LGPL, and the fastText language model is CC BY-SA.
+reason Personal mode is for **non-commercial use only**; Commercial mode leaves them out, and the Ukrainian speech
+component as well (below). OmniVoice's audio tokenizer adds the Boson Higgs Audio 2 Community License (attribution
+below). The Mel-Band RoFormer and RMVPE weights are MIT but were trained partly on non-commercial data (below). Most of
+the rest is permissive (MIT, Apache-2.0, BSD); some tools and packages are GPL or LGPL, and the fastText language model
+is CC BY-SA.
 
 ## Speech models and engine
 
@@ -76,8 +77,8 @@ none of it is part of this repository or of the app's installers.
   **Stanza** (Stanford NLP, Apache-2.0).
 - **Stanza's Ukrainian models** (tokenizer, part-of-speech tagger, multi-word tokens; `stanfordnlp/stanza-uk`), trained
   on the **UD Ukrainian-IU** treebank, whose data is licensed **CC BY-NC-SA 4.0** (Institute for Ukrainian, mova.institute;
-  the treebank's `LICENSE.txt`). Non-commercial only, like Mimvox itself; downloaded by setup to your computer and not
-  redistributed by the project.
+  the treebank's `LICENSE.txt`). Non-commercial only, so Commercial mode leaves this component out; downloaded by setup
+  to your computer and not redistributed by the project.
 - **ukrainian-accentor** (egorsmkv, MIT, commit `3dff5ec`; the model `accentor-lite.pt` ships in the package): stress for
   words the dictionary lacks.
 - **ipa-uk** (patriotyk, MIT, commit `3faf05e`): Ukrainian text with stress marks to IPA phonemes.
@@ -240,7 +241,7 @@ still on disk.
   synthesising political or public figures' voices or any unauthorised person's voice, fraud and identity theft,
   spreading false information, infringing rights, deepfake-law violations, and using synthesized voices for commercial
   purposes without authorisation.
-- **Commercial use: this project does not offer it.** The IndexTTS README directs commercial use and cooperation to
+- **Commercial use of IndexTTS: this project does not offer it.** The IndexTTS README directs commercial use and cooperation to
   indexspeech@bilibili.com.
 - Setup applies small local patches to the IndexTTS code (a configurable reference length and diffusion settings) and
   keeps the upstream licence files in the downloaded copy. Modifications made by this project are not endorsed,

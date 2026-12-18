@@ -21,7 +21,7 @@ The release binary plus the runtime resources, staged by `scripts/build/stage_re
 - `engine/src/` the Python engine
 - `presets/` guided reading presets
 - `tools/setup/` runtime setup (the app runs it on first launch)
-- `setup.sh`, `setup.cmd`, `DISCLAIMER.md`, `THIRD_PARTY_NOTICES.md` when present
+- `setup.sh`, `setup.cmd`, `COMMERCIAL-LICENSE.md`, `DISCLAIMER.md`, `THIRD_PARTY_NOTICES.md` when present
 
 The heavy parts (Python virtualenvs, model weights, several GB) are **not** bundled: first run
 downloads them into the per-user data directory. The header of `crates/desktop/Packager.toml` documents where each

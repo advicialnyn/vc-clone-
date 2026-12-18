@@ -14,7 +14,7 @@
 #     engine/vendor/applio/           Applio's training and conversion code; setup copies it into the runtime
 #     presets/                        guided reading presets
 #     tools/setup/                    setup.py: the app runs it on first launch to create the runtime
-#     (+ setup.sh/setup.cmd, DISCLAIMER.md, THIRD_PARTY_NOTICES.md when present)
+#     (+ setup.sh/setup.cmd, COMMERCIAL-LICENSE.md, DISCLAIMER.md, THIRD_PARTY_NOTICES.md when present)
 #     (+ on macOS the <lang>.lproj folders from macos/, with the translated microphone prompt)
 #
 # Heavy runtime pieces (Python venvs, model weights) are NOT bundled: the engine

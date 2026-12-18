@@ -111,9 +111,12 @@ GPU-nya tidak didukung oleh PyTorch, sehingga semuanya akan berjalan di prosesor
   baik, atau menyesatkan siapa pun, menembus identifikasi suara, atau membuat konten yang ilegal di tempat Anda atau
   pendengar tinggal. Jika Anda memublikasikan ucapan yang dihasilkan, nyatakan bahwa ucapan itu sintetis bila hukum
   atau kepatutan umum mengharapkannya.
-- **Hanya untuk penggunaan nonkomersial.** Bobot model OmniVoice yang dipakai aplikasi untuk berbicara berlisensi
-  [CC BY-NC 4.0](../../THIRD_PARTY_NOTICES.md#omnivoice-code-apache-20-model-weights-cc-by-nc-40) (karena data
-  pelatihannya). Karena itu, proyek ini ditujukan untuk penggunaan pribadi dan nonkomersial.
+- **Penggunaan nonkomersial, kecuali Anda memiliki lisensi.** Mimvox gratis untuk penggunaan pribadi dan nonkomersial.
+  Untuk pekerjaan berbayar tersedia [lisensi komersial](https://hevlich.com/mimvox/commercial). Lisensi ini mencakup apa
+  yang Anda buat dalam mode Komersial, yang tidak menyertakan model suara OmniVoice ([CC BY-NC
+  4.0](../../THIRD_PARTY_NOTICES.md#omnivoice-code-apache-20-model-weights-cc-by-nc-40), karena data pelatihannya),
+  suara yang dirancang dengannya, dan tekanan kata bahasa Ukraina yang tepat. Jadi, di sana Anda memerlukan model suara
+  lain, misalnya ZONOS3-Mini (2,7 GB).
 - **Patuhi hukum setempat.** Aturan tentang data biometrik, hak atas suara, deepfake, dan media sintetis berbeda di
   tiap negara dan negara bagian. Hanya Anda yang memutuskan cara menggunakan aplikasi ini, dan Anda bertanggung jawab
   untuk mematuhi aturan tersebut.
@@ -163,7 +166,7 @@ Rekaman CMU ARCTIC adalah Copyright (c) 2003 Carnegie Mellon University; lisensi
 | **Impor model RVC** | Sudah punya model RVC atau Applio (`.pth`, opsional `.index`) dari suara Anda sendiri, atau dari seseorang yang telah setuju? **Impor model suara…** mengubahnya, bersama klip pendek yang bersih, menjadi suara terlatih, tanpa pelatihan. |
 | **Dua penggeser** | **Ekspresivitas** dan **Kemiripan suara**. Nilai bawaan yang sudah divalidasi telah diatur; Anda tidak perlu mengubah apa pun lagi. |
 | **API lokal dan MCP** | Aktifkan **Pengaturan** > **API** dan program lain dapat menggunakan Mimvox melalui HTTP: endpoint ucapan dan transkripsi yang kompatibel dengan OpenAI, setiap metode mesin, progres langsung, dan referensi interaktif di `/docs`. `mimvox-mcp` memungkinkan Claude dan asisten AI lain berbicara dengan suara Anda dan membacakan buku. `mimvox-server` menjalankan semuanya tanpa jendela. Lihat [API lokal dan MCP](#api-lokal-dan-mcp). |
-| **Privat sejak dirancang** | Tanpa akun, tanpa cloud, tanpa telemetri. Instalasi mengunduh model satu kali; setelah itu aplikasi bekerja secara offline. Satu-satunya permintaan yang dikirimnya sendiri adalah pemeriksaan versi baru saat dijalankan (bisa dimatikan). |
+| **Privat sejak dirancang** | Tanpa akun, tanpa cloud, tanpa telemetri. Instalasi mengunduh model satu kali; setelah itu aplikasi bekerja secara offline. Satu-satunya permintaan yang dikirimnya sendiri adalah pemeriksaan versi baru saat dijalankan (bisa dimatikan). Satu pengecualian: dengan lisensi komersial, aplikasi menghubungi server lisensi saat mode Komersial diaktifkan, saat lisensi dimuat atau dipindahkan, dan saat aplikasi dimulai dalam mode itu. Aplikasi mengirim file lisensi (dengan nama dan nomor lisensi Anda), ID komputer acak, versi aplikasi, dan apakah Anda ingin memindahkan lisensi. |
 | **Ditandai sebagai buatan AI** | Setiap suara yang dihasilkan Mimvox membawa tanda di dalam suaranya, dan berkasnya membawa tag “AI-generated with Mimvox”, sehingga ucapan yang dibuat dengannya bisa dibedakan dari rekaman asli. **Pengaturan** > **Periksa file** mencarinya dalam file audio atau video. |
 | **Tekanan kata bahasa Ukraina yang tepat** | Komponen opsional (1,9 GB) membaca bahasa Ukraina dari fonem dengan tekanan yang sudah ditandai: kamus dan tata bahasa kalimat menentukan setiap kata, dan itulah yang diucapkan (HolosTTS). Tanpa komponen ini, bahasa Ukraina diucapkan oleh OmniVoice seperti sebelumnya. |
 | **Lebih banyak model kloning suara** | Empat komponen opsional menambahkan model lain yang bisa dipilih di Bicara dan Buku: VoxCPM2 (6,6 GB, 30 bahasa, paling mendekati suara Anda dalam bahasa lain), Chatterbox (4 GB, 23 bahasa, sangat mirip suara Anda dalam bahasa Inggris), ZONOS3-Mini (2,7 GB, 43 bahasa, bisa berbisik, berteriak, dan terdengar sedih, gembira, atau marah), dan dots.tts (5,9 GB, 53 bahasa). VoxCPM2 sekitar 7 kali lebih lambat daripada OmniVoice, Chatterbox sekitar 3 kali, dan dots.tts sekitar 2 kali; ZONOS3-Mini lebih cepat daripada OmniVoice. |
@@ -322,7 +325,7 @@ Di komputer ini `mimvox-mcp` menemukan token dengan sendirinya; untuk komputer l
 suara saya dan simpan sebagai MP3”.
 
 [Panduan penggunaan](../../docs/usage.md#settings-the-local-api) berisi detailnya: setiap pengaturan, konfigurasi untuk
-tiap sistem, server tanpa jendela, dan alat MCP. Aturan persetujuan dan nonkomersial yang sama berlaku untuk semua yang
+tiap sistem, server tanpa jendela, dan alat MCP. Aturan persetujuan dan lisensi yang sama berlaku untuk semua yang
 dibuat melaluinya.
 
 ## Membangun
@@ -432,6 +435,7 @@ Ada hal lain? Tanyakan di [Discussions](https://github.com/tarpetos/mimvox/discu
 | [Performa](../../docs/performance.md) | Kecepatan terukur, waktu pelatihan, dan skor kemiripan |
 | [Protokol mesin](../../docs/protocol/README.md) | Protokol aplikasi <-> mesin |
 | [DISCLAIMER.md](../../DISCLAIMER.md) | Persetujuan dan tanggung jawab |
+| [COMMERCIAL-LICENSE.md](../../COMMERCIAL-LICENSE.md) | Lisensi untuk pekerjaan berbayar |
 | [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md) | Lisensi perangkat lunak dan model yang digunakan |
 | [CHANGELOG.md](../../CHANGELOG.md) | Apa saja yang berubah |
 
@@ -441,8 +445,10 @@ Hak cipta 2026 [tarpetos](https://github.com/tarpetos). Semua hak dilindungi kec
 
 Kode sumber tersedia di bawah [PolyForm Noncommercial License 1.0.0](../../LICENSE.md): Anda boleh menggunakan,
 mengubah, dan membagikannya untuk tujuan **nonkomersial** apa pun (penggunaan pribadi, belajar, riset, proyek hobi, dan
-penggunaan oleh lembaga amal, sekolah, dan institusi publik). **Penggunaan komersial memerlukan lisensi terpisah** dari
-penulis: buka issue untuk menanyakannya. Kontribusi diterima berdasarkan ketentuan di [CONTRIBUTING.md](../../CONTRIBUTING.md).
+penggunaan oleh lembaga amal, sekolah, dan institusi publik). **Pekerjaan berbayar dengan aplikasi ini memerlukan
+[lisensi komersial](../../COMMERCIAL-LICENSE.md)**: $29 + PPN sekali bayar, tanpa masa berlaku, [dijual di
+sini](https://hevlich.com/mimvox/commercial). Lisensi ini tidak mencakup penggunaan komersial kode sumber; untuk itu,
+tanyakan kepada penulis. Kontribusi diterima berdasarkan ketentuan di [CONTRIBUTING.md](../../CONTRIBUTING.md).
 
 Komponen pihak ketiga dan model yang diunduh oleh instalasi tetap memakai lisensinya masing-masing: lihat
 [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md). Penggunaan yang bertanggung jawab: [DISCLAIMER.md](../../DISCLAIMER.md).

@@ -109,9 +109,12 @@ não são suportadas pelo PyTorch, então tudo rodaria no processador, e ningué
   para enganar pessoas (golpes por telefone, mensagens de voz falsas, recomendações falsas), para assediar, difamar ou
   induzir alguém ao erro, para burlar a identificação por voz ou para produzir conteúdo ilegal onde você ou quem ouve
   vive. Se publicar fala gerada, informe que ela é sintética quando a lei ou o bom senso exigirem.
-- **Somente uso não comercial.** Os pesos do modelo OmniVoice com que o aplicativo fala são licenciados sob
-  [CC BY-NC 4.0](../../THIRD_PARTY_NOTICES.md#omnivoice-code-apache-20-model-weights-cc-by-nc-40) (por causa dos dados
-  de treinamento). Por isso este projeto é para uso pessoal e não comercial.
+- **Uso não comercial, a menos que você tenha uma licença.** O Mimvox é gratuito para uso pessoal e não comercial. Para
+  trabalho pago existe uma [licença comercial](https://hevlich.com/mimvox/commercial). Ela cobre o que você cria no modo
+  comercial, que deixa de fora o modelo de voz OmniVoice ([CC BY-NC
+  4.0](../../THIRD_PARTY_NOTICES.md#omnivoice-code-apache-20-model-weights-cc-by-nc-40), por causa dos dados de
+  treinamento), as vozes inventadas com ele em “Design” e o acento tônico ucraniano exato. Por isso, nele você precisa
+  de outro modelo de voz, por exemplo o ZONOS3-Mini (2,7 GB).
 - **Siga a lei do seu país.** As regras sobre dados biométricos, direitos sobre a voz, deepfakes e mídia sintética
   variam de país para país e de estado para estado. Só você decide como usa o aplicativo e é responsável por
   cumpri-las.
@@ -160,7 +163,7 @@ modificado (cinco gravações unidas com pausas curtas).
 | **Importe um modelo RVC** | Já tem um modelo RVC ou do Applio (`.pth`, `.index` opcional) da sua própria voz, ou de alguém que concordou? **Importar modelo de voz…** transforma esse modelo e um clipe curto e limpo em uma voz treinada, sem treinamento. |
 | **Dois controles deslizantes** | **Expressividade** e **Semelhança de voz**. Os padrões validados já vêm configurados; você não precisa mexer em mais nada. |
 | **API local e MCP** | Ative em **Configurações** > **API** e outros programas passam a usar o Mimvox por HTTP: endpoints de fala e transcrição compatíveis com a OpenAI, todos os métodos do motor, progresso ao vivo e uma referência interativa em `/docs`. O `mimvox-mcp` permite que o Claude e outros assistentes de IA falem na sua voz e leiam livros. O `mimvox-server` roda tudo isso sem a janela. Veja [API local e MCP](#api-local-e-mcp). |
-| **Privado por padrão** | Sem conta, sem nuvem, sem telemetria. A instalação baixa os modelos uma única vez; depois disso, o aplicativo funciona offline. A única requisição que ele faz por conta própria é verificar se há uma versão nova ao abrir (dá para desativar). |
+| **Privado por padrão** | Sem conta, sem nuvem, sem telemetria. A instalação baixa os modelos uma única vez; depois disso, o aplicativo funciona offline. A única requisição que ele faz por conta própria é verificar se há uma versão nova ao abrir (dá para desativar). Uma exceção: com uma licença comercial, o aplicativo consulta o servidor de licenças quando o modo comercial é ativado, quando uma licença é carregada ou transferida e quando ele abre nesse modo. Ele envia o arquivo da licença (com seu nome e o número da licença), um identificador aleatório do computador, a versão do aplicativo e se você quer transferir a licença. |
 | **Marcado como feito por IA** | Toda voz que o Mimvox gera leva uma marca no som, e os arquivos dela, uma etiqueta “AI-generated with Mimvox”, para que a fala feita com ele possa ser diferenciada de uma gravação real. **Configurações** > **Verificar um arquivo** procura essa marca em um arquivo de áudio ou vídeo. |
 | **Acento tônico exato em ucraniano** | Um componente opcional (1,9 GB) lê o ucraniano a partir de fonemas com a sílaba tônica marcada: um dicionário e a gramática da frase decidem cada palavra, e é isso que é falado (HolosTTS). Sem ele, o ucraniano é falado pelo OmniVoice, como antes. |
 | **Mais modelos de clonagem de voz** | Quatro componentes opcionais acrescentam outros modelos para escolher em Falar e em Livro: VoxCPM2 (6,6 GB, 30 idiomas, o que fica mais próximo da sua voz em outro idioma), Chatterbox (4 GB, 23 idiomas, muito próximo da sua voz em inglês), ZONOS3-Mini (2,7 GB, 43 idiomas, consegue sussurrar, gritar e soar triste, alegre ou zangado) e dots.tts (5,9 GB, 53 idiomas). O VoxCPM2 é cerca de 7 vezes mais lento que o OmniVoice, o Chatterbox cerca de 3 vezes e o dots.tts cerca de 2 vezes; o ZONOS3-Mini é mais rápido que o OmniVoice. |
@@ -316,8 +319,8 @@ Neste computador, o `mimvox-mcp` encontra o token sozinho; para outro computador
 e o token em `MIMVOX_API_TOKEN`. Depois peça, por exemplo, “Leia este parágrafo na minha voz e salve como MP3”.
 
 O [guia de uso](../../docs/usage.md#settings-the-local-api) traz os detalhes: cada configuração, configs para cada
-sistema, o servidor sem interface e as ferramentas MCP. As mesmas regras de consentimento e de uso não comercial valem
-para tudo o que for feito por meio deles.
+sistema, o servidor sem interface e as ferramentas MCP. As mesmas regras de consentimento e de licença valem para tudo o
+que for feito por meio deles.
 
 ## Compilação
 
@@ -427,6 +430,7 @@ Outra coisa? Pergunte em [Discussions](https://github.com/tarpetos/mimvox/discus
 | [Desempenho](../../docs/performance.md) | Velocidade medida, tempo de treinamento e pontuações de semelhança |
 | [Protocolo do motor](../../docs/protocol/README.md) | O protocolo aplicativo <-> motor |
 | [DISCLAIMER.md](../../DISCLAIMER.md) | Consentimento e responsabilidade |
+| [COMMERCIAL-LICENSE.md](../../COMMERCIAL-LICENSE.md) | A licença para trabalho pago |
 | [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md) | Licenças do software e dos modelos usados |
 | [CHANGELOG.md](../../CHANGELOG.md) | O que mudou |
 
@@ -437,8 +441,10 @@ licença.
 
 O código-fonte está disponível sob a [PolyForm Noncommercial License 1.0.0](../../LICENSE.md): você pode usá-lo,
 alterá-lo e compartilhá-lo para qualquer fim **não comercial** (uso pessoal, estudo, pesquisa, projetos de hobby e uso
-por instituições de caridade, escolas e instituições públicas). **O uso comercial exige uma licença à parte** do
-autor: abra uma issue para pedir. Contribuições são aceitas nos termos do [CONTRIBUTING.md](../../CONTRIBUTING.md).
+por instituições de caridade, escolas e instituições públicas). **Trabalho pago com o aplicativo exige a [licença
+comercial](../../COMMERCIAL-LICENSE.md)**: US$ 29 + IVA uma única vez, sem prazo de validade, [à venda
+aqui](https://hevlich.com/mimvox/commercial). Ela não cobre o uso comercial do código-fonte; para isso, fale com o
+autor. Contribuições são aceitas nos termos do [CONTRIBUTING.md](../../CONTRIBUTING.md).
 
 Componentes de terceiros e os modelos que a instalação baixa mantêm as próprias licenças: veja
 [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md). Uso responsável: [DISCLAIMER.md](../../DISCLAIMER.md).

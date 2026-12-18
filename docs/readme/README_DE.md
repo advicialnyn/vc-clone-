@@ -114,9 +114,12 @@ GPUs werden von PyTorch nicht unterstützt, also liefe alles auf dem Prozessor, 
   jemanden zu belästigen, zu verleumden oder in die Irre zu führen, um eine Identifizierung per Stimme zu umgehen oder
   um Inhalte zu erzeugen, die dort illegal sind, wo du oder die Hörenden leben. Wenn du erzeugte Sprache
   veröffentlichst, weise darauf hin, dass sie synthetisch ist, wo das Gesetz oder der gewöhnliche Anstand es erwartet.
-- **Nur nichtkommerzielle Nutzung.** Die Gewichte des OmniVoice-Modells, mit dem die App spricht, stehen unter
-  [CC BY-NC 4.0](../../THIRD_PARTY_NOTICES.md#omnivoice-code-apache-20-model-weights-cc-by-nc-40) (wegen ihrer
-  Trainingsdaten). Dieses Projekt ist daher für die private, nichtkommerzielle Nutzung bestimmt.
+- **Nichtkommerzielle Nutzung, außer mit Lizenz.** Mimvox ist für die private, nichtkommerzielle Nutzung kostenlos. Für
+  bezahlte Arbeit gibt es eine [kommerzielle Lizenz](https://hevlich.com/mimvox/commercial). Sie gilt für alles, was du
+  im kommerziellen Modus erstellst. Dort fehlen das Stimmmodell OmniVoice ([CC BY-NC
+  4.0](../../THIRD_PARTY_NOTICES.md#omnivoice-code-apache-20-model-weights-cc-by-nc-40), wegen seiner Trainingsdaten),
+  damit entworfene Stimmen und die exakte ukrainische Betonung. Du brauchst dort also ein anderes Stimmmodell, zum
+  Beispiel ZONOS3-Mini (2,7 GB).
 - **Halte dich an das geltende Recht.** Die Regeln zu biometrischen Daten, Stimmrechten, Deepfakes und synthetischen
   Medien unterscheiden sich je nach Land und Bundesstaat. Du allein entscheidest, wie du die App nutzt, und du bist
   dafür verantwortlich, diese Regeln einzuhalten.
@@ -165,7 +168,7 @@ Aufnahmen, mit kurzen Pausen aneinandergefügt).
 | **RVC-Modell importieren** | Du hast schon ein RVC- oder Applio-Modell (`.pth`, optional `.index`) deiner eigenen Stimme oder einer Person, die zugestimmt hat? **Stimmmodell importieren…** macht daraus zusammen mit einem kurzen, sauberen Clip eine trainierte Stimme, ganz ohne Training. |
 | **Zwei Regler** | **Ausdrucksstärke** und **Stimmähnlichkeit**. Die erprobten Standardwerte sind bereits eingestellt; sonst musst du nichts anfassen. |
 | **Lokale API und MCP** | Schalte unter **Einstellungen** > **API** die API ein, dann nutzen andere Programme Mimvox über HTTP: OpenAI-kompatible Endpunkte für Sprache und Transkription, jede Engine-Methode, Live-Fortschritt und eine interaktive Referenz unter `/docs`. Mit `mimvox-mcp` sprechen Claude und andere KI-Assistenten mit deiner Stimme und lesen Bücher vor. `mimvox-server` betreibt das alles ohne Fenster. Siehe [Lokale API und MCP](#lokale-api-und-mcp). |
-| **Privat von Grund auf** | Kein Konto, keine Cloud, keine Telemetrie. Die Einrichtung lädt die Modelle einmal herunter; danach funktioniert die App offline. Die einzige Anfrage, die sie von sich aus stellt, ist beim Start die Suche nach einer neuen Version (lässt sich abschalten). |
+| **Privat von Grund auf** | Kein Konto, keine Cloud, keine Telemetrie. Die Einrichtung lädt die Modelle einmal herunter; danach funktioniert die App offline. Die einzige Anfrage, die sie von sich aus stellt, ist beim Start die Suche nach einer neuen Version (lässt sich abschalten). Eine Ausnahme: Mit einer kommerziellen Lizenz fragt die App den Lizenzserver, wenn der kommerzielle Modus eingeschaltet wird, wenn eine Lizenz geladen oder umgezogen wird und wenn sie in diesem Modus startet. Sie sendet die Lizenzdatei (mit deinem Namen und deiner Lizenznummer), eine zufällige Computer-ID, die Version der App und ob du die Lizenz umziehen willst. |
 | **Als KI-erzeugt gekennzeichnet** | Alle Sprache, die Mimvox erzeugt, trägt eine Markierung im Ton, und ihre Dateien tragen den Tag „AI-generated with Mimvox“, sodass sich damit erzeugte Sprache von einer echten Aufnahme unterscheiden lässt. **Einstellungen** > **Datei prüfen** sucht in einer Audio- oder Videodatei danach. |
 | **Exakte ukrainische Betonung** | Ein optionaler Teil (1,9 GB) liest Ukrainisch aus Phonemen mit eingetragener Betonung: Ein Wörterbuch und die Grammatik des Satzes bestimmen jedes Wort, und genau so wird es gesprochen (HolosTTS). Ohne ihn spricht OmniVoice Ukrainisch wie bisher. |
 | **Weitere Modelle zum Stimmklonen** | Vier optionale Teile fügen weitere Modelle hinzu, zwischen denen du in **Sprechen** und **Buch** wählen kannst: VoxCPM2 (6,6 GB, 30 Sprachen, bleibt in einer anderen Sprache am nächsten an deiner Stimme), Chatterbox (4 GB, 23 Sprachen, auf Englisch sehr nah an deiner Stimme), ZONOS3-Mini (2,7 GB, 43 Sprachen, kann flüstern, rufen und traurig, fröhlich oder wütend klingen) und dots.tts (5,9 GB, 53 Sprachen). VoxCPM2 ist etwa 7-mal langsamer als OmniVoice, Chatterbox etwa 3-mal und dots.tts etwa 2-mal; ZONOS3-Mini ist schneller als OmniVoice. |
@@ -325,8 +328,8 @@ Computer übergibst du `--url http://<address>:8765` und das Token in `MIMVOX_AP
 „Lies diesen Absatz mit meiner Stimme vor und speichere ihn als MP3“.
 
 Der [Benutzerleitfaden](../../docs/usage.md#settings-the-local-api) enthält die Details: jede Einstellung,
-Konfigurationen für jedes System, den Server ohne Oberfläche und die MCP-Werkzeuge. Für alles, was darüber erzeugt
-wird, gelten dieselben Regeln zu Einwilligung und nichtkommerzieller Nutzung.
+Konfigurationen für jedes System, den Server ohne Oberfläche und die MCP-Werkzeuge. Für alles, was darüber erzeugt wird,
+gelten dieselben Regeln zu Einwilligung und Lizenz.
 
 ## Selbst bauen
 
@@ -436,6 +439,7 @@ Etwas anderes? Frag in den [Discussions](https://github.com/tarpetos/mimvox/disc
 | [Leistung](../../docs/performance.md) | Gemessene Geschwindigkeit, Trainingsdauer und Ähnlichkeitswerte |
 | [Engine-Protokoll](../../docs/protocol/README.md) | Das Protokoll App <-> Engine |
 | [DISCLAIMER.md](../../DISCLAIMER.md) | Einwilligung und Verantwortung |
+| [COMMERCIAL-LICENSE.md](../../COMMERCIAL-LICENSE.md) | Die Lizenz für bezahlte Arbeit |
 | [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md) | Lizenzen der verwendeten Software und Modelle |
 | [CHANGELOG.md](../../CHANGELOG.md) | Was sich geändert hat |
 
@@ -446,9 +450,10 @@ eingeräumt werden.
 
 Der Quellcode ist unter der [PolyForm Noncommercial License 1.0.0](../../LICENSE.md) verfügbar: Du darfst ihn für jeden
 **nichtkommerziellen** Zweck nutzen, ändern und weitergeben (private Nutzung, Studium, Forschung, Hobbyprojekte sowie
-Nutzung durch gemeinnützige Organisationen, Schulen und öffentliche Einrichtungen). **Kommerzielle Nutzung erfordert
-eine separate Lizenz** des Autors: Eröffne ein Issue, um danach zu fragen. Beiträge werden zu den Bedingungen in
-[CONTRIBUTING.md](../../CONTRIBUTING.md) angenommen.
+Nutzung durch gemeinnützige Organisationen, Schulen und öffentliche Einrichtungen). **Bezahlte Arbeit mit der App
+erfordert die [kommerzielle Lizenz](../../COMMERCIAL-LICENSE.md)**: einmalig 29 $ zzgl. MwSt., ohne Ablaufdatum, [hier
+erhältlich](https://hevlich.com/mimvox/commercial). Sie gilt nicht für die kommerzielle Nutzung des Quellcodes; frag
+dafür den Autor. Beiträge werden zu den Bedingungen in [CONTRIBUTING.md](../../CONTRIBUTING.md) angenommen.
 
 Komponenten von Drittanbietern und die Modelle, die die Einrichtung herunterlädt, behalten ihre eigenen Lizenzen:
 siehe [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md). Verantwortungsvolle Nutzung:

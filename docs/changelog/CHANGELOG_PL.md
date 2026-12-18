@@ -9,6 +9,15 @@
 * **Sprawdzanie pliku:** **Ustawienia** > **Sprawdź plik** szuka tego znaku w dźwięku pliku audio lub wideo i mówi,
   gdzie go słychać. Działa bez internetu. Pliki utworzone w wersji 0.12.3 lub starszej nie mają znaku, który da się
   odczytać.
+* **Licencja na użytek komercyjny:** nowy przełącznik **Osobisty** / **Komercyjny** u góry okna pozwala sprzedawać to,
+  co tworzysz, z licencją kupowaną raz: [licencja komercyjna](https://hevlich.com/mimvox/commercial). Tryb komercyjny
+  wyszarza OmniVoice, zaprojektowane nim głosy i dokładny akcent ukraiński oraz zapisuje numer licencji w mowie, którą
+  tworzysz w tym trybie. Tryb osobisty pozostaje bezpłatny. Tryb komercyjny wymaga modelu głosu, którego wolno używać
+  komercyjnie, na przykład ZONOS3-Mini (2,7 GB): zainstaluj go wcześniej, jeśli masz tylko OmniVoice.
+* **Licencja komercyjna z `mimvox-server`:** `mimvox-server licence` wczytuje licencję, wybiera tryb i pokazuje stan.
+  Gdy wybrany jest tryb komercyjny, serwer nie uruchamia się bez ważnej licencji.
+* **Mała karta o licencji:** bez licencji aplikacja pokazuje ją w rogu najwyżej raz dziennie, 5–10 minut po uruchomieniu
+  i nigdy podczas pracy. **Nie pokazuj więcej** usuwa ją na stałe.
 
 ## 0.12.3
 

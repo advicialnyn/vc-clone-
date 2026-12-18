@@ -5,8 +5,9 @@ and what happens behind it, with concrete examples. For the background (how the 
 see [architecture.md](architecture.md) and [performance.md](performance.md); for microphone and room advice see the
 [recording guide](recording-guide.md).
 
-> **Consent first.** Clone only your own voice, or the voice of a person who has given you explicit permission. The model
-> weights are licensed for non-commercial use only. Read [DISCLAIMER.md](../DISCLAIMER.md) before you record anything.
+> **Consent first.** Clone only your own voice, or the voice of a person who has given you explicit permission. The free
+> app is for non-commercial use only; paid work needs a [commercial licence](#commercial-mode). Read
+> [DISCLAIMER.md](../DISCLAIMER.md) before you record anything.
 
 ## Contents
 
@@ -220,12 +221,14 @@ manual install.
 - **Tabs** in the middle of the header: **Voice**, **Speak**, **Edit**, **Design**. Voice holds Record and Train: the
   **1 Record | 2 Train** switch at its top picks one. While a voice trains, the Voice tab shows the progress (for
   example *Paused 115/300*).
+- **Personal | Commercial** on the right: the mode, see [Commercial mode](#commercial-mode). In a narrow window it can
+  be one button that names the current mode.
 - **Status button** on the right, with a sliders icon: the engine's state, *Ready*, *Loading models…*, *Training ·
   speech paused*, *Models missing* or *Engine stopped*; hover it for the device and the models.
   In a narrow window only its dot and icon stay. Press it to open **Settings**: the app's settings, in folded
   sections: **Modules** (see [First launch](#first-launch-setup-in-the-app)), **Data folder** (see
-  [Moving the data folder later](#moving-the-data-folder-later)), [the local API](#settings-the-local-api) and
-  [Check a file](#check-a-file). The
+  [Moving the data folder later](#moving-the-data-folder-later)), [the local API](#settings-the-local-api),
+  **Commercial licence** (see [Commercial mode](#commercial-mode)) and [Check a file](#check-a-file). The
   same engine state is at the top of Settings, with **Retry** when the engine has stopped. Settings opens on the
   section you left open, or on **Modules** when models are missing or a module the current screen needs is turned off.
 - **Voice pill** at the far right: the active voice. Open it to switch voices, see whether each one is *Trained* or
@@ -290,8 +293,9 @@ for each other (a second generation while one runs is refused as busy).
 ![Settings with the API turned on](screenshots/usage-settings-api.png)
 
 - **Turn on API**: the first time, a short notice asks you to confirm: clone only your own voice or one whose owner
-  gave you permission, the OmniVoice weights are for non-commercial use only (CC BY-NC 4.0), and anyone who can
-  reach the address can use your voices and read and write files through the API.
+  gave you permission, the OmniVoice weights are for non-commercial use only (CC BY-NC 4.0;
+  [Commercial mode](#commercial-mode) leaves them out), and anyone who can reach the address can use your voices and read
+  and write files through the API.
 - **Address**: **This computer only (127.0.0.1)** or **Local network** (every network interface), and the **Port**
   (8765 by default; press Enter or **Apply**). When it runs, the section says *Listening on http://…*; a port another
   program holds or a failed start says so instead.
@@ -350,6 +354,26 @@ mimvox-server --require-token          # ask for the token on this computer too
 no console). `--data-dir` picks another data folder, `token new` replaces the token. Ctrl+C stops the server and its
 engine. Only one engine runs per data folder, so the server and the open app cannot share one: close the app first.
 
+With a [commercial licence](#commercial-mode), choose the mode with these commands:
+
+```
+mimvox-server licence load FILE        # use the licence on this computer; it asks first (--move: yes, without asking)
+mimvox-server licence use commercial   # start in Commercial mode from now on
+mimvox-server licence use personal     # start in Personal mode; the licence stays
+mimvox-server licence status           # the chosen mode, then the state of the licence
+mimvox-server licence remove           # take the licence off this computer
+```
+
+- `load` does not change the mode: run `use commercial` after it. A server that is running applies a change at its next
+  start. Run the commands as the user the server runs as, and with the same `--data-dir`.
+- Commercial mode needs a voice model that allows it: `zonos`, `dots`, `voxcpm` or `chatterbox`, chosen in
+  `--components` [on a server](#on-a-server). Without one, `load` and `use commercial` warn you and say how to install
+  one. The server still starts, with the same warning, but cannot speak.
+- With Commercial mode chosen, the server does not start without a valid licence. It says why and which commands help,
+  and never goes on in Personal mode instead. Without a connection it starts if the licence was confirmed on this
+  computer before. A licence that moves to another computer while the server runs counts from the next start.
+- In a container the commands look different, see [In Docker](#in-docker).
+
 ### On a server
 
 A server has no screen, so install the `.deb` and set Mimvox up from the terminal instead of in the app. This needs
@@ -400,6 +424,26 @@ OpenAI-compatible speech server, or an AI assistant.
 - **AI assistants.** The MCP server is in the container: `claude mcp add mimvox -- docker exec -i mimvox mimvox-mcp`.
   It sees the container's files, so copy a recording in first: `docker cp recording.wav mimvox:/tmp/`.
 - **Update.** `docker compose pull`, then `docker compose up -d`. Voices, results and models stay in the volume.
+- **Commercial licence.** [Commercial mode](#commercial-mode) leaves out OmniVoice, so first list another voice model in
+  `MIMVOX_COMPONENTS`, for example `omnivoice,voxcpm`, and run `docker compose up -d`. Then, in the folder of
+  `compose.yaml`, load the licence file, choose the mode and start the server again:
+
+  ```bash
+  docker compose run --rm -v "<full path of the file>:/tmp/licence.mvxlic:ro" mimvox mimvox-server licence load /tmp/licence.mvxlic
+  docker compose run --rm mimvox mimvox-server licence use commercial
+  docker compose restart
+  ```
+
+  The container's user has the id 1000 and must be able to read the file; on Linux run `chmod a+r <file>` if it belongs
+  to another user. If the server does not start because the licence is used on another computer, take it back with
+  `docker compose run --rm mimvox mimvox-server licence use commercial --move`, or go on without it with
+  `docker compose run --rm mimvox mimvox-server licence use personal`, then run `docker compose restart`.
+- **The volume holds the licence.** A new container with the same volume keeps it. A copy of the volume carries the
+  licence and the device id too: do not share one, and run `docker compose run --rm mimvox mimvox-server licence remove`
+  in a copy meant for another computer.
+- **The licence without compose.** Write
+  `docker run --rm -it -v mimvox:/data ghcr.io/tarpetos/mimvox mimvox-server licence …`, with the volume or folder that
+  the server has. For `load`, add the `-v` for the file before the image's name.
 - **A folder instead of the volume.** It has to belong to user 1000: `sudo chown 1000:1000 <folder>`.
 
 ### Use Mimvox from Claude and other AI assistants (MCP)
@@ -408,7 +452,7 @@ OpenAI-compatible speech server, or an AI assistant.
 Mimvox: make and train voices, speak text and get the audio back, read a document as an audiobook, redub and
 subtitle files, make videos, follow long jobs, and call any engine method. It only talks to the local API, so **turn
 on the API** above first (or run `mimvox serve` without the window). Consent and licence as everywhere: only your own voice or one you have permission for, and
-non-commercial use only.
+non-commercial use unless the app runs in [Commercial mode](#commercial-mode).
 
 It is installed next to the app:
 
@@ -1533,24 +1577,89 @@ folder (and `location.toml`, if setup created one for a custom location).
   Chatterbox adds its own mark (Resemble AI's Perth) as well. Files, exports and videos also carry an "AI-generated with
   Mimvox" tag; raw AAC and PCM from the local API have no place for one. Neither can be turned off; removing them is not
   allowed. [Check a file](#check-a-file) looks for the mark.
-- **Non-commercial use only.** The OmniVoice speech model weights are licensed CC BY-NC 4.0.
+- **Non-commercial use only in Personal mode.** For paid work you need a commercial licence and
+  [Commercial mode](#commercial-mode).
 
 The full terms are in [DISCLAIMER.md](../DISCLAIMER.md), and the licences of every component in
 [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
 
 ### Check a file
 
-**Settings** > **Check a file** looks for Mimvox's mark in the sound of an audio or video file. It works without the
-internet. Choose a file or drop it on the row. A long file can take some minutes; you can close Settings meanwhile.
+**Settings** > **Check a file** looks for Mimvox's mark in the sound of an audio or video file. It works in both modes,
+without a licence and without the internet. Choose a file or drop it on the row. A long file can take some minutes; you
+can close Settings meanwhile.
 
-- The answer says what the mark in the sound names, and where in the file it was heard. The times can be off by about
-  12 seconds. If the mark carries a licence number, the answer names it.
+- The answer says which licence the mark names, or that it names none, and where in the file it was heard. The times can
+  be off by about 12 seconds. A file with speech of several licences has a row for each one that was heard; speech of
+  another one can be in it unheard.
 - **How much speech it needs:** use at least 90 seconds, and 180 seconds when the copy is strongly compressed. Pauses do
   not count as speech. In our test 26 of 40 readers were recognised from 20 seconds of a YouTube copy, and 11 of 40 from
   10 seconds. For a file shorter than a minute the app says that the mark often cannot be read.
-- **Copy the answer** puts it on the clipboard.
-- **Only a tag:** anybody can write or change a tag, so it proves nothing.
+- **Is it valid?** opens the project's website in your browser, with the licence number in the address. **Copy the
+  answer** puts it on the clipboard.
+- **Only a tag:** anybody can write or change a tag, so it proves nothing, and the app does not show its number.
 - **No mark found** does not mean that Mimvox was not used. Files made with version 0.12.3 or earlier have no mark that
   can be read, and a mark can be lost in a short piece or a file that was changed a lot.
 - **A mark is evidence, not proof.** Somebody can have added it, and several marks laid over each other can give a
   licence number that is none of theirs. The [test of the mark](mark-test.md) has all results.
+
+### Commercial mode
+
+With a [commercial licence](https://hevlich.com/mimvox/commercial) you may sell what you make: audiobooks, monetised
+videos, work for clients. The terms are in [COMMERCIAL-LICENSE.md](../COMMERCIAL-LICENSE.md).
+
+**Before you buy, check your voice models.** OmniVoice does not work in Commercial mode, and neither does HolosTTS. You
+need at least one of these, from **Settings** > **Modules**:
+
+| Model | Size (about) | Languages |
+| --- | --- | --- |
+| ZONOS3-Mini | 2.7 GB | 43 |
+| dots.tts | 5.9 GB | 53 |
+| VoxCPM2 | 6.6 GB | 30; the only one of the four that makes voices in Design |
+| Chatterbox | 4 GB | 23 |
+
+Without a licence the app also shows a small card about it in the corner: at most once a day, 5 to 10 minutes after the
+start, and never while the app is working. **Don't show again** puts it away for good.
+
+Press **Commercial** without a licence, or open **Settings** > **Commercial licence**: the app lists the models that
+Commercial mode can use and says which of them you have. It shows the size of the others for your computer. It can be
+several GB more when packages that the models share have to be downloaded again. All four work in Personal mode too. How
+well each one speaks your language is in the [voice model benchmark](voice-benchmark.md).
+
+1. The licence file comes by email after you pay. Save it on your computer.
+2. Choose **Commercial** in the switch at the top of the window and press **Load licence file**. This needs the
+   internet once on each computer; after that Commercial mode also works without it.
+3. If none of the four models is installed and turned on, the app shows *Voice models you may use commercially*
+   with the list, and stays in Personal mode. Press **Modules**, install one or turn it on, and choose
+   **Commercial** again.
+4. Make your speech, book or dub. The mode at the time it is made decides.
+
+- **Changing the mode** restarts the engine, so it waits: while speech is made, a book is read, a voice trains or a
+  program works through the API, the switch says what is running.
+- **Greyed out in Commercial mode**, with the reason: OmniVoice, voices designed with it, exact Ukrainian word stress
+  (HolosTTS), and what you made in Personal mode. You can still listen to these voices and results, and delete them.
+- **What you made in Personal mode stays non-commercial.** Make it again in Commercial mode. A book has **Make a
+  commercial copy**: the same text as a new book, read again from the start. The old one stays.
+- **Voices:** one made from recordings of a person works in both modes. One made from speech that Mimvox generated in
+  Personal mode does not work in Commercial mode; a voice designed with VoxCPM2 does, but not the sound file
+  of the take itself. The app cannot recognise every such voice, for example when an older clip of it in another language
+  came from generated speech. If it does not ask, the voice is still not covered.
+- **A voice of unknown origin**, for example an older one, is refused in Commercial mode until you answer the question
+  *Did a model make this voice?* The app asks before it uses the voice. If a model made it, it stays refused. Through the
+  API the refusal has the reason `voice_origin_unknown` and the voice's id: answer with `voices.rename` and
+  `designed_by`, `none` for a recording or `unknown` if a model made it. An AI assistant asks you, then answers with
+  `manage_voice`.
+- **Another computer:** load the same file there, or press **Use on this computer** in **Settings** > **Commercial
+  licence**. The licence is active on one computer at a time, so the old one goes back to Personal mode the next time it
+  asks the licence server. You can move it as often as you like.
+- **Your licence number** is in the speech you make in Commercial mode: in the sound, as very small changes in loudness,
+  and in the file's tag. Raw AAC and PCM from the local API have no tag, and pieces under 0.1 seconds have no mark in
+  the sound. Subtitle files carry neither. The mark is evidence. It is not a lock or a registration of copyright, and
+  someone with the skill can remove it. The [test of the mark](mark-test.md) says what it survives, and
+  [Your mark](https://hevlich.com/mimvox/mark) shows how to use it when a copy of your work turns up.
+- **Files joined from speech of several licences** name all of them in the tag and stay licensed. One part made in
+  Personal mode makes the whole file non-commercial.
+- **What the app sends:** when Commercial mode is switched on, when a licence is loaded or moved, and when the app
+  starts with Commercial mode chosen, it sends the licence file (with your name and licence number), a random computer
+  id, the app's version, and whether you want to move the licence. They go to the licence server. Once Commercial mode
+  is on, a server that does not answer does not turn it off.

@@ -10,6 +10,16 @@
 * **Vérifier un fichier :** **Réglages** > **Vérifier un fichier** cherche cette marque dans le son d'un fichier audio
   ou vidéo et dit où elle a été entendue. Cela fonctionne sans internet. Les fichiers créés avec la version 0.12.3 ou
   antérieure n'ont pas de marque lisible.
+* **Une licence pour l'usage commercial :** le nouveau sélecteur **Personnel** / **Commercial** en haut de la fenêtre
+  vous permet de vendre ce que vous créez, avec une licence achetée une seule fois : [licence
+  commerciale](https://hevlich.com/mimvox/commercial). Le mode commercial grise OmniVoice, les voix inventées avec lui
+  dans « Créer » et l'accent tonique ukrainien exact, et inscrit votre numéro de licence dans la parole que vous y
+  créez. Le mode personnel reste gratuit. Il faut au mode commercial un modèle vocal qui autorise l'usage commercial,
+  par exemple ZONOS3-Mini (2,7 Go) : installez-en un avant si vous n'avez qu'OmniVoice.
+* **La licence commerciale avec `mimvox-server` :** `mimvox-server licence` charge une licence, choisit le mode et
+  affiche l'état. Si le mode commercial est choisi, le serveur ne démarre pas sans licence valide.
+* **Une petite carte sur la licence :** sans licence, l'application l'affiche dans le coin au plus une fois par jour, 5
+  à 10 minutes après le démarrage et jamais pendant qu'elle travaille. **Ne plus afficher** la masque pour de bon.
 
 ## 0.12.3
 

@@ -10,6 +10,16 @@
 * **Eine Datei prüfen:** **Einstellungen** > **Datei prüfen** sucht im Ton einer Audio- oder Videodatei nach dieser
   Markierung und sagt, wo sie zu hören war. Das geht ohne Internet. Dateien aus Version 0.12.3 oder älter haben keine
   lesbare Markierung.
+* **Eine Lizenz für die kommerzielle Nutzung:** Mit dem neuen Schalter **Privat** / **Kommerziell** oben im Fenster
+  darfst du verkaufen, was du erstellst; die Lizenz kaufst du einmal: [kommerzielle
+  Lizenz](https://hevlich.com/mimvox/commercial). Der kommerzielle Modus graut OmniVoice, damit entworfene Stimmen und
+  die exakte ukrainische Betonung aus und schreibt deine Lizenznummer in die Sprache, die du dort erzeugst. Der private
+  Modus bleibt kostenlos. Der kommerzielle Modus braucht ein Stimmmodell, das kommerziell genutzt werden darf, zum
+  Beispiel ZONOS3-Mini (2,7 GB): Installiere vorher eines, wenn du nur OmniVoice hast.
+* **Kommerzielle Lizenz mit `mimvox-server`:** `mimvox-server licence` lädt eine Lizenz, wählt den Modus und zeigt den
+  Stand. Ist der kommerzielle Modus gewählt, startet der Server nicht ohne gültige Lizenz.
+* **Eine kleine Karte zur Lizenz:** Ohne Lizenz zeigt die App sie höchstens einmal am Tag in der Ecke, 5 bis 10 Minuten
+  nach dem Start und nie während sie arbeitet. **Nicht mehr anzeigen** blendet sie dauerhaft aus.
 
 ## 0.12.3
 

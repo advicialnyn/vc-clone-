@@ -10,6 +10,16 @@
 * **Verificar um arquivo:** **Configurações** > **Verificar um arquivo** procura essa marca no som de um arquivo de
   áudio ou vídeo e diz onde ela foi ouvida. Funciona sem internet. Arquivos feitos com a versão 0.12.3 ou anterior não
   têm uma marca que possa ser lida.
+* **Uma licença para uso comercial:** o novo seletor **Pessoal** / **Comercial**, no alto da janela, permite vender o
+  que você cria, com uma licença comprada uma única vez: [licença comercial](https://hevlich.com/mimvox/commercial). O
+  modo comercial esmaece o OmniVoice, as vozes inventadas com ele em “Design” e o acento tônico ucraniano exato, e
+  coloca o número da sua licença na fala que você cria nesse modo. O modo pessoal continua gratuito. O modo comercial
+  precisa de um modelo de voz que permita o uso comercial, por exemplo o ZONOS3-Mini (2,7 GB): instale um antes se você
+  só tem o OmniVoice.
+* **A licença comercial com o `mimvox-server`:** `mimvox-server licence` carrega uma licença, escolhe o modo e mostra o
+  estado. Com o modo comercial escolhido, o servidor não inicia sem uma licença válida.
+* **Um pequeno cartão sobre a licença:** sem licença, o aplicativo o mostra no canto no máximo uma vez por dia, de 5 a
+  10 minutos após o início e nunca enquanto trabalha. **Não mostrar novamente** o oculta de vez.
 
 ## 0.12.3
 

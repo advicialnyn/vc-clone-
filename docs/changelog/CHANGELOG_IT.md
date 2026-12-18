@@ -10,6 +10,16 @@
 * **Controlla un file:** **Impostazioni** > **Controlla un file** cerca quel segno nel suono di un file audio o video e
   dice dove è stato sentito. Funziona senza internet. I file creati con la versione 0.12.3 o precedenti non hanno un
   segno leggibile.
+* **Una licenza per l'uso commerciale:** il nuovo selettore **Personale** / **Commerciale** in alto nella finestra ti
+  permette di vendere ciò che crei, con una licenza che si acquista una sola volta: [licenza
+  commerciale](https://hevlich.com/mimvox/commercial). La modalità commerciale disattiva OmniVoice, le voci inventate
+  con esso in «Design» e l'accento tonico ucraino esatto, e inserisce il tuo numero di licenza nel parlato che crei lì.
+  La modalità personale resta gratuita. Per la modalità commerciale serve un modello vocale che permetta l'uso
+  commerciale, per esempio ZONOS3-Mini (2,7 GB): installane uno prima, se hai solo OmniVoice.
+* **La licenza commerciale con `mimvox-server`:** `mimvox-server licence` carica una licenza, sceglie la modalità e
+  mostra lo stato. Se è scelta la modalità commerciale, il server non si avvia senza una licenza valida.
+* **Una piccola scheda sulla licenza:** senza licenza, l'app la mostra nell'angolo al massimo una volta al giorno, da 5
+  a 10 minuti dopo l'avvio e mai mentre lavora. **Non mostrare più** la nasconde per sempre.
 
 ## 0.12.3
 

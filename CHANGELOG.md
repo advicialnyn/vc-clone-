@@ -9,6 +9,16 @@
 * **Check a file:** **Settings** > **Check a file** looks for that mark in the sound of an audio or video file and says
   where it was heard. It works without the internet. Files made with version 0.12.3 or earlier have no mark that can be
   read.
+* **A licence for commercial use:** the new switch between **Personal** and **Commercial** at the top of the window lets
+  you sell what you make, with a licence that is bought once: [commercial
+  licence](https://hevlich.com/mimvox/commercial). Commercial mode greys out OmniVoice, voices designed with it and
+  exact Ukrainian word stress, and puts your licence number into the speech you make there. Personal mode stays free.
+  Commercial mode needs a voice model that may be used commercially, such as ZONOS3-Mini (2.7 GB): install one first if
+  you have only OmniVoice.
+* **A commercial licence with `mimvox-server`:** `mimvox-server licence` loads a licence, chooses the mode and shows the
+  state. With Commercial mode chosen, the server does not start without a valid licence.
+* **A small card about the licence:** without a licence, the app shows it in the corner at most once a day, 5 to 10
+  minutes after the start and never while it is working. **Don't show again** puts it away for good.
 
 ## 0.12.3
 

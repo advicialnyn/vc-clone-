@@ -17,7 +17,7 @@ COPY engine/src /usr/local/lib/mimvox/engine/src
 COPY engine/vendor /usr/local/lib/mimvox/engine/vendor
 COPY presets /usr/local/lib/mimvox/presets
 COPY tools/setup /usr/local/lib/mimvox/tools/setup
-COPY DISCLAIMER.md LICENSE.md THIRD_PARTY_NOTICES.md /usr/local/lib/mimvox/
+COPY COMMERCIAL-LICENSE.md DISCLAIMER.md LICENSE.md THIRD_PARTY_NOTICES.md /usr/local/lib/mimvox/
 COPY docker/entrypoint.sh /usr/local/bin/mimvox-docker
 RUN useradd --create-home --uid 1000 mimvox && install -d -o mimvox -g mimvox /data
 ENV MIMVOX_DATA=/data MIMVOX_COMPONENTS=omnivoice XDG_CACHE_HOME=/data/cache XDG_CONFIG_HOME=/data/config PYTHONDONTWRITEBYTECODE=1

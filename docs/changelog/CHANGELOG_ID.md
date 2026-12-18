@@ -10,6 +10,17 @@
 * **Periksa file:** **Pengaturan** > **Periksa file** mencari tanda itu di dalam suara file audio atau video dan memberi
   tahu di mana tanda itu terdengar. Ini bekerja tanpa internet. File yang dibuat dengan versi 0.12.3 atau sebelumnya
   tidak punya tanda yang dapat dibaca.
+* **Lisensi untuk penggunaan komersial:** sakelar baru **Pribadi** / **Komersial** di bagian atas jendela memungkinkan
+  Anda menjual hasil buatan Anda, dengan lisensi yang dibeli sekali: [lisensi
+  komersial](https://hevlich.com/mimvox/commercial). Mode Komersial meredupkan OmniVoice, suara yang dirancang
+  dengannya, dan tekanan kata bahasa Ukraina yang tepat, serta menulis nomor lisensi Anda ke ucapan yang Anda buat di
+  sana. Mode Pribadi tetap gratis. Mode Komersial memerlukan model suara yang boleh dipakai secara komersial, misalnya
+  ZONOS3-Mini (2,7 GB): pasang salah satunya lebih dulu jika Anda hanya punya OmniVoice.
+* **Lisensi komersial dengan `mimvox-server`:** `mimvox-server licence` memuat lisensi, memilih mode, dan menampilkan
+  statusnya. Jika mode Komersial dipilih, server tidak akan berjalan tanpa lisensi yang sah.
+* **Kartu kecil tentang lisensi:** tanpa lisensi, aplikasi menampilkannya di sudut paling banyak sekali sehari, 5 sampai
+  10 menit setelah dijalankan dan tidak pernah saat sedang bekerja. **Jangan tampilkan lagi** menyembunyikannya untuk
+  seterusnya.
 
 ## 0.12.3
 

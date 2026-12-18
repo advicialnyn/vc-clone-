@@ -112,9 +112,12 @@ essayés.
   harceler, diffamer ou induire en erreur qui que ce soit, pour contourner une identification vocale, ou pour produire un
   contenu illégal là où vous ou l'auditeur vivez. Si vous publiez de la parole générée, indiquez qu'elle est synthétique
   là où la loi ou la simple décence l'exige.
-- **Usage non commercial uniquement.** Les poids du modèle OmniVoice avec lequel l'application parle sont sous licence
-  [CC BY-NC 4.0](../../THIRD_PARTY_NOTICES.md#omnivoice-code-apache-20-model-weights-cc-by-nc-40) (en raison de leurs
-  données d'entraînement). Ce projet est donc destiné à un usage personnel et non commercial.
+- **Usage non commercial, sauf avec une licence.** Mimvox est gratuit pour un usage personnel et non commercial. Pour un
+  travail rémunéré, il existe une [licence commerciale](https://hevlich.com/mimvox/commercial). Elle couvre ce que vous
+  créez en mode commercial, qui exclut le modèle vocal OmniVoice ([CC BY-NC
+  4.0](../../THIRD_PARTY_NOTICES.md#omnivoice-code-apache-20-model-weights-cc-by-nc-40), en raison de ses données
+  d'entraînement), les voix inventées avec lui dans « Créer » et l'accent tonique ukrainien exact. Il vous y faut donc
+  un autre modèle vocal, par exemple ZONOS3-Mini (2,7 Go).
 - **Respectez la loi de votre pays.** Les règles sur les données biométriques, les droits sur la voix, les deepfakes et
   les médias synthétiques varient selon les pays et les États. Vous seul décidez de l'usage que vous faites de
   l'application, et c'est à vous de les respecter.
@@ -163,7 +166,7 @@ Les enregistrements CMU ARCTIC sont sous Copyright (c) 2003 Carnegie Mellon Univ
 | **Importer un modèle RVC** | Vous avez déjà un modèle RVC ou Applio (`.pth`, `.index` facultatif) de votre propre voix, ou d'une personne qui a donné son accord ? **Importer un modèle de voix…** le transforme, avec un court extrait propre, en voix entraînée, sans entraînement. |
 | **Deux curseurs** | **Expressivité** et **Ressemblance vocale**. Les valeurs par défaut validées sont déjà réglées ; vous n'avez rien d'autre à toucher. |
 | **API locale et MCP** | Activez **Réglages** > **API** et d'autres programmes utilisent Mimvox via HTTP : des points de terminaison compatibles OpenAI pour la voix et la transcription, toutes les méthodes du moteur, la progression en direct et une référence interactive sur `/docs`. `mimvox-mcp` permet à Claude et à d'autres assistants IA de parler avec votre voix et de lire des livres. `mimvox-server` fait tourner le tout sans la fenêtre. Voir [API locale et MCP](#api-locale-et-mcp). |
-| **Confidentiel par conception** | Pas de compte, pas de cloud, pas de télémétrie. L'installation télécharge les modèles une fois ; ensuite, l'application fonctionne hors ligne. La seule requête qu'elle envoie d'elle-même est la recherche d'une nouvelle version au lancement (désactivable). |
+| **Confidentiel par conception** | Pas de compte, pas de cloud, pas de télémétrie. L'installation télécharge les modèles une fois ; ensuite, l'application fonctionne hors ligne. La seule requête qu'elle envoie d'elle-même est la recherche d'une nouvelle version au lancement (désactivable). Une exception : avec une licence commerciale, l'application interroge le serveur de licences quand le mode commercial est activé, quand une licence est chargée ou transférée, et quand elle démarre dans ce mode. Elle envoie le fichier de licence (avec votre nom et votre numéro de licence), un identifiant aléatoire de l'ordinateur, la version de l'application et si vous voulez transférer la licence. |
 | **Marqué comme créé par IA** | Toute la parole que génère Mimvox porte une marque dans le son, et ses fichiers une étiquette « AI-generated with Mimvox », si bien que la parole créée avec lui se distingue d'un vrai enregistrement. **Réglages** > **Vérifier un fichier** la cherche dans un fichier audio ou vidéo. |
 | **Accent tonique ukrainien exact** | Un composant optionnel (1,9 Go) lit l'ukrainien à partir de phonèmes avec l'accent tonique indiqué : un dictionnaire et la grammaire de la phrase tranchent pour chaque mot, et c'est ce qui est prononcé (HolosTTS). Sans lui, l'ukrainien est prononcé par OmniVoice comme avant. |
 | **D'autres modèles de clonage vocal** | Quatre composants optionnels ajoutent d'autres modèles au choix dans Parler et Livre : VoxCPM2 (6,6 Go, 30 langues, reste au plus près de votre voix dans une autre langue), Chatterbox (4 Go, 23 langues, très proche de votre voix en anglais), ZONOS3-Mini (2,7 Go, 43 langues, peut chuchoter, crier et prendre un ton triste, joyeux ou en colère) et dots.tts (5,9 Go, 53 langues). VoxCPM2 est environ 7 fois plus lent qu'OmniVoice, Chatterbox environ 3 fois et dots.tts environ 2 fois ; ZONOS3-Mini est plus rapide qu'OmniVoice. |
@@ -324,8 +327,8 @@ et le jeton dans `MIMVOX_API_TOKEN`. Ensuite, demandez par exemple « Lis ce par
 MP3 ».
 
 Le [guide d'utilisation](../../docs/usage.md#settings-the-local-api) donne les détails : chaque réglage, les
-configurations pour chaque système, le serveur sans interface et les outils MCP. Les mêmes règles de consentement et
-d'usage non commercial s'appliquent à tout ce qui est produit par ce biais.
+configurations pour chaque système, le serveur sans interface et les outils MCP. Les mêmes règles de consentement et de
+licence s'appliquent à tout ce qui est produit par ce biais.
 
 ## Compilation
 
@@ -435,6 +438,7 @@ Autre chose ? Posez votre question dans [Discussions](https://github.com/tarpeto
 | [Performances](../../docs/performance.md) | Vitesse mesurée, durée d'entraînement et scores de similarité |
 | [Protocole du moteur](../../docs/protocol/README.md) | Le protocole application <-> moteur |
 | [DISCLAIMER.md](../../DISCLAIMER.md) | Consentement et responsabilité |
+| [COMMERCIAL-LICENSE.md](../../COMMERCIAL-LICENSE.md) | La licence pour un travail rémunéré |
 | [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md) | Licences des logiciels et des modèles utilisés |
 | [CHANGELOG.md](../../CHANGELOG.md) | Ce qui a changé |
 
@@ -444,9 +448,11 @@ Copyright 2026 [tarpetos](https://github.com/tarpetos). Tous droits réservés, 
 
 Le code source est disponible sous la [PolyForm Noncommercial License 1.0.0](../../LICENSE.md) : vous pouvez l'utiliser,
 le modifier et le partager à toute fin **non commerciale** (usage personnel, études, recherche, projets de loisir, et
-usage par des associations caritatives, des écoles et des institutions publiques). **Un usage commercial nécessite une
-licence distincte** de l'auteur : ouvrez une issue pour la demander. Les contributions sont acceptées selon les conditions
-de [CONTRIBUTING.md](../../CONTRIBUTING.md).
+usage par des associations caritatives, des écoles et des institutions publiques). **Un travail rémunéré avec
+l'application nécessite la [licence commerciale](../../COMMERCIAL-LICENSE.md)** : 29 $ + TVA une seule fois, sans
+expiration, [en vente ici](https://hevlich.com/mimvox/commercial). Elle ne couvre pas l'usage commercial du code
+source ; pour cela, demandez à l'auteur. Les contributions sont acceptées selon les conditions de
+[CONTRIBUTING.md](../../CONTRIBUTING.md).
 
 Les composants tiers et les modèles que télécharge l'installation conservent leurs propres licences : voir
 [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md). Usage responsable : [DISCLAIMER.md](../../DISCLAIMER.md).

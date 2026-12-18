@@ -8,6 +8,7 @@
 !tools/setup
 !tools/release/icons
 !docker/entrypoint.sh
+!COMMERCIAL-LICENSE.md
 !DISCLAIMER.md
 !LICENSE.md
 !THIRD_PARTY_NOTICES.md

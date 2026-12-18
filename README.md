@@ -109,9 +109,12 @@ PyTorch, so everything would run on the processor, and nobody has tried them.
   people (phone scams, fake voice messages, fake endorsements), to harass, defame or mislead anyone, to bypass voice
   identification, or to produce content that is illegal where you or the listener live. If you publish generated
   speech, say that it is synthetic where the law or common decency expects it.
-- **Non-commercial use only.** The OmniVoice model weights the app speaks with are licensed
-  [CC BY-NC 4.0](THIRD_PARTY_NOTICES.md#omnivoice-code-apache-20-model-weights-cc-by-nc-40) (because of their training
-  data). This project is therefore for personal, non-commercial use.
+- **Non-commercial use, unless you have a licence.** Mimvox is free for personal, non-commercial use. For paid work
+  there is a [commercial licence](https://hevlich.com/mimvox/commercial). It covers what you make in Commercial
+  mode, which leaves out the OmniVoice voice model
+  ([CC BY-NC 4.0](THIRD_PARTY_NOTICES.md#omnivoice-code-apache-20-model-weights-cc-by-nc-40), because of its training
+  data), voices designed with it, and exact Ukrainian word stress. So you need another voice model there, such as
+  ZONOS3-Mini (2.7 GB).
 - **Follow your local law.** Rules on biometric data, voice rights, deepfakes and synthetic media differ by country and
   state. You alone decide how you use the app and you are responsible for complying with them.
 - **Not legal advice.** The full text is in [DISCLAIMER.md](DISCLAIMER.md). Third-party licences are listed in
@@ -159,7 +162,7 @@ recordings joined with short pauses).
 | **Import an RVC model** | Already have an RVC or Applio model (`.pth`, optional `.index`) of your own voice, or of someone who agreed? **Import voice model…** turns it and a short clean clip into a trained voice, with no training. |
 | **Two sliders** | **Expressiveness** and **Voice match**. The validated defaults are already set; you do not need to touch anything else. |
 | **Local API and MCP** | Turn on **Settings** > **API** and other programs use Mimvox over HTTP: OpenAI-compatible speech and transcription endpoints, every engine method, live progress and an interactive reference at `/docs`. `mimvox-mcp` lets Claude and other AI assistants speak in your voice and read books. `mimvox-server` runs it all without the window. See [Local API and MCP](#local-api-and-mcp). |
-| **Private by design** | No account, no cloud, no telemetry. Setup downloads the models once; after that the app works offline. The only request of its own is a check for a new version at launch (it can be turned off). |
+| **Private by design** | No account, no cloud, no telemetry. Setup downloads the models once; after that the app works offline. The only request of its own is a check for a new version at launch (it can be turned off). One exception: with a commercial licence, the app asks the licence server when Commercial mode is switched on, when a licence is loaded or moved, and when the app starts with Commercial mode chosen. It sends the licence file (with your name and licence number), a random computer id, the app's version, and whether you want to move the licence. |
 | **Marked as AI-made** | Every voice Mimvox generates carries a mark in its sound, made of very small changes in loudness, that says it came from Mimvox, and its files an "AI-generated with Mimvox" tag, so speech made with it can be told apart from a real recording. **Settings** > **Check a file** looks for the mark in an audio or video file. |
 | **Exact Ukrainian stress** | An optional part (1.9 GB) reads Ukrainian from phonemes with the stress written in: a dictionary and the grammar of the sentence decide every word, and that is what is spoken (HolosTTS). Without it, Ukrainian is spoken by OmniVoice as before. |
 | **More voice-cloning models** | Four optional parts add other models to choose from in Speak and Book: VoxCPM2 (6.6 GB, 30 languages, stays closest to your voice in another language), Chatterbox (4 GB, 23 languages, very close to your voice in English), ZONOS3-Mini (2.7 GB, 43 languages, can whisper, shout and sound sad, happy or angry) and dots.tts (5.9 GB, 53 languages). VoxCPM2 is about 7 times slower than OmniVoice, Chatterbox about 3 times and dots.tts about 2 times; ZONOS3-Mini is faster than OmniVoice. |
@@ -310,7 +313,7 @@ this computer `mimvox-mcp` finds the token by itself; for another computer pass 
 the token in `MIMVOX_API_TOKEN`. Then ask, for example, "Read this paragraph in my voice and save it as MP3".
 
 The [usage guide](docs/usage.md#settings-the-local-api) has the details: every setting, configs for each system, the
-headless server and the MCP tools. The same consent and non-commercial rules apply to everything made through them.
+headless server and the MCP tools. The same consent and licence rules apply to everything made through them.
 
 ## Build
 
@@ -417,9 +420,10 @@ Something else? Ask in [Discussions](https://github.com/tarpetos/mimvox/discussi
 | [Architecture](docs/architecture.md) | App, engine and RVC worker, data layout, protocol summary |
 | [Recording guide](docs/recording-guide.md) | Microphone, room, distance, levels, presets, how much data you need |
 | [Performance](docs/performance.md) | Measured speed, training time and similarity scores |
-| [Test of the mark in the sound](docs/mark-test.md) | How well the mark survives copies, and what breaks it |
+| [Test of the licence mark](docs/mark-test.md) | How well the licence number in the sound survives copies, and what breaks it |
 | [Engine protocol](docs/protocol/README.md) | The app <-> engine protocol |
 | [DISCLAIMER.md](DISCLAIMER.md) | Consent and responsibility |
+| [COMMERCIAL-LICENSE.md](COMMERCIAL-LICENSE.md) | The licence for paid work |
 | [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) | Licences of the software and models used |
 | [CHANGELOG.md](CHANGELOG.md) | What changed |
 
@@ -429,8 +433,9 @@ Copyright 2026 [tarpetos](https://github.com/tarpetos). All rights reserved exce
 
 The source code is available under the [PolyForm Noncommercial License 1.0.0](LICENSE.md): you may use, change and share it
 for any **non-commercial** purpose (personal use, study, research, hobby projects, and use by charities, schools and
-public institutions). **Commercial use needs a separate license** from the author: open an issue to ask. Contributions
-are accepted under the terms in [CONTRIBUTING.md](CONTRIBUTING.md).
+public institutions). **Paid work made with the app needs the [commercial licence](COMMERCIAL-LICENSE.md)**: $29 + VAT
+once, no expiry, [sold here](https://hevlich.com/mimvox/commercial). It does not cover commercial use of the source
+code; ask the author about that. Contributions are accepted under the terms in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 Third-party components and the models setup downloads keep their own licences: see
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Responsible use: [DISCLAIMER.md](DISCLAIMER.md). Questions and bug

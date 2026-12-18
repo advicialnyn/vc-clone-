@@ -110,9 +110,12 @@ bunların GPU'ları PyTorch tarafından desteklenmiyor, dolayısıyla her şey i
   yanıltmak, sesle kimlik doğrulamayı atlatmak veya sizin ya da dinleyenin yaşadığı yerde yasa dışı olan içerik üretmek
   için kullanmayın. Üretilen konuşmayı yayımlarsanız, yasanın ya da genel ahlakın beklediği yerlerde bunun sentetik
   olduğunu belirtin.
-- **Yalnızca ticari olmayan kullanım.** Uygulamanın konuşurken kullandığı OmniVoice model ağırlıkları
-  [CC BY-NC 4.0](../../THIRD_PARTY_NOTICES.md#omnivoice-code-apache-20-model-weights-cc-by-nc-40) lisanslıdır (eğitim
-  verileri nedeniyle). Bu nedenle bu proje kişisel, ticari olmayan kullanım içindir.
+- **Lisansınız yoksa yalnızca ticari olmayan kullanım.** Mimvox kişisel, ticari olmayan kullanım için ücretsizdir.
+  Ücretli işler için bir [ticari lisans](https://hevlich.com/mimvox/commercial) vardır. Bu lisans, Ticari modda
+  yaptıklarınızı kapsar. Bu modda OmniVoice ses modeli (eğitim verileri nedeniyle [CC BY-NC
+  4.0](../../THIRD_PARTY_NOTICES.md#omnivoice-code-apache-20-model-weights-cc-by-nc-40)), onunla tasarlanan sesler ve
+  tam doğru Ukraynaca kelime vurgusu yoktur. Bu yüzden orada başka bir ses modeline ihtiyacınız olur, örneğin
+  ZONOS3-Mini (2,7 GB).
 - **Yerel yasalarınıza uyun.** Biyometrik veriler, ses hakları, deepfake'ler ve sentetik medyayla ilgili kurallar
   ülkeden ülkeye ve eyaletten eyalete değişir. Uygulamayı nasıl kullanacağınıza yalnızca siz karar verirsiniz ve bu
   kurallara uymaktan siz sorumlusunuz.
@@ -161,7 +164,7 @@ değiştirilmiştir (beş kayıt kısa duraklamalarla birleştirildi).
 | **RVC modeli içe aktarma** | Kendi sesinizin ya da izin vermiş birinin sesinin RVC veya Applio modeli (`.pth`, isteğe bağlı `.index`) elinizde mi? **Ses modeli içe aktar…** onu ve kısa, temiz bir klibi eğitim yapmadan eğitilmiş bir sese dönüştürür. |
 | **İki kaydırıcı** | **İfade gücü** ve **Ses eşleşmesi**. Doğrulanmış varsayılanlar zaten ayarlıdır; başka hiçbir şeye dokunmanız gerekmez. |
 | **Yerel API ve MCP** | **Ayarlar** > **API** bölümünden açın; diğer programlar Mimvox'u HTTP üzerinden kullanır: OpenAI uyumlu konuşma ve yazıya dökme uç noktaları, her motor metodu, canlı ilerleme ve `/docs` adresinde etkileşimli bir başvuru belgesi. `mimvox-mcp`, Claude ve diğer yapay zekâ asistanlarının sizin sesinizle konuşmasını ve kitap okumasını sağlar. `mimvox-server` hepsini pencere olmadan çalıştırır. Bkz. [Yerel API ve MCP](#yerel-api-ve-mcp). |
-| **Tasarımı gereği gizli** | Hesap yok, bulut yok, telemetri yok. Kurulum modelleri bir kez indirir; sonrasında uygulama çevrimdışı çalışır. Uygulamanın kendi yaptığı tek istek, açılışta yeni sürüm denetimidir (kapatılabilir). |
+| **Tasarımı gereği gizli** | Hesap yok, bulut yok, telemetri yok. Kurulum modelleri bir kez indirir; sonrasında uygulama çevrimdışı çalışır. Uygulamanın kendi yaptığı tek istek, açılışta yeni sürüm denetimidir (kapatılabilir). Tek istisna: ticari lisansla uygulama, Ticari mod açıldığında, bir lisans yüklendiğinde veya taşındığında ve bu modda başladığında lisans sunucusuna sorar. Lisans dosyasını (adınız ve lisans numaranızla), rastgele bir bilgisayar kimliğini, uygulamanın sürümünü ve lisansı taşımak isteyip istemediğinizi gönderir. |
 | **Yapay zekâ üretimi olarak işaretli** | Mimvox'un ürettiği her ses, sesin içinde bir işaret, dosyaları da bir "AI-generated with Mimvox" etiketi taşır; böylece onunla yapılan konuşma gerçek bir kayıttan ayırt edilebilir. **Ayarlar** > **Dosya denetle**, bu işareti bir ses ya da video dosyasında arar. |
 | **Kesin Ukraynaca vurgu** | İsteğe bağlı bir bileşen (1,9 GB), Ukraynacayı vurgusu işaretlenmiş fonemlerden okur: bir sözlük ve cümlenin dil bilgisi her kelimeye karar verir ve seslendirilen de odur (HolosTTS). Bu bileşen olmadan Ukraynaca eskisi gibi OmniVoice ile seslendirilir. |
 | **Daha fazla ses klonlama modeli** | İsteğe bağlı dört bileşen, Konuş ve Kitap ekranlarında seçilebilecek başka modeller ekler: VoxCPM2 (6,6 GB, 30 dil, başka bir dilde sesinize en yakın kalan model), Chatterbox (4 GB, 23 dil, İngilizcede sesinize çok yakın), ZONOS3-Mini (2,7 GB, 43 dil, fısıldayabilir, bağırabilir ve üzgün, mutlu ya da kızgın konuşabilir) ve dots.tts (5,9 GB, 53 dil). VoxCPM2, OmniVoice'tan yaklaşık 7 kat, Chatterbox yaklaşık 3 kat, dots.tts ise yaklaşık 2 kat daha yavaştır; ZONOS3-Mini, OmniVoice'tan daha hızlıdır. |
@@ -315,9 +318,9 @@ ise `"args": ["mcp"]` eklenmiş olarak AppImage'ın kendi yoludur. Claude Code: 
 Bu bilgisayarda `mimvox-mcp` token'ı kendisi bulur; başka bir bilgisayar için `--url http://<address>:8765` verin ve
 token'ı `MIMVOX_API_TOKEN` içinde iletin. Sonra örneğin şunu isteyin: "Bu paragrafı benim sesimle oku ve MP3 olarak kaydet".
 
-Ayrıntılar [kullanım kılavuzunda](../../docs/usage.md#settings-the-local-api): her ayar, her sistem için yapılandırmalar,
-penceresiz sunucu ve MCP araçları. Bunlar aracılığıyla üretilen her şey için aynı rıza ve ticari
-olmayan kullanım kuralları geçerlidir.
+Ayrıntılar [kullanım kılavuzunda](../../docs/usage.md#settings-the-local-api): her ayar, her sistem için
+yapılandırmalar, penceresiz sunucu ve MCP araçları. Bunlar aracılığıyla üretilen her şey için aynı rıza ve lisans
+kuralları geçerlidir.
 
 ## Derleme
 
@@ -426,6 +429,7 @@ Başka bir şey mi? [Discussions](https://github.com/tarpetos/mimvox/discussions
 | [Performans](../../docs/performance.md) | Ölçülen hız, eğitim süresi ve benzerlik puanları |
 | [Motor protokolü](../../docs/protocol/README.md) | Uygulama <-> motor protokolü |
 | [DISCLAIMER.md](../../DISCLAIMER.md) | Rıza ve sorumluluk |
+| [COMMERCIAL-LICENSE.md](../../COMMERCIAL-LICENSE.md) | Ücretli işler için lisans |
 | [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md) | Kullanılan yazılım ve modellerin lisansları |
 | [CHANGELOG.md](../../CHANGELOG.md) | Neler değişti |
 
@@ -433,11 +437,12 @@ Başka bir şey mi? [Discussions](https://github.com/tarpetos/mimvox/discussions
 
 Copyright 2026 [tarpetos](https://github.com/tarpetos). Lisansın tanıdığı haklar dışında tüm hakları saklıdır.
 
-Kaynak kod [PolyForm Noncommercial License 1.0.0](../../LICENSE.md) kapsamında sunulmaktadır: onu **ticari olmayan**
-her amaçla kullanabilir, değiştirebilir ve paylaşabilirsiniz (kişisel kullanım, öğrenim, araştırma, hobi projeleri ve
-hayır kurumları, okullar ve kamu kurumları tarafından kullanım). **Ticari kullanım için yazardan ayrı bir lisans
-gerekir**: sormak için bir issue açın. Katkılar [CONTRIBUTING.md](../../CONTRIBUTING.md) dosyasındaki koşullarla kabul
-edilir.
+Kaynak kod [PolyForm Noncommercial License 1.0.0](../../LICENSE.md) kapsamında sunulmaktadır: onu **ticari olmayan** her
+amaçla kullanabilir, değiştirebilir ve paylaşabilirsiniz (kişisel kullanım, öğrenim, araştırma, hobi projeleri ve hayır
+kurumları, okullar ve kamu kurumları tarafından kullanım). **Uygulamayla ücretli iş yapmak için [ticari
+lisans](../../COMMERCIAL-LICENSE.md) gerekir**: bir kez 29 $ + KDV, süre sınırı yok, [buradan satın
+alınır](https://hevlich.com/mimvox/commercial). Kaynak kodun ticari kullanımını kapsamaz; bunun için yazara sorun.
+Katkılar [CONTRIBUTING.md](../../CONTRIBUTING.md) dosyasındaki koşullarla kabul edilir.
 
 Üçüncü taraf bileşenler ve kurulumun indirdiği modeller kendi lisanslarını korur: bkz.
 [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md). Sorumlu kullanım: [DISCLAIMER.md](../../DISCLAIMER.md). Sorular
