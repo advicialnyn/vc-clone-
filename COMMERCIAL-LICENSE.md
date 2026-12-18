@@ -199,7 +199,7 @@ This summary helps you find your way. The sections below are what counts.
 4. **14 days to change your mind.** You can withdraw from the purchase within 14 days of the day you paid, without
    giving a reason,
    and get everything you paid back, with the tax. Any clear message is enough: use "Withdraw from contract" at
-   `[[WITHDRAWAL_LINK]]`, the form at the end of this text, or write to <mimvox@hevlich.com>. If you use the page, we
+   <https://hevlich.com/mimvox/licence/withdraw>, the form at the end of this text, or write to <mimvox@hevlich.com>. If you use the page, we
    confirm by email without delay that we got your notice. It is in time if you send it before the 14 days are over. The
    money goes back the way you paid, within 14 days of your message. In some cases Stripe can also pay you back by
    itself, up to 60 days after the payment.
