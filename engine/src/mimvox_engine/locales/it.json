@@ -148,6 +148,7 @@
   "media_ref.too_many_files": "Aggiungi al massimo {count} file alla volta.",
   "path.data_folder": "Mimvox non può usare la sua cartella dei dati. Scegli un'altra cartella per i dati o esegui di nuovo l'installazione.",
   "path.denied": "Il sistema non permette a Mimvox di usare questo file o questa cartella. Chiudi i programmi che potrebbero usarli, controlla i permessi o scegline un altro.",
+  "path.denied_sandbox": "La versione di Mimvox dell'App Store può leggere solo i file che scegli al suo interno. Dall'API, carica il file con POST /files e usa il percorso che restituisce.",
   "path.disk_full": "Non c'è abbastanza spazio libero su disco. Libera spazio o scegli una cartella su un altro disco.",
   "path.listed": "Il percorso di questa cartella contiene \"{char}\", che il sistema usa per separare le cartelle in un elenco. Scegli una cartella il cui percorso non lo contenga.",
   "path.no_folder": "La cartella in cui salvare non esiste. Scegli una cartella esistente.",

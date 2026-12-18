@@ -48,6 +48,12 @@ fasttext = "0.8"
 # The seek strip, the player's knob in a small window of its own (see src/ui/seekstrip.rs).
 windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_System_Threading", "Win32_UI_WindowsAndMessaging", "Win32_Graphics_Gdi", "Win32_System_LibraryLoader"] }
 
+[target.'cfg(target_os = "macos")'.dependencies]
+# Opens and shows files through NSWorkspace: the App Store build's sandbox does not let it start `open`.
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSWorkspace"] }
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSURL", "NSString", "NSArray"] }
+
 [target.'cfg(target_os = "linux")'.dependencies]
 # Marks the AppImage runtime's descriptors close-on-exec (see keep_appimage_fds_to_self in src/main.rs).
 libc = "0.2"

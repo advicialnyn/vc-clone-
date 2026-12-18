@@ -130,10 +130,11 @@ pub fn pick_files(s: &mut AppState) {
             .pick_files();
         super::events::post(move |s| {
             m(s).picking = false;
-            let paths = shell::openable(s, choice.unwrap_or_default());
-            if !paths.is_empty() {
-                start(s, paths);
-            }
+            super::handoff::bring_in(s, choice.unwrap_or_default(), |s, paths| {
+                if !paths.is_empty() {
+                    start(s, paths);
+                }
+            });
         });
     });
 }

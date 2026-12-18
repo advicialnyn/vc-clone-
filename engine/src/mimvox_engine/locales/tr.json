@@ -148,6 +148,7 @@
   "media_ref.too_many_files": "Tek seferde en fazla {count} dosya ekleyin.",
   "path.data_folder": "Mimvox veri klasörünü kullanamıyor. Veriler için başka bir klasör seçin veya kurulumu yeniden çalıştırın.",
   "path.denied": "Sistem, Mimvox'un bu dosyayı veya klasörü kullanmasına izin vermiyor. Onu kullanıyor olabilecek programları kapatın, izinlerini denetleyin veya başka birini seçin.",
+  "path.denied_sandbox": "Mimvox'un App Store sürümü yalnızca içinde seçtiğiniz dosyaları okuyabilir. API'den dosyayı POST /files ile yükleyin ve döndürdüğü yolu kullanın.",
   "path.disk_full": "Yeterli boş disk alanı yok. Biraz yer açın veya başka bir diskteki bir klasörü seçin.",
   "path.listed": "Bu klasörün yolu, sistemin bir listedeki klasörleri ayırmak için kullandığı \"{char}\" karakterini içeriyor. Yolunda bu karakter olmayan bir klasör seçin.",
   "path.no_folder": "Kaydedilecek klasör yok. Var olan bir klasör seçin.",

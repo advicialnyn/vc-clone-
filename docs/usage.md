@@ -331,6 +331,10 @@ installed model for the language) or one of the installed models that `/v1/model
 speech of a file (`-F file=@talk.mp3 -F language=de`, as OpenAI's, with `response_format` `json`, `text`, `srt`,
 `vtt` or `verbose_json`). The interactive reference at `/docs` lists every engine method with an example.
 
+In the Mac App Store version the engine can read only files that were chosen in the app or uploaded to it. A request
+that names another path on the Mac is refused with that reason; upload the file with `POST /files` and pass the path
+it returns.
+
 ### Without the window: `mimvox-server`
 
 `mimvox-server` serves the same API with no window, for a computer without a desktop or a script that starts and
@@ -725,6 +729,9 @@ right of the screen (and in the voice menu) reads the voices folder again: a voi
 - **Delete:** press **Delete**, then confirm *"Delete this voice and its recordings?"*. This removes the voice's whole
   folder (recordings, reference clips and trained model) and cannot be undone. Back it up first if you might want it
   again (see [Your data folder](#10-your-data-folder)).
+- **Save to a file…:** saves the voice, with its reference clips and trained model, as one `.mimvoice` file. Open it
+  with **Import voice model…** > **Open a voice file…** in Mimvox on another computer, or in the other version of
+  Mimvox on the same Mac (the Mac App Store version keeps its voices apart from the one from the website).
 
 Each card shows *Trained* or *Untrained*, the minutes recorded, and the number of epochs after training. A paused or
 interrupted training shows as *Paused 115/300* or *Interrupted 115/300*.

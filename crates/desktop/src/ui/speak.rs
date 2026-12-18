@@ -20,7 +20,9 @@ use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
-use crate::engine::path::{self, FullPath, Refused};
+#[cfg(not(target_os = "macos"))]
+use crate::engine::path;
+use crate::engine::path::{FullPath, Refused};
 
 #[derive(Clone, Debug)]
 #[allow(dead_code)]
@@ -706,6 +708,7 @@ pub fn on_key(s: &mut AppState, ev: &KeyEvent, _tx: &mut Tx) -> bool {
     false
 }
 
+#[cfg(not(target_os = "macos"))]
 fn spawn(mut cmd: std::process::Command) -> Result<(), String> {
     cmd.spawn().map(|_| ()).map_err(|e| super::errors::logged(&t("speak.open_failed"), e))
 }
@@ -714,13 +717,36 @@ fn not_handed(refused: Refused) -> String {
     super::errors::logged(&t("speak.open_failed"), refused)
 }
 
+/// The App Store build's sandbox does not let it start `open`; NSWorkspace works in both builds.
+#[cfg(target_os = "macos")]
+fn workspace(path: &FullPath, reveal: bool) -> Result<(), String> {
+    use objc2_app_kit::NSWorkspace;
+    use objc2_foundation::{NSArray, NSString, NSURL};
+    let plain = path.plain().map_err(not_handed)?;
+    let url = NSURL::fileURLWithPath(&NSString::from_str(&plain.to_string_lossy()));
+    let workspace = NSWorkspace::sharedWorkspace();
+    if reveal {
+        workspace.activateFileViewerSelectingURLs(&NSArray::from_retained_slice(&[url]));
+        return Ok(());
+    }
+    if workspace.openURL(&url) {
+        Ok(())
+    } else {
+        Err(super::errors::logged(&t("speak.open_failed"), format!("NSWorkspace did not open {}", plain.display())))
+    }
+}
+
+#[cfg(target_os = "macos")]
+pub fn open_file(path: &Path) -> Result<(), String> {
+    workspace(&FullPath::full(path).map_err(not_handed)?, false)
+}
+
+#[cfg(not(target_os = "macos"))]
 pub fn open_file(path: &Path) -> Result<(), String> {
     let path = FullPath::full(path).map_err(not_handed)?;
     #[cfg(target_os = "windows")]
     let mut c = path::program("explorer");
-    #[cfg(target_os = "macos")]
-    let mut c = path::program("open");
-    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+    #[cfg(not(target_os = "windows"))]
     let mut c = path::program("xdg-open");
     #[cfg(target_os = "windows")]
     {
@@ -745,9 +771,7 @@ pub fn reveal_file(path: &Path) -> Result<(), String> {
     }
     #[cfg(target_os = "macos")]
     {
-        let mut c = path::program("open");
-        path::PathArgs::path_arg(c.args(["-R"]), &path).map_err(not_handed)?;
-        spawn(c)
+        workspace(&path, true)
     }
     #[cfg(not(any(target_os = "windows", target_os = "macos")))]
     {

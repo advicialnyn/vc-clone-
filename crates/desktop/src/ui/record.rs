@@ -1205,8 +1205,7 @@ pub fn import_file(s: &mut AppState) {
         let choice = dialog.pick_files().unwrap_or_default();
         events::post(move |s| {
             s.record.importing = false;
-            let choice = shell::openable(s, choice);
-            import_paths(s, choice);
+            super::handoff::bring_in(s, choice, import_paths);
         });
     });
 }
@@ -1241,8 +1240,7 @@ pub fn choose_files(s: &mut AppState) {
         let choice = dialog.pick_files().unwrap_or_default();
         events::post(move |s| {
             s.record.files.picking = false;
-            let choice = shell::openable(s, choice);
-            offer_files(s, choice);
+            super::handoff::bring_in(s, choice, offer_files);
         });
     });
 }

@@ -148,6 +148,7 @@
   "media_ref.too_many_files": "Ajoutez au plus {count} fichiers à la fois.",
   "path.data_folder": "Mimvox ne peut pas utiliser son dossier de données. Choisissez un autre dossier pour les données, ou relancez l'installation.",
   "path.denied": "Le système ne permet pas à Mimvox d'utiliser ce fichier ou ce dossier. Fermez les programmes qui pourraient l'utiliser, vérifiez ses autorisations ou choisissez-en un autre.",
+  "path.denied_sandbox": "La version App Store de Mimvox ne peut lire que les fichiers que vous y choisissez. Depuis l'API, envoyez le fichier avec POST /files et utilisez le chemin renvoyé.",
   "path.disk_full": "L'espace disque libre est insuffisant. Libérez de l'espace ou choisissez un dossier sur un autre disque.",
   "path.listed": "Le chemin de ce dossier contient \"{char}\", que le système utilise pour séparer les dossiers dans une liste. Choisissez un dossier dont le chemin ne le contient pas.",
   "path.no_folder": "Le dossier où enregistrer n'existe pas. Choisissez un dossier existant.",

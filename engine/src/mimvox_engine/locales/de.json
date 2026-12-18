@@ -148,6 +148,7 @@
   "media_ref.too_many_files": "Fügen Sie höchstens {count} Dateien auf einmal hinzu.",
   "path.data_folder": "Mimvox kann seinen Datenordner nicht verwenden. Wählen Sie einen anderen Ordner für die Daten oder führen Sie die Installation erneut aus.",
   "path.denied": "Das System erlaubt Mimvox nicht, diese Datei oder diesen Ordner zu verwenden. Schließen Sie Programme, die darauf zugreifen könnten, prüfen Sie die Berechtigungen oder wählen Sie etwas anderes.",
+  "path.denied_sandbox": "Die App-Store-Version von Mimvox kann nur Dateien lesen, die du in ihr auswählst. Lade die Datei über die API mit POST /files hoch und verwende den zurückgegebenen Pfad.",
   "path.disk_full": "Es ist nicht genug freier Speicherplatz vorhanden. Geben Sie Speicherplatz frei oder wählen Sie einen Ordner auf einem anderen Datenträger.",
   "path.listed": "Der Pfad dieses Ordners enthält \"{char}\", das das System zum Trennen von Ordnern in einer Liste verwendet. Wählen Sie einen Ordner, dessen Pfad dieses Zeichen nicht enthält.",
   "path.no_folder": "Der Ordner zum Speichern ist nicht vorhanden. Wählen Sie einen vorhandenen Ordner.",

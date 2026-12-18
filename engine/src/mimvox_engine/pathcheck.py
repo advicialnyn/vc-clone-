@@ -15,6 +15,8 @@ from pathlib import Path, PureWindowsPath
 from typing import Any
 
 WINDOWS = os.name == "nt"
+# macOS names the container of every process in the App Store sandbox.
+SANDBOXED = bool(os.environ.get("APP_SANDBOX_CONTAINER_ID"))
 
 MISSING = "path.missing"
 NOT_A_FILE = "path.not_a_file"
@@ -48,7 +50,7 @@ def said(key: str, t: Callable[..., str]) -> str:
         NOT_A_FOLDER: t("path.not_a_folder"),
         RENAMED: t("path.renamed"),
         TOO_LONG: t("path.too_long"),
-        DENIED: t("path.denied"),
+        DENIED: t("path.denied_sandbox") if SANDBOXED else t("path.denied"),
         LISTED: t("path.listed", char=os.pathsep),
     }[key]
 

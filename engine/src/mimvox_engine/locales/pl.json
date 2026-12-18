@@ -150,6 +150,7 @@
   "media_ref.too_many_files": "Dodaj naraz najwyżej {count} plików.",
   "path.data_folder": "Mimvox nie może użyć swojego folderu danych. Wybierz inny folder na dane albo uruchom instalację ponownie.",
   "path.denied": "System nie pozwala Mimvox użyć tego pliku ani folderu. Zamknij programy, które mogą go używać, sprawdź uprawnienia albo wybierz inny.",
+  "path.denied_sandbox": "Wersja Mimvox z App Store może czytać tylko pliki wybrane w niej. Przez API prześlij plik za pomocą POST /files i użyj ścieżki, którą zwróci.",
   "path.disk_full": "Brakuje wolnego miejsca na dysku. Zwolnij trochę miejsca albo wybierz folder na innym dysku.",
   "path.listed": "Ścieżka tego folderu zawiera znak \"{char}\", którym system oddziela foldery na liście. Wybierz folder, którego ścieżka go nie zawiera.",
   "path.no_folder": "Folderu, w którym ma zostać zapisany plik, nie ma. Wybierz istniejący folder.",

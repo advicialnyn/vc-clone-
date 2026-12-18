@@ -232,3 +232,12 @@ def test_a_name_a_request_gives_is_refused_unless_it_is_one_plain_name(tmp_path,
         with pytest.raises(EngineError):
             ask()
     assert list(tmp_path.iterdir()) == []
+
+
+def test_in_the_app_store_sandbox_a_denied_file_points_to_an_upload(monkeypatch):
+    error = config.refused(pathcheck.Refused(pathcheck.DENIED, Path("/Users/someone/take.wav")))
+    assert "POST /files" not in error.message
+    monkeypatch.setattr(pathcheck, "SANDBOXED", True)
+    error = config.refused(pathcheck.Refused(pathcheck.DENIED, Path("/Users/someone/take.wav")))
+    assert (error.code, error.payload()["reason"]) == ("bad_request", pathcheck.DENIED)
+    assert "POST /files" in error.message

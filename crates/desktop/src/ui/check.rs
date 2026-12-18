@@ -220,7 +220,7 @@ fn choose(s: &mut AppState) {
         events::post(move |s| {
             s.check.picking = false;
             if let Some(file) = choice {
-                start(s, file);
+                take(s, file);
             }
         });
     });
@@ -252,13 +252,25 @@ fn opened(file: PathBuf) -> Opened {
 
 fn given(s: &mut AppState, file: PathBuf) {
     if s.shell.scripted() {
-        start(s, opened(file));
+        take(s, opened(file));
         return;
     }
     std::thread::spawn(move || {
         let file = opened(file);
-        events::post(move |s| start(s, file));
+        events::post(move |s| take(s, file));
     });
+}
+
+/// The App Store build reads a copy in its own folder; the name shown stays the picked file's.
+fn take(s: &mut AppState, Opened { name, file }: Opened) {
+    match file {
+        Ok(file) if crate::flavour::APP_STORE => super::handoff::bring_in(s, vec![file.to_path_buf()], |s, files| {
+            if let Some(file) = files.into_iter().next() {
+                start(s, Opened { name, file: Ok(file) });
+            }
+        }),
+        file => start(s, Opened { name, file }),
+    }
 }
 
 fn start(s: &mut AppState, Opened { name, file }: Opened) {
@@ -612,6 +624,7 @@ pub(super) const ASKED: &[shell::Asked] = &[shell::Asked {
 mod tests {
     use super::*;
     use crate::engine::protocol::{EngineError, Event};
+    #[cfg(not(feature = "appstore"))]
     use crate::i18n::{self, Lang};
     use crate::ui::shell::EngineStatus;
     use crate::ui::{settings, speak};
@@ -975,6 +988,7 @@ mod tests {
         }
     }
 
+    #[cfg(not(feature = "appstore"))]
     fn is(key: Option<&str>, start: &str) -> bool {
         key.is_some_and(|key| key.starts_with(start))
     }

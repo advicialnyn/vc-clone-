@@ -23,6 +23,11 @@ pub mod icons {
             };
         };
     }
+    stroke_icon!(
+        SAVE,
+        "save",
+        r#"<path d="M8 2.8V10M5 7L8 10L11 7M3.2 10.8V12.4C3.2 12.9 3.6 13.2 4 13.2H12C12.4 13.2 12.8 12.9 12.8 12.4V10.8"/>"#
+    );
     stroke_icon!(PLAY, "play", r#"<path d="M5.2 3.4L12.4 8L5.2 12.6Z"/>"#);
     stroke_icon!(PAUSE, "pause", r#"<path d="M5.6 3.8V12.2M10.4 3.8V12.2"/>"#);
     stroke_icon!(STOP, "stop", r#"<rect x="4" y="4" width="8" height="8" rx="1.6"/>"#);

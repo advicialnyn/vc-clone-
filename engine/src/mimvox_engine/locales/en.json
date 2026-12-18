@@ -148,6 +148,7 @@
   "media_ref.too_many_files": "Add at most {count} files at once.",
   "path.data_folder": "Mimvox cannot use its data folder. Choose another folder for its data, or run setup again.",
   "path.denied": "The system does not let Mimvox use this file or folder. Close programs that may be using it, check its permissions, or choose another one.",
+  "path.denied_sandbox": "The App Store version of Mimvox can only read files you choose in it. From the API, upload the file with POST /files and use the path it returns.",
   "path.disk_full": "There is not enough free disk space. Free some space, or choose a folder on another disk.",
   "path.listed": "This folder's path contains \"{char}\", which the system uses to separate folders in a list. Choose a folder whose path does not contain it.",
   "path.no_folder": "The folder to save into is not there. Choose a folder that exists.",

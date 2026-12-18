@@ -1253,8 +1253,12 @@ pub fn choose_file(s: &mut AppState) {
         let choice = dialog.pick_file();
         crate::ui::events::post(move |s| {
             s.redub.picking = false;
-            if let Some(path) = choice.and_then(|path| shell::openable(s, vec![path]).pop()) {
-                set_file(s, path);
+            if let Some(path) = choice {
+                super::handoff::bring_in(s, vec![path], |s, files| {
+                    if let Some(path) = files.into_iter().next() {
+                        set_file(s, path);
+                    }
+                });
             }
         });
     });

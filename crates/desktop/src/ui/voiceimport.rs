@@ -146,11 +146,44 @@ fn choose(s: &mut AppState, field: Field) {
         let choice = dialog.pick_file();
         super::events::post(move |s| {
             s.voiceimport.picking = false;
-            if let Some(path) = choice {
-                set_path(s, field, path);
-            }
+            super::handoff::bring_in(s, choice.into_iter().collect(), move |s, files| {
+                if let Some(path) = files.into_iter().next() {
+                    set_path(s, field, path.to_path_buf());
+                }
+            });
         });
     });
+}
+
+fn open_voice_file(s: &mut AppState) {
+    if s.voiceimport.picking || s.voiceimport.pending.is_some() || s.shell.scripted() {
+        return;
+    }
+    s.voiceimport.picking = true;
+    std::thread::spawn(move || {
+        let choice = rfd::FileDialog::new()
+            .set_title(t("dialog.voice_file_open_title"))
+            .add_filter(t("dialog.filter_voice_file"), &[super::voices::FILE_EXT])
+            .pick_file();
+        super::events::post(move |s| {
+            s.voiceimport.picking = false;
+            super::handoff::bring_in(s, choice.into_iter().collect(), |s, files| {
+                if let Some(file) = files.into_iter().next() {
+                    import_file(s, &file);
+                }
+            });
+        });
+    });
+}
+
+fn import_file(s: &mut AppState, file: &crate::engine::path::FullPath) {
+    match shell::request(s, "voices.import", serde_json::json!({ "bundle": file })) {
+        Some(id) => {
+            s.voiceimport.pending = Some(id);
+            s.voiceimport.error = None;
+        }
+        None => s.voiceimport.error = Some(shell::engine_down(s, t("voices.engine_not_running"))),
+    }
 }
 
 fn submit(s: &mut AppState) {
@@ -255,6 +288,20 @@ pub fn overlay(s: &AppState, p: &Palette) -> Option<El> {
         .gap(4.0)
         .child(text(t("voiceimport.title")).font(ty::TITLE).color(p.text))
         .child(text(t("voiceimport.subtitle")).font(ty::CAPTION).color(p.text_dim).wrap());
+    let from_file = row()
+        .w_full()
+        .gap(12.0)
+        .center_y()
+        .child(text(t("voiceimport.file_hint")).font(ty::CAPTION).color(p.text_dim).wrap().grow(1.0).min_w(0.0))
+        .child(
+            Button::new(t("voiceimport.open_file"))
+                .small()
+                .secondary()
+                .key("import-open-file")
+                .disabled(f.picking || busy)
+                .on_press(open_voice_file)
+                .build(*p),
+        );
     let name =
         kit::field(p, &f.name, &t("voices.voice_name"), |s: &mut AppState| &mut s.voiceimport.name).key("import-name");
     let code = if f.language.is_empty() { "en".to_owned() } else { f.language.clone() };
@@ -330,6 +377,7 @@ pub fn overlay(s: &AppState, p: &Palette) -> Option<El> {
         .shadow(18.0, 50.0, p.shadow)
         .on_press(|_: &mut AppState| {})
         .child(head)
+        .child(from_file)
         .child(body)
         .child(actions);
     Some(

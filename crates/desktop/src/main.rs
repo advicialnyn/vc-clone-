@@ -194,6 +194,9 @@ fn main() {
         return refuse(&bad);
     }
     i18n::use_saved();
+    if let Ok(Some(data)) = engine::default_data_dir() {
+        ui::handoff::clean_up(&data);
+    }
     // Before `run`, so every window opened afterwards shows it.
     let _ = rune::set_app_icon(ICON_PNG);
     #[cfg(target_os = "linux")]

@@ -146,6 +146,7 @@
   "media_ref.too_many_files": "一次最多添加 {count} 个文件。",
   "path.data_folder": "Mimvox 无法使用其数据文件夹。请为数据选择另一个文件夹，或重新运行安装。",
   "path.denied": "系统不允许 Mimvox 使用此文件或文件夹。请关闭可能正在使用它的程序、检查其权限，或选择其他文件或文件夹。",
+  "path.denied_sandbox": "App Store 版 Mimvox 只能读取你在其中选择的文件。通过 API 时，请用 POST /files 上传文件，并使用返回的路径。",
   "path.disk_full": "磁盘可用空间不足。请释放一些空间，或选择另一个磁盘上的文件夹。",
   "path.listed": "此文件夹的路径包含“{char}”，系统用它来分隔列表中的文件夹。请选择路径中不含该字符的文件夹。",
   "path.no_folder": "要保存到的文件夹不存在。请选择一个已存在的文件夹。",

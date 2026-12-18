@@ -10,6 +10,7 @@ pub mod ffmpeg;
 #[cfg(test)]
 mod fit_tests;
 pub mod formats;
+pub mod handoff;
 pub mod history;
 #[cfg(test)]
 mod installing_tests;

@@ -315,9 +315,11 @@ pub fn choose_file(s: &mut AppState, book: bool) {
             .pick_file();
         crate::ui::events::post(move |s| {
             s.book.picking = false;
-            if let Some(path) = choice.and_then(|path| shell::openable(s, vec![path]).pop()) {
-                import(s, path, purpose);
-            }
+            super::handoff::bring_in(s, choice.into_iter().collect(), move |s, files| {
+                if let Some(path) = files.into_iter().next() {
+                    import(s, path, purpose);
+                }
+            });
         });
     });
 }

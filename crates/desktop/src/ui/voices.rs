@@ -15,13 +15,17 @@ use crate::ui::theme::{self, Palette, radius, ty};
 
 use self::kit::BtnKind;
 
-#[derive(Clone, Debug)]
+#[derive(Debug)]
 enum Tag {
     Create,
     Rename,
     Origin,
     Delete(String),
+    Export(Box<crate::ui::handoff::Export>),
 }
+
+/// The file a voice is saved to, as the engine names it.
+pub const FILE_EXT: &str = "mimvoice";
 
 pub struct Renaming {
     pub id: String,
@@ -149,6 +153,11 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
                     shell::refresh_voices(s);
                 }
                 (Tag::Rename | Tag::Origin, Ok(_)) => shell::refresh_voices(s),
+                (Tag::Export(export), Ok(_)) => super::formats::saved(s, *export),
+                (Tag::Export(export), Err(e)) => {
+                    export.discard();
+                    shell::toast(s, Tone::Danger, super::errors::say_or(e, &t("voices.save_file_failed")));
+                }
                 (Tag::Delete(id), Ok(_)) => {
                     let next = neighbour(&s.shell.voices, &id);
                     s.shell.voices.retain(|v| v.id != id);
@@ -164,6 +173,7 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
                         Tag::Create => t("voices.create_failed"),
                         Tag::Rename | Tag::Origin => t("voices.rename_failed"),
                         Tag::Delete(_) => t("voices.delete_failed"),
+                        Tag::Export(_) => unreachable!("answered above"),
                     };
                     let said = super::errors::say_or(e, &fallback);
                     if matches!(tag, Tag::Origin) {
@@ -204,6 +214,50 @@ fn commit_rename(s: &mut AppState) {
             }
             send(s, Tag::Rename, "voices.rename", json!({ "id": r.id, "name": name }));
         }
+    }
+}
+
+fn save_to_file(s: &mut AppState, id: &str) {
+    if s.shell.scripted() {
+        return;
+    }
+    let name = format!("{}.{FILE_EXT}", voice_name(s, id).unwrap_or(id));
+    let id = id.to_owned();
+    std::thread::spawn(move || {
+        let choice = rfd::FileDialog::new()
+            .set_title(t("dialog.voice_file_save_title"))
+            .set_file_name(name)
+            .add_filter(t("dialog.filter_voice_file"), &[FILE_EXT])
+            .save_file();
+        crate::ui::events::post(move |s| {
+            if let Some(dest) = choice {
+                save_chosen(s, &id, dest);
+            }
+        });
+    });
+}
+
+fn save_chosen(s: &mut AppState, id: &str, mut dest: std::path::PathBuf) {
+    if dest.extension().is_none_or(|e| !e.eq_ignore_ascii_case(FILE_EXT)) {
+        dest.as_mut_os_string().push(format!(".{FILE_EXT}"));
+    }
+    let export = crate::engine::path::FullPath::save_file(dest)
+        .map_err(|refused| super::errors::logged(&super::errors::cannot_save(&refused), refused))
+        .and_then(|dest| {
+            crate::ui::handoff::export_to(&s.shell.data_dir, dest)
+                .map_err(|e| super::errors::logged(&t("formats.not_saved"), e))
+        });
+    match export {
+        Ok(export) => {
+            let params = json!({ "id": id, "dest": export.engine_path });
+            if shell::request(s, "voices.export", params)
+                .map(|req| s.voices.pending.insert(req, Tag::Export(Box::new(export))))
+                .is_none()
+            {
+                shell::toast(s, Tone::Danger, shell::engine_down(s, t("voices.engine_not_running")));
+            }
+        }
+        Err(said) => shell::toast(s, Tone::Danger, said),
     }
 }
 
@@ -404,7 +458,7 @@ fn voice_card(s: &AppState, p: &Palette, info: &VoiceInfo) -> El {
                 s.voices.confirm_delete = None
             }));
     } else {
-        let (sel, ren, del) = (id.clone(), id.clone(), id.clone());
+        let (sel, ren, del, out) = (id.clone(), id.clone(), id.clone(), id.clone());
         if !active {
             let mut pick = Button::new(t("voices.use"))
                 .small()
@@ -417,14 +471,25 @@ fn voice_card(s: &AppState, p: &Palette, info: &VoiceInfo) -> El {
             }
             actions = actions.child(pick.build(*p));
         }
-        actions = actions
-            .child(kit::button(p, &t("voices.rename"), BtnKind::Ghost, true, move |s: &mut AppState| {
-                start_rename(s, &ren)
-            }))
-            .child(kit::button(p, &t("voices.delete"), BtnKind::Ghost, true, move |s: &mut AppState| {
-                s.voices.renaming = None;
-                s.voices.confirm_delete = Some(del.clone())
-            }));
+        actions = actions.child(kit::button(p, &t("voices.rename"), BtnKind::Ghost, true, move |s: &mut AppState| {
+            start_rename(s, &ren)
+        }));
+        // A book's cast has no room for it beside the role switch (the fit test, Russian at 1040 px).
+        if info.book.is_none() {
+            let save = move |s: &mut AppState| save_to_file(s, &out);
+            let key = format!("voice-save-{id}");
+            actions = actions.child(components::icon_button(
+                *p,
+                &key,
+                &components::icons::SAVE,
+                &t("voices.save_file"),
+                save,
+            ));
+        }
+        actions = actions.child(kit::button(p, &t("voices.delete"), BtnKind::Ghost, true, move |s: &mut AppState| {
+            s.voices.renaming = None;
+            s.voices.confirm_delete = Some(del.clone())
+        }));
     }
 
     let mut card = kit::card(p).key(format!("voice-{}", info.id)).gap(14.0);
@@ -749,6 +814,43 @@ pub(super) const ASKED: &[shell::Asked] = &[shell::Asked {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::engine::path::FullPath;
+    use crate::ui::shell::EngineStatus;
+
+    fn folder(name: &str) -> FullPath {
+        let dir = FullPath::full(std::env::temp_dir()).unwrap().child(format!("mimvox-voices-{name}")).unwrap();
+        let _ = dir.remove_dir_all();
+        dir.create_dir_all().unwrap();
+        dir
+    }
+
+    #[test]
+    fn a_voice_is_saved_to_the_file_the_user_named() {
+        let (data, out) = (folder("save-data"), folder("save-out"));
+        let mut s = AppState::default();
+        s.shell.set_engine(EngineStatus::Ready { device: None, tts: None, rvc: None });
+        s.shell.asked = Some(Vec::new());
+        s.shell.data_dir = data.clone();
+        s.shell.voices.push(VoiceInfo { id: "anna".into(), name: "Anna".into(), ..Default::default() });
+        save_chosen(&mut s, "anna", out.child("Anna").unwrap().to_path_buf());
+        let (method, params) = s.shell.asked.as_ref().unwrap().last().cloned().unwrap();
+        assert_eq!((method.as_str(), params["id"].as_str()), ("voices.export", Some("anna")));
+        let written = FullPath::full(params["dest"].as_str().unwrap()).unwrap();
+        let wanted = out.child("Anna.mimvoice").unwrap();
+        if crate::flavour::APP_STORE {
+            assert!(written.as_path().starts_with(data.join(crate::ui::handoff::EXPORTS).as_path()));
+        } else {
+            assert_eq!(written, wanted);
+        }
+        written.write("PK voice").unwrap();
+        let id = s.shell.asked.as_ref().unwrap().len() as u64;
+        shell::engine_says(&mut s, &EngineMsg::Response { id, result: Ok(json!({ "path": written })) });
+        assert_eq!(wanted.read_to_string().unwrap(), "PK voice");
+        assert_eq!(s.shell.toasts.last().map(|t| t.tone), Some(Tone::Success));
+        if crate::flavour::APP_STORE {
+            assert!(!written.exists());
+        }
+    }
 
     #[test]
     fn the_next_card_on_screen_takes_over() {

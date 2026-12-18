@@ -146,6 +146,7 @@
   "media_ref.too_many_files": "Tambahkan paling banyak {count} file sekaligus.",
   "path.data_folder": "Mimvox tidak dapat menggunakan folder datanya. Pilih folder lain untuk data, atau jalankan penyiapan lagi.",
   "path.denied": "Sistem tidak mengizinkan Mimvox menggunakan file atau folder ini. Tutup program yang mungkin sedang memakainya, periksa izinnya, atau pilih yang lain.",
+  "path.denied_sandbox": "Mimvox versi App Store hanya dapat membaca file yang Anda pilih di dalamnya. Dari API, unggah file dengan POST /files dan gunakan path yang dikembalikannya.",
   "path.disk_full": "Ruang disk kosong tidak cukup. Kosongkan sebagian ruang, atau pilih folder di disk lain.",
   "path.listed": "Jalur folder ini berisi \"{char}\", yang digunakan sistem untuk memisahkan folder dalam daftar. Pilih folder yang jalurnya tidak berisi karakter itu.",
   "path.no_folder": "Folder tempat menyimpan tidak ada. Pilih folder yang ada.",

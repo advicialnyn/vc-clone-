@@ -1,4 +1,5 @@
 use super::components::{Button, Tone, dropdown_chip, glass_edge, icon_el, icons, progress_bar, segmented};
+use super::handoff::Export;
 use super::photos::{self, Photos};
 use super::shell;
 use super::theme::{Palette, motion, radius, ty};
@@ -120,7 +121,7 @@ struct Job {
 struct VideoRun {
     req: u64,
     job: Option<String>,
-    dest: FullPath,
+    export: Export,
     stage: String,
     pct: f32,
     /// Cancel pressed before the job id arrived.
@@ -134,7 +135,7 @@ enum Phase {
     Picking(Box<Job>),
     Exporting {
         req: u64,
-        dest: FullPath,
+        export: Export,
     },
     Video(VideoRun),
 }
@@ -353,8 +354,11 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
             s.formats.list_req = None;
             s.formats.requested = false;
             if s.formats.exporting() {
-                end_video(s);
-                s.formats.phase = Phase::Idle;
+                match std::mem::take(&mut s.formats.phase) {
+                    Phase::Exporting { export, .. } | Phase::Video(VideoRun { export, .. }) => export.discard(),
+                    _ => {}
+                }
+                s.formats.menu = None;
                 shell::toast(s, Tone::Danger, t("formats.engine_stopped"));
             }
         }
@@ -363,13 +367,11 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
 }
 
 fn audio_exported(s: &mut AppState, result: &Result<Value, EngineError>) {
-    let Phase::Exporting { dest, .. } = std::mem::take(&mut s.formats.phase) else { return };
+    let Phase::Exporting { export, .. } = std::mem::take(&mut s.formats.phase) else { return };
     match result {
-        Ok(v) => {
-            let size = v.get("size_bytes").and_then(Value::as_u64);
-            shell::toast(s, Tone::Success, exported(&dest, size));
-        }
+        Ok(_) => saved(s, export),
         Err(e) => {
+            export.discard();
             let why = super::errors::say_or(e, &t("formats.try_again"));
             shell::toast(s, Tone::Danger, tf("formats.export_failed", &[("why", &why)]));
         }
@@ -383,10 +385,27 @@ fn video_error_text(e: &EngineError) -> String {
     }
 }
 
-fn end_video(s: &mut AppState) {
-    if matches!(s.formats.phase, Phase::Video(_)) {
-        s.formats.phase = Phase::Idle;
-        s.formats.menu = None;
+/// The run that ended, if one was on.
+fn end_video(s: &mut AppState) -> Option<VideoRun> {
+    if !matches!(s.formats.phase, Phase::Video(_)) {
+        return None;
+    }
+    s.formats.menu = None;
+    match std::mem::take(&mut s.formats.phase) {
+        Phase::Video(run) => Some(run),
+        _ => None,
+    }
+}
+
+/// What the engine wrote reaches the place the user chose; the toast says where and how big.
+pub(super) fn saved(s: &mut AppState, export: Export) {
+    let dest = export.dest.clone();
+    match export.finish() {
+        Ok(size) => shell::toast(s, Tone::Success, exported(&dest, Some(size))),
+        Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => {
+            shell::toast(s, Tone::Danger, super::errors::logged(&t("paths.save_denied"), e));
+        }
+        Err(e) => shell::toast(s, Tone::Danger, super::errors::logged(&t("formats.not_saved"), e)),
     }
 }
 
@@ -401,7 +420,9 @@ fn video_started(s: &mut AppState, result: &Result<Value, EngineError>) {
             }
         }
         Err(e) => {
-            end_video(s);
+            if let Some(run) = end_video(s) {
+                run.export.discard();
+            }
             shell::toast(s, Tone::Danger, tf("formats.export_failed", &[("why", &video_error_text(&e))]));
         }
     }
@@ -420,11 +441,14 @@ fn on_video_event(s: &mut AppState, ev: &protocol::Event) {
             run.pct = progress.pct.clamp(0.0, 100.0);
         }
         EngineEvent::VideoDone { done, .. } => {
-            end_video(s);
-            video_done(s, done);
+            if let Some(run) = end_video(s) {
+                video_done(s, run.export, done);
+            }
         }
         EngineEvent::VideoError { error, .. } | EngineEvent::JobError { error, .. } => {
-            end_video(s);
+            if let Some(run) = end_video(s) {
+                run.export.discard();
+            }
             if error.code != "cancelled" {
                 shell::toast(s, Tone::Danger, tf("formats.export_failed", &[("why", &video_error_text(&error))]));
             }
@@ -433,9 +457,8 @@ fn on_video_event(s: &mut AppState, ev: &protocol::Event) {
     }
 }
 
-fn video_done(s: &mut AppState, done: VideoDone) {
-    let size = FullPath::full(&done.dest).ok().and_then(|dest| dest.metadata().ok()).map(|m| m.len());
-    shell::toast(s, Tone::Success, exported(&done.dest, size));
+fn video_done(s: &mut AppState, export: Export, done: VideoDone) {
+    saved(s, export);
     if let Some(note) = done.subtitle_note.filter(|n| !n.trim().is_empty()) {
         shell::toast(s, Tone::Warning, note);
     }
@@ -474,7 +497,7 @@ fn on_picked(s: &mut AppState, choice: Option<PathBuf>) {
     }
 }
 
-fn file_name(p: &Path) -> String {
+pub(super) fn file_name(p: &Path) -> String {
     p.file_name().map_or_else(|| p.display().to_string(), |n| n.to_string_lossy().into_owned())
 }
 
@@ -630,9 +653,10 @@ fn finish_pick(s: &mut AppState, job: Job, mut dest: PathBuf) {
         return;
     }
     if is_subtitles(&job.format) {
-        let params = subtitles_params(&job.menu, &job.format, &dest);
+        let Some(export) = exporting(s, dest) else { return };
+        let params = subtitles_params(&job.menu, &job.format, &export.engine_path);
         match shell::request(s, "subtitles.export", params) {
-            Some(req) => s.formats.phase = Phase::Exporting { req, dest },
+            Some(req) => s.formats.phase = Phase::Exporting { req, export },
             None => shell::toast(s, Tone::Danger, shell::engine_down(s, t("formats.no_engine_subtitles"))),
         }
         return;
@@ -654,7 +678,7 @@ fn finish_pick(s: &mut AppState, job: Job, mut dest: PathBuf) {
             shell::toast(s, Tone::Success, tf("formats.already_there", &[("file", &file_name(&dest))]));
             return;
         }
-        match audio.copy_whole(&dest) {
+        match super::handoff::copy_out(&audio, &dest) {
             Ok(n) => shell::toast(s, Tone::Success, exported(&dest, Some(n))),
             Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => {
                 shell::toast(s, Tone::Danger, super::errors::logged(&t("paths.save_denied"), e));
@@ -663,11 +687,20 @@ fn finish_pick(s: &mut AppState, job: Job, mut dest: PathBuf) {
         }
         return;
     }
-    let params = json!({ "path": audio, "format": job.format, "dest": dest, "quality": job.quality.as_str() });
+    let Some(export) = exporting(s, dest) else { return };
+    let quality = job.quality.as_str();
+    let params = json!({ "path": audio, "format": job.format, "dest": export.engine_path, "quality": quality });
     match shell::request(s, "audio.export", params) {
-        Some(req) => s.formats.phase = Phase::Exporting { req, dest },
+        Some(req) => s.formats.phase = Phase::Exporting { req, export },
         None => shell::toast(s, Tone::Danger, shell::engine_down(s, t("formats.no_engine_audio"))),
     }
+}
+
+/// Where the engine writes a file meant for `dest`; a failure is said.
+fn exporting(s: &mut AppState, dest: FullPath) -> Option<Export> {
+    super::handoff::export_to(&s.shell.data_dir, dest)
+        .map_err(|e| shell::toast(s, Tone::Danger, super::errors::logged(&t("formats.not_saved"), e)))
+        .ok()
 }
 
 fn subtitles_params(m: &Menu, format: &str, dest: &Path) -> Value {
@@ -693,10 +726,11 @@ fn start_video(s: &mut AppState, menu: Menu, format: &str, v: &VideoJob, dest: F
         }
         return;
     }
-    let (method, params) = video_request(v, &dest, format);
+    let Some(export) = exporting(s, dest) else { return };
+    let (method, params) = video_request(v, &export.engine_path, format);
     match shell::request(s, method, params) {
         Some(req) => {
-            let run = VideoRun { req, job: None, dest, stage: "prepare".into(), pct: 0.0, cancel: false };
+            let run = VideoRun { req, job: None, export, stage: "prepare".into(), pct: 0.0, cancel: false };
             s.formats.phase = Phase::Video(run);
             s.formats.menu = Some(menu);
         }
@@ -824,7 +858,7 @@ fn progress_body(p: Palette, run: &VideoRun) -> Vec<El> {
             .w_full()
             .gap(1.0)
             .child(text(t("formats.exporting_video")).font(ty::TITLE).color(p.text))
-            .child(text(file_name(&run.dest)).font(ty::CAPTION).color(p.text_faint).truncate()),
+            .child(text(file_name(&run.export.dest)).font(ty::CAPTION).color(p.text_faint).truncate()),
         progress_bar(p, (run.pct > 0.0).then_some(run.pct / 100.0)),
         col()
             .w_full()
@@ -938,13 +972,16 @@ pub fn window_drops(root: El, s: &AppState) -> El {
 
 fn on_window_drop(s: &mut AppState, files: &[PathBuf]) {
     s.formats.over = false;
-    let files = shell::openable(s, files.to_vec());
-    let files = files.as_slice();
+    if s.screen == Screen::Onboarding {
+        return;
+    }
+    super::handoff::bring_in(s, files.to_vec(), |s, files| dropped(s, &files));
+}
+
+fn dropped(s: &mut AppState, files: &[FullPath]) {
     let Some(path) = files.first().cloned() else { return };
     if super::book::is_text_path(&path) {
-        if s.screen != Screen::Onboarding {
-            super::book::drop_file(s, path);
-        }
+        super::book::drop_file(s, path);
         return;
     }
     match s.screen {
@@ -1087,10 +1124,16 @@ pub fn output_overlay(s: &AppState, p: Palette) -> Option<El> {
 }
 
 #[cfg(test)]
+fn test_export() -> Export {
+    let dest = FullPath::full(std::env::temp_dir()).unwrap();
+    Export { engine_path: dest.clone(), dest }
+}
+
+#[cfg(test)]
 pub(super) const ASKED: &[shell::Asked] = &[
     shell::Asked {
         what: "an export",
-        ask: |s| s.formats.phase = Phase::Exporting { req: 7, dest: FullPath::full(std::env::temp_dir()).unwrap() },
+        ask: |s| s.formats.phase = Phase::Exporting { req: 7, export: test_export() },
         asks: |s| s.formats.busy(),
         waits: Some("modules.busy_export"),
     },
@@ -1100,7 +1143,7 @@ pub(super) const ASKED: &[shell::Asked] = &[
             s.formats.phase = Phase::Video(VideoRun {
                 req: 7,
                 job: None,
-                dest: FullPath::full(std::env::temp_dir()).unwrap(),
+                export: test_export(),
                 stage: String::new(),
                 pct: 0.0,
                 cancel: false,
@@ -1266,8 +1309,14 @@ mod tests {
                 let mut s = AppState::default();
                 export_wav(&mut s, &take, &to.join("new.wav"));
                 export_wav(&mut s, &take, &to.join("export.wav"));
-                assert_eq!(said(&s), [t("paths.save_denied"), t("paths.save_denied")]);
-                assert_eq!(fs::read(to.join("export.wav")).unwrap(), b"RIFF old");
+                if crate::flavour::APP_STORE {
+                    // The sandbox lets the app write only the file the user named, so it is written in place.
+                    assert_eq!(said(&s)[0], t("paths.save_denied"));
+                    assert_eq!(fs::read(to.join("export.wav")).unwrap(), b"RIFF take");
+                } else {
+                    assert_eq!(said(&s), [t("paths.save_denied"), t("paths.save_denied")]);
+                    assert_eq!(fs::read(to.join("export.wav")).unwrap(), b"RIFF old");
+                }
                 assert_eq!(names(&to), ["export.wav"]);
             }
             fs::set_permissions(&to, fs::Permissions::from_mode(0o755)).unwrap();

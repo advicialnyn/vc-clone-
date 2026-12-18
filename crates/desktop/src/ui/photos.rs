@@ -278,8 +278,7 @@ fn pick(s: &mut AppState, o: Owner) {
             .pick_files()
             .unwrap_or_default();
         crate::ui::events::post(move |s| {
-            let files = super::shell::openable(s, files);
-            on_picked(s, o, files);
+            super::handoff::bring_in(s, files, move |s, files| on_picked(s, o, files));
         });
     });
 }
@@ -295,12 +294,12 @@ fn pick_replacement(s: &mut AppState, o: Owner, id: u64) {
             .add_filter(crate::i18n::t("dialog.filter_images"), &IMAGE_EXTS[..])
             .pick_file();
         crate::ui::events::post(move |s| {
-            let file = file.and_then(|path| super::shell::openable(s, vec![path]).pop());
-            let f = (o.photos)(s);
-            f.picking = false;
-            if let Some(path) = file {
-                f.replace(id, path.to_path_buf());
-            }
+            (o.photos)(s).picking = false;
+            super::handoff::bring_in(s, file.into_iter().collect(), move |s, files| {
+                if let Some(path) = files.into_iter().next() {
+                    (o.photos)(s).replace(id, path.to_path_buf());
+                }
+            });
         });
     });
 }

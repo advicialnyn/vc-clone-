@@ -89,7 +89,7 @@ def system_error(exc: BaseException) -> EngineError | None:
         if e.errno == errno.ENOSPC:
             return EngineError("internal", t("path.disk_full"), detail)
         if e.filename is not None and (isinstance(e, PermissionError) or e.errno == errno.EROFS):
-            return EngineError("bad_request", t("path.denied"), detail, reason=pathcheck.DENIED)
+            return EngineError("bad_request", pathcheck.said(pathcheck.DENIED, t), detail, reason=pathcheck.DENIED)
     return None
 
 

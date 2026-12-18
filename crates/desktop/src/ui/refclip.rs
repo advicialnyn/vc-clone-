@@ -372,8 +372,12 @@ fn import_take(s: &mut AppState) {
             if let Some(a) = s.voices.refclip.adding.as_mut() {
                 a.importing = false;
             }
-            if let Some(path) = choice.and_then(|path| shell::openable(s, vec![path]).pop()) {
-                check_take(s, path.to_path_buf());
+            if let Some(path) = choice {
+                super::handoff::bring_in(s, vec![path], |s, files| {
+                    if let Some(path) = files.into_iter().next() {
+                        check_take(s, path.to_path_buf());
+                    }
+                });
             }
         });
     });
