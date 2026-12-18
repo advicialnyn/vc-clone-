@@ -31,8 +31,13 @@ a{color:var(--accent)}
 a:focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:4px}
 .buy:focus-visible{border-radius:999px}
 .flow{display:block;width:100%;height:auto;margin:28px 0 8px}
-figure{margin:18px 0 0}figure img{display:block;width:100%;height:auto;border:1px solid var(--rim);border-radius:14px}
-figcaption{color:var(--dim);font-size:15px;margin-top:8px}
+figure{margin:22px auto 0;max-width:660px}
+.shot{border:1px solid var(--rim);border-radius:12px;overflow:hidden;box-shadow:0 18px 50px #0008;transform:rotate(-.6deg);pointer-events:none;user-select:none}
+.shot .bar{display:flex;align-items:center;gap:6px;padding:9px 12px;background:var(--panel);border-bottom:1px solid var(--rim);color:var(--dim);font-size:13px}
+.shot .bar i{width:10px;height:10px;border-radius:50%;background:var(--rim)}
+.shot .bar span{margin-left:8px}
+.shot img{display:block;width:100%;height:auto}
+figcaption{color:var(--dim);font-size:15px;margin-top:14px;text-align:center}
 .cases{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:0;padding:0;list-style:none}
 .cases li{background:var(--panel);border:1px solid var(--rim);border-radius:14px;padding:16px 18px;margin:0}
 .cases b{display:block;margin-bottom:4px}.cases span{color:var(--dim)}
@@ -96,8 +101,11 @@ figcaption{color:var(--dim);font-size:15px;margin-top:8px}
       <li><b><span class="n">3</span>Send it</b><span>Use the platform's own report form. Add “Copy the answer”, the link to the licence page, and the link to your original.</span></li>
     </ol>
     <figure>
-      <img src="mark-check.png" width="1360" height="660" loading="lazy" alt="Check a file in Mimvox's Settings, with the answer for an MP3 file: The mark in this file names your licence, MVX-0427193. Below it the parts of the file where the number was heard, and the buttons Is it valid? and Copy the answer.">
-      <figcaption>“Check a file” with the answer for a copy of an audiobook chapter.</figcaption>
+      <div class="shot">
+        <div class="bar" aria-hidden="true"><i></i><i></i><i></i><span>Mimvox · Settings · Check a file</span></div>
+        <img src="mark-check.png" width="1338" height="496" loading="lazy" alt="Screenshot of Check a file in Mimvox's Settings, with the answer for an MP3 file: The mark in this file names your licence, MVX-0427193. Below it the parts of the file where the number was heard, and the buttons Is it valid? and Copy the answer.">
+      </div>
+      <figcaption>A screenshot from the app: the answer for a copy of an audiobook chapter. The check itself runs in Mimvox, not on this page.</figcaption>
     </figure>
   </section>
 
