@@ -31,21 +31,19 @@ a{color:var(--accent)}
 a:focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:4px}
 .buy:focus-visible{border-radius:999px}
 .flow{display:block;width:100%;height:auto;margin:28px 0 8px}
-figure{margin:22px auto 0;max-width:660px}
-.shot{border:1px solid var(--rim);border-radius:12px;overflow:hidden;box-shadow:0 18px 50px #0008;pointer-events:none;user-select:none}
-.shot .bar{display:flex;align-items:center;gap:6px;padding:9px 12px;background:var(--panel);border-bottom:1px solid var(--rim);color:var(--dim);font-size:13px}
-.shot .bar i{width:10px;height:10px;border-radius:50%;background:var(--rim)}
-.shot .bar span{margin-left:8px}
-.shot img{display:block;width:100%;height:auto}
-figcaption{color:var(--dim);font-size:15px;margin-top:14px;text-align:center}
+.guide{display:grid;grid-template-columns:repeat(2,1fr);gap:20px 16px;margin:22px 0 0;padding:0;list-style:none}
+.guide li{margin:0}.guide p{margin:10px 0 0;color:var(--dim);font-size:16px}.guide strong{color:var(--ink)}
+.shot{display:block;width:100%;height:auto;border:1px solid var(--rim);border-radius:12px;background:var(--panel)}
+.note{color:var(--dim);font-size:15px;margin-top:16px}
 .cases{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:0;padding:0;list-style:none}
 .cases li{background:var(--panel);border:1px solid var(--rim);border-radius:14px;padding:16px 18px;margin:0}
 .cases b{display:block;margin-bottom:4px}.cases span{color:var(--dim)}
-.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:0 0 8px;padding:0;list-style:none}
+.steps{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:20px 0 8px;padding:0;list-style:none}
 .steps li{background:var(--panel);border:1px solid var(--rim);border-radius:14px;padding:14px 16px;margin:0}
 .steps b{display:block}.steps span{color:var(--dim);font-size:15px}
 .n{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--accent);color:var(--on-accent);font-weight:700;font-size:16px;margin-right:10px;vertical-align:2px}
-@media(max-width:640px){.steps,.cases{grid-template-columns:1fr}}
+.steps .n{color:var(--on-accent);font-size:16px}
+@media(max-width:640px){.steps,.cases,.guide{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -95,18 +93,17 @@ figcaption{color:var(--dim);font-size:15px;margin-top:14px;text-align:center}
 
   <section>
     <h2>How to do it</h2>
-    <ol class="steps">
-      <li><b><span class="n">1</span>Read the number</b><span>Get the copy as an audio or video file with at least 90 seconds of speech. In Mimvox open Settings, then “Check a file”.</span></li>
-      <li><b><span class="n">2</span>Show it is yours</b><span>“Is it valid?” opens the public page of the licence. The mail with your licence and your receipt carry your name and the number.</span></li>
-      <li><b><span class="n">3</span>Send it</b><span>Use the platform's own report form. Add “Copy the answer”, the link to the licence page, and the link to your original.</span></li>
+    <ol class="guide">
+      <li><svg class="shot" viewBox="0 0 1080 420" role="img" aria-label="The top of the Mimvox window. An arrow points to the round settings button with a green dot, between the language and the voice." xmlns="http://www.w3.org/2000/svg"><image href="mark-1.png" width="1080" height="420"/><g fill="none" stroke="#ffcf5c" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><rect x="688" y="16" width="128" height="80" rx="40"/><path d="M480 330Q700 330 735 112L717 136M735 112L745 140M735 112"/></g></svg><p><span class="n">1</span>Open <strong>Settings</strong>: the round button with the green dot, at the top right.</p></li>
+      <li><svg class="shot" viewBox="0 0 900 380" role="img" aria-label="The rows of the Settings window: Modules, Commercial licence, Check a file. An arrow points to Check a file." xmlns="http://www.w3.org/2000/svg"><image href="mark-2.png" width="900" height="380"/><g fill="none" stroke="#ffcf5c" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><rect x="25" y="287" width="200" height="80" rx="40"/><path d="M560 150Q330 170 250 290L277 276M250 290L253 260M250 290"/></g></svg><p><span class="n">2</span>Open <strong>Check a file</strong>.</p></li>
+      <li><svg class="shot" viewBox="0 0 1348 300" role="img" aria-label="Check a file, open. An arrow points to the button Choose file, next to the words Drop an audio or video file here." xmlns="http://www.w3.org/2000/svg"><image href="mark-3.png" width="1348" height="300"/><g fill="none" stroke="#ffcf5c" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><rect x="1086" y="173" width="220" height="80" rx="40"/><path d="M760 70Q1060 60 1150 160L1143 131M1150 160L1122 150M1150 160"/></g></svg><p><span class="n">3</span>Drop the copy there, or press <strong>Choose file…</strong>. Audio or video, at least 90 seconds of speech.</p></li>
+      <li><svg class="shot" viewBox="0 0 1338 496" role="img" aria-label="The answer: The mark in this file names your licence, MVX-0427193. Arrows point to the buttons Is it valid? and Copy the answer." xmlns="http://www.w3.org/2000/svg"><image href="mark-4.png" width="1338" height="496"/><g fill="none" stroke="#ffcf5c" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><rect x="1097" y="333" width="224" height="80" rx="40"/><rect x="25" y="409" width="236" height="80" rx="40"/><path d="M820 250Q1010 240 1110 330L1100 302M1110 330L1081 323M1110 330"/><path d="M560 470Q420 480 276 455L299 474M276 455L304 445M276 455"/></g></svg><p><span class="n">4</span>Read the answer. <strong>Is it valid?</strong> opens the public page of the licence, <strong>Copy the answer</strong> gives you the text to send.</p></li>
     </ol>
-    <figure>
-      <div class="shot">
-        <div class="bar" aria-hidden="true"><i></i><i></i><i></i><span>Mimvox · Settings · Check a file</span></div>
-        <img src="mark-check.png" width="1338" height="496" loading="lazy" alt="Screenshot of Check a file in Mimvox's Settings, with the answer for an MP3 file: The mark in this file names your licence, MVX-0427193. Below it the parts of the file where the number was heard, and the buttons Is it valid? and Copy the answer.">
-      </div>
-      <figcaption>A screenshot from the app: the answer for a copy of an audiobook chapter. The check itself runs in Mimvox, not on this page.</figcaption>
-    </figure>
+    <ol class="steps" start="5">
+      <li><b><span class="n">5</span>Show that the number is yours</b><span>The public page says that the licence is valid. The mail with your licence and your receipt carry your name and the number.</span></li>
+      <li><b><span class="n">6</span>Send it</b><span>Use the platform's own report form. Add the copied answer, the link to the licence page, and the link to your original.</span></li>
+    </ol>
+    <p class="note">The pictures show the app. The check itself runs in Mimvox, not on this page.</p>
   </section>
 
   <section class="card">
