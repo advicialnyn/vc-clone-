@@ -1,0 +1,17 @@
+--- a/rvc/train/train.py
++++ b/rvc/train/train.py
+@@ -392,13 +392,11 @@
+ 
+     train_loader = DataLoader(
+         train_dataset,
+-        num_workers=2 if device.type == "mps" else 4,
++        num_workers=0,
+         shuffle=False,
+         pin_memory=device.type == "cuda",
+         collate_fn=collate_fn,
+         batch_sampler=train_sampler,
+-        persistent_workers=True,
+-        prefetch_factor=2 if device.type == "mps" else 8,
+     )
+ 
+     # Validations

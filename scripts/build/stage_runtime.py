@@ -1,0 +1,288 @@
+"""The Python runtimes of the Mac App Store build, made ahead of time with setup's own pins: dist/mas-runtime/.
+
+engine/ is a whole Python prefix. Every other model's prefix keeps only what differs from engine and finds the rest
+through base.pth, one relative line, so the tree can lie anywhere. Run: python3 scripts/build/stage_runtime.py
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tarfile
+import urllib.request
+from pathlib import Path
+from types import ModuleType
+
+ROOT = Path(__file__).resolve().parents[2]
+OUT = Path(os.environ.get("MAS_RUNTIME", ROOT / "dist" / "mas-runtime"))
+WORK = ROOT / "dist" / "mas-src" / "runtime"
+STUBS = Path(__file__).with_name("stubs")
+APPLIO_PATCH = ROOT / "tools" / "setup" / "patches" / "applio-store.patch"
+# Every model environment of setup but engine itself.
+OVERLAYS = ("holos", "chatterbox", "voxcpm", "zonos", "dots")
+# Chatterbox's Gradio demo and Stanza's evaluation use these, Mimvox neither. GPL: g2p_en only names distance;
+# without pykakasi Chatterbox reads Japanese kanji as they are written.
+DROPPED = {"gradio", "gradio-client", "udtools", "udapi", "pip", "distance", "pykakasi"}
+# The App Store build's semaphores need the app group's prefix (Task 1, row 5).
+SITECUSTOMIZE = 'import multiprocessing.process as p\np.current_process()._config["semprefix"] = "73L32W9C88.mv/mp"\n'
+# What Apple's scan finds as a private URL scheme; CPython's --with-app-store-compliance takes it out the same way.
+ITMS = re.compile(r"""\s*['"]itms-services['"],?""")
+LS_NAMES = re.compile(
+    rb"_LS(ApplicationCheckIn|GetCurrentApplicationASN|SetApplicationInformationItem|"
+    rb"SetApplicationLaunchServicesServerConnectionStatus)\0"
+)
+
+
+def load_setup() -> ModuleType:
+    spec = importlib.util.spec_from_file_location("mimvox_setup", ROOT / "tools" / "setup" / "setup.py")
+    assert spec
+    assert spec.loader
+    module = importlib.util.module_from_spec(spec)
+    sys.modules["mimvox_setup"] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def run(*cmd: object, cwd: Path | None = None, env: dict[str, str] | None = None) -> str:
+    print("+", " ".join(str(c) for c in cmd)[:300], flush=True)
+    done = subprocess.run(
+        [str(c) for c in cmd], cwd=cwd, env={**os.environ, **(env or {})}, check=True, capture_output=True, text=True
+    )
+    return done.stdout
+
+
+def canonical(name: str) -> str:
+    return re.sub(r"[-_.]+", "-", name).lower()
+
+
+def python_home(version: str) -> Path:
+    found = Path(run("uv", "python", "find", "--managed-python", version).strip())
+    return found.resolve().parents[1]
+
+
+def new_prefix(name: str, version: str) -> Path:
+    prefix = OUT / name
+    shutil.copytree(python_home(version), prefix, symlinks=True)
+    return prefix
+
+
+def site(prefix: Path) -> Path:
+    return next((prefix / "lib").glob("python3.*/site-packages"))
+
+
+def python(prefix: Path) -> Path:
+    return next(p for p in (prefix / "bin").glob("python3.*") if re.fullmatch(r"python3\.\d+", p.name))
+
+
+def install(prefix: Path, args: list[str], cwd: Path) -> None:
+    run("uv", "pip", "install", "--python", python(prefix), "--break-system-packages", *args, cwd=cwd)
+
+
+def dists(site_dir: Path) -> dict[str, tuple[str, Path]]:
+    """Each installed distribution: its canonical name, version and .dist-info folder."""
+    out = {}
+    for info in site_dir.glob("*.dist-info"):
+        meta = (info / "METADATA").read_text(encoding="utf-8", errors="replace")
+        name = re.search(r"^Name: (.+)$", meta, re.MULTILINE)
+        version = re.search(r"^Version: (.+)$", meta, re.MULTILINE)
+        if name and version:
+            out[canonical(name.group(1).strip())] = (version.group(1).strip(), info)
+    return out
+
+
+def remove_dist(site_dir: Path, info: Path) -> None:
+    record = info / "RECORD"
+    if record.is_file():
+        for line in record.read_text(encoding="utf-8").splitlines():
+            path = (site_dir / line.split(",")[0]).resolve()
+            if path.is_file() or path.is_symlink():
+                path.unlink()
+            # uv's --compile-bytecode writes .pyc files that RECORD does not name.
+            if path.suffix == ".py":
+                for pyc in (path.parent / "__pycache__").glob(f"{path.stem}.*.pyc"):
+                    pyc.unlink()
+    shutil.rmtree(info, ignore_errors=True)
+    for folder in sorted((p for p in site_dir.rglob("*") if p.is_dir()), key=lambda p: -len(p.parts)):
+        if not any(folder.iterdir()):
+            folder.rmdir()
+
+
+def keep_only_differences(overlay: Path, base: Path) -> None:
+    own, shared = site(overlay), dists(site(base))
+    for name, (version, info) in dists(own).items():
+        if shared.get(name, ("",))[0] == version:
+            remove_dist(own, info)
+    rel = os.path.relpath(site(base), own)
+    (own / "base.pth").write_text(rel + "\n", encoding="utf-8")
+
+
+def drop_unused(prefix: Path) -> None:
+    own = site(prefix)
+    for name, (_version, info) in dists(own).items():
+        if name in DROPPED:
+            remove_dist(own, info)
+    lib = next((prefix / "lib").glob("python3.*"))
+    for name in ("ensurepip", "test", "idlelib", "tkinter", "turtledemo", "lib2to3"):
+        shutil.rmtree(lib / name, ignore_errors=True)
+    shutil.rmtree(prefix / "include", ignore_errors=True)
+    shutil.rmtree(prefix / "share", ignore_errors=True)
+    for path in list(prefix.rglob("*")):
+        if path.is_symlink() or not path.exists():
+            continue
+        gone = path.suffix == ".a" or path.name == "protoc"
+        gone |= path.is_dir() and path.name == "tests" and "site-packages" in path.parts
+        if path.is_dir() and path.name.startswith("pip") and path.parent == own:
+            gone = True
+        if gone:
+            shutil.rmtree(path) if path.is_dir() else path.unlink()
+    # Entry-point scripts name the build folder in their first line; the workers start python itself.
+    for script in (prefix / "bin").iterdir():
+        if not script.name.startswith("python"):
+            shutil.rmtree(script) if script.is_dir() and not script.is_symlink() else script.unlink()
+
+
+def comply(prefix: Path) -> None:
+    for source in prefix.rglob("*.py"):
+        text = source.read_bytes()
+        if b"itms-services" in text:
+            fixed = ITMS.sub("", text.decode("utf-8")).replace("# itms-services", "# itms services")
+            source.write_text(fixed, encoding="utf-8")
+            for pyc in source.parent.glob(f"__pycache__/{source.stem}.*.pyc"):
+                pyc.unlink()
+    for lib in prefix.rglob("libtorch_cpu.dylib"):
+        lib.write_bytes(LS_NAMES.sub(lambda m: b"_XX" + m.group(1) + b"\0", lib.read_bytes()))
+
+
+def relocate(prefix: Path) -> None:
+    """Take out the absolute path of uv's copy of Python, which nothing needs at run time."""
+    lib = next((prefix / "lib").glob("python3.*"))
+    home = str(python_home(lib.name.removeprefix("python")))
+    for dylib in (prefix / "lib").glob("libpython3.*.dylib"):
+        run("install_name_tool", "-id", f"@rpath/{dylib.name}", dylib)
+    for data in lib.glob("_sysconfigdata_*.py"):
+        data.write_text(data.read_text(encoding="utf-8").replace(home, "/install"), encoding="utf-8")
+        for pyc in lib.glob(f"__pycache__/{data.stem}.*.pyc"):
+            pyc.unlink()
+    for url in prefix.glob("lib/python3.*/site-packages/*.dist-info/direct_url.json"):
+        url.unlink()
+    # Compiled where they were built, the .pyc files name that folder: compiled again as if in the app.
+    for cache in [c for c in prefix.rglob("__pycache__") if c.is_dir()]:
+        shutil.rmtree(cache)
+    # Some packages carry files that are not Python 3 (templates, old examples): those had no .pyc before either.
+    subprocess.run(
+        [
+            python(prefix),
+            "-I",
+            "-m",
+            "compileall",
+            "-q",
+            "-f",
+            "-j0",
+            "-s",
+            prefix,
+            "-p",
+            f"/runtime/{prefix.name}",
+            lib,
+        ],
+        capture_output=True,
+        check=False,
+    )
+    # Built here from source, it names this machine's build folder; crcmod falls back to pure Python.
+    for ext in prefix.glob("lib/python3.*/site-packages/crcmod/_crcfunext*.so"):
+        ext.unlink()
+
+
+def notices(prefix: Path, name: str) -> None:
+    for dist, (version, info) in dists(site(prefix)).items():
+        files = [
+            p
+            for p in info.rglob("*")
+            if p.is_file() and re.match(r"(LICEN[CS]E|COPYING|NOTICE)", p.name, re.IGNORECASE)
+        ]
+        target = OUT / "NOTICES" / name / f"{dist}-{version}"
+        target.mkdir(parents=True, exist_ok=True)
+        meta = (info / "METADATA").read_text(encoding="utf-8", errors="replace")
+        licence = re.findall(r"^(?:License(?:-Expression)?|Classifier: License ::.*): ?(.*)$", meta, re.MULTILINE)
+        (target / "METADATA-licence.txt").write_text("\n".join(licence) + "\n", encoding="utf-8")
+        for f in files:
+            shutil.copy2(f, target / f.name)
+
+
+def applio_source(setup: ModuleType) -> Path:
+    archive = WORK / f"applio-{setup.APPLIO_COMMIT}.tar.gz"
+    if not archive.is_file():
+        url = f"https://github.com/IAHispano/Applio/archive/{setup.APPLIO_COMMIT}.tar.gz"
+        with urllib.request.urlopen(url, timeout=120) as response:
+            archive.write_bytes(response.read())
+    target = OUT / "applio-src"
+    with tarfile.open(archive) as tar:
+        tar.extractall(WORK / "applio-unpacked", filter="data")
+    shutil.move(next((WORK / "applio-unpacked").iterdir()), target)
+    shutil.rmtree(WORK / "applio-unpacked")
+    run("patch", "-p1", "-i", APPLIO_PATCH, cwd=target)
+    # The web interface, live conversion and its own speech are not used; the GPU checker installs packages.
+    for name in ("tabs", "realtime", "assets/themes", "docs", ".github", "rvc/lib/tools/gpu_checker.py"):
+        path = target / name
+        shutil.rmtree(path) if path.is_dir() else path.unlink(missing_ok=True)
+    for tts in target.rglob("*tts*"):
+        if tts.exists() and "rvc" not in tts.relative_to(target).parts[:1]:
+            shutil.rmtree(tts) if tts.is_dir() else tts.unlink()
+    return target
+
+
+def main() -> None:
+    setup = load_setup()
+    if OUT.exists():
+        shutil.rmtree(OUT)
+    OUT.mkdir(parents=True)
+    WORK.mkdir(parents=True, exist_ok=True)
+    s = setup.Setup(root=ROOT, plat="macos", arch="arm64", data_dir=WORK / "data", gpu=setup.Gpu("mps"))
+    envs = s._environments()
+    cwd = WORK
+
+    engine = new_prefix("engine", setup.ENGINE_PYTHON)
+    install(engine, envs["engine"][2], cwd)
+    install(engine, ["--no-deps", *setup.ENGINE_NO_DEPS, *setup.lock_args("engine")], cwd)
+    nltk = ", ".join(repr(name) for _kind, name in setup.NLTK_PACKAGES)
+    run(
+        python(engine),
+        "-I",
+        "-c",
+        f"import nltk; [nltk.download(p, download_dir={str(engine / 'nltk_data')!r}) for p in ({nltk},)]",
+    )
+
+    for name in OVERLAYS:
+        prefix = new_prefix(name, setup.ENGINE_PYTHON)
+        install(prefix, envs[name][2], cwd)
+        spec = setup.CLONE_MODELS.get(name, {})
+        no_deps = setup.HOLOS_NO_DEPS if name == "holos" else spec.get("no_deps", ())
+        if no_deps:
+            install(prefix, ["--no-deps", *no_deps, *setup.lock_args(name)], cwd)
+        if spec.get("after"):
+            run(python(prefix), "-I", "-c", spec["after"], env={"PKUSEG_HOME": str(prefix / "pkuseg")})
+        keep_only_differences(prefix, engine)
+
+    applio_src = applio_source(setup)
+    applio = new_prefix("applio", setup.APPLIO_PYTHON)
+    install(applio, envs["applio"][2], applio_src)
+
+    for prefix in [engine, applio, *(OUT / n for n in OVERLAYS)]:
+        drop_unused(prefix)
+        comply(prefix)
+        relocate(prefix)
+        notices(prefix, prefix.name)
+    shutil.copytree(STUBS / "udtools", site(OUT / "holos") / "udtools")
+    for prefix in (engine, applio):
+        (site(prefix) / "sitecustomize.py").write_text(SITECUSTOMIZE, encoding="utf-8")
+    sizes = {p.name: run("du", "-sh", p).split()[0] for p in sorted(OUT.iterdir())}
+    (OUT / "sizes.json").write_text(json.dumps(sizes, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps(sizes, indent=2))
+
+
+if __name__ == "__main__":
+    main()
