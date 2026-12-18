@@ -188,7 +188,7 @@ mod tests {
             assert!(why.contains("runs in"), "{why}");
             if mode != Mode::Personal {
                 assert_eq!(run.hub.call("hello", json!({})).await.unwrap_err().code, "not_ready");
-                assert_eq!(run.noted("asked"), "shutdown\n", "nothing but the end was asked of it");
+                assert_eq!(run.noted("asked").trim_end(), "shutdown", "nothing but the end was asked of it");
                 while let Ok(event) = events.try_recv() {
                     assert_ne!(event.event, "ready", "{says}");
                 }

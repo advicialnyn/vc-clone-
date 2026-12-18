@@ -842,7 +842,8 @@ mod tests {
             f
         };
         let names = |said: String, f: &Fixture, name: &str| {
-            let path = f.dir.path().join(name).display().to_string();
+            let path = name.split('/').fold(f.dir.path().to_path_buf(), |path, part| path.join(part));
+            let path = path.display().to_string();
             assert!(said.contains(&path), "no {path} in {said}");
         };
         let lock = "config/licence-device.lock";

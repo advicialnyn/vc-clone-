@@ -105,8 +105,14 @@ mod tests {
         for root in [&plain, &spaced] {
             std::fs::write(root.join(uv), "").unwrap();
         }
-        let said = setup(&plain, None, windows, "--yes").unwrap();
-        assert!(said.starts_with(&format!("run, for example: {} run ", plain.join(uv).display())), "{said}");
+        let bundled = plain.join(uv).display().to_string();
+        // The temporary folder of a Windows runner has a ~ in its path, which needs quotes.
+        if quoted(&bundled, windows) == bundled {
+            let said = setup(&plain, None, windows, "--yes").unwrap();
+            assert!(said.starts_with(&format!("run, for example: {bundled} run ")), "{said}");
+        } else {
+            own(&plain);
+        }
         own(&spaced);
     }
 
