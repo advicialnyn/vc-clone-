@@ -25,7 +25,7 @@ section>p,section>ul{max-width:72ch}
 ul{margin:0 0 12px;padding-left:1.1em}li{margin-bottom:8px}
 .plain{border-left:3px solid var(--accent);padding:4px 0 4px 16px;margin:28px 0;color:var(--dim)}
 .draft{border:1px dashed var(--warn);border-radius:14px;padding:14px 18px;margin:0 0 32px;color:var(--warn)}
-.buy{display:inline-block;margin:10px 0;padding:13px 26px;border-radius:999px;background:var(--accent);color:var(--on-accent);font-weight:650;font-size:18px;text-decoration:none}
+.buy{display:inline-block;margin:10px 0;padding:13px 26px;border-radius:999px;background:var(--accent);color:var(--on-accent);font-weight:650;font-size:18px;text-decoration:none;border:0;font-family:inherit;cursor:pointer}
 .buy:hover{filter:brightness(1.1)}
 small{color:var(--dim)}
 a{color:var(--accent)}
@@ -63,7 +63,7 @@ a:focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:4p
     </ul>
   </section>
 
-  <p><a class="buy" href="[[CHECKOUT_LINK]]">Buy a licence for $29 + VAT</a></p>
+  <form method="post" action="https://hevlich.com/mimvox/licence/buy"><button class="buy" type="submit">Buy a licence for $29 + VAT</button></form>
   <p><small>One payment, no subscription, no expiry. $29 + the VAT or sales tax of your country. If you buy from Czechia, it is 799 Kč including VAT. You see the full price before you pay. Stripe handles the payment. The licence file and the terms come by email.</small></p>
   <p lang="cs"><strong>Pro kupující v Česku:</strong> Komerční licence Mimvox vám umožňuje používat a prodávat nahrávky, titulky a překlady, které vytvoříte v komerčním režimu aplikace Mimvox. Aplikace je zdarma pro Windows, macOS a Linux. <strong>Cena je 799 Kč včetně DPH</strong>, platí se jednou. Licence je časově neomezená a platí pro jednu osobu a jeden počítač současně. Dostanete ji e-mailem ihned po zaplacení. Od smlouvy můžete odstoupit do 14 dnů bez udání důvodu.</p>
 
@@ -137,7 +137,7 @@ a:focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:4p
   <section class="card">
     <h2>Before you buy</h2>
     <p>Read the <a href="https://github.com/tarpetos/mimvox/blob/master/COMMERCIAL-LICENSE.md">full licence text</a>: it is what counts, this page is a summary. If you do not have Mimvox yet, <a href="https://github.com/tarpetos/mimvox/releases/latest">download it for free</a> and try it on your computer first.</p>
-    <p><a class="buy" href="[[CHECKOUT_LINK]]">Buy a licence for $29 + VAT</a></p>
+    <form method="post" action="https://hevlich.com/mimvox/licence/buy"><button class="buy" type="submit">Buy a licence for $29 + VAT</button></form>
     <p><small>If you buy from Czechia, it is 799 Kč including VAT.</small></p>
     <p><small>Seller: Taras Hevlich (tarpetos), sole trader, IČO 30209382, Rostislavova 1362/24, Nusle, 140 00 Praha 4, Czech Republic. Questions: <a href="mailto:mimvox@hevlich.com">mimvox@hevlich.com</a>, phone [[PHONE]]</small></p>
   </section>
