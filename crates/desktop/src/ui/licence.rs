@@ -19,6 +19,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{LazyLock, Mutex};
 
 pub(super) const PAGE: &str = "https://hevlich.com/mimvox/commercial";
+pub(super) const MARK_PAGE: &str = "https://hevlich.com/mimvox/mark";
 const RULES_SEEN_KEY: &str = "licence_rules_seen";
 /// The engine's reason for refusing a voice that nobody answered for; `detail` is the voice's id.
 pub const ORIGIN_UNKNOWN: &str = "voice_origin_unknown";
@@ -926,13 +927,24 @@ pub fn overlay(s: &AppState, p: Palette) -> Option<El> {
         Dialog::First | Dialog::NoModel => t("licence.first_title"),
     };
     let para = |said: String| text(said).font(ty::BODY).color(p.text_dim).wrap();
-    let rules = || {
+    let limits = || {
         col()
             .w_full()
             .gap(8.0)
             .child(settings::point(p, &t("licence.leaves_out")))
             .child(settings::point(p, &t("licence.not_covered")))
-            .child(settings::point(p, &t("licence.mark_note")))
+    };
+    let mark = || {
+        let how = Button::new(t("licence.mark_how")).ghost().icon(&icons::OPEN).key("licence-mark-how");
+        let how = how.on_press_tx(|_, tx| {
+            let _ = tx.open_url(MARK_PAGE);
+        });
+        col()
+            .key("licence-mark")
+            .w_full()
+            .gap(6.0)
+            .child(text(t("licence.mark_benefit")).font(ty::BODY).color(p.text).wrap())
+            .child(row().child(how.build(p)))
     };
     let models = || {
         let (needed, here) = models_said(s);
@@ -944,7 +956,7 @@ pub fn overlay(s: &AppState, p: Palette) -> Option<El> {
     let mut buttons = row().w_full().gap(8.0).pt(4.0).justify_end().child(cancel);
     match dialog {
         Dialog::Buy => {
-            card = card.child(para(t("licence.buy_text"))).child(models()).child(rules());
+            card = card.child(para(t("licence.buy_text"))).child(mark()).child(models()).child(limits());
             buttons = buttons.child(load_button(s, p, "licence-load", true)).child(buy_button(p, "licence-buy"));
         }
         Dialog::Move => {
@@ -956,7 +968,7 @@ pub fn overlay(s: &AppState, p: Palette) -> Option<El> {
             buttons = buttons.child(use_button(s, p, "licence-use", true));
         }
         Dialog::First => {
-            card = card.child(rules());
+            card = card.child(limits().child(settings::point(p, &t("licence.mark_note"))));
             buttons = buttons.child(
                 Button::new(t("licence.turn_on")).primary().key("licence-turn-on").on_press(accept_rules).build(p),
             );
@@ -1510,7 +1522,7 @@ mod tests {
         rt.elements().iter().find(|e| e.key.as_deref() == Some(key)).unwrap_or_else(|| panic!("no {key}")).rect
     }
 
-    const NEEDED: &str = "Commercial mode needs a voice model whose licence allows it: ";
+    const NEEDED: &str = "Voice models you may use commercially: ";
     const NONE_YET: &str = "None of them is installed here yet. They are free, in Settings → Modules.";
 
     /// Where a licence is sold or a model is missing, and the button that follows the text.
@@ -1529,7 +1541,7 @@ mod tests {
         let at = all.iter().position(|(said, _)| said.starts_with(NEEDED)).expect("the models are named");
         assert!(all[at].1[1] < place(&rt, button)[1], "before the button");
         let after = |said: &String| {
-            [NONE_YET, "You have ", "Turned off in Settings"].iter().any(|start| said.starts_with(start))
+            [NONE_YET, "Installed and ready: ", "Turned off in Settings"].iter().any(|start| said.starts_with(start))
         };
         let status = all.iter().map(|(said, _)| said).filter(|said| after(said)).cloned();
         [all[at].0.trim_start_matches(NEEDED).to_owned()].into_iter().chain(status).collect()
@@ -1543,7 +1555,10 @@ mod tests {
             let one = |s: &mut AppState| demo_models(s, &["chatterbox"]);
             assert_eq!(
                 models_said(scene, button, one),
-                ["VoxCPM2 · 6.0 GB, Chatterbox, ZONOS3-Mini · 2.6 GB, dots.tts · 5.6 GB.", "You have Chatterbox."],
+                [
+                    "VoxCPM2 · 6.0 GB, Chatterbox, ZONOS3-Mini · 2.6 GB, dots.tts · 5.6 GB.",
+                    "Installed and ready: Chatterbox."
+                ],
                 "what an installed one takes on the drive is not a download"
             );
             let off = |s: &mut AppState| {
@@ -1552,7 +1567,10 @@ mod tests {
                 s.shell.components_off = vec!["chatterbox".into()];
             };
             let said = models_said(scene, button, off);
-            assert_eq!(said[1..], ["You have ZONOS3-Mini.", "Turned off in Settings → Modules: Chatterbox."]);
+            assert_eq!(
+                said[1..],
+                ["Installed and ready: ZONOS3-Mini.", "Turned off in Settings → Modules: Chatterbox."]
+            );
         }
     }
 
@@ -1576,7 +1594,7 @@ mod tests {
         let all = "VoxCPM2 · 6.0 GB, Chatterbox · 3.8 GB, ZONOS3-Mini · 2.6 GB, dots.tts · 5.6 GB.";
         type Parts = &'static [&'static str];
         let changes: [(&str, Parts, (Parts, Parts), &str); 3] = [
-            ("install", &[], (&["chatterbox"], &[]), "You have Chatterbox."),
+            ("install", &[], (&["chatterbox"], &[]), "Installed and ready: Chatterbox."),
             ("removal", &["chatterbox"], (&[], &[]), NONE_YET),
             ("turn-off", &["chatterbox"], (&[], &["chatterbox"]), "Turned off in Settings → Modules: Chatterbox."),
         ];
