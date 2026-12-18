@@ -123,6 +123,29 @@ version (`--shots` or `--no-shots` to decide), and opens the pull request. Merge
 tag the merge commit `vX.Y.Z` and push the tag: that builds the installers and publishes the release.
 `cargo xtask shots` renders the screenshots alone.
 
+### Licence matters at each release
+
+The commercial licence is sold for money and is a contract, so a wrong sentence costs more here than anywhere else.
+Before a release pull request is merged, go through this list against everything that changed since the last version,
+and write in the pull request "Licence matters: checked", with what you changed or "nothing to change". When in doubt,
+ask the seller before the merge, not after.
+
+- **A new or changed model, voice source or data set:** does its licence allow commercial use? If not, Commercial mode
+  must grey it out, and the dialog (`licence.leaves_out`), `site/commercial.html` and `THIRD_PARTY_NOTICES.md` name it.
+- **What Commercial mode allows or greys out:** does `COMMERCIAL-LICENSE.md` still describe it, and do the app's texts
+  under `licence.*` and `check.*` in all 16 languages, `site/commercial.html` and `site/mark.html` say the same?
+- **Price, taxes, refunds, the seller's details:** the same in `site/commercial.html`, the app (`licence.offer_text`)
+  and the licence server's texts.
+- **The licence text:** `COMMERCIAL-LICENSE.md` and the copy the licence server mails are the same text with the same
+  "Valid from" day. A change to it is the seller's decision and needs a new day; licences sold before keep their text.
+- **The mark and "Check a file":** a change to the mark, its strength or what the app reads needs new numbers in
+  `docs/mark-test.md` and `site/commercial.html`. Claim only what was measured. `site/mark.html` tells buyers how to
+  use the mark: it names no way to weaken one.
+- **The licence file, the public key, the server's answers:** an old licence file must still load, and the released
+  version of the app must still work with the server that is running.
+- **What the app sends:** a new request to any server belongs in "What the app sends, and what we keep" on
+  `site/commercial.html` and in the privacy page.
+
 ## Paths
 
 Every path that comes from outside the program (a request, a setting, an environment variable, a command line, a
