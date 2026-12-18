@@ -10,7 +10,7 @@ and the examples, tests and dev-dependencies dropped. Nothing else differs excep
 marked `PATCH`.
 
 Rune also needs its own forks of nine crates (winit, wgpu-hal, naga and others): `[patch.crates-io]` in the root
-`Cargo.toml` takes them from the same rev. Change the rev in all three places together: the root `Cargo.toml`,
+`Cargo.toml` takes them from the same rev, except winit, which is vendored too (`winit-patched`, below). Change the rev in all three places together: the root `Cargo.toml`,
 `crates/desktop/Cargo.toml` and the vendored `Cargo.toml`.
 
 The rev is the newest one whose full tests passed upstream on Linux, Windows and macOS when it was picked
@@ -68,3 +68,26 @@ Touched: `src/runtime/commit/apply.rs`, `src/runtime/commit/apply/exits.rs`.
 - `Runtime::text_fits` (`src/runtime/elements/fit.rs`): every drawn text with the room it has, for the test that no text
   leaves its box in any language.
 - `WindowHandle::is_full_screen` (`src/window/handle.rs`): also on Wayland, where `placement` does not say it.
+
+### Patch 6: no private macOS names (Mac App Store)
+
+Apple refuses apps that call private functions or name private selectors. NSCursor has no public help, zoom (before
+macOS 15) or diagonal resize (before macOS 15) cursor, so these come from the system's cursor images
+(`HIServices.framework/.../cursors`), as Move and Cell already did. Its busy cursor is private and its image has no
+animation, so Wait and Progress show the arrow. The private `SetsCursorInBackground` stays behind the
+`macos-background-cursor` feature, which Mimvox does not turn on.
+
+Touched: `src/platform/macos/cursor.rs`.
+
+## winit-patched
+
+A copy of `vendor/winit` (winit 0.30.13 with Rune's changes) from the same rev, without its examples, tests and
+dev-dependencies, wired in with `[patch.crates-io]`. Patches, marked `PATCH`:
+
+- `set_blur` does nothing on macOS: it needed `CGSSetWindowBackgroundBlurRadius` and `CGSMainConnectionID`, both
+  private. Rune never asks for blur on macOS.
+- Ctrl+Tab and Ctrl+Esc reach `keyDown:` through `performKeyEquivalent:` instead of the private
+  `_wantsKeyDownForEvent:`.
+- The cursors without a public NSCursor method come from the system's cursor images, as in Rune's Patch 6.
+
+`scripts/build/check-mas.sh` refuses a binary that names any of these again.

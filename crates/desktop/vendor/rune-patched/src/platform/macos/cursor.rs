@@ -135,11 +135,12 @@ pub(crate) fn resolve_ns_cursor(cursor: Cursor) -> Option<Retained<NSObject>> {
             M::NotAllowed => msg_send![class, operationNotAllowedCursor],
             M::ResizeLeftRight => msg_send![class, resizeLeftRightCursor],
             M::ResizeUpDown => msg_send![class, resizeUpDownCursor],
-            // Public from macOS 15; before that fall back to the legacy/private selectors winit uses.
-            M::ResizeEw => frame_resize(class, FRAME_RESIZE_LEFT, &[objc2::sel!(resizeLeftRightCursor)]),
-            M::ResizeNs => frame_resize(class, FRAME_RESIZE_TOP, &[objc2::sel!(resizeUpDownCursor)]),
-            M::ResizeNwse => frame_resize(class, FRAME_RESIZE_TOP_LEFT, &[objc2::sel!(_windowResizeNorthWestSouthEastCursor)]),
-            M::ResizeNesw => frame_resize(class, FRAME_RESIZE_TOP_RIGHT, &[objc2::sel!(_windowResizeNorthEastSouthWestCursor)]),
+            // Public from macOS 15; before that the system's cursor images.
+            // PATCH: no private NSCursor selectors, which the Mac App Store refuses.
+            M::ResizeEw => frame_resize(class, FRAME_RESIZE_LEFT, "resizeleftright"),
+            M::ResizeNs => frame_resize(class, FRAME_RESIZE_TOP, "resizeupdown"),
+            M::ResizeNwse => frame_resize(class, FRAME_RESIZE_TOP_LEFT, "resizenorthwestsoutheast"),
+            M::ResizeNesw => frame_resize(class, FRAME_RESIZE_TOP_RIGHT, "resizenortheastsouthwest"),
             M::ResizeN => msg_send![class, resizeUpCursor],
             M::ResizeE => msg_send![class, resizeRightCursor],
             M::ResizeS => msg_send![class, resizeDownCursor],
@@ -147,13 +148,13 @@ pub(crate) fn resolve_ns_cursor(cursor: Cursor) -> Option<Retained<NSObject>> {
             M::Alias => msg_send![class, dragLinkCursor],
             M::Copy => msg_send![class, dragCopyCursor],
             M::Crosshair => msg_send![class, crosshairCursor],
-            // Public from macOS 15; before that only as the private selectors winit uses.
-            M::ZoomIn => named(class, &[objc2::sel!(zoomInCursor), objc2::sel!(_zoomInCursor)]),
-            M::ZoomOut => named(class, &[objc2::sel!(zoomOutCursor), objc2::sel!(_zoomOutCursor)]),
-            // AppKit has none of these in public: the private selectors winit, Chrome, and Safari
-            // use, else the arrow.
-            M::Help => named(class, &[objc2::sel!(_helpCursor)]),
-            M::Progress | M::Wait => named(class, &[objc2::sel!(busyButClickableCursor)]),
+            // Public from macOS 15; before that the system's cursor images.
+            M::ZoomIn => named(class, objc2::sel!(zoomInCursor)).or_else(|| image_cursor(Some("zoomin"))).or_else(|| arrow(class)),
+            M::ZoomOut => named(class, objc2::sel!(zoomOutCursor)).or_else(|| image_cursor(Some("zoomout"))).or_else(|| arrow(class)),
+            // AppKit has no public help cursor: the system's image. Its busy cursor is private and
+            // its image has no animation: the arrow.
+            M::Help => image_cursor(Some("help")).or_else(|| arrow(class)),
+            M::Progress | M::Wait => arrow(class),
             // No built-in NSCursor class method: loaded from the system/app image, falling back to
             // the arrow if unavailable. MoveImage backs both Move and AllScroll (matching winit,
             // Chrome, and Safari).
@@ -175,15 +176,14 @@ pub(crate) fn set_ns_cursor(cursor: Cursor) {
 }
 
 /// macOS 15's public `+[NSCursor frameResizeCursorFromPosition:inDirections:]`, falling back to
-/// `fallback` selectors and then the arrow on older macOS.
+/// the system's cursor image `fallback` and then the arrow on older macOS.
 ///
 /// # Safety
-/// Main thread; `class` is `NSCursor`, and each fallback selector is a class method returning an
-/// `NSCursor`.
+/// Main thread; `class` is `NSCursor`.
 unsafe fn frame_resize(
     class: &objc2::runtime::AnyClass,
     position: usize,
-    fallback: &[objc2::runtime::Sel],
+    fallback: &str,
 ) -> Option<Retained<NSObject>> {
     // SAFETY: caller guarantees main thread and `NSCursor`; `respondsToSelector:` guards the send.
     unsafe {
@@ -197,7 +197,7 @@ unsafe fn frame_resize(
             ];
             if cursor.is_some() { return cursor; }
         }
-        named(class, fallback)
+        image_cursor(Some(fallback)).or_else(|| arrow(class))
     }
 }
 
@@ -210,20 +210,16 @@ unsafe fn arrow(class: &objc2::runtime::AnyClass) -> Option<Retained<NSObject>> 
     unsafe { msg_send![class, arrowCursor] }
 }
 
-/// The first of `selectors` NSCursor answers, else the arrow.
+/// The cursor of `selector` if this macOS has it.
 ///
 /// # Safety
-/// Main thread; each selector is a class method returning an NSCursor.
-unsafe fn named(class: &objc2::runtime::AnyClass, selectors: &[objc2::runtime::Sel]) -> Option<Retained<NSObject>> {
-    for &sel in selectors {
-        // SAFETY: the caller's; `respondsToSelector:` guards the send.
-        unsafe {
-            let responds: bool = msg_send![class, respondsToSelector: sel];
-            if responds { return msg_send![class, performSelector: sel]; }
-        }
+/// Main thread; the selector is a class method returning an NSCursor.
+unsafe fn named(class: &objc2::runtime::AnyClass, selector: objc2::runtime::Sel) -> Option<Retained<NSObject>> {
+    // SAFETY: the caller's; `respondsToSelector:` guards the send.
+    unsafe {
+        let responds: bool = msg_send![class, respondsToSelector: selector];
+        if responds { msg_send![class, performSelector: selector] } else { None }
     }
-    // SAFETY: as above.
-    unsafe { msg_send![class, arrowCursor] }
 }
 
 /// The window server ignores `[NSCursor set]` from an app that isn't active, which an overlay's
