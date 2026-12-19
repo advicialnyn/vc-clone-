@@ -92,15 +92,18 @@ Intel Mac には対応していません。Intel Mac 向けの公式 PyTorch ビ
 
 ## サンプルを聴く
 
-ゼロショットのサンプルです（学習なし）。公開されている音声合成コーパス [CMU ARCTIC](http://festvox.org/cmu_arctic/)（話者 `slt`、音声合成用に録音され、どのような用途にも自由に使えます）の声による 15 秒の参照クリップをもとに、話者が実際には話していないテキストを 3 つの言語で生成しました。RTX 4070 1 台の Mimvox で生成しています。あなた自身の声は、学習（RVC）を行うとさらに近づきます。
+ゼロショットのサンプルです（学習なし）。ある人の短い録音と、その人が実際には話していないテキストを同じ言語で生成したものです。RTX 4070 1 台の Mimvox で生成しています。あなた自身の声は、学習（RVC）を行うとさらに近づきます。
 
 | | クリップ | テキスト |
 | --- | --- | --- |
-| 参照 | [reference.mp3](../../docs/samples/reference.mp3) | CMU ARCTIC の短い 5 文を 1 つのクリップにつなげたもの（音声は約 13 秒、残りは間） |
+| 英語: 参照 | [reference.mp3](../../docs/samples/reference.mp3) | CMU ARCTIC の短い 5 文を 1 つのクリップにつなげたもの（音声は約 13 秒、残りは間） |
 | 英語 | [sample_en.mp3](../../docs/samples/sample_en.mp3) | "Hello! This voice was cloned from about twelve seconds of speech, and everything you hear was generated on one home computer, with no cloud at all." |
-| ウクライナ語 | [sample_uk.mp3](../../docs/samples/sample_uk.mp3) | "Привіт! Цей голос клоновано з дванадцяти секунд мовлення. Усе, що ви чуєте, згенеровано на звичайному домашньому комп'ютері, без жодної хмари." |
-| ドイツ語 | [sample_de.mp3](../../docs/samples/sample_de.mp3) | "Hallo! Diese Stimme wurde aus zwölf Sekunden Sprache geklont, und alles, was Sie hören, wurde auf einem ganz normalen Computer erzeugt." |
+| ウクライナ語: 参照 | [reference_uk.mp3](../../docs/samples/reference_uk.mp3) | "Допоміжні мови — це штучні або створені мови для сприяння комунікації між народами, які в іншому випадку мали б труднощі у спілкуванні." |
+| ウクライナ語 | [sample_uk.mp3](../../docs/samples/sample_uk.mp3) | "Привіт! Цей голос клоновано з кількох секунд мовлення. Усе, що ви чуєте, згенеровано на звичайному домашньому комп'ютері, без жодної хмари." |
+| ドイツ語: 参照 | [reference_de.mp3](../../docs/samples/reference_de.mp3) | "Sportler können der Meinung sein, ein Produkt zu bevorzugen, auch wenn es keine wirklichen Vorteile bietet." |
+| ドイツ語 | [sample_de.mp3](../../docs/samples/sample_de.mp3) | "Hallo! Diese Stimme wurde aus wenigen Sekunden Sprache geklont, und alles, was Sie hören, wurde auf einem ganz normalen Computer erzeugt." |
 
+英語の参照は [CMU ARCTIC](http://festvox.org/cmu_arctic/)、ウクライナ語とドイツ語の参照は [FLEURS](https://huggingface.co/datasets/google/fleurs) (CC BY 4.0) のもので、音量だけを変更しています。
 CMU ARCTIC の録音は Copyright (c) 2003 Carnegie Mellon University です。ライセンスは [docs/samples/CMU_ARCTIC_COPYING.txt](../../docs/samples/CMU_ARCTIC_COPYING.txt) にあります。参照クリップは改変されています（5 つの録音を短い間を挟んでつなげたもの）。
 
 ## 機能

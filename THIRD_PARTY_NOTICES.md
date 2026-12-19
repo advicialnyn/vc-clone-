@@ -413,10 +413,19 @@ After setup, each downloaded component keeps its own licence files in its folder
 `runtime/engine/.venv`) and next to its model files. For the Rust crates, see the
 sources fetched by Cargo. If a notice here is wrong or missing, open an issue on the project's GitHub page.
 
+### FLEURS (demo samples)
+
+- Files: `docs/samples/reference_uk.mp3` (`uk_ua/train/10558150937024749919.wav`) and `reference_de.mp3`
+  (`de_de/train/10620202198257184264.wav`), levelled and encoded as MP3, so **modified**; `sample_uk.mp3` is generated
+  from the first with dots.tts, `sample_de.mp3` from the second with VoxCPM2.
+- FLEURS: Few-shot Learning Evaluation of Universal Representations of Speech, by Alexis Conneau, Min Ma, Simran
+  Khanuja, Yu Zhang, Vera Axelrod, Siddharth Dalmia, Jason Riesa, Clara Rivera and Ankur Bapna (Google), 2022:
+  **CC BY 4.0** (<https://creativecommons.org/licenses/by/4.0/>). <https://huggingface.co/datasets/google/fleurs>
+
 ### CMU ARCTIC speech database (demo samples, native-accent reference clips)
 
-- Files: `docs/samples/reference.mp3` (five recordings of speaker `slt` joined into one clip, so modified) and the
-  samples generated from it in `docs/samples/`: English and German with VoxCPM2, Ukrainian with dots.tts.
+- Files: `docs/samples/reference.mp3` (five recordings of speaker `slt` joined into one clip, so modified) and
+  `sample_en.mp3` there, generated from it with VoxCPM2.
 - Files: `engine/src/mimvox_engine/assets/native/en-us-male.wav` (speaker `bdl`, US English male) and
   `en-us-female.wav` (speaker `slt`, US English female), each four recordings (`arctic_a0029`, `arctic_a0039`,
   `arctic_a0187`, `arctic_b0063`) trimmed, filtered, levelled, joined with short pauses and resampled to 24 kHz, so

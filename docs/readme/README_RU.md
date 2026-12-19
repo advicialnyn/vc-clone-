@@ -127,18 +127,20 @@ PyTorch не поддерживает, так что всё работало б�
 
 ## Послушать
 
-Примеры zero-shot (без обучения): 15-секундный опорный фрагмент голоса из открытого корпуса для синтеза речи
-[CMU ARCTIC](http://festvox.org/cmu_arctic/) (диктор `slt`, записанный для синтеза речи и свободный для любого
-использования), затем текст, который диктор никогда не произносил, на трёх языках. Сгенерировано в Mimvox на одной
-RTX 4070. После обучения (RVC) ваш собственный голос получается ещё ближе.
+Примеры без обучения: короткая запись человека, затем текст, который он никогда не произносил, на том же языке.
+Сгенерировано в Mimvox на одной RTX 4070. После обучения (RVC) ваш собственный голос получается ещё ближе.
 
 | | Фрагмент | Текст |
 | --- | --- | --- |
-| Опорный | [reference.mp3](../../docs/samples/reference.mp3) | Пять коротких предложений CMU ARCTIC, соединённых в один фрагмент: около 13 секунд речи, остальное — паузы |
+| Английский: Опорный | [reference.mp3](../../docs/samples/reference.mp3) | Пять коротких предложений CMU ARCTIC, соединённых в один фрагмент: около 13 секунд речи, остальное — паузы |
 | Английский | [sample_en.mp3](../../docs/samples/sample_en.mp3) | "Hello! This voice was cloned from about twelve seconds of speech, and everything you hear was generated on one home computer, with no cloud at all." |
-| Украинский | [sample_uk.mp3](../../docs/samples/sample_uk.mp3) | "Привіт! Цей голос клоновано з дванадцяти секунд мовлення. Усе, що ви чуєте, згенеровано на звичайному домашньому комп'ютері, без жодної хмари." |
-| Немецкий | [sample_de.mp3](../../docs/samples/sample_de.mp3) | "Hallo! Diese Stimme wurde aus zwölf Sekunden Sprache geklont, und alles, was Sie hören, wurde auf einem ganz normalen Computer erzeugt." |
+| Украинский: Опорный | [reference_uk.mp3](../../docs/samples/reference_uk.mp3) | "Допоміжні мови — це штучні або створені мови для сприяння комунікації між народами, які в іншому випадку мали б труднощі у спілкуванні." |
+| Украинский | [sample_uk.mp3](../../docs/samples/sample_uk.mp3) | "Привіт! Цей голос клоновано з кількох секунд мовлення. Усе, що ви чуєте, згенеровано на звичайному домашньому комп'ютері, без жодної хмари." |
+| Немецкий: Опорный | [reference_de.mp3](../../docs/samples/reference_de.mp3) | "Sportler können der Meinung sein, ein Produkt zu bevorzugen, auch wenn es keine wirklichen Vorteile bietet." |
+| Немецкий | [sample_de.mp3](../../docs/samples/sample_de.mp3) | "Hallo! Diese Stimme wurde aus wenigen Sekunden Sprache geklont, und alles, was Sie hören, wurde auf einem ganz normalen Computer erzeugt." |
 
+Английская опорная запись — из [CMU ARCTIC](http://festvox.org/cmu_arctic/), украинская и немецкая — из
+[FLEURS](https://huggingface.co/datasets/google/fleurs) (CC BY 4.0), в них изменена только громкость.
 Записи CMU ARCTIC: Copyright (c) 2003 Carnegie Mellon University; их лицензия — в
 [docs/samples/CMU_ARCTIC_COPYING.txt](../../docs/samples/CMU_ARCTIC_COPYING.txt). Опорный фрагмент изменён (пять
 записей соединены короткими паузами).

@@ -92,15 +92,18 @@ Windows 上的 AMD 显卡和 Intel 显卡是 0.11.0 的新增支持。Intel 显�
 
 ## 试听
 
-零样本示例（无需训练）：取公开的 [CMU ARCTIC](http://festvox.org/cmu_arctic/) 语音合成语料库中一个声音的 15 秒参考音频（说话人 `slt`，专为语音合成录制，可自由用于任何用途），然后用三种语言生成这位说话人从未说过的话。由 Mimvox 在一块 RTX 4070 上生成。经过训练（RVC）后，你自己的声音还会更像。
+零样本示例（无需训练）：先是一个人的简短录音，然后用同一种语言生成此人从未说过的话。由 Mimvox 在一块 RTX 4070 上生成。经过训练（RVC）后，你自己的声音还会更像。
 
 | | 音频 | 文本 |
 | --- | --- | --- |
-| 参考 | [reference.mp3](../../docs/samples/reference.mp3) | 五个简短的 CMU ARCTIC 句子拼接成的一段音频：约 13 秒语音，其余为停顿 |
+| 英语: 参考 | [reference.mp3](../../docs/samples/reference.mp3) | 五个简短的 CMU ARCTIC 句子拼接成的一段音频：约 13 秒语音，其余为停顿 |
 | 英语 | [sample_en.mp3](../../docs/samples/sample_en.mp3) | "Hello! This voice was cloned from about twelve seconds of speech, and everything you hear was generated on one home computer, with no cloud at all." |
-| 乌克兰语 | [sample_uk.mp3](../../docs/samples/sample_uk.mp3) | "Привіт! Цей голос клоновано з дванадцяти секунд мовлення. Усе, що ви чуєте, згенеровано на звичайному домашньому комп'ютері, без жодної хмари." |
-| 德语 | [sample_de.mp3](../../docs/samples/sample_de.mp3) | "Hallo! Diese Stimme wurde aus zwölf Sekunden Sprache geklont, und alles, was Sie hören, wurde auf einem ganz normalen Computer erzeugt." |
+| 乌克兰语: 参考 | [reference_uk.mp3](../../docs/samples/reference_uk.mp3) | "Допоміжні мови — це штучні або створені мови для сприяння комунікації між народами, які в іншому випадку мали б труднощі у спілкуванні." |
+| 乌克兰语 | [sample_uk.mp3](../../docs/samples/sample_uk.mp3) | "Привіт! Цей голос клоновано з кількох секунд мовлення. Усе, що ви чуєте, згенеровано на звичайному домашньому комп'ютері, без жодної хмари." |
+| 德语: 参考 | [reference_de.mp3](../../docs/samples/reference_de.mp3) | "Sportler können der Meinung sein, ein Produkt zu bevorzugen, auch wenn es keine wirklichen Vorteile bietet." |
+| 德语 | [sample_de.mp3](../../docs/samples/sample_de.mp3) | "Hallo! Diese Stimme wurde aus wenigen Sekunden Sprache geklont, und alles, was Sie hören, wurde auf einem ganz normalen Computer erzeugt." |
 
+英语参考音频来自 [CMU ARCTIC](http://festvox.org/cmu_arctic/)，乌克兰语和德语参考音频来自 [FLEURS](https://huggingface.co/datasets/google/fleurs) (CC BY 4.0)，仅调整了响度。
 CMU ARCTIC 录音的版权为 Copyright (c) 2003 Carnegie Mellon University；其许可证见 [docs/samples/CMU_ARCTIC_COPYING.txt](../../docs/samples/CMU_ARCTIC_COPYING.txt)。参考音频经过修改（五段录音以短暂停顿拼接而成）。
 
 ## 功能

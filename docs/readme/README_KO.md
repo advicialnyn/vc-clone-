@@ -92,15 +92,18 @@ Intel Mac은 지원하지 않습니다. Intel Mac용 공식 PyTorch 빌드는 2.
 
 ## 들어 보기
 
-제로샷 샘플(학습 없음)입니다. 공개 음성 합성 말뭉치 [CMU ARCTIC](http://festvox.org/cmu_arctic/)(화자 `slt`, 음성 합성용으로 녹음되었으며 어떤 용도로든 자유롭게 사용 가능)에 있는 목소리의 15초 참조 클립을 바탕으로, 화자가 실제로 말한 적 없는 텍스트를 세 가지 언어로 생성했습니다. RTX 4070 한 대에서 Mimvox로 생성했습니다. 내 목소리는 학습(RVC) 후 더욱 가까워집니다.
+제로샷 샘플(학습 없음)입니다. 한 사람의 짧은 녹음과, 그 사람이 실제로 말한 적 없는 텍스트를 같은 언어로 생성한 것입니다. RTX 4070 한 대에서 Mimvox로 생성했습니다. 내 목소리는 학습(RVC) 후 더욱 가까워집니다.
 
 | | 클립 | 텍스트 |
 | --- | --- | --- |
-| 참조 | [reference.mp3](../../docs/samples/reference.mp3) | CMU ARCTIC의 짧은 문장 다섯 개를 하나의 클립으로 이어 붙인 것: 말소리는 약 13초이고 나머지는 쉬는 구간입니다 |
+| 영어: 참조 | [reference.mp3](../../docs/samples/reference.mp3) | CMU ARCTIC의 짧은 문장 다섯 개를 하나의 클립으로 이어 붙인 것: 말소리는 약 13초이고 나머지는 쉬는 구간입니다 |
 | 영어 | [sample_en.mp3](../../docs/samples/sample_en.mp3) | "Hello! This voice was cloned from about twelve seconds of speech, and everything you hear was generated on one home computer, with no cloud at all." |
-| 우크라이나어 | [sample_uk.mp3](../../docs/samples/sample_uk.mp3) | "Привіт! Цей голос клоновано з дванадцяти секунд мовлення. Усе, що ви чуєте, згенеровано на звичайному домашньому комп'ютері, без жодної хмари." |
-| 독일어 | [sample_de.mp3](../../docs/samples/sample_de.mp3) | "Hallo! Diese Stimme wurde aus zwölf Sekunden Sprache geklont, und alles, was Sie hören, wurde auf einem ganz normalen Computer erzeugt." |
+| 우크라이나어: 참조 | [reference_uk.mp3](../../docs/samples/reference_uk.mp3) | "Допоміжні мови — це штучні або створені мови для сприяння комунікації між народами, які в іншому випадку мали б труднощі у спілкуванні." |
+| 우크라이나어 | [sample_uk.mp3](../../docs/samples/sample_uk.mp3) | "Привіт! Цей голос клоновано з кількох секунд мовлення. Усе, що ви чуєте, згенеровано на звичайному домашньому комп'ютері, без жодної хмари." |
+| 독일어: 참조 | [reference_de.mp3](../../docs/samples/reference_de.mp3) | "Sportler können der Meinung sein, ein Produkt zu bevorzugen, auch wenn es keine wirklichen Vorteile bietet." |
+| 독일어 | [sample_de.mp3](../../docs/samples/sample_de.mp3) | "Hallo! Diese Stimme wurde aus wenigen Sekunden Sprache geklont, und alles, was Sie hören, wurde auf einem ganz normalen Computer erzeugt." |
 
+영어 참조는 [CMU ARCTIC](http://festvox.org/cmu_arctic/), 우크라이나어와 독일어 참조는 [FLEURS](https://huggingface.co/datasets/google/fleurs) (CC BY 4.0)에서 가져왔으며 음량만 바꿨습니다.
 CMU ARCTIC 녹음은 Copyright (c) 2003 Carnegie Mellon University이며, 라이선스는 [docs/samples/CMU_ARCTIC_COPYING.txt](../../docs/samples/CMU_ARCTIC_COPYING.txt)에 있습니다. 참조 클립은 수정된 것입니다(녹음 다섯 개를 짧은 쉼을 두고 이어 붙임).
 
 ## 기능

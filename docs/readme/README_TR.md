@@ -126,18 +126,21 @@ bunların GPU'ları PyTorch tarafından desteklenmiyor, dolayısıyla her şey i
 
 ## Dinleyin
 
-Zero-shot örnekler (eğitim yok): herkese açık [CMU ARCTIC](http://festvox.org/cmu_arctic/) konuşma sentezi
-derleminden bir sesin 15 saniyelik referansı (konuşmacı `slt`, konuşma sentezi için kaydedilmiş ve her türlü kullanıma
-serbest), ardından konuşmacının hiç söylemediği bir metin, üç dilde. Mimvox tarafından tek bir RTX 4070 üzerinde
-üretildi. Eğitimden (RVC) sonra kendi sesiniz aslına daha da yaklaşır.
+Eğitimsiz örnekler: bir kişinin kısa kaydı, ardından aynı dilde hiç söylemediği bir metin. Mimvox tarafından tek bir
+RTX 4070 üzerinde üretildi. Eğitimden (RVC) sonra kendi sesiniz aslına daha da yaklaşır.
 
 | | Klip | Metin |
 | --- | --- | --- |
-| Referans | [reference.mp3](../../docs/samples/reference.mp3) | Tek klipte birleştirilmiş beş kısa CMU ARCTIC cümlesi: yaklaşık 13 saniye konuşma, geri kalanı duraklama |
+| İngilizce: Referans | [reference.mp3](../../docs/samples/reference.mp3) | Tek klipte birleştirilmiş beş kısa CMU ARCTIC cümlesi: yaklaşık 13 saniye konuşma, geri kalanı duraklama |
 | İngilizce | [sample_en.mp3](../../docs/samples/sample_en.mp3) | "Hello! This voice was cloned from about twelve seconds of speech, and everything you hear was generated on one home computer, with no cloud at all." |
-| Ukraynaca | [sample_uk.mp3](../../docs/samples/sample_uk.mp3) | "Привіт! Цей голос клоновано з дванадцяти секунд мовлення. Усе, що ви чуєте, згенеровано на звичайному домашньому комп'ютері, без жодної хмари." |
-| Almanca | [sample_de.mp3](../../docs/samples/sample_de.mp3) | "Hallo! Diese Stimme wurde aus zwölf Sekunden Sprache geklont, und alles, was Sie hören, wurde auf einem ganz normalen Computer erzeugt." |
+| Ukraynaca: Referans | [reference_uk.mp3](../../docs/samples/reference_uk.mp3) | "Допоміжні мови — це штучні або створені мови для сприяння комунікації між народами, які в іншому випадку мали б труднощі у спілкуванні." |
+| Ukraynaca | [sample_uk.mp3](../../docs/samples/sample_uk.mp3) | "Привіт! Цей голос клоновано з кількох секунд мовлення. Усе, що ви чуєте, згенеровано на звичайному домашньому комп'ютері, без жодної хмари." |
+| Almanca: Referans | [reference_de.mp3](../../docs/samples/reference_de.mp3) | "Sportler können der Meinung sein, ein Produkt zu bevorzugen, auch wenn es keine wirklichen Vorteile bietet." |
+| Almanca | [sample_de.mp3](../../docs/samples/sample_de.mp3) | "Hallo! Diese Stimme wurde aus wenigen Sekunden Sprache geklont, und alles, was Sie hören, wurde auf einem ganz normalen Computer erzeugt." |
 
+İngilizce referans [CMU ARCTIC](http://festvox.org/cmu_arctic/), Ukraynaca ve Almanca referanslar
+[FLEURS](https://huggingface.co/datasets/google/fleurs) (CC BY 4.0) kaynaklıdır; bunların yalnızca ses düzeyi
+değiştirildi.
 CMU ARCTIC kayıtları Copyright (c) 2003 Carnegie Mellon University; lisansları
 [docs/samples/CMU_ARCTIC_COPYING.txt](../../docs/samples/CMU_ARCTIC_COPYING.txt) dosyasındadır. Referans klip
 değiştirilmiştir (beş kayıt kısa duraklamalarla birleştirildi).

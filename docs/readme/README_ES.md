@@ -127,18 +127,20 @@ placas ARM): PyTorch no es compatible con sus GPU, así que todo se ejecutaría 
 
 ## Escucha
 
-Muestras zero-shot (sin entrenamiento): una referencia de 15 segundos de una voz del corpus público de síntesis de voz
-[CMU ARCTIC](http://festvox.org/cmu_arctic/) (hablante `slt`, grabada para síntesis de voz y libre para cualquier
-uso) y, después, un texto que esa persona nunca dijo, en tres idiomas. Generadas por Mimvox en una sola RTX 4070.
-Tu propia voz se parece todavía más tras el entrenamiento (RVC).
+Muestras sin entrenamiento: una grabación corta de una persona y, después, un texto que nunca dijo, en el mismo
+idioma. Generadas por Mimvox en una sola RTX 4070. Tu propia voz se parece todavía más tras el entrenamiento (RVC).
 
 | | Clip | Texto |
 | --- | --- | --- |
-| Referencia | [reference.mp3](../../docs/samples/reference.mp3) | Cinco frases cortas de CMU ARCTIC unidas en un solo clip: unos 13 segundos de voz, el resto son pausas |
+| Inglés: Referencia | [reference.mp3](../../docs/samples/reference.mp3) | Cinco frases cortas de CMU ARCTIC unidas en un solo clip: unos 13 segundos de voz, el resto son pausas |
 | Inglés | [sample_en.mp3](../../docs/samples/sample_en.mp3) | "Hello! This voice was cloned from about twelve seconds of speech, and everything you hear was generated on one home computer, with no cloud at all." |
-| Ucraniano | [sample_uk.mp3](../../docs/samples/sample_uk.mp3) | "Привіт! Цей голос клоновано з дванадцяти секунд мовлення. Усе, що ви чуєте, згенеровано на звичайному домашньому комп'ютері, без жодної хмари." |
-| Alemán | [sample_de.mp3](../../docs/samples/sample_de.mp3) | "Hallo! Diese Stimme wurde aus zwölf Sekunden Sprache geklont, und alles, was Sie hören, wurde auf einem ganz normalen Computer erzeugt." |
+| Ucraniano: Referencia | [reference_uk.mp3](../../docs/samples/reference_uk.mp3) | "Допоміжні мови — це штучні або створені мови для сприяння комунікації між народами, які в іншому випадку мали б труднощі у спілкуванні." |
+| Ucraniano | [sample_uk.mp3](../../docs/samples/sample_uk.mp3) | "Привіт! Цей голос клоновано з кількох секунд мовлення. Усе, що ви чуєте, згенеровано на звичайному домашньому комп'ютері, без жодної хмари." |
+| Alemán: Referencia | [reference_de.mp3](../../docs/samples/reference_de.mp3) | "Sportler können der Meinung sein, ein Produkt zu bevorzugen, auch wenn es keine wirklichen Vorteile bietet." |
+| Alemán | [sample_de.mp3](../../docs/samples/sample_de.mp3) | "Hallo! Diese Stimme wurde aus wenigen Sekunden Sprache geklont, und alles, was Sie hören, wurde auf einem ganz normalen Computer erzeugt." |
 
+La referencia en inglés es de [CMU ARCTIC](http://festvox.org/cmu_arctic/); las de ucraniano y alemán son de
+[FLEURS](https://huggingface.co/datasets/google/fleurs) (CC BY 4.0) y solo se cambió su volumen.
 Las grabaciones de CMU ARCTIC tienen Copyright (c) 2003 Carnegie Mellon University; su licencia está en
 [docs/samples/CMU_ARCTIC_COPYING.txt](../../docs/samples/CMU_ARCTIC_COPYING.txt). El clip de referencia está
 modificado (cinco grabaciones unidas con pausas cortas).

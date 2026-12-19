@@ -127,19 +127,20 @@ GPU-nya tidak didukung oleh PyTorch, sehingga semuanya akan berjalan di prosesor
 
 ## Dengarkan
 
-Contoh zero-shot (tanpa pelatihan): referensi 15 detik dari sebuah suara dalam korpus sintesis ucapan publik
-[CMU ARCTIC](http://festvox.org/cmu_arctic/) (penutur `slt`, direkam untuk sintesis ucapan dan bebas digunakan untuk
-keperluan apa pun), lalu teks yang tidak pernah diucapkan penutur tersebut, dalam tiga bahasa. Dihasilkan oleh Mimvox
-di satu RTX 4070. Suara Anda sendiri akan lebih mirip lagi setelah
-pelatihan (RVC).
+Contoh tanpa pelatihan: rekaman singkat seseorang, lalu teks yang tidak pernah ia ucapkan, dalam bahasa yang sama.
+Dihasilkan oleh Mimvox di satu RTX 4070. Suara Anda sendiri akan lebih mirip lagi setelah pelatihan (RVC).
 
 | | Klip | Teks |
 | --- | --- | --- |
-| Referensi | [reference.mp3](../../docs/samples/reference.mp3) | Lima kalimat pendek CMU ARCTIC yang digabung menjadi satu klip: sekitar 13 detik ucapan, sisanya jeda |
+| Bahasa Inggris: Referensi | [reference.mp3](../../docs/samples/reference.mp3) | Lima kalimat pendek CMU ARCTIC yang digabung menjadi satu klip: sekitar 13 detik ucapan, sisanya jeda |
 | Bahasa Inggris | [sample_en.mp3](../../docs/samples/sample_en.mp3) | "Hello! This voice was cloned from about twelve seconds of speech, and everything you hear was generated on one home computer, with no cloud at all." |
-| Bahasa Ukraina | [sample_uk.mp3](../../docs/samples/sample_uk.mp3) | "Привіт! Цей голос клоновано з дванадцяти секунд мовлення. Усе, що ви чуєте, згенеровано на звичайному домашньому комп'ютері, без жодної хмари." |
-| Bahasa Jerman | [sample_de.mp3](../../docs/samples/sample_de.mp3) | "Hallo! Diese Stimme wurde aus zwölf Sekunden Sprache geklont, und alles, was Sie hören, wurde auf einem ganz normalen Computer erzeugt." |
+| Bahasa Ukraina: Referensi | [reference_uk.mp3](../../docs/samples/reference_uk.mp3) | "Допоміжні мови — це штучні або створені мови для сприяння комунікації між народами, які в іншому випадку мали б труднощі у спілкуванні." |
+| Bahasa Ukraina | [sample_uk.mp3](../../docs/samples/sample_uk.mp3) | "Привіт! Цей голос клоновано з кількох секунд мовлення. Усе, що ви чуєте, згенеровано на звичайному домашньому комп'ютері, без жодної хмари." |
+| Bahasa Jerman: Referensi | [reference_de.mp3](../../docs/samples/reference_de.mp3) | "Sportler können der Meinung sein, ein Produkt zu bevorzugen, auch wenn es keine wirklichen Vorteile bietet." |
+| Bahasa Jerman | [sample_de.mp3](../../docs/samples/sample_de.mp3) | "Hallo! Diese Stimme wurde aus wenigen Sekunden Sprache geklont, und alles, was Sie hören, wurde auf einem ganz normalen Computer erzeugt." |
 
+Referensi bahasa Inggris berasal dari [CMU ARCTIC](http://festvox.org/cmu_arctic/), yang bahasa Ukraina dan Jerman
+dari [FLEURS](https://huggingface.co/datasets/google/fleurs) (CC BY 4.0); hanya kenyaringannya yang diubah.
 Rekaman CMU ARCTIC adalah Copyright (c) 2003 Carnegie Mellon University; lisensinya ada di
 [docs/samples/CMU_ARCTIC_COPYING.txt](../../docs/samples/CMU_ARCTIC_COPYING.txt). Klip referensi telah dimodifikasi
 (lima rekaman digabung dengan jeda pendek).

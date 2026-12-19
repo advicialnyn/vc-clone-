@@ -125,18 +125,18 @@ Intel Mac समर्थित नहीं हैं: उनके लिए P
 
 ## सुनें
 
-Zero-shot सैंपल (बिना ट्रेनिंग के): सार्वजनिक [CMU ARCTIC](http://festvox.org/cmu_arctic/) स्पीच-सिंथेसिस कॉर्पस
-की एक आवाज़ का 15 सेकंड का रेफ़रेंस (स्पीकर `slt`, स्पीच सिंथेसिस के लिए रिकॉर्ड किया गया और किसी भी इस्तेमाल के लिए
-मुफ़्त), फिर ऐसा टेक्स्ट जो स्पीकर ने कभी नहीं बोला, तीन भाषाओं में। Mimvox ने इन्हें एक RTX 4070 पर बनाया।
-ट्रेनिंग (RVC) के बाद आपकी अपनी आवाज़ और भी करीब आ जाती है।
+बिना ट्रेनिंग के नमूने: किसी व्यक्ति की छोटी रिकॉर्डिंग, फिर उसी भाषा में ऐसा टेक्स्ट जो उसने कभी नहीं बोला। Mimvox ने इन्हें एक RTX 4070 पर बनाया। ट्रेनिंग (RVC) के बाद आपकी अपनी आवाज़ और भी करीब आ जाती है।
 
 | | क्लिप | टेक्स्ट |
 | --- | --- | --- |
-| रेफ़रेंस | [reference.mp3](../../docs/samples/reference.mp3) | CMU ARCTIC के पाँच छोटे वाक्य, एक क्लिप में जोड़े गए: लगभग 13 सेकंड की आवाज़, बाकी विराम हैं |
+| अंग्रेज़ी: रेफ़रेंस | [reference.mp3](../../docs/samples/reference.mp3) | CMU ARCTIC के पाँच छोटे वाक्य, एक क्लिप में जोड़े गए: लगभग 13 सेकंड की आवाज़, बाकी विराम हैं |
 | अंग्रेज़ी | [sample_en.mp3](../../docs/samples/sample_en.mp3) | "Hello! This voice was cloned from about twelve seconds of speech, and everything you hear was generated on one home computer, with no cloud at all." |
-| यूक्रेनी | [sample_uk.mp3](../../docs/samples/sample_uk.mp3) | "Привіт! Цей голос клоновано з дванадцяти секунд мовлення. Усе, що ви чуєте, згенеровано на звичайному домашньому комп'ютері, без жодної хмари." |
-| जर्मन | [sample_de.mp3](../../docs/samples/sample_de.mp3) | "Hallo! Diese Stimme wurde aus zwölf Sekunden Sprache geklont, und alles, was Sie hören, wurde auf einem ganz normalen Computer erzeugt." |
+| यूक्रेनी: रेफ़रेंस | [reference_uk.mp3](../../docs/samples/reference_uk.mp3) | "Допоміжні мови — це штучні або створені мови для сприяння комунікації між народами, які в іншому випадку мали б труднощі у спілкуванні." |
+| यूक्रेनी | [sample_uk.mp3](../../docs/samples/sample_uk.mp3) | "Привіт! Цей голос клоновано з кількох секунд мовлення. Усе, що ви чуєте, згенеровано на звичайному домашньому комп'ютері, без жодної хмари." |
+| जर्मन: रेफ़रेंस | [reference_de.mp3](../../docs/samples/reference_de.mp3) | "Sportler können der Meinung sein, ein Produkt zu bevorzugen, auch wenn es keine wirklichen Vorteile bietet." |
+| जर्मन | [sample_de.mp3](../../docs/samples/sample_de.mp3) | "Hallo! Diese Stimme wurde aus wenigen Sekunden Sprache geklont, und alles, was Sie hören, wurde auf einem ganz normalen Computer erzeugt." |
 
+अंग्रेज़ी रेफ़रेंस [CMU ARCTIC](http://festvox.org/cmu_arctic/) से है, यूक्रेनी और जर्मन [FLEURS](https://huggingface.co/datasets/google/fleurs) (CC BY 4.0) से; उनमें सिर्फ़ आवाज़ का स्तर बदला गया है।
 CMU ARCTIC रिकॉर्डिंग Copyright (c) 2003 Carnegie Mellon University हैं; उनका लाइसेंस
 [docs/samples/CMU_ARCTIC_COPYING.txt](../../docs/samples/CMU_ARCTIC_COPYING.txt) में है। रेफ़रेंस क्लिप में बदलाव किया
 गया है (पाँच रिकॉर्डिंग छोटे ठहरावों के साथ जोड़ी गई हैं)।
