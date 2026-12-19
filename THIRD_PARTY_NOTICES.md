@@ -318,6 +318,26 @@ The IndexTTS-2.5 checkpoint files themselves (`gpt.pth`, `s2mel.pth`, `codec.pth
   is MIT). Original work: ContentVec by Qian et al. (ICML 2022), <https://github.com/auspicious3000/contentvec>
   (MIT, **verify**).
 
+## What the Mac App Store version contains
+
+That version comes with its programs inside and downloads only model weights. Its Settings, "Third-party notices", opens
+one file with the full licence of everything below and of every Python package and Rust library in it
+(`scripts/build/notices_mas.py`).
+
+- **FFmpeg** 9.1, built without its GPL parts: LGPL-2.1-or-later, with **LAME** (LGPL-2.0-or-later), **FriBidi**
+  (LGPL-2.1-or-later), **Opus**, **libogg**, **libvorbis** and **libvpx** (BSD-3-Clause), **libass** (ISC), **HarfBuzz**
+  (MIT) and **FreeType** (FreeType License). `ffmpeg` and `ffprobe` are separate programs in
+  `Contents/Resources/runtime/ffmpeg`. `SOURCES.ffmpeg.txt` beside them names the address and the SHA-256 of every
+  source, and `scripts/build/build-ffmpeg-lgpl.sh` of <https://github.com/tarpetos/mimvox> builds them. To use your own
+  build, replace the two files in a copy of the app and sign that copy again:
+  `codesign --force --sign - --entitlements helper.entitlements` for each of them, then the app with `app.entitlements`,
+  both from `crates/desktop/appstore`.
+- **llama.cpp** (MIT), as `llama-server`.
+- **Python** (PSF License) with the packages of the engine and of every voice model, among them **SudachiPy** and its
+  dictionary **sudachidict-core** (Apache-2.0) for Japanese, and **num2words** and **soxr** (LGPL-2.1-or-later), which
+  can be replaced in the same way.
+- **Applio** (MIT) without its web interface, and the model code of **ZONOS3-Mini** (MIT).
+
 ## Desktop app
 
 ### Rune (MIT)

@@ -2061,5 +2061,10 @@
   "licence.shop_waits": "App Store bekleniyor…",
   "licence.have_one": "Zaten lisansım var",
   "licence.restore": "Satın alımları geri yükle",
-  "licence.buy_for": "{price} karşılığında satın al"
+  "licence.buy_for": "{price} karşılığında satın al",
+  "legal.support": "Destek",
+  "legal.notices": "Üçüncü taraf lisansları",
+  "legal.terms": "Lisans koşulları",
+  "legal.privacy": "Gizlilik politikası",
+  "legal.title": "Koşullar ve gizlilik"
 }

@@ -2125,5 +2125,10 @@
   "licence.shop_waits": "Čeká se na App Store…",
   "licence.have_one": "Licenci už mám",
   "licence.restore": "Obnovit nákupy",
-  "licence.buy_for": "Koupit za {price}"
+  "licence.buy_for": "Koupit za {price}",
+  "legal.support": "Podpora",
+  "legal.notices": "Licence třetích stran",
+  "legal.terms": "Licenční podmínky",
+  "legal.privacy": "Ochrana soukromí",
+  "legal.title": "Podmínky a soukromí"
 }

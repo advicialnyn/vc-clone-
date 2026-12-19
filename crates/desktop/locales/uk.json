@@ -2125,5 +2125,10 @@
   "licence.shop_waits": "Чекаємо на App Store…",
   "licence.have_one": "У мене вже є ліцензія",
   "licence.restore": "Відновити покупки",
-  "licence.buy_for": "Купити за {price}"
+  "licence.buy_for": "Купити за {price}",
+  "legal.support": "Підтримка",
+  "legal.notices": "Ліцензії третіх сторін",
+  "legal.terms": "Умови ліцензії",
+  "legal.privacy": "Політика конфіденційності",
+  "legal.title": "Умови та конфіденційність"
 }

@@ -17,6 +17,8 @@ mod installing_tests;
 pub mod lang;
 #[cfg(test)]
 mod language_tests;
+#[cfg(feature = "appstore")]
+mod legal;
 pub mod licence;
 #[cfg(all(test, feature = "appstore"))]
 mod store_tests;

@@ -2061,5 +2061,10 @@
   "licence.shop_waits": "App Store का इंतज़ार है…",
   "licence.have_one": "मेरे पास पहले से लाइसेंस है",
   "licence.restore": "ख़रीदारी बहाल करें",
-  "licence.buy_for": "{price} में ख़रीदें"
+  "licence.buy_for": "{price} में ख़रीदें",
+  "legal.support": "सहायता",
+  "legal.notices": "तृतीय-पक्ष लाइसेंस",
+  "legal.terms": "लाइसेंस की शर्तें",
+  "legal.privacy": "गोपनीयता नीति",
+  "legal.title": "शर्तें और गोपनीयता"
 }

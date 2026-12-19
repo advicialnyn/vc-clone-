@@ -1997,5 +1997,10 @@
   "licence.shop_waits": "Menunggu App Store…",
   "licence.have_one": "Saya sudah punya lisensi",
   "licence.restore": "Pulihkan pembelian",
-  "licence.buy_for": "Beli seharga {price}"
+  "licence.buy_for": "Beli seharga {price}",
+  "legal.support": "Dukungan",
+  "legal.notices": "Lisensi pihak ketiga",
+  "legal.terms": "Ketentuan lisensi",
+  "legal.privacy": "Kebijakan privasi",
+  "legal.title": "Ketentuan dan privasi"
 }

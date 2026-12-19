@@ -211,6 +211,12 @@ pub fn overlay(s: &AppState, p: &Pal) -> Option<El> {
             |s: &mut AppState| s.record.files.into_current = true,
         ));
     }
+    if crate::flavour::APP_STORE {
+        let consent = kit::checkbox(&p, s.record.files.consent, &t("voiceimport.consent"), |s: &mut AppState| {
+            s.record.files.consent = !s.record.files.consent
+        });
+        card = card.child(consent.key("files-consent"));
+    }
     let go = if into { t("record.files_add_to_voice") } else { t("record.files_create_voice") };
     card = card.child(
         row()
@@ -220,7 +226,7 @@ pub fn overlay(s: &AppState, p: &Pal) -> Option<El> {
             .child(button(p, "files-cancel", &t("record.cancel"), BtnKind::Ghost, true, |s: &mut AppState| {
                 s.record.files_cancel()
             }))
-            .child(button(p, "files-go", &go, BtnKind::Primary, true, super::confirm_files)),
+            .child(button(p, "files-go", &go, BtnKind::Primary, super::files_allowed(s), super::confirm_files)),
     );
     Some(
         el().key("files-layer")

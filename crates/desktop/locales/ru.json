@@ -2125,5 +2125,10 @@
   "licence.shop_waits": "Ждём ответа App Store…",
   "licence.have_one": "У меня уже есть лицензия",
   "licence.restore": "Восстановить покупки",
-  "licence.buy_for": "Купить за {price}"
+  "licence.buy_for": "Купить за {price}",
+  "legal.support": "Поддержка",
+  "legal.notices": "Лицензии третьих сторон",
+  "legal.terms": "Условия лицензии",
+  "legal.privacy": "Политика конфиденциальности",
+  "legal.title": "Условия и конфиденциальность"
 }

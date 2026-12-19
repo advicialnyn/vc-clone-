@@ -203,6 +203,8 @@ pub fn overlay(s: &AppState, p: &Palette) -> Option<El> {
             super::relocate::section(s, &p)
         }))
         .child(fold(Section::Api, "API", api_summary(s), api_section));
+    #[cfg(feature = "appstore")]
+    let body = body.child(super::legal::card(p));
     let card = col()
         .key("settings-dialog")
         .w(720.0)

@@ -76,7 +76,10 @@ cp "$ROOT/tools/release/icons/icon.icns" "$res/icon.icns"
 cp -R "$ROOT"/crates/desktop/macos/*.lproj "$res/"
 rsync -a --exclude __pycache__ --exclude '*.pyc' "$ROOT/engine/src/" "$res/engine/src/"
 rsync -a --exclude __pycache__ "$ROOT/presets/" "$res/presets/"
-cp "$ROOT/DISCLAIMER.md" "$ROOT/THIRD_PARTY_NOTICES.md" "$ROOT/LICENSE.md" "$res/"
+cp "$ROOT/DISCLAIMER.md" "$res/"
+# Opened from Settings, so the names end in .txt.
+cp "$ROOT/APP-STORE-LICENSE.md" "$res/Licence.txt"
+python3 "$ROOT/scripts/build/notices_mas.py" "$res/Notices.txt"
 # Only the version: the app writes it to runtime.toml, so the bundled runtime is never older than the app.
 mkdir -p "$res/tools/setup" && cp "$ROOT/tools/setup/runtime_version.txt" "$res/tools/setup/"
 for env in "$ROOT"/dist/mas-runtime/*/; do

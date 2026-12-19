@@ -212,6 +212,7 @@ pub struct FilesFlow {
     pub stage: FilesStage,
     pub name: TextEdit,
     pub into_current: bool,
+    consent: bool,
     picking: bool,
 }
 
@@ -461,6 +462,7 @@ impl RecordState {
         let name: String = stem.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(60).collect();
         self.files.name = TextEdit::new(name);
         self.files.into_current = fresh_active;
+        self.files.consent = false;
         self.files.stage = FilesStage::Asking { paths };
     }
 
@@ -1245,7 +1247,15 @@ pub fn choose_files(s: &mut AppState) {
     });
 }
 
+/// Only the App Store build asks whose voice is in the files.
+fn files_allowed(s: &AppState) -> bool {
+    s.record.files.consent || !crate::flavour::APP_STORE
+}
+
 pub fn confirm_files(s: &mut AppState) {
+    if !files_allowed(s) {
+        return;
+    }
     let current = shell::active_voice(s).map(|v| (v.id.clone(), v.name.clone()));
     s.record.files_confirm(current);
 }

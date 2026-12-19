@@ -1997,5 +1997,10 @@
   "licence.shop_waits": "App Storeを待っています…",
   "licence.have_one": "ライセンスを持っています",
   "licence.restore": "購入を復元",
-  "licence.buy_for": "{price}で購入"
+  "licence.buy_for": "{price}で購入",
+  "legal.support": "サポート",
+  "legal.notices": "第三者のライセンス",
+  "legal.terms": "ライセンス条項",
+  "legal.privacy": "プライバシーポリシー",
+  "legal.title": "規約とプライバシー"
 }

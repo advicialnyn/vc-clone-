@@ -2061,5 +2061,10 @@
   "licence.shop_waits": "Esperando al App Store…",
   "licence.have_one": "Ya tengo una licencia",
   "licence.restore": "Restaurar compras",
-  "licence.buy_for": "Comprar por {price}"
+  "licence.buy_for": "Comprar por {price}",
+  "legal.support": "Ayuda",
+  "legal.notices": "Licencias de terceros",
+  "legal.terms": "Condiciones de la licencia",
+  "legal.privacy": "Política de privacidad",
+  "legal.title": "Condiciones y privacidad"
 }

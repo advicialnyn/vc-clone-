@@ -1997,5 +1997,10 @@
   "licence.shop_waits": "正在等待 App Store…",
   "licence.have_one": "我已有许可证",
   "licence.restore": "恢复购买",
-  "licence.buy_for": "以 {price} 购买"
+  "licence.buy_for": "以 {price} 购买",
+  "legal.support": "支持",
+  "legal.notices": "第三方许可证",
+  "legal.terms": "许可条款",
+  "legal.privacy": "隐私政策",
+  "legal.title": "条款与隐私"
 }
