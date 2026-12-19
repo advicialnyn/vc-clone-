@@ -705,11 +705,16 @@ fn greyed_reason(s: &AppState, p: &Palette) -> Option<El> {
 }
 
 fn reading_row(s: &AppState, p: &Palette) -> El {
-    let helps = [t("design.reading_omnivoice"), t("design.reading_holos")];
+    let (maker, reader, both) = if omnivoice(s) {
+        ("OmniVoice", "OmniVoice", "OmniVoice")
+    } else {
+        ("VoxCPM2", "dots.tts", "VoxCPM2 + dots.tts")
+    };
+    let helps = [tf("design.reading_omnivoice", &[("model", &reader)]), t("design.reading_holos")];
     let control = segmented_help(
         *p,
         "design-reading",
-        &["OmniVoice", "HolosTTS"],
+        &[reader, "HolosTTS"],
         &[helps[0].as_str(), helps[1].as_str()],
         usize::from(!s.design.plain_uk),
         |s: &mut AppState, i| {
@@ -718,7 +723,11 @@ fn reading_row(s: &AppState, p: &Palette) -> El {
             }
         },
     );
-    let help = if s.design.plain_uk { t("design.reading_help_omnivoice") } else { t("design.reading_help_holos") };
+    let help = if s.design.plain_uk {
+        tf("design.reading_help_omnivoice", &[("model", &both)])
+    } else {
+        tf("design.reading_help_holos", &[("model", &maker)])
+    };
     line(p, "reading", &t("design.reading"), row().child(control), Some(help))
 }
 
