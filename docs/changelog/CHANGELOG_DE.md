@@ -1,6 +1,6 @@
 # Änderungsprotokoll
 
-## Unreleased
+## 0.13.0
 
 * **Betonungshinweis für Russisch:** Ist unter **Stil** > **Sprache** Russisch gewählt, zeigen „Sprechen“ und „Buch“,
   wie man die Betonung eines Wortes setzt: ein + vor dem betonten Vokal, etwa м+ука.

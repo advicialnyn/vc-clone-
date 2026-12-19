@@ -1,6 +1,6 @@
 # Journal des modifications
 
-## Unreleased
+## 0.13.0
 
 * **Indication de l'accent tonique pour le russe :** quand le russe est choisi dans **Style** > **Langue**, « Parler »
   et « Livre » indiquent comment marquer l'accent d'un mot : un + devant la voyelle accentuée, comme dans м+ука.

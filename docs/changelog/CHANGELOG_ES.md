@@ -1,6 +1,6 @@
 # Registro de cambios
 
-## Unreleased
+## 0.13.0
 
 * **Indicación del acento para el ruso:** con el ruso elegido en **Estilo** > **Idioma**, Hablar y Libro indican cómo
   marcar el acento de una palabra: un + antes de la vocal tónica, como en м+ука.

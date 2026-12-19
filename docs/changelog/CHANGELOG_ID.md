@@ -1,6 +1,6 @@
 # Catatan perubahan
 
-## Unreleased
+## 0.13.0
 
 * **Petunjuk tekanan untuk bahasa Rusia:** jika bahasa Rusia dipilih di **Gaya** > **Bahasa**, Bicara dan Buku
   menunjukkan cara menandai tekanan kata: + sebelum vokal yang ditekan, seperti м+ука.

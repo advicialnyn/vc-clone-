@@ -1,6 +1,6 @@
 # Seznam změn
 
-## Unreleased
+## 0.13.0
 
 * **Nápověda k přízvuku pro ruštinu:** když je v **Styl** > **Jazyk** vybraná ruština, Řeč a Kniha ukazují, jak označit
   přízvuk slova: + před přízvučnou samohláskou, například м+ука.

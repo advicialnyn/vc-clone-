@@ -1,6 +1,6 @@
 # Registro de alterações
 
-## Unreleased
+## 0.13.0
 
 * **Dica de acento tônico para o russo:** com o russo escolhido em **Estilo** > **Idioma**, Falar e Livro mostram como
   marcar o acento de uma palavra: um + antes da vogal tônica, como em м+ука.

@@ -1,6 +1,6 @@
 # Registro delle modifiche
 
-## Unreleased
+## 0.13.0
 
 * **Suggerimento sull'accento per il russo:** con il russo scelto in **Stile** > **Lingua**, Parla e Libro spiegano come
   segnare l'accento di una parola: un + prima della vocale accentata, come in м+ука.

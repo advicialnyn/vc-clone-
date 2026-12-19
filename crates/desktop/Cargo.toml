@@ -1,6 +1,6 @@
 [package]
 name = "mimvox"
-version = "0.12.3"
+version = "0.13.0"
 edition = "2024"
 description = "Clone your own voice and speak any text with it"
 license = "PolyForm-Noncommercial-1.0.0"
