@@ -3,6 +3,7 @@ container: ``[paths] root``, ``llama``, ``ffmpeg`` and ``<model>_code``."""
 
 import importlib.util
 import json
+import sys
 from pathlib import Path
 from typing import ClassVar
 
@@ -10,6 +11,7 @@ from mimvox_engine import config, llama, media, pathcheck
 from mimvox_engine.backends import clone
 
 WORKER = Path(clone.__file__).with_name("clone_worker.py")
+EXE = ".exe" if sys.platform == "win32" else ""
 
 
 def clone_worker():
@@ -36,7 +38,7 @@ def test_llama_server_is_the_given_one(tmp_path):
         llama.configure({"paths": {"llama": str(given)}})
         assert llama.server_path(tmp_path / "data") == given
         llama.configure({})
-        assert llama.server_path(tmp_path / "data") == tmp_path / "data" / "runtime" / "llama" / "llama-server"
+        assert llama.server_path(tmp_path / "data") == tmp_path / "data" / "runtime" / "llama" / f"llama-server{EXE}"
     finally:
         llama.configure({})
 
@@ -44,11 +46,11 @@ def test_llama_server_is_the_given_one(tmp_path):
 def test_ffmpeg_is_the_given_one(tmp_path, monkeypatch):
     folder = tmp_path / "app" / "ffmpeg"
     folder.mkdir(parents=True)
-    (folder / "ffmpeg").write_bytes(b"")
+    (folder / f"ffmpeg{EXE}").write_bytes(b"")
     monkeypatch.delenv("MIMVOX_FFMPEG", raising=False)
     try:
         media.configure({"paths": {"ffmpeg": str(folder)}})
-        assert media.ffmpeg_path() == folder / "ffmpeg"
+        assert media.ffmpeg_path() == folder / f"ffmpeg{EXE}"
     finally:
         media.configure({})
 
