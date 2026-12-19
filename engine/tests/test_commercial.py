@@ -1117,9 +1117,9 @@ def test_a_path_in_another_case_finds_the_voice(ctx):
     assert origin(ctx, other) == "omnivoice"
 
 
-APPLIO = """import pathlib, sys
+APPLIO = """import os, pathlib, sys
 args = sys.argv[1:]
-logs = pathlib.Path("logs") / args[args.index("--model-name") + 1]
+logs = pathlib.Path(os.environ["APPLIO_LOGS_DIR"]) / args[args.index("--model-name") + 1]
 logs.mkdir(parents=True, exist_ok=True)
 if args[0] == "train":
     (logs / f"{logs.name}_3e_9s.pth").write_bytes(b"x")

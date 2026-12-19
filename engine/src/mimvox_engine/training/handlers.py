@@ -467,7 +467,11 @@ async def _train(
         if aio.closing():
             raise _Shutdown
         on_cpu = gpu_fallback.on_cpu(rvc.PART)
-        s = Step([interp, core, *args], cwd=str(applio), env={rvc.DEVICE_ENV: "cpu"} if on_cpu else None)
+        # Applio would look beside its real code: in the App Store build that is a link into the read-only app.
+        env = {"APPLIO_LOGS_DIR": str(logdir.parent)}
+        if on_cpu:
+            env[rvc.DEVICE_ENV] = "cpu"
+        s = Step([interp, core, *args], cwd=str(applio), env=env)
         run.step = s
         if run.pause_stop:
             s.killed = True
