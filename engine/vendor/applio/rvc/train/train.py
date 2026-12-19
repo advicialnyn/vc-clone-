@@ -400,15 +400,17 @@ def run(
         shuffle=True,
     )
 
+    # Mimvox: in the App Store sandbox torch's shared memory names are refused, so the data is loaded without workers.
+    workers = 0 if os.environ.get("APP_SANDBOX_CONTAINER_ID") else 2 if device.type == "mps" else 4
     train_loader = DataLoader(
         train_dataset,
-        num_workers=2 if device.type == "mps" else 4,
+        num_workers=workers,
         shuffle=False,
         pin_memory=device.type == "cuda",
         collate_fn=collate_fn,
         batch_sampler=train_sampler,
-        persistent_workers=True,
-        prefetch_factor=2 if device.type == "mps" else 8,
+        persistent_workers=workers > 0,
+        prefetch_factor=(2 if device.type == "mps" else 8) if workers else None,
     )
 
     # Validations

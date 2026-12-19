@@ -1,4 +1,5 @@
 import io
+import os
 import pickle
 import torch
 from datetime import datetime
@@ -45,6 +46,9 @@ def _load_checkpoint(path):
     Trusted local file: fall back to unrestricted, then tolerant, unpickling
     when the safe loader rejects custom/missing globals.
     """
+    # Mimvox: in the App Store app, weights only; a file that needs more may run code when unpickled, so it is refused.
+    if os.environ.get("APP_SANDBOX_CONTAINER_ID"):
+        return torch.load(path, map_location="cpu", weights_only=True)
     try:
         try:
             return torch.load(path, map_location="cpu", weights_only=True)

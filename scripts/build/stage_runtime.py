@@ -22,7 +22,6 @@ ROOT = Path(__file__).resolve().parents[2]
 OUT = Path(os.environ.get("MAS_RUNTIME", ROOT / "dist" / "mas-runtime"))
 WORK = ROOT / "dist" / "mas-src" / "runtime"
 STUBS = Path(__file__).with_name("stubs")
-APPLIO_PATCH = ROOT / "tools" / "setup" / "patches" / "applio-store.patch"
 # Every model environment of setup but engine itself.
 OVERLAYS = ("holos", "chatterbox", "voxcpm", "zonos", "dots")
 # Chatterbox's Gradio demo and Stanza's evaluation use these, Mimvox neither. GPL: g2p_en only names distance;
@@ -246,7 +245,6 @@ def notices(prefix: Path, name: str) -> None:
 def applio_source(setup: ModuleType) -> Path:
     target = OUT / "applio-src"
     shutil.copytree(setup.APPLIO_SOURCE, target, ignore=shutil.ignore_patterns("__pycache__"))
-    run("patch", "-p1", "-i", APPLIO_PATCH, cwd=target)
     # The web interface, live conversion and its own speech are not used; the GPU checker installs packages.
     for name in ("tabs", "realtime", "assets/themes", "docs", ".github", "rvc/lib/tools/gpu_checker.py"):
         path = target / name

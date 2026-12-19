@@ -26,30 +26,37 @@ class _TolerantPickle:
 def inspect_checkpoint(path: str) -> dict:
     data = None
     load_error = None
-    try:
+    # Mimvox: in the App Store app, weights only; a file that needs more may run code when unpickled, so it is refused.
+    if _os.environ.get("APP_SANDBOX_CONTAINER_ID"):
         try:
             data = torch.load(path, map_location="cpu", weights_only=True)
-        except TypeError:
-            data = torch.load(path, map_location="cpu")
-        except Exception:
-            data = torch.load(path, map_location="cpu", weights_only=False)
-    except Exception:
+        except Exception as e:
+            load_error = str(e)[:1000]
+    else:
         try:
-            data = torch.load(
-                path,
-                map_location="cpu",
-                weights_only=False,
-                pickle_module=_TolerantPickle,
-            )
-        except TypeError:
             try:
+                data = torch.load(path, map_location="cpu", weights_only=True)
+            except TypeError:
                 data = torch.load(path, map_location="cpu")
+            except Exception:
+                data = torch.load(path, map_location="cpu", weights_only=False)
+        except Exception:
+            try:
+                data = torch.load(
+                    path,
+                    map_location="cpu",
+                    weights_only=False,
+                    pickle_module=_TolerantPickle,
+                )
+            except TypeError:
+                try:
+                    data = torch.load(path, map_location="cpu")
+                except Exception as e:
+                    load_error = str(e)[:1000]
+                    data = None
             except Exception as e:
                 load_error = str(e)[:1000]
                 data = None
-        except Exception as e:
-            load_error = str(e)[:1000]
-            data = None
 
     if data is None:
         raise ValueError("LOAD_FAILED: " + (load_error or "unknown error"))
