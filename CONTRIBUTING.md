@@ -133,7 +133,8 @@ ask the seller before the merge, not after.
 - **A new or changed model, voice source or data set:** does its licence allow commercial use? If not, Commercial mode
   must grey it out, and the dialog (`licence.leaves_out`), `site/commercial.html` and `THIRD_PARTY_NOTICES.md` name it.
 - **What Commercial mode allows or greys out:** does `COMMERCIAL-LICENSE.md` still describe it, and do the app's texts
-  under `licence.*` and `check.*` in all 16 languages, `site/commercial.html` and `site/mark.html` say the same?
+  under `licence.*` and `check.*` in all 16 languages, `site/commercial.html`, `site/mark.html` and the section
+  "Sell what you make" in `site/index.html` say the same?
 - **Price, taxes, refunds, the seller's details:** the same in `site/commercial.html`, the app (`licence.offer_text`)
   and the licence server's texts.
 - **The licence text:** `COMMERCIAL-LICENSE.md` and the copy the licence server mails are the same text with the same
