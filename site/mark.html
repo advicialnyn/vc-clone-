@@ -9,9 +9,9 @@
 <link rel="icon" href="icon.png">
 <link rel="canonical" href="https://hevlich.com/mimvox/mark">
 <style>
-:root{--bg:#081426;--panel:#0e2038;--rim:#1d3654;--ink:#eaf2fb;--dim:#9db2c9;--accent:#3f9be0;--on-accent:#081426}
+:root{--bg:#070c13;--panel:rgba(22,34,52,.55);--rim:rgba(156,210,255,.16);--ink:#eef3f9;--dim:#afbbcb;--accent:#9cd2ff;--on-accent:#08111b}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-wrap:break-word}
+body{margin:0;min-height:100vh;background:radial-gradient(900px 500px at 15% -5%,rgba(79,163,245,.18),transparent 60%),radial-gradient(800px 600px at 95% 10%,rgba(64,160,170,.12),transparent 60%),linear-gradient(#0b131f,#070c13) fixed;color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI","Noto Sans",Ubuntu,Roboto,sans-serif;overflow-wrap:break-word}
 main{max-width:920px;margin:0 auto;padding:48px 20px 80px}
 h1{font-size:clamp(30px,5vw,44px);line-height:1.1;margin:0 0 14px;text-wrap:balance}
 h2{font-size:22px;margin:0 0 10px}
@@ -19,36 +19,69 @@ p{margin:0 0 12px}
 section>:last-child{margin-bottom:0}
 .lede{color:var(--dim);font-size:19px;max-width:60ch}
 section{margin:32px 0}
-section>p,section>ul{max-width:72ch}
-.card{background:var(--panel);border:1px solid var(--rim);border-radius:14px;padding:22px}
+.card p,.card li{text-align:justify;hyphens:auto}
+.card{background:var(--panel);border:1px solid var(--rim);border-radius:22px;padding:24px 26px}
 ul{margin:0 0 12px;padding-left:1.1em}li{margin-bottom:8px}
 .plain{border-left:3px solid var(--accent);padding:4px 0 4px 16px;margin:28px 0;color:var(--dim)}
-.buy{display:inline-block;margin:10px 0;padding:13px 26px;border-radius:999px;background:var(--accent);color:var(--on-accent);font-weight:650;font-size:18px;text-decoration:none;border:0;font-family:inherit;cursor:pointer}
+.buy{display:inline-block;margin:10px 0;padding:13px 26px;border-radius:999px;background:linear-gradient(#aedaff,#5faaf0);color:#08111b;box-shadow:0 10px 40px rgba(79,163,245,.4),inset 0 1px 0 rgba(255,255,255,.5);font-weight:650;font-size:18px;text-decoration:none;border:0;font-family:inherit;cursor:pointer}
 .buy:hover{filter:brightness(1.1)}
 small{color:var(--dim)}
 a{color:var(--accent)}
 a:focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:4px}
 .buy:focus-visible{border-radius:999px}
 .flow{display:block;width:100%;height:auto;margin:28px 0 8px}
-.guide{display:grid;grid-template-columns:repeat(2,1fr);gap:20px 16px;margin:22px 0 0;padding:0;list-style:none}
-.guide li{margin:0}.guide p{margin:10px 0 0;color:var(--dim);font-size:16px}.guide strong{color:var(--ink)}
-.shot{display:block;width:100%;height:auto;border:1px solid var(--rim);border-radius:12px;background:var(--panel)}
+.guide,.steps,.cases{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;padding:0;list-style:none}
+.guide{margin:16px 0 0}.steps{margin:16px 0 0}.cases{margin:0}
+.guide li,.steps li,.cases li{background:var(--panel);border:1px solid var(--rim);border-radius:16px;padding:18px 20px;margin:0}
+.guide li{display:flex;flex-direction:column;gap:14px}
+.shot{display:block;width:100%;height:190px;border-radius:10px;background:rgba(0,0,0,.28)}
+.guide p,.steps li{position:relative;margin:0;padding-left:42px;color:var(--dim);font-size:15.5px;min-height:30px}
+.guide p{margin:auto 0;display:flow-root}
+.steps li{padding:18px 20px 18px 62px}
+.guide strong{color:var(--ink)}
+.n{position:absolute;left:0;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--accent);color:var(--on-accent);font-weight:700;font-size:16px}
+.steps .n{left:20px}
+.steps b{display:block;color:var(--ink);margin-bottom:2px;font-size:16px}
 .note{color:var(--dim);font-size:15px;margin-top:16px}
-.cases{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:0;padding:0;list-style:none}
-.cases li{background:var(--panel);border:1px solid var(--rim);border-radius:14px;padding:16px 18px;margin:0}
 .cases b{display:block;margin-bottom:4px}.cases span{color:var(--dim)}
-.steps{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:20px 0 8px;padding:0;list-style:none}
-.steps li{background:var(--panel);border:1px solid var(--rim);border-radius:14px;padding:14px 16px;margin:0}
-.steps b{display:block}.steps span{color:var(--dim);font-size:15px}
-.n{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--accent);color:var(--on-accent);font-weight:700;font-size:16px;margin-right:10px;vertical-align:2px}
-.steps .n{color:var(--on-accent);font-size:16px}
 @media(max-width:640px){.steps,.cases,.guide{grid-template-columns:1fr}}
+header.top{position:sticky;top:0;z-index:5;backdrop-filter:blur(14px);background:rgba(7,12,19,.6);border-bottom:1px solid var(--rim)}
+header.top .wrap{display:flex;align-items:center;gap:24px;height:64px;max-width:1080px;margin:0 auto;padding:0 24px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:19px;color:var(--ink);text-decoration:none}
+.brand img{width:32px;height:32px;border-radius:8px}
+nav{margin-left:auto;display:flex;gap:22px;font-size:15px}
+nav a{color:var(--dim);white-space:nowrap;text-decoration:none}
+nav a:hover{color:var(--ink)}
+.hero{text-align:center;padding:16px 0 8px}
+.hero img{width:96px;height:96px;filter:drop-shadow(0 12px 40px rgba(79,163,245,.35))}
+.hero h1{margin:20px 0 16px;letter-spacing:-.02em}
+.hero .lede{max-width:720px;margin:0 auto}
+footer{border-top:1px solid var(--rim);padding:32px 0 48px;color:var(--dim);font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:18px;max-width:1080px;margin:0 auto;padding:0 24px}
+footer a{text-decoration:none}
+a{text-decoration:none}a:hover{text-decoration:underline}
+@media(max-width:700px){nav{display:none}.card p,.card li{text-align:left}}
 </style>
 </head>
 <body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./"><img src="icon.png" alt="">Mimvox</a>
+    <nav>
+      <a href="./">The app</a>
+      <a href="https://hevlich.com/mimvox/commercial">Commercial licence</a>
+      <a href="https://github.com/tarpetos/mimvox">GitHub</a>
+      <a href="https://discord.gg/Vkcd8dRpQe">Discord</a>
+    </nav>
+  </div>
+</header>
+
 <main>
-  <h1>Your mark: show that a recording is from you</h1>
-  <p class="lede">Everything you make in Mimvox's Commercial mode carries your licence number inside the sound. When a copy turns up somewhere else, the number is still in it.</p>
+  <div class="hero">
+    <img src="icon.png" alt="Mimvox">
+    <h1>Your mark: show that a recording is from you</h1>
+    <p class="lede">Everything you make in Mimvox's Commercial mode carries your licence number inside the sound. When a copy turns up somewhere else, the number is still in it.</p>
+  </div>
 
 <svg class="flow" viewBox="0 0 880 210" role="img" aria-labelledby="flow-t flow-d" xmlns="http://www.w3.org/2000/svg">
 <title id="flow-t">How the mark travels with a recording</title>
@@ -116,5 +149,16 @@ a:focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:4p
     <p><small>Questions: ask on <a href="https://discord.gg/Vkcd8dRpQe">Discord</a>, or write to <a href="mailto:mimvox@hevlich.com">mimvox@hevlich.com</a>. Discord is public: for anything about your own purchase or licence number, use the mail.</small></p>
   </section>
 </main>
+
+<footer>
+  <div class="wrap">
+    <a href="./">Mimvox</a>
+    <a href="https://hevlich.com/mimvox/commercial">Commercial licence</a>
+    <a href="https://github.com/tarpetos/mimvox">GitHub</a>
+    <a href="https://hevlich.com/terms">Terms</a>
+    <a href="https://hevlich.com/privacy">Privacy</a>
+    <a href="https://discord.gg/Vkcd8dRpQe">Discord</a>
+  </div>
+</footer>
 </body>
 </html>
