@@ -65,7 +65,8 @@ mod apple {
     }
 
     static CHANGED: OnceLock<Changed> = OnceLock::new();
-    static WAITING: Mutex<Option<(usize, HashMap<usize, Then<(i32, String)>>)>> = Mutex::new(None);
+    type Waiting = (usize, HashMap<usize, Then<(i32, String)>>);
+    static WAITING: Mutex<Option<Waiting>> = Mutex::new(None);
 
     /// The text is Swift's and ends with the call.
     fn text(said: *const c_char) -> String {
