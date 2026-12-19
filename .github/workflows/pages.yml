@@ -25,7 +25,7 @@ jobs:
       - name: Put the page together
         run: |
           mkdir _site
-          cp site/index.html site/waitlist.html site/commercial.html site/mark.html site/mark-*.png site/commercial-card.png site/sitemap.xml docs/media/demo.gif docs/media/tutorial.jpg docs/media/licence-video.jpg docs/media/social-preview.png _site/
+          cp site/index.html site/waitlist.html site/commercial.html site/mark.html site/privacy.html site/app-store-support.html site/mark-*.png site/commercial-card.png site/sitemap.xml docs/media/demo.gif docs/media/tutorial.jpg docs/media/licence-video.jpg docs/media/social-preview.png _site/
           cp tools/release/icons/icon_256x256.png _site/icon.png
           cp -r docs/samples _site/samples
       - name: Draw the README badges
