@@ -22,7 +22,7 @@ signed and `codesign --verify --strict --deep` accepts the app.
 | 8 | `llama-server` on 127.0.0.1 | Pass, with Metal |
 | 9 | ffmpeg, with Apple's video encoder | Pass |
 | 10 | Ending a group of child processes | Pass. **Asking macOS for the memory of a child, or for the list of children, is refused** (see below) |
-| 11 | Speech and conversion | Pass: OmniVoice, HolosTTS, Chatterbox's converter, music removal, Whisper, a trained voice. *Open:* speech from VoxCPM2, ZONOS3-Mini, dots.tts and Chatterbox, which were not installed |
+| 11 | Speech and conversion | Pass: OmniVoice, HolosTTS, Chatterbox's converter, music removal, Whisper, a trained voice, VoxCPM2, ZONOS3-Mini and Chatterbox. *Open:* speech from dots.tts, which was not installed |
 | 12 | Training, 12 short recordings, 2 epochs | Pass: 43 s in the sandbox, 61 s outside, about 6 s for the second epoch in both |
 | 13 | A file from an open panel, read by the app and by a child | *Open* |
 | 14 | Writing beside a file from a save panel | *Open* |
@@ -30,6 +30,8 @@ signed and `codesign --verify --strict --deep` accepts the app.
 | | `altool --validate-app` | *Open:* needs the app record and the distribution certificates. Must pass before Task 7 |
 
 OmniVoice, 12 sentences read back by Whisper: 4 of 141 words wrong in the sandbox, 6 of 141 outside.
+
+On 19 December 2026 rows 10 to 12 were run again on the runtime and engine of the finished app (`probe/run.sh store`).
 
 ## Names that Apple may refuse
 

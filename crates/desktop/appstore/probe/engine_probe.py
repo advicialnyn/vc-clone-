@@ -38,7 +38,7 @@ def connect_store():
     ROOT.mkdir(parents=True)
     bundled = RES / "runtime"
     link(bundled / "applio-src", ROOT / "applio")
-    link(RES / "applio/rvc/models", ROOT / "applio/rvc/models")
+    link(RES / "applio/rvc/models", ROOT / "applio/rvc/models", deep=True)
     (ROOT / "models").symlink_to(RES / "models")
     names = ("engine", "applio", "holos", "voxcpm", "chatterbox", "zonos", "dots")
     python = {"rvc" if n == "applio" else n: next((bundled / n / "bin").glob("python3.??")) for n in names}
@@ -249,9 +249,9 @@ def main():
     finally:
         if engine.proc.poll() is None:
             engine.proc.kill()
-    print((HOME / "engine.log").read_text(errors="replace")[-int(os.environ.get("PROBE_LOG", "3500")) :])
+    print((HOME / "engine.log").read_text(errors="replace")[-int(os.environ.get("PROBE_LOG", "9000")) :])
     for log in (DATA / "tmp").glob("train_*.log"):
-        print(f"--- {log.name}\n{log.read_text(errors='replace')[-2500:]}")
+        print(f"--- {log.name}\n{log.read_text(errors='replace')[-int(os.environ.get('PROBE_LOG', '2500')) :]}")
     sys.exit(failed)
 
 
