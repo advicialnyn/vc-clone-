@@ -24,11 +24,16 @@ Mimvox 是一款桌面应用。你可以拖入已有的录音，或对着麦克�
   <img src="../../docs/media/demo.gif" alt="Mimvox：安装、用你的录音或朗读生成声音、训练、朗读、有声书，以及用你自己的声音配音" width="880">
 </p>
 
-在这个视频里，我们会走一遍整个应用：安装、录制声音、训练、朗读、有声书、配音，以及设计新声音。
-
-<p align="center">
-  <a href="https://www.youtube.com/watch?v=0MXfSNpmuOc"><img src="../../docs/media/tutorial.jpg" alt="YouTube 上的 Mimvox 教程" width="880"></a>
-</p>
+<table>
+  <tr>
+    <td width="50%"><a href="https://www.youtube.com/watch?v=0MXfSNpmuOc"><img src="../../docs/media/tutorial.jpg" alt="YouTube 上的 Mimvox 教程" width="100%"></a></td>
+    <td width="50%"><a href="https://www.youtube.com/watch?v=xR_IM0XNotM"><img src="../../docs/media/licence-video.jpg" alt="YouTube 上的 Mimvox 商用许可证视频" width="100%"></a></td>
+  </tr>
+  <tr>
+    <td valign="top">在这个视频里，我们会走一遍整个应用：安装、录制声音、训练、朗读、有声书、配音，以及设计新声音。</td>
+    <td valign="top">这个视频讲的是如何用 Mimvox 赚钱：几个想法，以及商用许可证能为你做什么。</td>
+  </tr>
+</table>
 
 ## 支持 Mimvox
 

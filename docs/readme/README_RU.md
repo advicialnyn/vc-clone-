@@ -27,11 +27,16 @@ Mimvox — это настольное приложение. Вы добавля
   <img src="../../docs/media/demo.gif" alt="Mimvox: установка, голос из ваших записей или из чтения, обучение, озвучивание текста, аудиокнига и дубляж вашим собственным голосом" width="880">
 </p>
 
-В этом видео мы пройдём по всему приложению: установка, запись голоса, обучение, озвучка текста, аудиокниги, дубляж и создание новых голосов.
-
-<p align="center">
-  <a href="https://www.youtube.com/watch?v=0MXfSNpmuOc"><img src="../../docs/media/tutorial.jpg" alt="Руководство Mimvox на YouTube" width="880"></a>
-</p>
+<table>
+  <tr>
+    <td width="50%"><a href="https://www.youtube.com/watch?v=0MXfSNpmuOc"><img src="../../docs/media/tutorial.jpg" alt="Руководство Mimvox на YouTube" width="100%"></a></td>
+    <td width="50%"><a href="https://www.youtube.com/watch?v=xR_IM0XNotM"><img src="../../docs/media/licence-video.jpg" alt="Видео о коммерческой лицензии Mimvox на YouTube" width="100%"></a></td>
+  </tr>
+  <tr>
+    <td valign="top">В этом видео мы пройдём по всему приложению: установка, запись голоса, обучение, озвучка текста, аудиокниги, дубляж и создание новых голосов.</td>
+    <td valign="top">Это видео о том, как зарабатывать с Mimvox: несколько идей и то, что вам даёт коммерческая лицензия.</td>
+  </tr>
+</table>
 
 ## Поддержать Mimvox
 

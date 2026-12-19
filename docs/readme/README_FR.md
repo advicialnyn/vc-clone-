@@ -27,11 +27,16 @@ enregistrements, vos modèles de voix et la parole générée ne sont jamais env
   <img src="../../docs/media/demo.gif" alt="Mimvox : installation, une voix tirée de vos enregistrements ou d'une lecture, entraînement, parole, un livre audio et un doublage avec votre propre voix" width="880">
 </p>
 
-Dans cette vidéo, nous allons parcourir toute l'appli : l'installation, l'enregistrement d'une voix, l'entraînement, la parole, les livres audio, le doublage et la création de nouvelles voix.
-
-<p align="center">
-  <a href="https://www.youtube.com/watch?v=0MXfSNpmuOc"><img src="../../docs/media/tutorial.jpg" alt="Tutoriel Mimvox sur YouTube" width="880"></a>
-</p>
+<table>
+  <tr>
+    <td width="50%"><a href="https://www.youtube.com/watch?v=0MXfSNpmuOc"><img src="../../docs/media/tutorial.jpg" alt="Tutoriel Mimvox sur YouTube" width="100%"></a></td>
+    <td width="50%"><a href="https://www.youtube.com/watch?v=xR_IM0XNotM"><img src="../../docs/media/licence-video.jpg" alt="Vidéo sur la licence commerciale de Mimvox sur YouTube" width="100%"></a></td>
+  </tr>
+  <tr>
+    <td valign="top">Dans cette vidéo, nous allons parcourir toute l'appli : l'installation, l'enregistrement d'une voix, l'entraînement, la parole, les livres audio, le doublage et la création de nouvelles voix.</td>
+    <td valign="top">Cette vidéo explique comment gagner de l'argent avec Mimvox : quelques idées, et ce que la licence commerciale vous apporte.</td>
+  </tr>
+</table>
 
 ## Soutenir Mimvox
 

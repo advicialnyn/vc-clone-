@@ -27,11 +27,16 @@ modelli vocali e il parlato generato non vengono mai caricati da nessuna parte.
   <img src="../../docs/media/demo.gif" alt="Mimvox: installazione, una voce dalle tue registrazioni o da una lettura, addestramento, sintesi vocale, un audiolibro e un doppiaggio con la tua voce" width="880">
 </p>
 
-In questo video vedremo tutta l'app: installazione, registrazione di una voce, addestramento, sintesi vocale, audiolibri, doppiaggio e creazione di nuove voci.
-
-<p align="center">
-  <a href="https://www.youtube.com/watch?v=0MXfSNpmuOc"><img src="../../docs/media/tutorial.jpg" alt="Tutorial di Mimvox su YouTube" width="880"></a>
-</p>
+<table>
+  <tr>
+    <td width="50%"><a href="https://www.youtube.com/watch?v=0MXfSNpmuOc"><img src="../../docs/media/tutorial.jpg" alt="Tutorial di Mimvox su YouTube" width="100%"></a></td>
+    <td width="50%"><a href="https://www.youtube.com/watch?v=xR_IM0XNotM"><img src="../../docs/media/licence-video.jpg" alt="Video sulla licenza commerciale di Mimvox su YouTube" width="100%"></a></td>
+  </tr>
+  <tr>
+    <td valign="top">In questo video vedremo tutta l'app: installazione, registrazione di una voce, addestramento, sintesi vocale, audiolibri, doppiaggio e creazione di nuove voci.</td>
+    <td valign="top">Questo video parla di come guadagnare con Mimvox: qualche idea, e cosa ti offre la licenza commerciale.</td>
+  </tr>
+</table>
 
 ## Sostieni Mimvox
 

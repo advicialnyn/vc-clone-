@@ -27,11 +27,16 @@ Anda: rekaman, model suara, dan ucapan yang dihasilkan tidak pernah diunggah ke 
   <img src="../../docs/media/demo.gif" alt="Mimvox: instalasi, suara dari rekaman Anda atau dari bacaan, pelatihan, berbicara, buku audio, dan sulih suara dengan suara Anda sendiri" width="880">
 </p>
 
-Di video ini, kita akan menjelajahi seluruh aplikasi: penyiapan, merekam suara, pelatihan, berbicara, buku audio, sulih suara, dan mendesain suara baru.
-
-<p align="center">
-  <a href="https://www.youtube.com/watch?v=0MXfSNpmuOc"><img src="../../docs/media/tutorial.jpg" alt="Tutorial Mimvox di YouTube" width="880"></a>
-</p>
+<table>
+  <tr>
+    <td width="50%"><a href="https://www.youtube.com/watch?v=0MXfSNpmuOc"><img src="../../docs/media/tutorial.jpg" alt="Tutorial Mimvox di YouTube" width="100%"></a></td>
+    <td width="50%"><a href="https://www.youtube.com/watch?v=xR_IM0XNotM"><img src="../../docs/media/licence-video.jpg" alt="Video lisensi komersial Mimvox di YouTube" width="100%"></a></td>
+  </tr>
+  <tr>
+    <td valign="top">Di video ini, kita akan menjelajahi seluruh aplikasi: penyiapan, merekam suara, pelatihan, berbicara, buku audio, sulih suara, dan mendesain suara baru.</td>
+    <td valign="top">Video ini tentang menghasilkan uang dengan Mimvox: beberapa ide, dan apa yang diberikan lisensi komersial untuk Anda.</td>
+  </tr>
+</table>
 
 ## Dukung Mimvox
 

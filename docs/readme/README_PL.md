@@ -27,11 +27,16 @@ głosu i wygenerowana mowa nigdy nie są nigdzie wysyłane.
   <img src="../../docs/media/demo.gif" alt="Mimvox: instalacja, głos z twoich nagrań lub z czytania, trening, mowa, audiobook i dubbing twoim własnym głosem" width="880">
 </p>
 
-W tym filmie przejdziemy przez całą aplikację: instalację, nagrywanie głosu, trening, mowę, audiobooki, dubbing i tworzenie nowych głosów.
-
-<p align="center">
-  <a href="https://www.youtube.com/watch?v=0MXfSNpmuOc"><img src="../../docs/media/tutorial.jpg" alt="Poradnik Mimvox na YouTube" width="880"></a>
-</p>
+<table>
+  <tr>
+    <td width="50%"><a href="https://www.youtube.com/watch?v=0MXfSNpmuOc"><img src="../../docs/media/tutorial.jpg" alt="Poradnik Mimvox na YouTube" width="100%"></a></td>
+    <td width="50%"><a href="https://www.youtube.com/watch?v=xR_IM0XNotM"><img src="../../docs/media/licence-video.jpg" alt="Film o licencji komercyjnej Mimvox na YouTube" width="100%"></a></td>
+  </tr>
+  <tr>
+    <td valign="top">W tym filmie przejdziemy przez całą aplikację: instalację, nagrywanie głosu, trening, mowę, audiobooki, dubbing i tworzenie nowych głosów.</td>
+    <td valign="top">Ten film jest o tym, jak zarabiać z Mimvox: kilka pomysłów i to, co daje licencja komercyjna.</td>
+  </tr>
+</table>
 
 ## Wesprzyj Mimvox
 

@@ -27,11 +27,16 @@ hiçbir yere yüklenmez.
   <img src="../../docs/media/demo.gif" alt="Mimvox: kurulum, kayıtlarınızdan ya da okumanızdan bir ses, eğitim, konuşma, bir sesli kitap ve kendi sesinizle dublaj" width="880">
 </p>
 
-Bu videoda uygulamanın tamamını gezeceğiz: kurulum, ses kaydı, eğitim, konuşma, sesli kitaplar, seslendirme ve yeni ses tasarımı.
-
-<p align="center">
-  <a href="https://www.youtube.com/watch?v=0MXfSNpmuOc"><img src="../../docs/media/tutorial.jpg" alt="YouTube'da Mimvox eğitimi" width="880"></a>
-</p>
+<table>
+  <tr>
+    <td width="50%"><a href="https://www.youtube.com/watch?v=0MXfSNpmuOc"><img src="../../docs/media/tutorial.jpg" alt="YouTube'da Mimvox eğitimi" width="100%"></a></td>
+    <td width="50%"><a href="https://www.youtube.com/watch?v=xR_IM0XNotM"><img src="../../docs/media/licence-video.jpg" alt="YouTube'da Mimvox ticari lisans videosu" width="100%"></a></td>
+  </tr>
+  <tr>
+    <td valign="top">Bu videoda uygulamanın tamamını gezeceğiz: kurulum, ses kaydı, eğitim, konuşma, sesli kitaplar, seslendirme ve yeni ses tasarımı.</td>
+    <td valign="top">Bu video Mimvox ile para kazanmak hakkında: birkaç fikir ve ticari lisansın size sağladıkları.</td>
+  </tr>
+</table>
 
 ## Mimvox'u destekleyin
 

@@ -27,11 +27,16 @@ Stimmmodelle und die erzeugte Sprache werden nirgendwohin hochgeladen.
   <img src="../../docs/media/demo.gif" alt="Mimvox: Einrichtung, eine Stimme aus deinen Aufnahmen oder einem vorgelesenen Text, Training, Sprechen, ein Hörbuch und eine Synchronisation mit deiner eigenen Stimme" width="880">
 </p>
 
-In diesem Video gehen wir die ganze App durch: Einrichtung, eine Stimme aufnehmen, Training, Sprechen, Hörbücher, Vertonung und neue Stimmen gestalten.
-
-<p align="center">
-  <a href="https://www.youtube.com/watch?v=0MXfSNpmuOc"><img src="../../docs/media/tutorial.jpg" alt="Mimvox-Anleitung auf YouTube" width="880"></a>
-</p>
+<table>
+  <tr>
+    <td width="50%"><a href="https://www.youtube.com/watch?v=0MXfSNpmuOc"><img src="../../docs/media/tutorial.jpg" alt="Mimvox-Anleitung auf YouTube" width="100%"></a></td>
+    <td width="50%"><a href="https://www.youtube.com/watch?v=xR_IM0XNotM"><img src="../../docs/media/licence-video.jpg" alt="Video zur kommerziellen Mimvox-Lizenz auf YouTube" width="100%"></a></td>
+  </tr>
+  <tr>
+    <td valign="top">In diesem Video gehen wir die ganze App durch: Einrichtung, eine Stimme aufnehmen, Training, Sprechen, Hörbücher, Vertonung und neue Stimmen gestalten.</td>
+    <td valign="top">In diesem Video geht es darum, mit Mimvox Geld zu verdienen: ein paar Ideen und was die kommerzielle Lizenz Ihnen bringt.</td>
+  </tr>
+</table>
 
 ## Mimvox unterstützen
 

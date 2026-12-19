@@ -24,11 +24,16 @@ Mimvox はデスクトップアプリです。手持ちの録音をドロップ�
   <img src="../../docs/media/demo.gif" alt="Mimvox：セットアップ、録音または朗読からの声の作成、学習、読み上げ、オーディオブック、あなた自身の声での吹き替え" width="880">
 </p>
 
-この動画では、セットアップ、声の録音、学習、読み上げ、オーディオブック、吹き替え、新しい声のデザインまで、アプリ全体を順に紹介します。
-
-<p align="center">
-  <a href="https://www.youtube.com/watch?v=0MXfSNpmuOc"><img src="../../docs/media/tutorial.jpg" alt="YouTube の Mimvox チュートリアル" width="880"></a>
-</p>
+<table>
+  <tr>
+    <td width="50%"><a href="https://www.youtube.com/watch?v=0MXfSNpmuOc"><img src="../../docs/media/tutorial.jpg" alt="YouTube の Mimvox チュートリアル" width="100%"></a></td>
+    <td width="50%"><a href="https://www.youtube.com/watch?v=xR_IM0XNotM"><img src="../../docs/media/licence-video.jpg" alt="YouTube の Mimvox 商用ライセンス動画" width="100%"></a></td>
+  </tr>
+  <tr>
+    <td valign="top">この動画では、セットアップ、声の録音、学習、読み上げ、オーディオブック、吹き替え、新しい声のデザインまで、アプリ全体を順に紹介します。</td>
+    <td valign="top">この動画は、Mimvox で収入を得る話です。いくつかのアイデアと、商用ライセンスでできることを紹介します。</td>
+  </tr>
+</table>
 
 ## Mimvox を支援する
 

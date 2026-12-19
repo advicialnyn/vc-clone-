@@ -103,6 +103,7 @@
   .video { position: relative; aspect-ratio: 16 / 9; margin-top: 0; }
   .video a, .video iframe { display: block; width: 100%; height: 100%; border: 0; }
   .video img { height: 100%; object-fit: cover; }
+  .caption { color: var(--dim); font-size: 15px; margin: 14px 4px 0; }
 
   section { padding: 72px 0 8px; }
   h2 { font-size: 32px; margin: 0 0 10px; letter-spacing: -0.01em; }
@@ -226,8 +227,16 @@
   </div>
 
   <section id="guide">
-    <p class="sub">In this video, we'll go through the whole app: setup, recording a voice, training, speaking, audiobooks, dubbing, and designing new voices.</p>
-    <div class="shot video"><a id="tutorial" href="https://www.youtube.com/watch?v=0MXfSNpmuOc" aria-label="Play the Mimvox tutorial"><img src="https://tarpetos.github.io/mimvox/tutorial.jpg" alt="Mimvox tutorial: clone your voice on your own computer" width="1280" height="720" loading="lazy"></a></div>
+    <div class="two">
+      <div>
+        <div class="shot video"><a href="https://www.youtube.com/watch?v=0MXfSNpmuOc" aria-label="Play the Mimvox tutorial"><img src="https://tarpetos.github.io/mimvox/tutorial.jpg" alt="Mimvox tutorial: clone your voice on your own computer" width="1280" height="720" loading="lazy"></a></div>
+        <p class="caption">In this video, we'll go through the whole app: setup, recording a voice, training, speaking, audiobooks, dubbing, and designing new voices.</p>
+      </div>
+      <div>
+        <div class="shot video"><a href="https://www.youtube.com/watch?v=xR_IM0XNotM" aria-label="Play the video about the commercial licence"><img src="https://tarpetos.github.io/mimvox/licence-video.jpg" alt="Mimvox commercial licence: earn with your own AI voice" width="1280" height="720" loading="lazy"></a></div>
+        <p class="caption">This video is about earning money with Mimvox: a few ideas, and what the <a href="https://hevlich.com/mimvox/commercial">commercial licence</a> does for you.</p>
+      </div>
+    </div>
   </section>
 
   <section id="listen">
@@ -382,17 +391,18 @@
 <script>
 (() => {
   // The player loads from YouTube only once it is clicked.
-  const link = document.getElementById("tutorial");
-  link.addEventListener("click", (e) => {
-    if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
-    e.preventDefault();
-    const frame = document.createElement("iframe");
-    frame.src = "https://www.youtube-nocookie.com/embed/0MXfSNpmuOc?autoplay=1";
-    frame.title = "Mimvox tutorial: clone your voice on your own computer";
-    frame.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
-    frame.allowFullscreen = true;
-    link.replaceWith(frame);
-  });
+  for (const link of document.querySelectorAll(".video a")) {
+    link.addEventListener("click", (e) => {
+      if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
+      e.preventDefault();
+      const frame = document.createElement("iframe");
+      frame.src = `https://www.youtube-nocookie.com/embed/${new URL(link.href).searchParams.get("v")}?autoplay=1`;
+      frame.title = link.querySelector("img").alt;
+      frame.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+      frame.allowFullscreen = true;
+      link.replaceWith(frame);
+    });
+  }
 })();
 </script>
 

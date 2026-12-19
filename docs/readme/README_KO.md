@@ -24,11 +24,16 @@ Mimvox는 데스크톱 앱입니다. 이미 가지고 있는 녹음 파일을 �
   <img src="../../docs/media/demo.gif" alt="Mimvox: 설치, 녹음 파일이나 낭독으로 목소리 만들기, 학습, 말하기, 오디오북, 내 목소리로 더빙" width="880">
 </p>
 
-이 영상에서는 설치, 목소리 녹음, 학습, 말하기, 오디오북, 더빙, 새 목소리 디자인까지 앱 전체를 살펴보겠습니다.
-
-<p align="center">
-  <a href="https://www.youtube.com/watch?v=0MXfSNpmuOc"><img src="../../docs/media/tutorial.jpg" alt="YouTube의 Mimvox 튜토리얼" width="880"></a>
-</p>
+<table>
+  <tr>
+    <td width="50%"><a href="https://www.youtube.com/watch?v=0MXfSNpmuOc"><img src="../../docs/media/tutorial.jpg" alt="YouTube의 Mimvox 튜토리얼" width="100%"></a></td>
+    <td width="50%"><a href="https://www.youtube.com/watch?v=xR_IM0XNotM"><img src="../../docs/media/licence-video.jpg" alt="YouTube의 Mimvox 상업용 라이선스 영상" width="100%"></a></td>
+  </tr>
+  <tr>
+    <td valign="top">이 영상에서는 설치, 목소리 녹음, 학습, 말하기, 오디오북, 더빙, 새 목소리 디자인까지 앱 전체를 살펴보겠습니다.</td>
+    <td valign="top">이 영상은 Mimvox로 돈을 버는 이야기입니다. 몇 가지 아이디어와 상업용 라이선스가 무엇을 해 주는지 소개합니다.</td>
+  </tr>
+</table>
 
 ## Mimvox 후원하기
 

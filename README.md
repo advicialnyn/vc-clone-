@@ -27,11 +27,16 @@ uploaded anywhere.
   <img src="docs/media/demo.gif" alt="Mimvox: setup, a voice from your recordings or a reading, training, speaking, an audiobook and dubbing in your own voice" width="880">
 </p>
 
-In this video, we'll go through the whole app: setup, recording a voice, training, speaking, audiobooks, dubbing, and designing new voices.
-
-<p align="center">
-  <a href="https://www.youtube.com/watch?v=0MXfSNpmuOc"><img src="docs/media/tutorial.jpg" alt="Mimvox tutorial on YouTube" width="880"></a>
-</p>
+<table>
+  <tr>
+    <td width="50%"><a href="https://www.youtube.com/watch?v=0MXfSNpmuOc"><img src="docs/media/tutorial.jpg" alt="Mimvox tutorial on YouTube" width="100%"></a></td>
+    <td width="50%"><a href="https://www.youtube.com/watch?v=xR_IM0XNotM"><img src="docs/media/licence-video.jpg" alt="Mimvox commercial licence video on YouTube" width="100%"></a></td>
+  </tr>
+  <tr>
+    <td valign="top">In this video, we'll go through the whole app: setup, recording a voice, training, speaking, audiobooks, dubbing, and designing new voices.</td>
+    <td valign="top">This video is about earning money with Mimvox: a few ideas, and what the commercial licence does for you.</td>
+  </tr>
+</table>
 
 ## Support Mimvox
 

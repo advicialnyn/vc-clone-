@@ -27,11 +27,16 @@ gerada nunca são enviados para lugar nenhum.
   <img src="../../docs/media/demo.gif" alt="Mimvox: instalação, uma voz a partir das suas gravações ou de uma leitura, treinamento, fala, um audiolivro e dublagem na sua própria voz" width="880">
 </p>
 
-Neste vídeo, vamos passar pelo aplicativo inteiro: instalação, gravação de voz, treinamento, fala, audiolivros, dublagem e criação de vozes novas.
-
-<p align="center">
-  <a href="https://www.youtube.com/watch?v=0MXfSNpmuOc"><img src="../../docs/media/tutorial.jpg" alt="Tutorial do Mimvox no YouTube" width="880"></a>
-</p>
+<table>
+  <tr>
+    <td width="50%"><a href="https://www.youtube.com/watch?v=0MXfSNpmuOc"><img src="../../docs/media/tutorial.jpg" alt="Tutorial do Mimvox no YouTube" width="100%"></a></td>
+    <td width="50%"><a href="https://www.youtube.com/watch?v=xR_IM0XNotM"><img src="../../docs/media/licence-video.jpg" alt="Vídeo sobre a licença comercial do Mimvox no YouTube" width="100%"></a></td>
+  </tr>
+  <tr>
+    <td valign="top">Neste vídeo, vamos passar pelo aplicativo inteiro: instalação, gravação de voz, treinamento, fala, audiolivros, dublagem e criação de vozes novas.</td>
+    <td valign="top">Este vídeo é sobre ganhar dinheiro com o Mimvox: algumas ideias e o que a licença comercial faz por você.</td>
+  </tr>
+</table>
 
 ## Apoie o Mimvox
 
