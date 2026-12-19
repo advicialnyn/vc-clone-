@@ -5,6 +5,9 @@
 * **Desain suara dengan VoxCPM2 dalam lebih banyak bahasa:** jika dots.tts juga terpasang, suara yang Anda gambarkan
   kepada VoxCPM2 juga berbicara dalam bahasa seperti Ukraina, Ceko, dan Rumania, dengan pelafalan penutur asli. Ini juga
   berfungsi dalam mode komersial.
+* **Daftar bahasa di Desain lebih informatif:** daftar itu menunjukkan seberapa jelas setiap bahasa diucapkan dan apakah
+  perlu dots.tts. Jika Anda memilih bahasa yang memerlukannya atau model yang belum terpasang, Desain menawarkan untuk
+  memasangnya.
 * **dots.tts kini jauh lebih jarang membuat klip senyap:** sesekali ia menghasilkan beberapa detik keheningan, bukan kalimat.
 
 ## 0.13.0

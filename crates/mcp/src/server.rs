@@ -1871,7 +1871,8 @@ impl Mimvox {
         let take = takes.iter().find(|t| t["id"] == args.take.as_str()).ok_or_else(|| {
             ApiError::new("not_found", format!("no design take {:?}: see list_design_takes", args.take))
         })?;
-        let params = json!({ "name": args.name, "reference_path": take["reference"], "language": take["language"] });
+        let params = json!({ "name": args.name, "reference_path": take["reference"],
+            "language": take.get("reference_language").unwrap_or(&take["language"]) });
         self.api.rpc("voices.import", params).await
     }
 

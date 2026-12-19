@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 import soundfile as sf
-from mimvox_engine import design, licence, server, tts
+from mimvox_engine import backends, design, licence, server, tts
 from mimvox_engine.backends import clone, names, native
 from mimvox_engine.backends.omnivoice import OMNIVOICE
 from mimvox_engine.registry import EngineError
@@ -95,6 +95,19 @@ def test_voxcpm2_designs_in_more_languages_with_dots_tts(tmp_path, monkeypatch):
     assert spoken("voxcpm", "dots") == set(names.NAMES)
 
 
+@pytest.mark.parametrize("installed", [("voxcpm",), ("voxcpm", "dots")])
+def test_the_models_say_what_reads_each_language_of_a_design(tmp_path, monkeypatch, installed):
+    monkeypatch.setattr(OMNIVOICE, "probe", lambda runtime: None)
+    probe(install(tmp_path, *installed))
+    found = {m["id"]: m for m in server.speech_models(types.SimpleNamespace(runtime={}))}
+    voxcpm, omnivoice = found["voxcpm"], found["omnivoice"]
+    assert voxcpm["design_with"] == dict.fromkeys(set(names.NAMES) - clone.VOXCPM_LANGS, "dots")
+    assert set(voxcpm["design_quality"]) == set(names.NAMES)
+    assert voxcpm["design_quality"]["uk"] == backends.quality(clone.DOTS)["uk"]
+    assert voxcpm["design_quality"]["de"] == voxcpm["quality"]["de"]
+    assert omnivoice["design_with"] == {} and omnivoice["design_quality"] == omnivoice["quality"]
+
+
 def test_every_native_clip_is_a_man_or_a_woman_and_its_words():
     for lang, clips in native.clips().items():
         assert lang not in clone.VOXCPM_LANGS and len(clips) == 2, lang
@@ -136,6 +149,28 @@ def test_a_design_that_needs_dots_tts_names_it(tmp_path, ctx, monkeypatch):
     finally:
         licence.load(None)
     assert err.value.code == "not_ready" and "dots.tts" in err.value.message and "VoxCPM2" not in err.value.message
+
+
+def test_holos_reads_ukrainian_without_dots_tts(tmp_path, ctx, monkeypatch):
+    probe(install(tmp_path, "voxcpm"))
+    calls, read = [], []
+    monkeypatch.setattr(OMNIVOICE, "status", lambda: "missing")
+    monkeypatch.setattr(clone.VOXCPM, "design", fake_design(calls))
+    monkeypatch.setattr(design.HOLOS, "_status", "ready")
+
+    async def synthesize(text, lang, reference, params):
+        read.append((text, lang, Path(reference).name))
+        sf.write(params.out_path, np.zeros(24000, np.float32), 24000)
+        return str(params.out_path)
+
+    monkeypatch.setattr(design.HOLOS, "synthesize", synthesize)
+    assert "uk" in backends.design_languages(clone.VOXCPM) and "cs" not in backends.design_languages(clone.VOXCPM)
+    res = run(ctx, language="uk", text="Привіт", description="a calm woman")
+    assert calls == [(design.TIMBRE_TEXT, "en", "a calm woman")] and read == [("Привіт", "uk", "voice.wav")]
+    assert res["exact_stress"] and (res["language"], res["reference_language"]) == ("uk", "en")
+    with pytest.raises(EngineError) as err:
+        run(ctx, model="voxcpm", language="uk", text="Привіт", exact_stress=False)
+    assert err.value.code == "not_ready" and "dots.tts" in err.value.message
 
 
 def test_a_clip_in_a_designed_voice(tmp_path, ctx, monkeypatch):

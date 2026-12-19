@@ -7,7 +7,9 @@ use std::path::PathBuf;
 use rune::{Color, El, TextEdit, col, el, row, text};
 use serde_json::{Value, json};
 
-use super::components::{Button, Slider, TextArea, Tone, icon_el, icons, segmented_help, segmented_licensed};
+use super::components::{
+    Button, Slider, TextArea, Tone, badge, icon_el, icons, segmented, segmented_help, segmented_licensed,
+};
 use super::lang;
 use super::licence::{self, Item};
 use super::playbar;
@@ -119,6 +121,8 @@ struct Take {
     id: String,
     path: PathBuf,
     reference: PathBuf,
+    /// HolosTTS alone reads Ukrainian over a clip in English.
+    reference_language: String,
     duration: f32,
     model: String,
     language: String,
@@ -138,6 +142,8 @@ pub struct DesignState {
     description: TextEdit,
     picks: [usize; 5],
     plain_uk: bool,
+    /// The model that is not installed, chosen to read Ukrainian: its offer stands in place of the reading.
+    reader_offer: Option<&'static str>,
     /// Percent of the usual loudness; the engine gets it as LUFS.
     volume: f32,
     text: TextEdit,
@@ -165,6 +171,7 @@ impl Default for DesignState {
             description: TextEdit::new(""),
             picks: [0; 5],
             plain_uk: false,
+            reader_offer: None,
             volume: 100.0,
             text: TextEdit::new(default_text("en")),
             pending: None,
@@ -265,12 +272,92 @@ pub(super) fn model(s: &AppState) -> Option<&SpeechModel> {
         .copied()
 }
 
+const DESIGNERS: [&str; 2] = ["omnivoice", "voxcpm"];
+
+/// The designers that are not installed; none before the engine has said.
+fn not_installed(s: &AppState) -> impl Iterator<Item = &'static str> {
+    DESIGNERS.into_iter().filter(|id| !super::setuprun::has(s, id) && super::speak::usable(s, id))
+}
+
+/// The designer to install first: the one chosen, or the only one the mode allows.
+fn missing_model(s: &AppState) -> Option<&'static str> {
+    let any = model(s).is_none();
+    not_installed(s).find(|id| any || *id == s.design.model)
+}
+
+/// The other model that reads `code` in the voice the chosen one makes.
+fn reader<'a>(s: &'a AppState, code: &str) -> Option<&'a str> {
+    model(s)?.design_with.get(code).map(String::as_str)
+}
+
+const HOLOS: &str = "ukrainian";
+
+/// The models that can read `code` in the voice the chosen one makes; none when that one alone does.
+fn readers<'a>(s: &'a AppState, code: &str) -> Vec<&'a str> {
+    let Some(m) = model(s) else { return Vec::new() };
+    let holos = (code == "uk" && super::speak::usable(s, "holos")).then_some(HOLOS);
+    let own = reader(s, code).or_else(|| holos.map(|_| m.id.as_str()));
+    own.into_iter().chain(holos).collect()
+}
+
+/// The one of [`readers`] that is chosen: without a choice, one that is installed.
+fn chosen_reader<'a>(s: &'a AppState, code: &str) -> Option<&'a str> {
+    let all = readers(s, code);
+    let offered = s.design.reader_offer.filter(|id| all.contains(id) && !super::setuprun::has(s, id));
+    let wanted = if s.design.plain_uk { all.first() } else { all.last() }.copied();
+    let installed = |id: &&str| super::setuprun::has(s, id);
+    offered
+        .or_else(|| wanted.filter(installed))
+        .or_else(|| all.iter().copied().find(installed))
+        .or_else(|| all.first().copied())
+}
+
+fn pick_reader(s: &mut AppState, id: &str) {
+    s.design.plain_uk = id != HOLOS;
+    s.design.reader_offer = [HOLOS, "dots"].into_iter().find(|known| *known == id);
+}
+
+/// [`chosen_reader`], when it has to be installed first.
+fn missing_reader<'a>(s: &'a AppState, code: &str) -> Option<&'a str> {
+    chosen_reader(s, code).filter(|id| !super::setuprun::has(s, id))
+}
+
+fn reader_name(id: &str) -> String {
+    if id == HOLOS { "HolosTTS".to_owned() } else { part_name(id) }
+}
+
+fn part_name(id: &str) -> String {
+    super::setuprun::component(id).map_or_else(|| id.to_owned(), super::setuprun::Component::label)
+}
+
+fn reads_language(s: &AppState, reader: &str, code: &str) -> String {
+    let maker = model(s).map(|m| m.name.clone()).unwrap_or_default();
+    tf("design.reads_language", &[("maker", &maker), ("model", &reader_name(reader)), ("lang", &lang::name(code))])
+}
+
+/// What the language list says beside `code`: the other model it takes, and how clearly it is spoken.
+pub(super) fn language_tags(s: &AppState, p: Palette, code: &str) -> Vec<El> {
+    let Some(m) = model(s) else { return Vec::new() };
+    let with = reader(s, code).and_then(|_| chosen_reader(s, code)).map(|id| {
+        let (name, reads) = (reader_name(id), reads_language(s, id, code));
+        let (tone, help) = if missing_reader(s, code).is_some() {
+            (Tone::Accent, format!("{reads}\n{}", tf("setup.card_missing_title", &[("name", &name)])))
+        } else {
+            (Tone::Neutral, reads)
+        };
+        badge(p, &format!("+ {name}"), tone).key(format!("reader-{code}")).help(help)
+    });
+    let clear = m.design_quality.get(code).and_then(|status| super::speak::clarity_badge(p, code, status));
+    with.into_iter().chain(clear).collect()
+}
+
 fn omnivoice(s: &AppState) -> bool {
     model(s).is_some_and(|m| m.id == "omnivoice")
 }
 
-pub fn languages(s: &AppState) -> Option<&[String]> {
-    model(s).map(|m| m.design_languages.as_slice())
+/// With those that need a model that is not installed yet.
+pub fn languages(s: &AppState) -> Option<Vec<String>> {
+    model(s).map(|m| m.design_languages.iter().chain(m.design_with.keys()).cloned().collect())
 }
 
 pub fn language(s: &AppState) -> String {
@@ -299,6 +386,7 @@ fn pick_model(s: &mut AppState, id: &str) {
 
 /// The sample sentence of the language before follows the language now; typed text stays.
 fn follow_language(s: &mut AppState, was: &str) {
+    s.design.reader_offer = None;
     let now = language(s);
     let text = s.design.text.text.trim();
     if now != was && (text.is_empty() || text == default_text(was)) {
@@ -324,13 +412,8 @@ fn description(s: &AppState) -> String {
     terms.join(", ")
 }
 
-/// HolosTTS can read Ukrainian; whether it does is the user's choice.
-fn holos_offered(s: &AppState) -> bool {
-    language(s) == "uk" && super::setuprun::has(s, "ukrainian") && super::speak::usable(s, "holos")
-}
-
 fn exact_stress(s: &AppState) -> bool {
-    holos_offered(s) && !s.design.plain_uk
+    chosen_reader(s, &language(s)) == Some(HOLOS)
 }
 
 /// fastText's language identification model (lid.176, 176 languages, microseconds a line), which setup puts in
@@ -421,7 +504,12 @@ fn other_job(s: &AppState) -> Option<String> {
 }
 
 fn can_generate(s: &AppState) -> bool {
-    model(s).is_some() && !busy(s) && other_job(s).is_none() && !s.design.text.text.trim().is_empty()
+    model(s).is_some()
+        && missing_model(s).is_none()
+        && missing_reader(s, &language(s)).is_none()
+        && !busy(s)
+        && other_job(s).is_none()
+        && !s.design.text.text.trim().is_empty()
 }
 
 fn cancel(s: &mut AppState) {
@@ -537,7 +625,7 @@ fn save(s: &mut AppState) {
     let params = json!({
         "name": s.design.name.text.trim(),
         "reference_path": clip.reference,
-        "language": clip.language,
+        "language": clip.reference_language,
     });
     match shell::request(s, "voices.import", params) {
         Some(id) => {
@@ -557,6 +645,11 @@ fn take_from(v: &Value) -> Option<Take> {
         duration: v.get("duration_s").and_then(Value::as_f64).unwrap_or(0.0) as f32,
         model: str_of("model"),
         language: str_of("language"),
+        reference_language: str_of(if v.get("reference_language").is_some() {
+            "reference_language"
+        } else {
+            "language"
+        }),
         description: str_of("description"),
         exact_stress: v.get("exact_stress").and_then(Value::as_bool).unwrap_or(false),
         when: str_of("when"),
@@ -675,18 +768,24 @@ fn model_help(id: &str) -> String {
     }
 }
 
+/// The designers, installed or not; those for personal use only are last.
+fn model_ids(s: &AppState) -> Vec<&'static str> {
+    let installed = |id: &str| designers(s).iter().any(|m| m.id == id);
+    let mut ids: Vec<_> =
+        DESIGNERS.into_iter().filter(|id| installed(id) || not_installed(s).any(|n| n == *id)).collect();
+    ids.sort_by_key(|id| !super::speak::usable(s, id));
+    ids
+}
+
 fn model_control(s: &AppState, p: &Palette) -> El {
-    let (usable, greyed): (Vec<_>, Vec<_>) = designers(s).into_iter().partition(|m| super::speak::usable(s, &m.id));
-    let personal: Vec<bool> = usable.iter().map(|_| false).chain(greyed.iter().map(|_| true)).collect();
-    let all = [usable, greyed].concat();
-    let chosen = model(s).map(|m| m.id.clone()).unwrap_or_default();
-    let names: Vec<&str> = all.iter().map(|m| m.name.as_str()).collect();
-    let helps: Vec<String> = all
-        .iter()
-        .map(|m| licence::personal_only(s, Item::Model(&m.id)).unwrap_or_else(|| model_help(&m.id)))
-        .collect();
+    let ids = model_ids(s);
+    let personal: Vec<bool> = ids.iter().map(|id| !super::speak::usable(s, id)).collect();
+    let chosen = missing_model(s).map(str::to_owned).or_else(|| model(s).map(|m| m.id.clone())).unwrap_or_default();
+    let names: Vec<String> = ids.iter().map(|id| part_name(id)).collect();
+    let names: Vec<&str> = names.iter().map(String::as_str).collect();
+    let helps: Vec<String> =
+        ids.iter().map(|id| licence::personal_only(s, Item::Model(id)).unwrap_or_else(|| model_help(id))).collect();
     let helps: Vec<&str> = helps.iter().map(String::as_str).collect();
-    let ids: Vec<String> = all.iter().map(|m| m.id.clone()).collect();
     let at = ids.iter().position(|i| *i == chosen).unwrap_or(0);
     segmented_licensed(*p, "design-model", &names, &helps, &personal, at, move |s: &mut AppState, i| {
         if !busy(s)
@@ -704,31 +803,37 @@ fn greyed_reason(s: &AppState, p: &Palette) -> Option<El> {
     Some(caption(p, format!("{}: {why}", greyed.name)))
 }
 
-fn reading_row(s: &AppState, p: &Palette) -> El {
-    let (maker, reader, both) = if omnivoice(s) {
-        ("OmniVoice", "OmniVoice", "OmniVoice")
+/// Which model reads the text, where it is not simply the one that makes the voice: what it does, or an offer to install
+/// it.
+fn reading_section(s: &AppState, p: &Palette) -> Option<El> {
+    let code = language(s);
+    let chosen = chosen_reader(s, &code)?;
+    let ids: Vec<String> = readers(s, &code).into_iter().map(str::to_owned).collect();
+    let names: Vec<String> = ids.iter().map(|id| reader_name(id)).collect();
+    let names: Vec<&str> = names.iter().map(String::as_str).collect();
+    let at = ids.iter().position(|id| id == chosen).unwrap_or(0);
+    let control = segmented(*p, "design-reading", &names, at, move |s: &mut AppState, i| {
+        if !busy(s)
+            && let Some(id) = ids.get(i)
+        {
+            pick_reader(s, id);
+        }
+    });
+    let maker = model(s).map(|m| m.name.clone()).unwrap_or_default();
+    let own = reader(s, &code);
+    let below = if missing_reader(s, &code).is_some() {
+        let why = if own.is_some() { reads_language(s, chosen, &code) } else { String::new() };
+        super::setuprun::install_card(s, *p, chosen, &why)
+    } else if chosen == HOLOS {
+        caption(p, tf("design.reading_help_holos", &[("model", &maker)]))
+    } else if code != "uk" {
+        caption(p, reads_language(s, chosen, &code))
     } else {
-        ("VoxCPM2", "dots.tts", "VoxCPM2 + dots.tts")
+        let both = own.map_or_else(|| maker.clone(), |id| format!("{maker} + {}", part_name(id)));
+        caption(p, tf("design.reading_help_omnivoice", &[("model", &both)]))
     };
-    let helps = [tf("design.reading_omnivoice", &[("model", &reader)]), t("design.reading_holos")];
-    let control = segmented_help(
-        *p,
-        "design-reading",
-        &[reader, "HolosTTS"],
-        &[helps[0].as_str(), helps[1].as_str()],
-        usize::from(!s.design.plain_uk),
-        |s: &mut AppState, i| {
-            if !busy(s) {
-                s.design.plain_uk = i == 0;
-            }
-        },
-    );
-    let help = if s.design.plain_uk {
-        tf("design.reading_help_omnivoice", &[("model", &both)])
-    } else {
-        tf("design.reading_help_holos", &[("model", &maker)])
-    };
-    line(p, "reading", &t("design.reading"), row().child(control), Some(help))
+    let body = col().w_full().gap(8.0).child(row().child(control)).child(below);
+    Some(line(p, "reading", &t("design.reading"), body, None))
 }
 
 /// OmniVoice made only hiss for "very high pitch, whisper" (3 takes of 3): a whisper has no pitch to ask for.
@@ -800,6 +905,33 @@ fn loudness_row(s: &AppState, p: &Palette) -> El {
     col().key("design-section-loudness").w_full().gap(8.0).child(slider).child(caption(p, t("design.loudness_help")))
 }
 
+fn labelled(p: &Palette, id: &str, label: &str, control: El) -> El {
+    col()
+        .key(format!("design-field-{id}"))
+        .gap(8.0)
+        .child(text(label.to_uppercase()).font(ty::OVERLINE).color(p.text_faint))
+        .child(control)
+}
+
+fn model_section(s: &AppState, p: &Palette, language: Option<El>) -> El {
+    let mut top = row().key("design-top").w_full().gap(40.0).justify_between();
+    let mut top_help = None;
+    if model_ids(s).len() > 1 {
+        let id = missing_model(s).or_else(|| model(s).map(|m| m.id.as_str())).unwrap_or_default();
+        top = top.child(labelled(p, "model", &t("design.model"), model_control(s, p)));
+        top_help = Some(model_help(id));
+    }
+    let language = language.map(|chip| labelled(p, "language", &t("design.language"), chip).items_end());
+    col()
+        .key("design-section-model")
+        .w_full()
+        .min_w(0.0)
+        .gap(8.0)
+        .child(top.children(language))
+        .children(top_help.map(|h| caption(p, h)))
+        .children(greyed_reason(s, p))
+}
+
 fn form(s: &AppState, p: &Palette) -> El {
     let code = language(s);
     let lang_chip = lang::chip(p, "design-lang", &lang::label(&code), lang::Target::Design, !busy(s));
@@ -819,7 +951,14 @@ fn form(s: &AppState, p: &Palette) -> El {
             .primary()
             .large()
             .key("design-generate")
-            .help(other_job(s).unwrap_or_else(|| t("design.generate_help")))
+            .help(
+                other_job(s)
+                    .or_else(|| {
+                        let name = part_name(missing_reader(s, &code)?);
+                        Some(tf("setup.card_missing_title", &[("name", &name)]))
+                    })
+                    .unwrap_or_else(|| t("design.generate_help")),
+            )
             .disabled(!can_generate(s))
             .on_press(generate)
             .build(*p)
@@ -838,33 +977,8 @@ fn form(s: &AppState, p: &Palette) -> El {
                 .build(*p),
         );
     }
-    let labelled = |id: &str, label: String, control: El| {
-        col()
-            .key(format!("design-field-{id}"))
-            .gap(8.0)
-            .child(text(label.to_uppercase()).font(ty::OVERLINE).color(p.text_faint))
-            .child(control)
-    };
-    let mut top = row().key("design-top").w_full().gap(40.0).justify_between();
-    let mut top_help = None;
-    if designers(s).len() > 1 {
-        let id = model(s).map(|m| m.id.clone()).unwrap_or_default();
-        top = top.child(labelled("model", t("design.model"), model_control(s, p)));
-        top_help = Some(model_help(&id));
-    }
-    top = top.child(labelled("language", t("design.language"), lang_chip).items_end());
-    let top = col()
-        .key("design-section-model")
-        .w_full()
-        .min_w(0.0)
-        .gap(8.0)
-        .child(top)
-        .children(top_help.map(|h| caption(p, h)))
-        .children(greyed_reason(s, p));
-    let mut sections: Vec<(&str, El)> = vec![("model", top)];
-    if holos_offered(s) {
-        sections.push(("reading", reading_row(s, p)));
-    }
+    let mut sections: Vec<(&str, El)> = vec![("model", model_section(s, p, Some(lang_chip)))];
+    sections.extend(reading_section(s, p).map(|e| ("reading", e)));
     sections.push(("voice", voice_rows(s, p)));
     sections.push(("loudness", loudness_row(s, p)));
     let mut text_block = col().w_full().gap(8.0).child(row().w_full().child(text_field));
@@ -1111,10 +1225,6 @@ fn takes(s: &AppState, p: &Palette) -> El {
 pub fn view(s: &AppState, cx: &mut rune::Cx<AppState>) -> El {
     let p = super::theme::palette(s, cx);
     let mut body = col().w_full().gap(18.0).child(kit::header(&p, &t("design.title"), &t("design.subtitle")));
-    if model(s).is_none() && !designers(s).is_empty() {
-        body = body.child(col().gap(8.0).child(row().child(model_control(s, &p))).children(greyed_reason(s, &p)));
-        return kit::page(body.child(super::setuprun::install_card(s, p, "voxcpm", &t("design.needed_for"))));
-    }
     if designers(s).is_empty() {
         let none_installed =
             s.shell.components.is_some() && !["omnivoice", "voxcpm"].iter().any(|c| super::setuprun::has(s, c));
@@ -1127,7 +1237,12 @@ pub fn view(s: &AppState, cx: &mut rune::Cx<AppState>) -> El {
         }
         return kit::page(body);
     }
-    body = body.child(form(s, &p));
+    body = match missing_model(s) {
+        Some(id) => body
+            .child(kit::card(&p).key("design-form").padding(22.0).child(model_section(s, &p, None)))
+            .child(super::setuprun::install_card(s, p, id, &t("design.needed_for"))),
+        None => body.child(form(s, &p)),
+    };
     if let Some(err) = &s.design.error {
         body = body.child(kit::notice(&p, Tone::Danger, err).key("design-error"));
     }
@@ -1169,11 +1284,19 @@ fn models(s: &mut AppState, ids: &[&str]) {
                 design: matches!(*id, "omnivoice" | "voxcpm"),
                 design_languages: match *id {
                     "voxcpm" if ids.contains(&"dots") => {
-                        langs.iter().chain(&["uk"]).map(|l| (*l).to_string()).collect()
+                        langs.iter().chain(&["cy", "uk"]).map(|l| (*l).to_string()).collect()
                     }
                     "omnivoice" | "voxcpm" => langs.iter().map(|l| (*l).to_string()).collect(),
                     _ => Vec::new(),
                 },
+                design_with: if *id == "voxcpm" {
+                    [("cy", "dots"), ("uk", "dots")].map(|(l, m)| (l.to_owned(), m.to_owned())).into()
+                } else {
+                    Default::default()
+                },
+                design_quality: ["cy", "de", "en", "es", "fr", "pl", "uk", "zh"]
+                    .map(|l| (l.to_owned(), if l == "cy" { "weak" } else { "good" }.to_owned()))
+                    .into(),
                 marks: Vec::new(),
             }
         })
@@ -1188,6 +1311,7 @@ fn demo_take(n: usize, model: &str, language: &str, description: &str, stress: b
         duration: 4.2 + n as f32 * 0.4,
         model: model.into(),
         language: language.into(),
+        reference_language: language.into(),
         description: description.into(),
         exact_stress: stress,
         when: format!("2026-11-29 00:1{n}:0{n}"),
@@ -1269,6 +1393,47 @@ fn scene_error(s: &mut AppState) {
     s.design.error = Some("VoxCPM2 does not speak Ukrainian. Choose another model.".into());
 }
 
+fn without(s: &mut AppState, missing: &[&str]) {
+    let all = DESIGNERS.into_iter().chain(["dots", HOLOS]);
+    s.shell.components = Some(all.filter(|id| !missing.contains(id)).map(str::to_owned).collect());
+}
+
+fn scene_reader(s: &mut AppState) {
+    scene_voxcpm(s);
+    set_language(s, "cy");
+}
+
+fn scene_reader_missing(s: &mut AppState) {
+    scene_base(s);
+    models(s, &["omnivoice", "voxcpm"]);
+    without(s, &["dots", HOLOS]);
+    pick_model(s, "voxcpm");
+    set_language(s, "uk");
+}
+
+fn scene_languages(s: &mut AppState) {
+    scene_reader_missing(s);
+    lang::open_design(s);
+}
+
+fn scene_holos_missing(s: &mut AppState) {
+    scene_ukrainian(s);
+    without(s, &[HOLOS]);
+    pick_reader(s, HOLOS);
+}
+
+fn scene_holos_alone(s: &mut AppState) {
+    scene_reader_missing(s);
+    without(s, &["dots"]);
+}
+
+fn scene_voxcpm_missing(s: &mut AppState) {
+    scene_base(s);
+    models(s, &["omnivoice"]);
+    without(s, &["voxcpm", "dots"]);
+    pick_model(s, "voxcpm");
+}
+
 fn scene_not_installed(s: &mut AppState) {
     scene_base(s);
     models(s, &["chatterbox"]);
@@ -1287,6 +1452,12 @@ pub fn scenes() -> &'static [super::Scene] {
         ("design-whisper", scene_whisper),
         ("design-wrong-text", scene_wrong_text),
         ("design-error", scene_error),
+        ("design-reader", scene_reader),
+        ("design-reader-missing", scene_reader_missing),
+        ("design-languages", scene_languages),
+        ("design-holos-missing", scene_holos_missing),
+        ("design-holos-alone", scene_holos_alone),
+        ("design-voxcpm-missing", scene_voxcpm_missing),
         ("design-not-installed", scene_not_installed),
     ]
 }
@@ -1346,23 +1517,71 @@ mod tests {
     #[test]
     fn the_language_follows_the_model() {
         let mut s = state(&["omnivoice", "voxcpm"]);
-        set_language(&mut s, "uk");
-        assert_eq!(language(&s), "uk");
-        assert_eq!(s.design.text.text, default_text("uk"));
         pick_model(&mut s, "voxcpm");
+        set_language(&mut s, "zh");
+        assert_eq!(language(&s), "zh");
+        assert_eq!(s.design.text.text, default_text("zh"));
+        pick_model(&mut s, "omnivoice");
         assert_eq!(language(&s), "en");
         assert_eq!(s.design.text.text, default_text("en"));
     }
 
     #[test]
-    fn dots_tts_gives_voxcpm_more_languages() {
+    fn a_language_that_needs_dots_tts_waits_for_it() {
         let mut s = state(&["voxcpm", "dots"]);
-        assert_eq!(designers(&s).len(), 1);
-        set_language(&mut s, "uk");
-        assert_eq!(language(&s), "uk");
-        let mut s = state(&["voxcpm"]);
-        set_language(&mut s, "uk");
-        assert_eq!(language(&s), "en");
+        without(&mut s, &[]);
+        set_language(&mut s, "cy");
+        s.design.text = TextEdit::new("Helo");
+        assert_eq!((language(&s).as_str(), chosen_reader(&s, "cy")), ("cy", Some("dots")));
+        assert!(can_generate(&s));
+        models(&mut s, &["voxcpm"]);
+        without(&mut s, &["dots"]);
+        assert_eq!((language(&s).as_str(), missing_reader(&s, "cy")), ("cy", Some("dots")));
+        assert!(!can_generate(&s));
+        set_language(&mut s, "de");
+        assert_eq!(chosen_reader(&s, "de"), None);
+        assert!(can_generate(&s));
+    }
+
+    #[test]
+    fn either_reader_is_enough_for_ukrainian() {
+        for (model, own) in [("voxcpm", "dots"), ("omnivoice", "omnivoice")] {
+            let mut s = state(&["omnivoice", "voxcpm"]);
+            pick_model(&mut s, model);
+            set_language(&mut s, "uk");
+            let mut reads = |missing: &[&str], pick: Option<&str>| {
+                (s.design.plain_uk, s.design.reader_offer) = (false, None);
+                without(&mut s, missing);
+                if let Some(id) = pick {
+                    pick_reader(&mut s, id);
+                }
+                (chosen_reader(&s, "uk").unwrap().to_owned(), can_generate(&s), exact_stress(&s))
+            };
+            assert_eq!(reads(&[], None), (HOLOS.into(), true, true));
+            assert_eq!(reads(&[], Some(own)), (own.into(), true, false));
+            assert_eq!(reads(&[HOLOS], None), (own.into(), true, false), "what is installed, without a choice");
+            assert_eq!(reads(&[HOLOS], Some(HOLOS)), (HOLOS.into(), false, true));
+            if model == "voxcpm" {
+                assert_eq!(reads(&["dots"], None), (HOLOS.into(), true, true));
+                assert_eq!(reads(&["dots"], Some("dots")), ("dots".into(), false, false));
+                assert_eq!(reads(&["dots", HOLOS], None), ("dots".into(), false, false));
+            }
+        }
+    }
+
+    #[test]
+    fn a_designer_that_is_not_installed_can_be_chosen_to_install_it() {
+        let mut s = state(&["omnivoice"]);
+        assert_eq!((model_ids(&s).len(), missing_model(&s)), (1, None), "before the engine has said what is there");
+        without(&mut s, &["voxcpm"]);
+        assert_eq!(model_ids(&s), ["omnivoice", "voxcpm"]);
+        assert_eq!(missing_model(&s), None);
+        pick_model(&mut s, "voxcpm");
+        assert_eq!(missing_model(&s), Some("voxcpm"));
+        assert!(!can_generate(&s));
+        models(&mut s, &["omnivoice", "voxcpm"]);
+        without(&mut s, &[]);
+        assert_eq!((missing_model(&s), model(&s).map(|m| m.id.as_str())), (None, Some("voxcpm")));
     }
 
     #[test]

@@ -248,6 +248,10 @@ fn open(s: &mut AppState, target: Target, anchor: &str) {
     s.langpick = PickerState { open: Some((target, anchor.to_owned())), search };
 }
 
+pub(super) fn open_design(s: &mut AppState) {
+    open(s, Target::Design, "design-lang");
+}
+
 fn close(s: &mut AppState) {
     s.langpick.open = None;
 }
@@ -395,6 +399,7 @@ fn row_el(s: &AppState, p: &Palette, target: Target, l: &SpeechLanguage, on: boo
         .child(text(sub).font(ty::CAPTION).color(p.text_faint).grow(1.0).min_w(0.0).truncate().a11y_hidden())
         .children(on.then(|| icon_el(&icons::CHECK, 14.0, p.accent)))
         .children(clarity(s, p, target, &l.code))
+        .children(if target == Target::Design { super::design::language_tags(s, *p, &l.code) } else { Vec::new() })
 }
 
 pub fn overlay(s: &AppState, p: &Palette) -> Option<El> {
@@ -448,7 +453,7 @@ pub fn overlay(s: &AppState, p: &Palette) -> Option<El> {
     let align = if matches!(target, Target::Record | Target::RecordText) { Align::Start } else { Align::End };
     let panel = col()
         .key("lang-menu")
-        .w(330.0)
+        .w(if target == Target::Design { 400.0 } else { 330.0 })
         .padding(10.0)
         .gap(8.0)
         .radius(radius::PANEL + 4.0)

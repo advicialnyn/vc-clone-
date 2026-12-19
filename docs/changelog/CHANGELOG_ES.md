@@ -5,6 +5,8 @@
 * **Diseña voces con VoxCPM2 en muchos más idiomas:** si también está instalado dots.tts, la voz que describes a VoxCPM2
   habla además idiomas como ucraniano, checo y rumano, con la pronunciación de un hablante nativo. Funciona en el modo
   comercial.
+* **La lista de idiomas de Diseñar dice más:** muestra con qué claridad se habla cada idioma y si necesita dots.tts. Al
+  elegir un idioma que lo necesita o un modelo que no está instalado, Diseñar ofrece instalarlo.
 * **dots.tts crea muchos menos audios en silencio:** de vez en cuando devolvía unos segundos de silencio en lugar de una frase.
 
 ## 0.13.0

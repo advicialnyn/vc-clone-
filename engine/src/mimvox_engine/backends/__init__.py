@@ -115,12 +115,26 @@ def _quality() -> dict[str, Any]:
     return json.loads((Path(__file__).parent / "voice_quality.json").read_text(encoding="utf-8"))
 
 
-def quality(backend: TtsBackend) -> dict[str, str]:
-    """Language -> ``good``, ``fair`` or ``weak``; a language that was not measured is left out."""
+def _statuses(readers: dict[str, TtsBackend]) -> dict[str, str]:
     measured = {
-        lang: _quality()["languages"].get(lang, {}).get(backend.name, {}).get("status") for lang in backend.languages
+        lang: _quality()["languages"].get(lang, {}).get(b.name, {}).get("status") for lang, b in readers.items()
     }
     return {lang: status for lang, status in sorted(measured.items()) if status not in (None, "not_measured")}
+
+
+def quality(backend: TtsBackend) -> dict[str, str]:
+    """Language -> ``good``, ``fair`` or ``weak``; a language that was not measured is left out."""
+    return _statuses(dict.fromkeys(backend.languages, backend))
+
+
+def design_readers(backend: TtsBackend) -> dict[str, TtsBackend]:
+    """Language -> the model that reads it in a voice ``backend`` designs, installed or not; none the licence blocks."""
+    found = {lang: backend.designers(lang) for lang in sorted(names.NAMES)}
+    return {lang: ms[-1] for lang, ms in found.items() if ms and not any(m.blocked() for m in ms[1:])}
+
+
+def design_quality(backend: TtsBackend) -> dict[str, str]:
+    return _statuses(design_readers(backend))
 
 
 def speed(backend: TtsBackend) -> float:
@@ -141,8 +155,11 @@ def best_first(found: list[TtsBackend], lang: str) -> list[TtsBackend]:
     return sorted((b for b in found if lang in b.languages), key=lambda b: _rank(b, lang))
 
 
-def missing_designers(backend: TtsBackend, lang: str) -> list[TtsBackend]:
-    return [b for b in backend.designers(lang) if b.blocked() or b.status() == "missing"]
+def missing_designers(backend: TtsBackend, lang: str, exact_stress: bool = True) -> list[TtsBackend]:
+    """HolosTTS with ``exact_stress`` reads Ukrainian in place of the model that would."""
+    missing = [b for b in backend.designers(lang) if b.blocked() or b.status() == "missing"]
+    holos = by_name("holos") if lang == "uk" and exact_stress else None
+    return [b for b in missing if b is backend] if holos and holos.status() != "missing" else missing
 
 
 def design_languages(backend: TtsBackend) -> list[str]:

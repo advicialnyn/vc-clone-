@@ -5,6 +5,8 @@
 * **Tworzenie głosów z VoxCPM2 w znacznie większej liczbie języków:** gdy zainstalowany jest też dots.tts, głos opisany
   modelowi VoxCPM2 mówi również na przykład po ukraińsku, czesku i rumuńsku, z wymową rodzimego użytkownika języka.
   Działa to też w trybie komercyjnym.
+* **Lista języków na karcie Tworzenie mówi więcej:** pokazuje, jak wyraźnie brzmi każdy język i czy wymaga dots.tts. Gdy
+  wybierzesz taki język albo model, który nie jest zainstalowany, karta zaproponuje instalację.
 * **dots.tts tworzy znacznie mniej niemych nagrań:** co jakiś czas zamiast zdania zwracał kilka sekund ciszy.
 
 ## 0.13.0

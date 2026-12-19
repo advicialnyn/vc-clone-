@@ -1934,6 +1934,8 @@ pub(crate) fn demo_models(s: &mut AppState) {
             "omnivoice" | "voxcpm" => langs.iter().map(|c| (*c).to_owned()).collect(),
             _ => Vec::new(),
         },
+        design_with: Default::default(),
+        design_quality: Default::default(),
         marks: match id {
             "omnivoice" => ["laugh", "sigh", "oh", "ah", "hmm", "slow", "fast"].as_slice(),
             "voxcpm" | "zonos" => &["whisper", "shout", "sad", "happy", "angry", "slow", "fast"],

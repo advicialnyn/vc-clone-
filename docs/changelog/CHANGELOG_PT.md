@@ -5,6 +5,8 @@
 * **Crie vozes com o VoxCPM2 em muito mais idiomas:** com o dots.tts também instalado, uma voz que você descreve ao
   VoxCPM2 fala também idiomas como ucraniano, tcheco e romeno, com a pronúncia de um falante nativo. Funciona no modo
   comercial.
+* **A lista de idiomas em Design diz mais:** ela mostra a clareza de cada idioma e se ele precisa do dots.tts. Ao
+  escolher um idioma que precisa dele ou um modelo que não está instalado, o app oferece a instalação.
 * **O dots.tts cria bem menos áudios mudos:** de vez em quando ele devolvia alguns segundos de silêncio em vez de uma
   frase.
 

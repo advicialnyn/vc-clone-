@@ -4,6 +4,8 @@
 
 * **Návrh hlasu s VoxCPM2 v mnohem více jazycích:** když je nainstalovaný i dots.tts, hlas, který VoxCPM2 popíšete,
   mluví také například ukrajinsky, česky a rumunsky, s výslovností rodilého mluvčího. Funguje to i v komerčním režimu.
+* **Seznam jazyků v Návrhu říká víc:** ukazuje, jak srozumitelně každý jazyk zní a zda vyžaduje dots.tts. Když vyberete
+  jazyk, který ho vyžaduje, nebo model, který není nainstalovaný, Návrh nabídne instalaci.
 * **dots.tts vytváří mnohem méně tichých nahrávek:** občas vrátil místo věty několik sekund ticha.
 
 ## 0.13.0

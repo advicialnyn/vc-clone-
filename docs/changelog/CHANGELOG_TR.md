@@ -4,6 +4,8 @@
 
 * **VoxCPM2 ile çok daha fazla dilde ses tasarımı:** dots.tts de kuruluysa, VoxCPM2'ye anlattığınız ses Ukraynaca, Çekçe
   ve Rumence gibi dilleri de ana dili konuşurunun telaffuzuyla konuşur. Ticari modda da çalışır.
+* **Tasarım'daki dil listesi daha çok bilgi veriyor:** her dilin ne kadar net konuşulduğunu ve dots.tts gerekip
+  gerekmediğini gösterir. Bunu gerektiren bir dil ya da kurulu olmayan bir model seçerseniz Tasarım onu kurmayı önerir.
 * **dots.tts artık çok daha az sessiz klip üretiyor:** ara sıra cümle yerine birkaç saniyelik sessizlik döndürüyordu.
 
 ## 0.13.0

@@ -399,6 +399,8 @@ def _describe_models(installed: list[Any], auto: bool = True) -> list[dict[str, 
             "speed": backends.speed(b),
             "design": b.designs,
             "design_languages": backends.design_languages(b),
+            "design_with": {lang: m.name for lang, m in backends.design_readers(b).items() if m is not b},
+            "design_quality": backends.design_quality(b),
             "marks": [m for m in marks.ALL if m in b.marks],
         }
         for b in installed

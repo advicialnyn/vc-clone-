@@ -5,6 +5,9 @@
 * **Stimmen mit VoxCPM2 in viel mehr Sprachen gestalten:** Ist auch dots.tts installiert, spricht eine Stimme, die du
   VoxCPM2 beschreibst, zum Beispiel auch Ukrainisch, Tschechisch und Rumänisch, mit der Aussprache eines
   Muttersprachlers. Das geht auch im kommerziellen Modus.
+* **Die Sprachliste in „Gestaltung“ verrät mehr:** Sie zeigt, wie deutlich jede Sprache gesprochen wird und ob sie
+  dots.tts benötigt. Wählst du eine solche Sprache oder ein nicht installiertes Modell, bietet „Gestaltung“ die
+  Installation an.
 * **Viel weniger stumme Aufnahmen von dots.tts:** Ab und zu lieferte es statt eines Satzes ein paar Sekunden Stille.
 
 ## 0.13.0

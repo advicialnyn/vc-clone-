@@ -64,12 +64,15 @@ The engine works it out itself when a sample or a recording comes in (`voices.im
   VoxCPM2 take made in Personal mode can be used in Commercial mode, but the take's own files are refused there
   (`personal_file`).
 - A language VoxCPM2 does not speak needs dots.tts too (`design_languages` in `hello`'s `speech_models` says what works
-  now). VoxCPM2 makes the voice with an English text, and dots.tts reads `text` with the speaker vector of that clip and
+  now, `design_with` which languages need the other model, installed or not, and `design_quality` how clearly each is
+  read). VoxCPM2 makes the voice with an English text, and dots.tts reads `text` with the speaker vector of that clip and
   the sound of a person's recording in the language, the man's or the woman's, whichever is closer in pitch
   (`fleurs` and `common_voice` in `engine/src/mimvox_engine/assets/native`). The English clip is not kept.
 - `text` has no length limit (OmniVoice reads a long one in pieces, one after another, in the voice of the first).
 - `loudness` is applied to the designed clip and to HolosTTS's reading. VoxCPM2 makes takes from about -30 to -42 LUFS
   on its own, OmniVoice about -24.
+- HolosTTS reads Ukrainian for VoxCPM2 without dots.tts too: the kept `reference` is then the English clip, and the
+  take's `reference_language` is `en`. `voices.import` takes `reference_language` as `language`.
 - Ukrainian with `exact_stress` and HolosTTS installed: HolosTTS reads `text` in the designed voice (and the zero-shot
   converter brings its timbre back when installed), as `tts.generate` reads Ukrainian; `path` is that reading.
 - Before VoxCPM2's first load for a design, the other idle workers stop: loading beside them ran out of VRAM.

@@ -204,6 +204,12 @@ pub struct SpeechModel {
     /// What a voice it makes can speak, with the models installed now.
     #[serde(default)]
     pub design_languages: Vec<String>,
+    /// Language -> the other model that reads it in a voice this one makes, installed or not.
+    #[serde(default)]
+    pub design_with: BTreeMap<String, String>,
+    /// [`SpeechModel::quality`] of the model that reads each language of a voice it makes.
+    #[serde(default)]
+    pub design_quality: BTreeMap<String, String>,
     /// The speech marks it uses (`laugh`, `whisper`, `slow`...); the others are dropped from the text.
     #[serde(default)]
     pub marks: Vec<String>,
