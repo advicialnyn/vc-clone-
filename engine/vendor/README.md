@@ -19,6 +19,9 @@ Our changes to it:
   from another device. The last stage of the generator (`hifigan_nsf.py`) stays in fp32: in bf16 its rounding is heard as
   noise, and the mel loss was 24.7 instead of 18.6. `losses.py` sums in fp32, and `grad_norm` in `commons.py` works on
   all gradients at once. With fp32 and fp16 the generator gives the same output as before.
+- **The App Store sandbox.** With `APP_SANDBOX_CONTAINER_ID` set, `rvc/train/train.py` loads its data without worker
+  processes, whose shared memory the sandbox refuses, and `rvc/lib/tools/inspect_checkpoint.py` and
+  `rvc/train/process/model_information.py` load weights only, never a pickle that may run code.
 
 To take a newer commit, copy the same files from it, make these changes again, and set `APPLIO_COMMIT` in
 `tools/setup/setup.py`.

@@ -54,7 +54,6 @@ impl std::fmt::Display for BadPath {
 
 impl std::error::Error for BadPath {}
 
-/// Set and not empty; [`check_env`] has held it to what it names.
 /// The App Store build finds these in its own bundle and container, never where a variable points.
 const OWN_PATHS: [&str; 5] = ["MIMVOX_RESOURCES", "MIMVOX_ENGINE_SRC", "MIMVOX_RUNTIME", "MIMVOX_UV", "MIMVOX_FFMPEG"];
 
@@ -62,6 +61,7 @@ fn heeded(name: &str) -> bool {
     !(cfg!(feature = "appstore") && OWN_PATHS.contains(&name))
 }
 
+/// Set and not empty; [`check_env`] has held it to what it names.
 pub fn env_path(name: &str) -> Option<FullPath> {
     if !heeded(name) {
         return None;

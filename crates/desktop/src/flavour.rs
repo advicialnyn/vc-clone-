@@ -6,5 +6,3 @@ compile_error!("`licence-dev` is not allowed in the App Store build");
 const _: () = assert!(!mimvox_licence::PUBLIC_KEYS.is_empty(), "without a key no licence number is ever accepted");
 
 pub const APP_STORE: bool = cfg!(feature = "appstore");
-/// Component ids this build does not offer.
-pub const LEFT_OUT: &[&str] = &[];

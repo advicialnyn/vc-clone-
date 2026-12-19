@@ -8,11 +8,10 @@ Facts and the owners' standing choices only; the order of a release is in the `a
 | --- | --- |
 | App Store Connect app id | 6849600099 |
 | Bundle identifier | `com.hevlich.mimvox` |
-| Team id | 73L32W9C88 (Vadym Hevlich) |
+| Team id | 73L32W9C88 |
 | Store platforms | macOS only: Apple silicon, macOS 14 or later. No iPad version is planned |
 | In-app purchase | `com.hevlich.mimvox.commercial`, non-consumable, Family Sharing off |
 | Languages of the listing | English and Ukrainian drafted; the app itself has 16 |
-| Account holder | Vadym: signs in, accepts agreements, answers 2FA. Licensor and owner of the code: Taras |
 
 ## GitHub release
 
@@ -30,8 +29,7 @@ Facts and the owners' standing choices only; the order of a release is in the `a
   `MAS_PROFILE=<profile> ./scripts/build/build-mas.sh --identity distribution --build N`.
 - Upload from this Mac with Xcode's Transporter or `xcrun altool --upload-package`. Not from GitHub Actions: the
   repository is public and holds no certificates.
-- The commit that raises the number below comes after the tag, so the number is compared by hand.
-- Last Mac build: 0
+- A build number must be higher than the last one uploaded; App Store Connect lists them.
 - The processed build: install it from TestFlight on an account that never had Mimvox and go through
   `docs/app-store-test.md`. Purchases there are free.
 

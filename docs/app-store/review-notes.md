@@ -26,8 +26,9 @@ here: the test address and its code stay out of the repository.
 6. Regulated content or third-party material: does not apply. The models are used under their open licences, listed in
    Settings, Third-party notices.
 
-Consent: before a voice is made from files, the user must confirm that it is their voice or that they have the owner's
-permission. All generated speech carries an inaudible mark, and Settings, Check a file finds it.
+Consent: the window that makes a voice from files and the form that imports a trained voice both ask the user to
+confirm that it is their voice or that they have the owner's permission. All generated speech carries an inaudible
+mark, and Settings, Check a file finds it.
 
 In-app purchase (com.hevlich.mimvox.commercial): press "Commercial" at the top of the window; the dialog shows the price
 and the Buy button. All features are free for personal use. The purchase lets people sell what they make. In Commercial

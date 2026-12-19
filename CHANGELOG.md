@@ -10,6 +10,8 @@
 * **Far fewer silent clips from dots.tts:** now and then it returned a few seconds of silence instead of a sentence.
 * **The API notice fits the mode:** in Commercial mode, turning on the API no longer says that commercial use is not
   allowed.
+* **A voice as one file:** **Save to a file…** on a voice saves it, with its reference clips and trained model, as one
+  `.mimvoice` file. **Import voice model…** > **Open a voice file…** opens it on another computer.
 
 ## 0.13.0
 

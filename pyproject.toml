@@ -81,7 +81,6 @@ ignore = [
 "scripts/**" = ["INP001", "T201"]
 "scripts/build/inno.py" = ["E501"]
 "crates/desktop/examples/*.py" = ["INP001", "T201", "ANN"]
-"crates/desktop/appstore/probe/*.py" = ["INP001", "T201", "ANN", "S310"]
 
 [tool.ruff.format]
 quote-style = "double"

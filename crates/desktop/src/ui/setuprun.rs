@@ -217,13 +217,8 @@ pub const OMNIASR_LANGUAGES: [&str; 19] =
 
 pub const SPEECH_MODELS: [&str; 5] = ["omnivoice", "voxcpm", "chatterbox", "zonos", "dots"];
 
-/// The components this build offers; every list of them goes through here.
-pub fn offered() -> impl Iterator<Item = &'static Component> {
-    COMPONENTS.iter().filter(|c| !crate::flavour::LEFT_OUT.contains(&c.id))
-}
-
 pub fn component(id: &str) -> Option<&'static Component> {
-    offered().find(|c| c.id == id)
+    COMPONENTS.iter().find(|c| c.id == id)
 }
 
 /// True until the engine has said, so nothing flashes at start.
@@ -368,7 +363,8 @@ pub fn running(s: &AppState) -> bool {
 }
 
 pub fn start(s: &mut AppState, data_dir: &str) {
-    let chosen: Vec<&str> = offered().map(|c| c.id).filter(|id| !s.setup.left_out.iter().any(|x| x == id)).collect();
+    let chosen: Vec<&str> =
+        COMPONENTS.iter().map(|c| c.id).filter(|id| !s.setup.left_out.iter().any(|x| x == id)).collect();
     let more = vec!["--components".into(), chosen.join(",").into()];
     start_with(s, more, None, Path::new(data_dir.trim()));
 }
@@ -439,7 +435,7 @@ pub fn stop_measuring() {
 }
 
 pub fn ask_sizes_again(s: &mut AppState) {
-    if offered().any(|c| c.id != "speech" && !s.setup.sizes.contains_key(c.id)) {
+    if COMPONENTS.iter().any(|c| c.id != "speech" && !s.setup.sizes.contains_key(c.id)) {
         s.setup.sizes_asked = false;
     }
 }
@@ -1101,7 +1097,7 @@ pub fn scene_finished_missing(s: &mut AppState) {
 
 /// `None` until the size of every chosen component is known.
 pub fn chosen_gb(s: &AppState) -> Option<f32> {
-    let chosen = offered().filter(|c| c.id == "speech" || !s.setup.left_out.iter().any(|x| x == c.id));
+    let chosen = COMPONENTS.iter().filter(|c| c.id == "speech" || !s.setup.left_out.iter().any(|x| x == c.id));
     chosen.map(|c| s.setup.sizes.get(c.id).copied()).sum()
 }
 
@@ -1139,23 +1135,23 @@ pub fn chooser(s: &AppState, p: Palette) -> El {
             .child(text(c.what()).font(ty::CAPTION).color(p.text_faint).wrap().pl(32.0))
     };
     let mut list = col().key("setup-components").w_full().gap(10.0);
-    let speech = offered().filter(|c| c.id == "speech");
+    let speech = COMPONENTS.iter().filter(|c| c.id == "speech");
     for c in speech {
         list = list.child(row_for(c));
     }
     list = list.child(text(t("setup.models_heading")).font(ty::OVERLINE).color(p.text_faint).pt(4.0));
-    for c in offered().filter(|c| SPEECH_MODELS.contains(&c.id)) {
+    for c in COMPONENTS.iter().filter(|c| SPEECH_MODELS.contains(&c.id)) {
         list = list.child(row_for(c));
     }
     list = list.child(text(t("setup.more_heading")).font(ty::OVERLINE).color(p.text_faint).pt(4.0));
-    for c in offered().filter(|c| c.id != "speech" && !SPEECH_MODELS.contains(&c.id)) {
+    for c in COMPONENTS.iter().filter(|c| c.id != "speech" && !SPEECH_MODELS.contains(&c.id)) {
         list = list.child(row_for(c));
     }
     let all = s.setup.left_out.is_empty();
     let keep = SPEECH_MODELS.iter().copied().find(|m| !left_out(m)).unwrap_or("omnivoice");
     let toggle_all = move |s: &mut AppState| {
         s.setup.left_out = if all {
-            offered().filter(|c| c.id != "speech" && c.id != keep).map(|c| c.id.to_owned()).collect()
+            COMPONENTS.iter().filter(|c| c.id != "speech" && c.id != keep).map(|c| c.id.to_owned()).collect()
         } else {
             Vec::new()
         };

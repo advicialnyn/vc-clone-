@@ -33,7 +33,6 @@ APPLIO_UNUSED = {"orjson"}
 STUB_NEEDS = {"chatterbox": ["sudachipy==0.7.0", "sudachidict-core==20261015"]}
 # Their macOS wheels need macOS 15; built here from source for 14.
 FROM_SOURCE = ("orjson",)
-# The App Store build's semaphores need the app group's prefix (Task 1, row 5).
 SITECUSTOMIZE = ROOT / "scripts/build/sandbox_sitecustomize.py"
 # What Apple's scan finds as a private URL scheme; CPython's --with-app-store-compliance takes it out the same way.
 ITMS = re.compile(r"""\s*['"]itms-services['"],?""")

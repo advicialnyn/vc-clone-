@@ -82,3 +82,9 @@ jobs:
         if: inputs.rust && runner.os == 'Linux'
         run: cargo clippy -p mimvox -p mimvox-licence -p mimvox-server --all-targets --features mimvox/licence-dev,mimvox-licence/sign,mimvox-server/licence-dev -- -D warnings
 
+      - name: cargo clippy of the App Store build
+        if: inputs.rust && runner.os == 'macOS'
+        env:
+          MACOSX_DEPLOYMENT_TARGET: "14.0"
+        run: cargo clippy -p mimvox --all-targets --no-default-features --features appstore -- -D warnings
+

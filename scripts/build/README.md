@@ -88,7 +88,9 @@ Its steps, in order (each later one needs the ones before):
   Homebrew's `cmake meson ninja nasm pkg-config`.
 - `development` signs with an Apple Development certificate: the app runs on this Mac only. `distribution` needs an
   Apple Distribution and a 3rd Party Mac Developer Installer certificate, and `MAS_PROFILE` set to the App Store
-  provisioning profile. Its `--build` must be higher than `- Last Mac build: N` in `.claude/app-store-release.md`.
+  provisioning profile. Its `--build` must be higher than the last build uploaded.
+- After a change to a model in `tools/setup/setup.py`: `python3 scripts/build/weights_manifest.py` writes
+  `crates/desktop/appstore/weights.json` again; `engine/tests/test_store_weights.py` fails until it has.
 - `build-mas.sh` ends with `check-mas.sh`, which refuses an unsigned or non-arm64 file, a program with other
   entitlements than a sandboxed child's, a file for a macOS newer than 14, a quarantine mark, an installer, a GPL
   package, a path of the build Mac, and the private names Apple's scan refuses.

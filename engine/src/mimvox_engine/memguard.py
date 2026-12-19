@@ -724,11 +724,11 @@ def _told(folder: str, pid: int) -> int:
 
 def _mac_reporting(folder: str) -> list[int]:
     """Every live process that reports; the sandbox refuses the list of children."""
-    pids = [int(file.name) for file in Path(folder).iterdir()]
+    pids = [int(file.name) for file in Path(folder).iterdir() if file.name.isdecimal()]
     for pid in pids[:]:
         try:
             os.kill(pid, 0)
-        except ProcessLookupError:
+        except OSError:  # gone, or its number now belongs to a process outside the sandbox
             pids.remove(pid)
             Path(folder, str(pid)).unlink(missing_ok=True)
     return pids

@@ -61,6 +61,12 @@ jobs:
         if: inputs.rust
         run: cargo test -p mimvox-server --features licence-dev --bin mimvox-server --test licence
 
+      - name: cargo test of the App Store build
+        if: inputs.rust && runner.os == 'macOS'
+        env:
+          MACOSX_DEPLOYMENT_TARGET: "14.0"
+        run: cargo test -p mimvox --no-default-features --features appstore
+
   python:
     name: Python (${{ matrix.name }})
     runs-on: ${{ matrix.os }}

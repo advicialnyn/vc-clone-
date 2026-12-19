@@ -2,8 +2,7 @@
 # Build Mimvox for the Mac App Store: dist/mas/Mimvox.app, and with --identity distribution also the .pkg to upload.
 #
 #   --identity development|distribution   who signs (default development: runs on this Mac only)
-#   --build N                             CFBundleVersion; for distribution higher than "- Last Mac build: N" in
-#                                         .claude/app-store-release.md
+#   --build N                             CFBundleVersion; for distribution higher than the last uploaded one
 #   --skip-compile                        reuse target/mas's binary
 #
 # Needs, made beforehand: dist/mas-tools (build-ffmpeg-lgpl.sh, build-llama.sh) and dist/mas-runtime
@@ -41,8 +40,6 @@ die() { echo "build-mas: $*" >&2; exit 1; }
 version="$(sed -n 's/^version *= *"\(.*\)"/\1/p' "$ROOT/crates/desktop/Cargo.toml" | head -n1)"
 if [ "$identity" = distribution ]; then
     [[ "$build" =~ ^[0-9]+$ ]] || die "a distribution build needs --build N"
-    last="$(sed -n 's/^- Last Mac build: *\([0-9]*\).*/\1/p' "$ROOT/.claude/app-store-release.md" 2>/dev/null | head -n1)"
-    [ -z "$last" ] || [ "$build" -gt "$last" ] || die "build $build is not higher than the last Mac build, $last"
     [ -f "${MAS_PROFILE:-}" ] || die "MAS_PROFILE must name the App Store provisioning profile"
 fi
 # stage_runtime.py writes sizes.json last: without it the staging stopped halfway.

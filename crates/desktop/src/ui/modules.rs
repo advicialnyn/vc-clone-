@@ -135,7 +135,8 @@ pub fn summary(s: &AppState) -> String {
         return t("modules.summary_wait");
     }
     let count = |want: Status| {
-        setuprun::offered().filter(|c| c.id != "speech" && offered(s, c.id) && status(s, c.id) == want).count() as u64
+        setuprun::COMPONENTS.iter().filter(|c| c.id != "speech" && offered(s, c.id) && status(s, c.id) == want).count()
+            as u64
     };
     let (on, off, missing) = (count(Status::On), count(Status::Off), count(Status::Missing));
     [
@@ -173,7 +174,7 @@ pub fn section(s: &AppState, p: Palette) -> El {
             ));
         }
     }
-    for c in setuprun::offered().filter(|c| c.id != "speech" && offered(s, c.id)) {
+    for c in setuprun::COMPONENTS.iter().filter(|c| c.id != "speech" && offered(s, c.id)) {
         body = body.child(module_row(s, p, c));
     }
     body
