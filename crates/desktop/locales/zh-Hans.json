@@ -21,7 +21,7 @@
   "api.new_token_ask": "要生成新令牌吗？使用当前令牌的程序将无法继续工作。",
   "api.new_token_made": "已生成新令牌。今后客户端需要使用新令牌。",
   "api.no_token": "尚无令牌",
-  "api.notice_license": "语音模型的权重采用 CC BY-NC 4.0 许可：不得用于商业用途。",
+  "api.notice_license": "您在个人模式下制作的内容不得用于商业用途。",
   "api.notice_ok": "打开",
   "api.notice_own": "只克隆你自己的声音，或已获得其主人许可的声音。",
   "api.notice_reach": "任何能访问该地址的人都可以通过 API 使用你的声音并读写文件。",

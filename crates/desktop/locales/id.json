@@ -21,7 +21,7 @@
   "api.new_token_ask": "Buat token baru? Program yang memakai token saat ini akan berhenti berfungsi.",
   "api.new_token_made": "Token baru dibuat. Mulai sekarang klien memerlukannya.",
   "api.no_token": "Belum ada token",
-  "api.notice_license": "Bobot model suara berlisensi CC BY-NC 4.0: tidak untuk penggunaan komersial.",
+  "api.notice_license": "Yang Anda buat dalam mode Pribadi tidak untuk penggunaan komersial.",
   "api.notice_ok": "Aktifkan",
   "api.notice_own": "Hanya kloning suara sendiri, atau suara yang pemiliknya sudah memberi izin.",
   "api.notice_reach": "Siapa pun yang dapat menjangkau alamat ini bisa memakai suara Anda serta membaca dan menulis file melalui API.",

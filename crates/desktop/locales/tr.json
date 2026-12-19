@@ -21,7 +21,7 @@
   "api.new_token_ask": "Yeni bir token oluşturulsun mu? Mevcut token'ı kullanan programlar çalışmayı durdurur.",
   "api.new_token_made": "Yeni token oluşturuldu. İstemcilerin artık bu token'a ihtiyacı var.",
   "api.no_token": "Henüz token yok",
-  "api.notice_license": "Konuşma modelinin ağırlıkları CC BY-NC 4.0 lisanslıdır: ticari kullanım yasaktır.",
+  "api.notice_license": "Kişisel modda yaptıklarınızı ticari amaçla kullanamazsınız.",
   "api.notice_ok": "Aç",
   "api.notice_own": "Yalnızca kendi sesinizi veya sahibinin size izin verdiği bir sesi klonlayın.",
   "api.notice_reach": "Bu adrese erişebilen herkes, API üzerinden seslerinizi kullanabilir ve dosya okuyup yazabilir.",

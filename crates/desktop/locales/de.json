@@ -21,7 +21,7 @@
   "api.new_token_ask": "Neues Token erstellen? Programme, die das aktuelle verwenden, funktionieren dann nicht mehr.",
   "api.new_token_made": "Neues Token erstellt. Clients benötigen ab jetzt dieses Token.",
   "api.no_token": "Noch kein Token",
-  "api.notice_license": "Die Gewichte des Sprachmodells stehen unter CC BY-NC 4.0: keine kommerzielle Nutzung.",
+  "api.notice_license": "Was Sie im privaten Modus erstellen, dürfen Sie nicht kommerziell nutzen.",
   "api.notice_ok": "Einschalten",
   "api.notice_own": "Klonen Sie nur Ihre eigene Stimme oder eine, deren Inhaber es Ihnen erlaubt hat.",
   "api.notice_reach": "Jeder, der die Adresse erreicht, kann über die API Ihre Stimmen nutzen sowie Dateien lesen und schreiben.",

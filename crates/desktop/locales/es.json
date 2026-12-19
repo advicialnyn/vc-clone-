@@ -21,7 +21,7 @@
   "api.new_token_ask": "¿Crear un token nuevo? Los programas que usan el actual dejarán de funcionar.",
   "api.new_token_made": "Se ha creado un token nuevo. Los clientes lo necesitan a partir de ahora.",
   "api.no_token": "Aún no hay token",
-  "api.notice_license": "Los pesos del modelo de voz tienen licencia CC BY-NC 4.0: no se permite el uso comercial.",
+  "api.notice_license": "Lo que creas en el modo personal no se puede usar con fines comerciales.",
   "api.notice_ok": "Activar",
   "api.notice_own": "Clona solo tu propia voz o una cuyo dueño te haya dado permiso.",
   "api.notice_reach": "Cualquiera que pueda acceder a la dirección podrá usar tus voces y leer y escribir archivos a través de la API.",

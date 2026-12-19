@@ -21,7 +21,7 @@
   "api.new_token_ask": "Créer un nouveau jeton ? Les programmes qui utilisent le jeton actuel cesseront de fonctionner.",
   "api.new_token_made": "Nouveau jeton créé. Les clients doivent désormais l'utiliser.",
   "api.no_token": "Pas encore de jeton",
-  "api.notice_license": "Les poids du modèle vocal sont sous licence CC BY-NC 4.0 : aucun usage commercial.",
+  "api.notice_license": "Ce que vous créez en mode personnel n'est pas destiné à un usage commercial.",
   "api.notice_ok": "Activer",
   "api.notice_own": "Ne clonez que votre propre voix, ou celle d'une personne qui vous en a donné l'autorisation.",
   "api.notice_reach": "Toute personne pouvant joindre cette adresse peut utiliser vos voix, ainsi que lire et écrire des fichiers via l'API.",

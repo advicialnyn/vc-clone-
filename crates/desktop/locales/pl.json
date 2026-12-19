@@ -21,7 +21,7 @@
   "api.new_token_ask": "Utworzyć nowy token? Programy korzystające z obecnego przestaną działać.",
   "api.new_token_made": "Utworzono nowy token. Od teraz klienci muszą używać tego tokenu.",
   "api.no_token": "Brak tokenu",
-  "api.notice_license": "Wagi modelu mowy są objęte licencją CC BY-NC 4.0: bez użytku komercyjnego.",
+  "api.notice_license": "Tego, co tworzysz w trybie osobistym, nie wolno używać komercyjnie.",
   "api.notice_ok": "Włącz",
   "api.notice_own": "Klonuj tylko własny głos albo głos osoby, która dała ci na to zgodę.",
   "api.notice_reach": "Każdy, kto ma dostęp do tego adresu, może używać twoich głosów oraz odczytywać i zapisywać pliki przez API.",

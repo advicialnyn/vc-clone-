@@ -21,7 +21,7 @@
   "api.new_token_ask": "Make a new token? Programs that use the current one stop working.",
   "api.new_token_made": "New token made. Clients need it from now on.",
   "api.no_token": "No token yet",
-  "api.notice_license": "The speech model's weights are licensed CC BY-NC 4.0: no commercial use.",
+  "api.notice_license": "What you make in Personal mode is not for commercial use.",
   "api.notice_ok": "Turn on",
   "api.notice_own": "Clone only your own voice, or one whose owner gave you permission.",
   "api.notice_reach": "Anyone who can reach the address can use your voices and read and write files through the API.",

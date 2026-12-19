@@ -21,7 +21,7 @@
   "api.new_token_ask": "Vytvořit nový token? Programy, které používají ten současný, přestanou fungovat.",
   "api.new_token_made": "Nový token je vytvořen. Klienti ho odteď potřebují.",
   "api.no_token": "Zatím žádný token",
-  "api.notice_license": "Váhy hlasového modelu mají licenci CC BY-NC 4.0: nelze je používat komerčně.",
+  "api.notice_license": "Co vytvoříte v osobním režimu, nelze používat komerčně.",
   "api.notice_ok": "Zapnout",
   "api.notice_own": "Klonujte jen svůj vlastní hlas nebo hlas, k jehož použití vám jeho majitel dal svolení.",
   "api.notice_reach": "Kdokoli, kdo se k této adrese dostane, může přes API používat vaše hlasy a číst i zapisovat soubory.",
