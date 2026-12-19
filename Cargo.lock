@@ -2671,6 +2671,7 @@ dependencies = [
  "mimvox-api",
  "mimvox-engine-client",
  "mimvox-licence",
+ "mimvox-storekit",
  "objc2 0.6.5",
  "objc2-app-kit 0.3.2",
  "objc2-foundation 0.3.2",
@@ -2800,6 +2801,10 @@ dependencies = [
  "windows-sys 0.59.0",
  "winresource",
 ]
+
+[[package]]
+name = "mimvox-storekit"
+version = "0.0.0"
 
 [[package]]
 name = "minimal-lexical"

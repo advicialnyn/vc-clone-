@@ -88,7 +88,7 @@ fn there_is_no_choice_of_a_folder() {
 }
 
 #[test]
-fn nothing_offers_a_licence_file_or_a_shop() {
+fn nothing_loads_a_licence_file_and_only_the_dialog_sells() {
     let mut found = Vec::new();
     for &(scene, apply) in super::all_scenes() {
         let mut s = AppState::default();
@@ -97,7 +97,11 @@ fn nothing_offers_a_licence_file_or_a_shop() {
         found.extend(
             keys(&rt)
                 .into_iter()
-                .filter(|k| k.ends_with("-load") || k.ends_with("-buy") || k == "gpu-fallback-report")
+                .filter(|k| {
+                    let sells =
+                        k.ends_with("-buy") && !scene.contains("licence-dialog-buy") && !scene.starts_with("store-");
+                    k.ends_with("-load") || k == "offer-see" || k == "gpu-fallback-report" || sells
+                })
                 .map(|k| format!("{scene}: {k}")),
         );
     }

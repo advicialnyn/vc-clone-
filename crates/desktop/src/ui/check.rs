@@ -154,6 +154,10 @@ fn words(a: &Answer, own: Option<u32>) -> Words {
                 };
                 shown.push(GroupWords { name: Some(name), parts: all, on_screen, licence });
             }
+            if shown.iter().any(|g| g.licence == Some(mimvox_licence::APP_STORE_NUMBER)) {
+                let label = mimvox_licence::label(mimvox_licence::APP_STORE_NUMBER);
+                notes.push(tf("check.app_store", &[("number", &label)]));
+            }
             if shown.iter().any(|g| g.licence.is_some()) {
                 notes.push(t("check.evidence"));
             }
@@ -805,6 +809,16 @@ mod tests {
             );
             assert!(shown.groups[0].licence.is_none() && !said(&shown).contains("MVX"), "{odd}");
         }
+    }
+
+    #[test]
+    fn the_shared_number_of_the_app_store_is_explained() {
+        let shown = |n: u32| {
+            let marks = json!([mark(json!(mimvox_licence::label(n)), 0.0, 60.0)]);
+            let a = answer(done(marks, json!(null), 60.0));
+            words(&a, None).notes.iter().any(|note| note.starts_with("MVX-1048575 is shared by"))
+        };
+        assert!(shown(mimvox_licence::APP_STORE_NUMBER) && !shown(427193));
     }
 
     #[test]

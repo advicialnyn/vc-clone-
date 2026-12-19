@@ -8,6 +8,8 @@ pub const SERVER: &str = "https://hevlich.com/mimvox/licence";
 
 const TIMEOUT: Duration = Duration::from_secs(10);
 const MAX_BODY: u64 = 64 * 1024;
+/// Every licence of one buyer in one answer.
+const MAX_SIGN_IN: u64 = 1024 * 1024;
 
 const REQUEST_TIMED_OUT: &str = "the request timed out";
 const NOT_CONNECTED: &str = "could not connect to the server";
@@ -72,6 +74,108 @@ pub fn take(store: &Store, keys: &[VerifyingKey], server: &str, text: &str) -> O
     settled(state, saved)
 }
 
+/// Why an App Store purchase has no licence number of its own yet.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum NoNumber {
+    TestPurchase,
+    Refused,
+    Unreachable(String),
+}
+
+/// Blocking. The licence for an App Store purchase, which Apple signed as `transaction`. `known` is the sealed
+/// licence stored for this purchase: a server that lost it takes it back.
+pub fn apple_number(
+    keys: &[VerifyingKey],
+    server: &str,
+    transaction: &str,
+    known: Option<&str>,
+) -> Result<(Licence, String), NoNumber> {
+    apple_number_within(keys, server, transaction, known, TIMEOUT)
+}
+
+fn apple_number_within(
+    keys: &[VerifyingKey],
+    server: &str,
+    transaction: &str,
+    known: Option<&str>,
+    timeout: Duration,
+) -> Result<(Licence, String), NoNumber> {
+    let request = serde_json::json!({ "transaction": transaction, "licence": known });
+    let ask = move |url, body| exchange(url, body, timeout, MAX_BODY);
+    match post(server, "/v1/apple", &request, timeout, ask).map_err(NoNumber::Unreachable)? {
+        (200, body) => field(&body, "licence")
+            .and_then(|text| Some((open::<Licence>(&text, keys).ok()?, text)))
+            .ok_or_else(|| NoNumber::Unreachable("the reply is not a signed licence".to_owned())),
+        (409, body) if error_code(&body).as_deref() == Some("test_purchase") => Err(NoNumber::TestPurchase),
+        (400 | 410, body) if error_code(&body).is_some() => Err(NoNumber::Refused),
+        (status, _) => Err(NoNumber::Unreachable(format!("the server answered {status}"))),
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SignIn {
+    /// The buyer's sealed licences, the newest first.
+    Licences(Vec<String>),
+    WrongCode,
+    Unreachable(String),
+}
+
+/// Blocking. Asks for a code by e-mail. The answer is the same for an address without a licence.
+pub fn request_code(server: &str, email: &str) -> Result<(), String> {
+    let request = serde_json::json!({ "email": email });
+    match post(server, "/v1/signin", &request, TIMEOUT, |url, body| exchange(url, body, TIMEOUT, MAX_BODY))? {
+        (202, _) => Ok(()),
+        (status, _) => Err(format!("the server answered {status}")),
+    }
+}
+
+/// Blocking.
+pub fn enter_code(server: &str, email: &str, code: &str) -> SignIn {
+    let request = serde_json::json!({ "email": email, "code": code });
+    let ask = |url, body| exchange(url, body, TIMEOUT, MAX_SIGN_IN);
+    match post(server, "/v1/signin/code", &request, TIMEOUT, ask) {
+        Err(why) => SignIn::Unreachable(why),
+        Ok((403, body)) if error_code(&body).as_deref() == Some("wrong_code") => SignIn::WrongCode,
+        Ok((200, body)) => {
+            #[derive(serde::Deserialize)]
+            struct Answer {
+                licences: Vec<String>,
+            }
+            serde_json::from_str::<Answer>(&body).map_or_else(
+                |_| SignIn::Unreachable("the reply is not a list of licences".to_owned()),
+                |a| SignIn::Licences(a.licences),
+            )
+        }
+        Ok((status, _)) => SignIn::Unreachable(format!("the server answered {status}")),
+    }
+}
+
+/// Blocking, as [`take`], but never takes a licence from another computer: the first of `texts` that no other one
+/// uses. When all are used elsewhere, the first is stored as moved, for [`check`] with `take`.
+pub fn take_free(store: &Store, keys: &[VerifyingKey], server: &str, texts: &[String]) -> Outcome {
+    let (device, _lock) = match begin(store, TIMEOUT) {
+        Ok(begun) => begun,
+        Err(outcome) => return outcome,
+    };
+    let mut moved = None;
+    let mut last = Outcome::NotAccepted;
+    for text in texts {
+        let Ok(licence) = open::<Licence>(text, keys) else { continue };
+        let ask = |url, body| exchange(url, body, TIMEOUT, MAX_BODY);
+        match ask_server(&device, keys, (&licence, text), server, false, TIMEOUT, ask) {
+            Ok((State::Active, receipt)) => return settled(State::Active, store.replace(text, &receipt)),
+            Ok((State::Moved, receipt)) => moved = moved.or(Some((text, receipt))),
+            Ok((State::Revoked, _)) => last = Outcome::Revoked,
+            Err(outcome) => last = outcome,
+        }
+    }
+    let Some((text, receipt)) = moved else { return last };
+    match store.replace(text, &receipt) {
+        Ok(()) => Outcome::Moved,
+        Err(_) => unreachable("the licence could not be saved"),
+    }
+}
+
 /// The device id and the lock that keeps an older answer from replacing a newer one.
 fn begin(store: &Store, limit: Duration) -> Result<(String, std::fs::File), Outcome> {
     let failed = |e: std::io::Error, why| {
@@ -100,14 +204,14 @@ fn is_loopback(host: &str) -> bool {
     host == "localhost" || host.trim_matches(['[', ']']).parse::<IpAddr>().is_ok_and(|ip| ip.is_loopback())
 }
 
-fn endpoint(server: &str) -> Result<reqwest::Url, &'static str> {
+fn endpoint(server: &str, path: &str) -> Result<reqwest::Url, &'static str> {
     let url = reqwest::Url::parse(server).map_err(|_| "the server address is not a URL")?;
     match url.scheme() {
         "https" => {}
         "http" if url.host_str().is_some_and(is_loopback) => {}
         _ => return Err("the server address is neither https nor a local http address"),
     }
-    reqwest::Url::parse(&format!("{}/v1/check", server.trim_end_matches('/')))
+    reqwest::Url::parse(&format!("{}{path}", server.trim_end_matches('/')))
         .map_err(|_| "the server address is not a URL")
 }
 
@@ -181,6 +285,39 @@ where
     settled(state, store.save_receipt(&receipt))
 }
 
+/// Runs `ask` on a thread of its own: no answer holds the caller longer than `timeout`.
+fn post<F>(
+    server: &str,
+    path: &str,
+    request: &serde_json::Value,
+    timeout: Duration,
+    ask: F,
+) -> Result<(u16, String), String>
+where
+    F: FnOnce(reqwest::Url, String) -> Result<(u16, String), String> + Send + 'static,
+{
+    use std::sync::mpsc::{RecvTimeoutError, channel};
+    let url = endpoint(server, path)?;
+    let (sender, receiver) = channel();
+    let body = request.to_string();
+    std::thread::spawn(move || drop(sender.send(ask(url, body))));
+    receiver.recv_timeout(timeout).unwrap_or_else(|e| {
+        Err(match e {
+            RecvTimeoutError::Timeout => NO_ANSWER,
+            RecvTimeoutError::Disconnected => "the exchange with the server failed",
+        }
+        .to_owned())
+    })
+}
+
+fn field(body: &str, name: &str) -> Option<String> {
+    serde_json::from_str::<serde_json::Value>(body).ok()?.get(name)?.as_str().map(str::to_owned)
+}
+
+fn error_code(body: &str) -> Option<String> {
+    field(body, "error")
+}
+
 /// The server's receipt for `licence` on this computer: what it says and its signed text. Saves nothing.
 fn ask_server<F>(
     device: &str,
@@ -194,7 +331,6 @@ fn ask_server<F>(
 where
     F: FnOnce(reqwest::Url, String) -> Result<(u16, String), String> + Send + 'static,
 {
-    let url = endpoint(server).map_err(unreachable)?;
     let request = serde_json::json!({
         "v": 1,
         "licence": text,
@@ -202,26 +338,11 @@ where
         "take": take,
         "app": env!("CARGO_PKG_VERSION"),
     });
-    let (sender, receiver) = std::sync::mpsc::channel();
-    let body = request.to_string();
-    std::thread::spawn(move || drop(sender.send(ask(url, body))));
-    let (status, body) = match receiver.recv_timeout(timeout) {
-        Ok(Ok(reply)) => reply,
-        Ok(Err(reason)) => return Err(Outcome::Unreachable(reason)),
-        Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
-            return Err(unreachable(NO_ANSWER));
-        }
-        Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => {
-            return Err(unreachable("the exchange with the server failed"));
-        }
-    };
+    let (status, body) = post(server, "/v1/check", &request, timeout, ask).map_err(Outcome::Unreachable)?;
     match status {
         200 => {}
-        400 => {
-            let refused = serde_json::from_str::<serde_json::Value>(&body)
-                .is_ok_and(|v| v.get("error").and_then(|e| e.as_str()) == Some("not_a_licence"));
-            return Err(if refused { Outcome::NotAccepted } else { unreachable("the server refused the request") });
-        }
+        400 if error_code(&body).as_deref() == Some("not_a_licence") => return Err(Outcome::NotAccepted),
+        400 => return Err(unreachable("the server refused the request")),
         _ => return Err(Outcome::Unreachable(format!("the server answered {status}"))),
     }
     let receipt = open::<Receipt>(&body, keys).map_err(|_| unreachable("the reply is not a signed receipt"))?;
@@ -494,7 +615,7 @@ mod tests {
         for ok in
             ["http://localhost:1", "http://127.0.0.1:1", "http://[::1]:1", "https://hevlich.com/x", "http://127.1.2.3"]
         {
-            assert!(endpoint(ok).is_ok(), "{ok}");
+            assert!(endpoint(ok, "/v1/check").is_ok(), "{ok}");
         }
         for bad in [
             "http://hevlich.com",
@@ -504,9 +625,10 @@ mod tests {
             "127.0.0.1",
             "",
         ] {
-            assert!(endpoint(bad).is_err(), "{bad}");
+            assert!(endpoint(bad, "/v1/check").is_err(), "{bad}");
         }
-        assert_eq!(endpoint("https://hevlich.com/mimvox/licence/").unwrap().path(), "/mimvox/licence/v1/check");
+        let check = endpoint("https://hevlich.com/mimvox/licence/", "/v1/check").unwrap();
+        assert_eq!(check.path(), "/mimvox/licence/v1/check");
     }
 
     #[cfg(not(feature = "licence-dev"))]

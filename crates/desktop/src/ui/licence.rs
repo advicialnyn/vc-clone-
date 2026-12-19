@@ -16,6 +16,11 @@ use rune::{Color, El, Tx, col, el, row, text};
 use std::path::{Path, PathBuf};
 use std::sync::{LazyLock, Mutex};
 
+#[cfg_attr(not(feature = "appstore"), path = "licence/store_none.rs")]
+mod store;
+#[cfg(feature = "appstore")]
+pub(super) use store::SCENES as STORE_SCENES;
+
 #[cfg(not(feature = "appstore"))]
 pub(super) const PAGE: &str = "https://hevlich.com/mimvox/commercial";
 #[cfg(not(feature = "appstore"))]
@@ -37,6 +42,8 @@ pub enum Dialog {
     NoModel,
     /// The server has not confirmed the licence for this computer: nothing says that it moved.
     Confirm,
+    #[cfg(feature = "appstore")]
+    SignIn,
 }
 
 /// Why this computer is in Personal mode although Commercial was on.
@@ -114,6 +121,7 @@ pub struct LicenceState {
     wished: bool,
     notice: Option<Notice>,
     origin: Option<Origin>,
+    purchase: store::Purchase,
 }
 
 impl Default for LicenceState {
@@ -144,6 +152,7 @@ impl Default for LicenceState {
             wished: false,
             notice: None,
             origin: None,
+            purchase: store::Purchase::new(scripted),
         }
     }
 }
@@ -176,6 +185,7 @@ struct Stored {
     licence: Option<Licence>,
     state: Option<State>,
     wanted: bool,
+    bought: Option<store::Kept>,
 }
 
 pub fn available(s: &AppState) -> bool {
@@ -184,6 +194,9 @@ pub fn available(s: &AppState) -> bool {
 
 /// The licence on this computer, in use or not.
 pub fn number(s: &AppState) -> Option<u32> {
+    if store::held(s).is_some() {
+        return store::own_number(s);
+    }
     s.licence.licence.as_ref().map(|l| l.number)
 }
 
@@ -198,10 +211,15 @@ pub fn without_licence(s: &mut AppState) {
 }
 
 pub fn mode(s: &AppState) -> Mode {
-    match &s.licence.licence {
-        Some(l) if s.licence.available && s.licence.commercial => Mode::Commercial { number: l.number },
+    match store::held(s).or(s.licence.licence.as_ref().map(|l| l.number)) {
+        Some(number) if s.licence.available && s.licence.commercial => Mode::Commercial { number },
         _ => Mode::Personal,
     }
+}
+
+/// Whether Commercial mode may be switched on: an App Store purchase, or a licence active on this computer.
+fn usable(s: &AppState) -> bool {
+    store::held(s).is_some() || s.licence.active
 }
 
 fn commercial(s: &AppState) -> bool {
@@ -210,7 +228,9 @@ fn commercial(s: &AppState) -> bool {
 
 /// The mode is not known until the data folder has been read; the engine starts after that.
 pub fn reading(s: &AppState) -> bool {
-    s.licence.available && link(s).is_some_and(|link| s.licence.reading || s.licence.read.as_ref() != Some(&link.data))
+    s.licence.available
+        && link(s)
+            .is_some_and(|link| s.licence.reading || s.licence.read.as_ref() != Some(&link.data) || store::awaited(s))
 }
 
 /// Why `item` cannot be used in Commercial mode; `None` in Personal mode and for everything that can.
@@ -350,12 +370,15 @@ pub fn choose(s: &mut AppState, on: bool) {
     s.licence.said = None;
     setuprun::ask_sizes_again(s);
     match &s.licence.licence {
-        None => s.licence.dialog = Some(Dialog::Buy),
-        Some(_) if !s.licence.active => {
+        _ if usable(s) => enter(s),
+        None => {
+            s.licence.dialog = Some(Dialog::Buy);
+            store::offered(s);
+        }
+        Some(_) => {
             let unconfirmed = s.licence.notice == Some(Notice::Unconfirmed);
             s.licence.dialog = Some(if unconfirmed { Dialog::Confirm } else { Dialog::Move });
         }
-        Some(_) => enter(s),
     }
 }
 
@@ -369,7 +392,7 @@ fn say_wait(s: &mut AppState, why: String) {
 fn enter(s: &mut AppState) {
     s.licence.dialog = None;
     s.licence.entering = false;
-    if !s.licence.active || commercial(s) {
+    if !usable(s) || commercial(s) {
         return;
     }
     if let Some(why) = waits(s) {
@@ -444,7 +467,7 @@ pub fn engine_refused(s: &mut AppState) {
 }
 
 fn ask(s: &mut AppState) {
-    if s.licence.asking {
+    if store::ask(s) || s.licence.asking {
         return;
     }
     let (Some(link), Some(licence)) = (link(s), &s.licence.licence) else { return };
@@ -496,6 +519,10 @@ fn answered(s: &mut AppState, id: &str, take: bool, outcome: Outcome) {
         Outcome::Revoked => Notice::Revoked,
         Outcome::NotAccepted | Outcome::Unreachable(_) => return,
     };
+    if store::held(s).is_some() {
+        s.licence.active = false;
+        return;
+    }
     if commercial(s) {
         s.licence.lost = Some(lost);
         return;
@@ -667,12 +694,16 @@ fn remove(s: &mut AppState) {
         shell::toast(s, Tone::Warning, errors::logged(&onboarding::settings_not_saved(&e), e));
         return;
     }
-    set_mode(s, false);
+    let goes_on = commercial(s) && store::held(s).is_some();
+    if !goes_on || !set_mode(s, true) {
+        set_mode(s, false);
+    }
     let l = &mut s.licence;
     (l.licence, l.arrived, l.active, l.lost, l.notice, l.said) = (None, None, false, None, None, None);
 }
 
 pub fn settle(s: &mut AppState) -> bool {
+    store::watch(s);
     if let Some(link) = link(s).filter(|link| s.licence.available && s.licence.read.as_ref() != Some(&link.data)) {
         follow(s, &link);
         std::thread::spawn(move || {
@@ -685,14 +716,17 @@ pub fn settle(s: &mut AppState) -> bool {
     #[cfg(feature = "appstore")]
     let opened = false;
     let l = &s.licence;
-    if (l.arrived.is_none() && l.lost.is_none() && !l.entering) || waits(s).is_some() {
+    let nothing = l.arrived.is_none() && l.lost.is_none() && !l.entering && !store::has_next(s);
+    if nothing || waits(s).is_some() {
         return opened;
     }
     arrive(s);
+    store::arrive(s);
     if let Some(lost) = s.licence.lost.take() {
-        s.licence.active = false;
-        set_mode(s, false);
-        s.licence.notice = Some(lost);
+        s.licence.active &= store::ends(s);
+        let goes_on = s.licence.active;
+        set_mode(s, goes_on);
+        s.licence.notice = (!goes_on).then_some(lost);
     }
     if s.licence.entering {
         enter(s);
@@ -702,6 +736,7 @@ pub fn settle(s: &mut AppState) -> bool {
 
 fn follow(s: &mut AppState, link: &Link) {
     let (available, rules_seen, opened) = (s.licence.available, s.licence.rules_seen, s.licence.opened.take());
+    let purchase = std::mem::take(&mut s.licence.purchase).in_another_folder();
     s.licence = LicenceState {
         available,
         rules_seen,
@@ -711,6 +746,7 @@ fn follow(s: &mut AppState, link: &Link) {
         server: link.server.clone(),
         read: Some(link.data.clone()),
         reading: true,
+        purchase,
         ..Default::default()
     };
 }
@@ -722,6 +758,7 @@ fn stored(link: &Link) -> Stored {
         licence: store.licence(&link.keys),
         state: store.receipt_state(&link.keys),
         wanted: store.wants_commercial(),
+        bought: store::kept(link),
     }
 }
 
@@ -729,10 +766,17 @@ fn started(s: &mut AppState, stored: Stored) {
     s.licence.reading = false;
     s.licence.licence = stored.licence;
     s.licence.active = stored.state == Some(State::Active);
-    if !stored.wanted {
-        return;
+    s.licence.wished = stored.wanted;
+    store::read(s, stored.bought);
+    if stored.wanted && !store::delays(s, stored.state) {
+        restore(s, stored.state);
     }
-    let lost = match stored.state {
+}
+
+/// Commercial mode comes back at the start, or the app says why it does not. `state`: what the stored receipt says.
+fn restore(s: &mut AppState, state: Option<State>) {
+    let state = if store::held(s).is_some() { Some(State::Active) } else { state };
+    let lost = match state {
         Some(State::Active) => {
             set_mode(s, true);
             ask(s);
@@ -741,7 +785,6 @@ fn started(s: &mut AppState, stored: Stored) {
         Some(State::Moved) => Notice::Moved,
         Some(State::Revoked) => Notice::Revoked,
         None => {
-            s.licence.wished = true;
             let known = s.licence.licence.is_some();
             s.licence.notice = Some(if known { Notice::Unconfirmed } else { Notice::NoLicence });
             ask(s);
@@ -829,7 +872,9 @@ pub fn banner(s: &AppState, p: Palette) -> Option<El> {
             Button::new(t("licence.use_here")).small().key("licence-banner-use").on_press(|s| choose(s, true)).build(p),
         ),
         #[cfg(feature = "appstore")]
-        Notice::NoLicence => None,
+        Notice::NoLicence => Some(
+            Button::new(t("licence.turn_on")).small().key("licence-banner-on").on_press(|s| choose(s, true)).build(p),
+        ),
         #[cfg(not(feature = "appstore"))]
         Notice::NoLicence => Some(
             Button::new(t("licence.load"))
@@ -870,6 +915,7 @@ pub fn banner(s: &AppState, p: Palette) -> Option<El> {
 fn close(s: &mut AppState) {
     s.licence.dialog = None;
     s.licence.said = None;
+    store::closed(s);
 }
 
 #[cfg(not(feature = "appstore"))]
@@ -927,11 +973,14 @@ fn buy_button(_: Palette, _: &str) -> Option<El> {
 
 /// What the last attempt came to, or that one is under way.
 fn progress(s: &AppState, p: Palette) -> Option<El> {
-    if s.licence.checking {
-        return Some(kit::notice(&p, Tone::Accent, &t("licence.checking")).key("licence-said").role("status"));
+    let shopping = store::shopping(s);
+    if s.licence.checking || shopping {
+        let said = if shopping { t("licence.shop_waits") } else { t("licence.checking") };
+        return Some(kit::notice(&p, Tone::Accent, &said).key("licence-said").role("status"));
     }
-    let said = s.licence.said.as_ref()?;
-    Some(kit::notice(&p, Tone::Warning, &said.get()).key("licence-said").role("status"))
+    let no_product = || store::no_product(s).filter(|_| s.licence.dialog == Some(Dialog::Buy));
+    let said = s.licence.said.as_ref().map(Said::get).or_else(no_product)?;
+    Some(kit::notice(&p, Tone::Warning, &said).key("licence-said").role("status"))
 }
 
 pub fn shows_sizes(s: &AppState) -> bool {
@@ -970,6 +1019,8 @@ pub fn overlay(s: &AppState, p: Palette) -> Option<El> {
         Dialog::Move => t("licence.move_title"),
         Dialog::Confirm => t("licence.confirm_title"),
         Dialog::First | Dialog::NoModel => t("licence.first_title"),
+        #[cfg(feature = "appstore")]
+        Dialog::SignIn => t("licence.sign_in_title"),
     };
     let para = |said: String| text(said).font(ty::BODY).color(p.text_dim).wrap();
     let limits = || {
@@ -994,7 +1045,9 @@ pub fn overlay(s: &AppState, p: Palette) -> Option<El> {
     match dialog {
         Dialog::Buy => {
             card = card.child(para(t("licence.buy_text"))).child(mark()).child(models()).child(limits());
+            card = card.children(store::other_ways(s, p));
             buttons = buttons.children(load_button(s, p, "licence-load", true)).children(buy_button(p, "licence-buy"));
+            buttons = buttons.children(store::buy_button(s, p));
         }
         Dialog::Move => {
             card = card.child(para(t("licence.move_text")));
@@ -1003,6 +1056,11 @@ pub fn overlay(s: &AppState, p: Palette) -> Option<El> {
         Dialog::Confirm => {
             card = card.child(para(t("licence.confirm_text")));
             buttons = buttons.child(use_button(s, p, "licence-use", true));
+        }
+        #[cfg(feature = "appstore")]
+        Dialog::SignIn => {
+            card = card.child(store::sign_in_form(s, p));
+            buttons = buttons.child(store::sign_in_button(s, p));
         }
         Dialog::First => {
             card = card.child(limits().child(settings::point(p, &t("licence.mark_note"))));
@@ -1076,6 +1134,9 @@ pub fn origin_overlay(s: &AppState, p: Palette) -> Option<El> {
 }
 
 pub fn summary(s: &AppState) -> String {
+    if let Some(said) = store::summary(s) {
+        return said;
+    }
     match &s.licence.licence {
         None => t("licence.none"),
         Some(l) => format!("{} · {}", mimvox_licence::label(l.number), state_name(s)),
@@ -1098,6 +1159,9 @@ pub fn section(s: &AppState, p: Palette) -> El {
         let said = tf("licence.next", &[("number", &mimvox_licence::label(next.number))]);
         body = body.child(kit::notice(&p, Tone::Accent, &said).key("licence-next").role("status"));
     }
+    if let Some(bought) = store::section(s, p) {
+        return body.child(bought);
+    }
     let Some(l) = &s.licence.licence else {
         let (needed, here) = models_said(s);
         let said = [t("licence.buy_text"), needed].into_iter().chain(here);
@@ -1105,7 +1169,8 @@ pub fn section(s: &AppState, p: Palette) -> El {
             row()
                 .gap(8.0)
                 .children(load_button(s, p, "licence-section-load", free))
-                .children(buy_button(p, "licence-section-buy")),
+                .children(buy_button(p, "licence-section-buy"))
+                .children(store::section_buttons(s, p)),
         );
     };
     let fact = |name: String, value: El| {

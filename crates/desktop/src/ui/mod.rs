@@ -151,6 +151,8 @@ pub fn all_scenes() -> &'static [Scene] {
         all.extend_from_slice(settings::scenes());
         all.extend_from_slice(design::scenes());
         all.extend_from_slice(licence::scenes());
+        #[cfg(feature = "appstore")]
+        all.extend_from_slice(licence::STORE_SCENES);
         all.extend_from_slice(check::scenes());
         all.extend_from_slice(offer::scenes());
         if !crate::flavour::APP_STORE {
