@@ -1,6 +1,6 @@
 # Değişiklik günlüğü
 
-## Unreleased
+## 0.13.1
 
 * **VoxCPM2 ile çok daha fazla dilde ses tasarımı:** dots.tts de kuruluysa, VoxCPM2'ye anlattığınız ses Ukraynaca, Çekçe
   ve Rumence gibi dilleri de ana dili konuşurunun telaffuzuyla konuşur. Ticari modda da çalışır.

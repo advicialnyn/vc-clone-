@@ -1,6 +1,6 @@
 # Registro de alterações
 
-## Unreleased
+## 0.13.1
 
 * **Crie vozes com o VoxCPM2 em muito mais idiomas:** com o dots.tts também instalado, uma voz que você descreve ao
   VoxCPM2 fala também idiomas como ucraniano, tcheco e romeno, com a pronúncia de um falante nativo. Funciona no modo

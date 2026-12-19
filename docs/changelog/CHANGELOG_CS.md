@@ -1,6 +1,6 @@
 # Seznam změn
 
-## Unreleased
+## 0.13.1
 
 * **Návrh hlasu s VoxCPM2 v mnohem více jazycích:** když je nainstalovaný i dots.tts, hlas, který VoxCPM2 popíšete,
   mluví také například ukrajinsky, česky a rumunsky, s výslovností rodilého mluvčího. Funguje to i v komerčním režimu.

@@ -1,6 +1,6 @@
 # Catatan perubahan
 
-## Unreleased
+## 0.13.1
 
 * **Desain suara dengan VoxCPM2 dalam lebih banyak bahasa:** jika dots.tts juga terpasang, suara yang Anda gambarkan
   kepada VoxCPM2 juga berbicara dalam bahasa seperti Ukraina, Ceko, dan Rumania, dengan pelafalan penutur asli. Ini juga

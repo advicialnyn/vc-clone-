@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.13.1
 
 * **Design in many more languages with VoxCPM2:** when dots.tts is installed too, a voice you describe to VoxCPM2 also
   speaks languages such as Ukrainian, Czech and Romanian, with a native speaker's pronunciation. It works in Commercial

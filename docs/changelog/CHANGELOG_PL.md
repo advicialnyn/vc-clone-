@@ -1,6 +1,6 @@
 # Lista zmian
 
-## Unreleased
+## 0.13.1
 
 * **Tworzenie głosów z VoxCPM2 w znacznie większej liczbie języków:** gdy zainstalowany jest też dots.tts, głos opisany
   modelowi VoxCPM2 mówi również na przykład po ukraińsku, czesku i rumuńsku, z wymową rodzimego użytkownika języka.

@@ -1,6 +1,6 @@
 # Änderungsprotokoll
 
-## Unreleased
+## 0.13.1
 
 * **Stimmen mit VoxCPM2 in viel mehr Sprachen gestalten:** Ist auch dots.tts installiert, spricht eine Stimme, die du
   VoxCPM2 beschreibst, zum Beispiel auch Ukrainisch, Tschechisch und Rumänisch, mit der Aussprache eines

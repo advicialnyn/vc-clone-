@@ -1,6 +1,6 @@
 # Journal des modifications
 
-## Unreleased
+## 0.13.1
 
 * **Créer des voix avec VoxCPM2 dans bien plus de langues :** si dots.tts est aussi installé, une voix décrite à VoxCPM2
   parle aussi des langues comme l'ukrainien, le tchèque et le roumain, avec la prononciation d'un locuteur natif. Cela
