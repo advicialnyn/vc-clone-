@@ -12,7 +12,7 @@ date, the Mac, macOS and the build number beside each run.
 
 ## Everything the app does
 
-- [ ] Voice: the microphone question appears, a part is recorded; a voice from a file asks for the permission box
+- [ ] Voice: the microphone question appears, a part is recorded; a voice is made from a file
 - [ ] Speak: one sentence each with OmniVoice, HolosTTS, ZONOS3-Mini, VoxCPM2, Chatterbox and dots.tts
 - [ ] Book: two chapters, pause, quit, go on
 - [ ] Design: a voice, kept and used

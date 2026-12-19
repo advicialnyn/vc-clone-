@@ -109,16 +109,6 @@ fn nothing_loads_a_licence_file_and_only_the_dialog_sells() {
 }
 
 #[test]
-fn a_voice_from_files_needs_the_owners_permission() {
-    let (_, scene) = super::all_scenes().iter().find(|(name, _)| *name == "record_files_ask").expect("the scene");
-    let mut s = AppState::default();
-    scene(&mut s);
-    super::record::confirm_files(&mut s);
-    assert!(super::record::files_overlay(&s, &super::theme::Palette::new()).is_some(), "still asking");
-    assert!(keys(&rendered(s)).iter().any(|k| k == "files-consent"));
-}
-
-#[test]
 fn settings_lead_to_the_privacy_policy_the_terms_the_notices_and_help() {
     let mut s = AppState::default();
     super::settings::unfold(&mut s, None);

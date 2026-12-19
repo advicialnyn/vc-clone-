@@ -26,9 +26,9 @@ here: the test address and its code stay out of the repository.
 6. Regulated content or third-party material: does not apply. The models are used under their open licences, listed in
    Settings, Third-party notices.
 
-Consent: the window that makes a voice from files and the form that imports a trained voice both ask the user to
-confirm that it is their voice or that they have the owner's permission. All generated speech carries an inaudible
-mark, and Settings, Check a file finds it.
+Consent: the licence terms make the user answer for the consent of every person whose voice they clone, and the form
+that imports a trained voice asks them to confirm it. All generated speech carries an inaudible mark, and Settings,
+Check a file finds it.
 
 In-app purchase (com.hevlich.mimvox.commercial): press "Commercial" at the top of the window; the dialog shows the price
 and the Buy button. All features are free for personal use. The purchase lets people sell what they make. In Commercial
@@ -56,7 +56,7 @@ Mimvox, and with a purchase history that has no commercial licence. Do Not Distu
 Cut the waiting out of downloads.
 
 1. Open Mimvox from the Applications folder. The first screen; choose OmniVoice and ZONOS3-Mini; Download.
-2. Voice: allow the microphone, read one part. Then choose an audio file: show the permission box.
+2. Voice: allow the microphone, read one part. Then choose an audio file.
 3. Speak: one sentence in that voice, then save it as MP3.
 4. Book: open a short text and let it read two sentences.
 5. Translate & dub: a 20-second video into another language.
