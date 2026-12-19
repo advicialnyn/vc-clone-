@@ -1619,6 +1619,7 @@
   "voiceimport.open_file": "Ses dosyası aç…",
   "voiceimport.file_hint": "Başka bir bilgisayarda Mimvox'tan kaydedilmiş bir sesiniz mi var? Dosyasını açın.",
   "handoff.copying": "Mimvox'un okuyabilmesi için {name} kopyalanıyor…",
+  "handoff.saving": "{name} kaydediliyor…",
   "handoff.busy": "Başka bir dosya hâlâ kopyalanıyor. Bittiğinde yeniden deneyin.",
   "handoff.failed": "Dosya Mimvox'un klasörüne kopyalanamadı.",
   "handoff.no_space": "Bu Mac'te dosyayı kopyalamak için yeterli boş alan yok.",

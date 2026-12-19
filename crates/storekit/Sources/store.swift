@@ -23,9 +23,36 @@ private func entitlement() async -> (Owns, String, String) {
     return (.no, "", "")
 }
 
+/// Reads overlap (the start, a purchase, a restore): one that began before the last told answer is out of date.
+private actor Teller {
+    static let shared = Teller()
+    private var begun = 0
+    private var told = 0
+
+    func begin() -> Int {
+        begun += 1
+        return begun
+    }
+
+    func tell(_ changed: Changed, _ turn: Int, _ said: (Owns, String, String)) {
+        guard turn > told else { return }
+        told = turn
+        changed(said.0.rawValue, said.1, said.2)
+    }
+}
+
 private func tell(_ changed: Changed) async {
-    let (owns, original, signed) = await entitlement()
-    changed(owns.rawValue, original, signed)
+    let turn = await Teller.shared.begin()
+    await Teller.shared.tell(changed, turn, await entitlement())
+}
+
+/// What Apple just sold or changed, without asking again: its list of purchases may not have it yet.
+private func tell(_ changed: Changed, _ result: VerificationResult<Transaction>) async {
+    guard case .verified(let bought) = result, bought.productID == product else { return await tell(changed) }
+    let turn = await Teller.shared.begin()
+    let owned = bought.revocationDate == nil
+    let said = owned ? (Owns.yes, String(bought.originalID), result.jwsRepresentation) : (Owns.revoked, "", "")
+    await Teller.shared.tell(changed, turn, said)
 }
 
 @_cdecl("mimvox_store_watch")
@@ -36,7 +63,7 @@ func watch(_ changed: @escaping Changed) {
             if case .verified(let transaction) = update {
                 await transaction.finish()
             }
-            await tell(changed)
+            await tell(changed, update)
         }
     }
 }
@@ -64,12 +91,15 @@ func buy(_ id: UInt, _ changed: @escaping Changed, _ answered: @escaping Answere
                 return answered(id, Bought.failed.rawValue, "the App Store does not know the product")
             }
             switch try await found.purchase() {
-            case .success(.verified(let transaction)):
-                await transaction.finish()
-                await tell(changed)
-                answered(id, Bought.done.rawValue, "")
-            case .success(.unverified(_, let error)):
-                answered(id, Bought.failed.rawValue, "\(error)")
+            case .success(let result):
+                switch result {
+                case .verified(let transaction):
+                    await tell(changed, result)
+                    await transaction.finish()
+                    answered(id, Bought.done.rawValue, "")
+                case .unverified(_, let error):
+                    answered(id, Bought.failed.rawValue, "\(error)")
+                }
             case .pending:
                 answered(id, Bought.pending.rawValue, "")
             case .userCancelled:

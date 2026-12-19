@@ -13,6 +13,7 @@ limit an unprivileged process could set instead.
 
 from __future__ import annotations
 
+import atexit
 import collections
 import functools
 import logging
@@ -21,11 +22,14 @@ import shutil
 import signal
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
+
+from .pathcheck import SANDBOXED
 
 log = logging.getLogger("mimvox.memory")
 
@@ -42,6 +46,7 @@ PAGE = 4096
 WIN_KILL_CODE = 0xC0000017  # STATUS_NO_MEMORY
 LINUX_OOM_SCORE_ADJ = 500  # raising it needs no privileges
 SCOPED = "MIMVOX_MEMORY_SCOPE"
+FOOTPRINTS = "MIMVOX_FOOTPRINTS"  # read by scripts/build/sandbox_sitecustomize.py
 # Exit codes of a Windows process whose allocation failed in native code (measured: VoxCPM2 under the job cap).
 WIN_ALLOC_CRASH = {0xC0000005, 0xC0000017, 0xC0000409}
 MAC_PRESSURE_WARN = 2
@@ -57,6 +62,9 @@ MAC_GROWN_S = 5.0
 # Measured on a 24 GB Mac during a request: beside idle memory of other programs the system swapped up to 3 GB out and
 # read back at most 3.5% of Mimvox's footprint; beside a program that kept using 13 GB, 60% or more.
 MAC_READ_BACK_SHARE = 0.25
+
+# A Python that starts in the sandbox is not listed until it reports: for that long a new worker is looked for.
+MAC_REPORTS_S = 20.0
 
 _job: dict[str, object] = {"kills": 0}
 _wake = threading.Event()
@@ -137,6 +145,7 @@ def peak_gb() -> float | None:
 
 def mark() -> int:
     """Taken when a worker starts; ``ran_out`` compares against it."""
+    _job["started"] = time.monotonic()
     _wake.set()
     return _stops()
 
@@ -705,7 +714,29 @@ def _swapins() -> int:
     return int(stats[14]) * os.sysconf("SC_PAGESIZE")  # vm_statistics64.swapins: 64-bit slot 14
 
 
+def _told(folder: str, pid: int) -> int:
+    """What the Python process ``pid`` last wrote about itself."""
+    try:
+        return int.from_bytes(Path(folder, str(pid)).read_bytes(), "little")
+    except OSError:
+        return 0
+
+
+def _mac_reporting(folder: str) -> list[int]:
+    """Every live process that reports; the sandbox refuses the list of children."""
+    pids = [int(file.name) for file in Path(folder).iterdir()]
+    for pid in pids[:]:
+        try:
+            os.kill(pid, 0)
+        except ProcessLookupError:
+            pids.remove(pid)
+            Path(folder, str(pid)).unlink(missing_ok=True)
+    return pids
+
+
 def _mac_children() -> list[int]:
+    if folder := _job.get("reports"):
+        return _mac_reporting(str(folder))
     ctypes, _, proc = _darwin()
     pids = (ctypes.c_int * 256)()
     n = proc.proc_listchildpids(os.getpid(), pids, ctypes.sizeof(pids))
@@ -714,6 +745,8 @@ def _mac_children() -> list[int]:
 
 def _footprint(pid: int) -> int:
     """The memory the system charges to ``pid``, GPU buffers and compressed pages included; 0 once it has gone."""
+    if pid != os.getpid() and (folder := _job.get("reports")):
+        return _told(str(folder), pid)
     ctypes, _, proc = _darwin()
     info = (ctypes.c_uint64 * 32)()  # rusage_info_v0: the 16-byte uuid, then phys_footprint at index 9
     if proc.proc_pid_rusage(pid, 0, info) != 0:
@@ -761,7 +794,8 @@ def _watch_darwin() -> None:
         pids = _mac_children()
         if not pids:
             before = 0
-            _wake.wait()
+            coming = "reports" in _job and time.monotonic() - float(_job.get("started", 0)) < MAC_REPORTS_S  # type: ignore[arg-type]
+            _wake.wait(MAC_WATCH_S if coming else None)
             continue
         rising = False
         try:
@@ -821,6 +855,9 @@ def _setup_darwin() -> None:
     if "mac" in _job:
         return
     _job["mac"] = True
+    if SANDBOXED:
+        _job["reports"] = os.environ[FOOTPRINTS] = tempfile.mkdtemp(prefix="mimvox-memory-")
+        atexit.register(shutil.rmtree, _job["reports"], ignore_errors=True)
     _refresh_darwin()
     threading.Thread(target=_watch_darwin, name="memory-watch", daemon=True).start()
     log.info("memory watch: a worker is stopped when the system reads memory back from swap while Mimvox grows")

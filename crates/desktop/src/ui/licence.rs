@@ -211,7 +211,7 @@ pub fn without_licence(s: &mut AppState) {
 }
 
 pub fn mode(s: &AppState) -> Mode {
-    match store::held(s).or(s.licence.licence.as_ref().map(|l| l.number)) {
+    match store::in_use(s).or(s.licence.licence.as_ref().map(|l| l.number)) {
         Some(number) if s.licence.available && s.licence.commercial => Mode::Commercial { number },
         _ => Mode::Personal,
     }
@@ -351,6 +351,7 @@ fn waits(s: &AppState) -> Option<String> {
 }
 
 pub fn choose(s: &mut AppState, on: bool) {
+    store::unhoped(s);
     if on == commercial(s) {
         s.licence.entering = false;
         if !on && s.licence.wished {
@@ -519,7 +520,7 @@ fn answered(s: &mut AppState, id: &str, take: bool, outcome: Outcome) {
         Outcome::Revoked => Notice::Revoked,
         Outcome::NotAccepted | Outcome::Unreachable(_) => return,
     };
-    if store::held(s).is_some() {
+    if store::in_use(s).is_some() {
         s.licence.active = false;
         return;
     }
@@ -695,6 +696,7 @@ fn remove(s: &mut AppState) {
         return;
     }
     let goes_on = commercial(s) && store::held(s).is_some();
+    store::stands_alone(s);
     if !goes_on || !set_mode(s, true) {
         set_mode(s, false);
     }
@@ -724,7 +726,8 @@ pub fn settle(s: &mut AppState) -> bool {
     store::arrive(s);
     if let Some(lost) = s.licence.lost.take() {
         s.licence.active &= store::ends(s);
-        let goes_on = s.licence.active;
+        store::stands_alone(s);
+        let goes_on = usable(s);
         set_mode(s, goes_on);
         s.licence.notice = (!goes_on).then_some(lost);
     }

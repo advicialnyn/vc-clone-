@@ -2,7 +2,10 @@ import asyncio
 import collections
 import itertools
 import os
+import subprocess
 import sys
+import time
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -235,6 +238,34 @@ def test_macos_stops_a_worker_that_grows_under_memory_pressure(monkeypatch):
     assert err.message == (
         "Chatterbox cannot run now: there is not enough free RAM for it. Close other programs, or pick another model."
     )
+
+
+@pytest.mark.skipif(sys.platform != "darwin", reason="the macOS sandbox")
+def test_the_sandbox_learns_the_size_of_a_worker_from_the_worker(monkeypatch, tmp_path):
+    """There macOS refuses the list of children and their memory; the build's sitecustomize.py tells it instead."""
+    site = Path(__file__).parents[2] / "scripts/build/sandbox_sitecustomize.py"
+    (tmp_path / "sitecustomize.py").write_bytes(site.read_bytes())
+    monkeypatch.setattr(memguard, "SANDBOXED", True)
+    monkeypatch.setattr(memguard, "_job", {"kills": 0})
+    monkeypatch.setattr(memguard, "_watch_darwin", lambda: None)
+    monkeypatch.setenv(memguard.FOOTPRINTS, "")
+    memguard.setup()
+    code = "held = bytearray(b'x') * 300_000_000; print(flush=True); input()"
+    with subprocess.Popen(
+        [sys.executable, "-c", code],
+        env={**os.environ, "PYTHONPATH": str(tmp_path)},
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+    ) as worker:
+        worker.stdout.readline()
+        end = time.monotonic() + 10
+        while not (told := memguard._footprint(worker.pid)) > 300_000_000:
+            assert time.monotonic() < end, told
+            time.sleep(0.05)
+        assert memguard._mac_children() == [worker.pid]
+        worker.kill()
+        worker.wait()
+        assert memguard._mac_children() == [] and memguard._footprint(worker.pid) == 0
 
 
 def test_no_systemd_run_leaves_the_engine_as_it_is(monkeypatch):

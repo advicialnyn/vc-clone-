@@ -37,6 +37,14 @@ pub(super) fn held(_: &AppState) -> Option<u32> {
     None
 }
 
+pub(super) fn in_use(_: &AppState) -> Option<u32> {
+    None
+}
+
+pub(super) fn stands_alone(_: &mut AppState) {}
+
+pub(super) fn unhoped(_: &mut AppState) {}
+
 pub(super) fn own_number(_: &AppState) -> Option<u32> {
     None
 }

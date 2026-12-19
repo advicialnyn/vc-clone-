@@ -55,7 +55,7 @@ pub(super) fn busy_job(s: &AppState) -> Option<String> {
         Some(t("modules.busy_redub"))
     } else if super::book::finding_speakers(s) {
         Some(t("modules.busy_finding"))
-    } else if s.formats.exporting() {
+    } else if s.formats.exporting() || s.handoff.saving() {
         Some(t("modules.busy_export"))
     } else if super::voiceimport::busy(s) {
         Some(t("modules.busy_import"))

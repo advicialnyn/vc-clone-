@@ -94,6 +94,7 @@ fn working(s: &AppState) -> bool {
         || super::train::is_training(s)
         || s.redub.busy()
         || s.formats.exporting()
+        || s.handoff.saving()
         || s.record.recording()
         || s.relocate.busy()
         || playbar::sounding(s)

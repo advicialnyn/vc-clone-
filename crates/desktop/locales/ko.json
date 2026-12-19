@@ -1555,6 +1555,7 @@
   "voiceimport.open_file": "목소리 파일 열기…",
   "voiceimport.file_hint": "다른 컴퓨터의 Mimvox에서 저장한 목소리가 있나요? 그 파일을 여세요.",
   "handoff.copying": "Mimvox가 읽을 수 있도록 {name} 파일을 복사하는 중…",
+  "handoff.saving": "{name} 저장 중…",
   "handoff.busy": "다른 파일을 아직 복사하고 있습니다. 끝난 뒤 다시 시도하세요.",
   "handoff.failed": "파일을 Mimvox 폴더로 복사하지 못했습니다.",
   "handoff.no_space": "이 Mac에 파일을 복사할 여유 공간이 부족합니다.",

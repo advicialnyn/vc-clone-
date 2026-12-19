@@ -39,8 +39,8 @@ only a label written into the files they make, not a key in this app. A buyer ca
 same purchase in the version of Mimvox for other systems.
 
 Licences bought outside the app (guideline 3.1.3(b)): customers who already own the same licence can sign in with their
-email address and a code from an email. The same licence is sold in the app as the in-app purchase, and the app does
-not link to or mention any other way to buy. To try it: Commercial, "I already have a licence", address <test address>,
+email address and a code from an email. The same licence is sold in the app as the in-app purchase, and the app's
+purchase screen does not name or link to any other way to buy. To try it: Commercial, "I already have a licence", address <test address>,
 Send code, code <code>.
 
 Sandbox: the local API (off by default) is why the app has the incoming connections entitlement; it answers on this Mac

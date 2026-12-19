@@ -400,8 +400,12 @@ fn end_video(s: &mut AppState) -> Option<VideoRun> {
 /// What the engine wrote reaches the place the user chose; the toast says where and how big.
 pub(super) fn saved(s: &mut AppState, export: Export) {
     let dest = export.dest.clone();
-    match export.finish() {
-        Ok(size) => shell::toast(s, Tone::Success, exported(&dest, Some(size))),
+    super::handoff::save(s, &dest.clone(), || export.finish(), move |s, copied| say_saved(s, &dest, copied));
+}
+
+fn say_saved(s: &mut AppState, dest: &FullPath, copied: std::io::Result<u64>) {
+    match copied {
+        Ok(size) => shell::toast(s, Tone::Success, exported(dest, Some(size))),
         Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => {
             shell::toast(s, Tone::Danger, super::errors::logged(&t("paths.save_denied"), e));
         }
@@ -678,13 +682,9 @@ fn finish_pick(s: &mut AppState, job: Job, mut dest: PathBuf) {
             shell::toast(s, Tone::Success, tf("formats.already_there", &[("file", &file_name(&dest))]));
             return;
         }
-        match super::handoff::copy_out(&audio, &dest) {
-            Ok(n) => shell::toast(s, Tone::Success, exported(&dest, Some(n))),
-            Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => {
-                shell::toast(s, Tone::Danger, super::errors::logged(&t("paths.save_denied"), e));
-            }
-            Err(e) => shell::toast(s, Tone::Danger, super::errors::logged(&t("formats.not_saved"), e)),
-        }
+        let to = dest.clone();
+        let copy = move || super::handoff::copy_out(&audio, &to);
+        super::handoff::save(s, &dest.clone(), copy, move |s, copied| say_saved(s, &dest, copied));
         return;
     }
     let Some(export) = exporting(s, dest) else { return };

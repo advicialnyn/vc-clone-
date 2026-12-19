@@ -35,7 +35,7 @@ STUB_NEEDS = {"chatterbox": ["sudachipy==0.7.0", "sudachidict-core==20261015"]}
 # Their macOS wheels need macOS 15; built here from source for 14.
 FROM_SOURCE = ("orjson",)
 # The App Store build's semaphores need the app group's prefix (Task 1, row 5).
-SITECUSTOMIZE = 'import multiprocessing.process as p\np.current_process()._config["semprefix"] = "73L32W9C88.mv/mp"\n'
+SITECUSTOMIZE = ROOT / "scripts/build/sandbox_sitecustomize.py"
 # What Apple's scan finds as a private URL scheme; CPython's --with-app-store-compliance takes it out the same way.
 ITMS = re.compile(r"""\s*['"]itms-services['"],?""")
 LS_NAMES = re.compile(
@@ -273,7 +273,8 @@ def main() -> None:
 
     engine = new_prefix("engine", setup.ENGINE_PYTHON)
     install(engine, envs["engine"][2], cwd)
-    install(engine, ["--no-deps", *setup.ENGINE_NO_DEPS, *setup.lock_args("engine")], cwd)
+    for packages in (setup.ENGINE_NO_DEPS, setup.CONVERTER_NO_DEPS):  # two steps, as in setup.py
+        install(engine, ["--no-deps", *packages, *setup.lock_args("engine")], cwd)
     for name in FROM_SOURCE:
         version = dists(site(engine))[name][0]
         # Not from uv's cache: a wheel built there earlier may name this machine's build folder.
@@ -304,7 +305,7 @@ def main() -> None:
     install(applio, envs["applio"][2], applio_src)
 
     for prefix in (engine, applio):
-        (site(prefix) / "sitecustomize.py").write_text(SITECUSTOMIZE, encoding="utf-8")
+        shutil.copyfile(SITECUSTOMIZE, site(prefix) / "sitecustomize.py")
     for prefix in [engine, applio, *(OUT / n for n in OVERLAYS)]:
         drop_unused(prefix, APPLIO_UNUSED if prefix == applio else frozenset())
         for stub, env in (("udtools", "holos"), ("pykakasi", "chatterbox")):
@@ -314,6 +315,8 @@ def main() -> None:
         relocate(prefix)
         notices(prefix, prefix.name)
     zonos_code(setup)
+    # What zsvc_worker.py does: it finds chatterbox only in the engine's own environment.
+    run(python(engine), "-I", "-c", "import importlib.util as u, sys; sys.exit(u.find_spec('chatterbox') is None)")
     sizes = {p.name: run("du", "-sh", p).split()[0] for p in sorted(OUT.iterdir())}
     (OUT / "sizes.json").write_text(json.dumps(sizes, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(sizes, indent=2))

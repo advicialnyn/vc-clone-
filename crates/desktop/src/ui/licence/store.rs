@@ -50,6 +50,10 @@ pub(super) struct Purchase {
     own: Option<Kept>,
     /// Its number waits for the end of what runs.
     next: Option<Kept>,
+    /// The website licence that was in use when Apple answered late goes on until `next` is there.
+    beside: bool,
+    /// Apple was late, and Commercial mode ended for want of a licence: a purchase brings it back.
+    hoped: bool,
     test: bool,
     asking: bool,
     shopping: bool,
@@ -111,7 +115,9 @@ fn answers_late(s: &mut AppState) -> bool {
     let late = !s.licence.purchase.known;
     if late {
         eprintln!("mimvox: the App Store has not said what was bought");
+        let wanted = awaited(s);
         go_on(s);
+        s.licence.purchase.hoped = wanted && !commercial(s);
     }
     late
 }
@@ -140,6 +146,21 @@ pub(super) fn held(s: &AppState) -> Option<u32> {
     s.licence.purchase.held.as_ref().map(|_| own_number(s).unwrap_or(APP_STORE_NUMBER))
 }
 
+/// [`held`], unless a website licence is still in use beside it.
+pub(super) fn in_use(s: &AppState) -> Option<u32> {
+    held(s).filter(|_| !s.licence.purchase.beside)
+}
+
+/// The purchase alone counts from now on.
+pub(super) fn stands_alone(s: &mut AppState) {
+    s.licence.purchase.beside = false;
+}
+
+/// The user chose Personal mode.
+pub(super) fn unhoped(s: &mut AppState) {
+    s.licence.purchase.hoped = false;
+}
+
 pub(super) fn own_number(s: &AppState) -> Option<u32> {
     let p = &s.licence.purchase;
     p.own.as_ref().filter(|_| p.held.is_some()).map(|own| own.licence.number)
@@ -149,7 +170,7 @@ fn changed(s: &mut AppState, owns: Entitlement) {
     let first = !s.licence.purchase.known;
     match owns {
         Entitlement::Owned { original_id, transaction } => own(s, Held { original_id, transaction }),
-        Entitlement::NotOwned | Entitlement::Revoked if s.licence.purchase.held.is_some() => {
+        Entitlement::Revoked if s.licence.purchase.held.is_some() => {
             s.licence.purchase.ending = true;
             if commercial(s) {
                 s.licence.lost = Some(Notice::Revoked);
@@ -160,6 +181,7 @@ fn changed(s: &mut AppState, owns: Entitlement) {
         Entitlement::Revoked if first && !s.licence.active && awaited(s) => {
             s.licence.purchase.waiting = Some(Some(State::Revoked));
         }
+        // Apple names a refund; a purchase that is only not listed may be too new for the list.
         Entitlement::NotOwned | Entitlement::Revoked => {}
     }
     go_on(s);
@@ -180,10 +202,12 @@ fn own(s: &mut AppState, held: Held) {
     }
     s.licence.said = None;
     if commercial(s) {
-        // A website licence was in use: the purchase gives the number from now on.
-        s.licence.purchase.next = s.licence.purchase.own.take();
+        // The engine runs, or starts, under the website licence: the purchase's number replaces it in `arrive`.
+        let p = &mut s.licence.purchase;
+        (p.next, p.beside) = (p.own.take(), true);
         ask(s);
-    } else if s.licence.wished {
+    } else if s.licence.wished || s.licence.purchase.hoped {
+        (s.licence.wished, s.licence.purchase.hoped) = (true, false);
         s.licence.notice = None;
         enter(s);
     } else if matches!(s.licence.dialog, Some(Dialog::Buy | Dialog::SignIn)) {
@@ -197,7 +221,7 @@ pub(super) fn ends(s: &mut AppState) -> bool {
     let p = &mut s.licence.purchase;
     let ended = std::mem::take(&mut p.ending);
     if ended {
-        (p.held, p.own, p.next, p.test) = (None, None, None, false);
+        (p.held, p.own, p.next, p.test, p.beside) = (None, None, None, false, false);
     }
     ended
 }
@@ -249,6 +273,7 @@ pub(super) fn has_next(s: &AppState) -> bool {
 pub(super) fn arrive(s: &mut AppState) {
     let Some(next) = s.licence.purchase.next.take() else { return };
     s.licence.purchase.own = Some(next);
+    stands_alone(s);
     if commercial(s) {
         shell::engine_follows_mode(s);
     }
@@ -293,7 +318,9 @@ fn answered_buy(s: &mut AppState, bought: Bought) {
     s.licence.purchase.shopping = false;
     match bought {
         Bought::Done => {
-            ask(s);
+            if !ask(s) {
+                s.licence.said = Some(Said::key("licence.pending"));
+            }
         }
         Bought::Cancelled => {}
         Bought::Pending => s.licence.said = Some(Said::key("licence.pending")),
@@ -797,21 +824,102 @@ mod tests {
 
     #[test]
     fn a_refund_lets_the_running_book_finish() {
-        for gone in [Entitlement::Revoked, Entitlement::NotOwned] {
-            let disk = Disk::new("refund").wished();
+        let disk = Disk::new("refund").wished();
+        let mut s = disk.started();
+        changed(&mut s, owned(ID));
+        s.book.start_req = Some(1);
+        changed(&mut s, Entitlement::Revoked);
+        settle(&mut s);
+        assert_eq!(mode(&s), SHARED);
+        s.book.start_req = None;
+        assert!(settle(&mut s));
+        assert_eq!((mode(&s), s.licence.notice), (Mode::Personal, Some(Notice::Revoked)));
+        assert!(section(&s, Palette::new()).is_none());
+        choose(&mut s, true);
+        assert_eq!(s.licence.dialog, Some(Dialog::Buy));
+    }
+
+    #[test]
+    fn an_answer_that_does_not_list_the_purchase_yet_is_no_refund() {
+        let disk = Disk::new("not-listed").wished();
+        let mut s = disk.started();
+        changed(&mut s, owned(ID));
+        changed(&mut s, Entitlement::NotOwned);
+        settle(&mut s);
+        assert_eq!((mode(&s), &s.licence.notice), (SHARED, &None));
+    }
+
+    #[test]
+    fn a_purchase_that_has_not_arrived_yet_is_not_silent() {
+        let disk = Disk::new("paid");
+        let mut s = disk.app();
+        changed(&mut s, Entitlement::NotOwned);
+        choose(&mut s, true);
+        buy(&mut s);
+        answered_buy(&mut s, Bought::Done);
+        assert_eq!(s.licence.said, Some(Said::key("licence.pending")));
+        changed(&mut s, owned(ID));
+        assert_eq!((s.licence.dialog, s.licence.said.clone()), (Some(Dialog::First), None));
+    }
+
+    fn hello(licence: u32) -> Hello {
+        Hello { commercial: true, licence: Some(mimvox_licence::label(licence)), ..Default::default() }
+    }
+
+    #[test]
+    fn a_late_purchase_leaves_the_engine_of_a_website_licence_alone() {
+        let disk = Disk::new("late-both").website(State::Active).wished();
+        let mut s = disk.started();
+        answers_late(&mut s);
+        let web = Mode::Commercial { number: 427193 };
+        assert_eq!(mode(&s), web);
+        changed(&mut s, owned(ID));
+        assert!(engine_runs_as(&mut s, &hello(427193)), "it was started before Apple answered");
+        assert_eq!((mode(&s), &s.licence.notice), (web, &None));
+        numbered(&mut s, ID, Ok(disk.number(7)));
+        settle(&mut s);
+        assert_eq!(mode(&s), Mode::Commercial { number: 7 });
+        assert!(engine_runs_as(&mut s, &hello(7)));
+    }
+
+    #[test]
+    fn a_late_purchase_takes_over_from_a_website_licence_that_is_gone() {
+        for state in [State::Moved, State::Revoked] {
+            let disk = Disk::new("late-gone").website(state).wished();
             let mut s = disk.started();
+            answers_late(&mut s);
+            assert_eq!(mode(&s), Mode::Personal);
             changed(&mut s, owned(ID));
-            s.book.start_req = Some(1);
-            changed(&mut s, gone);
-            settle(&mut s);
-            assert_eq!(mode(&s), SHARED);
-            s.book.start_req = None;
-            assert!(settle(&mut s));
-            assert_eq!((mode(&s), s.licence.notice), (Mode::Personal, Some(Notice::Revoked)));
-            assert!(section(&s, Palette::new()).is_none());
-            choose(&mut s, true);
-            assert_eq!(s.licence.dialog, Some(Dialog::Buy));
+            assert_eq!((mode(&s), &s.licence.notice), (SHARED, &None));
         }
+        for outcome in [Outcome::Moved, Outcome::Revoked] {
+            let disk = Disk::new("late-lost").website(State::Active).wished();
+            let mut s = disk.started();
+            answers_late(&mut s);
+            s.book.start_req = Some(1);
+            answered(&mut s, "web", false, outcome.clone());
+            changed(&mut s, owned(ID));
+            s.book.start_req = None;
+            settle(&mut s);
+            assert_eq!((mode(&s), &s.licence.notice), (SHARED, &None), "lost before the purchase came");
+
+            let mut s = disk.started();
+            answers_late(&mut s);
+            changed(&mut s, owned(ID));
+            answered(&mut s, "web", false, outcome);
+            settle(&mut s);
+            assert_eq!((mode(&s), &s.licence.notice), (SHARED, &None), "lost after it");
+        }
+    }
+
+    #[test]
+    fn a_late_purchase_does_not_undo_the_choice_of_personal_mode() {
+        let disk = Disk::new("late-chosen").website(State::Moved).wished();
+        let mut s = disk.started();
+        answers_late(&mut s);
+        choose(&mut s, false);
+        changed(&mut s, owned(ID));
+        assert_eq!(mode(&s), Mode::Personal);
     }
 
     #[test]

@@ -1683,6 +1683,7 @@
   "voiceimport.open_file": "Otwórz plik głosu…",
   "voiceimport.file_hint": "Masz głos zapisany w Mimvox na innym komputerze? Otwórz jego plik.",
   "handoff.copying": "Kopiowanie {name}, aby Mimvox mógł go odczytać…",
+  "handoff.saving": "Zapisywanie {name}…",
   "handoff.busy": "Inny plik jest jeszcze kopiowany. Spróbuj ponownie, gdy się skończy.",
   "handoff.failed": "Nie udało się skopiować pliku do folderu Mimvox.",
   "handoff.no_space": "Na tym Macu brakuje wolnego miejsca, aby skopiować plik.",

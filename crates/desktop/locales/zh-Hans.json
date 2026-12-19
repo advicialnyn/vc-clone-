@@ -1555,6 +1555,7 @@
   "voiceimport.open_file": "打开声音文件…",
   "voiceimport.file_hint": "有在另一台电脑上用 Mimvox 保存的声音？打开它的文件。",
   "handoff.copying": "正在复制 {name}，以便 Mimvox 读取…",
+  "handoff.saving": "正在保存 {name}…",
   "handoff.busy": "另一个文件仍在复制。请在复制完成后再试。",
   "handoff.failed": "无法将文件复制到 Mimvox 的文件夹。",
   "handoff.no_space": "这台 Mac 上的可用空间不足，无法复制该文件。",

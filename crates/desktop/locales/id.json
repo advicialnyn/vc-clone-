@@ -1555,6 +1555,7 @@
   "voiceimport.open_file": "Buka file suara…",
   "voiceimport.file_hint": "Punya suara yang disimpan dari Mimvox di komputer lain? Buka filenya.",
   "handoff.copying": "Menyalin {name} agar Mimvox dapat membacanya…",
+  "handoff.saving": "Menyimpan {name}…",
   "handoff.busy": "File lain masih disalin. Coba lagi setelah selesai.",
   "handoff.failed": "File tidak dapat disalin ke folder Mimvox.",
   "handoff.no_space": "Ruang kosong di Mac ini tidak cukup untuk menyalin file.",

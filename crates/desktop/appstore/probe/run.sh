@@ -2,6 +2,7 @@
 # Builds dist/probe/Probe.app from a copy of this Mac's installed runtime, signs it for the sandbox and runs checks.
 # The test speech is dist/probe/speech/take1.wav to take12.wav, made with `say`.
 #   run.sh build            copy, compile and sign
+#   run.sh store            then put in the runtime of dist/mas/Mimvox.app and every installed model
 #   run.sh refresh          after a change to the launcher or the scripts only
 #   run.sh run ARGS...      start it as Finder would, print what it said; see src/main.rs for ARGS
 set -euo pipefail
@@ -51,6 +52,19 @@ build() {
 P
     chmod -R u+w "$APP"
     xattr -cr "$APP"
+    signall
+}
+
+# The same checks on the finished app's own runtime and engine, with this Mac's installed models.
+store() {
+    local mas="$ROOT/dist/mas/Mimvox.app/Contents/Resources" res="$APP/Contents/Resources"
+    rm -rf "$res/runtime" "$res/engine" "$res/presets" "$res/models"
+    cp -cR "$mas/runtime" "$mas/engine" "$mas/presets" "$res/"
+    cp -cR "$RUNTIME/models" "$res/"
+    mkdir -p "$res/applio" && cp -cR "$RUNTIME/applio/rvc" "$res/applio/"
+    find "$res/applio" \( -name '*.py' -o -name '__pycache__' \) -prune -exec rm -rf {} +
+    cp "$HERE"/*.py "$res/"
+    chmod -R u+w "$APP" && xattr -cr "$APP"
     signall
 }
 

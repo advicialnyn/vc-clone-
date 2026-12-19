@@ -21,6 +21,14 @@ const CHUNK: usize = 1 << 20;
 #[derive(Default)]
 pub struct HandoffState {
     copying: Option<Copying>,
+    /// Names of the files on their way out.
+    saving: Vec<String>,
+}
+
+impl HandoffState {
+    pub fn saving(&self) -> bool {
+        !self.saving.is_empty()
+    }
 }
 
 struct Copying {
@@ -31,7 +39,8 @@ struct Copying {
 }
 
 /// The App Store build's engine runs in the sandbox without the right to open a file the user picked: it gets a copy
-/// in `<data>/imports/<id>/` under the same name. The normal build passes the files on as they are.
+/// in `<data>/imports/<id>/` under the same name. The id is the picked path's, so a book opened again is the same book,
+/// as in the normal build, which passes the files on as they are.
 pub fn bring_in(
     s: &mut AppState,
     files: Vec<PathBuf>,
@@ -45,10 +54,7 @@ pub fn bring_in(
         shell::toast(s, Tone::Neutral, t("handoff.busy"));
         return;
     }
-    let dir = match new_folder(&s.shell.data_dir.join(IMPORTS)) {
-        Ok(dir) => dir,
-        Err(e) => return shell::toast(s, Tone::Danger, super::errors::logged(&t("handoff.failed"), e)),
-    };
+    let imports = s.shell.data_dir.join(IMPORTS);
     let total = files.iter().filter_map(|f| f.metadata().ok()).map(|m| m.len()).sum();
     let cancel = Arc::new(AtomicBool::new(false));
     let name = files.first().map(|f| super::formats::file_name(f)).unwrap_or_default();
@@ -61,7 +67,7 @@ pub fn bring_in(
             c.got = shown.load(Ordering::Relaxed);
             true
         });
-        let result = copy_in(&files, &dir, &cancel, |n| {
+        let result = copy_in(&files, &imports, &cancel, |n| {
             got.fetch_add(n, Ordering::Relaxed);
             progress.send(());
         });
@@ -70,7 +76,6 @@ pub fn bring_in(
             match result {
                 Ok(copies) => then(s, copies),
                 Err(e) => {
-                    let _ = dir.remove_dir_all();
                     if !cancel.load(Ordering::Relaxed) {
                         let said = if full(&e) { t("handoff.no_space") } else { t("handoff.failed") };
                         shell::toast(s, Tone::Danger, super::errors::logged(&said, e));
@@ -105,50 +110,74 @@ fn new_folder(parent: &FullPath) -> io::Result<FullPath> {
     Err(io::Error::new(io::ErrorKind::AlreadyExists, "no free folder name"))
 }
 
-/// Each file into `dir` under its own name. A file reaches its name only when it is whole; on an error or a cancel
-/// nothing half-written stays. `progress` gets the bytes copied since its last call.
+/// Each file into its folder of `imports` under its own name. A file reaches its name only when it is whole; on an error
+/// or a cancel nothing that this call brought stays. `progress` gets the bytes copied since its last call.
 fn copy_in(
     files: &[FullPath],
-    dir: &FullPath,
+    imports: &FullPath,
     cancel: &AtomicBool,
     progress: impl FnMut(u64),
 ) -> io::Result<Vec<FullPath>> {
-    copy_in_by(files, dir, cancel, progress, same_disk)
+    copy_in_by(files, imports, cancel, progress, same_disk)
 }
 
 fn copy_in_by(
     files: &[FullPath],
-    dir: &FullPath,
+    imports: &FullPath,
     cancel: &AtomicBool,
     mut progress: impl FnMut(u64),
     clonable: fn(&FullPath, &FullPath) -> bool,
 ) -> io::Result<Vec<FullPath>> {
     let mut copies = Vec::with_capacity(files.len());
-    for (i, file) in files.iter().enumerate() {
-        let name = file.as_path().file_name().ok_or_else(|| io::Error::other("no file name"))?;
-        // Two picked files may share a name: the later ones get a folder of their own.
-        let into = if copies.iter().any(|c: &FullPath| c.as_path().file_name() == Some(name)) {
-            let sub = dir.child(i.to_string()).map_err(io::Error::other)?;
-            sub.create_dir_all()?;
-            sub
-        } else {
-            dir.clone()
-        };
-        let to = into.child(name).map_err(io::Error::other)?;
-        let part = into.child(format!("{}{PART}", name.to_string_lossy())).map_err(io::Error::other)?;
-        let copied = if clonable(file, &into) {
-            // A clone on APFS: no time, no space.
-            file.copy(&part).map(|n| progress(n))
-        } else {
-            copy_bytes(file, &part, cancel, &mut progress)
-        };
-        if let Err(e) = copied.and_then(|()| part.rename(&to)) {
-            let _ = part.remove_file();
-            return Err(e);
+    let mut made = Vec::new();
+    for file in files {
+        match copy_one(file, imports, cancel, &mut progress, clonable, &mut made) {
+            Ok(copy) => copies.push(copy),
+            Err(e) => {
+                for dir in made {
+                    let _ = dir.remove_dir_all();
+                }
+                return Err(e);
+            }
         }
-        copies.push(to);
     }
     Ok(copies)
+}
+
+fn copy_one(
+    file: &FullPath,
+    imports: &FullPath,
+    cancel: &AtomicBool,
+    progress: &mut impl FnMut(u64),
+    clonable: fn(&FullPath, &FullPath) -> bool,
+    made: &mut Vec<FullPath>,
+) -> io::Result<FullPath> {
+    let name = file.as_path().file_name().ok_or_else(|| io::Error::other("no file name"))?;
+    let into = imports.child(import_id(file)).map_err(io::Error::other)?;
+    if !into.is_dir() {
+        into.create_dir_all()?;
+        made.push(into.clone());
+    }
+    let to = into.child(name).map_err(io::Error::other)?;
+    let part = into.child(format!("{}{PART}", name.to_string_lossy())).map_err(io::Error::other)?;
+    let copied = if clonable(file, &into) {
+        // A clone on APFS: no time, no space.
+        file.copy(&part).map(|n| progress(n))
+    } else {
+        copy_bytes(file, &part, cancel, progress)
+    };
+    if let Err(e) = copied.and_then(|()| part.rename(&to)) {
+        let _ = part.remove_file();
+        return Err(e);
+    }
+    Ok(to)
+}
+
+/// FNV-1a: the same in every version of the app, unlike the standard library's hasher.
+fn import_id(file: &FullPath) -> String {
+    let bytes = file.as_path().as_os_str().as_encoded_bytes();
+    let hash = bytes.iter().fold(0xcbf2_9ce4_8422_2325u64, |h, b| (h ^ u64::from(*b)).wrapping_mul(0x100_0000_01b3));
+    format!("{hash:016x}")
 }
 
 #[cfg(unix)]
@@ -186,6 +215,14 @@ fn cancel(s: &mut AppState) {
 }
 
 pub fn banner(s: &AppState, p: Palette) -> Option<El> {
+    if s.handoff.copying.is_none()
+        && let Some(name) = s.handoff.saving.first()
+    {
+        let said = text(tf("handoff.saving", &[("name", name)])).key("handoff-said").role("status");
+        let said = said.font(ty::CAPTION).color(p.text).truncate();
+        let card = kit::card(&p).key("handoff").gap(8.0).child(said).child(progress_bar(p, None));
+        return Some(rune::el().w_full().px(16.0).child(card));
+    }
     let c = s.handoff.copying.as_ref()?;
     let share = if c.total == 0 { 0.0 } else { (c.got as f64 / c.total as f64).min(1.0) as f32 };
     let stop = Button::new(t("data.cancel")).small().key("handoff-cancel").on_press(cancel).build(p);
@@ -198,6 +235,29 @@ pub fn banner(s: &AppState, p: Palette) -> Option<El> {
         .child(stop);
     let card = kit::card(&p).key("handoff").gap(8.0).child(line).child(progress_bar(p, Some(share)));
     Some(rune::el().w_full().px(16.0).child(card))
+}
+
+/// Runs `copy`, which may take minutes for a large file on an external disk, beside the window, then `then`.
+pub fn save(
+    s: &mut AppState,
+    dest: &FullPath,
+    copy: impl FnOnce() -> io::Result<u64> + Send + 'static,
+    then: impl FnOnce(&mut AppState, io::Result<u64>) + Send + 'static,
+) {
+    if !crate::flavour::APP_STORE || events::app().is_none() {
+        return then(s, copy());
+    }
+    let name = super::formats::file_name(dest);
+    s.handoff.saving.push(name.clone());
+    std::thread::spawn(move || {
+        let copied = copy();
+        events::post(move |s| {
+            if let Some(at) = s.handoff.saving.iter().position(|n| *n == name) {
+                s.handoff.saving.remove(at);
+            }
+            then(s, copied);
+        });
+    });
 }
 
 /// Where the engine writes a file the user asked to save at `dest`.
@@ -241,16 +301,34 @@ impl Export {
 }
 
 /// The app's own copy of `from` to `dest`. In the App Store build straight into `dest`, without a `.part` beside it,
-/// and a copy that fails is removed.
+/// and a copy that fails is removed. Without room for it nothing is written: `dest` may be a file of the user's.
 pub fn copy_out(from: &FullPath, dest: &FullPath) -> io::Result<u64> {
     if !crate::flavour::APP_STORE {
         return from.copy_whole(dest);
+    }
+    let size = from.metadata()?.len();
+    let there = dest.metadata().map_or(0, |m| m.len());
+    let room = dest.parent().and_then(|dir| free(dir.as_path()));
+    let clones = there == 0 && dest.parent().is_some_and(|dir| same_disk(from, &dir));
+    if !clones && room.is_some_and(|room| room.saturating_add(there) < size) {
+        return Err(io::ErrorKind::StorageFull.into());
     }
     let copied = from.copy(dest);
     if copied.is_err() {
         let _ = dest.remove_file();
     }
     copied
+}
+
+#[cfg(not(test))]
+use crate::engine::path::free_space as free;
+
+#[cfg(test)]
+thread_local!(static ROOM: std::cell::Cell<Option<u64>> = const { std::cell::Cell::new(None) });
+
+#[cfg(test)]
+fn free(folder: &std::path::Path) -> Option<u64> {
+    ROOM.get().or_else(|| crate::engine::path::free_space(folder))
 }
 
 /// At start: nothing in `exports` is still wanted, and an import that no saved work names (a Redub session, a book
@@ -326,6 +404,36 @@ mod tests {
             assert!(funnelled >= picks.max(1), "{name}: {picks} dialogs, {funnelled} bring_in");
             assert!(!code.contains("shell::openable("), "{name} opens files past bring_in");
         }
+    }
+
+    #[test]
+    fn a_book_opened_again_is_the_same_file() {
+        let (outside, inside) = (folder("again-out"), folder("again-in"));
+        let book = outside.child("book.txt").unwrap();
+        book.write("one").unwrap();
+        let first = copy_in(&[book.clone()], &inside, &AtomicBool::new(false), |_| {}).unwrap();
+        book.write("one, corrected").unwrap();
+        let second = copy_in(&[book.clone()], &inside, &AtomicBool::new(false), |_| {}).unwrap();
+        assert_eq!(first, second, "its draft is kept under this path");
+        assert_eq!(second[0].read_to_string().unwrap(), "one, corrected");
+        let cancelled = AtomicBool::new(true);
+        assert!(copy_in_by(&[book], &inside, &cancelled, |_| {}, |_, _| false).is_err());
+        assert!(second[0].is_file(), "a cancel leaves the copy that a draft uses");
+    }
+
+    #[test]
+    #[cfg(feature = "appstore")]
+    fn a_full_disk_leaves_the_file_that_was_to_be_replaced() {
+        let dir = folder("full");
+        let (from, dest) = (dir.child("new.mp4").unwrap(), dir.child("old.mp4").unwrap());
+        from.write("a longer film").unwrap();
+        dest.write("the old").unwrap();
+        ROOM.set(Some(3));
+        let e = copy_out(&from, &dest).unwrap_err();
+        assert_eq!((e.kind(), dest.read_to_string().unwrap()), (io::ErrorKind::StorageFull, "the old".into()));
+        ROOM.set(Some(6));
+        assert_eq!(copy_out(&from, &dest).unwrap(), 13, "what it replaces makes room");
+        ROOM.set(None);
     }
 
     #[test]

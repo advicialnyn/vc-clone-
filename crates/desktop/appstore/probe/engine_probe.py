@@ -19,6 +19,39 @@ HOME = Path(os.environ.get("PROBE_HOME") or Path.home() / "probe")
 DATA = HOME / "data"
 ROOT = DATA / "runtime"  # where the engine looks for the translator
 SPEECH = RES / "speech"
+STORE = (RES / "runtime/zonos-code").is_dir()  # run.sh store
+
+
+def link(source, target, deep=False):
+    """As storeruntime.rs lays Applio out: real folders where it writes, links to the bundled files."""
+    target.mkdir(parents=True, exist_ok=True)
+    for item in source.iterdir():
+        to = target / item.name
+        if item.is_dir() and (deep or item.name in ("rvc", "logs", "models")):
+            link(item, to, deep or item.name == "models")
+        elif not to.exists():
+            to.symlink_to(item)
+
+
+def connect_store():
+    shutil.rmtree(HOME, ignore_errors=True)
+    ROOT.mkdir(parents=True)
+    bundled = RES / "runtime"
+    link(bundled / "applio-src", ROOT / "applio")
+    link(RES / "applio/rvc/models", ROOT / "applio/rvc/models")
+    (ROOT / "models").symlink_to(RES / "models")
+    names = ("engine", "applio", "holos", "voxcpm", "chatterbox", "zonos", "dots")
+    python = {"rvc" if n == "applio" else n: next((bundled / n / "bin").glob("python3.??")) for n in names}
+    paths = {"root": ROOT, "applio": ROOT / "applio", "llama": bundled / "llama/llama-server"}
+    paths |= {"ffmpeg": bundled / "ffmpeg", "zonos_code": bundled / "zonos-code"}
+    lines = ["[python]", *(f"{k} = {json.dumps(str(v))}" for k, v in python.items())]
+    lines += ["[paths]", *(f"{k} = {json.dumps(str(v))}" for k, v in paths.items())]
+    parts = ["speech", "omnivoice", "training", "translation", "native_accent", "music_removal", "ukrainian"]
+    parts += ["voxcpm", "chatterbox", "zonos"]
+    lines += ["[device]", 'backend = "mps"', 'vendor = "apple"']
+    lines += ["[setup]", "runtime_version = 11", f"components = {json.dumps(parts)}"]
+    (HOME / "runtime.toml").write_text("\n".join(lines) + "\n")
+    return python["engine"]
 
 
 def connect():
@@ -69,8 +102,9 @@ def connect():
 class Engine:
     def __init__(self, python):
         env = {**os.environ, "PYTHONPATH": str(RES / "engine/src"), "PYTHONPYCACHEPREFIX": str(DATA / "cache/pycache")}
-        env.update(HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", APPLIO_LOGS_DIR=str(ROOT / "applio/logs"))
-        env["APPLIO_CONFIG_DIR"] = str(HOME)
+        env.update(HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1")
+        if not STORE:
+            env.update(APPLIO_LOGS_DIR=str(ROOT / "applio/logs"), APPLIO_CONFIG_DIR=str(HOME))
         if (RES / "runtime/engine/nltk_data").exists():
             env["NLTK_DATA"] = str(RES / "runtime/engine/nltk_data")
         self.log = (HOME / "engine.log").open("wb")
@@ -141,6 +175,14 @@ class Steps:
         path, s = self._speak("The quick brown fox jumps over the lazy dog.", "en", model="omnivoice")
         return f"{s} s of speech; heard: {text_of(self.e.job('redub.transcribe', path=path)['segments'])!r}"
 
+    def models(self):
+        said = []
+        for model in ("voxcpm", "chatterbox", "zonos"):
+            path, s = self._speak("The quick brown fox jumps over the lazy dog.", "en", model=model)
+            heard = text_of(self.e.job("redub.transcribe", path=path, language="en")["segments"])
+            said.append(f"{model} {s} s {heard!r}")
+        return "; ".join(said)
+
     def repeated(self):
         """How many words Whisper hears wrong: the same texts often enough to compare two runs."""
         texts = [
@@ -189,7 +231,7 @@ class Steps:
 
 
 def main():
-    python = connect()
+    python = connect_store() if STORE else connect()
     engine = Engine(python)
     failed = False
     steps = Steps(engine)

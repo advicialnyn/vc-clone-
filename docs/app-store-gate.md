@@ -47,5 +47,5 @@ not Apple's own check, which may know more.
 
 1. `sitecustomize.py` with the lock names, `num_workers=0`, and the two texts above go into the runtime build.
 2. `memguard.py` sees no memory use of the speech workers, so it would no longer stop them when the Mac runs out of
-   memory. A process may ask for its own use: the workers have to report it.
+   memory. A process may ask for its own use: each Python tells it through `sandbox_sitecustomize.py`.
 3. `libpython3.12.dylib` carries an absolute path as its name; the build has to set a relative one.

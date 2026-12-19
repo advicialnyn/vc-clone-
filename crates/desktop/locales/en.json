@@ -1619,6 +1619,7 @@
   "voiceimport.open_file": "Open a voice file…",
   "voiceimport.file_hint": "Have a voice saved from Mimvox on another computer? Open its file.",
   "handoff.copying": "Copying {name} so Mimvox can read it…",
+  "handoff.saving": "Saving {name}…",
   "handoff.busy": "Another file is still being copied. Try again when it is done.",
   "handoff.failed": "The file could not be copied into Mimvox's folder.",
   "handoff.no_space": "There is not enough free space on this Mac to copy the file.",
