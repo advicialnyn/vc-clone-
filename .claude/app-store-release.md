@@ -6,7 +6,7 @@ Facts and the owners' standing choices only; the order of a release is in the `a
 
 | | |
 | --- | --- |
-| App Store Connect app id | not created yet |
+| App Store Connect app id | 6849600099 |
 | Bundle identifier | `com.hevlich.mimvox` |
 | Team id | 73L32W9C88 (Vadym Hevlich) |
 | Store platforms | macOS only: Apple silicon, macOS 14 or later. No iPad version is planned |
