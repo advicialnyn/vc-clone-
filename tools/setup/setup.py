@@ -1733,10 +1733,8 @@ class Setup:
                 )
         elif self.gpu.backend == "xpu":
             size = f", {self.gpu.vram_gb:.0f} GB" if self.gpu.vram_gb else ""
-            say(
-                f"GPU backend: xpu ({self.gpu.name or 'Intel GPU'}{size}; Intel support is new and not tested on real "
-                "hardware yet, see the README)"
-            )
+            tested = "; not tested on Linux yet, see the README" if self.plat == "linux" else ""
+            say(f"GPU backend: xpu ({self.gpu.name or 'Intel GPU'}{size}{tested})")
             if self.plat == "linux" and not level_zero_found():
                 manager = next((name for name in LINUX_PACKAGES if shutil.which(name)), "")
                 package = LEVEL_ZERO_PACKAGES.get(manager, "Intel's compute runtime")

@@ -49,7 +49,7 @@ I am also open to work: Rust, Python and speech ML. If your team is hiring, writ
 Where Mimvox runs, and what it computes on. Speech, training and Edit all run on the GPU when there is a supported
 one; without one they run on the processor, which works but is several times slower (training a voice takes many hours).
 
-| System | NVIDIA GPU | AMD GPU (RX 6000 and newer) | Intel GPU (Arc, Core Ultra; not tested) | CPU |
+| System | NVIDIA GPU | AMD GPU (RX 6000 and newer) | Intel GPU (Arc, Core Ultra; not tested on Linux) | CPU |
 | --- | --- | --- | --- | --- |
 | **Windows** x64 | **Yes** (CUDA) | **Yes** (ROCm) | **Yes** (XPU) | Yes, slow |
 | **Linux** x64 | **Yes** (CUDA) | **Yes** (ROCm) | **Yes** (XPU) | Yes, slow |
@@ -58,8 +58,8 @@ one; without one they run on the processor, which works but is several times slo
 | --- | --- | --- |
 | **macOS** | **Yes** (MPS) | No |
 
-AMD cards on Windows and Intel GPUs are new in 0.11.0. Intel Arc cards and Core Ultra graphics have not been tested
-on real hardware yet: if you have one, please tell how it went in
+AMD cards on Windows and Intel GPUs are new in 0.11.0. Intel graphics were tested on Windows with an
+Arc 140V (speech and voice training), but not on Linux yet: if you have one there, please tell how it went in
 [#233](https://github.com/tarpetos/mimvox/issues/233). Older Intel graphics (Iris Xe, UHD) use the processor.
 
 Intel Macs are not supported: the official PyTorch builds for them stopped at 2.2, and the speech engine needs 2.11 or
@@ -211,7 +211,7 @@ More: [docs/architecture.md](docs/architecture.md).
 | --- | --- |
 | **GPU** | **NVIDIA GPU with 8 GB of VRAM or more recommended** (Windows and Linux). It was developed and measured on an RTX 4070 with 12 GB. What each model takes is in [Platforms and hardware](#platforms-and-hardware). |
 | **AMD GPU** | **Less tested than NVIDIA; new on Windows.** A Radeon card that the ROCm builds of PyTorch support (RX 6000 or newer), with 8 GB of VRAM or more. Setup finds it and installs the ROCm builds of PyTorch; a separate ROCm install is not needed. On Linux your user needs access to `/dev/kfd` (the `render` and `video` groups); tested on an RX 9070 XT. On Windows keep the AMD driver up to date. |
-| **Intel GPU** | **New, not tested on real hardware yet.** An Intel Arc card (A or B series) or a Core Ultra processor with Arc graphics, on Windows or Linux. Setup finds it and installs the XPU builds of PyTorch. Keep the Intel graphics driver up to date; on Linux setup names the Level Zero package to install when it is missing. RVC (voice training and trained voices) also runs on the GPU, and any part that cannot use the Intel card falls back to the processor and the app says so. |
+| **Intel GPU** | **Tested on Windows, not on Linux yet.** An Intel Arc card (A or B series) or a Core Ultra processor with Arc graphics, on Windows or Linux. Setup finds it and installs the XPU builds of PyTorch. Keep the Intel graphics driver up to date; on Linux setup names the Level Zero package to install when it is missing. RVC (voice training and trained voices) also runs on the GPU, and any part that cannot use the Intel card falls back to the processor and the app says so. |
 | **macOS** | Apple Silicon through MPS, validated on a MacBook Pro with M5 Pro. Intel Macs are not supported. |
 | **Processor only** | Works, slowly: a short sentence takes about 1-4 minutes. about 12 GB of RAM for OmniVoice and 16 GB for VoxCPM2 (a guide, see the table); with 8 GB Chatterbox speaks; ZONOS3-Mini is the fastest here, about 0.6 s of work for a second of speech on a desktop processor (see [Platforms and hardware](#platforms-and-hardware)). |
 | **Disk space** | **13 to 61 GB** (with an AMD card on Linux 22 to 79 GB), depending on what you install: about 13 GB for the speech engine and one voice model, 61 GB with everything, plus ~0.1 GB per voice. The setup screen shows each part with its size. Setup asks where to install (default: the local app data folder) and needs that much plus 4 GB free (`--force` skips the check); `setup --move-to <dir>` moves an existing install. An older install's `runtime/index-tts` (IndexTTS, ~19 GB) is no longer used: setup offers to delete it (`--remove-indextts`). |

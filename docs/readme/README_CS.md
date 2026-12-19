@@ -50,7 +50,7 @@ Uvítám také nabídku práce: Rust, Python a strojové učení pro řeč. Poku
 Kde Mimvox běží a na čem počítá. Řeč, trénink i Úpravy běží na GPU, pokud je v počítači podporovaná grafická karta; bez
 ní běží na procesoru, což funguje, ale je to několikrát pomalejší (trénink hlasu trvá mnoho hodin).
 
-| Systém | GPU NVIDIA | GPU AMD (RX 6000 a novější) | GPU Intel (Arc, Core Ultra; netestováno) | CPU |
+| Systém | GPU NVIDIA | GPU AMD (RX 6000 a novější) | GPU Intel (Arc, Core Ultra; v Linuxu netestováno) | CPU |
 | --- | --- | --- | --- | --- |
 | **Windows** x64 | **Ano** (CUDA) | **Ano** (ROCm) | **Ano** (XPU) | Ano, pomalu |
 | **Linux** x64 | **Ano** (CUDA) | **Ano** (ROCm) | **Ano** (XPU) | Ano, pomalu |
@@ -59,9 +59,9 @@ ní běží na procesoru, což funguje, ale je to několikrát pomalejší (tré
 | --- | --- | --- |
 | **macOS** | **Ano** (MPS) | Ne |
 
-Karty AMD ve Windows a GPU Intel jsou novinkou ve verzi 0.11.0. Karty Intel Arc a grafika Core Ultra ještě nebyly
-vyzkoušené na skutečném hardwaru: pokud takový máte, napište prosím, jak to dopadlo, do
-[#233](https://github.com/tarpetos/mimvox/issues/233). Starší grafika Intel (Iris Xe, UHD) používá procesor.
+Karty AMD ve Windows a GPU Intel jsou novinkou ve verzi 0.11.0. Grafika Intel byla
+vyzkoušena ve Windows na Arc 140V (řeč a trénování hlasu), v Linuxu ještě ne: pokud ji máte v Linuxu, napište prosím,
+jak to dopadlo, do [#233](https://github.com/tarpetos/mimvox/issues/233). Starší grafika Intel (Iris Xe, UHD) používá procesor.
 
 Počítače Mac s procesorem Intel podporované nejsou: oficiální sestavení PyTorch pro ně skončila u verze 2.2 a hlasové
 jádro potřebuje 2.11 nebo novější. Verze pro Windows a Linux na ARM64 (notebooky se Snapdragonem, desky ARM) nevznikají:
@@ -212,7 +212,7 @@ Víc: [docs/architecture.md](../../docs/architecture.md).
 | --- | --- |
 | **GPU** | **Doporučuje se GPU NVIDIA s 8 GB VRAM nebo víc** (Windows a Linux). Aplikace vznikala a měřila se na RTX 4070 s 12 GB. Kolik který model zabere, je v části [Platformy a hardware](#platformy-a-hardware). |
 | **GPU AMD** | **Méně otestované než NVIDIA; ve Windows novinka.** Karta Radeon, kterou podporují sestavení PyTorch pro ROCm (RX 6000 nebo novější), s 8 GB VRAM nebo víc. Instalace ji najde a nainstaluje PyTorch pro ROCm; samostatné ROCm není potřeba. V Linuxu potřebuje váš uživatel přístup k `/dev/kfd` (skupiny `render` a `video`); vyzkoušeno na RX 9070 XT. Ve Windows mějte aktuální ovladač AMD. |
-| **GPU Intel** | **Novinka, ještě nevyzkoušená na skutečném hardwaru.** Karta Intel Arc (řada A nebo B) nebo procesor Core Ultra s grafikou Arc, ve Windows nebo Linuxu. Instalace ji najde a nainstaluje PyTorch pro XPU. Mějte aktuální grafický ovladač Intel; v Linuxu instalace napíše, který balíček Level Zero doinstalovat, pokud chybí. RVC (trénink a natrénované hlasy) běží také na GPU; část, která kartu Intel použít nemůže, přejde na procesor a aplikace to oznámí. |
+| **GPU Intel** | **Vyzkoušeno ve Windows, v Linuxu ještě ne.** Karta Intel Arc (řada A nebo B) nebo procesor Core Ultra s grafikou Arc, ve Windows nebo Linuxu. Instalace ji najde a nainstaluje PyTorch pro XPU. Mějte aktuální grafický ovladač Intel; v Linuxu instalace napíše, který balíček Level Zero doinstalovat, pokud chybí. RVC (trénink a natrénované hlasy) běží také na GPU; část, která kartu Intel použít nemůže, přejde na procesor a aplikace to oznámí. |
 | **macOS** | Apple Silicon přes MPS, ověřeno na MacBooku Pro s M5 Pro. Počítače Mac s procesorem Intel podporované nejsou. |
 | **Jen procesor** | Funguje, ale pomalu: krátká věta trvá asi 1–4 minuty. Asi 12 GB RAM pro OmniVoice a 16 GB pro VoxCPM2 (orientačně, viz tabulka); s 8 GB mluví Chatterbox; nejrychlejší je tu ZONOS3-Mini, na stolním procesoru asi 0,6 s práce na sekundu řeči (viz [Platformy a hardware](#platformy-a-hardware)). |
 | **Místo na disku** | **13 až 61 GB** (s kartou AMD na Linuxu 22 až 79 GB) podle toho, co nainstalujete: asi 13 GB pro hlasové jádro a jeden hlasový model, 61 GB se vším všudy, plus ~0,1 GB na hlas. Instalační obrazovka ukazuje velikost každé části. Instalace se zeptá na umístění (výchozí je místní složka s daty aplikací) a potřebuje tolik místa plus 4 GB volné (`--force` kontrolu přeskočí); `setup --move-to <dir>` přesune existující instalaci. Složka `runtime/index-tts` ze starší instalace (IndexTTS, ~19 GB) se už nepoužívá: instalace nabídne její smazání (`--remove-indextts`). |

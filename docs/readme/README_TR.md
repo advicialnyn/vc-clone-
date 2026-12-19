@@ -50,7 +50,7 @@ yardım eder.
 Mimvox nerede çalışır ve hesaplamayı neyle yapar. Konuşma, eğitim ve Düzenleme, desteklenen bir GPU varsa GPU'da çalışır;
 yoksa işlemcide çalışır; bu da işe yarar ama birkaç kat daha yavaştır (bir sesi eğitmek saatlerce sürer).
 
-| Sistem | NVIDIA GPU | AMD GPU (RX 6000 ve sonrası) | Intel GPU (Arc, Core Ultra; test edilmedi) | CPU |
+| Sistem | NVIDIA GPU | AMD GPU (RX 6000 ve sonrası) | Intel GPU (Arc, Core Ultra; Linux'ta test edilmedi) | CPU |
 | --- | --- | --- | --- | --- |
 | **Windows** x64 | **Evet** (CUDA) | **Evet** (ROCm) | **Evet** (XPU) | Evet, yavaş |
 | **Linux** x64 | **Evet** (CUDA) | **Evet** (ROCm) | **Evet** (XPU) | Evet, yavaş |
@@ -59,7 +59,7 @@ yoksa işlemcide çalışır; bu da işe yarar ama birkaç kat daha yavaştır (
 | --- | --- | --- |
 | **macOS** | **Evet** (MPS) | Hayır |
 
-Windows'ta AMD kartları ve Intel GPU'ları 0.11.0 ile yeni geldi. Intel Arc kartları ve Core Ultra grafikleri henüz gerçek donanımda test edilmedi: bunlardan biri sizde varsa, lütfen nasıl gittiğini [#233](https://github.com/tarpetos/mimvox/issues/233) sayfasında anlatın. Eski Intel grafikleri (Iris Xe, UHD) işlemciyi kullanır.
+Windows'ta AMD kartları ve Intel GPU'ları 0.11.0 ile yeni geldi. Intel grafikleri Windows'ta Arc 140V ile test edildi (konuşma ve ses eğitimi), Linux'ta henüz edilmedi: Linux'ta böyle bir GPU'nuz varsa, lütfen nasıl gittiğini [#233](https://github.com/tarpetos/mimvox/issues/233) sayfasında anlatın. Eski Intel grafikleri (Iris Xe, UHD) işlemciyi kullanır.
 
 Intel Mac'ler desteklenmiyor: onlar için resmi PyTorch derlemeleri 2.2'de kaldı, konuşma motoru ise 2.11 veya daha
 yenisini gerektiriyor. ARM64 Windows ve Linux (Snapdragon dizüstü bilgisayarlar, ARM kartlar) için derleme yapılmıyor:
@@ -214,7 +214,7 @@ Daha fazlası: [docs/architecture.md](../../docs/architecture.md).
 | --- | --- |
 | **GPU** | **8 GB veya daha fazla VRAM'li bir NVIDIA GPU önerilir** (Windows ve Linux). 12 GB'lık bir RTX 4070 üzerinde geliştirildi ve ölçüldü. Her modelin ihtiyacı [Platformlar ve donanım](#platformlar-ve-donanım) bölümündedir. |
 | **AMD GPU** | **NVIDIA'dan daha az test edildi; Windows'ta yeni.** PyTorch'un ROCm derlemelerinin desteklediği bir Radeon kartı (RX 6000 veya daha yenisi), 8 GB veya daha fazla VRAM ile. Kurulum kartı bulur ve PyTorch'un ROCm derlemelerini yükler; ayrıca ROCm kurmaya gerek yoktur. Linux'ta kullanıcınızın `/dev/kfd` erişimi olmalıdır (`render` ve `video` grupları); bir RX 9070 XT üzerinde test edildi. Windows'ta AMD sürücüsünü güncel tutun. |
-| **Intel GPU** | **Yeni, henüz gerçek donanımda test edilmedi.** Windows veya Linux'ta bir Intel Arc kartı (A veya B serisi) ya da Arc grafikli bir Core Ultra işlemci. Kurulum GPU'yu bulur ve PyTorch'un XPU derlemelerini yükler. Intel grafik sürücüsünü güncel tutun; Linux'ta Level Zero paketi eksikse kurulum yüklenecek paketin adını söyler. RVC (ses eğitimi ve eğitilmiş sesler) de GPU'da çalışır; Intel kartını kullanamayan her bölüm işlemciye geçer ve uygulama bunu söyler. |
+| **Intel GPU** | **Windows'ta test edildi, Linux'ta henüz edilmedi.** Windows veya Linux'ta bir Intel Arc kartı (A veya B serisi) ya da Arc grafikli bir Core Ultra işlemci. Kurulum GPU'yu bulur ve PyTorch'un XPU derlemelerini yükler. Intel grafik sürücüsünü güncel tutun; Linux'ta Level Zero paketi eksikse kurulum yüklenecek paketin adını söyler. RVC (ses eğitimi ve eğitilmiş sesler) de GPU'da çalışır; Intel kartını kullanamayan her bölüm işlemciye geçer ve uygulama bunu söyler. |
 | **macOS** | MPS üzerinden Apple Silicon, M5 Pro'lu bir MacBook Pro üzerinde doğrulandı. Intel Mac'ler desteklenmiyor. |
 | **Yalnızca işlemci** | Çalışır, ama yavaş: kısa bir cümle yaklaşık 1-4 dakika sürer. OmniVoice için yaklaşık 12 GB RAM, VoxCPM2 için 16 GB (yol gösterici; tabloya bakın); 8 GB ile Chatterbox konuşur; burada en hızlısı ZONOS3-Mini'dir: masaüstü işlemcide bir saniyelik konuşma yaklaşık 0,6 saniye sürer (bkz. [Platformlar ve donanım](#platformlar-ve-donanım)). |
 | **Disk alanı** | Kurduklarınıza göre **13 ile 61 GB** arası (Linux'ta AMD kartla 22 ile 79 GB): konuşma motoru ve bir ses modeli için yaklaşık 13 GB, her şeyle 61 GB, ayrıca ses başına ~0,1 GB. Kurulum ekranı her parçayı boyutuyla gösterir. Kurulum nereye kurulacağını sorar (varsayılan: yerel uygulama verileri klasörü) ve bu kadar alanın yanında 4 GB boş alan ister (`--force` denetimi atlar); `setup --move-to <dir>` mevcut kurulumu taşır. Eski bir kurulumun `runtime/index-tts` klasörü (IndexTTS, ~19 GB) artık kullanılmaz: kurulum silmeyi önerir (`--remove-indextts`). |

@@ -43,7 +43,7 @@ Mimvox 个人使用免费：没有广告，无需账户，没有遥测。我一�
 
 Mimvox 能在哪些系统上运行，以及用什么硬件计算。只要有受支持的显卡，语音生成、训练和编辑都在显卡上运行；没有的话就在处理器上运行，能用，但要慢好几倍（训练一个声音需要很多个小时）。
 
-| 系统 | NVIDIA 显卡 | AMD 显卡（RX 6000 及更新） | Intel 显卡（Arc、Core Ultra；未测试） | CPU |
+| 系统 | NVIDIA 显卡 | AMD 显卡（RX 6000 及更新） | Intel 显卡（Arc、Core Ultra；Linux 上未测试） | CPU |
 | --- | --- | --- | --- | --- |
 | **Windows** x64 | **支持**（CUDA） | **支持**（ROCm） | **支持**（XPU） | 支持，较慢 |
 | **Linux** x64 | **支持**（CUDA） | **支持**（ROCm） | **支持**（XPU） | 支持，较慢 |
@@ -52,7 +52,7 @@ Mimvox 能在哪些系统上运行，以及用什么硬件计算。只要有受�
 | --- | --- | --- |
 | **macOS** | **支持**（MPS） | 不支持 |
 
-Windows 上的 AMD 显卡和 Intel 显卡是 0.11.0 的新增支持。Intel Arc 显卡和 Core Ultra 显卡尚未在真实硬件上测试：如果你有这样的显卡，请在 [#233](https://github.com/tarpetos/mimvox/issues/233) 告诉我们使用情况。较旧的 Intel 显卡（Iris Xe、UHD）使用处理器。
+Windows 上的 AMD 显卡和 Intel 显卡是 0.11.0 的新增支持。Intel 显卡已在 Windows 上用 Arc 140V 测试过（语音和声音训练），在 Linux 上尚未测试：如果你在 Linux 上使用这样的显卡，请在 [#233](https://github.com/tarpetos/mimvox/issues/233) 告诉我们使用情况。较旧的 Intel 显卡（Iris Xe、UHD）使用处理器。
 
 不支持 Intel 芯片的 Mac：PyTorch 官方为它们提供的版本停在了 2.2，而语音引擎需要 2.11 或更新版本。ARM64 的 Windows 和 Linux（Snapdragon 笔记本、ARM 开发板）没有构建版本：PyTorch 不支持它们的 GPU，所有计算都只能在处理器上进行，而且还没有人试过。
 
@@ -162,7 +162,7 @@ CMU ARCTIC 录音的版权为 Copyright (c) 2003 Carnegie Mellon University；�
 | --- | --- |
 | **显卡** | **建议使用 8 GB 或以上显存的 NVIDIA 显卡**（Windows 和 Linux）。本项目在配备 12 GB 显存的 RTX 4070 上开发和测量。各模型的占用见[平台与硬件](#平台与硬件)。 |
 | **AMD 显卡** | **测试少于 NVIDIA；在 Windows 上为新增功能。** 需要 PyTorch 的 ROCm 版本所支持的 Radeon 显卡（RX 6000 或更新），显存 8 GB 或以上。安装程序会识别它并安装 ROCm 版 PyTorch；无需另外安装 ROCm。在 Linux 上，你的用户需要有 `/dev/kfd` 的访问权限（`render` 和 `video` 用户组）；已在 RX 9070 XT 上测试。在 Windows 上请保持 AMD 驱动为最新版本。 |
-| **Intel 显卡** | **新增功能，尚未在真实硬件上测试。** Intel Arc 显卡（A 或 B 系列）或带 Arc 显卡的 Core Ultra 处理器，Windows 或 Linux 均可。安装程序会识别它并安装 XPU 版 PyTorch。请保持 Intel 显卡驱动为最新版本；在 Linux 上，如果缺少 Level Zero 软件包，安装程序会给出需要安装的软件包名称。RVC（声音训练和训练好的声音）也在显卡上运行；任何无法使用 Intel 显卡的部分都会改在处理器上运行，应用会告诉你。 |
+| **Intel 显卡** | **已在 Windows 上测试，Linux 上尚未测试。** Intel Arc 显卡（A 或 B 系列）或带 Arc 显卡的 Core Ultra 处理器，Windows 或 Linux 均可。安装程序会识别它并安装 XPU 版 PyTorch。请保持 Intel 显卡驱动为最新版本；在 Linux 上，如果缺少 Level Zero 软件包，安装程序会给出需要安装的软件包名称。RVC（声音训练和训练好的声音）也在显卡上运行；任何无法使用 Intel 显卡的部分都会改在处理器上运行，应用会告诉你。 |
 | **macOS** | Apple Silicon，通过 MPS 运行，已在搭载 M5 Pro 的 MacBook Pro 上验证。不支持 Intel 芯片的 Mac。 |
 | **仅处理器** | 能用，但很慢：一个短句约需 1-4 分钟。OmniVoice 约需 12 GB 内存，VoxCPM2 约需 16 GB（仅供参考，见上表）；8 GB 内存时可以用 Chatterbox 朗读；ZONOS3-Mini 在这里最快，在台式机处理器上生成一秒语音约需 0.6 秒（见[平台与硬件](#平台与硬件)）。 |
 | **磁盘空间** | **13 到 61 GB**（Linux 上的 AMD 显卡为 22 到 79 GB），取决于安装的内容：语音引擎加一个语音模型约 13 GB，全部安装约 61 GB，每个声音另需约 0.1 GB。安装界面会列出每个部分及其大小。安装程序会询问安装位置（默认：本地应用数据文件夹），并需要再多 4 GB 的可用空间（`--force` 跳过检查）；`setup --move-to <dir>` 可移动现有安装。旧安装中的 `runtime/index-tts`（IndexTTS，约 19 GB）已不再使用：安装程序会提示删除（`--remove-indextts`）。 |

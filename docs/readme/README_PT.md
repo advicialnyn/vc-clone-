@@ -50,7 +50,7 @@ Onde o Mimvox roda e em que ele faz os cálculos. A fala, o treinamento e Editar
 compatível; sem ela, rodam no processador, o que funciona, mas é várias vezes mais lento (treinar uma voz leva muitas
 horas).
 
-| Sistema | GPU NVIDIA | GPU AMD (RX 6000 e posteriores) | GPU Intel (Arc, Core Ultra; não testado) | CPU |
+| Sistema | GPU NVIDIA | GPU AMD (RX 6000 e posteriores) | GPU Intel (Arc, Core Ultra; não testado no Linux) | CPU |
 | --- | --- | --- | --- | --- |
 | **Windows** x64 | **Sim** (CUDA) | **Sim** (ROCm) | **Sim** (XPU) | Sim, lento |
 | **Linux** x64 | **Sim** (CUDA) | **Sim** (ROCm) | **Sim** (XPU) | Sim, lento |
@@ -59,7 +59,7 @@ horas).
 | --- | --- | --- |
 | **macOS** | **Sim** (MPS) | Não |
 
-Placas AMD no Windows e GPUs Intel são novidade na 0.11.0. Placas Intel Arc e gráficos Core Ultra ainda não foram testados em hardware real: se você tem um, conte como foi em [#233](https://github.com/tarpetos/mimvox/issues/233). Gráficos Intel mais antigos (Iris Xe, UHD) usam o processador.
+Placas AMD no Windows e GPUs Intel são novidade na 0.11.0. Os gráficos Intel foram testados no Windows com uma Arc 140V (fala e treinamento de voz), mas ainda não no Linux: se você tem um no Linux, conte como foi em [#233](https://github.com/tarpetos/mimvox/issues/233). Gráficos Intel mais antigos (Iris Xe, UHD) usam o processador.
 
 Macs com Intel não são suportados: os builds oficiais do PyTorch para eles pararam na 2.2, e o motor de fala precisa
 da 2.11 ou mais recente. Windows e Linux em ARM64 (notebooks com Snapdragon, placas ARM) não têm build: as GPUs deles
@@ -215,7 +215,7 @@ Mais: [docs/architecture.md](../../docs/architecture.md).
 | --- | --- |
 | **GPU** | **Recomenda-se uma GPU NVIDIA com 8 GB de VRAM ou mais** (Windows e Linux). Foi desenvolvido e medido em uma RTX 4070 com 12 GB. Quanto cada modelo ocupa está em [Plataformas e hardware](#plataformas-e-hardware). |
 | **GPU AMD** | **Menos testado que NVIDIA; novo no Windows.** Uma placa Radeon suportada pelos builds ROCm do PyTorch (RX 6000 ou mais recente), com 8 GB de VRAM ou mais. A instalação detecta a placa e instala os builds ROCm do PyTorch; não é preciso instalar o ROCm separadamente. No Linux, o seu usuário precisa de acesso a `/dev/kfd` (os grupos `render` e `video`); testado em uma RX 9070 XT. No Windows, mantenha o driver da AMD atualizado. |
-| **GPU Intel** | **Novo, ainda não testado em hardware real.** Uma placa Intel Arc (série A ou B) ou um processador Core Ultra com gráficos Arc, no Windows ou no Linux. A instalação detecta a GPU e instala os builds XPU do PyTorch. Mantenha o driver gráfico da Intel atualizado; no Linux, a instalação indica o pacote Level Zero a instalar quando ele falta. O RVC (treinamento de voz e vozes treinadas) também roda na GPU, e qualquer parte que não consiga usar a placa Intel passa para o processador e o app avisa. |
+| **GPU Intel** | **Testado no Windows, ainda não no Linux.** Uma placa Intel Arc (série A ou B) ou um processador Core Ultra com gráficos Arc, no Windows ou no Linux. A instalação detecta a GPU e instala os builds XPU do PyTorch. Mantenha o driver gráfico da Intel atualizado; no Linux, a instalação indica o pacote Level Zero a instalar quando ele falta. O RVC (treinamento de voz e vozes treinadas) também roda na GPU, e qualquer parte que não consiga usar a placa Intel passa para o processador e o app avisa. |
 | **macOS** | Apple Silicon via MPS, validado em um MacBook Pro com M5 Pro. Macs com Intel não são suportados. |
 | **Só processador** | Funciona, mas devagar: uma frase curta leva cerca de 1-4 minutos. Cerca de 12 GB de RAM para o OmniVoice e 16 GB para o VoxCPM2 (como referência, veja a tabela); com 8 GB, o Chatterbox fala; o ZONOS3-Mini é o mais rápido aqui, com cerca de 0,6 s de cálculo por segundo de fala em um processador de desktop (veja [Plataformas e hardware](#plataformas-e-hardware)). |
 | **Espaço em disco** | **De 13 a 61 GB** (com uma placa AMD no Linux, de 22 a 79 GB), conforme o que você instala: cerca de 13 GB para o motor de fala e um modelo de voz, 61 GB com tudo, mais ~0,1 GB por voz. A tela de instalação mostra cada parte com o seu tamanho. A instalação pergunta onde instalar (padrão: a pasta local de dados de aplicativos) e precisa desse espaço mais 4 GB livres (`--force` pula a verificação); `setup --move-to <dir>` move uma instalação existente. O `runtime/index-tts` de uma instalação antiga (IndexTTS, ~19 GB) não é mais usado: a instalação oferece apagá-lo (`--remove-indextts`). |

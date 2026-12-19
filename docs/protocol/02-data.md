@@ -62,7 +62,7 @@ files and setup's `.mimvox-setup-ok` stamp there. Runtimes of earlier versions h
 
 ## Intel GPUs: parts on the processor
 
-Nothing was tested on an Intel GPU before release, so on `xpu` every part that cannot use the card runs on the
+Intel GPUs were tested only on Windows with an Arc 140V, so on `xpu` every part that cannot use the card runs on the
 processor for the rest of the session instead of failing, and the engine says so (`device.cpu_fallback`). The reason
 (the exception text) is only in the engine log.
 - **Device errors.** `worker_kit.is_device_error`: an error whose text names the XPU or its runtime (`xpu`, `sycl`,

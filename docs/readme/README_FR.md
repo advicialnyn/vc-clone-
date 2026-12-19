@@ -50,7 +50,7 @@ Où Mimvox fonctionne, et sur quoi il calcule. La parole, l'entraînement et le 
 y en a un pris en charge ; sans lui, ils tournent sur le processeur, ce qui fonctionne mais est plusieurs fois plus lent
 (entraîner une voix prend de nombreuses heures).
 
-| Système | GPU NVIDIA | GPU AMD (RX 6000 et ultérieurs) | GPU Intel (Arc, Core Ultra ; non testé) | CPU |
+| Système | GPU NVIDIA | GPU AMD (RX 6000 et ultérieurs) | GPU Intel (Arc, Core Ultra ; non testé sous Linux) | CPU |
 | --- | --- | --- | --- | --- |
 | **Windows** x64 | **Oui** (CUDA) | **Oui** (ROCm) | **Oui** (XPU) | Oui, lent |
 | **Linux** x64 | **Oui** (CUDA) | **Oui** (ROCm) | **Oui** (XPU) | Oui, lent |
@@ -59,7 +59,7 @@ y en a un pris en charge ; sans lui, ils tournent sur le processeur, ce qui fonc
 | --- | --- | --- |
 | **macOS** | **Oui** (MPS) | Non |
 
-Les cartes AMD sous Windows et les GPU Intel sont nouveaux dans la 0.11.0. Les cartes Intel Arc et les graphiques Core Ultra n'ont pas encore été testés sur du vrai matériel : si vous en avez un, dites-nous comment cela s'est passé dans [#233](https://github.com/tarpetos/mimvox/issues/233). Les anciens graphiques Intel (Iris Xe, UHD) utilisent le processeur.
+Les cartes AMD sous Windows et les GPU Intel sont nouveaux dans la 0.11.0. Les graphiques Intel ont été testés sous Windows sur une Arc 140V (parole et entraînement), mais pas encore sous Linux : si vous en avez un sous Linux, dites-nous comment cela s'est passé dans [#233](https://github.com/tarpetos/mimvox/issues/233). Les anciens graphiques Intel (Iris Xe, UHD) utilisent le processeur.
 
 Les Mac Intel ne sont pas pris en charge : les builds officiels de PyTorch pour ces machines se sont arrêtés à la 2.2, et
 le moteur de parole exige la 2.11 ou plus récente. Windows et Linux ARM64 (portables Snapdragon, cartes ARM) ne sont pas
@@ -218,7 +218,7 @@ Plus de détails : [docs/architecture.md](../../docs/architecture.md).
 | --- | --- |
 | **GPU** | **GPU NVIDIA avec 8 Go de VRAM ou plus recommandé** (Windows et Linux). Mimvox a été développé et mesuré sur une RTX 4070 de 12 Go. Ce que prend chaque modèle est indiqué dans [Plateformes et matériel](#plateformes-et-matériel). |
 | **GPU AMD** | **Moins testé que NVIDIA ; nouveau sous Windows.** Une carte Radeon prise en charge par les builds ROCm de PyTorch (RX 6000 ou plus récente), avec 8 Go de VRAM ou plus. L'installation la détecte et installe les builds ROCm de PyTorch ; une installation séparée de ROCm n'est pas nécessaire. Sous Linux, votre utilisateur doit avoir accès à `/dev/kfd` (groupes `render` et `video`) ; testé sur une RX 9070 XT. Sous Windows, gardez le pilote AMD à jour. |
-| **GPU Intel** | **Nouveau, pas encore testé sur du vrai matériel.** Une carte Intel Arc (série A ou B) ou un processeur Core Ultra avec graphiques Arc, sous Windows ou Linux. L'installation le détecte et installe les builds XPU de PyTorch. Gardez le pilote graphique Intel à jour ; sous Linux, l'installation indique le paquet Level Zero à installer s'il manque. RVC (entraînement de la voix et voix entraînées) tourne aussi sur le GPU, et toute partie qui ne peut pas utiliser la carte Intel passe sur le processeur, ce que l'application signale. |
+| **GPU Intel** | **Testé sous Windows, pas encore sous Linux.** Une carte Intel Arc (série A ou B) ou un processeur Core Ultra avec graphiques Arc, sous Windows ou Linux. L'installation le détecte et installe les builds XPU de PyTorch. Gardez le pilote graphique Intel à jour ; sous Linux, l'installation indique le paquet Level Zero à installer s'il manque. RVC (entraînement de la voix et voix entraînées) tourne aussi sur le GPU, et toute partie qui ne peut pas utiliser la carte Intel passe sur le processeur, ce que l'application signale. |
 | **macOS** | Apple Silicon via MPS, validé sur un MacBook Pro avec M5 Pro. Les Mac Intel ne sont pas pris en charge. |
 | **Processeur seul** | Fonctionne, lentement : une phrase courte prend environ 1-4 minutes. Environ 12 Go de RAM pour OmniVoice et 16 Go pour VoxCPM2 (à titre indicatif, voir le tableau) ; avec 8 Go, Chatterbox parle ; ZONOS3-Mini est ici le plus rapide, avec environ 0,6 s de calcul par seconde de parole sur un processeur de bureau (voir [Plateformes et matériel](#plateformes-et-matériel)). |
 | **Espace disque** | **De 13 à 61 Go** (avec une carte AMD sous Linux, de 22 à 79 Go), selon ce que vous installez : environ 13 Go pour le moteur vocal et un modèle de voix, 61 Go avec tout, plus ~0,1 Go par voix. L'écran d'installation affiche chaque partie avec sa taille. L'installation demande où installer (par défaut : le dossier local des données d'applications) et a besoin de cet espace plus 4 Go libres (`--force` ignore la vérification) ; `setup --move-to <dir>` déplace une installation existante. Le `runtime/index-tts` d'une ancienne installation (IndexTTS, ~19 Go) n'est plus utilisé : l'installation propose de le supprimer (`--remove-indextts`). |

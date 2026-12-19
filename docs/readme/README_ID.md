@@ -50,7 +50,7 @@ Di mana Mimvox berjalan, dan dengan perangkat apa ia menghitung. Ucapan, pelatih
 di GPU bila ada GPU yang didukung; tanpa itu, semuanya berjalan di prosesor, yang tetap bisa dipakai tetapi beberapa
 kali lebih lambat (melatih satu suara memakan waktu berjam-jam).
 
-| Sistem | GPU NVIDIA | GPU AMD (RX 6000 dan yang lebih baru) | GPU Intel (Arc, Core Ultra; belum diuji) | CPU |
+| Sistem | GPU NVIDIA | GPU AMD (RX 6000 dan yang lebih baru) | GPU Intel (Arc, Core Ultra; belum diuji di Linux) | CPU |
 | --- | --- | --- | --- | --- |
 | **Windows** x64 | **Ya** (CUDA) | **Ya** (ROCm) | **Ya** (XPU) | Ya, lambat |
 | **Linux** x64 | **Ya** (CUDA) | **Ya** (ROCm) | **Ya** (XPU) | Ya, lambat |
@@ -59,7 +59,7 @@ kali lebih lambat (melatih satu suara memakan waktu berjam-jam).
 | --- | --- | --- |
 | **macOS** | **Ya** (MPS) | Tidak |
 
-Kartu AMD di Windows dan GPU Intel baru hadir di 0.11.0. Kartu Intel Arc dan grafis Core Ultra belum diuji di perangkat keras sungguhan: jika Anda punya salah satunya, mohon ceritakan hasilnya di [#233](https://github.com/tarpetos/mimvox/issues/233). Grafis Intel yang lebih lama (Iris Xe, UHD) menggunakan prosesor.
+Kartu AMD di Windows dan GPU Intel baru hadir di 0.11.0. Grafis Intel sudah diuji di Windows dengan Arc 140V (ucapan dan pelatihan suara), tetapi belum di Linux: jika Anda memakainya di Linux, mohon ceritakan hasilnya di [#233](https://github.com/tarpetos/mimvox/issues/233). Grafis Intel yang lebih lama (Iris Xe, UHD) menggunakan prosesor.
 
 Mac Intel tidak didukung: build PyTorch resmi untuk Mac Intel berhenti di versi 2.2, sedangkan mesin ucapan
 membutuhkan 2.11 atau yang lebih baru. Windows dan Linux ARM64 (laptop Snapdragon, papan ARM) tidak dibuatkan build:
@@ -218,7 +218,7 @@ Selengkapnya: [docs/architecture.md](../../docs/architecture.md).
 | --- | --- |
 | **GPU** | **Disarankan GPU NVIDIA dengan VRAM 8 GB atau lebih** (Windows dan Linux). Aplikasi ini dikembangkan dan diukur di RTX 4070 dengan 12 GB. Kebutuhan tiap model ada di [Platform dan perangkat keras](#platform-dan-perangkat-keras). |
 | **GPU AMD** | **Kurang teruji dibanding NVIDIA; baru di Windows.** Kartu Radeon yang didukung oleh build ROCm PyTorch (RX 6000 atau yang lebih baru), dengan VRAM 8 GB atau lebih. Instalasi mendeteksinya dan memasang build ROCm PyTorch; ROCm tidak perlu dipasang terpisah. Di Linux, pengguna Anda memerlukan akses ke `/dev/kfd` (grup `render` dan `video`); diuji di RX 9070 XT. Di Windows, selalu perbarui driver AMD. |
-| **GPU Intel** | **Baru, belum diuji di perangkat keras sungguhan.** Kartu Intel Arc (seri A atau B) atau prosesor Core Ultra dengan grafis Arc, di Windows atau Linux. Instalasi mendeteksinya dan memasang build XPU PyTorch. Selalu perbarui driver grafis Intel; di Linux, instalasi menyebutkan paket Level Zero yang perlu dipasang jika belum ada. RVC (pelatihan suara dan suara hasil pelatihan) juga berjalan di GPU, dan bagian mana pun yang tidak bisa memakai kartu Intel beralih ke prosesor dan aplikasi memberi tahu Anda. |
+| **GPU Intel** | **Sudah diuji di Windows, belum di Linux.** Kartu Intel Arc (seri A atau B) atau prosesor Core Ultra dengan grafis Arc, di Windows atau Linux. Instalasi mendeteksinya dan memasang build XPU PyTorch. Selalu perbarui driver grafis Intel; di Linux, instalasi menyebutkan paket Level Zero yang perlu dipasang jika belum ada. RVC (pelatihan suara dan suara hasil pelatihan) juga berjalan di GPU, dan bagian mana pun yang tidak bisa memakai kartu Intel beralih ke prosesor dan aplikasi memberi tahu Anda. |
 | **macOS** | Apple Silicon melalui MPS, divalidasi di MacBook Pro dengan M5 Pro. Mac Intel tidak didukung. |
 | **Hanya prosesor** | Bisa, tetapi lambat: satu kalimat pendek memakan waktu sekitar 1-4 menit. Sekitar 12 GB RAM untuk OmniVoice dan 16 GB untuk VoxCPM2 (sebagai panduan, lihat tabel); dengan 8 GB, Chatterbox bisa berbicara; ZONOS3-Mini paling cepat di sini, sekitar 0,6 detik kerja untuk satu detik ucapan di prosesor desktop (lihat [Platform dan perangkat keras](#platform-dan-perangkat-keras)). |
 | **Ruang disk** | **13 sampai 61 GB** (dengan kartu AMD di Linux 22 sampai 79 GB), tergantung apa yang dipasang: sekitar 13 GB untuk mesin ucapan dan satu model suara, 61 GB dengan semuanya, ditambah ~0,1 GB per suara. Layar penyiapan menampilkan setiap bagian beserta ukurannya. Penyiapan menanyakan lokasi pemasangan (bawaan: folder data aplikasi lokal) dan membutuhkan ruang sebesar itu ditambah 4 GB kosong (`--force` melewati pemeriksaan); `setup --move-to <dir>` memindahkan instalasi yang ada. `runtime/index-tts` dari instalasi lama (IndexTTS, ~19 GB) tidak lagi dipakai: penyiapan menawarkan untuk menghapusnya (`--remove-indextts`). |
