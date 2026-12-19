@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 import soundfile as sf
 from mimvox_engine import design, licence, server, tts
-from mimvox_engine.backends import clone
+from mimvox_engine.backends import clone, native
 from mimvox_engine.backends.omnivoice import OMNIVOICE
 from mimvox_engine.registry import EngineError
 from test_speech_models import install, probe
@@ -80,6 +80,64 @@ def test_the_models_say_which_of_them_design(tmp_path, monkeypatch):
     assert flags == {"omnivoice": True, "voxcpm": True, "chatterbox": False}
 
 
+def test_voxcpm2_designs_in_more_languages_with_dots_tts(tmp_path, monkeypatch):
+    monkeypatch.setattr(OMNIVOICE, "probe", lambda runtime: None)
+
+    def spoken(*names):
+        for b in clone._ALL:
+            b._status = "missing"
+        probe(install(tmp_path / "-".join(names), *names))
+        found = {m["id"]: m["design_languages"] for m in server.speech_models(types.SimpleNamespace(runtime={}))}
+        assert not found.get("dots")
+        return set(found["voxcpm"])
+
+    assert spoken("voxcpm") == clone.VOXCPM_LANGS
+    assert spoken("voxcpm", "dots") == clone.VOXCPM_LANGS | set(native.clips())
+
+
+def test_every_native_clip_is_a_man_or_a_woman_and_its_words():
+    for lang, clips in native.clips().items():
+        assert lang not in clone.VOXCPM_LANGS and len(clips) == 2, lang
+        assert clips[0].f0 < clips[1].f0, lang
+        for clip in clips:
+            assert clip.text.strip() and 7 < sf.info(clip.path).duration < 12, clip.path
+
+
+def test_dots_tts_speaks_in_the_voice_voxcpm2_designed(tmp_path, ctx, monkeypatch):
+    probe(install(tmp_path, "voxcpm", "dots"))
+    calls, read = [], []
+    monkeypatch.setattr(clone.VOXCPM, "design", fake_design(calls))
+    monkeypatch.setattr(design.accent, "clip_f0", lambda path: 230.0)
+
+    async def synthesize(text, lang, reference, params):
+        read.append((text, lang, reference, params.reference_text, params.timbre.name))
+        sf.write(params.out_path, np.zeros(24000, np.float32), 24000)
+        return str(params.out_path)
+
+    monkeypatch.setattr(clone.DOTS, "synthesize", synthesize)
+    res = run(ctx, model="voxcpm", language="uk", text="Привіт", description="a calm woman", exact_stress=False)
+    woman = native.clips()["uk"][1]
+    assert calls == [(design.TIMBRE_TEXT, "en", "a calm woman")]
+    assert read == [("Привіт", "uk", str(woman.path), woman.text, "timbre.wav")]
+    assert res["model"] == "voxcpm" and res["language"] == "uk"
+    assert sorted(p.name for p in Path(res["path"]).parent.iterdir()) == ["take.json", "voice.wav"]
+
+
+def test_a_design_that_needs_dots_tts_names_it(tmp_path, ctx, monkeypatch):
+    probe(install(tmp_path, "voxcpm"))
+    monkeypatch.setattr(OMNIVOICE, "status", lambda: "missing")
+    with pytest.raises(EngineError) as err:
+        run(ctx, model="voxcpm", language="uk", text="Привіт")
+    assert err.value.code == "not_ready" and "dots.tts" in err.value.message
+    licence.load(427193)
+    try:
+        with pytest.raises(EngineError) as err:
+            run(ctx, language="uk", text="Привіт")
+    finally:
+        licence.load(None)
+    assert err.value.code == "not_ready" and "dots.tts" in err.value.message and "VoxCPM2" not in err.value.message
+
+
 def test_a_clip_in_a_designed_voice(tmp_path, ctx, monkeypatch):
     probe(install(tmp_path, "voxcpm"))
     calls = []
@@ -127,7 +185,7 @@ def test_omnivoice_gets_its_own_terms(tmp_path, monkeypatch):
     ("params", "code"),
     [
         ({"model": "chatterbox", "language": "en", "text": "Hi"}, "bad_request"),
-        ({"model": "voxcpm", "language": "uk", "text": "Привіт"}, "bad_request"),
+        ({"model": "voxcpm", "language": "xx", "text": "Привіт"}, "bad_request"),
         ({"model": "voxcpm", "language": "en", "text": "   "}, "bad_request"),
         ({"model": "voxcpm", "language": "", "text": "Hi"}, "bad_request"),
         ({"model": "voxcpm", "language": "en", "text": "Hi", "description": "x" * 401}, "bad_request"),

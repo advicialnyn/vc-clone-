@@ -504,7 +504,7 @@ def speech_language(params: dict[str, Any], key: str = "language") -> tuple[str,
     return lang, backend
 
 
-def named_model(model: Any, lang: str) -> backends.TtsBackend:
+def named_model(model: Any, lang: str, design: bool = False) -> backends.TtsBackend:
     backend = backends.by_name(model) if isinstance(model, str) else None
     if backend is None or backend.name == "holos":
         raise EngineError(
@@ -515,7 +515,7 @@ def named_model(model: Any, lang: str) -> backends.TtsBackend:
     backend.check_allowed()
     if backend.status() == "missing":
         raise EngineError("not_ready", t("tts.model_not_installed", model=backend.label))
-    if lang not in backend.languages:
+    if not (backend.designers(lang) if design and backend.designs else lang in backend.languages):
         raise EngineError("bad_request", t("tts.model_wrong_language", model=backend.label, language=names.name(lang)))
     backend.ran_short = False
     return backend

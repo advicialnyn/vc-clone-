@@ -1148,7 +1148,7 @@
   "design.model": "Model",
   "design.language": "Jazyk",
   "design.model_help_omnivoice": "70 jazyků. Pohlaví, věk, výšku hlasu a styl vyberete ze seznamu. Rychlý.",
-  "design.model_help_voxcpm": "30 jazyků. Hlas popíšete vlastními slovy. Pomalejší; načte se při prvním použití.",
+  "design.model_help_voxcpm": "30 jazyků; s nainstalovaným dots.tts mnohem víc. Hlas popíšete vlastními slovy. Pomalejší; načte se při prvním použití.",
   "design.reading": "Čtení",
   "design.reading_omnivoice": "Text čte sám OmniVoice",
   "design.reading_holos": "Text čte HolosTTS s přesným přízvukem",

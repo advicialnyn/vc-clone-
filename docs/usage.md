@@ -1615,7 +1615,7 @@ need at least one of these, from **Settings** > **Modules**:
 | --- | --- | --- |
 | ZONOS3-Mini | 2.7 GB | 43 |
 | dots.tts | 5.9 GB | 53 |
-| VoxCPM2 | 6.6 GB | 30; the only one of the four that makes voices in Design |
+| VoxCPM2 | 6.6 GB | 30; the only one of the four that makes voices in Design, where dots.tts adds many more languages |
 | Chatterbox | 4 GB | 23 |
 
 Without a licence the app also shows a small card about it in the corner: at most once a day, 5 to 10 minutes after the

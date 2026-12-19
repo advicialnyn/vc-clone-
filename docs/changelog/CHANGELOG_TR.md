@@ -1,5 +1,11 @@
 # Değişiklik günlüğü
 
+## Unreleased
+
+* **VoxCPM2 ile çok daha fazla dilde ses tasarımı:** dots.tts de kuruluysa, VoxCPM2'ye anlattığınız ses Ukraynaca, Çekçe
+  ve Rumence gibi dilleri de ana dili konuşurunun telaffuzuyla konuşur. Ticari modda da çalışır.
+* **dots.tts artık çok daha az sessiz klip üretiyor:** ara sıra cümle yerine birkaç saniyelik sessizlik döndürüyordu.
+
 ## 0.13.0
 
 * **Rusça için vurgu ipucu:** **Stil** > **Dil** altında Rusça seçildiğinde Konuşma ve Kitap, bir kelimenin vurgusunun

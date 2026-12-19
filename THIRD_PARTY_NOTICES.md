@@ -426,3 +426,13 @@ sources fetched by Cargo. If a notice here is wrong or missing, open an issue on
 - Copyright (c) 2003 Carnegie Mellon University. Free for any use under the licence in
   `docs/samples/CMU_ARCTIC_COPYING.txt` (keep the notice, mark modifications, keep the authors' names).
   <http://festvox.org/cmu_arctic/>
+
+### FLEURS (native speakers' recordings for Design)
+
+- Files: `engine/src/mimvox_engine/assets/native/fleurs/*.ogg`, one man and one woman per language, and their words in
+  `clips.json`, which also names the source of each recording. Levelled to -23 LUFS and encoded as Opus, so
+  **modified**. Shipped with the app: dots.tts takes the pronunciation from them when it speaks in a voice that VoxCPM2
+  designed.
+- FLEURS: Few-shot Learning Evaluation of Universal Representations of Speech, by Alexis Conneau, Min Ma, Simran
+  Khanuja, Yu Zhang, Vera Axelrod, Siddharth Dalmia, Jason Riesa, Clara Rivera and Ankur Bapna (Google), 2022:
+  **CC BY 4.0** (<https://creativecommons.org/licenses/by/4.0/>). <https://huggingface.co/datasets/google/fleurs>

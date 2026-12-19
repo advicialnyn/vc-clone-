@@ -1074,7 +1074,7 @@
   "design.model": "モデル",
   "design.language": "言語",
   "design.model_help_omnivoice": "70言語に対応。性別、年齢、声の高さ、スタイルを一覧から選びます。高速です。",
-  "design.model_help_voxcpm": "30言語に対応。声を自分の言葉で説明します。低速で、初回使用時に読み込まれます。",
+  "design.model_help_voxcpm": "30言語に対応。dots.ttsをインストールすると、さらに多くの言語に対応します。声を自分の言葉で説明します。低速で、初回使用時に読み込まれます。",
   "design.reading": "読み手",
   "design.reading_omnivoice": "OmniVoiceがそのままテキストを読みます",
   "design.reading_holos": "HolosTTSが正確な強勢で読みます",

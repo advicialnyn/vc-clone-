@@ -1930,6 +1930,10 @@ pub(crate) fn demo_models(s: &mut AppState) {
             _ => 5.0,
         },
         design: matches!(id, "omnivoice" | "voxcpm"),
+        design_languages: match id {
+            "omnivoice" | "voxcpm" => langs.iter().map(|c| (*c).to_owned()).collect(),
+            _ => Vec::new(),
+        },
         marks: match id {
             "omnivoice" => ["laugh", "sigh", "oh", "ah", "hmm", "slow", "fast"].as_slice(),
             "voxcpm" | "zonos" => &["whisper", "shout", "sad", "happy", "angry", "slow", "fast"],

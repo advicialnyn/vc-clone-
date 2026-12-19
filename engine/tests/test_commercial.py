@@ -289,8 +289,8 @@ def test_the_answer_is_in_the_language_of_the_client(ctx, monkeypatch):
 
 def test_no_model_is_advised_where_none_may_be_used(ctx):
     licence.load(NUMBER)
-    error = refusal(design._designer, "auto", "uk")
-    assert "Ukrainian" in error.message and "Modules" not in error.message and "OmniVoice" not in error.message
+    error = refusal(design._designer, "auto", "eu")
+    assert "Basque" in error.message and "Modules" not in error.message and "OmniVoice" not in error.message
 
 
 def test_a_model_that_cannot_design_is_answered_without_blocked_ones(ctx):

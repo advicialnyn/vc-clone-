@@ -60,6 +60,7 @@ def hello():
                 "name": "OmniVoice",
                 "languages": ["en", "uk"],
                 "design": True,
+                "design_languages": ["en", "uk"],
                 "marks": ["laugh", "slow"],
             }
         ],

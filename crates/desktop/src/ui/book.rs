@@ -943,7 +943,7 @@ fn role_designer(s: &AppState) -> Option<String> {
     }
     let lang = book_language(s);
     let mut designers = super::design::designers(s).into_iter().filter(|m| super::speak::usable(s, &m.id));
-    designers.find(|m| m.languages.contains(&lang)).map(|m| m.id.clone())
+    designers.find(|m| m.design_languages.contains(&lang)).map(|m| m.id.clone())
 }
 
 fn sample_text(lang: &str, d: &Draft) -> String {

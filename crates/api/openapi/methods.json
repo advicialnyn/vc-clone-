@@ -3994,6 +3994,13 @@
                   "type": "boolean",
                   "description": "It makes voices from a description (voices.design)"
                 },
+                "design_languages": {
+                  "type": "array",
+                  "description": "What a voice it makes can speak with the models installed now; VoxCPM2 needs dots.tts for the languages it does not speak itself",
+                  "items": {
+                    "type": "string"
+                  }
+                },
                 "marks": {
                   "type": "array",
                   "description": "The speech marks it uses; the others are dropped from the text",
@@ -4083,6 +4090,13 @@
                 "design": {
                   "type": "boolean",
                   "description": "It makes voices from a description (voices.design)"
+                },
+                "design_languages": {
+                  "type": "array",
+                  "description": "What a voice it makes can speak with the models installed now; VoxCPM2 needs dots.tts for the languages it does not speak itself",
+                  "items": {
+                    "type": "string"
+                  }
                 },
                 "marks": {
                   "type": "array",
@@ -7390,7 +7404,7 @@
     {
       "name": "voices.design",
       "summary": "Make a take in a new voice from a description",
-      "description": "Speaks text in a new voice made from a description, with no reference clip, and keeps it as a take in <data>/design (the last 40; see voices.design_takes). voices.import with the take's reference as reference_path keeps it as a voice. Ukrainian with exact_stress (and HolosTTS installed) is read again by HolosTTS in the new voice, as Speak reads it. Errors: bad_request (a model that cannot design, a language it does not speak, empty text, OmniVoice terms it does not know), not_ready (the model is not installed or still loading), busy (another generation is running), no_memory.",
+      "description": "Speaks text in a new voice made from a description, with no reference clip, and keeps it as a take in <data>/design (the last 40; see voices.design_takes). voices.import with the take's reference as reference_path keeps it as a voice. In a language VoxCPM2 does not speak, it makes the voice and dots.tts speaks in it, with the pronunciation of a recording that comes with the app. Ukrainian with exact_stress (and HolosTTS installed) is read again by HolosTTS in the new voice, as Speak reads it. Errors: bad_request (a model that cannot design, a language it does not speak, empty text, OmniVoice terms it does not know), not_ready (the model is not installed or still loading), busy (another generation is running), no_memory.",
       "job": false,
       "params": {
         "type": "object",
@@ -7406,7 +7420,7 @@
           },
           "language": {
             "type": "string",
-            "description": "ISO 639-1 code the model speaks"
+            "description": "ISO 639-1 code, one of the model's design_languages"
           },
           "text": {
             "type": "string",

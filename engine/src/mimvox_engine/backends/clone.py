@@ -13,7 +13,7 @@ from .. import audio_util as au
 from ..i18n import t
 from ..registry import EngineError
 from ..workerproc import WorkerCancelled, WorkerClient, WorkerDied, WorkerError, child_env, isolated, stop_idle
-from . import SynthParams, TtsBackend
+from . import SynthParams, TtsBackend, native
 
 log = logging.getLogger("mimvox.clone")
 
@@ -213,9 +213,13 @@ class WorkerBackend(TtsBackend):
             prompt.update(ref_text=str(side["text"]), start=float(side.get("start") or 0.0), end=float(side["end"]))
         return prompt
 
-    def _check_ready(self, lang: str) -> None:
+    def designers(self, lang: str) -> tuple[TtsBackend, ...]:
+        own = super().designers(lang)
+        return (self, DOTS) if self.designs and not own and lang in native.clips() else own
+
+    def _check_ready(self, lang: str, params: SynthParams | None = None) -> None:
         self.check_allowed()
-        if lang not in self.languages:
+        if lang not in self.languages and not (params and params.timbre):
             raise EngineError("bad_request", f"{self.label} does not speak {lang!r}")
         if self._status in ("missing", "paused"):
             raise EngineError("not_ready", f"{self.label} is not available")
@@ -238,7 +242,7 @@ class WorkerBackend(TtsBackend):
 
     async def synthesize(self, text: str, lang: str, reference: str, params: SynthParams) -> str:
         lang = (lang or "").lower()
-        self._check_ready(lang)
+        self._check_ready(lang, params)
         await self._ensure_loaded()
         prompt = await self._prompt(reference, lang, params)
         style = self.styles.get(params.style or "")
@@ -251,6 +255,7 @@ class WorkerBackend(TtsBackend):
                 "out": params.out_path,
                 **prompt,
                 **({"style": style} if style else {}),
+                **({"timbre": params.timbre} if params.timbre else {}),
                 "quality": params.quality,
                 "expressiveness": params.temperature,
             },

@@ -63,6 +63,10 @@ The engine works it out itself when a sample or a recording comes in (`voices.im
   the licence it was made under, `null` in Personal mode and for a take from before the field: a voice kept from a
   VoxCPM2 take made in Personal mode can be used in Commercial mode, but the take's own files are refused there
   (`personal_file`).
+- A language VoxCPM2 does not speak needs dots.tts too (`design_languages` in `hello`'s `speech_models` says what works
+  now). VoxCPM2 makes the voice with an English text, and dots.tts reads `text` with the speaker vector of that clip and
+  the sound of a person's recording in the language, the man's or the woman's, whichever is closer in pitch
+  (`engine/src/mimvox_engine/assets/native/fleurs`). The English clip is not kept.
 - `text` has no length limit (OmniVoice reads a long one in pieces, one after another, in the voice of the first).
 - `loudness` is applied to the designed clip and to HolosTTS's reading. VoxCPM2 makes takes from about -30 to -42 LUFS
   on its own, OmniVoice about -24.

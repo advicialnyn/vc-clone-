@@ -1,5 +1,11 @@
 # Registro delle modifiche
 
+## Unreleased
+
+* **Crea voci con VoxCPM2 in molte più lingue:** se è installato anche dots.tts, una voce che descrivi a VoxCPM2 parla
+  anche lingue come ucraino, ceco e rumeno, con la pronuncia di un madrelingua. Funziona anche in modalità commerciale.
+* **dots.tts crea molte meno clip mute:** ogni tanto restituiva qualche secondo di silenzio al posto di una frase.
+
 ## 0.13.0
 
 * **Suggerimento sull'accento per il russo:** con il russo scelto in **Stile** > **Lingua**, Parla e Libro spiegano come

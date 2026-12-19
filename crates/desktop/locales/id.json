@@ -1074,7 +1074,7 @@
   "design.model": "Model",
   "design.language": "Bahasa",
   "design.model_help_omnivoice": "70 bahasa. Anda memilih gender, usia, nada, dan gaya dari daftar. Cepat.",
-  "design.model_help_voxcpm": "30 bahasa. Anda menggambarkan suara dengan kata-kata sendiri. Lebih lambat; dimuat saat pertama kali dipakai.",
+  "design.model_help_voxcpm": "30 bahasa; jauh lebih banyak jika dots.tts terpasang. Anda menggambarkan suara dengan kata-kata sendiri. Lebih lambat; dimuat saat pertama kali dipakai.",
   "design.reading": "Pembacaan",
   "design.reading_omnivoice": "OmniVoice membaca teksnya sendiri",
   "design.reading_holos": "HolosTTS membacanya dengan tekanan kata yang tepat",

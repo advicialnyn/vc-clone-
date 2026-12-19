@@ -1111,7 +1111,7 @@
   "design.model": "मॉडल",
   "design.language": "भाषा",
   "design.model_help_omnivoice": "70 भाषाएँ। लिंग, उम्र, पिच और शैली आप सूची से चुनते हैं। तेज़।",
-  "design.model_help_voxcpm": "30 भाषाएँ। आप आवाज़ को अपने शब्दों में बताते हैं। धीमा; पहली बार इस्तेमाल पर लोड होता है।",
+  "design.model_help_voxcpm": "30 भाषाएँ; dots.tts इंस्टॉल हो तो और बहुत-सी। आप आवाज़ को अपने शब्दों में बताते हैं। धीमा; पहली बार इस्तेमाल पर लोड होता है।",
   "design.reading": "वाचन",
   "design.reading_omnivoice": "OmniVoice खुद टेक्स्ट पढ़ता है",
   "design.reading_holos": "HolosTTS शब्दों पर सही ज़ोर के साथ पढ़ता है",

@@ -66,11 +66,21 @@ def _read(model, wav):
     return high_quality_resample(torch.from_numpy(x.mean(axis=1))[None], sr, model.config.vocoder.sample_rate)
 
 
-def _take(decoder, ids, most, least):
+def _spoken(sound, sr):
+    """Samples louder than -46 dBFS, counted in stretches of 50 ms."""
+    size = sr // 20
+    parts = sound[: len(sound) // size * size].float().view(-1, size)
+    return size * int((parts.pow(2).mean(1).sqrt() > 0.005).sum())
+
+
+def _take(decoder, ids, most, least, sr):
     quiet, plain = _voice["value"]
-    sound = decoder.speak(ids, quiet, most)
-    # After one recording in four it took the silence for the end of the speech and said nothing.
-    return sound if len(sound) > least else decoder.speak(ids, plain, most)
+    # After one recording in four it took the silence for the end of the speech and said nothing, or wrote only silence.
+    for voice in (quiet, plain, quiet, plain):
+        sound = decoder.speak(ids, voice, most)
+        if len(sound) > least and _spoken(sound, sr) > least / 2:
+            break
+    return sound
 
 
 def speak(model, text, lang, prompt, req):
@@ -79,10 +89,14 @@ def speak(model, text, lang, prompt, req):
     if not prompt["text"]:
         raise common.kit.OpError("bad_request", "No words were heard in the recording of this voice.")
     decoder = _state["decoder"]
-    key = (req["ref"], req.get("start"), req.get("end"), Path(req["ref"]).stat().st_mtime_ns)
+    key = (req["ref"], req.get("start"), req.get("end"), Path(req["ref"]).stat().st_mtime_ns, req.get("timbre"))
     if _voice["key"] != key:
         audio = _read(model, prompt["wav"])
-        _voice["key"], _voice["value"] = key, (decoder.voice(audio), decoder.voice(audio, quiet=False))
+        voices = decoder.voice(audio), decoder.voice(audio, quiet=False)
+        if req.get("timbre"):
+            speaker, _ = decoder.voice(_read(model, req["timbre"]))
+            voices = tuple((speaker, sound) for _, sound in voices)
+        _voice["key"], _voice["value"] = key, voices
     said = f"[{lang.upper()}]{prompt['text'].strip()}\n{text}"
     parts = (TEXT, said, SOUND)
     ids = [i for part in parts for i in model.tokenizer.encode(part, add_special_tokens=False)]
@@ -92,7 +106,8 @@ def speak(model, text, lang, prompt, req):
     ids = torch.tensor(ids, device=decoder.device)
     # On a word or two it sometimes adds a sound: Whisper heard 83 % of such takes right, 91 % of the shortest of three.
     takes = [
-        _take(decoder, ids, most, sr * max(0.4, len(text) / 30)) for _ in range(3 if common.is_short(text, lang) else 1)
+        _take(decoder, ids, most, sr * max(0.4, len(text) / 30), sr)
+        for _ in range(3 if common.is_short(text, lang) else 1)
     ]
     return min(takes, key=len).numpy(), sr
 

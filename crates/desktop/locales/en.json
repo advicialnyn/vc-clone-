@@ -1111,7 +1111,7 @@
   "design.model": "Model",
   "design.language": "Language",
   "design.model_help_omnivoice": "70 languages. You pick gender, age, pitch and style from a list. Fast.",
-  "design.model_help_voxcpm": "30 languages. You describe the voice in your own words. Slower; it loads on first use.",
+  "design.model_help_voxcpm": "30 languages; many more with dots.tts installed. You describe the voice in your own words. Slower; it loads on first use.",
   "design.reading": "Reading",
   "design.reading_omnivoice": "OmniVoice reads the text itself",
   "design.reading_holos": "HolosTTS reads it with exact word stress",

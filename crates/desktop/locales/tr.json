@@ -1111,7 +1111,7 @@
   "design.model": "Model",
   "design.language": "Dil",
   "design.model_help_omnivoice": "70 dil. Cinsiyeti, yaşı, perdeyi ve stili bir listeden seçersiniz. Hızlı.",
-  "design.model_help_voxcpm": "30 dil. Sesi kendi sözcüklerinizle anlatırsınız. Daha yavaş; ilk kullanımda yüklenir.",
+  "design.model_help_voxcpm": "30 dil; dots.tts kuruluysa çok daha fazlası. Sesi kendi sözcüklerinizle anlatırsınız. Daha yavaş; ilk kullanımda yüklenir.",
   "design.reading": "Okuma",
   "design.reading_omnivoice": "Metni OmniVoice kendisi okur",
   "design.reading_holos": "HolosTTS tam doğru vurguyla okur",

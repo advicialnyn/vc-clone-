@@ -1,5 +1,12 @@
 # Registro de cambios
 
+## Unreleased
+
+* **Diseña voces con VoxCPM2 en muchos más idiomas:** si también está instalado dots.tts, la voz que describes a VoxCPM2
+  habla además idiomas como ucraniano, checo y rumano, con la pronunciación de un hablante nativo. Funciona en el modo
+  comercial.
+* **dots.tts crea muchos menos audios en silencio:** de vez en cuando devolvía unos segundos de silencio en lugar de una frase.
+
 ## 0.13.0
 
 * **Indicación del acento para el ruso:** con el ruso elegido en **Estilo** > **Idioma**, Hablar y Libro indican cómo

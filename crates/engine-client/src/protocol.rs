@@ -201,6 +201,9 @@ pub struct SpeechModel {
     /// Makes a new voice from a description (`voices.design`).
     #[serde(default)]
     pub design: bool,
+    /// What a voice it makes can speak, with the models installed now.
+    #[serde(default)]
+    pub design_languages: Vec<String>,
     /// The speech marks it uses (`laugh`, `whisper`, `slow`...); the others are dropped from the text.
     #[serde(default)]
     pub marks: Vec<String>,

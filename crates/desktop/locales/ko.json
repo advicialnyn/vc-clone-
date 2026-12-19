@@ -1074,7 +1074,7 @@
   "design.model": "모델",
   "design.language": "언어",
   "design.model_help_omnivoice": "70개 언어. 목록에서 성별, 연령, 음높이, 스타일을 고릅니다. 빠릅니다.",
-  "design.model_help_voxcpm": "30개 언어. 목소리를 직접 말로 설명합니다. 더 느리며, 처음 사용할 때 불러옵니다.",
+  "design.model_help_voxcpm": "30개 언어. dots.tts를 설치하면 훨씬 더 많은 언어를 지원합니다. 목소리를 직접 말로 설명합니다. 더 느리며, 처음 사용할 때 불러옵니다.",
   "design.reading": "읽기",
   "design.reading_omnivoice": "OmniVoice가 텍스트를 직접 읽습니다",
   "design.reading_holos": "HolosTTS가 정확한 단어 강세로 읽습니다",

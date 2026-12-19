@@ -270,7 +270,7 @@ fn omnivoice(s: &AppState) -> bool {
 }
 
 pub fn languages(s: &AppState) -> Option<&[String]> {
-    model(s).map(|m| m.languages.as_slice())
+    model(s).map(|m| m.design_languages.as_slice())
 }
 
 pub fn language(s: &AppState) -> String {
@@ -1158,6 +1158,13 @@ fn models(s: &mut AppState, ids: &[&str]) {
                 quality: Default::default(),
                 speed: 0.0,
                 design: matches!(*id, "omnivoice" | "voxcpm"),
+                design_languages: match *id {
+                    "voxcpm" if ids.contains(&"dots") => {
+                        langs.iter().chain(&["uk"]).map(|l| (*l).to_string()).collect()
+                    }
+                    "omnivoice" | "voxcpm" => langs.iter().map(|l| (*l).to_string()).collect(),
+                    _ => Vec::new(),
+                },
                 marks: Vec::new(),
             }
         })
@@ -1336,6 +1343,17 @@ mod tests {
         pick_model(&mut s, "voxcpm");
         assert_eq!(language(&s), "en");
         assert_eq!(s.design.text.text, default_text("en"));
+    }
+
+    #[test]
+    fn dots_tts_gives_voxcpm_more_languages() {
+        let mut s = state(&["voxcpm", "dots"]);
+        assert_eq!(designers(&s).len(), 1);
+        set_language(&mut s, "uk");
+        assert_eq!(language(&s), "uk");
+        let mut s = state(&["voxcpm"]);
+        set_language(&mut s, "uk");
+        assert_eq!(language(&s), "en");
     }
 
     #[test]

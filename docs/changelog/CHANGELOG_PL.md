@@ -1,5 +1,12 @@
 # Lista zmian
 
+## Unreleased
+
+* **Tworzenie głosów z VoxCPM2 w znacznie większej liczbie języków:** gdy zainstalowany jest też dots.tts, głos opisany
+  modelowi VoxCPM2 mówi również na przykład po ukraińsku, czesku i rumuńsku, z wymową rodzimego użytkownika języka.
+  Działa to też w trybie komercyjnym.
+* **dots.tts tworzy znacznie mniej niemych nagrań:** co jakiś czas zamiast zdania zwracał kilka sekund ciszy.
+
 ## 0.13.0
 
 * **Podpowiedź o akcencie dla rosyjskiego:** gdy w **Styl** > **Język** wybrany jest rosyjski, „Mowa” i „Książka”

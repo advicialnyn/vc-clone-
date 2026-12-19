@@ -1074,7 +1074,7 @@
   "design.model": "模型",
   "design.language": "语言",
   "design.model_help_omnivoice": "70 种语言。从列表中选择性别、年龄、音高和风格。速度快。",
-  "design.model_help_voxcpm": "30 种语言。用你自己的话描述声音。速度较慢；首次使用时载入。",
+  "design.model_help_voxcpm": "30 种语言；安装 dots.tts 后支持更多语言。用你自己的话描述声音。速度较慢；首次使用时载入。",
   "design.reading": "朗读方式",
   "design.reading_omnivoice": "由 OmniVoice 直接朗读文本",
   "design.reading_holos": "由 HolosTTS 以准确的单词重音朗读",
