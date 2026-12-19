@@ -9,32 +9,96 @@
 <link rel="icon" href="icon.png">
 <link rel="canonical" href="https://hevlich.com/mimvox/commercial">
 <style>
-:root{--bg:#081426;--panel:#0e2038;--rim:#1d3654;--ink:#eaf2fb;--dim:#9db2c9;--accent:#3f9be0;--on-accent:#081426}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-wrap:break-word}
-main{max-width:920px;margin:0 auto;padding:48px 20px 80px}
-h1{font-size:clamp(30px,5vw,44px);line-height:1.1;margin:0 0 14px;text-wrap:balance}
-h2{font-size:22px;margin:0 0 10px}
-p{margin:0 0 12px}
-section>:last-child{margin-bottom:0}
-.lede{color:var(--dim);font-size:19px;max-width:60ch}
-section{margin:32px 0}
-section>p,section>ul{max-width:72ch}
-.card{background:var(--panel);border:1px solid var(--rim);border-radius:14px;padding:22px}
-ul{margin:0 0 12px;padding-left:1.1em}li{margin-bottom:8px}
-.plain{border-left:3px solid var(--accent);padding:4px 0 4px 16px;margin:28px 0;color:var(--dim)}
-.buy{display:inline-block;margin:10px 0;padding:13px 26px;border-radius:999px;background:var(--accent);color:var(--on-accent);font-weight:650;font-size:18px;text-decoration:none;border:0;font-family:inherit;cursor:pointer}
-.buy:hover{filter:brightness(1.1)}
-small{color:var(--dim)}
-a{color:var(--accent)}
-a:focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:4px}
-.buy:focus-visible{border-radius:999px}
+  :root {
+    --bg-top: #0b131f; --bg-bottom: #070c13;
+    --panel: rgba(22, 34, 52, 0.55); --panel-line: rgba(156, 210, 255, 0.16);
+    --text: #eef3f9; --dim: #afbbcb; --faint: #7d8a9c;
+    --accent: #9cd2ff; --accent-top: #aedaff; --accent-bottom: #5faaf0; --on-accent: #08111b;
+    --radius: 22px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; color: var(--text); overflow-wrap: break-word;
+    font: 16px/1.6 system-ui, -apple-system, "Segoe UI", "Noto Sans", Ubuntu, Roboto, sans-serif;
+    background:
+      radial-gradient(900px 500px at 15% -5%, rgba(79, 163, 245, 0.18), transparent 60%),
+      radial-gradient(800px 600px at 95% 10%, rgba(64, 160, 170, 0.12), transparent 60%),
+      linear-gradient(var(--bg-top), var(--bg-bottom)) fixed;
+    min-height: 100vh;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  a:focus-visible, .buy:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 0 24px; }
+  header.top { position: sticky; top: 0; z-index: 5; backdrop-filter: blur(14px); background: rgba(7, 12, 19, 0.6); border-bottom: 1px solid var(--panel-line); }
+  header.top .wrap { display: flex; align-items: center; gap: 24px; height: 64px; max-width: 1080px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 19px; color: var(--text); }
+  .brand:hover { text-decoration: none; }
+  .brand img { width: 32px; height: 32px; border-radius: 8px; }
+  nav { margin-left: auto; display: flex; gap: 22px; font-size: 15px; }
+  nav a { color: var(--dim); white-space: nowrap; }
+  nav a:hover { color: var(--text); text-decoration: none; }
+
+  .hero { text-align: center; padding: 64px 0 24px; }
+  .hero img { width: 96px; height: 96px; filter: drop-shadow(0 12px 40px rgba(79, 163, 245, 0.35)); }
+  h1 { font-size: clamp(30px, 5vw, 48px); line-height: 1.1; margin: 20px 0 16px; letter-spacing: -0.02em; text-wrap: balance; }
+  .lede { font-size: 19px; color: var(--dim); max-width: 720px; margin: 0 auto; }
+
+  section { margin: 40px 0; }
+  h2 { font-size: 26px; line-height: 1.2; margin: 0 0 12px; letter-spacing: -0.01em; }
+  p { margin: 0 0 12px; }
+  section > p, section > ul { max-width: 74ch; color: var(--dim); }
+  section > :last-child, .offer > :last-child { margin-bottom: 0; }
+  strong { color: var(--text); }
+  ul { margin: 0 0 12px; padding-left: 20px; }
+  li { margin-bottom: 8px; }
+  .card { background: var(--panel); border: 1px solid var(--panel-line); border-radius: var(--radius); padding: 24px 26px; }
+  .plain { border-left: 3px solid var(--accent-bottom); padding: 4px 0 4px 16px; margin: 20px 0 0; color: var(--dim); }
+  code { font-family: ui-monospace, "SF Mono", "Cascadia Code", Consolas, monospace; font-size: 0.93em; }
+  small { color: var(--faint); font-size: 14px; }
+
+  .offer { text-align: center; margin: 40px 0; color: var(--dim); }
+  .offer p { max-width: 74ch; margin-left: auto; margin-right: auto; }
+  .offer p[lang] { text-align: left; }
+  .buy {
+    display: inline-flex; align-items: center; border: 0; border-radius: 999px; padding: 15px 34px; margin: 4px 0 18px;
+    font: inherit; font-weight: 650; font-size: 18px; color: var(--on-accent); cursor: pointer;
+    background: linear-gradient(var(--accent-top), var(--accent-bottom));
+    box-shadow: 0 10px 40px rgba(79, 163, 245, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  }
+  .buy:hover { filter: brightness(1.06); }
+  .card .buy { margin-top: 8px; }
+
+  footer { margin-top: 72px; border-top: 1px solid var(--panel-line); padding: 32px 0 48px; color: var(--faint); font-size: 14px; }
+  footer .wrap { display: flex; flex-wrap: wrap; gap: 18px; max-width: 1080px; }
+
+  @media (max-width: 700px) {
+    nav { display: none; }
+    .hero { padding-top: 44px; }
+    .card { padding: 20px 18px; }
+  }
 </style>
 </head>
 <body>
-<main>
-  <h1>Mimvox commercial licence: pay once, sell what you make</h1>
-  <p class="lede">Mimvox is free for personal use and stays free. This licence lets you use it for paid work: audiobooks, monetised videos, work for clients.</p>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./"><img src="icon.png" alt="">Mimvox</a>
+    <nav>
+      <a href="./">The app</a>
+      <a href="https://hevlich.com/mimvox/mark">Your mark</a>
+      <a href="https://github.com/tarpetos/mimvox/blob/master/COMMERCIAL-LICENSE.md">Licence text</a>
+      <a href="https://github.com/tarpetos/mimvox">GitHub</a>
+      <a href="https://discord.gg/Vkcd8dRpQe">Discord</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="hero">
+    <img src="icon.png" alt="Mimvox">
+    <h1>Mimvox commercial licence: pay once, sell what you make</h1>
+    <p class="lede">Mimvox is free for personal use and stays free. This licence lets you use it for paid work: audiobooks, monetised videos, work for clients.</p>
+  </div>
 
   <section class="card" id="model">
     <h2>First: you need a voice model that allows commercial use</h2>
@@ -59,10 +123,12 @@ a:focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:4p
     </ul>
   </section>
 
-  <form method="post" action="https://hevlich.com/mimvox/licence/buy"><button class="buy" type="submit">Buy a licence</button></form>
-  <p><strong>799 Kč including VAT</strong> if you buy from Czechia. Elsewhere <strong>$29 plus your country's VAT or sales tax</strong>. The checkout shows your exact total before you pay.</p>
-  <p><small>One payment, no subscription, no expiry. Stripe handles the payment. The licence file and the terms come by email.</small></p>
-  <p lang="cs"><strong>Pro kupující v Česku:</strong> Komerční licence Mimvox vám umožňuje používat a prodávat nahrávky, titulky a překlady, které vytvoříte v komerčním režimu aplikace Mimvox. Aplikace je zdarma pro Windows, macOS a Linux. <strong>Cena je 799 Kč včetně DPH</strong>, platí se jednou. Licence je časově neomezená a platí pro jednu osobu a jeden počítač současně. Dostanete ji e-mailem ihned po zaplacení. Hlasový model, který mluví všemi 70 jazyky, v komerčním režimu použít nelze; nahrávky nesou číslo vaší licence a aplikace ověřuje licenci na našem serveru. Od smlouvy můžete odstoupit do 14 dnů od nákupu bez udání důvodu, i když jste licenci už použili: na stránce „Withdraw from contract“, formulářem na konci licenčního textu nebo e-mailem. Peníze vrátíme do 14 dnů stejným způsobem, jakým jste platili. Má-li licence nebo aplikace vadu, napište na <a href="mailto:mimvox@hevlich.com">mimvox@hevlich.com</a>. Vadu můžete vytknout, projeví-li se do dvou let od nákupu. Máte právo na její odstranění, a pokud ji neodstraníme v přiměřené době, na přiměřenou slevu nebo na odstoupení od smlouvy. Přijetí reklamace vám písemně potvrdíme a vyřídíme ji v přiměřené době. Spor můžete řešit mimosoudně u České obchodní inspekce, <a href="https://www.coi.gov.cz/informace-o-adr/">coi.gov.cz/informace-o-adr</a>. Prodávající: Taras Hevlich, IČO 30209382, Rostislavova 1362/24, Nusle, 140 00 Praha 4, zapsaný v živnostenském rejstříku. Licenční text a obchodní podmínky jsou pouze v angličtině.</p>
+  <div class="offer">
+    <form method="post" action="https://hevlich.com/mimvox/licence/buy"><button class="buy" type="submit">Buy a licence</button></form>
+    <p><strong>799 Kč including VAT</strong> if you buy from Czechia. Elsewhere <strong>$29 plus your country's VAT or sales tax</strong>. The checkout shows your exact total before you pay.</p>
+    <p><small>One payment, no subscription, no expiry. Stripe handles the payment. The licence file and the terms come by email.</small></p>
+    <p lang="cs"><strong>Pro kupující v Česku:</strong> Komerční licence Mimvox vám umožňuje používat a prodávat nahrávky, titulky a překlady, které vytvoříte v komerčním režimu aplikace Mimvox. Aplikace je zdarma pro Windows, macOS a Linux. <strong>Cena je 799 Kč včetně DPH</strong>, platí se jednou. Licence je časově neomezená a platí pro jednu osobu a jeden počítač současně. Dostanete ji e-mailem ihned po zaplacení. Hlasový model, který mluví všemi 70 jazyky, v komerčním režimu použít nelze; nahrávky nesou číslo vaší licence a aplikace ověřuje licenci na našem serveru. Od smlouvy můžete odstoupit do 14 dnů od nákupu bez udání důvodu, i když jste licenci už použili: na stránce „Withdraw from contract“, formulářem na konci licenčního textu nebo e-mailem. Peníze vrátíme do 14 dnů stejným způsobem, jakým jste platili. Má-li licence nebo aplikace vadu, napište na <a href="mailto:mimvox@hevlich.com">mimvox@hevlich.com</a>. Vadu můžete vytknout, projeví-li se do dvou let od nákupu. Máte právo na její odstranění, a pokud ji neodstraníme v přiměřené době, na přiměřenou slevu nebo na odstoupení od smlouvy. Přijetí reklamace vám písemně potvrdíme a vyřídíme ji v přiměřené době. Spor můžete řešit mimosoudně u České obchodní inspekce, <a href="https://www.coi.gov.cz/informace-o-adr/">coi.gov.cz/informace-o-adr</a>. Prodávající: Taras Hevlich, IČO 30209382, Rostislavova 1362/24, Nusle, 140 00 Praha 4, zapsaný v živnostenském rejstříku. Licenční text a obchodní podmínky jsou pouze v angličtině.</p>
+  </div>
 
   <section class="card">
     <h2>What you get</h2>
@@ -141,5 +207,16 @@ a:focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:4p
     <p><small>Seller: Taras Hevlich (tarpetos), sole trader, IČO 30209382, Rostislavova 1362/24, Nusle, 140 00 Praha 4, Czech Republic, registered in the Czech Trade Licensing Register. Questions: <a href="mailto:mimvox@hevlich.com">mimvox@hevlich.com</a>. General questions also on <a href="https://discord.gg/Vkcd8dRpQe">Discord</a>; it is public, so write about your own purchase by mail. <a href="https://hevlich.com/terms">General terms</a> · <a href="https://hevlich.com/privacy">Privacy</a></small></p>
   </section>
 </main>
+
+<footer>
+  <div class="wrap">
+    <a href="./">Mimvox</a>
+    <a href="https://github.com/tarpetos/mimvox">GitHub</a>
+    <a href="https://github.com/tarpetos/mimvox/blob/master/COMMERCIAL-LICENSE.md">Licence text</a>
+    <a href="https://hevlich.com/terms">Terms</a>
+    <a href="https://hevlich.com/privacy">Privacy</a>
+    <a href="https://discord.gg/Vkcd8dRpQe">Discord</a>
+  </div>
+</footer>
 </body>
 </html>
