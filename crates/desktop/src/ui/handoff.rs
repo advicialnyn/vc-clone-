@@ -162,7 +162,7 @@ fn copy_one(
     let part = into.child(format!("{}{PART}", name.to_string_lossy())).map_err(io::Error::other)?;
     let copied = if clonable(file, &into) {
         // A clone on APFS: no time, no space.
-        file.copy(&part).map(|n| progress(n))
+        file.copy(&part).map(progress)
     } else {
         copy_bytes(file, &part, cancel, progress)
     };
@@ -411,9 +411,9 @@ mod tests {
         let (outside, inside) = (folder("again-out"), folder("again-in"));
         let book = outside.child("book.txt").unwrap();
         book.write("one").unwrap();
-        let first = copy_in(&[book.clone()], &inside, &AtomicBool::new(false), |_| {}).unwrap();
+        let first = copy_in(std::slice::from_ref(&book), &inside, &AtomicBool::new(false), |_| {}).unwrap();
         book.write("one, corrected").unwrap();
-        let second = copy_in(&[book.clone()], &inside, &AtomicBool::new(false), |_| {}).unwrap();
+        let second = copy_in(std::slice::from_ref(&book), &inside, &AtomicBool::new(false), |_| {}).unwrap();
         assert_eq!(first, second, "its draft is kept under this path");
         assert_eq!(second[0].read_to_string().unwrap(), "one, corrected");
         let cancelled = AtomicBool::new(true);
