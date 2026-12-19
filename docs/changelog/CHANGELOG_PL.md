@@ -10,6 +10,9 @@
 * **dots.tts tworzy znacznie mniej niemych nagrań:** co jakiś czas zamiast zdania zwracał kilka sekund ciszy.
 * **Komunikat o API pasuje do trybu:** gdy włączasz API w trybie komercyjnym, nie ma już w nim informacji, że użytek
   komercyjny jest zabroniony.
+* **Głos w jednym pliku:** **Zapisz do pliku…** przy głosie zapisuje go razem z nagraniami referencyjnymi i wytrenowanym
+  modelem jako jeden plik `.mimvoice`. Na innym komputerze otworzysz go przez **Importuj model głosu…** > **Otwórz plik
+  głosu…**.
 
 ## 0.13.0
 

@@ -10,6 +10,9 @@
 * **dots.tts crea muchos menos audios en silencio:** de vez en cuando devolvía unos segundos de silencio en lugar de una frase.
 * **El aviso de la API se ajusta al modo:** al activar la API en el modo comercial, ya no dice que el uso comercial no
   está permitido.
+* **Una voz en un solo archivo:** **Guardar en un archivo…** en una voz la guarda, con sus clips de referencia y su
+  modelo entrenado, como un archivo `.mimvoice`. En otro ordenador se abre con **Importar modelo de voz…** > **Abrir un
+  archivo de voz…**.
 
 ## 0.13.0
 

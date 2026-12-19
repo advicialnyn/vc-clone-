@@ -11,6 +11,9 @@
   phrase.
 * **L'avertissement de l'API correspond au mode :** quand vous activez l'API en mode commercial, il ne dit plus que
   l'usage commercial est interdit.
+* **Une voix en un seul fichier :** **Enregistrer dans un fichier…** sur une voix l’enregistre, avec ses extraits de
+  référence et son modèle entraîné, dans un fichier `.mimvoice`. Sur un autre ordinateur, ouvre-le avec **Importer un
+  modèle de voix…** > **Ouvrir un fichier de voix…**.
 
 ## 0.13.0
 

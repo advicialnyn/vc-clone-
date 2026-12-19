@@ -9,6 +9,9 @@
 * **dots.tts crea molte meno clip mute:** ogni tanto restituiva qualche secondo di silenzio al posto di una frase.
 * **L'avviso dell'API corrisponde alla modalità:** quando attivi l'API in modalità commerciale, non dice più che l'uso
   commerciale non è consentito.
+* **Una voce in un solo file:** **Salva in un file…** su una voce la salva, con le clip di riferimento e il modello
+  addestrato, in un file `.mimvoice`. Su un altro computer si apre con **Importa modello vocale…** > **Apri un file di
+  voce…**.
 
 ## 0.13.0
 

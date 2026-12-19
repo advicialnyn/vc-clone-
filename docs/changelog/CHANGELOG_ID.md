@@ -11,6 +11,9 @@
 * **dots.tts kini jauh lebih jarang membuat klip senyap:** sesekali ia menghasilkan beberapa detik keheningan, bukan kalimat.
 * **Pemberitahuan API sesuai dengan mode:** saat API diaktifkan dalam mode komersial, tidak lagi tertulis bahwa
   penggunaan komersial tidak diizinkan.
+* **Satu suara dalam satu file:** **Simpan ke file…** pada sebuah suara menyimpannya, beserta klip referensi dan model
+  terlatihnya, sebagai satu file `.mimvoice`. Di komputer lain, buka dengan **Impor model suara…** > **Buka file
+  suara…**.
 
 ## 0.13.0
 

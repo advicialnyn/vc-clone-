@@ -11,6 +11,9 @@
   frase.
 * **O aviso da API corresponde ao modo:** ao ativar a API no modo comercial, ele não diz mais que o uso comercial não é
   permitido.
+* **Uma voz em um só arquivo:** **Salvar em um arquivo…** em uma voz a salva, com os clipes de referência e o modelo
+  treinado, em um arquivo `.mimvoice`. Em outro computador, abra com **Importar modelo de voz…** > **Abrir um arquivo de
+  voz…**.
 
 ## 0.13.0
 
