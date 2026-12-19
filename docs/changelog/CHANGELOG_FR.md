@@ -3,9 +3,8 @@
 ## Unreleased
 
 * **Les marques d'accent tonique en russe arrivent jusqu'à Chatterbox :** Chatterbox lit toutes les lettres en
-  minuscules, et une marque d'accent (un + devant la voyelle accentuée, une voyelle en majuscule ou un accent aigu) lui
-  parvenait sous forme de majuscule, donc se perdait. Elle lui parvient désormais sous forme d'accent aigu après la
-  voyelle.
+  minuscules, et une marque d'accent (un + devant la voyelle accentuée ou un accent aigu) lui parvenait sous forme de
+  majuscule, donc se perdait. Elle lui parvient désormais sous forme d'accent aigu après la voyelle.
 
 ## 0.13.2
 

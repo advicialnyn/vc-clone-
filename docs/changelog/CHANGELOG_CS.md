@@ -3,8 +3,8 @@
 ## Unreleased
 
 * **Značky přízvuku v ruském textu se dostanou k modelu Chatterbox:** Chatterbox čte všechna písmena jako malá a značka
-  přízvuku (+ před přízvučnou samohláskou, velká samohláska nebo čárka) k němu přicházela jako velké písmeno, takže se
-  ztratila. Teď k němu přichází jako čárka za samohláskou.
+  přízvuku (+ před přízvučnou samohláskou nebo čárka) k němu přicházela jako velké písmeno, takže se ztratila. Teď k
+  němu přichází jako čárka za samohláskou.
 
 ## 0.13.2
 

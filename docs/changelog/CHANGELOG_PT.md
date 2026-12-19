@@ -3,8 +3,8 @@
 ## Unreleased
 
 * **As marcas de acento tônico em russo chegam ao Chatterbox:** o Chatterbox lê todas as letras em minúscula, e uma
-  marca de acento (um + antes da vogal tônica, uma vogal maiúscula ou um acento agudo) chegava a ele como maiúscula, por
-  isso se perdia. Agora ela chega ao Chatterbox como acento agudo depois da vogal.
+  marca de acento (um + antes da vogal tônica ou um acento agudo) chegava a ele como maiúscula, por isso se perdia.
+  Agora ela chega ao Chatterbox como acento agudo depois da vogal.
 
 ## 0.13.2
 

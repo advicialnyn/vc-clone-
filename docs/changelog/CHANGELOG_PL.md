@@ -3,8 +3,8 @@
 ## Unreleased
 
 * **Znaki akcentu w tekście rosyjskim docierają do modelu Chatterbox:** Chatterbox czyta wszystkie litery jako małe, a
-  znak akcentu (+ przed akcentowaną samogłoską, wielka samogłoska lub akut) docierał do niego jako wielka litera, więc
-  ginął. Teraz dociera do niego jako akut po samogłosce.
+  znak akcentu (+ przed akcentowaną samogłoską lub akut) docierał do niego jako wielka litera, więc ginął. Teraz dociera
+  do niego jako akut po samogłosce.
 
 ## 0.13.2
 

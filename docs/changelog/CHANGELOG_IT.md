@@ -3,8 +3,8 @@
 ## Unreleased
 
 * **I segni d'accento nel testo russo arrivano a Chatterbox:** Chatterbox legge tutte le lettere in minuscolo, e un
-  segno d'accento (un + prima della vocale accentata, una vocale maiuscola o un accento acuto) gli arrivava come
-  maiuscola, quindi andava perso. Ora gli arriva come accento acuto dopo la vocale.
+  segno d'accento (un + prima della vocale accentata o un accento acuto) gli arrivava come maiuscola, quindi andava
+  perso. Ora gli arriva come accento acuto dopo la vocale.
 
 ## 0.13.2
 

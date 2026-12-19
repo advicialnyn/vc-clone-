@@ -978,8 +978,9 @@ A mark is a strong hint, not a guarantee: the model was not trained on stress-ma
 of the time, not always. If a word stays wrong, generate the phrase again. Mark only the words that come out wrong:
 the model gets most words right by itself, and marking every word did not make whole sentences better.
 
-With Chatterbox, Russian marks reach the model as an acute accent after the vowel (`му́ка`) instead of a capital:
-Chatterbox reads every letter in lower case, so a capital would be lost.
+With Chatterbox, a **+** or an acute accent in Russian reaches the model as an acute accent after the vowel (`му́ка`)
+instead of a capital: Chatterbox reads every letter in lower case, so a capital is lost. For the same reason a stressed
+vowel written in capitals has no effect with Chatterbox; use **+** instead.
 
 ### Streaming playback
 

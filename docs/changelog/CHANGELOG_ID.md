@@ -3,8 +3,8 @@
 ## Unreleased
 
 * **Tanda tekanan dalam teks Rusia sampai ke Chatterbox:** Chatterbox membaca semua huruf sebagai huruf kecil, dan tanda
-  tekanan (+ sebelum vokal yang ditekan, vokal kapital, atau tanda akut) sampai kepadanya sebagai huruf kapital,
-  sehingga hilang. Kini tanda itu sampai ke Chatterbox sebagai tanda akut setelah vokal.
+  tekanan (+ sebelum vokal yang ditekan atau tanda akut) sampai kepadanya sebagai huruf kapital, sehingga hilang. Kini
+  tanda itu sampai ke Chatterbox sebagai tanda akut setelah vokal.
 
 ## 0.13.2
 
