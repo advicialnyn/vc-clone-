@@ -58,7 +58,7 @@ logs/
 /data/
 *.flac
 *.ogg
-!engine/src/mimvox_engine/assets/native/fleurs/*.ogg
+!engine/src/mimvox_engine/assets/native/*/*.ogg
 *.m4a
 # Build and packaging output
 /dist/

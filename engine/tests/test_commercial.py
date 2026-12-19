@@ -24,7 +24,7 @@ from mimvox_engine import (
     voices,
     workerproc,
 )
-from mimvox_engine.backends import SynthParams, clone, holos
+from mimvox_engine.backends import SynthParams, clone, holos, native
 from mimvox_engine.backends.holos import HOLOS
 from mimvox_engine.backends.omnivoice import OMNIVOICE
 from mimvox_engine.dataset import reference
@@ -287,10 +287,11 @@ def test_the_answer_is_in_the_language_of_the_client(ctx, monkeypatch):
     assert "dots.tts" in message and "Налаштування > Модулі" in message
 
 
-def test_no_model_is_advised_where_none_may_be_used(ctx):
+def test_no_model_is_advised_where_none_may_be_used(ctx, monkeypatch):
+    monkeypatch.setattr(native, "clips", dict)
     licence.load(NUMBER)
-    error = refusal(design._designer, "auto", "eu")
-    assert "Basque" in error.message and "Modules" not in error.message and "OmniVoice" not in error.message
+    error = refusal(design._designer, "auto", "uk")
+    assert "Ukrainian" in error.message and "Modules" not in error.message and "OmniVoice" not in error.message
 
 
 def test_a_model_that_cannot_design_is_answered_without_blocked_ones(ctx):

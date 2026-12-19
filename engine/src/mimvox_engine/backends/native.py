@@ -9,7 +9,7 @@ import math
 from dataclasses import dataclass
 from pathlib import Path
 
-FOLDER = Path(__file__).absolute().parent.parent / "assets" / "native" / "fleurs"
+FOLDERS = [Path(__file__).absolute().parent.parent / "assets" / "native" / name for name in ("fleurs", "common_voice")]
 
 
 @dataclass(frozen=True)
@@ -21,8 +21,11 @@ class Clip:
 
 @functools.cache
 def clips() -> dict[str, list[Clip]]:
-    found = json.loads((FOLDER / "clips.json").read_text(encoding="utf-8"))["clips"]
-    return {lang: [Clip(FOLDER / c["file"], c["text"], c["f0"]) for c in of] for lang, of in found.items()}
+    out = {}
+    for folder in FOLDERS:
+        found = json.loads((folder / "clips.json").read_text(encoding="utf-8"))["clips"]
+        out |= {lang: [Clip(folder / c["file"], c["text"], c["f0"]) for c in of] for lang, of in found.items()}
+    return out
 
 
 def nearest(lang: str, f0: float | None) -> Clip:

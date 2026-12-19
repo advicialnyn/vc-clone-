@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 import soundfile as sf
 from mimvox_engine import design, licence, server, tts
-from mimvox_engine.backends import clone, native
+from mimvox_engine.backends import clone, names, native
 from mimvox_engine.backends.omnivoice import OMNIVOICE
 from mimvox_engine.registry import EngineError
 from test_speech_models import install, probe
@@ -83,16 +83,16 @@ def test_the_models_say_which_of_them_design(tmp_path, monkeypatch):
 def test_voxcpm2_designs_in_more_languages_with_dots_tts(tmp_path, monkeypatch):
     monkeypatch.setattr(OMNIVOICE, "probe", lambda runtime: None)
 
-    def spoken(*names):
+    def spoken(*models):
         for b in clone._ALL:
             b._status = "missing"
-        probe(install(tmp_path / "-".join(names), *names))
+        probe(install(tmp_path / "-".join(models), *models))
         found = {m["id"]: m["design_languages"] for m in server.speech_models(types.SimpleNamespace(runtime={}))}
         assert not found.get("dots")
         return set(found["voxcpm"])
 
     assert spoken("voxcpm") == clone.VOXCPM_LANGS
-    assert spoken("voxcpm", "dots") == clone.VOXCPM_LANGS | set(native.clips())
+    assert spoken("voxcpm", "dots") == set(names.NAMES)
 
 
 def test_every_native_clip_is_a_man_or_a_woman_and_its_words():
