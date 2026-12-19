@@ -14,7 +14,6 @@ import re
 import shutil
 import subprocess
 import sys
-import tarfile
 import urllib.request
 from pathlib import Path
 from types import ModuleType
@@ -245,16 +244,8 @@ def notices(prefix: Path, name: str) -> None:
 
 
 def applio_source(setup: ModuleType) -> Path:
-    archive = WORK / f"applio-{setup.APPLIO_COMMIT}.tar.gz"
-    if not archive.is_file():
-        url = f"https://github.com/IAHispano/Applio/archive/{setup.APPLIO_COMMIT}.tar.gz"
-        with urllib.request.urlopen(url, timeout=120) as response:
-            archive.write_bytes(response.read())
     target = OUT / "applio-src"
-    with tarfile.open(archive) as tar:
-        tar.extractall(WORK / "applio-unpacked", filter="data")
-    shutil.move(next((WORK / "applio-unpacked").iterdir()), target)
-    shutil.rmtree(WORK / "applio-unpacked")
+    shutil.copytree(setup.APPLIO_SOURCE, target, ignore=shutil.ignore_patterns("__pycache__"))
     run("patch", "-p1", "-i", APPLIO_PATCH, cwd=target)
     # The web interface, live conversion and its own speech are not used; the GPU checker installs packages.
     for name in ("tabs", "realtime", "assets/themes", "docs", ".github", "rvc/lib/tools/gpu_checker.py"):

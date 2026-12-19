@@ -13,6 +13,8 @@ mod storeruntime;
 mod ui;
 #[cfg(feature = "self-update")]
 mod update;
+#[cfg(feature = "appstore")]
+mod weights;
 
 use mimvox_engine_client as engine;
 use rune::{App, AppSpec, Titlebar};
@@ -200,7 +202,7 @@ fn main() {
         ui::handoff::clean_up(&data);
         #[cfg(feature = "appstore")]
         if let Some(resources) = engine::find_resources()
-            && let Err(e) = storeruntime::connect(&resources, &data, &storeruntime::installed(&data))
+            && let Err(e) = storeruntime::connect(&resources, &data)
         {
             eprintln!("mimvox: cannot connect the bundled runtime: {e}");
         }

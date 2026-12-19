@@ -150,6 +150,7 @@
   "media_ref.too_many_files": "Najednou lze přidat nejvýš {count} souborů.",
   "path.data_folder": "Mimvox nemůže použít svou složku s daty. Zvolte pro data jinou složku, nebo spusťte instalaci znovu.",
   "path.denied": "Systém nedovoluje Mimvoxu použít tento soubor nebo složku. Zavřete programy, které je možná používají, zkontrolujte oprávnění, nebo zvolte jiné.",
+  "path.denied_sandbox": "Verze Mimvoxu z App Storu může číst jen soubory, které v ní vyberete. Přes API nahrajte soubor požadavkem POST /files a použijte cestu, kterou vrátí.",
   "path.disk_full": "Na disku není dost volného místa. Uvolněte místo, nebo zvolte složku na jiném disku.",
   "path.listed": "Cesta k této složce obsahuje znak „{char}“, kterým systém odděluje složky v seznamu. Zvolte složku, jejíž cesta ho neobsahuje.",
   "path.no_folder": "Složka, do které se má ukládat, neexistuje. Zvolte existující složku.",

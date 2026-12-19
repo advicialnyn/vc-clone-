@@ -14,7 +14,7 @@ path = "src/main.rs"
 default = ["self-update"]
 self-update = ["dep:cargo-packager-updater"]
 # The Mac App Store build: `--no-default-features --features appstore`.
-appstore = ["mimvox-engine-client/appstore"]
+appstore = ["mimvox-engine-client/appstore", "dep:reqwest", "dep:sha2"]
 licence-dev = ["mimvox-licence/licence-dev"]
 
 [dependencies]
@@ -52,7 +52,10 @@ windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_System_
 # Opens and shows files through NSWorkspace: the App Store build's sandbox does not let it start `open`.
 objc2 = "0.6"
 objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSWorkspace"] }
-objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSURL", "NSString", "NSArray"] }
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSURL", "NSString", "NSArray", "NSProcessInfo", "NSObject"] }
+# The App Store build's model downloads (see src/weights.rs).
+reqwest = { version = "0.12.28", optional = true, default-features = false, features = ["rustls-tls-native-roots", "blocking", "system-proxy"] }
+sha2 = { version = "0.10", optional = true }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 # Marks the AppImage runtime's descriptors close-on-exec (see keep_appimage_fds_to_self in src/main.rs).

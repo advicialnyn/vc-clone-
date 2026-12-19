@@ -423,9 +423,12 @@ fn lid() -> Option<&'static fasttext::FastText> {
     MODEL.get_or_init(|| fasttext::FastText::load_model(lid_path()?).ok()).as_ref()
 }
 
-/// `[python] engine` is `<runtime>/engine/.venv/bin/python`.
+/// `[python] engine` is `<runtime>/engine/.venv/bin/python`, and in the App Store build `[paths] root` is the runtime.
 fn lid_path() -> Option<PathBuf> {
     let toml: toml::Value = super::onboarding::runtime_toml_path().read_to_string().ok()?.parse().ok()?;
+    if let Some(root) = toml.get("paths").and_then(|p| p.get("root")?.as_str()) {
+        return Some(FullPath::full(root).ok()?.join("models/lid/lid.176.ftz").to_path_buf());
+    }
     let engine = FullPath::full(toml.get("python")?.get("engine")?.as_str()?).ok()?;
     let runtime = std::iter::successors(Some(engine), FullPath::parent).nth(4)?;
     Some(runtime.join("models/lid/lid.176.ftz").to_path_buf())

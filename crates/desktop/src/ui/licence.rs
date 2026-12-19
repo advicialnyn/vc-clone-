@@ -1186,12 +1186,13 @@ pub(super) fn demo(s: &mut AppState, active: bool, commercial: bool) {
 }
 
 /// A build that can sell a licence, without one.
+#[cfg(not(feature = "appstore"))]
 pub(super) fn demo_none(s: &mut AppState) {
     demo(s, false, false);
     s.licence.licence = None;
 }
 
-#[cfg(test)]
+#[cfg(all(test, not(feature = "appstore")))]
 pub(super) fn no_key(s: &mut AppState) {
     s.licence.available = false;
 }

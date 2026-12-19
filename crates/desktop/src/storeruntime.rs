@@ -11,72 +11,25 @@ use crate::engine::path::FullPath;
 const APPLIO_WRITES: &[&str] = &["logs", "rvc/models"];
 const APPLIO_DOWNLOADS: &str = "rvc/models";
 
-/// What shows that a component is there, relative to `<data>/runtime`: the files setup checks, its stamps last.
-const STAMPS: &[(&str, &[&str])] = &[
-    ("speech", &["models/whisper/large-v3-turbo.pt", "models/dpdfnet/dpdfnet2_48khz_hr.onnx"]),
-    (
-        "omnivoice",
-        &[
-            "models/omnivoice/config.json",
-            "models/omnivoice/model.safetensors",
-            "models/omnivoice/tokenizer.json",
-            "models/omnivoice/tokenizer_config.json",
-            "models/omnivoice/audio_tokenizer/config.json",
-            "models/omnivoice/audio_tokenizer/model.safetensors",
-            "models/omnivoice/audio_tokenizer/preprocessor_config.json",
-        ],
-    ),
-    (
-        "training",
-        &[
-            "applio/rvc/models/predictors/rmvpe.pt",
-            "applio/rvc/models/embedders/contentvec/pytorch_model.bin",
-            "applio/rvc/models/embedders/contentvec/config.json",
-            "applio/rvc/models/pretraineds/hifi-gan/f0G40k.pth",
-            "applio/rvc/models/pretraineds/hifi-gan/f0D40k.pth",
-        ],
-    ),
-    ("translation", &["models/hy-mt3/Hy-MT3-1.8B-Q4_K_M.gguf"]),
-    ("better_translation", &["models/hy-mt3/Hy-MT3-7B-Q4_K_M.gguf"]),
-    ("native_accent", &["models/chatterbox/s3gen.pt", "models/chatterbox/.mimvox-converter-ok"]),
-    ("music_removal", &["models/mel-band-roformer/MelBandRoformer.ckpt"]),
-    (
-        "omniasr",
-        &[
-            "models/omniasr/config.json",
-            "models/omniasr/generation_config.json",
-            "models/omniasr/processor_config.json",
-            "models/omniasr/tokenizer.json",
-            "models/omniasr/tokenizer_config.json",
-            "models/omniasr/model.safetensors",
-        ],
-    ),
-    ("better_noise_removal", &["models/voice-isolator/denoiser.safetensors"]),
-    ("ukrainian", &["models/holos/.mimvox-setup-ok"]),
-    ("voxcpm", &["models/voxcpm/.mimvox-setup-ok"]),
-    ("chatterbox", &["models/chatterbox/.mimvox-setup-ok"]),
-    ("zonos", &["models/zonos/.mimvox-setup-ok"]),
-    ("dots", &["models/dots/.mimvox-setup-ok"]),
-    ("cast", &["models/llm/gemma-4-12b-it-Q4_K_M.gguf"]),
-];
-
-/// Component ids whose weights are all in `<data>/runtime`.
-pub fn installed(data: &FullPath) -> Vec<String> {
-    let runtime = data.join("runtime");
-    STAMPS
-        .iter()
-        .filter(|(_, files)| files.iter().all(|f| runtime.resolve(f).is_ok_and(|p| p.is_file())))
-        .map(|(id, _)| (*id).to_owned())
-        .collect()
+/// Writes the Applio folder and runtime.toml for this start, the latter only once the speech engine's own models are
+/// there: without it the app shows its first screen. Called before the engine starts, every time.
+pub fn connect(resources: &FullPath, data: &FullPath) -> io::Result<()> {
+    connect_with(resources, data, &crate::weights::MANIFEST.installed(&data.join("runtime")))
 }
 
-/// Writes runtime.toml and the Applio folder for this start. Called before the engine starts, every time.
-pub fn connect(resources: &FullPath, data: &FullPath, installed: &[String]) -> io::Result<()> {
+fn connect_with(resources: &FullPath, data: &FullPath, installed: &[String]) -> io::Result<()> {
     let bundled = resources.join("runtime");
     let own = data.join("runtime");
     own.create_dir_all()?;
     mirror(&bundled.join("applio-src"), &own.join("applio"), "")?;
-    data.join("runtime.toml").write_whole(runtime_toml(resources, &bundled, &own, installed)?)
+    let toml = data.join("runtime.toml");
+    if installed.iter().any(|c| c == "speech") {
+        return toml.write_whole(runtime_toml(resources, &bundled, &own, installed)?);
+    }
+    match toml.remove_file() {
+        Err(e) if e.kind() != io::ErrorKind::NotFound => Err(e),
+        _ => Ok(()),
+    }
 }
 
 fn text(path: &FullPath) -> io::Result<String> {
@@ -219,10 +172,10 @@ mod tests {
         let (_keep, root) = temp("move");
         let data = root.join("data");
         let first = bundle(&root.join("a"));
-        connect(&first, &data, &[]).unwrap();
+        connect_with(&first, &data, &["speech".to_owned()]).unwrap();
         let second = bundle(&root.join("b"));
         root.join("a").remove_dir_all().unwrap();
-        connect(&second, &data, &[]).unwrap();
+        connect_with(&second, &data, &["speech".to_owned()]).unwrap();
 
         let toml = data.join("runtime.toml").read_to_string().unwrap();
         let old = text(&root.join("a")).unwrap();
@@ -241,14 +194,14 @@ mod tests {
         let (_keep, root) = temp("logs");
         let data = root.join("data");
         let res = bundle(&root.join("app"));
-        connect(&res, &data, &[]).unwrap();
+        connect_with(&res, &data, &[]).unwrap();
         let applio = data.join("runtime/applio");
         let log = applio.join("logs/voice_1/G_100.pth");
         log.parent().unwrap().create_dir_all().unwrap();
         log.write("weights").unwrap();
         let pretrained = applio.join("rvc/models/pretraineds/hifi-gan/f0G40k.pth");
         pretrained.write("weights").unwrap();
-        connect(&res, &data, &[]).unwrap();
+        connect_with(&res, &data, &[]).unwrap();
         assert_eq!(log.read_to_string().unwrap(), "weights");
         assert_eq!(pretrained.read_to_string().unwrap(), "weights");
         assert!(applio.join("logs/mute").is_dir());
@@ -256,21 +209,19 @@ mod tests {
     }
 
     #[test]
-    fn only_installed_components_are_named() {
+    fn the_engine_starts_only_once_the_speech_models_are_there() {
         let (_keep, root) = temp("named");
         let data = root.join("data");
         let res = bundle(&root.join("app"));
-        let runtime = data.join("runtime");
-        for file in ["models/holos/.mimvox-setup-ok", "models/whisper/large-v3-turbo.pt"] {
-            let path = runtime.resolve(file).unwrap();
-            path.parent().unwrap().create_dir_all().unwrap();
-            path.write("").unwrap();
-        }
-        assert_eq!(installed(&data), ["ukrainian"]);
-        connect(&res, &data, &installed(&data)).unwrap();
+        let names = |ids: &[&str]| ids.iter().map(|id| (*id).to_owned()).collect::<Vec<_>>();
+        connect_with(&res, &data, &names(&["ukrainian"])).unwrap();
+        assert!(!data.join("runtime.toml").exists());
+        connect_with(&res, &data, &names(&["speech", "ukrainian"])).unwrap();
         let toml: toml::Table = data.join("runtime.toml").read_to_string().unwrap().parse().unwrap();
-        assert_eq!(toml["setup"]["components"].as_array().unwrap(), &[toml::Value::from("ukrainian")]);
+        assert_eq!(toml["setup"]["components"], names(&["speech", "ukrainian"]).into());
         assert_eq!(toml["setup"]["runtime_version"].as_integer(), Some(10));
         assert!(toml["python"].get("rvc").is_some() && toml["python"].get("applio").is_none());
+        connect_with(&res, &data, &[]).unwrap();
+        assert!(!data.join("runtime.toml").exists());
     }
 }

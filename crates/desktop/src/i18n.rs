@@ -172,7 +172,13 @@ impl Texts {
         Texts { lang, own: read(lang), english: read(Lang::En) }
     }
 
+    /// The App Store build only downloads data, so a text may have a `store.` version for it.
     pub fn get(&self, key: &str) -> String {
+        if crate::flavour::APP_STORE
+            && let Some(text) = self.own.get(&format!("store.{key}"))
+        {
+            return text.clone();
+        }
         self.own.get(key).or_else(|| self.english.get(key)).cloned().unwrap_or_else(|| key.to_owned())
     }
 }
@@ -494,6 +500,7 @@ mod tests {
             assert!(found, "{key} is used but has no English text");
         }
         for key in english.keys() {
+            let key = key.strip_prefix("store.").unwrap_or(key);
             let name = base(key).unwrap_or(key);
             assert!(used.iter().any(|(k, _)| k == name), "{key} is never used");
         }

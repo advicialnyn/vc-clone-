@@ -219,6 +219,7 @@ pub fn toggle(
 }
 
 /// Loaded and audible (not paused, not ended).
+#[cfg(not(feature = "appstore"))]
 pub fn sounding(s: &AppState) -> bool {
     s.playbar.now.as_ref().is_some_and(|n| n.status == Status::Playing)
 }

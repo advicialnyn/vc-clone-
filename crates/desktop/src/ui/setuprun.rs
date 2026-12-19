@@ -10,6 +10,7 @@ use rune::{El, col, el, row, text};
 use serde_json::Value;
 use std::collections::{HashMap, VecDeque};
 use std::ffi::OsString;
+#[cfg(not(feature = "appstore"))]
 use std::io::{BufRead, BufReader};
 use std::path::Path;
 use std::process::{Command, Stdio};
@@ -108,7 +109,24 @@ impl Default for SetupRunState {
 }
 
 /// Parts left out of a first setup until the user ticks them.
+#[cfg(not(feature = "appstore"))]
 const ASKED_FOR: [&str; 2] = ["better_noise_removal", "omniasr"];
+/// The App Store build offers about 6 GB first, enough for a voice and its training; everything is over 40 GB.
+#[cfg(feature = "appstore")]
+const ASKED_FOR: [&str; 12] = [
+    "voxcpm",
+    "chatterbox",
+    "zonos",
+    "dots",
+    "translation",
+    "better_translation",
+    "native_accent",
+    "music_removal",
+    "omniasr",
+    "better_noise_removal",
+    "ukrainian",
+    "cast",
+];
 
 /// Must match setup.py's COMPONENTS.
 pub struct Component {
@@ -270,6 +288,10 @@ impl Step {
 }
 
 fn step_name(id: &str) -> Option<String> {
+    #[cfg(feature = "appstore")]
+    if let Some(c) = id.strip_prefix(crate::weights::STEP).and_then(component) {
+        return Some(c.label());
+    }
     let model = |suffix: &str| {
         id.strip_suffix(suffix).and_then(|m| match m {
             "voxcpm" => Some("VoxCPM2"),
@@ -389,6 +411,7 @@ fn handed_dir(data_dir: &Path) -> Result<Option<FullPath>, Refused> {
     Ok(Some(dir))
 }
 
+#[cfg(not(feature = "appstore"))]
 fn keep_in(c: &mut Command, data_dir: &FullPath) {
     if std::env::var_os("UV_CACHE_DIR").is_none() {
         c.env("UV_CACHE_DIR", data_dir.join("cache/uv"));
@@ -428,6 +451,17 @@ pub fn settle(s: &mut AppState) -> bool {
         return false;
     }
     s.setup.sizes_asked = true;
+    #[cfg(feature = "appstore")]
+    {
+        s.setup.sizes = crate::weights::MANIFEST.sizes();
+        true
+    }
+    #[cfg(not(feature = "appstore"))]
+    measure(s)
+}
+
+#[cfg(not(feature = "appstore"))]
+fn measure(s: &mut AppState) -> bool {
     // Before the first setup nothing goes into the data folder: the user may still choose another one.
     let temporary = !s.onboarding.runtime_present;
     let dir = if temporary {
@@ -513,7 +547,57 @@ fn start_with(s: &mut AppState, more: Vec<OsString>, adding: Option<String>, dat
     let log_dir = data_dir.clone().unwrap_or_else(super::onboarding::data_dir);
     let log = setuplog::SetupLog::begin(Some(&log_dir), &args);
     s.setup.log_file = log.lock().unwrap_or_else(|e| e.into_inner()).path();
-    let spawned = command(&args).and_then(|mut c| {
+    #[cfg(feature = "appstore")]
+    run_weights(&args, log_dir, log);
+    #[cfg(not(feature = "appstore"))]
+    run_program(s, &args, data_dir, log);
+}
+
+/// The App Store build's setup: it runs no program and downloads only model data.
+#[cfg(feature = "appstore")]
+fn run_weights(args: &[OsString], data: FullPath, log: setuplog::Shared) {
+    use crate::weights::{CANCEL, MANIFEST, Run};
+    CANCEL.store(false, std::sync::atomic::Ordering::Relaxed);
+    let value = |flag: &str| {
+        let at = args.iter().position(|a| a == flag)?;
+        args.get(at + 1)?.to_str().map(str::to_owned)
+    };
+    let add = value("--add").or_else(|| value("--components"));
+    let remove = value("--remove");
+    std::thread::spawn(move || {
+        let event = |v: Value| {
+            if v["event"] != "progress" {
+                setuplog::line(&log, &v.to_string());
+            }
+            events::post(move |s| on_event(s, &v));
+        };
+        let say = |line: &str| {
+            setuplog::line(&log, line);
+            let line = line.to_owned();
+            events::post(move |s| on_line(s, line));
+        };
+        let runtime = data.join("runtime");
+        let run = Run::new(&runtime, &event, &say);
+        let ok = match (remove, add) {
+            (Some(id), _) => run.remove(&id),
+            (None, Some(ids)) => run.add(&ids.split(',').map(str::to_owned).collect::<Vec<_>>()),
+            (None, None) => run.add(&MANIFEST.installed(&runtime)),
+        };
+        let connected = crate::engine::find_resources()
+            .ok_or_else(|| std::io::Error::other("the app's resources are missing"))
+            .and_then(|resources| crate::storeruntime::connect(&resources, &data));
+        if let Err(e) = &connected {
+            say(&format!("The models could not be connected: {e}"));
+        }
+        let code = i32::from(!ok || connected.is_err());
+        setuplog::end(&log, Some(code), None);
+        events::post(move |s| on_exit(s, Some(code), None));
+    });
+}
+
+#[cfg(not(feature = "appstore"))]
+fn run_program(s: &mut AppState, args: &[OsString], data_dir: Option<FullPath>, log: setuplog::Shared) {
+    let spawned = command(args).and_then(|mut c| {
         if let Some(data_dir) = &data_dir {
             keep_in(&mut c, data_dir);
         }
@@ -765,6 +849,8 @@ static CANCELLED: Mutex<bool> = Mutex::new(false);
 /// Called on Cancel and by `main` when the app closes.
 pub fn stop_on_exit() {
     *CANCELLED.lock().unwrap_or_else(|e| e.into_inner()) = true;
+    #[cfg(feature = "appstore")]
+    crate::weights::CANCEL.store(true, std::sync::atomic::Ordering::Relaxed);
     stop_measuring();
     let Some(pid) = *RUNNING.lock().unwrap_or_else(|e| e.into_inner()) else { return };
     stop(pid);
@@ -834,7 +920,12 @@ pub fn installing(s: &AppState) -> Option<String> {
     let name = component(s.setup.adding.as_deref()?)?.label();
     let step = current(s).map(Step::name).unwrap_or_else(|| t("setup.starting"));
     let short = step.strip_prefix(&name).map(|rest| rest.trim_start_matches([':', '：', ' ', '\u{a0}']));
-    let step = short.filter(|rest| !rest.is_empty()).unwrap_or(&step);
+    let written = status_line(s);
+    let step = if short == Some("") && !written.is_empty() {
+        &written
+    } else {
+        short.filter(|rest| !rest.is_empty()).unwrap_or(&step)
+    };
     Some(tf("setup.card_installing", &[("name", &name), ("step", &step)]))
 }
 
@@ -1455,6 +1546,7 @@ mod tests {
         assert_eq!(status_line(&s), "Downloaded 412 MB of about 900 MB");
     }
 
+    #[cfg(not(feature = "appstore"))]
     #[test]
     fn a_total_shows_only_once_setup_measured_it() {
         let mut s = AppState::default();
@@ -1578,6 +1670,7 @@ mod tests {
         assert_eq!(s.setup.missing.iter().map(|(id, _)| id.as_str()).collect::<Vec<_>>(), ["ukrainian"]);
     }
 
+    #[cfg(not(feature = "appstore"))]
     #[test]
     fn a_setup_that_stops_early_is_told_in_plain_words_and_the_details_go_to_the_log() {
         let mut s = AppState::default();

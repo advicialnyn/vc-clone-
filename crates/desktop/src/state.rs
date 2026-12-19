@@ -73,6 +73,7 @@ pub struct AppState {
     pub api: crate::ui::api::ApiState,
     pub voiceimport: crate::ui::voiceimport::ImportState,
     pub design: crate::ui::design::DesignState,
+    #[cfg_attr(feature = "appstore", expect(dead_code))]
     pub offer: crate::ui::offer::OfferState,
 }
 
