@@ -7,6 +7,7 @@
 * **Tasarım'daki dil listesi daha çok bilgi veriyor:** her dilin ne kadar net konuşulduğunu ve dots.tts gerekip
   gerekmediğini gösterir. Bunu gerektiren bir dil ya da kurulu olmayan bir model seçerseniz Tasarım onu kurmayı önerir.
 * **dots.tts artık çok daha az sessiz klip üretiyor:** ara sıra cümle yerine birkaç saniyelik sessizlik döndürüyordu.
+* **API uyarısı moda uyuyor:** ticari modda API'yi açarken artık ticari kullanımın yasak olduğu yazmıyor.
 
 ## 0.13.0
 

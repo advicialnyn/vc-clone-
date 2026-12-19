@@ -9,6 +9,8 @@
   perlu dots.tts. Jika Anda memilih bahasa yang memerlukannya atau model yang belum terpasang, Desain menawarkan untuk
   memasangnya.
 * **dots.tts kini jauh lebih jarang membuat klip senyap:** sesekali ia menghasilkan beberapa detik keheningan, bukan kalimat.
+* **Pemberitahuan API sesuai dengan mode:** saat API diaktifkan dalam mode komersial, tidak lagi tertulis bahwa
+  penggunaan komersial tidak diizinkan.
 
 ## 0.13.0
 

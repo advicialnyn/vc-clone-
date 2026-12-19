@@ -7,6 +7,8 @@
 * **L'elenco delle lingue in Design dice di più:** mostra quanto è chiara ogni lingua e se richiede dots.tts. Se scegli
   una lingua che lo richiede o un modello non installato, l'app propone di installarlo.
 * **dots.tts crea molte meno clip mute:** ogni tanto restituiva qualche secondo di silenzio al posto di una frase.
+* **L'avviso dell'API corrisponde alla modalità:** quando attivi l'API in modalità commerciale, non dice più che l'uso
+  commerciale non è consentito.
 
 ## 0.13.0
 

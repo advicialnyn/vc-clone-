@@ -8,6 +8,8 @@
 * **La lista de idiomas de Diseñar dice más:** muestra con qué claridad se habla cada idioma y si necesita dots.tts. Al
   elegir un idioma que lo necesita o un modelo que no está instalado, Diseñar ofrece instalarlo.
 * **dots.tts crea muchos menos audios en silencio:** de vez en cuando devolvía unos segundos de silencio en lugar de una frase.
+* **El aviso de la API se ajusta al modo:** al activar la API en el modo comercial, ya no dice que el uso comercial no
+  está permitido.
 
 ## 0.13.0
 

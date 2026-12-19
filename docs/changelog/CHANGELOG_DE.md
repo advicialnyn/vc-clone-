@@ -9,6 +9,8 @@
   dots.tts benötigt. Wählst du eine solche Sprache oder ein nicht installiertes Modell, bietet „Gestaltung“ die
   Installation an.
 * **Viel weniger stumme Aufnahmen von dots.tts:** Ab und zu lieferte es statt eines Satzes ein paar Sekunden Stille.
+* **Der API-Hinweis passt zum Modus:** Wer die API im kommerziellen Modus einschaltet, liest nicht mehr, dass
+  kommerzielle Nutzung verboten ist.
 
 ## 0.13.0
 

@@ -9,6 +9,8 @@
   Si vous choisissez une telle langue ou un modèle qui n'est pas installé, l'application propose de l'installer.
 * **dots.tts produit beaucoup moins d'extraits muets :** il renvoyait parfois quelques secondes de silence au lieu d'une
   phrase.
+* **L'avertissement de l'API correspond au mode :** quand vous activez l'API en mode commercial, il ne dit plus que
+  l'usage commercial est interdit.
 
 ## 0.13.0
 

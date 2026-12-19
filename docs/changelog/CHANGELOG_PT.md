@@ -9,6 +9,8 @@
   escolher um idioma que precisa dele ou um modelo que não está instalado, o app oferece a instalação.
 * **O dots.tts cria bem menos áudios mudos:** de vez em quando ele devolvia alguns segundos de silêncio em vez de uma
   frase.
+* **O aviso da API corresponde ao modo:** ao ativar a API no modo comercial, ele não diz mais que o uso comercial não é
+  permitido.
 
 ## 0.13.0
 

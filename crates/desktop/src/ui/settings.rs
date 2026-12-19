@@ -228,7 +228,7 @@ pub fn overlay(s: &AppState, p: &Palette) -> Option<El> {
         .child(scrim)
         .child(card);
     if s.api.notice_open {
-        layer = layer.child(notice(p));
+        layer = layer.child(notice(p, s));
     }
     Some(layer)
 }
@@ -561,7 +561,7 @@ pub(super) fn point(p: Palette, said: &str) -> El {
         .child(text(said.to_owned()).font(ty::BODY).color(p.text).wrap().grow(1.0).min_w(0.0))
 }
 
-fn notice(p: Palette) -> El {
+fn notice(p: Palette, s: &AppState) -> El {
     let card = col()
         .key("api-notice")
         .role("dialog")
@@ -576,7 +576,7 @@ fn notice(p: Palette) -> El {
         .on_press(|_: &mut AppState| {})
         .child(text(t("api.notice_title")).font(ty::TITLE).color(p.text))
         .child(point(p, &t("api.notice_own")))
-        .child(point(p, &t("api.notice_license")))
+        .children(super::licence::makes_personal(s).then(|| point(p, &t("api.notice_license"))))
         .child(point(p, &t("api.notice_reach")))
         .child(
             row()
@@ -681,6 +681,11 @@ fn scene_notice(s: &mut AppState) {
     s.api.notice_open = true;
 }
 
+fn scene_notice_commercial(s: &mut AppState) {
+    scene_notice(s);
+    super::licence::demo(s, true, true);
+}
+
 fn scene_new_token(s: &mut AppState) {
     listening(s, false);
     s.api.prefs.require_token = true;
@@ -743,6 +748,7 @@ pub fn scenes() -> &'static [super::Scene] {
         ("settings_api_lan", scene_lan),
         ("settings_api_port_error", scene_port_error),
         ("settings_api_notice", scene_notice),
+        ("settings_api_notice_commercial", scene_notice_commercial),
         ("settings_api_new_token", scene_new_token),
         ("settings_api_other_engine", scene_other_engine),
         ("settings_folded", scene_folded),
@@ -793,6 +799,21 @@ mod tests {
         s.screen = Screen::Speak;
         open(&mut s);
         assert_eq!(s.settings.fold, Some(Section::Data));
+    }
+
+    #[test]
+    fn the_api_notice_forbids_commercial_use_in_personal_mode_only() {
+        let said = |scene: fn(&mut AppState)| {
+            let mut s = AppState::default();
+            scene(&mut s);
+            super::super::language_tests::texts(s)
+        };
+        let (personal, commercial) = (said(scene_notice), said(scene_notice_commercial));
+        assert!(personal.contains(&t("api.notice_license")));
+        assert!(!commercial.contains(&t("api.notice_license")));
+        for key in ["api.notice_own", "api.notice_reach"] {
+            assert!(personal.contains(&t(key)) && commercial.contains(&t(key)), "{key}");
+        }
     }
 
     #[test]

@@ -8,6 +8,8 @@
 * **Lista języków na karcie Tworzenie mówi więcej:** pokazuje, jak wyraźnie brzmi każdy język i czy wymaga dots.tts. Gdy
   wybierzesz taki język albo model, który nie jest zainstalowany, karta zaproponuje instalację.
 * **dots.tts tworzy znacznie mniej niemych nagrań:** co jakiś czas zamiast zdania zwracał kilka sekund ciszy.
+* **Komunikat o API pasuje do trybu:** gdy włączasz API w trybie komercyjnym, nie ma już w nim informacji, że użytek
+  komercyjny jest zabroniony.
 
 ## 0.13.0
 

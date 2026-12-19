@@ -7,6 +7,8 @@
 * **Seznam jazyků v Návrhu říká víc:** ukazuje, jak srozumitelně každý jazyk zní a zda vyžaduje dots.tts. Když vyberete
   jazyk, který ho vyžaduje, nebo model, který není nainstalovaný, Návrh nabídne instalaci.
 * **dots.tts vytváří mnohem méně tichých nahrávek:** občas vrátil místo věty několik sekund ticha.
+* **Upozornění k API odpovídá režimu:** když zapnete API v komerčním režimu, Mimvox už netvrdí, že komerční použití není
+  dovoleno.
 
 ## 0.13.0
 

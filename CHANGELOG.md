@@ -8,6 +8,8 @@
 * **The language list in Design says more:** it shows how clearly each language is spoken and whether it needs dots.tts.
   Pick a language that needs it, or a model that is not installed, and Design offers to install it.
 * **Far fewer silent clips from dots.tts:** now and then it returned a few seconds of silence instead of a sentence.
+* **The API notice fits the mode:** in Commercial mode, turning on the API no longer says that commercial use is not
+  allowed.
 
 ## 0.13.0
 
