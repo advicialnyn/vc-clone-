@@ -2038,6 +2038,7 @@
   "store.setup.install_size": "İndir · {size} GB",
   "store.modules.install": "İndir",
   "store.setup.install": "İndir",
+  "store.licence.mark_benefit": "Her kayıtta bir işaret: Ticari modda üretilen konuşma, sesin kendisinde bir lisans numarası taşır ve numara MP3'e dönüştürüldükten ve YouTube'a yüklendikten sonra da okunabilir. Kendi numaranızı aldıktan sonra bu, bir kaydın sizin lisansınızla yapıldığının kanıtıdır.",
   "store.licence.remove_ask": "Oturum kapatılsın mı? E-posta adresinizle yeniden oturum açabilirsiniz.",
   "store.licence.remove": "Oturumu kapat",
   "store.licence.file_lost": "Mimvox bu Mac'te lisans bulamadığı için Ticari mod kapalı.",

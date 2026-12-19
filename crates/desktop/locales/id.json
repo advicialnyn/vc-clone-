@@ -1974,6 +1974,7 @@
   "store.setup.install_size": "Unduh · {size} GB",
   "store.modules.install": "Unduh",
   "store.setup.install": "Unduh",
+  "store.licence.mark_benefit": "Tanda di setiap rekaman: ucapan yang dibuat dalam mode Komersial membawa nomor lisensi di dalam suaranya, dan tetap terbaca setelah diubah ke MP3 dan diunggah ke YouTube. Setelah Anda punya nomor sendiri, itu menjadi bukti Anda bahwa rekaman dibuat dengan lisensi Anda.",
   "store.licence.remove_ask": "Keluar? Anda dapat masuk lagi dengan alamat email Anda.",
   "store.licence.remove": "Keluar",
   "store.licence.file_lost": "Mode Komersial nonaktif karena Mimvox tidak menemukan lisensi di Mac ini.",

@@ -1974,6 +1974,7 @@
   "store.setup.install_size": "下载 · {size} GB",
   "store.modules.install": "下载",
   "store.setup.install": "下载",
+  "store.licence.mark_benefit": "每段录音都带有标记：在商用模式下生成的语音，声音本身就带有许可证编号，转成 MP3 或上传到 YouTube 之后仍可读取。拿到您自己的编号之后，它就是录音在您的许可证下制作的证据。",
   "store.licence.remove_ask": "要退出登录吗？您可以用电子邮件地址重新登录。",
   "store.licence.remove": "退出登录",
   "store.licence.file_lost": "Mimvox 在这台 Mac 上没有找到许可证，因此商用模式已关闭。",

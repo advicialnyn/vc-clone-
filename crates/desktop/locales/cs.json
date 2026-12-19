@@ -2102,6 +2102,7 @@
   "store.setup.install_size": "Stáhnout · {size} GB",
   "store.modules.install": "Stáhnout",
   "store.setup.install": "Stáhnout",
+  "store.licence.mark_benefit": "Značka v každé nahrávce: řeč vytvořená v komerčním režimu nese číslo licence přímo ve zvuku a to zůstává čitelné i po převodu do MP3 a nahrání na YouTube. Jakmile máte vlastní číslo, je to váš doklad, že nahrávka vznikla pod vaší licencí.",
   "store.licence.remove_ask": "Odhlásit se? Znovu se můžete přihlásit svou e-mailovou adresou.",
   "store.licence.remove": "Odhlásit se",
   "store.licence.file_lost": "Komerční režim je vypnutý, protože Mimvox na tomto Macu nenašel žádnou licenci.",

@@ -2038,6 +2038,7 @@
   "store.setup.install_size": "Download · {size} GB",
   "store.modules.install": "Download",
   "store.setup.install": "Download",
+  "store.licence.mark_benefit": "A mark in every recording: speech made in Commercial mode carries a licence number in the sound itself, and it stays readable after MP3 and a YouTube upload. Once you have your own number, it is your evidence that a recording was made under your licence.",
   "store.licence.remove_ask": "Sign out? You can sign in again with your e-mail address.",
   "store.licence.remove": "Sign out",
   "store.licence.file_lost": "Commercial mode is off because Mimvox found no licence on this Mac.",

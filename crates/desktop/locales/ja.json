@@ -1974,6 +1974,7 @@
   "store.setup.install_size": "ダウンロード · {size} GB",
   "store.modules.install": "ダウンロード",
   "store.setup.install": "ダウンロード",
+  "store.licence.mark_benefit": "すべての録音にマーク：商用モードで作った音声には、音そのものにライセンス番号が入り、MP3への変換やYouTubeへのアップロードの後も読み取れます。あなた専用の番号が届いた後は、その録音があなたのライセンスで作られたことを示す証拠になります。",
   "store.licence.remove_ask": "サインアウトしますか？メールアドレスでもう一度サインインできます。",
   "store.licence.remove": "サインアウト",
   "store.licence.file_lost": "このMacにライセンスが見つからないため、商用モードはオフです。",

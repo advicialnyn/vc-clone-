@@ -2038,6 +2038,7 @@
   "store.setup.install_size": "Baixar · {size} GB",
   "store.modules.install": "Baixar",
   "store.setup.install": "Baixar",
+  "store.licence.mark_benefit": "Uma marca em cada gravação: a fala criada no modo comercial leva um número de licença no próprio som, e ele continua legível depois da conversão para MP3 e do envio ao YouTube. Quando você tiver o seu próprio número, ele será a sua evidência de que uma gravação foi feita com a sua licença.",
   "store.licence.remove_ask": "Sair? Você pode entrar de novo com seu endereço de e-mail.",
   "store.licence.remove": "Sair",
   "store.licence.file_lost": "O modo comercial está desativado porque o Mimvox não encontrou nenhuma licença neste Mac.",

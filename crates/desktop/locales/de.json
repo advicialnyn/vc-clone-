@@ -2038,6 +2038,7 @@
   "store.setup.install_size": "Herunterladen · {size} GB",
   "store.modules.install": "Herunterladen",
   "store.setup.install": "Herunterladen",
+  "store.licence.mark_benefit": "Eine Markierung in jeder Aufnahme: Sprache aus dem kommerziellen Modus trägt eine Lizenznummer im Klang selbst, und sie bleibt nach MP3 und einem YouTube-Upload lesbar. Sobald Sie Ihre eigene Nummer haben, ist sie Ihr Beleg, dass eine Aufnahme unter Ihrer Lizenz entstanden ist.",
   "store.licence.remove_ask": "Abmelden? Mit Ihrer E-Mail-Adresse können Sie sich wieder anmelden.",
   "store.licence.remove": "Abmelden",
   "store.licence.file_lost": "Der kommerzielle Modus ist aus, weil Mimvox auf diesem Mac keine Lizenz gefunden hat.",

@@ -2102,6 +2102,7 @@
   "store.setup.install_size": "Pobierz · {size} GB",
   "store.modules.install": "Pobierz",
   "store.setup.install": "Pobierz",
+  "store.licence.mark_benefit": "Znak w każdym nagraniu: mowa utworzona w trybie komercyjnym niesie numer licencji w samym dźwięku i pozostaje on czytelny po konwersji do MP3 i przesłaniu na YouTube. Gdy masz już własny numer, jest to twój dowód, że nagranie powstało na twojej licencji.",
   "store.licence.remove_ask": "Wylogować się? Możesz zalogować się ponownie swoim adresem e-mail.",
   "store.licence.remove": "Wyloguj się",
   "store.licence.file_lost": "Tryb komercyjny jest wyłączony, bo Mimvox nie znalazł licencji na tym Macu.",

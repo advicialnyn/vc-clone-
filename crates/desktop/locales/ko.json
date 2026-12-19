@@ -1974,6 +1974,7 @@
   "store.setup.install_size": "다운로드 · {size} GB",
   "store.modules.install": "다운로드",
   "store.setup.install": "다운로드",
+  "store.licence.mark_benefit": "모든 녹음에 들어가는 표식: 상업용 모드에서 만든 음성에는 소리 자체에 라이선스 번호가 들어가며, MP3로 변환하거나 YouTube에 업로드한 뒤에도 읽을 수 있습니다. 나만의 번호를 받은 뒤에는 녹음이 내 라이선스로 만들어졌다는 증거가 됩니다.",
   "store.licence.remove_ask": "로그아웃하시겠습니까? 이메일 주소로 다시 로그인할 수 있습니다.",
   "store.licence.remove": "로그아웃",
   "store.licence.file_lost": "이 Mac에서 라이선스를 찾지 못해 상업용 모드가 꺼져 있습니다.",

@@ -2038,6 +2038,7 @@
   "store.setup.install_size": "Scarica · {size} GB",
   "store.modules.install": "Scarica",
   "store.setup.install": "Scarica",
+  "store.licence.mark_benefit": "Un marchio in ogni registrazione: il parlato creato in modalità commerciale porta un numero di licenza nel suono stesso, e resta leggibile dopo la conversione in MP3 e il caricamento su YouTube. Quando hai il tuo numero, è la tua prova che una registrazione è stata fatta con la tua licenza.",
   "store.licence.remove_ask": "Uscire? Puoi accedere di nuovo con il tuo indirizzo email.",
   "store.licence.remove": "Esci",
   "store.licence.file_lost": "La modalità commerciale è disattivata perché Mimvox non ha trovato alcuna licenza su questo Mac.",
