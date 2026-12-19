@@ -563,7 +563,7 @@ pub(super) fn section(s: &AppState, p: Palette) -> Option<El> {
             .gap(12.0)
             .child(text(t("licence.app_store")).font(ty::LABEL).color(p.text))
             .child(text(number).key("licence-own-number").font(ty::LABEL).color(p.text).wrap())
-            .child(caption(t("licence.mark_note")))
+            .children(own.is_some().then(|| caption(t("licence.mark_note"))))
             .child(row().gap(8.0).child(save).children(sign_out))
             .child(caption(t("licence.save_file_text")))
             .children(own.is_none().then(|| caption(t("licence.save_file_wait"))))

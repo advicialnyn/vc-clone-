@@ -65,6 +65,19 @@ fn the_store_build_never_updates_itself() {
 }
 
 #[test]
+fn only_a_buyer_with_a_number_reads_that_speech_carries_it() {
+    i18n::set_for_thread(Lang::En);
+    let said = |name: &str| {
+        let (_, scene) = super::all_scenes().iter().find(|(n, _)| *n == name).expect("the scene");
+        let mut s = AppState::default();
+        scene(&mut s);
+        super::language_tests::texts(s).iter().any(|t| t.contains("carries your licence number"))
+    };
+    assert!(said("store-licence-bought-number"));
+    assert!(!said("store-licence-bought"));
+}
+
+#[test]
 fn there_is_no_choice_of_a_folder() {
     let mut found = Vec::new();
     for &(scene, apply) in super::all_scenes() {

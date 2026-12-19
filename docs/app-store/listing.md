@@ -34,7 +34,7 @@ shop in any of them.
 | Reference name | Commercial licence |
 | Product id | `com.hevlich.mimvox.commercial` |
 | Type | Non-consumable, Family Sharing off |
-| Price | About $29 |
+| Price | $29.99 (Apple's price tier; other countries get Apple's equivalent) |
 | Display name (35) | Commercial licence |
 | Description (55) | Use Mimvox for paid work. One payment, no end date. |
 | Display name, Ukrainian | Комерційна ліцензія |
