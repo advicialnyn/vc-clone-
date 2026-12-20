@@ -5,15 +5,19 @@
 * **Chega de falso “não há RAM livre suficiente” no Linux:** um modelo era parado ao carregar quando outro programa
   esperava por memória, mesmo com bastante memória livre. Agora o Mimvox para um modelo só quando o próprio Mimvox
   espera por memória.
-
-## 0.13.3
-
 * **Qwen3-TTS, mais um modelo de voz:** ele clona sua voz em dez idiomas (alemão, inglês, espanhol, francês, italiano,
   japonês, coreano, português, russo e chinês) e, em Design, cria novas vozes com suas próprias palavras. Com o
   dots.tts também instalado, essas vozes falam todos os 70 idiomas. Funciona no modo comercial. Instale em
   **Configurações** > **Módulos**.
 * **Estilo mostra só o que funciona:** Expressividade e Qualidade não aparecem mais para um modelo de voz que não os
   usa.
+* **Design lê até 30 segundos:** em um texto mais longo a voz mudava e os modelos acrescentavam sons próprios. Agora o
+  Design pede um texto mais curto; Falar lê textos longos com a voz que você guardar.
+* **Design com dots.tts lê até 12 segundos:** em um texto mais longo o dots.tts muitas vezes parava antes do fim. Onde o
+  dots.tts lê o idioma, o Design agora pede um texto de até 12 segundos de fala.
+
+## 0.13.3
+
 * **As marcas de acento tônico em russo chegam ao Chatterbox:** o Chatterbox lê todas as letras em minúscula, e uma
   marca de acento (um + antes da vogal tônica ou um acento agudo) chegava a ele como maiúscula, por isso se perdia.
   Agora ela chega ao Chatterbox como acento agudo depois da vogal.
@@ -34,11 +38,6 @@
   instalá-lo de novo.
 * **Progresso do download correto:** o download de um modelo conta só os próprios arquivos, então o que outros programas
   gravam no disco não o infla mais, e a barra não para mais em 97%.
-* **Chega de falso “não há RAM livre suficiente” no Linux:** um modelo era parado ao carregar quando outro programa
-  esperava por memória, mesmo com bastante memória livre. Agora o Mimvox para um modelo só quando o próprio Mimvox
-  espera por memória.
-* **Design lê até 30 segundos:** em um texto mais longo a voz mudava e os modelos acrescentavam sons próprios. Agora o
-  Design pede um texto mais curto; Falar lê textos longos com a voz que você guardar.
 
 ## 0.13.2
 

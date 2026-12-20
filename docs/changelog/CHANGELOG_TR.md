@@ -4,14 +4,18 @@
 
 * **Linux'ta artık yanlış "yeterli boş RAM yok" yok:** başka bir program bellek beklediğinde, bol boş bellek olsa bile
   bir model yüklenirken durduruluyordu. Mimvox artık bir modeli yalnızca Mimvox'un kendisi bellek beklediğinde durdurur.
-
-## 0.13.3
-
 * **Qwen3-TTS, bir ses modeli daha:** sesinizi on dilde (Almanca, İngilizce, İspanyolca, Fransızca, İtalyanca, Japonca,
   Korece, Portekizce, Rusça ve Çince) klonlar, Tasarım'da da kendi sözcüklerinizle anlattığınız yeni sesler oluşturur.
   dots.tts de kuruluysa bu sesler 70 dilin tamamını konuşur. Ticari modda çalışır. **Ayarlar** > **Modüller**
   bölümünden kurabilirsiniz.
 * **Stil yalnızca işe yarayanları gösterir:** İfade gücü ve Kalite, onları kullanmayan bir ses modelinde artık görünmez.
+* **Tasarım en fazla 30 saniye okur:** daha uzun bir metinde ses değişiyor ve modeller kendi seslerini ekliyordu.
+  Tasarım artık daha kısa bir metin istiyor; uzun metinleri sakladığınız sesle Konuşma okur.
+* **dots.tts ile Tasarım en fazla 12 saniye okur:** daha uzun bir metinde dots.tts sık sık sona varmadan duruyordu. Dili
+  dots.tts okuduğunda Tasarım artık en fazla 12 saniyelik konuşma metni istiyor.
+
+## 0.13.3
+
 * **Rusça metinde vurgu işaretleri Chatterbox'a ulaşıyor:** Chatterbox tüm harfleri küçük harf olarak okur; bir vurgu
   işareti (vurgulu ünlüden önce + ya da akut) ona büyük harf olarak ulaşıyor ve bu yüzden kayboluyordu. Artık
   Chatterbox'a ünlüden sonra bir akut olarak ulaşıyor.
@@ -32,10 +36,6 @@
   önermiyor.
 * **Doğru indirme ilerlemesi:** bir model indirmesi yalnızca kendi dosyalarını sayıyor; diğer programların diske
   yazdıkları onu artık şişirmiyor ve çubuk artık %97'de durmuyor.
-* **Linux'ta artık yanlış "yeterli boş RAM yok" yok:** başka bir program bellek beklediğinde, bol boş bellek olsa bile
-  bir model yüklenirken durduruluyordu. Mimvox artık bir modeli yalnızca Mimvox'un kendisi bellek beklediğinde durdurur.
-* **Tasarım en fazla 30 saniye okur:** daha uzun bir metinde ses değişiyor ve modeller kendi seslerini ekliyordu.
-  Tasarım artık daha kısa bir metin istiyor; uzun metinleri sakladığınız sesle Konuşma okur.
 
 ## 0.13.2
 

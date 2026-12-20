@@ -1153,7 +1153,7 @@
   "design.text": "Testo",
   "design.text_placeholder": "Scrivi una o due frasi in {lang} da far dire alla nuova voce.",
   "design.text_help": "La nuova voce dice questo. Una o due frasi mostrano bene la voce e danno una buona voce da tenere.",
-  "design.too_long": "Design legge fino a 30 secondi di parlato. Accorcia il testo; Parla legge i testi lunghi con la voce che tieni.",
+  "design.too_long": "Design legge fino a {seconds} secondi di parlato. Accorcia il testo; Parla legge i testi lunghi con la voce che tieni.",
   "design.text_language_warning": "Il testo sembra in {seen}, ma la lingua è {lang}: la voce potrebbe leggerlo male. In tal caso, cambia la lingua o il testo.",
   "design.generate": "Genera",
   "design.generating": "Generazione…",

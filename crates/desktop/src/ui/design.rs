@@ -513,14 +513,20 @@ fn can_generate(s: &AppState) -> bool {
         && !busy(s)
         && other_job(s).is_none()
         && !s.design.text.text.trim().is_empty()
-        && !too_long(&s.design.text.text)
+        && !too_long(s)
 }
 
 /// Over a longer run the voice made from a description drifts and the models add sounds of their own.
 const MAX_SPEECH_S: f32 = 30.0;
+/// dots.tts stopped before the end in 3 of 8 Ukrainian takes of 15 s and in none of 8 takes of 11 s.
+const DOTS_MAX_SPEECH_S: f32 = 12.0;
 
-fn too_long(text: &str) -> bool {
-    speech_seconds(text) > MAX_SPEECH_S
+fn max_speech_s(s: &AppState) -> f32 {
+    if chosen_reader(s, &language(s)) == Some("dots") { DOTS_MAX_SPEECH_S } else { MAX_SPEECH_S }
+}
+
+fn too_long(s: &AppState) -> bool {
+    speech_seconds(&s.design.text.text) > max_speech_s(s)
 }
 
 /// Words at Speak's pace; Chinese and Japanese, written without spaces, at five characters a second.
@@ -1007,8 +1013,10 @@ fn form(s: &AppState, p: &Palette) -> El {
     if let Some(w) = text_warning(&s.design.text.text, &code) {
         text_block = text_block.child(kit::notice(p, Tone::Warning, &w).key("design-text-warning"));
     }
-    if too_long(&s.design.text.text) {
-        text_block = text_block.child(kit::notice(p, Tone::Warning, &t("design.too_long")).key("design-too-long"));
+    if too_long(s) {
+        let seconds = format!("{}", max_speech_s(s));
+        let note = tf("design.too_long", &[("seconds", &seconds)]);
+        text_block = text_block.child(kit::notice(p, Tone::Warning, &note).key("design-too-long"));
     }
     let estimate = super::speak::speech_estimate(&s.design.text.text).unwrap_or_default();
     sections.push((
@@ -1523,11 +1531,12 @@ mod tests {
     #[test]
     fn a_text_over_thirty_seconds_of_speech_is_not_read() {
         let words = |n: usize| vec!["word"; n].join(" ");
-        assert!(!too_long(&words(77)));
-        assert!(too_long(&words(79)));
-        assert!(!too_long(&"声".repeat(150)));
-        assert!(too_long(&"声".repeat(151)));
-        assert!(too_long(&format!("{} {}", "声".repeat(100), words(30))), "Japanese with Latin words");
+        let over = |text: &str| speech_seconds(text) > MAX_SPEECH_S;
+        assert!(!over(&words(77)));
+        assert!(over(&words(79)));
+        assert!(!over(&"声".repeat(150)));
+        assert!(over(&"声".repeat(151)));
+        assert!(over(&format!("{} {}", "声".repeat(100), words(30))), "Japanese with Latin words");
     }
 
     fn state(ids: &[&str]) -> AppState {
@@ -1559,6 +1568,19 @@ mod tests {
         pick_model(&mut s, "omnivoice");
         assert_eq!(language(&s), "en");
         assert_eq!(s.design.text.text, default_text("en"));
+    }
+
+    #[test]
+    fn dots_tts_reads_a_shorter_text_than_the_designers() {
+        let mut s = state(&["voxcpm", "dots"]);
+        without(&mut s, &[]);
+        s.design.text = TextEdit::new(vec!["word"; 40].join(" "));
+        set_language(&mut s, "de");
+        assert!(can_generate(&s), "VoxCPM2 reads German itself");
+        set_language(&mut s, "cy");
+        assert!(too_long(&s) && !can_generate(&s), "dots.tts reads Welsh");
+        s.design.text = TextEdit::new(vec!["word"; 30].join(" "));
+        assert!(can_generate(&s));
     }
 
     #[test]

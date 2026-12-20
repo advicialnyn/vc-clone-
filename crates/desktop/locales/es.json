@@ -1153,7 +1153,7 @@
   "design.text": "Texto",
   "design.text_placeholder": "Escribe una o dos frases en {lang} para que las diga la voz nueva.",
   "design.text_help": "La voz nueva dice esto. Una o dos frases muestran bien la voz y dan una buena voz para conservar.",
-  "design.too_long": "Diseñar lee hasta 30 segundos de voz. Acorta el texto; Hablar lee los textos largos con la voz que guardes.",
+  "design.too_long": "Diseñar lee hasta {seconds} segundos de voz. Acorta el texto; Hablar lee los textos largos con la voz que guardes.",
   "design.text_language_warning": "El texto parece estar en {seen}, pero el idioma es {lang}: puede que la voz lo lea mal. Si es así, cambia el idioma o el texto.",
   "design.generate": "Generar",
   "design.generating": "Generando…",

@@ -4,15 +4,19 @@
 
 * **Tidak ada lagi "RAM kosong tidak cukup" palsu di Linux:** model dihentikan saat dimuat ketika program lain menunggu
   memori, meski memori kosong masih banyak. Kini Mimvox menghentikan model hanya ketika Mimvox sendiri menunggu memori.
-
-## 0.13.3
-
 * **Qwen3-TTS, satu model suara lagi:** model ini mengkloning suara Anda dalam sepuluh bahasa (Jerman, Inggris, Spanyol,
   Prancis, Italia, Jepang, Korea, Portugis, Rusia, dan Mandarin), dan di Desain membuat suara baru dari kata-kata Anda
   sendiri. Jika dots.tts juga terpasang, suara-suara itu berbicara dalam semua 70 bahasa. Model ini berfungsi dalam
   mode komersial. Pasang di **Pengaturan** > **Modul**.
 * **Gaya hanya menampilkan yang berfungsi:** Ekspresi dan Kualitas tidak lagi muncul untuk model suara yang tidak
   memakainya.
+* **Desain membaca hingga 30 detik:** pada teks yang lebih panjang suaranya berubah dan model menambahkan bunyi sendiri.
+  Kini Desain meminta teks yang lebih pendek; Bicara membaca teks panjang dengan suara yang Anda simpan.
+* **Desain dengan dots.tts membaca hingga 12 detik:** pada teks yang lebih panjang dots.tts sering berhenti sebelum
+  akhir. Jika bahasanya dibaca dots.tts, Desain kini meminta teks hingga 12 detik ucapan.
+
+## 0.13.3
+
 * **Tanda tekanan dalam teks Rusia sampai ke Chatterbox:** Chatterbox membaca semua huruf sebagai huruf kecil, dan tanda
   tekanan (+ sebelum vokal yang ditekan atau tanda akut) sampai kepadanya sebagai huruf kapital, sehingga hilang. Kini
   tanda itu sampai ke Chatterbox sebagai tanda akut setelah vokal.
@@ -34,10 +38,6 @@
   memasangnya lagi.
 * **Kemajuan unduhan yang benar:** unduhan model hanya menghitung berkasnya sendiri, jadi tulisan program lain ke drive
   tidak lagi menggelembungkannya, dan bilah tidak lagi berhenti di 97%.
-* **Tidak ada lagi "RAM kosong tidak cukup" palsu di Linux:** model dihentikan saat dimuat ketika program lain menunggu
-  memori, meski memori kosong masih banyak. Kini Mimvox menghentikan model hanya ketika Mimvox sendiri menunggu memori.
-* **Desain membaca hingga 30 detik:** pada teks yang lebih panjang suaranya berubah dan model menambahkan bunyi sendiri.
-  Kini Desain meminta teks yang lebih pendek; Bicara membaca teks panjang dengan suara yang Anda simpan.
 
 ## 0.13.2
 

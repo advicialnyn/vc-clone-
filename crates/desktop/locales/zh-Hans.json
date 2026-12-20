@@ -1116,7 +1116,7 @@
   "design.text": "文本",
   "design.text_placeholder": "输入一两句{lang}，让新声音来说。",
   "design.text_help": "新声音会说这段话。一两句话最能展现声音，也适合保留为声音。",
-  "design.too_long": "设计最多朗读 30 秒的语音。请缩短文本；长文本可用保存的声音在“朗读”中读出。",
+  "design.too_long": "设计最多朗读 {seconds} 秒的语音。请缩短文本；长文本可用保存的声音在“朗读”中读出。",
   "design.text_language_warning": "文本看起来是{seen}，但所选语言是{lang}：声音可能读不好。如果读不好，请更改语言或文本。",
   "design.generate": "生成",
   "design.generating": "正在生成…",

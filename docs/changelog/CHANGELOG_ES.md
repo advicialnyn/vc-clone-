@@ -5,14 +5,18 @@
 * **Se acabó el falso «no hay suficiente RAM libre» en Linux:** un modelo se detenía al cargarse cuando otro programa
   esperaba memoria, aunque hubiera mucha libre. Ahora Mimvox detiene un modelo solo cuando el propio Mimvox espera
   memoria.
-
-## 0.13.3
-
 * **Qwen3-TTS, un modelo de voz más:** clona tu voz en diez idiomas (alemán, inglés, español, francés, italiano,
   japonés, coreano, portugués, ruso y chino) y en Diseñar crea voces nuevas a partir de tus propias palabras. Si
   también está instalado dots.tts, esas voces hablan los 70 idiomas. Funciona en el modo comercial. Se instala en
   **Ajustes** > **Módulos**.
 * **Estilo muestra solo lo que funciona:** Expresividad y Calidad ya no aparecen con un modelo de voz que no los usa.
+* **Diseñar lee hasta 30 segundos:** en un texto más largo la voz cambiaba y los modelos añadían sonidos propios.
+  Diseñar ahora pide un texto más corto; Hablar lee los textos largos con la voz que guardes.
+* **Diseñar con dots.tts lee hasta 12 segundos:** en un texto más largo dots.tts solía detenerse antes del final. Donde
+  dots.tts lee el idioma, Diseñar ahora pide un texto de hasta 12 segundos de voz.
+
+## 0.13.3
+
 * **Las marcas de acento en texto ruso llegan a Chatterbox:** Chatterbox lee todas las letras en minúscula, y una marca
   de acento (un + antes de la vocal tónica o una tilde) le llegaba como mayúscula, así que se perdía. Ahora le llega
   como tilde después de la vocal.
@@ -33,11 +37,6 @@
   instalarlo otra vez.
 * **Progreso de descarga correcto:** la descarga de un modelo cuenta solo sus propios archivos, así que lo que otros
   programas escriben en el disco ya no la infla, y la barra ya no se queda en el 97 %.
-* **Se acabó el falso «no hay suficiente RAM libre» en Linux:** un modelo se detenía al cargarse cuando otro programa
-  esperaba memoria, aunque hubiera mucha libre. Ahora Mimvox detiene un modelo solo cuando el propio Mimvox espera
-  memoria.
-* **Diseñar lee hasta 30 segundos:** en un texto más largo la voz cambiaba y los modelos añadían sonidos propios.
-  Diseñar ahora pide un texto más corto; Hablar lee los textos largos con la voz que guardes.
 
 ## 0.13.2
 

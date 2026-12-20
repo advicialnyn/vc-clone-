@@ -5,15 +5,19 @@
 * **Plus de faux « pas assez de mémoire vive libre » sous Linux :** un modèle était arrêté pendant son chargement quand
   un autre programme attendait de la mémoire, même avec beaucoup de mémoire libre. Mimvox n’arrête désormais un modèle
   que lorsque Mimvox lui-même attend de la mémoire.
-
-## 0.13.3
-
 * **Qwen3-TTS, un modèle vocal de plus :** il clone votre voix dans dix langues (allemand, anglais, espagnol, français,
   italien, japonais, coréen, portugais, russe et chinois) et, dans Créer, il invente de nouvelles voix à partir de vos
   propres mots. Si dots.tts est installé aussi, ces voix parlent les 70 langues. Il fonctionne en mode commercial. Il
   s'installe dans **Réglages** > **Modules**.
 * **Style ne montre que ce qui agit :** Expressivité et Qualité n'apparaissent plus pour un modèle vocal qui ne les
   utilise pas.
+* **Créer lit jusqu’à 30 secondes :** dans un texte plus long, la voix changeait et les modèles ajoutaient leurs propres
+  sons. Créer demande désormais un texte plus court ; Parler lit les textes longs avec la voix que vous gardez.
+* **Créer avec dots.tts lit jusqu’à 12 secondes :** dans un texte plus long, dots.tts s’arrêtait souvent avant la fin.
+  Là où dots.tts lit la langue, Créer demande désormais un texte de 12 secondes de parole au plus.
+
+## 0.13.3
+
 * **Les marques d'accent tonique en russe arrivent jusqu'à Chatterbox :** Chatterbox lit toutes les lettres en
   minuscules, et une marque d'accent (un + devant la voyelle accentuée ou un accent aigu) lui parvenait sous forme de
   majuscule, donc se perdait. Elle lui parvient désormais sous forme d'accent aigu après la voyelle.
@@ -36,11 +40,6 @@
   secondes d’installer à nouveau le module.
 * **Progression de téléchargement juste :** le téléchargement d’un modèle ne compte que ses propres fichiers ; ce que
   d’autres programmes écrivent sur le disque ne la gonfle plus, et la barre ne s’arrête plus à 97 %.
-* **Plus de faux « pas assez de mémoire vive libre » sous Linux :** un modèle était arrêté pendant son chargement quand
-  un autre programme attendait de la mémoire, même avec beaucoup de mémoire libre. Mimvox n’arrête désormais un modèle
-  que lorsque Mimvox lui-même attend de la mémoire.
-* **Créer lit jusqu’à 30 secondes :** dans un texte plus long, la voix changeait et les modèles ajoutaient leurs propres
-  sons. Créer demande désormais un texte plus court ; Parler lit les textes longs avec la voix que vous gardez.
 
 ## 0.13.2
 

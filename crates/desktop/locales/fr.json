@@ -1153,7 +1153,7 @@
   "design.text": "Texte",
   "design.text_placeholder": "Saisissez une phrase ou deux que la nouvelle voix dira (langue : {lang}).",
   "design.text_help": "La nouvelle voix dit ce texte. Une phrase ou deux montrent bien la voix et donnent une bonne voix à garder.",
-  "design.too_long": "Créer lit jusqu’à 30 secondes de parole. Raccourcissez le texte ; Parler lit les textes longs avec la voix que vous gardez.",
+  "design.too_long": "Créer lit jusqu’à {seconds} secondes de parole. Raccourcissez le texte ; Parler lit les textes longs avec la voix que vous gardez.",
   "design.text_language_warning": "La langue du texte semble être : {seen}, alors que la langue choisie est : {lang}. La voix risque de mal le lire. Si c'est le cas, changez la langue ou le texte.",
   "design.generate": "Générer",
   "design.generating": "Génération…",

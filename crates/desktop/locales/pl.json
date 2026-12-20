@@ -1190,7 +1190,7 @@
   "design.text": "Tekst",
   "design.text_placeholder": "Wpisz zdanie lub dwa, które powie nowy głos (język: {lang}).",
   "design.text_help": "Nowy głos powie ten tekst. Zdanie lub dwa dobrze pokazują głos i dają dobry głos do zachowania.",
-  "design.too_long": "Tworzenie czyta do 30 sekund mowy. Skróć tekst; długie teksty głosem, który zachowasz, czyta Mowa.",
+  "design.too_long": "Tworzenie czyta do {seconds} sekund mowy. Skróć tekst; długie teksty głosem, który zachowasz, czyta Mowa.",
   "design.text_language_warning": "Wygląda na to, że język tekstu to {seen}, a wybrany język to {lang}: głos może go źle przeczytać. Jeśli tak się stanie, zmień język lub tekst.",
   "design.generate": "Generuj",
   "design.generating": "Generowanie…",

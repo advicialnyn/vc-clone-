@@ -1116,7 +1116,7 @@
   "design.text": "텍스트",
   "design.text_placeholder": "새 목소리가 말할 {lang} 문장을 한두 개 입력하십시오.",
   "design.text_help": "새 목소리가 이 텍스트를 말합니다. 한두 문장이면 목소리가 잘 드러나고, 남겨 두기에도 좋은 목소리가 됩니다.",
-  "design.too_long": "디자인은 30초 분량까지 읽습니다. 텍스트를 줄이세요. 긴 텍스트는 보관한 목소리로 말하기가 읽습니다.",
+  "design.too_long": "디자인은 {seconds}초 분량까지 읽습니다. 텍스트를 줄이세요. 긴 텍스트는 보관한 목소리로 말하기가 읽습니다.",
   "design.text_language_warning": "텍스트는 {seen}처럼 보이지만 언어는 {lang}입니다. 목소리가 제대로 읽지 못할 수 있습니다. 그렇다면 언어나 텍스트를 바꾸십시오.",
   "design.generate": "생성",
   "design.generating": "생성 중…",

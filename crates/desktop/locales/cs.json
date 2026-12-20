@@ -1190,7 +1190,7 @@
   "design.text": "Text",
   "design.text_placeholder": "Napište jednu nebo dvě věty (jazyk: {lang}), které má nový hlas říct.",
   "design.text_help": "Tohle nový hlas řekne. Jedna nebo dvě věty hlas dobře předvedou a vznikne z nich dobrý hlas k uložení.",
-  "design.too_long": "Návrh přečte nejvýše 30 sekund řeči. Zkraťte text; dlouhé texty hlasem, který si ponecháte, čte Řeč.",
+  "design.too_long": "Návrh přečte nejvýše {seconds} sekund řeči. Zkraťte text; dlouhé texty hlasem, který si ponecháte, čte Řeč.",
   "design.text_language_warning": "Text je zřejmě v jiném jazyce ({seen}), ale vybraný jazyk je {lang}: hlas ho může číst špatně. Pokud ano, změňte jazyk nebo text.",
   "design.generate": "Generovat",
   "design.generating": "Generuje se…",

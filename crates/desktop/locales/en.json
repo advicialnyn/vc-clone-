@@ -1153,7 +1153,7 @@
   "design.text": "Text",
   "design.text_placeholder": "Type a sentence or two in {lang} for the new voice to say.",
   "design.text_help": "The new voice says this. A sentence or two shows the voice well and makes a good voice to keep.",
-  "design.too_long": "Design reads up to 30 seconds of speech. Shorten the text; Speak reads long texts in the voice you keep.",
+  "design.too_long": "Design reads up to {seconds} seconds of speech. Shorten the text; Speak reads long texts in the voice you keep.",
   "design.text_language_warning": "The text looks like {seen}, but the language is {lang}: the voice may read it badly. If it does, change the language or the text.",
   "design.generate": "Generate",
   "design.generating": "Generating…",

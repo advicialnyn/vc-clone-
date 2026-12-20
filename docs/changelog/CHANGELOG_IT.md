@@ -5,14 +5,18 @@
 * **Niente più falso «RAM libera insufficiente» su Linux:** un modello veniva fermato durante il caricamento quando un
   altro programma aspettava memoria, anche con molta memoria libera. Ora Mimvox ferma un modello solo quando è Mimvox
   stesso ad aspettare memoria.
-
-## 0.13.3
-
 * **Qwen3-TTS, un altro modello vocale:** clona la tua voce in dieci lingue (tedesco, inglese, spagnolo, francese,
   italiano, giapponese, coreano, portoghese, russo e cinese) e in Design crea nuove voci con parole tue. Se è
   installato anche dots.tts, quelle voci parlano tutte le 70 lingue. Funziona in modalità commerciale. Si installa in
   **Impostazioni** > **Moduli**.
 * **Stile mostra solo ciò che funziona:** Espressività e Qualità non compaiono più per un modello vocale che non li usa.
+* **Design legge fino a 30 secondi:** in un testo più lungo la voce cambiava e i modelli aggiungevano suoni propri. Ora
+  Design chiede un testo più breve; Parla legge i testi lunghi con la voce che tieni.
+* **Design con dots.tts legge fino a 12 secondi:** in un testo più lungo dots.tts spesso si fermava prima della fine.
+  Dove dots.tts legge la lingua, Design ora chiede un testo di al massimo 12 secondi di parlato.
+
+## 0.13.3
+
 * **I segni d'accento nel testo russo arrivano a Chatterbox:** Chatterbox legge tutte le lettere in minuscolo, e un
   segno d'accento (un + prima della vocale accentata o un accento acuto) gli arrivava come maiuscola, quindi andava
   perso. Ora gli arriva come accento acuto dopo la vocale.
@@ -35,11 +39,6 @@
   secondo di installare di nuovo il modulo.
 * **Avanzamento del download corretto:** il download di un modello conta solo i propri file, quindi ciò che altri
   programmi scrivono sul disco non lo gonfia più e la barra non si ferma più al 97%.
-* **Niente più falso «RAM libera insufficiente» su Linux:** un modello veniva fermato durante il caricamento quando un
-  altro programma aspettava memoria, anche con molta memoria libera. Ora Mimvox ferma un modello solo quando è Mimvox
-  stesso ad aspettare memoria.
-* **Design legge fino a 30 secondi:** in un testo più lungo la voce cambiava e i modelli aggiungevano suoni propri. Ora
-  Design chiede un testo più breve; Parla legge i testi lunghi con la voce che tieni.
 
 ## 0.13.2
 
