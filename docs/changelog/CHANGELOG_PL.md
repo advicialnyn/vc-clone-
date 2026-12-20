@@ -14,6 +14,8 @@
 * **Turecki z modelem Chatterbox:** ı nie zmienia się już w i.
 * **Książki po persku i w językach indyjskich:** niewidoczne znaki łączące, które należą do pisowni, nie są już usuwane
   przy imporcie.
+* **Mniej etykiet w trybie komercyjnym:** model lub moduł tylko do użytku osobistego jest szary i po najechaniu
+  wskaźnikiem mówi dlaczego; etykiety „Tylko do użytku osobistego” obok niego już nie ma.
 
 ## 0.13.2
 

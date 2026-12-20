@@ -15,6 +15,8 @@
 * **Türkisch mit Chatterbox:** ı wird nicht mehr zu i.
 * **Bücher auf Persisch und in indischen Sprachen:** Unsichtbare Verbindungszeichen, die zur Schreibung gehören, werden
   beim Import nicht mehr entfernt.
+* **Weniger Hinweise im kommerziellen Modus:** Ein Modell oder Modul nur für private Nutzung ist ausgegraut und sagt
+  beim Darüberfahren, warum; das Schild „Nur für private Nutzung“ daneben ist weg.
 
 ## 0.13.2
 

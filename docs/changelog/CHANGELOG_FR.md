@@ -15,6 +15,8 @@
 * **Turc avec Chatterbox :** le ı ne devient plus un i.
 * **Livres en persan et en langues indiennes :** les caractères de liaison invisibles, qui font partie de l'orthographe,
   ne sont plus supprimés à l'importation.
+* **Moins d’étiquettes en mode commercial :** un modèle ou un module réservé à l’usage personnel est grisé et dit
+  pourquoi au survol ; l’étiquette « Usage personnel uniquement » à côté a disparu.
 
 ## 0.13.2
 

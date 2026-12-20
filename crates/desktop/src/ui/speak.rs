@@ -1335,8 +1335,7 @@ pub fn model_overlay(s: &AppState, p: Palette) -> Option<El> {
         });
         let why = licence::personal_only(s, Item::Model(&id));
         let dim = if why.is_some() { 0.42 } else { 1.0 };
-        let facts: Vec<El> =
-            if why.is_some() { vec![licence::personal_badge(p)] } else { clear.into_iter().chain(speed).collect() };
+        let facts: Vec<El> = if why.is_some() { Vec::new() } else { clear.into_iter().chain(speed).collect() };
         let item = row()
             .key(format!("speak-model-{id}"))
             .role("button")

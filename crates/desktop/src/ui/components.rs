@@ -921,11 +921,7 @@ fn segmented_sized(
             .motion(motion::UI);
         let name = text(*name).font(ty::LABEL).color(if on { p.text } else { p.text_dim }).a11y_hidden();
         opt = if greyed {
-            opt.aria_disabled(true)
-                .focusable(true)
-                .gap(8.0)
-                .child(name.opacity(0.42))
-                .child(super::licence::personal_badge(p).a11y_hidden())
+            opt.aria_disabled(true).focusable(true).child(name.opacity(0.42))
         } else {
             opt.focusable(true)
                 .hover(if on { p.accent.alpha(0.28) } else { p.glass_hover })

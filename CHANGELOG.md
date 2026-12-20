@@ -14,6 +14,8 @@
 * **Turkish with Chatterbox:** ı no longer turns into i.
 * **Books in Persian and Indian languages:** invisible joining characters, part of the spelling, are no longer removed
   on import.
+* **Fewer labels in Commercial mode:** a model or module for personal use only is greyed out and says why on hover; the
+  "Personal use only" label beside it is gone.
 
 ## 0.13.2
 

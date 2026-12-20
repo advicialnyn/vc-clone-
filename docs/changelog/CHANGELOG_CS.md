@@ -14,6 +14,8 @@
 * **Turečtina s modelem Chatterbox:** ı se už nemění na i.
 * **Knihy v perštině a indických jazycích:** neviditelné spojovací znaky, které patří k pravopisu, se při importu už
   neodstraňují.
+* **Méně štítků v komerčním režimu:** model nebo modul jen pro osobní použití je šedý a po najetí ukazatelem řekne proč;
+  štítek „Jen pro osobní použití“ vedle něj zmizel.
 
 ## 0.13.2
 

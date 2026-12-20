@@ -200,7 +200,7 @@ fn module_row(s: &AppState, p: Palette, c: &'static Component) -> El {
         Status::Missing => (t("modules.missing"), Tone::Neutral),
     };
     let dim = if why.is_some() { 0.42 } else { 1.0 };
-    let status_badge = if why.is_some() { licence::personal_badge(p) } else { badge(p, &word, tone) };
+    let status_badge = badge(p, &word, tone);
     let mut info = col()
         .grow(1.0)
         .min_w(0.0)

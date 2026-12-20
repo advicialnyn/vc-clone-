@@ -15,6 +15,8 @@
 * **Turco con Chatterbox:** la ı non diventa più i.
 * **Libri in persiano e nelle lingue indiane:** i caratteri di unione invisibili, che fanno parte dell'ortografia, non
   vengono più rimossi durante l'importazione.
+* **Meno etichette in modalità commerciale:** un modello o modulo solo per uso personale è in grigio e dice perché al
+  passaggio del puntatore; l’etichetta «Solo per uso personale» accanto non c’è più.
 
 ## 0.13.2
 

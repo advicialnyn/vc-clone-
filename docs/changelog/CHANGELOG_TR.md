@@ -14,6 +14,8 @@
 * **Chatterbox ile Türkçe:** ı artık i'ye dönüşmüyor.
 * **Farsça ve Hint dillerindeki kitaplar:** yazımın parçası olan görünmez birleştirme karakterleri içe aktarırken artık
   silinmiyor.
+* **Ticari modda daha az etiket:** yalnızca kişisel kullanım için olan bir model ya da modül gri görünür ve imleç
+  üzerine gelince nedenini söyler; yanındaki “Yalnızca kişisel kullanım” etiketi kalktı.
 
 ## 0.13.2
 
