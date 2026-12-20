@@ -46,6 +46,7 @@ yardım eder.
 
 <a href="https://github.com/sponsors/tarpetos"><img src="../badges/github-sponsors.svg" alt="GitHub Sponsors" height="28"></a>
 <a href="https://patreon.com/tarpetos"><img src="../badges/patreon.svg" alt="Patreon" height="28"></a>
+<a href="https://ko-fi.com/tarpetos"><img src="../badges/ko-fi.svg" alt="Ko-fi" height="28"></a>
 
 İş tekliflerine de açığım: Rust, Python ve konuşma ML'i. Ekibiniz eleman arıyorsa bana [X](https://x.com/hevlichtaras)
 üzerinden yazın.

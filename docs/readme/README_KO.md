@@ -41,6 +41,7 @@ Mimvox는 개인 용도로 무료입니다. 광고도, 계정도, 원격 측정�
 
 <a href="https://github.com/sponsors/tarpetos"><img src="../badges/github-sponsors.svg" alt="GitHub Sponsors" height="28"></a>
 <a href="https://patreon.com/tarpetos"><img src="../badges/patreon.svg" alt="Patreon" height="28"></a>
+<a href="https://ko-fi.com/tarpetos"><img src="../badges/ko-fi.svg" alt="Ko-fi" height="28"></a>
 
 일자리도 찾고 있습니다: Rust, Python, 음성 ML. 팀에서 채용 중이라면 [X](https://x.com/hevlichtaras)로 연락 주세요.
 

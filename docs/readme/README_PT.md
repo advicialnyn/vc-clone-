@@ -45,6 +45,7 @@ e procuro emprego há seis meses. Se o Mimvox lhe é útil, uma doação ajuda-m
 
 <a href="https://github.com/sponsors/tarpetos"><img src="../badges/github-sponsors.svg" alt="GitHub Sponsors" height="28"></a>
 <a href="https://patreon.com/tarpetos"><img src="../badges/patreon.svg" alt="Patreon" height="28"></a>
+<a href="https://ko-fi.com/tarpetos"><img src="../badges/ko-fi.svg" alt="Ko-fi" height="28"></a>
 
 Também estou aberto a propostas de trabalho: Rust, Python e ML de fala. Se a sua equipa está a contratar, escreva-me no
 [X](https://x.com/hevlichtaras).

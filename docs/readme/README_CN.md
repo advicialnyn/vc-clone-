@@ -41,6 +41,7 @@ Mimvox 个人使用免费：没有广告，无需账户，没有遥测。我一�
 
 <a href="https://github.com/sponsors/tarpetos"><img src="../badges/github-sponsors.svg" alt="GitHub Sponsors" height="28"></a>
 <a href="https://patreon.com/tarpetos"><img src="../badges/patreon.svg" alt="Patreon" height="28"></a>
+<a href="https://ko-fi.com/tarpetos"><img src="../badges/ko-fi.svg" alt="Ko-fi" height="28"></a>
 
 我也在找工作：Rust、Python 和语音 ML。如果你的团队在招人，请在 [X](https://x.com/hevlichtaras) 上联系我。
 

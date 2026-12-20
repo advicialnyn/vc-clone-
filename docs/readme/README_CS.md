@@ -45,6 +45,7 @@ Mimvox je pro osobní použití zdarma: bez reklam, bez účtu, bez telemetrie. 
 
 <a href="https://github.com/sponsors/tarpetos"><img src="../badges/github-sponsors.svg" alt="GitHub Sponsors" height="28"></a>
 <a href="https://patreon.com/tarpetos"><img src="../badges/patreon.svg" alt="Patreon" height="28"></a>
+<a href="https://ko-fi.com/tarpetos"><img src="../badges/ko-fi.svg" alt="Ko-fi" height="28"></a>
 
 Uvítám také nabídku práce: Rust, Python a strojové učení pro řeč. Pokud váš tým nabírá, napište mi na
 [X](https://x.com/hevlichtaras).

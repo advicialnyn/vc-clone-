@@ -46,6 +46,7 @@ Mimvox निजी उपयोग के लिए मुफ़्त है: 
 
 <a href="https://github.com/sponsors/tarpetos"><img src="../badges/github-sponsors.svg" alt="GitHub Sponsors" height="28"></a>
 <a href="https://patreon.com/tarpetos"><img src="../badges/patreon.svg" alt="Patreon" height="28"></a>
+<a href="https://ko-fi.com/tarpetos"><img src="../badges/ko-fi.svg" alt="Ko-fi" height="28"></a>
 
 मैं नौकरी के लिए भी उपलब्ध हूँ: Rust, Python और स्पीच ML। अगर आपकी टीम भर्ती कर रही है, तो मुझे
 [X](https://x.com/hevlichtaras) पर लिखें।

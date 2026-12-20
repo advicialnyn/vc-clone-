@@ -45,6 +45,7 @@ for a job for six months. If Mimvox is useful to you, a donation helps me keep w
 
 <a href="https://github.com/sponsors/tarpetos"><img src="docs/badges/github-sponsors.svg" alt="GitHub Sponsors" height="28"></a>
 <a href="https://patreon.com/tarpetos"><img src="docs/badges/patreon.svg" alt="Patreon" height="28"></a>
+<a href="https://ko-fi.com/tarpetos"><img src="docs/badges/ko-fi.svg" alt="Ko-fi" height="28"></a>
 
 I am also open to work: Rust, Python and speech ML. If your team is hiring, write to me on
 [X](https://x.com/hevlichtaras).
