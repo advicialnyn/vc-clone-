@@ -493,6 +493,7 @@ def _prepare_data_dir(data: config.DataDir) -> None:
 async def serve(runtime_path: str, data_dir: Path, out: BinaryIO, inp: BinaryIO) -> int:
     runtime = config.load_runtime(await aio.run_io(pathcheck.existing_file, runtime_path))
     config.skip_miopen_timing(runtime)
+    config.run_rdna2_as_gfx1030(runtime)
     workerproc.NVIDIA = config.backend(runtime) == "cuda"
     data = config.DataDir(data_dir)
     server = Server(out, runtime, data.root)

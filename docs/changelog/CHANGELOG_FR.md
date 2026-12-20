@@ -15,6 +15,9 @@
   sons. Créer demande désormais un texte plus court ; Parler lit les textes longs avec la voix que vous gardez.
 * **Créer avec dots.tts lit jusqu’à 12 secondes :** dans un texte plus long, dots.tts s’arrêtait souvent avant la fin.
   Là où dots.tts lit la langue, Créer demande désormais un texte de 12 secondes de parole au plus.
+* **RX 6700, 6600 et 6500 sous Linux :** ces cartes exécutent désormais les modèles sur la carte graphique ; la version
+  Linux de PyTorch ne contient du code que pour la puce des RX 6800 et 6900, que les autres cartes RX 6000 exécutent
+  aussi. Pas encore testé sur une telle carte.
 
 ## 0.13.3
 

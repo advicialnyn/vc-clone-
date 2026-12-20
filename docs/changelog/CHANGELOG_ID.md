@@ -14,6 +14,9 @@
   Kini Desain meminta teks yang lebih pendek; Bicara membaca teks panjang dengan suara yang Anda simpan.
 * **Desain dengan dots.tts membaca hingga 12 detik:** pada teks yang lebih panjang dots.tts sering berhenti sebelum
   akhir. Jika bahasanya dibaca dots.tts, Desain kini meminta teks hingga 12 detik ucapan.
+* **RX 6700, 6600, dan 6500 di Linux:** kartu-kartu ini kini menjalankan model di kartu grafis; build PyTorch untuk
+  Linux hanya berisi kode untuk chip RX 6800 dan 6900, yang juga bisa dijalankan kartu RX 6000 lainnya. Belum diuji pada
+  kartu seperti itu.
 
 ## 0.13.3
 

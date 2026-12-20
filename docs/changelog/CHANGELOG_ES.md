@@ -14,6 +14,9 @@
   Diseñar ahora pide un texto más corto; Hablar lee los textos largos con la voz que guardes.
 * **Diseñar con dots.tts lee hasta 12 segundos:** en un texto más largo dots.tts solía detenerse antes del final. Donde
   dots.tts lee el idioma, Diseñar ahora pide un texto de hasta 12 segundos de voz.
+* **RX 6700, 6600 y 6500 en Linux:** estas tarjetas ahora ejecutan los modelos en la tarjeta gráfica; la compilación de
+  PyTorch para Linux solo trae código para el chip de las RX 6800 y 6900, que las demás RX 6000 también ejecutan. Aún
+  sin probar en una de esas tarjetas.
 
 ## 0.13.3
 

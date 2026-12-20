@@ -13,6 +13,9 @@
   Tasarım artık daha kısa bir metin istiyor; uzun metinleri sakladığınız sesle Konuşma okur.
 * **dots.tts ile Tasarım en fazla 12 saniye okur:** daha uzun bir metinde dots.tts sık sık sona varmadan duruyordu. Dili
   dots.tts okuduğunda Tasarım artık en fazla 12 saniyelik konuşma metni istiyor.
+* **Linux'ta RX 6700, 6600 ve 6500:** bu kartlar artık modelleri ekran kartında çalıştırır; PyTorch'un Linux derlemesi
+  yalnızca RX 6800 ve 6900 çipi için kod içerir ve diğer RX 6000 kartları da bunu çalıştırır. Henüz böyle bir kartta
+  denenmedi.
 
 ## 0.13.3
 

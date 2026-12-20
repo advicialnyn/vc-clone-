@@ -13,6 +13,8 @@
   kratší text; dlouhé texty hlasem, který si ponecháte, čte Řeč.
 * **Návrh s dots.tts přečte nejvýše 12 sekund:** v delším textu se dots.tts často zastavil před koncem. Kde jazyk čte
   dots.tts, žádá teď Návrh text nejvýše na 12 sekund řeči.
+* **RX 6700, 6600 a 6500 na Linuxu:** tyto karty teď spouštějí modely na grafické kartě; sestavení PyTorch pro Linux má
+  kód jen pro čip RX 6800 a 6900, který zvládnou i ostatní karty RX 6000. Na takové kartě zatím nevyzkoušeno.
 
 ## 0.13.3
 

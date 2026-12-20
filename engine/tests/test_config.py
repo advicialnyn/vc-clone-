@@ -57,6 +57,41 @@ def test_a_find_mode_already_set_is_kept():
     assert environ == {"MIOPEN_FIND_MODE": "NORMAL"}
 
 
+def _kfd(tmp_path, *versions):
+    for i, version in enumerate(versions):
+        (tmp_path / str(i)).mkdir()
+        (tmp_path / str(i) / "properties").write_text(f"cpu_cores_count 0\ngfx_target_version {version}\n", "ascii")
+    return tmp_path
+
+
+@pytest.mark.parametrize(
+    ("versions", "environ", "after"),
+    [
+        ((0, 100302), {}, {"HSA_OVERRIDE_GFX_VERSION": "10.3.0"}),
+        ((0, 100301, 100300), {}, {"HSA_OVERRIDE_GFX_VERSION": "10.3.0"}),
+        ((0, 100300), {}, {}),
+        ((0, 110000), {}, {}),
+        ((0, 100302, 110000), {}, {}),
+        ((0, 100302), {"HSA_OVERRIDE_GFX_VERSION": "10.3.1"}, {"HSA_OVERRIDE_GFX_VERSION": "10.3.1"}),
+        ((), {}, {}),
+    ],
+    ids=["RX 6600", "RX 6700 beside RX 6800", "RX 6800", "RX 7900", "RX 6600 beside RX 7900", "set already", "none"],
+)
+def test_an_rx_6000_card_runs_the_gfx1030_code_on_linux(tmp_path, monkeypatch, versions, environ, after):
+    monkeypatch.setattr(config.sys, "platform", "linux")
+    config.run_rdna2_as_gfx1030(ROCM, environ, _kfd(tmp_path, *versions))
+    assert environ == after
+
+
+def test_the_rx_6000_override_is_only_for_amd_on_linux(tmp_path, monkeypatch):
+    nodes = _kfd(tmp_path, 0, 100302)
+    for platform, runtime in (("linux", NVIDIA), ("linux", AMD_ON_CPU), ("win32", ROCM)):
+        monkeypatch.setattr(config.sys, "platform", platform)
+        environ = {}
+        config.run_rdna2_as_gfx1030(runtime, environ, nodes)
+        assert environ == {}
+
+
 def test_other_devices_leave_the_environment_alone():
     for runtime in (NVIDIA, INTEL, AMD_ON_CPU, {}):
         environ = {}

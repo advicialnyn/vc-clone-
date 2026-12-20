@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import os
 import re
+import sys
 import tomllib
 from collections.abc import MutableMapping
 from dataclasses import dataclass
@@ -15,6 +16,10 @@ from .registry import EngineError
 GPU_BACKENDS = ("cuda", "rocm", "xpu")
 MIOPEN_FIND_MODE = "MIOPEN_FIND_MODE"
 MIOPEN_FIND_WITHOUT_TIMING = "FAST"
+HSA_OVERRIDE = "HSA_OVERRIDE_GFX_VERSION"
+KFD_NODES = Path("/sys/class/kfd/kfd/topology/nodes")
+# PyTorch's ROCm builds for Linux carry RDNA2 code only for gfx1030; the other RDNA2 chips (RX 6700, 6600, 6500) run it.
+GFX1030, RDNA2 = 100300, range(100300, 100307)
 
 
 def _refusal(refused: pathcheck.Refused, gone: str, gone_code: str = "not_found") -> EngineError:
@@ -135,6 +140,29 @@ def torch_device(runtime: dict[str, Any]) -> str:
 def skip_miopen_timing(runtime: dict[str, Any], environ: MutableMapping[str, str] = os.environ) -> None:
     if backend(runtime) == "rocm":
         environ.setdefault(MIOPEN_FIND_MODE, MIOPEN_FIND_WITHOUT_TIMING)
+
+
+def run_rdna2_as_gfx1030(
+    runtime: dict[str, Any], environ: MutableMapping[str, str] = os.environ, nodes: Path = KFD_NODES
+) -> None:
+    """Linux: an RX 6000 card other than the 6800 and 6900 runs PyTorch's gfx1030 code, unless set already."""
+    if backend(runtime) != "rocm" or not sys.platform.startswith("linux") or HSA_OVERRIDE in environ:
+        return
+    cards = [v for v in _gfx_versions(nodes) if v]
+    if cards and all(v in RDNA2 for v in cards) and any(v != GFX1030 for v in cards):
+        environ[HSA_OVERRIDE] = "10.3.0"
+
+
+def _gfx_versions(nodes: Path) -> list[int]:
+    """The chip of each device the AMD kernel driver lists, as gfx_target_version (0 for a processor)."""
+    versions = []
+    for properties in sorted(nodes.glob("*/properties")):
+        try:
+            lines = properties.read_text(encoding="ascii").splitlines()
+            versions.extend(int(line.split()[1]) for line in lines if line.startswith("gfx_target_version "))
+        except (OSError, ValueError):
+            continue
+    return versions
 
 
 @dataclass(frozen=True)

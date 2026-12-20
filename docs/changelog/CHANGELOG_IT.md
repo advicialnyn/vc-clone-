@@ -14,6 +14,9 @@
   Design chiede un testo più breve; Parla legge i testi lunghi con la voce che tieni.
 * **Design con dots.tts legge fino a 12 secondi:** in un testo più lungo dots.tts spesso si fermava prima della fine.
   Dove dots.tts legge la lingua, Design ora chiede un testo di al massimo 12 secondi di parlato.
+* **RX 6700, 6600 e 6500 su Linux:** queste schede ora eseguono i modelli sulla scheda grafica; la build di PyTorch per
+  Linux contiene codice solo per il chip delle RX 6800 e 6900, che anche le altre RX 6000 eseguono. Non ancora provato
+  su una di queste schede.
 
 ## 0.13.3
 

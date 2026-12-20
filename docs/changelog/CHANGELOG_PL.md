@@ -15,6 +15,9 @@
   prosi teraz o krótszy tekst; długie teksty głosem, który zachowasz, czyta Mowa.
 * **Tworzenie z dots.tts czyta do 12 sekund:** w dłuższym tekście dots.tts często zatrzymywał się przed końcem. Tam,
   gdzie język czyta dots.tts, Tworzenie prosi teraz o tekst do 12 sekund mowy.
+* **RX 6700, 6600 i 6500 na Linuksie:** te karty uruchamiają teraz modele na karcie graficznej; kompilacja PyTorch dla
+  Linuksa ma kod tylko dla układu RX 6800 i 6900, który obsłużą też pozostałe karty RX 6000. Jeszcze nie sprawdzone na
+  takiej karcie.
 
 ## 0.13.3
 
