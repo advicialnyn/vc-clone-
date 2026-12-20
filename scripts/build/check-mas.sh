@@ -64,6 +64,12 @@ fi
 
 found=$(find "$app" -xattrname com.apple.quarantine | head -n 3)
 [ -z "$found" ] || refuse "quarantined: $found"
+# Names App Review's scan refused in 0.13.2 (Tk, pyarrow's S3 part, scipy on Accelerate's old BLAS).
+refused='^_(CCCryptorGCM|NSWindowDidOrderOnScreenNotification$|[sdcz](axpy|copy|gemm|gemv|swap|trsm|trsv)$|lsame_$|xerbla_array__$|dcabs1_$)'
+found=$(find "$app" -type f \( -name '*.so' -o -name '*.dylib' \) -exec nm -u -A {} + 2>/dev/null |
+    awk -v r="$refused" '$NF ~ r' | head -n 3)
+[ -z "$found" ] || refuse "names App Review refuses: $found"
+
 found=$(find "$app" ! -type l ! -perm -004 | head -n 3)
 [ -z "$found" ] || refuse "not readable by everyone (Apple's error 90255): $found"
 

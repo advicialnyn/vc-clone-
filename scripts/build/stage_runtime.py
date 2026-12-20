@@ -135,6 +135,19 @@ def drop_unused(prefix: Path, also: frozenset[str] | set[str] = frozenset()) -> 
         shutil.rmtree(lib / name, ignore_errors=True)
     shutil.rmtree(prefix / "include", ignore_errors=True)
     shutil.rmtree(prefix / "share", ignore_errors=True)
+    # Tk names a private AppKit notification and pyarrow's S3 part private CommonCrypto calls; Mimvox uses neither.
+    for pattern in (
+        "lib/libtcl*",
+        "lib/tcl9*",
+        "lib/tk9*",
+        "lib/itcl*",
+        "lib/thread*",
+        "lib/python3.*/lib-dynload/_tkinter*",
+    ):
+        for path in prefix.glob(pattern):
+            shutil.rmtree(path) if path.is_dir() else path.unlink()
+    for path in [*own.glob("pyarrow/libarrow_s3*"), *own.glob("pyarrow/_s3fs*")]:
+        path.unlink()
     for path in list(prefix.rglob("*")):
         if path.is_symlink() or not path.exists():
             continue
@@ -149,6 +162,18 @@ def drop_unused(prefix: Path, also: frozenset[str] | set[str] = frozenset()) -> 
     for script in (prefix / "bin").iterdir():
         if not script.name.startswith("python"):
             shutil.rmtree(script) if script.is_dir() and not script.is_symlink() else script.unlink()
+
+
+def scipy_with_its_own_blas(prefix: Path, cwd: Path) -> None:
+    """App Review refuses scipy's macOS 14 wheel for Accelerate's old BLAS names; the macOS 12 one has OpenBLAS."""
+    found = dists(site(prefix)).get("scipy")
+    if found is None:
+        return
+    args = ["--no-deps", "--python-platform", "aarch64-apple-darwin", "--reinstall-package", "scipy"]
+    run(
+        "uv", "pip", "install", "--python", python(prefix), "--break-system-packages", *args, f"scipy=={found[0]}",
+        cwd=cwd, env={"MACOSX_DEPLOYMENT_TARGET": "13.0"},
+    )  # fmt: skip
 
 
 def comply(prefix: Path) -> None:
@@ -315,6 +340,7 @@ def main() -> None:
     for prefix in (engine, applio):
         shutil.copyfile(SITECUSTOMIZE, site(prefix) / "sitecustomize.py")
     for prefix in [engine, applio, *(OUT / n for n in OVERLAYS)]:
+        scipy_with_its_own_blas(prefix, cwd)
         drop_unused(prefix, APPLIO_UNUSED if prefix == applio else frozenset())
         for stub, env in (("udtools", "holos"), ("pykakasi", "chatterbox")):
             if prefix.name == env:

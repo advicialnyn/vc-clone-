@@ -89,6 +89,22 @@ def test_apple_s_scan_finds_nothing() -> None:
     assert not hits, sorted(set(hits))
 
 
+# What App Review's scan refused in 0.13.2: Tk, pyarrow's S3 part and scipy built on Accelerate's old BLAS names.
+REFUSED = re.compile(
+    r"^_(CCCryptorGCM\w+|NSWindowDidOrderOnScreenNotification|[sdcz](axpy|copy|gemm|gemv|swap|trsm|trsv)"
+    r"|[sd](asum|nrm2)|dcabs1_|dzasum|dznrm2|scasum|scnrm2|i[sdcz]amax|lsame_|xerbla_array__)$"
+)
+
+
+def test_no_name_that_app_review_refuses() -> None:
+    files = [p for p in TREE.rglob("*") if p.suffix in (".so", ".dylib") and not p.is_symlink()]
+    hits = []
+    for at in range(0, len(files), 200):
+        out = subprocess.run(["nm", "-u", "-A", *files[at : at + 200]], capture_output=True, text=True, check=False)
+        hits += [line for line in out.stdout.splitlines() if REFUSED.match(line.rsplit(" ", 1)[-1])]
+    assert not hits, hits[:5]
+
+
 def test_everyone_may_read_every_file() -> None:
     # The App Store installs as root; Apple refuses a package with a file only its owner reads (error 90255).
     closed = [str(p.relative_to(TREE)) for p in TREE.rglob("*") if not p.is_symlink() and not p.stat().st_mode & 0o004]
