@@ -16,13 +16,32 @@ _spec.loader.exec_module(text)
         ("мука́ и му́ка", "мука́ и му́ка"),
         ("з+амок и замо́к", "за́мок и замо́к"),
         ("+орган и орг+ан", "о́рган и орга́н"),
-        ("ЗАМ+ОК", "ЗАМО́К"),
+        ("ЗАМ+ОК", "замо́к"),
         ("м+у́ка", "му́ка"),
         ("Москва, ООН и мука", "Москва, ООН и мука"),
     ],
 )
 def test_chatterbox_receives_russian_stress_as_combining_acute(raw, expected):
     assert text.normalize(raw, "ru", backend="chatterbox") == expected
+
+
+@pytest.mark.skipif(text._n2w is None, reason="num2words is not installed")
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("5 м+арта", "пятого ма́рта"),
+        ("5 ма́рта 2026 г.", "пятого ма́рта две тысячи двадцать шестого года."),
+        ("5 М+АРТА", "пятого ма́рта"),
+        ("глава́ XII", "глава́ двенадцать"),
+        ("Глав+а XII", "Глава́ двенадцать"),
+    ],
+)
+def test_chatterbox_reads_dates_and_roman_numerals_after_a_marked_word(raw, expected):
+    assert text.normalize(raw, "ru", backend="chatterbox") == expected
+
+
+def test_a_capital_vowel_does_not_become_an_acute_for_chatterbox():
+    assert text.normalize("мУка, МинОбороны и ЗАМ+ок", "ru", backend="chatterbox") == "мука, Минобороны и ЗаМо́к"
 
 
 def test_chatterbox_stress_is_specific_to_russian_and_to_that_backend():

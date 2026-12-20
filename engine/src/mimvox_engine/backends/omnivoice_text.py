@@ -95,9 +95,16 @@ def _n2w_lang(lang):
 
 def normalize(text, lang, *, backend=None):
     lang = (lang or "").lower()
-    # Chatterbox lowercases before tokenization. Its Russian vocabulary includes U+0301.
-    acute = backend == "chatterbox" and lang == "ru"
-    text = _stress.user_marks(unicodedata.normalize("NFC", text), lang, acute=acute)
+    text = unicodedata.normalize("NFC", text)
+    if backend == "chatterbox" and lang == "ru":
+        # Chatterbox lowercases its text, so a typed capital is lost there anyway. Marks stay capitals through the
+        # rules, as for the other models, and then become U+0301, which Chatterbox's Russian vocabulary has.
+        return _stress.capitals_to_acute(_normalize(_stress.lower_capitals(text), lang, lower=True))
+    return _normalize(text, lang)
+
+
+def _normalize(text, lang, *, lower=False):
+    text = _stress.user_marks(text, lang, lower=lower)
     text = _ranges(_SPACES.sub(" ", text), lang)
     if lang == "uk":
         return _stress.auto(_uk(text), lang)
