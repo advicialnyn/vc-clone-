@@ -89,6 +89,12 @@ def test_apple_s_scan_finds_nothing() -> None:
     assert not hits, sorted(set(hits))
 
 
+def test_everyone_may_read_every_file() -> None:
+    # The App Store installs as root; Apple refuses a package with a file only its owner reads (error 90255).
+    closed = [str(p.relative_to(TREE)) for p in TREE.rglob("*") if not p.is_symlink() and not p.stat().st_mode & 0o004]
+    assert not closed, closed[:5]
+
+
 def test_no_absolute_paths() -> None:
     marks = [str(ROOT), str(Path.home())]
     found = []

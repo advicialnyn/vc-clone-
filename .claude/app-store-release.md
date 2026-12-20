@@ -30,6 +30,7 @@ Facts and the owners' standing choices only; the order of a release is in the `a
 - Upload from this Mac with Xcode's Transporter or `xcrun altool --upload-package`. Not from GitHub Actions: the
   repository is public and holds no certificates.
 - A build number must be higher than the last one uploaded; App Store Connect lists them.
+- Last Mac build: 3 (version 0.13.2, uploaded 2026-12-20).
 - The processed build: install it from TestFlight on an account that never had Mimvox and go through
   `docs/app-store-test.md`. Purchases there are free.
 

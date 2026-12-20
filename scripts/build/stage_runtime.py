@@ -212,6 +212,17 @@ ZONOS_CODE = {
 }
 
 
+def open_to_readers(tree: Path) -> None:
+    """Some downloads arrive readable by their owner only; Apple refuses such a file (error 90255)."""
+    for path in tree.rglob("*"):
+        if path.is_symlink():
+            continue
+        mode = path.stat().st_mode
+        want = mode | 0o444 | (0o111 if path.is_dir() else 0)
+        if want != mode:
+            path.chmod(want)
+
+
 def zonos_code(setup: ModuleType) -> None:
     spec = setup.CLONE_MODELS["zonos"]
     target = OUT / "zonos-code"
@@ -314,6 +325,7 @@ def main() -> None:
     zonos_code(setup)
     # What zsvc_worker.py does: it finds chatterbox only in the engine's own environment.
     run(python(engine), "-I", "-c", "import importlib.util as u, sys; sys.exit(u.find_spec('chatterbox') is None)")
+    open_to_readers(OUT)
     sizes = {p.name: run("du", "-sh", p).split()[0] for p in sorted(OUT.iterdir())}
     (OUT / "sizes.json").write_text(json.dumps(sizes, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(sizes, indent=2))

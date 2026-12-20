@@ -64,6 +64,8 @@ fi
 
 found=$(find "$app" -xattrname com.apple.quarantine | head -n 3)
 [ -z "$found" ] || refuse "quarantined: $found"
+found=$(find "$app" ! -type l ! -perm -004 | head -n 3)
+[ -z "$found" ] || refuse "not readable by everyone (Apple's error 90255): $found"
 
 # What the runtime staging takes out (scripts/build/stage_runtime.py), checked again in the finished app.
 found=$(find "$app" \( -name uv -o -name uvx -o -name setup.py -o -name mimvox-server -o -name mimvox-mcp \
