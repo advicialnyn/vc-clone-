@@ -1,6 +1,6 @@
 # Catatan perubahan
 
-## Unreleased
+## 0.13.2
 
 * **Teks lisensi versi Mac App Store:** kini menyebut Vadym Hevlich, yang menerbitkan Mimvox di App Store, sebagai
   pihak yang memberikan lisensi di sana. Tidak ada hal lain yang berubah, dan tidak ada yang berubah di versi lain.

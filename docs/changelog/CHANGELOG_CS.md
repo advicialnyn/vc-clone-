@@ -1,6 +1,6 @@
 # Seznam změn
 
-## Unreleased
+## 0.13.2
 
 * **Licenční text verze pro Mac App Store:** nově uvádí Vadyma Hevliche, který Mimvox v App Storu vydává, jako toho,
   kdo tam licenci uděluje. Nic dalšího se nemění a v ostatních verzích se nemění nic.

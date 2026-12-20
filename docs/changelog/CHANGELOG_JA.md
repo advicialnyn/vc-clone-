@@ -1,6 +1,6 @@
 # 変更履歴
 
-## Unreleased
+## 0.13.2
 
 * **Mac App Store 版のライセンス文：** App Store で Mimvox を公開している Vadym Hevlich を、そこでライセンスを与える
   当事者として記すようになりました。ほかに変更はなく、ほかの版にも変更はありません。

@@ -1,6 +1,6 @@
 # 변경 내역
 
-## Unreleased
+## 0.13.2
 
 * **Mac App Store 버전의 라이선스 문구:** 이제 App Store에 Mimvox를 게시하는 Vadym Hevlich를 그곳에서 라이선스를
   부여하는 당사자로 명시합니다. 그 밖에 바뀐 것은 없으며, 다른 버전에도 바뀐 것이 없습니다.

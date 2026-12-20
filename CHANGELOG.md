@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.13.2
 
 * **Licence text of the Mac App Store version:** it now names Vadym Hevlich, who publishes Mimvox in the App Store,
   as the one who gives the licence there. Nothing else changes, and nothing changes in the other versions.

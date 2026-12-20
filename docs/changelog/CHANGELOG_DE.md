@@ -1,6 +1,6 @@
 # Änderungsprotokoll
 
-## Unreleased
+## 0.13.2
 
 * **Lizenztext der Mac-App-Store-Version:** Er nennt jetzt Vadym Hevlich, der Mimvox im App Store veröffentlicht, als
   denjenigen, der dort die Lizenz erteilt. Sonst ändert sich nichts, auch nicht in den anderen Versionen.

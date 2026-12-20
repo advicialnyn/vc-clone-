@@ -1,6 +1,6 @@
 # Değişiklik günlüğü
 
-## Unreleased
+## 0.13.2
 
 * **Mac App Store sürümünün lisans metni:** artık Mimvox'u App Store'da yayımlayan Vadym Hevlich'i orada lisansı veren
   taraf olarak belirtiyor. Başka hiçbir şey değişmiyor; diğer sürümlerde de değişiklik yok.

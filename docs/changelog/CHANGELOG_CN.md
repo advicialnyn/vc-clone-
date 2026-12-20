@@ -1,6 +1,6 @@
 # 更新日志
 
-## Unreleased
+## 0.13.2
 
 * **Mac App Store 版本的许可文本：** 现在写明在 App Store 发布 Mimvox 的 Vadym Hevlich 是在那里授予许可的一方。
   其他内容没有变化，其他版本也没有变化。
