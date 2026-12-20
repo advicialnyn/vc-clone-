@@ -38,6 +38,8 @@ WATCH_S = 0.2
 # model load peaked at 0.12, a real shortage stayed at 0.7-0.9 while 5.5 GB went to swap.
 # Measured on the 4070 machine: a training checkpoint save stalled 0.37 with 16 GB available and no major fault; on
 # Debian every crossing of 0.3 while memory filled up came with major faults in the same second.
+# In its scope only Mimvox's own wait counts: on Debian another program thrashing in a 1 GB limit stalled the system
+# 0.31 while Mimvox loaded a model with 6 GB free; a real shortage stalled Mimvox 0.41 in the same second as the system.
 STALL_WINDOW_S, STALL_SHARE = 1.0, 0.3
 # Measured on an 8 GB laptop: memory used 2 s before and trimmed took at most 10x as long to touch again while Windows
 # kept it in RAM, and 21-870x once it came back from disk, before the computer stalled.
@@ -316,15 +318,18 @@ def _size(pid: int) -> int:
 
 
 def _stall() -> float:
-    """Share of the last STALL_WINDOW_S in which some task waited for memory (PSI); 0 until a window has passed."""
+    """Share of the last STALL_WINDOW_S in which some task waited for memory (PSI), in the engine's scope if it has one;
+    0 until a window has passed."""
+    cgroup = _job.get("cgroup")
     try:
-        line = Path("/proc/pressure/memory").read_text(encoding="ascii").splitlines()[0]
+        line = Path(f"{cgroup}/memory.pressure" if cgroup else "/proc/pressure/memory").read_text(encoding="ascii")
+        line = line.splitlines()[0]
         total = int(line.rsplit("total=", 1)[1])
     except (OSError, IndexError, ValueError):
         return 0.0
     now = time.monotonic()
     seen = _psi
-    seen.append((now, total, _major_faults()))
+    seen.append((now, total, _read_back()))
     while len(seen) > 2 and now - seen[1][0] >= STALL_WINDOW_S:
         seen.popleft()
     then, before, _ = seen[0]
@@ -334,18 +339,26 @@ def _stall() -> float:
 
 
 def _faulted() -> bool:
-    """Whether the system read memory back from disk (swap or evicted file pages) during the stall's window."""
+    """Whether memory came back from disk during the stall's window."""
     return len(_psi) > 1 and _psi[-1][2] > _psi[0][2]
 
 
-def _major_faults() -> int:
+def _read_back() -> int:
+    """In a scope: Mimvox's own evicted pages read back, and any swap read back. Without one, every major fault, which
+    counts a model file's first read too."""
+    cgroup = _job.get("cgroup")
+    if cgroup:
+        own = _counters(f"{cgroup}/memory.stat", "workingset_refault_anon", "workingset_refault_file")
+        return own + _counters("/proc/vmstat", "pswpin")
+    return _counters("/proc/vmstat", "pgmajfault")
+
+
+def _counters(path: str, *keys: str) -> int:
     try:
-        for line in Path("/proc/vmstat").read_text(encoding="ascii").splitlines():
-            if line.startswith("pgmajfault "):
-                return int(line.split()[1])
+        values = dict(line.split()[:2] for line in Path(path).read_text(encoding="ascii").splitlines())
+        return sum(int(values.get(key, 0)) for key in keys)
     except (OSError, ValueError):
-        pass
-    return 0
+        return 0
 
 
 def report(when: str) -> None:

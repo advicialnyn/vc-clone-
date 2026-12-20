@@ -24,6 +24,9 @@
   secondo di installare di nuovo il modulo.
 * **Avanzamento del download corretto:** il download di un modello conta solo i propri file, quindi ciò che altri
   programmi scrivono sul disco non lo gonfia più e la barra non si ferma più al 97%.
+* **Niente più falso «RAM libera insufficiente» su Linux:** un modello veniva fermato durante il caricamento quando un
+  altro programma aspettava memoria, anche con molta memoria libera. Ora Mimvox ferma un modello solo quando è Mimvox
+  stesso ad aspettare memoria.
 
 ## 0.13.2
 

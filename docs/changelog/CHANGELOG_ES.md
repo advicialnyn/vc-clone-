@@ -22,6 +22,9 @@
   instalarlo otra vez.
 * **Progreso de descarga correcto:** la descarga de un modelo cuenta solo sus propios archivos, así que lo que otros
   programas escriben en el disco ya no la infla, y la barra ya no se queda en el 97 %.
+* **Se acabó el falso «no hay suficiente RAM libre» en Linux:** un modelo se detenía al cargarse cuando otro programa
+  esperaba memoria, aunque hubiera mucha libre. Ahora Mimvox detiene un modelo solo cuando el propio Mimvox espera
+  memoria.
 
 ## 0.13.2
 

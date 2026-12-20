@@ -22,6 +22,9 @@
   go ponownie.
 * **Poprawny postęp pobierania:** pobieranie modelu liczy tylko własne pliki, więc zapisy innych programów na dysk już
   go nie zawyżają, a pasek nie zatrzymuje się na 97%.
+* **Koniec z fałszywym „za mało wolnej pamięci RAM” na Linuksie:** model zatrzymywał się podczas wczytywania, gdy na
+  pamięć czekał inny program, nawet przy dużej ilości wolnej pamięci. Teraz Mimvox zatrzymuje model tylko wtedy, gdy na
+  pamięć czeka sam Mimvox.
 
 ## 0.13.2
 

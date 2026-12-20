@@ -22,6 +22,9 @@
   instalá-lo de novo.
 * **Progresso do download correto:** o download de um modelo conta só os próprios arquivos, então o que outros programas
   gravam no disco não o infla mais, e a barra não para mais em 97%.
+* **Chega de falso “não há RAM livre suficiente” no Linux:** um modelo era parado ao carregar quando outro programa
+  esperava por memória, mesmo com bastante memória livre. Agora o Mimvox para um modelo só quando o próprio Mimvox
+  espera por memória.
 
 ## 0.13.2
 

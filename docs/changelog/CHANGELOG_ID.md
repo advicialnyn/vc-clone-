@@ -23,6 +23,8 @@
   memasangnya lagi.
 * **Kemajuan unduhan yang benar:** unduhan model hanya menghitung berkasnya sendiri, jadi tulisan program lain ke drive
   tidak lagi menggelembungkannya, dan bilah tidak lagi berhenti di 97%.
+* **Tidak ada lagi "RAM kosong tidak cukup" palsu di Linux:** model dihentikan saat dimuat ketika program lain menunggu
+  memori, meski memori kosong masih banyak. Kini Mimvox menghentikan model hanya ketika Mimvox sendiri menunggu memori.
 
 ## 0.13.2
 

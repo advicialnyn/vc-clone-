@@ -357,6 +357,36 @@ def test_linux_is_short_only_while_it_stalls_and_reads_memory_back(tmp_path, mon
     assert sample(1.0, stall_us, 100 + faults) is short
 
 
+@pytest.mark.parametrize(
+    ("own_us", "swapin", "refaults", "short"),
+    [(0, 50, 0, False), (500_000, 50, 0, True), (500_000, 0, 7, True), (500_000, 0, 0, False)],
+    ids=["another program thrashes", "mimvox waits, swap read back", "mimvox waits, own pages read back", "first read"],
+)
+def test_in_its_scope_only_mimvox_waiting_for_memory_counts(tmp_path, monkeypatch, own_us, swapin, refaults, short):
+    scope = tmp_path / "scope"
+    scope.mkdir()
+    files = {"/proc/pressure/memory": tmp_path / "memory", "/proc/vmstat": tmp_path / "vmstat"}
+    clock = [0.0]
+    monkeypatch.setattr(memguard, "sys", SimpleNamespace(platform="linux"))
+    monkeypatch.setattr(memguard, "Path", lambda p: files.get(p) or Path(p))
+    monkeypatch.setattr(memguard.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(memguard, "_psi", collections.deque())
+    monkeypatch.setitem(memguard._job, "cgroup", str(scope))
+
+    def sample(at, own, swap, own_refaults):
+        clock[0] = at
+        files["/proc/pressure/memory"].write_text(f"some total={int(at * 900_000)}\nfull total=0\n", encoding="ascii")
+        files["/proc/vmstat"].write_text(f"pswpin {swap}\npgmajfault {int(at * 5000)}\n", encoding="ascii")
+        (scope / "memory.pressure").write_text(f"some total={own}\nfull total=0\n", encoding="ascii")
+        (scope / "memory.stat").write_text(
+            f"workingset_refault_anon 0\nworkingset_refault_file {own_refaults}\n", encoding="ascii"
+        )
+        return memguard._short()
+
+    assert sample(0.0, 0, 100, 10) is False
+    assert sample(1.0, own_us, 100 + swapin, 10 + refaults) is short
+
+
 def test_training_starts_with_the_full_batch_on_a_graphics_card_only():
     assert training.first_batch("cuda") == training.first_batch("rocm") == (8, True)
     assert training.first_batch("xpu") == (16, True)

@@ -22,6 +22,8 @@
   that just installed.
 * **Download progress is right:** a model download counts only its own files, so what other programs write to the drive
   no longer inflates it, and the bar no longer stops at 97%.
+* **No more false "not enough free RAM" on Linux:** a model was stopped while loading when another program waited for
+  memory, even with plenty free. Mimvox now stops a model only when Mimvox itself waits for memory.
 
 ## 0.13.2
 
