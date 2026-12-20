@@ -1,6 +1,6 @@
 # Änderungsprotokoll
 
-## Unreleased
+## 0.13.3
 
 * **Betonungszeichen in russischem Text erreichen Chatterbox:** Chatterbox liest jeden Buchstaben klein, und ein
   Betonungszeichen (ein + vor dem betonten Vokal oder ein Akut) kam als Großbuchstabe an und ging so verloren. Jetzt

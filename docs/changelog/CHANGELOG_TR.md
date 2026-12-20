@@ -1,6 +1,6 @@
 # Değişiklik günlüğü
 
-## Unreleased
+## 0.13.3
 
 * **Rusça metinde vurgu işaretleri Chatterbox'a ulaşıyor:** Chatterbox tüm harfleri küçük harf olarak okur; bir vurgu
   işareti (vurgulu ünlüden önce + ya da akut) ona büyük harf olarak ulaşıyor ve bu yüzden kayboluyordu. Artık

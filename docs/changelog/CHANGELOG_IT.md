@@ -1,6 +1,6 @@
 # Registro delle modifiche
 
-## Unreleased
+## 0.13.3
 
 * **I segni d'accento nel testo russo arrivano a Chatterbox:** Chatterbox legge tutte le lettere in minuscolo, e un
   segno d'accento (un + prima della vocale accentata o un accento acuto) gli arrivava come maiuscola, quindi andava

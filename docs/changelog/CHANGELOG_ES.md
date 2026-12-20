@@ -1,6 +1,6 @@
 # Registro de cambios
 
-## Unreleased
+## 0.13.3
 
 * **Las marcas de acento en texto ruso llegan a Chatterbox:** Chatterbox lee todas las letras en minúscula, y una marca
   de acento (un + antes de la vocal tónica o una tilde) le llegaba como mayúscula, así que se perdía. Ahora le llega

@@ -1,6 +1,6 @@
 # Catatan perubahan
 
-## Unreleased
+## 0.13.3
 
 * **Tanda tekanan dalam teks Rusia sampai ke Chatterbox:** Chatterbox membaca semua huruf sebagai huruf kecil, dan tanda
   tekanan (+ sebelum vokal yang ditekan atau tanda akut) sampai kepadanya sebagai huruf kapital, sehingga hilang. Kini

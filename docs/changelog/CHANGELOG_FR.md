@@ -1,6 +1,6 @@
 # Journal des modifications
 
-## Unreleased
+## 0.13.3
 
 * **Les marques d'accent tonique en russe arrivent jusqu'à Chatterbox :** Chatterbox lit toutes les lettres en
   minuscules, et une marque d'accent (un + devant la voyelle accentuée ou un accent aigu) lui parvenait sous forme de

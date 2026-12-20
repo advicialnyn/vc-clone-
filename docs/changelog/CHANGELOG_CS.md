@@ -1,6 +1,6 @@
 # Seznam změn
 
-## Unreleased
+## 0.13.3
 
 * **Značky přízvuku v ruském textu se dostanou k modelu Chatterbox:** Chatterbox čte všechna písmena jako malá a značka
   přízvuku (+ před přízvučnou samohláskou nebo čárka) k němu přicházela jako velké písmeno, takže se ztratila. Teď k

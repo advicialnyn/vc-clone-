@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.13.3
 
 * **Stress marks reach Chatterbox in Russian:** Chatterbox reads every letter in lower case, and a stress mark (a +
   before the stressed vowel or an acute accent) reached it as a capital, so the mark was lost. It now reaches Chatterbox
