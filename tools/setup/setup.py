@@ -558,6 +558,20 @@ STEP_COMPONENTS = {
     "applio_models": "training",
     **{f"{name}_{part}": name for name in CLONE_MODELS for part in ("env", "models")},
 }
+# They write only into <runtime>/models, so what other programs write to the drive does not move their bar.
+MODEL_STEPS = {
+    "omnivoice",
+    "whisper",
+    "denoise",
+    "better_denoise",
+    "separation",
+    "omniasr",
+    "translation",
+    "better_translation",
+    "cast_model",
+    "holos_models",
+    *(f"{name}_models" for name in CLONE_MODELS),
+}
 # Portable ffmpeg for Linux, and for Windows when Applio (which brings one) is not installed. The last build of a month
 # stays for two years (this one until November 2028); the "latest" one is gone while it is made again.
 FFMPEG_URL = (
@@ -729,13 +743,23 @@ def event(**fields: object) -> None:
         print("@@mimvox " + json.dumps(fields), flush=True)
 
 
+def folder_bytes(folder: Path) -> int:
+    total = 0
+    for root, _dirs, files in folder.walk():
+        for name in files:
+            with contextlib.suppress(OSError):
+                total += (root / name).stat().st_size
+    return total
+
+
 class StepMeter:
-    """Sends ``progress`` events for a running step from how much the data drive filled against the step's size."""
+    """Sends ``progress`` events for a running step from how much the data drive, or ``own`` (the only folder the step
+    writes to), filled against the step's size."""
 
     current: StepMeter | None = None
 
-    def __init__(self, folder: Path, step: str, gb: float) -> None:
-        self.folder, self.step, self.expected = folder, step, max(gb, 0.05) * 1e9
+    def __init__(self, folder: Path, step: str, gb: float, own: Path | None = None) -> None:
+        self.folder, self.step, self.expected, self.own = folder, step, max(gb, 0.05) * 1e9, own
         self.start = self._used()
         self.peak = 0.0
         self._stop = threading.Event()
@@ -749,6 +773,8 @@ class StepMeter:
         event(event="size", id=self.step, gb=round(self.expected / 1e9, 3))
 
     def _used(self) -> int:
+        if self.own is not None:
+            return folder_bytes(self.own) if self.own.is_dir() else 0
         folder = self.folder
         while not folder.exists() and folder != folder.parent:
             folder = folder.parent
@@ -4108,7 +4134,8 @@ def run_setup(args: argparse.Namespace) -> int:
     def attempt(step_id: str, step) -> bool:  # noqa: ANN001 - a bound method
         event(event="step", id=step_id, state="run")
         say(f"== {labels.get(step_id, step_id)} ==")
-        meter = StepMeter(setup.data_dir, step_id, setup.step_weight(step_id)) if GUI else None
+        own = setup.models_dir if step_id in MODEL_STEPS else None
+        meter = StepMeter(setup.data_dir, step_id, setup.step_weight(step_id), own) if GUI else None
         try:
             step()
         except (SetupError, OSError) as error:

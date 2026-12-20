@@ -17,6 +17,12 @@
   tidak lagi dihapus saat impor.
 * **Lebih sedikit label di mode komersial:** model atau modul yang hanya untuk penggunaan pribadi tampil abu-abu dan
   menjelaskan alasannya saat penunjuk diarahkan; label "Hanya untuk penggunaan pribadi" di sampingnya sudah hilang.
+* **Memasang modul tidak lagi menghentikan aplikasi:** mesin suara tetap berjalan saat modul dipasang, jadi rekaman bisa
+  dihapus dan suara bisa dibuat; mesin dimulai ulang setelah pemasangan dan pekerjaan yang sedang berjalan selesai.
+* **Tidak ada tawaran pasang kedua:** setelah modul terpasang, layar tidak lagi menawarkan selama beberapa detik untuk
+  memasangnya lagi.
+* **Kemajuan unduhan yang benar:** unduhan model hanya menghitung berkasnya sendiri, jadi tulisan program lain ke drive
+  tidak lagi menggelembungkannya, dan bilah tidak lagi berhenti di 97%.
 
 ## 0.13.2
 

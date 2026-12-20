@@ -17,6 +17,13 @@
   ne sont plus supprimés à l'importation.
 * **Moins d’étiquettes en mode commercial :** un modèle ou un module réservé à l’usage personnel est grisé et dit
   pourquoi au survol ; l’étiquette « Usage personnel uniquement » à côté a disparu.
+* **Installer un module n’arrête plus l’application :** le moteur vocal continue de tourner pendant l’installation d’un
+  module, on peut donc supprimer des prises et produire de la parole ; il redémarre une fois l’installation et le
+  travail en cours terminés.
+* **Plus de seconde proposition d’installation :** après une installation, les écrans ne proposent plus pendant quelques
+  secondes d’installer à nouveau le module.
+* **Progression de téléchargement juste :** le téléchargement d’un modèle ne compte que ses propres fichiers ; ce que
+  d’autres programmes écrivent sur le disque ne la gonfle plus, et la barre ne s’arrête plus à 97 %.
 
 ## 0.13.2
 

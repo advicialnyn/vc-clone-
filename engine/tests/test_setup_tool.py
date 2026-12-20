@@ -772,6 +772,25 @@ def test_a_step_past_its_size_still_reports_what_it_writes(tmp_path, monkeypatch
     assert [e["gb"] for e in sent] == [2.0, 4.0]
 
 
+def test_a_model_download_is_counted_in_its_folder_not_by_what_else_fills_the_drive(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(setup, "GUI", True)
+    monkeypatch.setattr(setup.shutil, "disk_usage", lambda _path: SimpleNamespace(used=10**12))
+    models = tmp_path / "models"
+    (models / "old").mkdir(parents=True)
+    with (models / "old" / "a.bin").open("wb") as f:
+        f.truncate(3 * 10**9)
+    meter = setup.StepMeter(tmp_path, "qwen_models", 0.08, own=models)
+    (models / "new" / ".cache").mkdir(parents=True)
+    with (models / "new" / ".cache" / "b.incomplete").open("wb") as f:
+        f.truncate(2 * 10**7)
+    time.sleep(1.2)
+    assert meter.stop() == pytest.approx(0.02)
+    sent = [json.loads(line.removeprefix("@@mimvox ")) for line in capsys.readouterr().out.splitlines()]
+    assert sent[-1]["done"] == 0.25
+    assert {"omnivoice", "whisper", "dots_models"} <= setup.MODEL_STEPS
+    assert not setup.MODEL_STEPS & {"engine_env", "dots_env", "llama", "applio_models", "zero_shot_vc"}
+
+
 def a_wheel(**files):
     data = io.BytesIO()
     with zipfile.ZipFile(data, "w", zipfile.ZIP_DEFLATED) as wheel:

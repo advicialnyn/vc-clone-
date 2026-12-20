@@ -318,7 +318,7 @@ pub fn engine_ready(s: &AppState) -> bool {
 
 /// Why there is no engine, in place of a text that asks for Retry: setup stops it, or it is not installed.
 pub fn engine_away(s: &AppState) -> Option<Said> {
-    if super::setuprun::running(s) {
+    if super::setuprun::running(s) && !matches!(s.shell.engine, EngineStatus::Ready { .. }) {
         return Some(Said::key("engine.setup_running"));
     }
     match &s.shell.engine {
@@ -1543,7 +1543,7 @@ pub fn engine_look(s: &AppState) -> EngineLook {
 }
 
 pub fn engine_details(s: &AppState) -> (String, Vec<String>) {
-    if super::setuprun::running(s) {
+    if super::setuprun::running(s) && !matches!(s.shell.engine, EngineStatus::Ready { .. }) {
         return (t("engine.setup_running"), Vec::new());
     }
     let finding = super::book::finding_speakers(s);

@@ -16,6 +16,12 @@
   forman parte de la ortografía.
 * **Menos etiquetas en el modo comercial:** un modelo o módulo solo para uso personal aparece en gris y dice por qué al
   pasar el puntero; la etiqueta «Solo para uso personal» a su lado ya no está.
+* **Instalar un módulo ya no detiene la app:** el motor de voz sigue funcionando mientras se instala un módulo, así que
+  se pueden borrar tomas y generar voz; se reinicia cuando terminan la instalación y el trabajo en curso.
+* **Sin segunda oferta de instalación:** tras instalar un módulo, las pantallas ya no ofrecen durante unos segundos
+  instalarlo otra vez.
+* **Progreso de descarga correcto:** la descarga de un modelo cuenta solo sus propios archivos, así que lo que otros
+  programas escriben en el disco ya no la infla, y la barra ya no se queda en el 97 %.
 
 ## 0.13.2
 

@@ -16,6 +16,12 @@
   silinmiyor.
 * **Ticari modda daha az etiket:** yalnızca kişisel kullanım için olan bir model ya da modül gri görünür ve imleç
   üzerine gelince nedenini söyler; yanındaki “Yalnızca kişisel kullanım” etiketi kalktı.
+* **Modül kurmak uygulamayı durdurmuyor:** bir modül kurulurken konuşma motoru çalışmaya devam ediyor, böylece kayıtlar
+  silinebilir ve konuşma üretilebilir; kurulum ve süren iş bitince yeniden başlıyor.
+* **İkinci kurulum önerisi yok:** bir modül kurulduktan sonra ekranlar birkaç saniye boyunca onu yeniden kurmayı
+  önermiyor.
+* **Doğru indirme ilerlemesi:** bir model indirmesi yalnızca kendi dosyalarını sayıyor; diğer programların diske
+  yazdıkları onu artık şişirmiyor ve çubuk artık %97'de durmuyor.
 
 ## 0.13.2
 

@@ -16,6 +16,12 @@
   mais removidos na importação.
 * **Menos etiquetas no modo comercial:** um modelo ou módulo só para uso pessoal fica cinza e diz por quê ao passar o
   ponteiro; a etiqueta “Somente para uso pessoal” ao lado sumiu.
+* **Instalar um módulo não para mais o app:** o motor de voz continua rodando enquanto um módulo é instalado, então dá
+  para apagar gravações e gerar fala; ele reinicia quando a instalação e o trabalho em andamento terminam.
+* **Sem segunda oferta de instalação:** depois de instalar um módulo, as telas não oferecem mais por alguns segundos
+  instalá-lo de novo.
+* **Progresso do download correto:** o download de um modelo conta só os próprios arquivos, então o que outros programas
+  gravam no disco não o infla mais, e a barra não para mais em 97%.
 
 ## 0.13.2
 

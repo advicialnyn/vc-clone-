@@ -16,6 +16,12 @@
   przy imporcie.
 * **Mniej etykiet w trybie komercyjnym:** model lub moduł tylko do użytku osobistego jest szary i po najechaniu
   wskaźnikiem mówi dlaczego; etykiety „Tylko do użytku osobistego” obok niego już nie ma.
+* **Instalacja modułu nie zatrzymuje aplikacji:** silnik mowy działa dalej, gdy moduł się instaluje, więc można usuwać
+  nagrania i tworzyć mowę; uruchamia się ponownie, gdy instalacja i bieżąca praca się skończą.
+* **Bez drugiej propozycji instalacji:** po instalacji modułu ekrany nie proponują już przez kilka sekund zainstalowania
+  go ponownie.
+* **Poprawny postęp pobierania:** pobieranie modelu liczy tylko własne pliki, więc zapisy innych programów na dysk już
+  go nie zawyżają, a pasek nie zatrzymuje się na 97%.
 
 ## 0.13.2
 
