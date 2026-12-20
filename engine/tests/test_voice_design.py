@@ -75,9 +75,9 @@ def fake_design(calls):
 
 def test_the_models_say_which_of_them_design(tmp_path, monkeypatch):
     monkeypatch.setattr(OMNIVOICE, "probe", lambda runtime: None)
-    probe(install(tmp_path, "voxcpm", "chatterbox"))
+    probe(install(tmp_path, "voxcpm", "chatterbox", "qwen"))
     flags = {m["id"]: m["design"] for m in server.speech_models(types.SimpleNamespace(runtime={}))}
-    assert flags == {"omnivoice": True, "voxcpm": True, "chatterbox": False}
+    assert flags == {"omnivoice": True, "voxcpm": True, "chatterbox": False, "qwen": True}
 
 
 def test_voxcpm2_designs_in_more_languages_with_dots_tts(tmp_path, monkeypatch):
@@ -89,10 +89,12 @@ def test_voxcpm2_designs_in_more_languages_with_dots_tts(tmp_path, monkeypatch):
         probe(install(tmp_path / "-".join(models), *models))
         found = {m["id"]: m["design_languages"] for m in server.speech_models(types.SimpleNamespace(runtime={}))}
         assert not found.get("dots")
-        return set(found["voxcpm"])
+        return set(found[models[0]])
 
     assert spoken("voxcpm") == clone.VOXCPM_LANGS
     assert spoken("voxcpm", "dots") == set(names.NAMES)
+    assert spoken("qwen") == clone.QWEN_LANGS
+    assert spoken("qwen", "dots") == clone.QWEN_LANGS | set(native.clips())
 
 
 @pytest.mark.parametrize("installed", [("voxcpm",), ("voxcpm", "dots")])
@@ -110,16 +112,17 @@ def test_the_models_say_what_reads_each_language_of_a_design(tmp_path, monkeypat
 
 def test_every_native_clip_is_a_man_or_a_woman_and_its_words():
     for lang, clips in native.clips().items():
-        assert lang not in clone.VOXCPM_LANGS and len(clips) == 2, lang
+        assert lang not in clone.QWEN_LANGS and len(clips) == 2, lang
         assert clips[0].f0 < clips[1].f0, lang
         for clip in clips:
             assert clip.text.strip() and 7 < sf.info(clip.path).duration < 12, clip.path
 
 
-def test_dots_tts_speaks_in_the_voice_voxcpm2_designed(tmp_path, ctx, monkeypatch):
-    probe(install(tmp_path, "voxcpm", "dots"))
+@pytest.mark.parametrize("maker", [clone.VOXCPM, clone.QWEN])
+def test_dots_tts_speaks_in_the_designed_voice(tmp_path, ctx, monkeypatch, maker):
+    probe(install(tmp_path, maker.name, "dots"))
     calls, read = [], []
-    monkeypatch.setattr(clone.VOXCPM, "design", fake_design(calls))
+    monkeypatch.setattr(maker, "design", fake_design(calls))
     monkeypatch.setattr(design.accent, "clip_f0", lambda path: 230.0)
 
     async def synthesize(text, lang, reference, params):
@@ -128,12 +131,20 @@ def test_dots_tts_speaks_in_the_voice_voxcpm2_designed(tmp_path, ctx, monkeypatc
         return str(params.out_path)
 
     monkeypatch.setattr(clone.DOTS, "synthesize", synthesize)
-    res = run(ctx, model="voxcpm", language="uk", text="Привіт", description="a calm woman", exact_stress=False)
+    res = run(ctx, model=maker.name, language="uk", text="Привіт", description="a calm woman", exact_stress=False)
     woman = native.clips()["uk"][1]
     assert calls == [(design.TIMBRE_TEXT, "en", "a calm woman")]
     assert read == [("Привіт", "uk", str(woman.path), woman.text, "timbre.wav")]
-    assert res["model"] == "voxcpm" and res["language"] == "uk"
+    assert res["model"] == maker.name and res["language"] == "uk"
     assert sorted(p.name for p in Path(res["path"]).parent.iterdir()) == ["take.json", "voice.wav"]
+
+
+def test_auto_designs_with_voxcpm2_where_qwen_is_as_clear(tmp_path, monkeypatch):
+    monkeypatch.setattr(OMNIVOICE, "status", lambda: "missing")
+    probe(install(tmp_path, "qwen", "voxcpm"))
+    assert design._designer("auto", "de") is clone.VOXCPM
+    clone.VOXCPM._status = "missing"
+    assert design._designer("auto", "de") is clone.QWEN
 
 
 def test_a_design_that_needs_dots_tts_names_it(tmp_path, ctx, monkeypatch):

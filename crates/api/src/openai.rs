@@ -47,7 +47,7 @@ impl IntoResponse for OpenAiError {
     }
 }
 
-const ENGINE_MODELS: [&str; 5] = ["omnivoice", "voxcpm", "chatterbox", "zonos", "dots"];
+const ENGINE_MODELS: [&str; 6] = ["omnivoice", "voxcpm", "chatterbox", "zonos", "dots", "qwen"];
 
 #[derive(Deserialize)]
 pub struct SpeechRequest {

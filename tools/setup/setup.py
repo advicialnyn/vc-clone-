@@ -36,6 +36,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 from types import ModuleType
+from typing import Any
 
 APP_DIR_NAME = "mimvox"
 
@@ -258,6 +259,15 @@ HOLOS_STANZA_FILES = (  # what stanza.download fetches for these processors
     "models/backward_charlm/conll17.pt",
 )
 HOLOS_STAMP = ".mimvox-setup-ok"  # in <runtime>/models/holos: the engine uses HolosTTS only once it is there
+QWEN_FILES = (
+    "config.json",
+    "generation_config.json",
+    "merges.txt",
+    "model.safetensors",
+    "preprocessor_config.json",
+    "tokenizer_config.json",
+    "vocab.json",
+)
 # Chatterbox's watermarker imports pkg_resources, which setuptools 82 drops.
 CLONE_MODELS = {
     "voxcpm": {
@@ -337,6 +347,44 @@ CLONE_MODELS = {
             "speaker_encoder.safetensors",
             "latent_stats.pt",
             "config.json",
+        ),
+    },
+    "qwen": {
+        "label": "Qwen3-TTS",
+        "packages": (
+            "transformers==4.57.3",
+            "accelerate==1.12.0",
+            "huggingface-hub==0.36.2",
+            "numpy==2.4.6",
+            "soundfile==0.14.0",
+            "num2words==0.5.14",
+            "einops",
+            "librosa==0.11.0",
+        ),
+        # Its metadata also asks for its web page (Gradio) and for what only its older codec uses.
+        "no_deps": ("qwen-tts==0.1.1",),
+        "repo": "Qwen/Qwen3-TTS-12Hz-1.7B-Base",
+        "revision": "fd4b254389122332181a7c3db7f27e918eec64e3",
+        "files": (
+            *QWEN_FILES,
+            "speech_tokenizer/config.json",
+            "speech_tokenizer/configuration.json",
+            "speech_tokenizer/model.safetensors",
+            "speech_tokenizer/preprocessor_config.json",
+        ),
+        # The weights that make a voice from a description; they use the same codec.
+        "also": {
+            "repo": "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
+            "revision": "5ecdb67327fd37bb2e042aab12ff7391903235d3",
+            "files": QWEN_FILES,
+            "folder": "design",
+        },
+        "required": (
+            "model.safetensors",
+            "config.json",
+            "speech_tokenizer/model.safetensors",
+            "design/model.safetensors",
+            "design/config.json",
         ),
     },
 }
@@ -536,9 +584,10 @@ COMPONENTS = (
     "chatterbox",
     "zonos",
     "dots",
+    "qwen",
     "cast",  # Gemma 4 12B and llama.cpp: Book mode reads each character's lines in a man's or woman's voice
 )
-SPEECH_MODELS = ("omnivoice", "voxcpm", "chatterbox", "zonos", "dots")
+SPEECH_MODELS = ("omnivoice", "voxcpm", "chatterbox", "zonos", "dots", "qwen")
 STEP_COMPONENTS = {
     "applio_source": "training",
     "engine_env": "speech",
@@ -926,6 +975,10 @@ def hf_bytes(repo: str, target: Path, files: Sequence[str] = (), revision: str =
         return None
     wanted = [p for p in sizes if not files or p in files]
     return sum(sizes[p] for p in wanted if not ((target / p).is_file() and (target / p).stat().st_size == sizes[p]))
+
+
+def clone_downloads(spec: Mapping[str, Any]) -> list[Mapping[str, Any]]:
+    return [spec, spec["also"]] if spec.get("also") else [spec]
 
 
 def total(sizes: Iterable[int | None]) -> int | None:
@@ -1534,8 +1587,13 @@ class Setup:
 
     def _clone_models_bytes(self, name: str) -> int | None:
         spec = CLONE_MODELS[name]
-        model = hf_bytes(spec["repo"], self.clone_models_dir(name), spec["files"], spec["revision"])
-        return total((model, url_bytes(spec["after_url"]))) if spec.get("after_url") else model
+        sizes = [
+            hf_bytes(
+                part["repo"], self.clone_models_dir(name) / part.get("folder", ""), part["files"], part["revision"]
+            )
+            for part in clone_downloads(spec)
+        ]
+        return total((*sizes, url_bytes(spec["after_url"]) if spec.get("after_url") else 0))
 
     def component_steps(self, component: str) -> list[str]:
         steps = [step for step, owner in STEP_COMPONENTS.items() if owner == component]
@@ -1938,6 +1996,7 @@ class Setup:
             "chatterbox": "Chatterbox voice cloning",
             "zonos": "ZONOS3-Mini voice cloning",
             "dots": "dots.tts voice cloning",
+            "qwen": "Qwen3-TTS voice cloning",
             "cast": "character voices for books (Gemma 4 12B)",
         }
         parts = []
@@ -3017,7 +3076,10 @@ class Setup:
             raise SetupError(f"The {spec['label']} environment is missing, so its model cannot be fetched.")
         target = self.clone_models_dir(name)
         stamp = target / CLONE_STAMP
-        stamp_value = f"{spec['repo']}@{spec['revision']}{' + ' + spec['after'] if spec.get('after') else ''}"
+        downloads = clone_downloads(spec)
+        stamp_value = " + ".join(
+            (*(f"{part['repo']}@{part['revision']}" for part in downloads), *filter(None, [spec.get("after")]))
+        )
         if (
             self._has(target, spec["required"])
             and stamp.is_file()
@@ -3025,21 +3087,23 @@ class Setup:
         ):
             say(f"{spec['label']} model: present.")
             return
-        target.mkdir(parents=True, exist_ok=True)
-        say(f"{spec['label']}: downloading {spec['repo']} (resumable)...")
         expect_download(self._clone_models_bytes(name))
         script = (
             "import sys; from huggingface_hub import snapshot_download\n"
             "snapshot_download(sys.argv[1], revision=sys.argv[2], local_dir=sys.argv[3], "
             "allow_patterns=sys.argv[4:] or None)"
         )
-        self.must(
-            [py, "-I", "-c", script, spec["repo"], spec["revision"], target, *spec["files"]],
-            f"Downloading {spec['repo']}",
-            cwd=self.runtime,
-            extra_env={"HF_HUB_DISABLE_XET": "1"},
-            retry=True,
-        )
+        for part in downloads:
+            folder = target / part.get("folder", "")
+            folder.mkdir(parents=True, exist_ok=True)
+            say(f"{spec['label']}: downloading {part['repo']} (resumable)...")
+            self.must(
+                [py, "-I", "-c", script, part["repo"], part["revision"], folder, *part["files"]],
+                f"Downloading {part['repo']}",
+                cwd=self.runtime,
+                extra_env={"HF_HUB_DISABLE_XET": "1"},
+                retry=True,
+            )
         if not self._has(target, spec["required"]):
             raise SetupError(
                 f"The {spec['repo']} download finished but files are missing; run this again.", kind="incomplete"
@@ -3794,8 +3858,8 @@ def remove_components(setup: Setup, value: str) -> int:
         return 1
     if not (setup.components & set(SPEECH_MODELS)) - set(items):
         say(
-            "Failed: at least one voice-cloning model (OmniVoice, VoxCPM2, Chatterbox, ZONOS3-Mini or dots.tts) has to "
-            "stay installed."
+            "Failed: at least one voice-cloning model (OmniVoice, VoxCPM2, Chatterbox, ZONOS3-Mini, dots.tts or "
+            "Qwen3-TTS) has to stay installed."
         )
         return 1
     labels = {

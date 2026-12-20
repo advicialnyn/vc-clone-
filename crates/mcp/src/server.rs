@@ -236,8 +236,8 @@ pub struct SpeakArgs {
     /// ISO 639-1 code of the text (en, uk, de, ...); default: the voice's language.
     #[serde(default)]
     pub language: Option<String>,
-    /// Voice-cloning model: omnivoice, voxcpm, chatterbox, zonos or dots when installed (see list_models); default:
-    /// the engine's choice.
+    /// Voice-cloning model: omnivoice, voxcpm, chatterbox, zonos, dots or qwen when installed (see list_models);
+    /// default: the engine's choice.
     #[serde(default)]
     pub model: Option<String>,
     /// Format of the saved file; default wav.
@@ -265,12 +265,13 @@ pub struct DesignArgs {
     pub text: String,
     /// ISO 639-1 code of the text (en, uk, de, ...).
     pub language: String,
-    /// omnivoice or voxcpm; default: the installed one that makes voices in the language best, by our measurements.
+    /// omnivoice, voxcpm or qwen; default: the installed one that makes voices in the language best, by our
+    /// measurements.
     #[serde(default)]
     pub model: Option<String>,
-    /// The voice. VoxCPM2: any words ("a deep, calm male voice"). OmniVoice: comma-separated terms from gender (male,
-    /// female), age (child, teenager, young adult, middle-aged, elderly), pitch (very low pitch ... very high pitch),
-    /// whisper and, for English, american accent or british accent. Empty: the model chooses.
+    /// The voice. VoxCPM2 and Qwen3-TTS: any words ("a deep, calm male voice"). OmniVoice: comma-separated terms from
+    /// gender (male, female), age (child, teenager, young adult, middle-aged, elderly), pitch (very low pitch ... very
+    /// high pitch), whisper and, for English, american accent or british accent. Empty: the model chooses.
     #[serde(default)]
     pub description: Option<String>,
     /// Ukrainian only: HolosTTS reads the text in the new voice with exact word stress (default true when installed).
@@ -358,8 +359,8 @@ pub struct StartBookArgs {
     /// Ukrainian: exact word stress with HolosTTS when installed (default true); false reads it with the model.
     #[serde(default)]
     pub exact_stress: Option<bool>,
-    /// Voice-cloning model: omnivoice, voxcpm, chatterbox, zonos or dots when installed (see list_models); default:
-    /// the engine's choice.
+    /// Voice-cloning model: omnivoice, voxcpm, chatterbox, zonos, dots or qwen when installed (see list_models);
+    /// default: the engine's choice.
     #[serde(default)]
     pub model: Option<String>,
     /// Voice id or name that reads every male character's lines; voice then reads the narration. Needs the
@@ -630,8 +631,8 @@ pub struct DubVideoArgs {
     /// hy-mt3-7b (fewer mistranslations) or hy-mt3-1.8b (faster); default: the best installed.
     #[serde(default)]
     pub translator: Option<Translator>,
-    /// Voice-cloning model: omnivoice, voxcpm, chatterbox, zonos or dots when installed (see list_models); default:
-    /// the engine's choice.
+    /// Voice-cloning model: omnivoice, voxcpm, chatterbox, zonos, dots or qwen when installed (see list_models);
+    /// default: the engine's choice.
     #[serde(default)]
     pub model: Option<String>,
     #[serde(flatten)]
@@ -889,8 +890,8 @@ pub struct RespeakArgs {
     /// Format of the saved audio; default wav.
     #[serde(default)]
     pub format: Option<AudioFormat>,
-    /// Voice-cloning model: omnivoice, voxcpm, chatterbox, zonos or dots when installed (see list_models); default:
-    /// the engine's choice.
+    /// Voice-cloning model: omnivoice, voxcpm, chatterbox, zonos, dots or qwen when installed (see list_models);
+    /// default: the engine's choice.
     #[serde(default)]
     pub model: Option<String>,
     #[serde(flatten)]
@@ -2768,10 +2769,10 @@ impl Mimvox {
     }
 
     #[tool(description = "Make a new voice with no recording, from a description, and hear it say the text. Waits \
-                          for the take (seconds; VoxCPM2's first load adds about 15 s) and returns its id, path, a \
-                          mimvox://file/ link and, up to 4 MB, the audio. Every take is kept (the last 40); \
-                          keep_design_take saves one as a voice for speak. Each call makes a different person. \
-                          Cancelling the call stops the take.")]
+                          for the take (seconds; the first load of VoxCPM2 or Qwen3-TTS adds about 15 s) and returns \
+                          its id, path, a mimvox://file/ link and, up to 4 MB, the audio. Every take is kept (the \
+                          last 40); keep_design_take saves one as a voice for speak. Each call makes a different \
+                          person. Cancelling the call stops the take.")]
     async fn design_voice(
         &self,
         Parameters(args): Parameters<DesignArgs>,

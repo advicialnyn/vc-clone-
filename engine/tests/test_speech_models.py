@@ -32,6 +32,7 @@ def install(tmp_path, *names):
         weights = tmp_path / "models" / name
         weights.mkdir(parents=True)
         for f in (*model.required, clone.STAMP):
+            (weights / f).parent.mkdir(exist_ok=True)
             (weights / f).write_bytes(b"x")
         runtime["python"][name] = str(py)
         runtime["paths"][f"{name}_model"] = str(weights)

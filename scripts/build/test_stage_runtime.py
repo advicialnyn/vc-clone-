@@ -34,6 +34,7 @@ IMPORTS = {
     "voxcpm": "import voxcpm",
     "zonos": "import transformers",
     "dots": "import dots_tts.models.dots_tts",
+    "qwen": "import transformers, librosa, accelerate",
     "applio": "import torch, faiss, sklearn, librosa",
 }
 

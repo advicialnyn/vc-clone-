@@ -151,6 +151,16 @@ of it is part of this repository or of the app's installers.
   (Alibaba, Apache-2.0: the CAM++ speaker encoder).
 - **num2words** (LGPL-2.1), for numbers in the text front-end.
 
+### Qwen3-TTS (the optional "Qwen3-TTS" component)
+
+Installed by setup into `<data>/runtime/qwen` and `<data>/runtime/models/qwen` only when the component is chosen; none
+of it is part of this repository or of the app's installers.
+
+- **Qwen3-TTS** (Qwen team, Alibaba Cloud; `qwen-tts` 0.1.1 on PyPI and the `Qwen/Qwen3-TTS-12Hz-1.7B-Base` and
+  `Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign` weights on Hugging Face, revisions `fd4b254` and `5ecdb67`): Apache-2.0 for the
+  code and the weights, which include its codec.
+- **num2words** (LGPL-2.1), for numbers in the text front-end.
+
 ### Noise removal (Record's "No noise")
 
 - **DPDFNet2** (Ceva Inc., Apache-2.0): the ONNX file `onnx/dpdfnet2_48khz_hr.onnx` from the Hugging Face repository
@@ -461,7 +471,7 @@ sources fetched by Cargo. If a notice here is wrong or missing, open an issue on
 - Files: `engine/src/mimvox_engine/assets/native/fleurs/*.ogg`, one man and one woman per language, and their words in
   `clips.json`, which also names the source of each recording. Levelled to -23 LUFS and encoded as Opus, so
   **modified**. Shipped with the app: dots.tts takes the pronunciation from them when it speaks in a voice that VoxCPM2
-  designed.
+  or Qwen3-TTS designed.
 - FLEURS: Few-shot Learning Evaluation of Universal Representations of Speech, by Alexis Conneau, Min Ma, Simran
   Khanuja, Yu Zhang, Vera Axelrod, Siddharth Dalmia, Jason Riesa, Clara Rivera and Ankur Bapna (Google), 2022:
   **CC BY 4.0** (<https://creativecommons.org/licenses/by/4.0/>). <https://huggingface.co/datasets/google/fleurs>

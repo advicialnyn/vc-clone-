@@ -34,7 +34,7 @@ see [architecture.md](architecture.md) and [performance.md](performance.md); for
   through MPS (validated on a MacBook Pro with M5 Pro). Without a supported GPU the app still runs on the CPU, but training a voice takes many
   hours and speech is generated several times slower than real time. Intel Macs are not supported.
 - Free disk space on the drive you install to: about **13 GB** for the speech engine and one voice model, about
-  **61 GB** for everything (22 and 79 GB with an AMD card on Linux), plus 4 GB to spare. The setup screen shows the size of each part.
+  **70 GB** for everything (22 and 88 GB with an AMD card on Linux), plus 4 GB to spare. The setup screen shows the size of each part.
 - A microphone, and an internet connection for the one-time setup. After setup the app works offline.
 
 ### Install the app
@@ -69,14 +69,14 @@ It removes only what Mimvox made in the data folder. A scripted `unins000.exe /V
 
 ### First launch: setup in the app
 
-The installer holds only the app (about 15-30 MB). The speech engine and the models you choose (13 to 61 GB) are
+The installer holds only the app (about 15-30 MB). The speech engine and the models you choose (13 to 70 GB) are
 installed by the app itself on the first start, in its window; there is no script to run and no terminal.
 
 ![The welcome screen and the engine status](screenshots/usage-onboarding.png)
 
 1. **Engine and device** says *Runtime missing*.
 2. **What to install.** Choose the parts you want; everything is ticked at first, **Only what is required** keeps
-   the speech engine and one voice-cloning model, **Everything** ticks all again. At least one of the five
+   the speech engine and one voice-cloning model, **Everything** ticks all again. At least one of the six
    voice-cloning models stays ticked; the languages Speak, Book and Edit offer are the ones the installed models speak:
 
    | Part | Size (about) | Gives you |
@@ -87,6 +87,7 @@ installed by the app itself on the first start, in its window; there is no scrip
    | Chatterbox | 3.8 GB | Voice cloning in 23 languages, very close to your voice in English |
    | ZONOS3-Mini | 2.7 GB | Voice cloning in 43 languages, faster than OmniVoice on an RTX 4070; can whisper, shout and sound sad, happy or angry |
    | dots.tts | 5.6 GB | Voice cloning in 53 languages, about 2 times slower than OmniVoice |
+   | Qwen3-TTS | 8.9 GB | Voice cloning in 10 languages and new voices from a description, about 3 times slower than OmniVoice |
    | Voice training | 5.3 GB | Voice > Train; voice match and Edit's Convert voice for trained voices (Applio/RVC) |
    | Translation | 1.6 GB | Edit's Translate & dub (Hy-MT3 1.8B) |
    | Better translation | 5.4 GB | fewer mistranslations (Hy-MT3 7B); installed only with an NVIDIA, AMD or Intel GPU |
@@ -156,7 +157,7 @@ options (all of them: `./setup.sh --help`):
 | `--quick-check` | Verify an existing install, download nothing. |
 | `--move-to DIR` | Move an existing install to `DIR` (see below). |
 | `--better-translation no` | Leave out the better translation model (Hy-MT3 7B); `yes` adds it also without a GPU. |
-| `--components LIST` | Install exactly these parts (`speech`, at least one voice-cloning model of `omnivoice,voxcpm,chatterbox,zonos,dots`, and any of `training,translation,better_translation,native_accent,music_removal,better_noise_removal,omniasr,ukrainian`); later runs keep the same set. |
+| `--components LIST` | Install exactly these parts (`speech`, at least one voice-cloning model of `omnivoice,voxcpm,chatterbox,zonos,dots,qwen`, and any of `training,translation,better_translation,native_accent,music_removal,better_noise_removal,omniasr,ukrainian`); later runs keep the same set. |
 | `--add LIST` | Add parts to an existing install. |
 | `--remove LIST` | Delete these optional parts from an existing install (speech and the last voice-cloning model cannot be removed). |
 | `--skip-toolchain` | Install no toolchains or system packages (the app's own setup runs this way, with `--gui`). |
@@ -370,8 +371,8 @@ mimvox-server licence remove           # take the licence off this computer
 
 - `load` does not change the mode: run `use commercial` after it. A server that is running applies a change at its next
   start. Run the commands as the user the server runs as, and with the same `--data-dir`.
-- Commercial mode needs a voice model that allows it: `zonos`, `dots`, `voxcpm` or `chatterbox`, chosen in
-  `--components` [on a server](#on-a-server). Without one, `load` and `use commercial` warn you and say how to install
+- Commercial mode needs a voice model that allows it: `zonos`, `dots`, `voxcpm`, `chatterbox` or `qwen`, chosen
+  in `--components` [on a server](#on-a-server). Without one, `load` and `use commercial` warn you and say how to install
   one. The server still starts, with the same warning, but cannot speak.
 - With Commercial mode chosen, the server does not start without a valid licence. It says why and which commands help,
   and never goes on in Personal mode instead. Without a connection it starts if the licence was confirmed on this
@@ -420,7 +421,7 @@ OpenAI-compatible speech server, or an AI assistant.
    ```
 
 - **Parts.** `MIMVOX_COMPONENTS` in `compose.yaml` lists what to install, separated by commas: `omnivoice`, `voxcpm`,
-  `chatterbox`, `zonos`, `dots`, `training`, `translation`, `better_translation`, `native_accent`,
+  `chatterbox`, `zonos`, `dots`, `qwen`, `training`, `translation`, `better_translation`, `native_accent`,
   `music_removal`, `better_noise_removal`, `omniasr`, `ukrainian`, `cast` (Character voices). Their sizes are in
   [Install and first start](#1-install-and-first-start). Change the line and run `docker compose up -d` again.
 - **Network.** The port is open to this computer only. For your local network, change `"127.0.0.1:8765:8765"` to
@@ -909,7 +910,7 @@ typed is still there after a restart.
 | Control | What it does |
 | --- | --- |
 | **Language** | The language the text is written in. Any of the 70 languages; the common ones are listed first and you can search. It defaults to the language the voice was recorded in, and the choice is remembered per voice. |
-| **Model** | Shown when two or more voice-cloning models are installed (**Settings** > **Modules**). **Auto** is the installed model that speaks the language most clearly by our measurements (see [voice-benchmark.md](voice-benchmark.md)); of equally clear ones it takes OmniVoice, then the faster one. Beside each model stand how clearly it speaks the chosen language (**Good**, **Fair** or **Weak**) and its speed (*7.8×*: 7.8 seconds of speech made in one second on an RTX 4070); the language list shows the same clarity for each language. Pick a model by name to use that one always; VoxCPM2 often stays closer to your voice in another language and Chatterbox in English, but they take longer. With any of these four the first sentence waits 10-20 s while the model loads. With a model picked, the language list shows only its languages. Book and Edit (Translate & dub, Re-speak) use the same choice; in Edit a model that does not speak the language falls back to Auto. |
+| **Model** | Shown when two or more voice-cloning models are installed (**Settings** > **Modules**). **Auto** is the installed model that speaks the language most clearly by our measurements (see [voice-benchmark.md](voice-benchmark.md)); of equally clear ones it takes OmniVoice, then the faster one. Beside each model stand how clearly it speaks the chosen language (**Good**, **Fair** or **Weak**) and its speed (*7.8×*: 7.8 seconds of speech made in one second on an RTX 4070); the language list shows the same clarity for each language. Pick a model by name to use that one always; VoxCPM2 often stays closer to your voice in another language and Chatterbox in English, but they take longer. With any model but OmniVoice the first sentence waits 10-20 s while the model loads. With a model picked, the language list shows only its languages. Book and Edit (Translate & dub, Re-speak) use the same choice; in Edit a model that does not speak the language falls back to Auto. |
 | **Speed** | 0.8x (*Slower*) to 1.3x (*Faster*), default 1.00x. Relative to the pace of the reference clip. |
 | **Expressiveness** | *Steady* to *Lively*, default 0.80. Lower is flatter and steadier, higher varies phrasing and pauses more. |
 | **Voice match** | *Natural* to *Closest to me*, default 1.00. How strongly the trained timbre model pulls the sound towards your recordings. Applies only to a trained voice. In a language the voice was not recorded in it is capped at 0.3 so the words stay clear. |
@@ -1551,7 +1552,7 @@ Everything the app makes lives in one folder (the one you chose during setup; se
   api/token, api/uploads/        the local API's token and the files sent to it (uploads go after 24 hours)
   books/                         each audiobook's progress, so it can be paused and resumed
   engine.lock                    held while an engine runs, so the app and mimvox-server never share the folder
-  runtime/, runtime.toml         the installed engine and models (13 to 61 GB)
+  runtime/, runtime.toml         the installed engine and models (13 to 70 GB)
 ```
 
 The id of a voice folder is made from its name: lower case, with letters of other scripts transliterated (for example
@@ -1626,21 +1627,22 @@ need at least one of these, from **Settings** > **Modules**:
 | --- | --- | --- |
 | ZONOS3-Mini | 2.7 GB | 43 |
 | dots.tts | 5.9 GB | 53 |
-| VoxCPM2 | 6.6 GB | 30; the only one of the four that makes voices in Design, where dots.tts adds many more languages |
+| VoxCPM2 | 6.6 GB | 30; also makes voices in Design, in all 70 languages when dots.tts is installed too |
 | Chatterbox | 4 GB | 23 |
+| Qwen3-TTS | 8.9 GB | 10; also makes voices in Design, in all 70 languages when dots.tts is installed too |
 
 Without a licence the app also shows a small card about it in the corner: at most once a day, 5 to 10 minutes after the
 start, and never while the app is working. **Don't show again** puts it away for good.
 
 Press **Commercial** without a licence, or open **Settings** > **Commercial licence**: the app lists the models that
 Commercial mode can use and says which of them you have. It shows the size of the others for your computer. It can be
-several GB more when packages that the models share have to be downloaded again. All four work in Personal mode too. How
+several GB more when packages that the models share have to be downloaded again. All of them work in Personal mode too. How
 well each one speaks your language is in the [voice model benchmark](voice-benchmark.md).
 
 1. The licence file comes by email after you pay. Save it on your computer.
 2. Choose **Commercial** in the switch at the top of the window and press **Load licence file**. This needs the
    internet once on each computer; after that Commercial mode also works without it.
-3. If none of the four models is installed and turned on, the app shows *Voice models you may use commercially*
+3. If none of these models is installed and turned on, the app shows *Voice models you may use commercially*
    with the list, and stays in Personal mode. Press **Modules**, install one or turn it on, and choose
    **Commercial** again.
 4. Make your speech, book or dub. The mode at the time it is made decides.
@@ -1652,7 +1654,7 @@ well each one speaks your language is in the [voice model benchmark](voice-bench
 - **What you made in Personal mode stays non-commercial.** Make it again in Commercial mode. A book has **Make a
   commercial copy**: the same text as a new book, read again from the start. The old one stays.
 - **Voices:** one made from recordings of a person works in both modes. One made from speech that Mimvox generated in
-  Personal mode does not work in Commercial mode; a voice designed with VoxCPM2 does, but not the sound file
+  Personal mode does not work in Commercial mode; a voice designed with VoxCPM2 or Qwen3-TTS does, but not the sound file
   of the take itself. The app cannot recognise every such voice, for example when an older clip of it in another language
   came from generated speech. If it does not ask, the voice is still not covered.
 - **A voice of unknown origin**, for example an older one, is refused in Commercial mode until you answer the question

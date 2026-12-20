@@ -53,8 +53,8 @@ def test_every_voice_model_comes_from_the_commit_setup_names():
     for name, spec in setup.CLONE_MODELS.items():
         urls = [f["url"] for f in FILES if f["component"] == name]
         assert urls, name
-        start = f"{HUB}/{spec['repo']}/resolve/{spec['revision']}/"
-        assert [u for u in urls if not u.startswith(start)] == [], name
+        starts = tuple(f"{HUB}/{p['repo']}/resolve/{p['revision']}/" for p in setup.clone_downloads(spec))
+        assert [u for u in urls if not u.startswith(starts)] == [], name
 
 
 def test_every_component_of_setup_has_files():

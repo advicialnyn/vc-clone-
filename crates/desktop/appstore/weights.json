@@ -456,6 +456,132 @@
    "to": "models/dots/vocoder.safetensors"
   },
   {
+   "component": "qwen",
+   "url": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base/resolve/fd4b254389122332181a7c3db7f27e918eec64e3/config.json",
+   "size": 4494,
+   "sha256": "b4f01752d15a488abde3e1ab44723ae4f4b9e68a4037257b098b3737893cc1f9",
+   "to": "models/qwen/config.json"
+  },
+  {
+   "component": "qwen",
+   "url": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base/resolve/fd4b254389122332181a7c3db7f27e918eec64e3/generation_config.json",
+   "size": 245,
+   "sha256": "f1b90b4513f3b34c62851049e2492d7b4c5940daf1276f89c82b8ef04127f3aa",
+   "to": "models/qwen/generation_config.json"
+  },
+  {
+   "component": "qwen",
+   "url": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base/resolve/fd4b254389122332181a7c3db7f27e918eec64e3/merges.txt",
+   "size": 1671839,
+   "sha256": "599bab54075088774b1733fde865d5bd747cbcc7a547c5bc12610e874e26f5e3",
+   "to": "models/qwen/merges.txt"
+  },
+  {
+   "component": "qwen",
+   "url": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base/resolve/fd4b254389122332181a7c3db7f27e918eec64e3/model.safetensors",
+   "size": 3857413744,
+   "sha256": "38fc7fc51c5e776e840414b6fd443962e9411b9654888fd7913e4da643cb857c",
+   "to": "models/qwen/model.safetensors"
+  },
+  {
+   "component": "qwen",
+   "url": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base/resolve/fd4b254389122332181a7c3db7f27e918eec64e3/preprocessor_config.json",
+   "size": 127,
+   "sha256": "efdde1022ea9d76928bf7a9cd53139138f5ba2e466e837f08f6105ab1af1c119",
+   "to": "models/qwen/preprocessor_config.json"
+  },
+  {
+   "component": "qwen",
+   "url": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base/resolve/fd4b254389122332181a7c3db7f27e918eec64e3/speech_tokenizer/config.json",
+   "size": 2336,
+   "sha256": "ee65bb901c876664ab8707c487157aa1a6ee57c65969b28fb5ec9dc211e68167",
+   "to": "models/qwen/speech_tokenizer/config.json"
+  },
+  {
+   "component": "qwen",
+   "url": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base/resolve/fd4b254389122332181a7c3db7f27e918eec64e3/speech_tokenizer/configuration.json",
+   "size": 76,
+   "sha256": "6bc26d64eb5024b4d1dab5a52371958b429256d6c9d59787f1f5294a54e0cebd",
+   "to": "models/qwen/speech_tokenizer/configuration.json"
+  },
+  {
+   "component": "qwen",
+   "url": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base/resolve/fd4b254389122332181a7c3db7f27e918eec64e3/speech_tokenizer/model.safetensors",
+   "size": 682293092,
+   "sha256": "836b7b357f5ea43e889936a3709af68dfe3751881acefe4ecf0dbd30ba571258",
+   "to": "models/qwen/speech_tokenizer/model.safetensors"
+  },
+  {
+   "component": "qwen",
+   "url": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base/resolve/fd4b254389122332181a7c3db7f27e918eec64e3/speech_tokenizer/preprocessor_config.json",
+   "size": 234,
+   "sha256": "fcb3805e597e786d4067706e602f6688524640f8d3396790e2e09b5942fcbdfb",
+   "to": "models/qwen/speech_tokenizer/preprocessor_config.json"
+  },
+  {
+   "component": "qwen",
+   "url": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base/resolve/fd4b254389122332181a7c3db7f27e918eec64e3/tokenizer_config.json",
+   "size": 7344,
+   "sha256": "dc3c31c3bdaedd5016382bb3cbe07323026775ad51f5a4fb564505992ae4a670",
+   "to": "models/qwen/tokenizer_config.json"
+  },
+  {
+   "component": "qwen",
+   "url": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base/resolve/fd4b254389122332181a7c3db7f27e918eec64e3/vocab.json",
+   "size": 2776833,
+   "sha256": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910",
+   "to": "models/qwen/vocab.json"
+  },
+  {
+   "component": "qwen",
+   "url": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign/resolve/5ecdb67327fd37bb2e042aab12ff7391903235d3/config.json",
+   "size": 4421,
+   "sha256": "aecd2cc4c1fe9edef1cb7ca7c401685a43879ad43f3f9e883f1c6760b61731e0",
+   "to": "models/qwen/design/config.json"
+  },
+  {
+   "component": "qwen",
+   "url": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign/resolve/5ecdb67327fd37bb2e042aab12ff7391903235d3/generation_config.json",
+   "size": 245,
+   "sha256": "f1b90b4513f3b34c62851049e2492d7b4c5940daf1276f89c82b8ef04127f3aa",
+   "to": "models/qwen/design/generation_config.json"
+  },
+  {
+   "component": "qwen",
+   "url": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign/resolve/5ecdb67327fd37bb2e042aab12ff7391903235d3/merges.txt",
+   "size": 1671839,
+   "sha256": "599bab54075088774b1733fde865d5bd747cbcc7a547c5bc12610e874e26f5e3",
+   "to": "models/qwen/design/merges.txt"
+  },
+  {
+   "component": "qwen",
+   "url": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign/resolve/5ecdb67327fd37bb2e042aab12ff7391903235d3/model.safetensors",
+   "size": 3833402552,
+   "sha256": "391e8db219f292c515297cdceeb43e4eae67cdde35fa57e79a6a8a532fca0522",
+   "to": "models/qwen/design/model.safetensors"
+  },
+  {
+   "component": "qwen",
+   "url": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign/resolve/5ecdb67327fd37bb2e042aab12ff7391903235d3/preprocessor_config.json",
+   "size": 127,
+   "sha256": "efdde1022ea9d76928bf7a9cd53139138f5ba2e466e837f08f6105ab1af1c119",
+   "to": "models/qwen/design/preprocessor_config.json"
+  },
+  {
+   "component": "qwen",
+   "url": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign/resolve/5ecdb67327fd37bb2e042aab12ff7391903235d3/tokenizer_config.json",
+   "size": 7344,
+   "sha256": "dc3c31c3bdaedd5016382bb3cbe07323026775ad51f5a4fb564505992ae4a670",
+   "to": "models/qwen/design/tokenizer_config.json"
+  },
+  {
+   "component": "qwen",
+   "url": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign/resolve/5ecdb67327fd37bb2e042aab12ff7391903235d3/vocab.json",
+   "size": 2776833,
+   "sha256": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910",
+   "to": "models/qwen/design/vocab.json"
+  },
+  {
    "component": "ukrainian",
    "url": "https://huggingface.co/patriotyk/HolosTTS/resolve/5d40fbaa99e55ebd3359a161bc86728ffdbd5c5f/LICENSE",
    "size": 1075,
@@ -527,7 +653,7 @@
   },
   {
    "component": "ukrainian",
-   "url": "https://raw.githubusercontent.com/stanfordnlp/stanza-resources/f402f269cbea36b6ab7180939408830259219bda/resources_1.15.0.json",
+   "url": "https://raw.githubusercontent.com/stanfordnlp/stanza-resources/201753816d6b751f5cb8efd83244eeed7a5ff183/resources_1.15.0.json",
    "size": 543756,
    "sha256": "f8eebdb790561144f7bf34b1d61eb1ff33019b7e3dcdd2cf236c6c0a40c574c7",
    "to": "models/holos/stanza/resources.json"
@@ -545,6 +671,9 @@
   ],
   "dots": [
    "models/dots/.mimvox-setup-ok"
+  ],
+  "qwen": [
+   "models/qwen/.mimvox-setup-ok"
   ],
   "native_accent": [
    "models/chatterbox/.mimvox-converter-ok"

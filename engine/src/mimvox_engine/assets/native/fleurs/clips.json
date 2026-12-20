@@ -1,6 +1,20 @@
 {
  "corpus": "FLEURS (https://huggingface.co/datasets/google/fleurs), Conneau et al. 2022, CC BY 4.0; modified: levelled to -23 LUFS and encoded as Opus",
  "clips": {
+  "ar": [
+   {
+    "file": "ar-man.ogg",
+    "text": "فهم يمتعون بعضهم البعض بقصص من محل نشأتهم، تُحكى من خلال لهجاتهم المميزة ولغتهم المحلية.",
+    "f0": 149.5,
+    "source": "ar_eg/train/16953537648830479485.wav"
+   },
+   {
+    "file": "ar-woman.ogg",
+    "text": "يُقدم المغنون المشهورون عبر البلدة البهاجانات أو الأغاني الدينية لأقدام شري شيام.",
+    "f0": 237.2,
+    "source": "ar_eg/validation/11695692691185324352.wav"
+   }
+  ],
   "as": [
    {
     "file": "as-man.ogg",
@@ -113,6 +127,34 @@
     "source": "cy_gb/validation/5742868427505767244.wav"
    }
   ],
+  "da": [
+   {
+    "file": "da-man.ogg",
+    "text": "Jeg ved ikke, om du ved det, men de fleste varer fra Mellemamerika kom ind i dette land toldfrit.",
+    "f0": 107.5,
+    "source": "da_dk/validation/12097399424652584029.wav"
+   },
+   {
+    "file": "da-woman.ogg",
+    "text": "Naturlige faktorer kan krydses og skabe ideelle forhold, så forekomsten af denne alge kan stige drastisk i antal.",
+    "f0": 198.3,
+    "source": "da_dk/train/10207520881785192088.wav"
+   }
+  ],
+  "el": [
+   {
+    "file": "el-man.ogg",
+    "text": "Ένας Φιλιππινέζος που ήταν παλιός αστυφύλακας έπιασε όμηρους επισκέπτες του Χονγκ Κονγκ υφαρπάζοντας το λεωφορείο τους στη Μανίλα, πρωτεύουσα της χώρας του.",
+    "f0": 111.3,
+    "source": "el_gr/validation/3805109425890401434.wav"
+   },
+   {
+    "file": "el-woman.ogg",
+    "text": "Τα έξοδα του ιμπεριαλιστικού πολέμου των Ηνωμένων Πολιτειών για την κατάκτηση των Φιλιππίνων δόθηκαν από τον ίδιο τον φιλιππινέζικο λαό.",
+    "f0": 205.3,
+    "source": "el_gr/validation/14182690500687897602.wav"
+   }
+  ],
   "et": [
    {
     "file": "et-man.ogg",
@@ -139,6 +181,20 @@
     "text": "همچنین مرکز هشدار سونامی اقیانوس آرام گفت هیچ نشانی از سونامی وجود نداشت.",
     "f0": 231.8,
     "source": "fa_ir/train/10529962488310763331.wav"
+   }
+  ],
+  "fi": [
+   {
+    "file": "fi-man.ogg",
+    "text": "Periaatteessa tiibetiläinen buddhalaisuus on hyvin yksinkertaista. Siihen kuuluvat kundaliinijooga, meditointi ja kaikkea syleilevän rakkauden polku.",
+    "f0": 82.9,
+    "source": "fi_fi/validation/13527126719479099061.wav"
+   },
+   {
+    "file": "fi-woman.ogg",
+    "text": "Pyramidit voi nähdä pimeässä, ja ennen esityksen alkua ne voi nähdä täydessä hiljaisuudessa.",
+    "f0": 184.0,
+    "source": "fi_fi/validation/17465998849914460729.wav"
    }
   ],
   "gl": [
@@ -169,6 +225,34 @@
     "source": "gu_in/validation/1160316433493540752.wav"
    }
   ],
+  "he": [
+   {
+    "file": "he-man.ogg",
+    "text": "בדרך כלל טלפון לווייני אינו תחליף לטלפון נייד, מכיוון שצריך להיות בחוץ עם קו ראייה נקי ללוויין כדי לבצע שיחת טלפון.",
+    "f0": 105.7,
+    "source": "he_il/validation/10852058187168489016.wav"
+   },
+   {
+    "file": "he-woman.ogg",
+    "text": "תכנון אינטראקטיבי מחייב שרכיבים של פרויקט יתחברו זה לזה, אך יהיו הגיוניים גם כישות נפרדת.",
+    "f0": 241.4,
+    "source": "he_il/train/14825738410191879813.wav"
+   }
+  ],
+  "hi": [
+   {
+    "file": "hi-man.ogg",
+    "text": "डॉ मॉल का मानना है कि कुछ रोगियों का अस्पताल में ही संक्रमण हुआ होगा, और इन में कम से कम दो अस्पताल स्वास्थ्य कार्यकर्ता थे।",
+    "f0": 130.1,
+    "source": "hi_in/validation/1263343886149452395.wav"
+   },
+   {
+    "file": "hi-woman.ogg",
+    "text": "सफ़ारी शायद अफ्रीका में सबसे बड़े पर्यटन केंद्र हैं और ये कई आगंतुकों को आकर्षित करते है.",
+    "f0": 221.4,
+    "source": "hi_in/validation/13627157508190734060.wav"
+   }
+  ],
   "hr": [
    {
     "file": "hr-man.ogg",
@@ -195,6 +279,20 @@
     "text": "A venezuelaiak egyik fontos iparága az olaj, ahol az ország nettó exportőr, akkor is, ha csak egy százalékuk dolgozik az olajiparban.",
     "f0": 164.9,
     "source": "hu_hu/train/10400145419979364199.wav"
+   }
+  ],
+  "id": [
+   {
+    "file": "id-man.ogg",
+    "text": "Safari barangkali merupakan wisata dengan daya tarik terbesar di Afrika dan menjadi sorotan banyak pengunjung.",
+    "f0": 142.7,
+    "source": "id_id/validation/12343890298877680561.wav"
+   },
+   {
+    "file": "id-woman.ogg",
+    "text": "Di sabana, sulit bagi primata dengan sistem pencernaan seperti manusia untuk memenuhi kebutuhan asam amino dari sumber nabati yang tersedia.",
+    "f0": 192.7,
+    "source": "id_id/train/10731783791733212436.wav"
    }
   ],
   "is": [
@@ -239,6 +337,20 @@
     "source": "kk_kz/validation/11536064329542211068.wav"
    }
   ],
+  "km": [
+   {
+    "file": "km-man.ogg",
+    "text": "បន្ទាប់មក ឡាក់ខាស៊ីងបាននាំមុខក្នុងការច្រៀងចម្រៀងផាចានស៍។",
+    "f0": 144.4,
+    "source": "km_kh/validation/15518896305879473892.wav"
+   },
+   {
+    "file": "km-woman.ogg",
+    "text": "នៅប្រជុំកោះ​ និងបឹង ​អ្នកមិនចាំបាច់ត្រូវការ​ទូកលំហែទេ។",
+    "f0": 221.4,
+    "source": "km_kh/test/7539630549899587349.wav"
+   }
+  ],
   "kn": [
    {
     "file": "kn-man.ogg",
@@ -251,6 +363,20 @@
     "text": "ಅಂತರಿಕ್ಷದಲ್ಲಿರುವ ಉಪಗ್ರಹಕ್ಕೆ ಕರೆ ಬರುತ್ತದೆ ಹಾಗೂ ಅಷ್ಟೇ  ತ್ವರಿತವಾದ ವೇಗದಲ್ಲಿ ವಾಪಸ್ಸು ಪ್ರತಿಬಿಂಬಿತವಾಗುತ್ತದೆ.",
     "f0": 231.8,
     "source": "kn_in/validation/11294869066080864575.wav"
+   }
+  ],
+  "lo": [
+   {
+    "file": "lo-man.ogg",
+    "text": "ນັກທຳມະຊາດ ແລະ ປັດຊະຍາໄດ້ສຸມໃສ່ບົດເລື່ອງເກົ່າແກ່ ແລະ ໂດຍສະເພາະກ່ຽວກັບຄຳພີໄບເບິລໃນພາສາລາຕິນ.",
+    "f0": 117.3,
+    "source": "lo_la/validation/10620109899080890077.wav"
+   },
+   {
+    "file": "lo-woman.ogg",
+    "text": "ສະພາບອາກາດທີ່ຮຸນແຮງສາມາດເກີດຂື້ນໄດ້ທຸກທີ່ໃນໂລກ ແລະ ມີຫຼາຍຊະນິດທີ່ຕ່າງກັນເຊິ່ງມັນຂື້ນກັບພູມສັນຖານ, ພູມິປະເທດ ແລະ ສະພາບອາກາດ.",
+    "f0": 210.1,
+    "source": "lo_la/train/10346663063780035215.wav"
    }
   ],
   "lt": [
@@ -337,6 +463,20 @@
     "source": "mr_in/validation/1629947425175494708.wav"
    }
   ],
+  "ms": [
+   {
+    "file": "ms-man.ogg",
+    "text": "Pandangan yang dibentangkan biasanya sepintas lalu, secara am dan terlampau ringkas berbanding dengan maklumat yang ada di tempat lain.",
+    "f0": 126.4,
+    "source": "ms_my/validation/10985122566806697409.wav"
+   },
+   {
+    "file": "ms-woman.ogg",
+    "text": "Perang Pewarisan Sepanyol menandakan perang pertama yang mana keseimbangan kuasa merupakan persoalan pertama.",
+    "f0": 215.1,
+    "source": "ms_my/train/10663752430167278978.wav"
+   }
+  ],
   "mt": [
    {
     "file": "mt-man.ogg",
@@ -351,6 +491,20 @@
     "source": "mt_mt/validation/11564111357248703237.wav"
    }
   ],
+  "my": [
+   {
+    "file": "my-man.ogg",
+    "text": "သွေးပူနင်းနေစဉ် လန့်စ်သည် စက်ဘီးပေါ်မှပြုတ်ကျပြီး ပြိုင်ဘက် ဇေဗီယာ ဇာယတ်မှ တိုက်မိခဲ့သည်။",
+    "f0": 86.1,
+    "source": "my_mm/train/14033435289883815247.wav"
+   },
+   {
+    "file": "my-woman.ogg",
+    "text": "ခရိုင်အများစုကို သက်တောင့်သက်သာရှိ၍ ကြံ့ခိုင်စွာ တည်ဆောက်ထားသည့် ဂျပန်ကော်စတာဘတ်စ်ကားများဖြင့် ဝန်ဆောင်မှုပေးနေသည်။",
+    "f0": 215.1,
+    "source": "my_mm/validation/12011678642037122936.wav"
+   }
+  ],
   "ne": [
    {
     "file": "ne-man.ogg",
@@ -363,6 +517,34 @@
     "text": "धेरै भवनहरू हेर्दामा लागि निकै सुन्दर छन् र अग्लो भवनबाट वा चलाखीपूर्वक राखिएका झ्यालहरूबाट हेर्दा दृश्य सुन्दरतापूर्ण हुन सक्छ।",
     "f0": 217.6,
     "source": "ne_np/train/10036986034422855646.wav"
+   }
+  ],
+  "nl": [
+   {
+    "file": "nl-man.ogg",
+    "text": "Een woordvoerder van Bush, Gordon Johndroe, beschreef de belofte van Noord-Korea 'een grote vooruitgang in ons doel om het Koreaanse schiereiland te denucleariseren.'",
+    "f0": 107.8,
+    "source": "nl_nl/validation/10148738716043084663.wav"
+   },
+   {
+    "file": "nl-woman.ogg",
+    "text": "Donkere energie is een kracht die totaal onzichtbaar is en die voortdurend invloed heeft op het universum.",
+    "f0": 197.2,
+    "source": "nl_nl/train/15717945501021857387.wav"
+   }
+  ],
+  "no": [
+   {
+    "file": "no-man.ogg",
+    "text": "Den første gangen du reiste utenlands var folk sannsynligvis tålmodige og forståelsesfulle, siden de vet at den reisende må tilpasse seg et helt nytt land.",
+    "f0": 110.7,
+    "source": "nb_no/validation/4516335175596058048.wav"
+   },
+   {
+    "file": "no-woman.ogg",
+    "text": "Araberne brakte i tillegg med seg islam til nasjonene, og det ble populært i Komorene og Mayotte.",
+    "f0": 242.8,
+    "source": "nb_no/validation/8326771082524722758.wav"
    }
   ],
   "or": [
@@ -391,6 +573,20 @@
     "text": "ਸਾਲ ਦਾ ਸਭ ਤੋਂ ਵੱਡਾ ਟੂਰਨਾਮੈਂਟ ਲਾਸ ਕੈਨੀਟਾਸ ਦੇ ਪੋਲੋ ਮੈਦਾਨ ਵਿੱਚ ਦਿਸੰਬਰ ਮਹੀਨੇ ਵਿੱਚ ਹੁੰਦਾ ਹੈ।",
     "f0": 271.0,
     "source": "pa_in/validation/13282039547433497231.wav"
+   }
+  ],
+  "pl": [
+   {
+    "file": "pl-man.ogg",
+    "text": "Izrael domaga się trwałej obecności militarnej w dolinie przez dziesięć lat po podpisaniu porozumienia, a AP wyraża zgodę na taką obecność tylko na pięć lat.",
+    "f0": 146.0,
+    "source": "pl_pl/validation/14107123200713304623.wav"
+   },
+   {
+    "file": "pl-woman.ogg",
+    "text": "Teorie te zakładają, że ludzie mają określone potrzeby i/lub pragnienia, które zostały przyswojone w procesie dojrzewania do dorosłości.",
+    "f0": 222.6,
+    "source": "pl_pl/validation/6198108653749252368.wav"
    }
   ],
   "ro": [
@@ -449,6 +645,34 @@
     "source": "sr_rs/train/10214884395523493628.wav"
    }
   ],
+  "sv": [
+   {
+    "file": "sv-man.ogg",
+    "text": "Bushs talesman Gordon Johndroe kallade Nordkoreas löfte \"ett stort steg mot målet att uppnå en bekräftad nedrustning på den koreanska halvön.",
+    "f0": 127.1,
+    "source": "sv_se/validation/10834403173179344671.wav"
+   },
+   {
+    "file": "sv-woman.ogg",
+    "text": "Ursprungsbefolkningen har inte förändrats alls, de behöver fortfarande samma anpassningar som tidigare.",
+    "f0": 231.8,
+    "source": "sv_se/validation/5211026313183237346.wav"
+   }
+  ],
+  "sw": [
+   {
+    "file": "sw-man.ogg",
+    "text": "Sehemu kubwa ya maisha ya familia ya Kiebrania ilifanyikia nje.",
+    "f0": 123.5,
+    "source": "sw_ke/validation/15807428913594410550.wav"
+   },
+   {
+    "file": "sw-woman.ogg",
+    "text": "Maelfu ya miaka iliyopita, mwanamume aliyeitwa Aristarchus alisema kwamba Mfumo wa Jua ulizunguka Jua.",
+    "f0": 249.9,
+    "source": "sw_ke/validation/1117230110425064649.wav"
+   }
+  ],
   "ta": [
    {
     "file": "ta-man.ogg",
@@ -475,6 +699,48 @@
     "text": "క్రైస్తవ మతానికి క్రిస్మస్ అనేది చాలా ముఖ్యమైన సెలవు రోజులలో ఒకటి, మరియు ఈ పండుగ యేసు ప్రభువు యొక్క పుట్టినరోజుగా జరుపుకుంటారు.",
     "f0": 229.2,
     "source": "te_in/validation/11625086081103853257.wav"
+   }
+  ],
+  "th": [
+   {
+    "file": "th-man.ogg",
+    "text": "ใครก็ตามที่วางแผนจะไปเยือนประเทศที่อยู่ในเขตสงครามควรจะได้รับการฝึกอบรมจากมืออาชีพเสียก่อน",
+    "f0": 107.5,
+    "source": "th_th/train/11929485482176434020.wav"
+   },
+   {
+    "file": "th-woman.ogg",
+    "text": "นักวิทยาศาสตร์กล่าวว่าขนของสัตว์ชนิดนี้มีสีน้ำตาลเหมือนผลเกาลัดที่ด้านบน และมีสีที่ซีดหรือสีเหมือนสารแคโรทีนที่ด้านล่าง",
+    "f0": 179.8,
+    "source": "th_th/validation/16820706464245460902.wav"
+   }
+  ],
+  "tl": [
+   {
+    "file": "tl-man.ogg",
+    "text": "Sa prinsipyo, ang Tibeten Buddhism ay napakasimple. Binubuo ito ng Kundalini Yoga, meditasyon at daan ng lahat ng nagmamahal.",
+    "f0": 121.4,
+    "source": "fil_ph/validation/13273549580436446982.wav"
+   },
+   {
+    "file": "tl-woman.ogg",
+    "text": "Ginawang aktibo ng kontrol sa lupa sa Rusya ang jets at ang dating kalagayan ng istasyon ay nanumbalik.",
+    "f0": 230.5,
+    "source": "fil_ph/train/10307168991918802005.wav"
+   }
+  ],
+  "tr": [
+   {
+    "file": "tr-man.ogg",
+    "text": "Prensip anlamında Tibet Budizmi çok basittir. Kundalini Yoga, meditasyon ve her şeyi kucaklayan bir sevgi patikasından oluşur.",
+    "f0": 134.3,
+    "source": "tr_tr/validation/2255005201570864741.wav"
+   },
+   {
+    "file": "tr-woman.ogg",
+    "text": "Diğer güney ülkelerine göre kuşkusuz paslanmış gözüken Güney Afrika nasıl olduysa turnuva devam ettikçe iyileşti.",
+    "f0": 258.7,
+    "source": "tr_tr/train/3193070525184649159.wav"
    }
   ],
   "uk": [
@@ -517,6 +783,20 @@
     "text": "Shu bilan birga, u shtatlar o'rtasidagi soliq qonunlari hamda tariflarini bekor qilish vakolatiga ega emas edi.",
     "f0": 233.2,
     "source": "uz_uz/validation/11216909371900966358.wav"
+   }
+  ],
+  "vi": [
+   {
+    "file": "vi-man.ogg",
+    "text": "Safari có lẽ là địa điểm thu hút du khách nhất ở Châu Phi và là điểm nổi bật đối với nhiều du khách.",
+    "f0": 142.7,
+    "source": "vi_vn/validation/8993886798247591582.wav"
+   },
+   {
+    "file": "vi-woman.ogg",
+    "text": "Những quy định này có thể thường phụ thuộc vào những quốc gia cụ thể mà khách du lịch đã đến hay dự định đến.",
+    "f0": 171.7,
+    "source": "vi_vn/train/17929278689187390338.wav"
    }
   ],
   "yue": [

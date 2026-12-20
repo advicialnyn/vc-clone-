@@ -3,7 +3,7 @@ import unicodedata
 import pytest
 from mimvox_engine import marks, narration, tts
 from mimvox_engine.backends import SynthParams
-from mimvox_engine.backends.clone import CHATTERBOX, DOTS, VOXCPM, ZONOS
+from mimvox_engine.backends.clone import CHATTERBOX, DOTS, QWEN, VOXCPM, ZONOS
 from mimvox_engine.backends.holos import HOLOS
 from mimvox_engine.backends.omnivoice import OMNIVOICE, SOUND_TAGS
 
@@ -115,6 +115,7 @@ def test_speed_factor():
         (CHATTERBOX, {"slow", "fast"}),
         (ZONOS, {"whisper", "shout", "sad", "happy", "angry", "slow", "fast"}),
         (DOTS, {"slow", "fast"}),
+        (QWEN, {"slow", "fast"}),
         (HOLOS, {"slow", "fast"}),
     ],
 )

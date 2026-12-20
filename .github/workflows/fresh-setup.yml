@@ -61,7 +61,7 @@ jobs:
           uv run --no-project --python 3.12 python "$script" --data-dir "$RUNNER_TEMP/data dir" --yes \
             --backend ${{ matrix.backend }} \
             --skip-toolchain --skip-models --force \
-            --components speech,omnivoice,training,translation,native_accent,music_removal,ukrainian,voxcpm,chatterbox,zonos,dots,cast
+            --components speech,omnivoice,training,translation,native_accent,music_removal,ukrainian,voxcpm,chatterbox,zonos,dots,qwen,cast
           if [[ ! -f "$location" ]]; then echo "::error::setup wrote no $location"; exit 1; fi
 
       - name: Check the runtime
@@ -103,6 +103,12 @@ jobs:
           check chatterbox 'from chatterbox.mtl_tts import ChatterboxMultilingualTTS'
           check zonos 'import num2words, soundfile; from transformers import AutoModel'
           check dots 'import librosa; from dots_tts.models.dots_tts.model import DotsTtsModel'
+          check qwen '
+          import sys, types
+          older = types.ModuleType("qwen_tts.core.tokenizer_25hz.vq.speech_vq")
+          older.WhisperEncoderVQ = older.XVectorExtractor = None
+          sys.modules[older.__name__] = older
+          from qwen_tts import Qwen3TTSModel'
           check applio 'import torch, faiss, librosa, torchcrepe'
           if [[ "$RUNNER_OS" == macOS ]]; then
             check engine '

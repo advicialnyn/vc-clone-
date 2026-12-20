@@ -454,6 +454,8 @@ DOTS_LANGS = frozenset(
     ]
 )
 
+QWEN_LANGS = frozenset({"de", "en", "es", "fr", "it", "ja", "ko", "pt", "ru", "zh"})
+
 _ALL: list[WorkerBackend] = []
 
 VOXCPM = WorkerBackend(
@@ -490,4 +492,18 @@ DOTS = WorkerBackend(
     ("model.safetensors", "vocoder.safetensors", "speaker_encoder.safetensors", "latent_stats.pt", "config.json"),
     transcript=True,
 )
-_ALL += [VOXCPM, CHATTERBOX, ZONOS, DOTS]
+QWEN = WorkerBackend(
+    "qwen",
+    "Qwen3-TTS",
+    QWEN_LANGS,
+    (
+        "model.safetensors",
+        "config.json",
+        "speech_tokenizer/model.safetensors",
+        "design/model.safetensors",
+        "design/config.json",
+    ),
+    transcript=True,
+    designs=True,
+)
+_ALL += [VOXCPM, CHATTERBOX, ZONOS, DOTS, QWEN]

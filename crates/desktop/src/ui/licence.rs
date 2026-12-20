@@ -1309,7 +1309,7 @@ fn demo_models(s: &mut AppState, installed: &[&str]) {
     let parts = ["speech", "omnivoice"].iter().chain(installed).map(|id| (*id).to_owned()).collect();
     s.shell.components = Some(parts);
     s.shell.speech_models.retain(|m| m.id == "omnivoice" || installed.contains(&m.id.as_str()));
-    let gb = [("voxcpm", 5.963), ("chatterbox", 3.84), ("zonos", 2.648), ("dots", 5.553)];
+    let gb = [("voxcpm", 5.963), ("chatterbox", 3.84), ("zonos", 2.648), ("dots", 5.553), ("qwen", 8.85)];
     s.setup.sizes = gb.map(|(id, gb)| (id.to_owned(), gb)).into();
 }
 
@@ -1658,14 +1658,14 @@ mod tests {
 
     #[test]
     fn the_models_of_commercial_mode_are_named_before_buying() {
-        let all = "VoxCPM2 · 6.0 GB, Chatterbox · 3.8 GB, ZONOS3-Mini · 2.6 GB, dots.tts · 5.6 GB.";
+        let all = "VoxCPM2 · 6.0 GB, Chatterbox · 3.8 GB, ZONOS3-Mini · 2.6 GB, dots.tts · 5.6 GB, Qwen3-TTS · 8.9 GB.";
         for (scene, button) in SOLD {
             assert_eq!(models_said(scene, button, |_| ()), [all, NONE_YET]);
             let one = |s: &mut AppState| demo_models(s, &["chatterbox"]);
             assert_eq!(
                 models_said(scene, button, one),
                 [
-                    "VoxCPM2 · 6.0 GB, Chatterbox, ZONOS3-Mini · 2.6 GB, dots.tts · 5.6 GB.",
+                    "VoxCPM2 · 6.0 GB, Chatterbox, ZONOS3-Mini · 2.6 GB, dots.tts · 5.6 GB, Qwen3-TTS · 8.9 GB.",
                     "Installed and ready: Chatterbox."
                 ],
                 "what an installed one takes on the drive is not a download"
@@ -1689,7 +1689,7 @@ mod tests {
             let starting = models_said(scene, button, |s| s.shell.components = None);
             assert_eq!(starting.len(), 1, "nothing about this computer: {starting:?}");
             let unmeasured = models_said(scene, button, |s| s.setup.sizes.clear());
-            assert_eq!(unmeasured, ["VoxCPM2, Chatterbox, ZONOS3-Mini, dots.tts.", NONE_YET]);
+            assert_eq!(unmeasured, ["VoxCPM2, Chatterbox, ZONOS3-Mini, dots.tts, Qwen3-TTS.", NONE_YET]);
         }
     }
 
@@ -1700,7 +1700,7 @@ mod tests {
             let components = [vec!["speech".to_owned(), "omnivoice".to_owned()], ids(on)].concat();
             EngineMsg::Ready(Box::new(Hello { components, components_off: ids(off), ..Default::default() }))
         };
-        let all = "VoxCPM2 · 6.0 GB, Chatterbox · 3.8 GB, ZONOS3-Mini · 2.6 GB, dots.tts · 5.6 GB.";
+        let all = "VoxCPM2 · 6.0 GB, Chatterbox · 3.8 GB, ZONOS3-Mini · 2.6 GB, dots.tts · 5.6 GB, Qwen3-TTS · 8.9 GB.";
         type Parts = &'static [&'static str];
         let changes: [(&str, Parts, (Parts, Parts), &str); 3] = [
             ("install", &[], (&["chatterbox"], &[]), "Installed and ready: Chatterbox."),
@@ -1763,7 +1763,7 @@ mod tests {
     fn a_model_the_engine_leaves_out_is_not_offered() {
         for (scene, button) in SOLD {
             let said = models_said(scene, button, |s| s.shell.blocked = vec!["dots".into()]);
-            assert_eq!(said[0], "VoxCPM2 · 6.0 GB, Chatterbox · 3.8 GB, ZONOS3-Mini · 2.6 GB.");
+            assert_eq!(said[0], "VoxCPM2 · 6.0 GB, Chatterbox · 3.8 GB, ZONOS3-Mini · 2.6 GB, Qwen3-TTS · 8.9 GB.");
         }
         let mut s = with_licence(true);
         s.licence.rules_seen = true;
@@ -1877,7 +1877,7 @@ mod tests {
             assert_eq!(personal_only(&s, Item::Model(id)), Some(crate::i18n::t(why)), "{id}");
             assert_eq!(personal_only(&personal, Item::Model(id)), None, "{id}");
         }
-        for id in ["auto", "voxcpm", "chatterbox", "zonos", "dots"] {
+        for id in ["auto", "voxcpm", "chatterbox", "zonos", "dots", "qwen"] {
             assert_eq!(personal_only(&s, Item::Model(id)), None, "{id}");
         }
         for c in super::super::setuprun::COMPONENTS {

@@ -351,7 +351,7 @@ def _components(ctx: Server, zero_shot_vc: bool) -> list[str]:
     """Setup's COMPONENTS found on disk, turned off or not."""
     from . import cast, rvc, speech, translator
     from .backends import holos, omnivoice
-    from .backends.clone import CHATTERBOX, DOTS, VOXCPM, ZONOS
+    from .backends.clone import CHATTERBOX, DOTS, QWEN, VOXCPM, ZONOS
 
     translators = translator.installed(ctx.data_dir, honour_off=False)
     found = {
@@ -369,6 +369,7 @@ def _components(ctx: Server, zero_shot_vc: bool) -> list[str]:
         "chatterbox": CHATTERBOX.installed(ctx.runtime, honour_off=False),
         "zonos": ZONOS.installed(ctx.runtime, honour_off=False),
         "dots": DOTS.installed(ctx.runtime, honour_off=False),
+        "qwen": QWEN.installed(ctx.runtime, honour_off=False),
         "cast": cast.installed(ctx.data_dir, honour_off=False),
     }
     return [name for name, ok in found.items() if ok]

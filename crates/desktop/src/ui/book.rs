@@ -4571,7 +4571,7 @@ mod commercial_tests {
     fn a_book_voice_is_designed_with_a_model_of_the_mode() {
         let mut s = scene("licence-greyed-books");
         assert_eq!(role_designer(&s).as_deref(), Some("voxcpm"));
-        s.shell.speech_models.retain(|m| m.id != "voxcpm");
+        s.shell.speech_models.retain(|m| !matches!(m.id.as_str(), "voxcpm" | "qwen"));
         assert_eq!((role_designer(&s), generate_blocker(&s)), (None, Some(t("book.gen_no_designer"))));
         let s = scene("licence-commercial-book");
         assert_eq!(role_designer(&s).as_deref(), Some("omnivoice"), "Personal mode is as before");

@@ -103,9 +103,11 @@ def files(setup: ModuleType) -> Iterator[dict[str, object]]:
                 yield applio.entry("training", path, f"applio/{here}/{name}")
 
     for name, spec in setup.CLONE_MODELS.items():
-        repo = Repo(spec["repo"], spec["revision"])
-        for path in repo.wanted(spec["files"]):
-            yield repo.entry(name, path, f"models/{name}/{path}")
+        for part in setup.clone_downloads(spec):
+            repo = Repo(part["repo"], part["revision"])
+            folder = "/".join(filter(None, ("models", name, part.get("folder"))))
+            for path in repo.wanted(part["files"]):
+                yield repo.entry(name, path, f"{folder}/{path}")
         if name == "chatterbox":
             yield repo.entry("native_accent", setup.CONVERTER_FILE, f"models/{name}/{setup.CONVERTER_FILE}")
 

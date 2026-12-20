@@ -116,11 +116,12 @@ impl Default for SetupRunState {
 const ASKED_FOR: [&str; 2] = ["better_noise_removal", "omniasr"];
 /// The App Store build offers about 6 GB first, enough for a voice and its training; everything is over 40 GB.
 #[cfg(feature = "appstore")]
-const ASKED_FOR: [&str; 12] = [
+const ASKED_FOR: [&str; 13] = [
     "voxcpm",
     "chatterbox",
     "zonos",
     "dots",
+    "qwen",
     "translation",
     "better_translation",
     "native_accent",
@@ -145,6 +146,7 @@ impl Component {
             "chatterbox" => "Chatterbox".to_owned(),
             "zonos" => "ZONOS3-Mini".to_owned(),
             "dots" => "dots.tts".to_owned(),
+            "qwen" => "Qwen3-TTS".to_owned(),
             "training" => t("components.training.name"),
             "translation" => t("components.translation.name"),
             "better_translation" => t("components.better_translation.name"),
@@ -182,6 +184,7 @@ impl Component {
             "chatterbox" => t("components.chatterbox.what"),
             "zonos" => t("components.zonos.what"),
             "dots" => t("components.dots.what"),
+            "qwen" => t("components.qwen.what"),
             "training" => t("components.training.what"),
             "translation" => t("components.translation.what"),
             "better_translation" => t("components.better_translation.what"),
@@ -196,13 +199,14 @@ impl Component {
     }
 }
 
-pub const COMPONENTS: [Component; 15] = [
+pub const COMPONENTS: [Component; 16] = [
     Component { id: "speech" },
     Component { id: "omnivoice" },
     Component { id: "voxcpm" },
     Component { id: "chatterbox" },
     Component { id: "zonos" },
     Component { id: "dots" },
+    Component { id: "qwen" },
     Component { id: "training" },
     Component { id: "translation" },
     Component { id: "better_translation" },
@@ -218,7 +222,7 @@ pub const COMPONENTS: [Component; 15] = [
 pub const OMNIASR_LANGUAGES: [&str; 19] =
     ["as", "bn", "gu", "pa", "or", "te", "kn", "ml", "mr", "ne", "ka", "km", "lo", "my", "he", "ba", "mn", "uz", "mt"];
 
-pub const SPEECH_MODELS: [&str; 5] = ["omnivoice", "voxcpm", "chatterbox", "zonos", "dots"];
+pub const SPEECH_MODELS: [&str; 6] = ["omnivoice", "voxcpm", "chatterbox", "zonos", "dots", "qwen"];
 
 pub fn component(id: &str) -> Option<&'static Component> {
     COMPONENTS.iter().find(|c| c.id == id)
@@ -296,6 +300,7 @@ fn step_name(id: &str) -> Option<String> {
             "chatterbox" => Some("Chatterbox"),
             "zonos" => Some("ZONOS3-Mini"),
             "dots" => Some("dots.tts"),
+            "qwen" => Some("Qwen3-TTS"),
             _ => None,
         })
     };
@@ -1100,6 +1105,8 @@ pub fn scene_finished_missing(s: &mut AppState) {
         ("zonos_models", "ZONOS3-Mini: model"),
         ("dots_env", "dots.tts: environment"),
         ("dots_models", "dots.tts: model"),
+        ("qwen_env", "Qwen3-TTS: environment"),
+        ("qwen_models", "Qwen3-TTS: model"),
         ("applio_env", "Voice training: environment"),
         ("applio_models", "Voice training: models"),
         ("runtime_toml", "Finishing"),

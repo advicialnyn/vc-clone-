@@ -1,5 +1,5 @@
-"""A man's and a woman's recording in each language dots.tts reads for a voice VoxCPM2 designed: the pronunciation is
-theirs, the voice the designed one."""
+"""A man's and a woman's recording in each language dots.tts reads for a voice VoxCPM2 or Qwen3-TTS designed: the
+pronunciation is theirs, the voice the designed one."""
 
 from __future__ import annotations
 

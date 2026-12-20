@@ -61,7 +61,8 @@ while it is installed, else that of the other voice-cloning models (`ready` once
 ## Other voice-cloning models
 
 The optional `voxcpm` (VoxCPM2, OpenBMB, Apache-2.0), `chatterbox` (Chatterbox Multilingual, Resemble AI, MIT), `zonos`
-(ZONOS3-Mini, Zyphra, Apache-2.0) and `dots` (dots.tts, Dots Studio, Apache-2.0) components are voice-cloning models
+(ZONOS3-Mini, Zyphra, Apache-2.0), `dots` (dots.tts, Dots Studio, Apache-2.0) and `qwen` (Qwen3-TTS, Alibaba,
+Apache-2.0) components are voice-cloning models
 beside OmniVoice, which is optional as well. Each runs in a worker process with the interpreter of its own environment
 (`backends/<id>_worker.py`, sharing `backends/clone_worker.py`; ops `load`, `synth`, `release`, `status`).
 
@@ -73,7 +74,7 @@ beside OmniVoice, which is optional as well. Each runs in a worker process with 
 - **Languages.** VoxCPM2: ar da de el en es fi fr he hi id it ja km ko lo ms my nl no pl pt ru sv sw th tl tr vi zh.
   Chatterbox: ar da de el en es fi fr he hi it ja ko ms nl no pl pt ru sv sw tr zh. ZONOS3-Mini: ar bg bn cs da de el en
   es fi fr gu he hi hu id it ja ka kn ko ml mr ms nl no or pa pl pt ro ru sk sv ta te th tl tr uk ur vi zh. dots.tts: cs
-  de el en es fi fr id it ja ko nl pl pt ro ru th tr uk vi zh.
+  de el en es fi fr id it ja ko nl pl pt ro ru th tr uk vi zh. Qwen3-TTS: de en es fr it ja ko pt ru zh.
 - **Loading.** A model loads on its first use (the `models` event does not cover it), and only one of them is
   loaded at a time: the other one's worker ends first. When the card is still short of memory after the idle workers
   released their models (`no_vram`), the idle worker processes end too and the request is tried once more; they start
@@ -82,12 +83,12 @@ beside OmniVoice, which is optional as well. Each runs in a worker process with 
 - **Reference.** The worker clones from the clip (`reference_<lang>.wav` when it exists). VoxCPM2 clones best from the
   clip together with what it says: it uses the stretch of the clip Whisper transcribed (its `.omnivoice.json`), and
   asks the OmniVoice worker to transcribe the clip first when there is no transcript yet (Whisper only: the worker
-  runs without the OmniVoice weights, and hosts the voice converter either way). dots.tts needs the transcript too; Chatterbox and
+  runs without the OmniVoice weights, and hosts the voice converter either way). dots.tts and Qwen3-TTS need the transcript too; Chatterbox and
   ZONOS3-Mini take the sound alone. With `accent: "native-us"` it speaks
   from the native clip and its transcript, and the converter gives it the user's timbre as for OmniVoice.
 - **Controls.** None of them has a speed control: the engine stretches the result to `speed` with ffmpeg (pitch kept).
   `quality` is VoxCPM2's diffusion steps (10 Best, 6 Fast); `expressiveness` is Chatterbox's exaggeration (0.8 -> its
-  default 0.5, at most 1.0) and ZONOS3-Mini's sampling temperature (0.8 -> 0.75, kept in 0.4-1.1); dots.tts follows
+  default 0.5, at most 1.0) and ZONOS3-Mini's sampling temperature (0.8 -> 0.75, kept in 0.4-1.1) and Qwen3-TTS's (0.8 -> 0.9); dots.tts follows
   neither. Numbers and symbols are spelled out as for OmniVoice. Chatterbox's speech is at most about 0.12 s per
   character plus 0.8 s: on a word or two it otherwise went on babbling. ZONOS3-Mini and dots.tts speak a text of one or
   two words three times and keep one take: the middle one in length for ZONOS3-Mini, each cut at the first pause after
@@ -97,7 +98,9 @@ beside OmniVoice, which is optional as well. Each runs in a worker process with 
   5.7 GB; Chatterbox 0.74-0.80 in English, 0.72 de, 0.46 pl, RTF 0.25, 3.0 GB. WER was 0 for nearly every sentence.
   Chatterbox's output carries Resemble AI's inaudible Perth watermark beside the mark every model's output gets (see
   [Watermark and AI-generated tag](06-results.md#watermark-and-ai-generated-tag)). ZONOS3-Mini and dots.tts:
-  [performance.md](../performance.md#zonos3-mini-and-dotstts).
+  [performance.md](../performance.md#zonos3-mini-and-dotstts). Qwen3-TTS: [performance.md](../performance.md#qwen3-tts).
+- **Qwen3-TTS's two sets of weights.** One clones, the other makes voices in Design (`design/` in its folder), and both
+  use the same codec. Only one of them is loaded at a time; changing between them took about 3 s.
 - **Chatterbox's decoding loop.** On the `cuda` device (NVIDIA, and AMD's ROCm build) its language model runs in fp16 (the same speech tokens as fp32 on every
   test sentence) through `backends/chatterbox_fast.py`: a static KV cache, SDPA attention and one CUDA-graph replay per
   token, over the smallest of a few cache lengths that holds the tokens so far. The library's own loop turns every layer
@@ -111,7 +114,7 @@ One set of marks for every model, written in the text as English words in square
 (`engine/src/mimvox_engine/marks.py`). Any other bracket is text: OmniVoice's phonemes (`[B EY1 S]`) and its own tags
 (`[laughter]`) pass through as before.
 
-| Mark | Acts | OmniVoice | VoxCPM2 | ZONOS3-Mini | Chatterbox, dots.tts, HolosTTS |
+| Mark | Acts | OmniVoice | VoxCPM2 | ZONOS3-Mini | Chatterbox, dots.tts, Qwen3-TTS, HolosTTS |
 | --- | --- | --- | --- | --- | --- |
 | `laugh` `sigh` `oh` `ah` `hmm` | a sound in its place | `[laughter]` `[sigh]` `[surprise-oh]` `[surprise-ah]` `[dissatisfaction-hnn]` | dropped | dropped | dropped |
 | `whisper` `shout` `sad` `happy` `angry` | to the end of its sentence | dropped | `(whispering)` `(shouting)` `(sad)` `(happy)` `(angry)` before the piece | a direction added inside the model (`zonos_styles.npy`), weakened when a take comes out silent; `whisper` also loses its voice to noise, `sad` gets a slower pace | dropped |

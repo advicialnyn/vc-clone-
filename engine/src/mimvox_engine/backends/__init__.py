@@ -168,7 +168,8 @@ def design_languages(backend: TtsBackend) -> list[str]:
 
 
 def best_designers(found: list[TtsBackend], lang: str) -> list[TtsBackend]:
-    return sorted((b for b in found if b.designers(lang)), key=lambda b: _rank(b, lang))
+    """Of equals the one registered first: ``speed`` was measured on cloning."""
+    return sorted((b for b in found if b.designers(lang)), key=lambda b: _rank(b, lang)[:2])
 
 
 def for_language(lang: str, skip: tuple[str, ...] = ()) -> TtsBackend | None:
@@ -203,7 +204,7 @@ def commercial_advice(lang: str, design: bool = False) -> str | None:
 
 
 def _builtin() -> None:
-    from .clone import CHATTERBOX, DOTS, VOXCPM, ZONOS
+    from .clone import CHATTERBOX, DOTS, QWEN, VOXCPM, ZONOS
     from .holos import HOLOS
     from .omnivoice import OMNIVOICE
 
@@ -213,3 +214,4 @@ def _builtin() -> None:
     register(CHATTERBOX)
     register(ZONOS)
     register(DOTS)
+    register(QWEN)

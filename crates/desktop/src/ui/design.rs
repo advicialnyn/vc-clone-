@@ -155,8 +155,8 @@ pub struct DesignState {
     selected: Option<String>,
     deleting: Option<u64>,
     confirm_clear: bool,
-    /// VoxCPM2 made a take since the engine started, so it is loaded.
-    voxcpm_loaded: bool,
+    /// The model that made the last take since the engine started, so it is loaded.
+    loaded: Option<String>,
     name: TextEdit,
     pub(crate) error: Option<String>,
     /// What `settle` last read or wrote to settings.json; `None` until it has read it.
@@ -182,7 +182,7 @@ impl Default for DesignState {
             selected: None,
             deleting: None,
             confirm_clear: false,
-            voxcpm_loaded: false,
+            loaded: None,
             name: TextEdit::new(""),
             error: None,
             saved: None,
@@ -272,7 +272,7 @@ pub(super) fn model(s: &AppState) -> Option<&SpeechModel> {
         .copied()
 }
 
-const DESIGNERS: [&str; 2] = ["omnivoice", "voxcpm"];
+pub(super) const DESIGNERS: [&str; 3] = ["omnivoice", "voxcpm", "qwen"];
 
 /// The designers that are not installed; none before the engine has said.
 fn not_installed(s: &AppState) -> impl Iterator<Item = &'static str> {
@@ -394,7 +394,7 @@ fn follow_language(s: &mut AppState, was: &str) {
     }
 }
 
-/// What the model is told about the voice: free text for VoxCPM2, OmniVoice's terms for OmniVoice.
+/// What the model is told about the voice: free text, or OmniVoice's terms for OmniVoice.
 fn description(s: &AppState) -> String {
     if !omnivoice(s) {
         return s.design.description.text.trim().to_owned();
@@ -666,12 +666,12 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
     match msg {
         EngineMsg::Ready(_) => {
             s.design.listing = None;
-            s.design.voxcpm_loaded = false;
+            s.design.loaded = None;
             list_takes(s);
         }
         EngineMsg::Exited { .. } => {
             (s.design.listing, s.design.deleting) = (None, None);
-            s.design.voxcpm_loaded = false;
+            s.design.loaded = None;
             if busy(s) {
                 s.design.pending = None;
                 s.design.cancelling = false;
@@ -699,7 +699,7 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
             s.design.cancelling = false;
             match result.as_ref().map(take_from) {
                 Ok(Some(clip)) => {
-                    s.design.voxcpm_loaded |= clip.model == "voxcpm";
+                    s.design.loaded = Some(clip.model.clone());
                     let id = clip.id.clone();
                     s.design.takes.retain(|x| x.id != id);
                     s.design.takes.insert(0, clip);
@@ -767,6 +767,7 @@ fn model_help(id: &str) -> String {
     match id {
         "omnivoice" => t("design.model_help_omnivoice"),
         "voxcpm" => t("design.model_help_voxcpm"),
+        "qwen" => t("design.model_help_qwen"),
         _ => String::new(),
     }
 }
@@ -944,10 +945,12 @@ fn form(s: &AppState, p: &Palette) -> El {
         .on_submit(generate)
         .build(*p)
         .key("design-text-well");
-    let label = match (s.design.pending.is_some(), omnivoice(s) || s.design.voxcpm_loaded) {
+    let name = model(s).map(|m| m.id.clone()).unwrap_or_default();
+    let loaded = omnivoice(s) || s.design.loaded.as_ref() == Some(&name);
+    let label = match (s.design.pending.is_some(), loaded) {
         (false, _) => t("design.generate"),
         (true, true) => t("design.generating"),
-        (true, false) => t("design.generating_loading"),
+        (true, false) => tf("design.generating_loading", &[("model", &part_name(&name))]),
     };
     let mut actions = row().w_full().justify_center().gap(12.0).pt(4.0).child(
         Button::new(label)
@@ -1229,10 +1232,9 @@ pub fn view(s: &AppState, cx: &mut rune::Cx<AppState>) -> El {
     let p = super::theme::palette(s, cx);
     let mut body = col().w_full().gap(18.0).child(kit::header(&p, &t("design.title"), &t("design.subtitle")));
     if designers(s).is_empty() {
-        let none_installed =
-            s.shell.components.is_some() && !["omnivoice", "voxcpm"].iter().any(|c| super::setuprun::has(s, c));
+        let none_installed = s.shell.components.is_some() && !DESIGNERS.iter().any(|c| super::setuprun::has(s, c));
         if shell::engine_ready(s) || none_installed {
-            for id in ["omnivoice", "voxcpm"].into_iter().filter(|id| super::speak::usable(s, id)) {
+            for id in DESIGNERS.into_iter().filter(|id| super::speak::usable(s, id)) {
                 body = body.child(super::setuprun::install_card(s, p, id, &t("design.needed_for")));
             }
         } else {
@@ -1274,6 +1276,7 @@ fn models(s: &mut AppState, ids: &[&str]) {
                 "omnivoice" => ("OmniVoice", &["de", "en", "es", "fr", "pl", "uk"]),
                 "voxcpm" => ("VoxCPM2", &["de", "en", "es", "fr", "pl", "zh"]),
                 "zonos" => ("ZONOS3-Mini", &["de", "en", "es", "fr", "pl", "uk"]),
+                "qwen" => ("Qwen3-TTS", &["de", "en", "es", "fr", "zh"]),
                 "dots" => ("dots.tts", &["de", "en", "es", "fr", "pl", "uk"]),
                 _ => ("Chatterbox", &["en", "de"]),
             };
@@ -1284,15 +1287,15 @@ fn models(s: &mut AppState, ids: &[&str]) {
                 auto: Vec::new(),
                 quality: Default::default(),
                 speed: 0.0,
-                design: matches!(*id, "omnivoice" | "voxcpm"),
+                design: DESIGNERS.contains(id),
                 design_languages: match *id {
-                    "voxcpm" if ids.contains(&"dots") => {
+                    "voxcpm" | "qwen" if ids.contains(&"dots") => {
                         langs.iter().chain(&["cy", "uk"]).map(|l| (*l).to_string()).collect()
                     }
-                    "omnivoice" | "voxcpm" => langs.iter().map(|l| (*l).to_string()).collect(),
+                    "omnivoice" | "voxcpm" | "qwen" => langs.iter().map(|l| (*l).to_string()).collect(),
                     _ => Vec::new(),
                 },
-                design_with: if *id == "voxcpm" {
+                design_with: if matches!(*id, "voxcpm" | "qwen") {
                     [("cy", "dots"), ("uk", "dots")].map(|(l, m)| (l.to_owned(), m.to_owned())).into()
                 } else {
                     Default::default()
@@ -1328,7 +1331,7 @@ fn scene_base(s: &mut AppState) {
     super::voices::scenes()[0].1(s);
     s.screen = crate::state::Screen::Design;
     s.design = DesignState::default();
-    models(s, &["omnivoice", "voxcpm", "chatterbox", "zonos", "dots"]);
+    models(s, &["omnivoice", "voxcpm", "chatterbox", "zonos", "dots", "qwen"]);
 }
 
 pub(super) fn scene_omnivoice(s: &mut AppState) {

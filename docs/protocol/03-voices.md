@@ -61,24 +61,24 @@ The engine works it out itself when a sample or a recording comes in (`voices.im
   40 are kept. `voices.import` with the take's `reference` as `reference_path` keeps it as a voice. A failed take
   leaves no folder. `not_commercial` of a take says whether Commercial mode refuses a voice kept from it. `licence` is
   the licence it was made under, `null` in Personal mode and for a take from before the field: a voice kept from a
-  VoxCPM2 take made in Personal mode can be used in Commercial mode, but the take's own files are refused there
+  VoxCPM2 or Qwen3-TTS take made in Personal mode can be used in Commercial mode, but the take's own files are refused there
   (`personal_file`).
-- A language VoxCPM2 does not speak needs dots.tts too (`design_languages` in `hello`'s `speech_models` says what works
+- A language VoxCPM2 or Qwen3-TTS does not speak needs dots.tts too (`design_languages` in `hello`'s `speech_models` says what works
   now, `design_with` which languages need the other model, installed or not, and `design_quality` how clearly each is
-  read). VoxCPM2 makes the voice with an English text, and dots.tts reads `text` with the speaker vector of that clip and
+  read). The designer makes the voice with an English text, and dots.tts reads `text` with the speaker vector of that clip and
   the sound of a person's recording in the language, the man's or the woman's, whichever is closer in pitch
   (`fleurs` and `common_voice` in `engine/src/mimvox_engine/assets/native`). The English clip is not kept.
 - `text` has no length limit (OmniVoice reads a long one in pieces, one after another, in the voice of the first).
 - `loudness` is applied to the designed clip and to HolosTTS's reading. VoxCPM2 makes takes from about -30 to -42 LUFS
   on its own, OmniVoice about -24.
-- HolosTTS reads Ukrainian for VoxCPM2 without dots.tts too: the kept `reference` is then the English clip, and the
+- HolosTTS reads Ukrainian for VoxCPM2 and Qwen3-TTS without dots.tts too: the kept `reference` is then the English clip, and the
   take's `reference_language` is `en`. `voices.import` takes `reference_language` as `language`.
 - Ukrainian with `exact_stress` and HolosTTS installed: HolosTTS reads `text` in the designed voice (and the zero-shot
   converter brings its timbre back when installed), as `tts.generate` reads Ukrainian; `path` is that reading.
-- Before VoxCPM2's first load for a design, the other idle workers stop: loading beside them ran out of VRAM.
+- Before the first load of VoxCPM2 or Qwen3-TTS for a design, the other idle workers stop: loading beside them ran out of VRAM.
 - Whisper checks each OmniVoice take: it hears one stretch of a long take, matched against the part of `text` it fits best; one that matches less than 60 % (OmniVoice now and then makes only hiss)
-  is made again, up to 3 times. VoxCPM2 takes are not heard (`clear` `null`): beside it Whisper has no room on a 12 GB
-  card. A VoxCPM2 take that hums (a band of its pauses, usually near 800 Hz, 10 dB or more over its neighbours) is made
+  is made again, up to 3 times. VoxCPM2 and Qwen3-TTS takes are not heard (`clear` `null`): beside VoxCPM2 Whisper has no room on a 12 GB
+  card. A take of theirs that hums (a band of its pauses, usually near 800 Hz, 10 dB or more over its neighbours) is made
   again, up to 3 times.
 - It holds the one generation slot while it works: `tts.generate`, books and Redub are refused with `busy` ("Design
   is making a voice") meanwhile, as it is while they run.

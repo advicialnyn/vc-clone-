@@ -13,7 +13,7 @@ from .registry import EngineError, method
 log = logging.getLogger("mimvox.components")
 
 FILE = "components.json"
-SPEECH_MODELS = ("omnivoice", "voxcpm", "chatterbox", "zonos", "dots")
+SPEECH_MODELS = ("omnivoice", "voxcpm", "chatterbox", "zonos", "dots", "qwen")
 OPTIONAL = (
     "omnivoice",
     "training",
@@ -28,6 +28,7 @@ OPTIONAL = (
     "chatterbox",
     "zonos",
     "dots",
+    "qwen",
     "cast",
 )
 

@@ -1238,6 +1238,7 @@ fn model_help(id: &str) -> String {
         "chatterbox" => t("speak.model_chatterbox"),
         "zonos" => t("speak.model_zonos"),
         "dots" => t("speak.model_dots"),
+        "qwen" => t("speak.model_qwen"),
         _ => String::new(),
     }
 }
@@ -1950,11 +1951,12 @@ pub(crate) fn demo_models(s: &mut AppState) {
             "voxcpm" => 1.1,
             "chatterbox" => 2.8,
             "zonos" => 13.7,
+            "qwen" => 3.6,
             _ => 5.0,
         },
-        design: matches!(id, "omnivoice" | "voxcpm"),
+        design: matches!(id, "omnivoice" | "voxcpm" | "qwen"),
         design_languages: match id {
-            "omnivoice" | "voxcpm" => langs.iter().map(|c| (*c).to_owned()).collect(),
+            "omnivoice" | "voxcpm" | "qwen" => langs.iter().map(|c| (*c).to_owned()).collect(),
             _ => Vec::new(),
         },
         design_with: Default::default(),
@@ -1974,6 +1976,7 @@ pub(crate) fn demo_models(s: &mut AppState) {
         model("chatterbox", "Chatterbox", &["en", "de", "pl", "he"]),
         model("zonos", "ZONOS3-Mini", &["en", "uk", "de", "pl", "he"]),
         model("dots", "dots.tts", &["en", "uk", "de", "pl", "he"]),
+        model("qwen", "Qwen3-TTS", &["en", "de"]),
     ];
 }
 
@@ -2304,7 +2307,10 @@ mod text_tests {
         let mut s = AppState::default();
         scene_language_uk(&mut s);
         demo_models(&mut s);
-        assert_eq!(model_ids(&s, "uk"), ["holos", "auto", "omnivoice", "voxcpm", "chatterbox", "zonos", "dots"]);
+        assert_eq!(
+            model_ids(&s, "uk"),
+            ["holos", "auto", "omnivoice", "voxcpm", "chatterbox", "zonos", "dots", "qwen"]
+        );
         s.speak.exact_stress = true;
         let saved = super::super::onboarding::setting("exact_stress");
         pick_model(&mut s, "auto");

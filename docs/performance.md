@@ -185,6 +185,20 @@ the speaker. Not measured on AMD and Intel GPUs, nor dots.tts on a Mac.
 - `backends/dots_fast.py` does the same for the three networks of dots.tts (language model, flow head, patch encoder),
   one patch of 0.16 s per replay. On the processor the large layers run in 8 bits.
 
+## Qwen3-TTS
+
+RTX 4070, 24 sentences in each of its ten languages. Not measured on AMD and Intel GPUs or on a Mac.
+
+| | Seconds of work for one second of speech |
+| --- | --- |
+| The model's own loop | 1.2 |
+| Mimvox's loop | **0.29** |
+| Processor, desktop Ryzen (one sentence) | 11 |
+
+- `backends/qwen_fast.py` keeps the caches in buffers of a fixed size, samples on the card and replays one CUDA graph per
+  frame (80 ms of speech). In fp32 all 50 frames compared were those of the model's own loop.
+- Graphics memory, peak: 6.4 GB with a text of 145 words, for cloning and for Design.
+
 ## Speech on the processor (CPU)
 
 Without a supported GPU OmniVoice runs on the CPU in fp32 (2.45 GB model, 0.8 GB audio tokenizer) through the library's

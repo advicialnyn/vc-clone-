@@ -7,6 +7,10 @@
 
 ## 0.13.3
 
+* **Qwen3-TTS, satu model suara lagi:** model ini mengkloning suara Anda dalam sepuluh bahasa (Jerman, Inggris, Spanyol,
+  Prancis, Italia, Jepang, Korea, Portugis, Rusia, dan Mandarin), dan di Desain membuat suara baru dari kata-kata Anda
+  sendiri. Jika dots.tts juga terpasang, suara-suara itu berbicara dalam semua 70 bahasa. Model ini berfungsi dalam
+  mode komersial. Pasang di **Pengaturan** > **Modul**.
 * **Tanda tekanan dalam teks Rusia sampai ke Chatterbox:** Chatterbox membaca semua huruf sebagai huruf kecil, dan tanda
   tekanan (+ sebelum vokal yang ditekan atau tanda akut) sampai kepadanya sebagai huruf kapital, sehingga hilang. Kini
   tanda itu sampai ke Chatterbox sebagai tanda akut setelah vokal.

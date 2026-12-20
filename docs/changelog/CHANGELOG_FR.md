@@ -8,6 +8,10 @@
 
 ## 0.13.3
 
+* **Qwen3-TTS, un modèle vocal de plus :** il clone votre voix dans dix langues (allemand, anglais, espagnol, français,
+  italien, japonais, coréen, portugais, russe et chinois) et, dans Créer, il invente de nouvelles voix à partir de vos
+  propres mots. Si dots.tts est installé aussi, ces voix parlent les 70 langues. Il fonctionne en mode commercial. Il
+  s'installe dans **Réglages** > **Modules**.
 * **Les marques d'accent tonique en russe arrivent jusqu'à Chatterbox :** Chatterbox lit toutes les lettres en
   minuscules, et une marque d'accent (un + devant la voyelle accentuée ou un accent aigu) lui parvenait sous forme de
   majuscule, donc se perdait. Elle lui parvient désormais sous forme d'accent aigu après la voyelle.

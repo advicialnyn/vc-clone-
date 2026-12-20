@@ -380,7 +380,7 @@ fn own_cards(s: &AppState) -> &'static [&'static str] {
     match s.screen {
         Screen::Train => &["training"],
         Screen::Redub => &["translation"],
-        Screen::Design if super::design::designers(s).is_empty() => &["omnivoice", "voxcpm"],
+        Screen::Design if super::design::designers(s).is_empty() => &super::design::DESIGNERS,
         _ => &[],
     }
 }
