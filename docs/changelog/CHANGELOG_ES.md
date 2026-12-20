@@ -7,6 +7,13 @@
   como tilde después de la vocal.
 * **Una letra junto a un número:** en ucraniano, ruso y bielorruso, una mayúscula escrita junto a un número (clase 5А,
   casa 12А, Ту-154А) se unía al número y se leía como vocal tónica. Ahora se lee por separado: п'ять А.
+* **Las marcas de acento funcionan en más sitios:** un acento escrito como mayúscula (замОк) ahora llega también a
+  HolosTTS y Chatterbox, una marca en una palabra en mayúsculas (ЗАМ+ОК) ya no se pierde, y una palabra marcada junto a
+  un número conserva la gramática: 5 тр+авня.
+* **Los fonemas de OmniVoice se leen bien:** los dígitos de acento en [B EY1 S] se leían como palabras.
+* **Turco con Chatterbox:** la ı ya no se convierte en i.
+* **Libros en persa y en lenguas de la India:** al importar ya no se eliminan los caracteres de unión invisibles, que
+  forman parte de la ortografía.
 
 ## 0.13.2
 

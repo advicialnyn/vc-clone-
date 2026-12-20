@@ -1,3 +1,5 @@
+import unicodedata
+
 import pytest
 from mimvox_engine import marks, narration, tts
 from mimvox_engine.backends import SynthParams
@@ -124,3 +126,8 @@ def test_each_model_lists_the_marks_it_uses(backend, expected):
 def test_voxcpm_styles_are_its_own_words():
     assert set(VOXCPM.styles) == set(marks.STYLES)
     assert SynthParams(out_path="x.wav", style="whisper").style == "whisper"
+
+
+def test_text_in_decomposed_form_is_cut_into_the_same_sentences():
+    text = "Navštivte města, např. Prahu nebo Brno, která jsou krásná."
+    assert tts.segment_text(unicodedata.normalize("NFD", text), tokens) == tts.segment_text(text, tokens)

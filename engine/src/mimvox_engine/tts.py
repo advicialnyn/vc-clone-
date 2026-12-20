@@ -6,6 +6,7 @@ import logging
 import os
 import re
 import time
+import unicodedata
 from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
 from pathlib import Path
 from typing import Any, NamedTuple
@@ -206,7 +207,8 @@ def segment_text(
     to ``fixed`` tokens, with no streaming schedule. A style or speed mark starts a segment of its own; marks not in
     ``supported`` are dropped (None keeps them all)."""
     cap = fixed or LATER_TOKENS
-    paragraphs = [re.sub(r"\s+", " ", p).strip() for p in re.split(r"\n\s*\n|\r\n\s*\r\n|\n", text)]
+    composed = unicodedata.normalize("NFC", text)
+    paragraphs = [re.sub(r"\s+", " ", p).strip() for p in re.split(r"\n\s*\n|\r\n\s*\r\n|\n", composed)]
     paragraphs = [p for p in paragraphs if p]
     segs: list[Segment] = []
     attr: list[tuple[str | None, str | None]] = [(None, None)]

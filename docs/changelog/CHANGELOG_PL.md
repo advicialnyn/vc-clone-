@@ -7,6 +7,13 @@
   do niego jako akut po samogłosce.
 * **Litera przy liczbie:** w ukraińskim, rosyjskim i białoruskim wielka litera zapisana razem z liczbą (klasa 5А, dom
   12А, Ту-154А) zlewała się z liczbą i była czytana jako akcentowana samogłoska. Teraz jest czytana osobno: п'ять А.
+* **Znaki akcentu działają w większej liczbie miejsc:** akcent zapisany wielką literą (замОк) dociera teraz także do
+  modeli HolosTTS i Chatterbox, znak w słowie pisanym wielkimi literami (ЗАМ+ОК) już nie ginie, a oznaczone słowo przy
+  liczbie zachowuje gramatykę: 5 тр+авня.
+* **Fonemy OmniVoice są czytane poprawnie:** cyfry akcentu w [B EY1 S] były czytane jako słowa.
+* **Turecki z modelem Chatterbox:** ı nie zmienia się już w i.
+* **Książki po persku i w językach indyjskich:** niewidoczne znaki łączące, które należą do pisowni, nie są już usuwane
+  przy imporcie.
 
 ## 0.13.2
 

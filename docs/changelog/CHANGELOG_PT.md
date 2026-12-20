@@ -7,6 +7,13 @@
   Agora ela chega ao Chatterbox como acento agudo depois da vogal.
 * **Uma letra junto a um número:** em ucraniano, russo e bielorrusso, uma maiúscula escrita junto a um número (turma 5А,
   casa 12А, Ту-154А) se fundia com o número e era lida como vogal tônica. Agora ela é lida separadamente: п'ять А.
+* **As marcas de acento tônico funcionam em mais lugares:** um acento escrito como maiúscula (замОк) agora também chega
+  ao HolosTTS e ao Chatterbox, uma marca em uma palavra toda em maiúsculas (ЗАМ+ОК) não se perde mais, e uma palavra
+  marcada junto a um número mantém a gramática: 5 тр+авня.
+* **Os fonemas do OmniVoice são lidos corretamente:** os dígitos de acento em [B EY1 S] eram lidos como palavras.
+* **Turco com o Chatterbox:** o ı não vira mais i.
+* **Livros em persa e em línguas da Índia:** os caracteres de junção invisíveis, que fazem parte da ortografia, não são
+  mais removidos na importação.
 
 ## 0.13.2
 

@@ -7,6 +7,13 @@
   as an acute accent after the vowel.
 * **A letter beside a number:** in Ukrainian, Russian and Belarusian, a capital written together with a number (class
   5А, house 12А, Ту-154А) ran into the number and was read as a stressed vowel. It is now read on its own: п'ять А.
+* **Stress marks work in more places:** a stress written as a capital (замОк) now also reaches HolosTTS and Chatterbox,
+  a mark in a word in capitals (ЗАМ+ОК) is no longer lost, and a marked word beside a number keeps the grammar: 5
+  тр+авня.
+* **OmniVoice's phonemes are read right:** the stress digits in [B EY1 S] were read out as words.
+* **Turkish with Chatterbox:** ı no longer turns into i.
+* **Books in Persian and Indian languages:** invisible joining characters, part of the spelling, are no longer removed
+  on import.
 
 ## 0.13.2
 

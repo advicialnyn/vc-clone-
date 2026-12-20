@@ -57,14 +57,82 @@ def test_a_capital_beside_a_number_is_not_a_stress_mark(raw, lang, spoken, backe
     assert text.normalize(raw, lang, backend=backend) == spoken
 
 
-def test_a_capital_vowel_does_not_become_an_acute_for_chatterbox():
-    assert text.normalize("мУка, МинОбороны и ЗАМ+ок", "ru", backend="chatterbox") == "мука, Минобороны и ЗаМо́к"
+def test_one_capital_vowel_is_a_stress_mark_but_not_in_a_name():
+    raw = "ЗамОк и мУка, а МинОбороны, УкрОборонПром и ЗАМ+ок"
+    assert text.normalize(raw, "ru", backend="chatterbox") == "Замо́к и му́ка, а МинОбороны, УкрОборонПром и Замо́к"
+    assert text.normalize(raw, "ru") == "ЗамОк и мУка, а МинОбороны, УкрОборонПром и ЗамОк"
+
+
+@pytest.mark.parametrize(
+    ("raw", "spoken"),
+    [
+        ("зАмок замОк зам+ок замо́к", "за́мок замо́к замо́к замо́к"),
+        ("м+у́ка і ЗАМ+ОК", "му́ка і замо́к"),
+        ("клас 5А", "клас п'ять А"),
+    ],
+)
+def test_holostts_gets_every_kind_of_mark_as_an_acute(raw, spoken):
+    assert text.normalize(raw, "uk", backend="holos") == spoken
+
+
+@pytest.mark.parametrize("lang", ["uk", "ru", "be"])
+def test_a_marked_word_in_capitals_keeps_its_mark(lang):
+    assert text.normalize("ЗАМ+ОК", lang) == "замОк"
+    assert text.normalize("+О", lang) == "О"
+
+
+@pytest.mark.skipif(text._n2w is None, reason="num2words is not installed")
+@pytest.mark.parametrize(
+    ("raw", "lang", "spoken"),
+    [
+        ("5 тр+авня", "uk", "п'ятого трАвня"),
+        ("п+ісля 5 днів", "uk", "пІсля п'яти днів"),
+        ("2026 р+оку", "uk", "дві тисячі двадцять шостого рОку"),
+        ("2026 рОку", "uk", "дві тисячі двадцять шостого рОку"),
+        ("у 2026 р+оці", "uk", "у дві тисячі двадцять шостому рОці"),
+        ("XX стол+ітті", "uk", "двадцятому столІтті"),
+        ("р+оку 2026 р. і р+ік", "uk", "рОку дві тисячі двадцять шостого року і рІк"),
+        ("2026 г+ода", "ru", "две тысячи двадцать шестого гОда"),
+        ("2026 г+од", "ru", "две тысячи двадцать шестой гОд"),
+        ("2026 г+ода", "be", "дзве тысячы дваццаць шостага гОда"),
+    ],
+)
+def test_a_marked_word_beside_a_number_keeps_the_grammar(raw, lang, spoken):
+    assert text.normalize(raw, lang) == spoken
+
+
+def test_a_long_text_keeps_all_its_marks():
+    said = text.normalize("Зам+ок стоїть тут. Р+ука болить! " * 500, "uk")
+    assert said.count("ЗамОк") == said.count("РУка") == 500
+    assert " ".join(said.split()) == said
+
+
+def test_marks_are_gone_in_other_cyrillic_languages_and_a_plus_between_latin_words_stays():
+    assert text.normalize("п+ара и па́ра", "bg") == "пара и пара"
+    assert text.normalize("A+E", "es") == "A+E"
+
+
+@pytest.mark.parametrize("lang", ["en", "de", "uk", "zh"])
+def test_phonemes_keep_their_stress_digits(lang):
+    for group in ("[B EY1 S]", "[M UW1 K AH0]", "[OW1]"):
+        assert group in text.normalize(f"A {group}, {group}", lang)
+
+
+@pytest.mark.skipif(text._n2w is None, reason="num2words is not installed")
+def test_other_brackets_are_read():
+    assert text.normalize("[CO2] [12]", "en") == "[COtwo] [twelve]"
+
+
+def test_chatterbox_keeps_the_turkish_i_without_a_dot():
+    assert (
+        text.normalize("IŞIK, KAPI, İstanbul ve Iğdır", "tr", backend="chatterbox") == " ıŞıK, KAPı, istanbul ve ığdır"
+    )
+    assert text.normalize("IŞIK", "tr") == "IŞIK"
 
 
 def test_chatterbox_stress_is_specific_to_russian_and_to_that_backend():
     assert text.normalize("м+ука и мука́", "ru") == "мУка и мукА"
     assert text.normalize("м+ука и мука́", "ru", backend="dots") == "мУка и мукА"
-    assert text.normalize("р+уки", "uk", backend="chatterbox") == "рУки"
     assert text.normalize("café", "en", backend="chatterbox") == "café"
 
 

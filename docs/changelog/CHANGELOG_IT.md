@@ -8,6 +8,13 @@
 * **Una lettera accanto a un numero:** in ucraino, russo e bielorusso una maiuscola scritta attaccata a un numero
   (classe 5А, casa 12А, Ту-154А) si fondeva con il numero e veniva letta come vocale accentata. Ora viene letta da sola:
   п'ять А.
+* **I segni d'accento funzionano in più punti:** un accento scritto come maiuscola (замОк) ora arriva anche a HolosTTS e
+  Chatterbox, un segno in una parola tutta maiuscola (ЗАМ+ОК) non va più perso e una parola con il segno accanto a un
+  numero mantiene la grammatica: 5 тр+авня.
+* **I fonemi di OmniVoice vengono letti bene:** le cifre dell'accento in [B EY1 S] venivano lette come parole.
+* **Turco con Chatterbox:** la ı non diventa più i.
+* **Libri in persiano e nelle lingue indiane:** i caratteri di unione invisibili, che fanno parte dell'ortografia, non
+  vengono più rimossi durante l'importazione.
 
 ## 0.13.2
 

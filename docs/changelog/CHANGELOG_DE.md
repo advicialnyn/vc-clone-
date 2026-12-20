@@ -8,6 +8,13 @@
 * **Ein Buchstabe an einer Zahl:** Im Ukrainischen, Russischen und Belarussischen verschmolz ein Großbuchstabe, der mit
   einer Zahl zusammengeschrieben ist (Klasse 5А, Haus 12А, Ту-154А), mit der Zahl und wurde als betonter Vokal gelesen.
   Jetzt wird er für sich gelesen: п'ять А.
+* **Betonungszeichen wirken an mehr Stellen:** Eine als Großbuchstabe geschriebene Betonung (замОк) erreicht jetzt auch
+  HolosTTS und Chatterbox, ein Zeichen in einem Wort aus Großbuchstaben (ЗАМ+ОК) geht nicht mehr verloren, und ein
+  markiertes Wort neben einer Zahl behält die Grammatik: 5 тр+авня.
+* **Phoneme von OmniVoice werden richtig gelesen:** Die Betonungsziffern in [B EY1 S] wurden als Wörter vorgelesen.
+* **Türkisch mit Chatterbox:** ı wird nicht mehr zu i.
+* **Bücher auf Persisch und in indischen Sprachen:** Unsichtbare Verbindungszeichen, die zur Schreibung gehören, werden
+  beim Import nicht mehr entfernt.
 
 ## 0.13.2
 

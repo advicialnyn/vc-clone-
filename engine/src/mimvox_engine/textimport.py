@@ -107,17 +107,18 @@ Block = tuple[str, int, str]  # ("h", level, text) | ("p", 0, text)
 
 _TRANS: dict[int, Any] = dict.fromkeys(range(32), " ")
 _TRANS.update({0x7F: " ", **dict.fromkeys(range(128, 160), " ")})
-_TRANS.update(
-    dict.fromkeys((173, 8203, 8204, 8205, 8288, 65279, 65533, 8206, 8207, *range(8234, 8239), *range(8294, 8298)))
-)
+_TRANS.update(dict.fromkeys((173, 8203, 8288, 65279, 65533, 8206, 8207, *range(8234, 8239), *range(8294, 8298))))
 _TRANS.update(dict.fromkeys((160, 5760, *range(8192, 8203), 8232, 8233, 8239, 8287, 12288), " "))
 _TRANS.update({0xFB00: "ff", 0xFB01: "fi", 0xFB02: "fl", 0xFB03: "ffi", 0xFB04: "ffl", 0xFB05: "st", 0xFB06: "st"})
+# Persian, Urdu and the scripts of India spell with U+200C and U+200D; elsewhere they are left-overs of typesetting.
+_JOINED = "\u0600-\u06ff\u0750-\u077f\u0900-\u0dff"
+_JOINERS = re.compile(rf"(?<![{_JOINED}])[\u200c\u200d]|\u200c(?![{_JOINED}])")
 _WS = re.compile(r"\s+")
 _WORDISH = re.compile(r"[^\W_]")
 
 
 def _clean(text: str) -> str:
-    return _WS.sub(" ", unicodedata.normalize("NFC", text).translate(_TRANS)).strip()
+    return _WS.sub(" ", _JOINERS.sub("", unicodedata.normalize("NFC", text)).translate(_TRANS)).strip()
 
 
 def _key(text: str) -> str:

@@ -62,9 +62,6 @@ VOWELS = "аеєиіїоуюяАЕЄИІЇОУЮЯ"
 MIN_PIECE = 100
 SENTENCE_GAP_S = 0.12
 _DASHES = re.compile(r"[᠆‐‑‒–—―⁻₋−⸺⸻]")
-# "+" before the vowel, unlike HolosTTS's demo: one convention for both backends.
-_PLUS = re.compile(rf"\+([{VOWELS}])")
-_SPACING = re.compile(rf"([{VOWELS}])[´ˊ]")
 
 _state = {"model": None, "encoder": None, "stressify": None, "ipa": None, "device": None}
 _voices = collections.OrderedDict()
@@ -134,16 +131,8 @@ def _voice(ref):
     return style
 
 
-def _user_marks(text):
-    """U+0301 after the vowel: the form the stressifier keeps and ipa-uk reads."""
-    text = _PLUS.sub(lambda m: m.group(1) + ACUTE, text)
-    return _SPACING.sub(lambda m: m.group(1) + ACUTE, text)
-
-
 def _prepare(text):
-    text = unicodedata.normalize("NFC", text)
-    text = _user_marks(text)
-    text = text_norm._uk(text)
+    text = text_norm.normalize(text, "uk", backend="holos")
     text = text.replace('"', "").replace("«", "").replace("»", "").replace("„", "").replace("“", "").replace("”", "")
     text = unicodedata.normalize("NFKC", text)
     text = _DASHES.sub("-", text)

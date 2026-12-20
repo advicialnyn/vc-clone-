@@ -7,6 +7,13 @@
   Chatterbox'a ünlüden sonra bir akut olarak ulaşıyor.
 * **Sayıya bitişik harf:** Ukraynaca, Rusça ve Belarusçada bir sayıya bitişik yazılan büyük harf (5А sınıfı, 12А
   numaralı ev, Ту-154А) sayıyla birleşiyor ve vurgulu ünlü olarak okunuyordu. Artık ayrı okunuyor: п'ять А.
+* **Vurgu işaretleri daha çok yerde çalışıyor:** büyük harfle yazılan vurgu (замОк) artık HolosTTS ve Chatterbox'a da
+  ulaşıyor, tamamı büyük harfli bir sözcükteki işaret (ЗАМ+ОК) artık kaybolmuyor ve bir sayının yanındaki işaretli
+  sözcük dilbilgisini koruyor: 5 тр+авня.
+* **OmniVoice'un fonemleri doğru okunuyor:** [B EY1 S] içindeki vurgu rakamları sözcük olarak okunuyordu.
+* **Chatterbox ile Türkçe:** ı artık i'ye dönüşmüyor.
+* **Farsça ve Hint dillerindeki kitaplar:** yazımın parçası olan görünmez birleştirme karakterleri içe aktarırken artık
+  silinmiyor.
 
 ## 0.13.2
 

@@ -93,21 +93,53 @@ def _n2w_lang(lang):
         return None
 
 
+# OmniVoice's phonemes, [B EY1 S]: the digit is the stress.
+_PHONEMES = re.compile(r"\[(?:[A-Z]{1,3}[0-2]?\s+)*[AEIOU][A-Z][0-2](?:\s+[A-Z]{1,3}[0-2]?)*\]")
+_HELD = "\ue000"
+
+
+PIECE = 2000  # characters
+
+
+def _pieces(text):
+    """Whole sentences up to ``PIECE``: putting the marks back takes the square of the length."""
+    piece = ""
+    for part in re.split(r"(?<=[.!?…]\s)(?=[^\W\d_])", text):
+        if piece and len(piece) + len(part) > PIECE:
+            yield piece
+            piece = ""
+        piece += part
+    yield piece
+
+
 def normalize(text, lang, *, backend=None):
     lang = (lang or "").lower()
-    text = unicodedata.normalize("NFC", text)
-    if backend == "chatterbox" and lang == "ru":
-        # Chatterbox lowercases its text, so a typed capital is lost there anyway. Marks stay capitals through the
-        # rules, as for the other models, and then become U+0301, which Chatterbox's Russian vocabulary has.
-        return _stress.capitals_to_acute(_normalize(_stress.lower_capitals(text), lang, lower=True))
-    return _normalize(text, lang)
+    if len(text) <= PIECE:
+        return _normalize(text, lang, backend)
+    return " ".join(_normalize(piece.strip(), lang, backend) for piece in _pieces(text))
 
 
-def _normalize(text, lang, *, lower=False):
-    text = _stress.part_numbers(_stress.user_marks(text, lang, lower=lower), lang)
-    text = _ranges(_SPACES.sub(" ", text), lang)
+def _normalize(text, lang, backend):
+    text = unicodedata.normalize("NFC", text).replace(_HELD, "")
+    phonemes = _PHONEMES.findall(text)
+    text, words, marks = _stress.take_marks(_PHONEMES.sub(_HELD, text), lang)
+    text = _spoken(_ranges(_SPACES.sub(" ", _stress.part_numbers(text, lang)), lang), lang)
+    # These two lowercase their text, so a capital would be lost; both read U+0301.
+    text = _stress.put_marks(text, words, marks, acute=backend in ("chatterbox", "holos"))
+    if backend != "holos":
+        text = _stress.auto(text, lang)
+    if backend == "chatterbox" and lang == "tr":
+        text = text.replace("İ", "i").replace("I", "ı")
+        if text.startswith("ı"):
+            text = f" {text}"  # its own code writes the first letter as a capital I, and then i
+    for group in phonemes:
+        text = text.replace(_HELD, group, 1)
+    return text
+
+
+def _spoken(text, lang):
     if lang == "uk":
-        return _stress.auto(_uk(text), lang)
+        return _uk(text)
     if lang == "en":
         return _en(text)
     code = _n2w_lang(lang)

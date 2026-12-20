@@ -8,6 +8,13 @@
 * **Huruf di samping angka:** dalam bahasa Ukraina, Rusia, dan Belarus, huruf kapital yang ditulis menyatu dengan angka
   (kelas 5А, rumah 12А, Ту-154А) melebur dengan angka itu dan dibaca sebagai vokal bertekanan. Kini huruf itu dibaca
   terpisah: п'ять А.
+* **Tanda tekanan berfungsi di lebih banyak tempat:** tekanan yang ditulis dengan huruf kapital (замОк) kini juga sampai
+  ke HolosTTS dan Chatterbox, tanda dalam kata berhuruf kapital semua (ЗАМ+ОК) tidak lagi hilang, dan kata bertanda di
+  samping angka mempertahankan tata bahasanya: 5 тр+авня.
+* **Fonem OmniVoice dibaca dengan benar:** angka tekanan dalam [B EY1 S] tadinya dibaca sebagai kata.
+* **Bahasa Turki dengan Chatterbox:** ı tidak lagi berubah menjadi i.
+* **Buku berbahasa Persia dan bahasa-bahasa India:** karakter penyambung tak terlihat, yang merupakan bagian dari ejaan,
+  tidak lagi dihapus saat impor.
 
 ## 0.13.2
 

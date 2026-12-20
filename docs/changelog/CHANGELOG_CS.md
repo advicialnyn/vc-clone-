@@ -7,6 +7,13 @@
   němu přichází jako čárka za samohláskou.
 * **Písmeno u čísla:** v ukrajinštině, ruštině a běloruštině velké písmeno napsané dohromady s číslem (třída 5А, dům
   12А, Ту-154А) splynulo s číslem a četlo se jako přízvučná samohláska. Teď se čte samostatně: п'ять А.
+* **Značky přízvuku fungují na více místech:** přízvuk zapsaný velkým písmenem (замОк) se teď dostane i k modelům
+  HolosTTS a Chatterbox, značka ve slově psaném velkými písmeny (ЗАМ+ОК) se už neztratí a slovo se značkou vedle čísla
+  si zachová gramatiku: 5 тр+авня.
+* **Fonémy modelu OmniVoice se čtou správně:** číslice přízvuku v [B EY1 S] se četly jako slova.
+* **Turečtina s modelem Chatterbox:** ı se už nemění na i.
+* **Knihy v perštině a indických jazycích:** neviditelné spojovací znaky, které patří k pravopisu, se při importu už
+  neodstraňují.
 
 ## 0.13.2
 

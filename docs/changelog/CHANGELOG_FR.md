@@ -8,6 +8,13 @@
 * **Une lettre collée à un nombre :** en ukrainien, en russe et en biélorusse, une majuscule collée à un nombre (classe
   5А, maison 12А, Ту-154А) se fondait dans le nombre et était lue comme une voyelle accentuée. Elle est désormais lue
   séparément : п'ять А.
+* **Les marques d'accent tonique fonctionnent à plus d'endroits :** un accent écrit en majuscule (замОк) parvient
+  désormais aussi à HolosTTS et à Chatterbox, une marque dans un mot en majuscules (ЗАМ+ОК) ne se perd plus, et un mot
+  marqué à côté d'un nombre garde la bonne grammaire : 5 тр+авня.
+* **Les phonèmes d'OmniVoice sont bien lus :** les chiffres d'accent de [B EY1 S] étaient lus comme des mots.
+* **Turc avec Chatterbox :** le ı ne devient plus un i.
+* **Livres en persan et en langues indiennes :** les caractères de liaison invisibles, qui font partie de l'orthographe,
+  ne sont plus supprimés à l'importation.
 
 ## 0.13.2
 

@@ -972,15 +972,15 @@ words stressed on the last syllable (for example *співаком* read as сп
 
 The mark is not read aloud: Mimvox turns it into a capital vowel, the hint the model follows best. When **Language** is
 Ukrainian or Russian, Speak shows this as a short hint in both Text and Book (example `м+ука`). Marks work the same way
-in Belarusian text; in other languages they are removed.
+in Belarusian text. In other languages they are removed, except **+** in a Latin script, where it stays a plus.
 
 A mark is a strong hint, not a guarantee: the model was not trained on stress-marked text and follows the mark most
 of the time, not always. If a word stays wrong, generate the phrase again. Mark only the words that come out wrong:
 the model gets most words right by itself, and marking every word did not make whole sentences better.
 
-With Chatterbox, a **+** or an acute accent in Russian reaches the model as an acute accent after the vowel (`му́ка`)
-instead of a capital: Chatterbox reads every letter in lower case, so a capital is lost. For the same reason a stressed
-vowel written in capitals has no effect with Chatterbox; use **+** instead.
+Chatterbox and HolosTTS read every letter in lower case, so they get each of these marks as an acute accent after the
+vowel (`му́ка`) instead of a capital. A capital counts as a stress when it is the only one inside the word; in a name such
+as `МінОборони` it does not, except at the start of a sentence.
 
 ### Streaming playback
 

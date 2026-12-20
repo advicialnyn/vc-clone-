@@ -4,6 +4,7 @@ Measured: an upper-case vowel put a final stress on it 63 % of the time (52 % un
 syllable earlier. ``omnivoice_text.py`` loads this file by path, so it imports only the standard library.
 """
 
+import difflib
 import os
 import re
 from pathlib import Path
@@ -16,77 +17,91 @@ _CYR = "а-яёіїєґўА-ЯЁІЇЄҐЎ"
 _APOS = "'’ʼ"
 _PLUS = re.compile(r"(?:(?<=[" + _CYR + _APOS + r"])|(?<![\w+]))\+(?=[" + _VOWELS + r"])")
 _SPACING_ACUTE = re.compile(r"(?<=[" + _VOWELS + r"])[´ˊ]")
-_MARKED = re.compile(r"[" + _CYR + _APOS + r"\0\u0301]+")
-_RUN = re.compile(r"[" + _CYR + _APOS + r"+\u0301´ˊ]+")
+_RUN = re.compile(r"[" + _CYR + _APOS + r"\0\u0301]+")
+_SENTENCE_START = re.compile(r"(?:^|[.!?…:\n])[^\w.!?…:]*$")
 _CAPITAL = "[А-ЯЁІЇЄҐЎ]"
 _BESIDE_DIGIT = re.compile(rf"(?<=\d)(?={_CAPITAL})|(?<={_CAPITAL})(?=\d)")
-_UPPER_VOWELS = set(_VOWELS) - set(_VOWELS.lower())
 _WORD = re.compile(r"[" + _CYR + r"\u0301]+(?:[" + _APOS + r"][" + _CYR + r"\u0301]+)*")
 
 _dict = None
 
 
-def _mark(word, i):
-    if not any(c.isalpha() for c in word[:i]):
+def _mark(word, i, acute=False):
+    if acute or not any(c.isalpha() for c in word[:i]):
         return word[: i + 1] + ACUTE + word[i + 1 :]  # a word-initial vowel: a capital there means nothing
     return word[:i] + word[i].upper() + word[i + 1 :]
 
 
-def _convert(word, *, lower):
-    r"""Marks in ``word`` are U+0301 after a vowel or "\\0" before one."""
-    plain, stressed = [], []
-    for i, c in enumerate(word):
+def _read(run, starts_sentence):
+    r"""The word without its marks, U+0301 after a vowel or "\\0" before one, and the indexes of the stressed vowels."""
+    plain, stressed = [], set()
+    for i, c in enumerate(run):
         if c == "\0":
-            if i + 1 < len(word) and word[i + 1] in _VOWELS:
-                stressed.append(len(plain))
+            if run[i + 1 : i + 2] in _VOWELS:
+                stressed.add(len(plain))
         elif c == ACUTE:
             if plain and plain[-1] in _VOWELS:
-                stressed.append(len(plain) - 1)
+                stressed.add(len(plain) - 1)
         else:
             plain.append(c)
-    text = "".join(plain)
-    if lower and stressed and text.isupper():
-        text = text.lower()
-    if not stressed or text.isupper():  # a word in capitals cannot show an upper-case mark
-        return text
-    for k in sorted(set(stressed), reverse=True):
-        text = _mark(text, k)
-    return text
+    word = "".join(plain)
+    first = next((i for i, c in enumerate(word) if c.isalpha()), 0)
+    if stressed:
+        if word.isupper():  # an upper-case mark would not show
+            return (word, set()) if sum(map(str.isalpha, word)) == 1 else (word.lower(), stressed)
+        return word[: first + 1] + word[first + 1 :].lower(), stressed
+    capitals = [i for i, c in enumerate(word) if c.isupper() and i > first]
+    if len(capitals) != 1 or word[capitals[0]] not in _VOWELS or not any(map(str.islower, word)):
+        return word, stressed
+    if word[first].isupper() and not starts_sentence:  # МінОборони is a name, замОк a stress
+        return word, stressed
+    return word[: first + 1] + word[first + 1 :].lower(), set(capitals)
 
 
-def user_marks(text, lang, *, lower=False):
+def take_marks(text, lang):
+    """``text`` without its stress marks, its words and {the number of a word: the indexes of its stressed vowels}."""
     text = text.replace(_GRAVE, "")
     if lang not in KEEP:
-        return text.replace(ACUTE, "")
+        return _PLUS.sub("", text.replace(ACUTE, "")), [], {}
     text = _PLUS.sub("\0", text)
     text = _SPACING_ACUTE.sub(ACUTE, text).replace("´", "'").replace("ˊ", "'")
-    if ACUTE in text or "\0" in text:
-        text = _MARKED.sub(lambda m: _convert(m.group(), lower=lower), text).replace("\0", "")
-    return text
+    words, marks = [], {}
+
+    def one(m):
+        word, stressed = _read(m.group(), _SENTENCE_START.search(text, max(0, m.start() - 20), m.start()) is not None)
+        if word:
+            if stressed:
+                marks[len(words)] = stressed
+            words.append(word.lower())
+        return word
+
+    return _RUN.sub(one, text), words, marks
+
+
+def put_marks(text, words, marks, *, acute=False):
+    """The marks of ``take_marks`` back on the same words of ``text``, where numbers are in words by now."""
+    if not marks:
+        return text
+    runs = list(_RUN.finditer(text))
+    same = difflib.SequenceMatcher(None, words, [m.group().lower() for m in runs], autojunk=False)
+    found = {}
+    for block in same.get_matching_blocks():
+        for k in range(block.size):
+            if block.a + k in marks:
+                found[block.b + k] = marks[block.a + k]
+    out, at = [], 0
+    for n, stressed in sorted(found.items()):
+        word = runs[n].group()
+        for i in sorted(stressed, reverse=True):
+            word = _mark(word, i, acute)
+        out += (text[at : runs[n].start()], word)
+        at = runs[n].end()
+    return "".join((*out, text[at:]))
 
 
 def part_numbers(text, lang):
     """``5А`` -> ``5 А``: once the number is in words, the capital would be a stress mark (``пятьА``)."""
     return _BESIDE_DIGIT.sub(" ", text) if lang in KEEP else text
-
-
-def _inner_capitals(text, vowel):
-    def run(m):
-        w = m.group()
-        if not any(c.islower() for c in w):
-            return w
-        first = next(i for i, c in enumerate(w) if c.isalpha())
-        return w[: first + 1] + "".join(vowel(c) if c in _UPPER_VOWELS else c for c in w[first + 1 :])
-
-    return _RUN.sub(run, text)
-
-
-def lower_capitals(text):
-    return _inner_capitals(text, str.lower)
-
-
-def capitals_to_acute(text):
-    return _inner_capitals(text, lambda c: c.lower() + ACUTE)
 
 
 def _load():

@@ -276,3 +276,17 @@ def test_a_book_is_detected_among_every_language_the_speech_models_speak(tmp_pat
     got = textimport.text_import(None, {"path": str(book)})
     assert got["language"] == "ja"
     assert {"ja", "en", "uk"} <= seen["among"]
+
+
+@pytest.mark.parametrize(
+    ("raw", "clean"),
+    [
+        ("می\u200cخواهم خانه\u200cها", "می\u200cخواهم خانه\u200cها"),
+        ("അവന\u0d4d\u200d വന്നു", "അവന\u0d4d\u200d വന്നു"),
+        ("co\u200coperate end\u200d کتاب\u200c", "cooperate end کتاب"),
+    ],
+)
+def test_joining_characters_stay_where_they_are_spelling(raw, clean):
+    from mimvox_engine import textimport
+
+    assert textimport._clean(raw) == clean
