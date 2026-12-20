@@ -12,6 +12,8 @@
   francuski, włoski, japoński, koreański, portugalski, rosyjski i chiński), a w zakładce Tworzenie robi nowe głosy z
   opisu twoimi słowami. Gdy zainstalowany jest też dots.tts, te głosy mówią we wszystkich 70 językach. Działa w trybie
   komercyjnym. Zainstalujesz go w **Ustawienia** > **Moduły**.
+* **Styl pokazuje tylko to, co działa:** Ekspresja i Jakość nie pojawiają się już przy modelu głosu, który ich nie
+  używa.
 * **Znaki akcentu w tekście rosyjskim docierają do modelu Chatterbox:** Chatterbox czyta wszystkie litery jako małe, a
   znak akcentu (+ przed akcentowaną samogłoską lub akut) docierał do niego jako wielka litera, więc ginął. Teraz dociera
   do niego jako akut po samogłosce.

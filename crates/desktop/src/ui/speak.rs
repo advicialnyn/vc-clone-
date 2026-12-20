@@ -1077,6 +1077,23 @@ pub(crate) fn exact_ukrainian(s: &AppState) -> bool {
         && matches!(model_for(s, &lang).as_str(), "auto" | "omnivoice")
 }
 
+/// VoxCPM2 and dots.tts have nothing to set the liveliness with; HolosTTS reads like a narrator.
+fn takes_expressiveness(s: &AppState) -> bool {
+    let holos = s.screen == Screen::Speak && exact_ukrainian(s);
+    !holos && model_language(s).is_none_or(|l| !matches!(reads(s, &l).as_str(), "voxcpm" | "dots"))
+}
+
+/// Only these models have decoding steps; the converter for the native accent of an untrained voice has its own.
+fn takes_quality(s: &AppState) -> bool {
+    if s.screen == Screen::Speak && exact_ukrainian(s) {
+        return false;
+    }
+    model_language(s).is_none_or(|l| {
+        matches!(reads(s, &l).as_str(), "auto" | "omnivoice" | "voxcpm")
+            || (accent_param(s, &l).is_some() && shell::active_voice(s).is_some_and(|v| !v.trained))
+    })
+}
+
 pub(crate) fn style_panel(s: &AppState, p: Palette) -> El {
     let trained = shell::active_voice(s).is_some_and(|v: &VoiceInfo| v.trained);
     let speed = Slider::new("speed", t("speak.speed"), s.speak.speed, 0.8, 1.3)
@@ -1114,29 +1131,25 @@ pub(crate) fn style_panel(s: &AppState, p: Palette) -> El {
         .ends(t("speak.voice_match_natural"), t("speak.voice_match_closest"))
         .on_change(|s, v| s.speak.voice_match = v)
         .build(p);
-    let quality = row()
-        .key("quality")
-        .w_full()
-        .center_y()
-        .justify_between()
-        .gap(10.0)
-        .child(
-            col().grow(1.0).min_w(0.0).gap(1.0).child(text(t("speak.quality")).font(ty::LABEL).color(p.text)).child(
-                text(if s.speak.quality == Quality::Best {
-                    t("speak.quality_best_caption")
-                } else {
-                    t("speak.quality_fast_caption")
-                })
-                .font(ty::CAPTION)
-                .color(p.text_faint)
-                .wrap(),
-            ),
-        )
-        .child(segmented_help(
+    // The captions and the help name OmniVoice's steps.
+    let omnivoice = model_language(s).is_none_or(|l| matches!(reads(s, &l).as_str(), "auto" | "omnivoice"));
+    let mut about = col().grow(1.0).min_w(0.0).gap(1.0).child(text(t("speak.quality")).font(ty::LABEL).color(p.text));
+    let mut helps = Vec::new();
+    if omnivoice {
+        let caption = if s.speak.quality == Quality::Best {
+            t("speak.quality_best_caption")
+        } else {
+            t("speak.quality_fast_caption")
+        };
+        about = about.child(text(caption).font(ty::CAPTION).color(p.text_faint).wrap());
+        helps = vec![t("speak.quality_best_help"), t("speak.quality_fast_help")];
+    }
+    let quality =
+        row().key("quality").w_full().center_y().justify_between().gap(10.0).child(about).child(segmented_help(
             p,
             "quality-pick",
             &[&t("speak.quality_best"), &t("speak.quality_fast")],
-            &[&t("speak.quality_best_help"), &t("speak.quality_fast_help")],
+            &helps.iter().map(String::as_str).collect::<Vec<_>>(),
             usize::from(s.speak.quality == Quality::Fast),
             |s, i| s.speak.quality = if i == 1 { Quality::Fast } else { Quality::Best },
         ));
@@ -1151,19 +1164,17 @@ pub(crate) fn style_panel(s: &AppState, p: Palette) -> El {
     if s.screen == Screen::Speak && accent_applies(s, &style_language(s)) {
         c = c.child(accent_block(s, p, "speak-accent"));
     }
-    // HolosTTS reads like a narrator (no sampling, no decoding steps); Voice match needs a trained voice: what does not
-    // apply is not shown.
-    let narrator = s.screen == Screen::Speak && exact_ukrainian(s);
+    // Voice match needs a trained voice: what does not apply is not shown.
     if !super::redub::converting(s) {
         c = c.child(speed);
-        if !narrator {
+        if takes_expressiveness(s) {
             c = c.child(expr);
         }
     }
     if trained {
         c = c.child(m);
     }
-    if !super::redub::converting(s) && !narrator {
+    if !super::redub::converting(s) && takes_quality(s) {
         c = c.child(quality);
     }
     if trained && !super::setuprun::has(s, "training") {
@@ -2376,6 +2387,33 @@ mod text_tests {
             assert!(!shown("en", book).contains(&ru), "book {book}");
             let texts = shown("uk", book);
             assert!(texts.iter().any(|x| uk.contains(x)) && !texts.contains(&ru), "book {book}: {texts:?}");
+        }
+    }
+
+    #[test]
+    fn style_shows_only_what_the_model_that_reads_takes() {
+        let _heavy = crate::ui::CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        crate::i18n::set_for_thread(crate::i18n::Lang::En);
+        let shown = |model: &str| {
+            let mut s = AppState::default();
+            scene_models(&mut s);
+            let voice = shell::active_voice(&s).map(|v| v.id.clone()).unwrap();
+            s.speak.languages.insert(voice, "de".into());
+            s.speak.model = model.into();
+            assert_eq!(model_for(&s, "de"), model);
+            let texts = crate::ui::language_tests::texts(s);
+            ["speak.expressiveness", "speak.quality", "speak.quality_best_caption"].map(|k| texts.contains(&t(k)))
+        };
+        for (model, expected) in [
+            ("auto", [true, true, true]),
+            ("omnivoice", [true, true, true]),
+            ("voxcpm", [false, true, false]),
+            ("chatterbox", [true, false, false]),
+            ("zonos", [true, false, false]),
+            ("dots", [false, false, false]),
+            ("qwen", [true, false, false]),
+        ] {
+            assert_eq!(shown(model), expected, "{model}");
         }
     }
 }

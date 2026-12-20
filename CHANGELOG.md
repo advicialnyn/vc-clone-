@@ -11,6 +11,7 @@
   Japanese, Korean, Portuguese, Russian and Chinese), and in Design it makes new voices from your own words. With
   dots.tts installed too, those voices speak all 70 languages. It works in Commercial mode. Install it in
   **Settings** > **Modules**.
+* **Style shows only what works:** Expressiveness and Quality no longer appear for a voice model that does not use them.
 * **Stress marks reach Chatterbox in Russian:** Chatterbox reads every letter in lower case, and a stress mark (a +
   before the stressed vowel or an acute accent) reached it as a capital, so the mark was lost. It now reaches Chatterbox
   as an acute accent after the vowel.

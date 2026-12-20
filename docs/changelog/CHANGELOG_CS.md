@@ -11,6 +11,7 @@
   francouzština, italština, japonština, korejština, portugalština, ruština a čínština) a v Návrhu vytváří nové hlasy
   podle vašich vlastních slov. Je-li nainstalovaný i dots.tts, mluví tyto hlasy všemi 70 jazyky. Funguje v komerčním
   režimu. Nainstalujete ho v **Nastavení** > **Moduly**.
+* **Styl ukazuje jen to, co funguje:** Výraznost a Kvalita se už nezobrazují u hlasového modelu, který je nepoužívá.
 * **Značky přízvuku v ruském textu se dostanou k modelu Chatterbox:** Chatterbox čte všechna písmena jako malá a značka
   přízvuku (+ před přízvučnou samohláskou nebo čárka) k němu přicházela jako velké písmeno, takže se ztratila. Teď k
   němu přichází jako čárka za samohláskou.

@@ -12,6 +12,7 @@
   Französisch, Italienisch, Japanisch, Koreanisch, Portugiesisch, Russisch und Chinesisch) und erzeugt in Gestaltung
   neue Stimmen nach Ihren eigenen Worten. Ist auch dots.tts installiert, sprechen diese Stimmen alle 70 Sprachen. Es
   funktioniert im kommerziellen Modus. Installiert wird es unter **Einstellungen** > **Module**.
+* **Stil zeigt nur, was wirkt:** Ausdruck und Qualität erscheinen nicht mehr bei einem Stimmmodell, das sie nicht nutzt.
 * **Betonungszeichen in russischem Text erreichen Chatterbox:** Chatterbox liest jeden Buchstaben klein, und ein
   Betonungszeichen (ein + vor dem betonten Vokal oder ein Akut) kam als Großbuchstabe an und ging so verloren. Jetzt
   erreicht es Chatterbox als Akut nach dem Vokal.

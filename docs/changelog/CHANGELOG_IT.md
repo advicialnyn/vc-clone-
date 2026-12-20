@@ -12,6 +12,7 @@
   italiano, giapponese, coreano, portoghese, russo e cinese) e in Design crea nuove voci con parole tue. Se è
   installato anche dots.tts, quelle voci parlano tutte le 70 lingue. Funziona in modalità commerciale. Si installa in
   **Impostazioni** > **Moduli**.
+* **Stile mostra solo ciò che funziona:** Espressività e Qualità non compaiono più per un modello vocale che non li usa.
 * **I segni d'accento nel testo russo arrivano a Chatterbox:** Chatterbox legge tutte le lettere in minuscolo, e un
   segno d'accento (un + prima della vocale accentata o un accento acuto) gli arrivava come maiuscola, quindi andava
   perso. Ora gli arriva come accento acuto dopo la vocale.
