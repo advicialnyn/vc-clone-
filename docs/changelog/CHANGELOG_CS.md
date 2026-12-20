@@ -5,6 +5,8 @@
 * **Značky přízvuku v ruském textu se dostanou k modelu Chatterbox:** Chatterbox čte všechna písmena jako malá a značka
   přízvuku (+ před přízvučnou samohláskou nebo čárka) k němu přicházela jako velké písmeno, takže se ztratila. Teď k
   němu přichází jako čárka za samohláskou.
+* **Písmeno u čísla:** v ukrajinštině, ruštině a běloruštině velké písmeno napsané dohromady s číslem (třída 5А, dům
+  12А, Ту-154А) splynulo s číslem a četlo se jako přízvučná samohláska. Teď se čte samostatně: п'ять А.
 
 ## 0.13.2
 

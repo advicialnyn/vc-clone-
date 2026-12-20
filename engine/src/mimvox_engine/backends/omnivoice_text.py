@@ -104,7 +104,7 @@ def normalize(text, lang, *, backend=None):
 
 
 def _normalize(text, lang, *, lower=False):
-    text = _stress.user_marks(text, lang, lower=lower)
+    text = _stress.part_numbers(_stress.user_marks(text, lang, lower=lower), lang)
     text = _ranges(_SPACES.sub(" ", text), lang)
     if lang == "uk":
         return _stress.auto(_uk(text), lang)

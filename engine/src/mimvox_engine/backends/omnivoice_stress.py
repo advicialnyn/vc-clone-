@@ -18,6 +18,8 @@ _PLUS = re.compile(r"(?:(?<=[" + _CYR + _APOS + r"])|(?<![\w+]))\+(?=[" + _VOWEL
 _SPACING_ACUTE = re.compile(r"(?<=[" + _VOWELS + r"])[´ˊ]")
 _MARKED = re.compile(r"[" + _CYR + _APOS + r"\0\u0301]+")
 _RUN = re.compile(r"[" + _CYR + _APOS + r"+\u0301´ˊ]+")
+_CAPITAL = "[А-ЯЁІЇЄҐЎ]"
+_BESIDE_DIGIT = re.compile(rf"(?<=\d)(?={_CAPITAL})|(?<={_CAPITAL})(?=\d)")
 _UPPER_VOWELS = set(_VOWELS) - set(_VOWELS.lower())
 _WORD = re.compile(r"[" + _CYR + r"\u0301]+(?:[" + _APOS + r"][" + _CYR + r"\u0301]+)*")
 
@@ -61,6 +63,11 @@ def user_marks(text, lang, *, lower=False):
     if ACUTE in text or "\0" in text:
         text = _MARKED.sub(lambda m: _convert(m.group(), lower=lower), text).replace("\0", "")
     return text
+
+
+def part_numbers(text, lang):
+    """``5А`` -> ``5 А``: once the number is in words, the capital would be a stress mark (``пятьА``)."""
+    return _BESIDE_DIGIT.sub(" ", text) if lang in KEEP else text
 
 
 def _inner_capitals(text, vowel):

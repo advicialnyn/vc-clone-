@@ -5,6 +5,9 @@
 * **Tanda tekanan dalam teks Rusia sampai ke Chatterbox:** Chatterbox membaca semua huruf sebagai huruf kecil, dan tanda
   tekanan (+ sebelum vokal yang ditekan atau tanda akut) sampai kepadanya sebagai huruf kapital, sehingga hilang. Kini
   tanda itu sampai ke Chatterbox sebagai tanda akut setelah vokal.
+* **Huruf di samping angka:** dalam bahasa Ukraina, Rusia, dan Belarus, huruf kapital yang ditulis menyatu dengan angka
+  (kelas 5А, rumah 12А, Ту-154А) melebur dengan angka itu dan dibaca sebagai vokal bertekanan. Kini huruf itu dibaca
+  terpisah: п'ять А.
 
 ## 0.13.2
 

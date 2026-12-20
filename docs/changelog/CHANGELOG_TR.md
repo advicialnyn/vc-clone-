@@ -5,6 +5,8 @@
 * **Rusça metinde vurgu işaretleri Chatterbox'a ulaşıyor:** Chatterbox tüm harfleri küçük harf olarak okur; bir vurgu
   işareti (vurgulu ünlüden önce + ya da akut) ona büyük harf olarak ulaşıyor ve bu yüzden kayboluyordu. Artık
   Chatterbox'a ünlüden sonra bir akut olarak ulaşıyor.
+* **Sayıya bitişik harf:** Ukraynaca, Rusça ve Belarusçada bir sayıya bitişik yazılan büyük harf (5А sınıfı, 12А
+  numaralı ev, Ту-154А) sayıyla birleşiyor ve vurgulu ünlü olarak okunuyordu. Artık ayrı okunuyor: п'ять А.
 
 ## 0.13.2
 

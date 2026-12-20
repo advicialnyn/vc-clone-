@@ -5,6 +5,8 @@
 * **Stress marks reach Chatterbox in Russian:** Chatterbox reads every letter in lower case, and a stress mark (a +
   before the stressed vowel or an acute accent) reached it as a capital, so the mark was lost. It now reaches Chatterbox
   as an acute accent after the vowel.
+* **A letter beside a number:** in Ukrainian, Russian and Belarusian, a capital written together with a number (class
+  5А, house 12А, Ту-154А) ran into the number and was read as a stressed vowel. It is now read on its own: п'ять А.
 
 ## 0.13.2
 

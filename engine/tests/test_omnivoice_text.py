@@ -40,6 +40,23 @@ def test_chatterbox_reads_dates_and_roman_numerals_after_a_marked_word(raw, expe
     assert text.normalize(raw, "ru", backend="chatterbox") == expected
 
 
+@pytest.mark.skipif(text._n2w is None, reason="num2words is not installed")
+@pytest.mark.parametrize("backend", [None, "chatterbox"])
+@pytest.mark.parametrize(
+    ("raw", "lang", "spoken"),
+    [
+        ("5А класс", "ru", "пять А класс"),
+        ("дом 12А", "ru", "дом двенадцать А"),
+        ("Ту-154А", "ru", "Ту-сто пятьдесят четыре А"),
+        ("КАМАЗ5 и СО2", "ru", "КАМАЗ пять и СО два"),
+        ("5А клас", "uk", "п'ять А клас"),
+        ("5А клас", "be", "пяць А клас"),
+    ],
+)
+def test_a_capital_beside_a_number_is_not_a_stress_mark(raw, lang, spoken, backend):
+    assert text.normalize(raw, lang, backend=backend) == spoken
+
+
 def test_a_capital_vowel_does_not_become_an_acute_for_chatterbox():
     assert text.normalize("мУка, МинОбороны и ЗАМ+ок", "ru", backend="chatterbox") == "мука, Минобороны и ЗаМо́к"
 

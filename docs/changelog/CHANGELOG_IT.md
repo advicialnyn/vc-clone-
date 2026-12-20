@@ -5,6 +5,9 @@
 * **I segni d'accento nel testo russo arrivano a Chatterbox:** Chatterbox legge tutte le lettere in minuscolo, e un
   segno d'accento (un + prima della vocale accentata o un accento acuto) gli arrivava come maiuscola, quindi andava
   perso. Ora gli arriva come accento acuto dopo la vocale.
+* **Una lettera accanto a un numero:** in ucraino, russo e bielorusso una maiuscola scritta attaccata a un numero
+  (classe 5А, casa 12А, Ту-154А) si fondeva con il numero e veniva letta come vocale accentata. Ora viene letta da sola:
+  п'ять А.
 
 ## 0.13.2
 

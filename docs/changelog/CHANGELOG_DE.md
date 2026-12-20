@@ -5,6 +5,9 @@
 * **Betonungszeichen in russischem Text erreichen Chatterbox:** Chatterbox liest jeden Buchstaben klein, und ein
   Betonungszeichen (ein + vor dem betonten Vokal oder ein Akut) kam als Großbuchstabe an und ging so verloren. Jetzt
   erreicht es Chatterbox als Akut nach dem Vokal.
+* **Ein Buchstabe an einer Zahl:** Im Ukrainischen, Russischen und Belarussischen verschmolz ein Großbuchstabe, der mit
+  einer Zahl zusammengeschrieben ist (Klasse 5А, Haus 12А, Ту-154А), mit der Zahl und wurde als betonter Vokal gelesen.
+  Jetzt wird er für sich gelesen: п'ять А.
 
 ## 0.13.2
 

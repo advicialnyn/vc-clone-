@@ -5,6 +5,8 @@
 * **Las marcas de acento en texto ruso llegan a Chatterbox:** Chatterbox lee todas las letras en minúscula, y una marca
   de acento (un + antes de la vocal tónica o una tilde) le llegaba como mayúscula, así que se perdía. Ahora le llega
   como tilde después de la vocal.
+* **Una letra junto a un número:** en ucraniano, ruso y bielorruso, una mayúscula escrita junto a un número (clase 5А,
+  casa 12А, Ту-154А) se unía al número y se leía como vocal tónica. Ahora se lee por separado: п'ять А.
 
 ## 0.13.2
 

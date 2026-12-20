@@ -5,6 +5,8 @@
 * **As marcas de acento tônico em russo chegam ao Chatterbox:** o Chatterbox lê todas as letras em minúscula, e uma
   marca de acento (um + antes da vogal tônica ou um acento agudo) chegava a ele como maiúscula, por isso se perdia.
   Agora ela chega ao Chatterbox como acento agudo depois da vogal.
+* **Uma letra junto a um número:** em ucraniano, russo e bielorrusso, uma maiúscula escrita junto a um número (turma 5А,
+  casa 12А, Ту-154А) se fundia com o número e era lida como vogal tônica. Agora ela é lida separadamente: п'ять А.
 
 ## 0.13.2
 

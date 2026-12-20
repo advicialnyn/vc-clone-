@@ -5,6 +5,9 @@
 * **Les marques d'accent tonique en russe arrivent jusqu'à Chatterbox :** Chatterbox lit toutes les lettres en
   minuscules, et une marque d'accent (un + devant la voyelle accentuée ou un accent aigu) lui parvenait sous forme de
   majuscule, donc se perdait. Elle lui parvient désormais sous forme d'accent aigu après la voyelle.
+* **Une lettre collée à un nombre :** en ukrainien, en russe et en biélorusse, une majuscule collée à un nombre (classe
+  5А, maison 12А, Ту-154А) se fondait dans le nombre et était lue comme une voyelle accentuée. Elle est désormais lue
+  séparément : п'ять А.
 
 ## 0.13.2
 

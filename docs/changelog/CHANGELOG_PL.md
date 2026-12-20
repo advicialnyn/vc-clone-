@@ -5,6 +5,8 @@
 * **Znaki akcentu w tekście rosyjskim docierają do modelu Chatterbox:** Chatterbox czyta wszystkie litery jako małe, a
   znak akcentu (+ przed akcentowaną samogłoską lub akut) docierał do niego jako wielka litera, więc ginął. Teraz dociera
   do niego jako akut po samogłosce.
+* **Litera przy liczbie:** w ukraińskim, rosyjskim i białoruskim wielka litera zapisana razem z liczbą (klasa 5А, dom
+  12А, Ту-154А) zlewała się z liczbą i była czytana jako akcentowana samogłoska. Teraz jest czytana osobno: п'ять А.
 
 ## 0.13.2
 

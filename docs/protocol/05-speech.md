@@ -150,7 +150,8 @@ Languages (`language` of `tts.generate`, Redub's language guard; ISO 639-1): the
   syllable earlier, and `+` is sometimes read aloud. So in `uk`, `ru` and `be` text the user's marks (`+` right before a
   vowel, or U+0301 / `´` after it) become an upper-case vowel (`співак+ом` -> `співакОм`); a stressed word-initial
   vowel keeps the acute (`+атлас` -> `а́тлас`), a word in capitals loses the mark, and `´` after a consonant is a typed
-  apostrophe and becomes `'`. In other languages the marks are removed (a grave U+0300 everywhere). Chatterbox
+  apostrophe and becomes `'`. A capital beside a digit is parted from it first (`5А` -> `пять А`, not `пятьА`, which
+  would be a mark). In other languages the marks are removed (a grave U+0300 everywhere). Chatterbox
   lowercases its text before tokenizing it, so in `ru` text for `chatterbox` the upper-case vowels become a combining
   acute after the vowel once numbers and dates are spelled out (`5 м+арта` -> `пятого ма́рта`, `ЗАМ+ОК` -> `замо́к`),
   which its Russian vocabulary has; a capital typed inside a word is lowercased first. Automatic stress
