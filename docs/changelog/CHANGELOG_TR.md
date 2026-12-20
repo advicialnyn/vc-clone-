@@ -1,5 +1,10 @@
 # Değişiklik günlüğü
 
+## Unreleased
+
+* **Mac App Store sürümünün lisans metni:** artık Mimvox'u App Store'da yayımlayan Vadym Hevlich'i orada lisansı veren
+  taraf olarak belirtiyor. Başka hiçbir şey değişmiyor; diğer sürümlerde de değişiklik yok.
+
 ## 0.13.1
 
 * **VoxCPM2 ile çok daha fazla dilde ses tasarımı:** dots.tts de kuruluysa, VoxCPM2'ye anlattığınız ses Ukraynaca, Çekçe

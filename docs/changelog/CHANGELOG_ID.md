@@ -1,5 +1,10 @@
 # Catatan perubahan
 
+## Unreleased
+
+* **Teks lisensi versi Mac App Store:** kini menyebut Vadym Hevlich, yang menerbitkan Mimvox di App Store, sebagai
+  pihak yang memberikan lisensi di sana. Tidak ada hal lain yang berubah, dan tidak ada yang berubah di versi lain.
+
 ## 0.13.1
 
 * **Desain suara dengan VoxCPM2 dalam lebih banyak bahasa:** jika dots.tts juga terpasang, suara yang Anda gambarkan

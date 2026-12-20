@@ -1,5 +1,10 @@
 # Registro de alterações
 
+## Unreleased
+
+* **Texto de licença da versão da Mac App Store:** agora nomeia Vadym Hevlich, que publica o Mimvox na App Store, como
+  quem concede a licença lá. Nada mais muda, e nada muda nas outras versões.
+
 ## 0.13.1
 
 * **Crie vozes com o VoxCPM2 em muito mais idiomas:** com o dots.tts também instalado, uma voz que você descreve ao

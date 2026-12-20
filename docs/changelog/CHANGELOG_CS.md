@@ -1,5 +1,10 @@
 # Seznam změn
 
+## Unreleased
+
+* **Licenční text verze pro Mac App Store:** nově uvádí Vadyma Hevliche, který Mimvox v App Storu vydává, jako toho,
+  kdo tam licenci uděluje. Nic dalšího se nemění a v ostatních verzích se nemění nic.
+
 ## 0.13.1
 
 * **Návrh hlasu s VoxCPM2 v mnohem více jazycích:** když je nainstalovaný i dots.tts, hlas, který VoxCPM2 popíšete,

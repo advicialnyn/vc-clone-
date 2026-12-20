@@ -1,6 +1,6 @@
 # Mimvox: licence terms for the App Store version
 
-Valid from 19 December 2026
+Valid from 20 December 2026
 
 ## In short
 
@@ -15,9 +15,9 @@ This summary helps you find your way. The sections below are what counts.
 
 ## 1. Who these terms are between
 
-1. These terms are between you and Taras Hevlich (tarpetos), Rostislavova 1362/24, Nusle, 140 00 Praha 4, Czech
-   Republic, IČO 30209382, <mimvox@hevlich.com>, who owns Mimvox and gives you the licence ("we"). Vadym Hevlich
-   publishes the app in the App Store for us.
+1. These terms are between you and Vadym Hevlich, <mimvox@hevlich.com>, who publishes Mimvox in the App Store and
+   gives you the licence ("we"). Taras Hevlich (tarpetos) wrote Mimvox and owns it, and lets us license it to you on
+   these terms.
 2. They are not between you and Apple. Apple is not responsible for Mimvox or for what is in it.
 3. They apply to Mimvox from the Mac App Store. Other versions of Mimvox have terms of their own, which are in their
    source code at <https://github.com/tarpetos/mimvox>.
@@ -40,7 +40,7 @@ This summary helps you find your way. The sections below are what counts.
 5. **In the other version of Mimvox.** With "Save licence file" in Settings you get a licence file for Mimvox outside
    the App Store, for example on Windows or Linux. It is active on one such computer at a time, beside your Macs, and
    you can move it as often as you like. Do not give the file to others or publish it.
-6. **With a licence from our website.** If you bought a commercial licence there, you can sign in with the email
+6. **With a licence from the Mimvox website.** If you bought a commercial licence there, you can sign in with the email
    address you bought it with instead of buying again. That licence keeps its own terms, which came with it by email:
    it is active on one computer at a time.
 
@@ -89,8 +89,8 @@ This summary helps you find your way. The sections below are what counts.
    not a registration of copyright, and we do not promise that it can be read from every copy.
 3. Do not remove the mark or the number on purpose, and do not put someone else's number into a file. Cutting, mixing
    and converting your work is fine.
-4. Anyone who has a number can look up on our website whether it is valid and in which month it was issued. The page
-   shows no name.
+4. Anyone who has a number can look up on the Mimvox website whether it is valid and in which month it was issued. The
+   page shows no name.
 
 ## 8. Your data
 
@@ -113,8 +113,8 @@ is wrong, where we can reach you, and give you 32 days to put it right. Without 
 
 ## 11. Support, faults and claims
 
-1. Questions, faults, complaints and claims go to us: <mimvox@hevlich.com>, or the address in section 1. Apple has no
-   duty to maintain or support Mimvox.
+1. Questions, faults, complaints and claims go to us: <mimvox@hevlich.com>. Apple has no duty to maintain or support
+   Mimvox.
 2. As far as the law allows, Mimvox comes as it is, without a warranty. Generated speech can contain mistakes: listen
    to your work before you use it. If you are a consumer, the law gives you rights when digital products are faulty,
    whatever this section says.
