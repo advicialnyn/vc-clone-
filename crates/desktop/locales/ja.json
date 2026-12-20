@@ -1116,6 +1116,7 @@
   "design.text": "テキスト",
   "design.text_placeholder": "新しい声に話させる文を、{lang}で1〜2文入力してください。",
   "design.text_help": "新しい声がこれを話します。1〜2文あれば声の特徴がよくわかり、残しておくのにちょうどよい声になります。",
+  "design.too_long": "デザインが読み上げるのは 30 秒までです。テキストを短くしてください。長いテキストは、残した声で「読み上げ」が読みます。",
   "design.text_language_warning": "テキストは{seen}のようですが、言語は{lang}になっています。うまく読めないことがあります。その場合は、言語かテキストを変更してください。",
   "design.generate": "生成",
   "design.generating": "生成中…",

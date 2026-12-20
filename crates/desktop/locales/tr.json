@@ -1153,6 +1153,7 @@
   "design.text": "Metin",
   "design.text_placeholder": "Yeni sesin söylemesi için {lang} bir iki cümle yazın.",
   "design.text_help": "Yeni ses bunu söyler. Bir iki cümle sesi iyi gösterir ve saklamaya değer bir ses çıkarır.",
+  "design.too_long": "Tasarım en fazla 30 saniyelik konuşma okur. Metni kısaltın; uzun metinleri sakladığınız sesle Konuşma okur.",
   "design.text_language_warning": "Metin {seen} gibi görünüyor, ama dil {lang}: ses onu kötü okuyabilir. Öyle olursa dili ya da metni değiştirin.",
   "design.generate": "Oluştur",
   "design.generating": "Oluşturuluyor…",

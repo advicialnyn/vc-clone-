@@ -33,6 +33,11 @@
   instalarlo otra vez.
 * **Progreso de descarga correcto:** la descarga de un modelo cuenta solo sus propios archivos, así que lo que otros
   programas escriben en el disco ya no la infla, y la barra ya no se queda en el 97 %.
+* **Se acabó el falso «no hay suficiente RAM libre» en Linux:** un modelo se detenía al cargarse cuando otro programa
+  esperaba memoria, aunque hubiera mucha libre. Ahora Mimvox detiene un modelo solo cuando el propio Mimvox espera
+  memoria.
+* **Diseñar lee hasta 30 segundos:** en un texto más largo la voz cambiaba y los modelos añadían sonidos propios.
+  Diseñar ahora pide un texto más corto; Hablar lee los textos largos con la voz que guardes.
 
 ## 0.13.2
 

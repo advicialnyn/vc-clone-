@@ -35,6 +35,12 @@
   das Modul erneut zu installieren.
 * **Richtiger Download-Fortschritt:** Ein Modell-Download zählt nur seine eigenen Dateien, sodass andere Programme, die
   auf das Laufwerk schreiben, ihn nicht mehr aufblähen, und der Balken bleibt nicht mehr bei 97 % stehen.
+* **Kein falsches „nicht genug freier Arbeitsspeicher“ mehr unter Linux:** Ein Modell wurde beim Laden gestoppt, wenn
+  ein anderes Programm auf Speicher wartete, auch bei reichlich freiem Speicher. Mimvox stoppt ein Modell jetzt nur,
+  wenn Mimvox selbst auf Speicher wartet.
+* **Gestaltung liest bis zu 30 Sekunden:** In einem längeren Text veränderte sich die Stimme, und die Modelle fügten
+  eigene Laute hinzu. Gestaltung bittet jetzt um einen kürzeren Text; lange Texte liest Sprechen in der Stimme, die Sie
+  behalten.
 
 ## 0.13.2
 

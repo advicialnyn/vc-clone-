@@ -841,7 +841,7 @@ pub fn replace_text(t: &mut TextEdit, text: &str) {
     t.focused = true;
 }
 
-const WORDS_PER_S: f32 = 2.6;
+pub(super) const WORDS_PER_S: f32 = 2.6;
 /// A take shorter than this is mostly start-up time: it says little about the speed.
 const SPEED_SAMPLE_S: f32 = 30.0;
 /// Speech shorter than this is made in seconds on any computer that has a measured speed.

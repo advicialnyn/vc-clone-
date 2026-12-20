@@ -513,6 +513,22 @@ fn can_generate(s: &AppState) -> bool {
         && !busy(s)
         && other_job(s).is_none()
         && !s.design.text.text.trim().is_empty()
+        && !too_long(&s.design.text.text)
+}
+
+/// Over a longer run the voice made from a description drifts and the models add sounds of their own.
+const MAX_SPEECH_S: f32 = 30.0;
+
+fn too_long(text: &str) -> bool {
+    speech_seconds(text) > MAX_SPEECH_S
+}
+
+/// Words at Speak's pace; Chinese and Japanese, written without spaces, at five characters a second.
+fn speech_seconds(text: &str) -> f32 {
+    let dense = |c: &char| matches!(*c as u32, 0x3040..=0x30FF | 0x3400..=0x4DBF | 0x4E00..=0x9FFF | 0xF900..=0xFAFF);
+    let chars = text.chars().filter(dense).count() as f32;
+    let words = text.chars().map(|c| if dense(&c) { ' ' } else { c }).collect::<String>().split_whitespace().count();
+    words as f32 / super::speak::WORDS_PER_S + chars / 5.0
 }
 
 fn cancel(s: &mut AppState) {
@@ -990,6 +1006,9 @@ fn form(s: &AppState, p: &Palette) -> El {
     let mut text_block = col().w_full().gap(8.0).child(row().w_full().child(text_field));
     if let Some(w) = text_warning(&s.design.text.text, &code) {
         text_block = text_block.child(kit::notice(p, Tone::Warning, &w).key("design-text-warning"));
+    }
+    if too_long(&s.design.text.text) {
+        text_block = text_block.child(kit::notice(p, Tone::Warning, &t("design.too_long")).key("design-too-long"));
     }
     let estimate = super::speak::speech_estimate(&s.design.text.text).unwrap_or_default();
     sections.push((
@@ -1500,6 +1519,16 @@ pub(super) const ASKED: &[shell::Asked] = &[
 mod tests {
     use super::*;
     use std::path::Path;
+
+    #[test]
+    fn a_text_over_thirty_seconds_of_speech_is_not_read() {
+        let words = |n: usize| vec!["word"; n].join(" ");
+        assert!(!too_long(&words(77)));
+        assert!(too_long(&words(79)));
+        assert!(!too_long(&"声".repeat(150)));
+        assert!(too_long(&"声".repeat(151)));
+        assert!(too_long(&format!("{} {}", "声".repeat(100), words(30))), "Japanese with Latin words");
+    }
 
     fn state(ids: &[&str]) -> AppState {
         let mut s = AppState::default();

@@ -1116,6 +1116,7 @@
   "design.text": "Teks",
   "design.text_placeholder": "Ketik satu atau dua kalimat dalam bahasa {lang} untuk diucapkan suara baru.",
   "design.text_help": "Suara baru mengucapkan ini. Satu atau dua kalimat menampilkan suara dengan baik dan menghasilkan suara yang layak disimpan.",
+  "design.too_long": "Desain membaca hingga 30 detik ucapan. Persingkat teksnya; Bicara membaca teks panjang dengan suara yang Anda simpan.",
   "design.text_language_warning": "Teks tampaknya dalam bahasa {seen}, tetapi bahasanya {lang}: suara mungkin membacanya dengan buruk. Jika begitu, ganti bahasa atau teksnya.",
   "design.generate": "Buat",
   "design.generating": "Membuat…",

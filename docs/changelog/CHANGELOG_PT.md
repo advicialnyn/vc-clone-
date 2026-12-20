@@ -34,6 +34,11 @@
   instalá-lo de novo.
 * **Progresso do download correto:** o download de um modelo conta só os próprios arquivos, então o que outros programas
   gravam no disco não o infla mais, e a barra não para mais em 97%.
+* **Chega de falso “não há RAM livre suficiente” no Linux:** um modelo era parado ao carregar quando outro programa
+  esperava por memória, mesmo com bastante memória livre. Agora o Mimvox para um modelo só quando o próprio Mimvox
+  espera por memória.
+* **Design lê até 30 segundos:** em um texto mais longo a voz mudava e os modelos acrescentavam sons próprios. Agora o
+  Design pede um texto mais curto; Falar lê textos longos com a voz que você guardar.
 
 ## 0.13.2
 

@@ -34,6 +34,10 @@
   memasangnya lagi.
 * **Kemajuan unduhan yang benar:** unduhan model hanya menghitung berkasnya sendiri, jadi tulisan program lain ke drive
   tidak lagi menggelembungkannya, dan bilah tidak lagi berhenti di 97%.
+* **Tidak ada lagi "RAM kosong tidak cukup" palsu di Linux:** model dihentikan saat dimuat ketika program lain menunggu
+  memori, meski memori kosong masih banyak. Kini Mimvox menghentikan model hanya ketika Mimvox sendiri menunggu memori.
+* **Desain membaca hingga 30 detik:** pada teks yang lebih panjang suaranya berubah dan model menambahkan bunyi sendiri.
+  Kini Desain meminta teks yang lebih pendek; Bicara membaca teks panjang dengan suara yang Anda simpan.
 
 ## 0.13.2
 

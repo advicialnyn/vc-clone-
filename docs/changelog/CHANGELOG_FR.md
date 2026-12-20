@@ -36,6 +36,11 @@
   secondes d’installer à nouveau le module.
 * **Progression de téléchargement juste :** le téléchargement d’un modèle ne compte que ses propres fichiers ; ce que
   d’autres programmes écrivent sur le disque ne la gonfle plus, et la barre ne s’arrête plus à 97 %.
+* **Plus de faux « pas assez de mémoire vive libre » sous Linux :** un modèle était arrêté pendant son chargement quand
+  un autre programme attendait de la mémoire, même avec beaucoup de mémoire libre. Mimvox n’arrête désormais un modèle
+  que lorsque Mimvox lui-même attend de la mémoire.
+* **Créer lit jusqu’à 30 secondes :** dans un texte plus long, la voix changeait et les modèles ajoutaient leurs propres
+  sons. Créer demande désormais un texte plus court ; Parler lit les textes longs avec la voix que vous gardez.
 
 ## 0.13.2
 

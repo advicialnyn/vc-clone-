@@ -32,6 +32,10 @@
   önermiyor.
 * **Doğru indirme ilerlemesi:** bir model indirmesi yalnızca kendi dosyalarını sayıyor; diğer programların diske
   yazdıkları onu artık şişirmiyor ve çubuk artık %97'de durmuyor.
+* **Linux'ta artık yanlış "yeterli boş RAM yok" yok:** başka bir program bellek beklediğinde, bol boş bellek olsa bile
+  bir model yüklenirken durduruluyordu. Mimvox artık bir modeli yalnızca Mimvox'un kendisi bellek beklediğinde durdurur.
+* **Tasarım en fazla 30 saniye okur:** daha uzun bir metinde ses değişiyor ve modeller kendi seslerini ekliyordu.
+  Tasarım artık daha kısa bir metin istiyor; uzun metinleri sakladığınız sesle Konuşma okur.
 
 ## 0.13.2
 
