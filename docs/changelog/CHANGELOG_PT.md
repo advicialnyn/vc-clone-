@@ -14,6 +14,12 @@
 * **Turco com o Chatterbox:** o ı não vira mais i.
 * **Livros em persa e em línguas da Índia:** os caracteres de junção invisíveis, que fazem parte da ortografia, não são
   mais removidos na importação.
+* **Instalar um módulo não para mais o app:** o motor de voz continua rodando enquanto um módulo é instalado, então dá
+  para apagar gravações e gerar fala; ele reinicia quando a instalação e o trabalho em andamento terminam.
+* **Sem segunda oferta de instalação:** depois de instalar um módulo, as telas não oferecem mais por alguns segundos
+  instalá-lo de novo.
+* **Progresso do download correto:** o download de um modelo conta só os próprios arquivos, então o que outros programas
+  gravam no disco não o infla mais, e a barra não para mais em 97%.
 
 ## 0.13.2
 

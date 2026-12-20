@@ -14,6 +14,12 @@
 * **Turkish with Chatterbox:** ı no longer turns into i.
 * **Books in Persian and Indian languages:** invisible joining characters, part of the spelling, are no longer removed
   on import.
+* **Installing a module keeps the app working:** the speech engine now runs on while a module installs, so takes can be
+  deleted and speech made in the meantime; it restarts once the install and any running work are done.
+* **No second install offer after an install:** the screens no longer offer, for a few seconds, to install the module
+  that just installed.
+* **Download progress is right:** a model download counts only its own files, so what other programs write to the drive
+  no longer inflates it, and the bar no longer stops at 97%.
 
 ## 0.13.2
 

@@ -15,6 +15,13 @@
 * **Türkisch mit Chatterbox:** ı wird nicht mehr zu i.
 * **Bücher auf Persisch und in indischen Sprachen:** Unsichtbare Verbindungszeichen, die zur Schreibung gehören, werden
   beim Import nicht mehr entfernt.
+* **Ein Modul installieren hält die App nicht mehr an:** Die Sprach-Engine läuft weiter, während ein Modul installiert
+  wird, sodass Takes gelöscht und Sprache erzeugt werden können; sie startet neu, sobald die Installation und laufende
+  Arbeit fertig sind.
+* **Kein zweites Installationsangebot:** Nach einer Installation bieten die Seiten nicht mehr für einige Sekunden an,
+  das Modul erneut zu installieren.
+* **Richtiger Download-Fortschritt:** Ein Modell-Download zählt nur seine eigenen Dateien, sodass andere Programme, die
+  auf das Laufwerk schreiben, ihn nicht mehr aufblähen, und der Balken bleibt nicht mehr bei 97 % stehen.
 
 ## 0.13.2
 

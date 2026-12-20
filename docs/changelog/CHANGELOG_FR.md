@@ -15,6 +15,13 @@
 * **Turc avec Chatterbox :** le ı ne devient plus un i.
 * **Livres en persan et en langues indiennes :** les caractères de liaison invisibles, qui font partie de l'orthographe,
   ne sont plus supprimés à l'importation.
+* **Installer un module n’arrête plus l’application :** le moteur vocal continue de tourner pendant l’installation d’un
+  module, on peut donc supprimer des prises et produire de la parole ; il redémarre une fois l’installation et le
+  travail en cours terminés.
+* **Plus de seconde proposition d’installation :** après une installation, les écrans ne proposent plus pendant quelques
+  secondes d’installer à nouveau le module.
+* **Progression de téléchargement juste :** le téléchargement d’un modèle ne compte que ses propres fichiers ; ce que
+  d’autres programmes écrivent sur le disque ne la gonfle plus, et la barre ne s’arrête plus à 97 %.
 
 ## 0.13.2
 

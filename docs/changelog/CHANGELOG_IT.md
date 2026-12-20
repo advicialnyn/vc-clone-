@@ -15,6 +15,13 @@
 * **Turco con Chatterbox:** la ı non diventa più i.
 * **Libri in persiano e nelle lingue indiane:** i caratteri di unione invisibili, che fanno parte dell'ortografia, non
   vengono più rimossi durante l'importazione.
+* **Installare un modulo non ferma più l’app:** il motore vocale resta attivo mentre un modulo si installa, quindi si
+  possono eliminare le registrazioni e generare voce; si riavvia quando l’installazione e il lavoro in corso sono
+  finiti.
+* **Niente seconda offerta di installazione:** dopo un’installazione, le schermate non propongono più per qualche
+  secondo di installare di nuovo il modulo.
+* **Avanzamento del download corretto:** il download di un modello conta solo i propri file, quindi ciò che altri
+  programmi scrivono sul disco non lo gonfia più e la barra non si ferma più al 97%.
 
 ## 0.13.2
 

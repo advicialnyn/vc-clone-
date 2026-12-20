@@ -14,6 +14,11 @@
 * **Turečtina s modelem Chatterbox:** ı se už nemění na i.
 * **Knihy v perštině a indických jazycích:** neviditelné spojovací znaky, které patří k pravopisu, se při importu už
   neodstraňují.
+* **Instalace modulu nezastaví aplikaci:** řečový engine teď běží, i když se modul instaluje, takže lze mazat nahrávky a
+  vytvářet řeč; restartuje se, až instalace a probíhající práce skončí.
+* **Žádná druhá nabídka instalace:** obrazovky po instalaci modulu už několik sekund nenabízejí jeho instalaci znovu.
+* **Správný průběh stahování:** stahování modelu počítá jen své soubory, takže zápisy jiných programů na disk ho už
+  nenafukují a lišta se už nezastaví na 97 %.
 
 ## 0.13.2
 

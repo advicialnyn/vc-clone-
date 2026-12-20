@@ -15,6 +15,12 @@
 * **Bahasa Turki dengan Chatterbox:** ı tidak lagi berubah menjadi i.
 * **Buku berbahasa Persia dan bahasa-bahasa India:** karakter penyambung tak terlihat, yang merupakan bagian dari ejaan,
   tidak lagi dihapus saat impor.
+* **Memasang modul tidak lagi menghentikan aplikasi:** mesin suara tetap berjalan saat modul dipasang, jadi rekaman bisa
+  dihapus dan suara bisa dibuat; mesin dimulai ulang setelah pemasangan dan pekerjaan yang sedang berjalan selesai.
+* **Tidak ada tawaran pasang kedua:** setelah modul terpasang, layar tidak lagi menawarkan selama beberapa detik untuk
+  memasangnya lagi.
+* **Kemajuan unduhan yang benar:** unduhan model hanya menghitung berkasnya sendiri, jadi tulisan program lain ke drive
+  tidak lagi menggelembungkannya, dan bilah tidak lagi berhenti di 97%.
 
 ## 0.13.2
 

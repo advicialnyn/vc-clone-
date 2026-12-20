@@ -87,6 +87,8 @@ pub struct SetupRunState {
     /// GB of each component as setup measured it: to download, or on the drive when installed.
     pub sizes: HashMap<String, f32>,
     sizes_asked: bool,
+    /// Setup ended while the engine it kept was busy: it restarts once that work is done.
+    restart: bool,
 }
 
 impl Default for SetupRunState {
@@ -104,6 +106,7 @@ impl Default for SetupRunState {
             log_file: None,
             sizes: HashMap::new(),
             sizes_asked: false,
+            restart: false,
         }
     }
 }
@@ -442,6 +445,9 @@ pub fn ask_sizes_again(s: &mut AppState) {
 
 /// Asks setup for the sizes once a screen shows them.
 pub fn settle(s: &mut AppState) -> bool {
+    if restart_when_idle(s) {
+        return true;
+    }
     let wanted = super::settings::shows_sizes(s) || super::onboarding::shows_sizes(s) || super::licence::shows_sizes(s);
     if !wanted || s.setup.sizes_asked || running(s) || s.relocate.busy() || s.shell.scripted() {
         return false;
@@ -504,6 +510,13 @@ fn measure(s: &mut AppState) -> bool {
     false
 }
 
+/// Adding a part that has its own folders leaves the engine running; it restarts when setup ends.
+fn keeps_engine(s: &AppState, adding: Option<&str>) -> bool {
+    adding.is_some_and(|id| id != "native_accent")
+        && !s.onboarding.runtime_outdated
+        && matches!(s.shell.engine, super::shell::EngineStatus::Ready { .. })
+}
+
 /// Does nothing while one runs.
 fn start_with(s: &mut AppState, more: Vec<OsString>, adding: Option<String>, data_dir: &Path) {
     if running(s) || s.shell.scripted() {
@@ -512,7 +525,9 @@ fn start_with(s: &mut AppState, more: Vec<OsString>, adding: Option<String>, dat
     *CANCELLED.lock().unwrap_or_else(|e| e.into_inner()) = false;
     stop_measuring();
     // Setup may update the engine's environment, and Windows refuses to replace files a running engine holds open.
-    if let Some(old) = super::api::detach(s) {
+    if !keeps_engine(s, adding.as_deref())
+        && let Some(old) = super::api::detach(s)
+    {
         let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| old.shutdown()));
         s.shell.engine =
             super::shell::EngineStatus::Stopped { code: None, detail: crate::i18n::Said::key("setup.engine_paused") };
@@ -823,16 +838,34 @@ fn on_exit(s: &mut AppState, code: Option<i32>, signal: Option<i32>) {
     let ok = s.setup.phase == Phase::Finished(true);
     super::onboarding::recheck(s);
     if s.onboarding.runtime_present && (ok || !super::shell::engine_ready(s)) {
-        super::shell::restart_engine(s);
+        s.setup.restart = true;
+        restart_when_idle(s);
     }
     if ok {
         if let Some(c) = s.setup.adding.as_deref().and_then(component).filter(|c| !is_missing(s, c.id)) {
+            // Until the restarted engine says what is installed, the screens would offer to install it again.
+            if let Some(list) = s.shell.components.as_mut().filter(|l| !l.iter().any(|x| x == c.id)) {
+                list.push(c.id.to_owned());
+            }
             super::shell::toast(s, Tone::Success, tf("setup.installed", &[("name", &c.label())]));
         }
         if let Some(c) = s.setup.removing.as_deref().and_then(component) {
+            if let Some(list) = s.shell.components.as_mut() {
+                list.retain(|x| x != c.id);
+            }
             super::shell::toast(s, Tone::Success, tf("setup.removed", &[("name", &c.label())]));
         }
     }
+}
+
+/// What the kept engine is doing finishes first.
+fn restart_when_idle(s: &mut AppState) -> bool {
+    if !s.setup.restart || running(s) || super::modules::busy_job(s).is_some() {
+        return false;
+    }
+    s.setup.restart = false;
+    super::shell::restart_engine(s);
+    true
 }
 
 pub fn cancel(_s: &mut AppState) {
@@ -1664,6 +1697,35 @@ mod tests {
         s.setup.adding = Some("cast".into());
         feed(&mut s, serde_json::json!({"event": "done", "ok": true}));
         assert_eq!(s.setup.missing.iter().map(|(id, _)| id.as_str()).collect::<Vec<_>>(), ["ukrainian"]);
+    }
+
+    #[test]
+    fn a_part_is_installed_once_setup_says_so_and_the_kept_engine_restarts_when_its_work_is_done() {
+        use super::super::shell::{self, EngineStatus};
+        let mut s = AppState::default();
+        s.shell.set_engine(EngineStatus::Ready { device: None, tts: None, rvc: None });
+        s.onboarding.runtime_outdated = false;
+        assert!(keeps_engine(&s, Some("dots")));
+        assert!(!keeps_engine(&s, Some("native_accent")), "it adds packages to the engine's own environment");
+        assert!(!keeps_engine(&s, None), "a full setup or a removal");
+        assert_eq!(shell::engine_away(&s), None);
+
+        s.shell.components = Some(vec!["speech".into()]);
+        s.setup.phase = Phase::Running;
+        s.setup.adding = Some("dots".into());
+        assert_eq!(shell::engine_away(&s), None, "the engine still runs");
+        feed(&mut s, serde_json::json!({"event": "done", "ok": true}));
+        on_exit(&mut s, Some(0), None);
+        assert!(has(&s, "dots"));
+
+        s.book.start_req = Some(7);
+        s.setup.restart = true;
+        let starts = s.shell.engine_starts.len();
+        assert!(!restart_when_idle(&mut s));
+        s.book.start_req = None;
+        assert!(restart_when_idle(&mut s));
+        assert_eq!(s.shell.engine_starts.len(), starts + 1);
+        assert!(!restart_when_idle(&mut s), "once");
     }
 
     #[cfg(not(feature = "appstore"))]
