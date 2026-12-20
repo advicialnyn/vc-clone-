@@ -1,5 +1,10 @@
 # Değişiklik günlüğü
 
+## Unreleased
+
+* **Linux'ta artık yanlış "yeterli boş RAM yok" yok:** başka bir program bellek beklediğinde, bol boş bellek olsa bile
+  bir model yüklenirken durduruluyordu. Mimvox artık bir modeli yalnızca Mimvox'un kendisi bellek beklediğinde durdurur.
+
 ## 0.13.3
 
 * **Rusça metinde vurgu işaretleri Chatterbox'a ulaşıyor:** Chatterbox tüm harfleri küçük harf olarak okur; bir vurgu
@@ -22,8 +27,6 @@
   önermiyor.
 * **Doğru indirme ilerlemesi:** bir model indirmesi yalnızca kendi dosyalarını sayıyor; diğer programların diske
   yazdıkları onu artık şişirmiyor ve çubuk artık %97'de durmuyor.
-* **Linux'ta artık yanlış "yeterli boş RAM yok" yok:** başka bir program bellek beklediğinde, bol boş bellek olsa bile
-  bir model yüklenirken durduruluyordu. Mimvox artık bir modeli yalnızca Mimvox'un kendisi bellek beklediğinde durdurur.
 
 ## 0.13.2
 

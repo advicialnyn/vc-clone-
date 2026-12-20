@@ -1,5 +1,10 @@
 # Seznam změn
 
+## Unreleased
+
+* **Už žádné falešné „nedostatek volné paměti RAM“ na Linuxu:** model se zastavil při načítání, když na paměť čekal jiný
+  program, i když volné paměti bylo dost. Mimvox teď model zastaví, jen když na paměť čeká sám Mimvox.
+
 ## 0.13.3
 
 * **Značky přízvuku v ruském textu se dostanou k modelu Chatterbox:** Chatterbox čte všechna písmena jako malá a značka
@@ -21,8 +26,6 @@
 * **Žádná druhá nabídka instalace:** obrazovky po instalaci modulu už několik sekund nenabízejí jeho instalaci znovu.
 * **Správný průběh stahování:** stahování modelu počítá jen své soubory, takže zápisy jiných programů na disk ho už
   nenafukují a lišta se už nezastaví na 97 %.
-* **Už žádné falešné „nedostatek volné paměti RAM“ na Linuxu:** model se zastavil při načítání, když na paměť čekal jiný
-  program, i když volné paměti bylo dost. Mimvox teď model zastaví, jen když na paměť čeká sám Mimvox.
 
 ## 0.13.2
 
