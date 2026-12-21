@@ -614,7 +614,6 @@ fn release(s: &mut AppState, a: &mut Active) {
     }
 }
 
-/// Only an engine without exact counts ends a job with segments still held.
 fn flush_held(s: &mut AppState, a: &mut Active) {
     if s.settings.autoplay && !a.held.is_empty() {
         a.audible = true;
@@ -939,8 +938,8 @@ fn action_bar(s: &AppState, p: Palette) -> El {
             let elapsed = (s.shell.now - a.started).max(0.0) as f32;
             let k = (a.chunks + 1).min(a.total);
             let of = if a.exact { format!("{}", a.total) } else { format!("~{}", a.total) };
-            let autoplay = s.settings.autoplay;
-            let (label, sub) = if autoplay && a.buffering() {
+            let silent = !s.settings.autoplay && !a.audible;
+            let (label, sub) = if !silent && a.buffering() {
                 (tf("speak.getting_ahead", &[("k", &k), ("total", &of)]), t("speak.getting_ahead_sub"))
             } else if a.chunks == 0 {
                 (
@@ -956,7 +955,7 @@ fn action_bar(s: &AppState, p: Palette) -> El {
             } else {
                 (tf("speak.generating_part", &[("k", &k), ("total", &of)]), t("speak.playing_as_arrives"))
             };
-            let sub = if autoplay { sub } else { t("speak.made_silently") };
+            let sub = if silent { t("speak.made_silently") } else { sub };
             let frac = generated(a);
             let info = col()
                 .grow(1.0)
@@ -978,7 +977,7 @@ fn action_bar(s: &AppState, p: Palette) -> El {
                 .gap(20.0)
                 .center_y()
                 .child(info)
-                .children((autoplay && s.playbar.now.is_none()).then(|| playbar::volume(s, p)))
+                .children((s.settings.autoplay && s.playbar.now.is_none()).then(|| playbar::volume(s, p)))
                 .child(playbar::autoplay_button(s, p))
                 .child(Button::new(t("speak.stop")).large().icon(&icons::STOP).key("stop").on_press(cancel).build(p))
         }
@@ -2184,7 +2183,7 @@ pub fn scene_generating(s: &mut AppState) {
 }
 
 pub fn scene_generating_silent(s: &mut AppState) {
-    scene_generating(s);
+    scene_buffering(s);
     s.settings.autoplay = false;
 }
 
@@ -2355,6 +2354,88 @@ mod autoplay_tests {
         on_chunk(&mut s, a, chunk("c0.wav"));
         let Gen::Active(a) = &s.speak.gen_ else { panic!() };
         assert!(a.audible && a.held.is_empty());
+    }
+
+    #[test]
+    fn a_job_that_ends_with_autoplay_off_adds_the_take_and_opens_no_player() {
+        let mut s = AppState::default();
+        s.settings.autoplay = false;
+        let mut a = Active::new(1, 0.0, "Hello.".into(), "a".into());
+        a.job = Some("job1".into());
+        a.held = vec!["c0.wav".into()];
+        s.speak.gen_ = Gen::Active(a);
+        let data = json!({ "path": "done.wav", "duration_s": 2.0, "elapsed_s": 1.0 });
+        let done = protocol::Event { event: "tts.done".into(), job: Some("job1".into()), data };
+        on_engine(&mut s, &EngineMsg::Event(done));
+        assert!(matches!(s.speak.gen_, Gen::Idle));
+        assert_eq!(s.speak.takes.len(), 1);
+        assert_eq!(s.speak.takes[0].path, PathBuf::from("done.wav"));
+        assert!(s.playbar.now.is_none() && s.shell.toasts.is_empty());
+    }
+
+    #[test]
+    fn autoplay_switched_on_mid_job_releases_the_held_chunks_on_the_next_one() {
+        let mut s = AppState::default();
+        s.settings.autoplay = false;
+        let mut a = Active::new(1, 0.0, "Hello.".into(), "a".into());
+        (a.total, a.exact) = (2, true);
+        on_chunk(&mut s, a, TtsChunk { segments: 2, ..chunk("c0.wav") });
+        crate::ui::settings::set_autoplay(&mut s, true);
+        let Gen::Active(a) = s.speak.gen_.clone() else { panic!() };
+        assert!(!a.audible && a.held.len() == 1);
+        on_chunk(&mut s, a, TtsChunk { index: 1, segments: 2, ..chunk("c1.wav") });
+        let Gen::Active(a) = &s.speak.gen_ else { panic!() };
+        assert!(a.audible && a.began && a.held.is_empty());
+    }
+
+    #[test]
+    fn autoplay_off_leaves_other_audio_alone_until_it_is_switched_on_mid_job() {
+        let start = |autoplay: bool| {
+            let mut s = AppState::default();
+            scene_generating(&mut s);
+            s.speak.gen_ = Gen::Idle;
+            s.shell.asked = Some(Vec::new());
+            s.settings.autoplay = autoplay;
+            generate(&mut s);
+            assert!(s.speak.is_generating());
+            s
+        };
+        assert!(start(true).playbar.now.is_none());
+
+        let mut s = start(false);
+        let other = s.playbar.now.as_ref().unwrap().path.clone();
+        let next = |s: &mut AppState, index: usize| {
+            let Gen::Active(a) = s.speak.gen_.clone() else { panic!() };
+            on_chunk(s, a, TtsChunk { segments: 4, ..chunk(&format!("c{index}.wav")) });
+            let Gen::Active(a) = s.speak.gen_.clone() else { panic!() };
+            a
+        };
+        next(&mut s, 0);
+        let a = next(&mut s, 1);
+        assert_eq!(a.held, [PathBuf::from("c0.wav"), "c1.wav".into()]);
+        assert!(playbar::playing(&s, &other) && s.shell.toasts.is_empty());
+
+        crate::ui::settings::set_autoplay(&mut s, true);
+        let a = next(&mut s, 2);
+        assert!(a.audible && a.began && a.held.is_empty());
+        // Tests have no sound device: the one toast is the attempt to play the first chunk.
+        assert_eq!(s.shell.toasts.len(), 1);
+    }
+
+    #[test]
+    fn the_silent_line_shows_only_while_nothing_plays() {
+        let _heavy = crate::ui::CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        crate::i18n::set_for_thread(crate::i18n::Lang::En);
+        let shown = |scene: fn(&mut AppState)| {
+            let mut s = AppState::default();
+            scene(&mut s);
+            s.settings.autoplay = false;
+            let texts = crate::ui::language_tests::texts(s);
+            ["speak.made_silently", "speak.playing_as_arrives", "speak.getting_ahead_sub"]
+                .map(|k| texts.contains(&t(k)))
+        };
+        assert_eq!(shown(scene_generating_silent), [true, false, false]);
+        assert_eq!(shown(scene_generating), [false, true, false]);
     }
 
     #[test]
