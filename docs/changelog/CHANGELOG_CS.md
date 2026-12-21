@@ -27,6 +27,8 @@
   trubky“ z nahrávky rodilého mluvčího, od níž se učí výslovnost. 48 takových nahrávek je nahrazeno čistými.
 * **Celé věty v japonštině, korejštině a čínštině se ZONOS3-Mini:** s hlasem, který mluví pomalu, ZONOS3-Mini přestal
   uprostřed věty. Teď dává každému znaku těchto jazyků víc času.
+* **Dlouhé texty v japonštině, korejštině a čínštině se dots.tts až do konce:** s hlasem, který mluví pomalu, dots.tts
+  přestal před koncem dlouhého textu. Teď dává každému znaku těchto jazyků víc času.
 * **Částky v anglickém textu:** 1,250 dollars se četlo jako rok („twelve fifty dollars“). Číslo s čárkou mezi tisíci
   nebo s měnou či jednotkou za ním se teď čte jako částka; roky se dál čtou jako roky.
 * **Navržené hlasy bez akcentu v jiných jazycích:** hlas vytvořený v Návrhu přenášel akcent jazyka, ve kterém vznikl, do

@@ -31,6 +31,9 @@
   enregistrements sont remplacés par des enregistrements clairs.
 * **Des phrases entières en japonais, coréen et chinois avec ZONOS3-Mini:** avec une voix qui parle lentement,
   ZONOS3-Mini s’arrêtait au milieu d’une phrase. Il laisse maintenant plus de temps à chaque caractère de ces langues.
+* **Les textes longs jusqu’au bout en japonais, coréen et chinois avec dots.tts :** avec une voix qui parle lentement,
+  dots.tts s’arrêtait avant la fin d’un texte long. Il laisse maintenant plus de temps à chaque caractère de ces
+  langues.
 * **Montants dans un texte anglais :** 1,250 dollars était lu comme une année (« twelve fifty dollars »). Un nombre avec
   une virgule des milliers, ou suivi d’une devise ou d’une unité, est désormais lu comme un montant ; les années restent
   lues comme des années.

@@ -31,6 +31,8 @@
   48 dieser Aufnahmen sind durch klare ersetzt.
 * **Ganze Sätze auf Japanisch, Koreanisch und Chinesisch mit ZONOS3-Mini:** mit einer langsam sprechenden Stimme hörte
   ZONOS3-Mini mitten im Satz auf. Jetzt gibt es jedem Zeichen dieser Sprachen mehr Zeit.
+* **Lange Texte auf Japanisch, Koreanisch und Chinesisch mit dots.tts bis zum Ende:** Mit einer langsam sprechenden
+  Stimme hörte dots.tts vor dem Ende eines langen Textes auf. Jetzt gibt es jedem Zeichen dieser Sprachen mehr Zeit.
 * **Beträge in englischem Text:** 1,250 dollars wurde wie eine Jahreszahl gelesen („twelve fifty dollars“). Eine Zahl
   mit Tausenderkomma oder mit einer Währung oder Einheit dahinter wird jetzt als Betrag gelesen; Jahreszahlen bleiben
   Jahreszahlen.

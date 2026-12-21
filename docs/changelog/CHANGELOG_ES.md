@@ -30,6 +30,8 @@
   grabaciones se han sustituido por otras claras.
 * **Frases completas en japonés, coreano y chino con ZONOS3-Mini:** con una voz que habla despacio, ZONOS3-Mini se
   detenía a mitad de la frase. Ahora da más tiempo a cada carácter de estos idiomas.
+* **Textos largos hasta el final en japonés, coreano y chino con dots.tts:** con una voz que habla despacio, dots.tts se
+  detenía antes del final de un texto largo. Ahora da más tiempo a cada carácter de estos idiomas.
 * **Cantidades en textos en inglés:** 1,250 dollars se leía como un año («twelve fifty dollars»). Un número con coma de
   millares, o seguido de una moneda o una unidad, ahora se lee como cantidad; los años se siguen leyendo como años.
 * **Voces diseñadas sin su acento en otros idiomas:** una voz creada en Diseñar llevaba el acento de su idioma a todos

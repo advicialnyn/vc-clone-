@@ -28,6 +28,8 @@
   konuşanın kaydındaki boğuk, "boru içindeymiş gibi" sesi alıyordu. Bu kayıtlardan 48'i temiz kayıtlarla değiştirildi.
 * **ZONOS3-Mini ile Japonca, Korece ve Çince’de tam cümleler:** yavaş konuşan bir sesle ZONOS3-Mini cümlenin ortasında
   duruyordu. Artık bu dillerin her karakterine daha fazla zaman tanıyor.
+* **dots.tts ile Japonca, Korece ve Çince'de uzun metinler sonuna kadar:** yavaş konuşan bir sesle dots.tts uzun bir
+  metnin sonuna gelmeden duruyordu. Artık bu dillerin her karakterine daha fazla zaman tanıyor.
 * **İngilizce metinde tutarlar:** 1,250 dollars bir yıl gibi okunuyordu ("twelve fifty dollars"). Binlik virgülü olan ya
   da ardından bir para birimi veya birim gelen sayı artık tutar olarak okunuyor; yıllar yine yıl olarak okunuyor.
 * **Tasarlanan sesler diğer dillerde aksansız:** Tasarım'da oluşturulan bir ses, oluşturulduğu dilin aksanını diğer tüm

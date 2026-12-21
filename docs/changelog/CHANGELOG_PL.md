@@ -30,6 +30,8 @@
   dźwięk „jak z rury” z nagrania rodzimego mówcy, od którego uczy się wymowy. 48 takich nagrań zastąpiono czystymi.
 * **Całe zdania po japońsku, koreańsku i chińsku z ZONOS3-Mini:** z głosem, który mówi powoli, ZONOS3-Mini urywał w
   połowie zdania. Teraz daje każdemu znakowi tych języków więcej czasu.
+* **Długie teksty po japońsku, koreańsku i chińsku z dots.tts do końca:** z głosem, który mówi powoli, dots.tts urywał
+  przed końcem długiego tekstu. Teraz daje każdemu znakowi tych języków więcej czasu.
 * **Kwoty w tekście angielskim:** 1,250 dollars było czytane jak rok („twelve fifty dollars”). Liczba z przecinkiem
   tysięcy albo z walutą lub jednostką po niej jest teraz czytana jako kwota; lata nadal są czytane jako lata.
 * **Zaprojektowane głosy bez akcentu w innych językach:** głos utworzony na karcie Tworzenie przenosił akcent swojego

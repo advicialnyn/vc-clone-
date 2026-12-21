@@ -101,7 +101,9 @@ def speak(model, text, lang, prompt, req):
     parts = (TEXT, said, SOUND)
     ids = [i for part in parts for i in model.tokenizer.encode(part, add_special_tokens=False)]
     ids.append(model.audio_gen_start_id)
-    most = int(PATCHES_PER_S * (2.5 + 0.2 * len(text)))
+    # A slow Japanese voice took up to 0.26 s a character: at 0.2 its long takes were cut off before the end.
+    letter = 0.45 if lang in {"ja", "ko", "zh"} else 0.2
+    most = int(PATCHES_PER_S * (2.5 + letter * len(text)))
     sr = model.config.vocoder.sample_rate
     ids = torch.tensor(ids, device=decoder.device)
     # On a word or two it sometimes adds a sound: Whisper heard 83 % of such takes right, 91 % of the shortest of three.

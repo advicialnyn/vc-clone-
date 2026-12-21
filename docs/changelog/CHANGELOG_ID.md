@@ -31,6 +31,9 @@
 * **Kalimat utuh dalam bahasa Jepang, Korea, dan Tionghoa dengan ZONOS3-Mini:** dengan suara yang berbicara lambat,
   ZONOS3-Mini berhenti di tengah kalimat. Kini ZONOS3-Mini memberi lebih banyak waktu untuk setiap karakter
   bahasa-bahasa ini.
+* **Teks panjang dalam bahasa Jepang, Korea, dan Tionghoa sampai selesai dengan dots.tts:** dengan suara yang berbicara
+  lambat, dots.tts berhenti sebelum akhir teks yang panjang. Kini dots.tts memberi lebih banyak waktu untuk setiap
+  karakter bahasa-bahasa ini.
 * **Jumlah dalam teks bahasa Inggris:** 1,250 dollars dibaca seperti tahun ("twelve fifty dollars"). Angka dengan koma
   ribuan, atau yang diikuti mata uang atau satuan, kini dibaca sebagai jumlah; tahun tetap dibaca sebagai tahun.
 * **Suara hasil desain tanpa aksennya di bahasa lain:** suara yang dibuat di Desain membawa aksen bahasa asalnya ke

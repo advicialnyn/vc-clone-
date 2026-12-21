@@ -31,6 +31,8 @@
   trocadas por gravações limpas.
 * **Frases inteiras em japonês, coreano e chinês com o ZONOS3-Mini:** com uma voz que fala devagar, o ZONOS3-Mini parava
   no meio da frase. Agora ele dá mais tempo a cada caractere dessas línguas.
+* **Textos longos até o fim em japonês, coreano e chinês com o dots.tts:** com uma voz que fala devagar, o dots.tts
+  parava antes do fim de um texto longo. Agora ele dá mais tempo a cada caractere dessas línguas.
 * **Valores em textos em inglês:** 1,250 dollars era lido como um ano (“twelve fifty dollars”). Um número com vírgula de
   milhar, ou seguido de uma moeda ou unidade, agora é lido como valor; os anos continuam a ser lidos como anos.
 * **Vozes criadas sem o sotaque nos outros idiomas:** uma voz criada em Design levava o sotaque do idioma em que foi
