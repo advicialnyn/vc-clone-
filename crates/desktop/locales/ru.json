@@ -1995,7 +1995,7 @@
   "playbar.position": "Позиция",
   "playbar.position_value": "{pos} из {len}",
   "playbar.generating": "Генерация",
-  "playbar.generating_help": "Перемотка заработает, когда весь текст будет сгенерирован",
+  "playbar.generating_help": "Перемотка заработает, когда станет известно, сколько уже готово",
   "playbar.volume": "Громкость",
   "playbar.volume_value": "Громкость: {value}",
   "playbar.mute": "Выключить звук",

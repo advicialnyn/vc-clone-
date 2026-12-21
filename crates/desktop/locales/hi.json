@@ -1931,7 +1931,7 @@
   "playbar.position": "स्थिति",
   "playbar.position_value": "{len} में से {pos}",
   "playbar.generating": "बन रहा है",
-  "playbar.generating_help": "पूरा टेक्स्ट बन जाने के बाद आगे-पीछे जा सकते हैं",
+  "playbar.generating_help": "कितना बन चुका है, यह पता चलते ही आगे-पीछे जा सकते हैं",
   "playbar.volume": "आवाज़",
   "playbar.volume_value": "आवाज़: {value}",
   "playbar.mute": "आवाज़ बंद करें",

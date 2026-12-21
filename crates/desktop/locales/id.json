@@ -1867,7 +1867,7 @@
   "playbar.position": "Posisi",
   "playbar.position_value": "{pos} dari {len}",
   "playbar.generating": "Membuat",
-  "playbar.generating_help": "Bisa digeser setelah seluruh teks selesai dibuat",
+  "playbar.generating_help": "Bisa digeser setelah diketahui berapa banyak yang sudah jadi",
   "playbar.volume": "Volume",
   "playbar.volume_value": "Volume: {value}",
   "playbar.mute": "Bisukan",

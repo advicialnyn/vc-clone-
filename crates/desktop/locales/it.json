@@ -1931,7 +1931,7 @@
   "playbar.position": "Posizione",
   "playbar.position_value": "{pos} di {len}",
   "playbar.generating": "Generazione",
-  "playbar.generating_help": "Puoi spostarti nella traccia quando tutto il testo è stato generato",
+  "playbar.generating_help": "Puoi spostarti nella traccia quando si sa quanto è già pronto",
   "playbar.volume": "Volume",
   "playbar.volume_value": "Volume: {value}",
   "playbar.mute": "Disattiva l'audio",

@@ -1931,7 +1931,7 @@
   "playbar.position": "Position",
   "playbar.position_value": "{pos} von {len}",
   "playbar.generating": "Wird erzeugt",
-  "playbar.generating_help": "Spulen ist möglich, sobald der ganze Text erzeugt ist",
+  "playbar.generating_help": "Spulen ist möglich, sobald bekannt ist, wie viel fertig ist",
   "playbar.volume": "Lautstärke",
   "playbar.volume_value": "Lautstärke: {value}",
   "playbar.mute": "Stumm schalten",

@@ -1867,7 +1867,7 @@
   "playbar.position": "播放位置",
   "playbar.position_value": "{pos} / {len}",
   "playbar.generating": "正在生成",
-  "playbar.generating_help": "整段文本生成完毕后即可拖动进度",
+  "playbar.generating_help": "得知已生成多少后即可拖动进度",
   "playbar.volume": "音量",
   "playbar.volume_value": "音量：{value}",
   "playbar.mute": "静音",

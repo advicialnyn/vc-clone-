@@ -1931,7 +1931,7 @@
   "playbar.position": "Konum",
   "playbar.position_value": "{pos} / {len}",
   "playbar.generating": "Oluşturuluyor",
-  "playbar.generating_help": "Metnin tamamı oluşturulunca ileri geri sarılabilir",
+  "playbar.generating_help": "Ne kadarının hazır olduğu belli olunca ileri geri sarılabilir",
   "playbar.volume": "Ses düzeyi",
   "playbar.volume_value": "Ses düzeyi: {value}",
   "playbar.mute": "Sesi kapat",

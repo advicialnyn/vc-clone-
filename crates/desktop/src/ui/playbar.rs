@@ -158,6 +158,10 @@ const STALL_S: f64 = 1.5;
 /// The player stops up to 42 ms before the end of a live track to wait for the next part.
 const WAIT_S: f32 = 0.05;
 
+fn waits(n: &Now, pos_s: f32) -> bool {
+    n.live && pos_s >= n.len_s - WAIT_S
+}
+
 /// The sound shows in the track editor's own row, not in the bar.
 fn in_row(s: &AppState) -> bool {
     super::editor::shown(s) && s.playbar.now.as_ref().is_some_and(|n| n.source == Source::Redub)
@@ -215,7 +219,7 @@ pub fn settle(s: &mut AppState, tx: &mut rune::Tx) -> bool {
         return false;
     };
     let pos = s.player.as_ref().and_then(|p| shell::guard(|| p.position_s()).ok()).unwrap_or(n.pos_s);
-    if (pos - from).abs() > 1e-3 || (n.live && pos >= n.len_s - WAIT_S) {
+    if (pos - from).abs() > 1e-3 || waits(&n, pos) {
         return false;
     }
     if s.playbar.retried == Some(track) {
@@ -276,14 +280,23 @@ pub fn enqueue(s: &mut AppState, path: &Path) -> Result<(), String> {
     if !s.playbar.now.as_ref().is_some_and(|n| n.live) {
         return Err(t("playbar.not_streaming"));
     }
-    let len_s = player_call(s, |p| p.enqueue(path))?;
-    if let Some(n) = s.playbar.now.as_mut() {
-        n.len_s = len_s;
-        if n.status == Status::Ended {
-            n.status = Status::Playing;
-        }
-    }
+    let (pos_s, len_s) = player_call(s, |p| Ok((p.position_s(), p.enqueue(path)?)))?;
+    grown(s, pos_s, len_s);
     Ok(())
+}
+
+/// The live track is `len_s` long now; `pos_s` is where it was just before.
+fn grown(s: &mut AppState, pos_s: f32, len_s: f32) {
+    let now = shell::clock_now(s);
+    let Some(n) = s.playbar.now.as_mut() else { return };
+    let waited = waits(n, pos_s);
+    n.len_s = len_s;
+    if n.status == Status::Ended {
+        n.status = Status::Playing;
+    }
+    if waited && n.status == Status::Playing {
+        s.playbar.watch = Some((n.track, pos_s, now + STALL_S));
+    }
 }
 
 /// While streaming: how much of the text has been generated (0..1), `None` when not known. It only grows.
@@ -2081,6 +2094,32 @@ mod tests {
             s.shell.now = 1.6;
             assert_eq!(settle(&mut s, &mut tx), stalled, "at {pos}");
             assert!(s.playbar.watch.is_none());
+        }
+    }
+
+    #[test]
+    fn the_next_part_of_a_waiting_live_track_arms_the_stall_watch() {
+        let mut s = AppState::default();
+        let mut tx = rune::Tx::default();
+        s.shell.now = 10.0;
+        // `pos_s` of the bar is only as fine as the time shown; the player's position counts.
+        let waiting = Now { status: Status::Playing, ..track(19.0, 20.0, true) };
+        s.playbar.now = Some(waiting.clone());
+        grown(&mut s, 19.97, 26.0);
+        assert_eq!(s.playbar.watch, Some((1, 19.97, 10.0 + STALL_S)));
+        assert_eq!(s.playbar.now.as_ref().unwrap().len_s, 26.0);
+
+        // The output is dead: the new part does not play, and the user is told.
+        s.playbar.now.as_mut().unwrap().pos_s = 19.97;
+        s.playbar.retried = Some(1);
+        s.shell.now = 11.6;
+        assert!(settle(&mut s, &mut tx));
+        assert!(!s.shell.toasts.is_empty());
+
+        for (status, pos) in [(Status::Playing, 12.0), (Status::Paused, 19.97)] {
+            s.playbar.now = Some(Now { status, ..waiting.clone() });
+            grown(&mut s, pos, 26.0);
+            assert!(s.playbar.watch.is_none(), "{status:?} at {pos}");
         }
     }
 

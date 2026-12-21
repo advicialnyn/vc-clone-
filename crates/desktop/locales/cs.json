@@ -1995,7 +1995,7 @@
   "playbar.position": "Pozice",
   "playbar.position_value": "{pos} z {len}",
   "playbar.generating": "Generuje se",
-  "playbar.generating_help": "Posouvat půjde, až se vygeneruje celý text",
+  "playbar.generating_help": "Posouvat půjde, až bude známo, kolik je hotovo",
   "playbar.volume": "Hlasitost",
   "playbar.volume_value": "Hlasitost: {value}",
   "playbar.mute": "Ztlumit",
