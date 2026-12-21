@@ -111,6 +111,7 @@ def redub_subtitles(srv, monkeypatch):
 
 async def redub_tracks(srv, monkeypatch):
     monkeypatch.setattr(tracks, "installed", lambda _data: True)
+    monkeypatch.setattr(tracks, "_decode", lambda _path, folder: (folder / "mix.npy", 48_000))
     monkeypatch.setattr(speech, "get", lambda *_: types.SimpleNamespace(separate_tracks=srv.block))
     path = Path(srv.data_dir) / "a.wav"
     sf.write(path, np.zeros(48_000, np.float32), 48_000)

@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 import soundfile as sf
-from mimvox_engine import results, speech
+from mimvox_engine import media, results, speech
 from mimvox_engine.redub import tracks
 from mimvox_engine.registry import EngineError
 
@@ -65,6 +65,7 @@ def test_without_the_model_it_says_what_to_install(tmp_path, stereo):
     assert "Settings > Modules" in err.value.message
 
 
+@pytest.mark.skipif(media.ffmpeg_path() is None or media.ffprobe_path() is None, reason="needs ffmpeg and ffprobe")
 def test_a_split_saves_three_results_with_the_source_channels(tmp_path, stereo, monkeypatch):
     ctx = Ctx(tmp_path)
     model(ctx)
