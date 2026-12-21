@@ -24,6 +24,8 @@
 * **A reprodução continua após a troca do dispositivo de som:** quando a saída de som sumia com uma faixa pausada (o
   computador entrava em suspensão, os fones eram desconectados), Reproduzir e a barra de espaço na barra do player não
   faziam nada. Agora o player reabre a saída e continua do mesmo ponto.
+* **O computador fica ativo enquanto um livro é lido ou uma voz é treinada:** o trabalho não é mais interrompido pela
+  suspensão; a tela pode desligar. Um interruptor nas Configurações desativa isso.
 
 ## 0.13.3
 

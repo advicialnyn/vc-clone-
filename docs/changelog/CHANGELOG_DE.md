@@ -24,6 +24,8 @@
 * **Wiedergabe geht nach einem Wechsel des Audiogeräts weiter:** verschwand die Audioausgabe, während ein Titel pausiert
   war (der Computer schlief, Kopfhörer wurden abgezogen), taten Abspielen und die Leertaste in der Player-Leiste nichts.
   Der Player öffnet die Ausgabe jetzt neu und spielt an derselben Stelle weiter.
+* **Der Computer bleibt wach, während ein Buch gelesen oder eine Stimme trainiert wird:** die Arbeit wird nicht mehr vom
+  Ruhezustand unterbrochen; der Bildschirm darf sich ausschalten. Ein Schalter in den Einstellungen schaltet es ab.
 
 ## 0.13.3
 

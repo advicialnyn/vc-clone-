@@ -21,6 +21,8 @@
 * **Přehrávání pokračuje i po změně zvukového zařízení:** když zvukový výstup zmizel, zatímco byla stopa pozastavená
   (počítač usnul, sluchátka se odpojila), tlačítko přehrávání a mezerník v liště přehrávače nic nedělaly. Přehrávač teď
   výstup znovu otevře a pokračuje od stejného místa.
+* **Počítač neusne, dokud se čte kniha nebo trénuje hlas:** práce se už nepřeruší uspáním; obrazovka se může vypnout.
+  Vypnout to jde přepínačem v Nastavení.
 
 ## 0.13.3
 

@@ -219,17 +219,7 @@ pub fn overlay(s: &AppState, p: &Palette) -> Option<El> {
         .child(fold(Section::Data, &t("settings.data"), super::relocate::summary(s), |s, p| {
             super::relocate::section(s, &p)
         }))
-        .child(setting_row(
-            p,
-            &t("settings.awake"),
-            &t("settings.awake_detail"),
-            switch(p, "keep-awake", &t("settings.awake"), s.settings.keep_awake, true, |s: &mut AppState| {
-                s.settings.keep_awake = !s.settings.keep_awake;
-                if !s.shell.scripted() {
-                    super::onboarding::save_setting(KEEP_AWAKE, json!(s.settings.keep_awake));
-                }
-            }),
-        ))
+        .child(awake_card(s, p))
         .child(fold(Section::Api, "API", api_summary(s), api_section));
     #[cfg(feature = "appstore")]
     let body = body.child(super::legal::card(p));
@@ -261,6 +251,32 @@ pub fn overlay(s: &AppState, p: &Palette) -> Option<El> {
         layer = layer.child(notice(p, s));
     }
     Some(layer)
+}
+
+fn awake_card(s: &AppState, p: Palette) -> El {
+    let toggle = switch(p, "keep-awake", &t("settings.awake"), s.settings.keep_awake, true, |s: &mut AppState| {
+        s.settings.keep_awake = !s.settings.keep_awake;
+        if !s.shell.scripted() {
+            super::onboarding::save_setting(KEEP_AWAKE, json!(s.settings.keep_awake));
+        }
+    });
+    let line = row()
+        .w_full()
+        .gap(10.0)
+        .center_y()
+        .px(6.0)
+        .py(6.0)
+        .child(text(t("settings.awake")).font(ty::LABEL).color(p.text))
+        .child(text(t("settings.awake_detail")).font(ty::CAPTION).color(p.text_dim).grow(1.0).min_w(0.0).wrap())
+        .child(toggle);
+    col()
+        .key("settings-awake")
+        .w_full()
+        .padding(12.0)
+        .radius(radius::CONTROL)
+        .fill(p.well)
+        .border(1.0, p.well_rim)
+        .child(line)
 }
 
 fn fold_row(p: Palette, title: &str, summary: &str, open: bool, which: Section) -> El {

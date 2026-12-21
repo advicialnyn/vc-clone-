@@ -24,6 +24,8 @@
 * **La lecture reprend après un changement de périphérique audio:** si la sortie audio disparaissait pendant qu'une
   piste était en pause (l'ordinateur se mettait en veille, le casque était débranché), Lecture et la barre d'espace dans
   la barre du lecteur ne faisaient rien. Le lecteur rouvre maintenant la sortie et reprend au même endroit.
+* **L’ordinateur reste éveillé pendant la lecture d’un livre ou l’entraînement d’une voix:** le travail n’est plus
+  interrompu par la mise en veille ; l’écran peut s’éteindre. Un interrupteur dans les Réglages le désactive.
 
 ## 0.13.3
 

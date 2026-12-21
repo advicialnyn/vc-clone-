@@ -24,6 +24,8 @@
 * **Odtwarzanie wznawia się po zmianie urządzenia dźwiękowego:** gdy wyjście dźwięku znikało, kiedy utwór był wstrzymany
   (komputer usnął, odłączono słuchawki), przycisk odtwarzania i spacja na pasku odtwarzacza nic nie robiły. Odtwarzacz
   teraz ponownie otwiera wyjście i gra dalej od tego samego miejsca.
+* **Komputer nie zasypia, gdy czyta się książka albo trenuje głos:** praca nie jest już przerywana uśpieniem; ekran może
+  się wyłączyć. Można to wyłączyć przełącznikiem w Ustawieniach.
 
 ## 0.13.3
 

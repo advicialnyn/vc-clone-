@@ -23,6 +23,8 @@
 * **La riproduzione riprende dopo un cambio del dispositivo audio:** se l'uscita audio spariva mentre una traccia era in
   pausa (il computer andava in sospensione, le cuffie venivano scollegate), Riproduci e la barra spaziatrice nella barra
   del lettore non facevano nulla. Ora il lettore riapre l'uscita e riprende dallo stesso punto.
+* **Il computer resta attivo mentre si legge un libro o si addestra una voce:** il lavoro non viene più interrotto dalla
+  sospensione; lo schermo può spegnersi. Un interruttore nelle Impostazioni lo disattiva.
 
 ## 0.13.3
 

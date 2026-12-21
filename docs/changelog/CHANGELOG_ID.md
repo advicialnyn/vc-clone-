@@ -23,6 +23,8 @@
 * **Pemutaran berlanjut setelah perangkat suara berganti:** jika keluaran suara hilang saat trek dijeda (komputer tidur,
   headphone dicabut), tombol Putar dan Spasi di bilah pemutar tidak melakukan apa-apa. Kini pemutar membuka keluaran
   lagi dan melanjutkan dari titik yang sama.
+* **Komputer tetap menyala selama buku dibaca atau suara dilatih:** pekerjaan tidak lagi terputus oleh mode tidur; layar
+  tetap bisa mati. Sakelar di Pengaturan mematikannya.
 
 ## 0.13.3
 

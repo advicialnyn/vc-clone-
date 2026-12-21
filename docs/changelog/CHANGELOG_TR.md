@@ -22,6 +22,8 @@
 * **Ses aygıtı değişince oynatma devam ediyor:** bir parça duraklatılmışken ses çıkışı kaybolduğunda (bilgisayar uyku
   moduna geçtiğinde, kulaklık çıkarıldığında) oynatıcı çubuğundaki Oynat ve Boşluk tuşu hiçbir şey yapmıyordu. Oynatıcı
   artık çıkışı yeniden açıyor ve aynı yerden devam ediyor.
+* **Kitap okunurken veya ses eğitilirken bilgisayar uyanık kalıyor:** iş artık uyku moduyla kesilmiyor; ekran yine de
+  kapanabilir. Ayarlar'daki bir anahtar bunu kapatır.
 
 ## 0.13.3
 

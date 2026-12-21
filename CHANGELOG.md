@@ -21,6 +21,8 @@
 * **Play resumes after the sound device went away:** when the sound output went away while a track was paused (the
   computer slept, headphones were unplugged), Play and Space in the player bar did nothing. The player now opens the
   output again and goes on from the same place.
+* **The computer stays awake while a book is read or a voice trains:** the computer no longer goes to sleep in the
+  middle of the work; the screen can still turn off. A switch in Settings turns it off.
 
 ## 0.13.3
 
