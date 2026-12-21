@@ -30,7 +30,7 @@ Facts and the owners' standing choices only; the order of a release is in the `a
 - Upload from this Mac with Xcode's Transporter or `xcrun altool --upload-package`. Not from GitHub Actions: the
   repository is public and holds no certificates.
 - A build number must be higher than the last one uploaded; App Store Connect lists them.
-- Last Mac build: 3 (version 0.13.2, uploaded 2026-12-20).
+- Last Mac build: 4 (version 0.13.3, uploaded 2026-12-21).
 - The processed build: install it from TestFlight on an account that never had Mimvox and go through
   `docs/app-store-test.md`. Purchases there are free.
 
@@ -45,8 +45,14 @@ Facts and the owners' standing choices only; the order of a release is in the `a
 
 ## First submission
 
-Not done yet. Texts: `docs/app-store/listing.md`, `docs/app-store/review-notes.md`.
+Texts: `docs/app-store/listing.md`, `docs/app-store/review-notes.md`.
+
+- 0.13.2 (build 3), sent 2026-12-20 with the in-app purchase: refused the same day by the automated check for
+  non-public or deprecated names (Guideline 2.5.1).
+- 0.13.3 (build 4), sent again 2026-12-21 in the same submission, with the notes and a recording of the app.
 
 ## Lessons
 
 - 2026-12-19: Applio wrote its training logs into the read-only app; only a run inside the sandbox showed it.
+- 2026-12-20: the names App Review refused all came from the bundled Python packages (Tk, pyarrow's S3 part, scipy
+  on Accelerate), none from our own binaries. `check-mas.sh` now looks through every library of the bundle.
