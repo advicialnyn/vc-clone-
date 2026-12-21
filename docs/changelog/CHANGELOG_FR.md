@@ -69,6 +69,9 @@
   désormais aussi à côté de Générer dans Parler, sous le nom **Lecture auto : activée / désactivée**. Activez-le pendant
   la génération, et la parole est lue depuis le début. Quand il est activé, le réglage du volume apparaît désormais
   avant les premiers mots.
+* **Se déplacer dans la parole pendant qu’elle est générée :** la barre du lecteur a désormais son curseur aussi pendant
+  la génération d’un texte. Cliquez ou faites glisser dans la partie déjà prête pour la réécouter ou avancer ; avant, il
+  fallait attendre que tout le texte soit prêt.
 
 ## 0.13.3
 

@@ -59,6 +59,8 @@
 * **Autoplay next to Generate:** the **Play results as they are made** switch from Settings is now also next to Generate
   in Speak, as **Autoplay: on / off**. Turn it on while speech is being made, and that speech plays from its beginning.
   With autoplay on, the volume control now shows before the first words play.
+* **Seek while speech is still being made:** the player bar now has its knob while a text is generated. Click or drag
+  inside the part made so far to hear it again or skip ahead; before, seeking worked only once the whole text was ready.
 
 ## 0.13.3
 

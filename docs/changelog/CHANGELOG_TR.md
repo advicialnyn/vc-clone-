@@ -60,6 +60,9 @@
 * **Oluştur'un yanında otomatik oynatma:** Ayarlar'daki **Sonuçları oluştukça oynat** anahtarı artık Konuşma'da
   Oluştur'un yanında da var: **Otomatik oynatma: açık / kapalı**. Konuşma oluşturulurken açarsanız konuşma baştan
   çalınır. Açıkken ses düzeyi denetimi artık ilk sözcüklerden önce görünür.
+* **Konuşma hâlâ oluşturulurken ileri geri sarın:** oynatıcı çubuğunda artık metin oluşturulurken de kaydırma düğmesi
+  var. Yeniden dinlemek veya ileri atlamak için hazır olan bölümün içinde tıklayın ya da sürükleyin; önceden bu yalnızca
+  metnin tamamı hazır olunca çalışıyordu.
 
 ## 0.13.3
 

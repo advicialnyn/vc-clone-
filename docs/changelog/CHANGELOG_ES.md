@@ -64,6 +64,9 @@
   junto a Generar en Hablar, como **Autoplay: activado / desactivado**. Si lo activas mientras se genera la voz, esta
   suena desde el principio. Con el autoplay activado, el control de volumen aparece ahora antes de las primeras
   palabras.
+* **Muévete por la voz mientras aún se genera:** la barra del reproductor ahora tiene su control también mientras se
+  genera un texto. Haz clic o arrastra dentro de la parte ya hecha para volver a oírla o avanzar; antes solo se podía
+  cuando todo el texto estaba listo.
 
 ## 0.13.3
 

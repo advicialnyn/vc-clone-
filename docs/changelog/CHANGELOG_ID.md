@@ -66,6 +66,9 @@
 * **Putar otomatis di samping Buat:** sakelar **Putar hasil begitu dibuat** dari Pengaturan kini juga ada di samping
   Buat di Bicara, sebagai **Putar otomatis: aktif / nonaktif**. Aktifkan saat ucapan sedang dibuat, dan ucapan itu
   diputar dari awal. Jika aktif, pengatur volume kini muncul sebelum kata-kata pertama diputar.
+* **Geser posisi saat ucapan masih dibuat:** bilah pemutar kini punya kenop juga selama teks dibuat. Klik atau seret di
+  dalam bagian yang sudah jadi untuk mendengarnya lagi atau melompat maju; sebelumnya ini baru bisa setelah seluruh teks
+  siap.
 
 ## 0.13.3
 
