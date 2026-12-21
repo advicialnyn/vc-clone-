@@ -157,7 +157,9 @@ Languages (`language` of `tts.generate`, Redub's language guard; ISO 639-1): the
   would be a mark). In other languages the marks are removed (a grave U+0300 everywhere). Chatterbox
   lowercases its text before tokenizing it, so in `ru` text for `chatterbox` the upper-case vowels become a combining
   acute after the vowel once numbers and dates are spelled out (`5 м+арта` -> `пятого ма́рта`, `ЗАМ+ОК` -> `замо́к`),
-  which its Russian vocabulary has; a capital typed inside a word is lowercased first. Automatic stress
+  which its Russian vocabulary has; a capital typed inside a word is lowercased first. ZONOS3-Mini keeps the case, but
+  `ru` text for `zonos` gets the acute too: listening blind to Russian heteronyms marked for either stress, it followed
+  the acute in 74 of 88 words and a capital in 54. Automatic stress
   from lang-uk's dictionary (`ukrainian-word-stress` in dictionary-only mode with `marisa-trie`, installed by setup,
   offline) is off by default: `MIMVOX_STRESS_AUTO=last` marks unmarked Ukrainian words stressed on their last
   syllable, `all` every word with two or more vowels; heteronyms, unknown words and words that already have a mark or

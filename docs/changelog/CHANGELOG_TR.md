@@ -16,6 +16,9 @@
 * **Linux'ta RX 6700, 6600 ve 6500:** bu kartlar artık modelleri ekran kartında çalıştırır; PyTorch'un Linux derlemesi
   yalnızca RX 6800 ve 6900 çipi için kod içerir ve diğer RX 6000 kartları da bunu çalıştırır. Henüz böyle bir kartta
   denenmedi.
+* **Rusça metinde vurgu işaretleri ZONOS3-Mini'de:** bir vurgu işareti (vurgulu ünlüden önce + ya da akut)
+  ZONOS3-Mini'ye büyük harf olarak ulaşıyordu ve model onu çoğu zaman yok sayıyordu. Artık ünlüden sonra bir akut olarak
+  ulaşıyor ve ZONOS3-Mini ona daha sık uyuyor.
 
 ## 0.13.3
 

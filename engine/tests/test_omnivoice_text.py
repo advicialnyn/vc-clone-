@@ -41,7 +41,7 @@ def test_chatterbox_reads_dates_and_roman_numerals_after_a_marked_word(raw, expe
 
 
 @pytest.mark.skipif(text._n2w is None, reason="num2words is not installed")
-@pytest.mark.parametrize("backend", [None, "chatterbox"])
+@pytest.mark.parametrize("backend", [None, "chatterbox", "zonos"])
 @pytest.mark.parametrize(
     ("raw", "lang", "spoken"),
     [
@@ -61,6 +61,34 @@ def test_one_capital_vowel_is_a_stress_mark_but_not_in_a_name():
     raw = "ЗамОк и мУка, а МинОбороны, УкрОборонПром и ЗАМ+ок"
     assert text.normalize(raw, "ru", backend="chatterbox") == "Замо́к и му́ка, а МинОбороны, УкрОборонПром и Замо́к"
     assert text.normalize(raw, "ru") == "ЗамОк и мУка, а МинОбороны, УкрОборонПром и ЗамОк"
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        (
+            "Настоящая м+ука — печь пирог, когда закончилась мук+а.",
+            "Настоящая му́ка — печь пирог, когда закончилась мука́.",
+        ),
+        (
+            "Над рекой стоит старый зам+ок, а на двери висит тяжёлый з+амок.",
+            "Над рекой стоит старый замо́к, а на двери висит тяжёлый за́мок.",
+        ),
+    ],
+)
+def test_zonos_receives_russian_stress_as_combining_acute(raw, expected):
+    assert text.normalize(raw, "ru", backend="zonos") == expected
+
+
+def test_zonos_keeps_capital_stress_outside_russian():
+    assert text.normalize("з+амок і мук+а", "uk", backend="zonos") == "зАмок і мукА"
+    assert text.normalize("зам+ок", "be", backend="zonos") == "замОк"
+
+
+@pytest.mark.skipif(text._n2w is None, reason="num2words is not installed")
+def test_zonos_gets_unmarked_russian_as_before():
+    raw = "В 5А классе 12 марта 2026 г. МГУ, ООО «Ромашка» и МинОбороны купили 3 iPhone."
+    assert text.normalize(raw, "ru", backend="zonos") == text.normalize(raw, "ru")
 
 
 @pytest.mark.parametrize(

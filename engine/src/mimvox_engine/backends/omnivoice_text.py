@@ -124,8 +124,10 @@ def _normalize(text, lang, backend):
     phonemes = _PHONEMES.findall(text)
     text, words, marks = _stress.take_marks(_PHONEMES.sub(_HELD, text), lang)
     text = _spoken(_ranges(_SPACES.sub(" ", _stress.part_numbers(text, lang)), lang), lang)
-    # These two lowercase their text, so a capital would be lost; both read U+0301.
-    text = _stress.put_marks(text, words, marks, acute=backend in ("chatterbox", "holos"))
+    # Chatterbox and HolosTTS lowercase their text, so a capital would be lost; both read U+0301. ZONOS3-Mini keeps
+    # the case, but in Russian it followed U+0301 in 74 of 88 words and a capital in 54 (blind test).
+    acute = backend in ("chatterbox", "holos") or (backend == "zonos" and lang == "ru")
+    text = _stress.put_marks(text, words, marks, acute=acute)
     if backend != "holos":
         text = _stress.auto(text, lang)
     if backend == "chatterbox" and lang == "tr":

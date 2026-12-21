@@ -17,6 +17,9 @@
 * **RX 6700, 6600 y 6500 en Linux:** estas tarjetas ahora ejecutan los modelos en la tarjeta gráfica; la compilación de
   PyTorch para Linux solo trae código para el chip de las RX 6800 y 6900, que las demás RX 6000 también ejecutan. Aún
   sin probar en una de esas tarjetas.
+* **Las marcas de acento en texto ruso con ZONOS3-Mini:** una marca de acento (un + antes de la vocal tónica o una
+  tilde) le llegaba a ZONOS3-Mini como mayúscula, que a menudo pasaba por alto. Ahora le llega como tilde después de la
+  vocal, y ZONOS3-Mini la sigue más a menudo.
 
 ## 0.13.3
 

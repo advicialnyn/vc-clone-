@@ -18,6 +18,9 @@
 * **RX 6700, 6600 i 6500 na Linuksie:** te karty uruchamiają teraz modele na karcie graficznej; kompilacja PyTorch dla
   Linuksa ma kod tylko dla układu RX 6800 i 6900, który obsłużą też pozostałe karty RX 6000. Jeszcze nie sprawdzone na
   takiej karcie.
+* **Znaki akcentu w tekście rosyjskim dla modelu ZONOS3-Mini:** znak akcentu (+ przed akcentowaną samogłoską lub akut)
+  docierał do ZONOS3-Mini jako wielka litera, którą często pomijał. Teraz dociera do niego jako akut po samogłosce,
+  którego model częściej się trzyma.
 
 ## 0.13.3
 

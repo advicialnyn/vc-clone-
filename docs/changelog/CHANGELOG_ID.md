@@ -17,6 +17,9 @@
 * **RX 6700, 6600, dan 6500 di Linux:** kartu-kartu ini kini menjalankan model di kartu grafis; build PyTorch untuk
   Linux hanya berisi kode untuk chip RX 6800 dan 6900, yang juga bisa dijalankan kartu RX 6000 lainnya. Belum diuji pada
   kartu seperti itu.
+* **Tanda tekanan dalam teks Rusia untuk ZONOS3-Mini:** tanda tekanan (+ sebelum vokal yang ditekan atau tanda akut)
+  sampai ke ZONOS3-Mini sebagai huruf kapital, yang sering diabaikannya. Kini tanda itu sampai sebagai tanda akut
+  setelah vokal, dan ZONOS3-Mini lebih sering mengikutinya.
 
 ## 0.13.3
 

@@ -15,6 +15,9 @@
   dots.tts reads the language, Design now asks for a text of up to 12 seconds of speech.
 * **RX 6700, 6600 and 6500 on Linux:** these cards now run the models on the card; PyTorch's Linux build has code only
   for the RX 6800 and 6900 chip, which the other RX 6000 cards run too. Not yet tested on such a card.
+* **Stress marks in Russian with ZONOS3-Mini:** a stress mark (a + before the stressed vowel or an acute accent) reached
+  ZONOS3-Mini as a capital, which it often ignored. It now reaches ZONOS3-Mini as an acute accent after the vowel, which
+  it follows more often.
 
 ## 0.13.3
 
