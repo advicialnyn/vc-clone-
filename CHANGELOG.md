@@ -34,6 +34,9 @@
   stopped before the end of a long text. It now allows more time for each character of these languages.
 * **Amounts in English text:** 1,250 dollars was read like a year, "twelve fifty dollars". A number with a thousands
   comma, or followed by a currency or a unit, is now read as an amount; years are still read as years.
+* **Make a clip works the first time, and can be cancelled:** the model that reads the native speaker's sentence stayed
+  on the graphics card while dots.tts loaded, so the first try often ran out of memory; it now leaves the card first.
+  **Cancel** stops a clip being made, and once the clip is made, Speak says the voice was made, not recorded.
 * **Designed voices without their accent in other languages:** a voice made in Design carried the accent of the language
   it was made in into every other one, and Speak offered to record a clip in that language, which nobody can do for such
   a voice. Speak and the voice's **Add a language** now offer **Make a clip**: dots.tts reads a short clip in that

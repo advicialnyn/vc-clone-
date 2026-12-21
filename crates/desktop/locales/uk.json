@@ -433,6 +433,7 @@
   "speak.recorded_in_has_ref": "Мова запису голосу — {recorded}. Ваш зразок голосу (мова — {lang}) задає акцент.",
   "speak.recorded_in_no_ref": "Мова запису голосу — {recorded}: тембр збережено, зразок голосу (мова — {lang}) покращить акцент.",
   "speak.designed_no_ref": "Мова, якою створено голос, — {recorded}: у мовленні (мова — {lang}) може лишитися її акцент. Зразок ({lang}) тим самим голосом прибере його.",
+  "speak.designed_has_ref": "Мова, якою створено голос, — {recorded}. Ваш зразок ({lang}) задає акцент.",
   "speak.record_reference": "Записати зразок ({lang})",
   "speak.summary_own_not_set_up": "Як у моїх записах · акцент носія мови ще не встановлено",
   "speak.summary_own": "Як у моїх записах",

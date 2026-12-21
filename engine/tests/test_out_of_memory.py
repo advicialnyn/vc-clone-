@@ -92,6 +92,28 @@ def test_a_crash_that_was_not_for_memory_is_still_retried_once(monkeypatch):
     assert not asyncio.run(main()).memory
 
 
+def test_a_worker_is_idle_once_its_caller_has_the_answer():
+    answers = (
+        "import json, sys\n"
+        "print(json.dumps({'event': 'ready'}), flush=True)\n"
+        "for line in sys.stdin:\n"
+        "    req = json.loads(line)\n"
+        "    print(json.dumps({'id': req['id'], 'ok': True, 'result': {}}), flush=True)\n"
+        "    if req['op'] == 'quit':\n"
+        "        break\n"
+    )
+
+    async def main():
+        client = WorkerClient("voxcpm", [sys.executable, "-c", answers], {}, start_timeout=30.0)
+        try:
+            await client.call("design", {})
+            return client.busy()
+        finally:
+            await client.close()
+
+    assert not asyncio.run(main())
+
+
 def test_an_out_of_memory_cause_anywhere_in_the_chain_reaches_the_person():
     wrapped = RuntimeError("rvc failed")
     wrapped.__cause__ = WorkerError("no_vram", "Voice matching (RVC) cannot run now.")

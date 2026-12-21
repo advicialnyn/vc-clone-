@@ -39,6 +39,10 @@
 * **Beträge in englischem Text:** 1,250 dollars wurde wie eine Jahreszahl gelesen („twelve fifty dollars“). Eine Zahl
   mit Tausenderkomma oder mit einer Währung oder Einheit dahinter wird jetzt als Betrag gelesen; Jahreszahlen bleiben
   Jahreszahlen.
+* **Clip erstellen klappt beim ersten Mal und lässt sich abbrechen:** Das Modell, das den Satz des Muttersprachlers
+  liest, blieb auf der Grafikkarte, während dots.tts lud, sodass der erste Versuch oft am Speicher scheiterte; es gibt
+  die Karte jetzt zuerst frei. **Abbrechen** stoppt einen Clip, der gerade entsteht, und mit dem fertigen Clip sagt
+  Sprechen, dass die Stimme erstellt, nicht aufgenommen wurde.
 * **Gestaltete Stimmen ohne ihren Akzent in anderen Sprachen:** eine in Gestaltung erstellte Stimme trug den Akzent
   ihrer Sprache in jede andere, und Sprechen bot an, einen Clip in dieser Sprache aufzunehmen, was bei einer solchen
   Stimme niemand kann. Sprechen und **Sprache hinzufügen** der Stimme bieten jetzt **Clip erstellen** an: dots.tts liest

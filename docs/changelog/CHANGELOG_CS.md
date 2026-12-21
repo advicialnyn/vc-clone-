@@ -33,6 +33,9 @@
   přestal před koncem dlouhého textu. Teď dává každému znaku těchto jazyků víc času.
 * **Částky v anglickém textu:** 1,250 dollars se četlo jako rok („twelve fifty dollars“). Číslo s čárkou mezi tisíci
   nebo s měnou či jednotkou za ním se teď čte jako částka; roky se dál čtou jako roky.
+* **Vytvořit nahrávku funguje napoprvé a jde zrušit:** model, který čte větu rodilého mluvčího, zůstával na grafické
+  kartě, když se načítal dots.tts, takže první pokus často skončil nedostatkem paměti; teď kartu nejdřív uvolní.
+  **Zrušit** zastaví vytváření nahrávky a s hotovou nahrávkou Řeč píše, že hlas vznikl, ne že byl nahrán.
 * **Navržené hlasy bez akcentu v jiných jazycích:** hlas vytvořený v Návrhu přenášel akcent jazyka, ve kterém vznikl, do
   všech ostatních, a Řeč nabízela nahrát referenci v daném jazyce, což u takového hlasu nikdo nedokáže. Řeč a **Přidat
   jazyk** u hlasu teď nabízejí **Vytvořit nahrávku**: dots.tts přečte krátkou nahrávku v tom jazyce stejným hlasem s

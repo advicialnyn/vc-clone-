@@ -1570,7 +1570,9 @@ fn language_row(s: &AppState, p: Palette) -> El {
             // The Accent choice below says what happens and offers the English clip.
             return c;
         }
-        let hint = if has_ref {
+        let hint = if has_ref && v.designed {
+            tf("speak.designed_has_ref", &[("recorded", &rec), ("lang", &target)])
+        } else if has_ref {
             tf("speak.recorded_in_has_ref", &[("recorded", &rec), ("lang", &target)])
         } else if v.designed {
             tf("speak.designed_no_ref", &[("recorded", &rec), ("lang", &target)])
@@ -2469,7 +2471,7 @@ mod text_tests {
         let needs = tf("refclip.make_needs", &[("lang", &ru)]);
         assert!(texts.iter().any(|x| x.contains(&needs)) && !texts.contains(&make), "{texts:?}");
         let texts = shown(scene_language_designed_made);
-        assert!(texts.contains(&tf("speak.recorded_in_has_ref", &[("recorded", &en), ("lang", &ru)])));
+        assert!(texts.contains(&tf("speak.designed_has_ref", &[("recorded", &en), ("lang", &ru)])), "{texts:?}");
         assert!(!texts.contains(&make));
         let texts = shown(|s| {
             scene_language_designed(s);

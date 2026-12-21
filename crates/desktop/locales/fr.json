@@ -426,6 +426,7 @@
   "speak.recorded_in_has_ref": "Langue d'enregistrement de la voix : {recorded}. Votre extrait de référence ({lang}) définit l'accent.",
   "speak.recorded_in_no_ref": "Langue d'enregistrement de la voix : {recorded}. Timbre conservé ; un extrait de référence ({lang}) améliore l'accent.",
   "speak.designed_no_ref": "Voix créée en {recorded} : en {lang}, elle peut garder cet accent. Un extrait en {lang} dans la même voix le fait disparaître.",
+  "speak.designed_has_ref": "Voix créée en {recorded}. Votre extrait en {lang} définit l'accent.",
   "speak.record_reference": "Enregistrer une référence ({lang})",
   "speak.summary_own_not_set_up": "Comme mes enregistrements · l'accent natif n'est pas encore installé",
   "speak.summary_own": "Comme mes enregistrements",

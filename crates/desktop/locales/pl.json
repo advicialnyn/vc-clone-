@@ -433,6 +433,7 @@
   "speak.recorded_in_has_ref": "Głos nagrany w języku: {recorded}. Twoja próbka referencyjna w języku: {lang} nadaje akcent.",
   "speak.recorded_in_no_ref": "Głos nagrany w języku: {recorded}; barwa zachowana, próbka referencyjna w języku: {lang} poprawi akcent.",
   "speak.designed_no_ref": "Głos utworzony w języku: {recorded}; w języku: {lang} może zachować ten akcent. Usunie go próbka ({lang}) utworzona tym samym głosem.",
+  "speak.designed_has_ref": "Głos utworzony w języku: {recorded}. Twoja próbka w języku: {lang} nadaje akcent.",
   "speak.record_reference": "Nagraj próbkę ({lang})",
   "speak.summary_own_not_set_up": "Jak w moich nagraniach · rodzimy akcent nie jest jeszcze zainstalowany",
   "speak.summary_own": "Jak w moich nagraniach",

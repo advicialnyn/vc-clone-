@@ -419,6 +419,7 @@
   "speak.recorded_in_has_ref": "{recorded}で録音された声です。あなたの{lang}の参照クリップでアクセントが決まります。",
   "speak.recorded_in_no_ref": "{recorded}で録音された声：声質は保たれます。{lang}の参照クリップがあると、アクセントが良くなります。",
   "speak.designed_no_ref": "{recorded}で作られた声：{lang}ではそのアクセントが残ることがあります。同じ声で作った{lang}のクリップがあればなくなります。",
+  "speak.designed_has_ref": "{recorded}で作られた声です。あなたの{lang}のクリップでアクセントが決まります。",
   "speak.record_reference": "{lang}の参照を録音",
   "speak.summary_own_not_set_up": "自分の録音どおり · ネイティブアクセントはまだセットアップされていません",
   "speak.summary_own": "自分の録音どおり",

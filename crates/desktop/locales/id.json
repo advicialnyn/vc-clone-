@@ -419,6 +419,7 @@
   "speak.recorded_in_has_ref": "Suara direkam dalam bahasa {recorded}. Klip referensi bahasa {lang} Anda menentukan aksennya.",
   "speak.recorded_in_no_ref": "Suara direkam dalam bahasa {recorded}: warna suara tetap, klip referensi bahasa {lang} memperbaiki aksennya.",
   "speak.designed_no_ref": "Suara dibuat dalam bahasa {recorded}: dalam bahasa {lang} aksen itu bisa tetap terdengar. Klip bahasa {lang} dengan suara yang sama menghilangkannya.",
+  "speak.designed_has_ref": "Suara dibuat dalam bahasa {recorded}. Klip bahasa {lang} Anda menentukan aksennya.",
   "speak.record_reference": "Rekam referensi bahasa {lang}",
   "speak.summary_own_not_set_up": "Seperti rekaman saya · aksen asli belum disiapkan",
   "speak.summary_own": "Seperti rekaman saya",

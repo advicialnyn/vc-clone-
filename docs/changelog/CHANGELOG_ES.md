@@ -36,6 +36,10 @@
   detenía antes del final de un texto largo. Ahora da más tiempo a cada carácter de estos idiomas.
 * **Cantidades en textos en inglés:** 1,250 dollars se leía como un año («twelve fifty dollars»). Un número con coma de
   millares, o seguido de una moneda o una unidad, ahora se lee como cantidad; los años se siguen leyendo como años.
+* **Crear un clip funciona a la primera y se puede cancelar:** el modelo que lee la frase del hablante nativo seguía en
+  la tarjeta gráfica mientras se cargaba dots.tts, así que el primer intento a menudo se quedaba sin memoria; ahora deja
+  la tarjeta antes. **Cancelar** detiene un clip que se está creando, y con el clip hecho, Hablar dice que la voz se
+  creó, no que se grabó.
 * **Voces diseñadas sin su acento en otros idiomas:** una voz creada en Diseñar llevaba el acento de su idioma a todos
   los demás, y Hablar ofrecía grabar un clip en ese idioma, algo que nadie puede hacer con una voz así. Hablar y
   **Añadir idioma** de la voz ahora ofrecen **Crear un clip**: dots.tts lee un clip corto en ese idioma con la misma voz

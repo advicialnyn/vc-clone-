@@ -37,6 +37,10 @@
   parava antes do fim de um texto longo. Agora ele dá mais tempo a cada caractere dessas línguas.
 * **Valores em textos em inglês:** 1,250 dollars era lido como um ano (“twelve fifty dollars”). Um número com vírgula de
   milhar, ou seguido de uma moeda ou unidade, agora é lido como valor; os anos continuam a ser lidos como anos.
+* **Criar um clipe funciona na primeira vez e pode ser cancelado:** o modelo que lê a frase do falante nativo ficava na
+  placa de vídeo enquanto o dots.tts carregava, então a primeira tentativa muitas vezes ficava sem memória; agora ele
+  libera a placa antes. **Cancelar** interrompe um clipe em criação e, com o clipe pronto, Falar diz que a voz foi
+  criada, não gravada.
 * **Vozes criadas sem o sotaque nos outros idiomas:** uma voz criada em Design levava o sotaque do idioma em que foi
   criada para todos os outros, e Falar oferecia gravar um clipe nesse idioma, o que ninguém consegue fazer com uma voz
   assim. Falar e **Adicionar idioma** da voz agora oferecem **Criar um clipe**: o dots.tts lê um clipe curto nesse

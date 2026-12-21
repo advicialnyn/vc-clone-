@@ -426,6 +426,7 @@
   "speak.recorded_in_has_ref": "Voz grabada en {recorded}. Tu clip de referencia en {lang} define el acento.",
   "speak.recorded_in_no_ref": "Voz grabada en {recorded}: se conserva el timbre; un clip de referencia en {lang} mejora el acento.",
   "speak.designed_no_ref": "Voz creada en {recorded}: en {lang} puede conservar ese acento. Un clip en {lang} con la misma voz lo elimina.",
+  "speak.designed_has_ref": "Voz creada en {recorded}. Tu clip en {lang} define el acento.",
   "speak.record_reference": "Grabar una referencia en {lang}",
   "speak.summary_own_not_set_up": "Como mis grabaciones · el acento nativo aún no está configurado",
   "speak.summary_own": "Como mis grabaciones",

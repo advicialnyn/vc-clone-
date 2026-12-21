@@ -426,6 +426,7 @@
   "speak.recorded_in_has_ref": "Voice recorded in {recorded}. Your {lang} reference clip sets the accent.",
   "speak.recorded_in_no_ref": "Voice recorded in {recorded}: timbre kept, a {lang} reference clip improves the accent.",
   "speak.designed_no_ref": "Voice made in {recorded}: its {lang} may carry that accent. A {lang} clip made in the same voice removes it.",
+  "speak.designed_has_ref": "Voice made in {recorded}. Your {lang} clip sets the accent.",
   "speak.record_reference": "Record a {lang} reference",
   "speak.summary_own_not_set_up": "Like my recordings · the native accent is not set up yet",
   "speak.summary_own": "Like my recordings",

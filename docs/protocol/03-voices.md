@@ -188,9 +188,10 @@ to `reference_<language>.wav`, and the speaker-conditioning cache is dropped. Ab
   (`SENTENCES` in `design.py`) a designer that speaks it reads one sentence in a voice of its own, the man's or the
   woman's after the pitch of the clip, and dots.tts reads the other. A designer for non-commercial use only is taken
   last, since the clip, and so the voice, would then be one too. The take is kept as `voices.add_reference` keeps a
-  file, with the origin of the voice's sample, dots.tts and that designer. It holds the one generation slot.
+  file, with the origin of the voice's sample, dots.tts and that designer. It holds the one generation slot;
+  `tts.cancel` with its job stops it (`voices.make_reference.error`, code `cancelled`).
   `clip_languages` in `hello` lists the languages. The app offers "Make a <language> clip" in Speak's hint and in
-  "Add a language" for such a voice, or the line that installs dots.tts.
+  "Add a language" for such a voice, or the line that installs dots.tts, and Cancel while the clip is made.
 
 ## Combine media files (`media.combine`)
 

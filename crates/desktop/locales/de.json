@@ -426,6 +426,7 @@
   "speak.recorded_in_has_ref": "Stimme auf {recorded} aufgenommen. Ihr Referenzclip auf {lang} bestimmt den Akzent.",
   "speak.recorded_in_no_ref": "Stimme auf {recorded} aufgenommen: Klangfarbe bleibt erhalten, ein Referenzclip auf {lang} verbessert den Akzent.",
   "speak.designed_no_ref": "Stimme auf {recorded} erstellt: Auf {lang} kann sie diesen Akzent behalten. Ein Clip auf {lang} in derselben Stimme beseitigt ihn.",
+  "speak.designed_has_ref": "Stimme auf {recorded} erstellt. Ihr Clip auf {lang} bestimmt den Akzent.",
   "speak.record_reference": "Referenz auf {lang} aufnehmen",
   "speak.summary_own_not_set_up": "Wie meine Aufnahmen · der muttersprachliche Akzent ist noch nicht installiert",
   "speak.summary_own": "Wie meine Aufnahmen",

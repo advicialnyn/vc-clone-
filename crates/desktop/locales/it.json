@@ -426,6 +426,7 @@
   "speak.recorded_in_has_ref": "Voce registrata in {recorded}. La tua clip di riferimento in {lang} definisce l'accento.",
   "speak.recorded_in_no_ref": "Voce registrata in {recorded}: timbro mantenuto, una clip di riferimento in {lang} migliora l'accento.",
   "speak.designed_no_ref": "Voce creata in {recorded}: in {lang} può mantenere quell'accento. Una clip in {lang} con la stessa voce lo elimina.",
+  "speak.designed_has_ref": "Voce creata in {recorded}. La tua clip in {lang} definisce l'accento.",
   "speak.record_reference": "Registra un riferimento in {lang}",
   "speak.summary_own_not_set_up": "Come le mie registrazioni · l'accento nativo non è ancora configurato",
   "speak.summary_own": "Come le mie registrazioni",

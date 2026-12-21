@@ -138,6 +138,7 @@ pub struct Making {
     pub lang: String,
     req: Option<u64>,
     job: Option<String>,
+    cancelling: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -454,7 +455,7 @@ fn friendly(e: &crate::engine::protocol::EngineError) -> String {
 
 impl Making {
     pub(super) fn scene(voice: &str, lang: &str) -> Self {
-        Making { voice: voice.into(), lang: lang.into(), req: None, job: Some("job-1".into()) }
+        Making { voice: voice.into(), lang: lang.into(), req: None, job: Some("job-1".into()), cancelling: false }
     }
 }
 
@@ -472,8 +473,22 @@ pub fn make_clip(s: &mut AppState, code: &str) {
     let Some(id) = s.shell.active_voice.clone().filter(|_| !making(s)) else { return };
     let code = lang::base(code);
     match shell::request(s, "voices.make_reference", json!({ "id": id, "language": code })) {
-        Some(req) => s.voices.refclip.making = Some(Making { voice: id, lang: code, req: Some(req), job: None }),
+        Some(req) => {
+            s.voices.refclip.making =
+                Some(Making { voice: id, lang: code, req: Some(req), job: None, cancelling: false })
+        }
         None => shell::toast(s, Tone::Danger, shell::engine_down(s, t("refclip.engine_off"))),
+    }
+}
+
+fn cancel_making(s: &mut AppState) {
+    let Some(job) = s.voices.refclip.making.as_ref().filter(|m| !m.cancelling).and_then(|m| m.job.clone()) else {
+        return;
+    };
+    if shell::request(s, "tts.cancel", json!({ "job": job })).is_some()
+        && let Some(m) = s.voices.refclip.making.as_mut()
+    {
+        m.cancelling = true;
     }
 }
 
@@ -484,7 +499,9 @@ pub fn make_offer(s: &AppState, p: Palette, key: &str, code: &str) -> El {
         return super::setuprun::install_line(s, p, "dots", &tf("refclip.make_needs", &[("lang", &name)]));
     }
     let voice = s.shell.active_voice.as_deref();
-    if s.voices.refclip.making.as_ref().is_some_and(|m| Some(m.voice.as_str()) == voice && m.lang == lang::base(code)) {
+    if let Some(m) =
+        s.voices.refclip.making.as_ref().filter(|m| Some(m.voice.as_str()) == voice && m.lang == lang::base(code))
+    {
         return row()
             .key(format!("{key}-making"))
             .w_full()
@@ -498,6 +515,15 @@ pub fn make_offer(s: &AppState, p: Palette, key: &str, code: &str) -> El {
                     .grow(1.0)
                     .min_w(0.0)
                     .wrap(),
+            )
+            .child(
+                Button::new(t("refclip.cancel"))
+                    .ghost()
+                    .small()
+                    .key(format!("{key}-cancel"))
+                    .disabled(m.cancelling || m.job.is_none())
+                    .on_press(cancel_making)
+                    .build(p),
             );
     }
     let code = code.to_owned();
@@ -524,6 +550,10 @@ fn made(s: &mut AppState, v: &Value) {
 
 fn not_made(s: &mut AppState, e: &crate::engine::protocol::EngineError) {
     let Some(m) = s.voices.refclip.making.take() else { return };
+    if e.code == "cancelled" {
+        shell::toast(s, Tone::Neutral, t("refmedia.cancelled"));
+        return;
+    }
     let said = if e.code == "busy" && e.reason_is("generation") {
         t("refclip.busy")
     } else {
@@ -1522,7 +1552,8 @@ pub(super) const ASKED: &[shell::Asked] = &[
     shell::Asked {
         what: "a made clip",
         ask: |s| {
-            s.voices.refclip.making = Some(Making { voice: "a".into(), lang: "ru".into(), req: Some(7), job: None })
+            s.voices.refclip.making =
+                Some(Making { voice: "a".into(), lang: "ru".into(), req: Some(7), job: None, cancelling: false })
         },
         asks: making,
         waits: Some("modules.busy_speech"),
@@ -1598,6 +1629,26 @@ mod made_clip_tests {
         on_engine(&mut s, &EngineMsg::Response { id: 1, result: Err(busy) });
         assert!(!making(&s));
         assert_eq!(toast(&s), t("refclip.busy"));
+    }
+
+    #[test]
+    fn a_clip_being_made_can_be_cancelled() {
+        let mut s = designed();
+        make_clip(&mut s, "ru");
+        cancel_making(&mut s);
+        assert_eq!(asked(&s).len(), 1, "no job to cancel before the engine names it");
+        on_engine(&mut s, &EngineMsg::Response { id: 1, result: Ok(json!({ "job": "job-3" })) });
+        cancel_making(&mut s);
+        cancel_making(&mut s);
+        assert_eq!(asked(&s)[1..], [("tts.cancel".into(), json!({ "job": "job-3" }))]);
+        assert!(making(&s));
+        let cancelled = json!({ "code": "cancelled", "message": "Making the clip was cancelled" });
+        says(&mut s, "voices.make_reference.error", "job-3", cancelled);
+        assert!(!making(&s) && s.shell.voices[0].references.is_empty());
+        assert_eq!(
+            s.shell.toasts.last().map(|t| (t.text.clone(), t.tone)),
+            Some((t("refmedia.cancelled"), Tone::Neutral))
+        );
     }
 
     #[test]

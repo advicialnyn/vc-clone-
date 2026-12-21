@@ -454,6 +454,8 @@ class WorkerClient:
                     log.exception("%s progress callback failed", self.name)
             return
         del self._pending[req.id]
+        if self.current is req:
+            self.current = None  # its caller resumes before the owner task and may stop this worker as idle
         if req.done.done():
             return
         if msg.get("ok"):

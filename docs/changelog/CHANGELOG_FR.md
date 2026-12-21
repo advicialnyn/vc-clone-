@@ -40,6 +40,10 @@
 * **Montants dans un texte anglais :** 1,250 dollars était lu comme une année (« twelve fifty dollars »). Un nombre avec
   une virgule des milliers, ou suivi d’une devise ou d’une unité, est désormais lu comme un montant ; les années restent
   lues comme des années.
+* **Créer un extrait fonctionne du premier coup et peut être annulé :** le modèle qui lit la phrase du locuteur natif
+  restait sur la carte graphique pendant le chargement de dots.tts, si bien que le premier essai manquait souvent de
+  mémoire ; il libère désormais la carte d'abord. **Annuler** arrête un extrait en cours de création, et une fois
+  l'extrait prêt, Parler indique que la voix a été créée, et non enregistrée.
 * **Les voix créées sans leur accent dans d'autres langues:** une voix fabriquée dans Créer portait l'accent de sa
   langue dans toutes les autres, et Parler proposait d'enregistrer un extrait dans cette langue, ce que personne ne peut
   faire pour une telle voix. Parler et **Ajouter une langue** de la voix proposent maintenant **Créer un extrait** :

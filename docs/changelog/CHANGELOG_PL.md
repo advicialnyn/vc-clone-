@@ -36,6 +36,10 @@
   przed końcem długiego tekstu. Teraz daje każdemu znakowi tych języków więcej czasu.
 * **Kwoty w tekście angielskim:** 1,250 dollars było czytane jak rok („twelve fifty dollars”). Liczba z przecinkiem
   tysięcy albo z walutą lub jednostką po niej jest teraz czytana jako kwota; lata nadal są czytane jako lata.
+* **Utwórz próbkę działa za pierwszym razem i można ją anulować:** model, który czyta zdanie rodzimego użytkownika,
+  zostawał na karcie graficznej podczas wczytywania dots.tts, więc pierwsza próba często kończyła się brakiem pamięci;
+  teraz najpierw zwalnia kartę. **Anuluj** zatrzymuje tworzenie próbki, a gdy próbka jest gotowa, Mowa podaje, że głos
+  utworzono, a nie nagrano.
 * **Zaprojektowane głosy bez akcentu w innych językach:** głos utworzony na karcie Tworzenie przenosił akcent swojego
   języka do wszystkich innych, a Mowa proponowała nagranie próbki w danym języku, czego przy takim głosie nikt nie
   zrobi. Mowa i **Dodaj język** głosu proponują teraz **Utwórz próbkę**: dots.tts czyta krótką próbkę w tym języku tym

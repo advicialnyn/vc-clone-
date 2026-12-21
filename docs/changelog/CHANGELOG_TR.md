@@ -34,6 +34,10 @@
   metnin sonuna gelmeden duruyordu. Artık bu dillerin her karakterine daha fazla zaman tanıyor.
 * **İngilizce metinde tutarlar:** 1,250 dollars bir yıl gibi okunuyordu ("twelve fifty dollars"). Binlik virgülü olan ya
   da ardından bir para birimi veya birim gelen sayı artık tutar olarak okunuyor; yıllar yine yıl olarak okunuyor.
+* **Klip oluştur ilk denemede çalışıyor ve iptal edilebiliyor:** anadili konuşan birinin cümlesini okuyan model,
+  dots.tts yüklenirken ekran kartında kalıyordu, bu yüzden ilk deneme çoğu zaman belleğin yetmemesiyle bitiyordu; artık
+  önce kartı boşaltıyor. **İptal** oluşturulan klibi durduruyor ve klip hazır olduğunda Konuşma, sesin kaydedilmediğini,
+  oluşturulduğunu söylüyor.
 * **Tasarlanan sesler diğer dillerde aksansız:** Tasarım'da oluşturulan bir ses, oluşturulduğu dilin aksanını diğer tüm
   dillere taşıyordu ve Konuşma o dilde bir klip kaydetmeyi öneriyordu; böyle bir ses için bunu kimse yapamaz. Konuşma ve
   sesin **Dil ekle** bölümü artık **Klip oluştur** sunuyor: dots.tts aynı sesle, anadili konuşan birinin telaffuzuyla o

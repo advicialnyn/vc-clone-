@@ -419,6 +419,7 @@
   "speak.recorded_in_has_ref": "声音以{recorded}录制。由你的{lang}参考片段决定口音。",
   "speak.recorded_in_no_ref": "声音以{recorded}录制：保留音色，添加{lang}参考片段可改善口音。",
   "speak.designed_no_ref": "声音以{recorded}制作：说{lang}时可能带有这种口音。用同一声音制作{lang}片段即可去除。",
+  "speak.designed_has_ref": "声音以{recorded}制作。由你的{lang}片段决定口音。",
   "speak.record_reference": "录制{lang}参考片段",
   "speak.summary_own_not_set_up": "像我的录音 · 尚未设置母语口音",
   "speak.summary_own": "像我的录音",

@@ -38,6 +38,10 @@
   karakter bahasa-bahasa ini.
 * **Jumlah dalam teks bahasa Inggris:** 1,250 dollars dibaca seperti tahun ("twelve fifty dollars"). Angka dengan koma
   ribuan, atau yang diikuti mata uang atau satuan, kini dibaca sebagai jumlah; tahun tetap dibaca sebagai tahun.
+* **Buat klip berhasil sejak percobaan pertama dan bisa dibatalkan:** model yang membacakan kalimat penutur asli tetap
+  berada di kartu grafis saat dots.tts dimuat, sehingga percobaan pertama sering kehabisan memori; kini model itu
+  melepas kartu lebih dulu. **Batal** menghentikan klip yang sedang dibuat, dan setelah klip jadi, Bicara menyebut suara
+  itu dibuat, bukan direkam.
 * **Suara hasil desain tanpa aksennya di bahasa lain:** suara yang dibuat di Desain membawa aksen bahasa asalnya ke
   semua bahasa lain, dan Bicara menawarkan merekam klip dalam bahasa itu, padahal tak seorang pun bisa melakukannya
   untuk suara seperti itu. Bicara dan **Tambah bahasa** pada suara kini menawarkan **Buat klip**: dots.tts membacakan

@@ -37,6 +37,10 @@
 * **Importi nei testi in inglese:** 1,250 dollars veniva letto come un anno («twelve fifty dollars»). Un numero con la
   virgola delle migliaia, o seguito da una valuta o da un’unità, ora viene letto come importo; gli anni restano letti
   come anni.
+* **Crea una clip funziona al primo colpo e si può annullare:** il modello che legge la frase del madrelingua restava
+  sulla scheda grafica mentre dots.tts si caricava, così il primo tentativo spesso esauriva la memoria; ora libera prima
+  la scheda. **Annulla** ferma una clip in creazione e, con la clip pronta, Parla dice che la voce è stata creata, non
+  registrata.
 * **Voci create senza il loro accento nelle altre lingue:** una voce creata in Design portava l'accento della sua lingua
   in tutte le altre, e Parla proponeva di registrare una clip in quella lingua, cosa che per una voce simile nessuno può
   fare. Parla e **Aggiungi lingua** della voce ora propongono **Crea una clip**: dots.tts legge una breve clip in quella

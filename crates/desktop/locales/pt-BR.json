@@ -426,6 +426,7 @@
   "speak.recorded_in_has_ref": "Voz gravada em {recorded}. Seu clipe de referência em {lang} define o sotaque.",
   "speak.recorded_in_no_ref": "Voz gravada em {recorded}: timbre mantido, um clipe de referência em {lang} melhora o sotaque.",
   "speak.designed_no_ref": "Voz criada em {recorded}: em {lang} ela pode manter esse sotaque. Um clipe em {lang} com a mesma voz o elimina.",
+  "speak.designed_has_ref": "Voz criada em {recorded}. Seu clipe em {lang} define o sotaque.",
   "speak.record_reference": "Gravar uma referência em {lang}",
   "speak.summary_own_not_set_up": "Como minhas gravações · o sotaque nativo ainda não está configurado",
   "speak.summary_own": "Como minhas gravações",

@@ -433,6 +433,7 @@
   "speak.recorded_in_has_ref": "Jazyk nahrávek hlasu: {recorded}. Akcent určuje vaše referenční nahrávka ({lang}).",
   "speak.recorded_in_no_ref": "Jazyk nahrávek hlasu: {recorded}. Barva hlasu zůstane, referenční nahrávka ({lang}) zlepší akcent.",
   "speak.designed_no_ref": "Hlas vznikl v jazyce {recorded}: v jazyce {lang} si může ponechat jeho akcent. Nahrávka ({lang}) vytvořená stejným hlasem ho odstraní.",
+  "speak.designed_has_ref": "Hlas vznikl v jazyce {recorded}. Akcent určuje vaše nahrávka ({lang}).",
   "speak.record_reference": "Nahrát referenci ({lang})",
   "speak.summary_own_not_set_up": "Jako v nahrávkách · nativní akcent ještě není připravený",
   "speak.summary_own": "Jako v nahrávkách",
