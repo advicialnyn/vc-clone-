@@ -34,6 +34,7 @@ pub mod offer;
 pub mod onboarding;
 pub mod photos;
 pub mod playbar;
+pub mod queue;
 pub mod record;
 pub mod redub;
 pub mod refclip;
