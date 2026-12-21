@@ -656,7 +656,9 @@ mod tests {
             assert!(f.url.starts_with("https://") && f.sha256.len() == 64 && f.size > 0, "{}", f.to);
             assert!(!f.to.split('/').any(|part| part.is_empty() || part == ".."), "{}", f.to);
             let fixed = f.url.split('/').any(|part| part.len() >= 40 && part.bytes().all(|b| b.is_ascii_hexdigit()));
-            assert!(fixed || name == "lid.176.ftz", "{} may change", f.url);
+            // Zenodo does not let the files of a published record change.
+            let zenodo = f.url.starts_with("https://zenodo.org/records/");
+            assert!(fixed || zenodo || name == "lid.176.ftz", "{} may change", f.url);
         }
     }
 }
