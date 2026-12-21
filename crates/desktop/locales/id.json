@@ -188,6 +188,8 @@
   "settings.engine": "Mesin: {state}",
   "language.choose": "Bahasa",
   "language.system": "Bahasa sistem",
+  "settings.awake": "Cegah komputer tertidur",
+  "settings.awake_detail": "Cegah mode tidur saat membaca buku atau melatih suara. Layar tetap bisa mati.",
   "settings.modules": "Modul",
   "settings.retry": "Coba lagi",
   "settings.subtitle": "Disimpan di komputer ini dan langsung diterapkan.",

@@ -118,6 +118,7 @@ impl VoiceInfo {
 }
 
 pub struct ShellState {
+    pub(super) work: super::awake::Work,
     /// App clock at the last event; outside an event (a press handler) use [`clock_now`].
     pub now: f64,
     /// Wall-clock instant of app clock 0; headless runs keep a virtual clock.
@@ -218,6 +219,7 @@ pub fn headless_run() -> bool {
 impl Default for ShellState {
     fn default() -> Self {
         ShellState {
+            work: super::awake::Work::default(),
             now: 0.0,
             epoch: None,
             clock_due: None,
@@ -343,6 +345,12 @@ pub fn guard<T>(f: impl FnOnce() -> T) -> Result<T, String> {
 
 /// The answer comes to `on_engine` as `EngineMsg::Response`.
 pub fn request(s: &mut AppState, method: &str, params: Value) -> Option<u64> {
+    let id = send_request(s, method, params)?;
+    s.shell.work.requested(method, id);
+    Some(id)
+}
+
+fn send_request(s: &mut AppState, method: &str, params: Value) -> Option<u64> {
     #[cfg(test)]
     if let Some(asked) = &mut s.shell.asked {
         asked.push((method.to_owned(), params));
@@ -354,6 +362,7 @@ pub fn request(s: &mut AppState, method: &str, params: Value) -> Option<u64> {
         Err(_) => {
             s.engine = None;
             s.shell.engine = EngineStatus::Stopped { code: None, detail: Said::key("engine.connection_broke") };
+            s.shell.work = Default::default();
             None
         }
     }
@@ -756,6 +765,7 @@ pub(super) fn engine_says(s: &mut AppState, m: &EngineMsg) {
 }
 
 fn screens_hear(s: &mut AppState, m: &EngineMsg) {
+    s.shell.work.on_engine(m);
     super::onboarding::on_engine(s, m);
     super::voices::on_engine(s, m);
     super::voiceimport::on_engine(s, m);

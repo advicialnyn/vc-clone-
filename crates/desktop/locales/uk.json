@@ -194,6 +194,8 @@
   "settings.engine": "Рушій: {state}",
   "language.choose": "Мова",
   "language.system": "Мова системи",
+  "settings.awake": "Не переводити комп’ютер у режим сну",
+  "settings.awake_detail": "Під час читання книги або навчання голосу комп’ютер не засинає. Екран може вимикатися.",
   "settings.modules": "Модулі",
   "settings.retry": "Повторити",
   "settings.subtitle": "Зберігаються на цьому комп'ютері й діють одразу.",

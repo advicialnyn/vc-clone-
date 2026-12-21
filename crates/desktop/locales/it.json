@@ -191,6 +191,8 @@
   "settings.engine": "Motore: {state}",
   "language.choose": "Lingua",
   "language.system": "Lingua di sistema",
+  "settings.awake": "Impedisci la sospensione",
+  "settings.awake_detail": "Durante la lettura di un libro o l’addestramento di una voce, lo schermo può comunque spegnersi.",
   "settings.modules": "Moduli",
   "settings.retry": "Riprova",
   "settings.subtitle": "Salvate su questo computer e applicate subito.",

@@ -4385,6 +4385,30 @@ mod draft_tests {
     }
 
     #[test]
+    fn closing_a_draft_does_not_end_its_speaker_search() {
+        let mut s = AppState::default();
+        scene_imported(&mut s);
+        s.shell.asked = Some(Vec::new());
+        find_speakers(&mut s);
+        let id = s.book.cast.req.unwrap();
+        close(&mut s);
+        shell::engine_says(&mut s, &EngineMsg::Response { id, result: Ok(json!({"job":"j","key":"k"})) });
+        let (guard, released) = std::sync::mpsc::channel();
+        s.shell.work.update(true, || guard);
+        assert_eq!(released.try_recv(), Err(std::sync::mpsc::TryRecvError::Empty));
+        shell::engine_says(
+            &mut s,
+            &EngineMsg::Event(protocol::Event {
+                event: "book.cast_error".into(),
+                job: Some("j".into()),
+                data: json!({"code":"cancelled","key":"k"}),
+            }),
+        );
+        s.shell.work.update(true, || panic!("cancelled"));
+        assert_eq!(released.try_recv(), Err(std::sync::mpsc::TryRecvError::Disconnected));
+    }
+
+    #[test]
     fn a_draft_survives_a_restart_whole() {
         let d = sample();
         let back: Draft = serde_json::from_slice(&serde_json::to_vec(&d).unwrap()).unwrap();

@@ -191,6 +191,8 @@
   "settings.engine": "Moteur : {state}",
   "language.choose": "Langue",
   "language.system": "Langue du système",
+  "settings.awake": "Empêcher la mise en veille",
+  "settings.awake_detail": "Pendant la lecture d’un livre ou l’entraînement d’une voix, seul l’écran peut se mettre en veille.",
   "settings.modules": "Modules",
   "settings.retry": "Réessayer",
   "settings.subtitle": "Enregistrés sur cet ordinateur et appliqués aussitôt.",

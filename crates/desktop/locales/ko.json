@@ -188,6 +188,8 @@
   "settings.engine": "엔진: {state}",
   "language.choose": "언어",
   "language.system": "시스템 언어",
+  "settings.awake": "절전 모드 방지",
+  "settings.awake_detail": "책을 읽거나 음성을 학습하는 동안 컴퓨터가 절전 모드로 전환되지 않도록 합니다. 화면은 꺼질 수 있습니다.",
   "settings.modules": "모듈",
   "settings.retry": "다시 시도",
   "settings.subtitle": "이 컴퓨터에 저장되며 바로 적용됩니다.",

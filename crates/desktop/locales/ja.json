@@ -188,6 +188,8 @@
   "settings.engine": "エンジン：{state}",
   "language.choose": "言語",
   "language.system": "システムの言語",
+  "settings.awake": "スリープを防ぐ",
+  "settings.awake_detail": "本の読み上げ中や音声の学習中はスリープを防ぎます。画面はオフにできます。",
   "settings.modules": "モジュール",
   "settings.retry": "再試行",
   "settings.subtitle": "このコンピューターに保存され、すぐに反映されます。",

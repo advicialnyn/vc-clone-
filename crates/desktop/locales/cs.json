@@ -194,6 +194,8 @@
   "settings.engine": "Jádro: {state}",
   "language.choose": "Jazyk",
   "language.system": "Jazyk systému",
+  "settings.awake": "Neuspávat počítač",
+  "settings.awake_detail": "Při čtení knihy nebo trénování hlasu zabránit uspání. Obrazovka se může vypnout.",
   "settings.modules": "Moduly",
   "settings.retry": "Zkusit znovu",
   "settings.subtitle": "Ukládá se na tomto počítači a projeví se hned.",

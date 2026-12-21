@@ -191,6 +191,8 @@
   "settings.engine": "Engine: {state}",
   "language.choose": "Sprache",
   "language.system": "Systemsprache",
+  "settings.awake": "Ruhezustand verhindern",
+  "settings.awake_detail": "Beim Vorlesen eines Buchs oder beim Stimmtraining bleibt der Computer wach. Der Bildschirm darf sich ausschalten.",
   "settings.modules": "Module",
   "settings.retry": "Erneut versuchen",
   "settings.subtitle": "Auf diesem Computer gespeichert und sofort wirksam.",

@@ -191,6 +191,8 @@
   "settings.engine": "Engine: {state}",
   "language.choose": "Language",
   "language.system": "System language",
+  "settings.awake": "Keep the computer awake",
+  "settings.awake_detail": "Prevent sleep while reading a book or training a voice. The screen can still turn off.",
   "settings.modules": "Modules",
   "settings.retry": "Retry",
   "settings.subtitle": "Saved on this computer and applied at once.",

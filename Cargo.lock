@@ -2686,6 +2686,7 @@ dependencies = [
  "toml 0.8.23",
  "windows-sys 0.59.0",
  "winresource",
+ "zbus",
 ]
 
 [[package]]

@@ -188,6 +188,8 @@
   "settings.engine": "引擎：{state}",
   "language.choose": "语言",
   "language.system": "跟随系统",
+  "settings.awake": "防止电脑休眠",
+  "settings.awake_detail": "朗读书籍或训练声音时防止电脑休眠。屏幕仍可关闭。",
   "settings.modules": "模块",
   "settings.retry": "重试",
   "settings.subtitle": "保存在这台电脑上，立即生效。",

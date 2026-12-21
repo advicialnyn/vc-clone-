@@ -191,6 +191,8 @@
   "settings.engine": "Motor: {state}",
   "language.choose": "Dil",
   "language.system": "Sistem dili",
+  "settings.awake": "Bilgisayarı uyanık tut",
+  "settings.awake_detail": "Kitap okurken veya ses eğitirken uyku modunu engelle. Ekran yine de kapanabilir.",
   "settings.modules": "Modüller",
   "settings.retry": "Yeniden dene",
   "settings.subtitle": "Bu bilgisayarda saklanır ve hemen uygulanır.",

@@ -1,4 +1,5 @@
 pub mod api;
+mod awake;
 pub mod book;
 pub mod caption;
 pub mod check;

@@ -194,6 +194,8 @@
   "settings.engine": "Silnik: {state}",
   "language.choose": "Język",
   "language.system": "Język systemu",
+  "settings.awake": "Zapobiegaj uśpieniu komputera",
+  "settings.awake_detail": "Podczas czytania książki lub trenowania głosu komputer pozostaje aktywny. Ekran może się wyłączyć.",
   "settings.modules": "Moduły",
   "settings.retry": "Ponów",
   "settings.subtitle": "Zapisywane na tym komputerze i stosowane od razu.",

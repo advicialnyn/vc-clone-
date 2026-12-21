@@ -191,6 +191,8 @@
   "settings.engine": "इंजन: {state}",
   "language.choose": "भाषा",
   "language.system": "सिस्टम की भाषा",
+  "settings.awake": "कंप्यूटर को चालू रखें",
+  "settings.awake_detail": "किताब पढ़ते समय या आवाज़ को प्रशिक्षित करते समय कंप्यूटर को स्लीप मोड में जाने से रोकें। स्क्रीन बंद हो सकती है।",
   "settings.modules": "मॉड्यूल",
   "settings.retry": "दोबारा कोशिश करें",
   "settings.subtitle": "इसी कंप्यूटर पर सहेजी जाती हैं और तुरंत लागू होती हैं।",

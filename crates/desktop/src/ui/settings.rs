@@ -1,4 +1,5 @@
 use super::api::{self, Status};
+use super::awake;
 use super::components::{Button, Tone, icon_button, icon_el, icons, segmented, status_dot, switch};
 use super::shell::{self, EngineStatus};
 use super::theme::{Palette, radius, ty};
@@ -23,6 +24,7 @@ const ALL: [Section; 5] = [Section::Modules, Section::Licence, Section::Check, S
 
 /// settings.json key of the section left open.
 const SAVED_KEY: &str = "settings_section";
+const KEEP_AWAKE: &str = "keep_awake";
 
 impl Section {
     pub(super) fn key(self) -> &'static str {
@@ -60,6 +62,7 @@ fn to_saved(fold: Option<Section>) -> Value {
 }
 
 pub struct SettingsState {
+    keep_awake: bool,
     pub open: bool,
     pub fold: Option<Section>,
     /// The section the person left open; Settings opens on it.
@@ -70,7 +73,14 @@ pub struct SettingsState {
 
 impl Default for SettingsState {
     fn default() -> Self {
-        SettingsState { open: false, fold: None, last: Some(Section::Api), last_read: false, last_dirty: false }
+        SettingsState {
+            keep_awake: true,
+            open: false,
+            fold: None,
+            last: Some(Section::Api),
+            last_read: false,
+            last_dirty: false,
+        }
     }
 }
 
@@ -127,14 +137,21 @@ pub(super) fn unfold(s: &mut AppState, fold: Option<Section>) {
     s.settings.last_dirty = true;
 }
 
+fn keep_awake(saved: &Value) -> bool {
+    saved.get(KEEP_AWAKE).and_then(Value::as_bool).unwrap_or(true)
+}
+
 pub fn settle(s: &mut AppState) -> bool {
     if s.shell.scripted() {
         return false;
     }
     if !s.settings.last_read {
         s.settings.last_read = true;
-        s.settings.last = from_saved(super::onboarding::setting(SAVED_KEY).as_ref());
+        let saved = super::onboarding::read_settings();
+        s.settings.keep_awake = keep_awake(&saved);
+        s.settings.last = from_saved(saved.get(SAVED_KEY));
     }
+    s.shell.work.update(s.settings.keep_awake, awake::acquire);
     if s.settings.last_dirty {
         s.settings.last_dirty = false;
         super::onboarding::save_setting(SAVED_KEY, to_saved(s.settings.last));
@@ -202,6 +219,17 @@ pub fn overlay(s: &AppState, p: &Palette) -> Option<El> {
         .child(fold(Section::Data, &t("settings.data"), super::relocate::summary(s), |s, p| {
             super::relocate::section(s, &p)
         }))
+        .child(setting_row(
+            p,
+            &t("settings.awake"),
+            &t("settings.awake_detail"),
+            switch(p, "keep-awake", &t("settings.awake"), s.settings.keep_awake, true, |s: &mut AppState| {
+                s.settings.keep_awake = !s.settings.keep_awake;
+                if !s.shell.scripted() {
+                    super::onboarding::save_setting(KEEP_AWAKE, json!(s.settings.keep_awake));
+                }
+            }),
+        ))
         .child(fold(Section::Api, "API", api_summary(s), api_section));
     #[cfg(feature = "appstore")]
     let body = body.child(super::legal::card(p));
@@ -816,6 +844,13 @@ mod tests {
         for key in ["api.notice_own", "api.notice_reach"] {
             assert!(personal.contains(&t(key)) && commercial.contains(&t(key)), "{key}");
         }
+    }
+
+    #[test]
+    fn sleep_prevention_defaults_on_and_respects_the_saved_switch() {
+        assert!(keep_awake(&json!({})));
+        assert!(keep_awake(&json!({"keep_awake": true})));
+        assert!(!keep_awake(&json!({"keep_awake": false})));
     }
 
     #[test]

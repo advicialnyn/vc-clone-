@@ -191,6 +191,8 @@
   "settings.engine": "Motor: {state}",
   "language.choose": "Idioma",
   "language.system": "Idioma del sistema",
+  "settings.awake": "Mantener el equipo activo",
+  "settings.awake_detail": "Evita la suspensión al leer un libro o entrenar una voz. La pantalla puede apagarse.",
   "settings.modules": "Módulos",
   "settings.retry": "Reintentar",
   "settings.subtitle": "Se guardan en este ordenador y se aplican al instante.",
