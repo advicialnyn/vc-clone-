@@ -2108,6 +2108,14 @@ def test_linux_detection_finds_intel_arc_in_sysfs(tmp_path, monkeypatch, cards, 
     assert make(tmp_path / "data")._detect_gpu() == expected
 
 
+def test_arm_linux_runs_amd_and_intel_cards_on_the_cpu(tmp_path, monkeypatch):
+    fake_drm(tmp_path, monkeypatch, [("0x8086", "xe", "Intel Arc Graphics"), ("0x1002", "amdgpu", "Radeon RX 7800 XT")])
+    s = make(tmp_path / "data")
+    s.arch = "arm64"
+    assert s._detect_gpu() == setup.Gpu("cpu")
+    assert "vulkan-arm64" in s.llama_build()[0]
+
+
 def test_the_intel_name_comes_from_the_brackets_lspci_gives(tmp_path, monkeypatch):
     out = '00:02.0 "VGA compatible controller" "Intel Corporation" "Meteor Lake-P [Intel Arc Graphics]" -r08\n'
     monkeypatch.setattr(setup.subprocess, "run", lambda *a, **kw: SimpleNamespace(stdout=out))

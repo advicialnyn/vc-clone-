@@ -60,6 +60,7 @@ yoksa işlemcide çalışır; bu da işe yarar ama birkaç kat daha yavaştır (
 | --- | --- | --- | --- | --- |
 | **Windows** x64 | **Evet** (CUDA) | **Evet** (ROCm) | **Evet** (XPU) | Evet, yavaş |
 | **Linux** x64 | **Evet** (CUDA) | **Evet** (ROCm) | **Evet** (XPU) | Evet, yavaş |
+| **Linux** ARM64 | Denenmedi (CUDA) | Hayır | Hayır | Evet, yavaş |
 
 | Sistem | Apple Silicon (M1 ve sonrası) | Intel |
 | --- | --- | --- |
@@ -70,11 +71,13 @@ Windows'ta AMD kartları ve Intel GPU'ları 0.11.0 ile yeni geldi. Intel grafikl
 GTX 10 serisi NVIDIA kartları (GTX 1050'den 1080 Ti'ye) onlar için kod içeren en yeni PyTorch CUDA 12.6 derlemesini alır. Bu henüz böyle bir kartta test edilmedi: böyle bir kartınız varsa, lütfen nasıl gittiğini [#455](https://github.com/tarpetos/mimvox/issues/455) sayfasında anlatın.
 
 Intel Mac'ler desteklenmiyor: onlar için resmi PyTorch derlemeleri 2.2'de kaldı, konuşma motoru ise 2.11 veya daha
-yenisini gerektiriyor. ARM64 Windows ve Linux (Snapdragon dizüstü bilgisayarlar, ARM kartlar) için derleme yapılmıyor:
-bunların GPU'ları PyTorch tarafından desteklenmiyor, dolayısıyla her şey işlemcide çalışırdı ve henüz deneyen olmadı.
+yenisini gerektiriyor. ARM64 Windows (Snapdragon dizüstü bilgisayarlar) için derleme yapılmıyor: bunların GPU'ları
+PyTorch tarafından desteklenmiyor, dolayısıyla her şey işlemcide çalışırdı ve henüz deneyen olmadı. ARM64 Linux'ta (ARM
+kartlar ve sunucular) Mimvox işlemcide çalışır; NVIDIA kartı varsa kurulum PyTorch'un ARM için CUDA derlemesini yükler,
+bunu da henüz deneyen olmadı.
 
-- **Yükleyiciler:** Windows `setup.exe`, Linux `.AppImage` ve `.deb` (hepsi x64) ve Apple Silicon için bir macOS `.dmg`;
-  her [sürümde](https://github.com/tarpetos/mimvox/releases/latest) hepsi bulunur.
+- **Yükleyiciler:** Windows `setup.exe` (x64), Linux `.AppImage` ve `.deb` (x64 ve ARM64) ve Apple Silicon için bir
+  macOS `.dmg`; her [sürümde](https://github.com/tarpetos/mimvox/releases/latest) hepsi bulunur.
 - **Video belleği:** 8 GB veya daha fazlası önerilir; 12 GB ile her model çalışır.
 - **Her modelin ihtiyacı:** bir modelin çalışırken ulaştığı en yüksek kullanım; bir RTX 4070 (Linux) üzerinde 145
   kelimelik bir metin ya da 60 sn'lik bir kayıtla ölçüldü. Daha uzun girdiler biraz daha fazlasını ister ve Windows
@@ -238,9 +241,9 @@ Daha fazlası: [docs/architecture.md](../../docs/architecture.md).
 
 ## Hızlı başlangıç
 
-1. Sisteminize uygun yükleyiciyi [en son sürümden](https://github.com/tarpetos/mimvox/releases/latest) indirin:
-   Windows (`setup.exe`), macOS (`.dmg`, Apple Silicon), Linux (`.AppImage` ya da Debian ve Ubuntu için `.deb`);
-   Windows ve Linux x64 üzerinde.
+1. Sisteminize uygun yükleyiciyi [en son sürümden](https://github.com/tarpetos/mimvox/releases/latest) indirin: Windows
+   (`setup.exe`), macOS (`.dmg`, Apple Silicon), Linux (`.AppImage` ya da Debian ve Ubuntu için `.deb`); Windows x64
+   üzerinde, Linux x64 ve ARM64 üzerinde.
 2. Mimvox'u başlatın, neyin yükleneceğini seçin ve **Kurulumu başlat** düğmesine basın. Uygulama konuşma motorunu ve
    modelleri kendisi yükler ve penceresinde bir ilerleme listesi gösterir: tek bir ses klonlama modeliyle konuşma için
    yaklaşık 13 GB; ses eğitimi, çeviri, anadil aksanı ve müzik kaldırma da dahil yaklaşık 33 GB. Atlanan bir bileşen

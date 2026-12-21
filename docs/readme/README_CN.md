@@ -53,6 +53,7 @@ Mimvox 能在哪些系统上运行，以及用什么硬件计算。只要有受�
 | --- | --- | --- | --- | --- |
 | **Windows** x64 | **支持**（CUDA） | **支持**（ROCm） | **支持**（XPU） | 支持，较慢 |
 | **Linux** x64 | **支持**（CUDA） | **支持**（ROCm） | **支持**（XPU） | 支持，较慢 |
+| **Linux** ARM64 | 未测试（CUDA） | 不支持 | 不支持 | 支持，较慢 |
 
 | 系统 | Apple Silicon（M1 及更新） | Intel |
 | --- | --- | --- |
@@ -62,9 +63,9 @@ Windows 上的 AMD 显卡和 Intel 显卡是 0.11.0 的新增支持。Intel 显�
 
 GTX 10 系列（GTX 1050 至 1080 Ti）NVIDIA 显卡会安装 PyTorch 的 CUDA 12.6 版本，这是包含它们代码的最新版本。尚未在这类显卡上测试：如果你有这样的显卡，请在 [#455](https://github.com/tarpetos/mimvox/issues/455) 告诉我们使用情况。
 
-不支持 Intel 芯片的 Mac：PyTorch 官方为它们提供的版本停在了 2.2，而语音引擎需要 2.11 或更新版本。ARM64 的 Windows 和 Linux（Snapdragon 笔记本、ARM 开发板）没有构建版本：PyTorch 不支持它们的 GPU，所有计算都只能在处理器上进行，而且还没有人试过。
+不支持 Intel 芯片的 Mac：PyTorch 官方为它们提供的版本停在了 2.2，而语音引擎需要 2.11 或更新版本。ARM64 的 Windows（Snapdragon 笔记本）没有构建版本：PyTorch 不支持它们的 GPU，所有计算都只能在处理器上进行，而且还没有人试过。ARM64 的 Linux（ARM 开发板和服务器）在处理器上运行；有 NVIDIA 显卡时，安装程序会安装适用于 ARM 的 PyTorch CUDA 版本，目前还没有人试过。
 
-- **安装程序：** Windows `setup.exe`、Linux `.AppImage` 和 `.deb`（均为 x64），以及适用于 Apple Silicon 的 macOS `.dmg`；每个[版本](https://github.com/tarpetos/mimvox/releases/latest)都提供全部安装程序。
+- **安装程序：** Windows `setup.exe`（x64）、Linux `.AppImage` 和 `.deb`（x64 和 ARM64），以及适用于 Apple Silicon 的 macOS `.dmg`；每个[版本](https://github.com/tarpetos/mimvox/releases/latest)都提供全部安装程序。
 - **显存：** 建议 8 GB 或以上；12 GB 可以运行所有模型。
 - **各模型的占用：** 单个模型工作时的峰值，在 RTX 4070（Linux）上用 145 个词的文本或 60 秒的录音测得；输入更长时占用会略多，而且 Windows 会为桌面保留一部分显存。这些数字仅供参考：Mimvox 不会拿它们做任何检查。每个模型先尝试显卡，再尝试处理器；装不进当时空闲内存的模型会被卸载，应用会说明是哪个模型无法运行、缺了什么。内存何时算不足由操作系统决定（Linux：看它的内存压力；Windows：看正在使用的内存是否被换出，以及它的提交限制），因此在任何硬件上都是如此。
 
@@ -186,7 +187,7 @@ CMU ARCTIC 录音的版权为 Copyright (c) 2003 Carnegie Mellon University；�
 
 ## 快速开始
 
-1. 从[最新版本](https://github.com/tarpetos/mimvox/releases/latest)下载适合你系统的安装程序：Windows（`setup.exe`）、macOS（`.dmg`，Apple Silicon）、Linux（`.AppImage`，或适用于 Debian 和 Ubuntu 的 `.deb`）；Windows 和 Linux 均为 x64。
+1. 从[最新版本](https://github.com/tarpetos/mimvox/releases/latest)下载适合你系统的安装程序：Windows（`setup.exe`）、macOS（`.dmg`，Apple Silicon）、Linux（`.AppImage`，或适用于 Debian 和 Ubuntu 的 `.deb`）；Windows 为 x64，Linux 为 x64 和 ARM64。
 2. 启动 Mimvox，选择要安装的内容，然后按**开始安装**。应用会自行安装语音引擎和模型，并在窗口中显示进度列表：只装语音和一个声音克隆模型约 13 GB，再加上声音训练、翻译、母语口音和去除音乐约 33 GB。当时没装的组件，之后可以在需要它的界面上一键安装。
 3. 把已有的录音拖到**声音** > **录音**上，或选择一个预设（或粘贴你自己的文本）并朗读。然后就可以开始输入文字；在**声音** > **训练**中可以得到更像的声音副本。
 

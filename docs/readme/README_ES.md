@@ -60,6 +60,7 @@ una voz lleva muchas horas).
 | --- | --- | --- | --- | --- |
 | **Windows** x64 | **Sí** (CUDA) | **Sí** (ROCm) | **Sí** (XPU) | Sí, lento |
 | **Linux** x64 | **Sí** (CUDA) | **Sí** (ROCm) | **Sí** (XPU) | Sí, lento |
+| **Linux** ARM64 | Sin probar (CUDA) | No | No | Sí, lento |
 
 | Sistema | Apple Silicon (M1 y posteriores) | Intel |
 | --- | --- | --- |
@@ -70,11 +71,13 @@ Las tarjetas AMD en Windows y las GPU Intel son novedad en la 0.11.0. Los gráfi
 Las tarjetas NVIDIA de la serie GTX 10 (de la GTX 1050 a la 1080 Ti) reciben la compilación de PyTorch para CUDA 12.6, la más reciente con código para ellas. Aún no se ha probado en una tarjeta así: si tienes una, cuéntanos cómo fue en [#455](https://github.com/tarpetos/mimvox/issues/455).
 
 Los Mac con Intel no son compatibles: las compilaciones oficiales de PyTorch para ellos se quedaron en la 2.2, y el
-motor de voz necesita la 2.11 o posterior. No se compila para Windows ni Linux en ARM64 (portátiles con Snapdragon,
-placas ARM): PyTorch no es compatible con sus GPU, así que todo se ejecutaría en el procesador, y nadie lo ha probado.
+motor de voz necesita la 2.11 o posterior. No se compila para Windows en ARM64 (portátiles con Snapdragon): PyTorch no
+es compatible con sus GPU, así que todo se ejecutaría en el procesador, y nadie lo ha probado. Linux en ARM64 (placas
+ARM y servidores) funciona en el procesador; con una tarjeta NVIDIA, la instalación pone la versión CUDA de PyTorch para
+ARM, que nadie ha probado todavía.
 
-- **Instaladores:** `setup.exe` para Windows, `.AppImage` y `.deb` para Linux (todos x64) y un `.dmg` para macOS en
-  Apple Silicon; cada [versión](https://github.com/tarpetos/mimvox/releases/latest) los incluye todos.
+- **Instaladores:** `setup.exe` para Windows (x64), `.AppImage` y `.deb` para Linux (x64 y ARM64) y un `.dmg` para macOS
+  en Apple Silicon; cada [versión](https://github.com/tarpetos/mimvox/releases/latest) los incluye todos.
 - **Memoria de video:** se recomiendan 8 GB o más; con 12 GB funcionan todos los modelos.
 - **Lo que ocupa cada modelo:** el pico de un modelo en funcionamiento, medido en una RTX 4070 (Linux) con un texto de
   145 palabras o una grabación de 60 s; las entradas más largas ocupan un poco más, y Windows reserva parte de la
@@ -240,9 +243,9 @@ Más: [docs/architecture.md](../../docs/architecture.md).
 
 ## Inicio rápido
 
-1. Descarga el instalador para tu sistema desde la
-   [última versión](https://github.com/tarpetos/mimvox/releases/latest): Windows (`setup.exe`), macOS
-   (`.dmg`, Apple Silicon), Linux (`.AppImage`, o `.deb` para Debian y Ubuntu); Windows y Linux en x64.
+1. Descarga el instalador para tu sistema desde la [última versión](https://github.com/tarpetos/mimvox/releases/latest):
+   Windows (`setup.exe`), macOS (`.dmg`, Apple Silicon), Linux (`.AppImage`, o `.deb` para Debian y Ubuntu); Windows en
+   x64, Linux en x64 y ARM64.
 2. Inicia Mimvox, elige qué instalar y pulsa **Iniciar instalación**. La aplicación instala por sí sola el motor de
    voz y los modelos, con una lista de progreso en su ventana: unos 13 GB para la voz con un modelo de clonación,
    unos 33 GB si añades también el entrenamiento de voz, la traducción, el acento nativo y la eliminación de música.

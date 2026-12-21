@@ -53,6 +53,7 @@ Mimvox가 실행되는 환경과 연산에 사용하는 하드웨어입니다. �
 | --- | --- | --- | --- | --- |
 | **Windows** x64 | **지원**(CUDA) | **지원**(ROCm) | **지원**(XPU) | 지원, 느림 |
 | **Linux** x64 | **지원**(CUDA) | **지원**(ROCm) | **지원**(XPU) | 지원, 느림 |
+| **Linux** ARM64 | 미검증(CUDA) | 미지원 | 미지원 | 지원, 느림 |
 
 | 시스템 | Apple Silicon(M1 이상) | Intel |
 | --- | --- | --- |
@@ -62,9 +63,9 @@ Windows의 AMD 그래픽카드와 Intel GPU는 0.11.0에서 새로 지원됩니�
 
 GTX 10 시리즈(GTX 1050~1080 Ti) NVIDIA 그래픽카드에는 해당 코드가 들어 있는 가장 새로운 PyTorch CUDA 12.6 빌드가 설치됩니다. 아직 이런 카드에서 테스트하지 않았습니다. 쓰고 있다면 [#455](https://github.com/tarpetos/mimvox/issues/455)에 사용 결과를 알려 주세요.
 
-Intel Mac은 지원하지 않습니다. Intel Mac용 공식 PyTorch 빌드는 2.2에서 끝났고, 음성 엔진에는 2.11 이상이 필요합니다. ARM64 Windows와 Linux(Snapdragon 노트북, ARM 보드)용으로는 빌드하지 않습니다. 이들의 GPU는 PyTorch에서 지원되지 않아 모든 작업이 CPU에서 실행될 것이고, 아직 아무도 시도해 보지 않았습니다.
+Intel Mac은 지원하지 않습니다. Intel Mac용 공식 PyTorch 빌드는 2.2에서 끝났고, 음성 엔진에는 2.11 이상이 필요합니다. ARM64 Windows(Snapdragon 노트북)용으로는 빌드하지 않습니다. 그 GPU는 PyTorch에서 지원되지 않아 모든 작업이 CPU에서 실행될 것이고, 아직 아무도 시도해 보지 않았습니다. ARM64 Linux(ARM 보드, 서버)에서는 CPU로 실행됩니다. NVIDIA 카드가 있으면 설치 프로그램이 ARM용 PyTorch CUDA 빌드를 설치하지만, 아직 아무도 시도해 보지 않았습니다.
 
-- **설치 프로그램:** Windows `setup.exe`, Linux `.AppImage`와 `.deb`(모두 x64), Apple Silicon용 macOS `.dmg`가 있으며, 모든 [릴리스](https://github.com/tarpetos/mimvox/releases/latest)에 전부 들어 있습니다.
+- **설치 프로그램:** Windows `setup.exe`(x64), Linux `.AppImage`와 `.deb`(x64와 ARM64), Apple Silicon용 macOS `.dmg`가 있으며, 모든 [릴리스](https://github.com/tarpetos/mimvox/releases/latest)에 전부 들어 있습니다.
 - **비디오 메모리:** 8 GB 이상을 권장하며, 12 GB면 모든 모델이 실행됩니다.
 - **모델별 사용량:** 모델 하나가 작업 중일 때의 최대치로, RTX 4070(Linux)에서 145단어 텍스트 또는 60초 녹음으로 측정했습니다. 입력이 길면 조금 더 사용하며, Windows는 그래픽 카드의 일부를 데스크톱용으로 남겨 둡니다. 이 수치는 참고용일 뿐이며, Mimvox는 이 수치를 기준으로 아무것도 확인하지 않습니다. 모든 모델은 먼저 그래픽 카드를, 그다음 CPU를 시도합니다. 그 순간 남은 메모리에 들어가지 않는 모델은 언로드되며, 앱이 어떤 모델을 실행할 수 없었고 무엇이 부족했는지 알려 줍니다. RAM이 부족한지는 운영 체제가 판단하므로(Linux: 메모리 압박, Windows: 사용 중인 메모리의 축출과 커밋 한도), 어떤 하드웨어에서든 마찬가지입니다.
 
@@ -186,7 +187,7 @@ CMU ARCTIC 녹음은 Copyright (c) 2003 Carnegie Mellon University이며, 라이
 
 ## 빠른 시작
 
-1. [최신 릴리스](https://github.com/tarpetos/mimvox/releases/latest)에서 내 시스템에 맞는 설치 프로그램을 내려받으세요. Windows(`setup.exe`), macOS(`.dmg`, Apple Silicon), Linux(`.AppImage` 또는 Debian과 Ubuntu용 `.deb`)가 있으며, Windows와 Linux는 x64용입니다.
+1. [최신 릴리스](https://github.com/tarpetos/mimvox/releases/latest)에서 내 시스템에 맞는 설치 프로그램을 내려받으세요. Windows(`setup.exe`), macOS(`.dmg`, Apple Silicon), Linux(`.AppImage` 또는 Debian과 Ubuntu용 `.deb`)가 있으며, Windows는 x64용, Linux는 x64용과 ARM64용입니다.
 2. Mimvox를 시작하고 설치할 항목을 고른 다음 **설치 실행**을 누르세요. 앱이 음성 엔진과 모델을 직접 설치하며, 창에 진행 목록이 표시됩니다. 음성 복제 모델 하나로 말하기만 하면 약 13 GB, 목소리 학습, 번역, 원어민 억양, 음악 제거까지 포함하면 약 33 GB입니다. 제외한 구성 요소는 나중에 그것이 필요한 화면에서 클릭 한 번으로 설치할 수 있습니다.
 3. 이미 가진 녹음을 **목소리** > **녹음**에 끌어다 놓거나, 프리셋을 고르고(또는 직접 텍스트를 붙여 넣고) 읽으세요. 그다음 텍스트를 입력하면 됩니다. 목소리를 더 가깝게 복제하려면 **목소리** > **학습**을 여세요.
 

@@ -35,6 +35,9 @@ jobs:
           - name: Linux x64
             os: ubuntu-22.04
             kind: linux
+          - name: Linux ARM64
+            os: ubuntu-22.04-arm
+            kind: linux
           - name: macOS Apple Silicon
             os: macos-latest
             kind: macos
@@ -102,22 +105,99 @@ jobs:
             dist/*.sig
 
   deb:
-    name: Updates of the .deb (${{ matrix.image }})
-    runs-on: ubuntu-latest
+    name: Updates of the .deb (${{ matrix.image }}${{ matrix.runner && ', ARM64' || '' }})
+    runs-on: ${{ matrix.runner || 'ubuntu-latest' }}
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        image: ["ubuntu:22.04", "ubuntu:24.04", "ubuntu:26.04", "debian:12", "debian:13"]
+        include:
+          - image: ubuntu:22.04
+          - image: ubuntu:24.04
+          - image: ubuntu:26.04
+          - image: debian:12
+          - image: debian:13
+          - image: debian:13
+            runner: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v7
 
       - name: Update from a package source
         run: docker run --rm -v "$PWD:/repo:ro" ${{ matrix.image }} bash /repo/scripts/build/deb/test.sh
 
+  arm:
+    name: Linux ARM64 speaks
+    needs: build
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: installers-ubuntu-22.04-arm
+          path: out
+
+      - name: Install the .deb
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ./out/*_arm64.deb mesa-vulkan-drivers
+          dpkg-deb -f out/*_arm64.deb Architecture | grep -x arm64
+          grep -x "Architectures: arm64" /etc/apt/sources.list.d/mimvox.sources
+
+      - name: Setup with ZONOS3-Mini on the processor
+        env:
+          XDG_CONFIG_HOME: ${{ runner.temp }}/config
+        run: |
+          python3 /usr/lib/mimvox/tools/setup/setup.py --yes --skip-toolchain --data-dir "$RUNNER_TEMP/data" \
+            --components speech,zonos
+          grep -x 'backend = "cpu"' "$RUNNER_TEMP/data/runtime.toml"
+
+      - name: Speak and write it down
+        env:
+          XDG_CONFIG_HOME: ${{ runner.temp }}/config
+        run: |
+          mimvox-server --data-dir "$RUNNER_TEMP/data" > server.log 2>&1 &
+          server=$!
+          trap 'kill "$server"; wait "$server"; cat server.log' EXIT
+          api=http://127.0.0.1:8765
+          curl -sf --retry 60 --retry-delay 5 --retry-all-errors "$api/v1/models" | jq -e '.data | map(.id) | index("zonos")'
+          reference="$PWD/docs/samples/reference.mp3"
+          jq -n --arg p "$reference" '{method: "voices.import", params: {name: "Arctic", reference_path: $p, language: "en"}}' |
+            curl -sf "$api/rpc" -H "Content-Type: application/json" -d @-
+          jq -n '{model: "zonos", voice: "Arctic", input: "The weather is lovely this morning.", response_format: "wav"}' |
+            curl -sf --max-time 1800 "$api/v1/audio/speech" -H "Content-Type: application/json" -d @- -o speech.wav
+          file speech.wav | grep -q "WAVE audio"
+          text=$(curl -sf --max-time 1800 "$api/v1/audio/transcriptions" -F file=@speech.wav -F language=en -F response_format=text)
+          echo "Whisper heard: $text"
+          grep -qi "weather" <<< "$text" && grep -qi "morning" <<< "$text"
+
+      - name: The AppImage starts the engine
+        env:
+          XDG_CONFIG_HOME: ${{ runner.temp }}/config
+          MIMVOX_DATA: ${{ runner.temp }}/data
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+        run: |
+          printf 'pcm.!default { type null }\nctl.!default { type null }\n' > "$RUNNER_TEMP/alsa.conf"
+          chmod +x out/*_aarch64.AppImage
+          # One frame a second: the runner draws on the processor (lavapipe), 60 frames a second took over 10 minutes.
+          ALSA_CONFIG_PATH="$RUNNER_TEMP/alsa.conf" timeout 900 out/*_aarch64.AppImage --realtime --at 120 --fps 1 \
+            --snap "$PWD/app.png" --tree "$PWD/app.json"
+          jq -e '[.. | .label? // empty | strings | select(startswith("Engine status"))] | first |
+            . == "Engine status and settings: Ready" or . == "Engine status and settings: Loading models…"' app.json
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: linux-arm64-check
+          if-no-files-found: ignore
+          path: |
+            speech.wav
+            app.png
+
   release:
     name: Publish release
-    needs: [build, deb]
+    needs: [build, deb, arm]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
@@ -153,10 +233,10 @@ jobs:
           {
             echo "## Downloads"
             echo
-            echo "| Windows | Linux | macOS |"
-            echo "| :---: | :---: | :---: |"
-            echo "| $(link setup.exe '*_x64-setup.exe') | $(link .AppImage '*_x86_64.AppImage') · $(link .deb '*_amd64.deb') | $(link .dmg '*_aarch64.dmg') |"
-            echo "| x64 | x64; .deb for Debian and Ubuntu | Apple Silicon |"
+            echo "| Windows | Linux | Linux ARM64 | macOS |"
+            echo "| :---: | :---: | :---: | :---: |"
+            echo "| $(link setup.exe '*_x64-setup.exe') | $(link .AppImage '*_x86_64.AppImage') · $(link .deb '*_amd64.deb') | $(link .AppImage '*_aarch64.AppImage') · $(link .deb '*_arm64.deb') | $(link .dmg '*_aarch64.dmg') |"
+            echo "| x64 | x64; .deb for Debian and Ubuntu | ARM64; .deb for Debian and Ubuntu | Apple Silicon |"
             echo
             echo "## What's new"
             echo
@@ -183,6 +263,7 @@ jobs:
           {
             entry windows-x86_64 '*_x64-setup.exe' nsis   # an Inno Setup .exe: the updater runs it with its args
             entry linux-x86_64 '*_x86_64.AppImage' appimage
+            entry linux-aarch64 '*_aarch64.AppImage' appimage
             entry macos-aarch64 '*_aarch64.app.tar.gz' app
           } | jq -s 'add // {}' > ../platforms.json
           jq -n --arg v "$VERSION" --arg d "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --rawfile n ../notes.md \
@@ -206,7 +287,7 @@ jobs:
           gpg --batch --import <<< "$KEY"
           id="$(gpg --list-secret-keys --with-colons | awk -F: '$1 == "fpr" {print $10; exit}')"
           mkdir apt
-          cp out/*_amd64.deb apt/
+          cp out/*.deb apt/
           scripts/build/deb/index.sh apt "$id"
           public="$(mktemp -d)"
           gpg --homedir "$public" --batch --import scripts/build/deb/mimvox-apt.asc

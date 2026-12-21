@@ -53,6 +53,7 @@ Mimvox が動作する環境と、何で計算するかを示します。音声�
 | --- | --- | --- | --- | --- |
 | **Windows** x64 | **対応**（CUDA） | **対応**（ROCm） | **対応**（XPU） | 対応（低速） |
 | **Linux** x64 | **対応**（CUDA） | **対応**（ROCm） | **対応**（XPU） | 対応（低速） |
+| **Linux** ARM64 | 未検証（CUDA） | 非対応 | 非対応 | 対応（低速） |
 
 | システム | Apple Silicon（M1 以降） | Intel |
 | --- | --- | --- |
@@ -62,9 +63,9 @@ Windows の AMD カードと Intel GPU は 0.11.0 で新しく対応しました
 
 GTX 10 シリーズ（GTX 1050〜1080 Ti）の NVIDIA カードには、それらのコードを含む最新の PyTorch の CUDA 12.6 ビルドが入ります。こうしたカードではまだテストされていません。お使いの方は、動作の結果を [#455](https://github.com/tarpetos/mimvox/issues/455) でお知らせください。
 
-Intel Mac には対応していません。Intel Mac 向けの公式 PyTorch ビルドは 2.2 で終了しており、音声エンジンには 2.11 以降が必要です。ARM64 版の Windows と Linux（Snapdragon 搭載ノート PC、ARM ボード）向けにはビルドしていません。これらの GPU は PyTorch でサポートされていないため、すべてが CPU で実行されることになり、しかも誰も試していません。
+Intel Mac には対応していません。Intel Mac 向けの公式 PyTorch ビルドは 2.2 で終了しており、音声エンジンには 2.11 以降が必要です。ARM64 版の Windows（Snapdragon 搭載ノート PC）向けにはビルドしていません。その GPU は PyTorch でサポートされていないため、すべてが CPU で実行されることになり、しかも誰も試していません。ARM64 版の Linux（ARM ボード、サーバー）では CPU で動作します。NVIDIA のカードがあれば、セットアップは ARM 向けの PyTorch CUDA ビルドをインストールしますが、まだ誰も試していません。
 
-- **インストーラー：** Windows は `setup.exe`、Linux は `.AppImage` と `.deb`（いずれも x64）、macOS は Apple Silicon 向けの `.dmg` です。どの[リリース](https://github.com/tarpetos/mimvox/releases/latest)にもすべて揃っています。
+- **インストーラー：** Windows は `setup.exe`（x64）、Linux は `.AppImage` と `.deb`（x64 と ARM64）、macOS は Apple Silicon 向けの `.dmg` です。どの[リリース](https://github.com/tarpetos/mimvox/releases/latest)にもすべて揃っています。
 - **ビデオメモリ：** 8 GB 以上を推奨します。12 GB あればすべてのモデルが動作します。
 - **各モデルの使用量：** 1 つのモデルが動作中のピーク値で、RTX 4070（Linux）で 145 語のテキストまたは 60 秒の録音を使って測定しました。入力が長いともう少し多く使い、Windows はグラフィックカードの一部をデスクトップ用に確保します。これらの数値はあくまで目安で、Mimvox はこれらの数値に照らした確認を一切行いません。どのモデルもまずグラフィックカードを試し、次に CPU を試します。その時点の空きに収まらないモデルはアンロードされ、どのモデルが実行できなかったか、何が足りなかったかがアプリに表示されます。RAM が足りなくなったかどうかはオペレーティングシステムが判断するため（Linux ではメモリプレッシャー、Windows では使用中のメモリの追い出しとコミット制限）、どのハードウェアでも同じです。
 
@@ -186,7 +187,7 @@ CMU ARCTIC の録音は Copyright (c) 2003 Carnegie Mellon University です。�
 
 ## クイックスタート
 
-1. お使いのシステム向けのインストーラーを[最新リリース](https://github.com/tarpetos/mimvox/releases/latest)からダウンロードします：Windows（`setup.exe`）、macOS（`.dmg`、Apple Silicon）、Linux（`.AppImage`、または Debian と Ubuntu 向けの `.deb`）。Windows と Linux は x64 版です。
+1. お使いのシステム向けのインストーラーを[最新リリース](https://github.com/tarpetos/mimvox/releases/latest)からダウンロードします：Windows（`setup.exe`）、macOS（`.dmg`、Apple Silicon）、Linux（`.AppImage`、または Debian と Ubuntu 向けの `.deb`）。Windows は x64 版、Linux は x64 版と ARM64 版です。
 2. Mimvox を起動し、インストールする内容を選んで **セットアップを実行** を押します。アプリが音声エンジンとモデルを自動でインストールし、ウィンドウに進行状況の一覧を表示します。音声クローンモデル 1 つでの読み上げだけなら約 13 GB、声の学習、翻訳、ネイティブアクセント、音楽除去も含めると約 33 GB です。除外したコンポーネントは、それが必要な画面から後でワンクリックでインストールできます。
 3. 手持ちの録音を **音声** > **録音** にドロップするか、プリセットを選んで（または自分のテキストを貼り付けて）読み上げます。あとはテキストを入力するだけです。声をより忠実に再現するには **音声** > **学習** を開きます。
 

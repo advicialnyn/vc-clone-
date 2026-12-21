@@ -59,6 +59,7 @@ one; without one they run on the processor, which works but is several times slo
 | --- | --- | --- | --- | --- |
 | **Windows** x64 | **Yes** (CUDA) | **Yes** (ROCm) | **Yes** (XPU) | Yes, slow |
 | **Linux** x64 | **Yes** (CUDA) | **Yes** (ROCm) | **Yes** (XPU) | Yes, slow |
+| **Linux** ARM64 | Not tested (CUDA) | No | No | Yes, slow |
 
 | System | Apple Silicon (M1 and later) | Intel |
 | --- | --- | --- |
@@ -73,11 +74,12 @@ This was not tested on such a card yet: if you have one, please tell how it went
 [#455](https://github.com/tarpetos/mimvox/issues/455).
 
 Intel Macs are not supported: the official PyTorch builds for them stopped at 2.2, and the speech engine needs 2.11 or
-newer. ARM64 Windows and Linux (Snapdragon laptops, ARM boards) are not built: their GPUs are not supported by
-PyTorch, so everything would run on the processor, and nobody has tried them.
+newer. ARM64 Windows (Snapdragon laptops) is not built: PyTorch does not support its GPUs, so everything would run on
+the processor, and nobody has tried it. ARM64 Linux (ARM boards and servers) runs on the processor; with an NVIDIA card,
+setup installs PyTorch's CUDA build for ARM, which nobody has tried yet.
 
-- **Installers:** Windows `setup.exe`, Linux `.AppImage` and `.deb` (all x64), and a macOS `.dmg` for Apple Silicon;
-  every [release](https://github.com/tarpetos/mimvox/releases/latest) has them all.
+- **Installers:** Windows `setup.exe` (x64), Linux `.AppImage` and `.deb` (x64 and ARM64), and a macOS `.dmg` for Apple
+  Silicon; every [release](https://github.com/tarpetos/mimvox/releases/latest) has them all.
 - **Video memory:** 8 GB or more is recommended; 12 GB runs every model.
 - **What each model takes:** the peak of one model at work, measured on an RTX 4070 (Linux) with a 145-word text or a
   60 s recording; longer inputs take a little more, and Windows keeps part of a card for the desktop. These figures are
@@ -236,9 +238,9 @@ More: [docs/architecture.md](docs/architecture.md).
 
 ## Quick start
 
-1. Download the installer for your system from the
-   [latest release](https://github.com/tarpetos/mimvox/releases/latest): Windows (`setup.exe`), macOS
-   (`.dmg`, Apple Silicon), Linux (`.AppImage`, or `.deb` for Debian and Ubuntu); Windows and Linux on x64.
+1. Download the installer for your system from the [latest release](https://github.com/tarpetos/mimvox/releases/latest):
+   Windows (`setup.exe`), macOS (`.dmg`, Apple Silicon), Linux (`.AppImage`, or `.deb` for Debian and Ubuntu); Windows
+   on x64, Linux on x64 and ARM64.
 2. Start Mimvox, choose what to install and press **Run setup**. The app installs the speech engine and the models
    by itself, with a progress list in its window: about 13 GB for speech with one voice-cloning model, about 33 GB
    with voice training, translation, native accent and music removal too. A part left out installs later in one click,

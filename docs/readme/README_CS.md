@@ -59,6 +59,7 @@ ní běží na procesoru, což funguje, ale je to několikrát pomalejší (tré
 | --- | --- | --- | --- | --- |
 | **Windows** x64 | **Ano** (CUDA) | **Ano** (ROCm) | **Ano** (XPU) | Ano, pomalu |
 | **Linux** x64 | **Ano** (CUDA) | **Ano** (ROCm) | **Ano** (XPU) | Ano, pomalu |
+| **Linux** ARM64 | Nevyzkoušeno (CUDA) | Ne | Ne | Ano, pomalu |
 
 | Systém | Apple Silicon (M1 a novější) | Intel |
 | --- | --- | --- |
@@ -73,11 +74,12 @@ takové kartě to zatím nebylo vyzkoušeno: pokud ji máte, napište prosím, j
 [#455](https://github.com/tarpetos/mimvox/issues/455).
 
 Počítače Mac s procesorem Intel podporované nejsou: oficiální sestavení PyTorch pro ně skončila u verze 2.2 a hlasové
-jádro potřebuje 2.11 nebo novější. Verze pro Windows a Linux na ARM64 (notebooky se Snapdragonem, desky ARM) nevznikají:
-jejich GPU PyTorch nepodporuje, takže by všechno běželo na procesoru, a nikdo je nevyzkoušel.
+jádro potřebuje 2.11 nebo novější. Verze pro Windows na ARM64 (notebooky se Snapdragonem) nevzniká: jejich GPU PyTorch
+nepodporuje, takže by všechno běželo na procesoru, a nikdo ji nevyzkoušel. Linux na ARM64 (desky ARM a servery) běží na
+procesoru; s kartou NVIDIA instalace nainstaluje sestavení PyTorch s CUDA pro ARM, které zatím nikdo nevyzkoušel.
 
-- **Instalační soubory:** pro Windows `setup.exe`, pro Linux `.AppImage` a `.deb` (vše x64) a pro macOS na Apple Silicon
-  `.dmg`; všechny jsou u každého [vydání](https://github.com/tarpetos/mimvox/releases/latest).
+- **Instalační soubory:** pro Windows `setup.exe` (x64), pro Linux `.AppImage` a `.deb` (x64 a ARM64) a pro macOS na
+  Apple Silicon `.dmg`; všechny jsou u každého [vydání](https://github.com/tarpetos/mimvox/releases/latest).
 - **Paměť grafické karty:** doporučuje se 8 GB a víc; s 12 GB běží každý model.
 - **Kolik který model zabere:** špička jednoho pracujícího modelu, změřená na RTX 4070 (Linux) s textem o 145 slovech
   nebo s nahrávkou dlouhou 60 s; delší vstupy zaberou o něco víc a Windows si část karty nechává pro plochu. Čísla jsou
@@ -237,8 +239,8 @@ Víc: [docs/architecture.md](../../docs/architecture.md).
 ## Rychlý start
 
 1. Stáhněte instalační soubor pro svůj systém z
-   [nejnovějšího vydání](https://github.com/tarpetos/mimvox/releases/latest): Windows (`setup.exe`), macOS
-   (`.dmg`, Apple Silicon), Linux (`.AppImage`, nebo `.deb` pro Debian a Ubuntu); Windows a Linux na x64.
+   [nejnovějšího vydání](https://github.com/tarpetos/mimvox/releases/latest): Windows (`setup.exe`), macOS (`.dmg`,
+   Apple Silicon), Linux (`.AppImage`, nebo `.deb` pro Debian a Ubuntu); Windows na x64, Linux na x64 a ARM64.
 2. Spusťte Mimvox, vyberte, co nainstalovat, a klikněte na **Spustit instalaci**. Aplikace sama nainstaluje hlasové
    jádro a modely a v okně ukazuje průběh: asi 13 GB pro řeč s jedním modelem pro klonování hlasu, asi 33 GB i s
    tréninkem hlasu, překladem, nativním akcentem a odstraněním hudby. Co vynecháte, doinstalujete později jedním

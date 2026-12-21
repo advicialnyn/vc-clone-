@@ -29,6 +29,8 @@ jobs:
           - { name: Linux ROCm, os: ubuntu-latest, backend: rocm }
           - { name: Windows XPU, os: windows-latest, backend: xpu }
           - { name: Linux XPU, os: ubuntu-latest, backend: xpu }
+          - { name: Linux ARM64, os: ubuntu-24.04-arm, backend: cpu }
+          - { name: Linux ARM64 CUDA, os: ubuntu-24.04-arm, backend: cuda }
     defaults:
       run:
         shell: bash

@@ -61,6 +61,7 @@ ist (das Training einer Stimme dauert viele Stunden).
 | --- | --- | --- | --- | --- |
 | **Windows** x64 | **Ja** (CUDA) | **Ja** (ROCm) | **Ja** (XPU) | Ja, langsam |
 | **Linux** x64 | **Ja** (CUDA) | **Ja** (ROCm) | **Ja** (XPU) | Ja, langsam |
+| **Linux** ARM64 | Nicht getestet (CUDA) | Nein | Nein | Ja, langsam |
 
 | System | Apple Silicon (M1 und neuer) | Intel |
 | --- | --- | --- |
@@ -71,11 +72,13 @@ AMD-Karten unter Windows und Intel-GPUs sind neu in 0.11.0. Intel-Grafik wurde u
 NVIDIA-Karten der GTX-10-Serie (GTX 1050 bis 1080 Ti) bekommen den CUDA-12.6-Build von PyTorch, den neuesten mit Code für sie. Das wurde noch nicht auf einer solchen Karte getestet: Wenn Sie eine haben, berichten Sie bitte in [#455](https://github.com/tarpetos/mimvox/issues/455), wie es lief.
 
 Intel-Macs werden nicht unterstützt: Die offiziellen PyTorch-Builds für sie endeten bei 2.2, und die Sprach-Engine
-braucht 2.11 oder neuer. Für Windows und Linux auf ARM64 (Snapdragon-Laptops, ARM-Boards) gibt es keine Builds: Ihre
-GPUs werden von PyTorch nicht unterstützt, also liefe alles auf dem Prozessor, und niemand hat sie ausprobiert.
+braucht 2.11 oder neuer. Für Windows auf ARM64 (Snapdragon-Laptops) gibt es keinen Build: Ihre GPUs werden von PyTorch
+nicht unterstützt, also liefe alles auf dem Prozessor, und niemand hat es ausprobiert. Linux auf ARM64 (ARM-Boards und
+Server) läuft auf dem Prozessor; mit einer NVIDIA-Karte installiert die Einrichtung den CUDA-Build von PyTorch für ARM,
+den noch niemand ausprobiert hat.
 
-- **Installationsprogramme:** Windows `setup.exe`, Linux `.AppImage` und `.deb` (alle x64) sowie ein macOS-`.dmg` für
-  Apple Silicon; jedes [Release](https://github.com/tarpetos/mimvox/releases/latest) enthält sie alle.
+- **Installationsprogramme:** Windows `setup.exe` (x64), Linux `.AppImage` und `.deb` (x64 und ARM64) sowie ein
+  macOS-`.dmg` für Apple Silicon; jedes [Release](https://github.com/tarpetos/mimvox/releases/latest) enthält sie alle.
 - **Grafikspeicher:** 8 GB oder mehr werden empfohlen; mit 12 GB laufen alle Modelle.
 - **Was jedes Modell braucht:** der Spitzenwert eines einzelnen Modells bei der Arbeit, gemessen auf einer RTX 4070
   (Linux) mit einem Text von 145 Wörtern oder einer Aufnahme von 60 s; längere Eingaben brauchen etwas mehr, und
@@ -246,7 +249,8 @@ Mehr: [docs/architecture.md](../../docs/architecture.md).
 
 1. Lade das Installationsprogramm für dein System aus dem
    [neuesten Release](https://github.com/tarpetos/mimvox/releases/latest) herunter: Windows (`setup.exe`), macOS
-   (`.dmg`, Apple Silicon), Linux (`.AppImage` oder `.deb` für Debian und Ubuntu); Windows und Linux auf x64.
+   (`.dmg`, Apple Silicon), Linux (`.AppImage` oder `.deb` für Debian und Ubuntu); Windows auf x64, Linux auf x64 und
+   ARM64.
 2. Starte Mimvox, wähle aus, was installiert werden soll, und drück **Einrichtung starten**. Die App installiert die
    Sprach-Engine und die Modelle selbst, mit einer Fortschrittsliste in ihrem Fenster: etwa 13 GB für die
    Sprachausgabe mit einem Modell zum Stimmklonen, etwa 33 GB, wenn auch Stimmtraining, Übersetzung,

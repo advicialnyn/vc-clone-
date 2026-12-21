@@ -47,6 +47,8 @@ Download the installer for your system from the [latest release](https://github.
 | macOS (Apple Silicon) | `Mimvox_<version>_aarch64.dmg` | Open it and drag **Mimvox** into **Applications**. |
 | Linux (any distribution) | `mimvox_<version>_x86_64.AppImage` | Make it executable (`chmod +x`), then run it. |
 | Debian, Ubuntu | `mimvox_<version>_amd64.deb` | `sudo apt install ./mimvox_<version>_amd64.deb` |
+| Linux on ARM64 | `mimvox_<version>_aarch64.AppImage` | Make it executable (`chmod +x`), then run it. |
+| Debian, Ubuntu on ARM64 | `mimvox_<version>_arm64.deb` | `sudo apt install ./mimvox_<version>_arm64.deb` |
 
 The installers are not signed with a paid certificate yet, so the system warns the first time:
 

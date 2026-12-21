@@ -222,8 +222,10 @@
       <div class="others" id="others">
         <a data-asset="x64-setup.exe" href="https://github.com/tarpetos/mimvox/releases/latest">Windows<span>setup.exe</span></a>
         <a data-asset=".dmg" href="https://github.com/tarpetos/mimvox/releases/latest">macOS<span>.dmg, Apple Silicon</span></a>
-        <a data-asset=".AppImage" href="https://github.com/tarpetos/mimvox/releases/latest">Linux<span>.AppImage</span></a>
-        <a data-asset=".deb" href="https://github.com/tarpetos/mimvox/releases/latest">Debian, Ubuntu<span>.deb</span></a>
+        <a data-asset="_x86_64.AppImage" href="https://github.com/tarpetos/mimvox/releases/latest">Linux<span>.AppImage</span></a>
+        <a data-asset="_amd64.deb" href="https://github.com/tarpetos/mimvox/releases/latest">Debian, Ubuntu<span>.deb</span></a>
+        <a data-asset="_aarch64.AppImage" href="https://github.com/tarpetos/mimvox/releases/latest">Linux ARM64<span>.AppImage</span></a>
+        <a data-asset="_arm64.deb" href="https://github.com/tarpetos/mimvox/releases/latest">Debian, Ubuntu ARM64<span>.deb</span></a>
       </div>
       <div class="meta">The app is the first step: on its first start it installs the speech engine and the models you choose (13 to 61 GB).</div>
     </div>
@@ -327,6 +329,7 @@
         <tr><th>System</th><th>NVIDIA</th><th>AMD (RX 6000 and newer)</th><th>Intel (Arc, Core Ultra; not tested on Linux)</th><th>CPU</th></tr>
         <tr><td><b>Windows</b> x64</td><td class="yes">Yes (CUDA)</td><td class="yes">Yes (ROCm)</td><td class="yes">Yes (XPU)</td><td class="slow">Yes, slow</td></tr>
         <tr><td><b>Linux</b> x64</td><td class="yes">Yes (CUDA)</td><td class="yes">Yes (ROCm)</td><td class="yes">Yes (XPU)</td><td class="slow">Yes, slow</td></tr>
+        <tr><td><b>Linux</b> ARM64</td><td class="slow">Not tested (CUDA)</td><td class="no">No</td><td class="no">No</td><td class="slow">Yes, slow</td></tr>
       </table>
     </div>
     <div class="panel" style="margin-top: 16px">
@@ -452,7 +455,7 @@
 (() => {
   const ua = navigator.userAgent;
   const os = /Windows/.test(ua) ? "windows" : /Mac OS X|Macintosh/.test(ua) ? "mac" : /Linux|X11/.test(ua) && !/Android/.test(ua) ? "linux" : null;
-  const wanted = { windows: ["x64-setup.exe", "Download for Windows"], mac: [".dmg", "Download for macOS"], linux: [".AppImage", "Download for Linux"] }[os];
+  const wanted = { windows: ["x64-setup.exe", "Download for Windows"], mac: [".dmg", "Download for macOS"], linux: [/aarch64|arm64/i.test(ua) ? "_aarch64.AppImage" : "_x86_64.AppImage", "Download for Linux"] }[os];
   if (wanted) document.getElementById("main-label").textContent = wanted[1];
   const mb = (n) => `${Math.round(n / 1048576)} MB`;
   fetch("https://api.github.com/repos/tarpetos/mimvox/releases/latest")

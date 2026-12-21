@@ -15,8 +15,8 @@ const RELEASES_API: &str = "https://api.github.com/repos/tarpetos/mimvox/release
 const TRANSLATED_CHANGELOG: &str = "https://raw.githubusercontent.com/tarpetos/mimvox/master/docs/changelog/CHANGELOG_";
 /// The first version whose notes are translated.
 const TRANSLATED_FROM: &str = "0.10.0";
-/// 0.2.0 is the first release with signed installers and a `latest.json`.
-const OLDEST: &str = "0.2.0";
+/// 0.2.0 is the first release with signed installers and a `latest.json`; ARM Linux is built from 0.13.4 on.
+const OLDEST: &str = if cfg!(all(target_os = "linux", target_arch = "aarch64")) { "0.13.4" } else { "0.2.0" };
 /// A release with this heading in its English notes hides every version before it.
 const BREAKING: &str = "### Breaking changes";
 /// Public half of the release workflow's signing key (`cargo packager signer generate`).
@@ -182,7 +182,7 @@ pub fn releases() -> Result<Vec<Release>, Failure> {
         return Err(Failure::Log(format!("GitHub answered HTTP {status}.")));
     }
     let list: Vec<ApiRelease> = response.json().map_err(log)?;
-    let mut list = listed(list, &current().map_err(Failure::Log)?);
+    let mut list = listed(list, &current().map_err(Failure::Log)?, OLDEST);
     in_app_language(list.iter_mut().map(|r| (r.version.as_str(), &mut r.notes)));
     Ok(list)
 }
@@ -295,8 +295,8 @@ pub fn hide_outdated(list: &mut Vec<Release>, current: &Version) {
     }
 }
 
-fn listed(list: Vec<ApiRelease>, current: &Version) -> Vec<Release> {
-    let oldest = Version::parse(OLDEST).expect("valid OLDEST");
+fn listed(list: Vec<ApiRelease>, current: &Version, oldest: &str) -> Vec<Release> {
+    let oldest = Version::parse(oldest).expect("valid oldest version");
     let mut out: Vec<(Version, Release)> = list
         .into_iter()
         .filter(|r| !r.draft && !r.prerelease)
@@ -472,7 +472,7 @@ mod tests {
             api("v0.4.0", true),
             api("v0.10.0", false),
         ];
-        let got = listed(list, &Version::new(0, 10, 0));
+        let got = listed(list, &Version::new(0, 10, 0), "0.2.0");
         let versions: Vec<_> = got.iter().map(|r| r.version.as_str()).collect();
         assert_eq!(versions, ["0.10.0", "0.3.0", "0.2.0"]);
         assert_eq!(got[1].date, "2026-11-14");
@@ -493,7 +493,7 @@ mod tests {
                 breaking("v0.14.0"),
                 api("v0.15.0", false),
             ];
-            listed(list, &Version::parse(current).unwrap()).into_iter().map(|r| r.version).collect()
+            listed(list, &Version::parse(current).unwrap(), "0.2.0").into_iter().map(|r| r.version).collect()
         };
         assert_eq!(seen("0.11.0"), ["0.15.0", "0.14.0", "0.13.0", "0.12.0", "0.11.0"]);
         assert_eq!(seen("0.13.0"), ["0.15.0", "0.14.0", "0.13.0", "0.12.0"]);

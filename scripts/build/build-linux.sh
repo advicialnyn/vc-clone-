@@ -5,7 +5,7 @@
 #   --formats appimage,deb   which installers to build (default: both; comma separated)
 #   --skip-compile           reuse target/release (only re-stage resources and re-package)
 #
-# Output: dist/mimvox_<version>_amd64.deb and dist/*.AppImage.
+# Output: dist/mimvox_<version>_<amd64 or arm64>.deb and dist/*.AppImage.
 # Env: CARGO_PACKAGER_VERSION, CARGO_BUILD_JOBS (default 6), CARGO_TARGET_DIR.
 set -euo pipefail
 

@@ -10,7 +10,7 @@ dpkg-scanpackages --multiversion . > Packages
     echo "Origin: Mimvox"
     echo "Label: Mimvox"
     echo "Suite: stable"
-    echo "Architectures: amd64"
+    echo "Architectures: $(sed -n 's/^Architecture: //p' Packages | sort -u | xargs)"
     echo "Date: $(LC_ALL=C date -Ru)"
     echo "SHA256:"
     echo " $(sha256sum Packages | cut -d' ' -f1) $(stat -c%s Packages) Packages"

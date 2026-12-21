@@ -60,6 +60,7 @@ kali lebih lambat (melatih satu suara memakan waktu berjam-jam).
 | --- | --- | --- | --- | --- |
 | **Windows** x64 | **Ya** (CUDA) | **Ya** (ROCm) | **Ya** (XPU) | Ya, lambat |
 | **Linux** x64 | **Ya** (CUDA) | **Ya** (ROCm) | **Ya** (XPU) | Ya, lambat |
+| **Linux** ARM64 | Belum diuji (CUDA) | Tidak | Tidak | Ya, lambat |
 
 | Sistem | Apple Silicon (M1 dan yang lebih baru) | Intel |
 | --- | --- | --- |
@@ -69,12 +70,13 @@ Kartu AMD di Windows dan GPU Intel baru hadir di 0.11.0. Grafis Intel sudah diuj
 
 Kartu NVIDIA seri GTX 10 (GTX 1050 hingga 1080 Ti) mendapat build PyTorch untuk CUDA 12.6, build terbaru yang punya kode untuk kartu itu. Ini belum diuji di kartu seperti itu: jika Anda memilikinya, mohon ceritakan hasilnya di [#455](https://github.com/tarpetos/mimvox/issues/455).
 
-Mac Intel tidak didukung: build PyTorch resmi untuk Mac Intel berhenti di versi 2.2, sedangkan mesin ucapan
-membutuhkan 2.11 atau yang lebih baru. Windows dan Linux ARM64 (laptop Snapdragon, papan ARM) tidak dibuatkan build:
-GPU-nya tidak didukung oleh PyTorch, sehingga semuanya akan berjalan di prosesor, dan belum ada yang mencobanya.
+Mac Intel tidak didukung: build PyTorch resmi untuk Mac Intel berhenti di versi 2.2, sedangkan mesin ucapan membutuhkan
+2.11 atau yang lebih baru. Windows ARM64 (laptop Snapdragon) tidak dibuatkan build: GPU-nya tidak didukung oleh PyTorch,
+sehingga semuanya akan berjalan di prosesor, dan belum ada yang mencobanya. Linux ARM64 (papan ARM dan server) berjalan
+di prosesor; dengan kartu NVIDIA, penyiapan memasang build CUDA PyTorch untuk ARM, yang belum pernah dicoba siapa pun.
 
-- **Penginstal:** Windows `setup.exe`, Linux `.AppImage` dan `.deb` (semuanya x64), serta `.dmg` macOS untuk Apple
-  Silicon; setiap [rilis](https://github.com/tarpetos/mimvox/releases/latest) menyediakan semuanya.
+- **Penginstal:** Windows `setup.exe` (x64), Linux `.AppImage` dan `.deb` (x64 dan ARM64), serta `.dmg` macOS untuk
+  Apple Silicon; setiap [rilis](https://github.com/tarpetos/mimvox/releases/latest) menyediakan semuanya.
 - **Memori video:** disarankan 8 GB atau lebih; dengan 12 GB semua model bisa berjalan.
 - **Kebutuhan tiap model:** puncak pemakaian satu model saat bekerja, diukur di RTX 4070 (Linux) dengan teks 145 kata
   atau rekaman 60 detik; input yang lebih panjang memakan sedikit lebih banyak, dan Windows menyisihkan sebagian memori
@@ -240,9 +242,9 @@ Selengkapnya: [docs/architecture.md](../../docs/architecture.md).
 
 ## Mulai cepat
 
-1. Unduh penginstal untuk sistem Anda dari
-   [rilis terbaru](https://github.com/tarpetos/mimvox/releases/latest): Windows (`setup.exe`), macOS
-   (`.dmg`, Apple Silicon), Linux (`.AppImage`, atau `.deb` untuk Debian dan Ubuntu); Windows dan Linux untuk x64.
+1. Unduh penginstal untuk sistem Anda dari [rilis terbaru](https://github.com/tarpetos/mimvox/releases/latest): Windows
+   (`setup.exe`), macOS (`.dmg`, Apple Silicon), Linux (`.AppImage`, atau `.deb` untuk Debian dan Ubuntu); Windows untuk
+   x64, Linux untuk x64 dan ARM64.
 2. Jalankan Mimvox, pilih apa yang akan dipasang, lalu tekan **Mulai instalasi**. Aplikasi memasang mesin ucapan dan
    model dengan sendirinya, dengan daftar progres di jendelanya: sekitar 13 GB untuk ucapan dengan satu model kloning
    suara, sekitar 33 GB jika ditambah pelatihan suara, terjemahan, aksen penutur asli, dan penghapusan musik. Komponen

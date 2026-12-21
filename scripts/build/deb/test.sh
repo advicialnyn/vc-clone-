@@ -16,19 +16,22 @@ key() { gpg --batch --quiet --passphrase '' --quick-generate-key "$1" ed25519 si
 key right && key wrong
 gpg --armor --export right > key.asc
 
-package() { # version
-    mkdir -p "p$1/DEBIAN" "p$1/usr/bin"
-    printf '#!/bin/sh\necho %s\n' "$1" > "p$1/usr/bin/mimvox"
-    chmod 755 "p$1/usr/bin/mimvox"
-    printf 'Package: mimvox\nVersion: %s\nArchitecture: amd64\nMaintainer: t <t@example.org>\nDescription: t\n' "$1" \
-        > "p$1/DEBIAN/control"
-    dpkg-deb -b "p$1" "mimvox_$1_amd64.deb" >/dev/null
-    MIMVOX_APT_URL="file:$work/source/" "$here/finish.sh" "mimvox_$1_amd64.deb" key.asc
+arch=$(dpkg --print-architecture)
+other=$([ "$arch" = amd64 ] && echo arm64 || echo amd64)
+package() { # version [architecture]
+    a=${2:-$arch}
+    mkdir -p "p$1$a/DEBIAN" "p$1$a/usr/bin"
+    printf '#!/bin/sh\necho %s\n' "$1" > "p$1$a/usr/bin/mimvox"
+    chmod 755 "p$1$a/usr/bin/mimvox"
+    printf 'Package: mimvox\nVersion: %s\nArchitecture: %s\nMaintainer: t <t@example.org>\nDescription: t\n' "$1" "$a" \
+        > "p$1$a/DEBIAN/control"
+    dpkg-deb -b "p$1$a" "mimvox_$1_$a.deb" >/dev/null
+    MIMVOX_APT_URL="file:$work/source/" "$here/finish.sh" "mimvox_$1_$a.deb" key.asc
 }
-publish() { # version, key
+publish() { # version, key, [more packages]
     rm -rf source
     mkdir source
-    cp "mimvox_$1_amd64.deb" source/
+    cp "mimvox_$1_$arch.deb" "${@:3}" source/
     "$here/index.sh" source "$2"
 }
 expect() { # version, what was tried
@@ -40,7 +43,8 @@ update=/usr/lib/mimvox/bin/apt-update
 conf=/etc/apt/sources.list.d/mimvox.sources
 
 for v in 1.0 2.0 3.0 4.0; do package "$v"; done
-dpkg -i mimvox_1.0_amd64.deb >/dev/null
+package 9.0 "$other"
+dpkg -i "mimvox_1.0_$arch.deb" >/dev/null
 dpkg --verify mimvox
 test -f /usr/share/mime/packages/mimvox-licence.xml
 echo "ok: the package knows the licence file type"
@@ -60,12 +64,17 @@ publish 1.0 right
 refused "$update" download
 expect 2.0 "an older version is not installed"
 
+publish 2.0 right "mimvox_9.0_$other.deb"
+grep -q "^Architectures: .*$other" source/InRelease
+refused "$update" download
+expect 2.0 "a newer package for the other architecture is not installed"
+
 publish 3.0 wrong
 refused "$update" download
 expect 2.0 "a source signed with another key is refused"
 
 publish 3.0 right
-cp mimvox_4.0_amd64.deb source/mimvox_3.0_amd64.deb
+cp "mimvox_4.0_$arch.deb" "source/mimvox_3.0_$arch.deb"
 refused "$update" download
 expect 2.0 "a package that differs from the signed list is refused"
 
@@ -83,7 +92,7 @@ echo "ok: the helper takes only its two words"
 
 echo "Enabled: no" >> "$conf"
 publish 4.0 right
-dpkg -i mimvox_4.0_amd64.deb >/dev/null
+dpkg -i "mimvox_4.0_$arch.deb" >/dev/null
 grep -qx "Enabled: no" "$conf"
 expect 4.0 "an update keeps a source that was turned off"
 

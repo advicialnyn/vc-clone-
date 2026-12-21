@@ -1917,6 +1917,8 @@ class Setup:
                 cap = self.read([smi, "--query-gpu=compute_cap", "--format=csv,noheader"]).split()
                 arch = cap[0] if cap and re.fullmatch(r"\d+\.\d+", cap[0]) else ""
                 return Gpu("cuda", first[0].strip(), vram, "nvidia", arch)
+        if self.plat == "linux" and self.arch != "x86_64":
+            return Gpu("cpu")  # PyTorch has no ROCm or XPU build for ARM Linux
         if self.plat == "linux":
             return amd_gpu() or intel_gpu() or Gpu("cpu")
         if self.plat == "windows":

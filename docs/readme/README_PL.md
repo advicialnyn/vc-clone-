@@ -59,6 +59,7 @@ karta graficzna; bez niej korzystają z procesora, co działa, ale kilka razy wo
 | --- | --- | --- | --- | --- |
 | **Windows** x64 | **Tak** (CUDA) | **Tak** (ROCm) | **Tak** (XPU) | Tak, wolno |
 | **Linux** x64 | **Tak** (CUDA) | **Tak** (ROCm) | **Tak** (XPU) | Tak, wolno |
+| **Linux** ARM64 | Nie testowano (CUDA) | Nie | Nie | Tak, wolno |
 
 | System | Apple Silicon (M1 i nowsze) | Intel |
 | --- | --- | --- |
@@ -69,11 +70,12 @@ Karty AMD w Windows i karty Intel to nowość w 0.11.0. Grafikę Intel sprawdzon
 Karty NVIDIA serii GTX 10 (od GTX 1050 do 1080 Ti) dostają kompilację PyTorch dla CUDA 12.6, najnowszą z kodem dla nich. Nie sprawdzono tego jeszcze na takiej karcie: jeśli masz taką, napisz, jak poszło, w [#455](https://github.com/tarpetos/mimvox/issues/455).
 
 Komputery Mac z procesorem Intel nie są obsługiwane: oficjalne wersje PyTorch dla nich zatrzymały się na 2.2, a silnik
-mowy wymaga wersji 2.11 lub nowszej. Wersji dla Windows i Linuksa na ARM64 (laptopy ze Snapdragonem, płytki ARM) nie
-ma: ich układy graficzne nie są obsługiwane przez PyTorch, więc wszystko działałoby na procesorze, a nikt ich nie
-wypróbował.
+mowy wymaga wersji 2.11 lub nowszej. Wersji dla Windows na ARM64 (laptopy ze Snapdragonem) nie ma: ich układy graficzne
+nie są obsługiwane przez PyTorch, więc wszystko działałoby na procesorze, a nikt jej nie wypróbował. Linux na ARM64
+(płytki ARM i serwery) działa na procesorze; z kartą NVIDIA instalacja wgrywa wersję CUDA PyTorch dla ARM, której nikt
+jeszcze nie wypróbował.
 
-- **Instalatory:** Windows `setup.exe`, Linux `.AppImage` i `.deb` (wszystkie x64) oraz `.dmg` dla macOS na Apple
+- **Instalatory:** Windows `setup.exe` (x64), Linux `.AppImage` i `.deb` (x64 i ARM64) oraz `.dmg` dla macOS na Apple
   Silicon; każde [wydanie](https://github.com/tarpetos/mimvox/releases/latest) zawiera je wszystkie.
 - **Pamięć karty graficznej:** zalecane 8 GB lub więcej; przy 12 GB działa każdy model.
 - **Ile zajmuje każdy model:** szczytowe zużycie jednego pracującego modelu, zmierzone na RTX 4070 (Linux) dla tekstu
@@ -240,9 +242,9 @@ Więcej: [docs/architecture.md](../../docs/architecture.md).
 
 ## Szybki start
 
-1. Pobierz instalator dla swojego systemu z
-   [najnowszego wydania](https://github.com/tarpetos/mimvox/releases/latest): Windows (`setup.exe`), macOS
-   (`.dmg`, Apple Silicon), Linux (`.AppImage` lub `.deb` dla Debiana i Ubuntu); Windows i Linux na x64.
+1. Pobierz instalator dla swojego systemu z [najnowszego wydania](https://github.com/tarpetos/mimvox/releases/latest):
+   Windows (`setup.exe`), macOS (`.dmg`, Apple Silicon), Linux (`.AppImage` lub `.deb` dla Debiana i Ubuntu); Windows na
+   x64, Linux na x64 i ARM64.
 2. Uruchom Mimvox, wybierz, co zainstalować, i naciśnij **Uruchom instalację**. Aplikacja sama instaluje silnik mowy
    i modele, pokazując w oknie listę postępu: około 13 GB dla mowy z jednym modelem klonowania głosu, około 33 GB,
    jeśli dochodzą też trening głosu, tłumaczenie, rodzimy akcent i usuwanie muzyki. Pominiętą część można doinstalować
