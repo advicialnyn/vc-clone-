@@ -1931,7 +1931,7 @@
   "playbar.position": "Posición",
   "playbar.position_value": "{pos} de {len}",
   "playbar.generating": "Generando",
-  "playbar.generating_help": "Podrás avanzar o retroceder cuando se haya generado todo el texto",
+  "playbar.generating_help": "Podrás avanzar o retroceder cuando se sepa cuánto está hecho",
   "playbar.volume": "Volumen",
   "playbar.volume_value": "Volumen: {value}",
   "playbar.mute": "Silenciar",

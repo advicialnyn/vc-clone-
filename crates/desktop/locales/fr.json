@@ -1931,7 +1931,7 @@
   "playbar.position": "Position",
   "playbar.position_value": "{pos} sur {len}",
   "playbar.generating": "Génération",
-  "playbar.generating_help": "On peut se déplacer dans l'audio une fois tout le texte généré",
+  "playbar.generating_help": "On peut se déplacer dans l'audio dès qu'on sait quelle part est prête",
   "playbar.volume": "Volume",
   "playbar.volume_value": "Volume : {value}",
   "playbar.mute": "Couper le son",

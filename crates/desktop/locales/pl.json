@@ -1995,7 +1995,7 @@
   "playbar.position": "Pozycja",
   "playbar.position_value": "{pos} z {len}",
   "playbar.generating": "Generowanie",
-  "playbar.generating_help": "Przewijanie zadziała, gdy cały tekst zostanie wygenerowany",
+  "playbar.generating_help": "Przewijanie zadziała, gdy będzie wiadomo, ile jest gotowe",
   "playbar.volume": "Głośność",
   "playbar.volume_value": "Głośność: {value}",
   "playbar.mute": "Wycisz",

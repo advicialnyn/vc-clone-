@@ -1995,7 +1995,7 @@
   "playbar.position": "Позиція",
   "playbar.position_value": "{pos} з {len}",
   "playbar.generating": "Генерування",
-  "playbar.generating_help": "Перемотування працюватиме, коли весь текст буде згенеровано",
+  "playbar.generating_help": "Перемотування працюватиме, коли стане відомо, скільки вже готово",
   "playbar.volume": "Гучність",
   "playbar.volume_value": "Гучність: {value}",
   "playbar.mute": "Вимкнути звук",

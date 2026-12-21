@@ -1867,7 +1867,7 @@
   "playbar.position": "再生位置",
   "playbar.position_value": "{pos} / {len}",
   "playbar.generating": "生成中",
-  "playbar.generating_help": "テキスト全体の生成が終わるとシークできます",
+  "playbar.generating_help": "どこまで生成できたかがわかるとシークできます",
   "playbar.volume": "音量",
   "playbar.volume_value": "音量: {value}",
   "playbar.mute": "ミュート",

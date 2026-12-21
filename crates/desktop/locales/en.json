@@ -1931,7 +1931,7 @@
   "playbar.position": "Position",
   "playbar.position_value": "{pos} of {len}",
   "playbar.generating": "Generating",
-  "playbar.generating_help": "Seeking works once the whole text is generated",
+  "playbar.generating_help": "Seeking works once it is known how much is made",
   "playbar.volume": "Volume",
   "playbar.volume_value": "Volume: {value}",
   "playbar.mute": "Mute",
