@@ -327,7 +327,6 @@ def language_references(vdir: str | Path) -> list[str]:
 @method("voices.add_reference")
 def add_reference(ctx: Any, params: dict[str, Any]) -> dict[str, Any]:
     from .. import tts
-    from . import quality
 
     _vid, vdir = _vdir(ctx, params)
     code = _speech_language(params.get("language"))
@@ -340,6 +339,15 @@ def add_reference(ctx: Any, params: dict[str, Any]) -> dict[str, Any]:
     origin = voices.origin(config.data_dir(ctx), path)
     if len(y) == 0:
         raise EngineError("bad_request", t("dataset.audio_empty"))
+    duration = keep_language_clip(vdir, code, y, sr, origin)
+    tts.forget_reference()
+    return {"language": code, "duration_s": round(duration, 2), "references": language_references(vdir)}
+
+
+def keep_language_clip(vdir: Path, code: str, y: np.ndarray, sr: int, origin: str | None) -> float:
+    """Blocking. ``y`` cleaned, trimmed and levelled as the voice's ``reference_<code>.wav``; its length in seconds."""
+    from . import quality
+
     if sr > store.MAX_RATE:
         y, sr = store.resample(y, sr, 44100), 44100
     y = y - float(np.mean(y))
@@ -355,8 +363,7 @@ def add_reference(ctx: Any, params: dict[str, Any]) -> dict[str, Any]:
         raise EngineError("bad_request", t("reference.too_long", seconds=f"{duration:.0f}", max=f"{LANG_REF_MAX_S:g}"))
     write_wav(vdir / f"reference_{code}.wav", store._fade(clip, sr), sr, voices.copy_tag(origin))
     voices.set_origin(vdir, f"reference_{code}.wav", origin)
-    tts.forget_reference()
-    return {"language": code, "duration_s": round(duration, 2), "references": language_references(vdir)}
+    return duration
 
 
 @method("voices.remove_reference")

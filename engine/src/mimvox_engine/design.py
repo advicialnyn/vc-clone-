@@ -16,13 +16,16 @@ from typing import Any
 import numpy as np
 import soundfile as sf
 
-from . import accent, aio, backends, config, dubmix, licence, pathcheck, reflang, tts, watermark
+from . import accent, aio, backends, config, dubmix, licence, pathcheck, reflang, tts, voices, watermark
 from .backends import SynthParams, names, native
 from .backends.clone import DOTS
 from .backends.holos import HOLOS
 from .backends.omnivoice import OMNIVOICE
+from .dataset import reference, store
+from .dataset._audio import read_audio
 from .i18n import t
-from .registry import Context, EngineError, method
+from .redub import langs
+from .registry import Context, EngineError, failure, method
 
 log = logging.getLogger("mimvox.design")
 
@@ -42,6 +45,74 @@ TIMBRE_TEXT = (
     "Every morning I walk down to the harbour and watch the boats come in. The air smells of salt and fresh bread, and "
     "for a little while nothing else matters."
 )
+# Where no recording is bundled, a designer reads the first in a voice of its own for the pronunciation, and dots.tts
+# the second in the voice: reading the same text as its prompt, it garbled the first words.
+SENTENCES = {
+    "de": (
+        (
+            "Jeden Morgen gehe ich hinunter zum Hafen und sehe zu, wie die Boote hereinkommen. Die Luft riecht nach "
+            "Salz und frischem Brot."
+        ),
+        (
+            "Als der Regen endlich aufhörte, öffneten wir alle Fenster, kochten eine Kanne Tee und redeten, bis es "
+            "draußen dunkel war."
+        ),
+    ),
+    "en": (
+        "Every morning I walk down to the harbour and watch the boats come in. The air smells of salt and fresh bread.",
+        (
+            "When the rain finally stopped, we opened all the windows, made a pot of tea and talked until it was dark "
+            "outside."
+        ),
+    ),
+    "es": (
+        "Cada mañana bajo al puerto y miro cómo llegan los barcos. El aire huele a sal y a pan recién hecho.",
+        (
+            "Cuando por fin dejó de llover, abrimos todas las ventanas, preparamos una tetera y hablamos hasta que se "
+            "hizo de noche."
+        ),
+    ),
+    "fr": (
+        "Chaque matin, je descends au port et je regarde les bateaux rentrer. L'air sent le sel et le pain frais.",
+        (
+            "Quand la pluie s'est enfin arrêtée, nous avons ouvert toutes les fenêtres, préparé du thé et parlé "
+            "jusqu'à la tombée de la nuit."
+        ),
+    ),
+    "it": (
+        (
+            "Ogni mattina scendo al porto e guardo le barche che rientrano. L'aria profuma di sale e di pane appena "
+            "sfornato."
+        ),
+        (
+            "Quando finalmente smise di piovere, aprimmo tutte le finestre, preparammo del tè e parlammo finché fuori "
+            "non fu buio."
+        ),
+    ),
+    "ja": (
+        "毎朝、私は港まで歩いて、船が戻ってくるのを眺めます。空気は潮と焼きたてのパンの香りがします。",
+        "雨がやっとやんだので、私たちは窓を全部開けて、お茶をいれ、外が暗くなるまで話し続けました。",
+    ),
+    "ko": (
+        "매일 아침 나는 항구로 걸어 내려가 배들이 들어오는 것을 바라봅니다. 공기에서 소금과 갓 구운 빵 냄새가 납니다.",
+        "마침내 비가 그치자 우리는 창문을 모두 열고 차를 끓인 뒤, 밖이 어두워질 때까지 이야기를 나눴습니다.",
+    ),
+    "pt": (
+        "Todas as manhãs desço até o porto e vejo os barcos chegarem. O ar cheira a sal e a pão fresco.",
+        (
+            "Quando a chuva finalmente parou, abrimos todas as janelas, fizemos um bule de chá e conversamos até "
+            "escurecer lá fora."
+        ),
+    ),
+    "ru": (
+        "Каждое утро я спускаюсь к гавани и смотрю, как возвращаются лодки. Воздух пахнет солью и свежим хлебом.",
+        "Когда дождь наконец закончился, мы открыли все окна, заварили чай и разговаривали, пока на улице не стемнело.",
+    ),
+    "zh": (
+        "每天早上，我都会走到港口，看着渔船一艘艘回来。空气里有海盐和新鲜面包的味道。",
+        "雨终于停了，我们打开所有的窗户，泡了一壶茶，一直聊到外面天黑。",
+    ),
+}
 # VoxCPM2's hum stood 11-15 dB over the neighbouring bands in 3 takes of 11; the other 8 at most 8 dB.
 HUM_DB = 10.0
 
@@ -288,11 +359,17 @@ async def _speak(backend: backends.TtsBackend, text: str, lang: str, description
     timbre = Path(await backend.design(TIMBRE_TEXT, "en", description, out.with_name("timbre.wav")))
     try:
         await aio.run_io(level, timbre, LOUDNESS)
-        clip = native.nearest(lang, await aio.run_io(accent.clip_f0, timbre))
-        params = SynthParams(out_path=out, reference_text=clip.text, timbre=timbre)
-        return await DOTS.synthesize(text, lang, str(clip.path), params)
+        return await _read_natively(text, lang, timbre, out)
     finally:
         await aio.run_io(timbre.unlink, missing_ok=True)
+
+
+async def _read_natively(text: str, lang: str, timbre: Path, out: Path, clip: native.Clip | None = None) -> str:
+    """dots.tts reads ``text`` in the voice of ``timbre`` with the pronunciation of ``clip``, by default the bundled
+    recording nearest in pitch."""
+    clip = clip or native.nearest(lang, await aio.run_io(accent.clip_f0, timbre))
+    params = SynthParams(out_path=out, reference_text=clip.text, timbre=timbre)
+    return await DOTS.synthesize(text, lang, str(clip.path), params)
 
 
 async def _make(
@@ -387,3 +464,95 @@ def voices_design_delete(ctx: Context, params: dict[str, Any]) -> dict[str, Any]
 def voices_design_takes(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
     """``{}`` -> ``{"takes": [...]}``, newest first."""
     return {"takes": _takes(config.data_dir(ctx))}
+
+
+def clip_languages() -> list[str]:
+    """What ``voices.make_reference`` speaks, dots.tts installed or not."""
+    return sorted(lang for lang in DOTS.languages if lang in native.clips() or lang in SENTENCES)
+
+
+def _native_speaker(lang: str) -> backends.TtsBackend | None:
+    """The designer that reads ``lang`` for the pronunciation; None where a recording is bundled."""
+    if lang in native.clips():
+        return None
+    found = [b for b in backends.selectable() if b.designs and lang in b.languages]
+    # A model for non-commercial use only makes the clip, and so the voice, one too.
+    if best := sorted(backends.best_designers(found, lang), key=lambda b: licence.not_commercial(b.name)):
+        return best[0]
+    raise EngineError(
+        "not_ready",
+        backends.commercial_advice(lang, design=True) or t("design.no_model_for_language", language=names.name(lang)),
+    )
+
+
+async def _native_take(lang: str, timbre: Path, speaker: backends.TtsBackend | None, tmp: Path) -> Path:
+    f0 = await aio.run_io(accent.clip_f0, timbre)
+    if speaker is None:
+        clip = native.nearest(lang, f0)
+        text = next(c.text for c in native.clips()[lang] if c is not clip)
+    else:
+        said, text = SENTENCES[lang]
+        native_ref = accent.pick_native(f0)
+        gender = native_ref.gender if native_ref else "male"
+        clip = native.Clip(Path(await speaker.design(said, lang, gender, tmp / "native.wav")), said, f0 or 0.0)
+    return Path(await _read_natively(text, lang, timbre, tmp / "take.wav", clip))
+
+
+def _keep(data: config.DataDir, vid: str, lang: str, take: Path, made_by: list[str | None]) -> dict[str, Any]:
+    vdir = data.voice(vid)
+    y, sr = read_audio(take)
+    origin = voices.shared_origin([voices.origin(data, data.reference(vid)), *made_by])
+    duration = reference.keep_language_clip(vdir, lang, y, sr, origin)
+    return {
+        "id": vid,
+        "language": lang,
+        "duration_s": round(duration, 2),
+        "references": reference.language_references(vdir),
+    }
+
+
+async def _make_clip(
+    ctx: Context, job: str, data: config.DataDir, vid: str, lang: str, speaker: backends.TtsBackend | None
+) -> None:
+    tmp = data.tmp / job
+    event, out = "voices.make_reference.done", {}
+    try:
+        await aio.run_io(tmp.mkdir, parents=True, exist_ok=True)
+        take = await _native_take(lang, data.reference(vid), speaker, tmp)
+        made_by = [DOTS.name, *([speaker.name] if speaker else [])]
+        out = await aio.run_io(_keep, data, vid, lang, take, made_by)
+        tts.forget_reference()
+    except asyncio.CancelledError:
+        event, out = "voices.make_reference.error", {"code": "cancelled", "message": t("reference.make_cancelled")}
+    except Exception as exc:
+        event, out = "voices.make_reference.error", failure(exc, t("reference.not_made", language=names.name(lang)))
+    finally:
+        await aio.run_io(pathcheck.remove_tree, tmp, ignore_errors=True)
+    tts.release_job(job)
+    ctx.emit(event, out, job=job)
+
+
+@method("voices.make_reference")
+async def voices_make_reference(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
+    """``{"id", "language"}`` -> ``{"job"}``: a clip in the voice that dots.tts reads with a native pronunciation,
+    kept as its ``reference_<language>.wav``."""
+    vdir = await aio.run_io(store._voice_dir, ctx, {"voice_id": params.get("id")})
+    vid, data = vdir.name, config.data_dir(ctx)
+    raw = params.get("language")
+    lang = langs.norm(raw) if isinstance(raw, str) else ""
+    if not lang:
+        raise EngineError("bad_request", "'language' must be a language code such as \"ru\"")
+    if lang not in clip_languages():
+        raise EngineError("bad_request", t("reference.cannot_make", language=names.name(lang)))
+    DOTS.check_allowed()
+    if DOTS.status() == "missing":
+        raise EngineError("not_ready", t("tts.model_not_installed", model=DOTS.label))
+    speaker = _native_speaker(lang)
+    if not await aio.run_io(data.reference(vid).is_file):
+        raise EngineError("not_found", t("tts.no_recording"))
+    await voices.check_commercial(data, vid)
+    return {
+        "job": tts.start_exclusive(
+            ctx, lambda job: _make_clip(ctx, job, data, vid, lang, speaker), t("busy.make_reference")
+        )
+    }

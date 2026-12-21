@@ -34,6 +34,11 @@
 * **Montants dans un texte anglais :** 1,250 dollars était lu comme une année (« twelve fifty dollars »). Un nombre avec
   une virgule des milliers, ou suivi d’une devise ou d’une unité, est désormais lu comme un montant ; les années restent
   lues comme des années.
+* **Les voix créées sans leur accent dans d'autres langues:** une voix fabriquée dans Créer portait l'accent de sa
+  langue dans toutes les autres, et Parler proposait d'enregistrer un extrait dans cette langue, ce que personne ne peut
+  faire pour une telle voix. Parler et **Ajouter une langue** de la voix proposent maintenant **Créer un extrait** :
+  dots.tts lit un court extrait dans cette langue avec la même voix et la prononciation d'un locuteur natif, et la
+  synthèse dans cette langue l'utilise désormais.
 
 ## 0.13.3
 

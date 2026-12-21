@@ -60,8 +60,8 @@ weights are CC BY-NC 4.0, so speech made with OmniVoice is for non-commercial us
 
 const ENGINE_CALL: &str = "Call any Mimvox engine method through the API's /rpc and return its result as is. Covers \
 everything the app can do. Method families: hello, components.set, engine.language; voices.* (list, create, rename, \
-delete, import, export, warm, reference_candidates, set_reference, add_reference, remove_reference, \
-reference_from_media, media_cancel, clear_media, design, design_cancel, design_takes, design_delete); media.combine; \
+delete, import, export, warm, reference_candidates, set_reference, add_reference, make_reference, \
+remove_reference, reference_from_media, media_cancel, clear_media, design, design_cancel, design_takes, design_delete); media.combine; \
 video.export, video.cancel, subtitles.export; watermark.read (whose licence made a file), watermark.cancel; \
 presets.list; text.analyze, text.import, text.language, text.stress; \
 recording.check, recording.live; dataset.add, dataset.remove, dataset.summary, dataset.clean; train.start, train.pause, \

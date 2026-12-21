@@ -33,6 +33,10 @@
 * **Importi nei testi in inglese:** 1,250 dollars veniva letto come un anno («twelve fifty dollars»). Un numero con la
   virgola delle migliaia, o seguito da una valuta o da un’unità, ora viene letto come importo; gli anni restano letti
   come anni.
+* **Voci create senza il loro accento nelle altre lingue:** una voce creata in Design portava l'accento della sua lingua
+  in tutte le altre, e Parla proponeva di registrare una clip in quella lingua, cosa che per una voce simile nessuno può
+  fare. Parla e **Aggiungi lingua** della voce ora propongono **Crea una clip**: dots.tts legge una breve clip in quella
+  lingua con la stessa voce e la pronuncia di un madrelingua, e da allora il parlato in quella lingua la usa.
 
 ## 0.13.3
 

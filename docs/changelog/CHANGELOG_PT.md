@@ -33,6 +33,10 @@
   no meio da frase. Agora ele dá mais tempo a cada caractere dessas línguas.
 * **Valores em textos em inglês:** 1,250 dollars era lido como um ano (“twelve fifty dollars”). Um número com vírgula de
   milhar, ou seguido de uma moeda ou unidade, agora é lido como valor; os anos continuam a ser lidos como anos.
+* **Vozes criadas sem o sotaque nos outros idiomas:** uma voz criada em Design levava o sotaque do idioma em que foi
+  criada para todos os outros, e Falar oferecia gravar um clipe nesse idioma, o que ninguém consegue fazer com uma voz
+  assim. Falar e **Adicionar idioma** da voz agora oferecem **Criar um clipe**: o dots.tts lê um clipe curto nesse
+  idioma com a mesma voz e a pronúncia de um falante nativo, e a fala nesse idioma passa a usá-lo.
 
 ## 0.13.3
 

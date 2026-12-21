@@ -33,6 +33,11 @@
   bahasa-bahasa ini.
 * **Jumlah dalam teks bahasa Inggris:** 1,250 dollars dibaca seperti tahun ("twelve fifty dollars"). Angka dengan koma
   ribuan, atau yang diikuti mata uang atau satuan, kini dibaca sebagai jumlah; tahun tetap dibaca sebagai tahun.
+* **Suara hasil desain tanpa aksennya di bahasa lain:** suara yang dibuat di Desain membawa aksen bahasa asalnya ke
+  semua bahasa lain, dan Bicara menawarkan merekam klip dalam bahasa itu, padahal tak seorang pun bisa melakukannya
+  untuk suara seperti itu. Bicara dan **Tambah bahasa** pada suara kini menawarkan **Buat klip**: dots.tts membacakan
+  klip pendek dalam bahasa itu dengan suara yang sama dan pelafalan penutur asli, dan ucapan dalam bahasa itu memakainya
+  sejak saat itu.
 
 ## 0.13.3
 

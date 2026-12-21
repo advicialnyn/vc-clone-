@@ -244,6 +244,9 @@ pub struct Hello {
     /// Those that only Commercial mode leaves out.
     #[serde(default)]
     pub speech_models_blocked: Vec<SpeechModel>,
+    /// What `voices.make_reference` speaks once dots.tts is installed.
+    #[serde(default)]
+    pub clip_languages: Vec<String>,
     #[serde(default)]
     pub commercial: bool,
     /// The licence of Commercial mode, as in `MVX-0427193`.
@@ -279,6 +282,9 @@ pub struct Voice {
     /// Nothing says where the voice came from; `voices.rename` with `designed_by` stores the user's answer.
     #[serde(default)]
     pub origin_unknown: bool,
+    /// A model made its sample, so nobody can record a clip of it in another language: `voices.make_reference` can.
+    #[serde(default)]
+    pub designed: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]

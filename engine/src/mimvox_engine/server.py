@@ -418,7 +418,7 @@ def _blocked_models(found: list[str]) -> list[dict[str, Any]]:
 
 
 def hello_info(ctx: Server) -> dict[str, Any]:
-    from . import components, translator
+    from . import components, design, translator
 
     zero_shot_vc = _zero_shot_vc(ctx)
     models = speech_models(ctx)
@@ -437,6 +437,7 @@ def hello_info(ctx: Server) -> dict[str, Any]:
         "components_blocked": blocked,
         "speech_models": models,
         "speech_models_blocked": _blocked_models(found),
+        "clip_languages": design.clip_languages(),
         "commercial": licence.commercial(),
         "licence": licence.label(licence.number()) if licence.commercial() else None,
     }

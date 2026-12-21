@@ -2930,6 +2930,7 @@ mod tests {
             "an edit",
             "a video",
             "a clip from media",
+            "a made clip",
             "a training",
             "the speakers",
             "a check of a file",

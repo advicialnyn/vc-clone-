@@ -29,6 +29,10 @@
   uprostřed věty. Teď dává každému znaku těchto jazyků víc času.
 * **Částky v anglickém textu:** 1,250 dollars se četlo jako rok („twelve fifty dollars“). Číslo s čárkou mezi tisíci
   nebo s měnou či jednotkou za ním se teď čte jako částka; roky se dál čtou jako roky.
+* **Navržené hlasy bez akcentu v jiných jazycích:** hlas vytvořený v Návrhu přenášel akcent jazyka, ve kterém vznikl, do
+  všech ostatních, a Řeč nabízela nahrát referenci v daném jazyce, což u takového hlasu nikdo nedokáže. Řeč a **Přidat
+  jazyk** u hlasu teď nabízejí **Vytvořit nahrávku**: dots.tts přečte krátkou nahrávku v tom jazyce stejným hlasem s
+  výslovností rodilého mluvčího a řeč v tom jazyce ji od té doby používá.
 
 ## 0.13.3
 

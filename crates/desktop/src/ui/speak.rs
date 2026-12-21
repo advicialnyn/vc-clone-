@@ -361,6 +361,9 @@ fn blocker(s: &AppState) -> Option<String> {
     if super::design::generating(s) {
         return Some(t("speak.design_busy"));
     }
+    if super::refclip::making(s) {
+        return Some(t("speak.clip_busy"));
+    }
     None
 }
 
@@ -1559,6 +1562,8 @@ fn language_row(s: &AppState, p: Palette) -> El {
         }
         let hint = if has_ref {
             tf("speak.recorded_in_has_ref", &[("recorded", &rec), ("lang", &target)])
+        } else if v.designed {
+            tf("speak.designed_no_ref", &[("recorded", &rec), ("lang", &target)])
         } else {
             tf("speak.recorded_in_no_ref", &[("recorded", &rec), ("lang", &target)])
         };
@@ -1571,7 +1576,11 @@ fn language_row(s: &AppState, p: Palette) -> El {
             .fill(p.accent.alpha(0.07))
             .border(1.0, p.accent.alpha(0.2))
             .child(text(hint).font(ty::CAPTION).color(p.text_dim).wrap());
-        if !has_ref {
+        if !has_ref && v.designed {
+            if super::refclip::can_make(s, v, &code) {
+                box_ = box_.child(super::refclip::make_offer(s, p, "speak-lang-make", &code));
+            }
+        } else if !has_ref {
             let c2 = code.clone();
             box_ = box_.child(
                 row().child(
@@ -2046,6 +2055,28 @@ pub fn scene_language_uk_no_extension(s: &mut AppState) {
     );
 }
 
+pub fn scene_language_designed(s: &mut AppState) {
+    demo_voice(s, false);
+    s.shell.voices[0].designed = true;
+    s.shell.clip_languages = vec!["ru".into(), "uk".into()];
+    s.speak.languages.insert("me".into(), "ru".into());
+}
+
+pub fn scene_language_designed_making(s: &mut AppState) {
+    scene_language_designed(s);
+    s.voices.refclip.making = Some(super::refclip::Making::scene("me", "ru"));
+}
+
+pub fn scene_language_designed_no_dots(s: &mut AppState) {
+    scene_language_designed(s);
+    s.shell.components = Some(["speech", "omnivoice", "qwen"].map(String::from).to_vec());
+}
+
+pub fn scene_language_designed_made(s: &mut AppState) {
+    scene_language_designed(s);
+    s.shell.voices[0].references = vec!["ru".into()];
+}
+
 fn demo_voice_uk(s: &mut AppState, trained: bool) {
     demo_voice(s, trained);
     for v in &mut s.shell.voices {
@@ -2388,6 +2419,36 @@ mod text_tests {
             let texts = shown("uk", book);
             assert!(texts.iter().any(|x| uk.contains(x)) && !texts.contains(&ru), "book {book}: {texts:?}");
         }
+    }
+
+    #[test]
+    fn a_designed_voice_is_offered_a_clip_instead_of_a_recording() {
+        let _heavy = crate::ui::CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        crate::i18n::set_for_thread(crate::i18n::Lang::En);
+        let shown = |scene: fn(&mut AppState)| {
+            let mut s = AppState::default();
+            scene(&mut s);
+            crate::ui::language_tests::texts(s)
+        };
+        let (ru, en) = (lang::name("ru"), lang::name("en"));
+        let make = tf("refclip.make", &[("lang", &ru)]);
+        let record = tf("speak.record_reference", &[("lang", &ru)]);
+        let texts = shown(scene_language_designed);
+        assert!(texts.contains(&tf("speak.designed_no_ref", &[("recorded", &en), ("lang", &ru)])), "{texts:?}");
+        assert!(texts.contains(&make) && !texts.contains(&record));
+        let texts = shown(scene_language_designed_making);
+        assert!(texts.contains(&tf("refclip.making", &[("lang", &ru)])) && !texts.contains(&make));
+        let texts = shown(scene_language_designed_no_dots);
+        let needs = tf("refclip.make_needs", &[("lang", &ru)]);
+        assert!(texts.iter().any(|x| x.contains(&needs)) && !texts.contains(&make), "{texts:?}");
+        let texts = shown(scene_language_designed_made);
+        assert!(texts.contains(&tf("speak.recorded_in_has_ref", &[("recorded", &en), ("lang", &ru)])));
+        assert!(!texts.contains(&make));
+        let texts = shown(|s| {
+            scene_language_designed(s);
+            s.shell.voices[0].designed = false;
+        });
+        assert!(texts.contains(&record) && !texts.contains(&make));
     }
 
     #[test]

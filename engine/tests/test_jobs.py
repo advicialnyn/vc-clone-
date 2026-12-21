@@ -14,7 +14,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 import soundfile as sf
-from mimvox_engine import aio, book, config, i18n, server, speech, tts, videoexport, watermark
+from mimvox_engine import aio, book, config, design, i18n, server, speech, tts, videoexport, watermark
 from mimvox_engine.dataset import media_ref
 from mimvox_engine.redub import handlers as redub
 from mimvox_engine.registry import EngineError
@@ -147,6 +147,12 @@ def reference_from_media(srv, monkeypatch):
     return srv.start_job(_async(lambda j: media_ref._job(srv, j, "v", vdir, [Path("a.wav")], None, False)))
 
 
+def make_reference(srv, monkeypatch):
+    monkeypatch.setattr(design, "_native_take", srv.block)
+    data = config.data_dir(srv)
+    return tts.start_exclusive(srv, lambda j: design._make_clip(srv, j, data, "v", "ru", None))
+
+
 def _async(fn):
     async def body(job):
         await fn(job)
@@ -167,6 +173,7 @@ JOBS = {
     "video.export": (video_export, "video.error"),
     "watermark.read": (watermark_read, "watermark.error"),
     "voices.reference_from_media": (reference_from_media, "voices.media.error"),
+    "voices.make_reference": (make_reference, "voices.make_reference.error"),
 }
 
 

@@ -4172,6 +4172,14 @@
               ]
             }
           },
+          "clip_languages": {
+            "type": "array",
+            "description": "The languages voices.make_reference makes a clip in once dots.tts is installed",
+            "items": {
+              "type": "string",
+              "description": "Language code"
+            }
+          },
           "commercial": {
             "type": "boolean",
             "description": "The engine runs in Commercial mode"
@@ -6938,6 +6946,45 @@
       }
     },
     {
+      "name": "voices.make_reference",
+      "summary": "Make a clip in another language in a voice",
+      "description": "For a voice nobody can record, such as a designed one: dots.tts reads a sentence in language in the voice's timbre, with the pronunciation of a bundled recording of a native speaker or, in German, English, Spanish, French, Italian, Japanese, Korean, Portuguese, Russian and Chinese, of a voice a designer makes for it (Qwen3-TTS or VoxCPM2 before OmniVoice). The take is kept as reference_<language>.wav as voices.add_reference keeps a file, so speech in that language loses the accent of the voice's own clip. Answers {job} at once and ends with voices.make_reference.done or voices.make_reference.error; takes the one generation slot while it runs. Errors at start: bad_request (a language outside hello's clip_languages, or one dots.tts is refused in Commercial mode), not_found (voice or its reference.wav), not_ready (dots.tts, or a designer that speaks the language, not installed), busy. In Commercial mode a voice for non-commercial use is bad_request with reason personal_voice, and one whose origin is not known with reason voice_origin_unknown and its id as detail: answer with voices.rename and designed_by.",
+      "job": true,
+      "events": [
+        "voices.make_reference.done",
+        "voices.make_reference.error"
+      ],
+      "params": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Voice id"
+          },
+          "language": {
+            "type": "string",
+            "description": "A language of hello's clip_languages (ISO 639-1)"
+          }
+        },
+        "required": [
+          "id",
+          "language"
+        ]
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "job": {
+            "type": "string",
+            "description": "Job id"
+          }
+        },
+        "required": [
+          "job"
+        ]
+      }
+    },
+    {
       "name": "voices.clear_media",
       "summary": "Delete a voice's media pool",
       "description": "Deletes reference_media.wav and the pool in meta.json; references already cut from it stay. Errors: not_found (voice), busy (a media job runs for this voice).",
@@ -7124,6 +7171,10 @@
               "origin_unknown": {
                 "type": "boolean",
                 "description": "The engine does not know where the voice comes from: it is an older one, or the tags of one of its files could not be read. Commercial mode refuses it (reason voice_origin_unknown) until voices.rename with designed_by stores the user's answer"
+              },
+              "designed": {
+                "type": "boolean",
+                "description": "A model made its sample (designed_by names one, or unknown), so nobody can record a clip of it in another language: voices.make_reference makes one"
               }
             },
             "required": [
@@ -7430,6 +7481,10 @@
               "origin_unknown": {
                 "type": "boolean",
                 "description": "The engine does not know where the voice comes from: it is an older one, or the tags of one of its files could not be read. Commercial mode refuses it (reason voice_origin_unknown) until voices.rename with designed_by stores the user's answer"
+              },
+              "designed": {
+                "type": "boolean",
+                "description": "A model made its sample (designed_by names one, or unknown), so nobody can record a clip of it in another language: voices.make_reference makes one"
               }
             },
             "required": [
@@ -7981,6 +8036,10 @@
                 "origin_unknown": {
                   "type": "boolean",
                   "description": "The engine does not know where the voice comes from: it is an older one, or the tags of one of its files could not be read. Commercial mode refuses it (reason voice_origin_unknown) until voices.rename with designed_by stores the user's answer"
+                },
+                "designed": {
+                  "type": "boolean",
+                  "description": "A model made its sample (designed_by names one, or unknown), so nobody can record a clip of it in another language: voices.make_reference makes one"
                 }
               },
               "required": [
@@ -8553,6 +8612,10 @@
               "origin_unknown": {
                 "type": "boolean",
                 "description": "The engine does not know where the voice comes from: it is an older one, or the tags of one of its files could not be read. Commercial mode refuses it (reason voice_origin_unknown) until voices.rename with designed_by stores the user's answer"
+              },
+              "designed": {
+                "type": "boolean",
+                "description": "A model made its sample (designed_by names one, or unknown), so nobody can record a clip of it in another language: voices.make_reference makes one"
               }
             },
             "required": [
@@ -9409,6 +9472,72 @@
               null
             ],
             "description": "Device the separation ran on (cuda also on AMD)"
+          },
+          "reason": {
+            "type": "string",
+            "description": "The cause as a word, where a client acts on it"
+          },
+          "detail": {
+            "type": "string",
+            "description": "Technical text: the exception, path or tool output"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ]
+      }
+    },
+    {
+      "name": "voices.make_reference.done",
+      "job": true,
+      "description": "Sent when a voices.make_reference job kept its clip.",
+      "data": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Voice id"
+          },
+          "language": {
+            "type": "string",
+            "description": "Language code"
+          },
+          "duration_s": {
+            "type": "number",
+            "description": "Clip length after trimming, seconds"
+          },
+          "references": {
+            "type": "array",
+            "description": "Languages with their own reference clip",
+            "items": {
+              "type": "string",
+              "description": "Language code"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "language",
+          "duration_s",
+          "references"
+        ]
+      }
+    },
+    {
+      "name": "voices.make_reference.error",
+      "job": true,
+      "description": "Sent when a voices.make_reference job failed or was cancelled; the voice is as it was.",
+      "data": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Error code, as in an error answer: cancelled, bad_request, not_found, busy, not_ready, no_memory or internal"
+          },
+          "message": {
+            "type": "string",
+            "description": "Human-readable message"
           },
           "reason": {
             "type": "string",

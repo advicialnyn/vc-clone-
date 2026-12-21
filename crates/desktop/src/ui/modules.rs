@@ -47,7 +47,11 @@ pub(super) fn busy_job(s: &AppState) -> Option<String> {
         Some(t("modules.busy_setup"))
     } else if s.book.running() {
         Some(t("modules.busy_book"))
-    } else if s.speak.is_generating() || super::design::generating(s) || super::book::making_voice(s) {
+    } else if s.speak.is_generating()
+        || super::design::generating(s)
+        || super::book::making_voice(s)
+        || super::refclip::making(s)
+    {
         Some(t("modules.busy_speech"))
     } else if super::train::is_training(s) {
         Some(t("modules.busy_training"))

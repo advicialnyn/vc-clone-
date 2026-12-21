@@ -32,6 +32,10 @@
   detenía a mitad de la frase. Ahora da más tiempo a cada carácter de estos idiomas.
 * **Cantidades en textos en inglés:** 1,250 dollars se leía como un año («twelve fifty dollars»). Un número con coma de
   millares, o seguido de una moneda o una unidad, ahora se lee como cantidad; los años se siguen leyendo como años.
+* **Voces diseñadas sin su acento en otros idiomas:** una voz creada en Diseñar llevaba el acento de su idioma a todos
+  los demás, y Hablar ofrecía grabar un clip en ese idioma, algo que nadie puede hacer con una voz así. Hablar y
+  **Añadir idioma** de la voz ahora ofrecen **Crear un clip**: dots.tts lee un clip corto en ese idioma con la misma voz
+  y la pronunciación de un hablante nativo, y el habla en ese idioma lo usa desde entonces.
 
 ## 0.13.3
 

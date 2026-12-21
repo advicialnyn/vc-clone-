@@ -181,6 +181,16 @@ to `reference_<language>.wav`, and the speaker-conditioning cache is dropped. Ab
   a built-in sentence), record with the Record screen's recorder or import a file, `recording.check` (`expected_s` 10),
   then "Use for <language>" (`voices.add_reference`). Speak shows "Record a <language> reference" when it speaks a
   language the voice was not recorded in and has no clip for.
+- **A voice nobody can record** (`designed` in `voices.list`: a model made its sample). `voices.make_reference`
+  makes the clip instead, in a job: dots.tts reads a sentence in the language with the speaker vector of
+  `reference.wav`, as `voices.design` reads a language its designer does not speak. The pronunciation comes from the
+  bundled recording closer in pitch, and the text from the other one; for the ten languages without a recording
+  (`SENTENCES` in `design.py`) a designer that speaks it reads one sentence in a voice of its own, the man's or the
+  woman's after the pitch of the clip, and dots.tts reads the other. A designer for non-commercial use only is taken
+  last, since the clip, and so the voice, would then be one too. The take is kept as `voices.add_reference` keeps a
+  file, with the origin of the voice's sample, dots.tts and that designer. It holds the one generation slot.
+  `clip_languages` in `hello` lists the languages. The app offers "Make a <language> clip" in Speak's hint and in
+  "Add a language" for such a voice, or the line that installs dots.tts.
 
 ## Combine media files (`media.combine`)
 

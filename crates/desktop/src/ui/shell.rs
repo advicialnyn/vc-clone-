@@ -62,6 +62,8 @@ pub struct VoiceInfo {
     pub not_commercial: bool,
     /// Nothing tells whether a model made it; only the user can.
     pub origin_unknown: bool,
+    /// A model made it: nobody can record a clip of it in another language.
+    pub designed: bool,
 }
 
 impl VoiceInfo {
@@ -113,6 +115,7 @@ impl VoiceInfo {
             book_role: v.get("book_role").and_then(Value::as_str).map(str::to_owned),
             not_commercial: v.get("not_commercial").and_then(Value::as_bool).unwrap_or(false),
             origin_unknown: v.get("origin_unknown").and_then(Value::as_bool).unwrap_or(false),
+            designed: v.get("designed").and_then(Value::as_bool).unwrap_or(false),
         })
     }
 }
@@ -138,6 +141,7 @@ pub struct ShellState {
     pub speech_models: Vec<crate::engine::protocol::SpeechModel>,
     pub translators: Vec<String>,
     pub zero_shot_vc: bool,
+    pub clip_languages: Vec<String>,
     /// `None` until the engine says.
     pub components: Option<Vec<String>>,
     pub components_off: Vec<String>,
@@ -234,6 +238,7 @@ impl Default for ShellState {
             translators: Vec::new(),
             speech_models: Vec::new(),
             zero_shot_vc: false,
+            clip_languages: Vec::new(),
             components: None,
             components_off: Vec::new(),
             blocked: Vec::new(),
@@ -811,6 +816,7 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
             s.shell.translators = hello.translators.clone();
             s.shell.speech_models = [hello.speech_models.clone(), hello.speech_models_blocked.clone()].concat();
             s.shell.zero_shot_vc = hello.zero_shot_vc;
+            s.shell.clip_languages = hello.clip_languages.clone();
             s.shell.components = Some([hello.components.clone(), hello.components_blocked.clone()].concat());
             let models = hello.speech_models_blocked.iter().map(|m| m.id.clone());
             s.shell.blocked = hello.components_blocked.iter().cloned().chain(models).collect();

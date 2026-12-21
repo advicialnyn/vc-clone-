@@ -487,6 +487,7 @@ def describe(data: config.DataDir, voice_id: str) -> dict[str, Any]:
         "book_role": meta.get("book_role"),
         "not_commercial": not_commercial(data, voice_id, meta),
         "origin_unknown": origin_unknown(data, voice_id, meta),
+        "designed": _text(meta.get("designed_by")) not in (None, licence.RECORDED),
         **_reference_languages(vdir),
     }
 

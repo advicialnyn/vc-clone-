@@ -30,6 +30,10 @@
   duruyordu. Artık bu dillerin her karakterine daha fazla zaman tanıyor.
 * **İngilizce metinde tutarlar:** 1,250 dollars bir yıl gibi okunuyordu ("twelve fifty dollars"). Binlik virgülü olan ya
   da ardından bir para birimi veya birim gelen sayı artık tutar olarak okunuyor; yıllar yine yıl olarak okunuyor.
+* **Tasarlanan sesler diğer dillerde aksansız:** Tasarım'da oluşturulan bir ses, oluşturulduğu dilin aksanını diğer tüm
+  dillere taşıyordu ve Konuşma o dilde bir klip kaydetmeyi öneriyordu; böyle bir ses için bunu kimse yapamaz. Konuşma ve
+  sesin **Dil ekle** bölümü artık **Klip oluştur** sunuyor: dots.tts aynı sesle, anadili konuşan birinin telaffuzuyla o
+  dilde kısa bir klip okuyor ve o dildeki konuşma bundan sonra onu kullanıyor.
 
 ## 0.13.3
 

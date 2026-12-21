@@ -132,6 +132,14 @@ pub struct LangRef {
     importing: bool,
 }
 
+/// `voices.make_reference`: dots.tts reads a clip in another language in a designed voice.
+pub struct Making {
+    pub voice: String,
+    pub lang: String,
+    req: Option<u64>,
+    job: Option<String>,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum More {
     Media,
@@ -156,6 +164,7 @@ pub struct RefState {
     capture_seq: u64,
     pub pool: Option<Pool>,
     pub media: super::refmedia::MediaState,
+    pub making: Option<Making>,
 }
 
 /// A clip is being cut, checked, added or removed, the pool it comes from emptied, or a voice's language changed.
@@ -443,8 +452,121 @@ fn friendly(e: &crate::engine::protocol::EngineError) -> String {
     }
 }
 
+impl Making {
+    pub(super) fn scene(voice: &str, lang: &str) -> Self {
+        Making { voice: voice.into(), lang: lang.into(), req: None, job: Some("job-1".into()) }
+    }
+}
+
+/// A clip is being made: the engine's one generation slot is taken.
+pub fn making(s: &AppState) -> bool {
+    s.voices.refclip.making.is_some()
+}
+
+/// A designed voice, which nobody can record: dots.tts can read a clip in `code` in it.
+pub fn can_make(s: &AppState, v: &VoiceInfo, code: &str) -> bool {
+    v.designed && s.shell.clip_languages.contains(&lang::base(code)) && super::speak::usable(s, "dots")
+}
+
+pub fn make_clip(s: &mut AppState, code: &str) {
+    let Some(id) = s.shell.active_voice.clone().filter(|_| !making(s)) else { return };
+    let code = lang::base(code);
+    match shell::request(s, "voices.make_reference", json!({ "id": id, "language": code })) {
+        Some(req) => s.voices.refclip.making = Some(Making { voice: id, lang: code, req: Some(req), job: None }),
+        None => shell::toast(s, Tone::Danger, shell::engine_down(s, t("refclip.engine_off"))),
+    }
+}
+
+/// What a designed voice is offered for `code`: the button, the clip being made, or dots.tts to install.
+pub fn make_offer(s: &AppState, p: Palette, key: &str, code: &str) -> El {
+    let name = lang::name(code);
+    if !super::setuprun::has(s, "dots") {
+        return super::setuprun::install_line(s, p, "dots", &tf("refclip.make_needs", &[("lang", &name)]));
+    }
+    let voice = s.shell.active_voice.as_deref();
+    if s.voices.refclip.making.as_ref().is_some_and(|m| Some(m.voice.as_str()) == voice && m.lang == lang::base(code)) {
+        return row()
+            .key(format!("{key}-making"))
+            .w_full()
+            .gap(8.0)
+            .center_y()
+            .child(crate::ui::components::status_dot(p, Tone::Accent, true))
+            .child(
+                text(tf("refclip.making", &[("lang", &name)]))
+                    .font(ty::CAPTION)
+                    .color(p.text_dim)
+                    .grow(1.0)
+                    .min_w(0.0)
+                    .wrap(),
+            );
+    }
+    let code = code.to_owned();
+    row().child(
+        Button::new(tf("refclip.make", &[("lang", &name)]))
+            .small()
+            .icon(&icons::SPARKLE)
+            .key(key)
+            .disabled(making(s))
+            .on_press(move |s| make_clip(s, &code))
+            .build(p),
+    )
+}
+
+fn made(s: &mut AppState, v: &Value) {
+    let Some(m) = s.voices.refclip.making.take() else { return };
+    set_refs(s, &m.voice, v);
+    if s.voices.refclip.adding.as_ref().is_some_and(|a| a.voice == m.voice && a.lang == m.lang) {
+        cancel_adding(s);
+    }
+    shell::toast(s, Tone::Success, tf("refclip.lang_saved", &[("lang", &lang::name(&m.lang))]));
+    shell::refresh_voices(s);
+}
+
+fn not_made(s: &mut AppState, e: &crate::engine::protocol::EngineError) {
+    let Some(m) = s.voices.refclip.making.take() else { return };
+    let said = if e.code == "busy" && e.reason_is("generation") {
+        t("refclip.busy")
+    } else {
+        super::errors::say_or(e, &tf("refclip.make_failed", &[("lang", &lang::name(&m.lang))]))
+    };
+    shell::toast(s, Tone::Danger, said);
+}
+
+/// True when `msg` was the answer to `voices.make_reference` or the end of its job.
+fn on_making(s: &mut AppState, msg: &EngineMsg) -> bool {
+    let Some(m) = s.voices.refclip.making.as_mut() else { return false };
+    match msg {
+        EngineMsg::Response { id, result } if m.req == Some(*id) => {
+            m.req = None;
+            match result {
+                Ok(v) => m.job = v.get("job").and_then(Value::as_str).map(str::to_owned),
+                Err(e) => not_made(s, e),
+            }
+        }
+        EngineMsg::Event(ev) if ev.job.is_some() && ev.job == m.job => match ev.event.as_str() {
+            "voices.make_reference.done" => made(s, &ev.data),
+            "voices.make_reference.error" | "job.error" => {
+                let e = serde_json::from_value(ev.data.clone())
+                    .unwrap_or_else(|_| crate::engine::protocol::EngineError::new("internal", ""));
+                not_made(s, &e);
+            }
+            _ => return false,
+        },
+        EngineMsg::Exited { .. } => {
+            s.voices.refclip.making = None;
+            shell::toast(s, Tone::Danger, t("refclip.engine_stopped"));
+            return false;
+        }
+        _ => return false,
+    }
+    true
+}
+
 pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
     super::refmedia::on_engine(s, msg);
+    if on_making(s, msg) {
+        return;
+    }
     match msg {
         EngineMsg::Response { id, result } => {
             let Some(kind) = s.voices.refclip.pending.remove(id) else { return };
@@ -873,20 +995,17 @@ fn adding_panel(s: &AppState, p: &Palette, a: &LangRef) -> El {
             }
         }
         AddPhase::Ready => {
+            let make = s.shell.voices.iter().any(|v| v.id == a.voice && can_make(s, v, &a.lang));
+            if make {
+                c = c.child(make_offer(s, *p, "refadd-make", &a.lang));
+            }
+            let record = Button::new(t("refclip.record")).small().icon(&icons::MIC).key("refadd-record");
             c = c.child(
                 row()
                     .w_full()
                     .gap(10.0)
                     .center_y()
-                    .child(
-                        Button::new(t("refclip.record"))
-                            .primary()
-                            .small()
-                            .icon(&icons::MIC)
-                            .key("refadd-record")
-                            .on_press(toggle_capture)
-                            .build(*p),
-                    )
+                    .child(if make { record } else { record.primary() }.on_press(toggle_capture).build(*p))
                     .child(
                         Button::new(t("refclip.import_file"))
                             .small()
@@ -1330,6 +1449,14 @@ fn scene_langs_recording(s: &mut AppState) {
     });
 }
 
+fn scene_langs_designed(s: &mut AppState) {
+    demo(s);
+    s.voices.refclip.more = Some(More::Languages);
+    s.shell.voices[0].designed = true;
+    s.shell.clip_languages = vec!["ru".into()];
+    s.voices.refclip.adding = Some(LangRef { voice: "my-voice".into(), lang: "ru".into(), ..Default::default() });
+}
+
 fn scene_langs_picker(s: &mut AppState) {
     demo(s);
     s.voices.refclip.more = Some(More::Languages);
@@ -1368,6 +1495,7 @@ pub fn scenes() -> &'static [super::Scene] {
         ("voices_reference_langs", scene_langs),
         ("voices_reference_langs_recording", scene_langs_recording),
         ("voices_reference_langs_picker", scene_langs_picker),
+        ("voices_reference_langs_designed", scene_langs_designed),
     ]
 }
 
@@ -1391,4 +1519,107 @@ pub(super) const ASKED: &[shell::Asked] = &[
         asks: saving,
         waits: Some("modules.busy_saving"),
     },
+    shell::Asked {
+        what: "a made clip",
+        ask: |s| {
+            s.voices.refclip.making = Some(Making { voice: "a".into(), lang: "ru".into(), req: Some(7), job: None })
+        },
+        asks: making,
+        waits: Some("modules.busy_speech"),
+    },
 ];
+
+#[cfg(test)]
+mod made_clip_tests {
+    use super::*;
+    use crate::engine::protocol::{EngineError, Event};
+
+    fn designed() -> AppState {
+        let mut s = AppState::default();
+        crate::ui::speak::scene_language_designed(&mut s);
+        s.shell.asked = Some(Vec::new());
+        s
+    }
+
+    fn says(s: &mut AppState, event: &str, job: &str, data: Value) {
+        on_engine(s, &EngineMsg::Event(Event { event: event.into(), job: Some(job.into()), data }));
+    }
+
+    fn asked(s: &AppState) -> Vec<(String, Value)> {
+        s.shell.asked.clone().unwrap()
+    }
+
+    fn toast(s: &AppState) -> String {
+        s.shell.toasts.last().map(|t| t.text.clone()).unwrap_or_default()
+    }
+
+    #[test]
+    fn a_made_clip_is_kept_for_its_voice_and_said() {
+        let mut s = designed();
+        make_clip(&mut s, "ru");
+        make_clip(&mut s, "uk");
+        assert_eq!(asked(&s), [("voices.make_reference".into(), json!({ "id": "me", "language": "ru" }))]);
+        assert!(making(&s));
+        on_engine(&mut s, &EngineMsg::Response { id: 1, result: Ok(json!({ "job": "job-3" })) });
+        let done = json!({ "id": "me", "language": "ru", "duration_s": 7.4, "references": ["ru"] });
+        says(&mut s, "voices.make_reference.done", "job-2", done.clone());
+        assert!(making(&s) && s.shell.voices[0].references.is_empty(), "another job's end");
+        says(&mut s, "voices.make_reference.done", "job-3", done);
+        assert!(!making(&s));
+        assert_eq!(s.shell.voices[0].references, ["ru"]);
+        assert_eq!(toast(&s), tf("refclip.lang_saved", &[("lang", &lang::name("ru"))]));
+        assert_eq!(asked(&s).last().unwrap().0, "voices.list");
+    }
+
+    #[test]
+    fn a_clip_that_was_not_made_is_said_in_plain_words() {
+        let failed = tf("refclip.make_failed", &[("lang", &lang::name("ru"))]);
+        let sentence = "Install dots.tts in Settings > Modules.";
+        for (event, data, said) in [
+            ("voices.make_reference.error", json!({ "code": "not_ready", "message": sentence }), sentence.to_owned()),
+            (
+                "voices.make_reference.error",
+                json!({ "code": "internal", "message": "RuntimeError: x" }),
+                failed.clone(),
+            ),
+            ("job.error", json!({ "code": "internal", "message": "KeyError: path" }), failed.clone()),
+        ] {
+            let mut s = designed();
+            make_clip(&mut s, "ru");
+            on_engine(&mut s, &EngineMsg::Response { id: 1, result: Ok(json!({ "job": "job-3" })) });
+            says(&mut s, event, "job-3", data);
+            assert!(!making(&s) && s.shell.voices[0].references.is_empty());
+            assert_eq!(toast(&s), said, "{event}");
+        }
+        let mut s = designed();
+        make_clip(&mut s, "ru");
+        let busy =
+            EngineError { reason: Some("generation".into()), ..EngineError::new("busy", "a generation is running") };
+        on_engine(&mut s, &EngineMsg::Response { id: 1, result: Err(busy) });
+        assert!(!making(&s));
+        assert_eq!(toast(&s), t("refclip.busy"));
+    }
+
+    #[test]
+    fn speech_waits_for_the_clip() {
+        let mut s = designed();
+        make_clip(&mut s, "ru");
+        assert_eq!(super::super::modules::busy_job(&s), Some(t("modules.busy_speech")));
+        s.speak.text = rune::TextEdit::new("Привет.");
+        super::super::speak::generate(&mut s);
+        assert_eq!(asked(&s).len(), 1);
+        assert_eq!(toast(&s), t("speak.clip_busy"));
+        on_engine(&mut s, &EngineMsg::Exited { code: None, stderr_tail: String::new() });
+        assert!(!making(&s));
+    }
+
+    #[test]
+    fn only_a_designed_voice_is_offered_a_clip_in_a_language_dots_tts_speaks() {
+        let s = designed();
+        let v = shell::active_voice(&s).unwrap();
+        assert!(can_make(&s, v, "ru") && !can_make(&s, v, "he"));
+        let mut recorded = v.clone();
+        recorded.designed = false;
+        assert!(!can_make(&s, &recorded, "ru"));
+    }
+}

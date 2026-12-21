@@ -32,6 +32,10 @@
   połowie zdania. Teraz daje każdemu znakowi tych języków więcej czasu.
 * **Kwoty w tekście angielskim:** 1,250 dollars było czytane jak rok („twelve fifty dollars”). Liczba z przecinkiem
   tysięcy albo z walutą lub jednostką po niej jest teraz czytana jako kwota; lata nadal są czytane jako lata.
+* **Zaprojektowane głosy bez akcentu w innych językach:** głos utworzony na karcie Tworzenie przenosił akcent swojego
+  języka do wszystkich innych, a Mowa proponowała nagranie próbki w danym języku, czego przy takim głosie nikt nie
+  zrobi. Mowa i **Dodaj język** głosu proponują teraz **Utwórz próbkę**: dots.tts czyta krótką próbkę w tym języku tym
+  samym głosem, z wymową rodzimego użytkownika, a mowa w tym języku używa jej od tej pory.
 
 ## 0.13.3
 

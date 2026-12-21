@@ -34,6 +34,11 @@
 * **Beträge in englischem Text:** 1,250 dollars wurde wie eine Jahreszahl gelesen („twelve fifty dollars“). Eine Zahl
   mit Tausenderkomma oder mit einer Währung oder Einheit dahinter wird jetzt als Betrag gelesen; Jahreszahlen bleiben
   Jahreszahlen.
+* **Gestaltete Stimmen ohne ihren Akzent in anderen Sprachen:** eine in Gestaltung erstellte Stimme trug den Akzent
+  ihrer Sprache in jede andere, und Sprechen bot an, einen Clip in dieser Sprache aufzunehmen, was bei einer solchen
+  Stimme niemand kann. Sprechen und **Sprache hinzufügen** der Stimme bieten jetzt **Clip erstellen** an: dots.tts liest
+  einen kurzen Clip in dieser Sprache in derselben Stimme, mit der Aussprache eines Muttersprachlers, und die
+  Sprachausgabe in dieser Sprache verwendet ihn von da an.
 
 ## 0.13.3
 
