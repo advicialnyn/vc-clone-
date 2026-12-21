@@ -23,6 +23,8 @@
   výstup znovu otevře a pokračuje od stejného místa.
 * **Počítač neusne, dokud se čte kniha nebo trénuje hlas:** práce se už nepřeruší uspáním; obrazovka se může vypnout.
   Vypnout to jde přepínačem v Nastavení.
+* **Hlasy z Návrhu už nezní tlumeně:** ve 39 jazycích, které čte dots.tts, převzal navržený hlas tlumený zvuk „jako z
+  trubky“ z nahrávky rodilého mluvčího, od níž se učí výslovnost. 48 takových nahrávek je nahrazeno čistými.
 
 ## 0.13.3
 

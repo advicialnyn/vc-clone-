@@ -24,6 +24,8 @@
   artık çıkışı yeniden açıyor ve aynı yerden devam ediyor.
 * **Kitap okunurken veya ses eğitilirken bilgisayar uyanık kalıyor:** iş artık uyku moduyla kesilmiyor; ekran yine de
   kapanabilir. Ayarlar'daki bir anahtar bunu kapatır.
+* **Tasarım sesleri artık boğuk duyulmuyor:** dots.tts'in okuduğu 39 dilde, tasarlanan ses telaffuzu öğrendiği anadili
+  konuşanın kaydındaki boğuk, "boru içindeymiş gibi" sesi alıyordu. Bu kayıtlardan 48'i temiz kayıtlarla değiştirildi.
 
 ## 0.13.3
 

@@ -4,9 +4,9 @@
   "ar": [
    {
     "file": "ar-man.ogg",
-    "text": "فهم يمتعون بعضهم البعض بقصص من محل نشأتهم، تُحكى من خلال لهجاتهم المميزة ولغتهم المحلية.",
-    "f0": 149.5,
-    "source": "ar_eg/train/16953537648830479485.wav"
+    "text": "ارتبط معظمها بأشخاص يعملون في قطاع الدواجن، ولكن هناك أيضًا بعض المخاطر على مراقبي الطيور.",
+    "f0": 152.9,
+    "source": "ar_eg/train/13189483451736995766.wav"
    },
    {
     "file": "ar-woman.ogg",
@@ -18,9 +18,9 @@
   "as": [
    {
     "file": "as-man.ogg",
-    "text": "এইটোৰো কৰ আইনসমূহক আৰু ৰাষ্ট্ৰসমূহৰ মাজৰ শুল্কসমূহক খাৰিজ কৰিবলৈ কোনো প্ৰাধীকৰণ নাছিল৷",
-    "f0": 140.3,
-    "source": "as_in/validation/15130809229484659746.wav"
+    "text": "তেতিয়াৰ পৰাই চীনৰ অৰ্থনৈতিক আকাৰ প্ৰায় 90 গুণ ডাঙৰ হৈছে।",
+    "f0": 127.1,
+    "source": "as_in/train/2259006962634481217.wav"
    },
    {
     "file": "as-woman.ogg",
@@ -32,9 +32,9 @@
   "be": [
    {
     "file": "be-man.ogg",
-    "text": "Яны і зараз спрабуюць вызначыць памер катастрофы і яе ўплыў на Зямлю.",
-    "f0": 122.8,
-    "source": "be_by/validation/1599320657537382140.wav"
+    "text": "Сайман працаваў на розных пасадах у некалькіх шоў да таго, як папаў у шоў «Сімпсаны».",
+    "f0": 109.4,
+    "source": "be_by/train/17703465028910851424.wav"
    },
    {
     "file": "be-woman.ogg",
@@ -60,9 +60,9 @@
   "bn": [
    {
     "file": "bn-man.ogg",
-    "text": "ফিলিপিন্সের বিজয় হিসাবে মার্কিন সাম্রাজ্যবাদের যুদ্ধ ব্যয় ফিলিপিনো জনগণ নিজেরাই দিয়েছিল।",
-    "f0": 121.4,
-    "source": "bn_in/validation/10509566415686140220.wav"
+    "text": "এই সময়টি থেকেই ফ্যাশন রাজধানীর উপাধি কনস্ট্যাণ্টিনোপল থেকে প্যারিসে স্থানান্তরিত করা হয়েছিল।",
+    "f0": 152.9,
+    "source": "bn_in/train/2613420735019431976.wav"
    },
    {
     "file": "bn-woman.ogg",
@@ -94,9 +94,9 @@
    },
    {
     "file": "ca-woman.ogg",
-    "text": "Tampoc no tenia autoritat per invalidar les lleis tributàries i els aranzels entre estats.",
-    "f0": 182.9,
-    "source": "ca_es/validation/13965410020064952393.wav"
+    "text": "Cultures i tribus antigues van començar a domesticar-les per disposar fàcilment de llet, pèl, carn i pell.",
+    "f0": 249.9,
+    "source": "ca_es/test/8591823843480503612.wav"
    }
   ],
   "cs": [
@@ -116,9 +116,9 @@
   "cy": [
    {
     "file": "cy-man.ogg",
-    "text": "Mae pethau o'r fath wedi dod yn ddisgyblaethau ar wahân, sy'n canolbwyntio ar gynnig atebion i broblemau bywyd go iawn.",
-    "f0": 105.7,
-    "source": "cy_gb/validation/13205165999595110190.wav"
+    "text": "Cafodd chwech o wystlon, gan gynnwys y plant a'r henoed, eu rhyddhau'n gynnar, ynghyd â'r ffotograffwyr Ffilipinaidd.",
+    "f0": 130.1,
+    "source": "cy_gb/test/16034219268088879394.wav"
    },
    {
     "file": "cy-woman.ogg",
@@ -150,9 +150,9 @@
    },
    {
     "file": "el-woman.ogg",
-    "text": "Τα έξοδα του ιμπεριαλιστικού πολέμου των Ηνωμένων Πολιτειών για την κατάκτηση των Φιλιππίνων δόθηκαν από τον ίδιο τον φιλιππινέζικο λαό.",
-    "f0": 205.3,
-    "source": "el_gr/validation/14182690500687897602.wav"
+    "text": "Το στήσιμο σκηνών σε προσωπική περιουσία ή σε πόλη ανεξαρτήτου μεγέθους ενδέχεται να τραβήξει μη επιθυμητά βλέμματα.",
+    "f0": 210.8,
+    "source": "el_gr/train/14292790580696958416.wav"
    }
   ],
   "et": [
@@ -164,9 +164,9 @@
    },
    {
     "file": "et-woman.ogg",
-    "text": "USA imperialismi Filipiinide vallutamise sõjakulutused maksid kinni filipiinlased ise.",
-    "f0": 203.0,
-    "source": "et_ee/validation/12782630972433285719.wav"
+    "text": "Kõik osalevad ühiskonnas ja kasutavad transpordisüsteeme. Peaaegu kõik kurdavad transpordisüsteemide üle.",
+    "f0": 222.6,
+    "source": "et_ee/test/9329008852144655792.wav"
    }
   ],
   "fa": [
@@ -192,9 +192,9 @@
    },
    {
     "file": "fi-woman.ogg",
-    "text": "Pyramidit voi nähdä pimeässä, ja ennen esityksen alkua ne voi nähdä täydessä hiljaisuudessa.",
-    "f0": 184.0,
-    "source": "fi_fi/validation/17465998849914460729.wav"
+    "text": "Vatikaanivaltio käyttää italian kieltä lainsäädännössään ja virallisessa viestinnässään.",
+    "f0": 242.8,
+    "source": "fi_fi/train/17013643927295535928.wav"
    }
   ],
   "gl": [
@@ -228,9 +228,9 @@
   "he": [
    {
     "file": "he-man.ogg",
-    "text": "בדרך כלל טלפון לווייני אינו תחליף לטלפון נייד, מכיוון שצריך להיות בחוץ עם קו ראייה נקי ללוויין כדי לבצע שיחת טלפון.",
-    "f0": 105.7,
-    "source": "he_il/validation/10852058187168489016.wav"
+    "text": "המארה של קניונינג (או: קניונירינג) היא להגיע לתחתית קניון, שהוא לפעמים יבש ולפעמים מלא במים.",
+    "f0": 114.6,
+    "source": "he_il/train/5976571783199403787.wav"
    },
    {
     "file": "he-woman.ogg",
@@ -242,15 +242,15 @@
   "hi": [
    {
     "file": "hi-man.ogg",
-    "text": "डॉ मॉल का मानना है कि कुछ रोगियों का अस्पताल में ही संक्रमण हुआ होगा, और इन में कम से कम दो अस्पताल स्वास्थ्य कार्यकर्ता थे।",
-    "f0": 130.1,
-    "source": "hi_in/validation/1263343886149452395.wav"
+    "text": "आमतौर पर शॉर्लेट में परिवारों द्वारा टैक्सी का इस्तेमाल नहीं किया जाता है, हालाँकि वे कुछ परिस्थितियों में कुछ काम की हो सकती हैं.",
+    "f0": 117.3,
+    "source": "hi_in/train/16741760594117500891.wav"
    },
    {
     "file": "hi-woman.ogg",
-    "text": "सफ़ारी शायद अफ्रीका में सबसे बड़े पर्यटन केंद्र हैं और ये कई आगंतुकों को आकर्षित करते है.",
-    "f0": 221.4,
-    "source": "hi_in/validation/13627157508190734060.wav"
+    "text": "बुधवार के आयोजन के बाद, कारपानेडो ने चैंपियनशिप में दो इंडिविज़ुअल रेस में हिस्सा लिया.",
+    "f0": 196.6,
+    "source": "hi_in/test/3588621217293213129.wav"
    }
   ],
   "hr": [
@@ -298,9 +298,9 @@
   "is": [
    {
     "file": "is-man.ogg",
-    "text": "Ólíklegt má teljast að ökumaðurinn sem keyrði á ljósmyndarann verði sóttur til saka, að sögn lögreglu.",
-    "f0": 102.1,
-    "source": "is_is/validation/13858737711615445742.wav"
+    "text": "Leitin tafðist vegna slæms veðurs sem olli að hætt var við lendingu.",
+    "f0": 122.8,
+    "source": "is_is/train/14329212639885368739.wav"
    },
    {
     "file": "is-woman.ogg",
@@ -312,9 +312,9 @@
   "ka": [
    {
     "file": "ka-man.ogg",
-    "text": "ეს ტერიტორია ასევე წარმოადგენს სხვადასხვა სახეობის ცხოველებისა და ფრინველების სახლს.",
-    "f0": 118.6,
-    "source": "ka_ge/train/12321288269679546767.wav"
+    "text": "გამარჯვებულია ის მოთამაშე, რომელიც ყვანჭის ყველაზე ნაკლები დარტყმით ან მოქნევით გაივლის გოლფის სათამაშო მოედანს.",
+    "f0": 116.6,
+    "source": "ka_ge/train/7989535262102346950.wav"
    },
    {
     "file": "ka-woman.ogg",
@@ -332,9 +332,9 @@
    },
    {
     "file": "kk-woman.ogg",
-    "text": "Молдовадағы негізгі дін – Православие.",
-    "f0": 208.9,
-    "source": "kk_kz/validation/11536064329542211068.wav"
+    "text": "Қосымша саяхаттау уақытыңыз болса, Африкаға жалпы бару құнын дүние жүзін аралау құнымен салыстырыңыз.",
+    "f0": 233.8,
+    "source": "kk_kz/train/7085140004307498777.wav"
    }
   ],
   "km": [
@@ -346,23 +346,23 @@
    },
    {
     "file": "km-woman.ogg",
-    "text": "នៅប្រជុំកោះ​ និងបឹង ​អ្នកមិនចាំបាច់ត្រូវការ​ទូកលំហែទេ។",
-    "f0": 221.4,
-    "source": "km_kh/test/7539630549899587349.wav"
+    "text": "សម្រាប់​ជប៉ុនវិញ​ម្ដង​។ ប្រទេស​ជប៉ុន​គឺ​ប្រទេស​ដែន​កោះ​ ដូច​ជា​ចក្រភព​អង់គ្លេស​ដែរ​។",
+    "f0": 241.4,
+    "source": "km_kh/train/10718163942979407630.wav"
    }
   ],
   "kn": [
    {
     "file": "kn-man.ogg",
-    "text": "ಆವರು  ಮಾಡಿದ ಕಾರ್ಯಕ್ಕೆ ಸೋವಿಯತ್ ಯೂನಿಯನ್‍‌ನ  ಉತ್ಕ್ರುಷ್ಟ ಗೌರವ,  \" ಹೀರೋ ಆಫ್ ಸೋವಿಯತ್ ಯೂನಿಯನ್\" ಪ್ರಾಪ್ತಿಯಾಯಿತು.",
-    "f0": 108.8,
-    "source": "kn_in/train/11340111456650139351.wav"
+    "text": "ನಿಮ್ಮ ಸ್ಥಳೀಯ ದೂರವಾಣಿ ಸೇವಾ ಪೂರೈಕೆದಾರರು ಈ ಸೇವೆಗೆ ಸಂಪರ್ಕಿಸುವ ಕುರಿತು ಹೆಚ್ಚಿನ ಮಾಹಿತಿಯನ್ನು ನೀಡಲು ಸಾಧ್ಯವಾಗುತ್ತದೆ.",
+    "f0": 130.1,
+    "source": "kn_in/train/2444433630749976702.wav"
    },
    {
     "file": "kn-woman.ogg",
-    "text": "ಅಂತರಿಕ್ಷದಲ್ಲಿರುವ ಉಪಗ್ರಹಕ್ಕೆ ಕರೆ ಬರುತ್ತದೆ ಹಾಗೂ ಅಷ್ಟೇ  ತ್ವರಿತವಾದ ವೇಗದಲ್ಲಿ ವಾಪಸ್ಸು ಪ್ರತಿಬಿಂಬಿತವಾಗುತ್ತದೆ.",
-    "f0": 231.8,
-    "source": "kn_in/validation/11294869066080864575.wav"
+    "text": "ಕೈದಿಗಳ ಕಿರುಕುಳ ಪತ್ತೆಯಾಗಿ ಜೈಲು ಕುಖ್ಯಾತವಾದ ನಂತರ ಯುಎಸ್ ಪಡೆಗಳು ಅಧಿಕಾರವನ್ನು ವಹಿಸಿಕೊಂಡವು.",
+    "f0": 257.2,
+    "source": "kn_in/train/15865830400002376917.wav"
    }
   ],
   "lo": [
@@ -382,15 +382,15 @@
   "lt": [
    {
     "file": "lt-man.ogg",
-    "text": "Pamačiusios Pirmojo pasaulinio karo siaubą ir žiaurumus, tautos norėjo išvengti tokios padėties ateityje.",
-    "f0": 130.9,
-    "source": "lt_lt/validation/16133449794127949104.wav"
+    "text": "Tikėkimės, kad daugelis žmonių supras, kad geriausias ilgalaikis jų pasirinkimas yra dirbti kartu su kitais.",
+    "f0": 128.6,
+    "source": "lt_lt/train/5007898093880409477.wav"
    },
    {
     "file": "lt-woman.ogg",
-    "text": "Dėl to, kad Oklandas apima du uostus, jame yra daug paplūdimių. Populiariausi plyti trijose srityse.",
-    "f0": 199.5,
-    "source": "lt_lt/validation/14118348462492742176.wav"
+    "text": "Todėl sakoma, kad šio formato kraštinių santykis (padalijus iš dvylikos, kad būtų gautas mažiausių sveikųjų skaičių santykis) yra 3:2.",
+    "f0": 194.9,
+    "source": "lt_lt/test/11349048496548716715.wav"
    }
   ],
   "lv": [
@@ -402,17 +402,17 @@
    },
    {
     "file": "lv-woman.ogg",
-    "text": "Tā visaptverošā vara ietekmēja pilnīgi visus, sākot no karaļa un beidzot ar parastajiem iedzīvotājiem.",
-    "f0": 178.8,
-    "source": "lv_lv/validation/10564166259308469410.wav"
+    "text": "Vairāki Biškekas iedzīvotāji nelikumībās vainoja protestētājus, kas bija ieradušies no dienvidiem.",
+    "f0": 192.7,
+    "source": "lv_lv/train/6415685511787944194.wav"
    }
   ],
   "mk": [
    {
     "file": "mk-man.ogg",
-    "text": "Бесцаринското купување е можност за купување стоки ослободени од плаќање даноци и акцизи на одредени локации.",
-    "f0": 101.8,
-    "source": "mk_mk/train/10486214523483941353.wav"
+    "text": "Веднаш по 11:00 часот демонстрантите го блокираа сообраќајот кон север во Вајтхол.",
+    "f0": 150.3,
+    "source": "mk_mk/train/7452577698155881868.wav"
    },
    {
     "file": "mk-woman.ogg",
@@ -424,9 +424,9 @@
   "ml": [
    {
     "file": "ml-man.ogg",
-    "text": "പരിപോഷണവും, കരുതലും, വിദ്യാഭ്യാസവുമില്ലാത്ത ഒരു അന്തരീക്ഷത്തിൽ ഒരു കുട്ടിയും വളരേണ്ടിവരരുത്, പക്ഷേ അങ്ങനെ സംഭവിക്കുന്നു.",
-    "f0": 148.6,
-    "source": "ml_in/train/10341976685553206750.wav"
+    "text": "കുന്നുകണക്കിന്‌ പണം കൈവശമുള്ള യാത്രക്കാരന്‍ ലോകമാകമാനം പറക്കാന്‍ തീരുമാനിക്കുകയും ഈ ഹോട്ടലുകളില്‍ ചിലത് തങ്ങുകയും ചെയ്യും.",
+    "f0": 154.7,
+    "source": "ml_in/train/2074000180227505107.wav"
    },
    {
     "file": "ml-woman.ogg",
@@ -472,9 +472,9 @@
    },
    {
     "file": "ms-woman.ogg",
-    "text": "Perang Pewarisan Sepanyol menandakan perang pertama yang mana keseimbangan kuasa merupakan persoalan pertama.",
-    "f0": 215.1,
-    "source": "ms_my/train/10663752430167278978.wav"
+    "text": "Latvia dan Slovakia telah melambatkan proses menganggotai dengan ACTA.",
+    "f0": 193.8,
+    "source": "ms_my/train/7330088315249059341.wav"
    }
   ],
   "mt": [
@@ -486,9 +486,9 @@
    },
    {
     "file": "mt-woman.ogg",
-    "text": "Ma jiddispjaċikx jekk tqatta’ nofs siegħa tippassiġġa madwar il-villaġġ intriganti.",
-    "f0": 201.8,
-    "source": "mt_mt/validation/11564111357248703237.wav"
+    "text": "Iċ-ċelebrazzjonijiet bdew bi spettaklu speċjali mill-grupp magħruf mad-dinja kollha Cirque du Soleil.",
+    "f0": 182.4,
+    "source": "mt_mt/train/4771895931692415133.wav"
    }
   ],
   "my": [
@@ -508,15 +508,15 @@
   "ne": [
    {
     "file": "ne-man.ogg",
-    "text": "जब तपाईं पहिला विदेशमा जानुभयो, मानिसहरू शायद नयाँ देशका यात्रुहरूले अनुकूलित हुनुपर्दछ भनेर बुझेर धैर्यवान हुन्छन् र बुझ्दछन्।",
-    "f0": 131.6,
-    "source": "ne_np/validation/10606898462811416220.wav"
+    "text": "अन्तिम स्कोर एक अङ्कको जीत थियो, 21 का विरुद्ध 20, जुन अल ब्ल्याकहरूको 15 खेल जितेको थियो।",
+    "f0": 150.3,
+    "source": "ne_np/validation/14533326191599455738.wav"
    },
    {
     "file": "ne-woman.ogg",
-    "text": "धेरै भवनहरू हेर्दामा लागि निकै सुन्दर छन् र अग्लो भवनबाट वा चलाखीपूर्वक राखिएका झ्यालहरूबाट हेर्दा दृश्य सुन्दरतापूर्ण हुन सक्छ।",
-    "f0": 217.6,
-    "source": "ne_np/train/10036986034422855646.wav"
+    "text": "थोरै स्ट्रकहरू लिने र क्लबको लयमा खेल्ने खेलाडीले खेल जित्दै खेल पुरा गर्दछन्।",
+    "f0": 204.8,
+    "source": "ne_np/train/15332484757946727037.wav"
    }
   ],
   "nl": [
@@ -542,23 +542,23 @@
    },
    {
     "file": "no-woman.ogg",
-    "text": "Araberne brakte i tillegg med seg islam til nasjonene, og det ble populært i Komorene og Mayotte.",
-    "f0": 242.8,
-    "source": "nb_no/validation/8326771082524722758.wav"
+    "text": "Friksjonen er lav, på is- og snødekte veier kan du derfor ikke kjøre som du ville gjort på bar asfalt.",
+    "f0": 223.9,
+    "source": "nb_no/validation/11804800073630056246.wav"
    }
   ],
   "or": [
    {
     "file": "or-man.ogg",
-    "text": "ଏକ ସହଜ ଟ୍ରେଲ୍ ସହିତ ଦିନିକିଆ ଯାତ୍ରା ପାଇଁ ଅଳ୍ପ ପ୍ରସ୍ତୁତି ଆବଶ୍ୟକ, ଏବଂ ଯେକୌଣସି ମଧ୍ୟମ ଉପଯୁକ୍ତ ବ୍ୟକ୍ତି ସେମାନଙ୍କୁ ଉପଭୋଗ କରିପାରିବେ।",
-    "f0": 132.4,
-    "source": "or_in/train/10853926725266772860.wav"
+    "text": "1960 ଦଶକରେ ସେ ଚଳଚିତ୍ର ନିର୍ଦ୍ଦେଶନା ଶିକ୍ଷା ଦେବାପାଇଁ ନୂତନ-ଭାବେ-ସ୍ଵାଧୀନତା ଲାଭ କରିଥିବା ଆଲଜେରିଆକୁ ଫେରିଥିଲେ।",
+    "f0": 137.0,
+    "source": "or_in/train/14275734868327501877.wav"
    },
    {
     "file": "or-woman.ogg",
-    "text": "ପ୍ରକୃତି ବିଶାରଦ ଏବଂ ଦାର୍ଶନିକମାନେ ଶାସ୍ତ୍ରୀୟ ପାଠ୍ୟରେ ମନୋନିବେଶ କରିପାରିବେ, ବିଶେଷ କରି ଲାଟିନ‌ରେ ଲେଖାଯାଇଥିବା ବାଇବେଲ୍ ।",
-    "f0": 227.8,
-    "source": "or_in/validation/13772976847937307547.wav"
+    "text": "ଅନୁମାନ କରାଯାଉଛି ଯେ, ଇରାନର ଜାଗ୍ରୋସ୍ ପର୍ବତରେ ପ୍ରାୟ 10,000 ବର୍ଷ ପୂର୍ବେ ଛେଳି ମାନଙ୍କୁ ପ୍ରଥମେ ଗୃହପାଳିତ କରାଯାଇଥିଲା ।",
+    "f0": 229.2,
+    "source": "or_in/test/13048933319938028913.wav"
    }
   ],
   "pa": [
@@ -578,9 +578,9 @@
   "pl": [
    {
     "file": "pl-man.ogg",
-    "text": "Izrael domaga się trwałej obecności militarnej w dolinie przez dziesięć lat po podpisaniu porozumienia, a AP wyraża zgodę na taką obecność tylko na pięć lat.",
-    "f0": 146.0,
-    "source": "pl_pl/validation/14107123200713304623.wav"
+    "text": "Władze nadal nie znają jego nazwiska, choć wiedzą, że należy do ujgurskiej grupy etnicznej.",
+    "f0": 136.7,
+    "source": "pl_pl/train/6522771690157747785.wav"
    },
    {
     "file": "pl-woman.ogg",
@@ -592,15 +592,15 @@
   "ro": [
    {
     "file": "ro-man.ogg",
-    "text": "Se pare că jafurile de amploare ar fi continuat pe timpul nopții, când oamenii legii nu patrulau pe străzile Bișkekului.",
-    "f0": 136.3,
-    "source": "ro_ro/validation/10096581817385879300.wav"
+    "text": "Go Running Tours, care a succedat Global Running Tours, pune în legătură zeci de furnizori de trasee de pe patru continente.",
+    "f0": 100.6,
+    "source": "ro_ro/train/14422146416457139834.wav"
    },
    {
     "file": "ro-woman.ogg",
-    "text": "Atomul poate fi considerat ca fiind unul dintre elementele fundamentale ale oricărei materii.",
-    "f0": 163.0,
-    "source": "ro_ro/train/1021042006722824383.wav"
+    "text": "Atitudinea rezervată a parizienilor se transformă repede într-una prietenoasă dacă faceți dovada unui minim de politețe.",
+    "f0": 216.3,
+    "source": "ro_ro/train/16518417963286922815.wav"
    }
   ],
   "sk": [
@@ -626,9 +626,9 @@
    },
    {
     "file": "sl-woman.ogg",
-    "text": "To novo okolje ima drugačne vire in konkurente, zato bo nova populacija potrebovala drugačne lastnosti ali prilagoditve, da se bo lahko kosala z njimi.",
-    "f0": 208.9,
-    "source": "sl_si/validation/11100709798797992664.wav"
+    "text": "Podmornice so uporabljali v 1. in 2. svetovni vojni. V tistih časih so bile še zelo počasne in so imele zelo omejen domet streljanja.",
+    "f0": 222.6,
+    "source": "sl_si/train/8970096196000980312.wav"
    }
   ],
   "sr": [
@@ -640,9 +640,9 @@
    },
    {
     "file": "sr-woman.ogg",
-    "text": "Камене степенице су постављене дуж стазе, а на стрмијим деловима челични каблови обезбеђују рукохват као ослонац.",
-    "f0": 252.1,
-    "source": "sr_rs/train/10214884395523493628.wav"
+    "text": "Све док останете у овој зони, углавном можете прелазити границе без поновног проласка кроз контролне пунктове за проверу пасоша.",
+    "f0": 260.2,
+    "source": "sr_rs/train/4009481498645471303.wav"
    }
   ],
   "sv": [
@@ -676,9 +676,9 @@
   "ta": [
    {
     "file": "ta-man.ogg",
-    "text": "ஓசிலோட்ஸ் பூமிக்குள் இருக்கும் விலங்குகளை வாசனை, மோப்பம் பிடிப்பதன் மூலம் பின்பற்றி அவற்றை உண்ணுகிறது என விஞ்ஞானிகள் நினைக்கிறார்கள்.",
-    "f0": 130.9,
-    "source": "ta_in/validation/15900274652463785481.wav"
+    "text": "அவர்களின் முன்னோர்களான ஆஸ்ட்ராலோபெதிகஸ் நேராக நடக்கும் பழக்கம் கொண்டவர்கள் அல்லர்.",
+    "f0": 152.1,
+    "source": "ta_in/train/17636864209474155592.wav"
    },
    {
     "file": "ta-woman.ogg",
@@ -690,9 +690,9 @@
   "te": [
    {
     "file": "te-man.ogg",
-    "text": "మీరు చలికాలంలో  ఆర్కిటిక్ లేదా అంటార్క్​టిక్ ప్రదేశాలని సందర్శిస్తే మీరు పోలార్ రాత్రిని అనుభూతి చెందుతారు, అంటే సూర్యుడు హారీజన్  పైకి ఉదయించడు.",
-    "f0": 117.3,
-    "source": "te_in/validation/10627955374517559073.wav"
+    "text": "పాత కాలపు అమరికలు, అత్యాధునిక సౌకర్యాలు లేకపోవడం, ఒక విధమైన సొగసైన వయసు కూడా వారి పాత్రలో భాగమే.",
+    "f0": 127.1,
+    "source": "te_in/train/5964212482173018071.wav"
    },
    {
     "file": "te-woman.ogg",
@@ -704,9 +704,9 @@
   "th": [
    {
     "file": "th-man.ogg",
-    "text": "ใครก็ตามที่วางแผนจะไปเยือนประเทศที่อยู่ในเขตสงครามควรจะได้รับการฝึกอบรมจากมืออาชีพเสียก่อน",
+    "text": "ชายหาด สวนสนุก และลานตั้งแคมป์มักเป็นสถานที่ที่นักท่องเที่ยวที่ชอบทำกิจกรรมหย่อนใจไปบ่อยที่สุด",
     "f0": 107.5,
-    "source": "th_th/train/11929485482176434020.wav"
+    "source": "th_th/train/511019533557384521.wav"
    },
    {
     "file": "th-woman.ogg",
@@ -718,23 +718,23 @@
   "tl": [
    {
     "file": "tl-man.ogg",
-    "text": "Sa prinsipyo, ang Tibeten Buddhism ay napakasimple. Binubuo ito ng Kundalini Yoga, meditasyon at daan ng lahat ng nagmamahal.",
-    "f0": 121.4,
-    "source": "fil_ph/validation/13273549580436446982.wav"
+    "text": "Tinagurian niyang \"politikal na mga daldalan at kalokohan\" ang mga bali-balita.",
+    "f0": 131.6,
+    "source": "fil_ph/test/16557325805823585317.wav"
    },
    {
     "file": "tl-woman.ogg",
-    "text": "Ginawang aktibo ng kontrol sa lupa sa Rusya ang jets at ang dating kalagayan ng istasyon ay nanumbalik.",
-    "f0": 230.5,
-    "source": "fil_ph/train/10307168991918802005.wav"
+    "text": "Sa tag-init laluna, kailangan mong magbantay sa mga lamok kung magpasya kang umakyat sa kagubatan.",
+    "f0": 264.8,
+    "source": "fil_ph/train/3468914130226940049.wav"
    }
   ],
   "tr": [
    {
     "file": "tr-man.ogg",
-    "text": "Prensip anlamında Tibet Budizmi çok basittir. Kundalini Yoga, meditasyon ve her şeyi kucaklayan bir sevgi patikasından oluşur.",
-    "f0": 134.3,
-    "source": "tr_tr/validation/2255005201570864741.wav"
+    "text": "Uzaydaki uydu, çağrıyı alır ve neredeyse anlık bir şekilde geri yansıtır.",
+    "f0": 122.8,
+    "source": "tr_tr/validation/16389947041128799155.wav"
    },
    {
     "file": "tr-woman.ogg",
@@ -746,29 +746,29 @@
   "uk": [
    {
     "file": "uk-man.ogg",
-    "text": "Доктор Молл вважає, що деякі пацієнти могли заразитися вірусом у лікарні, і принаймні два з них були медичними працівниками.",
-    "f0": 158.3,
-    "source": "uk_ua/validation/11625124754595004849.wav"
+    "text": "Люди можуть не очікувати того, що терпіння та розуміння так само необхідні мандрівникам під час повернення додому.",
+    "f0": 95.2,
+    "source": "uk_ua/test/16177965988694399785.wav"
    },
    {
     "file": "uk-woman.ogg",
-    "text": "Допоміжні мови — це штучні або створені мови для сприяння комунікації між народами, які в іншому випадку мали б труднощі у спілкуванні.",
-    "f0": 220.1,
-    "source": "uk_ua/train/10558150937024749919.wav"
+    "text": "Стан здоров'я президента стабільний, хоча він повинен буди ізольований вдома ще декілька днів.",
+    "f0": 198.9,
+    "source": "uk_ua/train/11459360379193967244.wav"
    }
   ],
   "ur": [
    {
     "file": "ur-man.ogg",
-    "text": "یہ نظریہ اس دعوی کی تردید کرتا ہے کہ چاند مکمل طور پر ارضیاتی سرگرمی سے محروم ہے۔",
-    "f0": 139.4,
-    "source": "ur_pk/train/10032733145207477188.wav"
+    "text": "15 ویں صدی کے اس پاس، ثقافتی طور پر شمالی ایسٹونیا جرمنی کے زیر اثر تھا۔",
+    "f0": 128.6,
+    "source": "ur_pk/train/4640513200663070004.wav"
    },
    {
     "file": "ur-woman.ogg",
-    "text": "یہ نظریات تجویز دیتے ہیں کہ لوگوں کی مخصوص ضروریات اور/یا خواہشات ہوتی ہیں جو اندر پائی جاتی ہیں جب وہ بلوغت کی جانب قدم رکھتے ہیں۔",
-    "f0": 278.1,
-    "source": "ur_pk/validation/11239600747283614148.wav"
+    "text": "پہلے خلائی اسٹیشن مشن میں ایک جیرو اسکوپ کے نقصان کے باوجود اس اسٹیشن نے خلائی راستے کے اختتام تک اپنا رویہ برقرار رکھا۔",
+    "f0": 244.2,
+    "source": "ur_pk/train/6580517234557576400.wav"
    }
   ],
   "uz": [
@@ -780,23 +780,23 @@
    },
    {
     "file": "uz-woman.ogg",
-    "text": "Shu bilan birga, u shtatlar o'rtasidagi soliq qonunlari hamda tariflarini bekor qilish vakolatiga ega emas edi.",
-    "f0": 233.2,
-    "source": "uz_uz/validation/11216909371900966358.wav"
+    "text": "Bu Springboks uchun besh o'yindan iborat mag'lubiyatlar seriyasiga yakun yasadi.",
+    "f0": 245.6,
+    "source": "uz_uz/test/5367308363912460072.wav"
    }
   ],
   "vi": [
    {
     "file": "vi-man.ogg",
-    "text": "Safari có lẽ là địa điểm thu hút du khách nhất ở Châu Phi và là điểm nổi bật đối với nhiều du khách.",
-    "f0": 142.7,
-    "source": "vi_vn/validation/8993886798247591582.wav"
+    "text": "Northern Rock đã yêu cầu trợ giúp vì bị ảnh hưởng bởi cuộc khủng hoảng cầm cố dưới chuẩn năm 2007.",
+    "f0": 146.0,
+    "source": "vi_vn/train/11006455769676227273.wav"
    },
    {
     "file": "vi-woman.ogg",
-    "text": "Những quy định này có thể thường phụ thuộc vào những quốc gia cụ thể mà khách du lịch đã đến hay dự định đến.",
-    "f0": 171.7,
-    "source": "vi_vn/train/17929278689187390338.wav"
+    "text": "Trường tồn theo thời gian, động Hira lưu giữ hình ảnh sinh động về xu hướng tâm linh mà thánh Mohamed để lại.",
+    "f0": 223.3,
+    "source": "vi_vn/train/9184525837142227491.wav"
    }
   ],
   "yue": [

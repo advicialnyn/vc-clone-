@@ -26,6 +26,9 @@
   la barre du lecteur ne faisaient rien. Le lecteur rouvre maintenant la sortie et reprend au même endroit.
 * **L’ordinateur reste éveillé pendant la lecture d’un livre ou l’entraînement d’une voix:** le travail n’est plus
   interrompu par la mise en veille ; l’écran peut s’éteindre. Un interrupteur dans les Réglages le désactive.
+* **Les voix de Créer ne sonnent plus étouffées :** dans 39 des langues que lit dots.tts, une voix créée prenait le son
+  étouffé, « comme dans un tuyau », de l’enregistrement du locuteur natif dont elle apprend la prononciation. 48 de ces
+  enregistrements sont remplacés par des enregistrements clairs.
 
 ## 0.13.3
 

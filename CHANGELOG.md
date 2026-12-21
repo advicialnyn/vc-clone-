@@ -23,6 +23,9 @@
   output again and goes on from the same place.
 * **The computer stays awake while a book is read or a voice trains:** the computer no longer goes to sleep in the
   middle of the work; the screen can still turn off. A switch in Settings turns it off.
+* **Design voices no longer sound muffled:** in 39 of the languages that dots.tts reads, a designed voice took on the
+  dull sound of the native speaker's recording it learns the pronunciation from, as if spoken into a pipe. 48 of those
+  recordings are replaced with clear ones.
 
 ## 0.13.3
 

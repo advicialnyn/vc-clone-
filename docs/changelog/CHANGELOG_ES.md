@@ -25,6 +25,9 @@
   del reproductor no hacían nada. Ahora el reproductor vuelve a abrir la salida y sigue desde el mismo punto.
 * **El equipo no se suspende mientras se lee un libro o se entrena una voz:** el trabajo ya no se interrumpe por la
   suspensión; la pantalla puede apagarse. Un interruptor en Ajustes lo desactiva.
+* **Las voces de Diseñar ya no suenan apagadas:** en 39 de los idiomas que lee dots.tts, una voz diseñada tomaba el
+  sonido apagado, «como en un tubo», de la grabación del hablante nativo de la que aprende la pronunciación. 48 de esas
+  grabaciones se han sustituido por otras claras.
 
 ## 0.13.3
 

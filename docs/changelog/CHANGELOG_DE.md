@@ -26,6 +26,9 @@
   Der Player öffnet die Ausgabe jetzt neu und spielt an derselben Stelle weiter.
 * **Der Computer bleibt wach, während ein Buch gelesen oder eine Stimme trainiert wird:** die Arbeit wird nicht mehr vom
   Ruhezustand unterbrochen; der Bildschirm darf sich ausschalten. Ein Schalter in den Einstellungen schaltet es ab.
+* **Stimmen aus Gestaltung klingen nicht mehr dumpf:** In 39 Sprachen, die dots.tts liest, übernahm eine gestaltete
+  Stimme den dumpfen Klang „wie aus einem Rohr“ der Aufnahme eines Muttersprachlers, von der sie die Aussprache lernt.
+  48 dieser Aufnahmen sind durch klare ersetzt.
 
 ## 0.13.3
 

@@ -1,0 +1,1100 @@
+[
+ {
+  "folder": "fleurs",
+  "file": "ms-woman.ogg",
+  "f0": 215.1,
+  "hf": -41.1,
+  "bw": 7500,
+  "snr": 30.4,
+  "f99": 1828
+ },
+ {
+  "folder": "fleurs",
+  "file": "uz-woman.ogg",
+  "f0": 233.2,
+  "hf": -37.1,
+  "bw": 7570,
+  "snr": 36.6,
+  "f99": 1617
+ },
+ {
+  "folder": "fleurs",
+  "file": "ar-man.ogg",
+  "f0": 149.5,
+  "hf": -36.4,
+  "bw": 7523,
+  "snr": 72.9,
+  "f99": 773
+ },
+ {
+  "folder": "fleurs",
+  "file": "tr-man.ogg",
+  "f0": 134.3,
+  "hf": -35.8,
+  "bw": 7500,
+  "snr": 95.3,
+  "f99": 938
+ },
+ {
+  "folder": "fleurs",
+  "file": "he-man.ogg",
+  "f0": 105.7,
+  "hf": -35.4,
+  "bw": 7570,
+  "snr": 64.3,
+  "f99": 2391
+ },
+ {
+  "folder": "fleurs",
+  "file": "uk-man.ogg",
+  "f0": 158.3,
+  "hf": -35.0,
+  "bw": 7641,
+  "snr": 42.4,
+  "f99": 1547
+ },
+ {
+  "folder": "fleurs",
+  "file": "hi-man.ogg",
+  "f0": 130.1,
+  "hf": -34.8,
+  "bw": 7641,
+  "snr": 57.3,
+  "f99": 1781
+ },
+ {
+  "folder": "fleurs",
+  "file": "mk-man.ogg",
+  "f0": 101.8,
+  "hf": -34.5,
+  "bw": 7664,
+  "snr": 39.5,
+  "f99": 1992
+ },
+ {
+  "folder": "fleurs",
+  "file": "kn-man.ogg",
+  "f0": 108.8,
+  "hf": -33.4,
+  "bw": 7523,
+  "snr": 47.0,
+  "f99": 1547
+ },
+ {
+  "folder": "fleurs",
+  "file": "hi-woman.ogg",
+  "f0": 221.4,
+  "hf": -33.3,
+  "bw": 7547,
+  "snr": 21.5,
+  "f99": 1289
+ },
+ {
+  "folder": "fleurs",
+  "file": "mt-woman.ogg",
+  "f0": 201.8,
+  "hf": -32.8,
+  "bw": 7641,
+  "snr": 33.5,
+  "f99": 1102
+ },
+ {
+  "folder": "fleurs",
+  "file": "is-man.ogg",
+  "f0": 102.1,
+  "hf": -32.5,
+  "bw": 6938,
+  "snr": 54.5,
+  "f99": 1523
+ },
+ {
+  "folder": "fleurs",
+  "file": "ro-man.ogg",
+  "f0": 136.3,
+  "hf": -32.4,
+  "bw": 7641,
+  "snr": 31.4,
+  "f99": 1992
+ },
+ {
+  "folder": "fleurs",
+  "file": "lt-man.ogg",
+  "f0": 130.9,
+  "hf": -32.2,
+  "bw": 7570,
+  "snr": 40.9,
+  "f99": 1102
+ },
+ {
+  "folder": "fleurs",
+  "file": "ml-man.ogg",
+  "f0": 148.6,
+  "hf": -31.9,
+  "bw": 7453,
+  "snr": 31.9,
+  "f99": 1617
+ },
+ {
+  "folder": "fleurs",
+  "file": "lv-woman.ogg",
+  "f0": 178.8,
+  "hf": -31.6,
+  "bw": 7547,
+  "snr": 40.5,
+  "f99": 1781
+ },
+ {
+  "folder": "fleurs",
+  "file": "et-woman.ogg",
+  "f0": 203.0,
+  "hf": -31.1,
+  "bw": 7641,
+  "snr": 25.4,
+  "f99": 844
+ },
+ {
+  "folder": "fleurs",
+  "file": "lt-woman.ogg",
+  "f0": 199.5,
+  "hf": -31.0,
+  "bw": 7359,
+  "snr": 58.5,
+  "f99": 1148
+ },
+ {
+  "folder": "fleurs",
+  "file": "bn-man.ogg",
+  "f0": 121.4,
+  "hf": -30.9,
+  "bw": 7664,
+  "snr": 30.4,
+  "f99": 1711
+ },
+ {
+  "folder": "fleurs",
+  "file": "te-man.ogg",
+  "f0": 117.3,
+  "hf": -30.8,
+  "bw": 7547,
+  "snr": 33.7,
+  "f99": 2625
+ },
+ {
+  "folder": "fleurs",
+  "file": "ro-woman.ogg",
+  "f0": 163.0,
+  "hf": -29.9,
+  "bw": 7641,
+  "snr": 33.9,
+  "f99": 1219
+ },
+ {
+  "folder": "fleurs",
+  "file": "bn-woman.ogg",
+  "f0": 223.9,
+  "hf": -29.8,
+  "bw": 7594,
+  "snr": 19.0,
+  "f99": 2062
+ },
+ {
+  "folder": "fleurs",
+  "file": "cy-man.ogg",
+  "f0": 105.7,
+  "hf": -29.8,
+  "bw": 7664,
+  "snr": 33.9,
+  "f99": 1758
+ },
+ {
+  "folder": "fleurs",
+  "file": "vi-woman.ogg",
+  "f0": 171.7,
+  "hf": -29.5,
+  "bw": 7594,
+  "snr": 40.9,
+  "f99": 2578
+ },
+ {
+  "folder": "fleurs",
+  "file": "no-woman.ogg",
+  "f0": 242.8,
+  "hf": -29.1,
+  "bw": 7688,
+  "snr": 49.6,
+  "f99": 2859
+ },
+ {
+  "folder": "fleurs",
+  "file": "pl-man.ogg",
+  "f0": 146.0,
+  "hf": -29.1,
+  "bw": 7641,
+  "snr": 40.1,
+  "f99": 1688
+ },
+ {
+  "folder": "fleurs",
+  "file": "ur-man.ogg",
+  "f0": 139.4,
+  "hf": -29.1,
+  "bw": 7617,
+  "snr": 28.0,
+  "f99": 1500
+ },
+ {
+  "folder": "fleurs",
+  "file": "kn-woman.ogg",
+  "f0": 231.8,
+  "hf": -28.9,
+  "bw": 7406,
+  "snr": 36.2,
+  "f99": 1875
+ },
+ {
+  "folder": "fleurs",
+  "file": "th-man.ogg",
+  "f0": 107.5,
+  "hf": -28.9,
+  "bw": 7594,
+  "snr": 41.3,
+  "f99": 1500
+ },
+ {
+  "folder": "fleurs",
+  "file": "ta-man.ogg",
+  "f0": 130.9,
+  "hf": -28.7,
+  "bw": 7617,
+  "snr": 30.1,
+  "f99": 1055
+ },
+ {
+  "folder": "fleurs",
+  "file": "sr-woman.ogg",
+  "f0": 252.1,
+  "hf": -28.6,
+  "bw": 7617,
+  "snr": 50.6,
+  "f99": 2273
+ },
+ {
+  "folder": "fleurs",
+  "file": "km-woman.ogg",
+  "f0": 221.4,
+  "hf": -28.5,
+  "bw": 7336,
+  "snr": 63.9,
+  "f99": 1898
+ },
+ {
+  "folder": "fleurs",
+  "file": "uk-woman.ogg",
+  "f0": 220.1,
+  "hf": -28.5,
+  "bw": 7594,
+  "snr": 37.2,
+  "f99": 1312
+ },
+ {
+  "folder": "fleurs",
+  "file": "ne-man.ogg",
+  "f0": 131.6,
+  "hf": -28.3,
+  "bw": 7688,
+  "snr": 44.7,
+  "f99": 1008
+ },
+ {
+  "folder": "common_voice",
+  "file": "ba-man.ogg",
+  "f0": 127.1,
+  "hf": -28.1,
+  "bw": 7148,
+  "snr": 63.6,
+  "f99": 3141
+ },
+ {
+  "folder": "fleurs",
+  "file": "as-man.ogg",
+  "f0": 140.3,
+  "hf": -28.0,
+  "bw": 7523,
+  "snr": 36.4,
+  "f99": 2930
+ },
+ {
+  "folder": "fleurs",
+  "file": "tl-woman.ogg",
+  "f0": 230.5,
+  "hf": -27.6,
+  "bw": 7594,
+  "snr": 20.0,
+  "f99": 1875
+ },
+ {
+  "folder": "fleurs",
+  "file": "el-woman.ogg",
+  "f0": 205.3,
+  "hf": -27.5,
+  "bw": 7664,
+  "snr": 35.2,
+  "f99": 1688
+ },
+ {
+  "folder": "fleurs",
+  "file": "ca-woman.ogg",
+  "f0": 182.9,
+  "hf": -27.1,
+  "bw": 7523,
+  "snr": 43.7,
+  "f99": 1898
+ },
+ {
+  "folder": "fleurs",
+  "file": "be-man.ogg",
+  "f0": 122.8,
+  "hf": -26.5,
+  "bw": 7688,
+  "snr": 43.9,
+  "f99": 1523
+ },
+ {
+  "folder": "fleurs",
+  "file": "or-man.ogg",
+  "f0": 132.4,
+  "hf": -26.5,
+  "bw": 7688,
+  "snr": 23.8,
+  "f99": 1570
+ },
+ {
+  "folder": "fleurs",
+  "file": "ur-woman.ogg",
+  "f0": 278.1,
+  "hf": -26.5,
+  "bw": 7688,
+  "snr": 22.9,
+  "f99": 2859
+ },
+ {
+  "folder": "fleurs",
+  "file": "vi-man.ogg",
+  "f0": 142.7,
+  "hf": -26.5,
+  "bw": 7664,
+  "snr": 25.2,
+  "f99": 1781
+ },
+ {
+  "folder": "fleurs",
+  "file": "fi-woman.ogg",
+  "f0": 184.0,
+  "hf": -26.3,
+  "bw": 7711,
+  "snr": 35.8,
+  "f99": 1336
+ },
+ {
+  "folder": "fleurs",
+  "file": "ne-woman.ogg",
+  "f0": 217.6,
+  "hf": -26.3,
+  "bw": 7688,
+  "snr": 28.1,
+  "f99": 2203
+ },
+ {
+  "folder": "fleurs",
+  "file": "sl-woman.ogg",
+  "f0": 208.9,
+  "hf": -26.1,
+  "bw": 24000,
+  "snr": 21.7,
+  "f99": 1359
+ },
+ {
+  "folder": "fleurs",
+  "file": "hu-man.ogg",
+  "f0": 107.5,
+  "hf": -26.0,
+  "bw": 7688,
+  "snr": 35.2,
+  "f99": 2555
+ },
+ {
+  "folder": "fleurs",
+  "file": "cs-woman.ogg",
+  "f0": 208.3,
+  "hf": -25.6,
+  "bw": 7500,
+  "snr": 43.1,
+  "f99": 2883
+ },
+ {
+  "folder": "fleurs",
+  "file": "tl-man.ogg",
+  "f0": 121.4,
+  "hf": -25.2,
+  "bw": 7664,
+  "snr": 16.5,
+  "f99": 2602
+ },
+ {
+  "folder": "fleurs",
+  "file": "sk-man.ogg",
+  "f0": 115.2,
+  "hf": -25.1,
+  "bw": 7641,
+  "snr": 51.6,
+  "f99": 1992
+ },
+ {
+  "folder": "fleurs",
+  "file": "gl-man.ogg",
+  "f0": 93.6,
+  "hf": -24.9,
+  "bw": 7688,
+  "snr": 55.7,
+  "f99": 1383
+ },
+ {
+  "folder": "fleurs",
+  "file": "el-man.ogg",
+  "f0": 111.3,
+  "hf": -24.5,
+  "bw": 7594,
+  "snr": 51.3,
+  "f99": 2156
+ },
+ {
+  "folder": "fleurs",
+  "file": "pa-woman.ogg",
+  "f0": 271.0,
+  "hf": -24.3,
+  "bw": 7688,
+  "snr": 64.4,
+  "f99": 3188
+ },
+ {
+  "folder": "fleurs",
+  "file": "he-woman.ogg",
+  "f0": 241.4,
+  "hf": -24.1,
+  "bw": 7734,
+  "snr": 36.6,
+  "f99": 2578
+ },
+ {
+  "folder": "fleurs",
+  "file": "as-woman.ogg",
+  "f0": 233.2,
+  "hf": -24.0,
+  "bw": 7711,
+  "snr": 21.3,
+  "f99": 1805
+ },
+ {
+  "folder": "fleurs",
+  "file": "be-woman.ogg",
+  "f0": 223.9,
+  "hf": -23.9,
+  "bw": 7688,
+  "snr": 42.0,
+  "f99": 2625
+ },
+ {
+  "folder": "fleurs",
+  "file": "sv-man.ogg",
+  "f0": 127.1,
+  "hf": -23.9,
+  "bw": 7617,
+  "snr": 33.2,
+  "f99": 2016
+ },
+ {
+  "folder": "fleurs",
+  "file": "nl-woman.ogg",
+  "f0": 197.2,
+  "hf": -23.8,
+  "bw": 7570,
+  "snr": 43.0,
+  "f99": 2953
+ },
+ {
+  "folder": "fleurs",
+  "file": "bs-man.ogg",
+  "f0": 152.9,
+  "hf": -23.7,
+  "bw": 7664,
+  "snr": 52.8,
+  "f99": 2016
+ },
+ {
+  "folder": "fleurs",
+  "file": "da-man.ogg",
+  "f0": 107.5,
+  "hf": -23.4,
+  "bw": 7594,
+  "snr": 62.0,
+  "f99": 2438
+ },
+ {
+  "folder": "fleurs",
+  "file": "ta-woman.ogg",
+  "f0": 170.7,
+  "hf": -23.3,
+  "bw": 7734,
+  "snr": 24.8,
+  "f99": 938
+ },
+ {
+  "folder": "fleurs",
+  "file": "ml-woman.ogg",
+  "f0": 192.7,
+  "hf": -22.9,
+  "bw": 7711,
+  "snr": 22.6,
+  "f99": 3141
+ },
+ {
+  "folder": "fleurs",
+  "file": "my-woman.ogg",
+  "f0": 215.1,
+  "hf": -22.9,
+  "bw": 7641,
+  "snr": 40.1,
+  "f99": 3211
+ },
+ {
+  "folder": "fleurs",
+  "file": "yue-man.ogg",
+  "f0": 95.8,
+  "hf": -22.9,
+  "bw": 7641,
+  "snr": 28.2,
+  "f99": 3188
+ },
+ {
+  "folder": "fleurs",
+  "file": "id-man.ogg",
+  "f0": 142.7,
+  "hf": -22.8,
+  "bw": 7711,
+  "snr": 30.1,
+  "f99": 2273
+ },
+ {
+  "folder": "fleurs",
+  "file": "mr-man.ogg",
+  "f0": 149.5,
+  "hf": -22.8,
+  "bw": 7688,
+  "snr": 36.9,
+  "f99": 2555
+ },
+ {
+  "folder": "fleurs",
+  "file": "mt-man.ogg",
+  "f0": 115.9,
+  "hf": -22.3,
+  "bw": 7641,
+  "snr": 34.6,
+  "f99": 3539
+ },
+ {
+  "folder": "fleurs",
+  "file": "kk-woman.ogg",
+  "f0": 217.6,
+  "hf": -22.2,
+  "bw": 7664,
+  "snr": 63.6,
+  "f99": 2930
+ },
+ {
+  "folder": "fleurs",
+  "file": "yue-woman.ogg",
+  "f0": 177.7,
+  "hf": -21.8,
+  "bw": 7008,
+  "snr": 46.2,
+  "f99": 3492
+ },
+ {
+  "folder": "common_voice",
+  "file": "eu-man.ogg",
+  "f0": 112.0,
+  "hf": -21.5,
+  "bw": 20016,
+  "snr": 64.5,
+  "f99": 11883
+ },
+ {
+  "folder": "fleurs",
+  "file": "or-woman.ogg",
+  "f0": 227.8,
+  "hf": -21.4,
+  "bw": 7734,
+  "snr": 15.6,
+  "f99": 1430
+ },
+ {
+  "folder": "fleurs",
+  "file": "kk-man.ogg",
+  "f0": 86.8,
+  "hf": -21.2,
+  "bw": 7711,
+  "snr": 44.9,
+  "f99": 3797
+ },
+ {
+  "folder": "fleurs",
+  "file": "no-man.ogg",
+  "f0": 110.7,
+  "hf": -21.2,
+  "bw": 24000,
+  "snr": 31.4,
+  "f99": 3211
+ },
+ {
+  "folder": "fleurs",
+  "file": "sr-man.ogg",
+  "f0": 129.4,
+  "hf": -21.2,
+  "bw": 7688,
+  "snr": 52.4,
+  "f99": 3680
+ },
+ {
+  "folder": "fleurs",
+  "file": "et-man.ogg",
+  "f0": 127.5,
+  "hf": -21.1,
+  "bw": 7734,
+  "snr": 43.4,
+  "f99": 3680
+ },
+ {
+  "folder": "fleurs",
+  "file": "sk-woman.ogg",
+  "f0": 200.7,
+  "hf": -20.9,
+  "bw": 7547,
+  "snr": 49.8,
+  "f99": 3820
+ },
+ {
+  "folder": "fleurs",
+  "file": "id-woman.ogg",
+  "f0": 192.7,
+  "hf": -20.6,
+  "bw": 7734,
+  "snr": 21.5,
+  "f99": 3023
+ },
+ {
+  "folder": "fleurs",
+  "file": "sl-man.ogg",
+  "f0": 127.9,
+  "hf": -20.5,
+  "bw": 24000,
+  "snr": 27.3,
+  "f99": 1641
+ },
+ {
+  "folder": "fleurs",
+  "file": "km-man.ogg",
+  "f0": 144.4,
+  "hf": -20.3,
+  "bw": 7734,
+  "snr": 37.4,
+  "f99": 3820
+ },
+ {
+  "folder": "fleurs",
+  "file": "hr-woman.ogg",
+  "f0": 218.8,
+  "hf": -20.2,
+  "bw": 7500,
+  "snr": 23.7,
+  "f99": 3844
+ },
+ {
+  "folder": "fleurs",
+  "file": "bg-man.ogg",
+  "f0": 110.7,
+  "hf": -20.0,
+  "bw": 7664,
+  "snr": 56.1,
+  "f99": 3984
+ },
+ {
+  "folder": "fleurs",
+  "file": "te-woman.ogg",
+  "f0": 229.2,
+  "hf": -19.9,
+  "bw": 7734,
+  "snr": 26.6,
+  "f99": 4055
+ },
+ {
+  "folder": "fleurs",
+  "file": "uz-man.ogg",
+  "f0": 109.4,
+  "hf": -19.8,
+  "bw": 7711,
+  "snr": 58.0,
+  "f99": 4055
+ },
+ {
+  "folder": "fleurs",
+  "file": "gu-woman.ogg",
+  "f0": 189.4,
+  "hf": -19.5,
+  "bw": 7758,
+  "snr": 29.1,
+  "f99": 4523
+ },
+ {
+  "folder": "fleurs",
+  "file": "cy-woman.ogg",
+  "f0": 185.6,
+  "hf": -19.1,
+  "bw": 7734,
+  "snr": 34.5,
+  "f99": 4992
+ },
+ {
+  "folder": "fleurs",
+  "file": "ka-woman.ogg",
+  "f0": 242.8,
+  "hf": -19.1,
+  "bw": 7711,
+  "snr": 35.2,
+  "f99": 4453
+ },
+ {
+  "folder": "fleurs",
+  "file": "sw-man.ogg",
+  "f0": 123.5,
+  "hf": -18.7,
+  "bw": 24000,
+  "snr": 23.2,
+  "f99": 1945
+ },
+ {
+  "folder": "fleurs",
+  "file": "gl-woman.ogg",
+  "f0": 199.5,
+  "hf": -18.6,
+  "bw": 7664,
+  "snr": 39.3,
+  "f99": 4945
+ },
+ {
+  "folder": "fleurs",
+  "file": "mk-woman.ogg",
+  "f0": 203.0,
+  "hf": -18.6,
+  "bw": 7758,
+  "snr": 52.9,
+  "f99": 6352
+ },
+ {
+  "folder": "fleurs",
+  "file": "cs-man.ogg",
+  "f0": 135.5,
+  "hf": -18.5,
+  "bw": 7711,
+  "snr": 47.0,
+  "f99": 5625
+ },
+ {
+  "folder": "fleurs",
+  "file": "fa-man.ogg",
+  "f0": 115.9,
+  "hf": -18.5,
+  "bw": 7688,
+  "snr": 37.8,
+  "f99": 4992
+ },
+ {
+  "folder": "fleurs",
+  "file": "lo-man.ogg",
+  "f0": 117.3,
+  "hf": -18.0,
+  "bw": 7734,
+  "snr": 30.0,
+  "f99": 5320
+ },
+ {
+  "folder": "fleurs",
+  "file": "nl-man.ogg",
+  "f0": 107.8,
+  "hf": -18.0,
+  "bw": 7758,
+  "snr": 43.0,
+  "f99": 5180
+ },
+ {
+  "folder": "fleurs",
+  "file": "lo-woman.ogg",
+  "f0": 210.1,
+  "hf": -17.9,
+  "bw": 7711,
+  "snr": 28.5,
+  "f99": 4758
+ },
+ {
+  "folder": "common_voice",
+  "file": "ba-woman.ogg",
+  "f0": 221.4,
+  "hf": -17.8,
+  "bw": 7992,
+  "snr": 91.1,
+  "f99": 5508
+ },
+ {
+  "folder": "ref",
+  "file": "en-us-female.wav",
+  "f0": 0,
+  "hf": -17.8,
+  "bw": 11531,
+  "snr": 49.4,
+  "f99": 7430
+ },
+ {
+  "folder": "fleurs",
+  "file": "fa-woman.ogg",
+  "f0": 231.8,
+  "hf": -16.2,
+  "bw": 7734,
+  "snr": 33.9,
+  "f99": 7055
+ },
+ {
+  "folder": "fleurs",
+  "file": "mr-woman.ogg",
+  "f0": 213.8,
+  "hf": -16.2,
+  "bw": 7758,
+  "snr": 23.1,
+  "f99": 6281
+ },
+ {
+  "folder": "fleurs",
+  "file": "sv-woman.ogg",
+  "f0": 231.8,
+  "hf": -16.0,
+  "bw": 7734,
+  "snr": 23.7,
+  "f99": 6164
+ },
+ {
+  "folder": "fleurs",
+  "file": "da-woman.ogg",
+  "f0": 198.3,
+  "hf": -15.6,
+  "bw": 7688,
+  "snr": 24.7,
+  "f99": 5016
+ },
+ {
+  "folder": "fleurs",
+  "file": "is-woman.ogg",
+  "f0": 200.7,
+  "hf": -15.6,
+  "bw": 7711,
+  "snr": 22.9,
+  "f99": 5180
+ },
+ {
+  "folder": "fleurs",
+  "file": "hr-man.ogg",
+  "f0": 103.3,
+  "hf": -15.4,
+  "bw": 7758,
+  "snr": 46.2,
+  "f99": 6914
+ },
+ {
+  "folder": "ref",
+  "file": "en-us-male.wav",
+  "f0": 0,
+  "hf": -15.4,
+  "bw": 11508,
+  "snr": 47.1,
+  "f99": 6938
+ },
+ {
+  "folder": "fleurs",
+  "file": "gu-man.ogg",
+  "f0": 152.1,
+  "hf": -15.1,
+  "bw": 7781,
+  "snr": 39.2,
+  "f99": 6984
+ },
+ {
+  "folder": "fleurs",
+  "file": "lv-man.ogg",
+  "f0": 99.2,
+  "hf": -14.9,
+  "bw": 7734,
+  "snr": 37.5,
+  "f99": 6750
+ },
+ {
+  "folder": "fleurs",
+  "file": "fi-man.ogg",
+  "f0": 82.9,
+  "hf": -14.7,
+  "bw": 7617,
+  "snr": 57.8,
+  "f99": 4641
+ },
+ {
+  "folder": "fleurs",
+  "file": "pa-man.ogg",
+  "f0": 125.0,
+  "hf": -14.5,
+  "bw": 7711,
+  "snr": 65.0,
+  "f99": 4805
+ },
+ {
+  "folder": "fleurs",
+  "file": "ka-man.ogg",
+  "f0": 118.6,
+  "hf": -14.2,
+  "bw": 7781,
+  "snr": 17.1,
+  "f99": 6961
+ },
+ {
+  "folder": "fleurs",
+  "file": "ca-man.ogg",
+  "f0": 120.7,
+  "hf": -14.1,
+  "bw": 7711,
+  "snr": 38.5,
+  "f99": 5930
+ },
+ {
+  "folder": "fleurs",
+  "file": "th-woman.ogg",
+  "f0": 179.8,
+  "hf": -13.9,
+  "bw": 7734,
+  "snr": 26.1,
+  "f99": 4664
+ },
+ {
+  "folder": "fleurs",
+  "file": "tr-woman.ogg",
+  "f0": 258.7,
+  "hf": -13.6,
+  "bw": 7734,
+  "snr": 26.5,
+  "f99": 5227
+ },
+ {
+  "folder": "common_voice",
+  "file": "eu-woman.ogg",
+  "f0": 200.7,
+  "hf": -13.5,
+  "bw": 8977,
+  "snr": 65.0,
+  "f99": 6469
+ },
+ {
+  "folder": "fleurs",
+  "file": "mn-woman.ogg",
+  "f0": 208.9,
+  "hf": -13.2,
+  "bw": 7758,
+  "snr": 21.9,
+  "f99": 7102
+ },
+ {
+  "folder": "fleurs",
+  "file": "ar-woman.ogg",
+  "f0": 237.2,
+  "hf": -12.3,
+  "bw": 7734,
+  "snr": 31.4,
+  "f99": 6797
+ },
+ {
+  "folder": "fleurs",
+  "file": "ms-man.ogg",
+  "f0": 126.4,
+  "hf": -10.5,
+  "bw": 7758,
+  "snr": 23.8,
+  "f99": 6328
+ },
+ {
+  "folder": "fleurs",
+  "file": "bg-woman.ogg",
+  "f0": 225.2,
+  "hf": -10.2,
+  "bw": 7805,
+  "snr": 55.2,
+  "f99": 7453
+ },
+ {
+  "folder": "fleurs",
+  "file": "hu-woman.ogg",
+  "f0": 164.9,
+  "hf": -9.7,
+  "bw": 7758,
+  "snr": 29.6,
+  "f99": 7078
+ },
+ {
+  "folder": "fleurs",
+  "file": "my-man.ogg",
+  "f0": 86.1,
+  "hf": -8.9,
+  "bw": 7781,
+  "snr": 33.8,
+  "f99": 7453
+ },
+ {
+  "folder": "fleurs",
+  "file": "sw-woman.ogg",
+  "f0": 249.9,
+  "hf": -8.7,
+  "bw": 7758,
+  "snr": 42.1,
+  "f99": 6117
+ },
+ {
+  "folder": "fleurs",
+  "file": "pl-woman.ogg",
+  "f0": 222.6,
+  "hf": -8.1,
+  "bw": 7758,
+  "snr": 69.0,
+  "f99": 6305
+ },
+ {
+  "folder": "fleurs",
+  "file": "bs-woman.ogg",
+  "f0": 189.4,
+  "hf": -6.7,
+  "bw": 7805,
+  "snr": 45.3,
+  "f99": 7523
+ },
+ {
+  "folder": "fleurs",
+  "file": "mn-man.ogg",
+  "f0": 94.7,
+  "hf": -5.7,
+  "bw": 7758,
+  "snr": 36.1,
+  "f99": 7289
+ }
+]
