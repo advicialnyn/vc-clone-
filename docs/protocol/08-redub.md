@@ -223,6 +223,17 @@ when a GPU job (`tts.generate`, `redub.render`) asked the preload to stop.
   under the same name), "Export as..." converts the audio; a history row of a video result has a "Video" badge. A
   `background_note` is shown as a warning toast.
 
+## `redub.tracks`
+
+`{"path", "output_format"?}` -> `{"job"}`: Split tracks. The source's first audio track (48 kHz, mono or stereo as
+the source, more channels mixed down to two) is split by Bandit v2 in the speech worker (`separate_tracks`) into the
+**speech**, the **music** and the **effects** (every other sound; singing stays in the music). No voice is used and
+nothing is spoken. Each track is saved as a result of its own, `<data>/outputs/<track>_<YYYYMMDD_HHMMSS>.<ext>` in
+`output_format`, with a sidecar `mode: "tracks"` and `track`; it keeps the source's own AI tag and licence, as
+Subtitle video does. `redub.done` carries the first track (speech) as `path` and all three in `tracks`
+(`[{track, path, path_play, format}]`). Without the component (`tracks`) the call answers `not_ready` with
+`reason: "tracks_missing"`. `pct` shares: decode 4, load_model 4, split 84 (stage `split`), save 8.
+
 ## Video output (`output`, `keep_background`)
 
 `redub.dub` and `redub.render` can write a video and keep the original background (any source, a podcast with a music

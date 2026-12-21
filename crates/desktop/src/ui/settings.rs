@@ -95,6 +95,7 @@ fn screen_module(s: &AppState) -> Option<&'static str> {
         Screen::Redub => match s.redub.mode {
             RedubMode::Dub => Some("translation"),
             RedubMode::Convert => Some("training"),
+            RedubMode::Tracks => Some("tracks"),
             _ => None,
         },
         _ => None,

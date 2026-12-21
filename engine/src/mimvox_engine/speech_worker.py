@@ -1,4 +1,4 @@
-"""Speech worker: Whisper, Mel-Band RoFormer and Inworld Voice Isolator. Standalone: imports nothing from
+"""Speech worker: Whisper, Mel-Band RoFormer, Bandit v2 and Inworld Voice Isolator. Standalone: imports nothing from
 ``mimvox_engine``.
 
     python -I speech_worker.py --models-root <data>/runtime/models
@@ -19,13 +19,17 @@ Ops (all params optional unless stated):
                                                                                -> {"device","seconds","channels",
                                                                                    "elapsed_s","peak_vram_gb"}
                    (vocals in "out", the rest in "background_out", both shaped like "audio")
+  separate_tracks {"audio":"<.npy 48 kHz float32 (channels, n)>"(required),"out":{"speech","music","effects":"<.npy>"}
+                   (required),"allow_cuda":true,"mps":false}         -> {"device","seconds","channels","elapsed_s",
+                                                                         "peak_vram_gb"}
+                   (each "out" shaped like "audio"; the three add up to about it)
   denoise     {"audio":"<.wav>"(required),"out":"<.wav to write>"(required),"gpu":null|"cuda"|"xpu"|"mps"}
               -> {"device","mode","seconds","elapsed_s"}
                    ("out" holds "audio" without its background noise, mono, at the same rate and length)
   release_gpu / unload                                                         -> {"free_gb"}
   status                                                                       -> {"asr","sep","denoise","rss_gb",
                                                                                    "peak_rss_gb","free_gb"}
-Progress replies: {"id":N,"progress":{"stage":"load_model|transcribe|detect_language|separate","pct":0-100}}.
+Progress replies: {"id":N,"progress":{"stage":"load_model|transcribe|detect_language|separate|split","pct":0-100}}.
 Events: {"event":"ready"}, {"event":"unloaded","reason":"idle"} (models dropped after UNLOAD_S idle),
 {"event":"exit","reason":"idle"} (the process exits after EXIT_S idle).
 """
@@ -65,6 +69,7 @@ WHISPER_DIR = Path(args.models_root) / "whisper"
 OMNIASR_DIR = Path(args.models_root) / omniasr.DIR
 SEP_PATH = Path(args.models_root) / "mel-band-roformer" / "MelBandRoformer.ckpt"
 SEP_OVERLAP_S = 1.0
+TRACKS_PATH = Path(args.models_root) / "bandit-v2" / "checkpoint-multi.ckpt"
 # Inworld Voice Isolator: setup downloads the offline checkpoint on a GPU and the realtime one on a CPU.
 DENOISE_DIR = Path(args.models_root) / "voice-isolator"
 DENOISE_FILE = "denoiser.safetensors"
@@ -170,6 +175,7 @@ class Slot:
 ASR = [None]
 OMNI = [None]
 SEP = [None]
+TRACKS = [None]
 DENOISE = [None]
 _half_broken = [False]  # the fp16 Whisper loader failed once: use the stock loader from then on
 
@@ -184,10 +190,11 @@ def unload(which):
 
 
 def unload_all(reason=""):
-    had = any(slot[0] is not None for slot in (ASR, OMNI, SEP, DENOISE))
+    had = any(slot[0] is not None for slot in (ASR, OMNI, SEP, TRACKS, DENOISE))
     unload(ASR)
     unload(OMNI)
     unload(SEP)
+    unload(TRACKS)
     unload(DENOISE)
     collect()
     if had:
@@ -589,6 +596,119 @@ def op_separate_vocals(req):
     }
 
 
+def ensure_tracks(allow_cuda, mps=False, force_cpu=False):
+    slot = TRACKS[0]
+    if slot is not None and (not force_cpu or slot.device == "cpu"):
+        progress("load_model", 100)
+        return slot
+    unload(TRACKS)
+    if not TRACKS_PATH.is_file():
+        log(f"{TRACKS_PATH} is missing")
+        raise OpError(
+            "model_missing",
+            "The track-splitting model is not installed. Install Speech, music and effects in Settings > Modules.",
+            reason="tracks_missing",
+        )
+    progress("load_model", 0)
+    t0 = time.time()
+    bandit = _load("bandit")
+    if mps and not force_cpu and kit.pick_device(_torch(), "mps") == "mps":
+        model, device = bandit.load(TRACKS_PATH, "mps"), "mps"
+    else:
+        model, device = place(lambda dev: bandit.load(TRACKS_PATH, dev), allow_cuda and not force_cpu, ASR, OMNI, SEP)
+    collect()
+    log(f"Bandit v2 loaded on {device} in {time.time() - t0:.1f}s; {free_vram_gb():.1f} GB VRAM free")
+    progress("load_model", 100)
+    TRACKS[0] = Slot("bandit", model, device, aux=bandit)
+    return TRACKS[0]
+
+
+def _split(slot, mix, outs):
+    """Hann-windowed pieces overlapping by three quarters, written into zero-filled memory-mapped arrays; the first
+    piece starts before the audio so every sample is covered as often as the middle ones."""
+    import numpy as np
+
+    torch = _torch()
+    chans, n = int(mix.shape[0]), int(mix.shape[1])
+    rate = slot.aux.SAMPLE_RATE
+    seg, hop = int(slot.aux.SEGMENT_S * rate), int(slot.aux.HOP_S * rate)
+    window = (np.hanning(seg) + 1e-4).astype(np.float32)
+    starts = list(range(hop - seg, n, hop))
+    total = np.zeros(n, dtype=np.float32)
+    progress("split", 0)
+    with torch.inference_mode():
+        for i, s in enumerate(starts):
+            check_cancel()
+            a, b = max(s, 0), min(s + seg, n)
+            piece = np.zeros((chans, seg), dtype=np.float32)
+            piece[:, a - s : b - s] = mix[:, a:b]
+            got = slot.obj(torch.from_numpy(piece).to(slot.device))
+            w = window[a - s : b - s]
+            for name, out in outs.items():
+                out[:, a:b] += got[name][:, a - s : b - s].float().cpu().numpy() * w
+            total[a:b] += w
+            progress("split", 100.0 * (i + 1) / len(starts))
+    step = rate * 60  # a memory-mapped input stays on disk
+    for a in range(0, n, step):
+        for out in outs.values():
+            out[:, a : a + step] /= total[a : a + step]
+
+
+def op_separate_tracks(req):
+    import traceback
+
+    import numpy as np
+
+    torch = _torch()
+    audio = np.load(req["audio"], mmap_mode="r")
+    if audio.ndim != 2 or audio.shape[0] not in (1, 2):
+        raise OpError("bad_request", "'audio' must hold (channels, samples) with 1 or 2 channels")
+    dests = req["out"]
+    if not isinstance(dests, dict) or set(dests) != {"speech", "music", "effects"}:
+        raise OpError("bad_request", "'out' must name a file for speech, music and effects")
+    names = ("speech", "music", "effects")
+    allow = req.get("allow_cuda", True)
+    force_cpu = False
+    for attempt in (1, 2):
+        check_cancel()
+        slot = ensure_tracks(allow, bool(req.get("mps")), force_cpu)
+        if slot.device in kit.GPUS:
+            kit.accel(torch).reset_peak_memory_stats()
+        t1 = time.time()
+        outs = [_open_out(dests[name], audio.shape) for name in names]
+        try:
+            _split(slot, audio, dict(zip(names, outs)))
+            break
+        except BaseException as exc:
+            traceback.clear_frames(exc.__traceback__)  # the frames hold views of the mapped files
+            for name in _release_outs(outs):
+                with contextlib.suppress(OSError):
+                    Path(name).unlink()
+            retry = isinstance(exc, torch.OutOfMemoryError) if slot.device in kit.GPUS else slot.device == "mps"
+            if attempt == 2 or not retry or not isinstance(exc, Exception) or isinstance(exc, Cancelled):
+                raise
+            log(f"splitting failed on {slot.device} ({type(exc).__name__}: {exc}): retrying on the CPU")
+            unload(TRACKS)
+            force_cpu = True
+    elapsed = time.time() - t1
+    peak = kit.accel(torch).max_memory_allocated() / 2**30 if slot.device in kit.GPUS else 0.0
+    for name, tmp in zip(names, _release_outs(outs)):
+        Path(tmp).replace(dests[name])
+    seconds = audio.shape[1] / slot.aux.SAMPLE_RATE
+    log(
+        f"split {seconds:.1f}s of {audio.shape[0]}-channel audio in {elapsed:.1f}s on {slot.device}"
+        + (f" (peak {peak:.2f} GB VRAM)" if peak else "")
+    )
+    progress("split", 100)
+    return {
+        "device": slot.device,
+        "seconds": round(seconds, 2),
+        "channels": int(audio.shape[0]),
+        "elapsed_s": round(elapsed, 2),
+        "peak_vram_gb": round(peak, 2),
+    }
+
+
 def ensure_denoise(gpu):
     """The voice isolator on the graphics card only: without one the engine cleans with DPDFNet2."""
     path = DENOISE_DIR / DENOISE_FILE
@@ -620,7 +740,7 @@ def ensure_denoise(gpu):
             raise OpError("no_vram", "the voice isolator does not run on MPS", reason="no_vram") from exc
     else:
         # No room: the engine frees the other workers' models and asks again, else uses DPDFNet2.
-        model, device = place(load, True, ASR, SEP, cpu=False)
+        model, device = place(load, True, ASR, SEP, TRACKS, cpu=False)
         if model is None:
             raise _torch().OutOfMemoryError("no room on the graphics card for the voice isolator")
     collect()
@@ -665,6 +785,7 @@ def op_status(_req):
         "asr": None if ASR[0] is None else {"model": ASR[0].key, "device": ASR[0].device, "half": ASR[0].half},
         "omniasr": None if OMNI[0] is None else {"device": OMNI[0].device},
         "sep": None if SEP[0] is None else {"device": SEP[0].device},
+        "tracks": None if TRACKS[0] is None else {"device": TRACKS[0].device},
         "denoise": None if DENOISE[0] is None else {"device": DENOISE[0].device},
         "rss_gb": round(cur, 2),
         "peak_rss_gb": round(peak, 2),
@@ -682,6 +803,7 @@ OPS = {
     "transcribe": op_transcribe,
     "detect_language": op_detect_language,
     "separate_vocals": op_separate_vocals,
+    "separate_tracks": op_separate_tracks,
     "denoise": op_denoise,
     "status": op_status,
     "release_gpu": op_release,

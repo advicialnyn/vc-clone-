@@ -113,10 +113,10 @@ impl Default for SetupRunState {
 
 /// Parts left out of a first setup until the user ticks them.
 #[cfg(not(feature = "appstore"))]
-const ASKED_FOR: [&str; 2] = ["better_noise_removal", "omniasr"];
+const ASKED_FOR: [&str; 3] = ["better_noise_removal", "omniasr", "tracks"];
 /// The App Store build offers about 6 GB first, enough for a voice and its training; everything is over 40 GB.
 #[cfg(feature = "appstore")]
-const ASKED_FOR: [&str; 13] = [
+const ASKED_FOR: [&str; 14] = [
     "voxcpm",
     "chatterbox",
     "zonos",
@@ -127,6 +127,7 @@ const ASKED_FOR: [&str; 13] = [
     "native_accent",
     "music_removal",
     "omniasr",
+    "tracks",
     "better_noise_removal",
     "ukrainian",
     "cast",
@@ -153,6 +154,7 @@ impl Component {
             "native_accent" => t("components.native_accent.name"),
             "music_removal" => t("components.music_removal.name"),
             "omniasr" => "Omnilingual ASR".to_owned(),
+            "tracks" => t("components.tracks.name"),
             "better_noise_removal" => t("components.better_noise_removal.name"),
             "ukrainian" => t("components.ukrainian.name"),
             "cast" => t("components.cast.name"),
@@ -169,6 +171,7 @@ impl Component {
             "better_translation" => t("components.better_translation.in_sentence"),
             "native_accent" => t("components.native_accent.in_sentence"),
             "music_removal" => t("components.music_removal.in_sentence"),
+            "tracks" => t("components.tracks.in_sentence"),
             "better_noise_removal" => t("components.better_noise_removal.in_sentence"),
             "ukrainian" => t("components.ukrainian.in_sentence"),
             "cast" => t("components.cast.in_sentence"),
@@ -191,6 +194,7 @@ impl Component {
             "native_accent" => t("components.native_accent.what"),
             "music_removal" => t("components.music_removal.what"),
             "omniasr" => t("components.omniasr.what"),
+            "tracks" => t("components.tracks.what"),
             "better_noise_removal" => t("components.better_noise_removal.what"),
             "ukrainian" => t("components.ukrainian.what"),
             "cast" => t("components.cast.what"),
@@ -199,7 +203,7 @@ impl Component {
     }
 }
 
-pub const COMPONENTS: [Component; 16] = [
+pub const COMPONENTS: [Component; 17] = [
     Component { id: "speech" },
     Component { id: "omnivoice" },
     Component { id: "voxcpm" },
@@ -213,6 +217,7 @@ pub const COMPONENTS: [Component; 16] = [
     Component { id: "native_accent" },
     Component { id: "music_removal" },
     Component { id: "omniasr" },
+    Component { id: "tracks" },
     Component { id: "better_noise_removal" },
     Component { id: "ukrainian" },
     Component { id: "cast" },

@@ -1,5 +1,5 @@
-"""Client of the speech worker (Whisper, Mel-Band RoFormer, Inworld Voice Isolator); its requests run one at a
-time in a queue."""
+"""Client of the speech worker (Whisper, Mel-Band RoFormer, Bandit v2, Inworld Voice Isolator); its requests run one
+at a time in a queue."""
 
 from __future__ import annotations
 
@@ -22,11 +22,16 @@ START_TIMEOUT_S = 120.0
 OP_TIMEOUT_S = 900.0
 SEPARATOR_FILE = Path("mel-band-roformer") / "MelBandRoformer.ckpt"
 ASR_FILE = Path("whisper") / "large-v3-turbo.pt"
+TRACKS_FILE = Path("bandit-v2") / "checkpoint-multi.ckpt"
 DENOISE_FILE = Path("voice-isolator") / "denoiser.safetensors"
 
 
 def separator_path(data_root: str | Path) -> Path:
     return Path(data_root) / "runtime" / "models" / SEPARATOR_FILE
+
+
+def tracks_path(data_root: str | Path) -> Path:
+    return Path(data_root) / "runtime" / "models" / TRACKS_FILE
 
 
 def asr_path(data_root: str | Path) -> Path:
@@ -171,6 +176,14 @@ class SpeechWorker:
         if allow_cuda is not None:
             params["allow_cuda"] = bool(allow_cuda) and self.allow_cuda
         return await self.request("separate_vocals", params, progress, timeout=OP_TIMEOUT_S + 20.0 * seconds)
+
+    async def separate_tracks(
+        self, audio_npy: str | Path, outs: dict[str, Path], seconds: float, progress: Progress | None
+    ) -> dict[str, Any]:
+        """``outs``: the ``.npy`` to write for ``speech``, ``music`` and ``effects``."""
+        params = {"audio": audio_npy, "out": {k: str(v) for k, v in outs.items()}, "mps": self.mps}
+        # 22x the audio's length on a 16-core processor (measured); room for one with 4 cores
+        return await self.request("separate_tracks", params, progress, timeout=OP_TIMEOUT_S + 100.0 * seconds)
 
     async def denoise(self, audio: str | Path, out: str | Path, seconds: float, gpu: str) -> dict[str, Any]:
         """``gpu`` a torch device ("cuda", "xpu", "mps"): the voice isolator runs on a graphics card only."""

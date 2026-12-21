@@ -51,6 +51,9 @@
 * **GTX 10 series:** cards such as the GTX 1060, 1070 and 1080 now run the models on the card. Setup installs PyTorch's
   CUDA 12.6 build for them, the newest that still has code for these cards, and an installed Mimvox asks to run setup
   again on such a card. Tested on a GTX 1080 on Linux: speech, translation and voice training.
+* **Split tracks in Edit:** a new mode splits a recording into three files: the speech, the music and the other sounds.
+  Singing stays with the music. It works in Commercial mode. Install **Speech, music and effects** in **Settings** >
+  **Modules**.
 
 ## 0.13.3
 

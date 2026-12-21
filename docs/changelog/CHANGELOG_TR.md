@@ -52,6 +52,9 @@
 * **GTX 10 serisi:** GTX 1060, 1070 ve 1080 gibi kartlar artık modelleri ekran kartında çalıştırır. Kurulum bu kartlara,
   onlar için hâlâ kod içeren en yeni PyTorch CUDA 12.6 derlemesini kurar ve böyle bir kartta kurulu Mimvox kurulumu
   yeniden çalıştırmayı ister. Linux'ta GTX 1080 ile test edildi: konuşma, çeviri ve ses eğitimi.
+* **Düzenleme'de parçalara ayırma:** yeni bir mod bir kaydı üç dosyaya böler: konuşma, müzik ve diğer sesler. Şarkı
+  söyleme müzikte kalır. Ticari modda çalışır. **Konuşma, müzik ve efektler**'i **Ayarlar** > **Modüller** bölümünden
+  yükleyin.
 
 ## 0.13.3
 

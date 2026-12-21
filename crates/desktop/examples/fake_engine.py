@@ -327,6 +327,23 @@ def redub_render(data_dir, params):
     return later("redub", "encode", lambda: ("redub.done", redub_result(data_dir, params, fields)))
 
 
+def redub_tracks(data_dir, params):
+    def finish():
+        out = data_dir / "outputs"
+        out.mkdir(parents=True, exist_ok=True)
+        tracks = []
+        for track, hz in (("speech", 220), ("music", 330), ("effects", 440)):
+            path = out / f"{track}_{time.time_ns()}.wav"
+            write_tone(path, 1.0, hz)
+            tracks.append(
+                {"track": track, "path": str(path.absolute()), "path_play": str(path.absolute()), "format": "wav"}
+            )
+        done = {**tracks[0], "mode": "tracks", "tracks": tracks, "duration_s": 1.0, "elapsed_s": 0.3}
+        return "redub.done", done
+
+    return later("redub", "split", finish)
+
+
 def voice_of(params, key="id"):
     voice = next((v for v in VOICES if v["id"] == params.get(key)), None)
     if voice is None:
@@ -752,7 +769,7 @@ def handle(data_dir, req):
                 if params.get("all") or t["id"] == params.get("id"):
                     shutil.rmtree(data_dir / "design" / t["id"])
             result = {"takes": design_takes(data_dir)}
-        elif method in ("video.export", "redub.transcribe", "redub.render", "redub.dub"):
+        elif method in ("video.export", "redub.transcribe", "redub.render", "redub.dub", "redub.tracks"):
             recorded(data_dir, method, params)
             if not Path(params.get("path") or params["parts"][0]["path"]).is_file():
                 raise KeyError(params.get("path"))
@@ -771,6 +788,8 @@ def handle(data_dir, req):
                 )
             elif method == "redub.render":
                 result = redub_render(data_dir, params)
+            elif method == "redub.tracks":
+                result = redub_tracks(data_dir, params)
             else:
                 if not any(v["id"] == params.get("voice_id") for v in VOICES):
                     raise KeyError("voice")

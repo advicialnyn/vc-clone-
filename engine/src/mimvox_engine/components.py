@@ -22,6 +22,7 @@ OPTIONAL = (
     "native_accent",
     "music_removal",
     "omniasr",
+    "tracks",
     "better_noise_removal",
     "ukrainian",
     "voxcpm",

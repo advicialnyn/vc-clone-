@@ -13,7 +13,7 @@ reason Personal mode is for **non-commercial use only**; Commercial mode leaves 
 component as well (below). OmniVoice's audio tokenizer adds the Boson Higgs Audio 2 Community License (attribution
 below). The Mel-Band RoFormer and RMVPE weights are MIT but were trained partly on non-commercial data (below). Most of
 the rest is permissive (MIT, Apache-2.0, BSD); some tools and packages are GPL or LGPL, and the fastText language model
-is CC BY-SA.
+and the Bandit v2 weights are CC BY-SA.
 
 ## Speech models and engine
 
@@ -209,6 +209,22 @@ of it is part of this repository or of the app's installers.
   > SOFTWARE.
 
   Paper: Wang, Lu, Won, "Mel-Band RoFormer for Music Source Separation", arXiv:2310.01809.
+
+### Bandit v2 (the optional "Speech, music and effects" component; Edit's Split tracks)
+
+- **Weights:** `checkpoint-multi.ckpt` by **Karn N. Watcharasupat, Chih-Wei Wu and Iroro Orife** (Netflix), published
+  on Zenodo, <https://doi.org/10.5281/zenodo.12701995>, under **CC BY-SA 4.0**
+  (<https://creativecommons.org/licenses/by-sa/4.0/>), 447 MB. Setup downloads it from Zenodo into
+  `<data>/runtime/models/bandit-v2` (checked by SHA-256); this project uses it unmodified and does not redistribute it.
+  The tracks it splits a recording into are the user's sound, not the model.
+- **Training data:** the authors' Divide and Remaster v3 set, which they built only from material that permits
+  commercial use, derivative works and redistribution (music from the Free Music Archive under public-domain, CC BY,
+  CC BY-SA, Open Audio and Free Art licences; effects from FSD50K under CC0 and CC BY; speech from public speech
+  corpora under open licences) and released under CC BY-SA 4.0. Paper: Watcharasupat, Wu, Orife, "Remastering Divide
+  and Remaster: A Cinematic Audio Source Separation Dataset with Multilingual Support", arXiv:2407.07275.
+- **Model code:** `engine/src/mimvox_engine/bandit.py` is changed from <https://github.com/kwatcharasupat/bandit-v2>
+  (commit `d5563d9`), **Apache-2.0** (<https://www.apache.org/licenses/LICENSE-2.0>): the training parts are left out,
+  `torch.stft` replaces torchaudio, and the musical bands are computed without librosa. The file says so at its top.
 
 ### llama.cpp (translation and Character voices) and Gemma 4 (the optional "Character voices" component)
 

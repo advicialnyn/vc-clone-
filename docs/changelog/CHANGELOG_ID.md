@@ -58,6 +58,9 @@
   build PyTorch untuk CUDA 12.6 bagi kartu ini, build terbaru yang masih punya kode untuk kartu tersebut, dan Mimvox
   yang terpasang meminta penyiapan dijalankan lagi di kartu seperti itu. Sudah diuji di GTX 1080 di Linux: ucapan,
   terjemahan, dan pelatihan suara.
+* **Pisahkan trek di Sunting:** mode baru memisahkan rekaman menjadi tiga file: ucapan, musik, dan suara lainnya.
+  Nyanyian tetap bersama musik. Mode ini berfungsi dalam mode Komersial. Instal **Ucapan, musik, dan efek** di
+  **Pengaturan** > **Modul**.
 
 ## 0.13.3
 

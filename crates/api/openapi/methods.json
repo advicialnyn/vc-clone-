@@ -2583,6 +2583,7 @@
               "native_accent",
               "music_removal",
               "omniasr",
+              "tracks",
               "better_noise_removal",
               "ukrainian",
               "voxcpm",
@@ -3890,6 +3891,7 @@
                 "native_accent",
                 "music_removal",
                 "omniasr",
+                "tracks",
                 "better_noise_removal",
                 "ukrainian",
                 "voxcpm",
@@ -3915,6 +3917,7 @@
                 "native_accent",
                 "music_removal",
                 "omniasr",
+                "tracks",
                 "better_noise_removal",
                 "ukrainian",
                 "voxcpm",
@@ -4580,7 +4583,17 @@
                     "dub",
                     "convert",
                     "respeak",
-                    "subtitles"
+                    "subtitles",
+                    "tracks"
+                  ]
+                },
+                "track": {
+                  "type": "string",
+                  "description": "Redub mode tracks: which track the file holds (from the sidecar)",
+                  "enum": [
+                    "speech",
+                    "music",
+                    "effects"
                   ]
                 },
                 "source_name": {
@@ -5572,6 +5585,52 @@
         "required": [
           "job"
         ]
+      }
+    },
+    {
+      "name": "redub.tracks",
+      "summary": "Split a file into speech, music and effects",
+      "description": "Splits the sound of an audio or video file into three tracks with Bandit v2 (the tracks component): speech, music and effects, each saved as a result at 48 kHz with the source's channels. The tracks carry the source's own AI tag and licence. Ends with redub.done (mode tracks, the files in tracks) or redub.error. Errors at start: bad_request, not_found, not_ready (reason tracks_missing when the component is not installed or turned off), busy.",
+      "job": true,
+      "events": [
+        "redub.progress",
+        "redub.done",
+        "redub.error"
+      ],
+      "params": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "The audio or video file"
+          },
+          "output_format": {
+            "type": "string",
+            "description": "Format of the saved result",
+            "enum": [
+              "wav",
+              "mp3",
+              "flac",
+              "ogg",
+              "opus",
+              "m4a",
+              "aiff"
+            ],
+            "default": "wav"
+          }
+        },
+        "required": [
+          "path"
+        ]
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "job": {
+            "type": "string",
+            "description": "Job id"
+          }
+        }
       }
     },
     {
@@ -10631,6 +10690,7 @@
               "transcribe",
               "translate",
               "separate",
+              "split",
               "convert",
               "speak",
               "mix",
@@ -10776,7 +10836,7 @@
     {
       "name": "redub.done",
       "job": true,
-      "description": "Terminal success event of redub.dub and redub.render: the saved result.",
+      "description": "Terminal success event of redub.dub, redub.render and redub.tracks: the saved result.",
       "data": {
         "type": "object",
         "properties": {
@@ -10807,8 +10867,49 @@
               "dub",
               "convert",
               "respeak",
-              "subtitles"
+              "subtitles",
+              "tracks"
             ]
+          },
+          "tracks": {
+            "type": "array",
+            "description": "redub.tracks: the three saved tracks; path, path_play and format above are the speech track's",
+            "items": {
+              "type": "object",
+              "properties": {
+                "track": {
+                  "type": "string",
+                  "description": "What the track holds",
+                  "enum": [
+                    "speech",
+                    "music",
+                    "effects"
+                  ]
+                },
+                "path": {
+                  "type": "string",
+                  "description": "The saved track"
+                },
+                "path_play": {
+                  "type": "string",
+                  "description": "A WAV of the same audio"
+                },
+                "format": {
+                  "type": "string",
+                  "description": "Format saved"
+                }
+              },
+              "required": [
+                "track",
+                "path",
+                "path_play",
+                "format"
+              ]
+            }
+          },
+          "device": {
+            "type": "string",
+            "description": "redub.tracks: where the model ran (cuda, xpu, mps or cpu)"
           },
           "timings_s": {
             "type": "object",

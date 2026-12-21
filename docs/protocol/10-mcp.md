@@ -50,10 +50,10 @@ engine method is in reach. What the descriptions leave out:
   event, or start, is `train.*`); `cancel` discards the voice's paused run when none runs.
 - **`manage_voice`** never falls back to a default voice.
 - **Progress.** When a `speak`, `export_video`, `subtitle_video`, `export_subtitles`, `dub_video`, `transcribe`,
-  `respeak`, `convert_voice` or `wait_job` call carries a `progressToken`, each progress event of its job becomes a
-  `notifications/progress`: `pct` / `percent` out of 100 (`train.progress`, `book.progress`, `redub.progress`,
-  `video.progress`, `voices.media.progress`), or the chunk count out of `segments` (`tts.chunk`), with the event name
-  and stage as the message. Values only increase.
+  `respeak`, `convert_voice`, `split_tracks` or `wait_job` call carries a `progressToken`, each progress event of its
+  job becomes a `notifications/progress`: `pct` / `percent` out of 100 (`train.progress`, `book.progress`,
+  `redub.progress`, `video.progress`, `voices.media.progress`), or the chunk count out of `segments` (`tts.chunk`),
+  with the event name and stage as the message. Values only increase.
 - **Errors** are tool results with `isError`: the text `<code>: <message>` and `structuredContent`
   `{"error":{"code","message","http_status","reason"?,"detail"?}}`, the code being the engine's (`bad_request`, `not_found`, `busy`, ...),
   the API's (`unauthorized` with how to give the token, `forbidden`, `too_large`, `timeout`) or the client's own:

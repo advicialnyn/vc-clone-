@@ -29,7 +29,7 @@ PLAY_SR = 44100
 _AUDIO = {"wav", "mp3", "flac", "ogg", "opus", "m4a", "aiff"}
 # Saved before sidecars: "<stamp>" or "redub_<stamp>", "_<n>" when the second was taken.
 _LEGACY = re.compile(r"^(redub_)?\d{8}_\d{6}(_\d+)?$")
-_FIELDS = ("voice_id", "voice_name", "text", "language", "accent", "mode", "source_name", "to")
+_FIELDS = ("voice_id", "voice_name", "text", "language", "accent", "mode", "track", "source_name", "to")
 
 _durations: dict[tuple[Path, int, int], float] = {}
 _dur_lock = threading.Lock()

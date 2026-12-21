@@ -17,6 +17,7 @@ import soundfile as sf
 from mimvox_engine import aio, book, config, design, i18n, server, speech, tts, videoexport, watermark
 from mimvox_engine.dataset import media_ref
 from mimvox_engine.redub import handlers as redub
+from mimvox_engine.redub import tracks
 from mimvox_engine.registry import EngineError
 from mimvox_engine.training import handlers as training
 from test_book import Backend, make, voice
@@ -108,6 +109,14 @@ def redub_subtitles(srv, monkeypatch):
     return redub._reg_job(srv, srv.block, speech_job=True, exclusive=False)
 
 
+async def redub_tracks(srv, monkeypatch):
+    monkeypatch.setattr(tracks, "installed", lambda _data: True)
+    monkeypatch.setattr(speech, "get", lambda *_: types.SimpleNamespace(separate_tracks=srv.block))
+    path = Path(srv.data_dir) / "a.wav"
+    sf.write(path, np.zeros(48_000, np.float32), 48_000)
+    return (await tracks.redub_tracks(srv, {"path": str(path)}))["job"]
+
+
 def train_start(srv, monkeypatch):
     monkeypatch.setattr(training, "_train", srv.block)
     monkeypatch.setattr(training, "_active", "v")
@@ -168,6 +177,7 @@ JOBS = {
     "redub.transcribe": (redub_job, "redub.error"),
     "redub.dub": (redub_job, "redub.error"),
     "redub.render": (redub_subtitles, "redub.error"),
+    "redub.tracks": (redub_tracks, "redub.error"),
     "train.start": (train_start, "train.error"),
     "train.resume": (train_start, "train.error"),
     "video.export": (video_export, "video.error"),

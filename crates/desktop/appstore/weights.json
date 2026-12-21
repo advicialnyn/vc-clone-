@@ -78,6 +78,13 @@
    "to": "models/omniasr/model.safetensors"
   },
   {
+   "component": "tracks",
+   "url": "https://zenodo.org/records/12701995/files/checkpoint-multi.ckpt?download=1",
+   "size": 446680129,
+   "sha256": "abcfccf65446752a057f4a302c941479a54b7560ebf8d7bca039d2ea98e64cfc",
+   "to": "models/bandit-v2/checkpoint-multi.ckpt"
+  },
+  {
    "component": "translation",
    "url": "https://huggingface.co/tencent/Hy-MT3-1.8B-GGUF/resolve/02969629feae5b30a9c084179517a5de188f8862/Hy-MT3-1.8B-Q4_K_M.gguf",
    "size": 1348432160,

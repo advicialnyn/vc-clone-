@@ -589,9 +589,12 @@ pub struct RedubDone {
     pub duration_s: f32,
     #[serde(default, deserialize_with = "de::f32_or_zero")]
     pub elapsed_s: f32,
-    /// `"dub"`, `"convert"`, `"respeak"` or `"subtitles"`.
+    /// `"dub"`, `"convert"`, `"respeak"`, `"subtitles"` or `"tracks"`.
     #[serde(default)]
     pub mode: Option<String>,
+    /// `redub.tracks`: speech, music and effects; `path` is the first.
+    #[serde(default)]
+    pub tracks: Vec<RedubTrack>,
     /// Seconds the spoken result ran past the original length (`redub.dub` only).
     #[serde(default)]
     pub drift_s: Option<f32>,
@@ -614,6 +617,21 @@ pub struct RedubDone {
     pub reference: ReferenceUse,
 }
 
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct RedubTrack {
+    /// `"speech"`, `"music"` or `"effects"`.
+    pub track: String,
+    pub path: PathBuf,
+    #[serde(default)]
+    pub path_play: Option<PathBuf>,
+}
+
+impl RedubTrack {
+    pub fn play_path(&self) -> PathBuf {
+        self.path_play.clone().filter(|p| !p.as_os_str().is_empty()).unwrap_or_else(|| self.path.clone())
+    }
+}
+
 impl RedubDone {
     pub fn play_path(&self) -> PathBuf {
         self.path_play.clone().filter(|p| !p.as_os_str().is_empty()).unwrap_or_else(|| self.path.clone())
@@ -631,6 +649,8 @@ pub enum RedubMode {
     Respeak,
     /// Keeps the original sound and burns the edited transcript in; needs no voice.
     Subtitles,
+    /// Splits the sound into speech, music and effects (`redub.tracks`); needs no voice.
+    Tracks,
 }
 
 impl RedubMode {
@@ -640,6 +660,7 @@ impl RedubMode {
             Self::Convert => "convert",
             Self::Respeak => "respeak",
             Self::Subtitles => "subtitles",
+            Self::Tracks => "tracks",
         }
     }
 }
@@ -1270,6 +1291,10 @@ pub fn redub_subtitles(
     ("redub.render", params)
 }
 
+pub fn redub_tracks(path: &std::path::Path, output_format: &str) -> Request {
+    ("redub.tracks", json!({ "path": path, "output_format": output_format }))
+}
+
 pub fn redub_cancel(job: &str) -> Request {
     ("redub.cancel", json!({ "job": job }))
 }
@@ -1812,9 +1837,12 @@ pub struct OutputEntry {
     pub language: Option<String>,
     #[serde(default)]
     pub accent: Option<String>,
-    /// Redub: `dub` | `convert` | `respeak` | `subtitles`.
+    /// Redub: `dub` | `convert` | `respeak` | `subtitles` | `tracks`.
     #[serde(default)]
     pub mode: Option<String>,
+    /// Redub `tracks`: `speech` | `music` | `effects`.
+    #[serde(default)]
+    pub track: Option<String>,
     #[serde(default)]
     pub source_name: Option<String>,
     /// Redub: the language a dub was spoken in.

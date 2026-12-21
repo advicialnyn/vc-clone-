@@ -59,6 +59,9 @@
   installiert für sie den CUDA-12.6-Build von PyTorch, den neuesten, der noch Code für diese Karten hat, und ein
   installiertes Mimvox bittet auf einer solchen Karte, das Setup erneut auszuführen. Getestet auf einer GTX 1080 unter
   Linux: Sprechen, Übersetzung und Stimmtraining.
+* **Spuren trennen in Bearbeitung:** Ein neuer Modus teilt eine Aufnahme in drei Dateien: die Sprache, die Musik und die
+  übrigen Geräusche. Gesang bleibt bei der Musik. Er funktioniert im kommerziellen Modus. Installieren Sie **Sprache,
+  Musik und Effekte** unter **Einstellungen** > **Module**.
 
 ## 0.13.3
 

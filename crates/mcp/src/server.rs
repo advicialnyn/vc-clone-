@@ -69,7 +69,7 @@ train.resume, train.cancel; tts.generate, tts.cancel, tts.languages; outputs.lis
 formats.list, audio.export; book.cast, book.cast_status, book.cast_cancel, book.start, book.add, book.settings (the \
 voices and options a book reads on with), book.resume, book.pause, book.cancel, book.list, book.get, book.delete, \
 book.reread, book.play; redub.probe, redub.prepare, redub.transcribe, redub.dub, redub.render (modes convert, respeak, \
-subtitles), redub.cancel; shutdown. Parameters and results are in the API's own description: GET /openapi.json, or \
+subtitles), redub.tracks, redub.cancel; shutdown. Parameters and results are in the API's own description: GET /openapi.json, or \
 /docs in a browser. Methods that answer {job} run in the background: follow them with wait_job or job_status. Errors \
 carry the engine's code (bad_request, not_found, busy, not_ready, paused, cancelled, no_memory, internal).";
 
@@ -918,6 +918,18 @@ pub struct ConvertVoiceArgs {
     #[serde(default)]
     pub keep_background: Option<bool>,
     /// Format of the saved audio; default wav.
+    #[serde(default)]
+    pub format: Option<AudioFormat>,
+    /// Seconds to wait (default 1800); after that the job goes on and wait_job follows it.
+    #[serde(default)]
+    pub timeout_s: Option<u64>,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct SplitTracksArgs {
+    /// An audio or video file on the API's machine.
+    pub path: String,
+    /// Format of the three saved files; default wav.
     #[serde(default)]
     pub format: Option<AudioFormat>,
     /// Seconds to wait (default 1800); after that the job goes on and wait_job follows it.
@@ -2353,6 +2365,39 @@ impl Mimvox {
         Ok(redub_answer(&job, Some(&voice), r, json!({})))
     }
 
+    async fn split_tracks_inner(
+        &self,
+        args: SplitTracksArgs,
+        progress: Option<&mut Progress>,
+        cancel: &CancellationToken,
+    ) -> Result<CallToolResult, ApiError> {
+        let mut params = json!({ "path": args.path });
+        put(&mut params, [("output_format", args.format.map(|f| json!(f.as_str())))]);
+        let timeout = timeout_of(args.timeout_s, VIDEO_TIMEOUT_S);
+        let (job, ran) = self.run_job("redub.tracks", params, "redub.cancel", timeout, progress, cancel).await?;
+        let Ran::Done(r) = ran else {
+            return Ok(still_running(&job, "still splitting: follow it with wait_job"));
+        };
+        let tracks: Vec<Value> = r["tracks"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|t| {
+                let path = t["path"].as_str().unwrap_or_default();
+                json!({ "track": t["track"], "path": path, "uri": file_uri(path), "format": t["format"] })
+            })
+            .collect();
+        let paths: Vec<String> = tracks.iter().filter_map(|t| t["path"].as_str().map(str::to_owned)).collect();
+        let summary = json!({
+            "job": job,
+            "state": "done",
+            "tracks": tracks,
+            "duration_s": r["duration_s"],
+            "result": r,
+        });
+        Ok(with_links(summary, &paths.iter().map(String::as_str).collect::<Vec<_>>()))
+    }
+
     async fn export_audio_inner(&self, args: ExportAudioArgs) -> Result<CallToolResult, ApiError> {
         let mut params = json!({ "path": args.path, "format": args.format.as_str() });
         put(&mut params, [("quality", args.quality.map(|q| json!(q))), ("dest", args.dest.map(Value::from))]);
@@ -2985,6 +3030,21 @@ impl Mimvox {
     ) -> Result<CallToolResult, ErrorData> {
         let mut progress = Progress::new(&meta, peer);
         Ok(self.convert_inner(args, progress.as_mut(), &cancel).await.unwrap_or_else(|e| fail(&e)))
+    }
+
+    #[tool(description = "Split the sound of an audio or video file into three files (Edit's Split tracks): the \
+                          speech, the music and the other sounds. Needs the Speech, music and effects component. \
+                          Waits for redub.done and returns the three paths with mimvox://file/ links. Cancelling the \
+                          call stops the job.")]
+    async fn split_tracks(
+        &self,
+        Parameters(args): Parameters<SplitTracksArgs>,
+        meta: RequestMetaObject,
+        peer: Peer<RoleServer>,
+        cancel: CancellationToken,
+    ) -> Result<CallToolResult, ErrorData> {
+        let mut progress = Progress::new(&meta, peer);
+        Ok(self.split_tracks_inner(args, progress.as_mut(), &cancel).await.unwrap_or_else(|e| fail(&e)))
     }
 
     #[tool(description = "Save an audio file of the API's machine (a result, a book chapter, a design take) in \

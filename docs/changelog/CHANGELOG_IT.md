@@ -56,6 +56,9 @@
   mette loro la build di PyTorch per CUDA 12.6, la più recente che ha ancora codice per queste schede, e un Mimvox
   installato chiede di eseguire di nuovo l'installazione su una scheda simile. Provato su una GTX 1080 su Linux: voce,
   traduzione e addestramento della voce.
+* **Separa le tracce in Modifica:** una nuova modalità divide una registrazione in tre file: la voce, la musica e gli
+  altri suoni. Il canto resta con la musica. Funziona in modalità commerciale. Installa **Voce, musica ed effetti** in
+  **Impostazioni** > **Moduli**.
 
 ## 0.13.3
 

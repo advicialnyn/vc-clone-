@@ -1,1 +1,1 @@
-from . import handlers  # noqa: F401  (the import registers the methods)
+from . import handlers, tracks  # noqa: F401  (the import registers the methods)

@@ -97,11 +97,12 @@ installed by the app itself on the first start, in its window; there is no scrip
    | Music removal | 0.9 GB | Edit keeps a video's background music; clean references from videos (Mel-Band RoFormer) |
    | Better noise removal | 0.3 GB | cleaner **No noise** takes (Inworld Voice Isolator); not ticked at first; needs a graphics card |
    | Omnilingual ASR | 3.9 GB | right transcripts in 19 languages Whisper writes down badly (Georgian, Burmese, Khmer, Lao, Hebrew, Indian languages and others): better voices made from such a sample and Edit's transcripts in them; not ticked at first |
+   | Speech, music and effects | 0.4 GB | Edit's Split tracks: a recording as three files, the speech, the music and the other sounds (Bandit v2); not ticked at first |
    | Ukrainian speech | 1.5 GB | Ukrainian with exact word stress in Speak, Book and Edit (HolosTTS) |
    | Character voices | 7.3 GB | men and women of a book in their own voices (Gemma 4 12B finds who speaks) |
 
    A part left out can be added later in one click: Voice > Train shows **Install** when voice training is missing,
-   Edit under **Mode** for Translate & dub and Convert voice, and the same small **Install** appears next to Native
+   Edit under **Mode** for Translate & dub, Convert voice and Split tracks, and the same small **Install** appears next to Native
    accent, Voice match, "Keep background music", "Remove background music", on Speak with Ukrainian, "Exact
    Ukrainian stress" and, where a voice's sample or Edit's spoken language is one of those 19 languages, Omnilingual
    ASR. It installs in the background with its
@@ -159,7 +160,7 @@ options (all of them: `./setup.sh --help`):
 | `--quick-check` | Verify an existing install, download nothing. |
 | `--move-to DIR` | Move an existing install to `DIR` (see below). |
 | `--better-translation no` | Leave out the better translation model (Hy-MT3 7B); `yes` adds it also without a GPU. |
-| `--components LIST` | Install exactly these parts (`speech`, at least one voice-cloning model of `omnivoice,voxcpm,chatterbox,zonos,dots,qwen`, and any of `training,translation,better_translation,native_accent,music_removal,better_noise_removal,omniasr,ukrainian`); later runs keep the same set. |
+| `--components LIST` | Install exactly these parts (`speech`, at least one voice-cloning model of `omnivoice,voxcpm,chatterbox,zonos,dots,qwen`, and any of `training,translation,better_translation,native_accent,music_removal,better_noise_removal,omniasr,tracks,ukrainian`); later runs keep the same set. |
 | `--add LIST` | Add parts to an existing install. |
 | `--remove LIST` | Delete these optional parts from an existing install (speech and the last voice-cloning model cannot be removed). |
 | `--skip-toolchain` | Install no toolchains or system packages (the app's own setup runs this way, with `--gui`). |
@@ -424,7 +425,8 @@ OpenAI-compatible speech server, or an AI assistant.
 
 - **Parts.** `MIMVOX_COMPONENTS` in `compose.yaml` lists what to install, separated by commas: `omnivoice`, `voxcpm`,
   `chatterbox`, `zonos`, `dots`, `qwen`, `training`, `translation`, `better_translation`, `native_accent`,
-  `music_removal`, `better_noise_removal`, `omniasr`, `ukrainian`, `cast` (Character voices). Their sizes are in
+  `music_removal`, `better_noise_removal`, `omniasr`, `tracks` (Speech, music and effects), `ukrainian`, `cast`
+  (Character voices). Their sizes are in
   [Install and first start](#1-install-and-first-start). Change the line and run `docker compose up -d` again.
 - **Network.** The port is open to this computer only. For your local network, change `"127.0.0.1:8765:8765"` to
   `"8765:8765"`.
@@ -532,7 +534,7 @@ The tools:
 | `design_voice`, `list_design_takes`, `keep_design_take`, `delete_design_take` | a new voice from a description, as the Design tab makes it |
 | `import_text`, `find_speakers`, `start_book`, `book_status`, `pause_book`, `resume_book`, `manage_book` | a document read as an audiobook, in one voice or with the men and women in their own voices; chapters added or read again, its settings changed |
 | `transcribe` | the speech of a file as timed lines, optionally translated |
-| `respeak`, `convert_voice`, `dub_video`, `subtitle_video` | Edit's Re-speak, Convert voice, Translate & dub and Subtitle video (photos over the sound, optionally fading), each in one call |
+| `respeak`, `convert_voice`, `dub_video`, `subtitle_video`, `split_tracks` | Edit's Re-speak, Convert voice, Translate & dub, Subtitle video (photos over the sound, optionally fading) and Split tracks, each in one call |
 | `export_subtitles` | timed lines (given, or a file transcribed first) saved as an SRT, WebVTT or SBV subtitle file, to upload to YouTube or open in a player |
 | `export_video` | a video of a result, or of book chapters joined into one episode with a picture and subtitles per chapter; it answers where each chapter starts, for chapter marks |
 | `list_results`, `export_audio`, `delete_result` | your saved results: list them, save one in another format, delete one |
@@ -1262,7 +1264,7 @@ Edit takes an existing audio or video file and says it again in your voice, or p
 subtitles. Open **Edit**, then drop a file on the drop zone (or anywhere on the window) or press **Choose file…**.
 The file card shows its length and format, with a button to play the original and a folder button to pick another one.
 
-There are four modes.
+There are five modes.
 
 | Mode | What it does | Needs |
 | --- | --- | --- |
@@ -1270,6 +1272,7 @@ There are four modes.
 | **Convert voice** | Keeps the original recording, its timing and delivery, and swaps in your voice. | Any voice; a trained one comes closer. |
 | **Re-speak** | Transcribes the speech, lets you edit (or translate) the words, then speaks them again in your voice. | Any voice. |
 | **Subtitle video** | Transcribes the speech, lets you fix the words, then makes a video with the original sound and your text drawn in as subtitles, over your photos for an audio file. Nothing is spoken again. | No voice. |
+| **Split tracks** | Splits the sound into three files: the speech, the music and the other sounds. | No voice; the Speech, music and effects module. |
 
 The Style panel on the right (Speed, Expressiveness, Voice match, Quality) is the same as on Speak. Speed and
 Expressiveness do not apply to Convert voice, which keeps the original pace. Subtitle video, and Convert voice with a
@@ -1455,6 +1458,17 @@ them apart), its language and the photos come back after the app restarts (unles
 **Save as** format, so **Result** plays it in the app. In this mode **Results** lists only subtitled videos (*No
 subtitled videos yet* before the first one); each row says *Subtitled* and has **Result** (the video plays over the player bar) and
 **Export as…**, as other video results do.
+
+### Split tracks
+
+1. Choose an audio or video file and select **Split tracks**. No voice is needed, and the Style panel is hidden.
+   Without the **Speech, music and effects** module the mode shows **Install** (Bandit v2, about 0.4 GB).
+2. Press **Split**. The file is split by Bandit v2 at 48 kHz, mono or stereo as the source; the original file stays
+   as it is. On an RTX 4070 a minute of sound takes about 12 s; on the processor it is slow (10 s of sound took almost
+   4 minutes on a 16-core processor).
+3. The **Result** card plays the original and each track: **Speech**, **Music** and **Effects** (every other sound).
+   Singing stays in the music. Each track is a result of its own in **Results**, named `speech_…`, `music_…` and
+   `effects_…`, in the **Save as** format, with **Export as…** and **Show in folder**.
 
 ### Supported formats and exporting
 

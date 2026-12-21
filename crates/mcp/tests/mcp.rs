@@ -18,7 +18,7 @@ use tokio::sync::mpsc;
 use tokio_util::sync::CancellationToken;
 
 const WAIT: Duration = Duration::from_secs(30);
-const TOOLS: [&str; 34] = [
+const TOOLS: [&str; 35] = [
     "engine_call",
     "list_voices",
     "list_models",
@@ -48,6 +48,7 @@ const TOOLS: [&str; 34] = [
     "transcribe",
     "respeak",
     "convert_voice",
+    "split_tracks",
     "export_audio",
     "list_results",
     "delete_result",
@@ -892,6 +893,12 @@ async fn transcripts_respeak_and_convert() {
     assert_eq!((&render["keep_background"], &render["output_format"]), (&json!(false), &json!("mp3")));
     mcp.ok("engine_call", json!({ "method": "voices.create", "params": { "name": "Untrained" } })).await;
     assert_eq!(code(&mcp.err("convert_voice", json!({ "path": clip, "voice": "untrained" })).await), "bad_request");
+
+    let split = mcp.ok("split_tracks", json!({ "path": video, "format": "flac" })).await;
+    let names: Vec<&str> = split["tracks"].as_array().unwrap().iter().map(|t| t["track"].as_str().unwrap()).collect();
+    assert_eq!(names, ["speech", "music", "effects"], "{split}");
+    assert!(split["tracks"].as_array().unwrap().iter().all(|t| Path::new(t["path"].as_str().unwrap()).is_file()));
+    assert_eq!(sent(&api.data, "redub.tracks"), json!({ "path": video, "output_format": "flac" }));
 }
 
 #[tokio::test]
