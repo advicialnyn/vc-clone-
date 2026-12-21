@@ -29,6 +29,8 @@
 * **Stimmen aus Gestaltung klingen nicht mehr dumpf:** In 39 Sprachen, die dots.tts liest, übernahm eine gestaltete
   Stimme den dumpfen Klang „wie aus einem Rohr“ der Aufnahme eines Muttersprachlers, von der sie die Aussprache lernt.
   48 dieser Aufnahmen sind durch klare ersetzt.
+* **Ganze Sätze auf Japanisch, Koreanisch und Chinesisch mit ZONOS3-Mini:** mit einer langsam sprechenden Stimme hörte
+  ZONOS3-Mini mitten im Satz auf. Jetzt gibt es jedem Zeichen dieser Sprachen mehr Zeit.
 
 ## 0.13.3
 

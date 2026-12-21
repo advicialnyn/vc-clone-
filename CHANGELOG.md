@@ -26,6 +26,8 @@
 * **Design voices no longer sound muffled:** in 39 of the languages that dots.tts reads, a designed voice took on the
   dull sound of the native speaker's recording it learns the pronunciation from, as if spoken into a pipe. 48 of those
   recordings are replaced with clear ones.
+* **Whole sentences in Japanese, Korean and Chinese with ZONOS3-Mini:** with a voice that speaks slowly, ZONOS3-Mini
+  stopped in the middle of a sentence. It now allows more time for each character of these languages.
 
 ## 0.13.3
 

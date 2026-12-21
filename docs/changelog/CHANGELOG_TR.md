@@ -26,6 +26,8 @@
   kapanabilir. Ayarlar'daki bir anahtar bunu kapatır.
 * **Tasarım sesleri artık boğuk duyulmuyor:** dots.tts'in okuduğu 39 dilde, tasarlanan ses telaffuzu öğrendiği anadili
   konuşanın kaydındaki boğuk, "boru içindeymiş gibi" sesi alıyordu. Bu kayıtlardan 48'i temiz kayıtlarla değiştirildi.
+* **ZONOS3-Mini ile Japonca, Korece ve Çince’de tam cümleler:** yavaş konuşan bir sesle ZONOS3-Mini cümlenin ortasında
+  duruyordu. Artık bu dillerin her karakterine daha fazla zaman tanıyor.
 
 ## 0.13.3
 

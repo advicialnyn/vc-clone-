@@ -25,6 +25,8 @@
   Vypnout to jde přepínačem v Nastavení.
 * **Hlasy z Návrhu už nezní tlumeně:** ve 39 jazycích, které čte dots.tts, převzal navržený hlas tlumený zvuk „jako z
   trubky“ z nahrávky rodilého mluvčího, od níž se učí výslovnost. 48 takových nahrávek je nahrazeno čistými.
+* **Celé věty v japonštině, korejštině a čínštině se ZONOS3-Mini:** s hlasem, který mluví pomalu, ZONOS3-Mini přestal
+  uprostřed věty. Teď dává každému znaku těchto jazyků víc času.
 
 ## 0.13.3
 

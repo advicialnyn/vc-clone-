@@ -113,6 +113,8 @@ def speak(model, text, lang, prompt, req):
         pace, steps = max(7.0, 0.75 * _pace(text, lang)), 7
     finish = _whisper if req.get("style") == "whisper" else lambda x, _sr: x
     sr = model.config.sampling_rate
+    # A slow Japanese voice took up to 0.31 s a character: at 0.2 its takes were cut off in the middle.
+    letter = 0.45 if lang in ("ja", "ko", "zh") else 0.2
 
     def take():
         # About one take in fourteen from some clips is silence or stops after a few words.
@@ -123,7 +125,7 @@ def speak(model, text, lang, prompt, req):
                 speaker_embedding=_embedding(model, prompt["wav"], key),
                 condition_values={"speaking_rate": pace} if pace else None,
                 temperature=max(0.4, min(1.1, 0.75 * float(req.get("expressiveness") or 0.8) / 0.8)),
-                max_new_frames=int(FRAMES_PER_S * (2.5 + 0.2 * len(text))),
+                max_new_frames=int(FRAMES_PER_S * (2.5 + letter * len(text))),
                 text_normalization=False,
             ).waveform.numpy()
             if _loud(x, sr).sum() >= max(15, 2.5 * _letters(text)):

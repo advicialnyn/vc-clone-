@@ -28,6 +28,9 @@
 * **Suara dari Desain tidak lagi terdengar teredam:** pada 39 bahasa yang dibaca dots.tts, suara yang didesain ikut
   terdengar teredam, "seperti di dalam pipa", seperti rekaman penutur asli yang menjadi sumber pelafalannya. 48 rekaman
   itu diganti dengan rekaman yang jernih.
+* **Kalimat utuh dalam bahasa Jepang, Korea, dan Tionghoa dengan ZONOS3-Mini:** dengan suara yang berbicara lambat,
+  ZONOS3-Mini berhenti di tengah kalimat. Kini ZONOS3-Mini memberi lebih banyak waktu untuk setiap karakter
+  bahasa-bahasa ini.
 
 ## 0.13.3
 

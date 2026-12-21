@@ -29,6 +29,8 @@
 * **Les voix de Créer ne sonnent plus étouffées :** dans 39 des langues que lit dots.tts, une voix créée prenait le son
   étouffé, « comme dans un tuyau », de l’enregistrement du locuteur natif dont elle apprend la prononciation. 48 de ces
   enregistrements sont remplacés par des enregistrements clairs.
+* **Des phrases entières en japonais, coréen et chinois avec ZONOS3-Mini:** avec une voix qui parle lentement,
+  ZONOS3-Mini s’arrêtait au milieu d’une phrase. Il laisse maintenant plus de temps à chaque caractère de ces langues.
 
 ## 0.13.3
 

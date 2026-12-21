@@ -29,6 +29,8 @@
 * **Vozes do Design não soam mais abafadas:** em 39 dos idiomas que o dots.tts lê, uma voz criada pegava o som abafado,
   "como dentro de um cano", da gravação do falante nativo da qual aprende a pronúncia. 48 dessas gravações foram
   trocadas por gravações limpas.
+* **Frases inteiras em japonês, coreano e chinês com o ZONOS3-Mini:** com uma voz que fala devagar, o ZONOS3-Mini parava
+  no meio da frase. Agora ele dá mais tempo a cada caractere dessas línguas.
 
 ## 0.13.3
 

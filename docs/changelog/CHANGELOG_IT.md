@@ -28,6 +28,8 @@
 * **Le voci di Design non suonano più ovattate:** in 39 delle lingue lette da dots.tts, una voce progettata prendeva il
   suono ovattato, «come in un tubo», della registrazione del madrelingua da cui impara la pronuncia. 48 di queste
   registrazioni sono state sostituite con registrazioni nitide.
+* **Frasi intere in giapponese, coreano e cinese con ZONOS3-Mini:** con una voce che parla lentamente, ZONOS3-Mini si
+  fermava a metà frase. Ora dà più tempo a ogni carattere di queste lingue.
 
 ## 0.13.3
 

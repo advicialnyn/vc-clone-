@@ -28,6 +28,8 @@
   się wyłączyć. Można to wyłączyć przełącznikiem w Ustawieniach.
 * **Głosy z Tworzenia nie brzmią już głucho:** w 39 językach, które czyta dots.tts, utworzony głos przejmował głuchy
   dźwięk „jak z rury” z nagrania rodzimego mówcy, od którego uczy się wymowy. 48 takich nagrań zastąpiono czystymi.
+* **Całe zdania po japońsku, koreańsku i chińsku z ZONOS3-Mini:** z głosem, który mówi powoli, ZONOS3-Mini urywał w
+  połowie zdania. Teraz daje każdemu znakowi tych języków więcej czasu.
 
 ## 0.13.3
 

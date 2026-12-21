@@ -28,6 +28,8 @@
 * **Las voces de Diseñar ya no suenan apagadas:** en 39 de los idiomas que lee dots.tts, una voz diseñada tomaba el
   sonido apagado, «como en un tubo», de la grabación del hablante nativo de la que aprende la pronunciación. 48 de esas
   grabaciones se han sustituido por otras claras.
+* **Frases completas en japonés, coreano y chino con ZONOS3-Mini:** con una voz que habla despacio, ZONOS3-Mini se
+  detenía a mitad de la frase. Ahora da más tiempo a cada carácter de estos idiomas.
 
 ## 0.13.3
 
