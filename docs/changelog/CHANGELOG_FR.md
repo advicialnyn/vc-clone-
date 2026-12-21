@@ -11,6 +11,9 @@
   s'installe dans **Réglages** > **Modules**.
 * **Style ne montre que ce qui agit :** Expressivité et Qualité n'apparaissent plus pour un modèle vocal qui ne les
   utilise pas.
+* **Les résultats peuvent attendre la lecture :** désactivez **Lire les résultats dès leur création** dans
+  **Réglages** > **Général**, et Parler et Créer produisent les résultats en silence ; ils attendent que vous cliquiez
+  sur « Lecture ».
 * **Créer lit jusqu’à 30 secondes :** dans un texte plus long, la voix changeait et les modèles ajoutaient leurs propres
   sons. Créer demande désormais un texte plus court ; Parler lit les textes longs avec la voix que vous gardez.
 * **Créer avec dots.tts lit jusqu’à 12 secondes :** dans un texte plus long, dots.tts s’arrêtait souvent avant la fin.

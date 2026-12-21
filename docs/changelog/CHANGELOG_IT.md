@@ -10,6 +10,8 @@
   installato anche dots.tts, quelle voci parlano tutte le 70 lingue. Funziona in modalità commerciale. Si installa in
   **Impostazioni** > **Moduli**.
 * **Stile mostra solo ciò che funziona:** Espressività e Qualità non compaiono più per un modello vocale che non li usa.
+* **I risultati possono aspettare Riproduci:** disattiva **Riproduci i risultati appena creati** in **Impostazioni** >
+  **Generali**, e Parla e Design creano i risultati in silenzio; aspettano finché non premi Riproduci.
 * **Design legge fino a 30 secondi:** in un testo più lungo la voce cambiava e i modelli aggiungevano suoni propri. Ora
   Design chiede un testo più breve; Parla legge i testi lunghi con la voce che tieni.
 * **Design con dots.tts legge fino a 12 secondi:** in un testo più lungo dots.tts spesso si fermava prima della fine.

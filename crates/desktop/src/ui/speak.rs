@@ -81,6 +81,8 @@ struct Active {
     audible: bool,
     /// `play()` has been called for this job (later segments use `enqueue`).
     began: bool,
+    /// Autoplay was off when it started: nothing reaches the player.
+    silent: bool,
     text: String,
     voice: String,
     /// The voice id and the language spoken (to record the detected reference language from `tts.done`).
@@ -109,6 +111,7 @@ impl Active {
             held: Vec::new(),
             audible: false,
             began: false,
+            silent: false,
             text,
             voice,
             voice_id: String::new(),
@@ -399,12 +402,16 @@ pub fn generate(s: &mut AppState) {
         exact_stress(s),
         &model(s),
     );
-    shell::stop_audio(s);
+    let silent = !s.settings.autoplay;
+    if !silent {
+        shell::stop_audio(s);
+    }
     let Some(req) = shell::request(s, method, params) else {
         shell::toast(s, Tone::Danger, shell::engine_down(s, t("speak.no_engine")));
         return;
     };
     let mut a = Active::new(req, shell::clock_now(s), text, voice.name);
+    a.silent = silent;
     (a.voice_id, a.lang) = (voice.id, lang);
     a.preset = super::book::preset(s, super::book::Job::Speak);
     s.speak.gen_ = Gen::Active(a);
@@ -586,7 +593,9 @@ fn on_chunk(s: &mut AppState, mut a: Active, chunk: TtsChunk) {
     } else {
         0.0
     };
-    a.held.push(chunk.path);
+    if !a.silent {
+        a.held.push(chunk.path);
+    }
     if !a.audible && should_start(&a) {
         a.audible = true;
     }
@@ -946,12 +955,13 @@ fn action_bar(s: &AppState, p: Palette) -> El {
                     } else {
                         t("speak.generating")
                     },
-                    t("speak.first_words"),
+                    if a.silent { t("speak.made_silently") } else { t("speak.first_words") },
                 )
             } else if a.chunks >= a.total {
                 (t("speak.finishing"), t("speak.almost_done"))
             } else {
-                (tf("speak.generating_part", &[("k", &k), ("total", &of)]), t("speak.playing_as_arrives"))
+                let sub = if a.silent { t("speak.made_silently") } else { t("speak.playing_as_arrives") };
+                (tf("speak.generating_part", &[("k", &k), ("total", &of)]), sub)
             };
             let frac = generated(a);
             let info = col()
@@ -2314,6 +2324,23 @@ pub(super) const ASKED: &[shell::Asked] = &[
 #[cfg(test)]
 mod text_tests {
     use super::*;
+
+    #[test]
+    fn with_autoplay_off_the_chunks_never_reach_the_player() {
+        let chunk =
+            |path: &str| TtsChunk { index: 0, path: path.into(), duration_s: 2.0, segments: 2, ready_s: 1.0, rtf: 0.5 };
+        for silent in [true, false] {
+            let mut s = AppState::default();
+            let mut a = Active::new(1, 0.0, "One. Two.".into(), "a".into());
+            (a.job, a.silent) = (Some("job".into()), silent);
+            on_chunk(&mut s, a, chunk("/tmp/c0.wav"));
+            let Gen::Active(a) = s.speak.gen_.clone() else { panic!() };
+            on_chunk(&mut s, a, chunk("/tmp/c1.wav"));
+            let Gen::Active(a) = &s.speak.gen_ else { panic!() };
+            assert_eq!(a.began, !silent, "silent: {silent}");
+            assert!(a.held.is_empty() && !a.buffering());
+        }
+    }
 
     #[test]
     fn a_code_without_its_own_text_shows_the_engine_message() {

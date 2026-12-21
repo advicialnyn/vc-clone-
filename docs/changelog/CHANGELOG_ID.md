@@ -10,6 +10,8 @@
   mode komersial. Pasang di **Pengaturan** > **Modul**.
 * **Gaya hanya menampilkan yang berfungsi:** Ekspresi dan Kualitas tidak lagi muncul untuk model suara yang tidak
   memakainya.
+* **Hasil bisa menunggu Putar:** matikan **Putar hasil begitu dibuat** di **Pengaturan** > **Umum**, maka Bicara dan
+  Desain membuat hasil tanpa suara; hasilnya menunggu sampai Anda menekan Putar.
 * **Desain membaca hingga 30 detik:** pada teks yang lebih panjang suaranya berubah dan model menambahkan bunyi sendiri.
   Kini Desain meminta teks yang lebih pendek; Bicara membaca teks panjang dengan suara yang Anda simpan.
 * **Desain dengan dots.tts membaca hingga 12 detik:** pada teks yang lebih panjang dots.tts sering berhenti sebelum

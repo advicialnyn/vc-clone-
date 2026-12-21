@@ -13,6 +13,7 @@ use serde_json::{Value, json};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Section {
+    General,
     Modules,
     Licence,
     Check,
@@ -20,15 +21,18 @@ pub enum Section {
     Api,
 }
 
-const ALL: [Section; 5] = [Section::Modules, Section::Licence, Section::Check, Section::Data, Section::Api];
+const ALL: [Section; 6] =
+    [Section::General, Section::Modules, Section::Licence, Section::Check, Section::Data, Section::Api];
 
 /// settings.json key of the section left open.
 const SAVED_KEY: &str = "settings_section";
 const KEEP_AWAKE: &str = "keep_awake";
+const AUTOPLAY: &str = "autoplay";
 
 impl Section {
     pub(super) fn key(self) -> &'static str {
         match self {
+            Section::General => "settings-general",
             Section::Modules => "settings-modules",
             Section::Licence => "settings-licence",
             Section::Check => "settings-check",
@@ -39,6 +43,7 @@ impl Section {
 
     fn name(self) -> &'static str {
         match self {
+            Section::General => "general",
             Section::Modules => "modules",
             Section::Licence => "licence",
             Section::Check => "check",
@@ -63,6 +68,7 @@ fn to_saved(fold: Option<Section>) -> Value {
 
 pub struct SettingsState {
     keep_awake: bool,
+    pub(super) autoplay: bool,
     pub open: bool,
     pub fold: Option<Section>,
     /// The section the person left open; Settings opens on it.
@@ -75,6 +81,7 @@ impl Default for SettingsState {
     fn default() -> Self {
         SettingsState {
             keep_awake: true,
+            autoplay: true,
             open: false,
             fold: None,
             last: Some(Section::Api),
@@ -137,8 +144,8 @@ pub(super) fn unfold(s: &mut AppState, fold: Option<Section>) {
     s.settings.last_dirty = true;
 }
 
-fn keep_awake(saved: &Value) -> bool {
-    saved.get(KEEP_AWAKE).and_then(Value::as_bool).unwrap_or(true)
+fn switched_on(saved: &Value, key: &str) -> bool {
+    saved.get(key).and_then(Value::as_bool).unwrap_or(true)
 }
 
 pub fn settle(s: &mut AppState) -> bool {
@@ -148,7 +155,8 @@ pub fn settle(s: &mut AppState) -> bool {
     if !s.settings.last_read {
         s.settings.last_read = true;
         let saved = super::onboarding::read_settings();
-        s.settings.keep_awake = keep_awake(&saved);
+        s.settings.keep_awake = switched_on(&saved, KEEP_AWAKE);
+        s.settings.autoplay = switched_on(&saved, AUTOPLAY);
         s.settings.last = from_saved(saved.get(SAVED_KEY));
     }
     s.shell.work.update(s.settings.keep_awake, awake::acquire);
@@ -207,7 +215,7 @@ pub fn overlay(s: &AppState, p: &Palette) -> Option<El> {
         .gap(12.0)
         .scroll(ScrollSpec { stick_bottom: false })
         .scroll_edge_fade(12.0)
-        .child(awake_card(s, p))
+        .child(fold(Section::General, &t("settings.general"), general_summary(s), general_section))
         .child(fold(Section::Modules, &t("settings.modules"), super::modules::summary(s), super::modules::section))
         .children(super::licence::available(s).then(|| {
             fold(Section::Licence, &t("licence.section"), super::licence::summary(s), super::licence::section)
@@ -253,30 +261,35 @@ pub fn overlay(s: &AppState, p: &Palette) -> Option<El> {
     Some(layer)
 }
 
-fn awake_card(s: &AppState, p: Palette) -> El {
-    let toggle = switch(p, "keep-awake", &t("settings.awake"), s.settings.keep_awake, true, |s: &mut AppState| {
+fn general_summary(s: &AppState) -> String {
+    let awake = if s.settings.keep_awake { t("settings.summary_awake") } else { t("settings.summary_sleep") };
+    let play = if s.settings.autoplay { t("settings.summary_autoplay") } else { t("settings.summary_silent") };
+    format!("{awake} · {play}")
+}
+
+fn save_switch(s: &AppState, key: &str, on: bool) {
+    if !s.shell.scripted() {
+        super::onboarding::save_setting(key, json!(on));
+    }
+}
+
+fn general_section(s: &AppState, p: Palette) -> El {
+    let awake = switch(p, "keep-awake", &t("settings.awake"), s.settings.keep_awake, true, |s: &mut AppState| {
         s.settings.keep_awake = !s.settings.keep_awake;
-        if !s.shell.scripted() {
-            super::onboarding::save_setting(KEEP_AWAKE, json!(s.settings.keep_awake));
-        }
+        save_switch(s, KEEP_AWAKE, s.settings.keep_awake);
     });
-    let line = row()
-        .w_full()
-        .gap(10.0)
-        .center_y()
-        .px(6.0)
-        .py(6.0)
-        .child(text(t("settings.awake")).font(ty::LABEL).color(p.text))
-        .child(text(t("settings.awake_detail")).font(ty::CAPTION).color(p.text_dim).grow(1.0).min_w(0.0).wrap())
-        .child(toggle);
+    let autoplay = switch(p, "autoplay", &t("settings.autoplay"), s.settings.autoplay, true, |s: &mut AppState| {
+        s.settings.autoplay = !s.settings.autoplay;
+        save_switch(s, AUTOPLAY, s.settings.autoplay);
+    });
     col()
-        .key("settings-awake")
+        .key("general-section")
         .w_full()
-        .padding(12.0)
-        .radius(radius::CONTROL)
-        .fill(p.well)
-        .border(1.0, p.well_rim)
-        .child(line)
+        .gap(16.0)
+        .px(6.0)
+        .pb(6.0)
+        .child(setting_row(p, &t("settings.awake"), &t("settings.awake_detail"), awake))
+        .child(setting_row(p, &t("settings.autoplay"), &t("settings.autoplay_detail"), autoplay))
 }
 
 fn fold_row(p: Palette, title: &str, summary: &str, open: bool, which: Section) -> El {
@@ -782,6 +795,12 @@ fn scene_modules_installing(s: &mut AppState) {
     s.setup.adding = Some("ukrainian".into());
 }
 
+fn scene_general(s: &mut AppState) {
+    demo(s);
+    s.settings.fold = Some(Section::General);
+    s.settings.autoplay = false;
+}
+
 pub fn scene_data(s: &mut AppState) {
     demo(s);
     s.settings.fold = Some(Section::Data);
@@ -802,6 +821,7 @@ pub fn scenes() -> &'static [super::Scene] {
         ("settings_modules_confirm_remove", scene_modules_confirm_remove),
         ("settings_modules_installing", scene_modules_installing),
         ("settings_data", scene_data),
+        ("settings_general", scene_general),
         ("settings_engine_ready", scene_engine_ready),
         ("settings_engine_starting", scene_engine_starting),
         ("settings_engine_stopped", scene_engine_stopped),
@@ -863,10 +883,12 @@ mod tests {
     }
 
     #[test]
-    fn sleep_prevention_defaults_on_and_respects_the_saved_switch() {
-        assert!(keep_awake(&json!({})));
-        assert!(keep_awake(&json!({"keep_awake": true})));
-        assert!(!keep_awake(&json!({"keep_awake": false})));
+    fn sleep_prevention_and_autoplay_default_on_and_respect_the_saved_switch() {
+        for key in [KEEP_AWAKE, AUTOPLAY] {
+            assert!(switched_on(&json!({}), key));
+            assert!(switched_on(&json!({ key: true }), key));
+            assert!(!switched_on(&json!({ key: false }), key));
+        }
     }
 
     #[test]

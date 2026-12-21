@@ -725,7 +725,9 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
                     let id = clip.id.clone();
                     s.design.takes.retain(|x| x.id != id);
                     s.design.takes.insert(0, clip);
-                    play(s, &id);
+                    if s.settings.autoplay {
+                        play(s, &id);
+                    }
                 }
                 Ok(None) => s.design.error = Some(t("design.no_take")),
                 Err(e) if e.code == "cancelled" => {}

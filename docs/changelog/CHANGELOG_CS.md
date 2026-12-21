@@ -9,6 +9,8 @@
   podle vašich vlastních slov. Je-li nainstalovaný i dots.tts, mluví tyto hlasy všemi 70 jazyky. Funguje v komerčním
   režimu. Nainstalujete ho v **Nastavení** > **Moduly**.
 * **Styl ukazuje jen to, co funguje:** Výraznost a Kvalita se už nezobrazují u hlasového modelu, který je nepoužívá.
+* **Výsledky mohou čekat na přehrání:** vypněte **Přehrávat výsledky hned** v **Nastavení** > **Obecné** a Řeč i Návrh
+  vytvoří výsledky potichu; počkají, až kliknete na „Přehrát“.
 * **Návrh přečte nejvýše 30 sekund:** v delším textu se hlas měnil a modely přidávaly vlastní zvuky. Návrh teď žádá
   kratší text; dlouhé texty hlasem, který si ponecháte, čte Řeč.
 * **Návrh s dots.tts přečte nejvýše 12 sekund:** v delším textu se dots.tts často zastavil před koncem. Kde jazyk čte

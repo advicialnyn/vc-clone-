@@ -10,6 +10,9 @@
   neue Stimmen nach Ihren eigenen Worten. Ist auch dots.tts installiert, sprechen diese Stimmen alle 70 Sprachen. Es
   funktioniert im kommerziellen Modus. Installiert wird es unter **Einstellungen** > **Module**.
 * **Stil zeigt nur, was wirkt:** Ausdruck und Qualität erscheinen nicht mehr bei einem Stimmmodell, das sie nicht nutzt.
+* **Ergebnisse können aufs Abspielen warten:** Schalten Sie **Ergebnisse gleich abspielen** unter **Einstellungen** >
+  **Allgemein** aus, dann erzeugen Sprechen und Gestaltung Ergebnisse lautlos; sie warten, bis Sie auf „Abspielen“
+  klicken.
 * **Gestaltung liest bis zu 30 Sekunden:** In einem längeren Text veränderte sich die Stimme, und die Modelle fügten
   eigene Laute hinzu. Gestaltung bittet jetzt um einen kürzeren Text; lange Texte liest Sprechen in der Stimme, die Sie
   behalten.

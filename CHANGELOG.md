@@ -9,6 +9,8 @@
   dots.tts installed too, those voices speak all 70 languages. It works in Commercial mode. Install it in
   **Settings** > **Modules**.
 * **Style shows only what works:** Expressiveness and Quality no longer appear for a voice model that does not use them.
+* **Results can wait for Play:** turn off **Play results as they are made** in **Settings** > **General**, and Speak and
+  Design make results in silence; they wait until you press Play.
 * **Design reads up to 30 seconds:** in a longer text the voice drifted and the models added sounds of their own. Design
   now asks for a shorter text; Speak reads long texts in the voice you keep.
 * **Design reads up to 12 seconds with dots.tts:** in a longer text dots.tts often stopped before the end. Where

@@ -9,6 +9,8 @@
   dots.tts de kuruluysa bu sesler 70 dilin tamamını konuşur. Ticari modda çalışır. **Ayarlar** > **Modüller**
   bölümünden kurabilirsiniz.
 * **Stil yalnızca işe yarayanları gösterir:** İfade gücü ve Kalite, onları kullanmayan bir ses modelinde artık görünmez.
+* **Sonuçlar Oynat'ı bekleyebilir:** **Ayarlar** > **Genel** içinde **Sonuçları oluştukça oynat** seçeneğini kapatın;
+  Konuşma ve Tasarım sonuçları sessizce oluşturur ve siz Oynat'a basana kadar bekler.
 * **Tasarım en fazla 30 saniye okur:** daha uzun bir metinde ses değişiyor ve modeller kendi seslerini ekliyordu.
   Tasarım artık daha kısa bir metin istiyor; uzun metinleri sakladığınız sesle Konuşma okur.
 * **dots.tts ile Tasarım en fazla 12 saniye okur:** daha uzun bir metinde dots.tts sık sık sona varmadan duruyordu. Dili

@@ -11,6 +11,8 @@
   komercyjnym. Zainstalujesz go w **Ustawienia** > **Moduły**.
 * **Styl pokazuje tylko to, co działa:** Ekspresja i Jakość nie pojawiają się już przy modelu głosu, który ich nie
   używa.
+* **Wyniki mogą czekać na odtworzenie:** wyłącz **Odtwarzaj wyniki od razu** w **Ustawienia** > **Ogólne**, a Mowa i
+  Tworzenie przygotują wyniki po cichu; poczekają, aż klikniesz „Odtwórz”.
 * **Tworzenie czyta do 30 sekund:** w dłuższym tekście głos się zmieniał, a modele dodawały własne dźwięki. Tworzenie
   prosi teraz o krótszy tekst; długie teksty głosem, który zachowasz, czyta Mowa.
 * **Tworzenie z dots.tts czyta do 12 sekund:** w dłuższym tekście dots.tts często zatrzymywał się przed końcem. Tam,

@@ -11,6 +11,8 @@
   **Configurações** > **Módulos**.
 * **Estilo mostra só o que funciona:** Expressividade e Qualidade não aparecem mais para um modelo de voz que não os
   usa.
+* **Os resultados podem esperar Reproduzir:** desative **Reproduzir os resultados ao criá-los** em **Configurações** >
+  **Geral**, e Falar e Design criam os resultados em silêncio; eles esperam até você clicar em Reproduzir.
 * **Design lê até 30 segundos:** em um texto mais longo a voz mudava e os modelos acrescentavam sons próprios. Agora o
   Design pede um texto mais curto; Falar lê textos longos com a voz que você guardar.
 * **Design com dots.tts lê até 12 segundos:** em um texto mais longo o dots.tts muitas vezes parava antes do fim. Onde o
