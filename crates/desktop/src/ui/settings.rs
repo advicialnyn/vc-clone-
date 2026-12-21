@@ -207,6 +207,7 @@ pub fn overlay(s: &AppState, p: &Palette) -> Option<El> {
         .gap(12.0)
         .scroll(ScrollSpec { stick_bottom: false })
         .scroll_edge_fade(12.0)
+        .child(awake_card(s, p))
         .child(fold(Section::Modules, &t("settings.modules"), super::modules::summary(s), super::modules::section))
         .children(super::licence::available(s).then(|| {
             fold(Section::Licence, &t("licence.section"), super::licence::summary(s), super::licence::section)
@@ -219,7 +220,6 @@ pub fn overlay(s: &AppState, p: &Palette) -> Option<El> {
         .child(fold(Section::Data, &t("settings.data"), super::relocate::summary(s), |s, p| {
             super::relocate::section(s, &p)
         }))
-        .child(awake_card(s, p))
         .child(fold(Section::Api, "API", api_summary(s), api_section));
     #[cfg(feature = "appstore")]
     let body = body.child(super::legal::card(p));
