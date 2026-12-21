@@ -21,6 +21,9 @@
 * **Les marques d'accent tonique en russe avec ZONOS3-Mini :** une marque d'accent (un + devant la voyelle accentuée ou
   un accent aigu) parvenait à ZONOS3-Mini sous forme de majuscule, qu'il ignorait souvent. Elle lui parvient désormais
   sous forme d'accent aigu après la voyelle, qu'il suit plus souvent.
+* **La lecture reprend après un changement de périphérique audio:** si la sortie audio disparaissait pendant qu'une
+  piste était en pause (l'ordinateur se mettait en veille, le casque était débranché), Lecture et la barre d'espace dans
+  la barre du lecteur ne faisaient rien. Le lecteur rouvre maintenant la sortie et reprend au même endroit.
 
 ## 0.13.3
 

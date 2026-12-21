@@ -18,6 +18,9 @@
 * **Stress marks in Russian with ZONOS3-Mini:** a stress mark (a + before the stressed vowel or an acute accent) reached
   ZONOS3-Mini as a capital, which it often ignored. It now reaches ZONOS3-Mini as an acute accent after the vowel, which
   it follows more often.
+* **Play resumes after the sound device went away:** when the sound output went away while a track was paused (the
+  computer slept, headphones were unplugged), Play and Space in the player bar did nothing. The player now opens the
+  output again and goes on from the same place.
 
 ## 0.13.3
 

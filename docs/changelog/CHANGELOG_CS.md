@@ -18,6 +18,9 @@
 * **Značky přízvuku v ruském textu pro ZONOS3-Mini:** značka přízvuku (+ před přízvučnou samohláskou nebo čárka) k
   ZONOS3-Mini přicházela jako velké písmeno, které často přehlížel. Teď k němu přichází jako čárka za samohláskou, které
   se drží častěji.
+* **Přehrávání pokračuje i po změně zvukového zařízení:** když zvukový výstup zmizel, zatímco byla stopa pozastavená
+  (počítač usnul, sluchátka se odpojila), tlačítko přehrávání a mezerník v liště přehrávače nic nedělaly. Přehrávač teď
+  výstup znovu otevře a pokračuje od stejného místa.
 
 ## 0.13.3
 

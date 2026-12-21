@@ -20,6 +20,9 @@
 * **Tanda tekanan dalam teks Rusia untuk ZONOS3-Mini:** tanda tekanan (+ sebelum vokal yang ditekan atau tanda akut)
   sampai ke ZONOS3-Mini sebagai huruf kapital, yang sering diabaikannya. Kini tanda itu sampai sebagai tanda akut
   setelah vokal, dan ZONOS3-Mini lebih sering mengikutinya.
+* **Pemutaran berlanjut setelah perangkat suara berganti:** jika keluaran suara hilang saat trek dijeda (komputer tidur,
+  headphone dicabut), tombol Putar dan Spasi di bilah pemutar tidak melakukan apa-apa. Kini pemutar membuka keluaran
+  lagi dan melanjutkan dari titik yang sama.
 
 ## 0.13.3
 

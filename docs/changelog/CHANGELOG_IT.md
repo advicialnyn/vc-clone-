@@ -20,6 +20,9 @@
 * **I segni d'accento nel testo russo con ZONOS3-Mini:** un segno d'accento (un + prima della vocale accentata o un
   accento acuto) arrivava a ZONOS3-Mini come maiuscola, che spesso ignorava. Ora gli arriva come accento acuto dopo la
   vocale, che segue più spesso.
+* **La riproduzione riprende dopo un cambio del dispositivo audio:** se l'uscita audio spariva mentre una traccia era in
+  pausa (il computer andava in sospensione, le cuffie venivano scollegate), Riproduci e la barra spaziatrice nella barra
+  del lettore non facevano nulla. Ora il lettore riapre l'uscita e riprende dallo stesso punto.
 
 ## 0.13.3
 

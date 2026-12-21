@@ -21,6 +21,9 @@
 * **As marcas de acento tônico em russo com o ZONOS3-Mini:** uma marca de acento (um + antes da vogal tônica ou um
   acento agudo) chegava ao ZONOS3-Mini como maiúscula, que ele muitas vezes ignorava. Agora ela chega como acento agudo
   depois da vogal, que ele segue com mais frequência.
+* **A reprodução continua após a troca do dispositivo de som:** quando a saída de som sumia com uma faixa pausada (o
+  computador entrava em suspensão, os fones eram desconectados), Reproduzir e a barra de espaço na barra do player não
+  faziam nada. Agora o player reabre a saída e continua do mesmo ponto.
 
 ## 0.13.3
 

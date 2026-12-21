@@ -20,6 +20,9 @@
 * **Las marcas de acento en texto ruso con ZONOS3-Mini:** una marca de acento (un + antes de la vocal tónica o una
   tilde) le llegaba a ZONOS3-Mini como mayúscula, que a menudo pasaba por alto. Ahora le llega como tilde después de la
   vocal, y ZONOS3-Mini la sigue más a menudo.
+* **La reproducción continúa tras cambiar el dispositivo de sonido:** si la salida de sonido desaparecía con una pista
+  en pausa (el ordenador se suspendía, se desconectaban los auriculares), Reproducir y la barra espaciadora en la barra
+  del reproductor no hacían nada. Ahora el reproductor vuelve a abrir la salida y sigue desde el mismo punto.
 
 ## 0.13.3
 

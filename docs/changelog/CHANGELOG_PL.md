@@ -21,6 +21,9 @@
 * **Znaki akcentu w tekście rosyjskim dla modelu ZONOS3-Mini:** znak akcentu (+ przed akcentowaną samogłoską lub akut)
   docierał do ZONOS3-Mini jako wielka litera, którą często pomijał. Teraz dociera do niego jako akut po samogłosce,
   którego model częściej się trzyma.
+* **Odtwarzanie wznawia się po zmianie urządzenia dźwiękowego:** gdy wyjście dźwięku znikało, kiedy utwór był wstrzymany
+  (komputer usnął, odłączono słuchawki), przycisk odtwarzania i spacja na pasku odtwarzacza nic nie robiły. Odtwarzacz
+  teraz ponownie otwiera wyjście i gra dalej od tego samego miejsca.
 
 ## 0.13.3
 

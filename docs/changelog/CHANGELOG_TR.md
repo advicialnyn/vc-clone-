@@ -19,6 +19,9 @@
 * **Rusça metinde vurgu işaretleri ZONOS3-Mini'de:** bir vurgu işareti (vurgulu ünlüden önce + ya da akut)
   ZONOS3-Mini'ye büyük harf olarak ulaşıyordu ve model onu çoğu zaman yok sayıyordu. Artık ünlüden sonra bir akut olarak
   ulaşıyor ve ZONOS3-Mini ona daha sık uyuyor.
+* **Ses aygıtı değişince oynatma devam ediyor:** bir parça duraklatılmışken ses çıkışı kaybolduğunda (bilgisayar uyku
+  moduna geçtiğinde, kulaklık çıkarıldığında) oynatıcı çubuğundaki Oynat ve Boşluk tuşu hiçbir şey yapmıyordu. Oynatıcı
+  artık çıkışı yeniden açıyor ve aynı yerden devam ediyor.
 
 ## 0.13.3
 
