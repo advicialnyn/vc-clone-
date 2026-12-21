@@ -31,7 +31,7 @@ def load(model_dir, device):
     import torch
     from transformers import AutoModel
 
-    dtype = torch.float32 if device == "cpu" else torch.bfloat16
+    dtype = torch.float32 if device == "cpu" else common.kit.model_dtype(torch, device)
     model = common.pretrained(AutoModel, model_dir, args.code_dir, dtype=dtype).eval()
     # The codec and the speaker encoder use complex numbers, which Metal and Intel cards only partly support; on the
     # processor they take 0.06 s per second of speech.

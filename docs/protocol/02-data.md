@@ -29,7 +29,8 @@ backend = "cuda"   # cuda | rocm | xpu | mps | cpu (detected by setup): the PyTo
 vendor  = "nvidia" # nvidia | amd | intel | apple; absent for cpu
 name    = "NVIDIA GeForce RTX 4070" # with every GPU backend
 vram_gb = 12.0                      # with every GPU backend
-# arch  = "gfx1200"                 # only for rocm on Windows: the card's gfx target (the engine ignores it)
+# arch  = "gfx1200"                 # rocm on Windows: the card's gfx target (the engine ignores it)
+# arch  = "6.1"                     # NVIDIA: the card's compute capability (setup's choice of the CUDA build)
 # cpu_fallback = ["all"]            # parts on the processor although an Intel GPU was found (see below)
 
 [setup]

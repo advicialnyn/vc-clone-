@@ -38,6 +38,9 @@
   untuk suara seperti itu. Bicara dan **Tambah bahasa** pada suara kini menawarkan **Buat klip**: dots.tts membacakan
   klip pendek dalam bahasa itu dengan suara yang sama dan pelafalan penutur asli, dan ucapan dalam bahasa itu memakainya
   sejak saat itu.
+* **Seri GTX 10:** kartu seperti GTX 1060, 1070, dan 1080 kini menjalankan model di kartu grafis. Penyiapan memasang
+  build PyTorch untuk CUDA 12.6 bagi kartu ini, build terbaru yang masih punya kode untuk kartu tersebut, dan Mimvox
+  yang terpasang meminta penyiapan dijalankan lagi di kartu seperti itu. Belum diuji di kartu seperti itu.
 
 ## 0.13.3
 

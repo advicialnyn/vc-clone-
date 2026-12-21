@@ -76,7 +76,7 @@ class Weights:
         model = self.library.from_pretrained(
             str(self.dir / "design" if name == "design" else self.dir),
             device_map=self.device,
-            dtype=torch.float32 if self.device == "cpu" else torch.bfloat16,
+            dtype=torch.float32 if self.device == "cpu" else common.kit.model_dtype(torch, self.device),
             attn_implementation="sdpa",
             local_files_only=True,
         )

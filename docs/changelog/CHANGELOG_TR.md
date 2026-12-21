@@ -34,6 +34,9 @@
   dillere taşıyordu ve Konuşma o dilde bir klip kaydetmeyi öneriyordu; böyle bir ses için bunu kimse yapamaz. Konuşma ve
   sesin **Dil ekle** bölümü artık **Klip oluştur** sunuyor: dots.tts aynı sesle, anadili konuşan birinin telaffuzuyla o
   dilde kısa bir klip okuyor ve o dildeki konuşma bundan sonra onu kullanıyor.
+* **GTX 10 serisi:** GTX 1060, 1070 ve 1080 gibi kartlar artık modelleri ekran kartında çalıştırır. Kurulum bu kartlara,
+  onlar için hâlâ kod içeren en yeni PyTorch CUDA 12.6 derlemesini kurar ve böyle bir kartta kurulu Mimvox kurulumu
+  yeniden çalıştırmayı ister. Henüz böyle bir kartta denenmedi.
 
 ## 0.13.3
 

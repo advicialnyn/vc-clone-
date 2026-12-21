@@ -36,6 +36,10 @@
   los demás, y Hablar ofrecía grabar un clip en ese idioma, algo que nadie puede hacer con una voz así. Hablar y
   **Añadir idioma** de la voz ahora ofrecen **Crear un clip**: dots.tts lee un clip corto en ese idioma con la misma voz
   y la pronunciación de un hablante nativo, y el habla en ese idioma lo usa desde entonces.
+* **Serie GTX 10:** tarjetas como la GTX 1060, 1070 y 1080 ahora ejecutan los modelos en la tarjeta gráfica. La
+  instalación les pone la compilación de PyTorch para CUDA 12.6, la más reciente que aún tiene código para estas
+  tarjetas, y un Mimvox instalado pide volver a ejecutar la instalación en una tarjeta así. Aún no probado en una
+  tarjeta así.
 
 ## 0.13.3
 

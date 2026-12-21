@@ -37,6 +37,9 @@
   criada para todos os outros, e Falar oferecia gravar um clipe nesse idioma, o que ninguém consegue fazer com uma voz
   assim. Falar e **Adicionar idioma** da voz agora oferecem **Criar um clipe**: o dots.tts lê um clipe curto nesse
   idioma com a mesma voz e a pronúncia de um falante nativo, e a fala nesse idioma passa a usá-lo.
+* **Série GTX 10:** placas como a GTX 1060, 1070 e 1080 agora rodam os modelos na placa de vídeo. A instalação coloca
+  nelas a versão do PyTorch para CUDA 12.6, a mais recente que ainda tem código para essas placas, e um Mimvox instalado
+  pede para rodar a instalação de novo em uma placa assim. Ainda não testado em uma placa assim.
 
 ## 0.13.3
 

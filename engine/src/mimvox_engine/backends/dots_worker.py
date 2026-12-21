@@ -34,7 +34,7 @@ def _open(model_dir, device):
     def build(*a, **kw):
         with torch.device("meta"):
             core = parts(*a, **kw)
-        return core.to(torch.bfloat16).to_empty(device=device)
+        return core.to(common.kit.model_dtype(torch, device)).to_empty(device=device)
 
     model.DotsTtsCore = build
     try:

@@ -67,6 +67,8 @@ kali lebih lambat (melatih satu suara memakan waktu berjam-jam).
 
 Kartu AMD di Windows dan GPU Intel baru hadir di 0.11.0. Grafis Intel sudah diuji di Windows dengan Arc 140V (ucapan dan pelatihan suara), tetapi belum di Linux: jika Anda memakainya di Linux, mohon ceritakan hasilnya di [#233](https://github.com/tarpetos/mimvox/issues/233). Grafis Intel yang lebih lama (Iris Xe, UHD) menggunakan prosesor.
 
+Kartu NVIDIA seri GTX 10 (GTX 1050 hingga 1080 Ti) mendapat build PyTorch untuk CUDA 12.6, build terbaru yang punya kode untuk kartu itu. Ini belum diuji di kartu seperti itu: jika Anda memilikinya, mohon ceritakan hasilnya di [#455](https://github.com/tarpetos/mimvox/issues/455).
+
 Mac Intel tidak didukung: build PyTorch resmi untuk Mac Intel berhenti di versi 2.2, sedangkan mesin ucapan
 membutuhkan 2.11 atau yang lebih baru. Windows dan Linux ARM64 (laptop Snapdragon, papan ARM) tidak dibuatkan build:
 GPU-nya tidak didukung oleh PyTorch, sehingga semuanya akan berjalan di prosesor, dan belum ada yang mencobanya.

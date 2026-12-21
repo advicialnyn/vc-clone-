@@ -99,6 +99,12 @@ def gpu_device(torch):
     return "xpu" if api is getattr(torch, "xpu", None) else "cuda"
 
 
+def model_dtype(torch, device):
+    """bfloat16 on a graphics card, float16 on NVIDIA cards before Volta (GTX 10 series): no bfloat16 matmul there."""
+    old = device == "cuda" and not torch.version.hip and torch.cuda.get_device_capability()[0] < 7
+    return torch.float16 if old else torch.bfloat16
+
+
 def pick_device(torch, want):
     """``want`` (a backend or a torch device) when this torch can use it, else ``"cpu"``."""
     dev = torch_device(want)

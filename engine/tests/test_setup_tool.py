@@ -2000,6 +2000,35 @@ def test_windows_rocm_torch_args_and_runtime_toml(tmp_path, monkeypatch):
     assert setup.TORCH_ROCM_WINDOWS_INDEX not in lin_args
 
 
+@pytest.mark.parametrize(
+    ("cap", "arch", "old"),
+    [
+        ("6.1\n", "6.1", True),
+        ("7.0\n", "7.0", True),
+        ("7.5\n", "7.5", False),
+        ("8.9\n", "8.9", False),
+        ("", "", False),  # a driver that does not know the field
+        ("[N/A]\n", "", False),
+    ],
+)
+def test_nvidia_cards_before_7_5_get_the_cuda_12_6_build(tmp_path, monkeypatch, cap, arch, old):
+    answers = {"--query-gpu=name,memory.total": "NVIDIA GeForce GTX 1080, 8192\n", "--query-gpu=compute_cap": cap}
+    monkeypatch.setattr(setup._pathcheck(), "program", lambda name: Path(name) if name == "nvidia-smi" else None)
+    monkeypatch.setattr(setup.Setup, "read", lambda self, command, cwd=None: answers[command[1]])
+    monkeypatch.setattr(setup, "location_file", lambda _plat: tmp_path / "location.toml")
+    s = make(tmp_path / "data")
+    s.gpu = s._detect_gpu()
+    assert s.gpu == setup.Gpu("cuda", "NVIDIA GeForce GTX 1080", 8.0, "nvidia", arch)
+    assert (setup.TORCH_CUDA_OLD_INDEX in s._torch_args()) == old
+    assert (setup.TORCH_CUDA_INDEX in s._torch_args()) != old
+    assert s._device_stamp() == ("cuda cu126" if old else "cuda")
+    assert s._build_note().startswith("CUDA 12.6" if old else "CUDA 12.8")
+    s.engine_python().parent.mkdir(parents=True)
+    s.engine_python().write_bytes(b"")
+    s.write_runtime_toml()
+    assert setup.recorded_gpu(s.data_dir) == s.gpu
+
+
 def test_nvidia_comes_before_an_intel_arc_igpu(tmp_path, monkeypatch):
     monkeypatch.setattr(setup._pathcheck(), "program", lambda name: Path(name) if name == "nvidia-smi" else None)
     monkeypatch.setattr(

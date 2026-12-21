@@ -67,6 +67,8 @@ y en a un pris en charge ; sans lui, ils tournent sur le processeur, ce qui fonc
 
 Les cartes AMD sous Windows et les GPU Intel sont nouveaux dans la 0.11.0. Les graphiques Intel ont été testés sous Windows sur une Arc 140V (parole et entraînement), mais pas encore sous Linux : si vous en avez un sous Linux, dites-nous comment cela s'est passé dans [#233](https://github.com/tarpetos/mimvox/issues/233). Les anciens graphiques Intel (Iris Xe, UHD) utilisent le processeur.
 
+Les cartes NVIDIA de la série GTX 10 (GTX 1050 à 1080 Ti) reçoivent la version de PyTorch pour CUDA 12.6, la plus récente avec du code pour elles. Cela n'a pas encore été testé sur une telle carte : si vous en avez une, dites-nous comment cela s'est passé dans [#455](https://github.com/tarpetos/mimvox/issues/455).
+
 Les Mac Intel ne sont pas pris en charge : les builds officiels de PyTorch pour ces machines se sont arrêtés à la 2.2, et
 le moteur de parole exige la 2.11 ou plus récente. Windows et Linux ARM64 (portables Snapdragon, cartes ARM) ne sont pas
 compilés : leurs GPU ne sont pas pris en charge par PyTorch, tout tournerait donc sur le processeur, et personne ne les a

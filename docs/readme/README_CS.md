@@ -68,6 +68,10 @@ Karty AMD ve Windows a GPU Intel jsou novinkou ve verzi 0.11.0. Grafika Intel by
 vyzkoušena ve Windows na Arc 140V (řeč a trénování hlasu), v Linuxu ještě ne: pokud ji máte v Linuxu, napište prosím,
 jak to dopadlo, do [#233](https://github.com/tarpetos/mimvox/issues/233). Starší grafika Intel (Iris Xe, UHD) používá procesor.
 
+Karty NVIDIA řady GTX 10 (GTX 1050 až 1080 Ti) dostanou sestavení PyTorch pro CUDA 12.6, nejnovější s kódem pro ně. Na
+takové kartě to zatím nebylo vyzkoušeno: pokud ji máte, napište prosím, jak to dopadlo, do
+[#455](https://github.com/tarpetos/mimvox/issues/455).
+
 Počítače Mac s procesorem Intel podporované nejsou: oficiální sestavení PyTorch pro ně skončila u verze 2.2 a hlasové
 jádro potřebuje 2.11 nebo novější. Verze pro Windows a Linux na ARM64 (notebooky se Snapdragonem, desky ARM) nevznikají:
 jejich GPU PyTorch nepodporuje, takže by všechno běželo na procesoru, a nikdo je nevyzkoušel.

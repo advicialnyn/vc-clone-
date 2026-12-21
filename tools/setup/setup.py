@@ -115,6 +115,8 @@ BIN_NAME = "mimvox"
 APPLIO_COMMIT = "6d5d9511b7e719b1f613362bc767e841ad72fa72"
 APPLIO_SOURCE = Path(__file__).absolute().parents[2] / "engine" / "vendor" / "applio"
 TORCH_CUDA_INDEX = "https://download.pytorch.org/whl/cu128"
+# The newest CUDA build with code for compute capability below 7.5 (GTX 10 series, Volta): cu128 starts at 7.5.
+TORCH_CUDA_OLD_INDEX = "https://download.pytorch.org/whl/cu126"
 TORCH_ROCM_INDEX = "https://download.pytorch.org/whl/rocm7.2"
 GPU_BACKENDS = ("cuda", "rocm", "xpu")
 TORCH_XPU_INDEX = "https://download.pytorch.org/whl/xpu"
@@ -1285,7 +1287,14 @@ class Gpu:
     name: str = ""
     vram_gb: float = 0.0
     vendor: str = ""  # nvidia | amd | intel | apple; none for the CPU
-    arch: str = ""  # gfx target for modular ROCm wheels on Windows (e.g. "gfx1200")
+    arch: str = ""  # gfx target for modular ROCm wheels on Windows (e.g. "gfx1200"); NVIDIA: compute capability
+
+    def old_nvidia(self) -> bool:
+        """An NVIDIA card PyTorch's CUDA 12.8 build has no code for."""
+        try:
+            return self.backend == "cuda" and float(self.arch) < 7.5
+        except ValueError:
+            return False
 
 
 def amd_gpu() -> Gpu | None:
@@ -1832,6 +1841,11 @@ class Setup:
                 if self.gpu.name
                 else "GPU backend: cuda"
             )
+            if self.gpu.old_nvidia():
+                say(
+                    f"Compute capability {self.gpu.arch}: installing PyTorch's CUDA 12.6 build, the newest with code "
+                    "for this card."
+                )
         elif self.gpu.backend == "mps":
             say("GPU backend: mps (Apple Silicon; best effort, parts of the engine may fall back to the CPU)")
         else:
@@ -1900,7 +1914,9 @@ class Setup:
                     vram = float(first[1]) / 1024
                 except (IndexError, ValueError):
                     vram = 0.0
-                return Gpu("cuda", first[0].strip(), vram, "nvidia")
+                cap = self.read([smi, "--query-gpu=compute_cap", "--format=csv,noheader"]).split()
+                arch = cap[0] if cap and re.fullmatch(r"\d+\.\d+", cap[0]) else ""
+                return Gpu("cuda", first[0].strip(), vram, "nvidia", arch)
         if self.plat == "linux":
             return amd_gpu() or intel_gpu() or Gpu("cpu")
         if self.plat == "windows":
@@ -2339,8 +2355,11 @@ class Setup:
         return venv_dir / ".mimvox-setup-ok"
 
     def _device_stamp(self) -> str:
-        """The torch build, with the gfx target on Windows: a card with another target needs other device wheels."""
+        """The torch build, with the gfx target on Windows (a card with another target needs other device wheels), or
+        the older CUDA build an old NVIDIA card needs."""
         backend = self.gpu.backend
+        if self.gpu.old_nvidia():
+            return "cuda cu126"
         return f"{backend} {self.gpu.arch}" if backend == "rocm" and self.gpu.arch else backend
 
     def _stamp_value(self, commit: str) -> str:
@@ -2348,7 +2367,7 @@ class Setup:
 
     def _build_note(self) -> str:
         notes = {
-            "cuda": "CUDA 12.8 build; a few GB",
+            "cuda": f"CUDA {'12.6' if self.gpu.old_nvidia() else '12.8'} build; a few GB",
             "rocm": "ROCm build; a few GB",
             "xpu": "Intel XPU build; a few GB",
         }
@@ -2371,7 +2390,8 @@ class Setup:
                 "unsafe-best-match",
             ]
         if backend in GPU_BACKENDS:
-            index = {"cuda": TORCH_CUDA_INDEX, "rocm": TORCH_ROCM_INDEX, "xpu": TORCH_XPU_INDEX}[backend]
+            cuda = TORCH_CUDA_OLD_INDEX if self.gpu.old_nvidia() else TORCH_CUDA_INDEX
+            index = {"cuda": cuda, "rocm": TORCH_ROCM_INDEX, "xpu": TORCH_XPU_INDEX}[backend]
             return [*args, "--extra-index-url", index, "--index-strategy", "unsafe-best-match"]
         if backend == "cpu" and self.plat != "macos":
             return [*args, "--torch-backend", "cpu"]

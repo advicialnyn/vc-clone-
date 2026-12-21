@@ -369,9 +369,12 @@ fn older_than(runtime: &str, need: u32) -> bool {
     let runtime = runtime.parse::<toml::Table>().unwrap_or_default();
     let value = |table: &str, key: &str| runtime.get(table)?.get(key).cloned();
     let installed = value("setup", "runtime_version").and_then(|v| v.as_integer()).map_or(1, |v| v.max(0) as u32);
-    let intel_training =
-        value("device", "backend").is_some_and(|b| b.as_str() == Some("xpu")) && value("python", "rvc").is_some();
-    // Version 11 changes only voice training on Intel GPUs.
+    let backend = |name: &str| value("device", "backend").is_some_and(|b| b.as_str() == Some(name));
+    let intel_training = backend("xpu") && value("python", "rvc").is_some();
+    let before_rtx =
+        backend("cuda") && !value("device", "name").is_some_and(|n| n.as_str().is_some_and(|n| n.contains("RTX")));
+    // Version 11 changes only voice training on Intel GPUs, 12 only NVIDIA cards older than the RTX ones.
+    let need = if need == 12 && !before_rtx { 11 } else { need };
     installed < if need == 11 && !intel_training { 10 } else { need }
 }
 
@@ -1001,8 +1004,21 @@ mod tests {
         assert!(!older_than(&runtime("engine", "xpu", 10), 11));
         assert!(!older_than(&runtime("rvc", "cuda", 10), 11));
         assert!(older_than(&runtime("rvc", "cuda", 9), 11));
-        assert!(older_than(&runtime("rvc", "cuda", 10), 12));
         assert!(older_than("", 11));
+    }
+
+    #[test]
+    fn version_12_asks_for_setup_only_on_nvidia_cards_before_the_rtx_ones() {
+        let runtime = |name: &str, backend: &str, version: u32| {
+            format!("[device]\nbackend = \"{backend}\"\nname = \"{name}\"\n[setup]\nruntime_version = {version}\n")
+        };
+        assert!(older_than(&runtime("NVIDIA GeForce GTX 1080", "cuda", 11), 12));
+        assert!(older_than(&runtime("NVIDIA GeForce GTX 1080", "cuda", 10), 12));
+        assert!(!older_than(&runtime("NVIDIA GeForce GTX 1080", "cuda", 12), 12));
+        assert!(!older_than(&runtime("NVIDIA GeForce RTX 4070", "cuda", 10), 12));
+        assert!(older_than(&runtime("NVIDIA GeForce RTX 4070", "cuda", 9), 12));
+        assert!(!older_than(&runtime("AMD Radeon RX 7900 XTX", "rocm", 11), 12));
+        assert!(older_than(&runtime("NVIDIA GeForce RTX 4070", "cuda", 12), 13));
     }
 
     #[test]

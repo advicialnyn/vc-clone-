@@ -60,6 +60,8 @@ Mimvox が動作する環境と、何で計算するかを示します。音声�
 
 Windows の AMD カードと Intel GPU は 0.11.0 で新しく対応しました。Intel グラフィックスは Windows の Arc 140V でテスト済みです（音声と声の学習）。Linux ではまだテストされていません。Linux でお使いの方は、動作の結果を [#233](https://github.com/tarpetos/mimvox/issues/233) でお知らせください。古い Intel グラフィックス（Iris Xe、UHD）では CPU を使います。
 
+GTX 10 シリーズ（GTX 1050〜1080 Ti）の NVIDIA カードには、それらのコードを含む最新の PyTorch の CUDA 12.6 ビルドが入ります。こうしたカードではまだテストされていません。お使いの方は、動作の結果を [#455](https://github.com/tarpetos/mimvox/issues/455) でお知らせください。
+
 Intel Mac には対応していません。Intel Mac 向けの公式 PyTorch ビルドは 2.2 で終了しており、音声エンジンには 2.11 以降が必要です。ARM64 版の Windows と Linux（Snapdragon 搭載ノート PC、ARM ボード）向けにはビルドしていません。これらの GPU は PyTorch でサポートされていないため、すべてが CPU で実行されることになり、しかも誰も試していません。
 
 - **インストーラー：** Windows は `setup.exe`、Linux は `.AppImage` と `.deb`（いずれも x64）、macOS は Apple Silicon 向けの `.dmg` です。どの[リリース](https://github.com/tarpetos/mimvox/releases/latest)にもすべて揃っています。

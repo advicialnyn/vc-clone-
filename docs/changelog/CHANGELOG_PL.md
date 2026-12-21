@@ -36,6 +36,9 @@
   języka do wszystkich innych, a Mowa proponowała nagranie próbki w danym języku, czego przy takim głosie nikt nie
   zrobi. Mowa i **Dodaj język** głosu proponują teraz **Utwórz próbkę**: dots.tts czyta krótką próbkę w tym języku tym
   samym głosem, z wymową rodzimego użytkownika, a mowa w tym języku używa jej od tej pory.
+* **Seria GTX 10:** karty takie jak GTX 1060, 1070 i 1080 uruchamiają teraz modele na karcie graficznej. Instalacja
+  instaluje dla nich kompilację PyTorch dla CUDA 12.6, najnowszą, która ma jeszcze kod dla tych kart, a zainstalowany
+  Mimvox prosi na takiej karcie o ponowne uruchomienie instalacji. Jeszcze nie sprawdzone na takiej karcie.
 
 ## 0.13.3
 

@@ -33,6 +33,9 @@
   všech ostatních, a Řeč nabízela nahrát referenci v daném jazyce, což u takového hlasu nikdo nedokáže. Řeč a **Přidat
   jazyk** u hlasu teď nabízejí **Vytvořit nahrávku**: dots.tts přečte krátkou nahrávku v tom jazyce stejným hlasem s
   výslovností rodilého mluvčího a řeč v tom jazyce ji od té doby používá.
+* **Řada GTX 10:** karty jako GTX 1060, 1070 a 1080 teď spouštějí modely na grafické kartě. Instalace pro ně nainstaluje
+  sestavení PyTorch pro CUDA 12.6, nejnovější, které pro tyto karty ještě má kód, a nainstalovaný Mimvox na takové kartě
+  požádá o nové spuštění instalace. Na takové kartě zatím nevyzkoušeno.
 
 ## 0.13.3
 

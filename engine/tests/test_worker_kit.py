@@ -59,6 +59,26 @@ def test_the_torch_device_of_each_backend(backend, device):
     assert worker_kit.torch_device(backend) == device
 
 
+@pytest.mark.parametrize(
+    ("device", "capability", "hip", "dtype"),
+    [
+        ("cuda", (6, 1), None, "float16"),
+        ("cuda", (7, 5), None, "bfloat16"),
+        ("cuda", (8, 9), None, "bfloat16"),
+        ("cuda", (10, 3), "7.2", "bfloat16"),
+        ("xpu", (6, 1), None, "bfloat16"),
+    ],
+)
+def test_cards_before_volta_get_float16_for_bfloat16(device, capability, hip, dtype):
+    torch = SimpleNamespace(
+        float16="float16",
+        bfloat16="bfloat16",
+        version=SimpleNamespace(hip=hip),
+        cuda=SimpleNamespace(get_device_capability=lambda: capability),
+    )
+    assert worker_kit.model_dtype(torch, device) == dtype
+
+
 @pytest.mark.parametrize(("kind", "api"), [("cuda", "cuda"), ("xpu", "xpu"), ("mps", None), ("cpu", None)])
 def test_accel_is_the_api_of_the_card_this_torch_has(kind, api):
     torch = fake_torch(kind)

@@ -34,6 +34,9 @@
   it was made in into every other one, and Speak offered to record a clip in that language, which nobody can do for such
   a voice. Speak and the voice's **Add a language** now offer **Make a clip**: dots.tts reads a short clip in that
   language in the same voice, with a native speaker's pronunciation, and speech in that language uses it from then on.
+* **GTX 10 series:** cards such as the GTX 1060, 1070 and 1080 now run the models on the card. Setup installs PyTorch's
+  CUDA 12.6 build for them, the newest that still has code for these cards, and an installed Mimvox asks to run setup
+  again on such a card. Not yet tested on such a card.
 
 ## 0.13.3
 

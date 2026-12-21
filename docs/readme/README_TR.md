@@ -67,6 +67,8 @@ yoksa işlemcide çalışır; bu da işe yarar ama birkaç kat daha yavaştır (
 
 Windows'ta AMD kartları ve Intel GPU'ları 0.11.0 ile yeni geldi. Intel grafikleri Windows'ta Arc 140V ile test edildi (konuşma ve ses eğitimi), Linux'ta henüz edilmedi: Linux'ta böyle bir GPU'nuz varsa, lütfen nasıl gittiğini [#233](https://github.com/tarpetos/mimvox/issues/233) sayfasında anlatın. Eski Intel grafikleri (Iris Xe, UHD) işlemciyi kullanır.
 
+GTX 10 serisi NVIDIA kartları (GTX 1050'den 1080 Ti'ye) onlar için kod içeren en yeni PyTorch CUDA 12.6 derlemesini alır. Bu henüz böyle bir kartta test edilmedi: böyle bir kartınız varsa, lütfen nasıl gittiğini [#455](https://github.com/tarpetos/mimvox/issues/455) sayfasında anlatın.
+
 Intel Mac'ler desteklenmiyor: onlar için resmi PyTorch derlemeleri 2.2'de kaldı, konuşma motoru ise 2.11 veya daha
 yenisini gerektiriyor. ARM64 Windows ve Linux (Snapdragon dizüstü bilgisayarlar, ARM kartlar) için derleme yapılmıyor:
 bunların GPU'ları PyTorch tarafından desteklenmiyor, dolayısıyla her şey işlemcide çalışırdı ve henüz deneyen olmadı.

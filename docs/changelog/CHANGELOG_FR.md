@@ -39,6 +39,9 @@
   faire pour une telle voix. Parler et **Ajouter une langue** de la voix proposent maintenant **Créer un extrait** :
   dots.tts lit un court extrait dans cette langue avec la même voix et la prononciation d'un locuteur natif, et la
   synthèse dans cette langue l'utilise désormais.
+* **Série GTX 10 :** des cartes comme les GTX 1060, 1070 et 1080 exécutent désormais les modèles sur la carte graphique.
+  L'installation leur met la version de PyTorch pour CUDA 12.6, la plus récente qui a encore du code pour ces cartes, et
+  un Mimvox installé demande de relancer l'installation sur une telle carte. Pas encore testé sur une telle carte.
 
 ## 0.13.3
 

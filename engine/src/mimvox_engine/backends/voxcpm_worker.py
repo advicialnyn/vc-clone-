@@ -20,15 +20,18 @@ STEPS = {"best": 10, "fast": 6}
 
 
 def load(model_dir, device):
+    import torch
     from voxcpm import VoxCPM
+    from voxcpm.model import voxcpm as v1
+    from voxcpm.model import voxcpm2 as v2
 
     if device == "xpu":
-        from voxcpm.model import voxcpm as v1
-        from voxcpm.model import voxcpm2 as v2
-
         # VoxCPM refuses any device but cuda, mps and cpu; the rest of it only moves tensors to the name it got.
         for module in (v1, v2):
             module.resolve_runtime_device = lambda *_args, **_kwargs: "xpu"
+    if device == "cuda" and common.kit.model_dtype(torch, device) == torch.float16:
+        for module in (v1, v2):
+            module.pick_runtime_dtype = lambda *_args, **_kwargs: "float16"
 
     # optimize=False: torch.compile took ~60 s at every start for a ~8 % faster generation (RTX 4070).
     return VoxCPM.from_pretrained(model_dir, load_denoiser=False, optimize=False, local_files_only=True, device=device)
