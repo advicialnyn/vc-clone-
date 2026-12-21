@@ -206,8 +206,20 @@ def _en_dates(text):
     )
 
 
+_EN_AMOUNT = (
+    r"%|[$€£]|(?i:dollars?|euros?|pounds?|cents?|pence|percent|(?:kilo)?(?:met(?:er|re)s?|grams?)|miles?|feet|"
+    r"tons?|tonnes?|lit(?:er|re)s?)\b|(?:USD|EUR|GBP|km|kg|m)\b"
+)
+_EN_YEAR = re.compile(rf"(?<![\d.,:$€£])(?<![$€£] )\b(1[1-9]\d\d|20\d\d)\b(?![.,:]\d|\w|\s?(?:{_EN_AMOUNT}))")
+
+
+def _en_years(text):
+    """Read as a year only while the text still shows how the number was written: 1,250 and 1250 dollars are amounts."""
+    return _EN_YEAR.sub(lambda m: _words(int(m.group()), "en", to="year"), text)
+
+
 def _en(text):
-    text = _en_dates(_roman_numerals(text, "en"))
+    text = _en_years(_en_dates(_roman_numerals(text, "en")))
     text = _ungroup(re.sub(r"(?<=\d),(?=\d{3}\b)", "", text))
     text = re.sub(
         r"([$€£])\s?(\d+)\.(\d\d)\b",
@@ -264,11 +276,7 @@ def _en(text):
     def num(m):
         s = m.group()
         n = _int(s)
-        if n is None:
-            return s
-        if len(s) == 4 and 1100 <= n <= 2099:
-            return _words(n, "en", to="year")
-        return _words(n, "en")
+        return s if n is None else _words(n, "en")
 
     text = re.sub(r"\d+", num, text)
     return text.replace("&", " and ")

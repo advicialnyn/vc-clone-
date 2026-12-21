@@ -30,6 +30,9 @@
   registrazioni sono state sostituite con registrazioni nitide.
 * **Frasi intere in giapponese, coreano e cinese con ZONOS3-Mini:** con una voce che parla lentamente, ZONOS3-Mini si
   fermava a metà frase. Ora dà più tempo a ogni carattere di queste lingue.
+* **Importi nei testi in inglese:** 1,250 dollars veniva letto come un anno («twelve fifty dollars»). Un numero con la
+  virgola delle migliaia, o seguito da una valuta o da un’unità, ora viene letto come importo; gli anni restano letti
+  come anni.
 
 ## 0.13.3
 

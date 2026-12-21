@@ -30,6 +30,8 @@
   grabaciones se han sustituido por otras claras.
 * **Frases completas en japonés, coreano y chino con ZONOS3-Mini:** con una voz que habla despacio, ZONOS3-Mini se
   detenía a mitad de la frase. Ahora da más tiempo a cada carácter de estos idiomas.
+* **Cantidades en textos en inglés:** 1,250 dollars se leía como un año («twelve fifty dollars»). Un número con coma de
+  millares, o seguido de una moneda o una unidad, ahora se lee como cantidad; los años se siguen leyendo como años.
 
 ## 0.13.3
 

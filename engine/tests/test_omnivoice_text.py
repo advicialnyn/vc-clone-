@@ -232,6 +232,35 @@ def test_a_date_is_read_as_a_date(raw, lang, spoken):
 
 @needs_num2words
 @pytest.mark.parametrize(
+    ("raw", "spoken"),
+    [
+        ("1,250", "one thousand two hundred and fifty"),
+        ("12,500", "twelve thousand five hundred"),
+        ("1,250,000", "one million two hundred and fifty thousand"),
+        ("$1,250", "one thousand two hundred and fifty dollars"),
+        ("1,250.50", "one thousand two hundred and fifty point five zero"),
+        ("$1,250.50", "one thousand two hundred and fifty dollars and fifty cents"),
+        ("1250 dollars", "one thousand two hundred and fifty dollars"),
+        ("$1250", "one thousand two hundred and fifty dollars"),
+        ("1250 km", "one thousand two hundred and fifty km"),
+        ("in 1999", "in nineteen ninety-nine"),
+        ("1984 was", "nineteen eighty-four was"),
+        ("In 2026 it cost 2,026 dollars.", "In twenty twenty-six it cost two thousand and twenty-six dollars."),
+        (
+            "It costs 1,250 dollars, and the meeting is on 12 May at 14:30.",
+            (
+                "It costs one thousand two hundred and fifty dollars, and the meeting is on the twelfth of May at "
+                "fourteen thirty."
+            ),
+        ),
+    ],
+)
+def test_an_english_amount_is_not_read_as_a_year(raw, spoken):
+    assert text.normalize(raw, "en") == spoken
+
+
+@needs_num2words
+@pytest.mark.parametrize(
     ("raw", "lang", "spoken"),
     [
         ("v 17:45 a v 9:00", "cs", "v sedmnáct čtyřicet pět a v devět hodin"),

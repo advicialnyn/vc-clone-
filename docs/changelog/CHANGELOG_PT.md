@@ -31,6 +31,8 @@
   trocadas por gravações limpas.
 * **Frases inteiras em japonês, coreano e chinês com o ZONOS3-Mini:** com uma voz que fala devagar, o ZONOS3-Mini parava
   no meio da frase. Agora ele dá mais tempo a cada caractere dessas línguas.
+* **Valores em textos em inglês:** 1,250 dollars era lido como um ano (“twelve fifty dollars”). Um número com vírgula de
+  milhar, ou seguido de uma moeda ou unidade, agora é lido como valor; os anos continuam a ser lidos como anos.
 
 ## 0.13.3
 

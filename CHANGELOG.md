@@ -28,6 +28,8 @@
   recordings are replaced with clear ones.
 * **Whole sentences in Japanese, Korean and Chinese with ZONOS3-Mini:** with a voice that speaks slowly, ZONOS3-Mini
   stopped in the middle of a sentence. It now allows more time for each character of these languages.
+* **Amounts in English text:** 1,250 dollars was read like a year, "twelve fifty dollars". A number with a thousands
+  comma, or followed by a currency or a unit, is now read as an amount; years are still read as years.
 
 ## 0.13.3
 
