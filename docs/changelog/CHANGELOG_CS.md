@@ -58,6 +58,8 @@
 * **Autopřehrávání vedle tlačítka Generovat:** přepínač **Přehrávat výsledky hned** z Nastavení je teď i vedle tlačítka
   Generovat v Řeči jako **Autopřehrávání: zapnuto / vypnuto**. Když ho zapnete, zatímco řeč vzniká, přehraje se od
   začátku. Když je zapnutý, ovládání hlasitosti se teď zobrazí ještě před prvními slovy.
+* **Posouvání, i když řeč ještě vzniká:** lišta přehrávače má teď jezdec i během generování textu. Kliknutím nebo
+  tažením v už hotové části si ji poslechnete znovu nebo přeskočíte dopředu; dřív to šlo, až když byl hotový celý text.
 
 ## 0.13.3
 

@@ -64,6 +64,9 @@
 * **Autoplay accanto a Genera:** l'interruttore **Riproduci i risultati appena creati** delle Impostazioni ora è anche
   accanto a Genera in Parla, come **Autoplay: attivo / disattivato**. Se lo attivi mentre il parlato viene generato,
   questo parte dall'inizio. Con l'autoplay attivo, il controllo del volume ora appare prima delle prime parole.
+* **Spostati nel parlato mentre viene ancora generato:** la barra del lettore ora ha il cursore anche mentre un testo
+  viene generato. Fai clic o trascina nella parte già pronta per riascoltarla o andare avanti; prima si poteva solo
+  quando tutto il testo era pronto.
 
 ## 0.13.3
 

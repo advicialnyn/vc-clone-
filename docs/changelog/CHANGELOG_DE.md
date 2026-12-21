@@ -68,6 +68,9 @@
 * **Autoplay neben Erzeugen:** Der Schalter **Ergebnisse gleich abspielen** aus den Einstellungen ist jetzt auch neben
   Erzeugen in Sprechen, als **Autoplay: an / aus**. Schalten Sie ihn ein, während Sprache entsteht, wird sie von Anfang
   an abgespielt. Ist er an, erscheint der Lautstärkeregler jetzt schon vor den ersten Wörtern.
+* **Spulen, während die Sprache noch entsteht:** Die Player-Leiste hat jetzt auch beim Erzeugen eines Textes ihren
+  Regler. Klicken oder ziehen Sie im schon fertigen Teil, um ihn noch einmal zu hören oder vorzuspringen; bisher ging
+  das erst, wenn der ganze Text fertig war.
 
 ## 0.13.3
 

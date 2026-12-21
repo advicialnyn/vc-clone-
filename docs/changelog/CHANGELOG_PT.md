@@ -64,6 +64,9 @@
 * **Autoplay ao lado de Gerar:** o botão **Reproduzir os resultados ao criá-los** das Configurações agora também fica ao
   lado de Gerar em Falar, como **Autoplay: ativado / desativado**. Se você o ativar enquanto a fala é gerada, ela toca
   desde o início. Com o autoplay ativado, o controle de volume agora aparece antes das primeiras palavras.
+* **Avance e volte enquanto a fala ainda é gerada:** a barra do player agora tem o controle de posição também durante a
+  geração de um texto. Clique ou arraste dentro da parte já pronta para ouvi-la de novo ou avançar; antes isso só
+  funcionava com o texto inteiro pronto.
 
 ## 0.13.3
 

@@ -63,6 +63,9 @@
 * **Autoodtwarzanie obok Generuj:** przełącznik **Odtwarzaj wyniki od razu** z Ustawień jest teraz także obok Generuj w
   zakładce Mowa, jako **Autoodtwarzanie: wł. / wył.** Gdy włączysz go podczas generowania mowy, odtworzy się ona od
   początku. Gdy jest włączony, regulacja głośności pojawia się teraz jeszcze przed pierwszymi słowami.
+* **Przewijanie, gdy mowa jeszcze powstaje:** pasek odtwarzacza ma teraz suwak także podczas generowania tekstu. Kliknij
+  lub przeciągnij w gotowej już części, aby posłuchać jej ponownie albo przeskoczyć do przodu; wcześniej było to możliwe
+  dopiero, gdy cały tekst był gotowy.
 
 ## 0.13.3
 

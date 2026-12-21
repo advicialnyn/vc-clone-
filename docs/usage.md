@@ -283,9 +283,11 @@ The play buttons on the screens follow the bar: a result's button shows a pause 
 (the bar stays, with its position), and pressing it again continues. When a track has played to its end the bar
 stays, so **Play** starts it again; close the bar when you are done.
 
-While Speak is still generating (see [Streaming playback](#streaming-playback)) the seek bar is a loading bar: it
-fills with the part made so far (the same share as Speak's progress), the total shows *…*, and there is no knob, so
-seeking is off. When generation finishes, the knob appears where the sound is and seeking works.
+While Speak is still generating (see [Streaming playback](#streaming-playback)) the seek bar stands for the whole
+speech, with its length estimated, and the total shows *…*. A paler stretch marks the part made so far (the same share
+as Speak's progress): click or drag inside it to jump. A click past it lands at the end of the made part, and playback
+goes on when the next part is ready. Until Speak knows how much is made, the bar only shows that work goes on, with no
+knob, and seeking is off.
 
 ### Settings: the local API
 

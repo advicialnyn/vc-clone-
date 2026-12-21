@@ -155,6 +155,8 @@ fn restart_track(s: &mut AppState, n: &Now, at: f32) -> Result<(), String> {
 
 /// How long a started track may stay at 0:00 before the output is taken for stale.
 const STALL_S: f64 = 1.5;
+/// The player stops up to 42 ms before the end of a live track to wait for the next part.
+const WAIT_S: f32 = 0.05;
 
 /// The sound shows in the track editor's own row, not in the bar.
 fn in_row(s: &AppState) -> bool {
@@ -213,7 +215,7 @@ pub fn settle(s: &mut AppState, tx: &mut rune::Tx) -> bool {
         return false;
     };
     let pos = s.player.as_ref().and_then(|p| shell::guard(|| p.position_s()).ok()).unwrap_or(n.pos_s);
-    if (pos - from).abs() > 1e-3 {
+    if (pos - from).abs() > 1e-3 || (n.live && pos >= n.len_s - WAIT_S) {
         return false;
     }
     if s.playbar.retried == Some(track) {
@@ -295,7 +297,7 @@ pub fn loading(s: &mut AppState, part: Option<f32>) {
 }
 
 /// With `take` (the finished take's playback file and title) the bar shows the track as that take. The length is
-/// final now, so the knob appears where the sound is.
+/// final now, so the knob goes to where the sound is on it.
 pub fn finish_live(s: &mut AppState, take: Option<(&Path, String)>) {
     if !s.playbar.now.as_ref().is_some_and(|n| n.live) {
         return;
@@ -443,8 +445,21 @@ pub(super) fn scrub(s: &mut AppState, at: Option<f32>, done: bool) {
     }
 }
 
+/// The length the whole bar stands for: an estimate of the finished speech while a live track knows its `loaded` part.
+fn span_s(n: &Now) -> f32 {
+    match n.loaded {
+        Some(part) if n.live && part > 0.0 => n.len_s / part,
+        _ => n.len_s,
+    }
+}
+
+/// The position (seconds) a press at `part` (0..1) of the bar goes to.
+fn land_s(n: &Now, part: f32) -> f32 {
+    (part * span_s(n)).min(n.len_s)
+}
+
 pub fn seek(s: &mut AppState, pos_s: f32) {
-    let Some(n) = s.playbar.now.as_ref().filter(|n| !n.live) else { return };
+    let Some(n) = s.playbar.now.as_ref() else { return };
     let pos = pos_s.clamp(0.0, n.len_s);
     player_do(s, |p| p.seek(pos));
     if let Some(n) = s.playbar.now.as_mut() {
@@ -839,7 +854,9 @@ fn glide(s: &mut AppState, tx: &mut rune::Tx) {
     // The seek strip moves the knob (Windows); a scripted run keeps its knob where the scene put it.
     let strip = STRIP.load(std::sync::atomic::Ordering::Relaxed);
     let Some(n) =
-        s.playbar.now.as_ref().filter(|n| n.status == Status::Playing && !n.live && !strip && !s.shell.scripted())
+        s.playbar.now.as_ref().filter(|n| {
+            n.status == Status::Playing && (!n.live || n.loaded.is_some()) && !strip && !s.shell.scripted()
+        })
     else {
         glide.rest();
         return;
@@ -848,7 +865,7 @@ fn glide(s: &mut AppState, tx: &mut rune::Tx) {
     if heard().is_some_and(|h| h.track == track)
         && let Some(frac) = glide.step(s.playbar.speed)
     {
-        place(frac, false);
+        place(frac * n.len_s / span_s(n), false);
     }
     let clock = tx.clock();
     tx.wake_at(((clock * GLIDE_HZ).floor() + 1.0) / GLIDE_HZ);
@@ -1011,8 +1028,8 @@ pub(super) struct Place {
 
 /// Puts the knob where the sound is; true when the native strip draws it.
 fn follow(s: &AppState, p: Palette, n: &Now, at: Place) -> bool {
-    let frac = if n.len_s > 0.0 { (n.pos_s / n.len_s).clamp(0.0, 1.0) } else { 0.0 };
-    // While the speech is still generated the bar is a loading bar of its own, without the strip.
+    let frac = if n.len_s > 0.0 { (n.pos_s / span_s(n)).clamp(0.0, 1.0) } else { 0.0 };
+    // The strip does not know the estimated length of speech that is still generated.
     let native = strip(
         at.rail
             .filter(|_| !at.covered && !n.live && !s.shell.scripted())
@@ -1150,7 +1167,9 @@ pub(super) fn row_view(
             // The bar below holds the sound of another tab: the rail of that name is its own.
             let key = if docked(s) { "pb-rest-rail" } else { RAIL };
             let frac = if rest.len > 0.0 { (rest.at / rest.len).clamp(0.0, 1.0) } else { 0.0 };
-            (clock(rest.at), clock(rest.len.round()), seek_bar(p, key, rest.at, rest.len, Knob::At(frac), rest.scrub))
+            let (len, scrub) = (rest.len, rest.scrub);
+            let land = move |s: &mut AppState, part: Option<f32>, done| scrub(s, part.map(|part| part * len), done);
+            (clock(rest.at), clock(len.round()), seek_bar(p, key, rest.at, len, None, Knob::At(frac), land))
         }
     };
     let word = word.map(|w| badge(p, &w, Tone::Accent));
@@ -1251,21 +1270,38 @@ enum Knob {
 }
 
 fn track_bar(p: Palette, n: &Now, native: bool) -> El {
-    if n.live {
-        return loading_bar(p, n.loaded, TRACK, KNOB);
+    if n.live && n.loaded.is_none() {
+        return loading_bar(p, TRACK, KNOB);
     }
-    seek_bar(p, RAIL, n.pos_s, n.len_s, if native { Knob::Native } else { Knob::Live }, scrub)
+    let land = |s: &mut AppState, part: Option<f32>, done: bool| {
+        let at = part.and_then(|part| Some(land_s(s.playbar.now.as_ref()?, part)));
+        scrub(s, at, done);
+    };
+    let how = if native { Knob::Native } else { Knob::Live };
+    seek_bar(p, RAIL, n.pos_s, span_s(n), n.loaded.filter(|_| n.live), how, land)
 }
 
+/// `made`: the part (0..1) of the speech that is there while the rest is still generated. `scrub` gets the part of the
+/// bar that is pressed.
 fn seek_bar(
     p: Palette,
     key: &str,
     pos: f32,
     len: f32,
+    made: Option<f32>,
     how: Knob,
     scrub: impl Fn(&mut AppState, Option<f32>, bool) + Clone + 'static,
 ) -> El {
     let native = how == Knob::Native;
+    let loaded = made.map(|part| {
+        el().key("pb-loaded")
+            .pin(Some(0.0), Some(0.0), None, None)
+            .h(TRACK)
+            .w_frac(part)
+            .radius(TRACK / 2.0)
+            .gradient(p.accent_top, p.accent)
+            .opacity(0.6)
+    });
     let knob = el()
         .key("pb-knob")
         .size(KNOB, KNOB)
@@ -1292,6 +1328,7 @@ fn seek_bar(
         .fill(p.well)
         .border(1.0, p.well_rim)
         .clip_rounded(TRACK / 2.0)
+        .children(loaded)
         .child(fill);
     let groove = if native {
         el().key("pb-track")
@@ -1314,31 +1351,37 @@ fn seek_bar(
         .grow(1.0)
         .min_w(SEEK_MIN_W)
         .range_value(f64::from(pos), 0.0, f64::from(len.max(0.01)))
-        .a11y_value(tf("playbar.position_value", &[("pos", &clock(pos)), ("len", &clock(len))]))
+        .a11y_value(tf(
+            "playbar.position_value",
+            &[("pos", &clock(pos)), ("len", &if made.is_some() { "…".to_owned() } else { clock(len) })],
+        ))
         .child(track);
     let step = scrub.clone();
     hit.focusable(true)
         .cursor(rune::Cursor::Pointer)
         .on_step(move |s: &mut AppState, steps, _| {
-            step(s, Some((pos + steps as f32 * STEP_S).clamp(0.0, len)), true);
+            step(s, Some(((pos + steps as f32 * STEP_S) / len.max(0.01)).clamp(0.0, 1.0)), true);
         })
         .on_drag(move |s: &mut AppState, d: &mut Drag, tx| {
             let inner = (d.w - KNOB).max(1.0);
-            let at = ((d.x - KNOB / 2.0) / inner).clamp(0.0, 1.0) * len;
+            let part = ((d.x - KNOB / 2.0) / inner).clamp(0.0, 1.0);
             if d.phase == Phase::Move {
                 tx.instant();
             }
-            scrub(s, (!d.cancelled()).then_some(at), d.cancelled() || d.phase == Phase::Up);
+            scrub(s, (!d.cancelled()).then_some(part), d.cancelled() || d.phase == Phase::Up);
         })
 }
 
-/// The length is not known until the whole text is generated: the rail fills as it is, with no knob.
-fn loading_bar(p: Palette, loaded: Option<f32>, track: f32, knob: f32) -> El {
-    let part = el().key("pb-loaded").h(track).radius(track / 2.0).gradient(p.accent_top, p.accent).opacity(0.6);
-    let part = match loaded {
-        Some(v) => part.w_frac(v),
-        None => part.w_frac(0.32).looping(rune::LoopSpec::slide(1.5, [-1.0, 0.0], [3.2, 0.0])),
-    };
+/// How much of the text is generated is not known: the rail shows only that work goes on, with no knob.
+fn loading_bar(p: Palette, track: f32, knob: f32) -> El {
+    let part = el()
+        .key("pb-loaded")
+        .h(track)
+        .w_frac(0.32)
+        .radius(track / 2.0)
+        .gradient(p.accent_top, p.accent)
+        .opacity(0.6)
+        .looping(rune::LoopSpec::slide(1.5, [-1.0, 0.0], [3.2, 0.0]));
     let groove = el()
         .key("pb-track")
         .pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0))
@@ -1347,7 +1390,7 @@ fn loading_bar(p: Palette, loaded: Option<f32>, track: f32, knob: f32) -> El {
         .border(1.0, p.well_rim)
         .clip_rounded(track / 2.0)
         .child(part);
-    let bar = col()
+    col()
         .key("pb-seek")
         .role("progressbar")
         .label(t("playbar.generating"))
@@ -1358,13 +1401,7 @@ fn loading_bar(p: Palette, loaded: Option<f32>, track: f32, knob: f32) -> El {
         .justify_center()
         .grow(1.0)
         .min_w(SEEK_MIN_W)
-        .child(el().key(RAIL).w_full().h(track).child(groove));
-    match loaded {
-        Some(v) => {
-            bar.range_value(f64::from((v * 100.0).round()), 0.0, 100.0).a11y_value(format!("{:.0} %", v * 100.0))
-        }
-        None => bar,
-    }
+        .child(el().key(RAIL).w_full().h(track).child(groove))
 }
 
 /// The video's big picture, then the open menu over it. `row_h`: from the top of the row that holds the player to the
@@ -2002,6 +2039,49 @@ mod tests {
         assert_eq!(total(n), "0:14");
         loading(&mut s, Some(0.5));
         assert!(s.playbar.now.as_ref().unwrap().loaded.is_none());
+    }
+
+    #[test]
+    fn a_live_bar_stands_for_the_estimated_full_length() {
+        let mut s = AppState::default();
+        scene_live(&mut s, "x", 5.0, 20.0, Some(0.25));
+        assert_eq!(span_s(s.playbar.now.as_ref().unwrap()), 80.0);
+        scene_live(&mut s, "x", 5.0, 20.0, None);
+        assert_eq!(span_s(s.playbar.now.as_ref().unwrap()), 20.0);
+    }
+
+    #[test]
+    fn a_live_track_seeks_only_inside_what_is_made() {
+        let mut s = AppState::default();
+        scene_live(&mut s, "x", 5.0, 20.0, Some(0.25));
+        seek(&mut s, 12.0);
+        assert_eq!(s.playbar.now.as_ref().unwrap().pos_s, 12.0);
+        seek(&mut s, 60.0);
+        assert_eq!(s.playbar.now.as_ref().unwrap().pos_s, 20.0);
+    }
+
+    #[test]
+    fn a_drag_past_the_made_part_lands_at_its_end() {
+        let mut s = AppState::default();
+        scene_live(&mut s, "x", 5.0, 20.0, Some(0.25));
+        let n = s.playbar.now.as_ref().unwrap();
+        assert_eq!(land_s(n, 0.125), 10.0);
+        assert_eq!(land_s(n, 0.75), 20.0);
+        assert_eq!(land_s(&track(0.0, 20.0, false), 0.75), 15.0);
+    }
+
+    #[test]
+    fn a_live_track_waiting_at_its_end_is_not_a_stalled_output() {
+        let mut s = AppState::default();
+        let mut tx = rune::Tx::default();
+        for (pos, stalled) in [(20.0, false), (19.96, false), (12.0, true)] {
+            s.playbar.now = Some(Now { status: Status::Playing, ..track(pos, 20.0, true) });
+            s.playbar.watch = Some((1, pos, 1.5));
+            s.playbar.retried = Some(1);
+            s.shell.now = 1.6;
+            assert_eq!(settle(&mut s, &mut tx), stalled, "at {pos}");
+            assert!(s.playbar.watch.is_none());
+        }
     }
 
     #[test]
