@@ -1,1 +1,644 @@
 //! The side that makes the speech: `mimvox-server receive` and the app in receiver mode.
+
+use std::collections::{HashSet, VecDeque};
+use std::future::pending;
+use std::io;
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, UdpSocket};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::Duration;
+
+use mimvox_api::Hub;
+use mimvox_engine_client::path::FullPath;
+use serde_json::Value;
+use socket2::{Domain, Socket, Type};
+use tokio::io::{AsyncRead, AsyncWrite};
+use tokio::net::TcpListener;
+use tokio::runtime::Handle;
+use tokio::sync::mpsc;
+use tokio::task::{AbortHandle, JoinHandle, JoinSet};
+use tokio_util::sync::CancellationToken;
+
+use crate::address::Code;
+use crate::bridge::Bridge;
+use crate::channel::{self, Folder, Incoming, Receiver as Rx, Sender as Tx};
+use crate::files::{self, Files, MAX_FILE, OUT, Placed};
+use crate::wire::{FileRef, Hello, Message};
+
+/// Connections that have not proved the code yet; one more closes the oldest, so silent ones never keep a host out.
+const MAX_STRANGERS: usize = 16;
+const HELLO_WAIT: Duration = Duration::from_secs(10);
+/// How long the first host has to answer when a second one comes with the right code.
+const SEAT_WAIT: Duration = Duration::from_secs(3);
+const ACCEPT_PAUSE: Duration = Duration::from_millis(200);
+const APP: &str = env!("CARGO_PKG_VERSION");
+
+/// Never the same folder twice: the engine may still write to that of a host that has left.
+static FOLDERS: AtomicU64 = AtomicU64::new(1);
+
+#[derive(Clone, PartialEq)]
+pub struct Listen {
+    pub port: u16,
+    pub code: Code,
+    /// What a host shows this computer as.
+    pub name: String,
+    pub data_dir: FullPath,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Status {
+    Off,
+    /// No host is connected.
+    Listening(SocketAddr),
+    Connected {
+        name: String,
+    },
+    Working {
+        name: String,
+    },
+    Failed(Failure),
+}
+
+/// A kind, not a sentence: the app says it in its own language.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Failure {
+    PortInUse(u16),
+    PortDenied(u16),
+    PortUnusable(u16),
+    /// The engine runs in Commercial mode; it listens again when the engine does not.
+    Commercial,
+}
+
+type Report = Arc<dyn Fn(Status) + Send + Sync>;
+
+/// Listens for one host at a time on [`Receiver::apply`]. Dropping it closes the port and cuts the host off.
+pub struct Receiver {
+    tx: mpsc::UnboundedSender<Option<Listen>>,
+}
+
+impl Receiver {
+    pub fn start(rt: &Handle, hub: Hub, report: impl Fn(Status) + Send + Sync + 'static) -> Self {
+        let (tx, rx) = mpsc::unbounded_channel();
+        rt.spawn(async move { control(Bridge::start(hub), rx, Arc::new(report)).await });
+        Self { tx }
+    }
+
+    /// `None` stops listening. Another port, name or code cuts the host off; the same `Listen` changes nothing.
+    pub fn apply(&self, want: Option<Listen>) {
+        let _ = self.tx.send(want);
+    }
+}
+
+struct Running {
+    listen: Listen,
+    stop: CancellationToken,
+    task: JoinHandle<()>,
+}
+
+impl Running {
+    async fn stop(self) {
+        self.stop.cancel();
+        let _ = self.task.await;
+    }
+}
+
+async fn control(bridge: Bridge, mut rx: mpsc::UnboundedReceiver<Option<Listen>>, report: Report) {
+    let mut commercial = bridge.commercial();
+    let mut want: Option<Listen> = None;
+    let mut current: Option<Running> = None;
+    loop {
+        tokio::select! {
+            newer = rx.recv() => match newer {
+                Some(newer) => want = newer,
+                None => break,
+            },
+            Ok(()) = commercial.changed() => {
+                if want.is_none() {
+                    continue;
+                }
+            }
+        }
+        while let Ok(newer) = rx.try_recv() {
+            want = newer;
+        }
+        let blocked = *commercial.borrow_and_update();
+        let target = want.clone().filter(|_| !blocked);
+        if target.is_some() && current.as_ref().map(|c| &c.listen) == target.as_ref() {
+            continue;
+        }
+        if let Some(run) = current.take() {
+            run.stop().await;
+        }
+        match target {
+            Some(listen) => match bind(listen.port) {
+                Ok((listener, addr)) => {
+                    let stop = CancellationToken::new();
+                    let host = Host {
+                        listen: listen.clone(),
+                        addr,
+                        bridge: bridge.clone(),
+                        report: report.clone(),
+                        stop: stop.clone(),
+                    };
+                    current = Some(Running { listen, stop, task: tokio::spawn(host.serve(listener)) });
+                }
+                Err(failure) => report(Status::Failed(failure)),
+            },
+            None if want.is_some() => report(Status::Failed(Failure::Commercial)),
+            None => report(Status::Off),
+        }
+    }
+    if let Some(run) = current.take() {
+        run.stop().await;
+    }
+}
+
+fn listener(domain: Domain, addr: SocketAddr) -> io::Result<TcpListener> {
+    let socket = Socket::new(domain, Type::STREAM, None)?;
+    if domain == Domain::IPV6 {
+        socket.set_only_v6(false)?;
+    }
+    // On Windows this would let two programs share the port.
+    #[cfg(unix)]
+    socket.set_reuse_address(true)?;
+    socket.set_nonblocking(true)?;
+    socket.bind(&addr.into())?;
+    socket.listen(128)?;
+    TcpListener::from_std(socket.into())
+}
+
+/// Every address of the computer, IPv6 and IPv4.
+fn bind(port: u16) -> Result<(TcpListener, SocketAddr), Failure> {
+    let bound = match listener(Domain::IPV6, (Ipv6Addr::UNSPECIFIED, port).into()) {
+        Err(e) if !matches!(e.kind(), io::ErrorKind::AddrInUse | io::ErrorKind::PermissionDenied) => {
+            listener(Domain::IPV4, (Ipv4Addr::UNSPECIFIED, port).into())
+        }
+        both => both,
+    };
+    bound.and_then(|l| l.local_addr().map(|addr| (l, addr))).map_err(|e| match e.kind() {
+        io::ErrorKind::AddrInUse => Failure::PortInUse(port),
+        io::ErrorKind::PermissionDenied => Failure::PortDenied(port),
+        _ => {
+            eprintln!("mimvox: cannot listen on port {port}: {e}");
+            Failure::PortUnusable(port)
+        }
+    })
+}
+
+/// A host that has proved the code and said hello.
+struct Guest {
+    name: String,
+    tx: Tx,
+    rx: Rx,
+    root: FullPath,
+}
+
+/// The host that is connected.
+struct Seat {
+    name: String,
+    tx: Tx,
+    stop: CancellationToken,
+    task: JoinHandle<()>,
+}
+
+impl Seat {
+    async fn leave(self) {
+        self.stop.cancel();
+        let _ = self.task.await;
+    }
+}
+
+struct Host {
+    listen: Listen,
+    addr: SocketAddr,
+    bridge: Bridge,
+    report: Report,
+    stop: CancellationToken,
+}
+
+impl Host {
+    async fn serve(self, listener: TcpListener) {
+        if let Err(e) = files::clear(&self.listen.data_dir) {
+            eprintln!("mimvox: cannot delete the files of the last host: {e}");
+        }
+        (self.report)(Status::Listening(self.addr));
+        let mut strangers: JoinSet<Option<Guest>> = JoinSet::new();
+        let mut oldest: VecDeque<AbortHandle> = VecDeque::new();
+        let mut seat: Option<Seat> = None;
+        loop {
+            let left = async {
+                match seat.as_mut() {
+                    Some(seat) => drop((&mut seat.task).await),
+                    None => pending().await,
+                }
+            };
+            tokio::select! {
+                () = self.stop.cancelled() => break,
+                accepted = listener.accept() => match accepted {
+                    Ok((stream, _)) => {
+                        let _ = stream.set_nodelay(true);
+                        oldest.retain(|s| !s.is_finished());
+                        if oldest.len() >= MAX_STRANGERS && let Some(first) = oldest.pop_front() {
+                            first.abort();
+                        }
+                        let root = files::root(&self.listen.data_dir, FOLDERS.fetch_add(1, Ordering::Relaxed));
+                        oldest.push_back(strangers.spawn(greet(stream, self.listen.code.clone(), root)));
+                    }
+                    Err(_) => tokio::time::sleep(ACCEPT_PAUSE).await,
+                },
+                Some(greeted) = strangers.join_next() => {
+                    let Ok(Some(guest)) = greeted else { continue };
+                    if let Some(first) = &seat {
+                        let there = tokio::select! {
+                            there = first.tx.alive(SEAT_WAIT) => there,
+                            () = self.stop.cancelled() => break,
+                        };
+                        if there {
+                            let name = first.name.clone();
+                            tokio::spawn(async move { refuse(&guest.tx, "busy", &name).await });
+                            continue;
+                        }
+                    }
+                    if let Some(first) = seat.take() {
+                        first.leave().await;
+                    }
+                    seat = self.seat(guest);
+                }
+                () = left => {
+                    seat = None;
+                    (self.report)(Status::Listening(self.addr));
+                }
+            }
+        }
+        if let Some(seat) = seat {
+            seat.leave().await;
+        }
+    }
+
+    fn seat(&self, guest: Guest) -> Option<Seat> {
+        let files = match Files::new(guest.root.clone()) {
+            Ok(files) => files,
+            Err(e) => {
+                eprintln!("mimvox: cannot make a folder for the files of a host: {e}");
+                (self.report)(Status::Listening(self.addr));
+                return None;
+            }
+        };
+        let stop = self.stop.child_token();
+        let session = Session::new(&guest, files, self.listen.name.clone(), self.bridge.clone(), self.report.clone());
+        let task = tokio::spawn(session.run(guest.rx, stop.clone()));
+        Some(Seat { name: guest.name, tx: guest.tx, stop, task })
+    }
+}
+
+async fn refuse(tx: &Tx, code: &str, message: &str) {
+    let error = Message::Error { id: None, code: code.into(), message: message.into(), reason: None };
+    let _ = tx.send(&error).await;
+}
+
+/// One host on a connection that is there already, until it ends; for a second card of the host's own computer.
+pub(crate) async fn serve_one<S>(stream: S, code: &Code, name: String, data_dir: &FullPath, bridge: Bridge)
+where
+    S: AsyncRead + AsyncWrite + Send + Unpin + 'static,
+{
+    if let Err(e) = files::clear(data_dir) {
+        eprintln!("mimvox: cannot delete the files of the last host: {e}");
+    }
+    let root = files::root(data_dir, FOLDERS.fetch_add(1, Ordering::Relaxed));
+    let Some(guest) = greet(stream, code.clone(), root).await else { return };
+    match Files::new(guest.root.clone()) {
+        Ok(files) => {
+            let session = Session::new(&guest, files, name, bridge, Arc::new(|_| {}));
+            session.run(guest.rx, CancellationToken::new()).await;
+        }
+        Err(e) => eprintln!("mimvox: cannot make a folder for the files of a host: {e}"),
+    }
+}
+
+async fn greet<S>(stream: S, code: Code, root: FullPath) -> Option<Guest>
+where
+    S: AsyncRead + AsyncWrite + Send + Unpin + 'static,
+{
+    let folder = Folder { path: root.clone(), private: true, max_file: MAX_FILE };
+    let (tx, mut rx) = channel::accept(stream, &code, folder).await.ok()?;
+    let hello = tokio::time::timeout(HELLO_WAIT, rx.recv()).await.ok()?.ok()?;
+    let Incoming::Message(Message::Hello(hello)) = hello else { return None };
+    if hello.protocol != crate::PROTOCOL {
+        refuse(&tx, "protocol", APP).await;
+        return None;
+    }
+    let name: String = hello.name.chars().filter(|c| !c.is_control()).take(64).collect();
+    Some(Guest { name: name.trim().to_owned(), tx, rx, root })
+}
+
+/// A block whose files are on their way.
+struct Waiting {
+    id: u64,
+    params: Value,
+    files: Vec<FileRef>,
+    missing: HashSet<String>,
+}
+
+struct Block {
+    id: u64,
+    cancel: CancellationToken,
+    task: JoinHandle<()>,
+}
+
+impl Drop for Block {
+    fn drop(&mut self) {
+        self.cancel.cancel();
+    }
+}
+
+struct Session {
+    host: String,
+    own_name: String,
+    tx: Tx,
+    files: Files,
+    bridge: Bridge,
+    report: Report,
+    waiting: Option<Waiting>,
+    running: Option<Block>,
+}
+
+impl Session {
+    fn new(guest: &Guest, files: Files, own_name: String, bridge: Bridge, report: Report) -> Self {
+        let (host, tx) = (guest.name.clone(), guest.tx.clone());
+        Self { host, own_name, tx, files, bridge, report, waiting: None, running: None }
+    }
+
+    async fn run(mut self, mut rx: Rx, stop: CancellationToken) {
+        let mut states = self.bridge.state();
+        let hello = Hello {
+            protocol: crate::PROTOCOL,
+            app: APP.into(),
+            name: self.own_name.clone(),
+            system: std::env::consts::OS.into(),
+            state: Some(states.borrow_and_update().clone()),
+        };
+        if self.tx.send(&Message::Hello(hello)).await.is_ok() {
+            (self.report)(Status::Connected { name: self.host.clone() });
+            loop {
+                let made = async {
+                    match self.running.as_mut() {
+                        Some(block) => drop((&mut block.task).await),
+                        None => pending().await,
+                    }
+                };
+                tokio::select! {
+                    () = stop.cancelled() => break,
+                    incoming = rx.recv() => match incoming {
+                        Ok(incoming) => self.take(incoming).await,
+                        Err(_) => break,
+                    },
+                    Ok(()) = states.changed() => {
+                        let state = states.borrow_and_update().clone();
+                        let _ = self.tx.send(&Message::State(state)).await;
+                    }
+                    () = made => {
+                        self.running = None;
+                        (self.report)(Status::Connected { name: self.host.clone() });
+                        self.begin().await;
+                    }
+                }
+            }
+        }
+        if let Some(mut block) = self.running.take() {
+            block.cancel.cancel();
+            let files = self.files;
+            tokio::spawn(async move {
+                let _ = (&mut block.task).await;
+                drop(files);
+            });
+        }
+    }
+
+    async fn fail(&self, id: u64, code: &str, reason: Option<&str>) {
+        fail(&self.tx, id, code, "", reason).await;
+    }
+
+    async fn take(&mut self, incoming: Incoming) {
+        match incoming {
+            Incoming::Message(Message::Run { id, op, params, files }) => self.ask(id, &op, params, files).await,
+            Incoming::Message(Message::Cancel { id }) => {
+                if self.waiting.take_if(|w| w.id == id).is_some() {
+                    self.fail(id, "cancelled", None).await;
+                } else if let Some(block) = self.running.as_ref().filter(|b| b.id == id) {
+                    block.cancel.cancel();
+                }
+            }
+            Incoming::Message(_) => {}
+            Incoming::File(file) => {
+                // The block may have been cancelled meanwhile.
+                if !self.waiting.as_ref().is_some_and(|w| w.missing.contains(&file.sha256)) {
+                    return;
+                }
+                if let Err(e) = self.files.keep(&file.sha256, file.size, file.file) {
+                    return self.no_file(&file.sha256, &e).await;
+                }
+                if let Some(waiting) = self.waiting.as_mut() {
+                    waiting.missing.remove(&file.sha256);
+                }
+                self.begin().await;
+            }
+            Incoming::Failed { sha256, error } => self.no_file(&sha256, &error).await,
+        }
+    }
+
+    async fn no_file(&mut self, sha256: &str, error: &io::Error) {
+        if let Some(waiting) = self.waiting.take_if(|w| w.missing.contains(sha256)) {
+            eprintln!("mimvox: cannot keep a file of the host: {error}");
+            self.fail(waiting.id, "internal", Some("disk")).await;
+        }
+    }
+
+    async fn ask(&mut self, id: u64, op: &str, params: Value, files: Vec<FileRef>) {
+        if op != "synth" {
+            return self.fail(id, "not_found", None).await;
+        }
+        if self.waiting.is_some() || self.running.as_ref().is_some_and(|b| !b.cancel.is_cancelled()) {
+            return self.fail(id, "busy", None).await;
+        }
+        if !files::acceptable(&files) {
+            return self.fail(id, "internal", Some("files")).await;
+        }
+        let missing = match self.files.lacking(&files) {
+            Ok(missing) => missing,
+            Err(e) => {
+                eprintln!("mimvox: cannot keep the files of the host: {e}");
+                return self.fail(id, "internal", Some("disk")).await;
+            }
+        };
+        self.waiting = Some(Waiting { id, params, files, missing: missing.iter().cloned().collect() });
+        if missing.is_empty() {
+            self.begin().await;
+        } else {
+            let _ = self.tx.send(&Message::Need { id, sha256: missing }).await;
+        }
+    }
+
+    /// Starts the waiting block once its files are here and the one before it has ended.
+    async fn begin(&mut self) {
+        if self.running.is_some() {
+            return;
+        }
+        let Some(waiting) = self.waiting.take_if(|w| w.missing.is_empty()) else { return };
+        let ready = self.files.place(&waiting.files).and_then(|placed| Ok((placed, self.files.next_out()?)));
+        let (placed, out) = match ready {
+            Ok(ready) => ready,
+            Err(e) => {
+                eprintln!("mimvox: cannot lay out the files of a block: {e}");
+                return self.fail(waiting.id, "internal", Some("disk")).await;
+            }
+        };
+        let params = with_paths(&waiting.params, &placed, &out);
+        let cancel = CancellationToken::new();
+        (self.report)(Status::Working { name: self.host.clone() });
+        let task = tokio::spawn(make(self.bridge.clone(), self.tx.clone(), waiting.id, params, out, cancel.clone()));
+        self.running = Some(Block { id: waiting.id, cancel, task });
+    }
+}
+
+async fn fail(tx: &Tx, id: u64, code: &str, message: &str, reason: Option<&str>) {
+    let reason = reason.map(str::to_owned);
+    let _ = tx.send(&Message::Error { id: Some(id), code: code.into(), message: message.into(), reason }).await;
+}
+
+/// The engine's request: what the host asked for with the paths of this computer, and no path of the host's.
+fn with_paths(asked: &Value, placed: &Placed, out: &FullPath) -> Value {
+    let mut params = serde_json::Map::new();
+    for key in ["backend", "text", "lang", "params"] {
+        if let Some(value) = asked.get(key) {
+            params.insert(key.into(), value.clone());
+        }
+    }
+    if let Some(inner) = params.get_mut("params").and_then(Value::as_object_mut) {
+        for key in ["reference", "timbre", "out", "out_path"] {
+            inner.remove(key);
+        }
+    }
+    params.insert("reference".into(), placed.reference.display().to_string().into());
+    if let Some(timbre) = &placed.timbre {
+        params.insert("timbre".into(), timbre.display().to_string().into());
+    }
+    params.insert("out".into(), out.display().to_string().into());
+    Value::Object(params)
+}
+
+async fn make(bridge: Bridge, tx: Tx, id: u64, params: Value, out: FullPath, cancel: CancellationToken) {
+    match bridge.synth(params, cancel).await {
+        Ok(result) => {
+            if let Err(e) = give(&tx, id, result, &out).await {
+                eprintln!("mimvox: cannot read a finished block: {e}");
+                fail(&tx, id, "internal", "", Some("disk")).await;
+            }
+        }
+        Err(e) => fail(&tx, id, &e.code, &e.message, e.reason.as_deref()).await,
+    }
+    let _ = out.remove_file();
+}
+
+async fn give(tx: &Tx, id: u64, mut result: Value, out: &FullPath) -> io::Result<()> {
+    if let Some(result) = result.as_object_mut() {
+        result.remove("path");
+    }
+    let file = channel::hashed(out).await?;
+    let files =
+        vec![FileRef { role: OUT.into(), name: "out.wav".into(), sha256: file.sha256.clone(), size: file.size }];
+    // An error here is the end of the connection, which the session learns by itself.
+    if tx.send_file(file).await.is_ok() {
+        let _ = tx.send(&Message::Done { id, result, files }).await;
+    }
+    Ok(())
+}
+
+/// What this computer is called in its network, for [`Listen::name`].
+pub fn computer_name() -> String {
+    let name = gethostname::gethostname().to_string_lossy().into_owned();
+    match name.split('.').next() {
+        Some(short) if !short.is_empty() => short.to_owned(),
+        _ => "Mimvox".to_owned(),
+    }
+}
+
+/// Bridges of containers and virtual machines, which no other computer reaches.
+fn is_inner(interface: &str) -> bool {
+    let name = interface.to_lowercase();
+    ["docker", "br-", "veth", "virbr", "vmnet", "vboxnet", "lxcbr", "lxdbr", "podman", "cni", "bridge1", "vethernet"]
+        .iter()
+        .any(|start| name.starts_with(start))
+        || name.contains("virtualbox")
+        || name.contains("vmware")
+}
+
+fn is_reachable(ip: IpAddr) -> bool {
+    match ip {
+        IpAddr::V4(ip) => !(ip.is_loopback() || ip.is_link_local() || ip.is_unspecified()),
+        IpAddr::V6(ip) => !(ip.is_loopback() || ip.is_unicast_link_local() || ip.is_unspecified()),
+    }
+}
+
+/// The address the system would leave this computer from; nothing is sent.
+fn outgoing() -> Option<IpAddr> {
+    let socket = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0)).ok()?;
+    socket.connect((Ipv4Addr::new(192, 0, 2, 1), 9)).ok()?;
+    socket.local_addr().ok().map(|a| a.ip())
+}
+
+/// The addresses other computers reach this one at, the likeliest first and IPv4 before IPv6.
+pub fn own_addresses() -> Vec<IpAddr> {
+    let found = if_addrs::get_if_addrs().unwrap_or_default();
+    let mut own: Vec<IpAddr> =
+        found.iter().filter(|i| !is_inner(&i.name)).map(|i| i.ip()).filter(|ip| is_reachable(*ip)).collect();
+    let first = outgoing();
+    own.sort_by_key(|ip| (Some(*ip) != first, ip.is_ipv6()));
+    let mut seen = HashSet::new();
+    own.retain(|ip| seen.insert(*ip));
+    own
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+
+    #[test]
+    fn no_path_of_a_host_reaches_the_engine() {
+        let dir = FullPath::full(std::env::temp_dir()).unwrap();
+        let placed = Placed { reference: dir.join("reference.wav"), timbre: None };
+        let asked = json!({
+            "backend": "chatterbox", "text": "Hi", "lang": "en", "out": "/etc/x", "reference": "/etc/passwd",
+            "timbre": "/etc/passwd", "more": 1,
+            "params": { "temperature": 0.7, "timbre": "/etc/passwd", "out_path": "/etc/x" },
+        });
+        let params = with_paths(&asked, &placed, &dir.join("made.wav"));
+        assert!(!params.to_string().contains("/etc/"), "{params}");
+        assert_eq!(params["params"], json!({ "temperature": 0.7 }));
+        assert_eq!(params["reference"], dir.join("reference.wav").display().to_string());
+        assert!(params.get("timbre").is_none() && params.get("more").is_none());
+    }
+
+    #[test]
+    fn addresses_are_those_of_the_home_network() {
+        for (ip, good) in [
+            ("127.0.0.1", false),
+            ("169.254.3.4", false),
+            ("192.168.0.7", true),
+            ("100.90.1.2", true),
+            ("::1", false),
+            ("fe80::1", false),
+            ("fd00::7", true),
+        ] {
+            assert_eq!(is_reachable(ip.parse().unwrap()), good, "{ip}");
+        }
+        for name in ["docker0", "br-3fa1", "veth12ab", "virbr0", "vEthernet (WSL)"] {
+            assert!(is_inner(name), "{name}");
+        }
+        for name in ["eth0", "enp3s0", "wlan0", "en0", "Wi-Fi", "Ethernet", "tailscale0", "bridge0"] {
+            assert!(!is_inner(name), "{name}");
+        }
+        assert!(own_addresses().iter().all(|ip| is_reachable(*ip)));
+    }
+}

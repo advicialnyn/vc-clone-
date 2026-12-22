@@ -1,0 +1,495 @@
+//! A receiver with an engine that needs no model, and hosts that reach it over TCP.
+
+use std::path::{Path, PathBuf};
+use std::time::Duration;
+
+use mimvox_api::{EngineExit, Hub};
+use mimvox_engine_client::path::FullPath;
+use mimvox_engine_client::{EngineClient, EngineConfig};
+use mimvox_receivers::address::Code;
+use mimvox_receivers::channel::{self, Folder, Incoming, Received};
+use mimvox_receivers::receiver::{Failure, Listen, Receiver, Status};
+use mimvox_receivers::wire::{FileRef, Hello, Message, State};
+use mimvox_receivers::{PROTOCOL, code};
+use serde_json::{Value, json};
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::net::{TcpListener, TcpStream};
+use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
+
+const WAIT: Duration = Duration::from_secs(20);
+
+async fn soon<T>(what: &str, future: impl Future<Output = T>) -> T {
+    tokio::time::timeout(WAIT, future).await.unwrap_or_else(|_| panic!("no {what}"))
+}
+
+fn python() -> PathBuf {
+    std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default())
+        .flat_map(|d| ["python3", "python", "python.exe"].map(|n| d.join(n)))
+        .filter(|p| p.is_file())
+        .find(|p| std::process::Command::new(p).arg("--version").output().is_ok_and(|o| o.status.success()))
+        .expect("python3 on PATH")
+}
+
+struct Setup {
+    receiver: Receiver,
+    statuses: UnboundedReceiver<Status>,
+    hub: Hub,
+    exits: UnboundedReceiver<EngineExit>,
+    cfg: EngineConfig,
+    port: u16,
+    code: Code,
+    dir: tempfile::TempDir,
+}
+
+impl Setup {
+    async fn new() -> Self {
+        let mut setup = Self::idle(false).await;
+        setup.listen(0);
+        setup.port = setup.until_listening().await;
+        setup
+    }
+
+    /// With an engine that runs, not listening yet.
+    async fn idle(commercial: bool) -> Self {
+        let dir = tempfile::tempdir().unwrap();
+        let data = dir.path().join("data");
+        std::fs::create_dir(&data).unwrap();
+        if commercial {
+            std::fs::write(data.join("commercial"), "").unwrap();
+        }
+        let runtime = dir.path().join("runtime.toml");
+        let python = python().display().to_string().replace('\\', "/");
+        std::fs::write(&runtime, format!("[python]\nengine = \"{python}\"\n")).unwrap();
+        let cfg = EngineConfig {
+            runtime_toml: FullPath::full(runtime).unwrap(),
+            engine_src: FullPath::full(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fake_engine_src")).unwrap(),
+            data_dir: FullPath::full(data).unwrap(),
+        };
+        let (hub, exits) = Hub::new();
+        let (tell, statuses) = unbounded_channel();
+        let receiver = Receiver::start(&tokio::runtime::Handle::current(), hub.clone(), move |s| drop(tell.send(s)));
+        let code = code::load_or_create(&cfg.data_dir).unwrap();
+        let mut setup = Self { receiver, statuses, hub, exits, cfg, port: 0, code, dir };
+        setup.start_engine().await;
+        setup
+    }
+
+    async fn start_engine(&mut self) {
+        let mut events = self.hub.subscribe();
+        self.hub.attach(EngineClient::spawn(&self.cfg, self.hub.sink()).unwrap());
+        soon("ready", async { while events.recv().await.unwrap().event != "ready" {} }).await;
+    }
+
+    fn listen(&self, port: u16) {
+        let data_dir = self.cfg.data_dir.clone();
+        self.receiver.apply(Some(Listen { port, code: self.code.clone(), name: "attic".into(), data_dir }));
+    }
+
+    async fn status(&mut self) -> Status {
+        soon("status", self.statuses.recv()).await.unwrap()
+    }
+
+    async fn until(&mut self, want: Status) {
+        soon(&format!("{want:?}"), async { while self.statuses.recv().await.unwrap() != want {} }).await;
+    }
+
+    async fn until_listening(&mut self) -> u16 {
+        loop {
+            if let Status::Listening(addr) = self.status().await {
+                return addr.port();
+            }
+        }
+    }
+
+    async fn connect(&self) -> TcpStream {
+        TcpStream::connect(("127.0.0.1", self.port)).await.unwrap()
+    }
+
+    async fn host(&self, name: &str) -> Host {
+        let mut host = self.stranger(&self.code).await.unwrap();
+        host.say(&hello(name, PROTOCOL)).await;
+        let Message::Hello(answer) = host.message().await else { panic!("no hello") };
+        assert_eq!((answer.name.as_str(), answer.protocol), ("attic", PROTOCOL));
+        host.state = answer.state;
+        host
+    }
+
+    async fn stranger(&self, code: &Code) -> Result<Host, channel::Fault> {
+        let path = FullPath::full(self.dir.path()).unwrap();
+        let folder = Folder { path, private: true, max_file: 1 << 20 };
+        let (tx, rx) = channel::connect(self.connect().await, code, folder).await?;
+        Ok(Host { tx, rx, state: None, dir: self.dir.path().to_path_buf() })
+    }
+
+    fn asked(&self, method: &str) -> Vec<Value> {
+        let text = std::fs::read_to_string(self.cfg.data_dir.join("asked").as_path()).unwrap_or_default();
+        let all = text.lines().map(|l| serde_json::from_str::<(String, Value)>(l).unwrap());
+        all.filter(|(m, _)| m == method).map(|(_, params)| params).collect()
+    }
+
+    fn folders(&self) -> usize {
+        std::fs::read_dir(self.cfg.data_dir.join("tmp/receiver").as_path()).map_or(0, Iterator::count)
+    }
+
+    async fn end(self) {
+        drop(self.receiver);
+        let engine = self.hub.take_engine();
+        tokio::task::spawn_blocking(move || drop(engine)).await.unwrap();
+    }
+}
+
+fn hello(name: &str, protocol: u32) -> Message {
+    Message::Hello(Hello { protocol, app: "test".into(), name: name.into(), system: "linux".into(), state: None })
+}
+
+struct Host {
+    tx: channel::Sender,
+    rx: channel::Receiver,
+    state: Option<State>,
+    dir: PathBuf,
+}
+
+type Failed = (Option<u64>, String, Option<String>);
+
+impl Host {
+    async fn say(&self, message: &Message) {
+        soon("sending", self.tx.send(message)).await.unwrap();
+    }
+
+    async fn next(&mut self) -> Result<Incoming, channel::Fault> {
+        soon("answer", self.rx.recv()).await
+    }
+
+    async fn message(&mut self) -> Message {
+        match self.next().await.unwrap() {
+            Incoming::Message(message) => message,
+            other => panic!("{other:?}"),
+        }
+    }
+
+    async fn clip(&self, bytes: &[u8]) -> (FileRef, channel::HashedFile) {
+        let path = self.dir.join("clip.wav");
+        std::fs::write(&path, bytes).unwrap();
+        let file = channel::hashed(&FullPath::full(path).unwrap()).await.unwrap();
+        let name = "reference.wav".into();
+        (FileRef { role: "reference".into(), name, sha256: file.sha256.clone(), size: file.size }, file)
+    }
+
+    async fn run(&self, id: u64, text: &str, files: Vec<FileRef>) {
+        let params = json!({ "backend": "chatterbox", "text": text, "lang": "en", "params": { "temperature": 0.7 } });
+        self.say(&Message::Run { id, op: "synth".into(), params, files }).await;
+    }
+
+    /// A block whose clip the receiver does not have.
+    async fn begin(&mut self, id: u64, text: &str, clip: &[u8]) {
+        let (named, file) = self.clip(clip).await;
+        self.run(id, text, vec![named.clone()]).await;
+        assert_eq!(self.message().await, Message::Need { id, sha256: vec![named.sha256] });
+        self.tx.send_file(file).await.unwrap();
+    }
+
+    async fn result(&mut self, id: u64) -> (Vec<u8>, Value) {
+        let Incoming::File(Received { sha256, file, .. }) = self.next().await.unwrap() else { panic!("no file") };
+        let Message::Done { id: of, result, files } = self.message().await else { panic!("not done") };
+        assert_eq!((of, files.len(), &files[0].sha256), (id, 1, &sha256));
+        (std::fs::read(file.path()).unwrap(), result)
+    }
+
+    async fn error(&mut self) -> Failed {
+        match self.message().await {
+            Message::Error { id, code, reason, .. } => (id, code, reason),
+            other => panic!("{other:?}"),
+        }
+    }
+}
+
+fn error(id: u64, code: &str, reason: Option<&str>) -> Failed {
+    (Some(id), code.into(), reason.map(str::to_owned))
+}
+
+fn connected(name: &str) -> Status {
+    Status::Connected { name: name.into() }
+}
+
+fn working(name: &str) -> Status {
+    Status::Working { name: name.into() }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn blocks_are_made_and_nothing_is_left_behind() {
+    let mut s = Setup::new().await;
+    let mut host = s.host("desk").await;
+    let state = host.state.take().unwrap();
+    assert_eq!((state.device.as_str(), state.models[0].id.as_str(), state.busy), ("Fake card", "chatterbox", false));
+    assert_eq!(s.status().await, connected("desk"));
+
+    host.begin(1, "one", b"clip ").await;
+    let (made, result) = host.result(1).await;
+    assert_eq!(made, b"clip one");
+    assert_eq!(result, json!({ "duration_s": 1.5, "elapsed_s": 0.5, "device": "Fake card" }));
+    assert_eq!(s.status().await, working("desk"));
+    assert_eq!(s.status().await, connected("desk"));
+
+    let (named, _) = host.clip(b"clip ").await;
+    host.run(2, "two", vec![named.clone()]).await;
+    assert_eq!(host.result(2).await.0, b"clip two");
+    host.run(3, "bad", vec![named]).await;
+    assert_eq!(host.error().await, error(3, "bad_request", Some("language")));
+
+    let asked = s.asked("block.synth");
+    assert_eq!(asked[0]["reference"], asked[1]["reference"], "the model would read the voice again");
+    assert_eq!(asked[0]["params"], json!({ "temperature": 0.7 }));
+    drop(host);
+    s.until_listening().await;
+    assert_eq!(s.folders(), 0);
+    s.end().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_host_hears_when_the_receiver_is_busy_itself() {
+    let s = Setup::new().await;
+    let mut host = s.host("desk").await;
+    s.hub.call("test.busy", json!({})).await.unwrap();
+    let Message::State(state) = host.message().await else { panic!("no state") };
+    assert!(state.busy && state.models.len() == 1);
+    s.end().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn files_of_other_names_and_sizes_are_refused() {
+    let s = Setup::new().await;
+    let mut host = s.host("desk").await;
+    let (good, file) = host.clip(b"clip ").await;
+    let bad = [
+        FileRef { name: "../../../voices/x/reference.wav".into(), ..good.clone() },
+        FileRef { name: "/etc/passwd".into(), ..good.clone() },
+        FileRef { role: "model".into(), ..good.clone() },
+        FileRef { sha256: "../../voices".into(), ..good.clone() },
+        FileRef { size: 1 << 40, ..good.clone() },
+    ];
+    for (id, file) in (1..).zip(bad) {
+        host.run(id, "x", vec![file]).await;
+        assert_eq!(host.error().await, error(id, "internal", Some("files")));
+    }
+    host.run(9, "x", vec![]).await;
+    assert_eq!(host.error().await, error(9, "internal", Some("files")));
+    host.say(&Message::Run { id: 10, op: "shell".into(), params: json!({}), files: vec![] }).await;
+    assert_eq!(host.error().await, error(10, "not_found", None));
+
+    host.tx.send_file(file).await.unwrap();
+    // Asked for again: a file that no block named is not kept.
+    host.begin(11, "one", b"clip ").await;
+    assert_eq!(host.result(11).await.0, b"clip one");
+    assert_eq!(s.asked("block.synth").len(), 1);
+    s.end().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_second_host_is_told_who_is_there() {
+    let mut s = Setup::new().await;
+    let mut first = s.host("desk").await;
+    let there = tokio::spawn(async move { drop(first.rx.recv().await) });
+    let mut second = s.stranger(&s.code).await.unwrap();
+    second.say(&hello("laptop", PROTOCOL)).await;
+    let Message::Error { id: None, code, message, .. } = second.message().await else { panic!("not refused") };
+    assert_eq!((code.as_str(), message.as_str()), ("busy", "desk"));
+    assert!(second.next().await.is_err(), "still open");
+    assert_eq!(s.status().await, connected("desk"));
+
+    there.abort();
+    s.until_listening().await;
+    let _next = s.host("laptop").await;
+    s.until(connected("laptop")).await;
+    s.end().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_host_that_fell_silent_gives_its_place_up() {
+    let mut s = Setup::new().await;
+    let silent = s.host("desk").await;
+    s.until(connected("desk")).await;
+    let mut again = s.host("desk").await;
+    again.begin(1, "one", b"clip ").await;
+    assert_eq!(again.result(1).await.0, b"clip one");
+    drop(silent);
+    s.end().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_host_that_goes_in_the_middle_of_a_block_frees_the_engine() {
+    let mut s = Setup::new().await;
+    let mut host = s.host("desk").await;
+    host.begin(1, "wait", b"clip").await;
+    s.until(working("desk")).await;
+    drop(host);
+    s.until_listening().await;
+    let mut next = s.host("laptop").await;
+    next.begin(1, "one", b"clip ").await;
+    assert_eq!(next.result(1).await.0, b"clip one");
+    assert_eq!(s.asked("block.cancel").len(), 1);
+    drop(next);
+    s.until_listening().await;
+    assert_eq!(s.folders(), 0);
+    s.end().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn one_block_at_a_time_and_a_cancelled_one_makes_room() {
+    let mut s = Setup::new().await;
+    let mut host = s.host("desk").await;
+    host.begin(1, "wait", b"clip ").await;
+    s.until(working("desk")).await;
+    let (named, _) = host.clip(b"clip ").await;
+    host.run(2, "two", vec![named.clone()]).await;
+    assert_eq!(host.error().await, error(2, "busy", None));
+    host.say(&Message::Cancel { id: 1 }).await;
+    host.run(3, "three", vec![named]).await;
+    assert_eq!(host.error().await, error(1, "cancelled", None));
+    assert_eq!(host.result(3).await.0, b"clip three");
+
+    let (other, _) = host.clip(b"other").await;
+    host.run(4, "four", vec![other]).await;
+    assert!(matches!(host.message().await, Message::Need { id: 4, .. }));
+    host.say(&Message::Cancel { id: 4 }).await;
+    assert_eq!(host.error().await, error(4, "cancelled", None));
+    assert_eq!(s.asked("block.synth").len(), 2);
+    s.end().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn strangers_get_nothing_and_do_not_keep_a_host_out() {
+    let mut s = Setup::new().await;
+    let mut silent = Vec::new();
+    for _ in 0..60 {
+        silent.push(s.connect().await);
+    }
+    for _ in 0..30 {
+        assert!(s.stranger(&Code::random()).await.is_err());
+    }
+    let mut raw = s.connect().await;
+    raw.write_all(b"GET / HTTP/1.1\r\nHost: attic\r\n\r\n").await.unwrap();
+    let mut answer = Vec::new();
+    let _ = soon("end", raw.read_to_end(&mut answer)).await;
+    assert!(answer.is_empty(), "{answer:?}");
+
+    let mut host = s.host("desk").await;
+    host.begin(1, "one", b"clip ").await;
+    assert_eq!(host.result(1).await.0, b"clip one");
+    assert_eq!(s.status().await, connected("desk"), "a stranger was reported");
+    s.end().await;
+}
+
+/// The first message of a handshake can be recorded and sent again by one who does not have the code.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_recorded_beginning_does_not_disturb_the_host() {
+    let mut s = Setup::new().await;
+    let tap = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let through = TcpStream::connect(tap.local_addr().unwrap()).await.unwrap();
+    let (mut tapped, _) = tap.accept().await.unwrap();
+    let path = FullPath::full(s.dir.path()).unwrap();
+    let code = s.code.clone();
+    let connecting = tokio::spawn(async move {
+        let folder = Folder { path, private: true, max_file: 1 };
+        drop(channel::connect(through, &code, folder).await);
+    });
+    let mut first = vec![0; 4096];
+    let length = soon("beginning", tapped.read(&mut first)).await.unwrap();
+    first.truncate(length);
+    connecting.abort();
+
+    let silent = s.host("desk").await;
+    s.until(connected("desk")).await;
+    let mut replayed = s.connect().await;
+    replayed.write_all(&first).await.unwrap();
+    let mut answer = [0; 4096];
+    let answered = soon("handshake", replayed.read(&mut answer)).await.unwrap();
+    assert!(answered > 0, "the recorded message is not a beginning");
+    replayed.write_all(&[7; 300]).await.unwrap();
+    let mut more = Vec::new();
+    let _ = soon("end", replayed.read_to_end(&mut more)).await;
+    assert!(more.is_empty(), "it was told {} bytes", more.len());
+
+    // A second host would have taken the place of the silent one after 3 s.
+    let gone = tokio::time::timeout(Duration::from_secs(4), s.statuses.recv()).await;
+    assert!(gone.is_err(), "{gone:?}");
+    drop(silent);
+    s.end().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_host_stays_while_the_engine_starts_again() {
+    let mut s = Setup::new().await;
+    let mut host = s.host("desk").await;
+    host.begin(1, "one", b"clip ").await;
+    host.result(1).await;
+    let (named, _) = host.clip(b"clip ").await;
+    host.run(2, "crash", vec![named]).await;
+    let (mut failed, mut empty) = (false, false);
+    while !(failed && empty) {
+        match host.message().await {
+            Message::Error { id: Some(2), code, .. } => failed = code == "internal",
+            Message::State(state) => empty = state.models.is_empty(),
+            other => panic!("{other:?}"),
+        }
+    }
+    soon("exit", s.exits.recv()).await.unwrap();
+    s.start_engine().await;
+    let Message::State(state) = host.message().await else { panic!("no state") };
+    assert_eq!(state.models.len(), 1);
+    // The engine deletes its temporary files when it starts, the clip with them.
+    host.begin(3, "three", b"clip ").await;
+    assert_eq!(host.result(3).await.0, b"clip three");
+    s.end().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_new_code_cuts_the_host_off() {
+    let mut s = Setup::new().await;
+    let mut host = s.host("desk").await;
+    s.listen(0);
+    s.hub.call("test.busy", json!({})).await.unwrap();
+    assert!(matches!(host.message().await, Message::State(_)), "the same settings cut the host off");
+
+    let old = std::mem::replace(&mut s.code, code::rotate(&s.cfg.data_dir).unwrap());
+    s.listen(0);
+    assert!(host.next().await.is_err(), "the host is still there");
+    s.port = s.until_listening().await;
+    assert!(s.stranger(&old).await.is_err());
+    let _host = s.host("desk").await;
+    s.receiver.apply(None);
+    s.until(Status::Off).await;
+    assert!(TcpStream::connect(("127.0.0.1", s.port)).await.is_err());
+    s.end().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn another_version_is_told_ours() {
+    let s = Setup::new().await;
+    let mut host = s.stranger(&s.code).await.unwrap();
+    host.say(&hello("desk", PROTOCOL + 1)).await;
+    let Message::Error { id: None, code, message, .. } = host.message().await else { panic!("not refused") };
+    assert_eq!((code.as_str(), message.as_str()), ("protocol", env!("CARGO_PKG_VERSION")));
+    assert!(host.next().await.is_err());
+    s.end().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn it_does_not_listen_in_commercial_mode_or_on_a_taken_port() {
+    let mut s = Setup::idle(true).await;
+    s.listen(0);
+    s.until(Status::Failed(Failure::Commercial)).await;
+    std::fs::remove_file(s.cfg.data_dir.join("commercial").as_path()).unwrap();
+    s.hub.call("shutdown", json!({})).await.unwrap();
+    soon("exit", s.exits.recv()).await.unwrap();
+    s.start_engine().await;
+    s.until_listening().await;
+
+    let taken = std::net::TcpListener::bind("0.0.0.0:0").unwrap();
+    let port = taken.local_addr().unwrap().port();
+    s.listen(port);
+    s.until(Status::Failed(Failure::PortInUse(port))).await;
+    drop(taken);
+    s.listen(port);
+    assert_eq!(s.until_listening().await, port);
+    s.end().await;
+}

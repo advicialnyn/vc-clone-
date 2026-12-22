@@ -1,7 +1,10 @@
 //! Speech made on other computers and cards for one Mimvox: docs/protocol/11-receivers.md.
 
 pub mod address;
+pub mod bridge;
 pub mod channel;
+pub mod code;
+pub mod files;
 pub mod link;
 pub mod receiver;
 pub mod wire;
