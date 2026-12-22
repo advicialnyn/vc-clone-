@@ -858,7 +858,7 @@ def killed(kind: str) -> Callable[[Host, Receiver, Proxy], None]:
 
 
 def slow_start(host: Host, receiver: Receiver, proxy: Proxy) -> None:
-    host.made(8, "this computer")
+    time.sleep(10)
     host.join(receiver, proxy)
 
 
