@@ -72,6 +72,7 @@ class Machine:
     address: str = "127.0.0.1"
     runtime: str = ""
     models: list[str] = field(default_factory=list)
+    amd: bool = False
     port: int = 7862
     tunnel: int = 0  # a port here that SSH leads to the computer's own, past its firewall
 
@@ -738,8 +739,10 @@ def read(args: argparse.Namespace) -> None:
         if not args.cold:
             warm(host)
         since, before, t0 = len(host.blocks()), host.models_s(), time.monotonic()
+        gauges = {r.machine.name: Gauge(r.machine) for r in host.receivers if r.machine.amd}
         bid, job, book = host.start_book(args.minutes)
         end = host.engine.job_end(job, 7200)
+        found["card_busy_percent"] = {name: gauge.stop() for name, gauge in gauges.items()}
         found["took_s"] = round(time.monotonic() - t0, 1)
         if end["event"] != "book.done":
             raise LabError(f"the book: {end}")
@@ -750,6 +753,27 @@ def read(args: argparse.Namespace) -> None:
     if not args.no_check:
         found.update(host.check_book(bid, book, since))
     host.report(found)
+
+
+class Gauge:
+    """How busy a computer's AMD card is, looked at ten times a second."""
+
+    def __init__(self, machine: Machine) -> None:
+        look = "while cat /sys/class/drm/card*/device/gpu_busy_percent; do sleep 0.1; done"
+        command = ["ssh", "-T", "-o", "LogLevel=ERROR", *machine.ssh, look]
+        self.proc = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, text=True)
+        self.seen: list[int] = []
+        threading.Thread(target=self._read, daemon=True).start()
+
+    def _read(self) -> None:
+        assert self.proc.stdout
+        for line in self.proc.stdout:
+            if line.strip().isdigit():
+                self.seen.append(int(line))
+
+    def stop(self) -> float | None:
+        self.proc.kill()
+        return round(statistics.mean(self.seen), 1) if self.seen else None
 
 
 class Hog:
