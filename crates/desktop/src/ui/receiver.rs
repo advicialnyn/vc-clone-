@@ -6,10 +6,10 @@ use mimvox_licence::Mode;
 use mimvox_receivers::address::{self as pairing, Code};
 use mimvox_receivers::receiver::{self as listener, Failure, Listen, Receiver, Status};
 use mimvox_receivers::{PORT, code};
-use rune::{Cx, El, Tx, col, el, row, text};
+use rune::{Align, Cx, El, ScrollSpec, Tx, col, el, row, text};
 use serde_json::{Value, json};
 
-use super::components::{Button, Tone, badge, icon_el, icons, segmented, status_dot, switch};
+use super::components::{Button, Tone, badge, glass_card, icon_el, icons, segmented, switch};
 use super::setuprun::{self, SPEECH_MODELS};
 use super::shell::{self, EngineStatus};
 use super::theme::{self, Palette, radius, ty};
@@ -351,10 +351,11 @@ pub fn setup_choice(s: &AppState, p: Palette) -> Option<El> {
     if commercial(s) || s.onboarding.runtime_present || s.setup.phase != setuprun::Phase::Idle {
         return None;
     }
-    let option = |key: &'static str, title: String, what: String, choice: bool| {
+    let option = |key: &'static str, glyph, title: String, what: String, choice: bool| {
         let on = on(s) == choice;
-        let ring = el().size(16.0, 16.0).radius(8.0).center().border(1.5, if on { p.accent } else { p.text_faint });
-        row()
+        let mark = el().size(44.0, 44.0).radius(radius::CARD).continuous_corners().center();
+        let mark = mark.fill(p.accent.alpha(if on { 0.22 } else { 0.08 }));
+        col()
             .key(key)
             .role("radio")
             .label(title.clone())
@@ -363,100 +364,150 @@ pub fn setup_choice(s: &AppState, p: Palette) -> Option<El> {
             .w(0.0)
             .grow(1.0)
             .gap(12.0)
-            .padding(14.0)
+            .padding(18.0)
             .radius(radius::CARD)
-            .fill(if on { p.accent.alpha(0.12) } else { p.well })
-            .border(1.0, if on { p.accent.alpha(0.7) } else { p.well_rim })
+            .continuous_corners()
+            .fill(if on { p.accent.alpha(0.1) } else { p.well })
+            .border(if on { 2.0 } else { 1.0 }, if on { p.accent } else { p.well_rim })
             .cursor(rune::Cursor::Pointer)
             .on_press(move |s: &mut AppState| choose(s, choice))
-            .child(ring.mt(1.0).children(on.then(|| el().size(8.0, 8.0).radius(4.0).fill(p.accent))))
+            .child(mark.child(icon_el(glyph, 22.0, if on { p.accent } else { p.text_dim })))
             .child(
                 col()
-                    .grow(1.0)
-                    .min_w(0.0)
+                    .w_full()
                     .gap(4.0)
-                    .child(text(title).font(ty::LABEL).color(p.text).wrap())
-                    .child(text(what).font(ty::CAPTION).color(p.text_dim).wrap()),
+                    .child(text(title).font(ty::EDITOR).color(p.text).wrap())
+                    .child(text(what).font(ty::BODY).color(p.text_dim).wrap()),
             )
     };
-    Some(
-        row()
-            .key("setup-use")
-            .role("radiogroup")
-            .w_full()
-            .gap(12.0)
-            .child(option("use-normal", t("receiver.setup_normal"), t("receiver.setup_normal_what"), false))
-            .child(option("use-receiver", t("receiver.turn_on"), t("receiver.setup_help_what"), true)),
-    )
+    let mine = option("use-normal", &icons::MIC, t("receiver.setup_normal"), t("receiver.setup_normal_what"), false);
+    let help = option("use-receiver", &icons::COMPUTERS, t("receiver.setup_help"), t("receiver.setup_help_what"), true);
+    Some(row().key("setup-use").role("radiogroup").w_full().gap(14.0).items_stretch().child(mine).child(help))
+}
+
+/// What is between the two computers.
+#[derive(Clone, Copy, PartialEq)]
+enum Link {
+    Wave,
+    Quiet,
+    Dots,
+    Broken(Tone),
 }
 
 struct Look {
-    tone: Tone,
+    link: Link,
     title: String,
     detail: String,
-    pulse: bool,
     retry: bool,
 }
 
 fn look(s: &AppState) -> Look {
-    let said = |tone, title: String, detail: String| Look { tone, title, detail, pulse: false, retry: false };
-    let failed = |detail| Look { retry: true, ..said(Tone::Danger, t("receiver.cannot_connect"), detail) };
+    let said = |link, title: String| Look { link, title, detail: t("receiver.leave_open"), retry: false };
+    let broken = |tone, title: String, detail: String| Look { link: Link::Broken(tone), title, detail, retry: true };
+    let failed = |detail| broken(Tone::Danger, t("receiver.cannot_connect"), detail);
+    if commercial(s) {
+        let look = broken(Tone::Warning, t("receiver.not_ready"), t("receiver.commercial"));
+        return Look { retry: false, ..look };
+    }
     if s.receiver.code_failed {
         return failed(t("receiver.code_unsaved"));
     }
     if matches!(s.shell.engine, EngineStatus::Stopped { .. } | EngineStatus::Unavailable { .. })
         && !setuprun::running(s)
     {
-        return said(Tone::Danger, t("receiver.not_ready"), t("receiver.not_ready_detail"));
+        let look = broken(Tone::Danger, t("receiver.not_ready"), t("receiver.not_ready_detail"));
+        return Look { retry: false, ..look };
     }
     match &s.receiver.status {
         Status::Failed(Failure::PortInUse(_)) => failed(t("receiver.port_in_use")),
         Status::Failed(Failure::PortDenied(_)) => failed(t("receiver.port_denied")),
         Status::Failed(Failure::PortUnusable(_)) => failed(t("receiver.start_failed")),
         Status::Working { name } | Status::Connected { name } if working(s) => {
-            let title = tf("receiver.working", &[("name", name)]);
-            Look { pulse: true, ..said(Tone::Accent, title, t("receiver.working_detail")) }
+            said(Link::Wave, tf("receiver.working", &[("name", name)]))
         }
-        Status::Connected { name } => {
-            said(Tone::Success, tf("receiver.connected", &[("name", name)]), t("receiver.connected_detail"))
-        }
+        Status::Connected { name } => said(Link::Quiet, tf("receiver.connected", &[("name", name)])),
         Status::Listening(_) if address(s).is_none() => {
-            Look { retry: true, ..said(Tone::Warning, t("receiver.no_network"), t("receiver.no_network_detail")) }
+            broken(Tone::Warning, t("receiver.no_network"), t("receiver.no_network_detail"))
         }
         Status::Listening(_) if matches!(s.shell.engine, EngineStatus::Ready { .. }) => {
-            said(Tone::Neutral, t("receiver.waiting"), t("receiver.waiting_detail"))
+            said(Link::Dots, t("receiver.waiting"))
         }
-        _ => {
-            let title = t("receiver.getting_ready");
-            Look { pulse: true, ..said(Tone::Warning, title, t("receiver.getting_ready_detail")) }
-        }
+        _ => said(Link::Dots, t("receiver.getting_ready")),
     }
 }
 
-fn state_card(s: &AppState, p: Palette) -> El {
+const TILE: f32 = 76.0;
+
+fn computer(p: Palette, key: &str, glyph: &'static rune::Icon, name: String, detail: String, there: bool) -> El {
+    let tile = glass_card(p).size(TILE, TILE).radius(20.0).center();
+    let tile = tile.child(icon_el(glyph, 34.0, if there { p.accent } else { p.text_faint }));
+    let centred = |said: String, font, color| text(said).font(font).color(color).align(Align::Center).wrap();
+    col().key(key).w(210.0).gap(10.0).items_center().child(if there { tile } else { tile.opacity(0.55) }).child(
+        col()
+            .w_full()
+            .gap(2.0)
+            .items_center()
+            .child(centred(name, ty::TITLE, if there { p.text } else { p.text_dim }))
+            .children((!detail.is_empty()).then(|| centred(detail, ty::CAPTION, p.text_dim))),
+    )
+}
+
+fn link_el(p: Palette, link: Link) -> El {
+    const BARS: [f32; 13] = [6.0, 12.0, 20.0, 14.0, 28.0, 18.0, 36.0, 18.0, 28.0, 14.0, 20.0, 12.0, 6.0];
+    const PASS: rune::Cycle = rune::Cycle {
+        period: 1.6,
+        phase: 0.0,
+        stops: &[(0.0, 0.3), (0.2, 1.0), (0.5, 0.3), (1.0, 0.3)],
+        still: 0.8,
+        fps: 15.0,
+    };
+    let between = row().key("receiver-link").a11y_hidden().w(130.0).h(TILE).center();
+    match link {
+        Link::Wave => between.gap(5.0).children(BARS.iter().enumerate().map(|(i, h)| {
+            let phase = i as f32 / BARS.len() as f32;
+            el().size(3.0, *h).radius(1.5).fill(p.accent).cycle(rune::Cycle { phase, ..PASS })
+        })),
+        Link::Quiet => between.child(el().size(118.0, 2.0).radius(1.0).fill(p.accent.alpha(0.6))),
+        Link::Dots => between.gap(8.0).children((0..10).map(|_| el().size(4.0, 4.0).radius(2.0).fill(p.text_faint))),
+        Link::Broken(tone) => between.child(icon_el(&icons::ALERT, 26.0, tone.color(p))),
+    }
+}
+
+fn status(s: &AppState, p: Palette) -> El {
     let look = look(s);
+    let card = s.onboarding.device.as_ref().map(|d| {
+        let no_card = super::onboarding::backend(s) == Some("cpu");
+        if no_card { t("receiver.no_card") } else { d.name.clone().unwrap_or_default() }
+    });
+    let (name, detail, there) = match &s.receiver.status {
+        Status::Connected { name } | Status::Working { name } if !commercial(s) => (name.clone(), String::new(), true),
+        _ if look.link == Link::Dots => (t("receiver.other_computer"), t("receiver.waiting_short"), false),
+        _ => (t("receiver.other_computer"), String::new(), false),
+    };
+    let this =
+        computer(p, "receiver-this", &icons::COMPUTER, t("receiver.this_computer"), card.unwrap_or_default(), true);
+    let pair = row().items_start().child(this).child(link_el(p, look.link)).child(computer(
+        p,
+        "receiver-other",
+        &icons::LAPTOP,
+        name,
+        detail,
+        there,
+    ));
     let retry = look.retry.then(|| {
-        let again = Button::new(t("receiver.try_again")).icon(&icons::REFRESH).key("receiver-retry");
+        let again = Button::new(t("receiver.try_again")).primary().icon(&icons::REFRESH).key("receiver-retry");
         again.on_press(try_again).build(p)
     });
-    let dot = el().pt(5.5).child(status_dot(p, look.tone, look.pulse));
     let said = col()
-        .grow(1.0)
-        .min_w(0.0)
-        .gap(3.0)
-        .child(text(look.title.clone()).font(ty::TITLE).color(p.text).wrap())
-        .child(text(look.detail).font(ty::BODY).color(p.text_dim).wrap());
-    kit::card(&p).key("receiver-state").child(
-        row()
-            .key("receiver-status")
-            .role("status")
-            .label(look.title)
-            .w_full()
-            .gap(14.0)
-            .center_y()
-            .child(row().grow(1.0).min_w(0.0).gap(14.0).items_start().child(dot).child(said))
-            .children(retry),
-    )
+        .key("receiver-status")
+        .role("status")
+        .label(look.title.clone())
+        .w_full()
+        .gap(6.0)
+        .items_center()
+        .child(text(look.title).font(ty::DISPLAY).color(p.text).align(Align::Center).wrap())
+        .child(text(look.detail).font(ty::BODY).color(p.text_dim).align(Align::Center).wrap());
+    col().w_full().gap(20.0).items_center().child(pair).child(said).children(retry)
 }
 
 /// Until their question about the network is answered, Windows and macOS let no computer connect, and say nothing.
@@ -497,6 +548,9 @@ fn address_card(s: &AppState, p: Palette) -> Option<El> {
         .gap(10.0)
         .child(head.child(renew.on_press(|s| s.receiver.confirm_new_code = true).build(p)))
         .child(row().w_full().gap(10.0).center_y().child(well).child(copy));
+    if matches!(s.receiver.status, Status::Listening(_)) {
+        card = card.child(text(t("receiver.waiting_detail")).font(ty::BODY).color(p.text_dim).wrap());
+    }
     if s.receiver.confirm_new_code {
         card = card.child(new_code_ask(p));
     }
@@ -533,44 +587,39 @@ fn new_code_ask(p: Palette) -> El {
 }
 
 fn models_card(s: &AppState, p: Palette) -> El {
-    let card = s.onboarding.device.as_ref().map(|d| {
-        let no_card = super::onboarding::backend(s) == Some("cpu");
-        let said = if no_card { t("receiver.no_card") } else { d.name.clone().unwrap_or_default() };
-        row()
-            .key("receiver-card")
-            .w_full()
-            .gap(10.0)
-            .center_y()
-            .child(icon_el(&icons::CHIP, 16.0, p.text_dim))
-            .child(text(said).font(ty::BODY).color(p.text).wrap().grow(1.0).min_w(0.0))
-    });
     let models = setuprun::COMPONENTS.iter().filter(|c| needs(c.id) && modules::status(s, c.id) == modules::Status::On);
     let models = models.map(|c| badge(p, &c.label(), Tone::Neutral));
     let change = Button::new(t("settings.modules")).small().key("receiver-modules").on_press_tx(settings::open_modules);
-    let title = text(t("receiver.models")).font(ty::TITLE).color(p.text).grow(1.0).min_w(0.0).wrap();
-    kit::card(&p)
-        .key("receiver-models")
-        .gap(10.0)
-        .children(card)
-        .child(row().w_full().gap(12.0).center_y().child(title).child(change.build(p)))
-        .child(row().w_full().gap(8.0).flex_wrap().children(models))
-        .child(caption(p, t("receiver.models_detail")))
+    kit::card(&p).key("receiver-models").child(
+        row()
+            .w_full()
+            .gap(14.0)
+            .center_y()
+            .child(text(t("receiver.models")).font(ty::TITLE).color(p.text))
+            .child(row().w(0.0).grow(1.0).gap(8.0).flex_wrap().children(models))
+            .child(change.build(p)),
+    )
 }
 
 pub fn view(s: &AppState, cx: &mut Cx<AppState>) -> El {
     let p = theme::palette(s, cx);
-    let page = col().w_full().gap(14.0);
-    let page = if commercial(s) {
-        page.child(text(t("receiver.title")).font(ty::DISPLAY).color(p.text).wrap())
-            .child(kit::notice(&p, Tone::Warning, &t("receiver.commercial")).key("receiver-commercial"))
-    } else {
-        page.child(kit::header(&p, &t("receiver.title"), &t("receiver.subtitle")))
-            .child(state_card(s, p))
-            .children(address_card(s, p))
-            .child(models_card(s, p))
-    };
-    let leave = Button::new(t("receiver.leave")).ghost().key("receiver-leave").on_press(leave).build(p);
-    kit::page(page.child(row().w_full().justify_end().child(leave)))
+    let leave = Button::new(t("receiver.leave")).secondary().key("receiver-leave").on_press(leave).build(p);
+    let mut page = col().w_full().max_w(660.0).gap(18.0).items_center().child(status(s, p));
+    if !commercial(s) {
+        page = page.children(address_card(s, p).map(|card| card.mt(4.0))).child(models_card(s, p));
+    }
+    // The room left over goes above and below.
+    col()
+        .w_full()
+        .h_full()
+        .min_h(0.0)
+        .items_center()
+        .px(28.0)
+        .py(20.0)
+        .scroll(ScrollSpec { stick_bottom: false })
+        .child(el().key("receiver-above").grow(1.0))
+        .child(page.child(leave.mt(4.0)))
+        .child(el().key("receiver-below").grow(1.0))
 }
 
 fn scene(s: &mut AppState, status: Status) {

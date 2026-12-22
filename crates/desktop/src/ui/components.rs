@@ -36,6 +36,24 @@ pub mod icons {
         "chip",
         r#"<rect x="4" y="4" width="8" height="8" rx="1.6"/><path d="M6.6 6.6H9.4V9.4H6.6ZM6 1.8V4M10 1.8V4M6 12V14.2M10 12V14.2M1.8 6H4M1.8 10H4M12 6H14.2M12 10H14.2"/>"#
     );
+    #[cfg(feature = "receivers")]
+    stroke_icon!(
+        COMPUTER,
+        "computer",
+        r#"<rect x="2" y="2.6" width="12" height="8.4" rx="1.4"/><path d="M5.6 13.6H10.4M8 11V13.6"/>"#
+    );
+    #[cfg(feature = "receivers")]
+    stroke_icon!(
+        LAPTOP,
+        "laptop",
+        r#"<rect x="3.2" y="3.4" width="9.6" height="6.8" rx="1.2"/><path d="M1.6 12.8H14.4"/>"#
+    );
+    #[cfg(feature = "receivers")]
+    stroke_icon!(
+        COMPUTERS,
+        "computers",
+        r#"<path d="M4.4 9.4H3A1.2 1.2 0 0 1 1.8 8.2V3.8A1.2 1.2 0 0 1 3 2.6H9.8A1.2 1.2 0 0 1 11 3.8V4.4"/><rect x="6.2" y="6.4" width="8" height="5.4" rx="1.1"/><path d="M8.6 13.8H11.8"/>"#
+    );
     stroke_icon!(
         BRAIN,
         "brain",
