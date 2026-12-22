@@ -32,8 +32,8 @@
   del lettore non facevano nulla. Ora il lettore riapre l'uscita e riprende dallo stesso punto.
 * **Commerciale è un solo interruttore:** ora è in alto a sinistra nella finestra e mostra se la modalità commerciale
   è attiva. Le schede sono al centro della finestra.
-* **Il computer resta attivo mentre si legge un libro o si addestra una voce:** il lavoro non viene più interrotto dalla
-  sospensione; lo schermo può spegnersi. Un interruttore nelle Impostazioni lo disattiva.
+* **Il computer resta attivo mentre si genera il parlato, si legge un libro o si addestra una voce:** il lavoro non
+  viene più interrotto dalla sospensione; lo schermo può spegnersi. Un interruttore nelle Impostazioni lo disattiva.
 * **Le voci di Design non suonano più ovattate:** in 39 delle lingue lette da dots.tts, una voce progettata prendeva il
   suono ovattato, «come in un tubo», della registrazione del madrelingua da cui impara la pronuncia. 48 di queste
   registrazioni sono state sostituite con registrazioni nitide.

@@ -33,8 +33,8 @@
   faziam nada. Agora o player reabre a saída e continua do mesmo ponto.
 * **Comercial é um único botão liga/desliga:** agora fica no canto superior esquerdo da janela e mostra se o modo
   comercial está ligado. As abas ficam no meio da janela.
-* **O computador fica ativo enquanto um livro é lido ou uma voz é treinada:** o trabalho não é mais interrompido pela
-  suspensão; a tela pode desligar. Um interruptor nas Configurações desativa isso.
+* **O computador fica ativo enquanto a fala é gerada, um livro é lido ou uma voz é treinada:** o trabalho não é mais
+  interrompido pela suspensão; a tela pode desligar. Um interruptor nas Configurações desativa isso.
 * **Vozes do Design não soam mais abafadas:** em 39 dos idiomas que o dots.tts lê, uma voz criada pegava o som abafado,
   "como dentro de um cano", da gravação do falante nativo da qual aprende a pronúncia. 48 dessas gravações foram
   trocadas por gravações limpas.

@@ -919,6 +919,49 @@ mod run_tests {
     }
 
     #[test]
+    fn the_computer_stays_awake_only_while_an_item_is_made() {
+        let awake = |s: &mut AppState| {
+            let mut asked = false;
+            s.shell.work.update(false, || unreachable!());
+            s.shell.work.update(true, || {
+                asked = true;
+                std::sync::mpsc::channel().0
+            });
+            asked
+        };
+        let hear = |s: &mut AppState, msg: EngineMsg| shell::engine_says(s, &msg);
+        let done = || event("tts.done", "job-1", json!({ "path": "/o/a.wav", "duration_s": 2.0 }));
+        let mut s = ready();
+        for text in ["a", "b", "c"] {
+            add(&mut s, new(text));
+        }
+        assert!(!awake(&mut s), "nothing is made yet");
+        pump(&mut s);
+        assert!(awake(&mut s));
+        let id = asked(&s).len() as u64;
+        hear(&mut s, EngineMsg::Response { id, result: Ok(json!({ "job": "job-1" })) });
+        s.queue.set_paused(true);
+        assert!(awake(&mut s), "the item of a paused queue is still being made");
+        hear(&mut s, done());
+        pump(&mut s);
+        assert!(!awake(&mut s), "paused");
+
+        s.queue.set_paused(false);
+        pump(&mut s);
+        let id = asked(&s).len() as u64;
+        hear(&mut s, EngineMsg::Response { id, result: Err(EngineError::new("busy", "x")) });
+        assert_eq!((s.queue.running(), awake(&mut s)), (None, false), "it waits for other work");
+
+        hear(&mut s, event("models", "", json!({})));
+        pump(&mut s);
+        let id = asked(&s).len() as u64;
+        hear(&mut s, EngineMsg::Response { id, result: Ok(json!({ "job": "job-2" })) });
+        assert!(awake(&mut s));
+        hear(&mut s, event("tts.error", "job-2", json!({ "code": "internal", "message": "No." })));
+        assert!(!awake(&mut s), "it failed");
+    }
+
+    #[test]
     fn a_test_run_starts_items_but_neither_reads_nor_saves_the_queue() {
         let mut s = ready();
         add(&mut s, new("a"));
