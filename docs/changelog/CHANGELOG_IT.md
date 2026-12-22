@@ -76,6 +76,17 @@
   Coda puoi riprodurre qualsiasi testo che abbia già un audio. Se metti in pausa o chiudi il lettore, niente parte da
   solo finché non premi riproduci, attivi Autoplay a lettore chiuso o aggiungi o riprovi un testo mentre nessun altro è
   in attesa o in corso.
+* **Modificare un testo già in coda:** ogni riga della scheda Coda indica il suo modello vocale, e lì puoi darne un
+  altro a un testo in attesa, non riuscito o fermato. **Genera per prossimo** mette al primo posto un testo in attesa,
+  un clic su un testo lo mostra per intero e **Apri in Parla** lo riporta in Parla con le sue impostazioni.
+* **Più opzioni per i testi completati e non riusciti della coda:** **Genera di nuovo con…** genera ancora una volta un
+  testo completato con il modello che scegli, e le righe completate hanno **Esporta come…** e **Mostra nella cartella**.
+  **Riprova i non riusciti** rimette in coda tutti i testi non riusciti in una volta.
+* **Quanto manca nella coda:** la scheda Coda mostra quanti testi sono in attesa e, appena Mimvox sa quanto sono veloci
+  i loro modelli sul tuo computer, quanto ci vorrà all’incirca.
+* **Un modello che non sta in memoria mette in pausa la coda:** il testo torna in attesa e la coda dice perché, così gli
+  altri testi non falliscono uno dopo l’altro. La coda riprende quando premi **Riprendi coda**, rimuovi quel testo o gli
+  dai un altro modello. Se nessun altro testo è in attesa, il testo non riesce e ne indica il motivo.
 
 ## 0.13.3
 

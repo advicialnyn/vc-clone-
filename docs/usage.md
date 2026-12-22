@@ -1029,23 +1029,46 @@ again, in about 10 seconds.
 Every text you generate in Speak is an item in the queue. Mimvox makes the items one after another, in the order you
 added them, so you can add many texts and leave the computer to work, even overnight. An item keeps the voice, language,
 model, speed, format and other settings it was added with: what you change in Speak later applies only to the texts you
-add after that.
+add after that. Only its model can be changed later, in the Queue tab.
 
-The **Queue** tab shows the items in three sections:
+The line under the title of the **Queue** tab says how many items wait and about how long they take, with what is left of
+the one being made: *3 waiting · about 6 min left*. The time shows once Mimvox knows how fast each of their models is on
+your computer; until then there is only the number.
+
+The tab shows the items in three sections:
 
 | Section | What is in it | Buttons |
 | --- | --- | --- |
-| **Making now** | the item being made, with its progress (*part 12 of 47*) | play (once its first part is ready), **Stop** |
-| **Waiting** | the items to make, the next one first | **Remove** |
-| **Finished** | made, failed and stopped items, the newest first; a failed one says why | play (a made item), **Try again** (a failed or stopped one), **Remove** |
+| **Making now** | the item being made, with its progress (*part 12 of 47*) | play (once its first part is ready), **Open in Speak**, **Stop** |
+| **Waiting** | the items to make, the next one first | the model, **Make next** (not on the first one), **Open in Speak**, **Remove** |
+| **Finished** | made, failed and stopped items, the newest first; a failed one says why | a made item: play, **Make again with…**, **Export as…**, **Show in folder**, **Open in Speak**, **Remove**; a failed or stopped one: the model, **Open in Speak**, **Try again**, **Remove** |
 
+Some of these buttons are only an icon; point at one to see its name.
+
+- **The model** is named on every row. On an item that waits, failed or was stopped it is a button: press it and choose
+  another one. The menu offers the same models as **Model** in Speak and greys out, with the reason, those that do not
+  speak the item's language or that Commercial mode does not allow. With one model installed there is nothing to choose.
+- **Make again with…** adds a new item with the same text, voice and settings and the model you choose; the made one
+  stays.
+- **Export as…** and **Show in folder** do the same as in [Results](#results-and-export).
+- **Click the text** of a row to read all of it, and again to close it. One row is open at a time.
+- **Make next** moves a waiting item to the first place.
+- **Open in Speak** puts the item's text, voice, language, model and other settings into Speak; the item stays in the
+  queue as it is. **Undo** brings back the text that was in Speak. If the voice was deleted, Speak keeps the voice it
+  has and says so.
 - **Pause queue**: the item being made finishes, and nothing new starts until you press **Resume queue**.
 - **Stop** ends the item being made and moves it to Finished as *Stopped*; the next one starts.
-- **Try again** puts a failed or stopped item at the end of the queue, with the settings it had.
+- **Try again** puts a failed or stopped item at the end of the queue, with the settings it had. **Try failed again** at
+  the top of the tab does it for all failed items at once; it shows when there are any.
 - **Remove** and **Clear finished** (which asks first) only take items off this list. The files stay in
   [Results](#results-and-export) and in the `outputs` folder. The list keeps the 500 newest finished items.
 - **An item that fails** does not stop the queue: it shows the reason, for example that its model is not installed, and
   the next one starts.
+- **A model that does not fit in memory** fails its item only when no other item waits. When others wait, they would
+  hardly fit either: the item goes back to its place, and the queue pauses. The reason is on the item's row, at the top
+  of the tab and in Speak. The queue goes on when you press **Resume queue**, for example after closing other programs,
+  or when you remove that item or give it another model. If you had paused the queue yourself, it stays paused until you
+  press **Resume queue**.
 - **Work that is already running goes first.** The queue holds only texts from Speak. While a voice trains, a book is
   read, or Edit or Design works, it waits, and a line at the top of the tab says for what (*Waiting: A voice is
   training.*; not while the queue is paused). It goes on by itself afterwards.
@@ -1055,7 +1078,8 @@ The **Queue** tab shows the items in three sections:
 - **After a restart** the queue comes back and goes on by itself, unless you paused it. An item that was being made when
   the app closed or the engine stopped is made again from its beginning; after three such starts it is marked as failed.
 
-The order of the waiting items and their texts cannot be changed; remove an item and add it again instead.
+The text of an item cannot be changed in the tab. Press **Open in Speak**, change it there, add it again and remove the
+old item.
 
 While an item is being made, the computer does not go to sleep, so a long queue can work overnight; the screen can still
 turn off. The queue does not keep the computer awake while it is paused or only waits for other work. The switch for this

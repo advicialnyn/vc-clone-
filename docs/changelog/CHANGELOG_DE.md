@@ -82,6 +82,19 @@
   läuft; im Tab „Warteschlange“ können Sie jeden Text abspielen, der schon Ton hat. Wenn Sie den Player pausieren oder
   schließen, startet nichts von selbst, bis Sie auf Wiedergabe drücken, Autoplay bei geschlossenem Player einschalten
   oder einen Text hinzufügen oder erneut versuchen, während kein anderer wartet oder entsteht.
+* **Einen Text ändern, der schon in der Warteschlange ist:** Jede Zeile im Tab „Warteschlange“ nennt ihr Sprachmodell,
+  und ein wartender, fehlgeschlagener oder angehaltener Text kann dort ein anderes bekommen. **Als Nächstes erzeugen**
+  setzt einen wartenden Text an die erste Stelle, ein Klick auf einen Text zeigt ihn ganz, und **In „Sprechen“ öffnen**
+  holt ihn mit seinen Einstellungen nach Sprechen zurück.
+* **Mehr für fertige und fehlgeschlagene Texte in der Warteschlange:** **Erneut erzeugen mit…** erzeugt einen fertigen
+  Text noch einmal mit dem Modell, das Sie wählen, und fertige Zeilen haben **Exportieren…** und **Im Ordner anzeigen**.
+  **Fehlgeschlagene erneut** reiht alle fehlgeschlagenen Texte auf einmal wieder ein.
+* **Wie viel in der Warteschlange noch übrig ist:** Der Tab „Warteschlange“ zeigt, wie viele Texte warten, und sobald
+  Mimvox weiß, wie schnell ihre Modelle auf Ihrem Computer sind, auch wie lange sie etwa dauern.
+* **Ein Modell, das nicht in den Speicher passt, pausiert die Warteschlange:** Der Text wartet wieder, und die
+  Warteschlange nennt den Grund, damit die anderen Texte nicht nacheinander fehlschlagen. Es geht weiter, wenn Sie
+  **Fortsetzen** drücken, diesen Text entfernen oder ihm ein anderes Modell geben. Wartet kein anderer Text, schlägt der
+  Text mit dem Grund fehl.
 
 ## 0.13.3
 

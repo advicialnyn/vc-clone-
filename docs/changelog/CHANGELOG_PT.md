@@ -76,6 +76,17 @@
   você pode reproduzir qualquer texto que já tenha som. Depois que você pausa ou fecha o player, nada começa sozinho até
   você apertar reproduzir, ativar o Autoplay com o player fechado ou adicionar ou tentar de novo um texto quando nenhum
   outro está esperando ou sendo gerado.
+* **Mude um texto que já está na fila:** cada linha da aba Fila mostra o seu modelo de voz, e ali você pode dar outro a
+  um texto que espera, falhou ou foi parado. **Gerar em seguida** põe um texto em espera em primeiro lugar, um clique em
+  um texto o mostra inteiro, e **Abrir em Falar** o traz de volta para Falar com as configurações dele.
+* **Mais opções para textos concluídos e com falha na fila:** **Gerar de novo com…** gera mais uma vez um texto
+  concluído com o modelo que você escolher, e as linhas concluídas têm **Exportar como…** e **Mostrar na pasta**.
+  **Tentar de novo as falhas** devolve à fila todos os textos que falharam de uma vez.
+* **Quanto falta na fila:** a aba Fila mostra quantos textos esperam e, assim que o Mimvox sabe a velocidade dos modelos
+  deles no seu computador, mais ou menos quanto tempo vão levar.
+* **Um modelo que não cabe na memória pausa a fila:** o texto volta a esperar e a fila diz o motivo, para que os outros
+  textos não falhem um após o outro. A fila continua quando você aperta **Retomar fila**, remove esse texto ou dá a ele
+  outro modelo. Se nenhum outro texto espera, o texto falha e mostra o motivo.
 
 ## 0.13.3
 

@@ -82,6 +82,18 @@
   écouter tout texte qui a déjà du son. Une fois le lecteur mis en pause ou fermé, rien ne démarre tout seul tant que
   vous n’appuyez pas sur lecture, n’activez pas la lecture auto une fois le lecteur fermé ou n’ajoutez ni ne réessayez
   un texte alors qu’aucun autre n’attend ni n’est en cours de génération.
+* **Modifier un texte déjà dans la file :** chaque ligne de l’onglet File indique son modèle vocal, et un texte qui
+  attend, a échoué ou a été arrêté peut y en recevoir un autre. **Générer ensuite** place un texte en attente en
+  premier, un clic sur un texte l’affiche en entier, et **Ouvrir dans « Parler »** le ramène dans Parler avec ses
+  réglages.
+* **Plus d’actions pour les textes terminés et en échec de la file :** **Générer à nouveau avec…** génère encore une
+  fois un texte terminé avec le modèle que vous choisissez, et les lignes terminées ont **Exporter sous…** et **Afficher
+  dans le dossier**. **Réessayer les échecs** remet tous les textes en échec dans la file en une fois.
+* **Ce qu’il reste dans la file :** l’onglet File indique combien de textes attendent et, dès que Mimvox connaît la
+  vitesse de leurs modèles sur votre ordinateur, combien de temps ils prendront environ.
+* **Un modèle qui ne tient pas en mémoire met la file en pause :** le texte se remet en attente et la file dit pourquoi,
+  pour que les autres textes n’échouent pas l’un après l’autre. La file repart quand vous appuyez sur **Reprendre**,
+  retirez ce texte ou lui donnez un autre modèle. Si aucun autre texte n’attend, le texte échoue et indique la raison.
 
 ## 0.13.3
 

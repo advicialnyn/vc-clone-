@@ -71,6 +71,18 @@
   asla yarıda kesmez; Kuyruk sekmesinde sesi olan her metni çalabilirsiniz. Oynatıcıyı duraklattığınızda veya
   kapattığınızda, siz oynat düğmesine basana, oynatıcı kapalıyken otomatik oynatmayı açana ya da bekleyen veya
   oluşturulan başka metin yokken bir metin ekleyene veya yeniden deneyene kadar hiçbir şey kendiliğinden başlamaz.
+* **Kuyruktaki bir metni değiştirin:** Kuyruk sekmesindeki her satır ses modelini gösterir; bekleyen, başarısız olan
+  veya durdurulan bir metne orada başka bir model verebilirsiniz. **Sıradaki olarak oluştur** bekleyen bir metni ilk
+  sıraya alır, bir metne tıklamak onu bütünüyle gösterir ve **Konuşma sekmesinde aç** onu ayarlarıyla birlikte
+  Konuşma'ya geri getirir.
+* **Kuyruktaki biten ve başarısız metinler için daha fazlası:** **Şununla yeniden oluştur…** biten bir metni seçtiğiniz
+  modelle bir kez daha oluşturur; biten satırlarda **Dışa aktar…** ve **Klasörde göster** vardır. **Başarısızları
+  yeniden dene** başarısız olan tüm metinleri tek seferde yeniden kuyruğa alır.
+* **Kuyrukta ne kadar kaldığı:** Kuyruk sekmesi kaç metnin beklediğini, Mimvox modellerin bilgisayarınızdaki hızını
+  öğrendiğinde de bunların yaklaşık ne kadar süreceğini gösterir.
+* **Belleğe sığmayan bir model kuyruğu duraklatır:** metin yeniden beklemeye geçer ve kuyruk nedenini söyler, böylece
+  diğer metinler art arda başarısız olmaz. **Sürdür** düğmesine bastığınızda, o metni kaldırdığınızda veya ona başka bir
+  model verdiğinizde kuyruk devam eder. Bekleyen başka metin yoksa metin, nedeni gösterilerek başarısız olur.
 
 ## 0.13.3
 

@@ -237,10 +237,15 @@ SynthParams(out_path, temperature=0.8, quality="best", duration_factor=1.0, firs
    encoded from a 44.1 kHz WAV kept in `tmp/play/` for playback) and emits `tts.done` with both paths.
 
 **The queue** belongs to the app (`crates/desktop/src/ui/queue.rs`), not to the engine. Every text generated in Speak is
-an item in it: the `tts.generate` request as it was when the user added it, saved in `<data>/queue.json`. The engine
-still has one job slot and knows nothing about the items that wait: the app sends the next one when the engine is ready
-and nothing else works. It reacts to the user and to engine messages, never to a timer. A `busy` engine, or
-one that is loading or paused, puts the item back to waiting. The player follows the queue like a playlist.
+an item in it: the `tts.generate` request as it was when the user added it, saved in `<data>/queue.json`. Changing an
+item's model in the Queue tab (`queue/models.rs`) builds the request again by Speak's own rules. The engine still has
+one job slot and knows nothing about the items that wait: the app sends the next one when the engine is ready and
+nothing else works. It reacts to the user and to engine messages, never to a timer. A `busy` engine, or one that is
+loading or paused, puts the item back to waiting. When a model does not fit in memory (`no_memory`) and other items
+wait, the item goes back too and the queue pauses with the reason; the pause ends on Resume, or when that item is
+removed or gets another model. Alone, the item fails. **Open in Speak** (`speak::load_item`) puts an item's text and
+settings back into Speak. What depends on the voice (the voice, its language, the accent and exact stress) waits there
+until the engine has listed the voices. The player follows the queue like a playlist.
 
 ## Speech model: OmniVoice
 

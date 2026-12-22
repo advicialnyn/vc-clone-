@@ -68,6 +68,17 @@
   queue like a playlist, and the queue never cuts off a text of its own that is playing; in the Queue tab you can play
   any text that already has sound. Once you pause or close the player, nothing starts by itself until you press play,
   turn Autoplay on with the player closed, or add or retry a text while no other is waiting or being made.
+* **Change a text that is already in the queue:** each row of the Queue tab names its voice model, and a text that
+  waits, failed or was stopped can get another one there. **Make next** puts a waiting text first, a click on a text
+  shows all of it, and **Open in Speak** brings it back to Speak with its settings.
+* **More for finished and failed texts in the queue:** **Make again with…** makes a finished text once more with the
+  model you pick, and finished rows have **Export as…** and **Show in folder**. **Try failed again** puts all failed
+  texts back in the queue at once.
+* **How much is left in the queue:** the Queue tab shows how many texts wait and, once Mimvox knows how fast their
+  models are on your computer, about how long they will take.
+* **A model that does not fit in memory pauses the queue:** the text goes back to waiting and the queue says why, so the
+  other texts do not fail one after another. The queue goes on when you press **Resume queue**, remove that text or give
+  it another model. With no other text waiting, the text fails with the reason.
 
 ## 0.13.3
 

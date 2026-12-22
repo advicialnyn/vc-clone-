@@ -75,6 +75,17 @@
   sonando; en la pestaña Cola puedes reproducir cualquier texto que ya tenga sonido. Si pausas o cierras el reproductor,
   nada empieza por sí solo hasta que pulses reproducir, actives Autoplay con el reproductor cerrado o añadas o
   reintentes un texto cuando ningún otro espera ni se está generando.
+* **Cambia un texto que ya está en la cola:** cada fila de la pestaña Cola indica su modelo de voz, y ahí puedes dar
+  otro a un texto que espera, que falló o que se detuvo. **Generar a continuación** pone un texto en espera el primero,
+  un clic en un texto lo muestra entero y **Abrir en Hablar** lo devuelve a Hablar con sus ajustes.
+* **Más opciones para los textos terminados y fallidos de la cola:** **Volver a generar con…** genera otra vez un texto
+  terminado con el modelo que elijas, y las filas terminadas tienen **Exportar como…** y **Mostrar en la carpeta**.
+  **Reintentar fallidos** devuelve a la cola todos los textos fallidos a la vez.
+* **Cuánto queda en la cola:** la pestaña Cola muestra cuántos textos esperan y, en cuanto Mimvox sabe lo rápidos que
+  son sus modelos en tu ordenador, cuánto tardarán más o menos.
+* **Un modelo que no cabe en la memoria pausa la cola:** el texto vuelve a esperar y la cola dice por qué, así los demás
+  textos no fallan uno tras otro. La cola sigue cuando pulsas **Reanudar cola**, quitas ese texto o le das otro modelo.
+  Si no espera ningún otro texto, el texto falla e indica el motivo.
 
 ## 0.13.3
 

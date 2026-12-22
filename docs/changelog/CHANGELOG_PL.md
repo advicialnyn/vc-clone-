@@ -75,6 +75,18 @@
   gra; w zakładce Kolejka można odtworzyć każdy tekst, który ma już dźwięk. Po wstrzymaniu lub zamknięciu odtwarzacza
   nic nie zaczyna grać samo, dopóki nie naciśniesz odtwarzania, nie włączysz autoodtwarzania przy zamkniętym odtwarzaczu
   albo nie dodasz lub nie ponowisz tekstu, gdy żaden inny nie czeka ani nie powstaje.
+* **Zmiana tekstu, który już jest w kolejce:** każdy wiersz w zakładce Kolejka podaje swój model głosu, a tekst, który
+  czeka, nie udał się lub został zatrzymany, może tam dostać inny. **Wygeneruj jako następny** przenosi oczekujący tekst
+  na początek, kliknięcie tekstu pokazuje go w całości, a **Otwórz na karcie Mowa** przywraca go w zakładce Mowa razem z
+  ustawieniami.
+* **Więcej możliwości dla ukończonych i nieudanych tekstów w kolejce:** **Wygeneruj ponownie z modelem…** tworzy
+  ukończony tekst jeszcze raz wybranym modelem, a ukończone wiersze mają **Eksportuj jako…** i **Pokaż w folderze**.
+  **Ponów nieudane** przywraca do kolejki wszystkie nieudane teksty naraz.
+* **Ile zostało w kolejce:** zakładka Kolejka pokazuje, ile tekstów czeka, a gdy tylko Mimvox wie, jak szybkie są ich
+  modele na Twoim komputerze, także ile mniej więcej zajmą.
+* **Model, który nie mieści się w pamięci, wstrzymuje kolejkę:** tekst wraca do oczekujących, a kolejka podaje powód,
+  więc pozostałe teksty nie kończą się błędem jeden po drugim. Kolejka rusza dalej, gdy naciśniesz **Wznów**, usuniesz
+  ten tekst lub dasz mu inny model. Jeśli żaden inny tekst nie czeka, tekst kończy się błędem z podanym powodem.
 
 ## 0.13.3
 

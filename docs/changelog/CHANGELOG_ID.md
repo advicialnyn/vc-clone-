@@ -79,6 +79,18 @@
   suara. Setelah pemutar dijeda atau ditutup, tidak ada yang mulai sendiri sampai Anda menekan putar, mengaktifkan putar
   otomatis saat pemutar tertutup, atau menambahkan atau mencoba lagi teks saat tidak ada teks lain yang menunggu atau
   sedang dibuat.
+* **Ubah teks yang sudah ada di antrean:** setiap baris di tab Antrean menyebutkan model suaranya, dan teks yang
+  menunggu, gagal, atau dihentikan dapat diberi model lain di sana. **Buat berikutnya** menempatkan teks yang menunggu
+  di urutan pertama, klik pada teks menampilkan seluruh isinya, dan **Buka di Bicara** membawanya kembali ke Bicara
+  beserta pengaturannya.
+* **Lebih banyak pilihan untuk teks yang selesai dan gagal di antrean:** **Buat lagi dengan…** membuat ulang teks yang
+  selesai dengan model pilihan Anda, dan baris yang selesai memiliki **Ekspor ke…** dan **Tampilkan di folder**. **Coba
+  lagi yang gagal** memasukkan semua teks yang gagal ke antrean lagi sekaligus.
+* **Berapa yang tersisa di antrean:** tab Antrean menampilkan berapa teks yang menunggu dan, begitu Mimvox mengetahui
+  kecepatan modelnya di komputer Anda, kira-kira berapa lama pembuatannya.
+* **Model yang tidak muat di memori menjeda antrean:** teksnya kembali menunggu dan antrean menyebutkan alasannya,
+  sehingga teks lain tidak gagal satu per satu. Antrean berlanjut saat Anda menekan **Lanjutkan**, menghapus teks itu,
+  atau memberinya model lain. Jika tidak ada teks lain yang menunggu, teks itu gagal dengan alasannya.
 
 ## 0.13.3
 
