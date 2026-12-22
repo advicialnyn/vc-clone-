@@ -159,7 +159,7 @@ pub fn blocked(s: &AppState) -> Option<String> {
 fn desired(s: &AppState) -> Option<Want> {
     let p = s.api.prefs;
     // After the first engine start: one that finds mimvox-server holding the data folder blocks the API.
-    if !p.on || matches!(s.shell.engine, EngineStatus::Idle) || blocked(s).is_some() {
+    if !p.on || super::receiver::on(s) || matches!(s.shell.engine, EngineStatus::Idle) || blocked(s).is_some() {
         return None;
     }
     let token = if p.needs_token() { Some(s.api.token.as_ref()?.0.clone()) } else { None };

@@ -1,0 +1,751 @@
+use std::net::IpAddr;
+use std::sync::Mutex;
+use std::time::Duration;
+
+use mimvox_licence::Mode;
+use mimvox_receivers::address::{self as pairing, Code};
+use mimvox_receivers::receiver::{self as listener, Failure, Listen, Receiver, Status};
+use mimvox_receivers::{PORT, code};
+use rune::{Cx, El, Tx, col, el, row, text};
+use serde_json::{Value, json};
+
+use super::components::{Button, Tone, badge, icon_el, icons, segmented, status_dot, switch};
+use super::setuprun::{self, SPEECH_MODELS};
+use super::shell::{self, EngineStatus};
+use super::theme::{self, Palette, radius, ty};
+use super::voices::kit;
+use super::{licence, modules, settings};
+use crate::i18n::{t, tf};
+use crate::state::{AppState, Screen};
+
+const SETTINGS_KEY: &str = "receiver";
+/// The other computer pauses between blocks: a sleep in such a pause would stop its book.
+const AWAKE_AFTER_WORK_S: f64 = 10.0 * 60.0;
+const ADDRESSES_SHOWN: usize = 4;
+/// A receiver's setup leaves it out.
+const SPEECH_RECOGNITION: &str = "runtime/models/whisper/large-v3-turbo.pt";
+/// How long the copied address stays on the clipboard.
+const COPY_CLEAR: Duration = Duration::from_secs(10 * 60);
+
+pub struct ReceiverState {
+    on: bool,
+    unsaved: bool,
+    address: Option<IpAddr>,
+    addresses: Vec<IpAddr>,
+    looked: bool,
+    code: Option<Code>,
+    code_failed: bool,
+    status: Status,
+    confirm_new_code: bool,
+    /// On the app's clock.
+    awake_until: Option<f64>,
+}
+
+impl Default for ReceiverState {
+    fn default() -> Self {
+        let real = !shell::headless_run() && !cfg!(test);
+        ReceiverState::from_saved(&real.then(|| super::onboarding::setting(SETTINGS_KEY)).flatten().unwrap_or_default())
+    }
+}
+
+impl ReceiverState {
+    fn from_saved(saved: &Value) -> ReceiverState {
+        ReceiverState {
+            on: saved["on"] == json!(true),
+            unsaved: false,
+            address: saved["address"].as_str().and_then(|a| a.parse().ok()),
+            addresses: Vec::new(),
+            looked: false,
+            code: None,
+            code_failed: false,
+            status: Status::Off,
+            confirm_new_code: false,
+            awake_until: None,
+        }
+    }
+
+    fn to_saved(&self) -> Value {
+        json!({ "on": self.on, "address": self.address.map(|a| a.to_string()) })
+    }
+}
+
+/// The app is in receiver mode.
+pub fn on(s: &AppState) -> bool {
+    s.receiver.on
+}
+
+/// The parts of setup a receiver uses beside the engine.
+pub fn needs(id: &str) -> bool {
+    SPEECH_MODELS.contains(&id) || id == "ukrainian"
+}
+
+pub fn working(s: &AppState) -> bool {
+    matches!(s.receiver.status, Status::Working { .. })
+}
+
+fn commercial(s: &AppState) -> bool {
+    licence::mode(s) != Mode::Personal
+}
+
+fn choose(s: &mut AppState, on: bool) {
+    if s.receiver.on == on {
+        return;
+    }
+    s.receiver.on = on;
+    s.receiver.unsaved = true;
+    s.setup.left_out = if on { others() } else { setuprun::SetupRunState::default().left_out };
+    setuprun::measure_again(s);
+}
+
+/// The parts of setup a receiver has no use for.
+fn others() -> Vec<String> {
+    let parts = setuprun::COMPONENTS.iter().map(|c| c.id);
+    parts.filter(|id| *id != "speech" && !needs(id)).map(str::to_owned).collect()
+}
+
+/// The app starts in the mode it was closed in.
+pub fn restore(s: &mut AppState) {
+    if on(s) {
+        s.setup.left_out = others();
+        if s.screen != Screen::Onboarding {
+            s.screen = Screen::Receiver;
+        }
+    }
+}
+
+fn turn_on(s: &mut AppState) {
+    if commercial(s) || modules::busy_job(s).is_some() {
+        return;
+    }
+    s.receiver.on = true;
+    s.receiver.unsaved = true;
+    shell::stop_audio(s);
+    settings::close(s);
+    shell::set_screen(s, Screen::Receiver);
+}
+
+fn leave(s: &mut AppState) {
+    s.receiver.on = false;
+    s.receiver.unsaved = true;
+    s.receiver.confirm_new_code = false;
+    s.receiver.awake_until = None;
+    settings::close(s);
+    shell::set_screen(s, if s.shell.voices.is_empty() { Screen::Voices } else { Screen::Speak });
+    if !s.shell.scripted() && !s.shell.data_dir.join(SPEECH_RECOGNITION).is_file() {
+        setuprun::update_runtime(s);
+    }
+}
+
+fn save(s: &mut AppState) {
+    s.receiver.unsaved = false;
+    super::onboarding::save_setting(SETTINGS_KEY, s.receiver.to_saved());
+}
+
+/// The network may be another one than when the window was last looked at.
+pub fn on_focus(s: &mut AppState) {
+    if on(s) && s.receiver.looked {
+        s.receiver.addresses = listener::own_addresses();
+    }
+}
+
+fn wanted(s: &AppState) -> bool {
+    on(s)
+        && s.onboarding.runtime_present
+        && !licence::reading(s)
+        && !commercial(s)
+        && !matches!(s.shell.engine, EngineStatus::Idle)
+        && super::api::blocked(s).is_none()
+}
+
+/// True when what the window shows changed.
+pub fn settle(s: &mut AppState, tx: &mut Tx) -> bool {
+    let mut changed = false;
+    if on(s) && s.screen == Screen::Onboarding && s.onboarding.runtime_present && !setuprun::running(s) {
+        shell::set_screen(s, Screen::Receiver);
+        changed = true;
+    }
+    if s.shell.scripted() {
+        return changed;
+    }
+    // Before setup the data folder may still become another one.
+    if s.receiver.unsaved && s.onboarding.runtime_present {
+        save(s);
+    }
+    let wanted = wanted(s);
+    if wanted && !s.receiver.looked {
+        s.receiver.looked = true;
+        s.receiver.addresses = listener::own_addresses();
+        changed = true;
+    }
+    if wanted && s.receiver.code.is_none() && !s.receiver.code_failed {
+        match code::load_or_create(&s.shell.data_dir) {
+            Ok(code) => s.receiver.code = Some(code),
+            Err(e) => {
+                super::errors::logged(&t("receiver.code_unsaved"), e);
+                s.receiver.code_failed = true;
+            }
+        }
+        changed = true;
+    }
+    apply(s, s.receiver.code.clone().filter(|_| wanted));
+    keep_awake(s, tx);
+    changed
+}
+
+fn keep_awake(s: &mut AppState, tx: &mut Tx) {
+    let now = s.shell.now;
+    if working(s) {
+        s.receiver.awake_until = Some(now + AWAKE_AFTER_WORK_S);
+    }
+    s.receiver.awake_until = s.receiver.awake_until.filter(|until| *until > now);
+    if let Some(until) = s.receiver.awake_until {
+        tx.wake_at(until);
+    }
+    s.shell.work.lending = s.receiver.awake_until.is_some();
+}
+
+struct Hosting {
+    rt: tokio::runtime::Runtime,
+    receiver: Receiver,
+    code: Option<Code>,
+}
+
+static HOSTING: Mutex<Option<Hosting>> = Mutex::new(None);
+
+/// Listens with `code`; `None` stops it.
+fn apply(s: &AppState, code: Option<Code>) {
+    let mut hosting = HOSTING.lock().unwrap_or_else(|e| e.into_inner());
+    if hosting.is_none() {
+        if code.is_none() {
+            return;
+        }
+        let rt = tokio::runtime::Builder::new_multi_thread()
+            .worker_threads(2)
+            .thread_name("mimvox-receiver")
+            .enable_all()
+            .build();
+        let rt = match rt {
+            Ok(rt) => rt,
+            Err(e) => {
+                super::errors::logged(&t("receiver.start_failed"), e);
+                super::events::post(|s| s.receiver.status = Status::Failed(Failure::PortUnusable(PORT)));
+                return;
+            }
+        };
+        let report = |status| super::events::post(move |s| s.receiver.status = status);
+        let receiver = Receiver::start(rt.handle(), s.api.hub.clone(), report);
+        *hosting = Some(Hosting { rt, receiver, code: None });
+    }
+    if let Some(h) = hosting.as_mut().filter(|h| h.code != code) {
+        h.code = code.clone();
+        h.receiver.apply(code.map(|code| Listen {
+            port: PORT,
+            code,
+            name: listener::computer_name(),
+            data_dir: s.shell.data_dir.clone(),
+        }));
+    }
+}
+
+/// Listening ends with the app.
+pub fn stop_on_exit() {
+    let hosting = HOSTING.lock().unwrap_or_else(|e| e.into_inner()).take();
+    if let Some(Hosting { rt, receiver, .. }) = hosting {
+        drop(receiver);
+        rt.shutdown_timeout(Duration::from_secs(1));
+    }
+}
+
+fn try_again(s: &mut AppState) {
+    s.receiver.code_failed = false;
+    s.receiver.looked = false;
+    s.receiver.status = Status::Off;
+    // `settle` starts it anew.
+    apply(s, None);
+}
+
+/// The address chosen, while this computer has it; else the best one.
+fn address(s: &AppState) -> Option<IpAddr> {
+    let r = &s.receiver;
+    r.address.filter(|a| r.addresses.contains(a)).or(r.addresses.first().copied())
+}
+
+fn line(s: &AppState) -> Option<String> {
+    Some(pairing::line(&address(s)?.to_string(), PORT, s.receiver.code.as_ref()?))
+}
+
+fn copy(s: &mut AppState, tx: &mut Tx) {
+    if let Some(line) = line(s) {
+        let _ = tx.copy_secret(line, COPY_CLEAR);
+        shell::toast(s, Tone::Success, t("receiver.copied"));
+    }
+}
+
+fn new_code(s: &mut AppState) {
+    s.receiver.confirm_new_code = false;
+    if s.shell.scripted() {
+        return;
+    }
+    match code::rotate(&s.shell.data_dir) {
+        Ok(code) => {
+            s.receiver.code = Some(code);
+            shell::toast(s, Tone::Success, t("receiver.new_code_made"));
+        }
+        Err(e) => shell::toast(s, Tone::Danger, super::errors::logged(&t("receiver.code_unsaved"), e)),
+    }
+}
+
+/// The switch in Settings > General.
+pub fn settings_row(s: &AppState, p: Palette) -> Option<El> {
+    let on = on(s);
+    let why = if on {
+        None
+    } else if commercial(s) {
+        Some(t("receiver.commercial"))
+    } else {
+        modules::busy_job(s)
+    };
+    let toggle =
+        switch(
+            p,
+            "receiver-on",
+            &t("receiver.turn_on"),
+            on,
+            why.is_none(),
+            move |s: &mut AppState| {
+                if on { leave(s) } else { turn_on(s) }
+            },
+        );
+    let detail = why.unwrap_or_else(|| t("receiver.turn_on_detail"));
+    Some(settings::setting_row(p, &t("receiver.turn_on"), &detail, toggle))
+}
+
+/// First setup: what this computer is for.
+pub fn setup_choice(s: &AppState, p: Palette) -> Option<El> {
+    if commercial(s) || s.onboarding.runtime_present || s.setup.phase != setuprun::Phase::Idle {
+        return None;
+    }
+    let option = |key: &'static str, title: String, what: String, choice: bool| {
+        let on = on(s) == choice;
+        let ring = el().size(16.0, 16.0).radius(8.0).center().border(1.5, if on { p.accent } else { p.text_faint });
+        row()
+            .key(key)
+            .role("radio")
+            .label(title.clone())
+            .checked(on)
+            .focusable(true)
+            .w(0.0)
+            .grow(1.0)
+            .gap(12.0)
+            .padding(14.0)
+            .radius(radius::CARD)
+            .fill(if on { p.accent.alpha(0.12) } else { p.well })
+            .border(1.0, if on { p.accent.alpha(0.7) } else { p.well_rim })
+            .cursor(rune::Cursor::Pointer)
+            .on_press(move |s: &mut AppState| choose(s, choice))
+            .child(ring.mt(1.0).children(on.then(|| el().size(8.0, 8.0).radius(4.0).fill(p.accent))))
+            .child(
+                col()
+                    .grow(1.0)
+                    .min_w(0.0)
+                    .gap(4.0)
+                    .child(text(title).font(ty::LABEL).color(p.text).wrap())
+                    .child(text(what).font(ty::CAPTION).color(p.text_dim).wrap()),
+            )
+    };
+    Some(
+        row()
+            .key("setup-use")
+            .role("radiogroup")
+            .w_full()
+            .gap(12.0)
+            .child(option("use-normal", t("receiver.setup_normal"), t("receiver.setup_normal_what"), false))
+            .child(option("use-receiver", t("receiver.turn_on"), t("receiver.setup_help_what"), true)),
+    )
+}
+
+struct Look {
+    tone: Tone,
+    title: String,
+    detail: String,
+    pulse: bool,
+    retry: bool,
+}
+
+fn look(s: &AppState) -> Look {
+    let said = |tone, title: String, detail: &str| Look { tone, title, detail: t(detail), pulse: false, retry: false };
+    let failed = |detail| Look { retry: true, ..said(Tone::Danger, t("receiver.cannot_connect"), detail) };
+    if s.receiver.code_failed {
+        return failed("receiver.code_unsaved");
+    }
+    if matches!(s.shell.engine, EngineStatus::Stopped { .. } | EngineStatus::Unavailable { .. })
+        && !setuprun::running(s)
+    {
+        return said(Tone::Danger, t("receiver.not_ready"), "receiver.not_ready_detail");
+    }
+    match &s.receiver.status {
+        Status::Failed(Failure::PortInUse(_)) => failed("receiver.port_in_use"),
+        Status::Failed(Failure::PortDenied(_)) => failed("receiver.port_denied"),
+        Status::Failed(Failure::PortUnusable(_)) => failed("receiver.start_failed"),
+        Status::Working { name } => {
+            let title = tf("receiver.working", &[("name", name)]);
+            Look { pulse: true, ..said(Tone::Accent, title, "receiver.working_detail") }
+        }
+        Status::Connected { name } => {
+            said(Tone::Success, tf("receiver.connected", &[("name", name)]), "receiver.connected_detail")
+        }
+        Status::Listening(_) if address(s).is_none() => {
+            Look { retry: true, ..said(Tone::Warning, t("receiver.no_network"), "receiver.no_network_detail") }
+        }
+        Status::Listening(_) if matches!(s.shell.engine, EngineStatus::Ready { .. }) => {
+            said(Tone::Neutral, t("receiver.waiting"), "receiver.waiting_detail")
+        }
+        _ => {
+            let title = t("receiver.getting_ready");
+            Look { pulse: true, ..said(Tone::Warning, title, "receiver.getting_ready_detail") }
+        }
+    }
+}
+
+fn state_card(s: &AppState, p: Palette) -> El {
+    let look = look(s);
+    let retry = look.retry.then(|| {
+        let again = Button::new(t("receiver.try_again")).icon(&icons::REFRESH).key("receiver-retry");
+        again.on_press(try_again).build(p)
+    });
+    let said = col()
+        .grow(1.0)
+        .min_w(0.0)
+        .gap(3.0)
+        .child(text(look.title.clone()).font(ty::TITLE).color(p.text).wrap())
+        .child(text(look.detail).font(ty::BODY).color(p.text_dim).wrap());
+    kit::card(&p).key("receiver-state").child(
+        row()
+            .key("receiver-status")
+            .role("status")
+            .label(look.title)
+            .w_full()
+            .gap(14.0)
+            .center_y()
+            .child(status_dot(p, look.tone, look.pulse))
+            .child(said)
+            .children(retry),
+    )
+}
+
+/// Windows and macOS ask once whether other computers may connect to a program.
+fn firewall_note(s: &AppState) -> Option<String> {
+    let key = if cfg!(target_os = "macos") {
+        "receiver.firewall_mac"
+    } else if cfg!(windows) || s.shell.scripted() {
+        "receiver.firewall_windows"
+    } else {
+        return None;
+    };
+    matches!(s.receiver.status, Status::Listening(_)).then(|| t(key))
+}
+
+fn caption(p: Palette, said: String) -> El {
+    text(said).font(ty::CAPTION).color(p.text_dim).wrap()
+}
+
+fn address_card(s: &AppState, p: Palette) -> Option<El> {
+    let well = row()
+        .key("receiver-address-well")
+        .grow(1.0)
+        .min_w(0.0)
+        .min_h(34.0)
+        .px(12.0)
+        .py(8.0)
+        .center_y()
+        .radius(radius::CONTROL)
+        .fill(p.well)
+        .border(1.0, p.well_rim)
+        .child(text(line(s)?).key("receiver-address").font(ty::NUM).color(p.text).wrap());
+    let copy = Button::new(t("receiver.copy")).primary().key("receiver-copy").on_press_tx(copy).build(p);
+    let renew = Button::new(t("receiver.new_code")).small().icon(&icons::REFRESH).key("receiver-new-code");
+    let title = text(t("receiver.address")).font(ty::TITLE).color(p.text).grow(1.0).min_w(0.0).wrap();
+    let head = row().w_full().gap(12.0).center_y().child(title);
+    let mut card = kit::card(&p)
+        .key("receiver-address-card")
+        .gap(10.0)
+        .child(head.child(renew.on_press(|s| s.receiver.confirm_new_code = true).build(p)))
+        .child(row().w_full().gap(10.0).center_y().child(well).child(copy));
+    if s.receiver.confirm_new_code {
+        card = card.child(new_code_ask(p));
+    }
+    let shown: Vec<IpAddr> = s.receiver.addresses.iter().copied().take(ADDRESSES_SHOWN).collect();
+    if shown.len() > 1 {
+        let names: Vec<String> = shown.iter().map(IpAddr::to_string).collect();
+        let names: Vec<&str> = names.iter().map(String::as_str).collect();
+        let at = address(s).and_then(|now| shown.iter().position(|a| *a == now)).unwrap_or(0);
+        let pick = segmented(p, "receiver-which", &names, at, move |s: &mut AppState, i| {
+            s.receiver.address = shown.get(i).copied();
+            s.receiver.unsaved = true;
+        });
+        card = card.child(row().w_full().child(pick)).child(caption(p, t("receiver.which_address")));
+    }
+    card = card.child(caption(p, t("receiver.address_detail")));
+    Some(card.children(firewall_note(s).map(|note| caption(p, note))))
+}
+
+fn new_code_ask(p: Palette) -> El {
+    let keep = Button::new(t("receiver.keep_code")).small().key("receiver-keep-code");
+    let make = Button::new(t("receiver.new_code")).small().danger().key("receiver-new-code-yes");
+    row()
+        .key("receiver-new-code-ask")
+        .w_full()
+        .gap(8.0)
+        .center_y()
+        .padding(10.0)
+        .radius(radius::CONTROL)
+        .fill(p.warn.alpha(0.1))
+        .border(1.0, p.warn.alpha(0.35))
+        .child(text(t("receiver.new_code_ask")).font(ty::BODY).color(p.text).wrap().grow(1.0).min_w(0.0))
+        .child(keep.on_press(|s| s.receiver.confirm_new_code = false).build(p))
+        .child(make.on_press(new_code).build(p))
+}
+
+fn models_card(s: &AppState, p: Palette) -> El {
+    let card = s.onboarding.device.as_ref().map(|d| {
+        let no_card = super::onboarding::backend(s) == Some("cpu");
+        let said = if no_card { t("receiver.no_card") } else { d.name.clone().unwrap_or_default() };
+        row()
+            .w_full()
+            .gap(10.0)
+            .center_y()
+            .child(icon_el(&icons::CHIP, 16.0, p.text_dim))
+            .child(text(said).font(ty::BODY).color(p.text).wrap().grow(1.0).min_w(0.0))
+    });
+    let models = setuprun::COMPONENTS.iter().filter(|c| needs(c.id) && modules::status(s, c.id) == modules::Status::On);
+    let models = models.map(|c| badge(p, &c.label(), Tone::Neutral));
+    let change = Button::new(t("settings.modules")).small().key("receiver-modules").on_press_tx(settings::open_modules);
+    let title = text(t("receiver.models")).font(ty::TITLE).color(p.text).grow(1.0).min_w(0.0).wrap();
+    kit::card(&p)
+        .key("receiver-models")
+        .gap(10.0)
+        .children(card)
+        .child(row().w_full().gap(12.0).center_y().child(title).child(change.build(p)))
+        .child(row().w_full().gap(8.0).flex_wrap().children(models))
+        .child(caption(p, t("receiver.models_detail")))
+}
+
+pub fn view(s: &AppState, cx: &mut Cx<AppState>) -> El {
+    let p = theme::palette(s, cx);
+    let page = col().w_full().gap(14.0).child(kit::header(&p, &t("receiver.title"), &t("receiver.subtitle")));
+    let page = if commercial(s) {
+        page.child(kit::notice(&p, Tone::Warning, &t("receiver.commercial")).key("receiver-commercial"))
+    } else {
+        page.child(state_card(s, p)).children(address_card(s, p)).child(models_card(s, p))
+    };
+    let leave = Button::new(t("receiver.leave")).ghost().key("receiver-leave").on_press(leave).build(p);
+    kit::page(page.child(row().w_full().justify_end().child(leave)))
+}
+
+fn scene(s: &mut AppState, status: Status) {
+    super::settings::demo_state(s);
+    s.receiver.on = true;
+    s.screen = Screen::Receiver;
+    s.onboarding.device = super::onboarding::device("cuda", "NVIDIA GeForce RTX 4070", 12.0);
+    s.shell.components = Some(["speech", "omnivoice", "voxcpm", "chatterbox", "qwen"].map(str::to_owned).to_vec());
+    s.shell.components_off = Vec::new();
+    s.receiver.code = Code::parse("0123456789ABCDEFGHJKMNPQRS").ok();
+    s.receiver.addresses = vec![IpAddr::from([192, 168, 1, 23])];
+    s.receiver.status = status;
+}
+
+fn listening() -> Status {
+    Status::Listening(([0, 0, 0, 0], PORT).into())
+}
+
+fn scene_waiting(s: &mut AppState) {
+    scene(s, listening());
+}
+
+fn scene_addresses(s: &mut AppState) {
+    scene_waiting(s);
+    s.receiver.addresses.extend([IpAddr::from([10, 8, 0, 2]), IpAddr::from([100, 101, 102, 103])]);
+}
+
+fn scene_new_code(s: &mut AppState) {
+    scene(s, Status::Connected { name: "Anna's laptop".into() });
+    s.receiver.confirm_new_code = true;
+}
+
+fn scene_connected(s: &mut AppState) {
+    scene(s, Status::Connected { name: "Anna's laptop".into() });
+}
+
+fn scene_working(s: &mut AppState) {
+    scene(s, Status::Working { name: "Anna's laptop".into() });
+}
+
+fn scene_getting_ready(s: &mut AppState) {
+    scene_waiting(s);
+    s.shell.set_engine(EngineStatus::Starting { since: 0.0 });
+}
+
+fn scene_engine_stopped(s: &mut AppState) {
+    scene_waiting(s);
+    s.shell.set_engine(EngineStatus::Stopped { code: Some(1), detail: Default::default() });
+}
+
+fn scene_no_network(s: &mut AppState) {
+    scene_waiting(s);
+    s.receiver.addresses.clear();
+}
+
+fn scene_port_taken(s: &mut AppState) {
+    scene(s, Status::Failed(Failure::PortInUse(PORT)));
+}
+
+fn scene_port_denied(s: &mut AppState) {
+    scene(s, Status::Failed(Failure::PortDenied(PORT)));
+}
+
+fn scene_start_failed(s: &mut AppState) {
+    scene(s, Status::Failed(Failure::PortUnusable(PORT)));
+}
+
+fn scene_code_unsaved(s: &mut AppState) {
+    scene_waiting(s);
+    s.receiver.code_failed = true;
+}
+
+fn scene_no_card(s: &mut AppState) {
+    scene_waiting(s);
+    s.onboarding.device = super::onboarding::device("cpu", "CPU", 0.0);
+}
+
+fn scene_commercial(s: &mut AppState) {
+    scene_waiting(s);
+    licence::demo(s, true, true);
+}
+
+fn scene_modules(s: &mut AppState) {
+    scene_waiting(s);
+    settings::demo_modules(s);
+}
+
+fn scene_setup(s: &mut AppState) {
+    super::onboarding::base(s);
+    choose(s, true);
+}
+
+pub fn scenes() -> &'static [super::Scene] {
+    &[
+        ("receiver_setup", scene_setup),
+        ("receiver_waiting", scene_waiting),
+        ("receiver_addresses", scene_addresses),
+        ("receiver_new_code", scene_new_code),
+        ("receiver_connected", scene_connected),
+        ("receiver_working", scene_working),
+        ("receiver_getting_ready", scene_getting_ready),
+        ("receiver_engine_stopped", scene_engine_stopped),
+        ("receiver_no_network", scene_no_network),
+        ("receiver_port_taken", scene_port_taken),
+        ("receiver_port_denied", scene_port_denied),
+        ("receiver_start_failed", scene_start_failed),
+        ("receiver_code_unsaved", scene_code_unsaved),
+        ("receiver_no_card", scene_no_card),
+        ("receiver_commercial", scene_commercial),
+        ("receiver_modules", scene_modules),
+    ]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn keys(s: AppState) -> Vec<String> {
+        let _heavy = crate::ui::CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        let text = rune::text::TextSystem::new(&[crate::NOTO_REGULAR, crate::NOTO_BOLD], ("Noto Sans", "Noto Sans"));
+        let env = rune::runtime::Env::new(true, 1.0);
+        let mut rt = rune::runtime::Runtime::with_text(s, crate::ui::view, (1040.0, 700.0), env, text);
+        rt.frame(0.0);
+        rt.elements().iter().filter_map(|e| e.key.clone()).collect()
+    }
+
+    fn has(keys: &[String], key: &str) -> bool {
+        keys.iter().any(|k| k == key)
+    }
+
+    #[test]
+    fn the_mode_and_the_address_are_the_same_after_a_restart() {
+        let saved = json!({ "on": true, "address": "192.168.1.23" });
+        assert_eq!(ReceiverState::from_saved(&saved).to_saved(), saved);
+        let new = ReceiverState::from_saved(&Value::Null);
+        assert!(!new.on && new.address.is_none());
+
+        let mut s = AppState { screen: Screen::Speak, ..AppState::default() };
+        restore(&mut s);
+        assert_eq!(s.screen, Screen::Speak);
+        s.receiver = ReceiverState::from_saved(&saved);
+        restore(&mut s);
+        assert_eq!(s.screen, Screen::Receiver);
+    }
+
+    #[test]
+    fn first_setup_of_a_receiver_installs_only_voice_models() {
+        let mut s = AppState::default();
+        super::super::onboarding::base(&mut s);
+        let normal = s.setup.left_out.clone();
+        choose(&mut s, true);
+        let installed: Vec<_> =
+            setuprun::COMPONENTS.iter().map(|c| c.id).filter(|id| !s.setup.left_out.iter().any(|x| x == id)).collect();
+        assert_eq!(installed, ["speech", "omnivoice", "voxcpm", "chatterbox", "zonos", "dots", "qwen", "ukrainian"]);
+        choose(&mut s, false);
+        assert_eq!(s.setup.left_out, normal);
+    }
+
+    #[test]
+    fn the_mode_has_one_page_and_can_be_left() {
+        let mut s = AppState::default();
+        scene_waiting(&mut s);
+        shell::set_screen(&mut s, Screen::Speak);
+        assert_eq!(s.screen, Screen::Receiver);
+        settings::open(&mut s);
+        let shown = keys(s);
+        for key in ["receiver-address", "settings-general", "settings-modules"] {
+            assert!(has(&shown, key), "{key}");
+        }
+        for key in ["tab-strip", "voice-pill", "settings-api", "settings-licence"] {
+            assert!(!has(&shown, key), "{key}");
+        }
+        let mut s = AppState::default();
+        scene_waiting(&mut s);
+        leave(&mut s);
+        assert!(!on(&s));
+        assert_ne!(s.screen, Screen::Receiver);
+        assert!(has(&keys(s), "tab-strip"));
+    }
+
+    #[test]
+    fn a_receiver_does_not_listen_in_commercial_mode_or_before_setup() {
+        let mut s = AppState::default();
+        scene_waiting(&mut s);
+        s.onboarding.runtime_present = true;
+        assert!(wanted(&s));
+        s.onboarding.runtime_present = false;
+        assert!(!wanted(&s));
+        s.onboarding.runtime_present = true;
+        licence::demo(&mut s, true, true);
+        assert!(!wanted(&s));
+        assert!(!has(&keys(s), "receiver-address"));
+
+        let mut s = AppState::default();
+        licence::demo(&mut s, true, true);
+        turn_on(&mut s);
+        assert!(!on(&s));
+    }
+
+    #[test]
+    fn a_new_address_of_the_computer_replaces_one_it_lost() {
+        let mut s = AppState::default();
+        scene_addresses(&mut s);
+        s.receiver.address = Some(IpAddr::from([10, 8, 0, 2]));
+        assert!(line(&s).unwrap().starts_with("mimvox://10.8.0.2:7862/"));
+        s.receiver.addresses.remove(1);
+        assert!(line(&s).unwrap().starts_with("mimvox://192.168.1.23:7862/"));
+    }
+}

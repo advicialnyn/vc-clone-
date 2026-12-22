@@ -12,6 +12,8 @@ pub(super) struct Work {
     // A job's final event can precede the answer naming it.
     ended: HashSet<String>,
     inhibitor: Option<Sender<()>>,
+    /// Speech for another computer.
+    pub lending: bool,
 }
 
 impl Work {
@@ -65,7 +67,7 @@ impl Work {
     }
 
     pub fn update(&mut self, enabled: bool, acquire: impl FnOnce() -> Sender<()>) {
-        if enabled && !(self.pending.is_empty() && self.jobs.is_empty()) {
+        if enabled && (self.lending || !(self.pending.is_empty() && self.jobs.is_empty())) {
             self.inhibitor.get_or_insert_with(acquire);
         } else {
             self.inhibitor = None;
@@ -208,6 +210,17 @@ mod tests {
             work.update(true, || panic!("{end}"));
             assert_eq!(released.try_recv(), Err(Disconnected));
         }
+    }
+
+    #[test]
+    fn speech_for_another_computer_keeps_this_one_awake() {
+        let mut work = Work { lending: true, ..Work::default() };
+        let (first, released) = mpsc::channel();
+        work.update(true, || first);
+        assert_eq!(released.try_recv(), Err(Empty));
+        work.lending = false;
+        work.update(true, || panic!("nothing to do"));
+        assert_eq!(released.try_recv(), Err(Disconnected));
     }
 
     #[test]

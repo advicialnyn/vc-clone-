@@ -832,7 +832,8 @@ fn restore(s: &mut AppState, state: Option<State>) {
 }
 
 fn shown(s: &AppState) -> bool {
-    s.licence.available && s.screen != Screen::Onboarding
+    let there = s.screen != Screen::Onboarding && (s.screen != Screen::Receiver || commercial(s));
+    s.licence.available && there
 }
 
 static BRIEFCASE: rune::Icon = rune::Icon {

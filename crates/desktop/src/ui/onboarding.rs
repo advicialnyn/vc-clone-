@@ -641,7 +641,9 @@ pub fn view(s: &AppState, cx: &mut Cx<AppState>) -> El {
             .child(text("Mimvox").font(ty::TITLE).color(p.text_dim)),
     );
 
-    let intro = text(t("onboarding.intro")).font(ty::BODY).color(p.text_dim).wrap();
+    let receiver = super::receiver::on(s);
+    let intro = t(if receiver { "receiver.setup_intro" } else { "onboarding.intro" });
+    let intro = text(intro).font(ty::BODY).color(p.text_dim).wrap();
 
     let steps = row()
         .w_full()
@@ -650,10 +652,17 @@ pub fn view(s: &AppState, cx: &mut Cx<AppState>) -> El {
         .child(step(&p, 2, &t("onboarding.step_train"), &t("onboarding.step_train_sub")))
         .child(step(&p, 3, &t("onboarding.step_speak"), &t("onboarding.step_speak_sub")));
 
-    let mut page = col().w_full().gap(18.0).child(kit::panel(&p).gap(18.0).child(hero).child(intro).child(steps));
+    let top = kit::panel(&p)
+        .gap(18.0)
+        .child(hero)
+        .children(super::receiver::setup_choice(s, p).filter(|_| !folder_missing(s)))
+        .child(intro)
+        .children((!receiver).then_some(steps));
+    let mut page = col().w_full().gap(18.0).child(top);
     page = page.child(engine_card(&p, s));
 
-    if folder_missing(s) {
+    // In receiver mode its page opens by itself.
+    if folder_missing(s) || receiver {
         return kit::page(page);
     }
     let ready = o.runtime_present;
@@ -875,7 +884,7 @@ fn kv(p: &Palette, k: &str, v: String) -> El {
         .child(text(v).font(ty::BODY).color(p.text).grow(1.0).min_w(0.0).truncate())
 }
 
-fn base(s: &mut AppState) {
+pub(super) fn base(s: &mut AppState) {
     s.screen = Screen::Onboarding;
     s.shell.set_engine(ShellEngine::Unavailable { reason: super::shell::NOT_INSTALLED.into() });
     s.onboarding = OnboardingState {
@@ -892,7 +901,7 @@ fn base(s: &mut AppState) {
     s.onboarding.free_space = Some((loc, Some(412_300_000_000)));
 }
 
-fn device(backend: &str, name: &str, vram: f32) -> Option<DeviceInfo> {
+pub(super) fn device(backend: &str, name: &str, vram: f32) -> Option<DeviceInfo> {
     Some(DeviceInfo {
         backend: Some(backend.into()),
         name: Some(name.into()),

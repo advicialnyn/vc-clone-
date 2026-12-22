@@ -21,13 +21,16 @@ pub enum Screen {
     Redub,
     Design,
     Queue,
+    /// All of the app in receiver mode.
+    #[cfg_attr(not(feature = "receivers"), expect(dead_code))]
+    Receiver,
 }
 
 impl Screen {
-    /// The tab's name in `settings.json`; `None` for the welcome screen.
+    /// The tab's name in `settings.json`; `None` for the screens without tabs.
     pub fn key(self) -> Option<&'static str> {
         Some(match self {
-            Screen::Onboarding => return None,
+            Screen::Onboarding | Screen::Receiver => return None,
             Screen::Voices => "voices",
             Screen::Record => "record",
             Screen::Train => "train",
@@ -79,6 +82,8 @@ pub struct AppState {
     pub design: crate::ui::design::DesignState,
     #[cfg_attr(feature = "appstore", expect(dead_code))]
     pub offer: crate::ui::offer::OfferState,
+    #[cfg_attr(not(feature = "receivers"), expect(dead_code))]
+    pub receiver: crate::ui::receiver::ReceiverState,
 }
 
 impl Default for AppState {
@@ -96,7 +101,7 @@ impl Default for AppState {
         } else {
             Screen::default()
         };
-        AppState {
+        let mut s = AppState {
             screen,
             shell,
             engine: None,
@@ -127,7 +132,10 @@ impl Default for AppState {
             voiceimport: Default::default(),
             design: Default::default(),
             offer: crate::ui::offer::OfferState::new(),
-        }
+            receiver: Default::default(),
+        };
+        crate::ui::receiver::restore(&mut s);
+        s
     }
 }
 

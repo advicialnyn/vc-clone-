@@ -184,7 +184,7 @@ pub fn settle(s: &mut AppState) -> bool {
     false
 }
 
-fn close(s: &mut AppState) {
+pub(super) fn close(s: &mut AppState) {
     s.settings.open = false;
     super::modules::reset(s);
     super::licence::reset(s);
@@ -231,6 +231,7 @@ pub fn overlay(s: &AppState, p: &Palette) -> Option<El> {
     } else {
         fold(Section::Licence, &t("check.title"), super::check::summary(s), super::check::section)
     };
+    let everything = !super::receiver::on(s);
     let body = col()
         .key("settings-list")
         .w_full()
@@ -241,8 +242,8 @@ pub fn overlay(s: &AppState, p: &Palette) -> Option<El> {
         .scroll_edge_fade(12.0)
         .child(fold(Section::General, &t("settings.general"), general_summary(s), general_section))
         .child(fold(Section::Modules, &t("settings.modules"), super::modules::summary(s), super::modules::section))
-        .child(super::check::drops(s, p, licence))
-        .child(fold(Section::Api, "API", api_summary(s), api_section));
+        .children(everything.then(|| super::check::drops(s, p, licence)))
+        .children(everything.then(|| fold(Section::Api, "API", api_summary(s), api_section)));
     #[cfg(feature = "appstore")]
     let body = body.child(super::legal::card(p));
     let card = col()
@@ -325,7 +326,8 @@ fn general_section(s: &AppState, p: Palette) -> El {
         // As high as its title: the chip is taller and would widen the gap below.
         .child(setting_row(p, &t("language.choose"), "", shell::language_chip(s, p)).h(17.0))
         .child(setting_row(p, &t("settings.awake"), &t("settings.awake_detail"), awake))
-        .child(setting_row(p, &t("settings.autoplay"), &t("settings.autoplay_detail"), autoplay));
+        .child(setting_row(p, &t("settings.autoplay"), &t("settings.autoplay_detail"), autoplay))
+        .children(super::receiver::settings_row(s, p));
     let data = part(p, "settings-data", &t("settings.data"), super::relocate::section(s, &p));
     col().key("general-section").w_full().gap(14.0).child(switches).child(data)
 }
@@ -396,7 +398,7 @@ fn api_summary(s: &AppState) -> String {
     }
 }
 
-fn setting_row(p: Palette, title: &str, detail: &str, control: El) -> El {
+pub(super) fn setting_row(p: Palette, title: &str, detail: &str, control: El) -> El {
     row()
         .w_full()
         .gap(16.0)
@@ -703,7 +705,7 @@ fn notice(p: Palette, s: &AppState) -> El {
         .child(card)
 }
 
-fn demo_state(s: &mut AppState) {
+pub(super) fn demo_state(s: &mut AppState) {
     super::speak::scene_idle(s);
     super::relocate::demo(s);
     super::modules::demo(s);
@@ -814,6 +816,12 @@ fn modules_demo(s: &mut AppState) {
 pub(super) fn scene_licence(s: &mut AppState) {
     demo(s);
     s.settings.fold = Some(Section::Licence);
+}
+
+#[cfg(feature = "receivers")]
+pub(super) fn demo_modules(s: &mut AppState) {
+    open(s);
+    s.settings.fold = Some(Section::Modules);
 }
 
 pub(super) fn scene_modules(s: &mut AppState) {
