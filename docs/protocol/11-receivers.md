@@ -102,7 +102,8 @@ block is on disk. `Lanes.width(backend, lang)` says how many blocks to ask for a
 `Lanes.listeners` are called when it may have changed. With a width of 1 everything runs as it did before receivers.
 
 - A lane is usable for a block when its receiver is connected, turned on, and has the model `ready` or `idle`.
-- **Order.** Callers ask for up to `width` blocks at once and use them in the order of the text.
+- **Order.** Callers ask for up to `width` blocks at once and use them in the order of the text (`ahead.py`). At most
+  `3 * width` are asked for and not used yet, so a slow first block neither stops the other lanes nor fills the disk.
 - **Never slower.** Each lane's speed is measured on its own blocks (seconds of work for a character of text). A block
   goes to a lane only when it should be done there sooner than by waiting for a faster lane. A block still running on a
   slow lane when a faster one is free is started there too; the first to finish is used, the other cancelled. A lane not
