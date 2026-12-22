@@ -255,7 +255,7 @@ impl Host {
                         };
                         if there {
                             let name = first.name.clone();
-                            tokio::spawn(async move { refuse(&guest.tx, "busy", &name).await });
+                            tokio::spawn(refuse(guest.tx, guest.rx, "busy", name));
                             continue;
                         }
                     }
@@ -291,9 +291,9 @@ impl Host {
     }
 }
 
-async fn refuse(tx: &Tx, code: &str, message: &str) {
-    let error = Message::Error { id: None, code: code.into(), message: message.into(), reason: None };
-    let _ = tx.send(&error).await;
+/// Takes the receiving half too: without it the connection ends before the answer is out.
+async fn refuse(tx: Tx, _rx: Rx, code: &str, message: String) {
+    let _ = tx.send(&Message::Error { id: None, code: code.into(), message, reason: None }).await;
 }
 
 /// One host on a connection that is there already, until it ends; for a second card of the host's own computer.
@@ -324,7 +324,7 @@ where
     let hello = tokio::time::timeout(HELLO_WAIT, rx.recv()).await.ok()?.ok()?;
     let Incoming::Message(Message::Hello(hello)) = hello else { return None };
     if hello.protocol != crate::PROTOCOL {
-        refuse(&tx, "protocol", APP).await;
+        refuse(tx, rx, "protocol", APP.into()).await;
         return None;
     }
     let name: String = hello.name.chars().filter(|c| !c.is_control()).take(64).collect();
@@ -459,6 +459,10 @@ impl Session {
         }
         if self.waiting.is_some() || self.running.as_ref().is_some_and(|b| !b.cancel.is_cancelled()) {
             return self.fail(id, "busy", None).await;
+        }
+        // An engine that starts deletes the files laid out for it, so none are before it has told its models.
+        if self.bridge.state().borrow().models.is_empty() {
+            return self.fail(id, "not_ready", None).await;
         }
         if !files::acceptable(&files) {
             return self.fail(id, "internal", Some("files")).await;

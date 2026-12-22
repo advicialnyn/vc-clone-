@@ -126,6 +126,10 @@ async fn a_host_with_the_line_gets_its_block() {
     let Incoming::Message(Message::Hello(hello)) = rx.recv().await.unwrap() else { panic!("no hello") };
     assert_eq!(hello.name, "attic");
     server.says("desk is connected", &code.grouped()).await;
+    if hello.state.is_none_or(|s| s.models.is_empty()) {
+        let Incoming::Message(Message::State(state)) = rx.recv().await.unwrap() else { panic!("no state") };
+        assert_eq!(state.models.len(), 1);
+    }
 
     std::fs::write(home.0.path().join("clip.wav"), "clip ").unwrap();
     let clip = channel::hashed(&path.join("clip.wav")).await.unwrap();
@@ -137,7 +141,7 @@ async fn a_host_with_the_line_gets_its_block() {
     let made = loop {
         match rx.recv().await.unwrap() {
             Incoming::File(made) => break made,
-            Incoming::Message(Message::Need { .. } | Message::State(_)) => {}
+            Incoming::Message(Message::Need { .. }) => {}
             other => panic!("{other:?}"),
         }
     };

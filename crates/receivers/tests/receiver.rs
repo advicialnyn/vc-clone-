@@ -84,6 +84,13 @@ impl Setup {
         soon("ready", async { while events.recv().await.unwrap().event != "ready" {} }).await;
     }
 
+    /// A block that the engine works on until it is cancelled.
+    async fn long_block(&self, host: &mut Host, id: u64) {
+        let mut events = self.hub.subscribe();
+        host.begin(id, "wait", b"clip ").await;
+        soon("work", async { while events.recv().await.unwrap().event != "test.waiting" {} }).await;
+    }
+
     fn listen(&self, port: u16) {
         let data_dir = self.cfg.data_dir.clone();
         self.receiver.apply(Some(Listen { port, code: self.code.clone(), name: "attic".into(), data_dir }));
@@ -282,6 +289,9 @@ async fn a_host_that_comes_before_the_engine_hears_of_its_models_later() {
     s.port = s.until_listening().await;
     let mut host = s.early_host("desk").await;
     assert_eq!(host.state, State::default());
+    let (named, _) = host.clip(b"clip ").await;
+    host.run(7, "early", vec![named]).await;
+    assert_eq!(host.error().await, error(7, "not_ready", None));
     s.start_engine().await;
     assert_eq!(host.new_state().await.models.len(), 1);
     host.begin(1, "one", b"clip ").await;
@@ -353,8 +363,7 @@ async fn a_host_that_fell_silent_gives_its_place_up() {
 async fn a_host_that_goes_in_the_middle_of_a_block_frees_the_engine() {
     let mut s = Setup::new().await;
     let mut host = s.host("desk").await;
-    host.begin(1, "wait", b"clip").await;
-    s.until(working("desk")).await;
+    s.long_block(&mut host, 1).await;
     drop(host);
     s.until_listening().await;
     let mut next = s.host("laptop").await;
@@ -363,16 +372,21 @@ async fn a_host_that_goes_in_the_middle_of_a_block_frees_the_engine() {
     assert_eq!(s.asked("block.cancel").len(), 1);
     drop(next);
     s.until_listening().await;
-    assert_eq!(s.folders(), 0);
+    // The folder of the first host goes only once the engine has let go of its block.
+    soon("empty folder", async {
+        while s.folders() > 0 {
+            tokio::time::sleep(Duration::from_millis(5)).await
+        }
+    })
+    .await;
     s.end().await;
 }
 
 #[tokio::test(flavor = "multi_thread")]
 async fn one_block_at_a_time_and_a_cancelled_one_makes_room() {
-    let mut s = Setup::new().await;
+    let s = Setup::new().await;
     let mut host = s.host("desk").await;
-    host.begin(1, "wait", b"clip ").await;
-    s.until(working("desk")).await;
+    s.long_block(&mut host, 1).await;
     let (named, _) = host.clip(b"clip ").await;
     host.run(2, "two", vec![named.clone()]).await;
     assert_eq!(host.error().await, error(2, "busy", None));

@@ -73,7 +73,8 @@ message is at most 1 MiB; more ends the connection.
   model's prompt cache.
 - `run` has the `op` `synth`, with the `params` of `block.synth` without `reference`, `timbre` and `out`. `need` comes
   only when something is missing. The one file of `done` has the role `out`. A `cancel` ends in `error` with
-  `code: "cancelled"`, or in `done` when the block was ready before.
+  `code: "cancelled"`, or in `done` when the block was ready before. While `state` has no models, as before the
+  receiver's engine has started, `run` gets `not_ready`.
 - Texts and voices are never written to a receiver's log.
 
 ## Engine methods of a receiver

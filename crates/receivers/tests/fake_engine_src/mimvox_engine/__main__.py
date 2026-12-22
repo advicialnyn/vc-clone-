@@ -33,6 +33,7 @@ def main() -> int:
                 return 1
             if text == "wait":
                 waiting = rid
+                send({"event": "test.waiting", "job": None, "data": {}})
             elif text == "bad":
                 send({"id": rid, "error": {"code": "bad_request", "message": "no", "reason": "language"}})
             else:
