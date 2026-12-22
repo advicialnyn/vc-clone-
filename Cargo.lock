@@ -2539,6 +2539,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "if-addrs"
+version = "0.15.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c0a05c691e1fae256cf7013d99dad472dc52d5543322761f83ec8d47eab40d2b"
+dependencies = [
+ "libc",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
 name = "image"
 version = "0.25.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3019,15 +3029,21 @@ version = "0.13.3"
 dependencies = [
  "anyhow",
  "blake2 0.10.6",
+ "gethostname",
  "getrandom 0.4.3",
+ "if-addrs",
+ "mimvox-api",
  "mimvox-engine-client",
  "serde",
  "serde_json",
  "sha2 0.10.9",
  "snow",
+ "socket2",
  "tempfile",
  "tokio",
  "tokio-util",
+ "toml 0.8.23",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]

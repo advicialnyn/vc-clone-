@@ -7,6 +7,7 @@ license = "PolyForm-Noncommercial-1.0.0"
 publish = false
 
 [dependencies]
+mimvox-api.workspace = true
 mimvox-engine-client.workspace = true
 anyhow.workspace = true
 serde.workspace = true
@@ -17,7 +18,14 @@ snow = "0.10.3"
 sha2 = "0.10"
 blake2 = "0.10"
 getrandom = "0.4.3"
+gethostname = "1.1"
+if-addrs = "0.15"
+socket2 = "0.6.5"
+tempfile = "3.27.0"
+toml = "0.8"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_System_Threading"] }
 
 [dev-dependencies]
-tokio = { workspace = true, features = ["rt-multi-thread", "test-util"] }
-tempfile = "3.27.0"
+tokio = { workspace = true, features = ["rt-multi-thread", "test-util", "process"] }
