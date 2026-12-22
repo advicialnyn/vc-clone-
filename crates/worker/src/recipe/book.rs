@@ -32,7 +32,7 @@ pub(super) fn book(
     }
     params["chapters"] = asked.into();
 
-    let (job, answer) = start_job(engine, "book.start", &params, limits)?;
+    let (job, answer, accepted) = start_job(engine, "book.start", &params, limits)?;
     // The engine leaves out a chapter without words, and its `index` counts only those it reads.
     if answer["chapters"] != chapters.len() {
         return Err(Failure::new("bad_request", "A chapter of the book has no words to read."));
@@ -63,7 +63,11 @@ pub(super) fn book(
                 if m4b && done.m4b.is_none() {
                     return Err(Failure::new("internal", "The audiobook file could not be made."));
                 }
-                let ran = Ran { work_s: started.elapsed().as_secs_f32(), audio_s: done.totals.audio_s };
+                let ran = Ran {
+                    load_s: (accepted - started).as_secs_f32(),
+                    work_s: accepted.elapsed().as_secs_f32(),
+                    audio_s: done.totals.audio_s,
+                };
                 let whole = done.m4b.map(|path| made(path, "book", None)).transpose()?;
                 for file in whole.into_iter().chain(last) {
                     hand_over(sink, file)?;

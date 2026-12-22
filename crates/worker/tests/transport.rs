@@ -36,7 +36,7 @@ struct Cloud {
     store: String,
     /// The statuses of the next uploads; then 200.
     put_answers: VecDeque<u16>,
-    /// The request that is answered 410, `link` or `report`.
+    /// The request that is answered 410: `link`, `report` (any), `delivered` or `last`.
     gone: Option<&'static str>,
     refuse_reports: bool,
     /// How many reports of a delivered file are answered 500 first.
@@ -90,10 +90,14 @@ async fn link(Shared(cloud): Shared<Held>, Json(file): Json<FileIn>) -> (StatusC
 async fn report(Shared(cloud): Shared<Held>, Json(report): Json<Report>) -> (StatusCode, Json<Value>) {
     let mut cloud = cloud.lock().unwrap();
     let refused = !report.delivered.is_empty() && cloud.refuse_delivered > 0;
+    let kind = match &report {
+        Report { end: Some(_), .. } if cloud.gone == Some("last") => "last",
+        Report { delivered, .. } if !delivered.is_empty() && cloud.gone == Some("delivered") => "delivered",
+        _ => "report",
+    };
     cloud.refuse_delivered -= usize::from(refused);
     cloud.reports.push(report);
-    let status =
-        if cloud.refuse_reports || refused { StatusCode::INTERNAL_SERVER_ERROR } else { cloud.answer("report") };
+    let status = if cloud.refuse_reports || refused { StatusCode::INTERNAL_SERVER_ERROR } else { cloud.answer(kind) };
     (status, Json(json!({})))
 }
 
@@ -433,6 +437,97 @@ fn gone_stops_the_worker_quietly() {
         assert_eq!(cloud.reports.len(), 1, "{request}: {:?}", cloud.reports);
         assert_eq!(cloud.reports[0].end, None);
     }
+}
+
+#[test]
+fn a_report_of_a_file_that_is_answered_gone_stops_the_worker_quietly() {
+    let setup = Setup::new(&["One.", "Two."]);
+    setup.cloud().gone = Some("delivered");
+    let ended = setup.run();
+    assert_eq!(ended.code, Some(0), "{}", ended.printed);
+    let cloud = setup.cloud();
+    assert_eq!(cloud.puts, ["out/out-0000.wav"]);
+    assert_eq!(cloud.reports.iter().filter(|r| !r.delivered.is_empty()).count(), 1);
+    assert!(cloud.reports.iter().all(|r| r.end.is_none()));
+}
+
+#[test]
+fn a_last_report_that_is_answered_gone_is_not_sent_again() {
+    for text in [TEXT, "FAIL no_memory"] {
+        let setup = Setup::new(&[text]);
+        setup.cloud().gone = Some("last");
+        let ended = setup.run();
+        assert_eq!(ended.code, Some(0), "{}", ended.printed);
+        assert_eq!(setup.cloud().reports.iter().filter(|r| r.end.is_some()).count(), 1);
+    }
+}
+
+#[test]
+fn a_voices_index_is_copied_only_into_the_data_folder() {
+    let setup = Setup::new(&[TEXT]);
+    assert_eq!(setup.run().code, Some(0));
+    let folder = PathBuf::from(fs::read_to_string(setup.note("index_dir.txt")).unwrap());
+    assert!(folder.starts_with(setup.data()) && folder != setup.data(), "{}", folder.display());
+}
+
+#[test]
+fn a_book_with_character_voices_is_refused_before_anything_else_is_fetched() {
+    let voices = [
+        (json!({ "men": "m" }), true),
+        (json!({ "men": null, "women": "w" }), true),
+        (json!({ "men": null, "women": null }), false),
+        (json!({}), false),
+        (json!(null), false),
+    ];
+    for (voices, refused) in voices {
+        let setup = Setup::new(&[TEXT]);
+        let book = Recipe {
+            kind: Kind::Book,
+            params: json!({
+                "voice_id": "own", "model": "zonos", "voices": voices,
+                "chapters": [{ "title": "One", "text": TEXT }],
+            }),
+            voices: vec![],
+            texts: vec![],
+            chapters: vec![vec![0]],
+            media: None,
+            dataset: vec![],
+        };
+        setup.send(&book);
+        setup.work(|work| (work.kind, work.units) = (Kind::Book, text_units(&book).unwrap()));
+        assert_eq!(setup.run().code, Some(0));
+        if refused {
+            let sentence = "Character voices are not made in the cloud yet.";
+            assert_eq!(setup.failure(), ("bad_request".into(), sentence.into()));
+            assert_eq!(setup.cloud().gets, ["in/recipe.json"]);
+            assert!(!setup.note("argv.txt").exists());
+        } else {
+            assert!(matches!(setup.end(), End::Done { .. }), "{voices}");
+        }
+    }
+}
+
+#[test]
+fn a_folder_that_is_busy_at_the_end_is_emptied_a_little_later() {
+    let mut setup = Setup::new(&[TEXT]);
+    setup.second_ms = Some(500);
+    let data = setup.data();
+    fs::create_dir_all(data.parent().unwrap()).unwrap();
+    // A file where the folder has to be.
+    fs::write(&data, b"").unwrap();
+    std::thread::scope(|scope| {
+        scope.spawn(|| {
+            let started = Instant::now();
+            while !setup.cloud().reports.iter().any(|r| r.end.is_some()) && started.elapsed() < RUN_IN {
+                std::thread::sleep(Duration::from_millis(5));
+            }
+            std::thread::sleep(Duration::from_millis(500));
+            fs::remove_file(&data).unwrap();
+        });
+        assert_eq!(setup.run().code, Some(0));
+    });
+    assert!(data.is_dir());
+    setup.assert_left_nothing();
 }
 
 #[test]

@@ -24,6 +24,7 @@ COPY COMMERCIAL-LICENSE.md DISCLAIMER.md LICENSE.md THIRD_PARTY_NOTICES.md /usr/
 COPY docker/worker/handler.py /usr/local/lib/mimvox/worker/handler.py
 RUN useradd --create-home --uid 1000 mimvox && install -d -o mimvox -g mimvox /work
 ENV MIMVOX_RUNTIME=/runpod-volume/mimvox/runtime.toml MIMVOX_ENGINE_SRC=/usr/local/lib/mimvox/engine/src MIMVOX_WORK_DIR=/work \
+    MIMVOX_INDEX_DIR=/work/data/index \
     XDG_CACHE_HOME=/work/cache XDG_CONFIG_HOME=/work/config PYTHONDONTWRITEBYTECODE=1
 USER mimvox
 ENTRYPOINT ["tini", "--"]

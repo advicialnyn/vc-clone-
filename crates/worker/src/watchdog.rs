@@ -1,13 +1,14 @@
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, OnceLock, mpsc};
+use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 
 use mimvox_engine_client::Killer;
 use mimvox_licence::cloud::Report;
 
 use crate::failure::{failed, failure};
+use crate::folders::clear;
+use crate::log;
 use crate::transport::{Server, Trouble};
-use crate::{folders, log};
 
 const LAST_TRY: Duration = Duration::from_secs(10);
 const CLEAR_IN: Duration = Duration::from_millis(900);
@@ -34,7 +35,7 @@ impl Watchdog {
             if let Some(engine) = engine.get() {
                 engine.kill();
             }
-            clear();
+            clear(CLEAR_IN);
             std::process::exit(if matches!(told, Ok(()) | Err(Trouble::Gone)) { 0 } else { 1 });
         });
         watchdog
@@ -49,19 +50,5 @@ impl Watchdog {
         while self.ending.swap(true, Ordering::SeqCst) {
             std::thread::park();
         }
-    }
-}
-
-/// Tries until the killed engine has let go of its files, for as long as the end may wait.
-fn clear() {
-    let (tell, cleared) = mpsc::channel();
-    std::thread::spawn(move || {
-        while folders().is_err() {
-            std::thread::sleep(Duration::from_millis(20));
-        }
-        let _ = tell.send(());
-    });
-    if cleared.recv_timeout(CLEAR_IN).is_err() {
-        log(format_args!("the work folders were not emptied"));
     }
 }

@@ -3,32 +3,32 @@
 
 mod delivery;
 mod failure;
+mod folders;
 mod transport;
 mod watchdog;
 
 use std::fmt;
 use std::io::ErrorKind;
-use std::path::PathBuf;
 use std::process::ExitCode;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use anyhow::Context;
 use mimvox_engine_client::EngineConfig;
 use mimvox_engine_client::path::FullPath;
-use mimvox_licence::cloud::{End, Link, Recipe, Report, Work};
+use mimvox_licence::cloud::{End, Kind, Link, Recipe, Report, Work};
 use mimvox_worker::engine::{EndedEarly, Engine};
 use mimvox_worker::recipe::{self, Failure, Part};
 use reqwest::StatusCode;
 
 use delivery::Delivery;
-use failure::{failed, failure};
+use failure::{CHARACTER_VOICES, failed, failure};
 use transport::{LONG, SHORT, Server, TIMEOUT, Trouble, again};
 use watchdog::Watchdog;
 
 const READY_IN: Duration = Duration::from_secs(600);
 const RECIPE: &str = "recipe.json";
 const DOWNLOADS: usize = 4;
+const CLEAR_IN: u64 = 10;
 
 fn main() -> ExitCode {
     let mut args = std::env::args_os().skip(1).map(|arg| arg.into_string().unwrap_or_default());
@@ -37,19 +37,23 @@ fn main() -> ExitCode {
             println!("mimvox-worker {}", env!("CARGO_PKG_VERSION"));
             ExitCode::SUCCESS
         }
-        (Some(link), None) => match Server::new(link) {
-            Ok(server) => {
-                let code = work(&Arc::new(server));
-                if let Err(e) = folders() {
-                    log(format_args!("{e:#}"));
+        (Some(link), None) => {
+            if let Ok(dir) = folders::index_dir() {
+                // SAFETY: the program has no other thread yet.
+                unsafe { std::env::set_var("MIMVOX_INDEX_DIR", dir.as_path()) };
+            }
+            match Server::new(link) {
+                Ok(server) => {
+                    let code = work(&Arc::new(server));
+                    folders::clear(seconds(CLEAR_IN));
+                    code
                 }
-                code
+                Err(trouble) => {
+                    log(format_args!("{trouble}"));
+                    ExitCode::FAILURE
+                }
             }
-            Err(trouble) => {
-                log(format_args!("{trouble}"));
-                ExitCode::FAILURE
-            }
-        },
+        }
         _ => {
             eprintln!("usage: mimvox-worker WORK_LINK");
             ExitCode::from(2)
@@ -102,7 +106,10 @@ fn work(server: &Arc<Server>) -> ExitCode {
         ExitCode::SUCCESS
     } else {
         let (pct, end) = match ran {
-            Ok(ran) => (1.0, End::Done { work_s: ran.work_s, audio_s: ran.audio_s }),
+            Ok(ran) => {
+                log(format_args!("the voices and models were loaded in {:.1} s", ran.load_s));
+                (1.0, End::Done { work_s: ran.work_s, audio_s: ran.audio_s })
+            }
             Err(_) if delivery.unreported => (delivery.pct, failed(failure("report"))),
             Err(failure) => (delivery.pct, failed(failure)),
         };
@@ -117,7 +124,7 @@ fn work(server: &Arc<Server>) -> ExitCode {
 
 /// Everything up to an engine that said hello; the folder holds the inputs.
 fn prepare(server: &Server, work: &Work, watchdog: &Watchdog) -> Result<(Engine, Recipe, FullPath), Failure> {
-    let (data, inputs) = folders().map_err(|e| {
+    let (data, inputs) = folders::empty().map_err(|e| {
         log(format_args!("{e:#}"));
         failure("internal")
     })?;
@@ -130,6 +137,9 @@ fn prepare(server: &Server, work: &Work, watchdog: &Watchdog) -> Result<(Engine,
     };
     let recipe: Recipe = serde_json::from_slice(&recipe).map_err(|_| failure("bad_request"))?;
     recipe::check_paid(&recipe, work.kind, &work.model)?;
+    if has_character_voices(&recipe) {
+        return Err(Failure { message: CHARACTER_VOICES.into(), ..failure("bad_request") });
+    }
     download(server, &others, &inputs)?;
     recipe::check(&part(work, &recipe, &inputs))?;
     let started = Instant::now();
@@ -147,24 +157,14 @@ fn prepare(server: &Server, work: &Work, watchdog: &Watchdog) -> Result<(Engine,
     Ok((engine, recipe, inputs))
 }
 
-fn part<'a>(work: &'a Work, recipe: &'a Recipe, inputs: &'a FullPath) -> Part<'a> {
-    Part { recipe, positions: &work.indexes, units: &work.units, language: &work.language, inputs: inputs.as_path() }
+/// The engine looks for the model that tells the speakers apart in its data folder, which is empty here.
+fn has_character_voices(recipe: &Recipe) -> bool {
+    let set = |role: &str| recipe.params["voices"][role].as_str().is_some_and(|voice| !voice.is_empty());
+    recipe.kind == Kind::Book && (set("men") || set("women"))
 }
 
-/// The engine's data folder and the inputs' folder, both empty.
-fn folders() -> anyhow::Result<(FullPath, FullPath)> {
-    let dir = std::env::var_os("MIMVOX_WORK_DIR").filter(|dir| !dir.is_empty()).unwrap_or("/work".into());
-    let dir = FullPath::full(PathBuf::from(dir)).context("MIMVOX_WORK_DIR")?;
-    let empty = |folder: FullPath| {
-        match folder.remove_dir_all() {
-            Err(e) if e.kind() != ErrorKind::NotFound => Err(e),
-            _ => folder.create_dir_all(),
-        }
-        .context("cannot empty a work folder")?;
-        anyhow::Ok(folder)
-    };
-    let (data, inputs) = (empty(dir.join("data")), empty(dir.join("in")));
-    Ok((data?, inputs?))
+fn part<'a>(work: &'a Work, recipe: &'a Recipe, inputs: &'a FullPath) -> Part<'a> {
+    Part { recipe, positions: &work.indexes, units: &work.units, language: &work.language, inputs: inputs.as_path() }
 }
 
 fn start(data: FullPath, number: u32, watchdog: &Watchdog) -> anyhow::Result<Engine> {

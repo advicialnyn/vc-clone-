@@ -2,6 +2,7 @@
 
 mod common;
 
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
@@ -568,4 +569,45 @@ fn a_chapter_the_engine_skips_fails_the_part_instead_of_shifting_the_others() {
     };
     assert_eq!(ran.err(), Some(failure));
     assert!(sink.made.is_empty());
+}
+
+#[test]
+fn the_wait_for_loading_models_is_not_work() {
+    let setup = Setup::new();
+    let (ran, _) = setup.run(speak(&["LOADING SLOWLY"]), &[0], Recorder::default());
+    let ran = ran.unwrap();
+    assert!(ran.load_s >= 1.0, "{}", ran.load_s);
+    assert!(ran.work_s > 0.0 && ran.work_s < ran.load_s, "{} {}", ran.work_s, ran.load_s);
+}
+
+/// The texts between each `before` and the next quote.
+fn quoted(source: &str, before: &str) -> BTreeSet<String> {
+    source.split(before).skip(1).filter_map(|rest| rest.split('"').next()).map(str::to_owned).collect()
+}
+
+#[test]
+fn the_worker_and_the_fake_engine_use_only_what_the_real_engine_has() {
+    let described: Value = serde_json::from_str(include_str!("../../api/openapi/methods.json")).unwrap();
+    let names = |kind: &str| -> BTreeSet<String> {
+        described[kind].as_array().unwrap().iter().map(|entry| entry["name"].as_str().unwrap().to_owned()).collect()
+    };
+    let worker = concat!(include_str!("../src/recipe.rs"), include_str!("../src/recipe/book.rs"));
+    let fake = include_str!("fake_engine_src/mimvox_engine/__main__.py");
+
+    let mut called = quoted(worker, ".call(\"");
+    called.extend(quoted(worker, "start_job(engine, \""));
+    assert_eq!(called, ["book.start", "engine.language", "tts.generate", "voices.import"].map(String::from).into());
+    called.extend(quoted(fake, "method == \""));
+    assert!(called.is_subset(&names("methods")), "{called:?}");
+
+    let mut events = quoted(fake, "\"event\": \"");
+    events.extend(quoted(fake, " tell(\""));
+    for sent in ["ready", "models", "tts.done", "book.chapter"] {
+        assert!(events.contains(sent), "{events:?}");
+    }
+    for family in ["tts.", "book.", "job."] {
+        let heard = quoted(worker, &format!("\"{family}")).into_iter().map(|name| format!("{family}{name}"));
+        events.extend(heard.filter(|name| !called.contains(name)));
+    }
+    assert!(events.is_subset(&names("events")), "{events:?}");
 }

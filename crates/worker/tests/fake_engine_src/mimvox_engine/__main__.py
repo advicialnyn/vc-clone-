@@ -2,7 +2,8 @@
 
 A text ``FAIL <code>`` fails with that code. ``DIE`` ends the engine after its answer and ``DIE NOW`` before it;
 ``SILENT`` and ``SILENT NOW`` say nothing more from there on. ``LOADING ONCE`` is refused as still loading the first
-time and ``CANNOT LOAD`` every time, with a ``models`` event of settled models after the first refusal;
+time, ``LOADING SLOWLY`` too but for a second, and ``CANNOT LOAD`` every time, with a ``models`` event of settled
+models after the first refusal;
 ``LOADING FOREVER`` every time without one. ``NOT INSTALLED`` is refused with the same code and no reason. Once its
 language is ``deaf`` or it has spoken ``DEAF`` it reads no request any more. ``REFUSE <reason>`` is refused with that
 reason and a message that names a voice, and ``BREAK <reason>`` fails so after the answer.
@@ -96,6 +97,7 @@ def main() -> int:
     notes = Path(os.environ.get("FAKE_ENGINE_NOTES", data))
     (notes / "argv.txt").write_text(" ".join(args))
     (notes / "found.json").write_text(json.dumps(sorted(p.name for p in data.iterdir())))
+    (notes / "index_dir.txt").write_text(os.environ.get("MIMVOX_INDEX_DIR", ""))
     (notes / "requests.jsonl").write_text("")
     number = int(args[args.index("--commercial") + 1])
     if number == 101:
@@ -127,11 +129,15 @@ def main() -> int:
             if text == "NOT INSTALLED":
                 send({"id": request["id"], "error": {"code": "not_ready", "message": "The model is not installed."}})
                 continue
-            if text in ("LOADING FOREVER", "CANNOT LOAD") or (text == "LOADING ONCE" and not refused):
+            if text in ("LOADING FOREVER", "CANNOT LOAD") or (
+                text in ("LOADING ONCE", "LOADING SLOWLY") and not refused
+            ):
                 refused += 1
                 error = {"code": "not_ready", "message": f"Still loading ({refused}).", "reason": "loading"}
                 send({"id": request["id"], "error": error})
                 if refused == 1 and text != "LOADING FOREVER":
+                    if text == "LOADING SLOWLY":
+                        time.sleep(1)
                     rvc = "missing" if text == "CANNOT LOAD" else "ready"
                     send({"event": "models", "job": None, "data": {"tts": "ready", "rvc": rvc}})
                 continue

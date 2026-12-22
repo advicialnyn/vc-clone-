@@ -65,6 +65,8 @@ impl From<EngineError> for Failure {
 }
 
 pub struct Ran {
+    /// From the start to the moment the engine took the first job: the voices, and the wait for its models.
+    pub load_s: f32,
     pub work_s: f32,
     pub audio_s: f32,
 }
@@ -168,17 +170,20 @@ fn speak(
     let texts = &part.recipe.texts;
     let all = part.units.iter().sum::<u64>() as f32;
     let mut before = 0;
-    let mut ran = Ran { work_s: 0.0, audio_s: 0.0 };
+    let mut accepted = None;
+    let mut audio_s = 0.0;
+    let mut last = started;
     for (&at, &units) in part.positions.iter().zip(part.units) {
         let mut params = params.clone();
         params["text"] = texts.get(at as usize).ok_or_else(Failure::mismatch)?.as_str().into();
         if texts.len() > 1 {
             params["output_format"] = "wav".into();
         }
-        let done =
+        let (done, at_job) =
             generate(engine, params, limits, &mut |pct| sink.progress((before as f32 + units as f32 * pct) / all))?;
-        ran.work_s = started.elapsed().as_secs_f32();
-        ran.audio_s += done.duration_s;
+        accepted.get_or_insert(at_job);
+        last = Instant::now();
+        audio_s += done.duration_s;
         before += units;
 
         let ext = extension(&done.path)?;
@@ -191,11 +196,18 @@ fn speak(
             hand_over(sink, file)?;
         }
     }
-    Ok(ran)
+    let accepted = accepted.unwrap_or(started);
+    Ok(Ran { load_s: (accepted - started).as_secs_f32(), work_s: (last - accepted).as_secs_f32(), audio_s })
 }
 
-fn generate(engine: &Engine, params: Value, limits: Limits, progress: &mut dyn FnMut(f32)) -> Result<TtsDone, Failure> {
-    let (job, _) = start_job(engine, "tts.generate", &params, limits)?;
+/// The result, and when the engine took the job.
+fn generate(
+    engine: &Engine,
+    params: Value,
+    limits: Limits,
+    progress: &mut dyn FnMut(f32),
+) -> Result<(TtsDone, Instant), Failure> {
+    let (job, _, accepted) = start_job(engine, "tts.generate", &params, limits)?;
     loop {
         let (event, data) = job_event(engine, &job)?;
         match event.as_str() {
@@ -203,7 +215,7 @@ fn generate(engine: &Engine, params: Value, limits: Limits, progress: &mut dyn F
                 let chunk: TtsChunk = read(data)?;
                 progress((chunk.index + 1) as f32 / chunk.segments.max(1) as f32);
             }
-            "tts.done" => return read(data),
+            "tts.done" => return Ok((read(data)?, accepted)),
             _ => {}
         }
     }
@@ -231,16 +243,22 @@ fn job_event(engine: &Engine, job: &str) -> Result<(String, Value), Failure> {
     }
 }
 
-/// The id of the job this request starts, and the whole answer. The engine says `ready` before its models have loaded,
-/// so a refusal for that is asked again after each `models` event, until one shows that nothing is loading any more.
-fn start_job(engine: &Engine, method: &str, params: &Value, limits: Limits) -> Result<(String, Value), Failure> {
+/// The id of the job this request starts, the whole answer and when it came. The engine says `ready` before its models
+/// have loaded, so a refusal for that is asked again after each `models` event, until one shows that nothing is loading
+/// any more.
+fn start_job(
+    engine: &Engine,
+    method: &str,
+    params: &Value,
+    limits: Limits,
+) -> Result<(String, Value, Instant), Failure> {
     let mut give_up = None;
     let mut settled = false;
     loop {
         let refused = match engine.call(method, params.clone()) {
             Ok(answer) => {
                 let job = answer["job"].as_str().ok_or_else(Failure::unreadable)?.to_owned();
-                return Ok((job, answer));
+                return Ok((job, answer, Instant::now()));
             }
             Err(refused) => refused,
         };
