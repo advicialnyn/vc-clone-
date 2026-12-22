@@ -85,6 +85,34 @@
    "to": "models/bandit-v2/checkpoint-multi.ckpt"
   },
   {
+   "component": "tracks",
+   "url": "https://huggingface.co/alibabasglab/MossFormer2_SS_16K/resolve/407cb030cd66340918ebb6c8cc63b18f8592cdbe/last_best_checkpoint.pt",
+   "size": 670353271,
+   "sha256": "00a3a48bda492db1e829b85dd443f8f43a43039a3e90f1a24962ea9caf14a11a",
+   "to": "models/mossformer2/last_best_checkpoint.pt"
+  },
+  {
+   "component": "tracks",
+   "url": "https://huggingface.co/nvidia/Nemotron-3-Diarization/resolve/52a432672732425e4c19765b9fec9b5810e6f4ba/config.json",
+   "size": 1458,
+   "sha256": "dd795ec07ffa09acf18d231aa3fa8642aa5c521760953754e02559a7413b6873",
+   "to": "models/nemotron-3-diarization/config.json"
+  },
+  {
+   "component": "tracks",
+   "url": "https://huggingface.co/nvidia/Nemotron-3-Diarization/resolve/52a432672732425e4c19765b9fec9b5810e6f4ba/processor_config.json",
+   "size": 623,
+   "sha256": "91726746788a024a2f0f2f699a6c3667f0d74e6a0e9288fc44fe3018e23af68e",
+   "to": "models/nemotron-3-diarization/processor_config.json"
+  },
+  {
+   "component": "tracks",
+   "url": "https://huggingface.co/nvidia/Nemotron-3-Diarization/resolve/52a432672732425e4c19765b9fec9b5810e6f4ba/model.safetensors",
+   "size": 396954592,
+   "sha256": "c074d86335b3b794f8fa5edc25594558f128bdb3914d27806a3a5a2e44963cb6",
+   "to": "models/nemotron-3-diarization/model.safetensors"
+  },
+  {
    "component": "translation",
    "url": "https://huggingface.co/tencent/Hy-MT3-1.8B-GGUF/resolve/02969629feae5b30a9c084179517a5de188f8862/Hy-MT3-1.8B-Q4_K_M.gguf",
    "size": 1348432160,

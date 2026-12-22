@@ -373,6 +373,7 @@ def mux_command(
     language: str | None,
     attempt: _Attempt,
     files: _SubFiles | None = None,
+    ai_generated: bool | str = True,
 ) -> list[str | Path]:
     offset = ["-itsoffset", f"{start:.6f}"] if abs(start) > 0.0005 else []
     decode: list[str] = []
@@ -417,7 +418,7 @@ def mux_command(
         "1:a:0",
         "-map_metadata",
         "0",
-        *media.ai_tag_args(True),
+        *media.ai_tag_args(ai_generated),
         "-map_chapters",
         "0" if attempt.originals else "-1",
         "-c:a",
@@ -508,6 +509,7 @@ def mux(
     container: str,
     language: str | None = None,
     subs: subtitles.Plan | None = None,
+    ai_generated: bool | str = True,
 ) -> dict[str, Any]:
     """Copy the picture of ``source`` (with subtitles, attachments, chapters where the container takes them) and
     encode ``audio`` as the only audio track. With ``subs`` the picture is re-encoded with the subtitles drawn
@@ -525,7 +527,9 @@ def mux(
     part = dest.with_name(f"{dest.name}.part.{container}")
     last = ""
     for attempt in _attempts(files):
-        res = media._run(mux_command(exe, source, audio, part, container, choices[0], start, language, attempt, files))
+        res = media._run(
+            mux_command(exe, source, audio, part, container, choices[0], start, language, attempt, files, ai_generated)
+        )
         if res.returncode == 0 and part.is_file():
             part.replace(dest)
             if files is not None:

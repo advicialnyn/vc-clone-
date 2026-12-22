@@ -863,7 +863,12 @@ def joined_tag(paths: Iterable[str | Path]) -> str | None:
     from . import results
 
     book_in = cache(results.book_in)
-    tags = [tag for p in paths if (tag := ai_comment(p, book_in))]
+    return join_tags(ai_comment(p, book_in) for p in paths)
+
+
+def join_tags(found: Iterable[str | None]) -> str | None:
+    """:func:`joined_tag` of tags already read; None for a part Mimvox did not make."""
+    tags = [tag for tag in found if tag]
     return au.ai_tag(licence.joined(au.tag_licences(tag) for tag in tags)) if tags else None
 
 

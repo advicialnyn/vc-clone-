@@ -365,7 +365,7 @@ def _components(ctx: Server, zero_shot_vc: bool) -> list[str]:
         "native_accent": zero_shot_vc,
         "music_removal": speech.separator_path(ctx.data_dir).is_file(),
         "omniasr": speech.omniasr_path(ctx.data_dir).is_file(),
-        "tracks": speech.tracks_path(ctx.data_dir).is_file(),
+        "tracks": speech.tracks_ready(ctx.data_dir),
         "better_noise_removal": speech.denoiser_path(ctx.data_dir) is not None,
         "ukrainian": holos.installed(ctx.runtime, honour_off=False),
         "voxcpm": VOXCPM.installed(ctx.runtime, honour_off=False),

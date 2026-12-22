@@ -181,6 +181,10 @@ class DataDir:
         return self.root / "outputs"
 
     @property
+    def tracks(self) -> Path:
+        return self.root / "tracks"
+
+    @property
     def tmp(self) -> Path:
         return self.root / "tmp"
 

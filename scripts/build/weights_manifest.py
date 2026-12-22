@@ -82,7 +82,7 @@ def files(setup: ModuleType) -> Iterator[dict[str, object]]:
         ("music_removal", setup.ROFORMER_URL, setup.ROFORMER_DIR, setup.ROFORMER),
         ("better_noise_removal", setup.ISOLATOR_URL, setup.ISOLATOR_DIR, setup.ISOLATOR_GPU),
         *(("omniasr", setup.OMNIASR_URL, setup.OMNIASR_DIR, f) for f in setup.OMNIASR_FILES),
-        ("tracks", setup.TRACKS_URL, setup.TRACKS_DIR, setup.TRACKS),
+        *(("tracks", url, folder, f) for folder, url, f in setup.TRACKS_FILES),
     ):
         yield entry(component, url.format(name), size, sha256, f"models/{folder}/{name}")
     for component, (repo, revision, name, size, sha256) in setup.HYMT.items():

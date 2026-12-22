@@ -15,8 +15,9 @@ from .registry import EngineError
 
 log = logging.getLogger("mimvox.licence")
 
-# Setup's names of the components whose own licences forbid commercial use.
-BLOCKED = ("omnivoice", "ukrainian")
+# Setup's names of the components Commercial mode leaves out: their own licences forbid commercial use, or (tracks)
+# nobody has cleared them for it yet.
+BLOCKED = ("omnivoice", "ukrainian", "tracks")
 # Values of ``designed_by`` beside a model's name: the user's own recording, and speech Mimvox made without a licence.
 RECORDED, UNKNOWN = "none", "unknown"
 

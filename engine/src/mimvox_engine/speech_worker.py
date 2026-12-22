@@ -1,5 +1,5 @@
-"""Speech worker: Whisper, Mel-Band RoFormer, Bandit v2 and Inworld Voice Isolator. Standalone: imports nothing from
-``mimvox_engine``.
+"""Speech worker: Whisper, Mel-Band RoFormer, Bandit v2, Nemotron 3 Diarization with MossFormer2, and Inworld Voice
+Isolator. Standalone: imports nothing from ``mimvox_engine``.
 
     python -I speech_worker.py --models-root <data>/runtime/models
 
@@ -23,13 +23,18 @@ Ops (all params optional unless stated):
                    (required),"allow_cuda":true,"mps":false}         -> {"device","seconds","channels","elapsed_s",
                                                                          "peak_vram_gb"}
                    (each "out" shaped like "audio"; the three add up to about it)
+  separate_speakers {"audio":"<.npy 48 kHz float32 (channels, n), speech>"(required),"out":"<folder>"(required),
+                   "allow_cuda":true,"mps":false}                    -> {"device","files":["<.npy>",...],"overlaps",
+                                                                         "elapsed_s","peak_vram_gb"}
+                   (one file for each person, in the order they first speak, shaped like "audio"; they add up to it)
   denoise     {"audio":"<.wav>"(required),"out":"<.wav to write>"(required),"gpu":null|"cuda"|"xpu"|"mps"}
               -> {"device","mode","seconds","elapsed_s"}
                    ("out" holds "audio" without its background noise, mono, at the same rate and length)
   release_gpu / unload                                                         -> {"free_gb"}
   status                                                                       -> {"asr","sep","denoise","rss_gb",
                                                                                    "peak_rss_gb","free_gb"}
-Progress replies: {"id":N,"progress":{"stage":"load_model|transcribe|detect_language|separate|split","pct":0-100}}.
+Progress replies: {"id":N,"progress":{"stage":"load_model|transcribe|detect_language|separate|split|
+speakers","pct":0-100}}.
 Events: {"event":"ready"}, {"event":"unloaded","reason":"idle"} (models dropped after UNLOAD_S idle),
 {"event":"exit","reason":"idle"} (the process exits after EXIT_S idle).
 """
@@ -70,6 +75,8 @@ OMNIASR_DIR = Path(args.models_root) / omniasr.DIR
 SEP_PATH = Path(args.models_root) / "mel-band-roformer" / "MelBandRoformer.ckpt"
 SEP_OVERLAP_S = 1.0
 TRACKS_PATH = Path(args.models_root) / "bandit-v2" / "checkpoint-multi.ckpt"
+DIARIZE_DIR = Path(args.models_root) / "nemotron-3-diarization"
+MOSS_PATH = Path(args.models_root) / "mossformer2" / "last_best_checkpoint.pt"
 # Inworld Voice Isolator: setup downloads the offline checkpoint on a GPU and the realtime one on a CPU.
 DENOISE_DIR = Path(args.models_root) / "voice-isolator"
 DENOISE_FILE = "denoiser.safetensors"
@@ -176,6 +183,7 @@ ASR = [None]
 OMNI = [None]
 SEP = [None]
 TRACKS = [None]
+SPEAKERS = [None]
 DENOISE = [None]
 _half_broken = [False]  # the fp16 Whisper loader failed once: use the stock loader from then on
 
@@ -190,11 +198,12 @@ def unload(which):
 
 
 def unload_all(reason=""):
-    had = any(slot[0] is not None for slot in (ASR, OMNI, SEP, TRACKS, DENOISE))
+    had = any(slot[0] is not None for slot in (ASR, OMNI, SEP, TRACKS, SPEAKERS, DENOISE))
     unload(ASR)
     unload(OMNI)
     unload(SEP)
     unload(TRACKS)
+    unload(SPEAKERS)
     unload(DENOISE)
     collect()
     if had:
@@ -709,6 +718,113 @@ def op_separate_tracks(req):
     }
 
 
+def ensure_speakers(allow_cuda, mps=False, force_cpu=False):
+    slot = SPEAKERS[0]
+    if slot is not None and (not force_cpu or slot.device == "cpu"):
+        return slot
+    unload(SPEAKERS)
+    if not (DIARIZE_DIR / "model.safetensors").is_file() or not MOSS_PATH.is_file():
+        log(f"{DIARIZE_DIR} or {MOSS_PATH} is missing")
+        raise OpError(
+            "model_missing",
+            "The track-splitting model is not installed. Install Speech, music and effects in Settings > Modules.",
+            reason="tracks_missing",
+        )
+    from transformers import AutoModelForAudioFrameClassification, AutoProcessor
+
+    t0 = time.time()
+    moss = _load("mossformer2")
+
+    def load(dev):
+        finder = AutoModelForAudioFrameClassification.from_pretrained(DIARIZE_DIR, local_files_only=True)
+        return finder.to(dev).eval(), moss.load(MOSS_PATH, dev)
+
+    if mps and not force_cpu and kit.pick_device(_torch(), "mps") == "mps":
+        models, device = load("mps"), "mps"
+    else:
+        models, device = place(load, allow_cuda and not force_cpu, ASR, OMNI, SEP, TRACKS)
+    collect()
+    processor = AutoProcessor.from_pretrained(DIARIZE_DIR, local_files_only=True)
+    log(f"Nemotron 3 Diarization and MossFormer2 loaded on {device} in {time.time() - t0:.1f}s")
+    SPEAKERS[0] = Slot("speakers", models, device, aux=processor)
+    return SPEAKERS[0]
+
+
+def op_separate_speakers(req):
+    import traceback
+
+    import numpy as np
+    import soxr
+
+    torch = _torch()
+    speakers = _load("speakers")
+    audio = np.load(req["audio"], mmap_mode="r")
+    if audio.ndim != 2 or audio.shape[0] not in (1, 2):
+        raise OpError("bad_request", "'audio' must hold (channels, samples) with 1 or 2 channels")
+    folder = Path(req["out"])
+    mono = soxr.resample(np.asarray(audio).mean(axis=0), speakers.SAMPLE_RATE, speakers.MODEL_RATE).astype(np.float32)
+    progress("speakers", 0)
+    force_cpu = False
+    for attempt in (1, 2):
+        check_cancel()
+        slot = ensure_speakers(req.get("allow_cuda", True), bool(req.get("mps")), force_cpu)
+        if slot.device in kit.GPUS:
+            kit.accel(torch).reset_peak_memory_stats()
+        finder, separator = slot.obj
+        t1 = time.time()
+        outs = []
+
+        def separate(piece, separator=separator, device=slot.device):
+            with torch.inference_mode():
+                return separator(torch.from_numpy(piece).to(device)).float().cpu().numpy()
+
+        try:
+            count, owner, overlaps = speakers.plan(speakers.find(mono, slot.aux, finder, check_cancel))
+            progress("speakers", 30)
+            outs += [_open_out(folder / f"speaker-{k + 1}.npy", audio.shape) for k in range(count)]
+            speakers.split(
+                audio,
+                count,
+                owner,
+                overlaps,
+                outs,
+                separate,
+                check_cancel,
+                lambda p: progress("speakers", 30 + 0.7 * p),
+            )
+            break
+        except BaseException as exc:
+            traceback.clear_frames(exc.__traceback__)  # the frames hold views of the mapped files
+            for name in _release_outs(outs):
+                with contextlib.suppress(OSError):
+                    Path(name).unlink()
+            retry = isinstance(exc, torch.OutOfMemoryError) if slot.device in kit.GPUS else slot.device == "mps"
+            if attempt == 2 or not retry or not isinstance(exc, Exception) or isinstance(exc, Cancelled):
+                raise
+            log(f"separating the speakers failed on {slot.device} ({type(exc).__name__}: {exc}): retrying on the CPU")
+            finder = separator = None
+            unload(SPEAKERS)
+            force_cpu = True
+    elapsed = time.time() - t1
+    peak = kit.accel(torch).max_memory_allocated() / 2**30 if slot.device in kit.GPUS else 0.0
+    files = []
+    for tmp in _release_outs(outs):
+        files.append(str(tmp).removesuffix(".part.npy"))
+        Path(tmp).replace(files[-1])
+    log(
+        f"{count} speakers with {len(overlaps)} overlaps in {elapsed:.1f}s on {slot.device}"
+        + (f" (peak {peak:.2f} GB VRAM)" if peak else "")
+    )
+    progress("speakers", 100)
+    return {
+        "device": slot.device,
+        "files": files,
+        "overlaps": len(overlaps),
+        "elapsed_s": round(elapsed, 2),
+        "peak_vram_gb": round(peak, 2),
+    }
+
+
 def ensure_denoise(gpu):
     """The voice isolator on the graphics card only: without one the engine cleans with DPDFNet2."""
     path = DENOISE_DIR / DENOISE_FILE
@@ -740,7 +856,7 @@ def ensure_denoise(gpu):
             raise OpError("no_vram", "the voice isolator does not run on MPS", reason="no_vram") from exc
     else:
         # No room: the engine frees the other workers' models and asks again, else uses DPDFNet2.
-        model, device = place(load, True, ASR, SEP, TRACKS, cpu=False)
+        model, device = place(load, True, ASR, SEP, TRACKS, SPEAKERS, cpu=False)
         if model is None:
             raise _torch().OutOfMemoryError("no room on the graphics card for the voice isolator")
     collect()
@@ -786,6 +902,7 @@ def op_status(_req):
         "omniasr": None if OMNI[0] is None else {"device": OMNI[0].device},
         "sep": None if SEP[0] is None else {"device": SEP[0].device},
         "tracks": None if TRACKS[0] is None else {"device": TRACKS[0].device},
+        "speakers": None if SPEAKERS[0] is None else {"device": SPEAKERS[0].device},
         "denoise": None if DENOISE[0] is None else {"device": DENOISE[0].device},
         "rss_gb": round(cur, 2),
         "peak_rss_gb": round(peak, 2),
@@ -804,6 +921,7 @@ OPS = {
     "detect_language": op_detect_language,
     "separate_vocals": op_separate_vocals,
     "separate_tracks": op_separate_tracks,
+    "separate_speakers": op_separate_speakers,
     "denoise": op_denoise,
     "status": op_status,
     "release_gpu": op_release,

@@ -969,7 +969,7 @@ def test_the_omniasr_model_is_fetched_whole(tmp_path, monkeypatch):
     assert sorted(fetched) == sorted(name for name, _size, _sha in setup.OMNIASR_FILES)
 
 
-def test_the_track_splitting_model_is_installed_only_when_asked(tmp_path, monkeypatch):
+def test_the_track_splitting_models_are_installed_only_when_asked(tmp_path, monkeypatch):
     fetched = fetch_names(monkeypatch)
     s = make(tmp_path / "data", gpu=setup.Gpu("cuda"))
     s.resolve_components(setup.parse_args([]))
@@ -978,7 +978,12 @@ def test_the_track_splitting_model_is_installed_only_when_asked(tmp_path, monkey
     assert "tracks" in s.components and not s.step_present("tracks")
     s.tracks_model()
     assert s.step_present("tracks")
-    assert fetched == ["checkpoint-multi.ckpt?download=1"]
+    assert len(fetched) == len(setup.TRACKS_FILES) == 5
+    (s.models_dir / "mossformer2" / "last_best_checkpoint.pt").unlink()
+    fetched.clear()
+    assert not s.step_present("tracks")
+    s.tracks_model()
+    assert fetched == ["last_best_checkpoint.pt"]
 
 
 def test_the_better_noise_removal_model_is_the_gpu_checkpoint_only(tmp_path, monkeypatch):

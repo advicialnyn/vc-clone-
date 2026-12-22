@@ -31,7 +31,7 @@ def test_every_file_with_a_hash_in_setup_is_listed_with_it():
                 (setup.ROFORMER_URL, setup.ROFORMER),
                 (setup.ISOLATOR_URL, setup.ISOLATOR_GPU),
                 *((setup.OMNIASR_URL, f) for f in setup.OMNIASR_FILES),
-                (setup.TRACKS_URL, setup.TRACKS),
+                *((url, f) for _dir, url, f in setup.TRACKS_FILES),
             )
         ),
         *(
