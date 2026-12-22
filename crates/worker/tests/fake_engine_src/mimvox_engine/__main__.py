@@ -4,13 +4,19 @@ A text ``FAIL <code>`` fails with that code. ``DIE`` ends the engine after its a
 ``SILENT`` and ``SILENT NOW`` say nothing more from there on. ``LOADING ONCE`` is refused as still loading the first
 time and ``CANNOT LOAD`` every time, with a ``models`` event of settled models after the first refusal;
 ``LOADING FOREVER`` every time without one. ``NOT INSTALLED`` is refused with the same code and no reason. Once its
-language is ``deaf`` it reads no request any more.
+language is ``deaf`` or it has spoken ``DEAF`` it reads no request any more. ``REFUSE <reason>`` is refused with that
+reason and a message that names a voice, and ``BREAK <reason>`` fails so after the answer.
+
+Licence number 101 gets no hello, 102 an engine that prints to stderr and ends with code 5, and 103 another licence.
+``FAKE_ENGINE_NOTES`` names a folder for what the engine was asked, instead of its data folder. There ``found.json``
+lists what the data folder held at the start, and ``alive`` changes for as long as the engine is stuck.
 
 A book's chapters are half a second of silence each. In a chapter's text ``FAIL <code>`` fails the book there, ``DIE``
 ends the engine and ``PAUSE`` pauses the book; ``LOST`` is read without its ``book.chapter``, and with ``NO M4B`` the
 M4B cannot be made."""
 
 import json
+import os
 import sys
 import time
 import wave
@@ -20,6 +26,12 @@ from pathlib import Path
 def send(message: dict) -> None:
     sys.stdout.write(json.dumps(message) + "\n")
     sys.stdout.flush()
+
+
+def stuck(notes: Path) -> None:
+    for beat in range(12000):
+        (notes / "alive").write_text(str(beat))
+        time.sleep(0.05)
 
 
 def silence(path: Path) -> None:
@@ -81,15 +93,24 @@ def read_book(folder: Path, job: str, params: dict, chapters: list[dict]) -> boo
 def main() -> int:
     args = sys.argv[1:]
     data = Path(args[args.index("--data-dir") + 1])
-    (data / "argv.txt").write_text(" ".join(args))
+    notes = Path(os.environ.get("FAKE_ENGINE_NOTES", data))
+    (notes / "argv.txt").write_text(" ".join(args))
+    (notes / "found.json").write_text(json.dumps(sorted(p.name for p in data.iterdir())))
+    (notes / "requests.jsonl").write_text("")
+    number = int(args[args.index("--commercial") + 1])
+    if number == 101:
+        stuck(notes)
+    if number == 102:
+        sys.stderr.write("The voice Taras Secret is broken.\n")
+        return 5
     says = data / "says"
-    licence = says.read_text() if says.is_file() else f"MVX-{int(args[args.index('--commercial') + 1]):07}"
+    licence = says.read_text() if says.is_file() else f"MVX-{11 if number == 103 else number:07}"
     send({"event": "ready", "job": None, "data": {"version": "fake", "commercial": True, "licence": licence or None}})
     send({"event": "models", "job": None, "data": {"tts": "loading", "rvc": "loading"}})
     imported = jobs = refused = 0
     for line in sys.stdin:
         request = json.loads(line)
-        with (data / "requests.jsonl").open("a") as requests:
+        with (notes / "requests.jsonl").open("a") as requests:
             requests.write(line)
         method, params = request["method"], request.get("params", {})
         if method == "tts.generate":
@@ -97,6 +118,11 @@ def main() -> int:
             if text == "DIE NOW":
                 return 3
             if text == "SILENT NOW":
+                continue
+            named = {"code": "bad_request", "message": "The origin of the voice Taras Secret is not known."}
+            if text.startswith("REFUSE "):
+                error = {**named, "reason": text.removeprefix("REFUSE "), "detail": "taras-secret"}
+                send({"id": request["id"], "error": error})
                 continue
             if text == "NOT INSTALLED":
                 send({"id": request["id"], "error": {"code": "not_ready", "message": "The model is not installed."}})
@@ -115,7 +141,13 @@ def main() -> int:
                 return 3
             if text == "SILENT":
                 continue
+            if text.startswith("BREAK "):
+                error = {**named, "reason": text.removeprefix("BREAK ")}
+                send({"event": "tts.error", "job": f"job-{jobs}", "data": error})
+                continue
             speak(data / "outputs", f"job-{jobs}", params)
+            if text == "DEAF":
+                stuck(notes)
         elif method == "book.start":
             jobs += 1
             chapters = [c for c in params["chapters"] if c["text"].strip()]
@@ -131,7 +163,7 @@ def main() -> int:
         if method == "shutdown":
             return 0
         if params.get("language") == "deaf":
-            time.sleep(600)
+            stuck(notes)
     return 0
 
 

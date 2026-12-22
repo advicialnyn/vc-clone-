@@ -7,7 +7,7 @@ use mimvox_licence::cloud::{Delivered, FileIn, Report};
 use mimvox_worker::recipe::{MadeFile, Sink};
 use sha2::{Digest, Sha256};
 
-use crate::transport::{Server, TIMEOUT, Trouble, again};
+use crate::transport::{LONG, SHORT, Server, TIMEOUT, Trouble, again};
 use crate::{log, seconds};
 
 /// Uploads and reports each file as it is made.
@@ -18,14 +18,16 @@ pub struct Delivery<'a> {
     pub pct: f32,
     /// The server does not want the part any more.
     pub gone: bool,
+    /// A file was uploaded and the server could not be told.
+    pub unreported: bool,
 }
 
 impl<'a> Delivery<'a> {
     pub fn new(server: &'a Server, killer: Killer) -> Self {
-        Self { server, killer, told: None, pct: 0.0, gone: false }
+        Self { server, killer, told: None, pct: 0.0, gone: false, unreported: false }
     }
 
-    fn deliver(&self, file: MadeFile) -> Result<(), Trouble> {
+    fn deliver(&mut self, file: MadeFile) -> Result<(), Trouble> {
         let started = Instant::now();
         let unreadable = |_| Trouble::Lost("the file cannot be read");
         let mut hash = Sha256::new();
@@ -33,10 +35,10 @@ impl<'a> Delivery<'a> {
         let sha256 = hash.finalize().iter().map(|b| format!("{b:02x}")).collect();
 
         let wanted = FileIn { name: file.name, bytes };
-        again(|| self.server.upload(&file.path, bytes, &self.server.link(&wanted)?))?;
+        again(SHORT, || self.server.upload(&file.path, bytes, &self.server.link(&wanted)?))?;
         let delivered = Delivered { name: wanted.name, bytes, sha256, index: file.index };
         let report = Report { pct: self.pct, delivered: vec![delivered], end: None };
-        again(|| self.server.report(&report, TIMEOUT))?;
+        again(LONG, || self.server.report(&report, TIMEOUT)).inspect_err(|_| self.unreported = true)?;
         log(format_args!("sent {bytes} bytes in {:.1} s", started.elapsed().as_secs_f32()));
         Ok(())
     }
@@ -47,6 +49,7 @@ impl Sink for Delivery<'_> {
         let sent = if self.gone { Err(Trouble::Gone) } else { self.deliver(file) };
         sent.map_err(|trouble| {
             self.gone |= matches!(trouble, Trouble::Gone);
+            log(format_args!("a finished file was not delivered: {trouble}"));
             anyhow!("A finished file could not be sent: {trouble}.")
         })
     }

@@ -2,6 +2,7 @@
 //! uploads each result and reports.
 
 mod delivery;
+mod failure;
 mod transport;
 mod watchdog;
 
@@ -16,18 +17,18 @@ use anyhow::Context;
 use mimvox_engine_client::EngineConfig;
 use mimvox_engine_client::path::FullPath;
 use mimvox_licence::cloud::{End, Link, Recipe, Report, Work};
-use mimvox_worker::engine::Engine;
+use mimvox_worker::engine::{EndedEarly, Engine};
 use mimvox_worker::recipe::{self, Failure, Part};
 use reqwest::StatusCode;
 
 use delivery::Delivery;
-use transport::{Server, TIMEOUT, Trouble, again};
+use failure::{failed, failure};
+use transport::{LONG, SHORT, Server, TIMEOUT, Trouble, again};
 use watchdog::Watchdog;
 
 const READY_IN: Duration = Duration::from_secs(600);
 const RECIPE: &str = "recipe.json";
 const DOWNLOADS: usize = 4;
-const LAST_REPORTS: u32 = 5;
 
 fn main() -> ExitCode {
     let mut args = std::env::args_os().skip(1).map(|arg| arg.into_string().unwrap_or_default());
@@ -37,7 +38,13 @@ fn main() -> ExitCode {
             ExitCode::SUCCESS
         }
         (Some(link), None) => match Server::new(link) {
-            Ok(server) => work(&Arc::new(server)),
+            Ok(server) => {
+                let code = work(&Arc::new(server));
+                if let Err(e) = folders() {
+                    log(format_args!("{e:#}"));
+                }
+                code
+            }
             Err(trouble) => {
                 log(format_args!("{trouble}"));
                 ExitCode::FAILURE
@@ -50,7 +57,8 @@ fn main() -> ExitCode {
     }
 }
 
-/// A line may hold a stage, a size, a time or a failure's code: never a link, a job's text or a name from a recipe.
+/// A line may hold a stage, a size, a time or a failure's code: never a link, a job's text or a name from a recipe, and no
+/// words of the engine.
 fn log(line: fmt::Arguments) {
     eprintln!("mimvox-worker: {line}");
 }
@@ -62,11 +70,12 @@ fn seconds(count: u64) -> Duration {
 }
 
 fn work(server: &Arc<Server>) -> ExitCode {
-    let work = match again(|| server.work()) {
+    let work = match again(SHORT, || server.work()) {
         Ok(work) => work,
         Err(Trouble::Gone) => return ExitCode::SUCCESS,
         Err(trouble) => {
-            return finish(server, 0.0, failed(internal(format!("The work could not be fetched: {trouble}."))));
+            log(format_args!("the work could not be fetched: {trouble}"));
+            return finish(server, 0.0, failed(failure("internal")));
         }
     };
     let fetched = Instant::now();
@@ -75,7 +84,7 @@ fn work(server: &Arc<Server>) -> ExitCode {
     let (positions, inputs) = (work.indexes.len(), work.inputs.len());
     log(format_args!("fetched the work: {positions} positions, {inputs} inputs, {} s", work.deadline_s));
 
-    let (mut engine, recipe, inputs) = match prepare(server, &work) {
+    let (mut engine, recipe, inputs) = match prepare(server, &work, &watchdog) {
         Ok(ready) => ready,
         Err(failure) => {
             watchdog.stand_down();
@@ -83,7 +92,6 @@ fn work(server: &Arc<Server>) -> ExitCode {
         }
     };
     log(format_args!("the engine is ready after {:.1} s", fetched.elapsed().as_secs_f32()));
-    watchdog.ends_with(engine.killer());
     engine.set_deadline(deadline);
 
     let mut delivery = Delivery::new(server, engine.killer());
@@ -95,6 +103,7 @@ fn work(server: &Arc<Server>) -> ExitCode {
     } else {
         let (pct, end) = match ran {
             Ok(ran) => (1.0, End::Done { work_s: ran.work_s, audio_s: ran.audio_s }),
+            Err(_) if delivery.unreported => (delivery.pct, failed(failure("report"))),
             Err(failure) => (delivery.pct, failed(failure)),
         };
         finish(server, pct, end)
@@ -107,26 +116,33 @@ fn work(server: &Arc<Server>) -> ExitCode {
 }
 
 /// Everything up to an engine that said hello; the folder holds the inputs.
-fn prepare(server: &Server, work: &Work) -> Result<(Engine, Recipe, FullPath), Failure> {
+fn prepare(server: &Server, work: &Work, watchdog: &Watchdog) -> Result<(Engine, Recipe, FullPath), Failure> {
     let (data, inputs) = folders().map_err(|e| {
         log(format_args!("{e:#}"));
-        internal("The worker's folder cannot be used.")
+        failure("internal")
     })?;
     let (first, others): (Vec<_>, Vec<_>) = work.inputs.iter().partition(|link| link.name == RECIPE);
     download(server, &first, &inputs)?;
     let recipe = match inputs.join(RECIPE).read() {
         Ok(recipe) => recipe,
-        Err(e) if e.kind() == ErrorKind::NotFound => return Err(missing_input()),
-        Err(_) => return Err(internal("The job's recipe cannot be opened.")),
+        Err(e) if e.kind() == ErrorKind::NotFound => return Err(failure("missing_input")),
+        Err(_) => return Err(failure("internal")),
     };
-    let recipe: Recipe = serde_json::from_slice(&recipe)
-        .map_err(|_| Failure { code: "bad_request".into(), message: "The job's recipe cannot be read.".into() })?;
+    let recipe: Recipe = serde_json::from_slice(&recipe).map_err(|_| failure("bad_request"))?;
     recipe::check_paid(&recipe, work.kind, &work.model)?;
     download(server, &others, &inputs)?;
     recipe::check(&part(work, &recipe, &inputs))?;
-    let engine = start(data, work.number).map_err(|e| {
-        log(format_args!("{e:#}"));
-        internal("The voice engine did not start.")
+    let started = Instant::now();
+    let engine = start(data, work.number, watchdog).map_err(|e| {
+        let after = started.elapsed().as_secs_f32();
+        match e.downcast_ref::<EndedEarly>() {
+            Some(EndedEarly { code: Some(code), .. }) => {
+                log(format_args!("the engine ended at its start with exit code {code} after {after:.1} s"));
+            }
+            Some(_) => log(format_args!("the engine was ended at its start after {after:.1} s")),
+            None => log(format_args!("the engine did not start in {after:.1} s")),
+        }
+        failure("internal")
     })?;
     Ok((engine, recipe, inputs))
 }
@@ -150,9 +166,9 @@ fn folders() -> anyhow::Result<(FullPath, FullPath)> {
     Ok((empty(dir.join("data"))?, empty(dir.join("in"))?))
 }
 
-fn start(data: FullPath, number: u32) -> anyhow::Result<Engine> {
+fn start(data: FullPath, number: u32, watchdog: &Watchdog) -> anyhow::Result<Engine> {
     mimvox_engine_client::check_env()?;
-    Engine::start(&EngineConfig::discover_in(Some(data))?, number, READY_IN)
+    Engine::start(&EngineConfig::discover_in(Some(data))?, number, READY_IN, |killer| watchdog.ends_with(killer))
 }
 
 fn download(server: &Server, links: &[&Link], to: &FullPath) -> Result<(), Failure> {
@@ -162,10 +178,13 @@ fn download(server: &Server, links: &[&Link], to: &FullPath) -> Result<(), Failu
     let fetch = || -> Result<u64, Failure> {
         let mut bytes = 0;
         while let Some(link) = next() {
-            let file = to.child(&link.name).map_err(|_| internal("An input's name cannot be used."))?;
-            bytes += again(|| server.download(link, &file)).map_err(|trouble| match trouble {
-                Trouble::Answered(StatusCode::NOT_FOUND) => missing_input(),
-                trouble => internal(format!("An input could not be fetched: {trouble}.")),
+            let file = to.child(&link.name).map_err(|_| failure("internal"))?;
+            bytes += again(SHORT, || server.download(link, &file)).map_err(|trouble| match trouble {
+                Trouble::Answered(StatusCode::NOT_FOUND) => failure("missing_input"),
+                trouble => {
+                    log(format_args!("an input could not be fetched: {trouble}"));
+                    failure("internal")
+                }
             })?;
         }
         Ok(bytes)
@@ -185,29 +204,14 @@ fn download(server: &Server, links: &[&Link], to: &FullPath) -> Result<(), Failu
 fn finish(server: &Server, pct: f32, end: End) -> ExitCode {
     match &end {
         End::Done { work_s, audio_s } => log(format_args!("done: {audio_s:.1} s of speech in {work_s:.1} s")),
-        End::Failed { code, .. } => log(format_args!("failed: {code}")),
+        End::Failed { code, message } => log(format_args!("failed: {code}: {message}")),
     }
     let report = Report { pct, delivered: vec![], end: Some(end) };
-    for tried in 1..=LAST_REPORTS {
-        match server.report(&report, TIMEOUT) {
-            Ok(()) | Err(Trouble::Gone) => return ExitCode::SUCCESS,
-            Err(trouble) => log(format_args!("the last report was not sent: {trouble}")),
-        }
-        if tried < LAST_REPORTS {
-            std::thread::sleep(seconds(60));
+    match again(LONG, || server.report(&report, TIMEOUT)) {
+        Ok(()) | Err(Trouble::Gone) => ExitCode::SUCCESS,
+        Err(trouble) => {
+            log(format_args!("the last report was not sent: {trouble}"));
+            ExitCode::FAILURE
         }
     }
-    ExitCode::FAILURE
-}
-
-fn failed(failure: Failure) -> End {
-    End::Failed { code: failure.code, message: failure.message }
-}
-
-fn internal(message: impl Into<String>) -> Failure {
-    Failure { code: "internal".into(), message: message.into() }
-}
-
-fn missing_input() -> Failure {
-    Failure { code: "missing_input".into(), message: "A file of the job is missing.".into() }
 }

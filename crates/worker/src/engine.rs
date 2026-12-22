@@ -1,5 +1,6 @@
 use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
+use std::fmt;
 use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
 use std::time::{Duration, Instant};
@@ -8,6 +9,21 @@ use anyhow::{Context, bail};
 use mimvox_engine_client::protocol::{EngineError, Event};
 use mimvox_engine_client::{EngineClient, EngineConfig, EngineMsg, Killer, SpawnOptions};
 use serde_json::Value;
+
+/// The engine ended before its hello.
+#[derive(Debug)]
+pub struct EndedEarly {
+    pub code: Option<i32>,
+    stderr_tail: String,
+}
+
+impl fmt::Display for EndedEarly {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "the engine ended before its hello (exit code {:?}): {}", self.code, self.stderr_tail)
+    }
+}
+
+impl std::error::Error for EndedEarly {}
 
 pub struct Engine {
     client: EngineClient,
@@ -21,13 +37,20 @@ pub struct Engine {
 
 impl Engine {
     /// Starts the engine in Commercial mode with this number and waits for its hello, which must name that licence.
-    pub fn start(cfg: &EngineConfig, number: u32, ready_in: Duration) -> anyhow::Result<Self> {
+    /// `spawned` is given the means to end the engine as soon as its process exists.
+    pub fn start(
+        cfg: &EngineConfig,
+        number: u32,
+        ready_in: Duration,
+        spawned: impl FnOnce(Killer),
+    ) -> anyhow::Result<Self> {
         let (tell, messages) = mpsc::channel();
         let sink = Arc::new(move |_, msg| {
             let _ = tell.send(msg);
         });
         let opts = SpawnOptions { own_process_group: true, commercial: Some(number) };
         let client = EngineClient::spawn_with(cfg, sink, opts)?;
+        spawned(client.killer());
         let engine = Self { client, messages, passed: RefCell::default(), exited: Cell::new(false), deadline: None };
         let deadline = Instant::now() + ready_in;
         loop {
@@ -44,7 +67,7 @@ impl Engine {
                 EngineMsg::Event(event) => engine.passed.borrow_mut().push_back(event),
                 EngineMsg::Response { .. } => {}
                 EngineMsg::Exited { code, stderr_tail } => {
-                    bail!("the engine ended before its hello (exit code {code:?}): {stderr_tail}")
+                    return Err(EndedEarly { code, stderr_tail }.into());
                 }
             }
         }

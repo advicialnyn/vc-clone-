@@ -91,7 +91,7 @@ impl Setup {
             engine_src: full(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests").join("fake_engine_src")),
             data_dir: full(self.data()),
         };
-        Engine::start(&cfg, 427_193, READY_IN)
+        Engine::start(&cfg, 427_193, READY_IN, |_| {})
     }
 
     fn check(&self, recipe: &Recipe, positions: &[u32], units: &[u64]) -> Result<(), Failure> {
@@ -271,7 +271,7 @@ fn a_missing_voice_file_fails_before_the_engine_starts() {
 #[test]
 fn the_engines_refusal_is_passed_on_with_its_code() {
     let (ran, sink) = Setup::new().run(speak(&["FAIL bad_request x"]), &[0], Recorder::default());
-    let refusal = Failure { code: "bad_request".into(), message: "The engine refuses this text.".into() };
+    let refusal = Failure { code: "bad_request".into(), message: "The engine refuses this text.".into(), reason: None };
     assert_eq!(ran.err(), Some(refusal));
     assert!(sink.made.is_empty());
 }
@@ -309,14 +309,28 @@ fn a_model_that_never_loads_fails_as_not_ready() {
     let mut setup = Setup::new();
     setup.limits.loading = Duration::from_millis(500);
     let (ran, _) = setup.run(speak(&["LOADING FOREVER"]), &[0], Recorder::default());
-    assert_eq!(ran.err(), Some(Failure { code: "not_ready".into(), message: "Still loading (2).".into() }));
+    assert_eq!(
+        ran.err(),
+        Some(Failure {
+            code: "not_ready".into(),
+            message: "Still loading (2).".into(),
+            reason: Some("loading".into())
+        })
+    );
 }
 
 #[test]
 fn a_model_that_cannot_load_fails_as_soon_as_the_models_have_settled() {
     let setup = Setup::new();
     let (ran, _) = setup.run(speak(&["CANNOT LOAD"]), &[0], Recorder::default());
-    assert_eq!(ran.err(), Some(Failure { code: "not_ready".into(), message: "Still loading (3).".into() }));
+    assert_eq!(
+        ran.err(),
+        Some(Failure {
+            code: "not_ready".into(),
+            message: "Still loading (3).".into(),
+            reason: Some("loading".into())
+        })
+    );
     assert_eq!(setup.requests("tts.generate").len(), 3);
 }
 
@@ -468,7 +482,8 @@ fn only_the_last_position_of_a_whole_book_waits_for_the_m4b() {
 #[test]
 fn a_book_whose_m4b_was_not_made_fails_and_its_last_position_is_not_delivered() {
     let (ran, sink) = Setup::new().run(book(&["One.", "NO M4B"], &[&[0], &[1]]), &[0, 1], Recorder::default());
-    let failure = Failure { code: "internal".into(), message: "The audiobook file could not be made.".into() };
+    let failure =
+        Failure { code: "internal".into(), message: "The audiobook file could not be made.".into(), reason: None };
     assert_eq!(ran.err(), Some(failure));
     assert_eq!(names(&sink.made), [("out-0000.mp3", Some(0))]);
 }
@@ -532,7 +547,8 @@ fn a_book_that_fails_keeps_the_chapters_it_made() {
     let recipe = book(&["One.", "Two.", "FAIL no_memory", "Four."], &[&[0], &[1], &[2], &[3]]);
     let (ran, sink) = Setup::new().run(recipe, &[0, 1, 2, 3], Recorder::default());
     assert_eq!(names(&sink.made), [("out-0000.mp3", Some(0)), ("out-0001.mp3", Some(1))]);
-    let failure = Failure { code: "no_memory".into(), message: "The engine cannot read this chapter.".into() };
+    let failure =
+        Failure { code: "no_memory".into(), message: "The engine cannot read this chapter.".into(), reason: None };
     assert_eq!(ran.err(), Some(failure));
 }
 
@@ -545,7 +561,11 @@ fn a_book_that_is_paused_fails_as_internal() {
 #[test]
 fn a_chapter_the_engine_skips_fails_the_part_instead_of_shifting_the_others() {
     let (ran, sink) = Setup::new().run(book(&[" ", "Two."], &[&[0], &[1]]), &[0, 1], Recorder::default());
-    let failure = Failure { code: "bad_request".into(), message: "A chapter of the book has no words to read.".into() };
+    let failure = Failure {
+        code: "bad_request".into(),
+        message: "A chapter of the book has no words to read.".into(),
+        reason: None,
+    };
     assert_eq!(ran.err(), Some(failure));
     assert!(sink.made.is_empty());
 }

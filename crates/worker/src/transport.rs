@@ -2,6 +2,7 @@ use std::fmt;
 use std::fs::File;
 use std::net::IpAddr;
 use std::path::Path;
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::Duration;
 
 use mimvox_engine_client::path::FullPath;
@@ -16,7 +17,10 @@ use crate::{log, seconds};
 pub const TIMEOUT: Duration = Duration::from_secs(30);
 /// The slowest upload that is waited for, in bytes a second.
 const SLOWEST: u64 = 1 << 20;
-const WAITS: [u64; 3] = [1, 4, 16];
+/// Seconds between the tries of a request.
+pub const SHORT: &[u64] = &[1, 4, 16];
+/// For a report that finished work would be lost without.
+pub const LONG: &[u64] = &[60; 4];
 
 /// Why a request failed. A link is a key, so this never holds one.
 #[derive(Debug)]
@@ -25,6 +29,17 @@ pub enum Trouble {
     Gone,
     Answered(StatusCode),
     Lost(&'static str),
+}
+
+impl Trouble {
+    /// The same request may be answered otherwise a little later.
+    fn passes(&self) -> bool {
+        match self {
+            Self::Gone => false,
+            Self::Answered(status) => !matches!(status.as_u16(), 400 | 401 | 403 | 404),
+            Self::Lost(_) => true,
+        }
+    }
 }
 
 impl fmt::Display for Trouble {
@@ -49,11 +64,11 @@ impl From<reqwest::Error> for Trouble {
     }
 }
 
-/// Asks again after 1, 4 and 16 seconds.
-pub fn again<T>(mut ask: impl FnMut() -> Result<T, Trouble>) -> Result<T, Trouble> {
-    for wait in WAITS {
+/// Asks again after each of the waits, until an answer that will not change.
+pub fn again<T>(waits: &[u64], mut ask: impl FnMut() -> Result<T, Trouble>) -> Result<T, Trouble> {
+    for &wait in waits {
         match ask() {
-            Err(trouble @ (Trouble::Answered(_) | Trouble::Lost(_))) => {
+            Err(trouble) if trouble.passes() => {
                 log(format_args!("{trouble}; trying again in {wait} s"));
                 std::thread::sleep(seconds(wait));
             }
@@ -66,6 +81,8 @@ pub fn again<T>(mut ask: impl FnMut() -> Result<T, Trouble>) -> Result<T, Troubl
 pub struct Server {
     http: Client,
     work: String,
+    /// The bits of the last progress the server took.
+    pct: AtomicU32,
 }
 
 impl Server {
@@ -75,7 +92,7 @@ impl Server {
         if url.scheme() == "http" {
             http = http.no_proxy();
         }
-        Ok(Self { http: http.build()?, work: work.trim_end_matches('/').to_owned() })
+        Ok(Self { http: http.build()?, work: work.trim_end_matches('/').to_owned(), pct: AtomicU32::default() })
     }
 
     pub fn work(&self) -> Result<Work, Trouble> {
@@ -87,7 +104,14 @@ impl Server {
     }
 
     pub fn report(&self, report: &Report, within: Duration) -> Result<(), Trouble> {
-        wanted(self.post("report", report)?.timeout(within)).map(drop)
+        wanted(self.post("report", report)?.timeout(within))?;
+        self.pct.store(report.pct.to_bits(), Ordering::Relaxed);
+        Ok(())
+    }
+
+    /// The progress in the last report that was sent.
+    pub fn reported(&self) -> f32 {
+        f32::from_bits(self.pct.load(Ordering::Relaxed))
     }
 
     pub fn download(&self, link: &Link, to: &FullPath) -> Result<u64, Trouble> {

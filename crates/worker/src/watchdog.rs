@@ -1,14 +1,16 @@
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, OnceLock, mpsc};
 use std::time::{Duration, Instant};
 
 use mimvox_engine_client::Killer;
-use mimvox_licence::cloud::{End, Report};
+use mimvox_licence::cloud::Report;
 
-use crate::log;
+use crate::failure::{failed, failure};
 use crate::transport::{Server, Trouble};
+use crate::{folders, log};
 
 const LAST_TRY: Duration = Duration::from_secs(10);
+const CLEAR_IN: Duration = Duration::from_millis(900);
 
 /// Ends the program when the main thread is stuck, as in a request the engine does not read.
 pub struct Watchdog {
@@ -27,12 +29,12 @@ impl Watchdog {
                 return;
             }
             log(format_args!("failed: timeout, and the worker is stuck"));
-            let message = "The part did not finish in time.".to_owned();
-            let end = Some(End::Failed { code: "timeout".into(), message });
-            let told = server.report(&Report { pct: 0.0, delivered: vec![], end }, LAST_TRY);
+            let end = Some(failed(failure("timeout")));
+            let told = server.report(&Report { pct: server.reported(), delivered: vec![], end }, LAST_TRY);
             if let Some(engine) = engine.get() {
                 engine.kill();
             }
+            clear();
             std::process::exit(if matches!(told, Ok(()) | Err(Trouble::Gone)) { 0 } else { 1 });
         });
         watchdog
@@ -47,5 +49,19 @@ impl Watchdog {
         while self.ending.swap(true, Ordering::SeqCst) {
             std::thread::park();
         }
+    }
+}
+
+/// Tries until the killed engine has let go of its files, for as long as the end may wait.
+fn clear() {
+    let (tell, cleared) = mpsc::channel();
+    std::thread::spawn(move || {
+        while folders().is_err() {
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        let _ = tell.send(());
+    });
+    if cleared.recv_timeout(CLEAR_IN).is_err() {
+        log(format_args!("the work folders were not emptied"));
     }
 }

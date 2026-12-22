@@ -40,11 +40,13 @@ pub trait Sink {
 pub struct Failure {
     pub code: String,
     pub message: String,
+    /// The engine's stable word for the cause.
+    pub reason: Option<String>,
 }
 
 impl Failure {
     fn new(code: &str, message: impl Into<String>) -> Self {
-        Self { code: code.into(), message: message.into() }
+        Self { code: code.into(), message: message.into(), reason: None }
     }
 
     fn mismatch() -> Self {
@@ -58,7 +60,7 @@ impl Failure {
 
 impl From<EngineError> for Failure {
     fn from(error: EngineError) -> Self {
-        Self { code: error.code, message: error.message }
+        Self { code: error.code, message: error.message, reason: error.reason }
     }
 }
 
