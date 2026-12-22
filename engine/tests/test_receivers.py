@@ -106,6 +106,8 @@ def run(tmp_path, monkeypatch):
     program = tmp_path / "link.py"
     program.write_text(LINK, encoding="utf-8")
     monkeypatch.setenv("MIMVOX_LINK", str(program))
+    monkeypatch.setattr(aio, "_loop", None)
+    monkeypatch.setattr(aio, "_loop_thread", None)
     monkeypatch.setattr(receivers, "_argv", lambda p, d: [sys.executable, p, "--data-dir", str(d), "link"])
 
     def go(body):

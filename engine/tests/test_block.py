@@ -4,7 +4,7 @@ import json
 
 import pytest
 import soundfile as sf
-from mimvox_engine import backends, block, config, licence, reflang, server, tts
+from mimvox_engine import aio, backends, block, config, licence, reflang, server, tts
 from mimvox_engine.backends import clone
 from test_book import Backend
 
@@ -65,6 +65,8 @@ def run(tmp_path, monkeypatch):
     monkeypatch.setattr(tts, "WATCHERS", set())
     monkeypatch.setattr(block, "_FOLLOWED", [None])
     monkeypatch.setattr(block, "_TOLD", [None])
+    monkeypatch.setattr(aio, "_loop", None)
+    monkeypatch.setattr(aio, "_loop_thread", None)
 
     def go(body):
         async def main():
