@@ -74,9 +74,9 @@ WHISPER_DIR = kit.find_file(args.models_root, Path("whisper") / "large-v3-turbo.
 OMNIASR_DIR = kit.find_file(args.models_root, Path(omniasr.DIR) / "model.safetensors").parent
 SEP_PATH = kit.find_file(args.models_root, Path("mel-band-roformer") / "MelBandRoformer.ckpt")
 SEP_OVERLAP_S = 1.0
-TRACKS_PATH = Path(args.models_root) / "bandit-v2" / "checkpoint-multi.ckpt"
-DIARIZE_DIR = Path(args.models_root) / "nemotron-3-diarization"
-MOSS_PATH = Path(args.models_root) / "mossformer2" / "last_best_checkpoint.pt"
+TRACKS_PATH = kit.find_file(args.models_root, Path("bandit-v2") / "checkpoint-multi.ckpt")
+DIARIZE_DIR = kit.find_file(args.models_root, Path("nemotron-3-diarization") / "model.safetensors").parent
+MOSS_PATH = kit.find_file(args.models_root, Path("mossformer2") / "last_best_checkpoint.pt")
 # Inworld Voice Isolator: setup downloads the offline checkpoint on a GPU and the realtime one on a CPU.
 DENOISE_PATH = kit.find_file(args.models_root, Path("voice-isolator") / "denoiser.safetensors")
 # The offline model's default 8 s pieces peaked at 6.4 GB VRAM (7.3 GB RAM on a CPU); 2 s pieces at 1.8 GB (2.5 GB),

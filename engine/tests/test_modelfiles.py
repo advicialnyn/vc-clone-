@@ -10,7 +10,19 @@ from pathlib import Path
 import numpy as np
 import pytest
 import soundfile as sf
-from mimvox_engine import book, cast, components, config, denoise, llama, modelfiles, speech, translator, worker_kit
+from mimvox_engine import (
+    book,
+    cast,
+    components,
+    config,
+    denoise,
+    llama,
+    modelfiles,
+    omniasr,
+    speech,
+    translator,
+    worker_kit,
+)
 from mimvox_engine.redub import handlers
 from mimvox_engine.registry import EngineError
 from mimvox_engine.workerproc import WorkerClient, WorkerError, worker_sentence
@@ -73,6 +85,49 @@ def test_a_model_only_under_the_runtime_folder_is_found(data, volume, name):
     path = put(volume, name)
     assert MODELS[name](data) == path
     assert list(data.iterdir()) == []
+
+
+def test_studio_is_ready_with_its_models_in_either_folder(data, volume):
+    models = [speech.TRACKS_FILE, *speech.SPEAKERS_FILES]
+    for root, model in zip([volume, data / "runtime", volume], models, strict=True):
+        assert not speech.tracks_ready(data)
+        path = root / "models" / model
+        path.parent.mkdir(parents=True)
+        path.write_bytes(b"model")
+    assert speech.tracks_ready(data)
+
+
+# The worker ends with os._exit once its input is closed.
+PATHS = """import json, os, pathlib, runpy, sys
+os._exit = lambda code: None
+found, worker = sys.argv[1:3]
+del sys.argv[1:3]
+names = runpy.run_path(worker)
+pathlib.Path(found).write_text(json.dumps({k: str(v) for k, v in names.items() if k.endswith(("_PATH", "_DIR"))}))
+"""
+
+
+def test_the_speech_worker_finds_every_model_under_the_runtime_folder(tmp_path, data, volume):
+    files = {
+        "WHISPER_DIR": speech.ASR_FILE,
+        "OMNIASR_DIR": Path(omniasr.DIR) / "model.safetensors",
+        "SEP_PATH": speech.SEPARATOR_FILE,
+        "TRACKS_PATH": speech.TRACKS_FILE,
+        "DIARIZE_DIR": speech.SPEAKERS_FILES[0],
+        "MOSS_PATH": speech.SPEAKERS_FILES[1],
+        "DENOISE_PATH": speech.DENOISE_FILE,
+    }
+    expected = {}
+    for name, file in files.items():
+        path = volume / "models" / file
+        path.parent.mkdir(parents=True)
+        path.write_bytes(b"model")
+        expected[name] = str(path.parent if name.endswith("_DIR") else path)
+    found = tmp_path / "found.json"
+    roots = [data / "runtime" / "models", volume / "models"]
+    argv = [sys.executable, "-c", PATHS, found, speech.WORKER, "--models-root", *roots]
+    subprocess.run(argv, check=True, stdin=subprocess.DEVNULL, timeout=60)
+    assert json.loads(found.read_text()) == expected
 
 
 @pytest.mark.parametrize("name", MODELS)
@@ -188,7 +243,9 @@ def test_whisper_in_neither_is_an_error_where_nothing_may_be_downloaded(tmp_path
     assert [*data.iterdir(), *volume.iterdir()] == []
 
 
-@pytest.mark.parametrize("missing", ["whisper_missing", "music_removal_missing", "noise_removal_missing"])
+@pytest.mark.parametrize(
+    "missing", ["whisper_missing", "music_removal_missing", "tracks_missing", "noise_removal_missing"]
+)
 def test_the_speech_workers_reason_for_a_missing_model_is_passed_on(monkeypatch, missing):
     worker = speech.SpeechWorker([Path("models")], allow_cuda=False)
 

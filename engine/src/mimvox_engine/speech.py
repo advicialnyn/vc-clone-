@@ -35,8 +35,7 @@ def separator_path(data_root: str | Path) -> Path:
 
 
 def tracks_ready(data_root: str | Path) -> bool:
-    models = Path(data_root) / "runtime" / "models"
-    return all((models / file).is_file() for file in (TRACKS_FILE, *SPEAKERS_FILES))
+    return all(modelfiles.find(data_root, "models", file).is_file() for file in (TRACKS_FILE, *SPEAKERS_FILES))
 
 
 def asr_path(data_root: str | Path) -> Path:
