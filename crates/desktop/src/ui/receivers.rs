@@ -268,23 +268,30 @@ pub fn section(s: &AppState, p: Palette) -> El {
     let error = s.receivers.error.as_ref().filter(|(line, _)| *line == s.receivers.address.text);
     let typed = !s.receivers.address.text.trim().is_empty();
     let address = col()
+        .key("receivers-new")
         .w_full()
         .gap(8.0)
         .children(empty.then(|| caption(tf("receivers.where", &[("switch", &t("receiver.turn_on"))]))))
         .child(
-            row().w_full().gap(10.0).center_y().child(address_field(s, p, error.is_some())).child(
-                Button::new(t("receivers.add"))
-                    .key("receivers-add")
-                    .disabled(!ready(s) || s.receivers.add_req.is_some() || !typed)
-                    .on_press(add)
-                    .build(p),
-            ),
+            row()
+                .key("receivers-new-line")
+                .w_full()
+                .gap(10.0)
+                .center_y()
+                .child(address_field(s, p, error.is_some()))
+                .child(
+                    Button::new(t("receivers.add"))
+                        .key("receivers-add")
+                        .disabled(!ready(s) || s.receivers.add_req.is_some() || !typed)
+                        .on_press(add)
+                        .build(p),
+                ),
         )
         .children(error.map(|(_, said)| {
             text(said.get()).key("receivers-error").role("alert").font(ty::CAPTION).color(p.bad).wrap()
         }));
     body.child(caption(t("receivers.intro")))
-        .children((!ready(s)).then(|| kit::notice(&p, Tone::Neutral, &t("modules.busy_engine"))))
+        .children((!ready(s)).then(|| kit::notice(&p, Tone::Neutral, &t("modules.busy_engine")).key("receivers-wait")))
         .child(address)
         .children(others(s).map(|r| computer_row(s, p, r)))
         .children(s.receivers.list.cards.iter().map(|card| card_row(s, p, card)))
