@@ -198,6 +198,16 @@ pub fn number(s: &AppState) -> Option<u32> {
     s.licence.licence.as_ref().map(|l| l.number)
 }
 
+pub(super) fn id(s: &AppState) -> Option<&str> {
+    s.licence.licence.as_ref().map(|l| l.id.as_str())
+}
+
+#[cfg(test)]
+pub(super) fn demo_replaced(s: &mut AppState, id: &str) {
+    s.licence.arrived = s.licence.licence.clone().map(|l| Licence { id: id.into(), ..l });
+    arrive(s);
+}
+
 #[cfg(test)]
 pub fn without_key(s: &mut AppState) {
     s.licence.available = false;
@@ -440,6 +450,9 @@ fn set_mode(s: &mut AppState, on: bool) -> bool {
     }
     s.licence.origin = None;
     shell::engine_follows_mode(s);
+    if on {
+        cloud::confirmed(s);
+    }
     true
 }
 
@@ -506,8 +519,12 @@ fn answered(s: &mut AppState, id: &str, take: bool, outcome: Outcome) {
     }
     let lost = match outcome {
         Outcome::Active => {
+            let news = take || !s.licence.active;
             s.licence.active = true;
             (s.licence.lost, s.licence.notice) = (None, None);
+            if news {
+                cloud::confirmed(s);
+            }
             if s.licence.wished {
                 enter(s);
             } else if take {
@@ -681,13 +698,13 @@ fn arrive(s: &mut AppState) {
     let Some(licence) = s.licence.arrived.take() else { return };
     let id = licence.id.clone();
     let other = s.licence.licence.replace(licence).is_some_and(|old| old.id != id);
+    if other {
+        cloud::forget(s);
+    }
     if commercial(s) && other {
         set_mode(s, true);
     }
     answered(s, &id, true, Outcome::Active);
-    if other {
-        cloud::licence_changed(s);
-    }
 }
 
 fn remove(s: &mut AppState) {
@@ -706,7 +723,7 @@ fn remove(s: &mut AppState) {
     }
     let l = &mut s.licence;
     (l.licence, l.arrived, l.active, l.lost, l.notice, l.said) = (None, None, false, None, None, None);
-    cloud::licence_changed(s);
+    cloud::forget(s);
 }
 
 pub fn settle(s: &mut AppState) -> bool {
@@ -757,7 +774,7 @@ fn follow(s: &mut AppState, link: &Link) {
         purchase,
         ..Default::default()
     };
-    cloud::licence_changed(s);
+    cloud::forget(s);
 }
 
 fn stored(link: &Link) -> Stored {
@@ -1624,6 +1641,51 @@ mod tests {
         assert_eq!((s.licence.dialog, mode(&s)), (None, Mode::Personal), "going back never asks");
         choose(&mut s, true);
         assert_eq!((s.licence.dialog, mode(&s)), (None, ON));
+    }
+
+    /// The licence section is open, and the cloud said that another computer has the licence.
+    fn refused_by_the_cloud() -> AppState {
+        let mut s = AppState::default();
+        cloud::scene_balance(&mut s);
+        s.licence.rules_seen = true;
+        cloud::demo_refused(&mut s);
+        s
+    }
+
+    #[test]
+    fn the_credits_are_asked_for_when_commercial_mode_comes_on() {
+        for (open, asked) in [(true, 1), (false, 0)] {
+            let mut s = refused_by_the_cloud();
+            s.licence.commercial = false;
+            s.settings.open = open;
+            choose(&mut s, true);
+            assert_ne!(mode(&s), Mode::Personal);
+            assert_eq!((s.cloud.asked, cloud::is_refused(&s)), (asked, false), "section open: {open}");
+            choose(&mut s, false);
+            assert_eq!(s.cloud.asked, asked, "Personal mode asks nothing");
+        }
+    }
+
+    #[test]
+    fn the_credits_are_asked_for_when_the_licence_becomes_active_here() {
+        let use_here = |s: &mut AppState| {
+            s.licence.active = false;
+            answered(s, "demo", true, Outcome::Active);
+        };
+        let load_again = |s: &mut AppState| demo_replaced(s, "demo");
+        for confirm in [use_here, load_again] {
+            for (open, commercial, asked) in [(true, true, 1), (false, true, 0), (true, false, 0)] {
+                let mut s = refused_by_the_cloud();
+                (s.settings.open, s.licence.commercial) = (open, commercial);
+                confirm(&mut s);
+                assert_eq!((s.cloud.asked, cloud::is_refused(&s)), (asked, false), "{open} {commercial}");
+            }
+        }
+        let mut s = refused_by_the_cloud();
+        answered(&mut s, "demo", false, Outcome::Active);
+        assert_eq!(s.cloud.asked, 0, "a routine check that changes nothing asks nothing");
+        demo_replaced(&mut s, "another");
+        assert!(s.cloud.asked > 0 && !cloud::is_refused(&s));
     }
 
     #[test]

@@ -152,8 +152,8 @@ fn show(s: &mut AppState, which: Option<Section>) {
     ask_credits(s);
 }
 
-fn ask_credits(s: &mut AppState) {
-    if s.settings.fold == Some(Section::Licence) {
+pub(super) fn ask_credits(s: &mut AppState) {
+    if s.settings.open && s.settings.fold == Some(Section::Licence) {
         super::cloud::refresh(s);
     }
 }

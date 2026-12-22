@@ -282,7 +282,7 @@ pub fn tf(key: &str, args: &[(&str, &dyn Display)]) -> String {
     fill(t(key), args)
 }
 
-/// `n` with its thousands apart, as the language writes it.
+/// `n` with the language's separator between every three digits.
 pub fn grouped(n: u64) -> String {
     lang().grouped(n)
 }
