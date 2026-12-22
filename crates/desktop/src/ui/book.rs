@@ -1337,7 +1337,7 @@ fn read_cells(s: &AppState, p: Palette, mut r: El, b: &BookSummary, c: &BookChap
     r = r.child(
         el().key(format!("book-state{idx}")).size(28.0, 28.0).center().label(help.clone()).help(help).child(mark),
     );
-    r = r.child(if c.status == "done" {
+    if c.status == "done" {
         let playing = chapter_playing(s, idx);
         let btn = el()
             .key(format!("book-play{idx}"))
@@ -1351,10 +1351,8 @@ fn read_cells(s: &AppState, p: Palette, mut r: El, b: &BookSummary, c: &BookChap
             .motion(motion::UI)
             .on_press(move |s: &mut AppState| play_chapter(s, idx))
             .child(icon_el(if playing { &icons::PAUSE } else { &icons::PLAY }, 12.0, p.on_accent));
-        accent_glass(p, btn)
-    } else {
-        el()
-    });
+        r = r.child(accent_glass(p, btn));
+    }
     if !include { r.opacity(0.7) } else { r }
 }
 
