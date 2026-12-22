@@ -8,7 +8,7 @@ use crate::ui::onboarding::DeviceInfo;
 use crate::ui::shell::{self, EngineStatus};
 use crate::ui::speak::{self, fmt_time, one_line};
 use crate::ui::theme::{self, Palette, ty};
-use crate::ui::{formats, lang, licence, modules, playbar, train};
+use crate::ui::{book, formats, lang, licence, modules, playbar, train};
 use rune::{Cx, El, GrowthSpec, ScrollSpec, col, el, row, text};
 use serde_json::json;
 use std::borrow::Cow;
@@ -558,6 +558,23 @@ fn scene_left_failed(s: &mut AppState) {
     s.queue.failed(failed, "The voice model stopped while it was speaking.".into());
 }
 
+/// The whole tab in the smallest window: the header, and a row of each kind but the one being made.
+fn scene_whole(s: &mut AppState) {
+    scene_mixed(s);
+    playbar::close(s);
+    s.queue.items.retain(|i| !matches!(i.status, Status::Running | Status::Stopped));
+    let rows = [
+        (5, "speak zonos Best me+rvc en 1", "The second chapter starts on a cold morning. ".repeat(200)),
+        (6, "speak holos Best me+rvc uk 1", "Привіт! Це перший абзац.\n\nА це другий абзац того самого тексту.".into()),
+    ];
+    for (id, preset, text) in rows {
+        book::note_speed(s, preset.into(), 0.3);
+        s.queue.change(id, |i| (i.preset, i.text) = (preset.into(), text));
+    }
+    s.queue.set_paused(true);
+    s.queue.open_row = Some(6);
+}
+
 fn scene_clear_confirm(s: &mut AppState) {
     scene_mixed(s);
     s.queue.clearing = true;
@@ -592,6 +609,7 @@ pub fn scenes() -> &'static [crate::ui::Scene] {
         ("queue_failed", scene_failed),
         ("queue_left", scene_left),
         ("queue_left_failed", scene_left_failed),
+        ("queue_whole", scene_whole),
         ("queue_clear_confirm", scene_clear_confirm),
         ("queue_waits", scene_waits),
     ]
@@ -624,7 +642,7 @@ mod tests {
     use crate::engine::protocol::Event;
     use crate::i18n::Lang;
     use crate::ui::queue::listen::tests::Made;
-    use crate::ui::{CPU_HEAVY, book, queue, settings};
+    use crate::ui::{CPU_HEAVY, queue, settings};
     use rune::runtime::{Env, Runtime};
     use std::path::Path;
 
@@ -992,6 +1010,22 @@ mod tests {
                 assert_eq!((asked.len(), &asked[1].1["model"]), (2, &json!("dots")));
             }
         }
+    }
+
+    #[test]
+    fn the_smallest_window_shows_the_header_and_a_row_of_each_kind() {
+        let _heavy = CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        let mut rt = drawn(scene_whole);
+        rt.set_viewport((1040.0, 620.0), 1.0);
+        rt.frame(0.1);
+        let all = rt.elements();
+        let rect = |key: &str| all.iter().find(|e| e.key.as_deref() == Some(key)).expect(key).rect;
+        let list = rect("queue-list");
+        for key in ["queue-next-6", "queue-model-6", "queue-retry-2", "queue-export-1", "queue-item-1"] {
+            assert!(rect(key)[1] + rect(key)[3] <= list[1] + list[3], "{key}");
+        }
+        assert_eq!((keys(&rt, "queue-try-failed").len(), keys(&rt, "queue-whole").len()), (1, 1));
+        assert!(left_in(&rt).unwrap().starts_with("2 waiting · about "));
     }
 
     #[test]
