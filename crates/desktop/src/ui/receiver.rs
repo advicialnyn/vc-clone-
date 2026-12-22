@@ -507,19 +507,19 @@ fn status(s: &AppState, p: Palette) -> El {
         .items_center()
         .child(text(look.title).font(ty::DISPLAY).color(p.text).align(Align::Center).wrap())
         .child(text(look.detail).font(ty::BODY).color(p.text_dim).align(Align::Center).wrap());
-    col().w_full().gap(20.0).items_center().child(pair).child(said).children(retry)
+    col().w_full().gap(18.0).items_center().child(pair).child(said).children(retry)
 }
 
 /// Until their question about the network is answered, Windows and macOS let no computer connect, and say nothing.
 fn firewall_note(s: &AppState) -> Option<String> {
     let said = if cfg!(target_os = "macos") {
         t("receiver.firewall_mac")
-    } else if cfg!(windows) || s.shell.scripted() {
+    } else if cfg!(any(windows, test)) || s.shell.scripted() {
         t("receiver.firewall_windows")
     } else {
         return None;
     };
-    (!s.receiver.reached && matches!(s.receiver.status, Status::Listening(_))).then_some(said)
+    (!s.receiver.reached).then_some(said)
 }
 
 fn caption(p: Palette, said: String) -> El {
@@ -548,7 +548,8 @@ fn address_card(s: &AppState, p: Palette) -> Option<El> {
         .gap(10.0)
         .child(head.child(renew.on_press(|s| s.receiver.confirm_new_code = true).build(p)))
         .child(row().w_full().gap(10.0).center_y().child(well).child(copy));
-    if matches!(s.receiver.status, Status::Listening(_)) {
+    let waiting = look(s).link == Link::Dots;
+    if waiting {
         card = card.child(text(t("receiver.waiting_detail")).font(ty::BODY).color(p.text_dim).wrap());
     }
     if s.receiver.confirm_new_code {
@@ -563,10 +564,11 @@ fn address_card(s: &AppState, p: Palette) -> Option<El> {
             s.receiver.address = shown.get(i).copied();
             s.receiver.unsaved = true;
         });
-        card = card.child(row().w_full().child(pick)).child(caption(p, t("receiver.which_address")));
+        let which = caption(p, t("receiver.which_address")).w(260.0).grow(1.0);
+        card = card.child(row().w_full().gap(12.0).center_y().flex_wrap().child(pick).child(which));
     }
     card = card.child(caption(p, t("receiver.address_detail")));
-    Some(card.children(firewall_note(s).map(|note| caption(p, note))))
+    Some(card.children(firewall_note(s).filter(|_| waiting).map(|note| caption(p, note))))
 }
 
 fn new_code_ask(p: Palette) -> El {
@@ -604,9 +606,9 @@ fn models_card(s: &AppState, p: Palette) -> El {
 pub fn view(s: &AppState, cx: &mut Cx<AppState>) -> El {
     let p = theme::palette(s, cx);
     let leave = Button::new(t("receiver.leave")).secondary().key("receiver-leave").on_press(leave).build(p);
-    let mut page = col().w_full().max_w(660.0).gap(18.0).items_center().child(status(s, p));
+    let mut page = col().w_full().max_w(660.0).gap(16.0).items_center().child(status(s, p));
     if !commercial(s) {
-        page = page.children(address_card(s, p).map(|card| card.mt(4.0))).child(models_card(s, p));
+        page = page.children(address_card(s, p)).child(models_card(s, p));
     }
     // The room left over goes above and below.
     col()
@@ -615,10 +617,10 @@ pub fn view(s: &AppState, cx: &mut Cx<AppState>) -> El {
         .min_h(0.0)
         .items_center()
         .px(28.0)
-        .py(20.0)
+        .py(14.0)
         .scroll(ScrollSpec { stick_bottom: false })
         .child(el().key("receiver-above").grow(1.0))
-        .child(page.child(leave.mt(4.0)))
+        .child(page.child(leave))
         .child(el().key("receiver-below").grow(1.0))
 }
 
@@ -844,5 +846,33 @@ mod tests {
         assert!(line(&s).unwrap().starts_with("mimvox://10.8.0.2:7862/"));
         s.receiver.addresses.remove(1);
         assert!(line(&s).unwrap().starts_with("mimvox://192.168.1.23:7862/"));
+    }
+
+    #[test]
+    fn the_whole_page_is_in_view_in_every_language() {
+        use crate::i18n::{self, Lang};
+        let _heavy = crate::ui::CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        let mut low = Vec::new();
+        for lang in Lang::ALL {
+            i18n::set_for_thread(lang);
+            rune::text::set_language(Some(lang.code()));
+            for &(name, apply) in
+                scenes().iter().filter(|(name, _)| !["receiver_setup", "receiver_modules"].contains(name))
+            {
+                let mut s = AppState::default();
+                apply(&mut s);
+                let fonts = [crate::NOTO_REGULAR, crate::NOTO_BOLD];
+                let text = rune::text::TextSystem::new(&fonts, ("Noto Sans", "Noto Sans"));
+                let env = rune::runtime::Env::new(true, 1.0);
+                let mut rt = rune::runtime::Runtime::with_text(s, crate::ui::view, (1040.0, 700.0), env, text);
+                rt.frame(0.0);
+                let leave = rt.elements().into_iter().find(|e| e.key.as_deref() == Some("receiver-leave")).unwrap();
+                let bottom = leave.rect[1] + leave.rect[3];
+                if bottom > 690.0 {
+                    low.push(format!("{} {name}: {bottom:.0}", lang.code()));
+                }
+            }
+        }
+        assert!(low.is_empty(), "the last button is too low:\n{}", low.join("\n"));
     }
 }
