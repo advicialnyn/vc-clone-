@@ -139,8 +139,8 @@ block is on disk. `Lanes.width(backend, lang)` says how many blocks to ask for a
 - **Never lost.** A block that fails on a receiver is made on another lane, in the end on the host. A failure on a
   receiver never fails a job, and a lane that failed at a block still waited for, or was lost, rests for 30 s, then twice as long each time, up to 10 minutes. After
   `busy` it rests for 30 s only, after `bad_request` not at all. Only an error of the host itself ends a job, and only when
-  no receiver can make the block. A sound that cannot be speech of the block's text (no WAV, broken, of an impossible length)
-  counts as a failure of the lane.
+  no receiver can make the block. A file that is no whole WAV
+  counts as a failure of the lane. A whole one of a wrong length is a bad take of the model, used as one of the host is.
 - **The same voice.** Before a clip goes to a receiver the host writes down what it says, where the model needs that. When it
   cannot, the block stays on the host.
 - **The host's own card** is a lane as well. When the host runs the model on the processor and a receiver has it on a

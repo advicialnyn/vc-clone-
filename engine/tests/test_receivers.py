@@ -359,16 +359,25 @@ def test_what_fails_there_is_made_here(run, tmp_path, how):
     run(body)
 
 
-@pytest.mark.parametrize(
-    "text", ["no sound", "no file", "empty", "endless", "rate", "channels", "a long sentence " * 20]
-)
-def test_sound_that_cannot_be_right_is_made_here(run, tmp_path, text):
+@pytest.mark.parametrize("text", ["no sound", "no file", "empty", "rate", "channels"])
+def test_sound_that_is_broken_is_made_here(run, tmp_path, text):
     async def body(ctx, where):
         await receivers.receivers_add(ctx, {"address": LINE})
         await ctx.until(connected)
         assert await make(where, tmp_path, text, Voice(work=0.0, cpu=True)) == f"host:{text}"
         assert where.receivers[0].resting()
         assert ctx.told[-1]["receivers"][0]["blocks"] == 0
+
+    run(body)
+
+
+@pytest.mark.parametrize("text", ["endless", "a long sentence " * 20])
+def test_a_bad_take_of_the_model_is_used_as_one_of_the_host(run, tmp_path, text):
+    async def body(ctx, where):
+        await receivers.receivers_add(ctx, {"address": LINE})
+        await ctx.until(connected)
+        assert await make(where, tmp_path, text, Voice(work=0.0, cpu=True)) == f"far:{text}"
+        assert not where.receivers[0].resting()
 
     run(body)
 

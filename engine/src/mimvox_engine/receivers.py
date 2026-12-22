@@ -234,7 +234,7 @@ class Receiver(Lane):
             if exc.code == "busy":
                 raise Busy(str(exc)) from exc
             raise
-        await aio.run_io(_check_sound, attempt.out, block.text, p.duration_factor)
+        await aio.run_io(_check_sound, attempt.out)
         self.learn(block, float(done.get("elapsed_s") or 0.0) if cold else attempt.ran())
         if not attempt.lost:
             self.blocks += 1
@@ -353,18 +353,15 @@ class Receivers:
 RECEIVERS = Receivers()
 
 
-def _check_sound(path: Path, text: str, duration_factor: float) -> None:
-    """Raises when what came cannot be speech of ``text``: a broken file would end the whole job later."""
+def _check_sound(path: Path) -> None:
+    """Raises for a file that would end the whole job later. A take of a wrong length is not the receiver's fault: it is
+    judged as one of this computer would be."""
     with sf.SoundFile(path) as fh:
-        seconds = fh.frames / fh.samplerate
-        letters = sum(c.isalnum() for c in text)
-        shortest = max(0.02, letters / 100 * min(1.0, duration_factor))
-        longest = (30 + 1.5 * len(text)) * max(1.0, duration_factor)
-        good = fh.format in ("WAV", "WAVEX") and 8000 <= fh.samplerate <= 192_000 and fh.channels <= 2
-        if not good or not shortest <= seconds <= longest:
-            raise ValueError(f"{fh.format}, {fh.samplerate} Hz, {fh.channels} channels, {seconds:.2f} s")
-        if len(sound := fh.read(dtype="float32")) != fh.frames or not np.isfinite(sound).all():
-            raise ValueError("the sound is broken")
+        if fh.format not in ("WAV", "WAVEX") or not 8000 <= fh.samplerate <= 192_000 or fh.channels > 2:
+            raise ValueError(f"no usable sound: {fh.format}, {fh.samplerate} Hz, {fh.channels} channels")
+        sound = fh.read(dtype="float32")
+        if not len(sound) or len(sound) != fh.frames or not np.isfinite(sound).all():
+            raise ValueError("the sound is empty or broken")
 
 
 def _path(ctx: Context) -> Path:
