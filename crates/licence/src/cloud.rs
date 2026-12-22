@@ -59,10 +59,20 @@ pub struct Price {
     pub start_s: f32,
     /// Graphics cards in each worker, per tier; empty for one each. Only training uses more than one.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub cards: Vec<u8>,
+    cards: Vec<u8>,
     /// How many times faster the work itself measured at each tier's cards than with one; empty for no difference.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub speed: Vec<f32>,
+    speed: Vec<f32>,
+}
+
+impl Price {
+    pub fn cards(&self, tier: usize) -> u8 {
+        self.cards.get(tier).copied().unwrap_or(1)
+    }
+
+    pub fn speed(&self, tier: usize) -> f32 {
+        self.speed.get(tier).copied().unwrap_or(1.0)
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -110,8 +120,7 @@ impl Prices {
         let mut offers: Vec<Offer> = Vec::new();
         for (tier, (&most, &per_1000)) in self.workers.iter().zip(&row.per_1000).take(TIERS).enumerate() {
             let workers = usize::from(most).min(parts.len()) as u8;
-            let cards = row.cards.get(tier).copied().unwrap_or(1);
-            let speed = row.speed.get(tier).copied().unwrap_or(1.0);
+            let cards = row.cards(tier);
             if offers.last().is_some_and(|o| (o.workers, o.cards) == (workers, cards)) {
                 continue;
             }
@@ -122,7 +131,7 @@ impl Prices {
                 workers,
                 cards,
                 credits: credits(per_1000, units),
-                about_s: row.start_s + heaviest as f32 * row.secs_per_unit / speed,
+                about_s: row.start_s + heaviest as f32 * row.secs_per_unit / row.speed(tier),
             });
         }
         offers
@@ -767,11 +776,36 @@ mod tests {
     #[test]
     fn a_row_without_cards_reads_as_one_card_at_one_speed() {
         let p: Price = serde_json::from_str(r#"{"kind":"dub","model":"","unit":"media_seconds","per_1000":[170,170,170],"min_units":60,"max_units":14400,"secs_per_unit":1.0,"start_s":90.0}"#).unwrap();
-        assert!(p.cards.is_empty() && p.speed.is_empty());
+        assert_eq!([0, 1, 2, 200].map(|tier| (p.cards(tier), p.speed(tier))), [(1, 1.0); 4]);
         let mut prices = prices();
         prices.rows = vec![p];
-        let offers = prices.offers(Kind::Dub, "", &[600]);
-        assert_eq!(offers.iter().map(|o| (o.cards, o.about_s)).collect::<Vec<_>>(), [(1, 690.0)]);
+        let offers = prices.offers(Kind::Dub, "", &[600; 8]);
+        let seen: Vec<_> = offers.iter().map(|o| (o.tier, o.cards, o.about_s)).collect();
+        assert_eq!(seen, [(0, 1, 4_890.0), (1, 1, 1_890.0), (2, 1, 690.0)]);
+    }
+
+    #[test]
+    fn a_tier_past_the_end_of_a_shorter_list_has_one_card_at_one_speed() {
+        let mut row = with_train_cards().rows.pop().unwrap();
+        (row.cards, row.speed) = (vec![4, 2], vec![3.0]);
+        assert_eq!([0, 1, 2].map(|tier| (row.cards(tier), row.speed(tier))), [(4, 3.0), (2, 1.0), (1, 1.0)]);
+    }
+
+    #[test]
+    fn a_row_that_is_not_whole_has_no_offer_in_a_list_nobody_filtered() {
+        let broken: [fn(&mut Prices); 6] = [
+            |prices| prices.workers.clear(),
+            |prices| prices.workers = vec![1; MAX_TIERS + 1],
+            |prices| prices.rows[2].per_1000.clear(),
+            |prices| prices.rows[2].per_1000.truncate(2),
+            |prices| prices.rows[2].cards.truncate(2),
+            |prices| prices.rows[2].speed.push(4.0),
+        ];
+        for (n, damage) in broken.iter().enumerate() {
+            let mut prices = with_train_cards();
+            damage(&mut prices);
+            assert_eq!(prices.offers(Kind::Train, "rvc", &[1_920]), [], "{n}");
+        }
     }
 
     #[test]
