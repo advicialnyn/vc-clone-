@@ -472,6 +472,7 @@ pub(super) fn language_changed(s: &mut AppState) {
     s.redub.error = None;
     s.design.error = None;
     s.voiceimport.error = None;
+    s.queue.memory_said_again();
 }
 
 pub fn active_voice(s: &AppState) -> Option<&VoiceInfo> {

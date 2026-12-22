@@ -267,6 +267,16 @@ impl QueueState {
         }
     }
 
+    /// The same reason in the language the app has now: the engine's sentence was in the one before.
+    pub fn memory_said_again(&mut self) {
+        let why = t("errors.no_memory");
+        let held = self.items.iter_mut().filter(|i| i.status == Status::Waiting).filter_map(|i| i.error.as_mut());
+        for said in held.chain(self.paused_why.as_mut()) {
+            said.clone_from(&why);
+            self.dirty = true;
+        }
+    }
+
     pub fn paused_why(&self) -> Option<&str> {
         self.paused_why.as_deref()
     }
@@ -1118,6 +1128,28 @@ mod run_tests {
         assert!(s.queue.paused);
         s.queue.remove(a);
         assert_eq!((s.queue.paused, s.queue.paused_why(), s.queue.items.len()), (false, None, 0));
+    }
+
+    #[test]
+    fn a_reason_about_memory_follows_the_apps_language() {
+        use crate::i18n::{Lang, set_for_thread};
+        for by_user in [false, true] {
+            set_for_thread(Lang::En);
+            let mut s = ready();
+            let (a, b) = (add(&mut s, new("a")), add(&mut s, new("b")));
+            pump(&mut s);
+            answer(&mut s, 1, Ok(json!({ "job": "job-1" })));
+            s.queue.set_paused(by_user);
+            speak::on_engine(&mut s, &event("tts.error", "job-1", json!({ "code": "no_memory", "message": NO_ROOM })));
+            s.queue.dirty = false;
+            set_for_thread(Lang::Uk);
+            shell::language_changed(&mut s);
+            let why = t("errors.no_memory");
+            assert_eq!(s.queue.paused_why(), (!by_user).then_some(why.as_str()));
+            assert_eq!((s.queue.get(a).unwrap().error.as_ref(), &s.queue.get(b).unwrap().error), (Some(&why), &None));
+            assert!(s.queue.dirty);
+        }
+        set_for_thread(Lang::En);
     }
 
     #[test]
