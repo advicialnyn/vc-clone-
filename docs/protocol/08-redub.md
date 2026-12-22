@@ -225,14 +225,37 @@ when a GPU job (`tts.generate`, `redub.render`) asked the preload to stop.
 
 ## `redub.tracks`
 
-`{"path", "output_format"?}` -> `{"job"}`: Split tracks. The source's first audio track (48 kHz, mono or stereo as
-the source, more channels mixed down to two) is split by Bandit v2 in the speech worker (`separate_tracks`) into the
-**speech**, the **music** and the **effects** (every other sound; singing stays in the music). No voice is used and
-nothing is spoken. Each track is saved as a result of its own, `<data>/outputs/<track>_<YYYYMMDD_HHMMSS>.<ext>` in
-`output_format`, with a sidecar `mode: "tracks"` and `track`; it keeps the source's own AI tag and licence, as
-Subtitle video does. `redub.done` carries the first track (speech) as `path` and all three in `tracks`
-(`[{track, path, path_play, format}]`). Without the component (`tracks`) the call answers `not_ready` with
-`reason: "tracks_missing"`. `pct` shares: decode 4, load_model 4, split 84 (stage `split`), save 8.
+`{"path"}` -> `{"job"}`: Split tracks. The source's first audio track (48 kHz, mono or stereo as the source, more
+channels mixed down to two) is split by Bandit v2 in the speech worker (`separate_tracks`) into the speech, the
+**music** and the **effects** (every other sound; singing stays in the music). The same worker's `separate_speakers`
+then gives each person their own track of the speech: Nemotron 3 Diarization says who speaks when (up to 8 people),
+and where two speak at once MossFormer2 separates them. People are numbered in the order they first speak; who talks
+for less than a second in all gets no track. The tracks add up to the original sound. No voice is used and nothing is
+spoken.
+
+The tracks are a project, `<data>/tracks/<id>/`: `speaker-<n>.flac`, `music.flac` and `effects.flac` (48 kHz, 16 bit),
+beside each a `.peaks` file (the loudest sample of every 1/50 s as one byte, 255 = full scale) and `project.json`. The 5
+projects used last are kept. Nothing goes to the results. `redub.done` carries `project`:
+`{id, folder, duration_s, has_video, tracks: [{track: "speaker"|"music"|"effects", number?, file, path, peaks,
+duration_s}]}`, and the first track as `path`. Without the component (`tracks`) the call answers `not_ready` with
+`reason: "tracks_missing"`; in Commercial mode `bad_request` with `reason: "commercial"`. `pct` shares: decode 4,
+load_model 4, split 62 (stage `split`), speakers 24 (stage `speakers`), save 6.
+
+An edit is the list of tracks as they should sound: `tracks: [{"muted"?: bool, "clips": [{"file", "start_s",
+"offset_s", "length_s"}]}]`. A clip plays `length_s` of a project's `file` from `offset_s` at `start_s` of the mix; what no
+clip covers is silent, clips that overlap are added up, and every clip fades 5 ms in and out. The project itself never
+changes.
+
+- `redub.tracks_add {"project", "path"}` -> `{file, path, peaks, duration_s, name}`: copies the sound of the user's
+  own file into the project, for a clip on any track.
+- `redub.tracks_preview {"project", "tracks"}` -> `{path, duration_s}`: the mix as a WAV in the project, to listen to.
+  The next one replaces it; the same edit is not mixed twice.
+- `redub.tracks_export {"project", "tracks", "output"?: "audio"|"video", "output_format"?}` -> `{"job"}`: saves the mix as
+  a result (`mode: "tracks"`), with the original picture for `"output":"video"` (see Video output). It carries the AI tag
+  and licence of the files that are heard in it. Stages: `mix` 40, `save` 30, `mux` 30.
+
+A clip past the end makes the mix of a recording longer; the mix of a video is as long as the video. An edit with
+nothing to hear answers `bad_request`, a project that was removed `not_found` with `reason: "tracks_gone"`.
 
 ## Video output (`output`, `keep_background`)
 

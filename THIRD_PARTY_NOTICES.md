@@ -226,6 +226,29 @@ of it is part of this repository or of the app's installers.
   (commit `d5563d9`), **Apache-2.0** (<https://www.apache.org/licenses/LICENSE-2.0>): the training parts are left out,
   `torch.stft` replaces torchaudio, and the musical bands are computed without librosa. The file says so at its top.
 
+### Nemotron 3 Diarization (the "Speech, music and effects" component: who speaks when)
+
+- **Weights:** `nvidia/Nemotron-3-Diarization` (NVIDIA) on Hugging Face, under the **OpenMDW License, version 1.1**
+  (<https://openmdw.ai/license/1-1/>), 397 MB. It allows use, modification and redistribution for any purpose without
+  fees and puts no conditions on the output; a redistributed copy must keep the licence and the notices, and its rights
+  end for whoever sues over patents or copyright in the model. The model card calls the model ready for commercial and
+  non-commercial use. Setup downloads it into `<data>/runtime/models/nemotron-3-diarization` (checked by SHA-256); this
+  project uses it unmodified and does not redistribute it.
+- **Training data** (model card): about 10,000 hours of real conversations, among them Fisher, AMI, ICSI, VoxConverse,
+  AISHELL-4, AliMeeting and YODAS, and simulated mixtures.
+- **Model code:** the one in Hugging Face transformers (Apache-2.0).
+
+### MossFormer2 (the "Speech, music and effects" component: two people speaking at once)
+
+- **Weights:** `alibabasglab/MossFormer2_SS_16K` (Speech Lab, Alibaba Group) on Hugging Face, **Apache-2.0**, 670 MB.
+  Setup downloads it into `<data>/runtime/models/mossformer2` (checked by SHA-256); this project uses it unmodified
+  and does not redistribute it.
+- **Training data** (model card): "large scale datasets including open-sourced and private data", not named further.
+- **Model code:** `engine/src/mimvox_engine/mossformer2.py` is changed from
+  <https://github.com/modelscope/ClearerVoice-Studio> (commit `6b3774d`), **Apache-2.0**: only what separation needs
+  is kept, and the rotary embedding is written anew. Paper: Zhao et al., "MossFormer2: Combining Transformer and
+  RNN-Free Recurrent Network for Enhanced Time-Domain Monaural Speech Separation", arXiv:2312.11825.
+
 ### llama.cpp (translation and Character voices) and Gemma 4 (the optional "Character voices" component)
 
 - **llama.cpp** release b12818 (MIT, Copyright (c) 2023-2026 The ggml authors; the `LICENSE` in the archive and in

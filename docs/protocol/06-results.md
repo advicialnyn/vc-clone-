@@ -25,8 +25,7 @@
   sidecar written before the field existed. A subtitles result of the user's own sound is `ai_generated:false`; one
   of generated speech takes `ai_generated:true` and the `licence` of its source)
   plus, for Speak, `"text"` (the whole text), and for Redub `"mode"`
-  (`dub` | `convert` | `respeak` | `subtitles` | `tracks`; a `redub.render` with `"result_mode":"dub"` records `dub`;
-  a `tracks` result also records `"track"`: `speech`, `music` or `effects`),
+  (`dub` | `convert` | `respeak` | `subtitles` | `tracks`; a `redub.render` with `"result_mode":"dub"` records `dub`),
   `"source_name"` (the source file's name), `"to"` (the language spoken: a dub's target, a respeak's text language)
   and `"language"` (a dub: the detected source language; a respeak or subtitles: the text language; a convert:
   `null`). A subtitles result has no voice: no `voice_id`, `voice_name`, `accent` or `to`. Speak, dub, respeak

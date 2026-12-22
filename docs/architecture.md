@@ -280,7 +280,11 @@ grow with the length; cancel is checked per segment; progress per segment), and 
 - Edit's Split tracks (`redub.tracks`) uses the same worker's `separate_tracks` op: Bandit v2 (`bandit.py`, weights
   from Zenodo in `runtime/models/bandit-v2`, the optional `tracks` component) over 8 s pieces every 2 s, Hann
   cross-faded, at 48 kHz, into speech, music and effects. 60 s of stereo took 7.7 s and 1.7 GB peak VRAM on an RTX
-  4070; on a 16-core processor 10 s took 219 s.
+  4070; on a 16-core processor 10 s took 219 s. `separate_speakers` then splits the speech by person (`speakers.py`):
+  Nemotron 3 Diarization (in transformers) marks who speaks when, and MossFormer2 (`mossformer2.py`) separates the
+  stretches where two speak at once, matched to the two people by their sound around the overlap. 90 s of a meeting
+  with 4 people and 31 overlaps took 10.5 s on the RTX 4070. The tracks sum to the speech, so a mix of all of them is
+  the original.
 - `media.combine` with `"language":"auto"` also asks the speech worker's `detect_language` (Whisper turbo) for the
   language of up to 5 windows of 30 s spread over the cleaned result, sums their probabilities and gives an empty voice
   (`voice_id`) the winner, so a voice made from files is in the language spoken in them, not the reading language.

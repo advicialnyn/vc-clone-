@@ -50,7 +50,7 @@ engine method is in reach. What the descriptions leave out:
   event, or start, is `train.*`); `cancel` discards the voice's paused run when none runs.
 - **`manage_voice`** never falls back to a default voice.
 - **Progress.** When a `speak`, `export_video`, `subtitle_video`, `export_subtitles`, `dub_video`, `transcribe`,
-  `respeak`, `convert_voice`, `split_tracks` or `wait_job` call carries a `progressToken`, each progress event of its
+  `respeak`, `convert_voice`, `split_tracks`, `export_tracks` or `wait_job` call carries a `progressToken`, each progress event of its
   job becomes a `notifications/progress`: `pct` / `percent` out of 100 (`train.progress`, `book.progress`,
   `redub.progress`, `video.progress`, `voices.media.progress`), or the chunk count out of `segments` (`tts.chunk`),
   with the event name and stage as the message. Values only increase.

@@ -179,6 +179,7 @@ the quick check, and only then delete the old directory.
 <data>/outputs/redub_<YYYYMMDD_HHMMSS>.<ext> # Redub results (same rules); a video output adds
                                              #  redub_<same stamp>.<mp4|mov|m4v|mkv|webm|avi> next to it
 <data>/outputs/<same stem>.result.json       # the sidecar of every Speak / Redub result (what made it), see Saved results
+<data>/tracks/<id>/                          # a recording split into tracks (redub.tracks); the 5 used last are kept
 <data>/tmp/redub_sep_<key>/                  # Redub's voice / background stems of one source (vocals.npy, background.npy:
                                              #  float32 (channels, n) at 44.1 kHz); only the latest file is kept
 <data>/tmp/play/<name>.wav                   # playback WAV of a result saved in another format than wav (the app plays WAV
