@@ -532,10 +532,11 @@ class Host:
         sound, _ = book_sound(self, 3)
         vid = self.engine.call("voices.create", name=name, language="en")["voice"]["id"]
         self.engine.call("dataset.add", voice_id=vid, part_index=1, path=str(sound), language="en")
+        seen = len(self.engine.events)
         end = self.engine.job_end(self.engine.call("train.start", voice_id=vid, epochs=5)["job"], 3600)
         if end["event"] != "train.done":
             raise LabError(f"the training: {end}")
-        self.engine.speech_ready()
+        self.engine.wait(lambda e: e["event"] == "models" and e["data"].get("tts") == "ready", 600, seen)
         return vid
 
     def add(self, line: str) -> str:
