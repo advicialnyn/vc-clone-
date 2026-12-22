@@ -168,6 +168,13 @@ fn ready(s: &AppState) -> bool {
     matches!(s.shell.engine, EngineStatus::Ready { .. })
 }
 
+fn waits(s: &AppState) -> Option<String> {
+    if super::setuprun::running(s) {
+        return Some(t("modules.busy_setup"));
+    }
+    (!ready(s)).then(|| t("modules.busy_engine"))
+}
+
 fn add(s: &mut AppState) {
     let line = s.receivers.address.text.clone();
     if line.trim().is_empty() || !ready(s) || s.receivers.add_req.is_some() {
@@ -301,7 +308,7 @@ pub fn section(s: &AppState, p: Palette) -> El {
             text(said.get()).key("receivers-error").role("alert").font(ty::CAPTION).color(p.bad).wrap()
         }));
     body.child(caption(t("receivers.intro")))
-        .children((!ready(s)).then(|| kit::notice(&p, Tone::Neutral, &t("modules.busy_engine")).key("receivers-wait")))
+        .children(waits(s).map(|why| kit::notice(&p, Tone::Neutral, &why).key("receivers-wait")))
         .child(address)
         .children(others(s).map(|r| computer_row(s, p, r)))
         .children(s.receivers.list.cards.iter().map(|card| card_row(s, p, card)))
