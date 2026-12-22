@@ -3235,7 +3235,9 @@ fn action_bar(s: &AppState, p: Palette) -> El {
                             .center_y()
                             .justify_between()
                             .child(text(label).font(ty::LABEL).color(p.text))
-                            .child(text(fmt_time(elapsed)).font(ty::NUM).color(p.text_dim)),
+                            .child(
+                                text(super::receivers::beside(s, fmt_time(elapsed))).font(ty::NUM).color(p.text_dim),
+                            ),
                     )
                     .child(progress_bar(p, frac))
                     .child(text(sub).font(ty::CAPTION).color(p.text_faint).wrap()),

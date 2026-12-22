@@ -422,6 +422,7 @@ pub(super) fn all_asked() -> impl Iterator<Item = &'static Asked> {
         super::history::ASKED,
         listen::ASKED,
         super::check::ASKED,
+        super::receivers::ASKED,
     ]
     .into_iter()
     .flatten()
@@ -812,6 +813,7 @@ fn screens_hear(s: &mut AppState, m: &EngineMsg) {
         listen::advance(s);
     }
     super::check::on_engine(s, m);
+    super::receivers::on_engine(s, m);
     licence::on_engine(s, m);
 }
 

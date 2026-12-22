@@ -1,0 +1,674 @@
+use super::components::{Button, Tone, badge, icon_button, icons, switch};
+use super::licence;
+use super::shell::{self, EngineStatus};
+use super::theme::{Palette, radius, ty};
+use super::voices::kit;
+use crate::engine::EngineMsg;
+use crate::engine::protocol::{self, EngineEvent, OtherCard, Receiver, ReceiverModel, Receivers};
+use crate::i18n::{Said, t, tf, tn};
+use crate::state::AppState;
+use rune::{El, TextEdit, col, row, text};
+use std::collections::BTreeSet;
+
+const CARD: &str = "mimvox-card://";
+
+#[derive(Default)]
+pub struct ReceiversState {
+    list: Receivers,
+    list_req: Option<u64>,
+    /// The request and the line it adds.
+    add_req: Option<(u64, String)>,
+    change_req: Option<u64>,
+    address: TextEdit,
+    /// Said until the line it is about changes.
+    error: Option<(String, Said)>,
+    confirm_remove: Option<String>,
+    /// The other computers that have worked on what is being made now.
+    helping: BTreeSet<String>,
+}
+
+fn is_card(r: &Receiver) -> bool {
+    r.address.starts_with(CARD)
+}
+
+fn others(s: &AppState) -> impl Iterator<Item = &Receiver> {
+    s.receivers.list.receivers.iter().filter(|r| !is_card(r))
+}
+
+fn commercial(s: &AppState) -> bool {
+    !licence::makes_personal(s)
+}
+
+pub fn offered(_: &AppState) -> bool {
+    cfg!(feature = "receivers")
+}
+
+/// What is wrong with a pasted line.
+#[cfg(feature = "receivers")]
+fn wrong(line: &str) -> Option<&'static str> {
+    use mimvox_receivers::address::{self, Address, AddressError};
+    match address::parse(line) {
+        Ok(Address::Net { .. }) => None,
+        Ok(Address::Card(_)) | Err(AddressError::NotAnAddress) => Some("receivers.not_address"),
+        Err(AddressError::NoCode) => Some("receivers.no_code"),
+        Err(AddressError::BadCode) => Some("receivers.bad_code"),
+    }
+}
+
+#[cfg(not(feature = "receivers"))]
+fn wrong(_: &str) -> Option<&'static str> {
+    None
+}
+
+fn making(s: &AppState) -> bool {
+    s.speak.is_generating() || s.book.running() || s.redub.busy()
+}
+
+/// "3 computers", while others work on what is being made too.
+pub fn computers(s: &AppState) -> Option<String> {
+    let n = s.receivers.helping.len() as u64;
+    (n > 0).then(|| tn("receivers.computers", n + 1, &[]))
+}
+
+/// `time`, with the number of computers before it.
+pub fn beside(s: &AppState, time: String) -> String {
+    computers(s).into_iter().chain([time]).collect::<Vec<_>>().join(" · ")
+}
+
+fn ask(s: &mut AppState, (method, params): protocol::Request) -> Option<u64> {
+    shell::request(s, method, params)
+}
+
+fn take(s: &mut AppState, list: Receivers) {
+    let made = |r: &&Receiver| {
+        let before = s.receivers.list.receivers.iter().find(|b| b.id == r.id).map_or(0, |b| b.blocks);
+        !is_card(r) && r.blocks > before
+    };
+    let helped: Vec<_> = list.receivers.iter().filter(made).map(|r| r.id.clone()).collect();
+    s.receivers.helping.extend(helped);
+    s.receivers.list = list;
+    let asked = s.receivers.confirm_remove.take();
+    s.receivers.confirm_remove = asked.filter(|id| others(s).any(|r| r.id == *id));
+}
+
+pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
+    hear(s, msg);
+    if making(s) {
+        let there: BTreeSet<_> = others(s).filter(|r| r.on && r.connected).map(|r| r.id.clone()).collect();
+        s.receivers.helping.retain(|id| there.contains(id));
+    } else {
+        s.receivers.helping.clear();
+    }
+}
+
+fn hear(s: &mut AppState, msg: &EngineMsg) {
+    match msg {
+        EngineMsg::Ready(_) if offered(s) && !commercial(s) => {
+            s.receivers.list_req = ask(s, protocol::receivers_list());
+        }
+        EngineMsg::Event(e) if e.event == "receivers" => {
+            if let EngineEvent::Receivers(list) = e.parse() {
+                take(s, list);
+            }
+        }
+        EngineMsg::Response { id, result } => {
+            let r = &mut s.receivers;
+            let listed = r.list_req.take_if(|req| req == id).is_some();
+            let added = r.add_req.take_if(|(req, _)| req == id);
+            let changed = r.change_req.take_if(|req| req == id).is_some();
+            if !listed && added.is_none() && !changed {
+                return;
+            }
+            match result.clone().and_then(protocol::parse_result::<Receivers>) {
+                Ok(list) => {
+                    if added.is_some_and(|(_, line)| line == s.receivers.address.text) {
+                        s.receivers.address = TextEdit::default();
+                    }
+                    take(s, list);
+                }
+                Err(e) => {
+                    eprintln!("mimvox: the list of other computers: {}", e.code);
+                    if let Some((_, line)) = added {
+                        let said =
+                            if e.reason_is("address") { "receivers.not_address" } else { "receivers.add_failed" };
+                        s.receivers.error = Some((line, Said::key(said)));
+                    } else if changed {
+                        shell::toast(s, Tone::Danger, t("receivers.change_failed"));
+                        s.receivers.list_req = ask(s, protocol::receivers_list());
+                    }
+                }
+            }
+        }
+        EngineMsg::Exited { .. } => gone(s),
+        _ => {}
+    }
+}
+
+/// What is typed stays.
+fn gone(s: &mut AppState) {
+    let r = &mut s.receivers;
+    *r = ReceiversState { address: std::mem::take(&mut r.address), error: r.error.take(), ..Default::default() };
+}
+
+pub fn reset(s: &mut AppState) {
+    s.receivers.confirm_remove = None;
+}
+
+fn ready(s: &AppState) -> bool {
+    matches!(s.shell.engine, EngineStatus::Ready { .. })
+}
+
+fn add(s: &mut AppState) {
+    let line = s.receivers.address.text.clone();
+    if line.trim().is_empty() || !ready(s) || s.receivers.add_req.is_some() {
+        return;
+    }
+    let wrong = wrong(&line);
+    s.receivers.error = wrong.map(|key| (line.clone(), Said::key(key)));
+    if wrong.is_none() {
+        s.receivers.add_req = ask(s, protocol::receivers_add(line.trim())).map(|id| (id, line));
+    }
+}
+
+fn set_on(s: &mut AppState, id: &str, on: bool) {
+    let Some(req) = ask(s, protocol::receivers_set(id, on)) else { return };
+    s.receivers.change_req = Some(req);
+    if let Some(r) = s.receivers.list.receivers.iter_mut().find(|r| r.id == id) {
+        r.on = on;
+    }
+}
+
+fn set_card_on(s: &mut AppState, address: &str, on: bool) {
+    match s.receivers.list.receivers.iter().find(|r| r.address == address).map(|r| r.id.clone()) {
+        Some(id) => set_on(s, &id, on),
+        None => s.receivers.change_req = ask(s, protocol::receivers_add(address)),
+    }
+}
+
+fn remove(s: &mut AppState, id: &str) {
+    s.receivers.confirm_remove = None;
+    s.receivers.change_req = ask(s, protocol::receivers_remove(id));
+}
+
+struct Look {
+    tone: Tone,
+    said: String,
+    /// What to do about it.
+    what: Option<String>,
+}
+
+fn look_of(s: &AppState, r: &Receiver) -> Look {
+    let look =
+        |tone, said: &str, what: Option<&str>| Look { tone, said: said.to_owned(), what: what.map(str::to_owned) };
+    if !r.on {
+        return look(Tone::Neutral, &t("receivers.off"), None);
+    }
+    if r.connected {
+        return if r.busy {
+            look(Tone::Accent, &t("receivers.working"), None)
+        } else if shares_a_model(s, r) {
+            look(Tone::Success, &t("receivers.connected"), None)
+        } else {
+            look(Tone::Warning, &t("receivers.connected"), Some(&t("receivers.no_model")))
+        };
+    }
+    match r.reason.as_deref() {
+        None => look(Tone::Neutral, &t("receivers.connecting"), None),
+        Some("refused") => look(Tone::Danger, &t("receivers.refused"), Some(&t("receivers.refused_what"))),
+        Some("protocol") => look(Tone::Warning, &t("receivers.version"), Some(&t("receivers.version_what"))),
+        Some("busy") => {
+            let said = match r.by.as_deref().filter(|by| !by.is_empty()) {
+                Some(by) => tf("receivers.in_use", &[("name", &by)]),
+                None => t("receivers.in_use_other"),
+            };
+            look(Tone::Warning, &said, Some(&t("receivers.in_use_what")))
+        }
+        Some(_) => look(Tone::Warning, &t("receivers.unreachable"), Some(&t("receivers.unreachable_what"))),
+    }
+}
+
+fn shares_a_model(s: &AppState, r: &Receiver) -> bool {
+    let own = &s.shell.speech_models;
+    own.is_empty() || r.models.iter().any(|m| m.status != "missing" && own.iter().any(|o| o.id == m.id))
+}
+
+fn device(r: &Receiver) -> Option<String> {
+    match r.device.as_deref()? {
+        "" => None,
+        "cpu" => Some(t("receivers.no_card")),
+        name => Some(name.to_owned()),
+    }
+}
+
+fn made(r: &Receiver) -> Option<String> {
+    (r.speech_s >= 1.0).then(|| tf("receivers.made", &[("len", &super::book::fmt_len(r.speech_s))]))
+}
+
+pub fn summary(s: &AppState) -> String {
+    if commercial(s) {
+        return t("receivers.commercial_short");
+    }
+    match others(s).count() {
+        0 => t("receivers.none"),
+        total => {
+            let n = others(s).filter(|r| r.on && r.connected).count();
+            tf("receivers.connected_of", &[("n", &n), ("total", &total)])
+        }
+    }
+}
+
+pub fn section(s: &AppState, p: Palette) -> El {
+    let caption = |said: String| text(said).font(ty::CAPTION).color(p.text_dim).wrap();
+    let body = col().key("receivers-section").w_full().gap(12.0).px(6.0).pb(6.0);
+    if commercial(s) {
+        return body.child(caption(t("receivers.commercial")));
+    }
+    let empty = others(s).next().is_none();
+    let error = s.receivers.error.as_ref().filter(|(line, _)| *line == s.receivers.address.text);
+    let typed = !s.receivers.address.text.trim().is_empty();
+    let address = col()
+        .w_full()
+        .gap(8.0)
+        .children(empty.then(|| caption(tf("receivers.where", &[("switch", &t("receiver.turn_on"))]))))
+        .child(
+            row().w_full().gap(10.0).center_y().child(address_field(s, p, error.is_some())).child(
+                Button::new(t("receivers.add"))
+                    .key("receivers-add")
+                    .disabled(!ready(s) || s.receivers.add_req.is_some() || !typed)
+                    .on_press(add)
+                    .build(p),
+            ),
+        )
+        .children(error.map(|(_, said)| {
+            text(said.get()).key("receivers-error").role("alert").font(ty::CAPTION).color(p.bad).wrap()
+        }));
+    body.child(caption(t("receivers.intro")))
+        .children((!ready(s)).then(|| kit::notice(&p, Tone::Neutral, &t("modules.busy_engine"))))
+        .child(address)
+        .children(others(s).map(|r| computer_row(s, p, r)))
+        .children(s.receivers.list.cards.iter().map(|card| card_row(s, p, card)))
+}
+
+fn address_field(s: &AppState, p: Palette, wrong: bool) -> El {
+    let edit = &s.receivers.address;
+    let rim = if wrong {
+        p.bad.alpha(0.8)
+    } else if edit.focused {
+        p.accent.alpha(0.8)
+    } else {
+        p.well_rim
+    };
+    row()
+        .key("receivers-address-well")
+        .grow(1.0)
+        .min_w(0.0)
+        .h(36.0)
+        .px(12.0)
+        .center_y()
+        .radius(radius::CONTROL)
+        .fill(p.well)
+        .border(1.0, rim)
+        .child(
+            rune::text_input(edit, ty::BODY)
+                .key("receivers-address")
+                .label(t("receivers.address"))
+                .single_line()
+                .w_full()
+                .color(p.text)
+                .placeholder("mimvox://", p.text_faint)
+                .caret(p.accent, p.accent.alpha(0.35))
+                .on_edit(|s: &mut AppState| &mut s.receivers.address)
+                .on_submit(|s: &mut AppState, _| add(s)),
+        )
+}
+
+fn framed(p: Palette, key: String) -> El {
+    row()
+        .key(key)
+        .w_full()
+        .gap(14.0)
+        .center_y()
+        .padding(12.0)
+        .radius(radius::CONTROL)
+        .fill(p.well)
+        .border(1.0, p.well_rim)
+}
+
+fn computer_row(s: &AppState, p: Palette, r: &Receiver) -> El {
+    let Look { tone, said, what } = look_of(s, r);
+    let id = &r.id;
+    let facts = [device(r), made(r)].into_iter().flatten().collect::<Vec<_>>().join(" · ");
+    let line = |said: String| text(said).font(ty::CAPTION).color(p.text_dim).wrap();
+    let name = text(r.name.clone()).key(format!("receiver-name-{id}")).font(ty::LABEL).color(p.text);
+    let info = col()
+        .grow(1.0)
+        .min_w(0.0)
+        .gap(2.0)
+        .child(
+            row().w_full().gap(8.0).center_y().child(name.min_w(0.0).shrink().truncate()).child(badge(p, &said, tone)),
+        )
+        .children((!facts.is_empty()).then(|| line(facts)))
+        .children(what.map(line));
+    let mut actions = row().key(format!("receiver-actions-{id}")).gap(8.0).center_y().instant_changes();
+    if s.receivers.confirm_remove.as_ref() == Some(id) {
+        let gone = id.clone();
+        actions = actions
+            .child(text(t("receivers.remove_ask")).font(ty::CAPTION).color(p.text_dim))
+            .child(
+                Button::new(t("modules.keep"))
+                    .key(format!("receiver-keep-{id}"))
+                    .on_press(|s| s.receivers.confirm_remove = None)
+                    .build(p),
+            )
+            .child(
+                Button::new(t("modules.remove"))
+                    .danger()
+                    .icon(&icons::TRASH)
+                    .key(format!("receiver-remove-yes-{id}"))
+                    .on_press(move |s| remove(s, &gone))
+                    .build(p),
+            );
+    } else {
+        let (turned, asked, on) = (id.clone(), id.clone(), r.on);
+        let label = tf("receivers.switch", &[("name", &r.name)]);
+        let bin = tf("receivers.remove", &[("name", &r.name)]);
+        actions = actions
+            .child(switch(p, &format!("receiver-on-{id}"), &label, on, ready(s), move |s| set_on(s, &turned, !on)))
+            .child(icon_button(p, &format!("receiver-remove-{id}"), &icons::TRASH, &bin, move |s| {
+                s.receivers.confirm_remove = Some(asked.clone())
+            }));
+    }
+    framed(p, format!("receiver-{id}")).child(info).child(actions)
+}
+
+fn card_row(s: &AppState, p: Palette, card: &OtherCard) -> El {
+    let used = s.receivers.list.receivers.iter().find(|r| r.address == card.address);
+    let on = used.is_some_and(|r| r.on);
+    let state = used.filter(|r| r.on).map(|r| match r.reason {
+        Some(_) if !r.connected => t("receivers.card_failed"),
+        _ => look_of(s, r).said,
+    });
+    let facts = [Some(card.name.clone()).filter(|n| !n.is_empty()), state, used.and_then(made)];
+    let facts = facts.into_iter().flatten().collect::<Vec<_>>().join(" · ");
+    let address = card.address.clone();
+    let info = col()
+        .grow(1.0)
+        .min_w(0.0)
+        .gap(2.0)
+        .child(text(t("receivers.card")).font(ty::LABEL).color(p.text))
+        .child(text(facts).font(ty::CAPTION).color(p.text_dim).wrap());
+    framed(p, address.clone()).child(info).child(switch(
+        p,
+        &format!("{address}-on"),
+        &t("receivers.card"),
+        on,
+        ready(s),
+        move |s| set_card_on(s, &address, !on),
+    ))
+}
+
+fn demo(s: &mut AppState) {
+    let other = |id: &str, name: &str, device: &str, speech_s: f32| Receiver {
+        id: id.into(),
+        address: format!("mimvox://{id}:7862"),
+        name: name.into(),
+        on: true,
+        connected: true,
+        device: Some(device.into()),
+        models: vec![ReceiverModel { id: "omnivoice".into(), status: "ready".into() }],
+        busy: true,
+        speech_s,
+        ..Default::default()
+    };
+    s.receivers.list.receivers = vec![
+        other("192.168.1.31", "Study", "NVIDIA GeForce RTX 3060", 1484.0),
+        other("192.168.1.32", "Workshop", "AMD Radeon RX 9070 XT", 2210.0),
+    ];
+}
+
+fn scene_empty(s: &mut AppState) {
+    super::settings::scene_receivers(s);
+}
+
+fn scene_two(s: &mut AppState) {
+    scene_empty(s);
+    demo(s);
+    s.receivers.list.receivers[1].busy = false;
+}
+
+fn scene_working(s: &mut AppState) {
+    scene_empty(s);
+    demo(s);
+}
+
+fn broken(s: &mut AppState, reason: &str) {
+    scene_two(s);
+    let r = &mut s.receivers.list.receivers[1];
+    (r.connected, r.device, r.speech_s, r.reason) = (false, None, 0.0, Some(reason.into()));
+}
+
+fn scene_unreachable(s: &mut AppState) {
+    broken(s, "unreachable");
+}
+
+fn scene_wrong_code(s: &mut AppState) {
+    broken(s, "refused");
+}
+
+fn scene_other_version(s: &mut AppState) {
+    broken(s, "protocol");
+}
+
+fn scene_in_use(s: &mut AppState) {
+    broken(s, "busy");
+    s.receivers.list.receivers[1].by = Some("Olena's laptop".into());
+}
+
+fn scene_bad_address(s: &mut AppState) {
+    scene_empty(s);
+    s.receivers.address = TextEdit::new("mimvox://192.168.1.31:7862");
+    add(s);
+}
+
+fn scene_remove(s: &mut AppState) {
+    scene_two(s);
+    s.receivers.confirm_remove = Some(s.receivers.list.receivers[0].id.clone());
+}
+
+fn scene_card(s: &mut AppState) {
+    scene_two(s);
+    let address = format!("{CARD}1");
+    let list = &mut s.receivers.list;
+    list.cards = vec![OtherCard { address: address.clone(), name: "NVIDIA GeForce RTX 3060".into() }];
+    list.receivers[1].address = address;
+}
+
+fn scene_no_model(s: &mut AppState) {
+    scene_two(s);
+    s.shell.speech_models = vec![protocol::SpeechModel { id: "omnivoice".into(), ..Default::default() }];
+    s.receivers.list.receivers[1].models.clear();
+}
+
+fn scene_commercial(s: &mut AppState) {
+    scene_empty(s);
+    licence::demo(s, true, true);
+}
+
+fn helped(s: &mut AppState, scene: &str) {
+    let (_, apply) = super::all_scenes().iter().find(|(name, _)| *name == scene).unwrap();
+    apply(s);
+    demo(s);
+    s.receivers.helping = others(s).map(|r| r.id.clone()).collect();
+}
+
+pub fn scenes() -> &'static [super::Scene] {
+    &[
+        ("receivers_empty", scene_empty),
+        ("receivers_two", scene_two),
+        ("receivers_working", scene_working),
+        ("receivers_unreachable", scene_unreachable),
+        ("receivers_wrong_code", scene_wrong_code),
+        ("receivers_other_version", scene_other_version),
+        ("receivers_in_use", scene_in_use),
+        ("receivers_bad_address", scene_bad_address),
+        ("receivers_remove", scene_remove),
+        ("receivers_card", scene_card),
+        ("receivers_no_model", scene_no_model),
+        ("receivers_commercial", scene_commercial),
+        ("receivers_speak", |s| helped(s, "speak_generating")),
+        ("receivers_book", |s| helped(s, "book_generating")),
+        ("receivers_dub", |s| helped(s, "redub_dub_running")),
+    ]
+}
+
+#[cfg(test)]
+pub(super) const ASKED: &[shell::Asked] = &[
+    shell::Asked {
+        what: "the other computers",
+        ask: |s| s.receivers.list_req = Some(7),
+        asks: |s| s.receivers.list_req.is_some(),
+        waits: None,
+    },
+    shell::Asked {
+        what: "a computer to add",
+        ask: |s| s.receivers.add_req = Some((7, String::new())),
+        asks: |s| s.receivers.add_req.is_some(),
+        waits: None,
+    },
+    shell::Asked {
+        what: "a change of the other computers",
+        ask: |s| s.receivers.change_req = Some(7),
+        asks: |s| s.receivers.change_req.is_some(),
+        waits: None,
+    },
+];
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::{Value, json};
+
+    fn running() -> AppState {
+        let mut s = AppState::default();
+        s.shell.set_engine(EngineStatus::Ready { device: None, tts: None, rvc: None });
+        s.shell.asked = Some(Vec::new());
+        s
+    }
+
+    fn list(s: &AppState) -> Value {
+        serde_json::to_value(&s.receivers.list).unwrap()
+    }
+
+    fn event(s: &mut AppState, data: Value) {
+        on_engine(s, &EngineMsg::Event(protocol::Event { event: "receivers".into(), job: None, data }));
+    }
+
+    fn refused(id: u64, reason: &str) -> EngineMsg {
+        let mut e = protocol::EngineError::new("bad_request", "no");
+        e.reason = Some(reason.into());
+        EngineMsg::Response { id, result: Err(e) }
+    }
+
+    #[test]
+    #[cfg(feature = "receivers")]
+    fn a_wrong_line_is_told_at_once_and_a_right_one_is_asked_for() {
+        let mut s = running();
+        for (line, said) in [
+            ("http://192.168.1.31", "receivers.not_address"),
+            ("mimvox-card://1", "receivers.not_address"),
+            ("mimvox://192.168.1.31:7862", "receivers.no_code"),
+            ("mimvox://192.168.1.31:7862/01234", "receivers.bad_code"),
+        ] {
+            s.receivers.address = TextEdit::new(line);
+            add(&mut s);
+            assert_eq!(s.receivers.error.as_ref().unwrap().1.get(), t(said), "{line}");
+        }
+        assert!(s.shell.asked.as_ref().unwrap().is_empty());
+        let line = "mimvox://192.168.1.31:7862/01234-56789-ABCDE-FGHJK-MNPQRS";
+        s.receivers.address = TextEdit::new(format!(" {line} "));
+        add(&mut s);
+        add(&mut s);
+        assert_eq!(s.shell.asked, Some(vec![("receivers.add".into(), json!({ "address": line }))]));
+        on_engine(&mut s, &refused(1, "address"));
+        assert_eq!(s.receivers.error.as_ref().unwrap().1.get(), t("receivers.not_address"));
+        assert!(!s.receivers.address.text.is_empty(), "it can be corrected");
+        add(&mut s);
+        let answer = json!({ "receivers": [{ "id": "a", "address": "mimvox://192.168.1.31:7862", "on": true }] });
+        on_engine(&mut s, &EngineMsg::Response { id: 2, result: Ok(answer) });
+        assert_eq!((s.receivers.address.text.as_str(), others(&s).count()), ("", 1));
+    }
+
+    #[test]
+    fn a_change_that_is_refused_goes_back() {
+        let mut s = running();
+        demo(&mut s);
+        let before = list(&s);
+        set_on(&mut s, "192.168.1.31", false);
+        assert!(!s.receivers.list.receivers[0].on);
+        on_engine(&mut s, &refused(1, "disk"));
+        assert_eq!(s.shell.toasts.len(), 1);
+        on_engine(&mut s, &EngineMsg::Response { id: 2, result: Ok(before) });
+        assert!(s.receivers.list.receivers[0].on);
+    }
+
+    #[test]
+    fn a_card_is_added_once_and_then_switched() {
+        let mut s = running();
+        set_card_on(&mut s, "mimvox-card://1", true);
+        let card = json!({ "id": "c", "address": "mimvox-card://1", "on": true });
+        on_engine(&mut s, &EngineMsg::Response { id: 1, result: Ok(json!({ "receivers": [card] })) });
+        assert_eq!(others(&s).count(), 0, "it is not another computer");
+        set_card_on(&mut s, "mimvox-card://1", false);
+        let asked: Vec<_> = s.shell.asked.unwrap().into_iter().map(|(method, _)| method).collect();
+        assert_eq!(asked, ["receivers.add", "receivers.set"]);
+    }
+
+    #[test]
+    fn the_computers_counted_are_those_that_made_a_part_of_this_job() {
+        let mut s = running();
+        demo(&mut s);
+        let state = list(&s);
+        let with = |i: usize, blocks: u32| {
+            let mut state = state.clone();
+            state["receivers"][i]["blocks"] = blocks.into();
+            state
+        };
+        event(&mut s, with(0, 1));
+        assert_eq!(computers(&s), None, "nothing is being made");
+        super::super::speak::scene_generating(&mut s);
+        event(&mut s, with(0, 1));
+        assert_eq!(computers(&s), None, "both are busy, with nothing done");
+        event(&mut s, with(0, 2));
+        assert_eq!(computers(&s), Some(tn("receivers.computers", 2, &[])));
+        let mut lost = with(0, 2);
+        lost["receivers"][0]["connected"] = false.into();
+        event(&mut s, lost);
+        assert_eq!(computers(&s), None);
+        let mut card = with(1, 1);
+        card["receivers"][1]["address"] = "mimvox-card://1".into();
+        event(&mut s, card);
+        assert_eq!(computers(&s), None, "a card of this computer");
+        event(&mut s, with(1, 2));
+        assert!(computers(&s).is_some());
+        super::super::speak::scene_idle(&mut s);
+        on_engine(&mut s, &EngineMsg::Response { id: 99, result: Ok(json!({})) });
+        assert_eq!(computers(&s), None);
+    }
+
+    #[test]
+    fn commercial_mode_asks_for_no_list_and_shows_none() {
+        let ready = EngineMsg::Ready(Box::default());
+        let mut s = running();
+        on_engine(&mut s, &ready);
+        assert_eq!(s.shell.asked.as_ref().unwrap().len(), usize::from(offered(&s)));
+        let mut s = AppState::default();
+        scene_commercial(&mut s);
+        demo(&mut s);
+        s.shell.asked = Some(Vec::new());
+        on_engine(&mut s, &ready);
+        assert_eq!(s.shell.asked, Some(Vec::new()));
+        let said = super::super::language_tests::texts(s);
+        assert_eq!(said.contains(&t("receivers.commercial")), cfg!(feature = "receivers"));
+        assert!(!said.contains(&"Study".to_owned()));
+    }
+}

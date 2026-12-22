@@ -2924,6 +2924,7 @@ dependencies = [
  "mimvox-api",
  "mimvox-engine-client",
  "mimvox-licence",
+ "mimvox-receivers",
  "mimvox-storekit",
  "objc2 0.6.5",
  "objc2-app-kit 0.3.2",

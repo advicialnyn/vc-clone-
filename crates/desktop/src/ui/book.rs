@@ -3512,6 +3512,7 @@ fn progress_block(s: &AppState, p: Palette, b: &BookSummary) -> El {
             tf("book.slower", &[("x", &format!("{r:.1}"))])
         });
     }
+    facts.extend(super::receivers::computers(s).filter(|_| running));
     if b.status == "done" && tot.elapsed_s > 0.0 {
         facts.push(tf("book.made_in", &[("len", &fmt_len(tot.elapsed_s))]));
     }

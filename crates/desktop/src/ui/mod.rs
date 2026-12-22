@@ -38,6 +38,7 @@ pub mod playbar;
 pub mod queue;
 #[cfg_attr(not(feature = "receivers"), path = "receiver_none.rs")]
 pub mod receiver;
+pub mod receivers;
 pub mod record;
 pub mod redub;
 pub mod refclip;
@@ -172,6 +173,9 @@ pub fn all_scenes() -> &'static [Scene] {
         all.extend_from_slice(book::scenes());
         all.extend_from_slice(update::scenes());
         all.extend_from_slice(settings::scenes());
+        if cfg!(feature = "receivers") {
+            all.extend_from_slice(receivers::scenes());
+        }
         all.extend_from_slice(design::scenes());
         all.extend_from_slice(queue::view::scenes());
         all.extend_from_slice(licence::scenes());
