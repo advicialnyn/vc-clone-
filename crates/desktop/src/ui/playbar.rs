@@ -1340,7 +1340,8 @@ type StripView<'a> = ([f32; 4], f32, Palette, &'a Now, f32, f32);
 /// Windows only. True when the strip shows the fill and the knob, so the bar must not.
 #[allow(unused_variables)]
 fn strip(over: Option<StripView>) -> bool {
-    #[cfg(windows)]
+    // Tests draw windows in parallel: each would hide the one strip that the test in `seekstrip` counts frames of.
+    #[cfg(all(windows, not(test)))]
     let shown = match over {
         Some((rail, scale, p, n, speed, frac)) => {
             let rgb = |c: Color| {
@@ -1361,7 +1362,7 @@ fn strip(over: Option<StripView>) -> bool {
             false
         }
     };
-    #[cfg(not(windows))]
+    #[cfg(not(all(windows, not(test))))]
     let shown = false;
     STRIP.store(shown, std::sync::atomic::Ordering::Relaxed);
     shown
