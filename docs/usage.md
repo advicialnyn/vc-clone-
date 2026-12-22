@@ -640,7 +640,7 @@ itself.
 
 ```bash
 docker run -d --name mimvox-receive --restart unless-stopped --gpus all --shm-size 2gb \
-  -p 7862:7862 -v mimvox-receive:/data -e MIMVOX_COMPONENTS=omnivoice ghcr.io/tarpetos/mimvox receive
+  -p 7862:7862 -v mimvox-receive:/data -e MIMVOX_COMPONENTS=omnivoice ghcr.io/tarpetos/mimvox receive --name Attic
 docker logs -f mimvox-receive
 ```
 
