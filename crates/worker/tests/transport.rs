@@ -477,36 +477,72 @@ fn the_engine_is_told_to_download_nothing() {
     assert_eq!(fs::read_to_string(setup.note("no_downloads.txt")).unwrap(), "1");
 }
 
-#[test]
-fn a_book_with_character_voices_is_run() {
-    let setup = Setup::new(&[TEXT]);
-    let voices = ["own", "m", "w"].map(|id| VoiceIn { id: id.into(), file: format!("voice-{id}.mimvoice") });
+/// Sends the first `positions` of a book of one chapter per text.
+fn send_book(setup: &Setup, voices: &Value, texts: &[&str], positions: usize) {
+    let named = ["own", "m", "w"].map(|id| VoiceIn { id: id.into(), file: format!("voice-{id}.mimvoice") });
+    let chapters: Vec<Value> = texts.iter().map(|text| json!({ "title": "A chapter", "text": text })).collect();
     let book = Recipe {
         kind: Kind::Book,
-        params: json!({
-            "voice_id": "own", "model": "zonos", "voices": { "men": "m", "women": "w" },
-            "chapters": [{ "title": "One", "text": TEXT }],
-        }),
-        voices: voices.to_vec(),
+        params: json!({ "voice_id": "own", "model": "zonos", "voices": voices, "chapters": chapters }),
+        voices: named.to_vec(),
         texts: vec![],
-        chapters: vec![vec![0]],
+        chapters: (0..texts.len() as u32).map(|at| vec![at]).collect(),
         media: None,
         dataset: vec![],
     };
     setup.send(&book);
-    for voice in &voices {
-        let mut cloud = setup.cloud();
+    let mut cloud = setup.cloud();
+    let mut inputs = vec![cloud.link("in", "recipe.json")];
+    for voice in &named {
         cloud.objects.insert(format!("in/{}", voice.file), b"voice".to_vec());
-        let link = cloud.link("in", &voice.file);
-        cloud.work.as_mut().unwrap().inputs.push(link);
+        inputs.push(cloud.link("in", &voice.file));
     }
-    setup.work(|work| (work.kind, work.units) = (Kind::Book, text_units(&book).unwrap()));
-    let ended = setup.run();
-    assert_eq!(ended.code, Some(0), "{}", ended.printed);
-    assert!(matches!(setup.end(), End::Done { .. }), "{}", ended.printed);
-    let asked = &setup.requests("book.start")[0];
-    assert_eq!(asked["voice_id"], "imported-1");
-    assert_eq!(asked["voices"], json!({ "men": "imported-2", "women": "imported-3" }));
+    let work = cloud.work.as_mut().unwrap();
+    (work.kind, work.inputs) = (Kind::Book, inputs);
+    work.indexes = (0..positions as u32).collect();
+    work.units = text_units(&book).unwrap()[..positions].to_vec();
+}
+
+#[test]
+fn a_whole_book_with_character_voices_is_run() {
+    for (voices, imported) in [
+        (json!({ "men": "m", "women": "w" }), json!({ "men": "imported-2", "women": "imported-3" })),
+        (json!({ "men": "m" }), json!({ "men": "imported-2" })),
+        (json!({ "men": null, "women": "w" }), json!({ "men": null, "women": "imported-3" })),
+    ] {
+        let setup = Setup::new(&[TEXT]);
+        send_book(&setup, &voices, &["One.", "Two."], 2);
+        let ended = setup.run();
+        assert_eq!(ended.code, Some(0), "{}", ended.printed);
+        assert!(matches!(setup.end(), End::Done { .. }), "{voices}: {}", ended.printed);
+        let asked = &setup.requests("book.start")[0];
+        assert_eq!((&asked["voice_id"], &asked["voices"]), (&json!("imported-1"), &imported));
+    }
+}
+
+#[test]
+fn a_part_of_a_book_with_character_voices_is_refused_before_anything_else_is_fetched() {
+    for voices in [json!({ "men": "m" }), json!({ "men": null, "women": "w" })] {
+        let setup = Setup::new(&[TEXT]);
+        send_book(&setup, &voices, &["One.", "Two."], 1);
+        assert_eq!(setup.run().code, Some(0));
+        let sentence = "Character voices are made by one worker only.";
+        assert_eq!(setup.failure(), ("bad_request".into(), sentence.into()), "{voices}");
+        assert_eq!(setup.cloud().gets, ["in/recipe.json"]);
+        assert!(!setup.note("argv.txt").exists());
+    }
+}
+
+#[test]
+fn a_part_of_a_book_without_character_voices_is_run() {
+    for voices in [json!({ "men": null, "women": null }), json!({}), json!(null)] {
+        let setup = Setup::new(&[TEXT]);
+        send_book(&setup, &voices, &["One.", "Two."], 1);
+        let ended = setup.run();
+        assert_eq!(ended.code, Some(0), "{}", ended.printed);
+        assert!(matches!(setup.end(), End::Done { .. }), "{voices}: {}", ended.printed);
+        assert_eq!(setup.requests("book.start")[0]["chapters"].as_array().unwrap().len(), 1);
+    }
 }
 
 #[test]

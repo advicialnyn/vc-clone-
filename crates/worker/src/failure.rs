@@ -1,13 +1,16 @@
 use mimvox_licence::cloud::End;
 use mimvox_worker::recipe::Failure;
 
+pub const SPLIT_CHARACTER_VOICES: &str = "Character voices are made by one worker only.";
+
 pub fn failure(code: &str) -> Failure {
     Failure { code: code.into(), message: sentence(code).into(), reason: None }
 }
 
 /// The failure as the server and the log may have it: the engine's own sentence can hold a voice's name.
 pub fn failed(failure: Failure) -> End {
-    let sentence = sentence(&failure.code);
+    let sentence =
+        if failure.message == SPLIT_CHARACTER_VOICES { SPLIT_CHARACTER_VOICES } else { sentence(&failure.code) };
     let message = match failure.reason.filter(|reason| is_word(reason)) {
         Some(reason) => format!("{sentence} ({reason})"),
         None => sentence.into(),

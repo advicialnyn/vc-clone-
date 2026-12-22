@@ -24,6 +24,19 @@ pub struct Part<'a> {
     pub inputs: &'a Path,
 }
 
+impl Part<'_> {
+    /// Some chapters of a book with character voices. The engine finds the speakers from the chapters it is given, so
+    /// two parts could give one character different voices.
+    pub fn splits_character_voices(&self) -> bool {
+        let set = |role: &str| self.recipe.params["voices"][role].as_str().is_some_and(|voice| !voice.is_empty());
+        self.recipe.kind == Kind::Book && !self.is_whole_book() && (set("men") || set("women"))
+    }
+
+    fn is_whole_book(&self) -> bool {
+        self.positions.len() == self.recipe.chapters.len()
+    }
+}
+
 pub struct MadeFile {
     pub path: PathBuf,
     pub name: String,

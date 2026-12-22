@@ -21,7 +21,7 @@ use mimvox_worker::recipe::{self, Failure, Part};
 use reqwest::StatusCode;
 
 use delivery::Delivery;
-use failure::{failed, failure};
+use failure::{SPLIT_CHARACTER_VOICES, failed, failure};
 use transport::{LONG, SHORT, Server, TIMEOUT, Trouble, again};
 use watchdog::Watchdog;
 
@@ -140,6 +140,9 @@ fn prepare(server: &Server, work: &Work, watchdog: &Watchdog) -> Result<(Engine,
     };
     let recipe: Recipe = serde_json::from_slice(&recipe).map_err(|_| failure("bad_request"))?;
     recipe::check_paid(&recipe, work.kind, &work.model)?;
+    if part(work, &recipe, &inputs).splits_character_voices() {
+        return Err(Failure { message: SPLIT_CHARACTER_VOICES.into(), ..failure("bad_request") });
+    }
     download(server, &others, &inputs)?;
     recipe::check(&part(work, &recipe, &inputs))?;
     let started = Instant::now();

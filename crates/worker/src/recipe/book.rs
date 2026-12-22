@@ -16,7 +16,7 @@ pub(super) fn book(
     started: Instant,
 ) -> Result<Ran, Failure> {
     let chapters = chapters(part)?;
-    if part.positions.len() != part.recipe.chapters.len() {
+    if !part.is_whole_book() {
         params["m4b"] = false.into();
     }
     let m4b = params["m4b"] == true;
