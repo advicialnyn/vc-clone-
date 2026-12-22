@@ -3364,12 +3364,18 @@ fn draft_row(s: &AppState, p: Palette, i: usize, c: &DraftChapter, last: bool) -
         .child(check_box(p, format!("book-inc{i}"), c.include, move |s| toggle_include(s, i)))
         .child(text(format!("{}", i + 1)).font(ty::NUM).color(p.text_faint).w(26.0))
         .child(el().grow(1.0).min_w(0.0).child(title));
+    // One cell follows the count in every row, so the counts line up; `min_w` holds "5,150 words · 36 min".
+    let count = row()
+        .min_w(112.0)
+        .justify_end()
+        .child(text(meta).font(ty::CAPTION).color(p.text_faint).help(t("book.chapter_meta_help")));
+    let mut cells = row().gap(10.0).center_y();
     if s.book.voices > 1 {
         let speechless = s.book.cast.speechless.contains(&chapter_fingerprint(c));
         if chapter_searched(s, c) {
             let (help, color) =
                 if speechless { (t("book.no_dialogue"), p.warn) } else { (t("book.speakers_found"), p.accent) };
-            r = r.child(
+            cells = cells.child(
                 el().key(format!("book-searched{i}"))
                     .size(28.0, 28.0)
                     .center()
@@ -3379,11 +3385,7 @@ fn draft_row(s: &AppState, p: Palette, i: usize, c: &DraftChapter, last: bool) -
             );
         }
     }
-    // One cell follows the count in every row, so the counts line up; `min_w` holds "5,150 words · 36 min".
-    let meta = row()
-        .min_w(112.0)
-        .justify_end()
-        .child(text(meta).font(ty::CAPTION).color(p.text_faint).help(t("book.chapter_meta_help")));
+    let meta = cells.child(count);
     if let Some((b, row)) = book_row(s, c) {
         r = read_cells(s, p, r, meta, b, row);
     } else {
