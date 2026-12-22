@@ -3,6 +3,7 @@ compile_error!("licence-dev trusts a key whose seed is public: a release build m
 
 #[cfg(feature = "client")]
 mod client;
+pub mod cloud;
 mod doc;
 mod store;
 
