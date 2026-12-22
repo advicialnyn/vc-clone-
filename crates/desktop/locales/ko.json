@@ -2101,7 +2101,7 @@
   "cloud.refresh": "다시 확인",
   "cloud.unreachable": "클라우드에 연결할 수 없습니다.",
   "cloud.not_active": "라이선스를 다른 컴퓨터에서 사용 중입니다.",
-  "cloud.debt": "환불 후 {n} 크레딧이 부족합니다.",
+  "cloud.debt.other": "환불 후 {n} 크레딧이 부족합니다.",
   "legal.support": "지원",
   "legal.notices": "타사 라이선스",
   "legal.terms": "라이선스 약관",

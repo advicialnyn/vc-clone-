@@ -1,7 +1,7 @@
 use super::components::{Button, icon_button_if, icons};
 use super::licence;
 use super::theme::{Palette, ty};
-use crate::i18n::{Said, grouped, t, tf, tn};
+use crate::i18n::{Said, grouped, t, tn};
 use crate::state::AppState;
 use mimvox_licence::cloud::Prices;
 use mimvox_licence::cloud::client::{self, Refused};
@@ -16,6 +16,9 @@ pub struct CloudState {
     pub balance: Option<i64>,
     asking: bool,
     said: Option<Said>,
+    /// How often [`refresh`] would have asked: a test asks no server.
+    #[cfg(test)]
+    pub(super) asked: usize,
 }
 
 impl Default for CloudState {
@@ -26,6 +29,8 @@ impl Default for CloudState {
             balance: None,
             asking: false,
             said: None,
+            #[cfg(test)]
+            asked: 0,
         }
     }
 }
@@ -37,33 +42,41 @@ pub fn usable(s: &AppState) -> bool {
 
 /// Asks for the prices (once per run) and the balance, off the UI thread. Nothing in a scripted run.
 pub fn refresh(s: &mut AppState) {
-    if !usable(s) || s.cloud.asking || s.shell.scripted() {
+    if !usable(s) || s.cloud.asking {
+        return;
+    }
+    #[cfg(test)]
+    {
+        s.cloud.asked += 1;
+    }
+    if s.shell.scripted() {
         return;
     }
     let Some(link) = licence::link(s) else { return };
-    let (number, priced) = (licence::number(s), s.cloud.prices.is_some());
+    let (id, priced) = (licence::id(s).map(str::to_owned), s.cloud.prices.is_some());
     s.cloud.asking = true;
     s.cloud.said = None;
     std::thread::spawn(move || {
-        let prices = (!priced).then(|| client::prices(&link.server));
         let balance = client::proof(&link.store()).map(|proof| client::balance(&link.server, &proof));
-        link.post(move |s| answered(s, number, prices, balance));
+        let wanted = wants_prices(priced, balance.as_ref());
+        link.post(move |s| answered(s, id.as_deref(), balance));
+        if !wanted {
+            return;
+        }
+        match client::prices(&link.server) {
+            Ok(prices) => link.post(|s| s.cloud.prices = Some(prices)),
+            Err(why) => eprintln!("mimvox: the cloud gave no prices: {why:?}"),
+        }
     });
 }
 
+fn wants_prices(priced: bool, balance: Option<&Result<i64, Refused>>) -> bool {
+    !priced && !matches!(balance, Some(Err(Refused::Unreachable(_))))
+}
+
 /// `balance` is `None` when this computer has no proof to ask with.
-fn answered(
-    s: &mut AppState,
-    number: Option<u32>,
-    prices: Option<Result<Prices, Refused>>,
-    balance: Option<Result<i64, Refused>>,
-) {
-    match prices {
-        Some(Ok(prices)) => s.cloud.prices = Some(prices),
-        Some(Err(why)) => eprintln!("mimvox: the cloud gave no prices: {why:?}"),
-        None => {}
-    }
-    if licence::number(s) != number {
+fn answered(s: &mut AppState, id: Option<&str>, balance: Option<Result<i64, Refused>>) {
+    if licence::id(s) != id {
         return;
     }
     s.cloud.asking = false;
@@ -86,9 +99,14 @@ pub fn took(s: &mut AppState, balance: i64) {
 }
 
 /// The balance belongs to the licence, and to the data folder it is in.
-pub(super) fn licence_changed(s: &mut AppState) {
+pub(super) fn forget(s: &mut AppState) {
     (s.cloud.balance, s.cloud.asking, s.cloud.said) = (None, false, None);
-    refresh(s);
+}
+
+/// Commercial mode came on, or the licence was confirmed for this computer: an earlier refusal may no longer hold.
+pub(super) fn confirmed(s: &mut AppState) {
+    s.cloud.said = None;
+    super::settings::ask_credits(s);
 }
 
 fn page(server: &str, label: &str) -> String {
@@ -108,7 +126,8 @@ fn words(s: &AppState) -> Option<String> {
     }
     let balance = s.cloud.balance?;
     let (n, shown) = (balance.unsigned_abs(), grouped(balance.unsigned_abs()));
-    Some(if balance < 0 { tf("cloud.debt", &[("n", &shown)]) } else { tn("cloud.credits", n, &[("n", &shown)]) })
+    let n_shown: [(&str, &dyn std::fmt::Display); 1] = [("n", &shown)];
+    Some(if balance < 0 { tn("cloud.debt", n, &n_shown) } else { tn("cloud.credits", n, &n_shown) })
 }
 
 pub fn balance_line(s: &AppState, p: Palette) -> El {
@@ -130,6 +149,16 @@ pub(super) fn scene_balance(s: &mut AppState) {
     licence::demo(s, true, true);
     s.cloud.open = true;
     s.cloud.balance = Some(5_300);
+}
+
+#[cfg(all(test, not(feature = "appstore")))]
+pub(super) fn demo_refused(s: &mut AppState) {
+    s.cloud.said = Some(Said::key("cloud.not_active"));
+}
+
+#[cfg(all(test, not(feature = "appstore")))]
+pub(super) fn is_refused(s: &AppState) -> bool {
+    s.cloud.said.is_some()
 }
 
 #[cfg(test)]
@@ -162,11 +191,7 @@ mod tests {
         let s = open();
         assert_eq!(usable(&s), !crate::flavour::APP_STORE);
         assert_eq!(shown(s).is_empty(), crate::flavour::APP_STORE);
-        for close in [
-            |s: &mut AppState| s.cloud.open = false,
-            |s: &mut AppState| s.cloud = CloudState::default(),
-            |s: &mut AppState| licence::demo(s, true, false),
-        ] {
+        for close in [|s: &mut AppState| s.cloud.open = false, |s: &mut AppState| licence::demo(s, true, false)] {
             let mut s = open();
             close(&mut s);
             assert!(!usable(&s));
@@ -179,6 +204,7 @@ mod tests {
         let mut s = open();
         refresh(&mut s);
         assert!(!s.cloud.asking);
+        assert_eq!(s.cloud.asked, usize::from(!crate::flavour::APP_STORE));
         assert_eq!(s.cloud.balance, Some(5_300));
     }
 
@@ -193,6 +219,8 @@ mod tests {
         };
         assert_eq!(said(5_300), ["5,300 credits", "Buy more"]);
         assert_eq!(said(1), ["1 credit", "Buy more"]);
+        assert_eq!(said(-1), ["1 credit is owed after a refund.", "Buy more"]);
+        assert_eq!(said(-2), ["2 credits are owed after a refund.", "Buy more"]);
         assert_eq!(said(-400), ["400 credits are owed after a refund.", "Buy more"]);
         set_for_thread(Lang::Uk);
         assert_eq!(said(5_302)[0], "5\u{a0}302 кредити");
@@ -202,7 +230,8 @@ mod tests {
     fn a_refusal_is_said_and_the_next_balance_takes_its_place() {
         set_for_thread(Lang::En);
         let mut s = open();
-        let number = licence::number(&s);
+        let id = licence::id(&s).map(str::to_owned);
+        let id = id.as_deref();
         for (refused, said) in [
             (Some(Refused::NotActive), "The licence is in use on another computer."),
             (Some(Refused::Revoked), "The licence server did not accept this licence."),
@@ -211,22 +240,34 @@ mod tests {
             (None, "The cloud could not be reached."),
         ] {
             s.cloud.asking = true;
-            answered(&mut s, number, None, refused.map(Err));
+            answered(&mut s, id, refused.map(Err));
             assert_eq!((words(&s).as_deref(), s.cloud.asking), (Some(said), false));
         }
-        answered(&mut s, number, None, Some(Ok(7)));
+        answered(&mut s, id, Some(Ok(7)));
         assert_eq!(words(&s).as_deref(), Some("7 credits"));
     }
 
     #[test]
-    fn an_answer_for_another_licence_is_dropped() {
+    fn an_answer_for_a_replaced_licence_is_dropped() {
         let mut s = open();
+        let (old, number) = (licence::id(&s).map(str::to_owned), licence::number(&s));
+        licence::demo_replaced(&mut s, "another");
+        assert_eq!(licence::number(&s), number, "the number alone does not tell them apart");
+        assert_eq!((words(&s), s.cloud.asking), (None, false), "the old balance is gone");
         s.cloud.asking = true;
-        answered(&mut s, Some(1), None, Some(Ok(7)));
-        assert_eq!((s.cloud.balance, s.cloud.asking), (Some(5_300), true));
-        licence_changed(&mut s);
-        assert_eq!((s.cloud.balance, s.cloud.asking), (None, false));
-        assert_eq!(words(&s), None);
+        answered(&mut s, old.as_deref(), Some(Ok(7)));
+        assert_eq!((s.cloud.balance, s.cloud.asking), (None, true));
+        answered(&mut s, Some("another"), Some(Ok(8)));
+        assert_eq!((s.cloud.balance, s.cloud.asking), (Some(8), false));
+    }
+
+    #[test]
+    fn a_server_that_cannot_be_reached_is_not_asked_twice() {
+        assert!(!wants_prices(false, Some(&Err(Refused::Unreachable("x".into())))));
+        assert!(!wants_prices(true, Some(&Ok(7))));
+        for balance in [None, Some(Ok(7)), Some(Err(Refused::NotActive))] {
+            assert!(wants_prices(false, balance.as_ref()), "{balance:?}");
+        }
     }
 
     #[test]

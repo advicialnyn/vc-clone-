@@ -2101,7 +2101,7 @@
   "cloud.refresh": "Tanyakan lagi",
   "cloud.unreachable": "Cloud tidak dapat dihubungi.",
   "cloud.not_active": "Lisensi sedang digunakan di komputer lain.",
-  "cloud.debt": "{n} kredit terutang setelah pengembalian dana.",
+  "cloud.debt.other": "{n} kredit terutang setelah pengembalian dana.",
   "legal.support": "Dukungan",
   "legal.notices": "Lisensi pihak ketiga",
   "legal.terms": "Ketentuan lisensi",

@@ -2101,7 +2101,7 @@
   "cloud.refresh": "もう一度確認",
   "cloud.unreachable": "クラウドに接続できませんでした。",
   "cloud.not_active": "ライセンスは別のコンピューターで使われています。",
-  "cloud.debt": "返金により {n} クレジットが不足しています。",
+  "cloud.debt.other": "返金により {n} クレジットが不足しています。",
   "legal.support": "サポート",
   "legal.notices": "第三者のライセンス",
   "legal.terms": "ライセンス条項",
