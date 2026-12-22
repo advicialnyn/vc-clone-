@@ -62,7 +62,9 @@
 * **Seek while speech is still being made:** the player bar now has its knob while a text is generated. Click or drag
   inside the part made so far to hear it again or skip ahead; before, seeking worked only once the whole text was ready.
 * **A queue in Speak:** Generate now adds your text to a queue, also while another text is being made. Mimvox makes the
-  texts one after another. The queue is still there after a restart, and a text that fails does not stop the others.
+  texts one after another. The queue is still there after a restart, and a text that fails does not stop the others. A
+  new Queue tab lists the text being made, those that wait and the finished ones, which stay in the list after a restart
+  too. There you can pause the queue, remove waiting texts, and try failed or stopped ones again.
 
 ## 0.13.3
 

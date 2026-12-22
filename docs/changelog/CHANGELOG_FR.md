@@ -74,7 +74,9 @@
   fallait attendre que tout le texte soit prêt.
 * **Une file d’attente dans Parler :** Générer ajoute désormais votre texte à une file d’attente, même pendant la
   génération d’un autre. Mimvox génère les textes l’un après l’autre. La file est conservée après un redémarrage, et un
-  texte qui échoue n’arrête pas les autres.
+  texte qui échoue n’arrête pas les autres. Le nouvel onglet File montre le texte en cours de génération, ceux qui
+  attendent et ceux qui sont terminés, qui restent dans la liste après un redémarrage. Vous pouvez y suspendre la file,
+  retirer des textes en attente et réessayer ceux qui ont échoué ou ont été arrêtés.
 
 ## 0.13.3
 

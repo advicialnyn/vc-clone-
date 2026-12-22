@@ -71,7 +71,9 @@
   siap.
 * **Antrean di Bicara:** Buat kini menambahkan teks Anda ke antrean, juga saat teks lain sedang dibuat. Mimvox membuat
   teks satu per satu. Antrean tetap ada setelah aplikasi dimulai ulang, dan teks yang gagal tidak menghentikan yang
-  lain.
+  lain. Tab Antrean yang baru menampilkan teks yang sedang dibuat, yang menunggu, dan yang selesai; yang selesai tetap
+  ada di daftar setelah aplikasi dimulai ulang. Di sana Anda dapat menjeda antrean, menghapus teks yang menunggu, dan
+  mencoba lagi teks yang gagal atau dihentikan.
 
 ## 0.13.3
 

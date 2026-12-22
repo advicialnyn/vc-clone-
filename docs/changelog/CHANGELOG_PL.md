@@ -68,7 +68,9 @@
   dopiero, gdy cały tekst był gotowy.
 * **Kolejka w zakładce Mowa:** Generuj dodaje teraz tekst do kolejki, także gdy powstaje inny. Mimvox tworzy teksty
   jeden po drugim. Kolejka zostaje po ponownym uruchomieniu aplikacji, a tekst, który się nie uda, nie zatrzymuje
-  pozostałych.
+  pozostałych. Nowa zakładka Kolejka pokazuje tekst, który właśnie powstaje, teksty oczekujące i ukończone, a te zostają
+  na liście także po ponownym uruchomieniu. Można tam wstrzymać kolejkę, usunąć oczekujące teksty i ponowić te nieudane
+  lub zatrzymane.
 
 ## 0.13.3
 

@@ -69,7 +69,9 @@
   funcionava com o texto inteiro pronto.
 * **Uma fila em Falar:** Gerar agora coloca o seu texto em uma fila, mesmo enquanto outro é gerado. O Mimvox gera os
   textos um após o outro. A fila continua lá depois de reiniciar o aplicativo, e um texto que falha não interrompe os
-  demais.
+  demais. A nova aba Fila mostra o texto que está sendo gerado, os que esperam e os concluídos, que continuam na lista
+  depois de reiniciar. Nela você pode pausar a fila, remover textos em espera e tentar de novo os que falharam ou foram
+  parados.
 
 ## 0.13.3
 
