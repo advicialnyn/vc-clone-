@@ -38,6 +38,8 @@
 * **Un appui long sur Espace compte une seule fois :** garder Espace enfoncé démarrait et arrêtait sans cesse
   l'enregistrement, qui pouvait donc être arrêté pendant votre lecture, et le lecteur alternait sans fin entre lecture
   et pause.
+* **Sans bruit correspond à la bonne prise :** si une partie était réenregistrée pendant que la prise précédente était
+  encore analysée, **Sans bruit** pouvait lire la mauvaise prise.
 * **Commercial est un seul interrupteur :** il se trouve maintenant en haut à gauche de la fenêtre et montre si le
   mode commercial est activé. Les onglets sont au milieu de la fenêtre.
 * **L’ordinateur reste éveillé pendant la synthèse vocale, la lecture d’un livre ou l’entraînement d’une voix :** le

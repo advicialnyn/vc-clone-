@@ -185,8 +185,6 @@ pub struct Take {
     /// The part holds its copy without background noise.
     pub clean: bool,
     pub cleaning: bool,
-    /// The engine removed the noise while this take was recorded (`recording.live`); `dataset.add` saves that copy.
-    pub live: Option<String>,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -238,17 +236,41 @@ pub enum FilesStage {
 }
 
 enum Pending {
-    FilesCreate { paths: Vec<PathBuf>, name: String },
-    FilesCombine { voice_id: String, name: String },
-    FilesAdd { name: String, notes: Vec<Said> },
+    FilesCreate {
+        paths: Vec<PathBuf>,
+        name: String,
+    },
+    FilesCombine {
+        voice_id: String,
+        name: String,
+    },
+    FilesAdd {
+        name: String,
+        notes: Vec<Said>,
+    },
     Presets,
     Analyze,
     CreateVoice,
-    Check { part: usize, path: PathBuf },
-    Add { part: usize, dest: PathBuf },
-    Combine { part: usize },
-    Clean { part: usize, resume: Option<f32> },
-    Live { id: String },
+    /// `live`: the copy without noise made while this take was recorded (`recording.live`), for `dataset.add`.
+    Check {
+        part: usize,
+        path: PathBuf,
+        live: Option<String>,
+    },
+    Add {
+        part: usize,
+        dest: PathBuf,
+    },
+    Combine {
+        part: usize,
+    },
+    Clean {
+        part: usize,
+        resume: Option<f32>,
+    },
+    Live {
+        id: String,
+    },
     Summary,
 }
 
@@ -671,7 +693,6 @@ impl RecordState {
                         status: TakeStatus::Checking,
                         duration_s: info.duration_s,
                         path: Some(info.path.clone()),
-                        live,
                         ..Take::default()
                     };
                 }
@@ -681,7 +702,7 @@ impl RecordState {
                 if !self.request(
                     "recording.check",
                     json!({ "path": p, "expected_s": expected }),
-                    Pending::Check { part, path: info.path },
+                    Pending::Check { part, path: info.path, live },
                 ) {
                     self.set_take_failed(part, &t("record.engine_not_running"));
                 }
@@ -783,7 +804,7 @@ impl RecordState {
         self.request(
             "recording.check",
             json!({ "path": path, "expected_s": expected }),
-            Pending::Check { part, path: path.to_path_buf() },
+            Pending::Check { part, path: path.to_path_buf(), live: None },
         );
     }
 
@@ -998,7 +1019,7 @@ impl RecordState {
                     }
                 }
             }
-            (Pending::Check { part, path }, Ok(v)) => self.on_check(part, path, v),
+            (Pending::Check { part, path, live }, Ok(v)) => self.on_check(part, path, live, v),
             (Pending::Check { part, .. }, Err(e)) => {
                 self.set_take_failed(part, &errors::say_or(e, &t("record.take_not_checked")))
             }
@@ -1051,7 +1072,7 @@ impl RecordState {
         created
     }
 
-    fn on_check(&mut self, part: usize, path: PathBuf, v: &Value) {
+    fn on_check(&mut self, part: usize, path: PathBuf, live: Option<String>, v: &Value) {
         let verdict = Verdict::parse(st(v, "verdict"));
         let issues = str_list(v, "issues");
         let duration = if f(v, "duration_s") > 0.0 {
@@ -1083,7 +1104,7 @@ impl RecordState {
         if self.over {
             params["start_over"] = json!(true);
         }
-        if let Some(id) = self.takes.get(part).and_then(|t| t.live.clone()) {
+        if let Some(id) = live {
             params["live_id"] = json!(id);
         }
         if !self.request("dataset.add", params, Pending::Add { part, dest }) {
@@ -1652,7 +1673,7 @@ mod language_tests {
         record_over(&mut s);
         assert!(s.record.outbox.iter().all(|(m, ..)| m != "voices.rename" && m != "voices.create"));
         assert_eq!(s.shell.voices[0].language, "en");
-        s.record.on_check(0, PathBuf::from("/t/take.wav"), &json!({"verdict": "ok", "duration_s": 5.0}));
+        s.record.on_check(0, PathBuf::from("/t/take.wav"), None, &json!({"verdict": "ok", "duration_s": 5.0}));
         let (m, p, _) = s.record.outbox.last().unwrap();
         assert_eq!((m.as_str(), &p["start_over"], &p["language"]), ("dataset.add", &json!(true), &json!("es")));
         drop_plan(&mut s);
@@ -1666,7 +1687,7 @@ mod language_tests {
         begin_in_language(&mut s, plan());
         assert!(s.record.outbox.iter().all(|(m, ..)| m != "voices.create" && m != "voices.rename"));
         assert_eq!(s.shell.voices[0].language, "en");
-        s.record.on_check(0, PathBuf::from("/t/take.wav"), &json!({"verdict": "ok", "duration_s": 5.0}));
+        s.record.on_check(0, PathBuf::from("/t/take.wav"), None, &json!({"verdict": "ok", "duration_s": 5.0}));
         let (m, p, _) = s.record.outbox.last().unwrap();
         assert_eq!((m.as_str(), &p["language"], p.get("start_over")), ("dataset.add", &json!("es"), None));
     }
@@ -1702,13 +1723,18 @@ mod language_tests {
     fn a_take_cleaned_while_recording_is_saved_with_its_live_copy() {
         let mut s = state(0);
         s.record.plan = Some(plan());
-        s.record.takes = vec![Take { live: Some("record-part1-7".into()), ..Take::default() }];
-        s.record.on_check(0, PathBuf::from("/t/take.wav"), &json!({"verdict": "ok", "duration_s": 5.0}));
+        s.record.takes = vec![Take::default()];
+        s.record.on_check(
+            0,
+            PathBuf::from("/t/take.wav"),
+            Some("record-part1-7".into()),
+            &json!({"verdict": "ok", "duration_s": 5.0}),
+        );
         let (m, p, _) = s.record.outbox.last().unwrap();
         assert_eq!((m.as_str(), &p["live_id"]), ("dataset.add", &json!("record-part1-7")));
 
         s.record.takes = vec![Take::default()];
-        s.record.on_check(0, PathBuf::from("/t/take.wav"), &json!({"verdict": "ok", "duration_s": 5.0}));
+        s.record.on_check(0, PathBuf::from("/t/take.wav"), None, &json!({"verdict": "ok", "duration_s": 5.0}));
         assert_eq!(s.record.outbox.last().unwrap().1.get("live_id"), None);
     }
 
@@ -1812,6 +1838,33 @@ mod key_tests {
         assert_eq!((r.takes[1].status, r.takes[1].duration_s), (TakeStatus::Checking, 60.0));
         assert_eq!(r.outbox.iter().filter(|(method, ..)| method == "recording.check").count(), 1);
         assert_eq!(rt.state.playbar.now.as_ref().unwrap().status, Status::Paused, "the player gets no Space");
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    #[test]
+    fn a_part_recorded_again_before_the_check_keeps_the_live_copy_of_each_take() {
+        let folder = std::env::temp_dir().join(format!("mimvox-live-copy-{}", std::process::id()));
+        let mut s = AppState::default();
+        fixtures::scene_recording(&mut s);
+        let r = &mut s.record;
+        r.data_dir = Some(FullPath::full(&folder).unwrap());
+        r.active = None;
+        r.outbox.clear();
+        for seconds in [60, 5] {
+            r.toggle_recording();
+            r.active.as_ref().unwrap().recorder.as_ref().unwrap().hear(seconds);
+            r.toggle_recording();
+        }
+        let asked = std::mem::take(&mut r.outbox);
+        let live: Vec<_> =
+            asked.iter().filter(|(m, ..)| m == "recording.live").map(|(_, p, _)| p["id"].clone()).collect();
+        assert_ne!(live[0], live[1]);
+        for (_, _, check) in asked.into_iter().filter(|(m, ..)| m == "recording.check") {
+            r.pending.insert(7, check);
+            r.on_response(7, &Ok(json!({"verdict": "ok", "duration_s": 5.0})));
+        }
+        let saved: Vec<_> = r.outbox.iter().map(|(m, p, _)| (m.as_str(), p["live_id"].clone())).collect();
+        assert_eq!(saved, [("dataset.add", live[0].clone()), ("dataset.add", live[1].clone())]);
         std::fs::remove_dir_all(&folder).unwrap();
     }
 

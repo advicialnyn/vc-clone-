@@ -32,6 +32,8 @@
   output again and goes on from the same place.
 * **A held Space counts once:** holding Space down started and stopped the recording again and again, so it could be off
   while you read, and in the player it kept switching between play and pause.
+* **No noise belongs to its own take:** when a part was recorded again while the take before it was still being checked,
+  **No noise** could play the wrong take.
 * **Commercial is one switch:** it is on the left of the window's top bar now, and it shows whether Commercial mode is
   on or off. The tabs are in the middle of the window.
 * **The computer stays awake while speech is made, a book is read or a voice trains:** the computer no longer goes to
