@@ -58,7 +58,6 @@ pub fn advance(s: &mut AppState) {
     }
 }
 
-/// The user turned autoplay on or off.
 pub fn on_autoplay(s: &mut AppState) {
     if s.settings.autoplay {
         s.playbar.listening = true;
@@ -68,7 +67,6 @@ pub fn on_autoplay(s: &mut AppState) {
     }
 }
 
-/// The user chose this item.
 pub fn pick(s: &mut AppState, id: u64) {
     if in_player(s, id) {
         playbar::toggle_pause(s);
@@ -165,12 +163,10 @@ fn drop_deleted(s: &mut AppState, id: u64) {
     shell::toast(s, Tone::Warning, t("history.file_deleted"));
 }
 
-/// A track ended, the queue's or another.
 pub fn on_ended(s: &mut AppState) {
     advance(s);
 }
 
-/// The answer to `outputs.play`.
 pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
     let (id, result) = match msg {
         EngineMsg::Exited { .. } => {

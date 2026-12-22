@@ -47,7 +47,6 @@ pub struct Now {
     track: u64,
     /// The video this sound belongs to: its picture can show over the bar.
     pub video: Option<PathBuf>,
-    /// The queue item this track is.
     pub item: Option<u64>,
 }
 
