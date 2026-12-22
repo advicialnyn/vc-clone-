@@ -254,6 +254,23 @@ def test_what_cannot_be_kept_is_not_begun(run, monkeypatch):
     run(body)
 
 
+def test_one_added_while_the_list_is_read_does_not_double(run, tmp_path):
+    kept = {"receivers": [{"id": "a1", "address": LINE, "name": "", "on": True}]}
+    (tmp_path / "receivers.json").write_text(json.dumps(kept), encoding="utf-8")
+
+    async def body(ctx, where):
+        ours = receivers.Receivers()
+        reading = asyncio.ensure_future(ours.start(ctx))
+        await asyncio.sleep(0)
+        await ours.add(ctx, LINE.replace("0.7", "0.8"))
+        await reading
+        assert [r.place for r in ours.found] == [PLACE, PLACE.replace("0.7", "0.8")]
+        await ours.close()
+
+    run(body)
+    assert len(json.loads((tmp_path / "receivers.json").read_text(encoding="utf-8"))["receivers"]) == 2
+
+
 def test_a_receiver_in_use_tells_by_whom(run):
     async def body(ctx, where):
         await receivers.receivers_add(ctx, {"address": f"{PLACE}/0000{CODE[4:]}"})

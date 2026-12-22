@@ -269,11 +269,12 @@ class Receivers:
         if licence.commercial() or link_program() is None:
             return
         self.ctx = ctx
+        async with self._change(ctx):  # a request to change the list waits until it is read
+            for saved in await aio.run_io(_read, _path(ctx)):
+                with contextlib.suppress(EngineError):
+                    self.found.append(Receiver(saved, ctx.data_dir))
+            self._turn()
         self.cards = await other_cards(ctx)
-        for saved in await aio.run_io(_read, _path(ctx)):
-            with contextlib.suppress(EngineError):
-                self.found.append(Receiver(saved, ctx.data_dir))
-        self._turn()
         if self.found or self.cards:
             self.tell()
 

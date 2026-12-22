@@ -222,6 +222,7 @@ class WorkerClient:
         self.pid: int | None = None
         self._mark = 0
         self._killed: int | None = None
+        self._closed = False
 
     def alive(self) -> bool:
         return self._proc is not None and self._proc.returncode is None
@@ -347,6 +348,7 @@ class WorkerClient:
             self._write({"op": "cancel", "id": cur.id})
 
     def _ensure_owner(self) -> None:
+        self._closed = False
         if self._queue is None:
             self._queue = asyncio.Queue()
         if self._owner is None or self._owner.done():
@@ -416,6 +418,9 @@ class WorkerClient:
         if self.first_line is not None:
             self._write(self.first_line)
         aio.spawn(self._read(proc, exited), name=f"{self.name}-reader")
+        if self._closed:  # while the process was being made
+            await self.stop()
+            raise WorkerDied(f"the {self.name} worker was closed")
         done, _ = await asyncio.wait(
             {self._ready, exited}, timeout=self.start_timeout, return_when=asyncio.FIRST_COMPLETED
         )
@@ -537,6 +542,7 @@ class WorkerClient:
             await asyncio.shield(exited)
 
     async def close(self) -> None:
+        self._closed = True
         await self.stop()
         if self._queue is not None:
             self._queue.put_nowait(None)
