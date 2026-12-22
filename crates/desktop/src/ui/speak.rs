@@ -1120,13 +1120,14 @@ pub(crate) fn exact_stress(s: &AppState) -> bool {
     s.speak.exact_stress && licence::personal_only(s, Item::Model("holos")).is_none()
 }
 
-/// HolosTTS reads: Ukrainian with exact stress, and a model that hands it over (Auto or OmniVoice).
 pub(crate) fn exact_ukrainian(s: &AppState) -> bool {
     let lang = style_language(s);
-    lang == "uk"
-        && super::setuprun::has(s, "ukrainian")
-        && exact_stress(s)
-        && matches!(model_for(s, &lang).as_str(), "auto" | "omnivoice")
+    holos_reads(s, &lang, &model_for(s, &lang), s.speak.exact_stress)
+}
+
+/// HolosTTS reads: Ukrainian with exact stress, and a model that hands it over (Auto or OmniVoice).
+pub(super) fn holos_reads(s: &AppState, code: &str, model: &str, exact_stress: bool) -> bool {
+    exact_stress && usable(s, "holos") && holos_speaks(s, code) && matches!(model, "auto" | "omnivoice")
 }
 
 /// VoxCPM2 and dots.tts have nothing to set the liveliness with; HolosTTS reads like a narrator.
@@ -1316,14 +1317,23 @@ pub(super) fn model_label(s: &AppState, id: &str) -> String {
     s.shell.speech_models.iter().find(|m| m.id == id).map_or_else(|| id.to_owned(), |m| m.name.clone())
 }
 
-/// HolosTTS is offered for Ukrainian when it is installed: it is picked as a model, not a checkbox.
 fn holos_offered(s: &AppState, code: &str) -> bool {
-    code == "uk" && s.screen == Screen::Speak && super::setuprun::has(s, "ukrainian")
+    s.screen == Screen::Speak && holos_speaks(s, code)
+}
+
+/// HolosTTS is offered for Ukrainian when it is installed: it is picked as a model, not a checkbox.
+pub(super) fn holos_speaks(s: &AppState, code: &str) -> bool {
+    code == "uk" && super::setuprun::has(s, "ukrainian")
+}
+
+/// One model alone is no choice.
+pub(super) fn has_model_choice(s: &AppState, holos_offered: bool) -> bool {
+    s.shell.speech_models.len() > 1 || holos_offered
 }
 
 fn model_row(s: &AppState, p: Palette) -> Option<El> {
     let code = model_language(s)?;
-    if s.shell.speech_models.len() < 2 && !holos_offered(s, &code) {
+    if !has_model_choice(s, holos_offered(s, &code)) {
         return None;
     }
     let chosen = if exact_ukrainian(s) { "holos".to_owned() } else { model_for(s, &code) };
@@ -1362,10 +1372,14 @@ fn model_row(s: &AppState, p: Palette) -> Option<El> {
     Some(c)
 }
 
-/// The Model menu's items: HolosTTS first when it is offered, then Auto and the installed models; those for personal
+fn model_ids(s: &AppState, code: &str) -> Vec<String> {
+    offered_models(s, holos_offered(s, code))
+}
+
+/// A Model menu's items: HolosTTS first when it is offered, then Auto and the installed models; those for personal
 /// use only are last.
-pub(super) fn model_ids(s: &AppState, code: &str) -> Vec<String> {
-    let holos = holos_offered(s, code).then(|| "holos".to_owned());
+pub(super) fn offered_models(s: &AppState, holos_offered: bool) -> Vec<String> {
+    let holos = holos_offered.then(|| "holos".to_owned());
     let all = holos.into_iter().chain(["auto".to_owned()]).chain(s.shell.speech_models.iter().map(|m| m.id.clone()));
     let (usable, greyed): (Vec<_>, Vec<_>) = all.partition(|id| usable(s, id));
     [usable, greyed].concat()
@@ -1561,16 +1575,22 @@ pub(super) fn take_settings(s: &mut AppState, was: &Value) {
     }
 }
 
-fn pick_model(s: &mut AppState, id: &str) {
-    // HolosTTS is OmniVoice's place with exact stress on; another model turns exact stress off.
+/// The model and the exact stress that a menu's item stands for: HolosTTS is OmniVoice's place with exact stress on,
+/// and where it is offered another model turns exact stress off.
+pub(super) fn picked_model<'a>(s: &AppState, id: &'a str, holos_offered: bool, exact_stress: bool) -> (&'a str, bool) {
     let holos = id == "holos";
-    if s.speak.exact_stress != holos && usable(s, "holos") && holos_offered(s, &style_language(s)) {
-        s.speak.exact_stress = holos;
+    let exact_stress = if holos_offered && usable(s, "holos") { holos } else { exact_stress };
+    (if holos { "omnivoice" } else { id }, exact_stress)
+}
+
+fn pick_model(s: &mut AppState, id: &str) {
+    let (id, exact_stress) = picked_model(s, id, holos_offered(s, &style_language(s)), s.speak.exact_stress);
+    if s.speak.exact_stress != exact_stress {
+        s.speak.exact_stress = exact_stress;
         if !s.shell.scripted() {
-            super::onboarding::save_setting("exact_stress", serde_json::json!(holos));
+            super::onboarding::save_setting("exact_stress", serde_json::json!(exact_stress));
         }
     }
-    let id = if holos { "omnivoice" } else { id };
     s.speak.model = id.to_owned();
     s.speak.model_dirty = true;
     // A book keeps its language: a model that does not speak it gives way to Auto, as the note under Model says.

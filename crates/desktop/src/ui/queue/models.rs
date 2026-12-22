@@ -5,24 +5,16 @@ use crate::state::{AppState, Screen};
 use crate::ui::components::{dropdown_chip, glass_edge, icon_button_if, icons};
 use crate::ui::shell::{self, EngineStatus};
 use crate::ui::theme::{self, Palette};
-use crate::ui::{book, lang, licence, setuprun, speak};
+use crate::ui::{book, lang, licence, speak};
 use rune::{Align, El, ScrollSpec, Side, col, el};
 use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::mem::replace;
 
-/// HolosTTS is offered as a model of its own, as in Speak.
-fn holos_offered(s: &AppState, lang: &str) -> bool {
-    lang == "uk" && setuprun::has(s, "ukrainian")
-}
-
 /// The Model menu's id of what the item was added with.
 fn chosen(s: &AppState, item: &Item) -> String {
     let model = item.params["model"].as_str().unwrap_or("auto");
-    let holos = holos_offered(s, &item.lang)
-        && speak::usable(s, "holos")
-        && item.params["exact_stress"] == true
-        && matches!(model, "auto" | "omnivoice");
+    let holos = speak::holos_reads(s, &item.lang, model, item.params["exact_stress"] == true);
     if holos { "holos".into() } else { model.to_owned() }
 }
 
@@ -46,9 +38,8 @@ fn can_change(item: &Item) -> bool {
     matches!(item.status, Status::Waiting | Status::Failed | Status::Stopped)
 }
 
-/// As in Speak, one model alone is no choice.
 pub(super) fn has_chip(s: &AppState, item: &Item) -> bool {
-    can_change(item) && (s.shell.speech_models.len() > 1 || holos_offered(s, &item.lang))
+    can_change(item) && speak::has_model_choice(s, speak::holos_speaks(s, &item.lang))
 }
 
 fn engine_off(s: &AppState) -> Option<String> {
@@ -99,16 +90,6 @@ pub(super) fn again_button(s: &AppState, p: Palette, item: &Item) -> El {
     })
 }
 
-/// Speak's list of models, with HolosTTS where it is offered: first, or first of the greyed ones.
-fn ids(s: &AppState, lang: &str) -> Vec<String> {
-    let mut ids = speak::model_ids(s, lang);
-    if holos_offered(s, lang) {
-        let greyed = ids.iter().position(|id| !speak::usable(s, id)).unwrap_or(ids.len());
-        ids.insert(if speak::usable(s, "holos") { 0 } else { greyed }, "holos".into());
-    }
-    ids
-}
-
 pub(in crate::ui) fn overlay(s: &AppState, p: Palette) -> Option<El> {
     let menu = s.queue.menu.filter(|_| s.screen == Screen::Queue)?;
     let (item, anchor) = match menu {
@@ -116,7 +97,7 @@ pub(in crate::ui) fn overlay(s: &AppState, p: Palette) -> Option<El> {
         Menu::Again(id) => (s.queue.get(id).filter(|item| item.status == Status::Done)?, format!("queue-again-{id}")),
     };
     let now = of_item(s, item);
-    let rows = ids(s, &item.lang).into_iter().map(|model| {
+    let rows = speak::offered_models(s, speak::holos_speaks(s, &item.lang)).into_iter().map(|model| {
         let (key, on, picked) = (format!("queue-pick-{model}"), now == model, model.clone());
         let pick = move |s: &mut AppState| {
             s.queue.menu = None;
@@ -174,15 +155,14 @@ fn request(s: &mut AppState, item: &Item, model: &str) -> (Value, String, Accent
         },
         None => Accent { native: s.speak.native_accent, speaker: s.speak.native_voice },
     });
-    let holos = model == "holos";
-    let picks_stress = holos_offered(s, &item.lang) && speak::usable(s, "holos");
-    let exact = if picks_stress { holos } else { item.params["exact_stress"] == true };
+    let offered = speak::holos_speaks(s, &item.lang);
+    let (model, exact_stress) = speak::picked_model(s, model, offered, item.params["exact_stress"] == true);
     let fast = item.params["quality"] == Quality::Fast.as_str();
     let of_item = Choice {
         voice: Some(item.voice_id.clone()),
         languages: HashMap::from([(item.voice_id.clone(), item.lang.clone())]),
-        model: if holos { "omnivoice".into() } else { model.to_owned() },
-        exact_stress: exact,
+        model: model.to_owned(),
+        exact_stress,
         quality: if fast { Quality::Fast } else { Quality::Best },
         accent,
     };
