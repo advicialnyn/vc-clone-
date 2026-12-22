@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+* **Diğer bilgisayarlar yardım edebilir:** başka bir bilgisayardaki Mimvox ya da bu bilgisayardaki ikinci bir ekran
+  kartı bu bilgisayar için konuşma oluşturabilir; böylece bir kitap, dublaj veya uzun metin aynı anda birkaçında
+  hazırlanır. Diğer bilgisayarda **Başka bir Mimvox'a yardım et** seçeneğini açın ve gösterdiği adresi burada
+  **Ayarlar** > **Diğer bilgisayarlar** bölümüne yapıştırın. Metinler ve ses klibi oraya şifreli bir bağlantıyla gider.
+  O bilgisayar kaybolursa iş burada sürer. Kişisel modda çalışır.
+* **Ekransız bir bilgisayardan yardım:** `mimvox-server receive` aynı işi bir sunucuda yapar, Docker imajı da öyle.
 * **Linux'ta artık yanlış "yeterli boş RAM yok" yok:** başka bir program bellek beklediğinde, bol boş bellek olsa bile
   bir model yüklenirken durduruluyordu. Mimvox artık bir modeli yalnızca Mimvox'un kendisi bellek beklediğinde durdurur.
 * **Qwen3-TTS, bir ses modeli daha:** sesinizi on dilde (Almanca, İngilizce, İspanyolca, Fransızca, İtalyanca, Japonca,

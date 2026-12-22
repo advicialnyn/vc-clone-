@@ -586,9 +586,9 @@ from the Mac App Store does not have it.
 
 **Set it up**, with the same version of Mimvox on both computers:
 
-1. On the other computer, install Mimvox. Its first start asks what the computer is for: choose **Use this computer to help another Mimvox**, and it
-   offers only the voice models to install. Take the one you use here. When Mimvox is already set up there, turn on
-   the switch of the same name in **Settings** > **General** instead.
+1. On the other computer, install Mimvox. Its first start asks what the computer is for: choose **Use this computer to
+   help another Mimvox**, and it offers only the voice models to install. Take the one you use here. When Mimvox is
+   already set up there, turn on the switch of the same name in **Settings** > **General** instead.
 2. Mimvox there now shows an address, one line that starts with `mimvox://`. **Copy** copies it. Take the whole line: its
    end is a code, and nobody gets in without it.
 3. On this computer, open **Settings** > **Other computers**, paste the line and press **Add**. The computer appears in

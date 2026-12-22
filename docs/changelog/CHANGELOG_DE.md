@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+* **Andere Computer können helfen:** Mimvox auf einem anderen Computer oder eine zweite Grafikkarte in diesem kann
+  Sprache für diesen Computer erzeugen, sodass ein Buch, eine Vertonung oder ein langer Text auf mehreren zugleich
+  entsteht. Schalten Sie auf dem anderen Computer **Einem anderen Mimvox helfen** ein und fügen Sie die angezeigte
+  Adresse hier unter **Einstellungen** > **Andere Computer** ein. Die Texte und der Stimmclip gehen über eine
+  verschlüsselte Verbindung dorthin. Fällt der andere Computer weg, geht die Arbeit hier weiter. Das funktioniert im
+  privaten Modus.
+* **Hilfe von einem Computer ohne Bildschirm:** `mimvox-server receive` macht dasselbe auf einem Server, ebenso das
+  Docker-Image.
 * **Kein falsches „nicht genug freier Arbeitsspeicher“ mehr unter Linux:** Ein Modell wurde beim Laden gestoppt, wenn
   ein anderes Programm auf Speicher wartete, auch bei reichlich freiem Speicher. Mimvox stoppt ein Modell jetzt nur,
   wenn Mimvox selbst auf Speicher wartet.

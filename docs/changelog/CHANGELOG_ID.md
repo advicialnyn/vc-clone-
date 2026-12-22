@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+* **Komputer lain dapat membantu:** Mimvox di komputer lain, atau kartu grafis kedua di komputer ini, dapat membuat
+  ucapan untuk komputer ini, sehingga buku, sulih suara, atau teks panjang dikerjakan di beberapa sekaligus. Di komputer
+  lain itu, nyalakan **Bantu Mimvox lain**, lalu tempel alamat yang ditampilkannya di sini, di **Pengaturan** >
+  **Komputer lain**. Teks dan klip suara dikirim ke sana melalui koneksi terenkripsi. Jika komputer itu hilang,
+  pekerjaan berlanjut di sini. Berfungsi dalam mode Pribadi.
+* **Bantuan dari komputer tanpa layar:** `mimvox-server receive` melakukan hal yang sama di server, begitu pula image
+  Docker.
 * **Tidak ada lagi "RAM kosong tidak cukup" palsu di Linux:** model dihentikan saat dimuat ketika program lain menunggu
   memori, meski memori kosong masih banyak. Kini Mimvox menghentikan model hanya ketika Mimvox sendiri menunggu memori.
 * **Qwen3-TTS, satu model suara lagi:** model ini mengkloning suara Anda dalam sepuluh bahasa (Jerman, Inggris, Spanyol,

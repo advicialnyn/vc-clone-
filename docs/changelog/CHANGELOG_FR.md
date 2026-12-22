@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+* **D'autres ordinateurs peuvent aider :** Mimvox sur un autre ordinateur, ou une deuxième carte graphique dans
+  celui-ci, peut créer de la parole pour celui-ci : un livre, un doublage ou un long texte est ainsi créé sur plusieurs
+  à la fois. Sur l'autre ordinateur, activez **Aider un autre Mimvox**, puis collez ici l'adresse affichée, dans
+  **Réglages** > **Autres ordinateurs**. Les textes et l'extrait de la voix lui sont envoyés par une connexion chiffrée.
+  S'il disparaît, le travail continue ici. Cela fonctionne en mode personnel.
+* **L'aide d'un ordinateur sans écran :** `mimvox-server receive` fait la même chose sur un serveur, tout comme l'image
+  Docker.
 * **Plus de faux « pas assez de mémoire vive libre » sous Linux :** un modèle était arrêté pendant son chargement quand
   un autre programme attendait de la mémoire, même avec beaucoup de mémoire libre. Mimvox n’arrête désormais un modèle
   que lorsque Mimvox lui-même attend de la mémoire.

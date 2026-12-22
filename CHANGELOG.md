@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+* **Other computers can help:** Mimvox on another computer, or a second graphics card in this one, can make speech for
+  this one, so a book, a dub or a long text is made on several at once. On the other computer, turn on **Use this
+  computer to help another Mimvox**, then paste the address it shows into **Settings** > **Other computers** on this
+  one. The texts and the voice's clip go to it over an encrypted connection. When it goes away, the work goes on here.
+  This works in Personal mode.
+* **Help from a computer without a screen:** `mimvox-server receive` does the same on a server, and so does the Docker
+  image.
 * **No more false "not enough free RAM" on Linux:** a model was stopped while loading when another program waited for
   memory, even with plenty free. Mimvox now stops a model only when Mimvox itself waits for memory.
 * **Qwen3-TTS, one more voice model:** it clones your voice in ten languages (German, English, Spanish, French, Italian,
