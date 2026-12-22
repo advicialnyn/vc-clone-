@@ -109,8 +109,8 @@ pub(super) fn told(s: &mut AppState, turn: u64, id: &str, news: News) {
     }
     s.cloud.said = match refused {
         Refused::NotActive => Some(Said::key("cloud.not_active")),
-        Refused::Revoked => Some(Said::key("licence.revoked")),
-        Refused::NotALicence => Some(Said::key("licence.not_accepted")),
+        // Commercial mode is still on: the banner says that the licence has ended once the check has ended the mode.
+        Refused::Revoked | Refused::NotALicence => Some(Said::key("licence.not_accepted")),
         Refused::Closed => Some(Said::key("cloud.closed")),
         Refused::Busy => Some(Said::key("cloud.balance_busy")),
         _ => Some(Said::key("cloud.balance_held")),
@@ -155,7 +155,7 @@ pub fn buy(s: &mut AppState, tx: &mut Tx) {
 }
 
 /// What the last question came to, else the balance; `None` before the first answer.
-fn words(s: &AppState) -> Option<String> {
+pub(super) fn words(s: &AppState) -> Option<String> {
     if let Some(said) = &s.cloud.said {
         return Some(said.get());
     }
@@ -271,7 +271,7 @@ mod tests {
         let mut s = open();
         for (refused, said) in [
             (Refused::NotActive, "The licence is in use on another computer."),
-            (Refused::Revoked, "This licence is no longer valid, so Mimvox is back in Personal mode."),
+            (Refused::Revoked, "The licence server did not accept this licence."),
             (Refused::NotALicence, "The licence server did not accept this licence."),
             (Refused::Closed, "The cloud is not open yet."),
             (Refused::Busy, "The cloud is busy. Try again later."),

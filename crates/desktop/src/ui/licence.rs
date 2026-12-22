@@ -2749,6 +2749,25 @@ mod tests {
     }
 
     #[test]
+    fn a_licence_the_cloud_calls_revoked_is_called_so_only_once_the_mode_has_ended() {
+        for (outcome, expected, notice) in [
+            (Outcome::Active, ON, None),
+            (Outcome::Unreachable("no answer".into()), ON, None),
+            (Outcome::Revoked, Mode::Personal, Some(Notice::Revoked)),
+        ] {
+            let mut s = with_licence(true);
+            s.licence.commercial = true;
+            cloud::told(&mut s, 0, ID, News::Balance(Err(Refused::Revoked)));
+            assert_eq!((mode(&s), &s.licence.notice), (ON, &None));
+            assert_eq!(cloud::words(&s), Some(t("licence.not_accepted")), "before the check has answered");
+            answered(&mut s, ID, false, outcome);
+            settle(&mut s);
+            assert_eq!((mode(&s), &s.licence.notice), (expected, &notice));
+            assert_eq!(cloud::words(&s), Some(t("licence.not_accepted")));
+        }
+    }
+
+    #[test]
     fn an_active_answer_never_switches_by_itself() {
         let mut s = commercial();
         answered(&mut s, ID, false, Outcome::Moved);
