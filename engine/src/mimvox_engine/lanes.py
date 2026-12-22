@@ -11,7 +11,6 @@ import logging
 import math
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
 
 from . import aio, backends, reflang, zsvc
 from .backends import SynthParams, TtsBackend
@@ -33,7 +32,7 @@ Kind = tuple[str, str]
 
 
 class Refused(Exception):
-    """This lane cannot make the block and is well otherwise."""
+    """The lane cannot make this block and is well otherwise."""
 
 
 class Busy(Exception):
@@ -173,8 +172,8 @@ class Host(Lane):
 
     async def make(self, attempt: Attempt) -> Path:
         block = attempt.block
+        attempt.cold = True
         if not block.backend.loaded():
-            attempt.cold = True
             loading = aio.spawn(self._load(block), name="lane-load")
             try:
                 await asyncio.wait({loading})
@@ -208,6 +207,7 @@ class Lanes:
         self._asked = 0.0  # when the latest block was
         self._timer: asyncio.TimerHandle | None = None
         self._transcripts: dict[Path, asyncio.Task[None]] = {}
+        self._untold: dict[tuple | None, float] = {}  # clips nothing could be written down of, and when that was
 
     def width(self, backend: TtsBackend, lang: str) -> int:
         """How many blocks to ask for at once; 1 without a usable receiver."""
@@ -327,9 +327,14 @@ class Lanes:
 
     def _look_again(self) -> None:
         now = _now()
-        moments = [lane.rests_until for lane in self.receivers] + [self._asked + SETTLE_S]
-        for lane in (self.host, *self.receivers):
-            moments.append(lane.attempt.next_look() if lane.attempt is not None else lane.idle_since + SETTLE_S)
+        moments = [
+            self._asked + SETTLE_S,
+            *(lane.rests_until for lane in self.receivers),
+            *(
+                lane.attempt.next_look() if lane.attempt is not None else lane.idle_since + SETTLE_S
+                for lane in (self.host, *self.receivers)
+            ),
+        ]
         ahead = [m for m in moments if m > now]
         if ahead:
             self._timer = asyncio.get_running_loop().call_at(max(min(ahead), now + 0.001), self.changed)
@@ -398,12 +403,16 @@ class Lanes:
         if block.params.reference_text or not block.backend.transcript:
             return
         if await aio.run_io(reflang.read_sidecar, clip) is None:
+            sig = await aio.run_io(zsvc.ref_sig, clip)
+            if _now() - self._untold.get(sig, -FORGET_S) < FORGET_S:
+                raise Refused("the voice's clip has no transcript")
             task = self._transcripts.get(clip)
             if task is None:
                 task = self._transcripts[clip] = aio.spawn(self._transcribe(block, clip), name="lane-transcript")
                 task.add_done_callback(lambda _task: self._transcripts.pop(clip, None))
             await asyncio.wait({task})
             if await aio.run_io(reflang.read_sidecar, clip) is None:
+                self._untold[sig] = _now()
                 raise Refused("the voice's clip has no transcript")
 
     @staticmethod

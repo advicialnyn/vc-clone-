@@ -79,7 +79,7 @@ class Voice(TtsBackend):
             self.at_work -= 1
         if text in self.fail:
             raise self.fail[text]
-        Path(params.out_path).write_text(f"host:{text}", encoding="utf-8")
+        write(params.out_path, f"host:{text}")
         return str(params.out_path)
 
 
@@ -110,9 +110,13 @@ class Helper(lanes.Lane):
         except asyncio.CancelledError:
             self.cancelled.append(text)
             raise
-        attempt.out.write_text(f"{self.label}:{text}", encoding="utf-8")
+        write(attempt.out, f"{self.label}:{text}")
         self.learn(attempt.block, attempt.ran())
         return attempt.out
+
+
+def write(path, text):
+    Path(path).write_text(text, encoding="utf-8")
 
 
 def size(text):
@@ -475,6 +479,9 @@ def test_a_clip_goes_out_with_its_transcript_or_not_at_all(tmp_path, monkeypatch
         both = await asyncio.gather(*(where.transcript(block, clip) for _ in range(2)), return_exceptions=True)
         if written:
             await where.transcript(block, clip)
+        else:
+            with pytest.raises(lanes.Refused):
+                await where.transcript(block, clip)
         return both
 
     both = run(go())

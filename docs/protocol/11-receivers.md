@@ -57,22 +57,29 @@ piece of the file announced last (at most 1 MiB). A JSON message is at most 1 Mi
 - A receiver keeps files by their hash in a folder of its own under `<data>/tmp/receiver`, at most 2 GiB, and deletes the
   folder when the connection ends and when it starts. A name from the host is only a label: it is checked against a fixed
   list (`reference.wav`, `reference_<lang>.wav`, `reference.omnivoice.json`, `timbre.wav`) and never makes a path.
+- The host picks the clip that speaks (`reference_<lang>.wav` or `reference.wav`) and sends it as `reference.wav`, with its
+  transcript as `reference.omnivoice.json`. The same clip keeps its path and time on the receiver, which are the key of the
+  model's prompt cache.
 - Texts and voices are never written to a receiver's log.
 
 ## Engine methods of a receiver
 
-- `block.synth`: `{"backend","text","lang","reference","params":{...},"out"}`, `params` as `SynthParams` without paths,
-  `timbre` a path of its own. Answers `{"path","duration_s","elapsed_s","device"}` when the block is done. A request, not a job.
-- `block.cancel`: `{"id"}` of the request.
-- `block.state`: `{"device","models":[{"id","status"}],"busy"}`, and from then on the event `block.state` with the same
-  data whenever it changes.
+- `block.synth`: `{"backend","text","lang","reference","params":{...},"timbre"?,"out"}`, `params`: `temperature`, `quality`,
+  `duration_factor`, `first`, `reference_text`, `style`. Answers `{"path","duration_s","elapsed_s","device"}` when the block is
+  done, `elapsed_s` without the loading of the model. A request, not a job.
+- A receiver never writes down what a clip says, so it needs no Whisper: a block of a model that needs the text, without it,
+  is a `bad_request`. The engine makes a transcript that came with a clip valid for the clip's new time.
+- `block.cancel`: `{"id"}` of the request. The cancelled `block.synth` answers `cancelled` once the slot is free.
+- `block.state`: `{"device","models":[{"id","status"}],"busy"}`, and from then on the event `block.state` with the same data
+  when it changes. `device` is the card's name, or `cpu`; `status` is `ready`, `idle`, `loading` or `paused`; `busy` means the
+  receiver's own work, not a host's block.
 - They are for the receiver's own listener (`internal` in `methods.json`): `POST /rpc` answers `not_found` for them, and
   the API's description and the MCP server leave them out.
 - A receiver works for one block at a time. While its own generation slot is taken it answers `busy`.
 
 ## The link
 
-`mimvox-server link` is one worker process of the host's engine per receiver, driven by `workerproc.WorkerClient`: JSON
+`mimvox-server --data-dir <data> link` is one worker process of the host's engine per receiver, driven by `workerproc.WorkerClient`: JSON
 lines, `{"id","op",...}` in, `{"id","ok","result"}` or `{"id","ok":false,"code","error","reason"}` out, `cancel` and
 `quit` without an answer. The address comes on stdin with the first line, `{"address":"mimvox://..."}`, never on the
 command line, where other users of the computer could read it. The engine finds the program in `MIMVOX_LINK`, set by
@@ -80,26 +87,33 @@ whoever starts the engine.
 
 - `{"event":"ready"}` once it runs, before it is connected. It connects by itself, again after 1, 2, 4 ... 30 s.
 - `{"event":"state","connected":true,"name","app","system","device","models","busy"}` and
-  `{"event":"state","connected":false,"reason"}`, `reason` one of `unreachable`, `refused` (wrong code), `protocol`,
+  `{"event":"state","connected":false,"reason","by"?}`, `by` the other host's name when it is `busy`, `reason` one of `unreachable`, `refused` (wrong code), `protocol`,
   `busy`, `lost`.
-- `synth`: `{"backend","text","lang","reference","params","out"}` with paths of the host. The link sends what the
+- `cancel` is answered at once, connected or not; so is the `synth` it stops, with `code: "cancelled"`.
+- `synth`: `{"backend","text","lang","reference","params","timbre"?,"out"}` with paths of the host. The link sends what the
   receiver lacks, and writes the WAV to `out` only when it is whole and its hash is right.
 - A block whose connection breaks fails with `code: "lost"`. The link never repeats a block; the engine decides.
 
 ## Lanes
 
-`lanes.py` decides where a block is made. `Lanes.synthesize(backend, text, lang, reference, params)` has the signature of
-`TtsBackend.synthesize` and returns when the block is on disk. `Lanes.width(backend, lang)` says how many blocks to ask
-for at once, 1 without a usable receiver. With a width of 1 everything runs as it did before receivers.
+`lanes.py` decides where a block is made. `Lanes.synthesize(backend, text, lang, reference, params, turn)` is
+`TtsBackend.synthesize` with `turn`, the converter's lock, taken around a block on the host's own card. It returns when the
+block is on disk. `Lanes.width(backend, lang)` says how many blocks to ask for at once, 1 without a usable receiver;
+`Lanes.listeners` are called when it may have changed. With a width of 1 everything runs as it did before receivers.
 
 - A lane is usable for a block when its receiver is connected, turned on, and has the model `ready` or `idle`.
 - **Order.** Callers ask for up to `width` blocks at once and use them in the order of the text.
 - **Never slower.** Each lane's speed is measured on its own blocks (seconds of work for a character of text). A block
   goes to a lane only when it should be done there sooner than by waiting for a faster lane. A block still running on a
-  slow lane when a faster one is free is started there too; the first to finish is used, the other cancelled.
+  slow lane when a faster one is free is started there too; the first to finish is used, the other cancelled. A lane not
+  measured yet gets a block when it is free, and a faster one that has nothing else to do does not wait for it. Every attempt
+  writes a file of its own.
 - **Never lost.** A block that fails on a receiver is made on another lane, in the end on the host. A failure on a
-  receiver never fails a job, and a lane that failed rests for 30 s, then twice as long each time, up to 10 minutes. Only an error that the
-  host would give too (`bad_request`) is passed on.
+  receiver never fails a job, and a lane that failed rests for 30 s, then twice as long each time, up to 10 minutes. After
+  `busy` it rests for 30 s only, after `bad_request` not at all. Only an error of the host itself ends a job, and only when
+  no receiver can make the block.
+- **The same voice.** Before a clip goes to a receiver the host writes down what it says, where the model needs that. When it
+  cannot, the block stays on the host.
 - **The host's own card** is a lane as well. When the host runs the model on the processor and a receiver has it on a
   graphics card, the host's lane is only the last resort, so it does not load the model for nothing.
 - Pause, cancel and quitting stop the blocks on every lane.
@@ -111,9 +125,10 @@ an engine of its own that sees only card `n`, with `<data>/cards/<n>` as its dat
 ## Methods and events of a host
 
 - `receivers.list`: `{"receivers":[{"id","address","name","on","connected","reason","by","system","device","models","busy","blocks","speech_s"}],"cards":[{"address","name"}]}`,
-  the address without its code, `by` the other host when `reason` is `busy`. `blocks` and `speech_s` count since the
-  engine started. `cards` are the graphics cards of this computer that the engine does not use itself.
+  the address without its code, `by` the other host when `reason` is `busy`. `blocks` and `speech_s` count since the engine started. `cards`: the other NVIDIA cards of the
+  computer, in the order CUDA numbers them.
 - `receivers.add` `{"address"}`, `receivers.set` `{"id","on"?,"name"?}`, `receivers.remove` `{"id"}` answer the same list.
+  Adding a host and port that are there already gives them the new code and turns them on.
 - Event `receivers` with that list, whenever a connection or a state changes.
 - Kept in `<data>/receivers.json`, readable by its owner only, because it holds the codes.
 
