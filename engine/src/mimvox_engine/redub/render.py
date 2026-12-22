@@ -11,7 +11,7 @@ import logging
 import time
 from collections.abc import Awaitable, Callable
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
 import numpy as np
 
@@ -19,6 +19,7 @@ from .. import aio, backends, marks, media, normox, pathcheck, rvc, tts, waterma
 from .. import audio_util as au
 from ..backends import SynthParams, names
 from ..i18n import t
+from ..lanes import LANES
 from ..registry import EngineError
 
 log = logging.getLogger("mimvox.redub.render")
@@ -40,6 +41,7 @@ MAX_STRETCH = 1.15
 INITIAL_SEC_PER_CHAR = 0.068
 LINE_TOKENS = 1_000_000  # a line is cut only at its style and speed marks
 PRIOR_CHARS = 40
+LATE_S = 0.25  # a line made ahead that would run this much too long is made again
 
 
 Progress = Callable[..., None]
@@ -244,6 +246,25 @@ class _Rate:
         return self.seconds / self.chars
 
 
+class _Spot(NamedTuple):
+    pos: float
+    own: float  # the original segment's length
+    room: float
+    factor: float
+
+
+class _Line(NamedTuple):
+    clip: np.ndarray
+    sr: int
+    took: float
+
+
+class _Asked(NamedTuple):
+    task: asyncio.Task[_Line | None]
+    factor: float
+    early: bool  # before the end of the previous line was known
+
+
 class _Track:
     """Only the consumer task mixes into it, one clip at a time."""
 
@@ -301,56 +322,113 @@ async def respeak(
     rate = _Rate()
     user_factor = tts.duration_factor_for(speed)
     no_stretch = [False]
+    said: list[str] = []  # the lines as they are spoken
+
+    async def read_to(i: int) -> None:
+        while len(said) <= i:
+            said.append(await normox.say(segments[len(said)]["text"], lang, with_normox))
+
+    def spot(i: int, last_end: float | None) -> _Spot:
+        start, end = float(segments[i]["start"]), float(segments[i]["end"])
+        own = max(end - start, 0.4)
+        if last_end is None:
+            pos_s = start
+        elif keep:
+            pos_s = max(start, last_end + CLIP_GAP_S)
+        else:
+            pause = min(max(start - float(segments[i - 1]["end"]), CLIP_GAP_S), NATURAL_PAUSE_S)
+            pos_s = max(start, last_end + pause)
+        if not keep:
+            return _Spot(pos_s, own, float("inf"), natural_factor(user_factor))
+        next_start = float(segments[i + 1]["start"]) if i + 1 < n else max(total_s, end)
+        room = max(next_start - GAP_S - pos_s, MIN_AVAIL_S)
+        return _Spot(pos_s, own, room, segment_factor(rate.per_char * len(said[i]), own, room, user_factor))
+
+    async def speak(i: int, factor: float) -> _Line | None:
+        t0 = time.time()
+        parts = tts.segment_text(said[i], backend.count_tokens, fixed=LINE_TOKENS, supported=backend.marks)
+        if not parts:
+            log.info("segment %d/%d: nothing to say in %r", i + 1, n, segments[i]["text"])
+            return None
+        clips = []
+        for j, part in enumerate(parts):
+            path = await LANES.synthesize(
+                backend,
+                part.text,
+                lang,
+                ref,
+                SynthParams(
+                    out_path=workdir / f"s{i}_{j}_tts.wav",
+                    temperature=temperature,
+                    quality=quality,
+                    duration_factor=factor * marks.speed_factor(part.speed),
+                    reference_text=ref_text,
+                    style=part.style,
+                ),
+                turn=zs.turn if zs is not None else None,
+            )
+            clips.append(await aio.run_io(_load_trimmed, path))
+        clip, sr = _join(clips)
+        rate.update(len(clip) / float(sr) / factor, len(said[i]))
+        return _Line(clip, sr, time.time() - t0)
+
+    asked: dict[int, _Asked] = {}
+
+    def ask(i: int, factor: float, early: bool) -> None:
+        asked[i] = _Asked(asyncio.create_task(speak(i, factor)), factor, early)
+
+    async def ask_ahead(i: int, last_end: float | None) -> None:
+        """Line ``i`` and, with free lanes, the next ones, each where the lines before it should leave it."""
+        width = LANES.width(backend, lang)
+        free = width - sum(not a.task.done() for a in asked.values())
+        for j in range(i, min(i + 2 * width, n)):
+            if j > i and j not in asked and free <= 0:
+                return
+            await read_to(j)
+            at = spot(j, last_end)
+            if j not in asked:
+                ask(j, at.factor, early=j > i)
+                free -= 1
+            dur = rate.per_char * len(said[j]) * asked[j].factor
+            last_end = at.pos + dur / stretch_rate(dur, at.room)
+
+    async def line(i: int, last_end: float | None) -> tuple[_Line, float] | None:
+        while True:
+            if i not in asked or not asked[i].task.done():
+                await ask_ahead(i, last_end)
+                await asyncio.wait(
+                    [a.task for a in asked.values() if not a.task.done()], return_when=asyncio.FIRST_COMPLETED
+                )
+                continue
+            task, factor, early = asked.pop(i)
+            made = task.result()
+            if made is None:
+                return None
+            if keep and early:
+                at = spot(i, last_end)
+                dur = len(made.clip) / float(made.sr)
+                better = segment_factor(dur / factor, at.own, at.room, user_factor)
+                if min(dur / MAX_STRETCH - at.room, dur * (1 - better / factor)) > LATE_S:
+                    log.info("segment %d/%d: %.1fs do not fit %.1fs, made again", i + 1, n, dur, at.room)
+                    ask(i, better, early=False)
+                    continue
+            return made, factor
 
     async def produce() -> None:
         last_end = None
         for i, seg in enumerate(segments):
             text = seg["text"]
-            said = await normox.say(text, lang, with_normox)
+            await read_to(i)
             start = float(seg["start"])
-            if last_end is None:
-                pos_s = start
-            elif keep:
-                pos_s = max(start, last_end + CLIP_GAP_S)
-            else:
-                pause = min(max(start - float(segments[i - 1]["end"]), CLIP_GAP_S), NATURAL_PAUSE_S)
-                pos_s = max(start, last_end + pause)
+            pos_s, own, room, _ = spot(i, last_end)
             if pos_s > start + 0.01:
                 stats["pushed"] += 1
                 max_push[0] = max(max_push[0], pos_s - start)
-            own = max(float(seg["end"]) - start, 0.4)
-            if keep:
-                next_start = float(segments[i + 1]["start"]) if i + 1 < n else max(total_s, float(seg["end"]))
-                room = max(next_start - GAP_S - pos_s, MIN_AVAIL_S)
-                factor = segment_factor(rate.per_char * len(said), own, room, user_factor)
-            else:
-                room = float("inf")
-                factor = natural_factor(user_factor)
-            t0 = time.time()
-            parts = tts.segment_text(said, backend.count_tokens, fixed=LINE_TOKENS, supported=backend.marks)
-            if not parts:
-                log.info("segment %d/%d: nothing to say in %r", i + 1, n, text)
+            made = await line(i, last_end)
+            if made is None:
                 continue
-            clips = []
-            for j, part in enumerate(parts):
-                async with zsvc.gpu_turn(zs.turn if zs is not None else None):  # a tight GPU: one model at a time
-                    path = await backend.synthesize(
-                        part.text,
-                        lang,
-                        ref,
-                        SynthParams(
-                            out_path=workdir / f"s{i}_{j}_tts.wav",
-                            temperature=temperature,
-                            quality=quality,
-                            duration_factor=factor * marks.speed_factor(part.speed),
-                            reference_text=ref_text,
-                            style=part.style,
-                        ),
-                    )
-                clips.append(await aio.run_io(_load_trimmed, path))
-            clip, sr = _join(clips)
+            (clip, sr, took), factor = made
             dur = len(clip) / float(sr)
-            rate.update(dur / factor, len(said))
             note = ""
             r = stretch_rate(dur, room)
             if r > 1.0:
@@ -380,7 +458,7 @@ async def respeak(
                 dur,
                 own,
                 min(room, 999.0),
-                time.time() - t0,
+                took,
                 note,
             )
             last_end = pos_s + dur
@@ -404,8 +482,13 @@ async def respeak(
             await aio.run_io(track.mix, pos, _fade(y))
             progress("speak", 5 + 90.0 * (i + 1) / n, segment=i, segments=n)
 
-    with normox.job():
-        await aio.gather_or_cancel(produce(), consume())
+    try:
+        with normox.job():
+            await aio.gather_or_cancel(produce(), consume())
+    finally:
+        for a in asked.values():
+            a.task.cancel()
+        await asyncio.gather(*(a.task for a in asked.values()), return_exceptions=True)
     out = track.data[: max(int(total_s * SR), track.end)]
     stats["drift_s"] = round(max(len(out) / float(SR) - total_s, 0.0), 2)
     stats["timing"] = timing
