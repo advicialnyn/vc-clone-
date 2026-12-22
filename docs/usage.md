@@ -1064,7 +1064,8 @@ it is played as a single text is: what plays stops, and the new speech plays whi
   being made.
 - With **Loop** on, the track repeats and the next one does not start.
 - Turning Autoplay off does not stop the track that plays.
-- After a restart, items made earlier do not start to play by themselves.
+- After a restart, items made earlier do not start to play by themselves. Items that still waited play when they are
+  made.
 - If the file of an item was deleted, play takes the item off the list and says so.
 
 ### Results and export
