@@ -42,6 +42,7 @@ from .resume import (
     prune_checkpoints,
     relocate,
     repair,
+    train_dir,
 )
 
 SAMPLE_RATE = 40000
@@ -445,7 +446,7 @@ async def _train(
     interp = str(ctx.runtime["python"]["rvc"])
     backend = config.backend(ctx.runtime)
     model = model_name(voice_id)
-    logdir = applio / "logs" / model
+    logdir = train_dir(applio) / model
     core = str(applio / "core.py")
     tracker = Tracker(total)
     run.tracker = tracker
