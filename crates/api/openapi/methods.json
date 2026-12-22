@@ -9518,7 +9518,7 @@
     {
       "name": "receivers.list",
       "summary": "List the receivers",
-      "description": "Other computers and graphics cards that make blocks of speech for this Mimvox. Changes come as the receivers event.",
+      "description": "Other computers and graphics cards that make blocks of speech for this Mimvox. Changes come as the receivers event. In Commercial mode both lists are empty, and the methods that change them are refused (bad_request, reason commercial).",
       "job": false,
       "params": {
         "type": "object",
@@ -9573,6 +9573,13 @@
                     null
                   ]
                 },
+                "by": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Name of the other computer it works for when reason is busy, else null"
+                },
                 "system": {
                   "type": [
                     "string",
@@ -9595,11 +9602,17 @@
                     "properties": {
                       "id": {
                         "type": "string",
-                        "description": "Voice model, as in hello speech_models"
+                        "description": "Voice model, as in hello speech_models, or holos for exact Ukrainian word stress"
                       },
                       "status": {
                         "type": "string",
-                        "description": "State of the model there; ready and idle can speak"
+                        "description": "State of the model there; ready and idle can speak",
+                        "enum": [
+                          "ready",
+                          "idle",
+                          "loading",
+                          "paused"
+                        ]
                       }
                     },
                     "required": [
@@ -9628,6 +9641,7 @@
                 "on",
                 "connected",
                 "reason",
+                "by",
                 "system",
                 "device",
                 "models",
@@ -9636,17 +9650,42 @@
                 "speech_s"
               ]
             }
+          },
+          "cards": {
+            "type": "array",
+            "description": "Graphics cards of this computer that the engine does not use itself and receivers.add takes; mostly empty",
+            "items": {
+              "type": "object",
+              "properties": {
+                "address": {
+                  "type": "string",
+                  "description": "Address for receivers.add",
+                  "examples": [
+                    "mimvox-card://1"
+                  ]
+                },
+                "name": {
+                  "type": "string",
+                  "description": "Name of the card"
+                }
+              },
+              "required": [
+                "address",
+                "name"
+              ]
+            }
           }
         },
         "required": [
-          "receivers"
+          "receivers",
+          "cards"
         ]
       }
     },
     {
       "name": "receivers.add",
       "summary": "Add a receiver",
-      "description": "Keeps the receiver and answers at once; it connects in the background, and the receivers event says how that went. bad_request for a text that is not a receiver's address and for one that is already in the list.",
+      "description": "Keeps the receiver, turned on, and answers at once; it connects in the background, and the receivers event says how that went. One with the same host and port is not added twice: it gets the new code and keeps its id and name. bad_request with reason address for a text that is not a receiver's address.",
       "job": false,
       "events": [
         "receivers"
@@ -9712,6 +9751,13 @@
                     null
                   ]
                 },
+                "by": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Name of the other computer it works for when reason is busy, else null"
+                },
                 "system": {
                   "type": [
                     "string",
@@ -9734,11 +9780,17 @@
                     "properties": {
                       "id": {
                         "type": "string",
-                        "description": "Voice model, as in hello speech_models"
+                        "description": "Voice model, as in hello speech_models, or holos for exact Ukrainian word stress"
                       },
                       "status": {
                         "type": "string",
-                        "description": "State of the model there; ready and idle can speak"
+                        "description": "State of the model there; ready and idle can speak",
+                        "enum": [
+                          "ready",
+                          "idle",
+                          "loading",
+                          "paused"
+                        ]
                       }
                     },
                     "required": [
@@ -9767,6 +9819,7 @@
                 "on",
                 "connected",
                 "reason",
+                "by",
                 "system",
                 "device",
                 "models",
@@ -9775,10 +9828,35 @@
                 "speech_s"
               ]
             }
+          },
+          "cards": {
+            "type": "array",
+            "description": "Graphics cards of this computer that the engine does not use itself and receivers.add takes; mostly empty",
+            "items": {
+              "type": "object",
+              "properties": {
+                "address": {
+                  "type": "string",
+                  "description": "Address for receivers.add",
+                  "examples": [
+                    "mimvox-card://1"
+                  ]
+                },
+                "name": {
+                  "type": "string",
+                  "description": "Name of the card"
+                }
+              },
+              "required": [
+                "address",
+                "name"
+              ]
+            }
           }
         },
         "required": [
-          "receivers"
+          "receivers",
+          "cards"
         ]
       }
     },
@@ -9859,6 +9937,13 @@
                     null
                   ]
                 },
+                "by": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Name of the other computer it works for when reason is busy, else null"
+                },
                 "system": {
                   "type": [
                     "string",
@@ -9881,11 +9966,17 @@
                     "properties": {
                       "id": {
                         "type": "string",
-                        "description": "Voice model, as in hello speech_models"
+                        "description": "Voice model, as in hello speech_models, or holos for exact Ukrainian word stress"
                       },
                       "status": {
                         "type": "string",
-                        "description": "State of the model there; ready and idle can speak"
+                        "description": "State of the model there; ready and idle can speak",
+                        "enum": [
+                          "ready",
+                          "idle",
+                          "loading",
+                          "paused"
+                        ]
                       }
                     },
                     "required": [
@@ -9914,6 +10005,7 @@
                 "on",
                 "connected",
                 "reason",
+                "by",
                 "system",
                 "device",
                 "models",
@@ -9922,10 +10014,35 @@
                 "speech_s"
               ]
             }
+          },
+          "cards": {
+            "type": "array",
+            "description": "Graphics cards of this computer that the engine does not use itself and receivers.add takes; mostly empty",
+            "items": {
+              "type": "object",
+              "properties": {
+                "address": {
+                  "type": "string",
+                  "description": "Address for receivers.add",
+                  "examples": [
+                    "mimvox-card://1"
+                  ]
+                },
+                "name": {
+                  "type": "string",
+                  "description": "Name of the card"
+                }
+              },
+              "required": [
+                "address",
+                "name"
+              ]
+            }
           }
         },
         "required": [
-          "receivers"
+          "receivers",
+          "cards"
         ]
       }
     },
@@ -9998,6 +10115,13 @@
                     null
                   ]
                 },
+                "by": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Name of the other computer it works for when reason is busy, else null"
+                },
                 "system": {
                   "type": [
                     "string",
@@ -10020,11 +10144,17 @@
                     "properties": {
                       "id": {
                         "type": "string",
-                        "description": "Voice model, as in hello speech_models"
+                        "description": "Voice model, as in hello speech_models, or holos for exact Ukrainian word stress"
                       },
                       "status": {
                         "type": "string",
-                        "description": "State of the model there; ready and idle can speak"
+                        "description": "State of the model there; ready and idle can speak",
+                        "enum": [
+                          "ready",
+                          "idle",
+                          "loading",
+                          "paused"
+                        ]
                       }
                     },
                     "required": [
@@ -10053,6 +10183,7 @@
                 "on",
                 "connected",
                 "reason",
+                "by",
                 "system",
                 "device",
                 "models",
@@ -10061,10 +10192,35 @@
                 "speech_s"
               ]
             }
+          },
+          "cards": {
+            "type": "array",
+            "description": "Graphics cards of this computer that the engine does not use itself and receivers.add takes; mostly empty",
+            "items": {
+              "type": "object",
+              "properties": {
+                "address": {
+                  "type": "string",
+                  "description": "Address for receivers.add",
+                  "examples": [
+                    "mimvox-card://1"
+                  ]
+                },
+                "name": {
+                  "type": "string",
+                  "description": "Name of the card"
+                }
+              },
+              "required": [
+                "address",
+                "name"
+              ]
+            }
           }
         },
         "required": [
-          "receivers"
+          "receivers",
+          "cards"
         ]
       }
     },
@@ -10205,6 +10361,65 @@
       "result": {
         "type": "object",
         "properties": {}
+      }
+    },
+    {
+      "name": "block.state",
+      "summary": "What a receiver can make",
+      "description": "For the listener of a receiver only. After the first call, every change comes as the block.state event.",
+      "job": false,
+      "internal": true,
+      "events": [
+        "block.state"
+      ],
+      "params": {
+        "type": "object",
+        "properties": {}
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "device": {
+            "type": "string",
+            "description": "Device the voice models run on"
+          },
+          "models": {
+            "type": "array",
+            "description": "Installed voice models",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "description": "Voice model"
+                },
+                "status": {
+                  "type": "string",
+                  "description": "ready and idle can speak",
+                  "enum": [
+                    "ready",
+                    "idle",
+                    "loading",
+                    "paused"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "status"
+              ]
+            }
+          },
+          "busy": {
+            "type": "boolean",
+            "description": "The engine generates speech itself or makes a block"
+          }
+        },
+        "required": [
+          "device",
+          "models",
+          "busy"
+        ]
       }
     },
     {
@@ -10415,6 +10630,13 @@
                     null
                   ]
                 },
+                "by": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Name of the other computer it works for when reason is busy, else null"
+                },
                 "system": {
                   "type": [
                     "string",
@@ -10437,11 +10659,17 @@
                     "properties": {
                       "id": {
                         "type": "string",
-                        "description": "Voice model, as in hello speech_models"
+                        "description": "Voice model, as in hello speech_models, or holos for exact Ukrainian word stress"
                       },
                       "status": {
                         "type": "string",
-                        "description": "State of the model there; ready and idle can speak"
+                        "description": "State of the model there; ready and idle can speak",
+                        "enum": [
+                          "ready",
+                          "idle",
+                          "loading",
+                          "paused"
+                        ]
                       }
                     },
                     "required": [
@@ -10470,6 +10698,7 @@
                 "on",
                 "connected",
                 "reason",
+                "by",
                 "system",
                 "device",
                 "models",
@@ -10478,10 +10707,86 @@
                 "speech_s"
               ]
             }
+          },
+          "cards": {
+            "type": "array",
+            "description": "Graphics cards of this computer that the engine does not use itself and receivers.add takes; mostly empty",
+            "items": {
+              "type": "object",
+              "properties": {
+                "address": {
+                  "type": "string",
+                  "description": "Address for receivers.add",
+                  "examples": [
+                    "mimvox-card://1"
+                  ]
+                },
+                "name": {
+                  "type": "string",
+                  "description": "Name of the card"
+                }
+              },
+              "required": [
+                "address",
+                "name"
+              ]
+            }
           }
         },
         "required": [
-          "receivers"
+          "receivers",
+          "cards"
+        ]
+      }
+    },
+    {
+      "name": "block.state",
+      "job": false,
+      "internal": true,
+      "description": "The answer of block.state, whenever it changes, once block.state was called.",
+      "data": {
+        "type": "object",
+        "properties": {
+          "device": {
+            "type": "string",
+            "description": "Device the voice models run on"
+          },
+          "models": {
+            "type": "array",
+            "description": "Installed voice models",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "description": "Voice model"
+                },
+                "status": {
+                  "type": "string",
+                  "description": "ready and idle can speak",
+                  "enum": [
+                    "ready",
+                    "idle",
+                    "loading",
+                    "paused"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "status"
+              ]
+            }
+          },
+          "busy": {
+            "type": "boolean",
+            "description": "The engine generates speech itself or makes a block"
+          }
+        },
+        "required": [
+          "device",
+          "models",
+          "busy"
         ]
       }
     },

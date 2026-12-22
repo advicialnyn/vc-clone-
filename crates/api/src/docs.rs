@@ -251,7 +251,7 @@ pub fn spec() -> Value {
         method_rows += &format!("| `{name}` | {} | {} | {events} |\n", cell(summary), if job { "yes" } else { "" });
     }
     let (mut event_refs, mut event_rows) = (Vec::new(), String::new());
-    for e in table["events"].as_array().into_iter().flatten() {
+    for e in table["events"].as_array().into_iter().flatten().filter(|e| e["internal"] != true) {
         let name = e["name"].as_str().unwrap_or_default();
         let job =
             if e["job"].as_bool().unwrap_or(false) { json!({ "type": "string" }) } else { json!({ "type": "null" }) };
