@@ -20,8 +20,9 @@ pub(super) fn book(
         params["m4b"] = false.into();
     }
     let m4b = params["m4b"] == true;
-    // With the app's own name for the book the engine goes on with one it has.
-    params.as_object_mut().map(|params| params.remove("ref"));
+    // With the app's own name for the book the engine goes on with one it has. The source is a path on the user's
+    // computer.
+    params.as_object_mut().map(|params| ["ref", "source"].map(|name| params.remove(name)));
     let asked: Vec<Value> = chapters
         .iter()
         .map(|&(at, _)| numbered(&params["chapters"], at))

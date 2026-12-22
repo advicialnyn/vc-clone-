@@ -10,6 +10,9 @@ use std::time::{Duration, Instant};
 use common::python;
 use mimvox_engine_client::EngineConfig;
 use mimvox_engine_client::path::FullPath;
+use mimvox_engine_client::protocol::{
+    BookChapterIn, BookParams, CastMode, NativeVoice, Quality, book_start, tts_generate,
+};
 use mimvox_licence::cloud::{Kind, MAX_FILE, Recipe, VoiceIn, text_units};
 use mimvox_worker::engine::Engine;
 use mimvox_worker::recipe::{Failure, Limits, MadeFile, Part, Ran, Sink, check, check_paid, run};
@@ -335,6 +338,101 @@ fn ukrainian_that_the_engine_would_read_with_holos_is_a_mismatch_for_omnivoice()
     assert_eq!(refused(&recipe, Kind::Speak, "omnivoice").as_deref(), Some("mismatch"));
     recipe.params["exact_stress"] = false.into();
     assert_eq!(refused(&recipe, Kind::Speak, "omnivoice"), None);
+}
+
+/// The params as the app asks its own engine.
+fn sent_by_the_app(kind: Kind) -> Recipe {
+    let mut recipe = if kind == Kind::Speak { speak(&["Hello."]) } else { book(&["One."], &[&[0]]) };
+    let native = Some(NativeVoice::Auto);
+    let (_, params) = if kind == Kind::Speak {
+        tts_generate("mine", "Hello.", 0.8, 1.0, Quality::Best, 1.0, "en", "mp3", native, true, "zonos")
+    } else {
+        book_start(&BookParams {
+            title: "A book",
+            source: Some("/Users/me/book.epub"),
+            format: Some("epub"),
+            chapters: vec![BookChapterIn { title: "A title", text: "One." }],
+            voice_id: "mine",
+            language: "en",
+            expressiveness: 0.6,
+            voice_match: 1.0,
+            quality: Quality::Fast,
+            speed: 1.1,
+            accent: native,
+            output_format: "mp3",
+            m4b: true,
+            read_titles: true,
+            exact_stress: false,
+            model: "zonos",
+            men: Some("mine"),
+            women: None,
+            cast: CastMode::Careful,
+        })
+    };
+    recipe.params = params;
+    recipe
+}
+
+#[test]
+fn what_the_app_sends_for_a_text_and_a_book_is_made() {
+    for kind in [Kind::Speak, Kind::Book] {
+        let recipe = sent_by_the_app(kind);
+        assert_eq!(refused(&recipe, kind, "zonos"), None);
+        let (ran, _) = Setup::new().run(recipe, &[0], Recorder::default());
+        ran.unwrap();
+    }
+}
+
+#[test]
+fn a_param_that_a_text_or_a_book_does_not_have_is_refused_by_name() {
+    let setup = Setup::new();
+    for (kind, name) in [
+        (Kind::Speak, "voice_path"),
+        (Kind::Speak, "source"),
+        (Kind::Speak, "voices"),
+        (Kind::Book, "again"),
+        (Kind::Book, "text"),
+        (Kind::Book, "voice_path"),
+    ] {
+        let mut recipe = sent_by_the_app(kind);
+        let units = text_units(&recipe).unwrap();
+        assert_eq!(setup.check(&recipe, &[0], &units), Ok(()), "{kind:?}");
+        recipe.params[name] = Value::Null;
+        let failure = setup.check(&recipe, &[0], &units).unwrap_err();
+        assert_eq!(failure.code, "bad_request", "{kind:?} {name}");
+        assert!(failure.message.contains(name), "{}", failure.message);
+    }
+    let mut recipe = sent_by_the_app(Kind::Book);
+    recipe.params["chapters"][0]["steps"] = 64.into();
+    let failure = setup.check(&recipe, &[0], &text_units(&recipe).unwrap()).unwrap_err();
+    assert_eq!(failure.code, "bad_request");
+    assert!(failure.message.contains("steps"), "{}", failure.message);
+}
+
+#[test]
+fn a_voice_that_the_job_does_not_bring_is_refused() {
+    let setup = Setup::new();
+    for (kind, at, voice) in [
+        (Kind::Speak, "/voice_id", json!("../../voices/other")),
+        (Kind::Speak, "/voice_id", json!(null)),
+        (Kind::Book, "/voice_id", json!("other")),
+        (Kind::Book, "/voices/men", json!("other")),
+        (Kind::Book, "/voices/women", json!(["mine"])),
+    ] {
+        let mut recipe = sent_by_the_app(kind);
+        *recipe.params.pointer_mut(at).unwrap() = voice;
+        let units = text_units(&recipe).unwrap();
+        assert_eq!(setup.check(&recipe, &[0], &units).unwrap_err().code, "bad_request", "{kind:?} {at}");
+    }
+}
+
+#[test]
+fn the_books_file_on_the_users_computer_is_not_named_to_the_engine() {
+    let setup = Setup::new();
+    let (ran, _) = setup.run(sent_by_the_app(Kind::Book), &[0], Recorder::default());
+    ran.unwrap();
+    let asked = &setup.requests("book.start")[0];
+    assert_eq!((asked.get("source"), &asked["format"]), (None, &json!("epub")));
 }
 
 #[test]

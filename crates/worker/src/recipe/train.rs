@@ -5,6 +5,7 @@ use mimvox_engine_client::protocol::TrainProgress;
 use mimvox_licence::cloud::{train_units, wav_ms};
 use serde_json::{Value, json};
 
+use super::params::only;
 use super::{
     Failure, Limits, MadeFile, Part, Ran, Sink, hand_over, import_voice, input, job_event, origin, read, start_job,
 };
@@ -49,12 +50,7 @@ fn paid(part: &Part) -> Result<Paid, Failure> {
 
 /// `epochs` is all a customer may set: the price knows no other param of `train.start`.
 fn epochs(params: &Value) -> Result<u32, Failure> {
-    let params = params.as_object().ok_or_else(Failure::unreadable_params)?;
-    let unknown: Vec<_> = params.keys().map(String::as_str).filter(|name| *name != "epochs").collect();
-    if !unknown.is_empty() {
-        let message = format!("A training in the cloud cannot be made with: {}.", unknown.join(", "));
-        return Err(Failure::new("bad_request", message));
-    }
+    only(params, &["epochs"], "A training")?;
     let epochs = params.get("epochs").and_then(Value::as_u64).and_then(|epochs| u32::try_from(epochs).ok());
     epochs.filter(|epochs| EPOCHS.contains(epochs)).ok_or_else(|| {
         let message = format!("A training has {} to {} epochs.", EPOCHS.start(), EPOCHS.end());

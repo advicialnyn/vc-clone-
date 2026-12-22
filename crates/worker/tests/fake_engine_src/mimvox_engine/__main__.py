@@ -4,8 +4,8 @@ A text ``FAIL <code>`` fails with that code. ``DIE`` ends the engine after its a
 ``SILENT`` and ``SILENT NOW`` say nothing more from there on. ``LOADING ONCE`` is refused as still loading the first
 time, ``LOADING SLOWLY`` too but for a second, and ``CANNOT LOAD`` every time, with a ``models`` event of settled
 models after the first refusal;
-``LOADING FOREVER`` every time without one. ``NOT INSTALLED`` is refused with the same code and no reason. Once its
-language is ``deaf`` or it has spoken ``DEAF`` it reads no request any more. ``REFUSE <reason>`` is refused with that
+``LOADING FOREVER`` every time without one. ``NOT INSTALLED`` is refused with the same code and no reason. Once it
+has a voice ``DEAF`` or has spoken ``DEAF`` it reads no request any more. ``REFUSE <reason>`` is refused with that
 reason and a message that names a voice, and ``BREAK <reason>`` fails so after the answer. ``SIZE <bytes>`` is how large
 its sound is.
 
@@ -364,7 +364,7 @@ def main() -> int:
             send({"id": request["id"], "result": {}})
         if method == "shutdown":
             return 0
-        if params.get("language") == "deaf":
+        if method == "voices.import" and name == "DEAF":
             stuck(notes)
     return 0
 

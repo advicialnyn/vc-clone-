@@ -5,12 +5,13 @@ use mimvox_engine_client::protocol::{RedubDone, RedubProgress};
 use mimvox_licence::cloud::{media_units, wav_ms};
 use serde_json::{Value, json};
 
+use super::params::only;
 use super::{Failure, Limits, MadeFile, Part, Ran, Sink, extension, hand_over, input, job_event, read, start_job};
 use crate::engine::Engine;
 
 /// Another ffmpeg than the user's reads a file's length a little differently.
 const LONGER_S: u64 = 2;
-/// Every param of `redub.dub`. The engine ignores any other, and the customer would pay for a dub without it.
+/// Every param of `redub.dub`.
 const PARAMS: [&str; 19] = [
     "path",
     "voice_id",
@@ -37,12 +38,7 @@ pub(super) fn check(part: &Part) -> Result<(), Failure> {
     if part.positions != [0] || part.units.len() != 1 {
         return Err(Failure::not_paid());
     }
-    let params = part.recipe.params.as_object().ok_or_else(Failure::unreadable_params)?;
-    let unknown: Vec<_> = params.keys().map(String::as_str).filter(|name| !PARAMS.contains(name)).collect();
-    if !unknown.is_empty() {
-        let message = format!("A dub in the cloud cannot be made with: {}.", unknown.join(", "));
-        return Err(Failure::new("bad_request", message));
-    }
+    only(&part.recipe.params, &PARAMS, "A dub")?;
     media(part).map(|_| ())
 }
 

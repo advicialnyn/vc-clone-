@@ -854,15 +854,16 @@ fn an_engine_that_takes_no_request_does_not_keep_the_worker() {
         let setup = Setup::new(&[&text]);
         let recipe = Recipe {
             kind: Kind::Speak,
-            params: json!({ "voice_id": "own", "model": "zonos" }),
-            voices: vec![],
+            params: json!({ "voice_id": "mine", "model": "zonos" }),
+            voices: vec![VoiceIn { id: "mine".into(), file: "voice-0.mimvoice".into() }],
             texts: vec![text],
             chapters: vec![],
             media: None,
             dataset: vec![],
         };
         setup.send(&recipe);
-        setup.work(|work| (work.language, work.deadline_s) = ("deaf".into(), 2));
+        setup.cloud().objects.insert("in/voice-0.mimvoice".into(), b"DEAF".to_vec());
+        setup.work(|work| work.deadline_s = 2);
         setup.cloud().refuse_reports = refuse_reports;
         let ended = setup.run();
         assert_eq!(ended.code, Some(code), "{}", ended.printed);

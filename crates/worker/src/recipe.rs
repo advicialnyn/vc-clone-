@@ -1,6 +1,7 @@
 mod book;
 mod dub;
 mod origin;
+mod params;
 mod train;
 
 use std::borrow::Cow;
@@ -141,7 +142,10 @@ pub fn check(part: &Part) -> Result<(), Failure> {
     match part.recipe.kind {
         Kind::Dub => dub::check(part)?,
         Kind::Train => train::check(part)?,
-        Kind::Speak | Kind::Book => check_texts(part)?,
+        Kind::Speak | Kind::Book => {
+            params::check_spoken(part)?;
+            check_texts(part)?;
+        }
     }
     let recipe = part.recipe;
     let files = recipe.voices.iter().map(|voice| &voice.file).chain(&recipe.media).chain(&recipe.dataset);
