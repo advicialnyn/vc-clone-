@@ -211,6 +211,7 @@
   "tab.queue_count": "キュー（{n}）",
   "queue.paused_why": "キューは一時停止中です。{why}",
   "queue.retry_failed": "失敗分をもう一度試す",
+  "queue.count_waiting": "{n}件待機中",
   "queue.added": "キューに追加しました。待機中：{n}件",
   "queue.engine_stopped": "この音声の生成中にエンジンが3回停止しました。",
   "queue.title": "キュー",

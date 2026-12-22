@@ -214,6 +214,7 @@
   "tab.queue_count": "Warteschlange ({n})",
   "queue.paused_why": "Die Warteschlange ist pausiert. {why}",
   "queue.retry_failed": "Fehlgeschlagene erneut",
+  "queue.count_waiting": "{n} wartend",
   "queue.added": "Zur Warteschlange hinzugefügt. Wartend: {n}.",
   "queue.engine_stopped": "Die Engine wurde beim Erzeugen dreimal unerwartet beendet.",
   "queue.title": "Warteschlange",

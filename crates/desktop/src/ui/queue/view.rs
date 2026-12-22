@@ -4,6 +4,7 @@ use crate::state::{AppState, Screen};
 use crate::ui::components::{
     Button, Tone, empty_state, glass_card, glass_panel, icon_button, icon_el, icons, play_button, progress_bar,
 };
+use crate::ui::onboarding::DeviceInfo;
 use crate::ui::shell::{self, EngineStatus};
 use crate::ui::speak::{self, fmt_time, one_line};
 use crate::ui::theme::{self, Palette, ty};
@@ -90,6 +91,13 @@ fn waits_for(s: &AppState) -> Option<String> {
     waits.then(|| modules::busy_job(s)).flatten()
 }
 
+fn left(s: &AppState) -> Option<String> {
+    let waiting = s.queue.items.iter().filter(|i| i.status == Status::Waiting).count();
+    let count = (waiting > 0).then(|| tf("queue.count_waiting", &[("n", &waiting)]))?;
+    let time = speak::queue_time(s).map(|time| tf("book.left", &[("len", &time)]));
+    Some(std::iter::once(count).chain(time).collect::<Vec<_>>().join(" · "))
+}
+
 fn header(s: &AppState, p: Palette, clearable: bool) -> El {
     let paused = s.queue.paused;
     let pause = Button::new(if paused { t("queue.resume") } else { t("queue.pause") })
@@ -114,7 +122,11 @@ fn header(s: &AppState, p: Palette, clearable: bool) -> El {
         .w_full()
         .gap(8.0)
         .center_y()
-        .child(text(t("queue.title")).font(ty::TITLE).color(p.text).grow(1.0).min_w(0.0))
+        .child(
+            col().grow(1.0).min_w(0.0).gap(1.0).child(text(t("queue.title")).font(ty::TITLE).color(p.text)).children(
+                left(s).map(|said| text(said).key("queue-left").font(ty::CAPTION).color(p.text_faint).wrap()),
+            ),
+        )
         .child(playbar::autoplay_button(s, p))
         .children(failed.then(|| again.build(p)))
         .child(pause.build(p))
@@ -512,7 +524,7 @@ pub(in crate::ui) fn scene_paused_memory(s: &mut AppState) {
 fn scene_failed(s: &mut AppState) {
     scene_empty(s);
     for (said, failed) in [("The first text.", true), ("The second text.", false), ("The third text.", true)] {
-        let id = demo(s, said, "Sage", "en");
+        let id = demo(s, said, "Sage", "en", "auto");
         s.queue.started(id);
         if failed {
             s.queue.failed(id, "The voice model stopped while it was speaking.".into());
@@ -520,6 +532,22 @@ fn scene_failed(s: &mut AppState) {
             s.queue.stopped(id);
         }
     }
+}
+
+fn scene_left(s: &mut AppState) {
+    scene_empty(s);
+    s.onboarding.device = Some(DeviceInfo {
+        backend: Some("cuda".into()),
+        name: Some("NVIDIA GeForce RTX 4070".into()),
+        vram_gb: Some(12.0),
+        version: None,
+        vendor: Some("nvidia".into()),
+        cpu_fallback: Vec::new(),
+    });
+    for _ in 0..2 {
+        demo(s, &"A long text that waits for its turn. ".repeat(400), "Sage", "en", "omnivoice");
+    }
+    s.queue.items.iter_mut().for_each(|i| i.preset = "speak omnivoice Best me en 1".into());
 }
 
 fn scene_clear_confirm(s: &mut AppState) {
@@ -554,6 +582,7 @@ pub fn scenes() -> &'static [crate::ui::Scene] {
         ("queue_model_menu_commercial", scene_model_menu_commercial),
         ("queue_paused_memory", scene_paused_memory),
         ("queue_failed", scene_failed),
+        ("queue_left", scene_left),
         ("queue_clear_confirm", scene_clear_confirm),
         ("queue_waits", scene_waits),
     ]
@@ -581,7 +610,7 @@ mod tests {
     use crate::engine::EngineMsg;
     use crate::i18n::Lang;
     use crate::ui::queue::listen::tests::Made;
-    use crate::ui::{CPU_HEAVY, queue, settings};
+    use crate::ui::{CPU_HEAVY, book, queue, settings};
     use rune::runtime::{Env, Runtime};
     use std::path::Path;
 
@@ -967,6 +996,50 @@ mod tests {
         let items: Vec<_> = rt.state.queue.items.iter().map(|i| (i.id, i.status, i.starts)).collect();
         assert_eq!(items, [(2, Status::Stopped, 1), (1, Status::Waiting, 0), (3, Status::Waiting, 0)]);
         assert_eq!(keys(&rt, "queue-try-failed").len(), 0, "a stopped item alone does not show it");
+    }
+
+    /// What the header says of the queue made by `scene`.
+    fn summary(scene: impl FnOnce(&mut AppState)) -> Option<String> {
+        let rt = drawn(scene);
+        rt.elements().into_iter().find(|e| e.key.as_deref() == Some("queue-left")).and_then(|e| e.text)
+    }
+
+    #[test]
+    fn the_header_says_how_many_wait_and_how_long_they_take() {
+        let _heavy = CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        // 260 words are 100 s of speech: 50 s, 100 s at half the speed, and 25 s to make.
+        let queue = |s: &mut AppState| {
+            scene_empty(s);
+            for (preset, speed) in [("speak zonos Best me en 1", 1.0), ("speak voxcpm Best me en 1", 0.5)] {
+                let id = demo(s, &"word ".repeat(260), "Sage", "en", "auto");
+                let item = s.queue.items.iter_mut().find(|i| i.id == id).unwrap();
+                (item.preset, item.params) = (preset.into(), json!({ "speed": speed }));
+            }
+            book::note_speed(s, "speak zonos Best me en 1".into(), 0.5);
+        };
+        let left = |n: usize, time: &str| Some(format!("{n} waiting · about {time} left"));
+        assert_eq!(summary(queue).as_deref(), Some("2 waiting"), "one model was never timed");
+        let timed = |s: &mut AppState| {
+            queue(s);
+            book::note_speed(s, "speak voxcpm Best me en 1".into(), 0.25);
+        };
+        assert_eq!(summary(timed), left(2, "2\u{a0}min"));
+        let making = |k: usize| {
+            move |s: &mut AppState| {
+                timed(s);
+                s.queue.started(1);
+                speak::demo_part(s, 1, k, 5);
+            }
+        };
+        assert_eq!(summary(making(2)), left(1, "2\u{a0}min"));
+        assert_eq!(summary(making(5)), left(1, "1\u{a0}min"), "a part arrived");
+        assert_eq!(summary(scene_failed), None, "nothing waits");
+    }
+
+    #[test]
+    fn the_header_gives_the_same_guess_as_speak_before_the_first_measurement() {
+        let _heavy = CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        assert_eq!(summary(scene_left).as_deref(), Some("2 waiting · about 5\u{a0}min – 10\u{a0}min left"));
     }
 
     #[test]

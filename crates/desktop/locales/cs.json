@@ -217,6 +217,7 @@
   "tab.queue_count": "Fronta ({n})",
   "queue.paused_why": "Fronta je pozastavená. {why}",
   "queue.retry_failed": "Zkusit neúspěšné znovu",
+  "queue.count_waiting": "Čeká: {n}",
   "queue.added": "Přidáno do fronty. Čeká: {n}.",
   "queue.engine_stopped": "Jádro se při vytváření této položky třikrát zastavilo.",
   "queue.title": "Fronta",

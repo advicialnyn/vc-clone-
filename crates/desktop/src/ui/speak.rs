@@ -884,8 +884,31 @@ pub fn speech_estimate(text: &str) -> Option<String> {
         .then(|| tn("speak.estimate", words as u64, &[("time", &fmt_time((words as f32 / WORDS_PER_S).round()))]))
 }
 
+fn speech_s(text: &str, speed: f32) -> f32 {
+    text.split_whitespace().count() as f32 / WORDS_PER_S / speed.max(0.5)
+}
+
+/// How long the queue's items take, with what is left of the one being made.
+pub(super) fn queue_time(s: &AppState) -> Option<String> {
+    let work: Vec<_> = s
+        .queue
+        .items
+        .iter()
+        .filter_map(|i| {
+            let left = match i.status {
+                queue::Status::Waiting => 1.0,
+                queue::Status::Running if item_made(s) == Some(i.id) => 1.0 - progress(s)?.2?,
+                _ => return None,
+            };
+            let speed = i.params["speed"].as_f64().unwrap_or(1.0) as f32;
+            Some((super::book::rate_of(s, &i.preset), left * speech_s(&i.text, speed)))
+        })
+        .collect();
+    super::speed::time_for(&work)
+}
+
 fn make_estimate(s: &AppState) -> Option<String> {
-    let speech_s = s.speak.text.text.split_whitespace().count() as f32 / WORDS_PER_S / s.speak.speed.max(0.5);
+    let speech_s = speech_s(&s.speak.text.text, s.speak.speed);
     let rate = super::book::make_rate(s, super::book::Job::Speak).filter(|_| speech_s >= MAKE_HINT_S)?;
     Some(tf("speak.estimate_make", &[("time", &rate.label(speech_s))]))
 }

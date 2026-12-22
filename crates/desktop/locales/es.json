@@ -214,6 +214,7 @@
   "tab.queue_count": "Cola ({n})",
   "queue.paused_why": "La cola está en pausa. {why}",
   "queue.retry_failed": "Reintentar fallidos",
+  "queue.count_waiting": "{n} en espera",
   "queue.added": "Añadido a la cola. En espera: {n}.",
   "queue.engine_stopped": "El motor se detuvo tres veces al generar este elemento.",
   "queue.title": "Cola",

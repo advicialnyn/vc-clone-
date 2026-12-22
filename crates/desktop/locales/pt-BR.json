@@ -214,6 +214,7 @@
   "tab.queue_count": "Fila ({n})",
   "queue.paused_why": "A fila está pausada. {why}",
   "queue.retry_failed": "Tentar de novo as falhas",
+  "queue.count_waiting": "{n} aguardando",
   "queue.added": "Adicionado à fila. Aguardando: {n}.",
   "queue.engine_stopped": "O mecanismo parou três vezes ao gerar este item.",
   "queue.title": "Fila",

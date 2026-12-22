@@ -214,6 +214,7 @@
   "tab.queue_count": "Queue ({n})",
   "queue.paused_why": "The queue is paused. {why}",
   "queue.retry_failed": "Try failed again",
+  "queue.count_waiting": "{n} waiting",
   "queue.added": "Added to the queue. {n} waiting.",
   "queue.engine_stopped": "The engine stopped three times while making this.",
   "queue.title": "Queue",

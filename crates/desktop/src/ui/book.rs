@@ -2606,13 +2606,17 @@ pub fn note_speed(s: &mut AppState, preset: String, rtf: f32) {
     s.book.settings_dirty = true;
 }
 
-/// The measured speed of this preset; before one, a guess from the hardware for OmniVoice only.
 pub fn make_rate(s: &AppState, job: Job) -> Option<super::speed::Rate> {
-    let fast = s.speak.quality == protocol::Quality::Fast;
-    let lang = if job == Job::Book { book_language(s) } else { super::speak::language(s) };
-    let omnivoice = matches!(model_id(s, &lang).as_str(), "auto" | "omnivoice");
+    rate_of(s, &preset(s, job))
+}
+
+/// The measured speed of `preset`; before one, a guess from the hardware for OmniVoice only.
+pub fn rate_of(s: &AppState, preset: &str) -> Option<super::speed::Rate> {
+    let mut words = preset.split(' ').skip(1);
+    let omnivoice = matches!(words.next(), Some("auto" | "omnivoice"));
+    let fast = words.next() == Some("Fast");
     let device = s.onboarding.device.as_ref().filter(|_| omnivoice);
-    super::speed::rate(s.book.rates.get(&preset(s, job)).copied(), device, fast)
+    super::speed::rate(s.book.rates.get(preset).copied(), device, fast)
 }
 
 /// With no-break spaces, so a line never ends between a number and its unit.

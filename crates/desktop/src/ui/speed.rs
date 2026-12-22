@@ -65,17 +65,37 @@ pub fn rate(measured: Option<f32>, device: Option<&DeviceInfo>, fast: bool) -> O
     measured.filter(|r| *r > 0.0).map(Rate::Measured).or_else(|| device.and_then(|d| guess(d, fast)))
 }
 
+/// The time to make all of `work`, each part with its seconds of speech; `None` when the rate of one is unknown.
+pub fn time_for(work: &[(Option<Rate>, f32)]) -> Option<String> {
+    let (mut lo, mut hi, mut measured) = (0.0, 0.0, true);
+    for (rate, audio_s) in work {
+        let (a, b) = match (*rate)? {
+            Rate::Measured(r) => (r, r),
+            Rate::Guess { lo, hi } => (lo, hi),
+        };
+        measured &= matches!(rate, Some(Rate::Measured(_)));
+        lo += a * audio_s;
+        hi += b * audio_s;
+    }
+    let all = if measured { Rate::Measured(lo.max(1.0)) } else { Rate::Guess { lo, hi } };
+    Some(all.time(1.0))
+}
+
 impl Rate {
     /// "~35 min", or "~25 min – 1 h 15 min" for a guess.
     pub fn label(self, audio_s: f32) -> String {
+        format!("~{}", self.time(audio_s))
+    }
+
+    fn time(self, audio_s: f32) -> String {
         match self {
-            Rate::Measured(r) => format!("~{}", fmt_round(audio_s * r)),
+            Rate::Measured(r) => fmt_round(audio_s * r),
             Rate::Guess { lo, hi } => {
                 let (a, b) = (round_down(audio_s * lo), round_up(audio_s * hi));
                 if fmt_round(a) == fmt_round(b) {
-                    format!("~{}", fmt_round(a))
+                    fmt_round(a)
                 } else {
-                    format!("~{} – {}", fmt_round(a), fmt_round(b))
+                    format!("{} – {}", fmt_round(a), fmt_round(b))
                 }
             }
         }
