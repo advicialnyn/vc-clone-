@@ -2808,6 +2808,18 @@ name = "mimvox-storekit"
 version = "0.0.0"
 
 [[package]]
+name = "mimvox-worker"
+version = "0.13.3"
+dependencies = [
+ "anyhow",
+ "mimvox-engine-client",
+ "mimvox-licence",
+ "serde",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
 name = "minimal-lexical"
 version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"

@@ -1,0 +1,176 @@
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+use std::time::Instant;
+
+use mimvox_engine_client::path::FullPath;
+use mimvox_engine_client::protocol::{EngineError, TtsChunk, TtsDone};
+use mimvox_licence::cloud::{Kind, Recipe, text_units};
+use serde::de::DeserializeOwned;
+use serde_json::{Value, json};
+
+use crate::engine::Engine;
+
+pub struct Part<'a> {
+    pub recipe: &'a Recipe,
+    pub positions: &'a [u32],
+    pub units: &'a [u64],
+    pub language: &'a str,
+    /// The folder that holds the recipe's files under their names.
+    pub inputs: &'a Path,
+}
+
+pub struct MadeFile {
+    pub path: PathBuf,
+    pub name: String,
+    pub index: Option<u32>,
+}
+
+pub trait Sink {
+    /// A finished file. An error stops the run.
+    fn made(&mut self, file: MadeFile) -> anyhow::Result<()>;
+    /// 0 to 1 of this part.
+    fn progress(&mut self, pct: f32);
+}
+
+#[derive(Debug, PartialEq)]
+pub struct Failure {
+    pub code: String,
+    pub message: String,
+}
+
+impl Failure {
+    fn new(code: &str, message: impl Into<String>) -> Self {
+        Self { code: code.into(), message: message.into() }
+    }
+
+    fn mismatch() -> Self {
+        Self::new("mismatch", "The job's text is not the text that was paid for.")
+    }
+
+    fn unreadable() -> Self {
+        Self::new("internal", "The voice engine gave an answer that cannot be read.")
+    }
+}
+
+impl From<EngineError> for Failure {
+    fn from(error: EngineError) -> Self {
+        Self { code: error.code, message: error.message }
+    }
+}
+
+pub struct Ran {
+    pub work_s: f32,
+    pub audio_s: f32,
+}
+
+/// Checks the part against the recipe. Call it before the engine is started.
+pub fn check(part: &Part) -> Result<(), Failure> {
+    let sizes = text_units(part.recipe).ok_or_else(Failure::mismatch)?;
+    let measured: Option<Vec<u64>> = part.positions.iter().map(|&at| sizes.get(at as usize).copied()).collect();
+    if part.positions.is_empty() || measured.as_deref() != Some(part.units) {
+        return Err(Failure::mismatch());
+    }
+    let recipe = part.recipe;
+    let files = recipe.voices.iter().map(|voice| &voice.file).chain(&recipe.media).chain(&recipe.dataset);
+    for file in files {
+        input(part, file)?;
+    }
+    Ok(())
+}
+
+pub fn run(engine: &Engine, part: &Part, sink: &mut dyn Sink) -> Result<Ran, Failure> {
+    let started = Instant::now();
+    engine.call("engine.language", json!({ "language": part.language }))?;
+    let mut params = part.recipe.params.clone();
+    if !params.is_object() {
+        return Err(Failure::new("bad_request", "The job's settings cannot be read."));
+    }
+    name_voices(&mut params, &import_voices(engine, part)?);
+    match part.recipe.kind {
+        Kind::Speak => speak(engine, part, &params, sink, started),
+        Kind::Book | Kind::Dub | Kind::Train => {
+            Err(Failure::new("bad_request", "This worker cannot make this kind of job."))
+        }
+    }
+}
+
+fn input(part: &Part, name: &str) -> Result<FullPath, Failure> {
+    FullPath::given(part.inputs)
+        .and_then(|inputs| inputs.child(name))
+        .and_then(|file| FullPath::input_file(file.as_path()))
+        .map_err(|_| Failure::new("missing_input", "A file of the job is missing."))
+}
+
+/// The recipe's voice ids and the ids the engine gave them.
+fn import_voices(engine: &Engine, part: &Part) -> Result<HashMap<String, Value>, Failure> {
+    let mut ids = HashMap::new();
+    for voice in &part.recipe.voices {
+        let answer = engine.call("voices.import", json!({ "bundle": input(part, &voice.file)? }))?;
+        let id = answer["voice"]["id"].as_str().ok_or_else(Failure::unreadable)?;
+        ids.insert(voice.id.clone(), id.into());
+    }
+    Ok(ids)
+}
+
+fn name_voices(params: &mut Value, ids: &HashMap<String, Value>) {
+    for at in ["/voice_id", "/voices/men", "/voices/women"] {
+        if let Some(named) = params.pointer_mut(at)
+            && let Some(id) = named.as_str().and_then(|old| ids.get(old))
+        {
+            *named = id.clone();
+        }
+    }
+}
+
+fn speak(engine: &Engine, part: &Part, params: &Value, sink: &mut dyn Sink, started: Instant) -> Result<Ran, Failure> {
+    let texts = &part.recipe.texts;
+    let all = part.units.iter().sum::<u64>() as f32;
+    let mut before = 0;
+    let mut ran = Ran { work_s: 0.0, audio_s: 0.0 };
+    for (&at, &units) in part.positions.iter().zip(part.units) {
+        let mut params = params.clone();
+        params["text"] = texts.get(at as usize).ok_or_else(Failure::mismatch)?.as_str().into();
+        if texts.len() > 1 {
+            params["output_format"] = "wav".into();
+        }
+        let done = generate(engine, params, &mut |pct| sink.progress((before as f32 + units as f32 * pct) / all))?;
+        ran.work_s = started.elapsed().as_secs_f32();
+        ran.audio_s += done.duration_s;
+        before += units;
+
+        let ext = done.path.extension().ok_or_else(Failure::unreadable)?.to_string_lossy();
+        let name = format!("out-{at:04}");
+        let sidecar = done.path.with_extension("result.json");
+        let result = MadeFile { name: format!("{name}.{ext}"), index: None, path: done.path.clone() };
+        // Last: the position counts as delivered with it.
+        let sidecar = MadeFile { name: format!("{name}.result.json"), index: Some(at), path: sidecar };
+        for file in [result, sidecar] {
+            sink.made(file).map_err(|e| Failure::new("upload", e.to_string()))?;
+        }
+    }
+    Ok(ran)
+}
+
+fn generate(engine: &Engine, params: Value, progress: &mut dyn FnMut(f32)) -> Result<TtsDone, Failure> {
+    let answer = engine.call("tts.generate", params)?;
+    let job = answer["job"].as_str().ok_or_else(Failure::unreadable)?;
+    while let Some(event) = engine.event() {
+        if event.job.as_deref() != Some(job) {
+            continue;
+        }
+        match event.event.as_str() {
+            "tts.chunk" => {
+                let chunk: TtsChunk = read(event.data)?;
+                progress((chunk.index + 1) as f32 / chunk.segments.max(1) as f32);
+            }
+            "tts.done" => return read(event.data),
+            "tts.error" | "job.error" => return Err(read::<EngineError>(event.data)?.into()),
+            _ => {}
+        }
+    }
+    Err(Failure::new("internal", "The voice engine stopped."))
+}
+
+fn read<T: DeserializeOwned>(data: Value) -> Result<T, Failure> {
+    serde_json::from_value(data).map_err(|_| Failure::unreadable())
+}
