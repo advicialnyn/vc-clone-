@@ -33,7 +33,7 @@ def model_name(voice_id: str) -> str:
 def train_dir(applio: str | Path) -> Path:
     """The folder with a work folder for each training."""
     own = os.environ.get(TRAIN_DIR)
-    return Path(own).absolute() if own else Path(applio) / "logs"
+    return pathcheck.usable_folder(own) if own else Path(applio) / "logs"
 
 
 def logdir_for(runtime: dict[str, Any], voice_id: str) -> Path | None:

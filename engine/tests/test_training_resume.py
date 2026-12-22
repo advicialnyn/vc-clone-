@@ -1,13 +1,14 @@
 import asyncio
 import importlib.util
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from mimvox_engine import config
+from mimvox_engine import config, pathcheck
 from mimvox_engine.training import handlers, resume
 
 NOT_FOUND_CP866 = "Информация: задачи, отвечающие заданным критериям, отсутствуют.\r\n".encode("cp866")
@@ -147,3 +148,17 @@ def test_applio_finds_its_validation_set_when_the_logs_folder_is_another_one(tmp
     assert (Path(user_config.get_reference_dir()) / "contentvec" / "feats.npy").is_file()
     (tmp_path / "reference").mkdir()
     assert Path(user_config.get_reference_dir()) == tmp_path.resolve() / "reference"
+
+
+def test_applios_training_takes_its_validation_set_from_there():
+    train = (VENDORED / "rvc" / "train" / "train.py").read_text(encoding="utf-8")
+    for name in ('embedder_name, "feats.npy"', '"pitch_coarse.npy"', '"pitch_fine.npy"'):
+        folders = re.findall(rf"os\.path\.join\(\s*([^,]+), {re.escape(name)}", train)
+        assert folders and set(folders) == {"get_reference_dir()"}, name
+
+
+def test_a_work_folder_the_system_refuses_is_named_before_a_training(tmp_path, monkeypatch):
+    (tmp_path / "file").touch()
+    monkeypatch.setenv(resume.TRAIN_DIR, str(tmp_path / "file" / "train"))
+    with pytest.raises(pathcheck.Refused):
+        resume.train_dir(tmp_path)

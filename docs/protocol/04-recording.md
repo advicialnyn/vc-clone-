@@ -102,7 +102,7 @@ copy without noise is ready. Pieces may arrive out of order: each reads the file
 
 ### Pause and resume
 How it works: Applio resumes by itself when `core.py train` is started again on the same model folder
-(`<applio>/logs/mimvox_<voice id>/`): it loads the newest `G_*.pth` / `D_*.pth` pair, reads the finished epoch stored in
+(`<applio>/logs/mimvox_<voice id>/`, or `mimvox_<voice id>/` in the folder that `MIMVOX_TRAIN_DIR` names): it loads the newest `G_*.pth` / `D_*.pth` pair, reads the finished epoch stored in
 it and continues with the next one. The engine therefore asks Applio for one checkpoint pair every **5 epochs**
 (about 1.3 GB written per save at 40 kHz, HiFi-GAN) and keeps only the newest pair. It does **not** use Applio's
 `--save-only-latest` (one file overwritten in place: a kill during the save would destroy the only checkpoint); Applio
