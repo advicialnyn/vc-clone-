@@ -168,7 +168,7 @@ class Receiver(Lane):
             log.info("%s is connected", self.label)
         self.connected, self.reason, self.by = True, None, None
         self.system = str(msg.get("system") or "") or None
-        self.device = str(msg.get("device") or "") or None
+        self.device = str(msg.get("device") or "") or self.device
         models = [m for m in msg.get("models") or [] if isinstance(m, dict)]
         self.models = {str(m.get("id")): str(m.get("status")) for m in models}
         self.busy = bool(msg.get("busy"))

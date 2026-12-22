@@ -67,6 +67,7 @@ for line in sys.stdin:
         say(id=msg["id"], ok=False, code=text, error=text)
         continue
     if text == "leave":
+        say(**{**state, "device": "", "models": []})
         say(event="state", connected=False, reason="lost")
         say(id=msg["id"], ok=False, code="lost", error="lost")
         continue
@@ -291,6 +292,17 @@ def test_a_receiver_in_use_tells_by_whom(run):
         said = await ctx.until(lambda r: r["reason"] == "busy")
         assert (said["connected"], said["by"]) == (False, "anna")
         assert where.width(Voice(), "en") == 1
+
+    run(body)
+
+
+def test_one_that_left_keeps_the_name_of_its_card(run, tmp_path):
+    async def body(ctx, where):
+        await receivers.receivers_add(ctx, {"address": LINE})
+        await ctx.until(connected)
+        await make(where, tmp_path, "leave", Voice(work=0.0, cpu=True))
+        gone = await ctx.until(lambda r: r["reason"] == "lost")
+        assert (gone["connected"], gone["device"]) == (False, "RTX")
 
     run(body)
 
