@@ -1284,7 +1284,7 @@
   "receivers.connected_of": "{total} 台中 {n} 台が接続中",
   "receivers.commercial_short": "個人用モードのみ",
   "receivers.commercial": "商用モードでは、Mimvox はこのコンピューターだけで音声を作成します。",
-  "receivers.intro": "Mimvox の入ったほかのコンピューターが、このコンピューターのために音声を作成できます。本、吹き替え、読み上げが早く仕上がります。あなたの声のクリップとテキストが送られます。",
+  "receivers.intro": "Mimvox の入ったほかのコンピューターが、このコンピューターのために音声を作成できます。本、吹き替え、読み上げが早く仕上がることがあります。あなたの声のクリップとテキストが送られます。",
   "receivers.where": "もう一方のコンピューターで設定を開き、「{switch}」をオンにしてください。表示されたアドレスをここに貼り付けます。",
   "receivers.address": "もう一方のコンピューターのアドレス",
   "receivers.add": "追加",

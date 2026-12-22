@@ -1322,7 +1322,7 @@
   "receivers.connected_of": "{n} di {total} connessi",
   "receivers.commercial_short": "Solo in modalità personale",
   "receivers.commercial": "In modalità commerciale Mimvox genera il parlato solo su questo computer.",
-  "receivers.intro": "Altri computer con Mimvox possono generare parlato per questo, così libri, doppiaggi e testi sono pronti prima. A loro vengono inviati la tua clip vocale e il testo.",
+  "receivers.intro": "Altri computer con Mimvox possono generare parlato per questo, così libri, doppiaggi e testi possono essere pronti prima. A loro vengono inviati la tua clip vocale e il testo.",
   "receivers.where": "Sull'altro computer apri le Impostazioni e attiva «{switch}». Poi incolla qui l'indirizzo che mostra.",
   "receivers.address": "Indirizzo dell'altro computer",
   "receivers.add": "Aggiungi",

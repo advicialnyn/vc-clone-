@@ -1360,7 +1360,7 @@
   "receivers.connected_of": "Připojeno {n} z {total}",
   "receivers.commercial_short": "Jen v osobním režimu",
   "receivers.commercial": "V komerčním režimu Mimvox vytváří řeč jen na tomto počítači.",
-  "receivers.intro": "Další počítače s Mimvoxem mohou vytvářet řeč pro tento, takže knihy, dabing i texty jsou hotové dřív. Posílá se jim vaše hlasová ukázka a text.",
+  "receivers.intro": "Další počítače s Mimvoxem mohou vytvářet řeč pro tento, takže knihy, dabing i texty mohou být hotové dřív. Posílá se jim vaše hlasová ukázka a text.",
   "receivers.where": "Na druhém počítači otevřete Nastavení a zapněte „{switch}“. Potom sem vložte adresu, kterou ukáže.",
   "receivers.address": "Adresa druhého počítače",
   "receivers.add": "Přidat",

@@ -1284,7 +1284,7 @@
   "receivers.connected_of": "已连接 {n}/{total}",
   "receivers.commercial_short": "仅限个人模式",
   "receivers.commercial": "在商用模式下，Mimvox 只在这台电脑上生成语音。",
-  "receivers.intro": "装有 Mimvox 的其他电脑可以为这台电脑生成语音，让有声书、配音和朗读更快完成。你的声音片段和文本会发送给它们。",
+  "receivers.intro": "装有 Mimvox 的其他电脑可以为这台电脑生成语音，有声书、配音和朗读可能会更快完成。你的声音片段和文本会发送给它们。",
   "receivers.where": "在另一台电脑上打开“设置”，开启“{switch}”，然后把它显示的地址粘贴到这里。",
   "receivers.address": "另一台电脑的地址",
   "receivers.add": "添加",

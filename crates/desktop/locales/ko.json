@@ -1284,7 +1284,7 @@
   "receivers.connected_of": "{total}대 중 {n}대 연결됨",
   "receivers.commercial_short": "개인용 모드에서만",
   "receivers.commercial": "상업용 모드에서 Mimvox는 이 컴퓨터에서만 음성을 만듭니다.",
-  "receivers.intro": "Mimvox가 설치된 다른 컴퓨터가 이 컴퓨터를 위해 음성을 만들 수 있어 오디오북, 더빙, 말하기가 더 빨리 완성됩니다. 내 목소리 클립과 텍스트가 그 컴퓨터로 전송됩니다.",
+  "receivers.intro": "Mimvox가 설치된 다른 컴퓨터가 이 컴퓨터를 위해 음성을 만들 수 있어 오디오북, 더빙, 말하기가 더 빨리 완성될 수 있습니다. 내 목소리 클립과 텍스트가 그 컴퓨터로 전송됩니다.",
   "receivers.where": "다른 컴퓨터에서 설정을 열고 '{switch}'를 켜십시오. 그런 다음 표시되는 주소를 여기에 붙여넣으십시오.",
   "receivers.address": "다른 컴퓨터의 주소",
   "receivers.add": "추가",

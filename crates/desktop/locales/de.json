@@ -1322,7 +1322,7 @@
   "receivers.connected_of": "{n} von {total} verbunden",
   "receivers.commercial_short": "Nur im privaten Modus",
   "receivers.commercial": "Im kommerziellen Modus erzeugt Mimvox Sprache nur auf diesem Computer.",
-  "receivers.intro": "Andere Computer mit Mimvox können für diesen Sprache erzeugen, damit Bücher, Vertonungen und Texte schneller fertig sind. Ihr Stimmclip und der Text werden an sie gesendet.",
+  "receivers.intro": "Andere Computer mit Mimvox können für diesen Sprache erzeugen, sodass Bücher, Vertonungen und Texte schneller fertig sein können. Ihr Stimmclip und der Text werden an sie gesendet.",
   "receivers.where": "Öffnen Sie auf dem anderen Computer die Einstellungen und schalten Sie „{switch}“ ein. Fügen Sie dann hier die Adresse ein, die er anzeigt.",
   "receivers.address": "Adresse des anderen Computers",
   "receivers.add": "Hinzufügen",

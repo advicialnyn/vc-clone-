@@ -1284,7 +1284,7 @@
   "receivers.connected_of": "{n} dari {total} terhubung",
   "receivers.commercial_short": "Hanya dalam mode Pribadi",
   "receivers.commercial": "Dalam mode Komersial, Mimvox membuat ucapan hanya di komputer ini.",
-  "receivers.intro": "Komputer lain yang memiliki Mimvox dapat membuat ucapan untuk komputer ini, sehingga buku, sulih suara, dan teks selesai lebih cepat. Klip suara Anda dan teksnya dikirim ke sana.",
+  "receivers.intro": "Komputer lain yang memiliki Mimvox dapat membuat ucapan untuk komputer ini, sehingga buku, sulih suara, dan teks bisa selesai lebih cepat. Klip suara Anda dan teksnya dikirim ke sana.",
   "receivers.where": "Di komputer lain itu, buka Pengaturan dan nyalakan “{switch}”. Lalu tempel di sini alamat yang ditampilkannya.",
   "receivers.address": "Alamat komputer lain",
   "receivers.add": "Tambah",

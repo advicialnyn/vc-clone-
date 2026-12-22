@@ -1322,7 +1322,7 @@
   "receivers.connected_of": "{n}/{total} bağlı",
   "receivers.commercial_short": "Yalnızca Kişisel modda",
   "receivers.commercial": "Ticari modda Mimvox konuşmayı yalnızca bu bilgisayarda oluşturur.",
-  "receivers.intro": "Mimvox kurulu diğer bilgisayarlar bu bilgisayar için konuşma oluşturabilir; böylece kitaplar, dublajlar ve metinler daha erken hazır olur. Ses klibiniz ve metin onlara gönderilir.",
+  "receivers.intro": "Mimvox kurulu diğer bilgisayarlar bu bilgisayar için konuşma oluşturabilir; böylece kitaplar, dublajlar ve metinler daha erken hazır olabilir. Ses klibiniz ve metin onlara gönderilir.",
   "receivers.where": "Diğer bilgisayarda Ayarlar'ı açıp “{switch}” seçeneğini açın. Sonra gösterdiği adresi buraya yapıştırın.",
   "receivers.address": "Diğer bilgisayarın adresi",
   "receivers.add": "Ekle",

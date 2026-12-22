@@ -1360,7 +1360,7 @@
   "receivers.connected_of": "Połączono {n} z {total}",
   "receivers.commercial_short": "Tylko w trybie osobistym",
   "receivers.commercial": "W trybie komercyjnym Mimvox tworzy mowę tylko na tym komputerze.",
-  "receivers.intro": "Inne komputery z Mimvox mogą tworzyć mowę dla tego, dzięki czemu książki, dubbing i teksty są gotowe szybciej. Wysyłane są do nich twoja próbka głosu i tekst.",
+  "receivers.intro": "Inne komputery z Mimvox mogą tworzyć mowę dla tego, dzięki czemu książki, dubbing i teksty mogą być gotowe szybciej. Wysyłane są do nich twoja próbka głosu i tekst.",
   "receivers.where": "Na drugim komputerze otwórz Ustawienia i włącz „{switch}”. Potem wklej tutaj adres, który pokaże.",
   "receivers.address": "Adres drugiego komputera",
   "receivers.add": "Dodaj",
