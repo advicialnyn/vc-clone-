@@ -163,7 +163,8 @@ fn folders() -> anyhow::Result<(FullPath, FullPath)> {
         .context("cannot empty a work folder")?;
         anyhow::Ok(folder)
     };
-    Ok((empty(dir.join("data"))?, empty(dir.join("in"))?))
+    let (data, inputs) = (empty(dir.join("data")), empty(dir.join("in")));
+    Ok((data?, inputs?))
 }
 
 fn start(data: FullPath, number: u32, watchdog: &Watchdog) -> anyhow::Result<Engine> {

@@ -49,6 +49,8 @@ struct Cloud {
     asked: usize,
     /// How long a voice takes to arrive.
     slow_voice: Duration,
+    /// The input that is not given, and the answer instead.
+    get_refusal: Option<(String, u16)>,
     /// The server is stopped when this file is uploaded.
     stop_server_at: Option<&'static str>,
     server: Option<Runtime>,
@@ -99,6 +101,9 @@ async fn object(Shared(cloud): Shared<Held>, Named(key): Named<String>) -> Resul
     let (object, wait) = {
         let mut cloud = cloud.lock().unwrap();
         cloud.gets.push(key.clone());
+        if let Some((_, status)) = cloud.get_refusal.as_ref().filter(|(refused, _)| *refused == key) {
+            return Err(StatusCode::from_u16(*status).unwrap());
+        }
         let wait = if key.ends_with(".mimvoice") { cloud.slow_voice } else { Duration::ZERO };
         (cloud.objects.get(&key).cloned(), wait)
     };
@@ -369,16 +374,33 @@ fn the_downloads_count_against_the_engines_deadline() {
 #[test]
 fn an_input_that_was_never_sent_is_reported_before_any_engine_runs() {
     for name in ["voice-0.mimvoice", "recipe.json"] {
-        let setup = Setup::new(&[TEXT]);
-        setup.cloud().objects.remove(&format!("in/{name}"));
-        let ended = setup.run();
-        assert_eq!(ended.code, Some(0));
-        let (code, message) = setup.failure();
-        assert_eq!(code, "missing_input", "{name}");
-        assert!(!setup.note("argv.txt").exists());
-        setup.assert_keeps_secrets(&message);
-        setup.assert_keeps_secrets(&ended.printed);
+        for (status, sent) in [(404, "missing_input"), (403, "internal")] {
+            let setup = Setup::new(&[TEXT]);
+            let key = format!("in/{name}");
+            setup.cloud().get_refusal = Some((key.clone(), status));
+            let ended = setup.run();
+            assert_eq!(ended.code, Some(0));
+            let (code, message) = setup.failure();
+            assert_eq!(code, sent, "{name} {status}");
+            assert_eq!(setup.cloud().gets.iter().filter(|got| **got == key).count(), 1, "{name} {status}");
+            assert!(!setup.note("argv.txt").exists());
+            setup.assert_keeps_secrets(&message);
+            setup.assert_keeps_secrets(&ended.printed);
+        }
     }
+}
+
+#[test]
+fn a_folder_that_cannot_be_emptied_does_not_keep_the_other_ones_files() {
+    let setup = Setup::new(&[TEXT]);
+    let work = setup.dir.path().join("work");
+    fs::create_dir_all(work.join("in")).unwrap();
+    fs::write(work.join("in").join("voice-0.mimvoice"), b"voice").unwrap();
+    // A file where the folder has to be.
+    fs::write(work.join("data"), b"").unwrap();
+    let ended = setup.run();
+    assert_eq!((ended.code, setup.failure().0.as_str()), (Some(0), "internal"));
+    assert_eq!(fs::read_dir(work.join("in")).unwrap().count(), 0);
 }
 
 #[test]
