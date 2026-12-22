@@ -15,7 +15,7 @@ use axum::http::{HeaderMap, StatusCode};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use common::python;
-use mimvox_licence::cloud::{Delivered, End, FileIn, Kind, Link, MAX_FILE, Recipe, Report, VoiceIn, Work, text_units};
+use mimvox_licence::cloud::{Delivered, End, FileIn, Kind, Link, Recipe, Report, VoiceIn, Work, text_units};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use tokio::runtime::Runtime;
@@ -154,6 +154,8 @@ struct Setup {
     /// What the program counts as one second of a wait.
     second_ms: Option<u32>,
     panics: bool,
+    /// Bytes of the largest file the program hands over.
+    max_file: Option<u64>,
     _store: Runtime,
 }
 
@@ -207,6 +209,7 @@ impl Setup {
             address,
             second_ms: Some(10),
             panics: false,
+            max_file: None,
             _store: runtime,
         };
         setup.send(&recipe);
@@ -263,11 +266,15 @@ impl Setup {
             .env("FAKE_ENGINE_NOTES", self.dir.path().join("notes"))
             .env_remove("MIMVOX_WORKER_SECOND_MS")
             .env_remove("MIMVOX_WORKER_PANIC")
+            .env_remove("MIMVOX_WORKER_MAX_FILE")
             .stdin(Stdio::null())
             .stdout(out.try_clone().unwrap())
             .stderr(out);
         if let Some(ms) = self.second_ms {
             command.env("MIMVOX_WORKER_SECOND_MS", ms.to_string());
+        }
+        if let Some(bytes) = self.max_file {
+            command.env("MIMVOX_WORKER_MAX_FILE", bytes.to_string());
         }
         if self.panics {
             command.env("MIMVOX_WORKER_PANIC", "1");
@@ -491,7 +498,8 @@ fn the_engine_is_told_to_download_nothing() {
 
 #[test]
 fn a_result_too_large_for_a_link_is_reported_without_asking_for_one() {
-    let setup = Setup::new(&[TEXT]);
+    let mut setup = Setup::new(&[TEXT]);
+    setup.max_file = Some(1000);
     setup.send(&Recipe {
         kind: Kind::Dub,
         params: json!({ "source_language": "uk", "target_language": "en" }),
@@ -503,8 +511,7 @@ fn a_result_too_large_for_a_link_is_reported_without_asking_for_one() {
     });
     {
         let mut cloud = setup.cloud();
-        let media = format!("duration 60\nSIZE {}", MAX_FILE + 1);
-        cloud.objects.insert("in/media.wav".into(), media.into_bytes());
+        cloud.objects.insert("in/media.wav".into(), b"duration 60\nSIZE 1001".to_vec());
         let inputs = ["recipe.json", "media.wav"].map(|name| cloud.link("in", name)).to_vec();
         let work = cloud.work.as_mut().unwrap();
         (work.kind, work.model, work.units, work.inputs) = (Kind::Dub, String::new(), vec![60], inputs);
@@ -672,8 +679,7 @@ fn a_part_of_a_book_without_character_voices_is_run() {
 
 #[test]
 fn a_folder_that_is_busy_at_the_end_is_emptied_a_little_later() {
-    let mut setup = Setup::new(&[TEXT]);
-    setup.second_ms = Some(500);
+    let setup = Setup::new(&[TEXT]);
     let data = setup.data();
     fs::create_dir_all(data.parent().unwrap()).unwrap();
     // A file where the folder has to be.
@@ -708,7 +714,7 @@ fn an_upload_that_keeps_failing_is_reported() {
     let setup = Setup::new(&[TEXT]);
     setup.cloud().put_answers = [500; 4].into();
     let ended = setup.run();
-    assert_eq!(ended.code, Some(0));
+    assert_eq!(ended.code, Some(0), "{}", ended.printed);
     let (code, message) = setup.failure();
     assert_eq!(code, "upload");
     assert_eq!(setup.cloud().puts.len(), 4);

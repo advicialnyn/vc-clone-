@@ -10,9 +10,9 @@ use std::time::{Duration, Instant};
 use common::python;
 use mimvox_engine_client::EngineConfig;
 use mimvox_engine_client::path::FullPath;
-use mimvox_licence::cloud::{Kind, Recipe, VoiceIn, text_units};
+use mimvox_licence::cloud::{Kind, MAX_FILE, Recipe, VoiceIn, text_units};
 use mimvox_worker::engine::Engine;
-use mimvox_worker::recipe::{Failure, Limits, MadeFile, Part, Ran, Sink, check, check_paid, run_with};
+use mimvox_worker::recipe::{Failure, Limits, MadeFile, Part, Ran, Sink, check, check_paid, run};
 use serde_json::{Value, json};
 
 const READY_IN: Duration = Duration::from_secs(30);
@@ -190,7 +190,7 @@ impl Setup {
         let (tell, ran) = mpsc::channel();
         let worker = std::thread::spawn(move || {
             let part = Part { recipe: &recipe, positions: &positions, units: &units, language: "uk", inputs: &inputs };
-            let result = check(&part).and_then(|()| run_with(&engine, &part, &mut sink, limits));
+            let result = check(&part).and_then(|()| run(&engine, &part, &mut sink, limits));
             let _ = tell.send((result, sink));
             engine.stop();
         });
@@ -853,6 +853,21 @@ fn a_dub_with_a_file_over_the_limit_hands_over_nothing() {
         assert_eq!(ran.err().map(|f| f.code).as_deref(), code, "{bytes}");
         assert_eq!(sink.made.len(), if code.is_none() { 4 } else { 0 }, "{bytes}");
     }
+}
+
+#[test]
+fn a_position_too_large_leaves_the_ones_before_it_delivered() {
+    let mut setup = Setup::new();
+    setup.limits.file = 50_000;
+    let (ran, sink) = setup.run(speak(&["One.", "SIZE 50001", "Three."]), &[0, 1, 2], Recorder::default());
+    assert_eq!(ran.err().map(|f| f.code).as_deref(), Some("too_large"));
+    assert_eq!(names(&sink.made), [("out-0000.wav", None), ("out-0000.result.json", Some(0))]);
+    assert_eq!(setup.requests("tts.generate").len(), 2);
+}
+
+#[test]
+fn the_largest_file_is_the_one_the_server_links() {
+    assert_eq!(Limits::default().file, MAX_FILE);
 }
 
 #[test]

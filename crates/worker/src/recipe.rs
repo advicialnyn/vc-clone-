@@ -160,11 +160,7 @@ fn check_texts(part: &Part) -> Result<(), Failure> {
     Ok(())
 }
 
-pub fn run(engine: &Engine, part: &Part, sink: &mut dyn Sink) -> Result<Ran, Failure> {
-    run_with(engine, part, sink, Limits::default())
-}
-
-pub fn run_with(engine: &Engine, part: &Part, sink: &mut dyn Sink, limits: Limits) -> Result<Ran, Failure> {
+pub fn run(engine: &Engine, part: &Part, sink: &mut dyn Sink, limits: Limits) -> Result<Ran, Failure> {
     let started = Instant::now();
     engine.call("engine.language", json!({ "language": part.language }))?;
     let mut params = part.recipe.params.clone();

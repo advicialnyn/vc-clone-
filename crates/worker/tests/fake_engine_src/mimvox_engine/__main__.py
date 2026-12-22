@@ -6,7 +6,8 @@ time, ``LOADING SLOWLY`` too but for a second, and ``CANNOT LOAD`` every time, w
 models after the first refusal;
 ``LOADING FOREVER`` every time without one. ``NOT INSTALLED`` is refused with the same code and no reason. Once its
 language is ``deaf`` or it has spoken ``DEAF`` it reads no request any more. ``REFUSE <reason>`` is refused with that
-reason and a message that names a voice, and ``BREAK <reason>`` fails so after the answer.
+reason and a message that names a voice, and ``BREAK <reason>`` fails so after the answer. ``SIZE <bytes>`` is how large
+its sound is.
 
 Licence number 104 leaves two processes behind that write into the data folder; each notes its number in a file
 ``left-<number>``. Number 101 gets no hello, 102 an engine that prints to stderr and ends with code 5, and 103 another
@@ -87,6 +88,8 @@ def speak(outputs: Path, job: str, params: dict) -> None:
     fmt = params.get("output_format", "wav")
     path = outputs / f"{job}.{fmt}"
     silence(path)
+    if text.startswith("SIZE "):
+        os.truncate(path, int(text.split()[1]))
     path.with_suffix(".result.json").write_text(json.dumps({"version": 1, "kind": "speak", "path": str(path)}))
     chunk = {"index": 0, "path": str(path), "duration_s": 0.5, "segments": 1, "ready_s": 0.1, "rtf": 0.2}
     send({"event": "tts.chunk", "job": job, "data": chunk})

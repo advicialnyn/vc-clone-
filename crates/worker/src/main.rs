@@ -19,7 +19,7 @@ use mimvox_engine_client::EngineConfig;
 use mimvox_engine_client::path::FullPath;
 use mimvox_licence::cloud::{End, Link, Recipe, Report, Work};
 use mimvox_worker::engine::{EndedEarly, Engine};
-use mimvox_worker::recipe::{self, Failure, Part};
+use mimvox_worker::recipe::{self, Failure, Limits, Part};
 use reqwest::StatusCode;
 
 use delivery::Delivery;
@@ -31,6 +31,8 @@ const READY_IN: Duration = Duration::from_secs(600);
 const RECIPE: &str = "recipe.json";
 const DOWNLOADS: usize = 4;
 const CLEAR_IN: u64 = 10;
+/// A busy disk needs this also where a test shortens the waits.
+const CLEAR_IN_AT_LEAST: Duration = Duration::from_secs(2);
 
 /// The server knows how the part ended, or does not want it any more.
 const TOLD: u8 = 0;
@@ -71,7 +73,7 @@ fn main() -> ExitCode {
                 }
             };
             let code = catch_unwind(AssertUnwindSafe(|| work(&server, adopts)));
-            let clean = clean_up(seconds(CLEAR_IN)) && adopts;
+            let clean = clean_up(seconds(CLEAR_IN).max(CLEAR_IN_AT_LEAST)) && adopts;
             code.ok().filter(|_| clean).unwrap_or(UNCLEAN).into()
         }
         _ => {
@@ -98,8 +100,17 @@ fn clean_up(within: Duration) -> bool {
 
 /// The length of a wait; a debug build's tests shorten it.
 fn seconds(count: u64) -> Duration {
-    let second = std::env::var("MIMVOX_WORKER_SECOND_MS").ok().filter(|_| cfg!(debug_assertions));
-    Duration::from_millis(count * second.and_then(|ms| ms.parse().ok()).unwrap_or(1000))
+    Duration::from_millis(count * set_by_a_test("MIMVOX_WORKER_SECOND_MS").unwrap_or(1000))
+}
+
+/// Only a debug build reads these.
+fn set_by_a_test(name: &str) -> Option<u64> {
+    std::env::var(name).ok().filter(|_| cfg!(debug_assertions))?.parse().ok()
+}
+
+fn limits() -> Limits {
+    let limits = Limits::default();
+    Limits { file: set_by_a_test("MIMVOX_WORKER_MAX_FILE").unwrap_or(limits.file), ..limits }
 }
 
 fn work(server: &Arc<Server>, adopts: bool) -> u8 {
@@ -128,7 +139,7 @@ fn work(server: &Arc<Server>, adopts: bool) -> u8 {
     engine.set_deadline(deadline);
 
     let mut delivery = Delivery::new(server, engine.killer());
-    let ran = recipe::run(&engine, &part(&work, &recipe, &inputs), &mut delivery);
+    let ran = recipe::run(&engine, &part(&work, &recipe, &inputs), &mut delivery, limits());
     watchdog.stand_down();
     let code = if delivery.gone {
         log(format_args!("the part is no longer wanted"));
