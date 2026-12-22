@@ -828,7 +828,7 @@ pub(crate) fn side_column(s: &AppState, p: Palette, cx: &mut Cx<AppState>, resul
     if cramped { side.scroll(ScrollSpec { stick_bottom: false }).child(inner) } else { side.child(inner.h_full()) }
 }
 
-const UNDO_KEYS: &str = if cfg!(target_os = "macos") { "Cmd+Z" } else { "Ctrl+Z" };
+pub(super) const UNDO_KEYS: &str = if cfg!(target_os = "macos") { "Cmd+Z" } else { "Ctrl+Z" };
 const REDO_KEYS: &str = if cfg!(target_os = "macos") { "Cmd+Shift+Z" } else { "Ctrl+Shift+Z" };
 
 // Rune keeps the undo history but has no can_undo: try it on a copy (the history's snapshots are shared).

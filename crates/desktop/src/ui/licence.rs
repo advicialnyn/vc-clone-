@@ -238,6 +238,7 @@ pub fn personal_only(s: &AppState, item: Item) -> Option<String> {
     }
     match item {
         Item::Model("holos") | Item::Module("ukrainian") => Some(t("licence.why_stress")),
+        Item::Module("tracks") => forbidden(s, "tracks").then(|| t("licence.why_tracks")),
         Item::Model(id) | Item::Module(id) => forbidden(s, id).then(|| t("licence.why_model")),
         Item::Voice(v) => v.not_commercial.then(|| t("licence.why_voice")),
         Item::Take { not_commercial } => not_commercial.then(|| t("licence.why_voice")),

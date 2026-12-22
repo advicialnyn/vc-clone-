@@ -592,9 +592,9 @@ pub struct RedubDone {
     /// `"dub"`, `"convert"`, `"respeak"`, `"subtitles"` or `"tracks"`.
     #[serde(default)]
     pub mode: Option<String>,
-    /// `redub.tracks`: speech, music and effects; `path` is the first.
+    /// `redub.tracks` only.
     #[serde(default)]
-    pub tracks: Vec<RedubTrack>,
+    pub project: Option<Box<TracksProject>>,
     /// Seconds the spoken result ran past the original length (`redub.dub` only).
     #[serde(default)]
     pub drift_s: Option<f32>,
@@ -617,19 +617,68 @@ pub struct RedubDone {
     pub reference: ReferenceUse,
 }
 
+/// A recording split into tracks, kept by the engine in `folder`.
 #[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct RedubTrack {
-    /// `"speech"`, `"music"` or `"effects"`.
-    pub track: String,
-    pub path: PathBuf,
+pub struct TracksProject {
+    pub id: String,
+    pub folder: PathBuf,
+    pub duration_s: f64,
     #[serde(default)]
-    pub path_play: Option<PathBuf>,
+    pub has_video: bool,
+    pub tracks: Vec<SplitTrack>,
 }
 
-impl RedubTrack {
-    pub fn play_path(&self) -> PathBuf {
-        self.path_play.clone().filter(|p| !p.as_os_str().is_empty()).unwrap_or_else(|| self.path.clone())
-    }
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TrackKind {
+    Speaker,
+    Music,
+    Effects,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct SplitTrack {
+    pub track: TrackKind,
+    /// A speaker's, from 1.
+    #[serde(default)]
+    pub number: Option<u32>,
+    #[serde(flatten)]
+    pub sound: TrackFile,
+}
+
+/// A sound file of a project; `redub.tracks_add` answers with one.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct TrackFile {
+    /// Its name in the project's folder, as clips give it.
+    pub file: String,
+    pub path: PathBuf,
+    /// The loudest sample of every 1/50 s, a byte each.
+    pub peaks: PathBuf,
+    pub duration_s: f64,
+    /// The name of the file that was added.
+    #[serde(default)]
+    pub name: Option<String>,
+}
+
+/// `length_s` of `file` from `offset_s` on, heard at `start_s` of the mix.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct TrackClip {
+    pub file: String,
+    pub start_s: f64,
+    pub offset_s: f64,
+    pub length_s: f64,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct TrackEdit {
+    pub muted: bool,
+    pub clips: Vec<TrackClip>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct TracksPreview {
+    pub path: PathBuf,
+    pub duration_s: f64,
 }
 
 impl RedubDone {
@@ -1291,8 +1340,22 @@ pub fn redub_subtitles(
     ("redub.render", params)
 }
 
-pub fn redub_tracks(path: &std::path::Path, output_format: &str) -> Request {
-    ("redub.tracks", json!({ "path": path, "output_format": output_format }))
+pub fn redub_tracks(path: &std::path::Path) -> Request {
+    ("redub.tracks", json!({ "path": path }))
+}
+
+pub fn redub_tracks_add(project: &str, path: &crate::path::FullPath) -> Request {
+    ("redub.tracks_add", json!({ "project": project, "path": path }))
+}
+
+pub fn redub_tracks_preview(project: &str, tracks: &[TrackEdit]) -> Request {
+    ("redub.tracks_preview", json!({ "project": project, "tracks": tracks }))
+}
+
+pub fn redub_tracks_export(project: &str, tracks: &[TrackEdit], video: bool, output_format: &str) -> Request {
+    let output = if video { "video" } else { "audio" };
+    let params = json!({ "project": project, "tracks": tracks, "output": output, "output_format": output_format });
+    ("redub.tracks_export", params)
 }
 
 pub fn redub_cancel(job: &str) -> Request {
@@ -1840,9 +1903,6 @@ pub struct OutputEntry {
     /// Redub: `dub` | `convert` | `respeak` | `subtitles` | `tracks`.
     #[serde(default)]
     pub mode: Option<String>,
-    /// Redub `tracks`: `speech` | `music` | `effects`.
-    #[serde(default)]
-    pub track: Option<String>,
     #[serde(default)]
     pub source_name: Option<String>,
     /// Redub: the language a dub was spoken in.

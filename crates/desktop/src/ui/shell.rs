@@ -700,6 +700,7 @@ pub fn settle(s: &mut AppState, tx: &mut Tx) -> bool {
     }
     changed |= ensure_warm(s);
     changed |= super::playbar::settle(s, tx);
+    changed |= super::editor::settle(s, tx);
     changed |= super::update::settle(s, tx);
     changed |= licence::settle(s);
     changed |= super::api::settle(s);

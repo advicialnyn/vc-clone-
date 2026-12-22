@@ -2,6 +2,7 @@ use super::components::{
     Button, Tone, accent_glass, badge, empty_state, glass_card, icon_button, icon_button_if, icon_el, icons,
     progress_bar, section_panel, segmented_help, status_dot, well,
 };
+use super::editor::{self, Editor};
 use super::formats;
 use super::lang;
 use super::licence::{self, Item};
@@ -15,7 +16,7 @@ use super::voices::kit;
 use crate::engine::EngineMsg;
 use crate::engine::protocol::{
     self, EngineError, EngineEvent, JobStarted, RedubDone, RedubDubParams, RedubMode, RedubOutput, RedubProbe,
-    RedubReview, RedubSegmentIn, RedubTiming, RedubTrack, RedubTranscript, SubtitlePosition, TextLanguage, VideoImage,
+    RedubReview, RedubSegmentIn, RedubTiming, RedubTranscript, SubtitlePosition, TextLanguage, VideoImage,
 };
 use crate::i18n::{Said, t, tf, tn};
 use crate::state::{AppState, Screen};
@@ -234,8 +235,6 @@ pub struct Redub {
     pub voice: String,
     /// `None` for a result saved before sidecars.
     pub mode: Option<RedubMode>,
-    /// Split tracks: `speech`, `music` or `effects`.
-    pub track: Option<String>,
     pub path: PathBuf,
     /// A WAV to play; for a loaded result in another format, the saved file until `outputs.play` makes one.
     pub play: PathBuf,
@@ -265,7 +264,6 @@ impl Redub {
             name,
             voice: e.voice_name.unwrap_or_default(),
             mode,
-            track: e.track.filter(|_| mode == Some(RedubMode::Tracks)),
             path: e.path,
             play,
             preview: None,
@@ -309,6 +307,7 @@ pub struct RedubState {
     prefs_dirty: bool,
     /// The transcripts of the other modes, each kept as it was left.
     others: Vec<(RedubMode, ModeText)>,
+    pub(super) editor: Editor,
     /// Fingerprint of the session last saved; `None` until the saved one is read at start.
     session: Option<u64>,
     job: Job,
@@ -346,6 +345,7 @@ impl Default for RedubState {
             prefs_loaded: false,
             prefs_dirty: false,
             others: Vec::new(),
+            editor: Editor::default(),
             session: None,
             job: Job::Idle,
             history: Vec::new(),
@@ -443,6 +443,7 @@ struct Session {
     photos: Vec<(PathBuf, String)>,
     /// The other modes' transcripts, by mode.
     others: Vec<(String, SavedText)>,
+    tracks: Option<editor::Project>,
 }
 
 #[derive(serde::Serialize, serde::Deserialize, Default)]
@@ -528,6 +529,7 @@ fn session(r: &RedubState) -> Option<Session> {
                 (mode_key(*m).to_owned(), text)
             })
             .collect(),
+        tracks: r.editor.project.clone(),
     })
 }
 
@@ -561,6 +563,7 @@ fn restore_session(r: &mut RedubState, saved: Session) -> bool {
         };
         r.others.push((mode, text));
     }
+    r.editor.restore(saved.tracks);
     true
 }
 
@@ -577,6 +580,7 @@ fn fingerprint(r: &RedubState) -> u64 {
         (&p.path, &p.start.text).hash(&mut h);
     }
     r.photos.black.hash(&mut h);
+    r.editor.hash(&mut h);
     for (m, t) in &r.others {
         (mode_key(*m), t.reviewing, &t.lang, t.segments.len()).hash(&mut h);
         for g in &t.segments {
@@ -1140,12 +1144,24 @@ fn transcribe_blocker(s: &AppState) -> Option<(String, bool)> {
 
 /// The chosen file is a result that Mimvox made in Personal mode, as far as the lists tell.
 pub(super) fn source_is_personal(s: &AppState) -> bool {
-    let Some(path) = s.redub.file.as_ref().map(|f| &f.path) else { return false };
+    s.redub.file.as_ref().is_some_and(|f| file_is_personal(s, &f.path))
+}
+
+pub(super) fn file_is_personal(s: &AppState, path: &Path) -> bool {
     let mut takes = s.speak.takes.iter().filter(|t| t.personal);
     let mut results = s.redub.history.iter().filter(|r| r.personal);
-    takes.any(|t| t.path == *path || t.play == *path)
-        || results.any(|r| r.path == *path || r.play == *path || r.video.as_ref() == Some(path))
+    takes.any(|t| t.path == path || t.play == path)
+        || results.any(|r| r.path == path || r.play == path || r.video.as_deref() == Some(path))
         || super::design::personal_files(s).any(|made| made == path)
+}
+
+/// The chosen file and its name.
+pub(super) fn source(s: &AppState) -> (Option<PathBuf>, String) {
+    s.redub.file.as_ref().map_or((None, String::new()), |f| (Some(f.path.clone()), f.name.clone()))
+}
+
+pub(super) fn splitting(s: &AppState) -> bool {
+    s.redub.mode == RedubMode::Tracks
 }
 
 /// The bool: whether it deserves the warning colour.
@@ -1226,6 +1242,7 @@ pub fn set_file(s: &mut AppState, path: FullPath) {
     r.photos.clear();
     r.clear_text();
     r.others.clear();
+    r.editor = Editor::default();
     r.result = None;
     r.error = None;
 }
@@ -1241,6 +1258,7 @@ fn clear_file(s: &mut AppState) {
     r.photos.clear();
     r.clear_text();
     r.others.clear();
+    r.editor = Editor::default();
     r.result = None;
     r.error = None;
 }
@@ -1500,7 +1518,7 @@ fn start_tracks(s: &mut AppState) {
         return;
     }
     let Some(src) = s.redub.file.clone() else { return };
-    let (method, params) = protocol::redub_tracks(&src.path, &formats::output_format(s));
+    let (method, params) = protocol::redub_tracks(&src.path);
     let Some(req) = shell::request(s, method, params) else {
         shell::toast(s, Tone::Danger, shell::engine_down(s, t("redub.no_engine")));
         return;
@@ -1512,6 +1530,29 @@ fn start_tracks(s: &mut AppState) {
         run: Run::new(req, shell::clock_now(s)),
         mode: RedubMode::Tracks,
         source: src.name,
+        voice: String::new(),
+    };
+}
+
+fn export_tracks(s: &mut AppState, video: bool) {
+    if s.redub.busy() {
+        return;
+    }
+    if let Some((why, _)) = render_blocker(s) {
+        shell::toast(s, Tone::Warning, why);
+        return;
+    }
+    let Some((method, params)) = editor::export_request(s, video) else { return };
+    let Some(req) = shell::request(s, method, params) else {
+        shell::toast(s, Tone::Danger, shell::engine_down(s, t("redub.no_engine")));
+        return;
+    };
+    s.redub.result = None;
+    s.redub.error = None;
+    s.redub.job = Job::Rendering {
+        run: Run::new(req, shell::clock_now(s)),
+        mode: RedubMode::Tracks,
+        source: source(s).1,
         voice: String::new(),
     };
 }
@@ -1578,7 +1619,7 @@ pub fn remove_result(s: &mut AppState, id: u64) {
     }
 }
 
-fn friendly_error(e: &EngineError) -> String {
+pub(super) fn friendly_error(e: &EngineError) -> String {
     match e.code.as_str() {
         "not_ready" if e.message.is_empty() || e.reason_is("loading") => t("redub.err_loading"),
         "busy" => t("redub.err_busy"),
@@ -1601,6 +1642,7 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
         f.prepared = false;
     }
     on_probe(s, msg);
+    editor::on_engine(s, msg);
     let run = match &s.redub.job {
         Job::Idle => return,
         Job::Transcribing(r) | Job::Rendering { run: r, .. } => r.clone(),
@@ -1776,8 +1818,8 @@ fn on_done(s: &mut AppState, done: RedubDone) {
     {
         shell::toast(s, Tone::Warning, n);
     }
-    if mode == RedubMode::Tracks {
-        on_tracks(s, &done, source, &run);
+    if let Some(project) = done.project {
+        editor::open(s, *project);
         return;
     }
     if mode == RedubMode::Dub {
@@ -1793,7 +1835,11 @@ fn on_done(s: &mut AppState, done: RedubDone) {
     let elapsed = if done.elapsed_s > 0.0 { done.elapsed_s } else { (s.shell.now - run.started) as f32 };
     let created = super::history::now_unix();
     // Subtitles change no sound: their result is what its source was.
-    let personal = if mode == RedubMode::Subtitles { source_is_personal(s) } else { licence::makes_personal(s) };
+    let personal = match mode {
+        RedubMode::Subtitles => source_is_personal(s),
+        RedubMode::Tracks => editor::personal(s),
+        _ => licence::makes_personal(s),
+    };
     s.redub.history.insert(
         0,
         Redub {
@@ -1801,7 +1847,6 @@ fn on_done(s: &mut AppState, done: RedubDone) {
             name: source,
             voice,
             mode: Some(mode),
-            track: None,
             path,
             play,
             preview,
@@ -1815,58 +1860,6 @@ fn on_done(s: &mut AppState, done: RedubDone) {
         },
     );
     s.redub.result = Some(id);
-}
-
-/// Each track becomes a result of its own, speech on top.
-fn on_tracks(s: &mut AppState, done: &RedubDone, source: String, run: &Run) {
-    let preview = s.redub.file.as_ref().filter(|f| f.name == source).and_then(Source::preview);
-    let elapsed = if done.elapsed_s > 0.0 { done.elapsed_s } else { (s.shell.now - run.started) as f32 };
-    let created = super::history::now_unix();
-    let personal = source_is_personal(s);
-    let mut first = None;
-    for track in done.tracks.iter().rev() {
-        let id = s.redub.new_id();
-        first = Some(id);
-        s.redub.history.insert(
-            0,
-            Redub {
-                id,
-                name: source.clone(),
-                voice: String::new(),
-                mode: Some(RedubMode::Tracks),
-                track: Some(track.track.clone()),
-                path: track.path.clone(),
-                play: RedubTrack::play_path(track),
-                preview: preview.clone(),
-                duration_s: done.duration_s,
-                elapsed_s: Some(elapsed),
-                drift_s: None,
-                to: None,
-                video: None,
-                created,
-                personal,
-            },
-        );
-    }
-    s.redub.result = first;
-}
-
-/// The other tracks split from the same file in the same run, in the order they were listed.
-fn sibling_tracks<'a>(s: &'a AppState, r: &Redub) -> Vec<&'a Redub> {
-    s.redub
-        .history
-        .iter()
-        .filter(|h| h.mode == Some(RedubMode::Tracks) && h.name == r.name && (h.created - r.created).abs() < 1.0)
-        .collect()
-}
-
-fn track_name(r: &Redub) -> String {
-    match r.track.as_deref() {
-        Some("speech") => t("redub.track_speech"),
-        Some("music") => t("redub.track_music"),
-        Some("effects") => t("redub.track_effects"),
-        _ => t("redub.ab_result"),
-    }
 }
 
 pub fn settle(s: &mut AppState) -> bool {
@@ -1984,15 +1977,16 @@ pub(super) fn fmt_time(secs: f32) -> String {
 
 pub fn view(s: &AppState, cx: &mut Cx<AppState>) -> El {
     let p = theme::palette(s, cx);
-    row().key("redub").w_full().h_full().px(16.0).pb(16.0).gap(16.0).child(main_panel(s, p)).child(speak::side_column(
-        s,
-        p,
-        cx,
-        |own_scroll| results_panel(s, p, own_scroll),
-    ))
+    let editing = splitting(s) && s.redub.editor.project.is_some();
+    let lane_w = if editing { cx.layout_with(editor::RULER, |r| r[2]) } else { None };
+    let page = row().key("redub").w_full().h_full().px(16.0).pb(16.0).gap(16.0).child(main_panel(s, p, lane_w));
+    if editing && !s.redub.editor.results {
+        return page;
+    }
+    page.child(speak::side_column(s, p, cx, |own_scroll| results_panel(s, p, own_scroll)))
 }
 
-fn main_panel(s: &AppState, p: Palette) -> El {
+fn main_panel(s: &AppState, p: Palette, lane_w: Option<f32>) -> El {
     let mut body = col()
         .key("redub-body")
         .w_full()
@@ -2014,6 +2008,7 @@ fn main_panel(s: &AppState, p: Palette) -> El {
             RedubMode::Convert => body.child(convert_block(s, p)),
             RedubMode::Respeak => body.child(respeak_block(s, p)),
             RedubMode::Subtitles => body.child(subtitles_only_block(s, p)),
+            RedubMode::Tracks if s.redub.editor.project.is_some() => body.child(editor::view(s, p, lane_w)),
             RedubMode::Tracks => body.child(tracks_block(p)),
         }
     };
@@ -2893,7 +2888,7 @@ fn ab_buttons(s: &AppState, p: Palette, r: &Redub, tag: &str) -> El {
         .w_full()
         .gap(8.0)
         .child(mk(&t("redub.ab_original"), format!("ab-orig-{tag}{id}"), r.preview.clone(), false))
-        .child(mk(&track_name(r), format!("ab-res-{tag}{id}"), Some(r.play.clone()), true))
+        .child(mk(&t("redub.ab_result"), format!("ab-res-{tag}{id}"), Some(r.play.clone()), true))
 }
 
 fn mode_past(r: &Redub) -> String {
@@ -2914,40 +2909,9 @@ fn mode_past_first(r: &Redub) -> String {
         Some(RedubMode::Convert) => t("redub.past_convert_first"),
         Some(RedubMode::Respeak) => t("redub.past_respeak_first"),
         Some(RedubMode::Subtitles) => t("redub.past_subtitles_first"),
-        Some(RedubMode::Tracks) => track_name(r),
+        Some(RedubMode::Tracks) => t("redub.past_tracks_first"),
         None => t("redub.past_other_first"),
     }
-}
-
-/// The original and each track of one split, to compare by ear.
-fn tracks_buttons(s: &AppState, p: Palette, r: &Redub) -> El {
-    let mut row = row().w_full().gap(8.0);
-    if let Some(path) = r.preview.clone() {
-        let on = playbar::playing(s, &path);
-        let name = r.name.clone();
-        row = row.child(
-            Button::new(t("redub.ab_original"))
-                .small()
-                .grow()
-                .key(format!("tracks-orig{}", r.id))
-                .icon(if on { &icons::PAUSE } else { &icons::PLAY })
-                .on_press(move |s| toggle_play(s, &path, name.clone(), Said::key("redub.what_original"), None))
-                .build(p),
-        );
-    }
-    for h in sibling_tracks(s, r) {
-        let (id, on) = (h.id, playbar::playing(s, &h.play));
-        let mut b = Button::new(track_name(h)).small().grow().key(format!("tracks-play{id}")).icon(if on {
-            &icons::PAUSE
-        } else {
-            &icons::PLAY
-        });
-        if !on {
-            b = b.primary();
-        }
-        row = row.child(b.on_press(move |s| play_result(s, id)).build(p));
-    }
-    row
 }
 
 fn result_card(s: &AppState, p: Palette, r: &Redub) -> El {
@@ -2955,13 +2919,11 @@ fn result_card(s: &AppState, p: Palette, r: &Redub) -> El {
     let (reveal, open) = open_reveal(p, r.id, "main", r);
     let mut meta = vec![fmt_time(r.duration_s)];
     meta.extend(r.elapsed_s.map(|e| tf("redub.made_in", &[("secs", &format!("{e:.1}"))])));
-    if r.mode != Some(RedubMode::Tracks) {
-        meta.push(mode_past(r));
-    }
+    meta.push(mode_past(r));
     meta.extend(r.drift_s.map(|d| tf("redub.longer", &[("secs", &format!("{d:.1}"))])));
     let meta = meta.join(" · ");
     let title = if r.mode == Some(RedubMode::Tracks) {
-        tf("redub.tracks_ready_title", &[("name", &r.name)])
+        tf("redub.edit_ready_title", &[("name", &r.name)])
     } else {
         tf("redub.ready_title", &[("name", &r.name)])
     };
@@ -2980,17 +2942,18 @@ fn result_card(s: &AppState, p: Palette, r: &Redub) -> El {
     let close = icon_button(p, "result-close", &icons::CLOSE, &t("redub.close_result"), |s| {
         s.redub.result = None;
     });
-    let card = glass_card(p).key("result-card").w_full().padding(12.0).gap(10.0);
-    if r.mode == Some(RedubMode::Tracks) {
-        return card.child(head.child(reveal).child(close)).child(tracks_buttons(s, p, r));
-    }
-    card.child(
-        head.child(formats::export_button(p, export_menu(r, format!("export-main{}", r.id)), false, why))
-            .child(reveal)
-            .children(r.video.is_none().then_some(open))
-            .child(close),
-    )
-    .child(ab_buttons(s, p, r, "main"))
+    glass_card(p)
+        .key("result-card")
+        .w_full()
+        .padding(12.0)
+        .gap(10.0)
+        .child(
+            head.child(formats::export_button(p, export_menu(r, format!("export-main{}", r.id)), false, why))
+                .child(reveal)
+                .children(r.video.is_none().then_some(open))
+                .child(close),
+        )
+        .child(ab_buttons(s, p, r, "main"))
 }
 
 fn stage_label(run: &Run, mode: RedubMode) -> (String, Option<f32>) {
@@ -3010,6 +2973,7 @@ fn stage_label(run: &Run, mode: RedubMode) -> (String, Option<f32>) {
         "subtitles" => (t("redub.stage_subtitles"), frac),
         "encode" => (tf("redub.stage_encode", pct), frac),
         "split" => (tf("redub.stage_split", pct), frac),
+        "speakers" => (tf("redub.stage_speakers", pct), frac),
         _ => match run.segment {
             Some((k, n)) => {
                 let k = k.clamp(1, n.max(1));
@@ -3038,6 +3002,7 @@ fn action_bar(s: &AppState, p: Palette) -> El {
         let (label, frac) = stage_label(run, *mode);
         let sub = match mode {
             RedubMode::Subtitles => t("redub.bar_video"),
+            RedubMode::Tracks if s.redub.editor.project.is_some() => t("redub.bar_export"),
             RedubMode::Tracks => t("redub.bar_tracks"),
             RedubMode::Dub => tf("redub.bar_dub", &[("voice", voice)]),
             _ => tf("redub.bar_speak", &[("voice", voice)]),
@@ -3089,15 +3054,15 @@ fn action_bar(s: &AppState, p: Palette) -> El {
             )
         }
         _ if s.redub.mode == RedubMode::Tracks => {
-            col().gap(2.0).child(text(t("redub.tracks_line")).font(ty::LABEL).color(p.text)).child(
-                block
-                    .as_ref()
-                    .map_or_else(
-                        || text(with_estimate(s, t("redub.ready_tracks"))).font(ty::CAPTION).color(p.text_faint),
-                        caption,
-                    )
-                    .wrap(),
-            )
+            let (line, ready) = if s.redub.editor.project.is_some() {
+                (t("redub.mix_line"), t("redub.ready_mix"))
+            } else {
+                (t("redub.tracks_line"), t("redub.ready_tracks"))
+            };
+            col()
+                .gap(2.0)
+                .child(text(line).font(ty::LABEL).color(p.text))
+                .child(block.as_ref().map_or_else(|| text(ready).font(ty::CAPTION).color(p.text_faint), caption).wrap())
         }
         Some(v) => col()
             .gap(2.0)
@@ -3142,6 +3107,27 @@ fn action_bar(s: &AppState, p: Palette) -> El {
             .child(text(t("redub.no_voice")).font(ty::LABEL).color(p.text))
             .child(text(t("redub.add_voice_first")).font(ty::CAPTION).color(p.warn).wrap()),
     };
+    let bar = |go: Vec<El>| {
+        let line = col().grow(1.0).min_w(0.0).child(voice_line);
+        row().key("bar-idle").w_full().gap(20.0).center_y().child(line).child(row().gap(10.0).children(go))
+    };
+    if s.redub.mode == RedubMode::Tracks && s.redub.editor.project.is_some() {
+        let export = |video: bool| {
+            let (key, label) = if video {
+                ("export-video", t("redub.export_video"))
+            } else {
+                ("export-audio", t("redub.export_audio"))
+            };
+            let b = Button::new(label).large().key(key).disabled(block.is_some() || working);
+            let b = if video == editor::has_video(s) { b.primary() } else { b };
+            b.on_press(move |s| export_tracks(s, video)).build(p)
+        };
+        let mut buttons = vec![export(false)];
+        if editor::has_video(s) {
+            buttons.push(export(true));
+        }
+        return bar(buttons);
+    }
     let label = match (s.redub.mode, s.redub.reviewing) {
         (RedubMode::Dub, false) => t("redub.go_dub"),
         (RedubMode::Dub, true) => t("redub.go_dub_it"),
@@ -3157,7 +3143,7 @@ fn action_bar(s: &AppState, p: Palette) -> El {
         .disabled(block.is_some() || working)
         .on_press(start_primary)
         .build(p);
-    row().key("bar-idle").w_full().gap(20.0).center_y().child(col().grow(1.0).min_w(0.0).child(voice_line)).child(go)
+    bar(vec![go])
 }
 
 /// The results made in the chosen mode; a result whose mode is unknown shows in every mode.
@@ -3391,7 +3377,6 @@ fn demo_history(s: &mut AppState) {
         name: name.into(),
         voice: "My voice".into(),
         mode: Some(mode),
-        track: None,
         path: format!("/tmp/redub{id}.wav").into(),
         play: format!("/tmp/redub{id}.wav").into(),
         preview: Some(format!("/tmp/orig{id}.wav").into()),
@@ -3493,7 +3478,6 @@ fn scene_done(s: &mut AppState) {
             name: "interview-take-2.mp3".into(),
             voice: "My voice".into(),
             mode: Some(RedubMode::Convert),
-            track: None,
             path: "/tmp/redub3.wav".into(),
             play: "/tmp/redub3.wav".into(),
             preview: Some("/tmp/interview-take-2-preview.wav".into()),
@@ -3676,7 +3660,6 @@ fn scene_dub_done_video(s: &mut AppState) {
             name: "game-tour.mp4".into(),
             voice: "My voice".into(),
             mode: Some(RedubMode::Dub),
-            track: None,
             path: "/tmp/redub3.mp3".into(),
             play: "/tmp/redub3.wav".into(),
             preview: Some("/tmp/game-tour-preview.wav".into()),
@@ -3755,7 +3738,6 @@ fn scene_dub_done(s: &mut AppState) {
             name: "interview-take-2.mp3".into(),
             voice: "My voice".into(),
             mode: Some(RedubMode::Dub),
-            track: None,
             path: "/tmp/redub3.wav".into(),
             play: "/tmp/redub3.wav".into(),
             preview: Some("/tmp/interview-take-2-preview.wav".into()),
@@ -3786,7 +3768,6 @@ fn scene_dub_to_uk(s: &mut AppState) {
             name: "podcast-intro.wav".into(),
             voice: "My voice".into(),
             mode: Some(RedubMode::Dub),
-            track: None,
             path: "/tmp/redub3.wav".into(),
             play: "/tmp/redub3.wav".into(),
             preview: Some("/tmp/orig3.wav".into()),
@@ -3931,7 +3912,6 @@ fn scene_subtitles_done(s: &mut AppState) {
             name: "game-tour.mp4".into(),
             voice: String::new(),
             mode: Some(RedubMode::Subtitles),
-            track: None,
             path: "/tmp/redub3.wav".into(),
             play: "/tmp/redub3.wav".into(),
             preview: Some("/tmp/game-tour-preview.wav".into()),
@@ -3965,8 +3945,27 @@ fn scene_trash_confirm(s: &mut AppState) {
     );
 }
 
+fn scene_tracks(s: &mut AppState) {
+    demo(s, false);
+    demo_file(s);
+    s.redub.mode = RedubMode::Tracks;
+}
+
+fn scene_editor(s: &mut AppState) {
+    scene_tracks(s);
+    editor::demo(s);
+}
+
+fn scene_editor_results(s: &mut AppState) {
+    scene_editor(s);
+    s.redub.editor.results = true;
+}
+
 pub fn scenes() -> &'static [super::Scene] {
     &[
+        ("redub_tracks", scene_tracks),
+        ("redub_editor", scene_editor),
+        ("redub_editor_results", scene_editor_results),
         ("redub_trash_confirm", scene_trash_confirm),
         ("redub_dub_accent_foreign_ref", scene_dub_accent_foreign_ref),
         ("redub_respeak_accent", scene_respeak_accent),
@@ -4020,12 +4019,20 @@ pub fn scenes() -> &'static [super::Scene] {
 }
 
 #[cfg(test)]
-pub(super) const ASKED: &[shell::Asked] = &[shell::Asked {
-    what: "an edit",
-    ask: |s| s.redub.job = Job::Transcribing(Run::new(7, 0.0)),
-    asks: |s| s.redub.busy(),
-    waits: Some("modules.busy_redub"),
-}];
+pub(super) const ASKED: &[shell::Asked] = &[
+    shell::Asked {
+        what: "an edit",
+        ask: |s| s.redub.job = Job::Transcribing(Run::new(7, 0.0)),
+        asks: |s| s.redub.busy(),
+        waits: Some("modules.busy_redub"),
+    },
+    shell::Asked {
+        what: "a mix of the tracks",
+        ask: |s| s.redub.editor.ask_for_test(7),
+        asks: |s| s.redub.editor.waiting(),
+        waits: Some("modules.busy_redub"),
+    },
+];
 
 #[cfg(test)]
 mod tests {
@@ -4253,7 +4260,7 @@ mod tests {
 
     #[test]
     fn every_mode_round_trips() {
-        for m in [RedubMode::Dub, RedubMode::Convert, RedubMode::Respeak, RedubMode::Subtitles] {
+        for m in [RedubMode::Dub, RedubMode::Convert, RedubMode::Respeak, RedubMode::Subtitles, RedubMode::Tracks] {
             assert_eq!(mode_from_key(mode_key(m)), Some(m));
             assert_eq!(serde_json::from_value::<RedubMode>(serde_json::to_value(m).unwrap()).unwrap(), m);
         }

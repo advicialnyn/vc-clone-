@@ -55,7 +55,7 @@ pub(super) fn busy_job(s: &AppState) -> Option<String> {
         Some(t("modules.busy_speech"))
     } else if super::train::is_training(s) {
         Some(t("modules.busy_training"))
-    } else if s.redub.busy() {
+    } else if s.redub.busy() || s.redub.editor.waiting() {
         Some(t("modules.busy_redub"))
     } else if super::book::finding_speakers(s) {
         Some(t("modules.busy_finding"))

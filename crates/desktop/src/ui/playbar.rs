@@ -720,6 +720,13 @@ pub(super) fn position(track: u64) -> Option<f32> {
     Some((h.pos_s + h.at.elapsed().as_secs_f32().min(1.0) * speed).min(h.len_s.max(h.pos_s)))
 }
 
+/// Where the track of `path` is now, playing or not; `None` when it is not loaded.
+pub(super) fn heard_at(s: &AppState, path: &Path) -> Option<f64> {
+    let n = s.playbar.now.as_ref().filter(|n| n.path == path)?;
+    let live = (n.status == Status::Playing).then(|| position(n.track)).flatten();
+    Some(f64::from(live.unwrap_or(n.pos_s)))
+}
+
 /// The sound now playing is that of `video`.
 pub fn set_video(s: &mut AppState, path: &Path, video: Option<PathBuf>) {
     if let Some(n) = s.playbar.now.as_mut().filter(|n| n.path == path) {
