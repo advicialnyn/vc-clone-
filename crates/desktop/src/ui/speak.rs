@@ -945,7 +945,6 @@ fn text_panel(s: &AppState, p: Palette, cx: &mut Cx<AppState>) -> El {
         .child(action_bar(s, p))
 }
 
-/// The queue's item the active job makes.
 pub(super) fn item_made(s: &AppState) -> Option<u64> {
     match &s.speak.gen_ {
         Gen::Active(a) => Some(a.item),

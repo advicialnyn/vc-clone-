@@ -269,6 +269,29 @@ impl QueueState {
         };
     }
 
+    /// True when it read a queue. The folder in use can change without a restart: in onboarding, or when the data moves.
+    fn follow(&mut self, data_dir: &FullPath, path: impl FnOnce() -> Option<FullPath>) -> bool {
+        let here = self.place.as_ref().is_some_and(|place| place.path.parent().as_ref() == Some(data_dir));
+        if self.loaded && here && !self.dirty {
+            return false;
+        }
+        let was = self.place.as_ref().map(|place| &place.path);
+        let Some(path) = path().filter(|path| Some(path) != was) else { return false };
+        self.read(path);
+        true
+    }
+
+    /// What to write and where; a change made while the folder is away or another one stays to be saved.
+    fn take_save(&mut self, path: impl FnOnce() -> Option<FullPath>) -> Option<(store::Place, store::File)> {
+        if !self.dirty {
+            return None;
+        }
+        let path = path()?;
+        let place = self.place.clone().filter(|place| place.path == path)?;
+        self.dirty = false;
+        Some((place, self.file()))
+    }
+
     /// Reads the queue of the data folder now in use.
     fn read(&mut self, path: FullPath) {
         let (file, unreadable) = store::open(&path, &t("queue.engine_stopped"));
@@ -403,29 +426,13 @@ pub fn pump(s: &mut AppState) -> bool {
     true
 }
 
-/// True when it read a queue. The folder in use can change without a restart: in onboarding, or when the data moves.
-fn follow_folder(s: &mut AppState) -> bool {
-    let here = s.queue.place.as_ref().is_some_and(|place| place.path.parent().as_ref() == Some(&s.shell.data_dir));
-    if s.queue.loaded && here && !s.queue.dirty {
-        return false;
-    }
-    let path = store::path();
-    if path.is_some() && path.as_ref() == s.queue.place.as_ref().map(|place| &place.path) {
-        return false;
-    }
-    (s.queue.loaded, s.queue.place) = (false, None);
-    path.map(|path| s.queue.read(path)).is_some()
-}
-
 pub fn settle(s: &mut AppState) -> bool {
-    let read = !s.shell.scripted() && follow_folder(s);
+    let read = !s.shell.scripted() && s.queue.follow(&s.shell.data_dir, store::path);
     let started = pump(s);
-    if s.queue.dirty
-        && !s.shell.scripted()
-        && let Some(place) = s.queue.place.clone()
+    if !s.shell.scripted()
+        && let Some((place, file)) = s.queue.take_save(store::path)
     {
-        store::save_in_background(place, s.queue.file());
-        s.queue.dirty = false;
+        store::save_in_background(place, file);
     }
     read || started
 }
@@ -556,6 +563,45 @@ mod tests {
         ids.sort_unstable();
         ids.dedup();
         assert_eq!((ids.len(), q.get(next).unwrap().text.as_str()), (3, "next"));
+    }
+
+    fn saved(folder: &store::Folder, text: &str) {
+        let mut q = QueueState::default();
+        q.add(new(text), 1.0);
+        folder.write(&serde_json::to_string(&q.file()).unwrap());
+    }
+
+    #[test]
+    fn the_queue_is_read_again_only_when_the_folder_changes() {
+        let (first, second) = (store::Folder::new("one"), store::Folder::new("two"));
+        saved(&first, "first");
+        saved(&second, "second");
+        let mut q = QueueState::default();
+        assert!(q.follow(&first.dir(), || Some(first.path())));
+        assert!(!q.follow(&first.dir(), || panic!("looked up with nothing to save")));
+        q.set_paused(true);
+        assert!(!q.follow(&first.dir(), || Some(first.path())));
+        assert!(q.take_save(|| Some(second.path())).is_none() && q.dirty, "never over a queue that was not read");
+        assert!(q.take_save(|| Some(first.path())).is_some() && !q.dirty);
+
+        assert!(q.follow(&second.dir(), || Some(second.path())));
+        assert_eq!(texts(&q), ["second"]);
+    }
+
+    #[test]
+    fn a_folder_that_was_away_does_not_bring_removed_items_back() {
+        let (folder, fallback) = (store::Folder::new("away"), store::Folder::new("fallback"));
+        saved(&folder, "a");
+        let mut q = QueueState::default();
+        q.follow(&folder.dir(), || Some(folder.path()));
+        q.remove(1);
+        assert!(!q.follow(&fallback.dir(), || None));
+        assert!(q.take_save(|| None).is_none() && q.dirty);
+
+        assert!(!q.follow(&folder.dir(), || Some(folder.path())));
+        assert!(q.items.is_empty());
+        let (place, file) = q.take_save(|| Some(folder.path())).unwrap();
+        assert!(place.path == folder.path() && file.items.is_empty());
     }
 
     #[test]
