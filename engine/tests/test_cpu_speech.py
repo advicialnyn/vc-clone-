@@ -82,6 +82,23 @@ def test_a_fixed_timeout_alone_still_works(tmp_path):
     assert _run(tmp_path, body) == {"op": "synth"}
 
 
+def test_the_end_of_a_cancelled_request_is_no_error_in_the_log(tmp_path):
+    async def body(client):
+        said = []
+        asyncio.get_running_loop().set_exception_handler(lambda loop, context: said.append(context["message"]))
+        call = asyncio.ensure_future(client.call("synth", {"sleep": 0.2}))
+        while client.current is None:
+            await asyncio.sleep(0)
+        request = client.current
+        call.cancel()
+        await asyncio.wait({call})
+        request.done.set_exception(workerproc.WorkerCancelled())
+        await asyncio.sleep(0.05)
+        return call.cancelled(), said
+
+    assert _run(tmp_path, body) == (True, [])
+
+
 @pytest.mark.parametrize("ask", [workerproc.make_room, workerproc.stop_idle])
 def test_a_busy_worker_makes_room_once_its_request_is_done(tmp_path, monkeypatch, ask):
     monkeypatch.setattr(workerproc, "_CLIENTS", [])

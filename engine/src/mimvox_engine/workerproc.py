@@ -328,7 +328,8 @@ class WorkerClient:
         assert self._queue is not None
         self._queue.put_nowait(req)
         try:
-            return await asyncio.shield(req.done)
+            await asyncio.wait({req.done})  # not shield, which logs the error of a request cancelled meanwhile
+            return req.done.result()
         except asyncio.CancelledError:
             req.abandoned = True
             if self.current is req and self.alive():
