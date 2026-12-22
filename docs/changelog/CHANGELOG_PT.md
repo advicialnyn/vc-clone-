@@ -67,6 +67,9 @@
 * **Avance e volte enquanto a fala ainda é gerada:** a barra do player agora tem o controle de posição também durante a
   geração de um texto. Clique ou arraste dentro da parte já pronta para ouvi-la de novo ou avançar; antes isso só
   funcionava com o texto inteiro pronto.
+* **Uma fila em Falar:** Gerar agora coloca o seu texto em uma fila, mesmo enquanto outro é gerado. O Mimvox gera os
+  textos um após o outro. A fila continua lá depois de reiniciar o aplicativo, e um texto que falha não interrompe os
+  demais.
 
 ## 0.13.3
 

@@ -1564,6 +1564,7 @@ pub(super) const ASKED: &[shell::Asked] = &[
 mod made_clip_tests {
     use super::*;
     use crate::engine::protocol::{EngineError, Event};
+    use crate::ui::queue;
 
     fn designed() -> AppState {
         let mut s = AppState::default();
@@ -1658,8 +1659,21 @@ mod made_clip_tests {
         assert_eq!(super::super::modules::busy_job(&s), Some(t("modules.busy_speech")));
         s.speak.text = rune::TextEdit::new("Привет.");
         super::super::speak::generate(&mut s);
+        assert!(!queue::pump(&mut s));
         assert_eq!(asked(&s).len(), 1);
-        assert_eq!(toast(&s), t("speak.clip_busy"));
+        assert_eq!((s.queue.first_waiting(), s.shell.toasts.len()), (Some(1), 0));
+        on_engine(&mut s, &EngineMsg::Response { id: 1, result: Ok(json!({ "job": "job-3" })) });
+        assert!(!queue::pump(&mut s));
+        let done = json!({ "id": "me", "language": "ru", "duration_s": 7.4, "references": ["ru"] });
+        says(&mut s, "voices.make_reference.done", "job-3", done);
+        assert!(queue::pump(&mut s));
+        assert_eq!((asked(&s).last().unwrap().0.as_str(), s.queue.running()), ("tts.generate", Some(1)));
+    }
+
+    #[test]
+    fn an_engine_that_exits_ends_the_clip() {
+        let mut s = designed();
+        make_clip(&mut s, "ru");
         on_engine(&mut s, &EngineMsg::Exited { code: None, stderr_tail: String::new() });
         assert!(!making(&s));
     }

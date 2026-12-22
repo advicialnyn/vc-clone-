@@ -1,5 +1,11 @@
 pub mod store;
 
+use super::components::Tone;
+use super::shell::{self, EngineStatus};
+use super::{history, modules, speak};
+use crate::engine::EngineMsg;
+use crate::i18n::{t, tf};
+use crate::state::AppState;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
@@ -224,6 +230,12 @@ impl QueueState {
         };
     }
 
+    /// The engine cannot take the item now; it is asked again after the engine's next message.
+    pub fn refuse(&mut self, id: u64) {
+        self.put_back(id);
+        self.refused = true;
+    }
+
     fn change(&mut self, id: u64, change: impl FnOnce(&mut Item)) {
         if let Some(item) = self.items.iter_mut().find(|i| i.id == id) {
             change(item);
@@ -244,6 +256,57 @@ impl QueueState {
             extra -= usize::from(drop);
             !drop
         });
+    }
+}
+
+pub fn add(s: &mut AppState, new: New) -> u64 {
+    let alone = s.queue.open() == 0;
+    if alone && s.settings.autoplay {
+        shell::stop_audio(s);
+    }
+    let id = s.queue.add(new, history::now_unix());
+    if !alone {
+        let waiting = s.queue.items.iter().filter(|i| i.status == Status::Waiting).count();
+        shell::toast(s, Tone::Neutral, tf("queue.added", &[("n", &waiting)]));
+    }
+    id
+}
+
+/// True when it started an item.
+pub fn pump(s: &mut AppState) -> bool {
+    if s.queue.paused
+        || s.queue.refused
+        || !matches!(s.shell.engine, EngineStatus::Ready { .. })
+        || s.queue.running().is_some()
+        || modules::busy_job(s).is_some()
+    {
+        return false;
+    }
+    let Some(item) = s.queue.first_waiting().and_then(|id| s.queue.get(id)).cloned() else { return false };
+    if !speak::start(s, &item) {
+        return false;
+    }
+    s.queue.started(item.id);
+    true
+}
+
+pub fn settle(s: &mut AppState) -> bool {
+    let load = !s.queue.loaded && !s.shell.scripted();
+    if load {
+        let text = store::path().and_then(|path| path.read_to_string().ok()).unwrap_or_default();
+        s.queue.load(store::parse(&text, &t("queue.engine_stopped")));
+    }
+    let started = pump(s);
+    if s.queue.dirty && !s.shell.scripted() {
+        store::save_in_background(s.queue.file());
+        s.queue.dirty = false;
+    }
+    load || started
+}
+
+pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
+    if matches!(msg, EngineMsg::Event(_) | EngineMsg::Ready(_)) {
+        s.queue.refused = false;
     }
 }
 
@@ -338,5 +401,232 @@ mod tests {
         q.done(a, made());
         q.clear_finished();
         assert_eq!(q.items.iter().map(|i| i.id).collect::<Vec<_>>(), [b]);
+    }
+
+    #[test]
+    fn every_change_is_to_be_saved_and_a_loaded_queue_is_not() {
+        let changes: [fn(&mut QueueState); 9] = [
+            |q| {
+                q.add(new("b"), 2.0);
+            },
+            |q| q.started(1),
+            |q| q.put_back(1),
+            |q| q.done(1, made()),
+            |q| q.failed(1, "no".into()),
+            |q| q.stopped(1),
+            |q| q.interrupted(1, "stopped".into()),
+            |q| q.remove(1),
+            |q| q.set_paused(true),
+        ];
+        let mut q = QueueState::default();
+        q.add(new("a"), 1.0);
+        for (n, change) in changes.iter().enumerate() {
+            q.load(q.file());
+            assert!(!q.dirty, "{n}: load");
+            change(&mut q);
+            assert!(q.dirty, "{n}");
+        }
+        q.add(new("c"), 3.0);
+        let finished: [fn(&mut QueueState); 2] = [|q| q.retry(2), |q| q.clear_finished()];
+        for change in finished {
+            q.failed(2, "no".into());
+            q.load(q.file());
+            change(&mut q);
+            assert!(q.dirty);
+        }
+    }
+}
+
+#[cfg(test)]
+mod run_tests {
+    use super::super::speak;
+    use super::tests::new;
+    use super::*;
+    use crate::engine::protocol::{EngineError, Event};
+    use serde_json::{Value, json};
+
+    fn ready() -> AppState {
+        let mut s = AppState::default();
+        s.shell.asked = Some(Vec::new());
+        s.shell.set_engine(EngineStatus::Ready { device: None, tts: Some("ready".into()), rvc: Some("ready".into()) });
+        s
+    }
+
+    fn asked(s: &AppState) -> Vec<(String, Value)> {
+        s.shell.asked.clone().unwrap()
+    }
+
+    fn answer(s: &mut AppState, id: u64, result: Result<Value, EngineError>) {
+        speak::on_engine(s, &EngineMsg::Response { id, result });
+    }
+
+    fn event(name: &str, job: &str, data: Value) -> EngineMsg {
+        EngineMsg::Event(Event { event: name.into(), job: Some(job.into()), data })
+    }
+
+    fn status(s: &AppState, id: u64) -> Status {
+        s.queue.get(id).unwrap().status
+    }
+
+    #[test]
+    fn a_lone_item_starts_at_once() {
+        let mut s = ready();
+        let id = add(&mut s, new("Hello."));
+        assert!(pump(&mut s));
+        assert_eq!(asked(&s), [("tts.generate".to_owned(), json!({ "text": "Hello." }))]);
+        assert_eq!((s.queue.running(), s.speak.is_generating()), (Some(id), true));
+        assert!(s.shell.toasts.is_empty());
+    }
+
+    #[test]
+    fn a_second_item_waits_for_the_first() {
+        crate::i18n::set_for_thread(crate::i18n::Lang::En);
+        let mut s = ready();
+        add(&mut s, new("a"));
+        pump(&mut s);
+        let b = add(&mut s, new("b"));
+        assert!(!pump(&mut s));
+        assert_eq!((asked(&s).len(), s.queue.first_waiting()), (1, Some(b)));
+        assert_eq!(s.shell.toasts.last().unwrap().text, tf("queue.added", &[("n", &1)]));
+    }
+
+    #[test]
+    fn nothing_starts_while_the_queue_is_paused_or_something_else_works() {
+        let mut s = ready();
+        add(&mut s, new("a"));
+        s.queue.set_paused(true);
+        assert!(!pump(&mut s));
+        s.queue.set_paused(false);
+        s.shell.set_engine(EngineStatus::Starting { since: 0.0 });
+        assert!(!pump(&mut s));
+    }
+
+    #[test]
+    fn a_busy_engine_puts_the_item_back_until_its_next_message() {
+        for code in ["busy", "not_ready"] {
+            let mut s = ready();
+            let id = add(&mut s, new("a"));
+            pump(&mut s);
+            answer(&mut s, 1, Err(EngineError::new(code, "x")));
+            assert_eq!((status(&s, id), s.queue.get(id).unwrap().starts), (Status::Waiting, 0));
+            assert!(s.shell.toasts.is_empty() && !s.speak.is_generating());
+            assert!(!pump(&mut s), "not before the engine says something");
+            on_engine(&mut s, &event("tts.done", "job-9", json!({})));
+            assert!(pump(&mut s));
+        }
+    }
+
+    #[test]
+    fn a_failed_item_lets_the_next_one_start() {
+        for code in ["bad_request", "not_found"] {
+            let mut s = ready();
+            let (a, b) = (add(&mut s, new("a")), add(&mut s, new("b")));
+            pump(&mut s);
+            answer(&mut s, 1, Err(EngineError::new(code, "This voice is for personal use.")));
+            let item = s.queue.get(a).unwrap();
+            assert_eq!((item.status, item.error.as_deref()), (Status::Failed, Some("This voice is for personal use.")));
+            assert_eq!(s.shell.toasts.last().unwrap().text, "This voice is for personal use.");
+            assert!(pump(&mut s));
+            assert_eq!(s.queue.running(), Some(b));
+        }
+    }
+
+    #[test]
+    fn a_finished_item_keeps_what_was_made_and_the_next_one_starts() {
+        let mut s = ready();
+        let (a, b) = (add(&mut s, new("a")), add(&mut s, new("b")));
+        pump(&mut s);
+        answer(&mut s, 1, Ok(json!({ "job": "job-1" })));
+        let data = json!({ "path": "/o/a.mp3", "path_play": "/o/a.wav", "duration_s": 2.0, "elapsed_s": 1.0 });
+        speak::on_engine(&mut s, &event("tts.done", "job-1", data));
+        let (item, take) = (s.queue.get(a).unwrap(), &s.speak.takes[0]);
+        assert_eq!(
+            (item.status, item.path.as_ref(), item.play.as_ref()),
+            (Status::Done, Some(&take.path), Some(&take.play))
+        );
+        assert_eq!((item.duration_s, item.elapsed_s, item.personal), (2.0, Some(1.0), take.personal));
+        assert!(pump(&mut s));
+        assert_eq!(s.queue.running(), Some(b));
+    }
+
+    #[test]
+    fn a_job_that_ends_with_an_error_ends_its_item() {
+        for (event_name, code, want) in [
+            ("tts.error", "internal", Status::Failed),
+            ("job.error", "internal", Status::Failed),
+            ("tts.error", "cancelled", Status::Stopped),
+            ("job.error", "cancelled", Status::Stopped),
+        ] {
+            let mut s = ready();
+            let a = add(&mut s, new("a"));
+            pump(&mut s);
+            answer(&mut s, 1, Ok(json!({ "job": "job-1" })));
+            speak::on_engine(&mut s, &event(event_name, "job-1", json!({ "code": code, "message": "No." })));
+            assert_eq!((status(&s, a), s.shell.toasts.len()), (want, usize::from(want == Status::Failed)));
+        }
+    }
+
+    #[test]
+    fn stop_marks_the_item_stopped() {
+        let mut s = ready();
+        let a = add(&mut s, new("a"));
+        pump(&mut s);
+        answer(&mut s, 1, Ok(json!({ "job": "job-1" })));
+        speak::cancel(&mut s);
+        assert_eq!((status(&s, a), s.speak.is_generating()), (Status::Stopped, false));
+    }
+
+    #[test]
+    fn a_stopped_item_does_not_come_back_when_the_engine_refused_it_or_ended() {
+        let refused = || EngineMsg::Response { id: 1, result: Err(EngineError::new("busy", "x")) };
+        let exited = || EngineMsg::Exited { code: Some(1), stderr_tail: String::new() };
+        for msg in [refused(), exited()] {
+            let mut s = ready();
+            let a = add(&mut s, new("a"));
+            pump(&mut s);
+            speak::cancel(&mut s);
+            assert_eq!(status(&s, a), Status::Running, "the job has no id yet");
+            speak::on_engine(&mut s, &msg);
+            assert_eq!((status(&s, a), s.speak.is_generating()), (Status::Stopped, false));
+        }
+    }
+
+    #[test]
+    fn a_late_message_changes_no_item() {
+        let mut s = ready();
+        let (a, b) = (add(&mut s, new("a")), add(&mut s, new("b")));
+        pump(&mut s);
+        answer(&mut s, 1, Ok(json!({ "job": "job-1" })));
+        speak::cancel(&mut s);
+        pump(&mut s);
+        let id = asked(&s).len() as u64;
+        answer(&mut s, id, Ok(json!({ "job": "job-2" })));
+        let done = json!({ "path": "/o/a.wav", "duration_s": 2.0 });
+        for (name, data) in [("tts.done", done), ("tts.error", json!({ "code": "cancelled", "message": "" }))] {
+            speak::on_engine(&mut s, &event(name, "job-1", data));
+        }
+        answer(&mut s, 1, Err(EngineError::new("busy", "x")));
+        assert_eq!((status(&s, a), status(&s, b)), (Status::Stopped, Status::Running));
+
+        s.queue.stopped(b);
+        speak::on_engine(&mut s, &EngineMsg::Exited { code: Some(1), stderr_tail: String::new() });
+        assert_eq!((status(&s, a), status(&s, b)), (Status::Stopped, Status::Stopped));
+    }
+
+    #[test]
+    fn an_engine_that_exits_makes_the_item_wait_again() {
+        let mut s = ready();
+        let a = add(&mut s, new("a"));
+        pump(&mut s);
+        speak::on_engine(&mut s, &EngineMsg::Exited { code: Some(1), stderr_tail: String::new() });
+        assert_eq!((status(&s, a), s.queue.get(a).unwrap().starts), (Status::Waiting, 1));
+    }
+
+    #[test]
+    fn a_test_run_starts_items_but_neither_reads_nor_saves_the_queue() {
+        let mut s = ready();
+        add(&mut s, new("a"));
+        assert!(settle(&mut s));
+        assert!(!s.queue.loaded && s.queue.dirty && s.speak.is_generating());
     }
 }

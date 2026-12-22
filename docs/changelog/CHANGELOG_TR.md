@@ -63,6 +63,9 @@
 * **Konuşma hâlâ oluşturulurken ileri geri sarın:** oynatıcı çubuğunda artık metin oluşturulurken de kaydırma düğmesi
   var. Yeniden dinlemek veya ileri atlamak için hazır olan bölümün içinde tıklayın ya da sürükleyin; önceden bu yalnızca
   metnin tamamı hazır olunca çalışıyordu.
+* **Konuşma'da kuyruk:** Oluştur artık metninizi, başka bir metin oluşturulurken bile kuyruğa ekler. Mimvox metinleri
+  birbiri ardına oluşturur. Kuyruk, uygulama yeniden başlatıldığında da korunur ve başarısız olan bir metin diğerlerini
+  durdurmaz.
 
 ## 0.13.3
 
