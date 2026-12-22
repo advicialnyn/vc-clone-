@@ -273,6 +273,24 @@ async fn blocks_are_made_and_nothing_is_left_behind() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn the_next_block_may_follow_an_answer_at_once() {
+    let s = Setup::new().await;
+    let mut host = s.host("desk").await;
+    host.begin(0, "0", b"clip ").await;
+    host.result(0).await;
+    let (named, _) = host.clip(b"clip ").await;
+    for id in 1..200 {
+        host.run(id, if id % 2 == 0 { "bad" } else { "good" }, vec![named.clone()]).await;
+        if id % 2 == 0 {
+            assert_eq!(host.error().await, error(id, "bad_request", Some("language")));
+        } else {
+            assert_eq!(host.result(id).await.0, b"clip good");
+        }
+    }
+    s.end().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn the_host_hears_when_the_receiver_is_busy_itself() {
     let s = Setup::new().await;
     let mut host = s.host("desk").await;

@@ -341,6 +341,7 @@ struct Waiting {
 
 struct Block {
     id: u64,
+    /// Also set once the engine has answered: the host may send its next block as soon as it has the answer.
     cancel: CancellationToken,
     task: JoinHandle<()>,
 }
@@ -531,7 +532,9 @@ fn with_paths(asked: &Value, placed: &Placed, out: &FullPath) -> Value {
 }
 
 async fn make(bridge: Bridge, tx: Tx, id: u64, params: Value, out: FullPath, cancel: CancellationToken) {
-    match bridge.synth(params, cancel).await {
+    let made = bridge.synth(params, cancel.clone()).await;
+    cancel.cancel();
+    match made {
         Ok(result) => {
             if let Err(e) = give(&tx, id, result, &out).await {
                 eprintln!("mimvox: cannot read a finished block: {e}");
