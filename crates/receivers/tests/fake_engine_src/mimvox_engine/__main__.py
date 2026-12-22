@@ -2,6 +2,7 @@
 ``wait`` is answered only once it is cancelled, ``crash`` ends the engine. ``<data>/asked`` has every request."""
 
 import json
+import os
 import shutil
 import sys
 from pathlib import Path
@@ -17,7 +18,8 @@ def main() -> int:
     data = Path(args[args.index("--data-dir") + 1])
     shutil.rmtree(data / "tmp", ignore_errors=True)
     hello = {"version": "fake", "commercial": (data / "commercial").is_file()}
-    state = {"device": "Fake card", "models": [{"id": "chatterbox", "status": "idle"}], "busy": False}
+    card = f"Fake card {os.environ.get('CUDA_VISIBLE_DEVICES', '')}".strip()
+    state = {"device": card, "models": [{"id": "chatterbox", "status": "idle"}], "busy": False}
     waiting = None
     send({"event": "ready", "job": None, "data": hello})
     for line in sys.stdin:

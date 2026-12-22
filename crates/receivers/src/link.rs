@@ -97,7 +97,7 @@ pub fn run(data_dir: &FullPath) -> anyhow::Result<()> {
         }
     })?;
     let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build()?;
-    runtime.block_on(serve(way, orders, out));
+    runtime.block_on(serve(way, data_dir.clone(), orders, out));
     // A name that is still being looked up must not hold up the end.
     runtime.shutdown_background();
     if printer.join().is_err() {
@@ -118,22 +118,16 @@ struct Peer {
     rx: Receiver,
 }
 
-fn results() -> Folder {
-    // The folder is that of each block's `out`.
-    let path = FullPath::full(std::env::temp_dir()).expect("the temporary folder has a full path");
-    Folder { path, private: false, max_file: MAX_RESULT }
-}
-
 impl Way {
-    async fn connect(&mut self) -> Result<Peer, Why> {
+    async fn connect(&mut self, results: Folder) -> Result<Peer, Why> {
         let (tx, mut rx) = match self {
             Self::Computer { host, port, code } => {
                 let dial = timeout(CONNECT_LIMIT, TcpStream::connect((host.as_str(), *port)));
                 let stream = dial.await.ok().and_then(Result::ok).ok_or_else(|| why("unreachable"))?;
                 let _ = stream.set_nodelay(true);
-                channel::connect(stream, code, results()).await?
+                channel::connect(stream, code, results).await?
             }
-            Self::Card(card) => card.connect(results()).await?,
+            Self::Card(card) => card.connect(results).await?,
         };
         let hello =
             Hello { protocol: crate::PROTOCOL, app: APP.into(), name: computer_name(), system: "".into(), state: None };
@@ -163,11 +157,13 @@ struct Link {
 /// The input ended or said `quit`.
 struct Quit;
 
-async fn serve(mut way: Way, orders: UnboundedReceiver<Value>, out: UnboundedSender<Value>) {
+async fn serve(mut way: Way, data_dir: FullPath, orders: UnboundedReceiver<Value>, out: UnboundedSender<Value>) {
+    // Each block then names the folder of its `out`.
+    let results = Folder { path: data_dir, private: false, max_file: MAX_RESULT };
     let mut link = Link { orders, out, files: Files::default(), shown: None };
     let mut wait = FIRST_WAIT;
     loop {
-        let Ok(met) = link.unconnected(way.connect()).await else { break };
+        let Ok(met) = link.unconnected(way.connect(results.clone())).await else { break };
         let ended = match met {
             Ok(peer) => {
                 wait = FIRST_WAIT;
@@ -437,3 +433,6 @@ impl Job {
         Ok(())
     }
 }
+
+#[cfg(test)]
+mod tests;

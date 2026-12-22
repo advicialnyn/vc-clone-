@@ -34,9 +34,14 @@ flowchart LR
 
 ## Frames
 
+Every Noise message goes behind its length, a `u16` (big endian). Both messages of the handshake have an empty payload,
+48 bytes; it ends after 10 s. The first of them can be a repeat of one that was listened to, so the host sends a `ping`
+right after the handshake, and the receiver takes the code as proven once it has opened that.
+
 After the handshake every message is a `u32` length (big endian) and that many bytes, sealed in Noise messages of at
 most 65,535 bytes. The first byte is the kind: `0` a JSON object (`Message` in `crates/receivers/src/wire.rs`), `1` a
-piece of the file announced last (at most 1 MiB). A JSON message is at most 1 MiB; more ends the connection.
+piece of the file announced last (at most 1 MiB); other messages may come between two pieces. A JSON
+message is at most 1 MiB; more ends the connection.
 
 | Host sends | Meaning |
 | --- | --- |
@@ -57,7 +62,8 @@ piece of the file announced last (at most 1 MiB). A JSON message is at most 1 Mi
 | `pong` | |
 
 - Another `protocol` number is refused with `error`, `code: "protocol"` and both app versions.
-- Each side sends `ping` after 10 s of silence and gives the connection up after 30 s without a byte.
+- The `message` of `busy` is the name of the first host, that of `protocol` the receiver's version of Mimvox.
+- Each side sends `ping` after 10 s in which it sent nothing and gives the connection up after 30 s without a byte.
 - A receiver keeps files by their hash in a folder of its own under `<data>/tmp/receiver`, at most 2 GiB, and deletes the
   folder when the connection ends and when it starts. A name from the host is only a label, one for each role: `reference`
   is `reference.wav`, `prompt` is `reference.omnivoice.json`, `timbre` is `timbre.wav`. Another one is refused, and none
@@ -90,17 +96,22 @@ piece of the file announced last (at most 1 MiB). A JSON message is at most 1 Mi
 `mimvox-server --data-dir <data> link` is one worker process of the host's engine per receiver, driven by `workerproc.WorkerClient`: JSON
 lines, `{"id","op",...}` in, `{"id","ok","result"}` or `{"id","ok":false,"code","error","reason"}` out, `cancel` and
 `quit` without an answer. The address comes on stdin with the first line, `{"address":"mimvox://..."}`, never on the
-command line, where other users of the computer could read it. The engine finds the program in `MIMVOX_LINK`, set by
-whoever starts the engine.
+command line, where other users of the computer could read it. The engine starts it as
+`<program> --data-dir <its data folder> link`, the program being the one named in `MIMVOX_LINK`, set by whoever starts
+the engine.
 
 - `{"event":"ready"}` once it runs, before it is connected. It connects by itself, again after 1, 2, 4 ... 30 s.
 - `{"event":"state","connected":true,"name","app","system","device","models","busy"}` and
-  `{"event":"state","connected":false,"reason","by"?}`, `by` the other host's name when it is `busy`, `reason` one of `unreachable`, `refused` (wrong code), `protocol`,
-  `busy`, `lost`.
-- `cancel` is answered at once, connected or not; so is the `synth` it stops, with `code: "cancelled"`.
+  `{"event":"state","connected":false,"reason"}`, `reason` one of `unreachable`, `refused` (wrong code), `protocol`,
+  `busy`, `lost`; with `busy` also `by`, the name of the host it helps, with `protocol` also `app`, the receiver's version.
 - `synth`: `{"backend","text","lang","reference","params","timbre"?,"out"}` with paths of the host. The link sends what the
   receiver lacks, and writes the WAV to `out` only when it is whole and its hash is right.
-- A block whose connection breaks fails with `code: "lost"`. The link never repeats a block; the engine decides.
+- A clip goes over as `reference.wav`, the transcript beside it as `reference.omnivoice.json`, and only while its `sig` is
+  that of the clip. Clips are hashed again when their time or size changes.
+- `cancel` is answered at once with `code: "cancelled"`, without waiting for the receiver. The next block waits in the link
+  until the receiver has given its slot back.
+- A block whose connection breaks fails with `code: "lost"`, as does one asked for without a connection. The link never
+  repeats a block; the engine decides.
 
 ## Lanes
 
@@ -129,7 +140,8 @@ block is on disk. `Lanes.width(backend, lang)` says how many blocks to ask for a
 - Training stays on the host.
 
 A second card of the same computer is a receiver too: `mimvox-server link` with the address `mimvox-card://<n>` starts
-an engine of its own that sees only card `n`, with `<data>/cards/<n>` as its data folder, and speaks to it directly.
+an engine of its own that sees only card `n` (`CUDA_VISIBLE_DEVICES`, `HIP_VISIBLE_DEVICES` or `ZE_AFFINITY_MASK`), with
+`<data>/cards/<n>` as its data folder and the computer's own `runtime.toml`, and the link and a receiver in one process.
 
 ## Methods and events of a host
 
