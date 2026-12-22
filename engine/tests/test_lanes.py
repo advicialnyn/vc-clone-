@@ -427,6 +427,24 @@ def test_cancelling_stops_every_lane(tmp_path, after):
     assert here + there <= 6
 
 
+def test_what_is_left_of_a_cancelled_block_does_not_touch_the_next_one(tmp_path):
+    voice, where, params = Voice(), team(Helper("far", HOST_S)), SynthParams(tmp_path / "a.wav")
+
+    async def go():
+        first = asyncio.ensure_future(where.synthesize(voice, "One.", "en", "ref.wav", params))
+        await asyncio.sleep(0.01)
+        old = [a.out for a in where._open[0].attempts]
+        first.cancel()
+        await asyncio.wait([first])
+        second = asyncio.ensure_future(where.synthesize(voice, "Two.", "en", "ref.wav", params))
+        await asyncio.sleep(0.01)
+        assert not {a.out for a in where._open[0].attempts} & set(old)
+        await second
+
+    run(go())
+    assert (tmp_path / "a.wav").read_text(encoding="utf-8").endswith(":Two.")
+
+
 def test_the_converters_turn_is_taken_for_the_host_alone(tmp_path):
     voice, helper = Voice(), Helper("far", HOST_S / 2)
     lock = asyncio.Lock()

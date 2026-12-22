@@ -77,7 +77,7 @@ class Attempt:
         self.lost = False
         self.task: asyncio.Task[Path] | None = None
         out = Path(block.params.out_path)
-        self.out = out.with_name(f"{out.stem}.{next(block.tried)}{out.suffix}")
+        self.out = out.with_name(f"{out.stem}.{block.seq}-{next(block.tried)}{out.suffix}")
         self.began = _now()
 
     def ran(self) -> float:
