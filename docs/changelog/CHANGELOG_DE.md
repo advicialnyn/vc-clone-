@@ -53,8 +53,8 @@
   Sprachausgabe in dieser Sprache verwendet ihn von da an.
 * **GTX-10-Serie:** Karten wie die GTX 1060, 1070 und 1080 führen die Modelle jetzt auf der Grafikkarte aus. Das Setup
   installiert für sie den CUDA-12.6-Build von PyTorch, den neuesten, der noch Code für diese Karten hat, und ein
-  installiertes Mimvox bittet auf einer solchen Karte, das Setup erneut auszuführen. Noch nicht auf einer solchen Karte
-  getestet.
+  installiertes Mimvox bittet auf einer solchen Karte, das Setup erneut auszuführen. Getestet auf einer GTX 1080 unter
+  Linux: Sprechen, Übersetzung und Stimmtraining.
 
 ## 0.13.3
 

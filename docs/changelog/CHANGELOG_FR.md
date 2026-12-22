@@ -54,7 +54,8 @@
   synthèse dans cette langue l'utilise désormais.
 * **Série GTX 10 :** des cartes comme les GTX 1060, 1070 et 1080 exécutent désormais les modèles sur la carte graphique.
   L'installation leur met la version de PyTorch pour CUDA 12.6, la plus récente qui a encore du code pour ces cartes, et
-  un Mimvox installé demande de relancer l'installation sur une telle carte. Pas encore testé sur une telle carte.
+  un Mimvox installé demande de relancer l'installation sur une telle carte. Testé sur une GTX 1080 sous Linux : parole,
+  traduction et entraînement de voix.
 
 ## 0.13.3
 

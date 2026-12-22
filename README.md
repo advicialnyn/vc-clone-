@@ -205,8 +205,8 @@ Arc 140V (speech and voice training), but not on Linux yet: if you have one ther
 [#233](https://github.com/tarpetos/mimvox/issues/233). Older Intel graphics (Iris Xe, UHD) use the processor.
 
 NVIDIA cards of the GTX 10 series (GTX 1050 to 1080 Ti) get PyTorch's CUDA 12.6 build, the newest with code for them.
-This was not tested on such a card yet: if you have one, please tell how it went in
-[#455](https://github.com/tarpetos/mimvox/issues/455).
+Tested on a GTX 1080 on Linux (speech, translation and voice training), not yet on Windows or on other cards of the
+series: if you have one, please tell how it went in [#455](https://github.com/tarpetos/mimvox/issues/455).
 
 Intel Macs are not supported: the official PyTorch builds for them stopped at 2.2, and the speech engine needs 2.11 or
 newer. ARM64 Windows (Snapdragon laptops) is not built: PyTorch does not support its GPUs, so everything would run on

@@ -207,7 +207,7 @@ richiede molte ore).
 
 Le schede AMD su Windows e le GPU Intel sono una novità della 0.11.0. La grafica Intel è stata testata su Windows con una Arc 140V (voce e addestramento), ma non ancora su Linux: se ne hai una su Linux, raccontaci com'è andata in [#233](https://github.com/tarpetos/mimvox/issues/233). La grafica Intel più vecchia (Iris Xe, UHD) usa il processore.
 
-Le schede NVIDIA della serie GTX 10 (dalla GTX 1050 alla 1080 Ti) ricevono la build di PyTorch per CUDA 12.6, la più recente con codice per loro. Non è ancora stato provato su una scheda simile: se ne hai una, raccontaci com'è andata in [#455](https://github.com/tarpetos/mimvox/issues/455).
+Le schede NVIDIA della serie GTX 10 (dalla GTX 1050 alla 1080 Ti) ricevono la build di PyTorch per CUDA 12.6, la più recente con codice per loro. Provato su una GTX 1080 su Linux (voce, traduzione e addestramento della voce), ma non ancora su Windows né su altre schede della serie: se ne hai una, raccontaci com'è andata in [#455](https://github.com/tarpetos/mimvox/issues/455).
 
 I Mac Intel non sono supportati: le build ufficiali di PyTorch per questi Mac si sono fermate alla 2.2, e il motore
 vocale richiede la 2.11 o successiva. Windows ARM64 (portatili Snapdragon) non viene compilato: le sue GPU non sono

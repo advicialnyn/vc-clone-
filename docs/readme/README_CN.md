@@ -165,7 +165,7 @@ Mimvox 能在哪些系统上运行，以及用什么硬件计算。只要有受�
 
 Windows 上的 AMD 显卡和 Intel 显卡是 0.11.0 的新增支持。Intel 显卡已在 Windows 上用 Arc 140V 测试过（语音和声音训练），在 Linux 上尚未测试：如果你在 Linux 上使用这样的显卡，请在 [#233](https://github.com/tarpetos/mimvox/issues/233) 告诉我们使用情况。较旧的 Intel 显卡（Iris Xe、UHD）使用处理器。
 
-GTX 10 系列（GTX 1050 至 1080 Ti）NVIDIA 显卡会安装 PyTorch 的 CUDA 12.6 版本，这是包含它们代码的最新版本。尚未在这类显卡上测试：如果你有这样的显卡，请在 [#455](https://github.com/tarpetos/mimvox/issues/455) 告诉我们使用情况。
+GTX 10 系列（GTX 1050 至 1080 Ti）NVIDIA 显卡会安装 PyTorch 的 CUDA 12.6 版本，这是包含它们代码的最新版本。已在 Linux 上用 GTX 1080 测试过（语音、翻译和声音训练），在 Windows 上和该系列的其他显卡上尚未测试：如果你有这样的显卡，请在 [#455](https://github.com/tarpetos/mimvox/issues/455) 告诉我们使用情况。
 
 不支持 Intel 芯片的 Mac：PyTorch 官方为它们提供的版本停在了 2.2，而语音引擎需要 2.11 或更新版本。ARM64 的 Windows（Snapdragon 笔记本）没有构建版本：PyTorch 不支持它们的 GPU，所有计算都只能在处理器上进行，而且还没有人试过。ARM64 的 Linux（ARM 开发板和服务器）在处理器上运行；有 NVIDIA 显卡时，安装程序会安装适用于 ARM 的 PyTorch CUDA 版本，目前还没有人试过。
 

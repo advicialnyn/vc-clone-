@@ -207,7 +207,7 @@ karta graficzna; bez niej korzystają z procesora, co działa, ale kilka razy wo
 
 Karty AMD w Windows i karty Intel to nowość w 0.11.0. Grafikę Intel sprawdzono w Windows na karcie Arc 140V (mowa i trening głosu), ale jeszcze nie w Linux: jeśli masz taką w Linux, napisz, jak poszło, w [#233](https://github.com/tarpetos/mimvox/issues/233). Starsza grafika Intel (Iris Xe, UHD) używa procesora.
 
-Karty NVIDIA serii GTX 10 (od GTX 1050 do 1080 Ti) dostają kompilację PyTorch dla CUDA 12.6, najnowszą z kodem dla nich. Nie sprawdzono tego jeszcze na takiej karcie: jeśli masz taką, napisz, jak poszło, w [#455](https://github.com/tarpetos/mimvox/issues/455).
+Karty NVIDIA serii GTX 10 (od GTX 1050 do 1080 Ti) dostają kompilację PyTorch dla CUDA 12.6, najnowszą z kodem dla nich. Sprawdzono to na GTX 1080 w Linux (mowa, tłumaczenie i trening głosu), ale jeszcze nie w Windows ani na innych kartach tej serii: jeśli masz taką, napisz, jak poszło, w [#455](https://github.com/tarpetos/mimvox/issues/455).
 
 Komputery Mac z procesorem Intel nie są obsługiwane: oficjalne wersje PyTorch dla nich zatrzymały się na 2.2, a silnik
 mowy wymaga wersji 2.11 lub nowszej. Wersji dla Windows na ARM64 (laptopy ze Snapdragonem) nie ma: ich układy graficzne

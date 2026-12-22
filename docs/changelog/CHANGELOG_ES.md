@@ -49,8 +49,8 @@
   y la pronunciación de un hablante nativo, y el habla en ese idioma lo usa desde entonces.
 * **Serie GTX 10:** tarjetas como la GTX 1060, 1070 y 1080 ahora ejecutan los modelos en la tarjeta gráfica. La
   instalación les pone la compilación de PyTorch para CUDA 12.6, la más reciente que aún tiene código para estas
-  tarjetas, y un Mimvox instalado pide volver a ejecutar la instalación en una tarjeta así. Aún no probado en una
-  tarjeta así.
+  tarjetas, y un Mimvox instalado pide volver a ejecutar la instalación en una tarjeta así. Probado en una GTX 1080 en
+  Linux: voz, traducción y entrenamiento de voz.
 
 ## 0.13.3
 

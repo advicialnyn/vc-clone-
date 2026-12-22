@@ -51,7 +51,8 @@
   sejak saat itu.
 * **Seri GTX 10:** kartu seperti GTX 1060, 1070, dan 1080 kini menjalankan model di kartu grafis. Penyiapan memasang
   build PyTorch untuk CUDA 12.6 bagi kartu ini, build terbaru yang masih punya kode untuk kartu tersebut, dan Mimvox
-  yang terpasang meminta penyiapan dijalankan lagi di kartu seperti itu. Belum diuji di kartu seperti itu.
+  yang terpasang meminta penyiapan dijalankan lagi di kartu seperti itu. Sudah diuji di GTX 1080 di Linux: ucapan,
+  terjemahan, dan pelatihan suara.
 
 ## 0.13.3
 

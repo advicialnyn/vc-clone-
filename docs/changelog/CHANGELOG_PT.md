@@ -50,7 +50,8 @@
   idioma com a mesma voz e a pronúncia de um falante nativo, e a fala nesse idioma passa a usá-lo.
 * **Série GTX 10:** placas como a GTX 1060, 1070 e 1080 agora rodam os modelos na placa de vídeo. A instalação coloca
   nelas a versão do PyTorch para CUDA 12.6, a mais recente que ainda tem código para essas placas, e um Mimvox instalado
-  pede para rodar a instalação de novo em uma placa assim. Ainda não testado em uma placa assim.
+  pede para rodar a instalação de novo em uma placa assim. Testado em uma GTX 1080 no Linux: fala, tradução e
+  treinamento de voz.
 
 ## 0.13.3
 

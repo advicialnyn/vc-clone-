@@ -207,7 +207,7 @@ horas).
 
 Placas AMD no Windows e GPUs Intel são novidade na 0.11.0. Os gráficos Intel foram testados no Windows com uma Arc 140V (fala e treinamento de voz), mas ainda não no Linux: se você tem um no Linux, conte como foi em [#233](https://github.com/tarpetos/mimvox/issues/233). Gráficos Intel mais antigos (Iris Xe, UHD) usam o processador.
 
-Placas NVIDIA da série GTX 10 (da GTX 1050 à 1080 Ti) recebem a versão do PyTorch para CUDA 12.6, a mais recente com código para elas. Isso ainda não foi testado em uma placa assim: se você tem uma, conte como foi em [#455](https://github.com/tarpetos/mimvox/issues/455).
+Placas NVIDIA da série GTX 10 (da GTX 1050 à 1080 Ti) recebem a versão do PyTorch para CUDA 12.6, a mais recente com código para elas. Testado em uma GTX 1080 no Linux (fala, tradução e treinamento de voz), mas ainda não no Windows nem em outras placas da série: se você tem uma, conte como foi em [#455](https://github.com/tarpetos/mimvox/issues/455).
 
 Macs com Intel não são suportados: os builds oficiais do PyTorch para eles pararam na 2.2, e o motor de fala precisa da
 2.11 ou mais recente. Windows em ARM64 (notebooks com Snapdragon) não tem build: as GPUs deles não são suportadas pelo

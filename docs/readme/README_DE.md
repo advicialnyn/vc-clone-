@@ -211,7 +211,7 @@ ist (das Training einer Stimme dauert viele Stunden).
 
 AMD-Karten unter Windows und Intel-GPUs sind neu in 0.11.0. Intel-Grafik wurde unter Windows auf einer Arc 140V getestet (Sprechen und Stimmtraining), unter Linux noch nicht: Wenn Sie dort eine haben, berichten Sie bitte in [#233](https://github.com/tarpetos/mimvox/issues/233), wie es lief. Ältere Intel-Grafik (Iris Xe, UHD) nutzt den Prozessor.
 
-NVIDIA-Karten der GTX-10-Serie (GTX 1050 bis 1080 Ti) bekommen den CUDA-12.6-Build von PyTorch, den neuesten mit Code für sie. Das wurde noch nicht auf einer solchen Karte getestet: Wenn Sie eine haben, berichten Sie bitte in [#455](https://github.com/tarpetos/mimvox/issues/455), wie es lief.
+NVIDIA-Karten der GTX-10-Serie (GTX 1050 bis 1080 Ti) bekommen den CUDA-12.6-Build von PyTorch, den neuesten mit Code für sie. Getestet auf einer GTX 1080 unter Linux (Sprechen, Übersetzung und Stimmtraining), noch nicht unter Windows oder auf anderen Karten der Serie: Wenn Sie eine haben, berichten Sie bitte in [#455](https://github.com/tarpetos/mimvox/issues/455), wie es lief.
 
 Intel-Macs werden nicht unterstützt: Die offiziellen PyTorch-Builds für sie endeten bei 2.2, und die Sprach-Engine
 braucht 2.11 oder neuer. Für Windows auf ARM64 (Snapdragon-Laptops) gibt es keinen Build: Ihre GPUs werden von PyTorch
