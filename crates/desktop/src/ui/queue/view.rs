@@ -394,7 +394,7 @@ mod tests {
     use crate::engine::EngineMsg;
     use crate::i18n::Lang;
     use crate::ui::queue::listen::tests::Made;
-    use crate::ui::{CPU_HEAVY, queue, shell};
+    use crate::ui::{CPU_HEAVY, queue, settings, shell};
     use rune::runtime::{Env, Runtime};
     use std::path::Path;
 
@@ -586,6 +586,33 @@ mod tests {
         click(&mut rt, "queue-play-4");
         assert_eq!(loaded(&rt), Some((4, true, playbar::Status::Playing)));
         assert_eq!((label(&rt, "queue-play-4"), accented(&mut rt)), (t("speak.pause"), vec!["4".to_owned()]));
+    }
+
+    #[test]
+    fn every_autoplay_control_starts_and_stops_the_playlist() {
+        let _heavy = CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        let settings: fn(&mut AppState) = |s| {
+            s.screen = Screen::Voices;
+            s.settings.open = true;
+            s.settings.fold = Some(settings::Section::General);
+        };
+        let places: [fn(&mut AppState); 3] = [settings, |s| s.screen = Screen::Speak, |s| s.screen = Screen::Queue];
+        for (n, place) in places.into_iter().enumerate() {
+            let mut rt = drawn(|s| {
+                scene_mixed(s);
+                playbar::stop(s);
+                s.playbar.opened = Some(Vec::new());
+                (s.playbar.listening, s.settings.autoplay, s.queue.cursor) = (false, false, Some(3));
+                speak::making(s, 4, &["a0".into()]);
+                place(s);
+            });
+            click(&mut rt, "autoplay");
+            assert!(rt.state.settings.autoplay && listen::follows(&rt.state), "{n}");
+            assert_eq!(loaded(&rt), Some((4, true, playbar::Status::Playing)), "{n}");
+            (listen::ASKED[0].ask)(&mut rt.state);
+            click(&mut rt, "autoplay");
+            assert!(!rt.state.settings.autoplay && rt.state.queue.play_req.is_none(), "{n}");
+        }
     }
 
     #[test]
