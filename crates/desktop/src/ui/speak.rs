@@ -212,6 +212,8 @@ pub struct SpeakState {
     lang_asked: Option<String>,
     lang_req: Option<u64>,
     pub(crate) text_language: Option<String>,
+    /// The item opened from the queue before the engine listed the voices.
+    unlisted: Option<queue::Item>,
     gen_: Gen,
     pub takes: Vec<Take>,
     next_take: u64,
@@ -246,6 +248,7 @@ impl Default for SpeakState {
             lang_asked: None,
             lang_req: None,
             text_language: None,
+            unlisted: None,
             gen_: Gen::Idle,
             takes: Vec::new(),
             next_take: 0,
@@ -400,17 +403,32 @@ pub(super) fn load_item(s: &mut AppState, item: &queue::Item) {
     shell::set_screen(s, Screen::Speak);
     super::book::set_mode(s, false);
     replace_text(&mut s.speak.text, &item.text);
+    s.speak.unlisted = (!shell::voices_listed(s)).then(|| item.clone());
+    load_settings(s, item);
+}
+
+/// An item was opened before the voices were known: its settings depend on its voice. True when there was one.
+pub(super) fn voices_listed(s: &mut AppState) -> bool {
+    let Some(item) = s.speak.unlisted.take().filter(|item| item.text == s.speak.text.text) else { return false };
+    // What the settings are of is read from the screen that is shown.
+    let shown = (std::mem::replace(&mut s.screen, Screen::Speak), std::mem::take(&mut s.book.shown));
+    load_settings(s, &item);
+    (s.screen, s.book.shown) = shown;
+    true
+}
+
+fn load_settings(s: &mut AppState, item: &queue::Item) {
     let its_voice = load_voice(s, item);
     let active = s.shell.active_voice.clone();
     if its_voice {
         // The question about its origin can still be open: these settings are that voice's, not the active one's.
         s.shell.active_voice = Some(item.voice_id.clone());
     }
-    load_settings(s, item);
+    load_choices(s, item);
     s.shell.active_voice = active;
 }
 
-fn load_settings(s: &mut AppState, item: &queue::Item) {
+fn load_choices(s: &mut AppState, item: &queue::Item) {
     set_language(s, &item.lang);
     take_settings(s, &item.params);
     if item.params["accent"] == "native-us" {
@@ -433,11 +451,7 @@ fn load_settings(s: &mut AppState, item: &queue::Item) {
 /// False when the item's voice cannot be used, or is not known yet.
 fn load_voice(s: &mut AppState, item: &queue::Item) -> bool {
     let id = item.voice_id.as_str();
-    let starting = matches!(s.shell.engine, EngineStatus::Idle | EngineStatus::Starting { .. });
-    if s.shell.voices.is_empty() && (starting || shell::voices_loading(s)) {
-        super::voices::select_when_listed(s, id);
-        s.speak.languages.insert(id.to_owned(), item.lang.clone());
-        s.speak.languages_dirty = true;
+    if !shell::voices_listed(s) {
         return false;
     }
     let Some(voice) = s.shell.voices.iter().find(|v| v.id == id) else {
@@ -2954,17 +2968,74 @@ mod load_tests {
         assert!(!s.speak.native_accent);
     }
 
+    /// Speak before the engine has listed the voices, with "pro" the voice saved in settings.
+    fn before_the_list(engine: EngineStatus, set: impl Fn(&mut AppState)) -> (AppState, queue::Item) {
+        let (mut s, item) = item_of(set);
+        (s.shell.voices, s.shell.active_voice) = (Vec::new(), None);
+        s.shell.set_engine(engine);
+        load_item(&mut s, &item);
+        assert!(s.shell.toasts.is_empty(), "nothing is known of the voice yet");
+        (s, item)
+    }
+
+    fn lists(s: &mut AppState, ids: &[&str]) {
+        shell::refresh_voices(s);
+        let id = s.shell.asked.as_ref().unwrap().len() as u64;
+        let voices: Vec<Value> = ids.iter().map(|id| json!({ "id": id, "name": id, "language": "en" })).collect();
+        shell::engine_says(s, &EngineMsg::Response { id, result: Ok(json!({ "voices": voices })) });
+        super::super::voices::settle(s);
+    }
+
+    fn engines() -> [EngineStatus; 4] {
+        [
+            EngineStatus::Idle,
+            EngineStatus::Starting { since: 0.0 },
+            EngineStatus::Stopped { code: Some(1), detail: Said::default() },
+            EngineStatus::Unavailable { reason: String::new() },
+        ]
+    }
+
     #[test]
     fn a_voice_not_listed_yet_is_chosen_when_the_engine_lists_it() {
-        let (mut s, item) = item_of(|s| set_language(s, "de"));
-        let voices = std::mem::take(&mut s.shell.voices);
-        s.shell.active_voice = None;
-        s.shell.set_engine(EngineStatus::Starting { since: 0.0 });
-        load_item(&mut s, &item);
-        assert!(s.shell.toasts.is_empty());
-        (s.shell.voices, s.shell.active_voice) = (voices, Some("pro".into()));
-        super::super::voices::settle(&mut s);
-        assert_eq!((s.shell.active_voice.as_deref(), language(&s).as_str()), (Some("me"), "de"));
+        for engine in engines() {
+            let (mut s, item) = before_the_list(engine, |s| {
+                set_language(s, "uk");
+                s.speak.exact_stress = true;
+            });
+            s.speak.exact_stress = false;
+            shell::set_screen(&mut s, Screen::Voices);
+            s.book.shown = true;
+            lists(&mut s, &["pro", "me"]);
+            assert_eq!((s.screen, s.book.shown), (Screen::Voices, true));
+            s.book.shown = false;
+            assert_eq!((s.shell.active_voice.as_deref(), language(&s).as_str()), (Some("me"), "uk"));
+            assert!(s.shell.toasts.is_empty() && s.speak.exact_stress);
+            assert_eq!(item.voice_id, "me");
+        }
+    }
+
+    #[test]
+    fn a_voice_that_the_list_does_not_have_is_said_to_be_gone_then() {
+        for engine in engines() {
+            for (ids, active) in [(&["pro"][..], Some("pro")), (&[], None)] {
+                let (mut s, _) = before_the_list(engine.clone(), |s| set_language(s, "de"));
+                lists(&mut s, ids);
+                assert_eq!(s.shell.active_voice.as_deref(), active);
+                assert_eq!(s.shell.toasts.len(), 1);
+                assert_eq!(s.shell.toasts[0].text, tf("queue.speak_keeps_voice", &[("voice", &"My voice")]));
+                assert!(!s.speak.languages.contains_key("me"));
+                lists(&mut s, ids);
+                assert_eq!(s.shell.toasts.len(), 1, "once");
+            }
+        }
+    }
+
+    #[test]
+    fn another_text_typed_before_the_list_keeps_its_own_voice() {
+        let (mut s, _) = before_the_list(EngineStatus::Idle, |_| {});
+        replace_text(&mut s.speak.text, "Something else.");
+        lists(&mut s, &["pro", "me"]);
+        assert_eq!((s.shell.active_voice.as_deref(), s.shell.toasts.len()), (Some("pro"), 0));
     }
 
     #[test]

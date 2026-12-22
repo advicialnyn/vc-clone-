@@ -100,13 +100,6 @@ pub fn select(s: &mut AppState, id: &str) {
     }
 }
 
-pub fn select_when_listed(s: &mut AppState, id: &str) {
-    s.voices.restore = Some(id.to_owned());
-    if !s.shell.scripted() {
-        crate::ui::onboarding::save_active_voice(Some(id));
-    }
-}
-
 /// The user's word for a voice that does not tell where it comes from. False when the engine did not get it.
 pub fn set_origin(s: &mut AppState, id: &str, designed: bool) -> bool {
     let designed_by = if designed { "unknown" } else { "none" };
@@ -138,6 +131,7 @@ pub fn settle(s: &mut AppState) -> bool {
             changed = true;
         }
     }
+    changed |= shell::voices_listed(s) && crate::ui::speak::voices_listed(s);
     crate::ui::refclip::settle(s) | changed
 }
 

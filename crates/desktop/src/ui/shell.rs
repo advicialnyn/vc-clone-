@@ -449,6 +449,11 @@ pub fn voices_loading(s: &AppState) -> bool {
     s.shell.voices_req.is_some()
 }
 
+/// The engine has said which voices there are.
+pub fn voices_listed(s: &AppState) -> bool {
+    !s.shell.voices.is_empty() || !s.shell.first_voice_list
+}
+
 pub fn refresh_voices(s: &mut AppState) {
     s.shell.voices_req = request(s, "voices.list", json!({}));
 }
