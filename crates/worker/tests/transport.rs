@@ -30,6 +30,7 @@ struct Cloud {
     work: Option<Work>,
     /// What the object store holds, by `in/<name>` and `out/<name>`.
     objects: HashMap<String, Vec<u8>>,
+    gets: Vec<String>,
     puts: Vec<String>,
     reports: Vec<Report>,
     store: String,
@@ -38,6 +39,8 @@ struct Cloud {
     /// The request that is answered 410, `link` or `report`.
     gone: Option<&'static str>,
     refuse_reports: bool,
+    /// How long a voice takes to arrive.
+    slow_voice: Duration,
     /// The server is stopped when this file is uploaded.
     stop_server_at: Option<&'static str>,
     server: Option<Runtime>,
@@ -73,7 +76,14 @@ async fn report(Shared(cloud): Shared<Held>, Json(report): Json<Report>) -> (Sta
 }
 
 async fn object(Shared(cloud): Shared<Held>, Named(key): Named<String>) -> Result<Vec<u8>, StatusCode> {
-    cloud.lock().unwrap().objects.get(&key).cloned().ok_or(StatusCode::NOT_FOUND)
+    let (object, wait) = {
+        let mut cloud = cloud.lock().unwrap();
+        cloud.gets.push(key.clone());
+        let wait = if key.ends_with(".mimvoice") { cloud.slow_voice } else { Duration::ZERO };
+        (cloud.objects.get(&key).cloned(), wait)
+    };
+    tokio::time::sleep(wait).await;
+    object.ok_or(StatusCode::NOT_FOUND)
 }
 
 async fn put(
@@ -152,6 +162,7 @@ impl Setup {
                 job: "job".into(),
                 part: 0,
                 kind: Kind::Speak,
+                model: "zonos".into(),
                 number: 427_193,
                 language: "uk".into(),
                 indexes: (0..texts.len() as u32).collect(),
@@ -290,6 +301,31 @@ fn a_recipe_of_another_size_is_reported_before_any_engine_runs() {
 }
 
 #[test]
+fn a_recipe_that_was_not_paid_for_is_refused_before_anything_else_is_fetched() {
+    let changes: [fn(&mut Work); 2] = [|work| work.model = "voxcpm".into(), |work| work.kind = Kind::Book];
+    for change in changes {
+        let setup = Setup::new(&[TEXT]);
+        setup.work(change);
+        assert_eq!(setup.run().code, Some(0));
+        assert_eq!(setup.failure().0, "mismatch");
+        assert_eq!(setup.cloud().gets, ["in/recipe.json"]);
+        assert!(!setup.data().join("argv.txt").exists());
+    }
+}
+
+#[test]
+fn the_downloads_count_against_the_engines_deadline() {
+    let mut setup = Setup::new(&["SILENT"]);
+    // The watchdog comes 3 s after the deadline; the voice alone takes longer than that.
+    setup.second_ms = Some(50);
+    setup.cloud().slow_voice = Duration::from_secs(4);
+    setup.work(|work| work.deadline_s = 5);
+    let ended = setup.run();
+    assert_eq!((ended.code, setup.failure().0.as_str()), (Some(0), "timeout"));
+    assert!(!ended.printed.contains("the worker is stuck"), "{}", ended.printed);
+}
+
+#[test]
 fn an_input_that_was_never_sent_is_reported_before_any_engine_runs() {
     for name in ["voice-0.mimvoice", "recipe.json"] {
         let setup = Setup::new(&[TEXT]);
@@ -423,7 +459,7 @@ fn an_engine_that_takes_no_request_does_not_keep_the_worker() {
         let setup = Setup::new(&[&text]);
         let recipe = Recipe {
             kind: Kind::Speak,
-            params: json!({ "voice_id": "own" }),
+            params: json!({ "voice_id": "own", "model": "zonos" }),
             voices: vec![],
             texts: vec![text],
             chapters: vec![],

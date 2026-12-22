@@ -17,5 +17,5 @@ sha2 = "0.10"
 
 [dev-dependencies]
 axum = "0.8.9"
-tokio = { workspace = true, features = ["rt-multi-thread", "net"] }
+tokio = { workspace = true, features = ["rt-multi-thread", "net", "time"] }
 tempfile = "3"

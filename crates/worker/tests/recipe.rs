@@ -11,7 +11,7 @@ use mimvox_engine_client::EngineConfig;
 use mimvox_engine_client::path::FullPath;
 use mimvox_licence::cloud::{Kind, Recipe, VoiceIn, text_units};
 use mimvox_worker::engine::Engine;
-use mimvox_worker::recipe::{Failure, Limits, MadeFile, Part, Ran, Sink, check, run_with};
+use mimvox_worker::recipe::{Failure, Limits, MadeFile, Part, Ran, Sink, check, check_paid, run_with};
 use serde_json::{Value, json};
 
 const READY_IN: Duration = Duration::from_secs(30);
@@ -197,6 +197,59 @@ fn sizes_that_were_not_paid_for_fail_before_the_engine_starts() {
         assert_eq!(setup.check(&recipe, positions, units).unwrap_err().code, "mismatch", "{positions:?} {units:?}");
     }
     assert_eq!(setup.check(&speak(&[]), &[], &[]).unwrap_err().code, "mismatch");
+}
+
+fn refused(recipe: &Recipe, kind: Kind, model: &str) -> Option<String> {
+    check_paid(recipe, kind, model).err().map(|f| f.code)
+}
+
+#[test]
+fn a_recipe_of_the_kind_and_the_model_that_were_paid_for_passes() {
+    assert_eq!(refused(&speak(&["Hello."]), Kind::Speak, "zonos"), None);
+    let mut book = book(&["One.", "Two."], &[&[0, 1]]);
+    book.params["model"] = "zonos".into();
+    assert_eq!(refused(&book, Kind::Book, "zonos"), None);
+    book.params["chapters"][1]["model"] = "zonos".into();
+    assert_eq!(refused(&book, Kind::Book, "zonos"), None);
+}
+
+#[test]
+fn a_recipe_of_another_kind_is_a_mismatch() {
+    assert_eq!(refused(&speak(&["Hello."]), Kind::Book, "zonos").as_deref(), Some("mismatch"));
+}
+
+#[test]
+fn a_recipe_for_another_model_or_for_none_is_a_mismatch() {
+    let mut recipe = speak(&["Hello."]);
+    for model in [json!("voxcpm"), json!("auto"), json!(""), json!(null), json!(["zonos"])] {
+        recipe.params["model"] = model.clone();
+        for paid in ["zonos", "auto", ""] {
+            assert_eq!(refused(&recipe, Kind::Speak, paid).as_deref(), Some("mismatch"), "{model} for {paid:?}");
+        }
+    }
+    recipe.params.as_object_mut().unwrap().remove("model");
+    for paid in ["zonos", "auto", ""] {
+        assert_eq!(refused(&recipe, Kind::Speak, paid).as_deref(), Some("mismatch"), "none for {paid:?}");
+    }
+}
+
+#[test]
+fn a_book_whose_second_chapter_names_another_model_is_a_mismatch() {
+    let mut book = book(&["One.", "Two."], &[&[0], &[1]]);
+    book.params["model"] = "zonos".into();
+    book.params["chapters"][1]["model"] = "voxcpm".into();
+    assert_eq!(refused(&book, Kind::Book, "zonos").as_deref(), Some("mismatch"));
+}
+
+#[test]
+fn ukrainian_that_the_engine_would_read_with_holos_is_a_mismatch_for_omnivoice() {
+    let mut recipe = speak(&["Hello."]);
+    recipe.params["model"] = "omnivoice".into();
+    assert_eq!(refused(&recipe, Kind::Speak, "omnivoice"), None);
+    recipe.params["language"] = "UK".into();
+    assert_eq!(refused(&recipe, Kind::Speak, "omnivoice").as_deref(), Some("mismatch"));
+    recipe.params["exact_stress"] = false.into();
+    assert_eq!(refused(&recipe, Kind::Speak, "omnivoice"), None);
 }
 
 #[test]

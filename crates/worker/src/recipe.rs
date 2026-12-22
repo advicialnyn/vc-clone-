@@ -79,6 +79,20 @@ impl Default for Limits {
     }
 }
 
+/// Checks that the recipe is of this kind and that the engine would speak with this model and no other.
+pub fn check_paid(recipe: &Recipe, kind: Kind, model: &str) -> Result<(), Failure> {
+    let params = &recipe.params;
+    let mut chapters = params["chapters"].as_array().into_iter().flatten().filter_map(|chapter| chapter.get("model"));
+    let named = !matches!(model, "" | "auto") && params["model"] == model && chapters.all(|m| m == model);
+    // The engine's `speech_language` reads Ukrainian with HolosTTS when it is asked for OmniVoice with exact stress.
+    let ukrainian = params["language"].as_str().is_some_and(|language| language.to_lowercase() == "uk");
+    let holos = model == "omnivoice" && ukrainian && params["exact_stress"] != false;
+    if recipe.kind != kind || !named || holos {
+        return Err(Failure::new("mismatch", "The job is not the one that was paid for."));
+    }
+    Ok(())
+}
+
 /// Checks the part against the recipe. Call it before the engine is started.
 pub fn check(part: &Part) -> Result<(), Failure> {
     let sizes = text_units(part.recipe).ok_or_else(Failure::mismatch)?;

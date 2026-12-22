@@ -1,6 +1,6 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, OnceLock};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use mimvox_engine_client::Killer;
 use mimvox_licence::cloud::{End, Report};
@@ -18,11 +18,11 @@ pub struct Watchdog {
 }
 
 impl Watchdog {
-    pub fn start(server: Arc<Server>, after: Duration) -> Self {
+    pub fn start(server: Arc<Server>, at: Instant) -> Self {
         let watchdog = Self { ending: Arc::default(), engine: Arc::default() };
         let (ending, engine) = (watchdog.ending.clone(), watchdog.engine.clone());
         std::thread::spawn(move || {
-            std::thread::sleep(after);
+            std::thread::sleep(at.saturating_duration_since(Instant::now()));
             if ending.swap(true, Ordering::SeqCst) {
                 return;
             }

@@ -25,6 +25,7 @@ use transport::{Server, TIMEOUT, Trouble, again};
 use watchdog::Watchdog;
 
 const READY_IN: Duration = Duration::from_secs(600);
+const RECIPE: &str = "recipe.json";
 const DOWNLOADS: usize = 4;
 const LAST_REPORTS: u32 = 5;
 
@@ -68,10 +69,11 @@ fn work(server: &Arc<Server>) -> ExitCode {
             return finish(server, 0.0, failed(internal(format!("The work could not be fetched: {trouble}."))));
         }
     };
-    let watchdog = Watchdog::start(server.clone(), Duration::from_secs(work.deadline_s.into()) + seconds(60));
+    let fetched = Instant::now();
+    let deadline = fetched + Duration::from_secs(work.deadline_s.into());
+    let watchdog = Watchdog::start(server.clone(), deadline + seconds(60));
     let (positions, inputs) = (work.indexes.len(), work.inputs.len());
     log(format_args!("fetched the work: {positions} positions, {inputs} inputs, {} s", work.deadline_s));
-    let started = Instant::now();
 
     let (mut engine, recipe, inputs) = match prepare(server, &work) {
         Ok(ready) => ready,
@@ -80,9 +82,9 @@ fn work(server: &Arc<Server>) -> ExitCode {
             return finish(server, 0.0, failed(failure));
         }
     };
-    log(format_args!("the engine is ready after {:.1} s", started.elapsed().as_secs_f32()));
+    log(format_args!("the engine is ready after {:.1} s", fetched.elapsed().as_secs_f32()));
     watchdog.ends_with(engine.killer());
-    engine.set_deadline(Instant::now() + Duration::from_secs(work.deadline_s.into()));
+    engine.set_deadline(deadline);
 
     let mut delivery = Delivery::new(server, engine.killer());
     let ran = recipe::run(&engine, &part(&work, &recipe, &inputs), &mut delivery);
@@ -110,14 +112,17 @@ fn prepare(server: &Server, work: &Work) -> Result<(Engine, Recipe, FullPath), F
         log(format_args!("{e:#}"));
         internal("The worker's folder cannot be used.")
     })?;
-    download(server, &work.inputs, &inputs)?;
-    let recipe = match inputs.join("recipe.json").read() {
+    let (first, others): (Vec<_>, Vec<_>) = work.inputs.iter().partition(|link| link.name == RECIPE);
+    download(server, &first, &inputs)?;
+    let recipe = match inputs.join(RECIPE).read() {
         Ok(recipe) => recipe,
         Err(e) if e.kind() == ErrorKind::NotFound => return Err(missing_input()),
         Err(_) => return Err(internal("The job's recipe cannot be opened.")),
     };
     let recipe: Recipe = serde_json::from_slice(&recipe)
         .map_err(|_| Failure { code: "bad_request".into(), message: "The job's recipe cannot be read.".into() })?;
+    recipe::check_paid(&recipe, work.kind, &work.model)?;
+    download(server, &others, &inputs)?;
     recipe::check(&part(work, &recipe, &inputs))?;
     let engine = start(data, work.number).map_err(|e| {
         log(format_args!("{e:#}"));
@@ -150,7 +155,7 @@ fn start(data: FullPath, number: u32) -> anyhow::Result<Engine> {
     Engine::start(&EngineConfig::discover_in(Some(data))?, number, READY_IN)
 }
 
-fn download(server: &Server, links: &[Link], to: &FullPath) -> Result<(), Failure> {
+fn download(server: &Server, links: &[&Link], to: &FullPath) -> Result<(), Failure> {
     let started = Instant::now();
     let left = Mutex::new(links.iter());
     let next = || left.lock().unwrap_or_else(|e| e.into_inner()).next();

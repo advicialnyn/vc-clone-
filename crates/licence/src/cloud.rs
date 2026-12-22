@@ -256,6 +256,10 @@ pub struct Work {
     pub job: String,
     pub part: u32,
     pub kind: Kind,
+    /// The model that was paid for. The worker refuses (`mismatch`) a recipe of another kind, or whose params make the
+    /// engine use another model.
+    #[serde(default)]
+    pub model: String,
     /// The buyer's licence number, for the mark.
     pub number: u32,
     pub language: String,
@@ -263,6 +267,7 @@ pub struct Work {
     pub indexes: Vec<u32>,
     pub units: Vec<u64>,
     pub inputs: Vec<Link>,
+    /// Seconds left for this part, counted from this answer.
     pub deadline_s: u32,
 }
 
@@ -820,12 +825,13 @@ mod tests {
     #[test]
     fn a_work_reads_and_writes_as_the_design_writes_it() {
         reads_and_writes(
-            r#"{"job":"j","part":2,"kind":"book","number":427193,"language":"en","indexes":[0,3],"units":[10,20],
+            r#"{"job":"j","part":2,"kind":"book","model":"zonos","number":427193,"language":"en","indexes":[0,3],"units":[10,20],
                 "inputs":[{"name":"recipe.json","url":"https://x/r"}],"deadline_s":3600}"#,
             Work {
                 job: "j".into(),
                 part: 2,
                 kind: Kind::Book,
+                model: "zonos".into(),
                 number: 427193,
                 language: "en".into(),
                 indexes: vec![0, 3],
@@ -834,6 +840,9 @@ mod tests {
                 deadline_s: 3600,
             },
         );
+        let without_model = r#"{"job":"j","part":2,"kind":"book","number":427193,"language":"en","indexes":[0],
+                "units":[10],"inputs":[],"deadline_s":3600}"#;
+        assert_eq!(serde_json::from_str::<Work>(without_model).unwrap().model, "");
     }
 
     #[test]
