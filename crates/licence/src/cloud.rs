@@ -217,6 +217,9 @@ pub enum State {
     Done,
     Failed,
     Cancelled,
+    /// A state of a newer server: the app treats the job as not ended and keeps following it.
+    #[serde(other, skip_serializing)]
+    Unknown,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -793,6 +796,21 @@ mod tests {
                 keep_until: Some("2026-12-29T00:00:00Z".into()),
             },
         );
+    }
+
+    #[test]
+    fn a_view_in_a_state_of_a_newer_server_does_not_hide_the_others() {
+        let view = |job: &str, state: &str| {
+            format!(
+                r#"{{"job":"{job}","seq":4,"state":"{state}","pct":0.5,"about_s":null,"results":[],"charged":20,
+                    "returned":0,"balance":5,"error":null,"keep_until":null}}"#
+            )
+        };
+        let text = format!("[{},{},{}]", view("a", "done"), view("b", "paused"), view("c", "making"));
+        let views: Vec<View> = serde_json::from_str(&text).unwrap();
+        let seen: Vec<_> = views.iter().map(|view| (view.job.as_str(), view.state)).collect();
+        assert_eq!(seen, [("a", State::Done), ("b", State::Unknown), ("c", State::Making)]);
+        assert!(serde_json::to_string(&views[1]).is_err(), "a server cannot send it");
     }
 
     #[test]
