@@ -136,8 +136,9 @@ block is on disk. `Lanes.width(backend, lang)` says how many blocks to ask for a
   speed is known after it, and so does one that is loading the model. The speed is the middle one of the last three blocks,
   as other work can hold up a single one. A lane that is left out as too slow gets a block now and then only to be measured;
   that block still waits for the lane it would have had. Of short texts of one block each no block ever waits: there a free
-  lane makes the same block too, at once while its speed is unknown, later after a pause of ten times such a block, and the
-  first to finish is used. A model of the host that is still loading goes on loading for the next text, unless that needs
+  lane makes the same block too, until it has three measures, later after a pause of ten times such a block, and the first
+  to finish is used. The other finishes its block to be measured, unless a block, the converter or a training needs that
+  computer. A model of the host that is still loading goes on loading for the next text, unless that needs
   another model. Every attempt writes a file of its own.
 - **Never lost.** A block that fails on a receiver is made on another lane, in the end on the host. A failure on a
   receiver never fails a job, and a lane that failed at a block still waited for, or was lost, rests for 30 s, then twice as long each time, up to 10 minutes. After

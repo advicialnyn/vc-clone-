@@ -49,7 +49,8 @@ class Voice(TtsBackend):
     label = "Chatterbox"
     languages = frozenset({"en"})
 
-    def __init__(self, work=HOST_S, cpu=False, load_s=None):
+    def __init__(self, work=HOST_S, cpu=False, load_s=None, warm_s=0.0):
+        self.warm_s = warm_s  # more for a block until the first one is finished
         self.work, self.cpu, self.load_s = work, cpu, load_s
         self.calls, self.loads, self.cancelled = [], 0, 0
         self.loading = None
@@ -75,7 +76,8 @@ class Voice(TtsBackend):
         self.at_work += 1
         self.most_at_work = max(self.most_at_work, self.at_work)
         try:
-            await asyncio.sleep(size(text) * self.work + self.held_up.pop(len(self.calls), 0.0))
+            await asyncio.sleep(size(text) * self.work + self.warm_s + self.held_up.pop(len(self.calls), 0.0))
+            self.warm_s = 0.0
         except asyncio.CancelledError:
             self.cancelled += 1
             raise
@@ -92,8 +94,9 @@ class Lost(Exception):
 
 
 class Helper(lanes.Lane):
-    def __init__(self, name, work, card=True):
+    def __init__(self, name, work, card=True, warm_s=0.0):
         super().__init__()
+        self.warm_s = warm_s
         self.label, self.work, self.card = name, work, card
         self.connected = True
         self.calls, self.cancelled = [], []
@@ -114,7 +117,8 @@ class Helper(lanes.Lane):
             if (end := self.dies(text)) is not None:
                 await asyncio.sleep(end[0])
                 raise end[1]
-            await asyncio.sleep(size(text) * self.work)
+            await asyncio.sleep(size(text) * self.work + self.warm_s)
+            self.warm_s = 0.0
         except asyncio.CancelledError:
             self.cancelled.append(text)
             raise
@@ -432,6 +436,98 @@ def test_short_texts_once_one_lane_is_measured_and_another_joins(tmp_path, times
     assert took <= alone(said) / max(times, 1) + 4
 
 
+def test_short_texts_go_to_the_host_soon_although_its_first_block_is_slow(tmp_path):
+    voice, helper, said = Voice(load_s=30.0, warm_s=40.0), Helper("far", HOST_S * 3), texts(40)
+    by, took = run(one_by_one(team(helper), voice, said, tmp_path))
+    assert by.count("host") >= 30
+    assert took <= alone(said) + 30 + 40
+
+
+def test_short_texts_go_to_a_receiver_soon_although_its_first_block_is_slow(tmp_path):
+    voice, helper, said = Voice(), Helper("far", HOST_S / 3, warm_s=20.0), texts(40)
+    by, took = run(one_by_one(team(helper), voice, said, tmp_path))
+    assert by.count("far") >= 30
+    assert took <= alone(said) / 2
+
+
+def test_short_texts_find_a_host_that_was_held_up_for_a_while(tmp_path):
+    voice, helper, said = Voice(), Helper("far", HOST_S * 3), texts(80)
+    voice.held_up = dict.fromkeys(range(1, 6), 40.0)
+    by, _ = run(one_by_one(team(helper), voice, said, tmp_path))
+    assert by[40:].count("host") >= 35
+
+
+async def measuring(where, voice, tmp_path):
+    """Until the host goes on with a block only to be measured."""
+    await read(where, voice, texts(1), tmp_path)
+    await read(where, voice, texts(1), tmp_path)
+    attempt = where.host.attempt
+    assert attempt is not None
+    assert attempt.lost
+    return attempt
+
+
+def slow_to_warm():
+    """The helper is measured before the host's model is there."""
+    return Voice(load_s=1.0, warm_s=500.0), Helper("far", HOST_S)
+
+
+def test_nobody_waits_for_a_block_made_only_to_be_measured(tmp_path):
+    voice, helper = slow_to_warm()
+    where = team(helper)
+
+    async def go():
+        await measuring(where, voice, tmp_path)
+        helper.connected, voice.warm_s = False, 0.0
+        return await read(where, voice, texts(1), tmp_path)
+
+    who, ready, _ = run(go())
+    assert who == ["host"]
+    assert ready[0] <= size(texts(1)[0]) * HOST_S + 0.01
+
+
+def test_a_training_ends_a_block_made_only_to_be_measured(tmp_path):
+    voice, helper = slow_to_warm()
+    where = team(helper)
+
+    async def go():
+        attempt = await measuring(where, voice, tmp_path)
+        await where.stop_loading()
+        assert attempt.task.done()
+        assert voice.at_work == 0
+
+    run(go())
+
+
+def test_the_converter_does_not_wait_for_a_block_made_only_to_be_measured(tmp_path):
+    voice, helper = slow_to_warm()
+    where, lock = team(helper), asyncio.Lock()
+
+    async def go():
+        for _ in range(3):
+            await read(where, voice, texts(1), tmp_path, lock)
+            await asyncio.sleep(0)
+            await asyncio.sleep(0)
+            assert not lock.locked() or where.host.loading is not None
+
+    run(go())
+
+
+def test_a_host_that_cannot_finish_its_measuring_does_not_try_at_every_text(tmp_path):
+    voice, helper, where = Voice(), Helper("far", HOST_S / 3), lanes.Lanes()
+
+    async def go():
+        await read(where, voice, texts(1), tmp_path)
+        where.receivers.append(helper)
+        await one_by_one(where, voice, texts(2), tmp_path)
+        before = len(voice.calls)
+        for text in texts(40):
+            await read(where, voice, [text], tmp_path, asyncio.Lock())
+        return len(voice.calls) - before
+
+    assert run(go()) <= 6
+
+
 def test_short_texts_leave_a_host_on_its_processor_alone(tmp_path):
     voice, helper = Voice(work=HOST_S * 10, cpu=True, load_s=60.0), Helper("far", HOST_S)
     by, _ = run(one_by_one(team(helper), voice, texts(20), tmp_path))
@@ -595,7 +691,7 @@ def test_one_sentence_does_not_keep_every_computer_busy(tmp_path):
             await where.synthesize(voice, "One sentence, not a short one.", "en", "ref.wav", params)
 
     run(go())
-    assert len(voice.calls) + sum(len(h.calls) for h in helpers) <= 40 * 1.5
+    assert len(voice.calls) + sum(len(h.calls) for h in helpers) <= 40 * 1.7
 
 
 @pytest.mark.parametrize("card", [True, False])

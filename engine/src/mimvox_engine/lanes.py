@@ -77,6 +77,7 @@ class Attempt:
     def __init__(self, block: Block, lane: Lane, expected: float, trial: bool = False) -> None:
         self.block, self.lane = block, lane
         self.trial = trial  # only to measure the lane: the block still waits for another one
+        self.race = False  # a trial that is finished even after the work, as the next one would lose just the same
         self.expected = max(expected, SHORTEST_WORK_S)
         self.measured = lane.measured(block.kind)
         self.unknown = lane.speed(block.kind) is None
@@ -131,6 +132,7 @@ class Lane:
         self._speeds: dict[Kind, tuple[tuple[float, ...], float, bool]] = {}
         self.trial_at: dict[Kind, float] = {}
         self.race_at: dict[Kind, float] = {}
+        self._raced: dict[Kind, float] = {}  # when the measure was made that the latest race began with
 
     def usable(self, backend: TtsBackend) -> bool:
         raise NotImplementedError
@@ -188,6 +190,18 @@ class Lane:
         if seconds / block.size > known:
             self._speeds[block.kind] = ((seconds / block.size,), _now(), self.measured(block.kind))
 
+    def unsure(self, kind: Kind) -> bool:
+        """Its first blocks after a load are slow, and so are those beside other work."""
+        if not self.measured(kind) or self._raced.get(kind) == self._speeds[kind][1]:
+            return False
+        measures = self._speeds[kind][0]
+        return len(measures) < MEASURES or measures[-1] < 0.9 * sorted(measures)[MEASURES // 2]
+
+    def raced(self, kind: Kind, pause: float) -> None:
+        self.race_at[kind] = _now() + pause
+        if self.measured(kind):
+            self._raced[kind] = self._speeds[kind][1]
+
     def tried(self, kind: Kind, seconds: float) -> None:
         """A trial ended; the next one is at once only while there are few measures."""
         if not self.measured(kind) or len(self._speeds[kind][0]) == MEASURES:
@@ -210,8 +224,17 @@ class Host(Lane):
 
     def drop(self, attempt: Attempt) -> None:
         attempt.lost = True
+        if attempt.race and not attempt.cold and attempt.block.turn is None:
+            return
         assert attempt.task is not None
         attempt.task.cancel()
+
+    def stop_measuring(self) -> asyncio.Task[Path] | None:
+        """Ends a block that nobody waits for."""
+        task = self.attempt.task if self.attempt is not None and self.attempt.lost else None
+        if task is not None:
+            task.cancel()
+        return task
 
     async def make(self, attempt: Attempt) -> Path:
         block = attempt.block
@@ -246,7 +269,9 @@ class Host(Lane):
             self.loading = None
 
     async def stop_loading(self) -> None:
-        """A model whose block was made elsewhere may still be loading after the work."""
+        """A model whose block was made elsewhere may still be loading, or at that block, after the work."""
+        if (measuring := self.stop_measuring()) is not None:
+            await asyncio.wait({measuring})
         if (loading := self.loading) is not None:
             loading.cancel()
             await asyncio.wait({loading})
@@ -325,7 +350,7 @@ class Lanes:
         """The work is over, so no lane goes on only to be measured."""
         for lane in self.receivers:
             a = lane.attempt
-            if a is not None and a.lost and not a.cold and a.task is not None:
+            if a is not None and a.lost and not a.cold and not a.race and a.task is not None:
                 a.task.cancel()
 
     async def stop_loading(self) -> None:
@@ -396,6 +421,7 @@ class Lanes:
                 continue
             free_in[best] = ends[best]
         if waiting:
+            self.host.stop_measuring()
             self._try_out(waiting)
         else:
             self._help()
@@ -453,12 +479,15 @@ class Lanes:
         if block.attempts[0].trial or _now() < self._asked + SETTLE_S:
             return
         for lane in self._candidates(block):
-            if lane.attempt is not None or _now() < lane.race_at.get(block.kind, 0.0):
+            if lane.attempt is not None:
+                continue
+            if _now() < lane.race_at.get(block.kind, 0.0) and not lane.unsure(block.kind):
                 continue
             if lane is self.host and self.host.loading is not None:
                 continue
-            lane.race_at[block.kind] = _now() + (1 + TRIAL_PAUSE) * self._cost(lane, block)
+            lane.raced(block.kind, (1 + TRIAL_PAUSE) * self._cost(lane, block))
             self._start(lane, block, trial=True)
+            block.attempts[-1].race = True
             return
 
     def _look_again(self) -> None:
