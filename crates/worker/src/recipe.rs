@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use mimvox_engine_client::path::FullPath;
 use mimvox_engine_client::protocol::{EngineError, TtsChunk, TtsDone};
@@ -63,6 +63,18 @@ pub struct Ran {
     pub audio_s: f32,
 }
 
+#[derive(Clone, Copy, Debug)]
+pub struct Limits {
+    /// How long a job may be refused because its model is still loading.
+    pub loading: Duration,
+}
+
+impl Default for Limits {
+    fn default() -> Self {
+        Self { loading: Duration::from_secs(600) }
+    }
+}
+
 /// Checks the part against the recipe. Call it before the engine is started.
 pub fn check(part: &Part) -> Result<(), Failure> {
     let sizes = text_units(part.recipe).ok_or_else(Failure::mismatch)?;
@@ -79,6 +91,10 @@ pub fn check(part: &Part) -> Result<(), Failure> {
 }
 
 pub fn run(engine: &Engine, part: &Part, sink: &mut dyn Sink) -> Result<Ran, Failure> {
+    run_with(engine, part, sink, Limits::default())
+}
+
+pub fn run_with(engine: &Engine, part: &Part, sink: &mut dyn Sink, limits: Limits) -> Result<Ran, Failure> {
     let started = Instant::now();
     engine.call("engine.language", json!({ "language": part.language }))?;
     let mut params = part.recipe.params.clone();
@@ -87,7 +103,7 @@ pub fn run(engine: &Engine, part: &Part, sink: &mut dyn Sink) -> Result<Ran, Fai
     }
     name_voices(&mut params, &import_voices(engine, part)?);
     match part.recipe.kind {
-        Kind::Speak => speak(engine, part, &params, sink, started),
+        Kind::Speak => speak(engine, part, &params, sink, limits, started),
         Kind::Book | Kind::Dub | Kind::Train => {
             Err(Failure::new("bad_request", "This worker cannot make this kind of job."))
         }
@@ -122,7 +138,14 @@ fn name_voices(params: &mut Value, ids: &HashMap<String, Value>) {
     }
 }
 
-fn speak(engine: &Engine, part: &Part, params: &Value, sink: &mut dyn Sink, started: Instant) -> Result<Ran, Failure> {
+fn speak(
+    engine: &Engine,
+    part: &Part,
+    params: &Value,
+    sink: &mut dyn Sink,
+    limits: Limits,
+    started: Instant,
+) -> Result<Ran, Failure> {
     let texts = &part.recipe.texts;
     let all = part.units.iter().sum::<u64>() as f32;
     let mut before = 0;
@@ -133,7 +156,8 @@ fn speak(engine: &Engine, part: &Part, params: &Value, sink: &mut dyn Sink, star
         if texts.len() > 1 {
             params["output_format"] = "wav".into();
         }
-        let done = generate(engine, params, &mut |pct| sink.progress((before as f32 + units as f32 * pct) / all))?;
+        let done =
+            generate(engine, params, limits, &mut |pct| sink.progress((before as f32 + units as f32 * pct) / all))?;
         ran.work_s = started.elapsed().as_secs_f32();
         ran.audio_s += done.duration_s;
         before += units;
@@ -151,11 +175,11 @@ fn speak(engine: &Engine, part: &Part, params: &Value, sink: &mut dyn Sink, star
     Ok(ran)
 }
 
-fn generate(engine: &Engine, params: Value, progress: &mut dyn FnMut(f32)) -> Result<TtsDone, Failure> {
-    let answer = engine.call("tts.generate", params)?;
-    let job = answer["job"].as_str().ok_or_else(Failure::unreadable)?;
-    while let Some(event) = engine.event() {
-        if event.job.as_deref() != Some(job) {
+fn generate(engine: &Engine, params: Value, limits: Limits, progress: &mut dyn FnMut(f32)) -> Result<TtsDone, Failure> {
+    let job = start_job(engine, "tts.generate", &params, limits)?;
+    loop {
+        let Some(event) = engine.next_event(None)? else { continue };
+        if event.job.as_ref() != Some(&job) {
             continue;
         }
         match event.event.as_str() {
@@ -168,7 +192,29 @@ fn generate(engine: &Engine, params: Value, progress: &mut dyn FnMut(f32)) -> Re
             _ => {}
         }
     }
-    Err(Failure::new("internal", "The voice engine stopped."))
+}
+
+/// The id of the job this request starts. The engine says `ready` before its models have loaded, so a refusal for that
+/// is asked again after each `models` event.
+fn start_job(engine: &Engine, method: &str, params: &Value, limits: Limits) -> Result<String, Failure> {
+    let mut give_up = None;
+    loop {
+        let refused = match engine.call(method, params.clone()) {
+            Ok(answer) => return answer["job"].as_str().map(str::to_owned).ok_or_else(Failure::unreadable),
+            Err(refused) => refused,
+        };
+        if refused.code != "not_ready" || !refused.reason_is("loading") {
+            return Err(refused.into());
+        }
+        let until = *give_up.get_or_insert_with(|| Instant::now() + limits.loading);
+        loop {
+            match engine.next_event(Some(until))? {
+                Some(event) if event.event == "models" => break,
+                Some(_) => {}
+                None => return Err(refused.into()),
+            }
+        }
+    }
 }
 
 fn read<T: DeserializeOwned>(data: Value) -> Result<T, Failure> {

@@ -1,5 +1,9 @@
-"""An engine that speaks half a second of silence. A text ``FAIL <code>`` fails with that code; ``DIE`` ends the engine
-after its answer and ``DIE NOW`` before it."""
+"""An engine that speaks half a second of silence. ``<data>/says`` names the licence its hello has instead of its own.
+
+A text ``FAIL <code>`` fails with that code. ``DIE`` ends the engine after its answer and ``DIE NOW`` before it;
+``SILENT`` and ``SILENT NOW`` say nothing more from there on. ``LOADING ONCE`` is refused as still loading the first
+time, ``LOADING FOREVER`` every time; a ``models`` event follows the first refusal only. ``NOT INSTALLED`` is refused
+with the same code and no reason."""
 
 import json
 import sys
@@ -37,20 +41,37 @@ def main() -> int:
     args = sys.argv[1:]
     data = Path(args[args.index("--data-dir") + 1])
     (data / "argv.txt").write_text(" ".join(args))
-    send({"event": "ready", "job": None, "data": {"version": "fake", "commercial": "--commercial" in args}})
-    imported = jobs = 0
+    says = data / "says"
+    licence = says.read_text() if says.is_file() else f"MVX-{int(args[args.index('--commercial') + 1]):07}"
+    send({"event": "ready", "job": None, "data": {"version": "fake", "commercial": True, "licence": licence or None}})
+    imported = jobs = refused = 0
     for line in sys.stdin:
         request = json.loads(line)
         with (data / "requests.jsonl").open("a") as requests:
             requests.write(line)
         method, params = request["method"], request.get("params", {})
         if method == "tts.generate":
-            if params["text"] == "DIE NOW":
+            text = params["text"]
+            if text == "DIE NOW":
                 return 3
+            if text == "SILENT NOW":
+                continue
+            if text == "NOT INSTALLED":
+                send({"id": request["id"], "error": {"code": "not_ready", "message": "The model is not installed."}})
+                continue
+            if text == "LOADING FOREVER" or (text == "LOADING ONCE" and not refused):
+                refused += 1
+                error = {"code": "not_ready", "message": f"Still loading ({refused}).", "reason": "loading"}
+                send({"id": request["id"], "error": error})
+                if refused == 1:
+                    send({"event": "models", "job": None, "data": {"tts": "ready", "rvc": "ready"}})
+                continue
             jobs += 1
             send({"id": request["id"], "result": {"job": f"job-{jobs}", "segments": 1}})
-            if params["text"] == "DIE":
+            if text == "DIE":
                 return 3
+            if text == "SILENT":
+                continue
             speak(data / "outputs", f"job-{jobs}", params)
         elif method == "voices.import":
             imported += 1

@@ -1,7 +1,7 @@
 use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
 use std::sync::Arc;
-use std::sync::mpsc::{self, Receiver};
+use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, bail};
@@ -16,10 +16,11 @@ pub struct Engine {
     passed: RefCell<VecDeque<Event>>,
     /// The client keeps a sender, so the channel does not close when the engine exits.
     exited: Cell<bool>,
+    deadline: Option<Instant>,
 }
 
 impl Engine {
-    /// Starts the engine in Commercial mode with this number and waits for its hello.
+    /// Starts the engine in Commercial mode with this number and waits for its hello, which must name that licence.
     pub fn start(cfg: &EngineConfig, number: u32, ready_in: Duration) -> anyhow::Result<Self> {
         let (tell, messages) = mpsc::channel();
         let sink = Arc::new(move |_, msg| {
@@ -27,12 +28,19 @@ impl Engine {
         });
         let opts = SpawnOptions { own_process_group: true, commercial: Some(number) };
         let client = EngineClient::spawn_with(cfg, sink, opts)?;
-        let engine = Self { client, messages, passed: RefCell::default(), exited: Cell::new(false) };
+        let engine = Self { client, messages, passed: RefCell::default(), exited: Cell::new(false), deadline: None };
         let deadline = Instant::now() + ready_in;
         loop {
             let left = deadline.saturating_duration_since(Instant::now());
             match engine.messages.recv_timeout(left).context("the engine did not say hello in time")? {
-                EngineMsg::Ready(_) => return Ok(engine),
+                EngineMsg::Ready(hello) => {
+                    let wanted = mimvox_licence::label(number);
+                    let runs_as = hello.licence.filter(|_| hello.commercial);
+                    if runs_as.as_ref() != Some(&wanted) {
+                        bail!("the engine runs under {}, not {wanted}", runs_as.as_deref().unwrap_or("no licence"));
+                    }
+                    return Ok(engine);
+                }
                 EngineMsg::Event(event) => engine.passed.borrow_mut().push_back(event),
                 EngineMsg::Response { .. } => {}
                 EngineMsg::Exited { code, stderr_tail } => {
@@ -42,41 +50,71 @@ impl Engine {
         }
     }
 
+    /// From this moment on nothing waits for the engine any more.
+    pub fn set_deadline(&mut self, at: Instant) {
+        self.deadline = Some(at);
+    }
+
+    /// The deadline passed while the engine still ran.
+    pub fn timed_out(&self) -> bool {
+        !self.exited.get() && self.deadline.is_some_and(|at| at <= Instant::now())
+    }
+
     pub fn call(&self, method: &str, params: Value) -> Result<Value, EngineError> {
+        self.check_running()?;
         let asked = self.client.request(method, params);
-        while let Some(msg) = self.next() {
-            match msg {
-                EngineMsg::Response { id, result } if id == asked => return result,
-                EngineMsg::Event(event) => self.passed.borrow_mut().push_back(event),
+        loop {
+            match self.next(None)? {
+                Some(EngineMsg::Response { id, result }) if id == asked => return result,
+                Some(EngineMsg::Event(event)) => self.passed.borrow_mut().push_back(event),
                 _ => {}
             }
         }
-        Err(EngineError::new("internal", "The voice engine stopped."))
     }
 
-    /// The next event; `None` once the engine has exited.
+    /// The next event; `None` once the engine has exited or the deadline has passed.
     pub fn event(&self) -> Option<Event> {
-        if let Some(event) = self.passed.borrow_mut().pop_front() {
-            return Some(event);
-        }
-        while let Some(msg) = self.next() {
-            if let EngineMsg::Event(event) = msg {
-                return Some(event);
-            }
-        }
-        None
+        self.next_event(None).ok().flatten()
     }
 
     pub fn stop(self) {
         self.client.shutdown();
     }
 
-    fn next(&self) -> Option<EngineMsg> {
-        if self.exited.get() {
-            return None;
+    /// The next event, or `None` when there is none before `until`. An error once no event can come.
+    pub(crate) fn next_event(&self, until: Option<Instant>) -> Result<Option<Event>, EngineError> {
+        if !self.timed_out()
+            && let Some(event) = self.passed.borrow_mut().pop_front()
+        {
+            return Ok(Some(event));
         }
-        let msg = self.messages.recv().ok().filter(|msg| !matches!(msg, EngineMsg::Exited { .. }));
-        self.exited.set(msg.is_none());
-        msg
+        loop {
+            match self.next(until)? {
+                Some(EngineMsg::Event(event)) => return Ok(Some(event)),
+                Some(_) => {}
+                None => return Ok(None),
+            }
+        }
+    }
+
+    fn next(&self, until: Option<Instant>) -> Result<Option<EngineMsg>, EngineError> {
+        self.check_running()?;
+        let received = match self.deadline.into_iter().chain(until).min() {
+            Some(at) => self.messages.recv_timeout(at.saturating_duration_since(Instant::now())),
+            None => self.messages.recv().map_err(RecvTimeoutError::from),
+        };
+        self.exited.set(matches!(received, Ok(EngineMsg::Exited { .. }) | Err(RecvTimeoutError::Disconnected)));
+        self.check_running()?;
+        Ok(received.ok())
+    }
+
+    fn check_running(&self) -> Result<(), EngineError> {
+        if self.exited.get() {
+            return Err(EngineError::new("internal", "The voice engine stopped."));
+        }
+        if self.timed_out() {
+            return Err(EngineError::new("timeout", "The voice engine did not finish in time."));
+        }
+        Ok(())
     }
 }
