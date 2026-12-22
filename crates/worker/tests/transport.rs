@@ -471,40 +471,42 @@ fn a_voices_index_is_copied_only_into_the_data_folder() {
 }
 
 #[test]
-fn a_book_with_character_voices_is_refused_before_anything_else_is_fetched() {
-    let voices = [
-        (json!({ "men": "m" }), true),
-        (json!({ "men": null, "women": "w" }), true),
-        (json!({ "men": null, "women": null }), false),
-        (json!({}), false),
-        (json!(null), false),
-    ];
-    for (voices, refused) in voices {
-        let setup = Setup::new(&[TEXT]);
-        let book = Recipe {
-            kind: Kind::Book,
-            params: json!({
-                "voice_id": "own", "model": "zonos", "voices": voices,
-                "chapters": [{ "title": "One", "text": TEXT }],
-            }),
-            voices: vec![],
-            texts: vec![],
-            chapters: vec![vec![0]],
-            media: None,
-            dataset: vec![],
-        };
-        setup.send(&book);
-        setup.work(|work| (work.kind, work.units) = (Kind::Book, text_units(&book).unwrap()));
-        assert_eq!(setup.run().code, Some(0));
-        if refused {
-            let sentence = "Character voices are not made in the cloud yet.";
-            assert_eq!(setup.failure(), ("bad_request".into(), sentence.into()));
-            assert_eq!(setup.cloud().gets, ["in/recipe.json"]);
-            assert!(!setup.note("argv.txt").exists());
-        } else {
-            assert!(matches!(setup.end(), End::Done { .. }), "{voices}");
-        }
+fn the_engine_is_told_to_download_nothing() {
+    let setup = Setup::new(&[TEXT]);
+    assert_eq!(setup.run().code, Some(0));
+    assert_eq!(fs::read_to_string(setup.note("no_downloads.txt")).unwrap(), "1");
+}
+
+#[test]
+fn a_book_with_character_voices_is_run() {
+    let setup = Setup::new(&[TEXT]);
+    let voices = ["own", "m", "w"].map(|id| VoiceIn { id: id.into(), file: format!("voice-{id}.mimvoice") });
+    let book = Recipe {
+        kind: Kind::Book,
+        params: json!({
+            "voice_id": "own", "model": "zonos", "voices": { "men": "m", "women": "w" },
+            "chapters": [{ "title": "One", "text": TEXT }],
+        }),
+        voices: voices.to_vec(),
+        texts: vec![],
+        chapters: vec![vec![0]],
+        media: None,
+        dataset: vec![],
+    };
+    setup.send(&book);
+    for voice in &voices {
+        let mut cloud = setup.cloud();
+        cloud.objects.insert(format!("in/{}", voice.file), b"voice".to_vec());
+        let link = cloud.link("in", &voice.file);
+        cloud.work.as_mut().unwrap().inputs.push(link);
     }
+    setup.work(|work| (work.kind, work.units) = (Kind::Book, text_units(&book).unwrap()));
+    let ended = setup.run();
+    assert_eq!(ended.code, Some(0), "{}", ended.printed);
+    assert!(matches!(setup.end(), End::Done { .. }), "{}", ended.printed);
+    let asked = &setup.requests("book.start")[0];
+    assert_eq!(asked["voice_id"], "imported-1");
+    assert_eq!(asked["voices"], json!({ "men": "imported-2", "women": "imported-3" }));
 }
 
 #[test]

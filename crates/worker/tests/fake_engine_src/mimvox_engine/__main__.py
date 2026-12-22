@@ -98,6 +98,7 @@ def main() -> int:
     (notes / "argv.txt").write_text(" ".join(args))
     (notes / "found.json").write_text(json.dumps(sorted(p.name for p in data.iterdir())))
     (notes / "index_dir.txt").write_text(os.environ.get("MIMVOX_INDEX_DIR", ""))
+    (notes / "no_downloads.txt").write_text(os.environ.get("MIMVOX_NO_DOWNLOADS", ""))
     (notes / "requests.jsonl").write_text("")
     number = int(args[args.index("--commercial") + 1])
     if number == 101:

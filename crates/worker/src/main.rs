@@ -15,13 +15,13 @@ use std::time::{Duration, Instant};
 
 use mimvox_engine_client::EngineConfig;
 use mimvox_engine_client::path::FullPath;
-use mimvox_licence::cloud::{End, Kind, Link, Recipe, Report, Work};
+use mimvox_licence::cloud::{End, Link, Recipe, Report, Work};
 use mimvox_worker::engine::{EndedEarly, Engine};
 use mimvox_worker::recipe::{self, Failure, Part};
 use reqwest::StatusCode;
 
 use delivery::Delivery;
-use failure::{CHARACTER_VOICES, failed, failure};
+use failure::{failed, failure};
 use transport::{LONG, SHORT, Server, TIMEOUT, Trouble, again};
 use watchdog::Watchdog;
 
@@ -38,9 +38,12 @@ fn main() -> ExitCode {
             ExitCode::SUCCESS
         }
         (Some(link), None) => {
-            if let Ok(dir) = folders::index_dir() {
-                // SAFETY: the program has no other thread yet.
-                unsafe { std::env::set_var("MIMVOX_INDEX_DIR", dir.as_path()) };
+            // SAFETY: the program has no other thread yet.
+            unsafe {
+                std::env::set_var("MIMVOX_NO_DOWNLOADS", "1");
+                if let Ok(dir) = folders::index_dir() {
+                    std::env::set_var("MIMVOX_INDEX_DIR", dir.as_path());
+                }
             }
             match Server::new(link) {
                 Ok(server) => {
@@ -137,9 +140,6 @@ fn prepare(server: &Server, work: &Work, watchdog: &Watchdog) -> Result<(Engine,
     };
     let recipe: Recipe = serde_json::from_slice(&recipe).map_err(|_| failure("bad_request"))?;
     recipe::check_paid(&recipe, work.kind, &work.model)?;
-    if has_character_voices(&recipe) {
-        return Err(Failure { message: CHARACTER_VOICES.into(), ..failure("bad_request") });
-    }
     download(server, &others, &inputs)?;
     recipe::check(&part(work, &recipe, &inputs))?;
     let started = Instant::now();
@@ -155,12 +155,6 @@ fn prepare(server: &Server, work: &Work, watchdog: &Watchdog) -> Result<(Engine,
         failure("internal")
     })?;
     Ok((engine, recipe, inputs))
-}
-
-/// The engine looks for the model that tells the speakers apart in its data folder, which is empty here.
-fn has_character_voices(recipe: &Recipe) -> bool {
-    let set = |role: &str| recipe.params["voices"][role].as_str().is_some_and(|voice| !voice.is_empty());
-    recipe.kind == Kind::Book && (set("men") || set("women"))
 }
 
 fn part<'a>(work: &'a Work, recipe: &'a Recipe, inputs: &'a FullPath) -> Part<'a> {
