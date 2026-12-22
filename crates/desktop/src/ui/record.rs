@@ -1274,6 +1274,7 @@ pub fn toggle_recording(s: &mut AppState) {
         shell::stop_audio(s);
     }
     s.record.toggle_recording();
+    super::queue::listen::advance(s);
 }
 
 pub fn rerecord(s: &mut AppState) {

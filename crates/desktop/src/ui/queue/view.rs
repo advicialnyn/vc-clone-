@@ -250,7 +250,7 @@ fn retry_button(p: Palette, id: u64) -> El {
         .key(format!("queue-retry-{id}"))
         .on_press(move |s| {
             s.queue.clearing = false;
-            s.queue.retry(id);
+            super::retry(s, id);
         })
         .build(p)
 }

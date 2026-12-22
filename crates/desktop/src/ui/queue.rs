@@ -4,7 +4,7 @@ pub mod view;
 
 use super::components::Tone;
 use super::shell::{self, EngineStatus};
-use super::{history, modules, speak};
+use super::{history, modules, playbar, speak};
 use crate::engine::EngineMsg;
 use crate::i18n::{t, tf};
 use crate::state::AppState;
@@ -98,8 +98,7 @@ pub struct QueueState {
     clearing: bool,
     /// The last item the player played; `None` is before the first item.
     pub cursor: Option<u64>,
-    /// The `outputs.play` request waiting for its answer, and its item.
-    pub(super) play_req: Option<(u64, u64)>,
+    pub(super) play_req: Option<listen::PlayReq>,
 }
 
 impl Default for QueueState {
@@ -268,6 +267,14 @@ impl QueueState {
         }
     }
 
+    /// An item that ended in silence: the player goes past it.
+    pub fn pass(&mut self, id: u64) {
+        let at = |id| self.items.iter().position(|i| i.id == id);
+        if at(id) > self.cursor.and_then(at) && self.get(id).is_some_and(|i| i.status.finished()) {
+            self.cursor = Some(id);
+        }
+    }
+
     /// The item is made again: the player has not played it yet.
     fn play_again(&mut self, id: u64) {
         if self.cursor == Some(id) {
@@ -305,19 +312,33 @@ impl QueueState {
 
 pub fn add(s: &mut AppState, new: New) -> u64 {
     let alone = s.queue.open() == 0;
-    if alone {
-        s.playbar.listening = true;
-        let heard_all = listen::next_after(&s.queue.items, s.queue.cursor, false) == listen::Next::Nothing;
-        if heard_all && s.settings.autoplay {
-            shell::stop_audio(s);
-        }
-    }
     let id = s.queue.add(new, history::now_unix());
-    if !alone {
+    if alone {
+        play_last_next(s);
+    } else {
         let waiting = s.queue.items.iter().filter(|i| i.status == Status::Waiting).count();
         shell::toast(s, Tone::Neutral, tf("queue.added", &[("n", &waiting)]));
     }
     id
+}
+
+pub fn retry(s: &mut AppState, id: u64) {
+    let alone = s.queue.open() == 0;
+    s.queue.retry(id);
+    if alone && s.queue.open() == 1 {
+        play_last_next(s);
+    }
+}
+
+/// The last item is the only one to make: it is the next to play, unless an item of the queue plays now.
+fn play_last_next(s: &mut AppState) {
+    let item_plays = s.playbar.now.as_ref().is_some_and(|n| n.item.is_some() && n.status == playbar::Status::Playing);
+    if item_plays || !s.settings.autoplay {
+        return;
+    }
+    s.queue.cursor = s.queue.items.iter().rev().nth(1).map(|i| i.id);
+    s.playbar.listening = true;
+    shell::stop_audio(s);
 }
 
 /// True when it started an item.
@@ -617,7 +638,6 @@ mod run_tests {
     #[test]
     fn a_finished_item_keeps_what_was_made_and_the_next_one_starts() {
         let mut s = ready();
-        s.settings.autoplay = false;
         let (a, b) = (add(&mut s, new("a")), add(&mut s, new("b")));
         pump(&mut s);
         answer(&mut s, 1, Ok(json!({ "job": "job-1" })));
