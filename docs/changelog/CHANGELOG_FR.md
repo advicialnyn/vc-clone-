@@ -79,7 +79,8 @@
   retirer des textes en attente et réessayer ceux qui ont échoué ou ont été arrêtés. Le lecteur suit la file comme une
   playlist et ne coupe jamais le texte en cours de lecture ; dans l’onglet File, vous pouvez écouter tout texte qui a
   déjà du son. Une fois le lecteur mis en pause ou fermé, rien ne démarre tout seul tant que vous n’appuyez pas sur
-  lecture.
+  lecture, n’activez pas la lecture auto ou n’ajoutez pas un texte alors qu’aucun autre n’attend ni n’est en cours de
+  génération.
 
 ## 0.13.3
 

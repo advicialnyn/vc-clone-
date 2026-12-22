@@ -73,7 +73,7 @@
   depois de reiniciar. Nela você pode pausar a fila, remover textos em espera e tentar de novo os que falharam ou foram
   parados. O player segue a fila como uma playlist e nunca corta o texto que está tocando; na aba Fila você pode
   reproduzir qualquer texto que já tenha som. Depois que você pausa ou fecha o player, nada começa sozinho até você
-  apertar reproduzir.
+  apertar reproduzir, ativar o Autoplay ou adicionar um texto quando nenhum outro está esperando ou sendo gerado.
 
 ## 0.13.3
 

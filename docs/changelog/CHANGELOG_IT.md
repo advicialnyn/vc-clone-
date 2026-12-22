@@ -73,7 +73,7 @@
   il riavvio. Lì puoi sospendere la coda, rimuovere i testi in attesa e riprovare quelli non riusciti o fermati. Il
   lettore segue la coda come una playlist e non interrompe mai il testo in riproduzione; nella scheda Coda puoi
   riprodurre qualsiasi testo che abbia già un audio. Se metti in pausa o chiudi il lettore, niente parte da solo finché
-  non premi riproduci.
+  non premi riproduci, attivi Autoplay o aggiungi un testo mentre nessun altro è in attesa o in corso.
 
 ## 0.13.3
 
