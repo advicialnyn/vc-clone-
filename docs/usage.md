@@ -1468,19 +1468,22 @@ subtitled videos yet* before the first one); each row says *Subtitled* and has *
 2. Press **Split**. The original file stays as it is. On an RTX 4070 a minute of sound takes about 15 s; on the
    processor it is slow (10 s of sound took almost 4 minutes on a 16-core processor).
 3. The editor opens: a time scale with a track for each speaker (up to 8), **Music** and **Effects** (every other
-   sound). Singing stays in the music. **Results** is hidden to make room; its button above the tracks shows it again.
-   - The player is in the row above the tracks, not at the bottom of the window: **Play** plays the mix as edited from
-     the playhead (Space), and the seek bar and the playhead move together. Click the scale or a track to move the
-     playhead. While the original or a result plays, the row says so and the playhead stays; **Play** goes back to the mix.
-   - On each track: **Mute**, **Add your own audio at the playhead** (or drop a file on the track: a line shows where it will start) and **Delete the track**.
+   sound). Singing stays in the music. **Results** is hidden to make room; its button in the row under the tracks shows
+   it again. The **?** next to the time scale says how to use the tracks.
+   - The player is in the row under the tracks: **Play** plays the mix as edited from the playhead (Space), and the seek
+     bar and the playhead move together. Click the scale or a track to move the playhead. While the original or a result
+     plays, the row says so and the playhead stays; **Play** goes back to the mix.
+   - On each track: **Mute**, **Add your own audio at the playhead** (or drop a file on the track: a line shows where it
+     will start) and **Delete the track**.
    - Drag over a track to choose a part, then press **Delete part** (or Delete). The rest stays where it was.
    - Drag audio you added to move it along the track; click it and press **Delete part** to take it off.
    - **Undo** (Ctrl+Z, Cmd+Z on a Mac) takes back each change. **Zoom in** shows less time, for exact cuts.
-4. Press **Export audio**, or **Export video** for a video to keep its picture. The mix is saved as a result, in the
-   **Save as** format, with **Export as…** and **Show in folder**. Audio added past the end makes a recording longer; a
-   video keeps its length.
+4. Press **Export**. For a video, choose **Video** to keep its picture, or **Audio**. The button then shows the
+   progress; press it again to cancel. The mix is saved as a result, in the **Save as** format, with **Export as…** and
+   **Show in folder**. Audio added past the end makes a recording longer; a video keeps its length.
 
-To open another recording, drop it on the row with the file's name (or anywhere outside the tracks), or click that row.
+To open another recording, drop it on the wide area with the file's name at the top (or anywhere outside the tracks), or click
+that area.
 The tracks and your changes come back after the app restarts, and also when you open a recording again after working
 on another one. Mimvox keeps the tracks of the 5 recordings you worked on last, in the `tracks` folder of its data.
 **Remove the file** (×) next to its name drops your changes: open the recording again to split it anew.

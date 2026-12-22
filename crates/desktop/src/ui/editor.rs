@@ -1,17 +1,17 @@
-use super::components::{Button, Tone, icon_button_if, icons};
+use super::components::{Button, Tone, accent_glass, icon_button_if, icon_el, icons, popover, status_dot};
 use super::formats;
 use super::licence::{self, Item};
 use super::playbar;
 use super::redub;
 use super::shell;
 use super::speak;
-use super::theme::{Palette, radius, ty};
+use super::theme::{Palette, motion, radius, ty};
 use crate::engine::EngineMsg;
 use crate::engine::path::FullPath;
 use crate::engine::protocol::{self, EngineError, TrackClip, TrackEdit, TrackFile, TrackKind, TracksPreview};
 use crate::i18n::{Said, t, tf};
 use crate::state::AppState;
-use rune::{Color, Cx, Drag, El, Key, KeyEvent, Phase, PointerEvent, Shape, TextStyle, Tx, col, el, row, text};
+use rune::{Align, Color, Cx, Drag, El, Key, KeyEvent, Phase, PointerEvent, Shape, TextStyle, Tx, col, el, row, text};
 use std::cell::Cell;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -30,10 +30,6 @@ const LANE_GAP: f32 = 6.0;
 const RULER_H: f32 = 28.0;
 /// Of the ruler, for its numbers; the playhead starts under them.
 const NUMBERS_H: f32 = 17.0;
-/// Of the file and mode rows side by side, in every language.
-const ONE_ROW_W: f32 = 1240.0;
-/// The player and the other buttons share one line from this width on, in every language.
-const ONE_LINE_W: f32 = 820.0;
 /// The engine keeps the files of as many projects.
 const KEPT: usize = 5;
 /// A press that travels less is a click.
@@ -254,6 +250,7 @@ pub(super) struct Editor {
     /// The names are over their buttons.
     stacked: Cell<bool>,
     pub(super) results: bool,
+    pub(super) export_menu: bool,
 }
 
 impl Editor {
@@ -891,11 +888,6 @@ fn cover() -> Color {
     rune::oklcha(0.2, 0.03, 255.0, 1.0)
 }
 
-/// An icon button for a row that is not as tall as the others.
-pub(super) fn small(button: El) -> El {
-    button.size(26.0, 26.0).radius(13.0)
-}
-
 /// How the lanes share the height of their list.
 #[derive(Clone, Copy)]
 struct Size {
@@ -1010,6 +1002,7 @@ fn ruler(s: &AppState, p: Palette, w: f32) -> El {
     el().key(RULER)
         .role("slider")
         .label(t("editor.scale"))
+        .help(t("editor.hint"))
         .grow(1.0)
         .min_w(0.0)
         .h(RULER_H)
@@ -1045,6 +1038,7 @@ fn scrollbar(s: &AppState, p: Palette, w: f32, head_w: f32) -> Option<El> {
 
 const RULER: &str = "ed-ruler";
 const LANES: &str = "ed-lanes";
+const EXPORT_H: f32 = 34.0;
 const TOOLS: &str = "ed-tools";
 pub(super) const TOOLBAR: &str = "ed-toolbar";
 
@@ -1056,7 +1050,8 @@ pub(super) struct Laid {
     lane_w: Option<f32>,
     lanes_h: Option<f32>,
     toolbar_w: Option<f32>,
-    tools_w: Option<f32>,
+    /// Of the window.
+    pub(super) window_h: f32,
 }
 
 impl Laid {
@@ -1069,13 +1064,8 @@ impl Laid {
             lane_w: cx.layout_with(RULER, |r| r[2]),
             lanes_h: cx.layout_with(LANES, |r| r[3]),
             toolbar_w: cx.layout_with(TOOLBAR, |r| r[2]),
-            tools_w: cx.layout_with(TOOLS, |r| r[2]),
+            window_h: cx.layout_with("root", |r| r[3]).unwrap_or(0.0),
         }
-    }
-
-    /// The file and the modes fit side by side.
-    pub(super) fn one_row(&self) -> bool {
-        self.toolbar_w.is_some_and(|w| w >= ONE_ROW_W)
     }
 }
 
@@ -1089,40 +1079,178 @@ pub(super) fn doing(s: &AppState) -> Option<String> {
     }
 }
 
-fn toolbar(s: &AppState, p: Palette, laid: &Laid) -> El {
+/// What goes on, in the free corner over the names; else how the tracks are used.
+fn corner(s: &AppState, p: Palette, head_w: f32) -> El {
+    let area = |h: f32| row().key("ed-corner").w(head_w).h(h).pr(12.0).gap(7.0).center_y();
+    let busy = |words: El, help: String| {
+        let words = words.font(ty::CAPTION).color(p.text_dim).help(help).grow(1.0).min_w(0.0).max_lines(2);
+        area(RULER_H).child(status_dot(p, Tone::Accent, true)).child(words)
+    };
+    if let Some(doing) = doing(s) {
+        return busy(text(doing.clone()).key("ed-doing-name"), doing);
+    }
+    if let Some(run) = redub::rendering(s) {
+        return busy(text(run.stage).key("ed-stage"), run.about);
+    }
+    if let Some((why, _)) = redub::render_blocker(s).filter(|_| redub::soon(s)) {
+        return busy(text(why.clone()).key("ed-stage"), why);
+    }
+    area(NUMBERS_H).child(
+        el().key("ed-help")
+            .role("img")
+            .label(t("editor.hint"))
+            .help(t("editor.hint"))
+            .size(NUMBERS_H, NUMBERS_H)
+            .center()
+            .child(icon_el(&icons::HELP, 14.0, p.text_faint)),
+    )
+}
+
+fn export_label() -> String {
+    t("editor.export")
+}
+
+/// As wide while it shows the progress, so that nothing moves.
+fn export_w(s: &AppState) -> f32 {
+    let menu = if has_video(s) { 20.0 } else { 0.0 };
+    (redub::about_w(&export_label(), ty::LABEL.size) * 1.15 + 36.0 + menu).max(96.0)
+}
+
+/// Exports, or offers video and audio; while a job runs, its progress, and a press cancels it.
+fn export_button(s: &AppState, p: Palette) -> El {
+    let w = export_w(s);
+    if let Some(run) = redub::rendering(s) {
+        let share = run.part.unwrap_or(0.0).clamp(0.0, 1.0);
+        let words = if run.part.is_some() { format!("{:.0} %", share * 100.0) } else { "…".to_owned() };
+        return row()
+            .key("cancel-render")
+            .role("button")
+            .label(t("redub.cancel"))
+            .help(format!("{} · {}", t("redub.cancel"), run.stage))
+            .min_w(w)
+            .h(EXPORT_H)
+            .gap(8.0)
+            .center()
+            .radius(EXPORT_H / 2.0)
+            .clip_rounded(EXPORT_H / 2.0)
+            .fill(p.accent.alpha(0.16))
+            .border(1.0, p.accent.alpha(0.6))
+            .hover(p.glass_hover)
+            .focusable(true)
+            .on_press(redub::cancel)
+            .child(
+                el().key("ed-export-part")
+                    .pin(Some(0.0), Some(0.0), None, Some(0.0))
+                    .w_frac(share)
+                    .fill(p.accent.alpha(0.4)),
+            )
+            .child(text(words).font(ty::NUM).color(p.text).a11y_hidden())
+            .child(icon_el(&icons::CLOSE, 12.0, p.text));
+    }
+    let block = redub::render_blocker(s);
+    let free = block.is_none() && !s.redub.busy();
+    let video = has_video(s);
+    let ink = p.on_accent;
+    let b = row()
+        .key("ed-export")
+        .role("button")
+        .label(export_label())
+        .min_w(w)
+        .h(EXPORT_H)
+        .gap(6.0)
+        .center()
+        .radius(EXPORT_H / 2.0)
+        .motion(motion::UI)
+        .child(text(export_label()).font(TextStyle::new(ty::LABEL.size, 600.0).lh(17.0)).color(ink).a11y_hidden())
+        .children(video.then(|| icon_el(&icons::CHEVRON_DOWN, 12.0, ink).rotate(std::f32::consts::PI)));
+    let b = accent_glass(p, b);
+    let b = if let Some((why, _)) = block { b.help(why) } else { b };
+    if !free {
+        return b.disabled(true).opacity(0.42);
+    }
+    b.hover(Color::WHITE.alpha(0.1)).focusable(true).on_press(move |s: &mut AppState| {
+        if video { editor(s).export_menu = !editor(s).export_menu } else { redub::export_tracks(s, false) }
+    })
+}
+
+pub(super) fn export_menu(s: &AppState, p: Palette) -> Option<El> {
+    if !s.redub.editor.export_menu || !shown(s) || s.redub.busy() {
+        return None;
+    }
+    let item = |key: &str, label: String, glyph: &'static rune::Icon, video: bool| {
+        row()
+            .key(key.to_owned())
+            .role("menuitem")
+            .label(label.clone())
+            .w_full()
+            .h(36.0)
+            .px(10.0)
+            .gap(10.0)
+            .center_y()
+            .radius(radius::CONTROL)
+            .hover(p.glass_hover)
+            .focusable(true)
+            .motion(motion::UI)
+            .on_press(move |s: &mut AppState| {
+                editor(s).export_menu = false;
+                redub::export_tracks(s, video);
+            })
+            .child(icon_el(glyph, 16.0, p.accent))
+            .child(text(label).font(ty::LABEL).color(p.text).a11y_hidden())
+    };
+    let items = col()
+        .w_full()
+        .role("menu")
+        .gap(2.0)
+        .child(item("export-video", t("formats.group_video"), &icons::VIDEO, true))
+        .child(item("export-audio", t("formats.group_audio"), &icons::VOLUME, false));
+    let close = |s: &mut AppState| editor(s).export_menu = false;
+    Some(popover(p, "ed-export-menu", "ed-export", 180.0, Align::End, close, items))
+}
+
+/// The one row under the tracks: the player, the tools and the export. Short of room, the seek bar shrinks first, then
+/// the delete button loses its word, the volume folds, and at last the tools go to a line of their own.
+pub(super) fn toolbar(s: &AppState, p: Palette, laid: &Laid) -> El {
+    const GAP: f32 = 8.0;
+    const APART: f32 = 14.0;
     let e = &s.redub.editor;
     let on = playing(s) || e.asked.as_ref().is_some_and(|a| a.play);
     let help = if on { t("redub.pause") } else { t("editor.play") };
     let play = playbar::play_button(p, "ed-play", on, help, toggle_play);
-    let zoomed = e.window().1;
-    let wide = laid.toolbar_w.unwrap_or(ONE_LINE_W);
-    let one_line = wide >= ONE_LINE_W;
+    let len = e.project.as_ref().map_or(0.0, Project::total) as f32;
+    let rest = playbar::Rest { at: e.head as f32, len, scrub, picture: has_video(s) };
+    let word_w = |words: &str| redub::about_w(words, 12.0) * 1.15;
+    // Of undo, the two zooms, the bin alone, the results and the export.
+    let least = 4.0 * 32.0 + word_w(&t("redub.results")) + 22.0 + export_w(s) + 5.0 * GAP;
+    let named = least - 32.0 + word_w(&t("editor.cut")) + 22.0 + 22.0;
+    let wide = laid.toolbar_w.unwrap_or(0.0);
+    let need = playbar::row_need(&rest) + APART;
+    let one_line = wide >= least + need - playbar::row_spare(&rest);
+    let named_fits = if one_line { wide >= named + need } else { wide >= named };
+    let tools_w = if named_fits { named } else { least };
+    let cut = if named_fits {
+        Button::new(t("editor.cut"))
+            .small()
+            .icon(&icons::TRASH)
+            .key("ed-cut")
+            .help(t("editor.cut_help"))
+            .disabled(e.picked.is_none())
+            .on_press(delete_picked)
+            .build(p)
+    } else {
+        icon_button_if(p, "ed-cut", &icons::TRASH, &t("editor.cut_help"), e.picked.is_some(), delete_picked)
+            .label(t("editor.cut"))
+    };
+    let undo_help = tf("speak.undo", &[("keys", &speak::UNDO_KEYS)]);
+    let closer = e.window().1 > SHORTEST_VIEW_S;
     let tools = row()
         .key(TOOLS)
-        .gap(8.0)
+        .gap(GAP)
         .center_y()
-        .child(icon_button_if(
-            p,
-            "ed-undo",
-            &icons::UNDO,
-            &tf("speak.undo", &[("keys", &speak::UNDO_KEYS)]),
-            !e.undo.is_empty(),
-            undo,
-        ))
-        .child(
-            Button::new(t("editor.cut"))
-                .small()
-                .icon(&icons::TRASH)
-                .key("ed-cut")
-                .help(t("editor.cut_help"))
-                .disabled(e.picked.is_none())
-                .on_press(delete_picked)
-                .build(p),
-        )
+        .child(icon_button_if(p, "ed-undo", &icons::UNDO, &undo_help, !e.undo.is_empty(), undo))
+        .child(cut)
         .child(icon_button_if(p, "ed-zoom-out", &ZOOM_OUT, &t("editor.zoom_out"), e.view.is_some(), |s| zoom(s, 2.0)))
-        .child(icon_button_if(p, "ed-zoom-in", &ZOOM_IN, &t("editor.zoom_in"), zoomed > SHORTEST_VIEW_S, |s| {
-            zoom(s, 0.5);
-        }))
+        .child(icon_button_if(p, "ed-zoom-in", &ZOOM_IN, &t("editor.zoom_in"), closer, |s| zoom(s, 0.5)))
         .children((!one_line).then(|| el().grow(1.0)))
         .child(
             Button::new(t("redub.results"))
@@ -1130,16 +1258,14 @@ fn toolbar(s: &AppState, p: Palette, laid: &Laid) -> El {
                 .key("ed-results")
                 .on_press(|s| s.redub.editor.results = !s.redub.editor.results)
                 .build(p),
-        );
-    const GAP: f32 = 16.0;
-    let room = if one_line { wide - laid.tools_w.unwrap_or(0.0) - GAP } else { wide };
-    let len = e.project.as_ref().map_or(0.0, Project::total) as f32;
-    let rest = playbar::Rest { at: e.head as f32, len, scrub, picture: has_video(s) };
+        )
+        .child(export_button(s, p));
+    let room = if one_line { wide - tools_w - APART } else { wide };
     let player = playbar::row_view(s, p, laid.player, room, play, other(s), &rest);
     let bar = if one_line {
-        row().gap(GAP).center_y().child(player).child(tools)
+        row().gap(APART).center_y().child(player).child(tools)
     } else {
-        col().gap(8.0).child(player.w_full()).child(tools.w_full())
+        col().gap(GAP).child(player.w_full()).child(tools.w_full())
     };
     bar.key(TOOLBAR).w_full()
 }
@@ -1208,18 +1334,10 @@ pub(super) fn view(s: &AppState, p: Palette, laid: &Laid) -> El {
         .grow(1.0)
         .min_h(0.0)
         .gap(2.0)
-        .child(row().w_full().child(el().w(head_w)).child(ruler(s, p, w)))
+        .child(row().w_full().child(corner(s, p, head_w)).child(ruler(s, p, w)))
         .child(lanes)
         .child(over);
-    col()
-        .key("editor")
-        .w_full()
-        .grow(1.0)
-        .min_h(0.0)
-        .gap(8.0)
-        .child(toolbar(s, p, laid))
-        .child(timeline)
-        .children(scrollbar(s, p, w, head_w))
+    col().key("editor").w_full().grow(1.0).min_h(0.0).gap(8.0).child(timeline).children(scrollbar(s, p, w, head_w))
 }
 
 static MUTED: rune::Icon = rune::Icon {
@@ -1300,6 +1418,12 @@ pub(super) fn demo_many(s: &mut AppState) {
             let track = Track { number: Some(number), ..p.tracks[number as usize - 3].clone() };
             p.tracks.insert(number as usize - 1, track);
         }
+    }
+}
+
+pub(super) fn demo_video(s: &mut AppState) {
+    if let Some(p) = &mut editor(s).project {
+        p.has_video = true;
     }
 }
 
@@ -1450,7 +1574,7 @@ mod tests {
                     let bottom = list[1] + list[3];
                     let cut = rows.iter().map(|r| (bottom - r[1]) / r[3]).find(|part| (0.4..0.6).contains(part));
                     assert!(cut.is_some() || (end - bottom).abs() < 1.0, "{case}: {rows:?} in {list:?}");
-                    let bottom = rects(&rt, "redub-bottom")[0];
+                    let bottom = [rects(&rt, "result-card"), rects(&rt, TOOLBAR)].concat()[0];
                     assert!((bottom[1] - list[1] - list[3]).abs() < 13.0, "{case}: {list:?} over {bottom:?}");
                 }
             }
@@ -1515,10 +1639,51 @@ mod tests {
             let mut s = AppState::default();
             redub::scene_editor_many(&mut s, plays);
             let rt = window(s, (1320.0, 900.0));
-            ["ed-play", "pb-seek", "pb-volume", "pb-loop", "pb-speed", "ed-tools", "ed-lanes"]
+            ["ed-player", "pb-seek", "pb-volume", "pb-loop", "pb-speed", "ed-tools", "ed-lanes"]
                 .map(|key| rects(&rt, key)[0])
         };
         assert_eq!(places(false), places(true));
+    }
+
+    fn press(rt: &mut Runtime<AppState>, key: &str) {
+        let [left, top, w, h] = rects(rt, key)[0];
+        let (x, y) = (left + w / 2.0, top + h / 2.0);
+        rt.pointer_move(x, y);
+        rt.pointer_down(x, y);
+        rt.pointer_up(x, y);
+        settled(rt);
+    }
+
+    #[test]
+    fn one_button_exports_shows_the_progress_and_cancels() {
+        let sent = |rt: &Runtime<AppState>| asked(&rt.state).iter().map(|(m, p)| (m.clone(), p.clone())).last();
+        for video in [false, true] {
+            let mut s = AppState::default();
+            redub::scene_editor_many(&mut s, false);
+            s.shell.asked = Some(Vec::new());
+            if video {
+                demo_video(&mut s);
+            }
+            let mut rt = window(s, (1040.0, 700.0));
+            press(&mut rt, "ed-export");
+            if video {
+                assert!(sent(&rt).is_none(), "a video asks what to make first");
+                let (menu, row) = (rects(&rt, "ed-export-menu-panel")[0], rects(&rt, TOOLBAR)[0]);
+                assert!(menu[1] + menu[3] <= row[1] + 1.0 && menu[1] > 0.0, "{menu:?} over {row:?}");
+                assert!(rects(&rt, "export-video")[0][1] < rects(&rt, "export-audio")[0][1]);
+                press(&mut rt, "export-video");
+                assert!(rects(&rt, "ed-export-menu-panel").is_empty());
+            }
+            let (method, params) = sent(&rt).unwrap();
+            let output = if video { "video" } else { "audio" };
+            assert_eq!((method.as_str(), params["output"].as_str()), ("redub.tracks_export", Some(output)));
+            press(&mut rt, "cancel-render");
+            rt.update(|s, _| {
+                let id = asked(s).len() as u64;
+                redub::on_engine(s, &EngineMsg::Response { id, result: Ok(json!({ "job": "job1" })) });
+            });
+            assert_eq!(sent(&rt).unwrap().0, "redub.cancel");
+        }
     }
 
     #[test]

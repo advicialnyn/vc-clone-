@@ -1023,8 +1023,9 @@ pub fn view(s: &AppState, cx: &mut Cx<AppState>) -> El {
         root = root.radius(WINDOW_RADIUS).clip_rounded(WINDOW_RADIUS);
     }
     // The video's picture floats over the page, under every menu and dialog.
-    let player_row = cx.layout_with(super::editor::TOOLBAR, |r| r[1] + r[3]);
-    for layer in super::playbar::overlay(s, p, player_row) {
+    let window_h = cx.layout_with("root", |r| r[3]);
+    let row_h = window_h.zip(cx.layout_with(super::editor::TOOLBAR, |r| r[1])).map(|(all, top)| all - top);
+    for layer in super::playbar::overlay(s, p, row_h) {
         root = root.child(layer);
     }
     root = root.children(super::offer::card(s, p));
@@ -1065,6 +1066,7 @@ pub(super) fn overlays(s: &AppState, p: Palette) -> Vec<El> {
     overlays.extend(super::marks::overlay(s, p));
     overlays.extend(super::marks::guide(s, p));
     overlays.extend(super::redub::fold_overlay(s, p));
+    overlays.extend(super::editor::export_menu(s, p));
     overlays.extend(super::refclip::more_overlay(s, &p));
     overlays.extend(super::voiceimport::overlay(s, &p));
     overlays.extend(super::lang::overlay(s, &p)); // after the panels: a language chip inside one opens above it

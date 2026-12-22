@@ -935,12 +935,30 @@ pub fn segmented_fill(
     enabled: bool,
     on_pick: impl Fn(&mut AppState, usize) + Clone + 'static,
 ) -> El {
-    let mut strip =
-        row().key(key.to_owned()).w_full().center_y().padding(3.0).gap(2.0).radius(17.0).fill(p.well).border_gradient(
-            1.0,
-            Color::BLACK.alpha(0.35),
-            p.well_rim,
-        );
+    segmented_fill_sized(p, key, options, helps, selected, enabled, 28.0, on_pick)
+}
+
+/// [`segmented_fill`] with options `h` points high.
+#[allow(clippy::too_many_arguments)]
+pub fn segmented_fill_sized(
+    p: Palette,
+    key: &str,
+    options: &[&str],
+    helps: &[&str],
+    selected: usize,
+    enabled: bool,
+    h: f32,
+    on_pick: impl Fn(&mut AppState, usize) + Clone + 'static,
+) -> El {
+    let mut strip = row()
+        .key(key.to_owned())
+        .w_full()
+        .center_y()
+        .padding(3.0)
+        .gap(2.0)
+        .radius(h / 2.0 + 3.0)
+        .fill(p.well)
+        .border_gradient(1.0, Color::BLACK.alpha(0.35), p.well_rim);
     for (i, name) in options.iter().enumerate() {
         let on = i == selected;
         let mut opt = row()
@@ -950,11 +968,11 @@ pub fn segmented_fill(
             .checked(on)
             .focusable(enabled)
             .grow(1.0)
-            .min_h(28.0)
+            .min_h(h)
             .px(8.0)
             .py(4.0)
             .center()
-            .radius(14.0)
+            .radius(h / 2.0)
             .fill(if on { p.accent.alpha(0.22) } else { Color::TRANSPARENT })
             .border(1.0, if on { p.accent.alpha(0.5) } else { Color::TRANSPARENT })
             .motion(motion::UI)

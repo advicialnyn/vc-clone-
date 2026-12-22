@@ -1131,7 +1131,6 @@ pub(super) fn row_view(
     word: Option<String>,
     rest: &Rest,
 ) -> El {
-    const GAP: f32 = 8.0;
     let now = s.playbar.now.as_ref().filter(|_| in_row(s));
     let (played, whole, bar) = match now {
         Some(n) => (elapsed(n), total(n), track_bar(p, n, follow(s, p, n, at))),
@@ -1143,15 +1142,11 @@ pub(super) fn row_view(
         }
     };
     let word = word.map(|w| badge(p, &w, Tone::Accent));
-    let times = 8.0 * (played.len() + whole.len()) as f32;
     // The bar below has these for the sound of another tab.
     let knobs = !docked(s);
-    let least = 38.0 + times + SEEK_MIN_W + 2.0 * GAP;
-    let least = least + if knobs { 32.0 + 2.0 + VOLUME_W + 32.0 + 60.0 + 4.0 * GAP } else { 0.0 };
-    let least = least + if word.is_some() { WORD_W + GAP } else { 0.0 };
-    let pictured = least + if rest.picture { THUMB_H * 16.0 / 9.0 + GAP } else { 0.0 };
-    let folded = room < pictured;
-    let picture = rest.picture && room >= pictured - VOLUME_W;
+    let need = row_need(rest);
+    let folded = room < need;
+    let picture = rest.picture && room >= need - VOLUME_W;
     let knobs = knobs.then(|| {
         let sound = if folded { volume_button(s, p) } else { volume(s, p) };
         [sound, loop_button(s, p), speed_chip(s, p)]
@@ -1177,9 +1172,23 @@ pub(super) fn row_view(
         .children(knobs.into_iter().flatten())
 }
 
+const GAP: f32 = 8.0;
 /// Of the word that says what plays, in every language.
 const WORD_W: f32 = 74.0;
 const SEEK_MIN_W: f32 = 60.0;
+
+/// The least width of [`row_view`] with everything in it, the same whatever plays.
+pub(super) fn row_need(rest: &Rest) -> f32 {
+    let times = 16.0 * clock(rest.len).len() as f32;
+    let picture = if rest.picture { THUMB_H * 16.0 / 9.0 + GAP } else { 0.0 };
+    let knobs = 32.0 + 2.0 + VOLUME_W + 32.0 + 60.0 + 3.0 * GAP;
+    38.0 + times + SEEK_MIN_W + WORD_W + knobs + picture + 5.0 * GAP
+}
+
+/// What [`row_view`] saves of [`row_need`] when the volume folds and the picture goes.
+pub(super) fn row_spare(rest: &Rest) -> f32 {
+    VOLUME_W + if rest.picture { THUMB_H * 16.0 / 9.0 + GAP } else { 0.0 }
+}
 
 type StripView<'a> = ([f32; 4], f32, Palette, &'a Now, f32, f32);
 
@@ -1346,9 +1355,10 @@ fn loading_bar(p: Palette, loaded: Option<f32>, track: f32, knob: f32) -> El {
     }
 }
 
-/// The video's big picture, then the open menu over it. `under`: the lower edge of the row that holds the player.
-pub(super) fn overlay(s: &AppState, p: Palette, under: Option<f32>) -> Vec<El> {
-    video_panel(s, p, under).into_iter().chain(speed_menu(s, p)).chain(volume_menu(s, p)).collect()
+/// The video's big picture, then the open menu over it. `row_h`: from the top of the row that holds the player to the
+/// bottom of the window.
+pub(super) fn overlay(s: &AppState, p: Palette, row_h: Option<f32>) -> Vec<El> {
+    video_panel(s, p, row_h).into_iter().chain(speed_menu(s, p)).chain(volume_menu(s, p)).collect()
 }
 
 /// The big picture's distance from the header, the bar and the window's sides: the bar's own side margin.
@@ -1402,7 +1412,7 @@ fn toggle_full(s: &mut AppState, tx: &mut rune::Tx) {
 
 /// The big picture, while its sound plays: over the screen between the header and the bar, or over the whole window
 /// once full screen. A press beside it, Esc or another tab puts it back in the bar.
-fn video_panel(s: &AppState, p: Palette, under: Option<f32>) -> Vec<El> {
+fn video_panel(s: &AppState, p: Palette, row_h: Option<f32>) -> Vec<El> {
     let Some(n) = s.playbar.now.as_ref().filter(|n| n.video.is_some() && s.playbar.video_big) else { return vec![] };
     let Some(pixels) = super::video::pixels() else { return vec![] };
     let full = s.playbar.video_full;
@@ -1450,10 +1460,8 @@ fn video_panel(s: &AppState, p: Palette, under: Option<f32>) -> Vec<El> {
     if full {
         return vec![panel.pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0))];
     }
-    let (top, bottom) = match under.filter(|_| in_row(s)) {
-        Some(under) => (under, 0.0),
-        None => (super::shell::HEADER_HEIGHT, DOCK_H),
-    };
+    let top = super::shell::HEADER_HEIGHT;
+    let bottom = row_h.filter(|_| in_row(s)).unwrap_or(DOCK_H);
     let scrim = el()
         .key("pb-video-scrim")
         .pin(Some(0.0), Some(top), Some(0.0), Some(bottom))
@@ -1493,7 +1501,7 @@ fn speed_menu(s: &AppState, p: Palette) -> Option<El> {
                 .child(el().w(14.0).children(on.then(|| icon_el(&icons::CHECK, 13.0, p.accent)))),
         );
     }
-    let panel = menu_panel(s, p, "pb-speed")
+    let panel = menu_panel(p, "pb-speed")
         .key("pb-speed-menu")
         .w(112.0)
         .gap(4.0)
@@ -1502,9 +1510,7 @@ fn speed_menu(s: &AppState, p: Palette) -> Option<El> {
     Some(el().key("pb-speed-layer").pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0)).child(scrim).child(panel))
 }
 
-/// Over the bar, under the editor's row.
-fn menu_panel(s: &AppState, p: Palette, anchor: &str) -> El {
-    let side = if docked(s) { Side::Top } else { Side::Bottom };
+fn menu_panel(p: Palette, anchor: &str) -> El {
     col()
         .padding(6.0)
         .radius(radius::CARD + 2.0)
@@ -1512,7 +1518,7 @@ fn menu_panel(s: &AppState, p: Palette, anchor: &str) -> El {
         .gradient(p.glass_top, p.glass_bottom)
         .border_gradient(1.0, p.rim_top, p.rim_bottom)
         .shadow(14.0, 40.0, p.shadow)
-        .anchored(anchor, side, Align::Center, 8.0)
+        .anchored(anchor, Side::Top, Align::Center, 8.0)
         .transition(rune::Transition::scale(0.98))
 }
 
@@ -1533,7 +1539,7 @@ fn volume_menu(s: &AppState, p: Palette) -> Option<El> {
         .key("pb-volume-scrim")
         .pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0))
         .on_press(|s: &mut AppState| s.playbar.volume_menu = false);
-    let panel = menu_panel(s, p, "pb-volume-open").key("pb-volume-menu").pr(12.0).child(volume(s, p));
+    let panel = menu_panel(p, "pb-volume-open").key("pb-volume-menu").pr(12.0).child(volume(s, p));
     Some(el().key("pb-volume-layer").pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0)).child(scrim).child(panel))
 }
 
