@@ -65,7 +65,8 @@
   tersedia dalam mode Komersial. Instal **Ucapan, musik, dan efek** di **Pengaturan** > **Modul**.
 * **Putar otomatis di samping Buat:** sakelar **Putar hasil begitu dibuat** dari Pengaturan kini juga ada di samping
   Buat di Bicara, sebagai **Putar otomatis: aktif / nonaktif**. Aktifkan saat ucapan sedang dibuat, dan ucapan itu
-  diputar dari awal. Jika aktif, pengatur volume kini muncul sebelum kata-kata pertama diputar.
+  diputar dari awal, setelah yang sedang diputar selesai. Jika aktif, pengatur volume kini muncul sebelum kata-kata
+  pertama diputar.
 * **Geser posisi saat ucapan masih dibuat:** bilah pemutar kini punya kenop juga selama teks dibuat. Klik atau seret di
   dalam bagian yang sudah jadi untuk mendengarnya lagi atau melompat maju; sebelumnya ini baru bisa setelah seluruh teks
   siap.
@@ -73,10 +74,11 @@
   teks satu per satu. Antrean tetap ada setelah aplikasi dimulai ulang, dan teks yang gagal tidak menghentikan yang
   lain. Tab Antrean yang baru menampilkan teks yang sedang dibuat, yang menunggu, dan yang selesai; yang selesai tetap
   ada di daftar setelah aplikasi dimulai ulang. Di sana Anda dapat menjeda antrean, menghapus teks yang menunggu, dan
-  mencoba lagi teks yang gagal atau dihentikan. Pemutar mengikuti antrean seperti daftar putar dan tidak pernah memotong
-  teks yang sedang diputar; di tab Antrean Anda dapat memutar teks mana pun yang sudah memiliki suara. Setelah pemutar
-  dijeda atau ditutup, tidak ada yang mulai sendiri sampai Anda menekan putar, mengaktifkan putar otomatis, atau
-  menambahkan atau mencoba lagi teks saat tidak ada teks lain yang menunggu atau sedang dibuat.
+  mencoba lagi teks yang gagal atau dihentikan. Pemutar mengikuti antrean seperti daftar putar, dan antrean tidak pernah
+  memotong teksnya sendiri yang sedang diputar; di tab Antrean Anda dapat memutar teks mana pun yang sudah memiliki
+  suara. Setelah pemutar dijeda atau ditutup, tidak ada yang mulai sendiri sampai Anda menekan putar, mengaktifkan putar
+  otomatis saat pemutar tertutup, atau menambahkan atau mencoba lagi teks saat tidak ada teks lain yang menunggu atau
+  sedang dibuat.
 
 ## 0.13.3
 

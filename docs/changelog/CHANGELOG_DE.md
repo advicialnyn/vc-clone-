@@ -68,7 +68,8 @@
   Effekte** unter **Einstellungen** > **Module**.
 * **Autoplay neben Erzeugen:** Der Schalter **Ergebnisse gleich abspielen** aus den Einstellungen ist jetzt auch neben
   Erzeugen in Sprechen, als **Autoplay: an / aus**. Schalten Sie ihn ein, während Sprache entsteht, wird sie von Anfang
-  an abgespielt. Ist er an, erscheint der Lautstärkeregler jetzt schon vor den ersten Wörtern.
+  an abgespielt, und zwar nach dem, was schon läuft. Ist er an, erscheint der Lautstärkeregler jetzt schon vor den
+  ersten Wörtern.
 * **Spulen, während die Sprache noch entsteht:** Die Player-Leiste hat jetzt auch beim Erzeugen eines Textes ihren
   Regler. Klicken oder ziehen Sie im schon fertigen Teil, um ihn noch einmal zu hören oder vorzuspringen; bisher ging
   das erst, wenn der ganze Text fertig war.
@@ -77,10 +78,10 @@
   ein fehlgeschlagener Text hält die anderen nicht auf. Der neue Tab „Warteschlange“ zeigt den Text, der gerade
   entsteht, die wartenden und die fertigen, die auch nach einem Neustart in der Liste bleiben. Dort können Sie die
   Warteschlange pausieren, wartende Texte entfernen und fehlgeschlagene oder angehaltene erneut versuchen. Der Player
-  spielt die Warteschlange wie eine Playlist ab und unterbricht nie den Text, der gerade läuft; im Tab „Warteschlange“
-  können Sie jeden Text abspielen, der schon Ton hat. Wenn Sie den Player pausieren oder schließen, startet nichts von
-  selbst, bis Sie auf Wiedergabe drücken, Autoplay einschalten oder einen Text hinzufügen oder erneut versuchen, während
-  kein anderer wartet oder entsteht.
+  spielt die Warteschlange wie eine Playlist ab, und die Warteschlange unterbricht nie einen eigenen Text, der gerade
+  läuft; im Tab „Warteschlange“ können Sie jeden Text abspielen, der schon Ton hat. Wenn Sie den Player pausieren oder
+  schließen, startet nichts von selbst, bis Sie auf Wiedergabe drücken, Autoplay bei geschlossenem Player einschalten
+  oder einen Text hinzufügen oder erneut versuchen, während kein anderer wartet oder entsteht.
 
 ## 0.13.3
 

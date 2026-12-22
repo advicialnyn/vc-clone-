@@ -63,7 +63,8 @@
   Instale **Fala, música e efeitos** em **Configurações** > **Módulos**.
 * **Autoplay ao lado de Gerar:** o botão **Reproduzir os resultados ao criá-los** das Configurações agora também fica ao
   lado de Gerar em Falar, como **Autoplay: ativado / desativado**. Se você o ativar enquanto a fala é gerada, ela toca
-  desde o início. Com o autoplay ativado, o controle de volume agora aparece antes das primeiras palavras.
+  desde o início, depois do que já estiver tocando. Com o autoplay ativado, o controle de volume agora aparece antes das
+  primeiras palavras.
 * **Avance e volte enquanto a fala ainda é gerada:** a barra do player agora tem o controle de posição também durante a
   geração de um texto. Clique ou arraste dentro da parte já pronta para ouvi-la de novo ou avançar; antes isso só
   funcionava com o texto inteiro pronto.
@@ -71,10 +72,10 @@
   textos um após o outro. A fila continua lá depois de reiniciar o aplicativo, e um texto que falha não interrompe os
   demais. A nova aba Fila mostra o texto que está sendo gerado, os que esperam e os concluídos, que continuam na lista
   depois de reiniciar. Nela você pode pausar a fila, remover textos em espera e tentar de novo os que falharam ou foram
-  parados. O player segue a fila como uma playlist e nunca corta o texto que está tocando; na aba Fila você pode
-  reproduzir qualquer texto que já tenha som. Depois que você pausa ou fecha o player, nada começa sozinho até você
-  apertar reproduzir, ativar o Autoplay ou adicionar ou tentar de novo um texto quando nenhum outro está esperando ou
-  sendo gerado.
+  parados. O player segue a fila como uma playlist, e a fila nunca corta um texto dela que esteja tocando; na aba Fila
+  você pode reproduzir qualquer texto que já tenha som. Depois que você pausa ou fecha o player, nada começa sozinho até
+  você apertar reproduzir, ativar o Autoplay com o player fechado ou adicionar ou tentar de novo um texto quando nenhum
+  outro está esperando ou sendo gerado.
 
 ## 0.13.3
 

@@ -63,7 +63,8 @@
   in modalità commerciale. Installa **Voce, musica ed effetti** in **Impostazioni** > **Moduli**.
 * **Autoplay accanto a Genera:** l'interruttore **Riproduci i risultati appena creati** delle Impostazioni ora è anche
   accanto a Genera in Parla, come **Autoplay: attivo / disattivato**. Se lo attivi mentre il parlato viene generato,
-  questo parte dall'inizio. Con l'autoplay attivo, il controllo del volume ora appare prima delle prime parole.
+  questo parte dall'inizio, dopo ciò che è già in riproduzione. Con l'autoplay attivo, il controllo del volume ora
+  appare prima delle prime parole.
 * **Spostati nel parlato mentre viene ancora generato:** la barra del lettore ora ha il cursore anche mentre un testo
   viene generato. Fai clic o trascina nella parte già pronta per riascoltarla o andare avanti; prima si poteva solo
   quando tutto il testo era pronto.
@@ -71,9 +72,10 @@
   i testi uno dopo l’altro. La coda resta dopo il riavvio dell’app, e un testo che non riesce non ferma gli altri. La
   nuova scheda Coda mostra il testo in corso, quelli in attesa e quelli completati, che restano nell’elenco anche dopo
   il riavvio. Lì puoi sospendere la coda, rimuovere i testi in attesa e riprovare quelli non riusciti o fermati. Il
-  lettore segue la coda come una playlist e non interrompe mai il testo in riproduzione; nella scheda Coda puoi
-  riprodurre qualsiasi testo che abbia già un audio. Se metti in pausa o chiudi il lettore, niente parte da solo finché
-  non premi riproduci, attivi Autoplay o aggiungi o riprovi un testo mentre nessun altro è in attesa o in corso.
+  lettore segue la coda come una playlist, e la coda non interrompe mai un proprio testo in riproduzione; nella scheda
+  Coda puoi riprodurre qualsiasi testo che abbia già un audio. Se metti in pausa o chiudi il lettore, niente parte da
+  solo finché non premi riproduci, attivi Autoplay a lettore chiuso o aggiungi o riprovi un testo mentre nessun altro è
+  in attesa o in corso.
 
 ## 0.13.3
 

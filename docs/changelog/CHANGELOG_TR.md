@@ -58,8 +58,8 @@
   görüntüyle dışa aktarılır. Şarkı söyleme müzikte kalır. Ticari modda henüz kullanılamaz. **Konuşma, müzik ve
   efektler**'i **Ayarlar** > **Modüller** bölümünden yükleyin.
 * **Oluştur'un yanında otomatik oynatma:** Ayarlar'daki **Sonuçları oluştukça oynat** anahtarı artık Konuşma'da
-  Oluştur'un yanında da var: **Otomatik oynatma: açık / kapalı**. Konuşma oluşturulurken açarsanız konuşma baştan
-  çalınır. Açıkken ses düzeyi denetimi artık ilk sözcüklerden önce görünür.
+  Oluştur'un yanında da var: **Otomatik oynatma: açık / kapalı**. Konuşma oluşturulurken açarsanız konuşma, o sırada
+  çalan bittikten sonra baştan çalınır. Açıkken ses düzeyi denetimi artık ilk sözcüklerden önce görünür.
 * **Konuşma hâlâ oluşturulurken ileri geri sarın:** oynatıcı çubuğunda artık metin oluşturulurken de kaydırma düğmesi
   var. Yeniden dinlemek veya ileri atlamak için hazır olan bölümün içinde tıklayın ya da sürükleyin; önceden bu yalnızca
   metnin tamamı hazır olunca çalışıyordu.
@@ -67,10 +67,10 @@
   birbiri ardına oluşturur. Kuyruk, uygulama yeniden başlatıldığında da korunur ve başarısız olan bir metin diğerlerini
   durdurmaz. Yeni Kuyruk sekmesi, oluşturulan metni, bekleyenleri ve bitenleri gösterir; bitenler yeniden başlatmadan
   sonra da listede kalır. Orada kuyruğu duraklatabilir, bekleyen metinleri kaldırabilir, başarısız olan veya
-  durdurulanları yeniden deneyebilirsiniz. Oynatıcı kuyruğu bir çalma listesi gibi izler ve çalan metni asla yarıda
-  kesmez; Kuyruk sekmesinde sesi olan her metni çalabilirsiniz. Oynatıcıyı duraklattığınızda veya kapattığınızda, siz
-  oynat düğmesine basana, otomatik oynatmayı açana ya da bekleyen veya oluşturulan başka metin yokken bir metin ekleyene
-  veya yeniden deneyene kadar hiçbir şey kendiliğinden başlamaz.
+  durdurulanları yeniden deneyebilirsiniz. Oynatıcı kuyruğu bir çalma listesi gibi izler ve kuyruk, çalan kendi metnini
+  asla yarıda kesmez; Kuyruk sekmesinde sesi olan her metni çalabilirsiniz. Oynatıcıyı duraklattığınızda veya
+  kapattığınızda, siz oynat düğmesine basana, oynatıcı kapalıyken otomatik oynatmayı açana ya da bekleyen veya
+  oluşturulan başka metin yokken bir metin ekleyene veya yeniden deneyene kadar hiçbir şey kendiliğinden başlamaz.
 
 ## 0.13.3
 
