@@ -33,8 +33,12 @@ pub enum Outcome {
 impl Outcome {
     /// The connection failed, not the server or this computer.
     pub fn offline(&self) -> bool {
-        matches!(self, Outcome::Unreachable(why) if OFFLINE.contains(&why.as_str()))
+        matches!(self, Outcome::Unreachable(why) if is_offline(why))
     }
+}
+
+pub(crate) fn is_offline(why: &str) -> bool {
+    OFFLINE.contains(&why)
 }
 
 pub fn server() -> String {

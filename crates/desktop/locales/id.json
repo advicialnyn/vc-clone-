@@ -2100,6 +2100,7 @@
   "cloud.buy": "Beli lagi",
   "cloud.refresh": "Tanyakan lagi",
   "cloud.unreachable": "Cloud tidak dapat dihubungi.",
+  "cloud.closed": "Cloud belum dibuka.",
   "cloud.not_active": "Lisensi sedang digunakan di komputer lain.",
   "cloud.debt.other": "{n} kredit terutang setelah pengembalian dana.",
   "legal.support": "Dukungan",

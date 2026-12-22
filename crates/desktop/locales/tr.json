@@ -2165,6 +2165,7 @@
   "cloud.buy": "Daha fazla al",
   "cloud.refresh": "Yeniden sor",
   "cloud.unreachable": "Buluta ulaşılamadı.",
+  "cloud.closed": "Bulut henüz açılmadı.",
   "cloud.not_active": "Lisans başka bir bilgisayarda kullanılıyor.",
   "cloud.debt.one": "İade sonrası {n} kredi borcunuz var.",
   "cloud.debt.other": "İade sonrası {n} kredi borcunuz var.",

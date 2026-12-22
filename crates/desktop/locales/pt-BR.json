@@ -2165,6 +2165,7 @@
   "cloud.buy": "Comprar mais",
   "cloud.refresh": "Consultar de novo",
   "cloud.unreachable": "Não foi possível acessar a nuvem.",
+  "cloud.closed": "A nuvem ainda não está aberta.",
   "cloud.not_active": "A licença está em uso em outro computador.",
   "cloud.debt.one": "{n} crédito é devido após um reembolso.",
   "cloud.debt.other": "{n} créditos são devidos após um reembolso.",

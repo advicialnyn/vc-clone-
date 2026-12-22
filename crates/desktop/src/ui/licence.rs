@@ -203,6 +203,10 @@ pub(super) fn id(s: &AppState) -> Option<&str> {
     s.licence.licence.as_ref().map(|l| l.id.as_str())
 }
 
+pub(super) fn server(s: &AppState) -> &str {
+    &s.licence.server
+}
+
 #[cfg(test)]
 pub(super) fn demo_replaced(s: &mut AppState, id: &str) {
     s.licence.arrived = s.licence.licence.clone().map(|l| Licence { id: id.into(), ..l });
@@ -472,6 +476,7 @@ fn set_mode(s: &mut AppState, on: bool) -> bool {
             return false;
         }
     }
+    let comes_on = on && !s.licence.commercial;
     s.licence.commercial = on;
     (s.licence.turning, s.licence.wished) = (None, false);
     if on {
@@ -479,7 +484,7 @@ fn set_mode(s: &mut AppState, on: bool) -> bool {
     }
     s.licence.origin = None;
     shell::engine_follows_mode(s);
-    if on {
+    if comes_on {
         cloud::confirmed(s);
     }
     true
@@ -1729,7 +1734,17 @@ mod tests {
         answered(&mut s, "demo", false, Outcome::Active);
         assert_eq!(s.cloud.asked, 0, "a routine check that changes nothing asks nothing");
         demo_replaced(&mut s, "another");
-        assert!(s.cloud.asked > 0 && !cloud::is_refused(&s));
+        assert_eq!((s.cloud.asked, cloud::is_refused(&s)), (1, false), "another licence asks once");
+    }
+
+    #[test]
+    fn another_data_folder_forgets_the_balance() {
+        let mut s = AppState::default();
+        cloud::scene_balance(&mut s);
+        let folder = PathBuf::from("/another");
+        let link = Link { data: folder.clone(), config: folder, keys: Vec::new(), server: String::new() };
+        follow(&mut s, &link);
+        assert_eq!(s.cloud.balance, None);
     }
 
     #[test]

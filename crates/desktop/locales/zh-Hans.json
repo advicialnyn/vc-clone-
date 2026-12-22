@@ -2100,6 +2100,7 @@
   "cloud.buy": "购买更多",
   "cloud.refresh": "重新查询",
   "cloud.unreachable": "无法连接云端。",
+  "cloud.closed": "云端尚未开放。",
   "cloud.not_active": "许可证正在另一台电脑上使用。",
   "cloud.debt.other": "退款后欠 {n} 积分。",
   "legal.support": "支持",

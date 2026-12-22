@@ -2165,6 +2165,7 @@
   "cloud.buy": "Mehr kaufen",
   "cloud.refresh": "Erneut abfragen",
   "cloud.unreachable": "Die Cloud ist nicht erreichbar.",
+  "cloud.closed": "Die Cloud ist noch nicht verfügbar.",
   "cloud.not_active": "Die Lizenz wird auf einem anderen Computer verwendet.",
   "cloud.debt.one": "Nach einer Erstattung ist {n} Credit offen.",
   "cloud.debt.other": "Nach einer Erstattung sind {n} Credits offen.",
