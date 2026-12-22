@@ -18,11 +18,12 @@ HANDLER = Path(__file__).parents[2] / "docker" / "worker" / "handler.py"
         ("exit 0", 0, False),
         ("exit 1", 1, False),
         ("exit 3", 3, True),
+        ("exit 4", 4, True),
         ("exit 101", 101, True),
         ("kill -9 $$", -9, True),
     ],
 )
-def test_a_worker_that_did_not_clean_up_asks_for_a_new_container(tmp_path, monkeypatch, ends, code, fresh):
+def test_a_worker_that_left_something_or_has_no_card_asks_for_a_new_container(tmp_path, monkeypatch, ends, code, fresh):
     worker = tmp_path / "mimvox-worker"
     worker.write_text(f'#!/bin/sh\necho "$1" > "{tmp_path}/link"\n{ends}\n', encoding="utf-8")
     worker.chmod(0o755)

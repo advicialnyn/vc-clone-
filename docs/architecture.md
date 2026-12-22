@@ -127,6 +127,7 @@ container:
 | 1 | the last report was not sent, or the work link cannot be used; nothing of the job is left | false |
 | 2 | wrong command line | true |
 | 3 | the worker panicked, or a process or a file of the job may be left | true |
+| 4 | the part failed because the graphics card cannot be used (`gpu_unavailable`), so the next one would too; the last report may not have been sent | true |
 | other | a panic during the clean-up (101), or an end by a signal (negative) | true |
 
 How long the worker waits (`crates/worker/src/watchdog.rs`, `transport.rs`):

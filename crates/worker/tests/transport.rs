@@ -573,7 +573,7 @@ fn the_engine_is_told_to_use_nothing_but_the_card() {
 #[test]
 fn a_card_that_cannot_be_used_is_reported_as_what_another_worker_may_do() {
     let setup = Setup::new(&["FAIL not_ready gpu_unavailable"]);
-    assert_eq!(setup.run().code, Some(0));
+    assert_eq!(setup.run().code, Some(4));
     match setup.end() {
         End::Failed { code, message } => {
             assert_eq!(code, "not_ready");
@@ -582,6 +582,16 @@ fn a_card_that_cannot_be_used_is_reported_as_what_another_worker_may_do() {
         End::Done { .. } => panic!("the part was made"),
     }
 }
+    setup.assert_left_nothing();
+}
+
+#[test]
+fn a_card_that_cannot_be_used_is_told_to_the_container_also_without_the_server() {
+    let setup = Setup::new(&["FAIL not_ready gpu_unavailable"]);
+    setup.cloud().refuse_reports = true;
+    assert_eq!(setup.run().code, Some(4));
+    let other = Setup::new(&["FAIL not_ready whisper_missing"]);
+    assert_eq!(other.run().code, Some(0));
 
 #[test]
 fn a_result_too_large_for_a_link_is_reported_without_asking_for_one() {

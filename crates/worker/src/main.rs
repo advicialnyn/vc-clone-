@@ -42,6 +42,8 @@ const UNTOLD: u8 = 1;
 const USAGE: u8 = 2;
 /// The worker panicked, or something of the job may be left: the container must not take another one.
 const UNCLEAN: u8 = 3;
+/// The graphics card cannot be used: the next part would fail here too.
+const NO_CARD: u8 = 4;
 
 fn main() -> ExitCode {
     let mut args = std::env::args_os().skip(1).map(|arg| arg.into_string().unwrap_or_default());
@@ -142,6 +144,7 @@ fn work(server: &Arc<Server>, adopts: bool) -> u8 {
     let mut delivery = Delivery::new(server, engine.killer(), &watchdog);
     let ran = recipe::run(&engine, &part(&work, &recipe, &inputs), &mut delivery, limits());
     watchdog.stand_down();
+    let no_card = ran.as_ref().is_err_and(|failure| failure.reason.as_deref() == Some("gpu_unavailable"));
     let code = if delivery.gone {
         log(format_args!("the part is no longer wanted"));
         TOLD
@@ -160,7 +163,7 @@ fn work(server: &Arc<Server>, adopts: bool) -> u8 {
         engine.killer().kill();
     }
     engine.stop();
-    code
+    if no_card { NO_CARD } else { code }
 }
 
 /// Everything up to an engine that said hello; the folder holds the inputs.
