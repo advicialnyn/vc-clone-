@@ -2,13 +2,14 @@ import asyncio
 import json
 import os
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
 import soundfile as sf
 from mimvox_engine import audio_util as au
 from mimvox_engine import config, licence, media, results, speakers, speech
-from mimvox_engine.redub import tracks
+from mimvox_engine.redub import tracks, video
 from mimvox_engine.registry import EngineError
 
 SR = 48000
@@ -195,6 +196,30 @@ def test_an_export_is_a_result_with_the_licence_of_what_is_heard(split, tmp_path
         assert (side["mode"], side["source_name"], side["ai_generated"]) == ("tracks", "scene.wav", made)
         assert side["licence"] == ("MVX-0427193" if made else None)
         assert media.is_ai_generated(done["path"]) is made
+
+
+@needs_ffmpeg
+def test_a_cancelled_video_export_leaves_no_result(split, monkeypatch):
+    ctx, project, _ = split
+    outputs = Path(ctx.data_dir) / "outputs"
+
+    def stopped(*_args):
+        raise asyncio.CancelledError
+
+    monkeypatch.setattr(video, "options", lambda *_args: SimpleNamespace(video=True, container="mp4"))
+    monkeypatch.setattr(video, "mux", stopped)
+    params = {"project": project["id"], "tracks": whole(project), "output": "video"}
+    started = asyncio.run(tracks.redub_tracks_export(ctx, params))
+    asyncio.run(ctx.jobs[started["job"]](started["job"]))
+    event, data = ctx.events[-1]
+    assert (event, data["code"]) == ("redub.error", "cancelled")
+    assert not list(outputs.glob("*"))
+
+    monkeypatch.setattr(video, "mux", lambda _source, _wav, dest, *_args: dest.write_bytes(b"video"))
+    done = ctx.finish(asyncio.run(tracks.redub_tracks_export(ctx, params)))
+    assert Path(done["video_path"]) == Path(done["path"]).with_suffix(".mp4")
+    assert Path(done["video_path"]).read_bytes() == b"video"
+    assert not any((Path(ctx.data_dir) / "tmp").glob("job-*"))
 
 
 @needs_ffmpeg

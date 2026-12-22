@@ -9,6 +9,7 @@ import json
 import logging
 import math
 import re
+import shutil
 import threading
 import time
 import uuid
@@ -328,20 +329,17 @@ async def redub_tracks_export(ctx: Context, params: dict[str, Any]) -> dict[str,
     async def work(job: str, finish: Any) -> None:
         t0 = time.time()
         workdir = data.tmp / job
-        emit = transcribe.Emit(ctx, job, ranges([("mix", 40.0), ("save", 30.0), ("mux", 30.0)]))
-        try:
-            emit.stage("mix", 0)
-            mix = await aio.run_io(_mix, info, clips)
-            emit.stage("save", 0)
+        emit = transcribe.Emit(ctx, job, ranges([("mix", 40.0), ("mux", 30.0), ("save", 30.0)]))
+        made = workdir / f"video.{out.container}"
+
+        # In one step at the end: a cancelled export leaves nothing in the results.
+        def save(mix: np.ndarray) -> tuple[dict[str, Any], dict[str, Any]]:
             also = (out.container,) if out.video else ()
-            saved = await aio.run_io(media.save_result, data, mix, SR, "redub_", out_fmt, also, tag or False)
+            saved = media.save_result(data, mix, SR, "redub_", out_fmt, also, tag or False)
             video_path = None
             if out.video:
-                emit.stage("mux", 0)
-                wav = await aio.run_io(video.write_mix_wav, workdir / "mix.wav", mix, SR)
                 video_path = Path(saved["path"]).with_suffix("." + out.container)
-                await aio.run_io(video.mux, source, wav, video_path, out.container, None, None, tag or False)
-            emit.stage("mux", 100)
+                shutil.move(made, video_path)
             fields = {
                 "kind": "redub",
                 "mode": "tracks",
@@ -351,7 +349,20 @@ async def redub_tracks_export(ctx: Context, params: dict[str, Any]) -> dict[str,
                 "video_path": video_path,
             }
             made_under = licence.read_label(au.tag_licences(tag))
-            await aio.run_io(results.record, saved, {**fields, "ai_generated": tag is not None, "licence": made_under})
+            results.record(saved, {**fields, "ai_generated": tag is not None, "licence": made_under})
+            return saved, fields
+
+        try:
+            emit.stage("mix", 0)
+            mix = await aio.run_io(_mix, info, clips)
+            if out.video:
+                emit.stage("mux", 0)
+                wav = await aio.run_io(video.write_mix_wav, workdir / "mix.wav", mix, SR)
+                await aio.run_io(video.mux, source, wav, made, out.container, None, None, tag or False)
+            emit.stage("save", 0)
+            saved, fields = await aio.run_io(save, mix)
+            emit.stage("save", 100)
+            video_path = fields["video_path"]
             log.info("job %s (tracks export): %.1fs -> %s", job, fields["duration_s"], video_path or saved["path"])
             finish("redub.done", {**saved, **{k: v for k, v in fields.items() if k != "kind"}})
         finally:
