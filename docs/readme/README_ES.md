@@ -50,7 +50,7 @@ idioma. Generadas por Mimvox en una sola RTX 4070. Tu propia voz se parece todav
 
 | | Clip | Texto |
 | --- | --- | --- |
-| Inglés: Referencia | [reference.mp3](../../docs/samples/reference.mp3) | Cinco frases cortas de CMU ARCTIC unidas en un solo clip: unos 13 segundos de voz, el resto son pausas |
+| Inglés: Referencia | [reference.mp3](../../docs/samples/reference.mp3) | "For the twentieth time that evening the two men shook hands. And you always want to see it in the superlative degree. I'm playing a single hand in what looks like a losing game. It's the aurora borealis. Clubs and balls and cities grew to be only memories." |
 | Inglés | [sample_en.mp3](../../docs/samples/sample_en.mp3) | "Hello! This voice was cloned from about twelve seconds of speech, and everything you hear was generated on one home computer, with no cloud at all." |
 | Ucraniano: Referencia | [reference_uk.mp3](../../docs/samples/reference_uk.mp3) | "Допоміжні мови — це штучні або створені мови для сприяння комунікації між народами, які в іншому випадку мали б труднощі у спілкуванні." |
 | Ucraniano | [sample_uk.mp3](../../docs/samples/sample_uk.mp3) | "Привіт! Цей голос клоновано з кількох секунд мовлення. Усе, що ви чуєте, згенеровано на звичайному домашньому комп'ютері, без жодної хмари." |

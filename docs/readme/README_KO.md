@@ -46,7 +46,7 @@ https://github.com/user-attachments/assets/090b8726-011c-4f4a-87ed-994593d63615
 
 | | 클립 | 텍스트 |
 | --- | --- | --- |
-| 영어: 참조 | [reference.mp3](../../docs/samples/reference.mp3) | CMU ARCTIC의 짧은 문장 다섯 개를 하나의 클립으로 이어 붙인 것: 말소리는 약 13초이고 나머지는 쉬는 구간입니다 |
+| 영어: 참조 | [reference.mp3](../../docs/samples/reference.mp3) | "For the twentieth time that evening the two men shook hands. And you always want to see it in the superlative degree. I'm playing a single hand in what looks like a losing game. It's the aurora borealis. Clubs and balls and cities grew to be only memories." |
 | 영어 | [sample_en.mp3](../../docs/samples/sample_en.mp3) | "Hello! This voice was cloned from about twelve seconds of speech, and everything you hear was generated on one home computer, with no cloud at all." |
 | 우크라이나어: 참조 | [reference_uk.mp3](../../docs/samples/reference_uk.mp3) | "Допоміжні мови — це штучні або створені мови для сприяння комунікації між народами, які в іншому випадку мали б труднощі у спілкуванні." |
 | 우크라이나어 | [sample_uk.mp3](../../docs/samples/sample_uk.mp3) | "Привіт! Цей голос клоновано з кількох секунд мовлення. Усе, що ви чуєте, згенеровано на звичайному домашньому комп'ютері, без жодної хмари." |

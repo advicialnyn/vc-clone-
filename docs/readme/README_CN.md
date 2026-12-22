@@ -46,7 +46,7 @@ https://github.com/user-attachments/assets/090b8726-011c-4f4a-87ed-994593d63615
 
 | | 音频 | 文本 |
 | --- | --- | --- |
-| 英语: 参考 | [reference.mp3](../../docs/samples/reference.mp3) | 五个简短的 CMU ARCTIC 句子拼接成的一段音频：约 13 秒语音，其余为停顿 |
+| 英语: 参考 | [reference.mp3](../../docs/samples/reference.mp3) | "For the twentieth time that evening the two men shook hands. And you always want to see it in the superlative degree. I'm playing a single hand in what looks like a losing game. It's the aurora borealis. Clubs and balls and cities grew to be only memories." |
 | 英语 | [sample_en.mp3](../../docs/samples/sample_en.mp3) | "Hello! This voice was cloned from about twelve seconds of speech, and everything you hear was generated on one home computer, with no cloud at all." |
 | 乌克兰语: 参考 | [reference_uk.mp3](../../docs/samples/reference_uk.mp3) | "Допоміжні мови — це штучні або створені мови для сприяння комунікації між народами, які в іншому випадку мали б труднощі у спілкуванні." |
 | 乌克兰语 | [sample_uk.mp3](../../docs/samples/sample_uk.mp3) | "Привіт! Цей голос клоновано з кількох секунд мовлення. Усе, що ви чуєте, згенеровано на звичайному домашньому комп'ютері, без жодної хмари." |

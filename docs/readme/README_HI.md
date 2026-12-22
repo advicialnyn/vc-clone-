@@ -49,7 +49,7 @@ https://github.com/user-attachments/assets/090b8726-011c-4f4a-87ed-994593d63615
 
 | | क्लिप | टेक्स्ट |
 | --- | --- | --- |
-| अंग्रेज़ी: रेफ़रेंस | [reference.mp3](../../docs/samples/reference.mp3) | CMU ARCTIC के पाँच छोटे वाक्य, एक क्लिप में जोड़े गए: लगभग 13 सेकंड की आवाज़, बाकी विराम हैं |
+| अंग्रेज़ी: रेफ़रेंस | [reference.mp3](../../docs/samples/reference.mp3) | "For the twentieth time that evening the two men shook hands. And you always want to see it in the superlative degree. I'm playing a single hand in what looks like a losing game. It's the aurora borealis. Clubs and balls and cities grew to be only memories." |
 | अंग्रेज़ी | [sample_en.mp3](../../docs/samples/sample_en.mp3) | "Hello! This voice was cloned from about twelve seconds of speech, and everything you hear was generated on one home computer, with no cloud at all." |
 | यूक्रेनी: रेफ़रेंस | [reference_uk.mp3](../../docs/samples/reference_uk.mp3) | "Допоміжні мови — це штучні або створені мови для сприяння комунікації між народами, які в іншому випадку мали б труднощі у спілкуванні." |
 | यूक्रेनी | [sample_uk.mp3](../../docs/samples/sample_uk.mp3) | "Привіт! Цей голос клоновано з кількох секунд мовлення. Усе, що ви чуєте, згенеровано на звичайному домашньому комп'ютері, без жодної хмари." |

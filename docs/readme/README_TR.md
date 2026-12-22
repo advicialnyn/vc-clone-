@@ -50,7 +50,7 @@ RTX 4070 üzerinde üretildi. Eğitimden (RVC) sonra kendi sesiniz aslına daha 
 
 | | Klip | Metin |
 | --- | --- | --- |
-| İngilizce: Referans | [reference.mp3](../../docs/samples/reference.mp3) | Tek klipte birleştirilmiş beş kısa CMU ARCTIC cümlesi: yaklaşık 13 saniye konuşma, geri kalanı duraklama |
+| İngilizce: Referans | [reference.mp3](../../docs/samples/reference.mp3) | "For the twentieth time that evening the two men shook hands. And you always want to see it in the superlative degree. I'm playing a single hand in what looks like a losing game. It's the aurora borealis. Clubs and balls and cities grew to be only memories." |
 | İngilizce | [sample_en.mp3](../../docs/samples/sample_en.mp3) | "Hello! This voice was cloned from about twelve seconds of speech, and everything you hear was generated on one home computer, with no cloud at all." |
 | Ukraynaca: Referans | [reference_uk.mp3](../../docs/samples/reference_uk.mp3) | "Допоміжні мови — це штучні або створені мови для сприяння комунікації між народами, які в іншому випадку мали б труднощі у спілкуванні." |
 | Ukraynaca | [sample_uk.mp3](../../docs/samples/sample_uk.mp3) | "Привіт! Цей голос клоновано з кількох секунд мовлення. Усе, що ви чуєте, згенеровано на звичайному домашньому комп'ютері, без жодної хмари." |

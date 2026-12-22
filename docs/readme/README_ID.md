@@ -50,7 +50,7 @@ Dihasilkan oleh Mimvox di satu RTX 4070. Suara Anda sendiri akan lebih mirip lag
 
 | | Klip | Teks |
 | --- | --- | --- |
-| Bahasa Inggris: Referensi | [reference.mp3](../../docs/samples/reference.mp3) | Lima kalimat pendek CMU ARCTIC yang digabung menjadi satu klip: sekitar 13 detik ucapan, sisanya jeda |
+| Bahasa Inggris: Referensi | [reference.mp3](../../docs/samples/reference.mp3) | "For the twentieth time that evening the two men shook hands. And you always want to see it in the superlative degree. I'm playing a single hand in what looks like a losing game. It's the aurora borealis. Clubs and balls and cities grew to be only memories." |
 | Bahasa Inggris | [sample_en.mp3](../../docs/samples/sample_en.mp3) | "Hello! This voice was cloned from about twelve seconds of speech, and everything you hear was generated on one home computer, with no cloud at all." |
 | Bahasa Ukraina: Referensi | [reference_uk.mp3](../../docs/samples/reference_uk.mp3) | "Допоміжні мови — це штучні або створені мови для сприяння комунікації між народами, які в іншому випадку мали б труднощі у спілкуванні." |
 | Bahasa Ukraina | [sample_uk.mp3](../../docs/samples/sample_uk.mp3) | "Привіт! Цей голос клоновано з кількох секунд мовлення. Усе, що ви чуєте, згенеровано на звичайному домашньому комп'ютері, без жодної хмари." |

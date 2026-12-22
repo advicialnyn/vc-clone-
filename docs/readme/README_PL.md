@@ -51,7 +51,7 @@ wierniej.
 
 | | Klip | Tekst |
 | --- | --- | --- |
-| Angielski: Referencja | [reference.mp3](../../docs/samples/reference.mp3) | Pięć krótkich zdań z CMU ARCTIC połączonych w jeden klip: około 13 sekund mowy, reszta to pauzy |
+| Angielski: Referencja | [reference.mp3](../../docs/samples/reference.mp3) | "For the twentieth time that evening the two men shook hands. And you always want to see it in the superlative degree. I'm playing a single hand in what looks like a losing game. It's the aurora borealis. Clubs and balls and cities grew to be only memories." |
 | Angielski | [sample_en.mp3](../../docs/samples/sample_en.mp3) | "Hello! This voice was cloned from about twelve seconds of speech, and everything you hear was generated on one home computer, with no cloud at all." |
 | Ukraiński: Referencja | [reference_uk.mp3](../../docs/samples/reference_uk.mp3) | "Допоміжні мови — це штучні або створені мови для сприяння комунікації між народами, які в іншому випадку мали б труднощі у спілкуванні." |
 | Ukraiński | [sample_uk.mp3](../../docs/samples/sample_uk.mp3) | "Привіт! Цей голос клоновано з кількох секунд мовлення. Усе, що ви чуєте, згенеровано на звичайному домашньому комп'ютері, без жодної хмари." |
