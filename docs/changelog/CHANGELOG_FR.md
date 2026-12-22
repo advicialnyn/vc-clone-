@@ -65,6 +65,10 @@
   partie, annuler, y placer votre propre audio et le déplacer sur la ligne de temps. Le mix se lit depuis n'importe quel
   endroit et s'exporte en audio ou, pour une vidéo, avec l'image d'origine. Le chant reste avec la musique. Il n'est pas
   encore disponible en mode commercial. Installez **Voix, musique et effets** dans **Réglages** > **Modules**.
+* **Lecture auto à côté de Générer :** l’interrupteur **Lire les résultats dès leur création** des Réglages est
+  désormais aussi à côté de Générer dans Parler, sous le nom **Lecture auto : activée / désactivée**. Activez-le pendant
+  la génération, et la parole est lue depuis le début. Quand il est activé, le réglage du volume apparaît désormais
+  avant les premiers mots.
 
 ## 0.13.3
 

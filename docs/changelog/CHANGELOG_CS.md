@@ -55,6 +55,9 @@
   posouvat ho po časové ose. Mix přehrajete od libovolného místa a exportujete jako zvuk, u videa i s původním obrazem.
   Zpěv zůstane v hudbě. V komerčním režimu zatím není k dispozici. Modul **Řeč, hudba a efekty** nainstalujte v
   **Nastavení** > **Moduly**.
+* **Autopřehrávání vedle tlačítka Generovat:** přepínač **Přehrávat výsledky hned** z Nastavení je teď i vedle tlačítka
+  Generovat v Řeči jako **Autopřehrávání: zapnuto / vypnuto**. Když ho zapnete, zatímco řeč vzniká, přehraje se od
+  začátku. Když je zapnutý, ovládání hlasitosti se teď zobrazí ještě před prvními slovy.
 
 ## 0.13.3
 

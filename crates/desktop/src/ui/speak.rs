@@ -81,8 +81,6 @@ struct Active {
     audible: bool,
     /// `play()` has been called for this job (later segments use `enqueue`).
     began: bool,
-    /// Autoplay was off when it started: nothing reaches the player.
-    silent: bool,
     text: String,
     voice: String,
     /// The voice id and the language spoken (to record the detected reference language from `tts.done`).
@@ -111,7 +109,6 @@ impl Active {
             held: Vec::new(),
             audible: false,
             began: false,
-            silent: false,
             text,
             voice,
             voice_id: String::new(),
@@ -402,8 +399,7 @@ pub fn generate(s: &mut AppState) {
         exact_stress(s),
         &model(s),
     );
-    let silent = !s.settings.autoplay;
-    if !silent {
+    if s.settings.autoplay {
         shell::stop_audio(s);
     }
     let Some(req) = shell::request(s, method, params) else {
@@ -411,7 +407,6 @@ pub fn generate(s: &mut AppState) {
         return;
     };
     let mut a = Active::new(req, shell::clock_now(s), text, voice.name);
-    a.silent = silent;
     (a.voice_id, a.lang) = (voice.id, lang);
     a.preset = super::book::preset(s, super::book::Job::Speak);
     s.speak.gen_ = Gen::Active(a);
@@ -593,10 +588,8 @@ fn on_chunk(s: &mut AppState, mut a: Active, chunk: TtsChunk) {
     } else {
         0.0
     };
-    if !a.silent {
-        a.held.push(chunk.path);
-    }
-    if !a.audible && should_start(&a) {
+    a.held.push(chunk.path);
+    if !a.audible && s.settings.autoplay && should_start(&a) {
         a.audible = true;
     }
     if a.audible {
@@ -623,7 +616,7 @@ fn release(s: &mut AppState, a: &mut Active) {
 
 /// Only an engine without exact counts ends a job with segments still held.
 fn flush_held(s: &mut AppState, a: &mut Active) {
-    if !a.held.is_empty() {
+    if s.settings.autoplay && !a.held.is_empty() {
         a.audible = true;
         release(s, a);
     }
@@ -946,7 +939,8 @@ fn action_bar(s: &AppState, p: Palette) -> El {
             let elapsed = (s.shell.now - a.started).max(0.0) as f32;
             let k = (a.chunks + 1).min(a.total);
             let of = if a.exact { format!("{}", a.total) } else { format!("~{}", a.total) };
-            let (label, sub) = if a.buffering() {
+            let autoplay = s.settings.autoplay;
+            let (label, sub) = if autoplay && a.buffering() {
                 (tf("speak.getting_ahead", &[("k", &k), ("total", &of)]), t("speak.getting_ahead_sub"))
             } else if a.chunks == 0 {
                 (
@@ -955,14 +949,14 @@ fn action_bar(s: &AppState, p: Palette) -> El {
                     } else {
                         t("speak.generating")
                     },
-                    if a.silent { t("speak.made_silently") } else { t("speak.first_words") },
+                    t("speak.first_words"),
                 )
             } else if a.chunks >= a.total {
                 (t("speak.finishing"), t("speak.almost_done"))
             } else {
-                let sub = if a.silent { t("speak.made_silently") } else { t("speak.playing_as_arrives") };
-                (tf("speak.generating_part", &[("k", &k), ("total", &of)]), sub)
+                (tf("speak.generating_part", &[("k", &k), ("total", &of)]), t("speak.playing_as_arrives"))
             };
+            let sub = if autoplay { sub } else { t("speak.made_silently") };
             let frac = generated(a);
             let info = col()
                 .grow(1.0)
@@ -972,8 +966,8 @@ fn action_bar(s: &AppState, p: Palette) -> El {
                     row()
                         .w_full()
                         .center_y()
-                        .justify_between()
-                        .child(text(label).font(ty::LABEL).color(p.text))
+                        .gap(8.0)
+                        .child(text(label).font(ty::LABEL).color(p.text).grow(1.0).min_w(0.0).wrap())
                         .child(text(fmt_time(elapsed)).font(ty::NUM).color(p.text_dim)),
                 )
                 .child(progress_bar(p, frac))
@@ -984,6 +978,8 @@ fn action_bar(s: &AppState, p: Palette) -> El {
                 .gap(20.0)
                 .center_y()
                 .child(info)
+                .children((autoplay && s.playbar.now.is_none()).then(|| playbar::volume(s, p)))
+                .child(playbar::autoplay_button(s, p))
                 .child(Button::new(t("speak.stop")).large().icon(&icons::STOP).key("stop").on_press(cancel).build(p))
         }
         Gen::Idle => {
@@ -1045,7 +1041,7 @@ fn action_bar(s: &AppState, p: Palette) -> El {
                         .build(p),
                 );
             }
-            r.child(go)
+            r.child(playbar::autoplay_button(s, p)).child(go)
         }
     }
 }
@@ -1068,7 +1064,7 @@ fn hint_line(s: &AppState, p: Palette, block: Option<&str>) -> El {
         (Some(meta), None) => format!("{} · {meta}", t("speak.shortcut_hint")),
         (None, _) => t("speak.shortcut_hint"),
     };
-    text(hint).font(ty::CAPTION).color(p.text_faint)
+    text(hint).font(ty::CAPTION).color(p.text_faint).wrap()
 }
 
 /// The language the Style panel is for: the book's in Book mode, else the text's.
@@ -2187,6 +2183,11 @@ pub fn scene_generating(s: &mut AppState) {
     super::playbar::scene_live(s, &one_line(SAMPLE), 3.4, 9.0, loaded);
 }
 
+pub fn scene_generating_silent(s: &mut AppState) {
+    scene_generating(s);
+    s.settings.autoplay = false;
+}
+
 pub fn scene_buffering(s: &mut AppState) {
     demo_voice(s, true);
     s.speak.text = TextEdit::new(SAMPLE);
@@ -2204,6 +2205,11 @@ pub fn scene_preparing(s: &mut AppState) {
     demo_voice(s, true);
     s.speak.text = TextEdit::new(SAMPLE);
     s.shell.preparing = Some("me".into());
+}
+
+pub fn scene_preparing_volume(s: &mut AppState) {
+    scene_preparing(s);
+    s.speak.gen_ = Gen::Active(Active::new(1, -1.0, SAMPLE.into(), "My voice".into()));
 }
 
 pub fn scene_done(s: &mut AppState) {
@@ -2324,6 +2330,43 @@ pub(super) const ASKED: &[shell::Asked] = &[
 ];
 
 #[cfg(test)]
+mod autoplay_tests {
+    use super::*;
+
+    fn chunk(name: &str) -> TtsChunk {
+        TtsChunk { index: 0, path: name.into(), duration_s: 2.0, segments: 1, ready_s: 1.0, rtf: 0.5 }
+    }
+
+    #[test]
+    fn autoplay_off_keeps_the_chunks_and_opens_no_player() {
+        let mut s = AppState::default();
+        s.settings.autoplay = false;
+        let a = Active::new(1, 0.0, "Hello.".into(), "a".into());
+        on_chunk(&mut s, a, chunk("c0.wav"));
+        let Gen::Active(a) = &s.speak.gen_ else { panic!() };
+        assert!(!a.audible && a.held.len() == 1);
+        assert!(s.playbar.now.is_none() && s.shell.toasts.is_empty());
+    }
+
+    #[test]
+    fn autoplay_on_releases_the_chunks() {
+        let mut s = AppState::default();
+        let a = Active::new(1, 0.0, "Hello.".into(), "a".into());
+        on_chunk(&mut s, a, chunk("c0.wav"));
+        let Gen::Active(a) = &s.speak.gen_ else { panic!() };
+        assert!(a.audible && a.held.is_empty());
+    }
+
+    #[test]
+    fn the_switch_turns_autoplay_off_and_on() {
+        let mut s = AppState::default();
+        assert!(s.settings.autoplay);
+        crate::ui::settings::set_autoplay(&mut s, false);
+        assert!(!s.settings.autoplay);
+    }
+}
+
+#[cfg(test)]
 mod text_tests {
     use super::*;
 
@@ -2334,13 +2377,18 @@ mod text_tests {
         for silent in [true, false] {
             let mut s = AppState::default();
             let mut a = Active::new(1, 0.0, "One. Two.".into(), "a".into());
-            (a.job, a.silent) = (Some("job".into()), silent);
+            a.job = Some("job".into());
+            s.settings.autoplay = !silent;
             on_chunk(&mut s, a, chunk("/tmp/c0.wav"));
             let Gen::Active(a) = s.speak.gen_.clone() else { panic!() };
             on_chunk(&mut s, a, chunk("/tmp/c1.wav"));
             let Gen::Active(a) = &s.speak.gen_ else { panic!() };
             assert_eq!(a.began, !silent, "silent: {silent}");
-            assert!(a.held.is_empty() && !a.buffering());
+            if silent {
+                assert!(s.playbar.now.is_none() && s.shell.toasts.is_empty());
+            } else {
+                assert!(a.held.is_empty() && !a.buffering());
+            }
         }
     }
 

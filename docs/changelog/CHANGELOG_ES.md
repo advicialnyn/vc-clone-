@@ -60,6 +60,10 @@
   propio audio en una pista y moverlo por la línea de tiempo. La mezcla se reproduce desde cualquier punto y se exporta
   como audio o, si es un vídeo, con la imagen original. El canto se queda con la música. Aún no está disponible en el
   modo comercial. Instala **Voz, música y efectos** en **Ajustes** > **Módulos**.
+* **Autoplay junto a Generar:** el interruptor **Reproducir los resultados al crearlos** de Ajustes ahora también está
+  junto a Generar en Hablar, como **Autoplay: activado / desactivado**. Si lo activas mientras se genera la voz, esta
+  suena desde el principio. Con el autoplay activado, el control de volumen aparece ahora antes de las primeras
+  palabras.
 
 ## 0.13.3
 

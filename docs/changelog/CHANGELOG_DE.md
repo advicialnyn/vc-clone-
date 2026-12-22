@@ -65,6 +65,9 @@
   Mix lässt sich von jeder Stelle abspielen und als Audio exportieren, bei einem Video auch mit dem Originalbild. Gesang
   bleibt bei der Musik. Im kommerziellen Modus ist er noch nicht verfügbar. Installieren Sie **Sprache, Musik und
   Effekte** unter **Einstellungen** > **Module**.
+* **Autoplay neben Erzeugen:** Der Schalter **Ergebnisse gleich abspielen** aus den Einstellungen ist jetzt auch neben
+  Erzeugen in Sprechen, als **Autoplay: an / aus**. Schalten Sie ihn ein, während Sprache entsteht, wird sie von Anfang
+  an abgespielt. Ist er an, erscheint der Lautstärkeregler jetzt schon vor den ersten Wörtern.
 
 ## 0.13.3
 

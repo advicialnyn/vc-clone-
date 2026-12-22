@@ -1,6 +1,6 @@
 //! The shared mini player: one track plays at a time, from any screen.
 
-use super::components::{Tone, accent_glass, badge, glass_edge, icon_el, icons};
+use super::components::{Button, Tone, accent_glass, badge, glass_edge, icon_el, icons};
 use super::shell;
 use super::theme::{Palette, motion, radius, ty};
 use crate::i18n::{Said, t, tf};
@@ -500,10 +500,22 @@ fn save_volume(s: &AppState) {
     super::onboarding::save_setting("player_muted", serde_json::json!(s.playbar.muted));
 }
 
+pub(super) fn autoplay_button(s: &AppState, p: Palette) -> El {
+    let on = s.settings.autoplay;
+    Button::new(if on { t("playbar.autoplay_on") } else { t("playbar.autoplay_off") })
+        .small()
+        .secondary()
+        .icon(if on { &icons::VOLUME } else { &VOLUME_OFF })
+        .key("autoplay")
+        .help(t("playbar.autoplay_help"))
+        .on_press(|s| super::settings::set_autoplay(s, !s.settings.autoplay))
+        .build(p)
+}
+
 const VOLUME_W: f32 = 72.0;
 const VOLUME_STEP: f32 = 0.05;
 
-fn volume(s: &AppState, p: Palette) -> El {
+pub(super) fn volume(s: &AppState, p: Palette) -> El {
     const TRACK: f32 = 4.0;
     const KNOB: f32 = 12.0;
     let v = gain(s);

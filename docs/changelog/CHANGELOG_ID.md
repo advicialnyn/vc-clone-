@@ -63,6 +63,9 @@
   langkah, menaruh audio sendiri di trek, dan menggesernya di garis waktu. Campurannya bisa diputar dari posisi mana pun
   dan diekspor sebagai audio atau, untuk video, dengan gambar aslinya. Nyanyian tetap bersama musik. Mode ini belum
   tersedia dalam mode Komersial. Instal **Ucapan, musik, dan efek** di **Pengaturan** > **Modul**.
+* **Putar otomatis di samping Buat:** sakelar **Putar hasil begitu dibuat** dari Pengaturan kini juga ada di samping
+  Buat di Bicara, sebagai **Putar otomatis: aktif / nonaktif**. Aktifkan saat ucapan sedang dibuat, dan ucapan itu
+  diputar dari awal. Jika aktif, pengatur volume kini muncul sebelum kata-kata pertama diputar.
 
 ## 0.13.3
 
