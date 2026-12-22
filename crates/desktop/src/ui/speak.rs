@@ -401,13 +401,14 @@ pub(super) fn start(s: &mut AppState, item: &queue::Item) -> bool {
     true
 }
 
-/// The engine takes the same request later. It also answers `loading` for a trained voice when voice training is off
-/// or not installed, which never passes: its RVC status is `missing` then.
+/// The engine takes the same request later. It can answer `loading` for a model that never loads; the loading it
+/// reports in its status always ends with a `models` event.
 fn engine_not_free(s: &AppState, e: &EngineError) -> bool {
-    let no_rvc = matches!(&s.shell.engine, EngineStatus::Ready { rvc: Some(rvc), .. } if rvc == "missing");
+    let loading = matches!(&s.shell.engine, EngineStatus::Ready { tts, rvc, .. }
+        if [tts, rvc].iter().any(|status| status.as_deref() == Some("loading")));
     match e.code.as_str() {
         "busy" => true,
-        "not_ready" => e.reason_is("paused") || e.reason_is("loading") && !no_rvc,
+        "not_ready" => e.reason_is("paused") || e.reason_is("loading") && loading,
         _ => false,
     }
 }

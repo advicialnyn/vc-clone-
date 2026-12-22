@@ -6,6 +6,7 @@ use super::components::Tone;
 use super::shell::{self, EngineStatus};
 use super::{history, modules, playbar, speak};
 use crate::engine::EngineMsg;
+use crate::engine::path::FullPath;
 use crate::i18n::{t, tf};
 use crate::state::AppState;
 use serde::{Deserialize, Serialize};
@@ -93,6 +94,9 @@ pub struct QueueState {
     next_id: u64,
     loaded: bool,
     dirty: bool,
+    place: Option<store::Place>,
+    /// Items from this id on were added after the file was read.
+    first_new: u64,
     refused: bool,
     /// The view asks before it clears the finished items.
     clearing: bool,
@@ -109,11 +113,20 @@ impl Default for QueueState {
             next_id: 1,
             loaded: false,
             dirty: false,
+            place: None,
+            first_new: 0,
             refused: false,
             clearing: false,
             cursor: None,
             play_req: None,
         }
+    }
+}
+
+impl Item {
+    /// JSON does not keep the last digit of `added`.
+    fn same(&self, other: &Item) -> bool {
+        self.id == other.id && self.text == other.text && (self.added - other.added).abs() < 0.001
     }
 }
 
@@ -247,11 +260,42 @@ impl QueueState {
             next_id: file.next_id,
             loaded: true,
             dirty: false,
+            place: self.place.take(),
+            first_new: self.first_new,
             refused: self.refused,
             clearing: false,
             cursor,
             play_req: None,
         };
+    }
+
+    /// Reads the queue of the data folder now in use.
+    fn read(&mut self, path: FullPath) {
+        let (file, unreadable) = store::open(&path, &t("queue.engine_stopped"));
+        self.place = Some(store::Place::new(path, unreadable));
+        let moved = |file: &store::File| file.items.iter().any(|i| self.items.iter().any(|own| own.same(i)));
+        match file.filter(|file| !moved(file)) {
+            Some(file) => self.join(file),
+            None => {
+                self.dirty |= !self.items.is_empty();
+                self.loaded = true;
+            }
+        }
+        self.first_new = self.next_id;
+    }
+
+    /// The items added in this run keep their ids: a job may be making one of them.
+    fn join(&mut self, mut file: store::File) {
+        let new: Vec<Item> = self.items.iter().filter(|i| i.id >= self.first_new).cloned().collect();
+        let added = !new.is_empty();
+        if added {
+            file.items.iter_mut().for_each(|i| i.id += self.next_id);
+            file.next_id += self.next_id;
+            file.paused |= self.paused;
+            file.items.extend(new);
+        }
+        self.load(file);
+        self.dirty = added;
     }
 
     /// The engine cannot take the item now; it is asked again after the engine's next message.
@@ -359,18 +403,31 @@ pub fn pump(s: &mut AppState) -> bool {
     true
 }
 
-pub fn settle(s: &mut AppState) -> bool {
-    let load = !s.queue.loaded && !s.shell.scripted();
-    if load {
-        let text = store::path().and_then(|path| path.read_to_string().ok()).unwrap_or_default();
-        s.queue.load(store::parse(&text, &t("queue.engine_stopped")));
+/// True when it read a queue. The folder in use can change without a restart: in onboarding, or when the data moves.
+fn follow_folder(s: &mut AppState) -> bool {
+    let here = s.queue.place.as_ref().is_some_and(|place| place.path.parent().as_ref() == Some(&s.shell.data_dir));
+    if s.queue.loaded && here && !s.queue.dirty {
+        return false;
     }
+    let path = store::path();
+    if path.is_some() && path.as_ref() == s.queue.place.as_ref().map(|place| &place.path) {
+        return false;
+    }
+    (s.queue.loaded, s.queue.place) = (false, None);
+    path.map(|path| s.queue.read(path)).is_some()
+}
+
+pub fn settle(s: &mut AppState) -> bool {
+    let read = !s.shell.scripted() && follow_folder(s);
     let started = pump(s);
-    if s.queue.dirty && !s.shell.scripted() {
-        store::save_in_background(s.queue.file());
+    if s.queue.dirty
+        && !s.shell.scripted()
+        && let Some(place) = s.queue.place.clone()
+    {
+        store::save_in_background(place, s.queue.file());
         s.queue.dirty = false;
     }
-    load || started
+    read || started
 }
 
 pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
@@ -472,6 +529,64 @@ mod tests {
         assert_eq!(q.items.iter().map(|i| i.id).collect::<Vec<_>>(), [b]);
     }
 
+    fn texts(q: &QueueState) -> Vec<&str> {
+        q.items.iter().map(|i| i.text.as_str()).collect()
+    }
+
+    #[test]
+    fn another_folder_brings_its_queue_and_keeps_what_was_added_in_this_run() {
+        let (first, second) = (store::Folder::new("first"), store::Folder::new("second"));
+        let mut old = QueueState::default();
+        old.add(new("old"), 1.0);
+        first.write(&serde_json::to_string(&old.file()).unwrap());
+        let mut picked = QueueState::default();
+        picked.add(new("theirs"), 2.0);
+        second.write(&serde_json::to_string(&picked.file()).unwrap());
+
+        let mut q = QueueState::default();
+        q.read(first.path());
+        assert_eq!((texts(&q), q.dirty), (vec!["old"], false));
+        let mine = q.add(new("mine"), 3.0);
+        q.set_paused(true);
+        q.read(second.path());
+        assert_eq!((texts(&q), q.dirty, q.paused), (vec!["theirs", "mine"], true, true));
+        assert_eq!(q.get(mine).unwrap().text, "mine", "its job knows it by this id");
+        let next = q.add(new("next"), 4.0);
+        let mut ids: Vec<u64> = q.items.iter().map(|i| i.id).collect();
+        ids.sort_unstable();
+        ids.dedup();
+        assert_eq!((ids.len(), q.get(next).unwrap().text.as_str()), (3, "next"));
+    }
+
+    #[test]
+    fn a_queue_that_moved_with_its_folder_is_not_doubled() {
+        let (from, to) = (store::Folder::new("from"), store::Folder::new("to"));
+        let mut q = QueueState::default();
+        q.read(from.path());
+        q.add(new("a"), 1.1);
+        q.add(new("b"), 2.2);
+        to.write(&serde_json::to_string(&q.file()).unwrap());
+        q.remove(2);
+        q.read(to.path());
+        assert_eq!((texts(&q), q.dirty), (vec!["a"], true));
+    }
+
+    #[test]
+    fn a_folder_without_a_readable_queue_takes_the_one_in_memory() {
+        let (from, to, damaged) = (store::Folder::new("full"), store::Folder::new("none"), store::Folder::new("bad"));
+        let mut old = QueueState::default();
+        old.add(new("a"), 1.0);
+        from.write(&serde_json::to_string(&old.file()).unwrap());
+        damaged.write("{");
+        let mut q = QueueState::default();
+        q.read(from.path());
+        for folder in [to, damaged] {
+            q.dirty = false;
+            q.read(folder.path());
+            assert_eq!((texts(&q), q.dirty), (vec!["a"], true));
+        }
+    }
+
     #[test]
     fn every_change_is_to_be_saved_and_a_loaded_queue_is_not() {
         let changes: [fn(&mut QueueState); 9] = [
@@ -514,11 +629,15 @@ mod run_tests {
     use crate::engine::protocol::{EngineError, Event};
     use serde_json::{Value, json};
 
-    fn ready() -> AppState {
+    fn engine(tts: &str, rvc: &str) -> AppState {
         let mut s = AppState::default();
         s.shell.asked = Some(Vec::new());
-        s.shell.set_engine(EngineStatus::Ready { device: None, tts: Some("ready".into()), rvc: Some("ready".into()) });
+        s.shell.set_engine(EngineStatus::Ready { device: None, tts: Some(tts.into()), rvc: Some(rvc.into()) });
         s
+    }
+
+    fn ready() -> AppState {
+        engine("ready", "ready")
     }
 
     fn asked(s: &AppState) -> Vec<(String, Value)> {
@@ -576,10 +695,14 @@ mod run_tests {
 
     #[test]
     fn a_busy_engine_puts_the_item_back_until_its_next_message() {
-        for (code, reason) in
-            [("busy", "generation"), ("busy", "book"), ("not_ready", "loading"), ("not_ready", "paused")]
-        {
-            let mut s = ready();
+        for (code, reason, tts, rvc) in [
+            ("busy", "generation", "ready", "ready"),
+            ("busy", "book", "ready", "ready"),
+            ("not_ready", "loading", "loading", "ready"),
+            ("not_ready", "loading", "ready", "loading"),
+            ("not_ready", "paused", "ready", "ready"),
+        ] {
+            let mut s = engine(tts, rvc);
             let id = add(&mut s, new("a"));
             pump(&mut s);
             answer(&mut s, 1, Err(refusal(code, Some(reason))));
@@ -607,17 +730,17 @@ mod run_tests {
     }
 
     #[test]
-    fn a_trained_voice_without_the_voice_training_part_fails_its_item() {
-        let mut s = ready();
-        s.shell.set_engine(EngineStatus::Ready {
-            device: None,
-            tts: Some("ready".into()),
-            rvc: Some("missing".into()),
-        });
-        let a = add(&mut s, new("a"));
-        pump(&mut s);
-        answer(&mut s, 1, Err(refusal("not_ready", Some("loading"))));
-        assert_eq!(status(&s, a), Status::Failed);
+    fn a_loading_the_app_knows_nothing_of_fails_the_item() {
+        for rvc in ["ready", "missing"] {
+            let mut s = engine("ready", rvc);
+            let (a, b) = (add(&mut s, new("a")), add(&mut s, new("b")));
+            pump(&mut s);
+            answer(&mut s, 1, Err(refusal("not_ready", Some("loading"))));
+            let item = s.queue.get(a).unwrap();
+            assert_eq!((item.status, item.error.clone()), (Status::Failed, Some(t("speak.still_loading"))), "{rvc}");
+            assert!(pump(&mut s));
+            assert_eq!(s.queue.running(), Some(b));
+        }
     }
 
     #[test]
