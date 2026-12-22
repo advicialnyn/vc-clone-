@@ -2,11 +2,11 @@ use super::{Accent, Item, New, Status};
 use crate::engine::protocol::{NativeVoice, Quality};
 use crate::i18n::{t, tf};
 use crate::state::{AppState, Screen};
-use crate::ui::components::{dropdown_chip, glass_edge, icon_button_if, icons};
+use crate::ui::components::{dropdown_chip, icon_button_if, icons};
 use crate::ui::shell::{self, EngineStatus};
-use crate::ui::theme::{self, Palette};
+use crate::ui::theme::Palette;
 use crate::ui::{book, lang, licence, speak};
-use rune::{Align, El, ScrollSpec, Side, col, el};
+use rune::El;
 use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::mem::replace;
@@ -109,41 +109,7 @@ pub(in crate::ui) fn overlay(s: &AppState, p: Palette) -> Option<El> {
         let pick = greyed(s, &model, &item.lang).map_or(Ok(pick), Err);
         speak::model_item(s, p, key, &model, &item.lang, on, pick)
     });
-    let scrim = el()
-        .key("queue-menu-scrim")
-        .pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0))
-        .on_press(|s: &mut AppState| s.queue.menu = None);
-    let panel = col()
-        .key("queue-menu")
-        .w(340.0)
-        .padding(10.0)
-        .radius(theme::radius::PANEL + 4.0)
-        .fill(rune::oklcha(0.2, 0.03, 255.0, 0.97))
-        .gradient(p.glass_top, p.glass_bottom)
-        .border_gradient(1.0, p.rim_top, p.rim_bottom)
-        .shadow(18.0, 50.0, p.shadow)
-        .backdrop_blur(28.0)
-        .min_h(0.0)
-        // A press on a greyed model stays here: it would reach the scrim and close the menu.
-        .on_press(|_: &mut AppState| {})
-        .anchored_fit(anchor, Side::Bottom, Align::End, 8.0)
-        .transition(rune::Transition::scale(0.98))
-        .child(
-            col()
-                .key("queue-menu-list")
-                .w_full()
-                .shrink()
-                .min_h(0.0)
-                .scroll(ScrollSpec { stick_bottom: false })
-                .scroll_edge_fade(12.0)
-                .child(col().w_full().gap(2.0).children(rows)),
-        );
-    Some(
-        el().key("queue-menu-layer")
-            .pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0))
-            .child(scrim)
-            .child(glass_edge(p, panel)),
-    )
+    Some(speak::model_menu(p, "queue-models", anchor, |s| s.queue.menu = None, rows))
 }
 
 /// The request, preset and accent choice `speak::generate` would make of the item with this model.

@@ -1488,71 +1488,30 @@ pub fn model_overlay(s: &AppState, p: Palette) -> Option<El> {
         return None;
     }
     let code = model_language(s)?;
-    let scrim = el()
-        .key("speak-model-scrim")
-        .pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0))
-        .on_press(|s: &mut AppState| s.speak.model_menu = false);
     let chosen = if exact_ukrainian(s) { "holos".to_owned() } else { model_for(s, &code) };
-    let mut list = col().w_full().gap(2.0);
-    for id in model_ids(s, &code) {
-        let on = chosen == id;
-        let help = match id.as_str() {
-            "auto" => t("speak.model_auto_help"),
-            "holos" => t("speak.model_holos"),
-            _ => model_help(&id),
+    let rows = model_ids(s, &code).into_iter().map(|id| {
+        let (key, on, picked) = (format!("speak-model-{id}"), chosen == id, id.clone());
+        let pick = move |s: &mut AppState| {
+            s.speak.model_menu = false;
+            pick_model(s, &picked);
         };
-        let label = model_label(s, &id);
-        let model = s.shell.speech_models.iter().find(|m| m.id == id);
-        let clear = model.and_then(|m| m.quality.get(&code)).and_then(|status| clarity_badge(p, &id, status));
-        let speed = model.filter(|m| m.speed > 0.0).map(|m| {
-            badge(p, &format!("{}×", m.speed), Tone::Neutral)
-                .key(format!("speed-{id}"))
-                .help(tf("speak.model_speed_help", &[("x", &m.speed)]))
-        });
-        let why = licence::personal_only(s, Item::Model(&id));
-        let dim = if why.is_some() { 0.42 } else { 1.0 };
-        let facts: Vec<El> = if why.is_some() { Vec::new() } else { clear.into_iter().chain(speed).collect() };
-        let item = row()
-            .key(format!("speak-model-{id}"))
-            .role("button")
-            .label(label.clone())
-            .checked(on)
-            .w_full()
-            .min_h(40.0)
-            .px(12.0)
-            .py(6.0)
-            .gap(10.0)
-            .center_y()
-            .radius(16.0)
-            .fill(if on { p.accent.alpha(0.16) } else { Color::TRANSPARENT })
-            .motion(motion::UI)
-            .child(
-                col()
-                    .grow(1.0)
-                    .min_w(0.0)
-                    .gap(1.0)
-                    .child(
-                        row()
-                            .gap(6.0)
-                            .center_y()
-                            .child(text(label).font(ty::LABEL).color(p.text).opacity(dim).a11y_hidden())
-                            .children(facts),
-                    )
-                    .child(
-                        text(why.clone().unwrap_or(help)).font(ty::CAPTION).color(p.text_faint).wrap().a11y_hidden(),
-                    ),
-            )
-            .child(el().w(16.0).children(on.then(|| icon_el(&icons::CHECK, 14.0, p.accent))));
-        list = list.child(match why {
-            Some(why) => item.aria_disabled(true).focusable(true).help(why),
-            None => item.hover(p.glass_hover).focusable(true).on_press(move |s: &mut AppState| {
-                s.speak.model_menu = false;
-                pick_model(s, &id);
-            }),
-        });
-    }
+        let pick = licence::personal_only(s, Item::Model(&id)).map_or(Ok(pick), Err);
+        model_item(s, p, key, &id, &code, on, pick)
+    });
+    Some(model_menu(p, "speak-model", "speak-model-chip".into(), |s| s.speak.model_menu = false, rows))
+}
+
+/// A menu of models at the element `anchor`, over a layer that calls `close`; its parts' keys start with `key`.
+pub(super) fn model_menu(
+    p: Palette,
+    key: &str,
+    anchor: String,
+    close: fn(&mut AppState),
+    rows: impl Iterator<Item = El>,
+) -> El {
+    let scrim = el().key(format!("{key}-scrim")).pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0)).on_press(close);
     let panel = col()
-        .key("speak-model-menu")
+        .key(format!("{key}-menu"))
         .w(340.0)
         .padding(10.0)
         .radius(theme::radius::PANEL + 4.0)
@@ -1564,27 +1523,25 @@ pub fn model_overlay(s: &AppState, p: Palette) -> Option<El> {
         .min_h(0.0)
         // A press on a greyed model stays here: it would reach the scrim and close the menu.
         .on_press(|_: &mut AppState| {})
-        .anchored_fit("speak-model-chip", Side::Bottom, Align::End, 8.0)
+        .anchored_fit(anchor, Side::Bottom, Align::End, 8.0)
         .transition(rune::Transition::scale(0.98))
         .child(
             col()
-                .key("speak-model-list")
+                .key(format!("{key}-list"))
                 .w_full()
                 .shrink()
                 .min_h(0.0)
                 .scroll(ScrollSpec { stick_bottom: false })
                 .scroll_edge_fade(12.0)
-                .child(list),
+                .child(col().w_full().gap(2.0).children(rows)),
         );
-    Some(
-        el().key("speak-model-layer")
-            .pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0))
-            .child(scrim)
-            .child(glass_edge(p, panel)),
-    )
+    el().key(format!("{key}-layer"))
+        .pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0))
+        .child(scrim)
+        .child(glass_edge(p, panel))
 }
 
-/// One row of a menu of models, as `model_overlay` draws it; `pick` can be why it cannot be picked.
+/// One row of a menu of models; `pick` can be why it cannot be picked.
 pub(super) fn model_item(
     s: &AppState,
     p: Palette,
