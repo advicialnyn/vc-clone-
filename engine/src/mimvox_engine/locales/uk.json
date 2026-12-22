@@ -383,5 +383,7 @@
   "worker.oom.vram_room_retry": "Зараз не вдається запустити {label}: на відеокарті не вистачає вільної пам'яті (вільно було {free} з {total} GB). Закрийте програми, що використовують відеокарту, і спробуйте ще раз.",
   "worker.too_short_to_convert": "Запис надто короткий для перетворення.",
   "setup.step.better_denoise": "Модель кращого видалення шуму",
-  "setup.step.remove_better_noise_removal": "Видалення: краще видалення шуму"
+  "setup.step.remove_better_noise_removal": "Видалення: краще видалення шуму",
+  "normox.no_language": "Normox ще не знає цієї мови.",
+  "normox.failed": "Normox не зміг змінити цей текст."
 }

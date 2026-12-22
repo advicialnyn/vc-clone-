@@ -29,6 +29,7 @@ mod store_tests;
 pub(crate) static CPU_HEAVY: std::sync::RwLock<()> = std::sync::RwLock::new(());
 pub mod marks;
 pub mod modules;
+pub mod normox;
 #[cfg_attr(feature = "appstore", path = "offer_none.rs")]
 pub mod offer;
 pub mod onboarding;
@@ -110,6 +111,8 @@ pub const SCENES: &[Scene] = &[
     ("speak_model_menu", speak::scene_model_menu),
     ("speak_model_unsupported", speak::scene_model_unsupported),
     ("speak_marks", speak::scene_marks),
+    ("speak_normox", speak::scene_normox),
+    ("speak_normox_menu", speak::scene_normox_menu),
     ("speak_marks_menu", speak::scene_marks_menu),
     ("speak_marks_menu_voxcpm", speak::scene_marks_menu_voxcpm),
     ("speak_marks_menu_chatterbox", speak::scene_marks_menu_chatterbox),

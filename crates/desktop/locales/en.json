@@ -2130,5 +2130,16 @@
   "legal.notices": "Third-party notices",
   "legal.terms": "Licence terms",
   "legal.privacy": "Privacy policy",
-  "legal.title": "Terms and privacy"
+  "legal.title": "Terms and privacy",
+  "normox.nothing": "There is nothing for Normox to change in this text.",
+  "normox.failed": "Normox could not change this text.",
+  "normox.before": "Before: {text}",
+  "normox.words": "In words: {text}",
+  "normox.revert": "Revert",
+  "normox.use_words": "Use words",
+  "normox.switch_caption": "Says numbers, dates and units in the form the sentence needs",
+  "normox.help": "Normox writes the numbers, dates, units and abbreviations in the text as words, in the form each sentence needs. Every change is highlighted: click it to revert or edit it. Yellow means Normox is not sure: click the word to choose another reading.",
+  "normox.unsure": "Normox is not sure here. Click to choose another reading.",
+  "normox.unsure_ask": "Not sure. Which is right?",
+  "normox.help_back": "Normox has changed this text. Press to bring back the whole text as it was. To revert or edit one change, click it in the text."
 }

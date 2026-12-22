@@ -113,6 +113,83 @@
    "to": "models/nemotron-3-diarization/model.safetensors"
   },
   {
+   "component": "speech",
+   "url": "https://huggingface.co/tarpetos/normox/resolve/526a00cb95ee04b403c55d849fa5189d8a2b2be5/cs/normox.safetensors",
+   "size": 2489896,
+   "sha256": "5f0da0ff122b8335d8f7e8c723cbc8e9c38b61937af587e8567adab822468a4b",
+   "to": "models/normox/normox-cs.safetensors"
+  },
+  {
+   "component": "speech",
+   "url": "https://huggingface.co/tarpetos/normox/resolve/526a00cb95ee04b403c55d849fa5189d8a2b2be5/de/normox.safetensors",
+   "size": 2481580,
+   "sha256": "9e2a7924a0cde418eed30981d2b9f36083020647f6b6b986bdeb26ef55236191",
+   "to": "models/normox/normox-de.safetensors"
+  },
+  {
+   "component": "speech",
+   "url": "https://huggingface.co/tarpetos/normox/resolve/526a00cb95ee04b403c55d849fa5189d8a2b2be5/en/normox.safetensors",
+   "size": 2470484,
+   "sha256": "63f6ea64b292e04f2a628e241fc2a379a50039c1ff64b4413cc4d416fa7d877f",
+   "to": "models/normox/normox-en.safetensors"
+  },
+  {
+   "component": "speech",
+   "url": "https://huggingface.co/tarpetos/normox/resolve/526a00cb95ee04b403c55d849fa5189d8a2b2be5/es/normox.safetensors",
+   "size": 2467712,
+   "sha256": "f9ff9082b622c28d7a9c7f0d0b9a15125a94abeb71f4e04f6eb32c101a910aae",
+   "to": "models/normox/normox-es.safetensors"
+  },
+  {
+   "component": "speech",
+   "url": "https://huggingface.co/tarpetos/normox/resolve/526a00cb95ee04b403c55d849fa5189d8a2b2be5/fr/normox.safetensors",
+   "size": 2475244,
+   "sha256": "acf345a55b1dc429bf0a2e421e384afb3e06eaea76416abe9c6b3ebd98589b50",
+   "to": "models/normox/normox-fr.safetensors"
+  },
+  {
+   "component": "speech",
+   "url": "https://huggingface.co/tarpetos/normox/resolve/526a00cb95ee04b403c55d849fa5189d8a2b2be5/it/normox.safetensors",
+   "size": 2470484,
+   "sha256": "bb069788cc09f73d2faea13dec62cbb8e52b69482b614d40700cef44af361b21",
+   "to": "models/normox/normox-it.safetensors"
+  },
+  {
+   "component": "speech",
+   "url": "https://huggingface.co/tarpetos/normox/resolve/526a00cb95ee04b403c55d849fa5189d8a2b2be5/pl/normox.safetensors",
+   "size": 2479592,
+   "sha256": "92dbcdafed58f49f5ea3becc306ce223574fbf02380b516f9078e5a477d1d3dc",
+   "to": "models/normox/normox-pl.safetensors"
+  },
+  {
+   "component": "speech",
+   "url": "https://huggingface.co/tarpetos/normox/resolve/526a00cb95ee04b403c55d849fa5189d8a2b2be5/pt/normox.safetensors",
+   "size": 2462160,
+   "sha256": "24ad8a0472e3ef3229288f1d8e9ec5295458ad6d708612f13b243c915ab0ace7",
+   "to": "models/normox/normox-pt.safetensors"
+  },
+  {
+   "component": "speech",
+   "url": "https://huggingface.co/tarpetos/normox/resolve/526a00cb95ee04b403c55d849fa5189d8a2b2be5/ru/normox.safetensors",
+   "size": 2483552,
+   "sha256": "eec845f869b9396530dfff2184f9430cde6b2bcef3ac848fbc90f64f3a98996c",
+   "to": "models/normox/normox-ru.safetensors"
+  },
+  {
+   "component": "speech",
+   "url": "https://huggingface.co/tarpetos/normox/resolve/526a00cb95ee04b403c55d849fa5189d8a2b2be5/tr/normox.safetensors",
+   "size": 2460964,
+   "sha256": "75156182e6511b4e122b60352a6718058d2a4cf27b82e398c7ce8928a6fb518c",
+   "to": "models/normox/normox-tr.safetensors"
+  },
+  {
+   "component": "speech",
+   "url": "https://huggingface.co/tarpetos/normox/resolve/526a00cb95ee04b403c55d849fa5189d8a2b2be5/uk/normox.safetensors",
+   "size": 2476424,
+   "sha256": "88eb0b5621b1935e3d3a4d6a00e273237cae6b93d45751e05345a460f9710b48",
+   "to": "models/normox/normox-uk.safetensors"
+  },
+  {
    "component": "translation",
    "url": "https://huggingface.co/tencent/Hy-MT3-1.8B-GGUF/resolve/02969629feae5b30a9c084179517a5de188f8862/Hy-MT3-1.8B-Q4_K_M.gguf",
    "size": 1348432160,

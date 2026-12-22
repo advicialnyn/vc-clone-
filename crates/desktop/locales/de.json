@@ -2130,5 +2130,16 @@
   "legal.notices": "Lizenzen Dritter",
   "legal.terms": "Lizenzbedingungen",
   "legal.privacy": "Datenschutz",
-  "legal.title": "Bedingungen und Datenschutz"
+  "legal.title": "Bedingungen und Datenschutz",
+  "normox.nothing": "In diesem Text gibt es für Normox nichts zu ändern.",
+  "normox.failed": "Normox konnte diesen Text nicht ändern.",
+  "normox.before": "Vorher: {text}",
+  "normox.words": "In Worten: {text}",
+  "normox.revert": "Zurücksetzen",
+  "normox.use_words": "Wörter verwenden",
+  "normox.switch_caption": "Spricht Zahlen, Daten und Einheiten in der Form, die der Satz braucht",
+  "normox.help": "Normox schreibt Zahlen, Daten, Einheiten und Abkürzungen im Text als Wörter, in der Form, die jeder Satz braucht. Jede Änderung wird hervorgehoben: Klicken Sie darauf, um sie zurückzusetzen oder zu bearbeiten. Gelb heißt, dass Normox nicht sicher ist: Klicken Sie auf das Wort, um eine andere Lesart zu wählen.",
+  "normox.unsure": "Normox ist hier nicht sicher. Klicken Sie, um eine andere Lesart zu wählen.",
+  "normox.unsure_ask": "Nicht sicher. Was ist richtig?",
+  "normox.help_back": "Normox hat diesen Text geändert. Drücken Sie hier, um den ganzen ursprünglichen Text zurückzuholen. Eine einzelne Änderung setzen Sie zurück oder bearbeiten Sie per Klick im Text."
 }

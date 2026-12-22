@@ -1,0 +1,2052 @@
+{
+  "per_hundred": "per",
+  "plus_minus": "plus or minus",
+  "times": {
+    "one": "time",
+    "other": "times"
+  },
+  "phone_digits": true,
+  "signs": [
+    "Rs.",
+    "Rs"
+  ],
+  "groups": ",",
+  "minus": "minus",
+  "range_by": {
+    "between": "and"
+  },
+  "ampersand": {
+    "": "and"
+  },
+  "and": [
+    "and",
+    "or"
+  ],
+  "first_table": "%spellout-cardinal",
+  "skip_cases": [
+    "verbose"
+  ],
+  "bare_ordinals": "none",
+  "year_table": "%spellout-numbering-year",
+  "year_span": [
+    1010,
+    2099
+  ],
+  "year_before": [
+    "in",
+    "since",
+    "until",
+    "by",
+    "of",
+    "from",
+    "between",
+    "during",
+    "late",
+    "early",
+    "mid",
+    "before",
+    "after",
+    "around",
+    "circa",
+    "year",
+    "spring",
+    "summer",
+    "fall",
+    "autumn",
+    "winter",
+    "through",
+    "till"
+  ],
+  "heard_tables": [
+    "%spellout-cardinal-verbose"
+  ],
+  "heard": {
+    "\\b(hundred|thousand|million) and\\b": "\\1"
+  },
+  "before_nouns": true,
+  "month_days": true,
+  "keeps_hyphen": true,
+  "range_word": "to",
+  "spans": "of \\d|[AaPp]\\.?[Mm]\\b|[ECMP][SD]?T\\b",
+  "scores": [
+    "won",
+    "win",
+    "wins",
+    "beat",
+    "beats",
+    "beating",
+    "lost",
+    "lose",
+    "loses",
+    "score",
+    "scored",
+    "defeated",
+    "defeat",
+    "tied",
+    "draw",
+    "drew",
+    "record"
+  ],
+  "scored": [
+    "win",
+    "victory",
+    "loss",
+    "defeat",
+    "lead",
+    "draw",
+    "tie",
+    "decision",
+    "record"
+  ],
+  "money_scales": {
+    "k": "thousand",
+    "K": "thousand",
+    "m": "million",
+    "M": "million",
+    "mn": "million",
+    "mm": "million",
+    "bn": "billion",
+    "b": "billion",
+    "B": "billion",
+    "tn": "trillion",
+    "T": "trillion",
+    "crore": "crore",
+    "crores": "crore",
+    "lakh": "lakh",
+    "lakhs": "lakh",
+    "lakh crore": "lakh crore"
+  },
+  "big_words": [
+    "thousand",
+    "million",
+    "billion",
+    "trillion"
+  ],
+  "cents": {
+    "join": " and ",
+    "one": " cent",
+    "other": " cents",
+    "x-pound": {
+      "one": " penny",
+      "other": " pence"
+    }
+  },
+  "endings": {
+    "st": "",
+    "nd": "",
+    "rd": "",
+    "th": ""
+  },
+  "fold": {
+    "-": " "
+  },
+  "variants": {
+    "kilometre": "kilometer",
+    "kilometres": "kilometers",
+    "metre": "meter",
+    "metres": "meters",
+    "centimetre": "centimeter",
+    "centimetres": "centimeters",
+    "millimetre": "millimeter",
+    "millimetres": "millimeters",
+    "litre": "liter",
+    "litres": "liters",
+    "millilitres": "milliliters",
+    "gramme": "gram",
+    "grammes": "grams",
+    "fourty": "forty"
+  },
+  "same": {
+    "\\b(hundred|thousand|million) and\\b": "\\1",
+    "\\bo\\b": "oh",
+    "\\bnineteen o ": "nineteen oh "
+  },
+  "corrections": {
+    " temperature": "",
+    "Imp. ": "imperial ",
+    " [IT]": "",
+    "100 kilometers": "one hundred kilometers",
+    " and zero cents": ""
+  },
+  "clock": {
+    "join": " ",
+    "hour": false,
+    "zero": "oh",
+    "whole": " o'clock"
+  },
+  "clock_table": "%spellout-cardinal",
+  "roman_suffix": {
+    "": ""
+  },
+  "roman_ordinals_to": 39,
+  "ruler_article": "the ",
+  "rulers": {
+    "ruler": [
+      "Henry",
+      "Louis",
+      "Charles",
+      "George",
+      "Edward",
+      "James",
+      "William",
+      "Elizabeth",
+      "Richard",
+      "Mary",
+      "Philip",
+      "Francis",
+      "Frederick",
+      "Ferdinand",
+      "Alfonso",
+      "Pius",
+      "Paul",
+      "Leo",
+      "Benedict",
+      "Gregory",
+      "Clement",
+      "Innocent",
+      "Boniface",
+      "Urban",
+      "Nicholas",
+      "Peter",
+      "Catherine",
+      "Alexander",
+      "Ivan",
+      "Napoleon",
+      "Wilhelm",
+      "Gustav",
+      "Christian",
+      "Harald",
+      "Margrethe",
+      "Juan",
+      "Carlos",
+      "Pedro",
+      "João",
+      "Ramses",
+      "Ramesses",
+      "Thutmose",
+      "Amenhotep",
+      "Ptolemy",
+      "Cleopatra",
+      "Darius",
+      "Xerxes",
+      "Mehmed",
+      "Selim",
+      "Murad",
+      "Suleiman",
+      "Otto",
+      "Constantine",
+      "Theodosius",
+      "Justinian",
+      "Leopold",
+      "Albert",
+      "Haakon",
+      "Olav",
+      "Kings",
+      "Sixtus",
+      "Julius",
+      "Eugene",
+      "Rama",
+      "Tutankhamun",
+      "Artaxerxes",
+      "Cambyses",
+      "Seleucus",
+      "Antiochus",
+      "Mithridates",
+      "Henri",
+      "Felipe",
+      "Baldwin",
+      "Robert",
+      "David",
+      "Malcolm",
+      "Donald",
+      "Kenneth"
+    ]
+  },
+  "roman_after": {
+    "war": "count",
+    "chapter": "count",
+    "part": "count",
+    "act": "count",
+    "scene": "count",
+    "volume": "count",
+    "vol": "count",
+    "book": "count",
+    "section": "count",
+    "title": "count",
+    "article": "count",
+    "phase": "count",
+    "type": "count",
+    "level": "count",
+    "class": "count",
+    "stage": "count",
+    "division": "count",
+    "grade": "count",
+    "appendix": "count",
+    "annex": "count",
+    "table": "count",
+    "figure": "count",
+    "schedule": "count",
+    "category": "count",
+    "region": "count",
+    "group": "count",
+    "fantasy": "count",
+    "rocky": "count",
+    "bowl": "count",
+    "quest": "count",
+    "basel": "count",
+    "tier": "count",
+    "unit": "count",
+    "mark": "count",
+    "apollo": "count",
+    "saturn": "count",
+    "factor": "count",
+    "page": "count",
+    "module": "count",
+    "step": "count"
+  },
+  "roman_before": [
+    "century",
+    "corps",
+    "dynasty",
+    "olympiad",
+    "arrondissement",
+    "legion"
+  ],
+  "roman_articles": [
+    "the"
+  ],
+  "not_roman": [
+    "I",
+    "V",
+    "X",
+    "IV",
+    "XX",
+    "VI",
+    "XI",
+    "II"
+  ],
+  "not_after_one": [
+    "am",
+    "have",
+    "had",
+    "will",
+    "would",
+    "think",
+    "love",
+    "know",
+    "can",
+    "could",
+    "want",
+    "need",
+    "don",
+    "do",
+    "did",
+    "was",
+    "saw",
+    "got",
+    "should",
+    "may",
+    "might",
+    "must",
+    "feel",
+    "believe",
+    "hope",
+    "see",
+    "say",
+    "said",
+    "went",
+    "guess",
+    "wish",
+    "m",
+    "ve",
+    "ll",
+    "d"
+  ],
+  "capital_rulers": false,
+  "number_short": {
+    "§§": "sections",
+    "No.": "number",
+    "Nos.": "numbers",
+    "no.": "number",
+    "nos.": "numbers",
+    "#": "number",
+    "p.": "page",
+    "pp.": "pages",
+    "Vol.": "Volume",
+    "vol.": "volume",
+    "Ch.": "Chapter",
+    "ch.": "chapter",
+    "Fig.": "Figure",
+    "fig.": "figure",
+    "Figs.": "Figures",
+    "Sec.": "Section",
+    "sec.": "section",
+    "Art.": "Article",
+    "ca.": "circa",
+    "c.": "circa",
+    "~": "about",
+    "§": "section",
+    "ext.": "extension",
+    "Ext.": "Extension",
+    "≈": "about"
+  },
+  "roman_short": {
+    "Vol.": "Volume",
+    "vol.": "volume",
+    "Ch.": "Chapter",
+    "ch.": "chapter",
+    "Pt.": "Part"
+  },
+  "units": {
+    "x-dollar": {
+      "gender": "",
+      "short": [
+        "$",
+        "US$",
+        "USD"
+      ],
+      "forms": {
+        "one|": "dollar",
+        "other|": "dollars"
+      }
+    },
+    "x-euro": {
+      "gender": "",
+      "short": [
+        "€",
+        "EUR"
+      ],
+      "forms": {
+        "one|": "euro",
+        "other|": "euros"
+      }
+    },
+    "x-pound": {
+      "gender": "",
+      "short": [
+        "£",
+        "GBP"
+      ],
+      "forms": {
+        "one|": "pound",
+        "other|": "pounds"
+      }
+    },
+    "x-yen": {
+      "gender": "",
+      "short": [
+        "¥",
+        "JPY"
+      ],
+      "forms": {
+        "one|": "yen",
+        "other|": "yen"
+      }
+    },
+    "x-rupee": {
+      "gender": "",
+      "short": [
+        "₹",
+        "Rs",
+        "Rs."
+      ],
+      "forms": {
+        "one|": "rupee",
+        "other|": "rupees"
+      }
+    },
+    "x-canadian": {
+      "gender": "",
+      "short": [
+        "C$",
+        "CA$",
+        "CAD",
+        "CAD$"
+      ],
+      "forms": {
+        "one|": "Canadian dollar",
+        "other|": "Canadian dollars"
+      }
+    },
+    "x-australian": {
+      "gender": "",
+      "short": [
+        "A$",
+        "AU$",
+        "AUD"
+      ],
+      "forms": {
+        "one|": "Australian dollar",
+        "other|": "Australian dollars"
+      }
+    },
+    "x-cent": {
+      "gender": "",
+      "short": [
+        "¢"
+      ],
+      "forms": {
+        "one|": "cent",
+        "other|": "cents"
+      }
+    },
+    "x-am": {
+      "gender": "",
+      "short": [
+        "am",
+        "AM",
+        "a.m"
+      ],
+      "forms": {
+        "one|": "a.m",
+        "other|": "a.m"
+      }
+    },
+    "x-pm": {
+      "gender": "",
+      "short": [
+        "pm",
+        "PM",
+        "p.m"
+      ],
+      "forms": {
+        "one|": "p.m",
+        "other|": "p.m"
+      }
+    },
+    "x-mbps": {
+      "gender": "",
+      "short": [
+        "Mbps",
+        "Mbit/s"
+      ],
+      "forms": {
+        "one|": "megabit per second",
+        "other|": "megabits per second"
+      }
+    },
+    "x-gbps": {
+      "gender": "",
+      "short": [
+        "Gbps",
+        "Gbit/s"
+      ],
+      "forms": {
+        "one|": "gigabit per second",
+        "other|": "gigabits per second"
+      }
+    },
+    "x-decibel": {
+      "gender": "",
+      "short": [
+        "dB",
+        "dBA",
+        "db"
+      ],
+      "forms": {
+        "one|": "decibel",
+        "other|": "decibels"
+      }
+    },
+    "x-milliampere-hour": {
+      "gender": "",
+      "short": [
+        "mAh",
+        "mah"
+      ],
+      "forms": {
+        "one|": "milliamp hour",
+        "other|": "milliamp hours"
+      }
+    },
+    "x-kilonewton": {
+      "gender": "",
+      "short": [
+        "kN"
+      ],
+      "forms": {
+        "one|": "kilonewton",
+        "other|": "kilonewtons"
+      }
+    },
+    "x-piece": {
+      "gender": "",
+      "short": [
+        "pcs",
+        "pc"
+      ],
+      "forms": {
+        "one|": "piece",
+        "other|": "pieces"
+      }
+    },
+    "x-page": {
+      "gender": "",
+      "short": [
+        "pp",
+        "pgs"
+      ],
+      "forms": {
+        "one|": "page",
+        "other|": "pages"
+      }
+    },
+    "x-kbps": {
+      "gender": "",
+      "short": [
+        "kbps",
+        "Kbps",
+        "KBPs",
+        "KBps",
+        "kbit/s"
+      ],
+      "forms": {
+        "one|": "kilobit per second",
+        "other|": "kilobits per second"
+      }
+    },
+    "x-dirham": {
+      "gender": "",
+      "short": [
+        "AED"
+      ],
+      "forms": {
+        "one|": "dirham",
+        "other|": "dirhams"
+      }
+    },
+    "concentr-milligram-per-liter": {
+      "gender": "",
+      "short": [
+        "mg/L",
+        "mg/l"
+      ],
+      "forms": {
+        "one|": "milligram per liter",
+        "other|": "milligrams per liter"
+      }
+    },
+    "thermal-watt-per-square-meter-kelvin": {
+      "gender": "",
+      "short": [
+        "W/m2K",
+        "W/m²K"
+      ],
+      "forms": {
+        "one|": "watt per square meter kelvin",
+        "other|": "watts per square meter kelvin"
+      }
+    },
+    "flow-gallon-per-minute": {
+      "gender": "",
+      "short": [
+        "GPM",
+        "gpm"
+      ],
+      "forms": {
+        "one|": "gallon per minute",
+        "other|": "gallons per minute"
+      }
+    },
+    "x-yuan": {
+      "gender": "",
+      "short": [
+        "RMB",
+        "CNY"
+      ],
+      "forms": {
+        "one|": "yuan",
+        "other|": "yuan"
+      }
+    },
+    "x-baht": {
+      "gender": "",
+      "short": [
+        "THB"
+      ],
+      "forms": {
+        "one|": "baht",
+        "other|": "baht"
+      }
+    },
+    "mass-kilodalton": {
+      "gender": "",
+      "short": [
+        "kDa"
+      ],
+      "forms": {
+        "one|": "kilodalton",
+        "other|": "kilodaltons"
+      }
+    },
+    "concentr-gram-per-cubic-centimeter": {
+      "gender": "",
+      "short": [
+        "g/cm³",
+        "g/cm3",
+        "g/cc"
+      ],
+      "forms": {
+        "one|": "gram per cubic centimeter",
+        "other|": "grams per cubic centimeter"
+      }
+    },
+    "x-swedish-krona": {
+      "gender": "",
+      "short": [
+        "SEK",
+        "sek"
+      ],
+      "forms": {
+        "one|": "Swedish krona",
+        "other|": "Swedish kronor"
+      }
+    },
+    "x-norwegian-krona": {
+      "gender": "",
+      "short": [
+        "NOK"
+      ],
+      "forms": {
+        "one|": "Norwegian krone",
+        "other|": "Norwegian kroner"
+      }
+    },
+    "x-danish-krona": {
+      "gender": "",
+      "short": [
+        "DKK"
+      ],
+      "forms": {
+        "one|": "Danish krone",
+        "other|": "Danish kroner"
+      }
+    },
+    "electric-kilohm": {
+      "gender": "",
+      "short": [
+        "kΩ",
+        "kOhm",
+        "kOhms",
+        "KOhm",
+        "kohm"
+      ],
+      "forms": {
+        "one|": "kilohm",
+        "other|": "kilohms"
+      }
+    },
+    "electric-megohm": {
+      "gender": "",
+      "short": [
+        "MΩ",
+        "MOhm",
+        "MOhms",
+        "Mohm"
+      ],
+      "forms": {
+        "one|": "megohm",
+        "other|": "megohms"
+      }
+    },
+    "flow-tonne-per-hour": {
+      "gender": "",
+      "short": [
+        "tph"
+      ],
+      "forms": {
+        "one|": "tonne per hour",
+        "other|": "tonnes per hour"
+      }
+    }
+  },
+  "short": {
+    "lbs": [
+      "mass-pound"
+    ],
+    "ft": [
+      "length-foot"
+    ],
+    "feet": [
+      "length-foot"
+    ],
+    "hrs": [
+      "duration-hour"
+    ],
+    "h": [
+      "duration-hour"
+    ],
+    "mins": [
+      "duration-minute"
+    ],
+    "secs": [
+      "duration-second"
+    ],
+    "s": [
+      "duration-second"
+    ],
+    "mi": [
+      "length-mile"
+    ],
+    "yds": [
+      "length-yard"
+    ],
+    "in": [
+      "length-inch"
+    ],
+    "tbsp": [
+      "volume-tablespoon"
+    ],
+    "Tbsp": [
+      "volume-tablespoon"
+    ],
+    "tbsps": [
+      "volume-tablespoon"
+    ],
+    "tsps": [
+      "volume-teaspoon"
+    ],
+    "ml": [
+      "volume-milliliter"
+    ],
+    "cl": [
+      "volume-centiliter"
+    ],
+    "l": [
+      "volume-liter"
+    ],
+    "KG": [
+      "mass-kilogram"
+    ],
+    "Kg": [
+      "mass-kilogram"
+    ],
+    "kgs": [
+      "mass-kilogram"
+    ],
+    "KM": [
+      "length-kilometer"
+    ],
+    "kms": [
+      "length-kilometer"
+    ],
+    "kph": [
+      "speed-kilometer-per-hour"
+    ],
+    "kmh": [
+      "speed-kilometer-per-hour"
+    ],
+    "sq ft": [
+      "area-square-foot"
+    ],
+    "sqft": [
+      "area-square-foot"
+    ],
+    "sq. ft": [
+      "area-square-foot"
+    ],
+    "sq mi": [
+      "area-square-mile"
+    ],
+    "MPH": [
+      "speed-mile-per-hour"
+    ],
+    "oz": [
+      "mass-ounce"
+    ],
+    "mcg": [
+      "mass-microgram"
+    ],
+    "cc": [
+      "volume-cubic-centimeter"
+    ],
+    "KB": [
+      "digital-kilobyte"
+    ],
+    "Mbps": [
+      "x-mbps"
+    ],
+    "Gbps": [
+      "x-gbps"
+    ],
+    "wks": [
+      "duration-week"
+    ],
+    "yrs": [
+      "duration-year"
+    ],
+    "HP": [
+      "power-horsepower"
+    ],
+    "km2": [
+      "area-square-kilometer"
+    ],
+    "m2": [
+      "area-square-meter"
+    ],
+    "m3": [
+      "volume-cubic-meter"
+    ],
+    "Tb": [
+      "digital-terabyte"
+    ],
+    "tb": [
+      "digital-terabyte"
+    ],
+    "Gb": [
+      "digital-gigabyte"
+    ],
+    "gb": [
+      "digital-gigabyte"
+    ],
+    "Mb": [
+      "digital-megabyte"
+    ],
+    "mb": [
+      "digital-megabyte"
+    ],
+    "Kb": [
+      "digital-kilobyte"
+    ],
+    "kb": [
+      "digital-kilobyte"
+    ],
+    "″": [
+      "length-inch"
+    ],
+    "sqm": [
+      "area-square-meter"
+    ],
+    "cms": [
+      "length-centimeter"
+    ],
+    "LBS": [
+      "mass-pound"
+    ],
+    "Ghz": [
+      "frequency-gigahertz"
+    ],
+    "um": [
+      "length-micrometer"
+    ]
+  },
+  "not_short": [
+    "G",
+    "sr",
+    "item",
+    "items",
+    "part",
+    "parts",
+    "bit",
+    "byte",
+    "c",
+    "day",
+    "days",
+    "dec",
+    "fw",
+    "night",
+    "nights",
+    "qtr",
+    "qtrs",
+    "A",
+    "C",
+    "F",
+    "H",
+    "S",
+    "N",
+    "J",
+    "T",
+    "K",
+    "Wb",
+    "cal-IT",
+    "BTU-IT",
+    "BT-IT",
+    "dyne",
+    "dynes",
+    "pdl",
+    "pdls",
+    "dot",
+    "dots",
+    "em",
+    "au",
+    "ch",
+    "fur",
+    "rd",
+    "rod",
+    "cd",
+    "CD",
+    "Da",
+    "gr",
+    "slug",
+    "st",
+    "tn",
+    "light",
+    "bar",
+    "mc",
+    "dsp",
+    "dr",
+    "drdrops",
+    "dram",
+    "drams",
+    "pn",
+    "pt",
+    "qt",
+    "mpt",
+    "jigger",
+    "jiggers",
+    "Glc",
+    "kat",
+    "kt",
+    "rev",
+    "mil",
+    "pc",
+    "mth",
+    "mths",
+    "ken",
+    "ly",
+    "MP",
+    "gas-equiv",
+    "ac",
+    "bu",
+    "smi",
+    "fth",
+    "dunam",
+    "mol",
+    "Cal",
+    "bu [JP]",
+    "cho [JP]",
+    "se [JP]",
+    "L/100 km",
+    "mpg Imp.",
+    "US therm",
+    "US therms",
+    "jo [JP]",
+    "ken [JP]",
+    "ri [JP]",
+    "rin [JP]",
+    "shaku [cloth, JP]",
+    "shaku [JP]",
+    "sun [JP]",
+    "fun [JP]",
+    "of Hg",
+    "cup Imp.",
+    "cup [JP]",
+    "dsp-Imp.",
+    "fl oz Imp.",
+    "fl oz m.",
+    "gal Imp.",
+    "koku [JP]",
+    "kosaji [JP]",
+    "osaji [JP]",
+    "pt Imp.",
+    "qt-Imp.",
+    "sai [JP]",
+    "shaku [vol, JP]",
+    "to [JP]"
+  ],
+  "short_if": {
+    "in": "\\.\\s*(?:[a-z(,x×]|\\d)|\\s*$|\\s+[hwldHWLD](?!\\w)|\\s*[x×]\\s*\\d|\\s*[)|]",
+    "s": "(?!\\w|')",
+    "h": "(?!')",
+    "m": "(?!')",
+    "l": "(?!')",
+    "g": "(?!')",
+    "t": "(?!')",
+    "″": "(?!\\s*[NSEW](?!\\w))",
+    "um": "(?<=\\dum)(?!\\w)"
+  },
+  "patterns": [
+    ["(?<![\\w.$€£¥])(\\d+\\.\\d+)M(?!\\w)", "\\1 million"],
+    ["(?<!\\w)((?i:until|till|by|before|after|through|on|from|since)) 0?1/(1[3-57-9]|2\\d|3[01])(?![\\d/]| ?(?:inch|in\\.|of|\\\"))", "\\1 January \\2"],
+    ["(?<!\\w)((?i:until|till|by|before|after|through|on|from|since)) 0?2/(1[3-57-9]|2\\d|3[01])(?![\\d/]| ?(?:inch|in\\.|of|\\\"))", "\\1 February \\2"],
+    ["(?<!\\w)((?i:until|till|by|before|after|through|on|from|since)) 0?3/(1[3-57-9]|2\\d|3[01])(?![\\d/]| ?(?:inch|in\\.|of|\\\"))", "\\1 March \\2"],
+    ["(?<!\\w)((?i:until|till|by|before|after|through|on|from|since)) 0?4/(1[3-57-9]|2\\d|3[01])(?![\\d/]| ?(?:inch|in\\.|of|\\\"))", "\\1 April \\2"],
+    ["(?<!\\w)((?i:until|till|by|before|after|through|on|from|since)) 0?5/(1[3-57-9]|2\\d|3[01])(?![\\d/]| ?(?:inch|in\\.|of|\\\"))", "\\1 May \\2"],
+    ["(?<!\\w)((?i:until|till|by|before|after|through|on|from|since)) 0?6/(1[3-57-9]|2\\d|3[01])(?![\\d/]| ?(?:inch|in\\.|of|\\\"))", "\\1 June \\2"],
+    ["(?<!\\w)((?i:until|till|by|before|after|through|on|from|since)) 0?7/(1[3-57-9]|2\\d|3[01])(?![\\d/]| ?(?:inch|in\\.|of|\\\"))", "\\1 July \\2"],
+    ["(?<!\\w)((?i:until|till|by|before|after|through|on|from|since)) 0?8/(1[3-57-9]|2\\d|3[01])(?![\\d/]| ?(?:inch|in\\.|of|\\\"))", "\\1 August \\2"],
+    ["(?<!\\w)((?i:until|till|by|before|after|through|on|from|since)) 0?9/(1[3-57-9]|2\\d|3[01])(?![\\d/]| ?(?:inch|in\\.|of|\\\"))", "\\1 September \\2"],
+    ["(?<!\\w)((?i:until|till|by|before|after|through|on|from|since)) 0?10/(1[3-57-9]|2\\d|3[01])(?![\\d/]| ?(?:inch|in\\.|of|\\\"))", "\\1 October \\2"],
+    ["(?<!\\w)((?i:until|till|by|before|after|through|on|from|since)) 0?11/(1[3-57-9]|2\\d|3[01])(?![\\d/]| ?(?:inch|in\\.|of|\\\"))", "\\1 November \\2"],
+    ["(?<!\\w)((?i:until|till|by|before|after|through|on|from|since)) 0?12/(1[3-57-9]|2\\d|3[01])(?![\\d/]| ?(?:inch|in\\.|of|\\\"))", "\\1 December \\2"],
+    [
+      "(?<!\\w)((?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)days?:? )(\\d{1,2})\\.([0-5]\\d)( ?[–-] ?| to )(\\d{1,2})\\.([0-5]\\d)(?![\\d%]|[.,]\\d)",
+      "\\1\\2:\\3\\4\\5:\\6"
+    ],
+    [
+      "(?<![\\w.,/:-])0([1-9]) Jan(?!\\w)",
+      "\\1 January"
+    ],
+    [
+      "(?<![\\w.,/:-])0([1-9]) Feb(?!\\w)",
+      "\\1 February"
+    ],
+    [
+      "(?<![\\w.,/:-])0([1-9]) Mar(?!\\w)",
+      "\\1 March"
+    ],
+    [
+      "(?<![\\w.,/:-])0([1-9]) Apr(?!\\w)",
+      "\\1 April"
+    ],
+    [
+      "(?<![\\w.,/:-])0([1-9]) Jun(?!\\w)",
+      "\\1 June"
+    ],
+    [
+      "(?<![\\w.,/:-])0([1-9]) Jul(?!\\w)",
+      "\\1 July"
+    ],
+    [
+      "(?<![\\w.,/:-])0([1-9]) Aug(?!\\w)",
+      "\\1 August"
+    ],
+    [
+      "(?<![\\w.,/:-])0([1-9]) Sep(?!\\w)",
+      "\\1 September"
+    ],
+    [
+      "(?<![\\w.,/:-])0([1-9]) Oct(?!\\w)",
+      "\\1 October"
+    ],
+    [
+      "(?<![\\w.,/:-])0([1-9]) Nov(?!\\w)",
+      "\\1 November"
+    ],
+    [
+      "(?<![\\w.,/:-])0([1-9]) Dec(?!\\w)",
+      "\\1 December"
+    ],
+    [
+      "(?<![\\w$£€,.])401 ?[Kk](?!\\w| (?:views|followers|subscribers|people|users|downloads|likes))",
+      "401 K"
+    ],
+    [
+      "(?<=\\d[kKmM])\\+(?![\\w+])",
+      " plus"
+    ],
+    [
+      "(?<![\\w$£€,.])(\\d+(?:\\.\\d+)?) ?ct\\.?(?= (?:[a-z]+ )?(?:[Gg]old|[Dd]iamonds?|[Ss]apphires?|[Rr]uby|[Rr]ubies|[Ee]meralds?)(?!\\w))",
+      "\\1 carat"
+    ],
+    [
+      "(?<=\\d) ?A(?= ?(?:[&/,@]|and|at) ?\\d+(?:\\.\\d+)? ?V(?:AC|DC)?(?!\\w))",
+      " amps"
+    ],
+    [
+      "(?<=V)( ?(?:[&/,@]|and|at) ?)(\\d+(?:\\.\\d+)?) ?A(?= [a-z])",
+      "\\1\\2 amp"
+    ],
+    [
+      "(?<=V)( ?(?:[&/,@]|and|at) ?)(\\d+(?:\\.\\d+)?) ?A(?!\\w)",
+      "\\1\\2 amps"
+    ],
+    [
+      "(?<=\\d\\.\\d)pc(?!\\w)|(?<=\\d\\.\\d\\d)pc(?!\\w)",
+      " percent"
+    ],
+    [
+      "(?<![\\w.,$£€/-])(1|1/2) T\\.? (?=(?:fresh|unsalted|salted|melted|butter|olive|vegetable|sesame|canola|coconut|oil|sugar|brown|flour|salt|kosher|water|milk|vinegar|lemon|lime|chopped|minced|grated|soy|honey|vanilla|cornstarch|baking|cocoa|tomato|ground|heavy|sour|dried)(?!\\w))",
+      "\\1 tablespoon "
+    ],
+    [
+      "(?<![\\w.,$£€/-])(\\d{1,2}) T\\.? (?=(?:fresh|unsalted|salted|melted|butter|olive|vegetable|sesame|canola|coconut|oil|sugar|brown|flour|salt|kosher|water|milk|vinegar|lemon|lime|chopped|minced|grated|soy|honey|vanilla|cornstarch|baking|cocoa|tomato|ground|heavy|sour|dried)(?!\\w))",
+      "\\1 tablespoons "
+    ],
+    [
+      "(?<=\\d)( ?(?:oz|lbs?|ml|mL|cl|kg|g|L))\\.? x (?=\\d{1,3}(?!\\w|[.,]\\d))",
+      "\\1 times "
+    ],
+    [
+      "(?<![\\w.,:/$£€-])100'?s(?= of(?!\\w))",
+      "hundreds"
+    ],
+    [
+      "(?<![\\w.,:/$£€-])(?:1000|1,000)'?s(?= of(?!\\w))",
+      "thousands"
+    ],
+    [
+      "(?<![\\w.,:/$£€-])10'?s(?= of(?!\\w))",
+      "tens"
+    ],
+    [
+      "(?<=Xbox )360(?!\\w)",
+      "three sixty"
+    ],
+    [
+      "(?<![\\w.,])(\\d{1,3}) ?° ?0?(\\d{1,2}) ?['′] ?0?(\\d{1,2}(?:[.,]\\d+)?) ?(?:[\\\"″”]|'')",
+      "\\1 degrees \\2 min \\3 s"
+    ],
+    [
+      "(?<![\\w.,])(\\d{1,3}) ?° ?0?(\\d{1,2}(?:[.,]\\d+)?) ?['′](?![\\w'\\\"])",
+      "\\1 degrees \\2 min"
+    ],
+    [
+      "(?<![\\d.,-])((?:1[5-9]|20)\\d\\d) ([-–])(?=(?:1[5-9]|20)\\d\\d(?![\\d-]|[.,]\\d))",
+      "\\1 \\2 "
+    ],
+    [
+      "((?:RGB|rgb)[^\\d\\n]{0,15})(\\d{1,3}),(\\d{1,3}),(\\d{1,3})(?!\\d|[.,]\\d)",
+      "\\1\\2, \\3, \\4"
+    ],
+    [
+      "(?<=\\d) [xX×](?=\\d+(?:[.,]\\d+)?(?: ?[xX×] ?\\d+(?:[.,]\\d+)?)* ?(?:cm|mm|m|km|px)(?!\\w))",
+      " x "
+    ],
+    [
+      "(?<![\\w/])([fF])/(?=\\d{1,2}(?:[.,]\\d)?(?![\\w/]|[.,]\\d))",
+      "\\1 "
+    ],
+    [
+      "(?<![\\w.,$£€])(0?\\d|1[0-2])\\.([0-5]\\d)(?= ?[AaPp]\\.?[Mm](?!\\w))",
+      "\\1:\\2"
+    ],
+    [
+      "(?<!\\w)Jan\\.?(?= \\d{1,2}(?!\\d)| \\d{4}(?!\\d))",
+      "January"
+    ],
+    [
+      "(?:(?<=\\d )|(?<=th )|(?<=st )|(?<=nd )|(?<=rd ))Jan(?:\\.|(?!\\w))(?=,? \\d{4}|\\.? [a-z]|[,;)]| ?[–-] ?\\d)",
+      "January"
+    ],
+    [
+      "(?<!\\w)Feb\\.?(?= \\d{1,2}(?!\\d)| \\d{4}(?!\\d))",
+      "February"
+    ],
+    [
+      "(?:(?<=\\d )|(?<=th )|(?<=st )|(?<=nd )|(?<=rd ))Feb(?:\\.|(?!\\w))(?=,? \\d{4}|\\.? [a-z]|[,;)]| ?[–-] ?\\d)",
+      "February"
+    ],
+    [
+      "(?<!\\w)Mar\\.?(?= \\d{1,2}(?!\\d)| \\d{4}(?!\\d))",
+      "March"
+    ],
+    [
+      "(?:(?<=\\d )|(?<=th )|(?<=st )|(?<=nd )|(?<=rd ))Mar(?:\\.|(?!\\w))(?=,? \\d{4}|\\.? [a-z]|[,;)]| ?[–-] ?\\d)",
+      "March"
+    ],
+    [
+      "(?<!\\w)Apr\\.?(?= \\d{1,2}(?!\\d)| \\d{4}(?!\\d))",
+      "April"
+    ],
+    [
+      "(?:(?<=\\d )|(?<=th )|(?<=st )|(?<=nd )|(?<=rd ))Apr(?:\\.|(?!\\w))(?=,? \\d{4}|\\.? [a-z]|[,;)]| ?[–-] ?\\d)",
+      "April"
+    ],
+    [
+      "(?<!\\w)Jun\\.?(?= \\d{1,2}(?!\\d)| \\d{4}(?!\\d))",
+      "June"
+    ],
+    [
+      "(?:(?<=\\d )|(?<=th )|(?<=st )|(?<=nd )|(?<=rd ))Jun(?:\\.|(?!\\w))(?=,? \\d{4}|\\.? [a-z]|[,;)]| ?[–-] ?\\d)",
+      "June"
+    ],
+    [
+      "(?<!\\w)Jul\\.?(?= \\d{1,2}(?!\\d)| \\d{4}(?!\\d))",
+      "July"
+    ],
+    [
+      "(?:(?<=\\d )|(?<=th )|(?<=st )|(?<=nd )|(?<=rd ))Jul(?:\\.|(?!\\w))(?=,? \\d{4}|\\.? [a-z]|[,;)]| ?[–-] ?\\d)",
+      "July"
+    ],
+    [
+      "(?<!\\w)Aug\\.?(?= \\d{1,2}(?!\\d)| \\d{4}(?!\\d))",
+      "August"
+    ],
+    [
+      "(?:(?<=\\d )|(?<=th )|(?<=st )|(?<=nd )|(?<=rd ))Aug(?:\\.|(?!\\w))(?=,? \\d{4}|\\.? [a-z]|[,;)]| ?[–-] ?\\d)",
+      "August"
+    ],
+    [
+      "(?<!\\w)Sep\\.?(?= \\d{1,2}(?!\\d)| \\d{4}(?!\\d))",
+      "September"
+    ],
+    [
+      "(?:(?<=\\d )|(?<=th )|(?<=st )|(?<=nd )|(?<=rd ))Sep(?:\\.|(?!\\w))(?=,? \\d{4}|\\.? [a-z]|[,;)]| ?[–-] ?\\d)",
+      "September"
+    ],
+    [
+      "(?<!\\w)Sept\\.?(?= \\d{1,2}(?!\\d)| \\d{4}(?!\\d))",
+      "September"
+    ],
+    [
+      "(?:(?<=\\d )|(?<=th )|(?<=st )|(?<=nd )|(?<=rd ))Sept(?:\\.|(?!\\w))(?=,? \\d{4}|\\.? [a-z]|[,;)]| ?[–-] ?\\d)",
+      "September"
+    ],
+    [
+      "(?<!\\w)Oct\\.?(?= \\d{1,2}(?!\\d)| \\d{4}(?!\\d))",
+      "October"
+    ],
+    [
+      "(?:(?<=\\d )|(?<=th )|(?<=st )|(?<=nd )|(?<=rd ))Oct(?:\\.|(?!\\w))(?=,? \\d{4}|\\.? [a-z]|[,;)]| ?[–-] ?\\d)",
+      "October"
+    ],
+    [
+      "(?<!\\w)Nov\\.?(?= \\d{1,2}(?!\\d)| \\d{4}(?!\\d))",
+      "November"
+    ],
+    [
+      "(?:(?<=\\d )|(?<=th )|(?<=st )|(?<=nd )|(?<=rd ))Nov(?:\\.|(?!\\w))(?=,? \\d{4}|\\.? [a-z]|[,;)]| ?[–-] ?\\d)",
+      "November"
+    ],
+    [
+      "(?<!\\w)Dec\\.?(?= \\d{1,2}(?!\\d)| \\d{4}(?!\\d))",
+      "December"
+    ],
+    [
+      "(?:(?<=\\d )|(?<=th )|(?<=st )|(?<=nd )|(?<=rd ))Dec(?:\\.|(?!\\w))(?=,? \\d{4}|\\.? [a-z]|[,;)]| ?[–-] ?\\d)",
+      "December"
+    ],
+    [
+      "(?<=\\d) ?½",
+      " 1/2"
+    ],
+    [
+      "½",
+      "1/2"
+    ],
+    [
+      "(?<=\\d) ?⅓",
+      " 1/3"
+    ],
+    [
+      "⅓",
+      "1/3"
+    ],
+    [
+      "(?<=\\d) ?⅔",
+      " 2/3"
+    ],
+    [
+      "⅔",
+      "2/3"
+    ],
+    [
+      "(?<=\\d) ?¼",
+      " 1/4"
+    ],
+    [
+      "¼",
+      "1/4"
+    ],
+    [
+      "(?<=\\d) ?¾",
+      " 3/4"
+    ],
+    [
+      "¾",
+      "3/4"
+    ],
+    [
+      "(?<=\\d) ?⅛",
+      " 1/8"
+    ],
+    [
+      "⅛",
+      "1/8"
+    ],
+    [
+      "(?<=\\d) ?⅜",
+      " 3/8"
+    ],
+    [
+      "⅜",
+      "3/8"
+    ],
+    [
+      "(?<=\\d) ?⅝",
+      " 5/8"
+    ],
+    [
+      "⅝",
+      "5/8"
+    ],
+    [
+      "(?<=\\d) ?⅞",
+      " 7/8"
+    ],
+    [
+      "⅞",
+      "7/8"
+    ],
+    [
+      "(?<![\\w./,-])((?:\\d+[ -])?\\d+/\\d+)[″\\\"”](?![\\w\\\"”])",
+      "\\1 inch"
+    ],
+    [
+      "(?<![\\w./,-])(\\d+)[ -]1/2(?![\\w/]|[.,]\\d)",
+      "\\1 and a half"
+    ],
+    [
+      "(?<![\\w./,-])1/2(?![\\w/]|[.,]\\d)",
+      "one half"
+    ],
+    [
+      "(?<![\\w./,-])(\\d+)[ -]1/3(?![\\w/]|[.,]\\d)",
+      "\\1 and one third"
+    ],
+    [
+      "(?<![\\w./,-])1/3(?![\\w/]|[.,]\\d)",
+      "one third"
+    ],
+    [
+      "(?<![\\w./,-])(\\d+)[ -]2/3(?![\\w/]|[.,]\\d)",
+      "\\1 and two thirds"
+    ],
+    [
+      "(?<![\\w./,-])2/3(?![\\w/]|[.,]\\d)",
+      "two thirds"
+    ],
+    [
+      "(?<![\\w./,-])(\\d+)[ -]1/4(?![\\w/]|[.,]\\d)",
+      "\\1 and a quarter"
+    ],
+    [
+      "(?<![\\w./,-])1/4(?![\\w/]|[.,]\\d)",
+      "one quarter"
+    ],
+    [
+      "(?<![\\w./,-])(\\d+)[ -]3/4(?![\\w/]|[.,]\\d)",
+      "\\1 and three quarters"
+    ],
+    [
+      "(?<![\\w./,-])3/4(?![\\w/]|[.,]\\d)",
+      "three quarters"
+    ],
+    [
+      "(?<![\\w./,-])(\\d+)[ -]1/5(?![\\w/]|[.,]\\d)",
+      "\\1 and one fifth"
+    ],
+    [
+      "(?<![\\w./,-])1/5(?![\\w/]|[.,]\\d)",
+      "one fifth"
+    ],
+    [
+      "(?<![\\w./,-])(\\d+)[ -]2/5(?![\\w/]|[.,]\\d)",
+      "\\1 and two fifths"
+    ],
+    [
+      "(?<![\\w./,-])2/5(?![\\w/]|[.,]\\d)",
+      "two fifths"
+    ],
+    [
+      "(?<![\\w./,-])(\\d+)[ -]3/5(?![\\w/]|[.,]\\d)",
+      "\\1 and three fifths"
+    ],
+    [
+      "(?<![\\w./,-])3/5(?![\\w/]|[.,]\\d)",
+      "three fifths"
+    ],
+    [
+      "(?<![\\w./,-])(\\d+)[ -]4/5(?![\\w/]|[.,]\\d)",
+      "\\1 and four fifths"
+    ],
+    [
+      "(?<![\\w./,-])4/5(?![\\w/]|[.,]\\d)",
+      "four fifths"
+    ],
+    [
+      "(?<![\\w./,-])(\\d+)[ -]1/8(?![\\w/]|[.,]\\d)",
+      "\\1 and one eighth"
+    ],
+    [
+      "(?<![\\w./,-])1/8(?![\\w/]|[.,]\\d)",
+      "one eighth"
+    ],
+    [
+      "(?<![\\w./,-])(\\d+)[ -]3/8(?![\\w/]|[.,]\\d)",
+      "\\1 and three eighths"
+    ],
+    [
+      "(?<![\\w./,-])3/8(?![\\w/]|[.,]\\d)",
+      "three eighths"
+    ],
+    [
+      "(?<![\\w./,-])(\\d+)[ -]5/8(?![\\w/]|[.,]\\d)",
+      "\\1 and five eighths"
+    ],
+    [
+      "(?<![\\w./,-])5/8(?![\\w/]|[.,]\\d)",
+      "five eighths"
+    ],
+    [
+      "(?<![\\w./,-])(\\d+)[ -]7/8(?![\\w/]|[.,]\\d)",
+      "\\1 and seven eighths"
+    ],
+    [
+      "(?<![\\w./,-])7/8(?![\\w/]|[.,]\\d)",
+      "seven eighths"
+    ],
+    [
+      "(?<![\\w./,-])(\\d+)[ -]1/10(?![\\w/]|[.,]\\d)",
+      "\\1 and one tenth"
+    ],
+    [
+      "(?<![\\w./,-])1/10(?![\\w/]|[.,]\\d)",
+      "one tenth"
+    ],
+    [
+      "\\b(\\d)'(\\d{1,2})(?:\\\"|''|(?!\\w))",
+      "\\1 foot \\2"
+    ],
+    [
+      "(?<=\\d)''(?![\\w'])",
+      "″"
+    ],
+    [
+      "\\b24/7\\b",
+      "24 7"
+    ],
+    [
+      "(?<![\\d-])(\\d)(\\d)(\\d)-(\\d)(\\d)(\\d)(\\d)(?![\\d-])",
+      "\\1 \\2 \\3, \\4 \\5 \\6 \\7"
+    ],
+    [
+      "(?<![\\d-])\\(?(\\d)(\\d)(\\d)\\)?[-. ](\\d)(\\d)(\\d)[-.](\\d)(\\d)(\\d)(\\d)(?![\\d-])",
+      "\\1 \\2 \\3, \\4 \\5 \\6, \\7 \\8 \\9 \\10"
+    ],
+    [
+      "\\b((?i:call|called|calling|calls|dial|dialed|dialing|phone|phoned)) 911\\b",
+      "\\1 9 1 1"
+    ],
+    [
+      "\\b(\\d+)x(?=\\d)",
+      "\\1 by "
+    ],
+    [
+      "\\b(\\d+)x(?!\\w)",
+      "\\1 times"
+    ],
+    [
+      "(?<=\\d),(?=\\d{1,2}(?!\\d)|\\d{4,})",
+      ", "
+    ],
+    [
+      "(?<![\\w.])\\.(\\d)(\\d\\d)(?= ?(?:Win|Winchester|Rem|Remington|Mag|Magnum|ACP|Special|Spl|cal|caliber|calibre|Nitro|Lapua|Creedmoor|WSM|Weatherby|Norma|Swift|Hornet|SPC|Blackout|BMG)(?!\\w))",
+      "\\1 \\2"
+    ],
+    [
+      "(?<![\\w.])\\.(\\d\\d)(?= ?(?:Win|Winchester|Rem|Remington|Mag|Magnum|ACP|Special|Spl|cal|caliber|calibre|LR|WMR|Nitro|Swift|Hornet|SPC|Blackout|BMG|Auto|Colt|Long|Short)(?!\\w))",
+      "\\1"
+    ],
+    [
+      "(?<![\\w.])\\.(?=\\d)",
+      "0."
+    ],
+    [
+      "\\b9[-/]11\\b",
+      "9 11"
+    ],
+    [
+      "(?<![\\w.,])(\\d\\d?)[Kk](?= (?:\\w+ )?[Gg]old(?!\\w))",
+      "\\1 karat"
+    ],
+    [
+      "(?<![\\w$£€,.])(\\d{1,3})K(?= ?(?:of )?(?:RAM|ROM|EPROM|EEPROM|memory|bytes?|words?|cache|race|run|runs|road race|fun run)(?!\\w))",
+      "\\1 K"
+    ],
+    [
+      "(?:(?<=bit )|(?<=bits ))(\\d{1,3})K(?!\\w)",
+      "\\1 K"
+    ],
+    [
+      "(?<!\\w)((?:[Tt]his|[Tt]hat|[Tt]he|[Aa]) )(\\d{1,3})K(?= (?:is|was|race|run|course|route)(?!\\w))",
+      "\\1\\2 K"
+    ],
+    [
+      "(?<![\\w$£€,.])(\\d{2,})[kK](?!\\w)",
+      "\\1 thousand"
+    ],
+    [
+      "(?<![\\w$£€])(\\d)k(?!\\w)",
+      "\\1 K"
+    ],
+    [
+      "(?<=\\d)(?=percent|million|billion|thousand|dollars|years|hours|minutes|days)",
+      " "
+    ],
+    [
+      "\\b(\\d+)([DGKBCEFHP])(?!\\w)",
+      "\\1 \\2"
+    ],
+    [
+      "(?<=\\d)\\+(?![\\w+])",
+      " plus"
+    ],
+    [
+      "\\b([A-Z][a-z]+|\\d+(?:st|nd|rd|th)) (?:Dr)\\.(?=\\s*$|[,;:)]|\\.? [a-z(])",
+      "\\1 Drive"
+    ],
+    [
+      "\\b([A-Z][a-z]+|\\d+(?:st|nd|rd|th)) (?:St)\\.(?=\\s*$|[,;:)]|\\.? [a-z(])",
+      "\\1 Street"
+    ],
+    [
+      "\\bSt\\. (?=[A-Z])",
+      "Saint "
+    ],
+    [
+      "(?<=[a-z] )Ave(?:\\.|(?!\\w))",
+      "Avenue"
+    ],
+    [
+      "(?<=[a-z] )Blvd(?:\\.|(?!\\w))",
+      "Boulevard"
+    ],
+    [
+      "(?<=[a-z] )Rd(?:\\.|(?!\\w))",
+      "Road"
+    ],
+    [
+      "(?<=[a-z] )Hwy(?:\\.|(?!\\w))",
+      "Highway"
+    ],
+    [
+      "(?<!\\w)Mt\\.(?= [A-Z])",
+      "Mount"
+    ],
+    [
+      "(?<!\\w)Ft\\.(?= [A-Z])",
+      "Fort"
+    ],
+    [
+      "(?<!\\w)Dr\\. (?=[A-Z])",
+      "Doctor "
+    ],
+    [
+      "(?<!\\w)Mr\\. (?=[A-Z])",
+      "Mister "
+    ],
+    [
+      "(?<!\\w)Prof\\. (?=[A-Z])",
+      "Professor "
+    ],
+    [
+      "(?<!\\w)Gen\\. (?=[A-Z])",
+      "General "
+    ],
+    [
+      "(?<!\\w)Sen\\. (?=[A-Z])",
+      "Senator "
+    ],
+    [
+      "(?<!\\w)Gov\\. (?=[A-Z])",
+      "Governor "
+    ],
+    [
+      "(?<!\\w)Capt\\. (?=[A-Z])",
+      "Captain "
+    ],
+    [
+      "(?<!\\w)Lt\\. (?=[A-Z])",
+      "Lieutenant "
+    ],
+    [
+      "(?<!\\w)Sgt\\. (?=[A-Z])",
+      "Sergeant "
+    ],
+    [
+      "(?<!\\w)Rev\\. (?=[A-Z])",
+      "Reverend "
+    ],
+    [
+      "(?<!\\w)Mrs\\. (?=[A-Z])",
+      "Missus "
+    ],
+    [
+      "(?<!\\w)Jr\\.(?= [a-z])",
+      "Junior"
+    ],
+    [
+      "(?<!\\w)(Jr|Sr)(?:\\.(?=,)|(?=,))",
+      "\\1"
+    ],
+    [
+      "(?<!\\w)vs\\.(?= [A-Z\\d])",
+      "versus"
+    ],
+    [
+      "(?<!\\w)approx\\.(?= [A-Z\\d])",
+      "approximately"
+    ],
+    [
+      "(?<!\\w)dept\\.(?= [a-z])",
+      "department"
+    ],
+    [
+      "(?<!\\w)Dept\\.(?= [a-z])",
+      "Department"
+    ],
+    [
+      "(?<!\\w)est\\.(?= [a-z])",
+      "established"
+    ],
+    [
+      "(?<!\\w)Inc\\.(?= [a-z])",
+      "Incorporated"
+    ],
+    [
+      "(?<!\\w)Corp\\.(?= [a-z])",
+      "Corporation"
+    ],
+    [
+      "(?<!\\w)vs\\.?(?= )",
+      "versus"
+    ],
+    [
+      "(?<!\\w)approx\\.?(?= )",
+      "approximately"
+    ],
+    [
+      "(?<!\\w)e\\.g\\.,?",
+      "for example,"
+    ],
+    [
+      "(?<!\\w)i\\.e\\.,?",
+      "that is,"
+    ],
+    [
+      "(?<!\\w)etc\\.(?=\\s+[A-Z]|\\s*$)",
+      "et cetera."
+    ],
+    [
+      "(?<!\\w)etc\\.",
+      "et cetera"
+    ],
+    [
+      "(?<!\\w)w/ ",
+      "with "
+    ],
+    [
+      "(\\d)[\"″”] ?([x×–-]) ?(\\d+(?:\\.\\d+)?)[\"″”]",
+      "\\1 \\2 \\3 inches"
+    ],
+    [
+      "(?<![\\w\\\"“«'./,′-])(\\d{1,3}(?:\\.\\d+)?)[\\\"”](?![\\w\\\"”])",
+      "\\1″"
+    ],
+    [
+      "(\\d)[\"″”] ?X ?(\\d+(?:\\.\\d+)?)[\"″”]",
+      "\\1 x \\2 inches"
+    ],
+    [
+      "(?<=\\d[\"″”][WDHL]) ?[x×X] ?(?=\\d)",
+      " by "
+    ],
+    [
+      "(?<=\\d)[\"″”]W(?!\\w)",
+      " inches wide"
+    ],
+    [
+      "(?<=\\d)[\"″”]D(?!\\w)",
+      " inches deep"
+    ],
+    [
+      "(?<=\\d)[\"″”]H(?!\\w)",
+      " inches high"
+    ],
+    [
+      "(?<=\\d)[\"″”]L(?!\\w)",
+      " inches long"
+    ],
+    [
+      "401\\(k\\)",
+      "four oh one k"
+    ],
+    [
+      "(?<=[a-z]) tsp\\.?(?!\\w)",
+      " teaspoon"
+    ],
+    [
+      "(?<=[a-z]) tbsp\\.?(?!\\w)",
+      " tablespoon"
+    ],
+    [
+      "(?<![\\w./,-])1/6(?![\\w/]|[.,]\\d)",
+      "one sixth"
+    ],
+    [
+      "(?<![\\w./,-])5/6(?![\\w/]|[.,]\\d)",
+      "five sixths"
+    ],
+    [
+      "(?<![\\w./,-])1/12(?![\\w/]|[.,]\\d)",
+      "one twelfth"
+    ],
+    [
+      "(?<![\\w./,-])1/4th(?!\\w)",
+      "one fourth"
+    ],
+    [
+      "(?<![\\w./,-])1/8th(?!\\w)",
+      "one eighth"
+    ],
+    [
+      "(?<![\\w./,-])1/3rd(?!\\w)",
+      "one third"
+    ],
+    [
+      "(?<![\\w./,-])1/10th(?!\\w)",
+      "one tenth"
+    ],
+    [
+      "(?<![\\w$])\\$ ?(\\d[\\d,]*(?:\\.\\d+)?) ?(AUD|CAD|USD)(?!\\w)",
+      "\\1 \\2"
+    ],
+    [
+      "((?:Rs\\.?|₹|INR|[A-Z]{3}|[$£€]) ?\\d[\\d,]*(?:\\.\\d\\d)?)/-(?![\\w-])",
+      "\\1"
+    ],
+    [
+      "(?<=\\d [A-Z]{3})/-(?![\\w-])",
+      ""
+    ],
+    [
+      "(?<=\\d)/-(?![\\w-])",
+      " rupees"
+    ],
+    [
+      "(?<!\\w)((?i:the|my|our|your|his|her|their|with|and|i)) <3(?![\\d.,%])",
+      "\\1 heart"
+    ],
+    [
+      "(?<![\\w<>=-])>(?=\\d)",
+      "greater than "
+    ],
+    [
+      "(?<![\\w<>=-])<(?=\\d)",
+      "less than "
+    ],
+    [
+      "(?<![\\w<>=-])≥ ?(?=\\d)",
+      "greater than or equal to "
+    ],
+    [
+      "(?<![\\w<>=-])≤ ?(?=\\d)",
+      "less than or equal to "
+    ],
+    [
+      "(?<!\\w)([Cc])at\\.(?=\\d)",
+      "\\1ategory "
+    ],
+    [
+      "(?<!\\w)\\$(US|AU)(?=\\d)",
+      "\\1$"
+    ],
+    [
+      "(?<!\\w)Rs\\.?(?=\\d)",
+      "Rs "
+    ],
+    [
+      "(?<=\\d) ?W ?[x×] ?(?=\\d+(?:\\.\\d+)? ?[WDHL](?!\\w))",
+      " wide by "
+    ],
+    [
+      "(?<=\\d) ?D ?[x×] ?(?=\\d+(?:\\.\\d+)? ?[WDHL](?!\\w))",
+      " deep by "
+    ],
+    [
+      "(?<=\\d) ?H ?[x×] ?(?=\\d+(?:\\.\\d+)? ?[WDHL](?!\\w))",
+      " high by "
+    ],
+    [
+      "(?<=\\d) ?L ?[x×] ?(?=\\d+(?:\\.\\d+)? ?[WDHL](?!\\w))",
+      " long by "
+    ],
+    [
+      "(?<=(?:wide|deep|high|long) by )(\\d+(?:\\.\\d+)?) ?W(?!\\w)",
+      "\\1 wide"
+    ],
+    [
+      "(?<=(?:wide|deep|high|long) by )(\\d+(?:\\.\\d+)?) ?D(?!\\w)",
+      "\\1 deep"
+    ],
+    [
+      "(?<=(?:wide|deep|high|long) by )(\\d+(?:\\.\\d+)?) ?H(?!\\w)",
+      "\\1 high"
+    ],
+    [
+      "(?<=(?:wide|deep|high|long) by )(\\d+(?:\\.\\d+)?) ?L(?!\\w)",
+      "\\1 long"
+    ],
+    [
+      "(?<![\\d.,/])1 ?⭐️?(?!\\ufe0f?\\s?⭐)",
+      "one star"
+    ],
+    [
+      "(?<=\\d) ?⭐️?(?!\\ufe0f?\\s?⭐)",
+      " stars"
+    ],
+    [
+      "(?<=\\d )([a-z]{3,}s)/(?:min|minute)(?![\\w/])",
+      "\\1 per minute"
+    ],
+    [
+      "(?<=\\d )([a-z]{3,}s)/(?:hr|hour)(?![\\w/])",
+      "\\1 an hour"
+    ],
+    [
+      "(?<=\\d )([a-z]{3,}s)/(?:day)(?![\\w/])",
+      "\\1 a day"
+    ],
+    [
+      "(?<=\\d )([a-z]{3,}s)/(?:week|wk)(?![\\w/])",
+      "\\1 a week"
+    ],
+    [
+      "(?<=\\d )([a-z]{3,}s)/(?:month|mo)(?![\\w/])",
+      "\\1 a month"
+    ],
+    [
+      "(?<=\\d )([a-z]{3,}s)/(?:year|yr)(?![\\w/])",
+      "\\1 a year"
+    ],
+    [
+      "(?<!\\w)([Dd]ay|[Ww]eek|[Cc]hapter|[Pp]art|[Ee]pisode|[Ll]esson|[Ss]tep|[Ss]eason|[Uu]nit|[Mm]odule|[Rr]ound|[Nn]ight) 0([1-9])(?![\\w%]|[.,:/-]\\w| \\d)",
+      "\\1 \\2"
+    ],
+    [
+      "(?<![\\w./,-])1/(\\d{1,3}(?:st|nd|rd|th))(?!\\w)",
+      "one \\1"
+    ]
+  ],
+  "in_one": {
+    "words": [
+      "in"
+    ],
+    "said": "in one",
+    "counts": "hour|day|week|month|year|minute|game|match|and |of |chance"
+  },
+  "proportion": {
+    "before": "ratio|proportion|scale",
+    "word": "to"
+  },
+  "between": {
+    "=": "equals",
+    "x": "by",
+    "+": "plus"
+  },
+  "dot": "dot",
+  "slash": "slash",
+  "hms": [
+    "ran",
+    "marathon",
+    "took",
+    "lasted",
+    "duration",
+    "runtime"
+  ],
+  "hms_weak": [
+    "time",
+    "run",
+    "running",
+    "race",
+    "finish",
+    "finished",
+    "length",
+    "lap"
+  ],
+  "per": {
+    "l": "per liter",
+    "L": "per liter",
+    "ml": "per milliliter",
+    "mL": "per milliliter",
+    "dl": "per deciliter",
+    "min": "per minute",
+    "h": "per hour",
+    "s": "per second",
+    "kg": "per kilogram",
+    "m²": "per square meter",
+    "m³": "per cubic meter",
+    "mo": "a month",
+    "month": "a month",
+    "yr": "a year",
+    "year": "a year",
+    "day": "a day",
+    "week": "a week",
+    "night": "a night",
+    "person": "per person",
+    "hr": "an hour",
+    "hour": "an hour"
+  },
+  "per_money": {
+    "ton": "per ton",
+    "Ton": "per ton",
+    "tonne": "per tonne",
+    "MT": "per metric ton",
+    "kg": "per kilogram",
+    "Kg": "per kilogram",
+    "KG": "per kilogram",
+    "lb": "per pound",
+    "oz": "per ounce",
+    "g": "per gram",
+    "unit": "per unit",
+    "piece": "per piece",
+    "pc": "per piece",
+    "pcs": "per piece",
+    "sq ft": "per square foot",
+    "sqft": "per square foot",
+    "m2": "per square meter",
+    "m²": "per square meter",
+    "gal": "per gallon",
+    "gallon": "per gallon",
+    "liter": "per liter",
+    "litre": "per litre",
+    "kWh": "per kilowatt hour",
+    "share": "per share",
+    "barrel": "per barrel",
+    "bbl": "per barrel"
+  },
+  "hms_join": "and",
+  "hms_at": [
+    "at",
+    "by",
+    "until",
+    "till"
+  ],
+  "money_codes": [
+    "CAD",
+    "AUD",
+    "AED",
+    "RMB",
+    "CNY",
+    "THB",
+    "SEK",
+    "NOK",
+    "DKK"
+  ],
+  "everyday": {
+    "early": [
+      ["[Ø∅⌀] ?(?=\\d)", "diameter "],
+      ["diameter diameter ", "diameter "],
+      ["(?<=\\d) ?([kKMG]B)/(?:s|sec|sek)(?!\\w)", " \\1 per second"],
+      ["(?<!\\w)Sat(?= \\d{1,2}(?::\\d\\d)? ?(?:[ap]m)? ?[-–])", "Saturday"],
+      ["(?<!\\w)Sun(?= \\d{1,2}(?::\\d\\d)? ?(?:[ap]m)? ?[-–])", "Sunday"],
+      ["(?i)((?:(?<!\\w)(?:mon|tue|wed|thu|thurs|fri|sat|sun)|day|days|daily|weekends|hours:?|open),?:? \\d{1,2}(?::\\d\\d)?) ?[-–] ?(\\d{1,2}(?::\\d\\d)?)(?=[.,;!?)](?!\\d)|$)", "\\1 to \\2"],
+      ["(?<!\\w)Ch\\. ?(?=\\d)", "Chapter "],
+      ["(?<!\\w)FY ?(?=20\\d\\d(?!\\d))", "fiscal year "],
+      ["(?<!\\w)(Mon|Tue|Wed|Thu|Fri|Sat|Sun)(?=, (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))", "\\1."],
+      ["(?<!\\w)Mon\\.(?=, [A-Z])", "Monday"],
+      ["(?<!\\w)Tue\\.(?=, [A-Z])", "Tuesday"],
+      ["(?<!\\w)Wed\\.(?=, [A-Z])", "Wednesday"],
+      ["(?<!\\w)Thu\\.(?=, [A-Z])", "Thursday"],
+      ["(?<!\\w)Fri\\.(?=, [A-Z])", "Friday"],
+      ["(?<!\\w)Sat\\.(?=, [A-Z])", "Saturday"],
+      ["(?<!\\w)Sun\\.(?=, [A-Z])", "Sunday"],
+      ["(?<!\\w)Apt\\.? ?#?(?=\\d)", "Apartment "],
+      ["(?<!\\w)b4(?!\\w)", "before"],
+      ["(?<![\\d.,])(?!1 ?g)(\\d+) ?g (?=(?:of )?(?:protein|fat|carb|sugar|fib|sodium|salt|butter|flour))", "\\1 grams "],
+      ["(?i)(?<=\\d)#(?=[.,;:!?\\s]|$)", " pound"],
+      ["(?i)((?:blood pressure|(?<!\\w)BP)[^\\n.]{0,20}?\\d{2,3})/(\\d{2,3})(?!\\d)", "\\1 over \\2"],
+      ["(?<=\\d) N\\. ?(?=(?:\\d+(?:st|nd|rd|th)|[A-Z][a-z]+) (?:St|Ave|Blvd|Rd|Dr|Ln|Way|Pl))", " North "],
+      ["(?<=\\d) S\\. ?(?=(?:\\d+(?:st|nd|rd|th)|[A-Z][a-z]+) (?:St|Ave|Blvd|Rd|Dr|Ln|Way|Pl))", " South "],
+      ["(?<=\\d) E\\. ?(?=(?:\\d+(?:st|nd|rd|th)|[A-Z][a-z]+) (?:St|Ave|Blvd|Rd|Dr|Ln|Way|Pl))", " East "],
+      ["(?<=\\d) W\\. ?(?=(?:\\d+(?:st|nd|rd|th)|[A-Z][a-z]+) (?:St|Ave|Blvd|Rd|Dr|Ln|Way|Pl))", " West "]
+    ],
+    "sums": {"x": "times", ":": "divided by"},
+    "week": {"short": ["Mon", "Tue", "Wed", "Thu|Thurs", "Fri", "Sat", "Sun"], "names": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], "join": " to ", "to": "to", "in": "on|On|by|every|until|this|next", "clear": ["Mon", "Tue", "Wed", "Thu", "Thurs", "Fri"], "and": "and|or"},
+    "counted": ["(?<=Super Bowl )[LXVI]{2,}(?!\\w)"],
+    "said": [["(?<!\\d)(\\d{3}/\\d{2}) ?R ?(\\d\\d)(?!\\d)", "{1} R {2:count}"]],
+    "ends": {"after": "etc|a\\.m|p\\.m", "before": ["A", "After", "All", "Also", "An", "And", "Any", "Are", "As", "At", "Be", "Before", "But", "By", "Can", "Do", "For", "From", "He", "Here", "How", "I", "If", "In", "Is", "It", "Just", "Let", "My", "Next", "No", "Not", "On", "One", "Or", "Our", "Please", "She", "So", "Some", "That", "The", "Then", "There", "These", "They", "This", "Those", "To", "We", "What", "When", "Where", "Which", "Who", "Why", "With", "You", "Your"]}
+  }
+}

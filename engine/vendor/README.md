@@ -25,3 +25,12 @@ Our changes to it:
 
 To take a newer commit, copy the same files from it, make these changes again, and set `APPLIO_COMMIT` in
 `tools/setup/setup.py`.
+
+## normox
+
+The part of [Normox](https://github.com/tarpetos/mimvox-normalizer) (MIT, see `normox/LICENSE`; its CLDR data under the
+Unicode License V3, see `normox/THIRD_PARTY_NOTICES.md`) that reads text with NumPy alone, from release 0.5.7 (commit
+`df6eeb0`). The engine imports it from here (`normox.py`). No changes.
+
+To take a newer version or a new language, copy the same modules and the whole `languages` folder from one release, and
+set `NORMOX_MODELS` in `tools/setup/setup.py` and the same files in `crates/desktop/appstore/weights.json`.

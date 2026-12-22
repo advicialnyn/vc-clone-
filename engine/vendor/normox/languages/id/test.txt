@@ -1,0 +1,167 @@
+# count
+Di atas meja ada {3|tiga} cangkir kopi.
+Hanya {1 orang|satu orang|seorang} yang selamat dalam kecelakaan itu.
+Kelas itu kedatangan {11|sebelas} siswa baru.
+Polisi sudah memeriksa {15|lima belas} saksi.
+{21|Dua puluh satu} pendaki dievakuasi dari gunung itu.
+Perpustakaan kota meminjamkan {100|seratus} buku setiap hari.
+Sebanyak {111|seratus sebelas} rumah rusak akibat gempa.
+Novel terbarunya setebal {345|tiga ratus empat puluh lima} halaman.
+Gedung baru itu dapat menampung {1.000|seribu} penonton.
+Panitia menyiapkan {1.100|seribu seratus} kursi untuk tamu undangan.
+Stadion itu dipenuhi {12.500|dua belas ribu lima ratus} suporter.
+Jumlah pengunjung naik menjadi {85000|delapan puluh lima ribu} orang.
+Banjir berdampak pada {101.000|seratus satu ribu} warga.
+Kota itu dihuni {2.345.678|dua juta tiga ratus empat puluh lima ribu enam ratus tujuh puluh delapan} jiwa.
+Akun resmi klub itu kini diikuti {1.000.000|satu juta|sejuta} orang.
+Pabrik itu memproduksi {1,2|satu koma dua} juta mobil per tahun.
+Tahun lalu tercatat {128,511|seratus dua puluh delapan ribu lima ratus sebelas} jiwa di Cianjur.
+Berat sapi itu mencapai {128,5|seratus dua puluh delapan koma lima} kilogram.
+
+# range
+Barang akan tiba dalam {3-5|tiga sampai lima|tiga hingga lima} hari kerja.
+Diamkan adonan selama {2-3|dua sampai tiga|dua hingga tiga|dua atau tiga|dua tiga} jam.
+Setiap kelompok terdiri atas {10–15|sepuluh sampai lima belas|sepuluh hingga lima belas} orang.
+Ia menjabat sebagai gubernur periode {2014-2019|dua ribu empat belas sampai dua ribu sembilan belas|dua ribu empat belas hingga dua ribu sembilan belas|dua ribu empat belas dua ribu sembilan belas}.
+Permainan ini cocok untuk anak usia {6-12|enam sampai dua belas|enam hingga dua belas} tahun.
+Suhu udara di Bandung berkisar {18-27°C|delapan belas sampai dua puluh tujuh derajat Celsius|delapan belas hingga dua puluh tujuh derajat Celsius}.
+Toko elektronik itu memberi potongan harga {10-20%|sepuluh sampai dua puluh persen|sepuluh hingga dua puluh persen}.
+Pameran berlangsung pada {12-20|dua belas sampai dua puluh|dua belas hingga dua puluh} Mei.
+Pendaftaran dibuka tanggal {1 s.d. 10|satu sampai dengan sepuluh|satu sampai sepuluh} Juni.
+Timnas Indonesia menang {3-1|tiga satu} atas Vietnam.
+Persija kalah {2-3|dua tiga} dari Persib.
+Pertandingan berakhir dengan skor {2-0|dua kosong|dua nol|dua berbanding nol}.
+Kedua tim bermain imbang {1-1|satu satu|satu sama}.
+Ia merebut gim pertama dengan skor {21-18|dua puluh satu delapan belas|dua puluh satu berbanding delapan belas}.
+Menampilkan ulasan {1-10|satu sampai sepuluh|satu hingga sepuluh} dari {49|empat puluh sembilan} ulasan.
+Promo berlaku periode {04 - 30|empat sampai tiga puluh|empat hingga tiga puluh} September.
+Kode wilayahnya {04 - 30|nol empat - tiga puluh} di peta itu.
+Harga mesin {US$5.630,00-US$24.560,00|lima ribu enam ratus tiga puluh dolar Amerika sampai dua puluh empat ribu lima ratus enam puluh dolar Amerika|lima ribu enam ratus tiga puluh dolar Amerika hingga dua puluh empat ribu lima ratus enam puluh dolar Amerika} per set.
+
+# year
+Ayah saya lahir pada tahun {1965|seribu sembilan ratus enam puluh lima|sembilan belas enam puluh lima}.
+Krisis moneter melanda Asia pada {1998|seribu sembilan ratus sembilan puluh delapan|sembilan belas sembilan puluh delapan}.
+Sejak {2001|dua ribu satu} ia tinggal di Medan.
+Pada {2020|dua ribu dua puluh} banyak kantor menerapkan kerja dari rumah.
+Jembatan itu diresmikan pada {2016|dua ribu enam belas}.
+Gunung Krakatau meletus dahsyat pada {1883|seribu delapan ratus delapan puluh tiga|delapan belas delapan puluh tiga}.
+Lagu itu populer pada era {1990-an|seribu sembilan ratus sembilan puluhan|sembilan belas sembilan puluhan}.
+Gaya busana tahun {90-an|sembilan puluhan} kembali digemari.
+Film remaja tahun {2000-an|dua ribuan} masih banyak ditonton.
+
+# date
+Indonesia merdeka pada {17|tujuh belas} Agustus {1945|seribu sembilan ratus empat puluh lima|sembilan belas empat puluh lima}.
+Formulir itu ditandatangani pada {15/05/2014|lima belas Mei dua ribu empat belas}.
+Kecelakaan itu terjadi pada Senin ({5/12|lima Desember}) malam.
+Presiden tiba di Surabaya, Jumat ({21/3|dua puluh satu Maret}).
+Hari Buruh diperingati setiap {1|satu} Mei.
+Sumpah Pemuda diikrarkan pada {28|dua puluh delapan} Oktober {1928|seribu sembilan ratus dua puluh delapan|sembilan belas dua puluh delapan}.
+Rapat dijadwalkan pada {tgl|tanggal} {11|sebelas} Juli.
+Kontrak berlaku sampai {31-12-2025|tiga puluh satu Desember dua ribu dua puluh lima}.
+Tsunami Aceh terjadi pada {26|dua puluh enam} Desember {2004|dua ribu empat}.
+Konser digelar Sabtu, {10|sepuluh} Agustus {2019|dua ribu sembilan belas}.
+Kecelakaan terjadi Jumat petang ({17/4\2020|tujuh belas April dua ribu dua puluh}).
+
+# ordinal
+Pembalap itu finis di posisi {ke-1|pertama|kesatu}.
+Gol pembuka tercipta pada menit {ke-5|kelima}.
+Ia merayakan ulang tahun {ke-21|kedua puluh satu} bersama keluarga.
+{Ke-3|Ketiga} tersangka kini ditahan di kantor polisi.
+Warga bergotong royong menyambut {HUT ke-72|HUT ketujuh puluh dua|hari ulang tahun ketujuh puluh dua} Republik Indonesia.
+Joko Widodo adalah presiden {ke-7|ketujuh} Indonesia.
+Pengunjung {ke-1.000|keseribu} mendapat hadiah istimewa.
+Benteng itu dibangun pada abad {ke-19|kesembilan belas}.
+Teknologi berkembang pesat pada abad {XX|kedua puluh|dua puluh}.
+Perang Dunia {II|kedua|dua} mengubah peta politik dunia.
+Metode penelitian dijelaskan dalam Bab {IV|empat}.
+Siswa kelas {XI|sebelas} mengikuti studi wisata ke Yogyakarta.
+Paus Yohanes Paulus {II|kedua} berkunjung ke Indonesia pada {1989|seribu sembilan ratus delapan puluh sembilan|sembilan belas delapan puluh sembilan}.
+Raja Charles {III|ketiga} dinobatkan di London.
+Sri Sultan Hamengkubuwono {X|kesepuluh|sepuluh} membuka pameran batik itu.
+Raja Louis {XIV|keempat belas} tinggal di Istana Versailles.
+Delegasi menghadiri The {20th|kedua puluh} General Assembly di Bali.
+Ia berbicara dalam The {2nd|kedua} Thought Leaders Forum.
+Masa kerjanya sudah {5th|lima tahun} di kantor itu.
+
+# time
+Rapat dimulai pukul {09.30|sembilan tiga puluh|sembilan lewat tiga puluh menit|sembilan lebih tiga puluh menit|sembilan lewat tiga puluh|sembilan lebih tiga puluh|setengah sepuluh}.
+Kereta berangkat pukul {14:30 WIB|empat belas tiga puluh WIB|empat belas lewat tiga puluh menit WIB|empat belas lebih tiga puluh menit WIB|empat belas tiga puluh Waktu Indonesia Barat|empat belas lewat tiga puluh menit Waktu Indonesia Barat|empat belas lebih tiga puluh menit Waktu Indonesia Barat}.
+Upacara bendera dimulai tepat pukul {10.00|sepuluh}.
+Pusat perbelanjaan itu tutup pukul {21.00|dua puluh satu} setiap hari.
+Pesawat mendarat pukul {07:15|tujuh lima belas|tujuh lewat lima belas menit|tujuh lebih lima belas menit|tujuh lewat lima belas|tujuh lebih lima belas|tujuh lewat seperempat|tujuh seperempat}.
+Gempa terjadi pada pukul {03.07|tiga lewat tujuh menit|tiga lebih tujuh menit|tiga lewat tujuh|tiga lebih tujuh|tiga nol tujuh|tiga kosong tujuh} dini hari.
+Toko buka setiap hari pukul {08.00-17.00|delapan sampai tujuh belas|delapan hingga tujuh belas|delapan sampai pukul tujuh belas|delapan hingga pukul tujuh belas}.
+Warung kopi ini buka {24|dua puluh empat} jam.
+Data diperbarui pukul {10:55:36|sepuluh lewat lima puluh lima menit tiga puluh enam detik} WIB.
+Video itu berdurasi {00:02:27|dua menit dua puluh tujuh detik}.
+
+# unit
+Jarak dari hotel ke pantai sekitar {5 km|lima kilometer}.
+Batas kecepatan di jalan ini {60 km/jam|enam puluh kilometer per jam}.
+Simpan obat di bawah suhu {20°C|dua puluh derajat Celsius}.
+Panggang kue pada suhu {180 °C|seratus delapan puluh derajat Celsius} selama {25|dua puluh lima} menit.
+Bayi itu lahir dengan berat {3,5 kg|tiga koma lima kilogram|tiga setengah kilogram|tiga koma lima kilo|tiga setengah kilo}.
+Apartemen seluas {50 m²|lima puluh meter persegi} itu sudah laku.
+Tuangkan {100 ml|seratus mililiter} santan ke dalam panci.
+Masukkan {250 gr|dua ratus lima puluh gram} tepung dan {2 sdm|dua sendok makan} gula.
+Diskon {20%|dua puluh persen} berlaku sampai akhir pekan ini.
+Inflasi tahunan tercatat sebesar {3,5%|tiga koma lima persen|tiga setengah persen}.
+Laba perusahaan turun {5|lima} persen pada kuartal pertama.
+Ekonomi Indonesia tumbuh {5,05%|lima koma nol lima persen|lima koma kosong lima persen}.
+Kebakaran menghanguskan {10 ha|sepuluh hektare|sepuluh hektar} hutan pinus.
+Tinggi badan kiper itu {192 cm|seratus sembilan puluh dua sentimeter}.
+Suhu di puncak gunung turun hingga {-5°C|minus lima derajat Celsius|negatif lima derajat Celsius}.
+Dosis propranolol adalah {3 mg/kg/hari|tiga miligram per kilogram per hari} dibagi dua kali.
+Tablet itu berisi {500 mg|lima ratus miligram} parasetamol.
+Prosesor itu berlari pada kecepatan {2 Ghz|dua gigahertz}.
+Kebisingan genset turun menjadi {70 db|tujuh puluh desibel}.
+
+# money
+Harga satu porsi bubur hanya {Rp5.000|lima ribu rupiah}.
+Tarif parkir mobil naik menjadi {Rp 5.000|lima ribu rupiah}.
+Kantong plastik dikenai biaya {Rp1.000|seribu rupiah}.
+Total tagihan Anda adalah {Rp. 10.000,00|sepuluh ribu rupiah}.
+Pemenang lomba menerima hadiah {Rp5 juta|lima juta rupiah}.
+Kerugian ditaksir mencapai {Rp1,5 miliar|satu koma lima miliar rupiah|satu setengah miliar rupiah}.
+Upah minimum ditetapkan sebesar {Rp3.250.000|tiga juta dua ratus lima puluh ribu rupiah}.
+Sandal itu dijual seharga {Rp125.500|seratus dua puluh lima ribu lima ratus rupiah}.
+Harga cabai berkisar {Rp40.000-Rp50.000|empat puluh ribu sampai lima puluh ribu rupiah|empat puluh ribu hingga lima puluh ribu rupiah|empat puluh ribu rupiah sampai lima puluh ribu rupiah|empat puluh ribu rupiah hingga lima puluh ribu rupiah|empat puluh sampai lima puluh ribu rupiah|empat puluh hingga lima puluh ribu rupiah} per kilogram.
+Biaya pendaftarannya {US$ 20|dua puluh dolar Amerika Serikat|dua puluh dolar Amerika|dua puluh dolar AS}.
+Aplikasi itu dijual seharga {$5|lima dolar|lima dolar Amerika Serikat|lima dolar Amerika|lima dolar AS}.
+Tiket masuknya cuma {50|lima puluh} ribu.
+
+# other
+Tambahkan {1/2|setengah|seperdua} sendok teh garam.
+Sekitar {3/4|tiga perempat|tiga per empat} wilayah desa itu terendam banjir.
+Rebus daging dengan {1 1/2|satu setengah} liter air.
+Minum obat ini {2x|dua kali} sehari setelah makan.
+Agen {007|nol nol tujuh|kosong kosong tujuh} kembali beraksi di layar lebar.
+Pesan tempat lewat nomor {0812-3456-7890|nol delapan satu dua tiga empat lima enam tujuh delapan sembilan nol|kosong delapan satu dua tiga empat lima enam tujuh delapan sembilan kosong}.
+Dalam keadaan darurat, hubungi {112|satu satu dua|seratus dua belas}.
+{Dr.|Doktor} Rina Wijaya mengajar hukum tata negara.
+Pasien itu ditangani oleh {dr.|dokter} Andi.
+Kantor kami beralamat di {Jl.|Jalan} Merdeka {No. 5|nomor lima}, Bandung.
+Pasar itu menjual sayur, buah, daging, {dll.|dan lain-lain}
+Bawalah perlengkapan mandi seperti sabun, sikat gigi, handuk, {dsb.|dan sebagainya}
+Terima kasih kepada semua {yg|yang} sudah datang.
+Nilai pi kira-kira {3,14|tiga koma satu empat|tiga koma empat belas}.
+Gempa bermagnitudo {6,2|enam koma dua} mengguncang Maluku.
+Suhu di Dieng sempat menyentuh {-2|minus dua|negatif dua} derajat.
+Museum {3D|tiga dimensi|tiga de} itu ramai dikunjungi.
+Hadiah togel {4D|empat de} kembali naik.
+Ponsel itu sudah mendukung jaringan {5G|lima ge}.
+Rumah nomor {12B|dua belas B} itu dijual.
+Aplikasi ini untuk Android {4+|empat ke atas|empat plus}.
+Bonus muncul jika ada {6+|enam lebih|enam atau lebih} simbol.
+Ekstrak herbal itu dibuat dengan rasio {4:1|empat banding satu|empat berbanding satu}.
+Bacaan hari ini Kejadian {1:1|satu satu|satu ayat satu} dan {1:2|satu dua|satu ayat dua}.
+- {1.13|satu titik tiga belas} Merencanakan Terapi Asma
+- {1.5 kg|satu koma lima kilogram} gula pasir
+Pasaran Villarreal {nol,5|nol koma lima} bola.
+Edisi {18-24 Januari 2016|delapan belas sampai dua puluh empat Januari dua ribu enam belas}.
+Paket tiga: {11 – 100|sebelas sampai seratus} Pcs.
+Harganya {Rp.13,400|tiga belas ribu empat ratus rupiah} saja.
+Lanjut ke Bab {09|sembilan}.
+Lahan seluas {6. 300|enam ribu tiga ratus} hektar.
+Tim nomor {6. 300|enam. Tiga ratus} orang datang.
+Televisi {43"|empat puluh tiga inci} itu baru.

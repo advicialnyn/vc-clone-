@@ -371,5 +371,7 @@
   "worker.oom.vram_retry": "{label}は今は実行できません。グラフィックカードの空きメモリが足りません。グラフィックカードを使うプログラムを閉じて、もう一度お試しください。",
   "worker.oom.vram_room_pick": "{label}は今は実行できません。グラフィックカードの空きメモリが足りません（{total} GB中{free} GBが空いていました）。グラフィックカードを使うプログラムを閉じるか、別のモデルを選んでください。",
   "worker.oom.vram_room_retry": "{label}は今は実行できません。グラフィックカードの空きメモリが足りません（{total} GB中{free} GBが空いていました）。グラフィックカードを使うプログラムを閉じて、もう一度お試しください。",
-  "worker.too_short_to_convert": "録音が短すぎて変換できません。"
+  "worker.too_short_to_convert": "録音が短すぎて変換できません。",
+  "normox.no_language": "Normox はまだこの言語に対応していません。",
+  "normox.failed": "Normox はこのテキストを変換できませんでした。"
 }

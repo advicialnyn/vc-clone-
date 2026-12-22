@@ -55,6 +55,10 @@
   posouvat ho po časové ose. Mix přehrajete od libovolného místa a exportujete jako zvuk, u videa i s původním obrazem.
   Zpěv zůstane v hudbě. V komerčním režimu zatím není k dispozici. Modul **Řeč, hudba a efekty** nainstalujte v
   **Nastavení** > **Moduly**.
+* **Normox píše čísla slovy:** na kartě Řeč zapíše tlačítko **Normox** nad textem čísla, data, jednotky a zkratky
+  slovy ve tvaru, který věta potřebuje, a každou změnu zvýrazní. Kliknutím na zvýrazněné slovo ho vrátíte nebo
+  upravíte, nebo dalším stisknutím tlačítka vrátíte celý text. Kniha a Úpravy mají v části **Styl** přepínač
+  **Normox**. Funguje v 16 jazycích, je vypnutý, dokud ho nepoužijete, a u jiných jazyků se nezobrazuje.
 
 ## 0.13.3
 

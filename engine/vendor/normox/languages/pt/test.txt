@@ -1,0 +1,145 @@
+# count
+Ela tem {2|duas} irmãs e {1|um} irmão.
+Comprei {2|dois} livros e {1|uma} revista.
+Havia {5|cinco} maçãs na mesa.
+A turma tem {21|vinte e um} alunos.
+A turma tem {21|vinte e uma} alunas.
+O ônibus levava {32|trinta e duas} pessoas.
+O livro tem {350|trezentas e cinquenta} páginas.
+O hotel tem {200|duzentos} quartos.
+Mais de {500|quinhentas} mulheres participaram da corrida.
+A escola recebeu {101|cento e uma} cadeiras novas.
+O prédio tem {16|dezesseis|dezasseis} andares.
+Cerca de {2.000|duas mil} pessoas foram à praça.
+Cerca de {2 mil|duas mil} pessoas ficaram sem luz.
+A biblioteca tem {1.200|mil e duzentas} obras raras.
+O estádio recebeu {31.500|trinta e um mil e quinhentos} torcedores.
+A cidade tem {42.000|quarenta e duas mil} casas.
+O vídeo teve {1.000.000|um milhão} de visualizações.
+A empresa atende {3|três} milhões de clientes.
+Só {1|uma} pessoa respondeu.
+Ele ficou {100|cem} dias no mar.
+Faltam {14|catorze|quatorze} jogos para o fim do campeonato.
+O museu guarda {1.100|mil e cem} peças.
+Cada mulher tem em média {1,6|um vírgula seis} filho.
+O prêmio é de {8,000|oito mil} euros.
+
+# range
+Volto em {2-3|dois ou três|dois a três|dois três} dias.
+A viagem dura de {3|três} a {4|quatro} horas.
+Esperamos entre {200|duzentas} e {300|trezentas} pessoas.
+O curso é para crianças de {7|sete} a {12|doze} anos.
+Beba {1|um} ou {2|dois} copos de água.
+Ela lê {2|duas} ou {3|três} revistas por semana.
+
+# year
+Ele nasceu em {1985|mil novecentos e oitenta e cinco}.
+A fábrica fechou em {1991|mil novecentos e noventa e um}.
+Em {2020|dois mil e vinte} a escola ficou fechada.
+Em {2018|dois mil e dezoito} em Lisboa choveu muito.
+Em {2021|dois mil e vinte e um} sem ajuda ela abriu a loja.
+Eles se casaram em {2002|dois mil e dois}.
+O Brasil ficou independente em {1822|mil oitocentos e vinte e dois}.
+Os portugueses chegaram em {1500|mil e quinhentos}.
+Entre {2010|dois mil e dez} e {2015|dois mil e quinze} os preços subiram.
+A moda dos anos {80|oitenta} voltou.
+
+# date
+O ano começa em {1º de janeiro|primeiro de janeiro}.
+O feriado é no dia {1|primeiro|um} de maio.
+O Natal é em {25 de dezembro|vinte e cinco de dezembro}.
+A reunião foi no dia {12|doze} de março de {2019|dois mil e dezenove|dois mil e dezanove}.
+Ela nasceu em {3|três} de outubro de {1990|mil novecentos e noventa}.
+O contrato termina em {25/12/2023|vinte e cinco de dezembro de dois mil e vinte e três}.
+A carta é de {07/09/1998|sete de setembro de mil novecentos e noventa e oito}.
+A feira vai de {21|vinte e um} a {30|trinta} de junho.
+Em {2|dois} de novembro não há aula.
+As inscrições vão até {31|trinta e um} de agosto.
+No dia {22|vinte e dois} de abril a cidade faz aniversário.
+O curso começa em {30/11|trinta de novembro} (sábado).
+A ação foi ajuizada nesta quarta-feira ({11/8|onze de agosto}).
+A caminhada foi neste domingo ({22/11|vinte e dois de novembro}).
+Hoje, dia {19-01|dezenove de janeiro}, comemoramos o aniversário.
+Os serviços param a partir de {15ABR19|quinze de abril de dois mil e dezenove}.
+Os grampos {106/8|cento e seis barra oito} estão em falta.
+A loja fica na Rua Itaparica, {15/17|quinze barra dezessete}.
+Foram eleitos para a legislatura {2017/2020|dois mil e dezessete barra dois mil e vinte}.
+
+# ordinal
+Ela ficou em {1º|primeiro} lugar.
+É a {1ª|primeira} vez que venho aqui.
+Moro no {2º|segundo} andar.
+Meu filho está na {3ª|terceira} série.
+A {21ª|vigésima primeira} edição da feira começa hoje.
+Eles festejaram o {50º|quinquagésimo} aniversário do clube.
+Esta é a {10ª|décima} vitória seguida do time.
+A {II|Segunda} Guerra Mundial acabou em {1945|mil novecentos e quarenta e cinco}.
+O {XXI|vigésimo primeiro} Congresso de Cardiologia será em Recife.
+Dom Pedro {II|Segundo} governou por quase meio século.
+O papa Bento {XVI|Dezesseis|Dezasseis} renunciou.
+A rainha Elizabeth {II|Segunda} gostava de cavalos.
+Luís {XIV|Catorze|Quatorze} mandou ampliar o palácio de Versalhes.
+O castelo é do século {XIX|dezenove|dezanove}.
+Vivemos no século {XXI|vinte e um}.
+A igreja foi construída no {séc. XVIII|século dezoito}.
+O império caiu no século {V|quinto|cinco}.
+Os exercícios estão no capítulo {IV|quatro|quarto}.
+Nos {2ºs|segundos} anos os alunos plantaram árvores.
+Como estudar no {6|sexto} ano?
+Ele mora há {2|dois} anos em Lisboa.
+
+# time
+O trem sai às {9h30|nove e trinta|nove horas e trinta|nove horas e trinta minutos|nove e meia}.
+A aula começa às {8h|oito horas|oito}.
+O filme termina às {20:45|vinte e quarenta e cinco|vinte horas e quarenta e cinco|vinte horas e quarenta e cinco minutos}.
+A loja fecha às {18:00|dezoito horas|dezoito}.
+O voo chega às {14h15|catorze e quinze|catorze horas e quinze|catorze horas e quinze minutos}.
+Ele ligou às {2h10|duas e dez|duas horas e dez|duas horas e dez minutos}.
+O jogo é às {21h|vinte e uma horas|vinte e uma}.
+O banco abre às {10|dez} horas.
+A notícia saiu às {05h12m|cinco horas e doze minutos}.
+Não passou nenhum ônibus até as {23h30min|vinte e três horas e trinta minutos}.
+A hora em Lisboa é {-1:00|menos uma hora} que a hora em Paris.
+
+# unit
+A cidade fica a {120 km|cento e vinte quilômetros|cento e vinte quilómetros} daqui.
+Compre {2 kg|dois quilos|dois quilogramas} de batatas.
+O apartamento tem {75 m²|setenta e cinco metros quadrados}.
+A caixa d'água leva {500 l|quinhentos litros}.
+Ontem fez {31 °C|trinta e um graus Celsius|trinta e um graus} no Rio.
+O carro estava a {90 km/h|noventa quilômetros por hora|noventa quilómetros por hora}.
+O desconto é de {15%|quinze por cento}.
+A inflação foi de {2,25%|dois vírgula vinte e cinco por cento|dois vírgula dois cinco por cento}.
+O caminhão leva {22 t|vinte e duas toneladas} de areia.
+Ponha {200 ml|duzentos mililitros} de leite na massa.
+A prova dura {2 h|duas horas}.
+A praia tem mais de {1,5 km|um vírgula cinco quilômetros|um quilômetro e meio}.
+O pingente pesa {1,50g|um vírgula cinquenta gramas|um vírgula cinco zero gramas}.
+O tempo de leitura é de {2 Min|dois minutos}.
+A resolução é de {0.0005inch|zero vírgula zero zero zero cinco polegadas|zero ponto zero zero zero cinco polegadas}.
+O modelo de {15″|quinze polegadas} esquentou menos.
+A porta abre em {90º|noventa graus}, por isso entra muita luz.
+O frasco tem {450mg/ml|quatrocentos e cinquenta miligramas por mililitro}.
+Use {1/2 kg|meio quilograma|meio quilo} de farinha e {3/4 kg|três quartos de quilograma|três quartos de quilo} de açúcar.
+A peça mede {160 Ø|cento e sessenta de diâmetro}.
+O carro chega em {~2|cerca de dois} minutos.
+
+# money
+O almoço custa {R$ 50|cinquenta reais}.
+A passagem custa {R$ 2.300|dois mil e trezentos reais}.
+O ingresso saiu por {R$ 12,50|doze reais e cinquenta centavos|doze e cinquenta}.
+Sobrou só {R$ 1|um real}.
+A obra custou {R$ 3 milhões|três milhões de reais}.
+Paguei {€ 120|cento e vinte euros} pelo hotel.
+O celular custa {US$ 300|trezentos dólares}.
+
+# other
+Ele mora no quarto {nº 7|número sete}.
+Ligue para o {190|cento e noventa|um nove zero} se houver perigo.
+Minha avó tem {81|oitenta e um} anos.
+O time ganhou por {3|três} a {1|um}.
+A {Dra.|doutora} Lúcia atende na sala {12|doze}.
+Veja a {pág. 35|página trinta e cinco}.
+O atendimento funciona {24/7|vinte e quatro horas por dia, sete dias por semana|vinte e quatro por sete}.
+Porque estamos aqui: ({3/5|três barra cinco|três de cinco}).
+O placar foi de {25/19|vinte e cinco a dezenove|vinte e cinco dezenove}, {25/20|vinte e cinco a vinte|vinte e cinco vinte} e {25/23|vinte e cinco a vinte e três|vinte e cinco vinte e três}.

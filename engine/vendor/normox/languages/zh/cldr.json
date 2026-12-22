@@ -1,0 +1,2009 @@
+{
+ "numbers": {
+  "%spellout-numbering-year": {
+   "int": [
+    [0, 1, "=%spellout-numbering="],
+    [1000, 1000, "=%%spellout-numbering-year-digits="],
+    [10000, 10000, "=%spellout-numbering="]
+   ],
+   "dec": "=0.0="
+  },
+  "%%spellout-numbering-year-digits": {
+   "int": [
+    [0, 1, "=%spellout-numbering="],
+    [10, 10, "<<>>>"],
+    [100, 100, "<<>>>"],
+    [1000, 1000, "<<>>>"]
+   ]
+  },
+  "%spellout-numbering-days": {
+   "int": [
+    [0, 1, "〇"],
+    [1, 1, "初=%spellout-numbering="],
+    [11, 10, "=%spellout-numbering="],
+    [21, 10, "=%%numbering-days="]
+   ],
+   "dec": "=#,##0.#="
+  },
+  "%%numbering-days": {
+   "int": [
+    [0, 1, "=%spellout-numbering="],
+    [21, 10, "廿>>"],
+    [30, 10, "<<十"],
+    [31, 10, "丗>>"],
+    [40, 10, "<<十"],
+    [41, 10, "卌>>"],
+    [50, 10, "=%spellout-numbering="]
+   ]
+  },
+  "%spellout-numbering": {
+   "int": [
+    [0, 1, "〇"],
+    [1, 1, "一"],
+    [2, 1, "二"],
+    [3, 1, "三"],
+    [4, 1, "四"],
+    [5, 1, "五"],
+    [6, 1, "六"],
+    [7, 1, "七"],
+    [8, 1, "八"],
+    [9, 1, "九"],
+    [10, 10, "十[>>]"],
+    [20, 10, "<<十[>>]"],
+    [100, 100, "<<百[>%%number2>]"],
+    [1000, 1000, "<<千[>%%number3>]"],
+    [10000, 10000, "<<万[>%%number4>]"],
+    [100000000, 100000000, "<<亿[>%%number5>]"],
+    [1000000000000, 1000000000000, "<<兆[>%%number8>]"],
+    [10000000000000000, 10000000000000000, "<<京[>%%number13>]"],
+    [1000000000000000000, 1000000000000000000, "=#,##0="]
+   ],
+   "dec": "<<点>>>"
+  },
+  "%%number2": {
+   "int": [
+    [1, 1, "〇=%spellout-numbering="],
+    [10, 10, "一=%spellout-numbering="],
+    [20, 10, "=%spellout-numbering="]
+   ]
+  },
+  "%%number3": {
+   "int": [
+    [1, 1, "〇=%spellout-numbering="],
+    [10, 10, "〇一=%spellout-numbering="],
+    [20, 10, "〇=%spellout-numbering="],
+    [100, 100, "=%spellout-numbering="]
+   ]
+  },
+  "%%number4": {
+   "int": [
+    [1, 1, "〇=%spellout-numbering="],
+    [10, 10, "〇一=%spellout-numbering="],
+    [20, 10, "〇=%spellout-numbering="],
+    [1000, 1000, "=%spellout-numbering="]
+   ]
+  },
+  "%%number5": {
+   "int": [
+    [1, 1, "〇=%spellout-numbering="],
+    [10, 10, "〇一=%spellout-numbering="],
+    [20, 10, "〇=%spellout-numbering="],
+    [10000, 10000, "=%spellout-numbering="]
+   ]
+  },
+  "%%number8": {
+   "int": [
+    [1, 1, "〇=%spellout-numbering="],
+    [10, 10, "〇一=%spellout-numbering="],
+    [20, 10, "〇=%spellout-numbering="],
+    [10000000, 10000000, "=%spellout-numbering="]
+   ]
+  },
+  "%%number13": {
+   "int": [
+    [1, 1, "〇=%spellout-numbering="],
+    [10, 10, "〇一=%spellout-numbering="],
+    [20, 10, "〇=%spellout-numbering="],
+    [1000000000000, 1000000000000, "=%spellout-numbering="]
+   ]
+  },
+  "%spellout-cardinal-financial": {
+   "int": [
+    [0, 1, "零"],
+    [1, 1, "壹"],
+    [2, 1, "贰"],
+    [3, 1, "叁"],
+    [4, 1, "肆"],
+    [5, 1, "伍"],
+    [6, 1, "陆"],
+    [7, 1, "柒"],
+    [8, 1, "捌"],
+    [9, 1, "玖"],
+    [10, 10, "拾[>>]"],
+    [20, 10, "<<拾[>>]"],
+    [100, 100, "<<佰[>%%financialnumber2>]"],
+    [1000, 1000, "<<仟[>%%financialnumber3>]"],
+    [10000, 10000, "<<万[>%%financialnumber4>]"],
+    [100000000, 100000000, "<<亿[>%%financialnumber5>]"],
+    [1000000000000, 1000000000000, "<<兆[>%%financialnumber8>]"],
+    [10000000000000000, 10000000000000000, "<<京[>%%financialnumber13>]"],
+    [1000000000000000000, 1000000000000000000, "=#,##0="]
+   ],
+   "dec": "<<点>>>"
+  },
+  "%%financialnumber2": {
+   "int": [
+    [1, 1, "零=%spellout-cardinal-financial="],
+    [10, 10, "壹=%spellout-cardinal-financial="],
+    [20, 10, "=%spellout-cardinal-financial="]
+   ]
+  },
+  "%%financialnumber3": {
+   "int": [
+    [1, 1, "零=%spellout-cardinal-financial="],
+    [10, 10, "零壹=%spellout-cardinal-financial="],
+    [20, 10, "零=%spellout-cardinal-financial="],
+    [100, 100, "=%spellout-cardinal-financial="]
+   ]
+  },
+  "%%financialnumber4": {
+   "int": [
+    [1, 1, "零=%spellout-cardinal-financial="],
+    [10, 10, "零壹=%spellout-cardinal-financial="],
+    [20, 10, "零=%spellout-cardinal-financial="],
+    [1000, 1000, "=%spellout-cardinal-financial="]
+   ]
+  },
+  "%%financialnumber5": {
+   "int": [
+    [1, 1, "零=%spellout-cardinal-financial="],
+    [10, 10, "零壹=%spellout-cardinal-financial="],
+    [20, 10, "零=%spellout-cardinal-financial="],
+    [10000, 10000, "=%spellout-cardinal-financial="]
+   ]
+  },
+  "%%financialnumber8": {
+   "int": [
+    [1, 1, "零=%spellout-cardinal-financial="],
+    [10, 10, "零壹=%spellout-cardinal-financial="],
+    [20, 10, "零=%spellout-cardinal-financial="],
+    [10000000, 10000000, "=%spellout-cardinal-financial="]
+   ]
+  },
+  "%%financialnumber13": {
+   "int": [
+    [1, 1, "零=%spellout-cardinal-financial="],
+    [10, 10, "零壹=%spellout-cardinal-financial="],
+    [20, 10, "零=%spellout-cardinal-financial="],
+    [1000000000000, 1000000000000, "=%spellout-cardinal-financial="]
+   ]
+  },
+  "%spellout-cardinal": {
+   "int": [
+    [0, 1, "零"],
+    [1, 1, "一"],
+    [2, 1, "二"],
+    [3, 1, "三"],
+    [4, 1, "四"],
+    [5, 1, "五"],
+    [6, 1, "六"],
+    [7, 1, "七"],
+    [8, 1, "八"],
+    [9, 1, "九"],
+    [10, 10, "=%spellout-numbering="],
+    [100, 100, "<<百[>%%cardinal2>]"],
+    [1000, 1000, "<<千[>%%cardinal3>]"],
+    [10000, 10000, "<<万[>%%cardinal4>]"],
+    [100000000, 100000000, "<<亿[>%%cardinal5>]"],
+    [1000000000000, 1000000000000, "<<兆[>%%cardinal8>]"],
+    [10000000000000000, 10000000000000000, "<<京[>%%cardinal13>]"],
+    [1000000000000000000, 1000000000000000000, "=#,##0="]
+   ],
+   "dec": "<<点>>>"
+  },
+  "%%cardinal2": {
+   "int": [
+    [1, 1, "零=%spellout-numbering="],
+    [10, 10, "一=%spellout-numbering="],
+    [20, 10, "=%spellout-numbering="]
+   ]
+  },
+  "%%cardinal3": {
+   "int": [
+    [1, 1, "零=%spellout-numbering="],
+    [10, 10, "零一=%spellout-cardinal="],
+    [20, 10, "零=%spellout-cardinal="],
+    [100, 100, "=%spellout-cardinal="]
+   ]
+  },
+  "%%cardinal4": {
+   "int": [
+    [1, 1, "零=%spellout-numbering="],
+    [10, 10, "零一=%spellout-cardinal="],
+    [20, 10, "零=%spellout-cardinal="],
+    [1000, 1000, "=%spellout-cardinal="]
+   ]
+  },
+  "%%cardinal5": {
+   "int": [
+    [1, 1, "零=%spellout-numbering="],
+    [10, 10, "零一=%spellout-cardinal="],
+    [20, 10, "零=%spellout-cardinal="],
+    [10000, 10000, "=%spellout-cardinal="]
+   ]
+  },
+  "%%cardinal8": {
+   "int": [
+    [1, 1, "零=%spellout-numbering="],
+    [10, 10, "零一=%spellout-cardinal="],
+    [20, 10, "零=%spellout-cardinal="],
+    [10000000, 10000000, "=%spellout-cardinal="]
+   ]
+  },
+  "%%cardinal13": {
+   "int": [
+    [1, 1, "零=%spellout-numbering="],
+    [10, 10, "零一=%spellout-cardinal="],
+    [20, 10, "零=%spellout-cardinal="],
+    [1000000000000, 1000000000000, "=%spellout-cardinal="]
+   ]
+  },
+  "%spellout-cardinal-alternate2": {
+   "int": [
+    [0, 1, "零"],
+    [1, 1, "一"],
+    [2, 1, "两"],
+    [3, 1, "三"],
+    [4, 1, "四"],
+    [5, 1, "五"],
+    [6, 1, "六"],
+    [7, 1, "七"],
+    [8, 1, "八"],
+    [9, 1, "九"],
+    [10, 10, "=%spellout-numbering="],
+    [100, 100, "<<百[>%%cardinal-alternate2-2>]"],
+    [1000, 1000, "<<千[>%%cardinal-alternate2-3>]"],
+    [10000, 10000, "<<万[>%%cardinal-alternate2-4>]"],
+    [100000000, 100000000, "<<亿[>%%cardinal-alternate2-5>]"],
+    [1000000000000, 1000000000000, "<<兆[>%%cardinal-alternate2-8>]"],
+    [10000000000000000, 10000000000000000, "<<京[>%%cardinal-alternate2-13>]"],
+    [1000000000000000000, 1000000000000000000, "=#,##0="]
+   ],
+   "dec": "=%spellout-cardinal="
+  },
+  "%%cardinal-alternate2-2": {
+   "int": [
+    [1, 1, "零=%spellout-numbering="],
+    [10, 10, "一=%spellout-numbering="],
+    [20, 10, "=%spellout-numbering="]
+   ]
+  },
+  "%%cardinal-alternate2-3": {
+   "int": [
+    [1, 1, "零=%spellout-numbering="],
+    [10, 10, "零一=%spellout-cardinal-alternate2="],
+    [20, 10, "零=%spellout-cardinal-alternate2="],
+    [100, 100, "=%spellout-cardinal-alternate2="]
+   ]
+  },
+  "%%cardinal-alternate2-4": {
+   "int": [
+    [1, 1, "零=%spellout-numbering="],
+    [10, 10, "零一=%spellout-cardinal-alternate2="],
+    [20, 10, "零=%spellout-cardinal-alternate2="],
+    [1000, 1000, "=%spellout-cardinal-alternate2="]
+   ]
+  },
+  "%%cardinal-alternate2-5": {
+   "int": [
+    [1, 1, "零=%spellout-numbering="],
+    [10, 10, "零一=%spellout-cardinal-alternate2="],
+    [20, 10, "零=%spellout-cardinal-alternate2="],
+    [10000, 10000, "=%spellout-cardinal-alternate2="]
+   ]
+  },
+  "%%cardinal-alternate2-8": {
+   "int": [
+    [1, 1, "零=%spellout-numbering="],
+    [10, 10, "零一=%spellout-cardinal-alternate2="],
+    [20, 10, "零=%spellout-cardinal-alternate2="],
+    [10000000, 10000000, "=%spellout-cardinal-alternate2="]
+   ]
+  },
+  "%%cardinal-alternate2-13": {
+   "int": [
+    [1, 1, "零=%spellout-numbering="],
+    [10, 10, "零一=%spellout-cardinal-alternate2="],
+    [20, 10, "零=%spellout-cardinal-alternate2="],
+    [1000000000000, 1000000000000, "=%spellout-cardinal-alternate2="]
+   ]
+  },
+  "%spellout-ordinal": {
+   "int": [
+    [0, 1, "第=%spellout-numbering="]
+   ],
+   "dec": "=#,##0.#="
+  },
+  "%digits-ordinal": {
+   "int": [
+    [0, 1, "第=#,##0="]
+   ]
+  }
+ },
+ "plurals": {},
+ "units": {
+  "acceleration-g-force": {
+   "gender": "",
+   "short": [
+    "G"
+   ],
+   "forms": {
+    "other|": "G力"
+   }
+  },
+  "angle-arc-minute": {
+   "gender": "",
+   "short": [
+    "弧分"
+   ],
+   "forms": {
+    "other|": "弧分"
+   }
+  },
+  "angle-arc-second": {
+   "gender": "",
+   "short": [
+    "弧秒"
+   ],
+   "forms": {
+    "other|": "弧秒"
+   }
+  },
+  "angle-degree": {
+   "gender": "",
+   "short": [
+    "°"
+   ],
+   "forms": {
+    "other|": "度"
+   }
+  },
+  "angle-radian": {
+   "gender": "",
+   "short": [
+    "弧度"
+   ],
+   "forms": {
+    "other|": "弧度"
+   }
+  },
+  "angle-revolution": {
+   "gender": "",
+   "short": [
+    "转"
+   ],
+   "forms": {
+    "other|": "转"
+   }
+  },
+  "angle-steradian": {
+   "gender": "",
+   "short": [
+    "sr"
+   ],
+   "forms": {
+    "other|": "球面度"
+   }
+  },
+  "area-acre": {
+   "gender": "",
+   "short": [
+    "英亩"
+   ],
+   "forms": {
+    "other|": "英亩"
+   }
+  },
+  "area-dunam": {
+   "gender": "",
+   "short": [
+    "杜纳亩"
+   ],
+   "forms": {
+    "other|": "杜纳亩"
+   }
+  },
+  "area-hectare": {
+   "gender": "",
+   "short": [
+    "公顷"
+   ],
+   "forms": {
+    "other|": "公顷"
+   }
+  },
+  "area-square-centimeter": {
+   "gender": "",
+   "short": [
+    "平方厘米"
+   ],
+   "forms": {
+    "other|": "平方厘米"
+   }
+  },
+  "area-square-foot": {
+   "gender": "",
+   "short": [
+    "平方英尺"
+   ],
+   "forms": {
+    "other|": "平方英尺"
+   }
+  },
+  "area-square-inch": {
+   "gender": "",
+   "short": [
+    "平方英寸"
+   ],
+   "forms": {
+    "other|": "平方英寸"
+   }
+  },
+  "area-square-kilometer": {
+   "gender": "",
+   "short": [
+    "平方公里"
+   ],
+   "forms": {
+    "other|": "平方公里"
+   }
+  },
+  "area-square-meter": {
+   "gender": "",
+   "short": [
+    "平方米"
+   ],
+   "forms": {
+    "other|": "平方米"
+   }
+  },
+  "area-square-mile": {
+   "gender": "",
+   "short": [
+    "平方英里"
+   ],
+   "forms": {
+    "other|": "平方英里"
+   }
+  },
+  "area-square-yard": {
+   "gender": "",
+   "short": [
+    "平方码"
+   ],
+   "forms": {
+    "other|": "平方码"
+   }
+  },
+  "concentr-item": {
+   "gender": "",
+   "short": [
+    "项"
+   ],
+   "forms": {
+    "other|": "项"
+   }
+  },
+  "concentr-karat": {
+   "gender": "",
+   "short": [
+    "kt"
+   ],
+   "forms": {
+    "other|": "克拉"
+   }
+  },
+  "concentr-katal": {
+   "gender": "",
+   "short": [
+    "kat"
+   ],
+   "forms": {
+    "other|": "开特"
+   }
+  },
+  "concentr-mole": {
+   "gender": "",
+   "short": [
+    "mol"
+   ],
+   "forms": {
+    "other|": "摩尔"
+   }
+  },
+  "concentr-ofglucose": {
+   "gender": "",
+   "short": [
+    "Glc"
+   ],
+   "forms": {
+    "other|": "葡萄糖"
+   }
+  },
+  "concentr-part": {
+   "gender": "",
+   "short": [
+    "份"
+   ],
+   "forms": {
+    "other|": "份"
+   }
+  },
+  "consumption-liter-per-100-kilometer": {
+   "gender": "",
+   "short": [
+    "L/100km"
+   ],
+   "forms": {
+    "other|": "升/100千米"
+   }
+  },
+  "digital-bit": {
+   "gender": "",
+   "short": [
+    "b"
+   ],
+   "forms": {
+    "other|": "比特"
+   }
+  },
+  "digital-byte": {
+   "gender": "",
+   "short": [
+    "B"
+   ],
+   "forms": {
+    "other|": "字节"
+   }
+  },
+  "digital-gigabit": {
+   "gender": "",
+   "short": [
+    "Gb"
+   ],
+   "forms": {
+    "other|": "吉比特"
+   }
+  },
+  "digital-gigabyte": {
+   "gender": "",
+   "short": [
+    "GB"
+   ],
+   "forms": {
+    "other|": "吉字节"
+   }
+  },
+  "digital-kilobit": {
+   "gender": "",
+   "short": [
+    "kb"
+   ],
+   "forms": {
+    "other|": "千比特"
+   }
+  },
+  "digital-kilobyte": {
+   "gender": "",
+   "short": [
+    "kB"
+   ],
+   "forms": {
+    "other|": "千字节"
+   }
+  },
+  "digital-megabit": {
+   "gender": "",
+   "short": [
+    "Mb"
+   ],
+   "forms": {
+    "other|": "兆比特"
+   }
+  },
+  "digital-megabyte": {
+   "gender": "",
+   "short": [
+    "MB"
+   ],
+   "forms": {
+    "other|": "兆字节"
+   }
+  },
+  "digital-petabyte": {
+   "gender": "",
+   "short": [
+    "PB"
+   ],
+   "forms": {
+    "other|": "拍字节"
+   }
+  },
+  "digital-terabit": {
+   "gender": "",
+   "short": [
+    "Tb"
+   ],
+   "forms": {
+    "other|": "太比特"
+   }
+  },
+  "digital-terabyte": {
+   "gender": "",
+   "short": [
+    "TB"
+   ],
+   "forms": {
+    "other|": "太字节"
+   }
+  },
+  "duration-century": {
+   "gender": "",
+   "short": [
+    "个世纪"
+   ],
+   "forms": {
+    "other|": "个世纪"
+   }
+  },
+  "duration-day": {
+   "gender": "",
+   "short": [
+    "天"
+   ],
+   "forms": {
+    "other|": "天"
+   }
+  },
+  "duration-decade": {
+   "gender": "",
+   "short": [
+    "个十年"
+   ],
+   "forms": {
+    "other|": "个十年"
+   }
+  },
+  "duration-hour": {
+   "gender": "",
+   "short": [
+    "小时"
+   ],
+   "forms": {
+    "other|": "小时"
+   }
+  },
+  "duration-microsecond": {
+   "gender": "",
+   "short": [
+    "微秒"
+   ],
+   "forms": {
+    "other|": "微秒"
+   }
+  },
+  "duration-millisecond": {
+   "gender": "",
+   "short": [
+    "毫秒"
+   ],
+   "forms": {
+    "other|": "毫秒"
+   }
+  },
+  "duration-minute": {
+   "gender": "",
+   "short": [
+    "分钟"
+   ],
+   "forms": {
+    "other|": "分钟"
+   }
+  },
+  "duration-month": {
+   "gender": "",
+   "short": [
+    "个月"
+   ],
+   "forms": {
+    "other|": "个月"
+   }
+  },
+  "duration-nanosecond": {
+   "gender": "",
+   "short": [
+    "纳秒"
+   ],
+   "forms": {
+    "other|": "纳秒"
+   }
+  },
+  "duration-night": {
+   "gender": "",
+   "short": [
+    "晚"
+   ],
+   "forms": {
+    "other|": "晚"
+   }
+  },
+  "duration-quarter": {
+   "gender": "",
+   "short": [
+    "季"
+   ],
+   "forms": {
+    "other|": "季"
+   }
+  },
+  "duration-second": {
+   "gender": "",
+   "short": [
+    "秒"
+   ],
+   "forms": {
+    "other|": "秒钟"
+   }
+  },
+  "duration-week": {
+   "gender": "",
+   "short": [
+    "周"
+   ],
+   "forms": {
+    "other|": "周"
+   }
+  },
+  "duration-year": {
+   "gender": "",
+   "short": [
+    "年"
+   ],
+   "forms": {
+    "other|": "年"
+   }
+  },
+  "electric-ampere": {
+   "gender": "",
+   "short": [
+    "A"
+   ],
+   "forms": {
+    "other|": "安培"
+   }
+  },
+  "electric-coulomb": {
+   "gender": "",
+   "short": [
+    "C"
+   ],
+   "forms": {
+    "other|": "库仑"
+   }
+  },
+  "electric-farad": {
+   "gender": "",
+   "short": [
+    "F"
+   ],
+   "forms": {
+    "other|": "法拉"
+   }
+  },
+  "electric-henry": {
+   "gender": "",
+   "short": [
+    "H"
+   ],
+   "forms": {
+    "other|": "亨利"
+   }
+  },
+  "electric-milliampere": {
+   "gender": "",
+   "short": [
+    "mA"
+   ],
+   "forms": {
+    "other|": "毫安"
+   }
+  },
+  "electric-ohm": {
+   "gender": "",
+   "short": [
+    "Ω"
+   ],
+   "forms": {
+    "other|": "欧姆"
+   }
+  },
+  "electric-siemens": {
+   "gender": "",
+   "short": [
+    "S"
+   ],
+   "forms": {
+    "other|": "西门子"
+   }
+  },
+  "electric-volt": {
+   "gender": "",
+   "short": [
+    "V"
+   ],
+   "forms": {
+    "other|": "伏特"
+   }
+  },
+  "energy-becquerel": {
+   "gender": "",
+   "short": [
+    "贝克"
+   ],
+   "forms": {
+    "other|": "贝克勒尔"
+   }
+  },
+  "energy-british-thermal-unit": {
+   "gender": "",
+   "short": [
+    "英热单位"
+   ],
+   "forms": {
+    "other|": "英热单位"
+   }
+  },
+  "energy-calorie": {
+   "gender": "",
+   "short": [
+    "卡"
+   ],
+   "forms": {
+    "other|": "卡路里"
+   }
+  },
+  "energy-calorie-it": {
+   "gender": "",
+   "short": [
+    "国际蒸汽表卡"
+   ],
+   "forms": {
+    "other|": "国际蒸汽表卡路里"
+   }
+  },
+  "energy-electronvolt": {
+   "gender": "",
+   "short": [
+    "电子伏"
+   ],
+   "forms": {
+    "other|": "电子伏特"
+   }
+  },
+  "energy-foodcalorie": {
+   "gender": "",
+   "short": [
+    "Cal"
+   ],
+   "forms": {
+    "other|": "大卡"
+   }
+  },
+  "energy-joule": {
+   "gender": "",
+   "short": [
+    "焦耳"
+   ],
+   "forms": {
+    "other|": "焦耳"
+   }
+  },
+  "energy-kilocalorie": {
+   "gender": "",
+   "short": [
+    "千卡"
+   ],
+   "forms": {
+    "other|": "千卡"
+   }
+  },
+  "energy-kilojoule": {
+   "gender": "",
+   "short": [
+    "千焦"
+   ],
+   "forms": {
+    "other|": "千焦"
+   }
+  },
+  "energy-kilowatt-hour": {
+   "gender": "",
+   "short": [
+    "千瓦时"
+   ],
+   "forms": {
+    "other|": "千瓦时"
+   }
+  },
+  "energy-therm-us": {
+   "gender": "",
+   "short": [
+    "美制克卡"
+   ],
+   "forms": {
+    "other|": "美制克卡"
+   }
+  },
+  "force-kilogram-force": {
+   "gender": "",
+   "short": [
+    "kgf"
+   ],
+   "forms": {
+    "other|": "千克力"
+   }
+  },
+  "force-kilowatt-hour-per-100-kilometer": {
+   "gender": "",
+   "short": [
+    "kWh/100km"
+   ],
+   "forms": {
+    "other|": "千瓦时/100千米"
+   }
+  },
+  "force-newton": {
+   "gender": "",
+   "short": [
+    "牛"
+   ],
+   "forms": {
+    "other|": "牛顿"
+   }
+  },
+  "force-pound-force": {
+   "gender": "",
+   "short": [
+    "lbf"
+   ],
+   "forms": {
+    "other|": "磅力"
+   }
+  },
+  "frequency-gigahertz": {
+   "gender": "",
+   "short": [
+    "GHz"
+   ],
+   "forms": {
+    "other|": "吉赫"
+   }
+  },
+  "frequency-hertz": {
+   "gender": "",
+   "short": [
+    "Hz"
+   ],
+   "forms": {
+    "other|": "赫兹"
+   }
+  },
+  "frequency-kilohertz": {
+   "gender": "",
+   "short": [
+    "kHz"
+   ],
+   "forms": {
+    "other|": "千赫"
+   }
+  },
+  "frequency-megahertz": {
+   "gender": "",
+   "short": [
+    "MHz"
+   ],
+   "forms": {
+    "other|": "兆赫"
+   }
+  },
+  "graphics-dot": {
+   "gender": "",
+   "short": [
+    "点"
+   ],
+   "forms": {
+    "other|": "点"
+   }
+  },
+  "graphics-dot-per-centimeter": {
+   "gender": "",
+   "short": [
+    "dpcm"
+   ],
+   "forms": {
+    "other|": "点/厘米"
+   }
+  },
+  "graphics-dot-per-inch": {
+   "gender": "",
+   "short": [
+    "dpi"
+   ],
+   "forms": {
+    "other|": "点/英寸"
+   }
+  },
+  "graphics-megapixel": {
+   "gender": "",
+   "short": [
+    "MP"
+   ],
+   "forms": {
+    "other|": "百万像素"
+   }
+  },
+  "graphics-pixel": {
+   "gender": "",
+   "short": [
+    "px"
+   ],
+   "forms": {
+    "other|": "像素"
+   }
+  },
+  "graphics-pixel-per-centimeter": {
+   "gender": "",
+   "short": [
+    "ppcm"
+   ],
+   "forms": {
+    "other|": "像素/厘米"
+   }
+  },
+  "graphics-pixel-per-inch": {
+   "gender": "",
+   "short": [
+    "ppi"
+   ],
+   "forms": {
+    "other|": "像素/英寸"
+   }
+  },
+  "length-astronomical-unit": {
+   "gender": "",
+   "short": [
+    "天文单位"
+   ],
+   "forms": {
+    "other|": "天文单位"
+   }
+  },
+  "length-centimeter": {
+   "gender": "",
+   "short": [
+    "厘米"
+   ],
+   "forms": {
+    "other|": "厘米"
+   }
+  },
+  "length-decimeter": {
+   "gender": "",
+   "short": [
+    "分米"
+   ],
+   "forms": {
+    "other|": "分米"
+   }
+  },
+  "length-earth-radius": {
+   "gender": "",
+   "short": [
+    "R⊕"
+   ],
+   "forms": {
+    "other|": "地球半径"
+   }
+  },
+  "length-fathom": {
+   "gender": "",
+   "short": [
+    "英寻"
+   ],
+   "forms": {
+    "other|": "英寻"
+   }
+  },
+  "length-foot": {
+   "gender": "",
+   "short": [
+    "英尺"
+   ],
+   "forms": {
+    "other|": "英尺"
+   }
+  },
+  "length-furlong": {
+   "gender": "",
+   "short": [
+    "弗隆"
+   ],
+   "forms": {
+    "other|": "弗隆"
+   }
+  },
+  "length-inch": {
+   "gender": "",
+   "short": [
+    "英寸"
+   ],
+   "forms": {
+    "other|": "英寸"
+   }
+  },
+  "length-kilometer": {
+   "gender": "",
+   "short": [
+    "公里"
+   ],
+   "forms": {
+    "other|": "公里"
+   }
+  },
+  "length-light-year": {
+   "gender": "",
+   "short": [
+    "光年"
+   ],
+   "forms": {
+    "other|": "光年"
+   }
+  },
+  "length-meter": {
+   "gender": "",
+   "short": [
+    "米"
+   ],
+   "forms": {
+    "other|": "米"
+   }
+  },
+  "length-micrometer": {
+   "gender": "",
+   "short": [
+    "微米"
+   ],
+   "forms": {
+    "other|": "微米"
+   }
+  },
+  "length-mile": {
+   "gender": "",
+   "short": [
+    "英里"
+   ],
+   "forms": {
+    "other|": "英里"
+   }
+  },
+  "length-mile-scandinavian": {
+   "gender": "",
+   "short": [
+    "斯堪的纳维亚英里"
+   ],
+   "forms": {
+    "other|": "斯堪的纳维亚英里"
+   }
+  },
+  "length-millimeter": {
+   "gender": "",
+   "short": [
+    "毫米"
+   ],
+   "forms": {
+    "other|": "毫米"
+   }
+  },
+  "length-nanometer": {
+   "gender": "",
+   "short": [
+    "纳米"
+   ],
+   "forms": {
+    "other|": "纳米"
+   }
+  },
+  "length-nautical-mile": {
+   "gender": "",
+   "short": [
+    "海里"
+   ],
+   "forms": {
+    "other|": "海里"
+   }
+  },
+  "length-parsec": {
+   "gender": "",
+   "short": [
+    "秒差距"
+   ],
+   "forms": {
+    "other|": "秒差距"
+   }
+  },
+  "length-picometer": {
+   "gender": "",
+   "short": [
+    "皮米"
+   ],
+   "forms": {
+    "other|": "皮米"
+   }
+  },
+  "length-solar-radius": {
+   "gender": "",
+   "short": [
+    "太阳半径"
+   ],
+   "forms": {
+    "other|": "太阳半径"
+   }
+  },
+  "length-yard": {
+   "gender": "",
+   "short": [
+    "码"
+   ],
+   "forms": {
+    "other|": "码"
+   }
+  },
+  "light-candela": {
+   "gender": "",
+   "short": [
+    "cd"
+   ],
+   "forms": {
+    "other|": "坎德拉"
+   }
+  },
+  "light-lumen": {
+   "gender": "",
+   "short": [
+    "lm"
+   ],
+   "forms": {
+    "other|": "流明"
+   }
+  },
+  "light-lux": {
+   "gender": "",
+   "short": [
+    "lx"
+   ],
+   "forms": {
+    "other|": "勒克斯"
+   }
+  },
+  "light-solar-luminosity": {
+   "gender": "",
+   "short": [
+    "L☉"
+   ],
+   "forms": {
+    "other|": "太阳光度"
+   }
+  },
+  "magnetic-tesla": {
+   "gender": "",
+   "short": [
+    "T"
+   ],
+   "forms": {
+    "other|": "特斯拉"
+   }
+  },
+  "magnetic-weber": {
+   "gender": "",
+   "short": [
+    "Wb"
+   ],
+   "forms": {
+    "other|": "韦伯"
+   }
+  },
+  "mass-carat": {
+   "gender": "",
+   "short": [
+    "CD"
+   ],
+   "forms": {
+    "other|": "克拉"
+   }
+  },
+  "mass-dalton": {
+   "gender": "",
+   "short": [
+    "Da"
+   ],
+   "forms": {
+    "other|": "道尔顿"
+   }
+  },
+  "mass-earth-mass": {
+   "gender": "",
+   "short": [
+    "M⊕"
+   ],
+   "forms": {
+    "other|": "地球质量"
+   }
+  },
+  "mass-grain": {
+   "gender": "",
+   "short": [
+    "gr"
+   ],
+   "forms": {
+    "other|": "格令"
+   }
+  },
+  "mass-gram": {
+   "gender": "",
+   "short": [
+    "g"
+   ],
+   "forms": {
+    "other|": "克"
+   }
+  },
+  "mass-kilogram": {
+   "gender": "",
+   "short": [
+    "kg"
+   ],
+   "forms": {
+    "other|": "千克"
+   }
+  },
+  "mass-microgram": {
+   "gender": "",
+   "short": [
+    "μg"
+   ],
+   "forms": {
+    "other|": "微克"
+   }
+  },
+  "mass-milligram": {
+   "gender": "",
+   "short": [
+    "mg"
+   ],
+   "forms": {
+    "other|": "毫克"
+   }
+  },
+  "mass-ounce": {
+   "gender": "",
+   "short": [
+    "oz"
+   ],
+   "forms": {
+    "other|": "盎司"
+   }
+  },
+  "mass-ounce-troy": {
+   "gender": "",
+   "short": [
+    "oz t"
+   ],
+   "forms": {
+    "other|": "金衡制盎司"
+   }
+  },
+  "mass-pound": {
+   "gender": "",
+   "short": [
+    "lb"
+   ],
+   "forms": {
+    "other|": "磅"
+   }
+  },
+  "mass-solar-mass": {
+   "gender": "",
+   "short": [
+    "M☉"
+   ],
+   "forms": {
+    "other|": "太阳质量"
+   }
+  },
+  "mass-stone": {
+   "gender": "",
+   "short": [
+    "st"
+   ],
+   "forms": {
+    "other|": "英石"
+   }
+  },
+  "mass-ton": {
+   "gender": "",
+   "short": [
+    "tn"
+   ],
+   "forms": {
+    "other|": "吨"
+   }
+  },
+  "mass-tonne": {
+   "gender": "",
+   "short": [
+    "t"
+   ],
+   "forms": {
+    "other|": "公吨"
+   }
+  },
+  "power-gigawatt": {
+   "gender": "",
+   "short": [
+    "吉瓦"
+   ],
+   "forms": {
+    "other|": "吉瓦"
+   }
+  },
+  "power-horsepower": {
+   "gender": "",
+   "short": [
+    "马力"
+   ],
+   "forms": {
+    "other|": "马力"
+   }
+  },
+  "power-kilowatt": {
+   "gender": "",
+   "short": [
+    "千瓦"
+   ],
+   "forms": {
+    "other|": "千瓦"
+   }
+  },
+  "power-megawatt": {
+   "gender": "",
+   "short": [
+    "兆瓦"
+   ],
+   "forms": {
+    "other|": "兆瓦"
+   }
+  },
+  "power-milliwatt": {
+   "gender": "",
+   "short": [
+    "毫瓦"
+   ],
+   "forms": {
+    "other|": "毫瓦"
+   }
+  },
+  "power-watt": {
+   "gender": "",
+   "short": [
+    "瓦"
+   ],
+   "forms": {
+    "other|": "瓦特"
+   }
+  },
+  "pressure-atmosphere": {
+   "gender": "",
+   "short": [
+    "atm"
+   ],
+   "forms": {
+    "other|": "个标准大气压"
+   }
+  },
+  "pressure-bar": {
+   "gender": "",
+   "short": [
+    "bar"
+   ],
+   "forms": {
+    "other|": "巴"
+   }
+  },
+  "pressure-hectopascal": {
+   "gender": "",
+   "short": [
+    "hPa"
+   ],
+   "forms": {
+    "other|": "百帕斯卡"
+   }
+  },
+  "pressure-inch-ofhg": {
+   "gender": "",
+   "short": [
+    "inHg"
+   ],
+   "forms": {
+    "other|": "英寸汞柱"
+   }
+  },
+  "pressure-kilopascal": {
+   "gender": "",
+   "short": [
+    "kPa"
+   ],
+   "forms": {
+    "other|": "千帕斯卡"
+   }
+  },
+  "pressure-megapascal": {
+   "gender": "",
+   "short": [
+    "MPa"
+   ],
+   "forms": {
+    "other|": "兆帕斯卡"
+   }
+  },
+  "pressure-millibar": {
+   "gender": "",
+   "short": [
+    "mbar"
+   ],
+   "forms": {
+    "other|": "毫巴"
+   }
+  },
+  "pressure-millimeter-ofhg": {
+   "gender": "",
+   "short": [
+    "mmHg"
+   ],
+   "forms": {
+    "other|": "毫米汞柱"
+   }
+  },
+  "pressure-ofhg": {
+   "gender": "",
+   "short": [
+    "Hg"
+   ],
+   "forms": {
+    "other|": "汞柱"
+   }
+  },
+  "pressure-pascal": {
+   "gender": "",
+   "short": [
+    "Pa"
+   ],
+   "forms": {
+    "other|": "帕斯卡"
+   }
+  },
+  "speed-beaufort": {
+   "gender": "",
+   "short": [
+    "B"
+   ],
+   "forms": {
+    "other|": "级"
+   }
+  },
+  "speed-knot": {
+   "gender": "",
+   "short": [
+    "kn"
+   ],
+   "forms": {
+    "other|": "节"
+   }
+  },
+  "speed-light-speed": {
+   "gender": "",
+   "short": [
+    "光"
+   ],
+   "forms": {
+    "other|": "光"
+   }
+  },
+  "temperature-celsius": {
+   "gender": "",
+   "short": [
+    "°C"
+   ],
+   "forms": {
+    "other|": "摄氏度"
+   }
+  },
+  "temperature-fahrenheit": {
+   "gender": "",
+   "short": [
+    "°F"
+   ],
+   "forms": {
+    "other|": "华氏度"
+   }
+  },
+  "temperature-kelvin": {
+   "gender": "",
+   "short": [
+    "K"
+   ],
+   "forms": {
+    "other|": "开尔文"
+   }
+  },
+  "torque-newton-meter": {
+   "gender": "",
+   "short": [
+    "牛米"
+   ],
+   "forms": {
+    "other|": "牛顿米"
+   }
+  },
+  "torque-pound-force-foot": {
+   "gender": "",
+   "short": [
+    "lbf⋅ft"
+   ],
+   "forms": {
+    "other|": "磅英尺"
+   }
+  },
+  "volume-acre-foot": {
+   "gender": "",
+   "short": [
+    "英亩英尺"
+   ],
+   "forms": {
+    "other|": "英亩英尺"
+   }
+  },
+  "volume-barrel": {
+   "gender": "",
+   "short": [
+    "桶"
+   ],
+   "forms": {
+    "other|": "桶"
+   }
+  },
+  "volume-bushel": {
+   "gender": "",
+   "short": [
+    "蒲式耳"
+   ],
+   "forms": {
+    "other|": "蒲式耳"
+   }
+  },
+  "volume-centiliter": {
+   "gender": "",
+   "short": [
+    "厘升"
+   ],
+   "forms": {
+    "other|": "厘升"
+   }
+  },
+  "volume-cubic-centimeter": {
+   "gender": "",
+   "short": [
+    "立方厘米"
+   ],
+   "forms": {
+    "other|": "立方厘米"
+   }
+  },
+  "volume-cubic-foot": {
+   "gender": "",
+   "short": [
+    "立方英尺"
+   ],
+   "forms": {
+    "other|": "立方英尺"
+   }
+  },
+  "volume-cubic-inch": {
+   "gender": "",
+   "short": [
+    "立方英寸"
+   ],
+   "forms": {
+    "other|": "立方英寸"
+   }
+  },
+  "volume-cubic-kilometer": {
+   "gender": "",
+   "short": [
+    "立方千米"
+   ],
+   "forms": {
+    "other|": "立方千米"
+   }
+  },
+  "volume-cubic-meter": {
+   "gender": "",
+   "short": [
+    "立方米"
+   ],
+   "forms": {
+    "other|": "立方米"
+   }
+  },
+  "volume-cubic-mile": {
+   "gender": "",
+   "short": [
+    "立方英里"
+   ],
+   "forms": {
+    "other|": "立方英里"
+   }
+  },
+  "volume-cubic-yard": {
+   "gender": "",
+   "short": [
+    "立方码"
+   ],
+   "forms": {
+    "other|": "立方码"
+   }
+  },
+  "volume-cup": {
+   "gender": "",
+   "short": [
+    "杯"
+   ],
+   "forms": {
+    "other|": "杯"
+   }
+  },
+  "volume-cup-metric": {
+   "gender": "",
+   "short": [
+    "公制杯"
+   ],
+   "forms": {
+    "other|": "公制杯"
+   }
+  },
+  "volume-deciliter": {
+   "gender": "",
+   "short": [
+    "分升"
+   ],
+   "forms": {
+    "other|": "分升"
+   }
+  },
+  "volume-dessert-spoon": {
+   "gender": "",
+   "short": [
+    "甜点匙"
+   ],
+   "forms": {
+    "other|": "甜点匙"
+   }
+  },
+  "volume-dessert-spoon-imperial": {
+   "gender": "",
+   "short": [
+    "dstspn Imp"
+   ],
+   "forms": {
+    "other|": "英制甜点匙"
+   }
+  },
+  "volume-dram": {
+   "gender": "",
+   "short": [
+    "液量打兰"
+   ],
+   "forms": {
+    "other|": "打兰"
+   }
+  },
+  "volume-drop": {
+   "gender": "",
+   "short": [
+    "滴"
+   ],
+   "forms": {
+    "other|": "滴"
+   }
+  },
+  "volume-fluid-ounce": {
+   "gender": "",
+   "short": [
+    "液盎司"
+   ],
+   "forms": {
+    "other|": "液盎司"
+   }
+  },
+  "volume-fluid-ounce-imperial": {
+   "gender": "",
+   "short": [
+    "英制液盎司"
+   ],
+   "forms": {
+    "other|": "英制液盎司"
+   }
+  },
+  "volume-fluid-ounce-metric": {
+   "gender": "",
+   "short": [
+    "公制液量盎司"
+   ],
+   "forms": {
+    "other|": "公制液量盎司"
+   }
+  },
+  "volume-gallon": {
+   "gender": "",
+   "short": [
+    "加仑"
+   ],
+   "forms": {
+    "other|": "加仑"
+   }
+  },
+  "volume-gallon-imperial": {
+   "gender": "",
+   "short": [
+    "英制加仑"
+   ],
+   "forms": {
+    "other|": "英制加仑"
+   }
+  },
+  "volume-hectoliter": {
+   "gender": "",
+   "short": [
+    "公石"
+   ],
+   "forms": {
+    "other|": "公石"
+   }
+  },
+  "volume-jigger": {
+   "gender": "",
+   "short": [
+    "量杯"
+   ],
+   "forms": {
+    "other|": "量杯"
+   }
+  },
+  "volume-liter": {
+   "gender": "",
+   "short": [
+    "升"
+   ],
+   "forms": {
+    "other|": "升"
+   }
+  },
+  "volume-megaliter": {
+   "gender": "",
+   "short": [
+    "兆升"
+   ],
+   "forms": {
+    "other|": "兆升"
+   }
+  },
+  "volume-milliliter": {
+   "gender": "",
+   "short": [
+    "毫升"
+   ],
+   "forms": {
+    "other|": "毫升"
+   }
+  },
+  "volume-pinch": {
+   "gender": "",
+   "short": [
+    "撮"
+   ],
+   "forms": {
+    "other|": "撮"
+   }
+  },
+  "volume-pint": {
+   "gender": "",
+   "short": [
+    "品脱"
+   ],
+   "forms": {
+    "other|": "品脱"
+   }
+  },
+  "volume-pint-metric": {
+   "gender": "",
+   "short": [
+    "公制品脱"
+   ],
+   "forms": {
+    "other|": "公制品脱"
+   }
+  },
+  "volume-quart": {
+   "gender": "",
+   "short": [
+    "夸脱"
+   ],
+   "forms": {
+    "other|": "夸脱"
+   }
+  },
+  "volume-quart-imperial": {
+   "gender": "",
+   "short": [
+    "qt Imp."
+   ],
+   "forms": {
+    "other|": "英制夸脱"
+   }
+  },
+  "volume-tablespoon": {
+   "gender": "",
+   "short": [
+    "汤匙"
+   ],
+   "forms": {
+    "other|": "汤匙"
+   }
+  },
+  "volume-teaspoon": {
+   "gender": "",
+   "short": [
+    "茶匙"
+   ],
+   "forms": {
+    "other|": "茶匙"
+   }
+  }
+ },
+ "scales": {},
+ "decimal": "↑↑↑",
+ "months": [
+  "一月",
+  "二月",
+  "三月",
+  "四月",
+  "五月",
+  "六月",
+  "七月",
+  "八月",
+  "九月",
+  "十月",
+  "十一月",
+  "十二月"
+ ],
+ "date": "y年M月d日"
+}

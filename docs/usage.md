@@ -947,6 +947,23 @@ Other brackets are read as before: OmniVoice's phonemes such as `[B EY1 S]` and 
 work, and parentheses are ordinary text. Marks work the same in Book, in Edit's re-spoken lines, in the API and in
 the MCP server. There is no mark for stressing a single word: none of the models can do it.
 
+### Numbers, dates and units as words: Normox
+
+The **Normox** button above the text writes its numbers, dates, units and abbreviations as words, in the form the
+sentence needs (*5 km* becomes *five kilometers*), and highlights every changed place. Click one to
+put the cursor in it and type, or press **Revert** under it to put back what stood there. A reverted place stays marked,
+and **Use words** under it changes it again. While the button is green, pressing it brings back
+the whole text as it was; pressing it once more changes it again, with your own edits kept. Undo works as for any other
+edit, and the highlights are still there after a restart.
+
+A yellow, underlined place is one Normox is not sure of. Click it to see other readings and pick the right one.
+
+In Book and Edit, turn on **Normox** under **Style** instead. It changes only what is spoken: the book's own text and
+the subtitles in Edit keep the digits, while the text that follows a chapter as it plays shows the words.
+
+Normox is off until you use it. It reads 16 languages (Chinese, Czech, English, French, German, Hindi, Indonesian,
+Italian, Japanese, Korean, Polish, Portuguese, Russian, Spanish, Turkish and Ukrainian) and is not shown for others.
+
 ### Word stress (Ukrainian)
 
 **With the Ukrainian speech part installed** (setup's "Ukrainian speech", or **Install** next to "Exact Ukrainian

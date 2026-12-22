@@ -1,0 +1,1973 @@
+{
+ "numbers": {
+  "%spellout-numbering-year": {
+   "int": [
+    [0, 1, "=%spellout-numbering="]
+   ],
+   "dec": "=0.0="
+  },
+  "%spellout-numbering": {
+   "int": [
+    [0, 1, "공"],
+    [1, 1, "=%spellout-cardinal-sinokorean="]
+   ],
+   "dec": "<<점>>>"
+  },
+  "%spellout-cardinal-sinokorean": {
+   "int": [
+    [0, 1, "영"],
+    [1, 1, "일"],
+    [2, 1, "이"],
+    [3, 1, "삼"],
+    [4, 1, "사"],
+    [5, 1, "오"],
+    [6, 1, "육"],
+    [7, 1, "칠"],
+    [8, 1, "팔"],
+    [9, 1, "구"],
+    [10, 10, "십[>>]"],
+    [20, 10, "<<십[>>]"],
+    [100, 100, "백[>>]"],
+    [200, 100, "<<백[>>]"],
+    [1000, 1000, "천[>>]"],
+    [2000, 1000, "<<천[>>]"],
+    [10000, 10000, "만[ >>]"],
+    [20000, 10000, "<<만[ >>]"],
+    [100000000, 100000000, "<<억[ >>]"],
+    [1000000000000, 1000000000000, "<<조[ >>]"],
+    [10000000000000000, 10000000000000000, "<<경[ >>]"],
+    [1000000000000000000, 1000000000000000000, "=#,##0="]
+   ],
+   "dec": "<<점>>>"
+  },
+  "%spellout-cardinal-native-attributive": {
+   "int": [
+    [0, 1, "영"],
+    [1, 1, "한"],
+    [2, 1, "두"],
+    [3, 1, "세"],
+    [4, 1, "네"],
+    [5, 1, "다섯"],
+    [6, 1, "여섯"],
+    [7, 1, "일곱"],
+    [8, 1, "여덟"],
+    [9, 1, "아홉"],
+    [10, 10, "열[>>]"],
+    [20, 10, "스무"],
+    [21, 10, "스물[>>]"],
+    [30, 10, "서른[>>]"],
+    [40, 10, "마흔[>>]"],
+    [50, 10, "쉰[>>]"],
+    [60, 10, "예순[>>]"],
+    [70, 10, "일흔[>>]"],
+    [80, 10, "여든[>>]"],
+    [90, 10, "아흔[>>]"],
+    [100, 100, "백[>>]"],
+    [200, 100, "<%spellout-cardinal-sinokorean<백[>>]"],
+    [1000, 1000, "천[>>]"],
+    [2000, 1000, "<%spellout-cardinal-sinokorean<천[>>]"],
+    [10000, 10000, "만[ >>]"],
+    [20000, 10000, "<%spellout-cardinal-sinokorean<만[ >>]"],
+    [100000000, 100000000, "<%spellout-cardinal-sinokorean<억[ >>]"],
+    [1000000000000, 1000000000000, "<%spellout-cardinal-sinokorean<조[ >>]"],
+    [10000000000000000, 10000000000000000, "<%spellout-cardinal-sinokorean<경[ >>]"],
+    [1000000000000000000, 1000000000000000000, "=#,##0="]
+   ],
+   "dec": "=%spellout-cardinal-sinokorean="
+  },
+  "%spellout-cardinal-native": {
+   "int": [
+    [0, 1, "영"],
+    [1, 1, "하나"],
+    [2, 1, "둘"],
+    [3, 1, "셋"],
+    [4, 1, "넷"],
+    [5, 1, "다섯"],
+    [6, 1, "여섯"],
+    [7, 1, "일곱"],
+    [8, 1, "여덟"],
+    [9, 1, "아홉"],
+    [10, 10, "열[ >>]"],
+    [20, 10, "스물[>>]"],
+    [30, 10, "서른[>>]"],
+    [40, 10, "마흔[>>]"],
+    [50, 10, "쉰[>>]"],
+    [60, 10, "예순[>>]"],
+    [70, 10, "일흔[>>]"],
+    [80, 10, "여든[>>]"],
+    [90, 10, "아흔[>>]"],
+    [100, 100, "=%spellout-cardinal-sinokorean="]
+   ],
+   "dec": "=%spellout-cardinal-sinokorean="
+  },
+  "%spellout-cardinal-financial": {
+   "int": [
+    [0, 1, "영"],
+    [1, 1, "일"],
+    [2, 1, "이"],
+    [3, 1, "삼"],
+    [4, 1, "사"],
+    [5, 1, "오"],
+    [6, 1, "육"],
+    [7, 1, "칠"],
+    [8, 1, "팔"],
+    [9, 1, "구"],
+    [10, 10, "<<십[>>]"],
+    [100, 100, "<<백[>>]"],
+    [1000, 1000, "<<천[>>]"],
+    [10000, 10000, "<<만[>>]"],
+    [100000000, 100000000, "<<억[>>]"],
+    [1000000000000, 1000000000000, "<<조[>>]"],
+    [10000000000000000, 10000000000000000, "<<경[>>]"],
+    [1000000000000000000, 1000000000000000000, "=#,##0="]
+   ],
+   "dec": "=%spellout-cardinal-sinokorean="
+  },
+  "%spellout-ordinal-sinokorean-count": {
+   "int": [
+    [0, 1, "=%%spellout-ordinal-native-count-smaller= 번째"],
+    [10, 10, "=%%spellout-ordinal-sinokorean-count-smaller= 번째"]
+   ],
+   "dec": "=#,##0.#="
+  },
+  "%%spellout-ordinal-sinokorean-count-smaller": {
+   "int": [
+    [0, 1, "영"],
+    [1, 1, "한"],
+    [2, 1, "두"],
+    [3, 1, "세"],
+    [4, 1, "네"],
+    [5, 1, "다섯"],
+    [6, 1, "여섯"],
+    [7, 1, "일곱"],
+    [8, 1, "여덟"],
+    [9, 1, "아홉"],
+    [10, 10, "열[>>]"],
+    [20, 10, "스무"],
+    [21, 10, "스물[>>]"],
+    [30, 10, "서른[>>]"],
+    [40, 10, "마흔[>>]"],
+    [50, 10, "=%%spellout-ordinal-sinokorean-count-larger="]
+   ]
+  },
+  "%%spellout-ordinal-sinokorean-count-larger": {
+   "int": [
+    [1, 1, "일"],
+    [2, 1, "이"],
+    [3, 1, "삼"],
+    [4, 1, "사"],
+    [5, 1, "오"],
+    [6, 1, "육"],
+    [7, 1, "칠"],
+    [8, 1, "팔"],
+    [9, 1, "구"],
+    [10, 10, "십[>>]"],
+    [20, 10, "<<십[>>]"],
+    [50, 10, "오십[>>]"],
+    [60, 10, "육십[>>]"],
+    [70, 10, "칠십[>>]"],
+    [80, 10, "팔십[>>]"],
+    [90, 10, "구십[>>]"],
+    [100, 100, "백[>>]"],
+    [200, 100, "<<백[>>]"],
+    [1000, 1000, "천[>>]"],
+    [2000, 1000, "<<천[>>]"],
+    [10000, 10000, "만[ >>]"],
+    [20000, 10000, "<<만[ >>]"],
+    [100000000, 100000000, "<<억[ >>]"],
+    [1000000000000, 1000000000000, "<<조[ >>]"],
+    [10000000000000000, 10000000000000000, "<<경[ >>]"]
+   ]
+  },
+  "%spellout-ordinal-native-count": {
+   "int": [
+    [0, 1, "=%%spellout-ordinal-native-count-smaller= 번째"]
+   ],
+   "dec": "=#,##0.#="
+  },
+  "%%spellout-ordinal-native-count-smaller": {
+   "int": [
+    [0, 1, "영"],
+    [1, 1, "첫"],
+    [2, 1, "=%spellout-cardinal-native-attributive="],
+    [50, 10, "=%%spellout-ordinal-native-count-larger="]
+   ]
+  },
+  "%%spellout-ordinal-native-count-larger": {
+   "int": [
+    [0, 1, "영"],
+    [1, 1, "한"],
+    [2, 1, "=%spellout-cardinal-native-attributive="],
+    [30, 10, "서른[>>]"],
+    [40, 10, "마흔[>>]"],
+    [50, 10, "쉰[>%spellout-cardinal-native-attributive>]"],
+    [60, 10, "예순[>%spellout-cardinal-native-attributive>]"],
+    [70, 10, "일흔[>%spellout-cardinal-native-attributive>]"],
+    [80, 10, "여든[>%spellout-cardinal-native-attributive>]"],
+    [90, 10, "아흔[>%spellout-cardinal-native-attributive>]"],
+    [100, 100, "백[>>]"],
+    [200, 100, "<%spellout-cardinal-sinokorean<백[>>]"],
+    [1000, 1000, "천[>>]"],
+    [2000, 1000, "<%spellout-cardinal-sinokorean<천[>>]"],
+    [10000, 10000, "만[ >>]"],
+    [20000, 10000, "<%spellout-cardinal-sinokorean<만[ >>]"],
+    [100000000, 100000000, "<%spellout-cardinal-sinokorean<억[ >>]"],
+    [1000000000000, 1000000000000, "<%spellout-cardinal-sinokorean<조[ >>]"],
+    [10000000000000000, 10000000000000000, "<%spellout-cardinal-sinokorean<경[ >>]"],
+    [1000000000000000000, 1000000000000000000, "=#,##0="]
+   ]
+  },
+  "%spellout-ordinal-sinokorean": {
+   "int": [
+    [0, 1, "=%spellout-ordinal-native="],
+    [50, 10, "=%spellout-cardinal-sinokorean=째"],
+    [100, 100, "=%%spellout-ordinal-sinokorean-count-larger=째"]
+   ]
+  },
+  "%spellout-ordinal-native": {
+   "int": [
+    [0, 1, "=%%spellout-ordinal-native-priv=째"]
+   ],
+   "dec": "=#,##0.#="
+  },
+  "%%spellout-ordinal-native-priv": {
+   "int": [
+    [0, 1, "영"],
+    [1, 1, "첫"],
+    [2, 1, "둘"],
+    [3, 1, "=%%spellout-ordinal-native-smaller="]
+   ]
+  },
+  "%%spellout-ordinal-native-smaller": {
+   "int": [
+    [0, 1, ""],
+    [1, 1, "한"],
+    [2, 1, "두"],
+    [3, 1, "셋"],
+    [4, 1, "넷"],
+    [5, 1, "다섯"],
+    [6, 1, "여섯"],
+    [7, 1, "일곱"],
+    [8, 1, "여덟"],
+    [9, 1, "아홉"],
+    [10, 10, "열[>>]"],
+    [20, 10, "스무"],
+    [21, 10, "스물[>>]"],
+    [30, 10, "서른[>>]"],
+    [40, 10, "마흔[>>]"],
+    [50, 10, "쉰[>>]"],
+    [60, 10, "예순[>>]"],
+    [70, 10, "일흔[>>]"],
+    [80, 10, "여든[>>]"],
+    [90, 10, "아흔[>>]"],
+    [100, 100, "백[>%%spellout-ordinal-native-smaller-x02>]"],
+    [200, 100, "<%spellout-cardinal-sinokorean<백[>%%spellout-ordinal-native-smaller-x02>]"],
+    [1000, 1000, "천[>%%spellout-ordinal-native-smaller-x02>]"],
+    [2000, 1000, "<%spellout-cardinal-sinokorean<천[>%%spellout-ordinal-native-smaller-x02>]"],
+    [10000, 10000, "만[ >%%spellout-ordinal-native-smaller-x02>]"],
+    [20000, 10000, "<%spellout-cardinal-sinokorean<만[ >%%spellout-ordinal-native-smaller-x02>]"],
+    [100000000, 100000000, "<%spellout-cardinal-sinokorean<억[ >%%spellout-ordinal-native-smaller-x02>]"],
+    [1000000000000, 1000000000000, "<%spellout-cardinal-sinokorean<조[ >%%spellout-ordinal-native-smaller-x02>]"],
+    [10000000000000000, 10000000000000000, "<%spellout-cardinal-sinokorean<경[ >%%spellout-ordinal-native-smaller-x02>]"],
+    [1000000000000000000, 1000000000000000000, "=#,##0="]
+   ]
+  },
+  "%%spellout-ordinal-native-smaller-x02": {
+   "int": [
+    [0, 1, "=%%spellout-ordinal-native-smaller="],
+    [2, 1, "둘"],
+    [3, 1, "=%%spellout-ordinal-native-smaller="]
+   ]
+  },
+  "%digits-ordinal": {
+   "int": [
+    [0, 1, "=#,##0=번째"]
+   ]
+  }
+ },
+ "plurals": {},
+ "units": {
+  "acceleration-g-force": {
+   "gender": "",
+   "short": [
+    "G"
+   ],
+   "forms": {
+    "other|": "중력가속도"
+   }
+  },
+  "angle-arc-minute": {
+   "gender": "",
+   "short": [
+    "′"
+   ],
+   "forms": {
+    "other|": "분각"
+   }
+  },
+  "angle-arc-second": {
+   "gender": "",
+   "short": [
+    "″"
+   ],
+   "forms": {
+    "other|": "각초"
+   }
+  },
+  "angle-degree": {
+   "gender": "",
+   "short": [
+    "°"
+   ],
+   "forms": {
+    "other|": "도"
+   }
+  },
+  "angle-radian": {
+   "gender": "",
+   "short": [
+    "rad"
+   ],
+   "forms": {
+    "other|": "라디안"
+   }
+  },
+  "angle-revolution": {
+   "gender": "",
+   "short": [
+    "rev"
+   ],
+   "forms": {
+    "other|": "회전"
+   }
+  },
+  "angle-steradian": {
+   "gender": "",
+   "short": [
+    "sr"
+   ],
+   "forms": {
+    "other|": "스테라디안"
+   }
+  },
+  "area-acre": {
+   "gender": "",
+   "short": [
+    "ac"
+   ],
+   "forms": {
+    "other|": "에이커"
+   }
+  },
+  "area-dunam": {
+   "gender": "",
+   "short": [
+    "두남"
+   ],
+   "forms": {
+    "other|": "두남"
+   }
+  },
+  "area-hectare": {
+   "gender": "",
+   "short": [
+    "ha"
+   ],
+   "forms": {
+    "other|": "헥타르"
+   }
+  },
+  "area-square-centimeter": {
+   "gender": "",
+   "short": [
+    "cm²"
+   ],
+   "forms": {
+    "other|": "제곱센티미터"
+   }
+  },
+  "area-square-foot": {
+   "gender": "",
+   "short": [
+    "ft²"
+   ],
+   "forms": {
+    "other|": "제곱피트"
+   }
+  },
+  "area-square-inch": {
+   "gender": "",
+   "short": [
+    "in²"
+   ],
+   "forms": {
+    "other|": "제곱인치"
+   }
+  },
+  "area-square-kilometer": {
+   "gender": "",
+   "short": [
+    "km²"
+   ],
+   "forms": {
+    "other|": "제곱킬로미터"
+   }
+  },
+  "area-square-meter": {
+   "gender": "",
+   "short": [
+    "m²"
+   ],
+   "forms": {
+    "other|": "제곱미터"
+   }
+  },
+  "area-square-mile": {
+   "gender": "",
+   "short": [
+    "mi²"
+   ],
+   "forms": {
+    "other|": "제곱마일"
+   }
+  },
+  "area-square-yard": {
+   "gender": "",
+   "short": [
+    "yd²"
+   ],
+   "forms": {
+    "other|": "제곱야드"
+   }
+  },
+  "concentr-item": {
+   "gender": "",
+   "short": [
+    "개 항목"
+   ],
+   "forms": {
+    "other|": "개 항목"
+   }
+  },
+  "concentr-karat": {
+   "gender": "",
+   "short": [
+    "kt"
+   ],
+   "forms": {
+    "other|": "캐럿"
+   }
+  },
+  "concentr-katal": {
+   "gender": "",
+   "short": [
+    "kat"
+   ],
+   "forms": {
+    "other|": "캐탈"
+   }
+  },
+  "concentr-mole": {
+   "gender": "",
+   "short": [
+    "mol"
+   ],
+   "forms": {
+    "other|": "몰"
+   }
+  },
+  "concentr-ofglucose": {
+   "gender": "",
+   "short": [
+    "Glc"
+   ],
+   "forms": {
+    "other|": "포도당"
+   }
+  },
+  "concentr-part": {
+   "gender": "",
+   "short": [
+    "part"
+   ],
+   "forms": {
+    "other|": "분율"
+   }
+  },
+  "concentr-part-per-1e6": {
+   "gender": "",
+   "short": [
+    "ppm"
+   ],
+   "forms": {
+    "other|": "ppm"
+   }
+  },
+  "concentr-part-per-1e9": {
+   "gender": "",
+   "short": [
+    "ppb"
+   ],
+   "forms": {
+    "other|": "ppb"
+   }
+  },
+  "digital-bit": {
+   "gender": "",
+   "short": [
+    "bit"
+   ],
+   "forms": {
+    "other|": "비트"
+   }
+  },
+  "digital-byte": {
+   "gender": "",
+   "short": [
+    "byte"
+   ],
+   "forms": {
+    "other|": "바이트"
+   }
+  },
+  "digital-gigabit": {
+   "gender": "",
+   "short": [
+    "Gb"
+   ],
+   "forms": {
+    "other|": "기가비트"
+   }
+  },
+  "digital-gigabyte": {
+   "gender": "",
+   "short": [
+    "GB"
+   ],
+   "forms": {
+    "other|": "기가바이트"
+   }
+  },
+  "digital-kilobit": {
+   "gender": "",
+   "short": [
+    "kb"
+   ],
+   "forms": {
+    "other|": "킬로비트"
+   }
+  },
+  "digital-kilobyte": {
+   "gender": "",
+   "short": [
+    "kB"
+   ],
+   "forms": {
+    "other|": "킬로바이트"
+   }
+  },
+  "digital-megabit": {
+   "gender": "",
+   "short": [
+    "Mb"
+   ],
+   "forms": {
+    "other|": "메가비트"
+   }
+  },
+  "digital-megabyte": {
+   "gender": "",
+   "short": [
+    "MB"
+   ],
+   "forms": {
+    "other|": "메가바이트"
+   }
+  },
+  "digital-petabyte": {
+   "gender": "",
+   "short": [
+    "PB"
+   ],
+   "forms": {
+    "other|": "페타바이트"
+   }
+  },
+  "digital-terabit": {
+   "gender": "",
+   "short": [
+    "Tb"
+   ],
+   "forms": {
+    "other|": "테라비트"
+   }
+  },
+  "digital-terabyte": {
+   "gender": "",
+   "short": [
+    "TB"
+   ],
+   "forms": {
+    "other|": "테라바이트"
+   }
+  },
+  "duration-century": {
+   "gender": "",
+   "short": [
+    "C"
+   ],
+   "forms": {
+    "other|": "세기"
+   }
+  },
+  "duration-day": {
+   "gender": "",
+   "short": [
+    "일"
+   ],
+   "forms": {
+    "other|": "일"
+   }
+  },
+  "duration-decade": {
+   "gender": "",
+   "short": [
+    "dec"
+   ],
+   "forms": {
+    "other|": "dec"
+   }
+  },
+  "duration-hour": {
+   "gender": "",
+   "short": [
+    "시간"
+   ],
+   "forms": {
+    "other|": "시간"
+   }
+  },
+  "duration-microsecond": {
+   "gender": "",
+   "short": [
+    "μs"
+   ],
+   "forms": {
+    "other|": "마이크로초"
+   }
+  },
+  "duration-millisecond": {
+   "gender": "",
+   "short": [
+    "ms"
+   ],
+   "forms": {
+    "other|": "밀리초"
+   }
+  },
+  "duration-minute": {
+   "gender": "",
+   "short": [
+    "분"
+   ],
+   "forms": {
+    "other|": "분"
+   }
+  },
+  "duration-month": {
+   "gender": "",
+   "short": [
+    "개월"
+   ],
+   "forms": {
+    "other|": "개월"
+   }
+  },
+  "duration-nanosecond": {
+   "gender": "",
+   "short": [
+    "ns"
+   ],
+   "forms": {
+    "other|": "나노초"
+   }
+  },
+  "duration-night": {
+   "gender": "",
+   "short": [
+    "박"
+   ],
+   "forms": {
+    "other|": "박"
+   }
+  },
+  "duration-quarter": {
+   "gender": "",
+   "short": [
+    "분기"
+   ],
+   "forms": {
+    "other|": "분기"
+   }
+  },
+  "duration-second": {
+   "gender": "",
+   "short": [
+    "초"
+   ],
+   "forms": {
+    "other|": "초"
+   }
+  },
+  "duration-week": {
+   "gender": "",
+   "short": [
+    "주"
+   ],
+   "forms": {
+    "other|": "주"
+   }
+  },
+  "duration-year": {
+   "gender": "",
+   "short": [
+    "년"
+   ],
+   "forms": {
+    "other|": "년"
+   }
+  },
+  "electric-ampere": {
+   "gender": "",
+   "short": [
+    "A"
+   ],
+   "forms": {
+    "other|": "암페어"
+   }
+  },
+  "electric-coulomb": {
+   "gender": "",
+   "short": [
+    "C"
+   ],
+   "forms": {
+    "other|": "쿨롬"
+   }
+  },
+  "electric-farad": {
+   "gender": "",
+   "short": [
+    "F"
+   ],
+   "forms": {
+    "other|": "패럿"
+   }
+  },
+  "electric-henry": {
+   "gender": "",
+   "short": [
+    "H"
+   ],
+   "forms": {
+    "other|": "헨리"
+   }
+  },
+  "electric-milliampere": {
+   "gender": "",
+   "short": [
+    "mA"
+   ],
+   "forms": {
+    "other|": "밀리암페어"
+   }
+  },
+  "electric-ohm": {
+   "gender": "",
+   "short": [
+    "Ω"
+   ],
+   "forms": {
+    "other|": "옴"
+   }
+  },
+  "electric-siemens": {
+   "gender": "",
+   "short": [
+    "S"
+   ],
+   "forms": {
+    "other|": "지멘스"
+   }
+  },
+  "electric-volt": {
+   "gender": "",
+   "short": [
+    "V"
+   ],
+   "forms": {
+    "other|": "볼트"
+   }
+  },
+  "energy-becquerel": {
+   "gender": "",
+   "short": [
+    "Bq"
+   ],
+   "forms": {
+    "other|": "베크렐"
+   }
+  },
+  "energy-british-thermal-unit": {
+   "gender": "",
+   "short": [
+    "Btu"
+   ],
+   "forms": {
+    "other|": "영국 열량 단위"
+   }
+  },
+  "energy-calorie": {
+   "gender": "",
+   "short": [
+    "cal"
+   ],
+   "forms": {
+    "other|": "칼로리"
+   }
+  },
+  "energy-calorie-it": {
+   "gender": "",
+   "short": [
+    "cal-IT"
+   ],
+   "forms": {
+    "other|": "칼로리[IT]"
+   }
+  },
+  "energy-electronvolt": {
+   "gender": "",
+   "short": [
+    "eV"
+   ],
+   "forms": {
+    "other|": "전자볼트"
+   }
+  },
+  "energy-foodcalorie": {
+   "gender": "",
+   "short": [
+    "Cal"
+   ],
+   "forms": {
+    "other|": "칼로리"
+   }
+  },
+  "energy-gray": {
+   "gender": "",
+   "short": [
+    "Gy"
+   ],
+   "forms": {
+    "other|": "그레이"
+   }
+  },
+  "energy-joule": {
+   "gender": "",
+   "short": [
+    "줄"
+   ],
+   "forms": {
+    "other|": "줄"
+   }
+  },
+  "energy-kilocalorie": {
+   "gender": "",
+   "short": [
+    "kcal"
+   ],
+   "forms": {
+    "other|": "킬로칼로리"
+   }
+  },
+  "energy-kilojoule": {
+   "gender": "",
+   "short": [
+    "kJ"
+   ],
+   "forms": {
+    "other|": "킬로줄"
+   }
+  },
+  "energy-kilowatt-hour": {
+   "gender": "",
+   "short": [
+    "kWh"
+   ],
+   "forms": {
+    "other|": "킬로와트시"
+   }
+  },
+  "energy-sievert": {
+   "gender": "",
+   "short": [
+    "Sv"
+   ],
+   "forms": {
+    "other|": "시버트"
+   }
+  },
+  "energy-therm-us": {
+   "gender": "",
+   "short": [
+    "섬"
+   ],
+   "forms": {
+    "other|": "섬"
+   }
+  },
+  "force-kilogram-force": {
+   "gender": "",
+   "short": [
+    "kgf"
+   ],
+   "forms": {
+    "other|": "킬로그램힘"
+   }
+  },
+  "force-newton": {
+   "gender": "",
+   "short": [
+    "N"
+   ],
+   "forms": {
+    "other|": "뉴턴"
+   }
+  },
+  "force-pound-force": {
+   "gender": "",
+   "short": [
+    "lbf"
+   ],
+   "forms": {
+    "other|": "파운드포스"
+   }
+  },
+  "frequency-gigahertz": {
+   "gender": "",
+   "short": [
+    "GHz"
+   ],
+   "forms": {
+    "other|": "기가헤르츠"
+   }
+  },
+  "frequency-hertz": {
+   "gender": "",
+   "short": [
+    "Hz"
+   ],
+   "forms": {
+    "other|": "헤르츠"
+   }
+  },
+  "frequency-kilohertz": {
+   "gender": "",
+   "short": [
+    "kHz"
+   ],
+   "forms": {
+    "other|": "킬로헤르츠"
+   }
+  },
+  "frequency-megahertz": {
+   "gender": "",
+   "short": [
+    "MHz"
+   ],
+   "forms": {
+    "other|": "메가헤르츠"
+   }
+  },
+  "graphics-dot": {
+   "gender": "",
+   "short": [
+    "도트"
+   ],
+   "forms": {
+    "other|": "도트"
+   }
+  },
+  "graphics-em": {
+   "gender": "",
+   "short": [
+    "em"
+   ],
+   "forms": {
+    "other|": "em"
+   }
+  },
+  "graphics-megapixel": {
+   "gender": "",
+   "short": [
+    "MP"
+   ],
+   "forms": {
+    "other|": "MP"
+   }
+  },
+  "graphics-pixel": {
+   "gender": "",
+   "short": [
+    "px"
+   ],
+   "forms": {
+    "other|": "px"
+   }
+  },
+  "graphics-pixel-per-centimeter": {
+   "gender": "",
+   "short": [
+    "ppcm"
+   ],
+   "forms": {
+    "other|": "ppcm"
+   }
+  },
+  "graphics-pixel-per-inch": {
+   "gender": "",
+   "short": [
+    "ppi"
+   ],
+   "forms": {
+    "other|": "ppi"
+   }
+  },
+  "length-astronomical-unit": {
+   "gender": "",
+   "short": [
+    "au"
+   ],
+   "forms": {
+    "other|": "천문 단위"
+   }
+  },
+  "length-centimeter": {
+   "gender": "",
+   "short": [
+    "cm"
+   ],
+   "forms": {
+    "other|": "센티미터"
+   }
+  },
+  "length-decimeter": {
+   "gender": "",
+   "short": [
+    "dm"
+   ],
+   "forms": {
+    "other|": "데시미터"
+   }
+  },
+  "length-earth-radius": {
+   "gender": "",
+   "short": [
+    "R⊕"
+   ],
+   "forms": {
+    "other|": "지구 반경"
+   }
+  },
+  "length-fathom": {
+   "gender": "",
+   "short": [
+    "fth"
+   ],
+   "forms": {
+    "other|": "패덤"
+   }
+  },
+  "length-foot": {
+   "gender": "",
+   "short": [
+    "ft"
+   ],
+   "forms": {
+    "other|": "피트"
+   }
+  },
+  "length-furlong": {
+   "gender": "",
+   "short": [
+    "fur"
+   ],
+   "forms": {
+    "other|": "펄롱"
+   }
+  },
+  "length-inch": {
+   "gender": "",
+   "short": [
+    "in"
+   ],
+   "forms": {
+    "other|": "인치"
+   }
+  },
+  "length-kilometer": {
+   "gender": "",
+   "short": [
+    "km"
+   ],
+   "forms": {
+    "other|": "킬로미터"
+   }
+  },
+  "length-light-year": {
+   "gender": "",
+   "short": [
+    "ly"
+   ],
+   "forms": {
+    "other|": "광년"
+   }
+  },
+  "length-meter": {
+   "gender": "",
+   "short": [
+    "m"
+   ],
+   "forms": {
+    "other|": "미터"
+   }
+  },
+  "length-micrometer": {
+   "gender": "",
+   "short": [
+    "μm"
+   ],
+   "forms": {
+    "other|": "마이크로미터"
+   }
+  },
+  "length-mile": {
+   "gender": "",
+   "short": [
+    "mi"
+   ],
+   "forms": {
+    "other|": "마일"
+   }
+  },
+  "length-mile-scandinavian": {
+   "gender": "",
+   "short": [
+    "smi"
+   ],
+   "forms": {
+    "other|": "스칸디나비아 마일"
+   }
+  },
+  "length-millimeter": {
+   "gender": "",
+   "short": [
+    "mm"
+   ],
+   "forms": {
+    "other|": "밀리미터"
+   }
+  },
+  "length-nanometer": {
+   "gender": "",
+   "short": [
+    "nm"
+   ],
+   "forms": {
+    "other|": "나노미터"
+   }
+  },
+  "length-nautical-mile": {
+   "gender": "",
+   "short": [
+    "nmi"
+   ],
+   "forms": {
+    "other|": "해리"
+   }
+  },
+  "length-parsec": {
+   "gender": "",
+   "short": [
+    "pc"
+   ],
+   "forms": {
+    "other|": "파섹"
+   }
+  },
+  "length-picometer": {
+   "gender": "",
+   "short": [
+    "pm"
+   ],
+   "forms": {
+    "other|": "피코미터"
+   }
+  },
+  "length-point": {
+   "gender": "",
+   "short": [
+    "pt"
+   ],
+   "forms": {
+    "other|": "포인트"
+   }
+  },
+  "length-solar-radius": {
+   "gender": "",
+   "short": [
+    "R☉"
+   ],
+   "forms": {
+    "other|": "태양 반경"
+   }
+  },
+  "length-yard": {
+   "gender": "",
+   "short": [
+    "yd"
+   ],
+   "forms": {
+    "other|": "야드"
+   }
+  },
+  "light-candela": {
+   "gender": "",
+   "short": [
+    "cd"
+   ],
+   "forms": {
+    "other|": "칸델라"
+   }
+  },
+  "light-lumen": {
+   "gender": "",
+   "short": [
+    "lm"
+   ],
+   "forms": {
+    "other|": "루멘"
+   }
+  },
+  "light-lux": {
+   "gender": "",
+   "short": [
+    "lx"
+   ],
+   "forms": {
+    "other|": "룩스"
+   }
+  },
+  "light-solar-luminosity": {
+   "gender": "",
+   "short": [
+    "L☉"
+   ],
+   "forms": {
+    "other|": "태양 광도"
+   }
+  },
+  "magnetic-tesla": {
+   "gender": "",
+   "short": [
+    "T"
+   ],
+   "forms": {
+    "other|": "테슬라"
+   }
+  },
+  "magnetic-weber": {
+   "gender": "",
+   "short": [
+    "Wb"
+   ],
+   "forms": {
+    "other|": "웨버"
+   }
+  },
+  "mass-carat": {
+   "gender": "",
+   "short": [
+    "CD"
+   ],
+   "forms": {
+    "other|": "캐럿"
+   }
+  },
+  "mass-dalton": {
+   "gender": "",
+   "short": [
+    "Da"
+   ],
+   "forms": {
+    "other|": "돌턴"
+   }
+  },
+  "mass-earth-mass": {
+   "gender": "",
+   "short": [
+    "M⊕"
+   ],
+   "forms": {
+    "other|": "지구 질량"
+   }
+  },
+  "mass-grain": {
+   "gender": "",
+   "short": [
+    "grain"
+   ],
+   "forms": {
+    "other|": "그레인"
+   }
+  },
+  "mass-gram": {
+   "gender": "",
+   "short": [
+    "g"
+   ],
+   "forms": {
+    "other|": "그램"
+   }
+  },
+  "mass-kilogram": {
+   "gender": "",
+   "short": [
+    "kg"
+   ],
+   "forms": {
+    "other|": "킬로그램"
+   }
+  },
+  "mass-microgram": {
+   "gender": "",
+   "short": [
+    "μg"
+   ],
+   "forms": {
+    "other|": "마이크로그램"
+   }
+  },
+  "mass-milligram": {
+   "gender": "",
+   "short": [
+    "mg"
+   ],
+   "forms": {
+    "other|": "밀리그램"
+   }
+  },
+  "mass-ounce": {
+   "gender": "",
+   "short": [
+    "oz"
+   ],
+   "forms": {
+    "other|": "온스"
+   }
+  },
+  "mass-ounce-troy": {
+   "gender": "",
+   "short": [
+    "oz t"
+   ],
+   "forms": {
+    "other|": "트로이 온스"
+   }
+  },
+  "mass-pound": {
+   "gender": "",
+   "short": [
+    "lb"
+   ],
+   "forms": {
+    "other|": "파운드"
+   }
+  },
+  "mass-solar-mass": {
+   "gender": "",
+   "short": [
+    "M☉"
+   ],
+   "forms": {
+    "other|": "태양 질량"
+   }
+  },
+  "mass-stone": {
+   "gender": "",
+   "short": [
+    "st"
+   ],
+   "forms": {
+    "other|": "스톤"
+   }
+  },
+  "mass-ton": {
+   "gender": "",
+   "short": [
+    "tn"
+   ],
+   "forms": {
+    "other|": "톤"
+   }
+  },
+  "mass-tonne": {
+   "gender": "",
+   "short": [
+    "t"
+   ],
+   "forms": {
+    "other|": "메트릭 톤"
+   }
+  },
+  "power-gigawatt": {
+   "gender": "",
+   "short": [
+    "GW"
+   ],
+   "forms": {
+    "other|": "기가와트"
+   }
+  },
+  "power-horsepower": {
+   "gender": "",
+   "short": [
+    "hp"
+   ],
+   "forms": {
+    "other|": "마력"
+   }
+  },
+  "power-kilowatt": {
+   "gender": "",
+   "short": [
+    "kW"
+   ],
+   "forms": {
+    "other|": "킬로와트"
+   }
+  },
+  "power-megawatt": {
+   "gender": "",
+   "short": [
+    "MW"
+   ],
+   "forms": {
+    "other|": "메가와트"
+   }
+  },
+  "power-milliwatt": {
+   "gender": "",
+   "short": [
+    "mW"
+   ],
+   "forms": {
+    "other|": "밀리와트"
+   }
+  },
+  "power-watt": {
+   "gender": "",
+   "short": [
+    "W"
+   ],
+   "forms": {
+    "other|": "와트"
+   }
+  },
+  "pressure-atmosphere": {
+   "gender": "",
+   "short": [
+    "atm"
+   ],
+   "forms": {
+    "other|": "atm"
+   }
+  },
+  "pressure-bar": {
+   "gender": "",
+   "short": [
+    "bar"
+   ],
+   "forms": {
+    "other|": "바"
+   }
+  },
+  "pressure-hectopascal": {
+   "gender": "",
+   "short": [
+    "hPa"
+   ],
+   "forms": {
+    "other|": "헥토파스칼"
+   }
+  },
+  "pressure-inch-ofhg": {
+   "gender": "",
+   "short": [
+    "inHg"
+   ],
+   "forms": {
+    "other|": "수은주인치"
+   }
+  },
+  "pressure-kilopascal": {
+   "gender": "",
+   "short": [
+    "kPa"
+   ],
+   "forms": {
+    "other|": "킬로파스칼"
+   }
+  },
+  "pressure-megapascal": {
+   "gender": "",
+   "short": [
+    "MPa"
+   ],
+   "forms": {
+    "other|": "메가파스칼"
+   }
+  },
+  "pressure-millibar": {
+   "gender": "",
+   "short": [
+    "mb"
+   ],
+   "forms": {
+    "other|": "밀리바"
+   }
+  },
+  "pressure-millimeter-ofhg": {
+   "gender": "",
+   "short": [
+    "mmHg"
+   ],
+   "forms": {
+    "other|": "수은주밀리미터"
+   }
+  },
+  "pressure-ofhg": {
+   "gender": "",
+   "short": [
+    "Hg"
+   ],
+   "forms": {
+    "other|": "수은주"
+   }
+  },
+  "pressure-pascal": {
+   "gender": "",
+   "short": [
+    "Pa"
+   ],
+   "forms": {
+    "other|": "파스칼"
+   }
+  },
+  "pressure-pound-force-per-square-inch": {
+   "gender": "",
+   "short": [
+    "psi"
+   ],
+   "forms": {
+    "other|": "제곱인치당 파운드"
+   }
+  },
+  "speed-knot": {
+   "gender": "",
+   "short": [
+    "kn"
+   ],
+   "forms": {
+    "other|": "노트"
+   }
+  },
+  "speed-light-speed": {
+   "gender": "",
+   "short": [
+    "light"
+   ],
+   "forms": {
+    "other|": "광속"
+   }
+  },
+  "temperature-generic": {
+   "gender": "",
+   "short": [
+    "°"
+   ],
+   "forms": {
+    "other|": "도"
+   }
+  },
+  "temperature-kelvin": {
+   "gender": "",
+   "short": [
+    "K"
+   ],
+   "forms": {
+    "other|": "켈빈"
+   }
+  },
+  "torque-newton-meter": {
+   "gender": "",
+   "short": [
+    "N⋅m"
+   ],
+   "forms": {
+    "other|": "뉴턴미터"
+   }
+  },
+  "torque-pound-force-foot": {
+   "gender": "",
+   "short": [
+    "lbf⋅ft"
+   ],
+   "forms": {
+    "other|": "lbf⋅ft"
+   }
+  },
+  "volume-acre-foot": {
+   "gender": "",
+   "short": [
+    "ac ft"
+   ],
+   "forms": {
+    "other|": "에이커 피트"
+   }
+  },
+  "volume-barrel": {
+   "gender": "",
+   "short": [
+    "bbl"
+   ],
+   "forms": {
+    "other|": "배럴"
+   }
+  },
+  "volume-bushel": {
+   "gender": "",
+   "short": [
+    "bu"
+   ],
+   "forms": {
+    "other|": "부셸"
+   }
+  },
+  "volume-centiliter": {
+   "gender": "",
+   "short": [
+    "cL"
+   ],
+   "forms": {
+    "other|": "센티리터"
+   }
+  },
+  "volume-cubic-centimeter": {
+   "gender": "",
+   "short": [
+    "cm³"
+   ],
+   "forms": {
+    "other|": "세제곱센티미터"
+   }
+  },
+  "volume-cubic-foot": {
+   "gender": "",
+   "short": [
+    "ft³"
+   ],
+   "forms": {
+    "other|": "세제곱피트"
+   }
+  },
+  "volume-cubic-inch": {
+   "gender": "",
+   "short": [
+    "in³"
+   ],
+   "forms": {
+    "other|": "세제곱인치"
+   }
+  },
+  "volume-cubic-kilometer": {
+   "gender": "",
+   "short": [
+    "km³"
+   ],
+   "forms": {
+    "other|": "세제곱킬로미터"
+   }
+  },
+  "volume-cubic-meter": {
+   "gender": "",
+   "short": [
+    "m³"
+   ],
+   "forms": {
+    "other|": "세제곱미터"
+   }
+  },
+  "volume-cubic-mile": {
+   "gender": "",
+   "short": [
+    "mi³"
+   ],
+   "forms": {
+    "other|": "세제곱마일"
+   }
+  },
+  "volume-cubic-yard": {
+   "gender": "",
+   "short": [
+    "yd³"
+   ],
+   "forms": {
+    "other|": "세제곱야드"
+   }
+  },
+  "volume-cup": {
+   "gender": "",
+   "short": [
+    "컵"
+   ],
+   "forms": {
+    "other|": "컵"
+   }
+  },
+  "volume-cup-metric": {
+   "gender": "",
+   "short": [
+    "mc"
+   ],
+   "forms": {
+    "other|": "미터식 컵"
+   }
+  },
+  "volume-deciliter": {
+   "gender": "",
+   "short": [
+    "dL"
+   ],
+   "forms": {
+    "other|": "데시리터"
+   }
+  },
+  "volume-dessert-spoon": {
+   "gender": "",
+   "short": [
+    "dstspn"
+   ],
+   "forms": {
+    "other|": "디저트스푼"
+   }
+  },
+  "volume-dessert-spoon-imperial": {
+   "gender": "",
+   "short": [
+    "dstspn Imp"
+   ],
+   "forms": {
+    "other|": "영국 디저트스푼"
+   }
+  },
+  "volume-dram": {
+   "gender": "",
+   "short": [
+    "dram fl"
+   ],
+   "forms": {
+    "other|": "영국 액량 드램"
+   }
+  },
+  "volume-drop": {
+   "gender": "",
+   "short": [
+    "drop"
+   ],
+   "forms": {
+    "other|": "방울"
+   }
+  },
+  "volume-fluid-ounce": {
+   "gender": "",
+   "short": [
+    "fl oz"
+   ],
+   "forms": {
+    "other|": "액량 온스"
+   }
+  },
+  "volume-fluid-ounce-imperial": {
+   "gender": "",
+   "short": [
+    "fl oz Imp."
+   ],
+   "forms": {
+    "other|": "영국 액량 온스"
+   }
+  },
+  "volume-fluid-ounce-metric": {
+   "gender": "",
+   "short": [
+    "fl oz m."
+   ],
+   "forms": {
+    "other|": "미터식 액량 온스"
+   }
+  },
+  "volume-gallon": {
+   "gender": "",
+   "short": [
+    "gal"
+   ],
+   "forms": {
+    "other|": "갤런"
+   }
+  },
+  "volume-gallon-imperial": {
+   "gender": "",
+   "short": [
+    "gal Imp."
+   ],
+   "forms": {
+    "other|": "영국식 갤런"
+   }
+  },
+  "volume-hectoliter": {
+   "gender": "",
+   "short": [
+    "hL"
+   ],
+   "forms": {
+    "other|": "헥토리터"
+   }
+  },
+  "volume-jigger": {
+   "gender": "",
+   "short": [
+    "jigger"
+   ],
+   "forms": {
+    "other|": "지거"
+   }
+  },
+  "volume-liter": {
+   "gender": "",
+   "short": [
+    "L"
+   ],
+   "forms": {
+    "other|": "리터"
+   }
+  },
+  "volume-megaliter": {
+   "gender": "",
+   "short": [
+    "ML"
+   ],
+   "forms": {
+    "other|": "메가리터"
+   }
+  },
+  "volume-milliliter": {
+   "gender": "",
+   "short": [
+    "mL"
+   ],
+   "forms": {
+    "other|": "밀리리터"
+   }
+  },
+  "volume-pinch": {
+   "gender": "",
+   "short": [
+    "pinch"
+   ],
+   "forms": {
+    "other|": "꼬집"
+   }
+  },
+  "volume-pint": {
+   "gender": "",
+   "short": [
+    "pt"
+   ],
+   "forms": {
+    "other|": "파인트"
+   }
+  },
+  "volume-pint-metric": {
+   "gender": "",
+   "short": [
+    "mpt"
+   ],
+   "forms": {
+    "other|": "미터식 파인트"
+   }
+  },
+  "volume-quart": {
+   "gender": "",
+   "short": [
+    "qt"
+   ],
+   "forms": {
+    "other|": "쿼트"
+   }
+  },
+  "volume-quart-imperial": {
+   "gender": "",
+   "short": [
+    "qt Imp."
+   ],
+   "forms": {
+    "other|": "영국 쿼트"
+   }
+  },
+  "volume-tablespoon": {
+   "gender": "",
+   "short": [
+    "tbsp"
+   ],
+   "forms": {
+    "other|": "테이블스푼"
+   }
+  },
+  "volume-teaspoon": {
+   "gender": "",
+   "short": [
+    "tsp"
+   ],
+   "forms": {
+    "other|": "티스푼"
+   }
+  }
+ },
+ "scales": {},
+ "decimal": "↑↑↑",
+ "months": [
+  "1월",
+  "2월",
+  "3월",
+  "4월",
+  "5월",
+  "6월",
+  "7월",
+  "8월",
+  "9월",
+  "10월",
+  "11월",
+  "12월"
+ ],
+ "date": "y년 MMMM d일"
+}

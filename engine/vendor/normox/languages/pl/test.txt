@@ -1,0 +1,130 @@
+# count
+Na stole leżało {5|pięć} jabłek.
+Do gry brakuje {3|trzech} graczy.
+Rozmawiał z {4|czterema} przyjaciółmi.
+Pomogliśmy {12|dwunastu} rodzinom.
+Bez {2|dwóch|dwu} zawodników drużyna przegrała.
+W sali siedziało {150|sto pięćdziesiąt} osób.
+Dostałem {7|siedem} listów.
+W klasie jest {25|dwadzieścia pięć} uczniów.
+Firma zatrudnia {1200|tysiąc dwieście} osób.
+Mam tylko {1|jedną} siostrę.
+Ma {1|jednego} brata.
+Z {6|sześcioma} kolegami pojechaliśmy na wycieczkę.
+Książka ma {320|trzysta dwadzieścia} stron.
+Na parkingu stało {40|czterdzieści} samochodów.
+Za {2|dwa} dni wrócę.
+Czekaliśmy {3|trzy} godziny.
+O {5|pięć} minut później przyjechał autobus.
+W {4|czterech} domach nie było prądu.
+Mieszka z {2|dwoma} psami.
+Około {100|stu} osób stało przed budynkiem.
+Przeszliśmy {8|osiem} kilometrów.
+Miasto ma {50 000|pięćdziesiąt tysięcy} mieszkańców.
+W bibliotece jest ponad {10 000|dziesięć tysięcy} książek.
+Policja zatrzymała {73–latka|siedemdziesięciotrzylatka} z Krakowa.
+To był {35- letni|trzydziestopięcioletni} mężczyzna.
+Byli wtedy jeszcze {16 latkami|szesnastolatkami}.
+Plan był taki, by dojść {5-tką|piątką} do półfinału.
+Uszyła sukienkę z {5|pięciu} tkanin.
+Opis musi mieć {min. 300|minimum trzysta} znaków.
+Lekcja trwa {45 min.|czterdzieści pięć minut} i kończy się dzwonkiem.
+
+# range
+Wrócę za {2|dwa}-{3|trzy} dni.
+Temperatura wyniesie od {18|osiemnastu} do {25|dwudziestu pięciu} stopni.
+Sklep jest otwarty od {9|dziewiątej} do {17|siedemnastej}.
+Podróż trwa {3|trzy}-{4|cztery} godziny.
+Na kurs zapisało się {10|dziesięć}-{15|piętnaście} osób.
+
+# year
+W {2014|dwa tysiące czternastym} roku przeprowadzili się.
+Urodził się w {1985|tysiąc dziewięćset osiemdziesiątym piątym} roku.
+Od {2020|dwa tysiące dwudziestego} roku pracuje zdalnie.
+Do {2030|dwa tysiące trzydziestego} roku miasto chce zbudować metro.
+Wojna skończyła się w {1945|tysiąc dziewięćset czterdziestym piątym} roku.
+Firma powstała w {1991|tysiąc dziewięćset dziewięćdziesiątym pierwszym} roku.
+W latach {90.|dziewięćdziesiątych} dużo się podróżowało.
+W latach {70.|siedemdziesiątych}, gdy był dzieckiem, mieszkał na wsi.
+Wystawa z targów Budowa {2016|dwa tysiące szesnaście}. Zobacz galerię.
+Zamek zbudowano w {XIV|czternastym} wieku.
+Przed {2014|dwa tysiące czternastym} rokiem tu była fabryka.
+
+# date
+Urodził się {5 maja|piątego maja} {1990|tysiąc dziewięćset dziewięćdziesiątego} roku.
+Spotkanie jest {12 marca|dwunastego marca}.
+Dziś jest {1 września|pierwszy września|pierwszego września}.
+Sklep jest zamknięty {24 grudnia|dwudziestego czwartego grudnia}.
+Do {15 czerwca|piętnastego czerwca} trzeba oddać pracę.
+Od {1 stycznia|pierwszego stycznia} obowiązuje nowa ustawa.
+Koncert przeniesiono z {10|dziesiątego} na {17 kwietnia|siedemnastego kwietnia|siedemnasty kwietnia}.
+List jest datowany na {3.02.2001|trzeciego lutego dwa tysiące pierwszego|trzeciego lutego dwa tysiące pierwszego roku}.
+Święto obchodzimy {11 listopada|jedenastego listopada}.
+Wtorek, {05 Czerwiec|piąty czerwiec}, był pochmurny.
+
+# ordinal
+Zajął {3. miejsce|trzecie miejsce}.
+Mieszkamy na {2. piętrze|drugim piętrze}.
+To jego {1. książka|pierwsza książka}.
+Przeczytaj {5. rozdział|piąty rozdział}.
+Córka chodzi do {4. klasy|czwartej klasy}.
+Świętowali {50. rocznicę|pięćdziesiątą rocznicę} ślubu.
+Zakończył sezon na miejscu {14.|czternastym}, tuż za rywalem.
+W {7. linijce|siódmej linijce} jest błąd.
+To była jego {3. podróż|trzecia podróż} do Afryki.
+Jan Paweł {II|Drugi} odwiedził Kraków.
+Uczennica z {kl. 1|klasy pierwszej} wygrała konkurs.
+Zobacz {art. 11|artykuł jedenasty} regulaminu.
+
+# time
+Spotkamy się o {9:30|dziewiątej trzydzieści}.
+Pociąg odjeżdża o {7:15|siódmej piętnaście}.
+Początek jest o {18:00|osiemnastej}.
+Sklep otwierają o {8:00|ósmej}.
+Przyjdę o {14:45|czternastej czterdzieści pięć}.
+Film zaczyna się o {20:10|dwudziestej dziesięć}.
+Do {22:00|dwudziestej drugiej} trzeba być cicho.
+
+# unit
+Przejechaliśmy {120 km|sto dwadzieścia kilometrów}.
+Kup {2 kg|dwa kilogramy} ziemniaków.
+Dom stoi {200 m|dwieście metrów} od rzeki.
+Rabat wynosi {20%|dwadzieścia procent}.
+Paczka waży {3 kg|trzy kilogramy}.
+Do miasta jest {15 km|piętnaście kilometrów}.
+W baku zostało {5 l|pięć litrów} benzyny.
+Samochód jechał z prędkością {90 km/h|dziewięćdziesięciu kilometrów na godzinę}.
+Tabletka zawiera {50mcg|pięćdziesiąt mikrogramów} witaminy.
+Kup {1L|jeden litr} mleka i koszulkę w rozmiarze L.
+Opornik ma {6 ohm|sześć omów}.
+Lekarz przepisał {30 tabl.|trzydzieści tabletek} na miesiąc.
+Działka ma {15 ar|piętnaście arów}.
+Kaszkę podaje się od {6 mż.|sześciu miesięcy życia} dziecka.
+Mieszkanie ma {54 m.kw|pięćdziesiąt cztery metry kwadratowe}.
+Beyonce ({38 l.|trzydzieści osiem lat}) i jej mąż planują rozwód.
+Butelka ({5 l|pięć litrów}) stoi w lodówce.
+
+# money
+Chleb kosztuje {5 zł|pięć złotych}.
+Za bilet zapłaciłem {120 zł|sto dwadzieścia złotych}.
+Mam przy sobie tylko {2 zł|dwa złote}.
+Cena to {50 €|pięćdziesiąt euro}.
+Telefon kosztował {300 $|trzysta dolarów}.
+Bez {100 zł|stu złotych} nie wypożyczą roweru.
+Zaoszczędził {5000 zł|pięć tysięcy złotych}.
+Reszta to {50 gr|pięćdziesiąt groszy}.
+Cena: {> 450 zł|powyżej czterystu pięćdziesięciu złotych}.
+
+# other
+Mieszkam przy {ul.|ulicy} Długiej {5|pięć}.
+Zadzwoń pod numer {112|sto dwanaście|jeden jeden dwa}.
+Mecz zakończył się wynikiem {3:1|trzy jeden|trzy do jednego}.
+Ma {40|czterdzieści} lat.
+{3.1|trzy jeden} Materiały i kolory
+Wzrost wyniósł {2.5|dwa przecinek pięć} procent.
+Kupiłem telefon Redmi {10C|dziesięć ce}.
+Planeta WASP {39-b|trzydzieści dziewięć be} krąży wokół gwiazdy.
+Sieć {5G|pięć gie} działa w mieście.
+Wydano wersję {12.04.2|dwanaście kropka zero cztery kropka dwa} systemu.
+Temat {1/2|jeden dwa} omawia podstawowe pojęcia.
+Udział wynosi {1/2|jedna druga}.

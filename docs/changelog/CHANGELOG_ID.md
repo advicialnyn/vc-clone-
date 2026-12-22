@@ -63,6 +63,11 @@
   langkah, menaruh audio sendiri di trek, dan menggesernya di garis waktu. Campurannya bisa diputar dari posisi mana pun
   dan diekspor sebagai audio atau, untuk video, dengan gambar aslinya. Nyanyian tetap bersama musik. Mode ini belum
   tersedia dalam mode Komersial. Instal **Ucapan, musik, dan efek** di **Pengaturan** > **Modul**.
+* **Normox menulis angka sebagai kata:** di Bicara, tombol **Normox** di atas teks menulis angka, tanggal, satuan, dan
+  singkatan sebagai kata dalam bentuk yang sesuai kalimat, lalu menyorot setiap perubahan. Klik kata yang disorot
+  untuk mengembalikan atau mengeditnya, atau tekan tombol itu lagi untuk mengembalikan seluruh teks. Buku dan Sunting
+  memiliki sakelar **Normox** di bagian **Gaya**. Fitur ini bekerja dalam 16 bahasa, nonaktif sampai Anda
+  menggunakannya, dan tidak ditampilkan untuk bahasa lain.
 
 ## 0.13.3
 

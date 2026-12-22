@@ -2130,5 +2130,16 @@
   "legal.notices": "Licences tierces",
   "legal.terms": "Conditions de la licence",
   "legal.privacy": "Politique de confidentialité",
-  "legal.title": "Conditions et confidentialité"
+  "legal.title": "Conditions et confidentialité",
+  "normox.nothing": "Normox n'a rien à modifier dans ce texte.",
+  "normox.failed": "Normox n'a pas pu modifier ce texte.",
+  "normox.before": "Avant : {text}",
+  "normox.words": "En lettres : {text}",
+  "normox.revert": "Rétablir",
+  "normox.use_words": "En lettres",
+  "normox.switch_caption": "Dit les nombres, les dates et les unités sous la forme que demande la phrase",
+  "normox.help": "Normox écrit en toutes lettres les nombres, dates, unités et abréviations du texte, sous la forme que demande chaque phrase. Chaque modification est surlignée : cliquez dessus pour la rétablir ou la modifier. Le jaune indique que Normox n'est pas sûr : cliquez sur le mot pour choisir une autre lecture.",
+  "normox.unsure": "Normox n'est pas sûr ici. Cliquez pour choisir une autre lecture.",
+  "normox.unsure_ask": "Pas sûr. Laquelle est la bonne ?",
+  "normox.help_back": "Normox a modifié ce texte. Appuyez pour retrouver tout le texte d'origine. Pour rétablir ou modifier un seul changement, cliquez dessus dans le texte."
 }

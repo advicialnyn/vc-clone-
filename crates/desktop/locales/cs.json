@@ -2194,5 +2194,16 @@
   "legal.notices": "Licence třetích stran",
   "legal.terms": "Licenční podmínky",
   "legal.privacy": "Ochrana soukromí",
-  "legal.title": "Podmínky a soukromí"
+  "legal.title": "Podmínky a soukromí",
+  "normox.nothing": "V tomto textu nemá Normox co změnit.",
+  "normox.failed": "Normox nedokázal tento text upravit.",
+  "normox.before": "Předtím: {text}",
+  "normox.words": "Slovy: {text}",
+  "normox.revert": "Vrátit",
+  "normox.use_words": "Použít slova",
+  "normox.switch_caption": "Čte čísla, data a jednotky ve tvaru, který věta potřebuje",
+  "normox.help": "Normox zapíše čísla, data, jednotky a zkratky v textu slovy, ve tvaru, který každá věta potřebuje. Každá změna je zvýrazněná: kliknutím ji vrátíte nebo upravíte. Žlutá znamená, že si Normox není jistý: kliknutím na slovo vyberete jiné čtení.",
+  "normox.unsure": "Normox si tu není jistý. Kliknutím vyberete jiné čtení.",
+  "normox.unsure_ask": "Není to jisté. Co je správně?",
+  "normox.help_back": "Normox tento text změnil. Stisknutím vrátíte celý text do původní podoby. Jednu změnu vrátíte nebo upravíte kliknutím na ni v textu."
 }

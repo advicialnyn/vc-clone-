@@ -1,0 +1,1908 @@
+{
+  "per_hundred": "por",
+  "plus_minus": "más menos",
+  "rated": "puntuación|nota|valoración|calificación",
+  "groups": ".",
+  "minus": "menos",
+  "books": ["Génesis", "Gén", "Gn", "Éxodo", "Éx", "Levítico", "Lv", "Números", "Núm", "Nm", "Deuteronomio", "Josué", "Jos", "Jueces", "Rt", "Samuel", "Reyes", "Crónicas", "Cró", "Esdras", "Esd", "Nehemías", "Neh", "Tobías", "Tob", "Judit", "Jdt", "Ester", "Macabeos", "Jb", "Salmo", "Salmos", "Proverbios", "Prov", "Eclesiastés", "Ecl", "Qo", "Cantar", "Cant", "Sabiduría", "Sb", "Eclesiástico", "Eclo", "Isaías", "Jeremías", "Jr", "Lamentaciones", "Baruc", "Ezequiel", "Ez", "Daniel", "Dn", "Oseas", "Joel", "Jl", "Amós", "Abdías", "Jonás", "Miqueas", "Miq", "Nahúm", "Habacuc", "Sofonías", "Ageo", "Zacarías", "Malaquías", "Mateo", "Mt", "Marcos", "Mc", "Lucas", "Lc", "Juan", "Jn", "Hechos", "Hch", "Romanos", "Rm", "Corintios", "Gálatas", "Gál", "Efesios", "Filipenses", "Flp", "Colosenses", "Tesalonicenses", "Timoteo", "Tim", "Tito", "Filemón", "Flm", "Hebreos", "Heb", "Hb", "Santiago", "Sant", "Stgo", "Pedro", "Judas", "Jds", "Apocalipsis"],
+  "range_by": {
+    "entre": "y",
+    "del": "al"
+  },
+  "seasons": true,
+  "range_word": "a",
+  "ampersand": {
+    "[Hh]?[IiÍí](?![aeo])": "e",
+    "": "y"
+  },
+  "and": [
+    "y"
+  ],
+  "more_tables": [
+    "%spellout-numbering"
+  ],
+  "first_table": "%spellout-numbering",
+  "bare_ordinals": "one",
+  "whole_decimals": true,
+  "comma_groups": "all",
+  "million_join": {
+    "": "de ",
+    "noun": "(?!después|entonces|menos|antes|jamás|quizás|además)\\w{4,}s\\b"
+  },
+  "endings": {
+    "º": "masculine",
+    "ª": "feminine",
+    ".º": "masculine",
+    ".ª": "feminine",
+    "er": "masculine",
+    ".er": "masculine",
+    "ero": "masculine",
+    "era": "feminine",
+    ".ero": "masculine",
+    ".era": "feminine",
+    "ro": "masculine",
+    "ra": "feminine",
+    ".ro": "masculine",
+    ".ra": "feminine",
+    "do": "masculine",
+    "da": "feminine",
+    ".do": "masculine",
+    ".da": "feminine",
+    "to": "masculine",
+    "ta": "feminine",
+    ".to": "masculine",
+    ".ta": "feminine",
+    "mo": "masculine",
+    "ma": "feminine",
+    ".mo": "masculine",
+    ".ma": "feminine",
+    "vo": "masculine",
+    "va": "feminine",
+    ".vo": "masculine",
+    ".va": "feminine",
+    "no": "masculine",
+    "na": "feminine",
+    ".no": "masculine",
+    ".na": "feminine",
+    "os": "masculine",
+    "as": "feminine",
+    ".os": "masculine",
+    ".as": "feminine",
+    "ros": "masculine",
+    "ras": "feminine",
+    ".ros": "masculine",
+    ".ras": "feminine",
+    "dos": "masculine",
+    "das": "feminine",
+    ".dos": "masculine",
+    ".das": "feminine",
+    "ᵉʳ": "masculine",
+    ".ᵉʳ": "masculine",
+    "ᵒ": "masculine",
+    "ᵃ": "feminine",
+    ".ᵒ": "masculine",
+    ".ᵃ": "feminine",
+    ".°": "masculine"
+  },
+  "units": {
+    "x-euro": {
+      "gender": "masculine",
+      "short": [
+        "€",
+        "EUR"
+      ],
+      "forms": {
+        "one|": "euro",
+        "other|": "euros"
+      }
+    },
+    "x-dollar": {
+      "gender": "masculine",
+      "short": [
+        "$",
+        "USD",
+        "US$",
+        "usd",
+        "Usd",
+        "U$S",
+        "u$s",
+        "US $"
+      ],
+      "forms": {
+        "one|": "dólar",
+        "other|": "dólares"
+      }
+    },
+    "x-cent": {
+      "gender": "masculine",
+      "short": [
+        "cts",
+        "cént",
+        "cénts"
+      ],
+      "forms": {
+        "one|": "céntimo",
+        "other|": "céntimos"
+      }
+    },
+    "x-pound": {
+      "gender": "feminine",
+      "short": [
+        "£",
+        "GBP"
+      ],
+      "forms": {
+        "one|": "libra",
+        "other|": "libras"
+      }
+    },
+    "x-yen": {
+      "gender": "masculine",
+      "short": [
+        "¥",
+        "JPY"
+      ],
+      "forms": {
+        "one|": "yen",
+        "other|": "yenes"
+      }
+    },
+    "x-decibel": {
+      "gender": "masculine",
+      "short": [
+        "dB",
+        "dBA",
+        "db"
+      ],
+      "forms": {
+        "one|": "decibelio",
+        "other|": "decibelios"
+      }
+    },
+    "x-megabit-per-second": {
+      "gender": "masculine",
+      "short": [
+        "Mbit/s",
+        "Mbps",
+        "Mb/s"
+      ],
+      "forms": {
+        "one|": "megabit por segundo",
+        "other|": "megabits por segundo"
+      }
+    },
+    "x-gigabit-per-second": {
+      "gender": "masculine",
+      "short": [
+        "Gbit/s",
+        "Gbps",
+        "Gb/s"
+      ],
+      "forms": {
+        "one|": "gigabit por segundo",
+        "other|": "gigabits por segundo"
+      }
+    },
+    "x-kilonewton": {
+      "gender": "masculine",
+      "short": [
+        "kN"
+      ],
+      "forms": {
+        "one|": "kilonewton",
+        "other|": "kilonewtons"
+      }
+    },
+    "x-milliampere-hour": {
+      "gender": "masculine",
+      "short": [
+        "mAh",
+        "mah",
+        "Mah",
+        "MAH"
+      ],
+      "forms": {
+        "one|": "miliamperio hora",
+        "other|": "miliamperios hora"
+      }
+    },
+    "x-peso-cl": {
+      "gender": "masculine",
+      "short": [
+        "CL$",
+        "CLP"
+      ],
+      "forms": {
+        "one|": "peso chileno",
+        "other|": "pesos chilenos"
+      }
+    },
+    "x-peso-mx": {
+      "gender": "masculine",
+      "short": [
+        "MX$",
+        "MXN",
+        "MN$"
+      ],
+      "forms": {
+        "one|": "peso mexicano",
+        "other|": "pesos mexicanos"
+      }
+    },
+    "x-peso-ar": {
+      "gender": "masculine",
+      "short": [
+        "AR$",
+        "ARS"
+      ],
+      "forms": {
+        "one|": "peso argentino",
+        "other|": "pesos argentinos"
+      }
+    },
+    "x-peso-co": {
+      "gender": "masculine",
+      "short": [
+        "COL$",
+        "COP"
+      ],
+      "forms": {
+        "one|": "peso colombiano",
+        "other|": "pesos colombianos"
+      }
+    },
+    "bolivar": {
+      "gender": "masculine",
+      "short": [
+        "Bs",
+        "Bs."
+      ],
+      "forms": {
+        "one|": "bolívar",
+        "other|": "bolívares"
+      }
+    },
+    "x-peso": {
+      "gender": "masculine",
+      "short": [
+        "peso",
+        "pesos"
+      ],
+      "forms": {
+        "one|": "peso",
+        "other|": "pesos"
+      }
+    },
+    "x-sol": {
+      "gender": "masculine",
+      "short": [
+        "S/",
+        "S/.",
+        "PEN",
+        "soles"
+      ],
+      "forms": {
+        "one|": "sol",
+        "other|": "soles"
+      }
+    },
+    "x-peseta": {
+      "gender": "feminine",
+      "short": [
+        "ptas",
+        "Ptas",
+        "pts."
+      ],
+      "forms": {
+        "one|": "peseta",
+        "other|": "pesetas"
+      }
+    },
+    "x-million-dollars": {
+      "gender": "masculine",
+      "short": [
+        "mdd",
+        "MDD"
+      ],
+      "forms": {
+        "one|": "millón de dólares",
+        "other|": "millones de dólares"
+      }
+    },
+    "x-million-pesos": {
+      "gender": "masculine",
+      "short": [
+        "mdp",
+        "MDP"
+      ],
+      "forms": {
+        "one|": "millón de pesos",
+        "other|": "millones de pesos"
+      }
+    },
+    "x-revolution-per-minute": {
+      "gender": "feminine",
+      "short": [
+        "rpm",
+        "RPM",
+        "r.p.m."
+      ],
+      "forms": {
+        "one|": "revolución por minuto",
+        "other|": "revoluciones por minuto"
+      }
+    },
+    "x-kilovolt-ampere": {
+      "gender": "masculine",
+      "short": [
+        "kVA",
+        "KVA",
+        "kva"
+      ],
+      "forms": {
+        "one|": "kilovoltiamperio",
+        "other|": "kilovoltiamperios"
+      }
+    },
+    "x-piece": {
+      "gender": "feminine",
+      "short": [
+        "pzas",
+        "pza",
+        "pcs",
+        "Pcs"
+      ],
+      "forms": {
+        "one|": "pieza",
+        "other|": "piezas"
+      }
+    },
+    "x-unit": {
+      "gender": "feminine",
+      "short": [
+        "unids",
+        "unid",
+        "uds"
+      ],
+      "forms": {
+        "one|": "unidad",
+        "other|": "unidades"
+      }
+    },
+    "x-tablet": {
+      "gender": "masculine",
+      "short": [
+        "comp",
+        "Comp",
+        "COMP"
+      ],
+      "forms": {
+        "one|": "comprimido",
+        "other|": "comprimidos"
+      }
+    },
+    "x-kilo": {
+      "gender": "masculine",
+      "short": [
+        "kilo",
+        "kilos"
+      ],
+      "forms": {
+        "one|": "kilo",
+        "other|": "kilos"
+      }
+    },
+    "x-swedish-krona": {
+      "gender": "feminine",
+      "short": [
+        "SEK",
+        "sek"
+      ],
+      "forms": {
+        "one|": "corona sueca",
+        "other|": "coronas suecas"
+      }
+    },
+    "x-norwegian-krona": {
+      "gender": "feminine",
+      "short": [
+        "NOK"
+      ],
+      "forms": {
+        "one|": "corona noruega",
+        "other|": "coronas noruegas"
+      }
+    },
+    "x-danish-krona": {
+      "gender": "feminine",
+      "short": [
+        "DKK"
+      ],
+      "forms": {
+        "one|": "corona danesa",
+        "other|": "coronas danesas"
+      }
+    },
+    "electric-kilohm": {
+      "gender": "masculine",
+      "short": [
+        "kΩ",
+        "kOhm",
+        "kOhms",
+        "KOhm",
+        "kohm"
+      ],
+      "forms": {
+        "one|": "kiloohmio",
+        "other|": "kiloohmios"
+      }
+    },
+    "electric-megohm": {
+      "gender": "masculine",
+      "short": [
+        "MΩ",
+        "MOhm",
+        "MOhms",
+        "Mohm"
+      ],
+      "forms": {
+        "one|": "megaohmio",
+        "other|": "megaohmios"
+      }
+    }
+  },
+  "short": {
+    "ML": [
+      "volume-milliliter"
+    ],
+    "Ml": [
+      "volume-milliliter"
+    ],
+    "KG": [
+      "mass-kilogram"
+    ],
+    "Kg": [
+      "mass-kilogram"
+    ],
+    "CM": [
+      "length-centimeter"
+    ],
+    "MM": [
+      "length-millimeter"
+    ],
+    "KM": [
+      "length-kilometer"
+    ],
+    "Km": [
+      "length-kilometer"
+    ],
+    "s": [
+      "duration-second"
+    ],
+    "seg": [
+      "duration-second"
+    ],
+    "segs": [
+      "duration-second"
+    ],
+    "mins": [
+      "duration-minute"
+    ],
+    "hs": [
+      "duration-hour"
+    ],
+    "hr": [
+      "duration-hour"
+    ],
+    "hrs": [
+      "duration-hour"
+    ],
+    "m": [
+      "length-meter"
+    ],
+    "mts": [
+      "length-meter"
+    ],
+    "mt": [
+      "length-meter"
+    ],
+    "kms": [
+      "length-kilometer"
+    ],
+    "Kms": [
+      "length-kilometer"
+    ],
+    "cms": [
+      "length-centimeter"
+    ],
+    "µm": [
+      "length-micrometer"
+    ],
+    "pulg": [
+      "length-inch"
+    ],
+    "ptos": [
+      "length-point"
+    ],
+    "pto": [
+      "length-point"
+    ],
+    "m2": [
+      "area-square-meter"
+    ],
+    "mts2": [
+      "area-square-meter"
+    ],
+    "km2": [
+      "area-square-kilometer"
+    ],
+    "Km2": [
+      "area-square-kilometer"
+    ],
+    "Km²": [
+      "area-square-kilometer"
+    ],
+    "cm2": [
+      "area-square-centimeter"
+    ],
+    "m3": [
+      "volume-cubic-meter"
+    ],
+    "cm3": [
+      "volume-cubic-centimeter"
+    ],
+    "cc": [
+      "volume-cubic-centimeter"
+    ],
+    "km3": [
+      "volume-cubic-kilometer"
+    ],
+    "L": [
+      "volume-liter"
+    ],
+    "lt": [
+      "volume-liter"
+    ],
+    "lts": [
+      "volume-liter"
+    ],
+    "Lts": [
+      "volume-liter"
+    ],
+    "cdas": [
+      "volume-tablespoon"
+    ],
+    "cdtas": [
+      "volume-teaspoon"
+    ],
+    "cdita": [
+      "volume-teaspoon"
+    ],
+    "cditas": [
+      "volume-teaspoon"
+    ],
+    "gr": [
+      "mass-gram"
+    ],
+    "grs": [
+      "mass-gram"
+    ],
+    "kgs": [
+      "mass-kilogram"
+    ],
+    "Kgs": [
+      "mass-kilogram"
+    ],
+    "µg": [
+      "mass-microgram"
+    ],
+    "mcg": [
+      "mass-microgram"
+    ],
+    "tn": [
+      "mass-tonne"
+    ],
+    "Tn": [
+      "mass-tonne"
+    ],
+    "Tm": [
+      "mass-tonne"
+    ],
+    "lbs": [
+      "mass-pound"
+    ],
+    "µs": [
+      "duration-microsecond"
+    ],
+    "Km/h": [
+      "speed-kilometer-per-hour"
+    ],
+    "KM/H": [
+      "speed-kilometer-per-hour"
+    ],
+    "kms/h": [
+      "speed-kilometer-per-hour"
+    ],
+    "km/hora": [
+      "speed-kilometer-per-hour"
+    ],
+    "HP": [
+      "power-horsepower"
+    ],
+    "Kw": [
+      "power-kilowatt"
+    ],
+    "KW": [
+      "power-kilowatt"
+    ],
+    "kw": [
+      "power-kilowatt"
+    ],
+    "KWh": [
+      "energy-kilowatt-hour"
+    ],
+    "Kwh": [
+      "energy-kilowatt-hour"
+    ],
+    "kwh": [
+      "energy-kilowatt-hour"
+    ],
+    "Kcal": [
+      "energy-kilocalorie"
+    ],
+    "Mhz": [
+      "frequency-megahertz"
+    ],
+    "Ghz": [
+      "frequency-gigahertz"
+    ],
+    "Khz": [
+      "frequency-kilohertz"
+    ],
+    "KB": [
+      "digital-kilobyte"
+    ],
+    "mg/dl": [
+      "concentr-milligram-ofglucose-per-deciliter"
+    ],
+    "mmol/l": [
+      "concentr-millimole-per-liter"
+    ],
+    "ºC": [
+      "temperature-celsius"
+    ],
+    "° C": [
+      "temperature-celsius"
+    ],
+    "ºF": [
+      "temperature-fahrenheit"
+    ],
+    "Tb": [
+      "digital-terabyte"
+    ],
+    "tb": [
+      "digital-terabyte"
+    ],
+    "Gb": [
+      "digital-gigabyte"
+    ],
+    "gb": [
+      "digital-gigabyte"
+    ],
+    "Mb": [
+      "digital-megabyte"
+    ],
+    "mb": [
+      "digital-megabyte"
+    ],
+    "Kb": [
+      "digital-kilobyte"
+    ],
+    "kb": [
+      "digital-kilobyte"
+    ],
+    "cuch": [
+      "volume-tablespoon"
+    ],
+    "cucharadas": [
+      "volume-tablespoon"
+    ],
+    "mph": [
+      "speed-mile-per-hour"
+    ],
+    "MPH": [
+      "speed-mile-per-hour"
+    ],
+    "millas/h": [
+      "speed-mile-per-hour"
+    ],
+    "ohm": [
+      "electric-ohm"
+    ],
+    "ohms": [
+      "electric-ohm"
+    ],
+    "MWs": [
+      "power-megawatt"
+    ],
+    "GHZ": [
+      "frequency-gigahertz"
+    ],
+    "MHZ": [
+      "frequency-megahertz"
+    ],
+    "KHZ": [
+      "frequency-kilohertz"
+    ],
+    "Min": [
+      "duration-minute"
+    ],
+    "inch": [
+      "length-inch"
+    ],
+    "inches": [
+      "length-inch"
+    ],
+    "lib": [
+      "mass-pound"
+    ],
+    "Lib": [
+      "mass-pound"
+    ]
+  },
+  "not_short": [
+    "G",
+    "Fg",
+    "sr",
+    "ac",
+    "Glc",
+    "parte",
+    "partes",
+    "b",
+    "B",
+    "c",
+    "CD",
+    "cd",
+    "d",
+    "dec",
+    "noche",
+    "noches",
+    "q",
+    "w",
+    "y",
+    "a",
+    "A",
+    "C",
+    "F",
+    "H",
+    "N",
+    "S",
+    "T",
+    "K",
+    "M",
+    "Da",
+    "em",
+    "fur",
+    "gota",
+    "gotas",
+    "Hg",
+    "in",
+    "light",
+    "luz",
+    "mc",
+    "medidor",
+    "medidores",
+    "mi",
+    "p",
+    "pc",
+    "pinch",
+    "pm",
+    "pt",
+    "st",
+    "au",
+    "bu",
+    "grain",
+    "tc",
+    "de Hg"
+  ],
+  "patterns": [
+    [
+      "(?<![\\w./,-])1/16(?= de final)",
+      "dieciseisavos"
+    ],
+    [
+      "(?<![\\w./,-])1/8(?= de final)",
+      "octavos"
+    ],
+    [
+      "(?<![\\w./,-])1/4(?= de final)",
+      "cuartos"
+    ],
+    [
+      "(?<=\\d)\\.?º(?= (?i:copa|edición|semana|feria|fiesta|etapa|ronda|temporada|carrera|muestra|conferencia|jornada|noche|vez|parte|fase|división|región|reunión|sesión|posición|planta|fecha|clase|generación)(?!\\w))",
+      "ª"
+    ],
+    [
+      "(?<=\\d)@(?!\\w)",
+      " arroba"
+    ],
+    [
+      "(?<![\\w.,/-])([1-9])\\.([13]/[24])(?![\\d/]|[.,]\\d)",
+      "\\1 \\2"
+    ],
+    [
+      "(?<=\\d/[24]) [xX×] (?=\\d)",
+      " por "
+    ],
+    [
+      "(?<![\\w.,'′°])([1-9]\\d?)(?:[\\\"″”]|'')0?([1-9]\\d?)(?![\\w'\\\"”″]|[.,]\\d)",
+      "\\1 segundos y \\2 centésimas"
+    ],
+    [
+      "(?<![\\w.,])(\\d{1,3}) ?° ?0?(\\d{1,2}) ?['′] ?0?(\\d{1,2}(?:[.,]\\d+)?) ?(?:[\\\"″”]|'')",
+      "\\1 grados \\2 min \\3 s"
+    ],
+    [
+      "(?<![\\w.,])(\\d{1,3}) ?° ?0?(\\d{1,2}(?:[.,]\\d+)?) ?['′](?![\\w'\\\"])",
+      "\\1 grados \\2 min"
+    ],
+    [
+      "(?<![\\d.,-])((?:1[5-9]|20)\\d\\d) ([-–])(?=(?:1[5-9]|20)\\d\\d(?![\\d-]|[.,]\\d))",
+      "\\1 \\2 "
+    ],
+    [
+      "((?:RGB|rgb)[^\\d\\n]{0,15})(\\d{1,3}),(\\d{1,3}),(\\d{1,3})(?!\\d|[.,]\\d)",
+      "\\1\\2, \\3, \\4"
+    ],
+    [
+      "(?<=\\d) [xX×](?=\\d+(?:[.,]\\d+)?(?: ?[xX×] ?\\d+(?:[.,]\\d+)?)* ?(?:cm|mm|m|km|px)(?!\\w))",
+      " x "
+    ],
+    [
+      "(?<![\\w/])([fF])/(?=\\d{1,2}(?:[.,]\\d)?(?![\\w/]|[.,]\\d))",
+      "\\1 "
+    ],
+    [
+      "(?<![\\w.,\\\\])(\\d{1,3})o(?=\\.? ?(?:[CF]\\b|grados?\\b))",
+      "\\1°"
+    ],
+    [
+      "(?<![\\w.,\\\\])(\\d{1,2})o(?!\\w)",
+      "\\1º"
+    ],
+    [
+      "(?<=\\b[Ll]a \\d)a(?!\\w)",
+      "ª"
+    ],
+    [
+      "(?<![\\w$])\\$ ?(\\d[\\d.,]*)(?= (?:pesos|dólares|dolares)(?!\\w)| ?(?:MXN|CLP|ARS|COP|PEN|USD)(?!\\w))",
+      "\\1"
+    ],
+    [
+      "(?<![\\w°′.,])(\\d{1,2})′ ?(\\d{1,2}(?:,\\d+)?) ?[″\"»”](?![\\w\"”])",
+      "\\1 ft \\2 pulg"
+    ],
+    [
+      "(?<![\\w\"“«°′.,])(\\d{1,3}(?:[.,]\\d+)?)[\"”″](?![\\w\"”])",
+      "\\1 pulg"
+    ],
+    [
+      "(?<![\\w°′.,])(\\d{1,3})′(?![\\w′″]|\\s?\\d)",
+      "\\1 min"
+    ],
+    [
+      "(?<![\\w'.,])(\\d{1,3})'(?![\\w'\"]|\\s?\\d)",
+      "\\1 min"
+    ],
+    [
+      "(?<![\\w$,.])(\\d\\d)[kK](?= (?:de )?oro(?!\\w))|(?<=oro de )(\\d\\d)[kK](?!\\w)",
+      "\\1\\2 quilates"
+    ],
+    [
+      "(?<=\\d)'s(?!\\w)",
+      ""
+    ],
+    [
+      "(?<![\\w.,/:])(12|24|36|48|72) ?H(?![\\w-]|[.,]?\\d)",
+      "\\1 horas"
+    ],
+    [
+      "(?<![\\w/.,])1/(\\d{2,5}) ?s(?!\\w)",
+      "uno sobre \\1 de segundo"
+    ],
+    [
+      "(?<![\\w~/])~ ?(?=\\d)",
+      "aproximadamente "
+    ],
+    [
+      "(?<=\\d) ?Ø(?!\\w)",
+      " de diámetro"
+    ],
+    [
+      "(?<![\\w\\d])Ø ?(?=\\d)",
+      "diámetro "
+    ],
+    [
+      "(?<![\\d.,/])1 ?⭐️?(?!\\ufe0f?\\s?⭐)",
+      "una estrella"
+    ],
+    [
+      "(?<=\\d) ?⭐️?(?!\\ufe0f?\\s?⭐)",
+      " estrellas"
+    ],
+    [
+      "(?<![^\\s(])\\.(\\d{2,3})(?!\\w|[.,]\\d)",
+      "punto \\1"
+    ],
+    [
+      "(?<=\\d )([a-záéíóúñ]{3,}s)/(?:min|minuto)(?![\\w/])",
+      "\\1 por minuto"
+    ],
+    [
+      "(?<=\\d )([a-záéíóúñ]{3,}s)/(?:hora|h)(?![\\w/])",
+      "\\1 por hora"
+    ],
+    [
+      "(?<=\\d )([a-záéíóúñ]{3,}s)/(?:día)(?![\\w/])",
+      "\\1 al día"
+    ],
+    [
+      "(?<=\\d )([a-záéíóúñ]{3,}s)/(?:semana|sem)(?![\\w/])",
+      "\\1 a la semana"
+    ],
+    [
+      "(?<=\\d )([a-záéíóúñ]{3,}s)/(?:mes)(?![\\w/])",
+      "\\1 al mes"
+    ],
+    [
+      "(?<=\\d )([a-záéíóúñ]{3,}s)/(?:año)(?![\\w/])",
+      "\\1 al año"
+    ],
+    [
+      "(?<!\\w)([Dd]ía|[Ss]emana|[Pp]aso|[Cc]apítulo|[Pp]arte|[Ee]pisodio|[Ll]ección|[Jj]ornada) 0([1-9])(?![\\w%]|[.,:/-]\\w| \\d)",
+      "\\1 \\2"
+    ],
+    [
+      "(?<=Xbox )360(?!\\w)",
+      "trescientos sesenta"
+    ],
+    [
+      "(?<=[ (])(?<![\\d€$] )1(?=[)\\]|]|\\s*(?:$|\\n))",
+      "uno"
+    ]
+  ],
+  "short_if": {
+    "ha": "\\s+de\\s+(?:olivar|pinar|encinar|robledal|palmar|manglar|mar|viña)\\b|\\s+de\\s+(?!\\w*(?:[aeií]r)(?:me|te|se|nos|l[aeo]s?|sel[ao]s?)?\\b)\\w|\\s+(?:y|o|en|para|del|cada)\\b|\\s+\\w+[aeiou]das\\b|\\s*[.,;:)/]|\\s*$",
+    "M": "\\s*[€$£]|\\s+(?:de|d')"
+  },
+  "phrases": {
+    "etc.": "etcétera",
+    "p. ej.": "por ejemplo",
+    "p.ej.": "por ejemplo",
+    "P. ej.": "Por ejemplo",
+    "P.ej.": "Por ejemplo",
+    "Sr.": "señor",
+    "sr.": "señor",
+    "Sra.": "señora",
+    "sra.": "señora",
+    "Sres.": "señores",
+    "Sras.": "señoras",
+    "Srta.": "señorita",
+    "Dr.": "doctor",
+    "Dra.": "doctora",
+    "Dres.": "doctores",
+    "Dña.": "doña",
+    "Profa.": "profesora",
+    "Ud.": "usted",
+    "Vd.": "usted",
+    "Uds.": "ustedes",
+    "Vds.": "ustedes",
+    "av.": "avenida",
+    "Av.": "avenida",
+    "avda.": "avenida",
+    "Avda.": "avenida",
+    "C/ ": "calle ",
+    "pza.": "plaza",
+    "Pza.": "plaza",
+    "ctra.": "carretera",
+    "Ctra.": "carretera",
+    "dcha.": "derecha",
+    "izda.": "izquierda",
+    "izq.": "izquierda",
+    "a. C.": "antes de Cristo",
+    "a.C.": "antes de Cristo",
+    "a. de C.": "antes de Cristo",
+    "a.de C.": "antes de Cristo",
+    "d. C.": "después de Cristo",
+    "d.C.": "después de Cristo",
+    "d. de C.": "después de Cristo",
+    "d.de C.": "después de Cristo",
+    "n.º": "número",
+    "N.º": "número",
+    "nº": "número",
+    "Nº": "número",
+    "n.°": "número",
+    "N.°": "número",
+    "n°": "número",
+    "N°": "número",
+    "№": "número",
+    "núm.": "número",
+    "Núm.": "número",
+    "núms.": "números",
+    "pág.": "página",
+    "Pág.": "página",
+    "págs.": "páginas",
+    "vol.": "volumen",
+    "Vol.": "volumen",
+    "vols.": "volúmenes",
+    "fig.": "figura",
+    "Fig.": "figura",
+    "art.": "artículo",
+    "Art.": "artículo",
+    "arts.": "artículos",
+    "Arts.": "artículos",
+    "tel.": "teléfono",
+    "Tel.": "teléfono",
+    "tfno.": "teléfono",
+    "Tfno.": "teléfono",
+    "teléf.": "teléfono",
+    "aprox.": "aproximadamente",
+    "vs.": "versus",
+    "depto.": "departamento",
+    "Depto.": "departamento",
+    "dpto.": "departamento",
+    "Dpto.": "departamento",
+    "esq.": "esquina",
+    "Gral.": "general",
+    "gral.": "general",
+    "Cía.": "Compañía",
+    "Ayto.": "Ayuntamiento",
+    "Mons.": "monseñor",
+    "Sta.": "Santa",
+    "Sto.": "Santo",
+    "Ntra.": "Nuestra",
+    "Cd.": "Ciudad",
+    "Excmo.": "excelentísimo",
+    "Excma.": "excelentísima",
+    "Ilmo.": "ilustrísimo",
+    "Ilma.": "ilustrísima",
+    "EE. UU.": "Estados Unidos",
+    "EE.UU.": "Estados Unidos",
+    "EE UU": "Estados Unidos",
+    "EEUU": "Estados Unidos",
+    "JJ. OO.": "Juegos Olímpicos",
+    "JJ.OO.": "Juegos Olímpicos",
+    "JJOO": "Juegos Olímpicos",
+    "CC. AA.": "comunidades autónomas",
+    "CC.AA.": "comunidades autónomas",
+    "CCAA": "comunidades autónomas",
+    "FF. AA.": "Fuerzas Armadas",
+    "FF.AA.": "Fuerzas Armadas",
+    "RR. HH.": "recursos humanos",
+    "RR.HH.": "recursos humanos",
+    "RRHH": "recursos humanos",
+    "m s. n. m.": "metros sobre el nivel del mar",
+    "m s.n.m.": "metros sobre el nivel del mar",
+    "m. s. n. m.": "metros sobre el nivel del mar",
+    "m.s.n.m.": "metros sobre el nivel del mar",
+    "msnm": "metros sobre el nivel del mar",
+    "a. m.": "a eme",
+    "a.m.": "a eme",
+    "p. m.": "pe eme",
+    "p.m.": "pe eme",
+    "hab./km²": "habitantes por kilómetro cuadrado",
+    "hab/km²": "habitantes por kilómetro cuadrado",
+    "US$": "$",
+    "U$S": "$"
+  },
+  "roman_before": [
+    "Congreso",
+    "Congresos",
+    "Edición",
+    "Ediciones",
+    "Guerra",
+    "Guerras",
+    "Jornada",
+    "Jornadas",
+    "Copa",
+    "Juegos",
+    "Olimpiada",
+    "Olimpiadas",
+    "Cumbre",
+    "Asamblea",
+    "Conferencia",
+    "Encuentro",
+    "Encuentros",
+    "Festival",
+    "Certamen",
+    "Premio",
+    "Premios",
+    "Feria",
+    "Semana",
+    "Simposio",
+    "Simposium",
+    "Foro",
+    "Concurso",
+    "Campeonato",
+    "Campeonatos",
+    "Torneo",
+    "Trofeo",
+    "Legión",
+    "República",
+    "Reich",
+    "Internacional",
+    "Dinastía",
+    "Carrera",
+    "Marcha",
+    "Maratón",
+    "Vuelta",
+    "Concilio",
+    "Gala",
+    "Muestra",
+    "Bienal",
+    "Trienal",
+    "Milenio",
+    "Aniversario",
+    "Centenario",
+    "Plan",
+    "Curso",
+    "Seminario",
+    "Convenio",
+    "Cuerpo",
+    "Ejército",
+    "División",
+    "Brigada",
+    "Región",
+    "Distrito",
+    "Legislatura",
+    "Cruzada",
+    "Cruzadas",
+    "Ciclo",
+    "Salón",
+    "Exposición",
+    "Coloquio",
+    "Reunión",
+    "Sesión",
+    "Conde",
+    "Condesa",
+    "Duque",
+    "Duquesa",
+    "Marqués",
+    "Marquesa",
+    "Barón",
+    "Taller",
+    "Convención",
+    "Convocatoria",
+    "Memorial",
+    "Open",
+    "Rally",
+    "Regata",
+    "Travesía",
+    "Cátedra",
+    "Estatuto",
+    "Acuerdo",
+    "Pacto",
+    "Crucero",
+    "Flota",
+    "Flotilla",
+    "Cohorte",
+    "Comité",
+    "Pleno",
+    "Plenario",
+    "Symposium",
+    "Workshop",
+    "Romería",
+    "Exhibición",
+    "Conmemoración",
+    "Promoción",
+    "Ronda",
+    "Etapa",
+    "Época",
+    "Temporada",
+    "Panamericanos",
+    "Centuria"
+  ],
+  "roman_articles": [
+    "el",
+    "la",
+    "los",
+    "las",
+    "del",
+    "al",
+    "este",
+    "esta",
+    "estos",
+    "estas",
+    "ese",
+    "esa",
+    "aquel",
+    "aquella",
+    "su",
+    "sus",
+    "nuestro",
+    "nuestra"
+  ],
+  "roman_short": {
+    "s.": "siglo",
+    "ss.": "siglos",
+    "cap.": "capítulo",
+    "Cap.": "capítulo",
+    "caps.": "capítulos",
+    "t.": "tomo",
+    "lib.": "libro",
+    "lám.": "lámina",
+    "láms.": "láminas",
+    "secc.": "sección",
+    "párr.": "párrafo"
+  },
+  "roman_after": {
+    "siglo": "masculine",
+    "siglos": "masculine",
+    "título": "masculine",
+    "acto": "masculine",
+    "vaticano": "masculine",
+    "letrán": "masculine",
+    "dinastía": "feminine",
+    "legión": "feminine",
+    "fase": "count",
+    "tipo": "count",
+    "capítulo": "count",
+    "anexo": "count",
+    "apéndice": "count",
+    "tomo": "count",
+    "volumen": "count",
+    "parte": "count",
+    "sección": "count",
+    "libro": "count",
+    "nivel": "count",
+    "grado": "count",
+    "clase": "count",
+    "grupo": "count",
+    "categoría": "count",
+    "etapa": "count",
+    "región": "count",
+    "zona": "count",
+    "unidad": "count",
+    "figura": "count",
+    "tabla": "count",
+    "cuadro": "count",
+    "lámina": "count",
+    "mapa": "count",
+    "punto": "count",
+    "apartado": "count",
+    "artículo": "count",
+    "base": "count",
+    "bloque": "count",
+    "módulo": "count",
+    "tema": "count",
+    "lección": "count",
+    "nota": "count",
+    "episodio": "count",
+    "escena": "count",
+    "canto": "count",
+    "plan": "count",
+    "ley": "count",
+    "modelo": "count",
+    "serie": "count",
+    "versión": "count",
+    "misión": "count",
+    "fascículo": "count",
+    "cuaderno": "count",
+    "factor": "count",
+    "par": "count",
+    "nervio": "count",
+    "complejo": "count",
+    "estadio": "count",
+    "estado": "count",
+    "sector": "count",
+    "distrito": "count",
+    "línea": "count",
+    "ciclo": "count",
+    "división": "count",
+    "liga": "count",
+    "documento": "count",
+    "protocolo": "count",
+    "formulario": "count",
+    "lote": "count",
+    "conjunto": "count",
+    "periodo": "count",
+    "período": "count",
+    "estrato": "count",
+    "cuadrante": "count",
+    "inciso": "count",
+    "sala": "count",
+    "plaza": "count",
+    "puerta": "count",
+    "torre": "count",
+    "operación": "count",
+    "proyecto": "count",
+    "mecánica": "count",
+    "física": "count",
+    "química": "count",
+    "matemáticas": "count",
+    "historia": "count",
+    "álgebra": "count",
+    "cálculo": "count",
+    "análisis": "count"
+  },
+  "roman_ordinals_to": 10,
+  "rulers": {
+    "masculine": [
+      "Alfonso",
+      "Felipe",
+      "Carlos",
+      "Fernando",
+      "Juan",
+      "Pablo",
+      "Pío",
+      "Benedicto",
+      "Francisco",
+      "Enrique",
+      "Luis",
+      "Jaime",
+      "Pedro",
+      "Sancho",
+      "Ramiro",
+      "Ordoño",
+      "García",
+      "Bermudo",
+      "Vermudo",
+      "Fruela",
+      "Teobaldo",
+      "Ramón",
+      "Berenguer",
+      "Raimundo",
+      "Borrell",
+      "Alejandro",
+      "Nicolás",
+      "Napoleón",
+      "Jorge",
+      "Eduardo",
+      "Guillermo",
+      "Ricardo",
+      "Jacobo",
+      "Federico",
+      "Otón",
+      "Leopoldo",
+      "José",
+      "Maximiliano",
+      "Conrado",
+      "Rodolfo",
+      "Segismundo",
+      "Lotario",
+      "Pipino",
+      "Clodoveo",
+      "Childerico",
+      "Childeberto",
+      "Clotario",
+      "Dagoberto",
+      "Hugo",
+      "Roberto",
+      "Clemente",
+      "Inocencio",
+      "Gregorio",
+      "León",
+      "Urbano",
+      "Sixto",
+      "Julio",
+      "Bonifacio",
+      "Adriano",
+      "Celestino",
+      "Eugenio",
+      "Honorio",
+      "Martín",
+      "Calixto",
+      "Esteban",
+      "Paulo",
+      "Silvestre",
+      "Víctor",
+      "Zacarías",
+      "Dámaso",
+      "Gelasio",
+      "Hormisdas",
+      "Pelagio",
+      "Vigilio",
+      "Marcelo",
+      "Lucio",
+      "Anastasio",
+      "Sergio",
+      "Teodoro",
+      "Pascual",
+      "Alejo",
+      "Manuel",
+      "Miguel",
+      "Basilio",
+      "Andrónico",
+      "Constantino",
+      "Constancio",
+      "Teodosio",
+      "Justiniano",
+      "Justino",
+      "Valentiniano",
+      "Romano",
+      "Isaac",
+      "Heraclio",
+      "Tiberio",
+      "Ramsés",
+      "Tutmosis",
+      "Amenofis",
+      "Amenhotep",
+      "Seti",
+      "Ptolomeo",
+      "Psamético",
+      "Nectanebo",
+      "Pepi",
+      "Mentuhotep",
+      "Sesostris",
+      "Amenemhat",
+      "Osorkon",
+      "Sheshonq",
+      "Darío",
+      "Jerjes",
+      "Artajerjes",
+      "Ciro",
+      "Cambises",
+      "Filipo",
+      "Seleuco",
+      "Antíoco",
+      "Demetrio",
+      "Mitrídates",
+      "Tigranes",
+      "Sapor",
+      "Cosroes",
+      "Nabucodonosor",
+      "Sargón",
+      "Salmanasar",
+      "Asurnasirpal",
+      "Hattusili",
+      "Mursili",
+      "Suppiluliuma",
+      "Rainiero",
+      "Alberto",
+      "Balduino",
+      "Humberto",
+      "Amadeo",
+      "Gustavo",
+      "Adolfo",
+      "Cristián",
+      "Haakon",
+      "Håkon",
+      "Olaf",
+      "Harald",
+      "Haroldo",
+      "Canuto",
+      "Erik",
+      "Wenceslao",
+      "Casimiro",
+      "Boleslao",
+      "Ladislao",
+      "Vladislao",
+      "Matías",
+      "Bela",
+      "Iván",
+      "Mehmed",
+      "Murad",
+      "Selim",
+      "Solimán",
+      "Bayaceto",
+      "Hamid",
+      "Mahmud",
+      "Abderramán",
+      "Alhakén",
+      "Hixem",
+      "Hisham",
+      "Yusuf",
+      "Muhammad",
+      "Mohamed",
+      "Hasan",
+      "Hassan",
+      "Husein",
+      "Abdalá",
+      "Faisal",
+      "Fuad",
+      "Menelik",
+      "Duarte",
+      "Dionisio",
+      "Sebastián",
+      "Recaredo",
+      "Teodorico",
+      "Alarico",
+      "Atanasio",
+      "Bartolomé",
+      "Cirilo",
+      "Tawadros",
+      "Shenouda",
+      "Karekin",
+      "Simeón",
+      "Boris",
+      "Carol",
+      "Malcolm",
+      "Kenneth",
+      "Tarquinio",
+      "Hierón",
+      "Bernardo",
+      "Ernesto",
+      "Alfredo",
+      "Guido",
+      "Amalarico"
+    ],
+    "feminine": [
+      "Isabel",
+      "Catalina",
+      "Juana",
+      "María",
+      "Cristina",
+      "Margarita",
+      "Beatriz",
+      "Blanca",
+      "Leonor",
+      "Cleopatra",
+      "Berenice",
+      "Arsínoe",
+      "Urraca",
+      "Ana",
+      "Victoria",
+      "Guillermina",
+      "Juliana",
+      "Teodora",
+      "Violante",
+      "Matilde",
+      "Petronila",
+      "Constanza",
+      "Sofía",
+      "Elizabeth",
+      "Luisa",
+      "Brígida",
+      "Josefina",
+      "Estefanía",
+      "Sancha",
+      "Teresa",
+      "Carlota",
+      "Tamara",
+      "Ranavalona"
+    ]
+  },
+  "clock": {
+    "join": " ",
+    "hour": false,
+    "zero": true
+  },
+  "clock_before": [
+    "las",
+    "la"
+  ],
+  "clock_table": "%spellout-cardinal-feminine",
+  "variants": {
+    "dieciseis": "dieciséis",
+    "veintiun": "veintiún",
+    "veintidos": "veintidós",
+    "veintitres": "veintitrés",
+    "veintiseis": "veintiséis",
+    "millon": "millón",
+    "billon": "billón",
+    "septimo": "séptimo",
+    "septima": "séptima",
+    "decimo": "décimo",
+    "decima": "décima",
+    "vigesimo": "vigésimo",
+    "vigesima": "vigésima",
+    "decimoseptimo": "decimoséptimo",
+    "decimoseptima": "decimoséptima",
+    "trigesimo": "trigésimo",
+    "trigesima": "trigésima"
+  },
+  "not_numbers": [
+    "segundos",
+    "cuartos",
+    "cuartas",
+    "octavos",
+    "décimas",
+    "centésimas",
+    "milésimas"
+  ],
+  "same": {
+    "\\bdecimoprimero?\\b": "undécimo",
+    "\\bdecimoprimer(os|as?)\\b": "undécim\\1",
+    "\\bdecimosegund([oa]s?)\\b": "duodécim\\1",
+    "\\b(vig|trig|cuadrag|quincuag|sexag|septuag|octog|nonag)esimo(primer(?:[oa]s?)?|segund[oa]s?|tercer(?:[oa]s?)?|cuart[oa]s?|quint[oa]s?|sext[oa]s?|s[ée]ptim[oa]s?|octav[oa]s?|noven[oa]s?)\\b": "\\1ésimo \\2",
+    "\\b(vig|trig|cuadrag|quincuag|sexag|septuag|octog|nonag)ésima (primer(?:[oa]s?)?|segund[oa]s?|tercer(?:[oa]s?)?|cuart[oa]s?|quint[oa]s?|sext[oa]s?|s[ée]ptim[oa]s?|octav[oa]s?|noven[oa]s?)\\b": "\\1ésimo \\2",
+    "\\bs[eé]tim([oa]s?)\\b": "séptim\\1",
+    "\\b(trein|cuaren|cincuen|sesen|seten|ochen|noven)tai(?=un[oa]?\\b|cuatro\\b|cinco\\b|siete\\b|ocho\\b|nueve\\b)": "\\1ta y ",
+    "\\b(trein|cuaren|cincuen|sesen|seten|ochen|noven)taiún\\b": "\\1ta y un",
+    "\\b(trein|cuaren|cincuen|sesen|seten|ochen|noven)taidós\\b": "\\1ta y dos",
+    "\\b(trein|cuaren|cincuen|sesen|seten|ochen|noven)taitrés\\b": "\\1ta y tres",
+    "\\b(trein|cuaren|cincuen|sesen|seten|ochen|noven)taiséis\\b": "\\1ta y seis",
+    "\\bveintiuna mil\\b": "veintiún mil",
+    "\\buna mil\\b": "un mil",
+    "\\bveintiún por (ciento|mil)\\b": "veintiuno por \\1",
+    "\\bun por (ciento|mil)\\b": "uno por \\1",
+    "\\b(?:cien por cien|ciento por ciento)\\b": "cien por ciento",
+    "\\bprimero de (?=enero\\b|febrero\\b|marzo\\b|abril\\b|mayo\\b|junio\\b|julio\\b|agosto\\b|sep?tiembre\\b|octubre\\b|noviembre\\b|diciembre\\b)": "uno de ",
+    "\\bsetiembre\\b": "septiembre",
+    "\\bsiglo uno\\b": "siglo primero",
+    "\\bsiglo dos\\b": "siglo segundo",
+    "\\bsiglo tres\\b": "siglo tercero",
+    "\\bsiglo cuatro\\b": "siglo cuarto",
+    "\\bsiglo cinco\\b": "siglo quinto",
+    "\\bsiglo seis\\b": "siglo sexto",
+    "\\bsiglo siete\\b": "siglo séptimo",
+    "\\bsiglo ocho\\b": "siglo octavo",
+    "\\bsiglo nueve\\b": "siglo noveno",
+    "\\bsiglo diez\\b": "siglo décimo",
+    "\\bkilo(s?)\\b": "kilogramo\\1",
+    "\\bcentígrados?\\b": "celsius"
+  },
+  "corrections": {
+    "octingésim": "octingentésim",
+    "decimoprimero": "undécimo",
+    "decimoprimera": "undécima",
+    "decimosegund": "duodécim",
+    "veintiún milésim": "veintiunmilésim",
+    "dieciséis milésim": "dieciseismilésim",
+    "veintidós milésim": "veintidosmilésim",
+    "veintitrés milésim": "veintitresmilésim",
+    "veintiséis milésim": "veintiseismilésim",
+    " milésim": "milésim",
+    "un millonésim": "millonésim",
+    "un billonésim": "billonésim",
+    " millonésim": "millonésim",
+    " billonésim": "billonésim",
+    "y unmilésim": "y un milésim"
+  },
+  "cents": {
+    "join": " con "
+  },
+  "big_words": [
+    "mil millones",
+    "millón",
+    "millones",
+    "billón",
+    "billones"
+  ],
+  "not_scales": [
+    "B"
+  ],
+  "number_short": {
+    "§§": "párrafos",
+    "n.": "número",
+    "N.": "número",
+    "p.": "página",
+    "pp.": "páginas",
+    "Art": "artículo",
+    "§": "párrafo",
+    "No.": "número",
+    "≈": "aproximadamente",
+    "Nro.": "número",
+    "nro.": "número",
+    "Nro": "número",
+    "nro": "número"
+  },
+  "default_gender": "masculine",
+  "rules": {
+    "%spellout-cardinal-feminine": {
+      "2000": "<%spellout-cardinal-feminine< mil[ >>]"
+    }
+  },
+  "articles": {
+    "las": "feminine",
+    "los": "masculine",
+    "unas": "feminine",
+    "unos": "masculine",
+    "muchas": "feminine",
+    "muchos": "masculine"
+  },
+  "year_table": "%spellout-numbering",
+  "year_before": [
+    "en",
+    "desde",
+    "hasta",
+    "de",
+    "del",
+    "entre",
+    "año"
+  ],
+  "keeps_hyphen": true,
+  "fractions": {
+    "1/2": "un medio",
+    "1/3": "un tercio",
+    "2/3": "dos tercios",
+    "1/4": "un cuarto",
+    "3/4": "tres cuartos",
+    "more": " y medio",
+    "feminine": "media",
+    "mixed": " y ",
+    "of": "de",
+    "half": {
+      "masculine": "medio",
+      "feminine": "media"
+    }
+  },
+  "in_one": {
+    "words": [
+      "en"
+    ],
+    "said": "en uno",
+    "counts": "hora|día|semana|mes|año|minuto|partido|y |de "
+  },
+  "proportion": {
+    "before": "proporci\\w+|escala|relación|ratio",
+    "word": "a",
+    "table": "%spellout-numbering"
+  },
+  "clock_labels": "hora(?:rio)?|inicio",
+  "between": {
+    "=": "es igual a",
+    "x": "por",
+    "+": "más"
+  },
+  "number_word": "número",
+  "out_of": "de",
+  "point": "punto",
+  "slash_dates": [
+    "el",
+    "al",
+    "del",
+    "día",
+    "desde"
+  ],
+  "per": {
+    "mes": "al mes",
+    "año": "al año",
+    "día": "al día",
+    "hora": "por hora",
+    "h": "por hora",
+    "min": "por minuto",
+    "kg": "por kilo",
+    "m²": "por metro cuadrado",
+    "persona": "por persona",
+    "noche": "por noche",
+    "unidad": "por unidad",
+    "s": "por segundo",
+    "seg": "por segundo",
+    "L": "por litro",
+    "l": "por litro",
+    "ml": "por mililitro",
+    "mL": "por mililitro",
+    "m2": "por metro cuadrado",
+    "cm²": "por centímetro cuadrado",
+    "cm2": "por centímetro cuadrado",
+    "m³": "por metro cúbico",
+    "m3": "por metro cúbico",
+    "g": "por gramo",
+    "km": "por kilómetro",
+    "m": "por metro",
+    "dl": "por decilitro"
+  },
+  "dot": "punto",
+  "slash": "barra",
+  "hms": [
+    "duración",
+    "maratón",
+    "corrió",
+    "dura",
+    "duró",
+    "crono"
+  ],
+  "hms_weak": [
+    "tiempo",
+    "carrera",
+    "marca"
+  ],
+  "times": {
+    "one": "vez",
+    "other": "veces"
+  },
+  "money_codes": [
+    "MXN",
+    "COP",
+    "ARS",
+    "CLP",
+    "PEN",
+    "SEK",
+    "NOK",
+    "DKK"
+  ],
+  "hms_at": [
+    "a"
+  ],
+  "month_abbr": [
+    [
+      "ene"
+    ],
+    [
+      "feb"
+    ],
+    [
+      "mar"
+    ],
+    [
+      "abr"
+    ],
+    [
+      "may"
+    ],
+    [
+      "jun"
+    ],
+    [
+      "jul"
+    ],
+    [
+      "ago"
+    ],
+    [
+      "sep",
+      "sept",
+      "set"
+    ],
+    [
+      "oct"
+    ],
+    [
+      "nov"
+    ],
+    [
+      "dic"
+    ]
+  ],
+  "signs": [
+    "S/.",
+    "S/"
+  ],
+  "weekdays": [
+    "lunes",
+    "martes",
+    "miércoles",
+    "miercoles",
+    "jueves",
+    "viernes",
+    "sábado",
+    "sabado",
+    "domingo"
+  ],
+  "day_words": [
+    "día",
+    "dia"
+  ],
+  "ordinal_nouns": [
+    "jornada",
+    "fecha",
+    "edición",
+    "puesto",
+    "lugar",
+    "curso",
+    "grado",
+    "piso",
+    "planta",
+    "temporada",
+    "etapa",
+    "ronda",
+    "semestre",
+    "trimestre",
+    "año de primaria",
+    "año de secundaria"
+  ],
+  "everyday": {
+    "early": [
+      ["[Ø∅⌀] ?(?=\\d)", "diámetro "],
+      ["diámetro diámetro ", "diámetro "],
+      ["(?<=\\d) ?([kKMG]B)/(?:s|sec|sek)(?!\\w)", " \\1 por segundo"],
+      ["(?<=a )([2-9]\\d|1\\d\\d) ?º(?=[ ,.;!?]|$)(?! \\w*(?:piso|aniversario|puesto|lugar|puerta))", "\\1 grados"],
+      ["(?<!\\w)([Cc])ap\\. ?(?=\\d)", "\\1apítulo "],
+      ["(?<![\\d°'])(?<!° )(\\d{1,3})'([0-5]?\\d)(?:\\\"|”|'')(?!\\w)", "\\1 minutos \\2 segundos"],
+      ["(?<!\\w)# ?(?=\\d)", "número "],
+      ["(?<!\\w)(?:Cra|Kra|Cr)\\. ?(?=\\d)", "carrera "],
+      ["(?<!\\w)Cl\\. ?(?=\\d)", "calle "],
+      ["(?<!\\w)min (?=\\d)", "minuto "],
+      ["(?<!\\w)L a V(?!\\w)", "lunes a viernes"],
+      ["(?<!\\w)km (?=\\d)", "kilómetro "],
+      ["(?<=de )km(?!\\w)", "kilómetros"],
+      ["(?<=\\d)am(?!\\w)", " a. m."],
+      ["(?<=\\d)pm(?!\\w)", " p. m."]
+    ],
+    "sums": {"x": "por", ":": "entre"},
+    "week": {"short": ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"], "names": ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"], "join": " a ", "to": "a", "in": "el|El|los|del|al", "clear": ["sáb", "mié"], "and": "y|o"},
+    "said": [["(?<!\\d)(\\d{3}/\\d{2}) ?R ?(\\d\\d)(?!\\d)", "{1} R {2:count}"]],
+    "ends": {"after": "etc|a\\. ?m|p\\. ?m"}
+  }
+}

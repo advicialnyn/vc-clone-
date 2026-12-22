@@ -1,0 +1,1997 @@
+{
+ "numbers": {
+  "%spellout-numbering-year-latn": {
+   "int": [
+    [0, 1, "=0="],
+    [1, 1, "元"],
+    [2, 1, "=0="]
+   ],
+   "dec": "=0.0="
+  },
+  "%spellout-numbering-year": {
+   "int": [
+    [0, 1, "=%spellout-numbering="],
+    [1, 1, "元"],
+    [2, 1, "=%spellout-numbering="],
+    [1000, 1000, "=%%spellout-numbering-year-digits="],
+    [10000, 10000, "=%spellout-numbering="]
+   ],
+   "dec": "=0.0="
+  },
+  "%%spellout-numbering-year-digits": {
+   "int": [
+    [0, 1, "=%spellout-numbering="],
+    [10, 10, "<<>>>"],
+    [100, 100, "<<>>>"],
+    [1000, 1000, "<<>>>"]
+   ]
+  },
+  "%spellout-numbering": {
+   "int": [
+    [0, 1, "=%spellout-cardinal="]
+   ]
+  },
+  "%spellout-cardinal-financial": {
+   "int": [
+    [0, 1, "零"],
+    [1, 1, "壱"],
+    [2, 1, "弐"],
+    [3, 1, "参"],
+    [4, 1, "四"],
+    [5, 1, "伍"],
+    [6, 1, "六"],
+    [7, 1, "七"],
+    [8, 1, "八"],
+    [9, 1, "九"],
+    [10, 10, "拾[>>]"],
+    [20, 10, "<<拾[>>]"],
+    [100, 100, "<<百[>>]"],
+    [1000, 1000, "<<千[>>]"],
+    [10000, 10000, "<<萬[>>]"],
+    [100000000, 100000000, "<<億[>>]"],
+    [1000000000000, 1000000000000, "<<兆[>>]"],
+    [10000000000000000, 10000000000000000, "<<京[>>]"],
+    [1000000000000000000, 1000000000000000000, "=#,##0="]
+   ],
+   "dec": "<<点>>>"
+  },
+  "%spellout-cardinal": {
+   "int": [
+    [0, 1, "〇"],
+    [1, 1, "一"],
+    [2, 1, "二"],
+    [3, 1, "三"],
+    [4, 1, "四"],
+    [5, 1, "五"],
+    [6, 1, "六"],
+    [7, 1, "七"],
+    [8, 1, "八"],
+    [9, 1, "九"],
+    [10, 10, "十[>>]"],
+    [20, 10, "<<十[>>]"],
+    [100, 100, "百[>>]"],
+    [200, 100, "<<百[>>]"],
+    [1000, 1000, "千[>>]"],
+    [2000, 1000, "<<千[>>]"],
+    [10000, 10000, "<<万[>>]"],
+    [100000000, 100000000, "<<億[>>]"],
+    [1000000000000, 1000000000000, "<<兆[>>]"],
+    [10000000000000000, 10000000000000000, "<<京[>>]"],
+    [1000000000000000000, 1000000000000000000, "=#,##0="]
+   ],
+   "dec": "<<・>>>"
+  },
+  "%spellout-ordinal": {
+   "int": [
+    [0, 1, "第=%spellout-numbering="]
+   ],
+   "dec": "=#,##0.#="
+  },
+  "%digits-ordinal": {
+   "int": [
+    [0, 1, "第=#,##0="]
+   ]
+  }
+ },
+ "plurals": {},
+ "units": {
+  "acceleration-meter-per-square-second": {
+   "gender": "",
+   "short": [
+    "m/s²"
+   ],
+   "forms": {
+    "other|": "メートル毎秒毎秒"
+   }
+  },
+  "angle-arc-minute": {
+   "gender": "",
+   "short": [
+    "分"
+   ],
+   "forms": {
+    "other|": "分"
+   }
+  },
+  "angle-arc-second": {
+   "gender": "",
+   "short": [
+    "秒"
+   ],
+   "forms": {
+    "other|": "秒"
+   }
+  },
+  "angle-degree": {
+   "gender": "",
+   "short": [
+    "度"
+   ],
+   "forms": {
+    "other|": "度"
+   }
+  },
+  "angle-radian": {
+   "gender": "",
+   "short": [
+    "rad"
+   ],
+   "forms": {
+    "other|": "ラジアン"
+   }
+  },
+  "angle-revolution": {
+   "gender": "",
+   "short": [
+    "rev"
+   ],
+   "forms": {
+    "other|": "回転"
+   }
+  },
+  "angle-steradian": {
+   "gender": "",
+   "short": [
+    "sr"
+   ],
+   "forms": {
+    "other|": "ステラジアン"
+   }
+  },
+  "area-acre": {
+   "gender": "",
+   "short": [
+    "ac"
+   ],
+   "forms": {
+    "other|": "エーカー"
+   }
+  },
+  "area-bu-jp": {
+   "gender": "",
+   "short": [
+    "歩"
+   ],
+   "forms": {
+    "other|": "歩"
+   }
+  },
+  "area-cho": {
+   "gender": "",
+   "short": [
+    "町"
+   ],
+   "forms": {
+    "other|": "町"
+   }
+  },
+  "area-dunam": {
+   "gender": "",
+   "short": [
+    "ドゥナム"
+   ],
+   "forms": {
+    "other|": "ドゥナム"
+   }
+  },
+  "area-hectare": {
+   "gender": "",
+   "short": [
+    "ha"
+   ],
+   "forms": {
+    "other|": "ヘクタール"
+   }
+  },
+  "area-se-jp": {
+   "gender": "",
+   "short": [
+    "畝"
+   ],
+   "forms": {
+    "other|": "畝"
+   }
+  },
+  "area-square-centimeter": {
+   "gender": "",
+   "short": [
+    "cm²"
+   ],
+   "forms": {
+    "other|": "平方センチメートル"
+   }
+  },
+  "area-square-foot": {
+   "gender": "",
+   "short": [
+    "ft²"
+   ],
+   "forms": {
+    "other|": "平方フィート"
+   }
+  },
+  "area-square-inch": {
+   "gender": "",
+   "short": [
+    "in²"
+   ],
+   "forms": {
+    "other|": "平方インチ"
+   }
+  },
+  "area-square-kilometer": {
+   "gender": "",
+   "short": [
+    "km²"
+   ],
+   "forms": {
+    "other|": "平方キロメートル"
+   }
+  },
+  "area-square-meter": {
+   "gender": "",
+   "short": [
+    "m²"
+   ],
+   "forms": {
+    "other|": "平方メートル"
+   }
+  },
+  "area-square-mile": {
+   "gender": "",
+   "short": [
+    "mi²"
+   ],
+   "forms": {
+    "other|": "平方マイル"
+   }
+  },
+  "area-square-yard": {
+   "gender": "",
+   "short": [
+    "yd²"
+   ],
+   "forms": {
+    "other|": "平方ヤード"
+   }
+  },
+  "concentr-item": {
+   "gender": "",
+   "short": [
+    "項目"
+   ],
+   "forms": {
+    "other|": "項目"
+   }
+  },
+  "concentr-karat": {
+   "gender": "",
+   "short": [
+    "金"
+   ],
+   "forms": {
+    "other|": "金"
+   }
+  },
+  "concentr-katal": {
+   "gender": "",
+   "short": [
+    "kat"
+   ],
+   "forms": {
+    "other|": "カタール"
+   }
+  },
+  "concentr-milligram-ofglucose-per-deciliter": {
+   "gender": "",
+   "short": [
+    "mg/dL"
+   ],
+   "forms": {
+    "other|": "ミリグラム毎デシリットル"
+   }
+  },
+  "concentr-millimole-per-liter": {
+   "gender": "",
+   "short": [
+    "mmol/L"
+   ],
+   "forms": {
+    "other|": "ミリモル毎リットル"
+   }
+  },
+  "concentr-mole": {
+   "gender": "",
+   "short": [
+    "mol"
+   ],
+   "forms": {
+    "other|": "モル"
+   }
+  },
+  "concentr-ofglucose": {
+   "gender": "",
+   "short": [
+    "Glc"
+   ],
+   "forms": {
+    "other|": "グルコース"
+   }
+  },
+  "concentr-part": {
+   "gender": "",
+   "short": [
+    "パーツ"
+   ],
+   "forms": {
+    "other|": "パーツ"
+   }
+  },
+  "concentr-percent": {
+   "gender": "",
+   "short": [
+    "%"
+   ],
+   "forms": {
+    "other|": "パーセント"
+   }
+  },
+  "concentr-permille": {
+   "gender": "",
+   "short": [
+    "‰"
+   ],
+   "forms": {
+    "other|": "パーミル"
+   }
+  },
+  "concentr-permyriad": {
+   "gender": "",
+   "short": [
+    "‱"
+   ],
+   "forms": {
+    "other|": "パーミリアド"
+   }
+  },
+  "consumption-liter-per-100-kilometer": {
+   "gender": "",
+   "short": [
+    "L/100km"
+   ],
+   "forms": {
+    "other|": "リットル毎100キロメートル"
+   }
+  },
+  "consumption-liter-per-kilometer": {
+   "gender": "",
+   "short": [
+    "L/km"
+   ],
+   "forms": {
+    "other|": "リットル毎キロメートル"
+   }
+  },
+  "consumption-mile-per-gallon": {
+   "gender": "",
+   "short": [
+    "mpg"
+   ],
+   "forms": {
+    "other|": "マイル毎ガロン"
+   }
+  },
+  "consumption-mile-per-gallon-imperial": {
+   "gender": "",
+   "short": [
+    "mpg Imp."
+   ],
+   "forms": {
+    "other|": "マイル毎英ガロン"
+   }
+  },
+  "digital-bit": {
+   "gender": "",
+   "short": [
+    "bit"
+   ],
+   "forms": {
+    "other|": "ビット"
+   }
+  },
+  "digital-byte": {
+   "gender": "",
+   "short": [
+    "byte"
+   ],
+   "forms": {
+    "other|": "バイト"
+   }
+  },
+  "digital-gigabit": {
+   "gender": "",
+   "short": [
+    "Gb"
+   ],
+   "forms": {
+    "other|": "ギガビット"
+   }
+  },
+  "digital-gigabyte": {
+   "gender": "",
+   "short": [
+    "GB"
+   ],
+   "forms": {
+    "other|": "ギガバイト"
+   }
+  },
+  "digital-kilobit": {
+   "gender": "",
+   "short": [
+    "kb"
+   ],
+   "forms": {
+    "other|": "キロビット"
+   }
+  },
+  "digital-kilobyte": {
+   "gender": "",
+   "short": [
+    "KB"
+   ],
+   "forms": {
+    "other|": "キロバイト"
+   }
+  },
+  "digital-megabit": {
+   "gender": "",
+   "short": [
+    "Mb"
+   ],
+   "forms": {
+    "other|": "メガビット"
+   }
+  },
+  "digital-megabyte": {
+   "gender": "",
+   "short": [
+    "MB"
+   ],
+   "forms": {
+    "other|": "メガバイト"
+   }
+  },
+  "digital-petabyte": {
+   "gender": "",
+   "short": [
+    "PB"
+   ],
+   "forms": {
+    "other|": "ペタバイト"
+   }
+  },
+  "digital-terabit": {
+   "gender": "",
+   "short": [
+    "Tb"
+   ],
+   "forms": {
+    "other|": "テラビット"
+   }
+  },
+  "digital-terabyte": {
+   "gender": "",
+   "short": [
+    "TB"
+   ],
+   "forms": {
+    "other|": "テラバイト"
+   }
+  },
+  "duration-century": {
+   "gender": "",
+   "short": [
+    "世紀"
+   ],
+   "forms": {
+    "other|": "世紀"
+   }
+  },
+  "duration-day": {
+   "gender": "",
+   "short": [
+    "日"
+   ],
+   "forms": {
+    "other|": "日"
+   }
+  },
+  "duration-decade": {
+   "gender": "",
+   "short": [
+    "十年"
+   ],
+   "forms": {
+    "other|": "十年"
+   }
+  },
+  "duration-hour": {
+   "gender": "",
+   "short": [
+    "時間"
+   ],
+   "forms": {
+    "other|": "時間"
+   }
+  },
+  "duration-microsecond": {
+   "gender": "",
+   "short": [
+    "μs"
+   ],
+   "forms": {
+    "other|": "マイクロ秒"
+   }
+  },
+  "duration-millisecond": {
+   "gender": "",
+   "short": [
+    "ms"
+   ],
+   "forms": {
+    "other|": "ミリ秒"
+   }
+  },
+  "duration-minute": {
+   "gender": "",
+   "short": [
+    "分"
+   ],
+   "forms": {
+    "other|": "分"
+   }
+  },
+  "duration-month": {
+   "gender": "",
+   "short": [
+    "か月"
+   ],
+   "forms": {
+    "other|": "か月"
+   }
+  },
+  "duration-nanosecond": {
+   "gender": "",
+   "short": [
+    "ns"
+   ],
+   "forms": {
+    "other|": "ナノ秒"
+   }
+  },
+  "duration-night": {
+   "gender": "",
+   "short": [
+    "泊"
+   ],
+   "forms": {
+    "other|": "泊"
+   }
+  },
+  "duration-quarter": {
+   "gender": "",
+   "short": [
+    "四半期"
+   ],
+   "forms": {
+    "other|": "四半期"
+   }
+  },
+  "duration-second": {
+   "gender": "",
+   "short": [
+    "秒"
+   ],
+   "forms": {
+    "other|": "秒"
+   }
+  },
+  "duration-week": {
+   "gender": "",
+   "short": [
+    "週間"
+   ],
+   "forms": {
+    "other|": "週間"
+   }
+  },
+  "duration-year": {
+   "gender": "",
+   "short": [
+    "年"
+   ],
+   "forms": {
+    "other|": "年"
+   }
+  },
+  "electric-ampere": {
+   "gender": "",
+   "short": [
+    "A"
+   ],
+   "forms": {
+    "other|": "アンペア"
+   }
+  },
+  "electric-coulomb": {
+   "gender": "",
+   "short": [
+    "C"
+   ],
+   "forms": {
+    "other|": "クーロン"
+   }
+  },
+  "electric-farad": {
+   "gender": "",
+   "short": [
+    "F"
+   ],
+   "forms": {
+    "other|": "ファラド"
+   }
+  },
+  "electric-henry": {
+   "gender": "",
+   "short": [
+    "H"
+   ],
+   "forms": {
+    "other|": "ヘンリー"
+   }
+  },
+  "electric-milliampere": {
+   "gender": "",
+   "short": [
+    "mA"
+   ],
+   "forms": {
+    "other|": "ミリアンペア"
+   }
+  },
+  "electric-ohm": {
+   "gender": "",
+   "short": [
+    "Ω"
+   ],
+   "forms": {
+    "other|": "オーム"
+   }
+  },
+  "electric-siemens": {
+   "gender": "",
+   "short": [
+    "S"
+   ],
+   "forms": {
+    "other|": "ジーメンス"
+   }
+  },
+  "electric-volt": {
+   "gender": "",
+   "short": [
+    "V"
+   ],
+   "forms": {
+    "other|": "ボルト"
+   }
+  },
+  "energy-becquerel": {
+   "gender": "",
+   "short": [
+    "Bq"
+   ],
+   "forms": {
+    "other|": "ベクレル"
+   }
+  },
+  "energy-british-thermal-unit": {
+   "gender": "",
+   "short": [
+    "BTU"
+   ],
+   "forms": {
+    "other|": "英熱量"
+   }
+  },
+  "energy-calorie": {
+   "gender": "",
+   "short": [
+    "cal"
+   ],
+   "forms": {
+    "other|": "カロリー"
+   }
+  },
+  "energy-calorie-it": {
+   "gender": "",
+   "short": [
+    "cal-IT"
+   ],
+   "forms": {
+    "other|": "国際蒸気表カロリー"
+   }
+  },
+  "energy-electronvolt": {
+   "gender": "",
+   "short": [
+    "eV"
+   ],
+   "forms": {
+    "other|": "電子ボルト"
+   }
+  },
+  "energy-foodcalorie": {
+   "gender": "",
+   "short": [
+    "cal"
+   ],
+   "forms": {
+    "other|": "カロリー"
+   }
+  },
+  "energy-gray": {
+   "gender": "",
+   "short": [
+    "Gy"
+   ],
+   "forms": {
+    "other|": "グレイ"
+   }
+  },
+  "energy-joule": {
+   "gender": "",
+   "short": [
+    "J"
+   ],
+   "forms": {
+    "other|": "ジュール"
+   }
+  },
+  "energy-kilocalorie": {
+   "gender": "",
+   "short": [
+    "kcal"
+   ],
+   "forms": {
+    "other|": "キロカロリー"
+   }
+  },
+  "energy-kilojoule": {
+   "gender": "",
+   "short": [
+    "kJ"
+   ],
+   "forms": {
+    "other|": "キロジュール"
+   }
+  },
+  "energy-kilowatt-hour": {
+   "gender": "",
+   "short": [
+    "kWh"
+   ],
+   "forms": {
+    "other|": "キロワット時"
+   }
+  },
+  "energy-sievert": {
+   "gender": "",
+   "short": [
+    "Sv"
+   ],
+   "forms": {
+    "other|": "シーベルト"
+   }
+  },
+  "energy-therm-us": {
+   "gender": "",
+   "short": [
+    "米サーム"
+   ],
+   "forms": {
+    "other|": "米サーム"
+   }
+  },
+  "force-kilogram-force": {
+   "gender": "",
+   "short": [
+    "kgf"
+   ],
+   "forms": {
+    "other|": "重量キログラム"
+   }
+  },
+  "force-kilowatt-hour-per-100-kilometer": {
+   "gender": "",
+   "short": [
+    "kWh/100km"
+   ],
+   "forms": {
+    "other|": "キロワット時毎100キロメートル"
+   }
+  },
+  "force-newton": {
+   "gender": "",
+   "short": [
+    "N"
+   ],
+   "forms": {
+    "other|": "ニュートン"
+   }
+  },
+  "force-pound-force": {
+   "gender": "",
+   "short": [
+    "lbf"
+   ],
+   "forms": {
+    "other|": "重量ポンド"
+   }
+  },
+  "frequency-gigahertz": {
+   "gender": "",
+   "short": [
+    "GHz"
+   ],
+   "forms": {
+    "other|": "ギガヘルツ"
+   }
+  },
+  "frequency-hertz": {
+   "gender": "",
+   "short": [
+    "Hz"
+   ],
+   "forms": {
+    "other|": "ヘルツ"
+   }
+  },
+  "frequency-kilohertz": {
+   "gender": "",
+   "short": [
+    "kHz"
+   ],
+   "forms": {
+    "other|": "キロヘルツ"
+   }
+  },
+  "frequency-megahertz": {
+   "gender": "",
+   "short": [
+    "MHz"
+   ],
+   "forms": {
+    "other|": "メガヘルツ"
+   }
+  },
+  "graphics-dot": {
+   "gender": "",
+   "short": [
+    "ドット"
+   ],
+   "forms": {
+    "other|": "ドット"
+   }
+  },
+  "graphics-dot-per-centimeter": {
+   "gender": "",
+   "short": [
+    "dpcm"
+   ],
+   "forms": {
+    "other|": "ドット/cm"
+   }
+  },
+  "graphics-dot-per-inch": {
+   "gender": "",
+   "short": [
+    "dpi"
+   ],
+   "forms": {
+    "other|": "ドット/インチ"
+   }
+  },
+  "graphics-megapixel": {
+   "gender": "",
+   "short": [
+    "MP"
+   ],
+   "forms": {
+    "other|": "メガピクセル"
+   }
+  },
+  "graphics-pixel": {
+   "gender": "",
+   "short": [
+    "px"
+   ],
+   "forms": {
+    "other|": "ピクセル"
+   }
+  },
+  "graphics-pixel-per-centimeter": {
+   "gender": "",
+   "short": [
+    "ppcm"
+   ],
+   "forms": {
+    "other|": "ピクセル/cm"
+   }
+  },
+  "graphics-pixel-per-inch": {
+   "gender": "",
+   "short": [
+    "ppi"
+   ],
+   "forms": {
+    "other|": "ピクセル/インチ"
+   }
+  },
+  "length-astronomical-unit": {
+   "gender": "",
+   "short": [
+    "au"
+   ],
+   "forms": {
+    "other|": "天文単位"
+   }
+  },
+  "length-centimeter": {
+   "gender": "",
+   "short": [
+    "cm"
+   ],
+   "forms": {
+    "other|": "センチメートル"
+   }
+  },
+  "length-decimeter": {
+   "gender": "",
+   "short": [
+    "dm"
+   ],
+   "forms": {
+    "other|": "デシメートル"
+   }
+  },
+  "length-earth-radius": {
+   "gender": "",
+   "short": [
+    "R⊕"
+   ],
+   "forms": {
+    "other|": "地球半径"
+   }
+  },
+  "length-fathom": {
+   "gender": "",
+   "short": [
+    "fth"
+   ],
+   "forms": {
+    "other|": "ファゾム"
+   }
+  },
+  "length-foot": {
+   "gender": "",
+   "short": [
+    "ft"
+   ],
+   "forms": {
+    "other|": "フィート"
+   }
+  },
+  "length-furlong": {
+   "gender": "",
+   "short": [
+    "fur"
+   ],
+   "forms": {
+    "other|": "ハロン"
+   }
+  },
+  "length-inch": {
+   "gender": "",
+   "short": [
+    "in"
+   ],
+   "forms": {
+    "other|": "インチ"
+   }
+  },
+  "length-jo-jp": {
+   "gender": "",
+   "short": [
+    "丈"
+   ],
+   "forms": {
+    "other|": "丈"
+   }
+  },
+  "length-ken": {
+   "gender": "",
+   "short": [
+    "間"
+   ],
+   "forms": {
+    "other|": "間"
+   }
+  },
+  "length-kilometer": {
+   "gender": "",
+   "short": [
+    "km"
+   ],
+   "forms": {
+    "other|": "キロメートル"
+   }
+  },
+  "length-light-year": {
+   "gender": "",
+   "short": [
+    "光年"
+   ],
+   "forms": {
+    "other|": "光年"
+   }
+  },
+  "length-meter": {
+   "gender": "",
+   "short": [
+    "m"
+   ],
+   "forms": {
+    "other|": "メートル"
+   }
+  },
+  "length-micrometer": {
+   "gender": "",
+   "short": [
+    "μm"
+   ],
+   "forms": {
+    "other|": "マイクロメートル"
+   }
+  },
+  "length-mile": {
+   "gender": "",
+   "short": [
+    "mi"
+   ],
+   "forms": {
+    "other|": "マイル"
+   }
+  },
+  "length-mile-scandinavian": {
+   "gender": "",
+   "short": [
+    "smi"
+   ],
+   "forms": {
+    "other|": "スカンジナビアマイル"
+   }
+  },
+  "length-millimeter": {
+   "gender": "",
+   "short": [
+    "mm"
+   ],
+   "forms": {
+    "other|": "ミリメートル"
+   }
+  },
+  "length-nanometer": {
+   "gender": "",
+   "short": [
+    "nm"
+   ],
+   "forms": {
+    "other|": "ナノメートル"
+   }
+  },
+  "length-nautical-mile": {
+   "gender": "",
+   "short": [
+    "海里"
+   ],
+   "forms": {
+    "other|": "海里"
+   }
+  },
+  "length-parsec": {
+   "gender": "",
+   "short": [
+    "pc"
+   ],
+   "forms": {
+    "other|": "パーセク"
+   }
+  },
+  "length-picometer": {
+   "gender": "",
+   "short": [
+    "pm"
+   ],
+   "forms": {
+    "other|": "ピコメートル"
+   }
+  },
+  "length-point": {
+   "gender": "",
+   "short": [
+    "pt"
+   ],
+   "forms": {
+    "other|": "ポイント"
+   }
+  },
+  "length-ri-jp": {
+   "gender": "",
+   "short": [
+    "里"
+   ],
+   "forms": {
+    "other|": "里"
+   }
+  },
+  "length-rin": {
+   "gender": "",
+   "short": [
+    "厘"
+   ],
+   "forms": {
+    "other|": "厘"
+   }
+  },
+  "length-shaku-cloth": {
+   "gender": "",
+   "short": [
+    "鯨尺"
+   ],
+   "forms": {
+    "other|": "鯨尺"
+   }
+  },
+  "length-shaku-length": {
+   "gender": "",
+   "short": [
+    "尺"
+   ],
+   "forms": {
+    "other|": "尺"
+   }
+  },
+  "length-solar-radius": {
+   "gender": "",
+   "short": [
+    "R☉"
+   ],
+   "forms": {
+    "other|": "太陽半径"
+   }
+  },
+  "length-sun": {
+   "gender": "",
+   "short": [
+    "寸"
+   ],
+   "forms": {
+    "other|": "寸"
+   }
+  },
+  "length-yard": {
+   "gender": "",
+   "short": [
+    "yd"
+   ],
+   "forms": {
+    "other|": "ヤード"
+   }
+  },
+  "light-candela": {
+   "gender": "",
+   "short": [
+    "cd"
+   ],
+   "forms": {
+    "other|": "カンデラ"
+   }
+  },
+  "light-lumen": {
+   "gender": "",
+   "short": [
+    "lm"
+   ],
+   "forms": {
+    "other|": "ルーメン"
+   }
+  },
+  "light-lux": {
+   "gender": "",
+   "short": [
+    "lx"
+   ],
+   "forms": {
+    "other|": "ルクス"
+   }
+  },
+  "light-solar-luminosity": {
+   "gender": "",
+   "short": [
+    "L☉"
+   ],
+   "forms": {
+    "other|": "太陽光度"
+   }
+  },
+  "magnetic-tesla": {
+   "gender": "",
+   "short": [
+    "T"
+   ],
+   "forms": {
+    "other|": "テスラ"
+   }
+  },
+  "magnetic-weber": {
+   "gender": "",
+   "short": [
+    "Wb"
+   ],
+   "forms": {
+    "other|": "ウェーバ"
+   }
+  },
+  "mass-carat": {
+   "gender": "",
+   "short": [
+    "ct"
+   ],
+   "forms": {
+    "other|": "カラット"
+   }
+  },
+  "mass-dalton": {
+   "gender": "",
+   "short": [
+    "Da"
+   ],
+   "forms": {
+    "other|": "ダルトン"
+   }
+  },
+  "mass-earth-mass": {
+   "gender": "",
+   "short": [
+    "M⊕"
+   ],
+   "forms": {
+    "other|": "地球質量"
+   }
+  },
+  "mass-fun": {
+   "gender": "",
+   "short": [
+    "分 - 質量"
+   ],
+   "forms": {
+    "other|": "分 - 質量"
+   }
+  },
+  "mass-grain": {
+   "gender": "",
+   "short": [
+    "グレーン"
+   ],
+   "forms": {
+    "other|": "グレーン"
+   }
+  },
+  "mass-gram": {
+   "gender": "",
+   "short": [
+    "g"
+   ],
+   "forms": {
+    "other|": "グラム"
+   }
+  },
+  "mass-kilogram": {
+   "gender": "",
+   "short": [
+    "kg"
+   ],
+   "forms": {
+    "other|": "キログラム"
+   }
+  },
+  "mass-microgram": {
+   "gender": "",
+   "short": [
+    "μg"
+   ],
+   "forms": {
+    "other|": "マイクログラム"
+   }
+  },
+  "mass-milligram": {
+   "gender": "",
+   "short": [
+    "mg"
+   ],
+   "forms": {
+    "other|": "ミリグラム"
+   }
+  },
+  "mass-ounce": {
+   "gender": "",
+   "short": [
+    "oz"
+   ],
+   "forms": {
+    "other|": "オンス"
+   }
+  },
+  "mass-ounce-troy": {
+   "gender": "",
+   "short": [
+    "oz t"
+   ],
+   "forms": {
+    "other|": "トロイオンス"
+   }
+  },
+  "mass-pound": {
+   "gender": "",
+   "short": [
+    "lb"
+   ],
+   "forms": {
+    "other|": "ポンド"
+   }
+  },
+  "mass-solar-mass": {
+   "gender": "",
+   "short": [
+    "M☉"
+   ],
+   "forms": {
+    "other|": "太陽質量"
+   }
+  },
+  "mass-stone": {
+   "gender": "",
+   "short": [
+    "st"
+   ],
+   "forms": {
+    "other|": "ストーン"
+   }
+  },
+  "mass-ton": {
+   "gender": "",
+   "short": [
+    "s/t"
+   ],
+   "forms": {
+    "other|": "米トン"
+   }
+  },
+  "mass-tonne": {
+   "gender": "",
+   "short": [
+    "t"
+   ],
+   "forms": {
+    "other|": "トン"
+   }
+  },
+  "power-gigawatt": {
+   "gender": "",
+   "short": [
+    "GW"
+   ],
+   "forms": {
+    "other|": "ギガワット"
+   }
+  },
+  "power-horsepower": {
+   "gender": "",
+   "short": [
+    "馬力"
+   ],
+   "forms": {
+    "other|": "馬力"
+   }
+  },
+  "power-kilowatt": {
+   "gender": "",
+   "short": [
+    "kW"
+   ],
+   "forms": {
+    "other|": "キロワット"
+   }
+  },
+  "power-megawatt": {
+   "gender": "",
+   "short": [
+    "MW"
+   ],
+   "forms": {
+    "other|": "メガワット"
+   }
+  },
+  "power-milliwatt": {
+   "gender": "",
+   "short": [
+    "mW"
+   ],
+   "forms": {
+    "other|": "ミリワット"
+   }
+  },
+  "power-watt": {
+   "gender": "",
+   "short": [
+    "W"
+   ],
+   "forms": {
+    "other|": "ワット"
+   }
+  },
+  "pressure-atmosphere": {
+   "gender": "",
+   "short": [
+    "atm"
+   ],
+   "forms": {
+    "other|": "気圧"
+   }
+  },
+  "pressure-bar": {
+   "gender": "",
+   "short": [
+    "bar"
+   ],
+   "forms": {
+    "other|": "バール"
+   }
+  },
+  "pressure-hectopascal": {
+   "gender": "",
+   "short": [
+    "hPa"
+   ],
+   "forms": {
+    "other|": "ヘクトパスカル"
+   }
+  },
+  "pressure-inch-ofhg": {
+   "gender": "",
+   "short": [
+    "inHg"
+   ],
+   "forms": {
+    "other|": "水銀柱インチ"
+   }
+  },
+  "pressure-kilopascal": {
+   "gender": "",
+   "short": [
+    "kPa"
+   ],
+   "forms": {
+    "other|": "キロパスカル"
+   }
+  },
+  "pressure-megapascal": {
+   "gender": "",
+   "short": [
+    "MPa"
+   ],
+   "forms": {
+    "other|": "メガパスカル"
+   }
+  },
+  "pressure-millibar": {
+   "gender": "",
+   "short": [
+    "mb"
+   ],
+   "forms": {
+    "other|": "ミリバール"
+   }
+  },
+  "pressure-millimeter-ofhg": {
+   "gender": "",
+   "short": [
+    "mm Hg"
+   ],
+   "forms": {
+    "other|": "水銀柱ミリメートル"
+   }
+  },
+  "pressure-ofhg": {
+   "gender": "",
+   "short": [
+    "Hg"
+   ],
+   "forms": {
+    "other|": "Hg"
+   }
+  },
+  "pressure-pascal": {
+   "gender": "",
+   "short": [
+    "Pa"
+   ],
+   "forms": {
+    "other|": "パスカル"
+   }
+  },
+  "pressure-pound-force-per-square-inch": {
+   "gender": "",
+   "short": [
+    "psi"
+   ],
+   "forms": {
+    "other|": "重量ポンド毎平方インチ"
+   }
+  },
+  "speed-knot": {
+   "gender": "",
+   "short": [
+    "kn"
+   ],
+   "forms": {
+    "other|": "ノット"
+   }
+  },
+  "speed-light-speed": {
+   "gender": "",
+   "short": [
+    "光"
+   ],
+   "forms": {
+    "other|": "光"
+   }
+  },
+  "temperature-generic": {
+   "gender": "",
+   "short": [
+    "°"
+   ],
+   "forms": {
+    "other|": "度"
+   }
+  },
+  "temperature-kelvin": {
+   "gender": "",
+   "short": [
+    "K"
+   ],
+   "forms": {
+    "other|": "ケルビン"
+   }
+  },
+  "torque-newton-meter": {
+   "gender": "",
+   "short": [
+    "N⋅m"
+   ],
+   "forms": {
+    "other|": "ニュートンメートル"
+   }
+  },
+  "torque-pound-force-foot": {
+   "gender": "",
+   "short": [
+    "lbf⋅ft"
+   ],
+   "forms": {
+    "other|": "ポンドフィート"
+   }
+  },
+  "volume-acre-foot": {
+   "gender": "",
+   "short": [
+    "ac ft"
+   ],
+   "forms": {
+    "other|": "エーカーフィート"
+   }
+  },
+  "volume-barrel": {
+   "gender": "",
+   "short": [
+    "bbl"
+   ],
+   "forms": {
+    "other|": "バレル"
+   }
+  },
+  "volume-bushel": {
+   "gender": "",
+   "short": [
+    "bu"
+   ],
+   "forms": {
+    "other|": "ブッシェル"
+   }
+  },
+  "volume-centiliter": {
+   "gender": "",
+   "short": [
+    "cL"
+   ],
+   "forms": {
+    "other|": "センチリットル"
+   }
+  },
+  "volume-cubic-centimeter": {
+   "gender": "",
+   "short": [
+    "cm³"
+   ],
+   "forms": {
+    "other|": "立方センチメートル"
+   }
+  },
+  "volume-cubic-foot": {
+   "gender": "",
+   "short": [
+    "ft³"
+   ],
+   "forms": {
+    "other|": "立方フィート"
+   }
+  },
+  "volume-cubic-inch": {
+   "gender": "",
+   "short": [
+    "in³"
+   ],
+   "forms": {
+    "other|": "立方インチ"
+   }
+  },
+  "volume-cubic-kilometer": {
+   "gender": "",
+   "short": [
+    "km³"
+   ],
+   "forms": {
+    "other|": "立方キロメートル"
+   }
+  },
+  "volume-cubic-meter": {
+   "gender": "",
+   "short": [
+    "m³"
+   ],
+   "forms": {
+    "other|": "立方メートル"
+   }
+  },
+  "volume-cubic-mile": {
+   "gender": "",
+   "short": [
+    "mi³"
+   ],
+   "forms": {
+    "other|": "立方マイル"
+   }
+  },
+  "volume-cubic-yard": {
+   "gender": "",
+   "short": [
+    "yd³"
+   ],
+   "forms": {
+    "other|": "立方ヤード"
+   }
+  },
+  "volume-cup": {
+   "gender": "",
+   "short": [
+    "カップ - 米国"
+   ],
+   "forms": {
+    "other|": "カップ - 米国"
+   }
+  },
+  "volume-cup-jp": {
+   "gender": "",
+   "short": [
+    "カップ"
+   ],
+   "forms": {
+    "other|": "カップ"
+   }
+  },
+  "volume-cup-metric": {
+   "gender": "",
+   "short": [
+    "mc"
+   ],
+   "forms": {
+    "other|": "メトリックカップ"
+   }
+  },
+  "volume-deciliter": {
+   "gender": "",
+   "short": [
+    "dL"
+   ],
+   "forms": {
+    "other|": "デシリットル"
+   }
+  },
+  "volume-dessert-spoon-imperial": {
+   "gender": "",
+   "short": [
+    "英デザートスプーン"
+   ],
+   "forms": {
+    "other|": "英デザートスプーン"
+   }
+  },
+  "volume-dram": {
+   "gender": "",
+   "short": [
+    "液量ドラム"
+   ],
+   "forms": {
+    "other|": "ドラム"
+   }
+  },
+  "volume-drop": {
+   "gender": "",
+   "short": [
+    "滴"
+   ],
+   "forms": {
+    "other|": "滴"
+   }
+  },
+  "volume-fluid-ounce": {
+   "gender": "",
+   "short": [
+    "fl oz"
+   ],
+   "forms": {
+    "other|": "液量オンス"
+   }
+  },
+  "volume-fluid-ounce-imperial": {
+   "gender": "",
+   "short": [
+    "fl oz Imp"
+   ],
+   "forms": {
+    "other|": "英液量オンス"
+   }
+  },
+  "volume-fluid-ounce-metric": {
+   "gender": "",
+   "short": [
+    "fl oz m."
+   ],
+   "forms": {
+    "other|": "メトリック液量オンス"
+   }
+  },
+  "volume-gallon": {
+   "gender": "",
+   "short": [
+    "gal"
+   ],
+   "forms": {
+    "other|": "ガロン"
+   }
+  },
+  "volume-gallon-imperial": {
+   "gender": "",
+   "short": [
+    "gal Imp."
+   ],
+   "forms": {
+    "other|": "英ガロン"
+   }
+  },
+  "volume-hectoliter": {
+   "gender": "",
+   "short": [
+    "hL"
+   ],
+   "forms": {
+    "other|": "ヘクトリットル"
+   }
+  },
+  "volume-jigger": {
+   "gender": "",
+   "short": [
+    "ジガー"
+   ],
+   "forms": {
+    "other|": "ジガー"
+   }
+  },
+  "volume-koku": {
+   "gender": "",
+   "short": [
+    "石"
+   ],
+   "forms": {
+    "other|": "石"
+   }
+  },
+  "volume-liter": {
+   "gender": "",
+   "short": [
+    "L"
+   ],
+   "forms": {
+    "other|": "リットル"
+   }
+  },
+  "volume-megaliter": {
+   "gender": "",
+   "short": [
+    "ML"
+   ],
+   "forms": {
+    "other|": "メガリットル"
+   }
+  },
+  "volume-milliliter": {
+   "gender": "",
+   "short": [
+    "ml"
+   ],
+   "forms": {
+    "other|": "ミリリットル"
+   }
+  },
+  "volume-pinch": {
+   "gender": "",
+   "short": [
+    "つまみ"
+   ],
+   "forms": {
+    "other|": "つまみ"
+   }
+  },
+  "volume-pint": {
+   "gender": "",
+   "short": [
+    "pt"
+   ],
+   "forms": {
+    "other|": "パイント"
+   }
+  },
+  "volume-pint-metric": {
+   "gender": "",
+   "short": [
+    "mpt"
+   ],
+   "forms": {
+    "other|": "メトリックパイント"
+   }
+  },
+  "volume-quart": {
+   "gender": "",
+   "short": [
+    "qt"
+   ],
+   "forms": {
+    "other|": "クォート"
+   }
+  },
+  "volume-quart-imperial": {
+   "gender": "",
+   "short": [
+    "qt Imp."
+   ],
+   "forms": {
+    "other|": "英クォート"
+   }
+  },
+  "volume-sai": {
+   "gender": "",
+   "short": [
+    "才"
+   ],
+   "forms": {
+    "other|": "才"
+   }
+  },
+  "volume-shaku": {
+   "gender": "",
+   "short": [
+    "勺"
+   ],
+   "forms": {
+    "other|": "勺"
+   }
+  },
+  "volume-tablespoon": {
+   "gender": "",
+   "short": [
+    "tbsp"
+   ],
+   "forms": {
+    "other|": "テーブルスプーン"
+   }
+  },
+  "volume-teaspoon": {
+   "gender": "",
+   "short": [
+    "tsp"
+   ],
+   "forms": {
+    "other|": "ティースプーン"
+   }
+  },
+  "volume-to-jp": {
+   "gender": "",
+   "short": [
+    "斗"
+   ],
+   "forms": {
+    "other|": "斗"
+   }
+  }
+ },
+ "scales": {},
+ "decimal": "↑↑↑",
+ "months": [
+  "1月",
+  "2月",
+  "3月",
+  "4月",
+  "5月",
+  "6月",
+  "7月",
+  "8月",
+  "9月",
+  "10月",
+  "11月",
+  "12月"
+ ],
+ "date": "y年M月d日"
+}

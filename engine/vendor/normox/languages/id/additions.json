@@ -1,0 +1,1269 @@
+{
+  "phone_plus": "plus",
+  "needs_model": false,
+  "groups": ".",
+  "minus": "minus",
+  "point": "titik",
+  "point_after": "(?i:versi|v|android|ios|windows|firmware|bluetooth|usb|wordpress|php|python|linux|ubuntu)\\.? ?$|(?<!\\w)(?=\\w*[A-Z]\\w*[A-Z])[A-Za-z]{2,} $",
+  "ampersand": {
+    "": "dan"
+  },
+  "and": [
+    "dan",
+    "atau"
+  ],
+  "first_table": "%spellout-cardinal",
+  "bare_ordinals": "none",
+  "signs": [
+    "Rp",
+    "RM",
+    "USD",
+    "US$",
+    "S$",
+    "$",
+    "€",
+    "£"
+  ],
+  "ordinal_prefix": "ke-",
+  "keeps_hyphen": true,
+  "own_endings": [
+    "an",
+    "nya"
+  ],
+  "range_word": "sampai",
+  "scores": [
+    "menang",
+    "kalah",
+    "skor",
+    "imbang",
+    "unggul",
+    "tertinggal",
+    "ketinggalan",
+    "kedudukan",
+    "hasil",
+    "kemenangan",
+    "kekalahan",
+    "tandang",
+    "kandang",
+    "bermain",
+    "berakhir",
+    "angka",
+    "telak",
+    "tipis",
+    "ditahan",
+    "menyerah",
+    "takluk",
+    "menaklukkan",
+    "mengalahkan"
+  ],
+  "scored": [
+    "atas",
+    "lawan",
+    "kontra",
+    "untuk",
+    "melawan"
+  ],
+  "money_scales": {
+    "M": "miliar",
+    "m": "miliar",
+    "jt": "juta",
+    "Jt": "juta",
+    "rb": "ribu",
+    "T": "triliun",
+    "k": "ribu",
+    "K": "ribu",
+    "jutaan": "jutaan",
+    "ribuan": "ribuan"
+  },
+  "big_words": [
+    "ribu",
+    "juta",
+    "miliar",
+    "milyar",
+    "triliun",
+    "trilyun"
+  ],
+  "scales": {
+    "rb": 1000,
+    "jt": 1000000
+  },
+  "not_scales": [
+    "M",
+    "T"
+  ],
+  "cents": {
+    "join": " ",
+    "one": " sen",
+    "other": " sen"
+  },
+  "same": {
+    "\\bmilyar\\b": "miliar",
+    "\\bdolar (?:amerika serikat|as|amerika)\\b": "dolar amerika"
+  },
+  "clock": {
+    "join": " ",
+    "hour": false,
+    "zero": "lewat"
+  },
+  "clock_table": "%spellout-cardinal",
+  "roman_ordinals_to": 39,
+  "roman_suffix": {
+    "": ""
+  },
+  "capital_rulers": false,
+  "rulers": {
+    "ruler": [
+      "Paulus",
+      "Charles",
+      "Elizabeth",
+      "Louis",
+      "Henry",
+      "George",
+      "Edward",
+      "William",
+      "James",
+      "Philip",
+      "Buwono",
+      "Buwana",
+      "Pakubuwono",
+      "Pakubuwana",
+      "Hamengkubuwono",
+      "Mangkunegara",
+      "Paku",
+      "Alam",
+      "Benediktus",
+      "Yohanes",
+      "Pius",
+      "Napoleon",
+      "Nicholas",
+      "Ramses",
+      "Wilhelm",
+      "Mehmed",
+      "Murad",
+      "Selim",
+      "Rama",
+      "Juliana",
+      "Willem"
+    ]
+  },
+  "roman_after": {
+    "abad": "ruler",
+    "dunia": "ruler",
+    "bab": "count",
+    "kelas": "count",
+    "komisi": "count",
+    "wilayah": "count",
+    "eselon": "count",
+    "semester": "count",
+    "triwulan": "count",
+    "kuartal": "count",
+    "dapil": "count",
+    "tahap": "count",
+    "jilid": "count",
+    "bagian": "count",
+    "pasal": "count",
+    "sesi": "count",
+    "seri": "count",
+    "golongan": "count",
+    "tingkat": "count",
+    "fase": "count",
+    "siklus": "count",
+    "rektor": "count",
+    "asisten": "count",
+    "gelombang": "count",
+    "periode": "count",
+    "zona": "count",
+    "tipe": "count",
+    "grade": "count",
+    "stadium": "count",
+    "part": "count",
+    "buku": "count",
+    "titik": "count",
+    "ruang": "count",
+    "juara": "count",
+    "diploma": "count",
+    "angkatan": "count",
+    "pelindo": "count",
+    "daerah": "count",
+    "rayon": "count",
+    "blok": "count",
+    "lampiran": "count",
+    "sub": "count",
+    "distrik": "count"
+  },
+  "not_roman": [
+    "I",
+    "V",
+    "X"
+  ],
+  "not_after_one": [
+    "ketut",
+    "made",
+    "wayan",
+    "nyoman",
+    "gusti",
+    "gede",
+    "putu",
+    "dewa",
+    "love",
+    "am",
+    "have",
+    "will",
+    "was",
+    "can",
+    "could",
+    "think",
+    "need",
+    "want"
+  ],
+  "number_short": {
+    "No.": "nomor",
+    "no.": "nomor",
+    "No": "nomor",
+    "no": "nomor",
+    "NO.": "nomor",
+    "Nomor:": "nomor",
+    "hal.": "halaman",
+    "hlm.": "halaman",
+    "Hal.": "Halaman",
+    "h.": "halaman",
+    "Tgl.": "tanggal",
+    "tgl.": "tanggal",
+    "tgl": "tanggal",
+    "Tgl": "Tanggal",
+    "pkl.": "pukul",
+    "pkl": "pukul",
+    "Pkl.": "Pukul",
+    "Vol.": "volume",
+    "vol.": "volume",
+    "th.": "tahun",
+    "Th.": "Tahun",
+    "±": "kurang lebih",
+    "+/-": "kurang lebih",
+    "Km.": "kilometer",
+    "#": "nomor",
+    "Km": "kilometer",
+    "KM": "kilometer",
+    "Lt.": "lantai",
+    "lt.": "lantai"
+  },
+  "phrases": {
+    "Prof.": "Profesor",
+    "Dr.": "Doktor",
+    "dr.": "dokter",
+    "drg.": "dokter gigi",
+    "Drs.": "Doktorandus",
+    "Ir.": "Insinyur",
+    "Jl.": "Jalan",
+    "Jln.": "Jalan",
+    "jl.": "jalan",
+    "Gg.": "Gang",
+    "Kab.": "Kabupaten",
+    "Kec.": "Kecamatan",
+    "Kel.": "Kelurahan",
+    "Ds.": "Desa",
+    "Bpk.": "Bapak",
+    "Sdr.": "Saudara",
+    "dll.": "dan lain-lain",
+    "dsb.": "dan sebagainya",
+    "dst.": "dan seterusnya",
+    "dkk.": "dan kawan-kawan",
+    "dll ": "dan lain-lain ",
+    "yg ": "yang ",
+    "dgn ": "dengan ",
+    "utk ": "untuk ",
+    "krn ": "karena ",
+    "tsb.": "tersebut",
+    "tsb ": "tersebut ",
+    "s/d": "sampai dengan",
+    "s.d.": "sampai dengan",
+    "a.n.": "atas nama",
+    "d/a": "dengan alamat",
+    "tgl ": "tanggal "
+  },
+  "units": {
+    "x-rupiah": {
+      "gender": "",
+      "short": [
+        "Rp"
+      ],
+      "forms": {
+        "other|": "rupiah"
+      }
+    },
+    "x-dollar": {
+      "gender": "",
+      "short": [
+        "$"
+      ],
+      "forms": {
+        "other|": "dolar"
+      }
+    },
+    "x-usd": {
+      "gender": "",
+      "short": [
+        "US$",
+        "USD"
+      ],
+      "forms": {
+        "other|": "dolar Amerika"
+      }
+    },
+    "x-euro": {
+      "gender": "",
+      "short": [
+        "€",
+        "EUR"
+      ],
+      "forms": {
+        "other|": "euro"
+      }
+    },
+    "x-pound": {
+      "gender": "",
+      "short": [
+        "£"
+      ],
+      "forms": {
+        "other|": "pound sterling"
+      }
+    },
+    "x-yen": {
+      "gender": "",
+      "short": [
+        "¥"
+      ],
+      "forms": {
+        "other|": "yen"
+      }
+    },
+    "x-sgd": {
+      "gender": "",
+      "short": [
+        "S$",
+        "SGD"
+      ],
+      "forms": {
+        "other|": "dolar Singapura"
+      }
+    },
+    "x-ringgit": {
+      "gender": "",
+      "short": [
+        "RM",
+        "MYR"
+      ],
+      "forms": {
+        "other|": "ringgit"
+      }
+    },
+    "x-times": {
+      "gender": "",
+      "short": [
+        "x",
+        "X"
+      ],
+      "forms": {
+        "other|": "kali"
+      }
+    },
+    "x-decibel": {
+      "gender": "",
+      "short": [
+        "dB",
+        "dBA"
+      ],
+      "forms": {
+        "one|": "desibel",
+        "other|": "desibel"
+      }
+    },
+    "x-megabit-per-second": {
+      "gender": "",
+      "short": [
+        "Mbit/s",
+        "Mbps",
+        "Mb/s",
+        "MBPS",
+        "mbps"
+      ],
+      "forms": {
+        "one|": "megabit per detik",
+        "other|": "megabit per detik"
+      }
+    },
+    "x-gigabit-per-second": {
+      "gender": "",
+      "short": [
+        "Gbit/s",
+        "Gbps",
+        "Gb/s",
+        "GBPS",
+        "gbps"
+      ],
+      "forms": {
+        "one|": "gigabit per detik",
+        "other|": "gigabit per detik"
+      }
+    },
+    "x-kilonewton": {
+      "gender": "",
+      "short": [
+        "kN"
+      ],
+      "forms": {
+        "one|": "kilonewton",
+        "other|": "kilonewton"
+      }
+    },
+    "x-milliampere-hour": {
+      "gender": "",
+      "short": [
+        "mAh",
+        "mah",
+        "Mah",
+        "MAH"
+      ],
+      "forms": {
+        "one|": "miliampere jam",
+        "other|": "miliampere jam"
+      }
+    },
+    "x-psi": {
+      "gender": "",
+      "short": [
+        "psi",
+        "PSI"
+      ],
+      "forms": {
+        "other|": "pon per inci persegi"
+      }
+    },
+    "x-vdc": {
+      "gender": "",
+      "short": [
+        "Vdc",
+        "VDC"
+      ],
+      "forms": {
+        "other|": "volt DC"
+      }
+    },
+    "x-mdpl": {
+      "gender": "",
+      "short": [
+        "mdpl",
+        "Mdpl",
+        "MDPL"
+      ],
+      "forms": {
+        "other|": "meter di atas permukaan laut"
+      }
+    },
+    "x-kilometer-per-liter": {
+      "gender": "",
+      "short": [
+        "km/liter",
+        "km/ltr",
+        "km/l",
+        "Km/liter"
+      ],
+      "forms": {
+        "other|": "kilometer per liter"
+      }
+    },
+    "x-kepala-keluarga": {
+      "gender": "",
+      "short": [
+        "KK"
+      ],
+      "forms": {
+        "other|": "kepala keluarga"
+      }
+    },
+    "x-batang": {
+      "gender": "",
+      "short": [
+        "btg"
+      ],
+      "forms": {
+        "other|": "batang"
+      }
+    },
+    "x-butir": {
+      "gender": "",
+      "short": [
+        "btr"
+      ],
+      "forms": {
+        "other|": "butir"
+      }
+    },
+    "x-buah": {
+      "gender": "",
+      "short": [
+        "bh"
+      ],
+      "forms": {
+        "other|": "buah"
+      }
+    }
+  },
+  "short": {
+    "ML": [
+      "volume-milliliter"
+    ],
+    "Ml": [
+      "volume-milliliter"
+    ],
+    "KG": [
+      "mass-kilogram"
+    ],
+    "Kg": [
+      "mass-kilogram"
+    ],
+    "CM": [
+      "length-centimeter"
+    ],
+    "MM": [
+      "length-millimeter"
+    ],
+    "KM": [
+      "length-kilometer"
+    ],
+    "Km": [
+      "length-kilometer"
+    ],
+    "cm": [
+      "length-centimeter"
+    ],
+    "m": [
+      "length-meter"
+    ],
+    "km": [
+      "length-kilometer"
+    ],
+    "kg": [
+      "mass-kilogram"
+    ],
+    "g": [
+      "mass-gram"
+    ],
+    "gr": [
+      "mass-gram"
+    ],
+    "gram": [
+      "mass-gram"
+    ],
+    "ml": [
+      "volume-milliliter"
+    ],
+    "mL": [
+      "volume-milliliter"
+    ],
+    "l": [
+      "volume-liter"
+    ],
+    "L": [
+      "volume-liter"
+    ],
+    "ltr": [
+      "volume-liter"
+    ],
+    "m2": [
+      "area-square-meter"
+    ],
+    "m3": [
+      "volume-cubic-meter"
+    ],
+    "km2": [
+      "area-square-kilometer"
+    ],
+    "km/jam": [
+      "speed-kilometer-per-hour"
+    ],
+    "km/h": [
+      "speed-kilometer-per-hour"
+    ],
+    "kmh": [
+      "speed-kilometer-per-hour"
+    ],
+    "ha": [
+      "area-hectare"
+    ],
+    "Ha": [
+      "area-hectare"
+    ],
+    "cc": [
+      "volume-cubic-centimeter"
+    ],
+    "gb": [
+      "digital-gigabyte"
+    ],
+    "mb": [
+      "digital-megabyte"
+    ],
+    "hr": [
+      "duration-day"
+    ],
+    "mnt": [
+      "duration-minute"
+    ],
+    "dtk": [
+      "duration-second"
+    ],
+    "thn": [
+      "duration-year"
+    ],
+    "th": [
+      "duration-year"
+    ],
+    "bln": [
+      "duration-month"
+    ],
+    "sdm": [
+      "volume-tablespoon"
+    ],
+    "sdt": [
+      "volume-teaspoon"
+    ],
+    "mgg": [
+      "duration-week"
+    ],
+    "Thn": [
+      "duration-year"
+    ],
+    "mtr": [
+      "length-meter"
+    ],
+    "Mb": [
+      "digital-megabyte"
+    ],
+    "mph": [
+      "speed-mile-per-hour"
+    ],
+    "Gr": [
+      "mass-gram"
+    ],
+    "Ghz": [
+      "frequency-gigahertz"
+    ],
+    "GHZ": [
+      "frequency-gigahertz"
+    ],
+    "ghz": [
+      "frequency-gigahertz"
+    ],
+    "Mhz": [
+      "frequency-megahertz"
+    ],
+    "MHZ": [
+      "frequency-megahertz"
+    ],
+    "mhz": [
+      "frequency-megahertz"
+    ],
+    "Khz": [
+      "frequency-kilohertz"
+    ],
+    "KHz": [
+      "frequency-kilohertz"
+    ],
+    "khz": [
+      "frequency-kilohertz"
+    ],
+    "db": [
+      "x-decibel"
+    ]
+  },
+  "not_short": [
+    "G",
+    "sr",
+    "ac",
+    "item",
+    "kt",
+    "kat",
+    "Glc",
+    "c",
+    "d",
+    "dec",
+    "h",
+    "q",
+    "s",
+    "w",
+    "y",
+    "b",
+    "a",
+    "C",
+    "F",
+    "H",
+    "N",
+    "S",
+    "T",
+    "J",
+    "K",
+    "A",
+    "Da",
+    "CD",
+    "ct",
+    "cd",
+    "Hg",
+    "light",
+    "cahaya",
+    "pc",
+    "pt",
+    "p",
+    "st",
+    "grain",
+    "tn",
+    "gal",
+    "rev",
+    "night",
+    "em",
+    "dot",
+    "titik",
+    "fur",
+    "fth",
+    "in",
+    "mi",
+    "au",
+    "ly",
+    "byte",
+    "part",
+    "bagian",
+    "hari",
+    "jam",
+    "malam",
+    "mnit",
+    "kaki",
+    "yd",
+    "ft",
+    "cup",
+    "tetes",
+    "butir",
+    "batu",
+    "cangkir",
+    "putaran",
+    "krt",
+    "bar",
+    "ton",
+    "mil",
+    "M",
+    "mnt busur",
+    "dtk busur",
+    "°",
+    "L/100 km",
+    "mpg Imp.",
+    "therm AS",
+    "kWh/100km",
+    "dstspn Imp",
+    "fl oz Imp.",
+    "fl oz m.",
+    "gal Imp.",
+    "qt Imp."
+  ],
+  "patterns": [
+    [
+      "(?<![\\w.,/-])2-?in-?1(?!\\w)",
+      "dua dalam satu"
+    ],
+    [
+      "(?<![\\w.,/-])3-?in-?1(?!\\w)",
+      "tiga dalam satu"
+    ],
+    [
+      "(?<![\\w.,/-])4-?in-?1(?!\\w)",
+      "empat dalam satu"
+    ],
+    [
+      "(?<![\\w.,])([Bb]ab|[Ee]pisode|[Pp]asal|[Cc]hapter) 0(?=[1-9](?!\\d|[.,]\\d))",
+      "\\1 "
+    ],
+    [
+      "(?<=Rp)(\\.? ?)(\\d{1,3}),(\\d{3})(?!\\d|[.,]\\d)",
+      "\\1\\2.\\3"
+    ],
+    [
+      "(?<!\\w)((?:seluas|sebesar|senilai|seharga|mencapai|sebanyak) )(\\d{1,3})\\. (?=\\d{3} )",
+      "\\1\\2."
+    ],
+    [
+      "(?<![\\w.,])(\\d{1,3}),(\\d{3})(?![\\d,.])(?=[ \\u00a0](?:jiwa|orang|penduduk|warga|pasien|peserta|siswa|mahasiswa|pengunjung|penonton|pemilih|karyawan|pekerja|pegawai|kepala keluarga|KK|rumah|ekor)\\b)",
+      "\\1.\\2"
+    ],
+    [
+      "(?<![\\w.,])(\\d{1,3}),(\\d{3}),(\\d{3})(?=[ \\u00a0](?:jiwa|orang|penduduk|warga|pasien|peserta|siswa|mahasiswa|pengunjung|penonton|pemilih|karyawan|pekerja|pegawai|kepala keluarga|KK|rumah|ekor)\\b)",
+      "\\1.\\2.\\3"
+    ],
+    [
+      "(?i)\\bnol,(?=\\d)",
+      "0,"
+    ],
+    [
+      "(?<![\\w/])(\\d{1,2}/\\d{1,2})\\\\((?:19|20)\\d\\d)(?!\\d)",
+      "\\1/\\2"
+    ],
+    [
+      "(?<![\\w.,/-])0([1-9])(?=[ \\u00a0]?[-–—][ \\u00a0]?(?:0?[1-9]|[12]\\d|3[01])[ \\u00a0](?:Januari|Februari|Maret|April|Mei|Juni|Juli|Agustus|September|Oktober|November|Desember)\\b)",
+      "\\1"
+    ],
+    [
+      "(?<=\\d)([ \\u00a0]?[-–—][ \\u00a0]?)0([1-9])(?=[ \\u00a0](?:Januari|Februari|Maret|April|Mei|Juni|Juli|Agustus|September|Oktober|November|Desember)\\b)",
+      "\\1\\2"
+    ],
+    [
+      "(?<=\\d)-(?=(?:US|S|A|HK|NZ|C)?[$€£]\\d)",
+      " - "
+    ],
+    [
+      "(?<![\\w.,])(\\d)in(\\d)(?!\\w)",
+      "\\1 in \\2"
+    ],
+    [
+      "(?<![\\d.,])(\\d)\\.(\\d{1,2})\\.(\\d{1,2})(?![.,]?\\d)",
+      "\\1 titik \\2 titik \\3"
+    ],
+    [
+      "(?m)^([ \\t]*(?:[-–•*·][ \\t]*)?)(\\d{1,2})\\.(\\d{1,2})(?=[ \\t]+[A-Z][a-z]{3,})(?![ \\t]+(?i:juta|ribu|miliar|milyar|triliun|persen|kali)\\b)",
+      "\\1\\2 titik \\3"
+    ],
+    [
+      "(?<=\\d) -(?=\\d)",
+      "-"
+    ],
+    [
+      "(?<=\\d)(?=[A-Z][a-z]{2,})",
+      " "
+    ],
+    [
+      "\\b([Kk]e) (\\d+)(?= kali(?:nya)?\\b)",
+      "\\1-\\2"
+    ],
+    [
+      "(?<![\\d.,])(1[2-9]|2[01])\\+(?![\\w+])",
+      "\\1 plus"
+    ],
+    [
+      "√(?=\\d)",
+      "akar "
+    ],
+    [
+      "\\bIDR (?=R[Pp])",
+      ""
+    ],
+    [
+      "(?<!\\w)(?:Rp|RP|rp|IDR)\\.?\\s?(?=\\d)",
+      "Rp "
+    ],
+    [
+      "(?<=\\d),-(?!\\d)",
+      ""
+    ],
+    [
+      "(?<=\\d)\\.-(?!\\d)",
+      ""
+    ],
+    [
+      "\\((0?[1-9]|[12]\\d|3[01])/0?1\\)",
+      "(\\1 Januari)"
+    ],
+    [
+      "\\((0?[1-9]|[12]\\d|3[01])/0?2\\)",
+      "(\\1 Februari)"
+    ],
+    [
+      "\\((0?[1-9]|[12]\\d|3[01])/0?3\\)",
+      "(\\1 Maret)"
+    ],
+    [
+      "\\((0?[1-9]|[12]\\d|3[01])/0?4\\)",
+      "(\\1 April)"
+    ],
+    [
+      "\\((0?[1-9]|[12]\\d|3[01])/0?5\\)",
+      "(\\1 Mei)"
+    ],
+    [
+      "\\((0?[1-9]|[12]\\d|3[01])/0?6\\)",
+      "(\\1 Juni)"
+    ],
+    [
+      "\\((0?[1-9]|[12]\\d|3[01])/0?7\\)",
+      "(\\1 Juli)"
+    ],
+    [
+      "\\((0?[1-9]|[12]\\d|3[01])/0?8\\)",
+      "(\\1 Agustus)"
+    ],
+    [
+      "\\((0?[1-9]|[12]\\d|3[01])/0?9\\)",
+      "(\\1 September)"
+    ],
+    [
+      "\\((0?[1-9]|[12]\\d|3[01])/0?10\\)",
+      "(\\1 Oktober)"
+    ],
+    [
+      "\\((0?[1-9]|[12]\\d|3[01])/0?11\\)",
+      "(\\1 November)"
+    ],
+    [
+      "\\((0?[1-9]|[12]\\d|3[01])/0?12\\)",
+      "(\\1 Desember)"
+    ],
+    [
+      "(?<=\\d )Jan\\.?(?= \\d{4}(?!\\d))",
+      "Januari"
+    ],
+    [
+      "(?<=\\d )Feb\\.?(?= \\d{4}(?!\\d))",
+      "Februari"
+    ],
+    [
+      "(?<=\\d )Mar\\.?(?= \\d{4}(?!\\d))",
+      "Maret"
+    ],
+    [
+      "(?<=\\d )Apr\\.?(?= \\d{4}(?!\\d))",
+      "April"
+    ],
+    [
+      "(?<=\\d )Jun\\.?(?= \\d{4}(?!\\d))",
+      "Juni"
+    ],
+    [
+      "(?<=\\d )Jul\\.?(?= \\d{4}(?!\\d))",
+      "Juli"
+    ],
+    [
+      "(?<=\\d )Agu\\.?(?= \\d{4}(?!\\d))",
+      "Agustus"
+    ],
+    [
+      "(?<=\\d )Agt\\.?(?= \\d{4}(?!\\d))",
+      "Agustus"
+    ],
+    [
+      "(?<=\\d )Agust\\.?(?= \\d{4}(?!\\d))",
+      "Agustus"
+    ],
+    [
+      "(?<=\\d )Sep\\.?(?= \\d{4}(?!\\d))",
+      "September"
+    ],
+    [
+      "(?<=\\d )Sept\\.?(?= \\d{4}(?!\\d))",
+      "September"
+    ],
+    [
+      "(?<=\\d )Okt\\.?(?= \\d{4}(?!\\d))",
+      "Oktober"
+    ],
+    [
+      "(?<=\\d )Nov\\.?(?= \\d{4}(?!\\d))",
+      "November"
+    ],
+    [
+      "(?<=\\d )Des\\.?(?= \\d{4}(?!\\d))",
+      "Desember"
+    ],
+    [
+      "(?i)\\b((?:pukul|jam|pkl\\.?|jam:|pukul:)\\s+)([01]?\\d|2[0-4])\\.([0-5]\\d)(?!\\d|[.,/]\\d)",
+      "\\1\\2:\\3"
+    ],
+    [
+      "(\\d:[0-5]\\d\\s?(?:WIB|WITA|WIT)?\\s?(?:[-–]|sampai|hingga|s/d|dan)\\s?)([01]?\\d|2[0-4])\\.([0-5]\\d)(?!\\d|[.,/]\\d)",
+      "\\1\\2:\\3"
+    ],
+    [
+      "(?<![\\d.,])([01]?\\d|2[0-4])\\.([0-5]\\d)(?!\\d|[.,/]\\d)(?=\\s?(?:WIB|WITA|WIT|Wib|Wita|wib|wita)\\b)",
+      "\\1:\\2"
+    ],
+    [
+      "(?<![\\d.,])(0\\d)\\.([0-5]\\d)(?!\\d|[.,/%]\\d)",
+      "\\1:\\2"
+    ],
+    [
+      "(?<=\\d) ?½",
+      " 1/2"
+    ],
+    [
+      "½",
+      "1/2"
+    ],
+    [
+      "(?<=\\d) ?⅓",
+      " 1/3"
+    ],
+    [
+      "⅓",
+      "1/3"
+    ],
+    [
+      "(?<=\\d) ?⅔",
+      " 2/3"
+    ],
+    [
+      "⅔",
+      "2/3"
+    ],
+    [
+      "(?<=\\d) ?¼",
+      " 1/4"
+    ],
+    [
+      "¼",
+      "1/4"
+    ],
+    [
+      "(?<=\\d) ?¾",
+      " 3/4"
+    ],
+    [
+      "¾",
+      "3/4"
+    ],
+    [
+      "(?<![\\w./,-])1/2(?![\\w/]|[.,]\\d)",
+      "setengah"
+    ],
+    [
+      "(?<![\\w./,-])1/3(?![\\w/]|[.,]\\d)",
+      "sepertiga"
+    ],
+    [
+      "(?<![\\w./,-])2/3(?![\\w/]|[.,]\\d)",
+      "dua pertiga"
+    ],
+    [
+      "(?<![\\w./,-])1/4(?![\\w/]|[.,]\\d)",
+      "seperempat"
+    ],
+    [
+      "(?<![\\w./,-])3/4(?![\\w/]|[.,]\\d)",
+      "tiga perempat"
+    ],
+    [
+      "(?<![\\w./,-])1/5(?![\\w/]|[.,]\\d)",
+      "seperlima"
+    ],
+    [
+      "(?<![\\w./,-])2/5(?![\\w/]|[.,]\\d)",
+      "dua perlima"
+    ],
+    [
+      "(?<![\\w./,-])3/5(?![\\w/]|[.,]\\d)",
+      "tiga perlima"
+    ],
+    [
+      "(?<![\\w./,-])4/5(?![\\w/]|[.,]\\d)",
+      "empat perlima"
+    ],
+    [
+      "(?<![\\w./,-])1/8(?![\\w/]|[.,]\\d)",
+      "seperdelapan"
+    ],
+    [
+      "(?<![\\w./,-])3/8(?![\\w/]|[.,]\\d)",
+      "tiga perdelapan"
+    ],
+    [
+      "(?<![\\w./,-])1/10(?![\\w/]|[.,]\\d)",
+      "sepersepuluh"
+    ],
+    [
+      "\\b24/7\\b",
+      "24 7"
+    ],
+    [
+      "(?<![\\w.,])([23])D(?![\\w-])",
+      "\\1 dimensi"
+    ],
+    [
+      "\\b(\\d+)([KBCEFHP])(?!\\w)",
+      "\\1 \\2"
+    ],
+    [
+      "(?<=\\d)an(?!\\w)",
+      "-an"
+    ],
+    [
+      "\\b(\\d+) ?[xX](?= ?\\d)",
+      "\\1 kali "
+    ],
+    [
+      "(?<=\\d)(?=(?:juta|ribu|miliar|milyar|triliun|tahun|hari|jam|menit|orang|buah|persen)\\b)",
+      " "
+    ],
+    [
+      "(?i)\\bke[- ]?(?=[XVI]+(?!\\w))",
+      "ke-"
+    ],
+    [
+      "\\b([Yy]ang|[Pp]ihak) (?=[XVI]{2,}(?!\\w))",
+      "\\1 ke-"
+    ],
+    [
+      "(?<=\\d)\\+(?![\\w+])(?![ \\t\\u00a0]*[^\\W\\d_])",
+      " ke atas"
+    ],
+    [
+      "(?<=\\d)\\+(?![\\w+])",
+      " lebih"
+    ],
+    [
+      "(?<![\\w.,])(\\d{1,3})(?:st|nd|rd)(?!\\w)",
+      "ke-\\1"
+    ],
+    [
+      "(?<=\\b[Tt]he )(\\d{1,3})th(?!\\w)",
+      "ke-\\1"
+    ],
+    [
+      "(?<=\\d)th(?!\\w)",
+      " tahun"
+    ],
+    [
+      "(?<![\\d-])(\\d{1,2})-(\\d{1,2})-(\\d{4})(?![\\d-])",
+      "\\1/\\2/\\3"
+    ],
+    [
+      "(?<![\\w.-])(?<!\\d )(0)(\\d)(\\d)(\\d)[- .](\\d)(\\d)(\\d)(\\d)[- .](\\d)(\\d)(\\d)(\\d)(?![\\w-])",
+      "\\1 \\2 \\3 \\4, \\5 \\6 \\7 \\8, \\9 \\10 \\11 \\12"
+    ],
+    [
+      "(?<![\\w.-])(?<!\\d )(0)(\\d)(\\d)(\\d)[- .](\\d)(\\d)(\\d)(\\d)[- .](\\d)(\\d)(\\d)(?![\\w-])",
+      "\\1 \\2 \\3 \\4, \\5 \\6 \\7 \\8, \\9 \\10 \\11"
+    ],
+    [
+      "(?<![\\w.-])(?<!\\d )(0)(\\d)(\\d)(\\d)[- .](\\d)(\\d)(\\d)[- .](\\d)(\\d)(\\d)(\\d)(?![\\w-])",
+      "\\1 \\2 \\3 \\4, \\5 \\6 \\7, \\8 \\9 \\10 \\11"
+    ],
+    [
+      "(?<![\\w.-])(?<!\\d )(0)(\\d)(\\d)(\\d)[- .](\\d)(\\d)(\\d)[- .](\\d)(\\d)(\\d)(?![\\w-])",
+      "\\1 \\2 \\3 \\4, \\5 \\6 \\7, \\8 \\9 \\10"
+    ],
+    [
+      "(?<![\\w.-])(?<!\\d )(0)(\\d)(\\d)(\\d)[- .](\\d)(\\d)(\\d)(\\d)[- .](\\d)(\\d)(\\d)(\\d)(\\d)(?![\\w-])",
+      "\\1 \\2 \\3 \\4, \\5 \\6 \\7 \\8, \\9 \\10 \\11 \\12 \\13"
+    ],
+    [
+      "(?<![\\w.-])(?<!\\d )(0)(\\d)(\\d)[- .](\\d)(\\d)(\\d)(\\d)[- .](\\d)(\\d)(\\d)(\\d)(?![\\w-])",
+      "\\1 \\2 \\3, \\4 \\5 \\6 \\7, \\8 \\9 \\10 \\11"
+    ],
+    [
+      "(?<![\\w.-])(?<!\\d )(0)(\\d)(\\d)[- .](\\d)(\\d)(\\d)[- .](\\d)(\\d)(\\d)(\\d)(?![\\w-])",
+      "\\1 \\2 \\3, \\4 \\5 \\6, \\7 \\8 \\9 \\10"
+    ],
+    [
+      "(?<![\\w.-])(?<!\\d )(0)(\\d)(\\d)[- .](\\d)(\\d)(\\d)(\\d)[- .](\\d)(\\d)(\\d)(?![\\w-])",
+      "\\1 \\2 \\3, \\4 \\5 \\6 \\7, \\8 \\9 \\10"
+    ],
+    [
+      "(?<![\\w.-])(?<!\\d )(0)(\\d)(\\d)[- .](\\d)(\\d)(\\d)[- .](\\d)(\\d)(\\d)(?![\\w-])",
+      "\\1 \\2 \\3, \\4 \\5 \\6, \\7 \\8 \\9"
+    ],
+    [
+      "(?<![\\w.,])(1[34]\\d\\d) ?H(?!\\w)",
+      "\\1 Hijriah"
+    ],
+    [
+      "(?<=\\d)/[mM][2²](?![\\w/²³])",
+      " per meter persegi"
+    ],
+    [
+      "(?<=\\d)/[mM][3³](?![\\w/²³])",
+      " per meter kubik"
+    ],
+    [
+      "(?<=\\d)([ \\u00a0]?(?:mg|mcg|µg|g|ml|mL|IU|U|mEq|mmol))/(?:kg|Kg)BB(?![\\w])",
+      "\\1 per kilogram berat badan"
+    ],
+    [
+      "(?<=\\d)([ \\u00a0]?(?:mg|mcg|µg|g|ml|mL|IU|U|mEq|mmol))/(?:kg|Kg)(?![\\w])",
+      "\\1 per kilogram"
+    ],
+    [
+      "(?<=\\d)([ \\u00a0]?(?:mg|mcg|µg|g|ml|mL|IU|mEq|mmol|kkal|kcal|tablet|kapsul))/(hari|minggu|jam|menit|dosis)(?![\\w/])",
+      "\\1 per \\2"
+    ],
+    [
+      "(?:(?<=per kilogram)|(?<=berat badan))/(hari|minggu|jam|menit|dosis)(?![\\w/])",
+      " per \\1"
+    ],
+    [
+      "(?<=\\d)/(?:kg|Kg|KG)(?![\\w/])",
+      " per kilogram"
+    ],
+    [
+      "(?<=\\d)/(hari|minggu|bulan|tahun|jam|malam|orang|unit|lembar|porsi|botol)(?![\\w/])",
+      " per \\1"
+    ]
+  ],
+  "inch": {
+    "word": "inci",
+    "of": "inci",
+    "signs": [
+      "\"",
+      "”",
+      "“",
+      "″",
+      "''"
+    ]
+  },
+  "between": {
+    "=": "sama dengan",
+    "x": "kali",
+    "+": "tambah"
+  },
+  "slash_dates": [
+    "tanggal",
+    "tgl"
+  ],
+  "short_if": {
+    "Rp": "(?!\\s?\\d)"
+  },
+  "letter_names": {
+    "D": "de",
+    "G": "ge"
+  },
+  "everyday": {
+    "early": [
+      ["[Ø∅⌀] ?(?=\\d)", "diameter "],
+      ["diameter diameter ", "diameter "],
+      ["(?<=\\d) ?([kKMG]B)/(?:s|sec|sek)(?!\\w)", " \\1 per detik"],
+      ["(?<![\\w/])(\\d+)/([A-Z]{2,})/([IVX]+)/(\\d{4})(?![\\w/])", "\\1 garis miring \\2 garis miring \\3 garis miring \\4"],
+      ["(RT ?\\d+) ?/ ?(?=RW)", "\\1 "],
+      ["(?<!\\w)th (?=(?:19|20)\\d\\d)", "tahun "],
+      ["(?<!\\w)km (?=\\d)", "kilometer "],
+      ["(?<!\\w)sdt(?!\\w)\\.?", "sendok teh"],
+      ["(?<!\\w)sdm(?!\\w)\\.?(?= \\w)", "sendok makan"],
+      ["(?<=\\w)/(?=(?:bulan|bln|hari|tahun|orang|malam|jam|gram|minggu|porsi|unit|pcs|meter|liter|ekor|butir|pax|kamar)(?!\\w))", " per "],
+      ["(?<!\\w)M (?=\\d,\\d(?!\\d))", "magnitudo "],
+      ["(?<!\\w)[Ee]ps?\\. ?(?=\\d)", "episode "],
+      ["(?<!\\w)maks\\.", "maksimal"],
+      ["(?<!\\w)min\\. (?=\\w)", "minimal "],
+      ["(?<=meter) x (?=\\d)", " kali "],
+      ["(?<![\\w.,/])1/4 kg(?!\\w)", "seperempat kilo"],
+      ["(?<![\\w.,/])1/2 kg(?!\\w)", "setengah kilo"],
+      ["(?i)(tekanan darah[^\\n.]{0,25}?\\d{2,3})/(\\d{2,3})(?!\\d)", "\\1 per \\2"],
+      ["(?i)(?<!\\w)(mulai|sampai|hingga|sejak|tanggal|tgl\\.?|s\\.d\\.) (\\d{1,2})/0?1(?![\\d/%])", "\\1 \\2 Januari"],
+      ["(?i)(?<!\\w)(mulai|sampai|hingga|sejak|tanggal|tgl\\.?|s\\.d\\.) (\\d{1,2})/0?2(?![\\d/%])", "\\1 \\2 Februari"],
+      ["(?i)(?<!\\w)(mulai|sampai|hingga|sejak|tanggal|tgl\\.?|s\\.d\\.) (\\d{1,2})/0?3(?![\\d/%])", "\\1 \\2 Maret"],
+      ["(?i)(?<!\\w)(mulai|sampai|hingga|sejak|tanggal|tgl\\.?|s\\.d\\.) (\\d{1,2})/0?4(?![\\d/%])", "\\1 \\2 April"],
+      ["(?i)(?<!\\w)(mulai|sampai|hingga|sejak|tanggal|tgl\\.?|s\\.d\\.) (\\d{1,2})/0?5(?![\\d/%])", "\\1 \\2 Mei"],
+      ["(?i)(?<!\\w)(mulai|sampai|hingga|sejak|tanggal|tgl\\.?|s\\.d\\.) (\\d{1,2})/0?6(?![\\d/%])", "\\1 \\2 Juni"],
+      ["(?i)(?<!\\w)(mulai|sampai|hingga|sejak|tanggal|tgl\\.?|s\\.d\\.) (\\d{1,2})/0?7(?![\\d/%])", "\\1 \\2 Juli"],
+      ["(?i)(?<!\\w)(mulai|sampai|hingga|sejak|tanggal|tgl\\.?|s\\.d\\.) (\\d{1,2})/0?8(?![\\d/%])", "\\1 \\2 Agustus"],
+      ["(?i)(?<!\\w)(mulai|sampai|hingga|sejak|tanggal|tgl\\.?|s\\.d\\.) (\\d{1,2})/0?9(?![\\d/%])", "\\1 \\2 September"],
+      ["(?i)(?<!\\w)(mulai|sampai|hingga|sejak|tanggal|tgl\\.?|s\\.d\\.) (\\d{1,2})/0?10(?![\\d/%])", "\\1 \\2 Oktober"],
+      ["(?i)(?<!\\w)(mulai|sampai|hingga|sejak|tanggal|tgl\\.?|s\\.d\\.) (\\d{1,2})/0?11(?![\\d/%])", "\\1 \\2 November"],
+      ["(?i)(?<!\\w)(mulai|sampai|hingga|sejak|tanggal|tgl\\.?|s\\.d\\.) (\\d{1,2})/0?12(?![\\d/%])", "\\1 \\2 Desember"],
+      ["(?i)((?<!\\w)(?:tensi|tekanan)[^\\n.]{0,25}?\\d{2,3})/(\\d{2,3})(?!\\d)", "\\1 per \\2"]
+    ],
+    "sums": {"x": "kali", ":": "dibagi"},
+    "said": [["(?<!\\d)(\\d{3}/\\d{2}) ?R ?(\\d\\d)(?!\\d)", "{1} R {2:count}"]],
+    "ends": {"after": "dll|dsb|dst", "before": ["Ada", "Akan", "Aku", "Apa", "Atau", "Bagaimana", "Besok", "Bisa", "Dan", "Dari", "Di", "Dia", "Hari", "Harap", "Ini", "Itu", "Jangan", "Jika", "Kalau", "Kami", "Kamu", "Kapan", "Kemudian", "Ke", "Kita", "Lalu", "Mereka", "Mohon", "Nanti", "Pada", "Saya", "Sekarang", "Setelah", "Siapa", "Silakan", "Tapi", "Tetapi", "Tolong", "Untuk", "Yang"]}
+  }
+}

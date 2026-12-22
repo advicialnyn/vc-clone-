@@ -1,0 +1,1082 @@
+{
+  "plus_minus": "artı eksi",
+  "ordinal_mark": ".",
+  "signs": [
+    "₺"
+  ],
+  "signs_after": [
+    "TL",
+    "USD",
+    "EUR",
+    "YTL"
+  ],
+  "groups": ".",
+  "minus": "eksi",
+  "ampersand": {
+    "": "ve"
+  },
+  "and": [
+    "ve",
+    "ile",
+    "ila"
+  ],
+  "first_table": "%spellout-cardinal",
+  "bare_ordinals": "none",
+  "keeps_hyphen": true,
+  "capitals": {
+    "i": "İ"
+  },
+  "fold": {
+    "i̇": "i",
+    "â": "a",
+    "î": "i"
+  },
+  "variants": {
+    "sekizbin": "sekiz bin"
+  },
+  "same": {
+    "\\btürk lirası": "lira",
+    "\\beuro": "avro"
+  },
+  "corrections": {
+    "/": " bölü ",
+    "metreküp": "metreküp",
+    " [IT]": ""
+  },
+  "cents": {
+    "join": " ",
+    "one": " sent",
+    "other": " sent",
+    "x-lira": {
+      "one": " kuruş",
+      "other": " kuruş"
+    }
+  },
+  "big_words": [
+    "bin",
+    "milyon",
+    "milyar",
+    "trilyon"
+  ],
+  "scales": {
+    "bin": 1000
+  },
+  "not_scales": [
+    "B",
+    "Mn",
+    "Mr",
+    "Tn",
+    "bin"
+  ],
+  "money_scales": {
+    "M": "milyon",
+    "mn": "milyon",
+    "Mn": "milyon",
+    "milyon": "milyon",
+    "mr": "milyar",
+    "Mr": "milyar"
+  },
+  "clock": {
+    "join": " ",
+    "hour": false,
+    "zero": true
+  },
+  "clock_table": "%spellout-cardinal",
+  "roman_before": [
+    "dünya",
+    "yüzyıl",
+    "yüzyılda",
+    "yüzyılın",
+    "yüzyıldan",
+    "yüzyıla",
+    "asır",
+    "asırda",
+    "selim",
+    "murat",
+    "murad",
+    "mehmet",
+    "mehmed",
+    "ahmet",
+    "ahmed",
+    "mahmut",
+    "mahmud",
+    "mustafa",
+    "osman",
+    "bayezid",
+    "beyazıt",
+    "süleyman",
+    "abdülhamid",
+    "abdülhamit",
+    "abdülmecid",
+    "abdülmecit",
+    "elizabeth",
+    "charles",
+    "george",
+    "louis",
+    "henry",
+    "napolyon",
+    "nikola",
+    "petro",
+    "katerina",
+    "justinianus",
+    "theodosius",
+    "konstantin",
+    "ramses",
+    "meşrutiyet",
+    "inönü",
+    "viyana",
+    "kolordu",
+    "ordu",
+    "lig",
+    "bölüm",
+    "cilt",
+    "kısım",
+    "kitap",
+    "dönem",
+    "sınıf",
+    "derece",
+    "uluslararası",
+    "ulusal",
+    "william",
+    "wilhelm",
+    "friedrich",
+    "philip",
+    "philippe",
+    "james",
+    "alexander",
+    "aleksandr",
+    "gıyaseddin",
+    "alaeddin",
+    "izzeddin",
+    "kılıç",
+    "haçlı",
+    "balkan",
+    "körfez",
+    "kuşatma",
+    "arşidük",
+    "richard",
+    "edward",
+    "bölge"
+  ],
+  "number_short": {
+    "No:": "numara",
+    "no:": "numara",
+    "No.": "numara",
+    "no.": "numara",
+    "Nr.": "numara",
+    "s.": "sayfa",
+    "sf.": "sayfa",
+    "md.": "madde",
+    "yak.": "yaklaşık",
+    "Tel:": "telefon",
+    "~": "yaklaşık",
+    "#": "numara",
+    "Kat.": "Kat",
+    "kat.": "kat",
+    "m.": "madde",
+    "C.": "cilt",
+    "≈": "yaklaşık"
+  },
+  "phrases": {
+    "Dr.": "Doktor",
+    "Prof.": "Profesör",
+    "Doç.": "Doçent",
+    "Av.": "Avukat",
+    "Müh.": "Mühendis",
+    "Öğr. Gör.": "Öğretim Görevlisi",
+    "Yrd.": "Yardımcı",
+    "Cad.": "Caddesi",
+    "cad.": "caddesi",
+    "Sok.": "Sokak",
+    "sok.": "sokak",
+    "Sk.": "Sokak",
+    "Mah.": "Mahallesi",
+    "mah.": "mahallesi",
+    "Blv.": "Bulvarı",
+    "Bul.": "Bulvarı",
+    "Apt.": "Apartmanı",
+    "Şti.": "Şirketi",
+    "vb.": "ve benzeri",
+    "vs.": "vesaire",
+    "vd.": "ve diğerleri",
+    "örn.": "örneğin",
+    "Örn.": "Örneğin",
+    "M.Ö.": "milattan önce",
+    "M.S.": "milattan sonra",
+    "MÖ": "milattan önce",
+    "MS ": "milattan sonra ",
+    "Hz.": "Hazreti",
+    "bkz.": "bakınız",
+    "Bkz.": "Bakınız",
+    "Sn.": "Sayın",
+    "a.g.e.": "adı geçen eser"
+  },
+  "units": {
+    "x-lira": {
+      "gender": "",
+      "short": [
+        "TL",
+        "₺",
+        "TRY",
+        "tl"
+      ],
+      "forms": {
+        "one|": "lira",
+        "other|": "lira"
+      }
+    },
+    "x-new-lira": {
+      "gender": "",
+      "short": [
+        "YTL"
+      ],
+      "forms": {
+        "one|": "yeni Türk lirası",
+        "other|": "yeni Türk lirası"
+      }
+    },
+    "x-dollar": {
+      "gender": "",
+      "short": [
+        "$",
+        "USD",
+        "US$"
+      ],
+      "forms": {
+        "one|": "dolar",
+        "other|": "dolar"
+      }
+    },
+    "x-euro": {
+      "gender": "",
+      "short": [
+        "€",
+        "EUR"
+      ],
+      "forms": {
+        "one|": "avro",
+        "other|": "avro"
+      }
+    },
+    "x-pound": {
+      "gender": "",
+      "short": [
+        "£",
+        "GBP"
+      ],
+      "forms": {
+        "one|": "sterlin",
+        "other|": "sterlin"
+      }
+    },
+    "x-kurus": {
+      "gender": "",
+      "short": [
+        "kr",
+        "krş"
+      ],
+      "forms": {
+        "one|": "kuruş",
+        "other|": "kuruş"
+      }
+    },
+    "x-yen": {
+      "gender": "",
+      "short": [
+        "¥"
+      ],
+      "forms": {
+        "one|": "yen",
+        "other|": "yen"
+      }
+    },
+    "x-kmh": {
+      "gender": "",
+      "short": [
+        "km/h",
+        "km/sa",
+        "km/s",
+        "km/saat",
+        "kmh"
+      ],
+      "forms": {
+        "one|": "saatte {} kilometre",
+        "other|": "saatte {} kilometre"
+      }
+    },
+    "x-ms": {
+      "gender": "",
+      "short": [
+        "m/s",
+        "m/sn"
+      ],
+      "forms": {
+        "one|": "saniyede {} metre",
+        "other|": "saniyede {} metre"
+      }
+    },
+    "x-mph": {
+      "gender": "",
+      "short": [
+        "mph",
+        "mil/sa",
+        "mi/h"
+      ],
+      "forms": {
+        "one|": "saatte {} mil",
+        "other|": "saatte {} mil"
+      }
+    },
+    "x-percent": {
+      "gender": "",
+      "short": [
+        "%"
+      ],
+      "forms": {
+        "one|": "yüzde {}",
+        "other|": "yüzde {}"
+      }
+    },
+    "x-celsius": {
+      "gender": "",
+      "short": [
+        "°C",
+        "° C",
+        "ºC"
+      ],
+      "forms": {
+        "one|": "derece",
+        "other|": "derece"
+      }
+    },
+    "x-promille": {
+      "gender": "",
+      "short": [
+        "‰"
+      ],
+      "forms": {
+        "one|": "binde {}",
+        "other|": "binde {}"
+      }
+    },
+    "x-decibel": {
+      "gender": "",
+      "short": [
+        "dB",
+        "dBA",
+        "db"
+      ],
+      "forms": {
+        "one|": "desibel",
+        "other|": "desibel"
+      }
+    },
+    "x-megabit-per-second": {
+      "gender": "",
+      "short": [
+        "Mbit/s",
+        "Mbps",
+        "Mb/s"
+      ],
+      "forms": {
+        "one|": "megabit bölü saniye",
+        "other|": "megabit bölü saniye"
+      }
+    },
+    "x-gigabit-per-second": {
+      "gender": "",
+      "short": [
+        "Gbit/s",
+        "Gbps",
+        "Gb/s"
+      ],
+      "forms": {
+        "one|": "gigabit bölü saniye",
+        "other|": "gigabit bölü saniye"
+      }
+    },
+    "x-kilonewton": {
+      "gender": "",
+      "short": [
+        "kN"
+      ],
+      "forms": {
+        "one|": "kilonewton",
+        "other|": "kilonewton"
+      }
+    },
+    "x-milliampere-hour": {
+      "gender": "",
+      "short": [
+        "mAh",
+        "mah",
+        "Mah",
+        "MAH"
+      ],
+      "forms": {
+        "one|": "miliamper saat",
+        "other|": "miliamper saat"
+      }
+    },
+    "x-gigabyte-per-second": {
+      "gender": "",
+      "short": [
+        "GBps",
+        "GB/s"
+      ],
+      "forms": {
+        "one|": "gigabayt bölü saniye",
+        "other|": "gigabayt bölü saniye"
+      }
+    },
+    "x-megabyte-per-second": {
+      "gender": "",
+      "short": [
+        "MBps",
+        "MB/s"
+      ],
+      "forms": {
+        "one|": "megabayt bölü saniye",
+        "other|": "megabayt bölü saniye"
+      }
+    },
+    "flow-cubic-meter-per-hour": {
+      "gender": "",
+      "short": [
+        "m³/h",
+        "m³/sa"
+      ],
+      "forms": {
+        "one|": "saatte {} metreküp",
+        "other|": "saatte {} metreküp"
+      }
+    },
+    "electric-kilovolt": {
+      "gender": "",
+      "short": [
+        "kV"
+      ],
+      "forms": {
+        "one|": "kilovolt",
+        "other|": "kilovolt"
+      }
+    },
+    "concentr-milligram-per-kilogram": {
+      "gender": "",
+      "short": [
+        "mg/kg"
+      ],
+      "forms": {
+        "one|": "miligram bölü kilogram",
+        "other|": "miligram bölü kilogram"
+      }
+    }
+  },
+  "short": {
+    "dk": [
+      "duration-minute"
+    ],
+    "dak": [
+      "duration-minute"
+    ],
+    "sn": [
+      "duration-second"
+    ],
+    "sa": [
+      "duration-hour"
+    ],
+    "hf": [
+      "duration-week"
+    ],
+    "yy": [
+      "duration-century"
+    ],
+    "m": [
+      "length-meter"
+    ],
+    "mt": [
+      "length-meter"
+    ],
+    "gr": [
+      "mass-gram"
+    ],
+    "gr.": [
+      "mass-gram"
+    ],
+    "kg": [
+      "mass-kilogram"
+    ],
+    "Kg": [
+      "mass-kilogram"
+    ],
+    "KG": [
+      "mass-kilogram"
+    ],
+    "kğ": [
+      "mass-kilogram"
+    ],
+    "Km": [
+      "length-kilometer"
+    ],
+    "KM": [
+      "length-kilometer"
+    ],
+    "lt": [
+      "volume-liter"
+    ],
+    "L": [
+      "volume-liter"
+    ],
+    "l": [
+      "volume-liter"
+    ],
+    "ml": [
+      "volume-milliliter"
+    ],
+    "mL": [
+      "volume-milliliter"
+    ],
+    "cl": [
+      "volume-centiliter"
+    ],
+    "km2": [
+      "area-square-kilometer"
+    ],
+    "m2": [
+      "area-square-meter"
+    ],
+    "m3": [
+      "volume-cubic-meter"
+    ],
+    "cc": [
+      "volume-cubic-centimeter"
+    ],
+    "gb": [
+      "digital-gigabyte"
+    ],
+    "mb": [
+      "digital-megabyte"
+    ],
+    "hp": [
+      "power-horsepower"
+    ],
+    "HP": [
+      "power-horsepower"
+    ],
+    "bg": [
+      "power-horsepower"
+    ],
+    "g": [
+      "mass-gram"
+    ],
+    "h": [
+      "duration-hour"
+    ],
+    "A": [
+      "electric-ampere"
+    ],
+    "MM": [
+      "length-millimeter"
+    ],
+    "Dk": [
+      "duration-minute"
+    ],
+    "°": [
+      "angle-degree"
+    ],
+    "KW": [
+      "power-kilowatt"
+    ],
+    "Gr": [
+      "mass-gram"
+    ],
+    "Gr.": [
+      "mass-gram"
+    ],
+    "Ml": [
+      "volume-milliliter"
+    ]
+  },
+  "not_short": [
+    "G",
+    "sr",
+    "ac",
+    "öğe",
+    "item",
+    "ayar",
+    "kt",
+    "kat",
+    "Glc",
+    "c",
+    "d",
+    "dec",
+    "q",
+    "s",
+    "w",
+    "y",
+    "C",
+    "F",
+    "H",
+    "N",
+    "S",
+    "T",
+    "J",
+    "K",
+    "Da",
+    "CD",
+    "ct",
+    "cd",
+    "Hg",
+    "light",
+    "ışık",
+    "pc",
+    "pt",
+    "p",
+    "b",
+    "st",
+    "grain",
+    "tane",
+    "tn",
+    "gal",
+    "rev",
+    "dev",
+    "night",
+    "em",
+    "nokta",
+    "fur",
+    "fth",
+    "in",
+    "mi",
+    "au",
+    "AU",
+    "ly",
+    "IY",
+    "bayt",
+    "byte",
+    "on yıl",
+    "gün",
+    "ay",
+    "yıl",
+    "gece",
+    "mil",
+    "fit",
+    "inç",
+    "lüks",
+    "cup",
+    "su",
+    "bardağı",
+    "kaşık",
+    "damla",
+    "mcup",
+    "tbsp",
+    "tsp",
+    "dsp",
+    "fl",
+    "oz",
+    "pn",
+    "jigger",
+    "dram",
+    "bu",
+    "açısal dk.",
+    "açısal sn.",
+    "L/100km",
+    "l/100 km",
+    "mpg Imp.",
+    "mil/İng. gal",
+    "US therm",
+    "ABD ısı birimi",
+    "kısa ton",
+    "akre fit",
+    "tat. kaşığı",
+    "dstspn Imp",
+    "İng. tat. kaşığı",
+    "dram fl",
+    "sıvı dram",
+    "fl oz US",
+    "sıvı ons",
+    "fl oz Imp.",
+    "İng. sıvı ons",
+    "gal Imp.",
+    "İng. gal",
+    "qt Imp.",
+    "İng. quart"
+  ],
+  "short_if": {
+    "m": "(?!\\w)",
+    "h": "(?!\\w)",
+    "s": "(?!\\w)",
+    "A": "(?:(?<=\\d{3}A)|(?<=\\d{3} A))(?='\\w)|(?=\\s*(?:amper|akım|sigorta|şalter)(?!\\w))"
+  },
+  "patterns": [
+    [
+      "(?<![\\w.,/-])2-?in-?1(?!\\w)",
+      "ikisi bir arada"
+    ],
+    [
+      "(?<![\\w.,/-])3-?in-?1(?!\\w)",
+      "üçü bir arada"
+    ],
+    [
+      "(?<![\\w.,/-])4-?in-?1(?!\\w)",
+      "dördü bir arada"
+    ],
+    [
+      "(?<![\\d.,-])((?:1[5-9]|20)\\d\\d) ([-–])(?=(?:1[5-9]|20)\\d\\d(?![\\d-]|[.,]\\d))",
+      "\\1 \\2 "
+    ],
+    [
+      "((?:RGB|rgb)[^\\d\\n]{0,15})(\\d{1,3}),(\\d{1,3}),(\\d{1,3})(?!\\d|[.,]\\d)",
+      "\\1\\2, \\3, \\4"
+    ],
+    [
+      "(?<=\\d) [xX×](?=\\d+(?:[.,]\\d+)?(?: ?[xX×] ?\\d+(?:[.,]\\d+)?)* ?(?:cm|mm|m|km|px)(?!\\w))",
+      " x "
+    ],
+    [
+      "(?<![\\w/])([fF])/(?=\\d{1,2}(?:[.,]\\d)?(?![\\w/]|[.,]\\d))",
+      "\\1 "
+    ],
+    [
+      "(?<=\\d)[’′](?=[^\\W\\d_])",
+      "'"
+    ],
+    [
+      "(?<=\\d|[€$£₺%]) ?' ?(?=(?:d[ae]n|t[ae]n|d[ae]|t[ae]|y[ae]|[ae])(?![^\\W\\d_]))",
+      "'"
+    ],
+    [
+      "(?i)\\b((?:sabah|akşam|öğle|gece)\\s+)([01]?\\d|2[0-4])\\.([0-5]\\d)(?=')",
+      "\\1\\2:\\3"
+    ],
+    [
+      "(?<![\\d.,])0\\.(\\d{3})(?![\\d.])",
+      "0,\\1"
+    ],
+    [
+      "(?<=\\d:\\d\\d)(?=[A-ZÇĞİÖŞÜ][a-zçğıöşü])",
+      " "
+    ],
+    [
+      "(?<=[^\\W\\d_])(?=[%٪]\\s?\\d)",
+      " "
+    ],
+    [
+      "(?<=\\d)(?=(?:d[ae]n|t[ae]n|d[ae]|t[ae]|y[ae])(?![^\\W\\d_]))",
+      "'"
+    ],
+    [
+      "(?<![\\w.])Vol\\.(?=\\d)",
+      "Vol. "
+    ],
+    [
+      "(?<![\\w.])K\\.(?=\\d)",
+      "Kat "
+    ],
+    [
+      "(?<![\\w.])D\\.(?=\\d)",
+      "Daire "
+    ],
+    [
+      "(?<=\\d)\\.'(?=[^\\W\\d_])",
+      "'inci"
+    ],
+    [
+      "(?<=\\d) ?['`] ?(?=(?:inci|ıncı|uncu|üncü|nci|ncı|ncu|ncü))",
+      "'"
+    ],
+    [
+      "(?<=\\d) ?(?=(?:inci|ıncı|uncu|üncü|nci|ncı|ncu|ncü)\\b)",
+      "'"
+    ],
+    [
+      "[%٪]\\s?(?=\\d)",
+      "yüzde "
+    ],
+    [
+      "(?<=\\d) ?½",
+      " 1/2"
+    ],
+    [
+      "½",
+      "1/2"
+    ],
+    [
+      "(?<=\\d) ?⅓",
+      " 1/3"
+    ],
+    [
+      "⅓",
+      "1/3"
+    ],
+    [
+      "(?<=\\d) ?⅔",
+      " 2/3"
+    ],
+    [
+      "⅔",
+      "2/3"
+    ],
+    [
+      "(?<=\\d) ?¼",
+      " 1/4"
+    ],
+    [
+      "¼",
+      "1/4"
+    ],
+    [
+      "(?<=\\d) ?¾",
+      " 3/4"
+    ],
+    [
+      "¾",
+      "3/4"
+    ],
+    [
+      "(?<![\\w./,-])(\\d+)[ ]1/2(?![\\w/]|[.,]\\d)",
+      "\\1 buçuk"
+    ],
+    [
+      "(?<![\\w./,-])1/2(?!['\\w/]|[.,]\\d|\\. madde)",
+      "yarım"
+    ],
+    [
+      "(?<![\\w./,-])1/3(?!['\\w/]|[.,]\\d|\\. madde)",
+      "üçte bir"
+    ],
+    [
+      "(?<![\\w./,-])2/3(?!['\\w/]|[.,]\\d|\\. madde)",
+      "üçte iki"
+    ],
+    [
+      "(?<![\\w./,-])1/4(?!['\\w/]|[.,]\\d|\\. madde)",
+      "çeyrek"
+    ],
+    [
+      "(?<![\\w./,-])3/4(?!['\\w/]|[.,]\\d|\\. madde)",
+      "dörtte üç"
+    ],
+    [
+      "(?<![\\w./,-])1/5(?!['\\w/]|[.,]\\d|\\. madde)",
+      "beşte bir"
+    ],
+    [
+      "(?<![\\w./,-])2/5(?!['\\w/]|[.,]\\d|\\. madde)",
+      "beşte iki"
+    ],
+    [
+      "(?<![\\w./,-])3/5(?!['\\w/]|[.,]\\d|\\. madde)",
+      "beşte üç"
+    ],
+    [
+      "(?<![\\w./,-])4/5(?!['\\w/]|[.,]\\d|\\. madde)",
+      "beşte dört"
+    ],
+    [
+      "(?<![\\w./,-])1/8(?!['\\w/]|[.,]\\d|\\. madde)",
+      "sekizde bir"
+    ],
+    [
+      "(?<![\\w./,-])3/8(?!['\\w/]|[.,]\\d|\\. madde)",
+      "sekizde üç"
+    ],
+    [
+      "(?<![\\w./,-])1/10(?!['\\w/]|[.,]\\d|\\. madde)",
+      "onda bir"
+    ],
+    [
+      "\\b(?:7/24|24/7)(?=\\.(?:\\s|$))",
+      "yedi yirmi dört"
+    ],
+    [
+      "\\b7/24\\b",
+      "7 24"
+    ],
+    [
+      "\\b24/7\\b",
+      "7 24"
+    ],
+    [
+      "(?i)\\b(saat(?:ler|leri|i)?:?\\s+)([01]?\\d|2[0-4])\\.([0-5]\\d)(?!\\d|[.,/]\\d)",
+      "\\1\\2:\\3"
+    ],
+    [
+      "(\\d:[0-5]\\d\\s?(?:[-–]|ile|ila|ve)\\s?)([01]?\\d|2[0-4])\\.([0-5]\\d)(?!\\d|[.,/]\\d)",
+      "\\1\\2:\\3"
+    ],
+    [
+      "(?<![\\d.,])([01]\\d|2[0-3])\\.([0-5]\\d)(?='(?:de|da|te|ta|den|dan|ten|tan|e|a|ye|ya)\\b)",
+      "\\1:\\2"
+    ],
+    [
+      "(?<![\\d.,])(0\\d)\\.([0-5]\\d)(?!\\d|[.,/%]\\d)",
+      "\\1:\\2"
+    ],
+    [
+      "(?<=\\d) ?[Kk](?= (?:[Gg]örüntülenme|[Iiİ]zlenme|[Tt]akipçi|[Aa]bone|[Bb]eğeni|[Kk]işi|[Oo]y)(?![^\\W\\d_]))",
+      " bin"
+    ],
+    [
+      "\\b(\\d+)([DGKBCEFHP])(?!\\w)",
+      "\\1 \\2"
+    ],
+    [
+      "\\b(\\d+)x(?=\\d)",
+      "\\1 çarpı "
+    ],
+    [
+      "(?<=\\d)(?=(?:bin|milyon|milyar|yıl|gün|saat|dakika|kişi|adet)\\b)",
+      " "
+    ],
+    [
+      "(?<![\\d-])(0)(\\d\\d\\d) (\\d\\d\\d) (\\d\\d) (\\d\\d)(?!\\d)",
+      "0, \\2, \\3, \\4, \\5"
+    ],
+    [
+      "(?<=\\d)\\+(?![\\w+])",
+      " artı"
+    ],
+    [
+      "(?<![\\w+])\\+(?=\\d{1,3}(?!\\d|[.,/]\\d|\\s?\\d))",
+      "artı "
+    ],
+    [
+      "(?<=\\d),(?=\\d{1,2},\\d)",
+      ", "
+    ],
+    [
+      "(?<![\\d-])(\\d{1,2})-(\\d{1,2})-(\\d{4})(?![\\d-])",
+      "\\1.\\2.\\3"
+    ],
+    [
+      "(?<![\\d.,:/-])(\\d{1,2})\\.(?=s[ıiuü](?![^\\W\\d_]))",
+      "\\1'inci"
+    ],
+    [
+      "(?<![\\d.,:/-])(\\d{1,2})\\.(?=[a-zçğıöşü]{3}|[A-ZÇĞİÖŞÜ][a-zçğıöşü]{2}|[A-ZÇĞİÖŞÜ]{3})",
+      "\\1. "
+    ],
+    [
+      "(?<![\\w.])(I{1,2}) (?=Dünya (?:Savaş|Harb))",
+      "\\1. "
+    ],
+    [
+      "(?<![\\w.])II (?=El(?!\\w))",
+      "II. "
+    ],
+    [
+      "(?<![\\d.,])([12])\\.(\\d\\d)(?= boy)",
+      "\\1 \\2"
+    ],
+    [
+      "(?<=\\dTL)(?=[a-zçğıöşü])",
+      " "
+    ],
+    [
+      "(?<![\\d.,])(\\d{1,3}),(\\d{3})(?= adet)",
+      "\\1.\\2"
+    ],
+    [
+      "(?<=\\d)(m[23²³])(?=[a-zçğıöşü])",
+      "\\1 "
+    ],
+    [
+      "(?<![\\d.,])1 ?[kK]\\$",
+      "bin dolar"
+    ],
+    [
+      "(?<=\\d) ?[kK]\\$",
+      " bin dolar"
+    ],
+    [
+      "(?<=\\d)\\\"(?=(?:üncü|inci|ıncı|uncu|nci|ncı|ncu|ncü)(?!\\w))",
+      "'"
+    ],
+    [
+      "(?<=\\d) (?=(?:den|dan|ye|ya)(?!\\w)(?! d[ae](?!\\w)))",
+      "'"
+    ],
+    [
+      "(?<=[^\\W\\d_],)(?=\\d)",
+      " "
+    ],
+    [
+      "(?<=\\d)'(?=[A-ZÇĞİÖŞÜ][a-zçğıöşü]{3})",
+      " "
+    ],
+    [
+      "(?<=\\d) ?'?[Nn][Oo]'?[Ll][Uu](?!\\w)",
+      " numaralı"
+    ],
+    [
+      "(?<=[A-ZÇĞİÖŞÜ])\\.m\\.(?=\\d)",
+      " madde "
+    ],
+    [
+      "(?<=\\d)°(?=[a-zçğıöşü]{2})",
+      "°'"
+    ],
+    [
+      "(?<=\\d°C)/(?=\\d{1,3}°F)",
+      ", "
+    ],
+    [
+      "(?<![\\w/.,-])(-?\\d{1,2})/(-?\\d{1,2})(?= ?[°º] ?C(?!\\w))",
+      "\\1 \\2"
+    ],
+    [
+      "(?<![\\d.,/])1 ?⭐️?(?!\\ufe0f?\\s?⭐)",
+      "bir yıldız"
+    ],
+    [
+      "(?<=\\d) ?⭐️?(?!\\ufe0f?\\s?⭐)",
+      " yıldız"
+    ]
+  ],
+  "inch": {
+    "word": "inç",
+    "of": "inç",
+    "signs": [
+      "\"",
+      "”",
+      "″"
+    ]
+  },
+  "between": {
+    "=": "eşittir",
+    "x": "çarpı",
+    "+": "artı",
+    "/": "bölü"
+  },
+  "whole_decimals": true,
+  "point": "nokta",
+  "point_after": "(?:(?<=[^\\W\\d_] )|(?<=[^\\W\\d_][\"'”»),;:] ))[A-ZÇĞİÖŞÜ]\\w{2,} $|(?<!\\w)[A-Z][A-Za-z]{2,} $|(?<!\\w)(?:Fotoğraf|Şekil|Tablo|Resim|Grafik|Çizelge|Harita|Bölüm|Denklem) $",
+  "letter_names": {
+    "p": "pe"
+  },
+  "everyday": {
+    "early": [
+      ["[Ø∅⌀] ?(?=\\d)", "çap "],
+      ["çap çap ", "çap "],
+      ["((?:No|no): ?\\d+\\w?,? )D: ?(?=\\d)", "\\1daire "],
+      ["(?<![\\w/])1/2'?s?i(?!\\w)", "yarısı"],
+      ["(?<![\\w/])1/3'[ıiüuö]n?[üiıu]?(?!\\w)", "üçte biri"],
+      ["(?<![\\w/])2/3'[ıiüuö]n?[üiıu]?(?!\\w)", "üçte ikisi"],
+      ["(?<![\\w/])1/4'[ıiüuö]n?[üiıu]?(?!\\w)", "dörtte biri"],
+      ["(?<![\\w/])3/4'[ıiüuö]n?[üiıu]?(?!\\w)", "dörtte üçü"],
+      ["(?<![\\w/])1/5'[ıiüuö]n?[üiıu]?(?!\\w)", "beşte biri"],
+      ["(?<![\\w/])2/5'[ıiüuö]n?[üiıu]?(?!\\w)", "beşte ikisi"],
+      ["(?<![\\w.,])(\\d[\\d.,]*) ?(?:TL|₺)/(?:kg|kilo)(?!\\w)", "kilosu \\1 TL"],
+      ["(?<![\\w.,])([01]?\\d|2[0-3])\\.([0-5]\\d)(?= (?:için|gibi)(?!\\w))", "\\1:\\2"],
+      ["(?<![\\w/])(\\d{1,2})/([A-F])(?!\\w)", "\\1 \\2"],
+      ["(\\d\\d?[.:]\\d\\d) ?[-–] ?(\\d\\d?[.:]\\d\\d)(?= (?:saatleri )?aras)", "\\1 ile \\2"],
+      ["(?<=kaç )gr(?!\\w)", "gram"],
+      ["(?<=\\d) ?Mbps(?!\\w)", " megabit"],
+      ["((?i:boy)\\w* )([12])[.,](\\d\\d)(?!\\d)", "\\1\\2 \\3"]
+    ],
+    "sums": {"x": "çarpı", ":": "bölü"},
+    "counted": ["(?<!\\w)(?:[Bb]ölüm|[Ss]oru|[Aa]lıştırma|[Dd]ers|[Aa]dım) (\\d{1,3})(?=\\. [A-ZÇĞİÖŞÜ])"],
+    "said": [["(?<![\\w.,])([12]),(\\d\\d) ?m(?= (?:yüksek|geniş|uzun|boy|derin|en)|[.,]?$)", "{1:count} metre {2:count}"], ["(?<!\\d)(\\d{3}/\\d{2}) ?R ?(\\d\\d)(?!\\d)", "{1} R {2:count}"]],
+    "ends": {"after": "vb|vs", "before": ["Ama", "Ben", "Biz", "Bir", "Bu", "Bunlar", "Bugün", "Çok", "Çünkü", "Daha", "Eğer", "Hem", "Her", "Lütfen", "Ne", "Neden", "O", "Onlar", "Sen", "Siz", "Sonra", "Sonunda", "Şimdi", "Şu", "Tüm", "Ve", "Ya", "Yarın", "Yine"]}
+  }
+}

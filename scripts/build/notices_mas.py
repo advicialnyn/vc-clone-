@@ -46,6 +46,12 @@ def python() -> list[tuple[str, str]]:
     for name, files in sorted(packages.items()):
         found.append((name, read(files)))
     found.append(("Applio", read(own_files(runtime / "applio-src"))))
+    found.append(
+        (
+            "Normox",
+            read([*own_files(ROOT / "engine/vendor/normox"), ROOT / "engine/vendor/normox/THIRD_PARTY_NOTICES.md"]),
+        )
+    )
     found.append(("The model code of ZONOS3-Mini", "MIT, Copyright (c) 2026 Zyphra, Inc.: see ZONOS3-Mini above."))
     return found
 

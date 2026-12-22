@@ -63,7 +63,8 @@ everything the app can do. Method families: hello, components.set, engine.langua
 delete, import, export, warm, reference_candidates, set_reference, add_reference, make_reference, \
 remove_reference, reference_from_media, media_cancel, clear_media, design, design_cancel, design_takes, design_delete); media.combine; \
 video.export, video.cancel, subtitles.export; watermark.read (whose licence made a file), watermark.cancel; \
-presets.list; text.analyze, text.import, text.language, text.stress; \
+presets.list; text.analyze, text.import, text.language, text.normox (numbers as words), \
+text.stress; \
 recording.check, recording.live; dataset.add, dataset.remove, dataset.summary, dataset.clean; train.start, train.pause, \
 train.resume, train.cancel; tts.generate, tts.cancel, tts.languages; outputs.list, outputs.play, outputs.delete; \
 formats.list, audio.export; book.cast, book.cast_status, book.cast_cancel, book.start, book.add, book.settings (the \
@@ -185,16 +186,21 @@ pub struct Voicing {
     /// With accent native-us: the native speaker, "auto" (default, picked by the voice's pitch), "male" or "female".
     #[serde(default)]
     pub native_voice: Option<NativeVoice>,
+    /// true: Normox writes numbers, dates and units as words in the form the sentence needs before they are spoken
+    /// (default false). Only in the normox_languages of list_models; saved texts and subtitles keep the digits.
+    #[serde(default)]
+    pub normox: Option<bool>,
 }
 
 impl Voicing {
-    fn params(&self) -> [(&'static str, Option<Value>); 5] {
+    fn params(&self) -> [(&'static str, Option<Value>); 6] {
         [
             ("quality", self.quality.map(|q| json!(q.as_str()))),
             ("expressiveness", self.expressiveness.map(Value::from)),
             ("voice_match", self.voice_match.map(Value::from)),
             ("accent", self.accent.map(|a| json!(a.as_str()))),
             ("native_voice", self.native_voice.map(|v| json!(v.as_str()))),
+            ("normox", self.normox.map(Value::from)),
         ]
     }
 }
@@ -1112,6 +1118,9 @@ pub struct ManageBookArgs {
     /// add_chapters, reread, settings: Ukrainian with exact word stress (HolosTTS) when installed.
     #[serde(default)]
     pub exact_stress: Option<bool>,
+    /// add_chapters, reread, settings: as for start_book.
+    #[serde(default)]
+    pub normox: Option<bool>,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -2166,6 +2175,7 @@ impl Mimvox {
                     ("m4b", args.m4b.map(Value::from)),
                     ("read_titles", args.read_titles.map(Value::from)),
                     ("exact_stress", args.exact_stress.map(Value::from)),
+                    ("normox", args.normox.map(Value::from)),
                 ],
             );
         }
@@ -2729,11 +2739,15 @@ impl Mimvox {
     #[tool(
         description = "List the installed voice-cloning models the model argument can name: id, name, the languages \
                        it speaks, whether it makes voices from a description (design_voice), and the speech marks \
-                       it uses; a mark the model does not use is dropped from the text.",
+                       it uses; a mark the model does not use is dropped from the text. Also the languages Normox reads.",
         annotations(read_only_hint = true)
     )]
     async fn list_models(&self) -> Result<CallToolResult, ErrorData> {
-        Ok(reply(self.api.rpc("hello", json!({})).await.map(|hello| json!({ "models": hello["speech_models"] }))))
+        Ok(reply(
+            self.api.rpc("hello", json!({})).await.map(
+                |hello| json!({ "models": hello["speech_models"], "normox_languages": hello["normox_languages"] }),
+            ),
+        ))
     }
 
     #[tool(description = "Speak text in a cloned voice and wait for the result. Saves the audio in Mimvox's outputs \

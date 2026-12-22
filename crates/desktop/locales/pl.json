@@ -2194,5 +2194,16 @@
   "legal.notices": "Licencje innych firm",
   "legal.terms": "Warunki licencji",
   "legal.privacy": "Polityka prywatności",
-  "legal.title": "Warunki i prywatność"
+  "legal.title": "Warunki i prywatność",
+  "normox.nothing": "Normox nie ma czego zmienić w tym tekście.",
+  "normox.failed": "Normox nie zdołał zmienić tego tekstu.",
+  "normox.before": "Przedtem: {text}",
+  "normox.words": "Słowami: {text}",
+  "normox.revert": "Przywróć",
+  "normox.use_words": "Użyj słów",
+  "normox.switch_caption": "Czyta liczby, daty i jednostki w formie, której wymaga zdanie",
+  "normox.help": "Normox zapisuje liczby, daty, jednostki i skróty w tekście słowami, w formie, której wymaga każde zdanie. Każda zmiana jest podświetlona: kliknij ją, aby przywrócić lub edytować. Żółty oznacza, że Normox nie jest pewien: kliknij słowo, aby wybrać inną wersję.",
+  "normox.unsure": "Normox nie jest tu pewien. Kliknij, aby wybrać inną wersję.",
+  "normox.unsure_ask": "Brak pewności. Jak jest dobrze?",
+  "normox.help_back": "Normox zmienił ten tekst. Naciśnij, aby przywrócić cały pierwotny tekst. Aby przywrócić lub edytować jedną zmianę, kliknij ją w tekście."
 }

@@ -1,0 +1,2955 @@
+{
+  "per_hundred": "na",
+  "plus_minus": "plus minus",
+  "rated": "ocen\\w*(?: \\w+)?|not[ayę]",
+  "times": {
+    "one": "raz",
+    "other": "razy",
+    "table": "%spellout-cardinal-masculine"
+  },
+  "phrase": "(?i)(?<!\\w)(?:do|dla|od|po|bez|obok|z|ze|za)(?: (?!(?:około|prawie|ponad|więcej|mniej|niż|co|najmniej|poziomu|głębokości\\w*|wysokości\\w*|temperatur\\w*|prędkości\\w*|wag\\w*|kwot\\w*|wartości\\w*|cen\\w*|odległości\\w*|długości\\w*|rozmiar\\w*|powierzchni\\w*|mocy|granicy|wieku|ostatni\\w*|pierwsz\\w*|następn\\w*|kolejn\\w*|każd\\w*|minus|plus|jakichś|tylko|całych|kurs\\w*|nawet|maksym\\w*|minim\\w*|nie|\\w+(?:nia|niu|niem|cia|ciu|ciem)|pojemności\\w*|objętości\\w*|maksimum|odległość|upływ\\w*|zakup\\w*|wpłac\\w*|wypłac\\w*|kredyt\\w*) )[^\\W\\d_]{3,}){1,2} $|(?:^|[\\w²³)][,:;] |[^\\W\\d_]{4,}\\. )$|(?<! (?:na|за|на|об|по|от|із|od|po|ze|do|до))(?<! [оувзcкowzс])(?<!^[ОУВЗНOWZС]) (?:zużycie|spalanie|frekwencja|waga|długość|szerokość|wysokość|głębokość|powierzchnia|cena|koszt|temperatura|prędkość|moc|pojemność|odległość|wzrost|przebieg|dostawa|wynajem|bilet|rabat):? $|^(?:zużycie|spalanie|frekwencja|waga|długość|szerokość|wysokość|głębokość|powierzchnia|cena|koszt|temperatura|prędkość|moc|pojemność|odległość|wzrost|przebieg|dostawa|wynajem|bilet|rabat):? $|(?:^|[\\w%°²³)][,;:] )(?!(?i:około|prawie|ponad|więcej|mniej|niż|co|najmniej|poziomu|głębokości\\w*|wysokości\\w*|temperatur\\w*|prędkości\\w*|wag\\w*|kwot\\w*|wartości\\w*|cen\\w*|odległości\\w*|długości\\w*|rozmiar\\w*|powierzchni\\w*|mocy|granicy|wieku|ostatni\\w*|pierwsz\\w*|następn\\w*|kolejn\\w*|każd\\w*|minus|plus|jakichś|tylko|całych|kurs\\w*|nawet|maksym\\w*|minim\\w*|nie|\\w+(?:nia|niu|niem|cia|ciu|ciem)|pojemności\\w*|objętości\\w*|maksimum|odległość|upływ\\w*|zakup\\w*|wpłac\\w*|wypłac\\w*|kredyt\\w*|do|dla|od|po|bez|obok|z|ze|za|przed|między|pomiędzy|przez|wobec|oprócz|podczas|wśród|wokół|zamiast|każd\\w*|wszystkich|tych|tamtych|moich|naszych|blisko|powyżej|poniżej|obok|koło|mimo|według|wzdłuż|dokładnie|równo|osiągn\\w*) )(?!\\w+(?:ю|ом|ем|ям|ям|ах|ими|ых|их|ym|em|om|ach|ami|ich|ych) )[^\\W\\d_]{4,} $",
+  "one_case": {
+    "genitive": ["blisko", "około", "powyżej", "poniżej", "spośród", "oprócz", "bez", "dla"],
+    "locative": [
+      "przy"
+    ],
+    "dative": [
+      "ku"
+    ],
+    "accusative": [
+      "kup",
+      "kupcie",
+      "kupić",
+      "weź",
+      "weźcie",
+      "wziąć",
+      "dodaj",
+      "dodajcie",
+      "dodać",
+      "daj",
+      "dajcie",
+      "nalej",
+      "nalejcie",
+      "wlej",
+      "wlejcie",
+      "wsyp",
+      "wsypcie",
+      "przynieś",
+      "przynieście",
+      "zamów",
+      "zamówcie",
+      "zamówić"
+    ],
+    "": [
+      "zostało",
+      "kod"
+    ]
+  },
+  "zero_noun": "many|genitive",
+  "ordinal_mark": ".",
+  "rules": {
+    "%spellout-cardinal-masculine-personal": {
+      "dec": "<%spellout-cardinal-masculine-personal< przecinek >%%spellout-fraction>"
+    },
+    "%spellout-cardinal-masculine-genitive": {
+      "dec": "<%spellout-cardinal-masculine-genitive< przecinek >%%spellout-fraction>"
+    },
+    "%spellout-cardinal-feminine-genitive": {
+      "dec": "<%spellout-cardinal-feminine-genitive< przecinek >%%spellout-fraction>"
+    },
+    "%spellout-cardinal-masculine-dative": {
+      "dec": "<%spellout-cardinal-masculine-dative< przecinek >%%spellout-fraction>"
+    },
+    "%spellout-cardinal-feminine-dative": {
+      "dec": "<%spellout-cardinal-feminine-dative< przecinek >%%spellout-fraction>"
+    },
+    "%spellout-cardinal-masculine-accusative-animate": {
+      "dec": "<%spellout-cardinal-masculine-accusative-animate< przecinek >%%spellout-fraction>"
+    },
+    "%spellout-cardinal-masculine-accusative-personal": {
+      "dec": "<%spellout-cardinal-masculine-accusative-personal< przecinek >%%spellout-fraction>"
+    },
+    "%spellout-cardinal-feminine-accusative": {
+      "dec": "<%spellout-cardinal-feminine-accusative< przecinek >%%spellout-fraction>"
+    },
+    "%spellout-cardinal-neuter-accusative": {
+      "dec": "<%spellout-cardinal-neuter-accusative< przecinek >%%spellout-fraction>"
+    },
+    "%spellout-cardinal-masculine-instrumental": {
+      "dec": "<%spellout-cardinal-masculine-instrumental< przecinek >%%spellout-fraction>"
+    },
+    "%spellout-cardinal-feminine-instrumental": {
+      "dec": "<%spellout-cardinal-feminine-instrumental< przecinek >%%spellout-fraction>"
+    },
+    "%spellout-cardinal-masculine-locative": {
+      "dec": "<%spellout-cardinal-masculine-locative< przecinek >%%spellout-fraction>"
+    },
+    "%spellout-cardinal-feminine-locative": {
+      "dec": "<%spellout-cardinal-feminine-locative< przecinek >%%spellout-fraction>"
+    }
+  },
+  "count_endings": [
+    "ciu",
+    "miu",
+    "stu",
+    "tu",
+    "ma",
+    "ema",
+    "ch",
+    "óch",
+    "ech"
+  ],
+  "minus": "minus",
+  "scale_words": {
+    "tys": "tysiąca",
+    "tyś": "tysiąca",
+    "mln": "miliona",
+    "mld": "miliarda",
+    "bln": "biliona"
+  },
+  "scale_noun": "many|genitive",
+  "books": ["Rodzaju", "Rdz", "Wyjścia", "Wj", "Kapłańska", "Kpł", "Liczb", "Lb", "Powtórzonego Prawa", "Pwt", "Jozuego", "Joz", "Sędziów", "Sdz", "Rt", "Samuela", "Królewska", "Krl", "Kronik", "Krn", "Ezdrasza", "Ezd", "Nehemiasza", "Tobiasza", "Tb", "Judyty", "Jdt", "Estery", "Machabejska", "Mch", "Hioba", "Psalm", "Psalmów", "Przysłów", "Prz", "Koheleta", "Koh", "Pieśń nad Pieśniami", "Pnp", "Mądrości", "Mdr", "Syracha", "Syr", "Izajasza", "Iz", "Jeremiasza", "Jr", "Lamentacje", "Barucha", "Ezechiela", "Ez", "Daniela", "Dn", "Ozeasza", "Joela", "Jl", "Amosa", "Abdiasza", "Jonasza", "Micheasza", "Nahuma", "Habakuka", "Sofoniasza", "Aggeusza", "Zachariasza", "Malachiasza", "Ml", "Mateusza", "Marka", "Mk", "Łukasza", "Łk", "Jana", "Dzieje Apostolskie", "Rzymian", "Koryntian", "Kor", "Galatów", "Efezjan", "Filipian", "Flp", "Kolosan", "Tesaloniczan", "Tymoteusza", "Tytusa", "Filemona", "Flm", "Hebrajczyków", "Hbr", "Jakuba", "Jk", "Piotra", "Judy", "Apokalipsa", "Mt"],
+  "range_word": "do",
+  "range_case": "genitive",
+  "range_by": {
+    "między": "a",
+    "pomiędzy": "a"
+  },
+  "seasons": true,
+  "ampersand": {
+    "": "i"
+  },
+  "and": [
+    "i",
+    "oraz"
+  ],
+  "units": {
+    "x-zloty": {
+      "gender": "masculine",
+      "short": [
+        "zł",
+        "PLN",
+        "pln",
+        "zl"
+      ],
+      "forms": {
+        "one|": "złoty",
+        "one|genitive": "złotego",
+        "one|dative": "złotemu",
+        "one|accusative": "złoty",
+        "one|instrumental": "złotym",
+        "one|locative": "złotym",
+        "few|": "złote",
+        "few|genitive": "złotych",
+        "few|dative": "złotym",
+        "few|accusative": "złote",
+        "few|instrumental": "złotymi",
+        "few|locative": "złotych",
+        "many|": "złotych",
+        "many|genitive": "złotych",
+        "many|dative": "złotym",
+        "many|accusative": "złotych",
+        "many|instrumental": "złotymi",
+        "many|locative": "złotych",
+        "other|": "złotego",
+        "other|genitive": "złotego",
+        "other|dative": "złotego",
+        "other|accusative": "złotego",
+        "other|instrumental": "złotego",
+        "other|locative": "złotego"
+      }
+    },
+    "x-grosz": {
+      "gender": "masculine",
+      "short": [
+        "gr"
+      ],
+      "forms": {
+        "one|": "grosz",
+        "one|genitive": "grosza",
+        "one|dative": "groszowi",
+        "one|accusative": "grosz",
+        "one|instrumental": "groszem",
+        "one|locative": "groszu",
+        "few|": "grosze",
+        "few|genitive": "groszy",
+        "few|dative": "groszom",
+        "few|accusative": "grosze",
+        "few|instrumental": "groszami",
+        "few|locative": "groszach",
+        "many|": "groszy",
+        "many|genitive": "groszy",
+        "many|dative": "groszom",
+        "many|accusative": "groszy",
+        "many|instrumental": "groszami",
+        "many|locative": "groszach",
+        "other|": "grosza",
+        "other|genitive": "grosza",
+        "other|dative": "grosza",
+        "other|accusative": "grosza",
+        "other|instrumental": "grosza",
+        "other|locative": "grosza"
+      }
+    },
+    "x-euro": {
+      "gender": "neuter",
+      "short": [
+        "€",
+        "EUR"
+      ],
+      "forms": {
+        "one|": "euro",
+        "one|genitive": "euro",
+        "one|dative": "euro",
+        "one|accusative": "euro",
+        "one|instrumental": "euro",
+        "one|locative": "euro",
+        "few|": "euro",
+        "few|genitive": "euro",
+        "few|dative": "euro",
+        "few|accusative": "euro",
+        "few|instrumental": "euro",
+        "few|locative": "euro",
+        "many|": "euro",
+        "many|genitive": "euro",
+        "many|dative": "euro",
+        "many|accusative": "euro",
+        "many|instrumental": "euro",
+        "many|locative": "euro",
+        "other|": "euro",
+        "other|genitive": "euro",
+        "other|dative": "euro",
+        "other|accusative": "euro",
+        "other|instrumental": "euro",
+        "other|locative": "euro"
+      }
+    },
+    "x-dollar": {
+      "gender": "masculine",
+      "short": [
+        "$",
+        "USD",
+        "dol"
+      ],
+      "forms": {
+        "one|": "dolar",
+        "one|genitive": "dolara",
+        "one|dative": "dolarowi",
+        "one|accusative": "dolar",
+        "one|instrumental": "dolarem",
+        "one|locative": "dolarze",
+        "few|": "dolary",
+        "few|genitive": "dolarów",
+        "few|dative": "dolarom",
+        "few|accusative": "dolary",
+        "few|instrumental": "dolarami",
+        "few|locative": "dolarach",
+        "many|": "dolarów",
+        "many|genitive": "dolarów",
+        "many|dative": "dolarom",
+        "many|accusative": "dolarów",
+        "many|instrumental": "dolarami",
+        "many|locative": "dolarach",
+        "other|": "dolara",
+        "other|genitive": "dolara",
+        "other|dative": "dolara",
+        "other|accusative": "dolara",
+        "other|instrumental": "dolara",
+        "other|locative": "dolara"
+      }
+    },
+    "x-decibel": {
+      "gender": "masculine",
+      "short": [
+        "dB"
+      ],
+      "forms": {
+        "one|": "decybel",
+        "one|genitive": "decybela",
+        "one|dative": "decybelowi",
+        "one|accusative": "decybel",
+        "one|instrumental": "decybelem",
+        "one|locative": "decybelu",
+        "few|": "decybele",
+        "few|accusative": "decybele",
+        "many|": "decybeli",
+        "many|accusative": "decybeli",
+        "other|": "decybela",
+        "other|accusative": "decybela",
+        "few|genitive": "decybeli",
+        "many|genitive": "decybeli",
+        "few|dative": "decybelom",
+        "many|dative": "decybelom",
+        "few|instrumental": "decybelami",
+        "many|instrumental": "decybelami",
+        "few|locative": "decybelach",
+        "many|locative": "decybelach",
+        "other|genitive": "decybela",
+        "other|dative": "decybela",
+        "other|instrumental": "decybela",
+        "other|locative": "decybela"
+      }
+    },
+    "x-megabit-per-second": {
+      "gender": "masculine",
+      "short": [
+        "Mbit/s",
+        "Mbps",
+        "Mb/s"
+      ],
+      "forms": {
+        "one|": "megabit na sekundę",
+        "one|genitive": "megabita na sekundę",
+        "one|dative": "megabitowi na sekundę",
+        "one|accusative": "megabit na sekundę",
+        "one|instrumental": "megabitem na sekundę",
+        "one|locative": "megabicie na sekundę",
+        "few|": "megabity na sekundę",
+        "few|accusative": "megabity na sekundę",
+        "many|": "megabitów na sekundę",
+        "many|accusative": "megabitów na sekundę",
+        "other|": "megabita na sekundę",
+        "other|accusative": "megabita na sekundę",
+        "few|genitive": "megabitów na sekundę",
+        "many|genitive": "megabitów na sekundę",
+        "few|dative": "megabitom na sekundę",
+        "many|dative": "megabitom na sekundę",
+        "few|instrumental": "megabitami na sekundę",
+        "many|instrumental": "megabitami na sekundę",
+        "few|locative": "megabitach na sekundę",
+        "many|locative": "megabitach na sekundę",
+        "other|genitive": "megabita na sekundę",
+        "other|dative": "megabita na sekundę",
+        "other|instrumental": "megabita na sekundę",
+        "other|locative": "megabita na sekundę"
+      }
+    },
+    "x-gigabit-per-second": {
+      "gender": "masculine",
+      "short": [
+        "Gbit/s",
+        "Gbps",
+        "Gb/s"
+      ],
+      "forms": {
+        "one|": "gigabit na sekundę",
+        "one|genitive": "gigabita na sekundę",
+        "one|dative": "gigabitowi na sekundę",
+        "one|accusative": "gigabit na sekundę",
+        "one|instrumental": "gigabitem na sekundę",
+        "one|locative": "gigabicie na sekundę",
+        "few|": "gigabity na sekundę",
+        "few|accusative": "gigabity na sekundę",
+        "many|": "gigabitów na sekundę",
+        "many|accusative": "gigabitów na sekundę",
+        "other|": "gigabita na sekundę",
+        "other|accusative": "gigabita na sekundę",
+        "few|genitive": "gigabitów na sekundę",
+        "many|genitive": "gigabitów na sekundę",
+        "few|dative": "gigabitom na sekundę",
+        "many|dative": "gigabitom na sekundę",
+        "few|instrumental": "gigabitami na sekundę",
+        "many|instrumental": "gigabitami na sekundę",
+        "few|locative": "gigabitach na sekundę",
+        "many|locative": "gigabitach na sekundę",
+        "other|genitive": "gigabita na sekundę",
+        "other|dative": "gigabita na sekundę",
+        "other|instrumental": "gigabita na sekundę",
+        "other|locative": "gigabita na sekundę"
+      }
+    },
+    "x-kilonewton": {
+      "gender": "masculine",
+      "short": [
+        "kN"
+      ],
+      "forms": {
+        "one|": "kiloniuton",
+        "one|genitive": "kiloniutona",
+        "one|dative": "kiloniutonowi",
+        "one|accusative": "kiloniuton",
+        "one|instrumental": "kiloniutonem",
+        "one|locative": "kiloniutonie",
+        "few|": "kiloniutony",
+        "few|accusative": "kiloniutony",
+        "many|": "kiloniutonów",
+        "many|accusative": "kiloniutonów",
+        "other|": "kiloniutona",
+        "other|accusative": "kiloniutona",
+        "few|genitive": "kiloniutonów",
+        "many|genitive": "kiloniutonów",
+        "few|dative": "kiloniutonom",
+        "many|dative": "kiloniutonom",
+        "few|instrumental": "kiloniutonami",
+        "many|instrumental": "kiloniutonami",
+        "few|locative": "kiloniutonach",
+        "many|locative": "kiloniutonach",
+        "other|genitive": "kiloniutona",
+        "other|dative": "kiloniutona",
+        "other|instrumental": "kiloniutona",
+        "other|locative": "kiloniutona"
+      }
+    },
+    "x-piece": {
+      "gender": "feminine",
+      "short": [
+        "szt"
+      ],
+      "cases": [
+        "",
+        "genitive",
+        "dative",
+        "accusative",
+        "instrumental",
+        "locative"
+      ],
+      "forms": [
+        "sztuka",
+        "sztuki",
+        "sztuce",
+        "sztukę",
+        "sztuką",
+        "sztuce",
+        "sztuki",
+        "sztuk",
+        "sztukom",
+        "sztuki",
+        "sztukami",
+        "sztukach"
+      ]
+    },
+    "x-hryvnia": {
+      "gender": "feminine",
+      "short": [
+        "UAH",
+        "₴"
+      ],
+      "cases": [
+        "",
+        "genitive",
+        "dative",
+        "accusative",
+        "instrumental",
+        "locative"
+      ],
+      "forms": [
+        "hrywna",
+        "hrywny",
+        "hrywnie",
+        "hrywnę",
+        "hrywną",
+        "hrywnie",
+        "hrywny",
+        "hrywien",
+        "hrywnom",
+        "hrywny",
+        "hrywnami",
+        "hrywnach"
+      ]
+    },
+    "x-pound": {
+      "gender": "masculine",
+      "short": [
+        "£",
+        "GBP"
+      ],
+      "cases": [
+        "",
+        "genitive",
+        "dative",
+        "accusative",
+        "instrumental",
+        "locative"
+      ],
+      "forms": [
+        "funt",
+        "funta",
+        "funtowi",
+        "funt",
+        "funtem",
+        "funcie",
+        "funty",
+        "funtów",
+        "funtom",
+        "funty",
+        "funtami",
+        "funtach"
+      ]
+    },
+    "x-franc": {
+      "gender": "masculine",
+      "short": [
+        "CHF"
+      ],
+      "cases": [
+        "",
+        "genitive",
+        "dative",
+        "accusative",
+        "instrumental",
+        "locative"
+      ],
+      "forms": [
+        "frank",
+        "franka",
+        "frankowi",
+        "frank",
+        "frankiem",
+        "franku",
+        "franki",
+        "franków",
+        "frankom",
+        "franki",
+        "frankami",
+        "frankach"
+      ]
+    },
+    "x-koruna": {
+      "gender": "feminine",
+      "short": [
+        "CZK",
+        "Kč"
+      ],
+      "cases": [
+        "",
+        "genitive",
+        "dative",
+        "accusative",
+        "instrumental",
+        "locative"
+      ],
+      "forms": [
+        "korona",
+        "korony",
+        "koronie",
+        "koronę",
+        "koroną",
+        "koronie",
+        "korony",
+        "koron",
+        "koronom",
+        "korony",
+        "koronami",
+        "koronach"
+      ]
+    },
+    "x-new-zealand-dollar": {
+      "gender": "masculine",
+      "short": [
+        "NZD"
+      ],
+      "cases": [
+        "",
+        "genitive",
+        "dative",
+        "accusative",
+        "instrumental",
+        "locative"
+      ],
+      "forms": [
+        "dolar nowozelandzki",
+        "dolara nowozelandzkiego",
+        "dolarowi nowozelandzkiemu",
+        "dolar nowozelandzki",
+        "dolarem nowozelandzkim",
+        "dolarze nowozelandzkim",
+        "dolary nowozelandzkie",
+        "dolarów nowozelandzkich",
+        "dolarom nowozelandzkim",
+        "dolary nowozelandzkie",
+        "dolarami nowozelandzkimi",
+        "dolarach nowozelandzkich"
+      ]
+    },
+    "mass-decagram": {
+      "gender": "masculine",
+      "short": [
+        "dag",
+        "dkg"
+      ],
+      "cases": [
+        "",
+        "genitive",
+        "dative",
+        "accusative",
+        "instrumental",
+        "locative"
+      ],
+      "forms": [
+        "dekagram",
+        "dekagrama",
+        "dekagramowi",
+        "dekagram",
+        "dekagramem",
+        "dekagramie",
+        "dekagramy",
+        "dekagramów",
+        "dekagramom",
+        "dekagramy",
+        "dekagramami",
+        "dekagramach"
+      ]
+    },
+    "electric-milliampere-hour": {
+      "gender": "feminine",
+      "short": [
+        "mAh"
+      ],
+      "cases": [
+        "",
+        "genitive",
+        "dative",
+        "accusative",
+        "instrumental",
+        "locative"
+      ],
+      "forms": [
+        "miliamperogodzina",
+        "miliamperogodziny",
+        "miliamperogodzinie",
+        "miliamperogodzinę",
+        "miliamperogodziną",
+        "miliamperogodzinie",
+        "miliamperogodziny",
+        "miliamperogodzin",
+        "miliamperogodzinom",
+        "miliamperogodziny",
+        "miliamperogodzinami",
+        "miliamperogodzinach"
+      ]
+    },
+    "electric-ampere-hour": {
+      "gender": "feminine",
+      "short": [
+        "Ah"
+      ],
+      "cases": [
+        "",
+        "genitive",
+        "dative",
+        "accusative",
+        "instrumental",
+        "locative"
+      ],
+      "forms": [
+        "amperogodzina",
+        "amperogodziny",
+        "amperogodzinie",
+        "amperogodzinę",
+        "amperogodziną",
+        "amperogodzinie",
+        "amperogodziny",
+        "amperogodzin",
+        "amperogodzinom",
+        "amperogodziny",
+        "amperogodzinami",
+        "amperogodzinach"
+      ]
+    },
+    "energy-watt-hour": {
+      "gender": "feminine",
+      "short": [
+        "Wh"
+      ],
+      "cases": [
+        "",
+        "genitive",
+        "dative",
+        "accusative",
+        "instrumental",
+        "locative"
+      ],
+      "forms": [
+        "watogodzina",
+        "watogodziny",
+        "watogodzinie",
+        "watogodzinę",
+        "watogodziną",
+        "watogodzinie",
+        "watogodziny",
+        "watogodzin",
+        "watogodzinom",
+        "watogodziny",
+        "watogodzinami",
+        "watogodzinach"
+      ]
+    },
+    "concentr-percentage-point": {
+      "gender": "masculine",
+      "short": [
+        "p.p"
+      ],
+      "cases": [
+        "",
+        "genitive",
+        "dative",
+        "accusative",
+        "instrumental",
+        "locative"
+      ],
+      "forms": [
+        "punkt procentowy",
+        "punktu procentowego",
+        "punktowi procentowemu",
+        "punkt procentowy",
+        "punktem procentowym",
+        "punkcie procentowym",
+        "punkty procentowe",
+        "punktów procentowych",
+        "punktom procentowym",
+        "punkty procentowe",
+        "punktami procentowymi",
+        "punktach procentowych"
+      ]
+    },
+    "power-horsepower": {
+      "gender": "masculine",
+      "short": [
+        "KM",
+        "hp"
+      ],
+      "cases": [
+        "",
+        "genitive",
+        "dative",
+        "accusative",
+        "instrumental",
+        "locative"
+      ],
+      "forms": [
+        "koń mechaniczny",
+        "konia mechanicznego",
+        "koniowi mechanicznemu",
+        "koń mechaniczny",
+        "koniem mechanicznym",
+        "koniu mechanicznym",
+        "konie mechaniczne",
+        "koni mechanicznych",
+        "koniom mechanicznym",
+        "konie mechaniczne",
+        "końmi mechanicznymi",
+        "koniach mechanicznych"
+      ]
+    },
+    "x-tablet": {
+      "gender": "feminine",
+      "short": [
+        "tabl"
+      ],
+      "cases": [
+        "",
+        "genitive",
+        "dative",
+        "accusative",
+        "instrumental",
+        "locative"
+      ],
+      "forms": [
+        "tabletka",
+        "tabletki",
+        "tabletce",
+        "tabletkę",
+        "tabletką",
+        "tabletce",
+        "tabletki",
+        "tabletek",
+        "tabletkom",
+        "tabletki",
+        "tabletkami",
+        "tabletkach"
+      ]
+    },
+    "x-are": {
+      "gender": "masculine",
+      "short": [
+        "ar"
+      ],
+      "cases": [
+        "",
+        "genitive",
+        "dative",
+        "accusative",
+        "instrumental",
+        "locative"
+      ],
+      "forms": [
+        "ar",
+        "ara",
+        "arowi",
+        "ar",
+        "arem",
+        "arze",
+        "ary",
+        "arów",
+        "arom",
+        "ary",
+        "arami",
+        "arach"
+      ]
+    },
+    "x-month-of-life": {
+      "gender": "masculine",
+      "short": [
+        "mż",
+        "m.ż",
+        "m-ca życia",
+        "m-cy życia"
+      ],
+      "cases": [
+        "",
+        "genitive",
+        "dative",
+        "accusative",
+        "instrumental",
+        "locative"
+      ],
+      "forms": [
+        "miesiąc życia",
+        "miesiąca życia",
+        "miesiącowi życia",
+        "miesiąc życia",
+        "miesiącem życia",
+        "miesiącu życia",
+        "miesiące życia",
+        "miesięcy życia",
+        "miesiącom życia",
+        "miesiące życia",
+        "miesiącami życia",
+        "miesiącach życia"
+      ]
+    },
+    "x-person": {
+      "gender": "feminine",
+      "short": [
+        "os"
+      ],
+      "cases": [
+        "",
+        "genitive",
+        "dative",
+        "accusative",
+        "instrumental",
+        "locative"
+      ],
+      "forms": [
+        "osoba",
+        "osoby",
+        "osobie",
+        "osobę",
+        "osobą",
+        "osobie",
+        "osoby",
+        "osób",
+        "osobom",
+        "osoby",
+        "osobami",
+        "osobach"
+      ]
+    },
+    "x-room": {
+      "gender": "masculine",
+      "short": [
+        "pok"
+      ],
+      "cases": [
+        "",
+        "genitive",
+        "dative",
+        "accusative",
+        "instrumental",
+        "locative"
+      ],
+      "forms": [
+        "pokój",
+        "pokoju",
+        "pokojowi",
+        "pokój",
+        "pokojem",
+        "pokoju",
+        "pokoje",
+        "pokoi",
+        "pokojom",
+        "pokoje",
+        "pokojami",
+        "pokojach"
+      ]
+    },
+    "x-capsule": {
+      "gender": "feminine",
+      "short": [
+        "kaps"
+      ],
+      "cases": [
+        "",
+        "genitive",
+        "dative",
+        "accusative",
+        "instrumental",
+        "locative"
+      ],
+      "forms": [
+        "kapsułka",
+        "kapsułki",
+        "kapsułce",
+        "kapsułkę",
+        "kapsułką",
+        "kapsułce",
+        "kapsułki",
+        "kapsułek",
+        "kapsułkom",
+        "kapsułki",
+        "kapsułkami",
+        "kapsułkach"
+      ]
+    },
+    "x-international-unit": {
+      "gender": "feminine",
+      "short": [
+        "j.m",
+        "j. m",
+        "IU"
+      ],
+      "cases": [
+        "",
+        "genitive",
+        "dative",
+        "accusative",
+        "instrumental",
+        "locative"
+      ],
+      "forms": [
+        "jednostka międzynarodowa",
+        "jednostki międzynarodowej",
+        "jednostce międzynarodowej",
+        "jednostkę międzynarodową",
+        "jednostką międzynarodową",
+        "jednostce międzynarodowej",
+        "jednostki międzynarodowe",
+        "jednostek międzynarodowych",
+        "jednostkom międzynarodowym",
+        "jednostki międzynarodowe",
+        "jednostkami międzynarodowymi",
+        "jednostkach międzynarodowych"
+      ]
+    },
+    "area-square-millimeter": {
+      "gender": "masculine",
+      "short": [
+        "mm²"
+      ],
+      "cases": [
+        "",
+        "genitive",
+        "dative",
+        "accusative",
+        "instrumental",
+        "locative"
+      ],
+      "forms": [
+        "milimetr kwadratowy",
+        "milimetra kwadratowego",
+        "milimetrowi kwadratowemu",
+        "milimetr kwadratowy",
+        "milimetrem kwadratowym",
+        "milimetrze kwadratowym",
+        "milimetry kwadratowe",
+        "milimetrów kwadratowych",
+        "milimetrom kwadratowym",
+        "milimetry kwadratowe",
+        "milimetrami kwadratowymi",
+        "milimetrach kwadratowych"
+      ]
+    }
+  },
+  "unit_forms": {
+    "angle-arc-minute": {
+      "one|dative": "minucie kątowej",
+      "one|instrumental": "minutą kątową",
+      "one|locative": "minucie kątowej",
+      "few|dative": "minutom kątowym",
+      "few|instrumental": "minutami kątowymi",
+      "few|locative": "minutach kątowych",
+      "many|dative": "minutom kątowym",
+      "many|instrumental": "minutami kątowymi",
+      "many|locative": "minutach kątowych",
+      "few|genitive": "minut kątowych"
+    },
+    "angle-arc-second": {
+      "one|dative": "sekundzie kątowej",
+      "one|instrumental": "sekundą kątową",
+      "one|locative": "sekundzie kątowej",
+      "few|dative": "sekundom kątowym",
+      "few|instrumental": "sekundami kątowymi",
+      "few|locative": "sekundach kątowych",
+      "many|dative": "sekundom kątowym",
+      "many|instrumental": "sekundami kątowymi",
+      "many|locative": "sekundach kątowych",
+      "few|genitive": "sekund kątowych"
+    },
+    "angle-degree": {
+      "one|dative": "stopniowi",
+      "one|instrumental": "stopniem",
+      "one|locative": "stopniu",
+      "few|dative": "stopniom",
+      "few|instrumental": "stopniami",
+      "few|locative": "stopniach",
+      "many|dative": "stopniom",
+      "many|instrumental": "stopniami",
+      "many|locative": "stopniach"
+    },
+    "angle-radian": {
+      "one|dative": "radianowi",
+      "one|instrumental": "radianem",
+      "one|locative": "radianie",
+      "few|dative": "radianom",
+      "few|instrumental": "radianami",
+      "few|locative": "radianach",
+      "many|dative": "radianom",
+      "many|instrumental": "radianami",
+      "many|locative": "radianach"
+    },
+    "angle-revolution": {
+      "one|dative": "obrotowi",
+      "one|instrumental": "obrotem",
+      "one|locative": "obrocie",
+      "few|dative": "obrotom",
+      "few|instrumental": "obrotami",
+      "few|locative": "obrotach",
+      "many|dative": "obrotom",
+      "many|instrumental": "obrotami",
+      "many|locative": "obrotach"
+    },
+    "area-square-meter": {
+      "one|dative": "metrowi kwadratowemu",
+      "one|instrumental": "metrem kwadratowym",
+      "one|locative": "metrze kwadratowym",
+      "few|dative": "metrom kwadratowym",
+      "few|instrumental": "metrami kwadratowymi",
+      "few|locative": "metrach kwadratowych",
+      "many|dative": "metrom kwadratowym",
+      "many|instrumental": "metrami kwadratowymi",
+      "many|locative": "metrach kwadratowych"
+    },
+    "concentr-item": {
+      "one|dative": "sztuce",
+      "one|instrumental": "sztuką",
+      "one|locative": "sztuce",
+      "few|dative": "sztukom",
+      "few|instrumental": "sztukami",
+      "few|locative": "sztukach",
+      "many|dative": "sztukom",
+      "many|instrumental": "sztukami",
+      "many|locative": "sztukach"
+    },
+    "concentr-karat": {
+      "one|dative": "karatowi",
+      "one|instrumental": "karatem",
+      "one|locative": "karacie",
+      "few|dative": "karatom",
+      "few|instrumental": "karatami",
+      "few|locative": "karatach",
+      "many|dative": "karatom",
+      "many|instrumental": "karatami",
+      "many|locative": "karatach"
+    },
+    "concentr-milligram-ofglucose-per-deciliter": {
+      "one|dative": "miligramowi na decylitr",
+      "one|instrumental": "miligramem na decylitr",
+      "one|locative": "miligramie na decylitr",
+      "few|dative": "miligramom na decylitr",
+      "few|instrumental": "miligramami na decylitr",
+      "few|locative": "miligramach na decylitr",
+      "many|dative": "miligramom na decylitr",
+      "many|instrumental": "miligramami na decylitr",
+      "many|locative": "miligramach na decylitr"
+    },
+    "concentr-millimole-per-liter": {
+      "one|dative": "milimolowi na litr",
+      "one|instrumental": "milimolem na litr",
+      "one|locative": "milimolu na litr",
+      "few|dative": "milimolom na litr",
+      "few|instrumental": "milimolami na litr",
+      "few|locative": "milimolach na litr",
+      "many|dative": "milimolom na litr",
+      "many|instrumental": "milimolami na litr",
+      "many|locative": "milimolach na litr"
+    },
+    "concentr-mole": {
+      "one|dative": "molowi",
+      "one|instrumental": "molem",
+      "one|locative": "molu",
+      "few|dative": "molom",
+      "few|instrumental": "molami",
+      "few|locative": "molach",
+      "many|dative": "molom",
+      "many|instrumental": "molami",
+      "many|locative": "molach"
+    },
+    "concentr-part-per-1e6": {
+      "one|dative": "części na milion",
+      "one|instrumental": "częścią na milion",
+      "one|locative": "części na milion",
+      "few|dative": "częściom na milion",
+      "few|instrumental": "częściami na milion",
+      "few|locative": "częściach na milion",
+      "many|dative": "częściom na milion",
+      "many|instrumental": "częściami na milion",
+      "many|locative": "częściach na milion"
+    },
+    "concentr-part-per-1e9": {
+      "one|dative": "części na miliard",
+      "one|instrumental": "częścią na miliard",
+      "one|locative": "części na miliard",
+      "few|dative": "częściom na miliard",
+      "few|instrumental": "częściami na miliard",
+      "few|locative": "częściach na miliard",
+      "many|dative": "częściom na miliard",
+      "many|instrumental": "częściami na miliard",
+      "many|locative": "częściach na miliard"
+    },
+    "concentr-permille": {
+      "one|dative": "promilowi",
+      "one|instrumental": "promilem",
+      "one|locative": "promilu",
+      "few|dative": "promilom",
+      "few|instrumental": "promilami",
+      "few|locative": "promilach",
+      "many|dative": "promilom",
+      "many|instrumental": "promilami",
+      "many|locative": "promilach"
+    },
+    "concentr-permyriad": {
+      "one|dative": "punktowi bazowemu",
+      "one|instrumental": "punktem bazowym",
+      "one|locative": "punkcie bazowym",
+      "few|dative": "punktom bazowym",
+      "few|instrumental": "punktami bazowymi",
+      "few|locative": "punktach bazowych",
+      "many|dative": "punktom bazowym",
+      "many|instrumental": "punktami bazowymi",
+      "many|locative": "punktach bazowych"
+    },
+    "consumption-liter-per-kilometer": {
+      "one|dative": "litrowi na kilometr",
+      "one|instrumental": "litrem na kilometr",
+      "one|locative": "litrze na kilometr",
+      "few|dative": "litrom na kilometr",
+      "few|instrumental": "litrami na kilometr",
+      "few|locative": "litrach na kilometr",
+      "many|dative": "litrom na kilometr",
+      "many|instrumental": "litrami na kilometr",
+      "many|locative": "litrach na kilometr"
+    },
+    "duration-century": {
+      "one|dative": "wiekowi",
+      "one|instrumental": "wiekiem",
+      "one|locative": "wieku",
+      "few|dative": "wiekom",
+      "few|instrumental": "wiekami",
+      "few|locative": "wiekach",
+      "many|dative": "wiekom",
+      "many|instrumental": "wiekami",
+      "many|locative": "wiekach"
+    },
+    "duration-decade": {
+      "one|dative": "dekadzie",
+      "one|instrumental": "dekadą",
+      "one|locative": "dekadzie",
+      "few|dative": "dekadom",
+      "few|instrumental": "dekadami",
+      "few|locative": "dekadach",
+      "many|dative": "dekadom",
+      "many|instrumental": "dekadami",
+      "many|locative": "dekadach"
+    },
+    "duration-microsecond": {
+      "one|dative": "mikrosekundzie",
+      "one|instrumental": "mikrosekundą",
+      "one|locative": "mikrosekundzie",
+      "few|dative": "mikrosekundom",
+      "few|instrumental": "mikrosekundami",
+      "few|locative": "mikrosekundach",
+      "many|dative": "mikrosekundom",
+      "many|instrumental": "mikrosekundami",
+      "many|locative": "mikrosekundach"
+    },
+    "duration-millisecond": {
+      "one|dative": "milisekundzie",
+      "one|instrumental": "milisekundą",
+      "one|locative": "milisekundzie",
+      "few|dative": "milisekundom",
+      "few|instrumental": "milisekundami",
+      "few|locative": "milisekundach",
+      "many|dative": "milisekundom",
+      "many|instrumental": "milisekundami",
+      "many|locative": "milisekundach"
+    },
+    "duration-nanosecond": {
+      "one|dative": "nanosekundzie",
+      "one|instrumental": "nanosekundą",
+      "one|locative": "nanosekundzie",
+      "few|dative": "nanosekundom",
+      "few|instrumental": "nanosekundami",
+      "few|locative": "nanosekundach",
+      "many|dative": "nanosekundom",
+      "many|instrumental": "nanosekundami",
+      "many|locative": "nanosekundach"
+    },
+    "duration-night": {
+      "one|dative": "nocy",
+      "one|instrumental": "nocą",
+      "one|locative": "nocy",
+      "few|dative": "nocom",
+      "few|instrumental": "nocami",
+      "few|locative": "nocach",
+      "many|dative": "nocom",
+      "many|instrumental": "nocami",
+      "many|locative": "nocach",
+      "many|": "nocy",
+      "many|accusative": "nocy",
+      "many|genitive": "nocy"
+    },
+    "duration-quarter": {
+      "one|dative": "kwartałowi",
+      "one|instrumental": "kwartałem",
+      "one|locative": "kwartale",
+      "few|dative": "kwartałom",
+      "few|instrumental": "kwartałami",
+      "few|locative": "kwartałach",
+      "many|dative": "kwartałom",
+      "many|instrumental": "kwartałami",
+      "many|locative": "kwartałach"
+    },
+    "electric-ampere": {
+      "one|dative": "amperowi",
+      "one|instrumental": "amperem",
+      "one|locative": "amperze",
+      "few|dative": "amperom",
+      "few|instrumental": "amperami",
+      "few|locative": "amperach",
+      "many|dative": "amperom",
+      "many|instrumental": "amperami",
+      "many|locative": "amperach"
+    },
+    "electric-milliampere": {
+      "one|dative": "miliamperowi",
+      "one|instrumental": "miliamperem",
+      "one|locative": "miliamperze",
+      "few|dative": "miliamperom",
+      "few|instrumental": "miliamperami",
+      "few|locative": "miliamperach",
+      "many|dative": "miliamperom",
+      "many|instrumental": "miliamperami",
+      "many|locative": "miliamperach"
+    },
+    "electric-ohm": {
+      "one|dative": "omowi",
+      "one|instrumental": "omem",
+      "one|locative": "omie",
+      "few|dative": "omom",
+      "few|instrumental": "omami",
+      "few|locative": "omach",
+      "many|dative": "omom",
+      "many|instrumental": "omami",
+      "many|locative": "omach"
+    },
+    "electric-volt": {
+      "one|dative": "woltowi",
+      "one|instrumental": "woltem",
+      "one|locative": "wolcie",
+      "few|dative": "woltom",
+      "few|instrumental": "woltami",
+      "few|locative": "woltach",
+      "many|dative": "woltom",
+      "many|instrumental": "woltami",
+      "many|locative": "woltach"
+    },
+    "energy-calorie": {
+      "one|dative": "kalorii",
+      "one|instrumental": "kalorią",
+      "one|locative": "kalorii",
+      "few|dative": "kaloriom",
+      "few|instrumental": "kaloriami",
+      "few|locative": "kaloriach",
+      "many|dative": "kaloriom",
+      "many|instrumental": "kaloriami",
+      "many|locative": "kaloriach"
+    },
+    "energy-joule": {
+      "one|dative": "dżulowi",
+      "one|instrumental": "dżulem",
+      "one|locative": "dżulu",
+      "few|dative": "dżulom",
+      "few|instrumental": "dżulami",
+      "few|locative": "dżulach",
+      "many|dative": "dżulom",
+      "many|instrumental": "dżulami",
+      "many|locative": "dżulach"
+    },
+    "energy-kilojoule": {
+      "one|dative": "kilodżulowi",
+      "one|instrumental": "kilodżulem",
+      "one|locative": "kilodżulu",
+      "few|dative": "kilodżulom",
+      "few|instrumental": "kilodżulami",
+      "few|locative": "kilodżulach",
+      "many|dative": "kilodżulom",
+      "many|instrumental": "kilodżulami",
+      "many|locative": "kilodżulach"
+    },
+    "energy-kilowatt-hour": {
+      "one|dative": "kilowatogodzinie",
+      "one|instrumental": "kilowatogodziną",
+      "one|locative": "kilowatogodzinie",
+      "few|dative": "kilowatogodzinom",
+      "few|instrumental": "kilowatogodzinami",
+      "few|locative": "kilowatogodzinach",
+      "many|dative": "kilowatogodzinom",
+      "many|instrumental": "kilowatogodzinami",
+      "many|locative": "kilowatogodzinach"
+    },
+    "force-newton": {
+      "one|dative": "niutonowi",
+      "one|instrumental": "niutonem",
+      "one|locative": "niutonie",
+      "few|dative": "niutonom",
+      "few|instrumental": "niutonami",
+      "few|locative": "niutonach",
+      "many|dative": "niutonom",
+      "many|instrumental": "niutonami",
+      "many|locative": "niutonach"
+    },
+    "frequency-hertz": {
+      "one|dative": "hercowi",
+      "one|instrumental": "hercem",
+      "one|locative": "hercu",
+      "few|dative": "hercom",
+      "few|instrumental": "hercami",
+      "few|locative": "hercach",
+      "many|dative": "hercom",
+      "many|instrumental": "hercami",
+      "many|locative": "hercach"
+    },
+    "frequency-kilohertz": {
+      "one|dative": "kilohercowi",
+      "one|instrumental": "kilohercem",
+      "one|locative": "kilohercu",
+      "few|dative": "kilohercom",
+      "few|instrumental": "kilohercami",
+      "few|locative": "kilohercach",
+      "many|dative": "kilohercom",
+      "many|instrumental": "kilohercami",
+      "many|locative": "kilohercach"
+    },
+    "frequency-megahertz": {
+      "one|dative": "megahercowi",
+      "one|instrumental": "megahercem",
+      "one|locative": "megahercu",
+      "few|dative": "megahercom",
+      "few|instrumental": "megahercami",
+      "few|locative": "megahercach",
+      "many|dative": "megahercom",
+      "many|instrumental": "megahercami",
+      "many|locative": "megahercach"
+    },
+    "frequency-gigahertz": {
+      "one|dative": "gigahercowi",
+      "one|instrumental": "gigahercem",
+      "one|locative": "gigahercu",
+      "few|dative": "gigahercom",
+      "few|instrumental": "gigahercami",
+      "few|locative": "gigahercach",
+      "many|dative": "gigahercom",
+      "many|instrumental": "gigahercami",
+      "many|locative": "gigahercach"
+    },
+    "graphics-megapixel": {
+      "one|dative": "megapikselowi",
+      "one|instrumental": "megapikselem",
+      "one|locative": "megapikselu",
+      "few|dative": "megapikselom",
+      "few|instrumental": "megapikselami",
+      "few|locative": "megapikselach",
+      "many|dative": "megapikselom",
+      "many|instrumental": "megapikselami",
+      "many|locative": "megapikselach"
+    },
+    "graphics-pixel": {
+      "one|dative": "pikselowi",
+      "one|instrumental": "pikselem",
+      "one|locative": "pikselu",
+      "few|dative": "pikselom",
+      "few|instrumental": "pikselami",
+      "few|locative": "pikselach",
+      "many|dative": "pikselom",
+      "many|instrumental": "pikselami",
+      "many|locative": "pikselach"
+    },
+    "length-decimeter": {
+      "one|dative": "decymetrowi",
+      "one|instrumental": "decymetrem",
+      "one|locative": "decymetrze",
+      "few|dative": "decymetrom",
+      "few|instrumental": "decymetrami",
+      "few|locative": "decymetrach",
+      "many|dative": "decymetrom",
+      "many|instrumental": "decymetrami",
+      "many|locative": "decymetrach"
+    },
+    "length-micrometer": {
+      "one|dative": "mikrometrowi",
+      "one|instrumental": "mikrometrem",
+      "one|locative": "mikrometrze",
+      "few|dative": "mikrometrom",
+      "few|instrumental": "mikrometrami",
+      "few|locative": "mikrometrach",
+      "many|dative": "mikrometrom",
+      "many|instrumental": "mikrometrami",
+      "many|locative": "mikrometrach"
+    },
+    "length-nanometer": {
+      "one|dative": "nanometrowi",
+      "one|instrumental": "nanometrem",
+      "one|locative": "nanometrze",
+      "few|dative": "nanometrom",
+      "few|instrumental": "nanometrami",
+      "few|locative": "nanometrach",
+      "many|dative": "nanometrom",
+      "many|instrumental": "nanometrami",
+      "many|locative": "nanometrach"
+    },
+    "length-kilometer": {
+      "one|instrumental": "kilometrem"
+    },
+    "length-point": {
+      "one|dative": "punktowi",
+      "one|instrumental": "punktem",
+      "one|locative": "punkcie",
+      "few|dative": "punktom",
+      "few|instrumental": "punktami",
+      "few|locative": "punktach",
+      "many|dative": "punktom",
+      "many|instrumental": "punktami",
+      "many|locative": "punktach"
+    },
+    "light-candela": {
+      "one|dative": "kandeli",
+      "one|instrumental": "kandelą",
+      "one|locative": "kandeli",
+      "few|dative": "kandelom",
+      "few|instrumental": "kandelami",
+      "few|locative": "kandelach",
+      "many|dative": "kandelom",
+      "many|instrumental": "kandelami",
+      "many|locative": "kandelach"
+    },
+    "light-lumen": {
+      "one|dative": "lumenowi",
+      "one|instrumental": "lumenem",
+      "one|locative": "lumenie",
+      "few|dative": "lumenom",
+      "few|instrumental": "lumenami",
+      "few|locative": "lumenach",
+      "many|dative": "lumenom",
+      "many|instrumental": "lumenami",
+      "many|locative": "lumenach"
+    },
+    "light-lux": {
+      "one|dative": "luksowi",
+      "one|instrumental": "luksem",
+      "one|locative": "luksie",
+      "few|dative": "luksom",
+      "few|instrumental": "luksami",
+      "few|locative": "luksach",
+      "many|dative": "luksom",
+      "many|instrumental": "luksami",
+      "many|locative": "luksach"
+    },
+    "mass-carat": {
+      "one|dative": "karatowi",
+      "one|instrumental": "karatem",
+      "one|locative": "karacie",
+      "few|dative": "karatom",
+      "few|instrumental": "karatami",
+      "few|locative": "karatach",
+      "many|dative": "karatom",
+      "many|instrumental": "karatami",
+      "many|locative": "karatach"
+    },
+    "mass-microgram": {
+      "one|dative": "mikrogramowi",
+      "one|instrumental": "mikrogramem",
+      "one|locative": "mikrogramie",
+      "few|dative": "mikrogramom",
+      "few|instrumental": "mikrogramami",
+      "few|locative": "mikrogramach",
+      "many|dative": "mikrogramom",
+      "many|instrumental": "mikrogramami",
+      "many|locative": "mikrogramach"
+    },
+    "mass-tonne": {
+      "one|dative": "tonie",
+      "one|instrumental": "toną",
+      "one|locative": "tonie",
+      "few|dative": "tonom",
+      "few|instrumental": "tonami",
+      "few|locative": "tonach",
+      "many|dative": "tonom",
+      "many|instrumental": "tonami",
+      "many|locative": "tonach"
+    },
+    "power-watt": {
+      "one|dative": "watowi",
+      "one|instrumental": "watem",
+      "one|locative": "wacie",
+      "few|dative": "watom",
+      "few|instrumental": "watami",
+      "few|locative": "watach",
+      "many|dative": "watom",
+      "many|instrumental": "watami",
+      "many|locative": "watach"
+    },
+    "power-milliwatt": {
+      "one|dative": "miliwatowi",
+      "one|instrumental": "miliwatem",
+      "one|locative": "miliwacie",
+      "few|dative": "miliwatom",
+      "few|instrumental": "miliwatami",
+      "few|locative": "miliwatach",
+      "many|dative": "miliwatom",
+      "many|instrumental": "miliwatami",
+      "many|locative": "miliwatach"
+    },
+    "power-kilowatt": {
+      "one|dative": "kilowatowi",
+      "one|instrumental": "kilowatem",
+      "one|locative": "kilowacie",
+      "few|dative": "kilowatom",
+      "few|instrumental": "kilowatami",
+      "few|locative": "kilowatach",
+      "many|dative": "kilowatom",
+      "many|instrumental": "kilowatami",
+      "many|locative": "kilowatach"
+    },
+    "power-megawatt": {
+      "one|dative": "megawatowi",
+      "one|instrumental": "megawatem",
+      "one|locative": "megawacie",
+      "few|dative": "megawatom",
+      "few|instrumental": "megawatami",
+      "few|locative": "megawatach",
+      "many|dative": "megawatom",
+      "many|instrumental": "megawatami",
+      "many|locative": "megawatach"
+    },
+    "power-gigawatt": {
+      "one|dative": "gigawatowi",
+      "one|instrumental": "gigawatem",
+      "one|locative": "gigawacie",
+      "few|dative": "gigawatom",
+      "few|instrumental": "gigawatami",
+      "few|locative": "gigawatach",
+      "many|dative": "gigawatom",
+      "many|instrumental": "gigawatami",
+      "many|locative": "gigawatach"
+    },
+    "pressure-atmosphere": {
+      "one|dative": "atmosferze",
+      "one|instrumental": "atmosferą",
+      "one|locative": "atmosferze",
+      "few|dative": "atmosferom",
+      "few|instrumental": "atmosferami",
+      "few|locative": "atmosferach",
+      "many|dative": "atmosferom",
+      "many|instrumental": "atmosferami",
+      "many|locative": "atmosferach"
+    },
+    "pressure-bar": {
+      "one|dative": "barowi",
+      "one|instrumental": "barem",
+      "one|locative": "barze",
+      "few|dative": "barom",
+      "few|instrumental": "barami",
+      "few|locative": "barach",
+      "many|dative": "barom",
+      "many|instrumental": "barami",
+      "many|locative": "barach",
+      "one|": "bar",
+      "one|accusative": "bar"
+    },
+    "pressure-millibar": {
+      "one|dative": "milibarowi",
+      "one|instrumental": "milibarem",
+      "one|locative": "milibarze",
+      "few|dative": "milibarom",
+      "few|instrumental": "milibarami",
+      "few|locative": "milibarach",
+      "many|dative": "milibarom",
+      "many|instrumental": "milibarami",
+      "many|locative": "milibarach"
+    },
+    "pressure-pascal": {
+      "one|dative": "paskalowi",
+      "one|instrumental": "paskalem",
+      "one|locative": "paskalu",
+      "few|dative": "paskalom",
+      "few|instrumental": "paskalami",
+      "few|locative": "paskalach",
+      "many|dative": "paskalom",
+      "many|instrumental": "paskalami",
+      "many|locative": "paskalach"
+    },
+    "pressure-hectopascal": {
+      "one|dative": "hektopaskalowi",
+      "one|instrumental": "hektopaskalem",
+      "one|locative": "hektopaskalu",
+      "few|dative": "hektopaskalom",
+      "few|instrumental": "hektopaskalami",
+      "few|locative": "hektopaskalach",
+      "many|dative": "hektopaskalom",
+      "many|instrumental": "hektopaskalami",
+      "many|locative": "hektopaskalach"
+    },
+    "pressure-megapascal": {
+      "one|dative": "megapaskalowi",
+      "one|instrumental": "megapaskalem",
+      "one|locative": "megapaskalu",
+      "few|dative": "megapaskalom",
+      "few|instrumental": "megapaskalami",
+      "few|locative": "megapaskalach",
+      "many|dative": "megapaskalom",
+      "many|instrumental": "megapaskalami",
+      "many|locative": "megapaskalach"
+    },
+    "pressure-millimeter-ofhg": {
+      "one|dative": "milimetrowi słupa rtęci",
+      "one|instrumental": "milimetrem słupa rtęci",
+      "one|locative": "milimetrze słupa rtęci",
+      "few|dative": "milimetrom słupa rtęci",
+      "few|instrumental": "milimetrami słupa rtęci",
+      "few|locative": "milimetrach słupa rtęci",
+      "many|dative": "milimetrom słupa rtęci",
+      "many|instrumental": "milimetrami słupa rtęci",
+      "many|locative": "milimetrach słupa rtęci"
+    },
+    "torque-newton-meter": {
+      "one|dative": "niutonometrowi",
+      "one|instrumental": "niutonometrem",
+      "one|locative": "niutonometrze",
+      "few|dative": "niutonometrom",
+      "few|instrumental": "niutonometrami",
+      "few|locative": "niutonometrach",
+      "many|dative": "niutonometrom",
+      "many|instrumental": "niutonometrami",
+      "many|locative": "niutonometrach"
+    },
+    "volume-cubic-meter": {
+      "one|dative": "metrowi sześciennemu",
+      "one|instrumental": "metrem sześciennym",
+      "one|locative": "metrze sześciennym",
+      "few|dative": "metrom sześciennym",
+      "few|instrumental": "metrami sześciennymi",
+      "few|locative": "metrach sześciennych",
+      "many|dative": "metrom sześciennym",
+      "many|instrumental": "metrami sześciennymi",
+      "many|locative": "metrach sześciennych"
+    },
+    "volume-cubic-kilometer": {
+      "one|dative": "kilometrowi sześciennemu",
+      "one|instrumental": "kilometrem sześciennym",
+      "one|locative": "kilometrze sześciennym",
+      "few|dative": "kilometrom sześciennym",
+      "few|instrumental": "kilometrami sześciennymi",
+      "few|locative": "kilometrach sześciennych",
+      "many|dative": "kilometrom sześciennym",
+      "many|instrumental": "kilometrami sześciennymi",
+      "many|locative": "kilometrach sześciennych"
+    },
+    "volume-hectoliter": {
+      "one|dative": "hektolitrowi",
+      "one|instrumental": "hektolitrem",
+      "one|locative": "hektolitrze",
+      "few|dative": "hektolitrom",
+      "few|instrumental": "hektolitrami",
+      "few|locative": "hektolitrach",
+      "many|dative": "hektolitrom",
+      "many|instrumental": "hektolitrami",
+      "many|locative": "hektolitrach"
+    },
+    "volume-megaliter": {
+      "one|dative": "megalitrowi",
+      "one|instrumental": "megalitrem",
+      "one|locative": "megalitrze",
+      "few|dative": "megalitrom",
+      "few|instrumental": "megalitrami",
+      "few|locative": "megalitrach",
+      "many|dative": "megalitrom",
+      "many|instrumental": "megalitrami",
+      "many|locative": "megalitrach"
+    },
+    "volume-teaspoon": {
+      "one|dative": "łyżeczce",
+      "few|": "łyżeczki",
+      "few|accusative": "łyżeczki",
+      "few|genitive": "łyżeczek"
+    },
+    "digital-bit": {
+      "one|dative": "bitowi",
+      "one|instrumental": "bitem",
+      "one|locative": "bicie",
+      "few|dative": "bitom",
+      "few|instrumental": "bitami",
+      "few|locative": "bitach",
+      "many|dative": "bitom",
+      "many|instrumental": "bitami",
+      "many|locative": "bitach"
+    },
+    "digital-kilobit": {
+      "one|dative": "kilobitowi",
+      "one|instrumental": "kilobitem",
+      "one|locative": "kilobicie",
+      "few|dative": "kilobitom",
+      "few|instrumental": "kilobitami",
+      "few|locative": "kilobitach",
+      "many|dative": "kilobitom",
+      "many|instrumental": "kilobitami",
+      "many|locative": "kilobitach"
+    },
+    "digital-megabit": {
+      "one|dative": "megabitowi",
+      "one|instrumental": "megabitem",
+      "one|locative": "megabicie",
+      "few|dative": "megabitom",
+      "few|instrumental": "megabitami",
+      "few|locative": "megabitach",
+      "many|dative": "megabitom",
+      "many|instrumental": "megabitami",
+      "many|locative": "megabitach"
+    },
+    "digital-gigabit": {
+      "one|dative": "gigabitowi",
+      "one|instrumental": "gigabitem",
+      "one|locative": "gigabicie",
+      "few|dative": "gigabitom",
+      "few|instrumental": "gigabitami",
+      "few|locative": "gigabitach",
+      "many|dative": "gigabitom",
+      "many|instrumental": "gigabitami",
+      "many|locative": "gigabitach"
+    },
+    "digital-terabit": {
+      "one|dative": "terabitowi",
+      "one|instrumental": "terabitem",
+      "one|locative": "terabicie",
+      "few|dative": "terabitom",
+      "few|instrumental": "terabitami",
+      "few|locative": "terabitach",
+      "many|dative": "terabitom",
+      "many|instrumental": "terabitami",
+      "many|locative": "terabitach"
+    },
+    "digital-byte": {
+      "one|dative": "bajtowi",
+      "one|instrumental": "bajtem",
+      "one|locative": "bajcie",
+      "few|dative": "bajtom",
+      "few|instrumental": "bajtami",
+      "few|locative": "bajtach",
+      "many|dative": "bajtom",
+      "many|instrumental": "bajtami",
+      "many|locative": "bajtach"
+    },
+    "digital-kilobyte": {
+      "one|dative": "kilobajtowi",
+      "one|instrumental": "kilobajtem",
+      "one|locative": "kilobajcie",
+      "few|dative": "kilobajtom",
+      "few|instrumental": "kilobajtami",
+      "few|locative": "kilobajtach",
+      "many|dative": "kilobajtom",
+      "many|instrumental": "kilobajtami",
+      "many|locative": "kilobajtach"
+    },
+    "digital-megabyte": {
+      "one|dative": "megabajtowi",
+      "one|instrumental": "megabajtem",
+      "one|locative": "megabajcie",
+      "few|dative": "megabajtom",
+      "few|instrumental": "megabajtami",
+      "few|locative": "megabajtach",
+      "many|dative": "megabajtom",
+      "many|instrumental": "megabajtami",
+      "many|locative": "megabajtach"
+    },
+    "digital-gigabyte": {
+      "one|dative": "gigabajtowi",
+      "one|instrumental": "gigabajtem",
+      "one|locative": "gigabajcie",
+      "few|dative": "gigabajtom",
+      "few|instrumental": "gigabajtami",
+      "few|locative": "gigabajtach",
+      "many|dative": "gigabajtom",
+      "many|instrumental": "gigabajtami",
+      "many|locative": "gigabajtach"
+    },
+    "digital-terabyte": {
+      "one|dative": "terabajtowi",
+      "one|instrumental": "terabajtem",
+      "one|locative": "terabajcie",
+      "few|dative": "terabajtom",
+      "few|instrumental": "terabajtami",
+      "few|locative": "terabajtach",
+      "many|dative": "terabajtom",
+      "many|instrumental": "terabajtami",
+      "many|locative": "terabajtach"
+    },
+    "digital-petabyte": {
+      "one|dative": "petabajtowi",
+      "one|instrumental": "petabajtem",
+      "one|locative": "petabajcie",
+      "few|dative": "petabajtom",
+      "few|instrumental": "petabajtami",
+      "few|locative": "petabajtach",
+      "many|dative": "petabajtom",
+      "many|instrumental": "petabajtami",
+      "many|locative": "petabajtach"
+    }
+  },
+  "short": {
+    "ML": [
+      "volume-milliliter"
+    ],
+    "Ml": [
+      "volume-milliliter"
+    ],
+    "KG": [
+      "mass-kilogram"
+    ],
+    "Kg": [
+      "mass-kilogram"
+    ],
+    "CM": [
+      "length-centimeter"
+    ],
+    "MM": [
+      "length-millimeter"
+    ],
+    "Km": [
+      "length-kilometer"
+    ],
+    "godz": [
+      "duration-hour"
+    ],
+    "w": [
+      "duration-century"
+    ],
+    "sek": [
+      "duration-second"
+    ],
+    "m": [
+      "length-meter"
+    ],
+    "mkw": [
+      "area-square-meter"
+    ],
+    "m kw": [
+      "area-square-meter"
+    ],
+    "µg": [
+      "mass-microgram"
+    ],
+    "µm": [
+      "length-micrometer"
+    ],
+    "µs": [
+      "duration-microsecond"
+    ],
+    "Mpix": [
+      "graphics-megapixel"
+    ],
+    "MPix": [
+      "graphics-megapixel"
+    ],
+    "Kw": [
+      "power-kilowatt"
+    ],
+    "MPx": [
+      "graphics-megapixel"
+    ],
+    "Mpx": [
+      "graphics-megapixel"
+    ],
+    "mcg": [
+      "mass-microgram"
+    ],
+    "L": [
+      "volume-liter"
+    ],
+    "ohm": [
+      "electric-ohm"
+    ],
+    "Ohm": [
+      "electric-ohm"
+    ],
+    "m.kw": [
+      "area-square-meter"
+    ],
+    "m. kw": [
+      "area-square-meter"
+    ]
+  },
+  "scales": {
+    "tyś": 1000
+  },
+  "words": {
+    "ulica": {
+      "short": [
+        "ul."
+      ],
+      "where": "before",
+      "forms": [
+        "ulica",
+        "ulicy",
+        "ulicę",
+        "ulicą",
+        "ulice",
+        "ulic",
+        "ulicom",
+        "ulicami",
+        "ulicach"
+      ]
+    },
+    "aleja": {
+      "short": [
+        "al."
+      ],
+      "where": "before",
+      "forms": [
+        "aleja",
+        "alei",
+        "aleję",
+        "aleją",
+        "aleje",
+        "alejom",
+        "alejami",
+        "alejach"
+      ]
+    },
+    "strona": {
+      "short": [
+        "str."
+      ],
+      "where": "number",
+      "forms": [
+        "strona",
+        "strony",
+        "stronie",
+        "stronę",
+        "stroną"
+      ]
+    },
+    "artykuł": {
+      "short": [
+        "art."
+      ],
+      "where": "number",
+      "forms": [
+        "artykuł",
+        "artykułu",
+        "artykułowi",
+        "artykułem",
+        "artykule",
+        "artykuły",
+        "artykułów",
+        "artykułom",
+        "artykułami",
+        "artykułach"
+      ],
+      "ordinal": {
+        "gender": "masculine",
+        "cases": [
+          "",
+          "genitive",
+          "dative",
+          "instrumental",
+          "locative",
+          "",
+          "genitive",
+          "dative",
+          "instrumental",
+          "locative"
+        ]
+      }
+    },
+    "ustęp": {
+      "short": [
+        "ust."
+      ],
+      "where": "number",
+      "forms": [
+        "ustęp",
+        "ustępu",
+        "ustępowi",
+        "ustępem",
+        "ustępie",
+        "ustępy",
+        "ustępów",
+        "ustępom",
+        "ustępami",
+        "ustępach"
+      ],
+      "ordinal": {
+        "gender": "masculine",
+        "cases": [
+          "",
+          "genitive",
+          "dative",
+          "instrumental",
+          "locative",
+          "",
+          "genitive",
+          "dative",
+          "instrumental",
+          "locative"
+        ]
+      }
+    },
+    "klasa": {
+      "short": [
+        "kl."
+      ],
+      "where": "number",
+      "forms": [
+        "klasa",
+        "klasy",
+        "klasie",
+        "klasę",
+        "klasą"
+      ],
+      "ordinal": {
+        "gender": "feminine",
+        "cases": [
+          "",
+          "genitive",
+          "locative",
+          "accusative",
+          "instrumental"
+        ]
+      }
+    }
+  },
+  "phrases": {
+    "ok.": "około",
+    "itd.": "i tak dalej",
+    "itp.": "i tym podobne",
+    "m.in.": "między innymi",
+    "np.": "na przykład",
+    "tzn.": "to znaczy",
+    "tj.": "to jest",
+    "№": "numer",
+    "p.n.e.": "przed naszą erą"
+  },
+  "corrections": {
+    "piętdziesi": "pięćdziesi",
+    "dziewiętdziesi": "dziewięćdziesi",
+    "szesdziesi": "sześćdziesi"
+  },
+  "first_table": "%spellout-numbering",
+  "patterns": [
+    [
+      "((?<![\\w.,/:-])(?:\\d{0,2}[02-9]|\\d?11)) (?=(?:miesięczn|strzałow|rdzeniow|kołow|częściow|osobow|dniow|godzinn|minutow|pokojow|drzwiow|stopniow|warstwow|piętrow|kanałow|calow|litrow|metrow|kilometrow|procentow|watow|tygodniow|tomow|biegow|cylindrow|gwiazdkow)(?:y|ego|emu|ym|a|ej|ą)(?!\\w))",
+      "\\1-"
+    ],
+    [
+      "((?<![\\w.,/:-])(?:\\d{0,2}[02-9]|\\d?11))\\. ?(?=letni(?:a|e|ą|ego|ej|ch|m|mi|emu)?(?!\\w))",
+      "\\1-"
+    ],
+    ["((?<!\\w)(?:[Uu]l|[Aa]l|[Oo]s|[Pp]l)\\. ?[^\\n,;]{2,40}? \\d+[a-zA-Z]?) ?m\\. ?(?=\\d)", "\\1 mieszkanie "],
+    [
+      "(?:(?<=(?<![\\d.,])[12]\\d{3})|(?<=\\d\\.\\d\\.[12]\\d{3})|(?<=\\d\\.\\d\\d\\.[12]\\d{3})) ?r\\.(?=\\s*$|\\s*[A-ZĄĆĘŁŃÓŚŹŻ])",
+      " roku."
+    ],
+    [
+      "(?:(?<=(?<![\\d.,])[12]\\d{3})|(?<=\\d\\.\\d\\.[12]\\d{3})|(?<=\\d\\.\\d\\d\\.[12]\\d{3})) ?r(?:\\.|(?![\\w.]))",
+      " roku"
+    ],
+    [
+      "(?<=\\d)(?: ?[-–—] ?| )(?=let(?:ni|nie|nia|nią|niego|niej|nich|nim|nimi|niemu)(?!\\w)|lat(?:ek|ka|ki|kiem|kowi|kę|ków|kom|kami|kach|ku)(?!\\w))",
+      "-"
+    ],
+    [
+      "(?<=\\d) ?proc\\.(?=\\s*$|\\s+[A-ZĄĆĘŁŃÓŚŹŻ])",
+      "%."
+    ],
+    [
+      "(?<=\\d) ?proc(?:\\.|(?!\\w))",
+      "%"
+    ],
+    [
+      "(?<=\\d)-?t(?=(?:ych|ymi|ym|ej|ego|emu)(?!\\w))",
+      "-"
+    ],
+    [
+      "(?<=\\d) (?=(?:calow|osobow|krotn|godzinn|minutow|sekundow|dniow|pokojow|drzwiow|biegow|metrow|litrow|procentow|rzędow|cylindrow|kondygnacyjn|kilometrow|milimetrow|centymetrow|gramow|kilogramow|stopniow|gwiazdkow|strunow|tomow|tonow|tygodniow|watow)(?:y|a|e|ego|ej|emu|ym|ymi|ych|ą|ie|ość|ości|ością)(?!\\w))",
+      "-"
+    ],
+    [
+      "((?:ul\\.|[Uu]lica|al\\.) [^\\d\\n,]{2,30}?)(\\d+)/(\\d+)",
+      "\\1\\2 przez \\3"
+    ],
+    [
+      "(?<![\\w.][A-ZĄĆĘŁŃÓŚŹŻ])(?<=\\b[A-ZĄĆĘŁŃÓŚŹŻ]\\.)(?=\\d)",
+      " "
+    ],
+    [
+      "(?<=\\d:\\d\\d) min(?!\\w)\\.?",
+      " minut"
+    ],
+    [
+      "(?<![\\d.,–-])(\\d+) ?[-–] ?(\\d+)(?= ?(?:dni|cm|mm)(?!\\w))",
+      "\\1 do \\2"
+    ],
+    [
+      "(?<![\\d.,-])2-(?=\\d+-[a-ząćęłńóśźż]{4})",
+      "dwu-"
+    ],
+    [
+      "(?<=zł)/(zwierzę|osobę|psa|kota)/dob[ęa](?!\\w)",
+      " za \\1 za dobę"
+    ],
+    [
+      "(?<!\\d )(?<![\\w.])min\\. ?(?=\\d)",
+      "minimum "
+    ],
+    [
+      "(?<!\\d )(?<![\\w.])(?:maks|max)\\. ?(?=\\d)",
+      "maksimum "
+    ],
+    [
+      "(?:^|(?<=[\\n|(\\[:;])|(?<=[\\n|(\\[:;] ))> ?(?=\\d)",
+      "powyżej "
+    ],
+    [
+      "(?:^|(?<=[\\n|(\\[:;])|(?<=[\\n|(\\[:;] ))< ?(?=\\d)",
+      "poniżej "
+    ],
+    [
+      "(\\(\\d{1,3}) ?l\\.(?=\\))",
+      "\\1 lat"
+    ],
+    [
+      "(?<![\\w.,:/-])0?([1-9]|[12]\\d|3[01])(?= (?i:styczeń|luty|marzec|kwiecień|maj|czerwiec|lipiec|sierpień|wrzesień|październik|listopad|grudzień)(?!\\w))",
+      "\\1."
+    ],
+    [
+      "(?<![\\w.,-])5-?tk(?=(?:a|i|ę|ą|ce|ek|om|ami|ach)(?!\\w))",
+      "piątk"
+    ],
+    [
+      "(?<![\\w.,-])6-?tk(?=(?:a|i|ę|ą|ce|ek|om|ami|ach)(?!\\w))",
+      "szóstk"
+    ],
+    [
+      "(?<![\\w.,-])9-?tk(?=(?:a|i|ę|ą|ce|ek|om|ami|ach)(?!\\w))",
+      "dziewiątk"
+    ],
+    [
+      "(?<![\\w.,-])10-?tk(?=(?:a|i|ę|ą|ce|ek|om|ami|ach)(?!\\w))",
+      "dziesiątk"
+    ],
+    [
+      "(?<![\\w.,-])11-?tk(?=(?:a|i|ę|ą|ce|ek|om|ami|ach)(?!\\w))",
+      "jedenastk"
+    ],
+    [
+      "(?<![\\w.,-])12-?tk(?=(?:a|i|ę|ą|ce|ek|om|ami|ach)(?!\\w))",
+      "dwunastk"
+    ],
+    [
+      "(?<![\\w.,-])13-?tk(?=(?:a|i|ę|ą|ce|ek|om|ami|ach)(?!\\w))",
+      "trzynastk"
+    ],
+    [
+      "(?<![\\w.,-])14-?tk(?=(?:a|i|ę|ą|ce|ek|om|ami|ach)(?!\\w))",
+      "czternastk"
+    ],
+    [
+      "(?<![\\w.,-])15-?tk(?=(?:a|i|ę|ą|ce|ek|om|ami|ach)(?!\\w))",
+      "piętnastk"
+    ],
+    [
+      "(?<![\\w.,-])16-?tk(?=(?:a|i|ę|ą|ce|ek|om|ami|ach)(?!\\w))",
+      "szesnastk"
+    ],
+    [
+      "(?<![\\w.,-])17-?tk(?=(?:a|i|ę|ą|ce|ek|om|ami|ach)(?!\\w))",
+      "siedemnastk"
+    ],
+    [
+      "(?<![\\w.,-])18-?tk(?=(?:a|i|ę|ą|ce|ek|om|ami|ach)(?!\\w))",
+      "osiemnastk"
+    ],
+    [
+      "(?<![\\w.,-])19-?tk(?=(?:a|i|ę|ą|ce|ek|om|ami|ach)(?!\\w))",
+      "dziewiętnastk"
+    ],
+    [
+      "(?<![\\w.,-])20-?tk(?=(?:a|i|ę|ą|ce|ek|om|ami|ach)(?!\\w))",
+      "dwudziestk"
+    ],
+    [
+      "(?<![\\w.,-])30-?tk(?=(?:a|i|ę|ą|ce|ek|om|ami|ach)(?!\\w))",
+      "trzydziestk"
+    ],
+    [
+      "(?<![\\w.,-])40-?tk(?=(?:a|i|ę|ą|ce|ek|om|ami|ach)(?!\\w))",
+      "czterdziestk"
+    ],
+    [
+      "(?<![\\w.,-])50-?tk(?=(?:a|i|ę|ą|ce|ek|om|ami|ach)(?!\\w))",
+      "pięćdziesiątk"
+    ],
+    [
+      "(?<![\\w.,-])60-?tk(?=(?:a|i|ę|ą|ce|ek|om|ami|ach)(?!\\w))",
+      "sześćdziesiątk"
+    ],
+    [
+      "(?<![\\w.,-])70-?tk(?=(?:a|i|ę|ą|ce|ek|om|ami|ach)(?!\\w))",
+      "siedemdziesiątk"
+    ],
+    [
+      "(?<![\\w.,-])80-?tk(?=(?:a|i|ę|ą|ce|ek|om|ami|ach)(?!\\w))",
+      "osiemdziesiątk"
+    ],
+    [
+      "(?<![\\w.,-])90-?tk(?=(?:a|i|ę|ą|ce|ek|om|ami|ach)(?!\\w))",
+      "dziewięćdziesiątk"
+    ],
+    [
+      "(?<![\\w.,-])100-?tk(?=(?:a|i|ę|ą|ce|ek|om|ami|ach)(?!\\w))",
+      "setk"
+    ],
+    [
+      "(?<![\\w.,-])1-k(?=(?:a|i|ę|ą|ce|ek|om|ami|ach)(?!\\w))",
+      "jedynk"
+    ],
+    [
+      "(?<![\\w.,-])2-k(?=(?:a|i|ę|ą|ce|ek|om|ami|ach)(?!\\w))",
+      "dwójk"
+    ],
+    [
+      "(?<![\\w.,-])3-k(?=(?:a|i|ę|ą|ce|ek|om|ami|ach)(?!\\w))",
+      "trójk"
+    ],
+    [
+      "(?<![\\w.,-])4-k(?=(?:a|i|ę|ą|ce|ek|om|ami|ach)(?!\\w))",
+      "czwórk"
+    ],
+    [
+      "(?<![\\w.,-])7-k(?=(?:a|i|ę|ą|ce|ek|om|ami|ach)(?!\\w))",
+      "siódemk"
+    ],
+    [
+      "(?<![\\w.,-])8-k(?=(?:a|i|ę|ą|ce|ek|om|ami|ach)(?!\\w))",
+      "ósemk"
+    ]
+  ],
+  "short_if": {
+    "G": "(?!)",
+    "os": "\\.(?!\\s+[A-ZĄĆĘŁŃÓŚŹŻ][a-ząćęłńóśźż]{3})",
+    "pok": "(?!\\.?\\s?\\d)",
+    "w": "\\.|(?<=[XVI] w)\\s*(?:$|[,;)])|(?:(?<= X w)|(?<=IX w)|(?<=X[XVI] w)|(?<=X[XVI][XVI] w)|(?<=X[XVI][XVI][XVI] w)|(?<=X[XVI][XVI][XVI][XVI] w))(?!\\s+[A-ZĄĆĘŁŃÓŚŹŻ])"
+  },
+  "roman_before": [
+    "tura", "turze", "turę", "tury", "runda", "rundzie", "rundę", "lidze", "liga", "ligi", "piętro", "piętrze", "miejsce", "miejscu", "etap", "etapie", "semestr", "semestrze", "połowie", "połowa", "połowę", "wiek",
+    "wieku",
+    "wieki",
+    "wieków",
+    "w.",
+    "tysiąclecie",
+    "tysiąclecia",
+    "kwartał",
+    "kwartale",
+    "kwartału",
+    "kategorii",
+    "klasy",
+    "stopnia",
+    "zjazd",
+    "zjazdu",
+    "edycja",
+    "edycji"
+  ],
+  "not_roman": [
+    "I"
+  ],
+  "fractions": {
+    "1/2": "jedna druga",
+    "1/3": "jedna trzecia",
+    "2/3": "dwie trzecie",
+    "1/4": "jedna czwarta",
+    "3/4": "trzy czwarte",
+    "more": " i pół"
+  },
+  "joined": {
+    "1": "jedno",
+    "2": "dwu",
+    "3": "trzy",
+    "4": "cztero",
+    "5": "pięcio",
+    "6": "sześcio",
+    "7": "siedmio",
+    "8": "ośmio",
+    "9": "dziewięcio",
+    "10": "dziesięcio",
+    "11": "jedenasto",
+    "12": "dwunasto",
+    "13": "trzynasto",
+    "14": "czternasto",
+    "15": "piętnasto",
+    "16": "szesnasto",
+    "17": "siedemnasto",
+    "18": "osiemnasto",
+    "19": "dziewiętnasto",
+    "20": "dwudziesto",
+    "30": "trzydziesto",
+    "40": "czterdziesto",
+    "50": "pięćdziesięcio",
+    "60": "sześćdziesięcio",
+    "70": "siedemdziesięcio",
+    "80": "osiemdziesięcio",
+    "90": "dziewięćdziesięcio",
+    "100": "stu",
+    "200": "dwustu",
+    "300": "trzystu",
+    "400": "czterystu",
+    "500": "pięćset",
+    "600": "sześćset",
+    "700": "siedemset",
+    "800": "osiemset",
+    "900": "dziewięćset",
+    "1000": "tysiąc"
+  },
+  "clock_before": [
+    "o",
+    "od",
+    "do",
+    "po",
+    "około",
+    "godz.",
+    "godzinie",
+    "godziny",
+    "godzina"
+  ],
+  "in_one": {
+    "words": [
+      "w",
+      "v"
+    ],
+    "said": "w jednym",
+    "counts": "klas|grup|rzęd|dzień|dni|tydz|tygod|miesi|rok|godzin|minut|raz|mecz|rund|etap|i |z "
+  },
+  "proportion": {
+    "before": "proporcj\\w*|stosunk\\w*|skal\\w*|rozcieńcz\\w*",
+    "word": "do",
+    "case": "genitive"
+  },
+  "rounds": "finał",
+  "inch": {
+    "word": "cali",
+    "of": "cala",
+    "signs": [
+      "\"",
+      "”",
+      "“",
+      "″",
+      "''"
+    ]
+  },
+  "clock_at_dot": [
+    "o",
+    "godz.",
+    "godzinie",
+    "godziny",
+    "godzina"
+  ],
+  "clock_labels": "godzin\\w*(?: \\w+)?|początek|start|czas emisji",
+  "between": {
+    "=": "równa się",
+    "x": "na",
+    "+": "plus"
+  },
+  "number_word": "numer",
+  "out_of": "na",
+  "per": {
+    "dl": "na decylitr",
+    "min": "na minutę",
+    "ha": "na hektar",
+    "m-c": "na miesiąc",
+    "mies": "na miesiąc",
+    "h": "na godzinę",
+    "godz": "na godzinę",
+    "os": "od osoby",
+    "szt": "na sztukę",
+    "kg": "na kilogram",
+    "m²": "na metr kwadratowy",
+    "dzień": "dziennie",
+    "rok": "rocznie",
+    "noc": "za noc",
+    "s": "na sekundę",
+    "ml": "na mililitr",
+    "dobę": "za dobę",
+    "m2": "na metr kwadratowy",
+    "m³": "na metr sześcienny",
+    "m3": "na metr sześcienny",
+    "dm³": "na decymetr sześcienny",
+    "dm3": "na decymetr sześcienny",
+    "l": "na litr"
+  },
+  "per_money": {
+    "pokój": "za pokój",
+    "osobę": "za osobę",
+    "osoba": "za osobę",
+    "kg": "za kilogram",
+    "m²": "za metr kwadratowy",
+    "m2": "za metr kwadratowy",
+    "m³": "za metr sześcienny",
+    "m3": "za metr sześcienny",
+    "l": "za litr",
+    "szt": "za sztukę",
+    "h": "za godzinę",
+    "godz": "za godzinę"
+  },
+  "number_short": {
+    "nr": "numer",
+    "Nr": "Numer",
+    "nr.": "numer",
+    "§": "paragraf"
+  },
+  "point": "kropka",
+  "point_after": "(?i)(?<!\\w)(?:wersj\\w+|ver|(?:pod)?punk(?:t|tu|tem|cie|ty)|pkt|(?:pod)?rozdzia\\w+|rozdz|sekcj\\w+|tabel\\w+|tab|rysun\\w+|rys)\\.? $",
+  "dash_money": "zł",
+  "not_short": [
+    "A",
+    "B",
+    "C",
+    "CD",
+    "Da",
+    "F",
+    "G",
+    "H",
+    "Hg",
+    "K",
+    "N",
+    "S",
+    "T",
+    "au",
+    "bu",
+    "c",
+    "cal-IT",
+    "cd",
+    "dunam",
+    "fth",
+    "fur",
+    "item",
+    "kat",
+    "kt",
+    "light",
+    "ly",
+    "mc",
+    "mpt",
+    "oz t",
+    "part",
+    "pc",
+    "pm",
+    "pt",
+    "q",
+    "qt",
+    "rev",
+    "smi",
+    "sr"
+  ],
+  "numbered": "(?:art|ust|pkt|str|s|rozdz|rys|tab|lok|poz|tel|wyd|kod|par)\\.|nr|pkt|§|artyku(?:ł|łu|łem|le)|paragraf(?:u|em|ie)?|punk(?:t|tu|tem|cie)|rozdzia(?:ł|łu|łem|le)|tabel(?:a|i|ę|ą)|rysun(?:ek|ku|kiem)|tom(?:u|em|ie)?|stron(?:a|y|ie|ę|ą)|numer(?:u|em|ze|y)?|wersj(?:a|i|ę|ą)|wariant(?:u|em)?|załącznik(?:a|u|iem)?|pok(?:ój|oju|ojem)|sal(?:a|i|ę|ą)|budyn(?:ek|ku|kiem)|lokal(?:u|em)?|kod(?:u|em)?|lini(?:a|i|ę|ą)|kana(?:ł|łu|łem|le)|[Kk]rok(?:u|iem)?|[Tt]emat|[Zz]adanie|[Ćć]wiczenie|[Aa]rtykuł|[Rr]ozdział|[Tt]abela|[Rr]ysunek|[Zz]ałącznik|[Pp]unkt|[Ss]trona|[Tt]elefon|[Nn]umer|[Rr]ys\\.|[Tt]ab\\.|[Aa]rt\\.",
+  "streets": "(?:[Uu]l|[Aa]l|[Pp]l|[Oo]s)\\.|[Uu]lic(?:a|y|ę|ą)|[Aa]lej(?:a|i|ę|ą|e)|[Pp]lac(?:u|em)?|[Oo]siedl(?:e|u|em)",
+  "date_gender": "masculine",
+  "date_cases": {
+    "": "genitive",
+    "na": "",
+    "za": "",
+    "przez": "",
+    "przed": "instrumental",
+    "między": "instrumental",
+    "pomiędzy": "instrumental",
+    "po": "locative",
+    "w": null,
+    "we": null,
+    "o": null,
+    "przy": null,
+    "i": null,
+    "lub": null,
+    "albo": null,
+    "oraz": null,
+    "a": null,
+    "to": null,
+    "jest": null,
+    "był": null,
+    "było": null,
+    "była": null,
+    "będzie": null,
+    "numer": null,
+    "nr": null
+  },
+  "date_names": [
+    "dziś",
+    "dzisiaj",
+    "jutro",
+    "pojutrze"
+  ],
+  "case_after": {
+    "od": [
+      "genitive"
+    ],
+    "do": [
+      "genitive"
+    ],
+    "z": [
+      "genitive",
+      "instrumental"
+    ],
+    "ze": [
+      "genitive",
+      "instrumental"
+    ],
+    "bez": [
+      "genitive"
+    ],
+    "dla": [
+      "genitive"
+    ],
+    "około": [
+      "genitive"
+    ],
+    "oprócz": [
+      "genitive"
+    ],
+    "prócz": [
+      "genitive"
+    ],
+    "spośród": [
+      "genitive"
+    ],
+    "poniżej": [
+      "genitive"
+    ],
+    "powyżej": [
+      "genitive"
+    ],
+    "wobec": [
+      "genitive"
+    ],
+    "podczas": [
+      "genitive"
+    ],
+    "według": [
+      "genitive"
+    ],
+    "zamiast": [
+      "genitive"
+    ],
+    "koło": [
+      "genitive"
+    ],
+    "obok": [
+      "genitive"
+    ],
+    "wśród": [
+      "genitive"
+    ],
+    "mniej": [
+      "genitive"
+    ],
+    "więcej": [
+      "genitive"
+    ],
+    "ponad": [
+      "",
+      "accusative",
+      "instrumental"
+    ],
+    "dzięki": [
+      "dative"
+    ],
+    "ku": [
+      "dative"
+    ],
+    "przeciw": [
+      "dative"
+    ],
+    "wbrew": [
+      "dative"
+    ],
+    "przed": [
+      "instrumental"
+    ],
+    "między": [
+      "instrumental"
+    ],
+    "pomiędzy": [
+      "instrumental"
+    ],
+    "nad": [
+      "instrumental",
+      "accusative"
+    ],
+    "przez": [
+      "",
+      "accusative"
+    ],
+    "przy": [
+      "locative"
+    ],
+    "o": [
+      "locative",
+      "accusative",
+      ""
+    ]
+  },
+  "month_abbr": [
+    [
+      "sty"
+    ],
+    [
+      "lut"
+    ],
+    [
+      "mar"
+    ],
+    [
+      "kwi"
+    ],
+    [],
+    [
+      "cze"
+    ],
+    [
+      "lip"
+    ],
+    [
+      "sie"
+    ],
+    [
+      "wrz"
+    ],
+    [
+      "paź"
+    ],
+    [
+      "lis"
+    ],
+    [
+      "gru"
+    ]
+  ],
+  "date": "d MMMM y r.",
+  "clock_after": [
+    "godz",
+    "h"
+  ],
+  "letter_names": {
+    "A": "a",
+    "B": "be",
+    "C": "ce",
+    "D": "de",
+    "E": "e",
+    "F": "ef",
+    "G": "gie",
+    "H": "ha",
+    "I": "i",
+    "J": "jot",
+    "K": "ka",
+    "L": "el",
+    "M": "em",
+    "N": "en",
+    "O": "o",
+    "P": "pe",
+    "Q": "ku",
+    "R": "er",
+    "S": "es",
+    "T": "te",
+    "U": "u",
+    "V": "fau",
+    "W": "wu",
+    "X": "iks",
+    "Y": "igrek",
+    "Z": "zet",
+    "a": "a",
+    "b": "be",
+    "c": "ce",
+    "d": "de",
+    "e": "e",
+    "f": "ef",
+    "g": "gie",
+    "h": "ha",
+    "i": "i",
+    "j": "jot",
+    "k": "ka",
+    "l": "el",
+    "m": "em",
+    "n": "en",
+    "o": "o",
+    "p": "pe",
+    "q": "ku",
+    "r": "er",
+    "s": "es",
+    "t": "te",
+    "u": "u",
+    "v": "fau",
+    "w": "wu",
+    "x": "iks",
+    "y": "igrek",
+    "z": "zet"
+  },
+  "hms": [
+    "bieg",
+    "biegu",
+    "biegiem",
+    "maraton",
+    "maratonu",
+    "trwa",
+    "trwał",
+    "trwanie",
+    "trwania",
+    "pokonał",
+    "przebiegł",
+    "długość",
+    "długości"
+  ],
+  "hms_weak": [
+    "czas",
+    "czasie",
+    "czasu",
+    "wynik",
+    "wyniku"
+  ],
+  "plain_alone": true,
+  "cents": {
+    "join": " ",
+    "one": " grosz",
+    "few": " grosze",
+    "other": " groszy",
+    "x-dollar": {
+      "one": " cent",
+      "few": " centy",
+      "other": " centów"
+    },
+    "x-euro": {
+      "one": " cent",
+      "few": " centy",
+      "other": " centów"
+    },
+    "x-pound": {
+      "one": " pens",
+      "few": " pensy",
+      "other": " pensów"
+    },
+    "x-hryvnia": {
+      "one": " kopiejka",
+      "few": " kopiejki",
+      "other": " kopiejek"
+    },
+    "x-koruna": {
+      "one": " halerz",
+      "few": " halerze",
+      "other": " halerzy"
+    },
+    "x-franc": {
+      "one": " centym",
+      "few": " centymy",
+      "other": " centymów"
+    },
+    "x-new-zealand-dollar": {
+      "one": " cent",
+      "few": " centy",
+      "other": " centów"
+    }
+  },
+  "thousands_case": "genitive",
+  "headings": true,
+  "dot": "kropka",
+  "everyday": {
+    "early": [
+      ["(?<![\\w.,])(\\d{1,4})(tej|ej|ego|emu|ym|go|szy|sty)(?!\\w)", "\\1-\\2"],
+      ["((?:[cC]iśnien\\w+)[^\\d\\n.;]{0,20}[1-2]\\d\\d)/(\\d{2,3})(?![\\d/])", "\\1 na \\2"],
+      ["/mies\\.(?=[,;)])", "/mies"],
+      ["(?i)((?<!\\w)(?:hotel|pensjonat)) \\*{5}(?!\\*)", "\\1 pięciogwiazdkowy"],
+      ["(?i)((?<!\\w)(?:hotel|pensjonat)) \\*{4}(?!\\*)", "\\1 czterogwiazdkowy"],
+      ["(?i)((?<!\\w)(?:hotel|pensjonat)) \\*{3}(?!\\*)", "\\1 trzygwiazdkowy"],
+      ["(?i)((?<!\\w)(?:hotel|pensjonat)) \\*{2}(?!\\*)", "\\1 dwugwiazdkowy"],
+      ["((?<!\\w)(?:kosztuje|kosztował\\w*|było|za|po) \\d+),(\\d\\d)(?=[,.;!?](?!\\d)|$)", "\\1 \\2"],
+      ["(?<!\\w)(dwie|trzy|cztery) 5(?=[,.;!?](?!\\d)|$| (?:и|i|по|z|за|za) )", "\\1 piątki"],
+      ["(?<!\\w)(jedną|drugą|pierwszą) 5(?=[,.;!?](?!\\d)|$| (?:и|i|по|z|за|za) )", "\\1 piątkę"],
+      ["(?i)(?<!\\w)(dostał\\w*|postawił\\w*|przyniósł|przyniosła|poprawił\\w*) 5 (?=z (?=[a-ząćęłńóśźż]{4,}))", "\\1 piątkę "],
+      ["(?<!\\w)(dwie|trzy|cztery) 4(?=[,.;!?](?!\\d)|$| (?:и|i|по|z|за|za) )", "\\1 czwórki"],
+      ["(?<!\\w)(jedną|drugą|pierwszą) 4(?=[,.;!?](?!\\d)|$| (?:и|i|по|z|за|za) )", "\\1 czwórkę"],
+      ["(?i)(?<!\\w)(dostał\\w*|postawił\\w*|przyniósł|przyniosła|poprawił\\w*) 4 (?=z (?=[a-ząćęłńóśźż]{4,}))", "\\1 czwórkę "],
+      ["(?<!\\w)(dwie|trzy|cztery) 3(?=[,.;!?](?!\\d)|$| (?:и|i|по|z|за|za) )", "\\1 tróki"],
+      ["(?<!\\w)(jedną|drugą|pierwszą) 3(?=[,.;!?](?!\\d)|$| (?:и|i|по|z|за|za) )", "\\1 trókę"],
+      ["(?i)(?<!\\w)(dostał\\w*|postawił\\w*|przyniósł|przyniosła|poprawił\\w*) 3 (?=z (?=[a-ząćęłńóśźż]{4,}))", "\\1 trókę "],
+      ["(?<!\\w)(dwie|trzy|cztery) 2(?=[,.;!?](?!\\d)|$| (?:и|i|по|z|за|za) )", "\\1 dwójki"],
+      ["(?<!\\w)(jedną|drugą|pierwszą) 2(?=[,.;!?](?!\\d)|$| (?:и|i|по|z|за|za) )", "\\1 dwójkę"],
+      ["(?i)(?<!\\w)(dostał\\w*|postawił\\w*|przyniósł|przyniosła|poprawił\\w*) 2 (?=z (?=[a-ząćęłńóśźż]{4,}))", "\\1 dwójkę "],
+      ["(?<!до )(?<!від )(?<!от )(?<!около )(?<!близько )(?<!понад )(?<!более )(?<!менее )(?<!больше )(?<!od )(?<!do )(?<!około )(?<!ponad )(?<!ok\\. )(?<!из )(?<!после )(?<!після )(?<!po )(?<![\\w.,/-])1,5 ?mies(?!\\w)\\.?", "półtora miesiąca"],
+      ["(?<!\\w)z/p(?!\\w)", "płaca"],
+      ["(?<=w cenie )1(?=[,.;!?](?!\\d)|$)", "jednego"],
+      ["(?<![\\w.,/-])1/2 cala(?!\\w)", "pół cala"],
+      ["[Ø∅⌀] ?(?=\\d)", "średnica "],
+      ["średnica średnica ", "średnica "],
+      ["(?i)((?:przeni\\w+|przeprowadz\\w+|skręć|skręci\\w*|wjechać|wjedź|idź|jedź|jedziemy) na) al\\. ", "\\1 aleję "],
+      ["(?i)((?:przeni\\w+|przeprowadz\\w+|skręć|skręci\\w*|wjechać|wjedź|idź|jedź|jedziemy) na) ul\\. ", "\\1 ulicę "],
+      ["(?<![\\w.,/-])(?<!\\d )(1) ?(?:mb|m\\.b\\.|m\\.? ?bież\\.)(?!\\w)", "\\1 metr bieżący"],
+      ["(?<![\\w.,/-])(?<!\\d )(\\d*(?<!1)[2-4]) ?(?:mb|m\\.b\\.|m\\.? ?bież\\.)(?!\\w)", "\\1 metry bieżące"],
+      ["(?<![\\w.,/-])(?<!\\d )(\\d+) ?(?:mb|m\\.b\\.|m\\.? ?bież\\.)(?!\\w)", "\\1 metrów bieżących"],
+      ["(?<=\\d) ?([kKMG]B)/(?:s|sec|sek)(?!\\w)", " \\1 na sekundę"],
+      ["(?<!\\w)([Пп]о|[Pp]o) 1/4(?![\\d/])(?= [^\\W\\d_]{3,})", "\\1 jednej czwartej"],
+      ["(?<!\\w)([Пп]о|[Pp]o) 1/3(?![\\d/])(?= [^\\W\\d_]{3,})", "\\1 jednej trzeciej"],
+      ["(?<!\\w)([Пп]о|[Pp]o) 1/2(?![\\d/])(?= [^\\W\\d_]{3,})", "\\1 pół"],
+      ["(?<!\\w)4-?\\s?pok\\. (?=mieszkaniem(?!\\w))", "czteropokojowym "],
+      ["(?<!\\w)3-?\\s?pok\\. (?=mieszkaniem(?!\\w))", "trzypokojowym "],
+      ["(?<!\\w)2-?\\s?pok\\. (?=mieszkaniem(?!\\w))", "dwupokojowym "],
+      ["(?<!\\w)1-?\\s?pok\\. (?=mieszkaniem(?!\\w))", "jednopokojowym "],
+      ["(?<!\\w)4-?\\s?pok\\. (?=mieszkaniu(?!\\w))", "czteropokojowym "],
+      ["(?<!\\w)3-?\\s?pok\\. (?=mieszkaniu(?!\\w))", "trzypokojowym "],
+      ["(?<!\\w)2-?\\s?pok\\. (?=mieszkaniu(?!\\w))", "dwupokojowym "],
+      ["(?<!\\w)1-?\\s?pok\\. (?=mieszkaniu(?!\\w))", "jednopokojowym "],
+      ["(?<!\\w)4-?\\s?pok\\. (?=mieszkania(?!\\w))", "czteropokojowego "],
+      ["(?<!\\w)3-?\\s?pok\\. (?=mieszkania(?!\\w))", "trzypokojowego "],
+      ["(?<!\\w)2-?\\s?pok\\. (?=mieszkania(?!\\w))", "dwupokojowego "],
+      ["(?<!\\w)1-?\\s?pok\\. (?=mieszkania(?!\\w))", "jednopokojowego "],
+      ["(?<!\\w)4-?\\s?pok\\. (?=mieszkanie(?!\\w))", "czteropokojowe "],
+      ["(?<!\\w)3-?\\s?pok\\. (?=mieszkanie(?!\\w))", "trzypokojowe "],
+      ["(?<!\\w)2-?\\s?pok\\. (?=mieszkanie(?!\\w))", "dwupokojowe "],
+      ["(?<!\\w)1-?\\s?pok\\. (?=mieszkanie(?!\\w))", "jednopokojowe "],
+      ["(?<![\\w.,/-])1 ?x (?=dziennie|w tygodniu|na )", "raz "],
+      ["(?<=\\d) ?x (?=dziennie|w tygodniu|na (?:dzień|dobę|tydzień|miesiąc))", " razy "],
+      ["/mies\\.(?= [+a-z(])", "/mies"],
+      ["(?<=\\d), m\\. ?(?=\\d)", ", mieszkania "],
+      ["(?<!\\w)(\\w+(?:śmy|łem|łam|ło|ła|ł|li|ły|trwa|zajmuje|potrwa)) 1 (?:godz\\.?|godzinę|h)(?!\\w)", "\\1 jedną godzinę"],
+      ["(?<!\\w)(od|do|około|z|ponad) 1/2(?=[.,;!?](?!\\d)|$)", "\\1 połowy"],
+      ["(?<!\\w)([A-Za-zżźćńółęąśŻŹĆĄŚĘŁÓŃ]+(?:łem|łam|liśmy|łyśmy|emy|amy|imy|ymy)|(?:zjadł|wypił|został)\\w*) 1/2(?=[.,;!?](?!\\d)|$)", "\\1 połowę"],
+      ["(?<!\\w)(od|do|około|z|ponad) 3/4(?=[.,;!?](?!\\d)|$)", "\\1 trzech czwartych"],
+      ["(?<!\\w)((?!(?i:тема|temat|кв|буд|дом|будинок|nr|вул|зад|zad|str|рис|рахунок|lekcja|урок)\\b)[A-ZА-ЯІЇЄҐŁŚŻa-ząćęłńóśźżа-яіїєґё'][a-ząćęłńóśźżа-яіїєґё']{3,}) 3/4(?=[.,;!?](?!\\d)|$)", "\\1 trzy czwarte"],
+      ["(?<!\\w)(od|do|około|z|ponad) 2/3(?=[.,;!?](?!\\d)|$)", "\\1 dwóch trzecich"],
+      ["(?<!\\w)((?!(?i:тема|temat|кв|буд|дом|будинок|nr|вул|зад|zad|str|рис|рахунок|lekcja|урок)\\b)[A-ZА-ЯІЇЄҐŁŚŻa-ząćęłńóśźżа-яіїєґё'][a-ząćęłńóśźżа-яіїєґё']{3,}) 2/3(?=[.,;!?](?!\\d)|$)", "\\1 dwie trzecie"],
+      ["(?<!\\w)(od|do|około|z|ponad) 1/4(?=[.,;!?](?!\\d)|$)", "\\1 jednej czwartej"],
+      ["(?<!\\w)((?!(?i:тема|temat|кв|буд|дом|будинок|nr|вул|зад|zad|str|рис|рахунок|lekcja|урок)\\b)[A-ZА-ЯІЇЄҐŁŚŻa-ząćęłńóśźżа-яіїєґё'][a-ząćęłńóśźżа-яіїєґё']{3,}) 1/4(?=[.,;!?](?!\\d)|$)", "\\1 jedną czwartą"],
+      ["(?<!\\w)(od|do|około|z|ponad) 1/3(?=[.,;!?](?!\\d)|$)", "\\1 jednej trzeciej"],
+      ["(?<!\\w)((?!(?i:тема|temat|кв|буд|дом|будинок|nr|вул|зад|zad|str|рис|рахунок|lekcja|урок)\\b)[A-ZА-ЯІЇЄҐŁŚŻa-ząćęłńóśźżа-яіїєґё'][a-ząćęłńóśźżа-яіїєґё']{3,}) 1/3(?=[.,;!?](?!\\d)|$)", "\\1 jedną trzecią"],
+      ["(\\d ?(?:zł)(?!\\w)\\.?(?:/\\w+)?\\.?,? (?:а |і |и |i |a )?[^\\W\\d]+(?: [^\\W\\d]+)? \\d+),(\\d\\d)(?=[,.;!]?(?:\\s|$))(?! ?(?:zł|грив|рубл|kor|złot)\\w*)", "\\1 \\2"],
+      ["(\\d ?(?:zł)(?!\\w)[^\\n]{3,40}? \\d+ \\d\\d, [^\\W\\d]+ \\d+),(\\d\\d)(?=[,.;!]?(?:\\s|$))", "\\1 \\2"],
+      ["(?<=\\d) ?mAh(?!\\w)", " miliamperogodzin"],
+      ["(?<!\\w)([Oo]k\\.|[Oo]koło|od|do|z|ponad|więcej niż|mniej niż|dla|po|bez) 3/4(?![\\d/])(?= (?![A-ZА-ЯІЇЄҐЁĄĆĘŁŃÓŚŹŻ]|фінал|финал|finał)[^\\W\\d_]{4,})", "\\1 trzech czwartych"],
+      ["(?:(?<=^)|(?<=[.!?] ))3/4(?![\\d/])(?= (?![A-ZА-ЯІЇЄҐЁĄĆĘŁŃÓŚŹŻ]|фінал|финал|finał)[^\\W\\d_]{4,})", "Trzy czwarte"],
+      ["(?<![\\w/.,-])(?<!\\d )3/4(?![\\d/])(?= (?![A-ZА-ЯІЇЄҐЁĄĆĘŁŃÓŚŹŻ]|фінал|финал|finał)[^\\W\\d_]{4,})", "trzy czwarte"],
+      ["(?<!\\w)([Oo]k\\.|[Oo]koło|od|do|z|ponad|więcej niż|mniej niż|dla|po|bez) 2/3(?![\\d/])(?= (?![A-ZА-ЯІЇЄҐЁĄĆĘŁŃÓŚŹŻ]|фінал|финал|finał)[^\\W\\d_]{4,})", "\\1 dwóch trzecich"],
+      ["(?:(?<=^)|(?<=[.!?] ))2/3(?![\\d/])(?= (?![A-ZА-ЯІЇЄҐЁĄĆĘŁŃÓŚŹŻ]|фінал|финал|finał)[^\\W\\d_]{4,})", "Dwie trzecie"],
+      ["(?<![\\w/.,-])(?<!\\d )2/3(?![\\d/])(?= (?![A-ZА-ЯІЇЄҐЁĄĆĘŁŃÓŚŹŻ]|фінал|финал|finał)[^\\W\\d_]{4,})", "dwie trzecie"],
+      ["(?<!\\w)([Oo]k\\.|[Oo]koło|od|do|z|ponad|więcej niż|mniej niż|dla|po|bez) 1/4(?!(?: склян| горн| чашк| цибул| лимон| пачк| бан| яблук| огірк| кілогр| літр| морк| чайн| столов| ложк| стакан| чашк| лук| пачк| яблок| огурц| килогр| морков| szklan| łyż| cebul| cytryn| opakow| kost| jabłk| kilogr| litra| filiż))(?![\\d/])(?= (?![A-ZА-ЯІЇЄҐЁĄĆĘŁŃÓŚŹŻ]|фінал|финал|finał)[^\\W\\d_]{4,})", "\\1 jednej czwartej"],
+      ["(?:(?<=^)|(?<=[.!?] ))1/4(?!(?: склян| горн| чашк| цибул| лимон| пачк| бан| яблук| огірк| кілогр| літр| морк| чайн| столов| ложк| стакан| чашк| лук| пачк| яблок| огурц| килогр| морков| szklan| łyż| cebul| cytryn| opakow| kost| jabłk| kilogr| litra| filiż))(?![\\d/])(?= (?![A-ZА-ЯІЇЄҐЁĄĆĘŁŃÓŚŹŻ]|фінал|финал|finał)[^\\W\\d_]{4,})", "Jedna czwarta"],
+      ["(?<![\\w/.,-])(?<!\\d )1/4(?!(?: склян| горн| чашк| цибул| лимон| пачк| бан| яблук| огірк| кілогр| літр| морк| чайн| столов| ложк| стакан| чашк| лук| пачк| яблок| огурц| килогр| морков| szklan| łyż| cebul| cytryn| opakow| kost| jabłk| kilogr| litra| filiż))(?![\\d/])(?= (?![A-ZА-ЯІЇЄҐЁĄĆĘŁŃÓŚŹŻ]|фінал|финал|finał)[^\\W\\d_]{4,})", "jedną czwartą"],
+      ["(?<!\\w)([Oo]k\\.|[Oo]koło|od|do|z|ponad|więcej niż|mniej niż|dla|po|bez) 1/3(?!(?: склян| горн| чашк| цибул| лимон| пачк| бан| яблук| огірк| кілогр| літр| морк| чайн| столов| ложк| стакан| чашк| лук| пачк| яблок| огурц| килогр| морков| szklan| łyż| cebul| cytryn| opakow| kost| jabłk| kilogr| litra| filiż))(?![\\d/])(?= (?![A-ZА-ЯІЇЄҐЁĄĆĘŁŃÓŚŹŻ]|фінал|финал|finał)[^\\W\\d_]{4,})", "\\1 jednej trzeciej"],
+      ["(?:(?<=^)|(?<=[.!?] ))1/3(?!(?: склян| горн| чашк| цибул| лимон| пачк| бан| яблук| огірк| кілогр| літр| морк| чайн| столов| ложк| стакан| чашк| лук| пачк| яблок| огурц| килогр| морков| szklan| łyż| cebul| cytryn| opakow| kost| jabłk| kilogr| litra| filiż))(?![\\d/])(?= (?![A-ZА-ЯІЇЄҐЁĄĆĘŁŃÓŚŹŻ]|фінал|финал|finał)[^\\W\\d_]{4,})", "Jedna trzecia"],
+      ["(?<![\\w/.,-])(?<!\\d )1/3(?!(?: склян| горн| чашк| цибул| лимон| пачк| бан| яблук| огірк| кілогр| літр| морк| чайн| столов| ложк| стакан| чашк| лук| пачк| яблок| огурц| килогр| морков| szklan| łyż| cebul| cytryn| opakow| kost| jabłk| kilogr| litra| filiż))(?![\\d/])(?= (?![A-ZА-ЯІЇЄҐЁĄĆĘŁŃÓŚŹŻ]|фінал|финал|finał)[^\\W\\d_]{4,})", "jedną trzecią"],
+      ["(?<!\\w)([Oo]k\\.|[Oo]koło|od|do|z|ponad|więcej niż|mniej niż|dla|po|bez) 1/2(?!(?: склян| горн| чашк| цибул| лимон| пачк| бан| яблук| огірк| кілогр| літр| морк| чайн| столов| ложк| стакан| чашк| лук| пачк| яблок| огурц| килогр| морков| szklan| łyż| cebul| cytryn| opakow| kost| jabłk| kilogr| litra| filiż))(?![\\d/])(?= (?![A-ZА-ЯІЇЄҐЁĄĆĘŁŃÓŚŹŻ]|фінал|финал|finał)[^\\W\\d_]{4,})", "\\1 połowy"],
+      ["(?:(?<=^)|(?<=[.!?] ))1/2(?!(?: склян| горн| чашк| цибул| лимон| пачк| бан| яблук| огірк| кілогр| літр| морк| чайн| столов| ложк| стакан| чашк| лук| пачк| яблок| огурц| килогр| морков| szklan| łyż| cebul| cytryn| opakow| kost| jabłk| kilogr| litra| filiż))(?![\\d/])(?= (?![A-ZА-ЯІЇЄҐЁĄĆĘŁŃÓŚŹŻ]|фінал|финал|finał)[^\\W\\d_]{4,})", "Połowa"],
+      ["§§ ?(?=\\d)", "paragrafy "],
+      ["(?<!\\w)rozdz\\. (?=\\d+ ?[-–])", "rozdziały "],
+      ["(?<!\\w)zad\\. (?=\\d+ ?[-–])", "zadania "],
+      ["(?<!\\w)str\\. (?=\\d+ ?[-–])", "strony "],
+      ["(?<!\\w)ćw\\. (?=\\d+ ?[-–])", "ćwiczenia "],
+      ["(?<!\\w)ćw\\. (?=\\d)", "ćwiczenie "],
+      ["(?<!\\w)([Dd]o) [-−](\\d+) ?°C", "\\1 minus \\2°C"],
+      ["(?<!\\w)(po) (\\d{1,3}),(\\d\\d)(?=[,.;!?](?!\\d)|$| (?:за|в|у|на|і|и|а|але|но|w|ale|a|i|v)(?!\\w))", "\\1 \\2 \\3"],
+      ["(?<!\\w)([Oo]) godz\\. ?(?=\\d)", "\\1 godzinie "],
+      ["(?<!\\w)([Dd]o|[Oo]d|[Oo]koło|[Oo]k\\.|[Pp]o) godz\\. ?(?=\\d)", "\\1 godziny "],
+      ["(?<!\\w)([Pp]o) godziny (?=\\d)", "\\1 godzinie "],
+      ["(?<!\\w)max\\.? ?(?=\\d)", "maksymalnie "],
+      ["(?<!\\w)min\\. ?(?=\\d)", "minimum "],
+      ["(?<!serie )(?<!serii )(?<!razy )(?<!sztuk )(?<!paczki )(?<!paczek )(?<!powtórzeń )(?<!\\w)([Pp]o) (1[2-9]|2[0-3])(?=[,;!?](?!\\d)|\\.?$)", "\\1 \\2:00"],
+      ["(?<!\\w)([Oo]|[Pp]o|[Pp]rzed) (1\\d|2[0-3])(?= (?:na|w|we|u|pod|przy|do|jest|będzie|i|a|ale|bo)(?!\\w))", "\\1 \\2:00"],
+      ["(silnik\\w* )(\\d)\\.(\\d)(?!\\.?\\d)", "\\1\\2 kropka \\3"],
+      ["(?<!\\w)Ok\\.(?= ?\\d)", "Około"],
+      ["(?<!\\w)([Oo]k\\.|[Oo]koło) 1/3(?!\\d)", "\\1 jednej trzeciej"],
+      ["(?<!\\w)([Oo]k\\.|[Oo]koło) 1/4(?!\\d)", "\\1 jednej czwartej"],
+      ["(?<!\\w)([Oo]k\\.|[Oo]koło) 2/3(?!\\d)", "\\1 dwóch trzecich"],
+      ["(?<!\\w)([Oo]k\\.|[Oo]koło) 3/4(?!\\d)", "\\1 trzech czwartych"],
+      ["(?<![\\w/.,-])1/5(?= [a-ząćęłńóśźż])", "jedna piąta"],
+      ["(?<![\\w/.,-])2/5(?= [a-ząćęłńóśźż])", "dwie piąte"],
+      ["(?<![\\w/.,-])3/5(?= [a-ząćęłńóśźż])", "trzy piąte"],
+      ["(?<![\\w/.,-])4/5(?= [a-ząćęłńóśźż])", "cztery piąte"],
+      ["(?<!\\w)1,5 ?kg(?![\\w/])", "półtora kilograma"],
+      ["(?<!\\w)1,5 ?l(?![\\w/])", "półtora litra"],
+      ["(?<=\\d{4}) K(?!\\w)", " kelwinów"],
+      ["(?<!\\w)([Oo]) godz\\. ?(?=\\d)", "\\1 godzinie "],
+      ["(?<!\\w)([Ww]) godz\\. ?(\\d[\\d:.]*) ?[-–] ?(\\d)", "\\1 godzinach od \\2 do \\3"],
+      ["(?<!\\w)([Dd]o|[Oo]d|[Oo]koło|[Oo]k\\.) godz\\. ?(?=\\d)", "\\1 godziny "],
+      ["(?<!\\w)([Pp]rzed|[Mm]iędzy|[Pp]omiędzy) godz\\. ?(?=\\d)", "\\1 godziną "],
+      ["(?<!\\w)godz\\. ?(?=\\d)", "godzina "],
+      ["(?<!\\w)(\\d{1,2}) ?[-–] ?(\\d{1,2}) bm\\.", "od \\1. do \\2. bieżącego miesiąca"],
+      ["(?<!\\w)(\\d{1,2}) bm\\.", "\\1. bieżącego miesiąca"],
+      ["(?<!\\w)([Oo]|[Pp]rzed|[Oo]koło) ([5-9]|1\\d|2[0-4])(?=[,;!?](?!\\d)|\\.?$|\\.\\s)", "\\1 \\2:00"],
+      ["(?<!\\w)(punkt) ([1-9]|1\\d|2[0-4])(?=[.,;!?](?!\\d)|$)", "\\1 \\2:00"],
+      ["(?i)(?<!\\w)(zgodnie z) § ?(?=\\d)", "\\1 paragrafem "],
+      ["(?<!\\w)([Ww]) § ?(?=\\d)", "\\1 paragrafie "],
+      ["(?<!\\w)(nr|numer) (\\d+)/(\\d+)/(\\d{4})(?![\\d/])", "\\1 \\2 łamane przez \\3 łamane przez \\4"],
+      ["(?<!\\w)zad\\. ?(?=\\d)", "zadanie "],
+      ["(?<!\\w)gab\\. ?(?=\\d)", "gabinet "],
+      ["(silnik\\w* )(\\d)\\.(\\d)(?![\\d.])", "\\1\\2 kropka \\3"],
+      ["(?<=\\d) ?proc\\.(?= [a-z])", " %"],
+      ["(?<=\\d) ?proc\\.$", "%."],
+      ["(?<!\\w)bdb\\.", "bardzo dobry"],
+      ["(?<!\\w)gł\\. ?(?=\\d)", "głębokość "],
+      ["(?<!\\w)tel\\. kom\\.", "telefon komórkowy"],
+      ["(?<!\\w)tel\\. ?(?=[+(\\d])", "telefon "],
+      ["(?<!\\w)Tel\\. ?(?=[+(\\d])", "Telefon "],
+      ["(?<!\\w)1,5 (?:godz\\.?|godziny|h)(?!\\w)", "półtorej godziny"],
+      ["(?<!\\w)1,5 (?=roku|litra|miesiąca|kilograma|metra)", "półtora "],
+      ["(?:½|(?<!emat )(?<!trona )(?<!tronie )(?<!iętro )(?<!ekcja )(?<!zęść )(?<!cinek )(?<![\\w.,/-])(?<!\\d )1/2) (?=(?:[a-ząćęłńóśźż]{3,}))", "pół "],
+      ["(?<!\\w)([Pp]iętro) (\\d+)/(\\d+)(?![\\d/])", "\\1 \\2 z \\3"],
+      ["(?<!\\w)Ok\\.(?= (?:jedn|dwóch|trzech|połow))", "Około"],
+      ["(?<!\\w)ok\\.(?= (?:jedn|dwóch|trzech|połow))", "około"],
+      ["(?:(?<=[,:;] )|(?<=^))([Oo])s\\. (?=[A-ZĄĆĘŁŃÓŚŹŻ])", "\\1siedle "],
+      ["(?<!\\w)([Nn]a) os\\. (?=[A-ZĄĆĘŁŃÓŚŹŻ]\\w+(?:ym|im)(?!\\w))", "\\1 osiedlu "]
+    ],
+    "sums": {"x": "razy", ":": "podzielić na"},
+    "week": {"short": ["pon|pn", "wt", "śr", "czw", "pt", "sob|sb", "niedz|ndz|nd"], "names": ["poniedziałek", "wtorek", "środa", "czwartek", "piątek", "sobota", "niedziela"], "in_names": ["poniedziałek", "wtorek", "środę", "czwartek", "piątek", "sobotę", "niedzielę"], "join": " – ", "in": "w|we|na|W|We|Na", "clear": ["pon", "pn", "wt", "śr", "czw", "pt", "sob", "niedz", "ndz", "nd"], "and": "i|oraz|lub|albo", "of": "do|od|z|po|Do|Od|Z|Po", "of_names": ["poniedziałku", "wtorku", "środy", "czwartku", "piątku", "soboty", "niedzieli"]},
+    "tables": [{"words": ["pierwszego", "drugiego", "trzeciego", "czwartego", "piątego", "szóstego", "siódmego", "ósmego", "dziewiątego", "dziesiątego", "jedenastego", "dwunastego", "trzynastego", "czternastego", "piętnastego", "szesnastego", "siedemnastego", "osiemnastego", "dziewiętnastego", "dwudziestego", "dwudziestego pierwszego", "dwudziestego drugiego", "dwudziestego trzeciego", "dwudziestego czwartego", "dwudziestego piątego", "dwudziestego szóstego", "dwudziestego siódmego", "dwudziestego ósmego", "dwudziestego dziewiątego", "trzydziestego", "trzydziestego pierwszego"], "where": ["(?<![\\w.,/-])((\\d{1,2})), \\d{1,2} i \\d{1,2} (?:stycznia|lutego|marca|kwietnia|maja|czerwca|lipca|sierpnia|września|października|listopada|grudnia)", "(?<=, )((\\d{1,2})) i \\d{1,2} (?:stycznia|lutego|marca|kwietnia|maja|czerwca|lipca|sierpnia|września|października|listopada|grudnia)"]}, {"words": [" stycznia", " lutego", " marca", " kwietnia", " maja", " czerwca", " lipca", " sierpnia", " września", " października", " listopada", " grudnia"], "where": ["(?<!\\w)(?:[Dd]o|[Oo]d|[Dd]nia|[Pp]oniedziałek,?|[Pp]oniedziałku,?|[Ww]torek,?|[Ww]torku,?|[Śś]roda,?|[Śś]rodę,?|[Śś]rody,?|[Cc]zwartek,?|[Cc]zwartku,?|[Pp]iątek,?|[Pp]iątku,?|[Ss]obota,?|[Ss]obotę,?|[Ss]oboty,?|[Nn]iedziela,?|[Nn]iedzielę,?|[Nn]iedzieli,?|czw\\.|pt\\.|wt\\.|śr\\.|pon\\.|sob\\.|niedz\\.) \\d{1,2}(\\.(0[1-9]|1[0-2])(?:\\.(?= (?:[a-ząćęłńóśźż]|\\d{4})))?)(?![\\d:]|[.,/-]\\d| ?(?:%|°|(?:[mck]?m|k?g|m?l|zł|gr|h|min|t|ha|s|proc|tys|mln)(?!\\w))| ?[-–] ?\\d)"]}, {"words": ["pierwszej", "drugiej", "trzeciej", "czwartej", "piątej", "szóstej", "siódmej", "ósmej", "dziewiątej", "dziesiątej", "jedenastej", "dwunastej", "trzynastej", "czternastej", "piętnastej", "szesnastej", "siedemnastej", "osiemnastej", "dziewiętnastej", "dwudziestej", "dwudziestej pierwszej", "dwudziestej drugiej", "dwudziestej trzeciej", "dwudziestej czwartej"], "where": ["(?<!\\w)(?:wpół do|godzinie|godziny) ((\\d{1,2})(?:[.:]00)?)(?![\\w%°]|[.,:]\\d| ?[-–] ?\\d)", "godzinach od ((\\d{1,2}))(?= do \\d)", "godzinach od [\\w ]+? do ((\\d{1,2})(?:[.:]00)?)(?![\\w%°]|[.,:]\\d| ?[-–] ?\\d)", "godziny [\\w ]+? do ((\\d{1,2})(?:[.:]00)?)(?![\\w%°]|[.,:]\\d| ?[-–] ?\\d)", "(?<!\\w)(?:[Oo]d|[Pp]o|[Pp]rzed) ((\\d{1,2})(?:[.:]00)?)(?![\\w%°]|[.,:]\\d| ?[-–] ?\\d)(?= do godz)"]}],
+    "counted": ["(?<=[Zz]godnie z § )\\d+", "(?<=[Zz]godnie z §)\\d+", "(?<=paragrafem )\\d+", "(?<![\\w.,-])(?<!\\d )\\d{1,6}(?= miliamperogodzin)", "(?<!\\w)(?:[Zz]amówienie|[Ff]aktura|[Ff]akturę|[Mm]iejsce|[Ww]agon|[Pp]okój|[Aa]utobus|[Tt]ramwaj|[Pp]rzesyłka|[Pp]rzesyłkę|[Ll]inia|[Ss]tanowisko|[Mm]ieszkanie|[Ll]okal) (\\d{2,6})(?![\\w%°]|[.,:/-]\\d| ?(?:[.] )?(?:[-–]|%|°)| (?:кв|cal|лист|груд|січ|лют|бер|квіт|трав|черв|лип|серп|верес|жовт|рок|год|янв|фев|мар|апр|мая|июн|июл|авг|сент|окт|нояб|дек|листоп|stycz|lut|mar|kwie|maj|czer|lip|sier|wrz|paź|list|grud|led|únor|břez|dub|květ|červ|srp|září|říj|pros|грн|руб|zł|Kč|км|м|km|m|kg|кг|хв|мин|min|люд|чел|osób|osob|lidí)\\w*)", "(?i)(?:serie|serii|powtórze\\w+|razy|sztuk\\w*|paczk\\w+) po (\\d{1,3})(?=[.,;!?](?!\\d)|$)", "(?<!\\w)(?:[Zz]adanie|[Ćć]wiczenie|[Rr]ozdział|[Ll]ekcja|[Pp]ytanie|[Pp]unkt|[Ee]tap|[Kk]rok) (\\d{1,3})(?=\\. [A-ZĄĆĘŁŃÓŚŹŻ])", "(?<=a nie )\\d{1,4}(?=[,.;!?](?!\\d)|$)", "(?<![\\w.,/:-])(?<!\\d )[2-4](?= (?:kolanka|jajka|jabłka|pudełka|łóżka|krzesła|okna|piwa|ciastka|biurka|lustra|wiadra|zdjęcia|mieszkania|zadania|pytania|dania|koła|kółka|ujęcia|gniazdka|światła|śniadania)(?!\\w))"],
+    "said": [
+      ["(?<=\\b[pP]iętro )(1)/(2)(?![\\d/])(?! ?[a-ząćęłńóśźż])", "{1:count} {2:count}"],
+      ["(?<=\\bdo )\\+ ?(\\d+)(?: ?°[CС]?)? ?(?:\\.{2,3}|…) ?\\+?(\\d+)(?!\\d)(?= [^\\W\\d_])", "plus {1:count masculine genitive} – plus {2:count masculine genitive}"],
+      ["(?<!do )(?<!od )(?<![\\w.,])\\+ ?(\\d+)(?: ?°[CС]?)? ?(?:\\.{2,3}|…) ?\\+?(\\d+)(?!\\d)", "od plus {1:count masculine genitive} do +{2}"],
+      ["(?<!do )(?<!od )(?<![\\w.,])[−-](\\d+)(?: ?°[CС]?)? ?(?:\\.{2,3}|…) ?[−-](\\d+)(?!\\d)", "od minus {1:count masculine genitive} do -{2}"],
+      ["(?<=\\b[zZ]a )(\\d+) ?[-–] ?(\\d*(?<!1)[2-4])(?= (?:minuty|godziny|sekundy|sztuki)(?!\\w))", "{1:count feminine }–{2:count feminine }"],
+      ["(?<=\\b[zZ]a )(\\d+) ?[-–] ?(\\d*(?<!1)[2-4])(?= (?:lata|miesiące|tygodnie)(?!\\w))", "{1:count}–{2:count}"],
+      ["(?<=\\b[pP]rzez )(\\d+) ?[-–] ?(\\d*(?<!1)[2-4])(?= (?:minuty|godziny|sekundy|sztuki)(?!\\w))", "{1:count feminine }–{2:count feminine }"],
+      ["(?<=\\b[pP]rzez )(\\d+) ?[-–] ?(\\d*(?<!1)[2-4])(?= (?:lata|miesiące|tygodnie)(?!\\w))", "{1:count}–{2:count}"],
+      ["(?<![\\w.,:/-])(3[01]|[12]\\d|0?[1-9])\\.01(?=,? (?:o|о|об|в|у|w|z|з|с) (?:godz\\w*\\.? ?)?[012]?\\d[:.][0-5]\\d(?!\\.?\\d))", "{1:ordinal masculine genitive} stycznia"],
+      ["(?<![\\w.,:/-])(3[01]|[12]\\d|0?[1-9])\\.02(?=,? (?:o|о|об|в|у|w|z|з|с) (?:godz\\w*\\.? ?)?[012]?\\d[:.][0-5]\\d(?!\\.?\\d))", "{1:ordinal masculine genitive} lutego"],
+      ["(?<![\\w.,:/-])(3[01]|[12]\\d|0?[1-9])\\.03(?=,? (?:o|о|об|в|у|w|z|з|с) (?:godz\\w*\\.? ?)?[012]?\\d[:.][0-5]\\d(?!\\.?\\d))", "{1:ordinal masculine genitive} marca"],
+      ["(?<![\\w.,:/-])(3[01]|[12]\\d|0?[1-9])\\.04(?=,? (?:o|о|об|в|у|w|z|з|с) (?:godz\\w*\\.? ?)?[012]?\\d[:.][0-5]\\d(?!\\.?\\d))", "{1:ordinal masculine genitive} kwietnia"],
+      ["(?<![\\w.,:/-])(3[01]|[12]\\d|0?[1-9])\\.05(?=,? (?:o|о|об|в|у|w|z|з|с) (?:godz\\w*\\.? ?)?[012]?\\d[:.][0-5]\\d(?!\\.?\\d))", "{1:ordinal masculine genitive} maja"],
+      ["(?<![\\w.,:/-])(3[01]|[12]\\d|0?[1-9])\\.06(?=,? (?:o|о|об|в|у|w|z|з|с) (?:godz\\w*\\.? ?)?[012]?\\d[:.][0-5]\\d(?!\\.?\\d))", "{1:ordinal masculine genitive} czerwca"],
+      ["(?<![\\w.,:/-])(3[01]|[12]\\d|0?[1-9])\\.07(?=,? (?:o|о|об|в|у|w|z|з|с) (?:godz\\w*\\.? ?)?[012]?\\d[:.][0-5]\\d(?!\\.?\\d))", "{1:ordinal masculine genitive} lipca"],
+      ["(?<![\\w.,:/-])(3[01]|[12]\\d|0?[1-9])\\.08(?=,? (?:o|о|об|в|у|w|z|з|с) (?:godz\\w*\\.? ?)?[012]?\\d[:.][0-5]\\d(?!\\.?\\d))", "{1:ordinal masculine genitive} sierpnia"],
+      ["(?<![\\w.,:/-])(3[01]|[12]\\d|0?[1-9])\\.09(?=,? (?:o|о|об|в|у|w|z|з|с) (?:godz\\w*\\.? ?)?[012]?\\d[:.][0-5]\\d(?!\\.?\\d))", "{1:ordinal masculine genitive} września"],
+      ["(?<![\\w.,:/-])(3[01]|[12]\\d|0?[1-9])\\.10(?=,? (?:o|о|об|в|у|w|z|з|с) (?:godz\\w*\\.? ?)?[012]?\\d[:.][0-5]\\d(?!\\.?\\d))", "{1:ordinal masculine genitive} października"],
+      ["(?<![\\w.,:/-])(3[01]|[12]\\d|0?[1-9])\\.11(?=,? (?:o|о|об|в|у|w|z|з|с) (?:godz\\w*\\.? ?)?[012]?\\d[:.][0-5]\\d(?!\\.?\\d))", "{1:ordinal masculine genitive} listopada"],
+      ["(?<![\\w.,:/-])(3[01]|[12]\\d|0?[1-9])\\.12(?=,? (?:o|о|об|в|у|w|z|з|с) (?:godz\\w*\\.? ?)?[012]?\\d[:.][0-5]\\d(?!\\.?\\d))", "{1:ordinal masculine genitive} grudnia"],
+      ["(?<![\\w.,])(\\d)[.,](\\d) (?=(?:TDI|TSI|TFSI|HDI|CDTI|CDI|dCi|GDI|MPI|CRDi|JTD|TDCi)(?!\\w))", "{1:count} {2:count} "],
+      ["(?<=\\b[wW] )(?<![\\w-])([IVX]+) ?[-–—] ?([IVX]+) (?:w\\.|wieku)", "{1:ordinal masculine locative}–{2:ordinal masculine locative} wieku"],
+      ["(?<![\\w-])([IVX]+) ?[-–—] ?([IVX]+) (?:w\\.|wieku)", "{1:ordinal masculine genitive}–{2:ordinal masculine genitive} wieku"],
+      ["(?i)((?<!\\w)blisko) ((?:[1-9]\\d*)?(?<!1)[2-4])(?= (?:lata|miesiące|tygodnie|tysiące|miliony|miliardy|kilometry|metry|kilogramy|litry|złote)(?!\\w))", "{1} {2:count masculine }"],
+      ["(?i)((?<!\\w)blisko) ((?:[1-9]\\d*)?(?<!1)[2-4])(?= (?:godziny|minuty|sekundy|dekady|doby|tony|setki)(?!\\w))", "{1} {2:count feminine }"],
+      ["(?i)((?<!\\w)(?:styczeń|luty|marzec|kwiecień|maj|czerwiec|lipiec|sierpień|wrzesień|październik|listopad|grudzień|styczniu|lutym|marcu|kwietniu|maju|czerwcu|lipcu|sierpniu|wrześniu|październiku|listopadzie|grudniu),?) ([12]\\d{3})(?![\\w%]|[.,:/]\\d| ?[-–—] ?\\d| ?(?:r\\.|р\\.|рок|год|roku|г\\.|г(?!\\w)|р(?!\\w)))", "{1} {2:ordinal masculine genitive}"],["(?<!\\w)(godzinie|godziny) ([1-9]|1\\d|2[0-4])[.:]0([1-9])(?![\\w%°]|[.,:]\\d| ?[-–] ?\\d)", "{1} {2:ordinal feminine genitive} zero {3:count}"], ["(?<!\\w)(godzinie|godziny) ([1-9]|1\\d|2[0-4])[.:]([1-5]\\d)(?![\\w%°]|[.,:]\\d| ?[-–] ?\\d)", "{1} {2:ordinal feminine genitive} {3:count}"], ["(?<!\\w)((?:godzinie|godziny) [a-ząćęłńóśźż ]+(?: i| lub| oraz| a|,)) ([1-9]|1\\d|2[0-4])[.:]0([1-9])(?![\\w%°]|[.,:]\\d| ?[-–] ?\\d)", "{1} {2:ordinal feminine genitive} zero {3:count}"], ["(?<!\\w)((?:godzinie|godziny) [a-ząćęłńóśźż ]+(?: i| lub| oraz| a|,)) ([1-9]|1\\d|2[0-4])[.:]([1-5]\\d)(?![\\w%°]|[.,:]\\d| ?[-–] ?\\d)", "{1} {2:ordinal feminine genitive} {3:count}"], ["(?<!\\w)(godziną) ([1-9]|1\\d|2[0-4])[.:]0([1-9])(?![\\w%°]|[.,:]\\d| ?[-–] ?\\d)", "{1} {2:ordinal feminine instrumental} zero {3:count}"], ["(?<!\\w)(godziną) ([1-9]|1\\d|2[0-4])[.:]([1-5]\\d)(?![\\w%°]|[.,:]\\d| ?[-–] ?\\d)", "{1} {2:ordinal feminine instrumental} {3:count}"], ["(?<!\\w)(między godziną) ([1-9]|1\\d|2[0-4])(?:[.:]00)? (a|i) ([1-9]|1\\d|2[0-4])(?:[.:]00)?(?![\\w%°]|[.,:]\\d)", "{1} {2:ordinal feminine instrumental} {3} {4:ordinal feminine instrumental}"], ["(?<!\\w)(godziną) ([1-9]|1\\d|2[0-4])(?:[.:]00)?(?![\\w%°]|[.,:]\\d| ?[-–] ?\\d)", "{1} {2:ordinal feminine instrumental}"], ["(?i)((?:czeka|czynn|otwart|zamknię|pracuj|pobrani|przyjęci|przyjmuj|przyjmow|godzin|godz\\.|dyżur|przerw|recepcj|rejestracj|kasa|codziennie|(?<!\\w)(?:pn|pon|wt|śr|czw|pt|sob|nd|niedz)(?!\\w)|poniedział|wtorek|środ|czwart|piątk|piątek|sobot|niedziel|weekend|dzwoni|prądu|wody)[^.\\n]{0,60}?(?<!\\w)od) (\\d{1,2})(?:[:.]00)? do (\\d{1,2})(?:[:.]00)?(?=[.,;!?)](?!\\d)|$| (?:і|та|й|и|i|a|а|в|у|w|we|без|bez|крім|кроме|oprócz|щод|po|по|обід|перерв|обед|przerw|сб|нд|вс|sob|nd|Сб|Нд|Вс|oraz|але|но|ale)\\W)", "{1} {2:ordinal feminine genitive} do {3:ordinal feminine genitive}"], ["(?i)((?:czeka|czynn|otwart|zamknię|pracuj|pobrani|przyjęci|przyjmuj|przyjmow|godzin|godz\\.|dyżur|przerw|recepcj|rejestracj|kasa|codziennie|(?<!\\w)(?:pn|pon|wt|śr|czw|pt|sob|nd|niedz)(?!\\w)|poniedział|wtorek|środ|czwart|piątk|piątek|sobot|niedziel|weekend|dzwoni|prądu|wody)\\w*\\.?,?:?) (\\d{1,2})(?::00)? ?[-–—] ?(\\d{1,2})(?::00)?(?=[.,;!?)](?!\\d)|$| (?:і|та|й|и|i|a|а|в|у|w|we|без|bez|крім|кроме|oprócz|щод|po|по|обід|перерв|обед|przerw|сб|нд|вс|sob|nd|Сб|Нд|Вс|oraz|але|но|ale)\\W)", "{1} od {2:ordinal feminine genitive} do {3:ordinal feminine genitive}"], ["(?<![\\w:.,/-])(?<!od )(?<!między )(\\d?\\d):00 ?[-–—] ?(\\d?\\d):00(?![\\d:])", "od {1:ordinal feminine genitive} do {2:ordinal feminine genitive}"], ["(?<!\\w)([Zz]a (?:kwadrans|pięć|dziesięć|dwadzieścia|\\d{1,2} min\\w*\\.?)) (\\d{1,2})(?=[.,;!?](?!\\d)|$)", "{1} {2:ordinal feminine }"], ["(?i)(?<!\\w)(rozdziały|punkty|paragrafy|tomy|akapity) (\\d{1,3}) ?[-–—] ?(\\d{1,3})(?![\\w%°]|[.,:/]\\d|[-–]\\d)", "{1} od {2:ordinal masculine genitive} do {3:ordinal masculine genitive}"], ["(?i)(?<!\\w)(zadania|ćwiczenia|pytania) (\\d{1,3}) ?[-–—] ?(\\d{1,3})(?![\\w%°]|[.,:/]\\d|[-–]\\d)", "{1} od {2:ordinal neuter genitive} do {3:ordinal neuter genitive}"], ["(?i)(?<!\\w)(strony|stron|lekcje|części|klasy|kartki) (\\d{1,3}) ?[-–—] ?(\\d{1,3})(?![\\w%°]|[.,:/]\\d|[-–]\\d)", "{1} od {2:ordinal feminine genitive} do {3:ordinal feminine genitive}"], ["(?<!\\w)(\\w{4,} [Pp]o) (\\d{1,3}(?:[ \\u00a0]000)|\\d{4,6}) km(?!\\w|/)", "{1} {2:count masculine locative} kilometrów"], ["(?i)((?<!\\w)(?:set\\w*|wygra\\w*|przegra\\w*|pokona\\w*|kwart\\w*|prowadz\\w*|wynik\\w*|remis\\w*)(?!\\w)[^.\\n\\d]{0,30}(?<! [воузсwovzu])(?<! (?:об|на|до|от|od|do|na|ve|we|ke))) (\\d{1,3}):(?!00)(\\d{2})(?![\\d:]| (?:rano|ввечері|вечора|ранку))(?=[.,;!?)]|$| )", "{1} {2:count} do {3:count masculine genitive}"], ["(?<!\\w)((?:iOS|iPadOS|macOS|Android|[Zz]aktualiz\\w+(?: \\w+)? do|wersj\\w+(?: do)?|[Ww]indows|Python)) (\\d{1,2})\\.(\\d{1,2})(?![\\d.])", "{1} {2:count} kropka {3:count}"], ["(?<![\\w.,:/-])(?<!\\d )(\\d{0,2}(?:[02-9]|1[1])|1) (grupa|linia|klasa|brygada|sala|kolejka)(?!\\w)", "{1:ordinal feminine } {2}"], ["(?<![\\w.,:/-])(?<!\\d )(\\d{0,2}(?:[02-9]|1[1])|1) (grupę|linię|klasę|brygadę|salę|kolejkę)(?!\\w)", "{1:ordinal feminine accusative} {2}"], ["(?<![\\w.,:/-])(?<!\\d )(\\d{0,2}(?:[02-9]|1[1])|1) (piętro)(?!\\w)", "{1:ordinal neuter } {2}"], ["(?<![\\w.,:/-])(?<!\\d )(\\d{0,2}(?:[02-9]|1[1])) (peron|tor|kanał)(?!\\w)", "{1:ordinal masculine } {2}"], ["(?<!до )(?<!від )(?<!от )(?<!около )(?<!близько )(?<!понад )(?<!более )(?<!менее )(?<!больше )(?<!od )(?<!do )(?<!około )(?<!ponad )(?<!ok\\. )(?<!из )(?<!после )(?<!після )(?<!po )(?<![\\w.,/-])(?<!\\d )([2-4]),5 ?(?:roku|lat|lata)(?!\\w)(?:\\.(?! [A-ZА-ЯІЇЄҐЁŁŚŻ]|\\s*$))?(?=[.,;!?]|$| )", "{1:count} i pół roku"], ["(?<!до )(?<!від )(?<!от )(?<!около )(?<!близько )(?<!понад )(?<!более )(?<!менее )(?<!больше )(?<!od )(?<!do )(?<!około )(?<!ponad )(?<!ok\\. )(?<!из )(?<!после )(?<!після )(?<!po )(?<![\\w.,/-])(?<!\\d )([5-9]|1\\d),5 ?(?:roku|lat|lata)(?!\\w)(?:\\.(?! [A-ZА-ЯІЇЄҐЁŁŚŻ]|\\s*$))?(?=[.,;!?]|$| )", "{1:count} i pół roku"], ["(?<!до )(?<!від )(?<!от )(?<!около )(?<!близько )(?<!понад )(?<!более )(?<!менее )(?<!больше )(?<!od )(?<!do )(?<!około )(?<!ponad )(?<!ok\\. )(?<!из )(?<!после )(?<!після )(?<!po )(?<![\\w.,/-])(?<!\\d )([2-4]),5 ?(?:godziny|godzin|godz|h)(?!\\w)(?:\\.(?! [A-ZА-ЯІЇЄҐЁŁŚŻ]|\\s*$))?(?=[.,;!?]|$| )", "{1:count feminine } i pół godziny"], ["(?<!до )(?<!від )(?<!от )(?<!около )(?<!близько )(?<!понад )(?<!более )(?<!менее )(?<!больше )(?<!od )(?<!do )(?<!około )(?<!ponad )(?<!ok\\. )(?<!из )(?<!после )(?<!після )(?<!po )(?<![\\w.,/-])(?<!\\d )([5-9]|1\\d),5 ?(?:godziny|godzin|godz|h)(?!\\w)(?:\\.(?! [A-ZА-ЯІЇЄҐЁŁŚŻ]|\\s*$))?(?=[.,;!?]|$| )", "{1:count} i pół godziny"], ["(?<!до )(?<!від )(?<!от )(?<!около )(?<!близько )(?<!понад )(?<!более )(?<!менее )(?<!больше )(?<!od )(?<!do )(?<!około )(?<!ponad )(?<!ok\\. )(?<!из )(?<!после )(?<!після )(?<!po )(?<![\\w.,/-])(?<!\\d )([2-4]),5 ?(?:miesiąca|miesięcy|mies)(?!\\w)(?:\\.(?! [A-ZА-ЯІЇЄҐЁŁŚŻ]|\\s*$))?(?=[.,;!?]|$| )", "{1:count} i pół miesiąca"], ["(?<!до )(?<!від )(?<!от )(?<!около )(?<!близько )(?<!понад )(?<!более )(?<!менее )(?<!больше )(?<!od )(?<!do )(?<!około )(?<!ponad )(?<!ok\\. )(?<!из )(?<!после )(?<!після )(?<!po )(?<![\\w.,/-])(?<!\\d )([5-9]|1\\d),5 ?(?:miesiąca|miesięcy|mies)(?!\\w)(?:\\.(?! [A-ZА-ЯІЇЄҐЁŁŚŻ]|\\s*$))?(?=[.,;!?]|$| )", "{1:count} i pół miesiąca"], ["(?<!до )(?<!від )(?<!от )(?<!около )(?<!близько )(?<!понад )(?<!более )(?<!менее )(?<!больше )(?<!od )(?<!do )(?<!około )(?<!ponad )(?<!ok\\. )(?<!из )(?<!после )(?<!після )(?<!po )(?<![\\w.,/-])(?<!\\d )([2-4]),5 ?(?:tygodnia|tygodni)(?!\\w)(?:\\.(?! [A-ZА-ЯІЇЄҐЁŁŚŻ]|\\s*$))?(?=[.,;!?]|$| )", "{1:count} i pół tygodnia"], ["(?<!до )(?<!від )(?<!от )(?<!около )(?<!близько )(?<!понад )(?<!более )(?<!менее )(?<!больше )(?<!od )(?<!do )(?<!około )(?<!ponad )(?<!ok\\. )(?<!из )(?<!после )(?<!після )(?<!po )(?<![\\w.,/-])(?<!\\d )([5-9]|1\\d),5 ?(?:tygodnia|tygodni)(?!\\w)(?:\\.(?! [A-ZА-ЯІЇЄҐЁŁŚŻ]|\\s*$))?(?=[.,;!?]|$| )", "{1:count} i pół tygodnia"], ["(?<!до )(?<!від )(?<!от )(?<!около )(?<!близько )(?<!понад )(?<!более )(?<!менее )(?<!больше )(?<!od )(?<!do )(?<!około )(?<!ponad )(?<!ok\\. )(?<!из )(?<!после )(?<!після )(?<!po )(?<![\\w.,/-])(?<!\\d )([2-4]),5 ?(?:minuty|minut|min)(?!\\w)(?:\\.(?! [A-ZА-ЯІЇЄҐЁŁŚŻ]|\\s*$))?(?=[.,;!?]|$| )", "{1:count feminine } i pół minuty"], ["(?<!до )(?<!від )(?<!от )(?<!около )(?<!близько )(?<!понад )(?<!более )(?<!менее )(?<!больше )(?<!od )(?<!do )(?<!około )(?<!ponad )(?<!ok\\. )(?<!из )(?<!после )(?<!після )(?<!po )(?<![\\w.,/-])(?<!\\d )([5-9]|1\\d),5 ?(?:minuty|minut|min)(?!\\w)(?:\\.(?! [A-ZА-ЯІЇЄҐЁŁŚŻ]|\\s*$))?(?=[.,;!?]|$| )", "{1:count} i pół minuty"], ["(?<![\\w.,/-])(\\d{1,2})\\. (albo|lub|czy) (\\d{1,2})\\.?(?=[,;!?]|\\.?$)", "{1:ordinal masculine genitive} {2} {3:ordinal masculine genitive}"], ["(?<!\\w)([Oo]) ([5-9]|1\\d|2[0-4])(?= (?:\\w+(?:ę|my|sz)|rano|wieczorem|w|we|na|u|pod|przy|jest|będzie)(?!\\w))(?! \\w+(?:inę|utę|obę) )", "{1} {2:ordinal feminine genitive}"], ["(?i)((?:zwolnieni|urlop|wolne|(?<!\\w)L4|zostan|zostaj|ważn|termin|wyjazd|wyjeżdż|ferie|delegacj|stycznia|lutego|marca|kwietnia|maja|czerwca|lipca|sierpnia|września|października|listopada|grudnia)[^.\\n]{0,50}?(?<!\\w)od) ([1-9]|[12]\\d|3[01]) do ([1-9]|[12]\\d|3[01])(?=[,;!?)](?!\\d)|\\.?$|\\. )", "{1} {2:ordinal masculine genitive} do {3:ordinal masculine genitive}"], ["(?i)((?:zwolnieni|urlop|wolne|(?<!\\w)L4|zostan|zostaj|ważn|termin|wyjazd|wyjeżdż|ferie|delegacj|stycznia|lutego|marca|kwietnia|maja|czerwca|lipca|sierpnia|września|października|listopada|grudnia)[^.\\n]{0,50}?(?<!\\w)do) ([1-9]|[12]\\d|3[01])(?=[,;!?)](?!\\d)|\\.?$|\\. )", "{1} {2:ordinal masculine genitive}"], ["(?i)((?:dzwoni|zadzwo|czynn|otwart|czekam|odbiór|odbier|kontakt)[^.\\n]{0,40}?(?<!\\w)(?:do|po|od)) ([5-9]|1\\d|2[0-4])(?=[,;!?)](?!\\d)|\\.?$|\\. )", "{1} {2:ordinal feminine genitive}"], ["((?:[Pp]oniedziałek|[Ww]torek|[Śś]rodę|[Cc]zwartek|[Pp]iątek|[Ss]obotę|[Nn]iedzielę|[Jj]utro|[Dd]ziś|[Dd]zisiaj|pon|wt|śr|czw|pt|sob|niedz|nd)\\.?,? na) ([5-9]|1\\d|2[0-4])(?=[,;!?)](?!\\d)|\\.?$|\\. | (?:poproszę|proszę|dla|i|w)(?!\\w))", "{1} {2:ordinal feminine accusative}"], ["(?i)((?<!\\w)nie ma jeszcze) (\\d{1,2})(?=[,;!?)](?!\\d)|\\.?$|\\. )", "{1} {2:ordinal feminine genitive}"], ["((?<!\\w)[Jj]est (?:już|dopiero)|(?<!\\w)[Dd]ochodzi|(?<!\\w)[Mm]inęła|(?<!\\w)[Ww]ybiła) (\\d{1,2})(?=[,;!?)](?!\\d)|\\.?$|\\. )", "{1} {2:ordinal feminine }"], ["(?<!до )(?<!від )(?<!от )(?<!около )(?<!близько )(?<!понад )(?<!более )(?<!менее )(?<!больше )(?<!od )(?<!do )(?<!około )(?<!ponad )(?<!ok\\. )(?<!из )(?<!после )(?<!після )(?<!po )(?<![\\w.,:-])(?<![Oo] )(1) ?(?:godz\\.?|godzin[aęy]?) (1) ?min(?:ut[aęy]?)?(?!\\w)(?:\\.(?! [A-ZŁŚŻ]|\\s*$))?", "jedna godzina jedna minuta"], ["(?<!до )(?<!від )(?<!от )(?<!около )(?<!близько )(?<!понад )(?<!более )(?<!менее )(?<!больше )(?<!od )(?<!do )(?<!około )(?<!ponad )(?<!ok\\. )(?<!из )(?<!после )(?<!після )(?<!po )(?<![\\w.,:-])(?<![Oo] )(1) ?(?:godz\\.?|godzin[aęy]?) (2) ?min(?:ut[aęy]?)?(?!\\w)(?:\\.(?! [A-ZŁŚŻ]|\\s*$))?", "jedna godzina dwie minuty"], ["(?<!до )(?<!від )(?<!от )(?<!около )(?<!близько )(?<!понад )(?<!более )(?<!менее )(?<!больше )(?<!od )(?<!do )(?<!około )(?<!ponad )(?<!ok\\. )(?<!из )(?<!после )(?<!після )(?<!po )(?<![\\w.,:-])(?<![Oo] )(1) ?(?:godz\\.?|godzin[aęy]?) ([2-5][2-4]|[34]) ?min(?:ut[aęy]?)?(?!\\w)(?:\\.(?! [A-ZŁŚŻ]|\\s*$))?", "jedna godzina {2:count feminine } minuty"], ["(?<!до )(?<!від )(?<!от )(?<!около )(?<!близько )(?<!понад )(?<!более )(?<!менее )(?<!больше )(?<!od )(?<!do )(?<!około )(?<!ponad )(?<!ok\\. )(?<!из )(?<!после )(?<!після )(?<!po )(?<![\\w.,:-])(?<![Oo] )(1) ?(?:godz\\.?|godzin[aęy]?) ([2-5][015-9]|1\\d|[5-9]) ?min(?:ut[aęy]?)?(?!\\w)(?:\\.(?! [A-ZŁŚŻ]|\\s*$))?", "jedna godzina {2:count} minut"], ["(?<!до )(?<!від )(?<!от )(?<!около )(?<!близько )(?<!понад )(?<!более )(?<!менее )(?<!больше )(?<!od )(?<!do )(?<!około )(?<!ponad )(?<!ok\\. )(?<!из )(?<!после )(?<!після )(?<!po )(?<![\\w.,:-])(?<![Oo] )(2) ?(?:godz\\.?|godzin[aęy]?) (1) ?min(?:ut[aęy]?)?(?!\\w)(?:\\.(?! [A-ZŁŚŻ]|\\s*$))?", "dwie godziny jedna minuta"], ["(?<!до )(?<!від )(?<!от )(?<!около )(?<!близько )(?<!понад )(?<!более )(?<!менее )(?<!больше )(?<!od )(?<!do )(?<!około )(?<!ponad )(?<!ok\\. )(?<!из )(?<!после )(?<!після )(?<!po )(?<![\\w.,:-])(?<![Oo] )(2) ?(?:godz\\.?|godzin[aęy]?) (2) ?min(?:ut[aęy]?)?(?!\\w)(?:\\.(?! [A-ZŁŚŻ]|\\s*$))?", "dwie godziny dwie minuty"], ["(?<!до )(?<!від )(?<!от )(?<!около )(?<!близько )(?<!понад )(?<!более )(?<!менее )(?<!больше )(?<!od )(?<!do )(?<!około )(?<!ponad )(?<!ok\\. )(?<!из )(?<!после )(?<!після )(?<!po )(?<![\\w.,:-])(?<![Oo] )(2) ?(?:godz\\.?|godzin[aęy]?) ([2-5][2-4]|[34]) ?min(?:ut[aęy]?)?(?!\\w)(?:\\.(?! [A-ZŁŚŻ]|\\s*$))?", "dwie godziny {2:count feminine } minuty"], ["(?<!до )(?<!від )(?<!от )(?<!около )(?<!близько )(?<!понад )(?<!более )(?<!менее )(?<!больше )(?<!od )(?<!do )(?<!około )(?<!ponad )(?<!ok\\. )(?<!из )(?<!после )(?<!після )(?<!po )(?<![\\w.,:-])(?<![Oo] )(2) ?(?:godz\\.?|godzin[aęy]?) ([2-5][015-9]|1\\d|[5-9]) ?min(?:ut[aęy]?)?(?!\\w)(?:\\.(?! [A-ZŁŚŻ]|\\s*$))?", "dwie godziny {2:count} minut"], ["(?<!до )(?<!від )(?<!от )(?<!около )(?<!близько )(?<!понад )(?<!более )(?<!менее )(?<!больше )(?<!od )(?<!do )(?<!około )(?<!ponad )(?<!ok\\. )(?<!из )(?<!после )(?<!після )(?<!po )(?<![\\w.,:-])(?<![Oo] )(3) ?(?:godz\\.?|godzin[aęy]?) (1) ?min(?:ut[aęy]?)?(?!\\w)(?:\\.(?! [A-ZŁŚŻ]|\\s*$))?", "trzy godziny jedna minuta"], ["(?<!до )(?<!від )(?<!от )(?<!около )(?<!близько )(?<!понад )(?<!более )(?<!менее )(?<!больше )(?<!od )(?<!do )(?<!około )(?<!ponad )(?<!ok\\. )(?<!из )(?<!после )(?<!після )(?<!po )(?<![\\w.,:-])(?<![Oo] )(3) ?(?:godz\\.?|godzin[aęy]?) (2) ?min(?:ut[aęy]?)?(?!\\w)(?:\\.(?! [A-ZŁŚŻ]|\\s*$))?", "trzy godziny dwie minuty"], ["(?<!до )(?<!від )(?<!от )(?<!около )(?<!близько )(?<!понад )(?<!более )(?<!менее )(?<!больше )(?<!od )(?<!do )(?<!około )(?<!ponad )(?<!ok\\. )(?<!из )(?<!после )(?<!після )(?<!po )(?<![\\w.,:-])(?<![Oo] )(3) ?(?:godz\\.?|godzin[aęy]?) ([2-5][2-4]|[34]) ?min(?:ut[aęy]?)?(?!\\w)(?:\\.(?! [A-ZŁŚŻ]|\\s*$))?", "trzy godziny {2:count feminine } minuty"], ["(?<!до )(?<!від )(?<!от )(?<!около )(?<!близько )(?<!понад )(?<!более )(?<!менее )(?<!больше )(?<!od )(?<!do )(?<!około )(?<!ponad )(?<!ok\\. )(?<!из )(?<!после )(?<!після )(?<!po )(?<![\\w.,:-])(?<![Oo] )(3) ?(?:godz\\.?|godzin[aęy]?) ([2-5][015-9]|1\\d|[5-9]) ?min(?:ut[aęy]?)?(?!\\w)(?:\\.(?! [A-ZŁŚŻ]|\\s*$))?", "trzy godziny {2:count} minut"], ["(?<!до )(?<!від )(?<!от )(?<!около )(?<!близько )(?<!понад )(?<!более )(?<!менее )(?<!больше )(?<!od )(?<!do )(?<!około )(?<!ponad )(?<!ok\\. )(?<!из )(?<!после )(?<!після )(?<!po )(?<![\\w.,:-])(?<![Oo] )(4) ?(?:godz\\.?|godzin[aęy]?) (1) ?min(?:ut[aęy]?)?(?!\\w)(?:\\.(?! [A-ZŁŚŻ]|\\s*$))?", "cztery godziny jedna minuta"], ["(?<!до )(?<!від )(?<!от )(?<!около )(?<!близько )(?<!понад )(?<!более )(?<!менее )(?<!больше )(?<!od )(?<!do )(?<!około )(?<!ponad )(?<!ok\\. )(?<!из )(?<!после )(?<!після )(?<!po )(?<![\\w.,:-])(?<![Oo] )(4) ?(?:godz\\.?|godzin[aęy]?) (2) ?min(?:ut[aęy]?)?(?!\\w)(?:\\.(?! [A-ZŁŚŻ]|\\s*$))?", "cztery godziny dwie minuty"], ["(?<!до )(?<!від )(?<!от )(?<!около )(?<!близько )(?<!понад )(?<!более )(?<!менее )(?<!больше )(?<!od )(?<!do )(?<!około )(?<!ponad )(?<!ok\\. )(?<!из )(?<!после )(?<!після )(?<!po )(?<![\\w.,:-])(?<![Oo] )(4) ?(?:godz\\.?|godzin[aęy]?) ([2-5][2-4]|[34]) ?min(?:ut[aęy]?)?(?!\\w)(?:\\.(?! [A-ZŁŚŻ]|\\s*$))?", "cztery godziny {2:count feminine } minuty"], ["(?<!до )(?<!від )(?<!от )(?<!около )(?<!близько )(?<!понад )(?<!более )(?<!менее )(?<!больше )(?<!od )(?<!do )(?<!około )(?<!ponad )(?<!ok\\. )(?<!из )(?<!после )(?<!після )(?<!po )(?<![\\w.,:-])(?<![Oo] )(4) ?(?:godz\\.?|godzin[aęy]?) ([2-5][015-9]|1\\d|[5-9]) ?min(?:ut[aęy]?)?(?!\\w)(?:\\.(?! [A-ZŁŚŻ]|\\s*$))?", "cztery godziny {2:count} minut"], ["(?<!до )(?<!від )(?<!от )(?<!около )(?<!близько )(?<!понад )(?<!более )(?<!менее )(?<!больше )(?<!od )(?<!do )(?<!około )(?<!ponad )(?<!ok\\. )(?<!из )(?<!после )(?<!після )(?<!po )(?<![\\w.,:-])(?<![Oo] )([5-9]|1\\d|2[0-4]) ?(?:godz\\.?|godzin[aęy]?) (1) ?min(?:ut[aęy]?)?(?!\\w)(?:\\.(?! [A-ZŁŚŻ]|\\s*$))?", "{1:count} godzin jedna minuta"], ["(?<!до )(?<!від )(?<!от )(?<!около )(?<!близько )(?<!понад )(?<!более )(?<!менее )(?<!больше )(?<!od )(?<!do )(?<!około )(?<!ponad )(?<!ok\\. )(?<!из )(?<!после )(?<!після )(?<!po )(?<![\\w.,:-])(?<![Oo] )([5-9]|1\\d|2[0-4]) ?(?:godz\\.?|godzin[aęy]?) (2) ?min(?:ut[aęy]?)?(?!\\w)(?:\\.(?! [A-ZŁŚŻ]|\\s*$))?", "{1:count} godzin dwie minuty"], ["(?<!до )(?<!від )(?<!от )(?<!около )(?<!близько )(?<!понад )(?<!более )(?<!менее )(?<!больше )(?<!od )(?<!do )(?<!około )(?<!ponad )(?<!ok\\. )(?<!из )(?<!после )(?<!після )(?<!po )(?<![\\w.,:-])(?<![Oo] )([5-9]|1\\d|2[0-4]) ?(?:godz\\.?|godzin[aęy]?) ([2-5][2-4]|[34]) ?min(?:ut[aęy]?)?(?!\\w)(?:\\.(?! [A-ZŁŚŻ]|\\s*$))?", "{1:count} godzin {2:count feminine } minuty"], ["(?<!до )(?<!від )(?<!от )(?<!около )(?<!близько )(?<!понад )(?<!более )(?<!менее )(?<!больше )(?<!od )(?<!do )(?<!około )(?<!ponad )(?<!ok\\. )(?<!из )(?<!после )(?<!після )(?<!po )(?<![\\w.,:-])(?<![Oo] )([5-9]|1\\d|2[0-4]) ?(?:godz\\.?|godzin[aęy]?) ([2-5][015-9]|1\\d|[5-9]) ?min(?:ut[aęy]?)?(?!\\w)(?:\\.(?! [A-ZŁŚŻ]|\\s*$))?", "{1:count} godzin {2:count} minut"], ["(?<!\\w)([Oo]k\\.|[Oo]koło|[Dd]o|[Oo]d|[Pp]oniżej|[Pp]owyżej) (1) ?(?:godz\\.?|godzin[aęy]?) (1) ?min(?:ut[aęy]?)?(?!\\w)(?:\\.(?! [A-ZŁŚŻ]|\\s*$))?", "{1} jednej godziny jednej minuty"], ["(?<!\\w)([Oo]k\\.|[Oo]koło|[Dd]o|[Oo]d|[Pp]oniżej|[Pp]owyżej) (1) ?(?:godz\\.?|godzin[aęy]?) ([2-9]|[1-5]\\d) ?min(?:ut[aęy]?)?(?!\\w)(?:\\.(?! [A-ZŁŚŻ]|\\s*$))?", "{1} jednej godziny {3:count feminine genitive} minut"], ["(?<!\\w)([Oo]k\\.|[Oo]koło|[Dd]o|[Oo]d|[Pp]oniżej|[Pp]owyżej) ([2-9]|1\\d|2[0-4]) ?(?:godz\\.?|godzin[aęy]?) (1) ?min(?:ut[aęy]?)?(?!\\w)(?:\\.(?! [A-ZŁŚŻ]|\\s*$))?", "{1} {2:count feminine genitive} godzin jednej minuty"], ["(?<!\\w)([Oo]k\\.|[Oo]koło|[Dd]o|[Oo]d|[Pp]oniżej|[Pp]owyżej) ([2-9]|1\\d|2[0-4]) ?(?:godz\\.?|godzin[aęy]?) ([2-9]|[1-5]\\d) ?min(?:ut[aęy]?)?(?!\\w)(?:\\.(?! [A-ZŁŚŻ]|\\s*$))?", "{1} {2:count feminine genitive} godzin {3:count feminine genitive} minut"], ["(?<!до )(?<!від )(?<!от )(?<!около )(?<!близько )(?<!понад )(?<!более )(?<!менее )(?<!больше )(?<!od )(?<!do )(?<!około )(?<!ponad )(?<!ok\\. )(?<!из )(?<!после )(?<!після )(?<!po )(?<!wieku )(?<!ciągu )(?<!okresie )(?<!czasie )(?<!przeciągu )(?<!perspektywie )(?<!minimum )(?<!przy )(?<!przez )(?<![\\w.,/:-])(?<!\\d )(\\d{1,3}) ?[-–—] ?(\\d{1,3}) (minut|godzin|dni|tygodni|miesięcy|lat|osób|sztuk|złotych|razy|kilometrów|metrów|kilogramów|gramów|łyżek|łyżeczek|szklanek|litrów)(?!\\w)", "{1:count} do {2:count masculine genitive} {3}"], ["(?i)((?<!\\w)(?:wod|rozcieńcz|zmiesza|proporcj|stosunk|skal|roztw)\\w*[^.\\n\\d]{0,20}) (\\d{1,2}):(\\d{1,4})(?![\\w:])", "{1} {2:count} do {3:count masculine genitive}"], ["(?<![\\w.,+-])(?<!\\d )([4-8]\\d\\d) (\\d{3}) (\\d{3})(?=[,;!?](?!\\d)|\\.?$|\\. | (?:lub|albo|dzwoni\\w*|po|w)(?!\\w))", "{1:group}, {2:group}, {3:group}"], ["(?<!\\d)(\\d{3}/\\d{2}) ?R ?(\\d\\d)(?!\\d)", "{1} R {2:count}"], ["((?:\\d/\\d|\\d ?%|procent|połowa|część|trzecia|czwarta|czwarte|trzecie|piąta) z) (\\d{1,4})(?= (?:to|jest|wynosi|równa)(?!\\w)| ?=|[,.;!?](?!\\d)|$)", "{1} {2:count masculine genitive}"], ["((?:pkt|punkt\\w*|miejsc\\w*|tabel\\w*|klasyfikacj\\w*|rund\\w*|seri\\w*)[^\\n.]{0,30} (?:jest|był|była)) (\\d{1,2})(?=\\.(?:$| [A-ZŁŚŻ]))", "{1} {2:ordinal masculine }"]],
+    "ends": {"goes_on": "\\w+(?:ów|ek|an|ń)|Kč|Niemiec", "after": "itd|itp|m\\.? ?in|n\\.? ?p\\.? ?m|n\\.? ?e|bm|br|r", "before": ["A", "Ale", "Bo", "Czy", "Dlatego", "Do", "Dziś", "Gdy", "Gdzie", "I", "Ja", "Jak", "Jest", "Jeśli", "Już", "Kiedy", "Kto", "Mam", "Mamy", "Może", "Można", "My", "Na", "Następnie", "Nie", "Od", "Odstawić", "On", "Ona", "Oni", "Po", "Potem", "Proszę", "Przed", "Są", "Ta", "Tak", "Tam", "Te", "Ten", "Teraz", "To", "Trzeba", "Tu", "Ty", "W", "We", "Wtedy", "Z", "Za", "Ze"]}
+  }
+}

@@ -31,6 +31,7 @@ from . import (
     marknumber,
     media,
     memguard,
+    normox,
     pathcheck,
     paths,
     textlang,
@@ -434,6 +435,7 @@ def hello_info(ctx: Server) -> dict[str, Any]:
         "models": _models(),
         "languages": speech_languages(),
         "translators": translator.installed(ctx.data_dir),
+        "normox_languages": normox.languages(),
         "zero_shot_vc": zero_shot_vc and not components.off("native_accent"),
         "components": [c for c in found if not components.off(c)],
         "components_off": off,
@@ -478,7 +480,7 @@ async def text_language(ctx: Server, params: dict[str, Any]) -> dict[str, Any]:
 
 
 def _load_handlers() -> None:
-    from . import book, components, design, media, results, textimport, tts, voices, watermark  # noqa: F401 - register their methods
+    from . import book, components, design, media, normox, results, textimport, tts, voices, watermark  # noqa: F401 - register their methods
 
     # written by other modules; may not exist in every checkout
     for pkg in ("dataset", "training", "redub", "videoexport"):
@@ -509,6 +511,7 @@ async def serve(runtime_path: str, data_dir: Path, out: BinaryIO, inp: BinaryIO)
     server.device = await aio.run_io(_device_info, runtime)
     media.configure(runtime)
     textlang.configure(runtime)
+    normox.configure(runtime)
     llama.configure(runtime)
     media.add_to_path()
     await aio.run_io(_load_handlers)

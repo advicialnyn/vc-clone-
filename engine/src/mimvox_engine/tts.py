@@ -21,6 +21,7 @@ from . import (
     config,
     marks,
     media,
+    normox,
     pathcheck,
     reflang,
     results,
@@ -573,6 +574,7 @@ async def tts_generate(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
     if quality not in ("best", "fast"):
         raise EngineError("bad_request", '\'quality\' must be "best" or "fast"')
     lang, backend = speech_language(params)
+    with_normox = normox.asked(params)
     requested, native_voice = accent.parse(params), accent.parse_voice(params)
     if not backend.copies_accent:
         requested = "own"
@@ -597,7 +599,9 @@ async def tts_generate(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
     # The clip that will speak and its real language (a foreign one carries its accent into `lang`).
     ref_fields = await aio.run_io(reflang.fields, ref, lang, choice.accent == "native-us", backend.copies_accent)
     dropped = marks.dropped(text, backend.marks)
-    segs = segment_text(text, backend.count_tokens, supported=backend.marks)
+    # Before the cut: segment_text ends a segment at the full stop of "ca." and "ul.", and Normox needs what follows it.
+    said = await normox.say(text, lang, with_normox)
+    segs = segment_text(said, backend.count_tokens, supported=backend.marks)
     if not segs:
         raise EngineError("bad_request", t("tts.nothing_to_say"))
     # (no await between the busy check in start_exclusive and taking the slot: the loop makes it atomic)

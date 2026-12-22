@@ -371,5 +371,7 @@
   "worker.oom.vram_retry": "{label} 现在无法运行：显卡的可用显存不足。请关闭使用显卡的程序后重试。",
   "worker.oom.vram_room_pick": "{label} 现在无法运行：显卡的可用显存不足（显卡共 {total} GB，空闲 {free} GB）。请关闭使用显卡的程序，或选择其他模型。",
   "worker.oom.vram_room_retry": "{label} 现在无法运行：显卡的可用显存不足（显卡共 {total} GB，空闲 {free} GB）。请关闭使用显卡的程序后重试。",
-  "worker.too_short_to_convert": "录音太短，无法转换。"
+  "worker.too_short_to_convert": "录音太短，无法转换。",
+  "normox.no_language": "Normox 暂不支持这种语言。",
+  "normox.failed": "Normox 无法更改这段文字。"
 }

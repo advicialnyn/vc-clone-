@@ -2066,5 +2066,16 @@
   "legal.notices": "第三者のライセンス",
   "legal.terms": "ライセンス条項",
   "legal.privacy": "プライバシーポリシー",
-  "legal.title": "規約とプライバシー"
+  "legal.title": "規約とプライバシー",
+  "normox.nothing": "このテキストに Normox が変換するものはありません。",
+  "normox.failed": "Normox はこのテキストを変換できませんでした。",
+  "normox.before": "変更前: {text}",
+  "normox.words": "言葉で: {text}",
+  "normox.revert": "元に戻す",
+  "normox.use_words": "言葉にする",
+  "normox.switch_caption": "数字・日付・単位を文に合った形で読みます",
+  "normox.help": "Normox はテキストの数字、日付、単位、略語を、それぞれの文に合った形の言葉で書きます。変更した箇所は強調表示され、クリックすると元に戻すか編集できます。黄色は Normox に確信がない箇所です。クリックすると別の読み方を選べます。",
+  "normox.unsure": "Normox はここに確信がありません。クリックすると別の読み方を選べます。",
+  "normox.unsure_ask": "確信がありません。どれが正しいですか？",
+  "normox.help_back": "Normox がこのテキストを変更しました。押すと、テキスト全体が元に戻ります。1 か所だけ元に戻すか編集するには、テキスト内のその箇所をクリックしてください。"
 }

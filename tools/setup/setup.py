@@ -446,6 +446,26 @@ OMNIASR_FILES = (
 LID_URL = "https://dl.fbaipublicfiles.com/fasttext/supervised-models/lid.176.ftz"
 LID_SHA256 = "8f3472cfe8738a7b6099e8e999c3cbfae0dcd15696aac7d7738a8039db603e83"
 LID_DIR, LID_FILE = "lid", "lid.176.ftz"
+# Normox (ours, MIT), release 0.5.7: writes numbers, dates and units as words. Hindi, Indonesian, Japanese, Korean and
+# Chinese need no model. Take the code in engine/vendor/normox from the same release.
+NORMOX_DIR = "normox"
+NORMOX_URL = (
+    "https://huggingface.co/tarpetos/normox/resolve/526a00cb95ee04b403c55d849fa5189d8a2b2be5/{}/normox.safetensors"
+)
+NORMOX_FILE = "normox-{}.safetensors"
+NORMOX_MODELS = (
+    ("cs", 2_489_896, "5f0da0ff122b8335d8f7e8c723cbc8e9c38b61937af587e8567adab822468a4b"),
+    ("de", 2_481_580, "9e2a7924a0cde418eed30981d2b9f36083020647f6b6b986bdeb26ef55236191"),
+    ("en", 2_470_484, "63f6ea64b292e04f2a628e241fc2a379a50039c1ff64b4413cc4d416fa7d877f"),
+    ("es", 2_467_712, "f9ff9082b622c28d7a9c7f0d0b9a15125a94abeb71f4e04f6eb32c101a910aae"),
+    ("fr", 2_475_244, "acf345a55b1dc429bf0a2e421e384afb3e06eaea76416abe9c6b3ebd98589b50"),
+    ("it", 2_470_484, "bb069788cc09f73d2faea13dec62cbb8e52b69482b614d40700cef44af361b21"),
+    ("pl", 2_479_592, "92dbcdafed58f49f5ea3becc306ce223574fbf02380b516f9078e5a477d1d3dc"),
+    ("pt", 2_462_160, "24ad8a0472e3ef3229288f1d8e9ec5295458ad6d708612f13b243c915ab0ace7"),
+    ("ru", 2_483_552, "eec845f869b9396530dfff2184f9430cde6b2bcef3ac848fbc90f64f3a98996c"),
+    ("tr", 2_460_964, "75156182e6511b4e122b60352a6718058d2a4cf27b82e398c7ce8928a6fb518c"),
+    ("uk", 2_476_424, "88eb0b5621b1935e3d3a4d6a00e273237cae6b93d45751e05345a460f9710b48"),
+)
 # DPDFNet2 (Ceva, Apache-2.0, based on DeepFilterNet) removes background noise from recordings on the CPU.
 DPDFNET_DIR = "dpdfnet"
 DPDFNET_URL = "https://huggingface.co/Ceva-IP/DPDFNet/resolve/dd6818d00f50c836fed43a6243ebe49116de5964/onnx/{}"
@@ -2819,6 +2839,19 @@ class Setup:
         if not lid.is_file():
             say("Language identification model (fastText lid.176): downloading (about 1 MB)...")
             fetch_checked(LID_URL, lid, LID_SHA256, "the language identification model")
+        self.normox_models()
+
+    def normox_models(self) -> None:
+        folder = self.models_dir / NORMOX_DIR
+        missing = [
+            (code, sha)
+            for code, _, sha in NORMOX_MODELS
+            if not (path := folder / NORMOX_FILE.format(code)).is_file() or sha256_of(path) != sha
+        ]
+        if missing:
+            say("Normox, which writes numbers as words: downloading (about 27 MB)...")
+        for code, sha in missing:
+            fetch_checked(NORMOX_URL.format(code), folder / NORMOX_FILE.format(code), sha, f"Normox ({code})")
 
     def denoise_model(self) -> None:
         name, size, sha = DPDFNET

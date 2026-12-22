@@ -32,6 +32,7 @@ def test_every_file_with_a_hash_in_setup_is_listed_with_it():
                 (setup.ISOLATOR_URL, setup.ISOLATOR_GPU),
                 *((setup.OMNIASR_URL, f) for f in setup.OMNIASR_FILES),
                 *((url, f) for _dir, url, f in setup.TRACKS_FILES),
+                *((setup.NORMOX_URL, f) for f in setup.NORMOX_MODELS),
             )
         ),
         *(

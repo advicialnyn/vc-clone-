@@ -1,0 +1,2035 @@
+{
+ "numbers": {
+  "%spellout-numbering-year": {
+   "int": [
+    [0, 1, "=%spellout-numbering="]
+   ],
+   "dec": "=0.0="
+  },
+  "%spellout-numbering": {
+   "int": [
+    [0, 1, "=%spellout-cardinal="]
+   ]
+  },
+  "%spellout-cardinal": {
+   "int": [
+    [0, 1, "sıfır"],
+    [1, 1, "bir"],
+    [2, 1, "iki"],
+    [3, 1, "üç"],
+    [4, 1, "dört"],
+    [5, 1, "beş"],
+    [6, 1, "altı"],
+    [7, 1, "yedi"],
+    [8, 1, "sekiz"],
+    [9, 1, "dokuz"],
+    [10, 10, "on[ >>]"],
+    [20, 10, "yirmi[ >>]"],
+    [30, 10, "otuz[ >>]"],
+    [40, 10, "kırk[ >>]"],
+    [50, 10, "elli[ >>]"],
+    [60, 10, "altmış[ >>]"],
+    [70, 10, "yetmiş[ >>]"],
+    [80, 10, "seksen[ >>]"],
+    [90, 10, "doksan[ >>]"],
+    [100, 100, "yüz[ >>]"],
+    [200, 100, "<< yüz[ >>]"],
+    [1000, 1000, "bin[ >>]"],
+    [2000, 1000, "<< bin[ >>]"],
+    [1000000, 1000000, "<< milyon[ >>]"],
+    [1000000000, 1000000000, "<< milyar[ >>]"],
+    [1000000000000, 1000000000000, "<< trilyon[ >>]"],
+    [1000000000000000, 1000000000000000, "<< katrilyon[ >>]"],
+    [1000000000000000000, 1000000000000000000, "=#,##0="]
+   ],
+   "dec": "<< virgül >>"
+  },
+  "%%inci": {
+   "int": [
+    [0, 1, "inci"],
+    [1, 1, " =%spellout-ordinal="]
+   ]
+  },
+  "%%nci": {
+   "int": [
+    [0, 1, "nci"],
+    [1, 1, " =%spellout-ordinal="]
+   ]
+  },
+  "%%inci2": {
+   "int": [
+    [0, 1, "ıncı"],
+    [1, 1, " =%spellout-ordinal="]
+   ]
+  },
+  "%%uncu2": {
+   "int": [
+    [0, 1, "üncü"],
+    [1, 1, " =%spellout-ordinal="]
+   ]
+  },
+  "%%uncu": {
+   "int": [
+    [0, 1, "uncu"],
+    [1, 1, " =%spellout-ordinal="]
+   ]
+  },
+  "%spellout-ordinal": {
+   "int": [
+    [0, 1, "sıfırıncı"],
+    [1, 1, "birinci"],
+    [2, 1, "ikinci"],
+    [3, 1, "üçüncü"],
+    [4, 1, "dördüncü"],
+    [5, 1, "beşinci"],
+    [6, 1, "altıncı"],
+    [7, 1, "yedinci"],
+    [8, 1, "sekizinci"],
+    [9, 1, "dokuzuncu"],
+    [10, 10, "on>%%uncu>"],
+    [20, 10, "yirmi>%%nci>"],
+    [30, 10, "otuz>%%uncu>"],
+    [40, 10, "kırk>%%inci2>"],
+    [50, 10, "elli>%%nci>"],
+    [60, 10, "altmış>%%inci2>"],
+    [70, 10, "yetmiş>%%inci>"],
+    [80, 10, "seksen>%%inci>"],
+    [90, 10, "doksan>%%inci2>"],
+    [100, 100, "yüz>%%uncu2>"],
+    [200, 100, "<%spellout-numbering< yüz>%%uncu2>"],
+    [1000, 1000, "bin>%%inci>"],
+    [2000, 1000, "<%spellout-numbering< bin>%%inci>"],
+    [1000000, 1000000, "<%spellout-numbering< milyon>%%uncu>"],
+    [1000000000, 1000000000, "<%spellout-numbering< milyar>%%inci2>"],
+    [1000000000000, 1000000000000, "<%spellout-numbering< trilyon>%%uncu>"],
+    [1000000000000000, 1000000000000000, "<%spellout-numbering< katrilyon>%%uncu>"],
+    [1000000000000000000, 1000000000000000000, "=#,##0='inci"]
+   ],
+   "dec": "=#,##0.#="
+  }
+ },
+ "plurals": {
+  "one": "n = 1"
+ },
+ "units": {
+  "acceleration-g-force": {
+   "gender": "",
+   "short": [
+    "G"
+   ],
+   "forms": {
+    "one|": "g kuvveti",
+    "other|": "g kuvveti"
+   }
+  },
+  "acceleration-meter-per-square-second": {
+   "gender": "",
+   "short": [
+    "m/s²",
+    "m/sn²"
+   ],
+   "forms": {
+    "one|": "metre/saniye²",
+    "other|": "metre/saniye²"
+   }
+  },
+  "angle-arc-minute": {
+   "gender": "",
+   "short": [
+    "′",
+    "açısal dk."
+   ],
+   "forms": {
+    "one|": "açısal dakika",
+    "other|": "açısal dakika"
+   }
+  },
+  "angle-arc-second": {
+   "gender": "",
+   "short": [
+    "″",
+    "açısal sn."
+   ],
+   "forms": {
+    "one|": "açısal saniye",
+    "other|": "açısal saniye"
+   }
+  },
+  "angle-degree": {
+   "gender": "",
+   "short": [
+    "°"
+   ],
+   "forms": {
+    "one|": "derece",
+    "other|": "derece"
+   }
+  },
+  "angle-radian": {
+   "gender": "",
+   "short": [
+    "rad"
+   ],
+   "forms": {
+    "one|": "radyan",
+    "other|": "radyan"
+   }
+  },
+  "angle-revolution": {
+   "gender": "",
+   "short": [
+    "rev",
+    "dev"
+   ],
+   "forms": {
+    "one|": "devir",
+    "other|": "devir"
+   }
+  },
+  "angle-steradian": {
+   "gender": "",
+   "short": [
+    "sr"
+   ],
+   "forms": {
+    "one|": "steradyan",
+    "other|": "steradyan"
+   }
+  },
+  "area-acre": {
+   "gender": "",
+   "short": [
+    "ac"
+   ],
+   "forms": {
+    "one|": "akre",
+    "other|": "akre"
+   }
+  },
+  "area-hectare": {
+   "gender": "",
+   "short": [
+    "ha"
+   ],
+   "forms": {
+    "one|": "hektar",
+    "other|": "hektar"
+   }
+  },
+  "area-square-centimeter": {
+   "gender": "",
+   "short": [
+    "cm²"
+   ],
+   "forms": {
+    "one|": "santimetrekare",
+    "other|": "santimetrekare"
+   }
+  },
+  "area-square-foot": {
+   "gender": "",
+   "short": [
+    "ft²"
+   ],
+   "forms": {
+    "one|": "fit kare",
+    "other|": "fit kare"
+   }
+  },
+  "area-square-inch": {
+   "gender": "",
+   "short": [
+    "in²"
+   ],
+   "forms": {
+    "one|": "inç kare",
+    "other|": "inç kare"
+   }
+  },
+  "area-square-kilometer": {
+   "gender": "",
+   "short": [
+    "km²"
+   ],
+   "forms": {
+    "one|": "kilometrekare",
+    "other|": "kilometrekare"
+   }
+  },
+  "area-square-meter": {
+   "gender": "",
+   "short": [
+    "m²"
+   ],
+   "forms": {
+    "one|": "metrekare",
+    "other|": "metrekare"
+   }
+  },
+  "area-square-mile": {
+   "gender": "",
+   "short": [
+    "mi²"
+   ],
+   "forms": {
+    "one|": "mil kare",
+    "other|": "mil kare"
+   }
+  },
+  "area-square-yard": {
+   "gender": "",
+   "short": [
+    "yd²"
+   ],
+   "forms": {
+    "one|": "yarda kare",
+    "other|": "yarda kare"
+   }
+  },
+  "concentr-item": {
+   "gender": "",
+   "short": [
+    "item",
+    "öğe"
+   ],
+   "forms": {
+    "other|": "öğe"
+   }
+  },
+  "concentr-karat": {
+   "gender": "",
+   "short": [
+    "kt",
+    "ayar"
+   ],
+   "forms": {
+    "other|": "ayar"
+   }
+  },
+  "concentr-katal": {
+   "gender": "",
+   "short": [
+    "kat"
+   ],
+   "forms": {
+    "one|": "katal",
+    "other|": "katal"
+   }
+  },
+  "concentr-milligram-ofglucose-per-deciliter": {
+   "gender": "",
+   "short": [
+    "mg/dL",
+    "mg/dl"
+   ],
+   "forms": {
+    "one|": "miligram/desilitre",
+    "other|": "miligram/desilitre"
+   }
+  },
+  "concentr-millimole-per-liter": {
+   "gender": "",
+   "short": [
+    "mmol/L",
+    "mmol/l"
+   ],
+   "forms": {
+    "one|": "milimol/litre",
+    "other|": "milimol/litre"
+   }
+  },
+  "concentr-ofglucose": {
+   "gender": "",
+   "short": [
+    "Glc"
+   ],
+   "forms": {
+    "one|": "glikoz",
+    "other|": "glikoz"
+   }
+  },
+  "concentr-part-per-1e6": {
+   "gender": "",
+   "short": [
+    "ppm"
+   ],
+   "forms": {
+    "one|": "parça/milyon",
+    "other|": "parça/milyon"
+   }
+  },
+  "concentr-part-per-1e9": {
+   "gender": "",
+   "short": [
+    "ppb"
+   ],
+   "forms": {
+    "one|": "parça/milyar",
+    "other|": "parça/milyar"
+   }
+  },
+  "consumption-liter-per-100-kilometer": {
+   "gender": "",
+   "short": [
+    "L/100km",
+    "l/100 km"
+   ],
+   "forms": {
+    "one|": "litre/100 kilometre",
+    "other|": "litre/100 kilometre"
+   }
+  },
+  "consumption-liter-per-kilometer": {
+   "gender": "",
+   "short": [
+    "L/km",
+    "l/km"
+   ],
+   "forms": {
+    "one|": "litre/kilometre",
+    "other|": "litre/kilometre"
+   }
+  },
+  "consumption-mile-per-gallon": {
+   "gender": "",
+   "short": [
+    "mpg US",
+    "mpg"
+   ],
+   "forms": {
+    "one|": "mil/galon",
+    "other|": "mil/galon"
+   }
+  },
+  "consumption-mile-per-gallon-imperial": {
+   "gender": "",
+   "short": [
+    "mpg Imp.",
+    "mil/İng. gal"
+   ],
+   "forms": {
+    "one|": "mil/İng. galonu",
+    "other|": "mil/İng. galonu"
+   }
+  },
+  "digital-byte": {
+   "gender": "",
+   "short": [
+    "byte",
+    "bayt"
+   ],
+   "forms": {
+    "other|": "bayt"
+   }
+  },
+  "digital-gigabit": {
+   "gender": "",
+   "short": [
+    "Gb"
+   ],
+   "forms": {
+    "one|": "gigabit",
+    "other|": "gigabit"
+   }
+  },
+  "digital-gigabyte": {
+   "gender": "",
+   "short": [
+    "GB"
+   ],
+   "forms": {
+    "one|": "gigabayt",
+    "other|": "gigabayt"
+   }
+  },
+  "digital-kilobit": {
+   "gender": "",
+   "short": [
+    "kb"
+   ],
+   "forms": {
+    "one|": "kilobit",
+    "other|": "kilobit"
+   }
+  },
+  "digital-kilobyte": {
+   "gender": "",
+   "short": [
+    "kB"
+   ],
+   "forms": {
+    "one|": "kilobayt",
+    "other|": "kilobayt"
+   }
+  },
+  "digital-megabit": {
+   "gender": "",
+   "short": [
+    "Mb"
+   ],
+   "forms": {
+    "one|": "megabit",
+    "other|": "megabit"
+   }
+  },
+  "digital-megabyte": {
+   "gender": "",
+   "short": [
+    "MB"
+   ],
+   "forms": {
+    "one|": "megabayt",
+    "other|": "megabayt"
+   }
+  },
+  "digital-petabyte": {
+   "gender": "",
+   "short": [
+    "PB"
+   ],
+   "forms": {
+    "one|": "petabayt",
+    "other|": "petabayt"
+   }
+  },
+  "digital-terabit": {
+   "gender": "",
+   "short": [
+    "Tb"
+   ],
+   "forms": {
+    "one|": "terabit",
+    "other|": "terabit"
+   }
+  },
+  "digital-terabyte": {
+   "gender": "",
+   "short": [
+    "TB"
+   ],
+   "forms": {
+    "one|": "terabayt",
+    "other|": "terabayt"
+   }
+  },
+  "duration-century": {
+   "gender": "",
+   "short": [
+    "c",
+    "yy"
+   ],
+   "forms": {
+    "one|": "yüzyıl",
+    "other|": "yüzyıl"
+   }
+  },
+  "duration-day": {
+   "gender": "",
+   "short": [
+    "d",
+    "gün"
+   ],
+   "forms": {
+    "other|": "gün"
+   }
+  },
+  "duration-decade": {
+   "gender": "",
+   "short": [
+    "dec",
+    "on yıl"
+   ],
+   "forms": {
+    "other|": "on yıl"
+   }
+  },
+  "duration-hour": {
+   "gender": "",
+   "short": [
+    "h",
+    "sa."
+   ],
+   "forms": {
+    "one|": "saat",
+    "other|": "saat"
+   }
+  },
+  "duration-microsecond": {
+   "gender": "",
+   "short": [
+    "μs",
+    "μsn"
+   ],
+   "forms": {
+    "one|": "mikrosaniye",
+    "other|": "mikrosaniye"
+   }
+  },
+  "duration-millisecond": {
+   "gender": "",
+   "short": [
+    "ms",
+    "msn"
+   ],
+   "forms": {
+    "one|": "milisaniye",
+    "other|": "milisaniye"
+   }
+  },
+  "duration-minute": {
+   "gender": "",
+   "short": [
+    "min",
+    "dk."
+   ],
+   "forms": {
+    "one|": "dakika",
+    "other|": "dakika"
+   }
+  },
+  "duration-month": {
+   "gender": "",
+   "short": [
+    "m",
+    "ay"
+   ],
+   "forms": {
+    "other|": "ay"
+   }
+  },
+  "duration-nanosecond": {
+   "gender": "",
+   "short": [
+    "ns",
+    "nsn"
+   ],
+   "forms": {
+    "one|": "nanosaniye",
+    "other|": "nanosaniye"
+   }
+  },
+  "duration-night": {
+   "gender": "",
+   "short": [
+    "night",
+    "gece"
+   ],
+   "forms": {
+    "other|": "gece"
+   }
+  },
+  "duration-quarter": {
+   "gender": "",
+   "short": [
+    "q",
+    "çey."
+   ],
+   "forms": {
+    "one|": "çeyrek",
+    "other|": "çeyrek"
+   }
+  },
+  "duration-second": {
+   "gender": "",
+   "short": [
+    "s",
+    "sn."
+   ],
+   "forms": {
+    "one|": "saniye",
+    "other|": "saniye"
+   }
+  },
+  "duration-week": {
+   "gender": "",
+   "short": [
+    "w",
+    "hf."
+   ],
+   "forms": {
+    "one|": "hafta",
+    "other|": "hafta"
+   }
+  },
+  "duration-year": {
+   "gender": "",
+   "short": [
+    "y",
+    "yıl"
+   ],
+   "forms": {
+    "other|": "yıl"
+   }
+  },
+  "electric-ampere": {
+   "gender": "",
+   "short": [
+    "A"
+   ],
+   "forms": {
+    "one|": "amper",
+    "other|": "amper"
+   }
+  },
+  "electric-milliampere": {
+   "gender": "",
+   "short": [
+    "mA"
+   ],
+   "forms": {
+    "one|": "miliamper",
+    "other|": "miliamper"
+   }
+  },
+  "electric-ohm": {
+   "gender": "",
+   "short": [
+    "Ω"
+   ],
+   "forms": {
+    "one|": "ohm",
+    "other|": "ohm"
+   }
+  },
+  "electric-volt": {
+   "gender": "",
+   "short": [
+    "V"
+   ],
+   "forms": {
+    "one|": "volt",
+    "other|": "volt"
+   }
+  },
+  "energy-becquerel": {
+   "gender": "",
+   "short": [
+    "Bq"
+   ],
+   "forms": {
+    "one|": "bekerel",
+    "other|": "bekerel"
+   }
+  },
+  "energy-british-thermal-unit": {
+   "gender": "",
+   "short": [
+    "Btu"
+   ],
+   "forms": {
+    "one|": "İngiliz ısı birimi",
+    "other|": "İngiliz ısı birimi"
+   }
+  },
+  "energy-calorie": {
+   "gender": "",
+   "short": [
+    "cal"
+   ],
+   "forms": {
+    "one|": "kalori",
+    "other|": "kalori"
+   }
+  },
+  "energy-calorie-it": {
+   "gender": "",
+   "short": [
+    "cal-IT"
+   ],
+   "forms": {
+    "one|": "kalori [IT]",
+    "other|": "kalori [IT]"
+   }
+  },
+  "energy-electronvolt": {
+   "gender": "",
+   "short": [
+    "eV"
+   ],
+   "forms": {
+    "one|": "elektronvolt",
+    "other|": "elektronvolt"
+   }
+  },
+  "energy-gray": {
+   "gender": "",
+   "short": [
+    "Gy"
+   ],
+   "forms": {
+    "one|": "gray",
+    "other|": "gray"
+   }
+  },
+  "energy-joule": {
+   "gender": "",
+   "short": [
+    "J"
+   ],
+   "forms": {
+    "one|": "jul",
+    "other|": "jul"
+   }
+  },
+  "energy-kilocalorie": {
+   "gender": "",
+   "short": [
+    "kcal"
+   ],
+   "forms": {
+    "one|": "kilokalori",
+    "other|": "kilokalori"
+   }
+  },
+  "energy-kilojoule": {
+   "gender": "",
+   "short": [
+    "kJ"
+   ],
+   "forms": {
+    "one|": "kilojul",
+    "other|": "kilojul"
+   }
+  },
+  "energy-kilowatt-hour": {
+   "gender": "",
+   "short": [
+    "kWh"
+   ],
+   "forms": {
+    "one|": "kilovatsaat",
+    "other|": "kilovatsaat"
+   }
+  },
+  "energy-sievert": {
+   "gender": "",
+   "short": [
+    "Sv"
+   ],
+   "forms": {
+    "one|": "sievert",
+    "other|": "sievert"
+   }
+  },
+  "energy-therm-us": {
+   "gender": "",
+   "short": [
+    "US therm",
+    "ABD ısı birimi"
+   ],
+   "forms": {
+    "other|": "ABD ısı birimi"
+   }
+  },
+  "force-kilogram-force": {
+   "gender": "",
+   "short": [
+    "kgf"
+   ],
+   "forms": {
+    "one|": "kilogram-kuvvet",
+    "other|": "kilogram-kuvvet"
+   }
+  },
+  "force-newton": {
+   "gender": "",
+   "short": [
+    "N"
+   ],
+   "forms": {
+    "one|": "newton",
+    "other|": "newton"
+   }
+  },
+  "force-pound-force": {
+   "gender": "",
+   "short": [
+    "lbf"
+   ],
+   "forms": {
+    "one|": "pound kuvvet",
+    "other|": "pound kuvvet"
+   }
+  },
+  "frequency-gigahertz": {
+   "gender": "",
+   "short": [
+    "GHz"
+   ],
+   "forms": {
+    "one|": "gigahertz",
+    "other|": "gigahertz"
+   }
+  },
+  "frequency-hertz": {
+   "gender": "",
+   "short": [
+    "Hz"
+   ],
+   "forms": {
+    "one|": "hertz",
+    "other|": "hertz"
+   }
+  },
+  "frequency-kilohertz": {
+   "gender": "",
+   "short": [
+    "kHz"
+   ],
+   "forms": {
+    "one|": "kilohertz",
+    "other|": "kilohertz"
+   }
+  },
+  "frequency-megahertz": {
+   "gender": "",
+   "short": [
+    "MHz"
+   ],
+   "forms": {
+    "one|": "megahertz",
+    "other|": "megahertz"
+   }
+  },
+  "graphics-dot": {
+   "gender": "",
+   "short": [
+    "nokta"
+   ],
+   "forms": {
+    "one|": "nokta",
+    "other|": "nokta"
+   }
+  },
+  "graphics-dot-per-centimeter": {
+   "gender": "",
+   "short": [
+    "dpcm"
+   ],
+   "forms": {
+    "one|": "nokta/santimetre",
+    "other|": "nokta/santimetre"
+   }
+  },
+  "graphics-dot-per-inch": {
+   "gender": "",
+   "short": [
+    "dpi"
+   ],
+   "forms": {
+    "one|": "nokta/inç",
+    "other|": "nokta/inç"
+   }
+  },
+  "graphics-megapixel": {
+   "gender": "",
+   "short": [
+    "MP"
+   ],
+   "forms": {
+    "one|": "megapiksel",
+    "other|": "megapiksel"
+   }
+  },
+  "graphics-pixel": {
+   "gender": "",
+   "short": [
+    "px"
+   ],
+   "forms": {
+    "one|": "piksel",
+    "other|": "piksel"
+   }
+  },
+  "graphics-pixel-per-centimeter": {
+   "gender": "",
+   "short": [
+    "ppcm"
+   ],
+   "forms": {
+    "one|": "piksel/santimetre",
+    "other|": "piksel/santimetre"
+   }
+  },
+  "graphics-pixel-per-inch": {
+   "gender": "",
+   "short": [
+    "ppi"
+   ],
+   "forms": {
+    "one|": "piksel/inç",
+    "other|": "piksel/inç"
+   }
+  },
+  "length-astronomical-unit": {
+   "gender": "",
+   "short": [
+    "au",
+    "AU"
+   ],
+   "forms": {
+    "one|": "astronomik birim",
+    "other|": "astronomik birim"
+   }
+  },
+  "length-centimeter": {
+   "gender": "",
+   "short": [
+    "cm"
+   ],
+   "forms": {
+    "one|": "santimetre",
+    "other|": "santimetre"
+   }
+  },
+  "length-decimeter": {
+   "gender": "",
+   "short": [
+    "dm"
+   ],
+   "forms": {
+    "one|": "desimetre",
+    "other|": "desimetre"
+   }
+  },
+  "length-earth-radius": {
+   "gender": "",
+   "short": [
+    "R⊕"
+   ],
+   "forms": {
+    "one|": "Dünya yarıçapı",
+    "other|": "Dünya yarıçapı"
+   }
+  },
+  "length-fathom": {
+   "gender": "",
+   "short": [
+    "fth"
+   ],
+   "forms": {
+    "one|": "fathom",
+    "other|": "fathom"
+   }
+  },
+  "length-foot": {
+   "gender": "",
+   "short": [
+    "ft",
+    "fit"
+   ],
+   "forms": {
+    "other|": "fit"
+   }
+  },
+  "length-furlong": {
+   "gender": "",
+   "short": [
+    "fur"
+   ],
+   "forms": {
+    "one|": "furlong",
+    "other|": "furlong"
+   }
+  },
+  "length-inch": {
+   "gender": "",
+   "short": [
+    "in",
+    "inç"
+   ],
+   "forms": {
+    "other|": "inç"
+   }
+  },
+  "length-kilometer": {
+   "gender": "",
+   "short": [
+    "km"
+   ],
+   "forms": {
+    "one|": "kilometre",
+    "other|": "kilometre"
+   }
+  },
+  "length-light-year": {
+   "gender": "",
+   "short": [
+    "ly",
+    "IY"
+   ],
+   "forms": {
+    "one|": "ışık yılı",
+    "other|": "ışık yılı"
+   }
+  },
+  "length-meter": {
+   "gender": "",
+   "short": [
+    "m"
+   ],
+   "forms": {
+    "one|": "metre",
+    "other|": "metre"
+   }
+  },
+  "length-micrometer": {
+   "gender": "",
+   "short": [
+    "μm"
+   ],
+   "forms": {
+    "one|": "mikrometre",
+    "other|": "mikrometre"
+   }
+  },
+  "length-mile": {
+   "gender": "",
+   "short": [
+    "mi",
+    "mil"
+   ],
+   "forms": {
+    "other|": "mil"
+   }
+  },
+  "length-millimeter": {
+   "gender": "",
+   "short": [
+    "mm"
+   ],
+   "forms": {
+    "one|": "milimetre",
+    "other|": "milimetre"
+   }
+  },
+  "length-nanometer": {
+   "gender": "",
+   "short": [
+    "nm"
+   ],
+   "forms": {
+    "one|": "nanometre",
+    "other|": "nanometre"
+   }
+  },
+  "length-nautical-mile": {
+   "gender": "",
+   "short": [
+    "nmi"
+   ],
+   "forms": {
+    "one|": "deniz mili",
+    "other|": "deniz mili"
+   }
+  },
+  "length-parsec": {
+   "gender": "",
+   "short": [
+    "pc"
+   ],
+   "forms": {
+    "one|": "parsek",
+    "other|": "parsek"
+   }
+  },
+  "length-picometer": {
+   "gender": "",
+   "short": [
+    "pm"
+   ],
+   "forms": {
+    "one|": "pikometre",
+    "other|": "pikometre"
+   }
+  },
+  "length-point": {
+   "gender": "",
+   "short": [
+    "pt"
+   ],
+   "forms": {
+    "one|": "punto",
+    "other|": "punto"
+   }
+  },
+  "length-solar-radius": {
+   "gender": "",
+   "short": [
+    "R☉"
+   ],
+   "forms": {
+    "one|": "Güneş yarıçapı",
+    "other|": "Güneş yarıçapı"
+   }
+  },
+  "length-yard": {
+   "gender": "",
+   "short": [
+    "yd"
+   ],
+   "forms": {
+    "one|": "yarda",
+    "other|": "yarda"
+   }
+  },
+  "light-candela": {
+   "gender": "",
+   "short": [
+    "cd"
+   ],
+   "forms": {
+    "one|": "kandela",
+    "other|": "kandela"
+   }
+  },
+  "light-lumen": {
+   "gender": "",
+   "short": [
+    "lm"
+   ],
+   "forms": {
+    "one|": "lümen",
+    "other|": "lümen"
+   }
+  },
+  "light-lux": {
+   "gender": "",
+   "short": [
+    "lx",
+    "lüks"
+   ],
+   "forms": {
+    "other|": "lüks"
+   }
+  },
+  "light-solar-luminosity": {
+   "gender": "",
+   "short": [
+    "L☉"
+   ],
+   "forms": {
+    "one|": "Güneş parlaklığı",
+    "other|": "Güneş parlaklığı"
+   }
+  },
+  "magnetic-tesla": {
+   "gender": "",
+   "short": [
+    "T"
+   ],
+   "forms": {
+    "one|": "tesla",
+    "other|": "tesla"
+   }
+  },
+  "magnetic-weber": {
+   "gender": "",
+   "short": [
+    "Wb"
+   ],
+   "forms": {
+    "one|": "weber",
+    "other|": "weber"
+   }
+  },
+  "mass-carat": {
+   "gender": "",
+   "short": [
+    "CD",
+    "ct"
+   ],
+   "forms": {
+    "one|": "karat",
+    "other|": "karat"
+   }
+  },
+  "mass-dalton": {
+   "gender": "",
+   "short": [
+    "Da"
+   ],
+   "forms": {
+    "one|": "dalton",
+    "other|": "dalton"
+   }
+  },
+  "mass-earth-mass": {
+   "gender": "",
+   "short": [
+    "M⊕"
+   ],
+   "forms": {
+    "one|": "Dünya kütlesi",
+    "other|": "Dünya kütlesi"
+   }
+  },
+  "mass-grain": {
+   "gender": "",
+   "short": [
+    "grain",
+    "tane"
+   ],
+   "forms": {
+    "other|": "tane"
+   }
+  },
+  "mass-gram": {
+   "gender": "",
+   "short": [
+    "g"
+   ],
+   "forms": {
+    "one|": "gram",
+    "other|": "gram"
+   }
+  },
+  "mass-kilogram": {
+   "gender": "",
+   "short": [
+    "kg"
+   ],
+   "forms": {
+    "one|": "kilogram",
+    "other|": "kilogram"
+   }
+  },
+  "mass-microgram": {
+   "gender": "",
+   "short": [
+    "μg"
+   ],
+   "forms": {
+    "one|": "mikrogram",
+    "other|": "mikrogram"
+   }
+  },
+  "mass-milligram": {
+   "gender": "",
+   "short": [
+    "mg"
+   ],
+   "forms": {
+    "one|": "miligram",
+    "other|": "miligram"
+   }
+  },
+  "mass-ounce": {
+   "gender": "",
+   "short": [
+    "oz"
+   ],
+   "forms": {
+    "one|": "ons",
+    "other|": "ons"
+   }
+  },
+  "mass-ounce-troy": {
+   "gender": "",
+   "short": [
+    "oz t"
+   ],
+   "forms": {
+    "one|": "troy ons",
+    "other|": "troy ons"
+   }
+  },
+  "mass-pound": {
+   "gender": "",
+   "short": [
+    "lb"
+   ],
+   "forms": {
+    "one|": "libre",
+    "other|": "libre"
+   }
+  },
+  "mass-solar-mass": {
+   "gender": "",
+   "short": [
+    "M☉"
+   ],
+   "forms": {
+    "one|": "Güneş kütlesi",
+    "other|": "Güneş kütlesi"
+   }
+  },
+  "mass-stone": {
+   "gender": "",
+   "short": [
+    "st"
+   ],
+   "forms": {
+    "one|": "stone",
+    "other|": "stone"
+   }
+  },
+  "mass-ton": {
+   "gender": "",
+   "short": [
+    "tn",
+    "kısa ton"
+   ],
+   "forms": {
+    "one|": "Amerikan tonu",
+    "other|": "Amerikan tonu"
+   }
+  },
+  "mass-tonne": {
+   "gender": "",
+   "short": [
+    "t"
+   ],
+   "forms": {
+    "one|": "ton",
+    "other|": "ton"
+   }
+  },
+  "power-gigawatt": {
+   "gender": "",
+   "short": [
+    "GW"
+   ],
+   "forms": {
+    "one|": "gigavat",
+    "other|": "gigavat"
+   }
+  },
+  "power-horsepower": {
+   "gender": "",
+   "short": [
+    "hp",
+    "bg"
+   ],
+   "forms": {
+    "one|": "beygir gücü",
+    "other|": "beygir gücü"
+   }
+  },
+  "power-kilowatt": {
+   "gender": "",
+   "short": [
+    "kW"
+   ],
+   "forms": {
+    "one|": "kilovat",
+    "other|": "kilovat"
+   }
+  },
+  "power-megawatt": {
+   "gender": "",
+   "short": [
+    "MW"
+   ],
+   "forms": {
+    "one|": "megavat",
+    "other|": "megavat"
+   }
+  },
+  "power-milliwatt": {
+   "gender": "",
+   "short": [
+    "mW"
+   ],
+   "forms": {
+    "one|": "milivat",
+    "other|": "milivat"
+   }
+  },
+  "power-watt": {
+   "gender": "",
+   "short": [
+    "W"
+   ],
+   "forms": {
+    "one|": "vat",
+    "other|": "vat"
+   }
+  },
+  "pressure-atmosphere": {
+   "gender": "",
+   "short": [
+    "atm"
+   ],
+   "forms": {
+    "one|": "atmosfer",
+    "other|": "atmosfer"
+   }
+  },
+  "pressure-hectopascal": {
+   "gender": "",
+   "short": [
+    "hPa"
+   ],
+   "forms": {
+    "one|": "hektopaskal",
+    "other|": "hektopaskal"
+   }
+  },
+  "pressure-inch-ofhg": {
+   "gender": "",
+   "short": [
+    "inHg"
+   ],
+   "forms": {
+    "one|": "inç cıva",
+    "other|": "inç cıva"
+   }
+  },
+  "pressure-kilopascal": {
+   "gender": "",
+   "short": [
+    "kPa"
+   ],
+   "forms": {
+    "one|": "kilopaskal",
+    "other|": "kilopaskal"
+   }
+  },
+  "pressure-megapascal": {
+   "gender": "",
+   "short": [
+    "MPa"
+   ],
+   "forms": {
+    "one|": "megapaskal",
+    "other|": "megapaskal"
+   }
+  },
+  "pressure-millibar": {
+   "gender": "",
+   "short": [
+    "mbar"
+   ],
+   "forms": {
+    "one|": "milibar",
+    "other|": "milibar"
+   }
+  },
+  "pressure-millimeter-ofhg": {
+   "gender": "",
+   "short": [
+    "mm Hg",
+    "mmHg"
+   ],
+   "forms": {
+    "one|": "milimetre cıva",
+    "other|": "milimetre cıva"
+   }
+  },
+  "pressure-ofhg": {
+   "gender": "",
+   "short": [
+    "Hg"
+   ],
+   "forms": {
+    "one|": "cıva",
+    "other|": "cıva"
+   }
+  },
+  "pressure-pascal": {
+   "gender": "",
+   "short": [
+    "Pa"
+   ],
+   "forms": {
+    "one|": "paskal",
+    "other|": "paskal"
+   }
+  },
+  "pressure-pound-force-per-square-inch": {
+   "gender": "",
+   "short": [
+    "psi",
+    "lb/in²"
+   ],
+   "forms": {
+    "one|": "libre/inç kare",
+    "other|": "libre/inç kare"
+   }
+  },
+  "speed-kilometer-per-hour": {
+   "gender": "",
+   "short": [
+    "km/h",
+    "km/sa"
+   ],
+   "forms": {
+    "one|": "kilometre/saat",
+    "other|": "kilometre/saat"
+   }
+  },
+  "speed-knot": {
+   "gender": "",
+   "short": [
+    "kn"
+   ],
+   "forms": {
+    "one|": "knot",
+    "other|": "knot"
+   }
+  },
+  "speed-light-speed": {
+   "gender": "",
+   "short": [
+    "light",
+    "ışık"
+   ],
+   "forms": {
+    "other|": "ışık"
+   }
+  },
+  "speed-meter-per-second": {
+   "gender": "",
+   "short": [
+    "m/s",
+    "m/sn"
+   ],
+   "forms": {
+    "one|": "metre/saniye",
+    "other|": "metre/saniye"
+   }
+  },
+  "speed-mile-per-hour": {
+   "gender": "",
+   "short": [
+    "mi/h",
+    "mil/sa"
+   ],
+   "forms": {
+    "one|": "mil/saat",
+    "other|": "mil/saat"
+   }
+  },
+  "temperature-celsius": {
+   "gender": "",
+   "short": [
+    "°C"
+   ],
+   "forms": {
+    "one|": "santigrat derece",
+    "other|": "santigrat derece"
+   }
+  },
+  "temperature-fahrenheit": {
+   "gender": "",
+   "short": [
+    "°F"
+   ],
+   "forms": {
+    "one|": "fahrenhayt derece",
+    "other|": "fahrenhayt derece"
+   }
+  },
+  "temperature-generic": {
+   "gender": "",
+   "short": [
+    "°"
+   ],
+   "forms": {
+    "one|": "derece",
+    "other|": "derece"
+   }
+  },
+  "temperature-kelvin": {
+   "gender": "",
+   "short": [
+    "K"
+   ],
+   "forms": {
+    "one|": "kelvin",
+    "other|": "kelvin"
+   }
+  },
+  "torque-newton-meter": {
+   "gender": "",
+   "short": [
+    "N⋅m"
+   ],
+   "forms": {
+    "one|": "newton metre",
+    "other|": "newton metre"
+   }
+  },
+  "torque-pound-force-foot": {
+   "gender": "",
+   "short": [
+    "lbf⋅ft"
+   ],
+   "forms": {
+    "one|": "pound fit",
+    "other|": "pound fit"
+   }
+  },
+  "volume-acre-foot": {
+   "gender": "",
+   "short": [
+    "ac ft",
+    "akre fit"
+   ],
+   "forms": {
+    "other|": "akre fit"
+   }
+  },
+  "volume-barrel": {
+   "gender": "",
+   "short": [
+    "bbl"
+   ],
+   "forms": {
+    "one|": "varil",
+    "other|": "varil"
+   }
+  },
+  "volume-bushel": {
+   "gender": "",
+   "short": [
+    "bu"
+   ],
+   "forms": {
+    "one|": "buşel",
+    "other|": "buşel"
+   }
+  },
+  "volume-centiliter": {
+   "gender": "",
+   "short": [
+    "cL",
+    "cl"
+   ],
+   "forms": {
+    "one|": "santilitre",
+    "other|": "santilitre"
+   }
+  },
+  "volume-cubic-centimeter": {
+   "gender": "",
+   "short": [
+    "cm³"
+   ],
+   "forms": {
+    "one|": "santimetreküp",
+    "other|": "santimetreküp"
+   }
+  },
+  "volume-cubic-foot": {
+   "gender": "",
+   "short": [
+    "ft³",
+    "fit³"
+   ],
+   "forms": {
+    "one|": "fit küp",
+    "other|": "fit küp"
+   }
+  },
+  "volume-cubic-inch": {
+   "gender": "",
+   "short": [
+    "in³",
+    "inç³"
+   ],
+   "forms": {
+    "one|": "inç küp",
+    "other|": "inç küp"
+   }
+  },
+  "volume-cubic-kilometer": {
+   "gender": "",
+   "short": [
+    "km³"
+   ],
+   "forms": {
+    "one|": "kilometreküp",
+    "other|": "kilometreküp"
+   }
+  },
+  "volume-cubic-meter": {
+   "gender": "",
+   "short": [
+    "m³"
+   ],
+   "forms": {
+    "one|": "metreküp",
+    "other|": "metreküp"
+   }
+  },
+  "volume-cubic-mile": {
+   "gender": "",
+   "short": [
+    "mi³",
+    "mil³"
+   ],
+   "forms": {
+    "one|": "mil küp",
+    "other|": "mil küp"
+   }
+  },
+  "volume-cubic-yard": {
+   "gender": "",
+   "short": [
+    "yd³",
+    "yarda³"
+   ],
+   "forms": {
+    "one|": "yarda küp",
+    "other|": "yarda küp"
+   }
+  },
+  "volume-cup": {
+   "gender": "",
+   "short": [
+    "c",
+    "sb"
+   ],
+   "forms": {
+    "one|": "su bardağı",
+    "other|": "su bardağı"
+   }
+  },
+  "volume-cup-metric": {
+   "gender": "",
+   "short": [
+    "mc",
+    "msb"
+   ],
+   "forms": {
+    "one|": "metrik su bardağı",
+    "other|": "metrik su bardağı"
+   }
+  },
+  "volume-deciliter": {
+   "gender": "",
+   "short": [
+    "dL",
+    "dl"
+   ],
+   "forms": {
+    "one|": "desilitre",
+    "other|": "desilitre"
+   }
+  },
+  "volume-dessert-spoon": {
+   "gender": "",
+   "short": [
+    "dstspn",
+    "tat. kaşığı"
+   ],
+   "forms": {
+    "one|": "tatlı kaşığı",
+    "other|": "tatlı kaşığı"
+   }
+  },
+  "volume-dessert-spoon-imperial": {
+   "gender": "",
+   "short": [
+    "dstspn Imp",
+    "İng. tat. kaşığı"
+   ],
+   "forms": {
+    "one|": "İng. tatlı kaşığı",
+    "other|": "İng. tatlı kaşığı"
+   }
+  },
+  "volume-dram": {
+   "gender": "",
+   "short": [
+    "dram fl",
+    "sıvı dram"
+   ],
+   "forms": {
+    "one|": "dram",
+    "other|": "dram"
+   }
+  },
+  "volume-drop": {
+   "gender": "",
+   "short": [
+    "drop",
+    "damla"
+   ],
+   "forms": {
+    "other|": "damla"
+   }
+  },
+  "volume-fluid-ounce": {
+   "gender": "",
+   "short": [
+    "fl oz US",
+    "sıvı ons"
+   ],
+   "forms": {
+    "other|": "sıvı ons"
+   }
+  },
+  "volume-fluid-ounce-imperial": {
+   "gender": "",
+   "short": [
+    "fl oz Imp.",
+    "İng. sıvı ons"
+   ],
+   "forms": {
+    "other|": "İng. sıvı ons"
+   }
+  },
+  "volume-gallon": {
+   "gender": "",
+   "short": [
+    "gal US",
+    "gal"
+   ],
+   "forms": {
+    "one|": "galon",
+    "other|": "galon"
+   }
+  },
+  "volume-gallon-imperial": {
+   "gender": "",
+   "short": [
+    "gal Imp.",
+    "İng. gal"
+   ],
+   "forms": {
+    "one|": "İng. galonu",
+    "other|": "İng. galonu"
+   }
+  },
+  "volume-hectoliter": {
+   "gender": "",
+   "short": [
+    "hL",
+    "hl"
+   ],
+   "forms": {
+    "one|": "hektolitre",
+    "other|": "hektolitre"
+   }
+  },
+  "volume-liter": {
+   "gender": "",
+   "short": [
+    "l"
+   ],
+   "forms": {
+    "one|": "litre",
+    "other|": "litre"
+   }
+  },
+  "volume-megaliter": {
+   "gender": "",
+   "short": [
+    "ML",
+    "Ml"
+   ],
+   "forms": {
+    "one|": "megalitre",
+    "other|": "megalitre"
+   }
+  },
+  "volume-milliliter": {
+   "gender": "",
+   "short": [
+    "mL",
+    "ml"
+   ],
+   "forms": {
+    "one|": "mililitre",
+    "other|": "mililitre"
+   }
+  },
+  "volume-pinch": {
+   "gender": "",
+   "short": [
+    "pinch",
+    "tutam"
+   ],
+   "forms": {
+    "other|": "tutam"
+   }
+  },
+  "volume-pint": {
+   "gender": "",
+   "short": [
+    "pt",
+    "pint"
+   ],
+   "forms": {
+    "other|": "pint"
+   }
+  },
+  "volume-pint-metric": {
+   "gender": "",
+   "short": [
+    "mpt"
+   ],
+   "forms": {
+    "one|": "metrik pint",
+    "other|": "metrik pint"
+   }
+  },
+  "volume-quart": {
+   "gender": "",
+   "short": [
+    "qt"
+   ],
+   "forms": {
+    "one|": "quart",
+    "other|": "quart"
+   }
+  },
+  "volume-quart-imperial": {
+   "gender": "",
+   "short": [
+    "qt Imp.",
+    "İng. quart"
+   ],
+   "forms": {
+    "other|": "İng. quart"
+   }
+  },
+  "volume-tablespoon": {
+   "gender": "",
+   "short": [
+    "tbsp",
+    "yk"
+   ],
+   "forms": {
+    "one|": "yemek kaşığı",
+    "other|": "yemek kaşığı"
+   }
+  },
+  "volume-teaspoon": {
+   "gender": "",
+   "short": [
+    "tsp",
+    "çk"
+   ],
+   "forms": {
+    "one|": "çay kaşığı",
+    "other|": "çay kaşığı"
+   }
+  }
+ },
+ "scales": {
+  "B": 1000,
+  "Mn": 1000000,
+  "Mr": 1000000000,
+  "Tn": 1000000000000
+ },
+ "decimal": ",",
+ "months": [
+  "Ocak",
+  "Şubat",
+  "Mart",
+  "Nisan",
+  "Mayıs",
+  "Haziran",
+  "Temmuz",
+  "Ağustos",
+  "Eylül",
+  "Ekim",
+  "Kasım",
+  "Aralık"
+ ],
+ "date": "d MMMM y"
+}

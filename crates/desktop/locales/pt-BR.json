@@ -2130,5 +2130,16 @@
   "legal.notices": "Licenças de terceiros",
   "legal.terms": "Termos da licença",
   "legal.privacy": "Política de privacidade",
-  "legal.title": "Termos e privacidade"
+  "legal.title": "Termos e privacidade",
+  "normox.nothing": "O Normox não tem nada a alterar neste texto.",
+  "normox.failed": "O Normox não conseguiu alterar este texto.",
+  "normox.before": "Antes: {text}",
+  "normox.words": "Por extenso: {text}",
+  "normox.revert": "Reverter",
+  "normox.use_words": "Usar por extenso",
+  "normox.switch_caption": "Lê números, datas e unidades na forma que a frase pede",
+  "normox.help": "O Normox escreve por extenso os números, datas, unidades e abreviações do texto, na forma que cada frase pede. Cada alteração é destacada: clique nela para reverter ou editar. Amarelo significa que o Normox não tem certeza: clique na palavra para escolher outra leitura.",
+  "normox.unsure": "O Normox não tem certeza aqui. Clique para escolher outra leitura.",
+  "normox.unsure_ask": "Sem certeza. Qual está certa?",
+  "normox.help_back": "O Normox alterou este texto. Pressione para trazer de volta todo o texto original. Para reverter ou editar uma só alteração, clique nela no texto."
 }

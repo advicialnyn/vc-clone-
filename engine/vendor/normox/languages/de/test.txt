@@ -1,0 +1,129 @@
+# count
+Auf dem Tisch lagen {5|fünf} Äpfel.
+Für das Spiel fehlen {3|drei} Spieler.
+Er sprach mit {4|vier} Freunden.
+Wir haben {12|zwölf} Familien geholfen.
+Ohne {2|zwei} Spieler verlor die Mannschaft.
+Im Saal saßen {150|hundertfünfzig} Menschen.
+Ich habe {1|eine} Schwester.
+Er hat {1|einen} Bruder.
+Mit {1|einem} Freund ging er ins Kino.
+Das Buch hat {320|dreihundertzwanzig} Seiten.
+Die Firma beschäftigt {1200|tausendzweihundert} Mitarbeiter.
+Die Wohnung hat {3|drei} Zimmer.
+Sie wartete {1|eine} Stunde.
+Nach {2|zwei} Tagen kam er zurück.
+In {1|einem} Jahr ist alles vorbei.
+Es kamen {21|einundzwanzig} Gäste.
+Etwa {100|hundert} Leute standen vor dem Gebäude.
+Er hat {2|zwei} Kinder.
+Die Stadt hat {50.000|fünfzigtausend} Einwohner.
+In der Bibliothek stehen über {10 000|zehntausend} Bücher.
+Mehr als {1.000.000|eine Million} Menschen sahen zu.
+Auf der Liste stehen {12'400|zwölftausendvierhundert} Anlagen.
+Auf der Liste stehen {12.400|zwölftausendvierhundert} Anlagen.
+Der Betrieb hat über {25000|fünfundzwanzigtausend} Mitarbeiter.
+Es kamen {>30|>dreißig} Gäste in {>30|mehr als dreißig} Stunden.
+
+# range
+Ich komme in {2-3|zwei bis drei|zwei drei} Tagen zurück.
+Die Temperatur liegt zwischen {18|achtzehn} und {25|fünfundzwanzig} Grad.
+Der Laden ist von {9|neun} bis {17|siebzehn} Uhr geöffnet.
+Die Fahrt dauert {3|drei} bis {4|vier} Stunden.
+Zum Kurs kamen {10-15|zehn bis fünfzehn|zehn fünfzehn} Leute.
+Kinder nehmen {1/2 - 2|ein halb bis zwei|eine halbe bis zwei} Tabletten.
+Michail Glinka ({1804‑1857|achtzehnhundertvier bis achtzehnhundertsiebenundfünfzig}) war Komponist.
+
+# year
+Im Jahr {2014|zweitausendvierzehn} zogen sie um.
+Er wurde {1985|neunzehnhundertfünfundachtzig} geboren.
+Seit {2020|zweitausendzwanzig} arbeitet sie von zu Hause.
+Bis {2030|zweitausenddreißig} will die Stadt eine U-Bahn bauen.
+Der Krieg endete {1945|neunzehnhundertfünfundvierzig}.
+Die Firma wurde {1991|neunzehnhunderteinundneunzig} gegründet.
+In den {90er|neunziger} Jahren reiste man viel.
+Im {20. Jahrhundert|zwanzigsten Jahrhundert} änderte sich alles.
+Die Burg wurde im {14. Jh.|vierzehnten Jahrhundert} gebaut.
+Zwischen {2010|zweitausendzehn} und {2015|zweitausendfünfzehn} stiegen die Preise.
+Der Krieg {1870/71|achtzehnhundertsiebzig einundsiebzig} veränderte Europa.
+Die Saison {1996/97|neunzehnhundertsechsundneunzig siebenundneunzig} war die beste.
+Das Urteil {5 Sa 1607/11|fünf Sa eintausendsechshundertsieben elf} ist rechtskräftig.
+Veranstaltungen {2018/19Bei|zweitausendachtzehn neunzehn Bei} Regen bleiben wir drinnen.
+
+# date
+Er wurde am {5. Mai|fünften Mai} {1990|neunzehnhundertneunzig} geboren.
+Das Treffen ist am {12. März|zwölften März}.
+Heute ist der {1. September|erste September}.
+Der Laden ist am {24. Dezember|vierundzwanzigsten Dezember} geschlossen.
+Bis zum {15. Juni|fünfzehnten Juni} muss die Arbeit fertig sein.
+Ab dem {1. Januar|ersten Januar} gilt ein neues Gesetz.
+Das Konzert wurde vom {10.|zehnten} auf den {17. April|siebzehnten April} verschoben.
+Der Brief ist vom {3.2.2001|dritten Februar zweitausendeins}.
+Wir feiern am {3. Oktober|dritten Oktober}.
+Gemeldet von dpa (ldi/{05.06.2013|fünfter Juni zweitausenddreizehn|fünften Juni zweitausenddreizehn}).
+Wir öffnen am {22.05|zweiundzwanzigsten Mai} und {23.05|dreiundzwanzigsten Mai} die Türen.
+Der Zug fährt ab {10.05 Uhr|zehn Uhr fünf}.
+Der Rabatt gilt bis zum {8.11.20|achten November zweitausendzwanzig}.
+Die {Version 1.10.20|Version eins Punkt zehn Punkt zwanzig} ist da.
+Letzte Aktualisierung: {12.2017|Dezember zweitausendsiebzehn}.
+• {10.8.|zehnter August|zehnte August|zehnten August} Lesung im Saal
+
+# ordinal
+Er landete auf dem {3. Platz|dritten Platz}.
+Wir wohnen im {2. Stock|zweiten Stock}.
+Das ist sein {1. Buch|erstes Buch}.
+Die Mannschaft belegte den {2. Platz|zweiten Platz}.
+Lies das {5. Kapitel|fünfte Kapitel}.
+Meine Tochter geht in die {4. Klasse|vierte Klasse}.
+Sie feierten den {50. Geburtstag|fünfzigsten Geburtstag}.
+In der {7. Zeile|siebten Zeile} ist ein Fehler.
+Das war seine {3. Reise|dritte Reise} nach Afrika.
+Am Ende blieben nur {3.|drei.} Dann gingen auch sie.
+
+# time
+Wir treffen uns um {9 Uhr|neun Uhr}.
+Der Zug fährt um {7:15|sieben Uhr fünfzehn|sieben fünfzehn} ab.
+Der Film beginnt um {20:10|zwanzig Uhr zehn|zwanzig zehn}.
+Der Laden öffnet um {8:00|acht|acht Uhr}.
+Ich komme um {14:45|vierzehn Uhr fünfundvierzig|vierzehn fünfundvierzig}.
+Spielzeit: {45:00 min|fünfundvierzig Minuten}
+Das Video dauert {3:20 Min.|drei Minuten zwanzig Sekunden} und ist lustig.
+Der Film ({7'46''|sieben Minuten sechsundvierzig Sekunden}) ist kurz.
+Es steht {45:00|fünfundvierzig zu null} im Spiel.
+
+# unit
+Wir sind {120 km|hundertzwanzig Kilometer} gefahren.
+Kauf {2 kg|zwei Kilogramm} Kartoffeln.
+Das Haus steht {200 m|zweihundert Meter} vom Fluss entfernt.
+Der Rabatt beträgt {20 %|zwanzig Prozent}.
+Das Paket wiegt {3 kg|drei Kilogramm}.
+Bis zur Stadt sind es {15 km|fünfzehn Kilometer}.
+Im Tank sind noch {5 l|fünf Liter} Benzin.
+Das Auto fuhr {90 km/h|neunzig Kilometer pro Stunde}.
+Die Laufleistung beträgt {204Tkm|zweihundertviertausend Kilometer}.
+Der Prozessor taktet mit {1,4 Ghz|eins Komma vier Gigahertz}.
+Der Preis gilt bei Belegung mit {2 Erw.|zwei Erwachsenen} pro Zimmer.
+
+# money
+Das Brot kostet {3 €|drei Euro}.
+Für die Karte habe ich {120 €|hundertzwanzig Euro} bezahlt.
+Das Handy kostete {300 $|dreihundert Dollar}.
+Er hat {5.000 €|fünftausend Euro} gespart.
+Das kostet {1 €|einen Euro|ein Euro}.
+Der Rest sind {50 ct|fünfzig Cent}.
+Der Kurs ist {1 JPY|ein Yen} zu {0,006 €|null Komma null null sechs Euro}.
+Das Ticket kostet {5 £|fünf Pfund}.
+
+# other
+Der Bus {Nr. 7|Nummer sieben} kam nicht.
+Ruf die Nummer {112|hundertzwölf|eins eins zwei} an.
+Das Spiel endete {3:1|drei zu eins|drei eins}.
+Er ist {40|vierzig} Jahre alt.
+Wir fahren zu Ihnen nach {85414|acht fünf vier eins vier} Kirchdorf.
+Goethestraße {7|sieben}, {80336|acht null drei drei sechs} München
+Bahnhofstraße {22|zweiundzwanzig}, {6313|sechs drei eins drei} Menzingen
+Das Forum hat {70879|siebzigtausendachthundertneunundsiebzig} Beiträge und {8836|achttausendachthundertsechsunddreißig} Themen.
+In {2500|zweitausendfünfhundert} Fällen half das Mittel.
+{Mind. 2|Mindestens zwei} Jahre Berufserfahrung sind nötig.
+Sie übernehmen {3rd|Third} Level Support.
+Das Etui ist noch {1xvorhanden|einmal vorhanden}.

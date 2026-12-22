@@ -16,8 +16,9 @@ import threading
 import time
 import unicodedata
 from collections import Counter
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path, PurePath, PurePosixPath
 from typing import Any
 
@@ -33,6 +34,7 @@ from . import (
     marks,
     media,
     narration,
+    normox,
     pathcheck,
     paths,
     reflang,
@@ -385,6 +387,7 @@ class _Voice:
     duration_factor: float
     out_fmt: str
     ref_fields: dict[str, Any]
+    normox: bool = False
 
 
 def _settings(params: dict[str, Any]) -> dict[str, Any]:
@@ -412,6 +415,7 @@ def _settings(params: dict[str, Any]) -> dict[str, Any]:
         "voice_id": voice_id,
         "language": lang,
         "exact_stress": params.get("exact_stress", True),
+        "normox": normox.asked(params),
         "model": params.get("model") or "auto",
         "expressiveness": tts._num(params, "expressiveness", narration.EXPRESSIVENESS, 0.1, 1.5),
         "voice_match": tts._num(params, "voice_match", 1.0, 0.0, 1.0),
@@ -484,6 +488,7 @@ async def _voice(ctx: Context, data: config.DataDir, st: dict[str, Any], voice_i
         tts.duration_factor_for(st["speed"]),
         out_fmt,
         ref_fields,
+        bool(st.get("normox")),
     )
 
 
@@ -801,7 +806,7 @@ async def _overrides(data: config.DataDir, params: dict[str, Any]) -> dict[str, 
         out["voices"] = {r: v for r, v in roles.items() if v is None or isinstance(v, str)}
     if params.get("cast") is not None:
         out["cast"] = _cast_mode(params)
-    for flag in ("m4b", "read_titles", "exact_stress"):
+    for flag in ("m4b", "read_titles", "exact_stress", "normox"):
         if params.get(flag) is not None:
             if not isinstance(params[flag], bool):
                 raise EngineError("bad_request", f"'{flag}' must be true or false")
@@ -1104,9 +1109,10 @@ def _prepare_chapter(
     count: Any,
     roles: dict[str, Any] | None = None,
     supported: frozenset[str] | None = None,
+    read: Callable[[str], str] | None = None,
 ) -> list[Seg]:
     with _LOCK:
-        return _prepare_chapter_locked(data, bid, k, book, state, count, roles, supported)
+        return _prepare_chapter_locked(data, bid, k, book, state, count, roles, supported, read)
 
 
 def _prepare_chapter_locked(
@@ -1118,9 +1124,10 @@ def _prepare_chapter_locked(
     count: Any,
     roles: dict[str, Any] | None,
     supported: frozenset[str] | None = None,
+    read: Callable[[str], str] | None = None,
 ) -> list[Seg]:
     """roles: the chapter in the cast, its "roles" and "remarks" by paragraph; supported: the speech marks the model
-    uses."""
+    uses; read: writes a paragraph as it is spoken."""
     path = _segs_path(data, bid, k)
     cs = state["chapters"][k]
     saved = _read_json(path)
@@ -1151,7 +1158,7 @@ def _prepare_chapter_locked(
             if roles is None
             else (lambda j, par: cast.pieces(par, said.get(str(j), "n"), cut.get(str(j), ()), lang))
         )
-        segs = narration.voiced_segments(title, text, count, split, supported)
+        segs = narration.voiced_segments(title, text, count, split, supported, read)
         if not segs:
             segs = [(".", narration.PAUSES["end"], "end", "narrator", None, None)]
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -1820,10 +1827,11 @@ async def _run(ctx: Context, job: str, data: config.DataDir, bid: str, vs: dict[
             return dst
 
         async def produce() -> None:
+            read = partial(normox.read, lang=v.lang) if v.normox else None
             for k in todo_ch:
                 parts = None if roles is None else roles[k]
                 segs = await aio.run_io(
-                    _prepare_chapter, data, bid, k, book, state, v.backend.count_tokens, parts, v.backend.marks
+                    _prepare_chapter, data, bid, k, book, state, v.backend.count_tokens, parts, v.backend.marks, read
                 )
                 start = int(state["chapters"][k].get("segment") or 0)
                 ctx.emit("book.progress", _progress(book, state, k), job=job)

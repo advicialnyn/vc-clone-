@@ -1,0 +1,142 @@
+# count
+Sul tavolo ci sono {5|cinque} mele.
+Ho {1|una} sorella e {2|due} fratelli.
+Davanti alla casa c'è {1|un} albero.
+Ha risposto soltanto {1|uno} studente.
+Mi serve ancora {1|uno} zaino.
+Siamo in ritardo di {1 ora|un'ora}.
+Ha comprato {1|un} chilo di pane.
+Questo mese ha {31|trentun|trentuno} giorni.
+Nella classe ci sono {21|ventuno|ventun} ragazze.
+All'esame si sono presentati {21|ventuno|ventun} studenti.
+In biblioteca ci sono {350|trecentocinquanta} libri.
+Il teatro ha {180|centottanta} posti.
+Alla festa sono venute {200|duecento} ragazze.
+L'azienda ha {1.200|milleduecento} dipendenti.
+Il paese conta {15.000|quindicimila} abitanti.
+Lo stadio può ospitare {81.000|ottantunmila} spettatori.
+Alla marcia ha partecipato più di {1.000.000|un milione} di persone.
+La regione ha {4.500.000|quattro milioni cinquecentomila|quattro milioni e cinquecentomila} abitanti.
+Il gatto dorme {16|sedici} ore al giorno.
+Ieri ho letto {23|ventitré} pagine.
+Nella scatola sono rimasti {103|centotré} chiodi.
+Per la torta servono {3|tre} uova.
+Sono stati assunti {33mila|trentatremila} insegnanti.
+Si può soggiornare con {2/3 persone|due o tre persone}.
+Ha mangiato i {2/3|due terzi} della torta.
+Il Milan può segnare {3/4 gol|tre o quattro gol} a partita.
+Il fermato è un {25 enne|venticinquenne} di Milano.
+Il {22enne|ventiduenne} è stato fermato.
+
+# range
+Torno tra {2|due}-{3|tre} giorni.
+La temperatura sarà tra i {18|diciotto} e i {25|venticinque} gradi.
+Il corso è per bambini dai {6|sei} ai {10|dieci} anni.
+Ci vogliono {30|trenta}-{40|quaranta} minuti.
+Il viaggio dura da {3|tre} a {4|quattro} ore.
+Alla riunione c'erano tra le {50|cinquanta} e le {60|sessanta} persone.
+
+# year
+È nato nel {1985|millenovecentottantacinque}.
+Si sono sposati nel {2014|duemilaquattordici}.
+Nel {2020|duemilaventi} ha vinto il primo premio.
+La ditta è stata fondata nel {1991|millenovecentonovantuno}.
+Dal {2003|duemilatré} vive a Torino.
+La guerra finì nel {1945|millenovecentoquarantacinque}.
+Colombo arrivò in America nel {1492|millequattrocentonovantadue}.
+Tra il {2010|duemiladieci} e il {2015|duemilaquindici} i prezzi sono saliti.
+Nel {2021|duemilaventuno} l'Italia ha vinto gli Europei.
+Da giovane ascoltava la musica degli anni '{90|novanta}.
+
+# date
+Oggi è il {1° settembre|primo settembre}.
+Il {1 maggio|primo maggio} gli uffici sono chiusi.
+È nata il {12 marzo|dodici marzo} {1990|millenovecentonovanta}.
+L'{8 marzo|otto marzo} si regalano le mimose.
+La riunione è fissata per il {21 giugno|ventuno giugno}.
+Siamo chiusi dal {5|cinque} al {20 agosto|venti agosto}.
+La lettera è del {3/2/2001|tre febbraio duemilauno}.
+Il contratto scade il {31/12/2025|trentuno dicembre duemilaventicinque}.
+Le scuole riaprono l'{11 settembre|undici settembre}.
+Il {25 aprile|venticinque aprile} è un giorno di festa.
+La nuova legge vale dal {1° gennaio|primo gennaio} {2024|duemilaventiquattro}.
+{14 dic|Quattordici dicembre} Concerto di Natale in piazza.
+Roma, {1 apr|primo aprile} – Sono stati arrestati due uomini.
+Si vota nei giorni {9/10 settembre|nove e dieci settembre} in tutta la regione.
+La critica ha dato al film {9/10|nove su dieci}.
+
+# ordinal
+È arrivato al {3° posto|terzo posto}.
+Abitiamo al {2° piano|secondo piano}.
+La {1ª edizione|prima edizione} del libro è esaurita.
+Mio figlio frequenta la {4ª elementare|quarta elementare}.
+Hanno festeggiato il {50° anniversario|cinquantesimo anniversario}.
+Ha segnato al {90° minuto|novantesimo minuto}.
+Sabato si gioca la {21ª giornata|ventunesima giornata} di campionato.
+Viviamo nel {XXI secolo|ventunesimo secolo}.
+L'impero cadde nel {V secolo|quinto secolo}.
+Il tempio risale al {III sec. a.C.|terzo secolo avanti Cristo}.
+Il palazzo di Versailles fu voluto da Luigi {XIV|quattordicesimo}.
+La regina Elisabetta {II|seconda} regnò per settant'anni.
+Papa Giovanni {XXIII|ventitreesimo} era nato vicino a Bergamo.
+Durante la {II guerra mondiale|seconda guerra mondiale} il ponte fu distrutto.
+La squadra è al {4^ posto|quarto posto} in classifica.
+Il gol è arrivato al {45'|quarantacinquesimo minuto}.
+
+# time
+Ci vediamo alle {9.30|nove e trenta|nove e mezza}.
+Il treno parte alle {7:15|sette e quindici|sette e un quarto}.
+Il film comincia alle {20:10|venti e dieci}.
+Il supermercato apre alle {8:00|otto}.
+La conferenza è alle ore {14.45|quattordici e quarantacinque}.
+L'ultimo autobus passa alle {23:05|ventitré e cinque|ventitré e zero cinque}.
+Lo sportello è aperto dalle {9.00|nove} alle {12.30|dodici e trenta|dodici e mezza}.
+Il concerto inizia alle {21|ventuno}.
+La lezione inizia alle ore {10,30|dieci e trenta|dieci e mezza}.
+Il negozio è aperto dalle {7,30|sette e trenta|sette e mezza} alle {17,30|diciassette e trenta|diciassette e mezza}.
+Ha pagato le {2,50|due virgola cinquanta} sterline del biglietto.
+{18.45|Diciotto e quarantacinque} Concerto della banda cittadina
+
+# unit
+Abbiamo percorso {120 km|centoventi chilometri}.
+Compra {2 kg|due chilogrammi|due chili} di patate.
+La casa è a {200 m|duecento metri} dal fiume.
+Lo sconto è del {20%|venti per cento|venti percento}.
+L'appartamento misura {85 mq|ottantacinque metri quadrati|ottantacinque metri quadri}.
+L'auto andava a {90 km/h|novanta chilometri orari|novanta chilometri all'ora}.
+Per la pasta servono {1,5 l|uno virgola cinque litri|un litro e mezzo} d'acqua.
+Il tavolo è lungo {2,25 m|due virgola venticinque metri|due metri e venticinque}.
+I disoccupati sono il {7,2%|sette virgola due per cento|sette virgola due percento}.
+Hanno comprato {5 ha|cinque ettari} di terreno.
+Ieri a Palermo c'erano {35°|trentacinque gradi}.
+La frana ha spostato {12 t|dodici tonnellate} di roccia.
+Il sensore ha {2,3mpx|due virgola tre megapixel}.
+La fotocamera ha {12 MP|dodici megapixel}.
+Classe energetica: {181 kWh/m2|centottantuno chilowattora al metro quadrato}.
+La stanza misura {20 m2|venti metri quadrati|venti metri quadri}.
+Il film dura {60'|sessanta minuti}.
+Durata del brano: {47:17|quarantasette minuti e diciassette secondi}.
+
+# money
+Il pane costa {3 €|tre euro}.
+Per il caffè ho pagato {1 €|un euro}.
+Il telefono costava {300 $|trecento dollari}.
+Ha risparmiato {5.000 €|cinquemila euro}.
+Il biglietto costa {21 €|ventuno euro|ventun euro}.
+La villa è costata {1.000.000 €|un milione di euro}.
+La giacca costa {49,90 €|quarantanove euro e novanta|quarantanove euro e novanta centesimi|quarantanove virgola novanta euro}.
+Il Comune ha stanziato {2,5 milioni|due virgola cinque milioni|due milioni e mezzo} di euro.
+Il telefono costa {13990 Rs|tredicimilanovecentonovanta rupie}.
+La commissione è di {0,15 cent|zero virgola quindici centesimi} di euro.
+Il francobollo costa {50 cent|cinquanta centesimi}.
+La Svizzera ha {8'200'000|otto milioni duecentomila} abitanti.
+
+# other
+L'autobus {n° 7|numero sette} non è passato.
+In caso di emergenza chiamate il {112|centododici|uno uno due}.
+Mia madre ha {40|quaranta} anni.
+Leggete l'{art. 21|articolo ventuno} della Costituzione.
+Il progetto è ancora nella fase {II|due}.
+Al mercato ho preso mele, pere, uva, {ecc.|eccetera}
+Aggiungete {1/2 bicchiere|mezzo bicchiere} di vino bianco.
+Aggiungete {1/2 tazza|mezza tazza} di latte.

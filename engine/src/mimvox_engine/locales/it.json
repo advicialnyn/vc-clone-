@@ -377,5 +377,7 @@
   "worker.oom.vram_retry": "{label} non può funzionare ora: la scheda grafica non ha abbastanza memoria libera. Chiudi i programmi che usano la scheda grafica e riprova.",
   "worker.oom.vram_room_pick": "{label} non può funzionare ora: la scheda grafica non ha abbastanza memoria libera (erano liberi {free} dei {total} GB della scheda). Chiudi i programmi che usano la scheda grafica, oppure scegli un altro modello.",
   "worker.oom.vram_room_retry": "{label} non può funzionare ora: la scheda grafica non ha abbastanza memoria libera (erano liberi {free} dei {total} GB della scheda). Chiudi i programmi che usano la scheda grafica e riprova.",
-  "worker.too_short_to_convert": "La registrazione è troppo corta per convertirla."
+  "worker.too_short_to_convert": "La registrazione è troppo corta per convertirla.",
+  "normox.no_language": "Normox non legge ancora questa lingua.",
+  "normox.failed": "Normox non è riuscito a modificare questo testo."
 }

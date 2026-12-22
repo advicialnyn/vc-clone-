@@ -2066,5 +2066,16 @@
   "legal.notices": "타사 라이선스",
   "legal.terms": "라이선스 약관",
   "legal.privacy": "개인정보 처리방침",
-  "legal.title": "약관 및 개인정보"
+  "legal.title": "약관 및 개인정보",
+  "normox.nothing": "이 텍스트에는 Normox가 바꿀 것이 없습니다.",
+  "normox.failed": "Normox가 이 텍스트를 바꾸지 못했습니다.",
+  "normox.before": "이전: {text}",
+  "normox.words": "말로: {text}",
+  "normox.revert": "되돌리기",
+  "normox.use_words": "말로 쓰기",
+  "normox.switch_caption": "숫자, 날짜, 단위를 문장에 맞는 형태로 읽습니다",
+  "normox.help": "Normox는 텍스트의 숫자, 날짜, 단위, 약어를 문장마다 맞는 형태의 말로 씁니다. 바뀐 곳은 모두 강조 표시되며, 클릭하면 되돌리거나 편집할 수 있습니다. 노란색은 Normox가 확신하지 못한다는 뜻입니다. 단어를 클릭하면 다른 읽기를 고를 수 있습니다.",
+  "normox.unsure": "Normox가 여기서는 확신하지 못합니다. 클릭하면 다른 읽기를 고를 수 있습니다.",
+  "normox.unsure_ask": "확실하지 않습니다. 어느 것이 맞나요?",
+  "normox.help_back": "Normox가 이 텍스트를 바꿨습니다. 누르면 텍스트 전체가 원래대로 돌아옵니다. 한 곳만 되돌리거나 편집하려면 텍스트에서 그곳을 클릭하세요."
 }

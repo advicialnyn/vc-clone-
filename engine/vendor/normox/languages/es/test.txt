@@ -1,0 +1,152 @@
+# count
+En la mesa había {5|cinco} manzanas.
+Tengo {1|un} hermano y {2|dos} hermanas.
+Solo queda {1|una} silla libre.
+De todos los invitados, solo vino {1|uno}.
+En la clase hay {21|veintiún} alumnos.
+El hotel tiene {21|veintiuna} habitaciones.
+El mes de julio tiene {31|treinta y un} días.
+En la lista aparecen {31|treinta y una} palabras nuevas.
+La novela tiene {320|trescientas veinte} páginas.
+A la boda asistieron {500|quinientas} personas.
+En el barrio construyeron {200|doscientos} pisos.
+La biblioteca guarda {1200|mil doscientas} revistas.
+La empresa tiene {100|cien} empleados.
+En el parque plantaron {101|ciento un} árboles.
+La oficina recibió {150|ciento cincuenta} cartas.
+El pueblo tiene {12.500|doce mil quinientos} habitantes.
+Unas {200.000|doscientas mil} personas salieron a la calle.
+En la ciudad viven {1.000.000|un millón} de personas.
+Vieron la final {3|tres} millones de espectadores.
+La fábrica produce {21.000|veintiún mil|veintiuna mil} piezas al mes.
+Ya se han vendido más de {10 000|diez mil} entradas.
+Faltan {16|dieciséis} días para las vacaciones.
+En el concurso participaron {700|setecientas} alumnas.
+La comunidad reúne a {20,000|veinte mil} directivos de todo el mundo.
+En las actividades participaron {6,947|seis mil novecientos cuarenta y siete} voluntarios.
+
+# range
+Volveremos dentro de {2-3|dos o tres|dos a tres|dos tres} días.
+La biblioteca abre de {10|diez} a {18|dieciocho} horas.
+Las temperaturas estarán entre {15|quince} y {21|veintiún} grados.
+El taller es para niños de {6|seis} a {12|doce} años.
+El viaje dura entre {3|tres} y {4|cuatro} horas.
+Lee las páginas {10-15|diez a quince|diez quince} para mañana.
+
+# year
+Mi madre nació en {1965|mil novecientos sesenta y cinco}.
+En {2021|dos mil veintiuno} se mudaron a Valencia.
+La guerra terminó en {1945|mil novecientos cuarenta y cinco}.
+Desde {2001|dos mil uno} vive en Sevilla.
+La empresa se fundó en {1991|mil novecientos noventa y uno}.
+Colón llegó a América en {1492|mil cuatrocientos noventa y dos}.
+En {2020|dos mil veinte} ha habido menos turistas.
+En {2019|dos mil diecinueve} a mi padre le dieron un premio.
+Entre {2008|dos mil ocho} y {2014|dos mil catorce} cerraron muchas tiendas.
+En {2018|dos mil dieciocho} mi hermana terminó la carrera.
+Esa canción es de los años {80|ochenta}.
+
+# date
+Nació el {5|cinco} de mayo de {1990|mil novecientos noventa}.
+El {1|uno|primero} de enero no abre ninguna tienda.
+A partir del {1|uno|primero} de octubre cambia el horario.
+El {1.º|primero} de mayo hubo una gran manifestación.
+La reunión es el {21|veintiuno} de marzo.
+El {31|treinta y uno} de diciembre cenamos en casa.
+El contrato termina el {25/12/2023|veinticinco de diciembre de dos mil veintitrés|veinticinco del doce de dos mil veintitrés}.
+El festival se celebra del {10|diez} al {15|quince} de agosto.
+La cena es el viernes {13|trece}.
+El {24|veinticuatro} de junio de {2016|dos mil dieciséis} firmaron el acuerdo.
+El plazo acaba el {30|treinta} de septiembre.
+Miembro desde: {20/May/2013|veinte de mayo de dos mil trece}.
+Fecha de inicio: {01/2021|enero de dos mil veintiuno}.
+La final se juega el domingo {22/11|veintidós de noviembre}.
+El aniversario se celebra el día {19-01|diecinueve de enero}.
+
+# ordinal
+Vivimos en el {3.er|tercer} piso.
+Esta es su {1.ª|primera} novela.
+Mi hija ganó el {1.er|primer} premio.
+Nuestro equipo quedó en {2.º|segundo} lugar.
+Mañana empieza la {5.ª|quinta} edición del festival.
+Es la {2ª|segunda} vez que llamas hoy.
+Este es el {1er|primer} partido de la temporada.
+La revista celebra su {20.º|vigésimo} aniversario.
+Felipe {II|segundo} mandó construir El Escorial.
+Isabel {II|segunda} fue reina de España.
+Alfonso {X|décimo} escribió sobre astronomía.
+El papa Juan Pablo {II|segundo} visitó muchos países.
+Luis {XIV|catorce} vivió en Versalles.
+La {II|segunda} Guerra Mundial terminó en Europa en mayo.
+El {XXI|vigésimo primer|vigesimoprimer} Congreso se celebrará en Granada.
+Vivimos en el siglo {XXI|veintiuno}.
+La catedral es del siglo {XIII|trece}.
+El Imperio romano de Occidente cayó en el siglo {V|quinto|cinco}.
+Hablamos con él antes de la {5° y 6°|quinta y sexta} fecha del campeonato.
+Mañana se juega la {4|cuarta} jornada de liga.
+Los resultados de {2ºNI|segundo NI} saldrán por la tarde.
+
+# time
+El tren sale a las {9:30|nueve treinta|nueve y media|nueve y treinta}.
+Quedamos a las {8:00|ocho|ocho en punto}.
+La película empieza a las {20:15|veinte quince|veinte y quince}.
+El avión aterriza a las {21:05|veintiuna cero cinco|veintiuna y cinco}.
+Solemos comer a la {1:30|una treinta|una y media|una y treinta}.
+La tienda abre a las {10.30|diez treinta|diez y media|diez y treinta}.
+El autobús pasa a las {7:45|siete cuarenta y cinco|ocho menos cuarto|siete y cuarenta y cinco}.
+El museo cierra a las {18 h|dieciocho horas}.
+Duración del viaje: {2h07m|dos horas siete minutos}.
+El partido empieza a las {22h00|veintidós horas}.
+La entrevista empieza a las {22h30|veintidós treinta|veintidós y treinta|veintidós y media}.
+
+# unit
+Ayer corrimos {10 km|diez kilómetros}.
+Compra {1 kg|un kilogramo|un kilo} de tomates.
+El descuento es del {20 %|veinte por ciento}.
+Los precios subieron un {2,5 %|dos coma cinco por ciento}.
+Las ventas bajaron un {1 %|uno por ciento|un por ciento}.
+La máxima de hoy será de {21 °C|veintiún grados Celsius|veintiún grados centígrados|veintiún grados}.
+La finca mide {200 ha|doscientas hectáreas}.
+El coche circulaba a {120 km/h|ciento veinte kilómetros por hora}.
+El paquete pesa {2,25 kg|dos coma veinticinco kilogramos|dos coma dos cinco kilogramos}.
+El sendero mide {1,5 km|uno coma cinco kilómetros|un coma cinco kilómetros|un kilómetro y medio}.
+El piso tiene {80 m²|ochenta metros cuadrados}.
+Añade {250 ml|doscientos cincuenta mililitros} de leche.
+Hoy hará {30°|treinta grados} en Sevilla.
+El paquete pesa {1,500 kg|uno coma quinientos kilogramos|un coma quinientos kilogramos}.
+El procesador funciona a {2.5GHZ|dos coma cinco gigahercios|dos punto cinco gigahercios}.
+Entregamos todos los pedidos en {24H|veinticuatro horas}.
+El cristal templado {8H|ocho H|ocho hache} protege la pantalla.
+Deja una abertura de unos {2″|dos pulgadas}.
+El modelo mide {6′ 1″|seis pies una pulgada}.
+Tiempo de lectura: {2'|dos minutos}.
+El gol llegó a los {49′|cuarenta y nueve minutos}.
+Añade {1/2 kg|medio kilogramo|medio kilo} de harina y {1/2|media} taza de leche.
+Compra {1/2 Lib.|media libra} de zanahoria.
+Usa {3/4 kg|tres cuartos de kilogramo|tres cuartos de kilo} de azúcar.
+El pan pesa {1 1/2 kg|un kilogramo y medio|un kilo y medio}.
+La tela pesa {240gr/m2|doscientos cuarenta gramos por metro cuadrado}.
+Disparé a {1/500s|uno sobre quinientos de segundo}.
+El tubo mide {160 Ø|ciento sesenta de diámetro}.
+El taxi llega en {~2|aproximadamente dos} minutos.
+
+# money
+El pan cuesta {1 €|un euro}.
+Pagó {21 €|veintiún euros} por la entrada.
+Un café vale {1,50 €|uno coma cincuenta euros|un euro con cincuenta|un euro con cincuenta céntimos|un euro y cincuenta céntimos|un euro cincuenta|uno con cincuenta euros}.
+El coche costó {15.000 €|quince mil euros}.
+La casa está valorada en {1.000.000 €|un millón de euros}.
+El vuelo a Nueva York costó {500 $|quinientos dólares}.
+En Londres gastamos {300 £|trescientas libras|trescientas libras esterlinas}.
+Precio habitual {$ 180.00 MXN|ciento ochenta pesos mexicanos}.
+El curso cuesta {$1,500 COP|mil quinientos pesos colombianos}.
+
+# other
+El autobús {n.º 7|número siete} no ha llegado.
+El partido terminó {3-1|tres uno|tres a uno}.
+En caso de emergencia, llama al {112|ciento doce|uno uno dos}.
+Mi abuelo tiene {91|noventa y un} años.
+Esta noche bajaremos a {-5|menos cinco} grados.
+El proyecto está en la fase {II|dos}.
+El {Dr.|doctor} Romero atiende los lunes.
+La Estación de Bomberos {No. 8|número ocho} cambia de lugar.

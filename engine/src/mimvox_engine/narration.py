@@ -100,8 +100,10 @@ def voiced_segments(
     count: Callable[[str], int],
     split: Split | None = None,
     supported: frozenset[str] | None = None,
+    read: Callable[[str], str] | None = None,
 ) -> list[tuple[str, int, str, str, str | None, str | None]]:
-    """``(segment, pause_after_ms, kind, voice, style, speed)``: ``split(index, paragraph)`` gives a paragraph's pieces
+    """``(segment, pause_after_ms, kind, voice, style, speed)``: ``read`` writes a piece as it is spoken, before it is
+    cut (Normox needs what follows the full stop of "ca."), ``split(index, paragraph)`` gives a paragraph's pieces
     and the voice of each (``cast.pieces``); without it every segment is the narrator's. ``supported``: the speech marks
     the model uses (the others are dropped), all when None."""
     pars = [p for p in clean_text(text).split("\n\n") if p.strip()]
@@ -114,14 +116,14 @@ def voiced_segments(
             t += "."
         out.extend(
             (s.text, PAUSES["clause"], "clause", "narrator", s.style, s.speed)
-            for s in tts.segment_text(t, count, fixed=BUDGET_TOKENS, supported=supported)
+            for s in tts.segment_text(read(t) if read else t, count, fixed=BUDGET_TOKENS, supported=supported)
         )
         if out:
             out[-1] = (out[-1][0], PAUSES["title"], "title", "narrator", *out[-1][4:])
     for j, par in enumerate(pars):
         parts = split(j, par) if split is not None else [(par, "narrator")]
         for n, (piece, voice) in enumerate(parts):
-            segs = tts.segment_text(piece, count, fixed=BUDGET_TOKENS, supported=supported)
+            segs = tts.segment_text(read(piece) if read else piece, count, fixed=BUDGET_TOKENS, supported=supported)
             for i, s in enumerate(segs):
                 seg = s.text
                 if i < len(segs) - 1:
