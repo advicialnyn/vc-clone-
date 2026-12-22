@@ -25,8 +25,8 @@ RUN useradd --create-home --uid 1000 mimvox && install -d -o mimvox -g mimvox /d
 ENV MIMVOX_DATA=/data MIMVOX_COMPONENTS=omnivoice XDG_CACHE_HOME=/data/cache XDG_CONFIG_HOME=/data/config PYTHONDONTWRITEBYTECODE=1
 USER mimvox
 VOLUME /data
-EXPOSE 8765
-# The first start downloads the engine and the models.
+EXPOSE 8765 7862
+# The first start downloads the engine and the models; "receive" serves no API to ask.
 HEALTHCHECK --start-period=2h --interval=30s --timeout=5s \
-    CMD curl -fsS -o /dev/null -H "Authorization: Bearer ${MIMVOX_API_TOKEN:-$(cat /data/api/token)}" http://127.0.0.1:8765/health
+    CMD grep -qz '^receive$' /proc/1/cmdline || curl -fsS -o /dev/null -H "Authorization: Bearer ${MIMVOX_API_TOKEN:-$(cat /data/api/token)}" http://127.0.0.1:8765/health
 ENTRYPOINT ["tini", "--", "mimvox-docker"]
