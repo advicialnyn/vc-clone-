@@ -51,13 +51,18 @@ pub(super) fn has_chip(s: &AppState, item: &Item) -> bool {
     can_change(item) && (s.shell.speech_models.len() > 1 || holos_offered(s, &item.lang))
 }
 
+fn engine_off(s: &AppState) -> Option<String> {
+    let off = matches!(s.shell.engine, EngineStatus::Stopped { .. } | EngineStatus::Unavailable { .. });
+    off.then(|| shell::engine_down(s, t("speak.engine_not_running")))
+}
+
 /// Why the item's request cannot be built again.
 fn no_voice(s: &AppState, item: &Item) -> Option<String> {
     if s.shell.voices.iter().any(|v| v.id == item.voice_id) {
         return None;
     }
     let known = matches!(s.shell.engine, EngineStatus::Ready { .. }) && !shell::voices_loading(s);
-    Some(if known { t("queue.voice_gone") } else { t("speak.wait_engine") })
+    engine_off(s).or_else(|| Some(if known { t("queue.voice_gone") } else { t("speak.wait_engine") }))
 }
 
 /// Why the model cannot be picked for text in `lang`.
@@ -82,11 +87,8 @@ pub(super) fn chip(s: &AppState, p: Palette, item: &Item) -> El {
 
 /// What keeps Speak from adding a text keeps this item from being added again.
 fn cannot_add(s: &AppState, item: &Item) -> Option<String> {
-    if matches!(s.shell.engine, EngineStatus::Stopped { .. } | EngineStatus::Unavailable { .. }) {
-        return Some(shell::engine_down(s, t("speak.engine_not_running")));
-    }
     let voice = s.shell.voices.iter().find(|v| v.id == item.voice_id);
-    no_voice(s, item).or_else(|| licence::personal_only(s, licence::Item::Voice(voice?)))
+    engine_off(s).or_else(|| no_voice(s, item)).or_else(|| licence::personal_only(s, licence::Item::Voice(voice?)))
 }
 
 pub(super) fn again_button(s: &AppState, p: Palette, item: &Item) -> El {
@@ -334,6 +336,22 @@ mod tests {
             assert_eq!(of(s.queue.get(new).unwrap()), of(made));
             assert_eq!(s.queue.cursor, Some(last), "a lone item is the next to play");
         }
+    }
+
+    #[test]
+    fn a_missing_voice_is_explained_as_speak_would() {
+        let mut s = app();
+        let id = generated(&mut s, "en", "omnivoice");
+        let item = s.queue.get(id).unwrap().clone();
+        assert_eq!(no_voice(&s, &item), None);
+        s.shell.voices.clear();
+        assert_eq!(no_voice(&s, &item), Some(t("queue.voice_gone")));
+        s.shell.set_engine(EngineStatus::Starting { since: 0.0 });
+        assert_eq!(no_voice(&s, &item), Some(t("speak.wait_engine")));
+        speak::scene_engine_stopped(&mut s);
+        assert_eq!(no_voice(&s, &item), Some(shell::engine_down(&s, t("speak.engine_not_running"))));
+        s.shell.set_engine(EngineStatus::Unavailable { reason: "No client.".into() });
+        assert_eq!(no_voice(&s, &item), Some(shell::engine_down(&s, t("speak.engine_not_running"))));
     }
 
     #[test]
