@@ -51,6 +51,12 @@ impl Setup {
 
     /// With an engine that runs, not listening yet.
     async fn idle(commercial: bool) -> Self {
+        let mut setup = Self::without_engine(commercial);
+        setup.start_engine().await;
+        setup
+    }
+
+    fn without_engine(commercial: bool) -> Self {
         let dir = tempfile::tempdir().unwrap();
         let data = dir.path().join("data");
         std::fs::create_dir(&data).unwrap();
@@ -69,9 +75,7 @@ impl Setup {
         let (tell, statuses) = unbounded_channel();
         let receiver = Receiver::start(&tokio::runtime::Handle::current(), hub.clone(), move |s| drop(tell.send(s)));
         let code = code::load_or_create(&cfg.data_dir).unwrap();
-        let mut setup = Self { receiver, statuses, hub, exits, cfg, port: 0, code, dir };
-        setup.start_engine().await;
-        setup
+        Self { receiver, statuses, hub, exits, cfg, port: 0, code, dir }
     }
 
     async fn start_engine(&mut self) {
@@ -105,12 +109,21 @@ impl Setup {
         TcpStream::connect(("127.0.0.1", self.port)).await.unwrap()
     }
 
+    /// A host that knows what the engine can do: the hello has no models when the engine has not told them yet.
     async fn host(&self, name: &str) -> Host {
+        let mut host = self.early_host(name).await;
+        if host.state.models.is_empty() {
+            host.state = host.new_state().await;
+        }
+        host
+    }
+
+    async fn early_host(&self, name: &str) -> Host {
         let mut host = self.stranger(&self.code).await.unwrap();
         host.say(&hello(name, PROTOCOL)).await;
         let Message::Hello(answer) = host.message().await else { panic!("no hello") };
         assert_eq!((answer.name.as_str(), answer.protocol), ("attic", PROTOCOL));
-        host.state = answer.state;
+        host.state = answer.state.expect("the hello has no state");
         host
     }
 
@@ -118,7 +131,7 @@ impl Setup {
         let path = FullPath::full(self.dir.path()).unwrap();
         let folder = Folder { path, private: true, max_file: 1 << 20 };
         let (tx, rx) = channel::connect(self.connect().await, code, folder).await?;
-        Ok(Host { tx, rx, state: None, dir: self.dir.path().to_path_buf() })
+        Ok(Host { tx, rx, state: State::default(), dir: self.dir.path().to_path_buf() })
     }
 
     fn asked(&self, method: &str) -> Vec<Value> {
@@ -145,7 +158,7 @@ fn hello(name: &str, protocol: u32) -> Message {
 struct Host {
     tx: channel::Sender,
     rx: channel::Receiver,
-    state: Option<State>,
+    state: State,
     dir: PathBuf,
 }
 
@@ -163,6 +176,13 @@ impl Host {
     async fn message(&mut self) -> Message {
         match self.next().await.unwrap() {
             Incoming::Message(message) => message,
+            other => panic!("{other:?}"),
+        }
+    }
+
+    async fn new_state(&mut self) -> State {
+        match self.message().await {
+            Message::State(state) => state,
             other => panic!("{other:?}"),
         }
     }
@@ -219,7 +239,7 @@ fn working(name: &str) -> Status {
 async fn blocks_are_made_and_nothing_is_left_behind() {
     let mut s = Setup::new().await;
     let mut host = s.host("desk").await;
-    let state = host.state.take().unwrap();
+    let state = &host.state;
     assert_eq!((state.device.as_str(), state.models[0].id.as_str(), state.busy), ("Fake card", "chatterbox", false));
     assert_eq!(s.status().await, connected("desk"));
 
@@ -250,8 +270,22 @@ async fn the_host_hears_when_the_receiver_is_busy_itself() {
     let s = Setup::new().await;
     let mut host = s.host("desk").await;
     s.hub.call("test.busy", json!({})).await.unwrap();
-    let Message::State(state) = host.message().await else { panic!("no state") };
+    let state = host.new_state().await;
     assert!(state.busy && state.models.len() == 1);
+    s.end().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_host_that_comes_before_the_engine_hears_of_its_models_later() {
+    let mut s = Setup::without_engine(false);
+    s.listen(0);
+    s.port = s.until_listening().await;
+    let mut host = s.early_host("desk").await;
+    assert_eq!(host.state, State::default());
+    s.start_engine().await;
+    assert_eq!(host.new_state().await.models.len(), 1);
+    host.begin(1, "one", b"clip ").await;
+    assert_eq!(host.result(1).await.0, b"clip one");
     s.end().await;
 }
 
@@ -288,7 +322,7 @@ async fn files_of_other_names_and_sizes_are_refused() {
 async fn a_second_host_is_told_who_is_there() {
     let mut s = Setup::new().await;
     let mut first = s.host("desk").await;
-    let there = tokio::spawn(async move { drop(first.rx.recv().await) });
+    let there = tokio::spawn(async move { while first.rx.recv().await.is_ok() {} });
     let mut second = s.stranger(&s.code).await.unwrap();
     second.say(&hello("laptop", PROTOCOL)).await;
     let Message::Error { id: None, code, message, .. } = second.message().await else { panic!("not refused") };
@@ -404,7 +438,7 @@ async fn a_recorded_beginning_does_not_disturb_the_host() {
     let mut answer = [0; 4096];
     let answered = soon("handshake", replayed.read(&mut answer)).await.unwrap();
     assert!(answered > 0, "the recorded message is not a beginning");
-    replayed.write_all(&[7; 300]).await.unwrap();
+    replayed.write_all(&[&[0, 32][..], &[7; 32]].concat()).await.unwrap();
     let mut more = Vec::new();
     let _ = soon("end", replayed.read_to_end(&mut more)).await;
     assert!(more.is_empty(), "it was told {} bytes", more.len());
@@ -434,7 +468,7 @@ async fn the_host_stays_while_the_engine_starts_again() {
     }
     soon("exit", s.exits.recv()).await.unwrap();
     s.start_engine().await;
-    let Message::State(state) = host.message().await else { panic!("no state") };
+    let state = host.new_state().await;
     assert_eq!(state.models.len(), 1);
     // The engine deletes its temporary files when it starts, the clip with them.
     host.begin(3, "three", b"clip ").await;
