@@ -535,6 +535,19 @@ fn a_dataset_and_its_voice_are_gone_from_the_worker_when_the_training_ends() {
     }
 }
 
+#[test]
+fn a_training_that_is_no_longer_wanted_ends_and_leaves_nothing() {
+    let setup = Setup::new(&[TEXT]);
+    send_training(&setup, "SILENT");
+    setup.cloud().gone = Some("report");
+    let ended = setup.run();
+    assert_eq!(ended.code, Some(0), "{}", ended.printed);
+    assert_eq!(setup.requests("train.start").len(), 1);
+    assert!(setup.cloud().puts.is_empty());
+    assert!(setup.cloud().reports.iter().all(|report| report.end.is_none()));
+    setup.assert_left_nothing();
+}
+
 /// Sends the first `positions` of a book of one chapter per text.
 fn send_book(setup: &Setup, voices: &Value, texts: &[&str], positions: usize) {
     let named = ["own", "m", "w"].map(|id| VoiceIn { id: id.into(), file: format!("voice-{id}.mimvoice") });
@@ -774,6 +787,36 @@ fn the_customers_files_are_removed_at_the_end() {
     gone.cloud().gone = Some("link");
     for setup in [done, failed, refused, gone] {
         assert_eq!(setup.run().code, Some(0));
+        setup.assert_left_nothing();
+    }
+}
+
+/// Elsewhere a process whose parent has ended cannot be found again.
+#[cfg(target_os = "linux")]
+#[test]
+fn no_process_of_a_job_outlives_the_worker() {
+    let big = "a".repeat(1 << 20);
+    for (texts, gone, deadline_s, printed) in [
+        (vec![TEXT], None, 600, "done: "),
+        (vec!["FAIL no_memory"], None, 600, "failed: no_memory"),
+        (vec!["DIE"], None, 600, "failed: internal"),
+        (vec![TEXT], Some("link"), 600, "no longer wanted"),
+        (vec!["SILENT"], None, 2, "failed: timeout"),
+        (vec!["DEAF", &big], None, 2, "the worker is stuck"),
+    ] {
+        let setup = Setup::new(&texts);
+        setup.work(|work| (work.number, work.deadline_s) = (104, deadline_s));
+        setup.cloud().gone = gone;
+        let ended = setup.run();
+        assert_eq!(ended.code, Some(0), "{}", ended.printed);
+        assert!(ended.printed.contains(printed), "{printed}: {}", ended.printed);
+        let notes = fs::read_dir(setup.dir.path().join("notes")).unwrap();
+        let left: Vec<i32> =
+            notes.filter_map(|note| note.unwrap().file_name().to_str()?.strip_prefix("left-")?.parse().ok()).collect();
+        assert_eq!(left.len(), 2, "{printed}");
+        // SAFETY: signal 0 only asks whether the process is there.
+        let alive: Vec<_> = left.iter().filter(|&&pid| unsafe { libc::kill(pid, 0) } == 0).collect();
+        assert!(alive.is_empty(), "{printed}: {alive:?}");
         setup.assert_left_nothing();
     }
 }

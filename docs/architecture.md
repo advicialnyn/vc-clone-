@@ -24,7 +24,7 @@ The Rust side is one Cargo workspace (`Cargo.toml` at the root):
 | `crates/api` | | the HTTP API as a library (axum): routes, token, OpenAI-compatible speech and transcription, `/docs` and `/openapi.json`, and `host`, which the app serves it with |
 | `crates/server` | `mimvox-server` | the HTTP API without the window: finds the data folder as the app does, starts and restarts the engine |
 | `crates/mcp` | `mimvox-mcp` | the MCP server (`rmcp`), over stdio or streamable HTTP, a client of the HTTP API |
-| `crates/worker` | `mimvox-worker` | runs one Speak or Book recipe on an engine in Commercial mode (`recipe.rs`, `engine.rs`, a library that takes and gives files on disk); only its binary knows the server: it fetches the work, uploads each result and reports |
+| `crates/worker` | `mimvox-worker` | runs one Speak, Book, Dub or Train recipe on an engine in Commercial mode (`recipe.rs`, `engine.rs`, a library that takes and gives files on disk); only its binary knows the server: it fetches the work, uploads each result, reports, and ends every process of the job before it clears the folders |
 | `crates/xtask` | | `cargo xtask release X.Y.Z` and `cargo xtask shots`: the release branch, versions, changelogs, screenshots |
 | `crates/release-check` | `mimvox-release-check` | a fresh install and a speech check on the test machines over SSH, before a tag |
 | `crates/path-view` | `mimvox-path-view` | what Rust's standard library does with the paths `tools/paths/oracle.py` asks about |

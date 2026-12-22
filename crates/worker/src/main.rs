@@ -4,6 +4,7 @@
 mod delivery;
 mod failure;
 mod folders;
+mod leftovers;
 mod transport;
 mod watchdog;
 
@@ -49,11 +50,15 @@ fn main() -> ExitCode {
                     }
                 }
             }
+            if let Err(e) = leftovers::adopt() {
+                log(format_args!("the processes of an ended engine cannot be found: {e}"));
+            }
             match Server::new(link) {
                 Ok(server) => {
                     let code = work(&Arc::new(server));
+                    let ended = end_leftovers();
                     folders::clear(seconds(CLEAR_IN));
-                    code
+                    if ended { code } else { ExitCode::FAILURE }
                 }
                 Err(trouble) => {
                     log(format_args!("{trouble}"));
@@ -72,6 +77,14 @@ fn main() -> ExitCode {
 /// words of the engine.
 fn log(line: fmt::Arguments) {
     eprintln!("mimvox-worker: {line}");
+}
+
+fn end_leftovers() -> bool {
+    let ended = leftovers::end_all(leftovers::END_IN);
+    if !ended {
+        log(format_args!("a process of the job could not be ended"));
+    }
+    ended
 }
 
 /// The length of a wait; a debug build's tests shorten it.

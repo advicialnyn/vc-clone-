@@ -2813,6 +2813,7 @@ version = "0.13.3"
 dependencies = [
  "anyhow",
  "axum",
+ "libc",
  "mimvox-engine-client",
  "mimvox-licence",
  "reqwest 0.12.28",

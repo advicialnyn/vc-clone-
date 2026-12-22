@@ -8,7 +8,9 @@ models after the first refusal;
 language is ``deaf`` or it has spoken ``DEAF`` it reads no request any more. ``REFUSE <reason>`` is refused with that
 reason and a message that names a voice, and ``BREAK <reason>`` fails so after the answer.
 
-Licence number 101 gets no hello, 102 an engine that prints to stderr and ends with code 5, and 103 another licence.
+Licence number 104 leaves two processes behind that write into the data folder; each notes its number in a file
+``left-<number>``. Number 101 gets no hello, 102 an engine that prints to stderr and ends with code 5, and 103 another
+licence.
 ``FAKE_ENGINE_NOTES`` names a folder for what the engine was asked, instead of its data folder. There ``found.json``
 lists what the data folder held at the start, and ``alive`` changes for as long as the engine is stuck.
 
@@ -22,17 +24,38 @@ broken`` makes the preview no WAV and ``preview none`` leaves it out, and ``NO A
 <code>`` fails its dub, ``CRASH`` too but with ``job.error``, and ``DIE`` ends the engine. ``NO SEPARATION`` loses the
 music, and with ``NO SIDECAR`` the result has none.
 
-A voice has the text of its bundle for a name. ``PERSONAL`` or ``UNKNOWN`` in it is where it comes from, ``NOISY`` makes
-its recordings unusable, ``FAIL <code>`` fails its training at a checkpoint, ``PAUSE`` pauses it, ``DIE`` ends the
-engine in it, ``SILENT`` says nothing more and ``AGAIN`` starts to learn again after a while."""
+A voice has the text of its bundle for a name. ``PERSONAL`` or ``UNKNOWN`` in it is where it comes from, ``NOISY``
+makes its recordings unusable, ``UNSAID <field>`` leaves the field out of the answer to its import, ``FAIL <code>``
+fails its training at a checkpoint, ``PAUSE`` pauses it, ``DIE`` ends the engine in it, ``SILENT`` says nothing more
+and ``AGAIN`` starts to learn again after a while."""
 
 import json
 import os
 import re
+import subprocess
 import sys
 import time
 import wave
 from pathlib import Path
+
+LEFT = """import os, subprocess, sys, time
+from pathlib import Path
+notes, folder = Path(sys.argv[1]), Path(sys.argv[2])
+if len(sys.argv) > 3:
+    subprocess.Popen([sys.executable, "-c", sys.argv[3], *sys.argv[1:3]], start_new_session=True)
+(notes / f"left-{os.getpid()}").touch()
+for beat in range(600):
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "beat").write_text(str(beat))
+    time.sleep(0.1)
+"""
+
+
+def leave_processes(notes: Path, folder: Path) -> None:
+    quiet = dict.fromkeys(("stdin", "stdout", "stderr"), subprocess.DEVNULL)
+    subprocess.Popen([sys.executable, "-c", LEFT, str(notes), str(folder), LEFT], start_new_session=True, **quiet)
+    while len(list(notes.glob("left-*"))) < 2:
+        time.sleep(0.01)
 
 
 def send(message: dict) -> None:
@@ -236,6 +259,8 @@ def main() -> int:
     if number == 102:
         sys.stderr.write("The voice Taras Secret is broken.\n")
         return 5
+    if number == 104:
+        leave_processes(notes, data / "train" / "left")
     says = data / "says"
     licence = says.read_text() if says.is_file() else f"MVX-{11 if number == 103 else number:07}"
     named = data / "parts"
@@ -309,7 +334,10 @@ def main() -> int:
             (voice / "dataset").mkdir(parents=True)
             (voice / "name").write_text(name)
             origin = {"not_commercial": "PERSONAL" in name, "origin_unknown": "UNKNOWN" in name}
-            send({"id": request["id"], "result": {"voice": {"id": voice.name, "name": name, **origin}}})
+            told = {"id": voice.name, "name": name, **origin}
+            if name.startswith("UNSAID "):
+                del told[name.removeprefix("UNSAID ")]
+            send({"id": request["id"], "result": {"voice": told}})
         elif method == "dataset.summary":
             send({"id": request["id"], "result": summary(data / "voices" / params["voice_id"])})
         elif method == "train.start":
