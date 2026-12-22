@@ -1994,6 +1994,7 @@
   "licence.off": "Non attivo",
   "licence.is_on": "La modalità commerciale è attiva",
   "licence.is_off": "La modalità commerciale è disattivata: i risultati sono per uso personale",
+  "licence.after_item": "La modalità cambierà al termine del testo in corso di generazione.",
   "licence.personal_only": "Solo per uso personale",
   "licence.why_model": "La licenza propria di questo modello vieta l'uso commerciale.",
   "licence.why_stress": "Il suo accento tonico viene da un modello linguistico addestrato su dati solo per uso non commerciale.",

@@ -2058,6 +2058,7 @@
   "licence.off": "Vyp.",
   "licence.is_on": "Komerční režim je zapnutý",
   "licence.is_off": "Komerční režim je vypnutý: výsledky jsou pro osobní použití",
+  "licence.after_item": "Režim se změní, až bude vytvářený text hotový.",
   "licence.personal_only": "Jen pro osobní použití",
   "licence.why_model": "Licence tohoto modelu zakazuje komerční použití.",
   "licence.why_stress": "Přízvuk ve slovech určuje jazykový model trénovaný na datech jen pro nekomerční použití.",

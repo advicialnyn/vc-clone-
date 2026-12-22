@@ -2058,6 +2058,7 @@
   "licence.off": "Wył.",
   "licence.is_on": "Tryb komercyjny jest włączony",
   "licence.is_off": "Tryb komercyjny jest wyłączony: wyniki są do użytku osobistego",
+  "licence.after_item": "Tryb zmieni się, gdy powstający tekst będzie gotowy.",
   "licence.personal_only": "Tylko do użytku osobistego",
   "licence.why_model": "Własna licencja tego modelu zabrania użytku komercyjnego.",
   "licence.why_stress": "Jego akcent pochodzi z modelu językowego trenowanego na danych tylko do użytku niekomercyjnego.",

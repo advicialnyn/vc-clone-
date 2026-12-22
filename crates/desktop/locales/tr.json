@@ -1994,6 +1994,7 @@
   "licence.off": "Kapalı",
   "licence.is_on": "Ticari mod açık",
   "licence.is_off": "Ticari mod kapalı: sonuçlar kişisel kullanım içindir",
+  "licence.after_item": "Oluşturulan metin tamamlanınca mod değişecek.",
   "licence.personal_only": "Yalnızca kişisel kullanım",
   "licence.why_model": "Bu modelin kendi lisansı ticari kullanımı yasaklıyor.",
   "licence.why_stress": "Kelime vurgusu, yalnızca ticari olmayan kullanıma açık verilerle eğitilmiş bir dil modelinden geliyor.",

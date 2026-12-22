@@ -1772,9 +1772,10 @@ well each one speaks your language is in the [voice model benchmark](voice-bench
    **Commercial** on again.
 4. Make your speech, book or dub. The mode at the time it is made decides.
 
-- **Changing the mode** restarts the engine, so it waits: while speech is made, a book is read, a voice trains or a
-  program works through the API, the switch says what is running. It waits only for the item of
-  [the queue](#the-queue) that is being made, not for the whole queue.
+- **Changing the mode** restarts the engine. Press the switch while an item of [the queue](#the-queue) is being made, and
+  the mode changes when that item is done, before the next one starts: it waits only for that item, not for the whole
+  queue. To take the change back, press the mode that is still on. While other work runs, such as a book, a training or a
+  program that uses the API, the mode does not change: the switch says what is running. Choose the mode again afterwards.
 - **Items in the queue** are made in the mode that is on when each one is made, not the one that was on when you added
   it. An item that Commercial mode refuses fails with the reason, and the next one starts.
 - **Greyed out in Commercial mode**, with the reason: OmniVoice, voices designed with it, exact Ukrainian word stress

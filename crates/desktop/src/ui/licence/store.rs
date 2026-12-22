@@ -913,6 +913,21 @@ mod tests {
     }
 
     #[test]
+    fn personal_mode_chosen_while_an_item_is_made_stays_when_the_website_licence_is_gone() {
+        let disk = Disk::new("chosen-lost").website(State::Active).wished();
+        let mut s = disk.started();
+        answers_late(&mut s);
+        changed(&mut s, owned(ID));
+        crate::ui::speak::making(&mut s, 1, &[]);
+        answered(&mut s, "web", false, Outcome::Moved);
+        choose(&mut s, false);
+        assert_ne!(mode(&s), Mode::Personal, "after the item");
+        s.speak = Default::default();
+        settle(&mut s);
+        assert_eq!((mode(&s), &s.licence.notice), (Mode::Personal, &None));
+    }
+
+    #[test]
     fn a_late_purchase_does_not_undo_the_choice_of_personal_mode() {
         let disk = Disk::new("late-chosen").website(State::Moved).wished();
         let mut s = disk.started();

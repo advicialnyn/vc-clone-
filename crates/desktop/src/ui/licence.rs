@@ -114,7 +114,8 @@ pub struct LicenceState {
     /// These three wait for the end of what runs; [`settle`] applies each once.
     arrived: Option<Licence>,
     lost: Option<Notice>,
-    entering: bool,
+    /// The mode to change to, true for Commercial.
+    turning: Option<bool>,
     /// Commercial was on and comes back, unasked, once the licence is confirmed.
     wished: bool,
     notice: Option<Notice>,
@@ -146,7 +147,7 @@ impl Default for LicenceState {
             said: None,
             arrived: None,
             lost: None,
-            entering: false,
+            turning: None,
             wished: false,
             notice: None,
             origin: None,
@@ -341,6 +342,16 @@ fn link(s: &AppState) -> Option<Link> {
     Some(Link { data: data.into(), config: l.config.clone()?, keys: l.keys.clone(), server: l.server.clone() })
 }
 
+/// Only the queue's item stands in the way of a mode change: the next one is made in the new mode.
+fn after_item(s: &AppState) -> bool {
+    matches!(s.shell.engine, EngineStatus::Ready { .. }) && modules::only_an_item(s)
+}
+
+/// What to say about the switch: what it waits for, or why it refuses.
+fn waiting(s: &AppState) -> Option<String> {
+    if after_item(s) { s.licence.turning.map(|_| t("licence.after_item")) } else { waits(s) }
+}
+
 /// Nothing runs in an engine that stopped, so only one that starts or works holds the mode.
 fn waits(s: &AppState) -> Option<String> {
     match s.shell.engine {
@@ -352,25 +363,35 @@ fn waits(s: &AppState) -> Option<String> {
 pub fn choose(s: &mut AppState, on: bool) {
     store::unhoped(s);
     if on == commercial(s) {
-        s.licence.entering = false;
+        s.licence.turning = None;
         if !on && s.licence.wished {
             set_mode(s, false);
             s.licence.notice = None;
         }
         return;
     }
-    if let Some(why) = waits(s) {
+    if let Some(why) = waits(s).filter(|_| !after_item(s)) {
         say_wait(s, why);
         return;
     }
     if !on {
-        set_mode(s, false);
+        if after_item(s) {
+            s.licence.turning = Some(false);
+            say_wait(s, t("licence.after_item"));
+        } else {
+            set_mode(s, false);
+        }
         return;
     }
-    s.licence.said = None;
+    (s.licence.said, s.licence.turning) = (None, None);
     setuprun::ask_sizes_again(s);
     match &s.licence.licence {
-        _ if usable(s) => enter(s),
+        _ if usable(s) => {
+            enter(s);
+            if s.licence.turning.is_some() {
+                say_wait(s, t("licence.after_item"));
+            }
+        }
         None => {
             s.licence.dialog = Some(Dialog::Buy);
             store::offered(s);
@@ -382,24 +403,30 @@ pub fn choose(s: &mut AppState, on: bool) {
     }
 }
 
+/// Commercial mode comes at the end of what runs.
+fn enter_later(s: &mut AppState, why: String) {
+    s.licence.turning = Some(true);
+    if !s.licence.wished {
+        say_wait(s, why);
+    }
+}
+
 fn say_wait(s: &mut AppState, why: String) {
     if !s.shell.toasts.iter().any(|shown| shown.text == why) {
         shell::toast(s, Tone::Neutral, why);
     }
 }
 
-/// The way into Commercial mode, whoever asks for it. While something runs it waits for the end.
+/// The way into Commercial mode, whoever asks for it. While something runs it waits for the end, and all of this is
+/// checked again then.
 fn enter(s: &mut AppState) {
     s.licence.dialog = None;
-    s.licence.entering = false;
+    s.licence.turning = None;
     if !usable(s) || commercial(s) {
         return;
     }
-    if let Some(why) = waits(s) {
-        s.licence.entering = true;
-        if !s.licence.wished {
-            say_wait(s, why);
-        }
+    if let Some(why) = waits(s).filter(|_| !after_item(s)) {
+        enter_later(s, why);
     } else if !s.licence.wished && !usable_model(s) {
         if parts_known(s) {
             s.licence.dialog = Some(Dialog::NoModel);
@@ -409,6 +436,8 @@ fn enter(s: &mut AppState) {
         }
     } else if !s.licence.wished && !s.licence.rules_seen {
         s.licence.dialog = Some(Dialog::First);
+    } else if after_item(s) {
+        enter_later(s, t("licence.after_item"));
     } else if set_mode(s, true) {
         // Beside the switch, not before it: switching works without the internet.
         ask(s);
@@ -434,7 +463,7 @@ fn set_mode(s: &mut AppState, on: bool) -> bool {
         }
     }
     s.licence.commercial = on;
-    (s.licence.entering, s.licence.wished) = (false, false);
+    (s.licence.turning, s.licence.wished) = (None, false);
     if on {
         s.licence.notice = None;
     }
@@ -527,7 +556,7 @@ fn answered(s: &mut AppState, id: &str, take: bool, outcome: Outcome) {
         s.licence.lost = Some(lost);
         return;
     }
-    (s.licence.active, s.licence.entering) = (false, false);
+    (s.licence.active, s.licence.turning) = (false, None);
     if s.licence.wished {
         set_mode(s, false);
         s.licence.notice = Some(lost);
@@ -719,9 +748,12 @@ pub fn settle(s: &mut AppState) -> bool {
     #[cfg(feature = "appstore")]
     let opened = false;
     let l = &s.licence;
-    let nothing = l.arrived.is_none() && l.lost.is_none() && !l.entering && !store::has_next(s);
+    let nothing = l.arrived.is_none() && l.lost.is_none() && l.turning.is_none() && !store::has_next(s);
     if nothing || waits(s).is_some() {
         return opened;
+    }
+    if s.licence.turning == Some(false) {
+        set_mode(s, false);
     }
     arrive(s);
     store::arrive(s);
@@ -729,10 +761,10 @@ pub fn settle(s: &mut AppState) -> bool {
         s.licence.active &= store::ends(s);
         store::stands_alone(s);
         let goes_on = usable(s);
-        set_mode(s, goes_on);
+        set_mode(s, goes_on && commercial(s));
         s.licence.notice = (!goes_on).then_some(lost);
     }
-    if s.licence.entering {
+    if s.licence.turning.is_some() {
         enter(s);
     }
     true
@@ -830,8 +862,10 @@ pub fn switch_width(s: &AppState) -> Option<f32> {
 pub fn switch(s: &AppState, p: Palette) -> Option<El> {
     let width = switch_width(s)?;
     let on = commercial(s);
-    let why = waits(s);
-    let greyed = why.is_some();
+    let why = waiting(s);
+    let greyed = why.is_some() && !after_item(s);
+    // While a change waits for the item, a press takes it back.
+    let to = !on ^ (after_item(s) && s.licence.turning.is_some() && !s.licence.wished);
     let tone = if on && !greyed { p.ok } else { p.text_dim };
     let help = why.unwrap_or_else(|| if on { t("licence.is_on") } else { t("licence.is_off") });
     let dim = if greyed { GREYED } else { 1.0 };
@@ -861,7 +895,7 @@ pub fn switch(s: &AppState, p: Palette) -> Option<El> {
             .cursor(rune::Cursor::Pointer)
             .focusable(true)
             .help(help)
-            .on_press(move |s: &mut AppState| choose(s, !on))
+            .on_press(move |s: &mut AppState| choose(s, to))
             .child(icon_el(&BRIEFCASE, 14.0, p.text).opacity(dim).a11y_hidden())
             .child(el().w(7.0))
             .child(text(t("licence.commercial")).font(ty::LABEL).color(p.text).opacity(dim).a11y_hidden())
@@ -1166,7 +1200,7 @@ pub fn section(s: &AppState, p: Palette) -> El {
     let free = busy.is_none();
     let mut body = col().key("licence-section").w_full().gap(12.0).px(6.0).pb(6.0);
     let caption = |said: String| text(said).font(ty::CAPTION).color(p.text_dim).wrap();
-    if let Some(why) = &busy {
+    if let Some(why) = waiting(s).as_ref().or(busy.as_ref()) {
         body = body.child(kit::notice(&p, Tone::Neutral, why));
     }
     if let Some(next) = &s.licence.arrived {
@@ -1289,6 +1323,15 @@ fn scene_switch_personal(s: &mut AppState) {
 fn scene_switch_busy(s: &mut AppState) {
     scene_switch_personal(s);
     s.book.start_req = Some(1);
+}
+
+fn scene_settings_after_item(s: &mut AppState) {
+    settings::scene_licence(s);
+    demo(s, true, false);
+    super::queue::view::demo_waiting(s);
+    s.queue.started(1);
+    super::speak::demo_part(s, 1, 3, 9);
+    s.licence.turning = Some(true);
 }
 
 fn scene_greyed_models(s: &mut AppState) {
@@ -1506,6 +1549,7 @@ pub fn scenes() -> &'static [super::Scene] {
         ("licence-settings-none", scene_settings_none),
         ("licence-settings-remove", scene_settings_remove),
         ("licence-settings-next", scene_settings_next),
+        ("licence-settings-after-item", scene_settings_after_item),
         ("licence-moved", scene_moved),
         ("licence-unconfirmed", scene_unconfirmed),
         ("licence-file-lost", scene_file_lost),
@@ -1688,6 +1732,160 @@ mod tests {
             s.shell.set_engine(ready);
             settle(&mut s);
             assert_eq!((mode(&s), made(&s)), (after, vec![Status::Done, Status::Running]));
+        }
+    }
+
+    /// Two texts in the queue of an app in the given mode, the first being made.
+    fn making_the_first_of_two(from_commercial: bool) -> AppState {
+        use super::super::speak;
+        let mut s = commercial();
+        choose(&mut s, from_commercial);
+        s.shell.engine_mode = Some(mode(&s));
+        s.shell.engine_starts.clear();
+        s.shell.asked = Some(Vec::new());
+        s.speak.text = rune::TextEdit::new("Hello.");
+        speak::generate(&mut s);
+        speak::generate(&mut s);
+        settle_all(&mut s);
+        let generate = |(method, _): &(String, _)| method == "tts.generate";
+        let id = s.shell.asked.as_ref().unwrap().iter().position(generate).unwrap() as u64 + 1;
+        let job = serde_json::json!({ "job": "job-1" });
+        speak::on_engine(&mut s, &EngineMsg::Response { id, result: Ok(job) });
+        s
+    }
+
+    fn settle_all(s: &mut AppState) {
+        shell::settle(s, &mut rune::Tx::default());
+    }
+
+    fn finish_the_first(s: &mut AppState) {
+        let data = serde_json::json!({ "path": "/o/a.wav", "duration_s": 1.0 });
+        let done = crate::engine::protocol::Event { event: "tts.done".into(), job: Some("job-1".into()), data };
+        super::super::speak::on_engine(s, &EngineMsg::Event(done));
+        let ready = s.shell.engine.clone();
+        settle_all(s);
+        s.shell.set_engine(ready);
+        settle_all(s);
+    }
+
+    fn statuses(s: &AppState) -> Vec<super::super::queue::Status> {
+        s.queue.items.iter().map(|i| i.status).collect()
+    }
+
+    fn told(s: &AppState, key: &str) -> bool {
+        s.shell.toasts.iter().any(|shown| shown.text == t(key))
+    }
+
+    #[test]
+    fn a_press_on_the_switch_while_an_item_is_made_counts_for_the_next_item() {
+        use super::super::queue::Status::*;
+        for from_commercial in [false, true] {
+            let mut s = making_the_first_of_two(from_commercial);
+            let before = mode(&s);
+            choose(&mut s, !from_commercial);
+            settle_all(&mut s);
+            assert_eq!((mode(&s), statuses(&s)), (before, vec![Running, Waiting]));
+            assert!(told(&s, "licence.after_item") && !told(&s, "modules.busy_speech"));
+            finish_the_first(&mut s);
+            let after = mode(&s);
+            assert_ne!(after, before);
+            assert_eq!((&s.shell.engine_starts, statuses(&s)), (&vec![after], vec![Done, Running]));
+            assert_eq!(s.queue.items[0].personal, !from_commercial, "the first keeps the mode it was made in");
+        }
+    }
+
+    #[test]
+    fn pressing_the_mode_that_is_on_takes_the_waiting_change_back() {
+        use super::super::queue::Status::*;
+        for from_commercial in [false, true] {
+            let mut s = making_the_first_of_two(from_commercial);
+            let before = mode(&s);
+            choose(&mut s, !from_commercial);
+            choose(&mut s, from_commercial);
+            finish_the_first(&mut s);
+            assert_eq!((mode(&s), statuses(&s)), (before, vec![Done, Running]));
+            assert!(s.shell.engine_starts.is_empty());
+        }
+    }
+
+    #[test]
+    fn the_switch_says_that_a_change_waits_and_takes_it_back() {
+        for width in [1040.0, 700.0] {
+            let mut rt = window(making_the_first_of_two(false), width);
+            rt.click("licence-switch");
+            assert_eq!(waiting(&rt.state), Some(t("licence.after_item")));
+            rt.frame(0.1);
+            rt.click("licence-switch");
+            assert_eq!((rt.state.licence.turning, waiting(&rt.state)), (None, None), "{width}");
+        }
+    }
+
+    #[test]
+    fn what_a_switch_to_commercial_needs_is_asked_for_while_the_item_is_made() {
+        type Lacks = fn(&mut AppState);
+        let lacks: [(Lacks, Dialog); 4] = [
+            (|s| s.licence.licence = None, Dialog::Buy),
+            (|_| (), Dialog::Move),
+            (|s| s.licence.notice = Some(Notice::Unconfirmed), Dialog::Confirm),
+            (|s| (s.licence.active, s.shell.components) = (true, Some(vec!["speech".into()])), Dialog::NoModel),
+        ];
+        for (lack, dialog) in lacks {
+            let mut s = making_the_first_of_two(false);
+            s.licence.active = false;
+            lack(&mut s);
+            choose(&mut s, true);
+            assert_eq!((s.licence.dialog, s.licence.turning), (Some(dialog), None));
+            finish_the_first(&mut s);
+            assert_eq!(mode(&s), Mode::Personal, "{dialog:?}");
+        }
+        let mut s = making_the_first_of_two(false);
+        s.licence.rules_seen = false;
+        choose(&mut s, true);
+        assert_eq!((s.licence.dialog, s.licence.turning), (Some(Dialog::First), None));
+        accept_rules(&mut s);
+        assert_eq!((mode(&s), s.licence.dialog), (Mode::Personal, None));
+        finish_the_first(&mut s);
+        assert_eq!(mode(&s), ON);
+    }
+
+    #[test]
+    fn what_a_waiting_change_to_commercial_needs_is_checked_again_when_it_happens() {
+        type Loses = fn(&mut AppState);
+        let loses: [(Loses, Option<Dialog>); 3] = [
+            (|s| answered(s, ID, false, Outcome::Moved), None),
+            (|s| s.licence.active = false, None),
+            (|s| s.shell.components = Some(vec!["speech".into(), "omnivoice".into()]), Some(Dialog::NoModel)),
+        ];
+        for (n, (lose, dialog)) in loses.into_iter().enumerate() {
+            let mut s = making_the_first_of_two(false);
+            choose(&mut s, true);
+            assert_eq!(s.licence.turning, Some(true));
+            lose(&mut s);
+            finish_the_first(&mut s);
+            assert_eq!((mode(&s), s.licence.dialog), (Mode::Personal, dialog), "{n}");
+        }
+    }
+
+    #[test]
+    fn a_change_to_personal_and_a_lost_licence_end_in_personal_mode() {
+        let mut s = making_the_first_of_two(true);
+        answered(&mut s, ID, false, Outcome::Moved);
+        choose(&mut s, false);
+        finish_the_first(&mut s);
+        assert_eq!((mode(&s), s.licence.notice), (Mode::Personal, Some(Notice::Moved)));
+    }
+
+    #[test]
+    fn other_work_beside_the_item_refuses_the_switch() {
+        for from_commercial in [false, true] {
+            let mut s = making_the_first_of_two(from_commercial);
+            let before = mode(&s);
+            s.book.start_req = Some(1);
+            choose(&mut s, !from_commercial);
+            assert!(told(&s, "modules.busy_book") && !told(&s, "licence.after_item"));
+            s.book.start_req = None;
+            finish_the_first(&mut s);
+            assert_eq!(mode(&s), before, "nothing was remembered");
         }
     }
 

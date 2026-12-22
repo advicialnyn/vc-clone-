@@ -1994,6 +1994,7 @@
   "licence.off": "Desativado",
   "licence.is_on": "O modo comercial está ligado",
   "licence.is_off": "O modo comercial está desligado: os resultados são para uso pessoal",
+  "licence.after_item": "O modo mudará quando o texto que está sendo gerado ficar pronto.",
   "licence.personal_only": "Somente para uso pessoal",
   "licence.why_model": "A licença do próprio modelo proíbe o uso comercial.",
   "licence.why_stress": "O acento tônico dele vem de um modelo de linguagem treinado com dados somente para uso não comercial.",
