@@ -1323,7 +1323,7 @@
   "receivers.commercial_short": "Personal mode only",
   "receivers.commercial": "In Commercial mode, Mimvox makes speech on this computer only.",
   "receivers.intro": "Other computers with Mimvox can make speech for this one, so books, dubbing and Speak are ready sooner. Your voice clip and the text are sent to them.",
-  "receivers.where": "On the other computer, open Settings and turn on \"{switch}\". Then paste the address it shows here.",
+  "receivers.where": "On the other computer, open Settings and turn on \"{switch}\". Then copy the address it shows and paste it here.",
   "receivers.address": "Address of the other computer",
   "receivers.add": "Add",
   "receivers.not_address": "This is not the address of a Mimvox. It starts with mimvox:// and is shown on the other computer.",
