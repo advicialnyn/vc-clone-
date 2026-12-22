@@ -2191,7 +2191,7 @@
   "receiver.copy": "拷贝",
   "receiver.copied": "地址已拷贝",
   "receiver.which_address": "这台电脑有多个地址。如果另一台无法连接，请试试下一个。",
-  "receiver.firewall_windows": "如果 Windows 询问是否允许 Mimvox 使用网络，请选择“允许”。如果之前选择了“取消”，请在“Windows 安全中心”的“防火墙和网络保护”中允许 Mimvox。",
+  "receiver.firewall_windows": "如果另一台电脑无法连接，请在“Windows 安全中心”的“防火墙和网络保护”中允许 Mimvox 使用专用网络。",
   "receiver.firewall_mac": "如果 Mac 询问是否允许 Mimvox 接受连接，请选择“允许”。",
   "receiver.new_code": "新代码",
   "receiver.new_code_ask": "地址会改变，在你把新地址粘贴到另一台电脑之前，它将断开连接。",

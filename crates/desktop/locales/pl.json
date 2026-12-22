@@ -2323,7 +2323,7 @@
   "receiver.copy": "Kopiuj",
   "receiver.copied": "Skopiowano adres",
   "receiver.which_address": "Ten komputer ma kilka adresów. Jeśli drugi nie może się połączyć, spróbuj następnego.",
-  "receiver.firewall_windows": "Jeśli Windows zapyta, czy Mimvox może korzystać z sieci, wybierz „Zezwól”. Jeśli wcześniej wybrano „Anuluj”, zezwól Mimvox w aplikacji Zabezpieczenia Windows, w sekcji „Zapora i ochrona sieci”.",
+  "receiver.firewall_windows": "Jeśli drugi komputer nie może się połączyć, zezwól Mimvox na dostęp w sieciach prywatnych w aplikacji Zabezpieczenia Windows, w sekcji „Zapora i ochrona sieci”.",
   "receiver.firewall_mac": "Jeśli Mac zapyta, czy Mimvox może przyjmować połączenia, wybierz „Pozwól”.",
   "receiver.new_code": "Nowy kod",
   "receiver.new_code_ask": "Adres się zmieni, a drugi komputer będzie odłączony, dopóki nie wkleisz tam nowego.",

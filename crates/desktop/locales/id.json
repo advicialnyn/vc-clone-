@@ -2191,7 +2191,7 @@
   "receiver.copy": "Salin",
   "receiver.copied": "Alamat disalin",
   "receiver.which_address": "Komputer ini memiliki beberapa alamat. Jika komputer lain tidak dapat terhubung, coba yang berikutnya.",
-  "receiver.firewall_windows": "Jika Windows menanyakan apakah Mimvox boleh menggunakan jaringan, pilih Izinkan. Jika sebelumnya Anda memilih Batal, izinkan Mimvox di Keamanan Windows, pada Firewall & perlindungan jaringan.",
+  "receiver.firewall_windows": "Jika komputer lain tidak dapat terhubung, izinkan Mimvox untuk jaringan privat di Keamanan Windows, pada Firewall & perlindungan jaringan.",
   "receiver.firewall_mac": "Jika Mac menanyakan apakah Mimvox boleh menerima koneksi, pilih Izinkan.",
   "receiver.new_code": "Kode baru",
   "receiver.new_code_ask": "Alamatnya berubah, dan komputer lain terputus sampai Anda menempel yang baru di sana.",

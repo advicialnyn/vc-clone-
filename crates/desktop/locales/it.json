@@ -2257,7 +2257,7 @@
   "receiver.copy": "Copia",
   "receiver.copied": "Indirizzo copiato",
   "receiver.which_address": "Questo computer ha più indirizzi. Se l'altro non riesce a connettersi, prova il successivo.",
-  "receiver.firewall_windows": "Se Windows chiede se Mimvox può usare la rete, scegli Consenti. Se prima hai scelto Annulla, consenti Mimvox in Sicurezza di Windows, in Protezione firewall e della rete.",
+  "receiver.firewall_windows": "Se l'altro computer non riesce a connettersi, consenti Mimvox per le reti private in Sicurezza di Windows, in Protezione firewall e della rete.",
   "receiver.firewall_mac": "Se il Mac chiede se Mimvox può accettare connessioni, scegli Consenti.",
   "receiver.new_code": "Nuovo codice",
   "receiver.new_code_ask": "L'indirizzo cambia e l'altro computer resta scollegato finché non incolli lì quello nuovo.",

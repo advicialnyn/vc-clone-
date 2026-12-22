@@ -2257,7 +2257,7 @@
   "receiver.copy": "Copier",
   "receiver.copied": "Adresse copiée",
   "receiver.which_address": "Cet ordinateur a plusieurs adresses. Si l'autre ne peut pas se connecter, essayez la suivante.",
-  "receiver.firewall_windows": "Si Windows demande si Mimvox peut utiliser le réseau, choisissez « Autoriser ». Si vous aviez choisi « Annuler », autorisez Mimvox dans « Sécurité Windows », sous « Pare-feu et protection du réseau ».",
+  "receiver.firewall_windows": "Si l'autre ordinateur ne peut pas se connecter, autorisez Mimvox sur les réseaux privés dans « Sécurité Windows », sous « Pare-feu et protection du réseau ».",
   "receiver.firewall_mac": "Si le Mac demande si Mimvox peut accepter les connexions, choisissez « Autoriser ».",
   "receiver.new_code": "Nouveau code",
   "receiver.new_code_ask": "L'adresse change, et l'autre ordinateur est déconnecté jusqu'à ce que vous y colliez la nouvelle.",

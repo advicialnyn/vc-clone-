@@ -2257,7 +2257,7 @@
   "receiver.copy": "Kopyala",
   "receiver.copied": "Adres kopyalandı",
   "receiver.which_address": "Bu bilgisayarın birden fazla adresi var. Diğeri bağlanamazsa sıradakini deneyin.",
-  "receiver.firewall_windows": "Windows, Mimvox'un ağı kullanıp kullanamayacağını sorarsa İzin ver'i seçin. Daha önce İptal'i seçtiyseniz Windows Güvenliği'nde, Güvenlik duvarı ve ağ koruması altında Mimvox'a izin verin.",
+  "receiver.firewall_windows": "Diğer bilgisayar bağlanamıyorsa Windows Güvenliği'nde, Güvenlik duvarı ve ağ koruması altında Mimvox'a özel ağlar için izin verin.",
   "receiver.firewall_mac": "Mac, Mimvox'un bağlantı kabul edip edemeyeceğini sorarsa İzin Ver'i seçin.",
   "receiver.new_code": "Yeni kod",
   "receiver.new_code_ask": "Adres değişir ve yenisini oraya yapıştırana kadar diğer bilgisayarın bağlantısı kesilir.",

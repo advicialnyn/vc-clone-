@@ -2323,7 +2323,7 @@
   "receiver.copy": "Kopírovat",
   "receiver.copied": "Adresa zkopírována",
   "receiver.which_address": "Tento počítač má několik adres. Pokud se druhý nemůže připojit, zkuste další.",
-  "receiver.firewall_windows": "Když se Windows zeptá, zda Mimvox smí používat síť, zvolte „Povolit“. Pokud jste dříve zvolili „Zrušit“, povolte Mimvox v aplikaci Zabezpečení Windows v části „Firewall a ochrana sítě“.",
+  "receiver.firewall_windows": "Pokud se druhý počítač nemůže připojit, povolte Mimvox pro privátní sítě v aplikaci Zabezpečení Windows v části „Firewall a ochrana sítě“.",
   "receiver.firewall_mac": "Když se Mac zeptá, zda Mimvox smí přijímat připojení, zvolte „Povolit“.",
   "receiver.new_code": "Nový kód",
   "receiver.new_code_ask": "Adresa se změní a druhý počítač zůstane odpojený, dokud tam nevložíte novou.",

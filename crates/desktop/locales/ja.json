@@ -2191,7 +2191,7 @@
   "receiver.copy": "コピー",
   "receiver.copied": "アドレスをコピーしました",
   "receiver.which_address": "このコンピューターには複数のアドレスがあります。もう一方が接続できないときは、次のアドレスを試してください。",
-  "receiver.firewall_windows": "Mimvox にネットワークの使用を許可するか Windows に尋ねられたら、「許可」を選んでください。以前に「キャンセル」を選んだ場合は、「Windows セキュリティ」の「ファイアウォールとネットワーク保護」で Mimvox を許可してください。",
+  "receiver.firewall_windows": "もう一方のコンピューターが接続できないときは、「Windows セキュリティ」の「ファイアウォールとネットワーク保護」で、プライベート ネットワークでの Mimvox の通信を許可してください。",
   "receiver.firewall_mac": "Mimvox への接続を許可するか Mac に尋ねられたら、「許可」を選んでください。",
   "receiver.new_code": "新しいコード",
   "receiver.new_code_ask": "アドレスが変わり、新しいアドレスを貼り付けるまで、もう一方のコンピューターは接続できなくなります。",
