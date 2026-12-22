@@ -39,6 +39,8 @@ pub struct ReceiverState {
     code_failed: bool,
     status: Status,
     confirm_new_code: bool,
+    /// A computer has connected at least once: no firewall is in the way.
+    reached: bool,
     /// When a block was last being made, on the app's clock.
     worked_at: Option<f64>,
 }
@@ -62,12 +64,13 @@ impl ReceiverState {
             code_failed: false,
             status: Status::Off,
             confirm_new_code: false,
+            reached: saved["reached"] == json!(true),
             worked_at: None,
         }
     }
 
     fn to_saved(&self) -> Value {
-        json!({ "on": self.on, "address": self.address.map(|a| a.to_string()) })
+        json!({ "on": self.on, "address": self.address.map(|a| a.to_string()), "reached": self.reached })
     }
 }
 
@@ -176,6 +179,10 @@ pub fn settle(s: &mut AppState, tx: &mut Tx) -> bool {
     }
     if s.shell.scripted() {
         return changed;
+    }
+    if !s.receiver.reached && matches!(s.receiver.status, Status::Connected { .. } | Status::Working { .. }) {
+        s.receiver.reached = true;
+        s.receiver.unsaved = true;
     }
     // Before setup the data folder may still become another one.
     if s.receiver.unsaved && s.onboarding.runtime_present {
@@ -432,6 +439,7 @@ fn state_card(s: &AppState, p: Palette) -> El {
         let again = Button::new(t("receiver.try_again")).icon(&icons::REFRESH).key("receiver-retry");
         again.on_press(try_again).build(p)
     });
+    let dot = el().pt(5.5).child(status_dot(p, look.tone, look.pulse));
     let said = col()
         .grow(1.0)
         .min_w(0.0)
@@ -446,13 +454,12 @@ fn state_card(s: &AppState, p: Palette) -> El {
             .w_full()
             .gap(14.0)
             .center_y()
-            .child(status_dot(p, look.tone, look.pulse))
-            .child(said)
+            .child(row().grow(1.0).min_w(0.0).gap(14.0).items_start().child(dot).child(said))
             .children(retry),
     )
 }
 
-/// Windows and macOS ask once whether other computers may connect to a program.
+/// Until their question about the network is answered, Windows and macOS let no computer connect, and say nothing.
 fn firewall_note(s: &AppState) -> Option<String> {
     let said = if cfg!(target_os = "macos") {
         t("receiver.firewall_mac")
@@ -461,7 +468,7 @@ fn firewall_note(s: &AppState) -> Option<String> {
     } else {
         return None;
     };
-    matches!(s.receiver.status, Status::Listening(_)).then_some(said)
+    (!s.receiver.reached && matches!(s.receiver.status, Status::Listening(_))).then_some(said)
 }
 
 fn caption(p: Palette, said: String) -> El {
@@ -551,11 +558,15 @@ fn models_card(s: &AppState, p: Palette) -> El {
 
 pub fn view(s: &AppState, cx: &mut Cx<AppState>) -> El {
     let p = theme::palette(s, cx);
-    let page = col().w_full().gap(14.0).child(kit::header(&p, &t("receiver.title"), &t("receiver.subtitle")));
+    let page = col().w_full().gap(14.0);
     let page = if commercial(s) {
-        page.child(kit::notice(&p, Tone::Warning, &t("receiver.commercial")).key("receiver-commercial"))
+        page.child(text(t("receiver.title")).font(ty::DISPLAY).color(p.text).wrap())
+            .child(kit::notice(&p, Tone::Warning, &t("receiver.commercial")).key("receiver-commercial"))
     } else {
-        page.child(state_card(s, p)).children(address_card(s, p)).child(models_card(s, p))
+        page.child(kit::header(&p, &t("receiver.title"), &t("receiver.subtitle")))
+            .child(state_card(s, p))
+            .children(address_card(s, p))
+            .child(models_card(s, p))
     };
     let leave = Button::new(t("receiver.leave")).ghost().key("receiver-leave").on_press(leave).build(p);
     kit::page(page.child(row().w_full().justify_end().child(leave)))
@@ -691,7 +702,7 @@ mod tests {
 
     #[test]
     fn the_mode_and_the_address_are_the_same_after_a_restart() {
-        let saved = json!({ "on": true, "address": "192.168.1.23" });
+        let saved = json!({ "on": true, "address": "192.168.1.23", "reached": true });
         assert_eq!(ReceiverState::from_saved(&saved).to_saved(), saved);
         let new = ReceiverState::from_saved(&Value::Null);
         assert!(!new.on && new.address.is_none());
