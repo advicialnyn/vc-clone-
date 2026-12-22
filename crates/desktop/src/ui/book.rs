@@ -2624,7 +2624,7 @@ pub fn preset(s: &AppState, job: Job) -> String {
 }
 
 pub fn note_speed(s: &mut AppState, preset: String, rtf: f32) {
-    if rtf <= 0.0 {
+    if rtf <= 0.0 || super::receivers::helped(s) {
         return;
     }
     let slot = s.book.rates.entry(preset).or_insert(rtf);

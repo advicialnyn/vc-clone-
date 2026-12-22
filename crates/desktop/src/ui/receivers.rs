@@ -25,6 +25,8 @@ pub struct ReceiversState {
     confirm_remove: Option<String>,
     /// The other computers that have worked on what is being made now.
     helping: BTreeSet<String>,
+    /// Another computer or card has made a part of what is being made now.
+    helped: bool,
 }
 
 fn is_card(r: &Receiver) -> bool {
@@ -75,17 +77,20 @@ pub fn beside(s: &AppState, time: String) -> String {
     computers(s).into_iter().chain([time]).collect::<Vec<_>>().join(" · ")
 }
 
+/// The speed measured now is not that of this computer alone.
+pub fn helped(s: &AppState) -> bool {
+    s.receivers.helped
+}
+
 fn ask(s: &mut AppState, (method, params): protocol::Request) -> Option<u64> {
     shell::request(s, method, params)
 }
 
 fn take(s: &mut AppState, list: Receivers) {
-    let made = |r: &&Receiver| {
-        let before = s.receivers.list.receivers.iter().find(|b| b.id == r.id).map_or(0, |b| b.blocks);
-        !is_card(r) && r.blocks > before
-    };
-    let helped: Vec<_> = list.receivers.iter().filter(made).map(|r| r.id.clone()).collect();
-    s.receivers.helping.extend(helped);
+    let before = |id: &str| s.receivers.list.receivers.iter().find(|b| b.id == id).map_or(0, |b| b.blocks);
+    let made: Vec<_> = list.receivers.iter().filter(|r| r.blocks > before(&r.id)).collect();
+    s.receivers.helped |= !made.is_empty();
+    s.receivers.helping.extend(made.into_iter().filter(|r| !is_card(r)).map(|r| r.id.clone()));
     s.receivers.list = list;
     let asked = s.receivers.confirm_remove.take();
     s.receivers.confirm_remove = asked.filter(|id| others(s).any(|r| r.id == *id));
@@ -98,6 +103,7 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
         s.receivers.helping.retain(|id| there.contains(id));
     } else {
         s.receivers.helping.clear();
+        s.receivers.helped = false;
     }
 }
 
@@ -506,7 +512,7 @@ fn scene_commercial(s: &mut AppState) {
     licence::demo(s, true, true);
 }
 
-fn helped(s: &mut AppState, scene: &str) {
+fn scene_helped(s: &mut AppState, scene: &str) {
     let (_, apply) = super::all_scenes().iter().find(|(name, _)| *name == scene).unwrap();
     apply(s);
     demo(s);
@@ -527,9 +533,9 @@ pub fn scenes() -> &'static [super::Scene] {
         ("receivers_card", scene_card),
         ("receivers_no_model", scene_no_model),
         ("receivers_commercial", scene_commercial),
-        ("receivers_speak", |s| helped(s, "speak_generating")),
-        ("receivers_book", |s| helped(s, "book_generating")),
-        ("receivers_dub", |s| helped(s, "redub_rendering")),
+        ("receivers_speak", |s| scene_helped(s, "speak_generating")),
+        ("receivers_book", |s| scene_helped(s, "book_generating")),
+        ("receivers_dub", |s| scene_helped(s, "redub_rendering")),
     ]
 }
 
@@ -665,6 +671,30 @@ mod tests {
         s.speak = Default::default();
         on_engine(&mut s, &EngineMsg::Response { id: 99, result: Ok(json!({})) });
         assert_eq!(computers(&s), None);
+    }
+
+    #[test]
+    fn a_speed_reached_with_help_is_not_remembered_as_this_computers() {
+        for address in ["mimvox://192.168.1.31:7862", "mimvox-card://1"] {
+            let mut s = running();
+            demo(&mut s);
+            let mut state = list(&s);
+            state["receivers"][0]["address"] = address.into();
+            super::super::speak::scene_generating(&mut s);
+            event(&mut s, state.clone());
+            super::super::book::note_speed(&mut s, "alone".into(), 0.5);
+            state["receivers"][0]["blocks"] = 1.into();
+            event(&mut s, state.clone());
+            state["receivers"][0]["connected"] = false.into();
+            event(&mut s, state);
+            super::super::book::note_speed(&mut s, "alone".into(), 0.1);
+            super::super::book::note_speed(&mut s, "new".into(), 0.1);
+            assert!((s.book.rates["alone"] - 0.5).abs() < 1e-4 && !s.book.rates.contains_key("new"), "{address}");
+            s.speak = Default::default();
+            on_engine(&mut s, &EngineMsg::Response { id: 99, result: Ok(json!({})) });
+            super::super::book::note_speed(&mut s, "new".into(), 0.4);
+            assert!(s.book.rates.contains_key("new"), "{address}");
+        }
     }
 
     #[test]
