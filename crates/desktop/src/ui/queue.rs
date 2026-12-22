@@ -209,6 +209,7 @@ impl QueueState {
         self.change(id, |i| {
             i.status = Status::Running;
             i.starts = i.starts.saturating_add(1);
+            i.error = None;
         });
     }
 
@@ -1071,6 +1072,30 @@ mod run_tests {
         let b = add(&mut s, new("with another model"));
         assert!(pump(&mut s));
         assert_eq!(s.queue.running(), Some(b));
+    }
+
+    #[test]
+    fn a_text_added_while_a_lone_item_is_made_keeps_that_item_from_failing_for_memory() {
+        let mut s = ready();
+        let a = add(&mut s, new("a"));
+        pump(&mut s);
+        answer(&mut s, 1, Ok(json!({ "job": "job-1" })));
+        let b = add(&mut s, new("b"));
+        speak::on_engine(&mut s, &event("tts.error", "job-1", json!({ "code": "no_memory", "message": NO_ROOM })));
+        assert_eq!((status(&s, a), status(&s, b)), (Status::Waiting, Status::Waiting));
+        assert_eq!((pump(&mut s), s.queue.paused_why()), (false, Some(NO_ROOM)));
+    }
+
+    #[test]
+    fn an_item_that_starts_has_no_reason_from_before() {
+        let mut s = ready();
+        let (a, _) = (add(&mut s, new("a")), add(&mut s, new("b")));
+        runs_out_of_memory(&mut s, "tts.error");
+        // As a queue file can have it: the reason, and no pause.
+        s.queue.paused = false;
+        assert!(pump(&mut s) && s.queue.get(a).unwrap().error.is_none());
+        speak::on_engine(&mut s, &EngineMsg::Exited { code: Some(1), stderr_tail: String::new() });
+        assert_eq!((status(&s, a), &s.queue.get(a).unwrap().error), (Status::Waiting, &None));
     }
 
     #[test]

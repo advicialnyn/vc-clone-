@@ -515,6 +515,7 @@ fn scene_model_menu_commercial(s: &mut AppState) {
 pub(in crate::ui) fn scene_paused_memory(s: &mut AppState) {
     scene_empty(s);
     demo_waiting(s);
+    s.queue.items[0].params["model"] = json!("voxcpm");
     s.queue.started(1);
     let why = "VoxCPM2 cannot run now: the graphics card does not have enough free memory for it (1.5 of the card's \
                4.0 GB were free). Close programs that use the graphics card, or pick another model.";
@@ -620,6 +621,7 @@ fn open_in_speak(s: &mut AppState, id: u64) {
 mod tests {
     use super::*;
     use crate::engine::EngineMsg;
+    use crate::engine::protocol::Event;
     use crate::i18n::Lang;
     use crate::ui::queue::listen::tests::Made;
     use crate::ui::{CPU_HEAVY, book, queue, settings};
@@ -777,8 +779,7 @@ mod tests {
             let was = rt.state.queue.get(6).unwrap().clone();
             for id in cannot {
                 assert!(ours.iter().any(|offered| offered == id), "{id}");
-                let _ = rt.try_click(&format!("queue-pick-{id}"));
-                rt.frame(0.1);
+                click(&mut rt, &format!("queue-pick-{id}"));
                 assert_eq!(rt.state.queue.get(6), Some(&was), "{id}");
                 assert!(!keys(&rt, "queue-pick-").is_empty(), "the menu stays");
             }
@@ -937,6 +938,85 @@ mod tests {
         assert!(rt.state.queue.get(5).unwrap().error.is_none() && !says(&rt, &line));
     }
 
+    /// The first of two texts did not fit in memory while it was made.
+    fn out_of_memory(paused_by_user: bool) -> Runtime<AppState> {
+        drawn(|s| {
+            scene_empty(s);
+            s.shell.asked = Some(Vec::new());
+            demo_waiting(s);
+            assert!(queue::pump(s));
+            speak::on_engine(s, &EngineMsg::Response { id: 1, result: Ok(json!({ "job": "job-1" })) });
+            s.queue.set_paused(paused_by_user);
+            let data = json!({ "code": "no_memory", "message": NO_MEMORY });
+            speak::on_engine(
+                s,
+                &EngineMsg::Event(Event { event: "tts.error".into(), job: Some("job-1".into()), data }),
+            );
+        })
+    }
+
+    #[test]
+    fn a_text_that_did_not_fit_in_memory_says_so_in_its_row_whoever_paused_the_queue() {
+        let _heavy = CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        for by_user in [false, true] {
+            let mut rt = out_of_memory(by_user);
+            assert_eq!(rt.state.queue.paused_why().is_none(), by_user);
+            let line = |why: &str| ["Sage", &lang::name("en"), why].join(" · ");
+            assert!(says(&rt, &line(NO_MEMORY)), "{by_user}");
+            crate::i18n::set_for_thread(Lang::Uk);
+            shell::language_changed(&mut rt.state);
+            rt.invalidate();
+            rt.frame(0.1);
+            let said = says(&rt, &line(&t("errors.no_memory")));
+            crate::i18n::set_for_thread(Lang::En);
+            assert!(said, "{by_user}: in the language the app has now");
+        }
+    }
+
+    #[test]
+    fn changing_the_model_of_the_text_the_queue_paused_at_lets_the_queue_go_on() {
+        let _heavy = CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        for by_user in [false, true] {
+            let mut rt = out_of_memory(by_user);
+            let mut pick_dots = |id: u64| {
+                click(&mut rt, &format!("queue-model-{id}"));
+                click(&mut rt, "queue-pick-dots");
+                (rt.state.queue.paused, rt.state.queue.get(1).unwrap().error.is_some())
+            };
+            assert_eq!(pick_dots(2), (true, true), "another text's model");
+            assert_eq!(pick_dots(1), (by_user, false));
+            assert_eq!(queue::pump(&mut rt.state), !by_user);
+            if !by_user {
+                assert_eq!(rt.state.queue.running(), Some(1));
+                let asked = rt.state.shell.asked.as_ref().unwrap();
+                assert_eq!((asked.len(), &asked[1].1["model"]), (2, &json!("dots")));
+            }
+        }
+    }
+
+    #[test]
+    fn the_headers_time_follows_the_model_picked_for_a_waiting_text() {
+        let _heavy = CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        // 260 words are 100 s of speech.
+        let mut rt = drawn(|s| {
+            scene_empty(s);
+            let id = demo(s, &"word ".repeat(260), "Sage", "en", "zonos");
+            s.queue.change(id, |i| i.preset = "speak zonos Best me+rvc en 1".into());
+            book::note_speed(s, "speak zonos Best me+rvc en 1".into(), 1.2);
+            book::note_speed(s, "speak dots Best me+rvc en 1".into(), 6.0);
+        });
+        assert_eq!(left_in(&rt).as_deref(), Some("1 waiting · about 2\u{a0}min left"));
+        for (model, said) in [
+            ("dots", "1 waiting · about 10\u{a0}min left"),
+            ("chatterbox", "1 waiting"),
+            ("zonos", "1 waiting · about 2\u{a0}min left"),
+        ] {
+            click(&mut rt, "queue-model-1");
+            click(&mut rt, &format!("queue-pick-{model}"));
+            assert_eq!(left_in(&rt).as_deref(), Some(said), "{model}");
+        }
+    }
+
     #[test]
     fn the_menu_closes_when_the_item_starts() {
         let _heavy = CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
@@ -1028,10 +1108,13 @@ mod tests {
         assert_eq!(keys(&rt, "queue-try-failed").len(), 0, "a stopped item alone does not show it");
     }
 
+    fn left_in(rt: &Runtime<AppState>) -> Option<String> {
+        rt.elements().into_iter().find(|e| e.key.as_deref() == Some("queue-left")).and_then(|e| e.text)
+    }
+
     /// What the header says of the queue made by `scene`.
     fn summary(scene: impl FnOnce(&mut AppState)) -> Option<String> {
-        let rt = drawn(scene);
-        rt.elements().into_iter().find(|e| e.key.as_deref() == Some("queue-left")).and_then(|e| e.text)
+        left_in(&drawn(scene))
     }
 
     #[test]

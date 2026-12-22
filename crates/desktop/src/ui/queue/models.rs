@@ -227,11 +227,8 @@ fn change(s: &mut AppState, id: u64, model: &str) {
         return;
     }
     let (params, preset, accent) = request(s, &item, model);
-    s.queue.change(id, |i| {
-        (i.params, i.preset, i.accent) = (params, preset, Some(accent));
-        // A waiting item's reason is about the model it had.
-        i.error.take_if(|_| i.status == Status::Waiting);
-    });
+    s.queue.change(id, |i| (i.params, i.preset, i.accent) = (params, preset, Some(accent)));
+    s.queue.memory_eased(id);
 }
 
 #[cfg(test)]
