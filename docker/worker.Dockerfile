@@ -12,8 +12,9 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates curl libgomp1 python3 tini \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=ghcr.io/astral-sh/uv:0.13.13 /uv /usr/local/bin/uv
-# Debian marks its Python as managed by apt, and this image has no other use for it.
-RUN uv pip install --system --break-system-packages --no-cache runpod==2.5.0
+# Debian marks its Python as managed by apt, and this image has no other use for it. The date, the day after this
+# version came out, also fixes the versions of what runpod needs.
+RUN uv pip install --system --break-system-packages --no-cache --exclude-newer 2026-12-12 runpod==2.5.0
 COPY --from=build /out/ /usr/local/bin/
 COPY engine/src /usr/local/lib/mimvox/engine/src
 COPY engine/vendor /usr/local/lib/mimvox/engine/vendor
