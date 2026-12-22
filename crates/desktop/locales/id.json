@@ -1930,6 +1930,7 @@
   "licence.off": "Nonaktif",
   "licence.is_on": "Mode komersial aktif",
   "licence.is_off": "Mode komersial nonaktif: hasil untuk penggunaan pribadi",
+  "licence.after_item": "Mode akan berubah setelah teks yang sedang dibuat selesai.",
   "licence.personal_only": "Hanya untuk penggunaan pribadi",
   "licence.why_model": "Lisensi model ini sendiri melarang penggunaan komersial.",
   "licence.why_stress": "Tekanan katanya berasal dari model bahasa yang dilatih dengan data khusus penggunaan nonkomersial.",

@@ -1930,6 +1930,7 @@
   "licence.off": "关",
   "licence.is_on": "商用模式已开启",
   "licence.is_off": "商用模式已关闭：结果仅供个人使用",
+  "licence.after_item": "正在生成的文本完成后，模式将会切换。",
   "licence.personal_only": "仅限个人使用",
   "licence.why_model": "此模型自身的许可证禁止商业用途。",
   "licence.why_stress": "它的单词重音来自一个语言模型，该模型的训练数据仅限非商业用途。",

@@ -43,15 +43,20 @@ pub(super) fn busy_reason(s: &AppState) -> Option<String> {
 }
 
 pub(super) fn busy_job(s: &AppState) -> Option<String> {
+    busy_with(s, s.speak.is_generating())
+}
+
+/// The queue's item is being made, and nothing else runs.
+pub(super) fn only_an_item(s: &AppState) -> bool {
+    s.speak.is_generating() && busy_with(s, false).is_none()
+}
+
+fn busy_with(s: &AppState, item: bool) -> Option<String> {
     if setuprun::running(s) {
         Some(t("modules.busy_setup"))
     } else if s.book.running() {
         Some(t("modules.busy_book"))
-    } else if s.speak.is_generating()
-        || super::design::generating(s)
-        || super::book::making_voice(s)
-        || super::refclip::making(s)
-    {
+    } else if item || super::design::generating(s) || super::book::making_voice(s) || super::refclip::making(s) {
         Some(t("modules.busy_speech"))
     } else if super::train::is_training(s) {
         Some(t("modules.busy_training"))

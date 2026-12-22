@@ -1994,6 +1994,7 @@
   "licence.off": "Aus",
   "licence.is_on": "Der kommerzielle Modus ist an",
   "licence.is_off": "Der kommerzielle Modus ist aus: Ergebnisse sind für die private Nutzung",
+  "licence.after_item": "Der Modus wechselt, sobald der Text fertig ist, der gerade erzeugt wird.",
   "licence.personal_only": "Nur für private Nutzung",
   "licence.why_model": "Die eigene Lizenz dieses Modells verbietet die kommerzielle Nutzung.",
   "licence.why_stress": "Die Betonung stammt von einem Sprachmodell, das mit Daten nur für nicht kommerzielle Nutzung trainiert wurde.",
