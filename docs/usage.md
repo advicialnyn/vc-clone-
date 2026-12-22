@@ -999,8 +999,8 @@ as soon as it is ready while the rest is still being made, so you hear the first
 hardware the app holds the first segment back a little (*Getting ahead · part k of n*) so playback never stutters.
 
 New speech plays by itself unless you turn autoplay off, with **Play results as they are made** in **Settings** >
-**General** or with **Autoplay: on / off**, also next to Generate in Speak. They are the same switch, and Mimvox keeps
-the choice for the next start. When it is off, speech is made in silence, whatever is playing goes on, and the finished
+**General** or with **Autoplay: on / off** next to Generate in Speak. They are the same switch, and Mimvox keeps the
+choice for the next start. When it is off, speech is made in silence, whatever is playing goes on, and the finished
 phrase waits under [Results](#results-and-export); a finished take in Design waits in its list. Turn it on while speech
 is being made, and that speech plays from its beginning when its next part is ready.
 

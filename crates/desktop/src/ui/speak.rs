@@ -2413,13 +2413,41 @@ mod autoplay_tests {
         next(&mut s, 0);
         let a = next(&mut s, 1);
         assert_eq!(a.held, [PathBuf::from("c0.wav"), "c1.wav".into()]);
-        assert!(playbar::playing(&s, &other) && s.shell.toasts.is_empty());
+        assert!(playbar::playing(&s, &other) && s.playbar.given.is_empty());
 
         crate::ui::settings::set_autoplay(&mut s, true);
         let a = next(&mut s, 2);
         assert!(a.audible && a.began && a.held.is_empty());
-        // Tests have no sound device: the one toast is the attempt to play the first chunk.
-        assert_eq!(s.shell.toasts.len(), 1);
+        let given = [("play_live", "c0.wav"), ("enqueue", "c1.wav"), ("enqueue", "c2.wav")];
+        assert_eq!(s.playbar.given, given.map(|(how, path)| (how, path.into())));
+    }
+
+    #[test]
+    fn autoplay_switched_off_after_the_sound_started_still_releases_the_next_chunk() {
+        let mut s = AppState::default();
+        let mut a = Active::new(1, 0.0, "Hello.".into(), "a".into());
+        (a.total, a.exact, a.audible, a.began) = (2, true, true, true);
+        crate::ui::settings::set_autoplay(&mut s, false);
+        on_chunk(&mut s, a, TtsChunk { index: 1, segments: 2, ..chunk("c1.wav") });
+        let Gen::Active(a) = &s.speak.gen_ else { panic!() };
+        assert!(a.audible && a.held.is_empty());
+        assert_eq!(s.playbar.given, [("enqueue", "c1.wav".into())]);
+    }
+
+    #[test]
+    fn autoplay_switched_on_after_the_last_chunk_plays_when_the_job_ends() {
+        let mut s = AppState::default();
+        crate::ui::settings::set_autoplay(&mut s, false);
+        let mut a = Active::new(1, 0.0, "Hello.".into(), "a".into());
+        a.job = Some("job1".into());
+        on_chunk(&mut s, a, chunk("c0.wav"));
+        crate::ui::settings::set_autoplay(&mut s, true);
+        assert!(s.playbar.given.is_empty());
+        let data = json!({ "path": "done.wav", "duration_s": 2.0, "elapsed_s": 1.0 });
+        let done = protocol::Event { event: "tts.done".into(), job: Some("job1".into()), data };
+        on_engine(&mut s, &EngineMsg::Event(done));
+        assert!(matches!(s.speak.gen_, Gen::Idle));
+        assert_eq!(s.playbar.given, [("play_live", "c0.wav".into())]);
     }
 
     #[test]
