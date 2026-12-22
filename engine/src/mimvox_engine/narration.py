@@ -112,11 +112,13 @@ def voiced_segments(
     out: list[tuple[str, int, str, str, str | None, str | None]] = []
     if title and title.strip():
         t = clean_text(title).replace("\n\n", " ")
+        if read:  # before the full stop is added: Normox says "Глава 2" and "Глава 2." differently
+            t = read(t)
         if not re.search(r"[.!?…:;]$", t.rstrip(_CLOSERS)):
             t += "."
         out.extend(
             (s.text, PAUSES["clause"], "clause", "narrator", s.style, s.speed)
-            for s in tts.segment_text(read(t) if read else t, count, fixed=BUDGET_TOKENS, supported=supported)
+            for s in tts.segment_text(t, count, fixed=BUDGET_TOKENS, supported=supported)
         )
         if out:
             out[-1] = (out[-1][0], PAUSES["title"], "title", "narrator", *out[-1][4:])
