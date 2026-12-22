@@ -1,11 +1,11 @@
 """Receivers on real computers: speed, order and what happens when one goes away (docs/protocol/11-receivers.md).
 
-    python tools/receivers/lab.py speak --on arch --model zonos
+    python tools/receivers/lab.py speak --on desk --model zonos
     python tools/receivers/lab.py book --model dots                       the host alone
-    python tools/receivers/lab.py book --model dots --with arch,debian
-    python tools/receivers/lab.py dub --model dots --with arch
-    python tools/receivers/lab.py trip --model zonos --on arch
-    python tools/receivers/lab.py fault --model dots --with arch --what freeze
+    python tools/receivers/lab.py book --model dots --with desk,attic
+    python tools/receivers/lab.py dub --model dots --with desk
+    python tools/receivers/lab.py trip --model zonos --on desk
+    python tools/receivers/lab.py fault --model dots --with desk --what freeze
 
 The computers are in ~/.config/mimvox-receivers-lab/machines.toml. Each has a test folder with the source in `src`, the
 installed voice models in `data` and `mimvox-server`; the host's engine uses the runtime it names and a data folder of
