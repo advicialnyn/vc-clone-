@@ -513,7 +513,7 @@ pub fn engine_refused(s: &mut AppState) {
     s.licence.notice = Some(Notice::Engine);
 }
 
-fn ask(s: &mut AppState) {
+pub(super) fn ask(s: &mut AppState) {
     if store::ask(s) || s.licence.asking {
         return;
     }
@@ -1590,6 +1590,7 @@ pub fn scenes() -> &'static [super::Scene] {
 mod tests {
     use super::*;
     use crate::engine::path::FullPath;
+    use mimvox_licence::cloud::client::{News, Refused};
     use mimvox_licence::{Receipt, SigningKey, seal};
     use std::io::Read;
 
@@ -2727,6 +2728,24 @@ mod tests {
         }
         assert!(asked.recv_timeout(std::time::Duration::from_secs(20)).is_ok());
         assert!(asked.recv_timeout(std::time::Duration::from_millis(500)).is_err());
+    }
+
+    #[test]
+    fn a_licence_the_cloud_calls_revoked_is_checked() {
+        for (refused, checks) in [(Refused::Revoked, true), (Refused::NotActive, false), (Refused::Closed, false)] {
+            let disk = Disk::new("cloud-revoked").saved(State::Active);
+            let mut s = disk.app();
+            let (server, asked) = answering(disk.receipt(ID, State::Revoked));
+            s.licence.server = server;
+            s.licence.licence = Some(Disk::licence(ID, 427193));
+            (s.licence.active, s.licence.commercial) = (true, true);
+            cloud::told(&mut s, 0, ID, News::Balance(Err(refused)));
+            assert_eq!(s.licence.asking, checks);
+            assert_eq!(
+                asked.recv_timeout(std::time::Duration::from_millis(if checks { 20_000 } else { 300 })).is_ok(),
+                checks
+            );
+        }
     }
 
     #[test]

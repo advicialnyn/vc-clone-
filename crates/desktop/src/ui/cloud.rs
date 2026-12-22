@@ -78,7 +78,7 @@ fn no_proof(s: &mut AppState, turn: u64) {
 }
 
 /// `turn` is the one the question was asked in, `id` the licence whose file was its proof.
-fn told(s: &mut AppState, turn: u64, id: &str, news: News) {
+pub(super) fn told(s: &mut AppState, turn: u64, id: &str, news: News) {
     let balance = match news {
         News::Prices(Ok(prices)) => {
             s.cloud.prices = Some(prices);
@@ -103,6 +103,10 @@ fn told(s: &mut AppState, turn: u64, id: &str, news: News) {
         Err(why) => why,
     };
     eprintln!("mimvox: the cloud gave no balance: {refused:?}");
+    if refused == Refused::Revoked {
+        // The licence server's signed receipt ends Commercial mode, not this answer.
+        licence::ask(s);
+    }
     s.cloud.said = match refused {
         Refused::NotActive => Some(Said::key("cloud.not_active")),
         Refused::Revoked => Some(Said::key("licence.revoked")),
