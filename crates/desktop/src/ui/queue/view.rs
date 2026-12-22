@@ -1,4 +1,4 @@
-use super::{Item, Made, New, Status, listen};
+use super::{Item, Made, New, Status, listen, models};
 use crate::i18n::{Said, t, tf};
 use crate::state::{AppState, Screen};
 use crate::ui::components::{Button, empty_state, glass_card, glass_panel, icon_el, icons, play_button, progress_bar};
@@ -164,8 +164,8 @@ fn heading(p: Palette, said: String) -> El {
     row().w_full().pt(4.0).child(text(said).font(ty::LABEL).color(p.text_dim))
 }
 
-fn meta(item: &Item) -> String {
-    let mut parts = vec![item.voice.clone()];
+fn meta(s: &AppState, item: &Item) -> String {
+    let mut parts = vec![item.voice.clone(), models::name(s, item)];
     match item.status {
         Status::Waiting | Status::Running => parts.push(lang::name(&item.lang)),
         Status::Done => {
@@ -213,7 +213,7 @@ fn item_row(s: &AppState, p: Palette, item: &Item) -> El {
                 .gap(8.0)
                 .center_y()
                 .child(
-                    text(meta(item))
+                    text(meta(s, item))
                         .font(ty::CAPTION)
                         .color(if item.status == Status::Failed { p.bad } else { p.text_faint })
                         .wrap()
@@ -273,21 +273,27 @@ fn remove_button(p: Palette, id: u64) -> El {
         .build(p)
 }
 
-fn demo(s: &mut AppState, said: &str, voice: &str, lang: &str) -> u64 {
+fn demo(s: &mut AppState, said: &str, voice: &str, lang: &str, model: &str) -> u64 {
     let new = New {
         text: said.into(),
         voice_id: "me".into(),
         voice: voice.into(),
         lang: lang.into(),
         preset: String::new(),
-        params: json!({}),
+        params: json!({ "model": model, "exact_stress": true }),
     };
     s.queue.add(new, 0.0)
 }
 
 pub(in crate::ui) fn demo_waiting(s: &mut AppState) {
-    demo(s, "The second chapter starts on a cold morning, long before anyone in the house is awake.", "Sage", "en");
-    demo(s, "Привіт! За хвилину цей абзац прозвучить моїм власним голосом.", "Taras", "uk");
+    demo(
+        s,
+        "The second chapter starts on a cold morning, long before anyone in the house is awake.",
+        "Sage",
+        "en",
+        "zonos",
+    );
+    demo(s, "Привіт! За хвилину цей абзац прозвучить моїм власним голосом.", "Taras", "uk", "auto");
 }
 
 fn scene_empty(s: &mut AppState) {
@@ -299,7 +305,8 @@ const YESTERDAY: &str = "Yesterday's text, made while the computer had nothing e
 
 fn scene_mixed(s: &mut AppState) {
     scene_empty(s);
-    let done = demo(s, YESTERDAY, "Sage", "en");
+    speak::demo_models(s);
+    let done = demo(s, YESTERDAY, "Sage", "en", "auto");
     s.queue.started(done);
     let made = Made {
         path: "/tmp/queue1.mp3".into(),
@@ -307,9 +314,10 @@ fn scene_mixed(s: &mut AppState) {
         duration_s: 151.0,
         elapsed_s: Some(48.0),
         personal: false,
+        made_by: Some("omnivoice".into()),
     };
     s.queue.done(done, made);
-    let failed = demo(s, "A text that could not be made.", "Sage", "pl");
+    let failed = demo(s, "A text that could not be made.", "Sage", "pl", "voxcpm");
     s.queue.started(failed);
     s.queue.failed(
         failed,
@@ -317,7 +325,7 @@ fn scene_mixed(s: &mut AppState) {
          Install one in Settings > Modules, choose it in Speak, and then try this text again."
             .into(),
     );
-    let stopped = demo(s, "A text that was stopped half way.", "Sage", "en");
+    let stopped = demo(s, "A text that was stopped half way.", "Sage", "en", "auto");
     s.queue.started(stopped);
     s.queue.stopped(stopped);
     let running = demo(
@@ -326,6 +334,7 @@ fn scene_mixed(s: &mut AppState) {
          long texts.\n\nA second paragraph follows it.",
         "Sage",
         "en",
+        "chatterbox",
     );
     s.queue.started(running);
     speak::demo_part(s, running, 12, 47);
@@ -485,6 +494,23 @@ mod tests {
         click(&mut rt, "queue-clear");
         click(&mut rt, "queue-clear-yes");
         assert_eq!(keys(&rt, "queue-item-"), ["4", "5", "6"]);
+    }
+
+    #[test]
+    fn every_row_names_its_model_after_the_voice() {
+        let _heavy = CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        let rt = drawn(scene_mixed);
+        let line = |parts: &[&str]| parts.join(" · ");
+        let made = tf("queue.made_in", &[("time", &fmt_time(48.0))]);
+        assert!(says(&rt, &line(&["Sage", "OmniVoice", &fmt_time(151.0), &made])), "made as Auto");
+        assert!(says(&rt, &line(&["Sage", "Chatterbox", &lang::name("en")])), "being made");
+        for (lang, model) in [("en", t("speak.model_auto")), ("uk", "HolosTTS".into())] {
+            let rt = drawn(|s| {
+                scene_mixed(s);
+                (s.queue.items[0].made_by, s.queue.items[0].lang) = (None, lang.into());
+            });
+            assert!(says(&rt, &line(&["Sage", &model, &fmt_time(151.0), &made])), "the engine did not say: {lang}");
+        }
     }
 
     fn says(rt: &Runtime<AppState>, line: &str) -> bool {

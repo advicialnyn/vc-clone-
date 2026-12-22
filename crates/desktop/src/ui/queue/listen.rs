@@ -255,6 +255,7 @@ pub(in crate::ui) mod tests {
             duration_s: 0.0,
             elapsed_s: None,
             personal: false,
+            made_by: None,
             error: None,
         }
     }

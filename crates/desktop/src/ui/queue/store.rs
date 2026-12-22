@@ -262,7 +262,10 @@ mod tests {
         let mut q = QueueState::default();
         let id = q.add(new("a"), 1.0);
         q.started(id);
-        q.done(id, Made { path: path.clone(), play: path, duration_s: 1.0, elapsed_s: None, personal: false });
+        q.done(
+            id,
+            Made { path: path.clone(), play: path, duration_s: 1.0, elapsed_s: None, personal: false, made_by: None },
+        );
         q
     }
 

@@ -568,6 +568,7 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
                     duration_s: take.duration_s,
                     elapsed_s: take.elapsed_s,
                     personal: take.personal,
+                    made_by: ev.data["model"].as_str().map(str::to_owned),
                 };
                 s.speak.takes.insert(0, take);
                 s.speak.gen_ = Gen::Idle;
@@ -1301,7 +1302,7 @@ fn model_help(id: &str) -> String {
     }
 }
 
-fn model_label(s: &AppState, id: &str) -> String {
+pub(super) fn model_label(s: &AppState, id: &str) -> String {
     if id == "auto" {
         return t("speak.model_auto");
     }

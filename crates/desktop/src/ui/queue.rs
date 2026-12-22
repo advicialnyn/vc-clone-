@@ -1,4 +1,5 @@
 pub mod listen;
+mod models;
 pub mod store;
 pub mod view;
 
@@ -66,6 +67,9 @@ pub struct Item {
     pub elapsed_s: Option<f32>,
     #[serde(default)]
     pub personal: bool,
+    /// The id of the model that made the item, as the engine names it.
+    #[serde(default)]
+    pub made_by: Option<String>,
     #[serde(default)]
     pub error: Option<String>,
 }
@@ -85,6 +89,7 @@ pub struct Made {
     pub duration_s: f32,
     pub elapsed_s: Option<f32>,
     pub personal: bool,
+    pub made_by: Option<String>,
 }
 
 pub struct QueueState {
@@ -151,6 +156,7 @@ impl QueueState {
             duration_s: 0.0,
             elapsed_s: None,
             personal: false,
+            made_by: None,
             error: None,
         });
         self.dirty = true;
@@ -199,6 +205,7 @@ impl QueueState {
             i.duration_s = made.duration_s;
             i.elapsed_s = made.elapsed_s;
             i.personal = made.personal;
+            i.made_by = made.made_by;
         });
         self.drop_oldest_finished();
     }
@@ -483,6 +490,7 @@ mod tests {
             duration_s: 3.0,
             elapsed_s: Some(1.0),
             personal: false,
+            made_by: None,
         }
     }
 
@@ -745,6 +753,20 @@ mod run_tests {
         assert_eq!(asked(&s), [("tts.generate".to_owned(), json!({ "text": "Hello." }))]);
         assert_eq!((s.queue.running(), s.speak.is_generating()), (Some(id), true));
         assert!(s.shell.toasts.is_empty());
+    }
+
+    #[test]
+    fn a_made_item_keeps_the_model_that_the_engine_names() {
+        for (data, wanted) in
+            [(json!({ "path": "/o/a.wav", "model": "holos" }), Some("holos")), (json!({ "path": "/o/a.wav" }), None)]
+        {
+            let mut s = ready();
+            let id = add(&mut s, new("a"));
+            pump(&mut s);
+            answer(&mut s, 1, Ok(json!({ "job": "job-1" })));
+            speak::on_engine(&mut s, &event("tts.done", "job-1", data));
+            assert_eq!((status(&s, id), s.queue.get(id).unwrap().made_by.as_deref()), (Status::Done, wanted));
+        }
     }
 
     #[test]
