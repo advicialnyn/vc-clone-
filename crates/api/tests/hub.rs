@@ -91,6 +91,16 @@ impl Shared {
         tokio::time::timeout(Duration::from_secs(20), done).await.unwrap();
     }
 
+    /// The app gets an event only after those who subscribe to the hub.
+    async fn app_hears_an_end(&self) {
+        let heard = async {
+            while self.ends.lock().unwrap().is_empty() {
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+        };
+        tokio::time::timeout(Duration::from_secs(20), heard).await.unwrap();
+    }
+
     fn freed(&self) -> usize {
         self.freed.load(Ordering::SeqCst)
     }
@@ -138,6 +148,7 @@ async fn the_hub_works_while_a_call_or_its_job_runs() {
     assert!(started["job"].is_string() && hub.working(), "a job");
     shared.job_ends(&mut events).await;
     assert!(!hub.working());
+    shared.app_hears_an_end().await;
     assert_eq!(*shared.ends.lock().unwrap(), [false], "the app hears of the end after the hub");
     assert_eq!(shared.freed(), 0, "the app heard it from the engine");
 
