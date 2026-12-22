@@ -80,7 +80,16 @@ impl Setup {
 
     async fn start_engine(&mut self) {
         let mut events = self.hub.subscribe();
-        self.hub.attach(EngineClient::spawn(&self.cfg, self.hub.sink()).unwrap());
+        // An engine that another test starts right now has a copy of the last engine's lock until its program runs.
+        let engine = soon("engine", async {
+            loop {
+                match EngineClient::spawn(&self.cfg, self.hub.sink()) {
+                    Ok(engine) => break engine,
+                    Err(_) => tokio::time::sleep(Duration::from_millis(5)).await,
+                }
+            }
+        });
+        self.hub.attach(engine.await);
         soon("ready", async { while events.recv().await.unwrap().event != "ready" {} }).await;
     }
 
@@ -147,8 +156,15 @@ impl Setup {
         all.filter(|(m, _)| m == method).map(|(_, params)| params).collect()
     }
 
-    fn folders(&self) -> usize {
-        std::fs::read_dir(self.cfg.data_dir.join("tmp/receiver").as_path()).map_or(0, Iterator::count)
+    /// The files of a host go once its last block has let go of them, which can be after the host has left.
+    async fn until_no_files(&self) {
+        let left = || std::fs::read_dir(self.cfg.data_dir.join("tmp/receiver").as_path()).map_or(0, Iterator::count);
+        soon("end of the files", async {
+            while left() > 0 {
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+        })
+        .await;
     }
 
     async fn end(self) {
@@ -268,7 +284,7 @@ async fn blocks_are_made_and_nothing_is_left_behind() {
     assert_eq!(asked[0]["params"], json!({ "temperature": 0.7 }));
     drop(host);
     s.until_listening().await;
-    assert_eq!(s.folders(), 0);
+    s.until_no_files().await;
     s.end().await;
 }
 
@@ -390,13 +406,7 @@ async fn a_host_that_goes_in_the_middle_of_a_block_frees_the_engine() {
     assert_eq!(s.asked("block.cancel").len(), 1);
     drop(next);
     s.until_listening().await;
-    // The folder of the first host goes only once the engine has let go of its block.
-    soon("empty folder", async {
-        while s.folders() > 0 {
-            tokio::time::sleep(Duration::from_millis(5)).await
-        }
-    })
-    .await;
+    s.until_no_files().await;
     s.end().await;
 }
 
@@ -524,7 +534,8 @@ async fn a_new_code_cuts_the_host_off() {
     let _host = s.host("desk").await;
     s.receiver.apply(None);
     s.until(Status::Off).await;
-    assert!(TcpStream::connect(("127.0.0.1", s.port)).await.is_err());
+    // An engine that another test starts right now has a copy of the closed socket until its program runs.
+    soon("closed port", async { while TcpStream::connect(("127.0.0.1", s.port)).await.is_ok() {} }).await;
     s.end().await;
 }
 

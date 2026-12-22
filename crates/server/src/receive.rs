@@ -78,12 +78,18 @@ async fn listen(options: &Options, data_dir: &FullPath, hub: &Hub) -> anyhow::Re
     let own = if voices::image_parts().is_some() { Vec::new() } else { own_addresses() };
     let mut hosts = own.iter().map(ToString::to_string);
     println!("{}", address::line(&hosts.next().unwrap_or_else(|| ADDRESS.into()), port, &code));
-    eprintln!("mimvox-server: ready for a host; give it the line above, which holds the code, and nobody else");
+    eprintln!("mimvox-server: the line above lets a host in; it holds the code, so give it to nobody else");
     let others: Vec<String> = hosts.collect();
     if own.is_empty() {
         eprintln!("mimvox-server: write the address of this computer in place of {ADDRESS}");
     } else if !others.is_empty() {
         eprintln!("mimvox-server: other addresses of this computer: {}", others.join(", "));
+    }
+    // Without a desktop nobody sees the question of the firewall, and it drops every connection in silence.
+    if cfg!(windows) {
+        eprintln!(
+            "mimvox-server: if the host cannot connect, allow mimvox-server in Windows Firewall for private networks"
+        );
     }
     follow(&mut statuses).await
 }

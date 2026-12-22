@@ -233,19 +233,13 @@ impl Host {
                 }
             };
             tokio::select! {
+                // In this order: the end of the listening also ends the host's session, and that is no return to waiting.
+                biased;
                 () = self.stop.cancelled() => break,
-                accepted = listener.accept() => match accepted {
-                    Ok((stream, _)) => {
-                        let _ = stream.set_nodelay(true);
-                        oldest.retain(|s| !s.is_finished());
-                        if oldest.len() >= MAX_STRANGERS && let Some(first) = oldest.pop_front() {
-                            first.abort();
-                        }
-                        let root = files::root(&self.listen.data_dir, FOLDERS.fetch_add(1, Ordering::Relaxed));
-                        oldest.push_back(strangers.spawn(greet(stream, self.listen.code.clone(), root)));
-                    }
-                    Err(_) => tokio::time::sleep(ACCEPT_PAUSE).await,
-                },
+                () = left => {
+                    seat = None;
+                    (self.report)(Status::Listening(self.addr));
+                }
                 Some(greeted) = strangers.join_next() => {
                     let Ok(Some(guest)) = greeted else { continue };
                     if let Some(first) = &seat {
@@ -264,10 +258,18 @@ impl Host {
                     }
                     seat = self.seat(guest);
                 }
-                () = left => {
-                    seat = None;
-                    (self.report)(Status::Listening(self.addr));
-                }
+                accepted = listener.accept() => match accepted {
+                    Ok((stream, _)) => {
+                        let _ = stream.set_nodelay(true);
+                        oldest.retain(|s| !s.is_finished());
+                        if oldest.len() >= MAX_STRANGERS && let Some(first) = oldest.pop_front() {
+                            first.abort();
+                        }
+                        let root = files::root(&self.listen.data_dir, FOLDERS.fetch_add(1, Ordering::Relaxed));
+                        oldest.push_back(strangers.spawn(greet(stream, self.listen.code.clone(), root)));
+                    }
+                    Err(_) => tokio::time::sleep(ACCEPT_PAUSE).await,
+                },
             }
         }
         if let Some(seat) = seat {
