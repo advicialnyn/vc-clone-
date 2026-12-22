@@ -36,9 +36,7 @@ pub fn allow(port: u16) -> Allowed {
 pub fn open_settings(found: Firewall) -> std::io::Result<()> {
     let (program, page) = match found {
         Firewall::Windows | Firewall::WindowsPublic => ("explorer.exe", "ms-settings:network-status"),
-        Firewall::Mac => {
-            ("/usr/bin/open", "x-apple.systempreferences:com.apple.Network-Settings.extension?Firewall")
-        }
+        Firewall::Mac => ("/usr/bin/open", "x-apple.systempreferences:com.apple.Network-Settings.extension?Firewall"),
         _ => return Err(std::io::ErrorKind::Unsupported.into()),
     };
     // `explorer.exe` ends with 1 when it has opened the page too.
@@ -164,7 +162,7 @@ mod system {
         }
     }
 
-    fn read() -> Result<(Vec<Profile>, Vec<Rule>)> {
+    pub fn read() -> Result<(Vec<Profile>, Vec<Rule>)> {
         // SAFETY: calls of the COM interfaces as they are declared; a thread that has COM already keeps it.
         unsafe {
             let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
@@ -426,6 +424,33 @@ mod tests {
                 "advfirewall firewall set rule name=\"mimvox.exe\" dir=in program=\"{EXE}\" protocol=TCP new {how}"
             )
         );
+    }
+
+    #[cfg(windows)]
+    #[test]
+    #[ignore = "changes the firewall, for a machine that is thrown away: cargo test -- --ignored, as administrator"]
+    fn windows_takes_the_command_of_allow() {
+        use std::os::windows::process::CommandExt;
+        const TRIED: &str = r"C:\Mimvox tried & gone\mimvox.exe";
+        let netsh = |told: &str| std::process::Command::new("netsh").raw_arg(told).status().unwrap().success();
+        let rules = || system::read().unwrap().1;
+        let judged = || judge(&[network(PRIVATE)], &rules(), TRIED, 7862);
+        let only_those = format!("advfirewall firewall delete rule name=all program=\"{TRIED}\"");
+        assert_eq!(judged(), Firewall::Windows);
+        assert!(netsh(&command(&rules(), TRIED, 7862)));
+        assert_eq!(judged(), Firewall::Open);
+        assert!(netsh(&only_those));
+        for protocol in ["TCP", "UDP"] {
+            assert!(netsh(&format!(
+                "advfirewall firewall add rule name=\"mimvox.exe\" dir=in program=\"{TRIED}\" action=block \
+                 protocol={protocol} profile=private"
+            )));
+        }
+        assert_eq!(judged(), Firewall::Windows);
+        assert!(netsh(&command(&rules(), TRIED, 7862)));
+        let after = judged();
+        assert!(netsh(&only_those));
+        assert_eq!(after, Firewall::Open);
     }
 
     #[test]

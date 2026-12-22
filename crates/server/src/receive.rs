@@ -95,12 +95,16 @@ async fn listen(options: &Options, data_dir: &FullPath, hub: &Hub) -> anyhow::Re
 fn in_the_way(found: Firewall, port: u16) -> Option<String> {
     Some(match found {
         Firewall::Open | Firewall::Unknown => return None,
-        Firewall::Windows => "Windows Firewall lets no other computer in: allow this program in it for private networks, \
+        Firewall::Windows => {
+            "Windows Firewall lets no other computer in: allow this program in it for private networks, \
              under \"Allow an app through firewall\""
-            .into(),
-        Firewall::WindowsPublic => "Windows Firewall lets no other computer in, because this network is set to public: \
+                .into()
+        }
+        Firewall::WindowsPublic => {
+            "Windows Firewall lets no other computer in, because this network is set to public: \
              if it is your own, set it to private, and allow this program for private networks"
-            .into(),
+                .into()
+        }
         Firewall::Mac => "the firewall of this Mac lets no other computer in: allow incoming connections for this \
              program in its options"
             .into(),

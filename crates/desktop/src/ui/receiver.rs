@@ -463,12 +463,8 @@ struct Look {
 }
 
 fn firewall_look(found: Firewall) -> Look {
-    let blocks = |detail: String, act| Look {
-        link: Link::Broken(Tone::Warning),
-        title: t("receiver.firewall"),
-        detail,
-        act,
-    };
+    let blocks =
+        |detail: String, act| Look { link: Link::Broken(Tone::Warning), title: t("receiver.firewall"), detail, act };
     match found {
         Firewall::WindowsPublic => blocks(t("receiver.firewall_public"), Act::Settings(found)),
         Firewall::Mac => blocks(t("receiver.firewall_mac"), Act::Settings(found)),
@@ -482,7 +478,8 @@ fn firewall_look(found: Firewall) -> Look {
 
 fn look(s: &AppState) -> Look {
     let said = |link, title: String| Look { link, title, detail: t("receiver.leave_open"), act: Act::Nothing };
-    let broken = |tone, title: String, detail: String| Look { link: Link::Broken(tone), title, detail, act: Act::TryAgain };
+    let broken =
+        |tone, title: String, detail: String| Look { link: Link::Broken(tone), title, detail, act: Act::TryAgain };
     let failed = |detail| broken(Tone::Danger, t("receiver.cannot_connect"), detail);
     if commercial(s) {
         let look = broken(Tone::Warning, t("receiver.not_ready"), t("receiver.commercial"));

@@ -246,7 +246,7 @@ fn look_of(s: &AppState, r: &Receiver) -> Look {
         }
         Some("not_allowed") => {
             let mac = cfg!(target_os = "macos");
-            let what = t(if mac { "receivers.not_allowed_mac" } else { "receivers.not_allowed_what" });
+            let what = if mac { t("receivers.not_allowed_mac") } else { t("receivers.not_allowed_what") };
             look(Tone::Danger, &t("receivers.not_allowed"), Some(&what))
         }
         Some("refused") => look(Tone::Danger, &t("receivers.refused"), Some(&t("receivers.refused_what"))),
