@@ -72,6 +72,10 @@ class Machine:
     runtime: str = ""
     models: list[str] = field(default_factory=list)
     port: int = 7862
+    tunnel: int = 0  # a port here that SSH leads to the computer's own, past its firewall
+
+    def reached(self) -> str:
+        return f"127.0.0.1:{self.tunnel}" if self.tunnel else f"{self.address}:{self.port}"
 
     def path(self, *names: str) -> str:
         pure = PureWindowsPath if self.os == "windows" else PurePosixPath
@@ -257,6 +261,7 @@ class Receiver:
         self.machine = machine
         self.log = out / f"receiver-{machine.name}.log"
         self.proc: subprocess.Popen[str] | None = None
+        self.tunnel: subprocess.Popen[bytes] | None = None
         self.address = ""
 
     def start(self, new_code: bool = False) -> None:
@@ -280,7 +285,11 @@ class Receiver:
         line = self.proc.stdout.readline().strip()
         if not line.startswith("mimvox://"):
             raise LabError(f"{m.name}: no address, see {self.log}")
-        self.address = re.sub(r"^mimvox://[^/]+/", f"mimvox://{m.address}:{m.port}/", line)
+        if m.tunnel and self.tunnel is None:
+            through = f"{m.tunnel}:127.0.0.1:{m.port}"
+            self.tunnel = subprocess.Popen(["ssh", "-N", "-o", "LogLevel=ERROR", "-L", through, *m.ssh])
+            time.sleep(3)
+        self.address = re.sub(r"^mimvox://[^/]+/", f"mimvox://{m.reached()}/", line)
 
     @property
     def code(self) -> str:
@@ -303,7 +312,7 @@ class Receiver:
         found = []
         for line in text.splitlines():
             pid, _, args = line.strip().partition(" ")
-            if m.dir not in args or not pid.isdigit() or re.match(r"ps |\S*sh -c |powershell|ssh |cmd", args):
+            if m.dir not in args or not pid.isdigit() or re.match(r"ps |\S*sh -c |powershell|ssh |\S*cmd", args):
                 continue
             sort = "server" if "mimvox-server" in args else "engine" if "-m mimvox_engine" in args else "worker"
             if kind in ("", sort):
@@ -340,6 +349,8 @@ class Receiver:
             time.sleep(1)
         left = [args for _, args in self.processes()] + self.files()
         self.sweep()
+        if self.tunnel:
+            self.tunnel.kill()
         return left
 
     def leaks(self, secrets: list[str]) -> list[str]:
@@ -361,9 +372,8 @@ class Proxy:
     def __init__(self, port: int, machine: Machine, delay_ms: float = 0) -> None:
         self.port = port
         program = str(ROOT / "tools" / "receivers" / "proxy.py")
-        to = f"{machine.address}:{machine.port}"
         self.proc = subprocess.Popen(
-            [sys.executable, program, "--listen", str(port), "--to", to, "--delay-ms", str(delay_ms)],
+            [sys.executable, program, "--listen", str(port), "--to", machine.reached(), "--delay-ms", str(delay_ms)],
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             text=True,
