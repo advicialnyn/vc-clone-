@@ -213,7 +213,7 @@
   "tab.queue": "Warteschlange",
   "tab.queue_count": "Warteschlange ({n})",
   "queue.paused_why": "Die Warteschlange ist pausiert. {why}",
-  "queue.retry_failed": "Fehlgeschlagene erneut",
+  "queue.retry_failed": "Fehlgeschlagene erneut versuchen",
   "queue.count_waiting": "{n} wartend",
   "queue.speak_keeps_voice": "Die Stimme {voice} gibt es nicht mehr. „Sprechen“ behält die bisherige Stimme.",
   "queue.added": "Zur Warteschlange hinzugefügt. Wartend: {n}.",

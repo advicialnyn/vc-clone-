@@ -242,7 +242,7 @@
   "queue.empty_title": "Kolejka jest pusta",
   "queue.empty_sub": "Naciśnij Generuj na karcie Mowa. Dodaj dowolną liczbę tekstów: powstaną jeden po drugim, nawet przez noc.",
   "queue.model_language": "{model} nie mówi w tym języku ({lang}).",
-  "queue.voice_gone": "Głos tego tekstu już nie istnieje.",
+  "queue.voice_gone": "Głosu tego tekstu już nie ma.",
   "queue.make_again": "Wygeneruj ponownie z modelem…",
   "queue.make_next": "Wygeneruj jako następny",
   "queue.open_in_speak": "Otwórz na karcie Mowa",

@@ -77,7 +77,7 @@
   solo finché non premi riproduci, attivi Autoplay a lettore chiuso o aggiungi o riprovi un testo mentre nessun altro è
   in attesa o in corso.
 * **Modificare un testo già in coda:** ogni riga della scheda Coda indica il suo modello vocale, e lì puoi darne un
-  altro a un testo in attesa, non riuscito o fermato. **Genera per prossimo** mette al primo posto un testo in attesa,
+  altro a un testo in attesa, non riuscito o fermato. **Genera come prossimo** mette al primo posto un testo in attesa,
   un clic su un testo lo mostra per intero e **Apri in Parla** lo riporta in Parla con le sue impostazioni.
 * **Più opzioni per i testi completati e non riusciti della coda:** **Genera di nuovo con…** genera ancora una volta un
   testo completato con il modello che scegli, e le righe completate hanno **Esporta come…** e **Mostra nella cartella**.

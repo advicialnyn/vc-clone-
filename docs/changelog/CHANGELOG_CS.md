@@ -71,9 +71,9 @@
 * **Změna textu, který už je ve frontě:** každý řádek karty Fronta uvádí svůj hlasový model a textu, který čeká,
   nepovedl se nebo byl zastaven, tam můžete dát jiný. **Zpracovat jako další** posune čekající text na první místo,
   kliknutím na text ho zobrazíte celý a **Otevřít na kartě Řeč** ho vrátí do Řeči i s nastavením.
-* **Více možností pro hotové a neúspěšné texty ve frontě:** **Vytvořit znovu s modelem…** vytvoří hotový text ještě
-  jednou s modelem, který vyberete, a hotové řádky mají **Exportovat…** a **Zobrazit ve složce**. **Zkusit neúspěšné
-  znovu** vrátí do fronty všechny neúspěšné texty najednou.
+* **Více možností pro hotové a neúspěšné texty ve frontě:** **Vytvořit znovu s modelem…** ještě jednou namluví hotový
+  text modelem, který vyberete, a hotové řádky mají **Exportovat…** a **Zobrazit ve složce**. **Zkusit neúspěšné znovu**
+  vrátí do fronty všechny neúspěšné texty najednou.
 * **Kolik toho ve frontě zbývá:** karta Fronta ukazuje, kolik textů čeká, a jakmile Mimvox ví, jak rychlé jsou jejich
   modely na vašem počítači, také jak dlouho asi potrvají.
 * **Model, který se nevejde do paměti, frontu pozastaví:** text se vrátí mezi čekající a fronta řekne proč, takže

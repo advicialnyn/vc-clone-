@@ -239,7 +239,7 @@
   "queue.empty_title": "Nothing in the queue",
   "queue.empty_sub": "Press Generate in Speak. Add as many texts as you like: they are made one after another, even overnight.",
   "queue.model_language": "{model} does not speak {lang}.",
-  "queue.voice_gone": "This text's voice no longer exists.",
+  "queue.voice_gone": "This text's voice is gone.",
   "queue.make_again": "Make again with…",
   "queue.make_next": "Make next",
   "queue.open_in_speak": "Open in Speak",

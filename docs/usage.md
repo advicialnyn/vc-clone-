@@ -1027,9 +1027,9 @@ again, in about 10 seconds.
 ### The queue
 
 Every text you generate in Speak is an item in the queue. Mimvox makes the items one after another, in the order you
-added them, so you can add many texts and leave the computer to work, even overnight. An item keeps the voice, language,
-model, speed, format and other settings it was added with: what you change in Speak later applies only to the texts you
-add after that. Only its model can be changed later, in the Queue tab.
+added them, unless you move one up with **Make next**, so you can add many texts and leave the computer to work, even
+overnight. An item keeps the voice, language, model, speed, format and other settings it was added with: what you change
+in Speak later applies only to the texts you add after that. Only its model can be changed later, in the Queue tab.
 
 The line under the title of the **Queue** tab says how many items wait and about how long they take, with what is left of
 the one being made: *3 waiting · about 6 min left*. The time shows once Mimvox knows how fast each of their models is on
@@ -1054,8 +1054,8 @@ Some of these buttons are only an icon; point at one to see its name.
 - **Click the text** of a row to read all of it, and again to close it. One row is open at a time.
 - **Make next** moves a waiting item to the first place.
 - **Open in Speak** puts the item's text, voice, language, model and other settings into Speak; the item stays in the
-  queue as it is. **Undo** brings back the text that was in Speak. If the voice was deleted, Speak keeps the voice it
-  has and says so.
+  queue as it is. **Undo** brings back the text that was in Speak. If the voice was deleted, or Commercial mode does not
+  allow it, Speak keeps the voice it has and says so.
 - **Pause queue**: the item being made finishes, and nothing new starts until you press **Resume queue**.
 - **Stop** ends the item being made and moves it to Finished as *Stopped*; the next one starts.
 - **Try again** puts a failed or stopped item at the end of the queue, with the settings it had. **Try failed again** at
@@ -1075,8 +1075,9 @@ Some of these buttons are only an icon; point at one to see its name.
 - **To start other work while items wait**, such as a book, a training, Edit, Design, moving the data folder or a change
   in Modules, press **Pause queue**: the work can start when the item being made is done. Otherwise the next item starts
   first. Press **Resume queue** once the work runs, and the queue goes on after it.
-- **After a restart** the queue comes back and goes on by itself, unless you paused it. An item that was being made when
-  the app closed or the engine stopped is made again from its beginning; after three such starts it is marked as failed.
+- **After a restart** the queue comes back and goes on by itself, unless it was paused, by you or because a model did
+  not fit in memory. An item that was being made when the app closed or the engine stopped is made again from its
+  beginning; after three such starts it is marked as failed.
 
 The text of an item cannot be changed in the tab. Press **Open in Speak**, change it there, add it again and remove the
 old item.

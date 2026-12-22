@@ -224,8 +224,8 @@ the quick check, and only then delete the old directory.
 <data>/outputs/books/<book title>/<NN> - <chapter title>.<ext>  # one file per chapter (+ <book title>.m4b with "m4b")
 <data>/tmp/                                  # scratch (job chunks, training logs), wiped at every engine start
 <data>/queue.json                            # the app's saved queue of speech to make, written by the app, not the engine:
-                                             #  {"version":1,"paused","paused_why","next_id","items"}; "paused_why" is the engine's
-                                             #  sentence when a model did not fit in memory, else null; an item holds its tts.generate
+                                             #  {"version":1,"paused","paused_why","next_id","items"}; "paused_why" is the reason
+                                             #  shown when a model did not fit in memory, else null; an item holds its tts.generate
                                              #  params and status, a finished one the path of its result in outputs/, not a copy (see Speech);
                                              #  a path inside <data> is saved relative to it, with "/" on every system
 <data>/queue.unreadable.json                 # a queue.json the app could not read (damaged, or of a newer version), set aside;

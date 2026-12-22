@@ -79,8 +79,8 @@
   czeka, nie udał się lub został zatrzymany, może tam dostać inny. **Wygeneruj jako następny** przenosi oczekujący tekst
   na początek, kliknięcie tekstu pokazuje go w całości, a **Otwórz na karcie Mowa** przywraca go w zakładce Mowa razem z
   ustawieniami.
-* **Więcej możliwości dla ukończonych i nieudanych tekstów w kolejce:** **Wygeneruj ponownie z modelem…** tworzy
-  ukończony tekst jeszcze raz wybranym modelem, a ukończone wiersze mają **Eksportuj jako…** i **Pokaż w folderze**.
+* **Więcej możliwości dla ukończonych i nieudanych tekstów w kolejce:** **Wygeneruj ponownie z modelem…** jeszcze raz
+  odczytuje ukończony tekst wybranym modelem, a ukończone wiersze mają **Eksportuj jako…** i **Pokaż w folderze**.
   **Ponów nieudane** przywraca do kolejki wszystkie nieudane teksty naraz.
 * **Ile zostało w kolejce:** zakładka Kolejka pokazuje, ile tekstów czeka, a gdy tylko Mimvox wie, jak szybkie są ich
   modele na Twoim komputerze, także ile mniej więcej zajmą.

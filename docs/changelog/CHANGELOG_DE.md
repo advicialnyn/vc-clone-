@@ -88,7 +88,7 @@
   holt ihn mit seinen Einstellungen nach Sprechen zurück.
 * **Mehr für fertige und fehlgeschlagene Texte in der Warteschlange:** **Erneut erzeugen mit…** erzeugt einen fertigen
   Text noch einmal mit dem Modell, das Sie wählen, und fertige Zeilen haben **Exportieren…** und **Im Ordner anzeigen**.
-  **Fehlgeschlagene erneut** reiht alle fehlgeschlagenen Texte auf einmal wieder ein.
+  **Fehlgeschlagene erneut versuchen** reiht alle fehlgeschlagenen Texte auf einmal wieder ein.
 * **Wie viel in der Warteschlange noch übrig ist:** Der Tab „Warteschlange“ zeigt, wie viele Texte warten, und sobald
   Mimvox weiß, wie schnell ihre Modelle auf Ihrem Computer sind, auch wie lange sie etwa dauern.
 * **Ein Modell, das nicht in den Speicher passt, pausiert die Warteschlange:** Der Text wartet wieder, und die
