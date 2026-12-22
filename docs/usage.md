@@ -576,10 +576,11 @@ keep working on this one: your voices, books and results stay here, and the othe
 speak.
 
 **It helps** with a book, a dub or a long text in Speak, when the other computer has a graphics card about as fast as
-this one's or faster, and most of all when this computer has none. **It does not help** with a single sentence, which
-is spoken in one piece. Other work stays on this computer too: training, transcribing, translating, Design, and giving
-the speech the sound of a trained voice. A slow computer does no harm: a piece goes to it only when it will be finished
-there sooner than here.
+this one's or faster, and most of all when this computer has none. A single sentence is one piece, made by one computer,
+so there the other one helps only when it is the faster one. Other work stays on this computer too: training,
+transcribing, translating, Design, and giving the speech the sound of a trained voice. A much slower computer does no
+harm, but it does not help either: a piece goes to it only when it will be finished there sooner than here. A computer
+far away, such as a rented one, helps little with the quickest voice models, because sending the pieces takes too long.
 
 It works in Personal mode only: in [Commercial mode](#commercial-mode) Mimvox makes speech on this computer. The version
 from the Mac App Store does not have it.
@@ -1765,6 +1766,7 @@ More detail: the [recording guide](recording-guide.md).
 | **"... cannot run now: there is not enough free RAM / the graphics card does not have enough free memory".** A model did not fit in what was free at that moment (other programs, or a model too big for this computer); it was unloaded and nothing else stopped. The sentence names the model and how much was free. | Close programs that use the graphics card or a lot of memory and try again, or pick another model in the Model menu (Chatterbox runs on a 4 GB card or 8 GB of RAM). |
 | **The API says the port is in use, or "another Mimvox engine"** | Another program holds port 8765: pick another **Port** in Settings > API. "Another Mimvox engine ... is already running" means `mimvox-server` runs on the same data folder: stop it, then press **Retry**. |
 | **Another computer in the list says "Not reachable"** | Check that it is on, awake and in the same network, and that Mimvox is open there and shows its address. Its firewall has to let Mimvox take connections on port 7862; on Windows, allow Mimvox (for `mimvox-server receive`, mimvox-server) for private networks in **Windows Security** > **Firewall & network protection**. If its address in the network changed, paste its new line. The work goes on without it meanwhile. |
+| **Another computer in the list says "Connected" but makes no speech** | It is much slower than this one, or far away: every piece would be ready sooner here. |
 | **The microphone is missing** | Open the microphone chip on Voice > Record: the list is refreshed every time it opens. Plug the microphone in before opening it, check that it is enabled and not muted in your system's sound settings, and that the app is allowed to use the microphone (macOS and Windows privacy settings). *"Cannot use this microphone"* shows the system's reason. A remembered microphone that is gone falls back to the system default with a warning. |
 | **"No clear speech found"** on every take | The wrong input is selected, or it is muted. Use the level test in the microphone list: the bar must move when you speak. |
 | **A file is refused** | *"That kind of file is not supported"*: use one of the formats listed in [Edit](#supported-formats-and-exporting). A video without sound gives *"This file has no audio track."* |
