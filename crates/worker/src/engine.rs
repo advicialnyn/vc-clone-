@@ -28,7 +28,8 @@ impl std::error::Error for EndedEarly {}
 
 pub struct Engine {
     client: EngineClient,
-    messages: Receiver<EngineMsg>,
+    /// Each with the moment it came.
+    messages: Receiver<(Instant, EngineMsg)>,
     /// Events that came while [`Engine::call`] waited for its answer.
     passed: RefCell<VecDeque<Event>>,
     /// The client keeps a sender, so the channel does not close when the engine exits.
@@ -49,7 +50,7 @@ impl Engine {
     ) -> anyhow::Result<Self> {
         let (tell, messages) = mpsc::channel();
         let sink = Arc::new(move |_, msg| {
-            let _ = tell.send(msg);
+            let _ = tell.send((Instant::now(), msg));
         });
         let opts = SpawnOptions { own_process_group: true, commercial: Some(number) };
         let client = EngineClient::spawn_with(cfg, sink, opts)?;
@@ -66,7 +67,7 @@ impl Engine {
         let deadline = Instant::now() + ready_in;
         loop {
             let left = deadline.saturating_duration_since(Instant::now());
-            match engine.messages.recv_timeout(left).context("the engine did not say hello in time")? {
+            match engine.messages.recv_timeout(left).context("the engine did not say hello in time")?.1 {
                 EngineMsg::Ready(hello) => {
                     let wanted = mimvox_licence::label(number);
                     let runs_as = hello.licence.filter(|_| hello.commercial);
@@ -95,7 +96,7 @@ impl Engine {
         &self.data
     }
 
-    /// From this moment on nothing waits for the engine any more.
+    /// From this moment on nothing waits for the engine any more. What it said before is still given.
     pub fn set_deadline(&mut self, at: Instant) {
         self.deadline = Some(at);
     }
@@ -105,7 +106,7 @@ impl Engine {
         if !self.late() {
             return false;
         }
-        if self.messages.try_iter().any(|msg| matches!(msg, EngineMsg::Exited { .. })) {
+        if self.messages.try_iter().any(|(_, msg)| matches!(msg, EngineMsg::Exited { .. })) {
             self.exited.set(true);
         }
         !self.exited.get()
@@ -157,14 +158,19 @@ impl Engine {
     }
 
     fn next(&self, until: Option<Instant>) -> Result<Option<EngineMsg>, EngineError> {
+        if !self.exited.get() {
+            let received = match self.deadline.into_iter().chain(until).min() {
+                Some(at) => self.messages.recv_timeout(at.saturating_duration_since(Instant::now())),
+                None => self.messages.recv().map_err(RecvTimeoutError::from),
+            };
+            match received {
+                Ok((_, EngineMsg::Exited { .. })) | Err(RecvTimeoutError::Disconnected) => self.exited.set(true),
+                Ok((came, msg)) if self.deadline.is_none_or(|at| came <= at) => return Ok(Some(msg)),
+                _ => {}
+            }
+        }
         self.check_running()?;
-        let received = match self.deadline.into_iter().chain(until).min() {
-            Some(at) => self.messages.recv_timeout(at.saturating_duration_since(Instant::now())),
-            None => self.messages.recv().map_err(RecvTimeoutError::from),
-        };
-        self.exited.set(matches!(received, Ok(EngineMsg::Exited { .. }) | Err(RecvTimeoutError::Disconnected)));
-        self.check_running()?;
-        Ok(received.ok())
+        Ok(None)
     }
 
     fn check_running(&self) -> Result<(), EngineError> {

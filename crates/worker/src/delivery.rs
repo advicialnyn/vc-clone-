@@ -8,12 +8,14 @@ use mimvox_worker::recipe::{MadeFile, Sink};
 use sha2::{Digest, Sha256};
 
 use crate::transport::{LONG, SHORT, Server, TIMEOUT, Trouble, again};
+use crate::watchdog::Watchdog;
 use crate::{log, seconds};
 
 /// Uploads and reports each file as it is made.
 pub struct Delivery<'a> {
     server: &'a Server,
     killer: Killer,
+    watchdog: &'a Watchdog,
     told: Option<Instant>,
     pub pct: f32,
     /// The server does not want the part any more.
@@ -23,12 +25,13 @@ pub struct Delivery<'a> {
 }
 
 impl<'a> Delivery<'a> {
-    pub fn new(server: &'a Server, killer: Killer) -> Self {
-        Self { server, killer, told: None, pct: 0.0, gone: false, unreported: false }
+    pub fn new(server: &'a Server, killer: Killer, watchdog: &'a Watchdog) -> Self {
+        Self { server, killer, watchdog, told: None, pct: 0.0, gone: false, unreported: false }
     }
 
     fn deliver(&mut self, file: MadeFile) -> Result<(), Trouble> {
         let started = Instant::now();
+        let hand_over = self.watchdog.hand_over();
         let unreadable = |_| Trouble::Lost("the file cannot be read");
         let mut hash = Sha256::new();
         let bytes = std::io::copy(&mut File::open(&file.path).map_err(unreadable)?, &mut hash).map_err(unreadable)?;
@@ -37,9 +40,13 @@ impl<'a> Delivery<'a> {
         let wanted = FileIn { name: file.name, bytes };
         // Each try has a new link: the store refuses an old one. A server away for all of LONG ends the tries.
         again(SHORT, || match again(LONG, || self.server.link(&wanted)) {
-            Ok(link) => self.server.upload(&file.path, bytes, &link).map(Ok),
+            Ok(link) => {
+                hand_over.moved();
+                self.server.upload(&file.path, bytes, &link, hand_over.left(), || hand_over.moved()).map(Ok)
+            }
             Err(trouble) => Ok(Err(trouble)),
         })??;
+        hand_over.moved();
         let delivered = Delivered { name: wanted.name, bytes, sha256, index: file.index };
         let report = Report { pct: self.pct, delivered: vec![delivered], end: None };
         again(LONG, || self.server.report(&report, TIMEOUT)).inspect_err(|_| self.unreported = true)?;

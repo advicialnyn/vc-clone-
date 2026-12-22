@@ -128,6 +128,17 @@ container:
 | 3 | the worker panicked, or a process or a file of the job may be left | true |
 | other | a panic during the clean-up (101), or an end by a signal (negative) | true |
 
+How long the worker waits (`crates/worker/src/watchdog.rs`, `transport.rs`):
+
+- The making of a part ends at `deadline_s` seconds after the work was fetched, with `timeout`. What the engine made by
+  then is still handed over.
+- While a file is handed over, the bound is on what moves. An upload that sends no byte and gets no answer for 2 minutes
+  is given up and tried again with a new link, 4 tries in all. The licence server is asked for a link, and told of a
+  file, 5 times with a minute between, so a restart of it loses nothing. A worker that is stuck in a hand-over ends after
+  10 minutes without a byte or an answer. All hand-overs end 75 minutes after the deadline, with `upload`.
+- So the licence server must wait longer than `deadline_s` before it gives the part to another worker: 75 minutes, one
+  minute to notice and 6.5 minutes for the last report.
+
 Not verified yet: that `refresh_worker` replaces the container with the `runpod` version pinned in
 `docker/worker.Dockerfile`. Try it once on RunPod before the cloud is turned on.
 

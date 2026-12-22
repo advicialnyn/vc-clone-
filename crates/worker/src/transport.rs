@@ -1,8 +1,10 @@
 use std::fmt;
 use std::fs::File;
+use std::io::{ErrorKind, Read};
 use std::net::IpAddr;
 use std::path::Path;
 use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::mpsc::{self, Sender};
 use std::time::Duration;
 
 use mimvox_engine_client::path::FullPath;
@@ -15,8 +17,8 @@ use serde::de::DeserializeOwned;
 use crate::{log, seconds};
 
 pub const TIMEOUT: Duration = Duration::from_secs(30);
-/// The slowest upload that is waited for, in bytes a second.
-const SLOWEST: u64 = 1 << 20;
+/// Seconds in which an upload must send a byte or be answered. A socket holds a few MiB that the store has yet to take.
+const STALLED: u64 = 120;
 /// Seconds between the tries of a request.
 pub const SHORT: &[u64] = &[1, 4, 16];
 /// For the server, where finished work would be lost without its answer: a restart of it takes longer than SHORT.
@@ -122,21 +124,49 @@ impl Server {
         std::io::copy(&mut answer, &mut file).map_err(|_| Trouble::Lost("the download was cut"))
     }
 
-    pub fn upload(&self, file: &Path, bytes: u64, link: &Link) -> Result<(), Trouble> {
+    pub fn upload(
+        &self,
+        file: &Path,
+        bytes: u64,
+        link: &Link,
+        within: Duration,
+        moved: impl Fn(),
+    ) -> Result<(), Trouble> {
         let file = File::open(file).map_err(|_| Trouble::Lost("the file cannot be read"))?;
-        // The time limit of a blocking request holds for its whole body.
-        let within = TIMEOUT + Duration::from_secs(bytes / SLOWEST);
-        let request = self.http.put(address(&link.url)?).timeout(within).body(Body::sized(file, bytes));
-        accepted(request).map(drop).map_err(|trouble| match trouble {
-            Trouble::Answered(status) => Trouble::NotStored(status),
-            other => other,
-        })
+        let (tell, told) = mpsc::channel();
+        let request = self.http.put(address(&link.url)?).timeout(within);
+        let request = request.body(Body::sized(Sent { file, tell: tell.clone() }, bytes));
+        // A blocking request has a time limit only for the whole, so a stalled one is left behind.
+        std::thread::spawn(move || {
+            let _ = tell.send(Some(accepted(request).map(drop)));
+        });
+        loop {
+            match told.recv_timeout(seconds(STALLED)) {
+                Ok(None) => moved(),
+                Ok(Some(Err(Trouble::Answered(status)))) => return Err(Trouble::NotStored(status)),
+                Ok(Some(settled)) => return settled,
+                Err(_) => return Err(Trouble::Lost("the store took nothing any more")),
+            }
+        }
     }
 
     fn post(&self, what: &str, body: &impl Serialize) -> Result<RequestBuilder, Trouble> {
         let body = serde_json::to_vec(body).map_err(|_| Trouble::Lost("the request cannot be written"))?;
         let url = address(&format!("{}/{what}", self.work))?;
         Ok(self.http.post(url).header("Content-Type", "application/json").body(body))
+    }
+}
+
+/// Tells of each read, and fails once nobody waits for the upload.
+struct Sent {
+    file: File,
+    tell: Sender<Option<Result<(), Trouble>>>,
+}
+
+impl Read for Sent {
+    fn read(&mut self, to: &mut [u8]) -> std::io::Result<usize> {
+        self.tell.send(None).map_err(|_| ErrorKind::BrokenPipe)?;
+        self.file.read(to)
     }
 }
 

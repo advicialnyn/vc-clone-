@@ -77,6 +77,8 @@ fn wav(path: &Path, seconds: f64, byte_rate: u32) {
 struct Recorder {
     /// Refuses the file at this place.
     fails_at: Option<usize>,
+    /// How long the first file takes to be sent.
+    slow: Duration,
     made: Vec<(String, Option<u32>)>,
     paths: Vec<PathBuf>,
     progress: Vec<f32>,
@@ -85,6 +87,9 @@ struct Recorder {
 impl Sink for Recorder {
     fn made(&mut self, file: MadeFile) -> anyhow::Result<()> {
         assert!(file.path.is_file(), "{} is not there", file.path.display());
+        if self.made.is_empty() {
+            std::thread::sleep(self.slow);
+        }
         self.made.push((file.name, file.index));
         self.paths.push(file.path);
         if self.fails_at == Some(self.made.len() - 1) { Err(anyhow::anyhow!("no room")) } else { Ok(()) }
@@ -454,6 +459,23 @@ fn an_engine_that_died_before_the_deadline_is_not_called_late() {
     }
     assert!(engine.event().is_none());
     assert_eq!(engine.call("engine.language", json!({ "language": "uk" })).unwrap_err().code, "internal");
+}
+
+#[test]
+fn what_was_made_in_time_is_handed_over_after_the_deadline() {
+    let mut setup = Setup::new();
+    setup.deadline_in = Some(Duration::from_secs(2));
+    let slow = || Recorder { slow: Duration::from_millis(2100), ..Recorder::default() };
+    let (ran, sink) = setup.run(book(&["One.", "Two."], &[&[0], &[1]]), &[0, 1], slow());
+    ran.unwrap();
+    assert_eq!(names(&sink.made), [("out-0000.mp3", Some(0)), ("book.m4b", None), ("out-0001.mp3", Some(1))]);
+
+    let mut setup = Setup::new();
+    setup.deadline_in = Some(Duration::from_secs(2));
+    let (ran, sink) = setup.run(speak(&["One.", "Two."]), &[0, 1], slow());
+    assert_eq!(ran.err().map(|f| f.code).as_deref(), Some("timeout"));
+    assert_eq!(names(&sink.made), [("out-0000.wav", None), ("out-0000.result.json", Some(0))]);
+    assert_eq!(setup.requests("tts.generate").len(), 1);
 }
 
 #[test]

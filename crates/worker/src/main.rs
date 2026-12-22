@@ -124,7 +124,7 @@ fn work(server: &Arc<Server>, adopts: bool) -> u8 {
     };
     let fetched = Instant::now();
     let deadline = fetched + Duration::from_secs(work.deadline_s.into());
-    let watchdog = Watchdog::start(server.clone(), deadline + seconds(60), adopts);
+    let watchdog = Watchdog::start(server.clone(), deadline, adopts);
     let (positions, inputs) = (work.indexes.len(), work.inputs.len());
     log(format_args!("fetched the work: {positions} positions, {inputs} inputs, {} s", work.deadline_s));
 
@@ -138,7 +138,7 @@ fn work(server: &Arc<Server>, adopts: bool) -> u8 {
     log(format_args!("the engine is ready after {:.1} s", fetched.elapsed().as_secs_f32()));
     engine.set_deadline(deadline);
 
-    let mut delivery = Delivery::new(server, engine.killer());
+    let mut delivery = Delivery::new(server, engine.killer(), &watchdog);
     let ran = recipe::run(&engine, &part(&work, &recipe, &inputs), &mut delivery, limits());
     watchdog.stand_down();
     let code = if delivery.gone {

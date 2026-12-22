@@ -6,11 +6,12 @@ use std::collections::{HashMap, VecDeque};
 use std::fs::{self, File};
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
+use std::pin::Pin;
 use std::process::{Command, Stdio};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
-use axum::body::Bytes;
+use axum::body::{Body, HttpBody};
 use axum::extract::{Path as Named, State as Shared};
 use axum::http::{HeaderMap, StatusCode};
 use axum::routing::{get, post};
@@ -19,6 +20,7 @@ use common::python;
 use mimvox_licence::cloud::{Delivered, End, FileIn, Kind, Link, Recipe, Report, VoiceIn, Work, text_units};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
+use tokio::net::TcpSocket;
 use tokio::runtime::Runtime;
 
 const RUN_IN: Duration = Duration::from_secs(60);
@@ -56,6 +58,12 @@ struct Cloud {
     stop_server_at: Option<&'static str>,
     /// The server ends at the next request for a link and refuses connections for this long.
     restart_at_link: Option<Duration>,
+    /// A request for a link is not answered.
+    silent_at_link: bool,
+    /// The bytes the store takes in a second, when it is slow.
+    slow_store: Option<u32>,
+    /// How many of the next uploads the store takes and never answers.
+    stalls: usize,
     server: Option<Runtime>,
     port: u16,
 }
@@ -87,6 +95,9 @@ async fn link(Shared(held): Shared<Held>, Json(file): Json<FileIn>) -> (StatusCo
     if let Some(away) = restarts {
         let cloud = held.clone();
         std::thread::spawn(move || restart(&cloud, away));
+        std::future::pending::<()>().await;
+    }
+    if held.lock().unwrap().silent_at_link {
         std::future::pending::<()>().await;
     }
     let mut cloud = held.lock().unwrap();
@@ -129,17 +140,34 @@ async fn put(
     Shared(cloud): Shared<Held>,
     Named(key): Named<String>,
     headers: HeaderMap,
-    body: Bytes,
+    mut body: Body,
 ) -> Result<(), StatusCode> {
-    assert_eq!(headers["content-length"], body.len().to_string());
-    let stopped = {
+    let (rate, stalls) = {
         let mut cloud = cloud.lock().unwrap();
         cloud.puts.push(key.clone());
+        let stalls = cloud.stalls > 0;
+        cloud.stalls -= usize::from(stalls);
+        (cloud.slow_store, stalls)
+    };
+    if stalls {
+        std::future::pending::<()>().await;
+    }
+    let mut taken = Vec::new();
+    while let Some(frame) = std::future::poll_fn(|cx| Pin::new(&mut body).poll_frame(cx)).await {
+        let data = frame.map_err(|_| StatusCode::BAD_REQUEST)?.into_data().unwrap();
+        taken.extend_from_slice(&data);
+        if let Some(rate) = rate {
+            tokio::time::sleep(Duration::from_secs(1) * data.len() as u32 / rate).await;
+        }
+    }
+    assert_eq!(headers["content-length"], taken.len().to_string());
+    let stopped = {
+        let mut cloud = cloud.lock().unwrap();
         if let Some(status) = cloud.put_answers.pop_front() {
             return Err(StatusCode::from_u16(status).unwrap());
         }
         let stopped = cloud.stop_server_at.filter(|name| key.ends_with(name)).and_then(|_| cloud.server.take());
-        cloud.objects.insert(key, body.to_vec());
+        cloud.objects.insert(key, taken);
         stopped
     };
     if let Some(server) = stopped {
@@ -151,7 +179,15 @@ async fn put(
 /// Serves the routes until the runtime is dropped.
 fn serve(routes: Router, port: u16) -> (Runtime, SocketAddr) {
     let runtime = Runtime::new().unwrap();
-    let listener = runtime.block_on(tokio::net::TcpListener::bind(("127.0.0.1", port))).unwrap();
+    let listener = runtime.block_on(async {
+        let socket = TcpSocket::new_v4().unwrap();
+        // Restarts at once on the same port, which only Unix must be told.
+        socket.set_reuseaddr(cfg!(unix)).unwrap();
+        // A larger one would take a test's whole file at once.
+        socket.set_recv_buffer_size(64 << 10).unwrap();
+        socket.bind(([127, 0, 0, 1], port).into()).unwrap();
+        socket.listen(64).unwrap()
+    });
     let address = listener.local_addr().unwrap();
     runtime.spawn(async move { axum::serve(listener, routes).await });
     (runtime, address)
@@ -185,6 +221,8 @@ struct Setup {
     panics: bool,
     /// Bytes of the largest file the program hands over.
     max_file: Option<u64>,
+    /// The longest hand-over after the deadline, in seconds as the program counts them.
+    hand_over: Option<u32>,
     _store: Runtime,
 }
 
@@ -234,6 +272,7 @@ impl Setup {
             second_ms: Some(10),
             panics: false,
             max_file: None,
+            hand_over: None,
             _store: runtime,
         };
         setup.send(&recipe);
@@ -291,6 +330,7 @@ impl Setup {
             .env_remove("MIMVOX_WORKER_SECOND_MS")
             .env_remove("MIMVOX_WORKER_PANIC")
             .env_remove("MIMVOX_WORKER_MAX_FILE")
+            .env_remove("MIMVOX_WORKER_HAND_OVER")
             .stdin(Stdio::null())
             .stdout(out.try_clone().unwrap())
             .stderr(out);
@@ -299,6 +339,9 @@ impl Setup {
         }
         if let Some(bytes) = self.max_file {
             command.env("MIMVOX_WORKER_MAX_FILE", bytes.to_string());
+        }
+        if let Some(seconds) = self.hand_over {
+            command.env("MIMVOX_WORKER_HAND_OVER", seconds.to_string());
         }
         if self.panics {
             command.env("MIMVOX_WORKER_PANIC", "1");
@@ -1012,4 +1055,68 @@ fn a_stuck_worker_reports_the_progress_it_reported_last() {
     let cloud = setup.cloud();
     assert!(cloud.reports[0].pct > 0.0);
     assert_eq!(cloud.reports.last().unwrap().pct, cloud.reports[0].pct);
+}
+
+#[test]
+fn a_slow_upload_that_moves_is_delivered_after_the_deadline() {
+    let mut setup = Setup::new(&["SIZE 14000000"]);
+    // The deadline's own minute is 1.2 s here, and an upload stalls after 2.4 s without a byte.
+    setup.second_ms = Some(20);
+    setup.work(|work| work.deadline_s = 4);
+    setup.cloud().slow_store = Some(2_000_000);
+    let started = Instant::now();
+    let ended = setup.run();
+    assert_eq!(ended.code, Some(0), "{}", ended.printed);
+    assert!(matches!(setup.end(), End::Done { .. }), "{}", ended.printed);
+    assert!(started.elapsed() > Duration::from_millis(5500), "{}", ended.printed);
+    assert_eq!(setup.cloud().puts, ["out/out-0000.wav", "out/out-0000.result.json"]);
+    setup.assert_left_nothing();
+}
+
+#[test]
+fn an_upload_that_stalls_is_tried_again() {
+    let setup = Setup::new(&[TEXT]);
+    setup.cloud().stalls = 1;
+    let started = Instant::now();
+    let ended = setup.run();
+    // Less than a request's own time limit, which no test shortens.
+    assert!(started.elapsed() < Duration::from_secs(25), "{}", ended.printed);
+    assert_eq!(ended.code, Some(0), "{}", ended.printed);
+    assert!(matches!(setup.end(), End::Done { .. }), "{}", ended.printed);
+    assert_eq!(setup.cloud().puts, ["out/out-0000.wav", "out/out-0000.wav", "out/out-0000.result.json"]);
+}
+
+#[test]
+fn a_store_that_takes_nothing_more_is_given_up_after_the_deadline() {
+    let setup = Setup::new(&[TEXT]);
+    setup.work(|work| work.deadline_s = 3);
+    setup.cloud().stalls = usize::MAX;
+    let ended = setup.run();
+    assert_eq!((ended.code, setup.failure().0.as_str()), (Some(0), "upload"), "{}", ended.printed);
+    assert_eq!(setup.cloud().puts.len(), 4);
+    assert!(!ended.printed.contains("the worker is stuck"), "{}", ended.printed);
+    setup.assert_left_nothing();
+}
+
+#[test]
+fn an_upload_does_not_go_on_for_ever() {
+    let mut setup = Setup::new(&["SIZE 16000000"]);
+    (setup.second_ms, setup.hand_over) = (Some(20), Some(75));
+    setup.work(|work| work.deadline_s = 2);
+    setup.cloud().slow_store = Some(2_000_000);
+    let ended = setup.run();
+    assert_eq!((ended.code, setup.failure().0.as_str()), (Some(0), "upload"), "{}", ended.printed);
+    setup.assert_left_nothing();
+}
+
+#[test]
+fn a_hand_over_that_is_stuck_is_ended() {
+    let mut setup = Setup::new(&[TEXT]);
+    // Nothing moves for 3 s here, and a request waits 30 real seconds for its answer.
+    setup.second_ms = Some(5);
+    setup.cloud().silent_at_link = true;
+    let ended = setup.run();
+    assert_eq!((ended.code, setup.failure().0.as_str()), (Some(0), "upload"), "{}", ended.printed);
+    assert!(ended.printed.contains("the worker is stuck"), "{}", ended.printed);
+    setup.assert_left_nothing();
 }
