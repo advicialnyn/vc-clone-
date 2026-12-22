@@ -51,7 +51,8 @@ fn dub(params: Value) -> Recipe {
 
 #[derive(Default)]
 struct Recorder {
-    fails: bool,
+    /// Refuses the file at this place.
+    fails_at: Option<usize>,
     made: Vec<(String, Option<u32>)>,
     paths: Vec<PathBuf>,
     progress: Vec<f32>,
@@ -62,7 +63,7 @@ impl Sink for Recorder {
         assert!(file.path.is_file(), "{} is not there", file.path.display());
         self.made.push((file.name, file.index));
         self.paths.push(file.path);
-        if self.fails { Err(anyhow::anyhow!("no room")) } else { Ok(()) }
+        if self.fails_at == Some(self.made.len() - 1) { Err(anyhow::anyhow!("no room")) } else { Ok(()) }
     }
 
     fn progress(&mut self, pct: f32) {
@@ -415,7 +416,7 @@ fn an_engine_that_died_before_the_deadline_is_not_called_late() {
 #[test]
 fn a_sink_that_fails_stops_the_run() {
     let setup = Setup::new();
-    let sink = Recorder { fails: true, ..Recorder::default() };
+    let sink = Recorder { fails_at: Some(0), ..Recorder::default() };
     let (ran, sink) = setup.run(speak(&["One.", "Two."]), &[0, 1], sink);
     assert_eq!(ran.err().map(|f| f.code).as_deref(), Some("upload"));
     assert_eq!(sink.made.len(), 1);
@@ -629,7 +630,7 @@ fn a_dub_is_paid_for_by_its_kind_alone() {
 #[test]
 fn a_dub_runs_as_one_job_without_review() {
     let setup = Setup::new().media("duration 61.2");
-    let (ran, sink) = setup.dub(dub(json!({ "review": true, "speed": 1.1 })), 62);
+    let (ran, sink) = setup.dub(dub(json!({ "review": true, "speed": 1.1, "path": "/the/users/own.mp4" })), 62);
     let ran = ran.unwrap();
     assert_eq!(ran.audio_s, 0.5);
     assert!(ran.work_s > 0.0);
@@ -682,7 +683,16 @@ fn the_done_file_holds_no_path() {
     ran.unwrap();
     let done: Value = serde_json::from_slice(&std::fs::read(sink.paths.last().unwrap()).unwrap()).unwrap();
     let segments = json!([{ "start": 0, "end": 1, "text": "Hi." }]);
-    assert_eq!(done, json!({ "format": "mp3", "duration_s": 0.5, "mode": "dub", "segments": segments }));
+    let told = json!({
+        "format": "mp3",
+        "duration_s": 0.5,
+        "mode": "dub",
+        "segments": segments,
+        "language": "en",
+        "output": "video",
+        "keep_background": true,
+    });
+    assert_eq!(done, told);
 }
 
 #[test]
@@ -693,6 +703,84 @@ fn a_file_two_seconds_longer_than_paid_is_accepted_and_three_is_not() {
         assert_eq!(ran.err().map(|f| f.code).as_deref(), code, "{seconds}");
         assert_eq!(setup.requests("redub.dub").len(), usize::from(code.is_none()), "{seconds}");
     }
+}
+
+#[test]
+fn the_longer_of_what_the_header_says_and_what_plays_decides() {
+    for (header, plays, code) in [
+        ("60", "300", Some("mismatch")),
+        ("300", "60", Some("mismatch")),
+        ("61.9", "61.9", None),
+        ("60", "broken", Some("mismatch")),
+        ("60", "none", Some("mismatch")),
+    ] {
+        let setup = Setup::new().media(&format!("duration {header}\npreview {plays}"));
+        let (ran, _) = setup.dub(dub(json!({})), 60);
+        assert_eq!(ran.err().map(|f| f.code).as_deref(), code, "{header} {plays}");
+        assert_eq!(setup.requests("redub.dub").len(), usize::from(code.is_none()), "{header} {plays}");
+    }
+}
+
+#[test]
+fn a_file_without_sound_or_length_is_refused() {
+    for text in ["duration 60\nNO AUDIO", "duration 0\npreview 1", "duration -1\npreview 1", "duration unknown"] {
+        let setup = Setup::new().media(text);
+        let (ran, _) = setup.dub(dub(json!({})), 60);
+        assert_eq!(ran.err().map(|f| f.code).as_deref(), Some("bad_request"), "{text}");
+        assert!(setup.requests("redub.dub").is_empty(), "{text}");
+    }
+}
+
+#[test]
+fn a_dub_that_lost_the_music_it_was_to_keep_is_not_handed_over() {
+    let lost = "duration 60\nNO SEPARATION";
+    for (text, params, reason) in [
+        (lost, json!({ "keep_background": true }), Some("music_removal")),
+        (lost, json!({ "output": "video" }), Some("music_removal")),
+        (lost, json!({ "output": "video", "keep_background": false }), None),
+        ("duration 60", json!({ "keep_background": true }), None),
+    ] {
+        let (ran, sink) = Setup::new().media(text).dub(dub(params.clone()), 60);
+        let failure = ran.err();
+        assert_eq!(failure.as_ref().map(|f| f.code.as_str()), reason.map(|_| "internal"), "{params}");
+        assert_eq!(failure.and_then(|f| f.reason).as_deref(), reason, "{params}");
+        assert_eq!(sink.made.is_empty(), reason.is_some(), "{params}");
+    }
+}
+
+#[test]
+fn a_dub_needs_a_translator_unless_the_speech_is_named_as_the_target_language() {
+    for (parts, source, target, runs) in [
+        ("speech better_translation", json!("auto"), json!("cs"), true),
+        ("speech translation", json!("auto"), json!("cs"), true),
+        ("speech", json!("cs"), json!("cs"), true),
+        ("speech", json!("en-US"), json!(null), true),
+        ("speech", json!("auto"), json!("cs"), false),
+        ("speech", json!(null), json!("cs"), false),
+        ("speech", json!("en"), json!("cs"), false),
+    ] {
+        let setup = Setup::new().media("duration 60").parts(parts);
+        let params = json!({ "source_language": source, "target_language": target });
+        let (ran, _) = setup.dub(dub(params.clone()), 60);
+        let failure = ran.err().map(|f| (f.code, f.reason));
+        let expected = (!runs).then(|| ("not_ready".into(), Some("translation".into())));
+        assert_eq!(failure, expected, "{parts} {params}");
+    }
+}
+
+#[test]
+fn an_engine_that_dies_in_a_dub_fails_the_part() {
+    let (ran, sink) = Setup::new().media("duration 60\nDIE").dub(dub(json!({})), 60);
+    assert_eq!(ran.err().map(|f| f.code).as_deref(), Some("internal"));
+    assert!(sink.made.is_empty());
+}
+
+#[test]
+fn a_dub_whose_files_cannot_all_be_sent_is_not_delivered() {
+    let sink = Recorder { fails_at: Some(1), ..Recorder::default() };
+    let (ran, sink) = Setup::new().media("duration 60").run_paid(dub(json!({})), &[0], vec![60], sink);
+    assert_eq!(ran.err().map(|f| f.code).as_deref(), Some("upload"));
+    assert_eq!(names(&sink.made), [("out-0000.mp3", None), ("out-0000.result.json", None)]);
 }
 
 #[test]
@@ -708,6 +796,7 @@ fn a_missing_media_file_fails_before_the_engine_starts() {
 #[test]
 fn a_dub_has_one_position_and_one_size() {
     let setup = Setup::new().media("duration 60");
+    assert_eq!(setup.check(&dub(json!({})), &[0], &[60]), Ok(()));
     let refused: [(&[u32], &[u64]); 5] =
         [(&[], &[]), (&[1], &[60]), (&[0], &[]), (&[0], &[60, 1]), (&[0, 1], &[60, 1])];
     for (positions, units) in refused {
@@ -733,14 +822,27 @@ fn a_dub_that_asks_for_what_stays_on_the_users_computer_is_refused_by_name() {
         assert_eq!(failure.code, "bad_request", "{name}");
         assert!(failure.message.contains(name), "{}", failure.message);
     }
-    let all = dub(asked.into_iter().map(|(name, value)| (name.to_owned(), value)).collect());
+    let all = dub(asked.iter().map(|(name, value)| ((*name).to_owned(), value.clone())).collect());
     let message = setup.check(&all, &[0], &[60]).unwrap_err().message;
-    assert!(message.contains("segments, translated, mode, result_mode, images, picture, transitions"), "{message}");
+    assert!(asked.iter().all(|(name, _)| message.contains(name)), "{message}");
+}
 
-    let unasked = json!({
-        "segments": null, "translated": false, "images": [], "picture": "own", "transitions": false, "review": true,
-    });
-    assert_eq!(setup.check(&dub(unasked), &[0], &[60]), Ok(()));
+#[test]
+fn a_param_that_a_dub_does_not_have_is_refused_and_every_one_it_has_passes() {
+    let setup = Setup::new().media("duration 60");
+    for params in [json!({ "translate_to": "de" }), json!({ "from_a_newer_app": null })] {
+        let name = params.as_object().unwrap().keys().next().unwrap().clone();
+        let failure = setup.check(&dub(params), &[0], &[60]).unwrap_err();
+        assert_eq!(failure.code, "bad_request");
+        assert!(failure.message.contains(&name), "{}", failure.message);
+    }
+    let unreadable = Recipe { params: json!([]), ..dub(json!({})) };
+    assert_eq!(setup.check(&unreadable, &[0], &[60]).unwrap_err().code, "bad_request");
+
+    let described: Value = serde_json::from_str(include_str!("../../api/openapi/methods.json")).unwrap();
+    let method = described["methods"].as_array().unwrap().iter().find(|m| m["name"] == "redub.dub").unwrap();
+    let every = method["params"]["properties"].as_object().unwrap().keys().map(|name| (name.clone(), Value::Null));
+    assert_eq!(setup.check(&dub(every.collect()), &[0], &[60]), Ok(()));
 }
 
 #[test]

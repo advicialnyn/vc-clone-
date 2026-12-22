@@ -332,6 +332,38 @@ pub fn media_units(seconds: f64) -> u64 {
     (seconds.ceil() as u64).max(1)
 }
 
+/// A WAV file's length from its header, rounded down; no more than the file holds.
+pub fn wav_ms(path: &std::path::Path) -> std::io::Result<u64> {
+    use std::io::{Error, ErrorKind, Read, Seek, SeekFrom};
+
+    let not_wav = || Error::new(ErrorKind::InvalidData, "not a WAV file");
+    let mut file = std::fs::File::open(path)?;
+    let size = file.metadata()?.len();
+    let mut riff = [0; 12];
+    file.read_exact(&mut riff)?;
+    if &riff[..4] != b"RIFF" || &riff[8..] != b"WAVE" {
+        return Err(not_wav());
+    }
+    let mut rate = 0;
+    loop {
+        let mut head = [0; 8];
+        file.read_exact(&mut head)?;
+        let [.., a, b, c, d] = head;
+        let (start, bytes) = (file.stream_position()?, u64::from(u32::from_le_bytes([a, b, c, d])));
+        match &head[..4] {
+            b"fmt " => {
+                let mut fmt = [0; 12];
+                file.read_exact(&mut fmt)?;
+                let [.., a, b, c, d] = fmt;
+                rate = u64::from(u32::from_le_bytes([a, b, c, d]));
+            }
+            b"data" => return (bytes.min(size.saturating_sub(start)) * 1000).checked_div(rate).ok_or_else(not_wav),
+            _ => {}
+        }
+        file.seek(SeekFrom::Start(start + bytes + bytes % 2))?;
+    }
+}
+
 /// Characters in each part of a Speak or Book recipe; none when a part has no size or the kind is not text.
 pub fn text_units(recipe: &Recipe) -> Option<Vec<u64>> {
     let sizes: Option<Vec<u64>> = match recipe.kind {
@@ -953,5 +985,28 @@ mod tests {
     #[test]
     fn media_units_round_up() {
         assert_eq!([60.0, 60.01, 0.2, 0.0].map(media_units), [60, 61, 1, 1]);
+    }
+
+    #[test]
+    fn wav_ms_reads_the_header() {
+        let chunk = |id: &[u8; 4], says: u32, body: &[u8]| [id, says.to_le_bytes().as_slice(), body].concat();
+        let mut fmt = [1_u16, 1].map(u16::to_le_bytes).concat();
+        fmt.extend([44_100_u32, 88_200].map(u32::to_le_bytes).concat());
+        fmt.extend([2_u16, 16].map(u16::to_le_bytes).concat());
+        let (fmt, note) = (chunk(b"fmt ", 16, &fmt), chunk(b"LIST", 3, b"abc\0"));
+        let data = |bytes: usize| chunk(b"data", bytes as u32, &vec![0; bytes]);
+        let file = tempfile::NamedTempFile::new().unwrap();
+        let ms = |chunks: &[&[u8]]| {
+            let body = [b"WAVE".as_slice(), &chunks.concat()].concat();
+            std::fs::write(file.path(), chunk(b"RIFF", body.len() as u32, &body)).unwrap();
+            wav_ms(file.path()).ok()
+        };
+        assert_eq!(ms(&[&fmt, &data(88_200)]), Some(1_000));
+        assert_eq!(ms(&[&note, &fmt, &note, &data(88_286), &note]), Some(1_000));
+        assert_eq!(ms(&[&fmt, &chunk(b"data", u32::MAX, &[0; 44_100])]), Some(500));
+        assert_eq!(ms(&[&data(88_200)]), None);
+        assert_eq!(ms(&[&fmt]), None);
+        std::fs::write(file.path(), "no WAV").unwrap();
+        assert!(wav_ms(file.path()).is_err());
     }
 }

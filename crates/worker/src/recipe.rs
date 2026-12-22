@@ -75,6 +75,10 @@ impl Failure {
         Self::new("missing_input", "A file of the job is missing.")
     }
 
+    fn unreadable_params() -> Self {
+        Self::new("bad_request", "The job's settings cannot be read.")
+    }
+
     fn unreadable() -> Self {
         Self::new("internal", "The voice engine gave an answer that cannot be read.")
     }
@@ -155,7 +159,7 @@ pub fn run_with(engine: &Engine, part: &Part, sink: &mut dyn Sink, limits: Limit
     engine.call("engine.language", json!({ "language": part.language }))?;
     let mut params = part.recipe.params.clone();
     if !params.is_object() {
-        return Err(Failure::new("bad_request", "The job's settings cannot be read."));
+        return Err(Failure::unreadable_params());
     }
     name_voices(&mut params, &import_voices(engine, part)?);
     match part.recipe.kind {

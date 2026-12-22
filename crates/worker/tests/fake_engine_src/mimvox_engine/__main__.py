@@ -16,9 +16,11 @@ A book's chapters are half a second of silence each. In a chapter's text ``FAIL 
 ends the engine and ``PAUSE`` pauses the book; ``LOST`` is read without its ``book.chapter``, and with ``NO M4B`` the
 M4B cannot be made.
 
-It has the parts for a dub, or those that ``<data>/parts`` names. A media file's first line is ``duration <seconds>``; a
-line ``FAIL <code>`` fails its dub, ``CRASH`` too but with ``job.error``, and with ``NO SIDECAR`` its result has
-none."""
+It has the parts for a dub, or those that ``<data>/parts`` names. A media file's first line is ``duration <seconds>``,
+what its header says, or ``duration unknown``; ``preview <seconds>`` is how long it plays when that differs, ``preview
+broken`` makes the preview no WAV and ``preview none`` leaves it out, and ``NO AUDIO`` is a silent file. A line ``FAIL
+<code>`` fails its dub, ``CRASH`` too but with ``job.error``, and ``DIE`` ends the engine. ``NO SEPARATION`` loses the
+music, and with ``NO SIDECAR`` the result has none."""
 
 import json
 import os
@@ -95,7 +97,31 @@ def read_book(folder: Path, job: str, params: dict, chapters: list[dict]) -> boo
     return True
 
 
-def dub(outputs: Path, job: str, params: dict) -> None:
+def probe(preview: Path, media: Path) -> dict:
+    lines = media.read_text().splitlines()
+    says = lines[0].removeprefix("duration ")
+    plays = next((line.removeprefix("preview ") for line in lines if line.startswith("preview ")), says)
+    audio = "NO AUDIO" not in lines
+    probed = {"has_audio": audio, "has_video": True, "preview_path": str(preview)}
+    if says != "unknown":
+        probed["duration_s"] = float(says)
+    preview.parent.mkdir(parents=True, exist_ok=True)
+    if plays == "none" or not audio:
+        probed["preview_path"] = None
+    elif plays == "broken":
+        preview.write_bytes(b"not a WAV")
+    else:
+        with wave.open(str(preview), "wb") as out:
+            out.setnchannels(1)
+            out.setsampwidth(2)
+            out.setframerate(1000)
+            out.writeframes(bytes(2 * round(1000 * float(plays if plays != "unknown" else 1))))
+    return probed
+
+
+def dub(outputs: Path, job: str, params: dict) -> bool:
+    """False when the engine is to end."""
+
     def tell(event: str, **data: object) -> None:
         send({"event": event, "job": job, "data": data})
 
@@ -104,22 +130,28 @@ def dub(outputs: Path, job: str, params: dict) -> None:
     failed = next((line.split()[1] for line in lines if line.startswith("FAIL ")), None)
     if failed:
         tell("redub.error", code=failed, message="The engine cannot dub this file.")
-        return
+        return True
     if "CRASH" in lines:
         tell("job.error", code="internal", message="The job crashed.")
-        return
+        return True
+    if "DIE" in lines:
+        return False
     fmt = params.get("output_format", "wav")
     path = outputs / f"redub_{job}.{fmt}"
     silence(path)
-    video = path.with_suffix(".mp4") if params.get("output") == "video" else None
+    output = params.get("output") or "audio"
+    video = path.with_suffix(".mp4") if output == "video" else None
+    keep = params.get("keep_background")
+    kept = (output == "video" if keep is None else keep) and "NO SEPARATION" not in lines
     if video:
         video.write_bytes(b"mp4")
     if "NO SIDECAR" not in lines:
         path.with_suffix(".result.json").write_text(json.dumps({"version": 1, "kind": "redub", "path": str(path)}))
     tell("redub.progress", stage="save", pct=100.0)
     files = {"path": str(path), "path_play": str(path), "video_path": video and str(video)}
-    segments = [{"start": 0, "end": 1, "text": "Hi."}]
-    tell("redub.done", **files, format=fmt, duration_s=0.5, mode="dub", segments=segments)
+    said = {"language": "en", "segments": [{"start": 0, "end": 1, "text": "Hi."}]}
+    tell("redub.done", **files, **said, format=fmt, duration_s=0.5, mode="dub", output=output, keep_background=kept)
+    return True
 
 
 def main() -> int:
@@ -197,13 +229,12 @@ def main() -> int:
             if not read_book(data / "outputs" / "books" / "x", f"job-{jobs}", params, chapters):
                 return 3
         elif method == "redub.probe":
-            first = Path(params["path"]).read_text().splitlines()[0]
-            probed = {"duration_s": float(first.removeprefix("duration ")), "has_audio": True, "has_video": True}
-            send({"id": request["id"], "result": probed})
+            send({"id": request["id"], "result": probe(data / "tmp" / "preview.wav", Path(params["path"]))})
         elif method == "redub.dub":
             jobs += 1
             send({"id": request["id"], "result": {"job": f"job-{jobs}"}})
-            dub(data / "outputs", f"job-{jobs}", params)
+            if not dub(data / "outputs", f"job-{jobs}", params):
+                return 3
         elif method == "voices.import":
             imported += 1
             send({"id": request["id"], "result": {"voice": {"id": f"imported-{imported}"}}})
