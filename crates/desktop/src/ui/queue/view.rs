@@ -630,6 +630,7 @@ fn progress(s: &AppState) -> Option<(usize, usize, Option<f32>)> {
 }
 
 fn open_in_speak(s: &mut AppState, id: u64) {
+    s.queue.clearing = false;
     if let Some(item) = s.queue.get(id).cloned() {
         speak::load_item(s, &item);
     }
@@ -943,6 +944,18 @@ mod tests {
         assert_eq!((s.speak.speed, s.speak.quality), (1.2, crate::engine::protocol::Quality::Fast));
         assert_eq!(s.queue.items, was);
         assert!(keys(&rt, "queue-item-").is_empty() && !keys(&rt, "speak-model-chip").is_empty(), "Speak shows");
+    }
+
+    #[test]
+    fn a_text_opened_in_speak_takes_the_question_about_clearing_away() {
+        let _heavy = CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        let mut rt = drawn(scene_clear_confirm);
+        assert_eq!(keys(&rt, "queue-clear-yes").len(), 1);
+        click(&mut rt, "queue-speak-5");
+        shell::set_screen(&mut rt.state, Screen::Queue);
+        rt.invalidate();
+        rt.frame(0.1);
+        assert_eq!((keys(&rt, "queue-item-").len(), keys(&rt, "queue-clear-yes").len()), (6, 0));
     }
 
     #[test]
