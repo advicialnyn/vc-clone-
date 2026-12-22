@@ -451,6 +451,49 @@ def alike(vectors: dict[str, list[list[float]]]) -> dict[str, float]:
     return out
 
 
+def logs(out: Path) -> str:
+    return "".join(p.read_text(encoding="utf-8", errors="replace") for p in sorted(out.glob("host-*.log")))
+
+
+def blocks(out: Path) -> list[tuple[str, str, int, float, int]]:
+    return [(m[1], m[4], int(m[3]), float(m[5]), int(m[6] or 1)) for m in BLOCK.finditer(logs(out))]
+
+
+def heard(out: Path, runtime: dict[str, Any], segments: list[dict[str, Any]], since: int) -> dict[str, Any]:
+    wrong = []
+    for s, said in zip(segments, listen("words", segments, out, runtime), strict=True):
+        s["heard"], s["wer"] = said, round(errors(plain(s["text"]), plain(said)), 2)
+        if s["wer"] > 0.34 and len(plain(s["text"])) > 3:
+            wrong.append({k: s[k] for k in ("stem", "text", "heard", "wer")})
+    places: dict[str, set[str]] = {}
+    for stem, lane, *_ in blocks(out)[since:]:
+        places.setdefault("_".join(stem.split("_")[: 2 if stem.startswith("c") else 1]), set()).add(lane)
+    long = [s for s in segments if s["end"] - s["start"] > 2.5]
+    groups: dict[str, list[list[float]]] = {}
+    for s, vector in zip(long, listen("voices", long, out, runtime), strict=True):
+        lanes = places.get(s["stem"], {"this computer"})
+        s["on"] = sorted(lanes)
+        if len(lanes) == 1:
+            groups.setdefault(next(iter(lanes)), []).append(vector)
+    (out / "segments.json").write_text(json.dumps(segments, indent=1, ensure_ascii=False), encoding="utf-8")
+    wer = round(statistics.mean(s["wer"] for s in segments), 3)
+    return {"segments": len(segments), "wer": wer, "misheard": wrong, "alike": alike(groups)}
+
+
+def check(args: argparse.Namespace) -> None:
+    """The words and voices of runs made with --no-check."""
+    runtime = tomllib.loads(Path(machines()["host"].runtime).read_text(encoding="utf-8"))
+    for unheard in sorted(OUT.glob("*/unheard.json")):
+        out = unheard.parent
+        kept = json.loads(unheard.read_text(encoding="utf-8"))
+        found = json.loads((out / "report.json").read_text(encoding="utf-8"))
+        found.update(heard(out, runtime, kept["segments"], kept["since"]))
+        (out / "report.json").write_text(json.dumps(found, indent=1, ensure_ascii=False), encoding="utf-8")
+        unheard.unlink()
+        told = {k: found[k] for k in ("segments", "wer", "misheard", "alike")}
+        print(out.name, json.dumps(told, ensure_ascii=False), flush=True)
+
+
 class Host:
     """The host's engine with its receivers."""
 
@@ -523,10 +566,10 @@ class Host:
         return made["id"], made["job"], book
 
     def logs(self) -> str:
-        return "".join(p.read_text(encoding="utf-8", errors="replace") for p in sorted(self.out.glob("host-*.log")))
+        return logs(self.out)
 
     def blocks(self) -> list[tuple[str, str, int, float, int]]:
-        return [(m[1], m[4], int(m[3]), float(m[5]), int(m[6] or 1)) for m in BLOCK.finditer(self.logs())]
+        return blocks(self.out)
 
     def models_s(self) -> float:
         """Seconds the host's own voice models worked."""
@@ -557,24 +600,10 @@ class Host:
         return {"problems": problems, **self.check(segments, since)}
 
     def check(self, segments: list[dict[str, Any]], since: int = 0) -> dict[str, Any]:
-        wrong = []
-        for s, said in zip(segments, listen("words", segments, self.out, self.runtime), strict=True):
-            s["heard"], s["wer"] = said, round(errors(plain(s["text"]), plain(said)), 2)
-            if s["wer"] > 0.34 and len(plain(s["text"])) > 3:
-                wrong.append({k: s[k] for k in ("stem", "text", "heard", "wer")})
-        places: dict[str, set[str]] = {}
-        for stem, lane, *_ in self.blocks()[since:]:
-            places.setdefault("_".join(stem.split("_")[: 2 if stem.startswith("c") else 1]), set()).add(lane)
-        long = [s for s in segments if s["end"] - s["start"] > 2.5]
-        groups: dict[str, list[list[float]]] = {}
-        for s, vector in zip(long, listen("voices", long, self.out, self.runtime), strict=True):
-            lanes = places.get(s["stem"], {"this computer"})
-            s["on"] = sorted(lanes)
-            if len(lanes) == 1:
-                groups.setdefault(next(iter(lanes)), []).append(vector)
-        (self.out / "segments.json").write_text(json.dumps(segments, indent=1, ensure_ascii=False), encoding="utf-8")
-        wer = round(statistics.mean(s["wer"] for s in segments), 3)
-        return {"segments": len(segments), "wer": wer, "misheard": wrong, "alike": alike(groups)}
+        if self.args.no_check:
+            (self.out / "unheard.json").write_text(json.dumps({"segments": segments, "since": since}), encoding="utf-8")
+            return {"unheard": len(segments)}
+        return heard(self.out, self.runtime, segments, since)
 
     def shares(self, since: int = 0) -> dict[str, dict[str, float]]:
         table: dict[str, dict[str, float]] = {}
@@ -750,8 +779,7 @@ def read(args: argparse.Namespace) -> None:
         found.update(end=end["data"], shares=host.shares(since))
     finally:
         found.update(host.close())
-    if not args.no_check:
-        found.update(host.check_book(bid, book, since))
+    found.update(host.check_book(bid, book, since))
     host.report(found)
 
 
@@ -947,8 +975,7 @@ def fault(args: argparse.Namespace) -> None:
     finally:
         found.update(host.close())
         (host.out / "report.json").write_text(json.dumps(found, indent=1, ensure_ascii=False), encoding="utf-8")
-    if not args.no_check:
-        found.update(host.check_book(host.book, book, since))
+    found.update(host.check_book(host.book, book, since))
     host.report(found)
 
 
@@ -1013,6 +1040,31 @@ def dub(args: argparse.Namespace) -> None:
     host.report(found)
 
 
+def say(args: argparse.Namespace) -> None:
+    """One long text in Speak, alone or with receivers."""
+    host = Host(args, f"say-{args.model}-{args.with_.replace(',', '-') or 'alone'}")
+    found: dict[str, Any] = {"model": args.model, "with": args.with_}
+    try:
+        for receiver in host.receivers:
+            receiver.start()
+            host.join(receiver, host.proxy(receiver, args.delay_ms) if args.delay_ms else None)
+        warm(host)
+        text = "\n\n".join(c["text"] for c in chapters(args.minutes))
+        since, before, t0 = len(host.blocks()), host.models_s(), time.monotonic()
+        started = host.engine.call("tts.generate", voice_id=host.voice, text=text, language="en", model=args.model)
+        end = host.engine.job_end(started["job"], 7200)
+        found["took_s"] = round(time.monotonic() - t0, 1)
+        if end["event"] != "tts.done":
+            raise LabError(f"the speech: {end}")
+        found["host's models_s"] = round(host.models_s() - before, 1)
+        found.update(speech_s=end["data"]["duration_s"], shares=host.shares(since))
+    finally:
+        found.update(host.close())
+    whole = {"file": end["data"]["path"], "start": 0, "end": end["data"]["duration_s"], "text": text, "stem": "whole"}
+    found.update(host.check([whole], since))
+    host.report(found)
+
+
 def result_lines(path: str) -> list[dict[str, Any]]:
     for beside in sorted(Path(path).parent.rglob(f"*{Path(path).stem}*.json")):
         kept = json.loads(beside.read_text(encoding="utf-8"))
@@ -1032,17 +1084,20 @@ def main() -> int:
     book.add_argument("--minutes", type=float, default=20)
     book.add_argument("--delay-ms", type=float, default=0, help="one way, through the proxy")
     book.add_argument("--cold", action="store_true", help="without a first short book")
-    book.add_argument("--no-check", action="store_true", help="only the time")
     book.set_defaults(run=read)
     again = commands.add_parser("dub", help="the newest book's chapters spoken again, alone or with receivers")
     again.add_argument("--minutes", type=float, default=5)
     again.add_argument("--delay-ms", type=float, default=0, help="one way, through the proxy")
     again.set_defaults(run=dub)
+    long = commands.add_parser("say", help="one long text in Speak, alone or with receivers")
+    long.add_argument("--minutes", type=float, default=5)
+    long.add_argument("--delay-ms", type=float, default=0, help="one way, through the proxy")
+    long.set_defaults(run=say)
+    commands.add_parser("check", help="hear the runs made with --no-check").set_defaults(run=check)
     wrong = commands.add_parser("fault", help="a book in the middle of which something goes wrong")
     wrong.add_argument("--what", choices=list(FAULTS), required=True)
     wrong.add_argument("--minutes", type=float, default=12)
     wrong.add_argument("--delay-ms", type=float, default=0, help="one way, through the proxy")
-    wrong.add_argument("--no-check", action="store_true", help="only that the book gets done")
     wrong.set_defaults(run=fault)
     sent = commands.add_parser("trip", help="blocks one after another over the link alone")
     sent.add_argument("--on", required=True)
@@ -1050,9 +1105,10 @@ def main() -> int:
     sent.add_argument("--delay-ms", type=float, default=0, help="one way, through the proxy")
     sent.add_argument("--server", default=os.environ.get("MIMVOX_LINK", ""))
     sent.set_defaults(run=trip)
-    for command in (one, book, again, wrong, sent):
+    for command in (one, book, again, long, wrong, sent):
         command.add_argument("--model", required=True)
-    for command in (book, again, wrong):
+    for command in (book, again, long, wrong):
+        command.add_argument("--no-check", action="store_true", help="hear it later, with `check`")
         command.add_argument("--with", dest="with_", default="", metavar="NAMES")
         command.add_argument("--server", default=os.environ.get("MIMVOX_LINK", ""), help="mimvox-server for the link")
     args = parser.parse_args()
