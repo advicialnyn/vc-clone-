@@ -127,8 +127,9 @@ block is on disk. `Lanes.width(backend, lang)` says how many blocks to ask for a
 - **Never slower.** Each lane's speed is measured on its own blocks (seconds of work for a character of text). A block
   goes to a lane only when it should be done there sooner than by waiting for a faster lane. A block still running on a
   slow lane when a faster one is free is started there too; the first to finish is used, the other cancelled. A lane not
-  measured yet gets a block when it is free, and a faster one that has nothing else to do does not wait for it. Every attempt
-  writes a file of its own.
+  measured yet gets a block when it is free, but nobody waits for it: a lane that has made another block meanwhile makes
+  the earliest one of the text too. The unmeasured lane finishes its block all the same, so its speed is known after it,
+  and so does one that is loading the model. Every attempt writes a file of its own.
 - **Never lost.** A block that fails on a receiver is made on another lane, in the end on the host. A failure on a
   receiver never fails a job, and a lane that failed rests for 30 s, then twice as long each time, up to 10 minutes. After
   `busy` it rests for 30 s only, after `bad_request` not at all. Only an error of the host itself ends a job, and only when
@@ -137,7 +138,7 @@ block is on disk. `Lanes.width(backend, lang)` says how many blocks to ask for a
   cannot, the block stays on the host.
 - **The host's own card** is a lane as well. When the host runs the model on the processor and a receiver has it on a
   graphics card, the host's lane is only the last resort, so it does not load the model for nothing.
-- Pause, cancel and quitting stop the blocks on every lane.
+- Pause, cancel and quitting stop the blocks that are waited for on every lane.
 - Training stays on the host.
 
 A second card of the same computer is a receiver too: `mimvox-server link` with the address `mimvox-card://<n>` starts

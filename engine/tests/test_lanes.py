@@ -52,6 +52,7 @@ class Voice(TtsBackend):
     def __init__(self, work=HOST_S, cpu=False, load_s=None):
         self.work, self.cpu, self.load_s = work, cpu, load_s
         self.calls, self.loads, self.cancelled = [], 0, 0
+        self.loading = None
         self.fail = {}
         self.at_work = self.most_at_work = 0
 
@@ -62,8 +63,10 @@ class Voice(TtsBackend):
         return self.load_s is None
 
     async def prepare(self):
-        self.loads += 1
-        await asyncio.sleep(self.load_s)
+        if self.loading is None:
+            self.loads += 1
+            self.loading = asyncio.ensure_future(asyncio.sleep(self.load_s))
+        await asyncio.shield(self.loading)
         self.load_s = None
 
     async def synthesize(self, text, lang, reference, params):
@@ -438,6 +441,26 @@ def test_one_sentence_does_not_keep_every_computer_busy(tmp_path):
 
     run(go())
     assert len(voice.calls) + sum(len(h.calls) for h in helpers) <= 7
+
+
+@pytest.mark.parametrize("card", [True, False])
+@pytest.mark.parametrize("times", [0.1, 0.25, 0.5, 0.8, 1.0, 3.0, 10.0])
+@pytest.mark.parametrize("load_s", [None, 20.0])
+def test_no_block_is_there_later_than_alone_while_nothing_is_measured(tmp_path, times, card, load_s):
+    voice, helper, said = Voice(load_s=load_s), Helper("far", HOST_S / times, card), texts(12)
+    _, ready, _ = run(read(team(helper), voice, said, tmp_path))
+    in_order = list(itertools.accumulate(ready, max))
+    alone_at = itertools.accumulate((size(s) * HOST_S for s in said), initial=load_s or 0.0)
+    next(alone_at)
+    late = 2 * max(size(s) for s in said) * HOST_S if load_s else 0.01
+    assert all(a <= b + late for a, b in zip(in_order, alone_at, strict=True))
+
+
+def test_a_processor_that_is_faster_than_thought_is_found_out(tmp_path):
+    helper, said = Helper("far", HOST_S * 2, card=False), texts(40)
+    who, _, took = run(read(team(helper), Voice(), said, tmp_path))
+    assert who.count("far") >= 10
+    assert took < 0.75 * alone(said)
 
 
 def test_what_is_left_of_a_cancelled_block_does_not_touch_the_next_one(tmp_path):

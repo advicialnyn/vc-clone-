@@ -240,12 +240,6 @@ class Receiver(Lane):
     def freed(self) -> None:
         RECEIVERS.tell()
 
-    def drop(self, attempt: Attempt) -> None:
-        if attempt.cold:  # it goes on, so that the model is loaded for the next block
-            attempt.lost = True
-        else:
-            super().drop(attempt)
-
 
 class Receivers:
     def __init__(self) -> None:
