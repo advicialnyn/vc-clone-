@@ -49,6 +49,30 @@ fn dub(params: Value) -> Recipe {
     recipe
 }
 
+const DATASET: [&str; 2] = ["data-00.wav", "data-01.wav"];
+const EPOCHS: u32 = 300;
+/// 48.5 s and 41.25 s for 300 epochs.
+const STEPS: u64 = 449;
+
+fn training() -> Recipe {
+    Recipe {
+        kind: Kind::Train,
+        params: json!({ "epochs": EPOCHS }),
+        texts: vec![],
+        dataset: DATASET.map(String::from).to_vec(),
+        ..speak(&[])
+    }
+}
+
+/// A WAV of this length whose header says `byte_rate`.
+fn wav(path: &Path, seconds: f64, byte_rate: u32) {
+    let data = vec![0; (seconds * 2000.0) as usize];
+    let mut file = [b"RIFF", (data.len() as u32 + 36).to_le_bytes().as_slice(), b"WAVEfmt "].concat();
+    file.extend([16_u32.to_le_bytes(), [1, 0, 1, 0], 1000_u32.to_le_bytes(), byte_rate.to_le_bytes()].concat());
+    file.extend([&[2, 0, 16, 0], b"data", (data.len() as u32).to_le_bytes().as_slice(), &data].concat());
+    std::fs::write(path, file).unwrap();
+}
+
 #[derive(Default)]
 struct Recorder {
     /// Refuses the file at this place.
@@ -112,6 +136,25 @@ impl Setup {
     fn media(self, text: &str) -> Self {
         std::fs::write(self.inputs().join("media.mp4"), text).unwrap();
         self
+    }
+
+    /// The dataset, and the voice's bundle with this text.
+    fn dataset(self, voice: &str) -> Self {
+        wav(&self.inputs().join(DATASET[0]), 48.5, 2000);
+        wav(&self.inputs().join(DATASET[1]), 41.25, 2000);
+        std::fs::write(self.inputs().join("voice.mimvoice"), voice).unwrap();
+        self
+    }
+
+    fn train(&self, recipe: Recipe) -> (Result<Ran, Failure>, Recorder) {
+        self.run_paid(recipe, &[0], vec![STEPS], Recorder::default())
+    }
+
+    fn voice_files(&self) -> Vec<String> {
+        let folder = self.data().join("voices/imported-1/dataset");
+        let mut files: Vec<_> = std::fs::read_dir(folder).unwrap().map(|f| f.unwrap().file_name()).collect();
+        files.sort();
+        files.into_iter().map(|name| name.into_string().unwrap()).collect()
     }
 
     /// The engine's hello lists only these parts.
@@ -886,6 +929,207 @@ fn a_dub_that_fails_is_the_engines_failure() {
     }
 }
 
+#[test]
+fn a_training_is_paid_for_by_its_kind_alone() {
+    assert_eq!(refused(&training(), Kind::Train, ""), None);
+    assert_eq!(refused(&training(), Kind::Dub, "").as_deref(), Some("mismatch"));
+    assert_eq!(refused(&training(), Kind::Speak, "zonos").as_deref(), Some("mismatch"));
+    for recipe in [speak(&["Hello."]), dub(json!({}))] {
+        assert_eq!(refused(&recipe, Kind::Train, "").as_deref(), Some("mismatch"));
+    }
+}
+
+#[test]
+fn a_dataset_is_copied_in_order_and_summarised_before_training() {
+    let setup = Setup::new().dataset("Anna");
+    let mut recipe = training();
+    recipe.dataset.reverse();
+    let (ran, sink) = setup.train(recipe);
+    let ran = ran.unwrap();
+    assert_eq!(ran.audio_s, 89.75);
+    assert!(ran.work_s > 0.0);
+    let asked: Vec<_> = setup.all_requests().iter().map(|r| r["method"].as_str().unwrap().to_owned()).collect();
+    let order = ["engine.language", "voices.import", "dataset.summary", "train.start", "voices.export"];
+    assert_eq!(asked[..5], order);
+    assert_eq!(setup.requests("dataset.summary"), [json!({ "voice_id": "imported-1" })]);
+    assert_eq!(setup.requests("train.start"), [json!({ "voice_id": "imported-1", "epochs": EPOCHS })]);
+    assert_eq!(setup.voice_files(), ["part1.wav", "part2.wav"]);
+    for (part, sent) in [("part1.wav", DATASET[1]), ("part2.wav", DATASET[0])] {
+        let copied = std::fs::read(setup.data().join("voices/imported-1/dataset").join(part)).unwrap();
+        assert!(copied == std::fs::read(setup.inputs().join(sent)).unwrap(), "{part}");
+    }
+    assert_eq!(sink.progress, [0.1, 1.0]);
+}
+
+#[test]
+fn the_trained_voice_is_exported_and_handed_over() {
+    let setup = Setup::new().dataset("Anna");
+    let (ran, sink) = setup.train(training());
+    ran.unwrap();
+    assert_eq!(setup.requests("voices.export")[0]["id"], "imported-1");
+    assert_eq!(names(&sink.made), [("out-0000.mimvoice", None), ("out-0000.done.json", Some(0))]);
+    assert_eq!(std::fs::read(&sink.paths[0]).unwrap(), b"trained");
+    let done: Value = serde_json::from_slice(&std::fs::read(&sink.paths[1]).unwrap()).unwrap();
+    assert_eq!(done, json!({ "epochs": EPOCHS, "elapsed_s": 12.5 }));
+}
+
+#[test]
+fn a_trained_voice_that_cannot_be_sent_is_not_delivered() {
+    let sink = Recorder { fails_at: Some(0), ..Recorder::default() };
+    let (ran, sink) = Setup::new().dataset("Anna").run_paid(training(), &[0], vec![STEPS], sink);
+    assert_eq!(ran.err().map(|f| f.code).as_deref(), Some("upload"));
+    assert_eq!(names(&sink.made), [("out-0000.mimvoice", None)]);
+}
+
+#[test]
+fn a_dataset_of_another_length_than_paid_is_a_mismatch() {
+    let setup = Setup::new().dataset("Anna");
+    assert_eq!(setup.check(&training(), &[0], &[STEPS]), Ok(()));
+    let refused: [(&[u32], &[u64]); 7] = [
+        (&[0], &[STEPS - 1]),
+        (&[0], &[STEPS + 1]),
+        (&[], &[]),
+        (&[1], &[STEPS]),
+        (&[0], &[]),
+        (&[0], &[STEPS, 1]),
+        (&[0, 1], &[STEPS, 1]),
+    ];
+    for (positions, units) in refused {
+        let code = setup.check(&training(), positions, units).unwrap_err().code;
+        assert_eq!(code, "mismatch", "{positions:?} {units:?}");
+    }
+    let fewer = Recipe { dataset: vec![DATASET[0].into()], ..training() };
+    assert_eq!(setup.check(&fewer, &[0], &[STEPS]).unwrap_err().code, "mismatch");
+    assert_eq!(setup.train(fewer).0.err().unwrap().code, "mismatch");
+    assert!(setup.all_requests().iter().all(|r| r["method"] == "shutdown"));
+}
+
+#[test]
+fn a_dataset_that_plays_longer_than_its_headers_say_is_not_trained() {
+    let setup = Setup::new().dataset("Anna");
+    // The header says 10 s.
+    wav(&setup.inputs().join(DATASET[1]), 40.0, 8000);
+    let (ran, _) = setup.run_paid(training(), &[0], vec![293], Recorder::default());
+    assert_eq!(ran.err().map(|f| f.code).as_deref(), Some("mismatch"));
+    assert_eq!(setup.requests("dataset.summary").len(), 1);
+    assert!(setup.requests("train.start").is_empty());
+}
+
+#[test]
+fn a_dataset_with_a_missing_or_unreadable_file_is_refused() {
+    let setup = Setup::new().dataset("Anna");
+    std::fs::write(setup.inputs().join("text.wav"), "no WAV").unwrap();
+    for (names, code) in [
+        (vec![], "mismatch"),
+        (vec![DATASET[0], "gone.wav"], "missing_input"),
+        (vec![DATASET[0], "text.wav"], "mismatch"),
+    ] {
+        let recipe = Recipe { dataset: names.iter().map(|name| (*name).into()).collect(), ..training() };
+        assert_eq!(setup.check(&recipe, &[0], &[STEPS]).unwrap_err().code, code, "{names:?}");
+    }
+}
+
+#[test]
+fn a_dataset_file_has_one_plain_name_of_its_own() {
+    let setup = Setup::new().dataset("Anna");
+    let full = setup.inputs().join(DATASET[0]).display().to_string();
+    let bad =
+        ["../in.wav", "a/b.wav", "a\\b.wav", "..", ".wav", ".hidden.wav", "data.mp3", "data", "", &full, DATASET[1]];
+    std::fs::write(setup.dir.path().join("in.wav"), "outside").unwrap();
+    for name in bad {
+        let recipe = Recipe { dataset: vec![name.into(), DATASET[1].into()], ..training() };
+        assert_eq!(setup.check(&recipe, &[0], &[STEPS]).unwrap_err().code, "bad_request", "{name}");
+    }
+}
+
+#[test]
+fn a_training_takes_only_a_whole_number_of_epochs() {
+    let setup = Setup::new().dataset("Anna");
+    for (epochs, steps) in [(1, 2), (2000, 2992)] {
+        let recipe = Recipe { params: json!({ "epochs": epochs }), ..training() };
+        assert_eq!(setup.check(&recipe, &[0], &[steps]), Ok(()), "{epochs}");
+    }
+    let given = [json!(0), json!(2001), json!(-1), json!(300.5), json!("300"), json!(null), json!(true)];
+    let mut refused: Vec<_> = given.map(|epochs| json!({ "epochs": epochs })).to_vec();
+    refused.extend([json!({}), json!([]), json!(null)]);
+    for name in ["voice_id", "restart", "from_a_newer_app"] {
+        refused.push(json!({ "epochs": EPOCHS, name: null }));
+    }
+    for params in refused {
+        let recipe = Recipe { params: params.clone(), ..training() };
+        assert_eq!(setup.check(&recipe, &[0], &[STEPS]).unwrap_err().code, "bad_request", "{params}");
+    }
+}
+
+#[test]
+fn a_training_has_one_voice() {
+    let setup = Setup::new().dataset("Anna");
+    let voice = training().voices[0].clone();
+    for voices in [vec![], vec![voice.clone(), voice]] {
+        let recipe = Recipe { voices, ..training() };
+        assert_eq!(setup.check(&recipe, &[0], &[STEPS]).unwrap_err().code, "bad_request");
+    }
+}
+
+#[test]
+fn a_voice_that_commercial_mode_refuses_is_not_trained() {
+    for (voice, reason) in [("PERSONAL", "personal_voice"), ("UNKNOWN", "voice_origin_unknown")] {
+        let setup = Setup::new().dataset(voice);
+        let failure = setup.train(training()).0.err().unwrap();
+        assert_eq!((failure.code.as_str(), failure.reason.as_deref()), ("bad_request", Some(reason)));
+        assert!(setup.voice_files().is_empty(), "{voice}");
+        assert!(setup.requests("dataset.summary").is_empty() && setup.requests("train.start").is_empty(), "{voice}");
+    }
+}
+
+#[test]
+fn too_little_usable_speech_fails_with_the_engines_sentence() {
+    let setup = Setup::new().dataset("NOISY");
+    let (ran, _) = setup.train(training());
+    let message = "Only about 0 min so far.".into();
+    assert_eq!(ran.err(), Some(Failure { code: "bad_request".into(), message, reason: None }));
+    assert!(setup.requests("train.start").is_empty());
+}
+
+#[test]
+fn a_training_error_is_passed_on() {
+    let (ran, sink) = Setup::new().dataset("FAIL no_memory").train(training());
+    let message = "The training of FAIL no_memory failed.".into();
+    assert_eq!(ran.err(), Some(Failure { code: "no_memory".into(), message, reason: None }));
+    assert!(sink.made.is_empty());
+}
+
+#[test]
+fn a_training_that_is_paused_or_loses_its_engine_fails_as_internal() {
+    for voice in ["PAUSE", "DIE"] {
+        let (ran, sink) = Setup::new().dataset(voice).train(training());
+        assert_eq!(ran.err().map(|f| f.code).as_deref(), Some("internal"), "{voice}");
+        assert!(sink.made.is_empty());
+    }
+}
+
+#[test]
+fn a_training_that_does_not_end_fails_as_timeout_at_the_deadline() {
+    let mut setup = Setup::new().dataset("SILENT");
+    setup.deadline_in = Some(Duration::from_secs(1));
+    assert_eq!(setup.train(training()).0.err().map(|f| f.code).as_deref(), Some("timeout"));
+}
+
+#[test]
+fn a_training_that_learns_again_never_goes_back() {
+    let (ran, sink) = Setup::new().dataset("AGAIN").train(training());
+    ran.unwrap();
+    assert_eq!(sink.progress, [0.1, 0.6, 0.6, 1.0]);
+}
+
+#[test]
+fn a_worker_without_the_training_part_is_not_ready() {
+    let setup = Setup::new().dataset("Anna").parts("speech translation");
+    let failure = setup.train(training()).0.err().unwrap();
+    assert_eq!((failure.code.as_str(), failure.reason.as_deref()), ("not_ready", Some("training_missing")));
+    assert!(setup.requests("voices.import").is_empty());
+}
+
 /// The texts between each `before` and the next quote.
 fn quoted(source: &str, before: &str) -> BTreeSet<String> {
     source.split(before).skip(1).filter_map(|rest| rest.split('"').next()).map(str::to_owned).collect()
@@ -900,23 +1144,34 @@ fn the_worker_and_the_fake_engine_use_only_what_the_real_engine_has() {
     let worker = concat!(
         include_str!("../src/recipe.rs"),
         include_str!("../src/recipe/book.rs"),
-        include_str!("../src/recipe/dub.rs")
+        include_str!("../src/recipe/dub.rs"),
+        include_str!("../src/recipe/train.rs")
     );
     let fake = include_str!("fake_engine_src/mimvox_engine/__main__.py");
 
     let mut called = quoted(worker, ".call(\"");
     called.extend(quoted(worker, "start_job(engine, \""));
-    let known = ["book.start", "engine.language", "redub.dub", "redub.probe", "tts.generate", "voices.import"];
+    let known = [
+        "book.start",
+        "dataset.summary",
+        "engine.language",
+        "redub.dub",
+        "redub.probe",
+        "train.start",
+        "tts.generate",
+        "voices.export",
+        "voices.import",
+    ];
     assert_eq!(called, known.map(String::from).into());
     called.extend(quoted(fake, "method == \""));
     assert!(called.is_subset(&names("methods")), "{called:?}");
 
     let mut events = quoted(fake, "\"event\": \"");
     events.extend(quoted(fake, " tell(\""));
-    for sent in ["ready", "models", "tts.done", "book.chapter", "redub.done"] {
+    for sent in ["ready", "models", "tts.done", "book.chapter", "redub.done", "train.done"] {
         assert!(events.contains(sent), "{events:?}");
     }
-    for family in ["tts.", "book.", "redub.", "job."] {
+    for family in ["tts.", "book.", "redub.", "train.", "job."] {
         let heard = quoted(worker, &format!("\"{family}")).into_iter().map(|name| format!("{family}{name}"));
         events.extend(heard.filter(|name| !called.contains(name)));
     }

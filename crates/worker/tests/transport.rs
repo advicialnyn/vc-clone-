@@ -477,6 +477,64 @@ fn the_engine_is_told_to_download_nothing() {
     assert_eq!(fs::read_to_string(setup.note("no_downloads.txt")).unwrap(), "1");
 }
 
+/// Sends the training of a voice whose bundle has this text.
+fn send_training(setup: &Setup, voice: &str) {
+    // 90 s of silence at 1,000 samples a second.
+    let mut data = b"RIFF\x44\xbf\x02\0WAVEfmt \x10\0\0\0\x01\0\x01\0\xe8\x03\0\0\xd0\x07\0\0\x02\0\x10\0data".to_vec();
+    data.extend(180_000_u32.to_le_bytes());
+    data.resize(data.len() + 180_000, 0);
+    setup.send(&Recipe {
+        kind: Kind::Train,
+        params: json!({ "epochs": 10 }),
+        voices: vec![VoiceIn { id: "mine".into(), file: "voice-0.mimvoice".into() }],
+        texts: vec![],
+        chapters: vec![],
+        media: None,
+        dataset: vec!["data-00.wav".into()],
+    });
+    let mut cloud = setup.cloud();
+    cloud.objects.insert("in/voice-0.mimvoice".into(), voice.as_bytes().to_vec());
+    cloud.objects.insert("in/data-00.wav".into(), data);
+    let dataset = cloud.link("in", "data-00.wav");
+    let work = cloud.work.as_mut().unwrap();
+    (work.kind, work.model, work.units) = (Kind::Train, String::new(), vec![15]);
+    work.inputs.push(dataset);
+}
+
+#[test]
+fn a_dataset_and_its_voice_are_gone_from_the_worker_when_the_training_ends() {
+    // The last three leave a checkpoint; the worker ends the engine of SILENT.
+    for (voice, code) in [
+        ("Anna", None),
+        ("NOISY", Some("bad_request")),
+        ("SILENT", Some("timeout")),
+        ("FAIL no_memory", Some("no_memory")),
+        ("DIE", Some("internal")),
+    ] {
+        let setup = Setup::new(&[TEXT]);
+        send_training(&setup, voice);
+        if voice == "SILENT" {
+            setup.work(|work| work.deadline_s = 3);
+        }
+        let ended = setup.run();
+        assert_eq!(ended.code, Some(0), "{voice}: {}", ended.printed);
+        let failed = match setup.end() {
+            End::Failed { code, message } => {
+                setup.assert_keeps_secrets(&message);
+                Some(code)
+            }
+            End::Done { .. } => None,
+        };
+        assert_eq!(failed.as_deref(), code, "{voice}: {}", ended.printed);
+        let folder = PathBuf::from(fs::read_to_string(setup.note("train_dir.txt")).unwrap());
+        assert!(folder.starts_with(setup.data()) && folder != setup.data(), "{}", folder.display());
+        assert!(!setup.note("applio").exists(), "{voice}");
+        setup.assert_left_nothing();
+        let sent = if code.is_none() { vec!["out/out-0000.mimvoice", "out/out-0000.done.json"] } else { vec![] };
+        assert_eq!(setup.cloud().puts, sent, "{voice}");
+    }
+}
+
 /// Sends the first `positions` of a book of one chapter per text.
 fn send_book(setup: &Setup, voices: &Value, texts: &[&str], positions: usize) {
     let named = ["own", "m", "w"].map(|id| VoiceIn { id: id.into(), file: format!("voice-{id}.mimvoice") });

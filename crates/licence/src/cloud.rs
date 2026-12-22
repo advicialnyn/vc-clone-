@@ -332,6 +332,11 @@ pub fn media_units(seconds: f64) -> u64 {
     (seconds.ceil() as u64).max(1)
 }
 
+/// Minutes of a dataset times the epochs of its training, rounded up; at least 1.
+pub fn train_units(ms: u64, epochs: u32) -> u64 {
+    ms.saturating_mul(epochs.into()).div_ceil(60_000).max(1)
+}
+
 /// A WAV file's length from its header, rounded down; no more than the file holds.
 pub fn wav_ms(path: &std::path::Path) -> std::io::Result<u64> {
     use std::io::{Error, ErrorKind, Read, Seek, SeekFrom};
@@ -988,6 +993,14 @@ mod tests {
     #[test]
     fn media_units_round_up() {
         assert_eq!([60.0, 60.01, 0.2, 0.0].map(media_units), [60, 61, 1, 1]);
+    }
+
+    #[test]
+    fn train_units_are_minutes_times_epochs_rounded_up() {
+        assert_eq!(train_units(384_000, 300), 1_920);
+        assert_eq!(train_units(384_001, 300), 1_921);
+        assert_eq!(train_units(1, 1), 1);
+        assert_eq!(train_units(0, 1), 1);
     }
 
     #[test]

@@ -6,6 +6,7 @@ use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, bail};
+use mimvox_engine_client::path::FullPath;
 use mimvox_engine_client::protocol::{EngineError, Event};
 use mimvox_engine_client::{EngineClient, EngineConfig, EngineMsg, Killer, SpawnOptions};
 use serde_json::Value;
@@ -34,6 +35,7 @@ pub struct Engine {
     exited: Cell<bool>,
     deadline: Option<Instant>,
     parts: Vec<String>,
+    data: FullPath,
 }
 
 impl Engine {
@@ -59,6 +61,7 @@ impl Engine {
             exited: Cell::new(false),
             deadline: None,
             parts: Vec::new(),
+            data: cfg.data_dir.clone(),
         };
         let deadline = Instant::now() + ready_in;
         loop {
@@ -85,6 +88,11 @@ impl Engine {
     /// The engine's hello lists this part: it is installed and may be used.
     pub(crate) fn has(&self, part: &str) -> bool {
         self.parts.iter().any(|p| p == part)
+    }
+
+    /// The engine's data folder.
+    pub fn data(&self) -> &FullPath {
+        &self.data
     }
 
     /// From this moment on nothing waits for the engine any more.

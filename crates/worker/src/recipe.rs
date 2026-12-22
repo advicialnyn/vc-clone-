@@ -1,5 +1,6 @@
 mod book;
 mod dub;
+mod train;
 
 use std::borrow::Cow;
 use std::collections::HashMap;
@@ -114,10 +115,10 @@ impl Default for Limits {
     }
 }
 
-/// Checks that the recipe is of this kind and that the engine would speak with this model and no other. A dub's price
-/// names no model.
+/// Checks that the recipe is of this kind and that the engine would speak with this model and no other. The prices of a
+/// dub and a training name no model.
 pub fn check_paid(recipe: &Recipe, kind: Kind, model: &str) -> Result<(), Failure> {
-    if recipe.kind == Kind::Dub && kind == Kind::Dub {
+    if recipe.kind == kind && matches!(kind, Kind::Dub | Kind::Train) {
         return Ok(());
     }
     let params = &recipe.params;
@@ -136,7 +137,8 @@ pub fn check_paid(recipe: &Recipe, kind: Kind, model: &str) -> Result<(), Failur
 pub fn check(part: &Part) -> Result<(), Failure> {
     match part.recipe.kind {
         Kind::Dub => dub::check(part)?,
-        _ => check_texts(part)?,
+        Kind::Train => train::check(part)?,
+        Kind::Speak | Kind::Book => check_texts(part)?,
     }
     let recipe = part.recipe;
     let files = recipe.voices.iter().map(|voice| &voice.file).chain(&recipe.media).chain(&recipe.dataset);
@@ -166,12 +168,14 @@ pub fn run_with(engine: &Engine, part: &Part, sink: &mut dyn Sink, limits: Limit
     if !params.is_object() {
         return Err(Failure::unreadable_params());
     }
-    name_voices(&mut params, &import_voices(engine, part)?);
+    if part.recipe.kind != Kind::Train {
+        name_voices(&mut params, &import_voices(engine, part)?);
+    }
     match part.recipe.kind {
         Kind::Speak => speak(engine, part, &params, sink, limits, started),
         Kind::Book => book::book(engine, part, params, sink, limits, started),
         Kind::Dub => dub::dub(engine, part, params, sink, limits, started),
-        Kind::Train => Err(Failure::new("bad_request", "This worker cannot make this kind of job.")),
+        Kind::Train => train::train(engine, part, sink, limits, started),
     }
 }
 
@@ -186,11 +190,17 @@ fn input(part: &Part, name: &str) -> Result<FullPath, Failure> {
 fn import_voices(engine: &Engine, part: &Part) -> Result<HashMap<String, Value>, Failure> {
     let mut ids = HashMap::new();
     for voice in &part.recipe.voices {
-        let answer = engine.call("voices.import", json!({ "bundle": input(part, &voice.file)? }))?;
-        let id = answer["voice"]["id"].as_str().ok_or_else(Failure::unreadable)?;
-        ids.insert(voice.id.clone(), id.into());
+        ids.insert(voice.id.clone(), import_voice(engine, part, &voice.file)?.0.into());
     }
     Ok(ids)
+}
+
+/// The id the engine gave the voice, and all it says about it.
+fn import_voice(engine: &Engine, part: &Part, file: &str) -> Result<(String, Value), Failure> {
+    let mut answer = engine.call("voices.import", json!({ "bundle": input(part, file)? }))?;
+    let voice = answer["voice"].take();
+    let id = voice["id"].as_str().ok_or_else(Failure::unreadable)?.to_owned();
+    Ok((id, voice))
 }
 
 fn name_voices(params: &mut Value, ids: &HashMap<String, Value>) {
@@ -281,7 +291,9 @@ fn job_event(engine: &Engine, job: &str) -> Result<(String, Value), Failure> {
             continue;
         }
         return match event.event.as_str() {
-            "tts.error" | "book.error" | "redub.error" | "job.error" => Err(read::<EngineError>(event.data)?.into()),
+            "tts.error" | "book.error" | "redub.error" | "train.error" | "job.error" => {
+                Err(read::<EngineError>(event.data)?.into())
+            }
             _ => Ok((event.event, event.data)),
         };
     }

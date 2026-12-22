@@ -18,6 +18,11 @@ pub fn index_dir() -> anyhow::Result<FullPath> {
     Ok(work_dir()?.join("data/index"))
 }
 
+/// Where a training keeps the cut recordings and its checkpoints, which must not stay on the volume all workers share.
+pub fn train_dir() -> anyhow::Result<FullPath> {
+    Ok(work_dir()?.join("data/train"))
+}
+
 /// The engine's data folder and the inputs' folder, both empty.
 pub fn empty() -> anyhow::Result<(FullPath, FullPath)> {
     let dir = work_dir()?;

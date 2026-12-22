@@ -20,10 +20,15 @@ It has the parts for a dub, or those that ``<data>/parts`` names. A media file's
 what its header says, or ``duration unknown``; ``preview <seconds>`` is how long it plays when that differs, ``preview
 broken`` makes the preview no WAV and ``preview none`` leaves it out, and ``NO AUDIO`` is a silent file. A line ``FAIL
 <code>`` fails its dub, ``CRASH`` too but with ``job.error``, and ``DIE`` ends the engine. ``NO SEPARATION`` loses the
-music, and with ``NO SIDECAR`` the result has none."""
+music, and with ``NO SIDECAR`` the result has none.
+
+A voice has the text of its bundle for a name. ``PERSONAL`` or ``UNKNOWN`` in it is where it comes from, ``NOISY`` makes
+its recordings unusable, ``FAIL <code>`` fails its training at a checkpoint, ``PAUSE`` pauses it, ``DIE`` ends the
+engine in it, ``SILENT`` says nothing more and ``AGAIN`` starts to learn again after a while."""
 
 import json
 import os
+import re
 import sys
 import time
 import wave
@@ -154,6 +159,67 @@ def dub(outputs: Path, job: str, params: dict) -> bool:
     return True
 
 
+def recordings(voice: Path) -> list[Path]:
+    """Only these names are recordings for the real engine."""
+    found = [p for p in (voice / "dataset").iterdir() if re.fullmatch(r"part\d+\.wav", p.name)]
+    return sorted(found, key=lambda p: int(p.stem.removeprefix("part")))
+
+
+def seconds(path: Path) -> float:
+    with wave.open(str(path), "rb") as sound:
+        return sound.getnframes() / sound.getframerate()
+
+
+def summary(voice: Path) -> dict:
+    noisy = "NOISY" in (voice / "name").read_text()
+    verdict = {"verdict": "bad" if noisy else "ok", "issues": [], "clean": False}
+    parts = [{"index": i + 1, "duration_s": round(seconds(p), 2), **verdict} for i, p in enumerate(recordings(voice))]
+    minutes = round(sum(p["duration_s"] for p in parts) / 60, 2)
+    usable = 0.0 if noisy else minutes
+    return {
+        "total_minutes": minutes,
+        "usable_minutes": usable,
+        "parts": parts,
+        "level": "too_short" if usable < 0.5 else "zero_shot",
+        "message": f"Only about {usable:.0f} min so far.",
+        "recommended_epochs": 0,
+        "has_reference": True,
+    }
+
+
+def train(work: Path, job: str, voice: Path, epochs: int) -> bool:
+    """False when the engine is to end."""
+
+    def tell(event: str, **data: object) -> None:
+        send({"event": event, "job": job, "data": data})
+
+    def progress(stage: str, epoch: int, pct: float) -> None:
+        tell("train.progress", stage=stage, epoch=epoch, total_epochs=epochs, pct=pct, eta_s=None)
+
+    name = (voice / "name").read_text()
+    work.mkdir(parents=True)
+    (work / "G_10.pth").write_bytes(b"learned from the recordings")
+    progress("extract", 0, 10.0)
+    if "DIE" in name:
+        return False
+    if "SILENT" in name:
+        return True
+    if "PAUSE" in name:
+        tell("train.paused", voice_id=voice.name, epoch=5, total_epochs=epochs, paused_at="now", reached_epoch=5)
+        return True
+    if "FAIL " in name:
+        tell("train.error", code=name.split("FAIL ")[1].split()[0], message=f"The training of {name} failed.")
+        return True
+    if "AGAIN" in name:
+        progress("train", 3, 60.0)
+        progress("train", 1, 15.0)
+    progress("index", epochs, 100.0)
+    (work / "G_10.pth").unlink()
+    work.rmdir()
+    tell("train.done", voice_id=voice.name, epochs=epochs, elapsed_s=12.5)
+    return True
+
+
 def main() -> int:
     args = sys.argv[1:]
     data = Path(args[args.index("--data-dir") + 1])
@@ -161,6 +227,7 @@ def main() -> int:
     (notes / "argv.txt").write_text(" ".join(args))
     (notes / "found.json").write_text(json.dumps(sorted(p.name for p in data.iterdir())))
     (notes / "index_dir.txt").write_text(os.environ.get("MIMVOX_INDEX_DIR", ""))
+    (notes / "train_dir.txt").write_text(os.environ.get("MIMVOX_TRAIN_DIR", ""))
     (notes / "no_downloads.txt").write_text(os.environ.get("MIMVOX_NO_DOWNLOADS", ""))
     (notes / "requests.jsonl").write_text("")
     number = int(args[args.index("--commercial") + 1])
@@ -172,7 +239,7 @@ def main() -> int:
     says = data / "says"
     licence = says.read_text() if says.is_file() else f"MVX-{11 if number == 103 else number:07}"
     named = data / "parts"
-    parts = named.read_text().split() if named.is_file() else ["speech", "translation", "music_removal"]
+    parts = named.read_text().split() if named.is_file() else ["speech", "training", "translation", "music_removal"]
     hello = {"version": "fake", "commercial": True, "licence": licence or None, "components": parts}
     send({"event": "ready", "job": None, "data": hello})
     send({"event": "models", "job": None, "data": {"tts": "loading", "rvc": "loading"}})
@@ -237,7 +304,29 @@ def main() -> int:
                 return 3
         elif method == "voices.import":
             imported += 1
-            send({"id": request["id"], "result": {"voice": {"id": f"imported-{imported}"}}})
+            name = Path(params["bundle"]).read_text()
+            voice = data / "voices" / f"imported-{imported}"
+            (voice / "dataset").mkdir(parents=True)
+            (voice / "name").write_text(name)
+            origin = {"not_commercial": "PERSONAL" in name, "origin_unknown": "UNKNOWN" in name}
+            send({"id": request["id"], "result": {"voice": {"id": voice.name, "name": name, **origin}}})
+        elif method == "dataset.summary":
+            send({"id": request["id"], "result": summary(data / "voices" / params["voice_id"])})
+        elif method == "train.start":
+            voice = data / "voices" / params["voice_id"]
+            if not recordings(voice):
+                error = {"code": "bad_request", "message": "The voice has no recordings."}
+                send({"id": request["id"], "error": error})
+                continue
+            jobs += 1
+            send({"id": request["id"], "result": {"job": f"job-{jobs}"}})
+            works = Path(os.environ.get("MIMVOX_TRAIN_DIR") or notes / "applio" / "logs")
+            if not train(works / f"mimvox_{voice.name}", f"job-{jobs}", voice, params["epochs"]):
+                return 3
+        elif method == "voices.export":
+            Path(params["dest"]).write_bytes(b"trained")
+            result = {"path": params["dest"], "sha256": "", "bytes": 7, "files": [], "engine": "fake"}
+            send({"id": request["id"], "result": result})
         else:
             send({"id": request["id"], "result": {}})
         if method == "shutdown":

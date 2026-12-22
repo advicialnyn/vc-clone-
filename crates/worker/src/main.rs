@@ -41,8 +41,12 @@ fn main() -> ExitCode {
             // SAFETY: the program has no other thread yet.
             unsafe {
                 std::env::set_var("MIMVOX_NO_DOWNLOADS", "1");
-                if let Ok(dir) = folders::index_dir() {
-                    std::env::set_var("MIMVOX_INDEX_DIR", dir.as_path());
+                for (name, dir) in
+                    [("MIMVOX_INDEX_DIR", folders::index_dir()), ("MIMVOX_TRAIN_DIR", folders::train_dir())]
+                {
+                    if let Ok(dir) = dir {
+                        std::env::set_var(name, dir.as_path());
+                    }
                 }
             }
             match Server::new(link) {
