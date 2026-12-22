@@ -56,6 +56,9 @@
   it along the timeline. The mix plays from any position and is exported as audio or, for a video, with the original
   picture. Singing stays with the music. It is not available in Commercial mode yet. Install **Speech, music and
   effects** in **Settings** > **Modules**.
+* **Autoplay next to Generate:** the **Play results as they are made** switch from Settings is now also next to Generate
+  in Speak, as **Autoplay: on / off**. Turn it on while speech is being made, and that speech plays from its beginning.
+  With autoplay on, the volume control now shows before the first words play.
 
 ## 0.13.3
 

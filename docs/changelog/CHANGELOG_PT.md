@@ -61,6 +61,9 @@
   áudio em uma faixa e movê-lo na linha do tempo. A mixagem toca a partir de qualquer ponto e é exportada como áudio ou,
   no caso de um vídeo, com a imagem original. O canto fica com a música. Ainda não está disponível no modo comercial.
   Instale **Fala, música e efeitos** em **Configurações** > **Módulos**.
+* **Autoplay ao lado de Gerar:** o botão **Reproduzir os resultados ao criá-los** das Configurações agora também fica ao
+  lado de Gerar em Falar, como **Autoplay: ativado / desativado**. Se você o ativar enquanto a fala é gerada, ela toca
+  desde o início. Com o autoplay ativado, o controle de volume agora aparece antes das primeiras palavras.
 
 ## 0.13.3
 

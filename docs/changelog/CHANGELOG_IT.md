@@ -61,6 +61,9 @@
   mettere il tuo audio su una traccia e spostarlo sulla linea temporale. Il mix si riproduce da qualsiasi punto e si
   esporta come audio o, per un video, con l'immagine originale. Il canto resta con la musica. Non è ancora disponibile
   in modalità commerciale. Installa **Voce, musica ed effetti** in **Impostazioni** > **Moduli**.
+* **Autoplay accanto a Genera:** l'interruttore **Riproduci i risultati appena creati** delle Impostazioni ora è anche
+  accanto a Genera in Parla, come **Autoplay: attivo / disattivato**. Se lo attivi mentre il parlato viene generato,
+  questo parte dall'inizio. Con l'autoplay attivo, il controllo del volume ora appare prima delle prime parole.
 
 ## 0.13.3
 

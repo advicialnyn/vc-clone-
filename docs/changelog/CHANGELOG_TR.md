@@ -57,6 +57,9 @@
   sesinizi koyup zaman çizelgesinde taşıyabilirsiniz. Miks istenen yerden çalınır ve ses olarak ya da videolarda özgün
   görüntüyle dışa aktarılır. Şarkı söyleme müzikte kalır. Ticari modda henüz kullanılamaz. **Konuşma, müzik ve
   efektler**'i **Ayarlar** > **Modüller** bölümünden yükleyin.
+* **Oluştur'un yanında otomatik oynatma:** Ayarlar'daki **Sonuçları oluştukça oynat** anahtarı artık Konuşma'da
+  Oluştur'un yanında da var: **Otomatik oynatma: açık / kapalı**. Konuşma oluşturulurken açarsanız konuşma baştan
+  çalınır. Açıkken ses düzeyi denetimi artık ilk sözcüklerden önce görünür.
 
 ## 0.13.3
 

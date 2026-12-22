@@ -60,6 +60,9 @@
   niej własne audio i przesuwać je na osi czasu. Miks odtworzysz od dowolnego miejsca i wyeksportujesz jako dźwięk, a w
   przypadku wideo z oryginalnym obrazem. Śpiew zostaje w muzyce. W trybie komercyjnym nie jest jeszcze dostępny.
   Zainstaluj **Mowa, muzyka i efekty** w **Ustawienia** > **Moduły**.
+* **Autoodtwarzanie obok Generuj:** przełącznik **Odtwarzaj wyniki od razu** z Ustawień jest teraz także obok Generuj w
+  zakładce Mowa, jako **Autoodtwarzanie: wł. / wył.** Gdy włączysz go podczas generowania mowy, odtworzy się ona od
+  początku. Gdy jest włączony, regulacja głośności pojawia się teraz jeszcze przed pierwszymi słowami.
 
 ## 0.13.3
 
