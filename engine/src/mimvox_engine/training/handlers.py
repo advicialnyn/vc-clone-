@@ -411,7 +411,14 @@ def _is_oom(tail: list[str]) -> bool:
     return any(m in low for m in markers)
 
 
-TO_THE_PROCESSOR = "Falling back to CPU"  # Applio, for each recording whose pitch the card could not find
+def _left_the_card(line: str) -> bool:
+    """Applio goes on on the processor. It says so of a recording that is too short as well, so there the error counts;
+    a card's error has several lines, and "Falling back to CPU" comes only after the last."""
+    if "Training with CPU" in line or "Starting pitch extraction on cpu" in line:
+        return True
+    _, failed, error = line.partition("GPU pitch extraction failed for ")
+    error = error.partition(" on cuda:0 (")[2]
+    return bool(failed) and any(m in error for m in ("CUDA", "cuDNN", "cuFFT", "out of memory"))
 
 
 def _device_failure(lines: list[str]) -> str | None:
@@ -489,7 +496,7 @@ async def _train(
             applog.flush()
             if watch_device and not device_lines and _device_failure([line]):
                 device_lines.append(line)  # extraction only prints a file it could not do, and goes on
-            if TO_THE_PROCESSOR in line and worker_kit.gpu_only() and not left_the_card:
+            if worker_kit.gpu_only() and not left_the_card and _left_the_card(line):
                 left_the_card = True
                 aio.spawn(s.kill(), name="training-left-the-card")
             changed = tracker.feed(line)

@@ -16,7 +16,7 @@ from mimvox_engine.registry import EngineError
 from mimvox_engine.training import handlers as training_handlers
 from mimvox_engine.workerproc import WorkerError
 from test_cpu_speech import STUB_TORCH, _stub_worker
-from test_training_resume import training  # noqa: F401
+from test_training_resume import VENDORED, training  # noqa: F401
 from test_translator import FakeServer, root, run  # noqa: F401
 
 REFUSED = ("not_ready", "gpu_unavailable")
@@ -441,16 +441,36 @@ def test_a_training_asks_first_which_device_applio_finds(gpu_only, monkeypatch, 
     assert worker.client.calls == (["probe", "stop"] if gpu_only else [])
 
 
-FALLS_BACK = """
-if args[0] == "extract":
-    print("[!] GPU pitch extraction failed for 0.wav on cuda:0 (lost). Falling back to CPU...", flush=True)
-    if os.environ.get("MIMVOX_GPU_ONLY"):
+SAYS = """
+if args[0] == {step!r}:
+    print({said!r}, flush=True)
+    if {stays!r}:
         import time
         time.sleep(60)
 """
+APPLIO_SAYS = ("train.py", "extract/extract.py")
+PITCH = "[!] GPU pitch extraction failed for /logs/{voice}/0.wav on cuda:0 ({error}). Falling back to CPU..."
+SHORT = "Padding size should be less than the corresponding input dimension, but got: padding (512, 512) at dimension 2"
+TWO_DEVICES = "Expected all tensors to be on the same device, but found at least two devices, cuda:0 and cpu!"
+ASYNC = "\nCUDA kernel errors might be asynchronously reported at some other API call.\n"
 
 
-def test_a_training_whose_pitch_goes_to_the_processor(gpu_only, training, monkeypatch):  # noqa: F811
+@pytest.mark.parametrize(
+    ("step", "said", "left"),
+    [
+        ("extract", PITCH.format(voice="mimvox_a", error="CUDA error: unspecified launch failure" + ASYNC), True),
+        ("extract", PITCH.format(voice="mimvox_a", error="CUDA out of memory. Tried to allocate 20.00 MiB"), True),
+        ("extract", PITCH.format(voice="mimvox_a", error="cuDNN error: CUDNN_STATUS_EXECUTION_FAILED"), True),
+        ("extract", PITCH.format(voice="mimvox_a", error="cuFFT error: CUFFT_INTERNAL_ERROR"), True),
+        ("extract", "Starting pitch extraction on cpu using rmvpe...", True),
+        ("train", "Training with CPU, this will take a long time.", True),
+        ("extract", PITCH.format(voice="mimvox_a", error=SHORT), False),
+        ("extract", PITCH.format(voice="mimvox_CUDA", error=SHORT), False),
+        ("extract", PITCH.format(voice="mimvox_a", error=TWO_DEVICES), False),
+        ("extract", "Starting pitch extraction on cuda:0 using rmvpe...", False),
+    ],
+)
+def test_a_training_that_applio_moves_to_the_processor(gpu_only, training, monkeypatch, step, said, left):  # noqa: F811
     asked = []
 
     async def check_device(runtime):
@@ -458,13 +478,23 @@ def test_a_training_whose_pitch_goes_to_the_processor(gpu_only, training, monkey
 
     monkeypatch.setattr(training_handlers.rvc, "check_device", check_device)
     core = training.applio / "core.py"
-    core.write_text(core.read_text(encoding="utf-8") + FALLS_BACK, encoding="utf-8")
-    if gpu_only:
+    says = SAYS.format(step=step, said=said, stays=gpu_only and left)
+    core.write_text(core.read_text(encoding="utf-8") + says, encoding="utf-8")
+    steps = ["preprocess", "extract", "train", "index"]
+    if gpu_only and left:
         assert refusal(training.train) == REFUSED
-        assert [step for step, _ in training.seen()] == ["preprocess", "extract"]
+        steps = steps[: steps.index(step) + 1]
     else:
         training.train()
+    assert [step for step, _ in training.seen()] == steps
     assert len(asked) == gpu_only
+
+
+def test_applio_still_says_what_the_training_listens_for():
+    text = "".join((VENDORED / "rvc" / "train" / name).read_text(encoding="utf-8") for name in APPLIO_SAYS)
+    for said in ("GPU pitch extraction failed for {inp_path} on {self.device} ({gpu_err})", "Training with CPU"):
+        assert said in text
+    assert 'devices_str = ", ".join(devices)\n    print(f"Starting pitch extraction on {devices_str}' in text
 
 
 def test_no_part_of_the_engine_moves_to_the_processor(gpu_only):

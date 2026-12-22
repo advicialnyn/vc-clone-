@@ -155,7 +155,8 @@ With it the engine fails a job that would go to the processor at once, with `not
   gave up theirs;
 - llama.cpp, which without a card uses the processor and says nothing: it is started with `--device CUDA0`;
 - Applio, which does the same: a training first asks the RVC worker which device it chose, and ends when Applio prints
-  that a recording's pitch goes to the processor.
+  that it trains on the processor, or that the card failed at a recording's pitch. A recording too short for the pitch
+  model fails with the same words but another error, and is no reason to end.
 
 Small models that run on the processor by design (DPDFNet2, the watermark, the voice index) stay there.
 
