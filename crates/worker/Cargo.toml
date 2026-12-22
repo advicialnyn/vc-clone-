@@ -12,6 +12,10 @@ mimvox-licence.workspace = true
 anyhow.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+reqwest = { version = "0.12.28", default-features = false, features = ["rustls-tls-native-roots", "blocking", "system-proxy"] }
+sha2 = "0.10"
 
 [dev-dependencies]
+axum = "0.8.9"
+tokio = { workspace = true, features = ["rt-multi-thread", "net"] }
 tempfile = "3"

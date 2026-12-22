@@ -357,3 +357,35 @@ jobs:
           echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           docker push "$IMAGE:${GITHUB_REF_NAME#v}"
           docker push "$IMAGE:latest"
+
+  worker:
+    name: Publish the cloud worker's image
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/${{ github.repository }}-worker
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build
+        run: |
+          docker build -f docker/worker.Dockerfile -t "$IMAGE:${GITHUB_REF_NAME#v}" -t "$IMAGE:latest" \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.version=${GITHUB_REF_NAME#v}" .
+
+      - name: Run
+        run: |
+          docker run --rm --entrypoint mimvox-worker "$IMAGE:latest" --version
+          docker run --rm "$IMAGE:latest" python3 -c "import runpod; runpod.serverless.start"
+
+      - name: Push
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE:${GITHUB_REF_NAME#v}"
+          docker push "$IMAGE:latest"

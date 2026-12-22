@@ -416,6 +416,19 @@ pub struct EngineClient {
     _job: Option<std::os::windows::io::OwnedHandle>,
 }
 
+/// Ends an engine from another thread, also while a request to it is stuck.
+#[derive(Clone)]
+pub struct Killer(Arc<Mutex<Child>>);
+
+impl Killer {
+    pub fn kill(&self) {
+        // The reader holds the child only once the engine is ending by itself.
+        if let Ok(mut child) = self.0.try_lock() {
+            let _ = child.kill();
+        }
+    }
+}
+
 impl EngineClient {
     pub fn spawn(cfg: &EngineConfig, sink: EngineSink) -> anyhow::Result<Self> {
         Self::spawn_with(cfg, sink, SpawnOptions::default())
@@ -583,6 +596,10 @@ impl EngineClient {
     /// Unique per spawned process (the first argument of every [`EngineSink`] call).
     pub fn id(&self) -> u64 {
         self.id
+    }
+
+    pub fn killer(&self) -> Killer {
+        Killer(self.child.clone())
     }
 
     /// Returns the request id at once; the answer arrives as `EngineMsg::Response` (an `internal` error when stdin

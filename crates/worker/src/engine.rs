@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 
 use anyhow::{Context, bail};
 use mimvox_engine_client::protocol::{EngineError, Event};
-use mimvox_engine_client::{EngineClient, EngineConfig, EngineMsg, SpawnOptions};
+use mimvox_engine_client::{EngineClient, EngineConfig, EngineMsg, Killer, SpawnOptions};
 use serde_json::Value;
 
 pub struct Engine {
@@ -85,6 +85,10 @@ impl Engine {
     /// The next event; `None` once the engine has exited or the deadline has passed.
     pub fn event(&self) -> Option<Event> {
         self.next_event(None).ok().flatten()
+    }
+
+    pub fn killer(&self) -> Killer {
+        self.client.killer()
     }
 
     pub fn stop(self) {

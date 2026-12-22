@@ -1,9 +1,12 @@
 //! Runs recipes on the engine in tests/fake_engine_src.
 
+mod common;
+
 use std::path::{Path, PathBuf};
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
+use common::python;
 use mimvox_engine_client::EngineConfig;
 use mimvox_engine_client::path::FullPath;
 use mimvox_licence::cloud::{Kind, Recipe, VoiceIn, text_units};
@@ -13,16 +16,6 @@ use serde_json::{Value, json};
 
 const READY_IN: Duration = Duration::from_secs(30);
 const RUN_IN: Duration = Duration::from_secs(10);
-
-fn python() -> PathBuf {
-    let path = std::env::var_os("PATH").unwrap_or_default();
-    std::env::split_paths(&path)
-        .flat_map(|d| ["python3", "python", "python.exe"].map(|n| d.join(n)))
-        // The first one that starts: on Windows PATH can list a Store alias that does not.
-        .filter(|p| p.is_file())
-        .find(|p| std::process::Command::new(p).arg("--version").output().is_ok_and(|o| o.status.success()))
-        .expect("python3 on PATH")
-}
 
 fn speak(texts: &[&str]) -> Recipe {
     Recipe {

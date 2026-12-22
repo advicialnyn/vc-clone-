@@ -3,7 +3,8 @@
 A text ``FAIL <code>`` fails with that code. ``DIE`` ends the engine after its answer and ``DIE NOW`` before it;
 ``SILENT`` and ``SILENT NOW`` say nothing more from there on. ``LOADING ONCE`` is refused as still loading the first
 time and ``CANNOT LOAD`` every time, with a ``models`` event of settled models after the first refusal;
-``LOADING FOREVER`` every time without one. ``NOT INSTALLED`` is refused with the same code and no reason.
+``LOADING FOREVER`` every time without one. ``NOT INSTALLED`` is refused with the same code and no reason. Once its
+language is ``deaf`` it reads no request any more.
 
 A book's chapters are half a second of silence each. In a chapter's text ``FAIL <code>`` fails the book there, ``DIE``
 ends the engine and ``PAUSE`` pauses the book; ``LOST`` is read without its ``book.chapter``, and with ``NO M4B`` the
@@ -11,6 +12,7 @@ M4B cannot be made."""
 
 import json
 import sys
+import time
 import wave
 from pathlib import Path
 
@@ -128,6 +130,8 @@ def main() -> int:
             send({"id": request["id"], "result": {}})
         if method == "shutdown":
             return 0
+        if params.get("language") == "deaf":
+            time.sleep(600)
     return 0
 
 

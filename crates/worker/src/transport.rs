@@ -1,0 +1,139 @@
+use std::fmt;
+use std::fs::File;
+use std::net::IpAddr;
+use std::path::Path;
+use std::time::Duration;
+
+use mimvox_engine_client::path::FullPath;
+use mimvox_licence::cloud::{FileIn, Link, Report, Work};
+use reqwest::blocking::{Body, Client, RequestBuilder, Response};
+use reqwest::{StatusCode, Url, redirect};
+use serde::Serialize;
+use serde::de::DeserializeOwned;
+
+use crate::{log, seconds};
+
+pub const TIMEOUT: Duration = Duration::from_secs(30);
+/// The slowest upload that is waited for, in bytes a second.
+const SLOWEST: u64 = 1 << 20;
+const WAITS: [u64; 3] = [1, 4, 16];
+
+/// Why a request failed. A link is a key, so this never holds one.
+#[derive(Debug)]
+pub enum Trouble {
+    /// The server does not want the part any more.
+    Gone,
+    Answered(StatusCode),
+    Lost(&'static str),
+}
+
+impl fmt::Display for Trouble {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Gone => f.write_str("the part is no longer wanted"),
+            Self::Answered(status) => write!(f, "the answer was {}", status.as_u16()),
+            Self::Lost(why) => f.write_str(why),
+        }
+    }
+}
+
+impl From<reqwest::Error> for Trouble {
+    fn from(error: reqwest::Error) -> Self {
+        Self::Lost(if error.is_timeout() {
+            "the request timed out"
+        } else if error.is_connect() {
+            "there was no connection"
+        } else {
+            "the request failed"
+        })
+    }
+}
+
+/// Asks again after 1, 4 and 16 seconds.
+pub fn again<T>(mut ask: impl FnMut() -> Result<T, Trouble>) -> Result<T, Trouble> {
+    for wait in WAITS {
+        match ask() {
+            Err(trouble @ (Trouble::Answered(_) | Trouble::Lost(_))) => {
+                log(format_args!("{trouble}; trying again in {wait} s"));
+                std::thread::sleep(seconds(wait));
+            }
+            settled => return settled,
+        }
+    }
+    ask()
+}
+
+pub struct Server {
+    http: Client,
+    work: String,
+}
+
+impl Server {
+    pub fn new(work: &str) -> Result<Self, Trouble> {
+        let url = address(work)?;
+        let mut http = Client::builder().redirect(redirect::Policy::none()).connect_timeout(TIMEOUT).timeout(TIMEOUT);
+        if url.scheme() == "http" {
+            http = http.no_proxy();
+        }
+        Ok(Self { http: http.build()?, work: work.trim_end_matches('/').to_owned() })
+    }
+
+    pub fn work(&self) -> Result<Work, Trouble> {
+        read(wanted(self.http.get(address(&self.work)?))?)
+    }
+
+    pub fn link(&self, file: &FileIn) -> Result<Link, Trouble> {
+        read(wanted(self.post("link", file)?)?)
+    }
+
+    pub fn report(&self, report: &Report, within: Duration) -> Result<(), Trouble> {
+        wanted(self.post("report", report)?.timeout(within)).map(drop)
+    }
+
+    pub fn download(&self, link: &Link, to: &FullPath) -> Result<u64, Trouble> {
+        let mut answer = accepted(self.http.get(address(&link.url)?))?;
+        let mut file = to.create().map_err(|_| Trouble::Lost("the file cannot be written"))?;
+        std::io::copy(&mut answer, &mut file).map_err(|_| Trouble::Lost("the download was cut"))
+    }
+
+    pub fn upload(&self, file: &Path, bytes: u64, link: &Link) -> Result<(), Trouble> {
+        let file = File::open(file).map_err(|_| Trouble::Lost("the file cannot be read"))?;
+        // The time limit of a blocking request holds for its whole body.
+        let within = TIMEOUT + Duration::from_secs(bytes / SLOWEST);
+        accepted(self.http.put(address(&link.url)?).timeout(within).body(Body::sized(file, bytes))).map(drop)
+    }
+
+    fn post(&self, what: &str, body: &impl Serialize) -> Result<RequestBuilder, Trouble> {
+        let body = serde_json::to_vec(body).map_err(|_| Trouble::Lost("the request cannot be written"))?;
+        let url = address(&format!("{}/{what}", self.work))?;
+        Ok(self.http.post(url).header("Content-Type", "application/json").body(body))
+    }
+}
+
+fn address(link: &str) -> Result<Url, Trouble> {
+    let url = Url::parse(link).map_err(|_| Trouble::Lost("the link is not an address"))?;
+    let local = |host: &str| {
+        host == "localhost" || host.trim_matches(['[', ']']).parse::<IpAddr>().is_ok_and(|ip| ip.is_loopback())
+    };
+    match url.scheme() {
+        "https" => Ok(url),
+        "http" if url.host_str().is_some_and(local) => Ok(url),
+        _ => Err(Trouble::Lost("the link is neither https nor a local http address")),
+    }
+}
+
+fn accepted(request: RequestBuilder) -> Result<Response, Trouble> {
+    let answer = request.send()?;
+    if answer.status().is_success() { Ok(answer) } else { Err(Trouble::Answered(answer.status())) }
+}
+
+fn wanted(request: RequestBuilder) -> Result<Response, Trouble> {
+    accepted(request).map_err(|trouble| match trouble {
+        Trouble::Answered(StatusCode::GONE) => Trouble::Gone,
+        other => other,
+    })
+}
+
+fn read<T: DeserializeOwned>(answer: Response) -> Result<T, Trouble> {
+    serde_json::from_slice(&answer.bytes()?).map_err(|_| Trouble::Lost("the answer cannot be read"))
+}

@@ -1,0 +1,449 @@
+//! Runs the program against a server and an object store in this process, on the engine in tests/fake_engine_src.
+
+mod common;
+
+use std::collections::{HashMap, VecDeque};
+use std::fs::{self, File};
+use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
+use std::sync::{Arc, Mutex, MutexGuard};
+use std::time::{Duration, Instant};
+
+use axum::body::Bytes;
+use axum::extract::{Path as Named, State as Shared};
+use axum::http::{HeaderMap, StatusCode};
+use axum::routing::{get, post};
+use axum::{Json, Router};
+use common::python;
+use mimvox_licence::cloud::{Delivered, End, FileIn, Kind, Link, Recipe, Report, VoiceIn, Work, text_units};
+use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
+use tokio::runtime::Runtime;
+
+const RUN_IN: Duration = Duration::from_secs(60);
+const TOKEN: &str = "0123456789abcdef";
+const SIGNATURE: &str = "X-Amz-Signature=5ec5e7";
+const TEXT: &str = "A secret sentence.";
+
+#[derive(Default)]
+struct Cloud {
+    work: Option<Work>,
+    /// What the object store holds, by `in/<name>` and `out/<name>`.
+    objects: HashMap<String, Vec<u8>>,
+    puts: Vec<String>,
+    reports: Vec<Report>,
+    store: String,
+    /// The statuses of the next uploads; then 200.
+    put_answers: VecDeque<u16>,
+    /// The request that is answered 410, `link` or `report`.
+    gone: Option<&'static str>,
+    refuse_reports: bool,
+    /// The server is stopped when this file is uploaded.
+    stop_server_at: Option<&'static str>,
+    server: Option<Runtime>,
+}
+
+impl Cloud {
+    fn link(&self, folder: &str, name: &str) -> Link {
+        Link { name: name.into(), url: format!("{}/{folder}/{name}?{SIGNATURE}", self.store) }
+    }
+
+    fn answer(&self, request: &str) -> StatusCode {
+        if self.gone == Some(request) { StatusCode::GONE } else { StatusCode::OK }
+    }
+}
+
+type Held = Arc<Mutex<Cloud>>;
+
+async fn work(Shared(cloud): Shared<Held>, Named(token): Named<String>) -> Json<Work> {
+    assert_eq!(token, TOKEN);
+    Json(cloud.lock().unwrap().work.clone().unwrap())
+}
+
+async fn link(Shared(cloud): Shared<Held>, Json(file): Json<FileIn>) -> (StatusCode, Json<Link>) {
+    let cloud = cloud.lock().unwrap();
+    (cloud.answer("link"), Json(cloud.link("out", &file.name)))
+}
+
+async fn report(Shared(cloud): Shared<Held>, Json(report): Json<Report>) -> (StatusCode, Json<Value>) {
+    let mut cloud = cloud.lock().unwrap();
+    cloud.reports.push(report);
+    let status = if cloud.refuse_reports { StatusCode::INTERNAL_SERVER_ERROR } else { cloud.answer("report") };
+    (status, Json(json!({})))
+}
+
+async fn object(Shared(cloud): Shared<Held>, Named(key): Named<String>) -> Result<Vec<u8>, StatusCode> {
+    cloud.lock().unwrap().objects.get(&key).cloned().ok_or(StatusCode::NOT_FOUND)
+}
+
+async fn put(
+    Shared(cloud): Shared<Held>,
+    Named(key): Named<String>,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Result<(), StatusCode> {
+    assert_eq!(headers["content-length"], body.len().to_string());
+    let stopped = {
+        let mut cloud = cloud.lock().unwrap();
+        cloud.puts.push(key.clone());
+        if let Some(status) = cloud.put_answers.pop_front() {
+            return Err(StatusCode::from_u16(status).unwrap());
+        }
+        let stopped = cloud.stop_server_at.filter(|name| key.ends_with(name)).and_then(|_| cloud.server.take());
+        cloud.objects.insert(key, body.to_vec());
+        stopped
+    };
+    if let Some(server) = stopped {
+        tokio::task::spawn_blocking(|| server.shutdown_timeout(Duration::from_secs(10))).await.unwrap();
+    }
+    Ok(())
+}
+
+/// Serves the routes until the runtime is dropped.
+fn serve(routes: Router) -> (Runtime, String) {
+    let runtime = Runtime::new().unwrap();
+    let listener = runtime.block_on(tokio::net::TcpListener::bind(("127.0.0.1", 0))).unwrap();
+    let address = format!("http://{}", listener.local_addr().unwrap());
+    runtime.spawn(async move { axum::serve(listener, routes).await });
+    (runtime, address)
+}
+
+struct Setup {
+    dir: tempfile::TempDir,
+    cloud: Held,
+    address: String,
+    /// What the program counts as one second of a wait.
+    second_ms: Option<u32>,
+    _store: Runtime,
+}
+
+struct Ended {
+    code: Option<i32>,
+    printed: String,
+}
+
+impl Setup {
+    fn new(texts: &[&str]) -> Self {
+        let recipe = Recipe {
+            kind: Kind::Speak,
+            params: json!({ "voice_id": "mine", "model": "zonos", "output_format": "wav" }),
+            voices: vec![VoiceIn { id: "mine".into(), file: "voice-0.mimvoice".into() }],
+            texts: texts.iter().map(|text| (*text).to_owned()).collect(),
+            chapters: vec![],
+            media: None,
+            dataset: vec![],
+        };
+        let cloud = Held::default();
+        let (server, address) = serve(
+            Router::new()
+                .route("/v1/work/{token}", get(work))
+                .route("/v1/work/{token}/link", post(link))
+                .route("/v1/work/{token}/report", post(report))
+                .with_state(cloud.clone()),
+        );
+        let (runtime, store) = serve(Router::new().route("/{*key}", get(object).put(put)).with_state(cloud.clone()));
+        {
+            let mut cloud = cloud.lock().unwrap();
+            cloud.store = store;
+            cloud.server = Some(server);
+            cloud.objects.insert("in/voice-0.mimvoice".into(), b"voice".to_vec());
+            let units = text_units(&recipe).unwrap();
+            cloud.work = Some(Work {
+                job: "job".into(),
+                part: 0,
+                kind: Kind::Speak,
+                number: 427_193,
+                language: "uk".into(),
+                indexes: (0..texts.len() as u32).collect(),
+                units,
+                inputs: ["recipe.json", "voice-0.mimvoice"].iter().map(|name| cloud.link("in", name)).collect(),
+                deadline_s: 600,
+            });
+        }
+        let setup = Self { dir: tempfile::tempdir().unwrap(), cloud, address, second_ms: Some(10), _store: runtime };
+        setup.send(&recipe);
+        let python = python().display().to_string().replace('\\', "/");
+        fs::write(setup.dir.path().join("runtime.toml"), format!("[python]\nengine = \"{python}\"\n")).unwrap();
+        setup
+    }
+
+    fn send(&self, recipe: &Recipe) {
+        self.cloud().objects.insert("in/recipe.json".into(), serde_json::to_vec(recipe).unwrap());
+    }
+
+    fn cloud(&self) -> MutexGuard<'_, Cloud> {
+        self.cloud.lock().unwrap()
+    }
+
+    fn work(&self, change: impl FnOnce(&mut Work)) {
+        change(self.cloud().work.as_mut().unwrap());
+    }
+
+    fn data(&self) -> PathBuf {
+        self.dir.path().join("work").join("data")
+    }
+
+    fn run(&self) -> Ended {
+        let printed = self.dir.path().join("printed.txt");
+        let out = File::create(&printed).unwrap();
+        let mut command = Command::new(env!("CARGO_BIN_EXE_mimvox-worker"));
+        command
+            .arg(format!("{}/v1/work/{TOKEN}", self.address))
+            .env("MIMVOX_RUNTIME", self.dir.path().join("runtime.toml"))
+            .env("MIMVOX_ENGINE_SRC", Path::new(env!("CARGO_MANIFEST_DIR")).join("tests").join("fake_engine_src"))
+            .env("MIMVOX_WORK_DIR", self.dir.path().join("work"))
+            .env_remove("MIMVOX_WORKER_SECOND_MS")
+            .stdin(Stdio::null())
+            .stdout(out.try_clone().unwrap())
+            .stderr(out);
+        if let Some(ms) = self.second_ms {
+            command.env("MIMVOX_WORKER_SECOND_MS", ms.to_string());
+        }
+        let mut worker = command.spawn().unwrap();
+        let started = Instant::now();
+        let status = loop {
+            if let Some(status) = worker.try_wait().unwrap() {
+                break status;
+            }
+            if started.elapsed() > RUN_IN {
+                worker.kill().unwrap();
+                worker.wait().unwrap();
+                panic!("the worker did not end: {}", fs::read_to_string(&printed).unwrap());
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        };
+        Ended { code: status.code(), printed: fs::read_to_string(&printed).unwrap() }
+    }
+
+    fn requests(&self, method: &str) -> Vec<Value> {
+        let text = fs::read_to_string(self.data().join("requests.jsonl")).unwrap();
+        let requests = text.lines().map(|line| serde_json::from_str::<Value>(line).unwrap());
+        requests.filter(|r| r["method"] == method).map(|r| r["params"].clone()).collect()
+    }
+
+    fn end(&self) -> End {
+        self.cloud().reports.last().unwrap().end.clone().expect("a last report")
+    }
+
+    /// The code and the message of the last report.
+    fn failure(&self) -> (String, String) {
+        match self.end() {
+            End::Failed { code, message } => (code, message),
+            done => panic!("{done:?}"),
+        }
+    }
+
+    fn assert_keeps_secrets(&self, text: &str) {
+        let store = self.cloud().store.clone();
+        for secret in ["X-Amz-", "5ec5e7", TOKEN, TEXT, "voice-0", &store, "127.0.0.1"] {
+            assert!(!text.contains(secret), "{secret} is in {text}");
+        }
+    }
+}
+
+#[test]
+fn a_part_is_fetched_made_uploaded_and_reported_done() {
+    let setup = Setup::new(&[TEXT]);
+    let ended = setup.run();
+    assert_eq!(ended.code, Some(0), "{}", ended.printed);
+    let cloud = setup.cloud();
+    let delivered: Vec<Delivered> = cloud.reports.iter().flat_map(|r| r.delivered.clone()).collect();
+    let expected = [("out-0000.wav", None), ("out-0000.result.json", Some(0))].map(|(name, index)| {
+        let object = &cloud.objects[&format!("out/{name}")];
+        let sha256 = Sha256::digest(object).iter().map(|b| format!("{b:02x}")).collect();
+        Delivered { name: name.into(), bytes: object.len() as u64, sha256, index }
+    });
+    assert_eq!(delivered, expected);
+    let last = cloud.reports.last().unwrap();
+    assert_eq!(last.pct, 1.0);
+    assert!(matches!(last.end, Some(End::Done { work_s, audio_s: 0.5 }) if work_s > 0.0), "{last:?}");
+    assert_eq!(cloud.reports.iter().filter(|r| r.end.is_some()).count(), 1);
+}
+
+#[test]
+fn inputs_land_under_their_names() {
+    let setup = Setup::new(&[TEXT]);
+    setup.run();
+    let bundle = setup.requests("voices.import")[0]["bundle"].as_str().unwrap().to_owned();
+    assert!(Path::new(&bundle).ends_with("in/voice-0.mimvoice"), "{bundle}");
+    let argv = fs::read_to_string(setup.data().join("argv.txt")).unwrap();
+    assert!(argv.contains("--commercial 427193"), "{argv}");
+}
+
+#[test]
+fn progress_is_reported_at_most_every_fifteen_seconds() {
+    let mut setup = Setup::new(&["One.", "Two.", "Three."]);
+    setup.second_ms = None;
+    assert_eq!(setup.run().code, Some(0));
+    let cloud = setup.cloud();
+    assert_eq!(cloud.reports.iter().filter(|r| r.delivered.is_empty() && r.end.is_none()).count(), 1);
+}
+
+#[test]
+fn a_recipe_of_another_size_is_reported_before_any_engine_runs() {
+    let setup = Setup::new(&[TEXT]);
+    setup.work(|work| work.units = vec![1]);
+    assert_eq!(setup.run().code, Some(0));
+    assert_eq!(setup.failure().0, "mismatch");
+    assert_eq!(setup.cloud().reports.last().unwrap().pct, 0.0);
+    assert!(!setup.data().join("argv.txt").exists());
+}
+
+#[test]
+fn an_input_that_was_never_sent_is_reported_before_any_engine_runs() {
+    for name in ["voice-0.mimvoice", "recipe.json"] {
+        let setup = Setup::new(&[TEXT]);
+        setup.cloud().objects.remove(&format!("in/{name}"));
+        let ended = setup.run();
+        assert_eq!(ended.code, Some(0));
+        let (code, message) = setup.failure();
+        assert_eq!(code, "missing_input", "{name}");
+        assert!(!setup.data().join("argv.txt").exists());
+        setup.assert_keeps_secrets(&message);
+        setup.assert_keeps_secrets(&ended.printed);
+    }
+}
+
+#[test]
+fn a_recipe_that_cannot_be_read_is_reported() {
+    let setup = Setup::new(&[TEXT]);
+    setup.cloud().objects.insert("in/recipe.json".into(), format!("{{\"kind\": \"{TEXT}\"}}").into_bytes());
+    let ended = setup.run();
+    let (code, message) = setup.failure();
+    assert_eq!((ended.code, code.as_str()), (Some(0), "bad_request"));
+    setup.assert_keeps_secrets(&message);
+    setup.assert_keeps_secrets(&ended.printed);
+}
+
+#[test]
+fn an_engine_that_dies_is_reported() {
+    let setup = Setup::new(&["DIE"]);
+    assert_eq!(setup.run().code, Some(0));
+    assert_eq!(setup.failure().0, "internal");
+}
+
+#[test]
+fn gone_stops_the_worker_quietly() {
+    for request in ["report", "link"] {
+        let setup = Setup::new(&["One.", "Two."]);
+        setup.cloud().gone = Some(request);
+        let ended = setup.run();
+        assert_eq!(ended.code, Some(0), "{request}: {}", ended.printed);
+        let cloud = setup.cloud();
+        assert!(cloud.puts.is_empty(), "{request}: {:?}", cloud.puts);
+        assert_eq!(cloud.reports.len(), 1, "{request}: {:?}", cloud.reports);
+        assert_eq!(cloud.reports[0].end, None);
+    }
+}
+
+#[test]
+fn a_failed_upload_is_tried_again() {
+    let setup = Setup::new(&[TEXT]);
+    setup.cloud().put_answers = [500, 500].into();
+    assert_eq!(setup.run().code, Some(0));
+    assert!(matches!(setup.end(), End::Done { .. }));
+    let sent = ["out/out-0000.wav", "out/out-0000.wav", "out/out-0000.wav", "out/out-0000.result.json"];
+    assert_eq!(setup.cloud().puts, sent);
+}
+
+#[test]
+fn an_upload_that_keeps_failing_is_reported() {
+    let setup = Setup::new(&[TEXT]);
+    setup.cloud().put_answers = [500; 4].into();
+    let ended = setup.run();
+    assert_eq!(ended.code, Some(0));
+    let (code, message) = setup.failure();
+    assert_eq!(code, "upload");
+    assert_eq!(setup.cloud().puts.len(), 4);
+    setup.assert_keeps_secrets(&message);
+    setup.assert_keeps_secrets(&ended.printed);
+}
+
+#[test]
+fn a_store_that_cannot_be_reached_is_not_named() {
+    let setup = Setup::new(&[TEXT]);
+    let nobody = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap().local_addr().unwrap();
+    setup.work(|work| work.inputs[0].url = format!("http://{nobody}/in/recipe.json?{SIGNATURE}"));
+    let ended = setup.run();
+    let (code, message) = setup.failure();
+    assert_eq!((ended.code, code.as_str()), (Some(0), "internal"));
+    setup.assert_keeps_secrets(&message);
+    setup.assert_keeps_secrets(&ended.printed);
+}
+
+#[test]
+fn nothing_printed_holds_a_link_or_a_text() {
+    let setup = Setup::new(&[TEXT]);
+    let ended = setup.run();
+    assert!(!ended.printed.is_empty());
+    setup.assert_keeps_secrets(&ended.printed);
+}
+
+#[test]
+fn a_last_report_that_cannot_be_sent_ends_with_code_one() {
+    let setup = Setup::new(&[TEXT]);
+    setup.cloud().stop_server_at = Some("out-0000.result.json");
+    let ended = setup.run();
+    assert_eq!(ended.code, Some(1), "{}", ended.printed);
+    assert!(setup.cloud().reports.iter().all(|r| r.end.is_none()));
+    setup.assert_keeps_secrets(&ended.printed);
+}
+
+#[test]
+fn a_last_report_is_tried_five_times() {
+    let setup = Setup::new(&[TEXT]);
+    setup.work(|work| work.units = vec![1]);
+    setup.cloud().refuse_reports = true;
+    assert_eq!(setup.run().code, Some(1));
+    assert_eq!(setup.cloud().reports.len(), 5);
+}
+
+#[test]
+fn the_same_work_started_twice_begins_from_nothing() {
+    let setup = Setup::new(&[TEXT]);
+    assert_eq!(setup.run().code, Some(0));
+    let first = setup.cloud().objects.clone();
+    fs::write(setup.data().join("left.txt"), b"left").unwrap();
+    assert_eq!(setup.run().code, Some(0));
+    assert_eq!(setup.requests("tts.generate").len(), 1);
+    assert!(!setup.data().join("left.txt").exists());
+    let names = |objects: &HashMap<String, Vec<u8>>| {
+        let mut names: Vec<_> = objects.keys().cloned().collect();
+        names.sort();
+        names
+    };
+    assert_eq!(names(&setup.cloud().objects), names(&first));
+}
+
+#[test]
+fn an_engine_that_takes_no_request_does_not_keep_the_worker() {
+    for (refuse_reports, code) in [(false, 0), (true, 1)] {
+        // Longer than a pipe holds, so the request cannot be written.
+        let text = "a".repeat(1 << 20);
+        let setup = Setup::new(&[&text]);
+        let recipe = Recipe {
+            kind: Kind::Speak,
+            params: json!({ "voice_id": "own" }),
+            voices: vec![],
+            texts: vec![text],
+            chapters: vec![],
+            media: None,
+            dataset: vec![],
+        };
+        setup.send(&recipe);
+        setup.work(|work| (work.language, work.deadline_s) = ("deaf".into(), 2));
+        setup.cloud().refuse_reports = refuse_reports;
+        let ended = setup.run();
+        assert_eq!(ended.code, Some(code), "{}", ended.printed);
+        assert!(ended.printed.contains("the worker is stuck"), "{}", ended.printed);
+        assert_eq!(setup.failure().0, "timeout");
+        assert_eq!(setup.cloud().reports.len(), 1);
+        // The engine holds this lock until it has ended.
+        let lock = File::open(setup.data().join("engine.lock")).unwrap();
+        let ended = Instant::now();
+        while lock.try_lock().is_err() {
+            assert!(ended.elapsed() < Duration::from_secs(10), "the engine still runs");
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    }
+}
