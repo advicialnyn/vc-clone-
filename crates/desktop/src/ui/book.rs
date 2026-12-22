@@ -3512,7 +3512,6 @@ fn progress_block(s: &AppState, p: Palette, b: &BookSummary) -> El {
             tf("book.slower", &[("x", &format!("{r:.1}"))])
         });
     }
-    facts.extend(super::receivers::computers(s).filter(|_| running));
     if b.status == "done" && tot.elapsed_s > 0.0 {
         facts.push(tf("book.made_in", &[("len", &fmt_len(tot.elapsed_s))]));
     }
@@ -3564,7 +3563,10 @@ fn project_bar(s: &AppState, p: Palette, b: &BookSummary) -> El {
             match s.book.stopping {
                 Some("pause") => t("book.pausing"),
                 Some(_) => t("book.cancelling"),
-                None => t("book.reading"),
+                None => {
+                    let others = super::receivers::computers(s);
+                    [t("book.reading")].into_iter().chain(others).collect::<Vec<_>>().join(" · ")
+                }
             },
             t("book.reading_hint"),
         ),

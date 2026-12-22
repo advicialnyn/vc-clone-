@@ -518,7 +518,7 @@ pub fn scenes() -> &'static [super::Scene] {
         ("receivers_commercial", scene_commercial),
         ("receivers_speak", |s| helped(s, "speak_generating")),
         ("receivers_book", |s| helped(s, "book_generating")),
-        ("receivers_dub", |s| helped(s, "redub_dub_running")),
+        ("receivers_dub", |s| helped(s, "redub_rendering")),
     ]
 }
 
