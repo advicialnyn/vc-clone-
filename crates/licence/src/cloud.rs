@@ -206,6 +206,8 @@ pub struct Wait {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Seen {
     pub job: String,
+    /// The `seq` of the job's last view, also when it is lower than one before: until the app sends that, every answer
+    /// starts from the first result.
     pub seq: u64,
     /// The `next` of the job's last view; 0 asks from the start. An earlier `next` gives new links: after a restart, or
     /// when a link ran out before its file was fetched.
