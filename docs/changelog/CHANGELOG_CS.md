@@ -58,7 +58,8 @@
 * **Normox píše čísla slovy:** na kartě Řeč zapíše tlačítko **Normox** nad textem čísla, data, jednotky a zkratky
   slovy ve tvaru, který věta potřebuje, a každou změnu zvýrazní. Kliknutím na zvýrazněné slovo ho vrátíte nebo
   upravíte, nebo dalším stisknutím tlačítka vrátíte celý text. Kniha a Úpravy mají v části **Styl** přepínač
-  **Normox**. Funguje v 16 jazycích, je vypnutý, dokud ho nepoužijete, a u jiných jazyků se nezobrazuje.
+  **Normox**. Funguje v 16 jazycích, je vypnutý, dokud ho nepoužijete, a u jiných jazyků se nezobrazuje. Při prvním
+  použití se stáhnou jeho modely (27 MB) a Mimvox je pak udržuje aktuální.
 
 ## 0.13.3
 

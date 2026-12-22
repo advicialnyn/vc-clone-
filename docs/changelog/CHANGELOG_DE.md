@@ -70,7 +70,7 @@
   Klicken Sie auf ein hervorgehobenes Wort, um es zurückzusetzen oder zu bearbeiten, oder drücken Sie die Schaltfläche
   noch einmal, um den ganzen Text zurückzuholen. Für „Buch“ und „Bearbeitung“ gibt es unter **Stil** einen Schalter
   **Normox**. Es funktioniert in 16 Sprachen, bleibt aus, bis Sie es verwenden, und wird bei anderen Sprachen nicht
-  angezeigt.
+  angezeigt. Bei der ersten Verwendung werden seine Modelle (27 MB) heruntergeladen, und Mimvox hält sie aktuell.
 
 ## 0.13.3
 

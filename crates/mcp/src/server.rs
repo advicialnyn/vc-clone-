@@ -63,7 +63,7 @@ everything the app can do. Method families: hello, components.set, engine.langua
 delete, import, export, warm, reference_candidates, set_reference, add_reference, make_reference, \
 remove_reference, reference_from_media, media_cancel, clear_media, design, design_cancel, design_takes, design_delete); media.combine; \
 video.export, video.cancel, subtitles.export; watermark.read (whose licence made a file), watermark.cancel; \
-presets.list; text.analyze, text.import, text.language, text.normox (numbers as words), \
+presets.list; text.analyze, text.import, text.language, text.normox (numbers as words), normox.prepare, \
 text.stress; \
 recording.check, recording.live; dataset.add, dataset.remove, dataset.summary, dataset.clean; train.start, train.pause, \
 train.resume, train.cancel; tts.generate, tts.cancel, tts.languages; outputs.list, outputs.play, outputs.delete; \

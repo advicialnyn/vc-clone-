@@ -8,7 +8,7 @@ use super::theme::{Palette, motion, ty};
 use crate::engine::EngineMsg;
 use crate::i18n::{t, tf};
 use crate::state::{AppState, Screen};
-use rune::{Align, El, Icon, Link, Side, Span, TextEdit, Transition, col, el, icon, row, text};
+use rune::{Align, El, Icon, Link, Side, Span, TextEdit, TextStyle, Transition, col, el, icon, row, text};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use std::ops::Range;
@@ -59,6 +59,29 @@ pub struct Normox {
     kept: Option<(String, Vec<Mark>)>,
     req: Option<u64>,
     menu: Option<Menu>,
+    /// The engine downloads the models.
+    fetch: Option<Fetch>,
+    /// The switch was turned on: the models are fetched before a job needs them.
+    fetch_req: Option<u64>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
+struct Fetch {
+    pct: u8,
+    /// None were there before.
+    first: bool,
+}
+
+impl Fetch {
+    fn label(self) -> String {
+        let pct = self.pct.to_string();
+        if self.first { tf("normox.downloading", &[("pct", &pct)]) } else { tf("normox.updating", &[("pct", &pct)]) }
+    }
+}
+
+/// At most what the button's font takes.
+fn width(label: &str) -> f32 {
+    label.chars().map(|c| if c >= '\u{1100}' { 14.0 } else { 8.0 }).sum()
 }
 
 impl Default for Normox {
@@ -71,6 +94,8 @@ impl Default for Normox {
             kept: None,
             req: None,
             menu: None,
+            fetch: None,
+            fetch_req: None,
         }
     }
 }
@@ -284,6 +309,12 @@ fn run(s: &mut AppState) {
     }
 }
 
+/// The text keeps the keys: writing goes on while the models are downloaded.
+fn press(s: &mut AppState) {
+    run(s);
+    s.speak.text.focused = true;
+}
+
 pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
     match msg {
         EngineMsg::Response { id, result } if s.normox.req == Some(*id) => {
@@ -311,8 +342,33 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
                 s.normox.swap(&mut s.speak.text, &back, |m| m.said.clone());
             }
         }
-        EngineMsg::Ready(_) | EngineMsg::Exited { .. } => s.normox.req = None,
+        EngineMsg::Response { id, result } if s.normox.fetch_req == Some(*id) => {
+            s.normox.fetch_req = None;
+            if let Err(e) = result {
+                let why = super::errors::say_or(e, &t("normox.failed"));
+                shell::toast(s, Tone::Danger, why);
+            }
+        }
+        EngineMsg::Event(ev) if ev.event == "normox.progress" => s.normox.fetch = Fetch::deserialize(&ev.data).ok(),
+        EngineMsg::Event(ev) if ev.event == "normox.prepared" => s.normox.fetch = None,
+        EngineMsg::Ready(_) | EngineMsg::Exited { .. } => {
+            (s.normox.req, s.normox.fetch, s.normox.fetch_req) = (None, None, None);
+            if s.normox.on && matches!(msg, EngineMsg::Ready(_)) {
+                // Without a connection the switch stays on, and the next job says so.
+                shell::request(s, "normox.prepare", json!({ "language": "en" }));
+            }
+        }
         _ => {}
+    }
+}
+
+fn turn(s: &mut AppState, lang: &str) {
+    s.normox.on = !s.normox.on;
+    if s.normox.on {
+        s.normox.fetch_req = shell::request(s, "normox.prepare", json!({ "language": lang }));
+    }
+    if !s.shell.scripted() {
+        super::onboarding::save_setting(SETTING, json!(s.normox.on));
     }
 }
 
@@ -364,15 +420,19 @@ fn other(s: &AppState, m: &Mark) -> String {
     }
 }
 
-/// In the text panel's head, only for a language Normox reads; `named` when there is room for its name. Lit while the
-/// text is changed: it then brings back the original.
-pub fn button(s: &AppState, p: Palette, named: bool) -> Option<El> {
+/// In the text panel's head, only for a language Normox reads; `room` is what is left there beside the button with its
+/// name. Lit while the text is changed: it then brings back the original.
+pub fn button(s: &AppState, p: Palette, room: f32) -> Option<El> {
     let lit = s.normox.lit() && !shown(s).is_empty();
     if !lit && !reads(s, &speak::language(s)) {
         return None;
     }
     let ready = matches!(s.shell.engine, EngineStatus::Ready { .. }) && s.normox.req.is_none();
     let enabled = lit || (ready && !s.speak.text.text.trim().is_empty());
+    let name = s.normox.fetch.map_or_else(|| "Normox".to_owned(), Fetch::label);
+    let percent = s.normox.fetch.map(|f| tf("normox.percent", &[("pct", &f.pct.to_string())]));
+    let fits = |label: &str| room > width(label) - width("Normox");
+    let label = [Some(&name), percent.as_ref()].into_iter().flatten().find(|label| fits(label)).cloned();
     let help = if lit { t("normox.help_back") } else { t("normox.help") };
     let tint = if lit { p.ok } else { p.accent };
     let b = row()
@@ -389,11 +449,26 @@ pub fn button(s: &AppState, p: Palette, named: bool) -> Option<El> {
         .shadow(0.0, 12.0, tint.alpha(if lit { 0.3 } else { 0.15 }))
         .motion(motion::UI)
         .child(icon(&LOGO, 20.0));
-    let b = if named { b.pl(7.0).pr(12.0).child(text("Normox").font(ty::LABEL).color(p.text)) } else { b.w(32.0) };
+    let b = match label {
+        Some(label) => b.pl(7.0).pr(12.0).child(text(label).key("speak-normox-label").font(ty::LABEL).color(p.text)),
+        // The row has no room left: the percentage lies on the lower part of the round button.
+        None => b.w(32.0).children(percent.map(|percent| {
+            row().key("speak-normox-badge").pin(Some(0.0), None, Some(0.0), Some(1.0)).center().inert().child(
+                row()
+                    .h(12.0)
+                    .px(1.5)
+                    .radius(5.0)
+                    .center()
+                    .fill(p.accent)
+                    .child(text(percent).font(TextStyle::new(9.0, 700.0).lh(12.0)).color(p.on_accent)),
+            )
+        })),
+    };
     Some(if enabled {
-        b.hover(tint.alpha(0.42)).press(tint.alpha(0.5)).focusable(true).on_press(if lit { revert_all } else { run })
+        b.hover(tint.alpha(0.42)).press(tint.alpha(0.5)).focusable(true).on_press(if lit { revert_all } else { press })
     } else {
-        b.disabled(true).opacity(0.42)
+        // What a press waits for is there to be read.
+        b.disabled(true).opacity(if s.normox.fetch.is_some() { 0.85 } else { 0.42 })
     })
 }
 
@@ -473,6 +548,8 @@ pub fn overlay(s: &AppState, p: Palette) -> Option<El> {
 
 /// The switch in Style for Book and Edit, where the text is not at hand to change.
 pub fn style_row(s: &AppState, p: Palette, lang: &str) -> Option<El> {
+    let caption = s.normox.fetch.map_or_else(|| t("normox.switch_caption"), Fetch::label);
+    let of = lang.to_owned();
     reads(s, lang).then(|| {
         row()
             .key("style-normox")
@@ -491,15 +568,15 @@ pub fn style_row(s: &AppState, p: Palette, lang: &str) -> Option<El> {
                             .child(icon(&LOGO, 18.0))
                             .child(text("Normox").font(ty::LABEL).color(p.text)),
                     )
-                    .child(text(t("normox.switch_caption")).font(ty::CAPTION).color(p.text_faint).wrap()),
+                    .child(text(caption).font(ty::CAPTION).color(p.text_faint).wrap()),
             )
-            .child(switch(p, "style-normox-switch", "Normox", s.normox.on, true, |s| {
-                s.normox.on = !s.normox.on;
-                if !s.shell.scripted() {
-                    super::onboarding::save_setting(SETTING, json!(s.normox.on));
-                }
-            }))
+            .child(switch(p, "style-normox-switch", "Normox", s.normox.on, true, move |s| turn(s, &of)))
     })
+}
+
+pub(super) fn demo_fetch(s: &mut AppState, pct: u8, first: bool) {
+    s.shell.normox_languages = vec!["en".into(), "uk".into()];
+    s.normox.fetch = Some(Fetch { pct, first });
 }
 
 pub(super) fn demo(s: &mut AppState) {
@@ -659,6 +736,65 @@ mod tests {
         e.redo();
         n.follow(&e.text);
         assert_eq!((n.all(true), n.lit()), (vec![0, 1], false));
+    }
+
+    fn event(name: &str, data: serde_json::Value) -> EngineMsg {
+        EngineMsg::Event(crate::engine::protocol::Event { event: name.into(), data, job: None })
+    }
+
+    fn asked(s: &AppState) -> Vec<&str> {
+        s.shell.asked.as_ref().unwrap().iter().map(|(method, _)| method.as_str()).collect()
+    }
+
+    #[test]
+    fn the_first_press_shows_the_download_and_then_changes_what_was_typed_meanwhile() {
+        let mut s = AppState::default();
+        s.shell.asked = Some(Vec::new());
+        s.speak.text = TextEdit::new("Це 5 км");
+        press(&mut s);
+        assert!(s.speak.text.focused, "the keys still go to the text");
+        on_engine(&mut s, &event("normox.progress", json!({ "pct": 40, "first": true })));
+        assert_eq!(s.normox.fetch, Some(Fetch { pct: 40, first: true }));
+        s.speak.text.insert(".");
+        on_engine(&mut s, &event("normox.prepared", json!({ "ok": true })));
+        assert_eq!(s.normox.fetch, None);
+        let old = json!({ "pieces": [{ "text": "Це " }, { "text": "п'ять", "was": "5" }, { "text": " км" }] });
+        let id = s.normox.req.unwrap();
+        on_engine(&mut s, &EngineMsg::Response { id, result: Ok(old) });
+        assert_eq!(asked(&s), ["text.normox", "text.normox"], "the text of now is asked for");
+        assert_eq!(s.shell.asked.as_ref().unwrap()[1].1["text"], s.speak.text.text);
+    }
+
+    #[test]
+    fn a_failed_download_is_said_once_and_leaves_the_text() {
+        let mut s = AppState::default();
+        s.shell.asked = Some(Vec::new());
+        s.speak.text = TextEdit::new("Це 5 км.");
+        run(&mut s);
+        on_engine(&mut s, &event("normox.progress", json!({ "pct": 3, "first": true })));
+        on_engine(&mut s, &event("normox.prepared", json!({ "ok": false, "message": "No internet." })));
+        assert!(s.normox.fetch.is_none() && s.shell.toasts.is_empty());
+        let error = crate::engine::protocol::EngineError {
+            code: "not_ready".into(),
+            message: "No internet.".into(),
+            detail: None,
+            reason: Some("normox_models".into()),
+        };
+        let id = s.normox.req.unwrap();
+        on_engine(&mut s, &EngineMsg::Response { id, result: Err(error) });
+        assert_eq!((s.shell.toasts.len(), s.speak.text.text.as_str()), (1, "Це 5 км."));
+        assert!(s.normox.req.is_none(), "the button can be pressed again");
+    }
+
+    #[test]
+    fn turning_the_switch_on_fetches_the_models() {
+        let mut s = AppState::default();
+        s.shell.asked = Some(Vec::new());
+        s.normox.on = false;
+        turn(&mut s, "uk");
+        assert_eq!(s.shell.asked.as_ref().unwrap()[0], ("normox.prepare".into(), json!({ "language": "uk" })));
+        turn(&mut s, "uk");
+        assert_eq!(asked(&s), ["normox.prepare"]);
     }
 
     #[test]

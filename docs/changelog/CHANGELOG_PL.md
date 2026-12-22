@@ -64,7 +64,7 @@
   i skróty słowami w formie, której wymaga zdanie, i podświetla każdą zmianę. Kliknij podświetlone słowo, aby je
   przywrócić lub edytować, albo naciśnij przycisk ponownie, aby przywrócić cały tekst. Książka i Montaż mają w sekcji
   **Styl** przełącznik **Normox**. Działa w 16 językach, jest wyłączony, dopóki go nie użyjesz, i nie pojawia się przy
-  innych językach.
+  innych językach. Pierwsze użycie pobiera jego modele (27 MB), a Mimvox dba o ich aktualność.
 
 ## 0.13.3
 

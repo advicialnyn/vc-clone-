@@ -112,6 +112,8 @@ pub const SCENES: &[Scene] = &[
     ("speak_model_unsupported", speak::scene_model_unsupported),
     ("speak_marks", speak::scene_marks),
     ("speak_normox", speak::scene_normox),
+    ("speak_normox_downloading", speak::scene_normox_downloading),
+    ("speak_normox_updating", speak::scene_normox_updating),
     ("speak_normox_menu", speak::scene_normox_menu),
     ("speak_marks_menu", speak::scene_marks_menu),
     ("speak_marks_menu_voxcpm", speak::scene_marks_menu_voxcpm),

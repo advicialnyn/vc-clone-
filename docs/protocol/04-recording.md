@@ -50,6 +50,14 @@ there, so the old text is every `was` (or `text`) joined. Languages: `hello`'s `
 stress marks stay as they are. A change Normox is unsure of (its choice has a share under 0.9) also has `sure: false`
 and `others`, up to three other readings of that place, the likeliest first; Speak shows it in yellow.
 
+Chinese, Hindi, Indonesian, Japanese and Korean need no model. The other 11 languages have one each, 27 MB together, in
+`<runtime>/models/normox`; setup does not fetch them. The first request that needs one downloads all of them and waits
+(`normox.prepare` does only that), and requests at the same time share the download. When a new version of Mimvox
+brings newer models, the engine fetches them at start, but only if there are models already. `normox.progress` says how
+far it is and `normox.prepared` that it ended. Without a connection older models are used; with none the request or job
+fails with `not_ready` and the reason `normox_models`, and the next one tries again. A job that has begun keeps the
+models it began with.
+
 `tts.generate`, `book.*`, `redub.dub` and `redub.render` take `normox` (default `false`) to do the same only to what is
 spoken. The saved text of a result, a book's chapters and the subtitles of `redub` keep the digits; the timed lines of
 `tts.generate` and of a book's chapter, which follow the speech, have the words. A text Normox cannot read is spoken as

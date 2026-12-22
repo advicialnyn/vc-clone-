@@ -926,16 +926,16 @@ fn text_panel(s: &AppState, p: Palette, cx: &mut Cx<AppState>) -> El {
     let (panel_w, title_w) = (width("text-panel"), width("text-panel-title"));
     let others = [title_w, width("speak-marks"), width("speak-mode")].into_iter().sum::<Option<f32>>();
     // Beside them: the panel's padding, four round buttons, the gaps and Normox's name.
-    let named = panel_w.zip(others).is_some_and(|(panel, others)| panel - others > 375.0);
+    let room = panel_w.zip(others).map_or(0.0, |(panel, others)| panel - others - 375.0);
     let head = row()
         .key("speak-head")
         .pin(None, Some(14.5), Some(22.0), None)
-        .gap(if named { 16.0 } else { 13.0 })
+        .gap(if room > 0.0 { 16.0 } else { 13.0 })
         .center_y()
         .instant_changes()
         .child(row().gap(8.0).center_y().child(undo).child(redo))
         .child(row().gap(8.0).center_y().child(clear).child(open))
-        .children(super::normox::button(s, p, named))
+        .children(super::normox::button(s, p, room))
         .child(super::marks::button(p))
         .child(super::book::mode_switch(s, p));
     let head = match (panel_w, title_w) {
@@ -2065,6 +2065,16 @@ pub fn scene_marks(s: &mut AppState) {
 pub fn scene_normox(s: &mut AppState) {
     scene_typed(s);
     super::normox::demo(s);
+}
+
+pub fn scene_normox_downloading(s: &mut AppState) {
+    scene_typed(s);
+    super::normox::demo_fetch(s, 40, true);
+}
+
+pub fn scene_normox_updating(s: &mut AppState) {
+    scene_typed(s);
+    super::normox::demo_fetch(s, 65, false);
 }
 
 pub fn scene_normox_menu(s: &mut AppState) {

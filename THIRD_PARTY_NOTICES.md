@@ -179,7 +179,7 @@ of it is part of this repository or of the app's installers.
 ### Normox (numbers, dates and units as words)
 
 - <https://github.com/tarpetos/mimvox-normalizer>, MIT License, Copyright (c) 2026 Vadym Hevlich. Its Python code and
-  rules are in `engine/vendor/normox`; setup downloads its models from <https://huggingface.co/tarpetos/normox> (MIT).
+  rules are in `engine/vendor/normox`; its models come from <https://huggingface.co/tarpetos/normox> (MIT) at the first use.
 - `engine/vendor/normox/languages/*/cldr.json` is made from **Unicode CLDR** 49, Unicode License V3, Copyright © 2001–2026
   Unicode, Inc. The full licence is in `engine/vendor/normox/THIRD_PARTY_NOTICES.md`.
 

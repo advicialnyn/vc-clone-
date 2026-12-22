@@ -639,6 +639,8 @@ async def redub_dub(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
 
             emit.stage("speak", 0)
             speak_segs = [{"start": s["start"], "end": s["end"], "text": s["text"]} for s in segs]
+            if voice.normox:
+                await normox.prepare(ctx, target)
             accent_fields, how = await voice.speak_setup(choice, target)
             track, stats = await render.respeak(
                 speak_segs,
@@ -794,6 +796,8 @@ async def redub_render(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
                 extra: dict[str, Any] = {}
                 lines = None
             else:
+                if voice.normox:
+                    await normox.prepare(ctx, lang)
                 accent_fields, how = await voice.speak_setup(choice, lang)
                 track, stats = await render.respeak(
                     segs,

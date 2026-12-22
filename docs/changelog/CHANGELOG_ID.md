@@ -67,7 +67,8 @@
   singkatan sebagai kata dalam bentuk yang sesuai kalimat, lalu menyorot setiap perubahan. Klik kata yang disorot
   untuk mengembalikan atau mengeditnya, atau tekan tombol itu lagi untuk mengembalikan seluruh teks. Buku dan Sunting
   memiliki sakelar **Normox** di bagian **Gaya**. Fitur ini bekerja dalam 16 bahasa, nonaktif sampai Anda
-  menggunakannya, dan tidak ditampilkan untuk bahasa lain.
+  menggunakannya, dan tidak ditampilkan untuk bahasa lain. Pemakaian pertama mengunduh modelnya (27 MB), dan Mimvox
+  menjaganya tetap terbaru.
 
 ## 0.13.3
 

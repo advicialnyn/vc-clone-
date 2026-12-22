@@ -33,4 +33,5 @@ Unicode License V3, see `normox/THIRD_PARTY_NOTICES.md`) that reads text with Nu
 `df6eeb0`). The engine imports it from here (`normox.py`). No changes.
 
 To take a newer version or a new language, copy the same modules and the whole `languages` folder from one release, and
-set `NORMOX_MODELS` in `tools/setup/setup.py` and the same files in `crates/desktop/appstore/weights.json`.
+set `URL` and `MODELS` in `engine/src/mimvox_engine/normox.py`. The engine then fetches the new models by itself. Without
+a connection it goes on with the older ones, so check that they still work with the new code.

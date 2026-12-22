@@ -526,6 +526,7 @@ async def serve(runtime_path: str, data_dir: Path, out: BinaryIO, inp: BinaryIO)
 
     server.emit("ready", hello_info(server))
     aio.spawn(tts.load_models(server), name="model-loader")
+    aio.spawn(normox.update(server), name="normox-update")
 
     async def read_requests() -> None:
         try:

@@ -385,5 +385,6 @@
   "setup.step.better_denoise": "Модель кращого видалення шуму",
   "setup.step.remove_better_noise_removal": "Видалення: краще видалення шуму",
   "normox.no_language": "Normox ще не знає цієї мови.",
-  "normox.failed": "Normox не зміг змінити цей текст."
+  "normox.failed": "Normox не зміг змінити цей текст.",
+  "normox.offline": "Не вдалося завантажити Normox. Перевірте з'єднання з інтернетом і спробуйте ще раз."
 }

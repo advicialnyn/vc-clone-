@@ -385,5 +385,6 @@
   "setup.step.better_denoise": "Модель улучшенного удаления шума",
   "setup.step.remove_better_noise_removal": "Удаление: улучшенное удаление шума",
   "normox.no_language": "Normox пока не знает этого языка.",
-  "normox.failed": "Normox не смог изменить этот текст."
+  "normox.failed": "Normox не смог изменить этот текст.",
+  "normox.offline": "Не удалось скачать Normox. Проверьте подключение к интернету и попробуйте ещё раз."
 }

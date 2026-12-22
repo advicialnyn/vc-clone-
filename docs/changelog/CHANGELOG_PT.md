@@ -65,7 +65,7 @@
   unidades e abreviações por extenso, na forma que a frase pede, e destaca cada alteração. Clique em uma palavra
   destacada para reverter ou editar, ou pressione o botão de novo para trazer todo o texto de volta. Livro e Editar
   têm uma chave **Normox** em **Estilo**. Funciona em 16 idiomas, fica desligado até você usar e não aparece para
-  outros idiomas.
+  outros idiomas. O primeiro uso baixa os modelos (27 MB), e o Mimvox os mantém atualizados.
 
 ## 0.13.3
 

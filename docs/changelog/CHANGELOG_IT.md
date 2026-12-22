@@ -65,7 +65,8 @@
   abbreviazioni in parole, nella forma richiesta dalla frase, ed evidenzia ogni modifica. Fai clic su una parola
   evidenziata per ripristinarla o modificarla, oppure premi di nuovo il pulsante per ripristinare tutto il testo.
   Libro e Modifica hanno un interruttore **Normox** sotto **Stile**. Funziona in 16 lingue, resta disattivato finché
-  non lo usi e non appare per le altre lingue.
+  non lo usi e non appare per le altre lingue. Il primo utilizzo scarica i suoi modelli (27 MB) e Mimvox li tiene
+  aggiornati.
 
 ## 0.13.3
 

@@ -600,6 +600,8 @@ async def tts_generate(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
     ref_fields = await aio.run_io(reflang.fields, ref, lang, choice.accent == "native-us", backend.copies_accent)
     dropped = marks.dropped(text, backend.marks)
     # Before the cut: segment_text ends a segment at the full stop of "ca." and "ul.", and Normox needs what follows it.
+    if with_normox:
+        await normox.prepare(ctx, lang)
     said = await normox.say(text, lang, with_normox)
     segs = segment_text(said, backend.count_tokens, supported=backend.marks)
     if not segs:

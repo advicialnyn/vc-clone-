@@ -64,7 +64,7 @@
   fechas, unidades y abreviaturas con palabras en la forma que pide la frase, y resalta cada cambio. Pulse una palabra
   resaltada para revertirla o editarla, o pulse el botón otra vez para recuperar todo el texto. Libro y Editar tienen
   un interruptor **Normox** en **Estilo**. Funciona en 16 idiomas, está desactivado hasta que lo use y no se muestra
-  para otros idiomas.
+  para otros idiomas. El primer uso descarga sus modelos (27 MB) y Mimvox los mantiene al día.
 
 ## 0.13.3
 

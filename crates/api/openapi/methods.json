@@ -6769,8 +6769,12 @@
     {
       "name": "text.normox",
       "summary": "Write numbers, dates and units in a text as words",
-      "description": "Normox, a small model that runs on the processor, picks the form the sentence needs: \"5 km\" becomes \"five kilometers\". Style marks such as [laugh] stay as they are. Errors: bad_request when the language is not in hello normox_languages.",
+      "description": "Normox, a small model that runs on the processor, picks the form the sentence needs: \"5 km\" becomes \"five kilometers\". Style marks such as [laugh] stay as they are. The first use downloads the models, 27 MB, and waits for them (normox.progress). Errors: bad_request when the language is not in hello normox_languages, not_ready with the reason normox_models when the models cannot be downloaded.",
       "job": false,
+      "events": [
+        "normox.progress",
+        "normox.prepared"
+      ],
       "params": {
         "type": "object",
         "properties": {
@@ -6827,6 +6831,32 @@
         "required": [
           "pieces"
         ]
+      }
+    },
+    {
+      "name": "normox.prepare",
+      "summary": "Download Normox's models",
+      "description": "Fetches the models that are missing or older than this version (27 MB in all) and answers when they are there, at once when there is nothing to do. text.normox and every job with normox do it by themselves. Errors: not_ready with the reason normox_models when they cannot be downloaded; with models of an older version it answers and those are used.",
+      "job": false,
+      "events": [
+        "normox.progress",
+        "normox.prepared"
+      ],
+      "params": {
+        "type": "object",
+        "properties": {
+          "language": {
+            "type": "string",
+            "description": "Language code of the text to read. Chinese, Hindi, Indonesian, Japanese and Korean need no model"
+          }
+        },
+        "required": [
+          "language"
+        ]
+      },
+      "result": {
+        "type": "object",
+        "properties": {}
       }
     },
     {
@@ -9352,6 +9382,49 @@
         },
         "required": [
           "parts"
+        ]
+      }
+    },
+    {
+      "name": "normox.progress",
+      "job": false,
+      "description": "Sent while Normox's models are downloaded: at their first use, and at start when this version has newer ones.",
+      "data": {
+        "type": "object",
+        "properties": {
+          "pct": {
+            "type": "integer",
+            "description": "How much is there, 0 to 100"
+          },
+          "first": {
+            "type": "boolean",
+            "description": "No model was there before; false for an update"
+          }
+        },
+        "required": [
+          "pct",
+          "first"
+        ]
+      }
+    },
+    {
+      "name": "normox.prepared",
+      "job": false,
+      "description": "Sent when that download has ended.",
+      "data": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "description": "All models are there"
+          },
+          "message": {
+            "type": "string",
+            "description": "Why not (ok false)"
+          }
+        },
+        "required": [
+          "ok"
         ]
       }
     },

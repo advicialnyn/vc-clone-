@@ -28,14 +28,9 @@ def changes(line, said):
     return [(line[c.start : c.end], c.said) for c in normox._changes(line, said)]
 
 
-def test_a_language_is_offered_only_with_its_model(tmp_path):
-    engine = tmp_path / "engine" / ".venv" / "bin" / "python"
-    normox.configure({"python": {"engine": str(engine)}})
-    assert normox.languages() == ["hi", "id", "ja", "ko", "zh"]
-    folder = tmp_path / "models" / "normox"
-    folder.mkdir(parents=True)
-    (folder / "normox-uk.safetensors").touch()
-    assert "uk" in normox.languages() and "en" not in normox.languages()
+def test_every_language_is_offered_before_its_model_is_there():
+    assert normox.languages() == sorted(folder.name for folder in normox.LANGUAGES.iterdir())
+    assert len(normox.languages()) == 16
 
 
 def test_changes_are_whole_words():

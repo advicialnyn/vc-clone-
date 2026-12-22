@@ -1,28 +1,51 @@
 """Normox, our own small model that writes numbers, dates, units and abbreviations as words (``engine/vendor/normox``).
-Setup downloads its models into ``<runtime>/models/normox``; five languages need none. Only used when asked for."""
+The first use downloads its models into ``<runtime>/models/normox``; five languages need none."""
 
 from __future__ import annotations
 
+import asyncio
+import contextlib
+import hashlib
+import http.client
 import logging
+import os
 import re
+import ssl
 import sys
 import threading
+import urllib.request
 from difflib import SequenceMatcher
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, NamedTuple
 
 from . import aio, config
 from .i18n import t
-from .registry import Context, EngineError, method
+from .registry import Context, EngineError, method, system_error
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Callable, Iterator
 
 log = logging.getLogger(__name__)
 
 VENDOR = Path(__file__).resolve().parents[2] / "vendor" / "normox"
 LANGUAGES = VENDOR / "languages"
 WITHOUT_MODEL = frozenset({"hi", "id", "ja", "ko", "zh"})
+# Release 0.5.7, the size and SHA-256 of each file. Take the code in VENDOR from the same release.
+URL = "https://huggingface.co/tarpetos/normox/resolve/526a00cb95ee04b403c55d849fa5189d8a2b2be5/{}/normox.safetensors"
+MODELS = {
+    "cs": (2_489_896, "5f0da0ff122b8335d8f7e8c723cbc8e9c38b61937af587e8567adab822468a4b"),
+    "de": (2_481_580, "9e2a7924a0cde418eed30981d2b9f36083020647f6b6b986bdeb26ef55236191"),
+    "en": (2_470_484, "63f6ea64b292e04f2a628e241fc2a379a50039c1ff64b4413cc4d416fa7d877f"),
+    "es": (2_467_712, "f9ff9082b622c28d7a9c7f0d0b9a15125a94abeb71f4e04f6eb32c101a910aae"),
+    "fr": (2_475_244, "acf345a55b1dc429bf0a2e421e384afb3e06eaea76416abe9c6b3ebd98589b50"),
+    "it": (2_470_484, "bb069788cc09f73d2faea13dec62cbb8e52b69482b614d40700cef44af361b21"),
+    "pl": (2_479_592, "92dbcdafed58f49f5ea3becc306ce223574fbf02380b516f9078e5a477d1d3dc"),
+    "pt": (2_462_160, "24ad8a0472e3ef3229288f1d8e9ec5295458ad6d708612f13b243c915ab0ace7"),
+    "ru": (2_483_552, "eec845f869b9396530dfff2184f9430cde6b2bcef3ac848fbc90f64f3a98996c"),
+    "tr": (2_460_964, "75156182e6511b4e122b60352a6718058d2a4cf27b82e398c7ce8928a6fb518c"),
+    "uk": (2_476_424, "88eb0b5621b1935e3d3a4d6a00e273237cae6b93d45751e05345a460f9710b48"),
+}
+_TIMEOUT_S, _TRIES = 20.0, 2
 
 _CJK = "\u3040-\u30ff\u3400-\u9fff"
 # A style mark or ARPAbet phonemes, as in "[laugh]" and "[B EY1 S]": one token that never changes.
@@ -44,6 +67,10 @@ _OTHERS, _LIKELY = 3, 0.02
 _models: list[Path | None] = [None]
 _readers: dict[str, Any] = {}
 _lock = threading.Lock()
+# Files found to be this version's, by language.
+_current: set[str] = set()
+_fetching: list[asyncio.Task[EngineError | None] | None] = [None]
+_jobs = [0]
 
 
 class Piece(NamedTuple):
@@ -66,6 +93,7 @@ class _Change(NamedTuple):
 def configure(runtime: dict[str, Any]) -> None:
     root = config.runtime_root(runtime)
     _models[0] = root / "models" / "normox" if root else None
+    _current.clear()
     with _lock:
         _readers.clear()
 
@@ -74,10 +102,137 @@ def _model(lang: str) -> Path | None:
     return _models[0] / f"normox-{lang}.safetensors" if _models[0] else None
 
 
+def _there(lang: str) -> bool:
+    path = _model(lang)
+    return path is not None and path.is_file()
+
+
 def languages() -> list[str]:
-    """Those it reads now: with their model where they need one."""
-    known = sorted(folder.name for folder in LANGUAGES.iterdir()) if LANGUAGES.is_dir() else []
-    return [c for c in known if c in WITHOUT_MODEL or ((path := _model(c)) is not None and path.is_file())]
+    return sorted(WITHOUT_MODEL | MODELS.keys()) if LANGUAGES.is_dir() else []
+
+
+def _outdated() -> list[str]:
+    """The languages whose model is missing or from another version."""
+    for lang, (_, sha256) in MODELS.items():
+        path = _model(lang)
+        known = lang in _current or not path or not path.is_file()
+        if not known and hashlib.sha256(path.read_bytes()).hexdigest() == sha256:
+            _current.add(lang)
+    return [lang for lang in MODELS if lang not in _current or not _there(lang)]
+
+
+def _trusted() -> ssl.SSLContext:
+    context = ssl.create_default_context()
+    with contextlib.suppress(ImportError):  # some systems keep their certificates where Python does not look
+        import certifi
+
+        context.load_verify_locations(certifi.where())
+    return context
+
+
+def _download(lang: str, trusted: ssl.SSLContext, got: Callable[[int], None]) -> bytes:
+    request = urllib.request.Request(URL.format(lang), headers={"User-Agent": "mimvox"})  # noqa: S310
+    data = bytearray()
+    with urllib.request.urlopen(request, timeout=_TIMEOUT_S, context=trusted) as response:  # noqa: S310
+        while block := response.read(1 << 16):
+            if aio.closing():
+                raise OSError("the engine is closing")
+            data += block
+            got(len(data))
+    if hashlib.sha256(data).hexdigest() != MODELS[lang][1]:
+        raise OSError(f"the download of Normox ({lang}) is corrupt")
+    return bytes(data)
+
+
+def _fetch(langs: list[str], progress: Callable[[int], None]) -> None:
+    total, done, said = sum(MODELS[lang][0] for lang in langs), 0, -1
+    trusted = _trusted()
+
+    def got(size: int) -> None:
+        nonlocal said
+        pct = min(100 * (done + size) // total, 100)
+        if pct > said:
+            said = pct
+            progress(pct)
+
+    got(0)
+    for lang in langs:
+        for left in reversed(range(_TRIES)):
+            try:
+                data = _download(lang, trusted, got)
+                break
+            except (OSError, http.client.HTTPException) as error:
+                if not left or aio.closing():
+                    raise
+                log.warning("Normox (%s): %s; trying again", lang, error)
+        path = _model(lang)
+        assert path is not None
+        path.parent.mkdir(parents=True, exist_ok=True)
+        part = path.with_name(f"{path.name}.{os.getpid()}.part")
+        try:
+            part.write_bytes(data)
+            with _lock:  # Windows replaces no file that is being read
+                part.replace(path)
+                _readers.pop(lang, None)
+        finally:
+            part.unlink(missing_ok=True)
+        _current.add(lang)
+        done += len(data)
+
+
+async def _update(ctx: Context, langs: list[str], first: bool) -> EngineError | None:
+    def progress(pct: int) -> None:
+        ctx.emit("normox.progress", {"pct": pct, "first": first})
+
+    try:
+        await aio.run_io(_fetch, langs, progress)
+    except Exception as error:
+        log.warning("Normox was not downloaded: %s", error)
+        known = system_error(error)
+        failed = EngineError("not_ready", known.message if known else t("normox.offline"), str(error), "normox_models")
+        ctx.emit("normox.prepared", {"ok": False, "message": failed.message})
+        return failed
+    else:
+        log.info("Normox: %d model(s) downloaded", len(langs))
+        ctx.emit("normox.prepared", {"ok": True})
+        return None
+    finally:
+        _fetching[0] = None
+
+
+async def prepare(ctx: Context, lang: str) -> None:
+    """Has this version's models on disk, all of them, before ``lang`` is read. Callers at the same time share one
+    download. When it fails, the models of an older version still work."""
+    if lang not in MODELS:
+        return
+    if _fetching[0] is None:
+        old = await aio.run_io(_outdated)
+        if _jobs[0]:  # a job goes on with the models it began with
+            old = [c for c in old if not _there(c)]
+        if _fetching[0] is None:
+            if not old:
+                return
+            old.sort(key=lambda c: c != lang)
+            _fetching[0] = aio.spawn(_update(ctx, old, not any(map(_there, MODELS))), name="normox-models")
+    failed = await asyncio.shield(_fetching[0])  # it goes on when this caller is cancelled
+    if failed and not await aio.run_io(_there, lang):
+        raise failed
+
+
+async def update(ctx: Context) -> None:
+    """At start: newer models for someone who has used Normox."""
+    if used := next(filter(_there, MODELS), None):
+        await prepare(ctx, used)
+
+
+@contextlib.contextmanager
+def job() -> Iterator[None]:
+    """While a long text is read, its models stay the same."""
+    _jobs[0] += 1
+    try:
+        yield
+    finally:
+        _jobs[0] -= 1
 
 
 def _reader(lang: str) -> Any:
@@ -89,7 +244,9 @@ def _reader(lang: str) -> Any:
         from mimvox_normalizer.text import Reader
 
         path = _model(lang)
-        model = None if lang in WITHOUT_MODEL or path is None else Normox.load(path)
+        if lang in MODELS and path is None:
+            raise FileNotFoundError("no folder for Normox's models")
+        model = Normox.load(path) if lang in MODELS else None
         _readers[lang] = Reader(Language(lang, LANGUAGES), model, model and model.letters)
     return _readers[lang]
 
@@ -205,11 +362,21 @@ async def text_normox(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(text, str) or not isinstance(lang, str):
         raise EngineError("bad_request", "'text' and 'language' must be strings")
     lang = lang.lower()
-    if lang not in await aio.run_io(languages):
-        raise EngineError("bad_request", t("normox.no_language"), f"Normox does not read {lang!r} here")
+    if lang not in languages():
+        raise EngineError("bad_request", t("normox.no_language"), f"Normox does not read {lang!r}")
+    await prepare(ctx, lang)
     try:
         found = await aio.run_io(pieces, text, lang)
     except Exception as error:
         log.exception("Normox could not read a text in %s", lang)
         raise EngineError("internal", t("normox.failed")) from error
     return {"pieces": [_answer(p) for p in found]}
+
+
+@method("normox.prepare")
+async def normox_prepare(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
+    lang = params.get("language")
+    if not isinstance(lang, str):
+        raise EngineError("bad_request", "'language' must be a string")
+    await prepare(ctx, lang.lower())
+    return {}

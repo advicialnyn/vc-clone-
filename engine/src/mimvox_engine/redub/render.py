@@ -404,7 +404,8 @@ async def respeak(
             await aio.run_io(track.mix, pos, _fade(y))
             progress("speak", 5 + 90.0 * (i + 1) / n, segment=i, segments=n)
 
-    await aio.gather_or_cancel(produce(), consume())
+    with normox.job():
+        await aio.gather_or_cancel(produce(), consume())
     out = track.data[: max(int(total_s * SR), track.end)]
     stats["drift_s"] = round(max(len(out) / float(SR) - total_s, 0.0), 2)
     stats["timing"] = timing

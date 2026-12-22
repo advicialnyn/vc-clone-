@@ -379,5 +379,6 @@
   "worker.oom.vram_room_retry": "{label} não pode ser executado agora: a placa de vídeo não tem memória livre suficiente (estavam livres {free} dos {total} GB da placa). Feche os programas que usam a placa de vídeo e tente novamente.",
   "worker.too_short_to_convert": "A gravação é curta demais para ser convertida.",
   "normox.no_language": "O Normox ainda não lê este idioma.",
-  "normox.failed": "O Normox não conseguiu alterar este texto."
+  "normox.failed": "O Normox não conseguiu alterar este texto.",
+  "normox.offline": "Não foi possível baixar o Normox. Verifique a conexão com a internet e tente de novo."
 }

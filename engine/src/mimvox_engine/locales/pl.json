@@ -385,5 +385,6 @@
   "setup.step.better_denoise": "Model lepszego usuwania szumu",
   "setup.step.remove_better_noise_removal": "Usuwanie: lepsze usuwanie szumu",
   "normox.no_language": "Normox nie zna jeszcze tego języka.",
-  "normox.failed": "Normox nie zdołał zmienić tego tekstu."
+  "normox.failed": "Normox nie zdołał zmienić tego tekstu.",
+  "normox.offline": "Nie udało się pobrać Normox. Sprawdź połączenie z internetem i spróbuj ponownie."
 }

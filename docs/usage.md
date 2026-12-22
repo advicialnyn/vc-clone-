@@ -961,6 +961,10 @@ A yellow, underlined place is one Normox is not sure of. Click it to see other r
 In Book and Edit, turn on **Normox** under **Style** instead. It changes only what is spoken: the book's own text and
 the subtitles in Edit keep the digits, while the text that follows a chapter as it plays shows the words.
 
+The first press of the button, or turning the switch on, downloads Normox's models (27 MB); the button shows how far it
+is and you can go on typing. Later versions of Mimvox fetch newer models by themselves at start. Without an internet
+connection Normox uses the models it has, and the first download is tried again at the next press.
+
 Normox is off until you use it. It reads 16 languages (Chinese, Czech, English, French, German, Hindi, Indonesian,
 Italian, Japanese, Korean, Polish, Portuguese, Russian, Spanish, Turkish and Ukrainian) and is not shown for others.
 

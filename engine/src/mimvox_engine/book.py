@@ -1768,6 +1768,8 @@ async def _run(ctx: Context, job: str, data: config.DataDir, bid: str, vs: dict[
         state["status"], state["error"] = "running", None
         await aio.run_io(_save_state, data, bid, state)
         await aio.run_io(jobdir.mkdir, parents=True, exist_ok=True)
+        if v.normox:
+            await normox.prepare(ctx, v.lang)
         roles = await _cast_stage(ctx, job, data, bid, book, state) if book["settings"].get("cast") else None
         lives = {name: await _live(vv) for name, vv in vs.items()}
         choice = lives["narrator"].choice
@@ -1995,35 +1997,38 @@ async def _run(ctx: Context, job: str, data: config.DataDir, bid: str, vs: dict[
                         raise stop
 
         attempt, audio_at_failure = 0, 0.0
-        while True:
-            try:
-                await aio.gather_or_cancel(produce(), consume())
-                break
-            except Exception as exc:
-                if not _short_of_memory(exc):
-                    raise
-                if session["audio_s"] > audio_at_failure:
-                    attempt = 0
-                if attempt >= len(MEMORY_RETRY_WAIT_S):
-                    raise
-                wait, audio_at_failure = MEMORY_RETRY_WAIT_S[attempt], session["audio_s"]
-                attempt += 1
-                log.warning(
-                    "book %s: short of memory (%s: %s); trying again in %.0fs (%d of %d)",
-                    bid,
-                    type(exc).__name__,
-                    exc,
-                    wait,
-                    attempt,
-                    len(MEMORY_RETRY_WAIT_S),
-                )
-                k = next((k for k, cs in enumerate(state["chapters"]) if cs.get("status") != "done"), 0)
-                ctx.emit("book.progress", {**_progress(book, state, k), "stage": "memory", "retry_in_s": wait}, job=job)
-                gc.collect()
-                await asyncio.sleep(wait)
-                todo_ch = [k for k, cs in enumerate(state["chapters"]) if cs.get("status") != "done"]
-                todo = asyncio.Queue(maxsize=2)
-                last_at[0] = time.time()
+        with normox.job():
+            while True:
+                try:
+                    await aio.gather_or_cancel(produce(), consume())
+                    break
+                except Exception as exc:
+                    if not _short_of_memory(exc):
+                        raise
+                    if session["audio_s"] > audio_at_failure:
+                        attempt = 0
+                    if attempt >= len(MEMORY_RETRY_WAIT_S):
+                        raise
+                    wait, audio_at_failure = MEMORY_RETRY_WAIT_S[attempt], session["audio_s"]
+                    attempt += 1
+                    log.warning(
+                        "book %s: short of memory (%s: %s); trying again in %.0fs (%d of %d)",
+                        bid,
+                        type(exc).__name__,
+                        exc,
+                        wait,
+                        attempt,
+                        len(MEMORY_RETRY_WAIT_S),
+                    )
+                    k = next((k for k, cs in enumerate(state["chapters"]) if cs.get("status") != "done"), 0)
+                    ctx.emit(
+                        "book.progress", {**_progress(book, state, k), "stage": "memory", "retry_in_s": wait}, job=job
+                    )
+                    gc.collect()
+                    await asyncio.sleep(wait)
+                    todo_ch = [k for k, cs in enumerate(state["chapters"]) if cs.get("status") != "done"]
+                    todo = asyncio.Queue(maxsize=2)
+                    last_at[0] = time.time()
         m4b = None
         latest = await aio.run_io(_read_json, book_dir(data, bid) / "book.json")  # M4B may be ticked while it reads
         if (latest or book)["settings"].get("m4b"):

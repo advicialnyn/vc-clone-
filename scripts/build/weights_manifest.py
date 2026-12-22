@@ -85,14 +85,6 @@ def files(setup: ModuleType) -> Iterator[dict[str, object]]:
         *(("tracks", url, folder, f) for folder, url, f in setup.TRACKS_FILES),
     ):
         yield entry(component, url.format(name), size, sha256, f"models/{folder}/{name}")
-    for code, size, sha256 in setup.NORMOX_MODELS:
-        yield entry(
-            "speech",
-            setup.NORMOX_URL.format(code),
-            size,
-            sha256,
-            f"models/{setup.NORMOX_DIR}/{setup.NORMOX_FILE.format(code)}",
-        )
     for component, (repo, revision, name, size, sha256) in setup.HYMT.items():
         yield entry(
             component, f"{HUB}/{repo}/resolve/{revision}/{name}", size, sha256, f"models/{setup.HYMT_DIR}/{name}"
