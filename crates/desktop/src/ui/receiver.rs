@@ -15,7 +15,7 @@ use super::setuprun::{self, SPEECH_MODELS};
 use super::shell::{self, EngineStatus};
 use super::theme::{self, Palette, radius, ty};
 use super::voices::kit;
-use super::{licence, modules, settings};
+use super::{licence, modules, playbar, settings};
 use crate::i18n::{t, tf};
 use crate::state::{AppState, Screen};
 
@@ -133,13 +133,21 @@ pub fn restore(s: &mut AppState) {
     }
 }
 
+fn cannot_turn_on(s: &AppState) -> Option<String> {
+    if commercial(s) {
+        return Some(t("receiver.commercial"));
+    }
+    // The queue's text is read to its end; the next one waits until the mode is left.
+    modules::busy_job(s).filter(|_| !modules::only_an_item(s))
+}
+
 fn turn_on(s: &mut AppState) {
-    if commercial(s) || modules::busy_job(s).is_some() {
+    if cannot_turn_on(s).is_some() {
         return;
     }
     s.receiver.on = true;
     s.receiver.unsaved = true;
-    shell::stop_audio(s);
+    playbar::close(s);
     settings::close(s);
     shell::set_screen(s, Screen::Receiver);
 }
@@ -377,13 +385,7 @@ fn new_code(s: &mut AppState) {
 /// The switch in Settings > General.
 pub fn settings_row(s: &AppState, p: Palette) -> Option<El> {
     let on = on(s);
-    let why = if on {
-        None
-    } else if commercial(s) {
-        Some(t("receiver.commercial"))
-    } else {
-        modules::busy_job(s)
-    };
+    let why = if on { None } else { cannot_turn_on(s) };
     let toggle =
         switch(
             p,
@@ -836,6 +838,9 @@ pub fn scenes() -> &'static [super::Scene] {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::engine::EngineMsg;
+    use crate::engine::protocol::Event;
+    use crate::ui::{queue, speak};
 
     fn keys(s: AppState) -> Vec<String> {
         let _heavy = crate::ui::CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
@@ -901,6 +906,46 @@ mod tests {
         assert!(!on(&s));
         assert_ne!(s.screen, Screen::Receiver);
         assert!(has(&keys(s), "tab-strip"));
+    }
+
+    fn texts(s: &AppState) -> Vec<(u64, queue::Status)> {
+        s.queue.items.iter().filter(|i| i.id > 3).map(|i| (i.id, i.status)).collect()
+    }
+
+    fn done(s: &mut AppState) {
+        let data = json!({ "path": "/o/a.wav", "duration_s": 1.0 });
+        let event = Event { event: "tts.done".into(), job: Some("job1".into()), data };
+        speak::on_engine(s, &EngineMsg::Event(event));
+    }
+
+    #[test]
+    fn the_text_being_read_ends_and_the_others_wait_until_the_mode_is_left() {
+        use queue::Status::{Done, Running, Waiting};
+        let mut s = AppState::default();
+        queue::view::scene_mixed(&mut s);
+        s.shell.set_engine(EngineStatus::Ready { device: None, tts: Some("ready".into()), rvc: Some("ready".into()) });
+        s.shell.asked = Some(Vec::new());
+        s.playbar.listening = true;
+        turn_on(&mut s);
+        assert_eq!((on(&s), s.screen), (true, Screen::Receiver));
+        assert_eq!(texts(&s), [(4, Running), (5, Waiting), (6, Waiting)]);
+        done(&mut s);
+        assert!(!queue::pump(&mut s));
+        assert_eq!(texts(&s), [(4, Done), (5, Waiting), (6, Waiting)]);
+        assert!(s.playbar.now.is_none(), "nothing plays while this computer helps");
+        assert_eq!(s.shell.asked.as_ref().unwrap().len(), 0);
+
+        leave(&mut s);
+        assert!(queue::pump(&mut s));
+        assert_eq!(texts(&s), [(4, Done), (5, Running), (6, Waiting)]);
+    }
+
+    #[test]
+    fn a_book_being_read_keeps_the_mode_off() {
+        let mut s = AppState::default();
+        crate::ui::book::scene_generating(&mut s);
+        turn_on(&mut s);
+        assert!(!on(&s) && cannot_turn_on(&s).is_some());
     }
 
     #[test]
