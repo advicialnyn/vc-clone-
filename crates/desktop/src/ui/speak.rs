@@ -212,7 +212,7 @@ pub struct SpeakState {
     lang_asked: Option<String>,
     lang_req: Option<u64>,
     pub(crate) text_language: Option<String>,
-    /// The item opened from the queue before the engine listed the voices.
+    /// An item opened from the queue that waits for the list of voices.
     unlisted: Option<queue::Item>,
     gen_: Gen,
     pub takes: Vec<Take>,
@@ -403,57 +403,47 @@ pub(super) fn load_item(s: &mut AppState, item: &queue::Item) {
     shell::set_screen(s, Screen::Speak);
     super::book::set_mode(s, false);
     replace_text(&mut s.speak.text, &item.text);
-    s.speak.unlisted = (!shell::voices_listed(s)).then(|| item.clone());
-    load_settings(s, item);
-}
-
-/// An item was opened before the voices were known: its settings depend on its voice. True when there was one.
-pub(super) fn voices_listed(s: &mut AppState) -> bool {
-    let Some(item) = s.speak.unlisted.take().filter(|item| item.text == s.speak.text.text) else { return false };
-    // What the settings are of is read from the screen that is shown.
-    let shown = (std::mem::replace(&mut s.screen, Screen::Speak), std::mem::take(&mut s.book.shown));
-    load_settings(s, &item);
-    (s.screen, s.book.shown) = shown;
-    true
-}
-
-fn load_settings(s: &mut AppState, item: &queue::Item) {
-    let its_voice = load_voice(s, item);
-    let active = s.shell.active_voice.clone();
-    if its_voice {
-        // The question about its origin can still be open: these settings are that voice's, not the active one's.
-        s.shell.active_voice = Some(item.voice_id.clone());
-    }
-    load_choices(s, item);
-    s.shell.active_voice = active;
-}
-
-fn load_choices(s: &mut AppState, item: &queue::Item) {
-    set_language(s, &item.lang);
-    take_settings(s, &item.params);
-    if item.params["accent"] == "native-us" {
-        s.speak.native_voice = NativeVoice::from_str(item.params["native_voice"].as_str().unwrap_or_default());
-    }
+    take_choices(s, &item.params);
     s.speak.expressiveness =
         item.params["expressiveness"].as_f64().map_or(s.speak.expressiveness, |liveliness| liveliness as f32);
     if let Some(format) = item.params["output_format"].as_str() {
         super::formats::pick_output(s, format);
     }
-    let model = s.speak.model.clone();
-    let holos =
-        item.lang == "uk" && item.params["exact_stress"] == true && matches!(model.as_str(), "auto" | "omnivoice");
-    pick_model(s, if holos { "holos" } else { &model });
-    s.speak.model = model;
-    // The model menu changes a language its model does not speak; the item's text is still in this one.
-    set_language(s, &item.lang);
+    s.speak.unlisted = Some(item.clone());
+    if shell::voices_listed(s) {
+        voices_listed(s);
+    }
 }
 
-/// False when the item's voice cannot be used, or is not known yet.
+/// Applies what depends on the voice of the item opened last. True when there was one.
+pub(super) fn voices_listed(s: &mut AppState) -> bool {
+    let Some(item) = s.speak.unlisted.take() else { return false };
+    let its_voice = load_voice(s, &item);
+    let active = s.shell.active_voice.clone();
+    if its_voice {
+        // The question about its origin can still be open: these settings are that voice's, not the active one's.
+        s.shell.active_voice = Some(item.voice_id.clone());
+    }
+    // What the settings are of is read from the screen that is shown.
+    let shown = (std::mem::replace(&mut s.screen, Screen::Speak), std::mem::take(&mut s.book.shown));
+    set_language(s, &item.lang);
+    take_accent(s, &item.params);
+    if item.params["accent"] == "native-us" {
+        s.speak.native_voice = NativeVoice::from_str(item.params["native_voice"].as_str().unwrap_or_default());
+    }
+    set_exact_stress(s, item.params["exact_stress"] == true);
+    (s.screen, s.book.shown) = shown;
+    s.shell.active_voice = active;
+    true
+}
+
+pub(super) fn voice_picked(s: &mut AppState) {
+    s.speak.unlisted = None;
+}
+
+/// False when the item's voice cannot be used.
 fn load_voice(s: &mut AppState, item: &queue::Item) -> bool {
     let id = item.voice_id.as_str();
-    if !shell::voices_listed(s) {
-        return false;
-    }
     let Some(voice) = s.shell.voices.iter().find(|v| v.id == id) else {
         shell::toast(s, Tone::Warning, tf("queue.speak_keeps_voice", &[("voice", &item.voice)]));
         return false;
@@ -1657,6 +1647,12 @@ pub fn model_languages(s: &AppState) -> Option<&[String]> {
 }
 
 pub(super) fn take_settings(s: &mut AppState, was: &Value) {
+    take_choices(s, was);
+    take_accent(s, was);
+}
+
+/// The settings that are the same for every voice.
+fn take_choices(s: &mut AppState, was: &Value) {
     let number = |key: &str| was[key].as_f64().map(|n| n as f32);
     if let Some(speed) = number("speed") {
         (s.speak.speed, s.speak.speed_dirty) = (speed, true);
@@ -1672,10 +1668,22 @@ pub(super) fn take_settings(s: &mut AppState, was: &Value) {
     if model != "auto" || usable(s, &s.speak.model) {
         (s.speak.model, s.speak.model_dirty) = (model, true);
     }
+}
+
+fn take_accent(s: &mut AppState, was: &Value) {
     // "own" is also what the engine keeps where the accent is no choice.
     let native = was["accent"] == "native-us";
     if native || accent_param(s, was["language"].as_str().unwrap_or_default()).is_some() {
         (s.speak.native_accent, s.speak.accent_dirty) = (native, true);
+    }
+}
+
+fn set_exact_stress(s: &mut AppState, on: bool) {
+    if s.speak.exact_stress != on && usable(s, "holos") && holos_offered(s, &style_language(s)) {
+        s.speak.exact_stress = on;
+        if !s.shell.scripted() {
+            super::onboarding::save_setting("exact_stress", serde_json::json!(on));
+        }
     }
 }
 
@@ -1689,12 +1697,7 @@ pub(super) fn picked_model<'a>(s: &AppState, id: &'a str, holos_offered: bool, e
 
 fn pick_model(s: &mut AppState, id: &str) {
     let (id, exact_stress) = picked_model(s, id, holos_offered(s, &style_language(s)), s.speak.exact_stress);
-    if s.speak.exact_stress != exact_stress {
-        s.speak.exact_stress = exact_stress;
-        if !s.shell.scripted() {
-            super::onboarding::save_setting("exact_stress", serde_json::json!(exact_stress));
-        }
-    }
+    set_exact_stress(s, exact_stress);
     s.speak.model = id.to_owned();
     s.speak.model_dirty = true;
     // A book keeps its language: a model that does not speak it gives way to Auto, as the note under Model says.
@@ -3030,12 +3033,86 @@ mod load_tests {
         }
     }
 
+    fn german(s: &mut AppState) {
+        set_language(s, "de");
+        s.speak.model = "voxcpm".into();
+        s.speak.speed = 1.2;
+    }
+
     #[test]
-    fn another_text_typed_before_the_list_keeps_its_own_voice() {
-        let (mut s, _) = before_the_list(EngineStatus::Idle, |_| {});
-        replace_text(&mut s.speak.text, "Something else.");
+    fn a_text_edited_before_the_list_still_gets_its_voice_and_language() {
+        for engine in engines() {
+            let (mut s, item) = before_the_list(engine, german);
+            assert_eq!((s.speak.speed, s.speak.model.as_str()), (1.2, "voxcpm"), "these need no voice");
+            replace_text(&mut s.speak.text, "The text without its typo.");
+            lists(&mut s, &["pro", "me"]);
+            assert_eq!(s.speak.text.text, "The text without its typo.");
+            assert_eq!((s.shell.active_voice.as_deref(), language(&s).as_str()), (Some("me"), "de"));
+            s.shell.set_engine(EngineStatus::Ready { device: None, tts: None, rvc: None });
+            let mut params = again(&mut s);
+            params["text"] = item.params["text"].clone();
+            assert_eq!(params, item.params);
+        }
+    }
+
+    #[test]
+    fn a_missing_voice_is_said_after_the_text_was_edited_too() {
+        let (mut s, _) = before_the_list(EngineStatus::Idle, german);
+        replace_text(&mut s.speak.text, "The text without its typo.");
+        lists(&mut s, &["pro"]);
+        assert_eq!((s.shell.active_voice.as_deref(), s.shell.toasts.len()), (Some("pro"), 1));
+        assert_eq!(s.shell.toasts[0].text, tf("queue.speak_keeps_voice", &[("voice", &"My voice")]));
+    }
+
+    #[test]
+    fn what_the_user_changed_before_the_list_stays() {
+        let (mut s, _) = before_the_list(EngineStatus::Idle, german);
+        (s.speak.speed, s.speak.expressiveness, s.speak.voice_match) = (0.9, 0.5, 0.35);
+        s.speak.quality = Quality::Fast;
+        formats::pick_output(&mut s, "flac");
+        pick_model(&mut s, "zonos");
+        (s.speak.speed_dirty, s.speak.model_dirty) = (false, false);
         lists(&mut s, &["pro", "me"]);
-        assert_eq!((s.shell.active_voice.as_deref(), s.shell.toasts.len()), (Some("pro"), 0));
+        assert_eq!((s.speak.speed, s.speak.expressiveness, s.speak.voice_match), (0.9, 0.5, 0.35));
+        assert_eq!((s.speak.quality, formats::output_format(&s).as_str()), (Quality::Fast, "flac"));
+        assert_eq!((s.speak.model.as_str(), language(&s).as_str()), ("zonos", "de"));
+        assert!(!s.speak.speed_dirty && !s.speak.model_dirty, "not saved again");
+    }
+
+    #[test]
+    fn the_accent_waits_for_the_voice() {
+        let foreign = |s: &mut AppState| {
+            scene_accent_native(s);
+            s.speak.text = TextEdit::new("Hello.");
+        };
+        let mut before = AppState::default();
+        foreign(&mut before);
+        before.speak.native_accent = false;
+        generate(&mut before);
+        let item = before.queue.items.pop().unwrap();
+        let mut s = AppState::default();
+        foreign(&mut s);
+        let voices = std::mem::take(&mut s.shell.voices);
+        load_item(&mut s, &item);
+        s.shell.voices = voices;
+        super::super::voices::settle(&mut s);
+        assert!(!s.speak.native_accent);
+    }
+
+    #[test]
+    fn another_item_or_a_voice_the_user_picks_takes_the_place_of_the_one_that_waits() {
+        let (mut s, item) = before_the_list(EngineStatus::Idle, german);
+        let other = queue::Item { voice_id: "pro".into(), lang: "pl".into(), ..item };
+        load_item(&mut s, &other);
+        lists(&mut s, &["pro", "me"]);
+        assert_eq!((s.shell.active_voice.as_deref(), language(&s).as_str()), (Some("pro"), "pl"));
+
+        let (mut s, _) = before_the_list(EngineStatus::Idle, german);
+        s.shell.voices.push(VoiceInfo { id: "new".into(), ..Default::default() });
+        super::super::voices::select(&mut s, "new");
+        super::super::voices::settle(&mut s);
+        lists(&mut s, &["pro", "me", "new"]);
+        assert_eq!((s.shell.active_voice.as_deref(), s.shell.toasts.len()), (Some("new"), 0));
     }
 
     #[test]

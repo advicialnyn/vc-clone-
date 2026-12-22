@@ -90,6 +90,7 @@ pub fn voice_name<'a>(s: &'a AppState, id: &str) -> Option<&'a str> {
 }
 
 pub fn select(s: &mut AppState, id: &str) {
+    crate::ui::speak::voice_picked(s);
     let greyed = s.shell.voices.iter().any(|v| v.id == id && licence::personal_only(s, Item::Voice(v)).is_some());
     if s.shell.active_voice.as_deref() == Some(id) || greyed || licence::asks_origin(s, id, Pick::Active) {
         return;
