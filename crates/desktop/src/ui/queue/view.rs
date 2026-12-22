@@ -22,6 +22,8 @@ pub static ICON: rune::Icon = rune::Icon {
     ),
 };
 
+/// The height of a whole text before it scrolls.
+const WHOLE_H: f32 = 200.0;
 const SLOT: f32 = 36.0;
 const PROGRESS_W: f32 = 160.0;
 const ROW_H: f32 = 64.0;
@@ -172,7 +174,10 @@ fn meta(s: &AppState, item: &Item) -> String {
         parts.push(models::name(s, item));
     }
     match item.status {
-        Status::Waiting | Status::Running => parts.push(lang::name(&item.lang)),
+        Status::Waiting => {
+            parts.push(lang::name(&item.lang));
+        }
+        Status::Running => parts.push(lang::name(&item.lang)),
         Status::Done => {
             parts.push(fmt_time(item.duration_s));
             parts.extend(item.elapsed_s.map(|e| tf("queue.made_in", &[("time", &fmt_time(e))])));
@@ -200,18 +205,12 @@ fn item_row(s: &AppState, p: Palette, item: &Item) -> El {
         Status::Stopped => mark(&icons::STOP, p.text_faint),
     };
     let why = licence::personal_only(s, licence::Item::Result { personal: item.personal });
+    let open = s.queue.open_row == Some(id);
     let said = col()
         .grow(1.0)
         .min_w(0.0)
         .gap(1.0)
-        .child(
-            text(one_line(&item.text))
-                .key("queue-name")
-                .font(ty::LABEL)
-                .color(p.text)
-                .opacity(if why.is_some() { licence::GREYED } else { 1.0 })
-                .truncate(),
-        )
+        .child(said_text(p, item, open).opacity(if why.is_some() { licence::GREYED } else { 1.0 }))
         .child(
             row()
                 .w_full()
@@ -241,6 +240,36 @@ fn item_row(s: &AppState, p: Palette, item: &Item) -> El {
             .children(matches!(item.status, Status::Failed | Status::Stopped).then(|| retry_button(p, id)))
             .child(if item.status == Status::Running { stop_button(p) } else { remove_button(p, id) }),
     )
+}
+
+/// The item's text: one line, or all of it once it is pressed.
+fn said_text(p: Palette, item: &Item, open: bool) -> El {
+    let id = item.id;
+    let line = one_line(&item.text);
+    let shown = if open {
+        let whole = text(item.text.clone()).font(ty::LABEL).color(p.text).wrap();
+        col()
+            .key("queue-whole")
+            .w_full()
+            .max_h(WHOLE_H)
+            .scroll(ScrollSpec { stick_bottom: false })
+            .scroll_edge_fade(14.0)
+            .child(whole)
+    } else {
+        text(line.clone()).key("queue-name").font(ty::LABEL).color(p.text).truncate()
+    };
+    col()
+        .key(format!("queue-text-{id}"))
+        .role("button")
+        .label(line)
+        .expanded(open)
+        .w_full()
+        .min_w(0.0)
+        .focusable(true)
+        .on_press(move |s: &mut AppState| {
+            s.queue.open_row = Some(id).filter(|id| s.queue.open_row != Some(*id));
+        })
+        .child(shown)
 }
 
 fn done_buttons(s: &AppState, p: Palette, item: &Item, refused: Option<String>) -> Vec<El> {
@@ -399,6 +428,14 @@ fn scene_paused(s: &mut AppState) {
     s.queue.set_paused(true);
 }
 
+/// Each item of the mixed scene alone, with its whole text.
+fn scene_open(s: &mut AppState, id: u64) {
+    scene_mixed(s);
+    s.queue.items.retain(|i| i.id == id);
+    s.queue.items[0].text = "A paragraph of a long text, as it was typed in Speak.\n\n".repeat(20);
+    s.queue.open_row = Some(id);
+}
+
 fn scene_model_menu(s: &mut AppState) {
     scene_mixed(s);
     s.queue.menu = Some(models::Menu::Change(6));
@@ -432,6 +469,15 @@ pub fn scenes() -> &'static [crate::ui::Scene] {
         ("queue_mixed", scene_mixed),
         ("queue_both_modes", scene_both_modes),
         ("queue_paused", scene_paused),
+        ("queue_open_done", |s| scene_open(s, 1)),
+        ("queue_open_failed", |s| scene_open(s, 2)),
+        ("queue_open_stopped", |s| scene_open(s, 3)),
+        ("queue_open_running", |s| scene_open(s, 4)),
+        ("queue_open_waiting", |s| {
+            scene_open(s, 5);
+            demo_waiting(s);
+            s.queue.open_row = Some(7);
+        }),
         ("queue_model_menu", scene_model_menu),
         ("queue_again_menu", scene_again_menu),
         ("queue_model_menu_commercial", scene_model_menu_commercial),
@@ -694,6 +740,28 @@ mod tests {
             assert!(rt.state.queue.get(1).is_none() && rt.state.formats.menu.is_none(), "{key}");
             assert!(says(&rt, &t("history.file_deleted")));
         }
+    }
+
+    #[test]
+    fn a_click_on_the_text_shows_it_whole_and_the_next_click_hides_it() {
+        let _heavy = CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        let mut rt = drawn(|s| {
+            scene_mixed(s);
+            s.queue.items[4].text = "A long text.\n\n".repeat(400);
+        });
+        let whole = |rt: &Runtime<AppState>, id| says(rt, &rt.state.queue.get(id).unwrap().text);
+        assert_eq!((whole(&rt, 4), whole(&rt, 5)), (false, false));
+        click(&mut rt, "queue-text-4");
+        assert_eq!((whole(&rt, 4), whole(&rt, 5)), (true, false));
+        click(&mut rt, "queue-text-5");
+        assert_eq!((whole(&rt, 4), whole(&rt, 5)), (false, true), "one row at a time");
+        let row = rt.elements().into_iter().find(|e| e.key.as_deref() == Some("queue-item-5")).unwrap();
+        assert!((200.0..300.0).contains(&row.rect[3]), "{:?}", row.rect);
+        click(&mut rt, "queue-model-5");
+        click(&mut rt, "queue-pick-dots");
+        assert!(whole(&rt, 5), "a button does not close it");
+        click(&mut rt, "queue-text-5");
+        assert!(!whole(&rt, 5));
     }
 
     #[test]

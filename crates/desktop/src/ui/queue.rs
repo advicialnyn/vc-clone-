@@ -117,6 +117,8 @@ pub struct QueueState {
     /// The view asks before it clears the finished items.
     clearing: bool,
     menu: Option<models::Menu>,
+    /// The item whose whole text shows.
+    open_row: Option<u64>,
     /// The last item the player played; `None` is before the first item.
     pub cursor: Option<u64>,
     pub(super) play_req: Option<listen::PlayReq>,
@@ -135,6 +137,7 @@ impl Default for QueueState {
             refused: false,
             clearing: false,
             menu: None,
+            open_row: None,
             cursor: None,
             play_req: None,
         }
@@ -287,6 +290,7 @@ impl QueueState {
             refused: self.refused,
             clearing: false,
             menu: None,
+            open_row: None,
             cursor,
             play_req: None,
         };
