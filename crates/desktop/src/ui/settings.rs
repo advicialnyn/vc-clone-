@@ -149,6 +149,13 @@ fn show(s: &mut AppState, which: Option<Section>) {
     super::modules::reset(s);
     super::licence::reset(s);
     super::relocate::measure_free(s);
+    ask_credits(s);
+}
+
+fn ask_credits(s: &mut AppState) {
+    if s.settings.fold == Some(Section::Licence) {
+        super::cloud::refresh(s);
+    }
 }
 
 fn toggle(s: &mut AppState, which: Section) {
@@ -159,6 +166,7 @@ pub(super) fn unfold(s: &mut AppState, fold: Option<Section>) {
     s.settings.fold = fold;
     s.settings.last = fold;
     s.settings.last_dirty = true;
+    ask_credits(s);
 }
 
 fn switched_on(saved: &Value, key: &str) -> bool {
