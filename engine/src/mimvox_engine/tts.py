@@ -817,7 +817,7 @@ async def _generate(
                 if not first_chunk_at:
                     first_chunk_at.append(now)
                 ready_at.append(now)
-                rtf = _rtf(ready_at, spoken, LANES.width(backend, lang))
+                rtf = _rtf(ready_at, spoken, max(1, LANES.width(backend, lang) - 1))
                 ctx.emit(
                     "tts.chunk",
                     {

@@ -148,7 +148,7 @@ class FakeLanes:
         self.running = {}
         self.asked, self.most, self.turns = [], 0, []
         self.fail = lambda name: None
-        monkeypatch.setattr(lanes.LANES, "width", lambda _backend, _lang: self.n)
+        monkeypatch.setattr(lanes.LANES, "width", lambda _backend, _lang: self.n + (self.n > 1))
         monkeypatch.setattr(lanes.LANES, "synthesize", self.synthesize)
 
     def _next(self):
@@ -382,7 +382,7 @@ def test_a_receiver_that_connects_during_a_long_block_starts_at_once(data, monke
             pause(task, bid)
 
     read(data, bid, clock, Say(), [(9.0, look), (10.0, lambda _: fake.connect(1)), (10.1, look)])
-    assert asked == [["c0_s0"], ["c0_s0", "c0_s1"]]
+    assert asked == [["c0_s0"], ["c0_s0", "c0_s1", "c0_s2"]]
 
 
 @pytest.mark.parametrize("n", [1, 3])
@@ -416,7 +416,7 @@ def test_waiting_blocks_are_bounded_while_the_first_one_is_slow(data, monkeypatc
         pause(task, bid)
 
     read(data, bid, clock, Say(), [(400.0, look)])
-    assert waiting == [14] and len(fake.asked) == 15
+    assert waiting == [17] and len(fake.asked) == 18
 
 
 def test_the_time_left_follows_the_receivers(data, monkeypatch, clock):
@@ -517,9 +517,9 @@ class Receiver(lanes.Lane):
 
     label = "receiver"
 
-    def __init__(self, work, dies=()):
+    def __init__(self, work, dies=(), card=True):
         super().__init__()
-        self.work = work
+        self.work, self.card = work, card
         self.dies = list(dies)
         self.connected = True
 
@@ -527,7 +527,7 @@ class Receiver(lanes.Lane):
         return self.connected
 
     def on_card(self, _backend):
-        return True
+        return self.card
 
     async def make(self, attempt):
         block = attempt.block
@@ -595,3 +595,18 @@ def test_a_pause_with_the_real_lanes_and_one_receiver_less_after_it(data, clock,
         real_lanes(Receiver(0.04))
         read(data, bid, clock, Host())
         assert sound(data, bid) == sound(data, alone)
+
+
+@pytest.mark.parametrize(("work", "card"), [(0.1, True), (0.05, True), (0.01, True)])
+def test_speak_with_a_receiver_starts_no_later_than_alone(data, clock, real_lanes, work, card):
+    texts = [f"Sentence number {i} is read aloud, and a few more words." for i in range(12)]
+    segs = [tts.Segment(text, 100) for text in texts]
+    ready = []
+    for receivers in ([], [Receiver(work, card=card)]):
+        real_lanes(*receivers)
+        ctx = Ctx()
+        args = (ctx, "job", data, Host(), "en", "ref.wav", segs, 0.8, "best", "", "", 0.0, None, 1.0, "wav")
+        play(clock, lambda args=args: tts._generate(*args))
+        ready.append([d["ready_s"] for e, d in ctx.events if e == "tts.chunk"])
+    alone, helped = ready
+    assert all(b <= a + 0.05 for a, b in zip(alone, helped, strict=True))
