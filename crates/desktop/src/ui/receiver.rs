@@ -537,6 +537,7 @@ fn models_card(s: &AppState, p: Palette) -> El {
         let no_card = super::onboarding::backend(s) == Some("cpu");
         let said = if no_card { t("receiver.no_card") } else { d.name.clone().unwrap_or_default() };
         row()
+            .key("receiver-card")
             .w_full()
             .gap(10.0)
             .center_y()
