@@ -1,11 +1,13 @@
 use super::{Item, Made, New, Status, listen, models};
 use crate::i18n::{Said, t, tf};
 use crate::state::{AppState, Screen};
-use crate::ui::components::{Button, empty_state, glass_card, glass_panel, icon_el, icons, play_button, progress_bar};
-use crate::ui::shell::EngineStatus;
+use crate::ui::components::{
+    Button, Tone, empty_state, glass_card, glass_panel, icon_button, icon_el, icons, play_button, progress_bar,
+};
+use crate::ui::shell::{self, EngineStatus};
 use crate::ui::speak::{self, fmt_time, one_line};
 use crate::ui::theme::{self, Palette, ty};
-use crate::ui::{lang, licence, modules, playbar, train};
+use crate::ui::{formats, lang, licence, modules, playbar, train};
 use rune::{Cx, El, GrowthSpec, ScrollSpec, col, el, row, text};
 use serde_json::json;
 use std::borrow::Cow;
@@ -222,7 +224,7 @@ fn item_row(s: &AppState, p: Palette, item: &Item) -> El {
                         .wrap()
                         .shrink(),
                 )
-                .children(why.map(|why| licence::personal_note(p, format!("queue-personal{id}"), why))),
+                .children(why.clone().map(|why| licence::personal_note(p, format!("queue-personal{id}"), why))),
         );
     let card = glass_card(p).w_full().padding(10.0);
     let card = if loaded.is_some() { card.border(1.5, p.accent) } else { card };
@@ -235,10 +237,40 @@ fn item_row(s: &AppState, p: Palette, item: &Item) -> El {
             .child(said)
             .children((item.status == Status::Running).then(|| progress(s)).flatten().map(|made| part(p, made)))
             .children(models::has_chip(s, item).then(|| models::chip(s, p, item)))
-            .children((item.status == Status::Done).then(|| models::again_button(s, p, item)))
+            .children(if item.status == Status::Done { done_buttons(s, p, item, why) } else { Vec::new() })
             .children(matches!(item.status, Status::Failed | Status::Stopped).then(|| retry_button(p, id)))
             .child(if item.status == Status::Running { stop_button(p) } else { remove_button(p, id) }),
     )
+}
+
+fn done_buttons(s: &AppState, p: Palette, item: &Item, refused: Option<String>) -> Vec<El> {
+    let id = item.id;
+    let anchor = format!("queue-export-{id}");
+    let menu = formats::Menu { anchor: anchor.clone(), ..Default::default() };
+    let allowed = refused.is_none();
+    let mut export = formats::export_button(p, menu, false, refused);
+    if allowed {
+        export = export.on_press(move |s: &mut AppState| export_menu(s, id, &anchor));
+    }
+    let reveal = icon_button(p, &format!("queue-reveal-{id}"), &icons::FOLDER, &t("speak.show_in_folder"), move |s| {
+        if let Some(Err(e)) = listen::file_or_drop(s, id).map(|path| speak::reveal_file(&path)) {
+            shell::toast(s, Tone::Danger, e);
+        }
+    });
+    vec![models::again_button(s, p, item), export, reveal]
+}
+
+fn export_menu(s: &mut AppState, id: u64, anchor: &str) {
+    let Some(src) = listen::file_or_drop(s, id) else { return };
+    let Some(item) = s.queue.get(id) else { return };
+    let menu = formats::Menu {
+        anchor: anchor.to_owned(),
+        audio: item.play.clone().unwrap_or_else(|| src.clone()),
+        src,
+        duration_s: item.duration_s,
+        ..Default::default()
+    };
+    formats::toggle_menu(s, menu);
 }
 
 fn part(p: Palette, (k, total, fraction): (usize, usize, Option<f32>)) -> El {
@@ -428,7 +460,7 @@ mod tests {
     use crate::engine::EngineMsg;
     use crate::i18n::Lang;
     use crate::ui::queue::listen::tests::Made;
-    use crate::ui::{CPU_HEAVY, queue, settings, shell};
+    use crate::ui::{CPU_HEAVY, queue, settings};
     use rune::runtime::{Env, Runtime};
     use std::path::Path;
 
@@ -632,6 +664,35 @@ mod tests {
             let _ = rt.try_click("queue-again-1");
             rt.frame(0.1);
             assert_eq!(keys(&rt, "queue-pick-").len(), 0);
+        }
+    }
+
+    #[test]
+    fn a_finished_item_is_exported_as_on_its_results_card() {
+        let _heavy = CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        let made = Made::new("view-export.wav");
+        let mut rt = mixed(&made.0);
+        rt.state.queue.items[0].path = Some(made.0.clone());
+        assert_eq!((keys(&rt, "queue-export-"), keys(&rt, "queue-reveal-")), (vec!["1".into()], vec!["1".into()]));
+        assert_eq!(label(&rt, "queue-reveal-1"), t("speak.show_in_folder"));
+        click(&mut rt, "queue-export-1");
+        let menu = rt.state.formats.menu.as_ref().unwrap();
+        assert_eq!((menu.anchor.as_str(), &menu.src, &menu.audio), ("queue-export-1", &made.0, &made.0));
+        assert_eq!((menu.duration_s, keys(&rt, "export-menu").len()), (151.0, 2));
+        let personal = drawn(scene_both_modes);
+        assert!(off_and_label(&personal, "queue-export-100").0, "greyed as in Results");
+        assert!(!off_and_label(&personal, "queue-export-1").0);
+    }
+
+    #[test]
+    fn export_and_show_in_folder_remove_an_item_whose_file_is_gone() {
+        let _heavy = CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        for key in ["queue-export-1", "queue-reveal-1"] {
+            let mut rt = mixed(Path::new("/nowhere/a.wav"));
+            rt.state.queue.items[0].path = Some("/nowhere/a.mp3".into());
+            click(&mut rt, key);
+            assert!(rt.state.queue.get(1).is_none() && rt.state.formats.menu.is_none(), "{key}");
+            assert!(says(&rt, &t("history.file_deleted")));
         }
     }
 

@@ -163,6 +163,15 @@ fn play_wav(s: &mut AppState, id: u64, play: PathBuf) {
     }
 }
 
+/// The item's saved file; an item whose file is gone is removed, and the user is told.
+pub(super) fn file_or_drop(s: &mut AppState, id: u64) -> Option<PathBuf> {
+    let path = s.queue.get(id)?.path.clone().filter(|path| FullPath::full(path).is_ok_and(|file| file.is_file()));
+    if path.is_none() {
+        drop_deleted(s, id);
+    }
+    path
+}
+
 fn drop_deleted(s: &mut AppState, id: u64) {
     s.queue.remove(id);
     shell::toast(s, Tone::Warning, t("history.file_deleted"));
