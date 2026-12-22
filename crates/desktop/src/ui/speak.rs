@@ -3058,6 +3058,7 @@ mod load_tests {
         replace_text(&mut s.speak.text, "The text without its typo.");
         lists(&mut s, &["pro"]);
         assert_eq!((s.shell.active_voice.as_deref(), s.shell.toasts.len()), (Some("pro"), 1));
+        assert_eq!((language(&s).as_str(), s.speak.languages.get("pro").map(String::as_str)), ("de", Some("de")));
         assert_eq!(s.shell.toasts[0].text, tf("queue.speak_keeps_voice", &[("voice", &"My voice")]));
     }
 
@@ -3110,6 +3111,22 @@ mod load_tests {
         super::super::voices::settle(&mut s);
         lists(&mut s, &["pro", "me", "new"]);
         assert_eq!((s.shell.active_voice.as_deref(), s.shell.toasts.len()), (Some("new"), 0));
+    }
+
+    #[test]
+    fn a_holostts_item_opened_in_commercial_mode_asks_for_auto_without_exact_stress() {
+        for model in ["auto", "omnivoice"] {
+            let (mut s, item) = item_of(|s| {
+                set_language(s, "uk");
+                (s.speak.exact_stress, s.speak.model) = (true, model.into());
+            });
+            assert_eq!(item.params["exact_stress"], true);
+            licence::demo(&mut s, true, true);
+            load_item(&mut s, &item);
+            let params = again(&mut s);
+            assert_eq!((&params["model"], &params["exact_stress"]), (&json!("auto"), &json!(false)), "{model}");
+            assert_eq!((&params["voice_id"], &params["language"]), (&json!("me"), &json!("uk")));
+        }
     }
 
     #[test]
