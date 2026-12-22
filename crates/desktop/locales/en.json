@@ -2131,6 +2131,7 @@
   "cloud.buy": "Buy more",
   "cloud.refresh": "Ask again",
   "cloud.unreachable": "The cloud could not be reached.",
+  "cloud.closed": "The cloud is not open yet.",
   "cloud.not_active": "The licence is in use on another computer.",
   "cloud.debt.one": "{n} credit is owed after a refund.",
   "cloud.debt.other": "{n} credits are owed after a refund.",

@@ -2196,6 +2196,7 @@
   "cloud.buy": "Koupit další",
   "cloud.refresh": "Zeptat se znovu",
   "cloud.unreachable": "Cloud není dostupný.",
+  "cloud.closed": "Cloud ještě není otevřený.",
   "cloud.not_active": "Licenci používá jiný počítač.",
   "cloud.debt.one": "Dluh v kreditech po vrácení peněz: {n}.",
   "cloud.debt.few": "Dluh v kreditech po vrácení peněz: {n}.",

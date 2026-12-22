@@ -316,12 +316,12 @@ pub struct VoiceIn {
 
 #[cfg(feature = "client")]
 pub mod client {
-    use super::{Balance, Prices, Proof, V};
-    use crate::client::{TIMEOUT, error_code, exchange, fetch, post, within};
+    use super::{Balance, Price, Prices, Proof, V};
+    use crate::client::{TIMEOUT, error_code, exchange, fetch, is_offline, post, within};
     use crate::{Store, keys};
     use ed25519_dalek::VerifyingKey;
-    use serde::Serialize;
     use serde::de::DeserializeOwned;
+    use serde::{Deserialize, Serialize};
     use std::time::Duration;
 
     const MAX_REPLY: u64 = 1024 * 1024;
@@ -342,20 +342,47 @@ pub mod client {
         Unreachable(String),
     }
 
-    /// `None` without a licence file on this computer.
-    pub fn proof(store: &Store) -> Option<Proof> {
+    impl Refused {
+        /// The connection failed, not the server or this computer.
+        pub fn offline(&self) -> bool {
+            matches!(self, Refused::Unreachable(why) if is_offline(why))
+        }
+    }
+
+    #[derive(Debug)]
+    pub enum News {
+        Balance(Result<i64, Refused>),
+        Prices(Result<Prices, Refused>),
+    }
+
+    /// Blocking. The balance, then the prices if they are `wanted`: not from a server that gave no answer at all.
+    pub fn ask_all(server: &str, proof: &Proof, wanted: bool, mut tell: impl FnMut(News)) {
+        let balance = balance(server, proof);
+        let answers = !matches!(balance, Err(Refused::Unreachable(_)));
+        tell(News::Balance(balance));
+        if wanted && answers {
+            tell(News::Prices(prices(server)));
+        }
+    }
+
+    /// The licence's id and the proof of it; `None` without a licence file on this computer.
+    pub fn proof(store: &Store) -> Option<(String, Proof)> {
         proof_with(store, &keys())
     }
 
-    fn proof_with(store: &Store, keys: &[VerifyingKey]) -> Option<Proof> {
-        let (_, licence) = store.licence_text(keys)?;
-        Some(Proof { v: V, licence, device: store.device().ok()? })
+    fn proof_with(store: &Store, keys: &[VerifyingKey]) -> Option<(String, Proof)> {
+        let (opened, licence) = store.licence_text(keys)?;
+        Some((opened.id, Proof { v: V, licence, device: store.device().ok()? }))
     }
 
-    /// Blocking.
+    /// Blocking. Leaves out the rows this version cannot read: a newer server may sell a kind of job it does not know.
     pub fn prices(server: &str) -> Result<Prices, Refused> {
         let get = |url| fetch(url, None, TIMEOUT, MAX_REPLY);
-        read(within(server, "/v1/cloud/prices", TIMEOUT, get))
+        let mut prices: serde_json::Value = read(within(server, "/v1/cloud/prices", TIMEOUT, get))?;
+        if let Some(rows) = prices.get_mut("rows").and_then(|rows| rows.as_array_mut()) {
+            rows.retain(|row| Price::deserialize(row).is_ok());
+        }
+        serde_json::from_value(prices).map_err(|_| unexpected())
     }
 
     /// Blocking.
@@ -379,10 +406,13 @@ pub mod client {
     fn read<T: DeserializeOwned>(answer: Result<(u16, String), String>) -> Result<T, Refused> {
         let (status, body) = answer.map_err(Refused::Unreachable)?;
         if status == 200 {
-            return serde_json::from_str(&body)
-                .map_err(|_| Refused::Unreachable("the reply is not what was asked for".to_owned()));
+            return serde_json::from_str(&body).map_err(|_| unexpected());
         }
         Err(refusal(status, &body).unwrap_or_else(|| Refused::Unreachable(format!("the server answered {status}"))))
+    }
+
+    fn unexpected() -> Refused {
+        Refused::Unreachable("the reply is not what was asked for".to_owned())
     }
 
     fn refusal(status: u16, body: &str) -> Option<Refused> {
@@ -405,6 +435,7 @@ pub mod client {
     #[cfg(test)]
     mod tests {
         use super::*;
+        use crate::cloud::Kind;
         use crate::{Licence, seal};
         use std::io::{Read, Write};
         use std::net::TcpListener;
@@ -416,24 +447,34 @@ pub mod client {
 
         /// Answers one request and gives the request's text.
         fn once(status: u16, body: &str) -> (String, Receiver<String>) {
+            in_turn(&[(status, body)])
+        }
+
+        /// Answers one request after another and gives each request's text.
+        fn in_turn(answers: &[(u16, &str)]) -> (String, Receiver<String>) {
             let listener = TcpListener::bind("127.0.0.1:0").unwrap();
             let server = format!("http://{}", listener.local_addr().unwrap());
             let (sender, asked) = channel();
-            let answer = format!("HTTP/1.1 {status} X\r\nContent-Length: {}\r\n\r\n{body}", body.len());
+            let answers: Vec<String> = answers
+                .iter()
+                .map(|(status, body)| format!("HTTP/1.1 {status} X\r\nContent-Length: {}\r\n\r\n{body}", body.len()))
+                .collect();
             std::thread::spawn(move || {
-                let (mut conn, _) = listener.accept().unwrap();
-                let mut request = String::new();
-                let mut chunk = [0u8; 8192];
-                while !request
-                    .split_once("\r\n\r\n")
-                    .is_some_and(|(head, body)| head.starts_with("GET") || body.ends_with('}'))
-                {
-                    let n = conn.read(&mut chunk).unwrap();
-                    assert!(n > 0, "the request was cut");
-                    request.push_str(std::str::from_utf8(&chunk[..n]).unwrap());
+                for answer in answers {
+                    let (mut conn, _) = listener.accept().unwrap();
+                    let mut request = String::new();
+                    let mut chunk = [0u8; 8192];
+                    while !request
+                        .split_once("\r\n\r\n")
+                        .is_some_and(|(head, body)| head.starts_with("GET") || body.ends_with('}'))
+                    {
+                        let n = conn.read(&mut chunk).unwrap();
+                        assert!(n > 0, "the request was cut");
+                        request.push_str(std::str::from_utf8(&chunk[..n]).unwrap());
+                    }
+                    let _ = sender.send(request);
+                    conn.write_all(answer.as_bytes()).unwrap();
                 }
-                conn.write_all(answer.as_bytes()).unwrap();
-                sender.send(request).unwrap();
             });
             (server, asked)
         }
@@ -455,6 +496,53 @@ pub mod client {
             let request = asked.recv().unwrap();
             assert!(request.starts_with("GET /v1/cloud/prices "), "{request}");
             assert!(request.ends_with("\r\n\r\n"), "{request}");
+        }
+
+        const NEWER: &str = r#"{"rev":3,"workers":[1,3,8],"starter":300,"keep_days":7,"consent":1,"packs":[],"rows":[
+            {"kind":"sing","model":"","unit":"chars","per_1000":[1,1,1],"min_units":1,"max_units":9,"secs_per_unit":1.0,"start_s":1.0},
+            {"kind":"dub","model":"","unit":"media_seconds","per_1000":[170,170,170],"min_units":60,"max_units":14400,"secs_per_unit":1.0,"start_s":90.0},
+            {"kind":"speak","model":"","unit":"pages","per_1000":[1,1,1],"min_units":1,"max_units":9,"secs_per_unit":1.0,"start_s":1.0},
+            {"kind":"book","model":"zonos","unit":"chars","per_1000":[2,4,8],"min_units":1,"max_units":9,"secs_per_unit":0.0032,"start_s":1.0}]}"#;
+
+        #[test]
+        fn a_row_of_a_newer_kind_or_unit_is_skipped_and_the_others_are_kept() {
+            let (server, _asked) = once(200, NEWER);
+            let kinds: Vec<_> = prices(&server).unwrap().rows.iter().map(|row| row.kind).collect();
+            assert_eq!(kinds, [Kind::Dub, Kind::Book]);
+            assert!(serde_json::from_str::<Prices>(NEWER).is_err(), "the server refuses its own file with such a row");
+        }
+
+        #[test]
+        fn the_balance_is_asked_for_first_and_then_the_prices() {
+            let (server, asked) = in_turn(&[(200, r#"{"credits":7}"#), (200, NEWER)]);
+            let mut told = Vec::new();
+            ask_all(&server, &proof(), true, |news| told.push(news));
+            assert!(matches!(&told[..], [News::Balance(Ok(7)), News::Prices(Ok(_))]), "{told:?}");
+            assert!(asked.recv().unwrap().starts_with("POST /v1/cloud/balance "));
+            assert!(asked.recv().unwrap().starts_with("GET /v1/cloud/prices "));
+        }
+
+        #[test]
+        fn the_prices_are_not_asked_for_when_known_or_without_an_answer_to_the_balance() {
+            for (status, body, wanted) in [(500, "", true), (200, r#"{"credits":7}"#, false)] {
+                let (server, asked) = in_turn(&[(status, body), (200, NEWER)]);
+                let mut told = Vec::new();
+                ask_all(&server, &proof(), wanted, |news| told.push(news));
+                assert!(matches!(&told[..], [News::Balance(_)]), "{told:?}");
+                assert_eq!(asked.try_iter().count(), 1);
+            }
+            let (server, _asked) = in_turn(&[(503, r#"{"error":"closed"}"#), (200, NEWER)]);
+            let mut told = Vec::new();
+            ask_all(&server, &proof(), true, |news| told.push(news));
+            assert!(matches!(&told[..], [News::Balance(Err(Refused::Closed)), News::Prices(Ok(_))]), "{told:?}");
+        }
+
+        #[test]
+        fn only_a_failed_connection_is_offline() {
+            assert!(balance("http://127.0.0.1:1", &proof()).unwrap_err().offline());
+            let (server, _asked) = once(500, "");
+            assert!(!balance(&server, &proof()).unwrap_err().offline());
+            assert!(!Refused::Closed.offline());
         }
 
         #[test]
@@ -508,7 +596,7 @@ pub mod client {
             let text = seal(&licence, &key);
             store.save_licence(&text).unwrap();
             let device = store.device().unwrap();
-            assert_eq!(proof_with(&store, &keys), Some(Proof { v: V, licence: text, device }));
+            assert_eq!(proof_with(&store, &keys), Some(("lic-1".into(), Proof { v: V, licence: text, device })));
         }
     }
 }
@@ -655,6 +743,88 @@ mod tests {
     #[test]
     fn parts_whose_sum_does_not_fit_have_no_offer() {
         assert!(prices().offers(Kind::Book, "zonos", &[u64::MAX, 5_001]).is_empty());
+    }
+
+    fn reads_and_writes<T: serde::de::DeserializeOwned + Serialize + PartialEq + std::fmt::Debug>(
+        text: &str,
+        value: T,
+    ) {
+        assert_eq!(serde_json::from_str::<T>(text).unwrap(), value);
+        let fields: serde_json::Value = serde_json::from_str(text).unwrap();
+        assert_eq!(serde_json::to_value(&value).unwrap(), fields);
+    }
+
+    #[test]
+    fn a_created_job_reads_and_writes_as_the_design_writes_it() {
+        reads_and_writes(
+            r#"{"job":"j","balance":-3,"uploads":[{"name":"recipe.json","url":"https://x/r"}]}"#,
+            Created {
+                job: "j".into(),
+                balance: -3,
+                uploads: vec![Link { name: "recipe.json".into(), url: "https://x/r".into() }],
+            },
+        );
+    }
+
+    #[test]
+    fn a_view_reads_and_writes_as_the_design_writes_it() {
+        reads_and_writes(
+            r#"{"job":"j","seq":4,"state":"failed","pct":0.5,"about_s":90.0,
+                "results":[{"name":"1.wav","url":"https://x/1","bytes":9,"sha256":"ab","index":1}],
+                "charged":20,"returned":10,"balance":5,"error":{"code":"no_memory","message":"m"},
+                "keep_until":"2026-12-29T00:00:00Z"}"#,
+            View {
+                job: "j".into(),
+                seq: 4,
+                state: State::Failed,
+                pct: 0.5,
+                about_s: Some(90.0),
+                results: vec![Made {
+                    name: "1.wav".into(),
+                    url: "https://x/1".into(),
+                    bytes: 9,
+                    sha256: "ab".into(),
+                    index: Some(1),
+                }],
+                charged: 20,
+                returned: 10,
+                balance: 5,
+                error: Some(Fault { code: "no_memory".into(), message: "m".into() }),
+                keep_until: Some("2026-12-29T00:00:00Z".into()),
+            },
+        );
+    }
+
+    #[test]
+    fn a_work_reads_and_writes_as_the_design_writes_it() {
+        reads_and_writes(
+            r#"{"job":"j","part":2,"kind":"book","number":427193,"language":"en","indexes":[0,3],"units":[10,20],
+                "inputs":[{"name":"recipe.json","url":"https://x/r"}],"deadline_s":3600}"#,
+            Work {
+                job: "j".into(),
+                part: 2,
+                kind: Kind::Book,
+                number: 427193,
+                language: "en".into(),
+                indexes: vec![0, 3],
+                units: vec![10, 20],
+                inputs: vec![Link { name: "recipe.json".into(), url: "https://x/r".into() }],
+                deadline_s: 3600,
+            },
+        );
+    }
+
+    #[test]
+    fn a_report_reads_and_writes_as_the_design_writes_it() {
+        reads_and_writes(
+            r#"{"pct":1.0,"delivered":[{"name":"1.wav","bytes":9,"sha256":"ab","index":null}],
+                "end":{"end":"done","work_s":2.5,"audio_s":60.0}}"#,
+            Report {
+                pct: 1.0,
+                delivered: vec![Delivered { name: "1.wav".into(), bytes: 9, sha256: "ab".into(), index: None }],
+                end: Some(End::Done { work_s: 2.5, audio_s: 60.0 }),
+            },
+        );
     }
 
     #[test]

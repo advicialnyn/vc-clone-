@@ -4,7 +4,7 @@ use super::theme::{Palette, ty};
 use crate::i18n::{Said, grouped, t, tn};
 use crate::state::AppState;
 use mimvox_licence::cloud::Prices;
-use mimvox_licence::cloud::client::{self, Refused};
+use mimvox_licence::cloud::client::{self, News, Refused};
 use rune::{El, Tx, el, row, text};
 
 /// Launch day sets this to true.
@@ -15,6 +15,8 @@ pub struct CloudState {
     pub prices: Option<Prices>,
     pub balance: Option<i64>,
     asking: bool,
+    /// Raised when the licence changes or is confirmed: an answer to an earlier question no longer counts.
+    turn: u64,
     said: Option<Said>,
     /// How often [`refresh`] would have asked: a test asks no server.
     #[cfg(test)]
@@ -28,6 +30,7 @@ impl Default for CloudState {
             prices: None,
             balance: None,
             asking: false,
+            turn: 0,
             said: None,
             #[cfg(test)]
             asked: 0,
@@ -53,44 +56,61 @@ pub fn refresh(s: &mut AppState) {
         return;
     }
     let Some(link) = licence::link(s) else { return };
-    let (id, priced) = (licence::id(s).map(str::to_owned), s.cloud.prices.is_some());
+    let (turn, wanted) = (s.cloud.turn, s.cloud.prices.is_none());
     s.cloud.asking = true;
     s.cloud.said = None;
     std::thread::spawn(move || {
-        let balance = client::proof(&link.store()).map(|proof| client::balance(&link.server, &proof));
-        let wanted = wants_prices(priced, balance.as_ref());
-        link.post(move |s| answered(s, id.as_deref(), balance));
-        if !wanted {
+        let Some((id, proof)) = client::proof(&link.store()) else {
+            link.post(move |s| no_proof(s, turn));
             return;
-        }
-        match client::prices(&link.server) {
-            Ok(prices) => link.post(|s| s.cloud.prices = Some(prices)),
-            Err(why) => eprintln!("mimvox: the cloud gave no prices: {why:?}"),
-        }
+        };
+        client::ask_all(&link.server, &proof, wanted, |news| {
+            let id = id.clone();
+            link.post(move |s| told(s, turn, &id, news));
+        });
     });
 }
 
-fn wants_prices(priced: bool, balance: Option<&Result<i64, Refused>>) -> bool {
-    !priced && !matches!(balance, Some(Err(Refused::Unreachable(_))))
+fn no_proof(s: &mut AppState, turn: u64) {
+    if s.cloud.turn == turn {
+        forget(s);
+    }
 }
 
-/// `balance` is `None` when this computer has no proof to ask with.
-fn answered(s: &mut AppState, id: Option<&str>, balance: Option<Result<i64, Refused>>) {
-    if licence::id(s) != id {
+/// `turn` is the one the question was asked in, `id` the licence whose file was its proof.
+fn told(s: &mut AppState, turn: u64, id: &str, news: News) {
+    let balance = match news {
+        News::Prices(Ok(prices)) => {
+            s.cloud.prices = Some(prices);
+            return;
+        }
+        News::Prices(Err(why)) => {
+            eprintln!("mimvox: the cloud gave no prices: {why:?}");
+            return;
+        }
+        News::Balance(balance) => balance,
+    };
+    if s.cloud.turn != turn {
         return;
     }
     s.cloud.asking = false;
+    // A new licence's file is saved before a running job lets the app go over to it.
+    if licence::id(s) != Some(id) {
+        return;
+    }
     let refused = match balance {
-        Some(Ok(balance)) => return took(s, balance),
-        Some(Err(why)) => why,
-        None => Refused::Unreachable("no proof of the licence on this computer".to_owned()),
+        Ok(balance) => return took(s, balance),
+        Err(why) => why,
     };
     eprintln!("mimvox: the cloud gave no balance: {refused:?}");
-    s.cloud.said = Some(match refused {
-        Refused::NotActive => Said::key("cloud.not_active"),
-        Refused::Revoked | Refused::NotALicence => Said::key("licence.not_accepted"),
-        _ => Said::key("cloud.unreachable"),
-    });
+    s.cloud.said = match refused {
+        Refused::NotActive => Some(Said::key("cloud.not_active")),
+        Refused::Revoked => Some(Said::key("licence.revoked")),
+        Refused::NotALicence => Some(Said::key("licence.not_accepted")),
+        Refused::Closed => Some(Said::key("cloud.closed")),
+        why if why.offline() => Some(Said::key("cloud.unreachable")),
+        _ => None,
+    };
 }
 
 pub fn took(s: &mut AppState, balance: i64) {
@@ -100,12 +120,18 @@ pub fn took(s: &mut AppState, balance: i64) {
 
 /// The balance belongs to the licence, and to the data folder it is in.
 pub(super) fn forget(s: &mut AppState) {
-    (s.cloud.balance, s.cloud.asking, s.cloud.said) = (None, false, None);
+    s.cloud.balance = None;
+    next_turn(s);
+}
+
+fn next_turn(s: &mut AppState) {
+    s.cloud.turn += 1;
+    (s.cloud.asking, s.cloud.said) = (false, None);
 }
 
 /// Commercial mode came on, or the licence was confirmed for this computer: an earlier refusal may no longer hold.
 pub(super) fn confirmed(s: &mut AppState) {
-    s.cloud.said = None;
+    next_turn(s);
     super::settings::ask_credits(s);
 }
 
@@ -113,9 +139,14 @@ fn page(server: &str, label: &str) -> String {
     format!("{}/credits/{label}", server.trim_end_matches('/'))
 }
 
+fn shop(s: &AppState) -> Option<String> {
+    let label = licence::label(s).filter(|_| usable(s))?;
+    Some(page(licence::server(s), &label))
+}
+
 pub fn buy(s: &mut AppState, tx: &mut Tx) {
-    if let (true, Some(link), Some(label)) = (usable(s), licence::link(s), licence::label(s)) {
-        let _ = tx.open_url(&page(&link.server, &label));
+    if let Some(url) = shop(s) {
+        let _ = tx.open_url(&url);
     }
 }
 
@@ -166,6 +197,9 @@ mod tests {
     use super::*;
     use crate::i18n::{Lang, set_for_thread};
     use rune::runtime::{Env, Runtime};
+
+    /// The id of [`licence::demo`]'s licence.
+    const DEMO: &str = "demo";
 
     fn open() -> AppState {
         let mut s = AppState::default();
@@ -230,44 +264,77 @@ mod tests {
     fn a_refusal_is_said_and_the_next_balance_takes_its_place() {
         set_for_thread(Lang::En);
         let mut s = open();
-        let id = licence::id(&s).map(str::to_owned);
-        let id = id.as_deref();
         for (refused, said) in [
-            (Some(Refused::NotActive), "The licence is in use on another computer."),
-            (Some(Refused::Revoked), "The licence server did not accept this licence."),
-            (Some(Refused::Closed), "The cloud could not be reached."),
-            (Some(Refused::Unreachable("x".into())), "The cloud could not be reached."),
-            (None, "The cloud could not be reached."),
+            (Refused::NotActive, "The licence is in use on another computer."),
+            (Refused::Revoked, "This licence is no longer valid, so Mimvox is back in Personal mode."),
+            (Refused::NotALicence, "The licence server did not accept this licence."),
+            (Refused::Closed, "The cloud is not open yet."),
+            (Refused::Unreachable("could not connect to the server".into()), "The cloud could not be reached."),
+            (Refused::Unreachable("the server answered 500".into()), "5,300 credits"),
         ] {
             s.cloud.asking = true;
-            answered(&mut s, id, refused.map(Err));
+            told(&mut s, 0, DEMO, News::Balance(Err(refused)));
             assert_eq!((words(&s).as_deref(), s.cloud.asking), (Some(said), false));
         }
-        answered(&mut s, id, Some(Ok(7)));
+        told(&mut s, 0, DEMO, News::Balance(Ok(7)));
         assert_eq!(words(&s).as_deref(), Some("7 credits"));
+    }
+
+    #[test]
+    fn without_a_proof_nothing_is_said() {
+        let mut s = open();
+        s.cloud.asking = true;
+        no_proof(&mut s, 1);
+        assert_eq!((s.cloud.balance, s.cloud.asking), (Some(5_300), true), "an earlier question");
+        no_proof(&mut s, 0);
+        assert_eq!((words(&s), s.cloud.asking), (None, false));
+    }
+
+    #[test]
+    fn an_answer_from_before_the_licence_was_confirmed_is_dropped() {
+        let mut s = open();
+        s.cloud.asking = true;
+        confirmed(&mut s);
+        assert_eq!(s.cloud.asked, usize::from(!crate::flavour::APP_STORE), "asked again although one was under way");
+        s.cloud.asking = true;
+        told(&mut s, 0, DEMO, News::Balance(Err(Refused::NotActive)));
+        assert!(s.cloud.said.is_none() && s.cloud.asking);
+        told(&mut s, 1, DEMO, News::Balance(Ok(7)));
+        assert_eq!((s.cloud.balance, s.cloud.asking), (Some(7), false));
+    }
+
+    #[test]
+    fn a_balance_of_a_licence_that_still_waits_is_not_shown() {
+        let mut s = open();
+        s.cloud.asking = true;
+        told(&mut s, 0, "waiting", News::Balance(Ok(7)));
+        assert_eq!((s.cloud.balance, s.cloud.asking), (Some(5_300), false));
     }
 
     #[test]
     fn an_answer_for_a_replaced_licence_is_dropped() {
         let mut s = open();
-        let (old, number) = (licence::id(&s).map(str::to_owned), licence::number(&s));
+        let number = licence::number(&s);
         licence::demo_replaced(&mut s, "another");
         assert_eq!(licence::number(&s), number, "the number alone does not tell them apart");
         assert_eq!((words(&s), s.cloud.asking), (None, false), "the old balance is gone");
         s.cloud.asking = true;
-        answered(&mut s, old.as_deref(), Some(Ok(7)));
+        told(&mut s, 0, DEMO, News::Balance(Ok(7)));
         assert_eq!((s.cloud.balance, s.cloud.asking), (None, true));
-        answered(&mut s, Some("another"), Some(Ok(8)));
+        let turn = s.cloud.turn;
+        told(&mut s, turn, "another", News::Balance(Ok(8)));
         assert_eq!((s.cloud.balance, s.cloud.asking), (Some(8), false));
     }
 
     #[test]
-    fn a_server_that_cannot_be_reached_is_not_asked_twice() {
-        assert!(!wants_prices(false, Some(&Err(Refused::Unreachable("x".into())))));
-        assert!(!wants_prices(true, Some(&Ok(7))));
-        for balance in [None, Some(Ok(7)), Some(Err(Refused::NotActive))] {
-            assert!(wants_prices(false, balance.as_ref()), "{balance:?}");
-        }
+    fn credits_are_sold_only_while_the_cloud_is_usable() {
+        let mut s = open();
+        assert_eq!(shop(&s).is_some(), !crate::flavour::APP_STORE);
+        s.cloud.open = false;
+        assert_eq!(shop(&s), None);
+        let mut s = open();
+        licence::demo(&mut s, true, false);
+        assert_eq!(shop(&s), None);
     }
 
     #[test]
