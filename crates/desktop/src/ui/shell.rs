@@ -968,7 +968,7 @@ pub fn view(s: &AppState, cx: &mut Cx<AppState>) -> El {
     let header_w = cx.layout_with("header", |r| r[2]).unwrap_or(1300.0);
     let trailing = if insets.trailing > 0.0 { insets.trailing + 14.0 } else { 12.0 };
     let leading = 16.0 + insets.leading;
-    let fit = if licence::switch_width(s, true).is_some() {
+    let fit = if licence::switch_width(s).is_some() {
         header_fit(s, header_w, leading, trailing)
     } else {
         let side = |key: &str| cx.layout_with(key, |r| r[2]).unwrap_or(0.0);
@@ -1176,9 +1176,9 @@ struct HeaderFit {
     tight: bool,
     gap: f32,
     voice_w: f32,
+    /// How wide the engine label may be.
+    engine_w: f32,
     word: bool,
-    /// The licence switch shows both modes, not only the current one.
-    both_modes: bool,
     /// Right minus left side width: positive pads the left gap, negative the right one.
     balance: f32,
 }
@@ -1189,57 +1189,78 @@ const WIDE: HeaderFit = HeaderFit {
     tight: false,
     gap: 14.0,
     voice_w: 110.0,
+    engine_w: f32::INFINITY,
     word: true,
-    both_modes: true,
     balance: 0.0,
 };
 const NAMES: HeaderFit = HeaderFit { names_only: true, ..WIDE };
-/// With the licence switch, whose names give way last. Each step is narrower than the one before it.
-const SWITCH_FITS: [HeaderFit; 7] = {
+/// With the licence switch. Each step is narrower than the one before it.
+const SWITCH_FITS: [HeaderFit; 6] = {
     let dot = HeaderFit { tight: true, gap: 4.0, ..NAMES };
     let short_voice = HeaderFit { voice_w: 64.0, ..dot };
     let icons = HeaderFit { compact: true, ..short_voice };
-    let no_word = HeaderFit { word: false, ..icons };
-    [WIDE, NAMES, dot, short_voice, icons, no_word, HeaderFit { both_modes: false, ..no_word }]
+    [WIDE, NAMES, dot, short_voice, icons, HeaderFit { word: false, ..icons }]
 };
 
 fn text_width(said: &str, style: rune::TextStyle) -> f32 {
     rune::text::measure(said, &[], style, None).0.ceil()
 }
 
-fn brand_width(fit: HeaderFit) -> f32 {
+fn brand_width(s: &AppState, fit: HeaderFit) -> f32 {
     let word = if fit.word { text_width("Mimvox", ty::TITLE) + 10.0 } else { 0.0 };
-    32.0 + 10.0 + word + super::update::version_width()
+    let switch = licence::switch_width(s).map_or(0.0, |w| 10.0 + w);
+    32.0 + 10.0 + word + super::update::version_width() + switch
 }
 
-fn right_width(s: &AppState, fit: HeaderFit, engine: f32, voice: f32) -> f32 {
+fn right_width(fit: HeaderFit, engine: f32, voice: f32) -> f32 {
     let language = 11.0 + 21.0 + 7.0 + text_width(&language_code(), ty::LABEL) + 7.0 + 12.0 + 10.0;
-    let engine = 13.0 + 8.0 + if fit.tight { 0.0 } else { 8.0 + engine } + 8.0 + 14.0 + 11.0;
+    let engine = 13.0 + 8.0 + if fit.tight { 0.0 } else { 8.0 + engine.min(fit.engine_w) } + 8.0 + 14.0 + 11.0;
     let voice = 12.0 + 14.0 + 8.0 + voice + 8.0 + 12.0 + 12.0;
-    licence::switch_width(s, fit.both_modes).unwrap_or(0.0) + language + engine + voice + 3.0 * 8.0
+    language + engine + voice + 2.0 * 8.0
 }
 
 fn right_now(s: &AppState, fit: HeaderFit) -> f32 {
     let label = |said: &str| text_width(said, ty::LABEL);
-    right_width(s, fit, label(&engine_look(s).label), label(&voice_name(s)).min(fit.voice_w))
+    right_width(fit, label(&engine_look(s).label), label(&voice_name(s)).min(fit.voice_w))
 }
 
 /// The fit with the licence switch. Its step leaves room for the longest engine label and voice name, so that only the
-/// window and the language choose it. The tabs stand still for every engine label but the two long ones of a pause.
+/// window and the language choose it. The tabs are in the middle of the window wherever they fit there, if need be with a
+/// shorter engine label, or only its dot. Elsewhere they stand still for every label but the two long ones of a pause.
 fn header_fit(s: &AppState, width: f32, leading: f32, trailing: f32) -> HeaderFit {
     let widest = |labels: &[String]| labels.iter().map(|said| text_width(said, ty::LABEL)).fold(0.0, f32::max);
     let usual = widest(&usual_engine_labels());
     let longest = usual.max(widest(&paused_engine_labels()));
     let free = |fit: HeaderFit, right: f32| {
         let tabs = tab_widths(s, fit.compact || !fit.names_only, !fit.compact).iter().sum::<f32>() + 8.0;
-        width - leading - brand_width(fit) - trailing - 6.0 * fit.gap - tabs - right
+        width - leading - brand_width(s, fit) - trailing - 6.0 * fit.gap - tabs - right
     };
-    let fits = SWITCH_FITS.iter().find(|fit| free(**fit, right_width(s, **fit, longest, fit.voice_w)) >= 8.0);
+    let fits = SWITCH_FITS.iter().find(|fit| free(**fit, right_width(**fit, longest, fit.voice_w)) >= 8.0);
     let fit = *fits.unwrap_or(&SWITCH_FITS[SWITCH_FITS.len() - 1]);
+    let voice = text_width(&voice_name(s), ty::LABEL).min(fit.voice_w);
+    let centred = |fit: HeaderFit, engine: f32| {
+        let right = right_width(fit, engine, voice);
+        let uneven = trailing + right - leading - brand_width(s, fit);
+        (uneven.abs() <= free(fit, right)).then_some(uneven)
+    };
+    let bare = right_width(fit, 0.0, voice);
+    // What is free without a label, less what is uneven then: a label takes from the one and adds to the other.
+    let label = (free(fit, bare) - (trailing + bare - leading - brand_width(s, fit))) / 2.0;
+    let label = label.floor().min(longest);
+    let ready = text_width(&t("engine.ready"), ty::LABEL);
+    let centred_fit = if fit.tight || label >= ready {
+        HeaderFit { engine_w: label, ..fit }
+    } else {
+        HeaderFit { tight: true, ..fit }
+    };
+    let now = text_width(&engine_look(s).label, ty::LABEL);
+    if let Some(balance) = centred(centred_fit, now) {
+        return HeaderFit { balance, ..centred_fit };
+    }
     let now = right_now(s, fit);
-    let right = right_width(s, fit, usual, text_width(&voice_name(s), ty::LABEL).min(fit.voice_w)).max(now);
+    let right = right_width(fit, usual, voice).max(now);
     let room = free(fit, right).max(0.0);
-    let uneven = trailing + right - leading - brand_width(fit);
+    let uneven = trailing + right - leading - brand_width(s, fit);
     HeaderFit { balance: uneven.clamp(-room, room) - (right - now), ..fit }
 }
 
@@ -1277,15 +1298,15 @@ fn header(s: &AppState, p: Palette, insets: ChromeInsets, fit: HeaderFit) -> El 
         .window_drag()
         .child(mark)
         .children(fit.word.then(|| text("Mimvox").font(ty::TITLE).color(p.text)))
-        .child(super::update::version_button(s, p));
+        .child(super::update::version_button(s, p))
+        .children(licence::switch(s, p));
     let right = row()
         .key("right")
         .gap(8.0)
         .center_y()
         .window_drag()
-        .children(licence::switch(s, p, fit.both_modes))
         .child(language_pill(s, p))
-        .children((!super::onboarding::folder_missing(s)).then(|| engine_pill(s, p, fit.tight)))
+        .children((!super::onboarding::folder_missing(s)).then(|| engine_pill(s, p, fit)))
         .children((s.screen != Screen::Onboarding).then(|| voice_pill(s, p, fit.voice_w)));
     col()
         .key("header")
@@ -1566,7 +1587,7 @@ pub fn engine_details(s: &AppState) -> (String, Vec<String>) {
     engine_help(&s.shell.engine, super::setuprun::has(s, "training"), finding)
 }
 
-fn engine_pill(s: &AppState, p: Palette, tight: bool) -> El {
+fn engine_pill(s: &AppState, p: Palette, fit: HeaderFit) -> El {
     let look = engine_look(s);
     let (summary, facts) = engine_details(s);
     let mut help = summary;
@@ -1597,7 +1618,10 @@ fn engine_pill(s: &AppState, p: Palette, tight: bool) -> El {
     .motion(motion::UI)
     .help(help)
     .child(status_dot(p, look.tone, look.pulse))
-    .children((!tight).then(|| text(look.label).font(ty::LABEL).color(p.text).a11y_hidden()));
+    .children(
+        (!fit.tight)
+            .then(|| text(look.label).font(ty::LABEL).color(p.text).max_w(fit.engine_w).truncate().a11y_hidden()),
+    );
     if !settings {
         return pill;
     }
@@ -2019,7 +2043,7 @@ mod tests {
                         rt.frame(0.1);
                     }
                     let fit = header_fit(&rt.state, width, 16.0, 12.0);
-                    let expected = [brand_width(fit), right_now(&rt.state, fit)];
+                    let expected = [brand_width(&rt.state, fit), right_now(&rt.state, fit)];
                     let said = format!("{} {name} {width}", lang.code());
                     let all = rt.elements();
                     let laid = ["brand", "right"]
@@ -2039,31 +2063,27 @@ mod tests {
     const BUTTONS: [(f32, f32); 2] = [(16.0 + 80.0, 12.0), (16.0, 3.0 * super::super::caption::CELL + 14.0)];
 
     #[test]
-    fn the_smallest_header_names_both_modes_and_stays_still() {
-        for lang in Lang::ALL {
-            i18n::set_for_thread(lang);
-            for (leading, trailing) in BUTTONS {
-                let fit = |name: &str, engine: Option<EngineStatus>, voice: &str| {
-                    let mut s = AppState::default();
-                    scene(name)(&mut s);
-                    if let Some(engine) = engine {
-                        s.shell.set_engine(engine);
-                    }
-                    s.shell.voices[0].name = voice.into();
-                    header_fit(&s, 1040.0, leading, trailing)
-                };
-                for voice in ["My voice", "Wilhelmina from the recordings of 2019"] {
-                    let commercial = fit("licence-switch", None, voice);
-                    assert!(commercial.both_modes, "{} {leading} {voice}", lang.code());
-                    let stopped = EngineStatus::Stopped { code: None, detail: Said::default() };
-                    assert_eq!(fit("licence-switch-personal", None, voice), commercial);
-                    for engine in [EngineStatus::Idle, stopped] {
-                        let there = fit("licence-switch", Some(engine), voice);
-                        assert!(there.both_modes, "{}", lang.code());
+    fn the_tabs_are_in_the_middle_of_a_wide_window() {
+        in_each_language(|wrong| {
+            for mac in [true, false] {
+                for width in [1500.0, 1700.0, 1900.0, 2560.0] {
+                    for engine in engines() {
+                        for voice in ["I", "Deep, male, old #1"] {
+                            let mut s = AppState::default();
+                            scene("licence-switch")(&mut s);
+                            s.shell.set_engine(engine.clone());
+                            s.shell.voices[0].name = voice.into();
+                            s.shell.caption_preview = (!mac).then(rune::CaptionView::default);
+                            let strip = rect(&drawn(s, width, mac), "tab-strip");
+                            let off = strip[0] + strip[2] / 2.0 - width / 2.0;
+                            if off.abs() > 1.0 {
+                                wrong.push(format!("{width} mac={mac} {engine:?} {voice}: {off:.1} off the middle"));
+                            }
+                        }
                     }
                 }
             }
-        }
+        });
     }
 
     fn scene(name: &str) -> fn(&mut AppState) {
@@ -2160,13 +2180,13 @@ mod tests {
     }
 
     #[test]
-    fn with_the_switch_only_the_window_and_the_language_choose_the_step() {
+    fn with_the_switch_no_engine_label_changes_the_step() {
         in_each_language(|wrong| {
             for mac in [true, false] {
                 for width in (1040..=1700).step_by(20) {
-                    let mut seen = Vec::new();
-                    for engine in engines() {
-                        for voice in ["I", "Wilhelmina from the recordings of 2019"] {
+                    for voice in ["I", "Wilhelmina from the recordings of 2019"] {
+                        let mut seen = Vec::new();
+                        for engine in engines() {
                             let mut s = AppState::default();
                             scene("licence-switch")(&mut s);
                             s.shell.set_engine(engine.clone());
@@ -2175,9 +2195,9 @@ mod tests {
                             let fit = header_fit(&s, width as f32, leading, trailing);
                             seen.push(HeaderFit { balance: 0.0, ..fit });
                         }
-                    }
-                    if seen.iter().any(|fit| *fit != seen[0]) {
-                        wrong.push(format!("{width} mac={mac}"));
+                        if seen.iter().any(|fit| *fit != seen[0]) {
+                            wrong.push(format!("{width} mac={mac} {voice}"));
+                        }
                     }
                 }
                 for width in [1040.0, 1180.0, 1320.0, 1500.0] {

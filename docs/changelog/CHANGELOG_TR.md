@@ -26,6 +26,8 @@
 * **Ses aygıtı değişince oynatma devam ediyor:** bir parça duraklatılmışken ses çıkışı kaybolduğunda (bilgisayar uyku
   moduna geçtiğinde, kulaklık çıkarıldığında) oynatıcı çubuğundaki Oynat ve Boşluk tuşu hiçbir şey yapmıyordu. Oynatıcı
   artık çıkışı yeniden açıyor ve aynı yerden devam ediyor.
+* **Ticari tek bir anahtar:** artık pencerenin sol üstünde ve ticari modun açık olup olmadığını gösteriyor. Sekmeler
+  pencerenin ortasında.
 * **Kitap okunurken veya ses eğitilirken bilgisayar uyanık kalıyor:** iş artık uyku moduyla kesilmiyor; ekran yine de
   kapanabilir. Ayarlar'daki bir anahtar bunu kapatır.
 * **Tasarım sesleri artık boğuk duyulmuyor:** dots.tts'in okuduğu 39 dilde, tasarlanan ses telaffuzu öğrendiği anadili

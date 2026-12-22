@@ -27,6 +27,8 @@
 * **Pemutaran berlanjut setelah perangkat suara berganti:** jika keluaran suara hilang saat trek dijeda (komputer tidur,
   headphone dicabut), tombol Putar dan Spasi di bilah pemutar tidak melakukan apa-apa. Kini pemutar membuka keluaran
   lagi dan melanjutkan dari titik yang sama.
+* **Komersial kini satu sakelar:** letaknya di kiri atas jendela dan menunjukkan apakah mode komersial aktif. Tab
+  berada di tengah jendela.
 * **Komputer tetap menyala selama buku dibaca atau suara dilatih:** pekerjaan tidak lagi terputus oleh mode tidur; layar
   tetap bisa mati. Sakelar di Pengaturan mematikannya.
 * **Suara dari Desain tidak lagi terdengar teredam:** pada 39 bahasa yang dibaca dots.tts, suara yang didesain ikut

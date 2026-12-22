@@ -25,6 +25,8 @@
 * **Play resumes after the sound device went away:** when the sound output went away while a track was paused (the
   computer slept, headphones were unplugged), Play and Space in the player bar did nothing. The player now opens the
   output again and goes on from the same place.
+* **Commercial is one switch:** it is on the left of the window's top bar now, and it shows whether Commercial mode is
+  on or off. The tabs are in the middle of the window.
 * **The computer stays awake while a book is read or a voice trains:** the computer no longer goes to sleep in the
   middle of the work; the screen can still turn off. A switch in Settings turns it off.
 * **Design voices no longer sound muffled:** in 39 of the languages that dots.tts reads, a designed voice took on the

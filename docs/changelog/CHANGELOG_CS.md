@@ -25,6 +25,8 @@
 * **Přehrávání pokračuje i po změně zvukového zařízení:** když zvukový výstup zmizel, zatímco byla stopa pozastavená
   (počítač usnul, sluchátka se odpojila), tlačítko přehrávání a mezerník v liště přehrávače nic nedělaly. Přehrávač teď
   výstup znovu otevře a pokračuje od stejného místa.
+* **Komerční je jeden přepínač:** teď je vlevo nahoře v okně a ukazuje, jestli je komerční režim zapnutý. Karty jsou
+  uprostřed okna.
 * **Počítač neusne, dokud se čte kniha nebo trénuje hlas:** práce se už nepřeruší uspáním; obrazovka se může vypnout.
   Vypnout to jde přepínačem v Nastavení.
 * **Hlasy z Návrhu už nezní tlumeně:** ve 39 jazycích, které čte dots.tts, převzal navržený hlas tlumený zvuk „jako z

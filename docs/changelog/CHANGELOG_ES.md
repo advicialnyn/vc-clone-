@@ -28,6 +28,8 @@
 * **La reproducción continúa tras cambiar el dispositivo de sonido:** si la salida de sonido desaparecía con una pista
   en pausa (el ordenador se suspendía, se desconectaban los auriculares), Reproducir y la barra espaciadora en la barra
   del reproductor no hacían nada. Ahora el reproductor vuelve a abrir la salida y sigue desde el mismo punto.
+* **Comercial es un solo interruptor:** ahora está arriba a la izquierda de la ventana y muestra si el modo comercial
+  está activado. Las pestañas están en el centro de la ventana.
 * **El equipo no se suspende mientras se lee un libro o se entrena una voz:** el trabajo ya no se interrumpe por la
   suspensión; la pantalla puede apagarse. Un interruptor en Ajustes lo desactiva.
 * **Las voces de Diseñar ya no suenan apagadas:** en 39 de los idiomas que lee dots.tts, una voz diseñada tomaba el

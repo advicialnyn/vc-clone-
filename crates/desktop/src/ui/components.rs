@@ -848,18 +848,6 @@ pub fn segmented_help(
     segmented_sized(p, key, options, helps, &[], selected, 28.0, 3.0, on_pick)
 }
 
-/// [`segmented_help`] as tall as the header's pills (32 points).
-pub fn segmented_header(
-    p: Palette,
-    key: &str,
-    options: &[&str],
-    helps: &[&str],
-    selected: usize,
-    on_pick: impl Fn(&mut AppState, usize) + Clone + 'static,
-) -> El {
-    segmented_sized(p, key, options, helps, &[], selected, 26.0, 3.0, on_pick)
-}
-
 /// [`segmented_help`] whose options that `personal` marks are greyed, with the badge that says why.
 pub fn segmented_licensed(
     p: Palette,

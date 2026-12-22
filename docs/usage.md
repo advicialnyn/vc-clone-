@@ -224,8 +224,7 @@ manual install.
 - **Tabs** in the middle of the header: **Voice**, **Speak**, **Edit**, **Design**. Voice holds Record and Train: the
   **1 Record | 2 Train** switch at its top picks one. While a voice trains, the Voice tab shows the progress (for
   example *Paused 115/300*).
-- **Personal | Commercial** on the right: the mode, see [Commercial mode](#commercial-mode). In a narrow window it can
-  be one button that names the current mode.
+- **Commercial** next to the version pill: turns [Commercial mode](#commercial-mode) on and off, and says which it is.
 - **Status button** on the right, with a sliders icon: the engine's state, *Ready*, *Loading models…*, *Training ·
   speech paused*, *Models missing* or *Engine stopped*; hover it for the device and the models.
   In a narrow window only its dot and icon stay. Press it to open **Settings**: the app's settings, in folded
@@ -1637,17 +1636,17 @@ need at least one of these, from **Settings** > **Modules**:
 Without a licence the app also shows a small card about it in the corner: at most once a day, 5 to 10 minutes after the
 start, and never while the app is working. **Don't show again** puts it away for good.
 
-Press **Commercial** without a licence, or open **Settings** > **Commercial licence**: the app lists the models that
+Turn **Commercial** on without a licence, or open **Settings** > **Commercial licence**: the app lists the models that
 Commercial mode can use and says which of them you have. It shows the size of the others for your computer. It can be
 several GB more when packages that the models share have to be downloaded again. All of them work in Personal mode too. How
 well each one speaks your language is in the [voice model benchmark](voice-benchmark.md).
 
 1. The licence file comes by email after you pay. Save it on your computer.
-2. Choose **Commercial** in the switch at the top of the window and press **Load licence file**. This needs the
+2. Turn on **Commercial** at the top of the window and press **Load licence file**. This needs the
    internet once on each computer; after that Commercial mode also works without it.
 3. If none of these models is installed and turned on, the app shows *Voice models you may use commercially*
-   with the list, and stays in Personal mode. Press **Modules**, install one or turn it on, and choose
-   **Commercial** again.
+   with the list, and stays in Personal mode. Press **Modules**, install one or turn it on, and turn
+   **Commercial** on again.
 4. Make your speech, book or dub. The mode at the time it is made decides.
 
 - **Changing the mode** restarts the engine, so it waits: while speech is made, a book is read, a voice trains or a

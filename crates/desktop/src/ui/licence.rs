@@ -1,10 +1,8 @@
-use super::components::{
-    Button, Tone, badge, glass_card, glass_edge, icon_button, icon_el, icons, segmented_header, status_dot,
-};
+use super::components::{Button, Tone, badge, glass_card, icon_button, icon_el, icons, status_dot};
 use super::modules;
 use super::setuprun::{self, SPEECH_MODELS};
 use super::shell::{self, EngineStatus, VoiceInfo};
-use super::theme::{Palette, radius, ty};
+use super::theme::{Palette, motion, radius, ty};
 use super::voices::{self, kit};
 use super::{book, errors, events, onboarding, settings};
 use crate::engine::EngineMsg;
@@ -798,67 +796,77 @@ fn restore(s: &mut AppState, state: Option<State>) {
     s.licence.notice = Some(lost);
 }
 
-static SWAP: rune::Icon = rune::Icon {
-    name: "swap",
-    view: 16.0,
-    body: concat!(
-        r#"<g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">"#,
-        r#"<path d="M2.6 5.4H13M10.4 2.8L13 5.4L10.4 8M13.4 10.6H3M5.6 8L3 10.6L5.6 13.2"/>"#,
-        "</g>"
-    ),
-};
-
-fn names() -> [String; 2] {
-    [t("licence.personal"), t("licence.commercial")]
-}
-
 fn shown(s: &AppState) -> bool {
     s.licence.available && s.screen != Screen::Onboarding
 }
 
-/// How wide [`switch`] is, `None` when there is none. The same in both modes, so switching moves nothing.
-pub fn switch_width(s: &AppState, both: bool) -> Option<f32> {
-    let [personal, commercial] = names().map(|name| rune::text::measure(&name, &[], ty::LABEL, None).0.ceil());
-    let both_w = personal + commercial + 4.0 * 14.0 + 2.0 + 2.0 * 3.0;
-    let one_w = personal.max(commercial) + 2.0 * 13.0 + 7.0 + 14.0;
-    shown(s).then_some(if both { both_w } else { one_w })
+static BRIEFCASE: rune::Icon = rune::Icon {
+    name: "briefcase",
+    view: 16.0,
+    body: concat!(
+        r#"<g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">"#,
+        r#"<path d="M3.6 5H12.4A1.6 1.6 0 0 1 14 6.6V11.6A1.6 1.6 0 0 1 12.4 13.2H3.6A1.6 1.6 0 0 1 2 11.6V6.6A1.6 1.6 0 0 1 3.6 5Z"/>"#,
+        r#"<path d="M5.8 5V3.9A1.1 1.1 0 0 1 6.9 2.8H9.1A1.1 1.1 0 0 1 10.2 3.9V5M2 8.6H14"/>"#,
+        "</g>"
+    ),
+};
+
+/// How wide the switch's name and its On or Off are. The wider word counts, so switching moves nothing.
+fn switch_words() -> [f32; 2] {
+    let width = |key| rune::text::measure(&t(key), &[], ty::LABEL, None).0.ceil();
+    [width("licence.commercial"), width("licence.on").max(width("licence.off"))]
 }
 
-pub fn switch(s: &AppState, p: Palette, both: bool) -> Option<El> {
-    let width = switch_width(s, both)?;
+/// How wide [`switch`] is, `None` when there is none.
+pub fn switch_width(s: &AppState) -> Option<f32> {
+    let [name, state] = switch_words();
+    shown(s).then_some(2.0 * 12.0 + 14.0 + 7.0 + name + 9.0 + 1.0 + 9.0 + state)
+}
+
+/// Commercial mode, on or off: the mode in force, not one that is still being entered.
+pub fn switch(s: &AppState, p: Palette) -> Option<El> {
+    let width = switch_width(s)?;
     let on = commercial(s);
-    let names = names();
-    let other = usize::from(!on);
-    let help = waits(s).unwrap_or_else(|| tf("licence.press", &[("mode", &names[other])]));
-    if !both {
-        let pill = row()
+    let why = waits(s);
+    let greyed = why.is_some();
+    let tone = if on && !greyed { p.ok } else { p.text_dim };
+    let help = why.unwrap_or_else(|| if on { t("licence.is_on") } else { t("licence.is_off") });
+    let dim = if greyed { GREYED } else { 1.0 };
+    let word = text(if on { t("licence.on") } else { t("licence.off") }).font(ty::LABEL).color(tone).opacity(dim);
+    Some(
+        row()
             .key("licence-switch")
-            .role("button")
-            .label(tf("licence.mode_is", &[("mode", &names[usize::from(on)])]))
+            .role("switch")
+            .label(t("licence.mode"))
+            .checked(on)
             .size(width, 32.0)
-            .gap(7.0)
-            .center()
+            .px(12.0)
+            .center_y()
             .radius(16.0)
-            .fill(if on { p.lens } else { p.glass })
-            .gradient(p.glass_top, p.glass_bottom)
-            .border_gradient(1.0, p.rim_top, if on { p.accent.alpha(0.4) } else { p.rim_bottom })
-            .shadow(3.0, 10.0, p.shadow_soft);
-        return Some(
-            glass_edge(p, pill)
-                .hover(p.glass_hover)
-                .focusable(true)
-                .help(help)
-                .on_press(move |s: &mut AppState| choose(s, !on))
-                .child(text(names[usize::from(on)].clone()).font(ty::LABEL).color(p.text).a11y_hidden())
-                .child(icon_el(&SWAP, 14.0, p.text_dim).a11y_hidden()),
-        );
-    }
-    let mut helps = [""; 2];
-    helps[other] = &help;
-    let strip = segmented_header(p, "licence-switch", &[&names[0], &names[1]], &helps, usize::from(on), |s, i| {
-        choose(s, i == 1);
-    });
-    Some(strip.role("group").label(t("licence.mode")))
+            .fill(tone.alpha(if greyed {
+                0.04
+            } else if on {
+                0.16
+            } else {
+                0.09
+            }))
+            .border(1.0, tone.alpha(if greyed { 0.22 } else { 0.55 }))
+            .shadow(3.0, 10.0, p.shadow_soft)
+            .motion(motion::UI)
+            .hover(tone.alpha(if greyed { 0.06 } else { 0.12 }))
+            .press(tone.alpha(if greyed { 0.06 } else { 0.24 }))
+            .cursor(rune::Cursor::Pointer)
+            .focusable(true)
+            .help(help)
+            .on_press(move |s: &mut AppState| choose(s, !on))
+            .child(icon_el(&BRIEFCASE, 14.0, p.text).opacity(dim).a11y_hidden())
+            .child(el().w(7.0))
+            .child(text(t("licence.commercial")).font(ty::LABEL).color(p.text).opacity(dim).a11y_hidden())
+            .child(el().w(9.0))
+            .child(el().size(1.0, 16.0).fill(tone.alpha(if greyed { 0.22 } else { 0.45 })))
+            .child(el().w(9.0))
+            .child(row().w(switch_words()[1]).center().child(word.a11y_hidden())),
+    )
 }
 
 pub fn banner(s: &AppState, p: Palette) -> Option<El> {
@@ -1275,6 +1283,11 @@ fn scene_switch_personal(s: &mut AppState) {
     demo(s, true, false);
 }
 
+fn scene_switch_busy(s: &mut AppState) {
+    scene_switch_personal(s);
+    s.book.start_req = Some(1);
+}
+
 fn scene_greyed_models(s: &mut AppState) {
     super::speak::scene_model_menu(s);
     super::speak::set_language(s, "uk");
@@ -1474,6 +1487,7 @@ pub fn scenes() -> &'static [super::Scene] {
         ("licence-engine-refused", scene_engine_refused),
         ("licence-switch", scene_switch),
         ("licence-switch-personal", scene_switch_personal),
+        ("licence-switch-busy", scene_switch_busy),
         ("licence-greyed-models", scene_greyed_models),
         ("licence-greyed-design", scene_greyed_design),
         ("licence-greyed-design-only", scene_greyed_design_only),
@@ -1539,14 +1553,44 @@ mod tests {
     fn no_key_means_no_switch() {
         let p = Palette::new();
         let mut s = commercial();
-        assert!(switch(&s, p, false).is_some() && switch(&s, p, true).is_some());
+        assert!(switch(&s, p).is_some());
         s.screen = Screen::Onboarding;
-        assert!(switch(&s, p, false).is_none(), "the start screen has no switch");
+        assert!(switch(&s, p).is_none(), "the start screen has no switch");
         s.screen = Screen::Speak;
         s.licence.available = false;
-        assert!(switch(&s, p, false).is_none() && switch(&s, p, true).is_none());
+        assert!(switch(&s, p).is_none());
         assert_eq!(mode(&s), Mode::Personal);
         assert_eq!(AppState::default().licence.available, mimvox_licence::available());
+    }
+
+    #[test]
+    fn the_switch_is_as_wide_on_as_off_and_says_why_it_is_greyed() {
+        let _alone = super::super::CPU_HEAVY.write().unwrap_or_else(|e| e.into_inner());
+        for lang in crate::i18n::Lang::ALL {
+            crate::i18n::set_for_thread(lang);
+            let drawn = |scene: fn(&mut AppState)| {
+                let mut s = AppState::default();
+                scene(&mut s);
+                let noto =
+                    rune::text::TextSystem::new(&[crate::NOTO_REGULAR, crate::NOTO_BOLD], ("Noto Sans", "Noto Sans"));
+                let env = rune::runtime::Env::new(true, 1.0);
+                let mut rt = rune::runtime::Runtime::with_text(s, super::super::view, (1900.0, 620.0), env, noto);
+                rt.frame(0.1);
+                rt.frame(0.1);
+                let why = waits(&rt.state);
+                let all = rt.elements();
+                let pill = all.iter().find(|e| e.key.as_deref() == Some("licence-switch")).unwrap();
+                let says = [t("licence.on"), t("licence.off")].map(|word| {
+                    all.iter().any(|e| e.path.contains("licence-switch") && e.text.as_ref() == Some(&word))
+                });
+                (pill.rect, says, pill.help.clone(), why)
+            };
+            let [on, off, busy] = [scene_switch, scene_switch_personal, scene_switch_busy].map(drawn);
+            assert_eq!((on.0, off.0), (off.0, busy.0), "{}", lang.code());
+            assert_eq!([on.1, off.1, busy.1], [[true, false], [false, true], [false, true]]);
+            assert_eq!([on.2, off.2], [Some(t("licence.is_on")), Some(t("licence.is_off"))]);
+            assert!(busy.3.is_some() && busy.2 == busy.3, "{:?}", busy.2);
+        }
     }
 
     #[test]
@@ -1959,7 +2003,7 @@ mod tests {
     }
 
     #[test]
-    fn the_switch_names_both_modes_in_the_smallest_window() {
+    fn the_switch_says_what_it_is_in_the_smallest_window() {
         let _alone = super::super::CPU_HEAVY.write().unwrap_or_else(|e| e.into_inner());
         let mut wrong = Vec::new();
         for lang in crate::i18n::Lang::ALL {
@@ -1981,14 +2025,15 @@ mod tests {
                 let rt = window(s, 1040.0);
                 let all = rt.elements();
                 let case = format!("{} on={on} long={long_name} buttons={buttons}", lang.code());
-                for name in [t("licence.personal"), t("licence.commercial")] {
-                    let shown = all
-                        .iter()
-                        .any(|e| e.path.contains("licence-switch") && e.text.as_deref() == Some(&name) && !e.text_cut);
-                    if !shown {
-                        wrong.push(format!("{case}: no {name}"));
-                    }
+                let name = t("licence.commercial");
+                if !all
+                    .iter()
+                    .any(|e| e.path.contains("licence-switch") && e.text.as_deref() == Some(&name) && !e.text_cut)
+                {
+                    wrong.push(format!("{case}: no {name}"));
                 }
+                let pill = all.iter().find(|e| e.key.as_deref() == Some("licence-switch")).unwrap();
+                assert_eq!((pill.role, pill.label.as_deref()), ("switch", Some(t("licence.mode").as_str())), "{case}");
                 let rect = |key: &str| {
                     all.iter().find(|e| e.key.as_deref() == Some(key)).map(|e| [e.rect[0], e.rect[0] + e.rect[2]])
                 };

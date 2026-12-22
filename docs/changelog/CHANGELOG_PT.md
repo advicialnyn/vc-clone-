@@ -29,6 +29,8 @@
 * **A reprodução continua após a troca do dispositivo de som:** quando a saída de som sumia com uma faixa pausada (o
   computador entrava em suspensão, os fones eram desconectados), Reproduzir e a barra de espaço na barra do player não
   faziam nada. Agora o player reabre a saída e continua do mesmo ponto.
+* **Comercial é um único botão liga/desliga:** agora fica no canto superior esquerdo da janela e mostra se o modo
+  comercial está ligado. As abas ficam no meio da janela.
 * **O computador fica ativo enquanto um livro é lido ou uma voz é treinada:** o trabalho não é mais interrompido pela
   suspensão; a tela pode desligar. Um interruptor nas Configurações desativa isso.
 * **Vozes do Design não soam mais abafadas:** em 39 dos idiomas que o dots.tts lê, uma voz criada pegava o som abafado,
