@@ -1374,7 +1374,7 @@ const STEPS: [(Screen, &str, &rune::Icon); 5] = [
     (Screen::Design, "Design", &super::design::ICON),
     (Screen::Queue, "Queue", &super::queue::view::ICON),
 ];
-/// 44.8 at most: five tabs beside both licence modes at 1040 px in Ukrainian, with the Windows buttons.
+/// 52 is too wide: five tabs beside the licence switch do not fit at 1040 px.
 const TAB_ICON_W: f32 = 44.0;
 const TAB_PAD: f32 = 12.0;
 const TAB_GAP: f32 = 7.0;
