@@ -1,1 +1,2 @@
 "NSMicrophoneUsageDescription" = "Mimvox 通过你选择的麦克风录制你的声音，用来创建你的声音模型。";
+"NSLocalNetworkUsageDescription" = "Mimvox 会连接你其他电脑上的 Mimvox，由它们协助生成语音。";

@@ -1,1 +1,2 @@
 "NSMicrophoneUsageDescription" = "Mimvox, ses modelinizi oluşturmak için seçtiğiniz mikrofondan sesinizi kaydeder.";
+"NSLocalNetworkUsageDescription" = "Mimvox, kendisi için konuşma üreten diğer bilgisayarlarınızdaki Mimvox'a bağlanır.";

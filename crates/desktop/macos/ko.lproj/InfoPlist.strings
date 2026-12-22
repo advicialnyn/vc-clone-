@@ -1,1 +1,2 @@
 "NSMicrophoneUsageDescription" = "Mimvox는 선택한 마이크로 목소리를 녹음해 목소리 모델을 만듭니다.";
+"NSLocalNetworkUsageDescription" = "Mimvox는 음성 생성을 돕는 다른 컴퓨터의 Mimvox에 연결합니다.";

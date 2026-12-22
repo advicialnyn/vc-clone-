@@ -1,1 +1,2 @@
 "NSMicrophoneUsageDescription" = "Mimvox merekam suara Anda dari mikrofon yang Anda pilih untuk membuat model suara Anda.";
+"NSLocalNetworkUsageDescription" = "Mimvox terhubung ke Mimvox di komputer Anda yang lain, yang membuat ucapan untuknya.";

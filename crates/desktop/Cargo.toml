@@ -11,8 +11,10 @@ name = "mimvox"
 path = "src/main.rs"
 
 [features]
-default = ["self-update"]
+default = ["self-update", "receivers"]
 self-update = ["dep:cargo-packager-updater"]
+# Speech made on other computers (see src/ui/receiver.rs).
+receivers = ["dep:mimvox-receivers"]
 # The Mac App Store build: `--no-default-features --features appstore`.
 appstore = ["mimvox-engine-client/appstore", "dep:reqwest", "dep:sha2", "dep:mimvox-storekit", "mimvox-storekit/appstore"]
 licence-dev = ["mimvox-licence/licence-dev"]
@@ -23,6 +25,7 @@ rune = { git = "https://github.com/anomalyco/rune", rev = "2c23e0a197e7024dfa247
 mimvox-engine-client.workspace = true
 mimvox-api.workspace = true
 mimvox-licence.workspace = true
+mimvox-receivers = { workspace = true, optional = true }
 # Serves the local HTTP API from inside the app (see src/ui/api.rs).
 tokio = { workspace = true, features = ["rt-multi-thread"] }
 anyhow = "1"

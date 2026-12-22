@@ -1,1 +1,2 @@
 "NSMicrophoneUsageDescription" = "Mimvox आपके चुने हुए माइक्रोफ़ोन से आपकी आवाज़ रिकॉर्ड करता है, ताकि आपका वॉइस मॉडल बन सके।";
+"NSLocalNetworkUsageDescription" = "Mimvox आपके दूसरे कंप्यूटरों पर मौजूद Mimvox से जुड़ता है, जो इसके लिए आवाज़ बनाते हैं।";
