@@ -161,6 +161,7 @@ pub fn all_scenes() -> &'static [Scene] {
         all.extend_from_slice(update::scenes());
         all.extend_from_slice(settings::scenes());
         all.extend_from_slice(design::scenes());
+        all.extend_from_slice(queue::view::scenes());
         all.extend_from_slice(licence::scenes());
         #[cfg(feature = "appstore")]
         all.extend_from_slice(licence::STORE_SCENES);

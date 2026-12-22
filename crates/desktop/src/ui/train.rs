@@ -1232,7 +1232,7 @@ fn running(s: &mut AppState, stage: Stage, epoch: u32, pct: f32, eta: Option<f32
 fn scene_preprocess(s: &mut AppState) {
     running(s, Stage::Preprocess, 0, 4.0, None, 35.0);
 }
-fn scene_running(s: &mut AppState) {
+pub(super) fn scene_running(s: &mut AppState) {
     running(s, Stage::Train, 118, 41.0, Some(2010.0), 1380.0);
 }
 fn scene_cancel_confirm(s: &mut AppState) {
