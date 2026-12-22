@@ -32,6 +32,7 @@ fn sentence(code: &str) -> &'static str {
         "not_ready" => "The voice engine was not ready for the job.",
         "report" => "A finished file could not be reported.",
         "timeout" => "The part did not finish in time.",
+        "too_large" => "A finished file is too large to be sent.",
         "upload" => "A finished file could not be sent.",
         _ => "The part could not be made.",
     }

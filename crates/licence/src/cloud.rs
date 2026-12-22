@@ -4,6 +4,9 @@ use std::cmp::Reverse;
 pub const V: u8 = 1;
 /// Seconds a `wait` request is held open at most.
 pub const WAIT_S: u64 = 50;
+/// Bytes of the largest file the server links. A part that makes a larger one ends as failed with `too_large`: made
+/// again it would be as large.
+pub const MAX_FILE: u64 = 2 << 30;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Proof {

@@ -52,7 +52,7 @@ pub(super) fn book(
                 if m4b && arrived == chapters.len() {
                     last = Some(file);
                 } else {
-                    hand_over(sink, file)?;
+                    hand_over(sink, limits, vec![file])?;
                 }
             }
             "book.done" => {
@@ -69,9 +69,7 @@ pub(super) fn book(
                     audio_s: done.totals.audio_s,
                 };
                 let whole = done.m4b.map(|path| made(path, "book", None)).transpose()?;
-                for file in whole.into_iter().chain(last) {
-                    hand_over(sink, file)?;
-                }
+                hand_over(sink, limits, whole.into_iter().chain(last).collect())?;
                 return Ok(ran);
             }
             "book.paused" => return Err(Failure::new("internal", "The voice engine paused the book.")),

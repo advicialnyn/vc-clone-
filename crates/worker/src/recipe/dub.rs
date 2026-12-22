@@ -86,9 +86,7 @@ pub(super) fn dub(
                     work_s: accepted.elapsed().as_secs_f32(),
                     audio_s: done.duration_s,
                 };
-                for file in files(done, data)? {
-                    hand_over(sink, file)?;
-                }
+                hand_over(sink, limits, files(done, data)?)?;
                 return Ok(ran);
             }
             _ => {}

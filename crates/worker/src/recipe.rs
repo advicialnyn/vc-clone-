@@ -11,7 +11,7 @@ use std::time::{Duration, Instant};
 
 use mimvox_engine_client::path::FullPath;
 use mimvox_engine_client::protocol::{EngineError, TtsChunk, TtsDone};
-use mimvox_licence::cloud::{Kind, Recipe, text_units};
+use mimvox_licence::cloud::{Kind, MAX_FILE, Recipe, text_units};
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 
@@ -108,11 +108,13 @@ pub struct Ran {
 pub struct Limits {
     /// How long a job may be refused because its model is still loading.
     pub loading: Duration,
+    /// Bytes of the largest file that can be handed over.
+    pub file: u64,
 }
 
 impl Default for Limits {
     fn default() -> Self {
-        Self { loading: Duration::from_secs(600) }
+        Self { loading: Duration::from_secs(600), file: MAX_FILE }
     }
 }
 
@@ -247,9 +249,7 @@ fn speak(
         let result = MadeFile { name: format!("{name}.{ext}"), index: None, path: done.path.clone() };
         // Last: the position counts as delivered with it.
         let sidecar = MadeFile { name: format!("{name}.result.json"), index: Some(at), path: sidecar };
-        for file in [result, sidecar] {
-            hand_over(sink, file)?;
-        }
+        hand_over(sink, limits, vec![result, sidecar])?;
     }
     let accepted = accepted.unwrap_or(started);
     Ok(Ran { load_s: (accepted - started).as_secs_f32(), work_s: (last - accepted).as_secs_f32(), audio_s })
@@ -276,8 +276,12 @@ fn generate(
     }
 }
 
-fn hand_over(sink: &mut dyn Sink, file: MadeFile) -> Result<(), Failure> {
-    sink.made(file).map_err(|e| Failure::new("upload", e.to_string()))
+/// All of the files or, when one is too large, none.
+fn hand_over(sink: &mut dyn Sink, limits: Limits, files: Vec<MadeFile>) -> Result<(), Failure> {
+    if files.iter().any(|file| file.path.metadata().is_ok_and(|about| about.len() > limits.file)) {
+        return Err(Failure::new("too_large", "A finished file is too large to be sent."));
+    }
+    files.into_iter().try_for_each(|file| sink.made(file)).map_err(|e| Failure::new("upload", e.to_string()))
 }
 
 fn extension(path: &Path) -> Result<Cow<'_, str>, Failure> {

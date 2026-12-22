@@ -844,6 +844,32 @@ fn a_missing_media_file_fails_before_the_engine_starts() {
 }
 
 #[test]
+fn a_dub_with_a_file_over_the_limit_hands_over_nothing() {
+    for (bytes, code) in [(1000, None), (1001, Some("too_large"))] {
+        let mut setup = Setup::new().media(&format!("duration 60\nSIZE {bytes}"));
+        setup.limits.file = 1000;
+        let recipe = dub(json!({ "output": "video", "keep_background": true }));
+        let (ran, sink) = setup.run_paid(recipe, &[0], vec![60], Recorder::default());
+        assert_eq!(ran.err().map(|f| f.code).as_deref(), code, "{bytes}");
+        assert_eq!(sink.made.len(), if code.is_none() { 4 } else { 0 }, "{bytes}");
+    }
+}
+
+#[test]
+fn a_file_over_the_limit_is_not_handed_over_by_any_kind() {
+    let whole_book = book(&["One."], &[&[0]]);
+    let units = text_units(&whole_book).unwrap();
+    for (recipe, units) in [(speak(&["One."]), vec![4]), (whole_book, units), (training(), vec![STEPS])] {
+        let mut setup = Setup::new().dataset("Anna");
+        setup.limits.file = 1;
+        let kind = recipe.kind;
+        let (ran, sink) = setup.run_paid(recipe, &[0], units, Recorder::default());
+        assert_eq!(ran.err().map(|f| f.code).as_deref(), Some("too_large"), "{kind:?}");
+        assert!(sink.made.is_empty(), "{kind:?}");
+    }
+}
+
+#[test]
 fn a_dub_has_one_position_and_one_size() {
     let setup = Setup::new().media("duration 60");
     assert_eq!(setup.check(&dub(json!({})), &[0], &[60]), Ok(()));

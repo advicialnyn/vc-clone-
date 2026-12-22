@@ -22,7 +22,7 @@ It has the parts for a dub, or those that ``<data>/parts`` names. A media file's
 what its header says, or ``duration unknown``; ``preview <seconds>`` is how long it plays when that differs, ``preview
 broken`` makes the preview no WAV and ``preview none`` leaves it out, and ``NO AUDIO`` is a silent file. A line ``FAIL
 <code>`` fails its dub, ``CRASH`` too but with ``job.error``, and ``DIE`` ends the engine. ``NO SEPARATION`` loses the
-music, and with ``NO SIDECAR`` the result has none.
+music, with ``NO SIDECAR`` the result has none, and ``SIZE <bytes>`` is how large its sound is.
 
 A voice has the text of its bundle for a name. ``PERSONAL`` or ``UNKNOWN`` in it is where it comes from, ``NOISY``
 makes its recordings unusable, ``UNSAID <field>`` leaves the field out of the answer to its import, ``FAIL <code>``
@@ -167,6 +167,8 @@ def dub(outputs: Path, job: str, params: dict) -> bool:
     fmt = params.get("output_format", "wav")
     path = outputs / f"redub_{job}.{fmt}"
     silence(path)
+    if size := next((line.split()[1] for line in lines if line.startswith("SIZE ")), None):
+        os.truncate(path, int(size))
     output = params.get("output") or "audio"
     video = path.with_suffix(".mp4") if output == "video" else None
     keep = params.get("keep_background")

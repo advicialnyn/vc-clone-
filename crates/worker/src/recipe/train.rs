@@ -105,9 +105,7 @@ pub(super) fn train(
                     work_s: accepted.elapsed().as_secs_f32(),
                     audio_s: paid.seconds as f32,
                 };
-                for file in files(engine, &voice, &data)? {
-                    hand_over(sink, file)?;
-                }
+                hand_over(sink, limits, files(engine, &voice, &data)?.into())?;
                 return Ok(ran);
             }
             "train.paused" => return Err(Failure::new("internal", "The voice engine paused the training.")),

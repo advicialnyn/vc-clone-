@@ -15,7 +15,7 @@ use axum::http::{HeaderMap, StatusCode};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use common::python;
-use mimvox_licence::cloud::{Delivered, End, FileIn, Kind, Link, Recipe, Report, VoiceIn, Work, text_units};
+use mimvox_licence::cloud::{Delivered, End, FileIn, Kind, Link, MAX_FILE, Recipe, Report, VoiceIn, Work, text_units};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use tokio::runtime::Runtime;
@@ -487,6 +487,36 @@ fn the_engine_is_told_to_download_nothing() {
     let setup = Setup::new(&[TEXT]);
     assert_eq!(setup.run().code, Some(0));
     assert_eq!(fs::read_to_string(setup.note("no_downloads.txt")).unwrap(), "1");
+}
+
+#[test]
+fn a_result_too_large_for_a_link_is_reported_without_asking_for_one() {
+    let setup = Setup::new(&[TEXT]);
+    setup.send(&Recipe {
+        kind: Kind::Dub,
+        params: json!({ "source_language": "uk", "target_language": "en" }),
+        voices: vec![],
+        texts: vec![],
+        chapters: vec![],
+        media: Some("media.wav".into()),
+        dataset: vec![],
+    });
+    {
+        let mut cloud = setup.cloud();
+        let media = format!("duration 60\nSIZE {}", MAX_FILE + 1);
+        cloud.objects.insert("in/media.wav".into(), media.into_bytes());
+        let inputs = ["recipe.json", "media.wav"].map(|name| cloud.link("in", name)).to_vec();
+        let work = cloud.work.as_mut().unwrap();
+        (work.kind, work.model, work.units, work.inputs) = (Kind::Dub, String::new(), vec![60], inputs);
+    }
+    let ended = setup.run();
+    assert_eq!(ended.code, Some(0), "{}", ended.printed);
+    assert_eq!(setup.failure(), ("too_large".into(), "A finished file is too large to be sent.".into()));
+    let cloud = setup.cloud();
+    assert_eq!((cloud.links, cloud.puts.len()), (0, 0));
+    assert!(cloud.reports.iter().all(|report| report.delivered.is_empty()));
+    drop(cloud);
+    setup.assert_left_nothing();
 }
 
 /// Sends the training of a voice whose bundle has this text.
