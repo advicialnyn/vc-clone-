@@ -129,9 +129,12 @@ fn hear(s: &mut AppState, msg: &EngineMsg) {
                 Err(e) => {
                     eprintln!("mimvox: the list of other computers: {}", e.code);
                     if let Some((_, line)) = added {
-                        let said =
-                            if e.reason_is("address") { "receivers.not_address" } else { "receivers.add_failed" };
-                        s.receivers.error = Some((line, Said::key(said)));
+                        let said = if e.reason_is("address") {
+                            Said::key("receivers.not_address")
+                        } else {
+                            Said::key("receivers.add_failed")
+                        };
+                        s.receivers.error = Some((line, said));
                     } else if changed {
                         shell::toast(s, Tone::Danger, t("receivers.change_failed"));
                         s.receivers.list_req = ask(s, protocol::receivers_list());
