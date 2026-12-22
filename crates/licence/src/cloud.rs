@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 use std::cmp::Reverse;
 
 pub const V: u8 = 1;
-/// What each tier's request is held for at most.
+/// Seconds a `wait` request is held open at most.
 pub const WAIT_S: u64 = 50;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -123,7 +123,7 @@ impl Prices {
     }
 }
 
-/// `(units * per_1000).div_ceil(1000)`, at least 1.
+/// At least 1.
 pub fn credits(per_1000: u32, units: u64) -> u32 {
     let credits = units.saturating_mul(per_1000.into()).div_ceil(1000);
     u32::try_from(credits).unwrap_or(u32::MAX).max(1)
@@ -422,6 +422,25 @@ mod tests {
         assert!(prices().offers(Kind::Book, "zonos", &[20_000_001]).is_empty());
         assert!(prices().offers(Kind::Speak, "zonos", &[5_000]).is_empty());
         assert!(prices().offers(Kind::Book, "omnivoice", &[5_000]).is_empty());
+    }
+
+    #[test]
+    fn the_row_of_the_model_goes_before_the_row_for_every_model() {
+        let mut prices = prices();
+        let every = Price { model: String::new(), ..prices.rows[0].clone() };
+        prices.rows.insert(0, every);
+        assert_eq!(prices.row(Kind::Book, "zonos").unwrap().model, "zonos");
+        assert_eq!(prices.row(Kind::Book, "dots").unwrap().model, "");
+    }
+
+    #[test]
+    fn a_recipe_with_only_what_every_kind_has_reads() {
+        let text = r#"{"kind":"train","params":{"steps":5},"voices":[{"id":"v","file":"v.zip"}]}"#;
+        let recipe: Recipe = serde_json::from_str(text).unwrap();
+        assert_eq!((recipe.kind, &recipe.params["steps"]), (Kind::Train, &serde_json::json!(5)));
+        assert_eq!(recipe.voices, vec![VoiceIn { id: "v".into(), file: "v.zip".into() }]);
+        assert!(recipe.texts.is_empty() && recipe.chapters.is_empty() && recipe.dataset.is_empty());
+        assert_eq!(recipe.media, None);
     }
 
     #[test]
