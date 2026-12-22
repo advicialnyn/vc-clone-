@@ -754,6 +754,7 @@
   "editor.mute": "Stummschalten",
   "editor.unmute": "Stummschaltung aufheben",
   "editor.add": "Eigenen Ton an der Abspielposition hinzufügen",
+  "editor.add_here": "Hier hinzufügen",
   "editor.remove": "Spur löschen",
   "editor.scale": "Zeitskala",
   "editor.scroll": "Angezeigter Teil",

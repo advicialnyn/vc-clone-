@@ -49,8 +49,8 @@ pub fn follow(want: Option<Want>) {
         v.at.store(w.at.to_bits(), Relaxed);
         return;
     }
-    // A new size keeps showing the old frames until the first new one is ready.
-    let pixels = viewer.as_ref().filter(|v| want.as_ref().is_some_and(|w| same(v, w))).map(|v| v.pixels.clone());
+    // A new size or track of the same video keeps showing the old frames until the first new one is ready.
+    let pixels = viewer.as_ref().filter(|v| want.as_ref().is_some_and(|w| v.path == w.path)).map(|v| v.pixels.clone());
     if let Some(old) = viewer.take() {
         old.stop.store(true, Relaxed);
     }

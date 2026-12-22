@@ -754,6 +754,7 @@
   "editor.mute": "Silenciar",
   "editor.unmute": "Activar el sonido",
   "editor.add": "Añadir tu propio audio en el cursor de reproducción",
+  "editor.add_here": "Añadir aquí",
   "editor.remove": "Eliminar la pista",
   "editor.scale": "Escala de tiempo",
   "editor.scroll": "Parte visible",

@@ -754,6 +754,7 @@
   "editor.mute": "Couper le son",
   "editor.unmute": "Rétablir le son",
   "editor.add": "Ajouter votre propre audio à la position de lecture",
+  "editor.add_here": "Ajouter ici",
   "editor.remove": "Supprimer la piste",
   "editor.scale": "Échelle de temps",
   "editor.scroll": "Partie affichée",

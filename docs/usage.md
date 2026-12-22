@@ -1472,7 +1472,7 @@ subtitled videos yet* before the first one); each row says *Subtitled* and has *
    - The player is in the row above the tracks, not at the bottom of the window: **Play** plays the mix as edited from
      the playhead (Space), and the seek bar and the playhead move together. Click the scale or a track to move the
      playhead. While the original or a result plays, the row says so and the playhead stays; **Play** goes back to the mix.
-   - On each track: **Mute**, **Add your own audio at the playhead** (or drop a file on the track, which lights up) and **Delete the track**.
+   - On each track: **Mute**, **Add your own audio at the playhead** (or drop a file on the track: a line shows where it will start) and **Delete the track**.
    - Drag over a track to choose a part, then press **Delete part** (or Delete). The rest stays where it was.
    - Drag audio you added to move it along the track; click it and press **Delete part** to take it off.
    - **Undo** (Ctrl+Z, Cmd+Z on a Mac) takes back each change. **Zoom in** shows less time, for exact cuts.

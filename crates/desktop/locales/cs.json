@@ -765,6 +765,7 @@
   "editor.mute": "Ztlumit",
   "editor.unmute": "Zrušit ztlumení",
   "editor.add": "Přidat vlastní zvuk na pozici přehrávání",
+  "editor.add_here": "Přidat sem",
   "editor.remove": "Smazat stopu",
   "editor.scale": "Časová osa",
   "editor.scroll": "Zobrazená část",

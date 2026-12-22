@@ -11,7 +11,7 @@ use crate::engine::path::FullPath;
 use crate::engine::protocol::{self, EngineError, TrackClip, TrackEdit, TrackFile, TrackKind, TracksPreview};
 use crate::i18n::{Said, t, tf};
 use crate::state::AppState;
-use rune::{Color, Cx, Drag, El, Key, KeyEvent, Phase, Shape, TextStyle, Tx, col, el, row, text};
+use rune::{Color, Cx, Drag, El, Key, KeyEvent, Phase, PointerEvent, Shape, TextStyle, Tx, col, el, row, text};
 use std::cell::Cell;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -249,8 +249,8 @@ pub(super) struct Editor {
     asked: Option<Asked>,
     adding: Option<Adding>,
     picking: bool,
-    /// A file is dragged over this track.
-    over: Option<TrackId>,
+    /// A file is dragged over this track; let go, it starts at this time.
+    over: Option<(TrackId, Option<f64>)>,
     /// The names are over their buttons.
     stacked: Cell<bool>,
     pub(super) results: bool,
@@ -468,11 +468,12 @@ fn choose_audio(s: &mut AppState, track: TrackId) {
 fn chosen(s: &mut AppState, track: TrackId, choice: Option<PathBuf>) {
     editor(s).picking = false;
     if let Some(path) = choice {
-        super::handoff::bring_in(s, vec![path], move |s, files| add(s, track, files));
+        super::handoff::bring_in(s, vec![path], move |s, files| add(s, track, files, None));
     }
 }
 
-fn add(s: &mut AppState, track: TrackId, files: Vec<FullPath>) {
+/// `at`: where it starts, else at the playhead.
+fn add(s: &mut AppState, track: TrackId, files: Vec<FullPath>, at: Option<f64>) {
     let Some(path) = files.into_iter().next() else { return };
     if s.redub.editor.adding.is_some() {
         return;
@@ -484,7 +485,7 @@ fn add(s: &mut AppState, track: TrackId, files: Vec<FullPath>) {
     }
     let Some(p) = &s.redub.editor.project else { return };
     let head = s.redub.editor.head;
-    let at = if p.has_video && head >= p.duration - 0.05 { 0.0 } else { head };
+    let at = at.unwrap_or(if p.has_video && head >= p.duration - 0.05 { 0.0 } else { head });
     let (method, params) = protocol::redub_tracks_add(&p.id, &path);
     match shell::request(s, method, params) {
         Some(req) => {
@@ -574,6 +575,11 @@ pub(super) fn has_video(s: &AppState) -> bool {
     s.redub.editor.project.as_ref().is_some_and(|p| p.has_video)
 }
 
+/// The video and the playhead, for its picture while the player holds nothing of it.
+pub(super) fn still(s: &AppState) -> Option<(PathBuf, f32)> {
+    (shown(s) && has_video(s)).then(|| redub::source(s).0.map(|path| (path, s.redub.editor.head as f32)))?
+}
+
 pub(super) fn personal(s: &AppState) -> bool {
     s.redub.editor.project.as_ref().is_some_and(|p| p.personal)
 }
@@ -643,6 +649,15 @@ fn place_head(e: &Editor) {
 fn time_at(e: &Editor, d: &Drag) -> f64 {
     let (from, len) = e.window();
     from + f64::from((d.x / d.w.max(1.0)).clamp(0.0, 1.0)) * len
+}
+
+/// Where on the scale, `w` points wide, a file at `at` of a track's row starts when it is let go.
+fn landing(e: &Editor, at: PointerEvent, w: f32) -> Option<f64> {
+    let p = e.project.as_ref()?;
+    let w = w.max(1.0);
+    let (from, len) = e.window();
+    let time = from + f64::from(((at.x - (at.w - w)) / w).clamp(0.0, 1.0)) * len;
+    Some(if p.has_video { time.min((p.duration - 0.1).max(0.0)) } else { time })
 }
 
 fn drag_lane(s: &mut AppState, track: usize, d: &Drag) {
@@ -836,21 +851,39 @@ fn lane(s: &AppState, p: Palette, i: usize, track: &Track, w: f32) -> El {
         .children(names)
 }
 
-/// Over a track that takes the file held over it; `right`: the words are there, clear of the playhead.
-fn drop_here(p: Palette, head_w: f32, right: bool) -> El {
-    let why = text(t("editor.add")).font(ty::LABEL).color(p.text);
-    let chip = el().px(12.0).py(6.0).radius(14.0).fill(cover()).border(1.0, p.accent).child(why);
+/// Over a track that takes the file held over it: a line where the file will start, with the time.
+fn drop_here(e: &Editor, p: Palette, head_w: f32, w: f32, at: Option<f64>) -> El {
+    // Of the words, about, in every language.
+    const WORDS_W: f32 = 180.0;
     let all = Some(0.0);
-    let area = row()
+    let area = el()
         .key("ed-drop")
         .pin(all, all, all, all)
-        .center_y()
-        .pl(head_w + 16.0)
-        .pr(16.0)
         .radius(radius::CONTROL)
         .fill(p.accent.alpha(0.13))
         .border(2.0, p.accent);
-    if right { area.child(el().grow(1.0)).child(chip) } else { area.child(chip) }
+    let chip = |words: String| {
+        let words = text(words).key("ed-drop-words").font(ty::LABEL).color(p.text);
+        el().px(12.0).py(6.0).radius(14.0).fill(cover()).border(1.0, p.accent).child(words)
+    };
+    let Some(at) = at else {
+        return area.child(row().pin(Some(head_w + 16.0), all, None, all).center_y().child(chip(t("editor.add"))));
+    };
+    let (from, len) = e.window();
+    let place = |time: f64| ((time - from) / len) as f32 * w;
+    let (x, head) = (place(at), place(e.head));
+    let clear = |a: f32| a >= 0.0 && a + WORDS_W <= w && !(a..=a + WORDS_W).contains(&head);
+    let right = clear(x) || (!clear(x - WORDS_W) && x < w / 2.0);
+    let words = chip(format!("{} · {}", t("editor.add_here"), playbar::clock(at as f32)));
+    let words = if right {
+        row().pin(Some(head_w + x + 10.0), all, None, all)
+    } else {
+        row().pin(None, all, Some(w - x + 10.0), all)
+    }
+    .center_y()
+    .child(words);
+    let line = el().key("ed-drop-line").pin(Some(head_w + x - 1.0), all, None, all).w(2.0).fill(p.accent);
+    area.child(line).child(words)
 }
 
 /// Under an added clip and its name.
@@ -1100,8 +1133,9 @@ fn toolbar(s: &AppState, p: Palette, laid: &Laid) -> El {
         );
     const GAP: f32 = 16.0;
     let room = if one_line { wide - laid.tools_w.unwrap_or(0.0) - GAP } else { wide };
-    let rest = playbar::Rest { at: e.head as f32, len: e.project.as_ref().map_or(0.0, Project::total) as f32, scrub };
-    let player = playbar::row_view(s, p, laid.player, room, play, other(s), has_video(s), &rest);
+    let len = e.project.as_ref().map_or(0.0, Project::total) as f32;
+    let rest = playbar::Rest { at: e.head as f32, len, scrub, picture: has_video(s) };
+    let player = playbar::row_view(s, p, laid.player, room, play, other(s), &rest);
     let bar = if one_line {
         row().gap(GAP).center_y().child(player).child(tools)
     } else {
@@ -1119,7 +1153,6 @@ pub(super) fn view(s: &AppState, p: Palette, laid: &Laid) -> El {
     let size = Size::of(tracks.len(), laid.lanes_h.unwrap_or(0.0), e.stacked.get());
     e.stacked.set(size.stacked);
     let head_w = size.head_w();
-    let (from, len) = e.window();
     let exts = formats::import_extensions(s);
     let lanes = tracks.iter().enumerate().map(|(i, track)| {
         let id = track.id();
@@ -1135,14 +1168,22 @@ pub(super) fn view(s: &AppState, p: Palette, laid: &Laid) -> El {
             .border(1.0, p.well_rim)
             .clip_rounded(radius::CONTROL)
             .hover_group()
-            .on_drop_files(move |s: &mut AppState, files, _| {
-                super::handoff::bring_in(s, files.to_vec(), move |s, files| add(s, id, files));
+            .on_drop_files(move |s: &mut AppState, files, tx| {
+                let at = tx.drop_point().and_then(|at| landing(editor(s), at, w));
+                super::handoff::bring_in(s, files.to_vec(), move |s, files| add(s, id, files, at));
             })
             .accepts_files(move |path| formats::has_ext(path, &exts))
-            .on_drop_hover(move |s: &mut AppState, over, _| editor(s).over = over.then_some(id))
+            .on_drop_hover(move |s: &mut AppState, over, tx| {
+                let at = tx.drop_point().and_then(|at| landing(editor(s), at, w));
+                editor(s).over = over.then_some((id, at));
+            })
+            .on_drop_move(move |s: &mut AppState, at, _| {
+                let e = editor(s);
+                e.over = Some((id, landing(e, at, w)));
+            })
             .child(head(s, p, i, track, size))
             .child(lane(s, p, i, track, w))
-            .children((e.over == Some(id)).then(|| drop_here(p, head_w, e.head < from + len / 2.0)))
+            .children(e.over.filter(|over| over.0 == id).map(|over| drop_here(e, p, head_w, w, over.1)))
     });
     let lanes = col()
         .key(LANES)
@@ -1264,7 +1305,7 @@ pub(super) fn demo_many(s: &mut AppState) {
 
 /// A file is held over the music.
 pub(super) fn demo_drop(s: &mut AppState) {
-    editor(s).over = Some((TrackKind::Music, None));
+    editor(s).over = Some(((TrackKind::Music, None), Some(30.0)));
 }
 
 #[cfg(test)]
@@ -1329,7 +1370,12 @@ mod tests {
         for (has_video, total) in [(false, 75.0), (true, 60.0)] {
             let mut s = opened(has_video);
             seek(&mut s, 50.0);
-            add(&mut s, (TrackKind::Music, None), vec![FullPath::full(std::env::temp_dir().join("a.mp3")).unwrap()]);
+            add(
+                &mut s,
+                (TrackKind::Music, None),
+                vec![FullPath::full(std::env::temp_dir().join("a.mp3")).unwrap()],
+                None,
+            );
             assert_eq!(asked(&s)[0].0, "redub.tracks_add");
             assert!(s.redub.editor.waiting());
             let got = json!({"file": "own-1.flac", "path": "/p/own-1.flac", "peaks": "/p/none.peaks",
@@ -1493,7 +1539,8 @@ mod tests {
                 let want = 161.0 * f64::from(part);
                 assert!((head_of(&rt) - want).abs() < 1.5, "{key} {plays}: {}", head_of(&rt));
                 if let Some(n) = &rt.state.playbar.now {
-                    assert!((f64::from(n.pos_s) - head_of(&rt)).abs() < 0.01, "{key}: {}", n.pos_s);
+                    // While it plays, the playhead runs on by the clock for up to a second after the last report.
+                    assert!((f64::from(n.pos_s) - head_of(&rt)).abs() < 1.1, "{key}: {}", n.pos_s);
                 }
                 let rail = rects(&rt, playbar::RAIL)[0];
                 for knob in rects(&rt, "pb-knob-end") {
@@ -1578,10 +1625,12 @@ mod tests {
         let sound = || vec![PathBuf::from("/tmp/bell.wav")];
         let (track, header) = (middle(rects(&rt, "ed-lane-music0")[0]), middle(rects(&rt, "ed-head-music0")[0]));
         let area = middle(rects(&rt, "file-row")[0]);
-        for at in [track, header] {
+        for (at, start) in [(track, 80.5), (header, 0.0)] {
             rt.drag_files(sound(), at);
             settled(&mut rt);
-            assert_eq!(rt.state.redub.editor.over, Some((TrackKind::Music, None)));
+            assert_eq!(rt.state.redub.editor.over.unwrap().0, (TrackKind::Music, None));
+            assert!((rt.state.redub.editor.over.unwrap().1.unwrap() - start).abs() < 0.5);
+            assert_eq!(rects(&rt, "ed-drop-line").len(), 1);
             assert!(!rt.state.formats.over);
         }
         rt.drag_files(sound(), area);
@@ -1611,7 +1660,10 @@ mod tests {
         let (method, params) = asked(&rt.state).last().unwrap();
         assert_eq!(method, "redub.tracks_add");
         assert!(params["path"].as_str().unwrap().ends_with("bell.wav"));
-        assert_eq!(rt.state.redub.editor.adding.as_ref().unwrap().track, (TrackKind::Music, None));
+        let adding = rt.state.redub.editor.adding.as_ref().unwrap();
+        assert_eq!(adding.track, (TrackKind::Music, None));
+        let half = rt.state.redub.editor.project.as_ref().unwrap().total() / 2.0;
+        assert!((adding.at - half).abs() < 0.5, "it starts where it is let go, not at the playhead: {}", adding.at);
         assert!(!rt.state.formats.over, "the window does not wait for the file any more");
         assert!(rt.state.redub.editor.project.is_some(), "the window's own drop stays out of it");
         std::fs::remove_dir_all(&folder).unwrap();

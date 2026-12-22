@@ -754,6 +754,7 @@
   "editor.mute": "Sessize al",
   "editor.unmute": "Sesi aç",
   "editor.add": "Oynatma konumuna kendi sesinizi ekleyin",
+  "editor.add_here": "Buraya ekle",
   "editor.remove": "Parçayı sil",
   "editor.scale": "Zaman ölçeği",
   "editor.scroll": "Gösterilen bölüm",

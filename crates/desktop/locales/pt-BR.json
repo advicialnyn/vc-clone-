@@ -754,6 +754,7 @@
   "editor.mute": "Silenciar",
   "editor.unmute": "Ativar o som",
   "editor.add": "Adicionar seu próprio áudio na posição de reprodução",
+  "editor.add_here": "Adicionar aqui",
   "editor.remove": "Excluir a faixa",
   "editor.scale": "Escala de tempo",
   "editor.scroll": "Parte exibida",

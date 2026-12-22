@@ -743,6 +743,7 @@
   "editor.mute": "음소거",
   "editor.unmute": "음소거 해제",
   "editor.add": "재생 위치에 내 오디오 추가",
+  "editor.add_here": "여기에 추가",
   "editor.remove": "트랙 삭제",
   "editor.scale": "시간 눈금",
   "editor.scroll": "표시된 구간",

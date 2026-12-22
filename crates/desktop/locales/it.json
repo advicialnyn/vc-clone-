@@ -754,6 +754,7 @@
   "editor.mute": "Silenzia",
   "editor.unmute": "Riattiva l'audio",
   "editor.add": "Aggiungi il tuo audio nel punto di riproduzione",
+  "editor.add_here": "Aggiungi qui",
   "editor.remove": "Elimina la traccia",
   "editor.scale": "Scala dei tempi",
   "editor.scroll": "Parte mostrata",

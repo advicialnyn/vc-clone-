@@ -743,6 +743,7 @@
   "editor.mute": "ミュート",
   "editor.unmute": "ミュートを解除",
   "editor.add": "再生位置に手持ちの音声を追加",
+  "editor.add_here": "ここに追加",
   "editor.remove": "トラックを削除",
   "editor.scale": "時間の目盛り",
   "editor.scroll": "表示中の部分",

@@ -162,6 +162,9 @@ fn in_row(s: &AppState) -> bool {
 }
 
 /// The bar is on the screen.
+/// No track of the player has it.
+const STILL: u64 = u64::MAX;
+
 pub(super) fn docked(s: &AppState) -> bool {
     s.playbar.now.is_some() && !in_row(s)
 }
@@ -189,12 +192,12 @@ pub fn settle(s: &mut AppState, tx: &mut rune::Tx) -> bool {
         s.playbar.video_full = false;
     }
     s.playbar.video_full_seen = s.playbar.video_full && full_now;
-    let show = video && !s.shell.scripted();
-    let size = if s.playbar.video_big { super::video::BIG } else { super::video::SMALL };
-    super::video::follow(n.and_then(|n| {
-        let path = n.video.as_deref()?;
-        Some(super::video::Want { path, track: n.track, size, at: n.pos_s, shown: show })
-    }));
+    let still = if video { None } else { super::editor::still(s) };
+    let show = (video || still.is_some()) && !s.shell.scripted();
+    let size = if s.playbar.video_big && video { super::video::BIG } else { super::video::SMALL };
+    let held = n.and_then(|n| Some((n.video.as_deref()?, n.track, n.pos_s)));
+    let held = held.or(still.as_ref().map(|(path, at)| (path.as_path(), STILL, *at)));
+    super::video::follow(held.map(|(path, track, at)| super::video::Want { path, track, size, at, shown: show }));
     // A paused or finished track does not redraw by itself: look again until the first frame of a shown video is in.
     if show && super::video::pixels().is_some_and(|p| p.size() == (0, 0)) {
         tx.wake_at(shell::clock_now(s) + 0.05);
@@ -1108,15 +1111,17 @@ pub(super) fn view(s: &AppState, p: Palette, at: Place) -> Option<El> {
     Some(row().key("playbar-dock").w_full().px(16.0).pb(12.0).child(glass_edge(p, bar)))
 }
 
-/// A screen's own sound while the player holds nothing of it: where it would start and how long it is.
+/// A screen's own sound while the player holds nothing of it: where it would start and how long it is. `picture` keeps
+/// the place of the video's picture.
 pub(super) struct Rest {
     pub at: f32,
     pub len: f32,
     pub scrub: fn(&mut AppState, Option<f32>, bool),
+    pub picture: bool,
 }
 
 /// The player as a part of the track editor's row, `room` points wide at most. `word` says what plays when it is not
-/// the edit; `picture` keeps the place of the video's picture.
+/// the edit.
 pub(super) fn row_view(
     s: &AppState,
     p: Palette,
@@ -1124,7 +1129,6 @@ pub(super) fn row_view(
     room: f32,
     play: El,
     word: Option<String>,
-    picture: bool,
     rest: &Rest,
 ) -> El {
     const GAP: f32 = 8.0;
@@ -1145,9 +1149,9 @@ pub(super) fn row_view(
     let least = 38.0 + times + SEEK_MIN_W + 2.0 * GAP;
     let least = least + if knobs { 32.0 + 2.0 + VOLUME_W + 32.0 + 60.0 + 4.0 * GAP } else { 0.0 };
     let least = least + if word.is_some() { WORD_W + GAP } else { 0.0 };
-    let pictured = least + if picture { THUMB_H * 16.0 / 9.0 + GAP } else { 0.0 };
+    let pictured = least + if rest.picture { THUMB_H * 16.0 / 9.0 + GAP } else { 0.0 };
     let folded = room < pictured;
-    let picture = picture && room >= pictured - VOLUME_W;
+    let picture = rest.picture && room >= pictured - VOLUME_W;
     let knobs = knobs.then(|| {
         let sound = if folded { volume_button(s, p) } else { volume(s, p) };
         [sound, loop_button(s, p), speed_chip(s, p)]
@@ -1351,15 +1355,18 @@ pub(super) fn overlay(s: &AppState, p: Palette, under: Option<f32>) -> Vec<El> {
 const VIDEO_GAP: f32 = 16.0;
 const THUMB_H: f32 = 40.0;
 
-/// Where [`thumbnail`] shows once a video plays.
+/// The picture at the playhead, where [`thumbnail`] shows once the video plays.
 fn picture_place(p: Palette) -> El {
-    el().key("pb-video")
+    let place = el()
+        .key("pb-video")
         .size(THUMB_H * 16.0 / 9.0, THUMB_H)
         .radius(radius::SMALL)
-        .fill(p.well)
-        .border(1.0, p.well_rim)
-        .center()
-        .child(icon_el(&icons::VIDEO, 15.0, p.text_faint))
+        .clip_rounded(radius::SMALL)
+        .border(1.0, p.rim_top.alpha(0.3));
+    match super::video::pixels().filter(|px| px.size() != (0, 0)) {
+        Some(px) => place.fill(Color::BLACK).pixels_fit(&px, rune::SurfaceFit::Fit),
+        None => place.fill(p.well).center().child(icon_el(&icons::VIDEO, 15.0, p.text_faint)),
+    }
 }
 
 /// The video's picture in the bar; a press shows it big.

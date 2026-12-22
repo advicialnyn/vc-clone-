@@ -754,6 +754,7 @@
   "editor.mute": "Mute",
   "editor.unmute": "Unmute",
   "editor.add": "Add your own audio at the playhead",
+  "editor.add_here": "Add here",
   "editor.remove": "Delete the track",
   "editor.scale": "Time scale",
   "editor.scroll": "Part shown",

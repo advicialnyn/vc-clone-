@@ -765,6 +765,7 @@
   "editor.mute": "Wycisz",
   "editor.unmute": "Wyłącz wyciszenie",
   "editor.add": "Dodaj własne audio w miejscu odtwarzania",
+  "editor.add_here": "Dodaj tutaj",
   "editor.remove": "Usuń ścieżkę",
   "editor.scale": "Skala czasu",
   "editor.scroll": "Widoczny fragment",

@@ -743,6 +743,7 @@
   "editor.mute": "静音",
   "editor.unmute": "取消静音",
   "editor.add": "在播放位置加入自己的音频",
+  "editor.add_here": "添加到此处",
   "editor.remove": "删除音轨",
   "editor.scale": "时间刻度",
   "editor.scroll": "显示的部分",

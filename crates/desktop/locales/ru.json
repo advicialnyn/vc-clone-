@@ -765,6 +765,7 @@
   "editor.mute": "Заглушить",
   "editor.unmute": "Включить звук",
   "editor.add": "Добавить своё аудио в позиции воспроизведения",
+  "editor.add_here": "Добавить сюда",
   "editor.remove": "Удалить дорожку",
   "editor.scale": "Шкала времени",
   "editor.scroll": "Видимая часть",

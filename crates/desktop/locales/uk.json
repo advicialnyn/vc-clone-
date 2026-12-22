@@ -765,6 +765,7 @@
   "editor.mute": "Вимкнути звук",
   "editor.unmute": "Увімкнути звук",
   "editor.add": "Додати своє аудіо в позиції відтворення",
+  "editor.add_here": "Додати сюди",
   "editor.remove": "Видалити доріжку",
   "editor.scale": "Шкала часу",
   "editor.scroll": "Видима частина",
