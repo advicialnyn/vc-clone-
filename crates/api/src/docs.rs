@@ -79,6 +79,11 @@ static JOB_METHODS: LazyLock<HashSet<String>> = LazyLock::new(|| {
     let methods = table["methods"].as_array().into_iter().flatten().filter(|m| m["job"] == true);
     methods.filter_map(|m| m["name"].as_str().map(str::to_owned)).collect()
 });
+static INTERNAL_METHODS: LazyLock<HashSet<String>> = LazyLock::new(|| {
+    let table: Value = serde_json::from_str(TABLE).expect("openapi/methods.json is valid JSON");
+    let methods = table["methods"].as_array().into_iter().flatten().filter(|m| m["internal"] == true);
+    methods.filter_map(|m| m["name"].as_str().map(str::to_owned)).collect()
+});
 static SCALAR_JS: LazyLock<Vec<u8>> = LazyLock::new(|| {
     let mut out = Vec::new();
     flate2::read::GzDecoder::new(SCALAR_GZ).read_to_end(&mut out).expect("the bundled Scalar is valid gzip");
@@ -192,6 +197,11 @@ pub(crate) fn starts_job(method: &str) -> bool {
     JOB_METHODS.contains(method)
 }
 
+/// A method for Mimvox's own programs, which `/rpc` refuses.
+pub(crate) fn internal(method: &str) -> bool {
+    INTERNAL_METHODS.contains(method)
+}
+
 /// Setup's names of the voice models that the engine does not block in Commercial mode.
 pub fn commercial_voice_models() -> Vec<String> {
     let table: Value = serde_json::from_str(TABLE).expect("openapi/methods.json is valid JSON");
@@ -212,7 +222,7 @@ pub fn spec() -> Value {
     let mut schemas = Map::new();
     let (mut requests, mut results, mut mapping, mut examples) = (Vec::new(), Vec::new(), Map::new(), Map::new());
     let mut method_rows = String::new();
-    for m in table["methods"].as_array().into_iter().flatten() {
+    for m in table["methods"].as_array().into_iter().flatten().filter(|m| m["internal"] != true) {
         let name = m["name"].as_str().unwrap_or_default();
         let summary = m["summary"].as_str().unwrap_or_default();
         let detail = m["description"].as_str().unwrap_or_default();
@@ -725,7 +735,8 @@ mod tests {
         let examples = spec["paths"]["/rpc"]["post"]["requestBody"]["content"]["application/json"]["examples"]
             .as_object()
             .unwrap();
-        assert_eq!(examples.len(), names("methods").len());
+        assert_eq!(examples.len(), names("methods").len() - INTERNAL_METHODS.len());
+        assert!(internal("block.synth") && !examples.contains_key("block.synth"));
         let voices = &examples["dataset.add"]["value"]["params"];
         assert!(voices.get("voice_id").is_some(), "examples carry the required params: {voices}");
     }

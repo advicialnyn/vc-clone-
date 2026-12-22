@@ -9516,6 +9516,698 @@
       }
     },
     {
+      "name": "receivers.list",
+      "summary": "List the receivers",
+      "description": "Other computers and graphics cards that make blocks of speech for this Mimvox. Changes come as the receivers event.",
+      "job": false,
+      "params": {
+        "type": "object",
+        "properties": {}
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "receivers": {
+            "type": "array",
+            "description": "Every receiver of this computer, in the order they were added",
+            "items": {
+              "type": "object",
+              "description": "One receiver",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "description": "Receiver id"
+                },
+                "address": {
+                  "type": "string",
+                  "description": "Its address without the code",
+                  "examples": [
+                    "mimvox://192.168.1.20:7862",
+                    "mimvox-card://1"
+                  ]
+                },
+                "name": {
+                  "type": "string",
+                  "description": "The name given with receivers.set, else the one the receiver gives itself, else its host"
+                },
+                "on": {
+                  "type": "boolean",
+                  "description": "Turned on: Mimvox connects to it and gives it work"
+                },
+                "connected": {
+                  "type": "boolean",
+                  "description": "Connected now"
+                },
+                "reason": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Why it is not connected: unreachable (nothing answers there), refused (the code is not the receiver's), protocol (its version of Mimvox does not fit this one), busy (it works for another computer), lost (the connection broke); null while connected, turned off or before the first try",
+                  "enum": [
+                    "unreachable",
+                    "refused",
+                    "protocol",
+                    "busy",
+                    "lost",
+                    null
+                  ]
+                },
+                "system": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Its operating system; null until it connected once"
+                },
+                "device": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "The graphics card or processor it speaks on; null until it connected once"
+                },
+                "models": {
+                  "type": "array",
+                  "description": "Its voice models; empty while it is not connected",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "description": "Voice model, as in hello speech_models"
+                      },
+                      "status": {
+                        "type": "string",
+                        "description": "State of the model there; ready and idle can speak"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "status"
+                    ]
+                  }
+                },
+                "busy": {
+                  "type": "boolean",
+                  "description": "It is making a block now"
+                },
+                "blocks": {
+                  "type": "integer",
+                  "description": "Blocks of speech it made since the engine started"
+                },
+                "speech_s": {
+                  "type": "number",
+                  "description": "Seconds of speech in those blocks"
+                }
+              },
+              "required": [
+                "id",
+                "address",
+                "name",
+                "on",
+                "connected",
+                "reason",
+                "system",
+                "device",
+                "models",
+                "busy",
+                "blocks",
+                "speech_s"
+              ]
+            }
+          }
+        },
+        "required": [
+          "receivers"
+        ]
+      }
+    },
+    {
+      "name": "receivers.add",
+      "summary": "Add a receiver",
+      "description": "Keeps the receiver and answers at once; it connects in the background, and the receivers event says how that went. bad_request for a text that is not a receiver's address and for one that is already in the list.",
+      "job": false,
+      "events": [
+        "receivers"
+      ],
+      "params": {
+        "type": "object",
+        "properties": {
+          "address": {
+            "type": "string",
+            "description": "The line the receiver shows, mimvox://<host>:<port>/<code>, or mimvox-card://<n> for graphics card n of this computer"
+          }
+        },
+        "required": [
+          "address"
+        ]
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "receivers": {
+            "type": "array",
+            "description": "Every receiver of this computer, in the order they were added",
+            "items": {
+              "type": "object",
+              "description": "One receiver",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "description": "Receiver id"
+                },
+                "address": {
+                  "type": "string",
+                  "description": "Its address without the code",
+                  "examples": [
+                    "mimvox://192.168.1.20:7862",
+                    "mimvox-card://1"
+                  ]
+                },
+                "name": {
+                  "type": "string",
+                  "description": "The name given with receivers.set, else the one the receiver gives itself, else its host"
+                },
+                "on": {
+                  "type": "boolean",
+                  "description": "Turned on: Mimvox connects to it and gives it work"
+                },
+                "connected": {
+                  "type": "boolean",
+                  "description": "Connected now"
+                },
+                "reason": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Why it is not connected: unreachable (nothing answers there), refused (the code is not the receiver's), protocol (its version of Mimvox does not fit this one), busy (it works for another computer), lost (the connection broke); null while connected, turned off or before the first try",
+                  "enum": [
+                    "unreachable",
+                    "refused",
+                    "protocol",
+                    "busy",
+                    "lost",
+                    null
+                  ]
+                },
+                "system": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Its operating system; null until it connected once"
+                },
+                "device": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "The graphics card or processor it speaks on; null until it connected once"
+                },
+                "models": {
+                  "type": "array",
+                  "description": "Its voice models; empty while it is not connected",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "description": "Voice model, as in hello speech_models"
+                      },
+                      "status": {
+                        "type": "string",
+                        "description": "State of the model there; ready and idle can speak"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "status"
+                    ]
+                  }
+                },
+                "busy": {
+                  "type": "boolean",
+                  "description": "It is making a block now"
+                },
+                "blocks": {
+                  "type": "integer",
+                  "description": "Blocks of speech it made since the engine started"
+                },
+                "speech_s": {
+                  "type": "number",
+                  "description": "Seconds of speech in those blocks"
+                }
+              },
+              "required": [
+                "id",
+                "address",
+                "name",
+                "on",
+                "connected",
+                "reason",
+                "system",
+                "device",
+                "models",
+                "busy",
+                "blocks",
+                "speech_s"
+              ]
+            }
+          }
+        },
+        "required": [
+          "receivers"
+        ]
+      }
+    },
+    {
+      "name": "receivers.set",
+      "summary": "Turn a receiver on or off, or name it",
+      "description": "A receiver that is turned off is disconnected and stays in the list; a block it was making is made elsewhere. not_found for an unknown id.",
+      "job": false,
+      "events": [
+        "receivers"
+      ],
+      "params": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Receiver id"
+          },
+          "on": {
+            "type": "boolean",
+            "description": "true turns it on, false off"
+          },
+          "name": {
+            "type": "string",
+            "description": "New name; empty goes back to the receiver's own"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "receivers": {
+            "type": "array",
+            "description": "Every receiver of this computer, in the order they were added",
+            "items": {
+              "type": "object",
+              "description": "One receiver",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "description": "Receiver id"
+                },
+                "address": {
+                  "type": "string",
+                  "description": "Its address without the code",
+                  "examples": [
+                    "mimvox://192.168.1.20:7862",
+                    "mimvox-card://1"
+                  ]
+                },
+                "name": {
+                  "type": "string",
+                  "description": "The name given with receivers.set, else the one the receiver gives itself, else its host"
+                },
+                "on": {
+                  "type": "boolean",
+                  "description": "Turned on: Mimvox connects to it and gives it work"
+                },
+                "connected": {
+                  "type": "boolean",
+                  "description": "Connected now"
+                },
+                "reason": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Why it is not connected: unreachable (nothing answers there), refused (the code is not the receiver's), protocol (its version of Mimvox does not fit this one), busy (it works for another computer), lost (the connection broke); null while connected, turned off or before the first try",
+                  "enum": [
+                    "unreachable",
+                    "refused",
+                    "protocol",
+                    "busy",
+                    "lost",
+                    null
+                  ]
+                },
+                "system": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Its operating system; null until it connected once"
+                },
+                "device": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "The graphics card or processor it speaks on; null until it connected once"
+                },
+                "models": {
+                  "type": "array",
+                  "description": "Its voice models; empty while it is not connected",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "description": "Voice model, as in hello speech_models"
+                      },
+                      "status": {
+                        "type": "string",
+                        "description": "State of the model there; ready and idle can speak"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "status"
+                    ]
+                  }
+                },
+                "busy": {
+                  "type": "boolean",
+                  "description": "It is making a block now"
+                },
+                "blocks": {
+                  "type": "integer",
+                  "description": "Blocks of speech it made since the engine started"
+                },
+                "speech_s": {
+                  "type": "number",
+                  "description": "Seconds of speech in those blocks"
+                }
+              },
+              "required": [
+                "id",
+                "address",
+                "name",
+                "on",
+                "connected",
+                "reason",
+                "system",
+                "device",
+                "models",
+                "busy",
+                "blocks",
+                "speech_s"
+              ]
+            }
+          }
+        },
+        "required": [
+          "receivers"
+        ]
+      }
+    },
+    {
+      "name": "receivers.remove",
+      "summary": "Remove a receiver",
+      "description": "Disconnects it and forgets its address and code. not_found for an unknown id.",
+      "job": false,
+      "events": [
+        "receivers"
+      ],
+      "params": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Receiver id"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "receivers": {
+            "type": "array",
+            "description": "Every receiver of this computer, in the order they were added",
+            "items": {
+              "type": "object",
+              "description": "One receiver",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "description": "Receiver id"
+                },
+                "address": {
+                  "type": "string",
+                  "description": "Its address without the code",
+                  "examples": [
+                    "mimvox://192.168.1.20:7862",
+                    "mimvox-card://1"
+                  ]
+                },
+                "name": {
+                  "type": "string",
+                  "description": "The name given with receivers.set, else the one the receiver gives itself, else its host"
+                },
+                "on": {
+                  "type": "boolean",
+                  "description": "Turned on: Mimvox connects to it and gives it work"
+                },
+                "connected": {
+                  "type": "boolean",
+                  "description": "Connected now"
+                },
+                "reason": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Why it is not connected: unreachable (nothing answers there), refused (the code is not the receiver's), protocol (its version of Mimvox does not fit this one), busy (it works for another computer), lost (the connection broke); null while connected, turned off or before the first try",
+                  "enum": [
+                    "unreachable",
+                    "refused",
+                    "protocol",
+                    "busy",
+                    "lost",
+                    null
+                  ]
+                },
+                "system": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Its operating system; null until it connected once"
+                },
+                "device": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "The graphics card or processor it speaks on; null until it connected once"
+                },
+                "models": {
+                  "type": "array",
+                  "description": "Its voice models; empty while it is not connected",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "description": "Voice model, as in hello speech_models"
+                      },
+                      "status": {
+                        "type": "string",
+                        "description": "State of the model there; ready and idle can speak"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "status"
+                    ]
+                  }
+                },
+                "busy": {
+                  "type": "boolean",
+                  "description": "It is making a block now"
+                },
+                "blocks": {
+                  "type": "integer",
+                  "description": "Blocks of speech it made since the engine started"
+                },
+                "speech_s": {
+                  "type": "number",
+                  "description": "Seconds of speech in those blocks"
+                }
+              },
+              "required": [
+                "id",
+                "address",
+                "name",
+                "on",
+                "connected",
+                "reason",
+                "system",
+                "device",
+                "models",
+                "busy",
+                "blocks",
+                "speech_s"
+              ]
+            }
+          }
+        },
+        "required": [
+          "receivers"
+        ]
+      }
+    },
+    {
+      "name": "block.synth",
+      "summary": "Make one block of speech",
+      "description": "One call of one voice model, for the listener of a receiver only: the HTTP API refuses it. Answers when the WAV is written. busy while the engine generates speech itself or makes another block.",
+      "job": false,
+      "internal": true,
+      "params": {
+        "type": "object",
+        "properties": {
+          "backend": {
+            "type": "string",
+            "description": "Voice model, as in hello speech_models"
+          },
+          "text": {
+            "type": "string",
+            "description": "Text of the block"
+          },
+          "lang": {
+            "type": "string",
+            "description": "ISO 639-1 language of the text"
+          },
+          "reference": {
+            "type": "string",
+            "description": "Absolute path of the voice's clip"
+          },
+          "timbre": {
+            "type": "string",
+            "description": "Absolute path of a clip whose voice speaks with the reference's pronunciation (dots.tts)"
+          },
+          "params": {
+            "type": "object",
+            "description": "SynthParams of the engine without its paths",
+            "properties": {
+              "temperature": {
+                "type": "number",
+                "description": "Sampling freedom",
+                "default": 0.8
+              },
+              "quality": {
+                "type": "string",
+                "description": "Decoding steps",
+                "enum": [
+                  "best",
+                  "fast"
+                ],
+                "default": "best"
+              },
+              "duration_factor": {
+                "type": "number",
+                "description": "1 / speed: below 1 is faster",
+                "default": 1
+              },
+              "first": {
+                "type": "boolean",
+                "description": "The first block of a generation",
+                "default": false
+              },
+              "reference_text": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "What the clip says",
+                "default": null
+              },
+              "style": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "A style mark for the whole text",
+                "default": null
+              }
+            }
+          },
+          "out": {
+            "type": "string",
+            "description": "Absolute path of the WAV to write"
+          }
+        },
+        "required": [
+          "backend",
+          "text",
+          "lang",
+          "reference",
+          "out"
+        ]
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "The WAV"
+          },
+          "duration_s": {
+            "type": "number",
+            "description": "Seconds of speech"
+          },
+          "elapsed_s": {
+            "type": "number",
+            "description": "Seconds of work"
+          },
+          "device": {
+            "type": "string",
+            "description": "Device the model ran on"
+          }
+        },
+        "required": [
+          "path",
+          "duration_s",
+          "elapsed_s",
+          "device"
+        ]
+      }
+    },
+    {
+      "name": "block.cancel",
+      "summary": "Stop making a block",
+      "description": "For the listener of a receiver only. The block.synth it names answers cancelled.",
+      "job": false,
+      "internal": true,
+      "params": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Id of the block.synth request"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "result": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
       "name": "shutdown",
       "summary": "Shut the engine down",
       "description": "Answers {} and then the engine exits.",
@@ -9667,6 +10359,129 @@
         },
         "required": [
           "ok"
+        ]
+      }
+    },
+    {
+      "name": "receivers",
+      "job": false,
+      "description": "Sent whenever a receiver was added, changed or removed, or its connection or state changed: the list of receivers.list.",
+      "data": {
+        "type": "object",
+        "properties": {
+          "receivers": {
+            "type": "array",
+            "description": "Every receiver of this computer, in the order they were added",
+            "items": {
+              "type": "object",
+              "description": "One receiver",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "description": "Receiver id"
+                },
+                "address": {
+                  "type": "string",
+                  "description": "Its address without the code",
+                  "examples": [
+                    "mimvox://192.168.1.20:7862",
+                    "mimvox-card://1"
+                  ]
+                },
+                "name": {
+                  "type": "string",
+                  "description": "The name given with receivers.set, else the one the receiver gives itself, else its host"
+                },
+                "on": {
+                  "type": "boolean",
+                  "description": "Turned on: Mimvox connects to it and gives it work"
+                },
+                "connected": {
+                  "type": "boolean",
+                  "description": "Connected now"
+                },
+                "reason": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Why it is not connected: unreachable (nothing answers there), refused (the code is not the receiver's), protocol (its version of Mimvox does not fit this one), busy (it works for another computer), lost (the connection broke); null while connected, turned off or before the first try",
+                  "enum": [
+                    "unreachable",
+                    "refused",
+                    "protocol",
+                    "busy",
+                    "lost",
+                    null
+                  ]
+                },
+                "system": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Its operating system; null until it connected once"
+                },
+                "device": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "The graphics card or processor it speaks on; null until it connected once"
+                },
+                "models": {
+                  "type": "array",
+                  "description": "Its voice models; empty while it is not connected",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "description": "Voice model, as in hello speech_models"
+                      },
+                      "status": {
+                        "type": "string",
+                        "description": "State of the model there; ready and idle can speak"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "status"
+                    ]
+                  }
+                },
+                "busy": {
+                  "type": "boolean",
+                  "description": "It is making a block now"
+                },
+                "blocks": {
+                  "type": "integer",
+                  "description": "Blocks of speech it made since the engine started"
+                },
+                "speech_s": {
+                  "type": "number",
+                  "description": "Seconds of speech in those blocks"
+                }
+              },
+              "required": [
+                "id",
+                "address",
+                "name",
+                "on",
+                "connected",
+                "reason",
+                "system",
+                "device",
+                "models",
+                "busy",
+                "blocks",
+                "speech_s"
+              ]
+            }
+          }
+        },
+        "required": [
+          "receivers"
         ]
       }
     },

@@ -70,7 +70,9 @@ train.resume, train.cancel; tts.generate, tts.cancel, tts.languages; outputs.lis
 formats.list, audio.export; book.cast, book.cast_status, book.cast_cancel, book.unsure (numbers Normox may say wrong), book.start, book.add, book.settings (the \
 voices and options a book reads on with), book.resume, book.pause, book.cancel, book.list, book.get, book.delete, \
 book.reread, book.play; redub.probe, redub.prepare, redub.transcribe, redub.dub, redub.render (modes convert, respeak, \
-subtitles), redub.tracks, redub.tracks_add, redub.tracks_preview, redub.tracks_export, redub.cancel; shutdown. Parameters and results are in the API's own description: GET /openapi.json, or \
+ subtitles), redub.tracks, redub.tracks_add, redub.tracks_preview, redub.tracks_export, redub.cancel; receivers.list, \
+ receivers.add, receivers.set, receivers.remove (other computers and graphics cards that make speech for this one); \
+ shutdown. Parameters and results are in the API's own description: GET /openapi.json, or \
 /docs in a browser. Methods that answer {job} run in the background: follow them with wait_job or job_status. Errors \
 carry the engine's code (bad_request, not_found, busy, not_ready, paused, cancelled, no_memory, internal).";
 
@@ -3299,6 +3301,7 @@ mod tests {
             .as_array()
             .unwrap()
             .iter()
+            .filter(|m| m["internal"] != true)
             .filter_map(|m| m["name"].as_str())
             .filter(|name| !words.contains(name) && !name.strip_prefix("voices.").is_some_and(|n| words.contains(&n)))
             .collect();

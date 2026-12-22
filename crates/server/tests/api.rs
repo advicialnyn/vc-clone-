@@ -205,6 +205,10 @@ async fn health_and_rpc() {
     assert_eq!(body["code"], "not_found");
     assert!(body["message"].as_str().unwrap().contains("no.such.method"));
 
+    let (status, body) = server.rpc("block.synth", json!({ "out": "/tmp/x.wav" })).await;
+    assert_eq!((status, &body["code"]), (StatusCode::NOT_FOUND, &json!("not_found")));
+    assert!(!body["message"].as_str().unwrap().contains("block.synth"), "it reached the engine: {body}");
+
     let (status, body) = server.rpc("tts.generate", json!({ "voice_id": "nobody", "text": "Hi." })).await;
     assert_eq!(status, StatusCode::NOT_FOUND);
     assert_eq!(body["code"], "not_found");
