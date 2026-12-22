@@ -713,7 +713,6 @@
   "redub.tracks_line": "每个说话人、音乐和音效各占一条音轨",
   "redub.mix_line": "将你的编辑保存为一个文件",
   "redub.ready_tracks": "可以分离了。",
-  "redub.ready_mix": "可以导出了。",
   "redub.dubbing_as": "以 {voice} 的声音配音",
   "redub.redubbing_as": "以 {voice} 的声音重新配音",
   "redub.preparing_voice": "正在准备声音…",

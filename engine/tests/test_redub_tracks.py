@@ -133,7 +133,7 @@ def test_a_split_gives_a_track_for_each_speaker_music_and_effects(split):
     total = sum(sf.read(x["path"], dtype="float32")[0].T for x in project["tracks"])
     assert np.abs(total - y).max() < 1e-3
     peaks = np.frombuffer(Path(project["tracks"][0]["peaks"]).read_bytes(), dtype=np.uint8)
-    assert len(peaks) == 150 and peaks[:50].min() > 30 and peaks[50:].max() == 0
+    assert len(peaks) == 150 and peaks[:50].min() > 90 and peaks[50:].max() == 0
 
 
 @needs_ffmpeg

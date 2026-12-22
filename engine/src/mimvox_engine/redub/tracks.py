@@ -67,7 +67,7 @@ def _decode(path: Path, folder: Path) -> tuple[Path, int]:
 
 def _store(project: Path, name: str, y: np.ndarray) -> dict[str, Any]:
     """``y`` (channels, n) as ``<name>.flac``, with the loudest sample of every 1/50 s in ``<name>.peaks``, a byte
-    each."""
+    each: 255 times its square root, which keeps steps enough for a quiet track."""
     dest, n = project / f"{name}.flac", int(y.shape[-1])
     part = dest.with_name(dest.name + ".part")
     hop = SR // PEAKS_PER_S
@@ -78,7 +78,7 @@ def _store(project: Path, name: str, y: np.ndarray) -> dict[str, Any]:
             out.write(block.T)
             loud = np.abs(block).max(axis=0)
             loud = np.pad(loud, (0, -len(loud) % hop))
-            peaks.append(np.ceil(loud.reshape(-1, hop).max(axis=1) * 255).astype(np.uint8))
+            peaks.append((np.sqrt(loud.reshape(-1, hop).max(axis=1)) * 255).astype(np.uint8))
     part.replace(dest)
     shown = dest.with_suffix(".peaks")
     shown.write_bytes(np.concatenate(peaks).tobytes())

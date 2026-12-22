@@ -713,7 +713,6 @@
   "redub.tracks_line": "話者ごと、音楽、効果音をそれぞれのトラックに",
   "redub.mix_line": "編集結果を 1 つのファイルに",
   "redub.ready_tracks": "分離する準備ができました。",
-  "redub.ready_mix": "書き出す準備ができました。",
   "redub.dubbing_as": "{voice}の声で吹き替え",
   "redub.redubbing_as": "{voice}の声で吹き替え直し",
   "redub.preparing_voice": "声を準備中…",

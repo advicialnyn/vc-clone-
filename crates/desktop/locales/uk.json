@@ -735,7 +735,6 @@
   "redub.tracks_line": "Кожен, хто говорить, музика й ефекти на своїх доріжках",
   "redub.mix_line": "Ваш монтаж одним файлом",
   "redub.ready_tracks": "Усе готово до розділення.",
-  "redub.ready_mix": "Усе готово до експорту.",
   "redub.dubbing_as": "Дубляж голосом «{voice}»",
   "redub.redubbing_as": "Переозвучення голосом «{voice}»",
   "redub.preparing_voice": "Підготовка голосу…",

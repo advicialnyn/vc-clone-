@@ -234,8 +234,8 @@ for less than a second in all gets no track. The tracks add up to the original s
 spoken.
 
 The tracks are a project, `<data>/tracks/<id>/`: `speaker-<n>.flac`, `music.flac` and `effects.flac` (48 kHz, 16 bit),
-beside each a `.peaks` file (the loudest sample of every 1/50 s as one byte, 255 = full scale) and `project.json`. The 5
-projects used last are kept. Nothing goes to the results. `redub.done` carries `project`:
+beside each a `.peaks` file (the loudest sample of every 1/50 s as one byte, 255 times its square root) and
+`project.json`. The 5 projects used last are kept. Nothing goes to the results. `redub.done` carries `project`:
 `{id, folder, duration_s, has_video, tracks: [{track: "speaker"|"music"|"effects", number?, file, path, peaks,
 duration_s}]}`, and the first track as `path`. Without the component (`tracks`) the call answers `not_ready` with
 `reason: "tracks_missing"`; in Commercial mode `bad_request` with `reason: "commercial"`. `pct` shares: decode 4,

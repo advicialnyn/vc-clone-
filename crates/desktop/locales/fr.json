@@ -724,7 +724,6 @@
   "redub.tracks_line": "Chaque personne, la musique et les effets sur leur propre piste",
   "redub.mix_line": "Votre montage en un seul fichier",
   "redub.ready_tracks": "Prêt à séparer.",
-  "redub.ready_mix": "Prêt à exporter.",
   "redub.dubbing_as": "Doublage avec {voice}",
   "redub.redubbing_as": "Nouveau doublage avec {voice}",
   "redub.preparing_voice": "Préparation de la voix…",

@@ -5645,7 +5645,7 @@
           },
           "peaks": {
             "type": "string",
-            "description": "A file with the loudest sample of every 1/50 s, a byte each (255 is full scale)"
+            "description": "A file with the loudest sample of every 1/50 s, a byte each (255 times its square root)"
           },
           "duration_s": {
             "type": "number",
@@ -11129,7 +11129,7 @@
                     },
                     "peaks": {
                       "type": "string",
-                      "description": "A file with the loudest sample of every 1/50 s, a byte each (255 is full scale)"
+                      "description": "A file with the loudest sample of every 1/50 s, a byte each (255 times its square root)"
                     },
                     "duration_s": {
                       "type": "number",

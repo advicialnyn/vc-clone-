@@ -735,7 +735,6 @@
   "redub.tracks_line": "Každý mluvčí, hudba a efekty ve vlastní stopě",
   "redub.mix_line": "Vaše úprava jako jeden soubor",
   "redub.ready_tracks": "Vše je připraveno k rozdělení.",
-  "redub.ready_mix": "Vše je připraveno k exportu.",
   "redub.dubbing_as": "Dabing hlasem „{voice}“",
   "redub.redubbing_as": "Použije se hlas „{voice}“",
   "redub.preparing_voice": "Připravuje se hlas…",

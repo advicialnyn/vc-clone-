@@ -18,10 +18,14 @@ use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
 use std::sync::{Arc, OnceLock};
 
 const PEAKS_PER_S: f64 = 50.0;
-const HEAD_W: f32 = 212.0;
-const LANE_H: f32 = 50.0;
+const HEAD_W: f32 = 200.0;
+const LANE_MIN_H: f32 = 44.0;
 const LANE_GAP: f32 = 6.0;
-const RULER_H: f32 = 24.0;
+const RULER_H: f32 = 28.0;
+/// Of the ruler, for its numbers; the playhead starts under them.
+const NUMBERS_H: f32 = 17.0;
+/// Of the file and mode rows side by side, in every language.
+const ONE_ROW_W: f32 = 1240.0;
 /// A press that travels less is a click.
 const CLICK_PT: f32 = 4.0;
 const SHORTEST_VIEW_S: f64 = 1.0;
@@ -136,6 +140,38 @@ enum Grab {
     Head,
 }
 
+#[derive(Default)]
+struct Peaks {
+    loud: Vec<u8>,
+    top: u8,
+}
+
+impl Peaks {
+    /// What peaks at 1 % of full scale or less is drawn as the near silence it is.
+    const QUIET: u8 = 26;
+
+    fn new(loud: Vec<u8>) -> Arc<Self> {
+        let top = loud.iter().copied().max().unwrap_or(0);
+        Arc::new(Self { loud, top })
+    }
+
+    /// Heights, 0 to 1, of the loudest and of the usual sound from one peak to another, next to the loudest of the file.
+    fn heights(&self, from: f64, to: f64) -> (f32, f32) {
+        let at = |i: usize| f32::from(self.loud.get(i).copied().unwrap_or(0));
+        let (from, to) = (from.max(0.0), to.max(0.0));
+        let i = from as usize;
+        let most = if to - from >= 1.0 {
+            (i..to.ceil() as usize).map(at).fold(0.0, f32::max)
+        } else {
+            at(i) + (at(i + 1) - at(i)) * (from - from.floor()) as f32
+        };
+        let around = i.saturating_sub(4)..to.ceil() as usize + 4;
+        let usual = around.clone().map(at).sum::<f32>() / around.len() as f32;
+        let top = f32::from(self.top.max(Self::QUIET));
+        (most / top, usual.min(most) / top * 0.6)
+    }
+}
+
 struct Asked {
     req: u64,
     edit: Vec<TrackEdit>,
@@ -159,7 +195,7 @@ pub(super) struct Editor {
     head: f64,
     /// Start and length of the part shown; `None` for all of it.
     view: Option<(f64, f64)>,
-    peaks: HashMap<String, Arc<Vec<u8>>>,
+    peaks: HashMap<String, Arc<Peaks>>,
     preview: Option<(Vec<TrackEdit>, PathBuf)>,
     asked: Option<Asked>,
     adding: Option<Adding>,
@@ -187,7 +223,7 @@ impl Editor {
             }
             let path = FullPath::full(p.folder.join(&c.file).with_extension("peaks"));
             let peaks = path.ok().and_then(|path| path.read().ok()).unwrap_or_default();
-            self.peaks.insert(c.file.clone(), Arc::new(peaks));
+            self.peaks.insert(c.file.clone(), Peaks::new(peaks));
         }
     }
 
@@ -362,13 +398,16 @@ fn choose_audio(s: &mut AppState, track: TrackId) {
     let (title, filter) = (t("editor.pick_title"), t("redub.pick_filter"));
     std::thread::spawn(move || {
         let choice = rfd::FileDialog::new().set_title(title).add_filter(filter, &exts).pick_file();
-        super::events::post(move |s| {
-            editor(s).picking = false;
-            if let Some(path) = choice {
-                super::handoff::bring_in(s, vec![path], move |s, files| add(s, track, files));
-            }
-        });
+        super::events::post(move |s| chosen(s, track, choice));
     });
+}
+
+/// What the file dialog answered.
+fn chosen(s: &mut AppState, track: TrackId, choice: Option<PathBuf>) {
+    editor(s).picking = false;
+    if let Some(path) = choice {
+        super::handoff::bring_in(s, vec![path], move |s, files| add(s, track, files));
+    }
 }
 
 fn add(s: &mut AppState, track: TrackId, files: Vec<FullPath>) {
@@ -615,14 +654,14 @@ fn zoom(s: &mut AppState, by: f64) {
 }
 
 struct Bar {
-    peaks: Arc<Vec<u8>>,
+    peaks: Arc<Peaks>,
     start: f64,
     offset: f64,
     length: f64,
     ink: Color,
     back: Color,
-    /// Room for the name above the waveform.
-    top: f32,
+    /// Hides the sound under an added clip.
+    cover: Option<Color>,
 }
 
 struct Lane {
@@ -634,33 +673,32 @@ struct Lane {
 }
 
 fn draw(l: &Lane, [w, h]: [f32; 2]) -> Shape {
-    const STEP: f32 = 3.0;
     let x = |t: f64| ((t - l.from) / l.len * f64::from(w)) as f32;
+    let per_pt = l.len / f64::from(w);
     let mut shape = Shape::new();
     for b in &l.bars {
         let (a, z) = (x(b.start).max(0.0), x(b.start + b.length).min(w));
         if z <= a {
             continue;
         }
-        shape = shape.rounded_rect([a, 1.0, z - a, h - 2.0], 5.0, b.back);
-        let per_step = l.len * f64::from(STEP) / f64::from(w);
-        let mut i = (a / STEP).ceil();
-        while i * STEP + 2.0 <= z {
-            let at = (l.from + f64::from(i) * per_step - b.start + b.offset) * PEAKS_PER_S;
-            let first = (at.max(0.0) as usize).min(b.peaks.len());
-            let last = ((at + per_step * PEAKS_PER_S).ceil().max(0.0) as usize).clamp(first, b.peaks.len());
-            let loud = b.peaks[first..last].iter().copied().max().unwrap_or(0);
-            // Quiet speech would be a flat line on a linear scale.
-            let tall = ((f32::from(loud) / 255.0).powf(0.6) * (h - b.top - 10.0)).max(1.0);
-            shape = shape.rect([i * STEP, (h + b.top - tall) / 2.0, 2.0, tall], b.ink);
-            i += 1.0;
+        let back = [a, 0.0, z - a, h];
+        for fill in b.cover.into_iter().chain([b.back]) {
+            shape = shape.rounded_rect(back, radius::SMALL, fill);
+        }
+        for i in a.ceil() as u32..z.floor() as u32 {
+            let at = (l.from + f64::from(i) * per_pt - b.start + b.offset) * PEAKS_PER_S;
+            let (most, usual) = b.peaks.heights(at, at + per_pt * PEAKS_PER_S);
+            for (height, ink) in [(most, b.ink.alpha(0.5)), (usual, b.ink)] {
+                let tall = (height * (h - 10.0)).max(1.0);
+                shape = shape.rect([i as f32, (h - tall) / 2.0, 1.0, tall], ink);
+            }
         }
     }
     if let Some((from, to)) = l.part {
         let (a, z) = (x(from).max(0.0), x(to).min(w));
         if z > a {
             shape = shape
-                .rect([a, 0.0, z - a, h], l.part_ink.alpha(0.28))
+                .rect([a, 0.0, z - a, h], l.part_ink.alpha(0.22))
                 .rect([a, 0.0, 1.5, h], l.part_ink)
                 .rect([z - 1.5, 0.0, 1.5, h], l.part_ink);
         }
@@ -682,8 +720,8 @@ fn lane(s: &AppState, p: Palette, i: usize, track: &Track, w: f32) -> El {
         .enumerate()
         .map(|(k, c)| {
             let back = match c.own {
-                Some(_) if e.picked == Some(Picked::Own { track: i, clip: k }) => ink.alpha(0.5),
-                Some(_) => ink.alpha(0.28),
+                Some(_) if e.picked == Some(Picked::Own { track: i, clip: k }) => ink.alpha(0.42),
+                Some(_) => ink.alpha(0.24),
                 None => ink.alpha(0.08),
             };
             Bar {
@@ -691,9 +729,9 @@ fn lane(s: &AppState, p: Palette, i: usize, track: &Track, w: f32) -> El {
                 start: c.start + by(k),
                 offset: c.offset,
                 length: c.length,
-                ink: if c.own.is_some() { p.text } else { ink },
+                ink,
                 back,
-                top: if c.own.is_some() { 16.0 } else { 0.0 },
+                cover: c.own.is_some().then(cover),
             }
         })
         .collect();
@@ -706,11 +744,12 @@ fn lane(s: &AppState, p: Palette, i: usize, track: &Track, w: f32) -> El {
     let names = track.clips.iter().enumerate().filter_map(|(k, c)| {
         let x = ((c.start + by(k) - from) / len) as f32 * w;
         let end = ((c.end() + by(k) - from) / len) as f32 * w;
-        let left = x.max(0.0) + 6.0;
-        let room = end.min(w) - left - 6.0;
+        let left = x.max(0.0) + 4.0;
+        let room = end.min(w) - left - 16.0;
         (room > 24.0).then_some(())?;
-        let name = text(c.own.clone()?).font(ty::CAPTION).color(p.text).truncate().max_w(room);
-        Some(el().key(format!("ed-own-{i}-{k}")).pin(Some(left), Some(2.0), None, None).child(name))
+        let name = text(c.own.clone()?).key("ed-own-name").font(ty::CAPTION).color(p.text).truncate().max_w(room);
+        let chip = el().max_w(room + 12.0).px(6.0).radius(5.0).fill(cover().alpha(0.78)).child(name);
+        Some(chip.key(format!("ed-own-{i}-{k}")).pin(Some(left), Some(4.0), None, None))
     });
     let id = track.id();
     el().key(format!("ed-lane-{}", track.key()))
@@ -718,7 +757,7 @@ fn lane(s: &AppState, p: Palette, i: usize, track: &Track, w: f32) -> El {
         .label(track.name())
         .grow(1.0)
         .min_w(0.0)
-        .h(LANE_H)
+        .h_full()
         .radius(radius::SMALL)
         .fill(p.well)
         .border(1.0, p.well_rim)
@@ -737,6 +776,16 @@ fn lane(s: &AppState, p: Palette, i: usize, track: &Track, w: f32) -> El {
         .children(names)
 }
 
+/// Under an added clip and its name.
+fn cover() -> Color {
+    rune::oklcha(0.2, 0.03, 255.0, 1.0)
+}
+
+/// An icon button for a row that is not as tall as the others.
+pub(super) fn small(button: El) -> El {
+    button.size(26.0, 26.0).radius(13.0)
+}
+
 fn head(s: &AppState, p: Palette, i: usize, track: &Track) -> El {
     let key = track.key();
     let id = track.id();
@@ -745,7 +794,7 @@ fn head(s: &AppState, p: Palette, i: usize, track: &Track) -> El {
     row()
         .key(format!("ed-head-{key}"))
         .w(HEAD_W - 8.0)
-        .h(LANE_H)
+        .h_full()
         .gap(4.0)
         .center_y()
         .child(el().size(8.0, 8.0).radius(4.0).fill(track.ink(p)))
@@ -758,15 +807,15 @@ fn head(s: &AppState, p: Palette, i: usize, track: &Track) -> El {
                 .min_w(0.0)
                 .ml(4.0),
         )
-        .child(icon_button(p, &format!("ed-mute-{key}"), glyph, &mute, move |s| {
+        .child(small(icon_button(p, &format!("ed-mute-{key}"), glyph, &mute, move |s| {
             change(s, |tracks| tracks[i].muted = !tracks[i].muted);
-        }))
-        .child(icon_button_if(p, &format!("ed-add-{key}"), &icons::PLUS, &t("editor.add"), free, move |s| {
+        })))
+        .child(small(icon_button_if(p, &format!("ed-add-{key}"), &icons::PLUS, &t("editor.add"), free, move |s| {
             choose_audio(s, id);
-        }))
-        .child(icon_button(p, &format!("ed-remove-{key}"), &icons::TRASH, &t("editor.remove"), move |s| {
+        })))
+        .child(small(icon_button(p, &format!("ed-remove-{key}"), &icons::TRASH, &t("editor.remove"), move |s| {
             change(s, |tracks| drop(tracks.remove(i)));
-        }))
+        })))
 }
 
 fn stamp(secs: f64) -> String {
@@ -789,11 +838,11 @@ fn ruler(s: &AppState, p: Palette, w: f32) -> El {
     let (from, len) = s.redub.editor.window();
     let step = mark_step(len, w);
     let first = (from / step).ceil() as u64;
-    let marks = (first..).map(|k| k as f64 * step).take_while(|at| *at <= from + len).flat_map(|at| {
+    let marks = (first..).map(|k| k as f64 * step).take_while(|at| *at < from + len - step * 0.02).flat_map(|at| {
         let x = ((at - from) / len) as f32 * w;
         let line = el().pin(Some(x), None, None, Some(0.0)).size(1.0, 6.0).fill(p.text_faint);
         let fits = x + 40.0 < w;
-        let label = text(stamp(at)).font(ty::CAPTION).color(p.text_faint).pin(Some(x + 4.0), Some(3.0), None, None);
+        let label = text(stamp(at)).font(ty::CAPTION).color(p.text_faint).pin(Some(x), Some(0.0), None, None);
         [Some(line), fits.then_some(label)].into_iter().flatten()
     });
     el().key(RULER)
@@ -915,28 +964,52 @@ pub(super) fn view(s: &AppState, p: Palette, lane_w: Option<f32>) -> El {
         row()
             .key(format!("ed-row-{}", track.key()))
             .w_full()
+            .grow(1.0)
+            .min_h(LANE_MIN_H)
             .gap(8.0)
             .child(head(s, p, i, track))
             .child(lane(s, p, i, track, w))
     });
-    let line =
-        el().key("ed-playhead").pin(Some(-1.0), Some(0.0), None, Some(0.0)).w(2.0).fill(p.text).live_offset(head_at());
+    let lanes = col()
+        .key("ed-lanes")
+        .w_full()
+        .grow(1.0)
+        .min_h(0.0)
+        .gap(LANE_GAP)
+        .scroll(rune::ScrollSpec { stick_bottom: false })
+        .scroll_edge_fade(10.0)
+        .children(lanes);
+    let line = el()
+        .key("ed-playhead")
+        .pin(Some(-5.0), Some(NUMBERS_H), None, Some(0.0))
+        .w(10.0)
+        .live_offset(head_at())
+        .child(el().pin(Some(4.0), Some(4.0), None, Some(0.0)).w(2.0).fill(p.text))
+        .child(el().pin(Some(0.0), Some(0.0), None, None).size(10.0, 10.0).radius(5.0).fill(p.text));
     let over = el().pin(Some(HEAD_W), Some(0.0), Some(0.0), Some(0.0)).child(line);
     let timeline = col()
         .key("ed-timeline")
         .w_full()
-        .gap(LANE_GAP)
+        .grow(1.0)
+        .min_h(0.0)
+        .gap(2.0)
         .child(row().w_full().child(el().w(HEAD_W)).child(ruler(s, p, w)))
-        .children(lanes)
+        .child(lanes)
         .child(over);
     col()
         .key("editor")
         .w_full()
-        .gap(10.0)
+        .grow(1.0)
+        .min_h(0.0)
+        .gap(8.0)
         .child(toolbar(s, p))
         .child(timeline)
         .children(scrollbar(s, p, w))
-        .child(text(t("editor.hint")).font(ty::CAPTION).color(p.text_faint).wrap())
+}
+
+/// Whether the file and the modes fit side by side over a scale `lane_w` wide.
+pub(super) fn one_row(lane_w: Option<f32>) -> bool {
+    lane_w.is_some_and(|w| w + HEAD_W >= ONE_ROW_W)
 }
 
 static MUTED: rune::Icon = rune::Icon {
@@ -966,7 +1039,7 @@ pub(super) fn demo(s: &mut AppState) {
             let phrase = ((at / pace + phase).sin() - rest).max(0.0);
             (255.0 * phrase * (0.55 + 0.45 * (at * 9.1 + phase).sin().abs())) as u8
         };
-        Arc::new((0..(duration * PEAKS_PER_S) as u32).map(loud).collect::<Vec<u8>>())
+        Peaks::new((0..(duration * PEAKS_PER_S) as u32).map(loud).collect())
     };
     let whole = |file: &str| Clip { file: file.into(), own: None, start: 0.0, offset: 0.0, length: duration };
     let track = |kind, number, file: &str| Track { kind, number, muted: false, clips: vec![whole(file)] };
@@ -1006,6 +1079,17 @@ pub(super) fn demo(s: &mut AppState) {
     ]);
 }
 
+/// [`demo`] with four people.
+pub(super) fn demo_many(s: &mut AppState) {
+    demo(s);
+    if let Some(p) = &mut editor(s).project {
+        for number in [3, 4] {
+            let track = Track { number: Some(number), ..p.tracks[number as usize - 3].clone() };
+            p.tracks.insert(number as usize - 1, track);
+        }
+    }
+}
+
 #[cfg(test)]
 impl Editor {
     pub(super) fn ask_for_test(&mut self, req: u64) {
@@ -1016,6 +1100,7 @@ impl Editor {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use rune::runtime::{Env, Runtime};
     use serde_json::json;
 
     fn opened(has_video: bool) -> AppState {
@@ -1102,6 +1187,101 @@ mod tests {
         answer(&mut s, 1, Err(gone));
         assert!(s.redub.editor.project.is_none());
         assert_eq!(s.shell.toasts.len(), 1);
+    }
+
+    fn window(s: AppState, size: (f32, f32)) -> Runtime<AppState> {
+        let text = rune::text::TextSystem::new(&[crate::NOTO_REGULAR, crate::NOTO_BOLD], ("Noto Sans", "Noto Sans"));
+        let mut rt = Runtime::with_text(s, super::super::view, size, Env::new(true, 1.0), text);
+        settled(&mut rt);
+        rt
+    }
+
+    fn settled(rt: &mut Runtime<AppState>) {
+        rt.frame(0.0);
+        for _ in 0..40 {
+            if !rt.frame(0.1) {
+                break;
+            }
+        }
+    }
+
+    fn rects(rt: &Runtime<AppState>, prefix: &str) -> Vec<[f32; 4]> {
+        let all = rt.elements();
+        all.iter().filter(|e| e.key.as_deref().is_some_and(|k| k.starts_with(prefix))).map(|e| e.rect).collect()
+    }
+
+    #[test]
+    fn the_tracks_share_all_the_height_under_the_scale() {
+        for size in [(1040.0, 620.0), (1040.0, 700.0), (1320.0, 900.0), (1900.0, 1000.0), (2560.0, 1440.0)] {
+            for count in [1, 2, 4, 6] {
+                for bar in [false, true] {
+                    let case = format!("{size:?} {count} tracks, player bar {bar}");
+                    let mut s = AppState::default();
+                    redub::scene_editor_many(&mut s, bar);
+                    editor(&mut s).project.as_mut().unwrap().tracks.truncate(count);
+                    let rt = window(s, size);
+                    let (list, rows) = (rects(&rt, "ed-lanes")[0], rects(&rt, "ed-row-"));
+                    assert_eq!(rows.len(), count, "{case}");
+                    let end = rows[count - 1][1] + rows[count - 1][3];
+                    assert!(rows.iter().all(|r| (r[3] - rows[0][3]).abs() < 1.1), "{case}: {rows:?}");
+                    let least = rows[0][3] <= LANE_MIN_H + 0.5 && end > list[1] + list[3];
+                    assert!(least || (end - list[1] - list[3]).abs() < 1.0, "{case}: {end} in {list:?}");
+                    let bottom = rects(&rt, "redub-bottom")[0];
+                    assert!((bottom[1] - list[1] - list[3]).abs() < 13.0, "{case}: {list:?} over {bottom:?}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_file_dropped_on_a_track_goes_to_that_track() {
+        let folder = std::env::temp_dir().join(format!("mimvox-editor-drop-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let file = folder.join("bell.wav");
+        std::fs::write(&file, b"RIFF").unwrap();
+        let mut s = AppState::default();
+        redub::scene_editor_many(&mut s, false);
+        s.shell.asked = Some(Vec::new());
+        let mut rt = window(s, (1320.0, 900.0));
+        let lane = rects(&rt, "ed-lane-music0")[0];
+        let at = Some((lane[0] + lane[2] / 2.0, lane[1] + lane[3] / 2.0));
+        rt.drag_files(vec![file.clone()], at);
+        settled(&mut rt);
+        rt.drop_files(vec![file], at);
+        settled(&mut rt);
+        let (method, params) = asked(&rt.state).last().unwrap();
+        assert_eq!(method, "redub.tracks_add");
+        assert!(params["path"].as_str().unwrap().ends_with("bell.wav"));
+        assert_eq!(rt.state.redub.editor.adding.as_ref().unwrap().track, (TrackKind::Music, None));
+        assert!(!rt.state.formats.over, "the window does not wait for the file any more");
+        assert!(rt.state.redub.editor.project.is_some(), "the window's own drop stays out of it");
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    #[test]
+    fn the_file_chosen_in_the_dialog_is_added_and_closing_it_adds_nothing() {
+        let folder = std::env::temp_dir().join(format!("mimvox-editor-pick-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let file = folder.join("bell.wav");
+        std::fs::write(&file, b"RIFF").unwrap();
+        let mut s = opened(false);
+        for choice in [None, Some(file)] {
+            assert!(asked(&s).is_empty());
+            editor(&mut s).picking = true;
+            chosen(&mut s, (TrackKind::Speaker, Some(1)), choice);
+            assert!(!s.redub.editor.picking);
+        }
+        assert_eq!(asked(&s)[0].0, "redub.tracks_add");
+        assert_eq!(s.redub.editor.adding.as_ref().unwrap().track, (TrackKind::Speaker, Some(1)));
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    #[test]
+    fn a_quiet_track_is_drawn_as_tall_as_a_loud_one_but_silence_is_not() {
+        let tallest = |loud: Vec<u8>| Peaks::new(loud).heights(0.0, 3.0).0;
+        assert_eq!(tallest(vec![10, 250, 100]), 1.0);
+        assert_eq!(tallest(vec![4, 40, 16]), 1.0);
+        assert!(tallest(vec![0, 3, 1]) < 0.2);
     }
 
     #[test]
