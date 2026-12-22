@@ -21,6 +21,8 @@ use crate::state::{AppState, Screen};
 const SETTINGS_KEY: &str = "receiver";
 /// The other computer pauses between blocks: a sleep in such a pause would stop its book.
 const AWAKE_AFTER_WORK_S: f64 = 10.0 * 60.0;
+/// The status turns to Connected for a moment after every block.
+const WORK_PAUSE_S: f64 = 5.0;
 const ADDRESSES_SHOWN: usize = 4;
 /// A receiver's setup leaves it out.
 const SPEECH_RECOGNITION: &str = "runtime/models/whisper/large-v3-turbo.pt";
@@ -37,8 +39,8 @@ pub struct ReceiverState {
     code_failed: bool,
     status: Status,
     confirm_new_code: bool,
-    /// On the app's clock.
-    awake_until: Option<f64>,
+    /// When a block was last being made, on the app's clock.
+    worked_at: Option<f64>,
 }
 
 impl Default for ReceiverState {
@@ -60,7 +62,7 @@ impl ReceiverState {
             code_failed: false,
             status: Status::Off,
             confirm_new_code: false,
-            awake_until: None,
+            worked_at: None,
         }
     }
 
@@ -80,7 +82,15 @@ pub fn needs(id: &str) -> bool {
 }
 
 pub fn working(s: &AppState) -> bool {
-    matches!(s.receiver.status, Status::Working { .. })
+    match s.receiver.status {
+        Status::Working { .. } => true,
+        Status::Connected { .. } => worked_within(s, WORK_PAUSE_S),
+        _ => false,
+    }
+}
+
+fn worked_within(s: &AppState, seconds: f64) -> bool {
+    s.receiver.worked_at.is_some_and(|at| s.shell.now < at + seconds)
 }
 
 fn commercial(s: &AppState) -> bool {
@@ -128,7 +138,7 @@ fn leave(s: &mut AppState) {
     s.receiver.on = false;
     s.receiver.unsaved = true;
     s.receiver.confirm_new_code = false;
-    s.receiver.awake_until = None;
+    s.receiver.worked_at = None;
     settings::close(s);
     shell::set_screen(s, if s.shell.voices.is_empty() { Screen::Voices } else { Screen::Speak });
     if !s.shell.scripted() && !s.shell.data_dir.join(SPEECH_RECOGNITION).is_file() {
@@ -194,20 +204,21 @@ pub fn settle(s: &mut AppState, tx: &mut Tx) -> bool {
 
 fn keep_awake(s: &mut AppState, tx: &mut Tx) {
     let now = s.shell.now;
-    if working(s) {
-        s.receiver.awake_until = Some(now + AWAKE_AFTER_WORK_S);
+    if matches!(s.receiver.status, Status::Working { .. }) {
+        s.receiver.worked_at = Some(now);
     }
-    s.receiver.awake_until = s.receiver.awake_until.filter(|until| *until > now);
-    if let Some(until) = s.receiver.awake_until {
-        tx.wake_at(until);
+    let ends = s.receiver.worked_at.map(|at| [at + WORK_PAUSE_S, at + AWAKE_AFTER_WORK_S]);
+    if let Some(next) = ends.into_iter().flatten().find(|end| *end > now) {
+        tx.wake_at(next);
     }
-    s.shell.work.lending = s.receiver.awake_until.is_some();
+    s.shell.work.lending = worked_within(s, AWAKE_AFTER_WORK_S);
 }
 
 struct Hosting {
     rt: tokio::runtime::Runtime,
     receiver: Receiver,
-    code: Option<Code>,
+    name: String,
+    applied: Option<Listen>,
 }
 
 static HOSTING: Mutex<Option<Hosting>> = Mutex::new(None);
@@ -234,16 +245,15 @@ fn apply(s: &AppState, code: Option<Code>) {
         };
         let report = |status| super::events::post(move |s| s.receiver.status = status);
         let receiver = Receiver::start(rt.handle(), s.api.hub.clone(), report);
-        *hosting = Some(Hosting { rt, receiver, code: None });
+        *hosting = Some(Hosting { rt, receiver, name: listener::computer_name(), applied: None });
     }
-    if let Some(h) = hosting.as_mut().filter(|h| h.code != code) {
-        h.code = code.clone();
-        h.receiver.apply(code.map(|code| Listen {
-            port: PORT,
-            code,
-            name: listener::computer_name(),
-            data_dir: s.shell.data_dir.clone(),
-        }));
+    if let Some(h) = hosting.as_mut() {
+        let data_dir = s.shell.data_dir.clone();
+        let want = code.map(|code| Listen { port: PORT, code, name: h.name.clone(), data_dir });
+        if h.applied != want {
+            h.applied = want.clone();
+            h.receiver.apply(want);
+        }
     }
 }
 
@@ -259,15 +269,24 @@ pub fn stop_on_exit() {
 fn try_again(s: &mut AppState) {
     s.receiver.code_failed = false;
     s.receiver.looked = false;
-    s.receiver.status = Status::Off;
-    // `settle` starts it anew.
-    apply(s, None);
+    if matches!(s.receiver.status, Status::Failed(_)) {
+        // `settle` starts it anew.
+        s.receiver.status = Status::Off;
+        apply(s, None);
+    }
+}
+
+/// Those to choose from. A computer has several IPv6 addresses, and most change by themselves.
+fn addresses(s: &AppState) -> Vec<IpAddr> {
+    let all = &s.receiver.addresses;
+    let short: Vec<_> = all.iter().copied().filter(IpAddr::is_ipv4).take(ADDRESSES_SHOWN).collect();
+    if short.is_empty() { all.iter().copied().take(1).collect() } else { short }
 }
 
 /// The address chosen, while this computer has it; else the best one.
 fn address(s: &AppState) -> Option<IpAddr> {
-    let r = &s.receiver;
-    r.address.filter(|a| r.addresses.contains(a)).or(r.addresses.first().copied())
+    let shown = addresses(s);
+    s.receiver.address.filter(|a| shown.contains(a)).or(shown.first().copied())
 }
 
 fn line(s: &AppState) -> Option<String> {
@@ -387,7 +406,7 @@ fn look(s: &AppState) -> Look {
         Status::Failed(Failure::PortInUse(_)) => failed("receiver.port_in_use"),
         Status::Failed(Failure::PortDenied(_)) => failed("receiver.port_denied"),
         Status::Failed(Failure::PortUnusable(_)) => failed("receiver.start_failed"),
-        Status::Working { name } => {
+        Status::Working { name } | Status::Connected { name } if working(s) => {
             let title = tf("receiver.working", &[("name", name)]);
             Look { pulse: true, ..said(Tone::Accent, title, "receiver.working_detail") }
         }
@@ -474,7 +493,7 @@ fn address_card(s: &AppState, p: Palette) -> Option<El> {
     if s.receiver.confirm_new_code {
         card = card.child(new_code_ask(p));
     }
-    let shown: Vec<IpAddr> = s.receiver.addresses.iter().copied().take(ADDRESSES_SHOWN).collect();
+    let shown = addresses(s);
     if shown.len() > 1 {
         let names: Vec<String> = shown.iter().map(IpAddr::to_string).collect();
         let names: Vec<&str> = names.iter().map(String::as_str).collect();
@@ -737,6 +756,20 @@ mod tests {
         licence::demo(&mut s, true, true);
         turn_on(&mut s);
         assert!(!on(&s));
+    }
+
+    #[test]
+    fn a_pause_between_blocks_changes_nothing_on_screen() {
+        let mut s = AppState::default();
+        scene_working(&mut s);
+        let making = look(&s).title;
+        s.shell.now = 100.0;
+        s.receiver.worked_at = Some(100.0);
+        s.receiver.status = Status::Connected { name: "Anna's laptop".into() };
+        assert_eq!(look(&s).title, making);
+        s.shell.now = 106.0;
+        assert_ne!(look(&s).title, making);
+        assert!(!working(&s) && worked_within(&s, AWAKE_AFTER_WORK_S));
     }
 
     #[test]
