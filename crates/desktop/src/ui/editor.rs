@@ -619,7 +619,7 @@ pub(super) fn settle(s: &mut AppState, tx: &mut Tx) -> bool {
     moved
 }
 
-pub(super) fn on_key(s: &mut AppState, ev: &KeyEvent) -> bool {
+pub(super) fn on_key(s: &mut AppState, ev: &KeyEvent, tx: &Tx) -> bool {
     if !shown(s) {
         return false;
     }
@@ -627,10 +627,8 @@ pub(super) fn on_key(s: &mut AppState, ev: &KeyEvent) -> bool {
         Key::Delete | Key::Backspace => delete_picked(s),
         Key::Command('z') if !ev.mods.shift => undo(s),
         Key::Text(t) if t == " " && !(ev.mods.cmd || ev.mods.ctrl || ev.mods.alt) => {
-            if other(s).is_some() {
-                playbar::toggle_pause(s)
-            } else {
-                toggle_play(s)
+            if !tx.key_repeat() {
+                if other(s).is_some() { playbar::toggle_pause(s) } else { toggle_play(s) }
             }
         }
         _ => return false,
@@ -1793,11 +1791,39 @@ mod tests {
         assert_eq!(other(&s), Some(t("redub.ab_original")));
         let mut rt = window(s, (1040.0, 700.0));
         assert_eq!(head_of(&rt), head);
-        on_key(&mut rt.state, &KeyEvent { key: Key::Text(" ".into()), mods: Default::default() });
+        on_key(&mut rt.state, &KeyEvent { key: Key::Text(" ".into()), mods: Default::default() }, &Tx::default());
         assert_eq!(rt.state.playbar.now.as_ref().unwrap().status, playbar::Status::Paused);
         assert!(asked(&rt.state).is_empty());
         toggle_play(&mut rt.state);
         assert_eq!(asked(&rt.state)[0].0, "redub.tracks_preview");
+    }
+
+    #[test]
+    fn a_held_space_plays_or_pauses_the_edit_once() {
+        let _heavy = crate::ui::CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        let hold = |rt: &mut Runtime<AppState>| {
+            let space = KeyEvent { key: Key::Text(" ".into()), mods: Default::default() };
+            rt.on_key = Some(crate::ui::on_key);
+            rt.key(space.clone());
+            rt.frame(0.1);
+            for _ in 0..5 {
+                rt.repeat_key(space.clone());
+                rt.frame(0.1);
+            }
+        };
+        let mut s = AppState::default();
+        redub::scene_editor_many(&mut s, false);
+        s.shell.asked = Some(Vec::new());
+        let mut rt = window(s, (1040.0, 700.0));
+        hold(&mut rt);
+        assert_eq!(asked(&rt.state).len(), 1);
+        assert!(rt.state.redub.editor.asked.as_ref().is_some_and(|a| a.play));
+
+        let mut s = AppState::default();
+        redub::scene_editor_original(&mut s);
+        let mut rt = window(s, (1040.0, 700.0));
+        hold(&mut rt);
+        assert_eq!(rt.state.playbar.now.as_ref().unwrap().status, playbar::Status::Paused);
     }
 
     #[test]

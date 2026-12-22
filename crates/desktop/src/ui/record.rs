@@ -1320,7 +1320,7 @@ pub fn toggle_play(s: &mut AppState) {
 }
 
 /// Returns true when it took the key.
-pub fn on_key(s: &mut AppState, ev: &KeyEvent, _tx: &mut Tx) -> bool {
+pub fn on_key(s: &mut AppState, ev: &KeyEvent, tx: &mut Tx) -> bool {
     if s.screen != Screen::Record || !matches!(s.record.phase, Phase::Session | Phase::Summary) {
         return false;
     }
@@ -1329,10 +1329,12 @@ pub fn on_key(s: &mut AppState, ev: &KeyEvent, _tx: &mut Tx) -> bool {
     }
     match &ev.key {
         Key::Text(t) if t == " " => {
-            if s.record.phase == Phase::Summary {
-                s.record.phase = Phase::Session;
+            if !tx.key_repeat() {
+                if s.record.phase == Phase::Summary {
+                    s.record.phase = Phase::Session;
+                }
+                toggle_recording(s);
             }
-            toggle_recording(s);
             true
         }
         Key::Right => {
@@ -1759,5 +1761,67 @@ mod language_tests {
         assert!(!t.cleaning && !t.clean);
         assert_eq!((t.verdict, t.issues.as_slice()), (Some(Verdict::Warn), ["Background noise".to_owned()].as_slice()));
         assert_eq!(s.record.resume, None);
+    }
+}
+
+#[cfg(test)]
+mod key_tests {
+    use super::*;
+    use rune::runtime::{Env, Runtime};
+
+    fn hold(rt: &mut Runtime<AppState>, key: Key, repeats: usize) {
+        let ev = KeyEvent { key, mods: Default::default() };
+        rt.key(ev.clone());
+        rt.frame(0.1);
+        for _ in 0..repeats {
+            rt.repeat_key(ev.clone());
+            rt.frame(0.1);
+        }
+    }
+
+    fn window(folder: &std::path::Path) -> Runtime<AppState> {
+        let mut s = AppState::default();
+        fixtures::scene_recording(&mut s);
+        s.record.data_dir = Some(FullPath::full(folder).unwrap());
+        s.record.active = None;
+        s.record.outbox.clear();
+        let text = rune::text::TextSystem::new(&[crate::NOTO_REGULAR, crate::NOTO_BOLD], ("Noto Sans", "Noto Sans"));
+        let mut rt = Runtime::with_text(s, crate::ui::view, (1040.0, 620.0), Env::new(true, 1.0), text);
+        rt.on_key = Some(crate::ui::on_key);
+        rt.frame(0.0);
+        rt
+    }
+
+    #[test]
+    fn a_held_space_starts_and_stops_a_recording_once() {
+        use crate::ui::playbar::{Source, Status, scene_now};
+        let _heavy = crate::ui::CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        let folder = std::env::temp_dir().join(format!("mimvox-held-space-{}", std::process::id()));
+        let mut rt = window(&folder);
+        let space = || Key::Text(" ".into());
+        hold(&mut rt, space(), 5);
+        assert!(rt.state.record.recording());
+        assert_eq!(rt.state.record.takes[1].status, TakeStatus::Empty);
+        assert!(rt.state.record.outbox.is_empty());
+
+        rt.state.record.active.as_ref().unwrap().recorder.as_ref().unwrap().hear(60);
+        scene_now(&mut rt.state, "/tmp/a.wav", "a", "b", Source::Record, Status::Paused, 1.0, 9.0);
+        hold(&mut rt, space(), 5);
+        let r = &rt.state.record;
+        assert!(!r.recording());
+        assert_eq!((r.takes[1].status, r.takes[1].duration_s), (TakeStatus::Checking, 60.0));
+        assert_eq!(r.outbox.iter().filter(|(method, ..)| method == "recording.check").count(), 1);
+        assert_eq!(rt.state.playbar.now.as_ref().unwrap().status, Status::Paused, "the player gets no Space");
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    #[test]
+    fn a_held_arrow_goes_on_through_the_parts() {
+        let _heavy = crate::ui::CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        let mut rt = window(&std::env::temp_dir());
+        hold(&mut rt, Key::Right, 2);
+        assert_eq!(rt.state.record.current, 4);
+        hold(&mut rt, Key::Left, 3);
+        assert_eq!(rt.state.record.current, 0);
     }
 }

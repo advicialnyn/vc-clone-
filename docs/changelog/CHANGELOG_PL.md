@@ -33,6 +33,8 @@
 * **Odtwarzanie wznawia się po zmianie urządzenia dźwiękowego:** gdy wyjście dźwięku znikało, kiedy utwór był wstrzymany
   (komputer usnął, odłączono słuchawki), przycisk odtwarzania i spacja na pasku odtwarzacza nic nie robiły. Odtwarzacz
   teraz ponownie otwiera wyjście i gra dalej od tego samego miejsca.
+* **Przytrzymana spacja liczy się raz:** przytrzymanie spacji w kółko rozpoczynało i zatrzymywało nagrywanie, więc
+  podczas czytania mogło być wyłączone, a odtwarzacz ciągle przełączał się między odtwarzaniem a pauzą.
 * **Komercyjny to jeden przełącznik:** jest teraz po lewej na górze okna i pokazuje, czy tryb komercyjny jest
   włączony. Karty są pośrodku okna.
 * **Komputer nie zasypia, gdy powstaje mowa, czyta się książka albo trenuje głos:** praca nie jest już przerywana

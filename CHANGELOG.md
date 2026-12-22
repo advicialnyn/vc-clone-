@@ -30,6 +30,8 @@
 * **Play resumes after the sound device went away:** when the sound output went away while a track was paused (the
   computer slept, headphones were unplugged), Play and Space in the player bar did nothing. The player now opens the
   output again and goes on from the same place.
+* **A held Space counts once:** holding Space down started and stopped the recording again and again, so it could be off
+  while you read, and in the player it kept switching between play and pause.
 * **Commercial is one switch:** it is on the left of the window's top bar now, and it shows whether Commercial mode is
   on or off. The tabs are in the middle of the window.
 * **The computer stays awake while speech is made, a book is read or a voice trains:** the computer no longer goes to

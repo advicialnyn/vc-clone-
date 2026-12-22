@@ -1069,7 +1069,9 @@ fn on_key(s: &mut AppState, ev: &rune::KeyEvent, tx: &mut rune::Tx) -> bool {
     if s.screen == Screen::Record && super::record::on_key(s, ev, tx) {
         return true;
     }
-    toggle_pause(s);
+    if !tx.key_repeat() {
+        toggle_pause(s);
+    }
     true
 }
 
@@ -2319,5 +2321,27 @@ mod tests {
         s.playbar.watch = Some((1, 2.2, 3.5));
         stop(&mut s);
         assert!(s.playbar.watch.is_none());
+    }
+
+    #[test]
+    fn a_held_space_pauses_or_resumes_once() {
+        use rune::runtime::{Env, Runtime};
+        let _heavy = crate::ui::CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        let mut s = AppState::default();
+        scene_playing(&mut s);
+        let text = rune::text::TextSystem::new(&[crate::NOTO_REGULAR, crate::NOTO_BOLD], ("Noto Sans", "Noto Sans"));
+        let mut rt = Runtime::with_text(s, crate::ui::view, (1040.0, 620.0), Env::new(true, 1.0), text);
+        rt.on_key = Some(crate::ui::on_key);
+        rt.frame(0.0);
+        let space = rune::KeyEvent { key: Key::Text(" ".into()), mods: Default::default() };
+        for want in [Status::Paused, Status::Playing] {
+            rt.key(space.clone());
+            rt.frame(0.1);
+            for _ in 0..5 {
+                rt.repeat_key(space.clone());
+                rt.frame(0.1);
+            }
+            assert_eq!(rt.state.playbar.now.as_ref().unwrap().status, want);
+        }
     }
 }

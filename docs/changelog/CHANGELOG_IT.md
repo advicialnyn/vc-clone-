@@ -33,6 +33,8 @@
 * **La riproduzione riprende dopo un cambio del dispositivo audio:** se l'uscita audio spariva mentre una traccia era in
   pausa (il computer andava in sospensione, le cuffie venivano scollegate), Riproduci e la barra spaziatrice nella barra
   del lettore non facevano nulla. Ora il lettore riapre l'uscita e riprende dallo stesso punto.
+* **Spazio tenuto premuto conta una volta sola:** tenendo premuto Spazio la registrazione partiva e si fermava di
+  continuo, quindi poteva essere ferma mentre leggevi, e il lettore passava senza sosta da riproduzione a pausa.
 * **Commerciale è un solo interruttore:** ora è in alto a sinistra nella finestra e mostra se la modalità commerciale
   è attiva. Le schede sono al centro della finestra.
 * **Il computer resta attivo mentre si genera il parlato, si legge un libro o si addestra una voce:** il lavoro non

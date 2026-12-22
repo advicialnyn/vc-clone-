@@ -33,6 +33,8 @@
 * **La reproducción continúa tras cambiar el dispositivo de sonido:** si la salida de sonido desaparecía con una pista
   en pausa (el ordenador se suspendía, se desconectaban los auriculares), Reproducir y la barra espaciadora en la barra
   del reproductor no hacían nada. Ahora el reproductor vuelve a abrir la salida y sigue desde el mismo punto.
+* **Mantener pulsado Espacio cuenta una sola vez:** al mantener pulsado Espacio, la grabación empezaba y se detenía una
+  y otra vez, así que podía estar parada mientras leías, y el reproductor alternaba sin parar entre reproducir y pausar.
 * **Comercial es un solo interruptor:** ahora está arriba a la izquierda de la ventana y muestra si el modo comercial
   está activado. Las pestañas están en el centro de la ventana.
 * **El equipo no se suspende mientras se genera voz, se lee un libro o se entrena una voz:** el trabajo ya no se
