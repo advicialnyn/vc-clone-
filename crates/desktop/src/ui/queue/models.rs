@@ -292,7 +292,8 @@ mod tests {
             for (native, speaker) in
                 [(true, NativeVoice::Female), (true, NativeVoice::Auto), (false, NativeVoice::Male)]
             {
-                for (from, to) in models.iter().flat_map(|a| models.iter().map(move |b| (*a, *b))) {
+                let pairs = models.iter().flat_map(|a| models.iter().map(move |b| (*a, *b)));
+                for ((from, to), through) in pairs.flat_map(|pair| [(pair, None), (pair, Some("zonos"))]) {
                     let mut s = app();
                     (s.speak.native_accent, s.speak.native_voice) = (native, speaker);
                     (s.speak.speed, s.speak.quality) = (1.2, Quality::Fast);
@@ -302,10 +303,10 @@ mod tests {
                     (s.speak.native_accent, s.speak.native_voice) = (!native, NativeVoice::Male);
                     (s.speak.speed, s.speak.quality) = (0.9, Quality::Best);
                     s.screen = Screen::Queue;
-                    for model in ["zonos", to] {
+                    for model in through.into_iter().chain([to]) {
                         change(&mut s, id, model);
                     }
-                    assert_eq!(asks(&s, id), asks(&s, wanted), "{lang}: {from} to {to}");
+                    assert_eq!(asks(&s, id), asks(&s, wanted), "{lang}: {from} to {to} through {through:?}");
                     let spoken =
                         (&*s.speak.model, s.speak.native_accent, s.speak.quality, s.shell.active_voice.as_deref());
                     let model = if from == "holos" { "omnivoice" } else { from };

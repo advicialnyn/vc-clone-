@@ -468,7 +468,7 @@ const NO_MEMORY: &str =
 
 fn scene_put_back(s: &mut AppState) {
     scene_mixed(s);
-    s.queue.items[4].error = Some(NO_MEMORY.into());
+    s.queue.items[4..].iter_mut().for_each(|i| i.error = Some(NO_MEMORY.into()));
 }
 
 fn scene_model_menu(s: &mut AppState) {
@@ -674,9 +674,12 @@ mod tests {
     #[test]
     fn the_menu_offers_what_speak_offers_and_dims_what_cannot_read_the_item() {
         let _heavy = CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
-        for (commercial, cannot) in [(false, vec!["voxcpm", "chatterbox", "qwen"]), (true, vec![])] {
+        for (commercial, cannot) in
+            [(false, vec!["voxcpm", "chatterbox", "qwen"]), (true, vec!["omnivoice", "holos", "voxcpm"])]
+        {
             let setup = move |s: &mut AppState| {
                 scene_mixed(s);
+                s.queue.items[5].params = json!({ "model": "zonos", "exact_stress": false });
                 licence::demo(s, true, commercial);
             };
             let mut rt = drawn(setup);
@@ -693,17 +696,23 @@ mod tests {
             assert!(ours.len() == 8 && ours.iter().all(|id| offered.contains(id)), "{ours:?} {offered:?}");
             let order: Vec<_> = offered.into_iter().filter(|id| ours.contains(id)).collect();
             assert_eq!(ours, order);
+            let was = rt.state.queue.get(6).unwrap().clone();
             for id in cannot {
+                assert!(ours.iter().any(|offered| offered == id), "{id}");
                 let _ = rt.try_click(&format!("queue-pick-{id}"));
                 rt.frame(0.1);
-                assert_eq!(rt.state.queue.get(6).unwrap().params["model"], "auto", "{id}");
+                assert_eq!(rt.state.queue.get(6), Some(&was), "{id}");
                 assert!(!keys(&rt, "queue-pick-").is_empty(), "the menu stays");
             }
             let why = tf("queue.model_language", &[("model", &"VoxCPM2"), ("lang", &lang::name("uk"))]);
             assert!(says(&rt, &why));
             assert_eq!(says(&rt, &t("licence.why_stress")), commercial);
-            let _ = rt.try_click("queue-pick-holos");
-            assert_eq!(rt.state.queue.get(6).unwrap().params["exact_stress"], true);
+            if !commercial {
+                click(&mut rt, "queue-pick-holos");
+                let params = &rt.state.queue.get(6).unwrap().params;
+                assert_eq!((&params["model"], &params["exact_stress"]), (&json!("omnivoice"), &json!(true)));
+                assert_eq!(label(&rt, "queue-model-6"), tf("speak.model_chip", &[("model", &"HolosTTS")]));
+            }
         }
     }
 
