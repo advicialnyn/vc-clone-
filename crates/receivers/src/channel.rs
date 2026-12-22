@@ -200,17 +200,26 @@ pub async fn connect<S>(stream: S, code: &Code, folder: Folder) -> Result<(Sende
 where
     S: AsyncRead + AsyncWrite + Send + Unpin + 'static,
 {
-    let (stream, noise) = handshake(stream, code, true).await?;
-    Ok(open(stream, noise, folder))
+    let (stream, noise) =
+        timeout(HANDSHAKE_LIMIT, handshake(stream, code, true)).await.map_err(|_| Fault::Silent)??;
+    let (tx, rx) = open(stream, noise, folder);
+    tx.send(&Message::Ping).await?;
+    Ok((tx, rx))
 }
 
-/// A side without the code gets no answer.
+/// A side without the code gets no answer. The first message of the handshake can be a repeat of one that was listened
+/// to, so the code is proven by what comes after it: the ping of `connect`.
 pub async fn accept<S>(stream: S, code: &Code, folder: Folder) -> Result<(Sender, Receiver), Fault>
 where
     S: AsyncRead + AsyncWrite + Send + Unpin + 'static,
 {
-    let (stream, noise) = handshake(stream, code, false).await?;
-    Ok(open(stream, noise, folder))
+    let proven = async {
+        let (stream, noise) = handshake(stream, code, false).await?;
+        let (tx, mut rx) = open(stream, noise, folder);
+        rx.first().await.map_err(|_| Fault::Refused)?;
+        Ok((tx, rx))
+    };
+    timeout(HANDSHAKE_LIMIT, proven).await.map_err(|_| Fault::Silent)?
 }
 
 async fn handshake<S>(mut stream: S, code: &Code, host: bool) -> Result<(S, StatelessTransportState), Fault>
@@ -220,16 +229,13 @@ where
     let key = code.key();
     let builder = snow::Builder::new(NOISE.parse().map_err(lost)?).psk(0, &key).map_err(lost)?;
     let mut noise = if host { builder.build_initiator() } else { builder.build_responder() }.map_err(lost)?;
-    let both = async {
-        if host {
-            say(&mut stream, &mut noise).await?;
-            hear(&mut stream, &mut noise).await
-        } else {
-            hear(&mut stream, &mut noise).await?;
-            say(&mut stream, &mut noise).await
-        }
-    };
-    timeout(HANDSHAKE_LIMIT, both).await.map_err(|_| Fault::Silent)??;
+    if host {
+        say(&mut stream, &mut noise).await?;
+        hear(&mut stream, &mut noise).await?;
+    } else {
+        hear(&mut stream, &mut noise).await?;
+        say(&mut stream, &mut noise).await?;
+    }
     Ok((stream, noise.into_stateless_transport_mode().map_err(lost)?))
 }
 
@@ -398,6 +404,13 @@ impl Receiver {
                 self.fill().await?;
             }
         }
+    }
+
+    async fn first(&mut self) -> Result<(), Fault> {
+        while !self.unseal()? {
+            self.fill().await?;
+        }
+        Ok(())
     }
 
     /// Files that are announced after this go there.

@@ -40,10 +40,15 @@ async fn message(rx: &mut Receiver) -> Message {
 async fn hostile(dir: &tempfile::TempDir) -> (Writer<DuplexStream>, Receiver, Sender) {
     let (a, b) = tokio::io::duplex(1 << 23);
     let code = Code::random();
-    let (host, receiver) = tokio::join!(handshake(a, &code, true), accept(b, &code, folder(dir)));
-    let (write, noise) = host.unwrap();
+    let host = async {
+        let (write, noise) = handshake(a, &code, true).await.unwrap();
+        let mut writer = Writer { write, noise: Arc::new(noise), nonce: 0 };
+        writer.message(&Message::Ping).await;
+        writer
+    };
+    let (writer, receiver) = tokio::join!(host, accept(b, &code, folder(dir)));
     let (tx, rx) = receiver.unwrap();
-    (Writer { write, noise: Arc::new(noise), nonce: 0 }, rx, tx)
+    (writer, rx, tx)
 }
 
 impl Writer<DuplexStream> {
@@ -112,7 +117,8 @@ async fn a_message_passes_a_long_file() {
     while from_host.file.is_none() {
         let _ = timeout(Duration::from_millis(1), from_host.recv()).await;
     }
-    let (sent, got) = tokio::join!(host.send(&cancel(1)), from_host.recv());
+    let stop = cancel(1);
+    let (sent, got) = tokio::join!(host.send(&stop), from_host.recv());
     sent.unwrap();
     assert!(matches!(got.unwrap(), Incoming::Message(Message::Cancel { id: 1 })));
     assert!(matches!(from_host.recv().await.unwrap(), Incoming::File(_)));
@@ -135,6 +141,23 @@ async fn a_wrong_code_gets_no_answer() {
         let mut answer = Vec::new();
         a.read_to_end(&mut answer).await.unwrap();
         assert!(answer.is_empty());
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_repeated_handshake_does_not_prove_the_code() {
+    let dir = tempfile::tempdir().unwrap();
+    let code = Code::random();
+    let mut heard = [0; 2 + HANDSHAKE_LEN];
+    let (a, mut b) = tokio::io::duplex(1 << 16);
+    let listening = async { b.read_exact(&mut heard).await.map(|_| drop(b)) };
+    let _ = tokio::join!(connect(a, &code, folder(&dir)), listening);
+
+    for more in [&b""[..], &[0, 40], &[0; 42]] {
+        let (mut a, b) = tokio::io::duplex(1 << 16);
+        a.write_all(&heard).await.unwrap();
+        a.write_all(more).await.unwrap();
+        assert!(matches!(accept(b, &code, folder(&dir)).await, Err(Fault::Silent | Fault::Refused)));
     }
 }
 
