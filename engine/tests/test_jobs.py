@@ -105,7 +105,7 @@ def redub_job(srv, monkeypatch):
     return redub._reg_job(srv, srv.block)
 
 
-def redub_subtitles(srv, monkeypatch):
+def redub_beside_others(srv, monkeypatch):
     return redub._reg_job(srv, srv.block, speech_job=True, exclusive=False)
 
 
@@ -177,8 +177,9 @@ JOBS = {
     "book.cast": (book_cast, "book.cast_error"),
     "redub.transcribe": (redub_job, "redub.error"),
     "redub.dub": (redub_job, "redub.error"),
-    "redub.render": (redub_subtitles, "redub.error"),
+    "redub.render": (redub_beside_others, "redub.error"),
     "redub.tracks": (redub_tracks, "redub.error"),
+    "redub.tracks_export": (redub_beside_others, "redub.error"),
     "train.start": (train_start, "train.error"),
     "train.resume": (train_start, "train.error"),
     "video.export": (video_export, "video.error"),
