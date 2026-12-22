@@ -76,7 +76,10 @@
   génération d’un autre. Mimvox génère les textes l’un après l’autre. La file est conservée après un redémarrage, et un
   texte qui échoue n’arrête pas les autres. Le nouvel onglet File montre le texte en cours de génération, ceux qui
   attendent et ceux qui sont terminés, qui restent dans la liste après un redémarrage. Vous pouvez y suspendre la file,
-  retirer des textes en attente et réessayer ceux qui ont échoué ou ont été arrêtés.
+  retirer des textes en attente et réessayer ceux qui ont échoué ou ont été arrêtés. Le lecteur suit la file comme une
+  playlist et ne coupe jamais le texte en cours de lecture ; dans l’onglet File, vous pouvez écouter tout texte qui a
+  déjà du son. Une fois le lecteur mis en pause ou fermé, rien ne démarre tout seul tant que vous n’appuyez pas sur
+  lecture.
 
 ## 0.13.3
 

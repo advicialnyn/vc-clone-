@@ -75,7 +75,10 @@
   anderer entsteht. Mimvox erzeugt die Texte nacheinander. Die Warteschlange bleibt nach einem Neustart erhalten, und
   ein fehlgeschlagener Text hält die anderen nicht auf. Der neue Tab „Warteschlange“ zeigt den Text, der gerade
   entsteht, die wartenden und die fertigen, die auch nach einem Neustart in der Liste bleiben. Dort können Sie die
-  Warteschlange pausieren, wartende Texte entfernen und fehlgeschlagene oder angehaltene erneut versuchen.
+  Warteschlange pausieren, wartende Texte entfernen und fehlgeschlagene oder angehaltene erneut versuchen. Der Player
+  spielt die Warteschlange wie eine Playlist ab und unterbricht nie den Text, der gerade läuft; im Tab „Warteschlange“
+  können Sie jeden Text abspielen, der schon Ton hat. Wenn Sie den Player pausieren oder schließen, startet nichts von
+  selbst, bis Sie auf Wiedergabe drücken.
 
 ## 0.13.3
 

@@ -253,16 +253,17 @@ manual install.
 
 Everything the app plays goes through one player: a result on Speak or Edit, Speak's live playback, Edit's
 **Original** and **Result**, a reference clip or a candidate in Voices, a recorded take on Voice > Record. Only one
-thing plays at a time; starting another stops the first, but the queue waits for the end of a track before it plays the
-next one (see [Listening to the queue](#listening-to-the-queue)). While something is loaded, a compact glass bar is
-docked along the bottom of the window. It takes its own strip (the screen above it gets a little shorter), so it never
-covers a screen's buttons, and messages pop up just above it.
+thing plays at a time; starting another stops the first. The queue waits for the end of a track before it plays its next
+item (see [Listening to the queue](#listening-to-the-queue)). While something is loaded, a compact glass bar is docked
+along the bottom of the window. It takes its own strip (the screen above it gets a little shorter), so it never covers a
+screen's buttons, and messages pop up just above it.
 
 ![The player bar under Speak](screenshots/usage-player.png)
 
 - **Play / Pause**, also with **Space** anywhere in the window (except while typing in a text field, which keeps its
   spaces, and on Voice > Record, where Space records). The **×** at the right end ends playback and hides the bar.
-  After a pause or the **×** the queue starts no track by itself.
+  After a pause or the **×** the queue starts no track by itself until you
+  [let it play again](#listening-to-the-queue).
 - **Video** (only for the sound of a video: Edit's original video or a video result): its picture plays as a
   thumbnail in the bar, left of the title, in step with the sound, also after a seek or a speed change, on every
   screen. Click it to show the picture large, between the window's top bar and the player; **Esc**, a click beside it,
@@ -285,8 +286,8 @@ covers a screen's buttons, and messages pop up just above it.
 
 The play buttons on the screens follow the bar: a result's button shows a pause sign while it plays, pressing it pauses
 (the bar stays, with its position), and pressing it again continues. When a track has played to its end the bar
-stays, so **Play** starts it again; close the bar when you are done. With Autoplay on, a track of the queue is followed by
-the next one.
+stays, so **Play** starts it again; close the bar when you are done. With Autoplay on, the next item of the queue, if
+there is one, plays after any track.
 
 While Speak is still generating (see [Streaming playback](#streaming-playback)) the seek bar stands for the whole
 speech, with its length estimated, and the total shows *…*. A paler stretch marks the part made so far (the same share
@@ -913,7 +914,8 @@ The same recovery applies after a crash or a power cut.
 
 1. Make sure the voice you want is active (top right). *Speaking as My voice* under the text box confirms it.
 2. Type or paste text into **What should I say?**. The line under the text box shows the words and the estimated length of speech.
-3. Press **Generate** (or **Ctrl+Enter**). When nothing else is being made, it starts at once and plays while it is made.
+3. Press **Generate** (or **Ctrl+Enter**). When nothing else is being made, it starts at once and plays while it is made;
+   if an item of the queue still plays, the new text plays after it.
 
 While a text is being made or waits, the button says **Add to queue**: write the next text and press it, and it is made
 after the others (see [The queue](#the-queue)). **Stop** ends the text being made.
@@ -1003,15 +1005,17 @@ not, except at the start of a sentence.
 
 ### Streaming playback
 
-Long text is split into segments: the first sentence alone, then growing groups of sentences. Each segment is played
-as soon as it is ready while the rest is still being made, so you hear the first words after a few seconds. On slower
-hardware the app holds the first segment back a little (*Getting ahead · part k of n*) so playback never stutters.
+Long text is split into segments: the first sentence alone, then growing groups of sentences. When it is the text's turn
+to play, each segment is played as soon as it is ready while the rest is still being made, so you hear the first words
+after a few seconds. On slower hardware the app holds the first segment back a little (*Getting ahead · part k of n*)
+so playback never stutters.
 
 New speech plays by itself unless you turn autoplay off, with **Play results as they are made** in **Settings** >
 **General** or with **Autoplay: on / off** next to Generate in Speak, also at the top of the Queue tab. They are the
 same switch, and Mimvox keeps the choice for the next start. When it is off, speech is made in silence, whatever is
-playing goes on, and the finished phrase waits under [Results](#results-and-export); a finished take in Design waits in
-its list. Turn it on while speech is being made, and that speech plays from its beginning when its next part is ready.
+playing goes on, and the finished phrase waits under [Results](#results-and-export); it does not play by itself later
+either. A finished take in Design waits in its list. Turn it on while speech is being made, and that speech plays from
+its beginning, after the track that is playing.
 
 The playback shows in the [player bar](#the-player-bar), where you can pause it or change its speed while it plays.
 
@@ -1053,20 +1057,31 @@ not keep the computer awake, so turn sleep off for a long queue.
 
 #### Listening to the queue
 
-With **Autoplay: on** the queue plays like a playlist: when a track ends, the next item plays, live if it is still being
-made. A new item never cuts off a track while others wait, are being made or are still to be heard. When there are none,
-it is played as a single text is: what plays stops, and the new speech plays while it is made.
+With **Autoplay: on** the queue plays like a playlist: when a track ends, also one that is not from the queue, the next
+item plays, live if it is still being made.
 
-- **Choose what plays:** press play on the item being made or on a made one, and the player switches to it at once. The
-  items after it follow. The item in the player has a coloured border.
+A text you add while others wait or are being made plays in its turn. When it is the only one to make:
+
+- If an item of the queue is playing, it is not cut off, and the new text plays in its turn.
+- Otherwise (the player is closed, paused, at the end of its track, or plays something else, such as a voice sample) the
+  new text plays at once, while it is made.
+
+What else decides what you hear:
+
+- **Choose what plays:** press play on the item being made or on a made one, and the player switches to it at once. With
+  Autoplay on, the later items follow in order. The item in the player has a coloured border, and its button pauses it.
 - **Pause** the player or close it with **×**, and the queue goes on in silence and starts no track by itself. It plays
-  again when you press **Play** on its track, choose an item, turn Autoplay on, or add a text while none waits or is
+  again when you press **Play** in the player, choose an item, turn Autoplay on, or add a text while none waits or is
   being made.
+- **Autoplay off** does not stop the track that plays. Items that are finished while it is off do not play by themselves
+  later: when you turn it on, the item being made and those after it play. To hear the others, choose them in the Queue
+  tab.
 - With **Loop** on, the track repeats and the next one does not start.
-- Turning Autoplay off does not stop the track that plays.
-- After a restart, items made earlier do not start to play by themselves. Items that still waited play when they are
-  made.
-- If the file of an item was deleted, play takes the item off the list and says so.
+- **While you record**, the queue starts no track by itself.
+- **After a restart**, items that still waited play when they are made. Items made earlier do not start to play by
+  themselves.
+- **If the file of an item was deleted**, pressing play on the item takes it off the list and says so. The playlist
+  passes it by.
 
 ### Results and export
 

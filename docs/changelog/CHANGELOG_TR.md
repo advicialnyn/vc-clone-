@@ -67,7 +67,9 @@
   birbiri ardına oluşturur. Kuyruk, uygulama yeniden başlatıldığında da korunur ve başarısız olan bir metin diğerlerini
   durdurmaz. Yeni Kuyruk sekmesi, oluşturulan metni, bekleyenleri ve bitenleri gösterir; bitenler yeniden başlatmadan
   sonra da listede kalır. Orada kuyruğu duraklatabilir, bekleyen metinleri kaldırabilir, başarısız olan veya
-  durdurulanları yeniden deneyebilirsiniz.
+  durdurulanları yeniden deneyebilirsiniz. Oynatıcı kuyruğu bir çalma listesi gibi izler ve çalan metni asla yarıda
+  kesmez; Kuyruk sekmesinde sesi olan her metni çalabilirsiniz. Oynatıcıyı duraklattığınızda veya kapattığınızda, siz
+  oynat düğmesine basana kadar hiçbir şey kendiliğinden başlamaz.
 
 ## 0.13.3
 
