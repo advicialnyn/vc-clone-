@@ -546,7 +546,7 @@ fn link_el(p: Palette, link: Link) -> El {
         })),
         Link::Quiet => between.child(el().size(118.0, 2.0).radius(1.0).fill(p.accent.alpha(0.6))),
         Link::Dots => between.gap(8.0).children((0..10).map(|_| el().size(4.0, 4.0).radius(2.0).fill(p.text_faint))),
-        Link::Broken(tone) => between.child(icon_el(&icons::ALERT, 26.0, tone.color(p))),
+        Link::Broken(tone) => between.child(icon_el(&icons::ALERT, 44.0, tone.color(p))),
     }
 }
 
