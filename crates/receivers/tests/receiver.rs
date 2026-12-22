@@ -618,7 +618,16 @@ async fn it_does_not_listen_in_commercial_mode_or_on_a_taken_port() {
     s.listen(port);
     s.until(Status::Failed(Failure::PortInUse(port))).await;
     drop(taken);
-    s.listen(port);
-    assert_eq!(s.until_listening().await, port);
+    // An engine that another test starts right now has a copy of the closed socket until its program runs.
+    let free = async {
+        loop {
+            s.listen(port);
+            if s.status().await != Status::Failed(Failure::PortInUse(port)) {
+                break;
+            }
+        }
+    };
+    soon("free port", free).await;
+    TcpStream::connect(("127.0.0.1", port)).await.unwrap();
     s.end().await;
 }
