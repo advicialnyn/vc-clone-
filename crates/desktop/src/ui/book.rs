@@ -1871,6 +1871,11 @@ fn play_chapter(s: &mut AppState, index: u32) {
     }
 }
 
+/// The engine's answer puts a chapter in the player.
+pub(super) fn fetching_chapter(s: &AppState) -> bool {
+    s.book.play_req.is_some()
+}
+
 fn chapter_caption(index: u32) -> Said {
     Said::new(move || tf("book.play_chapter", &[("number", &(index + 1))]))
 }
