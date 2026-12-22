@@ -450,7 +450,9 @@ one file with the full licence of everything below and of every Python package a
 | --- | --- |
 | `snow` (the encrypted connection to another computer, Noise Protocol) | MIT OR Apache-2.0 |
 | `sha2`, `blake2` (hashes) | MIT OR Apache-2.0 |
-| `getrandom`, `serde`, `serde_json`, `anyhow` | MIT OR Apache-2.0 |
+| `getrandom`, `serde`, `serde_json`, `anyhow`, `socket2`, `tempfile`, `toml`, `windows-sys` (Windows) | MIT OR Apache-2.0 |
+| `if-addrs` (the addresses of this computer) | MIT OR BSD-3-Clause |
+| `gethostname` (the name of this computer) | Apache-2.0 |
 | `tokio`, `tokio-util` | MIT |
 
 All transitive Rust dependencies are listed in `Cargo.lock`. Generate the complete licence list of a release build
