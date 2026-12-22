@@ -1043,6 +1043,15 @@ mod tests {
     }
 
     #[test]
+    fn removing_the_item_that_did_not_fit_ends_the_pause() {
+        let _heavy = CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        let mut rt = drawn(scene_paused_memory);
+        click(&mut rt, "queue-remove-1");
+        assert_eq!((rt.state.queue.paused, keys(&rt, "queue-paused").len()), (false, 0));
+        assert_eq!(rt.state.queue.first_waiting(), Some(2));
+    }
+
+    #[test]
     fn a_result_for_personal_use_only_says_so_in_commercial_mode() {
         let _heavy = CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
         let rt = drawn(scene_both_modes);

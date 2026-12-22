@@ -240,13 +240,31 @@ impl QueueState {
         self.drop_oldest_finished();
     }
 
-    /// The item keeps its place, and the queue pauses: the next items would hardly fit either.
+    /// The item keeps its place, and the queue pauses: the next items would hardly fit either. With no next item it
+    /// fails.
     pub fn out_of_memory(&mut self, id: u64, why: String) {
+        if !self.items.iter().any(|i| i.id != id && i.status == Status::Waiting) {
+            self.failed(id, why);
+            return;
+        }
         self.put_back(id);
         self.change(id, |i| i.error = Some(why.clone()));
         self.play_again(id);
-        self.paused = true;
-        self.paused_why = Some(why);
+        if !self.paused {
+            self.paused = true;
+            self.paused_why = Some(why);
+        }
+    }
+
+    /// The item will not run out of memory as it did: the pause it caused ends, one the user made stays.
+    pub fn memory_eased(&mut self, id: u64) {
+        if !self.get(id).is_some_and(|i| i.status == Status::Waiting && i.error.is_some()) {
+            return;
+        }
+        self.change(id, |i| i.error = None);
+        if self.paused_why.is_some() {
+            self.set_paused(false);
+        }
     }
 
     pub fn paused_why(&self) -> Option<&str> {
@@ -290,6 +308,7 @@ impl QueueState {
     }
 
     pub fn remove(&mut self, id: u64) {
+        self.memory_eased(id);
         self.keep(|i| i.id != id);
     }
 
@@ -391,8 +410,9 @@ impl QueueState {
         if added {
             file.items.iter_mut().for_each(|i| i.id += self.next_id);
             file.next_id += self.next_id;
+            let by_user = file.paused && file.paused_why.is_none() || self.paused && self.paused_why.is_none();
             file.paused |= self.paused;
-            file.paused_why = file.paused_why.or(self.paused_why.take());
+            file.paused_why = file.paused_why.or(self.paused_why.take()).filter(|_| !by_user);
             file.items.extend(new);
         }
         self.load(file);
@@ -1021,10 +1041,101 @@ mod run_tests {
     #[test]
     fn a_request_refused_for_memory_pauses_the_queue_too() {
         let mut s = ready();
-        let a = add(&mut s, new("a"));
+        let (a, _) = (add(&mut s, new("a")), add(&mut s, new("b")));
         pump(&mut s);
         answer(&mut s, 1, Err(EngineError::new("no_memory", NO_ROOM)));
         assert_eq!((status(&s, a), s.queue.paused_why()), (Status::Waiting, Some(NO_ROOM)));
+    }
+
+    #[test]
+    fn a_lone_item_that_does_not_fit_in_memory_fails_and_the_next_text_is_made() {
+        let mut s = ready();
+        let done = add(&mut s, new("done"));
+        s.queue.stopped(done);
+        let a = add(&mut s, new("a"));
+        runs_out_of_memory(&mut s, "tts.error");
+        let item = s.queue.get(a).unwrap();
+        assert_eq!((item.status, item.error.as_deref()), (Status::Failed, Some(NO_ROOM)));
+        assert_eq!((s.queue.paused, s.queue.paused_why()), (false, None));
+        assert_eq!(s.shell.toasts.last().unwrap().text, NO_ROOM);
+        let b = add(&mut s, new("with another model"));
+        assert!(pump(&mut s));
+        assert_eq!(s.queue.running(), Some(b));
+    }
+
+    #[test]
+    fn a_users_pause_stays_the_users_when_the_running_item_runs_out_of_memory() {
+        let begun = |others: bool| {
+            let mut s = ready();
+            let a = add(&mut s, new("a"));
+            let b = others.then(|| add(&mut s, new("b")));
+            pump(&mut s);
+            answer(&mut s, 1, Ok(json!({ "job": "job-1" })));
+            s.queue.set_paused(true);
+            speak::on_engine(&mut s, &event("tts.error", "job-1", json!({ "code": "no_memory", "message": NO_ROOM })));
+            assert_eq!((s.queue.paused, s.queue.paused_why()), (true, None));
+            (s, a, b)
+        };
+        let (mut s, a, _) = begun(true);
+        assert_eq!((status(&s, a), s.queue.get(a).unwrap().error.as_deref()), (Status::Waiting, Some(NO_ROOM)));
+        s.queue.set_paused(false);
+        assert_eq!(s.queue.get(a).unwrap().error, None);
+        assert!(pump(&mut s));
+        assert_eq!(s.queue.running(), Some(a), "one Resume is enough");
+
+        let (mut s, a, b) = begun(true);
+        s.queue.memory_eased(a);
+        assert_eq!((s.queue.paused, s.queue.get(a).unwrap().error.as_deref()), (true, None));
+        s.queue.remove(a);
+        assert!(s.queue.paused && !pump(&mut s) && s.queue.first_waiting() == b);
+
+        let (s, a, _) = begun(false);
+        assert_eq!(status(&s, a), Status::Failed);
+    }
+
+    #[test]
+    fn a_pause_for_memory_ends_with_the_item_it_paused_at_and_no_other() {
+        let paused = || {
+            let mut s = ready();
+            let ids = ["a", "b", "c"].map(|text| add(&mut s, new(text)));
+            runs_out_of_memory(&mut s, "tts.error");
+            (s, ids)
+        };
+        let (mut s, [a, b, _]) = paused();
+        s.queue.memory_eased(b);
+        s.queue.remove(b);
+        assert_eq!((s.queue.paused, s.queue.paused_why()), (true, Some(NO_ROOM)));
+        s.queue.dirty = false;
+        s.queue.memory_eased(a);
+        assert_eq!((s.queue.paused, s.queue.paused_why(), s.queue.dirty), (false, None, true));
+        assert_eq!(s.queue.get(a).unwrap().error, None);
+        assert!(pump(&mut s));
+        assert_eq!(s.queue.running(), Some(a));
+
+        let (mut s, [a, b, c]) = paused();
+        s.queue.remove(b);
+        s.queue.remove(c);
+        assert!(s.queue.paused);
+        s.queue.remove(a);
+        assert_eq!((s.queue.paused, s.queue.paused_why(), s.queue.items.len()), (false, None, 0));
+    }
+
+    #[test]
+    fn a_users_pause_joined_with_a_pause_for_memory_is_the_users() {
+        let folder = store::Folder::new("both-paused");
+        for user_first in [false, true] {
+            let mut s = ready();
+            add(&mut s, new("a"));
+            add(&mut s, new("b"));
+            runs_out_of_memory(&mut s, "tts.error");
+            let mut other = QueueState::default();
+            other.add(new("c"), 1.0);
+            other.set_paused(true);
+            let (saved, mut q) = if user_first { (other, s.queue) } else { (s.queue, other) };
+            folder.write(&serde_json::to_string(&saved.file()).unwrap());
+            q.read(folder.path());
+            assert_eq!((q.items.len(), q.paused, q.paused_why()), (3, true, None), "{user_first}");
+        }
     }
 
     #[test]
@@ -1040,6 +1151,7 @@ mod run_tests {
     fn a_pause_for_memory_and_its_reason_are_saved_and_a_users_pause_has_none() {
         let mut s = ready();
         add(&mut s, new("a"));
+        add(&mut s, new("b"));
         s.queue.set_paused(true);
         assert_eq!((s.queue.paused, s.queue.paused_why()), (true, None));
         s.queue.set_paused(false);
