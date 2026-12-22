@@ -1,12 +1,13 @@
 [workspace]
 resolver = "3"
-members = ["crates/desktop", "crates/engine-client", "crates/api", "crates/server", "crates/mcp", "crates/release-check", "crates/xtask", "crates/path-view", "crates/licence", "crates/storekit"]
+members = ["crates/desktop", "crates/engine-client", "crates/api", "crates/server", "crates/mcp", "crates/release-check", "crates/xtask", "crates/path-view", "crates/licence", "crates/storekit", "crates/receivers"]
 exclude = ["crates/desktop/vendor"]
 
 [workspace.dependencies]
 mimvox-engine-client = { path = "crates/engine-client" }
 mimvox-api = { path = "crates/api" }
 mimvox-licence = { path = "crates/licence" }
+mimvox-receivers = { path = "crates/receivers" }
 mimvox-storekit = { path = "crates/storekit" }
 anyhow = "1"
 serde = { version = "1", features = ["derive"] }
