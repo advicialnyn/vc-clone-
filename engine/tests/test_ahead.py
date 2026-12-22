@@ -597,7 +597,7 @@ def test_a_pause_with_the_real_lanes_and_one_receiver_less_after_it(data, clock,
         assert sound(data, bid) == sound(data, alone)
 
 
-@pytest.mark.parametrize(("work", "card"), [(0.1, True), (0.05, True), (0.01, True)])
+@pytest.mark.parametrize(("work", "card"), [(0.5, False), (0.1, True), (0.05, True), (0.01, True)])
 def test_speak_with_a_receiver_starts_no_later_than_alone(data, clock, real_lanes, work, card):
     texts = [f"Sentence number {i} is read aloud, and a few more words." for i in range(12)]
     segs = [tts.Segment(text, 100) for text in texts]
