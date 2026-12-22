@@ -446,8 +446,9 @@ pub(crate) fn toggle_take(s: &mut AppState, id: u64) {
     }
     let Some(take) = s.speak.takes.iter().find(|t| t.id == id) else { return };
     let (path, title) = (take.play.clone(), one_line(&take.text));
-    if let Err(e) = playbar::toggle(s, &path, title, Said::key("speak.playbar_result"), playbar::Source::Speak) {
-        shell::toast(s, Tone::Danger, e);
+    match playbar::toggle(s, &path, title, Said::key("speak.playbar_result"), playbar::Source::Speak) {
+        Ok(()) => listen::card_plays(s, &file, &path),
+        Err(e) => shell::toast(s, Tone::Danger, e),
     }
 }
 
@@ -2219,6 +2220,7 @@ pub(super) fn demo_part(s: &mut AppState, item: u64, k: usize, total: usize) {
     let mut a = Active::new(1, -96.0, SAMPLE.into(), "Sage".into());
     a.job = Some("job1".into());
     (a.item, a.chunks, a.total, a.exact) = (item, k - 1, total, true);
+    a.parts = vec!["/tmp/c0.wav".into(); k - 1];
     s.speak.gen_ = Gen::Active(a);
 }
 

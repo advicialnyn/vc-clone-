@@ -183,13 +183,14 @@ fn item_row(s: &AppState, p: Palette, item: &Item) -> El {
     let id = item.id;
     let loaded = player_item(s).filter(|(of, _)| *of == id);
     let mark = |glyph, ink| el().size(SLOT, SLOT).center().child(icon_el(glyph, 16.0, ink).a11y_hidden());
+    let has_sound = item.status == Status::Done || listen::has_live_sound(s, id);
     let lead = match item.status {
-        Status::Running | Status::Done => {
+        Status::Running | Status::Done if has_sound => {
             let on = loaded.is_some_and(|(_, playing)| playing);
             let label = if on { t("speak.pause") } else { t("speak.play") };
             play_button(p, format!("queue-play-{id}"), label, on, move |s| play(s, id))
         }
-        Status::Waiting => el().size(SLOT, SLOT),
+        Status::Waiting | Status::Running | Status::Done => el().size(SLOT, SLOT),
         Status::Failed => mark(&icons::ALERT, p.bad),
         Status::Stopped => mark(&icons::STOP, p.text_faint),
     };
@@ -562,7 +563,23 @@ mod tests {
         let mut rt = mixed(Path::new("/nowhere/a.wav"));
         rt.state.queue.items[0].path = Some("/nowhere/a.mp3".into());
         click(&mut rt, "queue-play-1");
-        assert!(rt.state.queue.get(1).is_none() && rt.state.playbar.now.is_none());
+        assert!(rt.state.queue.get(1).is_none());
+        assert_eq!(loaded(&rt), Some((4, true, playbar::Status::Playing)), "the playlist goes on");
         assert!(says(&rt, &t("history.file_deleted")));
+    }
+
+    #[test]
+    fn the_running_item_has_a_play_button_once_it_has_sound() {
+        let _heavy = CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        for (parts, buttons) in [(vec![], vec!["1"]), (vec!["a0".into()], vec!["4", "1"])] {
+            for autoplay in [true, false] {
+                let rt = drawn(|s| {
+                    scene_mixed(s);
+                    speak::making(s, 4, &parts);
+                    s.settings.autoplay = autoplay;
+                });
+                assert_eq!(keys(&rt, "queue-play-"), buttons);
+            }
+        }
     }
 }

@@ -315,6 +315,7 @@ impl QueueState {
     fn join(&mut self, mut file: store::File) {
         let new: Vec<Item> = self.items.iter().filter(|i| i.id >= self.first_new).cloned().collect();
         let added = !new.is_empty();
+        let cursor = self.cursor.filter(|id| new.iter().any(|i| i.id == *id));
         if added {
             file.items.iter_mut().for_each(|i| i.id += self.next_id);
             file.next_id += self.next_id;
@@ -322,6 +323,7 @@ impl QueueState {
             file.items.extend(new);
         }
         self.load(file);
+        self.cursor = cursor.or(self.cursor);
         self.dirty = added;
     }
 
@@ -567,6 +569,23 @@ mod tests {
         ids.sort_unstable();
         ids.dedup();
         assert_eq!((ids.len(), q.get(next).unwrap().text.as_str()), (3, "next"));
+    }
+
+    #[test]
+    fn the_cursor_stays_on_an_item_of_this_run_when_the_folder_changes() {
+        for (on_mine, after) in [(true, "mine"), (false, "ended")] {
+            let (first, second) = (store::Folder::new("cursor-one"), store::Folder::new("cursor-two"));
+            saved(&first, "old");
+            saved(&second, "theirs");
+            let mut q = QueueState::default();
+            q.read(first.path());
+            let (mine, ended) = (q.add(new("mine"), 2.0), q.add(new("ended"), 3.0));
+            q.stopped(mine);
+            q.stopped(ended);
+            q.cursor = Some(if on_mine { mine } else { 1 });
+            q.read(second.path());
+            assert_eq!(q.get(q.cursor.unwrap()).unwrap().text, after);
+        }
     }
 
     fn saved(folder: &store::Folder, text: &str) {

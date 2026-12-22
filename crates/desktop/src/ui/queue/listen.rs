@@ -7,7 +7,7 @@ use crate::state::AppState;
 use crate::ui::components::Tone;
 use crate::ui::{book, errors, history, playbar, refclip, shell, speak};
 use serde_json::Value;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// An `outputs.play` request waiting for its answer.
 pub struct PlayReq {
@@ -76,7 +76,7 @@ pub fn pick(s: &mut AppState, id: u64) {
     }
     let Some(at) = s.queue.items.iter().position(|i| i.id == id) else { return };
     let status = s.queue.items[at].status;
-    if !matches!(status, Status::Done | Status::Running) {
+    if status != Status::Done && !has_live_sound(s, id) {
         return;
     }
     s.playbar.listening = true;
@@ -86,12 +86,27 @@ pub fn pick(s: &mut AppState, id: u64) {
             drop_deleted(s, id);
             advance(s);
         }
-    } else if speak::live_parts(s).is_some_and(|(_, parts, ..)| !parts.is_empty()) {
+    } else {
         play_live(s);
-    } else if s.settings.autoplay {
-        // It has no sound yet: a free player starts it as soon as enough is made.
-        playbar::stop(s);
     }
+}
+
+/// The item is being made and has sound to play.
+pub(super) fn has_live_sound(s: &AppState, id: u64) -> bool {
+    speak::live_parts(s).is_some_and(|(of, parts, ..)| of == id && !parts.is_empty())
+}
+
+/// A result card started `play`, the sound of the result `file`: the same as picking its item, if the queue has it.
+pub(in crate::ui) fn card_plays(s: &mut AppState, file: &Path, play: &Path) {
+    let Some(id) = s.queue.items.iter().find(|i| i.path.as_deref() == Some(file)).map(|i| i.id) else { return };
+    let Some(now) = s.playbar.now.as_mut() else { return };
+    if now.item == Some(id) || now.path != play || now.status != playbar::Status::Playing {
+        return;
+    }
+    now.item = Some(id);
+    s.playbar.listening = true;
+    s.queue.cursor = Some(id);
+    s.queue.change(id, |i| i.play = Some(play.to_path_buf()));
 }
 
 /// The player's track is this item: live from the job that makes it, or its finished file. What an earlier try left
@@ -729,17 +744,7 @@ pub(super) mod tests {
         let mut s = app();
         add(&mut s, new("a"));
         begin(&mut s, "j1");
-        s.speak.takes = vec![speak::Take {
-            id: 70,
-            text: "card".into(),
-            voice: String::new(),
-            path: card.0.clone(),
-            play: card.0.clone(),
-            duration_s: 1.0,
-            elapsed_s: None,
-            created: 1.0,
-            personal: false,
-        }];
+        s.speak.takes = vec![self::card(70, card)];
         speak::toggle_take(&mut s, 70);
         assert_eq!(s.shell.asked.as_ref().unwrap().last().unwrap().0, "outputs.play");
         chunk(&mut s, "j1", "a0", 1);
@@ -912,6 +917,81 @@ pub(super) mod tests {
             answer(&mut s, Err(EngineError::new(code, "No.")));
             assert_eq!((s.queue.items.len(), s.shell.toasts.len()), (left, 1), "{code}");
             assert_eq!(next_after(&s.queue.items, s.queue.cursor, false), Next::Nothing);
+        }
+    }
+
+    fn card(id: u64, made: &Made) -> speak::Take {
+        speak::Take {
+            id,
+            text: "card".into(),
+            voice: String::new(),
+            path: made.0.clone(),
+            play: made.0.clone(),
+            duration_s: 1.0,
+            elapsed_s: None,
+            created: 1.0,
+            personal: false,
+        }
+    }
+
+    #[test]
+    fn a_result_card_plays_as_its_item() {
+        let (a, b) = (Made::new("as-item-a.wav"), Made::new("as-item-b.wav"));
+        let mut s = app();
+        s.queue.load(file(vec![done(1, &a), done(2, &b)]));
+        s.speak.takes = vec![card(70, &a)];
+        playbar::close(&mut s);
+        speak::toggle_take(&mut s, 70);
+        assert_eq!((now(&s), s.queue.cursor, in_player(&s, 1)), (Some((1, false)), Some(1), true));
+        add(&mut s, new("c"));
+        assert_eq!(now(&s), Some((1, false)), "a lone new text does not cut it off");
+        s.queue.cursor = Some(2);
+        speak::toggle_take(&mut s, 70);
+        let n = s.playbar.now.as_ref().unwrap();
+        assert_eq!((n.status, s.queue.cursor), (playbar::Status::Paused, Some(2)), "a pause chooses nothing");
+        speak::toggle_take(&mut s, 70);
+        end_track(&mut s);
+        begin(&mut s, "j3");
+        chunk(&mut s, "j3", "c0", 1);
+        assert_eq!(now(&s), Some((3, true)));
+    }
+
+    #[test]
+    fn a_result_card_that_was_fetched_plays_as_its_item() {
+        let (a, wav) = (Made::new("fetched.mp3"), Made::new("fetched.wav"));
+        let mut s = app();
+        s.queue.load(file(vec![Item { play: None, ..done(1, &a) }]));
+        s.speak.takes = vec![card(70, &a)];
+        speak::toggle_take(&mut s, 70);
+        answer(&mut s, Ok(json!({ "path_play": wav.0 })));
+        assert_eq!((now(&s), in_player(&s, 1)), (Some((1, false)), true));
+    }
+
+    #[test]
+    fn a_result_that_is_not_in_the_queue_is_no_item() {
+        let (a, b) = (Made::new("no-item-a.wav"), Made::new("no-item-b.wav"));
+        let mut s = app();
+        s.queue.load(file(vec![done(1, &a)]));
+        s.speak.takes = vec![card(70, &b)];
+        speak::toggle_take(&mut s, 70);
+        assert!(s.playbar.now.is_some() && now(&s).is_none());
+    }
+
+    #[test]
+    fn the_running_item_can_be_picked_once_it_has_sound() {
+        let a = Made::new("sound-a.wav");
+        for autoplay in [true, false] {
+            let mut s = app();
+            s.settings.autoplay = autoplay;
+            s.queue.load(file(vec![done(1, &a)]));
+            add(&mut s, new("b"));
+            pick(&mut s, 1);
+            begin(&mut s, "j2");
+            pick(&mut s, 2);
+            assert_eq!((now(&s), s.queue.cursor), (Some((1, false)), Some(1)), "{autoplay}: nothing to play yet");
+            event(&mut s, "j2", "tts.chunk", json!({ "path": "b0", "duration_s": 1.0, "segments": 9, "rtf": 9.0 }));
+            pick(&mut s, 2);
+            assert_eq!(now(&s), Some((2, true)), "{autoplay}");
         }
     }
 }
