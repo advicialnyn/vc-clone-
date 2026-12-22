@@ -1,7 +1,7 @@
 import asyncio
 import json
-import os
 import stat
+import subprocess
 import sys
 
 import pytest
@@ -15,7 +15,7 @@ LINE = f"mimvox://192.168.0.7:7862/{CODE}"
 PLACE = "mimvox://192.168.0.7:7862"
 
 LINK = r"""
-import json, sys, wave
+import json, struct, sys, wave
 from pathlib import Path
 
 data = Path(sys.argv[sys.argv.index("--data-dir") + 1])
@@ -23,6 +23,14 @@ data = Path(sys.argv[sys.argv.index("--data-dir") + 1])
 
 def say(**msg):
     print(json.dumps(msg), flush=True)
+
+
+def speech(path, text, seconds=2.0, rate=24000, channels=1):
+    with wave.open(path, "wb") as out:
+        out.setparams((channels, 2, rate, 0, "NONE", ""))
+        out.writeframes(struct.pack("<h", 99) * int(seconds * rate) * channels)
+    with open(path, "ab") as fh:
+        fh.write(("far:" + text).encode())
 
 
 def note(msg):
@@ -62,7 +70,12 @@ for line in sys.stdin:
         say(event="state", connected=False, reason="lost")
         say(id=msg["id"], ok=False, code="lost", error="lost")
         continue
-    Path(msg["out"]).write_text("far:" + text, encoding="utf-8")
+    speech(msg["out"], text, **{"empty": {"seconds": 0}, "endless": {"seconds": 300}, "rate": {"rate": 100},
+                                "channels": {"channels": 9}, "a long sentence " * 20: {"seconds": 0.1}}.get(text, {}))
+    if text == "no sound":
+        Path(msg["out"]).write_bytes(b"RIFF, or so it says")
+    if text == "no file":
+        Path(msg["out"]).unlink()
     say(id=msg["id"], ok=True, result={"path": msg["out"], "duration_s": 2.0, "elapsed_s": 0.1, "device": "RTX"})
 """
 
@@ -125,7 +138,8 @@ def connected(r):
 async def make(where, tmp_path, text, voice=None):
     out = tmp_path / "out.wav"
     await where.synthesize(voice or Voice(work=0.0), text, "en", str(tmp_path / "reference.wav"), SynthParams(out))
-    return out.read_text(encoding="utf-8")
+    made = out.read_bytes()
+    return made[made.rfind(b"far:") :].decode() if made.startswith(b"RIFF") else made.decode()
 
 
 @pytest.mark.parametrize(
@@ -192,8 +206,6 @@ def test_added_changed_kept_and_removed(run, tmp_path):
 
         kept = tmp_path / "receivers.json"
         assert CODE in kept.read_text(encoding="utf-8")
-        if os.name != "nt":
-            assert stat.S_IMODE(kept.stat().st_mode) == 0o600
 
         off = await receivers.receivers_set(ctx, {"id": rid, "on": False, "name": " Attic "})
         assert [(r["name"], r["on"], r["connected"], r["reason"]) for r in off["receivers"]] == [
@@ -289,7 +301,7 @@ def test_a_block_goes_there_and_back(run, tmp_path):
         params = SynthParams(tmp_path / "s.wav", 0.6, "fast", 1.25, reference_text="hi", style="sad", timbre="t.wav")
         await where.synthesize(voice, "Hello.", "EN", str(tmp_path / "reference.wav"), params)
         assert voice.calls == []
-        assert (tmp_path / "s.wav").read_text(encoding="utf-8") == "far:Hello."
+        assert (tmp_path / "s.wav").read_bytes().endswith(b"far:Hello.")
         said = await ctx.until(lambda r: r["blocks"] == 1 and not r["busy"])
         assert said["speech_s"] == 2.0
         assert any(told["receivers"] and told["receivers"][0]["busy"] for told in ctx.told)
@@ -317,6 +329,19 @@ def test_a_block_goes_there_and_back(run, tmp_path):
     }
 
 
+def test_only_this_user_can_read_the_codes(tmp_path):
+    kept = tmp_path / "receivers.json"
+    for name in ("one", "two"):
+        receivers._write(kept, [receivers.Saved("1", LINE, name)])
+        assert [s.name for s in receivers._read(kept)] == [name]
+        if sys.platform == "win32":
+            listed = subprocess.run(["icacls", str(kept)], capture_output=True, text=True, check=True).stdout
+            assert listed.count(":(") == 1
+            assert ":(F)" in listed
+        else:
+            assert stat.S_IMODE(kept.stat().st_mode) == 0o600
+
+
 @pytest.mark.parametrize("how", ["lost", "busy", "bad_request", "no_memory", "die", "leave"])
 def test_what_fails_there_is_made_here(run, tmp_path, how):
     async def body(ctx, where):
@@ -328,6 +353,20 @@ def test_what_fails_there_is_made_here(run, tmp_path, how):
         if how == "die":
             assert (await ctx.until(connected))["blocks"] == 0
             assert sum("address" in msg for msg in log(tmp_path)) == 2
+
+    run(body)
+
+
+@pytest.mark.parametrize(
+    "text", ["no sound", "no file", "empty", "endless", "rate", "channels", "a long sentence " * 20]
+)
+def test_sound_that_cannot_be_right_is_made_here(run, tmp_path, text):
+    async def body(ctx, where):
+        await receivers.receivers_add(ctx, {"address": LINE})
+        await ctx.until(connected)
+        assert await make(where, tmp_path, text, Voice(work=0.0, cpu=True)) == f"host:{text}"
+        assert where.receivers[0].resting()
+        assert ctx.told[-1]["receivers"][0]["blocks"] == 0
 
     run(body)
 

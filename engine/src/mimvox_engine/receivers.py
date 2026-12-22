@@ -15,6 +15,9 @@ import sys
 from pathlib import Path
 from typing import Any
 
+import numpy as np
+import soundfile as sf
+
 from . import aio, config, licence
 from .backends import TtsBackend
 from .i18n import t
@@ -231,6 +234,7 @@ class Receiver(Lane):
             if exc.code == "busy":
                 raise Busy(str(exc)) from exc
             raise
+        await aio.run_io(_check_sound, attempt.out, block.text, p.duration_factor)
         self.learn(block, float(done.get("elapsed_s") or 0.0) if cold else attempt.ran())
         if not attempt.lost:
             self.blocks += 1
@@ -349,6 +353,20 @@ class Receivers:
 RECEIVERS = Receivers()
 
 
+def _check_sound(path: Path, text: str, duration_factor: float) -> None:
+    """Raises when what came cannot be speech of ``text``: a broken file would end the whole job later."""
+    with sf.SoundFile(path) as fh:
+        seconds = fh.frames / fh.samplerate
+        letters = sum(c.isalnum() for c in text)
+        shortest = max(0.02, letters / 100 * min(1.0, duration_factor))
+        longest = (30 + 1.5 * len(text)) * max(1.0, duration_factor)
+        good = fh.format in ("WAV", "WAVEX") and 8000 <= fh.samplerate <= 192_000 and fh.channels <= 2
+        if not good or not shortest <= seconds <= longest:
+            raise ValueError(f"{fh.format}, {fh.samplerate} Hz, {fh.channels} channels, {seconds:.2f} s")
+        if len(sound := fh.read(dtype="float32")) != fh.frames or not np.isfinite(sound).all():
+            raise ValueError("the sound is broken")
+
+
 def _path(ctx: Context) -> Path:
     return Path(ctx.data_dir) / FILE
 
@@ -367,10 +385,37 @@ def _read(path: Path) -> list[Saved]:
 def _write(path: Path, wanted: list[Saved]) -> None:
     tmp = path.with_name(path.name + ".tmp")
     tmp.unlink(missing_ok=True)
-    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+    os.close(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600))
+    if sys.platform == "win32":
+        _owner_only(tmp)
+    with tmp.open("w", encoding="utf-8") as fh:
         json.dump({"receivers": [dataclasses.asdict(s) for s in wanted]}, fh, ensure_ascii=False, indent=2)
     tmp.replace(path)
+
+
+def _owner_only(path: Path) -> None:
+    """A data folder outside the user's profile gives its files to every user of the computer."""
+    system = Path(os.environ.get("SYSTEMROOT") or r"C:\Windows") / "System32"
+
+    def run(program: str, *args: str) -> str:
+        return subprocess.run(
+            [str(system / program), *args],
+            capture_output=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=30,
+            check=True,
+            stdin=subprocess.DEVNULL,
+            creationflags=aio.NO_WINDOW,
+        ).stdout
+
+    try:
+        me = re.search(r"S-1-[\d-]+", run("whoami.exe", "/user", "/fo", "csv", "/nh"))
+        if me is None:
+            raise OSError("no user")
+        run("icacls.exe", str(path), "/inheritance:r", "/grant:r", f"*{me[0]}:F")
+    except (OSError, subprocess.SubprocessError) as exc:  # a drive without access lists, such as exFAT
+        log.warning("%s can be read by the other users of this computer: %s", FILE, type(exc).__name__)
 
 
 # The driver itself is asked: nvidia-smi lists the cards in another order than CUDA numbers them.
