@@ -99,7 +99,7 @@ pub async fn hashed(path: &FullPath) -> io::Result<HashedFile> {
 }
 
 impl HashedFile {
-    fn read(mut file: File) -> io::Result<Self> {
+    pub(crate) fn read(mut file: File) -> io::Result<Self> {
         let mut hash = Sha256::new();
         let size = io::copy(&mut file, &mut hash)?;
         Ok(Self { sha256: hex(&hash.finalize()), size, file })
@@ -273,6 +273,7 @@ where
         let end = end.clone();
         async move {
             tokio::select! {
+                biased;
                 () = end.cancelled() => {}
                 r = writer.run(messages_out, files_out) => if r.is_err() { end.cancel() },
             }

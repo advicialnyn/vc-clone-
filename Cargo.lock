@@ -3069,6 +3069,7 @@ dependencies = [
  "mimvox-api",
  "mimvox-engine-client",
  "mimvox-licence",
+ "mimvox-receivers",
  "reqwest 0.13.5",
  "serde_json",
  "tempfile",

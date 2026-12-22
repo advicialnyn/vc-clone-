@@ -183,10 +183,15 @@ async fn bytes_changed_on_the_way_end_the_connection() {
         b_far.write_all(&shake).await.unwrap();
         b_far.read_exact(&mut shake).await.unwrap();
         a_far.write_all(&shake).await.unwrap();
-        let mut first = vec![0; 40];
-        a_far.read_exact(&mut first).await.unwrap();
-        first[20] ^= 1;
-        b_far.write_all(&first).await.unwrap();
+        for change in [0, 1] {
+            let mut len = [0; 2];
+            a_far.read_exact(&mut len).await.unwrap();
+            let mut sealed = vec![0; usize::from(u16::from_be_bytes(len))];
+            a_far.read_exact(&mut sealed).await.unwrap();
+            sealed[9] ^= change;
+            b_far.write_all(&len).await.unwrap();
+            b_far.write_all(&sealed).await.unwrap();
+        }
         let _ = tokio::io::copy_bidirectional(&mut a_far, &mut b_far).await;
     });
     let ((host, _rx), (_tx, mut from_host)) = joined(a, b, &dir).await;

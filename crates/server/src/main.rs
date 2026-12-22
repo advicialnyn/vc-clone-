@@ -53,6 +53,9 @@ enum Command {
         #[command(subcommand)]
         action: licence::Action,
     },
+    /// Connects this computer's engine to one receiver; the engine starts it and tells it the address.
+    #[command(hide = true)]
+    Link,
 }
 
 #[derive(Subcommand)]
@@ -97,6 +100,7 @@ fn run(cli: Cli) -> anyhow::Result<()> {
         Some(Command::Token { action: TokenAction::Show }) => return show_token(&data_dir),
         Some(Command::Token { action: TokenAction::New }) => return new_token(&data_dir),
         Some(Command::Licence { action }) => return licence::run(action, &data_dir, named),
+        Some(Command::Link) => return mimvox_receivers::link::run(&data_dir),
         None if cli.show_token => return show_token(&data_dir),
         None => {}
     }
