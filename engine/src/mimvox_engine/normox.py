@@ -32,6 +32,8 @@ _PROTECTED = r"(?<!\d)\[(?:[A-Za-z]+|[A-Z]{1,2}[0-2]?(?: [A-Z]{1,2}[0-2]?)*)\]"
 _SIGNS = "\u0300-\u036f\u0591-\u05c7\u064b-\u065f\u0900-\u0963\u0966-\u109f\u1780-\u17d3"
 _TOKEN = re.compile(rf"{_PROTECTED}|[{_CJK}]|(?:[^\W{_CJK}]|[{_SIGNS}])+|[^\w\s]")
 _KEPT = re.compile(_PROTECTED)
+# Normox writes these as a plain apostrophe; that alone is no change, and the text keeps its own sign.
+_APOSTROPHES = str.maketrans(dict.fromkeys("’ʼ‘`´", "'"))
 
 # Under this share the model's choice counts as unsure. On web text that marks 7 % of the changes: one in three of them
 # is wrong, and together they are a third of all wrong ones.
@@ -98,7 +100,7 @@ def _glued(tokens: list[re.Match[str]], i: int) -> bool:
 
 def _changes(line: str, said: str) -> Iterator[_Change]:
     """What to replace in ``line`` to get ``said``, as whole words."""
-    old, new = list(_TOKEN.finditer(line)), list(_TOKEN.finditer(said))
+    old, new = (list(_TOKEN.finditer(text.translate(_APOSTROPHES))) for text in (line, said))
     matcher = SequenceMatcher(None, [m[0] for m in old], [m[0] for m in new], autojunk=False)
     spans: list[list[int]] = []
     for tag, *span in matcher.get_opcodes():

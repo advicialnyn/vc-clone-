@@ -173,6 +173,7 @@ def _new_chapter_state() -> dict[str, Any]:
         "segments": 0,
         "bytes": 0,
         "chars_done": 0,
+        "chars_spoken": 0,
         "audio_s": 0.0,
         "elapsed_s": 0.0,
         "path": None,
@@ -294,7 +295,10 @@ def _totals(book: dict[str, Any], state: dict[str, Any]) -> dict[str, Any]:
     done_chars = 0
     for i, c in enumerate(chapters):
         cs = chs[i] if i < len(chs) else {}
-        done_chars += int(c.get("chars") or 0) if cs.get("status") == "done" else int(cs.get("chars_done") or 0)
+        chars, part = int(c.get("chars") or 0), int(cs.get("chars_done") or 0)
+        if spoken := int(cs.get("chars_spoken") or 0):  # written as words, the text is longer than it was
+            part = round(chars * min(part / spoken, 1.0))
+        done_chars += chars if cs.get("status") == "done" else part
     audio = float(state.get("audio_s") or 0.0)
     elapsed = float(state.get("elapsed_s") or 0.0)
     eta = None
@@ -1185,6 +1189,7 @@ def _prepare_chapter_locked(
                 fh.truncate(keep)
     cs["status"] = "partial"
     cs["segments"] = len(segs)
+    cs["chars_spoken"] = sum(len(s[0]) for s in segs)
     _save_state(data, bid, state)
     return segs
 

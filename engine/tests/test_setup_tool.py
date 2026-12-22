@@ -952,6 +952,20 @@ def test_the_noise_removal_model_is_the_same_on_every_device(tmp_path, monkeypat
     assert fetched == ["dpdfnet2_48khz_hr.onnx"]
 
 
+def test_setup_goes_on_without_a_normox_model_it_cannot_fetch(tmp_path, monkeypatch, capsys):
+    tried = []
+
+    def fetch(url, target, sha, label):
+        tried.append(label)
+        raise setup.SetupError(f"Downloading {label} failed.")
+
+    monkeypatch.setattr(setup, "fetch_checked", fetch)
+    make(tmp_path / "data").normox_models()
+    assert tried == ["Normox (cs)"]
+    out = capsys.readouterr()
+    assert "Mimvox works without Normox in the languages that are missing." in out.out + out.err
+
+
 def test_omniasr_is_installed_only_when_asked(tmp_path):
     s = make(tmp_path / "data", gpu=setup.Gpu("cuda"))
     s.resolve_components(setup.parse_args([]))

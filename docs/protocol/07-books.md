@@ -183,8 +183,8 @@ How a book with `voices` is read (`cast.py`):
   `book.cancel` of an unfinished one) loses its `segments/<NNN>.json`.
 - `<data>/books/<id>/book.json`: `{"id","title","source","format","created","folder","settings":{...},"licence","words","ref"?,
   "chapters":[{"title","text","words","file","chars"}]}`; `state.json`: `{"status","current","audio_s","elapsed_s",
-  "chapters":[{"status","segment","segments","bytes","chars_done","audio_s","elapsed_s","path","duration_s","level",
-  "segments_path"}],
+  "chapters":[{"status","segment","segments","bytes","chars_done","chars_spoken","audio_s","elapsed_s","path","duration_s",
+  "level","segments_path"}],
   "m4b","error","updated"}`.
 
 ## Output files

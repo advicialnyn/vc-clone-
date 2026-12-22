@@ -144,3 +144,11 @@ def test_the_method_tells_what_it_is_not_sure_of(monkeypatch):
         {"text": "сьому", "was": "7", "sure": False, "others": ["сьоме"]},
         {"text": "п'ять", "was": "5"},
     ]
+
+
+@pytest.mark.parametrize("sign", "’ʼ‘`´")
+def test_another_apostrophe_is_no_change(sign):
+    assert changes(f"Don{sign}t go, it{sign}s John{sign}s.", "Don't go, it's John's.") == []
+    assert changes(f"It{sign}s 5.", "It's five.") == [("5", "five")]
+    # The rules of a language without a model leave the sign as it is.
+    assert changes(f"John{sign}s 5.", f"John{sign}s five.") == [("5", "five")]

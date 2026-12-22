@@ -382,7 +382,7 @@ fn opened(s: &mut AppState, file: TextImport, purpose: Purpose) {
             })
             .collect::<Vec<_>>()
             .join("\n\n");
-        super::speak::replace_text(&mut s.speak.text, &joined);
+        super::speak::take_text(s, &joined);
         s.book.shown = false;
         return;
     }

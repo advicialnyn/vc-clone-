@@ -2850,8 +2850,11 @@ class Setup:
         ]
         if missing:
             say("Normox, which writes numbers as words: downloading (about 27 MB)...")
-        for code, sha in missing:
-            fetch_checked(NORMOX_URL.format(code), folder / NORMOX_FILE.format(code), sha, f"Normox ({code})")
+        try:
+            for code, sha in missing:
+                fetch_checked(NORMOX_URL.format(code), folder / NORMOX_FILE.format(code), sha, f"Normox ({code})")
+        except SetupError as error:  # everything else works without it: the app leaves out the missing languages
+            warn(f"{error} Mimvox works without Normox in the languages that are missing.")
 
     def denoise_model(self) -> None:
         name, size, sha = DPDFNET

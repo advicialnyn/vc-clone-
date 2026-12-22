@@ -128,9 +128,7 @@ impl Normox {
         }
         let before = std::mem::replace(&mut self.seen, text.to_owned());
         if let Some((_, marks)) = self.kept.take_if(|(kept, _)| kept == text) {
-            if !self.marks.is_empty() {
-                self.kept = Some((before, std::mem::take(&mut self.marks)));
-            }
+            self.kept = Some((before, std::mem::take(&mut self.marks)));
             self.marks = marks;
         } else if !self.marks.is_empty() {
             let (old, new) = edit(&before, text);
@@ -169,6 +167,11 @@ impl Normox {
         }
     }
 
+    /// Another text takes the place of this one: an answer still on its way is for the old one.
+    pub fn leave(&mut self) {
+        self.req = None;
+    }
+
     fn lit(&self) -> bool {
         !self.edited && !self.all(false).is_empty()
     }
@@ -192,8 +195,9 @@ impl Normox {
         self.menu = None;
     }
 
-    /// Puts `with` in place of the marks' words as one undo step.
+    /// Puts `with` in place of the marks' words as one undo step, which brings back these marks too.
     fn swap(&mut self, edit: &mut TextEdit, which: &[usize], with: impl Fn(&Mark) -> String) {
+        self.kept = Some((self.seen.clone(), self.marks.clone()));
         let caret = edit.focus;
         let mut moved = caret;
         edit.undo_group(|edit| {
@@ -239,12 +243,14 @@ impl Normox {
             }
             at += len;
         }
+        let before = (self.seen.clone(), self.marks.clone());
         let new: Vec<_> = found.iter().map(|m| m.at.start).collect();
         self.marks.extend(found);
         self.marks.sort_by_key(|m| m.at.start);
         let which: Vec<usize> = (0..self.marks.len()).filter(|&i| new.contains(&self.marks[i].at.start)).collect();
         if !which.is_empty() {
             self.swap(edit, &which, |m| m.said.clone());
+            self.kept = Some(before);
         }
         which.len()
     }
@@ -637,6 +643,36 @@ mod tests {
         assert_eq!(n.write(&mut e, again), 1);
         assert_eq!(e.text, "Це 5 км і три дні. Сім");
         assert_eq!(marked(&n), ["5 км", "три", "Сім"]);
+    }
+
+    #[test]
+    fn undo_after_the_whole_text_went_back_brings_the_marks_too() {
+        let (mut n, mut e) = written();
+        let words = e.text.clone();
+        let all = n.all(false);
+        n.swap(&mut e, &all, |m| m.was.clone());
+        assert_eq!(e.text, "Це 5 км і 3 дні.");
+        e.undo();
+        n.follow(&e.text);
+        assert_eq!((e.text.as_str(), marked(&n)), (words.as_str(), vec!["п'ять кілометрів", "три"]));
+        assert!(n.lit());
+        e.redo();
+        n.follow(&e.text);
+        assert_eq!((n.all(true), n.lit()), (vec![0, 1], false));
+    }
+
+    #[test]
+    fn a_late_answer_does_not_touch_a_text_opened_meanwhile() {
+        let mut s = AppState::default();
+        s.shell.asked = Some(Vec::new());
+        s.speak.text = TextEdit::new("Це 5 км.");
+        run(&mut s);
+        let id = s.normox.req.unwrap();
+        speak::take_text(&mut s, "Інший текст, 7 км.");
+        let answer = json!({ "pieces": [{ "text": "Це " }, { "text": "п'ять", "was": "5" }, { "text": " км." }] });
+        on_engine(&mut s, &EngineMsg::Response { id, result: Ok(answer) });
+        assert_eq!(s.speak.text.text, "Інший текст, 7 км.");
+        assert_eq!(s.shell.asked.as_ref().unwrap().len(), 1, "Normox was not pressed for this text");
     }
 
     fn doubted() -> (Normox, TextEdit) {

@@ -865,6 +865,12 @@ pub fn replace_text(t: &mut TextEdit, text: &str) {
     t.focused = true;
 }
 
+/// Puts another text in the place of the one in Speak.
+pub fn take_text(s: &mut AppState, text: &str) {
+    s.normox.leave();
+    replace_text(&mut s.speak.text, text);
+}
+
 pub(super) const WORDS_PER_S: f32 = 2.6;
 /// A take shorter than this is mostly start-up time: it says little about the speed.
 const SPEED_SAMPLE_S: f32 = 30.0;
@@ -913,7 +919,7 @@ fn text_panel(s: &AppState, p: Palette, cx: &mut Cx<AppState>) -> El {
     );
     let clear =
         icon_button_if(p, "speak-clear", &icons::TRASH, &t("speak.clear"), !s.speak.text.text.is_empty(), |s| {
-            replace_text(&mut s.speak.text, "")
+            take_text(s, "")
         });
     // The head is pinned over the panel's top edge: in a narrow window it stops short of the title.
     let width = |key: &str| cx.layout_with(key, |r| r[2]);
