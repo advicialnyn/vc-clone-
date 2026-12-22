@@ -949,7 +949,13 @@ impl Glide {
         self.shown_s
     }
 
+    /// The part (0..1) of `n`'s bar to show at `now`. `n` can have a part of the speech that `h` does not know of yet.
+    fn part(&mut self, n: &Now, h: &Heard, speed: f32, now: std::time::Instant) -> f32 {
+        self.at(h, speed, now) / span_s(n)
+    }
+
     /// The fraction of the track to show now; `None` before any report.
+    #[cfg(windows)]
     pub(super) fn step(&mut self, speed: f32) -> Option<f32> {
         let h = heard().filter(|h| h.len_s > 0.0)?;
         Some(self.at(&h, speed, std::time::Instant::now()) / h.len_s)
@@ -974,11 +980,8 @@ fn glide(s: &mut AppState, tx: &mut rune::Tx) {
         glide.rest();
         return;
     };
-    let track = n.track;
-    if heard().is_some_and(|h| h.track == track)
-        && let Some(frac) = glide.step(s.playbar.speed)
-    {
-        place(frac * n.len_s / span_s(n), false);
+    if let Some(h) = heard().filter(|h| h.track == n.track && h.len_s > 0.0) {
+        place(glide.part(n, &h, s.playbar.speed, std::time::Instant::now()), false);
     }
     let clock = tx.clock();
     tx.wake_at(((clock * GLIDE_HZ).floor() + 1.0) / GLIDE_HZ);
@@ -2021,6 +2024,18 @@ mod tests {
         let h = Heard { track: 1, pos_s: 1.0, len_s: 60.0, at: t0, jump: 1 };
         assert_eq!(glide.at(&h, 2.0, t0), 1.0);
         assert!((glide.at(&h, 2.0, t0 + secs(0.1)) - 1.2).abs() < 1e-3);
+    }
+
+    #[test]
+    fn a_new_part_of_live_speech_does_not_move_the_knob_ahead() {
+        let t0 = Instant::now();
+        let mut glide = Glide::new();
+        let h = Heard { track: 1, pos_s: 5.0, len_s: 10.0, at: t0, jump: 1 };
+        let mut n = Now { loaded: Some(0.25), ..track(5.0, 10.0, true) };
+        assert_eq!(glide.part(&n, &h, 1.0, t0), 0.125);
+        // The audio thread has not reported the new length yet.
+        (n.len_s, n.loaded) = (20.0, Some(0.5));
+        assert_eq!(glide.part(&n, &h, 1.0, t0), 0.125);
     }
 
     fn ms(v: u64) -> Duration {
