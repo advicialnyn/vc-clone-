@@ -5,7 +5,7 @@ use crate::engine::protocol;
 use crate::i18n::{t, tf};
 use crate::state::AppState;
 use crate::ui::components::Tone;
-use crate::ui::{errors, history, playbar, refclip, shell, speak};
+use crate::ui::{book, errors, history, playbar, refclip, shell, speak};
 use serde_json::Value;
 use std::path::PathBuf;
 
@@ -42,12 +42,13 @@ pub fn follows(s: &AppState) -> bool {
     s.settings.autoplay && s.playbar.listening
 }
 
-fn microphone_open(s: &AppState) -> bool {
-    s.record.recording() || refclip::recording(s)
+/// A recording is being made, or a book waits for its next chapter to play.
+fn held(s: &AppState) -> bool {
+    s.record.recording() || refclip::recording(s) || book::fetching_chapter(s)
 }
 
 pub fn advance(s: &mut AppState) {
-    while follows(s) && playbar::free(s) && s.queue.play_req.is_none() && !microphone_open(s) {
+    while follows(s) && playbar::free(s) && s.queue.play_req.is_none() && !held(s) {
         let ready = speak::live_parts(s).is_some_and(|(.., ready)| ready);
         match next_after(&s.queue.items, s.queue.cursor, ready) {
             Next::File(id) if !play_file(s, id, false) => s.queue.cursor = Some(id),
@@ -217,7 +218,7 @@ pub(super) mod tests {
     use super::super::{QueueState, Status, add, pump, retry, store};
     use super::*;
     use crate::engine::protocol::{EngineError, Event};
-    use crate::ui::{refclip, settings, shell::EngineStatus};
+    use crate::ui::{settings, shell::EngineStatus};
     use serde_json::{Value, json};
 
     fn item(id: u64, status: Status) -> Item {
@@ -363,6 +364,7 @@ pub(super) mod tests {
 
     fn hear(s: &mut AppState, msg: &EngineMsg) {
         speak::on_engine(s, msg);
+        book::on_engine(s, msg);
         on_engine(s, msg);
     }
 
@@ -671,6 +673,49 @@ pub(super) mod tests {
             }
             assert_eq!(now(&s), Some((1, false)), "{n}");
         }
+    }
+
+    /// A book's chapter 2 has just ended, its last one is an MP3 the engine is asked for, and item 1 of the queue is
+    /// made meanwhile.
+    fn between_chapters(made: &Made) -> AppState {
+        let mut s = app();
+        add(&mut s, new("a"));
+        begin(&mut s, "j1");
+        book::scene_finished(&mut s);
+        let chapters = &mut s.book.project.as_mut().unwrap().chapter_list;
+        chapters.truncate(3);
+        chapters[2].path = Some("/o/03.mp3".into());
+        s.playbar.now.as_mut().unwrap().status = playbar::Status::Ended;
+        book::on_track_ended(&mut s);
+        on_ended(&mut s);
+        assert_eq!(s.shell.asked.as_ref().unwrap().last().unwrap().0, "book.play");
+        chunk(&mut s, "j1", "a0", 1);
+        finish(&mut s, "j1", made);
+        s
+    }
+
+    #[test]
+    fn nothing_of_the_queue_plays_between_two_chapters_of_a_book() {
+        let (a, chapter) = (Made::new("book-a.wav"), Made::new("book-3.wav"));
+        let mut s = between_chapters(&a);
+        assert_eq!((opened(&s).len(), s.queue.cursor), (0, None));
+        answer(&mut s, Ok(json!({ "path_play": chapter.0 })));
+        assert_eq!((opened(&s), now(&s)), (vec![chapter.0.to_string_lossy().into_owned()], None));
+        assert_eq!(s.queue.cursor, None, "the item is still to be heard");
+        s.playbar.now.as_mut().unwrap().status = playbar::Status::Ended;
+        book::on_track_ended(&mut s);
+        on_ended(&mut s);
+        assert_eq!(now(&s), Some((1, false)));
+    }
+
+    #[test]
+    fn a_chapter_that_cannot_be_played_gives_the_player_back() {
+        let a = Made::new("book-b.wav");
+        let mut s = between_chapters(&a);
+        assert!(opened(&s).is_empty());
+        answer(&mut s, Err(EngineError::new("internal", "No.")));
+        advance(&mut s);
+        assert_eq!(now(&s), Some((1, false)));
     }
 
     #[test]
