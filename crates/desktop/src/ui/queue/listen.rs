@@ -43,7 +43,7 @@ pub fn follows(s: &AppState) -> bool {
 }
 
 /// A recording is being made, or the sound of a chapter or of a result the user pressed is on its way.
-fn held(s: &AppState) -> bool {
+pub(in crate::ui) fn held(s: &AppState) -> bool {
     s.record.recording() || refclip::recording(s) || book::fetching_chapter(s) || history::fetching_play(s)
 }
 
@@ -372,6 +372,12 @@ pub(super) mod tests {
     fn answer(s: &mut AppState, result: Result<Value, EngineError>) {
         let id = s.shell.asked.as_ref().unwrap().len() as u64;
         hear(s, &EngineMsg::Response { id, result });
+    }
+
+    /// Through the app's own order of the screens.
+    fn app_answers(s: &mut AppState, result: Result<Value, EngineError>) {
+        let id = s.shell.asked.as_ref().unwrap().len() as u64;
+        shell::engine_says(s, &EngineMsg::Response { id, result });
     }
 
     fn event(s: &mut AppState, job: &str, name: &str, data: Value) {
@@ -714,8 +720,7 @@ pub(super) mod tests {
         let a = Made::new("book-b.wav");
         let mut s = between_chapters(&a);
         assert!(opened(&s).is_empty());
-        answer(&mut s, Err(EngineError::new("internal", "No.")));
-        advance(&mut s);
+        app_answers(&mut s, Err(EngineError::new("not_found", "No.")));
         assert_eq!(now(&s), Some((1, false)));
     }
 
@@ -759,9 +764,68 @@ pub(super) mod tests {
         let (a, card) = (Made::new("lost-a.wav"), Made::new("lost.mp3"));
         let mut s = card_pressed(&a, &card);
         assert!(opened(&s).is_empty());
-        answer(&mut s, Err(EngineError::new("internal", "No.")));
-        advance(&mut s);
+        app_answers(&mut s, Err(EngineError::new("not_found", "No.")));
         assert_eq!(now(&s), Some((1, false)));
+    }
+
+    #[test]
+    fn an_answer_without_a_sound_gives_the_player_back() {
+        let (a, card) = (Made::new("empty-a.wav"), Made::new("empty.mp3"));
+        let lost: [fn(&mut AppState) -> Value; 3] = [
+            |_| json!({}),
+            |_| json!({ "path_play": "/nowhere/a.wav" }),
+            |s| {
+                s.speak.takes.clear();
+                json!({ "path_play": s.queue.get(1).unwrap().play })
+            },
+        ];
+        for (n, lost) in lost.into_iter().enumerate() {
+            let mut s = card_pressed(&a, &card);
+            let v = lost(&mut s);
+            app_answers(&mut s, Ok(v));
+            assert_eq!(now(&s), Some((1, false)), "{n}");
+        }
+        let mut s = between_chapters(&a);
+        app_answers(&mut s, Ok(json!({})));
+        assert_eq!(now(&s), Some((1, false)));
+    }
+
+    #[test]
+    fn the_end_of_the_wait_starts_nothing_the_user_does_not_want() {
+        let (a, card) = (Made::new("quiet-a.wav"), Made::new("quiet.mp3"));
+        let quiet: [fn(&mut AppState); 5] = [
+            |s| s.settings.autoplay = false,
+            |s| s.playbar.listening = false,
+            |s| {
+                other_sound(s);
+                playbar::toggle_pause(s);
+            },
+            |s| crate::ui::record::scene_recording(s),
+            |s| {
+                let mut adding = refclip::LangRef::default();
+                adding.phase = refclip::AddPhase::Recording;
+                s.voices.refclip.adding = Some(adding);
+            },
+        ];
+        for (n, quiet) in quiet.into_iter().enumerate() {
+            let mut s = card_pressed(&a, &card);
+            quiet(&mut s);
+            app_answers(&mut s, Err(EngineError::new("internal", "No.")));
+            assert!(opened(&s).is_empty(), "{n}");
+        }
+    }
+
+    #[test]
+    fn an_answer_nothing_waited_for_does_not_start_the_playlist() {
+        let (a, b) = (Made::new("stopped-a.wav"), Made::new("stopped-b.wav"));
+        let mut s = app();
+        s.queue.load(file(vec![done(1, &a), done(2, &b)]));
+        pick(&mut s, 1);
+        // As a book does when its reading starts; its answer comes next.
+        shell::stop_audio(&mut s);
+        shell::request(&mut s, "book.start", json!({}));
+        app_answers(&mut s, Ok(json!({})));
+        assert_eq!((now(&s), s.queue.cursor), (None, Some(1)));
     }
 
     #[test]
