@@ -628,6 +628,9 @@ mimvox-server receive --port 7900      # another port than 7862
 The line is the same at every start. Only one Mimvox runs per data folder, so stop the app and any other
 `mimvox-server` that uses it first.
 
+On Windows, allow mimvox-server in Windows Firewall for private networks: until then Windows drops the connections
+without a word.
+
 **In Docker**, on a computer set up as in [In Docker](#in-docker):
 
 ```bash
@@ -1761,7 +1764,7 @@ More detail: the [recording guide](recording-guide.md).
 | **"Not enough free GPU memory"** or **"not enough free memory (RAM)"** | Mimvox gives each model only the memory that is free and stops a job that does not fit, so the computer never runs out. Close other programs that use the graphics card or a lot of memory (games, video, browsers) and try again. 8 GB of video memory is the practical minimum. |
 | **"... cannot run now: there is not enough free RAM / the graphics card does not have enough free memory".** A model did not fit in what was free at that moment (other programs, or a model too big for this computer); it was unloaded and nothing else stopped. The sentence names the model and how much was free. | Close programs that use the graphics card or a lot of memory and try again, or pick another model in the Model menu (Chatterbox runs on a 4 GB card or 8 GB of RAM). |
 | **The API says the port is in use, or "another Mimvox engine"** | Another program holds port 8765: pick another **Port** in Settings > API. "Another Mimvox engine ... is already running" means `mimvox-server` runs on the same data folder: stop it, then press **Retry**. |
-| **Another computer in the list says "Not reachable"** | Check that it is on, awake and in the same network, and that Mimvox is open there and shows its address. Its firewall has to let Mimvox take connections on port 7862. If its address in the network changed, paste its new line. The work goes on without it meanwhile. |
+| **Another computer in the list says "Not reachable"** | Check that it is on, awake and in the same network, and that Mimvox is open there and shows its address. Its firewall has to let Mimvox take connections on port 7862; on Windows, allow Mimvox (for `mimvox-server receive`, mimvox-server) for private networks in **Windows Security** > **Firewall & network protection**. If its address in the network changed, paste its new line. The work goes on without it meanwhile. |
 | **The microphone is missing** | Open the microphone chip on Voice > Record: the list is refreshed every time it opens. Plug the microphone in before opening it, check that it is enabled and not muted in your system's sound settings, and that the app is allowed to use the microphone (macOS and Windows privacy settings). *"Cannot use this microphone"* shows the system's reason. A remembered microphone that is gone falls back to the system default with a warning. |
 | **"No clear speech found"** on every take | The wrong input is selected, or it is muted. Use the level test in the microphone list: the bar must move when you speak. |
 | **A file is refused** | *"That kind of file is not supported"*: use one of the formats listed in [Edit](#supported-formats-and-exporting). A video without sound gives *"This file has no audio track."* |
