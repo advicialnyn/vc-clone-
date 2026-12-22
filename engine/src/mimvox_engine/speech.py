@@ -62,18 +62,21 @@ class Cancelled(Exception):
 
 
 class SpeechError(Exception):
-    def __init__(self, code: str, message: str) -> None:
+    def __init__(self, code: str, message: str, reason: str | None = None) -> None:
         super().__init__(message)
         self.code = code
         self.message = message
+        self.reason = reason
 
     def engine_error(self) -> EngineError:
         if self.code in ("no_memory", "no_vram"):
             return EngineError("no_memory", self.message)
         if self.code == "disk_full":
             return EngineError("internal", self.message)
-        if self.code in ("model_missing", "bad_request"):
-            return EngineError("not_ready" if self.code == "model_missing" else self.code, self.message)
+        if self.code == "model_missing":
+            return EngineError("not_ready", self.message, reason=self.reason)
+        if self.code == "bad_request":
+            return EngineError(self.code, self.message)
         return EngineError("internal", t("speech.unprocessable"), self.message)
 
 
@@ -139,7 +142,7 @@ class SpeechWorker:
         except WorkerCancelled:
             raise Cancelled from None
         except WorkerError as exc:
-            raise SpeechError(exc.code, exc.message) from None
+            raise SpeechError(exc.code, exc.message, exc.reason) from None
         except WorkerDied as exc:
             log.error("the speech worker keeps crashing: %s", exc)
             raise SpeechError("internal", t("speech.keeps_stopping")) from None

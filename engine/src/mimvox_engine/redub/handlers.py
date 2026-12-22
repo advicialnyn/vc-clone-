@@ -170,11 +170,13 @@ def _translator(params: dict[str, Any]) -> str | None:
 def _check_speech_ready(data: config.DataDir, translate: bool) -> None:
     _models_not_loading()
     if importlib.util.find_spec("whisper") is None:
-        raise EngineError("not_ready", t("redub.whisper_missing"), "openai-whisper is not installed")
+        raise EngineError(
+            "not_ready", t("redub.whisper_missing"), "openai-whisper is not installed", reason="whisper_missing"
+        )
     if worker_kit.no_downloads() and not speech.asr_path(data.root).is_file():
-        raise EngineError("not_ready", t("redub.whisper_missing"))
+        raise EngineError("not_ready", t("redub.whisper_missing"), reason="whisper_missing")
     if translate and not translator.installed(data.root):
-        raise EngineError("not_ready", t("redub.translation_missing"))
+        raise EngineError("not_ready", t("redub.translation_missing"), reason="translation_missing")
 
 
 @method("redub.prepare")

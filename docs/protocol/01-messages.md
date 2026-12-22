@@ -116,7 +116,8 @@ optional `detail` (on errors and on every `*.error` event), which the HTTP API a
 `message` and the other sentences for people (notes, recording tips, reasons, preset titles, setup's step labels) are
 in the language set with [`engine.language`](#enginelanguage), English until then; `detail`, codes and protocol words
 never change. A client that acts on the cause reads `reason`, never the words: `not_ready` with `loading` (a model is
-still loading) or `paused` (a voice trains), and `busy` from the one generation slot with `generation` (a generation
+still loading), `paused` (a voice trains), or `whisper_missing`, `translation_missing`, `cast_missing`,
+`music_removal_missing` or `noise_removal_missing` (that model is not installed), and `busy` from the one generation slot with `generation` (a generation
 or Redub job), `book` (a book is being read), `cast` (the speakers of a book are being found) or `design` (Design is
 making a voice). In [Commercial mode](#commercial-mode) `bad_request` has `commercial` (the named model is for
 non-commercial use only), `personal_voice` (the voice is), `voice_origin_unknown` (nobody has said where the voice comes

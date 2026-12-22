@@ -170,7 +170,7 @@ def test_careful_sends_a_disagreement_to_the_narrator(fake_llm, tmp_path, monkey
 def test_analyze_without_the_component_is_not_ready(tmp_path):
     with pytest.raises(EngineError) as e:
         asyncio.run(cast.analyze(tmp_path, CHAPTERS, "en", "fast", lambda p: None))
-    assert e.value.code == "not_ready"
+    assert (e.value.code, e.value.reason) == ("not_ready", "cast_missing")
 
 
 def test_voices_must_be_men_or_women(monkeypatch):
