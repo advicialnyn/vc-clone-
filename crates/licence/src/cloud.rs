@@ -189,6 +189,20 @@ pub struct Link {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct JobRef {
+    #[serde(flatten)]
+    pub proof: Proof,
+    pub job: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Wait {
+    #[serde(flatten)]
+    pub proof: Proof,
+    pub seen: Vec<Seen>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Seen {
     pub job: String,
     pub seq: u64,
@@ -423,5 +437,23 @@ mod tests {
     #[test]
     fn parts_whose_sum_does_not_fit_have_no_offer() {
         assert!(prices().offers(Kind::Book, "zonos", &[u64::MAX, 5_001]).is_empty());
+    }
+
+    #[test]
+    fn a_job_ref_reads_and_writes_as_the_design_writes_it() {
+        let text = r#"{"v":1,"licence":"L","device":"d","job":"j"}"#;
+        let body: JobRef = serde_json::from_str(text).unwrap();
+        let proof = Proof { v: 1, licence: "L".into(), device: "d".into() };
+        assert_eq!(body, JobRef { proof, job: "j".into() });
+        assert_eq!(serde_json::to_string(&body).unwrap(), text);
+    }
+
+    #[test]
+    fn a_wait_reads_and_writes_as_the_design_writes_it() {
+        let text = r#"{"v":1,"licence":"L","device":"d","seen":[{"job":"j","seq":4}]}"#;
+        let body: Wait = serde_json::from_str(text).unwrap();
+        let proof = Proof { v: 1, licence: "L".into(), device: "d".into() };
+        assert_eq!(body, Wait { proof, seen: vec![Seen { job: "j".into(), seq: 4 }] });
+        assert_eq!(serde_json::to_string(&body).unwrap(), text);
     }
 }
