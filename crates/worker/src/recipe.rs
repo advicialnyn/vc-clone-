@@ -79,6 +79,11 @@ impl Failure {
         Self::new("bad_request", "The job's settings cannot be read.")
     }
 
+    fn missing_part(part: &str) -> Self {
+        let failure = Self::new("not_ready", format!("The voice engine does not have the part {part}."));
+        Self { reason: Some(format!("{part}_missing")), ..failure }
+    }
+
     fn unreadable() -> Self {
         Self::new("internal", "The voice engine gave an answer that cannot be read.")
     }

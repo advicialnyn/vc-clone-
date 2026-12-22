@@ -357,7 +357,10 @@ pub fn wav_ms(path: &std::path::Path) -> std::io::Result<u64> {
                 let [.., a, b, c, d] = fmt;
                 rate = u64::from(u32::from_le_bytes([a, b, c, d]));
             }
-            b"data" => return (bytes.min(size.saturating_sub(start)) * 1000).checked_div(rate).ok_or_else(not_wav),
+            b"data" => {
+                let held = bytes.min(size.saturating_sub(start));
+                return (held * 1000).checked_div(rate).filter(|_| held > 0).ok_or_else(not_wav);
+            }
             _ => {}
         }
         file.seek(SeekFrom::Start(start + bytes + bytes % 2))?;
@@ -1006,6 +1009,8 @@ mod tests {
         assert_eq!(ms(&[&fmt, &chunk(b"data", u32::MAX, &[0; 44_100])]), Some(500));
         assert_eq!(ms(&[&data(88_200)]), None);
         assert_eq!(ms(&[&fmt]), None);
+        assert_eq!(ms(&[&fmt, &data(0)]), None);
+        assert_eq!(ms(&[&fmt, &chunk(b"data", 0, &[0; 88_200])]), None);
         std::fs::write(file.path(), "no WAV").unwrap();
         assert!(wav_ms(file.path()).is_err());
     }

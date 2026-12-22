@@ -723,10 +723,17 @@ fn the_longer_of_what_the_header_says_and_what_plays_decides() {
 
 #[test]
 fn a_file_without_sound_or_length_is_refused() {
-    for text in ["duration 60\nNO AUDIO", "duration 0\npreview 1", "duration -1\npreview 1", "duration unknown"] {
+    let (silent, endless) = ("The media file has no sound to dub.", "The length of the media file cannot be read.");
+    for (text, message) in [
+        ("duration 60\nNO AUDIO", silent),
+        ("duration 0\npreview 1", endless),
+        ("duration -1\npreview 1", endless),
+        ("duration unknown", endless),
+    ] {
         let setup = Setup::new().media(text);
         let (ran, _) = setup.dub(dub(json!({})), 60);
-        assert_eq!(ran.err().map(|f| f.code).as_deref(), Some("bad_request"), "{text}");
+        let failure = Failure { code: "bad_request".into(), message: message.into(), reason: None };
+        assert_eq!(ran.err(), Some(failure), "{text}");
         assert!(setup.requests("redub.dub").is_empty(), "{text}");
     }
 }
@@ -735,8 +742,8 @@ fn a_file_without_sound_or_length_is_refused() {
 fn a_dub_that_lost_the_music_it_was_to_keep_is_not_handed_over() {
     let lost = "duration 60\nNO SEPARATION";
     for (text, params, reason) in [
-        (lost, json!({ "keep_background": true }), Some("music_removal")),
-        (lost, json!({ "output": "video" }), Some("music_removal")),
+        (lost, json!({ "keep_background": true }), Some("music_removal_failed")),
+        (lost, json!({ "output": "video" }), Some("music_removal_failed")),
         (lost, json!({ "output": "video", "keep_background": false }), None),
         ("duration 60", json!({ "keep_background": true }), None),
     ] {
@@ -754,7 +761,7 @@ fn a_dub_needs_a_translator_unless_the_speech_is_named_as_the_target_language() 
         ("speech better_translation", json!("auto"), json!("cs"), true),
         ("speech translation", json!("auto"), json!("cs"), true),
         ("speech", json!("cs"), json!("cs"), true),
-        ("speech", json!("en-US"), json!(null), true),
+        ("speech", json!("en"), json!(null), true),
         ("speech", json!("auto"), json!("cs"), false),
         ("speech", json!(null), json!("cs"), false),
         ("speech", json!("en"), json!("cs"), false),
@@ -763,7 +770,7 @@ fn a_dub_needs_a_translator_unless_the_speech_is_named_as_the_target_language() 
         let params = json!({ "source_language": source, "target_language": target });
         let (ran, _) = setup.dub(dub(params.clone()), 60);
         let failure = ran.err().map(|f| (f.code, f.reason));
-        let expected = (!runs).then(|| ("not_ready".into(), Some("translation".into())));
+        let expected = (!runs).then(|| ("not_ready".into(), Some("translation_missing".into())));
         assert_eq!(failure, expected, "{parts} {params}");
     }
 }
@@ -862,7 +869,7 @@ fn a_dub_does_not_go_on_without_a_part_it_needs() {
         let (ran, _) = setup.dub(dub(params.clone()), 60);
         let failure = ran.err();
         assert_eq!(failure.as_ref().map(|f| f.code.as_str()), missing.map(|_| "not_ready"), "{params}");
-        assert_eq!(failure.as_ref().and_then(|f| f.reason.as_deref()), missing, "{params}");
+        assert_eq!(failure.as_ref().and_then(|f| f.reason.clone()), missing.map(|part| format!("{part}_missing")));
         assert!(failure.is_none_or(|f| f.message.contains(missing.unwrap())), "{params}");
         assert_eq!(setup.requests("redub.dub").len(), usize::from(missing.is_none()), "{params}");
     }

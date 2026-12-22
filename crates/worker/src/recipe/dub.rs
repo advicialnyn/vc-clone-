@@ -78,7 +78,7 @@ pub(super) fn dub(
                 // The engine finishes with the voice alone when the separation fails.
                 if keeps_music(&params) && data["keep_background"] != true {
                     let failure = Failure::new("internal", "The music of the file could not be kept.");
-                    return Err(Failure { reason: Some("music_removal".into()), ..failure });
+                    return Err(Failure { reason: Some("music_removal_failed".into()), ..failure });
                 }
                 let done: RedubDone = read(data.clone())?;
                 let ran = Ran {
@@ -99,8 +99,11 @@ pub(super) fn dub(
 /// The longer of what the file's header says and what the engine decoded: a header can be wrong, and the engine dubs
 /// all there is.
 fn seconds(probed: &Value) -> Result<f64, Failure> {
-    let says = probed["duration_s"].as_f64().filter(|says| *says > 0.0 && probed["has_audio"] == true);
-    let says = says.ok_or_else(|| Failure::new("bad_request", "The media file has no sound to dub."))?;
+    if probed["has_audio"] != true {
+        return Err(Failure::new("bad_request", "The media file has no sound to dub."));
+    }
+    let says = probed["duration_s"].as_f64().filter(|says| *says > 0.0);
+    let says = says.ok_or_else(|| Failure::new("bad_request", "The length of the media file cannot be read."))?;
     let plays = probed["preview_path"].as_str().and_then(|preview| wav_ms(Path::new(preview)).ok());
     let plays = plays.ok_or_else(|| Failure::new("mismatch", "The media file's length could not be measured."))?;
     Ok(says.max(plays as f64 / 1000.0))
@@ -127,8 +130,7 @@ fn check_parts(engine: &Engine, params: &Value) -> Result<(), Failure> {
     } else {
         return Ok(());
     };
-    let failure = Failure::new("not_ready", format!("The voice engine does not have the part {missing}."));
-    Err(Failure { reason: Some(missing.into()), ..failure })
+    Err(Failure::missing_part(missing))
 }
 
 /// The sound, the video when there is one, the sidecar when there is one and the event's fields without its paths.
