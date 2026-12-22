@@ -1,6 +1,6 @@
 //! The side that makes the speech: `mimvox-server receive` and the app in receiver mode.
 
-use std::collections::{HashSet, VecDeque};
+use std::collections::HashSet;
 use std::future::pending;
 use std::io;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, UdpSocket};
@@ -25,11 +25,13 @@ use crate::channel::{self, Folder, Incoming, Receiver as Rx, Sender as Tx};
 use crate::files::{self, Files, MAX_FILE, OUT, Placed};
 use crate::wire::{FileRef, Hello, Message};
 
-/// Connections that have not proved the code yet; one more closes the oldest, so silent ones never keep a host out.
-const MAX_STRANGERS: usize = 16;
+/// Connections that have not proved the code yet; one more closes one of them, so silent ones never keep a host out.
+/// An app on macOS can have 256 files open.
+const MAX_STRANGERS: usize = 128;
 const HELLO_WAIT: Duration = Duration::from_secs(10);
-/// How long the first host has to answer when a second one comes with the right code.
-const SEAT_WAIT: Duration = Duration::from_secs(3);
+/// How long the first host has to answer when a second one comes with the right code. On a line of 0.5 Mbit/s the ping
+/// waits 4.9 s behind a result; the second host gives up after 10 s.
+const SEAT_WAIT: Duration = Duration::from_secs(7);
 const ACCEPT_PAUSE: Duration = Duration::from_millis(200);
 const APP: &str = env!("CARGO_PKG_VERSION");
 
@@ -169,13 +171,18 @@ fn listener(domain: Domain, addr: SocketAddr) -> io::Result<TcpListener> {
 
 /// Every address of the computer, IPv6 and IPv4.
 fn bind(port: u16) -> Result<(TcpListener, SocketAddr), Failure> {
+    // Windows gives a socket of both families a port that another program has on IPv4, and that one gets the hosts.
+    #[cfg(windows)]
+    let free = listener(Domain::IPV4, (Ipv4Addr::UNSPECIFIED, port).into()).map(drop);
+    #[cfg(not(windows))]
+    let free: io::Result<()> = Ok(());
     let bound = match listener(Domain::IPV6, (Ipv6Addr::UNSPECIFIED, port).into()) {
         Err(e) if !matches!(e.kind(), io::ErrorKind::AddrInUse | io::ErrorKind::PermissionDenied) => {
             listener(Domain::IPV4, (Ipv4Addr::UNSPECIFIED, port).into())
         }
         both => both,
     };
-    bound.and_then(|l| l.local_addr().map(|addr| (l, addr))).map_err(|e| match e.kind() {
+    free.and(bound).and_then(|l| l.local_addr().map(|addr| (l, addr))).map_err(|e| match e.kind() {
         io::ErrorKind::AddrInUse => Failure::PortInUse(port),
         io::ErrorKind::PermissionDenied => Failure::PortDenied(port),
         _ => {
@@ -223,7 +230,7 @@ impl Host {
         }
         (self.report)(Status::Listening(self.addr));
         let mut strangers: JoinSet<Option<Guest>> = JoinSet::new();
-        let mut oldest: VecDeque<AbortHandle> = VecDeque::new();
+        let mut waiting: Vec<(IpAddr, AbortHandle)> = Vec::new();
         let mut seat: Option<Seat> = None;
         loop {
             let left = async {
@@ -259,14 +266,15 @@ impl Host {
                     seat = self.seat(guest);
                 }
                 accepted = listener.accept() => match accepted {
-                    Ok((stream, _)) => {
+                    Ok((stream, from)) => {
                         let _ = stream.set_nodelay(true);
-                        oldest.retain(|s| !s.is_finished());
-                        if oldest.len() >= MAX_STRANGERS && let Some(first) = oldest.pop_front() {
-                            first.abort();
+                        waiting.retain(|(_, s)| !s.is_finished());
+                        if waiting.len() >= MAX_STRANGERS && let Some(one) = surplus(&waiting) {
+                            waiting.remove(one).1.abort();
                         }
                         let root = files::root(&self.listen.data_dir, FOLDERS.fetch_add(1, Ordering::Relaxed));
-                        oldest.push_back(strangers.spawn(greet(stream, self.listen.code.clone(), root)));
+                        let greeting = strangers.spawn(greet(stream, self.listen.code.clone(), root));
+                        waiting.push((from.ip(), greeting));
                     }
                     Err(_) => tokio::time::sleep(ACCEPT_PAUSE).await,
                 },
@@ -291,6 +299,12 @@ impl Host {
         let task = tokio::spawn(session.run(guest.rx, stop.clone()));
         Some(Seat { name: guest.name, tx: guest.tx, stop, task })
     }
+}
+
+/// The oldest connection of the address that has the most, so whoever opens many closes only their own.
+fn surplus<T>(waiting: &[(IpAddr, T)]) -> Option<usize> {
+    let of = |ip: IpAddr| waiting.iter().filter(|(other, _)| *other == ip).count();
+    (0..waiting.len()).rev().max_by_key(|i| of(waiting[*i].0))
 }
 
 /// Takes the receiving half too: without it the connection ends before the answer is out.
@@ -372,40 +386,11 @@ impl Session {
     }
 
     async fn run(mut self, mut rx: Rx, stop: CancellationToken) {
-        let mut states = self.bridge.state();
-        let hello = Hello {
-            protocol: crate::PROTOCOL,
-            app: APP.into(),
-            name: self.own_name.clone(),
-            system: std::env::consts::OS.into(),
-            state: Some(states.borrow_and_update().clone()),
-        };
-        if self.tx.send(&Message::Hello(hello)).await.is_ok() {
-            (self.report)(Status::Connected { name: self.host.clone() });
-            loop {
-                let made = async {
-                    match self.running.as_mut() {
-                        Some(block) => drop((&mut block.task).await),
-                        None => pending().await,
-                    }
-                };
-                tokio::select! {
-                    () = stop.cancelled() => break,
-                    incoming = rx.recv() => match incoming {
-                        Ok(incoming) => self.take(incoming).await,
-                        Err(_) => break,
-                    },
-                    Ok(()) = states.changed() => {
-                        let state = states.borrow_and_update().clone();
-                        let _ = self.tx.send(&Message::State(state)).await;
-                    }
-                    () = made => {
-                        self.running = None;
-                        (self.report)(Status::Connected { name: self.host.clone() });
-                        self.begin().await;
-                    }
-                }
-            }
+        // Around all of it: whatever is being sent waits as long as the host does not read.
+        tokio::select! {
+            biased;
+            () = stop.cancelled() => {}
+            () = self.talk(&mut rx) => {}
         }
         if let Some(mut block) = self.running.take() {
             block.cancel.cancel();
@@ -414,6 +399,44 @@ impl Session {
                 let _ = (&mut block.task).await;
                 drop(files);
             });
+        }
+    }
+
+    async fn talk(&mut self, rx: &mut Rx) {
+        let mut states = self.bridge.state();
+        let hello = Hello {
+            protocol: crate::PROTOCOL,
+            app: APP.into(),
+            name: self.own_name.clone(),
+            system: std::env::consts::OS.into(),
+            state: Some(states.borrow_and_update().clone()),
+        };
+        if self.tx.send(&Message::Hello(hello)).await.is_err() {
+            return;
+        }
+        (self.report)(Status::Connected { name: self.host.clone() });
+        loop {
+            let made = async {
+                match self.running.as_mut() {
+                    Some(block) => drop((&mut block.task).await),
+                    None => pending().await,
+                }
+            };
+            tokio::select! {
+                incoming = rx.recv() => match incoming {
+                    Ok(incoming) => self.take(incoming).await,
+                    Err(_) => return,
+                },
+                Ok(()) = states.changed() => {
+                    let state = states.borrow_and_update().clone();
+                    let _ = self.tx.send(&Message::State(state)).await;
+                }
+                () = made => {
+                    self.running = None;
+                    (self.report)(Status::Connected { name: self.host.clone() });
+                    self.begin().await;
+                }
+            }
         }
     }
 
@@ -627,6 +650,17 @@ mod tests {
         assert_eq!(params["params"], json!({ "temperature": 0.7 }));
         assert_eq!(params["reference"], dir.join("reference.wav").display().to_string());
         assert!(params.get("timbre").is_none() && params.get("more").is_none());
+    }
+
+    #[test]
+    fn who_opens_many_connections_loses_their_own() {
+        let from = |text: &str| -> Vec<(IpAddr, ())> {
+            text.bytes().map(|last| (IpAddr::from([192, 168, 0, last]), ())).collect()
+        };
+        for (waiting, one) in [("abbbcc", 1), ("aabb", 0), ("abc", 0), ("cbabb", 1)] {
+            assert_eq!(surplus(&from(waiting)), Some(one), "{waiting}");
+        }
+        assert_eq!(surplus::<()>(&[]), None);
     }
 
     #[test]

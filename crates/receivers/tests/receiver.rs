@@ -13,6 +13,8 @@ use mimvox_receivers::wire::{FileRef, Hello, Message, State};
 use mimvox_receivers::{PROTOCOL, code};
 use serde_json::{Value, json};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
+#[cfg(not(target_os = "macos"))]
+use tokio::net::TcpSocket;
 use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
 
@@ -144,9 +146,13 @@ impl Setup {
     }
 
     async fn stranger(&self, code: &Code) -> Result<Host, channel::Fault> {
+        self.over(self.connect().await, code).await
+    }
+
+    async fn over(&self, stream: TcpStream, code: &Code) -> Result<Host, channel::Fault> {
         let path = FullPath::full(self.dir.path()).unwrap();
         let folder = Folder { path, private: true, max_file: 1 << 20 };
-        let (tx, rx) = channel::connect(self.connect().await, code, folder).await?;
+        let (tx, rx) = channel::connect(stream, code, folder).await?;
         Ok(Host { tx, rx, state: State::default(), dir: self.dir.path().to_path_buf() })
     }
 
@@ -455,6 +461,31 @@ async fn strangers_get_nothing_and_do_not_keep_a_host_out() {
     s.end().await;
 }
 
+/// Connections that come faster than a host far away can answer.
+#[tokio::test(flavor = "multi_thread")]
+async fn many_strangers_do_not_push_a_host_out_of_its_handshake() {
+    let mut s = Setup::new().await;
+    let slow = s.connect().await;
+    let mut flood = Vec::new();
+    #[cfg(not(target_os = "macos"))]
+    for _ in 0..400 {
+        let socket = TcpSocket::new_v4().unwrap();
+        socket.bind(([127, 0, 0, 2], 0).into()).unwrap();
+        flood.push(socket.connect(([127, 0, 0, 1], s.port).into()).await.unwrap());
+    }
+    for _ in 0..60 {
+        flood.push(s.connect().await);
+    }
+    // Connections are accepted in their order, so all of these have been.
+    assert!(s.stranger(&Code::random()).await.is_err());
+
+    let mut host = s.over(slow, &s.code).await.unwrap();
+    host.say(&hello("desk", PROTOCOL)).await;
+    assert!(matches!(host.message().await, Message::Hello(_)));
+    s.until(connected("desk")).await;
+    s.end().await;
+}
+
 /// The first message of a handshake can be recorded and sent again by one who does not have the code.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_recorded_beginning_does_not_disturb_the_host() {
@@ -485,8 +516,8 @@ async fn a_recorded_beginning_does_not_disturb_the_host() {
     let _ = soon("end", replayed.read_to_end(&mut more)).await;
     assert!(more.is_empty(), "it was told {} bytes", more.len());
 
-    // A second host would have taken the place of the silent one after 3 s.
-    let gone = tokio::time::timeout(Duration::from_secs(4), s.statuses.recv()).await;
+    // A second host would have taken the place of the silent one after 7 s.
+    let gone = tokio::time::timeout(Duration::from_secs(8), s.statuses.recv()).await;
     assert!(gone.is_err(), "{gone:?}");
     drop(silent);
     s.end().await;
@@ -536,6 +567,27 @@ async fn a_new_code_cuts_the_host_off() {
     s.until(Status::Off).await;
     // An engine that another test starts right now has a copy of the closed socket until its program runs.
     soon("closed port", async { while TcpStream::connect(("127.0.0.1", s.port)).await.is_ok() {} }).await;
+    s.end().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_host_that_does_not_read_can_be_cut_off() {
+    let mut s = Setup::new().await;
+    let mut host = s.host("desk").await;
+    // More than the systems of both sides take in before the host reads.
+    host.begin(1, "one", &vec![7; 24 << 20]).await;
+    s.until(working("desk")).await;
+    // The refusals wait behind the result, and with them the receiver.
+    let text = "x".repeat(500_000);
+    let mut ids = 2..;
+    while let Some(id) = ids.next()
+        && tokio::time::timeout(Duration::from_secs(1), host.run(id, &text, vec![])).await.is_ok()
+    {}
+    s.receiver.apply(None);
+    let off = tokio::time::timeout(Duration::from_secs(5), s.until(Status::Off)).await;
+    assert!(off.is_ok(), "it waits for the host to read");
+    s.until_no_files().await;
+    drop(host);
     s.end().await;
 }
 
