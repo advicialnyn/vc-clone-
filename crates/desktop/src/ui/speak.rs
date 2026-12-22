@@ -396,6 +396,17 @@ pub(super) fn start(s: &mut AppState, item: &queue::Item) -> bool {
     true
 }
 
+/// The engine takes the same request later. It also answers `loading` for a trained voice when voice training is off
+/// or not installed, which never passes: its RVC status is `missing` then.
+fn engine_not_free(s: &AppState, e: &EngineError) -> bool {
+    let no_rvc = matches!(&s.shell.engine, EngineStatus::Ready { rvc: Some(rvc), .. } if rvc == "missing");
+    match e.code.as_str() {
+        "busy" => true,
+        "not_ready" => e.reason_is("paused") || e.reason_is("loading") && !no_rvc,
+        _ => false,
+    }
+}
+
 /// Ends the job's item, unless the item ended already.
 fn end_item(s: &mut AppState, id: u64, end: impl FnOnce(&mut QueueState)) {
     if s.queue.running() == Some(id) {
@@ -507,7 +518,7 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
                 s.speak.gen_ = Gen::Idle;
                 if a.cancel {
                     end_item(s, a.item, |q| q.stopped(a.item));
-                } else if matches!(e.code.as_str(), "busy" | "not_ready") {
+                } else if engine_not_free(s, e) {
                     end_item(s, a.item, |q| q.refuse(a.item));
                 } else {
                     let text = friendly_error(e);

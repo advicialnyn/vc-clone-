@@ -1651,6 +1651,47 @@ mod tests {
     }
 
     #[test]
+    fn a_waiting_mode_change_goes_before_the_next_queued_item() {
+        use super::super::{queue::Status, speak};
+        use crate::engine::protocol::Event;
+        use serde_json::json;
+        let revoked: fn(&mut AppState) = |s| answered(s, ID, false, Outcome::Revoked);
+        for (from_commercial, change) in [(true, revoked), (false, enter)] {
+            let mut s = commercial();
+            choose(&mut s, from_commercial);
+            let before = mode(&s);
+            s.shell.engine_mode = Some(before);
+            s.shell.engine_starts.clear();
+            s.shell.asked = Some(Vec::new());
+            s.speak.text = rune::TextEdit::new("Hello.");
+            speak::generate(&mut s);
+            speak::generate(&mut s);
+            let settle = |s: &mut AppState| shell::settle(s, &mut rune::Tx::default());
+            let made = |s: &AppState| s.queue.items.iter().map(|i| i.status).collect::<Vec<_>>();
+            settle(&mut s);
+            let generate = |(method, _): &(String, _)| method == "tts.generate";
+            let id = s.shell.asked.as_ref().unwrap().iter().position(generate).unwrap() as u64 + 1;
+            speak::on_engine(&mut s, &EngineMsg::Response { id, result: Ok(json!({ "job": "job-1" })) });
+            change(&mut s);
+            settle(&mut s);
+            assert_eq!((mode(&s), made(&s)), (before, vec![Status::Running, Status::Waiting]));
+
+            let data = json!({ "path": "/o/a.wav", "duration_s": 1.0 });
+            let done = Event { event: "tts.done".into(), job: Some("job-1".into()), data };
+            speak::on_engine(&mut s, &EngineMsg::Event(done));
+            let ready = s.shell.engine.clone();
+            settle(&mut s);
+            let after = mode(&s);
+            assert_ne!(after, before);
+            assert_eq!((&s.shell.engine_starts, made(&s)), (&vec![after], vec![Status::Done, Status::Waiting]));
+
+            s.shell.set_engine(ready);
+            settle(&mut s);
+            assert_eq!((mode(&s), made(&s)), (after, vec![Status::Done, Status::Running]));
+        }
+    }
+
+    #[test]
     fn a_stopped_engine_does_not_block_the_switch() {
         let mut s = commercial();
         s.shell.set_engine(EngineStatus::Stopped { code: None, detail: Said::default() });
