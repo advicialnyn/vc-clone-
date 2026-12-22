@@ -765,7 +765,7 @@ fn link_program() -> Option<FullPath> {
     }
     let exe = FullPath::full(std::env::current_exe().ok()?).ok()?;
     let beside = exe.canonicalize().unwrap_or(exe).parent()?;
-    Some(beside.join(format!("mimvox-server{}", std::env::consts::EXE_SUFFIX))).filter(|p| p.is_file())
+    beside.child(format!("mimvox-server{}", std::env::consts::EXE_SUFFIX)).ok().filter(|p| p.is_file())
 }
 
 /// `python -m mimvox_engine` with the engine's sources first on the import path.
