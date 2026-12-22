@@ -4,6 +4,7 @@
     python tools/receivers/lab.py book --model dots                       the host alone
     python tools/receivers/lab.py book --model dots --with arch,debian
     python tools/receivers/lab.py dub --model dots --with arch
+    python tools/receivers/lab.py trip --model zonos --on arch
     python tools/receivers/lab.py fault --model dots --with arch --what freeze
 
 The computers are in ~/.config/mimvox-receivers-lab/machines.toml. Each has a test folder with the source in `src`, the
@@ -633,6 +634,91 @@ def speak(args: argparse.Namespace) -> None:
             machine.fetch(data["path"], OUT / "speak" / f"{machine.name}-{args.model}-{take}.wav")
 
 
+class Link:
+    """`mimvox-server link` driven by hand: the network's share of a block, without the host's own models."""
+
+    def __init__(self, server: str, address: str, log: Path) -> None:
+        folder = OUT / "link"
+        folder.mkdir(parents=True, exist_ok=True)
+        self.proc = subprocess.Popen(
+            [server, "--data-dir", str(folder), "link"],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=log.open("ab"),
+            text=True,
+        )
+        self.lines: queue.Queue[dict[str, Any]] = queue.Queue()
+        threading.Thread(target=self._read, daemon=True).start()
+        self.send({"address": address})
+
+    def _read(self) -> None:
+        assert self.proc.stdout
+        for line in self.proc.stdout:
+            self.lines.put(json.loads(line))
+
+    def send(self, message: dict[str, Any]) -> None:
+        assert self.proc.stdin
+        self.proc.stdin.write(json.dumps(message) + "\n")
+        self.proc.stdin.flush()
+
+    def until(self, wanted: Callable[[dict[str, Any]], bool], timeout: float) -> dict[str, Any]:
+        end = time.monotonic() + timeout
+        while True:
+            try:
+                line = self.lines.get(timeout=max(0.0, end - time.monotonic()))
+            except queue.Empty:
+                raise LabError(f"the link said nothing wanted within {timeout:.0f} s") from None
+            if wanted(line):
+                return line
+
+    def stop(self) -> None:
+        self.proc.kill()
+
+
+def trip(args: argparse.Namespace) -> None:
+    """Blocks sent one after another to a receiver: how long each takes and how long the model worked on it."""
+    machine = machines()[args.on]
+    receiver = Receiver(machine, OUT / "link")
+    (OUT / "link").mkdir(parents=True, exist_ok=True)
+    receiver.start()
+    proxy = Proxy(7950, machine, args.delay_ms) if args.delay_ms else None
+    link = Link(args.server, receiver.through(7950) if proxy else receiver.address, OUT / "link" / "link.log")
+    try:
+        link.until(lambda x: any(m["id"] == args.model and m["status"] != "loading" for m in x.get("models", [])), 180)
+        clip = OUT / "link" / "clip.wav"
+        source = str(ROOT / VOICES["en"][0])
+        shape = ["-ac", "1", "-ar", "24000", str(clip)]
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", source, *shape], check=True)
+        said = "For the twentieth time that evening, the two men shook hands."
+        gaps = []
+        for i, sentence in enumerate(SPEAK_TEXT.replace("? ", ". ").split(". ") * args.takes):
+            out = OUT / "link" / f"{i}.wav"
+            params = {"temperature": 0.6, "quality": "best", "duration_factor": None, "first": False}
+            block = {"backend": args.model, "text": sentence, "lang": "en", "reference": str(clip), "out": str(out)}
+            t0 = time.monotonic()
+            link.send(
+                {"id": i + 1, "op": "synth", **block, "params": {**params, "reference_text": said, "style": None}}
+            )
+            answer = link.until(lambda x, n=i + 1: x.get("id") == n, 300)
+            took = time.monotonic() - t0
+            if not answer["ok"]:
+                raise LabError(f"block {i}: {answer}")
+            done = answer["result"]
+            gaps.append(took - done["elapsed_s"])
+            each = f"{took:.2f} s, the model {done['elapsed_s']:.2f} s, the rest {gaps[-1]:.2f} s"
+            print(
+                f"block {i}: {len(sentence)} chars, {done['duration_s']:.1f} s of speech, "
+                f"{out.stat().st_size // 1024} KB: {each}",
+                flush=True,
+            )
+        print(f"median of the rest: {statistics.median(gaps):.3f} s")
+    finally:
+        link.stop()
+        print("left:", receiver.stop())
+        if proxy:
+            proxy.stop()
+
+
 def warm(host: Host) -> None:
     """Every model loaded and every lane measured, so that the run's time is that of the work."""
     _, job, _ = host.start_book(1.5)
@@ -934,7 +1020,13 @@ def main() -> int:
     wrong.add_argument("--delay-ms", type=float, default=0, help="one way, through the proxy")
     wrong.add_argument("--no-check", action="store_true", help="only that the book gets done")
     wrong.set_defaults(run=fault)
-    for command in (one, book, again, wrong):
+    sent = commands.add_parser("trip", help="blocks one after another over the link alone")
+    sent.add_argument("--on", required=True)
+    sent.add_argument("--takes", type=int, default=2)
+    sent.add_argument("--delay-ms", type=float, default=0, help="one way, through the proxy")
+    sent.add_argument("--server", default=os.environ.get("MIMVOX_LINK", ""))
+    sent.set_defaults(run=trip)
+    for command in (one, book, again, wrong, sent):
         command.add_argument("--model", required=True)
     for command in (book, again, wrong):
         command.add_argument("--with", dest="with_", default="", metavar="NAMES")
