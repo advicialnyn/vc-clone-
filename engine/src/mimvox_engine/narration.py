@@ -100,12 +100,12 @@ def voiced_segments(
     count: Callable[[str], int],
     split: Split | None = None,
     supported: frozenset[str] | None = None,
-    read: Callable[[str], str] | None = None,
+    read: Callable[..., str] | None = None,
 ) -> list[tuple[str, int, str, str, str | None, str | None]]:
-    """``(segment, pause_after_ms, kind, voice, style, speed)``: ``read`` writes a piece as it is spoken, before it is
-    cut (Normox needs what follows the full stop of "ca."), ``split(index, paragraph)`` gives a paragraph's pieces
-    and the voice of each (``cast.pieces``); without it every segment is the narrator's. ``supported``: the speech marks
-    the model uses (the others are dropped), all when None."""
+    """``(segment, pause_after_ms, kind, voice, style, speed)``: ``read(piece, within=paragraph)`` writes a
+    piece as it is spoken, before it is cut (Normox needs what follows the full stop of "ca."), ``split(index,
+    paragraph)`` gives a paragraph's pieces and the voice of each (``cast.pieces``); without it every segment is the
+    narrator's. ``supported``: the speech marks the model uses (the others are dropped), all when None."""
     pars = [p for p in clean_text(text).split("\n\n") if p.strip()]
     from . import tts
 
@@ -113,7 +113,7 @@ def voiced_segments(
     if title and title.strip():
         t = clean_text(title).replace("\n\n", " ")
         if read:  # before the full stop is added: Normox says "Глава 2" and "Глава 2." differently
-            t = read(t)
+            t = read(t, within=t)
         if not re.search(r"[.!?…:;]$", t.rstrip(_CLOSERS)):
             t += "."
         out.extend(
@@ -125,7 +125,9 @@ def voiced_segments(
     for j, par in enumerate(pars):
         parts = split(j, par) if split is not None else [(par, "narrator")]
         for n, (piece, voice) in enumerate(parts):
-            segs = tts.segment_text(read(piece) if read else piece, count, fixed=BUDGET_TOKENS, supported=supported)
+            segs = tts.segment_text(
+                read(piece, within=par) if read else piece, count, fixed=BUDGET_TOKENS, supported=supported
+            )
             for i, s in enumerate(segs):
                 seg = s.text
                 if i < len(segs) - 1:

@@ -794,6 +794,7 @@ fn screens_hear(s: &mut AppState, m: &EngineMsg) {
     super::queue::on_engine(s, m);
     super::speak::on_engine(s, m);
     super::normox::on_engine(s, m);
+    super::unsure::on_engine(s, m);
     super::book::on_engine(s, m);
     super::modules::on_engine(s, m);
     super::redub::on_engine(s, m);
@@ -1088,6 +1089,7 @@ pub(super) fn overlays(s: &AppState, p: Palette) -> Vec<El> {
     overlays.extend(super::marks::overlay(s, p));
     overlays.extend(super::marks::guide(s, p));
     overlays.extend(super::normox::overlay(s, p));
+    overlays.extend(super::unsure::overlay(s, p));
     overlays.extend(super::redub::fold_overlay(s, p));
     overlays.extend(super::editor::export_menu(s, p));
     overlays.extend(super::refclip::more_overlay(s, &p));

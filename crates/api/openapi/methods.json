@@ -1154,6 +1154,37 @@
           "normox": {
             "type": "boolean",
             "description": "As for book.start"
+          },
+          "readings": {
+            "type": "array",
+            "description": "As for book.start",
+            "items": {
+              "type": "object",
+              "properties": {
+                "before": {
+                  "type": "string",
+                  "description": "What stands before it on its line, at most 40 characters"
+                },
+                "was": {
+                  "type": "string",
+                  "description": "The number, date or short form as it is in the text"
+                },
+                "after": {
+                  "type": "string",
+                  "description": "What stands after it on its line, at most 40 characters"
+                },
+                "said": {
+                  "type": "string",
+                  "description": "The words to say there"
+                }
+              },
+              "required": [
+                "before",
+                "was",
+                "after",
+                "said"
+              ]
+            }
           }
         },
         "required": [
@@ -1655,6 +1686,37 @@
           "normox": {
             "type": "boolean",
             "description": "As for book.start"
+          },
+          "readings": {
+            "type": "array",
+            "description": "As for book.start",
+            "items": {
+              "type": "object",
+              "properties": {
+                "before": {
+                  "type": "string",
+                  "description": "What stands before it on its line, at most 40 characters"
+                },
+                "was": {
+                  "type": "string",
+                  "description": "The number, date or short form as it is in the text"
+                },
+                "after": {
+                  "type": "string",
+                  "description": "What stands after it on its line, at most 40 characters"
+                },
+                "said": {
+                  "type": "string",
+                  "description": "The words to say there"
+                }
+              },
+              "required": [
+                "before",
+                "was",
+                "after",
+                "said"
+              ]
+            }
           }
         },
         "required": [
@@ -2076,7 +2138,7 @@
     {
       "name": "book.settings",
       "summary": "Change a book's settings",
-      "description": "Sets voice_id, voices, cast, m4b, read_titles or exact_stress for what the book reads from now on, also while it is read; an M4B ticked then is made when the reading ends. In Commercial mode a voice for non-commercial use is bad_request with reason personal_voice, and one whose origin is not known with reason voice_origin_unknown and its id as detail: answer with voices.rename and designed_by.",
+      "description": "Sets voice_id, voices, cast, m4b, read_titles, exact_stress, normox or readings for what the book reads from now on, also while it is read; an M4B ticked then is made when the reading ends. In Commercial mode a voice for non-commercial use is bad_request with reason personal_voice, and one whose origin is not known with reason voice_origin_unknown and its id as detail: answer with voices.rename and designed_by.",
       "job": false,
       "events": [],
       "params": {
@@ -2136,6 +2198,37 @@
           "normox": {
             "type": "boolean",
             "description": "As for book.start"
+          },
+          "readings": {
+            "type": "array",
+            "description": "As for book.start",
+            "items": {
+              "type": "object",
+              "properties": {
+                "before": {
+                  "type": "string",
+                  "description": "What stands before it on its line, at most 40 characters"
+                },
+                "was": {
+                  "type": "string",
+                  "description": "The number, date or short form as it is in the text"
+                },
+                "after": {
+                  "type": "string",
+                  "description": "What stands after it on its line, at most 40 characters"
+                },
+                "said": {
+                  "type": "string",
+                  "description": "The words to say there"
+                }
+              },
+              "required": [
+                "before",
+                "was",
+                "after",
+                "said"
+              ]
+            }
           }
         }
       },
@@ -2210,6 +2303,37 @@
           "normox": {
             "type": "boolean",
             "description": "As for book.start"
+          },
+          "readings": {
+            "type": "array",
+            "description": "As for book.start",
+            "items": {
+              "type": "object",
+              "properties": {
+                "before": {
+                  "type": "string",
+                  "description": "What stands before it on its line, at most 40 characters"
+                },
+                "was": {
+                  "type": "string",
+                  "description": "The number, date or short form as it is in the text"
+                },
+                "after": {
+                  "type": "string",
+                  "description": "What stands after it on its line, at most 40 characters"
+                },
+                "said": {
+                  "type": "string",
+                  "description": "The words to say there"
+                }
+              },
+              "required": [
+                "before",
+                "was",
+                "after",
+                "said"
+              ]
+            }
           }
         },
         "required": [
@@ -2298,6 +2422,88 @@
         "required": [
           "id",
           "job"
+        ]
+      }
+    },
+    {
+      "name": "book.unsure",
+      "summary": "Find the numbers of a chapter that Normox may say wrong",
+      "description": "The numbers, dates, units and short forms of one chapter where Normox is not sure of the right words, in the order of the text, each with its other readings. Pick one of them or write another and give the list to book.start, book.add or book.settings as readings. Normox can be wrong at places it is sure of too. Errors: bad_request when the language is not in hello normox_languages. The first use downloads Normox's models, as in text.normox.",
+      "job": false,
+      "events": [
+        "normox.progress",
+        "normox.prepared"
+      ],
+      "params": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "Chapter text"
+          },
+          "title": {
+            "type": "string",
+            "description": "Chapter title; left out of the search when the text opens with it"
+          },
+          "language": {
+            "type": "string",
+            "description": "Its language code, one of hello normox_languages"
+          }
+        },
+        "required": [
+          "text",
+          "language"
+        ]
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "places": {
+            "type": "array",
+            "description": "The places; empty when Normox is sure everywhere",
+            "items": {
+              "type": "object",
+              "properties": {
+                "before": {
+                  "type": "string",
+                  "description": "What stands before it on its line, at most 40 characters"
+                },
+                "was": {
+                  "type": "string",
+                  "description": "The number, date or short form as it is in the text"
+                },
+                "after": {
+                  "type": "string",
+                  "description": "What stands after it on its line, at most 40 characters"
+                },
+                "said": {
+                  "type": "string",
+                  "description": "What Normox will say"
+                },
+                "others": {
+                  "type": "array",
+                  "description": "Other readings, the likely ones first; may be empty",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "title": {
+                  "type": "boolean",
+                  "description": "true for a place in the title; left out for the text"
+                }
+              },
+              "required": [
+                "before",
+                "was",
+                "after",
+                "said",
+                "others"
+              ]
+            }
+          }
+        },
+        "required": [
+          "places"
         ]
       }
     },
@@ -2483,6 +2689,37 @@
           "normox": {
             "type": "boolean",
             "description": "Write numbers, dates, units and abbreviations as words with Normox before they are spoken (default false). Needs the language in hello normox_languages, otherwise the text is spoken as it is; subtitles keep the text as given"
+          },
+          "readings": {
+            "type": "array",
+            "description": "How to say places that Normox is not sure of, picked from book.unsure or written by hand; used only with normox. The text and the follow-along keep the digits. A new list takes the place of the one before",
+            "items": {
+              "type": "object",
+              "properties": {
+                "before": {
+                  "type": "string",
+                  "description": "What stands before it on its line, at most 40 characters"
+                },
+                "was": {
+                  "type": "string",
+                  "description": "The number, date or short form as it is in the text"
+                },
+                "after": {
+                  "type": "string",
+                  "description": "What stands after it on its line, at most 40 characters"
+                },
+                "said": {
+                  "type": "string",
+                  "description": "The words to say there"
+                }
+              },
+              "required": [
+                "before",
+                "was",
+                "after",
+                "said"
+              ]
+            }
           }
         },
         "required": [

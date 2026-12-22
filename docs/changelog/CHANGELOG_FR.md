@@ -104,6 +104,9 @@
   le bouton pour retrouver tout le texte d'origine. Livre et Montage ont un interrupteur **Normox** sous **Style**. Il
   fonctionne en 16 langues, reste désactivé tant que vous ne l'utilisez pas et n'apparaît pas pour les autres langues.
   La première utilisation télécharge ses modèles (27 Mo), et Mimvox les tient à jour.
+* **Choisissez comment lire les nombres incertains d'un livre :** avec **Normox** activé, Livre montre les passages dont
+  Normox n'est pas sûr. Choisissez une autre lecture ou saisissez la vôtre avant la lecture du livre. Le texte du livre
+  garde ses chiffres.
 
 ## 0.13.3
 

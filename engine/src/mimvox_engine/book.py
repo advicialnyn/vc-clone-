@@ -420,6 +420,7 @@ def _settings(params: dict[str, Any]) -> dict[str, Any]:
         "language": lang,
         "exact_stress": params.get("exact_stress", True),
         "normox": normox.asked(params),
+        "readings": normox.readings(params) or [],
         "model": params.get("model") or "auto",
         "expressiveness": tts._num(params, "expressiveness", narration.EXPRESSIVENESS, 0.1, 1.5),
         "voice_match": tts._num(params, "voice_match", 1.0, 0.0, 1.0),
@@ -815,6 +816,8 @@ async def _overrides(data: config.DataDir, params: dict[str, Any]) -> dict[str, 
             if not isinstance(params[flag], bool):
                 raise EngineError("bad_request", f"'{flag}' must be true or false")
             out[flag] = params[flag]
+    if (readings := normox.readings(params)) is not None:
+        out["readings"] = readings
     for vid in [out.get("voice_id"), *(out.get("voices") or {}).values()]:
         if vid:
             await aio.run_io(voices.read_meta, data, vid)
@@ -858,6 +861,21 @@ async def book_add(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
         raise EngineError("bad_request", t("book.chapters_already_in"))
     book, state = await aio.run_io(_load, data, bid)
     return {**summary(data, book, state), "settings": book.get("settings"), "chapter_list": _chapter_rows(book, state)}
+
+
+def _unsure(text: str, lang: str, title: str) -> list[dict[str, Any]]:
+    in_title = [] if heading_in_text(title, text) else normox.unsure(narration.clean_text(title), lang)
+    return [{**p, "title": True} for p in in_title] + normox.unsure(narration.clean_text(text), lang)
+
+
+@method("book.unsure")
+async def book_unsure(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
+    """``{"text", "language", "title"?}``, one chapter -> ``{"places": [...]}``: where Normox is not sure how to say a
+    number, date or unit. The picks go back as ``readings`` of ``book.start`` and the other calls that take settings."""
+    title = params.get("title") or ""
+    if not isinstance(title, str):
+        raise EngineError("bad_request", "'title' must be a string")
+    return {"places": await normox.ask(ctx, partial(_unsure, title=title), params)}
 
 
 @method("book.settings")
@@ -1113,7 +1131,7 @@ def _prepare_chapter(
     count: Any,
     roles: dict[str, Any] | None = None,
     supported: frozenset[str] | None = None,
-    read: Callable[[str], str] | None = None,
+    read: Callable[..., str] | None = None,
 ) -> list[Seg]:
     with _LOCK:
         return _prepare_chapter_locked(data, bid, k, book, state, count, roles, supported, read)
@@ -1128,7 +1146,7 @@ def _prepare_chapter_locked(
     count: Any,
     roles: dict[str, Any] | None,
     supported: frozenset[str] | None = None,
-    read: Callable[[str], str] | None = None,
+    read: Callable[..., str] | None = None,
 ) -> list[Seg]:
     """roles: the chapter in the cast, its "roles" and "remarks" by paragraph; supported: the speech marks the model
     uses; read: writes a paragraph as it is spoken."""
@@ -1154,6 +1172,9 @@ def _prepare_chapter_locked(
         title = ch.get("title") if book["settings"].get("read_titles", True) else None
         if title and heading_in_text(str(title), text):
             title = None
+        if read is not None and (readings := book["settings"].get("readings")):
+            texts = [narration.clean_text(str(title or "")), narration.clean_text(text)]
+            read = partial(read, picks=normox.picks_for(texts, readings))
         found = roles or {}
         said, cut = dict(found.get("roles") or {}), dict(found.get("remarks") or {})
         lang = str(book["settings"].get("language") or "")

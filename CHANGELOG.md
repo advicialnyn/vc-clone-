@@ -86,6 +86,8 @@
   revert or edit it, or press the button again to bring back the whole text. Book and Edit have a **Normox** switch
   under **Style**. It works in 16 languages, stays off until you use it, and is not shown for other languages. The
   first use downloads its models (27 MB), and Mimvox keeps them up to date.
+* **Choose how a book's unsure numbers are said:** with **Normox** on, Book lists the places Normox is not sure of. Pick
+  another reading or type your own before the book is read. The book's text keeps its digits.
 
 ## 0.13.3
 

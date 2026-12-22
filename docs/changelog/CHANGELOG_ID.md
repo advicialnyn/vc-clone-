@@ -101,6 +101,8 @@
   memiliki sakelar **Normox** di bagian **Gaya**. Fitur ini bekerja dalam 16 bahasa, nonaktif sampai Anda
   menggunakannya, dan tidak ditampilkan untuk bahasa lain. Pemakaian pertama mengunduh modelnya (27 MB), dan Mimvox
   menjaganya tetap terbaru.
+* **Pilih cara membaca angka yang belum pasti dalam buku:** saat **Normox** aktif, Buku menampilkan bagian yang belum
+  pasti bagi Normox. Pilih bacaan lain atau ketik sendiri sebelum buku dibacakan. Teks buku tetap memakai angka.
 
 ## 0.13.3
 

@@ -97,6 +97,8 @@
   Libro e Modifica hanno un interruttore **Normox** sotto **Stile**. Funziona in 16 lingue, resta disattivato finché
   non lo usi e non appare per le altre lingue. Il primo utilizzo scarica i suoi modelli (27 MB) e Mimvox li tiene
   aggiornati.
+* **Scegli come leggere i numeri incerti di un libro:** con **Normox** attivo, Libro mostra i punti di cui Normox non è
+  sicuro. Scegli un'altra lettura o scrivi la tua prima di leggere il libro. Il testo del libro mantiene le cifre.
 
 ## 0.13.3
 

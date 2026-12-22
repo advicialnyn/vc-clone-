@@ -2,9 +2,11 @@ import asyncio
 import importlib.util
 import itertools
 import json
+import re
 import threading
 import time
 import types
+from functools import partial
 from pathlib import Path
 
 import numpy as np
@@ -745,10 +747,61 @@ def test_a_book_from_before_the_licence_reads_as_personal(data):
     assert book._chapters_licences(st) == ()
 
 
+def test_the_picked_readings_are_spoken_and_the_text_keeps_its_digits(data, monkeypatch):
+    def pieces(text, _):
+        parts = [p for p in re.split("(3)", text) if p]
+        return [book.normox.Piece("THREE", p) if p == "3" else book.normox.Piece(p) for p in parts]
+
+    monkeypatch.setattr(book.normox, "pieces", pieces)
+    monkeypatch.setattr(book.normox, "languages", lambda: ["en"])
+    text = "From 3 to 7 it was open.\n\nOn day 3 it rained."
+    pick = {"before": "From ", "was": "3", "after": " to 7 it was open.", "said": "third"}
+    title = {"before": "Part ", "was": "3", "after": "", "said": "the third"}
+    settings = {"language": "en", "read_titles": True, "readings": [pick, title]}
+    chapters = [{"title": "Part 3", "text": text, "words": 11}]
+    bid = book._create(data, "Test", None, None, chapters, {**settings, "voice_id": "v", "output_format": "wav"})["id"]
+    b, st = book._load(data, bid)
+    segs = book._prepare_chapter(data, bid, 0, b, st, len, read=partial(book.normox.read, lang="en"))
+    assert [s[0] for s in segs] == ["Part the third.", "From third to 7 it was open.", "On day THREE it rained."]
+    assert book._load(data, bid)[0]["chapters"][0]["text"] == text
+    st["chapters"][0].clear()
+    off = book._prepare_chapter(data, bid, 0, b, st, len)
+    assert [s[0] for s in off] == ["Part 3.", "From 3 to 7 it was open.", "On day 3 it rained."]
+
+
+def test_readings_are_a_setting_of_the_book(data):
+    bid = make(data)
+    picks = [{"before": "", "was": "5", "after": "", "said": "five"}]
+    asyncio.run(book.book_settings(Ctx(data.root), {"id": bid, "readings": picks}))
+    assert book._load(data, bid)[0]["settings"]["readings"] == picks
+    asyncio.run(book.book_settings(Ctx(data.root), {"id": bid, "m4b": True}))
+    assert book._load(data, bid)[0]["settings"]["readings"] == picks
+
+
+def test_unsure_places_of_a_chapter_and_its_title(monkeypatch):
+    piece = book.normox.Piece
+
+    def pieces(line, _):
+        head, digit, tail = line.partition("7")
+        return [piece(head), piece("seventh", digit, False, ("seven",)), piece(tail)] if digit else [piece(line)]
+
+    monkeypatch.setattr(book.normox, "pieces", pieces)
+    monkeypatch.setattr(book.normox, "languages", lambda: ["en"])
+    monkeypatch.setattr(book.normox, "MODELS", {})
+    ask = {"text": "It is  7 now.", "language": "en", "title": "Part 7"}
+    found = asyncio.run(book.book_unsure(Ctx(), ask))["places"]
+    said = {"said": "seventh", "others": ["seven"]}
+    assert found == [
+        {"before": "Part ", "was": "7", "after": "", **said, "title": True},
+        {"before": "It is ", "was": "7", "after": " now.", **said},
+    ]
+    assert len(asyncio.run(book.book_unsure(Ctx(), {**ask, "text": "Part 7\n\nHello."}))["places"]) == 1
+
+
 def test_a_title_is_read_as_it_stands_before_its_full_stop_is_added():
     seen = []
     segs = narration.voiced_segments(
-        "Part 3", "It rained.", len, read=lambda s: seen.append(s) or s.replace("3", "three")
+        "Part 3", "It rained.", len, read=lambda s, within: seen.append(s) or s.replace("3", "three")
     )
     assert seen == ["Part 3", "It rained."]
     assert segs[0][0] == "Part three."
