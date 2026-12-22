@@ -37,35 +37,6 @@
 * **L’ordinateur reste éveillé pendant la synthèse vocale, la lecture d’un livre ou l’entraînement d’une voix :** le
   travail n’est plus interrompu par la mise en veille ; l’écran peut s’éteindre. Un interrupteur dans les Réglages le
   désactive.
-* **Les voix de Créer ne sonnent plus étouffées :** dans 39 des langues que lit dots.tts, une voix créée prenait le son
-  étouffé, « comme dans un tuyau », de l’enregistrement du locuteur natif dont elle apprend la prononciation. 48 de ces
-  enregistrements sont remplacés par des enregistrements clairs.
-* **Des phrases entières en japonais, coréen et chinois avec ZONOS3-Mini:** avec une voix qui parle lentement,
-  ZONOS3-Mini s’arrêtait au milieu d’une phrase. Il laisse maintenant plus de temps à chaque caractère de ces langues.
-* **Les textes longs jusqu’au bout en japonais, coréen et chinois avec dots.tts :** avec une voix qui parle lentement,
-  dots.tts s’arrêtait avant la fin d’un texte long. Il laisse maintenant plus de temps à chaque caractère de ces
-  langues.
-* **Montants dans un texte anglais :** 1,250 dollars était lu comme une année (« twelve fifty dollars »). Un nombre avec
-  une virgule des milliers, ou suivi d’une devise ou d’une unité, est désormais lu comme un montant ; les années restent
-  lues comme des années.
-* **Créer un extrait fonctionne du premier coup et peut être annulé :** le modèle qui lit la phrase du locuteur natif
-  restait sur la carte graphique pendant le chargement de dots.tts, si bien que le premier essai manquait souvent de
-  mémoire ; il libère désormais la carte d'abord. **Annuler** arrête un extrait en cours de création, et une fois
-  l'extrait prêt, Parler indique que la voix a été créée, et non enregistrée.
-* **Les voix créées sans leur accent dans d'autres langues:** une voix fabriquée dans Créer portait l'accent de sa
-  langue dans toutes les autres, et Parler proposait d'enregistrer un extrait dans cette langue, ce que personne ne peut
-  faire pour une telle voix. Parler et **Ajouter une langue** de la voix proposent maintenant **Créer un extrait** :
-  dots.tts lit un court extrait dans cette langue avec la même voix et la prononciation d'un locuteur natif, et la
-  synthèse dans cette langue l'utilise désormais.
-* **Série GTX 10 :** des cartes comme les GTX 1060, 1070 et 1080 exécutent désormais les modèles sur la carte graphique.
-  L'installation leur met la version de PyTorch pour CUDA 12.6, la plus récente qui a encore du code pour ces cartes, et
-  un Mimvox installé demande de relancer l'installation sur une telle carte. Testé sur une GTX 1080 sous Linux : parole,
-  traduction et entraînement de voix.
-* **Studio, un nouveau mode dans Montage :** il sépare un enregistrement en pistes : une par personne qui parle, une
-  pour la musique et une pour les autres sons. Vous pouvez couper le son d'une piste ou la supprimer, en retirer une
-  partie, annuler, y placer votre propre audio et le déplacer sur la ligne de temps. Le mix se lit depuis n'importe quel
-  endroit et s'exporte en audio ou, pour une vidéo, avec l'image d'origine. Le chant reste avec la musique. Il n'est pas
-  encore disponible en mode commercial. Installez **Voix, musique et effets** dans **Réglages** > **Modules**.
 * **Lecture auto à côté de Générer :** l’interrupteur **Lire les résultats dès leur création** des Réglages est
   désormais aussi à côté de Générer dans Parler, sous le nom **Lecture auto : activée / désactivée**. Activez-le pendant
   la génération, et la parole est lue depuis le début, après ce qui est déjà en cours de lecture. Quand il est activé,
@@ -95,6 +66,35 @@
   suivant commence. Si tous les autres textes en attente ont besoin du même modèle, la file se met plutôt en pause et
   dit pourquoi, pour qu’ils n’échouent pas l’un après l’autre. Elle repart quand vous appuyez sur **Reprendre**, retirez
   ce texte ou lui donnez un autre modèle.
+* **Les voix de Créer ne sonnent plus étouffées :** dans 39 des langues que lit dots.tts, une voix créée prenait le son
+  étouffé, « comme dans un tuyau », de l’enregistrement du locuteur natif dont elle apprend la prononciation. 48 de ces
+  enregistrements sont remplacés par des enregistrements clairs.
+* **Des phrases entières en japonais, coréen et chinois avec ZONOS3-Mini:** avec une voix qui parle lentement,
+  ZONOS3-Mini s’arrêtait au milieu d’une phrase. Il laisse maintenant plus de temps à chaque caractère de ces langues.
+* **Les textes longs jusqu’au bout en japonais, coréen et chinois avec dots.tts :** avec une voix qui parle lentement,
+  dots.tts s’arrêtait avant la fin d’un texte long. Il laisse maintenant plus de temps à chaque caractère de ces
+  langues.
+* **Montants dans un texte anglais :** 1,250 dollars était lu comme une année (« twelve fifty dollars »). Un nombre avec
+  une virgule des milliers, ou suivi d’une devise ou d’une unité, est désormais lu comme un montant ; les années restent
+  lues comme des années.
+* **Créer un extrait fonctionne du premier coup et peut être annulé :** le modèle qui lit la phrase du locuteur natif
+  restait sur la carte graphique pendant le chargement de dots.tts, si bien que le premier essai manquait souvent de
+  mémoire ; il libère désormais la carte d'abord. **Annuler** arrête un extrait en cours de création, et une fois
+  l'extrait prêt, Parler indique que la voix a été créée, et non enregistrée.
+* **Les voix créées sans leur accent dans d'autres langues:** une voix fabriquée dans Créer portait l'accent de sa
+  langue dans toutes les autres, et Parler proposait d'enregistrer un extrait dans cette langue, ce que personne ne peut
+  faire pour une telle voix. Parler et **Ajouter une langue** de la voix proposent maintenant **Créer un extrait** :
+  dots.tts lit un court extrait dans cette langue avec la même voix et la prononciation d'un locuteur natif, et la
+  synthèse dans cette langue l'utilise désormais.
+* **Série GTX 10 :** des cartes comme les GTX 1060, 1070 et 1080 exécutent désormais les modèles sur la carte graphique.
+  L'installation leur met la version de PyTorch pour CUDA 12.6, la plus récente qui a encore du code pour ces cartes, et
+  un Mimvox installé demande de relancer l'installation sur une telle carte. Testé sur une GTX 1080 sous Linux : parole,
+  traduction et entraînement de voix.
+* **Studio, un nouveau mode dans Montage :** il sépare un enregistrement en pistes : une par personne qui parle, une
+  pour la musique et une pour les autres sons. Vous pouvez couper le son d'une piste ou la supprimer, en retirer une
+  partie, annuler, y placer votre propre audio et le déplacer sur la ligne de temps. Le mix se lit depuis n'importe quel
+  endroit et s'exporte en audio ou, pour une vidéo, avec l'image d'origine. Le chant reste avec la musique. Il n'est pas
+  encore disponible en mode commercial. Installez **Voix, musique et effets** dans **Réglages** > **Modules**.
 
 ## 0.13.3
 

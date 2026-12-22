@@ -34,32 +34,6 @@
   está activado. Las pestañas están en el centro de la ventana.
 * **El equipo no se suspende mientras se genera voz, se lee un libro o se entrena una voz:** el trabajo ya no se
   interrumpe por la suspensión; la pantalla puede apagarse. Un interruptor en Ajustes lo desactiva.
-* **Las voces de Diseñar ya no suenan apagadas:** en 39 de los idiomas que lee dots.tts, una voz diseñada tomaba el
-  sonido apagado, «como en un tubo», de la grabación del hablante nativo de la que aprende la pronunciación. 48 de esas
-  grabaciones se han sustituido por otras claras.
-* **Frases completas en japonés, coreano y chino con ZONOS3-Mini:** con una voz que habla despacio, ZONOS3-Mini se
-  detenía a mitad de la frase. Ahora da más tiempo a cada carácter de estos idiomas.
-* **Textos largos hasta el final en japonés, coreano y chino con dots.tts:** con una voz que habla despacio, dots.tts se
-  detenía antes del final de un texto largo. Ahora da más tiempo a cada carácter de estos idiomas.
-* **Cantidades en textos en inglés:** 1,250 dollars se leía como un año («twelve fifty dollars»). Un número con coma de
-  millares, o seguido de una moneda o una unidad, ahora se lee como cantidad; los años se siguen leyendo como años.
-* **Crear un clip funciona a la primera y se puede cancelar:** el modelo que lee la frase del hablante nativo seguía en
-  la tarjeta gráfica mientras se cargaba dots.tts, así que el primer intento a menudo se quedaba sin memoria; ahora deja
-  la tarjeta antes. **Cancelar** detiene un clip que se está creando, y con el clip hecho, Hablar dice que la voz se
-  creó, no que se grabó.
-* **Voces diseñadas sin su acento en otros idiomas:** una voz creada en Diseñar llevaba el acento de su idioma a todos
-  los demás, y Hablar ofrecía grabar un clip en ese idioma, algo que nadie puede hacer con una voz así. Hablar y
-  **Añadir idioma** de la voz ahora ofrecen **Crear un clip**: dots.tts lee un clip corto en ese idioma con la misma voz
-  y la pronunciación de un hablante nativo, y el habla en ese idioma lo usa desde entonces.
-* **Serie GTX 10:** tarjetas como la GTX 1060, 1070 y 1080 ahora ejecutan los modelos en la tarjeta gráfica. La
-  instalación les pone la compilación de PyTorch para CUDA 12.6, la más reciente que aún tiene código para estas
-  tarjetas, y un Mimvox instalado pide volver a ejecutar la instalación en una tarjeta así. Probado en una GTX 1080 en
-  Linux: voz, traducción y entrenamiento de voz.
-* **Estudio, un modo nuevo en Editar:** divide una grabación en pistas: una por cada persona que habla, una para la
-  música y otra para los demás sonidos. Puedes silenciar o eliminar una pista, recortar una parte, deshacer, poner tu
-  propio audio en una pista y moverlo por la línea de tiempo. La mezcla se reproduce desde cualquier punto y se exporta
-  como audio o, si es un vídeo, con la imagen original. El canto se queda con la música. Aún no está disponible en el
-  modo comercial. Instala **Voz, música y efectos** en **Ajustes** > **Módulos**.
 * **Autoplay junto a Generar:** el interruptor **Reproducir los resultados al crearlos** de Ajustes ahora también está
   junto a Generar en Hablar, como **Autoplay: activado / desactivado**. Si lo activas mientras se genera la voz, esta
   suena desde el principio, después de lo que ya esté sonando. Con el autoplay activado, el control de volumen aparece
@@ -86,6 +60,32 @@
 * **Un modelo que no cabe en la memoria no detiene los demás textos:** el texto falla e indica el motivo, y empieza el
   siguiente. Si todos los demás textos en espera necesitan el mismo modelo, la cola se pausa y dice por qué, así no
   fallan uno tras otro. Sigue cuando pulsas **Reanudar cola**, quitas ese texto o le das otro modelo.
+* **Las voces de Diseñar ya no suenan apagadas:** en 39 de los idiomas que lee dots.tts, una voz diseñada tomaba el
+  sonido apagado, «como en un tubo», de la grabación del hablante nativo de la que aprende la pronunciación. 48 de esas
+  grabaciones se han sustituido por otras claras.
+* **Frases completas en japonés, coreano y chino con ZONOS3-Mini:** con una voz que habla despacio, ZONOS3-Mini se
+  detenía a mitad de la frase. Ahora da más tiempo a cada carácter de estos idiomas.
+* **Textos largos hasta el final en japonés, coreano y chino con dots.tts:** con una voz que habla despacio, dots.tts se
+  detenía antes del final de un texto largo. Ahora da más tiempo a cada carácter de estos idiomas.
+* **Cantidades en textos en inglés:** 1,250 dollars se leía como un año («twelve fifty dollars»). Un número con coma de
+  millares, o seguido de una moneda o una unidad, ahora se lee como cantidad; los años se siguen leyendo como años.
+* **Crear un clip funciona a la primera y se puede cancelar:** el modelo que lee la frase del hablante nativo seguía en
+  la tarjeta gráfica mientras se cargaba dots.tts, así que el primer intento a menudo se quedaba sin memoria; ahora deja
+  la tarjeta antes. **Cancelar** detiene un clip que se está creando, y con el clip hecho, Hablar dice que la voz se
+  creó, no que se grabó.
+* **Voces diseñadas sin su acento en otros idiomas:** una voz creada en Diseñar llevaba el acento de su idioma a todos
+  los demás, y Hablar ofrecía grabar un clip en ese idioma, algo que nadie puede hacer con una voz así. Hablar y
+  **Añadir idioma** de la voz ahora ofrecen **Crear un clip**: dots.tts lee un clip corto en ese idioma con la misma voz
+  y la pronunciación de un hablante nativo, y el habla en ese idioma lo usa desde entonces.
+* **Serie GTX 10:** tarjetas como la GTX 1060, 1070 y 1080 ahora ejecutan los modelos en la tarjeta gráfica. La
+  instalación les pone la compilación de PyTorch para CUDA 12.6, la más reciente que aún tiene código para estas
+  tarjetas, y un Mimvox instalado pide volver a ejecutar la instalación en una tarjeta así. Probado en una GTX 1080 en
+  Linux: voz, traducción y entrenamiento de voz.
+* **Estudio, un modo nuevo en Editar:** divide una grabación en pistas: una por cada persona que habla, una para la
+  música y otra para los demás sonidos. Puedes silenciar o eliminar una pista, recortar una parte, deshacer, poner tu
+  propio audio en una pista y moverlo por la línea de tiempo. La mezcla se reproduce desde cualquier punto y se exporta
+  como audio o, si es un vídeo, con la imagen original. El canto se queda con la música. Aún no está disponible en el
+  modo comercial. Instala **Voz, música y efectos** en **Ajustes** > **Módulos**.
 
 ## 0.13.3
 

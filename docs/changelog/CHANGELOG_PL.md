@@ -35,31 +35,6 @@
   włączony. Karty są pośrodku okna.
 * **Komputer nie zasypia, gdy powstaje mowa, czyta się książka albo trenuje głos:** praca nie jest już przerywana
   uśpieniem; ekran może się wyłączyć. Można to wyłączyć przełącznikiem w Ustawieniach.
-* **Głosy z Tworzenia nie brzmią już głucho:** w 39 językach, które czyta dots.tts, utworzony głos przejmował głuchy
-  dźwięk „jak z rury” z nagrania rodzimego mówcy, od którego uczy się wymowy. 48 takich nagrań zastąpiono czystymi.
-* **Całe zdania po japońsku, koreańsku i chińsku z ZONOS3-Mini:** z głosem, który mówi powoli, ZONOS3-Mini urywał w
-  połowie zdania. Teraz daje każdemu znakowi tych języków więcej czasu.
-* **Długie teksty po japońsku, koreańsku i chińsku z dots.tts do końca:** z głosem, który mówi powoli, dots.tts urywał
-  przed końcem długiego tekstu. Teraz daje każdemu znakowi tych języków więcej czasu.
-* **Kwoty w tekście angielskim:** 1,250 dollars było czytane jak rok („twelve fifty dollars”). Liczba z przecinkiem
-  tysięcy albo z walutą lub jednostką po niej jest teraz czytana jako kwota; lata nadal są czytane jako lata.
-* **Utwórz próbkę działa za pierwszym razem i można ją anulować:** model, który czyta zdanie rodzimego użytkownika,
-  zostawał na karcie graficznej podczas wczytywania dots.tts, więc pierwsza próba często kończyła się brakiem pamięci;
-  teraz najpierw zwalnia kartę. **Anuluj** zatrzymuje tworzenie próbki, a gdy próbka jest gotowa, Mowa podaje, że głos
-  utworzono, a nie nagrano.
-* **Zaprojektowane głosy bez akcentu w innych językach:** głos utworzony na karcie Tworzenie przenosił akcent swojego
-  języka do wszystkich innych, a Mowa proponowała nagranie próbki w danym języku, czego przy takim głosie nikt nie
-  zrobi. Mowa i **Dodaj język** głosu proponują teraz **Utwórz próbkę**: dots.tts czyta krótką próbkę w tym języku tym
-  samym głosem, z wymową rodzimego użytkownika, a mowa w tym języku używa jej od tej pory.
-* **Seria GTX 10:** karty takie jak GTX 1060, 1070 i 1080 uruchamiają teraz modele na karcie graficznej. Instalacja
-  instaluje dla nich kompilację PyTorch dla CUDA 12.6, najnowszą, która ma jeszcze kod dla tych kart, a zainstalowany
-  Mimvox prosi na takiej karcie o ponowne uruchomienie instalacji. Sprawdzone na GTX 1080 w Linux: mowa, tłumaczenie i
-  trening głosu.
-* **Studio, nowy tryb w Montażu:** dzieli nagranie na ścieżki: po jednej dla każdej mówiącej osoby, jedną dla muzyki i
-  jedną dla pozostałych dźwięków. Ścieżkę można wyciszyć lub usunąć, wyciąć z niej fragment, cofnąć zmianę, położyć na
-  niej własne audio i przesuwać je na osi czasu. Miks odtworzysz od dowolnego miejsca i wyeksportujesz jako dźwięk, a w
-  przypadku wideo z oryginalnym obrazem. Śpiew zostaje w muzyce. W trybie komercyjnym nie jest jeszcze dostępny.
-  Zainstaluj **Mowa, muzyka i efekty** w **Ustawienia** > **Moduły**.
 * **Autoodtwarzanie obok Generuj:** przełącznik **Odtwarzaj wyniki od razu** z Ustawień jest teraz także obok Generuj w
   zakładce Mowa, jako **Autoodtwarzanie: wł. / wył.** Gdy włączysz go podczas generowania mowy, odtworzy się ona od
   początku, po tym, co już gra. Gdy jest włączony, regulacja głośności pojawia się teraz jeszcze przed pierwszymi
@@ -88,6 +63,31 @@
   powodem i zaczyna się następny. Jeśli wszystkie inne oczekujące teksty potrzebują tego samego modelu, kolejka się
   wstrzymuje i podaje powód, więc nie kończą się błędem jeden po drugim. Rusza dalej, gdy naciśniesz **Wznów**, usuniesz
   ten tekst lub dasz mu inny model.
+* **Głosy z Tworzenia nie brzmią już głucho:** w 39 językach, które czyta dots.tts, utworzony głos przejmował głuchy
+  dźwięk „jak z rury” z nagrania rodzimego mówcy, od którego uczy się wymowy. 48 takich nagrań zastąpiono czystymi.
+* **Całe zdania po japońsku, koreańsku i chińsku z ZONOS3-Mini:** z głosem, który mówi powoli, ZONOS3-Mini urywał w
+  połowie zdania. Teraz daje każdemu znakowi tych języków więcej czasu.
+* **Długie teksty po japońsku, koreańsku i chińsku z dots.tts do końca:** z głosem, który mówi powoli, dots.tts urywał
+  przed końcem długiego tekstu. Teraz daje każdemu znakowi tych języków więcej czasu.
+* **Kwoty w tekście angielskim:** 1,250 dollars było czytane jak rok („twelve fifty dollars”). Liczba z przecinkiem
+  tysięcy albo z walutą lub jednostką po niej jest teraz czytana jako kwota; lata nadal są czytane jako lata.
+* **Utwórz próbkę działa za pierwszym razem i można ją anulować:** model, który czyta zdanie rodzimego użytkownika,
+  zostawał na karcie graficznej podczas wczytywania dots.tts, więc pierwsza próba często kończyła się brakiem pamięci;
+  teraz najpierw zwalnia kartę. **Anuluj** zatrzymuje tworzenie próbki, a gdy próbka jest gotowa, Mowa podaje, że głos
+  utworzono, a nie nagrano.
+* **Zaprojektowane głosy bez akcentu w innych językach:** głos utworzony na karcie Tworzenie przenosił akcent swojego
+  języka do wszystkich innych, a Mowa proponowała nagranie próbki w danym języku, czego przy takim głosie nikt nie
+  zrobi. Mowa i **Dodaj język** głosu proponują teraz **Utwórz próbkę**: dots.tts czyta krótką próbkę w tym języku tym
+  samym głosem, z wymową rodzimego użytkownika, a mowa w tym języku używa jej od tej pory.
+* **Seria GTX 10:** karty takie jak GTX 1060, 1070 i 1080 uruchamiają teraz modele na karcie graficznej. Instalacja
+  instaluje dla nich kompilację PyTorch dla CUDA 12.6, najnowszą, która ma jeszcze kod dla tych kart, a zainstalowany
+  Mimvox prosi na takiej karcie o ponowne uruchomienie instalacji. Sprawdzone na GTX 1080 w Linux: mowa, tłumaczenie i
+  trening głosu.
+* **Studio, nowy tryb w Montażu:** dzieli nagranie na ścieżki: po jednej dla każdej mówiącej osoby, jedną dla muzyki i
+  jedną dla pozostałych dźwięków. Ścieżkę można wyciszyć lub usunąć, wyciąć z niej fragment, cofnąć zmianę, położyć na
+  niej własne audio i przesuwać je na osi czasu. Miks odtworzysz od dowolnego miejsca i wyeksportujesz jako dźwięk, a w
+  przypadku wideo z oryginalnym obrazem. Śpiew zostaje w muzyce. W trybie komercyjnym nie jest jeszcze dostępny.
+  Zainstaluj **Mowa, muzyka i efekty** w **Ustawienia** > **Moduły**.
 
 ## 0.13.3
 

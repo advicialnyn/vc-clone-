@@ -35,32 +35,6 @@
   comercial está ligado. As abas ficam no meio da janela.
 * **O computador fica ativo enquanto a fala é gerada, um livro é lido ou uma voz é treinada:** o trabalho não é mais
   interrompido pela suspensão; a tela pode desligar. Um interruptor nas Configurações desativa isso.
-* **Vozes do Design não soam mais abafadas:** em 39 dos idiomas que o dots.tts lê, uma voz criada pegava o som abafado,
-  "como dentro de um cano", da gravação do falante nativo da qual aprende a pronúncia. 48 dessas gravações foram
-  trocadas por gravações limpas.
-* **Frases inteiras em japonês, coreano e chinês com o ZONOS3-Mini:** com uma voz que fala devagar, o ZONOS3-Mini parava
-  no meio da frase. Agora ele dá mais tempo a cada caractere dessas línguas.
-* **Textos longos até o fim em japonês, coreano e chinês com o dots.tts:** com uma voz que fala devagar, o dots.tts
-  parava antes do fim de um texto longo. Agora ele dá mais tempo a cada caractere dessas línguas.
-* **Valores em textos em inglês:** 1,250 dollars era lido como um ano (“twelve fifty dollars”). Um número com vírgula de
-  milhar, ou seguido de uma moeda ou unidade, agora é lido como valor; os anos continuam a ser lidos como anos.
-* **Criar um clipe funciona na primeira vez e pode ser cancelado:** o modelo que lê a frase do falante nativo ficava na
-  placa de vídeo enquanto o dots.tts carregava, então a primeira tentativa muitas vezes ficava sem memória; agora ele
-  libera a placa antes. **Cancelar** interrompe um clipe em criação e, com o clipe pronto, Falar diz que a voz foi
-  criada, não gravada.
-* **Vozes criadas sem o sotaque nos outros idiomas:** uma voz criada em Design levava o sotaque do idioma em que foi
-  criada para todos os outros, e Falar oferecia gravar um clipe nesse idioma, o que ninguém consegue fazer com uma voz
-  assim. Falar e **Adicionar idioma** da voz agora oferecem **Criar um clipe**: o dots.tts lê um clipe curto nesse
-  idioma com a mesma voz e a pronúncia de um falante nativo, e a fala nesse idioma passa a usá-lo.
-* **Série GTX 10:** placas como a GTX 1060, 1070 e 1080 agora rodam os modelos na placa de vídeo. A instalação coloca
-  nelas a versão do PyTorch para CUDA 12.6, a mais recente que ainda tem código para essas placas, e um Mimvox instalado
-  pede para rodar a instalação de novo em uma placa assim. Testado em uma GTX 1080 no Linux: fala, tradução e
-  treinamento de voz.
-* **Estúdio, um novo modo no Editar:** divide uma gravação em faixas: uma para cada pessoa que fala, uma para a música e
-  uma para os outros sons. Você pode silenciar ou excluir uma faixa, cortar uma parte, desfazer, colocar seu próprio
-  áudio em uma faixa e movê-lo na linha do tempo. A mixagem toca a partir de qualquer ponto e é exportada como áudio ou,
-  no caso de um vídeo, com a imagem original. O canto fica com a música. Ainda não está disponível no modo comercial.
-  Instale **Fala, música e efeitos** em **Configurações** > **Módulos**.
 * **Autoplay ao lado de Gerar:** o botão **Reproduzir os resultados ao criá-los** das Configurações agora também fica ao
   lado de Gerar em Falar, como **Autoplay: ativado / desativado**. Se você o ativar enquanto a fala é gerada, ela toca
   desde o início, depois do que já estiver tocando. Com o autoplay ativado, o controle de volume agora aparece antes das
@@ -87,6 +61,32 @@
 * **Um modelo que não cabe na memória não para os outros textos:** o texto falha e mostra o motivo, e o próximo começa.
   Se todos os outros textos em espera precisam do mesmo modelo, a fila pausa e diz o motivo, para que eles não falhem um
   após o outro. Ela continua quando você aperta **Retomar fila**, remove esse texto ou dá a ele outro modelo.
+* **Vozes do Design não soam mais abafadas:** em 39 dos idiomas que o dots.tts lê, uma voz criada pegava o som abafado,
+  "como dentro de um cano", da gravação do falante nativo da qual aprende a pronúncia. 48 dessas gravações foram
+  trocadas por gravações limpas.
+* **Frases inteiras em japonês, coreano e chinês com o ZONOS3-Mini:** com uma voz que fala devagar, o ZONOS3-Mini parava
+  no meio da frase. Agora ele dá mais tempo a cada caractere dessas línguas.
+* **Textos longos até o fim em japonês, coreano e chinês com o dots.tts:** com uma voz que fala devagar, o dots.tts
+  parava antes do fim de um texto longo. Agora ele dá mais tempo a cada caractere dessas línguas.
+* **Valores em textos em inglês:** 1,250 dollars era lido como um ano (“twelve fifty dollars”). Um número com vírgula de
+  milhar, ou seguido de uma moeda ou unidade, agora é lido como valor; os anos continuam a ser lidos como anos.
+* **Criar um clipe funciona na primeira vez e pode ser cancelado:** o modelo que lê a frase do falante nativo ficava na
+  placa de vídeo enquanto o dots.tts carregava, então a primeira tentativa muitas vezes ficava sem memória; agora ele
+  libera a placa antes. **Cancelar** interrompe um clipe em criação e, com o clipe pronto, Falar diz que a voz foi
+  criada, não gravada.
+* **Vozes criadas sem o sotaque nos outros idiomas:** uma voz criada em Design levava o sotaque do idioma em que foi
+  criada para todos os outros, e Falar oferecia gravar um clipe nesse idioma, o que ninguém consegue fazer com uma voz
+  assim. Falar e **Adicionar idioma** da voz agora oferecem **Criar um clipe**: o dots.tts lê um clipe curto nesse
+  idioma com a mesma voz e a pronúncia de um falante nativo, e a fala nesse idioma passa a usá-lo.
+* **Série GTX 10:** placas como a GTX 1060, 1070 e 1080 agora rodam os modelos na placa de vídeo. A instalação coloca
+  nelas a versão do PyTorch para CUDA 12.6, a mais recente que ainda tem código para essas placas, e um Mimvox instalado
+  pede para rodar a instalação de novo em uma placa assim. Testado em uma GTX 1080 no Linux: fala, tradução e
+  treinamento de voz.
+* **Estúdio, um novo modo no Editar:** divide uma gravação em faixas: uma para cada pessoa que fala, uma para a música e
+  uma para os outros sons. Você pode silenciar ou excluir uma faixa, cortar uma parte, desfazer, colocar seu próprio
+  áudio em uma faixa e movê-lo na linha do tempo. A mixagem toca a partir de qualquer ponto e é exportada como áudio ou,
+  no caso de um vídeo, com a imagem original. O canto fica com a música. Ainda não está disponível no modo comercial.
+  Instale **Fala, música e efeitos** em **Configurações** > **Módulos**.
 
 ## 0.13.3
 

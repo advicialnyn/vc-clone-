@@ -34,33 +34,6 @@
   è attiva. Le schede sono al centro della finestra.
 * **Il computer resta attivo mentre si genera il parlato, si legge un libro o si addestra una voce:** il lavoro non
   viene più interrotto dalla sospensione; lo schermo può spegnersi. Un interruttore nelle Impostazioni lo disattiva.
-* **Le voci di Design non suonano più ovattate:** in 39 delle lingue lette da dots.tts, una voce progettata prendeva il
-  suono ovattato, «come in un tubo», della registrazione del madrelingua da cui impara la pronuncia. 48 di queste
-  registrazioni sono state sostituite con registrazioni nitide.
-* **Frasi intere in giapponese, coreano e cinese con ZONOS3-Mini:** con una voce che parla lentamente, ZONOS3-Mini si
-  fermava a metà frase. Ora dà più tempo a ogni carattere di queste lingue.
-* **Testi lunghi fino alla fine in giapponese, coreano e cinese con dots.tts:** con una voce che parla lentamente,
-  dots.tts si fermava prima della fine di un testo lungo. Ora dà più tempo a ogni carattere di queste lingue.
-* **Importi nei testi in inglese:** 1,250 dollars veniva letto come un anno («twelve fifty dollars»). Un numero con la
-  virgola delle migliaia, o seguito da una valuta o da un’unità, ora viene letto come importo; gli anni restano letti
-  come anni.
-* **Crea una clip funziona al primo colpo e si può annullare:** il modello che legge la frase del madrelingua restava
-  sulla scheda grafica mentre dots.tts si caricava, così il primo tentativo spesso esauriva la memoria; ora libera prima
-  la scheda. **Annulla** ferma una clip in creazione e, con la clip pronta, Parla dice che la voce è stata creata, non
-  registrata.
-* **Voci create senza il loro accento nelle altre lingue:** una voce creata in Design portava l'accento della sua lingua
-  in tutte le altre, e Parla proponeva di registrare una clip in quella lingua, cosa che per una voce simile nessuno può
-  fare. Parla e **Aggiungi lingua** della voce ora propongono **Crea una clip**: dots.tts legge una breve clip in quella
-  lingua con la stessa voce e la pronuncia di un madrelingua, e da allora il parlato in quella lingua la usa.
-* **Serie GTX 10:** schede come le GTX 1060, 1070 e 1080 ora eseguono i modelli sulla scheda grafica. L'installazione
-  mette loro la build di PyTorch per CUDA 12.6, la più recente che ha ancora codice per queste schede, e un Mimvox
-  installato chiede di eseguire di nuovo l'installazione su una scheda simile. Provato su una GTX 1080 su Linux: voce,
-  traduzione e addestramento della voce.
-* **Studio, una nuova modalità in Modifica:** divide una registrazione in tracce: una per ogni persona che parla, una
-  per la musica e una per gli altri suoni. Puoi silenziare o eliminare una traccia, tagliarne una parte, annullare,
-  mettere il tuo audio su una traccia e spostarlo sulla linea temporale. Il mix si riproduce da qualsiasi punto e si
-  esporta come audio o, per un video, con l'immagine originale. Il canto resta con la musica. Non è ancora disponibile
-  in modalità commerciale. Installa **Voce, musica ed effetti** in **Impostazioni** > **Moduli**.
 * **Autoplay accanto a Genera:** l'interruttore **Riproduci i risultati appena creati** delle Impostazioni ora è anche
   accanto a Genera in Parla, come **Autoplay: attivo / disattivato**. Se lo attivi mentre il parlato viene generato,
   questo parte dall'inizio, dopo ciò che è già in riproduzione. Con l'autoplay attivo, il controllo del volume ora
@@ -88,6 +61,33 @@
   il successivo. Se tutti gli altri testi in attesa richiedono lo stesso modello, la coda va invece in pausa e dice
   perché, così non falliscono uno dopo l’altro. Riprende quando premi **Riprendi coda**, rimuovi quel testo o gli dai un
   altro modello.
+* **Le voci di Design non suonano più ovattate:** in 39 delle lingue lette da dots.tts, una voce progettata prendeva il
+  suono ovattato, «come in un tubo», della registrazione del madrelingua da cui impara la pronuncia. 48 di queste
+  registrazioni sono state sostituite con registrazioni nitide.
+* **Frasi intere in giapponese, coreano e cinese con ZONOS3-Mini:** con una voce che parla lentamente, ZONOS3-Mini si
+  fermava a metà frase. Ora dà più tempo a ogni carattere di queste lingue.
+* **Testi lunghi fino alla fine in giapponese, coreano e cinese con dots.tts:** con una voce che parla lentamente,
+  dots.tts si fermava prima della fine di un testo lungo. Ora dà più tempo a ogni carattere di queste lingue.
+* **Importi nei testi in inglese:** 1,250 dollars veniva letto come un anno («twelve fifty dollars»). Un numero con la
+  virgola delle migliaia, o seguito da una valuta o da un’unità, ora viene letto come importo; gli anni restano letti
+  come anni.
+* **Crea una clip funziona al primo colpo e si può annullare:** il modello che legge la frase del madrelingua restava
+  sulla scheda grafica mentre dots.tts si caricava, così il primo tentativo spesso esauriva la memoria; ora libera prima
+  la scheda. **Annulla** ferma una clip in creazione e, con la clip pronta, Parla dice che la voce è stata creata, non
+  registrata.
+* **Voci create senza il loro accento nelle altre lingue:** una voce creata in Design portava l'accento della sua lingua
+  in tutte le altre, e Parla proponeva di registrare una clip in quella lingua, cosa che per una voce simile nessuno può
+  fare. Parla e **Aggiungi lingua** della voce ora propongono **Crea una clip**: dots.tts legge una breve clip in quella
+  lingua con la stessa voce e la pronuncia di un madrelingua, e da allora il parlato in quella lingua la usa.
+* **Serie GTX 10:** schede come le GTX 1060, 1070 e 1080 ora eseguono i modelli sulla scheda grafica. L'installazione
+  mette loro la build di PyTorch per CUDA 12.6, la più recente che ha ancora codice per queste schede, e un Mimvox
+  installato chiede di eseguire di nuovo l'installazione su una scheda simile. Provato su una GTX 1080 su Linux: voce,
+  traduzione e addestramento della voce.
+* **Studio, una nuova modalità in Modifica:** divide una registrazione in tracce: una per ogni persona che parla, una
+  per la musica e una per gli altri suoni. Puoi silenziare o eliminare una traccia, tagliarne una parte, annullare,
+  mettere il tuo audio su una traccia e spostarlo sulla linea temporale. Il mix si riproduce da qualsiasi punto e si
+  esporta come audio o, per un video, con l'immagine originale. Il canto resta con la musica. Non è ancora disponibile
+  in modalità commerciale. Installa **Voce, musica ed effetti** in **Impostazioni** > **Moduli**.
 
 ## 0.13.3
 

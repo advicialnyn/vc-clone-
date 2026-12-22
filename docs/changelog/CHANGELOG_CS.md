@@ -32,29 +32,6 @@
   uprostřed okna.
 * **Počítač neusne, dokud se vytváří řeč, čte kniha nebo trénuje hlas:** práce se už nepřeruší uspáním; obrazovka se
   může vypnout. Vypnout to jde přepínačem v Nastavení.
-* **Hlasy z Návrhu už nezní tlumeně:** ve 39 jazycích, které čte dots.tts, převzal navržený hlas tlumený zvuk „jako z
-  trubky“ z nahrávky rodilého mluvčího, od níž se učí výslovnost. 48 takových nahrávek je nahrazeno čistými.
-* **Celé věty v japonštině, korejštině a čínštině se ZONOS3-Mini:** s hlasem, který mluví pomalu, ZONOS3-Mini přestal
-  uprostřed věty. Teď dává každému znaku těchto jazyků víc času.
-* **Dlouhé texty v japonštině, korejštině a čínštině se dots.tts až do konce:** s hlasem, který mluví pomalu, dots.tts
-  přestal před koncem dlouhého textu. Teď dává každému znaku těchto jazyků víc času.
-* **Částky v anglickém textu:** 1,250 dollars se četlo jako rok („twelve fifty dollars“). Číslo s čárkou mezi tisíci
-  nebo s měnou či jednotkou za ním se teď čte jako částka; roky se dál čtou jako roky.
-* **Vytvořit nahrávku funguje napoprvé a jde zrušit:** model, který čte větu rodilého mluvčího, zůstával na grafické
-  kartě, když se načítal dots.tts, takže první pokus často skončil nedostatkem paměti; teď kartu nejdřív uvolní.
-  **Zrušit** zastaví vytváření nahrávky a s hotovou nahrávkou Řeč píše, že hlas vznikl, ne že byl nahrán.
-* **Navržené hlasy bez akcentu v jiných jazycích:** hlas vytvořený v Návrhu přenášel akcent jazyka, ve kterém vznikl, do
-  všech ostatních, a Řeč nabízela nahrát referenci v daném jazyce, což u takového hlasu nikdo nedokáže. Řeč a **Přidat
-  jazyk** u hlasu teď nabízejí **Vytvořit nahrávku**: dots.tts přečte krátkou nahrávku v tom jazyce stejným hlasem s
-  výslovností rodilého mluvčího a řeč v tom jazyce ji od té doby používá.
-* **Řada GTX 10:** karty jako GTX 1060, 1070 a 1080 teď spouštějí modely na grafické kartě. Instalace pro ně nainstaluje
-  sestavení PyTorch pro CUDA 12.6, nejnovější, které pro tyto karty ještě má kód, a nainstalovaný Mimvox na takové kartě
-  požádá o nové spuštění instalace. Vyzkoušeno na GTX 1080 v Linuxu: řeč, překlad a trénink hlasu.
-* **Studio, nový režim v Úpravách:** rozdělí nahrávku do stop: jedna pro každého mluvčího, jedna pro hudbu a jedna pro
-  ostatní zvuky. Stopu můžete ztlumit nebo smazat, vystřihnout z ní část, vzít krok zpět, přidat na ni vlastní zvuk a
-  posouvat ho po časové ose. Mix přehrajete od libovolného místa a exportujete jako zvuk, u videa i s původním obrazem.
-  Zpěv zůstane v hudbě. V komerčním režimu zatím není k dispozici. Modul **Řeč, hudba a efekty** nainstalujte v
-  **Nastavení** > **Moduly**.
 * **Autopřehrávání vedle tlačítka Generovat:** přepínač **Přehrávat výsledky hned** z Nastavení je teď i vedle tlačítka
   Generovat v Řeči jako **Autopřehrávání: zapnuto / vypnuto**. Když ho zapnete, zatímco řeč vzniká, přehraje se od
   začátku, a to až po tom, co už hraje. Když je zapnutý, ovládání hlasitosti se teď zobrazí ještě před prvními slovy.
@@ -79,6 +56,29 @@
 * **Model, který se nevejde do paměti, nezastaví ostatní texty:** text skončí chybou s uvedeným důvodem a začne další.
   Když všechny ostatní čekající texty potřebují stejný model, fronta se místo toho pozastaví a řekne proč, takže
   neselžou jeden po druhém. Pokračuje, když stisknete **Pokračovat**, text odeberete nebo mu dáte jiný model.
+* **Hlasy z Návrhu už nezní tlumeně:** ve 39 jazycích, které čte dots.tts, převzal navržený hlas tlumený zvuk „jako z
+  trubky“ z nahrávky rodilého mluvčího, od níž se učí výslovnost. 48 takových nahrávek je nahrazeno čistými.
+* **Celé věty v japonštině, korejštině a čínštině se ZONOS3-Mini:** s hlasem, který mluví pomalu, ZONOS3-Mini přestal
+  uprostřed věty. Teď dává každému znaku těchto jazyků víc času.
+* **Dlouhé texty v japonštině, korejštině a čínštině se dots.tts až do konce:** s hlasem, který mluví pomalu, dots.tts
+  přestal před koncem dlouhého textu. Teď dává každému znaku těchto jazyků víc času.
+* **Částky v anglickém textu:** 1,250 dollars se četlo jako rok („twelve fifty dollars“). Číslo s čárkou mezi tisíci
+  nebo s měnou či jednotkou za ním se teď čte jako částka; roky se dál čtou jako roky.
+* **Vytvořit nahrávku funguje napoprvé a jde zrušit:** model, který čte větu rodilého mluvčího, zůstával na grafické
+  kartě, když se načítal dots.tts, takže první pokus často skončil nedostatkem paměti; teď kartu nejdřív uvolní.
+  **Zrušit** zastaví vytváření nahrávky a s hotovou nahrávkou Řeč píše, že hlas vznikl, ne že byl nahrán.
+* **Navržené hlasy bez akcentu v jiných jazycích:** hlas vytvořený v Návrhu přenášel akcent jazyka, ve kterém vznikl, do
+  všech ostatních, a Řeč nabízela nahrát referenci v daném jazyce, což u takového hlasu nikdo nedokáže. Řeč a **Přidat
+  jazyk** u hlasu teď nabízejí **Vytvořit nahrávku**: dots.tts přečte krátkou nahrávku v tom jazyce stejným hlasem s
+  výslovností rodilého mluvčího a řeč v tom jazyce ji od té doby používá.
+* **Řada GTX 10:** karty jako GTX 1060, 1070 a 1080 teď spouštějí modely na grafické kartě. Instalace pro ně nainstaluje
+  sestavení PyTorch pro CUDA 12.6, nejnovější, které pro tyto karty ještě má kód, a nainstalovaný Mimvox na takové kartě
+  požádá o nové spuštění instalace. Vyzkoušeno na GTX 1080 v Linuxu: řeč, překlad a trénink hlasu.
+* **Studio, nový režim v Úpravách:** rozdělí nahrávku do stop: jedna pro každého mluvčího, jedna pro hudbu a jedna pro
+  ostatní zvuky. Stopu můžete ztlumit nebo smazat, vystřihnout z ní část, vzít krok zpět, přidat na ni vlastní zvuk a
+  posouvat ho po časové ose. Mix přehrajete od libovolného místa a exportujete jako zvuk, u videa i s původním obrazem.
+  Zpěv zůstane v hudbě. V komerčním režimu zatím není k dispozici. Modul **Řeč, hudba a efekty** nainstalujte v
+  **Nastavení** > **Moduly**.
 
 ## 0.13.3
 

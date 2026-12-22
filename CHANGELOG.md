@@ -32,6 +32,29 @@
   on or off. The tabs are in the middle of the window.
 * **The computer stays awake while speech is made, a book is read or a voice trains:** the computer no longer goes to
   sleep in the middle of the work; the screen can still turn off. A switch in Settings turns it off.
+* **Autoplay next to Generate:** the **Play results as they are made** switch from Settings is now also next to Generate
+  in Speak, as **Autoplay: on / off**. Turn it on while speech is being made, and that speech plays from its beginning,
+  after what is already playing. With autoplay on, the volume control now shows before the first words play.
+* **Seek while speech is still being made:** the player bar now has its knob while a text is generated. Click or drag
+  inside the part made so far to hear it again or skip ahead; before, seeking worked only once the whole text was ready.
+* **A queue in Speak:** Generate now adds your text to a queue, also while another text is being made. Mimvox makes the
+  texts one after another. The queue is still there after a restart, and a text that fails does not stop the others. A
+  new Queue tab lists the text being made, those that wait and the finished ones, which stay in the list after a restart
+  too. There you can pause the queue, remove waiting texts, and try failed or stopped ones again. The player follows the
+  queue like a playlist, and the queue never cuts off a text of its own that is playing; in the Queue tab you can play
+  any text that already has sound. Once you pause or close the player, nothing starts by itself until you press play,
+  turn Autoplay on with the player closed, or add or retry a text while no other is waiting or being made.
+* **Change a text that is already in the queue:** each row of the Queue tab names its voice model, and a text that
+  waits, failed or was stopped can get another one there. **Make next** puts a waiting text first, a click on a text
+  shows all of it, and **Open in Speak** brings it back to Speak with its settings.
+* **More for finished and failed texts in the queue:** **Make again with…** makes a finished text once more with the
+  model you pick, and finished rows have **Export as…** and **Show in folder**. **Try failed again** puts all failed
+  texts back in the queue at once.
+* **How much is left in the queue:** the Queue tab shows how many texts wait and, once Mimvox knows how fast their
+  models are on your computer, about how long they will take.
+* **A model that does not fit in memory does not stop the other texts:** the text fails with the reason, and the next
+  one starts. When every other waiting text needs the same model, the queue pauses instead and says why, so they do not
+  fail one after another. It goes on when you press **Resume queue**, remove that text or give it another model.
 * **Design voices no longer sound muffled:** in 39 of the languages that dots.tts reads, a designed voice took on the
   dull sound of the native speaker's recording it learns the pronunciation from, as if spoken into a pipe. 48 of those
   recordings are replaced with clear ones.
@@ -56,29 +79,6 @@
   it along the timeline. The mix plays from any position and is exported as audio or, for a video, with the original
   picture. Singing stays with the music. It is not available in Commercial mode yet. Install **Speech, music and
   effects** in **Settings** > **Modules**.
-* **Autoplay next to Generate:** the **Play results as they are made** switch from Settings is now also next to Generate
-  in Speak, as **Autoplay: on / off**. Turn it on while speech is being made, and that speech plays from its beginning,
-  after what is already playing. With autoplay on, the volume control now shows before the first words play.
-* **Seek while speech is still being made:** the player bar now has its knob while a text is generated. Click or drag
-  inside the part made so far to hear it again or skip ahead; before, seeking worked only once the whole text was ready.
-* **A queue in Speak:** Generate now adds your text to a queue, also while another text is being made. Mimvox makes the
-  texts one after another. The queue is still there after a restart, and a text that fails does not stop the others. A
-  new Queue tab lists the text being made, those that wait and the finished ones, which stay in the list after a restart
-  too. There you can pause the queue, remove waiting texts, and try failed or stopped ones again. The player follows the
-  queue like a playlist, and the queue never cuts off a text of its own that is playing; in the Queue tab you can play
-  any text that already has sound. Once you pause or close the player, nothing starts by itself until you press play,
-  turn Autoplay on with the player closed, or add or retry a text while no other is waiting or being made.
-* **Change a text that is already in the queue:** each row of the Queue tab names its voice model, and a text that
-  waits, failed or was stopped can get another one there. **Make next** puts a waiting text first, a click on a text
-  shows all of it, and **Open in Speak** brings it back to Speak with its settings.
-* **More for finished and failed texts in the queue:** **Make again with…** makes a finished text once more with the
-  model you pick, and finished rows have **Export as…** and **Show in folder**. **Try failed again** puts all failed
-  texts back in the queue at once.
-* **How much is left in the queue:** the Queue tab shows how many texts wait and, once Mimvox knows how fast their
-  models are on your computer, about how long they will take.
-* **A model that does not fit in memory does not stop the other texts:** the text fails with the reason, and the next
-  one starts. When every other waiting text needs the same model, the queue pauses instead and says why, so they do not
-  fail one after another. It goes on when you press **Resume queue**, remove that text or give it another model.
 
 ## 0.13.3
 

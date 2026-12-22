@@ -37,35 +37,6 @@
 * **Der Computer bleibt wach, während Sprache erzeugt, ein Buch gelesen oder eine Stimme trainiert wird:** die Arbeit
   wird nicht mehr vom Ruhezustand unterbrochen; der Bildschirm darf sich ausschalten. Ein Schalter in den Einstellungen
   schaltet es ab.
-* **Stimmen aus Gestaltung klingen nicht mehr dumpf:** In 39 Sprachen, die dots.tts liest, übernahm eine gestaltete
-  Stimme den dumpfen Klang „wie aus einem Rohr“ der Aufnahme eines Muttersprachlers, von der sie die Aussprache lernt.
-  48 dieser Aufnahmen sind durch klare ersetzt.
-* **Ganze Sätze auf Japanisch, Koreanisch und Chinesisch mit ZONOS3-Mini:** mit einer langsam sprechenden Stimme hörte
-  ZONOS3-Mini mitten im Satz auf. Jetzt gibt es jedem Zeichen dieser Sprachen mehr Zeit.
-* **Lange Texte auf Japanisch, Koreanisch und Chinesisch mit dots.tts bis zum Ende:** Mit einer langsam sprechenden
-  Stimme hörte dots.tts vor dem Ende eines langen Textes auf. Jetzt gibt es jedem Zeichen dieser Sprachen mehr Zeit.
-* **Beträge in englischem Text:** 1,250 dollars wurde wie eine Jahreszahl gelesen („twelve fifty dollars“). Eine Zahl
-  mit Tausenderkomma oder mit einer Währung oder Einheit dahinter wird jetzt als Betrag gelesen; Jahreszahlen bleiben
-  Jahreszahlen.
-* **Clip erstellen klappt beim ersten Mal und lässt sich abbrechen:** Das Modell, das den Satz des Muttersprachlers
-  liest, blieb auf der Grafikkarte, während dots.tts lud, sodass der erste Versuch oft am Speicher scheiterte; es gibt
-  die Karte jetzt zuerst frei. **Abbrechen** stoppt einen Clip, der gerade entsteht, und mit dem fertigen Clip sagt
-  Sprechen, dass die Stimme erstellt, nicht aufgenommen wurde.
-* **Gestaltete Stimmen ohne ihren Akzent in anderen Sprachen:** eine in Gestaltung erstellte Stimme trug den Akzent
-  ihrer Sprache in jede andere, und Sprechen bot an, einen Clip in dieser Sprache aufzunehmen, was bei einer solchen
-  Stimme niemand kann. Sprechen und **Sprache hinzufügen** der Stimme bieten jetzt **Clip erstellen** an: dots.tts liest
-  einen kurzen Clip in dieser Sprache in derselben Stimme, mit der Aussprache eines Muttersprachlers, und die
-  Sprachausgabe in dieser Sprache verwendet ihn von da an.
-* **GTX-10-Serie:** Karten wie die GTX 1060, 1070 und 1080 führen die Modelle jetzt auf der Grafikkarte aus. Das Setup
-  installiert für sie den CUDA-12.6-Build von PyTorch, den neuesten, der noch Code für diese Karten hat, und ein
-  installiertes Mimvox bittet auf einer solchen Karte, das Setup erneut auszuführen. Getestet auf einer GTX 1080 unter
-  Linux: Sprechen, Übersetzung und Stimmtraining.
-* **Studio, ein neuer Modus in Bearbeitung:** Er teilt eine Aufnahme in Spuren: eine für jede sprechende Person, eine
-  für die Musik und eine für die übrigen Geräusche. Sie können eine Spur stummschalten oder löschen, einen Teil
-  herausschneiden, Schritte rückgängig machen, eigenen Ton auf eine Spur legen und auf der Zeitachse verschieben. Der
-  Mix lässt sich von jeder Stelle abspielen und als Audio exportieren, bei einem Video auch mit dem Originalbild. Gesang
-  bleibt bei der Musik. Im kommerziellen Modus ist er noch nicht verfügbar. Installieren Sie **Sprache, Musik und
-  Effekte** unter **Einstellungen** > **Module**.
 * **Autoplay neben Erzeugen:** Der Schalter **Ergebnisse gleich abspielen** aus den Einstellungen ist jetzt auch neben
   Erzeugen in Sprechen, als **Autoplay: an / aus**. Schalten Sie ihn ein, während Sprache entsteht, wird sie von Anfang
   an abgespielt, und zwar nach dem, was schon läuft. Ist er an, erscheint der Lautstärkeregler jetzt schon vor den
@@ -95,6 +66,35 @@
   fehl, und der nächste beginnt. Brauchen alle anderen wartenden Texte dasselbe Modell, pausiert stattdessen die
   Warteschlange und nennt den Grund, damit sie nicht nacheinander fehlschlagen. Es geht weiter, wenn Sie **Fortsetzen**
   drücken, diesen Text entfernen oder ihm ein anderes Modell geben.
+* **Stimmen aus Gestaltung klingen nicht mehr dumpf:** In 39 Sprachen, die dots.tts liest, übernahm eine gestaltete
+  Stimme den dumpfen Klang „wie aus einem Rohr“ der Aufnahme eines Muttersprachlers, von der sie die Aussprache lernt.
+  48 dieser Aufnahmen sind durch klare ersetzt.
+* **Ganze Sätze auf Japanisch, Koreanisch und Chinesisch mit ZONOS3-Mini:** mit einer langsam sprechenden Stimme hörte
+  ZONOS3-Mini mitten im Satz auf. Jetzt gibt es jedem Zeichen dieser Sprachen mehr Zeit.
+* **Lange Texte auf Japanisch, Koreanisch und Chinesisch mit dots.tts bis zum Ende:** Mit einer langsam sprechenden
+  Stimme hörte dots.tts vor dem Ende eines langen Textes auf. Jetzt gibt es jedem Zeichen dieser Sprachen mehr Zeit.
+* **Beträge in englischem Text:** 1,250 dollars wurde wie eine Jahreszahl gelesen („twelve fifty dollars“). Eine Zahl
+  mit Tausenderkomma oder mit einer Währung oder Einheit dahinter wird jetzt als Betrag gelesen; Jahreszahlen bleiben
+  Jahreszahlen.
+* **Clip erstellen klappt beim ersten Mal und lässt sich abbrechen:** Das Modell, das den Satz des Muttersprachlers
+  liest, blieb auf der Grafikkarte, während dots.tts lud, sodass der erste Versuch oft am Speicher scheiterte; es gibt
+  die Karte jetzt zuerst frei. **Abbrechen** stoppt einen Clip, der gerade entsteht, und mit dem fertigen Clip sagt
+  Sprechen, dass die Stimme erstellt, nicht aufgenommen wurde.
+* **Gestaltete Stimmen ohne ihren Akzent in anderen Sprachen:** eine in Gestaltung erstellte Stimme trug den Akzent
+  ihrer Sprache in jede andere, und Sprechen bot an, einen Clip in dieser Sprache aufzunehmen, was bei einer solchen
+  Stimme niemand kann. Sprechen und **Sprache hinzufügen** der Stimme bieten jetzt **Clip erstellen** an: dots.tts liest
+  einen kurzen Clip in dieser Sprache in derselben Stimme, mit der Aussprache eines Muttersprachlers, und die
+  Sprachausgabe in dieser Sprache verwendet ihn von da an.
+* **GTX-10-Serie:** Karten wie die GTX 1060, 1070 und 1080 führen die Modelle jetzt auf der Grafikkarte aus. Das Setup
+  installiert für sie den CUDA-12.6-Build von PyTorch, den neuesten, der noch Code für diese Karten hat, und ein
+  installiertes Mimvox bittet auf einer solchen Karte, das Setup erneut auszuführen. Getestet auf einer GTX 1080 unter
+  Linux: Sprechen, Übersetzung und Stimmtraining.
+* **Studio, ein neuer Modus in Bearbeitung:** Er teilt eine Aufnahme in Spuren: eine für jede sprechende Person, eine
+  für die Musik und eine für die übrigen Geräusche. Sie können eine Spur stummschalten oder löschen, einen Teil
+  herausschneiden, Schritte rückgängig machen, eigenen Ton auf eine Spur legen und auf der Zeitachse verschieben. Der
+  Mix lässt sich von jeder Stelle abspielen und als Audio exportieren, bei einem Video auch mit dem Originalbild. Gesang
+  bleibt bei der Musik. Im kommerziellen Modus ist er noch nicht verfügbar. Installieren Sie **Sprache, Musik und
+  Effekte** unter **Einstellungen** > **Module**.
 
 ## 0.13.3
 

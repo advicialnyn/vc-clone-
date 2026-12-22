@@ -33,30 +33,6 @@
   pencerenin ortasında.
 * **Konuşma oluşturulurken, kitap okunurken veya ses eğitilirken bilgisayar uyanık kalıyor:** iş artık uyku moduyla
   kesilmiyor; ekran yine de kapanabilir. Ayarlar'daki bir anahtar bunu kapatır.
-* **Tasarım sesleri artık boğuk duyulmuyor:** dots.tts'in okuduğu 39 dilde, tasarlanan ses telaffuzu öğrendiği anadili
-  konuşanın kaydındaki boğuk, "boru içindeymiş gibi" sesi alıyordu. Bu kayıtlardan 48'i temiz kayıtlarla değiştirildi.
-* **ZONOS3-Mini ile Japonca, Korece ve Çince’de tam cümleler:** yavaş konuşan bir sesle ZONOS3-Mini cümlenin ortasında
-  duruyordu. Artık bu dillerin her karakterine daha fazla zaman tanıyor.
-* **dots.tts ile Japonca, Korece ve Çince'de uzun metinler sonuna kadar:** yavaş konuşan bir sesle dots.tts uzun bir
-  metnin sonuna gelmeden duruyordu. Artık bu dillerin her karakterine daha fazla zaman tanıyor.
-* **İngilizce metinde tutarlar:** 1,250 dollars bir yıl gibi okunuyordu ("twelve fifty dollars"). Binlik virgülü olan ya
-  da ardından bir para birimi veya birim gelen sayı artık tutar olarak okunuyor; yıllar yine yıl olarak okunuyor.
-* **Klip oluştur ilk denemede çalışıyor ve iptal edilebiliyor:** anadili konuşan birinin cümlesini okuyan model,
-  dots.tts yüklenirken ekran kartında kalıyordu, bu yüzden ilk deneme çoğu zaman belleğin yetmemesiyle bitiyordu; artık
-  önce kartı boşaltıyor. **İptal** oluşturulan klibi durduruyor ve klip hazır olduğunda Konuşma, sesin kaydedilmediğini,
-  oluşturulduğunu söylüyor.
-* **Tasarlanan sesler diğer dillerde aksansız:** Tasarım'da oluşturulan bir ses, oluşturulduğu dilin aksanını diğer tüm
-  dillere taşıyordu ve Konuşma o dilde bir klip kaydetmeyi öneriyordu; böyle bir ses için bunu kimse yapamaz. Konuşma ve
-  sesin **Dil ekle** bölümü artık **Klip oluştur** sunuyor: dots.tts aynı sesle, anadili konuşan birinin telaffuzuyla o
-  dilde kısa bir klip okuyor ve o dildeki konuşma bundan sonra onu kullanıyor.
-* **GTX 10 serisi:** GTX 1060, 1070 ve 1080 gibi kartlar artık modelleri ekran kartında çalıştırır. Kurulum bu kartlara,
-  onlar için hâlâ kod içeren en yeni PyTorch CUDA 12.6 derlemesini kurar ve böyle bir kartta kurulu Mimvox kurulumu
-  yeniden çalıştırmayı ister. Linux'ta GTX 1080 ile test edildi: konuşma, çeviri ve ses eğitimi.
-* **Stüdyo, Düzenleme'de yeni bir mod:** bir kaydı parçalara böler: her konuşan için bir, müzik için bir ve diğer sesler
-  için bir parça. Bir parçayı sessize alabilir veya silebilir, bir bölümünü kesebilir, geri alabilir, üzerine kendi
-  sesinizi koyup zaman çizelgesinde taşıyabilirsiniz. Miks istenen yerden çalınır ve ses olarak ya da videolarda özgün
-  görüntüyle dışa aktarılır. Şarkı söyleme müzikte kalır. Ticari modda henüz kullanılamaz. **Konuşma, müzik ve
-  efektler**'i **Ayarlar** > **Modüller** bölümünden yükleyin.
 * **Oluştur'un yanında otomatik oynatma:** Ayarlar'daki **Sonuçları oluştukça oynat** anahtarı artık Konuşma'da
   Oluştur'un yanında da var: **Otomatik oynatma: açık / kapalı**. Konuşma oluşturulurken açarsanız konuşma, o sırada
   çalan bittikten sonra baştan çalınır. Açıkken ses düzeyi denetimi artık ilk sözcüklerden önce görünür.
@@ -84,6 +60,30 @@
   başlar. Bekleyen diğer metinlerin hepsi aynı modele ihtiyaç duyuyorsa kuyruk bunun yerine duraklar ve nedenini söyler,
   böylece metinler art arda başarısız olmaz. **Sürdür** düğmesine bastığınızda, o metni kaldırdığınızda veya ona başka
   bir model verdiğinizde kuyruk devam eder.
+* **Tasarım sesleri artık boğuk duyulmuyor:** dots.tts'in okuduğu 39 dilde, tasarlanan ses telaffuzu öğrendiği anadili
+  konuşanın kaydındaki boğuk, "boru içindeymiş gibi" sesi alıyordu. Bu kayıtlardan 48'i temiz kayıtlarla değiştirildi.
+* **ZONOS3-Mini ile Japonca, Korece ve Çince’de tam cümleler:** yavaş konuşan bir sesle ZONOS3-Mini cümlenin ortasında
+  duruyordu. Artık bu dillerin her karakterine daha fazla zaman tanıyor.
+* **dots.tts ile Japonca, Korece ve Çince'de uzun metinler sonuna kadar:** yavaş konuşan bir sesle dots.tts uzun bir
+  metnin sonuna gelmeden duruyordu. Artık bu dillerin her karakterine daha fazla zaman tanıyor.
+* **İngilizce metinde tutarlar:** 1,250 dollars bir yıl gibi okunuyordu ("twelve fifty dollars"). Binlik virgülü olan ya
+  da ardından bir para birimi veya birim gelen sayı artık tutar olarak okunuyor; yıllar yine yıl olarak okunuyor.
+* **Klip oluştur ilk denemede çalışıyor ve iptal edilebiliyor:** anadili konuşan birinin cümlesini okuyan model,
+  dots.tts yüklenirken ekran kartında kalıyordu, bu yüzden ilk deneme çoğu zaman belleğin yetmemesiyle bitiyordu; artık
+  önce kartı boşaltıyor. **İptal** oluşturulan klibi durduruyor ve klip hazır olduğunda Konuşma, sesin kaydedilmediğini,
+  oluşturulduğunu söylüyor.
+* **Tasarlanan sesler diğer dillerde aksansız:** Tasarım'da oluşturulan bir ses, oluşturulduğu dilin aksanını diğer tüm
+  dillere taşıyordu ve Konuşma o dilde bir klip kaydetmeyi öneriyordu; böyle bir ses için bunu kimse yapamaz. Konuşma ve
+  sesin **Dil ekle** bölümü artık **Klip oluştur** sunuyor: dots.tts aynı sesle, anadili konuşan birinin telaffuzuyla o
+  dilde kısa bir klip okuyor ve o dildeki konuşma bundan sonra onu kullanıyor.
+* **GTX 10 serisi:** GTX 1060, 1070 ve 1080 gibi kartlar artık modelleri ekran kartında çalıştırır. Kurulum bu kartlara,
+  onlar için hâlâ kod içeren en yeni PyTorch CUDA 12.6 derlemesini kurar ve böyle bir kartta kurulu Mimvox kurulumu
+  yeniden çalıştırmayı ister. Linux'ta GTX 1080 ile test edildi: konuşma, çeviri ve ses eğitimi.
+* **Stüdyo, Düzenleme'de yeni bir mod:** bir kaydı parçalara böler: her konuşan için bir, müzik için bir ve diğer sesler
+  için bir parça. Bir parçayı sessize alabilir veya silebilir, bir bölümünü kesebilir, geri alabilir, üzerine kendi
+  sesinizi koyup zaman çizelgesinde taşıyabilirsiniz. Miks istenen yerden çalınır ve ses olarak ya da videolarda özgün
+  görüntüyle dışa aktarılır. Şarkı söyleme müzikte kalır. Ticari modda henüz kullanılamaz. **Konuşma, müzik ve
+  efektler**'i **Ayarlar** > **Modüller** bölümünden yükleyin.
 
 ## 0.13.3
 

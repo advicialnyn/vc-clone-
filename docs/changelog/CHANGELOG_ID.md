@@ -34,35 +34,6 @@
   berada di tengah jendela.
 * **Komputer tetap menyala selama ucapan dibuat, buku dibaca, atau suara dilatih:** pekerjaan tidak lagi terputus oleh
   mode tidur; layar tetap bisa mati. Sakelar di Pengaturan mematikannya.
-* **Suara dari Desain tidak lagi terdengar teredam:** pada 39 bahasa yang dibaca dots.tts, suara yang didesain ikut
-  terdengar teredam, "seperti di dalam pipa", seperti rekaman penutur asli yang menjadi sumber pelafalannya. 48 rekaman
-  itu diganti dengan rekaman yang jernih.
-* **Kalimat utuh dalam bahasa Jepang, Korea, dan Tionghoa dengan ZONOS3-Mini:** dengan suara yang berbicara lambat,
-  ZONOS3-Mini berhenti di tengah kalimat. Kini ZONOS3-Mini memberi lebih banyak waktu untuk setiap karakter
-  bahasa-bahasa ini.
-* **Teks panjang dalam bahasa Jepang, Korea, dan Tionghoa sampai selesai dengan dots.tts:** dengan suara yang berbicara
-  lambat, dots.tts berhenti sebelum akhir teks yang panjang. Kini dots.tts memberi lebih banyak waktu untuk setiap
-  karakter bahasa-bahasa ini.
-* **Jumlah dalam teks bahasa Inggris:** 1,250 dollars dibaca seperti tahun ("twelve fifty dollars"). Angka dengan koma
-  ribuan, atau yang diikuti mata uang atau satuan, kini dibaca sebagai jumlah; tahun tetap dibaca sebagai tahun.
-* **Buat klip berhasil sejak percobaan pertama dan bisa dibatalkan:** model yang membacakan kalimat penutur asli tetap
-  berada di kartu grafis saat dots.tts dimuat, sehingga percobaan pertama sering kehabisan memori; kini model itu
-  melepas kartu lebih dulu. **Batal** menghentikan klip yang sedang dibuat, dan setelah klip jadi, Bicara menyebut suara
-  itu dibuat, bukan direkam.
-* **Suara hasil desain tanpa aksennya di bahasa lain:** suara yang dibuat di Desain membawa aksen bahasa asalnya ke
-  semua bahasa lain, dan Bicara menawarkan merekam klip dalam bahasa itu, padahal tak seorang pun bisa melakukannya
-  untuk suara seperti itu. Bicara dan **Tambah bahasa** pada suara kini menawarkan **Buat klip**: dots.tts membacakan
-  klip pendek dalam bahasa itu dengan suara yang sama dan pelafalan penutur asli, dan ucapan dalam bahasa itu memakainya
-  sejak saat itu.
-* **Seri GTX 10:** kartu seperti GTX 1060, 1070, dan 1080 kini menjalankan model di kartu grafis. Penyiapan memasang
-  build PyTorch untuk CUDA 12.6 bagi kartu ini, build terbaru yang masih punya kode untuk kartu tersebut, dan Mimvox
-  yang terpasang meminta penyiapan dijalankan lagi di kartu seperti itu. Sudah diuji di GTX 1080 di Linux: ucapan,
-  terjemahan, dan pelatihan suara.
-* **Studio, mode baru di Sunting:** mode ini memisahkan rekaman menjadi trek: satu untuk tiap pembicara, satu untuk
-  musik, dan satu untuk suara lainnya. Anda bisa membisukan atau menghapus trek, memotong bagiannya, mengurungkan
-  langkah, menaruh audio sendiri di trek, dan menggesernya di garis waktu. Campurannya bisa diputar dari posisi mana pun
-  dan diekspor sebagai audio atau, untuk video, dengan gambar aslinya. Nyanyian tetap bersama musik. Mode ini belum
-  tersedia dalam mode Komersial. Instal **Ucapan, musik, dan efek** di **Pengaturan** > **Modul**.
 * **Putar otomatis di samping Buat:** sakelar **Putar hasil begitu dibuat** dari Pengaturan kini juga ada di samping
   Buat di Bicara, sebagai **Putar otomatis: aktif / nonaktif**. Aktifkan saat ucapan sedang dibuat, dan ucapan itu
   diputar dari awal, setelah yang sedang diputar selesai. Jika aktif, pengatur volume kini muncul sebelum kata-kata
@@ -92,6 +63,35 @@
   dimulai. Jika semua teks lain yang menunggu memerlukan model yang sama, antrean dijeda dan menyebutkan alasannya,
   sehingga teks-teks itu tidak gagal satu per satu. Antrean berlanjut saat Anda menekan **Lanjutkan**, menghapus teks
   itu, atau memberinya model lain.
+* **Suara dari Desain tidak lagi terdengar teredam:** pada 39 bahasa yang dibaca dots.tts, suara yang didesain ikut
+  terdengar teredam, "seperti di dalam pipa", seperti rekaman penutur asli yang menjadi sumber pelafalannya. 48 rekaman
+  itu diganti dengan rekaman yang jernih.
+* **Kalimat utuh dalam bahasa Jepang, Korea, dan Tionghoa dengan ZONOS3-Mini:** dengan suara yang berbicara lambat,
+  ZONOS3-Mini berhenti di tengah kalimat. Kini ZONOS3-Mini memberi lebih banyak waktu untuk setiap karakter
+  bahasa-bahasa ini.
+* **Teks panjang dalam bahasa Jepang, Korea, dan Tionghoa sampai selesai dengan dots.tts:** dengan suara yang berbicara
+  lambat, dots.tts berhenti sebelum akhir teks yang panjang. Kini dots.tts memberi lebih banyak waktu untuk setiap
+  karakter bahasa-bahasa ini.
+* **Jumlah dalam teks bahasa Inggris:** 1,250 dollars dibaca seperti tahun ("twelve fifty dollars"). Angka dengan koma
+  ribuan, atau yang diikuti mata uang atau satuan, kini dibaca sebagai jumlah; tahun tetap dibaca sebagai tahun.
+* **Buat klip berhasil sejak percobaan pertama dan bisa dibatalkan:** model yang membacakan kalimat penutur asli tetap
+  berada di kartu grafis saat dots.tts dimuat, sehingga percobaan pertama sering kehabisan memori; kini model itu
+  melepas kartu lebih dulu. **Batal** menghentikan klip yang sedang dibuat, dan setelah klip jadi, Bicara menyebut suara
+  itu dibuat, bukan direkam.
+* **Suara hasil desain tanpa aksennya di bahasa lain:** suara yang dibuat di Desain membawa aksen bahasa asalnya ke
+  semua bahasa lain, dan Bicara menawarkan merekam klip dalam bahasa itu, padahal tak seorang pun bisa melakukannya
+  untuk suara seperti itu. Bicara dan **Tambah bahasa** pada suara kini menawarkan **Buat klip**: dots.tts membacakan
+  klip pendek dalam bahasa itu dengan suara yang sama dan pelafalan penutur asli, dan ucapan dalam bahasa itu memakainya
+  sejak saat itu.
+* **Seri GTX 10:** kartu seperti GTX 1060, 1070, dan 1080 kini menjalankan model di kartu grafis. Penyiapan memasang
+  build PyTorch untuk CUDA 12.6 bagi kartu ini, build terbaru yang masih punya kode untuk kartu tersebut, dan Mimvox
+  yang terpasang meminta penyiapan dijalankan lagi di kartu seperti itu. Sudah diuji di GTX 1080 di Linux: ucapan,
+  terjemahan, dan pelatihan suara.
+* **Studio, mode baru di Sunting:** mode ini memisahkan rekaman menjadi trek: satu untuk tiap pembicara, satu untuk
+  musik, dan satu untuk suara lainnya. Anda bisa membisukan atau menghapus trek, memotong bagiannya, mengurungkan
+  langkah, menaruh audio sendiri di trek, dan menggesernya di garis waktu. Campurannya bisa diputar dari posisi mana pun
+  dan diekspor sebagai audio atau, untuk video, dengan gambar aslinya. Nyanyian tetap bersama musik. Mode ini belum
+  tersedia dalam mode Komersial. Instal **Ucapan, musik, dan efek** di **Pengaturan** > **Modul**.
 
 ## 0.13.3
 
