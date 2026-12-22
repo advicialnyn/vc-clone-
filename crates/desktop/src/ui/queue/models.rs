@@ -1,8 +1,8 @@
-use super::{Accent, Item, Status};
+use super::{Accent, Item, New, Status};
 use crate::engine::protocol::{NativeVoice, Quality};
 use crate::i18n::{t, tf};
 use crate::state::{AppState, Screen};
-use crate::ui::components::{dropdown_chip, glass_edge, icons};
+use crate::ui::components::{dropdown_chip, glass_edge, icon_button_if, icons};
 use crate::ui::shell::{self, EngineStatus};
 use crate::ui::theme::{self, Palette};
 use crate::ui::{book, lang, licence, setuprun, speak};
@@ -39,6 +39,7 @@ pub(super) fn name(s: &AppState, item: &Item) -> String {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Menu {
     Change(u64),
+    Again(u64),
 }
 
 fn can_change(item: &Item) -> bool {
@@ -79,6 +80,23 @@ pub(super) fn chip(s: &AppState, p: Palette, item: &Item) -> El {
     }
 }
 
+/// What keeps Speak from adding a text keeps this item from being added again.
+fn cannot_add(s: &AppState, item: &Item) -> Option<String> {
+    if matches!(s.shell.engine, EngineStatus::Stopped { .. } | EngineStatus::Unavailable { .. }) {
+        return Some(shell::engine_down(s, t("speak.engine_not_running")));
+    }
+    let voice = s.shell.voices.iter().find(|v| v.id == item.voice_id);
+    no_voice(s, item).or_else(|| licence::personal_only(s, licence::Item::Voice(voice?)))
+}
+
+pub(super) fn again_button(s: &AppState, p: Palette, item: &Item) -> El {
+    let (id, why) = (item.id, cannot_add(s, item));
+    let (can, help) = (why.is_none(), why.unwrap_or_else(|| t("queue.make_again")));
+    icon_button_if(p, &format!("queue-again-{id}"), &icons::REFRESH, &help, can, move |s| {
+        s.queue.menu = Some(Menu::Again(id));
+    })
+}
+
 /// Speak's list of models, with HolosTTS where it is offered: first, or first of the greyed ones.
 fn ids(s: &AppState, lang: &str) -> Vec<String> {
     let mut ids = speak::model_ids(s, lang);
@@ -90,14 +108,20 @@ fn ids(s: &AppState, lang: &str) -> Vec<String> {
 }
 
 pub(in crate::ui) fn overlay(s: &AppState, p: Palette) -> Option<El> {
-    let Menu::Change(id) = s.queue.menu.filter(|_| s.screen == Screen::Queue)?;
-    let item = s.queue.get(id).filter(|item| can_change(item))?;
+    let menu = s.queue.menu.filter(|_| s.screen == Screen::Queue)?;
+    let (item, anchor) = match menu {
+        Menu::Change(id) => (s.queue.get(id).filter(|item| can_change(item))?, format!("queue-model-{id}")),
+        Menu::Again(id) => (s.queue.get(id).filter(|item| item.status == Status::Done)?, format!("queue-again-{id}")),
+    };
     let now = of_item(s, item);
     let rows = ids(s, &item.lang).into_iter().map(|model| {
         let (key, on, picked) = (format!("queue-pick-{model}"), now == model, model.clone());
         let pick = move |s: &mut AppState| {
             s.queue.menu = None;
-            change(s, id, &picked);
+            match menu {
+                Menu::Change(id) => change(s, id, &picked),
+                Menu::Again(id) => again(s, id, &picked),
+            }
         };
         let pick = greyed(s, &model, &item.lang).map_or(Ok(pick), Err);
         speak::model_item(s, p, key, &model, &item.lang, on, pick)
@@ -119,7 +143,7 @@ pub(in crate::ui) fn overlay(s: &AppState, p: Palette) -> Option<El> {
         .min_h(0.0)
         // A press on a greyed model stays here: it would reach the scrim and close the menu.
         .on_press(|_: &mut AppState| {})
-        .anchored_fit(format!("queue-model-{id}"), Side::Bottom, Align::End, 8.0)
+        .anchored_fit(anchor, Side::Bottom, Align::End, 8.0)
         .transition(rune::Transition::scale(0.98))
         .child(
             col()
@@ -203,6 +227,17 @@ impl Choice {
     }
 }
 
+fn again(s: &mut AppState, id: u64, model: &str) {
+    s.queue.clearing = false;
+    let Some(item) = s.queue.get(id).filter(|item| item.status == Status::Done).cloned() else { return };
+    if cannot_add(s, &item).is_some() || licence::asks_origin(s, &item.voice_id, licence::Pick::Nothing) {
+        return;
+    }
+    let (params, preset, accent) = request(s, &item, model);
+    let Item { text, voice_id, voice, lang, .. } = item;
+    super::add(s, New { text, voice_id, voice, lang, preset, params, accent: Some(accent) });
+}
+
 fn change(s: &mut AppState, id: u64, model: &str) {
     s.queue.clearing = false;
     let Some(item) = s.queue.get(id).filter(|item| can_change(item)).cloned() else { return };
@@ -275,6 +310,39 @@ mod tests {
     }
 
     #[test]
+    fn made_again_it_asks_for_what_generate_would_ask_for_and_goes_to_the_end() {
+        for (model, commercial) in [("zonos", false), ("omnivoice", false), ("auto", false), ("omnivoice", true)] {
+            let mut s = app();
+            crate::ui::licence::demo(&mut s, true, commercial);
+            let wanted = generated(&mut s, "en", model);
+            let id = generated(&mut s, "en", "omnivoice");
+            let last = generated(&mut s, "en", "omnivoice");
+            let done = |i: &mut Item| i.status = Status::Done;
+            [wanted, id, last].into_iter().for_each(|id| s.queue.change(id, done));
+            s.shell.active_voice = Some("pro".into());
+            s.queue.cursor = None;
+            again(&mut s, id, model);
+            let new = s.queue.items.last().unwrap();
+            assert_eq!((s.queue.items.len(), new.status), (4, Status::Waiting));
+            let (new, made) = (new.id, s.queue.get(id).unwrap());
+            assert_eq!(asks(&s, new), asks(&s, wanted), "{model}");
+            let of = |i: &Item| (i.text.clone(), i.voice_id.clone(), i.voice.clone(), i.lang.clone());
+            assert_eq!(of(s.queue.get(new).unwrap()), of(made));
+            assert_eq!(s.queue.cursor, Some(last), "a lone item is the next to play");
+        }
+    }
+
+    #[test]
+    fn nothing_is_made_again_without_the_voice() {
+        let mut s = app();
+        let id = generated(&mut s, "en", "omnivoice");
+        s.queue.change(id, |i| i.status = Status::Done);
+        s.shell.voices.clear();
+        again(&mut s, id, "zonos");
+        assert_eq!(s.queue.items.len(), 1);
+    }
+
+    #[test]
     fn an_item_saved_without_its_accent_choice_takes_the_one_it_asked_for_or_speaks() {
         for asked in [true, false] {
             let mut s = app();
@@ -302,6 +370,7 @@ mod tests {
             let item = s.queue.get(id).unwrap().clone();
             let changes = matches!(status, Status::Waiting | Status::Failed | Status::Stopped);
             assert_eq!((item.params["model"] == "zonos", s.queue.dirty), (changes, changes), "{status:?}");
+            assert_eq!(serde_json::from_value::<Item>(json!(item)).unwrap(), item);
             assert_eq!(Item { params: was.params.clone(), preset: was.preset.clone(), ..item }, was);
         }
     }

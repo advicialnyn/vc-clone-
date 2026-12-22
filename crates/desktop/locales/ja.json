@@ -233,6 +233,7 @@
   "queue.empty_sub": "「読み上げ」で「生成」を押してください。テキストはいくつでも追加でき、夜の間も1つずつ順番に生成されます。",
   "queue.model_language": "{model}は{lang}を話せません。",
   "queue.voice_gone": "このテキストの声はもうありません。",
+  "queue.make_again": "別のモデルでもう一度生成…",
   "train.status_paused": "一時停止 {epoch}/{total}",
   "train.status_pausing": "一時停止しています",
   "train.status_resuming": "再開しています",

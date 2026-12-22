@@ -233,6 +233,7 @@
   "queue.empty_sub": "在“朗读”中点按“生成”。可添加任意多个文本：它们会逐个生成，整夜运行也可以。",
   "queue.model_language": "{model} 不会说{lang}。",
   "queue.voice_gone": "此文本的声音已不存在。",
+  "queue.make_again": "用其他模型重新生成…",
   "train.status_paused": "已暂停 {epoch}/{total}",
   "train.status_pausing": "正在暂停",
   "train.status_resuming": "正在恢复",

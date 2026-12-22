@@ -235,6 +235,7 @@ fn item_row(s: &AppState, p: Palette, item: &Item) -> El {
             .child(said)
             .children((item.status == Status::Running).then(|| progress(s)).flatten().map(|made| part(p, made)))
             .children(models::has_chip(s, item).then(|| models::chip(s, p, item)))
+            .children((item.status == Status::Done).then(|| models::again_button(s, p, item)))
             .children(matches!(item.status, Status::Failed | Status::Stopped).then(|| retry_button(p, id)))
             .child(if item.status == Status::Running { stop_button(p) } else { remove_button(p, id) }),
     )
@@ -371,6 +372,12 @@ fn scene_model_menu(s: &mut AppState) {
     s.queue.menu = Some(models::Menu::Change(6));
 }
 
+fn scene_again_menu(s: &mut AppState) {
+    scene_mixed(s);
+    s.queue.items.truncate(1);
+    s.queue.menu = Some(models::Menu::Again(1));
+}
+
 fn scene_model_menu_commercial(s: &mut AppState) {
     scene_model_menu(s);
     licence::demo(s, true, true);
@@ -394,6 +401,7 @@ pub fn scenes() -> &'static [crate::ui::Scene] {
         ("queue_both_modes", scene_both_modes),
         ("queue_paused", scene_paused),
         ("queue_model_menu", scene_model_menu),
+        ("queue_again_menu", scene_again_menu),
         ("queue_model_menu_commercial", scene_model_menu_commercial),
         ("queue_clear_confirm", scene_clear_confirm),
         ("queue_waits", scene_waits),
@@ -580,6 +588,50 @@ mod tests {
             assert_eq!(says(&rt, &t("licence.why_stress")), commercial);
             let _ = rt.try_click("queue-pick-holos");
             assert_eq!(rt.state.queue.get(6).unwrap().params["exact_stress"], true);
+        }
+    }
+
+    fn off_and_label(rt: &Runtime<AppState>, key: &str) -> (bool, String) {
+        let e = rt.elements().into_iter().find(|e| e.key.as_deref() == Some(key)).unwrap();
+        (!e.focusable, e.label.unwrap())
+    }
+
+    #[test]
+    fn a_finished_item_is_made_again_with_the_model_picked_in_its_menu() {
+        let _heavy = CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        let mut rt = drawn(scene_mixed);
+        assert_eq!(keys(&rt, "queue-again-"), ["1"]);
+        assert_eq!(off_and_label(&rt, "queue-again-1"), (false, t("queue.make_again")));
+        let was = rt.state.queue.items.clone();
+        for (at, model) in ["omnivoice", "zonos"].into_iter().enumerate() {
+            click(&mut rt, "queue-again-1");
+            click(&mut rt, &format!("queue-pick-{model}"));
+            let items = &rt.state.queue.items;
+            assert_eq!((items.len(), &items[..6]), (7 + at, &was[..]));
+            let new = items.last().unwrap();
+            assert_eq!((new.status, &new.params["model"], &new.text), (Status::Waiting, &json!(model), &was[0].text));
+            assert_eq!((&new.made_by, &new.path, new.starts), (&None, &None, 0));
+            assert_eq!(keys(&rt, "queue-pick-").len(), 0);
+        }
+    }
+
+    #[test]
+    fn an_item_that_cannot_be_made_again_says_why() {
+        let _heavy = CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        let gone: fn(&mut AppState) = |s| s.shell.voices.remove(0).name.clear();
+        let personal: fn(&mut AppState) = |s| {
+            licence::demo(s, true, true);
+            s.shell.voices[0].not_commercial = true;
+        };
+        for (cause, why) in [(gone, t("queue.voice_gone")), (personal, t("licence.why_voice"))] {
+            let mut rt = drawn(|s| {
+                scene_mixed(s);
+                cause(s);
+            });
+            assert_eq!(off_and_label(&rt, "queue-again-1"), (true, why));
+            let _ = rt.try_click("queue-again-1");
+            rt.frame(0.1);
+            assert_eq!(keys(&rt, "queue-pick-").len(), 0);
         }
     }
 

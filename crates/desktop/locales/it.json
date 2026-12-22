@@ -236,6 +236,7 @@
   "queue.empty_sub": "Premi Genera in Parla. Aggiungi tutti i testi che vuoi: vengono generati uno dopo l'altro, anche di notte.",
   "queue.model_language": "{model} non parla la lingua {lang}.",
   "queue.voice_gone": "La voce di questo testo non esiste più.",
+  "queue.make_again": "Genera di nuovo con…",
   "train.status_paused": "In pausa {epoch}/{total}",
   "train.status_pausing": "Messa in pausa",
   "train.status_resuming": "Ripresa",

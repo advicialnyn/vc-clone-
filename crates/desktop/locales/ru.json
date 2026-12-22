@@ -239,6 +239,7 @@
   "queue.empty_sub": "Нажмите «Сгенерировать» на вкладке «Речь». Добавляйте сколько угодно текстов: они озвучиваются один за другим, даже ночью.",
   "queue.model_language": "{model} не говорит на этом языке ({lang}).",
   "queue.voice_gone": "Голоса этого текста больше нет.",
+  "queue.make_again": "Озвучить снова моделью…",
   "train.status_paused": "Пауза {epoch}/{total}",
   "train.status_pausing": "Приостановка",
   "train.status_resuming": "Возобновление",
