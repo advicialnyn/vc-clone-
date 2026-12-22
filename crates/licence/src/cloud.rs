@@ -214,6 +214,7 @@ pub struct JobRef {
 pub struct Wait {
     #[serde(flatten)]
     pub proof: Proof,
+    /// Results are linked in this order: a job whose results cannot be stored now goes last.
     pub seen: Vec<Seen>,
 }
 
@@ -221,7 +222,8 @@ pub struct Wait {
 pub struct Seen {
     pub job: String,
     pub seq: u64,
-    /// The `next` of the last view whose results are stored; 0 asks for them from the start.
+    /// The `next` of the job's last view; 0 asks from the start. An earlier `next` gives new links: after a restart, or
+    /// when a link ran out before its file was fetched.
     #[serde(default)]
     pub after: u64,
 }
@@ -255,7 +257,8 @@ pub struct View {
     pub error: Option<Fault>,
     /// RFC 3339; set once the job has ended.
     pub keep_until: Option<String>,
-    /// The place of the last of `results`, or the `after` that was asked with when there are none.
+    /// The place of the last of `results`, or the `after` that was asked with when there are none. It can be lower than
+    /// that `after` when the server was restored: keep what is stored and take the rest by name.
     #[serde(default)]
     pub next: u64,
     /// The job has results after `next` already.
