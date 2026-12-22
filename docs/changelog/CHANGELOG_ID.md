@@ -69,6 +69,9 @@
 * **Geser posisi saat ucapan masih dibuat:** bilah pemutar kini punya kenop juga selama teks dibuat. Klik atau seret di
   dalam bagian yang sudah jadi untuk mendengarnya lagi atau melompat maju; sebelumnya ini baru bisa setelah seluruh teks
   siap.
+* **Antrean di Bicara:** Buat kini menambahkan teks Anda ke antrean, juga saat teks lain sedang dibuat. Mimvox membuat
+  teks satu per satu. Antrean tetap ada setelah aplikasi dimulai ulang, dan teks yang gagal tidak menghentikan yang
+  lain.
 
 ## 0.13.3
 

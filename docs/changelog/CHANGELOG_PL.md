@@ -66,6 +66,9 @@
 * **Przewijanie, gdy mowa jeszcze powstaje:** pasek odtwarzacza ma teraz suwak także podczas generowania tekstu. Kliknij
   lub przeciągnij w gotowej już części, aby posłuchać jej ponownie albo przeskoczyć do przodu; wcześniej było to możliwe
   dopiero, gdy cały tekst był gotowy.
+* **Kolejka w zakładce Mowa:** Generuj dodaje teraz tekst do kolejki, także gdy powstaje inny. Mimvox tworzy teksty
+  jeden po drugim. Kolejka zostaje po ponownym uruchomieniu aplikacji, a tekst, który się nie uda, nie zatrzymuje
+  pozostałych.
 
 ## 0.13.3
 

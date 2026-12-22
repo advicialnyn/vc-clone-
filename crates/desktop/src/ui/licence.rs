@@ -2823,6 +2823,7 @@ mod tests {
         speak::generate(&mut s);
         assert_eq!(s.shell.toasts.last().unwrap().text, t("licence.choose_voice"));
         assert!(s.shell.asked.as_ref().unwrap().is_empty(), "the engine was asked");
+        assert_eq!(s.queue.open(), 0);
         let why = t("licence.why_voice");
         let rt = window(s, 1320.0);
         let all = rt.elements();
@@ -3244,6 +3245,7 @@ mod tests {
         choose(&mut s, true);
         s.speak.text = rune::TextEdit::new("Hello.");
         super::super::speak::generate(&mut s);
+        assert_eq!(s.queue.open(), 0);
         assert_eq!(s.licence.origin, Some(Origin { voice: "old".into(), pick: Pick::Nothing }));
         answer_origin(&mut s, true);
         assert!(super::super::speak::active_is_greyed(&s), "it stays chosen, greyed");

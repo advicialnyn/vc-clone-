@@ -72,6 +72,9 @@
 * **Se déplacer dans la parole pendant qu’elle est générée :** la barre du lecteur a désormais son curseur aussi pendant
   la génération d’un texte. Cliquez ou faites glisser dans la partie déjà prête pour la réécouter ou avancer ; avant, il
   fallait attendre que tout le texte soit prêt.
+* **Une file d’attente dans Parler :** Générer ajoute désormais votre texte à une file d’attente, même pendant la
+  génération d’un autre. Mimvox génère les textes l’un après l’autre. La file est conservée après un redémarrage, et un
+  texte qui échoue n’arrête pas les autres.
 
 ## 0.13.3
 

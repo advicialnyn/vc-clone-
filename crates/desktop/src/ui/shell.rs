@@ -690,6 +690,7 @@ pub fn settle(s: &mut AppState, tx: &mut Tx) -> bool {
     changed |= super::record::settle(s);
     changed |= super::train::settle(s);
     changed |= super::speak::settle(s);
+    changed |= super::queue::settle(s);
     changed |= super::design::settle(s);
     changed |= super::book::settle(s);
     changed |= super::redub::settle(s);
@@ -778,6 +779,7 @@ fn screens_hear(s: &mut AppState, m: &EngineMsg) {
     super::design::on_engine(s, m);
     super::record::on_engine(s, m);
     super::train::on_engine(s, m);
+    super::queue::on_engine(s, m);
     super::speak::on_engine(s, m);
     super::book::on_engine(s, m);
     super::modules::on_engine(s, m);

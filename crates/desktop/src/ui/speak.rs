@@ -8,6 +8,7 @@ use super::components::{
 use super::lang;
 use super::licence::{self, Item};
 use super::playbar;
+use super::queue::{self, QueueState};
 use super::shell::{self, EngineStatus, VoiceInfo};
 use super::theme::{self, Palette, motion, ty};
 use super::trash;
@@ -64,6 +65,8 @@ impl Take {
 
 #[derive(Clone, Debug)]
 struct Active {
+    /// The queue's item this job makes.
+    item: u64,
     /// The `tts.generate` request; its answer carries the job id.
     req: u64,
     job: Option<String>,
@@ -97,6 +100,7 @@ struct Active {
 impl Active {
     fn new(req: u64, now: f64, text: String, voice: String) -> Active {
         Active {
+            item: 0,
             req,
             job: None,
             started: now,
@@ -338,44 +342,23 @@ pub(crate) fn active_is_greyed(s: &AppState) -> bool {
     shell::active_voice(s).is_some_and(|v| licence::personal_only(s, Item::Voice(v)).is_some())
 }
 
-fn blocker(s: &AppState) -> Option<String> {
-    match &s.shell.engine {
-        EngineStatus::Idle | EngineStatus::Starting { .. } => return Some(t("speak.wait_engine")),
-        EngineStatus::Stopped { .. } | EngineStatus::Unavailable { .. } => {
-            return Some(shell::engine_down(s, t("speak.engine_not_running")));
-        }
-        EngineStatus::Ready { .. } => {}
+fn cannot_add(s: &AppState) -> Option<String> {
+    if matches!(s.shell.engine, EngineStatus::Stopped { .. } | EngineStatus::Unavailable { .. }) {
+        return Some(shell::engine_down(s, t("speak.engine_not_running")));
     }
     if shell::active_voice(s).is_none() {
-        return Some(t("speak.add_voice_first"));
+        let voices_unknown = matches!(s.shell.engine, EngineStatus::Idle | EngineStatus::Starting { .. });
+        return Some(if voices_unknown { t("speak.wait_engine") } else { t("speak.add_voice_first") });
     }
-    if active_is_greyed(s) {
-        return Some(t("licence.choose_voice"));
-    }
-    if s.book.running() {
-        return Some(t("speak.book_reading"));
-    }
-    if super::book::finding_speakers(s) {
-        return Some(t("speak.book_finding"));
-    }
-    if super::design::generating(s) {
-        return Some(t("speak.design_busy"));
-    }
-    if super::refclip::making(s) {
-        return Some(t("speak.clip_busy"));
-    }
-    None
+    active_is_greyed(s).then(|| t("licence.choose_voice"))
 }
 
 pub fn generate(s: &mut AppState) {
-    if s.speak.is_generating() {
-        return;
-    }
     let text = s.speak.text.text.trim().to_owned();
     if text.is_empty() {
         return;
     }
-    if let Some(why) = blocker(s) {
+    if let Some(why) = cannot_add(s) {
         shell::toast(s, Tone::Warning, why);
         return;
     }
@@ -386,7 +369,7 @@ pub fn generate(s: &mut AppState) {
     let lang = language(s);
     let out = super::formats::output_format(s);
     let accent = accent_param(s, &lang);
-    let (method, params) = protocol::tts_generate(
+    let (_, params) = protocol::tts_generate(
         &voice.id,
         &text,
         s.speak.expressiveness,
@@ -399,35 +382,40 @@ pub fn generate(s: &mut AppState) {
         exact_stress(s),
         &model(s),
     );
-    if s.settings.autoplay {
-        shell::stop_audio(s);
-    }
-    let Some(req) = shell::request(s, method, params) else {
-        shell::toast(s, Tone::Danger, shell::engine_down(s, t("speak.no_engine")));
-        return;
-    };
-    let mut a = Active::new(req, shell::clock_now(s), text, voice.name);
-    (a.voice_id, a.lang) = (voice.id, lang);
-    a.preset = super::book::preset(s, super::book::Job::Speak);
+    let preset = super::book::preset(s, super::book::Job::Speak);
+    queue::add(s, queue::New { text, voice_id: voice.id, voice: voice.name, lang, preset, params });
+}
+
+/// False when there is no engine to ask.
+pub(super) fn start(s: &mut AppState, item: &queue::Item) -> bool {
+    let Some(req) = shell::request(s, "tts.generate", item.params.clone()) else { return false };
+    let mut a = Active::new(req, shell::clock_now(s), item.text.clone(), item.voice.clone());
+    a.item = item.id;
+    (a.voice_id, a.lang, a.preset) = (item.voice_id.clone(), item.lang.clone(), item.preset.clone());
     s.speak.gen_ = Gen::Active(a);
+    true
+}
+
+/// Ends the job's item, unless the item ended already.
+fn end_item(s: &mut AppState, id: u64, end: impl FnOnce(&mut QueueState)) {
+    if s.queue.running() == Some(id) {
+        end(&mut s.queue);
+    }
 }
 
 pub fn cancel(s: &mut AppState) {
-    let job = match &mut s.speak.gen_ {
-        Gen::Active(a) => match a.job.clone() {
-            Some(j) => Some(j),
-            None => {
-                a.cancel = true;
-                return;
-            }
-        },
-        Gen::Idle => return,
+    let Gen::Active(a) = &mut s.speak.gen_ else { return };
+    let Some(job) = a.job.clone() else {
+        a.cancel = true;
+        return;
     };
-    if let Some(job) = job {
-        shell::request(s, "tts.cancel", json!({ "job": job }));
+    let (item, audible) = (a.item, a.audible);
+    shell::request(s, "tts.cancel", json!({ "job": job }));
+    if audible && s.playbar.now.as_ref().is_some_and(|n| n.live) {
+        shell::stop_audio(s);
     }
-    shell::stop_audio(s);
     s.speak.gen_ = Gen::Idle;
+    end_item(s, item, |q| q.stopped(item));
 }
 
 pub(crate) fn toggle_take(s: &mut AppState, id: u64) {
@@ -516,9 +504,16 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
                 }
             }
             Err(e) => {
-                let text = friendly_error(e);
                 s.speak.gen_ = Gen::Idle;
-                shell::toast(s, Tone::Danger, text);
+                if a.cancel {
+                    end_item(s, a.item, |q| q.stopped(a.item));
+                } else if matches!(e.code.as_str(), "busy" | "not_ready") {
+                    end_item(s, a.item, |q| q.refuse(a.item));
+                } else {
+                    let text = friendly_error(e);
+                    end_item(s, a.item, |q| q.failed(a.item, text.clone()));
+                    shell::toast(s, Tone::Danger, text);
+                }
             }
         },
         EngineMsg::Event(ev) if a.job.is_some() && ev.job == a.job => match ev.parse() {
@@ -545,8 +540,16 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
                     super::book::note_speed(s, a.preset.clone(), e / done.duration_s);
                 }
                 playbar::finish_live(s, Some((&take.play, one_line(&take.text))));
+                let made = queue::Made {
+                    path: take.path.clone(),
+                    play: take.play.clone(),
+                    duration_s: take.duration_s,
+                    elapsed_s: take.elapsed_s,
+                    personal: take.personal,
+                };
                 s.speak.takes.insert(0, take);
                 s.speak.gen_ = Gen::Idle;
+                end_item(s, a.item, |q| q.done(a.item, made));
                 // A clip transcribed for the first time by this job: its language is known only now.
                 note_reference(s, &a.voice_id, &a.lang, &done.reference);
                 if !a.warned
@@ -556,8 +559,11 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
                 }
             }
             EngineEvent::TtsError { error, .. } | EngineEvent::JobError { error, .. } => {
-                if error.code != "cancelled" {
+                if error.code == "cancelled" {
+                    end_item(s, a.item, |q| q.stopped(a.item));
+                } else {
                     let text = friendly_error(&error);
+                    end_item(s, a.item, |q| q.failed(a.item, text.clone()));
                     shell::toast(s, Tone::Danger, text);
                 }
                 s.speak.gen_ = Gen::Idle;
@@ -567,6 +573,9 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
         },
         EngineMsg::Exited { .. } => {
             s.speak.gen_ = Gen::Idle;
+            end_item(s, a.item, |q| {
+                if a.cancel { q.stopped(a.item) } else { q.interrupted(a.item, t("queue.engine_stopped")) }
+            });
             playbar::finish_live(s, None);
         }
         _ => {}
@@ -933,6 +942,7 @@ fn text_panel(s: &AppState, p: Palette, cx: &mut Cx<AppState>) -> El {
 }
 
 fn action_bar(s: &AppState, p: Palette) -> El {
+    let empty = s.speak.text.text.trim().is_empty();
     match &s.speak.gen_ {
         Gen::Active(a) => {
             let elapsed = (s.shell.now - a.started).max(0.0) as f32;
@@ -958,8 +968,7 @@ fn action_bar(s: &AppState, p: Palette) -> El {
             let sub = if silent { t("speak.made_silently") } else { sub };
             let frac = generated(a);
             let info = col()
-                .grow(1.0)
-                .min_w(0.0)
+                .w_full()
                 .gap(8.0)
                 .child(
                     row()
@@ -971,19 +980,26 @@ fn action_bar(s: &AppState, p: Palette) -> El {
                 )
                 .child(progress_bar(p, frac))
                 .child(text(sub).font(ty::CAPTION).color(p.text_faint).wrap());
-            row()
-                .key("bar-active")
+            let controls = row()
                 .w_full()
-                .gap(20.0)
+                .gap(12.0)
                 .center_y()
-                .child(info)
                 .children((s.settings.autoplay && !a.began && s.playbar.now.is_none()).then(|| playbar::volume(s, p)))
+                .child(el().grow(1.0))
                 .child(playbar::autoplay_button(s, p))
-                .child(Button::new(t("speak.stop")).large().icon(&icons::STOP).key("stop").on_press(cancel).build(p))
+                .child(
+                    Button::new(t("speak.add_to_queue"))
+                        .large()
+                        .key("add-to-queue")
+                        .disabled(empty)
+                        .on_press(generate)
+                        .build(p),
+                )
+                .child(Button::new(t("speak.stop")).large().icon(&icons::STOP).key("stop").on_press(cancel).build(p));
+            col().key("bar-active").w_full().gap(12.0).child(info).child(controls)
         }
         Gen::Idle => {
-            let block = blocker(s);
-            let empty = s.speak.text.text.trim().is_empty();
+            let block = cannot_add(s);
             let voice_line = match shell::active_voice(s) {
                 Some(v) => col()
                     .w_full()
@@ -1019,7 +1035,8 @@ fn action_bar(s: &AppState, p: Palette) -> El {
                     .child(text(t("speak.no_voice")).font(ty::LABEL).color(p.text))
                     .child(text(block.clone().unwrap_or_default()).font(ty::CAPTION).color(p.warn).wrap()),
             };
-            let go = Button::new(t("speak.generate"))
+            let go = if s.queue.open() > 0 { t("speak.add_to_queue") } else { t("speak.generate") };
+            let go = Button::new(go)
                 .primary()
                 .large()
                 .icon(&icons::SPARKLE)
@@ -2397,7 +2414,7 @@ mod autoplay_tests {
             s.shell.asked = Some(Vec::new());
             s.settings.autoplay = autoplay;
             generate(&mut s);
-            assert!(s.speak.is_generating());
+            assert!(queue::pump(&mut s));
             s
         };
         assert!(start(true).playbar.now.is_none());
@@ -2492,6 +2509,93 @@ mod autoplay_tests {
         assert!(s.settings.autoplay);
         crate::ui::settings::set_autoplay(&mut s, false);
         assert!(!s.settings.autoplay);
+    }
+}
+
+#[cfg(test)]
+mod queue_tests {
+    use super::*;
+
+    fn typed() -> AppState {
+        crate::i18n::set_for_thread(crate::i18n::Lang::En);
+        let mut s = AppState::default();
+        scene_typed(&mut s);
+        s.shell.asked = Some(Vec::new());
+        s
+    }
+
+    #[test]
+    fn generate_adds_what_the_engine_is_then_asked() {
+        let mut s = typed();
+        s.speak.speed = 1.25;
+        let voice = shell::active_voice(&s).unwrap().clone();
+        let lang = language(&s);
+        let (method, params) = protocol::tts_generate(
+            &voice.id,
+            s.speak.text.text.trim(),
+            s.speak.expressiveness,
+            s.speak.voice_match,
+            s.speak.quality,
+            1.25,
+            &lang,
+            &super::super::formats::output_format(&s),
+            accent_param(&s, &lang),
+            exact_stress(&s),
+            &model(&s),
+        );
+        generate(&mut s);
+        assert!(s.shell.asked.as_ref().unwrap().is_empty());
+        s.speak.speed = 0.8;
+        assert!(queue::pump(&mut s));
+        assert_eq!(s.shell.asked.as_ref().unwrap(), &[(method.to_owned(), params)]);
+        let Gen::Active(a) = &s.speak.gen_ else { panic!() };
+        assert_eq!((&a.voice_id, &a.voice, &a.lang, a.item), (&voice.id, &voice.name, &lang, 1));
+    }
+
+    #[test]
+    fn a_starting_engine_takes_items_but_a_stopped_one_does_not() {
+        for (engine, items) in [
+            (EngineStatus::Idle, 1),
+            (EngineStatus::Starting { since: 0.0 }, 1),
+            (EngineStatus::Stopped { code: Some(1), detail: Said::default() }, 0),
+        ] {
+            let mut s = typed();
+            s.shell.set_engine(engine);
+            generate(&mut s);
+            assert_eq!((s.queue.open(), s.shell.toasts.len()), (items, 1 - items));
+        }
+    }
+
+    #[test]
+    fn another_text_is_added_while_one_is_made() {
+        use rune::runtime::{Env, Runtime};
+        let _heavy = crate::ui::CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        let mut s = typed();
+        generate(&mut s);
+        queue::pump(&mut s);
+        s.speak.text = TextEdit::new("Another text.");
+        let text = rune::text::TextSystem::new(&[crate::NOTO_REGULAR, crate::NOTO_BOLD], ("Noto Sans", "Noto Sans"));
+        let mut rt = Runtime::with_text(s, crate::ui::view, (1040.0, 620.0), Env::new(true, 1.0), text);
+        rt.frame(0.0);
+        rt.click("add-to-queue");
+        let texts: Vec<_> = rt.state.queue.items.iter().map(|i| (i.text.as_str(), i.status)).collect();
+        assert_eq!(texts[1], ("Another text.", queue::Status::Waiting));
+        assert_eq!(texts.len(), 2);
+    }
+
+    #[test]
+    fn stop_leaves_other_sound_alone() {
+        for (live, audible, stops) in [(true, true, true), (true, false, false), (false, true, false)] {
+            let mut s = typed();
+            generate(&mut s);
+            queue::pump(&mut s);
+            playbar::scene_live(&mut s, "x", 1.0, 2.0, None);
+            s.playbar.now.as_mut().unwrap().live = live;
+            let Gen::Active(a) = &mut s.speak.gen_ else { panic!() };
+            (a.job, a.audible) = (Some("job-1".into()), audible);
+            cancel(&mut s);
+            assert_eq!(s.playbar.now.is_none(), stops);
+        }
     }
 }
 
