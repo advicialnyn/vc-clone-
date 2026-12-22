@@ -8,6 +8,8 @@ from pathlib import Path
 
 import numpy as np
 
+from . import modelfiles
+
 MODEL_FILE = Path("dpdfnet") / "dpdfnet2_48khz_hr.onnx"
 RATE = 48000
 
@@ -16,7 +18,7 @@ _model: _Model | None = None
 
 
 def model_path(data_root: str | Path) -> Path | None:
-    path = Path(data_root) / "runtime" / "models" / MODEL_FILE
+    path = modelfiles.find(data_root, "models", MODEL_FILE)
     return path if path.is_file() else None
 
 

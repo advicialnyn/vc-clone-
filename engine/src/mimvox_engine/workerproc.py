@@ -67,6 +67,7 @@ def worker_sentence(reason: str | None) -> str | None:
         "too_short_to_convert": t("worker.too_short_to_convert"),
         "description_unclear": t("worker.description_unclear"),
         "music_removal_missing": t("worker.music_removal_missing"),
+        "whisper_missing": t("redub.whisper_missing"),
     }
     return said.get(reason) if reason else None
 

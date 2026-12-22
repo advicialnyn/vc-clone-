@@ -247,6 +247,8 @@ def _with_whisper(use):
     before; a failed fp16 call is retried in fp32, and one out of GPU memory on the CPU."""
     import whisper
 
+    if kit.no_downloads():
+        kit.keep_whisper_from_downloading(whisper)
     device = _whisper_device()
     half = device in kit.GPUS and not _state["whisper_fp32"]
     while True:
@@ -255,7 +257,7 @@ def _with_whisper(use):
             wm = whisper_half.load(whisper, "turbo", args.whisper_dir or None, device, half=half)
             return use(wm, half)
         except Exception as exc:
-            if device not in kit.GPUS:
+            if device not in kit.GPUS or isinstance(exc, kit.OpError):
                 raise
             if kit.is_vram_error(exc):
                 _log(f"Whisper ran out of GPU memory ({exc}); transcribing the reference on the CPU")

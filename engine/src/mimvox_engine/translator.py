@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from . import components, workerproc
+from . import components, modelfiles, workerproc
 from .i18n import t
 from .llama import LlmError, Server, server_path
 from .registry import EngineError
@@ -51,7 +51,7 @@ Progress = Callable[[str, float], None]
 
 
 def model_path(data_root: str | Path, name: str) -> Path:
-    return Path(data_root) / "runtime" / "models" / MODEL_DIR / MODELS[name].file
+    return modelfiles.find(data_root, "models", MODEL_DIR, MODELS[name].file)
 
 
 def installed(data_root: str | Path, honour_off: bool = True) -> list[str]:

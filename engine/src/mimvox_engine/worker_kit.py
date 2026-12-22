@@ -36,6 +36,29 @@ def index_dir(applio):
     return Path(os.environ.get("MIMVOX_INDEX_DIR") or applio / "logs" / "_mimvox_index")
 
 
+def find_file(folders, file):
+    """``file`` in the first of the folders that has it, else its place in the first one."""
+    places = [Path(folder) / file for folder in folders]
+    return next((place for place in places if place.is_file()), places[0])
+
+
+def no_downloads():
+    """Set by the cloud worker, whose models are on a read-only volume."""
+    return os.environ.get("MIMVOX_NO_DOWNLOADS") == "1"
+
+
+def keep_whisper_from_downloading(whisper):
+    """The library downloads a checkpoint that is missing, or that differs from its own, into the folder it is given."""
+
+    def installed(url, root, in_memory):
+        path = Path(root) / url.rpartition("/")[2]
+        if not path.is_file():
+            raise OpError("model_missing", "The speech recognition model is not installed.", reason="whisper_missing")
+        return path.read_bytes() if in_memory else str(path)
+
+    whisper._download = installed
+
+
 def write_audio(sf, path, data, sr, **kw):
     """``sf.write`` of ``soundfile`` that leaves no file at ``path`` when it fails. libsndfile names no cause: a write
     that failed where the disk has less room than the audio takes ran out of space."""

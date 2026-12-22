@@ -5,11 +5,11 @@ from __future__ import annotations
 
 import logging
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
-from . import components, gpu_fallback, omniasr
+from . import components, gpu_fallback, modelfiles, omniasr
 from .i18n import t
 from .registry import EngineError
 from .workerproc import WorkerCancelled, WorkerClient, WorkerDied, WorkerError, child_env, isolated
@@ -31,7 +31,7 @@ DENOISE_FILE = Path("voice-isolator") / "denoiser.safetensors"
 
 
 def separator_path(data_root: str | Path) -> Path:
-    return Path(data_root) / "runtime" / "models" / SEPARATOR_FILE
+    return modelfiles.find(data_root, "models", SEPARATOR_FILE)
 
 
 def tracks_ready(data_root: str | Path) -> bool:
@@ -40,11 +40,11 @@ def tracks_ready(data_root: str | Path) -> bool:
 
 
 def asr_path(data_root: str | Path) -> Path:
-    return Path(data_root) / "runtime" / "models" / ASR_FILE
+    return modelfiles.find(data_root, "models", ASR_FILE)
 
 
 def omniasr_path(data_root: str | Path) -> Path:
-    return Path(data_root) / "runtime" / "models" / omniasr.DIR / "model.safetensors"
+    return modelfiles.find(data_root, "models", omniasr.DIR, "model.safetensors")
 
 
 def omniasr_ready(data_root: str | Path, language: str | None) -> bool:
@@ -53,7 +53,7 @@ def omniasr_ready(data_root: str | Path, language: str | None) -> bool:
 
 
 def denoiser_path(data_root: str | Path) -> Path | None:
-    path = Path(data_root) / "runtime" / "models" / DENOISE_FILE
+    path = modelfiles.find(data_root, "models", DENOISE_FILE)
     return path if path.is_file() else None
 
 
@@ -85,15 +85,14 @@ def _on_cpu(params: dict[str, Any]) -> dict[str, Any]:
 
 
 class SpeechWorker:
-    def __init__(self, models_root: str | Path, allow_cuda: bool, mps: bool = False) -> None:
-        self.models_root = models_root
+    def __init__(self, models_roots: Sequence[Path], allow_cuda: bool, mps: bool = False) -> None:
         self.allow_cuda = allow_cuda
         self.mps = mps
         env = child_env(TRANSFORMERS_OFFLINE="1", HF_HUB_OFFLINE="1", TOKENIZERS_PARALLELISM="false")
         # -I: do not put the script directory (engine modules such as config.py) on sys.path.
         self.client = WorkerClient(
             "speech",
-            [sys.executable, *isolated(), WORKER, "--models-root", models_root],
+            [sys.executable, *isolated(), WORKER, "--models-root", *models_roots],
             env,
             start_timeout=START_TIMEOUT_S,
         )
@@ -234,7 +233,9 @@ def get(runtime: dict[str, Any], data_root: str | Path) -> SpeechWorker:
         from . import config
 
         _WORKER = SpeechWorker(
-            Path(data_root) / "runtime" / "models", config.gpu(runtime), config.torch_device(runtime) == "mps"
+            [folder / "models" for folder in modelfiles.folders(data_root)],
+            config.gpu(runtime),
+            config.torch_device(runtime) == "mps",
         )
     return _WORKER
 

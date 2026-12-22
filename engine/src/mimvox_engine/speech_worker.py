@@ -1,7 +1,7 @@
 """Speech worker: Whisper, Mel-Band RoFormer, Bandit v2, Nemotron 3 Diarization with MossFormer2, and Inworld Voice
 Isolator. Standalone: imports nothing from ``mimvox_engine``.
 
-    python -I speech_worker.py --models-root <data>/runtime/models
+    python -I speech_worker.py --models-root <data>/runtime/models [<runtime>/models]
 
 Wire format: ``worker_kit.py``.
 
@@ -65,21 +65,20 @@ omniasr = _load("omniasr")
 INP, OUT = kit.open_channels()  # protocol on private descriptors; library prints go to stderr
 
 ap = argparse.ArgumentParser()
-ap.add_argument("--models-root", required=True)
+ap.add_argument("--models-root", nargs="+", required=True)
 args = ap.parse_args()
 
 UNLOAD_S = float(os.environ.get("MIMVOX_SPEECH_UNLOAD_S", "180"))
 EXIT_S = float(os.environ.get("MIMVOX_SPEECH_EXIT_S", "600"))
-WHISPER_DIR = Path(args.models_root) / "whisper"
-OMNIASR_DIR = Path(args.models_root) / omniasr.DIR
-SEP_PATH = Path(args.models_root) / "mel-band-roformer" / "MelBandRoformer.ckpt"
+WHISPER_DIR = kit.find_file(args.models_root, Path("whisper") / "large-v3-turbo.pt").parent
+OMNIASR_DIR = kit.find_file(args.models_root, Path(omniasr.DIR) / "model.safetensors").parent
+SEP_PATH = kit.find_file(args.models_root, Path("mel-band-roformer") / "MelBandRoformer.ckpt")
 SEP_OVERLAP_S = 1.0
 TRACKS_PATH = Path(args.models_root) / "bandit-v2" / "checkpoint-multi.ckpt"
 DIARIZE_DIR = Path(args.models_root) / "nemotron-3-diarization"
 MOSS_PATH = Path(args.models_root) / "mossformer2" / "last_best_checkpoint.pt"
 # Inworld Voice Isolator: setup downloads the offline checkpoint on a GPU and the realtime one on a CPU.
-DENOISE_DIR = Path(args.models_root) / "voice-isolator"
-DENOISE_FILE = "denoiser.safetensors"
+DENOISE_PATH = kit.find_file(args.models_root, Path("voice-isolator") / "denoiser.safetensors")
 # The offline model's default 8 s pieces peaked at 6.4 GB VRAM (7.3 GB RAM on a CPU); 2 s pieces at 1.8 GB (2.5 GB),
 # as fast and the same to the ear.
 DENOISE_CHUNK_S = 2.0
@@ -282,7 +281,10 @@ def ensure_asr(name, allow_cuda):
 
     _patch_whisper(whisper)
     Bar.stage = "load_model"
-    WHISPER_DIR.mkdir(parents=True, exist_ok=True)
+    if kit.no_downloads() or WHISPER_DIR.parent != Path(args.models_root[0]):
+        kit.keep_whisper_from_downloading(whisper)
+    else:
+        WHISPER_DIR.mkdir(parents=True, exist_ok=True)
     progress("load_model", 0)
     t0 = time.time()
 
@@ -291,7 +293,7 @@ def ensure_asr(name, allow_cuda):
             try:
                 return _load_whisper_half(whisper, name, dev), True
             except Exception as exc:
-                if kit.is_vram_error(exc):
+                if kit.is_vram_error(exc) or isinstance(exc, OpError):
                     raise
                 log(f"fp16 loader failed ({type(exc).__name__}: {exc}); using the stock loader")
                 _half_broken[0] = True
@@ -827,9 +829,9 @@ def op_separate_speakers(req):
 
 def ensure_denoise(gpu):
     """The voice isolator on the graphics card only: without one the engine cleans with DPDFNet2."""
-    path = DENOISE_DIR / DENOISE_FILE
+    path = DENOISE_PATH
     if not path.is_file():
-        log(f"no checkpoint in {DENOISE_DIR}")
+        log(f"no checkpoint in {path.parent}")
         raise OpError(
             "model_missing",
             "The noise removal model is not installed. Run the setup update.",

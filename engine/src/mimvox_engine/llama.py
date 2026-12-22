@@ -18,7 +18,7 @@ from collections import deque
 from pathlib import Path
 from typing import Any
 
-from . import aio, config, memguard, pathcheck, workerproc
+from . import aio, config, memguard, modelfiles, pathcheck, workerproc
 from .i18n import t
 from .registry import EngineError
 
@@ -53,7 +53,7 @@ def server_path(data_root: str | Path) -> Path:
     if _given[0]:
         return _given[0]
     name = "llama-server.exe" if sys.platform == "win32" else "llama-server"
-    return Path(data_root) / "runtime" / LLAMA_DIR / name
+    return modelfiles.find(data_root, LLAMA_DIR, name)
 
 
 def _library_dirs() -> list[str]:
