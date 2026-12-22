@@ -2089,7 +2089,7 @@
   "check.copied": "Odpověď zkopírována",
   "check.copy_file": "Soubor: {name}",
   "check.copy_date": "Zkontrolováno {date} v Mimvoxu {version}",
-  "check.ended": "Kontrola souboru skončila. Viz Nastavení → Zkontrolovat soubor.",
+  "check.ended": "Kontrola souboru skončila. Viz Nastavení → Komerční licence → Zkontrolovat soubor.",
   "check.busy": "Právě se kontroluje jiný soubor. Počkejte, nebo kontrolu zrušte.",
   "check.single": "Kontroluje se vždy jeden soubor. Ostatní přetáhněte potom.",
   "check.engine_stopped": "Jádro se zastavilo dřív, než se soubor zkontroloval. Zkontrolujte ho znovu.",

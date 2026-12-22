@@ -87,7 +87,7 @@ fn there_is_no_choice_of_a_folder() {
         let mut s = AppState::default();
         apply(&mut s);
         if scene.starts_with("settings") {
-            super::settings::unfold(&mut s, Some(super::settings::Section::Data));
+            super::settings::unfold(&mut s, Some(super::settings::Section::General));
         }
         let rt = rendered(s);
         found.extend(

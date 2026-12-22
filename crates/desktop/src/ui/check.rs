@@ -374,7 +374,7 @@ fn on_event(s: &mut AppState, ev: &protocol::Event) {
 
 /// Nobody has to look for the end of a check in closed Settings.
 fn tell(s: &mut AppState) {
-    if !(s.settings.open && s.settings.fold == Some(Section::Check)) {
+    if !(s.settings.open && s.settings.fold == Some(Section::Licence)) {
         shell::toast(s, Tone::Neutral, t("check.ended"));
     }
 }
@@ -388,19 +388,27 @@ fn percent(run: &Run) -> String {
 }
 
 pub fn summary(s: &AppState) -> String {
+    news(s).unwrap_or_else(|| t("check.summary"))
+}
+
+/// How far a check is, or that it has ended.
+pub fn news(s: &AppState) -> Option<String> {
     match (&s.check.run, &s.check.outcome) {
-        (Some(run), _) => percent(run),
-        (None, Some(Outcome::Answer(_))) => t("check.summary_done"),
-        (None, Some(Outcome::Failed { .. })) => t("check.summary_failed"),
-        (None, None) => t("check.summary"),
+        (Some(run), _) => Some(percent(run)),
+        (None, Some(Outcome::Answer(_))) => Some(t("check.summary_done")),
+        (None, Some(Outcome::Failed { .. })) => Some(t("check.summary_failed")),
+        (None, None) => None,
     }
 }
 
 pub fn drops(s: &AppState, p: Palette, card: El) -> El {
     let card = if s.check.over { card.border(1.0, p.accent) } else { card };
-    card.on_drop_hover(|s: &mut AppState, over, _| s.check.over = over).on_drop_files(|s: &mut AppState, files, _| {
+    card.on_drop_hover(|s: &mut AppState, over, _| s.check.over = over).on_drop_files(|s: &mut AppState, files, tx| {
         s.check.over = false;
-        super::settings::unfold(s, Some(Section::Check));
+        if licence::open_files(s, files) {
+            return;
+        }
+        super::settings::unfold_check(s, tx);
         if let Some(file) = files.first() {
             if files.len() > 1 && !busy(s) {
                 shell::toast(s, Tone::Neutral, t("check.single"));
@@ -524,7 +532,7 @@ fn answer(p: Palette, a: &Answer, own: Option<u32>) -> El {
 }
 
 fn demo(s: &mut AppState) {
-    super::settings::scene_check(s);
+    super::settings::scene_licence(s);
     s.check = CheckState::default();
 }
 
@@ -668,7 +676,7 @@ mod tests {
         s.shell.set_engine(EngineStatus::Ready { device: None, tts: None, rvc: None });
         s.shell.asked = Some(Vec::new());
         s.settings.open = true;
-        s.settings.fold = Some(Section::Check);
+        s.settings.fold = Some(Section::Licence);
         s
     }
 
@@ -867,7 +875,10 @@ mod tests {
         let copy = copied(a);
         assert_eq!(copy.matches('–').count(), 300, "the copy keeps every part");
         assert!(copy.contains("4:59:00–4:59:30"));
-        let rt = window(s);
+        s.settings.fold = None;
+        let mut rt = window_of(s, 620.0);
+        rt.click("settings-licence-fold");
+        settle(&mut rt);
         let all = rt.elements();
         let top = |test: &dyn Fn(&rune::runtime::ElementInfo) -> bool| {
             all.iter().find(|e| test(e)).map(|e| e.rect[1]).expect("drawn")
@@ -879,7 +890,8 @@ mod tests {
         if !crate::flavour::APP_STORE {
             assert!((key("check-valid-427193") - key("check-group-0")).abs() < 2.0);
         }
-        assert!(key("check-copy") < 620.0, "{}", key("check-copy"));
+        let copy = all.iter().find(|e| e.key.as_deref() == Some("check-copy")).unwrap();
+        assert!(copy.visible[3] >= copy.rect[3] - 1.0, "{:?} of {:?}", copy.visible, copy.rect);
         assert!(shows(&rt, "Parts in all: 300. The copied answer has every one."));
     }
 
@@ -1008,8 +1020,12 @@ mod tests {
     }
 
     fn window(s: AppState) -> Runtime<AppState> {
+        window_of(s, 900.0)
+    }
+
+    fn window_of(s: AppState, height: f32) -> Runtime<AppState> {
         let text = rune::text::TextSystem::new(&[crate::NOTO_REGULAR, crate::NOTO_BOLD], ("Noto Sans", "Noto Sans"));
-        let mut rt = Runtime::with_text(s, super::super::view, (1040.0, 900.0), Env::new(true, 1.0), text);
+        let mut rt = Runtime::with_text(s, super::super::view, (1040.0, height), Env::new(true, 1.0), text);
         settle(&mut rt);
         rt
     }
@@ -1058,31 +1074,62 @@ mod tests {
     #[test]
     fn a_file_dropped_on_the_row_is_read() {
         let files = Files::new("drop");
-        for fold in [Some(Section::Check), None] {
+        for fold in [Some(Section::Licence), None] {
             let mut s = app();
             s.settings.fold = fold;
             let mut rt = window(s);
-            let at = middle(&rt, Section::Check.key());
+            let at = middle(&rt, Section::Licence.key());
             rt.drop_files(vec![files.path("a.wav")], at);
             settle(&mut rt);
             let read = asked(&rt.state, "watermark.read");
             assert_eq!(read.len(), 1, "{fold:?}");
             assert!(read[0]["path"].as_str().unwrap().ends_with("a.wav"));
-            assert_eq!(rt.state.settings.fold, Some(Section::Check), "the row opens");
+            assert_eq!(rt.state.settings.fold, Some(Section::Licence), "the row opens");
             assert_eq!(rt.state.screen, crate::state::Screen::Speak, "the window's own drop stays out of it");
             assert!(rt.state.settings.last_dirty || fold.is_some(), "saved for the next start");
             rt.click("settings-close");
             settle(&mut rt);
             settings::open(&mut rt.state);
-            assert_eq!(rt.state.settings.fold, Some(Section::Check), "Settings opens on it again");
+            assert_eq!(rt.state.settings.fold, Some(Section::Licence), "Settings opens on it again");
         }
+    }
+
+    #[test]
+    fn a_file_dropped_on_the_licence_row_brings_the_check_into_view() {
+        let files = Files::new("view");
+        let mut s = app();
+        licence::demo(&mut s, true, true);
+        s.settings.fold = None;
+        let mut rt = window_of(s, 560.0);
+        let at = middle(&rt, Section::Licence.key());
+        rt.drop_files(vec![files.path("a.wav")], at);
+        settle(&mut rt);
+        let (_, list) = middle(&rt, "settings-list").unwrap();
+        let (_, progress) = middle(&rt, "check-progress").unwrap();
+        assert!((progress - list).abs() < 150.0, "{progress} in a list around {list}");
+        rt.state.settings.fold = None;
+        settle(&mut rt);
+        assert!(shows(&rt, "MVX-0427193 · Active on this computer · Checking… 0 %"), "a closed row tells of it");
+    }
+
+    #[test]
+    #[cfg(not(feature = "appstore"))]
+    fn a_licence_file_dropped_on_the_licence_row_is_not_checked() {
+        let files = Files::new("licence");
+        let mut s = app();
+        licence::demo(&mut s, true, true);
+        let mut rt = window(s);
+        let at = middle(&rt, Section::Licence.key());
+        rt.drop_files(vec![files.path("a.mvxlic")], at);
+        settle(&mut rt);
+        assert!(asked(&rt.state, "watermark.read").is_empty() && !busy(&rt.state));
     }
 
     #[test]
     fn of_several_dropped_files_the_first_is_read_and_the_rest_are_spoken_of() {
         let files = Files::new("many");
         let mut rt = window(app());
-        let at = middle(&rt, Section::Check.key());
+        let at = middle(&rt, Section::Licence.key());
         rt.drop_files(vec![files.path("a.wav"), files.path("b.wav")], at);
         settle(&mut rt);
         let toast = "One file is checked at a time. Drop the others afterwards.";
@@ -1100,7 +1147,7 @@ mod tests {
         given(&mut s, files.path("b.wav"));
         replies(&mut s, Ok(json!({ "job": "job-7" })));
         let mut rt = window(s);
-        let at = middle(&rt, Section::Check.key());
+        let at = middle(&rt, Section::Licence.key());
         rt.drop_files(vec![files.path("b.wav")], at);
         settle(&mut rt);
         let s = &mut rt.state;
@@ -1170,7 +1217,7 @@ mod tests {
         says(&mut rt.state, "watermark.progress", "job-7", json!({ "stage": "read", "pct": 40 }));
         says(&mut rt.state, "watermark.done", "job-7", done(json!([mark(json!(null), 0.0, 90.0)]), json!(null), 90.0));
         assert!(rt.state.shell.toasts.iter().any(|shown| shown.text == t("check.ended")));
-        rt.state.settings.last = Some(Section::Check);
+        rt.state.settings.last = Some(Section::Licence);
         settings::open(&mut rt.state);
         let rt = window(std::mem::take(&mut rt.state));
         assert!(shows(&rt, &t("check.no_licence")));

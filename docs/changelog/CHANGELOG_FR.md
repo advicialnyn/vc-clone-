@@ -9,6 +9,8 @@
   italien, japonais, coréen, portugais, russe et chinois) et, dans Créer, il invente de nouvelles voix à partir de vos
   propres mots. Si dots.tts est installé aussi, ces voix parlent les 70 langues. Il fonctionne en mode commercial. Il
   s'installe dans **Réglages** > **Modules**.
+* **Moins de sections dans les Réglages :** **Vérifier un fichier** se trouve maintenant dans **Licence commerciale**,
+  et le dossier de données dans **Général**.
 * **Style ne montre que ce qui agit :** Expressivité et Qualité n'apparaissent plus pour un modèle vocal qui ne les
   utilise pas.
 * **Les résultats peuvent attendre la lecture :** désactivez **Lire les résultats dès leur création** dans

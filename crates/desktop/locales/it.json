@@ -2025,7 +2025,7 @@
   "check.copied": "Risposta copiata",
   "check.copy_file": "File: {name}",
   "check.copy_date": "Controllato il {date} con Mimvox {version}",
-  "check.ended": "Il controllo del file è terminato. Vedi Impostazioni → Controlla un file.",
+  "check.ended": "Il controllo del file è terminato. Vedi Impostazioni → Licenza commerciale → Controlla un file.",
   "check.busy": "È in corso il controllo di un altro file. Attendi che finisca o annullalo.",
   "check.single": "Si controlla un file alla volta. Rilascia gli altri dopo.",
   "check.engine_stopped": "Il motore si è fermato prima di finire il controllo del file. Controllalo di nuovo.",

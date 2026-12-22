@@ -9,6 +9,8 @@
   francuski, włoski, japoński, koreański, portugalski, rosyjski i chiński), a w zakładce Tworzenie robi nowe głosy z
   opisu twoimi słowami. Gdy zainstalowany jest też dots.tts, te głosy mówią we wszystkich 70 językach. Działa w trybie
   komercyjnym. Zainstalujesz go w **Ustawienia** > **Moduły**.
+* **Mniej sekcji w Ustawieniach:** **Sprawdź plik** jest teraz w sekcji **Licencja komercyjna**, a folder danych w
+  sekcji **Ogólne**.
 * **Styl pokazuje tylko to, co działa:** Ekspresja i Jakość nie pojawiają się już przy modelu głosu, który ich nie
   używa.
 * **Wyniki mogą czekać na odtworzenie:** wyłącz **Odtwarzaj wyniki od razu** w **Ustawienia** > **Ogólne**, a Mowa i

@@ -270,10 +270,6 @@ fn on_exit(s: &mut AppState, code: Option<i32>) {
     fail(s, why);
 }
 
-pub fn summary(s: &AppState) -> String {
-    s.shell.data_dir.display().to_string()
-}
-
 pub fn section(s: &AppState, p: &Palette) -> El {
     let free = match &s.relocate.free {
         Some((dir, Some(b))) if *dir == s.shell.data_dir => tf("data.free", &[("size", &gb(*b))]),

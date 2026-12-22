@@ -62,7 +62,7 @@ Cut the waiting out of downloads.
 5. Translate & dub: a 20-second video into another language.
 6. Convert voice, then Train: start it, show the progress, cancel.
 7. Commercial: the dialog with the price, Buy, Apple's sheet, the rules, the switch on Commercial, OmniVoice grey.
-8. Generate one sentence with ZONOS3-Mini. Settings, Check a file: the number is found.
+8. Generate one sentence with ZONOS3-Mini. Settings, Commercial licence, Check a file: the number is found.
 9. Settings, Commercial licence: the number, Save licence file. Restore purchases is in the Commercial dialog before the
    purchase: show it once before step 7.
 10. Settings, Terms and privacy: open each of the four.

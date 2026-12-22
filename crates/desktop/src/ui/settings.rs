@@ -15,19 +15,18 @@ use serde_json::{Value, json};
 pub enum Section {
     General,
     Modules,
+    /// With "Check a file", which is all of it in a build that takes no licence.
     Licence,
-    Check,
-    Data,
     Api,
 }
 
-const ALL: [Section; 6] =
-    [Section::General, Section::Modules, Section::Licence, Section::Check, Section::Data, Section::Api];
+const ALL: [Section; 4] = [Section::General, Section::Modules, Section::Licence, Section::Api];
 
 /// settings.json key of the section left open.
 const SAVED_KEY: &str = "settings_section";
 const KEEP_AWAKE: &str = "keep_awake";
 const AUTOPLAY: &str = "autoplay";
+const CHECK_KEY: &str = "settings-check";
 
 impl Section {
     pub(super) fn key(self) -> &'static str {
@@ -35,8 +34,6 @@ impl Section {
             Section::General => "settings-general",
             Section::Modules => "settings-modules",
             Section::Licence => "settings-licence",
-            Section::Check => "settings-check",
-            Section::Data => "settings-data",
             Section::Api => "settings-api",
         }
     }
@@ -46,8 +43,6 @@ impl Section {
             Section::General => "general",
             Section::Modules => "modules",
             Section::Licence => "licence",
-            Section::Check => "check",
-            Section::Data => "data",
             Section::Api => "api",
         }
     }
@@ -57,6 +52,9 @@ impl Section {
 fn from_saved(v: Option<&Value>) -> Option<Section> {
     match v.and_then(Value::as_str) {
         Some("none") => None,
+        // Saved by 0.13.3 and older, where these were sections.
+        Some("check") => Some(Section::Licence),
+        Some("data") => Some(Section::General),
         Some(name) => ALL.into_iter().find(|s| s.name() == name).or(Some(Section::Api)),
         None => Some(Section::Api),
     }
@@ -119,6 +117,24 @@ fn needs_attention(s: &AppState) -> bool {
 pub fn open(s: &mut AppState) {
     let which = if needs_attention(s) { Some(Section::Modules) } else { s.settings.last };
     show(s, which);
+}
+
+pub fn open_from_bar(s: &mut AppState, tx: &mut Tx) {
+    open(s);
+    show_check(s, tx);
+}
+
+/// A check that runs or has ended is what the section is opened for.
+fn show_check(s: &AppState, tx: &mut Tx) {
+    if s.settings.fold == Some(Section::Licence) && super::check::news(s).is_some() {
+        tx.scroll_key_to(CHECK_KEY, 0.0);
+    }
+}
+
+/// Opens the section for a file given to check.
+pub(super) fn unfold_check(s: &mut AppState, tx: &mut Tx) {
+    unfold(s, Some(Section::Licence));
+    tx.scroll_key_to(CHECK_KEY, 0.0);
 }
 
 pub fn open_modules(s: &mut AppState, tx: &mut Tx) {
@@ -207,6 +223,13 @@ pub fn overlay(s: &AppState, p: &Palette) -> Option<El> {
             .child(fold_row(p, title, &summary, open, which))
             .children(open.then(|| content(s, p)))
     };
+    let licence = if super::licence::available(s) {
+        let summary = [Some(super::licence::summary(s)), super::check::news(s)];
+        let summary = summary.into_iter().flatten().collect::<Vec<_>>().join(" · ");
+        fold(Section::Licence, &t("licence.section"), summary, licence_section)
+    } else {
+        fold(Section::Licence, &t("check.title"), super::check::summary(s), super::check::section)
+    };
     let body = col()
         .key("settings-list")
         .w_full()
@@ -217,17 +240,7 @@ pub fn overlay(s: &AppState, p: &Palette) -> Option<El> {
         .scroll_edge_fade(12.0)
         .child(fold(Section::General, &t("settings.general"), general_summary(s), general_section))
         .child(fold(Section::Modules, &t("settings.modules"), super::modules::summary(s), super::modules::section))
-        .children(super::licence::available(s).then(|| {
-            fold(Section::Licence, &t("licence.section"), super::licence::summary(s), super::licence::section)
-        }))
-        .child(super::check::drops(
-            s,
-            p,
-            fold(Section::Check, &t("check.title"), super::check::summary(s), super::check::section),
-        ))
-        .child(fold(Section::Data, &t("settings.data"), super::relocate::summary(s), |s, p| {
-            super::relocate::section(s, &p)
-        }))
+        .child(super::check::drops(s, p, licence))
         .child(fold(Section::Api, "API", api_summary(s), api_section));
     #[cfg(feature = "appstore")]
     let body = body.child(super::legal::card(p));
@@ -273,6 +286,22 @@ fn save_switch(s: &AppState, key: &str, on: bool) {
     }
 }
 
+/// A part of a section under its own heading.
+fn part(p: Palette, key: &'static str, title: &str, content: El) -> El {
+    col()
+        .key(key)
+        .w_full()
+        .gap(10.0)
+        .child(el().w_full().h(1.0).fill(p.well_rim))
+        .child(el().px(6.0).pt(4.0).child(text(title.to_owned()).font(ty::LABEL).color(p.text)))
+        .child(content)
+}
+
+fn licence_section(s: &AppState, p: Palette) -> El {
+    let check = part(p, CHECK_KEY, &t("check.title"), super::check::section(s, p));
+    col().w_full().gap(14.0).child(super::licence::section(s, p)).child(check)
+}
+
 fn general_section(s: &AppState, p: Palette) -> El {
     let awake = switch(p, "keep-awake", &t("settings.awake"), s.settings.keep_awake, true, |s: &mut AppState| {
         s.settings.keep_awake = !s.settings.keep_awake;
@@ -282,14 +311,15 @@ fn general_section(s: &AppState, p: Palette) -> El {
         s.settings.autoplay = !s.settings.autoplay;
         save_switch(s, AUTOPLAY, s.settings.autoplay);
     });
-    col()
-        .key("general-section")
+    let switches = col()
         .w_full()
         .gap(16.0)
         .px(6.0)
         .pb(6.0)
         .child(setting_row(p, &t("settings.awake"), &t("settings.awake_detail"), awake))
-        .child(setting_row(p, &t("settings.autoplay"), &t("settings.autoplay_detail"), autoplay))
+        .child(setting_row(p, &t("settings.autoplay"), &t("settings.autoplay_detail"), autoplay));
+    let data = part(p, "settings-data", &t("settings.data"), super::relocate::section(s, &p));
+    col().key("general-section").w_full().gap(14.0).child(switches).child(data)
 }
 
 fn fold_row(p: Palette, title: &str, summary: &str, open: bool, which: Section) -> El {
@@ -305,7 +335,10 @@ fn fold_row(p: Palette, title: &str, summary: &str, open: bool, which: Section) 
         .radius(radius::CONTROL)
         .hover(p.glass_hover)
         .focusable(true)
-        .on_press(move |s: &mut AppState| toggle(s, which))
+        .on_press_tx(move |s: &mut AppState, tx| {
+            toggle(s, which);
+            show_check(s, tx);
+        })
         .child(text(title.to_owned()).font(ty::LABEL).color(p.text).a11y_hidden())
         .child(text(summary.to_owned()).font(ty::CAPTION).color(p.text_dim).grow(1.0).min_w(0.0).wrap().a11y_hidden())
         .child(icon_el(&icons::CHEVRON_DOWN, 12.0, p.text_dim).rotate(if open { std::f32::consts::PI } else { 0.0 }))
@@ -702,7 +735,7 @@ fn scene_engine_models_missing(s: &mut AppState) {
 
 fn scene_remembered_data(s: &mut AppState) {
     demo_state(s);
-    s.settings.last = Some(Section::Data);
+    s.settings.last = from_saved(Some(&json!("data")));
     open(s);
 }
 
@@ -775,11 +808,6 @@ pub(super) fn scene_licence(s: &mut AppState) {
     s.settings.fold = Some(Section::Licence);
 }
 
-pub(super) fn scene_check(s: &mut AppState) {
-    demo(s);
-    s.settings.fold = Some(Section::Check);
-}
-
 pub(super) fn scene_modules(s: &mut AppState) {
     modules_demo(s);
 }
@@ -803,7 +831,7 @@ fn scene_general(s: &mut AppState) {
 
 pub fn scene_data(s: &mut AppState) {
     demo(s);
-    s.settings.fold = Some(Section::Data);
+    s.settings.fold = Some(Section::General);
 }
 
 pub fn scenes() -> &'static [super::Scene] {
@@ -840,21 +868,21 @@ mod tests {
         super::super::speak::scene_idle(&mut s);
         open(&mut s);
         assert_eq!(s.settings.fold, Some(Section::Api), "never chosen: API");
-        toggle(&mut s, Section::Data);
+        toggle(&mut s, Section::General);
         close(&mut s);
         open(&mut s);
-        assert_eq!(s.settings.fold, Some(Section::Data));
-        toggle(&mut s, Section::Data);
+        assert_eq!(s.settings.fold, Some(Section::General));
+        toggle(&mut s, Section::General);
         close(&mut s);
         open(&mut s);
         assert_eq!(s.settings.fold, None, "all folded stays folded");
-        toggle(&mut s, Section::Data);
+        toggle(&mut s, Section::General);
         close(&mut s);
 
         s.shell.set_engine(super::super::speak::models_missing());
         open(&mut s);
         assert_eq!(s.settings.fold, Some(Section::Modules));
-        assert_eq!(s.settings.last, Some(Section::Data), "attention does not overwrite the choice");
+        assert_eq!(s.settings.last, Some(Section::General), "attention does not overwrite the choice");
         close(&mut s);
         super::super::speak::scene_idle(&mut s);
         s.screen = Screen::Train;
@@ -864,7 +892,7 @@ mod tests {
         close(&mut s);
         s.screen = Screen::Speak;
         open(&mut s);
-        assert_eq!(s.settings.fold, Some(Section::Data));
+        assert_eq!(s.settings.fold, Some(Section::General));
     }
 
     #[test]
@@ -899,6 +927,8 @@ mod tests {
             let read: Value = serde_json::from_str(&text).unwrap();
             assert_eq!(from_saved(read.get(SAVED_KEY)), fold);
         }
+        assert_eq!(from_saved(Some(&json!("check"))), Some(Section::Licence));
+        assert_eq!(from_saved(Some(&json!("data"))), Some(Section::General));
         assert_eq!(from_saved(None), Some(Section::Api));
         assert_eq!(from_saved(Some(&json!("gone"))), Some(Section::Api));
         assert_eq!(from_saved(Some(&json!(3))), Some(Section::Api));

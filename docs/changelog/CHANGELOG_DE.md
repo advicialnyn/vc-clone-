@@ -9,6 +9,8 @@
   Französisch, Italienisch, Japanisch, Koreanisch, Portugiesisch, Russisch und Chinesisch) und erzeugt in Gestaltung
   neue Stimmen nach Ihren eigenen Worten. Ist auch dots.tts installiert, sprechen diese Stimmen alle 70 Sprachen. Es
   funktioniert im kommerziellen Modus. Installiert wird es unter **Einstellungen** > **Module**.
+* **Weniger Abschnitte in den Einstellungen:** **Datei prüfen** steht jetzt unter **Kommerzielle Lizenz** und der
+  Datenordner unter **Allgemein**.
 * **Stil zeigt nur, was wirkt:** Ausdruck und Qualität erscheinen nicht mehr bei einem Stimmmodell, das sie nicht nutzt.
 * **Ergebnisse können aufs Abspielen warten:** Schalten Sie **Ergebnisse gleich abspielen** unter **Einstellungen** >
   **Allgemein** aus, dann erzeugen Sprechen und Gestaltung Ergebnisse lautlos; sie warten, bis Sie auf „Abspielen“

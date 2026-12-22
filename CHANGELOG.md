@@ -8,6 +8,8 @@
   Japanese, Korean, Portuguese, Russian and Chinese), and in Design it makes new voices from your own words. With
   dots.tts installed too, those voices speak all 70 languages. It works in Commercial mode. Install it in
   **Settings** > **Modules**.
+* **Fewer sections in Settings:** **Check a file** is now in **Commercial licence**, and the data folder is in
+  **General**.
 * **Style shows only what works:** Expressiveness and Quality no longer appear for a voice model that does not use them.
 * **Results can wait for Play:** turn off **Play results as they are made** in **Settings** > **General**, and Speak and
   Design make results in silence; they wait until you press Play.

@@ -8,6 +8,8 @@
   francouzština, italština, japonština, korejština, portugalština, ruština a čínština) a v Návrhu vytváří nové hlasy
   podle vašich vlastních slov. Je-li nainstalovaný i dots.tts, mluví tyto hlasy všemi 70 jazyky. Funguje v komerčním
   režimu. Nainstalujete ho v **Nastavení** > **Moduly**.
+* **Méně oddílů v Nastavení:** **Zkontrolovat soubor** je teď v oddílu **Komerční licence** a složka s daty v oddílu
+  **Obecné**.
 * **Styl ukazuje jen to, co funguje:** Výraznost a Kvalita se už nezobrazují u hlasového modelu, který je nepoužívá.
 * **Výsledky mohou čekat na přehrání:** vypněte **Přehrávat výsledky hned** v **Nastavení** > **Obecné** a Řeč i Návrh
   vytvoří výsledky potichu; počkají, až kliknete na „Přehrát“.

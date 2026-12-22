@@ -2025,7 +2025,7 @@
   "check.copied": "Answer copied",
   "check.copy_file": "File: {name}",
   "check.copy_date": "Checked on {date} with Mimvox {version}",
-  "check.ended": "The check of the file has ended. See Settings → Check a file.",
+  "check.ended": "The check of the file has ended. See Settings → Commercial licence → Check a file.",
   "check.busy": "Another file is being checked. Wait for it or cancel it.",
   "check.single": "One file is checked at a time. Drop the others afterwards.",
   "check.engine_stopped": "The engine stopped before the file was checked. Check it again.",

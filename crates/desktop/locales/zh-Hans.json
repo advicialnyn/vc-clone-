@@ -1961,7 +1961,7 @@
   "check.copied": "已拷贝结果",
   "check.copy_file": "文件：{name}",
   "check.copy_date": "检查时间：{date}，Mimvox {version}",
-  "check.ended": "文件检查已结束。请查看“设置”→“检查文件”。",
+  "check.ended": "文件检查已结束。请查看“设置”→“商用许可证”→“检查文件”。",
   "check.busy": "正在检查另一个文件。请等待它完成或将其取消。",
   "check.single": "一次只检查一个文件。请稍后再拖入其他文件。",
   "check.engine_stopped": "引擎在文件检查完之前停止了。请重新检查。",

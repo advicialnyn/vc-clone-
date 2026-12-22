@@ -2025,7 +2025,7 @@
   "check.copied": "Réponse copiée",
   "check.copy_file": "Fichier : {name}",
   "check.copy_date": "Vérifié le {date} avec Mimvox {version}",
-  "check.ended": "La vérification du fichier est terminée. Voir Réglages → Vérifier un fichier.",
+  "check.ended": "La vérification du fichier est terminée. Voir Réglages → Licence commerciale → Vérifier un fichier.",
   "check.busy": "Un autre fichier est en cours de vérification. Attendez la fin ou annulez-la.",
   "check.single": "Les fichiers sont vérifiés un par un. Déposez les autres ensuite.",
   "check.engine_stopped": "Le moteur s'est arrêté avant la fin de la vérification. Vérifiez le fichier à nouveau.",

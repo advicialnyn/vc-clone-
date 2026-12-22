@@ -2025,7 +2025,7 @@
   "check.copied": "Yanıt kopyalandı",
   "check.copy_file": "Dosya: {name}",
   "check.copy_date": "Denetlendi: {date}, Mimvox {version}",
-  "check.ended": "Dosyanın denetimi bitti. Bkz. Ayarlar → Dosya denetle.",
+  "check.ended": "Dosyanın denetimi bitti. Bkz. Ayarlar → Ticari lisans → Dosya denetle.",
   "check.busy": "Başka bir dosya denetleniyor. Bitmesini bekleyin ya da iptal edin.",
   "check.single": "Dosyalar tek tek denetlenir. Diğerlerini sonra bırakın.",
   "check.engine_stopped": "Motor, dosya denetlenmeden durdu. Dosyayı yeniden denetleyin.",

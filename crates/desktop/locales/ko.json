@@ -1961,7 +1961,7 @@
   "check.copied": "결과가 복사됨",
   "check.copy_file": "파일: {name}",
   "check.copy_date": "확인: {date}, Mimvox {version}",
-  "check.ended": "파일 확인이 끝났습니다. 설정 → 파일 확인을 보십시오.",
+  "check.ended": "파일 확인이 끝났습니다. 설정 → 상업용 라이선스 → 파일 확인을 보십시오.",
   "check.busy": "다른 파일을 확인하는 중입니다. 끝날 때까지 기다리거나 취소하십시오.",
   "check.single": "파일은 한 번에 하나씩 확인합니다. 나머지는 나중에 놓으십시오.",
   "check.engine_stopped": "파일을 다 확인하기 전에 엔진이 중지되었습니다. 다시 확인하십시오.",

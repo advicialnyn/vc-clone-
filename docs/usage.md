@@ -168,8 +168,8 @@ options (all of them: `./setup.sh --help`):
 
 To move everything (runtime, models and your voices) to another drive:
 
-1. Open **Settings** (the status button at the top right) and unfold **Data folder**. It shows the current folder
-   and the free space on its drive.
+1. Open **Settings** (the status button at the top right) and unfold **General**. Under **Data folder** it shows the
+   current folder and the free space on its drive.
 2. Press **Move data…** and pick an empty folder.
 3. The app shows how much it will move and the free space on the new drive, then asks you to confirm. The voice engine
    stops while the files are copied and starts again afterwards. Nothing is deleted from the old folder until the copy
@@ -229,11 +229,12 @@ manual install.
 - **Status button** on the right, with a sliders icon: the engine's state, *Ready*, *Loading models…*, *Training ·
   speech paused*, *Models missing* or *Engine stopped*; hover it for the device and the models.
   In a narrow window only its dot and icon stay. Press it to open **Settings**: the app's settings, in folded
-  sections: **Modules** (see [First launch](#first-launch-setup-in-the-app)), **Data folder** (see
-  [Moving the data folder later](#moving-the-data-folder-later)), [the local API](#settings-the-local-api),
-  **Commercial licence** (see [Commercial mode](#commercial-mode)) and [Check a file](#check-a-file). The
-  same engine state is at the top of Settings, with **Retry** when the engine has stopped. Settings opens on the
-  section you left open, or on **Modules** when models are missing or a module the current screen needs is turned off.
+  sections: **General** with the data folder (see [Moving the data folder later](#moving-the-data-folder-later)),
+  **Modules** (see [First launch](#first-launch-setup-in-the-app)), **Commercial licence** (see
+  [Commercial mode](#commercial-mode)) with [Check a file](#check-a-file), and
+  [the local API](#settings-the-local-api). The same engine state is at the top of Settings, with **Retry** when the
+  engine has stopped. Settings opens on the section you left open, or on **Modules** when models are missing or a
+  module the current screen needs is turned off.
 - **Voice pill** at the far right: the active voice. Open it to switch voices, see whether each one is *Trained* or
   *Zero-shot*, and reach **Manage voices** (the Voices screen) or **New voice** (the start page of Voice > Record,
   set to make a new voice).
@@ -1531,7 +1532,7 @@ Setup prints its progress to the terminal it runs in; there is no separate setup
 ## 10. Your data folder
 
 Everything the app makes lives in one folder (the one you chose during setup; see the defaults in
-[Install](#first-launch-setup-in-the-app)). **Settings** > **Data folder** shows its path.
+[Install](#first-launch-setup-in-the-app)). **Settings** > **General** shows its path.
 
 ```
 <data folder>/
@@ -1600,9 +1601,9 @@ The full terms are in [DISCLAIMER.md](../DISCLAIMER.md), and the licences of eve
 
 ### Check a file
 
-**Settings** > **Check a file** looks for Mimvox's mark in the sound of an audio or video file. It works in both modes,
-without a licence and without the internet. Choose a file or drop it on the row. A long file can take some minutes; you
-can close Settings meanwhile.
+**Check a file**, in **Settings** > **Commercial licence**, looks for Mimvox's mark in the sound of an audio or video
+file. It works in both modes, without a licence and without the internet. Choose a file or drop it on the row. A long
+file can take some minutes; you can close Settings meanwhile.
 
 - The answer says which licence the mark names, or that it names none, and where in the file it was heard. The times can
   be off by about 12 seconds. A file with speech of several licences has a row for each one that was heard; speech of

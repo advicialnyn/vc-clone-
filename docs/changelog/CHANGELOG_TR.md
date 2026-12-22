@@ -8,6 +8,8 @@
   Korece, Portekizce, Rusça ve Çince) klonlar, Tasarım'da da kendi sözcüklerinizle anlattığınız yeni sesler oluşturur.
   dots.tts de kuruluysa bu sesler 70 dilin tamamını konuşur. Ticari modda çalışır. **Ayarlar** > **Modüller**
   bölümünden kurabilirsiniz.
+* **Ayarlar'da daha az bölüm:** **Dosya denetle** artık **Ticari lisans** bölümünde, veri klasörü ise **Genel**
+  bölümünde.
 * **Stil yalnızca işe yarayanları gösterir:** İfade gücü ve Kalite, onları kullanmayan bir ses modelinde artık görünmez.
 * **Sonuçlar Oynat'ı bekleyebilir:** **Ayarlar** > **Genel** içinde **Sonuçları oluştukça oynat** seçeneğini kapatın;
   Konuşma ve Tasarım sonuçları sessizce oluşturur ve siz Oynat'a basana kadar bekler.

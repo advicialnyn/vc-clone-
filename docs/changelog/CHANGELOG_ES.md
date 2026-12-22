@@ -9,6 +9,8 @@
   japonés, coreano, portugués, ruso y chino) y en Diseñar crea voces nuevas a partir de tus propias palabras. Si
   también está instalado dots.tts, esas voces hablan los 70 idiomas. Funciona en el modo comercial. Se instala en
   **Ajustes** > **Módulos**.
+* **Menos secciones en Ajustes:** **Comprobar un archivo** está ahora en **Licencia comercial**, y la carpeta de datos
+  en **General**.
 * **Estilo muestra solo lo que funciona:** Expresividad y Calidad ya no aparecen con un modelo de voz que no los usa.
 * **Los resultados pueden esperar a Reproducir:** desactiva **Reproducir los resultados al crearlos** en **Ajustes** >
   **General**, y Hablar y Diseñar crean los resultados en silencio; esperan hasta que pulses Reproducir.

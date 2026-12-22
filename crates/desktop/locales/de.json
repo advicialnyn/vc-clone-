@@ -2025,7 +2025,7 @@
   "check.copied": "Antwort kopiert",
   "check.copy_file": "Datei: {name}",
   "check.copy_date": "Geprüft am {date} mit Mimvox {version}",
-  "check.ended": "Die Prüfung der Datei ist beendet. Siehe Einstellungen → Datei prüfen.",
+  "check.ended": "Die Prüfung der Datei ist beendet. Siehe Einstellungen → Kommerzielle Lizenz → Datei prüfen.",
   "check.busy": "Eine andere Datei wird gerade geprüft. Warten Sie, bis sie fertig ist, oder brechen Sie ab.",
   "check.single": "Es wird immer nur eine Datei geprüft. Legen Sie die anderen danach ab.",
   "check.engine_stopped": "Die Engine wurde beendet, bevor die Datei geprüft war. Prüfen Sie sie erneut.",

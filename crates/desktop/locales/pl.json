@@ -2089,7 +2089,7 @@
   "check.copied": "Skopiowano odpowiedź",
   "check.copy_file": "Plik: {name}",
   "check.copy_date": "Sprawdzono {date} w Mimvox {version}",
-  "check.ended": "Sprawdzanie pliku zakończone. Zobacz Ustawienia → Sprawdź plik.",
+  "check.ended": "Sprawdzanie pliku zakończone. Zobacz Ustawienia → Licencja komercyjna → Sprawdź plik.",
   "check.busy": "Trwa sprawdzanie innego pliku. Poczekaj na koniec albo je anuluj.",
   "check.single": "Pliki są sprawdzane pojedynczo. Pozostałe upuść później.",
   "check.engine_stopped": "Silnik zatrzymał się, zanim plik został sprawdzony. Sprawdź go ponownie.",

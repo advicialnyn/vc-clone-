@@ -585,16 +585,18 @@ fn load(s: &mut AppState) {
 }
 
 #[cfg(feature = "appstore")]
-pub fn open_files(_: &mut AppState, _: &[PathBuf]) {}
+pub fn open_files(_: &mut AppState, _: &[PathBuf]) -> bool {
+    false
+}
 
-/// A double click on a licence file, or one dropped on the app. Other files are not ours.
+/// A double click on a licence file, or one dropped on its section. False when none of the files is ours.
 #[cfg(not(feature = "appstore"))]
-pub fn open_files(s: &mut AppState, files: &[PathBuf]) {
+pub fn open_files(s: &mut AppState, files: &[PathBuf]) -> bool {
     let ours =
         |file: &&PathBuf| file.extension().is_some_and(|end| end.eq_ignore_ascii_case(mimvox_licence::EXTENSION));
-    if let Some(file) = files.iter().find(ours).filter(|_| s.licence.available) {
-        s.licence.opened = Some(file.clone());
-    }
+    let Some(file) = files.iter().find(ours).filter(|_| s.licence.available) else { return false };
+    s.licence.opened = Some(file.clone());
+    true
 }
 
 /// Waits until the stored licence is read, so that the right dialog shows what came of it.

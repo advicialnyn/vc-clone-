@@ -1961,7 +1961,7 @@
   "check.copied": "Jawaban disalin",
   "check.copy_file": "File: {name}",
   "check.copy_date": "Diperiksa pada {date} dengan Mimvox {version}",
-  "check.ended": "Pemeriksaan file sudah berakhir. Lihat Pengaturan → Periksa file.",
+  "check.ended": "Pemeriksaan file sudah berakhir. Lihat Pengaturan → Lisensi komersial → Periksa file.",
   "check.busy": "File lain sedang diperiksa. Tunggu sampai selesai atau batalkan.",
   "check.single": "File diperiksa satu per satu. Lepaskan yang lain setelahnya.",
   "check.engine_stopped": "Mesin berhenti sebelum file selesai diperiksa. Periksa lagi file itu.",

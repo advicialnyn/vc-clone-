@@ -2025,7 +2025,7 @@
   "check.copied": "Respuesta copiada",
   "check.copy_file": "Archivo: {name}",
   "check.copy_date": "Comprobado el {date} con Mimvox {version}",
-  "check.ended": "La comprobación del archivo ha terminado. Mira en Ajustes → Comprobar un archivo.",
+  "check.ended": "La comprobación del archivo ha terminado. Mira en Ajustes → Licencia comercial → Comprobar un archivo.",
   "check.busy": "Se está comprobando otro archivo. Espera a que termine o cancélalo.",
   "check.single": "Los archivos se comprueban de uno en uno. Suelta los demás después.",
   "check.engine_stopped": "El motor se detuvo antes de terminar de comprobar el archivo. Compruébalo de nuevo.",

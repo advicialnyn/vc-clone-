@@ -9,6 +9,8 @@
   italiano, giapponese, coreano, portoghese, russo e cinese) e in Design crea nuove voci con parole tue. Se è
   installato anche dots.tts, quelle voci parlano tutte le 70 lingue. Funziona in modalità commerciale. Si installa in
   **Impostazioni** > **Moduli**.
+* **Meno sezioni nelle Impostazioni:** **Controlla un file** ora è in **Licenza commerciale** e la cartella dei dati
+  in **Generali**.
 * **Stile mostra solo ciò che funziona:** Espressività e Qualità non compaiono più per un modello vocale che non li usa.
 * **I risultati possono aspettare Riproduci:** disattiva **Riproduci i risultati appena creati** in **Impostazioni** >
   **Generali**, e Parla e Design creano i risultati in silenzio; aspettano finché non premi Riproduci.

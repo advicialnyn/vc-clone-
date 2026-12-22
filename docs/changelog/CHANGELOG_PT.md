@@ -9,6 +9,8 @@
   japonês, coreano, português, russo e chinês) e, em Design, cria novas vozes com suas próprias palavras. Com o
   dots.tts também instalado, essas vozes falam todos os 70 idiomas. Funciona no modo comercial. Instale em
   **Configurações** > **Módulos**.
+* **Menos seções nas Configurações:** **Verificar um arquivo** agora fica em **Licença comercial**, e a pasta de dados
+  em **Geral**.
 * **Estilo mostra só o que funciona:** Expressividade e Qualidade não aparecem mais para um modelo de voz que não os
   usa.
 * **Os resultados podem esperar Reproduzir:** desative **Reproduzir os resultados ao criá-los** em **Configurações** >

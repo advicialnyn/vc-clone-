@@ -8,6 +8,8 @@
   Prancis, Italia, Jepang, Korea, Portugis, Rusia, dan Mandarin), dan di Desain membuat suara baru dari kata-kata Anda
   sendiri. Jika dots.tts juga terpasang, suara-suara itu berbicara dalam semua 70 bahasa. Model ini berfungsi dalam
   mode komersial. Pasang di **Pengaturan** > **Modul**.
+* **Lebih sedikit bagian di Pengaturan:** **Periksa file** kini ada di **Lisensi komersial**, dan folder data ada di
+  **Umum**.
 * **Gaya hanya menampilkan yang berfungsi:** Ekspresi dan Kualitas tidak lagi muncul untuk model suara yang tidak
   memakainya.
 * **Hasil bisa menunggu Putar:** matikan **Putar hasil begitu dibuat** di **Pengaturan** > **Umum**, maka Bicara dan
