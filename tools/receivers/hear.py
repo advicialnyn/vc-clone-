@@ -34,7 +34,9 @@ def words(job: dict[str, Any]) -> list[str]:
     for clip in cut(job["segments"]):
         quiet = np.zeros(RATE // 4, np.float32)
         heard = model.transcribe(
-            np.concatenate([quiet, clip, quiet]), language=job["language"], temperature=0,
+            np.concatenate([quiet, clip, quiet]),
+            language=job["language"],
+            temperature=0,
             condition_on_previous_text=False,
         )
         said.append(heard["text"].strip())
