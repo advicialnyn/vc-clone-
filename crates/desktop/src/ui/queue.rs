@@ -1,3 +1,4 @@
+pub mod listen;
 pub mod store;
 pub mod view;
 
@@ -95,6 +96,10 @@ pub struct QueueState {
     refused: bool,
     /// The view asks before it clears the finished items.
     clearing: bool,
+    /// The last item the player played; `None` is before the first item.
+    pub cursor: Option<u64>,
+    /// The `outputs.play` request waiting for its answer, and its item.
+    pub(super) play_req: Option<(u64, u64)>,
 }
 
 impl Default for QueueState {
@@ -107,6 +112,8 @@ impl Default for QueueState {
             dirty: false,
             refused: false,
             clearing: false,
+            cursor: None,
+            play_req: None,
         }
     }
 }
@@ -202,12 +209,14 @@ impl QueueState {
             self.failed(id, why);
         } else {
             self.change(id, |i| i.status = Status::Waiting);
+            self.play_again(id);
         }
     }
 
     pub fn retry(&mut self, id: u64) {
         let again = |i: &Item| i.id == id && matches!(i.status, Status::Failed | Status::Stopped);
         let Some(at) = self.items.iter().position(again) else { return };
+        self.play_again(id);
         let item = self.items.remove(at);
         self.items.push(Item { status: Status::Waiting, starts: 0, error: None, ..item });
         self.dirty = true;
@@ -231,6 +240,8 @@ impl QueueState {
     }
 
     pub fn load(&mut self, file: store::File) {
+        // Results of earlier runs do not start by themselves; what still waits does.
+        let cursor = file.items.iter().rfind(|i| i.status.finished()).map(|i| i.id);
         *self = QueueState {
             items: file.items,
             paused: file.paused,
@@ -239,6 +250,8 @@ impl QueueState {
             dirty: false,
             refused: self.refused,
             clearing: false,
+            cursor,
+            play_req: None,
         };
     }
 
@@ -255,9 +268,28 @@ impl QueueState {
         }
     }
 
-    fn keep(&mut self, keep: impl FnMut(&Item) -> bool) {
+    /// The item is made again: the player has not played it yet.
+    fn play_again(&mut self, id: u64) {
+        if self.cursor == Some(id) {
+            let at = self.items.iter().position(|i| i.id == id);
+            self.cursor = at.and_then(|at| at.checked_sub(1)).map(|before| self.items[before].id);
+        }
+    }
+
+    fn keep(&mut self, mut keep: impl FnMut(&Item) -> bool) {
         let before = self.items.len();
-        self.items.retain(keep);
+        let (mut last_kept, mut cursor) = (None, self.cursor);
+        self.items.retain(|i| {
+            let kept = keep(i);
+            if kept {
+                last_kept = Some(i.id);
+            }
+            if self.cursor == Some(i.id) {
+                cursor = last_kept;
+            }
+            kept
+        });
+        self.cursor = cursor;
         self.dirty |= self.items.len() != before;
     }
 
@@ -273,8 +305,12 @@ impl QueueState {
 
 pub fn add(s: &mut AppState, new: New) -> u64 {
     let alone = s.queue.open() == 0;
-    if alone && s.settings.autoplay {
-        shell::stop_audio(s);
+    if alone {
+        s.playbar.listening = true;
+        let heard_all = listen::next_after(&s.queue.items, s.queue.cursor, false) == listen::Next::Nothing;
+        if heard_all && s.settings.autoplay {
+            shell::stop_audio(s);
+        }
     }
     let id = s.queue.add(new, history::now_unix());
     if !alone {
@@ -581,6 +617,7 @@ mod run_tests {
     #[test]
     fn a_finished_item_keeps_what_was_made_and_the_next_one_starts() {
         let mut s = ready();
+        s.settings.autoplay = false;
         let (a, b) = (add(&mut s, new("a")), add(&mut s, new("b")));
         pump(&mut s);
         answer(&mut s, 1, Ok(json!({ "job": "job-1" })));

@@ -8,7 +8,7 @@ use super::components::{
 use super::lang;
 use super::licence::{self, Item};
 use super::playbar;
-use super::queue::{self, QueueState};
+use super::queue::{self, QueueState, listen};
 use super::shell::{self, EngineStatus, VoiceInfo};
 use super::theme::{self, Palette, motion, ty};
 use super::trash;
@@ -80,10 +80,8 @@ struct Active {
     audio_s: f32,
     /// Generation seconds per audio second from the latest chunk; 0 = unknown.
     rtf: f32,
-    held: Vec<PathBuf>,
-    audible: bool,
-    /// `play()` has been called for this job (later segments use `enqueue`).
-    began: bool,
+    /// The files of the chunks so far.
+    parts: Vec<PathBuf>,
     text: String,
     voice: String,
     /// The voice id and the language spoken (to record the detected reference language from `tts.done`).
@@ -110,9 +108,7 @@ impl Active {
             seg_chars: Vec::new(),
             audio_s: 0.0,
             rtf: 0.0,
-            held: Vec::new(),
-            audible: false,
-            began: false,
+            parts: Vec::new(),
             text,
             voice,
             voice_id: String::new(),
@@ -121,10 +117,6 @@ impl Active {
             warned: false,
             cancel: false,
         }
-    }
-
-    fn buffering(&self) -> bool {
-        !self.audible && !self.held.is_empty()
     }
 }
 
@@ -164,6 +156,19 @@ fn should_start(a: &Active) -> bool {
         vec![a.audio_s / a.chunks.max(1) as f32; a.total - a.chunks]
     };
     can_start(a.audio_s, a.rtf, &remaining)
+}
+
+/// The running item: its id, its chunk files so far, the part made, and whether enough is buffered to start.
+pub(super) fn live_parts(s: &AppState) -> Option<(u64, &[PathBuf], Option<f32>, bool)> {
+    let Gen::Active(a) = &s.speak.gen_ else { return None };
+    Some((a.item, &a.parts, generated(a), !a.parts.is_empty() && should_start(a)))
+}
+
+#[cfg(test)]
+pub(super) fn making(s: &mut AppState, item: u64, parts: &[PathBuf]) {
+    let mut a = Active::new(1, 0.0, "Hello.".into(), "a".into());
+    (a.item, a.parts) = (item, parts.to_vec());
+    s.speak.gen_ = Gen::Active(a);
 }
 
 #[allow(clippy::large_enum_variant)] // one value in the app state: boxing it saves nothing
@@ -420,9 +425,9 @@ pub fn cancel(s: &mut AppState) {
         a.cancel = true;
         return;
     };
-    let (item, audible) = (a.item, a.audible);
+    let item = a.item;
     shell::request(s, "tts.cancel", json!({ "job": job }));
-    if audible && s.playbar.now.as_ref().is_some_and(|n| n.live) {
+    if playbar::live_item(s) == Some(item) {
         shell::stop_audio(s);
     }
     s.speak.gen_ = Gen::Idle;
@@ -530,7 +535,6 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
         EngineMsg::Event(ev) if a.job.is_some() && ev.job == a.job => match ev.parse() {
             EngineEvent::TtsChunk { chunk, .. } => on_chunk(s, a, chunk),
             EngineEvent::TtsDone { done, .. } => {
-                flush_held(s, &mut a);
                 let play = done.play_path();
                 let take = Take {
                     id: s.speak.new_take_id(),
@@ -550,7 +554,9 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
                 if let Some(e) = take.elapsed_s.filter(|_| done.duration_s >= SPEED_SAMPLE_S) {
                     super::book::note_speed(s, a.preset.clone(), e / done.duration_s);
                 }
-                playbar::finish_live(s, Some((&take.play, one_line(&take.text))));
+                if playbar::live_item(s) == Some(a.item) {
+                    playbar::finish_live(s, Some((&take.play, one_line(&take.text))));
+                }
                 let made = queue::Made {
                     path: take.path.clone(),
                     play: take.play.clone(),
@@ -568,6 +574,7 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
                 {
                     shell::toast(s, Tone::Warning, n);
                 }
+                listen::advance(s);
             }
             EngineEvent::TtsError { error, .. } | EngineEvent::JobError { error, .. } => {
                 if error.code == "cancelled" {
@@ -578,7 +585,9 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
                     shell::toast(s, Tone::Danger, text);
                 }
                 s.speak.gen_ = Gen::Idle;
-                playbar::finish_live(s, None);
+                if playbar::live_item(s) == Some(a.item) {
+                    playbar::finish_live(s, None);
+                }
             }
             _ => {}
         },
@@ -587,7 +596,9 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
             end_item(s, a.item, |q| {
                 if a.cancel { q.stopped(a.item) } else { q.interrupted(a.item, t("queue.engine_stopped")) }
             });
-            playbar::finish_live(s, None);
+            if playbar::live_item(s) == Some(a.item) {
+                playbar::finish_live(s, None);
+            }
         }
         _ => {}
     }
@@ -608,36 +619,14 @@ fn on_chunk(s: &mut AppState, mut a: Active, chunk: TtsChunk) {
     } else {
         0.0
     };
-    a.held.push(chunk.path);
-    if !a.audible && s.settings.autoplay && should_start(&a) {
-        a.audible = true;
-    }
-    if a.audible {
-        release(s, &mut a);
-        playbar::loading(s, generated(&a));
-    }
+    a.parts.push(chunk.path.clone());
+    let (item, made) = (a.item, generated(&a));
     s.speak.gen_ = Gen::Active(a);
-}
-
-fn release(s: &mut AppState, a: &mut Active) {
-    for path in std::mem::take(&mut a.held) {
-        let first = !a.began;
-        let r = if first { playbar::play_live(s, &path, one_line(&a.text)) } else { playbar::enqueue(s, &path) };
-        match r {
-            Ok(()) => a.began = true,
-            Err(e) if first => {
-                a.began = true;
-                shell::toast(s, Tone::Warning, e);
-            }
-            Err(_) => {}
-        }
-    }
-}
-
-fn flush_held(s: &mut AppState, a: &mut Active) {
-    if s.settings.autoplay && !a.held.is_empty() {
-        a.audible = true;
-        release(s, a);
+    if playbar::live_item(s) == Some(item) {
+        let _ = playbar::enqueue(s, &chunk.path);
+        playbar::loading(s, made);
+    } else {
+        listen::advance(s);
     }
 }
 
@@ -959,9 +948,12 @@ fn action_bar(s: &AppState, p: Palette) -> El {
             let elapsed = (s.shell.now - a.started).max(0.0) as f32;
             let k = (a.chunks + 1).min(a.total);
             let of = if a.exact { format!("{}", a.total) } else { format!("~{}", a.total) };
-            let silent = !s.settings.autoplay && !a.audible;
-            let (label, sub) = if !silent && a.buffering() {
-                (tf("speak.getting_ahead", &[("k", &k), ("total", &of)]), t("speak.getting_ahead_sub"))
+            let heard = playbar::live_item(s) == Some(a.item);
+            let silent = !s.settings.autoplay && !heard;
+            // Its sound starts by itself: nothing else plays, and it has not played yet.
+            let starts = listen::follows(s) && playbar::free(s) && s.queue.cursor != Some(a.item);
+            let (label, sub) = if starts && !a.parts.is_empty() {
+                (tf("speak.getting_ahead", &[("k", &k), ("total", &of)]), Some(t("speak.getting_ahead_sub")))
             } else if a.chunks == 0 {
                 (
                     if a.total > 1 {
@@ -969,14 +961,17 @@ fn action_bar(s: &AppState, p: Palette) -> El {
                     } else {
                         t("speak.generating")
                     },
-                    t("speak.first_words"),
+                    starts.then(|| t("speak.first_words")),
                 )
             } else if a.chunks >= a.total {
-                (t("speak.finishing"), t("speak.almost_done"))
+                (t("speak.finishing"), Some(t("speak.almost_done")))
             } else {
-                (tf("speak.generating_part", &[("k", &k), ("total", &of)]), t("speak.playing_as_arrives"))
+                (
+                    tf("speak.generating_part", &[("k", &k), ("total", &of)]),
+                    heard.then(|| t("speak.playing_as_arrives")),
+                )
             };
-            let sub = if silent { t("speak.made_silently") } else { sub };
+            let sub = if silent { Some(t("speak.made_silently")) } else { sub };
             let frac = generated(a);
             let info = col()
                 .w_full()
@@ -990,12 +985,12 @@ fn action_bar(s: &AppState, p: Palette) -> El {
                         .child(text(fmt_time(elapsed)).font(ty::NUM).color(p.text_dim)),
                 )
                 .child(progress_bar(p, frac))
-                .child(text(sub).font(ty::CAPTION).color(p.text_faint).wrap());
+                .children(sub.map(|sub| text(sub).font(ty::CAPTION).color(p.text_faint).wrap()));
             let controls = row()
                 .w_full()
                 .gap(12.0)
                 .center_y()
-                .children((s.settings.autoplay && !a.began && s.playbar.now.is_none()).then(|| playbar::volume(s, p)))
+                .children((starts && s.playbar.now.is_none()).then(|| playbar::volume(s, p)))
                 .child(el().grow(1.0))
                 .child(playbar::autoplay_button(s, p))
                 .child(
@@ -2203,7 +2198,7 @@ pub fn scene_generating(s: &mut AppState) {
     s.speak.takes.truncate(2);
     let mut a = Active::new(1, -6.6, SAMPLE.into(), "My voice".into());
     a.job = Some("job1".into());
-    (a.chunks, a.total, a.exact, a.audible, a.began, a.audio_s) = (1, 3, true, true, true, 9.0);
+    (a.chunks, a.total, a.exact, a.audio_s) = (1, 3, true, 9.0);
     a.seg_chars = vec![80, 70, 60];
     let loaded = generated(&a);
     s.speak.gen_ = Gen::Active(a);
@@ -2224,7 +2219,7 @@ pub fn scene_buffering(s: &mut AppState) {
     a.job = Some("job1".into());
     (a.chunks, a.total, a.exact, a.audio_s, a.rtf) = (1, 4, true, 8.0, 1.2);
     a.seg_chars = vec![90, 80, 85, 70];
-    a.held = vec!["/tmp/c0.wav".into()];
+    a.parts = vec!["/tmp/c0.wav".into()];
     s.speak.gen_ = Gen::Active(a);
 }
 
@@ -2359,38 +2354,69 @@ pub(super) const ASKED: &[shell::Asked] = &[
 #[cfg(test)]
 mod autoplay_tests {
     use super::*;
+    use crate::ui::settings;
 
-    fn chunk(name: &str) -> TtsChunk {
+    pub(super) fn chunk(name: &str) -> TtsChunk {
         TtsChunk { index: 0, path: name.into(), duration_s: 2.0, segments: 1, ready_s: 1.0, rtf: 0.5 }
+    }
+
+    /// A queue whose one item is being made in `segments` parts.
+    pub(super) fn one_item(segments: usize) -> (AppState, Active) {
+        let mut s = AppState::default();
+        s.playbar.opened = Some(Vec::new());
+        let id = s.queue.add(
+            queue::New {
+                text: "Hello.".into(),
+                voice_id: String::new(),
+                voice: String::new(),
+                lang: String::new(),
+                preset: String::new(),
+                params: json!({}),
+            },
+            0.0,
+        );
+        s.queue.started(id);
+        let mut a = Active::new(1, 0.0, "Hello.".into(), "a".into());
+        (a.item, a.job, a.total, a.exact) = (id, Some("job1".into()), segments, true);
+        (s, a)
+    }
+
+    pub(super) fn active(s: &AppState) -> Active {
+        let Gen::Active(a) = &s.speak.gen_ else { panic!() };
+        a.clone()
     }
 
     #[test]
     fn autoplay_off_keeps_the_chunks_and_opens_no_player() {
-        let mut s = AppState::default();
+        let (mut s, a) = one_item(1);
         s.settings.autoplay = false;
-        let a = Active::new(1, 0.0, "Hello.".into(), "a".into());
         on_chunk(&mut s, a, chunk("c0.wav"));
-        let Gen::Active(a) = &s.speak.gen_ else { panic!() };
-        assert!(!a.audible && a.held.len() == 1);
+        assert_eq!(active(&s).parts.len(), 1);
         assert!(s.playbar.now.is_none() && s.shell.toasts.is_empty());
     }
 
     #[test]
-    fn autoplay_on_releases_the_chunks() {
-        let mut s = AppState::default();
-        let a = Active::new(1, 0.0, "Hello.".into(), "a".into());
+    fn autoplay_on_plays_the_chunks() {
+        let (mut s, a) = one_item(1);
         on_chunk(&mut s, a, chunk("c0.wav"));
-        let Gen::Active(a) = &s.speak.gen_ else { panic!() };
-        assert!(a.audible && a.held.is_empty());
+        assert_eq!(playbar::live_item(&s), Some(active(&s).item));
+    }
+
+    #[test]
+    fn a_player_that_cannot_play_is_said_once() {
+        let (mut s, a) = one_item(2);
+        s.playbar.opened = None;
+        on_chunk(&mut s, a, TtsChunk { segments: 2, ..chunk("c0.wav") });
+        let a = active(&s);
+        on_chunk(&mut s, a, TtsChunk { index: 1, segments: 2, ..chunk("c1.wav") });
+        assert_eq!((s.shell.toasts.len(), s.playbar.now.is_none()), (1, true));
     }
 
     #[test]
     fn a_job_that_ends_with_autoplay_off_adds_the_take_and_opens_no_player() {
-        let mut s = AppState::default();
+        let (mut s, mut a) = one_item(1);
         s.settings.autoplay = false;
-        let mut a = Active::new(1, 0.0, "Hello.".into(), "a".into());
-        a.job = Some("job1".into());
-        a.held = vec!["c0.wav".into()];
+        a.parts = vec!["c0.wav".into()];
         s.speak.gen_ = Gen::Active(a);
         let data = json!({ "path": "done.wav", "duration_s": 2.0, "elapsed_s": 1.0 });
         let done = protocol::Event { event: "tts.done".into(), job: Some("job1".into()), data };
@@ -2402,27 +2428,30 @@ mod autoplay_tests {
     }
 
     #[test]
-    fn autoplay_switched_on_mid_job_releases_the_held_chunks_on_the_next_one() {
-        let mut s = AppState::default();
+    fn autoplay_switched_on_mid_job_plays_all_that_is_made() {
+        let (mut s, a) = one_item(3);
         s.settings.autoplay = false;
-        let mut a = Active::new(1, 0.0, "Hello.".into(), "a".into());
-        (a.total, a.exact) = (2, true);
-        on_chunk(&mut s, a, TtsChunk { segments: 2, ..chunk("c0.wav") });
-        crate::ui::settings::set_autoplay(&mut s, true);
-        let Gen::Active(a) = s.speak.gen_.clone() else { panic!() };
-        assert!(!a.audible && a.held.len() == 1);
-        on_chunk(&mut s, a, TtsChunk { index: 1, segments: 2, ..chunk("c1.wav") });
-        let Gen::Active(a) = &s.speak.gen_ else { panic!() };
-        assert!(a.audible && a.began && a.held.is_empty());
+        let slow = |name: &str| TtsChunk { segments: 3, rtf: 9.0, ..chunk(name) };
+        on_chunk(&mut s, a, slow("c0.wav"));
+        settings::set_autoplay(&mut s, true);
+        assert!(s.playbar.now.is_none(), "not enough is buffered");
+        for name in ["c1.wav", "c2.wav"] {
+            let a = active(&s);
+            on_chunk(&mut s, a, slow(name));
+        }
+        assert_eq!(s.playbar.opened.as_ref().unwrap(), &active(&s).parts);
+        assert_eq!(active(&s).parts.len(), 3);
     }
 
     #[test]
-    fn autoplay_off_leaves_other_audio_alone_until_it_is_switched_on_mid_job() {
+    fn autoplay_off_leaves_other_audio_alone_and_switched_on_mid_job_the_speech_follows_it() {
         let start = |autoplay: bool| {
             let mut s = AppState::default();
-            scene_generating(&mut s);
-            s.speak.gen_ = Gen::Idle;
+            scene_typed(&mut s);
             s.shell.asked = Some(Vec::new());
+            s.playbar.opened = Some(Vec::new());
+            let (source, status) = (playbar::Source::Speak, playbar::Status::Playing);
+            playbar::scene_now(&mut s, "/o/sample.wav", "a", "a", source, status, 1.0, 9.0);
             s.settings.autoplay = autoplay;
             generate(&mut s);
             assert!(queue::pump(&mut s));
@@ -2431,51 +2460,42 @@ mod autoplay_tests {
         assert!(start(true).playbar.now.is_none());
 
         let mut s = start(false);
-        let other = s.playbar.now.as_ref().unwrap().path.clone();
         let next = |s: &mut AppState, index: usize| {
-            let Gen::Active(a) = s.speak.gen_.clone() else { panic!() };
+            let a = active(s);
             on_chunk(s, a, TtsChunk { segments: 4, ..chunk(&format!("c{index}.wav")) });
-            let Gen::Active(a) = s.speak.gen_.clone() else { panic!() };
-            a
+            assert!(playbar::playing(s, Path::new("/o/sample.wav")) && s.playbar.opened == Some(Vec::new()));
         };
         next(&mut s, 0);
-        let a = next(&mut s, 1);
-        assert_eq!(a.held, [PathBuf::from("c0.wav"), "c1.wav".into()]);
-        assert!(playbar::playing(&s, &other) && s.playbar.given.is_empty());
-
-        crate::ui::settings::set_autoplay(&mut s, true);
-        let a = next(&mut s, 2);
-        assert!(a.audible && a.began && a.held.is_empty());
-        let given = [("play_live", "c0.wav"), ("enqueue", "c1.wav"), ("enqueue", "c2.wav")];
-        assert_eq!(s.playbar.given, given.map(|(how, path)| (how, path.into())));
+        next(&mut s, 1);
+        settings::set_autoplay(&mut s, true);
+        next(&mut s, 2);
+        s.playbar.now.as_mut().unwrap().status = playbar::Status::Ended;
+        listen::advance(&mut s);
+        assert_eq!(s.playbar.opened, Some(["c0.wav", "c1.wav", "c2.wav"].map(PathBuf::from).to_vec()));
     }
 
     #[test]
-    fn autoplay_switched_off_after_the_sound_started_still_releases_the_next_chunk() {
-        let mut s = AppState::default();
-        let mut a = Active::new(1, 0.0, "Hello.".into(), "a".into());
-        (a.total, a.exact, a.audible, a.began) = (2, true, true, true);
-        crate::ui::settings::set_autoplay(&mut s, false);
+    fn autoplay_switched_off_after_the_sound_started_still_plays_the_next_chunk() {
+        let (mut s, a) = one_item(2);
+        on_chunk(&mut s, a, TtsChunk { segments: 2, ..chunk("c0.wav") });
+        settings::set_autoplay(&mut s, false);
+        let a = active(&s);
         on_chunk(&mut s, a, TtsChunk { index: 1, segments: 2, ..chunk("c1.wav") });
-        let Gen::Active(a) = &s.speak.gen_ else { panic!() };
-        assert!(a.audible && a.held.is_empty());
-        assert_eq!(s.playbar.given, [("enqueue", "c1.wav".into())]);
+        assert_eq!(s.playbar.opened, Some(vec!["c0.wav".into(), "c1.wav".into()]));
     }
 
     #[test]
-    fn autoplay_switched_on_after_the_last_chunk_plays_when_the_job_ends() {
-        let mut s = AppState::default();
-        crate::ui::settings::set_autoplay(&mut s, false);
-        let mut a = Active::new(1, 0.0, "Hello.".into(), "a".into());
-        a.job = Some("job1".into());
+    fn autoplay_switched_on_after_the_last_chunk_plays_it_once() {
+        let (mut s, a) = one_item(1);
+        settings::set_autoplay(&mut s, false);
         on_chunk(&mut s, a, chunk("c0.wav"));
-        crate::ui::settings::set_autoplay(&mut s, true);
-        assert!(s.playbar.given.is_empty());
+        assert_eq!(s.playbar.opened, Some(Vec::new()));
+        settings::set_autoplay(&mut s, true);
         let data = json!({ "path": "done.wav", "duration_s": 2.0, "elapsed_s": 1.0 });
         let done = protocol::Event { event: "tts.done".into(), job: Some("job1".into()), data };
         on_engine(&mut s, &EngineMsg::Event(done));
         assert!(matches!(s.speak.gen_, Gen::Idle));
-        assert_eq!(s.playbar.given, [("play_live", "c0.wav".into())]);
+        assert_eq!(s.playbar.opened, Some(vec!["c0.wav".into()]));
     }
 
     #[test]
@@ -2509,8 +2529,14 @@ mod autoplay_tests {
         scene_preparing_volume(&mut s);
         assert!(shown(s));
         let mut s = AppState::default();
+        scene_preparing_volume(&mut s);
+        playbar::close(&mut s);
+        assert!(!shown(s));
+        let mut s = AppState::default();
         scene_generating(&mut s);
-        playbar::stop(&mut s);
+        s.queue.cursor = playbar::live_item(&s);
+        playbar::close(&mut s);
+        s.playbar.listening = true;
         assert!(!shown(s));
     }
 
@@ -2518,7 +2544,7 @@ mod autoplay_tests {
     fn the_switch_turns_autoplay_off_and_on() {
         let mut s = AppState::default();
         assert!(s.settings.autoplay);
-        crate::ui::settings::set_autoplay(&mut s, false);
+        settings::set_autoplay(&mut s, false);
         assert!(!s.settings.autoplay);
     }
 }
@@ -2596,14 +2622,17 @@ mod queue_tests {
 
     #[test]
     fn stop_leaves_other_sound_alone() {
-        for (live, audible, stops) in [(true, true, true), (true, false, false), (false, true, false)] {
+        for (live, item, stops) in
+            [(true, Some(1), true), (true, Some(2), false), (true, None, false), (false, Some(1), false)]
+        {
             let mut s = typed();
             generate(&mut s);
             queue::pump(&mut s);
             playbar::scene_live(&mut s, "x", 1.0, 2.0, None);
-            s.playbar.now.as_mut().unwrap().live = live;
+            let n = s.playbar.now.as_mut().unwrap();
+            (n.live, n.item) = (live, item);
             let Gen::Active(a) = &mut s.speak.gen_ else { panic!() };
-            (a.job, a.audible) = (Some("job-1".into()), audible);
+            a.job = Some("job-1".into());
             cancel(&mut s);
             assert_eq!(s.playbar.now.is_none(), stops);
         }
@@ -2616,23 +2645,15 @@ mod text_tests {
 
     #[test]
     fn with_autoplay_off_the_chunks_never_reach_the_player() {
-        let chunk =
-            |path: &str| TtsChunk { index: 0, path: path.into(), duration_s: 2.0, segments: 2, ready_s: 1.0, rtf: 0.5 };
         for silent in [true, false] {
-            let mut s = AppState::default();
-            let mut a = Active::new(1, 0.0, "One. Two.".into(), "a".into());
-            a.job = Some("job".into());
+            let (mut s, a) = autoplay_tests::one_item(2);
             s.settings.autoplay = !silent;
-            on_chunk(&mut s, a, chunk("/tmp/c0.wav"));
-            let Gen::Active(a) = s.speak.gen_.clone() else { panic!() };
-            on_chunk(&mut s, a, chunk("/tmp/c1.wav"));
-            let Gen::Active(a) = &s.speak.gen_ else { panic!() };
-            assert_eq!(a.began, !silent, "silent: {silent}");
-            if silent {
-                assert!(s.playbar.now.is_none() && s.shell.toasts.is_empty());
-            } else {
-                assert!(a.held.is_empty() && !a.buffering());
-            }
+            on_chunk(&mut s, a, TtsChunk { segments: 2, ..autoplay_tests::chunk("c0.wav") });
+            let a = autoplay_tests::active(&s);
+            on_chunk(&mut s, a, TtsChunk { index: 1, segments: 2, ..autoplay_tests::chunk("c1.wav") });
+            let played: &[PathBuf] = if silent { &[] } else { &["c0.wav".into(), "c1.wav".into()] };
+            assert_eq!(s.playbar.opened.as_deref(), Some(played), "silent: {silent}");
+            assert!(s.playbar.now.is_none() == silent && s.shell.toasts.is_empty());
         }
     }
 

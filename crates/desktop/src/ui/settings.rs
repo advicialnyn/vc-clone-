@@ -290,6 +290,7 @@ fn save_switch(s: &AppState, key: &str, on: bool) {
 pub(super) fn set_autoplay(s: &mut AppState, on: bool) {
     s.settings.autoplay = on;
     save_switch(s, AUTOPLAY, on);
+    super::queue::listen::on_autoplay(s);
 }
 
 /// A part of a section under its own heading.
