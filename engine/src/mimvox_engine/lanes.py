@@ -21,8 +21,10 @@ log = logging.getLogger("mimvox.lanes")
 
 REST_S, LONGEST_REST_S = 30.0, 600.0
 SETTLE_S = 0.1  # a caller asks for its next block within this time of getting one
-LATE = 1.5  # times the expected work: from then on a block counts as stuck
+DUE = 1.1  # times the expected work: from then on a lane with nothing else to do makes the block too
+LATE = 1.5  # ... and from then on it goes before the blocks not begun yet
 SHORTEST_WORK_S = 0.5
+TICK_S = 0.001  # a timer may fire a rounding error early
 FIXED_CHARS = 20  # the part of the work that does not grow with the text, in characters
 CHARS_A_SECOND = 15.0  # of speech
 CPU_TIMES = 10.0  # how much slower than a card a processor is taken to be until it is measured
@@ -83,8 +85,11 @@ class Attempt:
     def ran(self) -> float:
         return _now() - self.began
 
+    def past(self, times: float) -> bool:
+        return self.ran() + TICK_S >= times * self.expected
+
     def late(self) -> bool:
-        return self.ran() >= LATE * self.expected
+        return self.past(LATE)
 
     def left(self) -> float:
         """Seconds until it should be done. A late one is taken to need as long again as it has run; a lane not measured
@@ -93,8 +98,14 @@ class Attempt:
             return math.inf
         return self.ran() if self.late() else max(self.expected - self.ran(), 0.1 * self.expected)
 
+    def helped_by(self, seconds: float) -> bool:
+        """A free lane that needs ``seconds`` would be done sooner."""
+        return self.past(DUE) or seconds <= self.left()
+
     def next_look(self) -> float:
-        return self.began + LATE * max(self.expected, self.ran() if self.late() else 0.0)
+        if self.late():
+            return self.began + LATE * self.ran()
+        return self.began + (LATE if self.past(DUE) else DUE) * self.expected
 
 
 class Lane:
@@ -320,8 +331,8 @@ class Lanes:
                 at_it = [a.lane for a in block.attempts]
                 if block.done.done() or not at_it or lane in at_it or (len(at_it) > 1 and lane is not self.host):
                     continue
-                sooner = self._cost(lane, block) <= min(a.left() for a in block.attempts)
-                if sooner and lane in self._candidates(block):
+                cost = self._cost(lane, block)
+                if all(a.helped_by(cost) for a in block.attempts) and lane in self._candidates(block):
                     self._start(lane, block)
                     break
 
@@ -337,7 +348,7 @@ class Lanes:
         ]
         ahead = [m for m in moments if m > now]
         if ahead:
-            self._timer = asyncio.get_running_loop().call_at(max(min(ahead), now + 0.001), self.changed)
+            self._timer = asyncio.get_running_loop().call_at(max(min(ahead), now + TICK_S), self.changed)
 
     def _start(self, lane: Lane, block: Block) -> None:
         attempt = Attempt(block, lane, self._cost(lane, block))

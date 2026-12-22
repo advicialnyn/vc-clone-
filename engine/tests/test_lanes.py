@@ -520,7 +520,7 @@ def test_a_clip_goes_out_with_its_transcript_or_not_at_all(tmp_path, monkeypatch
     assert [type(x) for x in both] == ([type(None)] * 2 if written else [lanes.Refused] * 2)
 
 
-@pytest.mark.parametrize("seed", range(150))
+@pytest.mark.parametrize("seed", [*range(150), 512, 954])
 def test_whatever_happens_every_block_is_there_once_and_in_time(tmp_path, seed):
     """Lanes of any speed that change it, fail, hang, leave and come back."""
     chance = random.Random(seed)
