@@ -6,7 +6,8 @@ time and ``CANNOT LOAD`` every time, with a ``models`` event of settled models a
 ``LOADING FOREVER`` every time without one. ``NOT INSTALLED`` is refused with the same code and no reason.
 
 A book's chapters are half a second of silence each. In a chapter's text ``FAIL <code>`` fails the book there, ``DIE``
-ends the engine and ``PAUSE`` pauses the book."""
+ends the engine and ``PAUSE`` pauses the book; ``LOST`` is read without its ``book.chapter``, and with ``NO M4B`` the
+M4B cannot be made."""
 
 import json
 import sys
@@ -65,8 +66,10 @@ def read_book(folder: Path, job: str, params: dict, chapters: list[dict]) -> boo
         silence(path)
         read = {"percent": 100 * (index + 1) / len(chapters), "audio_s": 0.5 * (index + 1)}
         tell("book.progress", chapter=index, chapters=len(chapters), **read)
+        if text == "LOST":
+            continue
         tell("book.chapter", index=index, title=chapter["title"], path=str(path), duration_s=0.5, **read)
-    m4b = folder / "x.m4b" if params.get("m4b") else None
+    m4b = folder / "x.m4b" if params.get("m4b") and all(c["text"] != "NO M4B" for c in chapters) else None
     if m4b:
         m4b.write_bytes(b"m4b")
     tell("book.done", m4b=m4b and str(m4b), chapters=len(chapters), percent=100.0, audio_s=0.5 * len(chapters))

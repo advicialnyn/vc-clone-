@@ -393,6 +393,55 @@ fn a_whole_book_part_keeps_the_m4b_and_delivers_last() {
 }
 
 #[test]
+fn only_the_last_position_of_a_whole_book_waits_for_the_m4b() {
+    let (ran, sink) = Setup::new().run(book(&["One.", "Two."], &[&[0], &[1]]), &[0, 1], Recorder::default());
+    ran.unwrap();
+    assert_eq!(names(&sink.made), [("out-0000.mp3", Some(0)), ("book.m4b", None), ("out-0001.mp3", Some(1))]);
+}
+
+#[test]
+fn a_book_whose_m4b_was_not_made_fails_and_its_last_position_is_not_delivered() {
+    let (ran, sink) = Setup::new().run(book(&["One.", "NO M4B"], &[&[0], &[1]]), &[0, 1], Recorder::default());
+    let failure = Failure { code: "internal".into(), message: "The audiobook file could not be made.".into() };
+    assert_eq!(ran.err(), Some(failure));
+    assert_eq!(names(&sink.made), [("out-0000.mp3", Some(0))]);
+}
+
+#[test]
+fn a_book_that_ends_without_one_of_its_chapters_fails() {
+    let parts: &[&[u32]] = &[&[0, 1], &[2]];
+    for (texts, positions) in [(["One.", "LOST", "Three."], [0].as_slice()), (["One.", "Two.", "LOST"], &[0, 1])] {
+        let (ran, sink) = Setup::new().run(book(&texts, parts), positions, Recorder::default());
+        assert_eq!(ran.err().map(|f| f.code).as_deref(), Some("internal"), "{texts:?}");
+        assert!(sink.made.iter().all(|(name, _)| name != "book.m4b"), "{texts:?}");
+    }
+    let (ran, sink) = Setup::new().run(book(&["LOST", "Two.", "Three."], parts), &[0], Recorder::default());
+    assert_eq!(ran.err().map(|f| f.code).as_deref(), Some("internal"));
+    assert!(sink.made.is_empty());
+}
+
+#[test]
+fn chapters_are_read_in_order_when_the_positions_are_not() {
+    let setup = Setup::new();
+    let recipe = book(&["One.", "Two.", "Three.", "Four."], &[&[0], &[1], &[2], &[3]]);
+    let (ran, sink) = setup.run(recipe, &[3, 1], Recorder::default());
+    ran.unwrap();
+    let chapters = &setup.requests("book.start")[0]["chapters"];
+    assert_eq!((&chapters[0]["text"], &chapters[1]["text"]), (&json!("Two."), &json!("Four.")));
+    assert_eq!(names(&sink.made), [("out-0001.mp3", Some(1)), ("out-0003.mp3", Some(3))]);
+}
+
+#[test]
+fn two_chapters_with_one_number_are_refused_before_the_book_starts() {
+    let setup = Setup::new();
+    let mut recipe = book(&["One.", "Two."], &[&[0, 1]]);
+    recipe.params["chapters"][0]["number"] = 2.into();
+    let (ran, _) = setup.run(recipe, &[0], Recorder::default());
+    assert_eq!(ran.err().map(|f| f.code).as_deref(), Some("bad_request"));
+    assert!(setup.requests("book.start").is_empty());
+}
+
+#[test]
 fn character_voices_are_imported_and_replaced() {
     let setup = Setup::new();
     let mut recipe = book(&["One."], &[&[0]]);

@@ -20,17 +20,22 @@ pub(super) fn book(
         params["m4b"] = false.into();
     }
     let m4b = params["m4b"] == true;
-    params["chapters"] = chapters
+    let asked: Vec<Value> = chapters
         .iter()
         .map(|&(at, _)| numbered(&params["chapters"], at))
-        .collect::<Option<Value>>()
+        .collect::<Option<_>>()
         .ok_or_else(Failure::mismatch)?;
+    if asked.iter().enumerate().any(|(i, chapter)| asked[..i].iter().any(|c| c["number"] == chapter["number"])) {
+        return Err(Failure::new("bad_request", "Two chapters of the book have the same number."));
+    }
+    params["chapters"] = asked.into();
 
     let (job, answer) = start_job(engine, "book.start", &params, limits)?;
     // The engine leaves out a chapter without words, and its `index` counts only those it reads.
     if answer["chapters"] != chapters.len() {
         return Err(Failure::new("bad_request", "A chapter of the book has no words to read."));
     }
+    let mut arrived = 0;
     let mut last = None;
     loop {
         let (event, data) = job_event(engine, &job)?;
@@ -38,9 +43,11 @@ pub(super) fn book(
             "book.progress" => sink.progress(read::<BookProgress>(data)?.totals.percent / 100.0),
             "book.chapter" => {
                 let done: BookChapterDone = read(data)?;
-                let &(at, index) = chapters.get(done.index as usize).ok_or_else(Failure::unreadable)?;
+                let &(at, index) =
+                    chapters.get(arrived).filter(|_| done.index as usize == arrived).ok_or_else(lost_chapter)?;
+                arrived += 1;
                 let file = made(done.path, &format!("out-{at:04}"), index)?;
-                if m4b && done.index as usize + 1 == chapters.len() {
+                if m4b && arrived == chapters.len() {
                     last = Some(file);
                 } else {
                     hand_over(sink, file)?;
@@ -48,6 +55,12 @@ pub(super) fn book(
             }
             "book.done" => {
                 let done: BookDone = read(data)?;
+                if arrived != chapters.len() {
+                    return Err(lost_chapter());
+                }
+                if m4b && done.m4b.is_none() {
+                    return Err(Failure::new("internal", "The audiobook file could not be made."));
+                }
                 let ran = Ran { work_s: started.elapsed().as_secs_f32(), audio_s: done.totals.audio_s };
                 let whole = done.m4b.map(|path| made(path, "book", None)).transpose()?;
                 for file in whole.into_iter().chain(last) {
@@ -59,6 +72,10 @@ pub(super) fn book(
             _ => {}
         }
     }
+}
+
+fn lost_chapter() -> Failure {
+    Failure::new("internal", "The voice engine left out a chapter of the book.")
 }
 
 /// The chapters to read, as positions in the recipe's `params.chapters`; the last one of a position of the part comes
