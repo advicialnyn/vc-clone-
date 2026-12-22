@@ -70,7 +70,9 @@
   jeden po drugim. Kolejka zostaje po ponownym uruchomieniu aplikacji, a tekst, który się nie uda, nie zatrzymuje
   pozostałych. Nowa zakładka Kolejka pokazuje tekst, który właśnie powstaje, teksty oczekujące i ukończone, a te zostają
   na liście także po ponownym uruchomieniu. Można tam wstrzymać kolejkę, usunąć oczekujące teksty i ponowić te nieudane
-  lub zatrzymane.
+  lub zatrzymane. Odtwarzacz odtwarza kolejkę jak playlistę i nigdy nie przerywa tekstu, który właśnie gra; w zakładce
+  Kolejka można odtworzyć każdy tekst, który ma już dźwięk. Po wstrzymaniu lub zamknięciu odtwarzacza nic nie zaczyna
+  grać samo, dopóki nie naciśniesz odtwarzania.
 
 ## 0.13.3
 

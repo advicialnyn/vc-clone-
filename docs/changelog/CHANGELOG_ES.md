@@ -71,7 +71,9 @@
   textos uno tras otro. La cola se conserva al reiniciar la aplicación, y un texto que falla no detiene los demás. La
   nueva pestaña Cola muestra el texto que se está generando, los que esperan y los terminados, que siguen en la lista
   después de reiniciar. Allí puedes pausar la cola, quitar textos en espera y reintentar los que fallaron o se
-  detuvieron.
+  detuvieron. El reproductor sigue la cola como una lista de reproducción y nunca corta el texto que está sonando; en la
+  pestaña Cola puedes reproducir cualquier texto que ya tenga sonido. Si pausas o cierras el reproductor, nada empieza
+  por sí solo hasta que pulses reproducir.
 
 ## 0.13.3
 

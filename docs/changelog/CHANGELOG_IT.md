@@ -70,7 +70,10 @@
 * **Una coda in Parla:** Genera ora aggiunge il testo a una coda, anche mentre ne viene generato un altro. Mimvox genera
   i testi uno dopo l’altro. La coda resta dopo il riavvio dell’app, e un testo che non riesce non ferma gli altri. La
   nuova scheda Coda mostra il testo in corso, quelli in attesa e quelli completati, che restano nell’elenco anche dopo
-  il riavvio. Lì puoi sospendere la coda, rimuovere i testi in attesa e riprovare quelli non riusciti o fermati.
+  il riavvio. Lì puoi sospendere la coda, rimuovere i testi in attesa e riprovare quelli non riusciti o fermati. Il
+  lettore segue la coda come una playlist e non interrompe mai il testo in riproduzione; nella scheda Coda puoi
+  riprodurre qualsiasi testo che abbia già un audio. Se metti in pausa o chiudi il lettore, niente parte da solo finché
+  non premi riproduci.
 
 ## 0.13.3
 
