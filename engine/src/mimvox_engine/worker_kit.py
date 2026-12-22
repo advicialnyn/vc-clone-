@@ -47,6 +47,19 @@ def no_downloads():
     return os.environ.get("MIMVOX_NO_DOWNLOADS") == "1"
 
 
+NO_CARD = "gpu_unavailable"
+
+
+def gpu_only():
+    """Set by the cloud worker: the processor would take hours of a machine that is paid for its graphics card."""
+    return os.environ.get("MIMVOX_GPU_ONLY") == "1"
+
+
+def refuse_processor():
+    if gpu_only():
+        raise OpError("not_ready", "The graphics card is not available for this work.", reason=NO_CARD)
+
+
 def keep_whisper_from_downloading(whisper):
     """The library downloads a checkpoint that is missing, or that differs from its own, into the folder it is given."""
 
@@ -135,12 +148,18 @@ def model_dtype(torch, device):
 
 
 def pick_device(torch, want):
-    """``want`` (a backend or a torch device) when this torch can use it, else ``"cpu"``."""
+    """``want`` (a backend or a torch device) when this torch can use it, else ``"cpu"``, which :func:`gpu_only`
+    refuses."""
     dev = torch_device(want)
     if dev == "mps":
         mps = getattr(torch.backends, "mps", None)
-        return dev if mps is not None and mps.is_available() else "cpu"
-    return dev if dev in GPUS and gpu_device(torch) == dev else "cpu"
+        found = mps is not None and mps.is_available()
+    else:
+        found = dev in GPUS and gpu_device(torch) == dev
+    if found:
+        return dev
+    refuse_processor()
+    return "cpu"
 
 
 def _gpu_api(start=False):

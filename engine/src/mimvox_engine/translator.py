@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from . import components, modelfiles, workerproc
+from . import components, gpu_fallback, modelfiles, workerproc
 from .i18n import t
 from .llama import LlmError, Server, server_path
 from .registry import EngineError
@@ -233,6 +233,7 @@ async def _start(data_root: str | Path, want: str | None, gpu: bool) -> tuple[Se
             if exc.code not in ("no_vram", "too_large"):
                 raise
             log.warning("no room on the graphics card for %s", name)
+    gpu_fallback.refuse_processor()
     name = next(n for n in reversed(MODELS) if n in have)
     server = Server(binary, model_path(data_root, name), SLOT_CTX, gpu=False)
     await server.start()

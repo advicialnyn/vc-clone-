@@ -364,6 +364,7 @@
   "watermark.failed": "Nie udało się oznaczyć wygenerowanej mowy jako utworzonej przez AI, więc jej nie zachowano. Spróbuj ponownie.",
   "watermark.not_checked": "Nie udało się sprawdzić pliku z powodu błędu.",
   "worker.description_unclear": "Model głosu nie rozumie tego opisu. Opisz głos innymi słowami.",
+  "worker.gpu_unavailable": "Karta graficzna nie jest dostępna dla tego zadania.",
   "worker.label.holos": "Mowa ukraińska (HolosTTS)",
   "worker.label.rvc": "Dopasowanie głosu (RVC)",
   "worker.label.separate_vocals": "Usuwanie muzyki",

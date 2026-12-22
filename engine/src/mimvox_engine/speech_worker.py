@@ -212,7 +212,8 @@ def unload_all(reason=""):
 
 def place(load, allow_cuda, *others, cpu=True):
     """``load(device)`` on the GPU; when the card is out of memory the other models on it leave one by one and it is
-    tried again, then on the processor (``cpu=False``: None instead). Returns ``(what load returned, device)``."""
+    tried again, then on the processor (``cpu=False``: None instead). Returns ``(what load returned, device)``.
+    Where only the GPU may be used, a full card is ``no_vram``: the engine frees the other workers' and asks again."""
     gpu = kit.gpu_device(_torch()) if allow_cuda else None
     if gpu is not None:
         on_card = [o for o in others if o[0] is not None and o[0].device == gpu]
@@ -227,9 +228,12 @@ def place(load, allow_cuda, *others, cpu=True):
             if not on_card:
                 break
             unload(on_card.pop())
+        if cpu and kit.gpu_only():
+            raise OpError("no_vram", kit.NO_VRAM, reason="no_vram")
         log("the graphics card has no room for it" + (": using the CPU" if cpu else ""))
     if not cpu:
         return None, None
+    kit.refuse_processor()
     for other in others:
         if other[0] is not None and other[0].device == "cpu":
             unload(other)
@@ -346,7 +350,7 @@ def _transcribe_omniasr(audio, language, allow):
         except Cancelled:
             raise
         except Exception as exc:
-            if slot.device not in kit.GPUS or not kit.is_vram_error(exc):
+            if slot.device not in kit.GPUS or not kit.is_vram_error(exc) or kit.gpu_only():
                 raise
             log("out of VRAM while transcribing: retrying on the CPU")
             unload(OMNI)
@@ -388,6 +392,8 @@ def op_transcribe(req):
             raise
         except Exception as exc:
             if slot.device in kit.GPUS and kit.is_vram_error(exc):
+                if kit.gpu_only():
+                    raise
                 log("out of VRAM while transcribing: retrying on the CPU")
                 unload(ASR)
                 allow = False
@@ -585,6 +591,8 @@ def op_separate_vocals(req):
             retry = isinstance(exc, torch.OutOfMemoryError) if slot.device in kit.GPUS else slot.device == "mps"
             if attempt == 2 or not retry or not isinstance(exc, Exception) or isinstance(exc, Cancelled):
                 raise
+            if kit.gpu_only():
+                raise
             log(f"separating failed on {slot.device} ({type(exc).__name__}: {exc}): retrying on the CPU")
             unload(SEP)
             force_cpu = True
@@ -698,6 +706,8 @@ def op_separate_tracks(req):
             retry = isinstance(exc, torch.OutOfMemoryError) if slot.device in kit.GPUS else slot.device == "mps"
             if attempt == 2 or not retry or not isinstance(exc, Exception) or isinstance(exc, Cancelled):
                 raise
+            if kit.gpu_only():
+                raise
             log(f"splitting failed on {slot.device} ({type(exc).__name__}: {exc}): retrying on the CPU")
             unload(TRACKS)
             force_cpu = True
@@ -802,6 +812,8 @@ def op_separate_speakers(req):
                     Path(name).unlink()
             retry = isinstance(exc, torch.OutOfMemoryError) if slot.device in kit.GPUS else slot.device == "mps"
             if attempt == 2 or not retry or not isinstance(exc, Exception) or isinstance(exc, Cancelled):
+                raise
+            if kit.gpu_only():
                 raise
             log(f"separating the speakers failed on {slot.device} ({type(exc).__name__}: {exc}): retrying on the CPU")
             finder = separator = None

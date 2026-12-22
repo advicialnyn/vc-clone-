@@ -177,6 +177,7 @@ class WorkerBackend(TtsBackend):
         log.warning("%s does not fit on the GPU: running it on the processor (much slower)", self.label)
         if self._client is not None:
             await self._client.stop()
+        gpu_fallback.refuse_processor()
         self._client, self._cpu, self._loaded = None, True, False
         client = self._ensure_client()
         try:

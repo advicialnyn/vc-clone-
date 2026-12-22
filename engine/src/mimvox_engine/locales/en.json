@@ -360,6 +360,7 @@
   "watermark.failed": "The generated speech could not be marked as made by AI, so it was not kept. Try again.",
   "watermark.not_checked": "The file could not be checked because of an error.",
   "worker.description_unclear": "The voice model does not understand this description. Describe the voice in other words.",
+  "worker.gpu_unavailable": "The graphics card is not available for this work.",
   "worker.label.holos": "Ukrainian speech (HolosTTS)",
   "worker.label.rvc": "Voice matching (RVC)",
   "worker.label.separate_vocals": "Music removal",

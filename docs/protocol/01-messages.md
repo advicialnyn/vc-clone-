@@ -117,8 +117,9 @@ optional `detail` (on errors and on every `*.error` event), which the HTTP API a
 in the language set with [`engine.language`](#enginelanguage), English until then; `detail`, codes and protocol words
 never change. A client that acts on the cause reads `reason`, never the words: `not_ready` with `loading` (a model is
 still loading), `paused` (a voice trains), or `whisper_missing`, `translation_missing`, `cast_missing` or
-`noise_removal_missing` (that model is not installed), and `busy` from the one generation slot with `generation` (a
-generation or Redub job), `book` (a book is being read), `cast` (the speakers of a book are being found) or `design`
+`noise_removal_missing` (that model is not installed) or `gpu_unavailable` (the graphics card is missing or full, and
+`MIMVOX_GPU_ONLY=1`, which only the cloud worker sets, forbids the processor), and `busy` from the one generation slot with
+`generation` (a generation or Redub job), `book` (a book is being read), `cast` (the speakers of a book are being found) or `design`
 (Design is making a voice). In [Commercial mode](#commercial-mode) `bad_request` has `commercial` (the named model is
 for non-commercial use only), `personal_voice` (the voice is), `voice_origin_unknown` (nobody has said where the voice
 comes from; `detail` is its id), `personal_book` (the book was started in Personal mode) or `personal_file` (Mimvox made

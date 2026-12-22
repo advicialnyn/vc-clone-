@@ -81,6 +81,8 @@ def safe_index(path):
 
 def op_convert(req):
     t0 = time.time()
+    if str(vc.config.device) == "cpu":
+        kit.refuse_processor()
     kit.gpu_fence(start=True)  # Applio loads HuBERT and the voice model on the first conversion
     index = req.get("index") or ""
     if index and not Path(index).is_file():

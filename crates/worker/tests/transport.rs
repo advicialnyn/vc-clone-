@@ -564,6 +564,26 @@ fn the_engine_is_told_to_download_nothing() {
 }
 
 #[test]
+fn the_engine_is_told_to_use_nothing_but_the_card() {
+    let setup = Setup::new(&[TEXT]);
+    assert_eq!(setup.run().code, Some(0));
+    assert_eq!(fs::read_to_string(setup.note("gpu_only.txt")).unwrap(), "1");
+}
+
+#[test]
+fn a_card_that_cannot_be_used_is_reported_as_what_another_worker_may_do() {
+    let setup = Setup::new(&["FAIL not_ready gpu_unavailable"]);
+    assert_eq!(setup.run().code, Some(0));
+    match setup.end() {
+        End::Failed { code, message } => {
+            assert_eq!(code, "not_ready");
+            assert!(message.contains("(gpu_unavailable)"), "{message}");
+        }
+        End::Done { .. } => panic!("the part was made"),
+    }
+}
+
+#[test]
 fn a_result_too_large_for_a_link_is_reported_without_asking_for_one() {
     let mut setup = Setup::new(&[TEXT]);
     setup.max_file = Some(1000);

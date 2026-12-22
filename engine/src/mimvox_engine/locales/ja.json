@@ -354,6 +354,7 @@
   "watermark.failed": "生成した音声に AI 生成の印を付けられなかったため、保存しませんでした。もう一度お試しください。",
   "watermark.not_checked": "エラーのため、ファイルを確認できませんでした。",
   "worker.description_unclear": "声のモデルはこの説明を理解できません。別の言葉で声を説明してください。",
+  "worker.gpu_unavailable": "この作業にグラフィックカードを使用できません。",
   "worker.label.holos": "ウクライナ語の音声（HolosTTS）",
   "worker.label.rvc": "声のマッチング（RVC）",
   "worker.label.separate_vocals": "音楽の除去",

@@ -354,6 +354,7 @@
   "watermark.failed": "Ucapan yang dibuat tidak dapat ditandai sebagai buatan AI, jadi tidak disimpan. Coba lagi.",
   "watermark.not_checked": "File tidak dapat diperiksa karena terjadi kesalahan.",
   "worker.description_unclear": "Model suara tidak memahami deskripsi ini. Jelaskan suaranya dengan kata-kata lain.",
+  "worker.gpu_unavailable": "Kartu grafis tidak tersedia untuk pekerjaan ini.",
   "worker.label.holos": "Ucapan bahasa Ukraina (HolosTTS)",
   "worker.label.rvc": "Kemiripan suara (RVC)",
   "worker.label.separate_vocals": "Penghapus musik",

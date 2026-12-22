@@ -83,6 +83,8 @@ def speak(outputs: Path, job: str, params: dict) -> None:
     text = params["text"]
     if text.startswith("FAIL "):
         error = {"code": text.split()[1], "message": "The engine refuses this text."}
+        if text.startswith("FAIL not_ready "):
+            error["reason"] = text.split()[2]
         send({"event": "tts.error", "job": job, "data": error})
         return
     fmt = params.get("output_format", "wav")
@@ -257,6 +259,7 @@ def main() -> int:
     (notes / "index_dir.txt").write_text(os.environ.get("MIMVOX_INDEX_DIR", ""))
     (notes / "train_dir.txt").write_text(os.environ.get("MIMVOX_TRAIN_DIR", ""))
     (notes / "no_downloads.txt").write_text(os.environ.get("MIMVOX_NO_DOWNLOADS", ""))
+    (notes / "gpu_only.txt").write_text(os.environ.get("MIMVOX_GPU_ONLY", ""))
     (notes / "requests.jsonl").write_text("")
     number = int(args[args.index("--commercial") + 1])
     if number == 101:

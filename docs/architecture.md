@@ -95,7 +95,8 @@ flowchart LR
   PyTorch GPU allocator at what it holds plus what the card has free (`worker_kit.gpu_fence`): on Windows the NVIDIA
   driver would otherwise move an overflow into system RAM until the whole system runs out. An op that does not fit
   fails with `no_vram`; the engine asks the idle workers to drop their models, then stops them, and retries
-  (`workerproc.make_room`, `stop_idle`); a model that still does not fit moves to the processor. When RAM runs short is
+  (`workerproc.make_room`, `stop_idle`); a model that still does not fit moves to the processor
+  (not in the cloud, see [below](#the-cloud-worker-uses-only-the-graphics-card)). When RAM runs short is
   the operating system's call (`memguard.py`). Linux: a watcher thread stops the largest worker while the kernel
   reports memory pressure (30 % of the last second with some task waiting for memory, from `/proc/pressure/memory`),
   the system reads memory back from disk in that second (`pgmajfault` in `/proc/vmstat`) and Mimvox's workers grow; the engine starts itself again in its own systemd scope with no swap and
@@ -141,6 +142,21 @@ How long the worker waits (`crates/worker/src/watchdog.rs`, `transport.rs`):
 
 Not verified yet: that `refresh_worker` replaces the container with the `runpod` version pinned in
 `docker/worker.Dockerfile`. Try it once on RunPod before the cloud is turned on.
+
+#### The cloud worker uses only the graphics card
+
+The processor would take hours of a machine that is paid for its graphics card, so the worker sets `MIMVOX_GPU_ONLY=1`.
+With it the engine fails a job that would go to the processor at once, with `not_ready` and the reason
+`gpu_unavailable`, which the licence server gives to another worker. Without it nothing changes. It covers:
+
+- the voice models, native accent and a clip's transcript (`worker_kit.pick_device`, `gpu_fallback.refuse_processor`),
+  and speech recognition and separation (`speech_worker.place`): no card, or one that stays full after the other workers
+  gave up theirs;
+- llama.cpp, which without a card uses the processor and says nothing: it is started with `--device CUDA0`;
+- Applio, which does the same: a training first asks the RVC worker which device it chose, and ends when Applio prints
+  that a recording's pitch goes to the processor.
+
+Small models that run on the processor by design (DPDFNet2, the watermark, the voice index) stay there.
 
 ## Engine internals (event-driven)
 

@@ -18,7 +18,7 @@ from collections import deque
 from pathlib import Path
 from typing import Any
 
-from . import aio, config, memguard, modelfiles, pathcheck, workerproc
+from . import aio, config, gpu_fallback, memguard, modelfiles, pathcheck, worker_kit, workerproc
 from .i18n import t
 from .registry import EngineError
 
@@ -121,7 +121,7 @@ class Server:
             *("-ngl", "999", "--fit", "off", "-c", str(self.ctx), "-np", str(self.slots), "-fa", "on"),
             *("-ctk", "q8_0", "-ctv", "q8_0", "--no-webui", "--reasoning", "off"),
             *("--cache-ram", "0"),  # by default it keeps up to 8 GB of earlier prompts in RAM
-            *(() if self.gpu else ("--device", "none")),
+            *self._device(),
         ]
         t0 = time.time()
         self._mark = memguard.mark()
@@ -145,12 +145,20 @@ class Server:
         self._drain = aio.spawn(self._read_rest(self.proc.stderr), name="llama-server-log")
         log.info("llama-server ready on port %d in %.1fs (%s)", self.port, time.time() - t0, self.model.name)
 
+    def _device(self) -> tuple[str, ...]:
+        if not self.gpu:
+            return "--device", "none"
+        # llama.cpp that finds no card says nothing and uses the processor, unless the card is named.
+        return ("--device", "CUDA0") if worker_kit.gpu_only() and sys.platform != "darwin" else ()
+
     async def _until_ready(self) -> None:
         assert self.proc is not None
         assert self.proc.stderr is not None
         while line := await self.proc.stderr.readline():
             text = _plain(line)
             self.tail.append(text)
+            if "invalid device" in text:
+                gpu_fallback.refuse_processor()
             if "listening on" in text or "server is listening" in text:
                 return
         code = await self.proc.wait()

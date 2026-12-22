@@ -9,7 +9,7 @@ import logging
 from collections.abc import Awaitable, Callable, Iterator
 from typing import Any, Protocol
 
-from . import pathcheck
+from . import pathcheck, worker_kit
 from .i18n import t
 
 Handler = Callable[["Context", dict[str, Any]], dict[str, Any] | Awaitable[dict[str, Any]]]
@@ -45,6 +45,9 @@ def failure(exc: BaseException, message: str) -> dict[str, str]:
     with ``message`` and is logged with its traceback."""
     if isinstance(exc, EngineError):
         return exc.payload()
+    if any(getattr(e, "reason", None) == worker_kit.NO_CARD for e in _causes(exc)):
+        log.warning("%s: %s", message, exc)
+        return EngineError("not_ready", t("worker.gpu_unavailable"), reason=worker_kit.NO_CARD).payload()
     short = _out_of_memory(exc)
     if short is not None:
         log.warning("%s: %s", message, exc)

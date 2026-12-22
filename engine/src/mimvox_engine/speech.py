@@ -9,7 +9,7 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
-from . import components, gpu_fallback, modelfiles, omniasr
+from . import components, gpu_fallback, modelfiles, omniasr, worker_kit
 from .i18n import t
 from .registry import EngineError
 from .workerproc import WorkerCancelled, WorkerClient, WorkerDied, WorkerError, child_env, isolated
@@ -72,7 +72,7 @@ class SpeechError(Exception):
             return EngineError("no_memory", self.message)
         if self.code == "disk_full":
             return EngineError("internal", self.message)
-        if self.code == "model_missing":
+        if self.code in ("model_missing", "not_ready"):
             return EngineError("not_ready", self.message, reason=self.reason)
         if self.code == "bad_request":
             return EngineError(self.code, self.message)
@@ -141,6 +141,8 @@ class SpeechWorker:
         except WorkerCancelled:
             raise Cancelled from None
         except WorkerError as exc:
+            if exc.code == "no_vram" and op != "denoise" and worker_kit.gpu_only():
+                raise SpeechError("not_ready", t("worker.gpu_unavailable"), worker_kit.NO_CARD) from None
             raise SpeechError(exc.code, exc.message, exc.reason) from None
         except WorkerDied as exc:
             log.error("the speech worker keeps crashing: %s", exc)

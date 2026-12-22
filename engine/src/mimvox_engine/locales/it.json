@@ -360,6 +360,7 @@
   "watermark.failed": "Non è stato possibile contrassegnare il parlato generato come creato dall'IA, quindi non è stato conservato. Riprova.",
   "watermark.not_checked": "Non è stato possibile controllare il file a causa di un errore.",
   "worker.description_unclear": "Il modello vocale non capisce questa descrizione. Descrivi la voce con altre parole.",
+  "worker.gpu_unavailable": "La scheda grafica non è disponibile per questo lavoro.",
   "worker.label.holos": "Parlato ucraino (HolosTTS)",
   "worker.label.rvc": "Somiglianza vocale (RVC)",
   "worker.label.separate_vocals": "Rimozione della musica",

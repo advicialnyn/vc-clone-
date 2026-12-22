@@ -54,6 +54,7 @@ fn main() -> ExitCode {
             // SAFETY: the program has no other thread yet.
             unsafe {
                 std::env::set_var("MIMVOX_NO_DOWNLOADS", "1");
+                std::env::set_var("MIMVOX_GPU_ONLY", "1");
                 for (name, dir) in
                     [("MIMVOX_INDEX_DIR", folders::index_dir()), ("MIMVOX_TRAIN_DIR", folders::train_dir())]
                 {

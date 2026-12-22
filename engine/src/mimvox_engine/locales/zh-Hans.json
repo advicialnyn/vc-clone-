@@ -354,6 +354,7 @@
   "watermark.failed": "无法为生成的语音加上 AI 生成标记，因此没有保存。请重试。",
   "watermark.not_checked": "由于出错，无法检查该文件。",
   "worker.description_unclear": "声音模型无法理解这段描述。请换一种说法描述这个声音。",
+  "worker.gpu_unavailable": "显卡无法用于这项工作。",
   "worker.label.holos": "乌克兰语语音（HolosTTS）",
   "worker.label.rvc": "声音匹配（RVC）",
   "worker.label.separate_vocals": "音乐去除",

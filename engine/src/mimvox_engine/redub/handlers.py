@@ -359,7 +359,8 @@ def _out_stages(out: video.Output, separate: bool) -> tuple[list[tuple[str, floa
 async def _stems(
     ctx: Context, data: config.DataDir, path: Path, emit: transcribe.Emit, need: bool
 ) -> tuple[video.Stems | None, str | None]:
-    """A missing model or a failed separation gives a note instead of an error: the job goes on without the stems."""
+    """A missing model or a failed separation gives a note instead of an error: the job goes on without the stems. Not
+    where it failed because the processor may not be used: another computer can do it."""
     if not need:
         return None, None
     emit.stage("separate", 0)
@@ -370,6 +371,8 @@ async def _stems(
             ctx, data, path, lambda st, pct: emit.stage("separate", pct if st == "separate" else 0)
         )
     except speech.SpeechError as exc:
+        if exc.code == "not_ready":
+            raise
         log.warning("separation failed: %s", exc.message)
         return None, t("redub.separation_failed")
     emit.stage("separate", 100)
