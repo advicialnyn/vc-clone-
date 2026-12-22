@@ -4,6 +4,7 @@ use super::components::{
     Button, Tone, accent_glass, badge, glass_card, glass_edge, icon_button, icon_el, icons, status_dot, toast_stack,
 };
 use super::licence::{self, Item};
+use super::queue::listen;
 use super::theme::{self, Palette, motion, radius, ty};
 use crate::audio::Player;
 use crate::engine::path::FullPath;
@@ -415,7 +416,7 @@ pub(super) fn all_asked() -> impl Iterator<Item = &'static Asked> {
         super::formats::ASKED,
         super::trash::ASKED,
         super::history::ASKED,
-        super::queue::listen::ASKED,
+        listen::ASKED,
         super::check::ASKED,
     ]
     .into_iter()
@@ -774,6 +775,7 @@ pub(super) fn engine_says(s: &mut AppState, m: &EngineMsg) {
 }
 
 fn screens_hear(s: &mut AppState, m: &EngineMsg) {
+    let held = listen::held(s);
     s.shell.work.on_engine(m);
     super::onboarding::on_engine(s, m);
     super::voices::on_engine(s, m);
@@ -789,7 +791,11 @@ fn screens_hear(s: &mut AppState, m: &EngineMsg) {
     super::formats::on_engine(s, m);
     super::trash::on_engine(s, m);
     super::history::on_engine(s, m);
-    super::queue::listen::on_engine(s, m);
+    listen::on_engine(s, m);
+    // Only at the end of a wait: after any other answer the queue would start again what a book or a recording stopped.
+    if held && !listen::held(s) {
+        listen::advance(s);
+    }
     super::check::on_engine(s, m);
     licence::on_engine(s, m);
 }
