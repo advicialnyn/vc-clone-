@@ -1424,7 +1424,8 @@ pub(super) fn model_label(s: &AppState, id: &str) -> String {
     if id == "holos" {
         return "HolosTTS".to_owned();
     }
-    s.shell.speech_models.iter().find(|m| m.id == id).map_or_else(|| id.to_owned(), |m| m.name.clone())
+    let installed = s.shell.speech_models.iter().find(|m| m.id == id).map(|m| m.name.clone());
+    installed.or_else(|| Some(super::setuprun::component(id)?.label())).unwrap_or_else(|| id.to_owned())
 }
 
 fn holos_offered(s: &AppState, code: &str) -> bool {

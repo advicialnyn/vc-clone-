@@ -1076,14 +1076,36 @@ mod tests {
     }
 
     #[test]
-    fn without_a_choice_of_models_the_model_is_plain_text() {
+    fn without_a_choice_of_models_only_a_removed_model_has_a_button() {
         let _heavy = CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
-        let rt = drawn(|s| {
+        let mut rt = drawn(|s| {
             scene_mixed(s);
             s.shell.speech_models.truncate(1);
         });
-        assert_eq!(keys(&rt, "queue-model-"), ["6", "6-name"], "HolosTTS is a choice in Ukrainian");
-        assert!(says(&rt, &["Sage", "zonos", &lang::name("en")].join(" · ")));
+        let mut there = keys(&rt, "queue-model-");
+        there.retain(|key| !key.ends_with("-name"));
+        assert_eq!(there, ["5", "6", "2"], "HolosTTS is a choice in Ukrainian");
+        assert!(says(&rt, &["Sage", &t("speak.model_auto"), &t("queue.stopped")].join(" · ")));
+        let chip = |model: String| tf("speak.model_chip", &[("model", &model)]);
+        assert_eq!(label(&rt, "queue-model-5"), chip("ZONOS3-Mini".into()));
+        assert_eq!(label(&rt, "queue-model-2"), chip("VoxCPM2".into()));
+        click(&mut rt, "queue-model-5");
+        assert_eq!(keys(&rt, "queue-pick-"), ["auto", "omnivoice"]);
+        click(&mut rt, "queue-pick-omnivoice");
+        assert_eq!(rt.state.queue.get(5).unwrap().params["model"], "omnivoice");
+        assert!(!keys(&rt, "queue-model-").contains(&"5".to_owned()), "an installed model is plain text");
+        assert!(says(&rt, &["Sage", "OmniVoice", &lang::name("en")].join(" · ")));
+    }
+
+    #[test]
+    fn a_model_is_not_called_removed_before_the_engine_names_its_models() {
+        let _heavy = CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        let rt = drawn(|s| {
+            scene_mixed(s);
+            s.shell.speech_models.clear();
+        });
+        assert!(!keys(&rt, "queue-model-").contains(&"5".to_owned()));
+        assert!(says(&rt, &["Sage", "ZONOS3-Mini", &lang::name("en")].join(" · ")));
     }
 
     #[test]

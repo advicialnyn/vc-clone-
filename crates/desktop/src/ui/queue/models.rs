@@ -38,8 +38,14 @@ fn can_change(item: &Item) -> bool {
     matches!(item.status, Status::Waiting | Status::Failed | Status::Stopped)
 }
 
+/// False while the engine has not said which models there are.
+fn model_gone(s: &AppState, item: &Item) -> bool {
+    let (id, models) = (chosen(s, item), &s.shell.speech_models);
+    id != "auto" && !models.is_empty() && models.iter().all(|m| m.id != id)
+}
+
 pub(super) fn has_chip(s: &AppState, item: &Item) -> bool {
-    can_change(item) && speak::has_model_choice(s, speak::holos_speaks(s, &item.lang))
+    can_change(item) && (speak::has_model_choice(s, speak::holos_speaks(s, &item.lang)) || model_gone(s, item))
 }
 
 fn engine_off(s: &AppState) -> Option<String> {
