@@ -234,6 +234,11 @@ the quick check, and only then delete the old directory.
 <data>/queue.unreadable.json                 # a queue.json the app could not read (damaged, or of a newer version), set aside;
                                              #  the app then starts with an empty queue
 <data>/engine.lock                           # OS file lock held by the app or mimvox-server while its engine runs (and by the engine on Unix)
+<data>/receivers.json                        # a host's receivers with their codes, owner-only (see Receivers)
+<data>/receiver.json                         # {"code"}: this computer's own code as a receiver, owner-only; the app and `mimvox-server
+                                             #  receive` share it
+<data>/tmp/receiver/                         # clips a host sent, by their hash, at most 2 GiB; deleted when the connection ends and at the start
+<data>/cards/<n>/                            # the data folder of the engine that speaks on graphics card <n> of this computer
 <data>/api/token                             # HTTP API token, user-only (see HTTP API)
 <data>/api/uploads/<uuid>-<name>             # files sent to POST /files, deleted after 24 h
 ```
