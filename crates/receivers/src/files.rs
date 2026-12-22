@@ -98,7 +98,7 @@ impl Files {
         Ok(self.root.child(sha256)?)
     }
 
-    /// The hashes still to be sent for a block, with the room for them made. The engine empties its `tmp` when it
+    /// The hashes still to be sent for a block, with room made for them. The engine empties its `tmp` when it
     /// starts, so what is held is looked up on the disk each time.
     pub fn lacking(&mut self, files: &[FileRef]) -> io::Result<Vec<String>> {
         private_folder(&self.root)?;
@@ -115,8 +115,7 @@ impl Files {
             }
         }
         let coming: u64 = files.iter().filter(|f| lacking.contains(&f.sha256)).map(|f| f.size).sum();
-        let copies: u64 = files.iter().map(|f| f.size).sum();
-        if !lacking.is_empty() && self.used() + coming + copies > self.limit {
+        if !lacking.is_empty() && self.used() + coming > self.limit {
             self.forget_all_but(files)?;
         }
         Ok(lacking)
@@ -157,6 +156,11 @@ impl Files {
         let timbre = of(TIMBRE);
         let voice = format!("voice-{}-{}", reference.sha256, timbre.map_or("", |t| &t.sha256[..16]));
         let folder = self.root.child(&voice)?;
+        let size: u64 = files.iter().map(|f| self.held.get(&f.sha256).copied().unwrap_or(f.size)).sum();
+        let before = self.voices.get(&voice).map_or(0, |v| v.size);
+        if self.used() + size.saturating_sub(before) > self.limit {
+            self.forget_all_but(files)?;
+        }
         if !self.voices.contains_key(&voice) || !folder.is_dir() {
             let part = self.root.join("voice.part");
             gone(part.remove_dir_all())?;
@@ -167,15 +171,16 @@ impl Files {
             }
             gone(folder.remove_dir_all())?;
             part.rename(&folder)?;
-            let size = files.iter().map(|f| f.size).sum();
             self.voices.insert(voice.clone(), Voice { size, prompt: None });
         }
-        if let Some(prompt) = of(PROMPT)
-            && let Some(voice) = self.voices.get_mut(&voice)
-            && voice.prompt.as_ref() != Some(&prompt.sha256)
-        {
-            self.root.child(&prompt.sha256)?.copy_whole(&folder.join("reference.omnivoice.json"))?;
-            voice.prompt = Some(prompt.sha256.clone());
+        if let Some(voice) = self.voices.get_mut(&voice) {
+            voice.size = voice.size.max(size);
+            if let Some(prompt) = of(PROMPT)
+                && voice.prompt.as_ref() != Some(&prompt.sha256)
+            {
+                self.root.child(&prompt.sha256)?.copy_whole(&folder.join("reference.omnivoice.json"))?;
+                voice.prompt = Some(prompt.sha256.clone());
+            }
         }
         Ok(Placed { reference: folder.join("reference.wav"), timbre: timbre.map(|_| folder.join("timbre.wav")) })
     }
@@ -308,6 +313,49 @@ mod tests {
             f.files.place(&voice).unwrap();
             assert_eq!(f.files.used(), 80);
             assert_eq!(fs::read_dir(f.files.root.as_path()).unwrap().count(), 2);
+        }
+    }
+
+    fn on_disk(dir: &std::path::Path) -> u64 {
+        let entries = fs::read_dir(dir).unwrap().map(|e| e.unwrap().path());
+        entries.map(|p| if p.is_dir() { on_disk(&p) } else { p.metadata().unwrap().len() }).sum()
+    }
+
+    #[test]
+    fn voices_of_files_that_are_here_already_stay_within_the_limit() {
+        let mut f = Fixture::new();
+        f.files.limit = 150;
+        let bytes = |first: char, i: u8| format!("{first}{i:09}").into_bytes();
+        for (r, t) in [(0, 0), (1, 1), (2, 2), (0, 1), (0, 2), (1, 0), (1, 2), (2, 0), (2, 1)] {
+            let (clip, timbre) = (bytes('r', r), bytes('t', t));
+            let voice = [file(REFERENCE, "reference.wav", &clip), file(TIMBRE, "timbre.wav", &timbre)];
+            let lacking = f.files.lacking(&voice).unwrap();
+            for bytes in [&clip, &timbre].into_iter().filter(|b| lacking.contains(&sha(b))) {
+                f.receive(bytes);
+            }
+            let placed = f.files.place(&voice).unwrap();
+            assert_eq!(placed.timbre.unwrap().read().unwrap(), timbre);
+            assert!(on_disk(f.files.root.as_path()) <= 150, "{r} {t}: {}", on_disk(f.files.root.as_path()));
+        }
+    }
+
+    #[test]
+    fn a_false_size_and_a_later_transcript_count_as_what_they_are() {
+        let mut f = Fixture::new();
+        f.files.limit = 100;
+        for i in 0..4u8 {
+            let (clip, prompt) = ([i; 10], [i + 10; 20]);
+            let mut voice = vec![FileRef { size: 1, ..file(REFERENCE, "reference.wav", &clip) }];
+            f.files.lacking(&voice).unwrap();
+            f.receive(&clip);
+            f.files.place(&voice).unwrap();
+            voice.push(FileRef { size: 1, ..file(PROMPT, "reference.omnivoice.json", &prompt) });
+            if f.files.lacking(&voice).unwrap().contains(&sha(&clip)) {
+                f.receive(&clip);
+            }
+            f.receive(&prompt);
+            f.files.place(&voice).unwrap();
+            assert!(on_disk(f.files.root.as_path()) <= 100, "{i}: {}", on_disk(f.files.root.as_path()));
         }
     }
 
