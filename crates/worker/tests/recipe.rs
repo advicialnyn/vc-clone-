@@ -36,6 +36,18 @@ fn speak(texts: &[&str]) -> Recipe {
     }
 }
 
+/// A book of these chapters, whose parts read the chapters at these positions.
+fn book(texts: &[&str], parts: &[&[u32]]) -> Recipe {
+    let chapters: Vec<_> = texts.iter().map(|text| json!({ "title": "A title", "text": text })).collect();
+    Recipe {
+        kind: Kind::Book,
+        params: json!({ "voice_id": "mine", "output_format": "mp3", "m4b": true, "chapters": chapters }),
+        texts: vec![],
+        chapters: parts.iter().map(|part| part.to_vec()).collect(),
+        ..speak(&[])
+    }
+}
+
 #[derive(Default)]
 struct Recorder {
     fails: bool,
@@ -312,4 +324,99 @@ fn a_sink_that_fails_stops_the_run() {
     assert_eq!(ran.err().map(|f| f.code).as_deref(), Some("upload"));
     assert_eq!(sink.made.len(), 1);
     assert_eq!(setup.requests("tts.generate").len(), 1);
+}
+
+#[test]
+fn a_part_reads_only_its_chapters_and_keeps_their_numbers() {
+    let setup = Setup::new();
+    let recipe = book(&["One.", "Two.", "Three.", "Four.", "Five."], &[&[0], &[1], &[2], &[3], &[4]]);
+    let (ran, sink) = setup.run(recipe, &[1, 3], Recorder::default());
+    let ran = ran.unwrap();
+    assert_eq!(ran.audio_s, 1.0);
+    assert!(ran.work_s > 0.0);
+    let asked = setup.requests("book.start");
+    let chapters = json!([
+        { "title": "A title", "text": "Two.", "number": 2 },
+        { "title": "A title", "text": "Four.", "number": 4 },
+    ]);
+    assert_eq!(asked.len(), 1);
+    assert_eq!((&asked[0]["chapters"], &asked[0]["m4b"]), (&chapters, &json!(false)));
+    assert_eq!(names(&sink.made), [("out-0001.mp3", Some(1)), ("out-0003.mp3", Some(3))]);
+    assert_eq!(sink.progress, [0.5, 1.0]);
+}
+
+#[test]
+fn a_chapter_that_has_a_number_keeps_it() {
+    let setup = Setup::new();
+    let mut recipe = book(&["One.", "Two."], &[&[0, 1]]);
+    recipe.params["chapters"][0]["number"] = 7.into();
+    setup.run(recipe, &[0], Recorder::default()).0.unwrap();
+    let chapters = &setup.requests("book.start")[0]["chapters"];
+    assert_eq!((&chapters[0]["number"], &chapters[1]["number"]), (&json!(7), &json!(2)));
+}
+
+#[test]
+fn each_chapter_is_handed_over_as_soon_as_it_is_made() {
+    // The engine ends in the second chapter, so `book.done` never comes.
+    let (ran, sink) =
+        Setup::new().run(book(&["No.", "One.", "DIE"], &[&[0], &[1], &[2]]), &[1, 2], Recorder::default());
+    assert_eq!(names(&sink.made), [("out-0001.mp3", Some(1))]);
+    assert_eq!(ran.err().map(|f| f.code).as_deref(), Some("internal"));
+}
+
+#[test]
+fn a_position_is_delivered_with_its_last_chapter() {
+    let recipe = book(&["One.", "Two.", "Three.", "Four."], &[&[0, 1], &[2], &[3]]);
+    let (ran, sink) = Setup::new().run(recipe, &[0, 1], Recorder::default());
+    ran.unwrap();
+    assert_eq!(names(&sink.made), [("out-0000.mp3", None), ("out-0001.mp3", Some(0)), ("out-0002.mp3", Some(1))]);
+}
+
+#[test]
+fn a_whole_book_part_keeps_the_m4b_and_delivers_last() {
+    let setup = Setup::new();
+    let (ran, sink) = setup.run(book(&["One.", "Two.", "Three."], &[&[0, 1, 2]]), &[0], Recorder::default());
+    ran.unwrap();
+    assert_eq!(setup.requests("book.start")[0]["m4b"], true);
+    let made = [("out-0000.mp3", None), ("out-0001.mp3", None), ("book.m4b", None), ("out-0002.mp3", Some(0))];
+    assert_eq!(names(&sink.made), made);
+}
+
+#[test]
+fn character_voices_are_imported_and_replaced() {
+    let setup = Setup::new();
+    let mut recipe = book(&["One."], &[&[0]]);
+    recipe.params["voices"] = json!({ "men": "m1", "women": "w1" });
+    for id in ["m1", "w1"] {
+        let file = format!("{id}.mimvoice");
+        std::fs::write(setup.inputs().join(&file), b"voice").unwrap();
+        recipe.voices.push(VoiceIn { id: id.into(), file });
+    }
+    setup.run(recipe, &[0], Recorder::default()).0.unwrap();
+    let asked = &setup.requests("book.start")[0];
+    assert_eq!(asked["voice_id"], "imported-1");
+    assert_eq!(asked["voices"], json!({ "men": "imported-2", "women": "imported-3" }));
+}
+
+#[test]
+fn a_book_that_fails_keeps_the_chapters_it_made() {
+    let recipe = book(&["One.", "Two.", "FAIL no_memory", "Four."], &[&[0], &[1], &[2], &[3]]);
+    let (ran, sink) = Setup::new().run(recipe, &[0, 1, 2, 3], Recorder::default());
+    assert_eq!(names(&sink.made), [("out-0000.mp3", Some(0)), ("out-0001.mp3", Some(1))]);
+    let failure = Failure { code: "no_memory".into(), message: "The engine cannot read this chapter.".into() };
+    assert_eq!(ran.err(), Some(failure));
+}
+
+#[test]
+fn a_book_that_is_paused_fails_as_internal() {
+    let (ran, _) = Setup::new().run(book(&["PAUSE"], &[&[0]]), &[0], Recorder::default());
+    assert_eq!(ran.err().map(|f| f.code).as_deref(), Some("internal"));
+}
+
+#[test]
+fn a_chapter_the_engine_skips_fails_the_part_instead_of_shifting_the_others() {
+    let (ran, sink) = Setup::new().run(book(&[" ", "Two."], &[&[0], &[1]]), &[0, 1], Recorder::default());
+    let failure = Failure { code: "bad_request".into(), message: "A chapter of the book has no words to read.".into() };
+    assert_eq!(ran.err(), Some(failure));
+    assert!(sink.made.is_empty());
 }

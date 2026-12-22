@@ -3,7 +3,10 @@
 A text ``FAIL <code>`` fails with that code. ``DIE`` ends the engine after its answer and ``DIE NOW`` before it;
 ``SILENT`` and ``SILENT NOW`` say nothing more from there on. ``LOADING ONCE`` is refused as still loading the first
 time and ``CANNOT LOAD`` every time, with a ``models`` event of settled models after the first refusal;
-``LOADING FOREVER`` every time without one. ``NOT INSTALLED`` is refused with the same code and no reason."""
+``LOADING FOREVER`` every time without one. ``NOT INSTALLED`` is refused with the same code and no reason.
+
+A book's chapters are half a second of silence each. In a chapter's text ``FAIL <code>`` fails the book there, ``DIE``
+ends the engine and ``PAUSE`` pauses the book."""
 
 import json
 import sys
@@ -16,6 +19,15 @@ def send(message: dict) -> None:
     sys.stdout.flush()
 
 
+def silence(path: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with wave.open(str(path), "wb") as out:
+        out.setnchannels(1)
+        out.setsampwidth(2)
+        out.setframerate(44100)
+        out.writeframes(bytes(44100))
+
+
 def speak(outputs: Path, job: str, params: dict) -> None:
     text = params["text"]
     if text.startswith("FAIL "):
@@ -24,17 +36,41 @@ def speak(outputs: Path, job: str, params: dict) -> None:
         return
     fmt = params.get("output_format", "wav")
     path = outputs / f"{job}.{fmt}"
-    outputs.mkdir(exist_ok=True)
-    with wave.open(str(path), "wb") as out:
-        out.setnchannels(1)
-        out.setsampwidth(2)
-        out.setframerate(44100)
-        out.writeframes(bytes(44100))
+    silence(path)
     path.with_suffix(".result.json").write_text(json.dumps({"version": 1, "kind": "speak", "path": str(path)}))
     chunk = {"index": 0, "path": str(path), "duration_s": 0.5, "segments": 1, "ready_s": 0.1, "rtf": 0.2}
     send({"event": "tts.chunk", "job": job, "data": chunk})
     done = {"path": str(path), "path_play": str(path), "format": fmt, "duration_s": 0.5, "elapsed_s": 0.1}
     send({"event": "tts.done", "job": job, "data": done})
+
+
+def read_book(folder: Path, job: str, params: dict, chapters: list[dict]) -> bool:
+    """False when the engine is to end."""
+
+    def tell(event: str, **data: object) -> None:
+        send({"event": event, "job": job, "data": {"id": "x", **data}})
+
+    fmt = params.get("output_format", "wav")
+    for index, chapter in enumerate(chapters):
+        text = chapter["text"]
+        if text == "DIE":
+            return False
+        if text == "PAUSE":
+            tell("book.paused", status="paused")
+            return True
+        if text.startswith("FAIL "):
+            tell("book.error", code=text.split()[1], message="The engine cannot read this chapter.")
+            return True
+        path = folder / f"{chapter['number']:02} - {chapter['title']}.{fmt}"
+        silence(path)
+        read = {"percent": 100 * (index + 1) / len(chapters), "audio_s": 0.5 * (index + 1)}
+        tell("book.progress", chapter=index, chapters=len(chapters), **read)
+        tell("book.chapter", index=index, title=chapter["title"], path=str(path), duration_s=0.5, **read)
+    m4b = folder / "x.m4b" if params.get("m4b") else None
+    if m4b:
+        m4b.write_bytes(b"m4b")
+    tell("book.done", m4b=m4b and str(m4b), chapters=len(chapters), percent=100.0, audio_s=0.5 * len(chapters))
+    return True
 
 
 def main() -> int:
@@ -75,6 +111,13 @@ def main() -> int:
             if text == "SILENT":
                 continue
             speak(data / "outputs", f"job-{jobs}", params)
+        elif method == "book.start":
+            jobs += 1
+            chapters = [c for c in params["chapters"] if c["text"].strip()]
+            answer = {"id": "x", "job": f"job-{jobs}", "chapters": len(chapters)}
+            send({"id": request["id"], "result": answer})
+            if not read_book(data / "outputs" / "books" / "x", f"job-{jobs}", params, chapters):
+                return 3
         elif method == "voices.import":
             imported += 1
             send({"id": request["id"], "result": {"voice": {"id": f"imported-{imported}"}}})

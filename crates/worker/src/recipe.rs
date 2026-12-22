@@ -1,4 +1,8 @@
+mod book;
+
+use std::borrow::Cow;
 use std::collections::HashMap;
+use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
@@ -104,9 +108,8 @@ pub fn run_with(engine: &Engine, part: &Part, sink: &mut dyn Sink, limits: Limit
     name_voices(&mut params, &import_voices(engine, part)?);
     match part.recipe.kind {
         Kind::Speak => speak(engine, part, &params, sink, limits, started),
-        Kind::Book | Kind::Dub | Kind::Train => {
-            Err(Failure::new("bad_request", "This worker cannot make this kind of job."))
-        }
+        Kind::Book => book::book(engine, part, params, sink, limits, started),
+        Kind::Dub | Kind::Train => Err(Failure::new("bad_request", "This worker cannot make this kind of job.")),
     }
 }
 
@@ -162,46 +165,67 @@ fn speak(
         ran.audio_s += done.duration_s;
         before += units;
 
-        let ext = done.path.extension().ok_or_else(Failure::unreadable)?.to_string_lossy();
+        let ext = extension(&done.path)?;
         let name = format!("out-{at:04}");
         let sidecar = done.path.with_extension("result.json");
         let result = MadeFile { name: format!("{name}.{ext}"), index: None, path: done.path.clone() };
         // Last: the position counts as delivered with it.
         let sidecar = MadeFile { name: format!("{name}.result.json"), index: Some(at), path: sidecar };
         for file in [result, sidecar] {
-            sink.made(file).map_err(|e| Failure::new("upload", e.to_string()))?;
+            hand_over(sink, file)?;
         }
     }
     Ok(ran)
 }
 
 fn generate(engine: &Engine, params: Value, limits: Limits, progress: &mut dyn FnMut(f32)) -> Result<TtsDone, Failure> {
-    let job = start_job(engine, "tts.generate", &params, limits)?;
+    let (job, _) = start_job(engine, "tts.generate", &params, limits)?;
     loop {
-        let Some(event) = engine.next_event(None)? else { continue };
-        if event.job.as_ref() != Some(&job) {
-            continue;
-        }
-        match event.event.as_str() {
+        let (event, data) = job_event(engine, &job)?;
+        match event.as_str() {
             "tts.chunk" => {
-                let chunk: TtsChunk = read(event.data)?;
+                let chunk: TtsChunk = read(data)?;
                 progress((chunk.index + 1) as f32 / chunk.segments.max(1) as f32);
             }
-            "tts.done" => return read(event.data),
-            "tts.error" | "job.error" => return Err(read::<EngineError>(event.data)?.into()),
+            "tts.done" => return read(data),
             _ => {}
         }
     }
 }
 
-/// The id of the job this request starts. The engine says `ready` before its models have loaded, so a refusal for that
-/// is asked again after each `models` event, until one shows that nothing is loading any more.
-fn start_job(engine: &Engine, method: &str, params: &Value, limits: Limits) -> Result<String, Failure> {
+fn hand_over(sink: &mut dyn Sink, file: MadeFile) -> Result<(), Failure> {
+    sink.made(file).map_err(|e| Failure::new("upload", e.to_string()))
+}
+
+fn extension(path: &Path) -> Result<Cow<'_, str>, Failure> {
+    path.extension().map(OsStr::to_string_lossy).ok_or_else(Failure::unreadable)
+}
+
+/// The name and the data of the job's next event; the event that ends it with an error is the failure.
+fn job_event(engine: &Engine, job: &str) -> Result<(String, Value), Failure> {
+    loop {
+        let Some(event) = engine.next_event(None)? else { continue };
+        if event.job.as_deref() != Some(job) {
+            continue;
+        }
+        return match event.event.as_str() {
+            "tts.error" | "book.error" | "job.error" => Err(read::<EngineError>(event.data)?.into()),
+            _ => Ok((event.event, event.data)),
+        };
+    }
+}
+
+/// The id of the job this request starts, and the whole answer. The engine says `ready` before its models have loaded,
+/// so a refusal for that is asked again after each `models` event, until one shows that nothing is loading any more.
+fn start_job(engine: &Engine, method: &str, params: &Value, limits: Limits) -> Result<(String, Value), Failure> {
     let mut give_up = None;
     let mut settled = false;
     loop {
         let refused = match engine.call(method, params.clone()) {
-            Ok(answer) => return answer["job"].as_str().map(str::to_owned).ok_or_else(Failure::unreadable),
+            Ok(answer) => {
+                let job = answer["job"].as_str().ok_or_else(Failure::unreadable)?.to_owned();
+                return Ok((job, answer));
+            }
             Err(refused) => refused,
         };
         if settled || refused.code != "not_ready" || !refused.reason_is("loading") {
