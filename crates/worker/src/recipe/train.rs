@@ -5,7 +5,9 @@ use mimvox_engine_client::protocol::TrainProgress;
 use mimvox_licence::cloud::{train_units, wav_ms};
 use serde_json::{Value, json};
 
-use super::{Failure, Limits, MadeFile, Part, Ran, Sink, hand_over, import_voice, input, job_event, read, start_job};
+use super::{
+    Failure, Limits, MadeFile, Part, Ran, Sink, hand_over, import_voice, input, job_event, origin, read, start_job,
+};
 use crate::engine::Engine;
 
 const EPOCHS: std::ops::RangeInclusive<u32> = 1..=2000;
@@ -38,6 +40,9 @@ fn paid(part: &Part) -> Result<Paid, Failure> {
     let ms = lengths.ok_or_else(another_dataset)?.into_iter().fold(0, u64::saturating_add);
     if files.is_empty() || train_units(ms, epochs) != units {
         return Err(another_dataset());
+    }
+    if let Some(reason) = files.iter().find_map(|file| origin::refusal(file.as_path())) {
+        return Err(not_for_sale(reason));
     }
     Ok(Paid { epochs, files, seconds: ms as f64 / 1000.0 })
 }
@@ -113,16 +118,17 @@ pub(super) fn train(
 
 /// The engine's own refusals of a voice in Commercial mode.
 fn may_be_sold(voice: &Value) -> Result<(), Failure> {
-    let refused = |message: &str, reason: &str| {
-        Err(Failure { reason: Some(reason.into()), ..Failure::new("bad_request", message) })
-    };
-    if voice["not_commercial"] != false {
-        return refused("The voice is not for commercial use.", "personal_voice");
-    }
-    if voice["origin_unknown"] != false {
-        return refused("Nothing says where the voice comes from.", "voice_origin_unknown");
+    for (name, reason) in [("not_commercial", "personal_voice"), ("origin_unknown", "voice_origin_unknown")] {
+        if voice[name] != false {
+            return Err(not_for_sale(reason));
+        }
     }
     Ok(())
+}
+
+fn not_for_sale(reason: &str) -> Failure {
+    let failure = Failure::new("bad_request", "The voice cannot be used in Commercial mode.");
+    Failure { reason: Some(reason.into()), ..failure }
 }
 
 /// The engine reads only recordings named `part<N>.wav`.

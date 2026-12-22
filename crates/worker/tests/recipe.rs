@@ -974,11 +974,14 @@ fn the_trained_voice_is_exported_and_handed_over() {
 }
 
 #[test]
-fn a_trained_voice_that_cannot_be_sent_is_not_delivered() {
-    let sink = Recorder { fails_at: Some(0), ..Recorder::default() };
-    let (ran, sink) = Setup::new().dataset("Anna").run_paid(training(), &[0], vec![STEPS], sink);
-    assert_eq!(ran.err().map(|f| f.code).as_deref(), Some("upload"));
-    assert_eq!(names(&sink.made), [("out-0000.mimvoice", None)]);
+fn a_trained_voice_whose_files_cannot_all_be_sent_is_not_delivered() {
+    let files = [("out-0000.mimvoice", None), ("out-0000.done.json", Some(0))];
+    for fails_at in [0, 1] {
+        let sink = Recorder { fails_at: Some(fails_at), ..Recorder::default() };
+        let (ran, sink) = Setup::new().dataset("Anna").run_paid(training(), &[0], vec![STEPS], sink);
+        assert_eq!(ran.err().map(|f| f.code).as_deref(), Some("upload"));
+        assert_eq!(names(&sink.made), files[..=fails_at]);
+    }
 }
 
 #[test]
@@ -1073,12 +1076,57 @@ fn a_training_has_one_voice() {
 
 #[test]
 fn a_voice_that_commercial_mode_refuses_is_not_trained() {
-    for (voice, reason) in [("PERSONAL", "personal_voice"), ("UNKNOWN", "voice_origin_unknown")] {
+    for (voice, reason) in [
+        ("PERSONAL", "personal_voice"),
+        ("UNSAID not_commercial", "personal_voice"),
+        ("UNKNOWN", "voice_origin_unknown"),
+        ("UNSAID origin_unknown", "voice_origin_unknown"),
+    ] {
         let setup = Setup::new().dataset(voice);
         let failure = setup.train(training()).0.err().unwrap();
         assert_eq!((failure.code.as_str(), failure.reason.as_deref()), ("bad_request", Some(reason)));
         assert!(setup.voice_files().is_empty(), "{voice}");
         assert!(setup.requests("dataset.summary").is_empty() && setup.requests("train.start").is_empty(), "{voice}");
+    }
+}
+
+/// A LIST chunk as libsndfile writes the engine's comment into a WAV.
+fn comment(text: &str) -> Vec<u8> {
+    let mut text = text.as_bytes().to_vec();
+    text.push(0);
+    text.resize(text.len().next_multiple_of(2), 0);
+    let size = |bytes: usize| (bytes as u32).to_le_bytes();
+    [b"LIST", size(text.len() + 12).as_slice(), b"INFOICMT", &size(text.len()), &text].concat()
+}
+
+#[test]
+fn a_recording_that_commercial_mode_refuses_is_not_sent_to_the_engine() {
+    let unknown = "Mimvox: the origin of this sound is not known";
+    let too_large = [b"LIST".as_slice(), &(2_u32 << 20).to_le_bytes()].concat();
+    for (chunk, reason) in [
+        (comment("AI-generated with Mimvox"), Some("personal_voice")),
+        (comment(unknown), Some("voice_origin_unknown")),
+        ([comment(unknown), comment("AI-generated with Mimvox")].concat(), Some("personal_voice")),
+        (too_large, Some("voice_origin_unknown")),
+        (comment("AI-generated with Mimvox, licence MVX-0427193"), None),
+        (comment("Recorded at home"), None),
+    ] {
+        for before_the_sound in [true, false] {
+            let setup = Setup::new().dataset("Anna");
+            let file = setup.inputs().join(DATASET[1]);
+            let mut wav = std::fs::read(&file).unwrap();
+            let at = if before_the_sound { 36 } else { wav.len() };
+            wav.splice(at..at, chunk.clone());
+            std::fs::write(&file, wav).unwrap();
+            let failure = setup.check(&training(), &[0], &[STEPS]).err();
+            let told = failure.map(|f| (f.code, f.reason));
+            // Before the sound a chunk past the end of the file hides it.
+            let expected = match reason {
+                Some(_) if before_the_sound && chunk.len() == 8 => Some(("mismatch".into(), None)),
+                reason => reason.map(|reason| ("bad_request".into(), Some(reason.into()))),
+            };
+            assert_eq!(told, expected, "{:?} {before_the_sound}", String::from_utf8_lossy(&chunk));
+        }
     }
 }
 
