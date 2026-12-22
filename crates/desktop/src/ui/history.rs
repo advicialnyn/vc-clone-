@@ -146,7 +146,7 @@ pub fn settle(s: &mut AppState) -> bool {
     false
 }
 
-fn playable_now(play: &Path) -> bool {
+pub(super) fn playable_now(play: &Path) -> bool {
     play.extension().is_some_and(|e| e.eq_ignore_ascii_case("wav")) && FullPath::full(play).is_ok_and(|p| p.is_file())
 }
 

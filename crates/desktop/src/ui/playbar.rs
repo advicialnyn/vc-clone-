@@ -1,6 +1,7 @@
 //! The shared mini player: one track plays at a time, from any screen.
 
 use super::components::{Button, Tone, accent_glass, badge, glass_edge, icon_el, icons};
+use super::queue::listen;
 use super::shell;
 use super::theme::{Palette, motion, radius, ty};
 use crate::i18n::{Said, t, tf};
@@ -46,6 +47,8 @@ pub struct Now {
     track: u64,
     /// The video this sound belongs to: its picture can show over the bar.
     pub video: Option<PathBuf>,
+    /// The queue item this track is.
+    pub item: Option<u64>,
 }
 
 pub struct PlaybarState {
@@ -64,8 +67,11 @@ pub struct PlaybarState {
     /// 0..1, kept between runs; `muted` keeps the level to come back to.
     pub volume: f32,
     pub muted: bool,
+    /// Off once the user pauses or closes the player: the queue then starts no track by itself.
+    pub listening: bool,
+    /// With `Some`, opened files are kept here instead of being played; each counts as 10 s of sound.
     #[cfg(test)]
-    pub given: Vec<(&'static str, PathBuf)>,
+    pub opened: Option<Vec<PathBuf>>,
     /// The picture covers the screen between the header and the bar; otherwise it is a thumbnail in the bar.
     pub video_big: bool,
     /// The big picture took the window full screen; `video_full_seen`: the window has been full screen since.
@@ -88,8 +94,9 @@ impl Default for PlaybarState {
                 .and_then(|v| v.as_f64())
                 .map_or(1.0, |v| (v as f32).clamp(0.0, 1.0)),
             muted: super::onboarding::setting("player_muted").and_then(|v| v.as_bool()).unwrap_or(false),
+            listening: true,
             #[cfg(test)]
-            given: Vec::new(),
+            opened: None,
             video_big: false,
             video_full: false,
             video_full_seen: false,
@@ -110,18 +117,42 @@ fn player_do(s: &AppState, f: impl FnOnce(&crate::audio::Player)) {
     }
 }
 
-fn start(s: &mut AppState, path: &Path, title: Said, what: Said, source: Source, live: bool) -> Result<(), String> {
-    // A stream that reported an error (the device went away) cannot play: open the output again first.
-    if s.player.as_ref().is_some_and(|p| shell::guard(|| p.error()).ok().flatten().is_some()) {
-        shell::restart_audio(s);
+#[cfg(test)]
+const OPENED_S: f32 = 10.0;
+
+/// The track's id and length in seconds.
+fn open(s: &mut AppState, path: &Path, live: bool) -> Result<(u64, f32), String> {
+    #[cfg(test)]
+    if let Some(opened) = &mut s.playbar.opened {
+        opened.push(path.to_path_buf());
+        return Ok((opened.len() as u64, OPENED_S));
     }
     let (looped, speed, volume) = (s.playbar.looped, s.playbar.speed, gain(s));
-    let (track, len_s) = player_call(s, |p| {
+    player_call(s, |p| {
         p.set_loop(looped);
         p.set_speed(speed);
         p.set_volume(volume);
         p.play(path, live)
-    })?;
+    })
+}
+
+/// Where the live track was, and its length with `path` at its end, in seconds.
+fn append(s: &mut AppState, path: &Path) -> Result<(f32, f32), String> {
+    #[cfg(test)]
+    if let (Some(opened), Some(n)) = (&mut s.playbar.opened, &s.playbar.now) {
+        opened.push(path.to_path_buf());
+        return Ok((n.pos_s, n.len_s + OPENED_S));
+    }
+    player_call(s, |p| Ok((p.position_s(), p.enqueue(path)?)))
+}
+
+fn start(s: &mut AppState, path: &Path, title: Said, what: Said, source: Source, live: bool) -> Result<(), String> {
+    s.queue.play_req = None;
+    // A stream that reported an error (the device went away) cannot play: open the output again first.
+    if s.player.as_ref().is_some_and(|p| shell::guard(|| p.error()).ok().flatten().is_some()) {
+        shell::restart_audio(s);
+    }
+    let (track, len_s) = open(s, path, live)?;
     s.playbar.now = Some(Now {
         path: path.to_path_buf(),
         title,
@@ -134,6 +165,7 @@ fn start(s: &mut AppState, path: &Path, title: Said, what: Said, source: Source,
         loaded: None,
         track,
         video: None,
+        item: None,
     });
     s.playbar.video_big = false;
     s.playbar.watch = Some((track, 0.0, shell::clock_now(s) + STALL_S));
@@ -143,18 +175,28 @@ fn start(s: &mut AppState, path: &Path, title: Said, what: Said, source: Source,
 
 fn restart_track(s: &mut AppState, n: &Now, at: f32) -> Result<(), String> {
     let video_big = s.playbar.video_big;
-    start(s, &n.path, n.title.clone(), n.what.clone(), n.source, n.live)?;
+    let parts = live_parts(s, n);
+    match &parts {
+        Some((id, parts)) => attach(s, *id, parts, n.title.get(), n.loaded)?,
+        None => start(s, &n.path, n.title.clone(), n.what.clone(), n.source, n.live)?,
+    }
     if let Some(m) = s.playbar.now.as_mut() {
-        m.video = n.video.clone();
+        (m.video, m.item) = (n.video.clone(), n.item);
     }
     s.playbar.video_big = video_big && n.video.is_some();
-    if at > 0.0 && !n.live {
+    if at > 0.0 && (!n.live || parts.is_some()) {
         seek(s, at);
         if let Some(m) = &s.playbar.now {
             s.playbar.watch = Some((m.track, m.pos_s, shell::clock_now(s) + STALL_S));
         }
     }
     Ok(())
+}
+
+/// The queue item a live track is and its parts made so far: all it takes to open the track again.
+fn live_parts(s: &AppState, n: &Now) -> Option<(u64, Vec<PathBuf>)> {
+    let (id, parts, ..) = super::speak::live_parts(s)?;
+    (n.live && n.item == Some(id) && !parts.is_empty()).then(|| (id, parts.to_vec()))
 }
 
 /// How long a started track may stay at 0:00 before the output is taken for stale.
@@ -276,19 +318,49 @@ pub fn playing(s: &AppState, path: &Path) -> bool {
     s.playbar.now.as_ref().is_some_and(|n| n.status == Status::Playing && n.path == path)
 }
 
-pub fn play_live(s: &mut AppState, first: &Path, title: impl Into<Said>) -> Result<(), String> {
-    #[cfg(test)]
-    s.playbar.given.push(("play_live", first.to_path_buf()));
-    start(s, first, title.into(), Said::key("playbar.speak_live"), Source::Speak, true)
+/// Nothing is loaded, or the track has ended.
+pub fn free(s: &AppState) -> bool {
+    s.playbar.now.as_ref().is_none_or(|n| n.status == Status::Ended)
+}
+
+/// The queue item that plays while it is still being made.
+pub fn live_item(s: &AppState) -> Option<u64> {
+    s.playbar.now.as_ref().filter(|n| n.live)?.item
+}
+
+/// Plays a queue item that is still being made, from the start; `parts` are its files so far.
+pub fn attach(
+    s: &mut AppState,
+    item: u64,
+    parts: &[PathBuf],
+    title: String,
+    loaded: Option<f32>,
+) -> Result<(), String> {
+    let Some((first, rest)) = parts.split_first() else { return Err(t("playbar.not_played")) };
+    start(s, first, title.into(), Said::key("playbar.speak_live"), Source::Speak, true)?;
+    if let Some(n) = s.playbar.now.as_mut() {
+        n.item = Some(item);
+    }
+    for part in rest {
+        let _ = enqueue(s, part);
+    }
+    loading(s, loaded);
+    Ok(())
+}
+
+pub fn play_item(s: &mut AppState, item: u64, path: &Path, title: String) -> Result<(), String> {
+    start(s, path, title.into(), Said::key("playbar.speak_result"), Source::Speak, false)?;
+    if let Some(n) = s.playbar.now.as_mut() {
+        n.item = Some(item);
+    }
+    Ok(())
 }
 
 pub fn enqueue(s: &mut AppState, path: &Path) -> Result<(), String> {
-    #[cfg(test)]
-    s.playbar.given.push(("enqueue", path.to_path_buf()));
     if !s.playbar.now.as_ref().is_some_and(|n| n.live) {
         return Err(t("playbar.not_streaming"));
     }
-    let (pos_s, len_s) = player_call(s, |p| Ok((p.position_s(), p.enqueue(path)?)))?;
+    let (pos_s, len_s) = append(s, path)?;
     grown(s, pos_s, len_s);
     Ok(())
 }
@@ -367,6 +439,7 @@ pub fn resume(s: &mut AppState) {
     if n.status == Status::Playing {
         return;
     }
+    s.queue.play_req = None;
     let from = if n.status == Status::Ended { 0.0 } else { n.pos_s };
     if s.shell.scripted() {
         if let Some(m) = s.playbar.now.as_mut() {
@@ -379,7 +452,7 @@ pub fn resume(s: &mut AppState) {
     let errored = s.player.as_ref().is_some_and(|p| shell::guard(|| p.error()).ok().flatten().is_some());
     let loaded = !errored && s.player.as_ref().is_some_and(|p| shell::guard(|| p.resume()).unwrap_or(false));
     if !loaded {
-        if n.live {
+        if n.live && live_parts(s, &n).is_none() {
             s.playbar.now = None;
             return;
         }
@@ -401,10 +474,22 @@ pub fn resume(s: &mut AppState) {
 
 pub fn toggle_pause(s: &mut AppState) {
     match s.playbar.now.as_ref().map(|n| n.status) {
-        Some(Status::Playing) => pause(s),
-        Some(_) => resume(s),
+        Some(Status::Playing) => {
+            s.playbar.listening = false;
+            pause(s);
+        }
+        Some(_) => {
+            s.playbar.listening |= s.playbar.now.as_ref().is_some_and(|n| n.item.is_some());
+            resume(s);
+        }
         None => {}
     }
+}
+
+/// The user's ×: the queue goes on in silence.
+pub fn close(s: &mut AppState) {
+    s.playbar.listening = false;
+    stop(s);
 }
 
 pub fn stop(s: &mut AppState) {
@@ -412,6 +497,7 @@ pub fn stop(s: &mut AppState) {
     s.playbar.now = None;
     s.playbar.watch = None;
     s.playbar.speed_menu = false;
+    s.queue.play_req = None;
 }
 
 pub fn stop_from(s: &mut AppState, source: Source) {
@@ -955,6 +1041,7 @@ fn on_ended(s: &mut AppState, track: u64) -> bool {
     n.status = Status::Ended;
     n.pos_s = n.len_s;
     super::book::on_track_ended(s);
+    listen::on_ended(s);
     true
 }
 
@@ -1126,7 +1213,7 @@ pub(super) fn view(s: &AppState, p: Palette, at: Place) -> Option<El> {
         .gap(1.0)
         .child(text(n.title.get()).key("pb-name").font(ty::LABEL).color(p.text).truncate())
         .child(text(n.what.get()).font(ty::CAPTION).color(p.text_faint).truncate());
-    let close = round_button(p, "pb-close", &icons::CLOSE, &t("playbar.close"), false, stop);
+    let close = round_button(p, "pb-close", &icons::CLOSE, &t("playbar.close"), false, close);
     let video = n.video.is_some().then(|| thumbnail(s, p));
     // instant_changes: animating each position move with the layout springs kept the window (and its blurs)
     // redrawing at the display's full rate while anything played.
@@ -1649,10 +1736,12 @@ pub fn scene_now(
         loaded: None,
         track: 0,
         video: None,
+        item: None,
     });
 }
 
 pub fn scene_live(s: &mut AppState, title: &str, pos_s: f32, len_s: f32, loaded: Option<f32>) {
+    let item = super::speak::live_parts(s).map(|(id, ..)| id);
     scene_now(
         s,
         "/tmp/job1/chunk0.wav",
@@ -1666,6 +1755,7 @@ pub fn scene_live(s: &mut AppState, title: &str, pos_s: f32, len_s: f32, loaded:
     if let Some(n) = s.playbar.now.as_mut() {
         n.live = true;
         n.loaded = loaded;
+        n.item = item;
     }
 }
 
@@ -1814,6 +1904,7 @@ mod tests {
             loaded: None,
             track: 1,
             video: None,
+            item: None,
         }
     }
 
@@ -2022,6 +2113,7 @@ mod tests {
             loaded: None,
             track: 1,
             video: Some("/tmp/dub.mp4".into()),
+            item: None,
         };
         s.playbar.now = Some(now);
         s.playbar.video_big = true;
@@ -2129,6 +2221,44 @@ mod tests {
             grown(&mut s, pos, 26.0);
             assert!(s.playbar.watch.is_none(), "{status:?} at {pos}");
         }
+    }
+
+    #[test]
+    fn a_live_item_opens_again_with_all_its_parts_where_it_was() {
+        let mut s = AppState::default();
+        s.playbar.opened = Some(Vec::new());
+        let parts = ["c0", "c1", "c2"].map(PathBuf::from);
+        crate::ui::speak::making(&mut s, 4, &parts);
+        attach(&mut s, 4, &parts, "x".into(), Some(0.5)).unwrap();
+        seek(&mut s, 24.0);
+        s.shell.now = 5.0;
+        let n = s.playbar.now.clone().unwrap();
+        s.playbar.opened = Some(Vec::new());
+        restart_track(&mut s, &n, 24.0).unwrap();
+        assert_eq!(s.playbar.opened.as_deref(), Some(&parts[..]));
+        let m = s.playbar.now.as_ref().unwrap();
+        assert_eq!((m.item, m.live, m.loaded, m.pos_s, m.len_s), (Some(4), true, Some(0.5), 24.0, 30.0));
+        assert_eq!(s.playbar.watch, Some((m.track, 24.0, 5.0 + STALL_S)));
+    }
+
+    #[test]
+    fn only_the_user_turns_listening_off_and_on() {
+        let mut s = AppState::default();
+        scene_playing(&mut s);
+        stop(&mut s);
+        assert!(s.playbar.listening);
+        scene_playing(&mut s);
+        toggle_pause(&mut s);
+        toggle_pause(&mut s);
+        assert!(!s.playbar.listening, "this track is not the queue's");
+        s.playbar.now.as_mut().unwrap().item = Some(1);
+        toggle_pause(&mut s);
+        toggle_pause(&mut s);
+        assert!(s.playbar.listening);
+        close(&mut s);
+        assert!(!s.playbar.listening && s.playbar.now.is_none());
+        super::super::settings::set_autoplay(&mut s, true);
+        assert!(s.playbar.listening);
     }
 
     #[test]
