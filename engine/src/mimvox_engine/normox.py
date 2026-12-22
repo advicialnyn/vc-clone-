@@ -10,9 +10,12 @@ import http.client
 import logging
 import os
 import re
+import socket
 import ssl
 import sys
 import threading
+import time
+import urllib.error
 import urllib.request
 from difflib import SequenceMatcher
 from pathlib import Path
@@ -45,7 +48,10 @@ MODELS = {
     "tr": (2_460_964, "75156182e6511b4e122b60352a6718058d2a4cf27b82e398c7ce8928a6fb518c"),
     "uk": (2_476_424, "88eb0b5621b1935e3d3a4d6a00e273237cae6b93d45751e05345a460f9710b48"),
 }
-_TIMEOUT_S, _TRIES = 20.0, 2
+# Of a download: the time for all addresses of a host together, and for one answer.
+_CONNECT_S, _TIMEOUT_S, _TRIES = 10.0, 20.0, 2
+# After a failed download older models read for so long before it is tried again.
+_AGAIN_S = 300.0
 
 _CJK = "\u3040-\u30ff\u3400-\u9fff"
 # A style mark or ARPAbet phonemes, as in "[laugh]" and "[B EY1 S]": one token that never changes.
@@ -70,6 +76,7 @@ _lock = threading.Lock()
 # Files found to be this version's, by language.
 _current: set[str] = set()
 _fetching: list[asyncio.Task[EngineError | None] | None] = [None]
+_failed = [float("-inf")]
 _jobs = [0]
 
 
@@ -130,10 +137,65 @@ def _trusted() -> ssl.SSLContext:
     return context
 
 
+def _connect(address: tuple[str, int], timeout: float, source: tuple[str, int] | None = None) -> socket.socket:
+    """``socket.create_connection`` gives each address the whole time; behind a firewall that drops packets a host with
+    eight of them takes minutes."""
+    end = time.monotonic() + _CONNECT_S
+    found = socket.getaddrinfo(*address, type=socket.SOCK_STREAM)
+    error: OSError = TimeoutError(f"{address[0]} does not answer")
+    for left, (family, kind, protocol, _, where) in zip(range(len(found), 0, -1), found, strict=True):
+        try:
+            sock = socket.socket(family, kind, protocol)
+        except OSError as failed:  # no IPv6 here
+            error = failed
+            continue
+        try:
+            sock.settimeout(max(end - time.monotonic(), 0.1) / left)
+            if source:
+                sock.bind(source)
+            sock.connect(where)
+            sock.settimeout(timeout)
+        except OSError as failed:
+            sock.close()
+            error = failed
+        else:
+            return sock
+    raise error
+
+
+class _Https(urllib.request.HTTPSHandler):
+    def https_open(self, request: urllib.request.Request) -> http.client.HTTPResponse:
+        def connection(host: str, **how: Any) -> http.client.HTTPSConnection:
+            made = http.client.HTTPSConnection(host, **how)
+            made._create_connection = _connect  # type: ignore[attr-defined]
+            return made
+
+        return self.do_open(connection, request, context=self._context)  # type: ignore[attr-defined, arg-type]
+
+
+def _silent(error: Exception) -> bool:
+    """No connection at all: the same again would only take as long again."""
+    return isinstance(error, TimeoutError) or isinstance(getattr(error, "reason", None), OSError)
+
+
+def _put(part: Path, path: Path, lang: str) -> None:
+    for attempt in range(5):  # Windows: an antivirus may hold the new file for a moment
+        try:
+            with _lock:  # Windows replaces no file that is being read
+                part.replace(path)
+                _readers.pop(lang, None)
+        except PermissionError:
+            if attempt == 4:
+                raise
+            time.sleep(0.05 * (attempt + 1))
+        else:
+            return
+
+
 def _download(lang: str, trusted: ssl.SSLContext, got: Callable[[int], None]) -> bytes:
     request = urllib.request.Request(URL.format(lang), headers={"User-Agent": "mimvox"})  # noqa: S310
     data = bytearray()
-    with urllib.request.urlopen(request, timeout=_TIMEOUT_S, context=trusted) as response:  # noqa: S310
+    with urllib.request.build_opener(_Https(context=trusted)).open(request, timeout=_TIMEOUT_S) as response:
         while block := response.read(1 << 16):
             if aio.closing():
                 raise OSError("the engine is closing")
@@ -162,7 +224,7 @@ def _fetch(langs: list[str], progress: Callable[[int], None]) -> None:
                 data = _download(lang, trusted, got)
                 break
             except (OSError, http.client.HTTPException) as error:
-                if not left or aio.closing():
+                if not left or aio.closing() or _silent(error):
                     raise
                 log.warning("Normox (%s): %s; trying again", lang, error)
         path = _model(lang)
@@ -171,9 +233,7 @@ def _fetch(langs: list[str], progress: Callable[[int], None]) -> None:
         part = path.with_name(f"{path.name}.{os.getpid()}.part")
         try:
             part.write_bytes(data)
-            with _lock:  # Windows replaces no file that is being read
-                part.replace(path)
-                _readers.pop(lang, None)
+            _put(part, path, lang)
         finally:
             part.unlink(missing_ok=True)
         _current.add(lang)
@@ -188,6 +248,7 @@ async def _update(ctx: Context, langs: list[str], first: bool) -> EngineError | 
         await aio.run_io(_fetch, langs, progress)
     except Exception as error:
         log.warning("Normox was not downloaded: %s", error)
+        _failed[0] = time.monotonic()
         known = system_error(error)
         failed = EngineError("not_ready", known.message if known else t("normox.offline"), str(error), "normox_models")
         ctx.emit("normox.prepared", {"ok": False, "message": failed.message})
@@ -202,7 +263,7 @@ async def _update(ctx: Context, langs: list[str], first: bool) -> EngineError | 
 
 async def prepare(ctx: Context, lang: str) -> None:
     """Has this version's models on disk, all of them, before ``lang`` is read. Callers at the same time share one
-    download. When it fails, the models of an older version still work."""
+    download. When it fails, the models of an older version still work, and for some minutes nobody waits again."""
     if lang not in MODELS:
         return
     if _fetching[0] is None:
@@ -210,7 +271,7 @@ async def prepare(ctx: Context, lang: str) -> None:
         if _jobs[0]:  # a job goes on with the models it began with
             old = [c for c in old if not _there(c)]
         if _fetching[0] is None:
-            if not old:
+            if not old or (_there(lang) and time.monotonic() - _failed[0] < _AGAIN_S):
                 return
             old.sort(key=lambda c: c != lang)
             _fetching[0] = aio.spawn(_update(ctx, old, not any(map(_there, MODELS))), name="normox-models")

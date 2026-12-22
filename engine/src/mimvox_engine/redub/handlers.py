@@ -613,6 +613,8 @@ async def redub_dub(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
         workdir = data.tmp / job
         await aio.run_io(workdir.mkdir, parents=True, exist_ok=True)
         try:
+            if voice.normox and not review:
+                await normox.prepare(ctx, target)  # first: without a connection nothing is worth doing
             res = await transcribe.run(ctx, path, lang, target, workdir, emit, sp, want)
             segs = res["segments"]
             if not segs:
@@ -639,8 +641,6 @@ async def redub_dub(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
 
             emit.stage("speak", 0)
             speak_segs = [{"start": s["start"], "end": s["end"], "text": s["text"]} for s in segs]
-            if voice.normox:
-                await normox.prepare(ctx, target)
             accent_fields, how = await voice.speak_setup(choice, target)
             track, stats = await render.respeak(
                 speak_segs,
@@ -773,6 +773,8 @@ async def redub_render(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
                 emit.stage(stage, (pct - 5.0) / 0.9, **extra)  # render reports these as 5-95
 
         try:
+            if voice.normox and mode == "respeak":
+                await normox.prepare(ctx, lang)
             emit.stage("decode", 0)
             source, _ = await aio.run_io(media.read_audio, path, sr=render.SR)
             if len(source) < render.SR * 0.2:
@@ -796,8 +798,6 @@ async def redub_render(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
                 extra: dict[str, Any] = {}
                 lines = None
             else:
-                if voice.normox:
-                    await normox.prepare(ctx, lang)
                 accent_fields, how = await voice.speak_setup(choice, lang)
                 track, stats = await render.respeak(
                     segs,

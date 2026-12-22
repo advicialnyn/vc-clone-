@@ -6,6 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 from mimvox_engine import normox
+from mimvox_engine.redub import handlers
 from mimvox_engine.registry import EngineError
 
 NEW = {lang: f"new {lang} ".encode() * 20_000 for lang in ("en", "uk")}
@@ -43,7 +44,13 @@ def hub(monkeypatch, tmp_path):
     monkeypatch.setattr(normox, "URL", f"http://127.0.0.1:{hub.server.server_port}/{{}}")
     monkeypatch.setattr(normox, "MODELS", {c: (len(d), hashlib.sha256(d).hexdigest()) for c, d in NEW.items()})
     monkeypatch.setattr(normox, "_models", [tmp_path / "normox"])
-    for name, empty in (("_readers", {}), ("_current", set()), ("_fetching", [None]), ("_jobs", [0])):
+    for name, empty in (
+        ("_readers", {}),
+        ("_current", set()),
+        ("_fetching", [None]),
+        ("_failed", [float("-inf")]),
+        ("_jobs", [0]),
+    ):
         monkeypatch.setattr(normox, name, empty)
     # What a model file holds stands in for what it says.
     monkeypatch.setattr(normox, "pieces", lambda _, lang: [normox.Piece(normox._model(lang).read_bytes()[:3].decode())])
@@ -144,9 +151,53 @@ def test_without_a_connection_older_models_still_read(hub, ctx):
     older()
     hub.down = True
     asyncio.run(normox.update(ctx))
+    asked = len(hub.asked)
     assert asyncio.run(says(ctx)) == "old"
+    assert len(hub.asked) == asked, "nobody waits for the connection again so soon"
+    normox._failed[0] -= normox._AGAIN_S
     hub.down = False
     assert asyncio.run(says(ctx)) == "new"
+
+
+def test_a_host_that_never_answers_is_given_up_after_one_limit(monkeypatch):
+    waits, now = [], [0.0]
+
+    class Silent:
+        def __init__(self, *_):
+            pass
+
+        def settimeout(self, seconds):
+            waits.append(seconds)
+
+        def connect(self, _):
+            now[0] += waits[-1]
+            raise TimeoutError("timed out")
+
+        def close(self):
+            pass
+
+    eight = [(2, 1, 6, "", (f"192.0.2.{n}", 443)) for n in range(8)]
+    monkeypatch.setattr(normox.socket, "getaddrinfo", lambda *_, **__: eight)
+    monkeypatch.setattr(normox.socket, "socket", Silent)
+    monkeypatch.setattr(normox.time, "monotonic", lambda: now[0])
+    with pytest.raises(OSError, match="timed out"):
+        normox._fetch(["uk"], lambda _: None)
+    assert len(waits) == 8 and sum(waits) == pytest.approx(normox._CONNECT_S), "each address once, no second round"
+
+
+def test_a_file_held_by_an_antivirus_is_replaced_a_moment_later(monkeypatch, tmp_path):
+    (tmp_path / "part").write_bytes(b"new")
+    held, replace = [2], normox.Path.replace
+
+    def busy(self, target):
+        if held[0]:
+            held[0] -= 1
+            raise PermissionError(13, "held")
+        return replace(self, target)
+
+    monkeypatch.setattr(normox.Path, "replace", busy)
+    normox._put(tmp_path / "part", tmp_path / "model", "uk")
+    assert (tmp_path / "model").read_bytes() == b"new"
 
 
 def test_a_damaged_download_is_not_kept(hub, ctx, monkeypatch):
@@ -169,3 +220,40 @@ def test_a_job_keeps_the_models_it_began_with(hub, ctx):
 def test_a_language_without_a_model_waits_for_nothing(hub, ctx):
     asyncio.run(normox.prepare(ctx, "zh"))
     assert not hub.asked
+
+
+@pytest.mark.parametrize("review", [False, True])
+def test_a_dub_without_a_connection_fails_before_it_transcribes(hub, tmp_path, monkeypatch, review):
+    hub.down = True
+    jobs, transcribed = [], []
+
+    async def nothing(*_):
+        return {}
+
+    async def voice(*_):
+        choice = SimpleNamespace(fields=dict)
+        return SimpleNamespace(
+            normox=True, timing="keep", backend=id, respeak_worker=id, accent_for=lambda _: choice, ref_fields=nothing
+        )
+
+    async def run(*_):
+        transcribed.append(True)
+        raise EngineError("bad_request", "no speech")
+
+    monkeypatch.setattr(handlers, "_voice", voice)
+    monkeypatch.setattr(handlers, "_check_speech_ready", lambda *_: None)
+    monkeypatch.setattr(handlers, "_reg_job", lambda _, work, **__: jobs.append(work) or {"job": "j"})
+    monkeypatch.setattr(handlers.transcribe, "run", run)
+    monkeypatch.setattr(handlers.speech, "get", lambda *_: None)
+    monkeypatch.setattr(handlers.licence, "check_file", lambda _: None)
+    (tmp_path / "talk.wav").write_bytes(b"sound")
+    ctx = SimpleNamespace(emit=lambda *_, **__: None, runtime={}, data_dir=str(tmp_path / "data"))
+
+    async def go():
+        params = {"path": str(tmp_path / "talk.wav"), "target_language": "uk", "review": review}
+        await handlers.redub_dub(ctx, params)
+        await jobs[0]("j", lambda *_: None)
+
+    with pytest.raises(EngineError) as failed:
+        asyncio.run(go())
+    assert (failed.value.reason, transcribed) == ((None, [True]) if review else ("normox_models", []))

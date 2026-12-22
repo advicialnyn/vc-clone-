@@ -54,9 +54,9 @@ Chinese, Hindi, Indonesian, Japanese and Korean need no model. The other 11 lang
 `<runtime>/models/normox`; setup does not fetch them. The first request that needs one downloads all of them and waits
 (`normox.prepare` does only that), and requests at the same time share the download. When a new version of Mimvox
 brings newer models, the engine fetches them at start, but only if there are models already. `normox.progress` says how
-far it is and `normox.prepared` that it ended. Without a connection older models are used; with none the request or job
-fails with `not_ready` and the reason `normox_models`, and the next one tries again. A job that has begun keeps the
-models it began with.
+far it is and `normox.prepared` that it ended. Without a connection older models are used, and for five minutes the
+download is not tried again; with none the request or job fails with `not_ready` and the reason `normox_models`, and the
+next one tries again. A job that has begun keeps the models it began with.
 
 `tts.generate`, `book.*`, `redub.dub` and `redub.render` take `normox` (default `false`) to do the same only to what is
 spoken. The saved text of a result, a book's chapters and the subtitles of `redub` keep the digits; the timed lines of

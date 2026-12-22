@@ -353,10 +353,6 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
         EngineMsg::Event(ev) if ev.event == "normox.prepared" => s.normox.fetch = None,
         EngineMsg::Ready(_) | EngineMsg::Exited { .. } => {
             (s.normox.req, s.normox.fetch, s.normox.fetch_req) = (None, None, None);
-            if s.normox.on && matches!(msg, EngineMsg::Ready(_)) {
-                // Without a connection the switch stays on, and the next job says so.
-                shell::request(s, "normox.prepare", json!({ "language": "en" }));
-            }
         }
         _ => {}
     }

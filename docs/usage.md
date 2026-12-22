@@ -35,7 +35,8 @@ see [architecture.md](architecture.md) and [performance.md](performance.md); for
   hours and speech is generated several times slower than real time. Intel Macs are not supported.
 - Free disk space on the drive you install to: about **13 GB** for the speech engine and one voice model, about
   **70 GB** for everything (22 and 88 GB with an AMD card on Linux), plus 4 GB to spare. The setup screen shows the size of each part.
-- A microphone, and an internet connection for the one-time setup. After setup the app works offline.
+- A microphone, and an internet connection for the one-time setup. After setup the app works offline; only the
+  first use of Normox downloads its models (27 MB), and a new version of the app may fetch newer ones when it starts.
 
 ### Install the app
 
