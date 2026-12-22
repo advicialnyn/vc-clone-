@@ -144,7 +144,8 @@ fn leave(s: &mut AppState) {
     s.receiver.worked_at = None;
     settings::close(s);
     shell::set_screen(s, if s.shell.voices.is_empty() { Screen::Voices } else { Screen::Speak });
-    if !s.shell.scripted() && !s.shell.data_dir.join(SPEECH_RECOGNITION).is_file() {
+    let reads = s.speak.is_generating();
+    if !s.shell.scripted() && !reads && !s.shell.data_dir.join(SPEECH_RECOGNITION).is_file() {
         setuprun::update_runtime(s);
     }
 }
