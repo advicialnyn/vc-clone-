@@ -784,7 +784,7 @@ mod tests {
 
     #[test]
     fn a_folder_without_a_readable_queue_takes_the_one_in_memory() {
-        let (from, to, damaged) = (store::Folder::new("full"), store::Folder::new("none"), store::Folder::new("bad"));
+        let (from, to, damaged) = (store::Folder::new("held"), store::Folder::new("none"), store::Folder::new("bad"));
         let mut old = QueueState::default();
         old.add(new("a"), 1.0);
         from.write(&serde_json::to_string(&old.file()).unwrap());
