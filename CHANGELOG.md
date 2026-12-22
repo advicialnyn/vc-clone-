@@ -66,7 +66,8 @@
   new Queue tab lists the text being made, those that wait and the finished ones, which stay in the list after a restart
   too. There you can pause the queue, remove waiting texts, and try failed or stopped ones again. The player follows the
   queue like a playlist and never cuts off the text that is playing; in the Queue tab you can play any text that already
-  has sound. Once you pause or close the player, nothing starts by itself until you press play.
+  has sound. Once you pause or close the player, nothing starts by itself until you press play, turn Autoplay on, or add
+  a text while no other is waiting or being made.
 
 ## 0.13.3
 

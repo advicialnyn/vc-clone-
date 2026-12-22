@@ -78,7 +78,8 @@
   Warteschlange pausieren, wartende Texte entfernen und fehlgeschlagene oder angehaltene erneut versuchen. Der Player
   spielt die Warteschlange wie eine Playlist ab und unterbricht nie den Text, der gerade läuft; im Tab „Warteschlange“
   können Sie jeden Text abspielen, der schon Ton hat. Wenn Sie den Player pausieren oder schließen, startet nichts von
-  selbst, bis Sie auf Wiedergabe drücken.
+  selbst, bis Sie auf Wiedergabe drücken, Autoplay einschalten oder einen Text hinzufügen, während kein anderer wartet
+  oder entsteht.
 
 ## 0.13.3
 

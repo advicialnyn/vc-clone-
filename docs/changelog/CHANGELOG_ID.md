@@ -75,7 +75,8 @@
   ada di daftar setelah aplikasi dimulai ulang. Di sana Anda dapat menjeda antrean, menghapus teks yang menunggu, dan
   mencoba lagi teks yang gagal atau dihentikan. Pemutar mengikuti antrean seperti daftar putar dan tidak pernah memotong
   teks yang sedang diputar; di tab Antrean Anda dapat memutar teks mana pun yang sudah memiliki suara. Setelah pemutar
-  dijeda atau ditutup, tidak ada yang mulai sendiri sampai Anda menekan putar.
+  dijeda atau ditutup, tidak ada yang mulai sendiri sampai Anda menekan putar, mengaktifkan putar otomatis, atau
+  menambahkan teks saat tidak ada teks lain yang menunggu atau sedang dibuat.
 
 ## 0.13.3
 

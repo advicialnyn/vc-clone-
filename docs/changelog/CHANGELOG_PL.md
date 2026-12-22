@@ -72,7 +72,8 @@
   na liście także po ponownym uruchomieniu. Można tam wstrzymać kolejkę, usunąć oczekujące teksty i ponowić te nieudane
   lub zatrzymane. Odtwarzacz odtwarza kolejkę jak playlistę i nigdy nie przerywa tekstu, który właśnie gra; w zakładce
   Kolejka można odtworzyć każdy tekst, który ma już dźwięk. Po wstrzymaniu lub zamknięciu odtwarzacza nic nie zaczyna
-  grać samo, dopóki nie naciśniesz odtwarzania.
+  grać samo, dopóki nie naciśniesz odtwarzania, nie włączysz autoodtwarzania albo nie dodasz tekstu, gdy żaden inny nie
+  czeka ani nie powstaje.
 
 ## 0.13.3
 

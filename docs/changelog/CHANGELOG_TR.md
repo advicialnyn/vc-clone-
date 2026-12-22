@@ -69,7 +69,8 @@
   sonra da listede kalır. Orada kuyruğu duraklatabilir, bekleyen metinleri kaldırabilir, başarısız olan veya
   durdurulanları yeniden deneyebilirsiniz. Oynatıcı kuyruğu bir çalma listesi gibi izler ve çalan metni asla yarıda
   kesmez; Kuyruk sekmesinde sesi olan her metni çalabilirsiniz. Oynatıcıyı duraklattığınızda veya kapattığınızda, siz
-  oynat düğmesine basana kadar hiçbir şey kendiliğinden başlamaz.
+  oynat düğmesine basana, otomatik oynatmayı açana ya da bekleyen veya oluşturulan başka metin yokken bir metin ekleyene
+  kadar hiçbir şey kendiliğinden başlamaz.
 
 ## 0.13.3
 

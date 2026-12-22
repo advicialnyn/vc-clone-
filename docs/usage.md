@@ -1035,7 +1035,7 @@ The **Queue** tab shows the items in three sections:
 
 | Section | What is in it | Buttons |
 | --- | --- | --- |
-| **Making now** | the item being made, with its progress (*part 12 of 47*) | play, **Stop** |
+| **Making now** | the item being made, with its progress (*part 12 of 47*) | play (once its first part is ready), **Stop** |
 | **Waiting** | the items to make, the next one first | **Remove** |
 | **Finished** | made, failed and stopped items, the newest first; a failed one says why | play (a made item), **Try again** (a failed or stopped one), **Remove** |
 
@@ -1063,13 +1063,15 @@ item plays, live if it is still being made.
 A text you add while others wait or are being made plays in its turn. When it is the only one to make:
 
 - If an item of the queue is playing, it is not cut off, and the new text plays in its turn.
-- Otherwise (the player is closed, paused, at the end of its track, or plays something else, such as a voice sample) the
-  new text plays at once, while it is made.
+- Otherwise (the player is closed, paused, at the end of its track, or plays something that is not in the queue, such as
+  a voice sample) the new text plays at once, while it is made.
 
 What else decides what you hear:
 
-- **Choose what plays:** press play on the item being made or on a made one, and the player switches to it at once. With
-  Autoplay on, the later items follow in order. The item in the player has a coloured border, and its button pauses it.
+- **Choose what plays:** press play on a made item, or on the one being made, which has the button once its first part is
+  ready. The player switches to it, also with Autoplay off; with Autoplay on, the later items follow in order. Playing a
+  result of the queue in [Results](#results-and-export) does the same. The item in the player has a coloured border, and
+  its button pauses it.
 - **Pause** the player or close it with **×**, and the queue goes on in silence and starts no track by itself. It plays
   again when you press **Play** in the player, choose an item, turn Autoplay on, or add a text while none waits or is
   being made.
