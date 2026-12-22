@@ -38,7 +38,7 @@ from . import (
     workerproc,
 )
 from .i18n import t
-from .registry import EngineError, failure, handlers, method, methods, system_error
+from .registry import REQUEST, EngineError, failure, handlers, method, methods, system_error
 
 log = logging.getLogger("mimvox.server")
 
@@ -204,6 +204,7 @@ class Server:
             if not isinstance(req, dict):
                 raise EngineError("bad_request", "invalid request: request must be an object")
             rid = req.get("id")
+            REQUEST.set(rid)
             client = req.get("client")
             _CLIENT.set(client if isinstance(client, str) else "")
             i18n.set_language(self.languages.get(_CLIENT.get(), i18n.DEFAULT))
@@ -261,6 +262,9 @@ class Server:
             await training.on_shutdown()  # kills Applio first, leaving the run resumable (interrupted)
         except Exception:
             log.exception("could not stop the training")
+        from . import block
+
+        block.cancel_all()
         requests = [r for r in self._requests if not r.done()]
         if requests:  # requests are short: let the ones in flight answer (a job they start is cancelled below)
             await asyncio.wait(requests, timeout=10.0)
@@ -275,13 +279,14 @@ class Server:
 
 
 async def _stop_workers() -> None:
-    from . import backends, rvc, speech, zsvc
+    from . import backends, receivers, rvc, speech, zsvc
     from .training import proc
 
     results = await asyncio.gather(
         rvc.shutdown(),
         speech.shutdown(),
         zsvc.shutdown(),
+        receivers.shutdown(),
         proc.kill_all(),
         *(b.close() for b in backends.all_backends()),
         return_exceptions=True,
@@ -481,7 +486,20 @@ async def text_language(ctx: Server, params: dict[str, Any]) -> dict[str, Any]:
 
 
 def _load_handlers() -> None:
-    from . import book, components, design, media, normox, results, textimport, tts, voices, watermark  # noqa: F401 - register their methods
+    from . import (  # noqa: F401 - register their methods
+        block,
+        book,
+        components,
+        design,
+        media,
+        normox,
+        receivers,
+        results,
+        textimport,
+        tts,
+        voices,
+        watermark,
+    )
 
     # written by other modules; may not exist in every checkout
     for pkg in ("dataset", "training", "redub", "videoexport"):
@@ -528,6 +546,9 @@ async def serve(runtime_path: str, data_dir: Path, out: BinaryIO, inp: BinaryIO)
     server.emit("ready", hello_info(server))
     aio.spawn(tts.load_models(server), name="model-loader")
     aio.spawn(normox.update(server), name="normox-update")
+    from . import receivers
+
+    aio.spawn(receivers.start(server), name="receivers")
 
     async def read_requests() -> None:
         try:

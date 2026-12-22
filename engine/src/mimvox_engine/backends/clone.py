@@ -193,6 +193,15 @@ class WorkerBackend(TtsBackend):
                 "Close other programs, or pick another model.",
             ) from exc
 
+    def loaded(self) -> bool:
+        return self._loaded
+
+    async def prepare(self) -> None:
+        await self._ensure_loaded()
+
+    def on_cpu(self) -> bool:
+        return self._device() == "cpu"
+
     async def _ensure_loaded(self) -> None:
         if self._loaded:
             return

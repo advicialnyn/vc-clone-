@@ -58,7 +58,13 @@ _RVC_STATUS = ["loading"]
 _ACTIVE: list[str | None] = [None]  # the job holding the one generation slot (tts.generate, Redub GPU jobs, books)
 _HOLDER: list[str | None] = [None]  # the ``reason`` of a busy answer while that job runs (book, cast, design)
 _WARMING: set[str] = set()
+WATCHERS: set[Callable[[], None]] = set()  # called when the generation slot or a model's status may have changed
 _SETTLED: asyncio.Event | None = None  # set while no model is "loading"
+
+
+def _changed() -> None:
+    for watcher in list(WATCHERS):
+        watcher()
 
 
 def speech_status() -> str:
@@ -98,6 +104,7 @@ def _set_status(ctx: Context | None, **kv: str) -> None:
         ev.set()
     if ctx is not None:
         ctx.emit("models", snap)
+    _changed()
 
 
 async def wait_settled(timeout: float) -> bool:
@@ -883,6 +890,7 @@ def start_exclusive(
     job = ctx.start_job(body)
     _ACTIVE[0] = job
     _HOLDER[0] = holder
+    _changed()
     return job
 
 
@@ -894,6 +902,7 @@ def holding(holder: str, busy_message: str | None = None) -> Iterator[None]:
         raise busy_error(busy_message or t("busy.generation_or_redub"))
     token = f"hold-{time.monotonic_ns()}"
     _ACTIVE[0], _HOLDER[0] = token, holder
+    _changed()
     try:
         yield
     finally:
@@ -904,16 +913,26 @@ def release_job(job: str) -> None:
     if _ACTIVE[0] == job:
         _ACTIVE[0] = None
         _HOLDER[0] = None
+        _changed()
 
 
 def is_busy() -> bool:
     return _ACTIVE[0] is not None
 
 
+def holder() -> str | None:
+    return _HOLDER[0]
+
+
 def busy_error(message: str) -> EngineError:
     """``busy`` while the generation slot is taken: the holder's sentence, else ``message`` (reason ``generation``)."""
     holder = _HOLDER[0]
-    said = {"book": t("busy.book"), "cast": t("busy.cast"), "design": t("busy.design")}
+    said = {
+        "book": t("busy.book"),
+        "cast": t("busy.cast"),
+        "design": t("busy.design"),
+        "receiver": t("busy.receiver"),
+    }
     if holder in said:
         return EngineError("busy", said[holder], reason=holder)
     return EngineError("busy", message, reason="generation")
@@ -1062,6 +1081,7 @@ async def release_gpu(ctx: Context, holder: str | None = None) -> None:
             await b.release()
         except Exception:
             log.exception("TTS backend %s could not release the GPU", b.name)
+    _changed()
     await asyncio.gather(rvc.shutdown(), speech.shutdown(), zsvc.shutdown())
 
 

@@ -458,6 +458,10 @@ impl EngineClient {
         if let Some(number) = opts.commercial {
             cmd.args(["--commercial", &number.to_string()]);
         }
+        match link_program() {
+            Some(program) => cmd.env("MIMVOX_LINK", program.plain()?),
+            None => cmd.env_remove("MIMVOX_LINK"),
+        };
         // The App Store build downloads weights itself and nothing else: the engine never reaches out, and what it
         // caches stays in the container.
         #[cfg(feature = "appstore")]
@@ -754,6 +758,16 @@ fn parse_line(line: &str) -> Result<Option<EngineMsg>, ()> {
     Ok(Some(EngineMsg::Response { id, result }))
 }
 
+/// `mimvox-server` beside the running program: the engine reaches receivers through it. The App Store app has none.
+fn link_program() -> Option<FullPath> {
+    if cfg!(feature = "appstore") {
+        return None;
+    }
+    let exe = FullPath::full(std::env::current_exe().ok()?).ok()?;
+    let beside = exe.canonicalize().unwrap_or(exe).parent()?;
+    Some(beside.join(format!("mimvox-server{}", std::env::consts::EXE_SUFFIX))).filter(|p| p.is_file())
+}
+
 /// `python -m mimvox_engine` with the engine's sources first on the import path.
 fn engine_command(python: &FullPath, engine_src: &FullPath) -> Result<Command, path::Refused> {
     let mut cmd = python.command()?;
@@ -778,6 +792,11 @@ mod store_tests {
         assert!(heeded("MIMVOX_DATA"));
         assert!(check_vars(|name| (name != "MIMVOX_DATA").then(|| "/nowhere/at/all".into())).is_ok());
         assert!(pointer_file().is_none());
+    }
+
+    #[test]
+    fn the_store_build_has_no_receivers() {
+        assert!(link_program().is_none());
     }
 }
 
@@ -856,6 +875,18 @@ mod tests {
             assert_eq!((bad.source.as_str(), bad.remembered), (name, false), "{}", path.display());
         }
         let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    #[cfg(not(feature = "appstore"))]
+    fn receivers_are_reached_through_the_server_beside_the_program() {
+        let dir = std::env::current_exe().unwrap().canonicalize().unwrap().parent().unwrap().to_owned();
+        let server = dir.join(format!("mimvox-server{}", std::env::consts::EXE_SUFFIX));
+        assert!(link_program().is_none());
+        fs::write(&server, b"").unwrap();
+        let found = link_program().map(|p| p.is_file());
+        fs::remove_file(&server).unwrap();
+        assert_eq!(found, Some(true));
     }
 
     #[test]

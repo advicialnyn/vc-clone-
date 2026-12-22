@@ -110,9 +110,19 @@ class HolosBackend(TtsBackend):
             return
         self._status = "idle"
 
+    def loaded(self) -> bool:
+        return self._status == "ready" and self._client is not None and self._client.alive()
+
+    async def prepare(self) -> None:
+        await self._ensure_loaded()
+
+    def on_cpu(self) -> bool:
+        on_cpu = self._cpu or gpu_fallback.on_cpu(gpu_fallback.SPEECH)
+        return on_cpu or config.torch_device(self._runtime) == "cpu"
+
     async def _ensure_loaded(self) -> None:
         self.check_allowed()
-        if self._status == "ready" and self._client is not None and self._client.alive():
+        if self.loaded():
             return
         if not installed(self._runtime):
             self._status = "missing"

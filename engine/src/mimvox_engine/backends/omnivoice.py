@@ -165,6 +165,7 @@ class OmniVoiceBackend(TtsBackend):
     label = "OmniVoice"
     languages = frozenset(LANGS)
     designs = True
+    transcript = True
     marks = frozenset(marks.SOUNDS + marks.SPEEDS)
 
     def __init__(self, unload_after_s: float = UNLOAD_AFTER_S) -> None:
@@ -305,6 +306,13 @@ class OmniVoiceBackend(TtsBackend):
     async def close(self) -> None:
         if self._client is not None:
             await self._client.close()
+
+    def loaded(self) -> bool:
+        return bool(self._warm)  # emptied when the worker ends or releases the model
+
+    async def prepare(self) -> None:
+        if self._client is not None and self._status not in ("missing", "paused"):
+            await self._op("load", {})
 
     def on_cpu(self) -> bool:
         return (self.last_load.get("device") or self._device) == "cpu"

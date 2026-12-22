@@ -190,8 +190,21 @@ async def stop_idle(asking: WorkerClient | None) -> list[str]:
 
 
 class WorkerClient:
-    def __init__(self, name: str, argv: list[str], env: dict[str, str], start_timeout: float = 240.0) -> None:
-        _CLIENTS.append(self)
+    def __init__(
+        self,
+        name: str,
+        argv: list[str],
+        env: dict[str, str],
+        start_timeout: float = 240.0,
+        first_line: dict[str, Any] | None = None,
+        on_event: Callable[[dict[str, Any]], None] | None = None,
+    ) -> None:
+        """``first_line``: written to every new process before anything else. ``on_event``: hears the events of a worker
+        that holds no models, which is never stopped to make room for one."""
+        if on_event is None:
+            _CLIENTS.append(self)
+        self.first_line = first_line
+        self.on_event = on_event
         self.on_release: list[Callable[[], None]] = []
         self.name = name
         self.argv = argv
@@ -309,6 +322,19 @@ class WorkerClient:
                 self._write({"op": "cancel", "id": req.id})
             raise
 
+    async def start(self) -> None:
+        """Until the process runs, for a worker that has something to say before it is asked."""
+        req = _Request(next(self._ids), {}, None, None, True)
+        self._ensure_owner()
+        assert self._queue is not None
+        self._queue.put_nowait(req)
+        await req.done
+
+    async def settled(self, timeout: float) -> bool:
+        """Until the worker answered the request it is at, a cancelled one too; False after ``timeout`` seconds."""
+        cur = self.current
+        return cur is None or bool((await asyncio.wait({cur.done}, timeout=timeout))[0])
+
     def cancel_current(self, op: str | None = None, when: Callable[[dict[str, Any]], bool] | None = None) -> None:
         """Its caller gets ``WorkerCancelled``, or the result if the op cannot stop any more."""
         cur = self.current
@@ -338,6 +364,9 @@ class WorkerClient:
                     if aio.closing():
                         raise WorkerDied(f"the engine is shutting down: the {self.name} worker is not started again")
                     await self._spawn()
+                if not req.msg:
+                    req.done.set_result({})
+                    continue
                 await self._exchange(req)
             except Exception as exc:
                 if not req.done.done():
@@ -384,6 +413,8 @@ class WorkerClient:
         self._ready = loop.create_future()
         exited: asyncio.Future[int] = loop.create_future()
         self._exited = exited
+        if self.first_line is not None:
+            self._write(self.first_line)
         aio.spawn(self._read(proc, exited), name=f"{self.name}-reader")
         done, _ = await asyncio.wait(
             {self._ready, exited}, timeout=self.start_timeout, return_when=asyncio.FIRST_COMPLETED
@@ -439,6 +470,8 @@ class WorkerClient:
             if msg["event"] == "ready":
                 if self._ready is not None and not self._ready.done():
                     self._ready.set_result(None)
+            elif self.on_event is not None:
+                self.on_event(msg)
             else:
                 log.info("%s worker: %s", self.name, msg)
             return

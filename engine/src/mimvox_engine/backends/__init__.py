@@ -39,6 +39,7 @@ class TtsBackend(abc.ABC):
     designs: bool = False
     copies_accent: bool = True  # False: the reference clip gives only the timbre
     marks: frozenset[str] = frozenset(marks.SPEEDS)
+    transcript: bool = False  # clones from the clip and the text said in it
     ran_short = False  # ran out of memory: Auto tries the other models first until it is named again
 
     @abc.abstractmethod
@@ -77,6 +78,16 @@ class TtsBackend(abc.ABC):
 
     async def close(self) -> None:  # noqa: B027
         """Stop any process the backend started and await its exit."""
+
+    def loaded(self) -> bool:
+        """False when the next request loads the model first."""
+        return True
+
+    async def prepare(self) -> None:  # noqa: B027
+        """Load the model, as its next request would."""
+
+    def on_cpu(self) -> bool:
+        return False
 
     def count_tokens(self, text: str) -> int:
         return max(1, len(text) // 3)
