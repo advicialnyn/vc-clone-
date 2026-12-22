@@ -78,9 +78,16 @@ fn chapters(part: &Part) -> Result<Vec<(u32, Option<u32>)>, Failure> {
 
 fn numbered(chapters: &Value, at: u32) -> Option<Value> {
     let mut chapter = chapters.get(at as usize)?.clone();
-    let number = chapter.as_object_mut()?.entry("number").or_insert(Value::Null);
+    let fields = chapter.as_object_mut()?;
+    let number = fields.entry("number").or_insert(Value::Null);
     if number.is_null() {
         *number = (at + 1).into();
+    }
+    // The engine's `_clean_chapters` names an untitled chapter by its place in the request, which here is only a part
+    // of the book.
+    let title = fields.entry("title").or_insert("".into());
+    if title.as_str().is_some_and(|title| title.trim().is_empty()) {
+        *title = format!("Chapter {}", at + 1).into();
     }
     Some(chapter)
 }

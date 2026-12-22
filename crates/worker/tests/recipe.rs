@@ -356,6 +356,16 @@ fn a_chapter_that_has_a_number_keeps_it() {
 }
 
 #[test]
+fn an_untitled_chapter_keeps_the_name_it_would_have_in_the_whole_book() {
+    let setup = Setup::new();
+    let mut recipe = book(&["One.", "Two.", "Three.", "Four.", "Five."], &[&[0], &[1], &[2], &[3], &[4]]);
+    recipe.params["chapters"][3]["title"] = " \n".into();
+    setup.run(recipe, &[3], Recorder::default()).0.unwrap();
+    let chapters = &setup.requests("book.start")[0]["chapters"];
+    assert_eq!(chapters, &json!([{ "title": "Chapter 4", "text": "Four.", "number": 4 }]));
+}
+
+#[test]
 fn each_chapter_is_handed_over_as_soon_as_it_is_made() {
     // The engine ends in the second chapter, so `book.done` never comes.
     let (ran, sink) =
