@@ -4,6 +4,9 @@ use std::cmp::Reverse;
 pub const V: u8 = 1;
 /// Seconds a `wait` request is held open at most.
 pub const WAIT_S: u64 = 50;
+/// The app has names for so many speeds: of a longer price list it offers the first ones.
+pub const TIERS: usize = 3;
+pub const MAX_TIERS: usize = 8;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Proof {
@@ -33,7 +36,7 @@ pub enum Unit {
 pub struct Prices {
     pub rev: u32,
     /// Workers per tier, slowest first.
-    pub workers: [u8; 3],
+    pub workers: Vec<u8>,
     pub starter: u32,
     pub keep_days: u8,
     pub consent: u32,
@@ -48,26 +51,18 @@ pub struct Price {
     pub model: String,
     pub unit: Unit,
     /// Credits for 1,000 units, per tier.
-    pub per_1000: [u32; 3],
+    pub per_1000: Vec<u32>,
     pub min_units: u64,
     pub max_units: u64,
     /// One worker's seconds for one unit.
     pub secs_per_unit: f32,
     pub start_s: f32,
-    /// Graphics cards in each worker, per tier. Only training uses more than one.
-    #[serde(default = "one_card")]
-    pub cards: [u8; 3],
-    /// How many times faster the work itself measured at each tier's cards than with one.
-    #[serde(default = "same_speed")]
-    pub speed: [f32; 3],
-}
-
-fn one_card() -> [u8; 3] {
-    [1; 3]
-}
-
-fn same_speed() -> [f32; 3] {
-    [1.0; 3]
+    /// Graphics cards in each worker, per tier; empty for one each. Only training uses more than one.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub cards: Vec<u8>,
+    /// How many times faster the work itself measured at each tier's cards than with one; empty for no difference.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub speed: Vec<f32>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -94,18 +89,29 @@ impl Prices {
         of(model).or_else(|| of(""))
     }
 
+    /// The row has a price for each tier of the list. The client leaves out a row that has not; a server checks its own.
+    pub fn is_whole(&self, row: &Price) -> bool {
+        let tiers = self.workers.len();
+        let fits = |len: usize| len == 0 || len == tiers;
+        (1..=MAX_TIERS).contains(&tiers)
+            && row.per_1000.len() == tiers
+            && fits(row.cards.len())
+            && fits(row.speed.len())
+    }
+
     /// One offer per tier that uses a different number of workers or cards, slowest first; empty when the job is too
     /// small, too large or has no row.
     pub fn offers(&self, kind: Kind, model: &str, parts: &[u64]) -> Vec<Offer> {
-        let Some(row) = self.row(kind, model) else { return Vec::new() };
+        let Some(row) = self.row(kind, model).filter(|row| self.is_whole(row)) else { return Vec::new() };
         let units = parts.iter().fold(0, |sum: u64, part| sum.saturating_add(*part));
         if units < row.min_units || units > row.max_units {
             return Vec::new();
         }
         let mut offers: Vec<Offer> = Vec::new();
-        for (tier, &most) in self.workers.iter().enumerate() {
+        for (tier, (&most, &per_1000)) in self.workers.iter().zip(&row.per_1000).take(TIERS).enumerate() {
             let workers = usize::from(most).min(parts.len()) as u8;
-            let cards = row.cards[tier];
+            let cards = row.cards.get(tier).copied().unwrap_or(1);
+            let speed = row.speed.get(tier).copied().unwrap_or(1.0);
             if offers.last().is_some_and(|o| (o.workers, o.cards) == (workers, cards)) {
                 continue;
             }
@@ -115,8 +121,8 @@ impl Prices {
                 tier: tier as u8,
                 workers,
                 cards,
-                credits: credits(row.per_1000[tier], units),
-                about_s: row.start_s + heaviest as f32 * row.secs_per_unit / row.speed[tier],
+                credits: credits(per_1000, units),
+                about_s: row.start_s + heaviest as f32 * row.secs_per_unit / speed,
             });
         }
         offers
@@ -385,7 +391,10 @@ pub mod client {
         if let Some(rows) = prices.get_mut("rows").and_then(|rows| rows.as_array_mut()) {
             rows.retain(|row| Price::deserialize(row).is_ok());
         }
-        serde_json::from_value(prices).map_err(|_| unexpected())
+        let mut prices: Prices = serde_json::from_value(prices).map_err(|_| unexpected())?;
+        let rows = std::mem::take(&mut prices.rows);
+        prices.rows = rows.into_iter().filter(|row| prices.is_whole(row)).collect();
+        Ok(prices)
     }
 
     /// Blocking.
@@ -515,6 +524,58 @@ pub mod client {
             assert!(serde_json::from_str::<Prices>(NEWER).is_err(), "the server refuses its own file with such a row");
         }
 
+        /// A list with these tiers, a book row, and a redub row with these prices and `more` fields.
+        fn tiers(workers: &str, book: &str, dub: &str, more: &str) -> Prices {
+            let row = |kind: &str, per_1000: &str, more: &str| {
+                format!(
+                    r#"{{"kind":"{kind}","model":"","unit":"chars","per_1000":{per_1000},"min_units":1,
+                        "max_units":9000,"secs_per_unit":1.0,"start_s":1.0{more}}}"#
+                )
+            };
+            let rows = [row("book", book, ""), row("dub", dub, more)].join(",");
+            let text = format!(
+                r#"{{"rev":3,"workers":{workers},"starter":300,"keep_days":7,"consent":1,"packs":[],"rows":[{rows}]}}"#
+            );
+            let (server, _asked) = once(200, &text);
+            prices(&server).unwrap()
+        }
+
+        #[test]
+        fn a_list_with_more_or_fewer_tiers_offers_those_the_app_has_names_for() {
+            for (workers, per_1000, offered) in [
+                ("[1,3,8,16]", "[10,20,30,40]", vec![(0, 1, 80), (1, 3, 160), (2, 8, 240)]),
+                ("[1,3]", "[10,20]", vec![(0, 1, 80), (1, 3, 160)]),
+                ("[2]", "[10]", vec![(0, 2, 80)]),
+            ] {
+                let prices = tiers(workers, per_1000, per_1000, "");
+                let offers = prices.offers(Kind::Book, "zonos", &[500; 16]);
+                let seen: Vec<_> = offers.iter().map(|o| (o.tier, o.workers, o.credits)).collect();
+                assert_eq!(seen, offered, "{workers}");
+            }
+            let more = r#","cards":[1,1,2,4],"speed":[1.0,1.0,2.0,3.0]"#;
+            let offers = tiers("[1,1,1,1]", "[1,1,1,1]", "[1,1,1,1]", more).offers(Kind::Dub, "", &[1_000]);
+            assert_eq!(offers.iter().map(|o| (o.tier, o.cards)).collect::<Vec<_>>(), [(0, 1), (2, 2)]);
+        }
+
+        #[test]
+        fn a_row_that_does_not_fit_the_tiers_is_skipped_and_the_others_are_kept() {
+            for (dub, more) in [
+                ("[1,2]", ""),
+                ("[1,2,3,4]", ""),
+                ("[]", ""),
+                ("[1,2,3]", r#","cards":[1,2]"#),
+                ("[1,2,3]", r#","speed":[1.0,2.0,3.0,4.0]"#),
+            ] {
+                let prices = tiers("[1,3,8]", "[2,4,8]", dub, more);
+                assert_eq!(prices.rows.iter().map(|row| row.kind).collect::<Vec<_>>(), [Kind::Book], "{dub} {more}");
+            }
+            let nine = "[1,1,1,1,1,1,1,1,1]";
+            for workers in ["[]", nine] {
+                let prices = tiers(workers, workers, workers, "");
+                assert_eq!((prices.rows.len(), prices.rev), (0, 3), "{workers}");
+            }
+        }
+
         #[test]
         fn the_balance_is_asked_for_first_and_then_the_prices() {
             let (server, asked) = in_turn(&[(200, r#"{"credits":7}"#), (200, NEWER)]);
@@ -611,7 +672,7 @@ mod tests {
     fn prices() -> Prices {
         Prices {
             rev: 1,
-            workers: [1, 3, 8],
+            workers: vec![1, 3, 8],
             starter: 300,
             keep_days: 7,
             consent: 1,
@@ -620,25 +681,25 @@ mod tests {
                     kind: Kind::Book,
                     model: "zonos".into(),
                     unit: Unit::Chars,
-                    per_1000: [2, 4, 8],
+                    per_1000: vec![2, 4, 8],
                     min_units: 2_000,
                     max_units: 20_000_000,
                     secs_per_unit: 0.0032,
                     start_s: 120.0,
-                    cards: one_card(),
-                    speed: same_speed(),
+                    cards: vec![],
+                    speed: vec![],
                 },
                 Price {
                     kind: Kind::Dub,
                     model: String::new(),
                     unit: Unit::MediaSeconds,
-                    per_1000: [170, 170, 170],
+                    per_1000: vec![170, 170, 170],
                     min_units: 60,
                     max_units: 14_400,
                     secs_per_unit: 1.0,
                     start_s: 120.0,
-                    cards: one_card(),
-                    speed: same_speed(),
+                    cards: vec![],
+                    speed: vec![],
                 },
             ],
             packs: vec![],
@@ -651,13 +712,13 @@ mod tests {
             kind: Kind::Train,
             model: String::new(),
             unit: Unit::TrainSteps,
-            per_1000: [150, 260, 450],
+            per_1000: vec![150, 260, 450],
             min_units: 1,
             max_units: 1_000_000,
             secs_per_unit: 1.72,
             start_s: 90.0,
-            cards: [1, 2, 4],
-            speed: [1.0, 1.8, 3.0],
+            cards: vec![1, 2, 4],
+            speed: vec![1.0, 1.8, 3.0],
         });
         prices
     }
@@ -696,7 +757,11 @@ mod tests {
     #[test]
     fn a_row_without_cards_reads_as_one_card_at_one_speed() {
         let p: Price = serde_json::from_str(r#"{"kind":"dub","model":"","unit":"media_seconds","per_1000":[170,170,170],"min_units":60,"max_units":14400,"secs_per_unit":1.0,"start_s":90.0}"#).unwrap();
-        assert_eq!((p.cards, p.speed), ([1, 1, 1], [1.0, 1.0, 1.0]));
+        assert!(p.cards.is_empty() && p.speed.is_empty());
+        let mut prices = prices();
+        prices.rows = vec![p];
+        let offers = prices.offers(Kind::Dub, "", &[600]);
+        assert_eq!(offers.iter().map(|o| (o.cards, o.about_s)).collect::<Vec<_>>(), [(1, 690.0)]);
     }
 
     #[test]

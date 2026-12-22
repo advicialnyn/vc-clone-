@@ -51,7 +51,7 @@ async fn prices() -> Json<Prices> {
     let pack = Pack { id: "small".into(), credits: 5_000, usd_cents: 1_000, czk_halere: 23_000 };
     Json(Prices {
         rev: 1,
-        workers: [1, 3, 8],
+        workers: vec![1, 3, 8],
         starter: 300,
         keep_days: 7,
         consent: 1,
