@@ -1072,7 +1072,8 @@ A text you add while others wait or are being made plays in its turn. When it is
 
 - If an item of the queue is playing, it is not cut off, and the new text plays in its turn.
 - Otherwise (the player is closed, paused, at the end of its track, or plays something that is not in the queue, such as
-  a voice sample) the new text plays at once, while it is made.
+  a voice sample) the new text plays at once, while it is made. When it has to wait, because the queue is paused or
+  other work runs, what plays is not cut off.
 
 What else decides what you hear:
 
@@ -1781,8 +1782,8 @@ well each one speaks your language is in the [voice model benchmark](voice-bench
 
 - **Changing the mode** restarts the engine. Press the switch while an item of [the queue](#the-queue) is being made, and
   the mode changes when that item is done, before the next one starts: it waits only for that item, not for the whole
-  queue. To take the change back, press the mode that is still on. While other work runs, such as a book, a training or a
-  program that uses the API, the mode does not change: the switch says what is running. Choose the mode again afterwards.
+  queue. Press the switch again to take the change back. While other work runs, such as a book, a training or a program
+  that uses the API, the mode does not change: the switch says what is running. Press it again afterwards.
 - **Items in the queue** are made in the mode that is on when each one is made, not the one that was on when you added
   it. An item that Commercial mode refuses fails with the reason, and the next one starts.
 - **Greyed out in Commercial mode**, with the reason: OmniVoice, voices designed with it, exact Ukrainian word stress
