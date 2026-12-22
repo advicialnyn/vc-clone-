@@ -62,8 +62,8 @@
   modo comercial. Instala **Voz, música y efectos** en **Ajustes** > **Módulos**.
 * **Autoplay junto a Generar:** el interruptor **Reproducir los resultados al crearlos** de Ajustes ahora también está
   junto a Generar en Hablar, como **Autoplay: activado / desactivado**. Si lo activas mientras se genera la voz, esta
-  suena desde el principio. Con el autoplay activado, el control de volumen aparece ahora antes de las primeras
-  palabras.
+  suena desde el principio, después de lo que ya esté sonando. Con el autoplay activado, el control de volumen aparece
+  ahora antes de las primeras palabras.
 * **Muévete por la voz mientras aún se genera:** la barra del reproductor ahora tiene su control también mientras se
   genera un texto. Haz clic o arrastra dentro de la parte ya hecha para volver a oírla o avanzar; antes solo se podía
   cuando todo el texto estaba listo.
@@ -71,10 +71,10 @@
   textos uno tras otro. La cola se conserva al reiniciar la aplicación, y un texto que falla no detiene los demás. La
   nueva pestaña Cola muestra el texto que se está generando, los que esperan y los terminados, que siguen en la lista
   después de reiniciar. Allí puedes pausar la cola, quitar textos en espera y reintentar los que fallaron o se
-  detuvieron. El reproductor sigue la cola como una lista de reproducción y nunca corta el texto que está sonando; en la
-  pestaña Cola puedes reproducir cualquier texto que ya tenga sonido. Si pausas o cierras el reproductor, nada empieza
-  por sí solo hasta que pulses reproducir, actives Autoplay o añadas o reintentes un texto cuando ningún otro espera ni
-  se está generando.
+  detuvieron. El reproductor sigue la cola como una lista de reproducción, y la cola nunca corta un texto suyo que esté
+  sonando; en la pestaña Cola puedes reproducir cualquier texto que ya tenga sonido. Si pausas o cierras el reproductor,
+  nada empieza por sí solo hasta que pulses reproducir, actives Autoplay con el reproductor cerrado o añadas o
+  reintentes un texto cuando ningún otro espera ni se está generando.
 
 ## 0.13.3
 

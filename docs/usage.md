@@ -1046,9 +1046,12 @@ The **Queue** tab shows the items in three sections:
   [Results](#results-and-export) and in the `outputs` folder. The list keeps the 500 newest finished items.
 - **An item that fails** does not stop the queue: it shows the reason, for example that its model is not installed, and
   the next one starts.
-- **Other work goes first.** The queue holds only texts from Speak. While a voice trains, a book is read, or Edit or
-  Design works, it waits, and a line at the top of the tab says for what (*Waiting: A voice is training.*; not while the
-  queue is paused). It goes on by itself afterwards.
+- **Work that is already running goes first.** The queue holds only texts from Speak. While a voice trains, a book is
+  read, or Edit or Design works, it waits, and a line at the top of the tab says for what (*Waiting: A voice is
+  training.*; not while the queue is paused). It goes on by itself afterwards.
+- **To start other work while items wait**, such as a book, a training, Edit, Design, moving the data folder or a change
+  in Modules, press **Pause queue**: the work can start when the item being made is done. Otherwise the next item starts
+  first. Press **Resume queue** once the work runs, and the queue goes on after it.
 - **After a restart** the queue comes back and goes on by itself, unless you paused it. An item that was being made when
   the app closed or the engine stopped is made again from its beginning; after three such starts it is marked as failed.
 
@@ -1078,8 +1081,8 @@ What else decides what you hear:
   result of the queue in [Results](#results-and-export) does the same. The item in the player has a coloured border, and
   its button pauses it.
 - **Pause** the player or close it with **×**, and the queue goes on in silence and starts no track by itself. It plays
-  again when you press **Play** in the player, choose an item, turn Autoplay on, or add a text or press **Try again** on
-  one while none waits or is being made.
+  again when you press **Play** in the player, choose an item, or, with Autoplay on, add a text or press **Try again** on
+  one while none waits or is being made. After **×** it also plays again when you turn Autoplay on.
 - **Autoplay off** does not stop the track that plays. When you turn it on, the queue goes on after the item that played
   last or the last one finished while it was off, whichever came later. So items finished while it was off do not play by
   themselves, unless you played an older item after that: then the finished items after it play first, and the one being

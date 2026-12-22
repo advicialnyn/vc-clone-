@@ -68,8 +68,8 @@
   encore disponible en mode commercial. Installez **Voix, musique et effets** dans **Réglages** > **Modules**.
 * **Lecture auto à côté de Générer :** l’interrupteur **Lire les résultats dès leur création** des Réglages est
   désormais aussi à côté de Générer dans Parler, sous le nom **Lecture auto : activée / désactivée**. Activez-le pendant
-  la génération, et la parole est lue depuis le début. Quand il est activé, le réglage du volume apparaît désormais
-  avant les premiers mots.
+  la génération, et la parole est lue depuis le début, après ce qui est déjà en cours de lecture. Quand il est activé,
+  le réglage du volume apparaît désormais avant les premiers mots.
 * **Se déplacer dans la parole pendant qu’elle est générée :** la barre du lecteur a désormais son curseur aussi pendant
   la génération d’un texte. Cliquez ou faites glisser dans la partie déjà prête pour la réécouter ou avancer ; avant, il
   fallait attendre que tout le texte soit prêt.
@@ -78,10 +78,10 @@
   texte qui échoue n’arrête pas les autres. Le nouvel onglet File montre le texte en cours de génération, ceux qui
   attendent et ceux qui sont terminés, qui restent dans la liste après un redémarrage. Vous pouvez y suspendre la file,
   retirer des textes en attente et réessayer ceux qui ont échoué ou ont été arrêtés. Le lecteur suit la file comme une
-  playlist et ne coupe jamais le texte en cours de lecture ; dans l’onglet File, vous pouvez écouter tout texte qui a
-  déjà du son. Une fois le lecteur mis en pause ou fermé, rien ne démarre tout seul tant que vous n’appuyez pas sur
-  lecture, n’activez pas la lecture auto ou n’ajoutez ni ne réessayez un texte alors qu’aucun autre n’attend ni n’est en
-  cours de génération.
+  playlist, et la file ne coupe jamais un de ses propres textes en cours de lecture ; dans l’onglet File, vous pouvez
+  écouter tout texte qui a déjà du son. Une fois le lecteur mis en pause ou fermé, rien ne démarre tout seul tant que
+  vous n’appuyez pas sur lecture, n’activez pas la lecture auto une fois le lecteur fermé ou n’ajoutez ni ne réessayez
+  un texte alors qu’aucun autre n’attend ni n’est en cours de génération.
 
 ## 0.13.3
 

@@ -57,17 +57,17 @@
   picture. Singing stays with the music. It is not available in Commercial mode yet. Install **Speech, music and
   effects** in **Settings** > **Modules**.
 * **Autoplay next to Generate:** the **Play results as they are made** switch from Settings is now also next to Generate
-  in Speak, as **Autoplay: on / off**. Turn it on while speech is being made, and that speech plays from its beginning.
-  With autoplay on, the volume control now shows before the first words play.
+  in Speak, as **Autoplay: on / off**. Turn it on while speech is being made, and that speech plays from its beginning,
+  after what is already playing. With autoplay on, the volume control now shows before the first words play.
 * **Seek while speech is still being made:** the player bar now has its knob while a text is generated. Click or drag
   inside the part made so far to hear it again or skip ahead; before, seeking worked only once the whole text was ready.
 * **A queue in Speak:** Generate now adds your text to a queue, also while another text is being made. Mimvox makes the
   texts one after another. The queue is still there after a restart, and a text that fails does not stop the others. A
   new Queue tab lists the text being made, those that wait and the finished ones, which stay in the list after a restart
   too. There you can pause the queue, remove waiting texts, and try failed or stopped ones again. The player follows the
-  queue like a playlist and never cuts off the text that is playing; in the Queue tab you can play any text that already
-  has sound. Once you pause or close the player, nothing starts by itself until you press play, turn Autoplay on, or add
-  or retry a text while no other is waiting or being made.
+  queue like a playlist, and the queue never cuts off a text of its own that is playing; in the Queue tab you can play
+  any text that already has sound. Once you pause or close the player, nothing starts by itself until you press play,
+  turn Autoplay on with the player closed, or add or retry a text while no other is waiting or being made.
 
 ## 0.13.3
 

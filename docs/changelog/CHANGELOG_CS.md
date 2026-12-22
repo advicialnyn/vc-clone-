@@ -57,16 +57,17 @@
   **Nastavení** > **Moduly**.
 * **Autopřehrávání vedle tlačítka Generovat:** přepínač **Přehrávat výsledky hned** z Nastavení je teď i vedle tlačítka
   Generovat v Řeči jako **Autopřehrávání: zapnuto / vypnuto**. Když ho zapnete, zatímco řeč vzniká, přehraje se od
-  začátku. Když je zapnutý, ovládání hlasitosti se teď zobrazí ještě před prvními slovy.
+  začátku, a to až po tom, co už hraje. Když je zapnutý, ovládání hlasitosti se teď zobrazí ještě před prvními slovy.
 * **Posouvání, i když řeč ještě vzniká:** lišta přehrávače má teď jezdec i během generování textu. Kliknutím nebo
   tažením v už hotové části si ji poslechnete znovu nebo přeskočíte dopředu; dřív to šlo, až když byl hotový celý text.
 * **Fronta v Řeči:** Generovat teď přidá text do fronty, i když se zrovna vytváří jiný. Mimvox vytváří texty jeden po
   druhém. Fronta zůstane i po restartu aplikace a text, který se nepovede, nezastaví ostatní. Nová karta Fronta ukazuje
   text, který se právě vytváří, čekající texty i hotové, a ty v seznamu zůstanou i po restartu. Frontu tam můžete
   pozastavit, čekající texty odebrat a nepovedené nebo zastavené zkusit znovu. Přehrávač prochází frontu jako playlist a
-  nikdy nepřeruší text, který právě hraje; na kartě Fronta můžete přehrát kterýkoli text, který už má zvuk. Když
-  přehrávač pozastavíte nebo zavřete, nic se nespustí samo, dokud nestisknete přehrávání, nezapnete autopřehrávání nebo
-  nepřidáte či nezkusíte znovu text ve chvíli, kdy žádný jiný nečeká ani se nevytváří.
+  fronta nikdy nepřeruší svůj vlastní text, který právě hraje; na kartě Fronta můžete přehrát kterýkoli text, který už
+  má zvuk. Když přehrávač pozastavíte nebo zavřete, nic se nespustí samo, dokud nestisknete přehrávání, nezapnete
+  autopřehrávání při zavřeném přehrávači nebo nepřidáte či nezkusíte znovu text ve chvíli, kdy žádný jiný nečeká ani se
+  nevytváří.
 
 ## 0.13.3
 
