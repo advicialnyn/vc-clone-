@@ -645,7 +645,8 @@ docker logs -f mimvox-receive
 ```
 
 The first start downloads the engine and the models. The log then shows the line with the word `ADDRESS` in it, because
-a container does not know the address of its computer: put that address in its place. Leave out `--gpus all` on a
+a container does not know the address of its computer: put that address in its place. A rented machine often opens
+another port to the outside in place of 7862: then write that port into the line too. Leave out `--gpus all` on a
 computer without an NVIDIA card. The log holds the code, so whoever can read it can use the computer.
 
 ---

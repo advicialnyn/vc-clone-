@@ -82,7 +82,10 @@ async fn listen(options: &Options, data_dir: &FullPath, hub: &Hub) -> anyhow::Re
     eprintln!("mimvox-server: the line above lets a host in; it holds the code, so give it to nobody else");
     let others: Vec<String> = hosts.collect();
     if own.is_empty() {
-        eprintln!("mimvox-server: write the address of this computer in place of {ADDRESS}");
+        eprintln!(
+            "mimvox-server: write the address of this computer in place of {ADDRESS}, and another port in place of \
+             {port} if that is the one open to the outside"
+        );
     } else if !others.is_empty() {
         eprintln!("mimvox-server: other addresses of this computer: {}", others.join(", "));
     }
