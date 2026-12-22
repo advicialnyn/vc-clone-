@@ -296,6 +296,27 @@ def test_no_systemd_run_leaves_the_engine_as_it_is(monkeypatch):
     memguard.enter_scope()
 
 
+@pytest.mark.parametrize(
+    ("group", "scoped", "limited", "own"),
+    [
+        ("/", False, True, True),  # a container
+        ("/", False, False, False),  # no container: the root of the whole computer has no limit
+        ("/user.slice/app.scope", False, True, False),
+        ("/user.slice/run-r1.scope", True, True, True),
+        ("/user.slice/app.scope", True, True, False),
+    ],
+)
+def test_only_the_engines_own_group_is_watched(tmp_path, monkeypatch, group, scoped, limited, own):
+    folder = tmp_path / group.strip("/")
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "memory.pressure").touch()
+    if limited:
+        (folder / "memory.max").touch()
+    monkeypatch.setattr(memguard, "CGROUPS", tmp_path)
+    monkeypatch.setattr(memguard, "_text_of_own_group", lambda: f"0::{group}\n")
+    assert memguard._own_cgroup(scoped) == (folder if own else None)
+
+
 def test_the_language_model_short_of_graphics_memory_is_recognised():
     line = "common_init_: failed to create context with model 'gemma-4-12b-it-Q4_K_M.gguf'"
     assert llama.NO_ROOM.search(line)
