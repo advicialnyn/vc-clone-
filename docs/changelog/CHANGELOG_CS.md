@@ -16,7 +16,8 @@
 * **Návrh s dots.tts přečte nejvýše 12 sekund:** v delším textu se dots.tts často zastavil před koncem. Kde jazyk čte
   dots.tts, žádá teď Návrh text nejvýše na 12 sekund řeči.
 * **Linux na ARM64:** AppImage a .deb pro 64bitové počítače ARM, například desky ARM a servery. Mimvox na nich běží na
-  procesoru; s kartou NVIDIA instalace nainstaluje sestavení PyTorch s CUDA pro ARM, které zatím není vyzkoušené.
+  procesoru; s kartou NVIDIA instalace nainstaluje sestavení PyTorch s CUDA pro ARM, vyzkoušené na NVIDIA GB10: řeč,
+  překlad a trénink hlasu.
 * **RX 6700, 6600 a 6500 na Linuxu:** tyto karty teď spouštějí modely na grafické kartě; sestavení PyTorch pro Linux má
   kód jen pro čip RX 6800 a 6900, který zvládnou i ostatní karty RX 6000. Na takové kartě zatím nevyzkoušeno.
 * **Značky přízvuku v ruském textu pro ZONOS3-Mini:** značka přízvuku (+ před přízvučnou samohláskou nebo čárka) k

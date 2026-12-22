@@ -194,7 +194,7 @@ one; without one they run on the processor, which works but is several times slo
 | --- | --- | --- | --- | --- |
 | **Windows** x64 | **Yes** (CUDA) | **Yes** (ROCm) | **Yes** (XPU) | Yes, slow |
 | **Linux** x64 | **Yes** (CUDA) | **Yes** (ROCm) | **Yes** (XPU) | Yes, slow |
-| **Linux** ARM64 | Not tested (CUDA) | No | No | Yes, slow |
+| **Linux** ARM64 | **Yes** (CUDA) | No | No | Yes, slow |
 
 | System | Apple Silicon (M1 and later) | Intel |
 | --- | --- | --- |
@@ -211,7 +211,7 @@ This was not tested on such a card yet: if you have one, please tell how it went
 Intel Macs are not supported: the official PyTorch builds for them stopped at 2.2, and the speech engine needs 2.11 or
 newer. ARM64 Windows (Snapdragon laptops) is not built: PyTorch does not support its GPUs, so everything would run on
 the processor, and nobody has tried it. ARM64 Linux (ARM boards and servers) runs on the processor; with an NVIDIA card,
-setup installs PyTorch's CUDA build for ARM, which nobody has tried yet.
+setup installs PyTorch's CUDA build for ARM, tested on an NVIDIA GB10 (speech, translation and voice training).
 
 - **Installers:** Windows `setup.exe` (x64), Linux `.AppImage` and `.deb` (x64 and ARM64), and a macOS `.dmg` for Apple
   Silicon; every [release](https://github.com/tarpetos/mimvox/releases/latest) has them all.

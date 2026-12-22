@@ -90,9 +90,8 @@ class PeakMemory:
     QUERY = ("nvidia-smi", "--query-gpu=memory.used", "--format=csv,noheader,nounits")
 
     def __init__(self) -> None:
-        self.idle = self.peak = int(
-            subprocess.run(self.QUERY, capture_output=True, text=True, check=True).stdout.split()[0]
-        )
+        first = subprocess.run(self.QUERY, capture_output=True, text=True, check=True).stdout.split()[0]
+        self.idle = self.peak = int(first) if first.isdigit() else 0  # "[N/A]" on a GB10, which shares the RAM
         self.proc = subprocess.Popen([*self.QUERY, "-lms", "200"], stdout=subprocess.PIPE, text=True)
         threading.Thread(target=self._read, daemon=True).start()
 

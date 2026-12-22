@@ -100,7 +100,7 @@ def free_vram_gb():
     try:
         api = kit.accel(_torch())
         if api is not None:
-            return api.mem_get_info()[0] / 2**30
+            return kit.memory_info(api)[0] / 2**30
     except Exception:
         pass
     return 0.0

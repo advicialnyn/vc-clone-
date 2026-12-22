@@ -429,6 +429,19 @@ def test_the_memory_of_an_nvidia_card_is_read(monkeypatch):
     assert server._device_info({"device": {"backend": "cuda", "vendor": "nvidia"}})["vram_gb"] == 4.0
 
 
+def test_an_nvidia_card_that_shares_the_ram_keeps_its_name(monkeypatch):
+    import subprocess
+
+    from mimvox_engine import server
+
+    def smi(*args, **kwargs):
+        return subprocess.CompletedProcess(args, 0, stdout="NVIDIA GB10, [N/A]\n")
+
+    monkeypatch.setattr(server.subprocess, "run", smi)
+    info = server._device_info({"device": {"backend": "cuda", "vendor": "nvidia"}})
+    assert (info["name"], info["vram_gb"]) == ("NVIDIA GB10", 0.0)
+
+
 def test_the_nvidia_card_in_the_computer_wins_over_the_one_setup_saw(monkeypatch):
     import subprocess
 

@@ -8,6 +8,7 @@ import contextlib
 import errno
 import json
 import os
+import platform
 import re
 import shutil
 import sys
@@ -135,6 +136,19 @@ def disable_windows_miopen():
             torch.backends.cudnn.enabled = False
 
 
+MEMINFO = Path("/proc/meminfo")
+
+
+def memory_info(api):
+    """(free, total) bytes of the graphics card. A GB10 shares the RAM and does not count the file cache as free,
+    although the system gives it back: 6 GB free of 122 after an install, with 117 GB available."""
+    free, total = api.mem_get_info()
+    if platform.machine() == "aarch64" and getattr(api.get_device_properties(0), "is_integrated", False):
+        meminfo = MEMINFO.read_text(encoding="ascii")
+        free = max(free, min(total, int(re.search(r"MemAvailable:\s+(\d+)", meminfo).group(1)) * 1024))
+    return free, total
+
+
 def gpu_fence(start=False):
     """Call it with ``start=True`` right before a model is first loaded onto the GPU, and before every op (the worker
     loop does). Returns the cap in GB."""
@@ -143,7 +157,7 @@ def gpu_fence(start=False):
     if api is None:
         return None
     try:
-        free, total = api.mem_get_info()
+        free, total = memory_info(api)
         held = api.memory_reserved()
         allow = held + free
         api.set_per_process_memory_fraction(max(0.01, min(1.0, allow / total)))

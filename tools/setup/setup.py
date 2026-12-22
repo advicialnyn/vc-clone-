@@ -114,9 +114,7 @@ BIN_NAME = "mimvox"
 # Pinned upstream revisions: bump deliberately.
 APPLIO_COMMIT = "6d5d9511b7e719b1f613362bc767e841ad72fa72"
 APPLIO_SOURCE = Path(__file__).absolute().parents[2] / "engine" / "vendor" / "applio"
-TORCH_CUDA_INDEX = "https://download.pytorch.org/whl/cu128"
-# The newest CUDA build with code for compute capability below 7.5 (GTX 10 series, Volta): cu128 starts at 7.5.
-TORCH_CUDA_OLD_INDEX = "https://download.pytorch.org/whl/cu126"
+TORCH_CUDA_INDEX = "https://download.pytorch.org/whl/cu"  # + the build of Gpu.cuda_build without the dot
 TORCH_ROCM_INDEX = "https://download.pytorch.org/whl/rocm7.2"
 GPU_BACKENDS = ("cuda", "rocm", "xpu")
 TORCH_XPU_INDEX = "https://download.pytorch.org/whl/xpu"
@@ -1289,12 +1287,21 @@ class Gpu:
     vendor: str = ""  # nvidia | amd | intel | apple; none for the CPU
     arch: str = ""  # gfx target for modular ROCm wheels on Windows (e.g. "gfx1200"); NVIDIA: compute capability
 
-    def old_nvidia(self) -> bool:
-        """An NVIDIA card PyTorch's CUDA 12.8 build has no code for."""
+    def cuda_build(self) -> str:
+        """PyTorch's CUDA build for this card: 12.6 is the newest with code for compute capability below 7.5 (GTX 10
+        series, Volta), 12.9 the first whose run-time compiler knows 12.1 (GB10, ARM only)."""
         try:
-            return self.backend == "cuda" and float(self.arch) < 7.5
+            capability = float(self.arch)
         except ValueError:
-            return False
+            return "12.8"
+        return "12.6" if capability < 7.5 else "12.9" if capability == 12.1 else "12.8"
+
+    def old_nvidia(self) -> bool:
+        return self.backend == "cuda" and self.cuda_build() == "12.6"
+
+    def size(self) -> str:
+        """For the messages; empty for a card that does not state it, such as the GB10, which shares the RAM."""
+        return f", {self.vram_gb:.0f} GB" if self.vram_gb else ""
 
 
 def amd_gpu() -> Gpu | None:
@@ -1836,11 +1843,7 @@ class Setup:
                     f"Intel GPU. Install {package} and run setup again."
                 )
         elif self.gpu.backend == "cuda":
-            say(
-                f"GPU backend: cuda ({self.gpu.name}, {self.gpu.vram_gb:.0f} GB)"
-                if self.gpu.name
-                else "GPU backend: cuda"
-            )
+            say(f"GPU backend: cuda ({self.gpu.name}{self.gpu.size()})" if self.gpu.name else "GPU backend: cuda")
             if self.gpu.old_nvidia():
                 say(
                     f"Compute capability {self.gpu.arch}: installing PyTorch's CUDA 12.6 build, the newest with code "
@@ -2358,10 +2361,10 @@ class Setup:
 
     def _device_stamp(self) -> str:
         """The torch build, with the gfx target on Windows (a card with another target needs other device wheels), or
-        the older CUDA build an old NVIDIA card needs."""
+        the CUDA build of an NVIDIA card that needs another one than 12.8."""
         backend = self.gpu.backend
-        if self.gpu.old_nvidia():
-            return "cuda cu126"
+        if backend == "cuda" and self.gpu.cuda_build() != "12.8":
+            return f"cuda cu{self.gpu.cuda_build().replace('.', '')}"
         return f"{backend} {self.gpu.arch}" if backend == "rocm" and self.gpu.arch else backend
 
     def _stamp_value(self, commit: str) -> str:
@@ -2369,7 +2372,7 @@ class Setup:
 
     def _build_note(self) -> str:
         notes = {
-            "cuda": f"CUDA {'12.6' if self.gpu.old_nvidia() else '12.8'} build; a few GB",
+            "cuda": f"CUDA {self.gpu.cuda_build()} build; a few GB",
             "rocm": "ROCm build; a few GB",
             "xpu": "Intel XPU build; a few GB",
         }
@@ -2392,7 +2395,7 @@ class Setup:
                 "unsafe-best-match",
             ]
         if backend in GPU_BACKENDS:
-            cuda = TORCH_CUDA_OLD_INDEX if self.gpu.old_nvidia() else TORCH_CUDA_INDEX
+            cuda = TORCH_CUDA_INDEX + self.gpu.cuda_build().replace(".", "")
             index = {"cuda": cuda, "rocm": TORCH_ROCM_INDEX, "xpu": TORCH_XPU_INDEX}[backend]
             return [*args, "--extra-index-url", index, "--index-strategy", "unsafe-best-match"]
         if backend == "cpu" and self.plat != "macos":

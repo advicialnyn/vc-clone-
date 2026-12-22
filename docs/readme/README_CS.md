@@ -193,7 +193,7 @@ ní běží na procesoru, což funguje, ale je to několikrát pomalejší (tré
 | --- | --- | --- | --- | --- |
 | **Windows** x64 | **Ano** (CUDA) | **Ano** (ROCm) | **Ano** (XPU) | Ano, pomalu |
 | **Linux** x64 | **Ano** (CUDA) | **Ano** (ROCm) | **Ano** (XPU) | Ano, pomalu |
-| **Linux** ARM64 | Nevyzkoušeno (CUDA) | Ne | Ne | Ano, pomalu |
+| **Linux** ARM64 | **Ano** (CUDA) | Ne | Ne | Ano, pomalu |
 
 | Systém | Apple Silicon (M1 a novější) | Intel |
 | --- | --- | --- |
@@ -210,7 +210,8 @@ takové kartě to zatím nebylo vyzkoušeno: pokud ji máte, napište prosím, j
 Počítače Mac s procesorem Intel podporované nejsou: oficiální sestavení PyTorch pro ně skončila u verze 2.2 a hlasové
 jádro potřebuje 2.11 nebo novější. Verze pro Windows na ARM64 (notebooky se Snapdragonem) nevzniká: jejich GPU PyTorch
 nepodporuje, takže by všechno běželo na procesoru, a nikdo ji nevyzkoušel. Linux na ARM64 (desky ARM a servery) běží na
-procesoru; s kartou NVIDIA instalace nainstaluje sestavení PyTorch s CUDA pro ARM, které zatím nikdo nevyzkoušel.
+procesoru; s kartou NVIDIA instalace nainstaluje sestavení PyTorch s CUDA pro ARM, vyzkoušené na NVIDIA GB10 (řeč,
+překlad a trénink hlasu).
 
 - **Instalační soubory:** pro Windows `setup.exe` (x64), pro Linux `.AppImage` a `.deb` (x64 a ARM64) a pro macOS na
   Apple Silicon `.dmg`; všechny jsou u každého [vydání](https://github.com/tarpetos/mimvox/releases/latest).

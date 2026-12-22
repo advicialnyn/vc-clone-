@@ -122,6 +122,29 @@ def test_the_fence_and_the_cache_release_use_the_card_of_this_torch(monkeypatch,
     assert api.emptied == 1
 
 
+@pytest.mark.parametrize(
+    ("machine", "integrated", "available_gb", "cap_gb"),
+    [
+        ("aarch64", 1, 11, 12.0),
+        ("aarch64", 1, 9, 10.0),
+        ("aarch64", 1, 40, 13.0),
+        ("aarch64", 0, 11, 9.0),
+        ("x86_64", 1, 11, 9.0),
+    ],
+)
+def test_a_card_that_shares_the_ram_may_use_what_the_file_cache_holds(
+    monkeypatch, tmp_path, machine, integrated, available_gb, cap_gb
+):
+    torch = fake_torch("cuda")
+    torch.cuda.get_device_properties = lambda _index: SimpleNamespace(is_integrated=integrated)
+    meminfo = tmp_path / "meminfo"
+    meminfo.write_text(f"MemTotal: 1 kB\nMemFree: 2 kB\nMemAvailable:   {available_gb * 2**20} kB\n")
+    monkeypatch.setattr(worker_kit, "MEMINFO", meminfo)
+    monkeypatch.setattr(worker_kit.platform, "machine", lambda: machine)
+    monkeypatch.setitem(sys.modules, "torch", torch)
+    assert worker_kit.gpu_fence(start=True) == cap_gb
+
+
 @pytest.mark.parametrize("kind", ["mps", "cpu"])
 def test_no_fence_without_a_card(monkeypatch, kind):
     monkeypatch.setitem(sys.modules, "torch", fake_torch(kind))

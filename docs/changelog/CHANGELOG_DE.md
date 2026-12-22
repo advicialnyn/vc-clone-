@@ -19,8 +19,8 @@
 * **Gestaltung mit dots.tts liest bis zu 12 Sekunden:** In einem längeren Text hörte dots.tts oft vor dem Ende auf. Wo
   dots.tts die Sprache liest, bittet Gestaltung jetzt um einen Text von höchstens 12 Sekunden Sprache.
 * **Linux auf ARM64:** ein AppImage und ein .deb für 64-Bit-ARM-Computer wie ARM-Boards und Server. Mimvox läuft dort
-  auf dem Prozessor; mit einer NVIDIA-Karte installiert die Einrichtung den CUDA-Build von PyTorch für ARM, der noch
-  nicht getestet ist.
+  auf dem Prozessor; mit einer NVIDIA-Karte installiert die Einrichtung den CUDA-Build von PyTorch für ARM, getestet auf
+  einer NVIDIA GB10: Sprechen, Übersetzung und Stimmtraining.
 * **RX 6700, 6600 und 6500 unter Linux:** Diese Karten führen die Modelle jetzt auf der Grafikkarte aus; der Linux-Build
   von PyTorch enthält Code nur für den Chip der RX 6800 und 6900, den auch die anderen RX-6000-Karten ausführen. Noch
   nicht auf einer solchen Karte getestet.

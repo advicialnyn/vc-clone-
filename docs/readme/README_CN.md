@@ -157,7 +157,7 @@ Mimvox 能在哪些系统上运行，以及用什么硬件计算。只要有受�
 | --- | --- | --- | --- | --- |
 | **Windows** x64 | **支持**（CUDA） | **支持**（ROCm） | **支持**（XPU） | 支持，较慢 |
 | **Linux** x64 | **支持**（CUDA） | **支持**（ROCm） | **支持**（XPU） | 支持，较慢 |
-| **Linux** ARM64 | 未测试（CUDA） | 不支持 | 不支持 | 支持，较慢 |
+| **Linux** ARM64 | **支持**（CUDA） | 不支持 | 不支持 | 支持，较慢 |
 
 | 系统 | Apple Silicon（M1 及更新） | Intel |
 | --- | --- | --- |
@@ -167,7 +167,7 @@ Windows 上的 AMD 显卡和 Intel 显卡是 0.11.0 的新增支持。Intel 显�
 
 GTX 10 系列（GTX 1050 至 1080 Ti）NVIDIA 显卡会安装 PyTorch 的 CUDA 12.6 版本，这是包含它们代码的最新版本。尚未在这类显卡上测试：如果你有这样的显卡，请在 [#455](https://github.com/tarpetos/mimvox/issues/455) 告诉我们使用情况。
 
-不支持 Intel 芯片的 Mac：PyTorch 官方为它们提供的版本停在了 2.2，而语音引擎需要 2.11 或更新版本。ARM64 的 Windows（Snapdragon 笔记本）没有构建版本：PyTorch 不支持它们的 GPU，所有计算都只能在处理器上进行，而且还没有人试过。ARM64 的 Linux（ARM 开发板和服务器）在处理器上运行；有 NVIDIA 显卡时，安装程序会安装适用于 ARM 的 PyTorch CUDA 版本，目前还没有人试过。
+不支持 Intel 芯片的 Mac：PyTorch 官方为它们提供的版本停在了 2.2，而语音引擎需要 2.11 或更新版本。ARM64 的 Windows（Snapdragon 笔记本）没有构建版本：PyTorch 不支持它们的 GPU，所有计算都只能在处理器上进行，而且还没有人试过。ARM64 的 Linux（ARM 开发板和服务器）在处理器上运行；有 NVIDIA 显卡时，安装程序会安装适用于 ARM 的 PyTorch CUDA 版本，已在 NVIDIA GB10 上测试过（语音、翻译和声音训练）。
 
 - **安装程序：** Windows `setup.exe`（x64）、Linux `.AppImage` 和 `.deb`（x64 和 ARM64），以及适用于 Apple Silicon 的 macOS `.dmg`；每个[版本](https://github.com/tarpetos/mimvox/releases/latest)都提供全部安装程序。
 - **显存：** 建议 8 GB 或以上；12 GB 可以运行所有模型。

@@ -17,7 +17,8 @@
 * **Desain dengan dots.tts membaca hingga 12 detik:** pada teks yang lebih panjang dots.tts sering berhenti sebelum
   akhir. Jika bahasanya dibaca dots.tts, Desain kini meminta teks hingga 12 detik ucapan.
 * **Linux di ARM64:** AppImage dan .deb untuk komputer ARM 64-bit, seperti papan ARM dan server. Di sana Mimvox berjalan
-  di prosesor; dengan kartu NVIDIA, penyiapan memasang build CUDA PyTorch untuk ARM, yang belum diuji.
+  di prosesor; dengan kartu NVIDIA, penyiapan memasang build CUDA PyTorch untuk ARM, yang sudah diuji di NVIDIA GB10:
+  ucapan, terjemahan, dan pelatihan suara.
 * **RX 6700, 6600, dan 6500 di Linux:** kartu-kartu ini kini menjalankan model di kartu grafis; build PyTorch untuk
   Linux hanya berisi kode untuk chip RX 6800 dan 6900, yang juga bisa dijalankan kartu RX 6000 lainnya. Belum diuji pada
   kartu seperti itu.

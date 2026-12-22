@@ -199,7 +199,7 @@ horas).
 | --- | --- | --- | --- | --- |
 | **Windows** x64 | **Sim** (CUDA) | **Sim** (ROCm) | **Sim** (XPU) | Sim, lento |
 | **Linux** x64 | **Sim** (CUDA) | **Sim** (ROCm) | **Sim** (XPU) | Sim, lento |
-| **Linux** ARM64 | Não testado (CUDA) | Não | Não | Sim, lento |
+| **Linux** ARM64 | **Sim** (CUDA) | Não | Não | Sim, lento |
 
 | Sistema | Apple Silicon (M1 e posteriores) | Intel |
 | --- | --- | --- |
@@ -212,7 +212,8 @@ Placas NVIDIA da série GTX 10 (da GTX 1050 à 1080 Ti) recebem a versão do PyT
 Macs com Intel não são suportados: os builds oficiais do PyTorch para eles pararam na 2.2, e o motor de fala precisa da
 2.11 ou mais recente. Windows em ARM64 (notebooks com Snapdragon) não tem build: as GPUs deles não são suportadas pelo
 PyTorch, então tudo rodaria no processador, e ninguém testou. Linux em ARM64 (placas ARM e servidores) roda no
-processador; com uma placa NVIDIA, a instalação coloca a build CUDA do PyTorch para ARM, que ninguém testou ainda.
+processador; com uma placa NVIDIA, a instalação coloca a build CUDA do PyTorch para ARM, testada em uma NVIDIA GB10
+(fala, tradução e treinamento de voz).
 
 - **Instaladores:** `setup.exe` para Windows (x64), `.AppImage` e `.deb` para Linux (x64 e ARM64) e um `.dmg` para macOS
   com Apple Silicon; toda [versão](https://github.com/tarpetos/mimvox/releases/latest) traz todos eles.

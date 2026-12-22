@@ -2001,17 +2001,19 @@ def test_windows_rocm_torch_args_and_runtime_toml(tmp_path, monkeypatch):
 
 
 @pytest.mark.parametrize(
-    ("cap", "arch", "old"),
+    ("cap", "arch", "build"),
     [
-        ("6.1\n", "6.1", True),
-        ("7.0\n", "7.0", True),
-        ("7.5\n", "7.5", False),
-        ("8.9\n", "8.9", False),
-        ("", "", False),  # a driver that does not know the field
-        ("[N/A]\n", "", False),
+        ("6.1\n", "6.1", "12.6"),
+        ("7.0\n", "7.0", "12.6"),
+        ("7.5\n", "7.5", "12.8"),
+        ("8.9\n", "8.9", "12.8"),
+        ("12.0\n", "12.0", "12.8"),
+        ("12.1\n", "12.1", "12.9"),
+        ("", "", "12.8"),  # a driver that does not know the field
+        ("[N/A]\n", "", "12.8"),
     ],
 )
-def test_nvidia_cards_before_7_5_get_the_cuda_12_6_build(tmp_path, monkeypatch, cap, arch, old):
+def test_the_card_decides_the_cuda_build(tmp_path, monkeypatch, cap, arch, build):
     answers = {"--query-gpu=name,memory.total": "NVIDIA GeForce GTX 1080, 8192\n", "--query-gpu=compute_cap": cap}
     monkeypatch.setattr(setup._pathcheck(), "program", lambda name: Path(name) if name == "nvidia-smi" else None)
     monkeypatch.setattr(setup.Setup, "read", lambda self, command, cwd=None: answers[command[1]])
@@ -2019,10 +2021,10 @@ def test_nvidia_cards_before_7_5_get_the_cuda_12_6_build(tmp_path, monkeypatch, 
     s = make(tmp_path / "data")
     s.gpu = s._detect_gpu()
     assert s.gpu == setup.Gpu("cuda", "NVIDIA GeForce GTX 1080", 8.0, "nvidia", arch)
-    assert (setup.TORCH_CUDA_OLD_INDEX in s._torch_args()) == old
-    assert (setup.TORCH_CUDA_INDEX in s._torch_args()) != old
-    assert s._device_stamp() == ("cuda cu126" if old else "cuda")
-    assert s._build_note().startswith("CUDA 12.6" if old else "CUDA 12.8")
+    wheels = build.replace(".", "")
+    assert f"https://download.pytorch.org/whl/cu{wheels}" in s._torch_args()
+    assert s._device_stamp() == ("cuda" if build == "12.8" else f"cuda cu{wheels}")
+    assert s._build_note().startswith(f"CUDA {build}")
     s.engine_python().parent.mkdir(parents=True)
     s.engine_python().write_bytes(b"")
     s.write_runtime_toml()

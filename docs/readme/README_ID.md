@@ -199,7 +199,7 @@ kali lebih lambat (melatih satu suara memakan waktu berjam-jam).
 | --- | --- | --- | --- | --- |
 | **Windows** x64 | **Ya** (CUDA) | **Ya** (ROCm) | **Ya** (XPU) | Ya, lambat |
 | **Linux** x64 | **Ya** (CUDA) | **Ya** (ROCm) | **Ya** (XPU) | Ya, lambat |
-| **Linux** ARM64 | Belum diuji (CUDA) | Tidak | Tidak | Ya, lambat |
+| **Linux** ARM64 | **Ya** (CUDA) | Tidak | Tidak | Ya, lambat |
 
 | Sistem | Apple Silicon (M1 dan yang lebih baru) | Intel |
 | --- | --- | --- |
@@ -212,7 +212,8 @@ Kartu NVIDIA seri GTX 10 (GTX 1050 hingga 1080 Ti) mendapat build PyTorch untuk 
 Mac Intel tidak didukung: build PyTorch resmi untuk Mac Intel berhenti di versi 2.2, sedangkan mesin ucapan membutuhkan
 2.11 atau yang lebih baru. Windows ARM64 (laptop Snapdragon) tidak dibuatkan build: GPU-nya tidak didukung oleh PyTorch,
 sehingga semuanya akan berjalan di prosesor, dan belum ada yang mencobanya. Linux ARM64 (papan ARM dan server) berjalan
-di prosesor; dengan kartu NVIDIA, penyiapan memasang build CUDA PyTorch untuk ARM, yang belum pernah dicoba siapa pun.
+di prosesor; dengan kartu NVIDIA, penyiapan memasang build CUDA PyTorch untuk ARM, yang sudah diuji di NVIDIA GB10
+(ucapan, terjemahan, dan pelatihan suara).
 
 - **Penginstal:** Windows `setup.exe` (x64), Linux `.AppImage` dan `.deb` (x64 dan ARM64), serta `.dmg` macOS untuk
   Apple Silicon; setiap [rilis](https://github.com/tarpetos/mimvox/releases/latest) menyediakan semuanya.

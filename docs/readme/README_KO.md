@@ -157,7 +157,7 @@ Mimvox가 실행되는 환경과 연산에 사용하는 하드웨어입니다. �
 | --- | --- | --- | --- | --- |
 | **Windows** x64 | **지원**(CUDA) | **지원**(ROCm) | **지원**(XPU) | 지원, 느림 |
 | **Linux** x64 | **지원**(CUDA) | **지원**(ROCm) | **지원**(XPU) | 지원, 느림 |
-| **Linux** ARM64 | 미검증(CUDA) | 미지원 | 미지원 | 지원, 느림 |
+| **Linux** ARM64 | **지원**(CUDA) | 미지원 | 미지원 | 지원, 느림 |
 
 | 시스템 | Apple Silicon(M1 이상) | Intel |
 | --- | --- | --- |
@@ -167,7 +167,7 @@ Windows의 AMD 그래픽카드와 Intel GPU는 0.11.0에서 새로 지원됩니�
 
 GTX 10 시리즈(GTX 1050~1080 Ti) NVIDIA 그래픽카드에는 해당 코드가 들어 있는 가장 새로운 PyTorch CUDA 12.6 빌드가 설치됩니다. 아직 이런 카드에서 테스트하지 않았습니다. 쓰고 있다면 [#455](https://github.com/tarpetos/mimvox/issues/455)에 사용 결과를 알려 주세요.
 
-Intel Mac은 지원하지 않습니다. Intel Mac용 공식 PyTorch 빌드는 2.2에서 끝났고, 음성 엔진에는 2.11 이상이 필요합니다. ARM64 Windows(Snapdragon 노트북)용으로는 빌드하지 않습니다. 그 GPU는 PyTorch에서 지원되지 않아 모든 작업이 CPU에서 실행될 것이고, 아직 아무도 시도해 보지 않았습니다. ARM64 Linux(ARM 보드, 서버)에서는 CPU로 실행됩니다. NVIDIA 카드가 있으면 설치 프로그램이 ARM용 PyTorch CUDA 빌드를 설치하지만, 아직 아무도 시도해 보지 않았습니다.
+Intel Mac은 지원하지 않습니다. Intel Mac용 공식 PyTorch 빌드는 2.2에서 끝났고, 음성 엔진에는 2.11 이상이 필요합니다. ARM64 Windows(Snapdragon 노트북)용으로는 빌드하지 않습니다. 그 GPU는 PyTorch에서 지원되지 않아 모든 작업이 CPU에서 실행될 것이고, 아직 아무도 시도해 보지 않았습니다. ARM64 Linux(ARM 보드, 서버)에서는 CPU로 실행됩니다. NVIDIA 카드가 있으면 설치 프로그램이 ARM용 PyTorch CUDA 빌드를 설치합니다. NVIDIA GB10에서 테스트했습니다(음성, 번역, 목소리 학습).
 
 - **설치 프로그램:** Windows `setup.exe`(x64), Linux `.AppImage`와 `.deb`(x64와 ARM64), Apple Silicon용 macOS `.dmg`가 있으며, 모든 [릴리스](https://github.com/tarpetos/mimvox/releases/latest)에 전부 들어 있습니다.
 - **비디오 메모리:** 8 GB 이상을 권장하며, 12 GB면 모든 모델이 실행됩니다.

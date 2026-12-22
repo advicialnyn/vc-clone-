@@ -303,6 +303,7 @@ def _device_info(runtime: dict[str, Any]) -> dict[str, Any]:
             vram_gb=round(float(device.get("vram_gb", 0.0)), 1),
         )
     elif backend == "cuda":
+        info["name"] = "NVIDIA GPU"
         try:
             out = (
                 subprocess.run(
@@ -318,11 +319,12 @@ def _device_info(runtime: dict[str, Any]) -> dict[str, Any]:
                 .splitlines()[0]
             )
             name, mem = [p.strip() for p in out.split(",")]
-            info.update(name=name, vram_gb=round(float(mem) / 1024.0, 1))
+            info["name"] = name
+            info["vram_gb"] = round(float(mem) / 1024.0, 1)  # "[N/A]" on a GB10, which shares the RAM
             # The card in the computer now, not the one setup saw: the models' fit rules read it from the runtime.
             runtime.setdefault("device", {})["vram_gb"] = info["vram_gb"]
         except Exception:
-            info["name"] = "NVIDIA GPU"
+            log.debug("nvidia-smi gave no name or memory size", exc_info=True)
     elif backend == "mps":
         info["name"] = "Apple Silicon GPU"
     return info

@@ -199,7 +199,7 @@ una voz lleva muchas horas).
 | --- | --- | --- | --- | --- |
 | **Windows** x64 | **Sí** (CUDA) | **Sí** (ROCm) | **Sí** (XPU) | Sí, lento |
 | **Linux** x64 | **Sí** (CUDA) | **Sí** (ROCm) | **Sí** (XPU) | Sí, lento |
-| **Linux** ARM64 | Sin probar (CUDA) | No | No | Sí, lento |
+| **Linux** ARM64 | **Sí** (CUDA) | No | No | Sí, lento |
 
 | Sistema | Apple Silicon (M1 y posteriores) | Intel |
 | --- | --- | --- |
@@ -213,7 +213,7 @@ Los Mac con Intel no son compatibles: las compilaciones oficiales de PyTorch par
 motor de voz necesita la 2.11 o posterior. No se compila para Windows en ARM64 (portátiles con Snapdragon): PyTorch no
 es compatible con sus GPU, así que todo se ejecutaría en el procesador, y nadie lo ha probado. Linux en ARM64 (placas
 ARM y servidores) funciona en el procesador; con una tarjeta NVIDIA, la instalación pone la versión CUDA de PyTorch para
-ARM, que nadie ha probado todavía.
+ARM, probada en una NVIDIA GB10 (voz, traducción y entrenamiento de voz).
 
 - **Instaladores:** `setup.exe` para Windows (x64), `.AppImage` y `.deb` para Linux (x64 y ARM64) y un `.dmg` para macOS
   en Apple Silicon; cada [versión](https://github.com/tarpetos/mimvox/releases/latest) los incluye todos.

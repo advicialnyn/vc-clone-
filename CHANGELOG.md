@@ -16,7 +16,8 @@
 * **Design reads up to 12 seconds with dots.tts:** in a longer text dots.tts often stopped before the end. Where
   dots.tts reads the language, Design now asks for a text of up to 12 seconds of speech.
 * **Linux on ARM64:** an AppImage and a .deb for 64-bit ARM computers, such as ARM boards and servers. Mimvox runs on
-  the processor there; with an NVIDIA card, setup installs PyTorch's CUDA build for ARM, which is not tested yet.
+  the processor there; with an NVIDIA card, setup installs PyTorch's CUDA build for ARM, tested on an NVIDIA GB10:
+  speech, translation and voice training.
 * **RX 6700, 6600 and 6500 on Linux:** these cards now run the models on the card; PyTorch's Linux build has code only
   for the RX 6800 and 6900 chip, which the other RX 6000 cards run too. Not yet tested on such a card.
 * **Stress marks in Russian with ZONOS3-Mini:** a stress mark (a + before the stressed vowel or an acute accent) reached

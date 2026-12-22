@@ -199,7 +199,7 @@ karta graficzna; bez niej korzystają z procesora, co działa, ale kilka razy wo
 | --- | --- | --- | --- | --- |
 | **Windows** x64 | **Tak** (CUDA) | **Tak** (ROCm) | **Tak** (XPU) | Tak, wolno |
 | **Linux** x64 | **Tak** (CUDA) | **Tak** (ROCm) | **Tak** (XPU) | Tak, wolno |
-| **Linux** ARM64 | Nie testowano (CUDA) | Nie | Nie | Tak, wolno |
+| **Linux** ARM64 | **Tak** (CUDA) | Nie | Nie | Tak, wolno |
 
 | System | Apple Silicon (M1 i nowsze) | Intel |
 | --- | --- | --- |
@@ -212,8 +212,8 @@ Karty NVIDIA serii GTX 10 (od GTX 1050 do 1080 Ti) dostają kompilację PyTorch 
 Komputery Mac z procesorem Intel nie są obsługiwane: oficjalne wersje PyTorch dla nich zatrzymały się na 2.2, a silnik
 mowy wymaga wersji 2.11 lub nowszej. Wersji dla Windows na ARM64 (laptopy ze Snapdragonem) nie ma: ich układy graficzne
 nie są obsługiwane przez PyTorch, więc wszystko działałoby na procesorze, a nikt jej nie wypróbował. Linux na ARM64
-(płytki ARM i serwery) działa na procesorze; z kartą NVIDIA instalacja wgrywa wersję CUDA PyTorch dla ARM, której nikt
-jeszcze nie wypróbował.
+(płytki ARM i serwery) działa na procesorze; z kartą NVIDIA instalacja wgrywa wersję CUDA PyTorch dla ARM, sprawdzoną na
+NVIDIA GB10 (mowa, tłumaczenie i trening głosu).
 
 - **Instalatory:** Windows `setup.exe` (x64), Linux `.AppImage` i `.deb` (x64 i ARM64) oraz `.dmg` dla macOS na Apple
   Silicon; każde [wydanie](https://github.com/tarpetos/mimvox/releases/latest) zawiera je wszystkie.

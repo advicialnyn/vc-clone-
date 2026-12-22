@@ -203,7 +203,7 @@ ist (das Training einer Stimme dauert viele Stunden).
 | --- | --- | --- | --- | --- |
 | **Windows** x64 | **Ja** (CUDA) | **Ja** (ROCm) | **Ja** (XPU) | Ja, langsam |
 | **Linux** x64 | **Ja** (CUDA) | **Ja** (ROCm) | **Ja** (XPU) | Ja, langsam |
-| **Linux** ARM64 | Nicht getestet (CUDA) | Nein | Nein | Ja, langsam |
+| **Linux** ARM64 | **Ja** (CUDA) | Nein | Nein | Ja, langsam |
 
 | System | Apple Silicon (M1 und neuer) | Intel |
 | --- | --- | --- |
@@ -217,7 +217,7 @@ Intel-Macs werden nicht unterstützt: Die offiziellen PyTorch-Builds für sie en
 braucht 2.11 oder neuer. Für Windows auf ARM64 (Snapdragon-Laptops) gibt es keinen Build: Ihre GPUs werden von PyTorch
 nicht unterstützt, also liefe alles auf dem Prozessor, und niemand hat es ausprobiert. Linux auf ARM64 (ARM-Boards und
 Server) läuft auf dem Prozessor; mit einer NVIDIA-Karte installiert die Einrichtung den CUDA-Build von PyTorch für ARM,
-den noch niemand ausprobiert hat.
+getestet auf einer NVIDIA GB10 (Sprechen, Übersetzung und Stimmtraining).
 
 - **Installationsprogramme:** Windows `setup.exe` (x64), Linux `.AppImage` und `.deb` (x64 und ARM64) sowie ein
   macOS-`.dmg` für Apple Silicon; jedes [Release](https://github.com/tarpetos/mimvox/releases/latest) enthält sie alle.

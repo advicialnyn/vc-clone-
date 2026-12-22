@@ -198,7 +198,7 @@ yoksa işlemcide çalışır; bu da işe yarar ama birkaç kat daha yavaştır (
 | --- | --- | --- | --- | --- |
 | **Windows** x64 | **Evet** (CUDA) | **Evet** (ROCm) | **Evet** (XPU) | Evet, yavaş |
 | **Linux** x64 | **Evet** (CUDA) | **Evet** (ROCm) | **Evet** (XPU) | Evet, yavaş |
-| **Linux** ARM64 | Denenmedi (CUDA) | Hayır | Hayır | Evet, yavaş |
+| **Linux** ARM64 | **Evet** (CUDA) | Hayır | Hayır | Evet, yavaş |
 
 | Sistem | Apple Silicon (M1 ve sonrası) | Intel |
 | --- | --- | --- |
@@ -211,8 +211,8 @@ GTX 10 serisi NVIDIA kartları (GTX 1050'den 1080 Ti'ye) onlar için kod içeren
 Intel Mac'ler desteklenmiyor: onlar için resmi PyTorch derlemeleri 2.2'de kaldı, konuşma motoru ise 2.11 veya daha
 yenisini gerektiriyor. ARM64 Windows (Snapdragon dizüstü bilgisayarlar) için derleme yapılmıyor: bunların GPU'ları
 PyTorch tarafından desteklenmiyor, dolayısıyla her şey işlemcide çalışırdı ve henüz deneyen olmadı. ARM64 Linux'ta (ARM
-kartlar ve sunucular) Mimvox işlemcide çalışır; NVIDIA kartı varsa kurulum PyTorch'un ARM için CUDA derlemesini yükler,
-bunu da henüz deneyen olmadı.
+kartlar ve sunucular) Mimvox işlemcide çalışır; NVIDIA kartı varsa kurulum PyTorch'un ARM için CUDA derlemesini yükler;
+NVIDIA GB10 üzerinde test edildi (konuşma, çeviri ve ses eğitimi).
 
 - **Yükleyiciler:** Windows `setup.exe` (x64), Linux `.AppImage` ve `.deb` (x64 ve ARM64) ve Apple Silicon için bir
   macOS `.dmg`; her [sürümde](https://github.com/tarpetos/mimvox/releases/latest) hepsi bulunur.
