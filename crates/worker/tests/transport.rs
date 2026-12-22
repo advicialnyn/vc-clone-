@@ -4,6 +4,7 @@ mod common;
 
 use std::collections::{HashMap, VecDeque};
 use std::fs::{self, File};
+use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -53,7 +54,10 @@ struct Cloud {
     get_refusal: Option<(String, u16)>,
     /// The server is stopped when this file is uploaded.
     stop_server_at: Option<&'static str>,
+    /// The server ends at the next request for a link and refuses connections for this long.
+    restart_at_link: Option<Duration>,
     server: Option<Runtime>,
+    port: u16,
 }
 
 impl Cloud {
@@ -78,8 +82,14 @@ async fn work(Shared(cloud): Shared<Held>, Named(token): Named<String>) -> (Stat
     (cloud.answer("work"), Json(cloud.work.clone().unwrap()))
 }
 
-async fn link(Shared(cloud): Shared<Held>, Json(file): Json<FileIn>) -> (StatusCode, Json<Link>) {
-    let mut cloud = cloud.lock().unwrap();
+async fn link(Shared(held): Shared<Held>, Json(file): Json<FileIn>) -> (StatusCode, Json<Link>) {
+    let restarts = held.lock().unwrap().restart_at_link.take();
+    if let Some(away) = restarts {
+        let cloud = held.clone();
+        std::thread::spawn(move || restart(&cloud, away));
+        std::future::pending::<()>().await;
+    }
+    let mut cloud = held.lock().unwrap();
     cloud.links += 1;
     if let Some(status) = cloud.link_refusal {
         return (StatusCode::from_u16(status).unwrap(), Json(cloud.link("out", &file.name)));
@@ -139,12 +149,31 @@ async fn put(
 }
 
 /// Serves the routes until the runtime is dropped.
-fn serve(routes: Router) -> (Runtime, String) {
+fn serve(routes: Router, port: u16) -> (Runtime, SocketAddr) {
     let runtime = Runtime::new().unwrap();
-    let listener = runtime.block_on(tokio::net::TcpListener::bind(("127.0.0.1", 0))).unwrap();
-    let address = format!("http://{}", listener.local_addr().unwrap());
+    let listener = runtime.block_on(tokio::net::TcpListener::bind(("127.0.0.1", port))).unwrap();
+    let address = listener.local_addr().unwrap();
     runtime.spawn(async move { axum::serve(listener, routes).await });
     (runtime, address)
+}
+
+fn server(cloud: &Held) -> Router {
+    Router::new()
+        .route("/v1/work/{token}", get(work))
+        .route("/v1/work/{token}/link", post(link))
+        .route("/v1/work/{token}/report", post(report))
+        .with_state(cloud.clone())
+}
+
+fn restart(cloud: &Held, away: Duration) {
+    let (old, port) = {
+        let mut cloud = cloud.lock().unwrap();
+        (cloud.server.take().unwrap(), cloud.port)
+    };
+    old.shutdown_timeout(Duration::from_secs(10));
+    std::thread::sleep(away);
+    let (new, _) = serve(server(cloud), port);
+    cloud.lock().unwrap().server = Some(new);
 }
 
 struct Setup {
@@ -176,17 +205,12 @@ impl Setup {
             dataset: vec![],
         };
         let cloud = Held::default();
-        let (server, address) = serve(
-            Router::new()
-                .route("/v1/work/{token}", get(work))
-                .route("/v1/work/{token}/link", post(link))
-                .route("/v1/work/{token}/report", post(report))
-                .with_state(cloud.clone()),
-        );
-        let (runtime, store) = serve(Router::new().route("/{*key}", get(object).put(put)).with_state(cloud.clone()));
+        let (server, address) = serve(server(&cloud), 0);
+        let (runtime, store) = serve(Router::new().route("/{*key}", get(object).put(put)).with_state(cloud.clone()), 0);
         {
             let mut cloud = cloud.lock().unwrap();
-            cloud.store = store;
+            cloud.store = format!("http://{store}");
+            cloud.port = address.port();
             cloud.server = Some(server);
             cloud.objects.insert("in/voice-0.mimvoice".into(), b"voice".to_vec());
             let units = text_units(&recipe).unwrap();
@@ -206,7 +230,7 @@ impl Setup {
         let setup = Self {
             dir: tempfile::tempdir().unwrap(),
             cloud,
-            address,
+            address: format!("http://{address}"),
             second_ms: Some(10),
             panics: false,
             max_file: None,
@@ -933,7 +957,18 @@ fn a_lasting_refusal_of_the_server_is_not_asked_again() {
     let setup = Setup::new(&[TEXT]);
     setup.cloud().link_refusal = Some(503);
     assert_eq!(setup.run().code, Some(0));
-    assert_eq!((setup.failure().0.as_str(), setup.cloud().links), ("upload", 4));
+    assert_eq!((setup.failure().0.as_str(), setup.cloud().links), ("upload", 5));
+}
+
+#[test]
+fn a_restart_of_the_server_does_not_lose_a_finished_file() {
+    let setup = Setup::new(&[TEXT]);
+    // 100 s of the program's time, on a clock of 10 ms: an upload is given up after 21.
+    setup.cloud().restart_at_link = Some(Duration::from_secs(1));
+    let ended = setup.run();
+    assert_eq!(ended.code, Some(0), "{}", ended.printed);
+    assert!(matches!(setup.end(), End::Done { .. }), "{}", ended.printed);
+    assert_eq!(setup.cloud().puts, ["out/out-0000.wav", "out/out-0000.result.json"]);
 }
 
 #[test]

@@ -19,7 +19,7 @@ pub const TIMEOUT: Duration = Duration::from_secs(30);
 const SLOWEST: u64 = 1 << 20;
 /// Seconds between the tries of a request.
 pub const SHORT: &[u64] = &[1, 4, 16];
-/// For a report that finished work would be lost without.
+/// For the server, where finished work would be lost without its answer: a restart of it takes longer than SHORT.
 pub const LONG: &[u64] = &[60; 4];
 
 /// Why a request failed. A link is a key, so this never holds one.

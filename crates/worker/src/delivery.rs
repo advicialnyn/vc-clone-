@@ -35,7 +35,11 @@ impl<'a> Delivery<'a> {
         let sha256 = hash.finalize().iter().map(|b| format!("{b:02x}")).collect();
 
         let wanted = FileIn { name: file.name, bytes };
-        again(SHORT, || self.server.upload(&file.path, bytes, &self.server.link(&wanted)?))?;
+        // Each try has a new link: the store refuses an old one. A server away for all of LONG ends the tries.
+        again(SHORT, || match again(LONG, || self.server.link(&wanted)) {
+            Ok(link) => self.server.upload(&file.path, bytes, &link).map(Ok),
+            Err(trouble) => Ok(Err(trouble)),
+        })??;
         let delivered = Delivered { name: wanted.name, bytes, sha256, index: file.index };
         let report = Report { pct: self.pct, delivered: vec![delivered], end: None };
         again(LONG, || self.server.report(&report, TIMEOUT)).inspect_err(|_| self.unreported = true)?;
