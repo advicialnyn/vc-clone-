@@ -1,12 +1,12 @@
-use super::{Item, Made, New, Status};
-use crate::i18n::{t, tf};
+use super::{Item, Made, New, Status, listen};
+use crate::i18n::{Said, t, tf};
 use crate::state::{AppState, Screen};
-use crate::ui::components::{Button, accent_glass, empty_state, glass_card, glass_panel, icon_el, icons, progress_bar};
+use crate::ui::components::{Button, empty_state, glass_card, glass_panel, icon_el, icons, play_button, progress_bar};
 use crate::ui::shell::EngineStatus;
 use crate::ui::speak::{self, fmt_time, one_line};
-use crate::ui::theme::{self, Palette, motion, ty};
+use crate::ui::theme::{self, Palette, ty};
 use crate::ui::{lang, modules, playbar, train};
-use rune::{Color, Cx, El, GrowthSpec, ScrollSpec, col, el, row, text};
+use rune::{Cx, El, GrowthSpec, ScrollSpec, col, el, row, text};
 use serde_json::json;
 use std::borrow::Cow;
 
@@ -164,22 +164,6 @@ fn heading(p: Palette, said: String) -> El {
     row().w_full().pt(4.0).child(text(said).font(ty::LABEL).color(p.text_dim))
 }
 
-fn play_button(p: Palette, id: u64, on: bool) -> El {
-    let button = el()
-        .key(format!("queue-play-{id}"))
-        .role("button")
-        .label(if on { t("speak.pause") } else { t("speak.play") })
-        .size(SLOT, SLOT)
-        .radius(SLOT / 2.0)
-        .center()
-        .hover(Color::WHITE.alpha(0.1))
-        .focusable(true)
-        .motion(motion::UI)
-        .on_press(move |s: &mut AppState| play(s, id))
-        .child(icon_el(if on { &icons::PAUSE } else { &icons::PLAY }, 15.0, p.on_accent));
-    accent_glass(p, button)
-}
-
 fn meta(item: &Item) -> String {
     let mut parts = vec![item.voice.clone()];
     match item.status {
@@ -200,7 +184,11 @@ fn item_row(s: &AppState, p: Palette, item: &Item) -> El {
     let loaded = player_item(s).filter(|(of, _)| *of == id);
     let mark = |glyph, ink| el().size(SLOT, SLOT).center().child(icon_el(glyph, 16.0, ink).a11y_hidden());
     let lead = match item.status {
-        Status::Running | Status::Done => play_button(p, id, loaded.is_some_and(|(_, playing)| playing)),
+        Status::Running | Status::Done => {
+            let on = loaded.is_some_and(|(_, playing)| playing);
+            let label = if on { t("speak.pause") } else { t("speak.play") };
+            play_button(p, format!("queue-play-{id}"), label, on, move |s| play(s, id))
+        }
         Status::Waiting => el().size(SLOT, SLOT),
         Status::Failed => mark(&icons::ALERT, p.bad),
         Status::Stopped => mark(&icons::STOP, p.text_faint),
@@ -290,9 +278,11 @@ fn scene_empty(s: &mut AppState) {
     s.screen = Screen::Queue;
 }
 
+const YESTERDAY: &str = "Yesterday's text, made while the computer had nothing else to do.";
+
 fn scene_mixed(s: &mut AppState) {
     scene_empty(s);
-    let done = demo(s, "Yesterday's text, made while the computer had nothing else to do.", "Sage", "en");
+    let done = demo(s, YESTERDAY, "Sage", "en");
     s.queue.started(done);
     let made = Made {
         path: "/tmp/queue1.mp3".into(),
@@ -323,6 +313,10 @@ fn scene_mixed(s: &mut AppState) {
     s.queue.started(running);
     speak::demo_part(s, running, 12, 47);
     demo_waiting(s);
+    let what = Said::key("playbar.speak_result");
+    let (source, status) = (playbar::Source::Speak, playbar::Status::Playing);
+    playbar::scene_now(s, "/tmp/queue1.wav", one_line(YESTERDAY), what, source, status, 42.0, 151.0);
+    s.playbar.now.as_mut().unwrap().item = Some(done);
 }
 
 fn scene_paused(s: &mut AppState) {
@@ -352,10 +346,14 @@ pub fn scenes() -> &'static [crate::ui::Scene] {
     ]
 }
 
-fn play(_s: &mut AppState, _id: u64) {}
+fn play(s: &mut AppState, id: u64) {
+    listen::pick(s, id);
+}
 
-fn player_item(_s: &AppState) -> Option<(u64, bool)> {
-    None
+fn player_item(s: &AppState) -> Option<(u64, bool)> {
+    let now = s.playbar.now.as_ref()?;
+    let id = now.item.filter(|id| listen::in_player(s, *id))?;
+    Some((id, now.status == playbar::Status::Playing))
 }
 
 fn progress(s: &AppState) -> Option<(usize, usize, Option<f32>)> {
@@ -367,10 +365,12 @@ mod tests {
     use super::*;
     use crate::engine::EngineMsg;
     use crate::i18n::Lang;
+    use crate::ui::queue::listen::tests::Made;
     use crate::ui::{CPU_HEAVY, queue, shell};
     use rune::runtime::{Env, Runtime};
+    use std::path::Path;
 
-    fn drawn(scene: fn(&mut AppState)) -> Runtime<AppState> {
+    fn drawn(scene: impl FnOnce(&mut AppState)) -> Runtime<AppState> {
         crate::i18n::set_for_thread(Lang::En);
         let mut s = AppState::default();
         scene(&mut s);
@@ -479,7 +479,7 @@ mod tests {
     #[test]
     fn a_waiting_queue_says_what_it_waits_for_unless_it_is_paused() {
         let _heavy = CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
-        let waits = |scene| {
+        let waits = |scene: fn(&mut AppState)| {
             let rt = drawn(scene);
             says(&rt, &tf("queue.waits_for", &[("why", &t("modules.busy_training"))]))
         };
@@ -489,5 +489,80 @@ mod tests {
         };
         assert_eq!([waits(scene_waits), waits(scene_mixed), waits(paused)], [true, false, false]);
         assert!(says(&drawn(paused), &t("queue.paused_note")));
+    }
+
+    /// The mixed scene with nothing in the player and `made` as the finished item's file.
+    fn mixed(made: &Path) -> Runtime<AppState> {
+        drawn(|s| {
+            scene_mixed(s);
+            playbar::stop(s);
+            s.playbar.opened = Some(Vec::new());
+            s.queue.items[0].play = Some(made.to_path_buf());
+        })
+    }
+
+    fn label(rt: &Runtime<AppState>, key: &str) -> String {
+        rt.elements().into_iter().find(|e| e.key.as_deref() == Some(key)).and_then(|e| e.label).unwrap()
+    }
+
+    fn loaded(rt: &Runtime<AppState>) -> Option<(u64, bool, playbar::Status)> {
+        rt.state.playbar.now.as_ref().and_then(|n| Some((n.item?, n.live, n.status)))
+    }
+
+    /// The rows with the accent border, once it has faded in.
+    fn accented(rt: &mut Runtime<AppState>) -> Vec<String> {
+        for _ in 0..20 {
+            rt.frame(0.1);
+        }
+        let accent = Some(Palette::new().accent);
+        let rows = rt.elements().into_iter().filter(|e| e.border_color == accent);
+        rows.filter_map(|e| e.key?.strip_prefix("queue-item-").map(str::to_owned)).collect()
+    }
+
+    #[test]
+    fn play_on_a_made_item_loads_it_and_then_pauses_it() {
+        let _heavy = CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        let made = Made::new("view-done.wav");
+        let mut rt = mixed(&made.0);
+        assert_eq!((label(&rt, "queue-play-1"), accented(&mut rt)), (t("speak.play"), vec![]));
+        click(&mut rt, "queue-play-1");
+        assert_eq!(loaded(&rt), Some((1, false, playbar::Status::Playing)));
+        assert_eq!((label(&rt, "queue-play-1"), label(&rt, "queue-play-4")), (t("speak.pause"), t("speak.play")));
+        assert_eq!(accented(&mut rt), ["1"]);
+        click(&mut rt, "queue-play-1");
+        assert_eq!(loaded(&rt), Some((1, false, playbar::Status::Paused)));
+        assert_eq!((label(&rt, "queue-play-1"), accented(&mut rt)), (t("speak.play"), vec!["1".to_owned()]));
+    }
+
+    #[test]
+    fn play_on_the_running_item_plays_it_live() {
+        let _heavy = CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        let made = Made::new("view-live.wav");
+        let mut rt = mixed(&made.0);
+        click(&mut rt, "queue-play-1");
+        speak::making(&mut rt.state, 4, &["a0".into()]);
+        click(&mut rt, "queue-play-4");
+        assert_eq!(loaded(&rt), Some((4, true, playbar::Status::Playing)));
+        assert_eq!((label(&rt, "queue-play-4"), accented(&mut rt)), (t("speak.pause"), vec!["4".to_owned()]));
+    }
+
+    #[test]
+    fn what_a_failed_try_left_in_the_player_is_not_the_item() {
+        let _heavy = CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        let mut rt = drawn(|s| {
+            scene_mixed(s);
+            s.playbar.now.as_mut().unwrap().item = Some(4);
+        });
+        assert_eq!((label(&rt, "queue-play-4"), accented(&mut rt)), (t("speak.play"), vec![]));
+    }
+
+    #[test]
+    fn play_on_an_item_without_its_file_removes_it_and_says_so() {
+        let _heavy = CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        let mut rt = mixed(Path::new("/nowhere/a.wav"));
+        rt.state.queue.items[0].path = Some("/nowhere/a.mp3".into());
+        click(&mut rt, "queue-play-1");
+        assert!(rt.state.queue.get(1).is_none() && rt.state.playbar.now.is_none());
+        assert!(says(&rt, &t("history.file_deleted")));
     }
 }

@@ -486,6 +486,23 @@ impl Button {
     }
 }
 
+/// `on`: its sound plays now, and a press pauses it.
+pub fn play_button(p: Palette, key: String, label: String, on: bool, on_press: impl Fn(&mut AppState) + 'static) -> El {
+    let button = el()
+        .key(key)
+        .role("button")
+        .label(label)
+        .size(36.0, 36.0)
+        .radius(18.0)
+        .center()
+        .hover(Color::WHITE.alpha(0.1))
+        .focusable(true)
+        .motion(motion::UI)
+        .on_press(on_press)
+        .child(icon_el(if on { &icons::PAUSE } else { &icons::PLAY }, 15.0, p.on_accent));
+    accent_glass(p, button)
+}
+
 /// `help` is the tooltip and accessible label.
 pub fn icon_button(
     p: Palette,

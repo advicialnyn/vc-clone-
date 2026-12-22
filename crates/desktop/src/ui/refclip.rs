@@ -11,11 +11,11 @@ use crate::audio::{CaptureEvent, Recorder};
 use crate::engine::EngineMsg;
 use crate::i18n::{Said, t, tf, tn};
 use crate::state::{AppState, Screen};
-use crate::ui::components::{Button, Tone, accent_glass, glass_card, icon_el, icons, level_meter};
+use crate::ui::components::{self, Button, Tone, glass_card, icon_el, icons, level_meter};
 use crate::ui::lang;
 use crate::ui::playbar;
 use crate::ui::shell::{self, VoiceInfo};
-use crate::ui::theme::{Palette, motion, radius, ty};
+use crate::ui::theme::{Palette, radius, ty};
 use crate::ui::voices::kit::{self, BtnKind};
 
 #[derive(Clone, Debug, Default)]
@@ -794,19 +794,8 @@ fn where_line(c: &Clip) -> String {
 }
 
 pub(super) fn play_button(p: &Palette, key: String, path: String, on: bool) -> El {
-    let b = el()
-        .key(key)
-        .role("button")
-        .label(if on { t("refclip.pause") } else { t("refclip.play") })
-        .size(36.0, 36.0)
-        .radius(18.0)
-        .center()
-        .hover(rune::Color::WHITE.alpha(0.1))
-        .focusable(true)
-        .motion(motion::UI)
-        .on_press(move |s: &mut AppState| toggle_play(s, &path))
-        .child(icon_el(if on { &icons::PAUSE } else { &icons::PLAY }, 15.0, p.on_accent));
-    accent_glass(*p, b)
+    let label = if on { t("refclip.pause") } else { t("refclip.play") };
+    components::play_button(*p, key, label, on, move |s| toggle_play(s, &path))
 }
 
 fn clip_row(s: &AppState, p: &Palette, key: &str, c: &Clip, action: Option<El>) -> El {

@@ -95,7 +95,7 @@ pub fn pick(s: &mut AppState, id: u64) {
 
 /// The player's track is this item: live from the job that makes it, or its finished file. What an earlier try left
 /// is neither.
-fn in_player(s: &AppState, id: u64) -> bool {
+pub(super) fn in_player(s: &AppState, id: u64) -> bool {
     let made = s.queue.get(id).and_then(|i| i.play.as_ref());
     let loaded = s.playbar.now.as_ref().filter(|n| n.item == Some(id));
     playbar::live_item(s) == Some(id) || loaded.is_some_and(|n| made == Some(&n.path))
@@ -213,7 +213,7 @@ pub(in crate::ui) const ASKED: &[shell::Asked] = &[shell::Asked {
 }];
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::super::{QueueState, Status, add, pump, retry, store};
     use super::*;
     use crate::engine::protocol::{EngineError, Event};
@@ -333,10 +333,10 @@ mod tests {
     }
 
     /// An empty file on disk: the tests' player opens nothing.
-    struct Made(std::path::PathBuf);
+    pub struct Made(pub std::path::PathBuf);
 
     impl Made {
-        fn new(name: &str) -> Made {
+        pub fn new(name: &str) -> Made {
             let path = std::env::temp_dir().join(format!("mimvox-listen-{}-{name}", std::process::id()));
             std::fs::write(&path, "").unwrap();
             Made(path)

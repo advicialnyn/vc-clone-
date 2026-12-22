@@ -1,8 +1,8 @@
 //! Speak screen: type text, press Generate, hear it in your voice while it is still being made.
 
 use super::components::{
-    Button, Slider, TextArea, Tone, accent_glass, badge, dropdown_chip, empty_state, glass_card, glass_edge,
-    glass_panel, icon_button, icon_button_if, icon_el, icons, progress_bar, section_panel, segmented_fill,
+    Button, Slider, TextArea, Tone, badge, dropdown_chip, empty_state, glass_card, glass_edge, glass_panel,
+    icon_button, icon_button_if, icon_el, icons, play_button, progress_bar, section_panel, segmented_fill,
     segmented_help, status_dot,
 };
 use super::lang;
@@ -1834,19 +1834,8 @@ pub(super) fn one_line(text: &str) -> String {
 fn take_row(s: &AppState, p: Palette, take: &Take) -> El {
     let id = take.id;
     let on = playbar::playing(s, &take.play);
-    let play = el()
-        .key(format!("play{id}"))
-        .role("button")
-        .label(if on { t("speak.pause") } else { t("speak.play") })
-        .size(36.0, 36.0)
-        .radius(18.0)
-        .center()
-        .hover(rune::Color::WHITE.alpha(0.1))
-        .focusable(true)
-        .motion(motion::UI)
-        .on_press(move |s: &mut AppState| toggle_take(s, id))
-        .child(icon_el(if on { &icons::PAUSE } else { &icons::PLAY }, 15.0, p.on_accent));
-    let play = accent_glass(p, play);
+    let label = if on { t("speak.pause") } else { t("speak.play") };
+    let play = play_button(p, format!("play{id}"), label, on, move |s| toggle_take(s, id));
     let path = take.path.clone();
     let path2 = take.path.clone();
     let reveal = icon_button(p, &format!("reveal{id}"), &icons::FOLDER, &t("speak.show_in_folder"), move |s| {
