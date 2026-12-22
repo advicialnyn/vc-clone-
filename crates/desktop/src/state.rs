@@ -22,7 +22,6 @@ pub enum Screen {
     Design,
     Queue,
     /// All of the app in receiver mode.
-    #[cfg_attr(not(feature = "receivers"), expect(dead_code))]
     Receiver,
 }
 
@@ -83,7 +82,6 @@ pub struct AppState {
     pub design: crate::ui::design::DesignState,
     #[cfg_attr(feature = "appstore", expect(dead_code))]
     pub offer: crate::ui::offer::OfferState,
-    #[cfg_attr(not(feature = "receivers"), expect(dead_code))]
     pub receiver: crate::ui::receiver::ReceiverState,
 }
 
