@@ -42,9 +42,9 @@ pub fn follows(s: &AppState) -> bool {
     s.settings.autoplay && s.playbar.listening
 }
 
-/// A recording is being made, or a book waits for its next chapter to play.
+/// A recording is being made, or the sound of a chapter or of a result the user pressed is on its way.
 fn held(s: &AppState) -> bool {
-    s.record.recording() || refclip::recording(s) || book::fetching_chapter(s)
+    s.record.recording() || refclip::recording(s) || book::fetching_chapter(s) || history::fetching_play(s)
 }
 
 pub fn advance(s: &mut AppState) {
@@ -365,6 +365,7 @@ pub(super) mod tests {
     fn hear(s: &mut AppState, msg: &EngineMsg) {
         speak::on_engine(s, msg);
         book::on_engine(s, msg);
+        history::on_engine(s, msg);
         on_engine(s, msg);
     }
 
@@ -712,6 +713,51 @@ pub(super) mod tests {
     fn a_chapter_that_cannot_be_played_gives_the_player_back() {
         let a = Made::new("book-b.wav");
         let mut s = between_chapters(&a);
+        assert!(opened(&s).is_empty());
+        answer(&mut s, Err(EngineError::new("internal", "No.")));
+        advance(&mut s);
+        assert_eq!(now(&s), Some((1, false)));
+    }
+
+    /// The user pressed play on a result card without a WAV, and item 1 of the queue is made meanwhile.
+    fn card_pressed(made: &Made, card: &Made) -> AppState {
+        let mut s = app();
+        add(&mut s, new("a"));
+        begin(&mut s, "j1");
+        s.speak.takes = vec![speak::Take {
+            id: 70,
+            text: "card".into(),
+            voice: String::new(),
+            path: card.0.clone(),
+            play: card.0.clone(),
+            duration_s: 1.0,
+            elapsed_s: None,
+            created: 1.0,
+            personal: false,
+        }];
+        speak::toggle_take(&mut s, 70);
+        assert_eq!(s.shell.asked.as_ref().unwrap().last().unwrap().0, "outputs.play");
+        chunk(&mut s, "j1", "a0", 1);
+        finish(&mut s, "j1", made);
+        s
+    }
+
+    #[test]
+    fn nothing_of_the_queue_plays_while_a_pressed_result_is_on_its_way() {
+        let (a, card, wav) = (Made::new("card-a.wav"), Made::new("card.mp3"), Made::new("card.wav"));
+        let mut s = card_pressed(&a, &card);
+        assert_eq!((opened(&s).len(), s.queue.cursor), (0, None));
+        answer(&mut s, Ok(json!({ "path_play": wav.0 })));
+        assert_eq!((opened(&s), now(&s)), (vec![wav.0.to_string_lossy().into_owned()], None));
+        assert_eq!(s.queue.cursor, None, "the item is still to be heard");
+        end_track(&mut s);
+        assert_eq!(now(&s), Some((1, false)));
+    }
+
+    #[test]
+    fn a_result_that_does_not_come_gives_the_player_back() {
+        let (a, card) = (Made::new("lost-a.wav"), Made::new("lost.mp3"));
+        let mut s = card_pressed(&a, &card);
         assert!(opened(&s).is_empty());
         answer(&mut s, Err(EngineError::new("internal", "No.")));
         advance(&mut s);
