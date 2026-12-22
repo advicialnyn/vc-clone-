@@ -404,7 +404,7 @@ def chapters(minutes: float) -> list[dict[str, str]]:
                 found.append({"title": title.strip(), "text": body.strip()})
     book: list[dict[str, str]] = []
     words = 0
-    for chapter in found:
+    for chapter in itertools.cycle(found):
         if words >= minutes * 150:
             break
         words += len(chapter["text"].split())
@@ -780,14 +780,14 @@ def runtime_of(machine: Machine) -> dict[str, Any]:
 def pulled_cable(host: Host, receiver: Receiver, proxy: Proxy) -> None:
     host.made(4, receiver.machine.name)
     proxy.tell("freeze")
-    time.sleep(60)
+    time.sleep(45)
     proxy.tell("thaw")
 
 
 def asleep(host: Host, receiver: Receiver, proxy: Proxy) -> None:
     host.made(4, receiver.machine.name)
     receiver.signal("", "STOP")
-    time.sleep(60)
+    time.sleep(45)
     receiver.signal("", "CONT")
 
 
@@ -868,7 +868,7 @@ def card_full(host: Host, receiver: Receiver, proxy: Proxy) -> None:
     host.made(4, receiver.machine.name)
     hog = Hog(receiver.machine, runtime_of(receiver.machine), "--leave-gb", "0.3")
     host.hogs.append(hog)
-    time.sleep(60)
+    time.sleep(30)
     hog.stop()
 
 
