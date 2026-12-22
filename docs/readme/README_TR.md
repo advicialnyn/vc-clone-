@@ -43,6 +43,8 @@ hiçbir yere yüklenmez.
 
 ## Dinleyin
 
+https://github.com/user-attachments/assets/090b8726-011c-4f4a-87ed-994593d63615
+
 Eğitimsiz örnekler: bir kişinin kısa kaydı, ardından aynı dilde hiç söylemediği bir metin. Mimvox tarafından tek bir
 RTX 4070 üzerinde üretildi. Eğitimden (RVC) sonra kendi sesiniz aslına daha da yaklaşır.
 

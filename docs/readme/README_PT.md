@@ -43,6 +43,8 @@ gerada nunca são enviados para lugar nenhum.
 
 ## Ouça
 
+https://github.com/user-attachments/assets/090b8726-011c-4f4a-87ed-994593d63615
+
 Amostras sem treinamento: uma gravação curta de uma pessoa e, em seguida, um texto que ela nunca disse, no mesmo
 idioma. Geradas pelo Mimvox em uma única RTX 4070. A sua própria voz fica ainda mais parecida depois do treinamento
 (RVC).

@@ -43,6 +43,8 @@ głosu i wygenerowana mowa nigdy nie są nigdzie wysyłane.
 
 ## Posłuchaj
 
+https://github.com/user-attachments/assets/090b8726-011c-4f4a-87ed-994593d63615
+
 Próbki bez treningu: krótkie nagranie osoby, a potem tekst, którego nigdy nie wypowiedziała, w tym samym języku.
 Wygenerowane przez Mimvox na jednej karcie RTX 4070. Po treningu (RVC) twój własny głos jest odwzorowany jeszcze
 wierniej.

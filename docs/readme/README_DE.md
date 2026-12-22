@@ -43,6 +43,8 @@ Stimmmodelle und die erzeugte Sprache werden nirgendwohin hochgeladen.
 
 ## Hörproben
 
+https://github.com/user-attachments/assets/090b8726-011c-4f4a-87ed-994593d63615
+
 Zero-Shot-Beispiele (ohne Training): eine kurze Aufnahme einer Person, dann Text, den sie nie gesagt hat, in derselben
 Sprache. Erzeugt von Mimvox auf einer einzelnen RTX 4070. Deine eigene Stimme wird nach dem Training (RVC) noch
 genauer getroffen.

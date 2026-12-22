@@ -43,6 +43,8 @@ nikam neodesílají.
 
 ## Poslechněte si
 
+https://github.com/user-attachments/assets/090b8726-011c-4f4a-87ed-994593d63615
+
 Ukázky bez trénování: krátká nahrávka člověka a pak text, který nikdy neřekl, ve stejném jazyce. Vygeneroval je Mimvox
 na jedné RTX 4070. Po tréninku (RVC) bude váš vlastní hlas ještě věrnější.
 

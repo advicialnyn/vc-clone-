@@ -43,6 +43,8 @@ generada nunca se suben a ninguna parte.
 
 ## Escucha
 
+https://github.com/user-attachments/assets/090b8726-011c-4f4a-87ed-994593d63615
+
 Muestras sin entrenamiento: una grabación corta de una persona y, después, un texto que nunca dijo, en el mismo
 idioma. Generadas por Mimvox en una sola RTX 4070. Tu propia voz se parece todavía más tras el entrenamiento (RVC).
 

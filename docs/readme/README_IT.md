@@ -43,6 +43,8 @@ modelli vocali e il parlato generato non vengono mai caricati da nessuna parte.
 
 ## Ascolta
 
+https://github.com/user-attachments/assets/090b8726-011c-4f4a-87ed-994593d63615
+
 Esempi senza addestramento: una breve registrazione di una persona, poi un testo che non ha mai pronunciato, nella
 stessa lingua. Generati da Mimvox su una sola RTX 4070. Dopo l'addestramento (RVC) la tua voce si avvicina ancora di
 più.

@@ -43,6 +43,8 @@ enregistrements, vos modèles de voix et la parole générée ne sont jamais env
 
 ## Écouter
 
+https://github.com/user-attachments/assets/090b8726-011c-4f4a-87ed-994593d63615
+
 Exemples sans entraînement : un court enregistrement d'une personne, puis un texte qu'elle n'a jamais prononcé, dans
 la même langue. Générés par Mimvox sur une seule RTX 4070. Votre propre voix s'en rapproche encore davantage après
 entraînement (RVC).

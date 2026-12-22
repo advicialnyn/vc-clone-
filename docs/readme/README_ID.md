@@ -43,6 +43,8 @@ Anda: rekaman, model suara, dan ucapan yang dihasilkan tidak pernah diunggah ke 
 
 ## Dengarkan
 
+https://github.com/user-attachments/assets/090b8726-011c-4f4a-87ed-994593d63615
+
 Contoh tanpa pelatihan: rekaman singkat seseorang, lalu teks yang tidak pernah ia ucapkan, dalam bahasa yang sama.
 Dihasilkan oleh Mimvox di satu RTX 4070. Suara Anda sendiri akan lebih mirip lagi setelah pelatihan (RVC).
 
