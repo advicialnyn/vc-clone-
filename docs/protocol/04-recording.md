@@ -102,13 +102,14 @@ copy without noise is ready. Pieces may arrive out of order: each reads the file
 
 ### Pause and resume
 How it works: Applio resumes by itself when `core.py train` is started again on the same model folder
-(`<applio>/logs/mimvox_<voice id>/`, or `mimvox_<voice id>/` in the folder that `MIMVOX_TRAIN_DIR` names): it loads the newest `G_*.pth` / `D_*.pth` pair, reads the finished epoch stored in
-it and continues with the next one. The engine therefore asks Applio for one checkpoint pair every **5 epochs**
-(about 1.3 GB written per save at 40 kHz, HiFi-GAN) and keeps only the newest pair. It does **not** use Applio's
-`--save-only-latest` (one file overwritten in place: a kill during the save would destroy the only checkpoint); Applio
-writes `G_<step>.pth`/`D_<step>.pth` and the engine deletes the older pair once the next epoch is running, i.e. once the
-save is known to be complete. A checkpoint is only trusted when both files are complete zip archives; a torn newer
-pair is removed so that Applio picks the older valid one. At most 4 epochs of work are lost.
+(`<applio>/logs/mimvox_<voice id>/`, or `mimvox_<voice id>/` in the folder that `MIMVOX_TRAIN_DIR` names): it loads the
+newest `G_*.pth` / `D_*.pth` pair, reads the finished epoch stored in it and continues with the next one. The engine
+therefore asks Applio for one checkpoint pair every **5 epochs** (about 1.3 GB written per save at 40 kHz, HiFi-GAN) and
+keeps only the newest pair. It does **not** use Applio's `--save-only-latest` (one file overwritten in place: a kill
+during the save would destroy the only checkpoint); Applio writes `G_<step>.pth`/`D_<step>.pth` and the engine deletes
+the older pair once the next epoch is running, i.e. once the save is known to be complete. A checkpoint is only trusted
+when both files are complete zip archives; a torn newer pair is removed so that Applio picks the older valid one. At
+most 4 epochs of work are lost.
 
 - **`train.pause`** works only in the `train` stage: preprocessing and feature extraction cannot be paused. The engine
   waits until a checkpoint is safely on disk: it stops immediately when the newest checkpoint is the current epoch,
