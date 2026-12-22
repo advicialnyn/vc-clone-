@@ -122,7 +122,8 @@ fn hear(s: &mut AppState, msg: &EngineMsg) {
             match result.clone().and_then(protocol::parse_result::<Receivers>) {
                 Ok(list) => {
                     if added.is_some_and(|(_, line)| line == s.receivers.address.text) {
-                        s.receivers.address = TextEdit::default();
+                        let focused = std::mem::take(&mut s.receivers.address).focused;
+                        s.receivers.address.focused = focused;
                     }
                     take(s, list);
                 }
