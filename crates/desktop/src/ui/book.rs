@@ -1308,8 +1308,12 @@ fn link_book(s: &mut AppState) {
     s.book.link_req = shell::request(s, "book.get", json!({ "id": id, "text": true }));
 }
 
+fn rereadable(s: &AppState, b: &BookSummary, c: &BookChapterRow) -> bool {
+    c.status == "done" && b.status != "running" && s.book.reread_req.is_none() && other_mode(s, b).is_none()
+}
+
 /// The cells of a chapter read into the book: how far, read again, play.
-fn read_cells(s: &AppState, p: Palette, mut r: El, b: &BookSummary, c: &BookChapterRow, include: bool) -> El {
+fn read_cells(s: &AppState, p: Palette, mut r: El, b: &BookSummary, c: &BookChapterRow) -> El {
     let idx = c.index;
     let running = b.status == "running";
     let (mark, help): (El, String) = match c.status.as_str() {
@@ -1328,8 +1332,7 @@ fn read_cells(s: &AppState, p: Palette, mut r: El, b: &BookSummary, c: &BookChap
         ),
         _ => (el().size(10.0, 10.0).radius(5.0).border(1.0, p.text_faint), t("book.chapter_waiting")),
     };
-    // Only what applies is shown: read again once the chapter is read and the book is not being read.
-    if c.status == "done" && !running && s.book.reread_req.is_none() && other_mode(s, b).is_none() {
+    if rereadable(s, b, c) {
         r = r.child(small_icon(p, format!("book-redo{idx}"), &icons::REFRESH, &t("book.reread_chapter"), move |s| {
             reread(s, None, Some(vec![idx]))
         }));
@@ -1353,7 +1356,7 @@ fn read_cells(s: &AppState, p: Palette, mut r: El, b: &BookSummary, c: &BookChap
             .child(icon_el(if playing { &icons::PAUSE } else { &icons::PLAY }, 12.0, p.on_accent));
         r = r.child(accent_glass(p, btn));
     }
-    if !include { r.opacity(0.7) } else { r }
+    r
 }
 
 /// The draft's voices and Output choices, for the chapters its book reads from now on (resumed, read again).
@@ -2771,13 +2774,15 @@ fn draft_view(s: &AppState, p: Palette, d: &Draft) -> El {
         .border(1.0, p.well_rim)
         .child(stats)
         .children(split_line(p, d));
+    let n = d.chapters.len();
+    let cells = d.chapters.iter().enumerate().map(|(i, c)| end_cells(s, c, i + 1 == n)).max().unwrap_or(0);
     let list = col().key("book-chapter-rows").w_full().gap(2.0).growth(GrowthSpec::default()).virtual_rows(
         d.chapters.len(),
         40.0,
         |_: &AppState, i| Cow::Owned(format!("book-ch{i}")),
         move |s: &AppState, i| {
             let Some(d) = s.book.draft.as_ref().filter(|d| i < d.chapters.len()) else { return el() };
-            draft_row(s, p, i, &d.chapters[i], i + 1 == d.chapters.len())
+            draft_row(s, p, i, &d.chapters[i], i + 1 == d.chapters.len(), cells)
         },
     );
     let linked = linked(s);
@@ -3325,7 +3330,17 @@ fn check_box(p: Palette, key: String, on: bool, on_press: impl Fn(&mut AppState)
     }
 }
 
-fn draft_row(s: &AppState, p: Palette, i: usize, c: &DraftChapter, last: bool) -> El {
+/// The cells at the end of a chapter's row, as `draft_row` draws them.
+fn end_cells(s: &AppState, c: &DraftChapter, last: bool) -> u8 {
+    match book_row(s, c) {
+        Some((b, c)) if c.status == "done" => 2 + u8::from(rereadable(s, b, c)),
+        Some(_) => 1,
+        None => 3 - u8::from(last),
+    }
+}
+
+/// `cells`: the most `end_cells` of the list, for one column of word counts.
+fn draft_row(s: &AppState, p: Palette, i: usize, c: &DraftChapter, last: bool, cells: u8) -> El {
     let renaming = s.book.renaming.as_ref().filter(|(k, _)| *k == i);
     let title: El = match renaming {
         Some((_, edit)) => kit::submit_field(
@@ -3377,19 +3392,23 @@ fn draft_row(s: &AppState, p: Palette, i: usize, c: &DraftChapter, last: bool) -
                 .help(help)
                 .child(icon_el(&icons::BRAIN, 15.0, color))
         } else {
-            el()
+            el().size(28.0, 28.0)
         });
     }
+    let mut end = row().w(f32::from(cells) * 38.0 - 10.0).gap(10.0).center_y().justify_end();
     if let Some((b, row)) = book_row(s, c) {
-        return read_cells(s, p, r, b, row, c.include);
+        r = r.child(read_cells(s, p, end, b, row));
+        return if c.include { r } else { r.opacity(0.7) };
     }
-    r = r.child(small_icon(p, format!("book-split{i}"), &SPLIT, &t("book.split_chapter"), move |s| split(s, i)));
+    end = end.child(small_icon(p, format!("book-split{i}"), &SPLIT, &t("book.split_chapter"), move |s| split(s, i)));
     if !last {
-        r = r.child(small_icon(p, format!("book-merge{i}"), &MERGE, &t("book.join_next"), move |s| merge_next(s, i)));
+        end =
+            end.child(small_icon(p, format!("book-merge{i}"), &MERGE, &t("book.join_next"), move |s| merge_next(s, i)));
     }
-    r = r.child(small_icon(p, format!("book-remove{i}"), &icons::TRASH, &t("book.remove_chapter"), move |s| {
+    end = end.child(small_icon(p, format!("book-remove{i}"), &icons::TRASH, &t("book.remove_chapter"), move |s| {
         remove_chapter(s, i)
     }));
+    r = r.child(end);
     if !c.include {
         r = r.opacity(0.7);
     }
