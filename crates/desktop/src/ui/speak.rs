@@ -1223,9 +1223,14 @@ pub(crate) fn exact_ukrainian(s: &AppState) -> bool {
     holos_reads(s, &lang, &model_for(s, &lang), s.speak.exact_stress)
 }
 
-/// HolosTTS reads: Ukrainian with exact stress, and a model that hands it over (Auto or OmniVoice).
-pub(super) fn holos_reads(s: &AppState, code: &str, model: &str, exact_stress: bool) -> bool {
-    exact_stress && usable(s, "holos") && holos_speaks(s, code) && matches!(model, "auto" | "omnivoice")
+fn holos_reads(s: &AppState, code: &str, model: &str, exact_stress: bool) -> bool {
+    usable(s, "holos") && holos_chosen(s, code, model, exact_stress)
+}
+
+/// The choice is HolosTTS, whatever the mode allows: Ukrainian with exact stress, and a model that hands it over (Auto
+/// or OmniVoice).
+pub(super) fn holos_chosen(s: &AppState, code: &str, model: &str, exact_stress: bool) -> bool {
+    exact_stress && holos_speaks(s, code) && matches!(model, "auto" | "omnivoice")
 }
 
 /// VoxCPM2 and dots.tts have nothing to set the liveliness with; HolosTTS reads like a narrator.

@@ -1080,9 +1080,37 @@ mod tests {
             scene_mixed(s);
             s.queue.items.iter_mut().for_each(|i| i.voice_id = "gone".into());
         });
-        let _ = rt.try_click("queue-model-5");
-        rt.frame(0.1);
-        assert_eq!(keys(&rt, "queue-pick-").len(), 0);
+        let was = rt.state.queue.items.clone();
+        for id in [5, 6, 3, 2] {
+            let key = format!("queue-model-{id}");
+            let help = rt.elements().into_iter().find(|e| e.key.as_deref() == Some(&key)).expect(&key).help;
+            assert_eq!(help, Some(t("queue.voice_gone")), "{key}");
+            click(&mut rt, &key);
+            assert_eq!(keys(&rt, "queue-pick-").len(), 0, "{key}");
+        }
+        assert_eq!(rt.state.queue.items, was);
+    }
+
+    #[test]
+    fn a_row_names_holostts_in_commercial_mode_too_until_another_model_is_picked() {
+        let _heavy = CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        let chip = |model| tf("speak.model_chip", &[("model", &model)]);
+        for model in ["auto", "omnivoice"] {
+            let params = json!({ "model": model, "exact_stress": true });
+            let mut rt = drawn(|s| {
+                scene_mixed(s);
+                s.queue.items[5].params = params.clone();
+                licence::demo(s, true, true);
+            });
+            assert_eq!(label(&rt, "queue-model-6"), chip("HolosTTS".to_owned()), "{model}");
+            click(&mut rt, "queue-model-6");
+            click(&mut rt, "queue-pick-holos");
+            assert_eq!(rt.state.queue.get(6).unwrap().params, params, "{model}: it cannot be picked");
+            click(&mut rt, "queue-pick-auto");
+            let picked = rt.state.queue.get(6).unwrap().params.clone();
+            assert_eq!((&picked["model"], &picked["exact_stress"]), (&json!("auto"), &json!(false)), "{model}");
+            assert_eq!(label(&rt, "queue-model-6"), chip(t("speak.model_auto")), "{model}");
+        }
     }
 
     fn says(rt: &Runtime<AppState>, line: &str) -> bool {

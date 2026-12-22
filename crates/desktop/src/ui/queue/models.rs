@@ -14,7 +14,7 @@ use std::mem::replace;
 /// The Model menu's id of what the item was added with.
 fn chosen(s: &AppState, item: &Item) -> String {
     let model = item.params["model"].as_str().unwrap_or("auto");
-    let holos = speak::holos_reads(s, &item.lang, model, item.params["exact_stress"] == true);
+    let holos = speak::holos_chosen(s, &item.lang, model, item.params["exact_stress"] == true);
     if holos { "holos".into() } else { model.to_owned() }
 }
 
