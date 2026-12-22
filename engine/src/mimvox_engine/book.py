@@ -46,8 +46,10 @@ from . import (
     zsvc,
 )
 from . import audio_util as au
+from .ahead import Ahead
 from .backends import SynthParams
 from .i18n import t
+from .lanes import LANES
 from .registry import Context, EngineError, failure, method
 from .workerproc import WorkerDied
 
@@ -65,6 +67,7 @@ CAST_LIST = 30
 EMPTY_S = 0.05  # OmniVoice now and then gives no audio for a two-word piece such as "he said."
 EMPTY_TRIES = 2
 _CASTING: list[str | None] = [None]  # loop thread only: the job of a running book.cast
+PACE_SEGMENTS = 20
 MEMORY_RETRY_WAIT_S = (20.0, 60.0, 180.0, 300.0)
 
 _RUNNING: dict[str, str] = {}  # loop thread only
@@ -302,8 +305,9 @@ def _totals(book: dict[str, Any], state: dict[str, Any]) -> dict[str, Any]:
     audio = float(state.get("audio_s") or 0.0)
     elapsed = float(state.get("elapsed_s") or 0.0)
     eta = None
+    pace = state.get("pace") or {"chars": done_chars, "s": elapsed}
     if done_chars > 0 and elapsed > 0:
-        eta = round((total - done_chars) * elapsed / done_chars, 1)
+        eta = round((total - done_chars) * pace["s"] / pace["chars"], 1)
     est_audio = audio * total / done_chars if done_chars > 0 and audio > 0 else None
     return {
         "percent": round(100.0 * min(done_chars, total) / total, 2),
@@ -1257,13 +1261,25 @@ def _commit(
     chars: int,
     dt: float,
     stat: dict[str, Any],
+    lanes: int = 1,
 ) -> float:
     parts = [au.silence(narration.LEAD_MS)] if i == 0 else []
     parts += [x, au.silence(narration.gap(pause_ms))]
     data_bytes = _pcm(np.concatenate(parts))
     pcm = _pcm_path(data, bid, k)
     with _LOCK:
-        return _append(data, bid, state, k, i, pcm, data_bytes, chars, dt, stat)
+        return _append(data, bid, state, k, i, pcm, data_bytes, chars, dt, stat, lanes)
+
+
+def _pace(state: dict[str, Any], chars: int, dt: float) -> dict[str, float]:
+    """The speed of about the last ``PACE_SEGMENTS`` segments: other computers come and go while a book is read."""
+    was = state.get("pace")
+    if not was:
+        done = sum(int(cs.get("chars_done") or 0) for cs in state["chapters"]) - chars
+        share = min(1.0, PACE_SEGMENTS * chars / done) if done > 0 else 0.0
+        was = {"chars": done * share, "s": float(state.get("elapsed_s") or 0.0) * share}
+    keep = 1 - 1 / PACE_SEGMENTS
+    return {"chars": round(was["chars"] * keep + chars, 1), "s": round(was["s"] * keep + dt, 3)}
 
 
 def _append(
@@ -1277,6 +1293,7 @@ def _append(
     chars: int,
     dt: float,
     stat: dict[str, Any],
+    lanes: int = 1,
 ) -> float:
     cs = state["chapters"][k]
     stats = cs.setdefault("stats", [])
@@ -1302,6 +1319,8 @@ def _append(
         }
     )
     state["audio_s"] = round(float(state.get("audio_s") or 0.0) + added, 3)
+    if lanes > 1 or state.get("pace"):
+        state["pace"] = _pace(state, chars, dt)
     state["elapsed_s"] = round(float(state.get("elapsed_s") or 0.0) + dt, 3)
     state["current"] = k
     _save_state(data, bid, state)
@@ -1831,7 +1850,8 @@ async def _run(ctx: Context, job: str, data: config.DataDir, bid: str, vs: dict[
             choice.accent,
             ", ".join(lives),
         )
-        todo: asyncio.Queue[tuple[int, int, int, str | None, Seg] | None] = asyncio.Queue(maxsize=2)
+        ahead: Ahead[tuple[int, int, int, str | None, Seg]]
+        unsaid: list[int] = []  # chapters begun while an earlier one is still read
         last_at = [time.time()]
         session = {"audio_s": 0.0, "elapsed_s": 0.0, "retries": 0}
         judges: dict[str, narration.Judge] = {}
@@ -1851,20 +1871,21 @@ async def _run(ctx: Context, job: str, data: config.DataDir, bid: str, vs: dict[
         async def synth(k: int, i: int, s: Seg, tag: str = "tts") -> str:
             seg, voice, style, speed = s[0], s[3], s[4], s[5]
             lv, temperature, _ = who(voice)
-            async with zsvc.gpu_turn(lv.zs.turn if lv.zs is not None else None):
-                return await v.backend.synthesize(
-                    seg,
-                    v.lang,
-                    lv.synth_ref,
-                    SynthParams(
-                        out_path=jobdir / f"c{k}_s{i}_{tag}.wav",
-                        temperature=temperature,
-                        quality=v.quality,
-                        duration_factor=v.duration_factor * marks.speed_factor(speed),
-                        reference_text=lv.ref_text,
-                        style=style,
-                    ),
-                )
+            return await LANES.synthesize(
+                v.backend,
+                seg,
+                v.lang,
+                lv.synth_ref,
+                SynthParams(
+                    out_path=jobdir / f"c{k}_s{i}_{tag}.wav",
+                    temperature=temperature,
+                    quality=v.quality,
+                    duration_factor=v.duration_factor * marks.speed_factor(speed),
+                    reference_text=lv.ref_text,
+                    style=style,
+                ),
+                lv.zs.turn if lv.zs is not None else None,
+            )
 
         async def convert(k: int, i: int, path: str, voice: str, tag: str = "") -> str | Path:
             """The segment's final speech, watermarked."""
@@ -1879,33 +1900,45 @@ async def _run(ctx: Context, job: str, data: config.DataDir, bid: str, vs: dict[
             await watermark.mark(dst)
             return dst
 
+        def lanes() -> int:
+            return LANES.width(v.backend, v.lang)
+
+        async def make(k: int, i: int, n: int, s: Seg) -> tuple[int, int, int, str | None, Seg]:
+            t0 = time.time()
+            path = await synth(k, i, s)
+            log.info("book %s ch %d seg %d/%d (%s, %s): %.2fs", bid, k + 1, i + 1, n, s[2], s[3], time.time() - t0)
+            return k, i, n, path, s
+
+        async def only_the_file(k: int, n: int) -> tuple[int, int, int, str | None, Seg]:
+            """Every segment was committed before a stop."""
+            return k, n - 1, n, None, ("", 0, "", "narrator", None, None)
+
         async def produce() -> None:
             read = partial(normox.read, lang=v.lang) if v.normox else None
-            for k in todo_ch:
-                parts = None if roles is None else roles[k]
-                segs = await aio.run_io(
-                    _prepare_chapter, data, bid, k, book, state, v.backend.count_tokens, parts, v.backend.marks, read
-                )
-                start = int(state["chapters"][k].get("segment") or 0)
-                ctx.emit("book.progress", _progress(book, state, k), job=job)
-                for i in range(start, len(segs)):
-                    kind, voice = segs[i][2:4]
-                    t0 = time.time()
-                    path = await synth(k, i, segs[i])
-                    log.info(
-                        "book %s ch %d seg %d/%d (%s, %s): %.2fs",
+            async with ahead:
+                for k in todo_ch:
+                    parts = None if roles is None else roles[k]
+                    segs = await aio.run_io(
+                        _prepare_chapter,
+                        data,
                         bid,
-                        k + 1,
-                        i + 1,
-                        len(segs),
-                        kind,
-                        voice,
-                        time.time() - t0,
+                        k,
+                        book,
+                        state,
+                        v.backend.count_tokens,
+                        parts,
+                        v.backend.marks,
+                        read,
                     )
-                    await todo.put((k, i, len(segs), path, segs[i]))
-                if start >= len(segs):  # every segment was committed before a stop: only the chapter file is missing
-                    await todo.put((k, len(segs) - 1, len(segs), None, ("", 0, "", "narrator", None, None)))
-            await todo.put(None)
+                    start = int(state["chapters"][k].get("segment") or 0)
+                    if lanes() > 1 and any(state["chapters"][j].get("status") != "done" for j in todo_ch if j < k):
+                        unsaid.append(k)
+                    else:
+                        ctx.emit("book.progress", _progress(book, state, k), job=job)
+                    for i in range(start, len(segs)):
+                        await ahead.ask(make(k, i, len(segs), segs[i]))
+                    if start >= len(segs):
+                        await ahead.ask(only_the_file(k, len(segs)))
 
         async def add_segment(k: int, i: int, path: str, s: Seg) -> None:
             seg, pause, kind, voice = s[:4]
@@ -1979,7 +2012,9 @@ async def _run(ctx: Context, job: str, data: config.DataDir, bid: str, vs: dict[
             now = time.time()
             dt, last_at[0] = now - last_at[0], now
             # The commit finishes even when the job is stopped meanwhile: the PCM and its record stay together.
-            fut = asyncio.ensure_future(aio.run_io(_commit, data, bid, state, k, i, x, pause, len(seg), dt, stat))
+            fut = asyncio.ensure_future(
+                aio.run_io(_commit, data, bid, state, k, i, x, pause, len(seg), dt, stat, lanes())
+            )
             try:
                 added = await asyncio.shield(fut)
             except asyncio.CancelledError:
@@ -1998,7 +2033,7 @@ async def _run(ctx: Context, job: str, data: config.DataDir, bid: str, vs: dict[
             )
 
         async def consume() -> None:
-            async for k, i, n, path, s in aio.queue_items(todo):
+            async for k, i, n, path, s in ahead:
                 if path is not None:
                     await add_segment(k, i, path, s)
                 if i == n - 1:
@@ -2041,10 +2076,14 @@ async def _run(ctx: Context, job: str, data: config.DataDir, bid: str, vs: dict[
                     last_at[0] = time.time()
                     if stop is not None:
                         raise stop
+                    if unsaid:
+                        ctx.emit("book.progress", _progress(book, state, unsaid.pop(0)), job=job)
 
         attempt, audio_at_failure = 0, 0.0
         with normox.job():
             while True:
+                ahead = Ahead(lanes)
+                unsaid.clear()
                 try:
                     await aio.gather_or_cancel(produce(), consume())
                     break
@@ -2073,7 +2112,6 @@ async def _run(ctx: Context, job: str, data: config.DataDir, bid: str, vs: dict[
                     gc.collect()
                     await asyncio.sleep(wait)
                     todo_ch = [k for k, cs in enumerate(state["chapters"]) if cs.get("status") != "done"]
-                    todo = asyncio.Queue(maxsize=2)
                     last_at[0] = time.time()
         m4b = None
         latest = await aio.run_io(_read_json, book_dir(data, bid) / "book.json")  # M4B may be ticked while it reads
