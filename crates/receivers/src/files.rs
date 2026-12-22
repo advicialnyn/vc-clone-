@@ -155,7 +155,7 @@ impl Files {
         let of = |role: &str| files.iter().find(|f| f.role == role);
         let reference = of(REFERENCE).ok_or(io::ErrorKind::InvalidInput)?;
         let timbre = of(TIMBRE);
-        let voice = format!("voice-{}-{}", &reference.sha256, timbre.map_or("", |t| &t.sha256[..16]));
+        let voice = format!("voice-{}-{}", reference.sha256, timbre.map_or("", |t| &t.sha256[..16]));
         let folder = self.root.child(&voice)?;
         if !self.voices.contains_key(&voice) || !folder.is_dir() {
             let part = self.root.join("voice.part");
