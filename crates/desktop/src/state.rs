@@ -82,6 +82,7 @@ pub struct AppState {
     pub design: crate::ui::design::DesignState,
     #[cfg_attr(feature = "appstore", expect(dead_code))]
     pub offer: crate::ui::offer::OfferState,
+    #[cfg(feature = "receivers")]
     pub receiver: crate::ui::receiver::ReceiverState,
 }
 
@@ -132,6 +133,7 @@ impl Default for AppState {
             voiceimport: Default::default(),
             design: Default::default(),
             offer: crate::ui::offer::OfferState::new(),
+            #[cfg(feature = "receivers")]
             receiver: Default::default(),
         };
         crate::ui::receiver::restore(&mut s);

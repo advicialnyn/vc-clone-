@@ -2,9 +2,6 @@ use super::theme::Palette;
 use crate::state::AppState;
 use rune::{Cx, El, Tx, el};
 
-#[derive(Default)]
-pub struct ReceiverState;
-
 pub fn on(_: &AppState) -> bool {
     false
 }
