@@ -1663,7 +1663,6 @@ mod tests {
             s.shell.engine_mode = Some(before);
             s.shell.engine_starts.clear();
             s.shell.asked = Some(Vec::new());
-            s.settings.autoplay = false;
             s.speak.text = rune::TextEdit::new("Hello.");
             speak::generate(&mut s);
             speak::generate(&mut s);

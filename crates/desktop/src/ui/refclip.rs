@@ -297,9 +297,18 @@ fn adding_tmp(s: &AppState, code: &str) -> FullPath {
     dir.child(format!("reference-{code}-{stamp}.wav")).unwrap_or_else(|_| dir.join("reference.wav"))
 }
 
+pub(super) fn recording(s: &AppState) -> bool {
+    s.voices.refclip.adding.as_ref().is_some_and(|a| a.phase == AddPhase::Recording)
+}
+
 fn toggle_capture(s: &mut AppState) {
     let recording = s.voices.refclip.adding.as_ref().is_some_and(|a| a.recorder.is_some());
-    if recording { stop_capture(s) } else { start_capture(s) }
+    if recording {
+        stop_capture(s)
+    } else {
+        start_capture(s)
+    }
+    super::queue::listen::advance(s);
 }
 
 fn start_capture(s: &mut AppState) {

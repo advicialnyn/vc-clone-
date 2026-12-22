@@ -416,6 +416,9 @@ fn engine_not_free(s: &AppState, e: &EngineError) -> bool {
 fn end_item(s: &mut AppState, id: u64, end: impl FnOnce(&mut QueueState)) {
     if s.queue.running() == Some(id) {
         end(&mut s.queue);
+        if !s.settings.autoplay {
+            s.queue.pass(id);
+        }
     }
 }
 
@@ -2538,6 +2541,13 @@ mod autoplay_tests {
         playbar::close(&mut s);
         s.playbar.listening = true;
         assert!(!shown(s));
+        let mut s = AppState::default();
+        scene_typed(&mut s);
+        s.shell.asked = Some(Vec::new());
+        playbar::close(&mut s);
+        generate(&mut s);
+        queue::pump(&mut s);
+        assert!(shown(s), "a new text after the player was closed plays by itself");
     }
 
     #[test]

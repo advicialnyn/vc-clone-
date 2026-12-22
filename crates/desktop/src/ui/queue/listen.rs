@@ -5,9 +5,17 @@ use crate::engine::protocol;
 use crate::i18n::{t, tf};
 use crate::state::AppState;
 use crate::ui::components::Tone;
-use crate::ui::{errors, history, playbar, shell, speak};
+use crate::ui::{errors, history, playbar, refclip, shell, speak};
 use serde_json::Value;
 use std::path::PathBuf;
+
+/// An `outputs.play` request waiting for its answer.
+pub struct PlayReq {
+    id: u64,
+    item: u64,
+    /// The user chose the item; otherwise the playlist did.
+    picked: bool,
+}
 
 #[derive(Debug, PartialEq)]
 pub enum Next {
@@ -34,11 +42,15 @@ pub fn follows(s: &AppState) -> bool {
     s.settings.autoplay && s.playbar.listening
 }
 
+fn microphone_open(s: &AppState) -> bool {
+    s.record.recording() || refclip::recording(s)
+}
+
 pub fn advance(s: &mut AppState) {
-    while follows(s) && playbar::free(s) && s.queue.play_req.is_none() {
+    while follows(s) && playbar::free(s) && s.queue.play_req.is_none() && !microphone_open(s) {
         let ready = speak::live_parts(s).is_some_and(|(.., ready)| ready);
         match next_after(&s.queue.items, s.queue.cursor, ready) {
-            Next::File(id) if !play_file(s, id) => {}
+            Next::File(id) if !play_file(s, id, false) => s.queue.cursor = Some(id),
             Next::Live(_) => return play_live(s),
             _ => return,
         }
@@ -69,7 +81,8 @@ pub fn pick(s: &mut AppState, id: u64) {
     s.playbar.listening = true;
     s.queue.cursor = at.checked_sub(1).map(|before| s.queue.items[before].id);
     if status == Status::Done {
-        if !play_file(s, id) {
+        if !play_file(s, id, true) {
+            drop_deleted(s, id);
             advance(s);
         }
     } else if speak::live_parts(s).is_some_and(|(_, parts, ..)| !parts.is_empty()) {
@@ -80,14 +93,12 @@ pub fn pick(s: &mut AppState, id: u64) {
     }
 }
 
-/// The player's track is this item, and not what an earlier try of it left.
+/// The player's track is this item: live from the job that makes it, or its finished file. What an earlier try left
+/// is neither.
 fn in_player(s: &AppState, id: u64) -> bool {
-    let play = s.queue.get(id).and_then(|i| i.play.as_ref());
-    s.playbar
-        .now
-        .as_ref()
-        .filter(|n| n.item == Some(id))
-        .is_some_and(|n| n.status == playbar::Status::Playing || play.is_none_or(|play| *play == n.path))
+    let made = s.queue.get(id).and_then(|i| i.play.as_ref());
+    let loaded = s.playbar.now.as_ref().filter(|n| n.item == Some(id));
+    playbar::live_item(s) == Some(id) || loaded.is_some_and(|n| made == Some(&n.path))
 }
 
 fn play_live(s: &mut AppState) {
@@ -104,24 +115,22 @@ fn title(s: &AppState, id: u64) -> String {
     s.queue.get(id).map(|i| speak::one_line(&i.text)).unwrap_or_default()
 }
 
-/// False when the item's file is gone; the item is then removed.
-fn play_file(s: &mut AppState, id: u64) -> bool {
+/// False when the item's file is gone.
+fn play_file(s: &mut AppState, id: u64, picked: bool) -> bool {
     let Some(item) = s.queue.get(id) else { return false };
     if let Some(play) = item.play.clone().filter(|play| history::playable_now(play)) {
         play_wav(s, id, play);
         return true;
     }
     let file = item.path.as_ref().and_then(|path| FullPath::full(path).ok()).filter(|file| file.is_file());
-    let Some(file) = file else {
-        drop_deleted(s, id);
-        return false;
-    };
-    if s.queue.play_req.is_some_and(|(_, of)| of == id) {
+    let Some(file) = file else { return false };
+    if let Some(req) = s.queue.play_req.as_mut().filter(|req| req.item == id) {
+        req.picked |= picked;
         return true;
     }
     let (method, params) = protocol::outputs_play(&file);
     match shell::request(s, method, params) {
-        Some(req) => s.queue.play_req = Some((req, id)),
+        Some(req) => s.queue.play_req = Some(PlayReq { id: req, item: id, picked }),
         None => shell::toast(s, Tone::Danger, shell::engine_down(s, t("history.play_no_engine"))),
     }
     true
@@ -140,24 +149,27 @@ fn drop_deleted(s: &mut AppState, id: u64) {
     shell::toast(s, Tone::Warning, t("history.file_deleted"));
 }
 
-/// A track ended.
+/// A track ended, the queue's or another.
 pub fn on_ended(s: &mut AppState) {
-    if s.playbar.now.as_ref().is_some_and(|n| n.item.is_some()) {
-        advance(s);
-    }
+    advance(s);
 }
 
 /// The answer to `outputs.play`.
 pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
     let (id, result) = match msg {
-        EngineMsg::Ready(_) | EngineMsg::Exited { .. } => {
+        EngineMsg::Exited { .. } => {
             s.queue.play_req = None;
+            return;
+        }
+        EngineMsg::Ready(_) => {
+            s.queue.play_req = None;
+            advance(s);
             return;
         }
         EngineMsg::Response { id, result } => (id, result),
         EngineMsg::Event(_) => return,
     };
-    let Some((_, item)) = s.queue.play_req.take_if(|(req, _)| req == id) else { return };
+    let Some(PlayReq { item, picked, .. }) = s.queue.play_req.take_if(|req| req.id == *id) else { return };
     if s.queue.get(item).is_none() {
         advance(s);
         return;
@@ -167,13 +179,21 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
             let play = v.get("path_play").and_then(Value::as_str).map(PathBuf::from);
             if let Some(play) = play.filter(|play| history::playable_now(play)) {
                 s.queue.change(item, |i| i.play = Some(play.clone()));
-                play_wav(s, item, play);
+                if picked {
+                    play_wav(s, item, play)
+                } else {
+                    advance(s)
+                }
                 return;
             }
             t("history.play_failed_retry")
         }
         Err(e) if e.code == "not_found" => {
-            drop_deleted(s, item);
+            if picked {
+                drop_deleted(s, item);
+            } else {
+                s.queue.cursor = Some(item);
+            }
             advance(s);
             return;
         }
@@ -181,23 +201,23 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
     };
     s.queue.cursor = Some(item);
     shell::toast(s, Tone::Danger, failed);
+    advance(s);
 }
 
 #[cfg(test)]
 pub(in crate::ui) const ASKED: &[shell::Asked] = &[shell::Asked {
     what: "an item of the queue to play",
-    ask: |s| s.queue.play_req = Some((7, 1)),
+    ask: |s| s.queue.play_req = Some(PlayReq { id: 7, item: 1, picked: false }),
     asks: |s| s.queue.play_req.is_some(),
     waits: None,
 }];
 
 #[cfg(test)]
 mod tests {
-    use super::super::{QueueState, Status, add, pump, store};
+    use super::super::{QueueState, Status, add, pump, retry, store};
     use super::*;
     use crate::engine::protocol::{EngineError, Event};
-    use crate::ui::settings;
-    use crate::ui::shell::EngineStatus;
+    use crate::ui::{refclip, settings, shell::EngineStatus};
     use serde_json::{Value, json};
 
     fn item(id: u64, status: Status) -> Item {
@@ -264,7 +284,7 @@ mod tests {
         s.playbar.now.as_mut().unwrap().item = Some(1);
         playbar::toggle_pause(&mut s);
         assert!(!follows(&s));
-        s.queue.load(file(vec![item(1, Status::Done)]));
+        s.queue.load(file(vec![Item { play: Some("/o/a.wav".into()), ..item(1, Status::Done) }]));
         pick(&mut s, 1);
         assert!(follows(&s));
         assert_eq!(s.playbar.now.as_ref().unwrap().status, playbar::Status::Playing);
@@ -415,7 +435,7 @@ mod tests {
     }
 
     #[test]
-    fn a_new_item_lets_the_playlist_go_on_and_cuts_off_only_when_nothing_is_left() {
+    fn a_new_text_never_cuts_off_an_item_that_plays() {
         let (a, b) = (Made::new("new-a.wav"), Made::new("new-b.wav"));
         let mut s = app();
         s.queue.load(file(vec![done(1, &a), done(2, &b)]));
@@ -430,13 +450,12 @@ mod tests {
         assert_eq!(now(&s), Some((3, true)));
         finish(&mut s, "j3", &a);
 
-        s.settings.autoplay = false;
         add(&mut s, new("d"));
-        assert_eq!(now(&s), Some((3, false)), "made in silence");
-        s.queue.remove(4);
-        s.settings.autoplay = true;
-        add(&mut s, new("e"));
-        assert!(s.playbar.now.is_none());
+        assert_eq!(now(&s), Some((3, false)), "a finished last item is not cut off either");
+        begin(&mut s, "j4");
+        chunk(&mut s, "j4", "d0", 1);
+        end_track(&mut s);
+        assert_eq!(now(&s), Some((4, true)));
     }
 
     #[test]
@@ -504,14 +523,12 @@ mod tests {
         assert_eq!((now(&s), s.queue.cursor), (Some((1, false)), Some(1)));
         pick(&mut s, 2);
         assert_eq!((now(&s), s.queue.cursor), (Some((2, true)), Some(2)));
-        event(&mut s, "j2", "tts.error", json!({ "code": "internal", "message": "No." }));
         pick(&mut s, 2);
         assert_eq!(s.playbar.now.as_ref().unwrap().status, playbar::Status::Paused, "a track in the player toggles");
     }
 
     #[test]
     fn an_item_made_again_does_not_play_what_its_last_try_left() {
-        let a = Made::new("again-a.wav");
         let mut s = app();
         s.settings.autoplay = false;
         add(&mut s, new("a"));
@@ -519,24 +536,177 @@ mod tests {
         chunk(&mut s, "j1", "old", 3);
         pick(&mut s, 1);
         event(&mut s, "j1", "tts.error", json!({ "code": "internal", "message": "No." }));
-        end_track(&mut s);
-        s.queue.retry(1);
+        retry(&mut s, 1);
         begin(&mut s, "j2");
-        finish(&mut s, "j2", &a);
+        chunk(&mut s, "j2", "new", 3);
+        assert_eq!(now(&s), Some((1, false)));
         pick(&mut s, 1);
-        assert_eq!(s.playbar.now.as_ref().unwrap().path, a.0);
+        assert_eq!((now(&s), opened(&s)), (Some((1, true)), vec!["old".to_owned(), "new".to_owned()]));
+    }
+
+    fn other_sound(s: &mut AppState) {
+        let playing = playbar::Status::Playing;
+        playbar::scene_now(s, "/o/voice.wav", "v", "v", playbar::Source::Voices, playing, 1.0, 9.0);
     }
 
     #[test]
-    fn the_playlist_skips_a_deleted_file() {
-        let (a, c) = (Made::new("skip-a.wav"), Made::new("skip-c.wav"));
+    fn a_lone_new_text_plays_before_results_the_user_left_unheard() {
+        let files = ["left-a.wav", "left-b.wav", "left-c.wav"].map(Made::new);
+        let leave: [fn(&mut AppState); 4] = [playbar::close, playbar::toggle_pause, other_sound, |s| {
+            s.playbar.now.as_mut().unwrap().status = playbar::Status::Ended
+        }];
+        for (n, leave) in leave.into_iter().enumerate() {
+            for again in [false, true] {
+                let mut s = app();
+                s.queue.load(file(vec![done(1, &files[0]), item(2, Status::Failed), done(3, &files[1])]));
+                pick(&mut s, 1);
+                leave(&mut s);
+                let id = if again { 2 } else { 4 };
+                if again {
+                    retry(&mut s, 2)
+                } else {
+                    assert_eq!(add(&mut s, new("d")), id)
+                }
+                assert!(s.playbar.now.is_none() && follows(&s), "{n} {again}");
+                begin(&mut s, "j");
+                chunk(&mut s, "j", "d0", 2);
+                assert_eq!(now(&s), Some((id, true)), "{n} {again}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_retried_item_does_not_cut_off_an_item_that_plays() {
+        let a = Made::new("retry-a.wav");
+        let mut s = app();
+        s.queue.load(file(vec![item(1, Status::Failed), done(2, &a)]));
+        pick(&mut s, 2);
+        retry(&mut s, 1);
+        assert_eq!((now(&s), s.queue.cursor), (Some((2, false)), Some(2)));
+    }
+
+    #[test]
+    fn with_autoplay_off_a_new_text_leaves_the_player_alone() {
+        let a = Made::new("silent-a.wav");
+        let mut s = app();
+        s.queue.load(file(vec![done(1, &a), item(2, Status::Failed)]));
+        pick(&mut s, 1);
+        playbar::toggle_pause(&mut s);
+        s.settings.autoplay = false;
+        add(&mut s, new("c"));
+        assert_eq!((now(&s), s.queue.cursor, s.playbar.listening), (Some((1, false)), Some(1), false));
+    }
+
+    #[test]
+    fn the_playlist_goes_on_after_a_track_that_is_not_the_queues() {
+        let a = Made::new("other-a.wav");
+        let mut s = app();
+        add(&mut s, new("a"));
+        begin(&mut s, "j1");
+        other_sound(&mut s);
+        chunk(&mut s, "j1", "a0", 1);
+        finish(&mut s, "j1", &a);
+        assert_eq!(now(&s), None);
+        end_track(&mut s);
+        assert_eq!(now(&s), Some((1, false)));
+    }
+
+    #[test]
+    fn what_was_made_with_autoplay_off_is_not_played_when_it_is_turned_on() {
+        let a = Made::new("off-a.wav");
+        let mut s = app();
+        s.settings.autoplay = false;
+        for text in ["a", "b", "c", "d"] {
+            add(&mut s, new(text));
+        }
+        begin(&mut s, "j1");
+        finish(&mut s, "j1", &a);
+        assert_eq!(s.queue.cursor, Some(1));
+        begin(&mut s, "j2");
+        event(&mut s, "j2", "tts.error", json!({ "code": "internal", "message": "No." }));
+        assert_eq!(s.queue.cursor, Some(2));
+        begin(&mut s, "j3");
+        chunk(&mut s, "j3", "c0", 2);
+        chunk(&mut s, "j3", "c1", 2);
+        settings::set_autoplay(&mut s, true);
+        assert_eq!((now(&s), opened(&s)), (Some((3, true)), vec!["c0".to_owned(), "c1".to_owned()]));
+    }
+
+    #[test]
+    fn an_item_that_ends_with_autoplay_off_never_moves_the_cursor_back() {
+        let a = Made::new("back-a.wav");
+        let mut s = app();
+        s.settings.autoplay = false;
+        add(&mut s, new("a"));
+        begin(&mut s, "j1");
+        s.queue.items.push(done(9, &a));
+        s.queue.cursor = Some(9);
+        finish(&mut s, "j1", &a);
+        assert_eq!(s.queue.cursor, Some(9));
+    }
+
+    #[test]
+    fn nothing_starts_into_an_open_microphone() {
+        let a = Made::new("mic-a.wav");
+        let begins: [fn(&mut AppState); 2] = [
+            |s| crate::ui::record::scene_recording(s),
+            |s| {
+                let mut adding = refclip::LangRef::default();
+                adding.phase = refclip::AddPhase::Recording;
+                s.voices.refclip.adding = Some(adding);
+            },
+        ];
+        for (n, recording) in begins.into_iter().enumerate() {
+            let mut s = app();
+            recording(&mut s);
+            s.queue.load(file(vec![done(1, &a)]));
+            s.queue.cursor = None;
+            advance(&mut s);
+            assert!(s.playbar.now.is_none(), "{n}");
+            if n == 0 {
+                crate::ui::record::toggle_recording(&mut s);
+            } else {
+                s.voices.refclip.adding = None;
+                advance(&mut s);
+            }
+            assert_eq!(now(&s), Some((1, false)), "{n}");
+        }
+    }
+
+    #[test]
+    fn a_new_engine_is_asked_again_for_a_result_to_play() {
+        let a = Made::new("engine-a.mp3");
+        let mut s = app();
+        s.queue.load(file(vec![done(1, &a)]));
+        pick(&mut s, 1);
+        hear(&mut s, &EngineMsg::Exited { code: Some(1), stderr_tail: String::new() });
+        assert!(s.queue.play_req.is_none());
+        hear(&mut s, &EngineMsg::Ready(Default::default()));
+        assert!(s.queue.play_req.is_some());
+        assert_eq!(s.shell.asked.as_ref().unwrap().len(), 2);
+    }
+
+    #[test]
+    fn the_playlist_skips_a_deleted_file_and_keeps_its_item() {
+        let (a, c, mp3) = (Made::new("skip-a.wav"), Made::new("skip-c.wav"), Made::new("skip-b.mp3"));
         let mut s = app();
         let gone = Item { path: Some("/nowhere/b.wav".into()), ..item(2, Status::Done) };
-        s.queue.load(file(vec![done(1, &a), gone, done(3, &c)]));
+        s.queue.load(file(vec![done(1, &a), gone, done(3, &mp3), done(4, &c)]));
         pick(&mut s, 1);
         end_track(&mut s);
-        assert_eq!(now(&s), Some((3, false)));
-        assert_eq!((s.queue.items.len(), s.shell.toasts.len()), (2, 1));
+        answer(&mut s, Err(EngineError::new("not_found", "No.")));
+        assert_eq!(now(&s), Some((4, false)));
+        assert_eq!((s.queue.items.len(), s.shell.toasts.len()), (4, 0));
+    }
+
+    #[test]
+    fn a_result_that_cannot_be_played_does_not_hold_the_ones_behind_it() {
+        let (a, b) = (Made::new("hold-a.mp3"), Made::new("hold-b.wav"));
+        let mut s = app();
+        s.queue.load(file(vec![done(1, &a), done(2, &b)]));
+        pick(&mut s, 1);
+        answer(&mut s, Err(EngineError::new("internal", "No.")));
+        assert_eq!((now(&s), s.shell.toasts.len()), (Some((2, false)), 1));
     }
 
     #[test]

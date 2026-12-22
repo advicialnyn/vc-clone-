@@ -342,7 +342,9 @@ pub fn attach(
         n.item = Some(item);
     }
     for part in rest {
-        let _ = enqueue(s, part);
+        if let Err(e) = enqueue(s, part) {
+            eprintln!("mimvox: a part of the speech could not be played: {e}");
+        }
     }
     loading(s, loaded);
     Ok(())
@@ -479,7 +481,7 @@ pub fn toggle_pause(s: &mut AppState) {
             pause(s);
         }
         Some(_) => {
-            s.playbar.listening |= s.playbar.now.as_ref().is_some_and(|n| n.item.is_some());
+            s.playbar.listening = true;
             resume(s);
         }
         None => {}
@@ -867,6 +869,11 @@ pub(super) fn report(track: u64, pos_s: f32, len_s: f32, jumped: bool, at: std::
 
 /// UI thread. The knob goes to the new position without easing.
 pub(super) fn jump(track: u64, pos_s: f32, len_s: f32) {
+    // Tests run in parallel, and a slot with two writers at once can stay locked for good.
+    #[cfg(test)]
+    static ONE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    #[cfg(test)]
+    let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
     FEED.jump(track, pos_s, len_s, std::time::Instant::now());
 }
 
@@ -2250,11 +2257,9 @@ mod tests {
         scene_playing(&mut s);
         toggle_pause(&mut s);
         toggle_pause(&mut s);
-        assert!(!s.playbar.listening, "this track is not the queue's");
-        s.playbar.now.as_mut().unwrap().item = Some(1);
+        assert!(s.playbar.listening, "also with a track that is not the queue's");
         toggle_pause(&mut s);
-        toggle_pause(&mut s);
-        assert!(s.playbar.listening);
+        assert!(!s.playbar.listening);
         close(&mut s);
         assert!(!s.playbar.listening && s.playbar.now.is_none());
         super::super::settings::set_autoplay(&mut s, true);
