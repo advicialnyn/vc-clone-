@@ -22,6 +22,8 @@
   speech, translation and voice training.
 * **RX 6700, 6600 and 6500 on Linux:** these cards now run the models on the card; PyTorch's Linux build has code only
   for the RX 6800 and 6900 chip, which the other RX 6000 cards run too. Not yet tested on such a card.
+* **Subtitles in videos made in Docker:** the Docker image lacked fonts and a system library, so a dubbed video came out
+  without subtitles in the picture, and exporting a video with subtitles failed. Both work now.
 * **Stress marks in Ukrainian and Russian with ZONOS3-Mini:** a stress mark (a + before the stressed vowel or an acute
   accent) reached ZONOS3-Mini as a capital, which it often ignored. It now reaches ZONOS3-Mini as an acute accent after
   the vowel, which it follows more often.

@@ -8,8 +8,10 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry --mount=type=cache,targe
     && install -D -t /out target/release/mimvox-server target/release/mimvox-mcp
 
 FROM debian:trixie-slim
+# setup's ffmpeg draws subtitles with these fonts, and aborts without libva-drm2 when it looks for a video decoder.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates curl libgomp1 python3 tini \
+    && apt-get install -y --no-install-recommends ca-certificates curl fontconfig fonts-noto-cjk fonts-noto-core \
+        libgomp1 libva-drm2 python3 tini \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=ghcr.io/astral-sh/uv:0.13.13 /uv /usr/local/bin/uv
 COPY --from=build /out/ /usr/local/bin/

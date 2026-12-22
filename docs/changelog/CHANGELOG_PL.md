@@ -25,6 +25,8 @@
 * **RX 6700, 6600 i 6500 na Linuksie:** te karty uruchamiają teraz modele na karcie graficznej; kompilacja PyTorch dla
   Linuksa ma kod tylko dla układu RX 6800 i 6900, który obsłużą też pozostałe karty RX 6000. Jeszcze nie sprawdzone na
   takiej karcie.
+* **Napisy w filmach z Dockera:** w obrazie Dockera brakowało czcionek i biblioteki systemowej, więc zdubbingowane wideo
+  wychodziło bez napisów na ekranie, a eksport wideo z napisami się nie udawał. Teraz działa jedno i drugie.
 * **Znaki akcentu w tekście ukraińskim i rosyjskim dla modelu ZONOS3-Mini:** znak akcentu (+ przed akcentowaną
   samogłoską lub akut) docierał do ZONOS3-Mini jako wielka litera, którą często pomijał. Teraz dociera do niego jako
   akut po samogłosce, którego model częściej się trzyma.

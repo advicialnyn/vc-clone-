@@ -348,6 +348,9 @@ jobs:
           docker run --rm "$IMAGE:latest" mimvox-server --version
           docker run --rm "$IMAGE:latest" mimvox-mcp --version
           docker run --rm "$IMAGE:latest" python3 /usr/local/lib/mimvox/tools/setup/setup.py --help > /dev/null
+          docker run --rm "$IMAGE:latest" fc-list "Noto Sans" | grep .
+          docker run --rm "$IMAGE:latest" fc-list "Noto Sans CJK JP" | grep .
+          docker run --rm "$IMAGE:latest" python3 -c 'import ctypes; ctypes.CDLL("libva-drm.so.2")'
           docker compose -f docker/compose.yaml config --quiet
 
       - name: Push
