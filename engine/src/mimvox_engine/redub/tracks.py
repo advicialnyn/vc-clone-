@@ -91,7 +91,13 @@ def _write_info(project: Path, info: dict[str, Any]) -> None:
     part.replace(project / "project.json")
 
 
+def _allowed() -> None:
+    if components.blocked("tracks"):
+        raise EngineError("bad_request", t("licence.tracks"), reason="commercial")
+
+
 def _project(data: config.DataDir, params: dict[str, Any]) -> tuple[Path, dict[str, Any]]:
+    _allowed()
     pid = params.get("project")
     if not isinstance(pid, str) or not re.fullmatch(r"[0-9a-f]{12}", pid):
         raise EngineError("bad_request", "'project' must be the id that redub.tracks gave")
@@ -147,8 +153,7 @@ def _new_project(
 async def redub_tracks(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
     path = _path(params)
     data = config.data_dir(ctx)
-    if components.blocked("tracks"):
-        raise EngineError("bad_request", t("licence.tracks"), reason="commercial")
+    _allowed()
     if not await aio.run_io(installed, data):
         raise EngineError("not_ready", t("redub.tracks_missing"), reason="tracks_missing")
     tag = await aio.run_io(media.ai_comment, path)  # the source's own: the tracks are its sound
