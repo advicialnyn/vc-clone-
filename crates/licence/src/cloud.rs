@@ -314,6 +314,205 @@ pub struct VoiceIn {
     pub file: String,
 }
 
+#[cfg(feature = "client")]
+pub mod client {
+    use super::{Balance, Prices, Proof, V};
+    use crate::client::{TIMEOUT, error_code, exchange, fetch, post, within};
+    use crate::{Store, keys};
+    use ed25519_dalek::VerifyingKey;
+    use serde::Serialize;
+    use serde::de::DeserializeOwned;
+    use std::time::Duration;
+
+    const MAX_REPLY: u64 = 1024 * 1024;
+
+    #[derive(Clone, Debug, PartialEq, Eq)]
+    pub enum Refused {
+        NotActive,
+        Revoked,
+        NotALicence,
+        NoCredits {
+            balance: i64,
+        },
+        PriceChanged,
+        TooMany,
+        Closed,
+        NotFound,
+        /// An English technical reason for the log, never a licence, a name or a device id.
+        Unreachable(String),
+    }
+
+    /// `None` without a licence file on this computer.
+    pub fn proof(store: &Store) -> Option<Proof> {
+        proof_with(store, &keys())
+    }
+
+    fn proof_with(store: &Store, keys: &[VerifyingKey]) -> Option<Proof> {
+        let (_, licence) = store.licence_text(keys)?;
+        Some(Proof { v: V, licence, device: store.device().ok()? })
+    }
+
+    /// Blocking.
+    pub fn prices(server: &str) -> Result<Prices, Refused> {
+        let get = |url| fetch(url, None, TIMEOUT, MAX_REPLY);
+        read(within(server, "/v1/cloud/prices", TIMEOUT, get))
+    }
+
+    /// Blocking.
+    pub fn balance(server: &str, proof: &Proof) -> Result<i64, Refused> {
+        ask::<Balance>(server, "balance", proof, TIMEOUT).map(|balance| balance.credits)
+    }
+
+    /// Blocking. POSTs `body` to `/v1/cloud/<path>` and reads `T` or the refusal.
+    pub fn ask<T: DeserializeOwned>(
+        server: &str,
+        path: &str,
+        body: &impl Serialize,
+        timeout: Duration,
+    ) -> Result<T, Refused> {
+        let body = serde_json::to_value(body)
+            .map_err(|_| Refused::Unreachable("the request could not be written".to_owned()))?;
+        let send = move |url, body| exchange(url, body, timeout, MAX_REPLY);
+        read(post(server, &format!("/v1/cloud/{path}"), &body, timeout, send))
+    }
+
+    fn read<T: DeserializeOwned>(answer: Result<(u16, String), String>) -> Result<T, Refused> {
+        let (status, body) = answer.map_err(Refused::Unreachable)?;
+        if status == 200 {
+            return serde_json::from_str(&body)
+                .map_err(|_| Refused::Unreachable("the reply is not what was asked for".to_owned()));
+        }
+        Err(refusal(status, &body).unwrap_or_else(|| Refused::Unreachable(format!("the server answered {status}"))))
+    }
+
+    fn refusal(status: u16, body: &str) -> Option<Refused> {
+        Some(match (status, error_code(body)?.as_str()) {
+            (400, "not_a_licence") => Refused::NotALicence,
+            (402, "no_credits") => {
+                let body: serde_json::Value = serde_json::from_str(body).ok()?;
+                Refused::NoCredits { balance: body.get("balance")?.as_i64()? }
+            }
+            (403, "not_active") => Refused::NotActive,
+            (403, "revoked") => Refused::Revoked,
+            (404, "not_found") => Refused::NotFound,
+            (409, "price_changed") => Refused::PriceChanged,
+            (429, "too_many") => Refused::TooMany,
+            (503, "closed") => Refused::Closed,
+            _ => return None,
+        })
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+        use crate::{Licence, seal};
+        use std::io::{Read, Write};
+        use std::net::TcpListener;
+        use std::sync::mpsc::{Receiver, channel};
+
+        fn proof() -> Proof {
+            Proof { v: 1, licence: "L".into(), device: "d".into() }
+        }
+
+        /// Answers one request and gives the request's text.
+        fn once(status: u16, body: &str) -> (String, Receiver<String>) {
+            let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+            let server = format!("http://{}", listener.local_addr().unwrap());
+            let (sender, asked) = channel();
+            let answer = format!("HTTP/1.1 {status} X\r\nContent-Length: {}\r\n\r\n{body}", body.len());
+            std::thread::spawn(move || {
+                let (mut conn, _) = listener.accept().unwrap();
+                let mut request = String::new();
+                let mut chunk = [0u8; 8192];
+                while !request
+                    .split_once("\r\n\r\n")
+                    .is_some_and(|(head, body)| head.starts_with("GET") || body.ends_with('}'))
+                {
+                    let n = conn.read(&mut chunk).unwrap();
+                    assert!(n > 0, "the request was cut");
+                    request.push_str(std::str::from_utf8(&chunk[..n]).unwrap());
+                }
+                conn.write_all(answer.as_bytes()).unwrap();
+                sender.send(request).unwrap();
+            });
+            (server, asked)
+        }
+
+        #[test]
+        fn the_balance_is_read_from_the_server() {
+            let (server, asked) = once(200, r#"{"credits":-400}"#);
+            assert_eq!(balance(&server, &proof()), Ok(-400));
+            let request = asked.recv().unwrap();
+            assert!(request.starts_with("POST /v1/cloud/balance "), "{request}");
+            assert!(request.ends_with(r#"{"device":"d","licence":"L","v":1}"#), "{request}");
+        }
+
+        #[test]
+        fn the_prices_are_read_without_a_proof() {
+            let text = r#"{"rev":3,"workers":[1,3,8],"starter":300,"keep_days":7,"consent":1,"rows":[],"packs":[]}"#;
+            let (server, asked) = once(200, text);
+            assert_eq!(prices(&server).unwrap().rev, 3);
+            let request = asked.recv().unwrap();
+            assert!(request.starts_with("GET /v1/cloud/prices "), "{request}");
+            assert!(request.ends_with("\r\n\r\n"), "{request}");
+        }
+
+        #[test]
+        fn each_refusal_is_told_apart() {
+            for (status, body, refused) in [
+                (403, r#"{"error":"not_active"}"#, Refused::NotActive),
+                (403, r#"{"error":"revoked"}"#, Refused::Revoked),
+                (400, r#"{"error":"not_a_licence"}"#, Refused::NotALicence),
+                (402, r#"{"error":"no_credits","balance":5}"#, Refused::NoCredits { balance: 5 }),
+                (409, r#"{"error":"price_changed"}"#, Refused::PriceChanged),
+                (429, r#"{"error":"too_many"}"#, Refused::TooMany),
+                (503, r#"{"error":"closed"}"#, Refused::Closed),
+                (404, r#"{"error":"not_found"}"#, Refused::NotFound),
+            ] {
+                let (server, _asked) = once(status, body);
+                assert_eq!(balance(&server, &proof()), Err(refused), "{body}");
+            }
+        }
+
+        #[test]
+        fn an_answer_that_is_not_the_servers_own_is_no_refusal() {
+            for (status, body) in [
+                (400, r#"{"error":"bad_request"}"#),
+                (402, r#"{"error":"no_credits"}"#),
+                (403, "<html>"),
+                (404, "<html>"),
+                (500, r#"{"error":"failed"}"#),
+                (503, "<html>"),
+                (200, "<html>"),
+            ] {
+                let (server, _asked) = once(status, body);
+                let answer = balance(&server, &proof());
+                assert!(matches!(answer, Err(Refused::Unreachable(_))), "{status} {body}: {answer:?}");
+            }
+            for server in ["http://127.0.0.1:1", "http://192.0.2.1"] {
+                assert!(matches!(balance(server, &proof()), Err(Refused::Unreachable(_))), "{server}");
+                assert!(matches!(prices(server), Err(Refused::Unreachable(_))), "{server}");
+            }
+        }
+
+        #[test]
+        fn the_proof_is_the_licence_file_and_this_computer() {
+            let dir = tempfile::tempdir().unwrap();
+            let store = Store::new(&dir.path().join("data"), &dir.path().join("config"));
+            let key = ed25519_dalek::SigningKey::from_bytes(&[7; 32]);
+            let keys = [key.verifying_key()];
+            assert_eq!(proof_with(&store, &keys), None);
+            assert!(!dir.path().join("config").exists(), "nothing is written");
+            let licence =
+                Licence { v: 1, id: "lic-1".into(), number: 7, name: "Ada".into(), issued: "2026-12-16".into() };
+            let text = seal(&licence, &key);
+            store.save_licence(&text).unwrap();
+            let device = store.device().unwrap();
+            assert_eq!(proof_with(&store, &keys), Some(Proof { v: V, licence: text, device }));
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

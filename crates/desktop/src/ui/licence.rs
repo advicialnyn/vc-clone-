@@ -4,7 +4,7 @@ use super::setuprun::{self, SPEECH_MODELS};
 use super::shell::{self, EngineStatus, VoiceInfo};
 use super::theme::{Palette, motion, radius, ty};
 use super::voices::{self, kit};
-use super::{book, errors, events, onboarding, settings};
+use super::{book, cloud, errors, events, onboarding, settings};
 use crate::engine::EngineMsg;
 use crate::engine::protocol::{BookSummary, Hello};
 use crate::i18n::{Said, t, tf};
@@ -156,20 +156,20 @@ impl Default for LicenceState {
 }
 
 #[derive(Clone)]
-struct Link {
+pub(super) struct Link {
     data: PathBuf,
     config: PathBuf,
     keys: Vec<VerifyingKey>,
-    server: String,
+    pub(super) server: String,
 }
 
 impl Link {
-    fn store(&self) -> Store {
+    pub(super) fn store(&self) -> Store {
         Store::new(&self.data, &self.config)
     }
 
     /// Runs `f` on the UI thread unless the data folder changed meanwhile.
-    fn post(&self, f: impl FnOnce(&mut AppState) + Send + 'static) {
+    pub(super) fn post(&self, f: impl FnOnce(&mut AppState) + Send + 'static) {
         let data = self.data.clone();
         events::post(move |s| {
             if s.licence.read.as_deref() == Some(data.as_path()) {
@@ -220,7 +220,7 @@ fn usable(s: &AppState) -> bool {
     store::held(s).is_some() || s.licence.active
 }
 
-fn commercial(s: &AppState) -> bool {
+pub(super) fn commercial(s: &AppState) -> bool {
     mode(s) != Mode::Personal
 }
 
@@ -335,7 +335,7 @@ fn usable_model(s: &AppState) -> bool {
     allowed_models(s).any(|id| modules::status(s, id) == modules::Status::On)
 }
 
-fn link(s: &AppState) -> Option<Link> {
+pub(super) fn link(s: &AppState) -> Option<Link> {
     let l = &s.licence;
     let data: &Path = &s.shell.data_dir;
     Some(Link { data: data.into(), config: l.config.clone()?, keys: l.keys.clone(), server: l.server.clone() })
@@ -680,11 +680,14 @@ fn loaded(s: &mut AppState, result: Result<(Licence, Outcome), Said>) {
 fn arrive(s: &mut AppState) {
     let Some(licence) = s.licence.arrived.take() else { return };
     let id = licence.id.clone();
-    let replaced = s.licence.licence.replace(licence);
-    if commercial(s) && replaced.is_some_and(|old| old.id != id) {
+    let other = s.licence.licence.replace(licence).is_some_and(|old| old.id != id);
+    if commercial(s) && other {
         set_mode(s, true);
     }
     answered(s, &id, true, Outcome::Active);
+    if other {
+        cloud::licence_changed(s);
+    }
 }
 
 fn remove(s: &mut AppState) {
@@ -703,6 +706,7 @@ fn remove(s: &mut AppState) {
     }
     let l = &mut s.licence;
     (l.licence, l.arrived, l.active, l.lost, l.notice, l.said) = (None, None, false, None, None, None);
+    cloud::licence_changed(s);
 }
 
 pub fn settle(s: &mut AppState) -> bool {
@@ -753,6 +757,7 @@ fn follow(s: &mut AppState, link: &Link) {
         purchase,
         ..Default::default()
     };
+    cloud::licence_changed(s);
 }
 
 fn stored(link: &Link) -> Stored {
@@ -1204,6 +1209,7 @@ pub fn section(s: &AppState, p: Palette) -> El {
                 .w_full()
                 .gap(8.0)
                 .child(fact(t("licence.number"), said(mimvox_licence::label(l.number))))
+                .children(cloud::usable(s).then(|| row().w_full().pl(162.0).child(cloud::balance_line(s, p))))
                 .child(fact(t("licence.name"), said(l.name.clone())))
                 .child(fact(t("licence.issued"), said(l.issued.clone())))
                 .child(fact(t("licence.state"), state)),
@@ -1502,6 +1508,7 @@ pub fn scenes() -> &'static [super::Scene] {
         ("licence-dialog-first", scene_dialog_first),
         ("licence-dialog-no-model", scene_dialog_no_model),
         ("licence-settings", scene_settings),
+        ("licence-cloud-balance", cloud::scene_balance),
         ("licence-settings-inactive", scene_settings_inactive),
         ("licence-settings-none", scene_settings_none),
         ("licence-settings-remove", scene_settings_remove),

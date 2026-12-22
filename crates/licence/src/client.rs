@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 
 pub const SERVER: &str = "https://hevlich.com/mimvox/licence";
 
-const TIMEOUT: Duration = Duration::from_secs(10);
+pub(crate) const TIMEOUT: Duration = Duration::from_secs(10);
 const MAX_BODY: u64 = 64 * 1024;
 /// Every licence of one buyer in one answer.
 const MAX_SIGN_IN: u64 = 1024 * 1024;
@@ -245,19 +245,33 @@ fn read_body(mut response: reqwest::blocking::Response, limit: u64, deadline: In
     String::from_utf8(bytes).map_err(|_| "the reply is not text".to_owned())
 }
 
-fn exchange(url: reqwest::Url, body: String, timeout: Duration, limit: u64) -> Result<(u16, String), String> {
+pub(crate) fn exchange(
+    url: reqwest::Url,
+    body: String,
+    timeout: Duration,
+    limit: u64,
+) -> Result<(u16, String), String> {
+    fetch(url, Some(body), timeout, limit)
+}
+
+/// POSTs the JSON in `body`; without one it is a GET.
+pub(crate) fn fetch(
+    url: reqwest::Url,
+    body: Option<String>,
+    timeout: Duration,
+    limit: u64,
+) -> Result<(u16, String), String> {
     let deadline = Instant::now() + timeout;
     let mut builder = reqwest::blocking::Client::builder().redirect(reqwest::redirect::Policy::none()).timeout(timeout);
     if url.scheme() == "http" {
         builder = builder.no_proxy();
     }
     let client = builder.build().map_err(|_| "the HTTP client could not be built".to_owned())?;
-    let response = client
-        .post(url)
-        .header(reqwest::header::CONTENT_TYPE, "application/json")
-        .body(body)
-        .send()
-        .map_err(|e| failure(&e))?;
+    let request = match body {
+        Some(body) => client.post(url).header(reqwest::header::CONTENT_TYPE, "application/json").body(body),
+        None => client.get(url),
+    };
+    let response = request.send().map_err(|e| failure(&e))?;
     let status = response.status();
     let body = read_body(response, limit, deadline)?;
     Ok((status.as_u16(), body))
@@ -285,8 +299,7 @@ where
     settled(state, store.save_receipt(&receipt))
 }
 
-/// Runs `ask` on a thread of its own: no answer holds the caller longer than `timeout`.
-fn post<F>(
+pub(crate) fn post<F>(
     server: &str,
     path: &str,
     request: &serde_json::Value,
@@ -296,11 +309,19 @@ fn post<F>(
 where
     F: FnOnce(reqwest::Url, String) -> Result<(u16, String), String> + Send + 'static,
 {
+    let body = request.to_string();
+    within(server, path, timeout, move |url| ask(url, body))
+}
+
+/// Runs `ask` on a thread of its own: no answer holds the caller longer than `timeout`.
+pub(crate) fn within<F>(server: &str, path: &str, timeout: Duration, ask: F) -> Result<(u16, String), String>
+where
+    F: FnOnce(reqwest::Url) -> Result<(u16, String), String> + Send + 'static,
+{
     use std::sync::mpsc::{RecvTimeoutError, channel};
     let url = endpoint(server, path)?;
     let (sender, receiver) = channel();
-    let body = request.to_string();
-    std::thread::spawn(move || drop(sender.send(ask(url, body))));
+    std::thread::spawn(move || drop(sender.send(ask(url))));
     receiver.recv_timeout(timeout).unwrap_or_else(|e| {
         Err(match e {
             RecvTimeoutError::Timeout => NO_ANSWER,
@@ -314,7 +335,7 @@ fn field(body: &str, name: &str) -> Option<String> {
     serde_json::from_str::<serde_json::Value>(body).ok()?.get(name)?.as_str().map(str::to_owned)
 }
 
-fn error_code(body: &str) -> Option<String> {
+pub(crate) fn error_code(body: &str) -> Option<String> {
     field(body, "error")
 }
 
