@@ -172,6 +172,11 @@ pub fn fetch_play(s: &mut AppState, kind: Kind, id: u64, file: &Path, play: &Pat
     true
 }
 
+/// The engine's answer plays the result the user pressed.
+pub(super) fn fetching_play(s: &AppState) -> bool {
+    !s.history.play.is_empty()
+}
+
 pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
     match msg {
         EngineMsg::Ready(_) => {
