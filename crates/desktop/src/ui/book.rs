@@ -4381,6 +4381,34 @@ mod draft_tests {
         assert_ne!(preset(&s, Job::Speak), best);
     }
 
+    #[test]
+    fn a_rate_reads_the_model_and_the_quality_that_preset_writes() {
+        let device = super::super::onboarding::DeviceInfo {
+            backend: Some("cuda".into()),
+            name: Some("NVIDIA GeForce RTX 4070".into()),
+            vram_gb: Some(12.0),
+            version: None,
+            vendor: Some("nvidia".into()),
+            cpu_fallback: Vec::new(),
+        };
+        let mut s = AppState::default();
+        super::super::speak::scene_models(&mut s);
+        s.onboarding.device = Some(device.clone());
+        for (quality, fast) in [(protocol::Quality::Best, false), (protocol::Quality::Fast, true)] {
+            let guess = crate::ui::speed::guess(&device, fast);
+            assert!(guess.is_some());
+            s.speak.quality = quality;
+            for (model, rate) in [("auto", guess), ("omnivoice", guess), ("zonos", None), ("voxcpm", None)] {
+                s.speak.model = model.into();
+                for job in [Job::Speak, Job::Book] {
+                    let preset = preset(&s, job);
+                    assert_eq!(rate_of(&s, &preset), rate, "{preset}");
+                }
+            }
+        }
+        assert_ne!(crate::ui::speed::guess(&device, true), crate::ui::speed::guess(&device, false));
+    }
+
     fn sample() -> Draft {
         let one = |t: &str, text: &str| DraftChapter {
             title: t.into(),

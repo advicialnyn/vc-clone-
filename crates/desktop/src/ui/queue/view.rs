@@ -550,6 +550,13 @@ fn scene_left(s: &mut AppState) {
     s.queue.items.iter_mut().for_each(|i| i.preset = "speak omnivoice Best me en 1".into());
 }
 
+fn scene_left_failed(s: &mut AppState) {
+    scene_left(s);
+    let failed = demo(s, "A text that could not be made.", "Sage", "en", "auto");
+    s.queue.started(failed);
+    s.queue.failed(failed, "The voice model stopped while it was speaking.".into());
+}
+
 fn scene_clear_confirm(s: &mut AppState) {
     scene_mixed(s);
     s.queue.clearing = true;
@@ -583,6 +590,7 @@ pub fn scenes() -> &'static [crate::ui::Scene] {
         ("queue_paused_memory", scene_paused_memory),
         ("queue_failed", scene_failed),
         ("queue_left", scene_left),
+        ("queue_left_failed", scene_left_failed),
         ("queue_clear_confirm", scene_clear_confirm),
         ("queue_waits", scene_waits),
     ]
