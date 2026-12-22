@@ -1013,9 +1013,9 @@ so playback never stutters.
 New speech plays by itself unless you turn autoplay off, with **Play results as they are made** in **Settings** >
 **General** or with **Autoplay: on / off** next to Generate in Speak, also at the top of the Queue tab. They are the
 same switch, and Mimvox keeps the choice for the next start. When it is off, speech is made in silence, whatever is
-playing goes on, and the finished phrase waits under [Results](#results-and-export); it does not play by itself later
-either. A finished take in Design waits in its list. Turn it on while speech is being made, and that speech plays from
-its beginning, after the track that is playing.
+playing goes on, and the finished phrase waits under [Results](#results-and-export); a finished take in Design waits in
+its list. Turn it on while speech is being made, and that speech plays from its beginning in its turn (see
+[Listening to the queue](#listening-to-the-queue)).
 
 The playback shows in the [player bar](#the-player-bar), where you can pause it or change its speed while it plays.
 
@@ -1057,8 +1057,9 @@ not keep the computer awake, so turn sleep off for a long queue.
 
 #### Listening to the queue
 
-With **Autoplay: on** the queue plays like a playlist: when a track ends, also one that is not from the queue, the next
-item plays, live if it is still being made.
+With autoplay on (one switch, in Settings and next to Generate: see [Streaming playback](#streaming-playback)) the
+queue plays like a playlist: when a track ends, also one that is not from the queue, the next item plays, live if it is
+still being made.
 
 A text you add while others wait or are being made plays in its turn. When it is the only one to make:
 
@@ -1073,11 +1074,12 @@ What else decides what you hear:
   result of the queue in [Results](#results-and-export) does the same. The item in the player has a coloured border, and
   its button pauses it.
 - **Pause** the player or close it with **×**, and the queue goes on in silence and starts no track by itself. It plays
-  again when you press **Play** in the player, choose an item, turn Autoplay on, or add a text while none waits or is
-  being made.
-- **Autoplay off** does not stop the track that plays. Items that are finished while it is off do not play by themselves
-  later: when you turn it on, the item being made and those after it play. To hear the others, choose them in the Queue
-  tab.
+  again when you press **Play** in the player, choose an item, turn Autoplay on, or add a text or press **Try again** on
+  one while none waits or is being made.
+- **Autoplay off** does not stop the track that plays. When you turn it on, the queue goes on after the item that played
+  last or the last one finished while it was off, whichever came later. So items finished while it was off do not play by
+  themselves, unless you played an older item after that: then the finished items after it play first, and the one being
+  made follows. To hear the others, choose them in the Queue tab.
 - With **Loop** on, the track repeats and the next one does not start.
 - **While you record**, the queue starts no track by itself.
 - **After a restart**, items that still waited play when they are made. Items made earlier do not start to play by

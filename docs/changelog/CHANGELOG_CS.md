@@ -66,7 +66,7 @@
   pozastavit, čekající texty odebrat a nepovedené nebo zastavené zkusit znovu. Přehrávač prochází frontu jako playlist a
   nikdy nepřeruší text, který právě hraje; na kartě Fronta můžete přehrát kterýkoli text, který už má zvuk. Když
   přehrávač pozastavíte nebo zavřete, nic se nespustí samo, dokud nestisknete přehrávání, nezapnete autopřehrávání nebo
-  nepřidáte text ve chvíli, kdy žádný jiný nečeká ani se nevytváří.
+  nepřidáte či nezkusíte znovu text ve chvíli, kdy žádný jiný nečeká ani se nevytváří.
 
 ## 0.13.3
 

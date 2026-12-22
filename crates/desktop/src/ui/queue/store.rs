@@ -43,7 +43,10 @@ pub fn open(path: &FullPath, engine_stopped: &str) -> (Option<File>, bool) {
         Ok(text) => {
             let mut file = read(&text).map(|file| wait_again(file, engine_stopped));
             if let (Some(file), Some(folder)) = (&mut file, path.parent()) {
-                each_result(&mut file.items, |path| folder.resolve(path).ok().map(|full| full.to_path_buf()));
+                each_result(&mut file.items, |path| {
+                    let path = if path.is_relative() { slashes(path)? } else { path.to_path_buf() };
+                    folder.resolve(path).ok().map(|full| full.to_path_buf())
+                });
             }
             let unreadable = file.is_none();
             (file, unreadable)
@@ -70,6 +73,11 @@ fn inside(path: &Path, folder: &FullPath) -> Option<PathBuf> {
     let plain = folder.plain().ok();
     let names = path.strip_prefix(folder).ok().or_else(|| path.strip_prefix(plain?).ok())?;
     Some(names.to_path_buf())
+}
+
+/// Windows separates names with `\`, which the other systems read as part of a name; `/` works on all.
+fn slashes(relative: &Path) -> Option<PathBuf> {
+    relative.to_str().map(|path| path.replace('\\', "/").into())
 }
 
 /// The results in the folder `from` are in `to` now.
@@ -104,7 +112,7 @@ pub fn save_in_background(place: Place, file: File) {
 /// The results in the queue's folder are saved relative to it, so they are found after the folder moves.
 fn save(place: &Place, mut file: File) -> io::Result<()> {
     if let Some(folder) = place.path.parent() {
-        each_result(&mut file.items, |path| inside(path, &folder));
+        each_result(&mut file.items, |path| slashes(&inside(path, &folder)?));
     }
     let text = serde_json::to_string(&file)?;
     if place.unreadable.load(Ordering::Relaxed) {
@@ -274,6 +282,21 @@ mod tests {
             assert_eq!(saved.items[0].path, saved.items[0].play);
             let item = &open(&folder.path(), "").0.unwrap().items[0];
             assert_eq!((item.path.as_ref(), item.play.as_ref()), (Some(&path), Some(&path)));
+        }
+    }
+
+    #[test]
+    fn a_relative_path_is_saved_with_slashes_and_read_with_either_separator() {
+        let folder = Folder::new("separators");
+        let path = result(&folder);
+        save(&Place::new(folder.path(), false), with_result(path.clone()).file()).unwrap();
+        let slashes = folder.path().read_to_string().unwrap();
+        assert!(slashes.contains(r#""path":"outputs/a.wav""#), "{slashes}");
+        let backslashes = slashes.replace("outputs/a.wav", r"outputs\\a.wav");
+        for text in [slashes, backslashes] {
+            folder.write(&text);
+            let item = &open(&folder.path(), "").0.unwrap().items[0];
+            assert_eq!((item.path.as_ref(), item.play.as_ref()), (Some(&path), Some(&path)), "{text}");
         }
     }
 

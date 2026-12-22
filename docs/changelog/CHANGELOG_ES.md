@@ -73,8 +73,8 @@
   después de reiniciar. Allí puedes pausar la cola, quitar textos en espera y reintentar los que fallaron o se
   detuvieron. El reproductor sigue la cola como una lista de reproducción y nunca corta el texto que está sonando; en la
   pestaña Cola puedes reproducir cualquier texto que ya tenga sonido. Si pausas o cierras el reproductor, nada empieza
-  por sí solo hasta que pulses reproducir, actives Autoplay o añadas un texto cuando ningún otro espera ni se está
-  generando.
+  por sí solo hasta que pulses reproducir, actives Autoplay o añadas o reintentes un texto cuando ningún otro espera ni
+  se está generando.
 
 ## 0.13.3
 
