@@ -150,15 +150,16 @@ fn files(done: RedubDone, mut fields: Value) -> Result<Vec<MadeFile>, Failure> {
 
 #[cfg(test)]
 mod tests {
-    use std::collections::BTreeSet;
-
+    use super::super::params::assert_decided;
     use super::*;
 
+    /// What the method has and a job in the cloud may not ask for.
+    const REFUSED: [&str; 0] = [];
+
     #[test]
-    fn the_params_are_those_of_the_engines_method() {
+    fn every_param_of_the_engines_method_is_allowed_or_refused() {
         let described: Value = serde_json::from_str(include_str!("../../../api/openapi/methods.json")).unwrap();
         let method = described["methods"].as_array().unwrap().iter().find(|m| m["name"] == "redub.dub").unwrap();
-        let theirs = method["params"]["properties"].as_object().unwrap().keys().map(String::as_str);
-        assert_eq!(BTreeSet::from(PARAMS), theirs.collect());
+        assert_decided(&PARAMS, &REFUSED, &method["params"]["properties"]);
     }
 }

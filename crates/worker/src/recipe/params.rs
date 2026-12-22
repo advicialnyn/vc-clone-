@@ -76,23 +76,33 @@ pub(super) fn check_spoken(part: &Part) -> Result<(), Failure> {
 }
 
 #[cfg(test)]
-mod tests {
-    use std::collections::BTreeSet;
+pub(super) fn assert_decided(allowed: &[&str], refused: &[&str], fields: &Value) {
+    let mut ours = [allowed, refused].concat();
+    let mut theirs: Vec<_> = fields.as_object().unwrap().keys().map(String::as_str).collect();
+    ours.sort_unstable();
+    theirs.sort_unstable();
+    assert_eq!(ours, theirs, "allow a new param only if the price and the customer's files bear it, else refuse it");
+}
 
+#[cfg(test)]
+mod tests {
     use super::*;
 
+    /// What an engine's method has and a job in the cloud may not ask for.
+    const SPEAK_REFUSED: [&str; 0] = [];
+    const BOOK_REFUSED: [&str; 0] = [];
+    const CHAPTER_REFUSED: [&str; 0] = [];
+
     #[test]
-    fn the_params_are_those_of_the_engines_methods() {
+    fn every_param_of_the_engines_methods_is_allowed_or_refused() {
         let described: Value = serde_json::from_str(include_str!("../../../api/openapi/methods.json")).unwrap();
         let method = |name: &str| {
             let all = described["methods"].as_array().unwrap();
             all.iter().find(|m| m["name"] == name).unwrap()["params"]["properties"].clone()
         };
-        let names = |fields: &Value| fields.as_object().unwrap().keys().cloned().collect::<BTreeSet<_>>();
-        let ours = |known: &[&str]| known.iter().map(|name| (*name).to_owned()).collect::<BTreeSet<_>>();
         let book = method("book.start");
-        assert_eq!(ours(&SPEAK), names(&method("tts.generate")));
-        assert_eq!(ours(&BOOK), names(&book));
-        assert_eq!(ours(&CHAPTER), names(&book["chapters"]["items"]["properties"]));
+        assert_decided(&SPEAK, &SPEAK_REFUSED, &method("tts.generate"));
+        assert_decided(&BOOK, &BOOK_REFUSED, &book);
+        assert_decided(&CHAPTER, &CHAPTER_REFUSED, &book["chapters"]["items"]["properties"]);
     }
 }

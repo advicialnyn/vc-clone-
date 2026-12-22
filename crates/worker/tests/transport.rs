@@ -490,7 +490,8 @@ fn a_folder_that_cannot_be_emptied_does_not_keep_the_other_ones_files() {
     fs::write(work.join("data"), b"").unwrap();
     let ended = setup.run();
     assert_eq!((ended.code, setup.failure().0.as_str()), (Some(3), "internal"));
-    assert_eq!(fs::read_dir(work.join("in")).unwrap().count(), 0);
+    // The program may end between the removal of the folder and its return.
+    assert_eq!(fs::read_dir(work.join("in")).map_or(0, Iterator::count), 0);
 }
 
 #[test]
@@ -591,8 +592,8 @@ fn a_card_that_cannot_be_used_is_told_to_the_container_also_without_the_server()
     assert_eq!(setup.run().code, Some(4));
     let other = Setup::new(&["FAIL not_ready whisper_missing"]);
     assert_eq!(other.run().code, Some(0));
-
 }
+
 #[test]
 fn a_result_too_large_for_a_link_is_reported_without_asking_for_one() {
     let mut setup = Setup::new(&[TEXT]);
@@ -682,7 +683,6 @@ fn a_dataset_and_its_voice_are_gone_from_the_worker_when_the_training_ends() {
 }
 
 #[test]
-#[test]
 fn a_training_that_ended_in_time_is_handed_over_after_the_deadline() {
     let setup = Setup::new(&[TEXT]);
     // The watchdog comes 0.6 s after the deadline.
@@ -695,6 +695,7 @@ fn a_training_that_ended_in_time_is_handed_over_after_the_deadline() {
     setup.assert_left_nothing();
 }
 
+#[test]
 fn a_training_that_is_no_longer_wanted_ends_and_leaves_nothing() {
     let setup = Setup::new(&[TEXT]);
     send_training(&setup, "SILENT");
@@ -833,7 +834,6 @@ fn an_upload_that_keeps_failing_is_reported() {
 }
 
 #[test]
-#[test]
 fn a_file_too_large_for_the_store_is_sent_once() {
     let setup = Setup::new(&[TEXT]);
     setup.cloud().put_answers = [413].into();
@@ -854,6 +854,7 @@ fn an_upload_that_is_forbidden_is_tried_again_once() {
     }
 }
 
+#[test]
 fn a_store_that_cannot_be_reached_is_not_named() {
     let setup = Setup::new(&[TEXT]);
     let nobody = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap().local_addr().unwrap();
@@ -1125,15 +1126,15 @@ fn a_stuck_worker_reports_the_progress_it_reported_last() {
 #[test]
 fn a_slow_upload_that_moves_is_delivered_after_the_deadline() {
     let mut setup = Setup::new(&["SIZE 14000000"]);
-    // The deadline's own minute is 1.2 s here, and an upload stalls after 2.4 s without a byte.
-    setup.second_ms = Some(20);
-    setup.work(|work| work.deadline_s = 4);
-    setup.cloud().slow_store = Some(2_000_000);
+    // The deadline's own minute is 2.4 s here, and an upload stalls after 4.8 s without a byte.
+    setup.second_ms = Some(40);
+    setup.work(|work| work.deadline_s = 8);
+    setup.cloud().slow_store = Some(1_200_000);
     let started = Instant::now();
     let ended = setup.run();
     assert_eq!(ended.code, Some(0), "{}", ended.printed);
     assert!(matches!(setup.end(), End::Done { .. }), "{}", ended.printed);
-    assert!(started.elapsed() > Duration::from_millis(5500), "{}", ended.printed);
+    assert!(started.elapsed() > Duration::from_millis(10_500), "{}", ended.printed);
     assert_eq!(setup.cloud().puts, ["out/out-0000.wav", "out/out-0000.result.json"]);
     setup.assert_left_nothing();
 }
@@ -1153,8 +1154,10 @@ fn an_upload_that_stalls_is_tried_again() {
 
 #[test]
 fn a_store_that_takes_nothing_more_is_given_up_after_the_deadline() {
-    let setup = Setup::new(&[TEXT]);
-    setup.work(|work| work.deadline_s = 3);
+    let mut setup = Setup::new(&[TEXT]);
+    // Four tries of 2.4 s, so they end after the deadline however soon the engine starts.
+    setup.second_ms = Some(20);
+    setup.work(|work| work.deadline_s = 8);
     setup.cloud().stalls = usize::MAX;
     let ended = setup.run();
     assert_eq!((ended.code, setup.failure().0.as_str()), (Some(0), "upload"), "{}", ended.printed);
@@ -1166,9 +1169,9 @@ fn a_store_that_takes_nothing_more_is_given_up_after_the_deadline() {
 #[test]
 fn an_upload_does_not_go_on_for_ever() {
     let mut setup = Setup::new(&["SIZE 16000000"]);
+    // 1.5 s from its own start, long before the deadline; the store takes 8 s for the file.
     (setup.second_ms, setup.hand_over) = (Some(20), Some(75));
     setup.cloud().slow_store = Some(2_000_000);
-    // 1.5 s from its own start, long before the deadline; the store takes 8 s for the file.
     let ended = setup.run();
     assert_eq!((ended.code, setup.failure().0.as_str()), (Some(0), "upload"), "{}", ended.printed);
     setup.assert_left_nothing();

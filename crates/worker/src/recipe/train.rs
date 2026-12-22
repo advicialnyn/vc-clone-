@@ -166,15 +166,14 @@ fn files(engine: &Engine, voice: &str, done: &Value) -> Result<[MadeFile; 2], Fa
 
 #[cfg(test)]
 mod tests {
+    use super::super::params::assert_decided;
     use super::*;
 
     #[test]
-    fn the_engines_method_has_no_param_the_recipe_does_not_know() {
+    fn every_param_of_the_engines_method_is_allowed_or_refused() {
         let described: Value = serde_json::from_str(include_str!("../../../api/openapi/methods.json")).unwrap();
         let method = described["methods"].as_array().unwrap().iter().find(|m| m["name"] == "train.start").unwrap();
-        let mut params: Vec<_> = method["params"]["properties"].as_object().unwrap().keys().collect();
-        params.sort();
-        assert_eq!(params, ["epochs", "restart", "voice_id"]);
+        assert_decided(&["epochs"], &["restart", "voice_id"], &method["params"]["properties"]);
         let epochs = &method["params"]["properties"]["epochs"];
         assert_eq!((&epochs["minimum"], &epochs["maximum"]), (&json!(EPOCHS.start()), &json!(EPOCHS.end())));
     }
