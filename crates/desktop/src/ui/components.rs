@@ -798,9 +798,11 @@ impl<'a> TextArea<'a> {
             .on_edit(edit_access(move |s: &mut AppState| access(s)))
             .on_submit(move |s: &mut AppState, _| access(s).insert("\n"));
         if let Some(f) = self.on_submit {
-            field = field.on_input_key(move |s: &mut AppState, ev, _| {
+            field = field.on_input_key(move |s: &mut AppState, ev, tx| {
                 if ev.key == Key::Enter && ev.mods.cmd {
-                    f(s);
+                    if !tx.key_repeat() {
+                        f(s);
+                    }
                     true
                 } else {
                     false

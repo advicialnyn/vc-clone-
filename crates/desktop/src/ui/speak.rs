@@ -799,9 +799,11 @@ pub fn clock_origin(s: &AppState) -> Option<f64> {
     }
 }
 
-pub fn on_key(s: &mut AppState, ev: &KeyEvent, _tx: &mut Tx) -> bool {
+pub fn on_key(s: &mut AppState, ev: &KeyEvent, tx: &mut Tx) -> bool {
     if s.screen == Screen::Speak && ev.key == Key::Enter && ev.mods.cmd {
-        generate(s);
+        if !tx.key_repeat() {
+            generate(s);
+        }
         return true;
     }
     false
@@ -3254,6 +3256,35 @@ mod queue_tests {
         let texts: Vec<_> = rt.state.queue.items.iter().map(|i| (i.text.as_str(), i.status)).collect();
         assert_eq!(texts[1], ("Another text.", queue::Status::Waiting));
         assert_eq!(texts.len(), 2);
+    }
+
+    #[test]
+    fn a_held_ctrl_enter_adds_the_text_once() {
+        use rune::runtime::{Env, Runtime};
+        let _heavy = crate::ui::CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        for in_text in [true, false] {
+            let mut s = typed();
+            s.speak.text.focused = in_text;
+            let was = s.speak.text.text.clone();
+            let text =
+                rune::text::TextSystem::new(&[crate::NOTO_REGULAR, crate::NOTO_BOLD], ("Noto Sans", "Noto Sans"));
+            let mut rt = Runtime::with_text(s, crate::ui::view, (1040.0, 620.0), Env::new(true, 1.0), text);
+            rt.on_key = Some(crate::ui::on_key);
+            rt.frame(0.0);
+            assert_eq!(rt.state.speak.text.focused, in_text);
+            let enter = KeyEvent { key: Key::Enter, mods: rune::Mods { cmd: true, ..Default::default() } };
+            rt.key(enter.clone());
+            rt.frame(0.1);
+            for _ in 0..5 {
+                rt.repeat_key(enter.clone());
+                rt.frame(0.1);
+            }
+            assert_eq!(rt.state.queue.items.len(), 1, "focus in the text: {in_text}");
+            assert_eq!(rt.state.speak.text.text, was);
+            rt.key(enter);
+            rt.frame(0.1);
+            assert_eq!(rt.state.queue.items.len(), 2, "a second press adds it again");
+        }
     }
 
     #[test]
