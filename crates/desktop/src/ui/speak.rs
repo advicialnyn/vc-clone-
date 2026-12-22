@@ -400,7 +400,17 @@ pub(super) fn load_item(s: &mut AppState, item: &queue::Item) {
     shell::set_screen(s, Screen::Speak);
     super::book::set_mode(s, false);
     replace_text(&mut s.speak.text, &item.text);
-    load_voice(s, item);
+    let its_voice = load_voice(s, item);
+    let active = s.shell.active_voice.clone();
+    if its_voice {
+        // The question about its origin can still be open: these settings are that voice's, not the active one's.
+        s.shell.active_voice = Some(item.voice_id.clone());
+    }
+    load_settings(s, item);
+    s.shell.active_voice = active;
+}
+
+fn load_settings(s: &mut AppState, item: &queue::Item) {
     set_language(s, &item.lang);
     take_settings(s, &item.params);
     if item.params["accent"] == "native-us" {
@@ -420,23 +430,26 @@ pub(super) fn load_item(s: &mut AppState, item: &queue::Item) {
     set_language(s, &item.lang);
 }
 
-fn load_voice(s: &mut AppState, item: &queue::Item) {
+/// False when the item's voice cannot be used, or is not known yet.
+fn load_voice(s: &mut AppState, item: &queue::Item) -> bool {
     let id = item.voice_id.as_str();
     let starting = matches!(s.shell.engine, EngineStatus::Idle | EngineStatus::Starting { .. });
     if s.shell.voices.is_empty() && (starting || shell::voices_loading(s)) {
         super::voices::select_when_listed(s, id);
         s.speak.languages.insert(id.to_owned(), item.lang.clone());
         s.speak.languages_dirty = true;
-        return;
+        return false;
     }
     let Some(voice) = s.shell.voices.iter().find(|v| v.id == id) else {
         shell::toast(s, Tone::Warning, tf("queue.speak_keeps_voice", &[("voice", &item.voice)]));
-        return;
+        return false;
     };
-    match licence::personal_only(s, Item::Voice(voice)) {
-        Some(why) => shell::toast(s, Tone::Warning, why),
-        None => super::voices::select(s, id),
+    if let Some(why) = licence::personal_only(s, Item::Voice(voice)) {
+        shell::toast(s, Tone::Warning, why);
+        return false;
     }
+    super::voices::select(s, id);
+    true
 }
 
 /// False when there is no engine to ask.
@@ -2871,6 +2884,74 @@ mod load_tests {
         load_item(&mut s, &item);
         assert_eq!(s.shell.active_voice.as_deref(), Some("pro"));
         assert_eq!(s.shell.toasts.last().unwrap().text, t("licence.why_voice"));
+    }
+
+    fn window(s: AppState) -> rune::runtime::Runtime<AppState> {
+        let text = rune::text::TextSystem::new(&[crate::NOTO_REGULAR, crate::NOTO_BOLD], ("Noto Sans", "Noto Sans"));
+        let env = rune::runtime::Env::new(true, 1.0);
+        let mut rt = rune::runtime::Runtime::with_text(s, crate::ui::view, (1320.0, 820.0), env, text);
+        rt.frame(0.0);
+        rt
+    }
+
+    #[test]
+    fn while_the_origin_question_is_open_each_voice_keeps_its_own_language() {
+        let _heavy = crate::ui::CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        for (answer, chosen) in [("origin-no", true), ("origin-yes", false), ("origin-cancel", false)] {
+            for (lang, stored) in [("de", Some("de")), ("en", None)] {
+                let (mut s, item) = item_of(|s| {
+                    set_language(s, lang);
+                    s.speak.model = "chatterbox".into();
+                });
+                licence::demo(&mut s, true, true);
+                s.shell.voices[0].origin_unknown = true;
+                s.speak.languages = [("pro", "uk"), ("me", "pl")].map(|(v, l)| (v.to_owned(), l.to_owned())).into();
+                s.speak.exact_stress = true;
+                load_item(&mut s, &item);
+                assert_eq!(s.shell.active_voice.as_deref(), Some("pro"), "nothing is chosen before the answer");
+                let mut rt = window(s);
+                rt.click(&format!("licence-{answer}"));
+                let mut s = rt.state;
+                let of = |s: &AppState, id: &str| s.speak.languages.get(id).cloned();
+                assert_eq!(
+                    (of(&s, "pro").as_deref(), of(&s, "me").as_deref()),
+                    (Some("uk"), stored),
+                    "{answer} {lang}"
+                );
+                assert_eq!(s.shell.active_voice.as_deref() == Some("me"), chosen, "{answer}");
+                assert!(s.speak.exact_stress, "{answer}: the other voice's Ukrainian keeps its stress");
+                assert_eq!(s.speak.model, "chatterbox");
+                if chosen {
+                    let params = again(&mut s);
+                    assert_eq!((&params["voice_id"], &params["language"]), (&json!("me"), &json!(lang)));
+                    assert_eq!(params["model"], item.params["model"]);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn the_accent_is_that_of_the_voice_the_origin_question_is_about() {
+        let foreign = |s: &mut AppState| {
+            scene_accent_native(s);
+            s.speak.text = TextEdit::new("Hello.");
+        };
+        let mut before = AppState::default();
+        foreign(&mut before);
+        before.speak.native_accent = false;
+        generate(&mut before);
+        let item = before.queue.items.pop().unwrap();
+        let mut s = AppState::default();
+        foreign(&mut s);
+        assert!(s.speak.native_accent && accent_applies(&s, "en"));
+        licence::demo(&mut s, true, true);
+        s.shell.speech_models.clear();
+        s.shell.voices[0].origin_unknown = true;
+        s.shell.voices.push(VoiceInfo { id: "english".into(), references: vec!["en".into()], ..Default::default() });
+        s.shell.active_voice = Some("english".into());
+        assert!(!accent_applies(&s, "en"));
+        load_item(&mut s, &item);
+        assert!(!s.speak.native_accent);
     }
 
     #[test]
