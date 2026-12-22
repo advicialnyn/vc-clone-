@@ -1,6 +1,7 @@
 """Books and Speak with several blocks of speech made at once."""
 
 import asyncio
+import dataclasses
 import itertools
 import random
 import selectors
@@ -12,7 +13,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 import soundfile as sf
-from mimvox_engine import accent, aio, book, config, lanes, tts, zsvc
+from mimvox_engine import accent, ahead, aio, book, config, lanes, tts, zsvc
 from mimvox_engine.registry import EngineError
 from test_book import Backend, Ctx, make, pause, run, voice
 
@@ -509,3 +510,88 @@ def test_the_speed_of_chunks_that_are_ready_together(data):
     assert shown == pytest.approx([2.0, 1.01, 0.68, 0.667, 0.667, 0.667], abs=0.01)
     alone = [tts._rtf(ready[: i + 1], [5 * second] * (i + 1), 1) for i in range(4)]
     assert alone == pytest.approx([2.0, 0.02, 0.02, 1.96])
+
+
+class Receiver(lanes.Lane):
+    """A receiver of the real ``Lanes``; its connection breaks at the seconds in ``dies``."""
+
+    label = "receiver"
+
+    def __init__(self, work, dies=()):
+        super().__init__()
+        self.work = work
+        self.dies = list(dies)
+        self.connected = True
+
+    def usable(self, _backend):
+        return self.connected
+
+    def on_card(self, _backend):
+        return True
+
+    async def make(self, attempt):
+        block = attempt.block
+        await asyncio.sleep(block.size * self.work)
+        if self.dies and asyncio.get_running_loop().time() > self.dies[0]:
+            self.dies.pop(0)
+            raise EngineError("lost", "the connection broke")
+        self.learn(block, attempt.ran())
+        return await Say().synthesize(
+            block.text, block.lang, "", dataclasses.replace(block.params, out_path=attempt.out)
+        )
+
+
+class Host(Say):
+    async def synthesize(self, seg, lang, ref, p):
+        await asyncio.sleep((len(seg) + lanes.FIXED_CHARS) * 0.05)
+        return await super().synthesize(seg, lang, ref, p)
+
+
+@pytest.fixture
+def real_lanes(monkeypatch):
+    def team(*receivers):
+        where = lanes.Lanes()
+        where.receivers += receivers
+        for module in (ahead, book, tts):
+            monkeypatch.setattr(module, "LANES", where)
+        return where
+
+    return team
+
+
+def test_a_book_through_the_real_lanes(data, clock, real_lanes):
+    size = {"chapters": 8, "paragraphs": 12}
+    real_lanes()
+    alone = long_book(data, **size)
+    _, single = read(data, alone, clock, Host())
+    expected = sound(data, alone)
+
+    for receivers, faster in (
+        ([Receiver(0.05)], 1.9),
+        ([Receiver(0.05), Receiver(0.025)], 3.6),
+        ([Receiver(0.5)], 1.0),
+        ([Receiver(0.05, dies=[60, 200, 210]), Receiver(0.05, dies=[100])], 2.0),
+    ):
+        for receiver in receivers:
+            receiver.dies = [clock.now + s for s in receiver.dies]
+        real_lanes(*receivers)
+        bid = long_book(data, **size)
+        ctx, seconds = read(data, bid, clock, Host())
+        assert ctx.names("book.done", "book.paused", "book.error") == ["book.done"]
+        assert sound(data, bid) == expected
+        assert single / seconds > faster * 0.97, receivers
+
+
+def test_a_pause_with_the_real_lanes_and_one_receiver_less_after_it(data, clock, real_lanes):
+    real_lanes()
+    alone = long_book(data)
+    _, single = read(data, alone, clock, Host())
+    for part in range(1, 8):
+        real_lanes(Receiver(0.04), Receiver(0.06))
+        bid = long_book(data)
+        ctx, _ = read(data, bid, clock, Host(), [(single * part / 24, lambda task, bid=bid: pause(task, bid))])
+        assert ctx.names("book.done", "book.paused", "book.error") == ["book.paused"]
+        assert not (data.tmp / "job").exists()
+        real_lanes(Receiver(0.04))
+        read(data, bid, clock, Host())
+        assert sound(data, bid) == sound(data, alone)
