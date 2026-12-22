@@ -23,7 +23,6 @@ fn read(text: &str) -> Option<File> {
     serde_json::from_str::<File>(text).ok().filter(|f| f.version == VERSION)
 }
 
-/// Where the queue is kept.
 #[derive(Clone)]
 pub struct Place {
     pub path: FullPath,
@@ -100,6 +99,10 @@ impl Folder {
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         Folder(FullPath::full(dir).unwrap())
+    }
+
+    pub fn dir(&self) -> FullPath {
+        self.0.clone()
     }
 
     pub fn path(&self) -> FullPath {
