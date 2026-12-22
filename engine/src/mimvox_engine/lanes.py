@@ -28,7 +28,7 @@ CHARS_A_SECOND = 15.0  # of speech
 CPU_TIMES = 10.0  # how much slower than a card a processor is taken to be until it is measured
 FORGET_S = 600.0
 
-Kind = tuple[str, str]
+Kind = tuple[str, str, bool]  # what a speed is measured of: OmniVoice makes the first block in fewer steps
 
 
 class Refused(Exception):
@@ -52,7 +52,7 @@ class Block:
     ) -> None:
         self.seq, self.backend, self.text, self.lang = seq, backend, text, lang
         self.reference, self.params, self.turn = reference, params, turn
-        self.kind: Kind = (backend.name, params.quality)
+        self.kind: Kind = (backend.name, params.quality, params.first)
         self.size = len(text) + FIXED_CHARS
         self.done: asyncio.Future[Path] = asyncio.get_running_loop().create_future()
         self.context = contextvars.copy_context()  # the client's language, for the sentences of errors
@@ -148,8 +148,6 @@ class Lane:
         return self.speed(kind) is not None and self._speeds[kind][2]
 
     def learn(self, block: Block, seconds: float) -> None:
-        if block.params.first:  # made in fewer steps than the others
-            return
         new = seconds / block.size
         if self.measured(block.kind):
             new = (new + self._speeds[block.kind][0]) / 2
@@ -210,11 +208,12 @@ class Lanes:
         self._untold: dict[tuple | None, float] = {}  # clips nothing could be written down of, and when that was
 
     def width(self, backend: TtsBackend, lang: str) -> int:
-        """How many blocks to ask for at once; 1 without a usable receiver."""
+        """How many blocks to ask for at once: one more than the lanes, so that none stands idle while the last block
+        asked for waits for the fastest. 1 without a usable receiver."""
         there = self._there(backend)
         if not there:
             return 1
-        return len(there) + (self._host_helps(backend, there) and not self.host.resting())
+        return len(there) + (self._host_helps(backend, there) and not self.host.resting()) + 1
 
     async def synthesize(
         self,
@@ -274,12 +273,12 @@ class Lanes:
         """Seconds ``lane`` should need. One not measured yet is taken to be as fast as the best of its sort: were it
         slow, the block is made on a faster lane too once it is late."""
         known = lane.speed(block.kind)
-        if known is None:
+        if not lane.measured(block.kind):
             card = lane.on_card(block.backend)
             alike = [o for o in (self.host, *self.receivers) if o.on_card(block.backend) == card]
-            measured = [s for o in alike if (s := o.speed(block.kind)) is not None]
+            measured = [o.speed(block.kind) or 0.0 for o in alike if o.measured(block.kind)]
             usual = 1.0 / (CHARS_A_SECOND * (backends.speed(block.backend) or 1.0))
-            known = min(measured) if measured else usual if card else usual * CPU_TIMES
+            known = max(known or 0.0, min(measured) if measured else usual if card else usual * CPU_TIMES)
         return known * block.size
 
     def _schedule(self) -> None:
@@ -297,7 +296,7 @@ class Lanes:
                 if not at_it:
                     block.done.set_exception(block.error or EngineError("internal", "no lane can make this block"))
                 continue
-            best = min(ends, key=lambda o: (ends[o], o.speed(block.kind) is None))
+            best = min(ends, key=lambda o: (ends[o], not o.measured(block.kind)))
             if at_it and ends[best] >= min(a.left() for a in block.attempts):
                 continue
             if best.attempt is None:
@@ -318,7 +317,8 @@ class Lanes:
             if lane.attempt is not None or _now() < max(lane.idle_since, self._asked) + SETTLE_S:
                 continue
             for block in self._open:
-                if block.done.done() or not block.attempts or lane in [a.lane for a in block.attempts]:
+                at_it = [a.lane for a in block.attempts]
+                if block.done.done() or not at_it or lane in at_it or (len(at_it) > 1 and lane is not self.host):
                     continue
                 sooner = self._cost(lane, block) <= min(a.left() for a in block.attempts)
                 if sooner and lane in self._candidates(block):

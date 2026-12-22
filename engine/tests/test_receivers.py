@@ -188,7 +188,7 @@ def test_added_changed_kept_and_removed(run, tmp_path):
             "blocks": 0,
             "speech_s": 0.0,
         }
-        assert where.width(Voice(), "en") == 2
+        assert where.width(Voice(), "en") == 3
 
         kept = tmp_path / "receivers.json"
         assert CODE in kept.read_text(encoding="utf-8")

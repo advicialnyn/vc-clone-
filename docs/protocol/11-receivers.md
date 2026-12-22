@@ -117,7 +117,7 @@ the engine.
 
 `lanes.py` decides where a block is made. `Lanes.synthesize(backend, text, lang, reference, params, turn)` is
 `TtsBackend.synthesize` with `turn`, the converter's lock, taken around a block on the host's own card. It returns when the
-block is on disk. `Lanes.width(backend, lang)` says how many blocks to ask for at once, 1 without a usable receiver;
+block is on disk. `Lanes.width(backend, lang)` says how many blocks to ask for at once: one more than the lanes, 1 without a usable receiver;
 `Lanes.listeners` are called when it may have changed. With a width of 1 everything runs as it did before receivers.
 
 - A lane is usable for a block when its receiver is connected, turned on, and has the model `ready` or `idle`.

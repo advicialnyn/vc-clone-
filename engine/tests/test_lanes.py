@@ -201,7 +201,7 @@ def test_never_slower_than_alone(tmp_path, times, n):
     assert took <= alone(said) + 2 * lanes.SETTLE_S
     if n == 40:
         ideal = alone(said) / (1 + times)
-        assert took <= max(1.35 * ideal, ideal + 6)
+        assert took <= max(1.2 * ideal, ideal + 5)
     assert voice.most_at_work == 1
     assert leftovers(tmp_path) == []
 
@@ -308,7 +308,7 @@ def test_a_host_on_the_processor_leaves_the_work_to_a_card(tmp_path):
     where = team(helper)
 
     async def go():
-        assert where.width(voice, "en") == 1
+        assert where.width(voice, "en") == 2
         return await read(where, voice, texts(10), tmp_path)
 
     who, _, _ = run(go())
@@ -322,7 +322,7 @@ def test_two_processors_share_the_work(tmp_path):
     where = team(helper)
 
     async def go():
-        assert where.width(voice, "en") == 2
+        assert where.width(voice, "en") == 3
         return await read(where, voice, texts(20), tmp_path)
 
     who, _, took = run(go())
@@ -427,6 +427,19 @@ def test_cancelling_stops_every_lane(tmp_path, after):
     assert here + there <= 6
 
 
+def test_one_sentence_does_not_keep_every_computer_busy(tmp_path):
+    voice, helpers = Voice(), [Helper(f"far{i}", HOST_S) for i in range(4)]
+    where = team(*helpers)
+
+    async def go():
+        for i in range(5):
+            params = SynthParams(tmp_path / f"{i}.wav", first=True)
+            await where.synthesize(voice, "One sentence, not a short one.", "en", "ref.wav", params)
+
+    run(go())
+    assert len(voice.calls) + sum(len(h.calls) for h in helpers) <= 7
+
+
 def test_what_is_left_of_a_cancelled_block_does_not_touch_the_next_one(tmp_path):
     voice, where, params = Voice(), team(Helper("far", HOST_S)), SynthParams(tmp_path / "a.wav")
 
@@ -470,7 +483,7 @@ def test_a_waiting_job_hears_when_the_width_changes(tmp_path):
         where.changed()
 
     run(go())
-    assert heard == [1, 2]
+    assert heard == [1, 3]
 
 
 @pytest.mark.parametrize("written", [True, False])
