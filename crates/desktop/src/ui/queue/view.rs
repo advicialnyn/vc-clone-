@@ -364,8 +364,9 @@ fn progress(_s: &AppState) -> Option<(usize, usize, Option<f32>)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::engine::EngineMsg;
     use crate::i18n::Lang;
-    use crate::ui::{CPU_HEAVY, shell};
+    use crate::ui::{CPU_HEAVY, queue, shell};
     use rune::runtime::{Env, Runtime};
 
     fn drawn(scene: fn(&mut AppState)) -> Runtime<AppState> {
@@ -424,6 +425,25 @@ mod tests {
         assert_eq!(rt.state.queue.get(2).unwrap().status, Status::Waiting);
         click(&mut rt, "queue-remove-5");
         assert!(rt.state.queue.get(5).is_none());
+    }
+
+    #[test]
+    fn stop_ends_the_running_item_and_the_next_one_can_start() {
+        let _heavy = CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        let mut rt = drawn(|s| {
+            scene_empty(s);
+            s.shell.asked = Some(Vec::new());
+            demo_waiting(s);
+            assert!(queue::pump(s));
+            speak::on_engine(s, &EngineMsg::Response { id: 1, result: Ok(json!({ "job": "job-1" })) });
+        });
+        assert_eq!(rt.state.queue.running(), Some(1));
+        click(&mut rt, "queue-stop");
+        assert_eq!(rt.state.queue.get(1).unwrap().status, Status::Stopped);
+        queue::pump(&mut rt.state);
+        assert_eq!(rt.state.queue.running(), Some(2));
+        let asked: Vec<_> = rt.state.shell.asked.iter().flatten().map(|(method, _)| method.as_str()).collect();
+        assert_eq!(asked, ["tts.generate", "tts.cancel", "tts.generate"]);
     }
 
     #[test]
