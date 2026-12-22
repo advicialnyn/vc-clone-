@@ -210,7 +210,7 @@ of it is part of this repository or of the app's installers.
 
   Paper: Wang, Lu, Won, "Mel-Band RoFormer for Music Source Separation", arXiv:2310.01809.
 
-### Bandit v2 (the optional "Speech, music and effects" component; Edit's Split tracks)
+### Bandit v2 (the optional "Speech, music and effects" component; Edit's Studio)
 
 - **Weights:** `checkpoint-multi.ckpt` by **Karn N. Watcharasupat, Chih-Wei Wu and Iroro Orife** (Netflix), published
   on Zenodo, <https://doi.org/10.5281/zenodo.12701995>, under **CC BY-SA 4.0**

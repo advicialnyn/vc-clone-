@@ -50,10 +50,10 @@
 * **Řada GTX 10:** karty jako GTX 1060, 1070 a 1080 teď spouštějí modely na grafické kartě. Instalace pro ně nainstaluje
   sestavení PyTorch pro CUDA 12.6, nejnovější, které pro tyto karty ještě má kód, a nainstalovaný Mimvox na takové kartě
   požádá o nové spuštění instalace. Vyzkoušeno na GTX 1080 v Linuxu: řeč, překlad a trénink hlasu.
-* **Rozdělit stopy v Úpravách:** nový režim rozdělí nahrávku do stop: jedna pro každého mluvčího, jedna pro hudbu a
-  jedna pro ostatní zvuky. Stopu můžete ztlumit nebo smazat, vystřihnout z ní část, vzít krok zpět, přidat na ni vlastní
-  zvuk a posouvat ho po časové ose. Mix přehrajete od libovolného místa a exportujete jako zvuk, u videa i s původním
-  obrazem. Zpěv zůstane v hudbě. V komerčním režimu zatím není k dispozici. Modul **Řeč, hudba a efekty** nainstalujte v
+* **Studio, nový režim v Úpravách:** rozdělí nahrávku do stop: jedna pro každého mluvčího, jedna pro hudbu a jedna pro
+  ostatní zvuky. Stopu můžete ztlumit nebo smazat, vystřihnout z ní část, vzít krok zpět, přidat na ni vlastní zvuk a
+  posouvat ho po časové ose. Mix přehrajete od libovolného místa a exportujete jako zvuk, u videa i s původním obrazem.
+  Zpěv zůstane v hudbě. V komerčním režimu zatím není k dispozici. Modul **Řeč, hudba a efekty** nainstalujte v
   **Nastavení** > **Moduly**.
 
 ## 0.13.3

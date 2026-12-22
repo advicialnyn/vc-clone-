@@ -225,7 +225,7 @@ when a GPU job (`tts.generate`, `redub.render`) asked the preload to stop.
 
 ## `redub.tracks`
 
-`{"path"}` -> `{"job"}`: Split tracks. The source's first audio track (48 kHz, mono or stereo as the source, more
+`{"path"}` -> `{"job"}`: the Studio mode's split. The source's first audio track (48 kHz, mono or stereo as the source, more
 channels mixed down to two) is split by Bandit v2 in the speech worker (`separate_tracks`) into the speech, the
 **music** and the **effects** (every other sound; singing stays in the music). The same worker's `separate_speakers`
 then gives each person their own track of the speech: Nemotron 3 Diarization says who speaks when (up to 8 people),

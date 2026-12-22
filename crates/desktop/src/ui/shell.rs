@@ -1009,8 +1009,9 @@ pub fn view(s: &AppState, cx: &mut Cx<AppState>) -> El {
     // Header, background and glass panels are cached textures (`El::cache`): uncached, hovering across the window
     // on a 165 Hz display drew whole frames at 36 W on the GPU against 12 W idle.
     let overlays = overlays(s, p);
-    let dock =
-        super::playbar::view(s, p, cx.layout_with(super::playbar::RAIL, |r| r), cx.env().scale, !overlays.is_empty());
+    let rail = cx.layout_with(super::playbar::RAIL, |r| r);
+    let at = super::playbar::Place { rail, scale: cx.env().scale, covered: !overlays.is_empty() };
+    let dock = super::playbar::view(s, p, at);
     let mut root = el().key("root").w_full().h_full().fill(p.bg_top).child(background(p)).child(
         col().key("chrome").w_full().h_full().child(header(s, p, insets, fit).cache()).child(body).children(dock),
     );
@@ -1022,7 +1023,8 @@ pub fn view(s: &AppState, cx: &mut Cx<AppState>) -> El {
         root = root.radius(WINDOW_RADIUS).clip_rounded(WINDOW_RADIUS);
     }
     // The video's picture floats over the page, under every menu and dialog.
-    for layer in super::playbar::overlay(s, p) {
+    let player_row = cx.layout_with(super::editor::TOOLBAR, |r| r[1] + r[3]);
+    for layer in super::playbar::overlay(s, p, player_row) {
         root = root.child(layer);
     }
     root = root.children(super::offer::card(s, p));

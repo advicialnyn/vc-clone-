@@ -1,4 +1,4 @@
-"""Edit's Split tracks: a recording as a project of tracks (one for each speaker, music, effects), and the mix of what
+"""Edit's Studio: a recording as a project of tracks (one for each speaker, music, effects), and the mix of what
 is left of them after the user's changes."""
 
 from __future__ import annotations

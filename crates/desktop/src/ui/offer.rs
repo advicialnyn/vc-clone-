@@ -171,7 +171,7 @@ pub fn card(s: &AppState, p: Palette) -> Option<El> {
         .gap(8.0)
         .child(Button::new(t("settings.close")).key("offer-close").on_press(close).build(p))
         .child(see);
-    let above_player = if s.playbar.now.is_some() { playbar::DOCK_H } else { 0.0 };
+    let above_player = if playbar::docked(s) { playbar::DOCK_H } else { 0.0 };
     Some(
         col()
             .key("licence-offer")

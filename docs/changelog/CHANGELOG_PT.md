@@ -56,11 +56,11 @@
   nelas a versão do PyTorch para CUDA 12.6, a mais recente que ainda tem código para essas placas, e um Mimvox instalado
   pede para rodar a instalação de novo em uma placa assim. Testado em uma GTX 1080 no Linux: fala, tradução e
   treinamento de voz.
-* **Separar faixas no Editar:** um novo modo divide uma gravação em faixas: uma para cada pessoa que fala, uma para a
-  música e uma para os outros sons. Você pode silenciar ou excluir uma faixa, cortar uma parte, desfazer, colocar seu
-  próprio áudio em uma faixa e movê-lo na linha do tempo. A mixagem toca a partir de qualquer ponto e é exportada como
-  áudio ou, no caso de um vídeo, com a imagem original. O canto fica com a música. Ainda não está disponível no modo
-  comercial. Instale **Fala, música e efeitos** em **Configurações** > **Módulos**.
+* **Estúdio, um novo modo no Editar:** divide uma gravação em faixas: uma para cada pessoa que fala, uma para a música e
+  uma para os outros sons. Você pode silenciar ou excluir uma faixa, cortar uma parte, desfazer, colocar seu próprio
+  áudio em uma faixa e movê-lo na linha do tempo. A mixagem toca a partir de qualquer ponto e é exportada como áudio ou,
+  no caso de um vídeo, com a imagem original. O canto fica com a música. Ainda não está disponível no modo comercial.
+  Instale **Fala, música e efeitos** em **Configurações** > **Módulos**.
 
 ## 0.13.3
 

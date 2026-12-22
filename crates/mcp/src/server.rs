@@ -3096,7 +3096,7 @@ impl Mimvox {
         Ok(self.convert_inner(args, progress.as_mut(), &cancel).await.unwrap_or_else(|e| fail(&e)))
     }
 
-    #[tool(description = "Split the sound of an audio or video file into tracks (Edit's Split tracks): one for each \
+    #[tool(description = "Split the sound of an audio or video file into tracks (Edit's Studio): one for each \
                           speaker, the music and the other sounds. Together they are the original sound. Needs the \
                           Speech, music and effects component. Waits for redub.done and returns the project's id and \
                           its tracks (file, path, duration_s) with mimvox://file/ links, for export_tracks. \

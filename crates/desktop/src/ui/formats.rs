@@ -248,7 +248,7 @@ fn blurb(ext: &str) -> String {
     }
 }
 
-fn has_ext(path: &Path, exts: &[String]) -> bool {
+pub(super) fn has_ext(path: &Path, exts: &[String]) -> bool {
     path.extension().and_then(|e| e.to_str()).is_some_and(|e| exts.iter().any(|x| x.eq_ignore_ascii_case(e)))
 }
 

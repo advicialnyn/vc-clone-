@@ -51,11 +51,11 @@
 * **GTX 10 series:** cards such as the GTX 1060, 1070 and 1080 now run the models on the card. Setup installs PyTorch's
   CUDA 12.6 build for them, the newest that still has code for these cards, and an installed Mimvox asks to run setup
   again on such a card. Tested on a GTX 1080 on Linux: speech, translation and voice training.
-* **Split tracks in Edit:** a new mode splits a recording into tracks: one for each speaker, one for the music and one
-  for the other sounds. You can mute or delete a track, cut a part out of it, undo, put your own audio on a track and
-  move it along the timeline. The mix plays from any position and is exported as audio or, for a video, with the
-  original picture. Singing stays with the music. It is not available in Commercial mode yet. Install **Speech, music
-  and effects** in **Settings** > **Modules**.
+* **Studio, a new mode in Edit:** it splits a recording into tracks: one for each speaker, one for the music and one for
+  the other sounds. You can mute or delete a track, cut a part out of it, undo, put your own audio on a track and move
+  it along the timeline. The mix plays from any position and is exported as audio or, for a video, with the original
+  picture. Singing stays with the music. It is not available in Commercial mode yet. Install **Speech, music and
+  effects** in **Settings** > **Modules**.
 
 ## 0.13.3
 

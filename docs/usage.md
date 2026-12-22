@@ -97,12 +97,12 @@ installed by the app itself on the first start, in its window; there is no scrip
    | Music removal | 0.9 GB | Edit keeps a video's background music; clean references from videos (Mel-Band RoFormer) |
    | Better noise removal | 0.3 GB | cleaner **No noise** takes (Inworld Voice Isolator); not ticked at first; needs a graphics card |
    | Omnilingual ASR | 3.9 GB | right transcripts in 19 languages Whisper writes down badly (Georgian, Burmese, Khmer, Lao, Hebrew, Indian languages and others): better voices made from such a sample and Edit's transcripts in them; not ticked at first |
-   | Speech, music and effects | 1.4 GB | Edit's Split tracks: a recording as tracks to edit, one for each speaker, the music and the other sounds (Bandit v2, Nemotron 3 Diarization, MossFormer2); not ticked at first |
+   | Speech, music and effects | 1.4 GB | Edit's Studio: a recording as tracks to edit, one for each speaker, the music and the other sounds (Bandit v2, Nemotron 3 Diarization, MossFormer2); not ticked at first |
    | Ukrainian speech | 1.5 GB | Ukrainian with exact word stress in Speak, Book and Edit (HolosTTS) |
    | Character voices | 7.3 GB | men and women of a book in their own voices (Gemma 4 12B finds who speaks) |
 
    A part left out can be added later in one click: Voice > Train shows **Install** when voice training is missing,
-   Edit under **Mode** for Translate & dub, Convert voice and Split tracks, and the same small **Install** appears next to Native
+   Edit under **Mode** for Translate & dub, Convert voice and Studio, and the same small **Install** appears next to Native
    accent, Voice match, "Keep background music", "Remove background music", on Speak with Ukrainian, "Exact
    Ukrainian stress" and, where a voice's sample or Edit's spoken language is one of those 19 languages, Omnilingual
    ASR. It installs in the background with its
@@ -534,7 +534,7 @@ The tools:
 | `design_voice`, `list_design_takes`, `keep_design_take`, `delete_design_take` | a new voice from a description, as the Design tab makes it |
 | `import_text`, `find_speakers`, `start_book`, `book_status`, `pause_book`, `resume_book`, `manage_book` | a document read as an audiobook, in one voice or with the men and women in their own voices; chapters added or read again, its settings changed |
 | `transcribe` | the speech of a file as timed lines, optionally translated |
-| `respeak`, `convert_voice`, `dub_video`, `subtitle_video`, `split_tracks` | Edit's Re-speak, Convert voice, Translate & dub, Subtitle video (photos over the sound, optionally fading) and Split tracks, each in one call |
+| `respeak`, `convert_voice`, `dub_video`, `subtitle_video`, `split_tracks` | Edit's Re-speak, Convert voice, Translate & dub, Subtitle video (photos over the sound, optionally fading) and Studio, each in one call |
 | `add_track_audio`, `export_tracks` | Your own audio in a project of `split_tracks`, and the mix of its tracks as edited (muted tracks, parts left out, clips added), as audio or with the original picture |
 | `export_subtitles` | timed lines (given, or a file transcribed first) saved as an SRT, WebVTT or SBV subtitle file, to upload to YouTube or open in a player |
 | `export_video` | a video of a result, or of book chapters joined into one episode with a picture and subtitles per chapter; it answers where each chapter starts, for chapter marks |
@@ -1273,7 +1273,7 @@ There are five modes.
 | **Convert voice** | Keeps the original recording, its timing and delivery, and swaps in your voice. | Any voice; a trained one comes closer. |
 | **Re-speak** | Transcribes the speech, lets you edit (or translate) the words, then speaks them again in your voice. | Any voice. |
 | **Subtitle video** | Transcribes the speech, lets you fix the words, then makes a video with the original sound and your text drawn in as subtitles, over your photos for an audio file. Nothing is spoken again. | No voice. |
-| **Split tracks** | Splits the sound into tracks, one for each speaker, the music and the other sounds, to mute, cut, add your own audio to and save as one mix. | No voice; the Speech, music and effects module. |
+| **Studio** | Splits the sound into tracks, one for each speaker, the music and the other sounds, to mute, cut, add your own audio to and save as one mix. | No voice; the Speech, music and effects module. |
 
 The Style panel on the right (Speed, Expressiveness, Voice match, Quality) is the same as on Speak. Speed and
 Expressiveness do not apply to Convert voice, which keeps the original pace. Subtitle video, and Convert voice with a
@@ -1460,17 +1460,19 @@ them apart), its language and the photos come back after the app restarts (unles
 subtitled videos yet* before the first one); each row says *Subtitled* and has **Result** (the video plays over the player bar) and
 **Export as…**, as other video results do.
 
-### Split tracks
+### Studio
 
-1. Choose an audio or video file and select **Split tracks**. No voice is needed, and the Style panel is hidden.
+1. Choose an audio or video file and select **Studio**. No voice is needed, and the Style panel is hidden.
    Without the **Speech, music and effects** module the mode shows **Install** (about 1.4 GB). The mode is not available in
    Commercial mode yet.
 2. Press **Split**. The original file stays as it is. On an RTX 4070 a minute of sound takes about 15 s; on the
    processor it is slow (10 s of sound took almost 4 minutes on a 16-core processor).
 3. The editor opens: a time scale with a track for each speaker (up to 8), **Music** and **Effects** (every other
    sound). Singing stays in the music. **Results** is hidden to make room; its button above the tracks shows it again.
-   - **Play** plays the mix as edited from the playhead (Space). Click the scale or a track to move the playhead.
-   - On each track: **Mute**, **Add your own audio at the playhead** (or drop a file on the track) and **Delete the track**.
+   - The player is in the row above the tracks, not at the bottom of the window: **Play** plays the mix as edited from
+     the playhead (Space), and the seek bar and the playhead move together. Click the scale or a track to move the
+     playhead. While the original or a result plays, the row says so and the playhead stays; **Play** goes back to the mix.
+   - On each track: **Mute**, **Add your own audio at the playhead** (or drop a file on the track, which lights up) and **Delete the track**.
    - Drag over a track to choose a part, then press **Delete part** (or Delete). The rest stays where it was.
    - Drag audio you added to move it along the track; click it and press **Delete part** to take it off.
    - **Undo** (Ctrl+Z, Cmd+Z on a Mac) takes back each change. **Zoom in** shows less time, for exact cuts.
@@ -1478,8 +1480,10 @@ subtitled videos yet* before the first one); each row says *Subtitled* and has *
    **Save as** format, with **Export as…** and **Show in folder**. Audio added past the end makes a recording longer; a
    video keeps its length.
 
-The tracks and your changes come back after the app restarts. Mimvox keeps the tracks of the 5 recordings you
-worked on last, in the `tracks` folder of its data.
+To open another recording, drop it on the row with the file's name (or anywhere outside the tracks), or click that row.
+The tracks and your changes come back after the app restarts, and also when you open a recording again after working
+on another one. Mimvox keeps the tracks of the 5 recordings you worked on last, in the `tracks` folder of its data.
+**Remove the file** (×) next to its name drops your changes: open the recording again to split it anew.
 
 ### Supported formats and exporting
 

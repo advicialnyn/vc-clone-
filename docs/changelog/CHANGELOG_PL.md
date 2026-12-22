@@ -55,11 +55,11 @@
   instaluje dla nich kompilację PyTorch dla CUDA 12.6, najnowszą, która ma jeszcze kod dla tych kart, a zainstalowany
   Mimvox prosi na takiej karcie o ponowne uruchomienie instalacji. Sprawdzone na GTX 1080 w Linux: mowa, tłumaczenie i
   trening głosu.
-* **Rozdzielanie ścieżek w Montażu:** nowy tryb dzieli nagranie na ścieżki: po jednej dla każdej mówiącej osoby, jedną
-  dla muzyki i jedną dla pozostałych dźwięków. Ścieżkę można wyciszyć lub usunąć, wyciąć z niej fragment, cofnąć zmianę,
-  położyć na niej własne audio i przesuwać je na osi czasu. Miks odtworzysz od dowolnego miejsca i wyeksportujesz jako
-  dźwięk, a w przypadku wideo z oryginalnym obrazem. Śpiew zostaje w muzyce. W trybie komercyjnym nie jest jeszcze
-  dostępny. Zainstaluj **Mowa, muzyka i efekty** w **Ustawienia** > **Moduły**.
+* **Studio, nowy tryb w Montażu:** dzieli nagranie na ścieżki: po jednej dla każdej mówiącej osoby, jedną dla muzyki i
+  jedną dla pozostałych dźwięków. Ścieżkę można wyciszyć lub usunąć, wyciąć z niej fragment, cofnąć zmianę, położyć na
+  niej własne audio i przesuwać je na osi czasu. Miks odtworzysz od dowolnego miejsca i wyeksportujesz jako dźwięk, a w
+  przypadku wideo z oryginalnym obrazem. Śpiew zostaje w muzyce. W trybie komercyjnym nie jest jeszcze dostępny.
+  Zainstaluj **Mowa, muzyka i efekty** w **Ustawienia** > **Moduły**.
 
 ## 0.13.3
 

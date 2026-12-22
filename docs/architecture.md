@@ -277,7 +277,7 @@ grow with the length; cancel is checked per segment; progress per segment), and 
   says why (`music_removed`, `music_reason`).
 - On the GPU it is fast (45 s of audio in 1.5 s, 1.4 GB peak VRAM on an RTX 4070), so it fits next to OmniVoice and
   RVC; without room on the card it runs on the CPU. `release_gpu` drops it like Whisper.
-- Edit's Split tracks (`redub.tracks`) uses the same worker's `separate_tracks` op: Bandit v2 (`bandit.py`, weights
+- Edit's Studio (`redub.tracks`) uses the same worker's `separate_tracks` op: Bandit v2 (`bandit.py`, weights
   from Zenodo in `runtime/models/bandit-v2`, the optional `tracks` component) over 8 s pieces every 2 s, Hann
   cross-faded, at 48 kHz, into speech, music and effects. 60 s of stereo took 7.7 s and 1.7 GB peak VRAM on an RTX
   4070; on a 16-core processor 10 s took 219 s. `separate_speakers` then splits the speech by person (`speakers.py`):

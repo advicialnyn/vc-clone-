@@ -609,7 +609,7 @@ COMPONENTS = (
     "native_accent",  # Chatterbox's voice converter: the native accent of voices that are not trained
     "music_removal",  # Mel-Band RoFormer: background music out of media files
     "omniasr",  # Omnilingual ASR: speech recognition where Whisper gets the language wrong
-    "tracks",  # Edit's Split tracks: Bandit v2, Nemotron 3 Diarization and MossFormer2
+    "tracks",  # Edit's Studio: Bandit v2, Nemotron 3 Diarization and MossFormer2
     "better_noise_removal",  # Inworld Voice Isolator: cleaner takes than DPDFNet2, slow without a GPU
     "ukrainian",  # HolosTTS: Ukrainian with exact word stress
     "voxcpm",

@@ -1,24 +1,30 @@
-use super::components::{Button, Tone, accent_glass, icon_button, icon_button_if, icon_el, icons, status_dot};
+use super::components::{Button, Tone, icon_button_if, icons};
 use super::formats;
 use super::licence::{self, Item};
 use super::playbar;
 use super::redub;
 use super::shell;
 use super::speak;
-use super::theme::{Palette, motion, radius, ty};
+use super::theme::{Palette, radius, ty};
 use crate::engine::EngineMsg;
 use crate::engine::path::FullPath;
 use crate::engine::protocol::{self, EngineError, TrackClip, TrackEdit, TrackFile, TrackKind, TracksPreview};
 use crate::i18n::{Said, t, tf};
 use crate::state::AppState;
-use rune::{Color, Drag, El, Key, KeyEvent, Phase, Shape, Tx, col, el, row, text};
+use rune::{Color, Cx, Drag, El, Key, KeyEvent, Phase, Shape, TextStyle, Tx, col, el, row, text};
+use std::cell::Cell;
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
 use std::sync::{Arc, OnceLock};
 
 const PEAKS_PER_S: f64 = 50.0;
-const HEAD_W: f32 = 200.0;
+/// Of the names with their buttons in one line.
+const LINE_HEAD_W: f32 = 200.0;
+/// A lane this high has its name over its buttons, and one of the other height has them in one line; between the two
+/// it stays as it is.
+const STACK_H: f32 = 66.0;
+const LINE_H: f32 = 60.0;
 const LANE_MIN_H: f32 = 44.0;
 const LANE_GAP: f32 = 6.0;
 const RULER_H: f32 = 28.0;
@@ -26,6 +32,10 @@ const RULER_H: f32 = 28.0;
 const NUMBERS_H: f32 = 17.0;
 /// Of the file and mode rows side by side, in every language.
 const ONE_ROW_W: f32 = 1240.0;
+/// The player and the other buttons share one line from this width on, in every language.
+const ONE_LINE_W: f32 = 820.0;
+/// The engine keeps the files of as many projects.
+const KEPT: usize = 5;
 /// A press that travels less is a click.
 const CLICK_PT: f32 = 4.0;
 const SHORTEST_VIEW_S: f64 = 1.0;
@@ -83,6 +93,11 @@ impl Track {
         }
     }
 
+    /// Grey while muted.
+    fn shown_ink(&self, p: Palette) -> Color {
+        if self.muted { p.text_faint } else { self.ink(p) }
+    }
+
     fn cut(&mut self, from: f64, to: f64) {
         let mut left = Vec::with_capacity(self.clips.len() + 1);
         for c in self.clips.drain(..) {
@@ -127,6 +142,41 @@ impl Project {
     }
 }
 
+/// An edit whose recording made way for another file; it opens again with that recording.
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+pub(super) struct Kept {
+    file: PathBuf,
+    /// Size and time of change of the recording.
+    stamp: Option<(u64, u64)>,
+    project: Project,
+}
+
+fn stamp(file: &Path) -> Option<(u64, u64)> {
+    let about = FullPath::full(file).ok()?.metadata().ok()?;
+    let changed = about.modified().ok()?.duration_since(std::time::UNIX_EPOCH).ok()?;
+    Some((about.len(), changed.as_secs()))
+}
+
+/// Another file takes the place of `from`, whose edit is put away. The edit of `to` when there is one.
+pub(super) fn swap(kept: &mut Vec<Kept>, left: Editor, from: Option<&Path>, to: &Path) -> Editor {
+    if let (Some(project), Some(from)) = (left.project, from) {
+        kept.insert(0, Kept { file: from.to_path_buf(), stamp: stamp(from), project });
+    }
+    let back = kept.iter().position(|k| k.file == to && k.stamp == stamp(to)).map(|i| kept.remove(i).project);
+    kept.retain(|k| k.file != to);
+    kept.truncate(KEPT);
+    let mut e = Editor::default();
+    e.restore(back);
+    e
+}
+
+pub(super) fn hash_kept(kept: &[Kept], h: &mut impl std::hash::Hasher) {
+    use std::hash::Hash;
+    for k in kept {
+        (&k.file, &k.project.id).hash(h);
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Picked {
     Part { track: usize, from: f64, to: f64 },
@@ -137,7 +187,6 @@ enum Picked {
 enum Grab {
     Part { track: usize, from: f64, to: f64 },
     Own { track: usize, clip: usize, by: f64 },
-    Head,
 }
 
 #[derive(Default)]
@@ -200,6 +249,10 @@ pub(super) struct Editor {
     asked: Option<Asked>,
     adding: Option<Adding>,
     picking: bool,
+    /// A file is dragged over this track.
+    over: Option<TrackId>,
+    /// The names are over their buttons.
+    stacked: Cell<bool>,
     pub(super) results: bool,
 }
 
@@ -277,6 +330,15 @@ fn preview_path(s: &AppState) -> Option<&PathBuf> {
 
 fn playing(s: &AppState) -> bool {
     preview_path(s).is_some_and(|path| playbar::playing(s, path))
+}
+
+/// The original or a result, by its short name, while the player holds it and not the edit.
+fn other(s: &AppState) -> Option<String> {
+    let now = s.playbar.now.as_ref().filter(|n| n.source == playbar::Source::Redub)?;
+    if Some(&now.path) == preview_path(s) {
+        return None;
+    }
+    Some(if redub::is_original(s, &now.path) { t("redub.ab_original") } else { t("redub.ab_result") })
 }
 
 fn stop(s: &mut AppState) {
@@ -516,7 +578,7 @@ pub(super) fn personal(s: &AppState) -> bool {
     s.redub.editor.project.as_ref().is_some_and(|p| p.personal)
 }
 
-fn shown(s: &AppState) -> bool {
+pub(super) fn shown(s: &AppState) -> bool {
     s.screen == crate::state::Screen::Redub && redub::splitting(s) && s.redub.editor.project.is_some()
 }
 
@@ -525,8 +587,7 @@ pub(super) fn settle(s: &mut AppState, tx: &mut Tx) -> bool {
     if !shown(s) {
         return false;
     }
-    let grabbed = matches!(s.redub.editor.grab, Some(Grab::Head));
-    let at = preview_path(s).and_then(|path| playbar::heard_at(s, path)).filter(|_| !grabbed);
+    let at = preview_path(s).and_then(|path| playbar::heard_at(s, path));
     let mut moved = false;
     if let Some(at) = at {
         let e = editor(s);
@@ -553,7 +614,13 @@ pub(super) fn on_key(s: &mut AppState, ev: &KeyEvent) -> bool {
     match &ev.key {
         Key::Delete | Key::Backspace => delete_picked(s),
         Key::Command('z') if !ev.mods.shift => undo(s),
-        Key::Text(t) if t == " " && !(ev.mods.cmd || ev.mods.ctrl || ev.mods.alt) => toggle_play(s),
+        Key::Text(t) if t == " " && !(ev.mods.cmd || ev.mods.ctrl || ev.mods.alt) => {
+            if other(s).is_some() {
+                playbar::toggle_pause(s)
+            } else {
+                toggle_play(s)
+            }
+        }
         _ => return false,
     }
     true
@@ -630,17 +697,20 @@ fn drag_lane(s: &mut AppState, track: usize, d: &Drag) {
 }
 
 fn drag_head(s: &mut AppState, d: &Drag) {
-    let e = editor(s);
-    let at = time_at(e, d);
-    if d.phase != Phase::Up {
-        e.grab = Some(Grab::Head);
-        e.head = at;
-        place_head(e);
-        return;
+    let at = time_at(editor(s), d) as f32;
+    scrub(s, (!d.cancelled()).then_some(at), d.cancelled() || d.phase == Phase::Up);
+}
+
+/// [`playbar::scrub`] of the edit, also before the player holds it.
+fn scrub(s: &mut AppState, at: Option<f32>, done: bool) {
+    let held = preview_path(s).cloned().is_some_and(|path| playbar::heard_at(s, &path).is_some());
+    if held {
+        playbar::scrub(s, at, done);
     }
-    e.grab = None;
-    if !d.cancelled() {
-        seek(s, at);
+    if let Some(at) = at {
+        let e = editor(s);
+        e.head = f64::from(at).clamp(0.0, e.project.as_ref().map_or(0.0, Project::total));
+        place_head(e);
     }
 }
 
@@ -709,7 +779,7 @@ fn draw(l: &Lane, [w, h]: [f32; 2]) -> Shape {
 fn lane(s: &AppState, p: Palette, i: usize, track: &Track, w: f32) -> El {
     let e = &s.redub.editor;
     let (from, len) = e.window();
-    let ink = track.ink(p);
+    let ink = track.shown_ink(p);
     let by = |clip: usize| match e.grab {
         Some(Grab::Own { track, clip: c, by }) if (track, c) == (i, clip) => by,
         _ => 0.0,
@@ -751,29 +821,36 @@ fn lane(s: &AppState, p: Palette, i: usize, track: &Track, w: f32) -> El {
         let chip = el().max_w(room + 12.0).px(6.0).radius(5.0).fill(cover().alpha(0.78)).child(name);
         Some(chip.key(format!("ed-own-{i}-{k}")).pin(Some(left), Some(4.0), None, None))
     });
-    let id = track.id();
     el().key(format!("ed-lane-{}", track.key()))
-        .role("group")
-        .label(track.name())
         .grow(1.0)
         .min_w(0.0)
         .h_full()
-        .radius(radius::SMALL)
-        .fill(p.well)
-        .border(1.0, p.well_rim)
-        .clip_rounded(radius::SMALL)
         .on_drag(move |s: &mut AppState, d: &mut Drag, _| drag_lane(s, i, d))
-        .on_drop_files(move |s: &mut AppState, files, _| {
-            super::handoff::bring_in(s, files.to_vec(), move |s, files| add(s, id, files));
-        })
         .child(
             rune::canvas_with(move |size, _| draw(&drawn, size))
                 .w_full()
                 .h_full()
                 .a11y_hidden()
-                .opacity(if track.muted { 0.25 } else { 1.0 }),
+                .opacity(if track.muted { 0.4 } else { 1.0 }),
         )
         .children(names)
+}
+
+/// Over a track that takes the file held over it; `right`: the words are there, clear of the playhead.
+fn drop_here(p: Palette, head_w: f32, right: bool) -> El {
+    let why = text(t("editor.add")).font(ty::LABEL).color(p.text);
+    let chip = el().px(12.0).py(6.0).radius(14.0).fill(cover()).border(1.0, p.accent).child(why);
+    let all = Some(0.0);
+    let area = row()
+        .key("ed-drop")
+        .pin(all, all, all, all)
+        .center_y()
+        .pl(head_w + 16.0)
+        .pr(16.0)
+        .radius(radius::CONTROL)
+        .fill(p.accent.alpha(0.13))
+        .border(2.0, p.accent);
+    if right { area.child(el().grow(1.0)).child(chip) } else { area.child(chip) }
 }
 
 /// Under an added clip and its name.
@@ -786,45 +863,96 @@ pub(super) fn small(button: El) -> El {
     button.size(26.0, 26.0).radius(13.0)
 }
 
-fn head(s: &AppState, p: Palette, i: usize, track: &Track) -> El {
-    let key = track.key();
-    let id = track.id();
-    let (glyph, mute) = if track.muted { (&MUTED, t("editor.unmute")) } else { (&icons::VOLUME, t("editor.mute")) };
-    let free = s.redub.editor.adding.is_none();
-    row()
-        .key(format!("ed-head-{key}"))
-        .w(HEAD_W - 8.0)
-        .h_full()
-        .gap(4.0)
-        .center_y()
-        .child(el().size(8.0, 8.0).radius(4.0).fill(track.ink(p)))
-        .child(
-            text(track.name())
-                .font(ty::LABEL)
-                .color(if track.muted { p.text_faint } else { p.text })
-                .truncate()
-                .grow(1.0)
-                .min_w(0.0)
-                .ml(4.0),
-        )
-        .child(small(icon_button(p, &format!("ed-mute-{key}"), glyph, &mute, move |s| {
-            change(s, |tracks| tracks[i].muted = !tracks[i].muted);
-        })))
-        .child(small(icon_button_if(p, &format!("ed-add-{key}"), &icons::PLUS, &t("editor.add"), free, move |s| {
-            choose_audio(s, id);
-        })))
-        .child(small(icon_button(p, &format!("ed-remove-{key}"), &icons::TRASH, &t("editor.remove"), move |s| {
-            change(s, |tracks| drop(tracks.remove(i)));
-        })))
+/// How the lanes share the height of their list.
+#[derive(Clone, Copy)]
+struct Size {
+    lane: f32,
+    stacked: bool,
 }
 
-fn stamp(secs: f64) -> String {
-    let t = secs.max(0.0) as u64;
-    if t >= 3600 {
-        format!("{}:{:02}:{:02}", t / 3600, t / 60 % 60, t % 60)
-    } else {
-        format!("{}:{:02}", t / 60, t % 60)
+impl Size {
+    /// Lanes that do not all fit are as high as leaves one cut in half at the end of the list.
+    fn of(count: usize, list: f32, was_stacked: bool) -> Self {
+        let share = (list + LANE_GAP) / count.max(1) as f32 - LANE_GAP;
+        let lane = if share >= LANE_MIN_H {
+            share
+        } else {
+            let whole = ((list - LANE_MIN_H / 2.0) / (LANE_MIN_H + LANE_GAP)).floor().max(1.0);
+            ((list - whole * LANE_GAP) / (whole + 0.5)).max(LANE_MIN_H)
+        };
+        Size { lane, stacked: lane >= if was_stacked { LINE_H } else { STACK_H } }
     }
+
+    fn button(self) -> f32 {
+        if self.stacked { (26.0 + (self.lane - STACK_H) * 0.07).clamp(26.0, 40.0) } else { 26.0 }
+    }
+
+    fn name(self) -> TextStyle {
+        if !self.stacked {
+            return ty::LABEL;
+        }
+        let size = (14.0 + (self.lane - STACK_H) * 0.035).clamp(14.0, 20.0);
+        TextStyle::new(size, 700.0).lh((size * 1.35).round())
+    }
+
+    /// Stacked, as wide as the buttons with their margins.
+    fn head_w(self) -> f32 {
+        if self.stacked { STRIP_W + 2.0 * HEAD_PAD + 3.0 * self.button() + 2.0 * BUTTON_GAP } else { LINE_HEAD_W }
+    }
+}
+
+const STRIP_W: f32 = 4.0;
+const HEAD_PAD: f32 = 12.0;
+const BUTTON_GAP: f32 = 6.0;
+
+fn head(s: &AppState, p: Palette, i: usize, track: &Track, size: Size) -> El {
+    let key = track.key();
+    let id = track.id();
+    let ink = track.shown_ink(p);
+    let picked = matches!(s.redub.editor.picked,
+        Some(Picked::Part { track, .. } | Picked::Own { track, .. }) if track == i);
+    let free = s.redub.editor.adding.is_none();
+    let b = size.button();
+    let sized = |button: El| button.size(b, b).radius(b / 2.0);
+    let mute = |s: &mut AppState, i: usize| change(s, |tracks| tracks[i].muted = !tracks[i].muted);
+    let mute = if track.muted {
+        playbar::round_button(p, &format!("ed-mute-{key}"), &MUTED, &t("editor.unmute"), true, move |s| mute(s, i))
+            .checked(true)
+    } else {
+        icon_button_if(p, &format!("ed-mute-{key}"), &icons::VOLUME, &t("editor.mute"), true, move |s| mute(s, i))
+    };
+    let add = icon_button_if(p, &format!("ed-add-{key}"), &icons::PLUS, &t("editor.add"), free, move |s| {
+        choose_audio(s, id);
+    });
+    let remove = icon_button_if(p, &format!("ed-remove-{key}"), &icons::TRASH, &t("editor.remove"), true, move |s| {
+        change(s, |tracks| drop(tracks.remove(i)));
+    });
+    let name = text(track.name())
+        .key("ed-track-name")
+        .font(size.name())
+        .color(if track.muted { p.text_faint } else { p.text })
+        .help(track.name())
+        .truncate()
+        .min_w(0.0);
+    let buttons = row().gap(BUTTON_GAP).center_y().children([mute, add, remove].map(sized));
+    let body = if size.stacked {
+        col().w_full().gap(8.0).child(name.w_full()).child(buttons)
+    } else {
+        row().w_full().gap(BUTTON_GAP).center_y().child(name.grow(1.0)).child(buttons)
+    };
+    let tint = |a: f32| ink.alpha(if track.muted { a * 0.6 } else { a });
+    row()
+        .key(format!("ed-head-{key}"))
+        .w(size.head_w())
+        .h_full()
+        .center_y()
+        .pl(STRIP_W + HEAD_PAD)
+        .pr(HEAD_PAD)
+        .fill(tint(if picked { 0.22 } else { 0.12 }))
+        .group_fill(tint(0.22))
+        .child(el().pin(Some(0.0), Some(0.0), None, Some(0.0)).w(STRIP_W).fill(ink))
+        .child(el().pin(None, Some(0.0), Some(0.0), Some(0.0)).w(1.0).fill(p.well_rim))
+        .child(body)
 }
 
 /// Seconds between the marks of the scale, at least 70 pt apart.
@@ -842,7 +970,8 @@ fn ruler(s: &AppState, p: Palette, w: f32) -> El {
         let x = ((at - from) / len) as f32 * w;
         let line = el().pin(Some(x), None, None, Some(0.0)).size(1.0, 6.0).fill(p.text_faint);
         let fits = x + 40.0 < w;
-        let label = text(stamp(at)).font(ty::CAPTION).color(p.text_faint).pin(Some(x), Some(0.0), None, None);
+        let label =
+            text(playbar::clock(at as f32)).font(ty::CAPTION).color(p.text_faint).pin(Some(x), Some(0.0), None, None);
         [Some(line), fits.then_some(label)].into_iter().flatten()
     });
     el().key(RULER)
@@ -856,7 +985,7 @@ fn ruler(s: &AppState, p: Palette, w: f32) -> El {
         .children(marks)
 }
 
-fn scrollbar(s: &AppState, p: Palette, w: f32) -> Option<El> {
+fn scrollbar(s: &AppState, p: Palette, w: f32, head_w: f32) -> Option<El> {
     let e = &s.redub.editor;
     let total = e.project.as_ref()?.total();
     let (from, len) = e.window();
@@ -878,51 +1007,67 @@ fn scrollbar(s: &AppState, p: Palette, w: f32) -> Option<El> {
             editor(s).view = Some(((at - len / 2.0).clamp(0.0, total - len), len));
         })
         .child(thumb);
-    Some(row().w_full().child(el().w(HEAD_W)).child(bar))
+    Some(row().w_full().child(el().w(head_w)).child(bar))
 }
 
-pub(super) const RULER: &str = "ed-ruler";
+const RULER: &str = "ed-ruler";
+const LANES: &str = "ed-lanes";
+const TOOLS: &str = "ed-tools";
+pub(super) const TOOLBAR: &str = "ed-toolbar";
 
-fn toolbar(s: &AppState, p: Palette) -> El {
+/// What the last layout came to; `None` before the first one.
+#[derive(Default)]
+pub(super) struct Laid {
+    player: playbar::Place,
+    /// Of the scale.
+    lane_w: Option<f32>,
+    lanes_h: Option<f32>,
+    toolbar_w: Option<f32>,
+    tools_w: Option<f32>,
+}
+
+impl Laid {
+    pub(super) fn read(s: &AppState, p: Palette, cx: &mut Cx<AppState>) -> Self {
+        let rail = cx.layout_with(playbar::RAIL, |r| r);
+        // Only the native strip of Windows has to know.
+        let covered = cfg!(windows) && !shell::overlays(s, p).is_empty();
+        Laid {
+            player: playbar::Place { rail, scale: cx.env().scale, covered },
+            lane_w: cx.layout_with(RULER, |r| r[2]),
+            lanes_h: cx.layout_with(LANES, |r| r[3]),
+            toolbar_w: cx.layout_with(TOOLBAR, |r| r[2]),
+            tools_w: cx.layout_with(TOOLS, |r| r[2]),
+        }
+    }
+
+    /// The file and the modes fit side by side.
+    pub(super) fn one_row(&self) -> bool {
+        self.toolbar_w.is_some_and(|w| w >= ONE_ROW_W)
+    }
+}
+
+/// What the engine does for the editor now.
+pub(super) fn doing(s: &AppState) -> Option<String> {
     let e = &s.redub.editor;
-    let total = e.project.as_ref().map_or(0.0, Project::total);
-    let on = playing(s) || e.asked.as_ref().is_some_and(|a| a.play);
-    let play = el()
-        .key("ed-play")
-        .role("button")
-        .label(if on { t("redub.pause") } else { t("editor.play") })
-        .help(if on { t("redub.pause") } else { t("editor.play") })
-        .size(40.0, 40.0)
-        .radius(20.0)
-        .center()
-        .hover(Color::WHITE.alpha(0.1))
-        .focusable(true)
-        .motion(motion::UI)
-        .on_press(toggle_play)
-        .child(icon_el(if on { &icons::PAUSE } else { &icons::PLAY }, 16.0, p.on_accent));
-    let doing = match (&e.adding, &e.asked) {
+    match (&e.adding, &e.asked) {
         (Some(a), _) => Some(tf("editor.adding", &[("name", &a.name)])),
         (None, Some(a)) if a.play => Some(t("editor.preparing")),
         _ => None,
-    };
-    let doing = doing.map(|why| {
-        row()
-            .gap(8.0)
-            .center_y()
-            .min_w(0.0)
-            .child(status_dot(p, Tone::Accent, true))
-            .child(text(why).font(ty::CAPTION).color(p.text_dim).truncate())
-    });
+    }
+}
+
+fn toolbar(s: &AppState, p: Palette, laid: &Laid) -> El {
+    let e = &s.redub.editor;
+    let on = playing(s) || e.asked.as_ref().is_some_and(|a| a.play);
+    let help = if on { t("redub.pause") } else { t("editor.play") };
+    let play = playbar::play_button(p, "ed-play", on, help, toggle_play);
     let zoomed = e.window().1;
-    row()
-        .key("ed-toolbar")
-        .w_full()
+    let wide = laid.toolbar_w.unwrap_or(ONE_LINE_W);
+    let one_line = wide >= ONE_LINE_W;
+    let tools = row()
+        .key(TOOLS)
         .gap(8.0)
         .center_y()
-        .child(accent_glass(p, play))
-        .child(text(format!("{} / {}", stamp(e.head), stamp(total))).font(ty::NUM).color(p.text_dim))
-        .children(doing)
-        .child(el().grow(1.0))
         .child(icon_button_if(
             p,
             "ed-undo",
@@ -945,33 +1090,62 @@ fn toolbar(s: &AppState, p: Palette) -> El {
         .child(icon_button_if(p, "ed-zoom-in", &ZOOM_IN, &t("editor.zoom_in"), zoomed > SHORTEST_VIEW_S, |s| {
             zoom(s, 0.5);
         }))
+        .children((!one_line).then(|| el().grow(1.0)))
         .child(
             Button::new(t("redub.results"))
                 .small()
                 .key("ed-results")
                 .on_press(|s| s.redub.editor.results = !s.redub.editor.results)
                 .build(p),
-        )
+        );
+    const GAP: f32 = 16.0;
+    let room = if one_line { wide - laid.tools_w.unwrap_or(0.0) - GAP } else { wide };
+    let rest = playbar::Rest { at: e.head as f32, len: e.project.as_ref().map_or(0.0, Project::total) as f32, scrub };
+    let player = playbar::row_view(s, p, laid.player, room, play, other(s), has_video(s), &rest);
+    let bar = if one_line {
+        row().gap(GAP).center_y().child(player).child(tools)
+    } else {
+        col().gap(8.0).child(player.w_full()).child(tools.w_full())
+    };
+    bar.key(TOOLBAR).w_full()
 }
 
-/// `lane_w`: the laid-out width of the scale.
-pub(super) fn view(s: &AppState, p: Palette, lane_w: Option<f32>) -> El {
-    let w = lane_w.unwrap_or(0.0);
+pub(super) fn view(s: &AppState, p: Palette, laid: &Laid) -> El {
+    let e = &s.redub.editor;
+    let w = laid.lane_w.unwrap_or(0.0);
     LANE_W.store(w.to_bits(), Relaxed);
-    place_head(&s.redub.editor);
-    let tracks = s.redub.editor.project.as_ref().map(|p| p.tracks.as_slice()).unwrap_or_default();
+    place_head(e);
+    let tracks = e.project.as_ref().map(|p| p.tracks.as_slice()).unwrap_or_default();
+    let size = Size::of(tracks.len(), laid.lanes_h.unwrap_or(0.0), e.stacked.get());
+    e.stacked.set(size.stacked);
+    let head_w = size.head_w();
+    let (from, len) = e.window();
+    let exts = formats::import_extensions(s);
     let lanes = tracks.iter().enumerate().map(|(i, track)| {
+        let id = track.id();
+        let exts = exts.clone();
         row()
             .key(format!("ed-row-{}", track.key()))
+            .role("group")
+            .label(track.name())
             .w_full()
-            .grow(1.0)
-            .min_h(LANE_MIN_H)
-            .gap(8.0)
-            .child(head(s, p, i, track))
+            .h(size.lane)
+            .radius(radius::CONTROL)
+            .fill(p.well)
+            .border(1.0, p.well_rim)
+            .clip_rounded(radius::CONTROL)
+            .hover_group()
+            .on_drop_files(move |s: &mut AppState, files, _| {
+                super::handoff::bring_in(s, files.to_vec(), move |s, files| add(s, id, files));
+            })
+            .accepts_files(move |path| formats::has_ext(path, &exts))
+            .on_drop_hover(move |s: &mut AppState, over, _| editor(s).over = over.then_some(id))
+            .child(head(s, p, i, track, size))
             .child(lane(s, p, i, track, w))
+            .children((e.over == Some(id)).then(|| drop_here(p, head_w, e.head < from + len / 2.0)))
     });
     let lanes = col()
-        .key("ed-lanes")
+        .key(LANES)
         .w_full()
         .grow(1.0)
         .min_h(0.0)
@@ -986,14 +1160,14 @@ pub(super) fn view(s: &AppState, p: Palette, lane_w: Option<f32>) -> El {
         .live_offset(head_at())
         .child(el().pin(Some(4.0), Some(4.0), None, Some(0.0)).w(2.0).fill(p.text))
         .child(el().pin(Some(0.0), Some(0.0), None, None).size(10.0, 10.0).radius(5.0).fill(p.text));
-    let over = el().pin(Some(HEAD_W), Some(0.0), Some(0.0), Some(0.0)).child(line);
+    let over = el().pin(Some(head_w), Some(0.0), Some(0.0), Some(0.0)).child(line);
     let timeline = col()
         .key("ed-timeline")
         .w_full()
         .grow(1.0)
         .min_h(0.0)
         .gap(2.0)
-        .child(row().w_full().child(el().w(HEAD_W)).child(ruler(s, p, w)))
+        .child(row().w_full().child(el().w(head_w)).child(ruler(s, p, w)))
         .child(lanes)
         .child(over);
     col()
@@ -1002,14 +1176,9 @@ pub(super) fn view(s: &AppState, p: Palette, lane_w: Option<f32>) -> El {
         .grow(1.0)
         .min_h(0.0)
         .gap(8.0)
-        .child(toolbar(s, p))
+        .child(toolbar(s, p, laid))
         .child(timeline)
-        .children(scrollbar(s, p, w))
-}
-
-/// Whether the file and the modes fit side by side over a scale `lane_w` wide.
-pub(super) fn one_row(lane_w: Option<f32>) -> bool {
-    lane_w.is_some_and(|w| w + HEAD_W >= ONE_ROW_W)
+        .children(scrollbar(s, p, w, head_w))
 }
 
 static MUTED: rune::Icon = rune::Icon {
@@ -1029,6 +1198,8 @@ static ZOOM_OUT: rune::Icon = rune::Icon {
     view: 16.0,
     body: r#"<g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><circle cx="7" cy="7" r="4.4"/><path d="M10.4 10.4L13.6 13.6M5 7H9"/></g>"#,
 };
+
+pub(super) const DEMO_MIX: &str = "/tmp/mix.wav";
 
 pub(super) fn demo(s: &mut AppState) {
     let duration = 161.0;
@@ -1070,6 +1241,7 @@ pub(super) fn demo(s: &mut AppState) {
         ..Default::default()
     };
     e.undo.push(Vec::new());
+    e.preview = Some((Vec::new(), DEMO_MIX.into()));
     e.peaks = HashMap::from([
         ("speaker-1.flac".into(), sound(5.0, 0.0, 0.1)),
         ("speaker-2.flac".into(), sound(5.0, 3.1, 0.2)),
@@ -1088,6 +1260,11 @@ pub(super) fn demo_many(s: &mut AppState) {
             p.tracks.insert(number as usize - 1, track);
         }
     }
+}
+
+/// A file is held over the music.
+pub(super) fn demo_drop(s: &mut AppState) {
+    editor(s).over = Some((TrackKind::Music, None));
 }
 
 #[cfg(test)]
@@ -1214,23 +1391,205 @@ mod tests {
     fn the_tracks_share_all_the_height_under_the_scale() {
         for size in [(1040.0, 620.0), (1040.0, 700.0), (1320.0, 900.0), (1900.0, 1000.0), (2560.0, 1440.0)] {
             for count in [1, 2, 4, 6] {
-                for bar in [false, true] {
-                    let case = format!("{size:?} {count} tracks, player bar {bar}");
+                for plays in [false, true] {
+                    let case = format!("{size:?} {count} tracks, playing {plays}");
                     let mut s = AppState::default();
-                    redub::scene_editor_many(&mut s, bar);
+                    redub::scene_editor_many(&mut s, plays);
                     editor(&mut s).project.as_mut().unwrap().tracks.truncate(count);
                     let rt = window(s, size);
                     let (list, rows) = (rects(&rt, "ed-lanes")[0], rects(&rt, "ed-row-"));
                     assert_eq!(rows.len(), count, "{case}");
                     let end = rows[count - 1][1] + rows[count - 1][3];
                     assert!(rows.iter().all(|r| (r[3] - rows[0][3]).abs() < 1.1), "{case}: {rows:?}");
-                    let least = rows[0][3] <= LANE_MIN_H + 0.5 && end > list[1] + list[3];
-                    assert!(least || (end - list[1] - list[3]).abs() < 1.0, "{case}: {end} in {list:?}");
+                    let bottom = list[1] + list[3];
+                    let cut = rows.iter().map(|r| (bottom - r[1]) / r[3]).find(|part| (0.4..0.6).contains(part));
+                    assert!(cut.is_some() || (end - bottom).abs() < 1.0, "{case}: {rows:?} in {list:?}");
                     let bottom = rects(&rt, "redub-bottom")[0];
                     assert!((bottom[1] - list[1] - list[3]).abs() < 13.0, "{case}: {list:?} over {bottom:?}");
                 }
             }
         }
+    }
+
+    #[test]
+    fn a_header_changes_its_shape_once_and_not_back_and_forth() {
+        let shapes = |heights: &[f32]| {
+            let mut stacked = false;
+            let mut changes = 0;
+            for list in heights {
+                let now = Size::of(4, *list, stacked).stacked;
+                changes += u32::from(now != stacked);
+                stacked = now;
+            }
+            changes
+        };
+        let growing: Vec<f32> = (200..500).map(|h| h as f32 + if h % 2 == 0 { 8.0 } else { -8.0 }).collect();
+        assert_eq!(shapes(&growing), 1);
+        assert_eq!(Size::of(2, 100.0, false).head_w(), LINE_HEAD_W);
+        assert!(Size::of(2, 900.0, false).head_w() < LINE_HEAD_W);
+    }
+
+    fn head_of(rt: &Runtime<AppState>) -> f64 {
+        rt.state.redub.editor.head
+    }
+
+    #[test]
+    fn the_player_is_in_the_row_here_and_in_the_bar_elsewhere() {
+        let bars = |rt: &Runtime<AppState>| (rects(rt, "ed-player").len(), rects(rt, "playbar-dock").len());
+        for plays in [false, true] {
+            let mut s = AppState::default();
+            redub::scene_editor_many(&mut s, plays);
+            let mut rt = window(s, (1040.0, 700.0));
+            assert_eq!(bars(&rt), (1, 0));
+            assert_eq!(rects(&rt, playbar::RAIL).len(), 1);
+            rt.state.screen = crate::state::Screen::Speak;
+            rt.invalidate();
+            settled(&mut rt);
+            assert_eq!(bars(&rt), (0, usize::from(plays)));
+        }
+        let mut s = AppState::default();
+        redub::scene_editor_many(&mut s, false);
+        let (status, from) = (playbar::Status::Playing, playbar::Source::Speak);
+        playbar::scene_now(
+            &mut s,
+            "/tmp/take.wav",
+            "A take".to_owned(),
+            Said::key("playbar.speak_result"),
+            from,
+            status,
+            5.0,
+            14.0,
+        );
+        assert_eq!(bars(&window(s, (1040.0, 700.0))), (1, 1));
+    }
+
+    #[test]
+    fn the_player_row_looks_the_same_before_and_after_play() {
+        let places = |plays: bool| {
+            let mut s = AppState::default();
+            redub::scene_editor_many(&mut s, plays);
+            let rt = window(s, (1320.0, 900.0));
+            ["ed-play", "pb-seek", "pb-volume", "pb-loop", "pb-speed", "ed-tools", "ed-lanes"]
+                .map(|key| rects(&rt, key)[0])
+        };
+        assert_eq!(places(false), places(true));
+    }
+
+    #[test]
+    fn the_seek_bar_and_the_playhead_move_each_other() {
+        for plays in [false, true] {
+            let mut s = AppState::default();
+            redub::scene_editor_many(&mut s, plays);
+            let mut rt = window(s, (1320.0, 900.0));
+            for (key, part) in [("pb-seek", 0.25), (RULER, 0.75)] {
+                let [x, y, w, h] = rects(&rt, key)[0];
+                rt.pointer_move(x + w * part, y + h / 2.0);
+                rt.pointer_down(x + w * part, y + h / 2.0);
+                rt.pointer_up(x + w * part, y + h / 2.0);
+                settled(&mut rt);
+                rt.update(|s, tx| {
+                    settle(s, tx);
+                });
+                let want = 161.0 * f64::from(part);
+                assert!((head_of(&rt) - want).abs() < 1.5, "{key} {plays}: {}", head_of(&rt));
+                if let Some(n) = &rt.state.playbar.now {
+                    assert!((f64::from(n.pos_s) - head_of(&rt)).abs() < 0.01, "{key}: {}", n.pos_s);
+                }
+                let rail = rects(&rt, playbar::RAIL)[0];
+                for knob in rects(&rt, "pb-knob-end") {
+                    assert!((knob[2] / rail[2] - part).abs() < 0.01, "{key}: {knob:?} on {rail:?}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn while_the_original_plays_the_playhead_stays_and_space_pauses_it() {
+        let mut s = AppState::default();
+        redub::scene_editor_original(&mut s);
+        s.shell.asked = Some(Vec::new());
+        let head = s.redub.editor.head;
+        assert_eq!(other(&s), Some(t("redub.ab_original")));
+        let mut rt = window(s, (1040.0, 700.0));
+        assert_eq!(head_of(&rt), head);
+        on_key(&mut rt.state, &KeyEvent { key: Key::Text(" ".into()), mods: Default::default() });
+        assert_eq!(rt.state.playbar.now.as_ref().unwrap().status, playbar::Status::Paused);
+        assert!(asked(&rt.state).is_empty());
+        toggle_play(&mut rt.state);
+        assert_eq!(asked(&rt.state)[0].0, "redub.tracks_preview");
+    }
+
+    #[test]
+    fn another_file_does_not_lose_the_edit_and_a_running_job_keeps_its_file() {
+        let folder = std::env::temp_dir().join(format!("mimvox-editor-swap-{}", std::process::id()));
+        std::fs::create_dir_all(folder.join("project")).unwrap();
+        let full = |name: &str| FullPath::full(folder.join(name)).unwrap();
+        for name in ["first.wav", "second.wav"] {
+            std::fs::write(folder.join(name), b"RIFF").unwrap();
+        }
+        let mut s = AppState::default();
+        redub::scene_editor_many(&mut s, true);
+        redub::set_file(&mut s, full("first.wav"));
+        demo(&mut s);
+        editor(&mut s).project.as_mut().unwrap().folder = folder.join("project");
+        change(&mut s, |tracks| tracks.truncate(1));
+        let edited = s.redub.editor.project.as_ref().unwrap().tracks.clone();
+        playbar::scene_now(
+            &mut s,
+            DEMO_MIX,
+            "first.wav".to_owned(),
+            Said::key("redub.what_mix"),
+            playbar::Source::Redub,
+            playbar::Status::Playing,
+            5.0,
+            161.0,
+        );
+
+        redub::run_for_test(&mut s, true);
+        let mut rt = window(s, (1320.0, 900.0));
+        let area = rects(&rt, "file-row")[0];
+        let at = Some((area[0] + area[2] / 2.0, area[1] + area[3] / 2.0));
+        rt.drop_files(vec![folder.join("second.wav")], at);
+        settled(&mut rt);
+        assert!(rt.state.redub.editor.project.is_some(), "a split or an export runs");
+        assert_eq!(rt.state.shell.toasts.len(), 1);
+
+        redub::run_for_test(&mut rt.state, false);
+        rt.drop_files(vec![folder.join("second.wav")], at);
+        settled(&mut rt);
+        assert!(rt.state.redub.editor.project.is_none());
+        assert!(rt.state.playbar.now.is_none());
+        redub::set_file(&mut rt.state, full("first.wav"));
+        assert_eq!(rt.state.redub.editor.project.as_ref().unwrap().tracks, edited);
+
+        redub::set_file(&mut rt.state, full("second.wav"));
+        std::fs::write(folder.join("first.wav"), b"RIFF of another recording").unwrap();
+        redub::set_file(&mut rt.state, full("first.wav"));
+        assert!(rt.state.redub.editor.project.is_none(), "the tracks are not of this recording");
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    #[test]
+    fn a_dragged_file_lights_the_track_under_it_or_the_place_to_open_it() {
+        let mut s = AppState::default();
+        redub::scene_editor_many(&mut s, false);
+        let mut rt = window(s, (1320.0, 900.0));
+        let middle = |r: [f32; 4]| Some((r[0] + r[2] / 2.0, r[1] + r[3] / 2.0));
+        let sound = || vec![PathBuf::from("/tmp/bell.wav")];
+        let (track, header) = (middle(rects(&rt, "ed-lane-music0")[0]), middle(rects(&rt, "ed-head-music0")[0]));
+        let area = middle(rects(&rt, "file-row")[0]);
+        for at in [track, header] {
+            rt.drag_files(sound(), at);
+            settled(&mut rt);
+            assert_eq!(rt.state.redub.editor.over, Some((TrackKind::Music, None)));
+            assert!(!rt.state.formats.over);
+        }
+        rt.drag_files(sound(), area);
+        settled(&mut rt);
+        assert_eq!((rt.state.redub.editor.over, rt.state.formats.over), (None, true));
+        rt.drag_files_leave();
+        settled(&mut rt);
+        assert_eq!((rt.state.redub.editor.over, rt.state.formats.over), (None, false));
     }
 
     #[test]

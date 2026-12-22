@@ -59,8 +59,8 @@
   installiert für sie den CUDA-12.6-Build von PyTorch, den neuesten, der noch Code für diese Karten hat, und ein
   installiertes Mimvox bittet auf einer solchen Karte, das Setup erneut auszuführen. Getestet auf einer GTX 1080 unter
   Linux: Sprechen, Übersetzung und Stimmtraining.
-* **Spuren trennen in Bearbeitung:** Ein neuer Modus teilt eine Aufnahme in Spuren: eine für jede sprechende Person,
-  eine für die Musik und eine für die übrigen Geräusche. Sie können eine Spur stummschalten oder löschen, einen Teil
+* **Studio, ein neuer Modus in Bearbeitung:** Er teilt eine Aufnahme in Spuren: eine für jede sprechende Person, eine
+  für die Musik und eine für die übrigen Geräusche. Sie können eine Spur stummschalten oder löschen, einen Teil
   herausschneiden, Schritte rückgängig machen, eigenen Ton auf eine Spur legen und auf der Zeitachse verschieben. Der
   Mix lässt sich von jeder Stelle abspielen und als Audio exportieren, bei einem Video auch mit dem Originalbild. Gesang
   bleibt bei der Musik. Im kommerziellen Modus ist er noch nicht verfügbar. Installieren Sie **Sprache, Musik und

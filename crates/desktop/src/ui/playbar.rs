@@ -1,6 +1,6 @@
 //! The shared mini player: one track plays at a time, from any screen.
 
-use super::components::{Tone, accent_glass, glass_edge, icon_el, icons};
+use super::components::{Tone, accent_glass, badge, glass_edge, icon_el, icons};
 use super::shell;
 use super::theme::{Palette, motion, radius, ty};
 use crate::i18n::{Said, t, tf};
@@ -59,6 +59,8 @@ pub struct PlaybarState {
     pub looped: bool,
     pub speed: f32,
     pub speed_menu: bool,
+    /// The volume slider of a row that has no room for it.
+    volume_menu: bool,
     /// 0..1, kept between runs; `muted` keeps the level to come back to.
     pub volume: f32,
     pub muted: bool,
@@ -79,6 +81,7 @@ impl Default for PlaybarState {
             looped: false,
             speed: 1.0,
             speed_menu: false,
+            volume_menu: false,
             volume: super::onboarding::setting("player_volume")
                 .and_then(|v| v.as_f64())
                 .map_or(1.0, |v| (v as f32).clamp(0.0, 1.0)),
@@ -153,8 +156,22 @@ fn restart_track(s: &mut AppState, n: &Now, at: f32) -> Result<(), String> {
 /// How long a started track may stay at 0:00 before the output is taken for stale.
 const STALL_S: f64 = 1.5;
 
+/// The sound shows in the track editor's own row, not in the bar.
+fn in_row(s: &AppState) -> bool {
+    super::editor::shown(s) && s.playbar.now.as_ref().is_some_and(|n| n.source == Source::Redub)
+}
+
+/// The bar is on the screen.
+pub(super) fn docked(s: &AppState) -> bool {
+    s.playbar.now.is_some() && !in_row(s)
+}
+
 pub fn settle(s: &mut AppState, tx: &mut rune::Tx) -> bool {
     glide(s, tx);
+    if !super::editor::shown(s) {
+        s.playbar.volume_menu = false;
+        s.playbar.speed_menu &= s.playbar.now.is_some();
+    }
     let n = s.playbar.now.as_ref();
     PLAYING.store(n.is_some_and(|n| n.status == Status::Playing), Relaxed);
     SPEED.store(s.playbar.speed.to_bits(), Relaxed);
@@ -407,6 +424,19 @@ fn end_scrub(s: &mut AppState, at: Option<f32>) {
     }
     if was_playing {
         resume(s);
+    }
+}
+
+/// The seek bar is dragged to `at` seconds (`None`: the drag was cancelled); the sound jumps once, to where it is let
+/// go (no "scrubbing" noise).
+pub(super) fn scrub(s: &mut AppState, at: Option<f32>, done: bool) {
+    if done {
+        end_scrub(s, at);
+        return;
+    }
+    begin_scrub(s);
+    if let (Some(n), Some(at)) = (s.playbar.now.as_mut(), at) {
+        n.pos_s = at;
     }
 }
 
@@ -903,9 +933,13 @@ pub fn on_window_key(s: &mut AppState, ev: &rune::KeyEvent, tx: &mut rune::Tx) -
 pub const BAR_H: f32 = 56.0;
 pub const DOCK_H: f32 = BAR_H + 12.0;
 
-fn clock(secs: f32) -> String {
+pub(super) fn clock(secs: f32) -> String {
     let t = secs.max(0.0).floor() as u32;
-    format!("{}:{:02}", t / 60, t % 60)
+    if t >= 3600 {
+        format!("{}:{:02}:{:02}", t / 3600, t / 60 % 60, t % 60)
+    } else {
+        format!("{}:{:02}", t / 60, t % 60)
+    }
 }
 
 /// Rounds like the result cards' lengths (a 3.8 s take is "0:04" on its card and here); unknown while generated.
@@ -924,7 +958,7 @@ fn speed_label(v: f32) -> String {
     format!("{t}×")
 }
 
-fn round_button(
+pub(super) fn round_button(
     p: Palette,
     key: &str,
     glyph: &'static rune::Icon,
@@ -951,49 +985,56 @@ fn round_button(
     b.child(icon_el(glyph, 15.0, if on { p.accent } else { p.text_dim }))
 }
 
-/// `rail`: the seek rail's place (x, y, width, height in window points) from the last layout, `None` before
-/// the first; `covered`: a menu or a dialog is open over the window.
-pub fn view(s: &AppState, p: Palette, rail: Option<[f32; 4]>, scale: f32, covered: bool) -> Option<El> {
-    let Some(n) = s.playbar.now.as_ref() else {
-        strip(None);
-        return None;
-    };
-    let on = n.status == Status::Playing;
+/// Where the seek rail was laid out last (x, y, width, height in window points), `None` before the first time;
+/// `covered`: a menu or a dialog is open over the window.
+#[derive(Clone, Copy, Default)]
+pub(super) struct Place {
+    pub rail: Option<[f32; 4]>,
+    pub scale: f32,
+    pub covered: bool,
+}
+
+/// Puts the knob where the sound is; true when the native strip draws it.
+fn follow(s: &AppState, p: Palette, n: &Now, at: Place) -> bool {
     let frac = if n.len_s > 0.0 { (n.pos_s / n.len_s).clamp(0.0, 1.0) } else { 0.0 };
     // While the speech is still generated the bar is a loading bar of its own, without the strip.
     let native = strip(
-        rail.filter(|_| !covered && !n.live && !s.shell.scripted())
-            .map(|rail| (rail, scale, p, n, s.playbar.speed, frac)),
+        at.rail
+            .filter(|_| !at.covered && !n.live && !s.shell.scripted())
+            .map(|rail| (rail, at.scale, p, n, s.playbar.speed, frac)),
     );
-    sync_rail(rail.map(|r| r[2]), (!on || s.shell.scripted()).then_some(frac)); // (a scripted run has no audio thread)
+    let still = n.status != Status::Playing || s.shell.scripted(); // (a scripted run has no audio thread)
+    sync_rail(at.rail.map(|r| r[2]), still.then_some(frac));
+    native
+}
+
+pub(super) fn play_button(p: Palette, key: &str, on: bool, help: String, f: impl Fn(&mut AppState) + 'static) -> El {
     let play = el()
-        .key("pb-play")
+        .key(key.to_owned())
         .role("button")
         .label(if on { t("playbar.pause") } else { t("playbar.play") })
-        .help(if on { t("playbar.pause_help") } else { t("playbar.play_help") })
+        .help(help)
         .size(38.0, 38.0)
         .radius(19.0)
         .center()
         .focusable(true)
         .motion(motion::UI)
         .hover(Color::WHITE.alpha(0.1))
-        .on_press(toggle_pause)
+        .on_press(f)
         .child(icon_el(if on { &icons::PAUSE } else { &icons::PLAY }, 16.0, p.on_accent));
-    let play = accent_glass(p, play);
-    let title = col()
-        .key("pb-title")
-        .max_w(230.0)
-        .min_w(0.0)
-        .gap(1.0)
-        .child(text(n.title.get()).key("pb-name").font(ty::LABEL).color(p.text).truncate())
-        .child(text(n.what.get()).font(ty::CAPTION).color(p.text_faint).truncate());
-    let total = total(n);
+    accent_glass(p, play)
+}
+
+fn loop_button(s: &AppState, p: Palette) -> El {
     let looped = s.playbar.looped;
-    let loop_label = if looped { t("playbar.loop_on") } else { t("playbar.loop_off") };
-    let loop_b = round_button(p, "pb-loop", &LOOP, &loop_label, looped, move |s| set_loop(s, !looped)).checked(looped);
+    let label = if looped { t("playbar.loop_on") } else { t("playbar.loop_off") };
+    round_button(p, "pb-loop", &LOOP, &label, looped, move |s| set_loop(s, !looped)).checked(looped)
+}
+
+fn speed_chip(s: &AppState, p: Palette) -> El {
     let speed = s.playbar.speed;
     let open = s.playbar.speed_menu;
-    let chip = row()
+    row()
         .key("pb-speed")
         .role("button")
         .label(tf("playbar.speed_label", &[("speed", &speed_label(speed))]))
@@ -1010,7 +1051,28 @@ pub fn view(s: &AppState, p: Palette, rail: Option<[f32; 4]>, scale: f32, covere
         .hover(p.glass_hover)
         .on_press(|s: &mut AppState| s.playbar.speed_menu = !s.playbar.speed_menu)
         .child(text(speed_label(speed)).font(ty::NUM).color(if speed != 1.0 { p.accent } else { p.text }))
-        .child(icon_el(&icons::CHEVRON_DOWN, 11.0, p.text_dim));
+        .child(icon_el(&icons::CHEVRON_DOWN, 11.0, p.text_dim))
+}
+
+pub(super) fn view(s: &AppState, p: Palette, at: Place) -> Option<El> {
+    if in_row(s) {
+        return None;
+    }
+    let Some(n) = s.playbar.now.as_ref() else {
+        strip(None);
+        return None;
+    };
+    let on = n.status == Status::Playing;
+    let native = follow(s, p, n, at);
+    let help = if on { t("playbar.pause_help") } else { t("playbar.play_help") };
+    let play = play_button(p, "pb-play", on, help, toggle_pause);
+    let title = col()
+        .key("pb-title")
+        .max_w(230.0)
+        .min_w(0.0)
+        .gap(1.0)
+        .child(text(n.title.get()).key("pb-name").font(ty::LABEL).color(p.text).truncate())
+        .child(text(n.what.get()).font(ty::CAPTION).color(p.text_faint).truncate());
     let close = round_button(p, "pb-close", &icons::CLOSE, &t("playbar.close"), false, stop);
     let video = n.video.is_some().then(|| thumbnail(s, p));
     // instant_changes: animating each position move with the layout springs kept the window (and its blurs)
@@ -1037,14 +1099,83 @@ pub fn view(s: &AppState, p: Palette, rail: Option<[f32; 4]>, scale: f32, covere
         .children(video)
         .child(title)
         .child(text(elapsed(n)).font(ty::NUM).color(p.text_dim))
-        .child(seek_bar(p, n, native))
-        .child(text(total).font(ty::NUM).color(p.text_dim).min_w(24.0))
+        .child(track_bar(p, n, native))
+        .child(text(total(n)).font(ty::NUM).color(p.text_dim).min_w(24.0))
         .child(volume(s, p))
-        .child(loop_b)
-        .child(chip)
+        .child(loop_button(s, p))
+        .child(speed_chip(s, p))
         .child(close);
     Some(row().key("playbar-dock").w_full().px(16.0).pb(12.0).child(glass_edge(p, bar)))
 }
+
+/// A screen's own sound while the player holds nothing of it: where it would start and how long it is.
+pub(super) struct Rest {
+    pub at: f32,
+    pub len: f32,
+    pub scrub: fn(&mut AppState, Option<f32>, bool),
+}
+
+/// The player as a part of the track editor's row, `room` points wide at most. `word` says what plays when it is not
+/// the edit; `picture` keeps the place of the video's picture.
+pub(super) fn row_view(
+    s: &AppState,
+    p: Palette,
+    at: Place,
+    room: f32,
+    play: El,
+    word: Option<String>,
+    picture: bool,
+    rest: &Rest,
+) -> El {
+    const GAP: f32 = 8.0;
+    let now = s.playbar.now.as_ref().filter(|_| in_row(s));
+    let (played, whole, bar) = match now {
+        Some(n) => (elapsed(n), total(n), track_bar(p, n, follow(s, p, n, at))),
+        None => {
+            // The bar below holds the sound of another tab: the rail of that name is its own.
+            let key = if docked(s) { "pb-rest-rail" } else { RAIL };
+            let frac = if rest.len > 0.0 { (rest.at / rest.len).clamp(0.0, 1.0) } else { 0.0 };
+            (clock(rest.at), clock(rest.len.round()), seek_bar(p, key, rest.at, rest.len, Knob::At(frac), rest.scrub))
+        }
+    };
+    let word = word.map(|w| badge(p, &w, Tone::Accent));
+    let times = 8.0 * (played.len() + whole.len()) as f32;
+    // The bar below has these for the sound of another tab.
+    let knobs = !docked(s);
+    let least = 38.0 + times + SEEK_MIN_W + 2.0 * GAP;
+    let least = least + if knobs { 32.0 + 2.0 + VOLUME_W + 32.0 + 60.0 + 4.0 * GAP } else { 0.0 };
+    let least = least + if word.is_some() { WORD_W + GAP } else { 0.0 };
+    let pictured = least + if picture { THUMB_H * 16.0 / 9.0 + GAP } else { 0.0 };
+    let folded = room < pictured;
+    let picture = picture && room >= pictured - VOLUME_W;
+    let knobs = knobs.then(|| {
+        let sound = if folded { volume_button(s, p) } else { volume(s, p) };
+        [sound, loop_button(s, p), speed_chip(s, p)]
+    });
+    row()
+        .key("ed-player")
+        .role("group")
+        .label(t("playbar.player"))
+        .instant_changes()
+        .grow(1.0)
+        .min_w(0.0)
+        .gap(GAP)
+        .center_y()
+        .child(play)
+        .children(picture.then(|| match now {
+            Some(n) if n.video.is_some() => thumbnail(s, p),
+            _ => picture_place(p),
+        }))
+        .children(word)
+        .child(text(played).font(ty::NUM).color(p.text_dim).min_w(24.0))
+        .child(bar)
+        .child(text(whole).font(ty::NUM).color(p.text_dim).min_w(24.0))
+        .children(knobs.into_iter().flatten())
+}
+
+/// Of the word that says what plays, in every language.
+const WORD_W: f32 = 74.0;
+const SEEK_MIN_W: f32 = 60.0;
 
 type StripView<'a> = ([f32; 4], f32, Palette, &'a Now, f32, f32);
 
@@ -1080,29 +1211,55 @@ fn strip(over: Option<StripView>) -> bool {
 
 pub const RAIL: &str = "pb-rail";
 
-fn seek_bar(p: Palette, n: &Now, native: bool) -> El {
-    const TRACK: f32 = 5.0;
-    const KNOB: f32 = 14.0;
+const TRACK: f32 = 5.0;
+const KNOB: f32 = 14.0;
+
+/// What moves the knob and the fill.
+#[derive(Clone, Copy, PartialEq)]
+enum Knob {
+    /// The live values that follow the sound.
+    Live,
+    /// The native strip draws them.
+    Native,
+    /// They stay at this fraction.
+    At(f32),
+}
+
+fn track_bar(p: Palette, n: &Now, native: bool) -> El {
     if n.live {
         return loading_bar(p, n.loaded, TRACK, KNOB);
     }
-    let len = n.len_s;
+    seek_bar(p, RAIL, n.pos_s, n.len_s, if native { Knob::Native } else { Knob::Live }, scrub)
+}
+
+fn seek_bar(
+    p: Palette,
+    key: &str,
+    pos: f32,
+    len: f32,
+    how: Knob,
+    scrub: impl Fn(&mut AppState, Option<f32>, bool) + Clone + 'static,
+) -> El {
+    let native = how == Knob::Native;
     let knob = el()
         .key("pb-knob")
         .size(KNOB, KNOB)
-        .pin(Some(-KNOB / 2.0), Some((TRACK - KNOB) / 2.0), None, None)
         .radius(KNOB / 2.0)
         .fill(Color::WHITE.alpha(0.85))
         .border(1.0, p.accent.alpha(0.6))
-        .shadow(2.0, 6.0, Color::BLACK.alpha(0.5))
-        .live_offset(knob_at());
-    let fill = el()
-        .key("pb-fill")
-        .h(TRACK)
-        .w_full()
-        .radius(TRACK / 2.0)
-        .gradient(p.accent_top, p.accent)
-        .live_offset(fill_at());
+        .shadow(2.0, 6.0, Color::BLACK.alpha(0.5));
+    let above = Some((TRACK - KNOB) / 2.0);
+    let fill = el().key("pb-fill").h(TRACK).radius(TRACK / 2.0).gradient(p.accent_top, p.accent);
+    let (knob, fill) = match how {
+        Knob::At(frac) => {
+            let end = el().key("pb-knob-end").pin(Some(0.0), Some(0.0), None, None).w_frac(frac).h(TRACK);
+            (end.child(knob.pin(None, above, Some(-KNOB / 2.0), None)), fill.w_frac(frac))
+        }
+        _ => (
+            knob.pin(Some(-KNOB / 2.0), above, None, None).live_offset(knob_at()),
+            fill.w_full().live_offset(fill_at()),
+        ),
+    };
     let groove = el()
         .key("pb-track")
         .pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0))
@@ -1120,7 +1277,7 @@ fn seek_bar(p: Palette, n: &Now, native: bool) -> El {
     } else {
         groove
     };
-    let track = el().key(RAIL).w_full().h(TRACK).child(groove).children((!native).then_some(knob));
+    let track = el().key(key.to_owned()).w_full().h(TRACK).child(groove).children((!native).then_some(knob));
     let hit = col()
         .key("pb-seek")
         .role("slider")
@@ -1130,34 +1287,23 @@ fn seek_bar(p: Palette, n: &Now, native: bool) -> El {
         .px(KNOB / 2.0)
         .justify_center()
         .grow(1.0)
-        .min_w(60.0)
-        .range_value(f64::from(n.pos_s), 0.0, f64::from(len.max(0.01)))
-        .a11y_value(tf("playbar.position_value", &[("pos", &clock(n.pos_s)), ("len", &clock(len))]))
+        .min_w(SEEK_MIN_W)
+        .range_value(f64::from(pos), 0.0, f64::from(len.max(0.01)))
+        .a11y_value(tf("playbar.position_value", &[("pos", &clock(pos)), ("len", &clock(len))]))
         .child(track);
-    let pos = n.pos_s;
+    let step = scrub.clone();
     hit.focusable(true)
         .cursor(rune::Cursor::Pointer)
-        .on_step(move |s: &mut AppState, steps, _| seek(s, pos + steps as f32 * STEP_S))
+        .on_step(move |s: &mut AppState, steps, _| {
+            step(s, Some((pos + steps as f32 * STEP_S).clamp(0.0, len)), true);
+        })
         .on_drag(move |s: &mut AppState, d: &mut Drag, tx| {
-            // Dragging only moves the knob; the sound jumps once, to where it is let go (no "scrubbing" noise).
             let inner = (d.w - KNOB).max(1.0);
             let at = ((d.x - KNOB / 2.0) / inner).clamp(0.0, 1.0) * len;
-            if d.cancelled() {
-                end_scrub(s, None);
-                return;
+            if d.phase == Phase::Move {
+                tx.instant();
             }
-            match d.phase {
-                Phase::Up => end_scrub(s, Some(at)),
-                _ => {
-                    if d.phase == Phase::Move {
-                        tx.instant();
-                    }
-                    begin_scrub(s);
-                    if let Some(n) = s.playbar.now.as_mut() {
-                        n.pos_s = at;
-                    }
-                }
-            }
+            scrub(s, (!d.cancelled()).then_some(at), d.cancelled() || d.phase == Phase::Up);
         })
 }
 
@@ -1186,7 +1332,7 @@ fn loading_bar(p: Palette, loaded: Option<f32>, track: f32, knob: f32) -> El {
         .px(knob / 2.0)
         .justify_center()
         .grow(1.0)
-        .min_w(60.0)
+        .min_w(SEEK_MIN_W)
         .child(el().key(RAIL).w_full().h(track).child(groove));
     match loaded {
         Some(v) => {
@@ -1196,14 +1342,25 @@ fn loading_bar(p: Palette, loaded: Option<f32>, track: f32, knob: f32) -> El {
     }
 }
 
-/// The video's big picture, then the speed menu over it.
-pub fn overlay(s: &AppState, p: Palette) -> Vec<El> {
-    video_panel(s, p).into_iter().chain(speed_menu(s, p)).collect()
+/// The video's big picture, then the open menu over it. `under`: the lower edge of the row that holds the player.
+pub(super) fn overlay(s: &AppState, p: Palette, under: Option<f32>) -> Vec<El> {
+    video_panel(s, p, under).into_iter().chain(speed_menu(s, p)).chain(volume_menu(s, p)).collect()
 }
 
 /// The big picture's distance from the header, the bar and the window's sides: the bar's own side margin.
 const VIDEO_GAP: f32 = 16.0;
 const THUMB_H: f32 = 40.0;
+
+/// Where [`thumbnail`] shows once a video plays.
+fn picture_place(p: Palette) -> El {
+    el().key("pb-video")
+        .size(THUMB_H * 16.0 / 9.0, THUMB_H)
+        .radius(radius::SMALL)
+        .fill(p.well)
+        .border(1.0, p.well_rim)
+        .center()
+        .child(icon_el(&icons::VIDEO, 15.0, p.text_faint))
+}
 
 /// The video's picture in the bar; a press shows it big.
 fn thumbnail(s: &AppState, p: Palette) -> El {
@@ -1238,7 +1395,7 @@ fn toggle_full(s: &mut AppState, tx: &mut rune::Tx) {
 
 /// The big picture, while its sound plays: over the screen between the header and the bar, or over the whole window
 /// once full screen. A press beside it, Esc or another tab puts it back in the bar.
-fn video_panel(s: &AppState, p: Palette) -> Vec<El> {
+fn video_panel(s: &AppState, p: Palette, under: Option<f32>) -> Vec<El> {
     let Some(n) = s.playbar.now.as_ref().filter(|n| n.video.is_some() && s.playbar.video_big) else { return vec![] };
     let Some(pixels) = super::video::pixels() else { return vec![] };
     let full = s.playbar.video_full;
@@ -1286,7 +1443,10 @@ fn video_panel(s: &AppState, p: Palette) -> Vec<El> {
     if full {
         return vec![panel.pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0))];
     }
-    let (top, bottom) = (super::shell::HEADER_HEIGHT, DOCK_H);
+    let (top, bottom) = match under.filter(|_| in_row(s)) {
+        Some(under) => (under, 0.0),
+        None => (super::shell::HEADER_HEIGHT, DOCK_H),
+    };
     let scrim = el()
         .key("pb-video-scrim")
         .pin(Some(0.0), Some(top), Some(0.0), Some(bottom))
@@ -1296,7 +1456,7 @@ fn video_panel(s: &AppState, p: Palette) -> Vec<El> {
 }
 
 fn speed_menu(s: &AppState, p: Palette) -> Option<El> {
-    if !s.playbar.speed_menu || s.playbar.now.is_none() {
+    if !s.playbar.speed_menu || !(docked(s) || super::editor::shown(s)) {
         return None;
     }
     let scrim = el()
@@ -1326,21 +1486,48 @@ fn speed_menu(s: &AppState, p: Palette) -> Option<El> {
                 .child(el().w(14.0).children(on.then(|| icon_el(&icons::CHECK, 13.0, p.accent)))),
         );
     }
-    let panel = col()
+    let panel = menu_panel(s, p, "pb-speed")
         .key("pb-speed-menu")
         .w(112.0)
-        .padding(6.0)
         .gap(4.0)
+        .child(text(t("playbar.speed")).font(ty::CAPTION).color(p.text_faint).px(10.0).pt(2.0))
+        .child(list);
+    Some(el().key("pb-speed-layer").pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0)).child(scrim).child(panel))
+}
+
+/// Over the bar, under the editor's row.
+fn menu_panel(s: &AppState, p: Palette, anchor: &str) -> El {
+    let side = if docked(s) { Side::Top } else { Side::Bottom };
+    col()
+        .padding(6.0)
         .radius(radius::CARD + 2.0)
         .fill(rune::oklcha(0.21, 0.03, 255.0, 0.98))
         .gradient(p.glass_top, p.glass_bottom)
         .border_gradient(1.0, p.rim_top, p.rim_bottom)
         .shadow(14.0, 40.0, p.shadow)
-        .anchored("pb-speed", Side::Top, Align::Center, 8.0)
+        .anchored(anchor, side, Align::Center, 8.0)
         .transition(rune::Transition::scale(0.98))
-        .child(text(t("playbar.speed")).font(ty::CAPTION).color(p.text_faint).px(10.0).pt(2.0))
-        .child(list);
-    Some(el().key("pb-speed-layer").pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0)).child(scrim).child(panel))
+}
+
+/// Opens the volume slider where the row has no room for it.
+fn volume_button(s: &AppState, p: Palette) -> El {
+    let glyph = if gain(s) <= 0.0 { &VOLUME_OFF } else { &icons::VOLUME };
+    let open = s.playbar.volume_menu;
+    round_button(p, "pb-volume-open", glyph, &t("playbar.volume"), open, |s| {
+        s.playbar.volume_menu = !s.playbar.volume_menu;
+    })
+}
+
+fn volume_menu(s: &AppState, p: Palette) -> Option<El> {
+    if !s.playbar.volume_menu {
+        return None;
+    }
+    let scrim = el()
+        .key("pb-volume-scrim")
+        .pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0))
+        .on_press(|s: &mut AppState| s.playbar.volume_menu = false);
+    let panel = menu_panel(s, p, "pb-volume-open").key("pb-volume-menu").pr(12.0).child(volume(s, p));
+    Some(el().key("pb-volume-layer").pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0)).child(scrim).child(panel))
 }
 
 /// Loop: two arrows chasing each other round a rounded rectangle.
