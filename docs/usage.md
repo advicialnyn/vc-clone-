@@ -441,6 +441,8 @@ OpenAI-compatible speech server, or an AI assistant.
   [Install and first start](#1-install-and-first-start). Change the line and run `docker compose up -d` again.
 - **Network.** The port is open to this computer only. For your local network, change `"127.0.0.1:8765:8765"` to
   `"8765:8765"`.
+- **Speech for another computer.** Started with `receive`, the image
+  [helps Mimvox on another computer](#more-computers-for-the-same-work) instead of serving the API.
 - **AI assistants.** The MCP server is in the container: `claude mcp add mimvox -- docker exec -i mimvox mimvox-mcp`.
   It sees the container's files, so copy a recording in first: `docker cp recording.wav mimvox:/tmp/`.
 - **Update.** `docker compose pull`, then `docker compose up -d`. Voices, results and models stay in the volume.
@@ -566,6 +568,77 @@ The tools:
 - When the API is off, every tool answers "cannot reach the Mimvox API ... Turn on the API in Mimvox Settings, or run
   `mimvox serve`". The tools, flags and resources are listed in
   [the engine protocol](protocol/10-mcp.md).
+
+### More computers for the same work
+
+Mimvox on another computer, or a second graphics card in this one, can make speech for the computer you work on. You
+keep working on this one: your voices, books and results stay here, and the other computer only gets pieces of text to
+speak.
+
+**It helps** with a book, a dub or a long text in Speak, when the other computer has a graphics card about as fast as
+this one's or faster, and most of all when this computer has none. **It does not help** with a single sentence, which
+is spoken in one piece. Other work stays on this computer too: training, transcribing, translating, Design, and giving
+the speech the sound of a trained voice. A slow computer does no harm: a piece goes to it only when it will be finished
+there sooner than here.
+
+It works in Personal mode only: in [Commercial mode](#commercial-mode) Mimvox makes speech on this computer. The version
+from the Mac App Store does not have it.
+
+**Set it up**, with the same version of Mimvox on both computers:
+
+1. On the other computer, install Mimvox. Its first start asks what the computer is for: choose **Use this computer to help another Mimvox**, and it
+   offers only the voice models to install. Take the one you use here. When Mimvox is already set up there, turn on
+   the switch of the same name in **Settings** > **General** instead.
+2. Mimvox there now shows an address, one line that starts with `mimvox://`. **Copy** copies it. Take the whole line: its
+   end is a code, and nobody gets in without it.
+3. On this computer, open **Settings** > **Other computers**, paste the line and press **Add**. The computer appears in
+   the list and says **Connected**.
+4. Start a book, a dub or a text as always. The list says which computer is working and how much speech it made.
+
+If Windows or macOS asks on either computer whether Mimvox may use the network, allow it. Leave Mimvox open on the other
+computer: closed or asleep it cannot help. While it works, and for 10 minutes after, it keeps that computer awake. **Use
+as a normal Mimvox** ends the helping.
+
+- **When the other computer goes away** (it sleeps, is turned off or loses the network), the work goes on here. The
+  piece it was making is made again on this computer, so nothing is missing. When it is back, Mimvox connects to it by
+  itself.
+- **One computer at a time.** The other computer helps one Mimvox. A second one is told that it is in use.
+- **New code** on the other computer cuts off everyone who has the old one. Paste the new line here afterwards.
+- **What is sent.** The texts to speak, the voice's clip and what is said in it go to the other computer over an
+  encrypted connection, and the speech comes back. Nothing passes through a server of ours. The other computer deletes
+  the clips when the connection ends, and writes neither texts nor voices to its log. Trained voices, books and results
+  are not sent.
+- **Whose computer it is.** Whoever runs the other computer can read what is worked on there. Use your own, or one you
+  rent and trust, and only with a voice whose owner agrees.
+- **A computer elsewhere.** The line has the address in the local network. For a computer behind another router, forward
+  TCP port 7862 to it in that router and write the router's public address into the line in place of the local one. Or
+  connect both computers with a VPN and use the address the VPN gives.
+- **A second graphics card** in this computer is offered in the same section. It needs no address.
+
+**A server without a screen** does it with [`mimvox-server`](#on-a-server). To install only what it needs, add
+`--receiver` to the `setup.py` command there:
+
+```
+mimvox-server receive                  # prints the line to paste, then waits for work
+mimvox-server receive --name Attic     # the name the other computer shows
+mimvox-server receive --new-code       # make a new code first: the old line no longer works
+mimvox-server receive --port 7900      # another port than 7862
+```
+
+The line is the same at every start. Only one Mimvox runs per data folder, so stop the app and any other
+`mimvox-server` that uses it first.
+
+**In Docker**, on a computer set up as in [In Docker](#in-docker):
+
+```bash
+docker run -d --name mimvox-receive --restart unless-stopped --gpus all --shm-size 2gb \
+  -p 7862:7862 -v mimvox-receive:/data -e MIMVOX_COMPONENTS=omnivoice ghcr.io/tarpetos/mimvox receive
+docker logs -f mimvox-receive
+```
+
+The first start downloads the engine and the models. The log then shows the line with the word `ADDRESS` in it, because
+a container does not know the address of its computer: put that address in its place. Leave out `--gpus all` on a
+computer without an NVIDIA card. The log holds the code, so whoever can read it can use the computer.
 
 ---
 
@@ -1688,6 +1761,7 @@ More detail: the [recording guide](recording-guide.md).
 | **"Not enough free GPU memory"** or **"not enough free memory (RAM)"** | Mimvox gives each model only the memory that is free and stops a job that does not fit, so the computer never runs out. Close other programs that use the graphics card or a lot of memory (games, video, browsers) and try again. 8 GB of video memory is the practical minimum. |
 | **"... cannot run now: there is not enough free RAM / the graphics card does not have enough free memory".** A model did not fit in what was free at that moment (other programs, or a model too big for this computer); it was unloaded and nothing else stopped. The sentence names the model and how much was free. | Close programs that use the graphics card or a lot of memory and try again, or pick another model in the Model menu (Chatterbox runs on a 4 GB card or 8 GB of RAM). |
 | **The API says the port is in use, or "another Mimvox engine"** | Another program holds port 8765: pick another **Port** in Settings > API. "Another Mimvox engine ... is already running" means `mimvox-server` runs on the same data folder: stop it, then press **Retry**. |
+| **Another computer in the list says "Not reachable"** | Check that it is on, awake and in the same network, and that Mimvox is open there and shows its address. Its firewall has to let Mimvox take connections on port 7862. If its address in the network changed, paste its new line. The work goes on without it meanwhile. |
 | **The microphone is missing** | Open the microphone chip on Voice > Record: the list is refreshed every time it opens. Plug the microphone in before opening it, check that it is enabled and not muted in your system's sound settings, and that the app is allowed to use the microphone (macOS and Windows privacy settings). *"Cannot use this microphone"* shows the system's reason. A remembered microphone that is gone falls back to the system default with a warning. |
 | **"No clear speech found"** on every take | The wrong input is selected, or it is muted. Use the level test in the microphone list: the bar must move when you speak. |
 | **A file is refused** | *"That kind of file is not supported"*: use one of the formats listed in [Edit](#supported-formats-and-exporting). A video without sound gives *"This file has no audio track."* |
@@ -1732,6 +1806,9 @@ Everything the app makes lives in one folder (the one you chose during setup; se
   queue.unreadable.json          a queue file the app could not read, kept aside
   settings.json                  your app settings (microphone, last choices, "Save as" format, "Remove background music",
                                  the API section)
+  receivers.json                 the other computers that help this one, with their codes
+  receiver.json                  this computer's own code, for when it helps another one
+  cards/                         working files of a second graphics card
   api/token, api/uploads/        the local API's token and the files sent to it (uploads go after 24 hours)
   books/                         each audiobook's progress, so it can be paused and resumed
   engine.lock                    held while an engine runs, so the app and mimvox-server never share the folder

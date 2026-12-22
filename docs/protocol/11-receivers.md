@@ -64,6 +64,10 @@ piece of the file announced last (at most 1 MiB). A JSON message is at most 1 Mi
 - `block.synth`: `{"backend","text","lang","reference","params":{...},"out"}`, `params` as `SynthParams` without paths,
   `timbre` a path of its own. Answers `{"path","duration_s","elapsed_s","device"}` when the block is done. A request, not a job.
 - `block.cancel`: `{"id"}` of the request.
+- `block.state`: `{"device","models":[{"id","status"}],"busy"}`, and from then on the event `block.state` with the same
+  data whenever it changes.
+- They are for the receiver's own listener (`internal` in `methods.json`): `POST /rpc` answers `not_found` for them, and
+  the API's description and the MCP server leave them out.
 - A receiver works for one block at a time. While its own generation slot is taken it answers `busy`.
 
 ## The link
@@ -106,8 +110,9 @@ an engine of its own that sees only card `n`, with `<data>/cards/<n>` as its dat
 
 ## Methods and events of a host
 
-- `receivers.list`: `{"receivers":[{"id","address","name","on","connected","reason","system","device","models","busy","blocks","speech_s"}]}`,
-  the address without its code. `blocks` and `speech_s` count since the engine started.
+- `receivers.list`: `{"receivers":[{"id","address","name","on","connected","reason","by","system","device","models","busy","blocks","speech_s"}],"cards":[{"address","name"}]}`,
+  the address without its code, `by` the other host when `reason` is `busy`. `blocks` and `speech_s` count since the
+  engine started. `cards` are the graphics cards of this computer that the engine does not use itself.
 - `receivers.add` `{"address"}`, `receivers.set` `{"id","on"?,"name"?}`, `receivers.remove` `{"id"}` answer the same list.
 - Event `receivers` with that list, whenever a connection or a state changes.
 - Kept in `<data>/receivers.json`, readable by its owner only, because it holds the codes.
@@ -116,3 +121,6 @@ an engine of its own that sees only card `n`, with `<data>/cards/<n>` as its dat
 
 Until the licence says how other computers count, receivers are off in Commercial mode on both sides: the host uses its
 own models only, the app says so, and a receiver does not listen.
+
+The Mac App Store build has no receivers, on neither side: its encryption statement to Apple covers HTTPS and the
+licence's signature only, so `crates/receivers` is not compiled into it.
