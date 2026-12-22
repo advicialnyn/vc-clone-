@@ -642,7 +642,7 @@ pub fn view(s: &AppState, cx: &mut Cx<AppState>) -> El {
     );
 
     let receiver = super::receiver::on(s);
-    let intro = t(if receiver { "receiver.setup_intro" } else { "onboarding.intro" });
+    let intro = if receiver { t("receiver.setup_intro") } else { t("onboarding.intro") };
     let intro = text(intro).font(ty::BODY).color(p.text_dim).wrap();
 
     let steps = row()

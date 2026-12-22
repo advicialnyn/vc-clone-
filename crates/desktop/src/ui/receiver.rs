@@ -392,36 +392,36 @@ struct Look {
 }
 
 fn look(s: &AppState) -> Look {
-    let said = |tone, title: String, detail: &str| Look { tone, title, detail: t(detail), pulse: false, retry: false };
+    let said = |tone, title: String, detail: String| Look { tone, title, detail, pulse: false, retry: false };
     let failed = |detail| Look { retry: true, ..said(Tone::Danger, t("receiver.cannot_connect"), detail) };
     if s.receiver.code_failed {
-        return failed("receiver.code_unsaved");
+        return failed(t("receiver.code_unsaved"));
     }
     if matches!(s.shell.engine, EngineStatus::Stopped { .. } | EngineStatus::Unavailable { .. })
         && !setuprun::running(s)
     {
-        return said(Tone::Danger, t("receiver.not_ready"), "receiver.not_ready_detail");
+        return said(Tone::Danger, t("receiver.not_ready"), t("receiver.not_ready_detail"));
     }
     match &s.receiver.status {
-        Status::Failed(Failure::PortInUse(_)) => failed("receiver.port_in_use"),
-        Status::Failed(Failure::PortDenied(_)) => failed("receiver.port_denied"),
-        Status::Failed(Failure::PortUnusable(_)) => failed("receiver.start_failed"),
+        Status::Failed(Failure::PortInUse(_)) => failed(t("receiver.port_in_use")),
+        Status::Failed(Failure::PortDenied(_)) => failed(t("receiver.port_denied")),
+        Status::Failed(Failure::PortUnusable(_)) => failed(t("receiver.start_failed")),
         Status::Working { name } | Status::Connected { name } if working(s) => {
             let title = tf("receiver.working", &[("name", name)]);
-            Look { pulse: true, ..said(Tone::Accent, title, "receiver.working_detail") }
+            Look { pulse: true, ..said(Tone::Accent, title, t("receiver.working_detail")) }
         }
         Status::Connected { name } => {
-            said(Tone::Success, tf("receiver.connected", &[("name", name)]), "receiver.connected_detail")
+            said(Tone::Success, tf("receiver.connected", &[("name", name)]), t("receiver.connected_detail"))
         }
         Status::Listening(_) if address(s).is_none() => {
-            Look { retry: true, ..said(Tone::Warning, t("receiver.no_network"), "receiver.no_network_detail") }
+            Look { retry: true, ..said(Tone::Warning, t("receiver.no_network"), t("receiver.no_network_detail")) }
         }
         Status::Listening(_) if matches!(s.shell.engine, EngineStatus::Ready { .. }) => {
-            said(Tone::Neutral, t("receiver.waiting"), "receiver.waiting_detail")
+            said(Tone::Neutral, t("receiver.waiting"), t("receiver.waiting_detail"))
         }
         _ => {
             let title = t("receiver.getting_ready");
-            Look { pulse: true, ..said(Tone::Warning, title, "receiver.getting_ready_detail") }
+            Look { pulse: true, ..said(Tone::Warning, title, t("receiver.getting_ready_detail")) }
         }
     }
 }
@@ -454,14 +454,14 @@ fn state_card(s: &AppState, p: Palette) -> El {
 
 /// Windows and macOS ask once whether other computers may connect to a program.
 fn firewall_note(s: &AppState) -> Option<String> {
-    let key = if cfg!(target_os = "macos") {
-        "receiver.firewall_mac"
+    let said = if cfg!(target_os = "macos") {
+        t("receiver.firewall_mac")
     } else if cfg!(windows) || s.shell.scripted() {
-        "receiver.firewall_windows"
+        t("receiver.firewall_windows")
     } else {
         return None;
     };
-    matches!(s.receiver.status, Status::Listening(_)).then(|| t(key))
+    matches!(s.receiver.status, Status::Listening(_)).then_some(said)
 }
 
 fn caption(p: Palette, said: String) -> El {

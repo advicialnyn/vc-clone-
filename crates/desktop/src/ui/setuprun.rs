@@ -1239,7 +1239,10 @@ pub fn chooser(s: &AppState, p: Palette) -> El {
         )
         .child(list)
         .child(
-            text(t(if receiver { "receiver.later" } else { "setup.later" })).font(ty::CAPTION).color(p.text_dim).wrap(),
+            text(if receiver { t("receiver.later") } else { t("setup.later") })
+                .font(ty::CAPTION)
+                .color(p.text_dim)
+                .wrap(),
         )
 }
 
