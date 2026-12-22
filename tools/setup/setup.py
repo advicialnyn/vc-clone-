@@ -620,6 +620,8 @@ COMPONENTS = (
     "cast",  # Gemma 4 12B and llama.cpp: Book mode reads each character's lines in a man's or woman's voice
 )
 SPEECH_MODELS = ("omnivoice", "voxcpm", "chatterbox", "zonos", "dots", "qwen")
+# The other computer writes down and cleans the clips it sends to a receiver.
+NOT_ON_RECEIVER = ("whisper", "denoise")
 STEP_COMPONENTS = {
     "applio_source": "training",
     "engine_env": "speech",
@@ -1499,6 +1501,7 @@ class Setup:
     data_dir: Path
     skip_toolchain: bool = False
     skip_models: bool = False
+    receiver: bool = False
     force_cpu: bool = False
     force_gpu: bool = False
     force_backend: str = ""
@@ -1647,7 +1650,8 @@ class Setup:
         return total((*sizes, url_bytes(spec["after_url"]) if spec.get("after_url") else 0))
 
     def component_steps(self, component: str) -> list[str]:
-        steps = [step for step, owner in STEP_COMPONENTS.items() if owner == component]
+        left_out = NOT_ON_RECEIVER if self.receiver else ()
+        steps = [step for step, owner in STEP_COMPONENTS.items() if owner == component and step not in left_out]
         return [*steps, "llama"] if component in LLAMA_COMPONENTS else steps
 
     def missing_gb(self, components: Iterable[str]) -> dict[str, float | None]:
@@ -3699,6 +3703,11 @@ def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
         help="run by the app: no questions and no system packages (no sudo; implies --yes and "
         "--skip-toolchain), plus '@@mimvox {json}' progress lines for its setup screen",
     )
+    parser.add_argument(
+        "--receiver",
+        action="store_true",
+        help="for a computer that only makes speech for another one: leave out speech recognition and noise removal",
+    )
     parser.add_argument("--skip-models", action="store_true", help="set the environments up but download no models")
     backend = parser.add_mutually_exclusive_group()
     backend.add_argument(
@@ -4042,6 +4051,7 @@ def build_setup(args: argparse.Namespace) -> Setup:
         data_dir=data_dir,
         skip_toolchain=args.skip_toolchain,
         skip_models=args.skip_models,
+        receiver=args.receiver,
         force_cpu=args.cpu,
         force_gpu=args.gpu,
         force_backend=args.backend or "",
@@ -4237,8 +4247,9 @@ def run_setup(args: argparse.Namespace) -> int:
     if models:
         if has("omnivoice"):
             plan.append(("omnivoice", "OmniVoice: model", t("setup.step.omnivoice")))
-        plan.append(("whisper", "Speech recognition (Whisper)", t("setup.step.whisper")))
-        if onnx_runs():
+        if not args.receiver:
+            plan.append(("whisper", "Speech recognition (Whisper)", t("setup.step.whisper")))
+        if onnx_runs() and not args.receiver:
             plan.append(("denoise", "Noise removal model", t("setup.step.denoise")))
         if has("music_removal"):
             plan.append(("separation", "Music removal model", t("setup.step.separation")))
@@ -4318,8 +4329,9 @@ def run_setup(args: argparse.Namespace) -> int:
         if models:
             if has("omnivoice"):
                 attempt("omnivoice", setup.omnivoice_models)
-            attempt("whisper", setup.whisper_model)
-            if onnx_runs():
+            if not args.receiver:
+                attempt("whisper", setup.whisper_model)
+            if onnx_runs() and not args.receiver:
                 attempt("denoise", setup.denoise_model)
             if has("music_removal"):
                 attempt("separation", setup.separation_model)
