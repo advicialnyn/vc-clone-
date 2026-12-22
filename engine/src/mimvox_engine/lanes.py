@@ -60,6 +60,7 @@ class Block:
         self.size = len(text) + FIXED_CHARS
         self.done: asyncio.Future[Path] = asyncio.get_running_loop().create_future()
         self.context = contextvars.copy_context()  # the client's language, for the sentences of errors
+        self.alone = False  # asked for while no other was there
         self.attempts: list[Attempt] = []
         self.tried = itertools.count(1)
         self.refused: set[Lane] = set()
@@ -129,6 +130,7 @@ class Lane:
         self._rest = REST_S
         self._speeds: dict[Kind, tuple[tuple[float, ...], float, bool]] = {}
         self.trial_at: dict[Kind, float] = {}
+        self.race_at: dict[Kind, float] = {}
 
     def usable(self, backend: TtsBackend) -> bool:
         raise NotImplementedError
@@ -198,6 +200,7 @@ class Host(Lane):
     def __init__(self) -> None:
         super().__init__()
         self.loading: asyncio.Task[None] | None = None
+        self._model: TtsBackend | None = None  # the one that is loading
 
     def usable(self, backend: TtsBackend) -> bool:
         return True
@@ -214,8 +217,7 @@ class Host(Lane):
         block = attempt.block
         attempt.cold = True
         if not block.backend.loaded():
-            loading = self.loading = aio.spawn(self._load(block), name="lane-load")
-            loading.add_done_callback(self._loaded)
+            loading = self._begin_loading(block)
             try:
                 await asyncio.wait({loading})
             except asyncio.CancelledError:
@@ -229,6 +231,15 @@ class Host(Lane):
             made = await block.backend.synthesize(block.text, block.lang, block.reference, params)
         self.learn(block, attempt.ran())
         return Path(made)
+
+    def _begin_loading(self, block: Block) -> asyncio.Task[None]:
+        if self.loading is not None and self._model is block.backend:
+            return self.loading
+        if self.loading is not None:
+            self.loading.cancel()  # the user went on to another model
+        self.loading, self._model = aio.spawn(self._load(block), name="lane-load"), block.backend
+        self.loading.add_done_callback(self._loaded)
+        return self.loading
 
     def _loaded(self, task: asyncio.Task[None]) -> None:
         if self.loading is task:
@@ -288,6 +299,7 @@ class Lanes:
                 self.host.learn(Block(-1, backend, text, lang, reference, params, None), _now() - began)
             return made
         block = Block(next(self._seq), backend, text, (lang or "").lower(), reference, params, turn)
+        block.alone = not self._open
         self._open.append(block)
         self._asked = _now()
         self._schedule()
@@ -387,6 +399,7 @@ class Lanes:
             self._try_out(waiting)
         else:
             self._help()
+            self._race()
         if self._open:
             self._look_again()
 
@@ -430,6 +443,23 @@ class Lanes:
                 if all(a.helped_by(cost) for a in block.attempts) and lane in self._candidates(block):
                     self._start(lane, block)
                     break
+
+    def _race(self) -> None:
+        """Of short texts, one block each, none ever waits. Now and then a free lane makes one too, to be measured; the
+        first to finish is used, so nobody waits for that."""
+        block = self._open[0] if len(self._open) == 1 else None
+        if block is None or not block.alone or block.done.done() or len(block.attempts) != 1:
+            return
+        if block.attempts[0].trial or _now() < self._asked + SETTLE_S:
+            return
+        for lane in self._candidates(block):
+            if lane.attempt is not None or _now() < lane.race_at.get(block.kind, 0.0):
+                continue
+            if lane is self.host and self.host.loading is not None:
+                continue
+            lane.race_at[block.kind] = _now() + (1 + TRIAL_PAUSE) * self._cost(lane, block)
+            self._start(lane, block, trial=True)
+            return
 
     def _look_again(self) -> None:
         now = _now()

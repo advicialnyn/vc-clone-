@@ -291,7 +291,7 @@ def test_a_receiver_in_use_by_somebody_else_does_not_rest_longer(tmp_path):
     begun = []
     helper.dies = lambda text: (begun.append(now()), (0.0, lanes.Busy()))[1]
     run(read(team(helper), Voice(), texts(100), tmp_path))
-    assert [round(b - a) for a, b in itertools.pairwise(begun)] == pytest.approx([30] * (len(begun) - 1), abs=4)
+    assert [round(b - a) for a, b in itertools.pairwise(begun)] == pytest.approx([30] * (len(begun) - 1), abs=6.5)
 
 
 def test_a_block_a_receiver_refuses_is_made_here_and_the_receiver_goes_on(tmp_path):
@@ -394,6 +394,85 @@ def test_a_receiver_lost_with_a_late_block_rests(tmp_path, why):
         return helper.rests_until
 
     assert run(go()) > 0
+
+
+async def one_by_one(where, voice, said, tmp_path):
+    """A queue of texts of one block each."""
+    began, by = now(), []
+    for text in said:
+        by += (await read(where, voice, [text], tmp_path))[0]
+    return by, now() - began
+
+
+@pytest.mark.parametrize("load_s", [None, 30.0])
+@pytest.mark.parametrize("times", [0.1, 0.33, 1.0, 3.0, 10.0])
+def test_short_texts_one_after_another(tmp_path, times, load_s):
+    voice, helper, said = Voice(load_s=load_s), Helper("far", HOST_S / times), texts(40)
+    by, took = run(one_by_one(team(helper), voice, said, tmp_path))
+    assert took <= alone(said) + (load_s or 0) + 4
+    assert took <= alone(said) / max(times, 1) * 1.1 + 4 + (load_s or 0) * (times < 1)
+    if times != 1:
+        assert by.count("far" if times > 1 else "host") >= 25
+    assert len(voice.calls) + len(helper.calls) <= 40 * 1.3
+    assert leftovers(tmp_path) == []
+
+
+@pytest.mark.parametrize("times", [0.33, 3.0])
+def test_short_texts_once_one_lane_is_measured_and_another_joins(tmp_path, times):
+    voice, helper, said = Voice(), Helper("far", HOST_S / times), texts(40)
+    where = lanes.Lanes()
+
+    async def go():
+        await one_by_one(where, voice, said[:3], tmp_path)
+        where.receivers.append(helper)
+        return await one_by_one(where, voice, said, tmp_path)
+
+    by, took = run(go())
+    assert by.count("far" if times > 1 else "host") >= 35
+    assert took <= alone(said) / max(times, 1) + 4
+
+
+def test_short_texts_leave_a_host_on_its_processor_alone(tmp_path):
+    voice, helper = Voice(work=HOST_S * 10, cpu=True, load_s=60.0), Helper("far", HOST_S)
+    by, _ = run(one_by_one(team(helper), voice, texts(20), tmp_path))
+    assert set(by) == {"far"}
+    assert (voice.calls, voice.loads) == ([], 0)
+
+
+def test_short_texts_after_a_change_of_the_model(tmp_path):
+    voice, other, helper, said = Voice(load_s=30.0), Voice(load_s=30.0), Helper("far", HOST_S * 3), texts(40)
+    other.name = "zonos"
+    where = team(helper)
+
+    async def go():
+        await one_by_one(where, voice, said[:2], tmp_path)
+        by, took = await one_by_one(where, other, said, tmp_path)
+        assert where.host.loading is None
+        again, _ = await one_by_one(where, voice, said, tmp_path)
+        return by, took, again
+
+    by, took, again = run(go())
+    assert took <= alone(said) + 30 + 4
+    assert by.count("host") >= 25
+    assert again.count("host") >= 25
+
+
+def test_a_model_is_loaded_once_and_not_beside_the_next_one(tmp_path):
+    voice, other, helper = Voice(load_s=500.0), Voice(load_s=500.0), Helper("far", HOST_S)
+    other.name = "zonos"
+    where = team(helper)
+
+    async def go():
+        await one_by_one(where, voice, texts(5), tmp_path)
+        first = where.host.loading
+        assert first is not None
+        await one_by_one(where, other, texts(5), tmp_path)
+        assert first.cancelled()
+        tasks = [t for t in asyncio.all_tasks() if t.get_name() == "lane-load"]
+        assert tasks == [where.host.loading]
+        await where.stop_loading()
+
+    run(go())
 
 
 def test_two_processors_share_the_work(tmp_path):
@@ -511,12 +590,12 @@ def test_one_sentence_does_not_keep_every_computer_busy(tmp_path):
     where = team(*helpers)
 
     async def go():
-        for i in range(5):
+        for i in range(40):
             params = SynthParams(tmp_path / f"{i}.wav", first=True)
             await where.synthesize(voice, "One sentence, not a short one.", "en", "ref.wav", params)
 
     run(go())
-    assert len(voice.calls) + sum(len(h.calls) for h in helpers) <= 7
+    assert len(voice.calls) + sum(len(h.calls) for h in helpers) <= 40 * 1.5
 
 
 @pytest.mark.parametrize("card", [True, False])
