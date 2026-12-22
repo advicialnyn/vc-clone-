@@ -395,6 +395,50 @@ pub fn generate(s: &mut AppState) {
     );
 }
 
+/// Puts the item's text and settings back into Speak; the queue does not change.
+pub(super) fn load_item(s: &mut AppState, item: &queue::Item) {
+    shell::set_screen(s, Screen::Speak);
+    super::book::set_mode(s, false);
+    replace_text(&mut s.speak.text, &item.text);
+    load_voice(s, item);
+    set_language(s, &item.lang);
+    take_settings(s, &item.params);
+    if item.params["accent"] == "native-us" {
+        s.speak.native_voice = NativeVoice::from_str(item.params["native_voice"].as_str().unwrap_or_default());
+    }
+    s.speak.expressiveness =
+        item.params["expressiveness"].as_f64().map_or(s.speak.expressiveness, |liveliness| liveliness as f32);
+    if let Some(format) = item.params["output_format"].as_str() {
+        super::formats::pick_output(s, format);
+    }
+    let model = s.speak.model.clone();
+    let holos =
+        item.lang == "uk" && item.params["exact_stress"] == true && matches!(model.as_str(), "auto" | "omnivoice");
+    pick_model(s, if holos { "holos" } else { &model });
+    s.speak.model = model;
+    // The model menu changes a language its model does not speak; the item's text is still in this one.
+    set_language(s, &item.lang);
+}
+
+fn load_voice(s: &mut AppState, item: &queue::Item) {
+    let id = item.voice_id.as_str();
+    let starting = matches!(s.shell.engine, EngineStatus::Idle | EngineStatus::Starting { .. });
+    if s.shell.voices.is_empty() && (starting || shell::voices_loading(s)) {
+        super::voices::select_when_listed(s, id);
+        s.speak.languages.insert(id.to_owned(), item.lang.clone());
+        s.speak.languages_dirty = true;
+        return;
+    }
+    let Some(voice) = s.shell.voices.iter().find(|v| v.id == id) else {
+        shell::toast(s, Tone::Warning, tf("queue.speak_keeps_voice", &[("voice", &item.voice)]));
+        return;
+    };
+    match licence::personal_only(s, Item::Voice(voice)) {
+        Some(why) => shell::toast(s, Tone::Warning, why),
+        None => super::voices::select(s, id),
+    }
+}
+
 /// False when there is no engine to ask.
 pub(super) fn start(s: &mut AppState, item: &queue::Item) -> bool {
     let Some(req) = shell::request(s, "tts.generate", item.params.clone()) else { return false };
@@ -2102,6 +2146,12 @@ pub fn scene_paused_memory(s: &mut AppState) {
     scene_typed(s);
 }
 
+pub fn scene_opened_item(s: &mut AppState) {
+    scene_idle_queue(s);
+    let item = s.queue.items[1].clone();
+    load_item(s, &item);
+}
+
 const SAMPLE_UK: &str = "Привіт! За хвилину цей абзац прозвучить моїм власним голосом, речення за реченням, і почне грати ще до того, як буде готове останнє.";
 
 pub fn scene_language_uk(s: &mut AppState) {
@@ -2698,6 +2748,164 @@ mod autoplay_tests {
         assert!(s.settings.autoplay);
         settings::set_autoplay(&mut s, false);
         assert!(!s.settings.autoplay);
+    }
+}
+
+#[cfg(test)]
+mod load_tests {
+    use super::*;
+    use crate::ui::formats;
+
+    /// Speak as `set` leaves it, and the item its Generate adds; then Speak with other choices.
+    fn item_of(set: impl Fn(&mut AppState)) -> (AppState, queue::Item) {
+        crate::i18n::set_for_thread(crate::i18n::Lang::En);
+        let fresh = || {
+            let mut s = AppState::default();
+            scene_models(&mut s);
+            s.speak.model = "auto".into();
+            s
+        };
+        let mut before = fresh();
+        set(&mut before);
+        generate(&mut before);
+        let item = before.queue.items.pop().unwrap();
+        let mut s = fresh();
+        s.speak.text = TextEdit::new("What was typed.");
+        s.shell.active_voice = Some("pro".into());
+        s.screen = Screen::Queue;
+        s.book.shown = true;
+        s.shell.asked = Some(Vec::new());
+        (s, item)
+    }
+
+    fn again(s: &mut AppState) -> Value {
+        generate(s);
+        s.queue.items.last().unwrap().params.clone()
+    }
+
+    #[test]
+    fn an_opened_item_brings_its_text_and_every_setting() {
+        let (mut s, item) = item_of(|s| {
+            set_language(s, "de");
+            s.speak.model = "voxcpm".into();
+            (s.speak.speed, s.speak.expressiveness, s.speak.voice_match) = (1.1, 0.55, 0.45);
+            s.speak.quality = Quality::Fast;
+            formats::pick_output(s, "flac");
+        });
+        load_item(&mut s, &item);
+        assert_eq!((s.screen, s.book.shown), (Screen::Speak, false));
+        assert_eq!(s.speak.text.text, SAMPLE.trim());
+        assert_eq!((shell::active_voice(&s).unwrap().id.as_str(), language(&s).as_str()), ("me", "de"));
+        assert_eq!((s.speak.model.as_str(), s.speak.quality), ("voxcpm", Quality::Fast));
+        assert_eq!((s.speak.speed, s.speak.expressiveness, s.speak.voice_match), (1.1, 0.55, 0.45));
+        assert_eq!(formats::output_format(&s), "flac");
+        assert!(s.speak.speed_dirty && s.speak.model_dirty && s.speak.languages_dirty, "saved as a choice is");
+        assert!(s.queue.items.is_empty() && s.shell.toasts.is_empty() && s.shell.asked == Some(Vec::new()));
+        assert_eq!(again(&mut s), item.params);
+    }
+
+    #[test]
+    fn undo_brings_the_text_back_in_one_step() {
+        let (mut s, item) = item_of(|_| {});
+        load_item(&mut s, &item);
+        assert!(s.speak.text.focused);
+        s.speak.text.undo();
+        assert_eq!(s.speak.text.text, "What was typed.");
+    }
+
+    #[test]
+    fn the_accent_and_its_speaker_come_back() {
+        for (native, speaker) in [(true, NativeVoice::Female), (false, NativeVoice::Auto)] {
+            let foreign = |s: &mut AppState| {
+                scene_accent_native(s);
+                s.shell.voices.truncate(1);
+            };
+            let mut before = AppState::default();
+            foreign(&mut before);
+            (before.speak.native_accent, before.speak.native_voice) = (native, speaker);
+            before.speak.text = TextEdit::new("Hello.");
+            generate(&mut before);
+            let item = before.queue.items.pop().unwrap();
+            assert_eq!(item.params["accent"] == "native-us", native);
+
+            let mut s = AppState::default();
+            foreign(&mut s);
+            (s.speak.native_accent, s.speak.native_voice) = (!native, NativeVoice::Auto);
+            load_item(&mut s, &item);
+            assert_eq!((s.speak.native_accent, s.speak.native_voice), (native, speaker));
+            assert!(s.speak.accent_dirty);
+            assert_eq!(again(&mut s), item.params);
+        }
+    }
+
+    #[test]
+    fn exact_stress_comes_back_with_the_ukrainian_item_it_was_chosen_for() {
+        for (exact, model) in [(true, "auto"), (true, "omnivoice"), (false, "omnivoice"), (false, "auto")] {
+            let (mut s, item) = item_of(|s| {
+                set_language(s, "uk");
+                (s.speak.exact_stress, s.speak.model) = (exact, model.into());
+            });
+            s.speak.exact_stress = !exact;
+            load_item(&mut s, &item);
+            assert_eq!((s.speak.exact_stress, s.speak.model.as_str()), (exact, model));
+            assert_eq!(again(&mut s), item.params, "{exact} {model}");
+        }
+    }
+
+    #[test]
+    fn a_missing_voice_leaves_the_chosen_one_and_says_so() {
+        let (mut s, item) = item_of(|s| s.speak.speed = 1.2);
+        s.shell.voices.retain(|v| v.id != "me");
+        load_item(&mut s, &item);
+        assert_eq!((shell::active_voice(&s).unwrap().id.as_str(), s.speak.speed), ("pro", 1.2));
+        assert_eq!(s.speak.text.text, SAMPLE.trim());
+        let said: Vec<_> = s.shell.toasts.iter().map(|n| n.text.clone()).collect();
+        assert_eq!(said, [tf("queue.speak_keeps_voice", &[("voice", &"My voice")])]);
+    }
+
+    #[test]
+    fn a_voice_the_mode_does_not_allow_is_not_chosen_and_the_reason_is_said() {
+        let (mut s, item) = item_of(|_| {});
+        licence::demo(&mut s, true, true);
+        s.shell.voices[0].not_commercial = true;
+        load_item(&mut s, &item);
+        assert_eq!(s.shell.active_voice.as_deref(), Some("pro"));
+        assert_eq!(s.shell.toasts.last().unwrap().text, t("licence.why_voice"));
+    }
+
+    #[test]
+    fn a_voice_not_listed_yet_is_chosen_when_the_engine_lists_it() {
+        let (mut s, item) = item_of(|s| set_language(s, "de"));
+        let voices = std::mem::take(&mut s.shell.voices);
+        s.shell.active_voice = None;
+        s.shell.set_engine(EngineStatus::Starting { since: 0.0 });
+        load_item(&mut s, &item);
+        assert!(s.shell.toasts.is_empty());
+        (s.shell.voices, s.shell.active_voice) = (voices, Some("pro".into()));
+        super::super::voices::settle(&mut s);
+        assert_eq!((s.shell.active_voice.as_deref(), language(&s).as_str()), (Some("me"), "de"));
+    }
+
+    #[test]
+    fn a_model_that_cannot_be_used_reads_as_auto_and_the_language_stays() {
+        let gone: fn(&mut AppState) = |s| s.shell.speech_models.retain(|m| m.id != "voxcpm");
+        let silent: fn(&mut AppState) = |s| {
+            let model = s.shell.speech_models.iter_mut().find(|m| m.id == "voxcpm").unwrap();
+            model.languages.retain(|l| l != "de");
+        };
+        let forbidden: fn(&mut AppState) = |s| {
+            licence::demo(s, true, true);
+            s.shell.blocked = vec!["voxcpm".into()];
+        };
+        for (n, change) in [gone, silent, forbidden].into_iter().enumerate() {
+            let (mut s, item) = item_of(|s| {
+                set_language(s, "de");
+                s.speak.model = "voxcpm".into();
+            });
+            change(&mut s);
+            load_item(&mut s, &item);
+            assert_eq!((model(&s).as_str(), language(&s).as_str()), ("auto", "de"), "{n}");
+        }
     }
 }
 

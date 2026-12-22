@@ -212,6 +212,7 @@
   "queue.paused_why": "Antrean dijeda. {why}",
   "queue.retry_failed": "Coba lagi yang gagal",
   "queue.count_waiting": "{n} menunggu",
+  "queue.speak_keeps_voice": "Suara {voice} sudah tidak ada. Bicara tetap memakai suara saat ini.",
   "queue.added": "Ditambahkan ke antrean. Menunggu: {n}.",
   "queue.engine_stopped": "Mesin berhenti tiga kali saat membuat ini.",
   "queue.title": "Antrean",

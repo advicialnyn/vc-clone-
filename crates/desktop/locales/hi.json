@@ -215,6 +215,7 @@
   "queue.paused_why": "कतार रुकी हुई है। {why}",
   "queue.retry_failed": "असफल फिर आज़माएँ",
   "queue.count_waiting": "{n} इंतज़ार में",
+  "queue.speak_keeps_voice": "आवाज़ {voice} अब नहीं है। “बोलें” में मौजूदा आवाज़ ही रहेगी।",
   "queue.added": "कतार में जोड़ा गया। इंतज़ार में: {n}।",
   "queue.engine_stopped": "इसे बनाते समय इंजन तीन बार रुक गया।",
   "queue.title": "कतार",

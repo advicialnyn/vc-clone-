@@ -215,6 +215,7 @@
   "queue.paused_why": "A fila está pausada. {why}",
   "queue.retry_failed": "Tentar de novo as falhas",
   "queue.count_waiting": "{n} aguardando",
+  "queue.speak_keeps_voice": "A voz {voice} não existe mais. Falar mantém a voz atual.",
   "queue.added": "Adicionado à fila. Aguardando: {n}.",
   "queue.engine_stopped": "O mecanismo parou três vezes ao gerar este item.",
   "queue.title": "Fila",

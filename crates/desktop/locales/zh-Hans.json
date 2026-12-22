@@ -212,6 +212,7 @@
   "queue.paused_why": "队列已暂停。{why}",
   "queue.retry_failed": "重试失败项",
   "queue.count_waiting": "{n} 项等待中",
+  "queue.speak_keeps_voice": "声音“{voice}”已不存在。“朗读”保留当前的声音。",
   "queue.added": "已加入队列。{n} 项等待中。",
   "queue.engine_stopped": "生成此项时，引擎停止了三次。",
   "queue.title": "队列",

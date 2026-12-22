@@ -215,6 +215,7 @@
   "queue.paused_why": "La file est en pause. {why}",
   "queue.retry_failed": "Réessayer les échecs",
   "queue.count_waiting": "{n} en attente",
+  "queue.speak_keeps_voice": "La voix {voice} n'existe plus. « Parler » garde la voix actuelle.",
   "queue.added": "Ajouté à la file. En attente : {n}.",
   "queue.engine_stopped": "Le moteur s'est arrêté trois fois pendant cette génération.",
   "queue.title": "File",

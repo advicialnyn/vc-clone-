@@ -218,6 +218,7 @@
   "queue.paused_why": "Черга на паузі. {why}",
   "queue.retry_failed": "Повторити невдалі",
   "queue.count_waiting": "Очікують: {n}",
+  "queue.speak_keeps_voice": "Голосу {voice} більше немає. На вкладці «Мовлення» залишається попередній голос.",
   "queue.added": "Додано в чергу. Очікують: {n}.",
   "queue.engine_stopped": "Рушій тричі зупинився під час створення цього запису.",
   "queue.title": "Черга",

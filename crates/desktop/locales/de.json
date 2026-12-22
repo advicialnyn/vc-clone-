@@ -215,6 +215,7 @@
   "queue.paused_why": "Die Warteschlange ist pausiert. {why}",
   "queue.retry_failed": "Fehlgeschlagene erneut",
   "queue.count_waiting": "{n} wartend",
+  "queue.speak_keeps_voice": "Die Stimme {voice} gibt es nicht mehr. „Sprechen“ behält die bisherige Stimme.",
   "queue.added": "Zur Warteschlange hinzugefügt. Wartend: {n}.",
   "queue.engine_stopped": "Die Engine wurde beim Erzeugen dreimal unerwartet beendet.",
   "queue.title": "Warteschlange",

@@ -218,6 +218,7 @@
   "queue.paused_why": "Очередь на паузе. {why}",
   "queue.retry_failed": "Повторить неудачные",
   "queue.count_waiting": "Ожидают: {n}",
+  "queue.speak_keeps_voice": "Голоса {voice} больше нет. На вкладке «Речь» остаётся прежний голос.",
   "queue.added": "Добавлено в очередь. Ожидают: {n}.",
   "queue.engine_stopped": "Движок трижды остановился при создании этой записи.",
   "queue.title": "Очередь",

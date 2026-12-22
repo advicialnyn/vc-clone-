@@ -95,7 +95,16 @@ pub fn select(s: &mut AppState, id: &str) {
         return;
     }
     s.shell.active_voice = Some(id.to_string());
-    crate::ui::onboarding::save_active_voice(Some(id));
+    if !s.shell.scripted() {
+        crate::ui::onboarding::save_active_voice(Some(id));
+    }
+}
+
+pub fn select_when_listed(s: &mut AppState, id: &str) {
+    s.voices.restore = Some(id.to_owned());
+    if !s.shell.scripted() {
+        crate::ui::onboarding::save_active_voice(Some(id));
+    }
 }
 
 /// The user's word for a voice that does not tell where it comes from. False when the engine did not get it.
