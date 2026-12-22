@@ -186,6 +186,7 @@ fn meta(s: &AppState, item: &Item) -> String {
     match item.status {
         Status::Waiting => {
             parts.push(lang::name(&item.lang));
+            parts.extend(item.error.clone());
         }
         Status::Running => parts.push(lang::name(&item.lang)),
         Status::Done => {
@@ -216,6 +217,7 @@ fn item_row(s: &AppState, p: Palette, item: &Item) -> El {
     };
     let why = licence::personal_only(s, licence::Item::Result { personal: item.personal });
     let open = s.queue.open_row == Some(id);
+    let says_error = item.status == Status::Failed || item.status == Status::Waiting && item.error.is_some();
     let said = col()
         .grow(1.0)
         .min_w(0.0)
@@ -229,7 +231,7 @@ fn item_row(s: &AppState, p: Palette, item: &Item) -> El {
                 .child(
                     text(meta(s, item))
                         .font(ty::CAPTION)
-                        .color(if item.status == Status::Failed { p.bad } else { p.text_faint })
+                        .color(if says_error { p.bad } else { p.text_faint })
                         .wrap()
                         .shrink(),
                 )
@@ -461,6 +463,14 @@ fn scene_open(s: &mut AppState, id: u64) {
     s.queue.open_row = Some(id);
 }
 
+const NO_MEMORY: &str =
+    "ZONOS3-Mini cannot run now: there is not enough free RAM. Close other apps, or choose a smaller model.";
+
+fn scene_put_back(s: &mut AppState) {
+    scene_mixed(s);
+    s.queue.items[4].error = Some(NO_MEMORY.into());
+}
+
 fn scene_model_menu(s: &mut AppState) {
     scene_mixed(s);
     s.queue.menu = Some(models::Menu::Change(6));
@@ -503,6 +513,7 @@ pub fn scenes() -> &'static [crate::ui::Scene] {
             demo_waiting(s);
             s.queue.open_row = Some(7);
         }),
+        ("queue_put_back", scene_put_back),
         ("queue_model_menu", scene_model_menu),
         ("queue_again_menu", scene_again_menu),
         ("queue_model_menu_commercial", scene_model_menu_commercial),
@@ -808,6 +819,17 @@ mod tests {
         let rt = drawn(scene_mixed);
         assert_eq!(keys(&rt, "queue-speak-"), ["4", "5", "6", "3", "2", "1"]);
         assert_eq!(label(&rt, "queue-speak-1"), t("queue.open_in_speak"));
+    }
+
+    #[test]
+    fn a_waiting_item_says_why_it_went_back_until_its_model_changes() {
+        let _heavy = CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        let mut rt = drawn(scene_put_back);
+        let line = ["Sage", &lang::name("en"), NO_MEMORY].join(" · ");
+        assert!(says(&rt, &line));
+        click(&mut rt, "queue-model-5");
+        click(&mut rt, "queue-pick-dots");
+        assert!(rt.state.queue.get(5).unwrap().error.is_none() && !says(&rt, &line));
     }
 
     #[test]

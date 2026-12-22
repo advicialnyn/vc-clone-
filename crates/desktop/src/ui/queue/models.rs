@@ -245,7 +245,11 @@ fn change(s: &mut AppState, id: u64, model: &str) {
         return;
     }
     let (params, preset, accent) = request(s, &item, model);
-    s.queue.change(id, |i| (i.params, i.preset, i.accent) = (params, preset, Some(accent)));
+    s.queue.change(id, |i| {
+        (i.params, i.preset, i.accent) = (params, preset, Some(accent));
+        // A waiting item's reason is about the model it had.
+        i.error.take_if(|_| i.status == Status::Waiting);
+    });
 }
 
 #[cfg(test)]
@@ -371,7 +375,11 @@ mod tests {
             let changes = matches!(status, Status::Waiting | Status::Failed | Status::Stopped);
             assert_eq!((item.params["model"] == "zonos", s.queue.dirty), (changes, changes), "{status:?}");
             assert_eq!(serde_json::from_value::<Item>(json!(item)).unwrap(), item);
-            assert_eq!(Item { params: was.params.clone(), preset: was.preset.clone(), ..item }, was);
+            let error = if status == Status::Waiting { None } else { was.error.clone() };
+            assert_eq!(item.error, error, "{status:?}");
+            let back =
+                Item { params: was.params.clone(), preset: was.preset.clone(), error: was.error.clone(), ..item };
+            assert_eq!(back, was);
         }
     }
 }
