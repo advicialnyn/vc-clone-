@@ -65,7 +65,7 @@ pub fn view(s: &AppState, cx: &mut Cx<AppState>) -> El {
 
 fn waits_for(s: &AppState) -> Option<String> {
     let ready = matches!(s.shell.engine, EngineStatus::Ready { .. });
-    let waits = ready && s.queue.running().is_none() && s.queue.first_waiting().is_some();
+    let waits = ready && !s.queue.paused && s.queue.running().is_none() && s.queue.first_waiting().is_some();
     waits.then(|| modules::busy_job(s)).flatten()
 }
 
@@ -280,7 +280,7 @@ fn demo(s: &mut AppState, said: &str, voice: &str, lang: &str) -> u64 {
     s.queue.add(new, 0.0)
 }
 
-fn demo_waiting(s: &mut AppState) {
+pub(in crate::ui) fn demo_waiting(s: &mut AppState) {
     demo(s, "The second chapter starts on a cold morning, long before anyone in the house is awake.", "Sage", "en");
     demo(s, "Привіт! За хвилину цей абзац прозвучить моїм власним голосом.", "Taras", "uk");
 }
@@ -321,6 +321,7 @@ fn scene_mixed(s: &mut AppState) {
         "en",
     );
     s.queue.started(running);
+    speak::demo_part(s, running, 12, 47);
     demo_waiting(s);
 }
 
@@ -357,8 +358,8 @@ fn player_item(_s: &AppState) -> Option<(u64, bool)> {
     None
 }
 
-fn progress(_s: &AppState) -> Option<(usize, usize, Option<f32>)> {
-    None
+fn progress(s: &AppState) -> Option<(usize, usize, Option<f32>)> {
+    speak::item_made(s).filter(|item| s.queue.running() == Some(*item)).and_then(|_| speak::progress(s))
 }
 
 #[cfg(test)]
@@ -458,14 +459,35 @@ mod tests {
         assert_eq!(keys(&rt, "queue-item-"), ["4", "5", "6"]);
     }
 
+    fn says(rt: &Runtime<AppState>, line: &str) -> bool {
+        rt.elements().iter().any(|e| e.text.as_deref() == Some(line))
+    }
+
     #[test]
-    fn a_waiting_queue_says_what_it_waits_for() {
+    fn the_running_item_shows_its_part_and_the_bar() {
         let _heavy = CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
-        let says = |scene| {
+        let rt = drawn(scene_mixed);
+        assert!(says(&rt, &tf("queue.part", &[("k", &12), ("total", &47)])));
+        assert_eq!((keys(&rt, "queue-part").len(), keys(&rt, "bar").len()), (1, 1));
+        let other_job = drawn(|s| {
+            scene_mixed(s);
+            speak::demo_part(s, 0, 12, 47);
+        });
+        assert_eq!(keys(&other_job, "queue-part").len(), 0);
+    }
+
+    #[test]
+    fn a_waiting_queue_says_what_it_waits_for_unless_it_is_paused() {
+        let _heavy = CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        let waits = |scene| {
             let rt = drawn(scene);
-            let line = tf("queue.waits_for", &[("why", &t("modules.busy_training"))]);
-            rt.elements().iter().any(|e| e.text.as_deref() == Some(&line))
+            says(&rt, &tf("queue.waits_for", &[("why", &t("modules.busy_training"))]))
         };
-        assert_eq!([says(scene_waits), says(scene_mixed)], [true, false]);
+        let paused: fn(&mut AppState) = |s| {
+            scene_waits(s);
+            s.queue.set_paused(true);
+        };
+        assert_eq!([waits(scene_waits), waits(scene_mixed), waits(paused)], [true, false, false]);
+        assert!(says(&drawn(paused), &t("queue.paused_note")));
     }
 }

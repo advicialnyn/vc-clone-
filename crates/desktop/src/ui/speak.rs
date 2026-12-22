@@ -945,13 +945,26 @@ fn text_panel(s: &AppState, p: Palette, cx: &mut Cx<AppState>) -> El {
         .child(action_bar(s, p))
 }
 
+/// The queue's item the active job makes.
+pub(super) fn item_made(s: &AppState) -> Option<u64> {
+    match &s.speak.gen_ {
+        Gen::Active(a) => Some(a.item),
+        Gen::Idle => None,
+    }
+}
+
+/// The active job's part, how many there are, and how much of the text is made.
+pub(super) fn progress(s: &AppState) -> Option<(usize, usize, Option<f32>)> {
+    let Gen::Active(a) = &s.speak.gen_ else { return None };
+    Some(((a.chunks + 1).min(a.total), a.total, generated(a)))
+}
+
 fn action_bar(s: &AppState, p: Palette) -> El {
     let empty = s.speak.text.text.trim().is_empty();
-    match &s.speak.gen_ {
-        Gen::Active(a) => {
+    match (&s.speak.gen_, progress(s)) {
+        (Gen::Active(a), Some((k, total, frac))) => {
             let elapsed = (s.shell.now - a.started).max(0.0) as f32;
-            let k = (a.chunks + 1).min(a.total);
-            let of = if a.exact { format!("{}", a.total) } else { format!("~{}", a.total) };
+            let of = if a.exact { format!("{total}") } else { format!("~{total}") };
             let heard = playbar::live_item(s) == Some(a.item);
             let silent = !s.settings.autoplay && !heard;
             // Its sound starts by itself: nothing else plays, and it has not played yet.
@@ -960,14 +973,14 @@ fn action_bar(s: &AppState, p: Palette) -> El {
                 (tf("speak.getting_ahead", &[("k", &k), ("total", &of)]), Some(t("speak.getting_ahead_sub")))
             } else if a.chunks == 0 {
                 (
-                    if a.total > 1 {
-                        tf("speak.generating_part", &[("k", &1), ("total", &of)])
+                    if total > 1 {
+                        tf("speak.generating_part", &[("k", &k), ("total", &of)])
                     } else {
                         t("speak.generating")
                     },
                     starts.then(|| t("speak.first_words")),
                 )
-            } else if a.chunks >= a.total {
+            } else if a.chunks >= total {
                 (t("speak.finishing"), Some(t("speak.almost_done")))
             } else {
                 (
@@ -976,7 +989,6 @@ fn action_bar(s: &AppState, p: Palette) -> El {
                 )
             };
             let sub = if silent { Some(t("speak.made_silently")) } else { sub };
-            let frac = generated(a);
             let info = col()
                 .w_full()
                 .gap(8.0)
@@ -1008,7 +1020,7 @@ fn action_bar(s: &AppState, p: Palette) -> El {
                 .child(Button::new(t("speak.stop")).large().icon(&icons::STOP).key("stop").on_press(cancel).build(p));
             col().key("bar-active").w_full().gap(12.0).child(info).child(controls)
         }
-        Gen::Idle => {
+        _ => {
             let block = cannot_add(s);
             let voice_line = match shell::active_voice(s) {
                 Some(v) => col()
@@ -1970,6 +1982,12 @@ pub fn scene_typed(s: &mut AppState) {
     s.speak.text = TextEdit::new(SAMPLE);
 }
 
+pub fn scene_idle_queue(s: &mut AppState) {
+    scene_typed(s);
+    s.queue.set_paused(true);
+    queue::view::demo_waiting(s);
+}
+
 const SAMPLE_UK: &str = "Привіт! За хвилину цей абзац прозвучить моїм власним голосом, речення за реченням, і почне грати ще до того, як буде готове останнє.";
 
 pub fn scene_language_uk(s: &mut AppState) {
@@ -2207,6 +2225,13 @@ pub fn scene_generating(s: &mut AppState) {
     let loaded = generated(&a);
     s.speak.gen_ = Gen::Active(a);
     super::playbar::scene_live(s, &one_line(SAMPLE), 3.4, 9.0, loaded);
+}
+
+pub(super) fn demo_part(s: &mut AppState, item: u64, k: usize, total: usize) {
+    let mut a = Active::new(1, -96.0, SAMPLE.into(), "Sage".into());
+    a.job = Some("job1".into());
+    (a.item, a.chunks, a.total, a.exact) = (item, k - 1, total, true);
+    s.speak.gen_ = Gen::Active(a);
 }
 
 pub fn scene_generating_silent(s: &mut AppState) {
@@ -2629,6 +2654,17 @@ mod queue_tests {
         let texts: Vec<_> = rt.state.queue.items.iter().map(|i| (i.text.as_str(), i.status)).collect();
         assert_eq!(texts[1], ("Another text.", queue::Status::Waiting));
         assert_eq!(texts.len(), 2);
+    }
+
+    #[test]
+    fn the_idle_bar_offers_the_queue_while_items_wait() {
+        let _heavy = crate::ui::CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        crate::i18n::set_for_thread(crate::i18n::Lang::En);
+        let mut s = AppState::default();
+        scene_idle_queue(&mut s);
+        assert!(!s.speak.is_generating());
+        let texts = crate::ui::language_tests::texts(s);
+        assert!(texts.contains(&t("speak.add_to_queue")) && !texts.contains(&t("speak.generate")));
     }
 
     #[test]

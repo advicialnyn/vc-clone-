@@ -68,7 +68,10 @@
   genera un texto. Haz clic o arrastra dentro de la parte ya hecha para volver a oírla o avanzar; antes solo se podía
   cuando todo el texto estaba listo.
 * **Una cola en Hablar:** Generar ahora añade tu texto a una cola, también mientras se genera otro. Mimvox genera los
-  textos uno tras otro. La cola se conserva al reiniciar la aplicación, y un texto que falla no detiene los demás.
+  textos uno tras otro. La cola se conserva al reiniciar la aplicación, y un texto que falla no detiene los demás. La
+  nueva pestaña Cola muestra el texto que se está generando, los que esperan y los terminados, que siguen en la lista
+  después de reiniciar. Allí puedes pausar la cola, quitar textos en espera y reintentar los que fallaron o se
+  detuvieron.
 
 ## 0.13.3
 

@@ -61,7 +61,9 @@
 * **Posouvání, i když řeč ještě vzniká:** lišta přehrávače má teď jezdec i během generování textu. Kliknutím nebo
   tažením v už hotové části si ji poslechnete znovu nebo přeskočíte dopředu; dřív to šlo, až když byl hotový celý text.
 * **Fronta v Řeči:** Generovat teď přidá text do fronty, i když se zrovna vytváří jiný. Mimvox vytváří texty jeden po
-  druhém. Fronta zůstane i po restartu aplikace a text, který se nepovede, nezastaví ostatní.
+  druhém. Fronta zůstane i po restartu aplikace a text, který se nepovede, nezastaví ostatní. Nová karta Fronta ukazuje
+  text, který se právě vytváří, čekající texty i hotové, a ty v seznamu zůstanou i po restartu. Frontu tam můžete
+  pozastavit, čekající texty odebrat a nepovedené nebo zastavené zkusit znovu.
 
 ## 0.13.3
 

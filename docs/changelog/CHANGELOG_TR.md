@@ -65,7 +65,9 @@
   metnin tamamı hazır olunca çalışıyordu.
 * **Konuşma'da kuyruk:** Oluştur artık metninizi, başka bir metin oluşturulurken bile kuyruğa ekler. Mimvox metinleri
   birbiri ardına oluşturur. Kuyruk, uygulama yeniden başlatıldığında da korunur ve başarısız olan bir metin diğerlerini
-  durdurmaz.
+  durdurmaz. Yeni Kuyruk sekmesi, oluşturulan metni, bekleyenleri ve bitenleri gösterir; bitenler yeniden başlatmadan
+  sonra da listede kalır. Orada kuyruğu duraklatabilir, bekleyen metinleri kaldırabilir, başarısız olan veya
+  durdurulanları yeniden deneyebilirsiniz.
 
 ## 0.13.3
 

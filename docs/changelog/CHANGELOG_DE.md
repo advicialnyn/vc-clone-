@@ -73,7 +73,9 @@
   das erst, wenn der ganze Text fertig war.
 * **Eine Warteschlange in Sprechen:** Erzeugen reiht Ihren Text jetzt in eine Warteschlange ein, auch während ein
   anderer entsteht. Mimvox erzeugt die Texte nacheinander. Die Warteschlange bleibt nach einem Neustart erhalten, und
-  ein fehlgeschlagener Text hält die anderen nicht auf.
+  ein fehlgeschlagener Text hält die anderen nicht auf. Der neue Tab „Warteschlange“ zeigt den Text, der gerade
+  entsteht, die wartenden und die fertigen, die auch nach einem Neustart in der Liste bleiben. Dort können Sie die
+  Warteschlange pausieren, wartende Texte entfernen und fehlgeschlagene oder angehaltene erneut versuchen.
 
 ## 0.13.3
 
