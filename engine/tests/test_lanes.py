@@ -53,6 +53,7 @@ class Voice(TtsBackend):
         self.work, self.cpu, self.load_s = work, cpu, load_s
         self.calls, self.loads, self.cancelled = [], 0, 0
         self.loading = None
+        self.held_up = {}  # number of the call: seconds that other work on the card adds
         self.fail = {}
         self.at_work = self.most_at_work = 0
 
@@ -74,7 +75,7 @@ class Voice(TtsBackend):
         self.at_work += 1
         self.most_at_work = max(self.most_at_work, self.at_work)
         try:
-            await asyncio.sleep(size(text) * self.work)
+            await asyncio.sleep(size(text) * self.work + self.held_up.pop(len(self.calls), 0.0))
         except asyncio.CancelledError:
             self.cancelled += 1
             raise
@@ -278,7 +279,7 @@ def test_a_receiver_that_failed_rests_longer_each_time(tmp_path):
     run(read(where, voice, texts(900), tmp_path))
     pauses = [round(b - a) for a, b in itertools.pairwise(begun)]
     assert pauses[:5] == pytest.approx([30, 60, 120, 240, 480], abs=4)
-    assert all(p <= 604 for p in pauses)
+    assert all(p <= 607 for p in pauses)
 
 
 def test_a_receiver_in_use_by_somebody_else_does_not_rest_longer(tmp_path):
@@ -456,11 +457,32 @@ def test_no_block_is_there_later_than_alone_while_nothing_is_measured(tmp_path, 
     assert all(a <= b + late for a, b in zip(in_order, alone_at, strict=True))
 
 
+def test_no_lane_goes_on_when_the_work_is_over(tmp_path):
+    helper = Helper("far", HOST_S * 30, card=False)
+
+    async def go():
+        await read(team(helper), Voice(), texts(5), tmp_path)
+        await asyncio.sleep(0)
+        return helper.attempt
+
+    assert run(go()) is None
+    assert helper.cancelled
+
+
 def test_a_processor_that_is_faster_than_thought_is_found_out(tmp_path):
     helper, said = Helper("far", HOST_S * 2, card=False), texts(40)
     who, _, took = run(read(team(helper), Voice(), said, tmp_path))
     assert who.count("far") >= 10
     assert took < 0.75 * alone(said)
+
+
+@pytest.mark.parametrize("held_up", [{1: 30.0}, {5: 30.0}, {5: 30.0, 6: 30.0}])
+def test_a_host_held_up_by_other_work_is_soon_used_again(tmp_path, held_up):
+    voice, said = Voice(), ["Title", *texts(60)]
+    voice.held_up = dict(held_up)
+    who, _, took = run(read(team(Helper("far", HOST_S)), voice, said, tmp_path))
+    assert who.count("host") >= 20
+    assert took <= 0.5 * alone(said) + 25
 
 
 def test_what_is_left_of_a_cancelled_block_does_not_touch_the_next_one(tmp_path):

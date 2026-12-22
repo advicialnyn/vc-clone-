@@ -25,10 +25,12 @@ DUE = 1.1  # times the expected work: from then on a lane with nothing else to d
 LATE = 1.5  # ... and from then on it goes before the blocks not begun yet
 SHORTEST_WORK_S = 0.5
 TICK_S = 0.001  # a timer may fire a rounding error early
-FIXED_CHARS = 20  # the part of the work that does not grow with the text, in characters
+FIXED_CHARS = 60  # the part of the work that does not grow with the text, in characters
 CHARS_A_SECOND = 15.0  # of speech
 CPU_TIMES = 10.0  # how much slower than a card a processor is taken to be until it is measured
 FORGET_S = 600.0
+MEASURES = 3  # one block may have been held up by other work
+TRIAL_PAUSE = 10.0  # times the length of a trial that did not help
 
 Kind = tuple[str, str, bool]  # what a speed is measured of: OmniVoice makes the first block in fewer steps
 
@@ -71,8 +73,9 @@ class Block:
 
 
 class Attempt:
-    def __init__(self, block: Block, lane: Lane, expected: float) -> None:
+    def __init__(self, block: Block, lane: Lane, expected: float, trial: bool = False) -> None:
         self.block, self.lane = block, lane
+        self.trial = trial  # only to measure the lane: the block still waits for another one
         self.expected = max(expected, SHORTEST_WORK_S)
         self.measured = lane.measured(block.kind)
         self.unknown = lane.speed(block.kind) is None
@@ -94,7 +97,7 @@ class Attempt:
 
     def left(self) -> float:
         """Seconds until it should be done; a lane not measured yet is not waited for."""
-        return self.due() if self.measured else math.inf
+        return self.due() if self.measured and not self.trial else math.inf
 
     def due(self) -> float:
         """As ``left``, by what is assumed of a lane not measured yet. A late one is taken to need as long again as it
@@ -124,7 +127,8 @@ class Lane:
         self.made_at = 0.0
         self.rests_until = 0.0
         self._rest = REST_S
-        self._speeds: dict[Kind, tuple[float, float, bool]] = {}
+        self._speeds: dict[Kind, tuple[tuple[float, ...], float, bool]] = {}
+        self.trial_at: dict[Kind, float] = {}
 
     def usable(self, backend: TtsBackend) -> bool:
         raise NotImplementedError
@@ -139,7 +143,7 @@ class Lane:
     def drop(self, attempt: Attempt) -> None:
         """Another lane was first. The block is finished all the same where that loads the model or tells the speed."""
         attempt.lost = True
-        if attempt.cold or attempt.unknown:
+        if attempt.cold or attempt.unknown or attempt.trial:
             return
         assert attempt.task is not None
         attempt.task.cancel()
@@ -161,21 +165,26 @@ class Lane:
     def speed(self, kind: Kind) -> float | None:
         """Seconds of work for a character, or the least it can be while no block was finished; None when unknown."""
         found = self._speeds.get(kind)
-        return found[0] if found and _now() - found[1] < FORGET_S else None
+        if not found or _now() - found[1] >= FORGET_S:
+            return None
+        return sorted(found[0])[(len(found[0]) - 1) // 2]
 
     def measured(self, kind: Kind) -> bool:
         return self.speed(kind) is not None and self._speeds[kind][2]
 
     def learn(self, block: Block, seconds: float) -> None:
-        new = seconds / block.size
-        if self.measured(block.kind):
-            new = (new + self._speeds[block.kind][0]) / 2
-        self._speeds[block.kind] = (new, _now(), True)
+        before = self._speeds[block.kind][0] if self.measured(block.kind) else ()
+        self._speeds[block.kind] = ((*before, seconds / block.size)[-MEASURES:], _now(), True)
 
     def at_least(self, block: Block, seconds: float) -> None:
         known = self.speed(block.kind) or 0.0
         if seconds / block.size > known:
-            self._speeds[block.kind] = (seconds / block.size, _now(), self.measured(block.kind))
+            self._speeds[block.kind] = ((seconds / block.size,), _now(), self.measured(block.kind))
+
+    def tried(self, kind: Kind, seconds: float) -> None:
+        """A trial ended; the next one is at once only while there are few measures."""
+        if not self.measured(kind) or len(self._speeds[kind][0]) == MEASURES:
+            self.trial_at[kind] = _now() + TRIAL_PAUSE * seconds
 
 
 class Host(Lane):
@@ -271,7 +280,16 @@ class Lanes:
             raise
         finally:
             self._open.remove(block)
+            if not self._open:
+                self._stop_measuring()
             self._schedule()
+
+    def _stop_measuring(self) -> None:
+        """The work is over, so no lane goes on only to be measured."""
+        for lane in self.receivers:
+            a = lane.attempt
+            if a is not None and a.lost and not a.cold and a.task is not None:
+                a.task.cancel()
 
     def changed(self) -> None:
         """A receiver came, went or changed its state."""
@@ -313,7 +331,8 @@ class Lanes:
         waiting: list[Block] = []
         free_in = {o: o.attempt.due() if o.attempt is not None else 0.0 for o in (self.host, *self.receivers)}
         for block in self._open:
-            if block.done.done() or not all(a.late() for a in block.attempts):
+            relied_on = [a for a in block.attempts if not a.trial]
+            if block.done.done() or not all(a.late() for a in relied_on):
                 continue
             at_it = [a.lane for a in block.attempts]
             ends = {o: free_in[o] + self._cost(o, block) for o in self._candidates(block) if o not in at_it}
@@ -322,17 +341,17 @@ class Lanes:
                     block.done.set_exception(block.error or EngineError("internal", "no lane can make this block"))
                 continue
             best = min(ends, key=lambda o: (ends[o], not o.measured(block.kind)))
-            if at_it and ends[best] >= min(a.left() for a in block.attempts):
+            if relied_on and ends[best] >= min(a.left() for a in relied_on):
                 continue
             if best.attempt is None:
                 self._start(best, block)
-            elif not at_it:
+            elif not relied_on:
                 waiting.append(block)
             else:
                 continue
             free_in[best] = ends[best]
         if waiting:
-            self._try_out(waiting[-1])
+            self._try_out(waiting)
         else:
             self._help()
         if self._open:
@@ -342,7 +361,7 @@ class Lanes:
         """The earliest block is the one that is waited for: where a lane of unknown speed is busy with it, a lane
         that has made another one meanwhile makes it too, before any new one. So nothing is later than without lanes."""
         block = next((b for b in self._open if not b.done.done()), None)
-        if block is None or not block.attempts or not all(a.unknown for a in block.attempts):
+        if block is None or not block.attempts or not all(a.unknown or a.trial for a in block.attempts):
             return
         began = max(a.began for a in block.attempts)
         at_it = [a.lane for a in block.attempts]
@@ -354,11 +373,15 @@ class Lanes:
                 self._start(lane, block)
                 return
 
-    def _try_out(self, block: Block) -> None:
-        """A lane only thought to be slow gets the last block that waits, which is overtaken if need be."""
+    def _try_out(self, waiting: list[Block]) -> None:
+        """A free lane thought to be too slow gets the block needed last, to be measured. The block goes on waiting for
+        the lane it would have had, so nothing is later for it."""
+        block = next((b for b in reversed(waiting) if not b.attempts), None)
+        if block is None:
+            return
         for lane in self._candidates(block):
-            if lane.attempt is None and lane.speed(block.kind) is None:
-                self._start(lane, block)
+            if lane.attempt is None and _now() >= lane.trial_at.get(block.kind, 0.0):
+                self._start(lane, block, trial=True)
                 return
 
     def _help(self) -> None:
@@ -380,6 +403,7 @@ class Lanes:
         moments = [
             self._asked + SETTLE_S,
             *(lane.rests_until for lane in self.receivers),
+            *(at for lane in (self.host, *self.receivers) for at in lane.trial_at.values()),
             *(
                 lane.attempt.next_look() if lane.attempt is not None else lane.idle_since + SETTLE_S
                 for lane in (self.host, *self.receivers)
@@ -389,8 +413,8 @@ class Lanes:
         if ahead:
             self._timer = asyncio.get_running_loop().call_at(max(min(ahead), now + TICK_S), self.changed)
 
-    def _start(self, lane: Lane, block: Block) -> None:
-        attempt = Attempt(block, lane, self._cost(lane, block))
+    def _start(self, lane: Lane, block: Block, trial: bool = False) -> None:
+        attempt = Attempt(block, lane, self._cost(lane, block), trial)
         lane.attempt = attempt
         block.attempts.append(attempt)
         attempt.task = asyncio.get_running_loop().create_task(lane.make(attempt), name="lane", context=block.context)
@@ -400,6 +424,8 @@ class Lanes:
         block, lane = attempt.block, attempt.lane
         lane.attempt, lane.idle_since = None, _now()
         block.attempts.remove(attempt)
+        if attempt.trial:
+            lane.tried(block.kind, attempt.ran())
         lane.freed()
         rested = lane.rests_until
         if task.cancelled():
