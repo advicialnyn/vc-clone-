@@ -1105,7 +1105,7 @@ fn a_recording_that_commercial_mode_refuses_is_not_sent_to_the_engine() {
     let too_large = [b"LIST".as_slice(), &(2_u32 << 20).to_le_bytes()].concat();
     for (chunk, reason) in [
         (comment("AI-generated with Mimvox"), Some("personal_voice")),
-        (comment(unknown), Some("voice_origin_unknown")),
+        (comment(unknown), None),
         ([comment(unknown), comment("AI-generated with Mimvox")].concat(), Some("personal_voice")),
         (too_large, Some("voice_origin_unknown")),
         (comment("AI-generated with Mimvox, licence MVX-0427193"), None),
@@ -1128,6 +1128,18 @@ fn a_recording_that_commercial_mode_refuses_is_not_sent_to_the_engine() {
             assert_eq!(told, expected, "{:?} {before_the_sound}", String::from_utf8_lossy(&chunk));
         }
     }
+}
+
+/// The engine leaves the tag in the recording when the user answers where it comes from.
+#[test]
+fn a_recording_of_once_unknown_origin_is_trained_in_a_voice_that_is_clean() {
+    let setup = Setup::new().dataset("Anna");
+    let file = setup.inputs().join(DATASET[1]);
+    let mut wav = std::fs::read(&file).unwrap();
+    wav.extend(comment("Mimvox: the origin of this sound is not known"));
+    std::fs::write(&file, wav).unwrap();
+    assert_eq!(setup.train(training()).0.err(), None);
+    assert_eq!(setup.requests("train.start").len(), 1);
 }
 
 #[test]

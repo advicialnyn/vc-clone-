@@ -2,18 +2,15 @@ use std::fs::File;
 use std::io::{Error, ErrorKind, Read, Result, Seek, SeekFrom};
 use std::path::Path;
 
-/// The comments the engine writes into a WAV of generated speech, and of speech whose origin it could not read.
+/// The start of the comment the engine writes into a WAV of generated speech.
 const AI: &str = "AI-generated with Mimvox";
-const UNREAD: &str = "Mimvox: the origin of this sound is not known";
 const LARGEST_LIST: u64 = 1 << 20;
 
-/// The engine's reason to refuse a recording in Commercial mode, by the comments in the file.
+/// The engine's reason to refuse a recording in Commercial mode, by the comments in the file. Its "origin is not known"
+/// is no reason: it stays in the file after the user's answer, which only the voice has.
 pub(super) fn refusal(wav: &Path) -> Option<&'static str> {
     let Ok(comments) = comments(wav) else { return Some("voice_origin_unknown") };
-    if comments.iter().any(|comment| is_personal(comment)) {
-        return Some("personal_voice");
-    }
-    comments.iter().any(|comment| comment == UNREAD).then_some("voice_origin_unknown")
+    comments.iter().any(|comment| is_personal(comment)).then_some("personal_voice")
 }
 
 /// Generated without a licence; the engine names those of commercial speech after the words.
@@ -75,11 +72,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_comments_are_the_engines() {
+    fn the_comment_is_the_engines() {
         let engine = include_str!("../../../../engine/src/mimvox_engine/audio_util.py");
-        assert!(
-            engine.contains(&format!("AI_TAG = \"{AI}\"")) && engine.contains(&format!("UNREAD_TAG = \"{UNREAD}\""))
-        );
+        assert!(engine.contains(&format!("AI_TAG = \"{AI}\"")));
     }
 
     #[test]
