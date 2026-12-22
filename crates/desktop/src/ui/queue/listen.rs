@@ -272,7 +272,7 @@ pub(in crate::ui) mod tests {
 
     fn file(items: Vec<Item>) -> store::File {
         let next_id = items.iter().map(|i| i.id).max().unwrap_or(0) + 1;
-        store::File { version: 1, paused: false, next_id, items }
+        store::File { version: 1, paused: false, paused_why: None, next_id, items }
     }
 
     #[test]
@@ -601,6 +601,34 @@ pub(in crate::ui) mod tests {
         assert_eq!(now(&s), Some((1, false)));
         pick(&mut s, 1);
         assert_eq!((now(&s), opened(&s)), (Some((1, true)), vec!["old".to_owned(), "new".to_owned()]));
+    }
+
+    #[test]
+    fn an_item_that_did_not_fit_in_memory_plays_when_it_is_made() {
+        let (a, b) = (Made::new("memory-a.wav"), Made::new("memory-b.wav"));
+        for sounded in [false, true] {
+            let mut s = app();
+            add(&mut s, new("a"));
+            add(&mut s, new("b"));
+            begin(&mut s, "j1");
+            if sounded {
+                chunk(&mut s, "j1", "a0", 2);
+            }
+            event(&mut s, "j1", "tts.error", json!({ "code": "no_memory", "message": "No room." }));
+            assert!(!pump(&mut s));
+            if sounded {
+                end_track(&mut s);
+            }
+            s.queue.set_paused(false);
+            begin(&mut s, "j2");
+            chunk(&mut s, "j2", "a1", 1);
+            finish(&mut s, "j2", &a);
+            assert_eq!((now(&s), opened(&s).last().unwrap().as_str()), (Some((1, false)), "a1"), "{sounded}");
+            begin(&mut s, "j3");
+            finish(&mut s, "j3", &b);
+            end_track(&mut s);
+            assert_eq!(now(&s), Some((2, false)), "{sounded}");
+        }
     }
 
     fn other_sound(s: &mut AppState) {

@@ -215,6 +215,7 @@
   "tab.voice": "Голос",
   "tab.queue": "Черга",
   "tab.queue_count": "Черга ({n})",
+  "queue.paused_why": "Черга на паузі. {why}",
   "queue.added": "Додано в чергу. Очікують: {n}.",
   "queue.engine_stopped": "Рушій тричі зупинився під час створення цього запису.",
   "queue.title": "Черга",

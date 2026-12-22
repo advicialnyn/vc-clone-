@@ -71,10 +71,17 @@ pub fn view(s: &AppState, cx: &mut Cx<AppState>) -> El {
         .gap(14.0)
         .child(header(s, p, clearable))
         .children((clearable && s.queue.clearing).then(|| confirm_clear(p)))
-        .children(s.queue.paused.then(|| note("queue-paused", t("queue.paused_note"))))
+        .children(paused_note(s).map(|said| note("queue-paused", said)))
         .children(waits_for(s).map(|why| note("queue-waits", tf("queue.waits_for", &[("why", &why)]))))
         .child(if s.queue.items.is_empty() { empty(p) } else { list(s, p) });
     col().key("queue").w_full().h_full().px(16.0).pb(16.0).child(panel)
+}
+
+pub(in crate::ui) fn paused_note(s: &AppState) -> Option<String> {
+    s.queue.paused.then(|| match s.queue.paused_why() {
+        Some(why) => tf("queue.paused_why", &[("why", &why)]),
+        None => t("queue.paused_note"),
+    })
 }
 
 fn waits_for(s: &AppState) -> Option<String> {
@@ -487,6 +494,15 @@ fn scene_model_menu_commercial(s: &mut AppState) {
     licence::demo(s, true, true);
 }
 
+pub(in crate::ui) fn scene_paused_memory(s: &mut AppState) {
+    scene_empty(s);
+    demo_waiting(s);
+    s.queue.started(1);
+    let why = "VoxCPM2 cannot run now: the graphics card does not have enough free memory for it (1.5 of the card's \
+               4.0 GB were free). Close programs that use the graphics card, or pick another model.";
+    s.queue.out_of_memory(1, why.into());
+}
+
 fn scene_clear_confirm(s: &mut AppState) {
     scene_mixed(s);
     s.queue.clearing = true;
@@ -517,6 +533,7 @@ pub fn scenes() -> &'static [crate::ui::Scene] {
         ("queue_model_menu", scene_model_menu),
         ("queue_again_menu", scene_again_menu),
         ("queue_model_menu_commercial", scene_model_menu_commercial),
+        ("queue_paused_memory", scene_paused_memory),
         ("queue_clear_confirm", scene_clear_confirm),
         ("queue_waits", scene_waits),
     ]
@@ -905,6 +922,20 @@ mod tests {
         };
         assert_eq!([waits(scene_waits), waits(scene_mixed), waits(paused)], [true, false, false]);
         assert!(says(&drawn(paused), &t("queue.paused_note")));
+    }
+
+    #[test]
+    fn a_pause_for_memory_says_why_in_the_queue_and_in_speak_until_it_is_resumed() {
+        let _heavy = CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        let mut rt = drawn(scene_paused_memory);
+        let line = tf("queue.paused_why", &[("why", &rt.state.queue.paused_why().unwrap())]);
+        assert!(says(&rt, &line) && !says(&rt, &t("queue.paused_note")));
+        assert!(says(&drawn(speak::scene_paused_memory), &line));
+        click(&mut rt, "queue-pause");
+        assert!(!rt.state.queue.paused && !says(&rt, &line));
+
+        let by_the_user = drawn(speak::scene_idle_queue);
+        assert_eq!(keys(&by_the_user, "speak-queue-paused").len(), 0);
     }
 
     #[test]

@@ -212,6 +212,7 @@
   "tab.voice": "Voz",
   "tab.queue": "Cola",
   "tab.queue_count": "Cola ({n})",
+  "queue.paused_why": "La cola está en pausa. {why}",
   "queue.added": "Añadido a la cola. En espera: {n}.",
   "queue.engine_stopped": "El motor se detuvo tres veces al generar este elemento.",
   "queue.title": "Cola",

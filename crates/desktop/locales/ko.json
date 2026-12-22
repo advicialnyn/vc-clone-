@@ -209,6 +209,7 @@
   "tab.voice": "목소리",
   "tab.queue": "대기열",
   "tab.queue_count": "대기열({n})",
+  "queue.paused_why": "대기열이 일시 정지되었습니다. {why}",
   "queue.added": "대기열에 추가했습니다. 대기 중: {n}개",
   "queue.engine_stopped": "이 항목을 생성하는 동안 엔진이 세 번 멈췄습니다.",
   "queue.title": "대기열",

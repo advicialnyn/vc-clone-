@@ -215,6 +215,7 @@
   "tab.voice": "Głos",
   "tab.queue": "Kolejka",
   "tab.queue_count": "Kolejka ({n})",
+  "queue.paused_why": "Kolejka jest wstrzymana. {why}",
   "queue.added": "Dodano do kolejki. Oczekujące: {n}.",
   "queue.engine_stopped": "Silnik zatrzymał się trzy razy podczas tworzenia tego elementu.",
   "queue.title": "Kolejka",

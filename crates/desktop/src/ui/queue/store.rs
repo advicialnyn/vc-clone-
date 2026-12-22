@@ -12,6 +12,8 @@ pub const VERSION: u32 = 1;
 pub struct File {
     pub version: u32,
     pub paused: bool,
+    #[serde(default)]
+    pub paused_why: Option<String>,
     pub next_id: u64,
     pub items: Vec<Item>,
 }

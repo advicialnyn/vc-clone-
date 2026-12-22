@@ -212,6 +212,7 @@
   "tab.voice": "आवाज़",
   "tab.queue": "कतार",
   "tab.queue_count": "कतार ({n})",
+  "queue.paused_why": "कतार रुकी हुई है। {why}",
   "queue.added": "कतार में जोड़ा गया। इंतज़ार में: {n}।",
   "queue.engine_stopped": "इसे बनाते समय इंजन तीन बार रुक गया।",
   "queue.title": "कतार",

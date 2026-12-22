@@ -100,6 +100,7 @@ pub const SCENES: &[Scene] = &[
     ("speak_idle", speak::scene_idle),
     ("speak_typed", speak::scene_typed),
     ("speak_idle_queue", speak::scene_idle_queue),
+    ("speak_paused_memory", speak::scene_paused_memory),
     ("speak_language_uk", speak::scene_language_uk),
     ("speak_text_language", speak::scene_text_language),
     ("speak_language_uk_no_extension", speak::scene_language_uk_no_extension),

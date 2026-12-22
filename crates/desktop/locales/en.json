@@ -212,6 +212,7 @@
   "tab.voice": "Voice",
   "tab.queue": "Queue",
   "tab.queue_count": "Queue ({n})",
+  "queue.paused_why": "The queue is paused. {why}",
   "queue.added": "Added to the queue. {n} waiting.",
   "queue.engine_stopped": "The engine stopped three times while making this.",
   "queue.title": "Queue",

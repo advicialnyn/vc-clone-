@@ -80,6 +80,7 @@ pub struct Item {
     /// The id of the model that made the item, as the engine names it.
     #[serde(default)]
     pub made_by: Option<String>,
+    /// Why it failed; on a waiting item, why the queue paused at it.
     #[serde(default)]
     pub error: Option<String>,
 }
@@ -107,6 +108,8 @@ pub struct QueueState {
     /// Oldest first.
     pub items: Vec<Item>,
     pub paused: bool,
+    /// The engine's sentence, when the queue paused itself.
+    paused_why: Option<String>,
     next_id: u64,
     loaded: bool,
     dirty: bool,
@@ -129,6 +132,7 @@ impl Default for QueueState {
         QueueState {
             items: Vec::new(),
             paused: false,
+            paused_why: None,
             next_id: 1,
             loaded: false,
             dirty: false,
@@ -236,6 +240,19 @@ impl QueueState {
         self.drop_oldest_finished();
     }
 
+    /// The item keeps its place, and the queue pauses: the next items would hardly fit either.
+    pub fn out_of_memory(&mut self, id: u64, why: String) {
+        self.put_back(id);
+        self.change(id, |i| i.error = Some(why.clone()));
+        self.play_again(id);
+        self.paused = true;
+        self.paused_why = Some(why);
+    }
+
+    pub fn paused_why(&self) -> Option<&str> {
+        self.paused_why.as_deref()
+    }
+
     pub fn stopped(&mut self, id: u64) {
         self.change(id, |i| i.status = Status::Stopped);
         self.drop_oldest_finished();
@@ -283,10 +300,20 @@ impl QueueState {
     pub fn set_paused(&mut self, on: bool) {
         self.dirty |= self.paused != on;
         self.paused = on;
+        if !on {
+            self.paused_why = None;
+            self.items.iter_mut().filter(|i| i.status == Status::Waiting).for_each(|i| i.error = None);
+        }
     }
 
     pub fn file(&self) -> store::File {
-        store::File { version: store::VERSION, paused: self.paused, next_id: self.next_id, items: self.items.clone() }
+        store::File {
+            version: store::VERSION,
+            paused: self.paused,
+            paused_why: self.paused_why.clone(),
+            next_id: self.next_id,
+            items: self.items.clone(),
+        }
     }
 
     pub fn load(&mut self, file: store::File) {
@@ -295,6 +322,7 @@ impl QueueState {
         *self = QueueState {
             items: file.items,
             paused: file.paused,
+            paused_why: file.paused_why,
             next_id: file.next_id,
             loaded: true,
             dirty: false,
@@ -364,6 +392,7 @@ impl QueueState {
             file.items.iter_mut().for_each(|i| i.id += self.next_id);
             file.next_id += self.next_id;
             file.paused |= self.paused;
+            file.paused_why = file.paused_why.or(self.paused_why.take());
             file.items.extend(new);
         }
         self.load(file);
@@ -733,7 +762,7 @@ mod tests {
 
     #[test]
     fn every_change_is_to_be_saved_and_a_loaded_queue_is_not() {
-        let changes: [fn(&mut QueueState); 9] = [
+        let changes: [fn(&mut QueueState); 10] = [
             |q| {
                 q.add(new("b"), 2.0);
             },
@@ -743,8 +772,9 @@ mod tests {
             |q| q.failed(1, "no".into()),
             |q| q.stopped(1),
             |q| q.interrupted(1, "stopped".into()),
-            |q| q.remove(1),
             |q| q.set_paused(true),
+            |q| q.out_of_memory(1, "no room".into()),
+            |q| q.remove(1),
         ];
         let mut q = QueueState::default();
         q.add(new("a"), 1.0);
@@ -949,6 +979,73 @@ mod run_tests {
             speak::on_engine(&mut s, &event(event_name, "job-1", json!({ "code": code, "message": "No." })));
             assert_eq!((status(&s, a), s.shell.toasts.len()), (want, usize::from(want == Status::Failed)));
         }
+    }
+
+    const NO_ROOM: &str = "VoxCPM2 cannot run now: there is not enough free RAM for it.";
+
+    fn runs_out_of_memory(s: &mut AppState, event_name: &str) {
+        assert!(pump(s));
+        let id = asked(s).len() as u64;
+        answer(s, id, Ok(json!({ "job": "job-1" })));
+        speak::on_engine(s, &event(event_name, "job-1", json!({ "code": "no_memory", "message": NO_ROOM })));
+    }
+
+    #[test]
+    fn an_item_that_does_not_fit_in_memory_waits_in_its_place_and_pauses_the_queue() {
+        for event_name in ["tts.error", "job.error"] {
+            let mut s = ready();
+            let (a, b) = (add(&mut s, new("a")), add(&mut s, new("b")));
+            for _ in 0..=MAX_STARTS {
+                runs_out_of_memory(&mut s, event_name);
+                assert_eq!((status(&s, a), s.queue.get(a).unwrap().starts), (Status::Waiting, 0), "{event_name}");
+                assert_eq!((s.queue.first_waiting(), status(&s, b)), (Some(a), Status::Waiting));
+                assert!(s.queue.paused && !s.speak.is_generating() && !pump(&mut s));
+                assert_eq!(s.queue.paused_why(), Some(NO_ROOM));
+                assert_eq!(s.queue.get(a).unwrap().error.as_deref(), Some(NO_ROOM));
+                assert_eq!(s.shell.toasts.last().unwrap().text, NO_ROOM);
+                s.queue.set_paused(false);
+                assert_eq!((s.queue.paused_why(), s.queue.get(a).unwrap().error.as_deref()), (None, None));
+            }
+            assert!(pump(&mut s));
+            assert_eq!(s.queue.running(), Some(a));
+        }
+    }
+
+    #[test]
+    fn a_request_refused_for_memory_pauses_the_queue_too() {
+        let mut s = ready();
+        let a = add(&mut s, new("a"));
+        pump(&mut s);
+        answer(&mut s, 1, Err(EngineError::new("no_memory", NO_ROOM)));
+        assert_eq!((status(&s, a), s.queue.paused_why()), (Status::Waiting, Some(NO_ROOM)));
+    }
+
+    #[test]
+    fn a_sentence_about_memory_with_another_code_fails_the_item() {
+        let mut s = ready();
+        let a = add(&mut s, new("a"));
+        pump(&mut s);
+        answer(&mut s, 1, Err(EngineError::new("internal", NO_ROOM)));
+        assert_eq!((status(&s, a), s.queue.paused), (Status::Failed, false));
+    }
+
+    #[test]
+    fn a_pause_for_memory_and_its_reason_are_saved_and_a_users_pause_has_none() {
+        let mut s = ready();
+        add(&mut s, new("a"));
+        s.queue.set_paused(true);
+        assert_eq!((s.queue.paused, s.queue.paused_why()), (true, None));
+        s.queue.set_paused(false);
+        runs_out_of_memory(&mut s, "tts.error");
+        let text = serde_json::to_string(&s.queue.file()).unwrap();
+        let mut q = QueueState::default();
+        q.load(serde_json::from_str(&text).unwrap());
+        assert_eq!((q.paused, q.paused_why()), (true, Some(NO_ROOM)));
+
+        let mut old: Value = serde_json::from_str(&text).unwrap();
+        old.as_object_mut().unwrap().remove("paused_why");
+        q.load(serde_json::from_value(old).unwrap());
+        assert_eq!((q.paused, q.paused_why()), (true, None), "a queue saved before reasons were");
     }
 
     #[test]

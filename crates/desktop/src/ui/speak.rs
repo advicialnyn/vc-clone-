@@ -427,6 +427,17 @@ fn end_item(s: &mut AppState, id: u64, end: impl FnOnce(&mut QueueState)) {
     }
 }
 
+fn not_made(s: &mut AppState, id: u64, e: &EngineError) {
+    let why = friendly_error(e);
+    // The protocol's one code for RAM and the graphics card's memory.
+    if e.code == "no_memory" {
+        end_item(s, id, |q| q.out_of_memory(id, why.clone()));
+    } else {
+        end_item(s, id, |q| q.failed(id, why.clone()));
+    }
+    shell::toast(s, Tone::Danger, why);
+}
+
 pub fn cancel(s: &mut AppState) {
     let Gen::Active(a) = &mut s.speak.gen_ else { return };
     let Some(job) = a.job.clone() else {
@@ -535,9 +546,7 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
                 } else if engine_not_free(s, e) {
                     end_item(s, a.item, |q| q.refuse(a.item));
                 } else {
-                    let text = friendly_error(e);
-                    end_item(s, a.item, |q| q.failed(a.item, text.clone()));
-                    shell::toast(s, Tone::Danger, text);
+                    not_made(s, a.item, e);
                 }
             }
         },
@@ -590,9 +599,7 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
                 if error.code == "cancelled" {
                     end_item(s, a.item, |q| q.stopped(a.item));
                 } else {
-                    let text = friendly_error(&error);
-                    end_item(s, a.item, |q| q.failed(a.item, text.clone()));
-                    shell::toast(s, Tone::Danger, text);
+                    not_made(s, a.item, &error);
                 }
                 s.speak.gen_ = Gen::Idle;
                 if playbar::live_item(s) == Some(a.item) {
@@ -1092,6 +1099,9 @@ fn action_bar(s: &AppState, p: Palette) -> El {
 fn hint_line(s: &AppState, p: Palette, block: Option<&str>) -> El {
     if let Some(b) = block {
         return text(b).font(ty::CAPTION).color(p.warn).wrap();
+    }
+    if let Some(why) = queue::view::paused_note(s).filter(|_| s.queue.paused_why().is_some()) {
+        return text(why).key("speak-queue-paused").font(ty::CAPTION).color(p.warn).wrap();
     }
     if s.shell.preparing_voice() {
         return row()
@@ -2062,6 +2072,11 @@ pub fn scene_idle_queue(s: &mut AppState) {
     scene_typed(s);
     s.queue.set_paused(true);
     queue::view::demo_waiting(s);
+}
+
+pub fn scene_paused_memory(s: &mut AppState) {
+    queue::view::scene_paused_memory(s);
+    scene_typed(s);
 }
 
 const SAMPLE_UK: &str = "Привіт! За хвилину цей абзац прозвучить моїм власним голосом, речення за реченням, і почне грати ще до того, як буде готове останнє.";

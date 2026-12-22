@@ -209,6 +209,7 @@
   "tab.voice": "声音",
   "tab.queue": "队列",
   "tab.queue_count": "队列（{n}）",
+  "queue.paused_why": "队列已暂停。{why}",
   "queue.added": "已加入队列。{n} 项等待中。",
   "queue.engine_stopped": "生成此项时，引擎停止了三次。",
   "queue.title": "队列",

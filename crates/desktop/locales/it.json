@@ -212,6 +212,7 @@
   "tab.voice": "Voce",
   "tab.queue": "Coda",
   "tab.queue_count": "Coda ({n})",
+  "queue.paused_why": "La coda è in pausa. {why}",
   "queue.added": "Aggiunto alla coda. In attesa: {n}.",
   "queue.engine_stopped": "Il motore si è fermato tre volte durante questa generazione.",
   "queue.title": "Coda",

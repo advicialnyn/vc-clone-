@@ -215,6 +215,7 @@
   "tab.voice": "Hlas",
   "tab.queue": "Fronta",
   "tab.queue_count": "Fronta ({n})",
+  "queue.paused_why": "Fronta je pozastavená. {why}",
   "queue.added": "Přidáno do fronty. Čeká: {n}.",
   "queue.engine_stopped": "Jádro se při vytváření této položky třikrát zastavilo.",
   "queue.title": "Fronta",

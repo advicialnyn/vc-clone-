@@ -212,6 +212,7 @@
   "tab.voice": "Voz",
   "tab.queue": "Fila",
   "tab.queue_count": "Fila ({n})",
+  "queue.paused_why": "A fila está pausada. {why}",
   "queue.added": "Adicionado à fila. Aguardando: {n}.",
   "queue.engine_stopped": "O mecanismo parou três vezes ao gerar este item.",
   "queue.title": "Fila",
