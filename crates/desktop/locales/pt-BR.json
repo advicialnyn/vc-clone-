@@ -237,6 +237,8 @@
   "queue.model_language": "{model} não fala {lang}.",
   "queue.voice_gone": "A voz deste texto não existe mais.",
   "queue.make_again": "Gerar de novo com…",
+  "queue.make_next": "Gerar em seguida",
+  "queue.open_in_speak": "Abrir em Falar",
   "train.status_paused": "Pausado {epoch}/{total}",
   "train.status_pausing": "Pausando",
   "train.status_resuming": "Retomando",

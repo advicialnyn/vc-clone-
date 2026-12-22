@@ -234,6 +234,8 @@
   "queue.model_language": "{model}은(는) {lang}를 말하지 못합니다.",
   "queue.voice_gone": "이 텍스트의 목소리가 더 이상 없습니다.",
   "queue.make_again": "다른 모델로 다시 생성…",
+  "queue.make_next": "다음에 생성",
+  "queue.open_in_speak": "'말하기'에서 열기",
   "train.status_paused": "일시 정지됨 {epoch}/{total}",
   "train.status_pausing": "일시 정지하는 중",
   "train.status_resuming": "재개하는 중",

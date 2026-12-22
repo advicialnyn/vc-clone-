@@ -237,6 +237,8 @@
   "queue.model_language": "{model} {lang} नहीं बोलता।",
   "queue.voice_gone": "इस टेक्स्ट की आवाज़ अब मौजूद नहीं है।",
   "queue.make_again": "इससे दोबारा बनाएँ…",
+  "queue.make_next": "अगला यही बनाएँ",
+  "queue.open_in_speak": "“बोलें” में खोलें",
   "train.status_paused": "रुका {epoch}/{total}",
   "train.status_pausing": "रोका जा रहा है",
   "train.status_resuming": "फिर से शुरू हो रहा है",

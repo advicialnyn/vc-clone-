@@ -259,6 +259,19 @@ impl QueueState {
         self.dirty = true;
     }
 
+    /// The item goes before the others that wait.
+    pub fn make_next(&mut self, id: u64) {
+        let waiting = |i: &Item| i.status == Status::Waiting;
+        let first = self.items.iter().position(waiting);
+        let at = self.items.iter().position(|i| i.id == id && waiting(i));
+        if let (Some(first), Some(at)) = (first, at)
+            && first < at
+        {
+            self.items[first..=at].rotate_right(1);
+            self.dirty = true;
+        }
+    }
+
     pub fn remove(&mut self, id: u64) {
         self.keep(|i| i.id != id);
     }
@@ -558,6 +571,27 @@ mod tests {
         q.retry(a);
         let ids: Vec<u64> = q.items.iter().map(|i| i.id).collect();
         assert_eq!((ids, q.get(a).unwrap().status, q.get(a).unwrap().starts), (vec![b, a], Status::Waiting, 0));
+    }
+
+    #[test]
+    fn a_waiting_item_made_next_goes_before_the_others_that_wait() {
+        let mut q = QueueState::default();
+        for text in ["done", "running", "a", "b", "c"] {
+            q.add(new(text), 1.0);
+        }
+        q.started(1);
+        q.done(1, made());
+        q.started(2);
+        q.cursor = Some(2);
+        q.load(q.file());
+        q.cursor = Some(2);
+        for id in [1, 2, 3, 99] {
+            q.make_next(id);
+            assert_eq!((texts(&q), q.dirty), (vec!["done", "running", "a", "b", "c"], false), "{id}");
+        }
+        q.make_next(5);
+        assert_eq!((texts(&q), q.dirty), (vec!["done", "running", "c", "a", "b"], true));
+        assert_eq!((q.cursor, q.first_waiting()), (Some(2), Some(5)));
     }
 
     #[test]

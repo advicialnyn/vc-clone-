@@ -237,6 +237,8 @@
   "queue.model_language": "{model} spricht kein {lang}.",
   "queue.voice_gone": "Die Stimme dieses Textes gibt es nicht mehr.",
   "queue.make_again": "Erneut erzeugen mit…",
+  "queue.make_next": "Als Nächstes erzeugen",
+  "queue.open_in_speak": "In „Sprechen“ öffnen",
   "train.status_paused": "Pausiert {epoch}/{total}",
   "train.status_pausing": "Wird pausiert",
   "train.status_resuming": "Wird fortgesetzt",

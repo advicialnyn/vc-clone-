@@ -237,6 +237,8 @@
   "queue.model_language": "{model}, {lang} konuşmuyor.",
   "queue.voice_gone": "Bu metnin sesi artık yok.",
   "queue.make_again": "Şununla yeniden oluştur…",
+  "queue.make_next": "Sıradaki olarak oluştur",
+  "queue.open_in_speak": "Konuşma sekmesinde aç",
   "train.status_paused": "Duraklatıldı {epoch}/{total}",
   "train.status_pausing": "Duraklatılıyor",
   "train.status_resuming": "Devam ediliyor",

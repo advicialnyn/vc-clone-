@@ -234,6 +234,8 @@
   "queue.model_language": "{model} 不会说{lang}。",
   "queue.voice_gone": "此文本的声音已不存在。",
   "queue.make_again": "用其他模型重新生成…",
+  "queue.make_next": "下一个生成",
+  "queue.open_in_speak": "在“朗读”中打开",
   "train.status_paused": "已暂停 {epoch}/{total}",
   "train.status_pausing": "正在暂停",
   "train.status_resuming": "正在恢复",

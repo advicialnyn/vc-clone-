@@ -240,6 +240,8 @@
   "queue.model_language": "{model} nie mówi w tym języku ({lang}).",
   "queue.voice_gone": "Głos tego tekstu już nie istnieje.",
   "queue.make_again": "Wygeneruj ponownie z modelem…",
+  "queue.make_next": "Wygeneruj jako następny",
+  "queue.open_in_speak": "Otwórz na karcie Mowa",
   "train.status_paused": "Wstrzymano {epoch}/{total}",
   "train.status_pausing": "Wstrzymywanie",
   "train.status_resuming": "Wznawianie",

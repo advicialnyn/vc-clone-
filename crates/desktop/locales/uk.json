@@ -240,6 +240,8 @@
   "queue.model_language": "{model} не говорить цією мовою ({lang}).",
   "queue.voice_gone": "Голосу цього тексту більше немає.",
   "queue.make_again": "Озвучити знову моделлю…",
+  "queue.make_next": "Озвучити наступним",
+  "queue.open_in_speak": "Відкрити на вкладці «Мовлення»",
   "train.status_paused": "Пауза {epoch}/{total}",
   "train.status_pausing": "Призупинення",
   "train.status_resuming": "Відновлення",

@@ -471,6 +471,29 @@ pub(in crate::ui) mod tests {
     }
 
     #[test]
+    fn an_item_made_next_plays_next() {
+        let (a, c) = (Made::new("next-a.wav"), Made::new("next-c.wav"));
+        let mut s = app();
+        for text in ["a", "b", "c"] {
+            add(&mut s, new(text));
+        }
+        begin(&mut s, "j1");
+        chunk(&mut s, "j1", "a0", 1);
+        s.queue.make_next(3);
+        assert_eq!((s.queue.cursor, now(&s)), (Some(1), Some((1, true))));
+        finish(&mut s, "j1", &a);
+        begin(&mut s, "j3");
+        chunk(&mut s, "j3", "c0", 1);
+        finish(&mut s, "j3", &c);
+        end_track(&mut s);
+        assert_eq!((s.queue.cursor, now(&s)), (Some(3), Some((3, false))));
+        begin(&mut s, "j2");
+        chunk(&mut s, "j2", "b0", 1);
+        end_track(&mut s);
+        assert_eq!(now(&s), Some((2, true)), "the one it went before is not lost");
+    }
+
+    #[test]
     fn a_new_text_never_cuts_off_an_item_that_plays() {
         let (a, b) = (Made::new("new-a.wav"), Made::new("new-b.wav"));
         let mut s = app();

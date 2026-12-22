@@ -234,6 +234,8 @@
   "queue.model_language": "{model} tidak menguasai bahasa {lang}.",
   "queue.voice_gone": "Suara untuk teks ini sudah tidak ada.",
   "queue.make_again": "Buat lagi dengan…",
+  "queue.make_next": "Buat berikutnya",
+  "queue.open_in_speak": "Buka di Bicara",
   "train.status_paused": "Dijeda {epoch}/{total}",
   "train.status_pausing": "Menjeda",
   "train.status_resuming": "Melanjutkan",

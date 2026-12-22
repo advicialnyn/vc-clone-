@@ -240,6 +240,8 @@
   "queue.model_language": "{model} tímto jazykem nemluví ({lang}).",
   "queue.voice_gone": "Hlas tohoto textu už neexistuje.",
   "queue.make_again": "Vytvořit znovu s modelem…",
+  "queue.make_next": "Zpracovat jako další",
+  "queue.open_in_speak": "Otevřít na kartě Řeč",
   "train.status_paused": "Pozastaveno {epoch}/{total}",
   "train.status_pausing": "Pozastavuje se",
   "train.status_resuming": "Obnovuje se",

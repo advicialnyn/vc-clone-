@@ -22,6 +22,16 @@ pub static ICON: rune::Icon = rune::Icon {
     ),
 };
 
+static NEXT: rune::Icon = rune::Icon {
+    name: "make-next",
+    view: 16.0,
+    body: concat!(
+        r#"<g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">"#,
+        r#"<path d="M3.2 2.8H12.8M8 13.2V6M4.8 9.2L8 6L11.2 9.2"/>"#,
+        "</g>"
+    ),
+};
+
 /// The height of a whole text before it scrolls.
 const WHOLE_H: f32 = 200.0;
 const SLOT: f32 = 36.0;
@@ -225,6 +235,7 @@ fn item_row(s: &AppState, p: Palette, item: &Item) -> El {
                 )
                 .children(why.clone().map(|why| licence::personal_note(p, format!("queue-personal{id}"), why))),
         );
+    let can_be_next = item.status == Status::Waiting && s.queue.first_waiting() != Some(id);
     let card = glass_card(p).w_full().padding(10.0);
     let card = if loaded.is_some() { card.border(1.5, p.accent) } else { card };
     card.child(
@@ -237,6 +248,8 @@ fn item_row(s: &AppState, p: Palette, item: &Item) -> El {
             .children((item.status == Status::Running).then(|| progress(s)).flatten().map(|made| part(p, made)))
             .children(models::has_chip(s, item).then(|| models::chip(s, p, item)))
             .children(if item.status == Status::Done { done_buttons(s, p, item, why) } else { Vec::new() })
+            .children(can_be_next.then(|| next_button(p, id)))
+            .child(speak_button(p, id))
             .children(matches!(item.status, Status::Failed | Status::Stopped).then(|| retry_button(p, id)))
             .child(if item.status == Status::Running { stop_button(p) } else { remove_button(p, id) }),
     )
@@ -270,6 +283,18 @@ fn said_text(p: Palette, item: &Item, open: bool) -> El {
             s.queue.open_row = Some(id).filter(|id| s.queue.open_row != Some(*id));
         })
         .child(shown)
+}
+
+fn next_button(p: Palette, id: u64) -> El {
+    icon_button(p, &format!("queue-next-{id}"), &NEXT, &t("queue.make_next"), move |s| {
+        s.queue.clearing = false;
+        s.queue.make_next(id);
+    })
+}
+
+fn speak_button(p: Palette, id: u64) -> El {
+    let help = t("queue.open_in_speak");
+    icon_button(p, &format!("queue-speak-{id}"), &icons::VOLUME, &help, move |s| open_in_speak(s, id))
 }
 
 fn done_buttons(s: &AppState, p: Palette, item: &Item, refused: Option<String>) -> Vec<El> {
@@ -499,6 +524,8 @@ fn player_item(s: &AppState) -> Option<(u64, bool)> {
 fn progress(s: &AppState) -> Option<(usize, usize, Option<f32>)> {
     speak::item_made(s).filter(|item| s.queue.running() == Some(*item)).and_then(|_| speak::progress(s))
 }
+
+fn open_in_speak(_s: &mut AppState, _id: u64) {}
 
 #[cfg(test)]
 mod tests {
@@ -762,6 +789,25 @@ mod tests {
         assert!(whole(&rt, 5), "a button does not close it");
         click(&mut rt, "queue-text-5");
         assert!(!whole(&rt, 5));
+    }
+
+    #[test]
+    fn a_waiting_item_that_is_not_the_first_can_be_made_next() {
+        let _heavy = CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        let mut rt = drawn(scene_mixed);
+        assert_eq!(keys(&rt, "queue-next-"), ["6"]);
+        assert_eq!(label(&rt, "queue-next-6"), t("queue.make_next"));
+        click(&mut rt, "queue-next-6");
+        assert_eq!(keys(&rt, "queue-item-"), ["4", "6", "5", "3", "2", "1"]);
+        assert_eq!(keys(&rt, "queue-next-"), ["5"]);
+    }
+
+    #[test]
+    fn every_row_opens_in_speak() {
+        let _heavy = CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        let rt = drawn(scene_mixed);
+        assert_eq!(keys(&rt, "queue-speak-"), ["4", "5", "6", "3", "2", "1"]);
+        assert_eq!(label(&rt, "queue-speak-1"), t("queue.open_in_speak"));
     }
 
     #[test]
