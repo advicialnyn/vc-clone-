@@ -54,6 +54,8 @@ END_EVENTS = (
     "redub.done",
     "redub.error",
     "redub.transcript",
+    "train.done",
+    "train.error",
 )
 BLOCK = re.compile(r"block (\S+) (\S+) (\d+) chars on (.+?) in ([\d.]+)s(?: tries (\d+))?")
 MADE = re.compile(r": ([\d.]+)s for ([\d.]+)s of audio")
@@ -512,7 +514,7 @@ class Host:
         self.book = self.job = ""
         self.engine = self.open()
         self.engine.speech_ready()
-        self.voice = self.engine.voice()
+        self.voice = self.trained_voice() if args.trained else self.engine.voice()
         for shown in self.shown() if args.with_ else []:
             self.engine.call("receivers.remove", id=shown["id"])
 
@@ -520,6 +522,21 @@ class Host:
         self.runs += 1
         link = {"MIMVOX_LINK": str(Path(self.args.server).resolve())} if self.args.with_ else {}
         return Engine(self.machine, self.out / f"host-{self.runs}.log", link)
+
+    def trained_voice(self) -> str:
+        """A voice trained for a moment on a book of the lab's own: how good it is does not matter, its work does."""
+        name = "Lab trained"
+        for voice in self.engine.call("voices.list")["voices"]:
+            if voice["name"] == name and voice["trained"]:
+                return voice["id"]
+        sound, _ = book_sound(self, 3)
+        vid = self.engine.call("voices.create", name=name, language="en")["voice"]["id"]
+        self.engine.call("dataset.add", voice_id=vid, part_index=1, path=str(sound), language="en")
+        end = self.engine.job_end(self.engine.call("train.start", voice_id=vid, epochs=5)["job"], 3600)
+        if end["event"] != "train.done":
+            raise LabError(f"the training: {end}")
+        self.engine.speech_ready()
+        return vid
 
     def add(self, line: str) -> str:
         before = {r["id"] for r in self.shown()}
@@ -1127,6 +1144,7 @@ def main() -> int:
         command.add_argument("--model", required=True)
     for command in (book, again, long, wrong):
         command.add_argument("--no-check", action="store_true", help="hear it later, with `check`")
+        command.add_argument("--trained", action="store_true", help="with a trained voice, which only the host has")
         command.add_argument("--with", dest="with_", default="", metavar="NAMES")
         command.add_argument("--server", default=os.environ.get("MIMVOX_LINK", ""), help="mimvox-server for the link")
     args = parser.parse_args()
