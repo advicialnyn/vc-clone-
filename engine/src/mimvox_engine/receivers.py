@@ -88,6 +88,7 @@ class Receiver(Lane):
         self.speech_s = 0.0
         self._client: WorkerClient | None = None
         self._connections = 0
+        self._no_room: set[str] = set()  # models that run on its processor although it has a card
         self._again: asyncio.TimerHandle | None = None
         self._wait = 1.0
 
@@ -117,7 +118,7 @@ class Receiver(Lane):
         return self.connected and not self.busy and self.models.get(backend.name) in ("ready", "idle")
 
     def on_card(self, backend: TtsBackend) -> bool:
-        return self.device not in (None, "", "cpu")
+        return self.device not in (None, "", "cpu") and backend.name not in self._no_room
 
     def open(self) -> None:
         """Runs the link, which connects by itself and again after a break."""
@@ -181,6 +182,7 @@ class Receiver(Lane):
             log.info("%s is not connected: %s", self.label, reason or "turned off")
         self.connected, self.reason, self.by = False, reason, by if isinstance(by, str) and by else None
         self.models, self.busy = {}, False
+        self._no_room.clear()
         RECEIVERS.changed()
 
     async def close(self) -> None:
@@ -239,6 +241,10 @@ class Receiver(Lane):
                 self._disconnected("lost")
             raise
         await aio.run_io(_check_sound, attempt.out)
+        if done.get("device") == "cpu":
+            self._no_room.add(block.backend.name)
+        else:
+            self._no_room.discard(block.backend.name)
         self.learn(block, float(done.get("elapsed_s") or 0.0) if cold else attempt.ran())
         if not attempt.lost:
             self.blocks += 1

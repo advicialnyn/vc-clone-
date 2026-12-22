@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 import soundfile as sf
 from mimvox_engine import aio, backends, book, config, lanes, speech, tts, workerproc
-from mimvox_engine.backends import SynthParams, clone, omnivoice
+from mimvox_engine.backends import SynthParams, clone, holos, omnivoice
 from mimvox_engine.registry import EngineError
 from mimvox_engine.workerproc import WorkerClient, WorkerDied, WorkerError
 
@@ -142,6 +142,27 @@ def test_loading_ahead_tells_where_the_model_runs(tmp_path):
     asyncio.run(b.prepare())
     assert b.on_cpu()
     assert b.limits() == {"timeout": None, "stall": omnivoice.CPU_STALL_S}
+
+
+@pytest.mark.parametrize("make", [omnivoice.OmniVoiceBackend, lambda: clone.VOXCPM, lambda: holos.HOLOS])
+def test_a_model_moved_to_the_processor_can_go_back_to_the_card(monkeypatch, make):
+    b, stopped = make(), []
+
+    class Client:
+        async def stop(self):
+            stopped.append(self)
+
+    monkeypatch.setattr(config, "torch_device", lambda runtime: "cuda")
+    for name, value in {"_client": Client(), "_cpu": True, "_runtime": {}, "last_load": {"device": "cpu"}}.items():
+        monkeypatch.setattr(b, name, value)
+    monkeypatch.setattr(type(b), "_ensure_client", lambda self, *runtime: None)
+    if isinstance(b, omnivoice.OmniVoiceBackend):
+        b._device = "cuda"
+    assert b.on_cpu()
+    asyncio.run(b.try_card_again())
+    assert not b.on_cpu() and not b.loaded() and len(stopped) == 1
+    asyncio.run(b.try_card_again())
+    assert len(stopped) == 1
 
 
 def test_a_model_that_is_quicker_on_a_macs_processor_is_not_a_last_resort(monkeypatch):

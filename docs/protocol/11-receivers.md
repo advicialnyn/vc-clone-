@@ -170,7 +170,9 @@ block is on disk. `Lanes.width(backend, lang)` says how many blocks to ask for a
   graphics card, the host's lane is only the last resort, so it does not load the model for nothing. That is the one limit
   of "never slower": it takes such a host to be slower than any card. It helps all the same when its speed is known, from
   speech it made in the last 10 minutes, and is not worse than a receiver's. A model that is quicker on a Mac's processor
-  than on its graphics card counts as one on a card.
+  than on its graphics card counts as one on a card. A receiver that answers with `device: "cpu"`, because its card had no
+  room for the model, counts as one without a card for that model until it answers otherwise. It tries its card again with
+  the first block after 5 minutes.
 - **Training** stops a model of the host that is still loading for a block another lane has made.
 - Pause, cancel and quitting stop the blocks that are waited for on every lane.
 - Training stays on the host.

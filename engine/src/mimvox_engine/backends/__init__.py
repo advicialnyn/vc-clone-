@@ -90,6 +90,9 @@ class TtsBackend(abc.ABC):
         """Much slower than on a graphics card."""
         return False
 
+    async def try_card_again(self) -> None:  # noqa: B027
+        """The next request goes to the graphics card again after the model had no room there."""
+
     def count_tokens(self, text: str) -> int:
         return max(1, len(text) // 3)
 

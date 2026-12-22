@@ -120,6 +120,12 @@ class HolosBackend(TtsBackend):
         on_cpu = self._cpu or gpu_fallback.on_cpu(gpu_fallback.SPEECH)
         return on_cpu or config.torch_device(self._runtime) == "cpu"
 
+    async def try_card_again(self) -> None:
+        if self._cpu and self._client is not None:
+            await self._client.stop()
+            self._client, self._cpu = None, False
+            self._warm.clear()
+
     async def _ensure_loaded(self) -> None:
         self.check_allowed()
         if self.loaded():

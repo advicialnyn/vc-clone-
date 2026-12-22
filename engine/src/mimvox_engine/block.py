@@ -20,6 +20,8 @@ from .registry import REQUEST, Context, EngineError, method
 HOLDER = "receiver"
 _LANG = re.compile(r"[a-z]{2,3}(-[a-z0-9]{2,8}){0,2}", re.IGNORECASE | re.ASCII)  # it becomes part of a file's name
 _STYLE = re.compile(r"[a-z]{1,20}", re.ASCII)
+CARD_AGAIN_S = 300.0
+_NO_ROOM: dict[str, float] = {}  # since when a model runs on the processor of a computer with a card
 _AT_WORK: dict[str, asyncio.Task[dict[str, Any]]] = {}
 _FOLLOWED: list[Context | None] = [None]
 _TOLD: list[dict[str, Any] | None] = [None]
@@ -104,16 +106,26 @@ async def _make(
 ) -> dict[str, Any]:
     if backend.transcript and not how.reference_text and not await aio.run_io(_transcript_fits, clip):
         raise EngineError("bad_request", t("backends.could_not_speak", model=backend.label), f"no transcript of {clip}")
+    if time.monotonic() - _NO_ROOM.get(backend.name, math.inf) >= CARD_AGAIN_S:
+        del _NO_ROOM[backend.name]
+        await backend.try_card_again()
     await backend.prepare()
     began = time.monotonic()
-    path = await backend.synthesize(text, lang, str(clip), how)
+    try:
+        path = await backend.synthesize(text, lang, str(clip), how)
+    finally:
+        device = "cpu" if backend.on_cpu() else _device(ctx)
+        if device == "cpu" != _device(ctx):
+            _NO_ROOM.setdefault(backend.name, time.monotonic())
+        else:
+            _NO_ROOM.pop(backend.name, None)
     elapsed = time.monotonic() - began
     seconds = await aio.run_io(lambda: sf.info(path).duration)
     return {
         "path": path,
         "duration_s": round(seconds, 3),
         "elapsed_s": round(elapsed, 3),
-        "device": "cpu" if backend.on_cpu() else _device(ctx),
+        "device": device,
     }
 
 

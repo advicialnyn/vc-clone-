@@ -317,6 +317,13 @@ class OmniVoiceBackend(TtsBackend):
     def on_cpu(self) -> bool:
         return (self.last_load.get("device") or self._device) == "cpu"
 
+    async def try_card_again(self) -> None:
+        if self._cpu and self._client is not None and self._runtime is not None:
+            await self._client.stop()
+            self._client, self._cpu, self.last_load = None, False, {}
+            self._warm.clear()
+            self._ensure_client(self._runtime)
+
     def limits(self) -> dict[str, float | None]:
         """``WorkerClient.call`` limits of a synth, warm or inspect call."""
         return {"timeout": None, "stall": CPU_STALL_S} if self.on_cpu() else {"timeout": SYNTH_TIMEOUT_S}

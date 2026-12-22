@@ -82,7 +82,8 @@ for line in sys.stdin:
         Path(msg["out"]).write_bytes(b"RIFF, or so it says")
     if text == "no file":
         Path(msg["out"]).unlink()
-    say(id=msg["id"], ok=True, result={"path": msg["out"], "duration_s": 2.0, "elapsed_s": 0.1, "device": "RTX"})
+    say(id=msg["id"], ok=True, result={"path": msg["out"], "duration_s": 2.0, "elapsed_s": 0.1,
+                                          "device": "cpu" if text == "no room" else "RTX"})
 """
 
 
@@ -375,6 +376,19 @@ def test_what_fails_there_is_made_here(run, tmp_path, how):
             assert sum("address" in msg for msg in log(tmp_path)) == 2
 
     run(body)
+
+
+def test_a_receiver_without_room_on_its_card_counts_as_one_without_a_card(run, tmp_path):
+    async def body(ctx, where):
+        await receivers.receivers_add(ctx, {"address": LINE})
+        await ctx.until(connected)
+        voice, lane, seen = Voice(work=9.0, cpu=True), where.receivers[0], []
+        for text in ("fine", "no room", "fine"):
+            assert await make(where, tmp_path, text, voice) == f"far:{text}"
+            seen.append((lane.on_card(voice), where.width(voice, "en")))
+        return seen
+
+    assert run(body) == [(True, 2), (False, 3), (True, 2)]
 
 
 def test_a_receiver_that_is_back_at_once_is_not_taken_for_lost(run, tmp_path):
