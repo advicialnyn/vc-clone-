@@ -1,5 +1,6 @@
 mod engine;
 mod licence;
+mod receive;
 mod voices;
 
 use std::net::SocketAddr;
@@ -26,7 +27,7 @@ struct Cli {
     #[arg(long, default_value = mimvox_api::DEFAULT_BIND)]
     bind: SocketAddr,
     /// Data folder (default: MIMVOX_DATA, then location.toml, then the platform default, as the app).
-    #[arg(long)]
+    #[arg(long, global = true)]
     data_dir: Option<PathBuf>,
     /// Ask for the token on loopback too.
     #[arg(long)]
@@ -56,6 +57,8 @@ enum Command {
     /// Connects this computer's engine to one receiver; the engine starts it and tells it the address.
     #[command(hide = true)]
     Link,
+    /// Make speech for a Mimvox on another computer instead of serving the API; prints the line to give it.
+    Receive(receive::Options),
 }
 
 #[derive(Subcommand)]
@@ -101,6 +104,10 @@ fn run(cli: Cli) -> anyhow::Result<()> {
         Some(Command::Token { action: TokenAction::New }) => return new_token(&data_dir),
         Some(Command::Licence { action }) => return licence::run(action, &data_dir, named),
         Some(Command::Link) => return mimvox_receivers::link::run(&data_dir),
+        Some(Command::Receive(options)) => {
+            let runtime = tokio::runtime::Builder::new_multi_thread().enable_all().build()?;
+            return runtime.block_on(receive::run(options, data_dir, named));
+        }
         None if cli.show_token => return show_token(&data_dir),
         None => {}
     }
