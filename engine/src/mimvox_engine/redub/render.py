@@ -381,7 +381,7 @@ async def respeak(
         """Line ``i`` and, with free lanes, the next ones, each where the lines before it should leave it."""
         width = LANES.width(backend, lang)
         free = width - sum(not a.task.done() for a in asked.values())
-        for j in range(i, min(i + 2 * width, n)):
+        for j in range(i, min(i + 2 * width, n) if width > 1 else i + 1):
             if j > i and j not in asked and free <= 0:
                 return
             await read_to(j)
@@ -394,8 +394,8 @@ async def respeak(
 
     async def line(i: int, last_end: float | None) -> tuple[_Line, float] | None:
         while True:
-            if i not in asked or not asked[i].task.done():
-                await ask_ahead(i, last_end)
+            await ask_ahead(i, last_end)
+            if not asked[i].task.done():
                 await asyncio.wait(
                     [a.task for a in asked.values() if not a.task.done()], return_when=asyncio.FIRST_COMPLETED
                 )
