@@ -5,7 +5,7 @@ use crate::engine::protocol;
 use crate::i18n::{t, tf};
 use crate::state::AppState;
 use crate::ui::components::Tone;
-use crate::ui::{book, errors, history, playbar, refclip, shell, speak};
+use crate::ui::{book, editor, errors, history, playbar, refclip, shell, speak};
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 
@@ -42,9 +42,14 @@ pub fn follows(s: &AppState) -> bool {
     s.settings.autoplay && s.playbar.listening
 }
 
-/// A recording is being made, or the sound of a chapter or of a result the user pressed is on its way.
+/// A recording is being made, or the sound of a chapter, of a result or of Studio's mix that the user pressed is on its
+/// way.
 pub(in crate::ui) fn held(s: &AppState) -> bool {
-    s.record.recording() || refclip::recording(s) || book::fetching_chapter(s) || history::fetching_play(s)
+    s.record.recording()
+        || refclip::recording(s)
+        || book::fetching_chapter(s)
+        || history::fetching_play(s)
+        || editor::fetching_mix(s)
 }
 
 pub fn advance(s: &mut AppState) {
@@ -225,7 +230,7 @@ pub(in crate::ui) const ASKED: &[shell::Asked] = &[shell::Asked {
 }];
 
 #[cfg(test)]
-pub(super) mod tests {
+pub(in crate::ui) mod tests {
     use super::super::{QueueState, Status, add, pump, retry, store};
     use super::*;
     use crate::engine::protocol::{EngineError, Event};
@@ -365,7 +370,7 @@ pub(super) mod tests {
         Item { path: Some(made.0.clone()), play: Some(made.0.clone()), ..item(id, Status::Done) }
     }
 
-    fn app() -> AppState {
+    pub fn app() -> AppState {
         let mut s = AppState::default();
         s.shell.asked = Some(Vec::new());
         s.shell.set_engine(EngineStatus::Ready { device: None, tts: Some("ready".into()), rvc: Some("ready".into()) });
@@ -395,7 +400,7 @@ pub(super) mod tests {
         hear(s, &EngineMsg::Event(Event { event: name.into(), job: Some(job.into()), data }));
     }
 
-    fn begin(s: &mut AppState, job: &str) {
+    pub fn begin(s: &mut AppState, job: &str) {
         assert!(pump(s));
         answer(s, Ok(json!({ "job": job })));
     }
@@ -404,7 +409,7 @@ pub(super) mod tests {
         event(s, job, "tts.chunk", json!({ "path": path, "duration_s": 10.0, "segments": of, "rtf": 0.1 }));
     }
 
-    fn finish(s: &mut AppState, job: &str, made: &Made) {
+    pub fn finish(s: &mut AppState, job: &str, made: &Made) {
         event(s, job, "tts.done", json!({ "path": made.0, "path_play": made.0, "duration_s": 10.0 }));
     }
 
@@ -421,7 +426,7 @@ pub(super) mod tests {
         s.playbar.opened.iter().flatten().map(|p| p.to_string_lossy().into_owned()).collect()
     }
 
-    fn new(text: &str) -> super::super::New {
+    pub fn new(text: &str) -> super::super::New {
         super::super::tests::new(text)
     }
 
