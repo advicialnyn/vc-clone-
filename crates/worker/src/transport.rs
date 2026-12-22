@@ -28,6 +28,8 @@ pub enum Trouble {
     /// The server does not want the part any more.
     Gone,
     Answered(StatusCode),
+    /// The store's answer to an upload; the next try has a new link.
+    NotStored(StatusCode),
     Lost(&'static str),
 }
 
@@ -37,7 +39,7 @@ impl Trouble {
         match self {
             Self::Gone => false,
             Self::Answered(status) => !matches!(status.as_u16(), 400 | 401 | 403 | 404),
-            Self::Lost(_) => true,
+            Self::NotStored(_) | Self::Lost(_) => true,
         }
     }
 }
@@ -46,7 +48,7 @@ impl fmt::Display for Trouble {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Gone => f.write_str("the part is no longer wanted"),
-            Self::Answered(status) => write!(f, "the answer was {}", status.as_u16()),
+            Self::Answered(status) | Self::NotStored(status) => write!(f, "the answer was {}", status.as_u16()),
             Self::Lost(why) => f.write_str(why),
         }
     }
@@ -124,7 +126,11 @@ impl Server {
         let file = File::open(file).map_err(|_| Trouble::Lost("the file cannot be read"))?;
         // The time limit of a blocking request holds for its whole body.
         let within = TIMEOUT + Duration::from_secs(bytes / SLOWEST);
-        accepted(self.http.put(address(&link.url)?).timeout(within).body(Body::sized(file, bytes))).map(drop)
+        let request = self.http.put(address(&link.url)?).timeout(within).body(Body::sized(file, bytes));
+        accepted(request).map(drop).map_err(|trouble| match trouble {
+            Trouble::Answered(status) => Trouble::NotStored(status),
+            other => other,
+        })
     }
 
     fn post(&self, what: &str, body: &impl Serialize) -> Result<RequestBuilder, Trouble> {

@@ -43,6 +43,9 @@ struct Cloud {
     refuse_delivered: usize,
     /// Every request to the server is answered with this.
     refusal: Option<u16>,
+    /// Every request for an upload link is answered with this.
+    link_refusal: Option<u16>,
+    links: usize,
     asked: usize,
     /// How long a voice takes to arrive.
     slow_voice: Duration,
@@ -75,6 +78,10 @@ async fn work(Shared(cloud): Shared<Held>, Named(token): Named<String>) -> (Stat
 
 async fn link(Shared(cloud): Shared<Held>, Json(file): Json<FileIn>) -> (StatusCode, Json<Link>) {
     let mut cloud = cloud.lock().unwrap();
+    cloud.links += 1;
+    if let Some(status) = cloud.link_refusal {
+        return (StatusCode::from_u16(status).unwrap(), Json(cloud.link("out", &file.name)));
+    }
     (cloud.answer("link"), Json(cloud.link("out", &file.name)))
 }
 
@@ -583,7 +590,7 @@ fn an_engine_that_does_not_start_is_reported_without_its_words() {
 }
 
 #[test]
-fn a_lasting_refusal_is_not_asked_again() {
+fn a_lasting_refusal_of_the_server_is_not_asked_again() {
     for status in [400, 401, 403, 404] {
         let setup = Setup::new(&[TEXT]);
         setup.cloud().refusal = Some(status);
@@ -592,15 +599,26 @@ fn a_lasting_refusal_is_not_asked_again() {
         assert_eq!(setup.cloud().asked, 2, "{status}");
 
         let setup = Setup::new(&[TEXT]);
-        setup.cloud().put_answers = [status; 4].into();
+        setup.cloud().link_refusal = Some(status);
         assert_eq!(setup.run().code, Some(0));
-        assert_eq!((setup.failure().0.as_str(), setup.cloud().puts.len()), ("upload", 1), "{status}");
+        assert_eq!((setup.failure().0.as_str(), setup.cloud().links), ("upload", 1), "{status}");
     }
-    for status in [408, 429, 503] {
+    let setup = Setup::new(&[TEXT]);
+    setup.cloud().link_refusal = Some(503);
+    assert_eq!(setup.run().code, Some(0));
+    assert_eq!((setup.failure().0.as_str(), setup.cloud().links), ("upload", 4));
+}
+
+#[test]
+fn an_upload_the_store_refuses_is_tried_again_with_a_new_link() {
+    for status in [400, 401, 403, 404, 410, 429] {
         let setup = Setup::new(&[TEXT]);
         setup.cloud().put_answers = [status].into();
         assert_eq!(setup.run().code, Some(0));
         assert!(matches!(setup.end(), End::Done { .. }), "{status}");
+        let cloud = setup.cloud();
+        assert_eq!(cloud.puts, ["out/out-0000.wav", "out/out-0000.wav", "out/out-0000.result.json"], "{status}");
+        assert_eq!(cloud.links, 3, "{status}");
     }
 }
 
