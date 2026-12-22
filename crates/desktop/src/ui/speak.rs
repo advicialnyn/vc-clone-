@@ -950,7 +950,7 @@ pub fn speech_estimate(text: &str) -> Option<String> {
 }
 
 fn speech_s(text: &str, speed: f32) -> f32 {
-    text.split_whitespace().count() as f32 / WORDS_PER_S / speed.max(0.5)
+    super::design::speech_seconds(text) / speed.max(0.5)
 }
 
 /// How long the queue's items take, with what is left of the one being made.

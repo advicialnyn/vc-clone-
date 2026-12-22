@@ -530,7 +530,7 @@ fn too_long(s: &AppState) -> bool {
 }
 
 /// Words at Speak's pace; Chinese and Japanese, written without spaces, at five characters a second.
-fn speech_seconds(text: &str) -> f32 {
+pub(super) fn speech_seconds(text: &str) -> f32 {
     let dense = |c: &char| matches!(*c as u32, 0x3040..=0x30FF | 0x3400..=0x4DBF | 0x4E00..=0x9FFF | 0xF900..=0xFAFF);
     let chars = text.chars().filter(dense).count() as f32;
     let words = text.chars().map(|c| if dense(&c) { ' ' } else { c }).collect::<String>().split_whitespace().count();

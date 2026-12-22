@@ -1225,6 +1225,27 @@ mod tests {
     }
 
     #[test]
+    fn the_header_counts_text_without_spaces_by_its_characters() {
+        let _heavy = CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        // Each text is 600 s of speech, or 300 s at double the speed.
+        for (text, speed, time) in [
+            ("今日は".repeat(1000), 1.0, "10"),
+            ("你好".repeat(1500), 2.0, "5"),
+            ("word ".repeat(1560), 1.0, "10"),
+            ("слово ".repeat(1560), 2.0, "5"),
+        ] {
+            let said = summary(|s| {
+                scene_empty(s);
+                let id = demo(s, &text, "Sage", "en", "auto");
+                let item = s.queue.items.iter_mut().find(|i| i.id == id).unwrap();
+                (item.preset, item.params) = ("speak zonos Best me en 1".into(), json!({ "speed": speed }));
+                book::note_speed(s, "speak zonos Best me en 1".into(), 1.0);
+            });
+            assert_eq!(said, Some(format!("1 waiting · about {time}\u{a0}min left")), "{:.12}", text);
+        }
+    }
+
+    #[test]
     fn the_header_gives_the_same_guess_as_speak_before_the_first_measurement() {
         let _heavy = CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
         assert_eq!(summary(scene_left).as_deref(), Some("2 waiting · about 5\u{a0}min – 10\u{a0}min left"));
