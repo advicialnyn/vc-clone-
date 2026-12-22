@@ -210,6 +210,7 @@
   "tab.queue": "Antrean",
   "tab.queue_count": "Antrean ({n})",
   "queue.paused_why": "Antrean dijeda. {why}",
+  "queue.retry_failed": "Coba lagi yang gagal",
   "queue.added": "Ditambahkan ke antrean. Menunggu: {n}.",
   "queue.engine_stopped": "Mesin berhenti tiga kali saat membuat ini.",
   "queue.title": "Antrean",

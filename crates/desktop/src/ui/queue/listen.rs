@@ -240,7 +240,7 @@ pub(in crate::ui) const ASKED: &[shell::Asked] = &[shell::Asked {
 
 #[cfg(test)]
 pub(in crate::ui) mod tests {
-    use super::super::{QueueState, Status, add, pump, retry, store};
+    use super::super::{QueueState, Status, add, pump, retry, retry_failed, store};
     use super::*;
     use crate::engine::protocol::{EngineError, Event};
     use crate::ui::{settings, shell::EngineStatus};
@@ -628,6 +628,32 @@ pub(in crate::ui) mod tests {
             finish(&mut s, "j3", &b);
             end_track(&mut s);
             assert_eq!(now(&s), Some((2, false)), "{sounded}");
+        }
+    }
+
+    #[test]
+    fn all_failed_items_tried_again_play_in_their_order_after_what_waits() {
+        let made = Made::new("again-a.wav");
+        let failed =
+            || vec![item(1, Status::Failed), item(2, Status::Stopped), done(3, &made), item(4, Status::Failed)];
+        for waiting in [false, true] {
+            let mut s = app();
+            let mut items = failed();
+            if waiting {
+                items.push(item(5, Status::Waiting));
+            }
+            s.queue.load(file(items));
+            retry_failed(&mut s);
+            let order: Vec<u64> = s.queue.items.iter().filter(|i| i.status == Status::Waiting).map(|i| i.id).collect();
+            assert_eq!(order, if waiting { vec![5, 1, 4] } else { vec![1, 4] });
+            assert_eq!(s.queue.get(2).unwrap().status, Status::Stopped, "the user stopped it");
+            for id in order {
+                begin(&mut s, "j");
+                chunk(&mut s, "j", "part", 1);
+                assert_eq!(now(&s), Some((id, true)), "{waiting}");
+                finish(&mut s, "j", &made);
+                end_track(&mut s);
+            }
         }
     }
 

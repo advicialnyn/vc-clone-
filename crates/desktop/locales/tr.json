@@ -213,6 +213,7 @@
   "tab.queue": "Kuyruk",
   "tab.queue_count": "Kuyruk ({n})",
   "queue.paused_why": "Kuyruk duraklatıldı. {why}",
+  "queue.retry_failed": "Başarısızları yeniden dene",
   "queue.added": "Kuyruğa eklendi. Bekleyen: {n}.",
   "queue.engine_stopped": "Bu öğe oluşturulurken motor üç kez durdu.",
   "queue.title": "Kuyruk",

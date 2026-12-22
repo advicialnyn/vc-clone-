@@ -216,6 +216,7 @@
   "tab.queue": "Очередь",
   "tab.queue_count": "Очередь ({n})",
   "queue.paused_why": "Очередь на паузе. {why}",
+  "queue.retry_failed": "Повторить неудачные",
   "queue.added": "Добавлено в очередь. Ожидают: {n}.",
   "queue.engine_stopped": "Движок трижды остановился при создании этой записи.",
   "queue.title": "Очередь",

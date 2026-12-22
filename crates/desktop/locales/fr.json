@@ -213,6 +213,7 @@
   "tab.queue": "File",
   "tab.queue_count": "File ({n})",
   "queue.paused_why": "La file est en pause. {why}",
+  "queue.retry_failed": "Réessayer les échecs",
   "queue.added": "Ajouté à la file. En attente : {n}.",
   "queue.engine_stopped": "Le moteur s'est arrêté trois fois pendant cette génération.",
   "queue.title": "File",

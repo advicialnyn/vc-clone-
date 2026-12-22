@@ -98,6 +98,11 @@ fn header(s: &AppState, p: Palette, clearable: bool) -> El {
         .key("queue-pause")
         .on_press(|s| s.queue.set_paused(!s.queue.paused));
     let pause = if paused { pause } else { pause.help(t("queue.pause_help")) };
+    let failed = s.queue.items.iter().any(|i| i.status == Status::Failed);
+    let again = Button::new(t("queue.retry_failed")).small().key("queue-try-failed").on_press(|s| {
+        s.queue.clearing = false;
+        super::retry_failed(s);
+    });
     let clear = Button::new(t("queue.clear"))
         .small()
         .icon(&icons::TRASH)
@@ -111,6 +116,7 @@ fn header(s: &AppState, p: Palette, clearable: bool) -> El {
         .center_y()
         .child(text(t("queue.title")).font(ty::TITLE).color(p.text).grow(1.0).min_w(0.0))
         .child(playbar::autoplay_button(s, p))
+        .children(failed.then(|| again.build(p)))
         .child(pause.build(p))
         .child(clear.build(p))
 }
@@ -503,6 +509,19 @@ pub(in crate::ui) fn scene_paused_memory(s: &mut AppState) {
     s.queue.out_of_memory(1, why.into());
 }
 
+fn scene_failed(s: &mut AppState) {
+    scene_empty(s);
+    for (said, failed) in [("The first text.", true), ("The second text.", false), ("The third text.", true)] {
+        let id = demo(s, said, "Sage", "en");
+        s.queue.started(id);
+        if failed {
+            s.queue.failed(id, "The voice model stopped while it was speaking.".into());
+        } else {
+            s.queue.stopped(id);
+        }
+    }
+}
+
 fn scene_clear_confirm(s: &mut AppState) {
     scene_mixed(s);
     s.queue.clearing = true;
@@ -534,6 +553,7 @@ pub fn scenes() -> &'static [crate::ui::Scene] {
         ("queue_again_menu", scene_again_menu),
         ("queue_model_menu_commercial", scene_model_menu_commercial),
         ("queue_paused_memory", scene_paused_memory),
+        ("queue_failed", scene_failed),
         ("queue_clear_confirm", scene_clear_confirm),
         ("queue_waits", scene_waits),
     ]
@@ -936,6 +956,17 @@ mod tests {
 
         let by_the_user = drawn(speak::scene_idle_queue);
         assert_eq!(keys(&by_the_user, "speak-queue-paused").len(), 0);
+    }
+
+    #[test]
+    fn all_failed_items_are_tried_again_by_one_button() {
+        let _heavy = CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        let mut rt = drawn(scene_failed);
+        assert_eq!(keys(&rt, "queue-try-failed").len(), 1);
+        click(&mut rt, "queue-try-failed");
+        let items: Vec<_> = rt.state.queue.items.iter().map(|i| (i.id, i.status, i.starts)).collect();
+        assert_eq!(items, [(2, Status::Stopped, 1), (1, Status::Waiting, 0), (3, Status::Waiting, 0)]);
+        assert_eq!(keys(&rt, "queue-try-failed").len(), 0, "a stopped item alone does not show it");
     }
 
     #[test]

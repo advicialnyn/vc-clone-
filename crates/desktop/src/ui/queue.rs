@@ -477,6 +477,13 @@ pub fn retry(s: &mut AppState, id: u64) {
     }
 }
 
+pub fn retry_failed(s: &mut AppState) {
+    let failed: Vec<u64> = s.queue.items.iter().filter(|i| i.status == Status::Failed).map(|i| i.id).collect();
+    for id in failed {
+        retry(s, id);
+    }
+}
+
 /// The queue starts nothing now, however many items wait.
 fn held_back(s: &AppState) -> bool {
     s.queue.paused || modules::busy_job(s).is_some()
