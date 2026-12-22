@@ -20,6 +20,8 @@ pub(super) fn book(
         params["m4b"] = false.into();
     }
     let m4b = params["m4b"] == true;
+    // With the app's own name for the book the engine goes on with one it has.
+    params.as_object_mut().map(|params| params.remove("ref"));
     let asked: Vec<Value> = chapters
         .iter()
         .map(|&(at, _)| numbered(&params["chapters"], at))
@@ -96,9 +98,8 @@ fn chapters(part: &Part) -> Result<Vec<(u32, Option<u32>)>, Failure> {
 fn numbered(chapters: &Value, at: u32) -> Option<Value> {
     let mut chapter = chapters.get(at as usize)?.clone();
     let fields = chapter.as_object_mut()?;
-    let number = fields.entry("number").or_insert(Value::Null);
-    if number.is_null() {
-        *number = (at + 1).into();
+    if fields.get("number").and_then(Value::as_u64).is_none_or(|number| number == 0) {
+        fields.insert("number".into(), (at + 1).into());
     }
     // The engine's `_clean_chapters` names an untitled chapter by its place in the request, which here is only a part
     // of the book.

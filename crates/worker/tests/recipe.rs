@@ -356,6 +356,26 @@ fn a_chapter_that_has_a_number_keeps_it() {
 }
 
 #[test]
+fn a_number_the_engine_would_ignore_is_the_chapters_place_in_the_book() {
+    for number in [json!(0), json!(-3), json!(1.5), json!("9"), json!(true), json!(null)] {
+        let setup = Setup::new();
+        let mut recipe = book(&["One.", "Two."], &[&[0], &[1]]);
+        recipe.params["chapters"][1]["number"] = number.clone();
+        setup.run(recipe, &[1], Recorder::default()).0.unwrap();
+        assert_eq!(setup.requests("book.start")[0]["chapters"][0]["number"], 2, "{number}");
+    }
+}
+
+#[test]
+fn a_book_never_goes_on_with_one_the_engine_has() {
+    let setup = Setup::new();
+    let mut recipe = book(&["One."], &[&[0]]);
+    recipe.params["ref"] = "the apps own name".into();
+    setup.run(recipe, &[0], Recorder::default()).0.unwrap();
+    assert_eq!(setup.requests("book.start")[0].get("ref"), None);
+}
+
+#[test]
 fn an_untitled_chapter_keeps_the_name_it_would_have_in_the_whole_book() {
     let setup = Setup::new();
     let mut recipe = book(&["One.", "Two.", "Three.", "Four.", "Five."], &[&[0], &[1], &[2], &[3], &[4]]);
@@ -433,12 +453,16 @@ fn chapters_are_read_in_order_when_the_positions_are_not() {
 
 #[test]
 fn two_chapters_with_one_number_are_refused_before_the_book_starts() {
-    let setup = Setup::new();
-    let mut recipe = book(&["One.", "Two."], &[&[0, 1]]);
-    recipe.params["chapters"][0]["number"] = 2.into();
-    let (ran, _) = setup.run(recipe, &[0], Recorder::default());
-    assert_eq!(ran.err().map(|f| f.code).as_deref(), Some("bad_request"));
-    assert!(setup.requests("book.start").is_empty());
+    for numbers in [[json!(2), json!(null)], [json!(0), json!(1)]] {
+        let setup = Setup::new();
+        let mut recipe = book(&["One.", "Two."], &[&[0, 1]]);
+        for (at, number) in numbers.iter().enumerate() {
+            recipe.params["chapters"][at]["number"] = number.clone();
+        }
+        let (ran, _) = setup.run(recipe, &[0], Recorder::default());
+        assert_eq!(ran.err().map(|f| f.code).as_deref(), Some("bad_request"), "{numbers:?}");
+        assert!(setup.requests("book.start").is_empty());
+    }
 }
 
 #[test]
