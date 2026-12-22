@@ -4,7 +4,7 @@ pub mod view;
 
 use super::components::Tone;
 use super::shell::{self, EngineStatus};
-use super::{history, modules, playbar, speak};
+use super::{events, history, modules, playbar, speak};
 use crate::engine::EngineMsg;
 use crate::engine::path::FullPath;
 use crate::i18n::{t, tf};
@@ -292,6 +292,10 @@ impl QueueState {
         Some((place, self.file()))
     }
 
+    pub fn not_saved(&mut self) {
+        self.dirty = true;
+    }
+
     /// Reads the queue of the data folder now in use.
     fn read(&mut self, path: FullPath) {
         let (file, unreadable) = store::open(&path, &t("queue.engine_stopped"));
@@ -414,7 +418,6 @@ fn play_last_next(s: &mut AppState) {
     shell::stop_audio(s);
 }
 
-/// True when it started an item.
 pub fn pump(s: &mut AppState) -> bool {
     if s.queue.paused
         || s.queue.refused
@@ -438,7 +441,7 @@ pub fn settle(s: &mut AppState) -> bool {
     if !s.shell.scripted()
         && let Some((place, file)) = s.queue.take_save(store::path)
     {
-        store::save_in_background(place, file);
+        store::save_in_background(place, file, || events::post_quietly(|s| s.queue.not_saved()));
     }
     read || started
 }
