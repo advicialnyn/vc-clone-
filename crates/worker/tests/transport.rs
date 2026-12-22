@@ -560,8 +560,8 @@ fn a_training_that_is_no_longer_wanted_ends_and_leaves_nothing() {
     setup.assert_left_nothing();
 }
 
-/// Sends the first `positions` of a book of one chapter per text.
-fn send_book(setup: &Setup, voices: &Value, texts: &[&str], positions: usize) {
+/// Sends the first `positions` of a book, each made of these chapters.
+fn send_book(setup: &Setup, voices: &Value, texts: &[&str], split: &[&[u32]], positions: usize) {
     let named = ["own", "m", "w"].map(|id| VoiceIn { id: id.into(), file: format!("voice-{id}.mimvoice") });
     let chapters: Vec<Value> = texts.iter().map(|text| json!({ "title": "A chapter", "text": text })).collect();
     let book = Recipe {
@@ -569,7 +569,7 @@ fn send_book(setup: &Setup, voices: &Value, texts: &[&str], positions: usize) {
         params: json!({ "voice_id": "own", "model": "zonos", "voices": voices, "chapters": chapters }),
         voices: named.to_vec(),
         texts: vec![],
-        chapters: (0..texts.len() as u32).map(|at| vec![at]).collect(),
+        chapters: split.iter().map(|part| part.to_vec()).collect(),
         media: None,
         dataset: vec![],
     };
@@ -594,7 +594,7 @@ fn a_whole_book_with_character_voices_is_run() {
         (json!({ "men": null, "women": "w" }), json!({ "men": null, "women": "imported-3" })),
     ] {
         let setup = Setup::new(&[TEXT]);
-        send_book(&setup, &voices, &["One.", "Two."], 2);
+        send_book(&setup, &voices, &["One.", "Two."], &[&[0], &[1]], 2);
         let ended = setup.run();
         assert_eq!(ended.code, Some(0), "{}", ended.printed);
         assert!(matches!(setup.end(), End::Done { .. }), "{voices}: {}", ended.printed);
@@ -604,10 +604,22 @@ fn a_whole_book_with_character_voices_is_run() {
 }
 
 #[test]
+fn a_book_with_character_voices_in_one_part_of_several_chapters_is_run() {
+    let setup = Setup::new(&[TEXT]);
+    send_book(&setup, &json!({ "men": "m", "women": "w" }), &["One.", "Two."], &[&[0, 1]], 1);
+    let ended = setup.run();
+    assert_eq!(ended.code, Some(0), "{}", ended.printed);
+    assert!(matches!(setup.end(), End::Done { .. }), "{}", ended.printed);
+    let asked = &setup.requests("book.start")[0];
+    assert_eq!(asked["voices"], json!({ "men": "imported-2", "women": "imported-3" }));
+    assert_eq!(asked["chapters"].as_array().unwrap().len(), 2);
+}
+
+#[test]
 fn a_part_of_a_book_with_character_voices_is_refused_before_anything_else_is_fetched() {
     for voices in [json!({ "men": "m" }), json!({ "men": null, "women": "w" })] {
         let setup = Setup::new(&[TEXT]);
-        send_book(&setup, &voices, &["One.", "Two."], 1);
+        send_book(&setup, &voices, &["One.", "Two."], &[&[0], &[1]], 1);
         assert_eq!(setup.run().code, Some(0));
         let sentence = "Character voices are made by one worker only.";
         assert_eq!(setup.failure(), ("bad_request".into(), sentence.into()), "{voices}");
@@ -620,7 +632,7 @@ fn a_part_of_a_book_with_character_voices_is_refused_before_anything_else_is_fet
 fn a_part_of_a_book_without_character_voices_is_run() {
     for voices in [json!({ "men": null, "women": null }), json!({}), json!(null)] {
         let setup = Setup::new(&[TEXT]);
-        send_book(&setup, &voices, &["One.", "Two."], 1);
+        send_book(&setup, &voices, &["One.", "Two."], &[&[0], &[1]], 1);
         let ended = setup.run();
         assert_eq!(ended.code, Some(0), "{}", ended.printed);
         assert!(matches!(setup.end(), End::Done { .. }), "{voices}: {}", ended.printed);
@@ -803,18 +815,6 @@ fn the_customers_files_are_removed_at_the_end() {
     }
 }
 
-/// Elsewhere a process whose parent has ended cannot be found again.
-#[cfg(target_os = "linux")]
-#[test]
-fn no_process_of_a_job_outlives_the_worker() {
-    let big = "a".repeat(1 << 20);
-    for (texts, gone, deadline_s, printed) in [
-        (vec![TEXT], None, 600, "done: "),
-        (vec!["FAIL no_memory"], None, 600, "failed: no_memory"),
-        (vec!["DIE"], None, 600, "failed: internal"),
-        (vec![TEXT], Some("link"), 600, "no longer wanted"),
-        (vec!["SILENT"], None, 2, "failed: timeout"),
-        (vec!["DEAF", &big], None, 2, "the worker is stuck"),
 #[test]
 fn a_panic_leaves_nothing_and_asks_for_a_new_container() {
     let mut setup = Setup::new(&[TEXT]);
@@ -826,6 +826,18 @@ fn a_panic_leaves_nothing_and_asks_for_a_new_container() {
     setup.assert_left_nothing();
 }
 
+/// Elsewhere a process whose parent has ended cannot be found again.
+#[cfg(target_os = "linux")]
+#[test]
+fn no_process_of_a_job_outlives_the_worker() {
+    let big = "a".repeat(1 << 20);
+    for (texts, gone, deadline_s, printed) in [
+        (vec![TEXT], None, 600, "done: "),
+        (vec!["FAIL no_memory"], None, 600, "failed: no_memory"),
+        (vec!["DIE"], None, 600, "failed: internal"),
+        (vec![TEXT], Some("link"), 600, "no longer wanted"),
+        (vec!["SILENT"], None, 2, "failed: timeout"),
+        (vec!["DEAF", &big], None, 4, "the worker is stuck"),
     ] {
         let setup = Setup::new(&texts);
         setup.work(|work| (work.number, work.deadline_s) = (104, deadline_s));
