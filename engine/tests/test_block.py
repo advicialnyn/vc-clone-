@@ -149,6 +149,66 @@ def test_a_clip_without_its_transcript_is_refused(run, clip, tmp_path, spoilt):
     assert run(body) == "bad_request"
 
 
+@pytest.mark.parametrize(
+    "more",
+    [
+        {"lang": "/../../../voices/anna/reference"},
+        {"lang": "en/../x"},
+        {"lang": "..\\\\x"},
+        {"lang": "en\n"},
+        {"lang": "e" * 40},
+        {"lang": ["en"]},
+        {"backend": "../voxcpm"},
+        {"params": "best"},
+        {"params": {"quality": "../best"}},
+        {"params": {"style": "../sad"}},
+        {"params": {"style": ["sad"]}},
+        {"params": {"reference_text": {"a": 1}}},
+        {"params": {"temperature": float("nan")}},
+        {"params": {"duration_factor": 1e9}},
+        {"timbre": 5},
+    ],
+)
+def test_no_word_of_a_host_leads_to_another_file(run, clip, tmp_path, more):
+    async def body(engine, voice):
+        engine.ask("1", "block.synth", **asked(clip, tmp_path, **more))
+        answers, _ = await engine.answered()
+        assert voice.calls == []
+        return answers["1"]["error"]["code"]
+
+    assert run(body) in ("bad_request", "not_ready")
+
+
+@pytest.mark.parametrize("lang", ["en", "yue", "zh-CN", "pt-BR"])
+def test_a_language_is_letters_and_hyphens(run, clip, tmp_path, lang):
+    async def body(engine, voice):
+        engine.ask("1", "block.synth", **asked(clip, tmp_path, lang=lang))
+        await engine.answered()
+        return voice.calls[0][1]
+
+    assert run(body) == lang
+
+
+def test_a_cancel_right_behind_its_block_is_not_lost(run, clip, tmp_path, monkeypatch):
+    async def body(engine, voice):
+        voice.go_on.clear()
+        slow = asyncio.Event()
+
+        async def run_io(fn, *args, **kwargs):  # the first request is held up in the thread pool
+            if fn == engine._data_folder_there and not slow.is_set():
+                slow.set()
+                await asyncio.sleep(0.2)
+            return fn(*args, **kwargs)
+
+        monkeypatch.setattr(server.aio, "run_io", run_io)
+        engine.ask("1", "block.synth", **asked(clip, tmp_path))
+        engine.ask("2", "block.cancel", id="1")
+        async with asyncio.timeout(5):
+            return (await engine.answered())[0]["1"]["error"]["code"]
+
+    assert run(body) == "cancelled"
+
+
 def test_one_block_at_a_time(run, clip, tmp_path):
     async def body(engine, voice):
         voice.go_on.clear()

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import asyncio
 import json
+import math
+import re
 import time
 from pathlib import Path
 from typing import Any
@@ -16,6 +18,8 @@ from .i18n import t
 from .registry import REQUEST, Context, EngineError, method
 
 HOLDER = "receiver"
+_LANG = re.compile(r"[a-z]{2,3}(-[a-z0-9]{2,8}){0,2}", re.IGNORECASE | re.ASCII)  # it becomes part of a file's name
+_STYLE = re.compile(r"[a-z]{1,20}", re.ASCII)
 _AT_WORK: dict[str, asyncio.Task[dict[str, Any]]] = {}
 _FOLLOWED: list[Context | None] = [None]
 _TOLD: list[dict[str, Any] | None] = [None]
@@ -60,16 +64,22 @@ async def block_synth(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
     if backend is None:
         raise EngineError("not_ready", t("tts.unavailable"), f"no voice model {params['backend']!r}")
     text, lang, clip = _text(params, "text"), _text(params, "lang"), Path(_text(params, "reference"))
-    timbre = params.get("timbre")
+    timbre = _text(params, "timbre") if params.get("timbre") else None
     given = params.get("params") or {}
+    if not isinstance(given, dict):
+        raise EngineError("bad_request", "'params' must be an object")
+    quality = given.get("quality") or "best"
+    style = _text(given, "style") if given.get("style") else None
+    if not _LANG.fullmatch(lang) or quality not in ("best", "fast") or (style and not _STYLE.fullmatch(style)):
+        raise EngineError("bad_request", "'lang', 'quality' or 'style' is none that Mimvox knows")
     how = SynthParams(
         out_path=Path(_text(params, "out")),
-        temperature=float(given.get("temperature", 0.8)),
-        quality=str(given.get("quality") or "best"),
-        duration_factor=float(given.get("duration_factor") or 1.0),
+        temperature=_number(given, "temperature", 0.8, 0.0, 5.0),
+        quality=quality,
+        duration_factor=_number(given, "duration_factor", 1.0, 0.1, 10.0),
         first=bool(given.get("first")),
-        reference_text=given.get("reference_text") or None,
-        style=given.get("style") or None,
+        reference_text=_text(given, "reference_text") if given.get("reference_text") else None,
+        style=style,
         timbre=Path(timbre) if timbre else None,
     )
     tts.check_backend_ready(backend)
@@ -133,6 +143,19 @@ def _text(params: dict[str, Any], key: str) -> str:
     if not isinstance(value, str) or not value.strip():
         raise EngineError("bad_request", f"'{key}' must be a non-empty string")
     return value
+
+
+def _number(params: dict[str, Any], key: str, default: float, least: float, most: float) -> float:
+    value = params.get(key)
+    if value is None:
+        return default
+    if (
+        isinstance(value, bool)
+        or not isinstance(value, int | float)
+        or not (math.isfinite(value) and least <= value <= most)
+    ):
+        raise EngineError("bad_request", f"'{key}' must be a number from {least} to {most}")
+    return float(value)
 
 
 @method("block.cancel")

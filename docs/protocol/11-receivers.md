@@ -82,10 +82,13 @@ message is at most 1 MiB; more ends the connection.
 
 - `block.synth`: `{"backend","text","lang","reference","params":{...},"timbre"?,"out"}`, `params`: `temperature`, `quality`,
   `duration_factor`, `first`, `reference_text`, `style`. Answers `{"path","duration_s","elapsed_s","device"}` when the block is
-  done, `elapsed_s` without the loading of the model. A request, not a job.
+  done, `elapsed_s` without the loading of the model. A request, not a job. As it comes from another computer, `lang` is
+  letters and hyphens only, `quality` is `best` or `fast`, `style` one plain word, and numbers are in range; else it is a
+  `bad_request`.
 - A receiver never writes down what a clip says, so it needs no Whisper: a block of a model that needs the text, without it,
   is a `bad_request`. The engine makes a transcript that came with a clip valid for the clip's new time.
-- `block.cancel`: `{"id"}` of the request. The cancelled `block.synth` answers `cancelled` once the slot is free.
+- `block.cancel`: `{"id"}` of the request. The cancelled `block.synth` answers `cancelled` once the slot is free. The
+  `block.*` requests are begun in the order they come in.
 - `block.state`: `{"device","models":[{"id","status"}],"busy"}`, and from then on the event `block.state` with the same data
   when it changes. `device` is the card's name, or `cpu`; `status` is `ready`, `idle`, `loading` or `paused`; `busy` means the
   receiver's own work, not a host's block.
@@ -136,7 +139,8 @@ block is on disk. `Lanes.width(backend, lang)` says how many blocks to ask for a
 - **Never lost.** A block that fails on a receiver is made on another lane, in the end on the host. A failure on a
   receiver never fails a job, and a lane that failed rests for 30 s, then twice as long each time, up to 10 minutes. After
   `busy` it rests for 30 s only, after `bad_request` not at all. Only an error of the host itself ends a job, and only when
-  no receiver can make the block.
+  no receiver can make the block. A sound that cannot be speech of the block's text (no WAV, broken, of an impossible length)
+  counts as a failure of the lane.
 - **The same voice.** Before a clip goes to a receiver the host writes down what it says, where the model needs that. When it
   cannot, the block stays on the host.
 - **The host's own card** is a lane as well. When the host runs the model on the processor and a receiver has it on a
@@ -156,7 +160,8 @@ an engine of its own that sees only card `n` (`CUDA_VISIBLE_DEVICES`, `HIP_VISIB
 - `receivers.add` `{"address"}`, `receivers.set` `{"id","on"?,"name"?}`, `receivers.remove` `{"id"}` answer the same list.
   Adding a host and port that are there already gives them the new code and turns them on.
 - Event `receivers` with that list, whenever a connection or a state changes.
-- Kept in `<data>/receivers.json`, readable by its owner only, because it holds the codes.
+- Kept in `<data>/receivers.json`, readable by its owner only, because it holds the codes. A drive without
+  access lists, such as exFAT, cannot keep that; the log then says so.
 
 ## Commercial mode
 

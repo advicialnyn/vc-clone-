@@ -219,7 +219,8 @@ class Server:
             handler = handlers().get(name)
             if handler is None:
                 raise EngineError("not_found", t("errors.unknown_request"), f"unknown method {name!r}")
-            await aio.run_io(self._data_folder_there)
+            if not name.startswith("block."):  # in the thread pool a block.cancel could overtake its block.synth
+                await aio.run_io(self._data_folder_there)
             if inspect.iscoroutinefunction(handler):
                 result = await handler(self, params)
             else:
