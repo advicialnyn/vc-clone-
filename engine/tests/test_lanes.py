@@ -386,11 +386,10 @@ def test_a_late_block_of_a_finished_job_is_no_fault_of_the_receiver(tmp_path):
     assert run(go()) == (False, 0.0)
 
 
-@pytest.mark.parametrize("why", [lanes.Busy(), Lost()])
-def test_a_receiver_lost_with_a_late_block_rests(tmp_path, why):
+def test_a_receiver_busy_with_somebody_else_at_a_late_block_rests(tmp_path):
     helper = Helper("far", HOST_S)
     helper.cold = True
-    helper.dies = lambda text: (30.0, why)
+    helper.dies = lambda text: (30.0, lanes.Busy())
 
     async def go():
         await read(team(helper), Voice(), texts(3), tmp_path)
@@ -571,6 +570,62 @@ def test_a_model_is_loaded_once_and_not_beside_the_next_one(tmp_path):
     run(go())
 
 
+def cut(where, helper, *at, away=1.0):
+    """The connection breaks half a second into these blocks, counted from 1, and is there again after ``away``."""
+
+    def back():
+        helper.connected = True
+        where.changed()
+
+    async def make(attempt):
+        if len(helper.calls) + 1 not in at:
+            return await Helper.make(helper, attempt)
+        helper.calls.append(attempt.block.text)
+        await asyncio.sleep(0.5)
+        helper.connected = False
+        asyncio.get_running_loop().call_later(away, back)
+        raise Lost
+
+    helper.make = make
+
+
+@pytest.mark.parametrize("load_s", [None, 35.0])
+def test_a_short_break_of_the_connection_costs_a_host_without_a_card_little(tmp_path, load_s):
+    voice, helper, said = Voice(work=HOST_S * 10, cpu=True, load_s=load_s), Helper("far", HOST_S), texts(20)
+    where = team(helper)
+    cut(where, helper, 5)
+
+    async def go():
+        out = await read(where, voice, said, tmp_path)
+        await asyncio.sleep(0)
+        return *out, where.host.loading
+
+    who, _, took, loading = run(go())
+    assert set(who) == {"far"}
+    assert took <= alone(said) + 0.5 + 1.0 + 0.2
+    assert loading is None
+    assert leftovers(tmp_path) == []
+
+
+def test_a_connection_that_breaks_again_and_again_is_left_alone_for_a_while(tmp_path):
+    voice, helper, said = Voice(), Helper("far", HOST_S), texts(60)
+    where = team(helper)
+    cut(where, helper, *range(3, 100))
+    who, _, took = run(read(where, voice, said, tmp_path))
+    assert who.count("far") == 2
+    assert len(helper.calls) <= 7
+    assert took <= alone(said) + 2
+
+
+def test_a_break_does_not_count_once_the_connection_held_again(tmp_path):
+    voice, helper, said = Voice(work=HOST_S * 10, cpu=True, load_s=35.0), Helper("far", HOST_S), texts(40)
+    where = team(helper)
+    cut(where, helper, 5, 15, 25)
+    who, _, took = run(read(where, voice, said, tmp_path))
+    assert set(who) == {"far"}
+    assert took <= alone(said) + 3 * 1.7
+
+
 def test_two_processors_share_the_work(tmp_path):
     voice, helper = Voice(cpu=True), Helper("far", HOST_S, card=False)
     where = team(helper)
@@ -617,7 +672,7 @@ def test_a_host_that_loads_its_model_does_not_hold_up_a_ready_receiver(tmp_path)
 def test_a_receiver_that_loads_its_model_is_left_to_finish(tmp_path):
     voice, helper, said = Voice(), Helper("far", HOST_S), texts(8)
     helper.cold = True
-    helper.dies = lambda text: (30.0, Lost()) if len(helper.calls) == 1 else None
+    helper.dies = lambda text: (30.0, lanes.Busy()) if len(helper.calls) == 1 else None
     where = team(helper)
 
     def drop(attempt):
@@ -833,7 +888,7 @@ def test_whatever_happens_every_block_is_there_once_and_in_time(tmp_path, seed):
             roll = chance.random()
             if roll < 0.04:
                 return 10_000.0, ConnectionError("hung")
-            return (chance.uniform(0, 5), ConnectionError("lost")) if roll < 0.12 else None
+            return (chance.uniform(0, 5), chance.choice([Lost(), OSError("full")])) if roll < 0.12 else None
 
         h.dies = dies
     where = team(*helpers)

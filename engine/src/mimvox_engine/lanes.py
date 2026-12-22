@@ -64,6 +64,7 @@ class Block:
         self.attempts: list[Attempt] = []
         self.tried = itertools.count(1)
         self.refused: set[Lane] = set()
+        self.lost_by: set[Lane] = set()
         self.error: Exception | None = None
 
     def clip(self) -> Path:
@@ -129,6 +130,7 @@ class Lane:
         self.made_at = 0.0
         self.rests_until = 0.0
         self._rest = REST_S
+        self._losses = 0  # broken connections since it last finished a block
         self._speeds: dict[Kind, tuple[tuple[float, ...], float, bool]] = {}
         self.trial_at: dict[Kind, float] = {}
         self.race_at: dict[Kind, float] = {}
@@ -163,7 +165,14 @@ class Lane:
         if longer:
             self._rest = min(2 * self._rest, LONGEST_REST_S)
 
+    def lost(self) -> None:
+        """One break is short as a rule, and until it is over the lane is not usable anyway."""
+        self._losses += 1
+        if self._losses > 1:
+            self.failed()
+
     def worked(self) -> None:
+        self._losses = 0
         self.made_at, self.rests_until, self._rest = _now(), 0.0, REST_S
 
     def speed(self, kind: Kind) -> float | None:
@@ -439,7 +448,9 @@ class Lanes:
         at_it = [a.lane for a in block.attempts]
         on_card = any(lane.on_card(block.backend) for lane in at_it)
         for lane in self._candidates(block):
-            if lane.attempt is not None or lane in at_it or lane.made_at <= began:
+            if lane.attempt is not None or lane in at_it:
+                continue
+            if lane.made_at <= began and (on_card or not lane.on_card(block.backend)):
                 continue
             if (len(at_it) == 1 or lane is self.host) and (lane.on_card(block.backend) or not on_card):
                 self._start(lane, block)
@@ -541,6 +552,8 @@ class Lanes:
                     if not other.cold:
                         other.lane.at_least(block, other.ran())
                     other.lane.drop(other)
+                if self.host.loading is not None and not self._host_helps(block.backend, self._there(block.backend)):
+                    self.host.loading.cancel()
                 self._schedule()
                 return
         aio.spawn(aio.run_io(_remove, attempt.out), name="lane-tidy")
@@ -551,12 +564,18 @@ class Lanes:
 
     def _failed(self, attempt: Attempt, exc: BaseException) -> None:
         block, lane = attempt.block, attempt.lane
-        block.refused.add(lane)
-        if attempt.lost and not isinstance(exc, Busy) and getattr(exc, "code", None) != "lost":
+        lost = getattr(exc, "code", None) == "lost"
+        if lost and lane not in block.lost_by:
+            block.lost_by.add(lane)
+        else:
+            block.refused.add(lane)
+        if attempt.lost and not isinstance(exc, Busy) and not lost:
             return  # nobody waits for it, and its folder may be gone with the job
         if lane is not self.host:
             log.warning("a block failed on %s: %s", lane.label, exc)
-            if not isinstance(exc, Refused):
+            if lost:
+                lane.lost()
+            elif not isinstance(exc, Refused):
                 lane.failed(longer=not isinstance(exc, Busy))
         elif not block.done.done():
             assert isinstance(exc, Exception)

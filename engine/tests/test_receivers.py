@@ -71,6 +71,11 @@ for line in sys.stdin:
         say(event="state", connected=False, reason="lost")
         say(id=msg["id"], ok=False, code="lost", error="lost")
         continue
+    if text == "back":
+        gone = {"event": "state", "connected": False, "reason": "lost"}
+        failed = {"id": msg["id"], "ok": False, "code": "lost", "error": "lost"}
+        print("".join(json.dumps(m) + "\n" for m in (gone, failed, state)), end="", flush=True)
+        continue
     speech(msg["out"], text, **{"empty": {"seconds": 0}, "endless": {"seconds": 300}, "rate": {"rate": 100},
                                 "channels": {"channels": 9}, "a long sentence " * 20: {"seconds": 0.1}}.get(text, {}))
     if text == "no sound":
@@ -363,10 +368,21 @@ def test_what_fails_there_is_made_here(run, tmp_path, how):
         await ctx.until(connected)
         assert await make(where, tmp_path, how, Voice(work=0.0, cpu=True)) == f"host:{how}"
         lane = where.receivers[0]
-        assert lane.resting() == (how != "bad_request")
+        assert lane.resting() == (how not in ("bad_request", "lost", "leave"))
+        assert lane.connected == (how not in ("lost", "leave", "die"))
         if how == "die":
             assert (await ctx.until(connected))["blocks"] == 0
             assert sum("address" in msg for msg in log(tmp_path)) == 2
+
+    run(body)
+
+
+def test_a_receiver_that_is_back_at_once_is_not_taken_for_lost(run, tmp_path):
+    async def body(ctx, where):
+        await receivers.receivers_add(ctx, {"address": LINE})
+        await ctx.until(connected)
+        assert await make(where, tmp_path, "back", Voice(work=0.0, cpu=True)) == "host:back"
+        assert where.receivers[0].connected
 
     run(body)
 

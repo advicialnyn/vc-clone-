@@ -87,6 +87,7 @@ class Receiver(Lane):
         self.blocks = 0
         self.speech_s = 0.0
         self._client: WorkerClient | None = None
+        self._connections = 0
         self._again: asyncio.TimerHandle | None = None
         self._wait = 1.0
 
@@ -166,6 +167,7 @@ class Receiver(Lane):
         self.called = str(msg.get("name") or "")
         if not self.connected:
             log.info("%s is connected", self.label)
+            self._connections += 1
         self.connected, self.reason, self.by = True, None, None
         self.system = str(msg.get("system") or "") or None
         self.device = str(msg.get("device") or "") or self.device
@@ -201,7 +203,7 @@ class Receiver(Lane):
         if attempt.lost:
             raise asyncio.CancelledError
         attempt.cold, attempt.began = cold, asyncio.get_running_loop().time()
-        p = block.params
+        p, connection = block.params, self._connections
         RECEIVERS.tell()
         try:
             done = await client.call(
@@ -233,6 +235,8 @@ class Receiver(Lane):
                 raise Refused(str(exc)) from exc
             if exc.code == "busy":
                 raise Busy(str(exc)) from exc
+            if exc.code == "lost" and self._client is client and self._connections == connection:
+                self._disconnected("lost")
             raise
         await aio.run_io(_check_sound, attempt.out)
         self.learn(block, float(done.get("elapsed_s") or 0.0) if cold else attempt.ran())
