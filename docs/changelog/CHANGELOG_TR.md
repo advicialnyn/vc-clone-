@@ -31,8 +31,8 @@
   artık çıkışı yeniden açıyor ve aynı yerden devam ediyor.
 * **Ticari tek bir anahtar:** artık pencerenin sol üstünde ve ticari modun açık olup olmadığını gösteriyor. Sekmeler
   pencerenin ortasında.
-* **Kitap okunurken veya ses eğitilirken bilgisayar uyanık kalıyor:** iş artık uyku moduyla kesilmiyor; ekran yine de
-  kapanabilir. Ayarlar'daki bir anahtar bunu kapatır.
+* **Konuşma oluşturulurken, kitap okunurken veya ses eğitilirken bilgisayar uyanık kalıyor:** iş artık uyku moduyla
+  kesilmiyor; ekran yine de kapanabilir. Ayarlar'daki bir anahtar bunu kapatır.
 * **Tasarım sesleri artık boğuk duyulmuyor:** dots.tts'in okuduğu 39 dilde, tasarlanan ses telaffuzu öğrendiği anadili
   konuşanın kaydındaki boğuk, "boru içindeymiş gibi" sesi alıyordu. Bu kayıtlardan 48'i temiz kayıtlarla değiştirildi.
 * **ZONOS3-Mini ile Japonca, Korece ve Çince’de tam cümleler:** yavaş konuşan bir sesle ZONOS3-Mini cümlenin ortasında

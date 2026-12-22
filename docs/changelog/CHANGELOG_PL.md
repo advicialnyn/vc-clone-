@@ -33,8 +33,8 @@
   teraz ponownie otwiera wyjście i gra dalej od tego samego miejsca.
 * **Komercyjny to jeden przełącznik:** jest teraz po lewej na górze okna i pokazuje, czy tryb komercyjny jest
   włączony. Karty są pośrodku okna.
-* **Komputer nie zasypia, gdy czyta się książka albo trenuje głos:** praca nie jest już przerywana uśpieniem; ekran może
-  się wyłączyć. Można to wyłączyć przełącznikiem w Ustawieniach.
+* **Komputer nie zasypia, gdy powstaje mowa, czyta się książka albo trenuje głos:** praca nie jest już przerywana
+  uśpieniem; ekran może się wyłączyć. Można to wyłączyć przełącznikiem w Ustawieniach.
 * **Głosy z Tworzenia nie brzmią już głucho:** w 39 językach, które czyta dots.tts, utworzony głos przejmował głuchy
   dźwięk „jak z rury” z nagrania rodzimego mówcy, od którego uczy się wymowy. 48 takich nagrań zastąpiono czystymi.
 * **Całe zdania po japońsku, koreańsku i chińsku z ZONOS3-Mini:** z głosem, który mówi powoli, ZONOS3-Mini urywał w

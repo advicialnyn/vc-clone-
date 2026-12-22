@@ -30,8 +30,8 @@
   výstup znovu otevře a pokračuje od stejného místa.
 * **Komerční je jeden přepínač:** teď je vlevo nahoře v okně a ukazuje, jestli je komerční režim zapnutý. Karty jsou
   uprostřed okna.
-* **Počítač neusne, dokud se čte kniha nebo trénuje hlas:** práce se už nepřeruší uspáním; obrazovka se může vypnout.
-  Vypnout to jde přepínačem v Nastavení.
+* **Počítač neusne, dokud se vytváří řeč, čte kniha nebo trénuje hlas:** práce se už nepřeruší uspáním; obrazovka se
+  může vypnout. Vypnout to jde přepínačem v Nastavení.
 * **Hlasy z Návrhu už nezní tlumeně:** ve 39 jazycích, které čte dots.tts, převzal navržený hlas tlumený zvuk „jako z
   trubky“ z nahrávky rodilého mluvčího, od níž se učí výslovnost. 48 takových nahrávek je nahrazeno čistými.
 * **Celé věty v japonštině, korejštině a čínštině se ZONOS3-Mini:** s hlasem, který mluví pomalu, ZONOS3-Mini přestal

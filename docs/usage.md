@@ -1052,8 +1052,12 @@ The **Queue** tab shows the items in three sections:
 - **After a restart** the queue comes back and goes on by itself, unless you paused it. An item that was being made when
   the app closed or the engine stopped is made again from its beginning; after three such starts it is marked as failed.
 
-The order of the waiting items and their texts cannot be changed; remove an item and add it again instead. Mimvox does
-not keep the computer awake, so turn sleep off for a long queue.
+The order of the waiting items and their texts cannot be changed; remove an item and add it again instead.
+
+While an item is being made, the computer does not go to sleep, so a long queue can work overnight; the screen can still
+turn off. The queue does not keep the computer awake while it is paused or only waits for other work. The switch for this
+is **Keep the computer awake** in **Settings** > **General**, on by default. It also covers a book that is read and a
+voice that trains.
 
 #### Listening to the queue
 
