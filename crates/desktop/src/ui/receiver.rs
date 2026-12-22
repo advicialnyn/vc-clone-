@@ -110,10 +110,10 @@ fn choose(s: &mut AppState, on: bool) {
     setuprun::measure_again(s);
 }
 
-/// The parts of setup a receiver has no use for.
+/// The model for all 70 languages is ticked first; one is enough to help.
 fn others() -> Vec<String> {
     let parts = setuprun::COMPONENTS.iter().map(|c| c.id);
-    parts.filter(|id| *id != "speech" && !needs(id)).map(str::to_owned).collect()
+    parts.filter(|id| !["speech", "omnivoice"].contains(id)).map(str::to_owned).collect()
 }
 
 /// The app starts in the mode it was closed in.
@@ -716,14 +716,17 @@ mod tests {
     }
 
     #[test]
-    fn first_setup_of_a_receiver_installs_only_voice_models() {
+    fn first_setup_of_a_receiver_offers_only_voice_models_and_ticks_one() {
         let mut s = AppState::default();
         super::super::onboarding::base(&mut s);
         let normal = s.setup.left_out.clone();
         choose(&mut s, true);
-        let installed: Vec<_> =
-            setuprun::COMPONENTS.iter().map(|c| c.id).filter(|id| !s.setup.left_out.iter().any(|x| x == id)).collect();
-        assert_eq!(installed, ["speech", "omnivoice", "voxcpm", "chatterbox", "zonos", "dots", "qwen", "ukrainian"]);
+        let ticked = |s: &AppState| -> Vec<&str> {
+            setuprun::COMPONENTS.iter().map(|c| c.id).filter(|id| !s.setup.left_out.iter().any(|x| x == id)).collect()
+        };
+        assert_eq!(ticked(&s), ["speech", "omnivoice"]);
+        let offered: Vec<_> = setuprun::COMPONENTS.iter().map(|c| c.id).filter(|id| needs(id)).collect();
+        assert_eq!(offered, ["omnivoice", "voxcpm", "chatterbox", "zonos", "dots", "qwen", "ukrainian"]);
         choose(&mut s, false);
         assert_eq!(s.setup.left_out, normal);
     }
