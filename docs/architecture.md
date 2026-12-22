@@ -133,11 +133,13 @@ container:
 How long the worker waits (`crates/worker/src/watchdog.rs`, `transport.rs`):
 
 - The making of a part ends at `deadline_s` seconds after the work was fetched, with `timeout`. What the engine made by
-  then is still handed over.
+  then is still handed over, and the engine has 3 more minutes to pack a trained voice.
 - While a file is handed over, the bound is on what moves. An upload that sends no byte and gets no answer for 2 minutes
-  is given up and tried again with a new link, 4 tries in all. The licence server is asked for a link, and told of a
-  file, 5 times with a minute between, so a restart of it loses nothing. A worker that is stuck in a hand-over ends after
-  10 minutes without a byte or an answer. All hand-overs end 75 minutes after the deadline, with `upload`.
+  is given up and tried again with a new link, 4 tries in all, but 2 when the store forbids it (403) and one when the
+  file is too large for it (413). The licence server is asked for a link, and told of a file, 5 times with a minute
+  between, so a restart of it loses nothing. A worker that is stuck in a hand-over ends after 10 minutes without a byte
+  or an answer. A file is given up 75 minutes after its hand-over began, and all of them 75 minutes after the deadline,
+  with `upload`.
 - So the licence server must wait longer than `deadline_s` before it gives the part to another worker: 75 minutes, one
   minute to notice and 6.5 minutes for the last report.
 

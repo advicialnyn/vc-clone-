@@ -1,4 +1,4 @@
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use mimvox_engine_client::path::FullPath;
 use mimvox_engine_client::protocol::TrainProgress;
@@ -14,6 +14,8 @@ use crate::engine::Engine;
 const EPOCHS: std::ops::RangeInclusive<u32> = 1..=2000;
 /// The engine rounds each recording's length to 10 ms.
 const LONGER_S: f64 = 2.0;
+/// For the engine to pack the trained voice.
+const EXPORT: Duration = Duration::from_secs(180);
 
 struct Paid {
     epochs: u32,
@@ -101,6 +103,7 @@ pub(super) fn train(
                     work_s: accepted.elapsed().as_secs_f32(),
                     audio_s: paid.seconds as f32,
                 };
+                sink.collects(EXPORT);
                 hand_over(sink, limits, files(engine, &voice, &data)?.into())?;
                 return Ok(ran);
             }
@@ -154,7 +157,7 @@ fn check_recordings(summary: &Value, paid: &Paid) -> Result<(), Failure> {
 /// The trained voice, then what the engine says about its training: the voice's id is made from its name and stays out.
 fn files(engine: &Engine, voice: &str, done: &Value) -> Result<[MadeFile; 2], Failure> {
     let (bundle, told) = (engine.data().join("voice.mimvoice"), engine.data().join("voice.done.json"));
-    engine.call("voices.export", json!({ "id": voice, "dest": bundle }))?;
+    engine.call_within("voices.export", json!({ "id": voice, "dest": bundle }), EXPORT)?;
     told.write(json!({ "epochs": done["epochs"], "elapsed_s": done["elapsed_s"] }).to_string())
         .map_err(|_| Failure::new("internal", "The result's details could not be saved."))?;
     let made = |name: &str, index, file: FullPath| MadeFile { name: name.into(), index, path: file.as_path().into() };

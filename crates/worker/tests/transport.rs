@@ -581,7 +581,6 @@ fn a_card_that_cannot_be_used_is_reported_as_what_another_worker_may_do() {
         }
         End::Done { .. } => panic!("the part was made"),
     }
-}
     setup.assert_left_nothing();
 }
 
@@ -593,6 +592,7 @@ fn a_card_that_cannot_be_used_is_told_to_the_container_also_without_the_server()
     let other = Setup::new(&["FAIL not_ready whisper_missing"]);
     assert_eq!(other.run().code, Some(0));
 
+}
 #[test]
 fn a_result_too_large_for_a_link_is_reported_without_asking_for_one() {
     let mut setup = Setup::new(&[TEXT]);
@@ -682,6 +682,19 @@ fn a_dataset_and_its_voice_are_gone_from_the_worker_when_the_training_ends() {
 }
 
 #[test]
+#[test]
+fn a_training_that_ended_in_time_is_handed_over_after_the_deadline() {
+    let setup = Setup::new(&[TEXT]);
+    // The watchdog comes 0.6 s after the deadline.
+    send_training(&setup, "EXPORT 10");
+    setup.work(|work| work.deadline_s = 8);
+    let ended = setup.run();
+    assert_eq!(ended.code, Some(0), "{}", ended.printed);
+    assert!(matches!(setup.end(), End::Done { .. }), "{}", ended.printed);
+    assert_eq!(setup.cloud().puts, ["out/out-0000.mimvoice", "out/out-0000.done.json"]);
+    setup.assert_left_nothing();
+}
+
 fn a_training_that_is_no_longer_wanted_ends_and_leaves_nothing() {
     let setup = Setup::new(&[TEXT]);
     send_training(&setup, "SILENT");
@@ -820,6 +833,27 @@ fn an_upload_that_keeps_failing_is_reported() {
 }
 
 #[test]
+#[test]
+fn a_file_too_large_for_the_store_is_sent_once() {
+    let setup = Setup::new(&[TEXT]);
+    setup.cloud().put_answers = [413].into();
+    assert_eq!(setup.run().code, Some(0));
+    assert_eq!(setup.failure().0, "too_large");
+    assert_eq!(setup.cloud().puts, ["out/out-0000.wav"]);
+}
+
+#[test]
+fn an_upload_that_is_forbidden_is_tried_again_once() {
+    for (answers, sent) in [([403; 4], 2), ([403, 500, 403, 500], 3)] {
+        let setup = Setup::new(&[TEXT]);
+        setup.cloud().put_answers = answers.into();
+        assert_eq!(setup.run().code, Some(0));
+        assert_eq!(setup.failure().0, "upload");
+        let cloud = setup.cloud();
+        assert_eq!((cloud.puts.len(), cloud.links), (sent, sent));
+    }
+}
+
 fn a_store_that_cannot_be_reached_is_not_named() {
     let setup = Setup::new(&[TEXT]);
     let nobody = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap().local_addr().unwrap();
@@ -1133,8 +1167,8 @@ fn a_store_that_takes_nothing_more_is_given_up_after_the_deadline() {
 fn an_upload_does_not_go_on_for_ever() {
     let mut setup = Setup::new(&["SIZE 16000000"]);
     (setup.second_ms, setup.hand_over) = (Some(20), Some(75));
-    setup.work(|work| work.deadline_s = 2);
     setup.cloud().slow_store = Some(2_000_000);
+    // 1.5 s from its own start, long before the deadline; the store takes 8 s for the file.
     let ended = setup.run();
     assert_eq!((ended.code, setup.failure().0.as_str()), (Some(0), "upload"), "{}", ended.printed);
     setup.assert_left_nothing();

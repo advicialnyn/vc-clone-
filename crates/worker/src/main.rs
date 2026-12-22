@@ -155,6 +155,7 @@ fn work(server: &Arc<Server>, adopts: bool) -> u8 {
                 (1.0, End::Done { work_s: ran.work_s, audio_s: ran.audio_s })
             }
             Err(_) if delivery.unreported => (delivery.pct, failed(failure("report"))),
+            Err(_) if delivery.too_large => (delivery.pct, failed(failure("too_large"))),
             Err(failure) => (delivery.pct, failed(failure)),
         };
         finish(server, pct, end)

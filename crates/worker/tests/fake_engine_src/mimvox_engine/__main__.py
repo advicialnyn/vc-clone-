@@ -28,7 +28,7 @@ music, with ``NO SIDECAR`` the result has none, and ``SIZE <bytes>`` is how larg
 A voice has the text of its bundle for a name. ``PERSONAL`` or ``UNKNOWN`` in it is where it comes from, ``NOISY``
 makes its recordings unusable, ``UNSAID <field>`` leaves the field out of the answer to its import, ``FAIL <code>``
 fails its training at a checkpoint, ``PAUSE`` pauses it, ``DIE`` ends the engine in it, ``SILENT`` says nothing more
-and ``AGAIN`` starts to learn again after a while."""
+and ``AGAIN`` starts to learn again after a while. ``EXPORT <seconds>`` is how long its export takes."""
 
 import json
 import os
@@ -360,6 +360,8 @@ def main() -> int:
             if not train(works / f"mimvox_{voice.name}", f"job-{jobs}", voice, params["epochs"]):
                 return 3
         elif method == "voices.export":
+            if slow := re.search(r"EXPORT (\d+)", (data / "voices" / params["id"] / "name").read_text()):
+                time.sleep(int(slow[1]))
             Path(params["dest"]).write_bytes(b"trained")
             result = {"path": params["dest"], "sha256": "", "bytes": 7, "files": [], "engine": "fake"}
             send({"id": request["id"], "result": result})

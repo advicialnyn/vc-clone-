@@ -1,10 +1,11 @@
 use std::fs::File;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use anyhow::anyhow;
 use mimvox_engine_client::Killer;
 use mimvox_licence::cloud::{Delivered, FileIn, Report};
 use mimvox_worker::recipe::{MadeFile, Sink};
+use reqwest::StatusCode;
 use sha2::{Digest, Sha256};
 
 use crate::transport::{LONG, SHORT, Server, TIMEOUT, Trouble, again};
@@ -22,11 +23,13 @@ pub struct Delivery<'a> {
     pub gone: bool,
     /// A file was uploaded and the server could not be told.
     pub unreported: bool,
+    /// The store takes no file of this size.
+    pub too_large: bool,
 }
 
 impl<'a> Delivery<'a> {
     pub fn new(server: &'a Server, killer: Killer, watchdog: &'a Watchdog) -> Self {
-        Self { server, killer, watchdog, told: None, pct: 0.0, gone: false, unreported: false }
+        Self { server, killer, watchdog, told: None, pct: 0.0, gone: false, unreported: false, too_large: false }
     }
 
     fn deliver(&mut self, file: MadeFile) -> Result<(), Trouble> {
@@ -38,11 +41,21 @@ impl<'a> Delivery<'a> {
         let sha256 = hash.finalize().iter().map(|b| format!("{b:02x}")).collect();
 
         let wanted = FileIn { name: file.name, bytes };
-        // Each try has a new link: the store refuses an old one. A server away for all of LONG ends the tries.
+        let mut forbidden = false;
+        // Each try has a new link: the store refuses an old one. A server away for all of LONG ends the tries, and so
+        // does a store that forbids a second one: it may say so only after it took the whole file.
         again(SHORT, || match again(LONG, || self.server.link(&wanted)) {
             Ok(link) => {
                 hand_over.moved();
-                self.server.upload(&file.path, bytes, &link, hand_over.left(), || hand_over.moved()).map(Ok)
+                match self.server.upload(&file.path, bytes, &link, hand_over.left(), || hand_over.moved()) {
+                    Err(Trouble::NotStored(StatusCode::FORBIDDEN)) if forbidden => {
+                        Ok(Err(Trouble::NotStored(StatusCode::FORBIDDEN)))
+                    }
+                    sent => {
+                        forbidden |= matches!(sent, Err(Trouble::NotStored(StatusCode::FORBIDDEN)));
+                        sent.map(Ok)
+                    }
+                }
             }
             Err(trouble) => Ok(Err(trouble)),
         })??;
@@ -61,9 +74,14 @@ impl Sink for Delivery<'_> {
         let sent = if self.gone { Err(Trouble::Gone) } else { self.deliver(file) };
         sent.map_err(|trouble| {
             self.gone |= matches!(trouble, Trouble::Gone);
+            self.too_large |= matches!(trouble, Trouble::NotStored(StatusCode::PAYLOAD_TOO_LARGE));
             log(format_args!("a finished file was not delivered: {trouble}"));
             anyhow!("A finished file could not be sent: {trouble}.")
         })
+    }
+
+    fn collects(&mut self, within: Duration) {
+        self.watchdog.allow(within);
     }
 
     fn progress(&mut self, pct: f32) {

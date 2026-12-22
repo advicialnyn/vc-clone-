@@ -545,6 +545,18 @@ fn a_deadline_that_has_passed_ends_every_call_and_event() {
 }
 
 #[test]
+fn a_call_with_its_own_time_may_end_after_the_deadline() {
+    let setup = Setup::new();
+    let mut engine = setup.start().unwrap();
+    engine.set_deadline(Instant::now());
+    let call = |method, params, within| engine.call_within(method, params, Duration::from_millis(within));
+    call("engine.language", json!({ "language": "uk" }), 30_000).unwrap();
+    assert_eq!(engine.call("engine.language", json!({ "language": "uk" })).unwrap_err().code, "timeout");
+    let late = call("tts.generate", json!({ "text": "SILENT NOW" }), 300);
+    assert_eq!(late.unwrap_err().code, "timeout");
+}
+
+#[test]
 fn an_engine_that_died_before_the_deadline_is_not_called_late() {
     let setup = Setup::new();
     let mut engine = setup.start().unwrap();
@@ -1372,6 +1384,7 @@ fn the_worker_and_the_fake_engine_use_only_what_the_real_engine_has() {
 
     let mut called = quoted(worker, ".call(\"");
     called.extend(quoted(worker, "start_job(engine, \""));
+    called.extend(quoted(worker, ".call_within(\""));
     let known = [
         "book.start",
         "dataset.summary",

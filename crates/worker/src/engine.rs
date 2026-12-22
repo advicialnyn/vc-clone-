@@ -34,7 +34,7 @@ pub struct Engine {
     passed: RefCell<VecDeque<Event>>,
     /// The client keeps a sender, so the channel does not close when the engine exits.
     exited: Cell<bool>,
-    deadline: Option<Instant>,
+    deadline: Cell<Option<Instant>>,
     parts: Vec<String>,
     data: FullPath,
 }
@@ -60,7 +60,7 @@ impl Engine {
             messages,
             passed: RefCell::default(),
             exited: Cell::new(false),
-            deadline: None,
+            deadline: Cell::new(None),
             parts: Vec::new(),
             data: cfg.data_dir.clone(),
         };
@@ -98,7 +98,7 @@ impl Engine {
 
     /// From this moment on nothing waits for the engine any more. What it said before is still given.
     pub fn set_deadline(&mut self, at: Instant) {
-        self.deadline = Some(at);
+        self.deadline.set(Some(at));
     }
 
     /// The deadline passed while the engine still ran.
@@ -113,7 +113,7 @@ impl Engine {
     }
 
     fn late(&self) -> bool {
-        self.deadline.is_some_and(|at| at <= Instant::now())
+        self.deadline.get().is_some_and(|at| at <= Instant::now())
     }
 
     pub fn call(&self, method: &str, params: Value) -> Result<Value, EngineError> {
@@ -126,6 +126,15 @@ impl Engine {
                 _ => {}
             }
         }
+    }
+
+    /// As [`Engine::call`], but the engine has at least `within` for it, also after the deadline.
+    pub fn call_within(&self, method: &str, params: Value, within: Duration) -> Result<Value, EngineError> {
+        let deadline = self.deadline.get();
+        self.deadline.set(deadline.map(|at| at.max(Instant::now() + within)));
+        let answer = self.call(method, params);
+        self.deadline.set(deadline);
+        answer
     }
 
     /// The next event; `None` once the engine has exited or the deadline has passed.
@@ -159,13 +168,13 @@ impl Engine {
 
     fn next(&self, until: Option<Instant>) -> Result<Option<EngineMsg>, EngineError> {
         if !self.exited.get() {
-            let received = match self.deadline.into_iter().chain(until).min() {
+            let received = match self.deadline.get().into_iter().chain(until).min() {
                 Some(at) => self.messages.recv_timeout(at.saturating_duration_since(Instant::now())),
                 None => self.messages.recv().map_err(RecvTimeoutError::from),
             };
             match received {
                 Ok((_, EngineMsg::Exited { .. })) | Err(RecvTimeoutError::Disconnected) => self.exited.set(true),
-                Ok((came, msg)) if self.deadline.is_none_or(|at| came <= at) => return Ok(Some(msg)),
+                Ok((came, msg)) if self.deadline.get().is_none_or(|at| came <= at) => return Ok(Some(msg)),
                 _ => {}
             }
         }

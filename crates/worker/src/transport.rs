@@ -41,7 +41,8 @@ impl Trouble {
         match self {
             Self::Gone => false,
             Self::Answered(status) => !matches!(status.as_u16(), 400 | 401 | 403 | 404),
-            Self::NotStored(_) | Self::Lost(_) => true,
+            Self::NotStored(status) => *status != StatusCode::PAYLOAD_TOO_LARGE,
+            Self::Lost(_) => true,
         }
     }
 }

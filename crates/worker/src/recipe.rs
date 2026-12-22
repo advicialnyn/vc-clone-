@@ -51,6 +51,8 @@ pub trait Sink {
     fn made(&mut self, file: MadeFile) -> anyhow::Result<()>;
     /// 0 to 1 of this part.
     fn progress(&mut self, pct: f32);
+    /// The engine has this long to give out what it made, also after the deadline.
+    fn collects(&mut self, _within: Duration) {}
 }
 
 #[derive(Debug, PartialEq)]
