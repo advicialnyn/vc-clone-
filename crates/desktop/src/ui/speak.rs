@@ -977,7 +977,7 @@ fn action_bar(s: &AppState, p: Palette) -> El {
                 .gap(20.0)
                 .center_y()
                 .child(info)
-                .children((s.settings.autoplay && s.playbar.now.is_none()).then(|| playbar::volume(s, p)))
+                .children((s.settings.autoplay && !a.began && s.playbar.now.is_none()).then(|| playbar::volume(s, p)))
                 .child(playbar::autoplay_button(s, p))
                 .child(Button::new(t("speak.stop")).large().icon(&icons::STOP).key("stop").on_press(cancel).build(p))
         }
@@ -2436,6 +2436,26 @@ mod autoplay_tests {
         };
         assert_eq!(shown(scene_generating_silent), [true, false, false]);
         assert_eq!(shown(scene_generating), [false, true, false]);
+    }
+
+    #[test]
+    fn the_volume_shows_before_the_first_words_and_not_after_the_player_was_closed() {
+        let _heavy = crate::ui::CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        let shown = |s: AppState| {
+            let text =
+                rune::text::TextSystem::new(&[crate::NOTO_REGULAR, crate::NOTO_BOLD], ("Noto Sans", "Noto Sans"));
+            let env = rune::runtime::Env::new(true, 1.0);
+            let mut rt = rune::runtime::Runtime::with_text(s, crate::ui::view, (1320.0, 820.0), env, text);
+            rt.frame(0.0);
+            rt.elements().iter().any(|e| e.key.as_deref() == Some("pb-mute"))
+        };
+        let mut s = AppState::default();
+        scene_preparing_volume(&mut s);
+        assert!(shown(s));
+        let mut s = AppState::default();
+        scene_generating(&mut s);
+        playbar::stop(&mut s);
+        assert!(!shown(s));
     }
 
     #[test]
