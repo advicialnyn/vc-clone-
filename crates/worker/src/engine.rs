@@ -57,7 +57,17 @@ impl Engine {
 
     /// The deadline passed while the engine still ran.
     pub fn timed_out(&self) -> bool {
-        !self.exited.get() && self.deadline.is_some_and(|at| at <= Instant::now())
+        if !self.late() {
+            return false;
+        }
+        if self.messages.try_iter().any(|msg| matches!(msg, EngineMsg::Exited { .. })) {
+            self.exited.set(true);
+        }
+        !self.exited.get()
+    }
+
+    fn late(&self) -> bool {
+        self.deadline.is_some_and(|at| at <= Instant::now())
     }
 
     pub fn call(&self, method: &str, params: Value) -> Result<Value, EngineError> {
@@ -83,7 +93,7 @@ impl Engine {
 
     /// The next event, or `None` when there is none before `until`. An error once no event can come.
     pub(crate) fn next_event(&self, until: Option<Instant>) -> Result<Option<Event>, EngineError> {
-        if !self.timed_out()
+        if !self.late()
             && let Some(event) = self.passed.borrow_mut().pop_front()
         {
             return Ok(Some(event));
@@ -109,11 +119,11 @@ impl Engine {
     }
 
     fn check_running(&self) -> Result<(), EngineError> {
-        if self.exited.get() {
-            return Err(EngineError::new("internal", "The voice engine stopped."));
-        }
         if self.timed_out() {
             return Err(EngineError::new("timeout", "The voice engine did not finish in time."));
+        }
+        if self.exited.get() {
+            return Err(EngineError::new("internal", "The voice engine stopped."));
         }
         Ok(())
     }

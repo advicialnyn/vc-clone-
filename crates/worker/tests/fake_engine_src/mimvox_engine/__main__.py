@@ -2,8 +2,8 @@
 
 A text ``FAIL <code>`` fails with that code. ``DIE`` ends the engine after its answer and ``DIE NOW`` before it;
 ``SILENT`` and ``SILENT NOW`` say nothing more from there on. ``LOADING ONCE`` is refused as still loading the first
-time, ``LOADING FOREVER`` every time; a ``models`` event follows the first refusal only. ``NOT INSTALLED`` is refused
-with the same code and no reason."""
+time and ``CANNOT LOAD`` every time, with a ``models`` event of settled models after the first refusal;
+``LOADING FOREVER`` every time without one. ``NOT INSTALLED`` is refused with the same code and no reason."""
 
 import json
 import sys
@@ -44,6 +44,7 @@ def main() -> int:
     says = data / "says"
     licence = says.read_text() if says.is_file() else f"MVX-{int(args[args.index('--commercial') + 1]):07}"
     send({"event": "ready", "job": None, "data": {"version": "fake", "commercial": True, "licence": licence or None}})
+    send({"event": "models", "job": None, "data": {"tts": "loading", "rvc": "loading"}})
     imported = jobs = refused = 0
     for line in sys.stdin:
         request = json.loads(line)
@@ -59,12 +60,13 @@ def main() -> int:
             if text == "NOT INSTALLED":
                 send({"id": request["id"], "error": {"code": "not_ready", "message": "The model is not installed."}})
                 continue
-            if text == "LOADING FOREVER" or (text == "LOADING ONCE" and not refused):
+            if text in ("LOADING FOREVER", "CANNOT LOAD") or (text == "LOADING ONCE" and not refused):
                 refused += 1
                 error = {"code": "not_ready", "message": f"Still loading ({refused}).", "reason": "loading"}
                 send({"id": request["id"], "error": error})
-                if refused == 1:
-                    send({"event": "models", "job": None, "data": {"tts": "ready", "rvc": "ready"}})
+                if refused == 1 and text != "LOADING FOREVER":
+                    rvc = "missing" if text == "CANNOT LOAD" else "ready"
+                    send({"event": "models", "job": None, "data": {"tts": "ready", "rvc": rvc}})
                 continue
             jobs += 1
             send({"id": request["id"], "result": {"job": f"job-{jobs}", "segments": 1}})

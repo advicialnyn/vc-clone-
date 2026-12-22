@@ -195,21 +195,25 @@ fn generate(engine: &Engine, params: Value, limits: Limits, progress: &mut dyn F
 }
 
 /// The id of the job this request starts. The engine says `ready` before its models have loaded, so a refusal for that
-/// is asked again after each `models` event.
+/// is asked again after each `models` event, until one shows that nothing is loading any more.
 fn start_job(engine: &Engine, method: &str, params: &Value, limits: Limits) -> Result<String, Failure> {
     let mut give_up = None;
+    let mut settled = false;
     loop {
         let refused = match engine.call(method, params.clone()) {
             Ok(answer) => return answer["job"].as_str().map(str::to_owned).ok_or_else(Failure::unreadable),
             Err(refused) => refused,
         };
-        if refused.code != "not_ready" || !refused.reason_is("loading") {
+        if settled || refused.code != "not_ready" || !refused.reason_is("loading") {
             return Err(refused.into());
         }
         let until = *give_up.get_or_insert_with(|| Instant::now() + limits.loading);
         loop {
             match engine.next_event(Some(until))? {
-                Some(event) if event.event == "models" => break,
+                Some(event) if event.event == "models" => {
+                    settled = read::<HashMap<String, Value>>(event.data)?.values().all(|state| state != "loading");
+                    break;
+                }
                 Some(_) => {}
                 None => return Err(refused.into()),
             }

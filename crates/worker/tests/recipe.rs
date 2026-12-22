@@ -255,6 +255,14 @@ fn a_model_that_never_loads_fails_as_not_ready() {
 }
 
 #[test]
+fn a_model_that_cannot_load_fails_as_soon_as_the_models_have_settled() {
+    let setup = Setup::new();
+    let (ran, _) = setup.run(speak(&["CANNOT LOAD"]), &[0], Recorder::default());
+    assert_eq!(ran.err(), Some(Failure { code: "not_ready".into(), message: "Still loading (3).".into() }));
+    assert_eq!(setup.requests("tts.generate").len(), 3);
+}
+
+#[test]
 fn a_refusal_that_waiting_does_not_change_is_passed_on_at_once() {
     let (ran, _) = Setup::new().run(speak(&["NOT INSTALLED"]), &[0], Recorder::default());
     assert_eq!(ran.err().map(|f| f.code).as_deref(), Some("not_ready"));
@@ -279,6 +287,21 @@ fn a_deadline_that_has_passed_ends_every_call_and_event() {
     assert_eq!(engine.call("engine.language", json!({ "language": "uk" })).unwrap_err().code, "timeout");
     assert!(engine.event().is_none());
     assert!(engine.timed_out());
+}
+
+#[test]
+fn an_engine_that_died_before_the_deadline_is_not_called_late() {
+    let setup = Setup::new();
+    let mut engine = setup.start().unwrap();
+    engine.call("tts.generate", json!({ "text": "DIE" })).unwrap();
+    engine.set_deadline(Instant::now());
+    let waited = Instant::now();
+    while engine.timed_out() {
+        assert!(waited.elapsed() < RUN_IN, "the exit is still called a timeout");
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    assert!(engine.event().is_none());
+    assert_eq!(engine.call("engine.language", json!({ "language": "uk" })).unwrap_err().code, "internal");
 }
 
 #[test]
