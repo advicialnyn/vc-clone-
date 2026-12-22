@@ -5,7 +5,7 @@ use crate::ui::components::{Button, empty_state, glass_card, glass_panel, icon_e
 use crate::ui::shell::EngineStatus;
 use crate::ui::speak::{self, fmt_time, one_line};
 use crate::ui::theme::{self, Palette, ty};
-use crate::ui::{lang, modules, playbar, train};
+use crate::ui::{lang, licence, modules, playbar, train};
 use rune::{Cx, El, GrowthSpec, ScrollSpec, col, el, row, text};
 use serde_json::json;
 use std::borrow::Cow;
@@ -194,16 +194,32 @@ fn item_row(s: &AppState, p: Palette, item: &Item) -> El {
         Status::Failed => mark(&icons::ALERT, p.bad),
         Status::Stopped => mark(&icons::STOP, p.text_faint),
     };
+    let why = licence::personal_only(s, licence::Item::Result { personal: item.personal });
     let said = col()
         .grow(1.0)
         .min_w(0.0)
         .gap(1.0)
-        .child(text(one_line(&item.text)).key("queue-name").font(ty::LABEL).color(p.text).truncate())
         .child(
-            text(meta(item))
-                .font(ty::CAPTION)
-                .color(if item.status == Status::Failed { p.bad } else { p.text_faint })
-                .wrap(),
+            text(one_line(&item.text))
+                .key("queue-name")
+                .font(ty::LABEL)
+                .color(p.text)
+                .opacity(if why.is_some() { licence::GREYED } else { 1.0 })
+                .truncate(),
+        )
+        .child(
+            row()
+                .w_full()
+                .gap(8.0)
+                .center_y()
+                .child(
+                    text(meta(item))
+                        .font(ty::CAPTION)
+                        .color(if item.status == Status::Failed { p.bad } else { p.text_faint })
+                        .wrap()
+                        .shrink(),
+                )
+                .children(why.map(|why| licence::personal_note(p, format!("queue-personal{id}"), why))),
         );
     let card = glass_card(p).w_full().padding(10.0);
     let card = if loaded.is_some() { card.border(1.5, p.accent) } else { card };
@@ -320,6 +336,16 @@ fn scene_mixed(s: &mut AppState) {
     s.playbar.now.as_mut().unwrap().item = Some(done);
 }
 
+/// One queue with results of both modes, in Commercial mode.
+pub(in crate::ui) fn scene_both_modes(s: &mut AppState) {
+    scene_mixed(s);
+    licence::demo(s, true, true);
+    let voice = "The narrator of the long winter evenings by the fire. ".repeat(3);
+    let personal = Item { id: 100, personal: true, voice, ..s.queue.items[0].clone() };
+    s.queue.items.truncate(1);
+    s.queue.items.push(personal);
+}
+
 fn scene_paused(s: &mut AppState) {
     scene_empty(s);
     demo_waiting(s);
@@ -341,6 +367,7 @@ pub fn scenes() -> &'static [crate::ui::Scene] {
     &[
         ("queue_empty", scene_empty),
         ("queue_mixed", scene_mixed),
+        ("queue_both_modes", scene_both_modes),
         ("queue_paused", scene_paused),
         ("queue_clear_confirm", scene_clear_confirm),
         ("queue_waits", scene_waits),
@@ -490,6 +517,20 @@ mod tests {
         };
         assert_eq!([waits(scene_waits), waits(scene_mixed), waits(paused)], [true, false, false]);
         assert!(says(&drawn(paused), &t("queue.paused_note")));
+    }
+
+    #[test]
+    fn a_result_for_personal_use_only_says_so_in_commercial_mode() {
+        let _heavy = CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        let rt = drawn(scene_both_modes);
+        assert_eq!(keys(&rt, "queue-item-"), ["100", "1"]);
+        assert_eq!(keys(&rt, "queue-personal"), ["100"]);
+        assert!(says(&rt, &t("licence.personal_only")));
+        let personal = drawn(|s| {
+            scene_both_modes(s);
+            licence::demo(s, true, false);
+        });
+        assert_eq!(keys(&personal, "queue-personal").len(), 0);
     }
 
     /// The mixed scene with nothing in the player and `made` as the finished item's file.

@@ -2976,12 +2976,13 @@ mod tests {
 
     #[test]
     fn tab_reaches_every_greyed_row() {
-        let cases: [(Scene, &str); 6] = [
+        let cases: [(Scene, &str); 7] = [
             (scene_greyed_voices, "voice-narrator"),
             (scene_greyed_voices_screen, "voice-personal-narrator"),
             (scene_greyed_takes, "design-personal-take-4"),
             (scene_greyed_takes, "design-personal-take-2"),
             (scene_greyed_history, "take-personal1"),
+            (super::super::queue::view::scene_both_modes, "queue-personal100"),
             (scene_greyed_books, "book-personal-under-the-old-lime-tree-20261113-101500"),
         ];
         for (scene, key) in cases {
