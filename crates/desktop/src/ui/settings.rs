@@ -237,7 +237,7 @@ pub fn overlay(s: &AppState, p: &Palette) -> Option<El> {
         fold(Section::Licence, &t("check.title"), super::check::summary(s), super::check::section)
     };
     let everything = !super::receiver::on(s);
-    let receivers = (everything && super::receivers::offered(s)).then(|| {
+    let receivers = super::receivers::offered(s).then(|| {
         fold(Section::Receivers, &t("receivers.title"), super::receivers::summary(s), super::receivers::section)
     });
     let body = col()

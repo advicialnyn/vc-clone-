@@ -39,24 +39,24 @@ fn commercial(s: &AppState) -> bool {
     !licence::makes_personal(s)
 }
 
-pub fn offered(_: &AppState) -> bool {
-    cfg!(feature = "receivers")
+pub fn offered(s: &AppState) -> bool {
+    cfg!(feature = "receivers") && !super::receiver::on(s)
 }
 
 /// What is wrong with a pasted line.
 #[cfg(feature = "receivers")]
-fn wrong(line: &str) -> Option<&'static str> {
+fn wrong(line: &str) -> Option<Said> {
     use mimvox_receivers::address::{self, Address, AddressError};
     match address::parse(line) {
         Ok(Address::Net { .. }) => None,
-        Ok(Address::Card(_)) | Err(AddressError::NotAnAddress) => Some("receivers.not_address"),
-        Err(AddressError::NoCode) => Some("receivers.no_code"),
-        Err(AddressError::BadCode) => Some("receivers.bad_code"),
+        Ok(Address::Card(_)) | Err(AddressError::NotAnAddress) => Some(Said::key("receivers.not_address")),
+        Err(AddressError::NoCode) => Some(Said::key("receivers.no_code")),
+        Err(AddressError::BadCode) => Some(Said::key("receivers.bad_code")),
     }
 }
 
 #[cfg(not(feature = "receivers"))]
-fn wrong(_: &str) -> Option<&'static str> {
+fn wrong(_: &str) -> Option<Said> {
     None
 }
 
@@ -163,11 +163,12 @@ fn add(s: &mut AppState) {
     if line.trim().is_empty() || !ready(s) || s.receivers.add_req.is_some() {
         return;
     }
-    let wrong = wrong(&line);
-    s.receivers.error = wrong.map(|key| (line.clone(), Said::key(key)));
-    if wrong.is_none() {
-        s.receivers.add_req = ask(s, protocol::receivers_add(line.trim())).map(|id| (id, line));
+    if let Some(said) = wrong(&line) {
+        s.receivers.error = Some((line, said));
+        return;
     }
+    s.receivers.error = None;
+    s.receivers.add_req = ask(s, protocol::receivers_add(line.trim())).map(|id| (id, line));
 }
 
 fn set_on(s: &mut AppState, id: &str, on: bool) {
@@ -650,7 +651,7 @@ mod tests {
         assert_eq!(computers(&s), None, "a card of this computer");
         event(&mut s, with(1, 2));
         assert!(computers(&s).is_some());
-        super::super::speak::scene_idle(&mut s);
+        s.speak = Default::default();
         on_engine(&mut s, &EngineMsg::Response { id: 99, result: Ok(json!({})) });
         assert_eq!(computers(&s), None);
     }
