@@ -6,6 +6,7 @@
     <a href="https://github.com/tarpetos/mimvox/releases/latest"><img src="https://tarpetos.github.io/mimvox/badges/release-id.svg?label=rilis" alt="Rilis terbaru"></a>
     <a href="https://github.com/tarpetos/mimvox/actions/workflows/merged.yml"><img src="https://github.com/tarpetos/mimvox/actions/workflows/merged.yml/badge.svg?branch=master" alt="CI dari pull request terakhir yang digabungkan"></a>
     <a href="https://github.com/tarpetos/mimvox/releases"><img src="https://tarpetos.github.io/mimvox/badges/downloads-id.svg?label=unduhan" alt="Unduhan"></a>
+    <a href="https://github.com/tarpetos/mimvox/stargazers"><img src="https://tarpetos.github.io/mimvox/badges/stars-id.svg?label=bintang" alt="Bintang di GitHub"></a>
     <a href="https://github.com/sponsors/tarpetos"><img src="https://tarpetos.github.io/mimvox/badges/sponsor-id.svg?label=sponsor" alt="Sponsor"></a>
     <a href="https://hevlich.com/mimvox/"><img src="../badges/website-id.svg" alt="situs web: hevlich.com/mimvox"></a>
     <a href="https://discord.gg/Vkcd8dRpQe"><img src="../badges/discord.svg" alt="Ngobrol di Discord"></a>
@@ -16,6 +17,8 @@
     <a href="https://github.com/tarpetos/mimvox/releases/latest"><img src="../../docs/badges/linux-id-id.svg" alt="Unduh untuk Linux" height="48"></a>
   </p>
   <p><strong>Klon suara Anda sendiri di komputer Anda sendiri, lalu ketik teks dalam salah satu dari 70 bahasa dan dengarkan dengan suara Anda.</strong></p>
+  <p>Gratis untuk penggunaan pribadi · <a href="https://hevlich.com/mimvox/commercial">$29 + PPN sekali bayar</a> untuk pekerjaan berbayar · tanpa akun, tanpa cloud</p>
+  <p>Jika Mimvox berguna bagi Anda, <a href="https://github.com/tarpetos/mimvox/stargazers">bintang di GitHub</a> membantu orang lain menemukannya.</p>
 </div>
 
 Mimvox adalah aplikasi desktop. Anda cukup menyeret masuk rekaman yang sudah Anda miliki, atau membacakan teks panduan
@@ -38,6 +41,44 @@ Anda: rekaman, model suara, dan ucapan yang dihasilkan tidak pernah diunggah ke 
   </tr>
 </table>
 
+## Dengarkan
+
+Contoh tanpa pelatihan: rekaman singkat seseorang, lalu teks yang tidak pernah ia ucapkan, dalam bahasa yang sama.
+Dihasilkan oleh Mimvox di satu RTX 4070. Suara Anda sendiri akan lebih mirip lagi setelah pelatihan (RVC).
+
+| | Klip | Teks |
+| --- | --- | --- |
+| Bahasa Inggris: Referensi | [reference.mp3](../../docs/samples/reference.mp3) | Lima kalimat pendek CMU ARCTIC yang digabung menjadi satu klip: sekitar 13 detik ucapan, sisanya jeda |
+| Bahasa Inggris | [sample_en.mp3](../../docs/samples/sample_en.mp3) | "Hello! This voice was cloned from about twelve seconds of speech, and everything you hear was generated on one home computer, with no cloud at all." |
+| Bahasa Ukraina: Referensi | [reference_uk.mp3](../../docs/samples/reference_uk.mp3) | "Допоміжні мови — це штучні або створені мови для сприяння комунікації між народами, які в іншому випадку мали б труднощі у спілкуванні." |
+| Bahasa Ukraina | [sample_uk.mp3](../../docs/samples/sample_uk.mp3) | "Привіт! Цей голос клоновано з кількох секунд мовлення. Усе, що ви чуєте, згенеровано на звичайному домашньому комп'ютері, без жодної хмари." |
+| Bahasa Jerman: Referensi | [reference_de.mp3](../../docs/samples/reference_de.mp3) | "Sportler können der Meinung sein, ein Produkt zu bevorzugen, auch wenn es keine wirklichen Vorteile bietet." |
+| Bahasa Jerman | [sample_de.mp3](../../docs/samples/sample_de.mp3) | "Hallo! Diese Stimme wurde aus wenigen Sekunden Sprache geklont, und alles, was Sie hören, wurde auf einem ganz normalen Computer erzeugt." |
+
+Referensi bahasa Inggris berasal dari [CMU ARCTIC](http://festvox.org/cmu_arctic/), yang bahasa Ukraina dan Jerman
+dari [FLEURS](https://huggingface.co/datasets/google/fleurs) (CC BY 4.0); hanya kenyaringannya yang diubah.
+Rekaman CMU ARCTIC adalah Copyright (c) 2003 Carnegie Mellon University; lisensinya ada di
+[docs/samples/CMU_ARCTIC_COPYING.txt](../../docs/samples/CMU_ARCTIC_COPYING.txt). Klip referensi telah dimodifikasi
+(lima rekaman digabung dengan jeda pendek).
+
+## Mimvox dan layanan suara cloud
+
+Layanan seperti ElevenLabs membuat ucapan di server mereka; Mimvox membuatnya di komputer Anda. Masing-masing ada harganya:
+
+| | Mimvox | Layanan suara cloud |
+| --- | --- | --- |
+| **Tempat ucapan dibuat** | Di komputer Anda | Di server layanan |
+| **Rekaman dan model suara Anda** | Tetap di disk Anda | Diunggah ke layanan |
+| **Akun** | Tidak perlu | Perlu |
+| **Internet** | Sekali, untuk penyiapan | Selalu |
+| **Harga** | Gratis untuk penggunaan pribadi; [$29 + PPN sekali bayar](https://hevlich.com/mimvox/commercial) untuk pekerjaan berbayar | Paket bulanan |
+| **Seberapa banyak yang bisa dibuat** | Tanpa batas | Dibatasi oleh paket |
+| **Yang Anda perlukan** | Kartu grafis (disarankan 8 GB) atau Mac Apple Silicon, dan disk 13 GB atau lebih | Peramban |
+| **Kecepatan** | Bergantung pada perangkat keras Anda; lambat tanpa kartu grafis | Sama di perangkat apa pun |
+| **Kode sumber** | [Tersedia](#lisensi) (PolyForm Noncommercial) | Tertutup |
+
+Mimvox belum pernah diukur terhadap layanan mana pun di antaranya. Yang sudah diukur ada di [docs/performance.md](../../docs/performance.md), dan contoh di atas bisa Anda nilai dengan telinga sendiri.
+
 ## Dukung Mimvox
 
 Mimvox gratis untuk penggunaan pribadi: tanpa iklan, tanpa akun, tanpa telemetri. Saya mengembangkannya sendirian, penuh
@@ -49,64 +90,6 @@ waktu, dan sudah enam bulan mencari pekerjaan. Jika Mimvox berguna bagi Anda, do
 
 Saya juga terbuka untuk pekerjaan: Rust, Python, dan ML ucapan. Jika tim Anda sedang merekrut, kirim pesan ke saya di
 [X](https://x.com/hevlichtaras).
-
-## Platform dan perangkat keras
-
-Di mana Mimvox berjalan, dan dengan perangkat apa ia menghitung. Ucapan, pelatihan, dan Sunting semuanya berjalan
-di GPU bila ada GPU yang didukung; tanpa itu, semuanya berjalan di prosesor, yang tetap bisa dipakai tetapi beberapa
-kali lebih lambat (melatih satu suara memakan waktu berjam-jam).
-
-| Sistem | GPU NVIDIA | GPU AMD (RX 6000 dan yang lebih baru) | GPU Intel (Arc, Core Ultra; belum diuji di Linux) | CPU |
-| --- | --- | --- | --- | --- |
-| **Windows** x64 | **Ya** (CUDA) | **Ya** (ROCm) | **Ya** (XPU) | Ya, lambat |
-| **Linux** x64 | **Ya** (CUDA) | **Ya** (ROCm) | **Ya** (XPU) | Ya, lambat |
-| **Linux** ARM64 | Belum diuji (CUDA) | Tidak | Tidak | Ya, lambat |
-
-| Sistem | Apple Silicon (M1 dan yang lebih baru) | Intel |
-| --- | --- | --- |
-| **macOS** | **Ya** (MPS) | Tidak |
-
-Kartu AMD di Windows dan GPU Intel baru hadir di 0.11.0. Grafis Intel sudah diuji di Windows dengan Arc 140V (ucapan dan pelatihan suara), tetapi belum di Linux: jika Anda memakainya di Linux, mohon ceritakan hasilnya di [#233](https://github.com/tarpetos/mimvox/issues/233). Grafis Intel yang lebih lama (Iris Xe, UHD) menggunakan prosesor.
-
-Kartu NVIDIA seri GTX 10 (GTX 1050 hingga 1080 Ti) mendapat build PyTorch untuk CUDA 12.6, build terbaru yang punya kode untuk kartu itu. Ini belum diuji di kartu seperti itu: jika Anda memilikinya, mohon ceritakan hasilnya di [#455](https://github.com/tarpetos/mimvox/issues/455).
-
-Mac Intel tidak didukung: build PyTorch resmi untuk Mac Intel berhenti di versi 2.2, sedangkan mesin ucapan membutuhkan
-2.11 atau yang lebih baru. Windows ARM64 (laptop Snapdragon) tidak dibuatkan build: GPU-nya tidak didukung oleh PyTorch,
-sehingga semuanya akan berjalan di prosesor, dan belum ada yang mencobanya. Linux ARM64 (papan ARM dan server) berjalan
-di prosesor; dengan kartu NVIDIA, penyiapan memasang build CUDA PyTorch untuk ARM, yang belum pernah dicoba siapa pun.
-
-- **Penginstal:** Windows `setup.exe` (x64), Linux `.AppImage` dan `.deb` (x64 dan ARM64), serta `.dmg` macOS untuk
-  Apple Silicon; setiap [rilis](https://github.com/tarpetos/mimvox/releases/latest) menyediakan semuanya.
-- **Memori video:** disarankan 8 GB atau lebih; dengan 12 GB semua model bisa berjalan.
-- **Kebutuhan tiap model:** puncak pemakaian satu model saat bekerja, diukur di RTX 4070 (Linux) dengan teks 145 kata
-  atau rekaman 60 detik; input yang lebih panjang memakan sedikit lebih banyak, dan Windows menyisihkan sebagian memori
-  kartu untuk desktop. Angka-angka ini hanya panduan: Mimvox tidak memeriksa apa pun berdasarkan angka ini. Setiap
-  model mencoba kartu grafis lebih dulu, lalu prosesor; model yang tidak muat di memori yang bebas saat itu akan
-  dikeluarkan dari memori, dan aplikasi memberi tahu model mana yang tidak dapat berjalan dan apa yang kurang. Kapan
-  RAM dianggap kurang ditentukan oleh sistem operasi (Linux: tekanan memorinya; Windows: memori yang sedang dipakai
-  mulai dikeluarkan, dan batas commit-nya), sehingga hal yang sama berlaku di perangkat keras apa pun.
-
-  | Model | Memori grafis | RAM |
-  | --- | --- | --- |
-  | OmniVoice | 4,5 GB (5,7 GB dengan aksen penutur asli) | 3,1 GB; 6,4-7,5 GB di prosesor |
-  | VoxCPM2 | 6,1 GB | 10,9 GB saat dimuat, juga dengan kartu grafis |
-  | Chatterbox | 3,2 GB | 5,1 GB |
-  | ZONOS3-Mini | 3,0 GB | 3,1 GB |
-  | dots.tts | 7,2 GB | 6,4 GB |
-  | Qwen3-TTS | 6,4 GB | 6,0 GB |
-  | HolosTTS (bahasa Ukraina) | 1,2 GB (1,9 GB di GTX 1650) | 2,1 GB |
-  | Whisper (Sunting, pemeriksaan suara) | 2,4 GB | 2,2 GB; 5,1 GB di prosesor |
-  | Terjemahan (Sunting) | 5,6 GB; 1,8 GB dengan model yang lebih kecil | 5,2 GB; 2,0 GB di prosesor |
-  | Penghapusan musik | 2,0 GB | 1,6 GB; 2,5 GB di prosesor |
-  | Pelatihan suara | 5,8 GB (batch lebih kecil jika memori kartu lebih sedikit) | 2,6 GB |
-  | Pencocokan suara (RVC) | 1,9 GB | 2,1 GB |
-  | Suara tokoh (Gemma 4 12B) | 7,3 GB | 6,9 GB |
-
-  Jadi, laptop dengan kartu grafis 4 GB dan RAM 8 GB bisa berbicara dengan Chatterbox (dan HolosTTS untuk bahasa
-  Ukraina); OmniVoice tidak muat di sana (Windows memberi satu program sekitar 3,1 GB dari kartu seperti itu).
-- **Yang sudah dicoba:** Windows 11 dengan NVIDIA RTX 4070 (dipakai sehari-hari), Windows 11 dan Arch Linux dengan AMD
-  RX 9070 XT, macOS di MacBook Pro dengan M5 Pro. Semua yang lain tetap dibuatkan build, tetapi kurang teruji: laporan
-  sangat diterima.
 
 ## Persetujuan dan hukum: baca ini dulu
 
@@ -135,26 +118,6 @@ di prosesor; dengan kartu NVIDIA, penyiapan memasang build CUDA PyTorch untuk AR
   di [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md).
 
 ---
-
-## Dengarkan
-
-Contoh tanpa pelatihan: rekaman singkat seseorang, lalu teks yang tidak pernah ia ucapkan, dalam bahasa yang sama.
-Dihasilkan oleh Mimvox di satu RTX 4070. Suara Anda sendiri akan lebih mirip lagi setelah pelatihan (RVC).
-
-| | Klip | Teks |
-| --- | --- | --- |
-| Bahasa Inggris: Referensi | [reference.mp3](../../docs/samples/reference.mp3) | Lima kalimat pendek CMU ARCTIC yang digabung menjadi satu klip: sekitar 13 detik ucapan, sisanya jeda |
-| Bahasa Inggris | [sample_en.mp3](../../docs/samples/sample_en.mp3) | "Hello! This voice was cloned from about twelve seconds of speech, and everything you hear was generated on one home computer, with no cloud at all." |
-| Bahasa Ukraina: Referensi | [reference_uk.mp3](../../docs/samples/reference_uk.mp3) | "Допоміжні мови — це штучні або створені мови для сприяння комунікації між народами, які в іншому випадку мали б труднощі у спілкуванні." |
-| Bahasa Ukraina | [sample_uk.mp3](../../docs/samples/sample_uk.mp3) | "Привіт! Цей голос клоновано з кількох секунд мовлення. Усе, що ви чуєте, згенеровано на звичайному домашньому комп'ютері, без жодної хмари." |
-| Bahasa Jerman: Referensi | [reference_de.mp3](../../docs/samples/reference_de.mp3) | "Sportler können der Meinung sein, ein Produkt zu bevorzugen, auch wenn es keine wirklichen Vorteile bietet." |
-| Bahasa Jerman | [sample_de.mp3](../../docs/samples/sample_de.mp3) | "Hallo! Diese Stimme wurde aus wenigen Sekunden Sprache geklont, und alles, was Sie hören, wurde auf einem ganz normalen Computer erzeugt." |
-
-Referensi bahasa Inggris berasal dari [CMU ARCTIC](http://festvox.org/cmu_arctic/), yang bahasa Ukraina dan Jerman
-dari [FLEURS](https://huggingface.co/datasets/google/fleurs) (CC BY 4.0); hanya kenyaringannya yang diubah.
-Rekaman CMU ARCTIC adalah Copyright (c) 2003 Carnegie Mellon University; lisensinya ada di
-[docs/samples/CMU_ARCTIC_COPYING.txt](../../docs/samples/CMU_ARCTIC_COPYING.txt). Klip referensi telah dimodifikasi
-(lima rekaman digabung dengan jeda pendek).
 
 ## Fitur
 
@@ -221,6 +184,66 @@ Rekaman CMU ARCTIC adalah Copyright (c) 2003 Carnegie Mellon University; lisensi
    audio datang sebagai event.
 
 Selengkapnya: [docs/architecture.md](../../docs/architecture.md).
+
+---
+
+## Platform dan perangkat keras
+
+Di mana Mimvox berjalan, dan dengan perangkat apa ia menghitung. Ucapan, pelatihan, dan Sunting semuanya berjalan
+di GPU bila ada GPU yang didukung; tanpa itu, semuanya berjalan di prosesor, yang tetap bisa dipakai tetapi beberapa
+kali lebih lambat (melatih satu suara memakan waktu berjam-jam).
+
+| Sistem | GPU NVIDIA | GPU AMD (RX 6000 dan yang lebih baru) | GPU Intel (Arc, Core Ultra; belum diuji di Linux) | CPU |
+| --- | --- | --- | --- | --- |
+| **Windows** x64 | **Ya** (CUDA) | **Ya** (ROCm) | **Ya** (XPU) | Ya, lambat |
+| **Linux** x64 | **Ya** (CUDA) | **Ya** (ROCm) | **Ya** (XPU) | Ya, lambat |
+| **Linux** ARM64 | Belum diuji (CUDA) | Tidak | Tidak | Ya, lambat |
+
+| Sistem | Apple Silicon (M1 dan yang lebih baru) | Intel |
+| --- | --- | --- |
+| **macOS** | **Ya** (MPS) | Tidak |
+
+Kartu AMD di Windows dan GPU Intel baru hadir di 0.11.0. Grafis Intel sudah diuji di Windows dengan Arc 140V (ucapan dan pelatihan suara), tetapi belum di Linux: jika Anda memakainya di Linux, mohon ceritakan hasilnya di [#233](https://github.com/tarpetos/mimvox/issues/233). Grafis Intel yang lebih lama (Iris Xe, UHD) menggunakan prosesor.
+
+Kartu NVIDIA seri GTX 10 (GTX 1050 hingga 1080 Ti) mendapat build PyTorch untuk CUDA 12.6, build terbaru yang punya kode untuk kartu itu. Ini belum diuji di kartu seperti itu: jika Anda memilikinya, mohon ceritakan hasilnya di [#455](https://github.com/tarpetos/mimvox/issues/455).
+
+Mac Intel tidak didukung: build PyTorch resmi untuk Mac Intel berhenti di versi 2.2, sedangkan mesin ucapan membutuhkan
+2.11 atau yang lebih baru. Windows ARM64 (laptop Snapdragon) tidak dibuatkan build: GPU-nya tidak didukung oleh PyTorch,
+sehingga semuanya akan berjalan di prosesor, dan belum ada yang mencobanya. Linux ARM64 (papan ARM dan server) berjalan
+di prosesor; dengan kartu NVIDIA, penyiapan memasang build CUDA PyTorch untuk ARM, yang belum pernah dicoba siapa pun.
+
+- **Penginstal:** Windows `setup.exe` (x64), Linux `.AppImage` dan `.deb` (x64 dan ARM64), serta `.dmg` macOS untuk
+  Apple Silicon; setiap [rilis](https://github.com/tarpetos/mimvox/releases/latest) menyediakan semuanya.
+- **Memori video:** disarankan 8 GB atau lebih; dengan 12 GB semua model bisa berjalan.
+- **Kebutuhan tiap model:** puncak pemakaian satu model saat bekerja, diukur di RTX 4070 (Linux) dengan teks 145 kata
+  atau rekaman 60 detik; input yang lebih panjang memakan sedikit lebih banyak, dan Windows menyisihkan sebagian memori
+  kartu untuk desktop. Angka-angka ini hanya panduan: Mimvox tidak memeriksa apa pun berdasarkan angka ini. Setiap
+  model mencoba kartu grafis lebih dulu, lalu prosesor; model yang tidak muat di memori yang bebas saat itu akan
+  dikeluarkan dari memori, dan aplikasi memberi tahu model mana yang tidak dapat berjalan dan apa yang kurang. Kapan
+  RAM dianggap kurang ditentukan oleh sistem operasi (Linux: tekanan memorinya; Windows: memori yang sedang dipakai
+  mulai dikeluarkan, dan batas commit-nya), sehingga hal yang sama berlaku di perangkat keras apa pun.
+
+  | Model | Memori grafis | RAM |
+  | --- | --- | --- |
+  | OmniVoice | 4,5 GB (5,7 GB dengan aksen penutur asli) | 3,1 GB; 6,4-7,5 GB di prosesor |
+  | VoxCPM2 | 6,1 GB | 10,9 GB saat dimuat, juga dengan kartu grafis |
+  | Chatterbox | 3,2 GB | 5,1 GB |
+  | ZONOS3-Mini | 3,0 GB | 3,1 GB |
+  | dots.tts | 7,2 GB | 6,4 GB |
+  | Qwen3-TTS | 6,4 GB | 6,0 GB |
+  | HolosTTS (bahasa Ukraina) | 1,2 GB (1,9 GB di GTX 1650) | 2,1 GB |
+  | Whisper (Sunting, pemeriksaan suara) | 2,4 GB | 2,2 GB; 5,1 GB di prosesor |
+  | Terjemahan (Sunting) | 5,6 GB; 1,8 GB dengan model yang lebih kecil | 5,2 GB; 2,0 GB di prosesor |
+  | Penghapusan musik | 2,0 GB | 1,6 GB; 2,5 GB di prosesor |
+  | Pelatihan suara | 5,8 GB (batch lebih kecil jika memori kartu lebih sedikit) | 2,6 GB |
+  | Pencocokan suara (RVC) | 1,9 GB | 2,1 GB |
+  | Suara tokoh (Gemma 4 12B) | 7,3 GB | 6,9 GB |
+
+  Jadi, laptop dengan kartu grafis 4 GB dan RAM 8 GB bisa berbicara dengan Chatterbox (dan HolosTTS untuk bahasa
+  Ukraina); OmniVoice tidak muat di sana (Windows memberi satu program sekitar 3,1 GB dari kartu seperti itu).
+- **Yang sudah dicoba:** Windows 11 dengan NVIDIA RTX 4070 (dipakai sehari-hari), Windows 11 dan Arch Linux dengan AMD
+  RX 9070 XT, macOS di MacBook Pro dengan M5 Pro. Semua yang lain tetap dibuatkan build, tetapi kurang teruji: laporan
+  sangat diterima.
 
 ---
 

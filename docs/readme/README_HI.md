@@ -6,6 +6,7 @@
     <a href="https://github.com/tarpetos/mimvox/releases/latest"><img src="https://tarpetos.github.io/mimvox/badges/release-hi.svg?label=release" alt="नवीनतम रिलीज़"></a>
     <a href="https://github.com/tarpetos/mimvox/actions/workflows/merged.yml"><img src="https://github.com/tarpetos/mimvox/actions/workflows/merged.yml/badge.svg?branch=master" alt="पिछले मर्ज हुए पुल रिक्वेस्ट का CI"></a>
     <a href="https://github.com/tarpetos/mimvox/releases"><img src="https://tarpetos.github.io/mimvox/badges/downloads-hi.svg?label=downloads" alt="डाउनलोड"></a>
+    <a href="https://github.com/tarpetos/mimvox/stargazers"><img src="https://tarpetos.github.io/mimvox/badges/stars-hi.svg?label=stars" alt="GitHub पर स्टार"></a>
     <a href="https://github.com/sponsors/tarpetos"><img src="https://tarpetos.github.io/mimvox/badges/sponsor-hi.svg?label=sponsor" alt="Sponsor"></a>
     <a href="https://hevlich.com/mimvox/"><img src="../badges/website-hi.svg" alt="website: hevlich.com/mimvox"></a>
     <a href="https://discord.gg/Vkcd8dRpQe"><img src="../badges/discord.svg" alt="Discord पर चैट करें"></a>
@@ -16,6 +17,8 @@
     <a href="https://github.com/tarpetos/mimvox/releases/latest"><img src="../../docs/badges/linux-hi-in.svg" alt="Linux के लिए डाउनलोड करें" height="48"></a>
   </p>
   <p><strong>अपने ही कंप्यूटर पर अपनी आवाज़ क्लोन करें, फिर 70 भाषाओं में से किसी में भी टेक्स्ट लिखें और उसे अपनी आवाज़ में सुनें।</strong></p>
+  <p>निजी उपयोग के लिए मुफ़्त · भुगतान वाले काम के लिए <a href="https://hevlich.com/mimvox/commercial">एक बार $29 + VAT</a> · न खाता, न क्लाउड</p>
+  <p>अगर Mimvox आपके काम आता है, तो <a href="https://github.com/tarpetos/mimvox/stargazers">GitHub पर एक स्टार</a> दूसरों को इसे ढूँढ़ने में मदद करता है।</p>
 </div>
 
 Mimvox एक डेस्कटॉप ऐप है। आप अपनी पहले से मौजूद रिकॉर्डिंग डाल दें, या माइक्रोफ़ोन में एक छोटा गाइडेड टेक्स्ट पढ़ें; ऐप
@@ -38,6 +41,42 @@ Mimvox एक डेस्कटॉप ऐप है। आप अपनी प�
   </tr>
 </table>
 
+## सुनें
+
+बिना ट्रेनिंग के नमूने: किसी व्यक्ति की छोटी रिकॉर्डिंग, फिर उसी भाषा में ऐसा टेक्स्ट जो उसने कभी नहीं बोला। Mimvox ने इन्हें एक RTX 4070 पर बनाया। ट्रेनिंग (RVC) के बाद आपकी अपनी आवाज़ और भी करीब आ जाती है।
+
+| | क्लिप | टेक्स्ट |
+| --- | --- | --- |
+| अंग्रेज़ी: रेफ़रेंस | [reference.mp3](../../docs/samples/reference.mp3) | CMU ARCTIC के पाँच छोटे वाक्य, एक क्लिप में जोड़े गए: लगभग 13 सेकंड की आवाज़, बाकी विराम हैं |
+| अंग्रेज़ी | [sample_en.mp3](../../docs/samples/sample_en.mp3) | "Hello! This voice was cloned from about twelve seconds of speech, and everything you hear was generated on one home computer, with no cloud at all." |
+| यूक्रेनी: रेफ़रेंस | [reference_uk.mp3](../../docs/samples/reference_uk.mp3) | "Допоміжні мови — це штучні або створені мови для сприяння комунікації між народами, які в іншому випадку мали б труднощі у спілкуванні." |
+| यूक्रेनी | [sample_uk.mp3](../../docs/samples/sample_uk.mp3) | "Привіт! Цей голос клоновано з кількох секунд мовлення. Усе, що ви чуєте, згенеровано на звичайному домашньому комп'ютері, без жодної хмари." |
+| जर्मन: रेफ़रेंस | [reference_de.mp3](../../docs/samples/reference_de.mp3) | "Sportler können der Meinung sein, ein Produkt zu bevorzugen, auch wenn es keine wirklichen Vorteile bietet." |
+| जर्मन | [sample_de.mp3](../../docs/samples/sample_de.mp3) | "Hallo! Diese Stimme wurde aus wenigen Sekunden Sprache geklont, und alles, was Sie hören, wurde auf einem ganz normalen Computer erzeugt." |
+
+अंग्रेज़ी रेफ़रेंस [CMU ARCTIC](http://festvox.org/cmu_arctic/) से है, यूक्रेनी और जर्मन [FLEURS](https://huggingface.co/datasets/google/fleurs) (CC BY 4.0) से; उनमें सिर्फ़ आवाज़ का स्तर बदला गया है।
+CMU ARCTIC रिकॉर्डिंग Copyright (c) 2003 Carnegie Mellon University हैं; उनका लाइसेंस
+[docs/samples/CMU_ARCTIC_COPYING.txt](../../docs/samples/CMU_ARCTIC_COPYING.txt) में है। रेफ़रेंस क्लिप में बदलाव किया
+गया है (पाँच रिकॉर्डिंग छोटे ठहरावों के साथ जोड़ी गई हैं)।
+
+## Mimvox और क्लाउड वॉइस सेवाएँ
+
+ElevenLabs जैसी सेवाएँ आवाज़ अपने सर्वर पर बनाती हैं; Mimvox इसे आपके कंप्यूटर पर बनाता है। दोनों की अपनी क़ीमत है:
+
+| | Mimvox | क्लाउड वॉइस सेवा |
+| --- | --- | --- |
+| **आवाज़ कहाँ बनती है** | आपके कंप्यूटर पर | सेवा के सर्वर पर |
+| **आपकी रिकॉर्डिंग और वॉइस मॉडल** | आपकी डिस्क पर रहते हैं | सेवा पर अपलोड होते हैं |
+| **खाता** | नहीं चाहिए | ज़रूरी |
+| **इंटरनेट** | एक बार, सेटअप के लिए | हमेशा |
+| **क़ीमत** | निजी उपयोग के लिए मुफ़्त; भुगतान वाले काम के लिए [एक बार $29 + VAT](https://hevlich.com/mimvox/commercial) | मासिक प्लान |
+| **कितना बना सकते हैं** | कोई सीमा नहीं | प्लान के अनुसार सीमा |
+| **क्या चाहिए** | ग्राफ़िक्स कार्ड (8 GB की सलाह) या Apple Silicon Mac, और 13 GB या ज़्यादा डिस्क | ब्राउज़र |
+| **गति** | आपके हार्डवेयर पर निर्भर; ग्राफ़िक्स कार्ड के बिना धीमी | हर डिवाइस पर एक जैसी |
+| **सोर्स कोड** | [उपलब्ध](#लाइसेंस) (PolyForm Noncommercial) | बंद |
+
+Mimvox को इनमें से किसी सेवा के साथ मापकर नहीं परखा गया है। जो मापा गया है वह [docs/performance.md](../../docs/performance.md) में है, और ऊपर के नमूने सुनकर आप ख़ुद परख सकते हैं।
+
 ## Mimvox का समर्थन करें
 
 Mimvox निजी उपयोग के लिए मुफ़्त है: कोई विज्ञापन नहीं, कोई खाता नहीं, कोई टेलीमेट्री नहीं। मैं इसे अकेले, पूरे समय बनाता
@@ -50,62 +89,6 @@ Mimvox निजी उपयोग के लिए मुफ़्त है: 
 
 मैं नौकरी के लिए भी उपलब्ध हूँ: Rust, Python और स्पीच ML। अगर आपकी टीम भर्ती कर रही है, तो मुझे
 [X](https://x.com/hevlichtaras) पर लिखें।
-
-## प्लेटफ़ॉर्म और हार्डवेयर
-
-Mimvox कहाँ चलता है और किस हार्डवेयर पर गणना करता है। स्पीच, ट्रेनिंग और एडिट, तीनों समर्थित GPU होने पर GPU पर
-चलते हैं; उसके बिना वे प्रोसेसर पर चलते हैं, जो काम तो करता है, पर कई गुना धीमा है (एक आवाज़ की ट्रेनिंग में कई घंटे लगते हैं)।
-
-| सिस्टम | NVIDIA GPU | AMD GPU (RX 6000 और बाद के) | Intel GPU (Arc, Core Ultra; Linux पर टेस्ट नहीं किया गया) | CPU |
-| --- | --- | --- | --- | --- |
-| **Windows** x64 | **हाँ** (CUDA) | **हाँ** (ROCm) | **हाँ** (XPU) | हाँ, धीमा |
-| **Linux** x64 | **हाँ** (CUDA) | **हाँ** (ROCm) | **हाँ** (XPU) | हाँ, धीमा |
-| **Linux** ARM64 | परखा नहीं गया (CUDA) | नहीं | नहीं | हाँ, धीमा |
-
-| सिस्टम | Apple Silicon (M1 और बाद के) | Intel |
-| --- | --- | --- |
-| **macOS** | **हाँ** (MPS) | नहीं |
-
-Windows पर AMD कार्ड और Intel GPU 0.11.0 में नए हैं। Intel ग्राफ़िक्स Windows पर Arc 140V के साथ टेस्ट किया गया है (बोलना और आवाज़ की ट्रेनिंग), Linux पर अभी नहीं: अगर आपके पास Linux पर ऐसा GPU है, तो कृपया [#233](https://github.com/tarpetos/mimvox/issues/233) में बताएँ कि कैसा चला। पुराने Intel ग्राफ़िक्स (Iris Xe, UHD) प्रोसेसर इस्तेमाल करते हैं।
-
-GTX 10 सीरीज़ के NVIDIA कार्ड (GTX 1050 से 1080 Ti तक) को PyTorch का CUDA 12.6 बिल्ड मिलता है, जो उनके लिए कोड वाला सबसे नया बिल्ड है। ऐसे कार्ड पर अभी टेस्ट नहीं किया गया है: अगर आपके पास ऐसा कार्ड है, तो कृपया [#455](https://github.com/tarpetos/mimvox/issues/455) में बताएँ कि कैसा चला।
-
-Intel Mac समर्थित नहीं हैं: उनके लिए PyTorch के आधिकारिक बिल्ड 2.2 पर रुक गए, और स्पीच इंजन को 2.11 या उससे नया संस्करण
-चाहिए। ARM64 Windows (Snapdragon लैपटॉप) के लिए बिल्ड नहीं बनाया जाता: PyTorch उसके GPU को सपोर्ट नहीं करता, इसलिए सब
-कुछ प्रोसेसर पर चलेगा, और किसी ने उसे आज़माया भी नहीं है। ARM64 Linux (ARM बोर्ड और सर्वर) पर Mimvox प्रोसेसर पर चलता
-है; NVIDIA कार्ड होने पर सेटअप ARM के लिए PyTorch का CUDA बिल्ड इंस्टॉल करता है, जिसे अभी तक किसी ने नहीं आज़माया है।
-
-- **इंस्टॉलर:** Windows `setup.exe` (x64), Linux `.AppImage` और `.deb` (x64 और ARM64), और Apple Silicon के लिए macOS
-  `.dmg`; हर [रिलीज़](https://github.com/tarpetos/mimvox/releases/latest) में ये सभी मौजूद हैं।
-- **वीडियो मेमोरी:** 8 GB या उससे ज़्यादा की सलाह दी जाती है; 12 GB में हर मॉडल चलता है।
-- **हर मॉडल कितना लेता है:** काम करते समय एक मॉडल का अधिकतम उपयोग, RTX 4070 (Linux) पर 145 शब्दों के टेक्स्ट या
-  60 s की रिकॉर्डिंग के साथ मापा गया; लंबे इनपुट थोड़ा ज़्यादा लेते हैं, और Windows कार्ड का कुछ हिस्सा डेस्कटॉप के लिए
-  रखता है। ये आँकड़े सिर्फ़ अंदाज़े के लिए हैं: Mimvox इनके आधार पर कुछ भी नहीं जाँचता। हर मॉडल पहले ग्राफ़िक्स कार्ड
-  आज़माता है, फिर प्रोसेसर; जो मॉडल उस समय खाली मेमोरी में नहीं समाता, उसे अनलोड कर दिया जाता है, और ऐप बताता है कि
-  कौन-सा मॉडल नहीं चल सका और क्या कम पड़ा। RAM कब कम पड़ रही है, यह ऑपरेटिंग सिस्टम तय करता है (Linux: उसका memory
-  pressure; Windows: इस्तेमाल में चल रही मेमोरी का बाहर किया जाना, और उसकी commit limit), इसलिए यही बात किसी भी
-  हार्डवेयर पर लागू होती है।
-
-  | मॉडल | ग्राफ़िक्स मेमोरी | RAM |
-  | --- | --- | --- |
-  | OmniVoice | 4.5 GB (नेटिव लहजे के साथ 5.7 GB) | 3.1 GB; प्रोसेसर पर 6.4-7.5 GB |
-  | VoxCPM2 | 6.1 GB | लोड होते समय 10.9 GB, कार्ड होने पर भी |
-  | Chatterbox | 3.2 GB | 5.1 GB |
-  | ZONOS3-Mini | 3.0 GB | 3.1 GB |
-  | dots.tts | 7.2 GB | 6.4 GB |
-  | Qwen3-TTS | 6.4 GB | 6.0 GB |
-  | HolosTTS (यूक्रेनी) | 1.2 GB (GTX 1650 पर 1.9 GB) | 2.1 GB |
-  | Whisper (एडिट, आवाज़ की जाँच) | 2.4 GB | 2.2 GB; प्रोसेसर पर 5.1 GB |
-  | अनुवाद (एडिट) | 5.6 GB; छोटे मॉडल के साथ 1.8 GB | 5.2 GB; प्रोसेसर पर 2.0 GB |
-  | संगीत हटाना | 2.0 GB | 1.6 GB; प्रोसेसर पर 2.5 GB |
-  | आवाज़ की ट्रेनिंग | 5.8 GB (कार्ड में कम मेमोरी हो तो छोटे बैच) | 2.6 GB |
-  | आवाज़ मिलान (RVC) | 1.9 GB | 2.1 GB |
-  | किरदारों की आवाज़ें (Gemma 4 12B) | 7.3 GB | 6.9 GB |
-
-  यानी 4 GB कार्ड और 8 GB RAM वाला लैपटॉप Chatterbox से (और यूक्रेनी के लिए HolosTTS से) बोलता है; OmniVoice वहाँ
-  नहीं समाता (Windows ऐसे कार्ड में से किसी एक प्रोग्राम को लगभग 3.1 GB देता है)।
-- **क्या आज़माया गया:** NVIDIA RTX 4070 के साथ Windows 11 (रोज़ाना), AMD RX 9070 XT के साथ Windows 11 और Arch Linux, M5
-  Pro वाले MacBook Pro पर macOS। बाकी सबके लिए भी बिल्ड बनते हैं, पर वे कम टेस्ट हुए हैं: रिपोर्ट का स्वागत है।
 
 ## सहमति और कानूनी बातें: पहले इसे पढ़ें
 
@@ -133,24 +116,6 @@ Intel Mac समर्थित नहीं हैं: उनके लिए P
   [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md) में दिए गए हैं।
 
 ---
-
-## सुनें
-
-बिना ट्रेनिंग के नमूने: किसी व्यक्ति की छोटी रिकॉर्डिंग, फिर उसी भाषा में ऐसा टेक्स्ट जो उसने कभी नहीं बोला। Mimvox ने इन्हें एक RTX 4070 पर बनाया। ट्रेनिंग (RVC) के बाद आपकी अपनी आवाज़ और भी करीब आ जाती है।
-
-| | क्लिप | टेक्स्ट |
-| --- | --- | --- |
-| अंग्रेज़ी: रेफ़रेंस | [reference.mp3](../../docs/samples/reference.mp3) | CMU ARCTIC के पाँच छोटे वाक्य, एक क्लिप में जोड़े गए: लगभग 13 सेकंड की आवाज़, बाकी विराम हैं |
-| अंग्रेज़ी | [sample_en.mp3](../../docs/samples/sample_en.mp3) | "Hello! This voice was cloned from about twelve seconds of speech, and everything you hear was generated on one home computer, with no cloud at all." |
-| यूक्रेनी: रेफ़रेंस | [reference_uk.mp3](../../docs/samples/reference_uk.mp3) | "Допоміжні мови — це штучні або створені мови для сприяння комунікації між народами, які в іншому випадку мали б труднощі у спілкуванні." |
-| यूक्रेनी | [sample_uk.mp3](../../docs/samples/sample_uk.mp3) | "Привіт! Цей голос клоновано з кількох секунд мовлення. Усе, що ви чуєте, згенеровано на звичайному домашньому комп'ютері, без жодної хмари." |
-| जर्मन: रेफ़रेंस | [reference_de.mp3](../../docs/samples/reference_de.mp3) | "Sportler können der Meinung sein, ein Produkt zu bevorzugen, auch wenn es keine wirklichen Vorteile bietet." |
-| जर्मन | [sample_de.mp3](../../docs/samples/sample_de.mp3) | "Hallo! Diese Stimme wurde aus wenigen Sekunden Sprache geklont, und alles, was Sie hören, wurde auf einem ganz normalen Computer erzeugt." |
-
-अंग्रेज़ी रेफ़रेंस [CMU ARCTIC](http://festvox.org/cmu_arctic/) से है, यूक्रेनी और जर्मन [FLEURS](https://huggingface.co/datasets/google/fleurs) (CC BY 4.0) से; उनमें सिर्फ़ आवाज़ का स्तर बदला गया है।
-CMU ARCTIC रिकॉर्डिंग Copyright (c) 2003 Carnegie Mellon University हैं; उनका लाइसेंस
-[docs/samples/CMU_ARCTIC_COPYING.txt](../../docs/samples/CMU_ARCTIC_COPYING.txt) में है। रेफ़रेंस क्लिप में बदलाव किया
-गया है (पाँच रिकॉर्डिंग छोटे ठहरावों के साथ जोड़ी गई हैं)।
 
 ## सुविधाएँ
 
@@ -214,6 +179,64 @@ CMU ARCTIC रिकॉर्डिंग Copyright (c) 2003 Carnegie Mellon Uni
    `hound` से होते हैं। UI कभी ब्लॉक नहीं होता और कभी पोलिंग नहीं करता: इंजन के संदेश और ऑडियो इवेंट के रूप में आते हैं।
 
 और जानकारी: [docs/architecture.md](../../docs/architecture.md)।
+
+---
+
+## प्लेटफ़ॉर्म और हार्डवेयर
+
+Mimvox कहाँ चलता है और किस हार्डवेयर पर गणना करता है। स्पीच, ट्रेनिंग और एडिट, तीनों समर्थित GPU होने पर GPU पर
+चलते हैं; उसके बिना वे प्रोसेसर पर चलते हैं, जो काम तो करता है, पर कई गुना धीमा है (एक आवाज़ की ट्रेनिंग में कई घंटे लगते हैं)।
+
+| सिस्टम | NVIDIA GPU | AMD GPU (RX 6000 और बाद के) | Intel GPU (Arc, Core Ultra; Linux पर टेस्ट नहीं किया गया) | CPU |
+| --- | --- | --- | --- | --- |
+| **Windows** x64 | **हाँ** (CUDA) | **हाँ** (ROCm) | **हाँ** (XPU) | हाँ, धीमा |
+| **Linux** x64 | **हाँ** (CUDA) | **हाँ** (ROCm) | **हाँ** (XPU) | हाँ, धीमा |
+| **Linux** ARM64 | परखा नहीं गया (CUDA) | नहीं | नहीं | हाँ, धीमा |
+
+| सिस्टम | Apple Silicon (M1 और बाद के) | Intel |
+| --- | --- | --- |
+| **macOS** | **हाँ** (MPS) | नहीं |
+
+Windows पर AMD कार्ड और Intel GPU 0.11.0 में नए हैं। Intel ग्राफ़िक्स Windows पर Arc 140V के साथ टेस्ट किया गया है (बोलना और आवाज़ की ट्रेनिंग), Linux पर अभी नहीं: अगर आपके पास Linux पर ऐसा GPU है, तो कृपया [#233](https://github.com/tarpetos/mimvox/issues/233) में बताएँ कि कैसा चला। पुराने Intel ग्राफ़िक्स (Iris Xe, UHD) प्रोसेसर इस्तेमाल करते हैं।
+
+GTX 10 सीरीज़ के NVIDIA कार्ड (GTX 1050 से 1080 Ti तक) को PyTorch का CUDA 12.6 बिल्ड मिलता है, जो उनके लिए कोड वाला सबसे नया बिल्ड है। ऐसे कार्ड पर अभी टेस्ट नहीं किया गया है: अगर आपके पास ऐसा कार्ड है, तो कृपया [#455](https://github.com/tarpetos/mimvox/issues/455) में बताएँ कि कैसा चला।
+
+Intel Mac समर्थित नहीं हैं: उनके लिए PyTorch के आधिकारिक बिल्ड 2.2 पर रुक गए, और स्पीच इंजन को 2.11 या उससे नया संस्करण
+चाहिए। ARM64 Windows (Snapdragon लैपटॉप) के लिए बिल्ड नहीं बनाया जाता: PyTorch उसके GPU को सपोर्ट नहीं करता, इसलिए सब
+कुछ प्रोसेसर पर चलेगा, और किसी ने उसे आज़माया भी नहीं है। ARM64 Linux (ARM बोर्ड और सर्वर) पर Mimvox प्रोसेसर पर चलता
+है; NVIDIA कार्ड होने पर सेटअप ARM के लिए PyTorch का CUDA बिल्ड इंस्टॉल करता है, जिसे अभी तक किसी ने नहीं आज़माया है।
+
+- **इंस्टॉलर:** Windows `setup.exe` (x64), Linux `.AppImage` और `.deb` (x64 और ARM64), और Apple Silicon के लिए macOS
+  `.dmg`; हर [रिलीज़](https://github.com/tarpetos/mimvox/releases/latest) में ये सभी मौजूद हैं।
+- **वीडियो मेमोरी:** 8 GB या उससे ज़्यादा की सलाह दी जाती है; 12 GB में हर मॉडल चलता है।
+- **हर मॉडल कितना लेता है:** काम करते समय एक मॉडल का अधिकतम उपयोग, RTX 4070 (Linux) पर 145 शब्दों के टेक्स्ट या
+  60 s की रिकॉर्डिंग के साथ मापा गया; लंबे इनपुट थोड़ा ज़्यादा लेते हैं, और Windows कार्ड का कुछ हिस्सा डेस्कटॉप के लिए
+  रखता है। ये आँकड़े सिर्फ़ अंदाज़े के लिए हैं: Mimvox इनके आधार पर कुछ भी नहीं जाँचता। हर मॉडल पहले ग्राफ़िक्स कार्ड
+  आज़माता है, फिर प्रोसेसर; जो मॉडल उस समय खाली मेमोरी में नहीं समाता, उसे अनलोड कर दिया जाता है, और ऐप बताता है कि
+  कौन-सा मॉडल नहीं चल सका और क्या कम पड़ा। RAM कब कम पड़ रही है, यह ऑपरेटिंग सिस्टम तय करता है (Linux: उसका memory
+  pressure; Windows: इस्तेमाल में चल रही मेमोरी का बाहर किया जाना, और उसकी commit limit), इसलिए यही बात किसी भी
+  हार्डवेयर पर लागू होती है।
+
+  | मॉडल | ग्राफ़िक्स मेमोरी | RAM |
+  | --- | --- | --- |
+  | OmniVoice | 4.5 GB (नेटिव लहजे के साथ 5.7 GB) | 3.1 GB; प्रोसेसर पर 6.4-7.5 GB |
+  | VoxCPM2 | 6.1 GB | लोड होते समय 10.9 GB, कार्ड होने पर भी |
+  | Chatterbox | 3.2 GB | 5.1 GB |
+  | ZONOS3-Mini | 3.0 GB | 3.1 GB |
+  | dots.tts | 7.2 GB | 6.4 GB |
+  | Qwen3-TTS | 6.4 GB | 6.0 GB |
+  | HolosTTS (यूक्रेनी) | 1.2 GB (GTX 1650 पर 1.9 GB) | 2.1 GB |
+  | Whisper (एडिट, आवाज़ की जाँच) | 2.4 GB | 2.2 GB; प्रोसेसर पर 5.1 GB |
+  | अनुवाद (एडिट) | 5.6 GB; छोटे मॉडल के साथ 1.8 GB | 5.2 GB; प्रोसेसर पर 2.0 GB |
+  | संगीत हटाना | 2.0 GB | 1.6 GB; प्रोसेसर पर 2.5 GB |
+  | आवाज़ की ट्रेनिंग | 5.8 GB (कार्ड में कम मेमोरी हो तो छोटे बैच) | 2.6 GB |
+  | आवाज़ मिलान (RVC) | 1.9 GB | 2.1 GB |
+  | किरदारों की आवाज़ें (Gemma 4 12B) | 7.3 GB | 6.9 GB |
+
+  यानी 4 GB कार्ड और 8 GB RAM वाला लैपटॉप Chatterbox से (और यूक्रेनी के लिए HolosTTS से) बोलता है; OmniVoice वहाँ
+  नहीं समाता (Windows ऐसे कार्ड में से किसी एक प्रोग्राम को लगभग 3.1 GB देता है)।
+- **क्या आज़माया गया:** NVIDIA RTX 4070 के साथ Windows 11 (रोज़ाना), AMD RX 9070 XT के साथ Windows 11 और Arch Linux, M5
+  Pro वाले MacBook Pro पर macOS। बाकी सबके लिए भी बिल्ड बनते हैं, पर वे कम टेस्ट हुए हैं: रिपोर्ट का स्वागत है।
 
 ---
 

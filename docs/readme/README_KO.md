@@ -6,6 +6,7 @@
     <a href="https://github.com/tarpetos/mimvox/releases/latest"><img src="https://tarpetos.github.io/mimvox/badges/release-ko.svg?label=%EB%A6%B4%EB%A6%AC%EC%8A%A4" alt="최신 릴리스"></a>
     <a href="https://github.com/tarpetos/mimvox/actions/workflows/merged.yml"><img src="https://github.com/tarpetos/mimvox/actions/workflows/merged.yml/badge.svg?branch=master" alt="마지막으로 병합된 풀 리퀘스트의 CI"></a>
     <a href="https://github.com/tarpetos/mimvox/releases"><img src="https://tarpetos.github.io/mimvox/badges/downloads-ko.svg?label=%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C" alt="다운로드 수"></a>
+    <a href="https://github.com/tarpetos/mimvox/stargazers"><img src="https://tarpetos.github.io/mimvox/badges/stars-ko.svg?label=%EC%8A%A4%ED%83%80" alt="GitHub 스타"></a>
     <a href="https://github.com/sponsors/tarpetos"><img src="https://tarpetos.github.io/mimvox/badges/sponsor-ko.svg?label=sponsor" alt="Sponsor"></a>
     <a href="https://hevlich.com/mimvox/"><img src="../badges/website-ko.svg" alt="웹사이트: hevlich.com/mimvox"></a>
     <a href="https://discord.gg/Vkcd8dRpQe"><img src="../badges/discord.svg" alt="Discord에서 채팅하기"></a>
@@ -16,6 +17,8 @@
     <a href="https://github.com/tarpetos/mimvox/releases/latest"><img src="../../docs/badges/linux-ko-kr.svg" alt="Linux용 다운로드" height="48"></a>
   </p>
   <p><strong>내 컴퓨터에서 내 목소리를 복제한 다음, 70개 언어 중 하나로 텍스트를 입력하면 내 목소리로 들을 수 있습니다.</strong></p>
+  <p>개인 사용은 무료 · 유료 작업에는 <a href="https://hevlich.com/mimvox/commercial">29달러 + 부가세 1회 결제</a> · 계정 없음, 클라우드 없음</p>
+  <p>Mimvox가 도움이 된다면, <a href="https://github.com/tarpetos/mimvox/stargazers">GitHub 스타</a>가 다른 사람들이 찾는 데 도움이 됩니다.</p>
 </div>
 
 Mimvox는 데스크톱 앱입니다. 이미 가지고 있는 녹음 파일을 끌어다 놓거나, 화면의 안내에 따라 짧은 텍스트를 마이크에 대고 읽으면 됩니다. 앱은 이를 바탕으로 음성 모델을 학습할 수 있으며, 그때부터는 70개 언어 중 하나로 어떤 텍스트든 입력하면 내 목소리로 들을 수 있습니다. 모든 작업은 내 컴퓨터에서 실행되며, 녹음, 음성 모델, 생성된 음성은 어디에도 업로드되지 않습니다.
@@ -35,71 +38,6 @@ Mimvox는 데스크톱 앱입니다. 이미 가지고 있는 녹음 파일을 �
   </tr>
 </table>
 
-## Mimvox 후원하기
-
-Mimvox는 개인 용도로 무료입니다. 광고도, 계정도, 원격 측정도 없습니다. 저는 혼자서 전업으로 개발하고 있으며, 여섯 달째 일자리를 찾고 있습니다. Mimvox가 쓸모 있다면 후원이 개발을 이어 가는 데 도움이 됩니다.
-
-<a href="https://github.com/sponsors/tarpetos"><img src="../badges/github-sponsors.svg" alt="GitHub Sponsors" height="28"></a>
-<a href="https://patreon.com/tarpetos"><img src="../badges/patreon.svg" alt="Patreon" height="28"></a>
-<a href="https://ko-fi.com/tarpetos"><img src="../badges/ko-fi.svg" alt="Ko-fi" height="28"></a>
-
-일자리도 찾고 있습니다: Rust, Python, 음성 ML. 팀에서 채용 중이라면 [X](https://x.com/hevlichtaras)로 연락 주세요.
-
-## 플랫폼과 하드웨어
-
-Mimvox가 실행되는 환경과 연산에 사용하는 하드웨어입니다. 음성 생성, 학습, 편집은 지원되는 GPU가 있으면 모두 GPU에서 실행됩니다. 없으면 CPU에서 실행되며, 작동은 하지만 몇 배 느립니다(목소리 학습에 여러 시간이 걸립니다).
-
-| 시스템 | NVIDIA GPU | AMD GPU(RX 6000 이상) | Intel GPU(Arc, Core Ultra, Linux에서는 테스트하지 않음) | CPU |
-| --- | --- | --- | --- | --- |
-| **Windows** x64 | **지원**(CUDA) | **지원**(ROCm) | **지원**(XPU) | 지원, 느림 |
-| **Linux** x64 | **지원**(CUDA) | **지원**(ROCm) | **지원**(XPU) | 지원, 느림 |
-| **Linux** ARM64 | 미검증(CUDA) | 미지원 | 미지원 | 지원, 느림 |
-
-| 시스템 | Apple Silicon(M1 이상) | Intel |
-| --- | --- | --- |
-| **macOS** | **지원**(MPS) | 미지원 |
-
-Windows의 AMD 그래픽카드와 Intel GPU는 0.11.0에서 새로 지원됩니다. Intel 그래픽은 Windows의 Arc 140V에서 테스트했습니다(음성과 목소리 학습). Linux에서는 아직 테스트하지 않았습니다. Linux에서 쓰고 있다면 [#233](https://github.com/tarpetos/mimvox/issues/233)에 사용 결과를 알려 주세요. 이전 Intel 그래픽(Iris Xe, UHD)은 CPU를 사용합니다.
-
-GTX 10 시리즈(GTX 1050~1080 Ti) NVIDIA 그래픽카드에는 해당 코드가 들어 있는 가장 새로운 PyTorch CUDA 12.6 빌드가 설치됩니다. 아직 이런 카드에서 테스트하지 않았습니다. 쓰고 있다면 [#455](https://github.com/tarpetos/mimvox/issues/455)에 사용 결과를 알려 주세요.
-
-Intel Mac은 지원하지 않습니다. Intel Mac용 공식 PyTorch 빌드는 2.2에서 끝났고, 음성 엔진에는 2.11 이상이 필요합니다. ARM64 Windows(Snapdragon 노트북)용으로는 빌드하지 않습니다. 그 GPU는 PyTorch에서 지원되지 않아 모든 작업이 CPU에서 실행될 것이고, 아직 아무도 시도해 보지 않았습니다. ARM64 Linux(ARM 보드, 서버)에서는 CPU로 실행됩니다. NVIDIA 카드가 있으면 설치 프로그램이 ARM용 PyTorch CUDA 빌드를 설치하지만, 아직 아무도 시도해 보지 않았습니다.
-
-- **설치 프로그램:** Windows `setup.exe`(x64), Linux `.AppImage`와 `.deb`(x64와 ARM64), Apple Silicon용 macOS `.dmg`가 있으며, 모든 [릴리스](https://github.com/tarpetos/mimvox/releases/latest)에 전부 들어 있습니다.
-- **비디오 메모리:** 8 GB 이상을 권장하며, 12 GB면 모든 모델이 실행됩니다.
-- **모델별 사용량:** 모델 하나가 작업 중일 때의 최대치로, RTX 4070(Linux)에서 145단어 텍스트 또는 60초 녹음으로 측정했습니다. 입력이 길면 조금 더 사용하며, Windows는 그래픽 카드의 일부를 데스크톱용으로 남겨 둡니다. 이 수치는 참고용일 뿐이며, Mimvox는 이 수치를 기준으로 아무것도 확인하지 않습니다. 모든 모델은 먼저 그래픽 카드를, 그다음 CPU를 시도합니다. 그 순간 남은 메모리에 들어가지 않는 모델은 언로드되며, 앱이 어떤 모델을 실행할 수 없었고 무엇이 부족했는지 알려 줍니다. RAM이 부족한지는 운영 체제가 판단하므로(Linux: 메모리 압박, Windows: 사용 중인 메모리의 축출과 커밋 한도), 어떤 하드웨어에서든 마찬가지입니다.
-
-  | 모델 | 그래픽 메모리 | RAM |
-  | --- | --- | --- |
-  | OmniVoice | 4.5 GB(원어민 억양 사용 시 5.7 GB) | 3.1 GB, CPU에서는 6.4-7.5 GB |
-  | VoxCPM2 | 6.1 GB | 로드하는 동안 10.9 GB, 그래픽 카드를 써도 마찬가지 |
-  | Chatterbox | 3.2 GB | 5.1 GB |
-  | ZONOS3-Mini | 3.0 GB | 3.1 GB |
-  | dots.tts | 7.2 GB | 6.4 GB |
-  | Qwen3-TTS | 6.4 GB | 6.0 GB |
-  | HolosTTS(우크라이나어) | 1.2 GB(GTX 1650에서는 1.9 GB) | 2.1 GB |
-  | Whisper(편집, 음성 확인) | 2.4 GB | 2.2 GB, CPU에서는 5.1 GB |
-  | 번역(편집) | 5.6 GB, 작은 모델은 1.8 GB | 5.2 GB, CPU에서는 2.0 GB |
-  | 음악 제거 | 2.0 GB | 1.6 GB, CPU에서는 2.5 GB |
-  | 목소리 학습 | 5.8 GB(카드 메모리가 적으면 배치를 줄임) | 2.6 GB |
-  | 목소리 매칭(RVC) | 1.9 GB | 2.1 GB |
-  | 캐릭터 목소리(Gemma 4 12B) | 7.3 GB | 6.9 GB |
-
-  따라서 4 GB 그래픽 카드와 8 GB RAM을 갖춘 노트북에서는 Chatterbox로(우크라이나어는 HolosTTS로도) 말할 수 있습니다. OmniVoice는 이런 환경에 들어가지 않습니다(Windows는 이런 카드에서 프로그램 하나에 약 3.1 GB를 줍니다).
-- **테스트한 환경:** NVIDIA RTX 4070을 장착한 Windows 11(매일 사용), AMD RX 9070 XT를 장착한 Windows 11과 Arch Linux, M5 Pro 탑재 MacBook Pro의 macOS. 나머지 환경용으로도 빌드하지만 테스트가 덜 되었습니다. 사용 결과 보고를 환영합니다.
-
-## 동의와 법적 고지: 먼저 읽어 주세요
-
-> **자신의 목소리, 또는 목소리 주인에게서 명시적인 허락을 받은 목소리만 복제하세요.** 음성 복제는 사람을 속이는 데 쓰일 수 있습니다. 이 프로젝트는 *자신의* 목소리의 합성 사본을 가질 수 있도록 만들어졌습니다. 허락 없이 다른 사람을 흉내 내는 데 절대 사용해서는 안 됩니다.
-
-- **자신의 목소리 또는 명시적인 허락.** 자기 자신, 또는 복제되는 것과 결과물의 사용 방식에 분명히 동의한(가능하면 서면으로) 사람만 녹음하세요. 통화, 동영상, 팟캐스트 등 다른 사람의 목소리가 담긴 출처에서 가져온 녹음은 절대 사용하지 마세요.
-- **사칭, 사기, 기만 금지.** 생성된 음성을 사용해 다른 사람인 척하거나, 사람들을 속이거나(전화 사기, 가짜 음성 메시지, 가짜 추천), 누군가를 괴롭히거나 명예를 훼손하거나 오도하거나, 음성 인증을 우회하거나, 본인이나 청취자가 사는 곳에서 불법인 콘텐츠를 만들지 마세요. 생성된 음성을 공개할 때는 법이나 일반적인 상식이 요구하는 경우 합성 음성임을 밝히세요.
-- **라이선스가 없으면 비상업적 용도로만 사용.** Mimvox는 개인적, 비상업적 용도로는 무료입니다. 보수를 받는 작업에는 [상업용 라이선스](https://hevlich.com/mimvox/commercial)가 있습니다. 이 라이선스는 상업용 모드에서 만든 결과물에 적용됩니다. 상업용 모드에서는 음성 모델 OmniVoice(학습 데이터 때문에 [CC BY-NC 4.0](../../THIRD_PARTY_NOTICES.md#omnivoice-code-apache-20-model-weights-cc-by-nc-40)), 이 모델로 디자인한 목소리, 정확한 우크라이나어 단어 강세를 쓸 수 없습니다. 따라서 ZONOS3-Mini(2.7 GB) 같은 다른 음성 모델이 필요합니다.
-- **현지 법률을 따르세요.** 생체 데이터, 음성 권리, 딥페이크, 합성 미디어에 관한 규정은 국가와 주마다 다릅니다. 앱을 어떻게 사용할지는 오직 사용자가 결정하며, 이러한 규정을 준수할 책임도 사용자에게 있습니다.
-- **법률 자문이 아닙니다.** 전문은 [DISCLAIMER.md](../../DISCLAIMER.md)에 있습니다. 서드파티 라이선스는 [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md)에 나와 있습니다.
-
----
-
 ## 들어 보기
 
 제로샷 샘플(학습 없음)입니다. 한 사람의 짧은 녹음과, 그 사람이 실제로 말한 적 없는 텍스트를 같은 언어로 생성한 것입니다. RTX 4070 한 대에서 Mimvox로 생성했습니다. 내 목소리는 학습(RVC) 후 더욱 가까워집니다.
@@ -115,6 +53,46 @@ Intel Mac은 지원하지 않습니다. Intel Mac용 공식 PyTorch 빌드는 2.
 
 영어 참조는 [CMU ARCTIC](http://festvox.org/cmu_arctic/), 우크라이나어와 독일어 참조는 [FLEURS](https://huggingface.co/datasets/google/fleurs) (CC BY 4.0)에서 가져왔으며 음량만 바꿨습니다.
 CMU ARCTIC 녹음은 Copyright (c) 2003 Carnegie Mellon University이며, 라이선스는 [docs/samples/CMU_ARCTIC_COPYING.txt](../../docs/samples/CMU_ARCTIC_COPYING.txt)에 있습니다. 참조 클립은 수정된 것입니다(녹음 다섯 개를 짧은 쉼을 두고 이어 붙임).
+
+## Mimvox와 클라우드 음성 서비스
+
+ElevenLabs 같은 서비스는 자사 서버에서 음성을 만들고, Mimvox는 내 컴퓨터에서 만듭니다. 양쪽 모두 치러야 할 값이 있습니다:
+
+| | Mimvox | 클라우드 음성 서비스 |
+| --- | --- | --- |
+| **음성을 만드는 곳** | 내 컴퓨터 | 서비스의 서버 |
+| **내 녹음과 음성 모델** | 내 디스크에 남음 | 서비스에 업로드됨 |
+| **계정** | 필요 없음 | 필요 |
+| **인터넷** | 설치할 때 한 번 | 항상 |
+| **가격** | 개인 사용은 무료, 유료 작업에는 [29달러 + 부가세 1회 결제](https://hevlich.com/mimvox/commercial) | 월 구독 |
+| **생성할 수 있는 양** | 제한 없음 | 요금제에 따른 제한 |
+| **필요한 것** | 그래픽 카드(8 GB 권장) 또는 Apple Silicon Mac, 그리고 13 GB 이상의 디스크 | 브라우저 |
+| **속도** | 하드웨어에 따라 다름, 그래픽 카드가 없으면 느림 | 어느 기기에서나 같음 |
+| **소스 코드** | [공개](#라이선스) (PolyForm Noncommercial) | 비공개 |
+
+Mimvox를 이 서비스들과 측정해 비교한 적은 없습니다. 측정한 내용은 [docs/performance.md](../../docs/performance.md)에 있고, 위의 샘플은 직접 듣고 판단하기 위한 것입니다.
+
+## Mimvox 후원하기
+
+Mimvox는 개인 용도로 무료입니다. 광고도, 계정도, 원격 측정도 없습니다. 저는 혼자서 전업으로 개발하고 있으며, 여섯 달째 일자리를 찾고 있습니다. Mimvox가 쓸모 있다면 후원이 개발을 이어 가는 데 도움이 됩니다.
+
+<a href="https://github.com/sponsors/tarpetos"><img src="../badges/github-sponsors.svg" alt="GitHub Sponsors" height="28"></a>
+<a href="https://patreon.com/tarpetos"><img src="../badges/patreon.svg" alt="Patreon" height="28"></a>
+<a href="https://ko-fi.com/tarpetos"><img src="../badges/ko-fi.svg" alt="Ko-fi" height="28"></a>
+
+일자리도 찾고 있습니다: Rust, Python, 음성 ML. 팀에서 채용 중이라면 [X](https://x.com/hevlichtaras)로 연락 주세요.
+
+## 동의와 법적 고지: 먼저 읽어 주세요
+
+> **자신의 목소리, 또는 목소리 주인에게서 명시적인 허락을 받은 목소리만 복제하세요.** 음성 복제는 사람을 속이는 데 쓰일 수 있습니다. 이 프로젝트는 *자신의* 목소리의 합성 사본을 가질 수 있도록 만들어졌습니다. 허락 없이 다른 사람을 흉내 내는 데 절대 사용해서는 안 됩니다.
+
+- **자신의 목소리 또는 명시적인 허락.** 자기 자신, 또는 복제되는 것과 결과물의 사용 방식에 분명히 동의한(가능하면 서면으로) 사람만 녹음하세요. 통화, 동영상, 팟캐스트 등 다른 사람의 목소리가 담긴 출처에서 가져온 녹음은 절대 사용하지 마세요.
+- **사칭, 사기, 기만 금지.** 생성된 음성을 사용해 다른 사람인 척하거나, 사람들을 속이거나(전화 사기, 가짜 음성 메시지, 가짜 추천), 누군가를 괴롭히거나 명예를 훼손하거나 오도하거나, 음성 인증을 우회하거나, 본인이나 청취자가 사는 곳에서 불법인 콘텐츠를 만들지 마세요. 생성된 음성을 공개할 때는 법이나 일반적인 상식이 요구하는 경우 합성 음성임을 밝히세요.
+- **라이선스가 없으면 비상업적 용도로만 사용.** Mimvox는 개인적, 비상업적 용도로는 무료입니다. 보수를 받는 작업에는 [상업용 라이선스](https://hevlich.com/mimvox/commercial)가 있습니다. 이 라이선스는 상업용 모드에서 만든 결과물에 적용됩니다. 상업용 모드에서는 음성 모델 OmniVoice(학습 데이터 때문에 [CC BY-NC 4.0](../../THIRD_PARTY_NOTICES.md#omnivoice-code-apache-20-model-weights-cc-by-nc-40)), 이 모델로 디자인한 목소리, 정확한 우크라이나어 단어 강세를 쓸 수 없습니다. 따라서 ZONOS3-Mini(2.7 GB) 같은 다른 음성 모델이 필요합니다.
+- **현지 법률을 따르세요.** 생체 데이터, 음성 권리, 딥페이크, 합성 미디어에 관한 규정은 국가와 주마다 다릅니다. 앱을 어떻게 사용할지는 오직 사용자가 결정하며, 이러한 규정을 준수할 책임도 사용자에게 있습니다.
+- **법률 자문이 아닙니다.** 전문은 [DISCLAIMER.md](../../DISCLAIMER.md)에 있습니다. 서드파티 라이선스는 [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md)에 나와 있습니다.
+
+---
 
 ## 기능
 
@@ -166,6 +144,51 @@ CMU ARCTIC 녹음은 Copyright (c) 2003 Carnegie Mellon University이며, 라이
 4. **앱**은 [Rune](https://github.com/anomalyco/rune) 기반의 Rust로 작성되었으며, 마이크 녹음과 재생에는 `cpal`과 `hound`를 사용합니다. UI는 절대 멈추지 않고 폴링도 하지 않습니다. 엔진 메시지와 오디오는 이벤트로 도착합니다.
 
 자세한 내용: [docs/architecture.md](../../docs/architecture.md).
+
+---
+
+## 플랫폼과 하드웨어
+
+Mimvox가 실행되는 환경과 연산에 사용하는 하드웨어입니다. 음성 생성, 학습, 편집은 지원되는 GPU가 있으면 모두 GPU에서 실행됩니다. 없으면 CPU에서 실행되며, 작동은 하지만 몇 배 느립니다(목소리 학습에 여러 시간이 걸립니다).
+
+| 시스템 | NVIDIA GPU | AMD GPU(RX 6000 이상) | Intel GPU(Arc, Core Ultra, Linux에서는 테스트하지 않음) | CPU |
+| --- | --- | --- | --- | --- |
+| **Windows** x64 | **지원**(CUDA) | **지원**(ROCm) | **지원**(XPU) | 지원, 느림 |
+| **Linux** x64 | **지원**(CUDA) | **지원**(ROCm) | **지원**(XPU) | 지원, 느림 |
+| **Linux** ARM64 | 미검증(CUDA) | 미지원 | 미지원 | 지원, 느림 |
+
+| 시스템 | Apple Silicon(M1 이상) | Intel |
+| --- | --- | --- |
+| **macOS** | **지원**(MPS) | 미지원 |
+
+Windows의 AMD 그래픽카드와 Intel GPU는 0.11.0에서 새로 지원됩니다. Intel 그래픽은 Windows의 Arc 140V에서 테스트했습니다(음성과 목소리 학습). Linux에서는 아직 테스트하지 않았습니다. Linux에서 쓰고 있다면 [#233](https://github.com/tarpetos/mimvox/issues/233)에 사용 결과를 알려 주세요. 이전 Intel 그래픽(Iris Xe, UHD)은 CPU를 사용합니다.
+
+GTX 10 시리즈(GTX 1050~1080 Ti) NVIDIA 그래픽카드에는 해당 코드가 들어 있는 가장 새로운 PyTorch CUDA 12.6 빌드가 설치됩니다. 아직 이런 카드에서 테스트하지 않았습니다. 쓰고 있다면 [#455](https://github.com/tarpetos/mimvox/issues/455)에 사용 결과를 알려 주세요.
+
+Intel Mac은 지원하지 않습니다. Intel Mac용 공식 PyTorch 빌드는 2.2에서 끝났고, 음성 엔진에는 2.11 이상이 필요합니다. ARM64 Windows(Snapdragon 노트북)용으로는 빌드하지 않습니다. 그 GPU는 PyTorch에서 지원되지 않아 모든 작업이 CPU에서 실행될 것이고, 아직 아무도 시도해 보지 않았습니다. ARM64 Linux(ARM 보드, 서버)에서는 CPU로 실행됩니다. NVIDIA 카드가 있으면 설치 프로그램이 ARM용 PyTorch CUDA 빌드를 설치하지만, 아직 아무도 시도해 보지 않았습니다.
+
+- **설치 프로그램:** Windows `setup.exe`(x64), Linux `.AppImage`와 `.deb`(x64와 ARM64), Apple Silicon용 macOS `.dmg`가 있으며, 모든 [릴리스](https://github.com/tarpetos/mimvox/releases/latest)에 전부 들어 있습니다.
+- **비디오 메모리:** 8 GB 이상을 권장하며, 12 GB면 모든 모델이 실행됩니다.
+- **모델별 사용량:** 모델 하나가 작업 중일 때의 최대치로, RTX 4070(Linux)에서 145단어 텍스트 또는 60초 녹음으로 측정했습니다. 입력이 길면 조금 더 사용하며, Windows는 그래픽 카드의 일부를 데스크톱용으로 남겨 둡니다. 이 수치는 참고용일 뿐이며, Mimvox는 이 수치를 기준으로 아무것도 확인하지 않습니다. 모든 모델은 먼저 그래픽 카드를, 그다음 CPU를 시도합니다. 그 순간 남은 메모리에 들어가지 않는 모델은 언로드되며, 앱이 어떤 모델을 실행할 수 없었고 무엇이 부족했는지 알려 줍니다. RAM이 부족한지는 운영 체제가 판단하므로(Linux: 메모리 압박, Windows: 사용 중인 메모리의 축출과 커밋 한도), 어떤 하드웨어에서든 마찬가지입니다.
+
+  | 모델 | 그래픽 메모리 | RAM |
+  | --- | --- | --- |
+  | OmniVoice | 4.5 GB(원어민 억양 사용 시 5.7 GB) | 3.1 GB, CPU에서는 6.4-7.5 GB |
+  | VoxCPM2 | 6.1 GB | 로드하는 동안 10.9 GB, 그래픽 카드를 써도 마찬가지 |
+  | Chatterbox | 3.2 GB | 5.1 GB |
+  | ZONOS3-Mini | 3.0 GB | 3.1 GB |
+  | dots.tts | 7.2 GB | 6.4 GB |
+  | Qwen3-TTS | 6.4 GB | 6.0 GB |
+  | HolosTTS(우크라이나어) | 1.2 GB(GTX 1650에서는 1.9 GB) | 2.1 GB |
+  | Whisper(편집, 음성 확인) | 2.4 GB | 2.2 GB, CPU에서는 5.1 GB |
+  | 번역(편집) | 5.6 GB, 작은 모델은 1.8 GB | 5.2 GB, CPU에서는 2.0 GB |
+  | 음악 제거 | 2.0 GB | 1.6 GB, CPU에서는 2.5 GB |
+  | 목소리 학습 | 5.8 GB(카드 메모리가 적으면 배치를 줄임) | 2.6 GB |
+  | 목소리 매칭(RVC) | 1.9 GB | 2.1 GB |
+  | 캐릭터 목소리(Gemma 4 12B) | 7.3 GB | 6.9 GB |
+
+  따라서 4 GB 그래픽 카드와 8 GB RAM을 갖춘 노트북에서는 Chatterbox로(우크라이나어는 HolosTTS로도) 말할 수 있습니다. OmniVoice는 이런 환경에 들어가지 않습니다(Windows는 이런 카드에서 프로그램 하나에 약 3.1 GB를 줍니다).
+- **테스트한 환경:** NVIDIA RTX 4070을 장착한 Windows 11(매일 사용), AMD RX 9070 XT를 장착한 Windows 11과 Arch Linux, M5 Pro 탑재 MacBook Pro의 macOS. 나머지 환경용으로도 빌드하지만 테스트가 덜 되었습니다. 사용 결과 보고를 환영합니다.
 
 ---
 

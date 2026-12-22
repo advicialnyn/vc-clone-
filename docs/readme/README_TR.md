@@ -6,6 +6,7 @@
     <a href="https://github.com/tarpetos/mimvox/releases/latest"><img src="https://tarpetos.github.io/mimvox/badges/release-tr.svg?label=s%C3%BCr%C3%BCm" alt="Son sürüm"></a>
     <a href="https://github.com/tarpetos/mimvox/actions/workflows/merged.yml"><img src="https://github.com/tarpetos/mimvox/actions/workflows/merged.yml/badge.svg?branch=master" alt="Son birleştirilen pull request'in CI durumu"></a>
     <a href="https://github.com/tarpetos/mimvox/releases"><img src="https://tarpetos.github.io/mimvox/badges/downloads-tr.svg?label=indirme" alt="İndirmeler"></a>
+    <a href="https://github.com/tarpetos/mimvox/stargazers"><img src="https://tarpetos.github.io/mimvox/badges/stars-tr.svg?label=y%C4%B1ld%C4%B1z" alt="GitHub'daki yıldızlar"></a>
     <a href="https://github.com/sponsors/tarpetos"><img src="https://tarpetos.github.io/mimvox/badges/sponsor-tr.svg?label=sponsor" alt="Sponsor"></a>
     <a href="https://hevlich.com/mimvox/"><img src="../badges/website-tr.svg" alt="web sitesi: hevlich.com/mimvox"></a>
     <a href="https://discord.gg/Vkcd8dRpQe"><img src="../badges/discord.svg" alt="Discord'da sohbet edin"></a>
@@ -16,6 +17,8 @@
     <a href="https://github.com/tarpetos/mimvox/releases/latest"><img src="../../docs/badges/linux-tr-tr.svg" alt="Linux için indir" height="48"></a>
   </p>
   <p><strong>Kendi sesinizi kendi bilgisayarınızda klonlayın, ardından 70 dilden birinde metin yazıp kendi sesinizle dinleyin.</strong></p>
+  <p>Kişisel kullanım için ücretsiz · ücretli işler için <a href="https://hevlich.com/mimvox/commercial">bir kez 29 $ + KDV</a> · hesap yok, bulut yok</p>
+  <p>Mimvox işinize yarıyorsa, <a href="https://github.com/tarpetos/mimvox/stargazers">GitHub'da bir yıldız</a> başkalarının onu bulmasına yardımcı olur.</p>
 </div>
 
 Mimvox bir masaüstü uygulamasıdır. Elinizdeki kayıtları sürükleyip bırakırsınız ya da kısa, yönlendirmeli bir metni
@@ -38,6 +41,45 @@ hiçbir yere yüklenmez.
   </tr>
 </table>
 
+## Dinleyin
+
+Eğitimsiz örnekler: bir kişinin kısa kaydı, ardından aynı dilde hiç söylemediği bir metin. Mimvox tarafından tek bir
+RTX 4070 üzerinde üretildi. Eğitimden (RVC) sonra kendi sesiniz aslına daha da yaklaşır.
+
+| | Klip | Metin |
+| --- | --- | --- |
+| İngilizce: Referans | [reference.mp3](../../docs/samples/reference.mp3) | Tek klipte birleştirilmiş beş kısa CMU ARCTIC cümlesi: yaklaşık 13 saniye konuşma, geri kalanı duraklama |
+| İngilizce | [sample_en.mp3](../../docs/samples/sample_en.mp3) | "Hello! This voice was cloned from about twelve seconds of speech, and everything you hear was generated on one home computer, with no cloud at all." |
+| Ukraynaca: Referans | [reference_uk.mp3](../../docs/samples/reference_uk.mp3) | "Допоміжні мови — це штучні або створені мови для сприяння комунікації між народами, які в іншому випадку мали б труднощі у спілкуванні." |
+| Ukraynaca | [sample_uk.mp3](../../docs/samples/sample_uk.mp3) | "Привіт! Цей голос клоновано з кількох секунд мовлення. Усе, що ви чуєте, згенеровано на звичайному домашньому комп'ютері, без жодної хмари." |
+| Almanca: Referans | [reference_de.mp3](../../docs/samples/reference_de.mp3) | "Sportler können der Meinung sein, ein Produkt zu bevorzugen, auch wenn es keine wirklichen Vorteile bietet." |
+| Almanca | [sample_de.mp3](../../docs/samples/sample_de.mp3) | "Hallo! Diese Stimme wurde aus wenigen Sekunden Sprache geklont, und alles, was Sie hören, wurde auf einem ganz normalen Computer erzeugt." |
+
+İngilizce referans [CMU ARCTIC](http://festvox.org/cmu_arctic/), Ukraynaca ve Almanca referanslar
+[FLEURS](https://huggingface.co/datasets/google/fleurs) (CC BY 4.0) kaynaklıdır; bunların yalnızca ses düzeyi
+değiştirildi.
+CMU ARCTIC kayıtları Copyright (c) 2003 Carnegie Mellon University; lisansları
+[docs/samples/CMU_ARCTIC_COPYING.txt](../../docs/samples/CMU_ARCTIC_COPYING.txt) dosyasındadır. Referans klip
+değiştirilmiştir (beş kayıt kısa duraklamalarla birleştirildi).
+
+## Mimvox ve bulut ses hizmetleri
+
+ElevenLabs gibi hizmetler konuşmayı kendi sunucularında üretir; Mimvox ise bilgisayarınızda üretir. Her birinin bir bedeli var:
+
+| | Mimvox | Bulut ses hizmeti |
+| --- | --- | --- |
+| **Konuşmanın üretildiği yer** | Bilgisayarınızda | Hizmetin sunucularında |
+| **Kayıtlarınız ve ses modeliniz** | Diskinizde kalır | Hizmete yüklenir |
+| **Hesap** | Gerekmez | Gerekir |
+| **İnternet** | Bir kez, kurulum için | Her zaman |
+| **Fiyat** | Kişisel kullanım için ücretsiz; ücretli işler için [bir kez 29 $ + KDV](https://hevlich.com/mimvox/commercial) | Aylık abonelik |
+| **Ne kadar üretebilirsiniz** | Sınır yok | Plana göre sınırlı |
+| **Gerekenler** | Bir ekran kartı (8 GB önerilir) veya Apple Silicon Mac ve en az 13 GB disk alanı | Bir tarayıcı |
+| **Hız** | Donanımınıza bağlı; ekran kartı olmadan yavaş | Her cihazda aynı |
+| **Kaynak kodu** | [Erişilebilir](#lisans) (PolyForm Noncommercial) | Kapalı |
+
+Mimvox bu hizmetlerin hiçbiriyle ölçümle karşılaştırılmadı. Ölçülenler [docs/performance.md](../../docs/performance.md) dosyasında; yukarıdaki örnekler de kulakla değerlendirmeniz için.
+
 ## Mimvox'u destekleyin
 
 Mimvox kişisel kullanım için ücretsizdir: reklam yok, hesap yok, telemetri yok. Onu tek başıma, tam zamanlı
@@ -50,63 +92,6 @@ yardım eder.
 
 İş tekliflerine de açığım: Rust, Python ve konuşma ML'i. Ekibiniz eleman arıyorsa bana [X](https://x.com/hevlichtaras)
 üzerinden yazın.
-
-## Platformlar ve donanım
-
-Mimvox nerede çalışır ve hesaplamayı neyle yapar. Konuşma, eğitim ve Düzenleme, desteklenen bir GPU varsa GPU'da çalışır;
-yoksa işlemcide çalışır; bu da işe yarar ama birkaç kat daha yavaştır (bir sesi eğitmek saatlerce sürer).
-
-| Sistem | NVIDIA GPU | AMD GPU (RX 6000 ve sonrası) | Intel GPU (Arc, Core Ultra; Linux'ta test edilmedi) | CPU |
-| --- | --- | --- | --- | --- |
-| **Windows** x64 | **Evet** (CUDA) | **Evet** (ROCm) | **Evet** (XPU) | Evet, yavaş |
-| **Linux** x64 | **Evet** (CUDA) | **Evet** (ROCm) | **Evet** (XPU) | Evet, yavaş |
-| **Linux** ARM64 | Denenmedi (CUDA) | Hayır | Hayır | Evet, yavaş |
-
-| Sistem | Apple Silicon (M1 ve sonrası) | Intel |
-| --- | --- | --- |
-| **macOS** | **Evet** (MPS) | Hayır |
-
-Windows'ta AMD kartları ve Intel GPU'ları 0.11.0 ile yeni geldi. Intel grafikleri Windows'ta Arc 140V ile test edildi (konuşma ve ses eğitimi), Linux'ta henüz edilmedi: Linux'ta böyle bir GPU'nuz varsa, lütfen nasıl gittiğini [#233](https://github.com/tarpetos/mimvox/issues/233) sayfasında anlatın. Eski Intel grafikleri (Iris Xe, UHD) işlemciyi kullanır.
-
-GTX 10 serisi NVIDIA kartları (GTX 1050'den 1080 Ti'ye) onlar için kod içeren en yeni PyTorch CUDA 12.6 derlemesini alır. Bu henüz böyle bir kartta test edilmedi: böyle bir kartınız varsa, lütfen nasıl gittiğini [#455](https://github.com/tarpetos/mimvox/issues/455) sayfasında anlatın.
-
-Intel Mac'ler desteklenmiyor: onlar için resmi PyTorch derlemeleri 2.2'de kaldı, konuşma motoru ise 2.11 veya daha
-yenisini gerektiriyor. ARM64 Windows (Snapdragon dizüstü bilgisayarlar) için derleme yapılmıyor: bunların GPU'ları
-PyTorch tarafından desteklenmiyor, dolayısıyla her şey işlemcide çalışırdı ve henüz deneyen olmadı. ARM64 Linux'ta (ARM
-kartlar ve sunucular) Mimvox işlemcide çalışır; NVIDIA kartı varsa kurulum PyTorch'un ARM için CUDA derlemesini yükler,
-bunu da henüz deneyen olmadı.
-
-- **Yükleyiciler:** Windows `setup.exe` (x64), Linux `.AppImage` ve `.deb` (x64 ve ARM64) ve Apple Silicon için bir
-  macOS `.dmg`; her [sürümde](https://github.com/tarpetos/mimvox/releases/latest) hepsi bulunur.
-- **Video belleği:** 8 GB veya daha fazlası önerilir; 12 GB ile her model çalışır.
-- **Her modelin ihtiyacı:** bir modelin çalışırken ulaştığı en yüksek kullanım; bir RTX 4070 (Linux) üzerinde 145
-  kelimelik bir metin ya da 60 sn'lik bir kayıtla ölçüldü. Daha uzun girdiler biraz daha fazlasını ister ve Windows
-  kartın bir kısmını masaüstü için ayırır. Bu rakamlar yalnızca yol göstericidir: Mimvox hiçbir şeyi bunlara göre
-  denetlemez. Her model önce ekran kartını, sonra işlemciyi dener; o anda boş olan belleğe sığmayan model kaldırılır ve
-  uygulama hangi modelin çalışamadığını ve neyin yetmediğini söyler. RAM'in ne zaman yetmediğine işletim sistemi karar
-  verir (Linux: bellek baskısı; Windows: kullanımdaki belleğin dışarı atılması ve taahhüt sınırı), bu yüzden aynı durum
-  her donanımda geçerlidir.
-
-  | Model | Grafik belleği | RAM |
-  | --- | --- | --- |
-  | OmniVoice | 4,5 GB (anadil aksanıyla 5,7 GB) | 3,1 GB; işlemcide 6,4-7,5 GB |
-  | VoxCPM2 | 6,1 GB | yüklenirken 10,9 GB, kart olsa da |
-  | Chatterbox | 3,2 GB | 5,1 GB |
-  | ZONOS3-Mini | 3,0 GB | 3,1 GB |
-  | dots.tts | 7,2 GB | 6,4 GB |
-  | Qwen3-TTS | 6,4 GB | 6,0 GB |
-  | HolosTTS (Ukraynaca) | 1,2 GB (GTX 1650'de 1,9 GB) | 2,1 GB |
-  | Whisper (Düzenleme, ses kontrolleri) | 2,4 GB | 2,2 GB; işlemcide 5,1 GB |
-  | Çeviri (Düzenleme) | 5,6 GB; küçük modelle 1,8 GB | 5,2 GB; işlemcide 2,0 GB |
-  | Müzik kaldırma | 2,0 GB | 1,6 GB; işlemcide 2,5 GB |
-  | Ses eğitimi | 5,8 GB (kartın belleği daha azsa daha küçük batch'ler) | 2,6 GB |
-  | Ses eşleştirme (RVC) | 1,9 GB | 2,1 GB |
-  | Karakter sesleri (Gemma 4 12B) | 7,3 GB | 6,9 GB |
-
-  Yani 4 GB'lık ekran kartı ve 8 GB RAM'i olan bir dizüstü bilgisayar Chatterbox ile (Ukraynaca için HolosTTS ile)
-  konuşur; OmniVoice oraya sığmaz (Windows böyle bir kartta tek bir programa yaklaşık 3,1 GB verir).
-- **Denenenler:** NVIDIA RTX 4070'li Windows 11 (her gün), AMD RX 9070 XT'li Windows 11 ve Arch Linux, M5 Pro'lu bir
-  MacBook Pro'da macOS. Geri kalan her şey için de derleme yapılıyor ama daha az test edildi: geri bildirimlere açığız.
 
 ## Rıza ve yasal konular: önce bunu okuyun
 
@@ -135,27 +120,6 @@ bunu da henüz deneyen olmadı.
   [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md) dosyasında listelenmiştir.
 
 ---
-
-## Dinleyin
-
-Eğitimsiz örnekler: bir kişinin kısa kaydı, ardından aynı dilde hiç söylemediği bir metin. Mimvox tarafından tek bir
-RTX 4070 üzerinde üretildi. Eğitimden (RVC) sonra kendi sesiniz aslına daha da yaklaşır.
-
-| | Klip | Metin |
-| --- | --- | --- |
-| İngilizce: Referans | [reference.mp3](../../docs/samples/reference.mp3) | Tek klipte birleştirilmiş beş kısa CMU ARCTIC cümlesi: yaklaşık 13 saniye konuşma, geri kalanı duraklama |
-| İngilizce | [sample_en.mp3](../../docs/samples/sample_en.mp3) | "Hello! This voice was cloned from about twelve seconds of speech, and everything you hear was generated on one home computer, with no cloud at all." |
-| Ukraynaca: Referans | [reference_uk.mp3](../../docs/samples/reference_uk.mp3) | "Допоміжні мови — це штучні або створені мови для сприяння комунікації між народами, які в іншому випадку мали б труднощі у спілкуванні." |
-| Ukraynaca | [sample_uk.mp3](../../docs/samples/sample_uk.mp3) | "Привіт! Цей голос клоновано з кількох секунд мовлення. Усе, що ви чуєте, згенеровано на звичайному домашньому комп'ютері, без жодної хмари." |
-| Almanca: Referans | [reference_de.mp3](../../docs/samples/reference_de.mp3) | "Sportler können der Meinung sein, ein Produkt zu bevorzugen, auch wenn es keine wirklichen Vorteile bietet." |
-| Almanca | [sample_de.mp3](../../docs/samples/sample_de.mp3) | "Hallo! Diese Stimme wurde aus wenigen Sekunden Sprache geklont, und alles, was Sie hören, wurde auf einem ganz normalen Computer erzeugt." |
-
-İngilizce referans [CMU ARCTIC](http://festvox.org/cmu_arctic/), Ukraynaca ve Almanca referanslar
-[FLEURS](https://huggingface.co/datasets/google/fleurs) (CC BY 4.0) kaynaklıdır; bunların yalnızca ses düzeyi
-değiştirildi.
-CMU ARCTIC kayıtları Copyright (c) 2003 Carnegie Mellon University; lisansları
-[docs/samples/CMU_ARCTIC_COPYING.txt](../../docs/samples/CMU_ARCTIC_COPYING.txt) dosyasındadır. Referans klip
-değiştirilmiştir (beş kayıt kısa duraklamalarla birleştirildi).
 
 ## Özellikler
 
@@ -220,6 +184,65 @@ değiştirilmiştir (beş kayıt kısa duraklamalarla birleştirildi).
    ve `hound` ile yapılır. Arayüz hiçbir zaman donmaz ve hiçbir zaman yoklama yapmaz: motor mesajları ve ses, olay olarak gelir.
 
 Daha fazlası: [docs/architecture.md](../../docs/architecture.md).
+
+---
+
+## Platformlar ve donanım
+
+Mimvox nerede çalışır ve hesaplamayı neyle yapar. Konuşma, eğitim ve Düzenleme, desteklenen bir GPU varsa GPU'da çalışır;
+yoksa işlemcide çalışır; bu da işe yarar ama birkaç kat daha yavaştır (bir sesi eğitmek saatlerce sürer).
+
+| Sistem | NVIDIA GPU | AMD GPU (RX 6000 ve sonrası) | Intel GPU (Arc, Core Ultra; Linux'ta test edilmedi) | CPU |
+| --- | --- | --- | --- | --- |
+| **Windows** x64 | **Evet** (CUDA) | **Evet** (ROCm) | **Evet** (XPU) | Evet, yavaş |
+| **Linux** x64 | **Evet** (CUDA) | **Evet** (ROCm) | **Evet** (XPU) | Evet, yavaş |
+| **Linux** ARM64 | Denenmedi (CUDA) | Hayır | Hayır | Evet, yavaş |
+
+| Sistem | Apple Silicon (M1 ve sonrası) | Intel |
+| --- | --- | --- |
+| **macOS** | **Evet** (MPS) | Hayır |
+
+Windows'ta AMD kartları ve Intel GPU'ları 0.11.0 ile yeni geldi. Intel grafikleri Windows'ta Arc 140V ile test edildi (konuşma ve ses eğitimi), Linux'ta henüz edilmedi: Linux'ta böyle bir GPU'nuz varsa, lütfen nasıl gittiğini [#233](https://github.com/tarpetos/mimvox/issues/233) sayfasında anlatın. Eski Intel grafikleri (Iris Xe, UHD) işlemciyi kullanır.
+
+GTX 10 serisi NVIDIA kartları (GTX 1050'den 1080 Ti'ye) onlar için kod içeren en yeni PyTorch CUDA 12.6 derlemesini alır. Bu henüz böyle bir kartta test edilmedi: böyle bir kartınız varsa, lütfen nasıl gittiğini [#455](https://github.com/tarpetos/mimvox/issues/455) sayfasında anlatın.
+
+Intel Mac'ler desteklenmiyor: onlar için resmi PyTorch derlemeleri 2.2'de kaldı, konuşma motoru ise 2.11 veya daha
+yenisini gerektiriyor. ARM64 Windows (Snapdragon dizüstü bilgisayarlar) için derleme yapılmıyor: bunların GPU'ları
+PyTorch tarafından desteklenmiyor, dolayısıyla her şey işlemcide çalışırdı ve henüz deneyen olmadı. ARM64 Linux'ta (ARM
+kartlar ve sunucular) Mimvox işlemcide çalışır; NVIDIA kartı varsa kurulum PyTorch'un ARM için CUDA derlemesini yükler,
+bunu da henüz deneyen olmadı.
+
+- **Yükleyiciler:** Windows `setup.exe` (x64), Linux `.AppImage` ve `.deb` (x64 ve ARM64) ve Apple Silicon için bir
+  macOS `.dmg`; her [sürümde](https://github.com/tarpetos/mimvox/releases/latest) hepsi bulunur.
+- **Video belleği:** 8 GB veya daha fazlası önerilir; 12 GB ile her model çalışır.
+- **Her modelin ihtiyacı:** bir modelin çalışırken ulaştığı en yüksek kullanım; bir RTX 4070 (Linux) üzerinde 145
+  kelimelik bir metin ya da 60 sn'lik bir kayıtla ölçüldü. Daha uzun girdiler biraz daha fazlasını ister ve Windows
+  kartın bir kısmını masaüstü için ayırır. Bu rakamlar yalnızca yol göstericidir: Mimvox hiçbir şeyi bunlara göre
+  denetlemez. Her model önce ekran kartını, sonra işlemciyi dener; o anda boş olan belleğe sığmayan model kaldırılır ve
+  uygulama hangi modelin çalışamadığını ve neyin yetmediğini söyler. RAM'in ne zaman yetmediğine işletim sistemi karar
+  verir (Linux: bellek baskısı; Windows: kullanımdaki belleğin dışarı atılması ve taahhüt sınırı), bu yüzden aynı durum
+  her donanımda geçerlidir.
+
+  | Model | Grafik belleği | RAM |
+  | --- | --- | --- |
+  | OmniVoice | 4,5 GB (anadil aksanıyla 5,7 GB) | 3,1 GB; işlemcide 6,4-7,5 GB |
+  | VoxCPM2 | 6,1 GB | yüklenirken 10,9 GB, kart olsa da |
+  | Chatterbox | 3,2 GB | 5,1 GB |
+  | ZONOS3-Mini | 3,0 GB | 3,1 GB |
+  | dots.tts | 7,2 GB | 6,4 GB |
+  | Qwen3-TTS | 6,4 GB | 6,0 GB |
+  | HolosTTS (Ukraynaca) | 1,2 GB (GTX 1650'de 1,9 GB) | 2,1 GB |
+  | Whisper (Düzenleme, ses kontrolleri) | 2,4 GB | 2,2 GB; işlemcide 5,1 GB |
+  | Çeviri (Düzenleme) | 5,6 GB; küçük modelle 1,8 GB | 5,2 GB; işlemcide 2,0 GB |
+  | Müzik kaldırma | 2,0 GB | 1,6 GB; işlemcide 2,5 GB |
+  | Ses eğitimi | 5,8 GB (kartın belleği daha azsa daha küçük batch'ler) | 2,6 GB |
+  | Ses eşleştirme (RVC) | 1,9 GB | 2,1 GB |
+  | Karakter sesleri (Gemma 4 12B) | 7,3 GB | 6,9 GB |
+
+  Yani 4 GB'lık ekran kartı ve 8 GB RAM'i olan bir dizüstü bilgisayar Chatterbox ile (Ukraynaca için HolosTTS ile)
+  konuşur; OmniVoice oraya sığmaz (Windows böyle bir kartta tek bir programa yaklaşık 3,1 GB verir).
+- **Denenenler:** NVIDIA RTX 4070'li Windows 11 (her gün), AMD RX 9070 XT'li Windows 11 ve Arch Linux, M5 Pro'lu bir
+  MacBook Pro'da macOS. Geri kalan her şey için de derleme yapılıyor ama daha az test edildi: geri bildirimlere açığız.
 
 ---
 

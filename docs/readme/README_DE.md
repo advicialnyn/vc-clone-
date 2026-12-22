@@ -6,6 +6,7 @@
     <a href="https://github.com/tarpetos/mimvox/releases/latest"><img src="https://tarpetos.github.io/mimvox/badges/release-de.svg?label=Version" alt="Neueste Version"></a>
     <a href="https://github.com/tarpetos/mimvox/actions/workflows/merged.yml"><img src="https://github.com/tarpetos/mimvox/actions/workflows/merged.yml/badge.svg?branch=master" alt="CI des zuletzt gemergten Pull Requests"></a>
     <a href="https://github.com/tarpetos/mimvox/releases"><img src="https://tarpetos.github.io/mimvox/badges/downloads-de.svg?label=Downloads" alt="Downloads"></a>
+    <a href="https://github.com/tarpetos/mimvox/stargazers"><img src="https://tarpetos.github.io/mimvox/badges/stars-de.svg?label=Sterne" alt="Sterne auf GitHub"></a>
     <a href="https://github.com/sponsors/tarpetos"><img src="https://tarpetos.github.io/mimvox/badges/sponsor-de.svg?label=sponsor" alt="Sponsor"></a>
     <a href="https://hevlich.com/mimvox/"><img src="../badges/website-de.svg" alt="Website: hevlich.com/mimvox"></a>
     <a href="https://discord.gg/Vkcd8dRpQe"><img src="../badges/discord.svg" alt="Chat auf Discord"></a>
@@ -16,6 +17,8 @@
     <a href="https://github.com/tarpetos/mimvox/releases/latest"><img src="../../docs/badges/linux-de-de.svg" alt="Download für Linux" height="48"></a>
   </p>
   <p><strong>Klone deine eigene Stimme auf deinem eigenen Computer, tippe dann Text in einer von 70 Sprachen ein und hör ihn mit deiner Stimme.</strong></p>
+  <p>Kostenlos für den privaten Gebrauch · <a href="https://hevlich.com/mimvox/commercial">einmalig 29 $ zzgl. MwSt.</a> für bezahlte Arbeit · kein Konto, keine Cloud</p>
+  <p>Wenn Mimvox dir nützt, hilft <a href="https://github.com/tarpetos/mimvox/stargazers">ein Stern auf GitHub</a> anderen, es zu finden.</p>
 </div>
 
 Mimvox ist eine Desktop-App. Du ziehst Aufnahmen hinein, die du schon hast, oder liest einen kurzen vorgegebenen Text
@@ -38,6 +41,45 @@ Stimmmodelle und die erzeugte Sprache werden nirgendwohin hochgeladen.
   </tr>
 </table>
 
+## Hörproben
+
+Zero-Shot-Beispiele (ohne Training): eine kurze Aufnahme einer Person, dann Text, den sie nie gesagt hat, in derselben
+Sprache. Erzeugt von Mimvox auf einer einzelnen RTX 4070. Deine eigene Stimme wird nach dem Training (RVC) noch
+genauer getroffen.
+
+| | Clip | Text |
+| --- | --- | --- |
+| Englisch: Referenz | [reference.mp3](../../docs/samples/reference.mp3) | Fünf kurze Sätze aus CMU ARCTIC, zu einem Clip zusammengefügt: etwa 13 Sekunden Sprache, der Rest sind Pausen |
+| Englisch | [sample_en.mp3](../../docs/samples/sample_en.mp3) | "Hello! This voice was cloned from about twelve seconds of speech, and everything you hear was generated on one home computer, with no cloud at all." |
+| Ukrainisch: Referenz | [reference_uk.mp3](../../docs/samples/reference_uk.mp3) | "Допоміжні мови — це штучні або створені мови для сприяння комунікації між народами, які в іншому випадку мали б труднощі у спілкуванні." |
+| Ukrainisch | [sample_uk.mp3](../../docs/samples/sample_uk.mp3) | "Привіт! Цей голос клоновано з кількох секунд мовлення. Усе, що ви чуєте, згенеровано на звичайному домашньому комп'ютері, без жодної хмари." |
+| Deutsch: Referenz | [reference_de.mp3](../../docs/samples/reference_de.mp3) | "Sportler können der Meinung sein, ein Produkt zu bevorzugen, auch wenn es keine wirklichen Vorteile bietet." |
+| Deutsch | [sample_de.mp3](../../docs/samples/sample_de.mp3) | "Hallo! Diese Stimme wurde aus wenigen Sekunden Sprache geklont, und alles, was Sie hören, wurde auf einem ganz normalen Computer erzeugt." |
+
+Die englische Referenz stammt aus [CMU ARCTIC](http://festvox.org/cmu_arctic/), die ukrainische und die deutsche aus
+[FLEURS](https://huggingface.co/datasets/google/fleurs) (CC BY 4.0); bei diesen wurde nur die Lautstärke geändert.
+Die CMU-ARCTIC-Aufnahmen sind Copyright (c) 2003 Carnegie Mellon University; ihre Lizenz steht in
+[docs/samples/CMU_ARCTIC_COPYING.txt](../../docs/samples/CMU_ARCTIC_COPYING.txt). Der Referenzclip ist verändert (fünf
+Aufnahmen, mit kurzen Pausen aneinandergefügt).
+
+## Mimvox und Cloud-Sprachdienste
+
+Dienste wie ElevenLabs erzeugen Sprache auf ihren Servern; Mimvox erzeugt sie auf deinem Computer. Beides hat seinen Preis:
+
+| | Mimvox | Ein Cloud-Sprachdienst |
+| --- | --- | --- |
+| **Wo die Sprache entsteht** | Auf deinem Computer | Auf den Servern des Dienstes |
+| **Deine Aufnahmen und dein Stimmmodell** | Bleiben auf deiner Festplatte | Werden zum Dienst hochgeladen |
+| **Konto** | Keines | Nötig |
+| **Internet** | Einmal, für die Einrichtung | Immer |
+| **Preis** | Kostenlos für den privaten Gebrauch; [einmalig 29 $ zzgl. MwSt.](https://hevlich.com/mimvox/commercial) für bezahlte Arbeit | Ein Monatsabo |
+| **Wie viel du erzeugen kannst** | Unbegrenzt | Vom Tarif begrenzt |
+| **Was du brauchst** | Eine Grafikkarte (8 GB empfohlen) oder einen Mac mit Apple Silicon und mindestens 13 GB Speicherplatz | Einen Browser |
+| **Geschwindigkeit** | Hängt von deiner Hardware ab; ohne Grafikkarte langsam | Auf jedem Gerät gleich |
+| **Quellcode** | [Verfügbar](#lizenz) (PolyForm Noncommercial) | Geschlossen |
+
+Mimvox wurde mit keinem dieser Dienste messend verglichen. Was gemessen wurde, steht in [docs/performance.md](../../docs/performance.md), und mit den Hörproben oben kannst du nach Gehör urteilen.
+
 ## Mimvox unterstützen
 
 Mimvox ist für den privaten Gebrauch kostenlos: keine Werbung, kein Konto, keine Telemetrie. Ich entwickle es allein und
@@ -50,65 +92,6 @@ arbeiten.
 
 Ich bin auch offen für eine Stelle: Rust, Python und Sprach-ML. Wenn dein Team sucht, schreib mir auf
 [X](https://x.com/hevlichtaras).
-
-## Plattformen und Hardware
-
-Wo Mimvox läuft und worauf es rechnet. Sprachausgabe, Training und Bearbeitung laufen auf der GPU, wenn eine
-unterstützte vorhanden ist; ohne sie laufen sie auf dem Prozessor, was funktioniert, aber um ein Mehrfaches langsamer
-ist (das Training einer Stimme dauert viele Stunden).
-
-| System | NVIDIA-GPU | AMD-GPU (RX 6000 und neuer) | Intel-GPU (Arc, Core Ultra; unter Linux nicht getestet) | CPU |
-| --- | --- | --- | --- | --- |
-| **Windows** x64 | **Ja** (CUDA) | **Ja** (ROCm) | **Ja** (XPU) | Ja, langsam |
-| **Linux** x64 | **Ja** (CUDA) | **Ja** (ROCm) | **Ja** (XPU) | Ja, langsam |
-| **Linux** ARM64 | Nicht getestet (CUDA) | Nein | Nein | Ja, langsam |
-
-| System | Apple Silicon (M1 und neuer) | Intel |
-| --- | --- | --- |
-| **macOS** | **Ja** (MPS) | Nein |
-
-AMD-Karten unter Windows und Intel-GPUs sind neu in 0.11.0. Intel-Grafik wurde unter Windows auf einer Arc 140V getestet (Sprechen und Stimmtraining), unter Linux noch nicht: Wenn Sie dort eine haben, berichten Sie bitte in [#233](https://github.com/tarpetos/mimvox/issues/233), wie es lief. Ältere Intel-Grafik (Iris Xe, UHD) nutzt den Prozessor.
-
-NVIDIA-Karten der GTX-10-Serie (GTX 1050 bis 1080 Ti) bekommen den CUDA-12.6-Build von PyTorch, den neuesten mit Code für sie. Das wurde noch nicht auf einer solchen Karte getestet: Wenn Sie eine haben, berichten Sie bitte in [#455](https://github.com/tarpetos/mimvox/issues/455), wie es lief.
-
-Intel-Macs werden nicht unterstützt: Die offiziellen PyTorch-Builds für sie endeten bei 2.2, und die Sprach-Engine
-braucht 2.11 oder neuer. Für Windows auf ARM64 (Snapdragon-Laptops) gibt es keinen Build: Ihre GPUs werden von PyTorch
-nicht unterstützt, also liefe alles auf dem Prozessor, und niemand hat es ausprobiert. Linux auf ARM64 (ARM-Boards und
-Server) läuft auf dem Prozessor; mit einer NVIDIA-Karte installiert die Einrichtung den CUDA-Build von PyTorch für ARM,
-den noch niemand ausprobiert hat.
-
-- **Installationsprogramme:** Windows `setup.exe` (x64), Linux `.AppImage` und `.deb` (x64 und ARM64) sowie ein
-  macOS-`.dmg` für Apple Silicon; jedes [Release](https://github.com/tarpetos/mimvox/releases/latest) enthält sie alle.
-- **Grafikspeicher:** 8 GB oder mehr werden empfohlen; mit 12 GB laufen alle Modelle.
-- **Was jedes Modell braucht:** der Spitzenwert eines einzelnen Modells bei der Arbeit, gemessen auf einer RTX 4070
-  (Linux) mit einem Text von 145 Wörtern oder einer Aufnahme von 60 s; längere Eingaben brauchen etwas mehr, und
-  Windows hält einen Teil der Karte für den Desktop zurück. Diese Zahlen dienen nur zur Orientierung: Mimvox gleicht
-  nichts mit ihnen ab. Jedes Modell versucht es zuerst mit der Grafikkarte, dann mit dem Prozessor; eines, das nicht in
-  den in diesem Moment freien Speicher passt, wird entladen, und die App sagt, welches Modell nicht laufen konnte und
-  was gefehlt hat. Wann der RAM knapp wird, entscheidet das Betriebssystem (Linux: sein Speicherdruck; Windows: das
-  Verdrängen von genutztem Speicher und sein Commit-Limit), daher gilt dasselbe auf jeder Hardware.
-
-  | Modell | Grafikspeicher | RAM |
-  | --- | --- | --- |
-  | OmniVoice | 4,5 GB (5,7 GB mit muttersprachlichem Akzent) | 3,1 GB; 6,4-7,5 GB auf dem Prozessor |
-  | VoxCPM2 | 6,1 GB | 10,9 GB beim Laden, auch mit Grafikkarte |
-  | Chatterbox | 3,2 GB | 5,1 GB |
-  | ZONOS3-Mini | 3,0 GB | 3,1 GB |
-  | dots.tts | 7,2 GB | 6,4 GB |
-  | Qwen3-TTS | 6,4 GB | 6,0 GB |
-  | HolosTTS (Ukrainisch) | 1,2 GB (1,9 GB auf einer GTX 1650) | 2,1 GB |
-  | Whisper (Bearbeitung, Stimmprüfungen) | 2,4 GB | 2,2 GB; 5,1 GB auf dem Prozessor |
-  | Übersetzung (Bearbeitung) | 5,6 GB; 1,8 GB mit dem kleineren Modell | 5,2 GB; 2,0 GB auf dem Prozessor |
-  | Musikentfernung | 2,0 GB | 1,6 GB; 2,5 GB auf dem Prozessor |
-  | Stimmtraining | 5,8 GB (kleinere Batches, wenn die Karte weniger hat) | 2,6 GB |
-  | Stimmangleichung (RVC) | 1,9 GB | 2,1 GB |
-  | Figurenstimmen (Gemma 4 12B) | 7,3 GB | 6,9 GB |
-
-  Ein Laptop mit einer 4-GB-Karte und 8 GB RAM spricht also mit Chatterbox (und HolosTTS für Ukrainisch); OmniVoice
-  passt dort nicht hinein (Windows gibt einem Programm etwa 3,1 GB einer solchen Karte).
-- **Was getestet wurde:** Windows 11 mit einer NVIDIA RTX 4070 (täglich), Windows 11 und Arch Linux mit einer AMD RX
-  9070 XT, macOS auf einem MacBook Pro mit M5 Pro. Alles andere wird ebenfalls gebaut, ist aber weniger getestet:
-  Berichte sind willkommen.
 
 ## Einwilligung und Recht: bitte zuerst lesen
 
@@ -139,27 +122,6 @@ den noch niemand ausprobiert hat.
   Drittanbietern sind in [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md) aufgeführt.
 
 ---
-
-## Hörproben
-
-Zero-Shot-Beispiele (ohne Training): eine kurze Aufnahme einer Person, dann Text, den sie nie gesagt hat, in derselben
-Sprache. Erzeugt von Mimvox auf einer einzelnen RTX 4070. Deine eigene Stimme wird nach dem Training (RVC) noch
-genauer getroffen.
-
-| | Clip | Text |
-| --- | --- | --- |
-| Englisch: Referenz | [reference.mp3](../../docs/samples/reference.mp3) | Fünf kurze Sätze aus CMU ARCTIC, zu einem Clip zusammengefügt: etwa 13 Sekunden Sprache, der Rest sind Pausen |
-| Englisch | [sample_en.mp3](../../docs/samples/sample_en.mp3) | "Hello! This voice was cloned from about twelve seconds of speech, and everything you hear was generated on one home computer, with no cloud at all." |
-| Ukrainisch: Referenz | [reference_uk.mp3](../../docs/samples/reference_uk.mp3) | "Допоміжні мови — це штучні або створені мови для сприяння комунікації між народами, які в іншому випадку мали б труднощі у спілкуванні." |
-| Ukrainisch | [sample_uk.mp3](../../docs/samples/sample_uk.mp3) | "Привіт! Цей голос клоновано з кількох секунд мовлення. Усе, що ви чуєте, згенеровано на звичайному домашньому комп'ютері, без жодної хмари." |
-| Deutsch: Referenz | [reference_de.mp3](../../docs/samples/reference_de.mp3) | "Sportler können der Meinung sein, ein Produkt zu bevorzugen, auch wenn es keine wirklichen Vorteile bietet." |
-| Deutsch | [sample_de.mp3](../../docs/samples/sample_de.mp3) | "Hallo! Diese Stimme wurde aus wenigen Sekunden Sprache geklont, und alles, was Sie hören, wurde auf einem ganz normalen Computer erzeugt." |
-
-Die englische Referenz stammt aus [CMU ARCTIC](http://festvox.org/cmu_arctic/), die ukrainische und die deutsche aus
-[FLEURS](https://huggingface.co/datasets/google/fleurs) (CC BY 4.0); bei diesen wurde nur die Lautstärke geändert.
-Die CMU-ARCTIC-Aufnahmen sind Copyright (c) 2003 Carnegie Mellon University; ihre Lizenz steht in
-[docs/samples/CMU_ARCTIC_COPYING.txt](../../docs/samples/CMU_ARCTIC_COPYING.txt). Der Referenzclip ist verändert (fünf
-Aufnahmen, mit kurzen Pausen aneinandergefügt).
 
 ## Funktionen
 
@@ -226,6 +188,67 @@ Aufnahmen, mit kurzen Pausen aneinandergefügt).
    als Ereignisse an.
 
 Mehr: [docs/architecture.md](../../docs/architecture.md).
+
+---
+
+## Plattformen und Hardware
+
+Wo Mimvox läuft und worauf es rechnet. Sprachausgabe, Training und Bearbeitung laufen auf der GPU, wenn eine
+unterstützte vorhanden ist; ohne sie laufen sie auf dem Prozessor, was funktioniert, aber um ein Mehrfaches langsamer
+ist (das Training einer Stimme dauert viele Stunden).
+
+| System | NVIDIA-GPU | AMD-GPU (RX 6000 und neuer) | Intel-GPU (Arc, Core Ultra; unter Linux nicht getestet) | CPU |
+| --- | --- | --- | --- | --- |
+| **Windows** x64 | **Ja** (CUDA) | **Ja** (ROCm) | **Ja** (XPU) | Ja, langsam |
+| **Linux** x64 | **Ja** (CUDA) | **Ja** (ROCm) | **Ja** (XPU) | Ja, langsam |
+| **Linux** ARM64 | Nicht getestet (CUDA) | Nein | Nein | Ja, langsam |
+
+| System | Apple Silicon (M1 und neuer) | Intel |
+| --- | --- | --- |
+| **macOS** | **Ja** (MPS) | Nein |
+
+AMD-Karten unter Windows und Intel-GPUs sind neu in 0.11.0. Intel-Grafik wurde unter Windows auf einer Arc 140V getestet (Sprechen und Stimmtraining), unter Linux noch nicht: Wenn Sie dort eine haben, berichten Sie bitte in [#233](https://github.com/tarpetos/mimvox/issues/233), wie es lief. Ältere Intel-Grafik (Iris Xe, UHD) nutzt den Prozessor.
+
+NVIDIA-Karten der GTX-10-Serie (GTX 1050 bis 1080 Ti) bekommen den CUDA-12.6-Build von PyTorch, den neuesten mit Code für sie. Das wurde noch nicht auf einer solchen Karte getestet: Wenn Sie eine haben, berichten Sie bitte in [#455](https://github.com/tarpetos/mimvox/issues/455), wie es lief.
+
+Intel-Macs werden nicht unterstützt: Die offiziellen PyTorch-Builds für sie endeten bei 2.2, und die Sprach-Engine
+braucht 2.11 oder neuer. Für Windows auf ARM64 (Snapdragon-Laptops) gibt es keinen Build: Ihre GPUs werden von PyTorch
+nicht unterstützt, also liefe alles auf dem Prozessor, und niemand hat es ausprobiert. Linux auf ARM64 (ARM-Boards und
+Server) läuft auf dem Prozessor; mit einer NVIDIA-Karte installiert die Einrichtung den CUDA-Build von PyTorch für ARM,
+den noch niemand ausprobiert hat.
+
+- **Installationsprogramme:** Windows `setup.exe` (x64), Linux `.AppImage` und `.deb` (x64 und ARM64) sowie ein
+  macOS-`.dmg` für Apple Silicon; jedes [Release](https://github.com/tarpetos/mimvox/releases/latest) enthält sie alle.
+- **Grafikspeicher:** 8 GB oder mehr werden empfohlen; mit 12 GB laufen alle Modelle.
+- **Was jedes Modell braucht:** der Spitzenwert eines einzelnen Modells bei der Arbeit, gemessen auf einer RTX 4070
+  (Linux) mit einem Text von 145 Wörtern oder einer Aufnahme von 60 s; längere Eingaben brauchen etwas mehr, und
+  Windows hält einen Teil der Karte für den Desktop zurück. Diese Zahlen dienen nur zur Orientierung: Mimvox gleicht
+  nichts mit ihnen ab. Jedes Modell versucht es zuerst mit der Grafikkarte, dann mit dem Prozessor; eines, das nicht in
+  den in diesem Moment freien Speicher passt, wird entladen, und die App sagt, welches Modell nicht laufen konnte und
+  was gefehlt hat. Wann der RAM knapp wird, entscheidet das Betriebssystem (Linux: sein Speicherdruck; Windows: das
+  Verdrängen von genutztem Speicher und sein Commit-Limit), daher gilt dasselbe auf jeder Hardware.
+
+  | Modell | Grafikspeicher | RAM |
+  | --- | --- | --- |
+  | OmniVoice | 4,5 GB (5,7 GB mit muttersprachlichem Akzent) | 3,1 GB; 6,4-7,5 GB auf dem Prozessor |
+  | VoxCPM2 | 6,1 GB | 10,9 GB beim Laden, auch mit Grafikkarte |
+  | Chatterbox | 3,2 GB | 5,1 GB |
+  | ZONOS3-Mini | 3,0 GB | 3,1 GB |
+  | dots.tts | 7,2 GB | 6,4 GB |
+  | Qwen3-TTS | 6,4 GB | 6,0 GB |
+  | HolosTTS (Ukrainisch) | 1,2 GB (1,9 GB auf einer GTX 1650) | 2,1 GB |
+  | Whisper (Bearbeitung, Stimmprüfungen) | 2,4 GB | 2,2 GB; 5,1 GB auf dem Prozessor |
+  | Übersetzung (Bearbeitung) | 5,6 GB; 1,8 GB mit dem kleineren Modell | 5,2 GB; 2,0 GB auf dem Prozessor |
+  | Musikentfernung | 2,0 GB | 1,6 GB; 2,5 GB auf dem Prozessor |
+  | Stimmtraining | 5,8 GB (kleinere Batches, wenn die Karte weniger hat) | 2,6 GB |
+  | Stimmangleichung (RVC) | 1,9 GB | 2,1 GB |
+  | Figurenstimmen (Gemma 4 12B) | 7,3 GB | 6,9 GB |
+
+  Ein Laptop mit einer 4-GB-Karte und 8 GB RAM spricht also mit Chatterbox (und HolosTTS für Ukrainisch); OmniVoice
+  passt dort nicht hinein (Windows gibt einem Programm etwa 3,1 GB einer solchen Karte).
+- **Was getestet wurde:** Windows 11 mit einer NVIDIA RTX 4070 (täglich), Windows 11 und Arch Linux mit einer AMD RX
+  9070 XT, macOS auf einem MacBook Pro mit M5 Pro. Alles andere wird ebenfalls gebaut, ist aber weniger getestet:
+  Berichte sind willkommen.
 
 ---
 

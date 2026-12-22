@@ -6,6 +6,7 @@
     <a href="https://github.com/tarpetos/mimvox/releases/latest"><img src="https://tarpetos.github.io/mimvox/badges/release-cs.svg?label=verze" alt="Nejnovější vydání"></a>
     <a href="https://github.com/tarpetos/mimvox/actions/workflows/merged.yml"><img src="https://github.com/tarpetos/mimvox/actions/workflows/merged.yml/badge.svg?branch=master" alt="CI posledního sloučeného pull requestu"></a>
     <a href="https://github.com/tarpetos/mimvox/releases"><img src="https://tarpetos.github.io/mimvox/badges/downloads-cs.svg?label=sta%C5%BEen%C3%AD" alt="Stažení"></a>
+    <a href="https://github.com/tarpetos/mimvox/stargazers"><img src="https://tarpetos.github.io/mimvox/badges/stars-cs.svg?label=hv%C4%9Bzdy" alt="Hvězdy na GitHubu"></a>
     <a href="https://github.com/sponsors/tarpetos"><img src="https://tarpetos.github.io/mimvox/badges/sponsor-cs.svg?label=sponzor" alt="Sponzor"></a>
     <a href="https://hevlich.com/mimvox/"><img src="../badges/website-cs.svg" alt="web: hevlich.com/mimvox"></a>
     <a href="https://discord.gg/Vkcd8dRpQe"><img src="../badges/discord.svg" alt="Chat na Discordu"></a>
@@ -16,6 +17,8 @@
     <a href="https://github.com/tarpetos/mimvox/releases/latest"><img src="../../docs/badges/linux-cs-cz.svg" alt="Stáhnout pro Linux" height="48"></a>
   </p>
   <p><strong>Naklonujte si na vlastním počítači vlastní hlas, pak napište text v kterémkoli ze 70 jazyků a poslechněte si ho svým hlasem.</strong></p>
+  <p>Zdarma pro osobní použití · <a href="https://hevlich.com/mimvox/commercial">jednou 29 $ + DPH</a> pro placenou práci · bez účtu, bez cloudu</p>
+  <p>Pokud je vám Mimvox užitečný, <a href="https://github.com/tarpetos/mimvox/stargazers">hvězda na GitHubu</a> pomůže dalším lidem ho najít.</p>
 </div>
 
 Mimvox je aplikace pro počítač. Přetáhnete do ní nahrávky, které už máte, nebo přečtete do mikrofonu krátký připravený
@@ -38,6 +41,44 @@ nikam neodesílají.
   </tr>
 </table>
 
+## Poslechněte si
+
+Ukázky bez trénování: krátká nahrávka člověka a pak text, který nikdy neřekl, ve stejném jazyce. Vygeneroval je Mimvox
+na jedné RTX 4070. Po tréninku (RVC) bude váš vlastní hlas ještě věrnější.
+
+| | Nahrávka | Text |
+| --- | --- | --- |
+| Angličtina: Reference | [reference.mp3](../../docs/samples/reference.mp3) | Pět krátkých vět z CMU ARCTIC spojených do jedné nahrávky: asi 13 sekund řeči, zbytek jsou pauzy |
+| Angličtina | [sample_en.mp3](../../docs/samples/sample_en.mp3) | "Hello! This voice was cloned from about twelve seconds of speech, and everything you hear was generated on one home computer, with no cloud at all." |
+| Ukrajinština: Reference | [reference_uk.mp3](../../docs/samples/reference_uk.mp3) | "Допоміжні мови — це штучні або створені мови для сприяння комунікації між народами, які в іншому випадку мали б труднощі у спілкуванні." |
+| Ukrajinština | [sample_uk.mp3](../../docs/samples/sample_uk.mp3) | "Привіт! Цей голос клоновано з кількох секунд мовлення. Усе, що ви чуєте, згенеровано на звичайному домашньому комп'ютері, без жодної хмари." |
+| Němčina: Reference | [reference_de.mp3](../../docs/samples/reference_de.mp3) | "Sportler können der Meinung sein, ein Produkt zu bevorzugen, auch wenn es keine wirklichen Vorteile bietet." |
+| Němčina | [sample_de.mp3](../../docs/samples/sample_de.mp3) | "Hallo! Diese Stimme wurde aus wenigen Sekunden Sprache geklont, und alles, was Sie hören, wurde auf einem ganz normalen Computer erzeugt." |
+
+Anglická reference je z [CMU ARCTIC](http://festvox.org/cmu_arctic/), ukrajinská a německá z
+[FLEURS](https://huggingface.co/datasets/google/fleurs) (CC BY 4.0); změněna je u nich jen hlasitost.
+Nahrávky CMU ARCTIC: Copyright (c) 2003 Carnegie Mellon University; jejich licence je
+v [docs/samples/CMU_ARCTIC_COPYING.txt](../../docs/samples/CMU_ARCTIC_COPYING.txt). Referenční nahrávka je upravená (pět
+nahrávek spojených krátkými pauzami).
+
+## Mimvox a cloudové hlasové služby
+
+Služby jako ElevenLabs vytvářejí řeč na svých serverech; Mimvox ji vytváří na vašem počítači. Obojí má svou cenu:
+
+| | Mimvox | Cloudová hlasová služba |
+| --- | --- | --- |
+| **Kde řeč vzniká** | Na vašem počítači | Na serverech služby |
+| **Vaše nahrávky a hlasový model** | Zůstávají na vašem disku | Nahrávají se do služby |
+| **Účet** | Žádný | Nutný |
+| **Internet** | Jednou, při instalaci | Stále |
+| **Cena** | Zdarma pro osobní použití; [jednou 29 $ + DPH](https://hevlich.com/mimvox/commercial) pro placenou práci | Měsíční tarif |
+| **Kolik můžete vygenerovat** | Bez omezení | Omezeno tarifem |
+| **Co potřebujete** | Grafickou kartu (doporučeno 8 GB) nebo Mac s Apple Silicon a nejméně 13 GB na disku | Prohlížeč |
+| **Rychlost** | Záleží na vašem hardwaru; bez grafické karty pomalá | Stejná na každém zařízení |
+| **Zdrojový kód** | [Dostupný](#licence) (PolyForm Noncommercial) | Uzavřený |
+
+Mimvox nebyl měřením porovnán s žádnou z těchto služeb. Co bylo změřeno, je v [docs/performance.md](../../docs/performance.md), a ukázky výše slouží k posouzení poslechem.
+
 ## Podpořte Mimvox
 
 Mimvox je pro osobní použití zdarma: bez reklam, bez účtu, bez telemetrie. Vyvíjím ho samostatně, na plný úvazek, a už
@@ -49,65 +90,6 @@ Mimvox je pro osobní použití zdarma: bez reklam, bez účtu, bez telemetrie. 
 
 Uvítám také nabídku práce: Rust, Python a strojové učení pro řeč. Pokud váš tým nabírá, napište mi na
 [X](https://x.com/hevlichtaras).
-
-## Platformy a hardware
-
-Kde Mimvox běží a na čem počítá. Řeč, trénink i Úpravy běží na GPU, pokud je v počítači podporovaná grafická karta; bez
-ní běží na procesoru, což funguje, ale je to několikrát pomalejší (trénink hlasu trvá mnoho hodin).
-
-| Systém | GPU NVIDIA | GPU AMD (RX 6000 a novější) | GPU Intel (Arc, Core Ultra; v Linuxu netestováno) | CPU |
-| --- | --- | --- | --- | --- |
-| **Windows** x64 | **Ano** (CUDA) | **Ano** (ROCm) | **Ano** (XPU) | Ano, pomalu |
-| **Linux** x64 | **Ano** (CUDA) | **Ano** (ROCm) | **Ano** (XPU) | Ano, pomalu |
-| **Linux** ARM64 | Nevyzkoušeno (CUDA) | Ne | Ne | Ano, pomalu |
-
-| Systém | Apple Silicon (M1 a novější) | Intel |
-| --- | --- | --- |
-| **macOS** | **Ano** (MPS) | Ne |
-
-Karty AMD ve Windows a GPU Intel jsou novinkou ve verzi 0.11.0. Grafika Intel byla
-vyzkoušena ve Windows na Arc 140V (řeč a trénování hlasu), v Linuxu ještě ne: pokud ji máte v Linuxu, napište prosím,
-jak to dopadlo, do [#233](https://github.com/tarpetos/mimvox/issues/233). Starší grafika Intel (Iris Xe, UHD) používá procesor.
-
-Karty NVIDIA řady GTX 10 (GTX 1050 až 1080 Ti) dostanou sestavení PyTorch pro CUDA 12.6, nejnovější s kódem pro ně. Na
-takové kartě to zatím nebylo vyzkoušeno: pokud ji máte, napište prosím, jak to dopadlo, do
-[#455](https://github.com/tarpetos/mimvox/issues/455).
-
-Počítače Mac s procesorem Intel podporované nejsou: oficiální sestavení PyTorch pro ně skončila u verze 2.2 a hlasové
-jádro potřebuje 2.11 nebo novější. Verze pro Windows na ARM64 (notebooky se Snapdragonem) nevzniká: jejich GPU PyTorch
-nepodporuje, takže by všechno běželo na procesoru, a nikdo ji nevyzkoušel. Linux na ARM64 (desky ARM a servery) běží na
-procesoru; s kartou NVIDIA instalace nainstaluje sestavení PyTorch s CUDA pro ARM, které zatím nikdo nevyzkoušel.
-
-- **Instalační soubory:** pro Windows `setup.exe` (x64), pro Linux `.AppImage` a `.deb` (x64 a ARM64) a pro macOS na
-  Apple Silicon `.dmg`; všechny jsou u každého [vydání](https://github.com/tarpetos/mimvox/releases/latest).
-- **Paměť grafické karty:** doporučuje se 8 GB a víc; s 12 GB běží každý model.
-- **Kolik který model zabere:** špička jednoho pracujícího modelu, změřená na RTX 4070 (Linux) s textem o 145 slovech
-  nebo s nahrávkou dlouhou 60 s; delší vstupy zaberou o něco víc a Windows si část karty nechává pro plochu. Čísla jsou
-  jen orientační: Mimvox podle nich nic nekontroluje. Každý model zkusí nejdřív grafickou kartu, pak procesor; model,
-  který se nevejde do právě volné paměti, se uvolní a aplikace řekne, který model nemohl běžet a co chybělo. O tom, kdy
-  dochází RAM, rozhoduje operační systém (Linux: tlak na paměť; Windows: odsouvání používané paměti a limit potvrzené
-  paměti), takže totéž platí na každém hardwaru.
-
-  | Model | Paměť grafické karty | RAM |
-  | --- | --- | --- |
-  | OmniVoice | 4,5 GB (5,7 GB s nativním akcentem) | 3,1 GB; 6,4–7,5 GB na procesoru |
-  | VoxCPM2 | 6,1 GB | 10,9 GB při načítání, i s grafickou kartou |
-  | Chatterbox | 3,2 GB | 5,1 GB |
-  | ZONOS3-Mini | 3,0 GB | 3,1 GB |
-  | dots.tts | 7,2 GB | 6,4 GB |
-  | Qwen3-TTS | 6,4 GB | 6,0 GB |
-  | HolosTTS (ukrajinština) | 1,2 GB (1,9 GB na GTX 1650) | 2,1 GB |
-  | Whisper (Úpravy, kontrola hlasu) | 2,4 GB | 2,2 GB; 5,1 GB na procesoru |
-  | Překlad (Úpravy) | 5,6 GB; 1,8 GB s menším modelem | 5,2 GB; 2,0 GB na procesoru |
-  | Odstranění hudby | 2,0 GB | 1,6 GB; 2,5 GB na procesoru |
-  | Trénink hlasu | 5,8 GB (menší dávky, když má karta méně) | 2,6 GB |
-  | Přizpůsobení hlasu (RVC) | 1,9 GB | 2,1 GB |
-  | Hlasy postav (Gemma 4 12B) | 7,3 GB | 6,9 GB |
-
-  Notebook se 4GB kartou a 8 GB RAM tedy mluví pomocí modelu Chatterbox (a ukrajinsky pomocí HolosTTS); OmniVoice se tam
-  nevejde (Windows dá jednomu programu z takové karty asi 3,1 GB).
-- **Co je vyzkoušené:** Windows 11 s NVIDIA RTX 4070 (denně), Windows 11 a Arch Linux s AMD RX 9070 XT, macOS na
-  MacBooku Pro s M5 Pro. Všechno ostatní se sestavuje, ale je méně otestované: vaše zkušenosti jsou vítané.
 
 ## Souhlas a právo: přečtěte si nejdřív
 
@@ -135,26 +117,6 @@ procesoru; s kartou NVIDIA instalace nainstaluje sestavení PyTorch s CUDA pro A
   v [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md).
 
 ---
-
-## Poslechněte si
-
-Ukázky bez trénování: krátká nahrávka člověka a pak text, který nikdy neřekl, ve stejném jazyce. Vygeneroval je Mimvox
-na jedné RTX 4070. Po tréninku (RVC) bude váš vlastní hlas ještě věrnější.
-
-| | Nahrávka | Text |
-| --- | --- | --- |
-| Angličtina: Reference | [reference.mp3](../../docs/samples/reference.mp3) | Pět krátkých vět z CMU ARCTIC spojených do jedné nahrávky: asi 13 sekund řeči, zbytek jsou pauzy |
-| Angličtina | [sample_en.mp3](../../docs/samples/sample_en.mp3) | "Hello! This voice was cloned from about twelve seconds of speech, and everything you hear was generated on one home computer, with no cloud at all." |
-| Ukrajinština: Reference | [reference_uk.mp3](../../docs/samples/reference_uk.mp3) | "Допоміжні мови — це штучні або створені мови для сприяння комунікації між народами, які в іншому випадку мали б труднощі у спілкуванні." |
-| Ukrajinština | [sample_uk.mp3](../../docs/samples/sample_uk.mp3) | "Привіт! Цей голос клоновано з кількох секунд мовлення. Усе, що ви чуєте, згенеровано на звичайному домашньому комп'ютері, без жодної хмари." |
-| Němčina: Reference | [reference_de.mp3](../../docs/samples/reference_de.mp3) | "Sportler können der Meinung sein, ein Produkt zu bevorzugen, auch wenn es keine wirklichen Vorteile bietet." |
-| Němčina | [sample_de.mp3](../../docs/samples/sample_de.mp3) | "Hallo! Diese Stimme wurde aus wenigen Sekunden Sprache geklont, und alles, was Sie hören, wurde auf einem ganz normalen Computer erzeugt." |
-
-Anglická reference je z [CMU ARCTIC](http://festvox.org/cmu_arctic/), ukrajinská a německá z
-[FLEURS](https://huggingface.co/datasets/google/fleurs) (CC BY 4.0); změněna je u nich jen hlasitost.
-Nahrávky CMU ARCTIC: Copyright (c) 2003 Carnegie Mellon University; jejich licence je
-v [docs/samples/CMU_ARCTIC_COPYING.txt](../../docs/samples/CMU_ARCTIC_COPYING.txt). Referenční nahrávka je upravená (pět
-nahrávek spojených krátkými pauzami).
 
 ## Funkce
 
@@ -217,6 +179,67 @@ nahrávek spojených krátkými pauzami).
    a `hound`. Rozhraní se nikdy nezasekne a nikdy se neptá dokola: zprávy jádra i zvuk přicházejí jako události.
 
 Víc: [docs/architecture.md](../../docs/architecture.md).
+
+---
+
+## Platformy a hardware
+
+Kde Mimvox běží a na čem počítá. Řeč, trénink i Úpravy běží na GPU, pokud je v počítači podporovaná grafická karta; bez
+ní běží na procesoru, což funguje, ale je to několikrát pomalejší (trénink hlasu trvá mnoho hodin).
+
+| Systém | GPU NVIDIA | GPU AMD (RX 6000 a novější) | GPU Intel (Arc, Core Ultra; v Linuxu netestováno) | CPU |
+| --- | --- | --- | --- | --- |
+| **Windows** x64 | **Ano** (CUDA) | **Ano** (ROCm) | **Ano** (XPU) | Ano, pomalu |
+| **Linux** x64 | **Ano** (CUDA) | **Ano** (ROCm) | **Ano** (XPU) | Ano, pomalu |
+| **Linux** ARM64 | Nevyzkoušeno (CUDA) | Ne | Ne | Ano, pomalu |
+
+| Systém | Apple Silicon (M1 a novější) | Intel |
+| --- | --- | --- |
+| **macOS** | **Ano** (MPS) | Ne |
+
+Karty AMD ve Windows a GPU Intel jsou novinkou ve verzi 0.11.0. Grafika Intel byla
+vyzkoušena ve Windows na Arc 140V (řeč a trénování hlasu), v Linuxu ještě ne: pokud ji máte v Linuxu, napište prosím,
+jak to dopadlo, do [#233](https://github.com/tarpetos/mimvox/issues/233). Starší grafika Intel (Iris Xe, UHD) používá procesor.
+
+Karty NVIDIA řady GTX 10 (GTX 1050 až 1080 Ti) dostanou sestavení PyTorch pro CUDA 12.6, nejnovější s kódem pro ně. Na
+takové kartě to zatím nebylo vyzkoušeno: pokud ji máte, napište prosím, jak to dopadlo, do
+[#455](https://github.com/tarpetos/mimvox/issues/455).
+
+Počítače Mac s procesorem Intel podporované nejsou: oficiální sestavení PyTorch pro ně skončila u verze 2.2 a hlasové
+jádro potřebuje 2.11 nebo novější. Verze pro Windows na ARM64 (notebooky se Snapdragonem) nevzniká: jejich GPU PyTorch
+nepodporuje, takže by všechno běželo na procesoru, a nikdo ji nevyzkoušel. Linux na ARM64 (desky ARM a servery) běží na
+procesoru; s kartou NVIDIA instalace nainstaluje sestavení PyTorch s CUDA pro ARM, které zatím nikdo nevyzkoušel.
+
+- **Instalační soubory:** pro Windows `setup.exe` (x64), pro Linux `.AppImage` a `.deb` (x64 a ARM64) a pro macOS na
+  Apple Silicon `.dmg`; všechny jsou u každého [vydání](https://github.com/tarpetos/mimvox/releases/latest).
+- **Paměť grafické karty:** doporučuje se 8 GB a víc; s 12 GB běží každý model.
+- **Kolik který model zabere:** špička jednoho pracujícího modelu, změřená na RTX 4070 (Linux) s textem o 145 slovech
+  nebo s nahrávkou dlouhou 60 s; delší vstupy zaberou o něco víc a Windows si část karty nechává pro plochu. Čísla jsou
+  jen orientační: Mimvox podle nich nic nekontroluje. Každý model zkusí nejdřív grafickou kartu, pak procesor; model,
+  který se nevejde do právě volné paměti, se uvolní a aplikace řekne, který model nemohl běžet a co chybělo. O tom, kdy
+  dochází RAM, rozhoduje operační systém (Linux: tlak na paměť; Windows: odsouvání používané paměti a limit potvrzené
+  paměti), takže totéž platí na každém hardwaru.
+
+  | Model | Paměť grafické karty | RAM |
+  | --- | --- | --- |
+  | OmniVoice | 4,5 GB (5,7 GB s nativním akcentem) | 3,1 GB; 6,4–7,5 GB na procesoru |
+  | VoxCPM2 | 6,1 GB | 10,9 GB při načítání, i s grafickou kartou |
+  | Chatterbox | 3,2 GB | 5,1 GB |
+  | ZONOS3-Mini | 3,0 GB | 3,1 GB |
+  | dots.tts | 7,2 GB | 6,4 GB |
+  | Qwen3-TTS | 6,4 GB | 6,0 GB |
+  | HolosTTS (ukrajinština) | 1,2 GB (1,9 GB na GTX 1650) | 2,1 GB |
+  | Whisper (Úpravy, kontrola hlasu) | 2,4 GB | 2,2 GB; 5,1 GB na procesoru |
+  | Překlad (Úpravy) | 5,6 GB; 1,8 GB s menším modelem | 5,2 GB; 2,0 GB na procesoru |
+  | Odstranění hudby | 2,0 GB | 1,6 GB; 2,5 GB na procesoru |
+  | Trénink hlasu | 5,8 GB (menší dávky, když má karta méně) | 2,6 GB |
+  | Přizpůsobení hlasu (RVC) | 1,9 GB | 2,1 GB |
+  | Hlasy postav (Gemma 4 12B) | 7,3 GB | 6,9 GB |
+
+  Notebook se 4GB kartou a 8 GB RAM tedy mluví pomocí modelu Chatterbox (a ukrajinsky pomocí HolosTTS); OmniVoice se tam
+  nevejde (Windows dá jednomu programu z takové karty asi 3,1 GB).
+- **Co je vyzkoušené:** Windows 11 s NVIDIA RTX 4070 (denně), Windows 11 a Arch Linux s AMD RX 9070 XT, macOS na
+  MacBooku Pro s M5 Pro. Všechno ostatní se sestavuje, ale je méně otestované: vaše zkušenosti jsou vítané.
 
 ---
 

@@ -37,16 +37,19 @@ jobs:
             | awk '{ s += $1 } END { print s + 0 }')
           downloads=$(awk -v n="$n" 'BEGIN { if (n < 1000) print n; else { m = sprintf("%.1fk", int(n / 100) / 10); sub(/\.0k$/, "k", m); print m } }')
           release=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          stars=$(gh api "repos/$GITHUB_REPOSITORY" --jq .stargazers_count)
+          stars=$(awk -v n="$stars" 'BEGIN { if (n < 1000) print n; else { m = sprintf("%.1fk", int(n / 100) / 10); sub(/\.0k$/, "k", m); print m } }')
           sponsors=$(gh api graphql -f query='{ user(login: "tarpetos") { sponsors { totalCount } } }' \
             --jq .data.user.sponsors.totalCount 2>/dev/null || echo 0)
           [ "${sponsors:-0}" -gt 0 ] || sponsors=%E2%9D%A4
           mkdir -p _site/badges
-          grep -ohE 'badges/(downloads|release|sponsor)-[a-z]+[.]svg[?]label=[^"&]*' README.md docs/readme/README_*.md | sort -u | while IFS= read -r ref; do
+          grep -ohE 'badges/(downloads|release|sponsor|stars)-[a-z]+[.]svg[?]label=[^"&]*' README.md docs/readme/README_*.md | sort -u | while IFS= read -r ref; do
             name=${ref#badges/}
             name=${name%%.svg*}
             case $name in
               downloads-*) message=$downloads color=brightgreen logo= ;;
               sponsor-*) message=$sponsors color=ea4aaa logo=githubsponsors ;;
+              stars-*) message=$stars color=dfb317 logo=github ;;
               *) message=$release color=e8743b logo= ;;
             esac
             curl -fsS --retry 5 --retry-all-errors -o "_site/badges/$name.svg" \
