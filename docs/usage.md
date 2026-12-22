@@ -267,7 +267,8 @@ screen's buttons, and messages pop up just above it.
   expand button (or a double-click on the picture) takes the window full screen with only the picture, hiding the
   rest of the app; **Esc** or the same button leaves full screen.
 - **Volume**: the speaker button mutes and unmutes, the slider beside it sets the level (also with the arrow keys);
-  Mimvox keeps both for the next start.
+  Mimvox keeps both for the next start. With **Autoplay: on**, the volume control also shows in Speak, in the row of
+  the Generate button, while the first words are still being made.
 - The **title** of what plays (the start of the text, the file name, the clip) and where it comes from
   (*Speak · result*, *Edit · original*, *Voices · My voice*, *Record*).
 - The **time** played and the total, with a **seek bar**: click or drag anywhere on it to jump. With the seek bar
@@ -996,6 +997,12 @@ not, except at the start of a sentence.
 Long text is split into segments: the first sentence alone, then growing groups of sentences. Each segment is played
 as soon as it is ready while the rest is still being made, so you hear the first words after a few seconds. On slower
 hardware the app holds the first segment back a little (*Getting ahead · part k of n*) so playback never stutters.
+
+New speech plays by itself unless you turn autoplay off, with **Play results as they are made** in **Settings** >
+**General** or with **Autoplay: on / off**, also next to Generate in Speak. They are the same switch, and Mimvox keeps
+the choice for the next start. When it is off, speech is made in silence, whatever is playing goes on, and the finished
+phrase waits under [Results](#results-and-export); a finished take in Design waits in its list. Turn it on while speech
+is being made, and that speech plays from its beginning when its next part is ready.
 
 The playback shows in the [player bar](#the-player-bar), where you can pause it or change its speed while it plays.
 
