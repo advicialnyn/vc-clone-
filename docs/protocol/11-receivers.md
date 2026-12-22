@@ -137,14 +137,18 @@ block is on disk. `Lanes.width(backend, lang)` says how many blocks to ask for a
   as other work can hold up a single one. A lane that is left out as too slow gets a block now and then only to be measured;
   that block still waits for the lane it would have had. Every attempt writes a file of its own.
 - **Never lost.** A block that fails on a receiver is made on another lane, in the end on the host. A failure on a
-  receiver never fails a job, and a lane that failed rests for 30 s, then twice as long each time, up to 10 minutes. After
+  receiver never fails a job, and a lane that failed at a block still waited for, or was lost, rests for 30 s, then twice as long each time, up to 10 minutes. After
   `busy` it rests for 30 s only, after `bad_request` not at all. Only an error of the host itself ends a job, and only when
   no receiver can make the block. A sound that cannot be speech of the block's text (no WAV, broken, of an impossible length)
   counts as a failure of the lane.
 - **The same voice.** Before a clip goes to a receiver the host writes down what it says, where the model needs that. When it
   cannot, the block stays on the host.
 - **The host's own card** is a lane as well. When the host runs the model on the processor and a receiver has it on a
-  graphics card, the host's lane is only the last resort, so it does not load the model for nothing.
+  graphics card, the host's lane is only the last resort, so it does not load the model for nothing. That is the one limit
+  of "never slower": it takes such a host to be slower than any card. It helps all the same when its speed is known, from
+  speech it made in the last 10 minutes, and is not worse than a receiver's. A model that is quicker on a Mac's processor
+  than on its graphics card counts as one on a card.
+- **Training** stops a model of the host that is still loading for a block another lane has made.
 - Pause, cancel and quitting stop the blocks that are waited for on every lane.
 - Training stays on the host.
 

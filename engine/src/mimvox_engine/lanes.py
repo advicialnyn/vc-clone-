@@ -172,6 +172,11 @@ class Lane:
     def measured(self, kind: Kind) -> bool:
         return self.speed(kind) is not None and self._speeds[kind][2]
 
+    def pace(self, backend: TtsBackend) -> float | None:
+        """The speed at the kind of block of ``backend`` measured last."""
+        kinds = [k for k in self._speeds if k[0] == backend.name and self.measured(k)]
+        return self.speed(max(kinds, key=lambda k: self._speeds[k][1])) if kinds else None
+
     def learn(self, block: Block, seconds: float) -> None:
         before = self._speeds[block.kind][0] if self.measured(block.kind) else ()
         self._speeds[block.kind] = ((*before, seconds / block.size)[-MEASURES:], _now(), True)
@@ -190,6 +195,10 @@ class Lane:
 class Host(Lane):
     label = "this computer"
 
+    def __init__(self) -> None:
+        super().__init__()
+        self.loading: asyncio.Task[None] | None = None
+
     def usable(self, backend: TtsBackend) -> bool:
         return True
 
@@ -205,7 +214,8 @@ class Host(Lane):
         block = attempt.block
         attempt.cold = True
         if not block.backend.loaded():
-            loading = aio.spawn(self._load(block), name="lane-load")
+            loading = self.loading = aio.spawn(self._load(block), name="lane-load")
+            loading.add_done_callback(self._loaded)
             try:
                 await asyncio.wait({loading})
             except asyncio.CancelledError:
@@ -220,6 +230,17 @@ class Host(Lane):
         self.learn(block, attempt.ran())
         return Path(made)
 
+    def _loaded(self, task: asyncio.Task[None]) -> None:
+        if self.loading is task:
+            self.loading = None
+
+    async def stop_loading(self) -> None:
+        """A model whose block was made elsewhere may still be loading after the work."""
+        if (loading := self.loading) is not None:
+            loading.cancel()
+            await asyncio.wait({loading})
+            self._loaded(loading)
+
     @staticmethod
     async def _load(block: Block) -> None:
         async with zsvc.gpu_turn(block.turn):
@@ -230,7 +251,7 @@ class Lanes:
     """Everything runs on the engine's loop, so the state needs no locks."""
 
     def __init__(self) -> None:
-        self.host: Lane = Host()
+        self.host = Host()
         self.receivers: list[Lane] = []  # those turned on, connected or not
         self.listeners: set[Callable[[], None]] = set()  # called on the loop when a width may have changed
         self._open: list[Block] = []  # in the order they were asked for
@@ -261,7 +282,11 @@ class Lanes:
         models. Cancelling the caller's task cancels the block on every lane."""
         if not self.receivers:
             async with zsvc.gpu_turn(turn):
-                return await backend.synthesize(text, lang, reference, params)
+                loaded, began = backend.loaded(), _now()
+                made = await backend.synthesize(text, lang, reference, params)
+            if loaded:  # known already when a receiver joins
+                self.host.learn(Block(-1, backend, text, lang, reference, params, None), _now() - began)
+            return made
         block = Block(next(self._seq), backend, text, (lang or "").lower(), reference, params, turn)
         self._open.append(block)
         self._asked = _now()
@@ -291,6 +316,9 @@ class Lanes:
             if a is not None and a.lost and not a.cold and a.task is not None:
                 a.task.cancel()
 
+    async def stop_loading(self) -> None:
+        await self.host.stop_loading()
+
     def changed(self) -> None:
         """A receiver came, went or changed its state."""
         for listener in list(self.listeners):
@@ -301,8 +329,13 @@ class Lanes:
         return [lane for lane in self.receivers if lane.usable(backend) and not lane.resting()]
 
     def _host_helps(self, backend: TtsBackend, there: list[Lane]) -> bool:
-        """Not where it would load a model onto the processor that a receiver runs on a card."""
-        return self.host.on_card(backend) or not any(lane.on_card(backend) for lane in there)
+        """Not where it would load a model onto the processor that a receiver runs on a card, unless it is known to be
+        as quick there."""
+        cards = [lane for lane in there if lane.on_card(backend)]
+        if self.host.on_card(backend) or not cards:
+            return True
+        here, theirs = self.host.pace(backend), [lane.pace(backend) for lane in cards]
+        return here is not None and any(pace is None or here <= pace for pace in theirs)
 
     def _candidates(self, block: Block) -> list[Lane]:
         there = [lane for lane in self._there(block.backend) if lane not in block.refused]
@@ -460,6 +493,8 @@ class Lanes:
     def _failed(self, attempt: Attempt, exc: BaseException) -> None:
         block, lane = attempt.block, attempt.lane
         block.refused.add(lane)
+        if attempt.lost and not isinstance(exc, Busy) and getattr(exc, "code", None) != "lost":
+            return  # nobody waits for it, and its folder may be gone with the job
         if lane is not self.host:
             log.warning("a block failed on %s: %s", lane.label, exc)
             if not isinstance(exc, Refused):

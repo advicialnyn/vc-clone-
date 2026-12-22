@@ -87,6 +87,10 @@ class Voice(TtsBackend):
         return str(params.out_path)
 
 
+class Lost(Exception):
+    code = "lost"
+
+
 class Helper(lanes.Lane):
     def __init__(self, name, work, card=True):
         super().__init__()
@@ -321,6 +325,77 @@ def test_a_host_on_the_processor_leaves_the_work_to_a_card(tmp_path):
     assert voice.loads == 0
 
 
+@pytest.mark.parametrize("card", [HOST_S * 3, HOST_S])
+def test_a_host_known_to_be_quick_on_its_processor_goes_on_beside_a_card(tmp_path, card):
+    voice, where, said = Voice(cpu=True), lanes.Lanes(), texts(30)
+
+    async def go():
+        await read(where, voice, texts(3), tmp_path)
+        where.receivers.append(Helper("far", card))
+        return await read(where, voice, said, tmp_path)
+
+    who, _, took = run(go())
+    assert {"host", "far"} == set(who)
+    assert took <= alone(said) * 0.95
+
+
+def test_a_host_known_to_be_slow_on_its_processor_leaves_the_work_to_a_card(tmp_path):
+    voice, where = Voice(work=HOST_S * 10, cpu=True), lanes.Lanes()
+
+    async def go():
+        await read(where, voice, texts(3), tmp_path)
+        where.receivers.append(Helper("far", HOST_S))
+        await read(where, voice, texts(20), tmp_path)
+        before = len(voice.calls)
+        await read(where, voice, texts(30), tmp_path)
+        return len(voice.calls) - before
+
+    assert run(go()) == 0
+
+
+def test_the_loading_of_a_model_can_be_stopped(tmp_path):
+    voice, helper = Voice(load_s=500.0), Helper("far", HOST_S)
+    where = team(helper)
+
+    async def go():
+        await read(where, voice, texts(3), tmp_path)
+        assert where.host.loading is not None
+        await where.stop_loading()
+        assert where.host.loading is None
+        await asyncio.sleep(600)
+        return voice.loaded()
+
+    assert run(go()) is False
+
+
+def test_a_late_block_of_a_finished_job_is_no_fault_of_the_receiver(tmp_path):
+    voice, helper = Voice(), Helper("far", HOST_S)
+    helper.cold = True
+    helper.dies = lambda text: (30.0, OSError("the folder is gone"))
+    where = team(helper)
+
+    async def go():
+        await read(where, voice, texts(3), tmp_path)
+        await asyncio.sleep(60)
+        return helper.resting(), helper.rests_until
+
+    assert run(go()) == (False, 0.0)
+
+
+@pytest.mark.parametrize("why", [lanes.Busy(), Lost()])
+def test_a_receiver_lost_with_a_late_block_rests(tmp_path, why):
+    helper = Helper("far", HOST_S)
+    helper.cold = True
+    helper.dies = lambda text: (30.0, why)
+
+    async def go():
+        await read(team(helper), Voice(), texts(3), tmp_path)
+        await asyncio.sleep(31)
+        return helper.rests_until
+
+    assert run(go()) > 0
+
+
 def test_two_processors_share_the_work(tmp_path):
     voice, helper = Voice(cpu=True), Helper("far", HOST_S, card=False)
     where = team(helper)
@@ -367,7 +442,7 @@ def test_a_host_that_loads_its_model_does_not_hold_up_a_ready_receiver(tmp_path)
 def test_a_receiver_that_loads_its_model_is_left_to_finish(tmp_path):
     voice, helper, said = Voice(), Helper("far", HOST_S), texts(8)
     helper.cold = True
-    helper.dies = lambda text: (30.0, ConnectionError("lost")) if len(helper.calls) == 1 else None
+    helper.dies = lambda text: (30.0, Lost()) if len(helper.calls) == 1 else None
     where = team(helper)
 
     def drop(attempt):

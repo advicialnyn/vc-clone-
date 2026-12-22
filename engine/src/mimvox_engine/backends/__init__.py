@@ -87,6 +87,7 @@ class TtsBackend(abc.ABC):
         """Load the model, as its next request would."""
 
     def on_cpu(self) -> bool:
+        """Much slower than on a graphics card."""
         return False
 
     def count_tokens(self, text: str) -> int:

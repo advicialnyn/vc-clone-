@@ -1088,6 +1088,7 @@ async def release_gpu(ctx: Context, holder: str | None = None) -> None:
     if _ACTIVE[0] is not None and _ACTIVE[0] != holder:
         raise busy_error(t("busy.before_training"))
     _set_status(ctx, tts="paused", rvc="paused")
+    await LANES.stop_loading()
     for b in backends.all_backends():
         try:
             await b.release()

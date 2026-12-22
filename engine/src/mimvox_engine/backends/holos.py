@@ -224,8 +224,8 @@ class HolosBackend(TtsBackend):
         sig = _sig(ref)
         if sig is None:
             return
+        self._warm.pop(sig, None)
         self._warm[sig] = None
-        self._warm.move_to_end(sig)
         while len(self._warm) > VOICE_CACHE:
             self._warm.popitem(last=False)
 
@@ -237,7 +237,7 @@ class HolosBackend(TtsBackend):
         return sig is not None and sig in self._warm
 
     def forget_reference(self) -> None:
-        self._warm = OrderedDict()
+        self._warm.clear()
 
 
 def _reference_for(reference: str | Path) -> Path:

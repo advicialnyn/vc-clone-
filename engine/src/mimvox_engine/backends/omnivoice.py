@@ -312,7 +312,7 @@ class OmniVoiceBackend(TtsBackend):
 
     async def prepare(self) -> None:
         if self._client is not None and self._status not in ("missing", "paused"):
-            await self._op("load", {})
+            self.last_load = await self._op("load", {})
 
     def on_cpu(self) -> bool:
         return (self.last_load.get("device") or self._device) == "cpu"
@@ -438,8 +438,8 @@ class OmniVoiceBackend(TtsBackend):
         sig = _sig(ref)
         if sig is None:
             return
+        self._warm.pop(sig, None)
         self._warm[sig] = None
-        self._warm.move_to_end(sig)
         while len(self._warm) > PROMPT_CACHE:
             self._warm.popitem(last=False)
 
@@ -451,7 +451,7 @@ class OmniVoiceBackend(TtsBackend):
         return sig is not None and sig in self._warm
 
     def forget_reference(self) -> None:
-        self._warm = OrderedDict()
+        self._warm.clear()
 
 
 def reference_for(reference: str | Path, lang: str) -> Path:

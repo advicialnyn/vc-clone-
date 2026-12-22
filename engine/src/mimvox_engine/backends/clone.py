@@ -200,7 +200,9 @@ class WorkerBackend(TtsBackend):
         await self._ensure_loaded()
 
     def on_cpu(self) -> bool:
-        return self._device() == "cpu"
+        """For want of a card, not because the model is quicker there (``metal`` False)."""
+        fell_back = self._cpu or gpu_fallback.on_cpu(gpu_fallback.SPEECH)
+        return fell_back or config.torch_device(self._runtime) == "cpu"
 
     async def _ensure_loaded(self) -> None:
         if self._loaded:

@@ -13,7 +13,7 @@ import logging
 import os
 import subprocess
 import sys
-from collections.abc import Callable
+from collections.abc import AsyncIterator, Callable
 from typing import Any
 
 from . import aio, components, memguard, paths
@@ -157,14 +157,28 @@ class _Request:
 
 
 _CLIENTS: list[WorkerClient] = []
+ROOM_WAIT_S = 60.0  # a block of speech is converted, or a clip written down, in less; a separation can take minutes
 
 
-async def make_room(asking: WorkerClient) -> list[str]:
+async def _others(asking: WorkerClient | None) -> AsyncIterator[WorkerClient]:
+    """Every other running worker once it is idle: a busy one may finish its request first."""
+    until = asyncio.get_running_loop().time() + ROOM_WAIT_S
+    for other in _CLIENTS[:]:  # a copy: a client may be added meanwhile
+        if other is asking:
+            continue
+        while other.alive() and other.busy():
+            left = until - asyncio.get_running_loop().time()
+            if left <= 0 or not await other.settled(left):
+                break
+            await asyncio.sleep(0)  # its owner takes the next request
+        if other.alive() and not other.busy():
+            yield other
+
+
+async def make_room(asking: WorkerClient | None) -> list[str]:
     """Every other running, idle worker drops its models. Returns the names of those that did."""
     freed = []
-    for other in _CLIENTS[:]:  # a copy: releasing awaits, a client may be added meanwhile
-        if other is asking or not other.alive() or other.busy():
-            continue
+    async for other in _others(asking):
         try:
             await other._call_once("release", None, None, 60.0, False)
             freed.append(other.name)
@@ -179,9 +193,7 @@ async def stop_idle(asking: WorkerClient | None) -> list[str]:
     """Every other running, idle worker ends; each starts again on its next request. A released model still leaves its
     process's CUDA context and allocator cache on the card (2.2 GB measured for the OmniVoice worker)."""
     stopped = []
-    for other in _CLIENTS[:]:
-        if other is asking or not other.alive() or other.busy():
-            continue
+    async for other in _others(asking):
         await other.stop()
         stopped.append(other.name)
         for hook in other.on_release:
