@@ -1083,7 +1083,8 @@ pub(super) fn doing(s: &AppState) -> Option<String> {
 fn corner(s: &AppState, p: Palette, head_w: f32) -> El {
     let area = |h: f32| row().key("ed-corner").w(head_w).h(h).pr(12.0).gap(7.0).center_y();
     let busy = |words: El, help: String| {
-        let words = words.font(ty::CAPTION).color(p.text_dim).help(help).grow(1.0).min_w(0.0).max_lines(2);
+        let words =
+            words.font(ty::CAPTION.lh(RULER_H / 2.0)).color(p.text_dim).help(help).grow(1.0).min_w(0.0).max_lines(2);
         area(RULER_H).child(status_dot(p, Tone::Accent, true)).child(words)
     };
     if let Some(doing) = doing(s) {
@@ -1656,7 +1657,7 @@ mod tests {
 
     #[test]
     fn one_button_exports_shows_the_progress_and_cancels() {
-        let sent = |rt: &Runtime<AppState>| asked(&rt.state).iter().map(|(m, p)| (m.clone(), p.clone())).last();
+        let sent = |rt: &Runtime<AppState>| asked(&rt.state).iter().map(|(m, p)| (m.clone(), p.clone())).next_back();
         for video in [false, true] {
             let mut s = AppState::default();
             redub::scene_editor_many(&mut s, false);
