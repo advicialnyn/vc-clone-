@@ -241,13 +241,8 @@ impl QueueState {
         self.drop_oldest_finished();
     }
 
-    /// The item keeps its place, and the queue pauses: the next items would hardly fit either. With no next item it
-    /// fails.
+    /// The item keeps its place, and the queue pauses: the next items would hardly fit either.
     pub fn out_of_memory(&mut self, id: u64, why: String) {
-        if !self.items.iter().any(|i| i.id != id && i.status == Status::Waiting) {
-            self.failed(id, why);
-            return;
-        }
         self.put_back(id);
         self.change(id, |i| i.error = Some(why.clone()));
         self.play_again(id);
@@ -1047,6 +1042,112 @@ mod run_tests {
             assert!(pump(&mut s));
             assert_eq!(s.queue.running(), Some(a));
         }
+    }
+
+    fn is_made(s: &mut AppState) {
+        let id = asked(s).len() as u64;
+        answer(s, id, Ok(json!({ "job": "job-1" })));
+        speak::on_engine(s, &event("tts.done", "job-1", json!({ "path": "/o/a.wav" })));
+    }
+
+    /// The queue with a text for each language and model, on an engine that has these models installed.
+    fn with_models(installed: &[&str], texts: &[(&str, &str)]) -> (AppState, Vec<u64>) {
+        let mut s = ready();
+        speak::demo_models(&mut s);
+        s.shell.speech_models.retain(|m| installed.contains(&m.id.as_str()));
+        let mut ids = Vec::new();
+        for (lang, model) in texts {
+            let (exact, model) = (*model == "holos", if *model == "holos" { "auto" } else { model });
+            let params = json!({ "model": model, "exact_stress": exact });
+            ids.push(add(&mut s, New { lang: (*lang).into(), params, ..new("a") }));
+        }
+        (s, ids)
+    }
+
+    #[test]
+    fn a_text_that_does_not_fit_in_memory_fails_when_another_text_needs_another_model() {
+        let (mut s, ids) = with_models(&["voxcpm", "zonos"], &[("en", "voxcpm"), ("en", "zonos")]);
+        let (a, b) = (ids[0], ids[1]);
+        runs_out_of_memory(&mut s, "tts.error");
+        assert_eq!((status(&s, a), s.queue.get(a).unwrap().error.as_deref()), (Status::Failed, Some(NO_ROOM)));
+        assert_eq!((s.queue.paused, s.queue.paused_why()), (false, None));
+
+        let mut restarted = QueueState::default();
+        restarted.load(serde_json::from_value(json!(s.queue.file())).unwrap());
+        assert_eq!((restarted.paused, restarted.get(a), restarted.first_waiting()), (false, s.queue.get(a), Some(b)));
+
+        s.queue.memory_eased(a);
+        s.queue.memory_said_again();
+        assert_eq!((status(&s, a), s.queue.get(a).unwrap().error.as_deref()), (Status::Failed, Some(NO_ROOM)));
+        assert!(pump(&mut s));
+        assert_eq!(s.queue.running(), Some(b));
+        retry_failed(&mut s);
+        assert_eq!((status(&s, a), &s.queue.get(a).unwrap().error), (Status::Waiting, &None));
+        is_made(&mut s);
+        assert!(pump(&mut s));
+        assert_eq!(s.queue.running(), Some(a));
+    }
+
+    #[test]
+    fn a_users_pause_stays_when_the_text_that_does_not_fit_fails() {
+        let (mut s, ids) = with_models(&["voxcpm", "zonos"], &[("en", "voxcpm"), ("en", "zonos")]);
+        pump(&mut s);
+        answer(&mut s, 1, Ok(json!({ "job": "job-1" })));
+        s.queue.set_paused(true);
+        speak::on_engine(&mut s, &event("tts.error", "job-1", json!({ "code": "no_memory", "message": NO_ROOM })));
+        assert_eq!((status(&s, ids[0]), s.queue.paused, s.queue.paused_why()), (Status::Failed, true, None));
+        assert!(!pump(&mut s));
+        s.queue.set_paused(false);
+        assert!(pump(&mut s));
+        assert_eq!(s.queue.running(), Some(ids[1]));
+    }
+
+    #[test]
+    fn the_queue_pauses_for_memory_only_when_all_that_waits_needs_the_same_model() {
+        let all: &[&str] = &["omnivoice", "voxcpm", "chatterbox", "zonos", "dots", "qwen"];
+        let (en_auto, uk_auto) = (("en", "auto"), ("uk", "auto"));
+        for (installed, texts, said, pauses) in [
+            (all, vec![("en", "zonos"), ("uk", "zonos"), ("en", "zonos")], None, true),
+            (all, vec![("en", "zonos"), ("en", "zonos"), ("en", "voxcpm")], None, false),
+            (all, vec![("en", "voxcpm"), en_auto], None, false),
+            // Auto takes another model once the first ran out of memory, when one speaks the language.
+            (all, vec![en_auto, en_auto], None, false),
+            (&["omnivoice"], vec![en_auto, uk_auto], None, true),
+            (&["omnivoice"], vec![("en", "omnivoice"), en_auto], None, true),
+            (&["omnivoice", "voxcpm"], vec![uk_auto, uk_auto], None, true),
+            (&["omnivoice", "voxcpm"], vec![uk_auto, en_auto], None, false),
+            // HolosTTS reads Ukrainian with exact stress.
+            (all, vec![("uk", "holos"), ("uk", "holos")], None, true),
+            (&["omnivoice"], vec![("uk", "omnivoice"), ("uk", "holos")], None, false),
+            // What the engine said counts more than what the app expects of Auto.
+            (all, vec![en_auto, ("en", "zonos")], Some("zonos"), true),
+            (all, vec![en_auto, ("en", "omnivoice")], Some("zonos"), false),
+        ] {
+            let (mut s, ids) = with_models(installed, &texts);
+            pump(&mut s);
+            answer(&mut s, 1, Ok(json!({ "job": "job-1", "model": said })));
+            speak::on_engine(&mut s, &event("tts.error", "job-1", json!({ "code": "no_memory", "message": NO_ROOM })));
+            let ended = if pauses { Status::Waiting } else { Status::Failed };
+            assert_eq!((s.queue.paused, status(&s, ids[0])), (pauses, ended), "{texts:?} {said:?} of {installed:?}");
+        }
+    }
+
+    #[test]
+    fn texts_for_a_model_that_does_not_fit_never_block_those_for_a_smaller_one() {
+        let (big, small) = (("en", "voxcpm"), ("en", "zonos"));
+        let (mut s, ids) = with_models(&["voxcpm", "zonos"], &[big, small, big, big, small, big]);
+        for (n, id) in ids.iter().enumerate() {
+            if n % 3 == 1 {
+                assert!(pump(&mut s));
+                assert_eq!(s.queue.running(), Some(*id));
+                is_made(&mut s);
+                assert_eq!(status(&s, *id), Status::Done, "{n}");
+            } else {
+                runs_out_of_memory(&mut s, "tts.error");
+                assert_eq!((status(&s, *id), s.queue.paused), (Status::Failed, false), "{n}");
+            }
+        }
+        assert_eq!(s.queue.open(), 0);
     }
 
     #[test]

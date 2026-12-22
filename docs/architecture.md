@@ -241,11 +241,12 @@ an item in it: the `tts.generate` request as it was when the user added it, save
 item's model in the Queue tab (`queue/models.rs`) builds the request again by Speak's own rules. The engine still has
 one job slot and knows nothing about the items that wait: the app sends the next one when the engine is ready and
 nothing else works. It reacts to the user and to engine messages, never to a timer. A `busy` engine, or one that is
-loading or paused, puts the item back to waiting. When a model does not fit in memory (`no_memory`) and other items
-wait, the item goes back too and the queue pauses with the reason; the pause ends on Resume, or when that item is
-removed or gets another model. Alone, the item fails. **Open in Speak** (`speak::load_item`) puts an item's text and
-settings back into Speak. What depends on the voice (the voice, its language, the accent and exact stress) waits there
-until the engine has listed the voices. The player follows the queue like a playlist.
+loading or paused, puts the item back to waiting. When a model does not fit in memory (`no_memory`), the item fails and
+the next one starts. When other items wait and all of them need the same model, the item goes back too and the queue
+pauses with the reason; the pause ends on Resume, or when that item is removed or gets another model. **Open in Speak**
+(`speak::load_item`) puts an item's text and settings back into Speak. What depends on the voice (the voice, its
+language, the accent and exact stress) waits there until the engine has listed the voices. The player follows the queue
+like a playlist.
 
 ## Speech model: OmniVoice
 

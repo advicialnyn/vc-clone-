@@ -76,9 +76,9 @@
   texts back in the queue at once.
 * **How much is left in the queue:** the Queue tab shows how many texts wait and, once Mimvox knows how fast their
   models are on your computer, about how long they will take.
-* **A model that does not fit in memory pauses the queue:** the text goes back to waiting and the queue says why, so the
-  other texts do not fail one after another. The queue goes on when you press **Resume queue**, remove that text or give
-  it another model. With no other text waiting, the text fails with the reason.
+* **A model that does not fit in memory does not stop the other texts:** the text fails with the reason, and the next
+  one starts. When every other waiting text needs the same model, the queue pauses instead and says why, so they do not
+  fail one after another. It goes on when you press **Resume queue**, remove that text or give it another model.
 
 ## 0.13.3
 

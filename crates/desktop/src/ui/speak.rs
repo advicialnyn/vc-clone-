@@ -70,6 +70,8 @@ struct Active {
     /// The `tts.generate` request; its answer carries the job id.
     req: u64,
     job: Option<String>,
+    /// The model that makes it, once the engine has said.
+    model: Option<String>,
     started: f64,
     chunks: usize,
     /// Segments expected: the engine's number when it tells us (`exact`), else an estimate from the text.
@@ -101,6 +103,7 @@ impl Active {
             item: 0,
             req,
             job: None,
+            model: None,
             started: now,
             chunks: 0,
             total: estimate_segments(&text),
@@ -492,10 +495,10 @@ fn end_item(s: &mut AppState, id: u64, end: impl FnOnce(&mut QueueState)) {
     }
 }
 
-fn not_made(s: &mut AppState, id: u64, e: &EngineError) {
-    let why = friendly_error(e);
+fn not_made(s: &mut AppState, a: &Active, e: &EngineError) {
+    let (id, why) = (a.item, friendly_error(e));
     // The protocol's one code for RAM and the graphics card's memory.
-    if e.code == "no_memory" {
+    if e.code == "no_memory" && queue::models::others_need_its_model(s, id, a.model.as_deref()) {
         end_item(s, id, |q| q.out_of_memory(id, why.clone()));
     } else {
         end_item(s, id, |q| q.failed(id, why.clone()));
@@ -586,6 +589,7 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
         EngineMsg::Response { id, result } if *id == a.req => match result {
             Ok(v) => {
                 let mut notes = (None, None);
+                a.model = v["model"].as_str().map(str::to_owned);
                 if let Ok(TtsStarted { job, segments, segment_chars, accent_note, reference_note, .. }) =
                     protocol::parse_result(v.clone())
                 {
@@ -611,7 +615,7 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
                 } else if engine_not_free(s, e) {
                     end_item(s, a.item, |q| q.refuse(a.item));
                 } else {
-                    not_made(s, a.item, e);
+                    not_made(s, &a, e);
                 }
             }
         },
@@ -664,7 +668,7 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
                 if error.code == "cancelled" {
                     end_item(s, a.item, |q| q.stopped(a.item));
                 } else {
-                    not_made(s, a.item, &error);
+                    not_made(s, &a, &error);
                 }
                 s.speak.gen_ = Gen::Idle;
                 if playbar::live_item(s) == Some(a.item) {
@@ -1363,12 +1367,23 @@ pub fn model_for(s: &AppState, code: &str) -> String {
 
 /// The id of the model that reads `code`: the one Auto takes, when Auto is chosen.
 pub fn reads(s: &AppState, code: &str) -> String {
-    let model = model_for(s, code);
-    if model != "auto" {
-        return model;
+    read_by(s, code, &model_for(s, code), false)
+}
+
+pub(super) fn read_by(s: &AppState, code: &str, model: &str, exact_stress: bool) -> String {
+    if holos_reads(s, code, model, exact_stress) {
+        return "holos".into();
     }
     let auto = s.shell.speech_models.iter().find(|m| m.auto.iter().any(|l| l == code) && usable(s, &m.id));
-    auto.map_or(model, |m| m.id.clone())
+    auto.filter(|_| model == "auto").map_or_else(|| model.to_owned(), |m| m.id.clone())
+}
+
+/// Whether another model than `short`, which just ran out of memory, reads the text: the engine's Auto then takes any
+/// other one that speaks the language.
+pub(super) fn read_without(s: &AppState, code: &str, model: &str, exact_stress: bool, short: &str) -> bool {
+    let reads = read_by(s, code, model, exact_stress);
+    let mut others = s.shell.speech_models.iter().filter(|m| m.id != short && usable(s, &m.id));
+    reads != short || model == "auto" && reads != "holos" && others.any(|m| m.languages.iter().any(|l| l == code))
 }
 
 /// ZONOS3-Mini takes only the timbre from the reference clip, and reads every language with its own accent.

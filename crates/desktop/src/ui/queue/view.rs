@@ -515,9 +515,9 @@ fn scene_model_menu_commercial(s: &mut AppState) {
 pub(in crate::ui) fn scene_paused_memory(s: &mut AppState) {
     scene_empty(s);
     demo_waiting(s);
-    s.queue.items[0].params["model"] = json!("voxcpm");
+    s.queue.items[1].params["model"] = json!("zonos");
     s.queue.started(1);
-    let why = "VoxCPM2 cannot run now: the graphics card does not have enough free memory for it (1.5 of the card's \
+    let why = "ZONOS3-Mini cannot run now: the graphics card does not have enough free memory for it (1.5 of the card's \
                4.0 GB were free). Close programs that use the graphics card, or pick another model.";
     s.queue.out_of_memory(1, why.into());
 }
@@ -969,12 +969,13 @@ mod tests {
         assert!(rt.state.queue.get(5).unwrap().error.is_none() && !says(&rt, &line));
     }
 
-    /// The first of two texts did not fit in memory while it was made.
+    /// The first of two texts for one model did not fit in memory while it was made.
     fn out_of_memory(paused_by_user: bool) -> Runtime<AppState> {
         drawn(|s| {
             scene_empty(s);
             s.shell.asked = Some(Vec::new());
             demo_waiting(s);
+            s.queue.items[1].params["model"] = json!("zonos");
             assert!(queue::pump(s));
             speak::on_engine(s, &EngineMsg::Response { id: 1, result: Ok(json!({ "job": "job-1" })) });
             s.queue.set_paused(paused_by_user);

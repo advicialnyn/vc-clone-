@@ -91,9 +91,10 @@
   dans le dossier**. **Réessayer les échecs** remet tous les textes en échec dans la file en une fois.
 * **Ce qu’il reste dans la file :** l’onglet File indique combien de textes attendent et, dès que Mimvox connaît la
   vitesse de leurs modèles sur votre ordinateur, combien de temps ils prendront environ.
-* **Un modèle qui ne tient pas en mémoire met la file en pause :** le texte se remet en attente et la file dit pourquoi,
-  pour que les autres textes n’échouent pas l’un après l’autre. La file repart quand vous appuyez sur **Reprendre**,
-  retirez ce texte ou lui donnez un autre modèle. Si aucun autre texte n’attend, le texte échoue et indique la raison.
+* **Un modèle qui ne tient pas en mémoire n’arrête pas les autres textes :** le texte échoue et indique la raison, et le
+  suivant commence. Si tous les autres textes en attente ont besoin du même modèle, la file se met plutôt en pause et
+  dit pourquoi, pour qu’ils n’échouent pas l’un après l’autre. Elle repart quand vous appuyez sur **Reprendre**, retirez
+  ce texte ou lui donnez un autre modèle.
 
 ## 0.13.3
 

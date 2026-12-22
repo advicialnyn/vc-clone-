@@ -80,9 +80,10 @@
   yeniden dene** başarısız olan tüm metinleri tek seferde yeniden kuyruğa alır.
 * **Kuyrukta ne kadar kaldığı:** Kuyruk sekmesi kaç metnin beklediğini, Mimvox modellerin bilgisayarınızdaki hızını
   öğrendiğinde de bunların yaklaşık ne kadar süreceğini gösterir.
-* **Belleğe sığmayan bir model kuyruğu duraklatır:** metin yeniden beklemeye geçer ve kuyruk nedenini söyler, böylece
-  diğer metinler art arda başarısız olmaz. **Sürdür** düğmesine bastığınızda, o metni kaldırdığınızda veya ona başka bir
-  model verdiğinizde kuyruk devam eder. Bekleyen başka metin yoksa metin, nedeni gösterilerek başarısız olur.
+* **Belleğe sığmayan bir model diğer metinleri durdurmaz:** metin, nedeni gösterilerek başarısız olur ve sıradaki
+  başlar. Bekleyen diğer metinlerin hepsi aynı modele ihtiyaç duyuyorsa kuyruk bunun yerine duraklar ve nedenini söyler,
+  böylece metinler art arda başarısız olmaz. **Sürdür** düğmesine bastığınızda, o metni kaldırdığınızda veya ona başka
+  bir model verdiğinizde kuyruk devam eder.
 
 ## 0.13.3
 

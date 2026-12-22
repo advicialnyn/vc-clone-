@@ -88,9 +88,10 @@
   lagi yang gagal** memasukkan semua teks yang gagal ke antrean lagi sekaligus.
 * **Berapa yang tersisa di antrean:** tab Antrean menampilkan berapa teks yang menunggu dan, begitu Mimvox mengetahui
   kecepatan modelnya di komputer Anda, kira-kira berapa lama pembuatannya.
-* **Model yang tidak muat di memori menjeda antrean:** teksnya kembali menunggu dan antrean menyebutkan alasannya,
-  sehingga teks lain tidak gagal satu per satu. Antrean berlanjut saat Anda menekan **Lanjutkan**, menghapus teks itu,
-  atau memberinya model lain. Jika tidak ada teks lain yang menunggu, teks itu gagal dengan alasannya.
+* **Model yang tidak muat di memori tidak menghentikan teks lain:** teks itu gagal dengan alasannya, dan teks berikutnya
+  dimulai. Jika semua teks lain yang menunggu memerlukan model yang sama, antrean dijeda dan menyebutkan alasannya,
+  sehingga teks-teks itu tidak gagal satu per satu. Antrean berlanjut saat Anda menekan **Lanjutkan**, menghapus teks
+  itu, atau memberinya model lain.
 
 ## 0.13.3
 

@@ -83,9 +83,9 @@
   **Reintentar fallidos** devuelve a la cola todos los textos fallidos a la vez.
 * **Cuánto queda en la cola:** la pestaña Cola muestra cuántos textos esperan y, en cuanto Mimvox sabe lo rápidos que
   son sus modelos en tu ordenador, cuánto tardarán más o menos.
-* **Un modelo que no cabe en la memoria pausa la cola:** el texto vuelve a esperar y la cola dice por qué, así los demás
-  textos no fallan uno tras otro. La cola sigue cuando pulsas **Reanudar cola**, quitas ese texto o le das otro modelo.
-  Si no espera ningún otro texto, el texto falla e indica el motivo.
+* **Un modelo que no cabe en la memoria no detiene los demás textos:** el texto falla e indica el motivo, y empieza el
+  siguiente. Si todos los demás textos en espera necesitan el mismo modelo, la cola se pausa y dice por qué, así no
+  fallan uno tras otro. Sigue cuando pulsas **Reanudar cola**, quitas ese texto o le das otro modelo.
 
 ## 0.13.3
 

@@ -91,10 +91,10 @@
   **Fehlgeschlagene erneut versuchen** reiht alle fehlgeschlagenen Texte auf einmal wieder ein.
 * **Wie viel in der Warteschlange noch übrig ist:** Der Tab „Warteschlange“ zeigt, wie viele Texte warten, und sobald
   Mimvox weiß, wie schnell ihre Modelle auf Ihrem Computer sind, auch wie lange sie etwa dauern.
-* **Ein Modell, das nicht in den Speicher passt, pausiert die Warteschlange:** Der Text wartet wieder, und die
-  Warteschlange nennt den Grund, damit die anderen Texte nicht nacheinander fehlschlagen. Es geht weiter, wenn Sie
-  **Fortsetzen** drücken, diesen Text entfernen oder ihm ein anderes Modell geben. Wartet kein anderer Text, schlägt der
-  Text mit dem Grund fehl.
+* **Ein Modell, das nicht in den Speicher passt, hält die anderen Texte nicht auf:** Der Text schlägt mit dem Grund
+  fehl, und der nächste beginnt. Brauchen alle anderen wartenden Texte dasselbe Modell, pausiert stattdessen die
+  Warteschlange und nennt den Grund, damit sie nicht nacheinander fehlschlagen. Es geht weiter, wenn Sie **Fortsetzen**
+  drücken, diesen Text entfernen oder ihm ein anderes Modell geben.
 
 ## 0.13.3
 

@@ -84,9 +84,10 @@
   **Ponów nieudane** przywraca do kolejki wszystkie nieudane teksty naraz.
 * **Ile zostało w kolejce:** zakładka Kolejka pokazuje, ile tekstów czeka, a gdy tylko Mimvox wie, jak szybkie są ich
   modele na Twoim komputerze, także ile mniej więcej zajmą.
-* **Model, który nie mieści się w pamięci, wstrzymuje kolejkę:** tekst wraca do oczekujących, a kolejka podaje powód,
-  więc pozostałe teksty nie kończą się błędem jeden po drugim. Kolejka rusza dalej, gdy naciśniesz **Wznów**, usuniesz
-  ten tekst lub dasz mu inny model. Jeśli żaden inny tekst nie czeka, tekst kończy się błędem z podanym powodem.
+* **Model, który nie mieści się w pamięci, nie zatrzymuje pozostałych tekstów:** tekst kończy się błędem z podanym
+  powodem i zaczyna się następny. Jeśli wszystkie inne oczekujące teksty potrzebują tego samego modelu, kolejka się
+  wstrzymuje i podaje powód, więc nie kończą się błędem jeden po drugim. Rusza dalej, gdy naciśniesz **Wznów**, usuniesz
+  ten tekst lub dasz mu inny model.
 
 ## 0.13.3
 

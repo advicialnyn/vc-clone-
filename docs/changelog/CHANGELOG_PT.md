@@ -84,9 +84,9 @@
   **Tentar de novo as falhas** devolve à fila todos os textos que falharam de uma vez.
 * **Quanto falta na fila:** a aba Fila mostra quantos textos esperam e, assim que o Mimvox sabe a velocidade dos modelos
   deles no seu computador, mais ou menos quanto tempo vão levar.
-* **Um modelo que não cabe na memória pausa a fila:** o texto volta a esperar e a fila diz o motivo, para que os outros
-  textos não falhem um após o outro. A fila continua quando você aperta **Retomar fila**, remove esse texto ou dá a ele
-  outro modelo. Se nenhum outro texto espera, o texto falha e mostra o motivo.
+* **Um modelo que não cabe na memória não para os outros textos:** o texto falha e mostra o motivo, e o próximo começa.
+  Se todos os outros textos em espera precisam do mesmo modelo, a fila pausa e diz o motivo, para que eles não falhem um
+  após o outro. Ela continua quando você aperta **Retomar fila**, remove esse texto ou dá a ele outro modelo.
 
 ## 0.13.3
 

@@ -84,9 +84,10 @@
   **Riprova i non riusciti** rimette in coda tutti i testi non riusciti in una volta.
 * **Quanto manca nella coda:** la scheda Coda mostra quanti testi sono in attesa e, appena Mimvox sa quanto sono veloci
   i loro modelli sul tuo computer, quanto ci vorrà all’incirca.
-* **Un modello che non sta in memoria mette in pausa la coda:** il testo torna in attesa e la coda dice perché, così gli
-  altri testi non falliscono uno dopo l’altro. La coda riprende quando premi **Riprendi coda**, rimuovi quel testo o gli
-  dai un altro modello. Se nessun altro testo è in attesa, il testo non riesce e ne indica il motivo.
+* **Un modello che non sta in memoria non ferma gli altri testi:** il testo non riesce e ne indica il motivo, e comincia
+  il successivo. Se tutti gli altri testi in attesa richiedono lo stesso modello, la coda va invece in pausa e dice
+  perché, così non falliscono uno dopo l’altro. Riprende quando premi **Riprendi coda**, rimuovi quel testo o gli dai un
+  altro modello.
 
 ## 0.13.3
 

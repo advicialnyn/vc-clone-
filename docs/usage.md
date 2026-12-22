@@ -1064,11 +1064,11 @@ Some of these buttons are only an icon; point at one to see its name.
   [Results](#results-and-export) and in the `outputs` folder. The list keeps the 500 newest finished items.
 - **An item that fails** does not stop the queue: it shows the reason, for example that its model is not installed, and
   the next one starts.
-- **A model that does not fit in memory** fails its item only when no other item waits. When others wait, they would
-  hardly fit either: the item goes back to its place, and the queue pauses. The reason is on the item's row, at the top
-  of the tab and in Speak. The queue goes on when you press **Resume queue**, for example after closing other programs,
-  or when you remove that item or give it another model. If you had paused the queue yourself, it stays paused until you
-  press **Resume queue**.
+- **A model that does not fit in memory** fails its item, and the next one starts. When all the other waiting items need
+  the same model, they would hardly fit either: the item goes back to its place, and the queue pauses. The reason is on
+  the item's row, at the top of the tab and in Speak. The queue goes on when you press **Resume queue**, for example
+  after closing other programs, or when you remove that item or give it another model. If you had paused the queue
+  yourself, it stays paused until you press **Resume queue**.
 - **Work that is already running goes first.** The queue holds only texts from Speak. While a voice trains, a book is
   read, or Edit or Design works, it waits, and a line at the top of the tab says for what (*Waiting: A voice is
   training.*; not while the queue is paused). It goes on by itself afterwards.

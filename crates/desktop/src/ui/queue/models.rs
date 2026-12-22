@@ -44,6 +44,18 @@ fn model_gone(s: &AppState, item: &Item) -> bool {
     id != "auto" && !models.is_empty() && models.iter().all(|m| m.id != id)
 }
 
+/// Whether other items wait, and all of them need the model `id` ran out of memory with: `used`, when the engine said.
+pub(in crate::ui) fn others_need_its_model(s: &AppState, id: u64, used: Option<&str>) -> bool {
+    fn choice(item: &Item) -> (&str, &str, bool) {
+        (&item.lang, item.params["model"].as_str().unwrap_or("auto"), item.params["exact_stress"] == true)
+    }
+    let Some((lang, model, exact_stress)) = s.queue.get(id).map(choice) else { return false };
+    let short = used.map_or_else(|| speak::read_by(s, lang, model, exact_stress), str::to_owned);
+    let mut others = s.queue.items.iter().filter(|i| i.id != id && i.status == Status::Waiting).map(choice).peekable();
+    let needs_it = |(lang, model, exact_stress)| !speak::read_without(s, lang, model, exact_stress, &short);
+    others.peek().is_some() && others.all(needs_it)
+}
+
 pub(super) fn has_chip(s: &AppState, item: &Item) -> bool {
     can_change(item) && (speak::has_model_choice(s, speak::holos_speaks(s, &item.lang)) || model_gone(s, item))
 }

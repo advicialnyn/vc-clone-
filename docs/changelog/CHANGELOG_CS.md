@@ -76,9 +76,9 @@
   vrátí do fronty všechny neúspěšné texty najednou.
 * **Kolik toho ve frontě zbývá:** karta Fronta ukazuje, kolik textů čeká, a jakmile Mimvox ví, jak rychlé jsou jejich
   modely na vašem počítači, také jak dlouho asi potrvají.
-* **Model, který se nevejde do paměti, frontu pozastaví:** text se vrátí mezi čekající a fronta řekne proč, takže
-  ostatní texty neselžou jeden po druhém. Fronta pokračuje, když stisknete **Pokračovat**, text odeberete nebo mu dáte
-  jiný model. Když žádný jiný text nečeká, text skončí chybou s uvedeným důvodem.
+* **Model, který se nevejde do paměti, nezastaví ostatní texty:** text skončí chybou s uvedeným důvodem a začne další.
+  Když všechny ostatní čekající texty potřebují stejný model, fronta se místo toho pozastaví a řekne proč, takže
+  neselžou jeden po druhém. Pokračuje, když stisknete **Pokračovat**, text odeberete nebo mu dáte jiný model.
 
 ## 0.13.3
 
