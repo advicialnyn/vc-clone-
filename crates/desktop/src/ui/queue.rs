@@ -501,19 +501,54 @@ mod run_tests {
         assert!(!pump(&mut s));
     }
 
+    fn refusal(code: &str, reason: Option<&str>) -> EngineError {
+        EngineError { reason: reason.map(str::to_owned), ..EngineError::new(code, "Why.") }
+    }
+
     #[test]
     fn a_busy_engine_puts_the_item_back_until_its_next_message() {
-        for code in ["busy", "not_ready"] {
+        for (code, reason) in
+            [("busy", "generation"), ("busy", "book"), ("not_ready", "loading"), ("not_ready", "paused")]
+        {
             let mut s = ready();
             let id = add(&mut s, new("a"));
             pump(&mut s);
-            answer(&mut s, 1, Err(EngineError::new(code, "x")));
-            assert_eq!((status(&s, id), s.queue.get(id).unwrap().starts), (Status::Waiting, 0));
+            answer(&mut s, 1, Err(refusal(code, Some(reason))));
+            assert_eq!((status(&s, id), s.queue.get(id).unwrap().starts), (Status::Waiting, 0), "{code} {reason}");
             assert!(s.shell.toasts.is_empty() && !s.speak.is_generating());
             assert!(!pump(&mut s), "not before the engine says something");
             on_engine(&mut s, &event("tts.done", "job-9", json!({})));
             assert!(pump(&mut s));
         }
+    }
+
+    #[test]
+    fn an_engine_that_will_never_be_ready_for_the_item_fails_it() {
+        for reason in [None, Some("path.listed")] {
+            let mut s = ready();
+            let (a, b) = (add(&mut s, new("a")), add(&mut s, new("b")));
+            pump(&mut s);
+            answer(&mut s, 1, Err(refusal("not_ready", reason)));
+            let item = s.queue.get(a).unwrap();
+            assert_eq!((item.status, item.error.as_deref()), (Status::Failed, Some("Why.")), "{reason:?}");
+            assert_eq!(s.shell.toasts.last().unwrap().text, "Why.");
+            assert!(pump(&mut s));
+            assert_eq!(s.queue.running(), Some(b));
+        }
+    }
+
+    #[test]
+    fn a_trained_voice_without_the_voice_training_part_fails_its_item() {
+        let mut s = ready();
+        s.shell.set_engine(EngineStatus::Ready {
+            device: None,
+            tts: Some("ready".into()),
+            rvc: Some("missing".into()),
+        });
+        let a = add(&mut s, new("a"));
+        pump(&mut s);
+        answer(&mut s, 1, Err(refusal("not_ready", Some("loading"))));
+        assert_eq!(status(&s, a), Status::Failed);
     }
 
     #[test]

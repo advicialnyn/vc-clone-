@@ -690,7 +690,6 @@ pub fn settle(s: &mut AppState, tx: &mut Tx) -> bool {
     changed |= super::record::settle(s);
     changed |= super::train::settle(s);
     changed |= super::speak::settle(s);
-    changed |= super::queue::settle(s);
     changed |= super::design::settle(s);
     changed |= super::book::settle(s);
     changed |= super::redub::settle(s);
@@ -704,6 +703,8 @@ pub fn settle(s: &mut AppState, tx: &mut Tx) -> bool {
     changed |= super::editor::settle(s, tx);
     changed |= super::update::settle(s, tx);
     changed |= licence::settle(s);
+    // After the licence: a mode change that waits for a free engine goes before the next item.
+    changed |= super::queue::settle(s);
     changed |= super::api::settle(s);
     changed |= super::settings::settle(s);
     changed |= super::offer::settle(s, tx);
