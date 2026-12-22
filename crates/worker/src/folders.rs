@@ -38,8 +38,8 @@ pub fn empty() -> anyhow::Result<(FullPath, FullPath)> {
     Ok((data?, inputs?))
 }
 
-/// Tries until an ended engine has let go of its files, for at most this long.
-pub fn clear(within: Duration) {
+/// Tries until an ended engine has let go of its files, for at most this long; whether they are empty.
+pub fn clear(within: Duration) -> bool {
     let (tell, cleared) = mpsc::channel();
     std::thread::spawn(move || {
         while empty().is_err() {
@@ -47,7 +47,9 @@ pub fn clear(within: Duration) {
         }
         let _ = tell.send(());
     });
-    if cleared.recv_timeout(within).is_err() {
+    let emptied = cleared.recv_timeout(within).is_ok();
+    if !emptied {
         log(format_args!("the work folders were not emptied"));
     }
+    emptied
 }

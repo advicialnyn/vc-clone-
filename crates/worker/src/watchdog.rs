@@ -6,9 +6,8 @@ use mimvox_engine_client::Killer;
 use mimvox_licence::cloud::Report;
 
 use crate::failure::{failed, failure};
-use crate::folders::clear;
 use crate::transport::{Server, Trouble};
-use crate::{end_leftovers, log};
+use crate::{TOLD, UNCLEAN, UNTOLD, clean_up, log};
 
 const LAST_TRY: Duration = Duration::from_secs(10);
 const CLEAR_IN: Duration = Duration::from_millis(900);
@@ -21,7 +20,7 @@ pub struct Watchdog {
 }
 
 impl Watchdog {
-    pub fn start(server: Arc<Server>, at: Instant) -> Self {
+    pub fn start(server: Arc<Server>, at: Instant, adopts: bool) -> Self {
         let watchdog = Self { ending: Arc::default(), engine: Arc::default() };
         let (ending, engine) = (watchdog.ending.clone(), watchdog.engine.clone());
         std::thread::spawn(move || {
@@ -35,9 +34,12 @@ impl Watchdog {
             if let Some(engine) = engine.get() {
                 engine.kill();
             }
-            let ended = end_leftovers();
-            clear(CLEAR_IN);
-            std::process::exit(if ended && matches!(told, Ok(()) | Err(Trouble::Gone)) { 0 } else { 1 });
+            let code = match told {
+                _ if !(clean_up(CLEAR_IN) && adopts) => UNCLEAN,
+                Ok(()) | Err(Trouble::Gone) => TOLD,
+                Err(_) => UNTOLD,
+            };
+            std::process::exit(code.into());
         });
         watchdog
     }

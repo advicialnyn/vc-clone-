@@ -10,6 +10,7 @@ mod watchdog;
 
 use std::fmt;
 use std::io::ErrorKind;
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::process::ExitCode;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -31,6 +32,15 @@ const RECIPE: &str = "recipe.json";
 const DOWNLOADS: usize = 4;
 const CLEAR_IN: u64 = 10;
 
+/// The server knows how the part ended, or does not want it any more.
+const TOLD: u8 = 0;
+/// The last report was not sent.
+const UNTOLD: u8 = 1;
+/// The command line is wrong.
+const USAGE: u8 = 2;
+/// The worker panicked, or something of the job may be left: the container must not take another one.
+const UNCLEAN: u8 = 3;
+
 fn main() -> ExitCode {
     let mut args = std::env::args_os().skip(1).map(|arg| arg.into_string().unwrap_or_default());
     match (args.next().as_deref(), args.next()) {
@@ -50,25 +60,23 @@ fn main() -> ExitCode {
                     }
                 }
             }
-            if let Err(e) = leftovers::adopt() {
-                log(format_args!("the processes of an ended engine cannot be found: {e}"));
-            }
-            match Server::new(link) {
-                Ok(server) => {
-                    let code = work(&Arc::new(server));
-                    let ended = end_leftovers();
-                    folders::clear(seconds(CLEAR_IN));
-                    if ended { code } else { ExitCode::FAILURE }
-                }
+            let adopts = leftovers::adopt()
+                .inspect_err(|e| log(format_args!("the processes of an ended engine cannot be found: {e}")))
+                .is_ok();
+            let server = match Server::new(link) {
+                Ok(server) => Arc::new(server),
                 Err(trouble) => {
                     log(format_args!("{trouble}"));
-                    ExitCode::FAILURE
+                    return UNTOLD.into();
                 }
-            }
+            };
+            let code = catch_unwind(AssertUnwindSafe(|| work(&server, adopts)));
+            let clean = clean_up(seconds(CLEAR_IN)) && adopts;
+            code.ok().filter(|_| clean).unwrap_or(UNCLEAN).into()
         }
         _ => {
             eprintln!("usage: mimvox-worker WORK_LINK");
-            ExitCode::from(2)
+            USAGE.into()
         }
     }
 }
@@ -79,12 +87,13 @@ fn log(line: fmt::Arguments) {
     eprintln!("mimvox-worker: {line}");
 }
 
-fn end_leftovers() -> bool {
+/// False when a process or a file of the job may be left.
+fn clean_up(within: Duration) -> bool {
     let ended = leftovers::end_all(leftovers::END_IN);
     if !ended {
         log(format_args!("a process of the job could not be ended"));
     }
-    ended
+    folders::clear(within) && ended
 }
 
 /// The length of a wait; a debug build's tests shorten it.
@@ -93,10 +102,10 @@ fn seconds(count: u64) -> Duration {
     Duration::from_millis(count * second.and_then(|ms| ms.parse().ok()).unwrap_or(1000))
 }
 
-fn work(server: &Arc<Server>) -> ExitCode {
+fn work(server: &Arc<Server>, adopts: bool) -> u8 {
     let work = match again(SHORT, || server.work()) {
         Ok(work) => work,
-        Err(Trouble::Gone) => return ExitCode::SUCCESS,
+        Err(Trouble::Gone) => return TOLD,
         Err(trouble) => {
             log(format_args!("the work could not be fetched: {trouble}"));
             return finish(server, 0.0, failed(failure("internal")));
@@ -104,7 +113,7 @@ fn work(server: &Arc<Server>) -> ExitCode {
     };
     let fetched = Instant::now();
     let deadline = fetched + Duration::from_secs(work.deadline_s.into());
-    let watchdog = Watchdog::start(server.clone(), deadline + seconds(60));
+    let watchdog = Watchdog::start(server.clone(), deadline + seconds(60), adopts);
     let (positions, inputs) = (work.indexes.len(), work.inputs.len());
     log(format_args!("fetched the work: {positions} positions, {inputs} inputs, {} s", work.deadline_s));
 
@@ -123,7 +132,7 @@ fn work(server: &Arc<Server>) -> ExitCode {
     watchdog.stand_down();
     let code = if delivery.gone {
         log(format_args!("the part is no longer wanted"));
-        ExitCode::SUCCESS
+        TOLD
     } else {
         let (pct, end) = match ran {
             Ok(ran) => {
@@ -216,17 +225,17 @@ fn download(server: &Server, links: &[&Link], to: &FullPath) -> Result<(), Failu
 }
 
 /// Sends the last report; the program's exit code.
-fn finish(server: &Server, pct: f32, end: End) -> ExitCode {
+fn finish(server: &Server, pct: f32, end: End) -> u8 {
     match &end {
         End::Done { work_s, audio_s } => log(format_args!("done: {audio_s:.1} s of speech in {work_s:.1} s")),
         End::Failed { code, message } => log(format_args!("failed: {code}: {message}")),
     }
     let report = Report { pct, delivered: vec![], end: Some(end) };
     match again(LONG, || server.report(&report, TIMEOUT)) {
-        Ok(()) | Err(Trouble::Gone) => ExitCode::SUCCESS,
+        Ok(()) | Err(Trouble::Gone) => TOLD,
         Err(trouble) => {
             log(format_args!("the last report was not sent: {trouble}"));
-            ExitCode::FAILURE
+            UNTOLD
         }
     }
 }

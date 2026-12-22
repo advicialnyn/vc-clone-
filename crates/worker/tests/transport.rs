@@ -153,6 +153,7 @@ struct Setup {
     address: String,
     /// What the program counts as one second of a wait.
     second_ms: Option<u32>,
+    panics: bool,
     _store: Runtime,
 }
 
@@ -200,7 +201,14 @@ impl Setup {
                 deadline_s: 600,
             });
         }
-        let setup = Self { dir: tempfile::tempdir().unwrap(), cloud, address, second_ms: Some(10), _store: runtime };
+        let setup = Self {
+            dir: tempfile::tempdir().unwrap(),
+            cloud,
+            address,
+            second_ms: Some(10),
+            panics: false,
+            _store: runtime,
+        };
         setup.send(&recipe);
         fs::create_dir(setup.dir.path().join("notes")).unwrap();
         let python = python().display().to_string().replace('\\', "/");
@@ -254,11 +262,15 @@ impl Setup {
             .env("MIMVOX_WORK_DIR", self.dir.path().join("work"))
             .env("FAKE_ENGINE_NOTES", self.dir.path().join("notes"))
             .env_remove("MIMVOX_WORKER_SECOND_MS")
+            .env_remove("MIMVOX_WORKER_PANIC")
             .stdin(Stdio::null())
             .stdout(out.try_clone().unwrap())
             .stderr(out);
         if let Some(ms) = self.second_ms {
             command.env("MIMVOX_WORKER_SECOND_MS", ms.to_string());
+        }
+        if self.panics {
+            command.env("MIMVOX_WORKER_PANIC", "1");
         }
         let mut worker = command.spawn().unwrap();
         let started = Instant::now();
@@ -403,7 +415,7 @@ fn a_folder_that_cannot_be_emptied_does_not_keep_the_other_ones_files() {
     // A file where the folder has to be.
     fs::write(work.join("data"), b"").unwrap();
     let ended = setup.run();
-    assert_eq!((ended.code, setup.failure().0.as_str()), (Some(0), "internal"));
+    assert_eq!((ended.code, setup.failure().0.as_str()), (Some(3), "internal"));
     assert_eq!(fs::read_dir(work.join("in")).unwrap().count(), 0);
 }
 
@@ -803,6 +815,17 @@ fn no_process_of_a_job_outlives_the_worker() {
         (vec![TEXT], Some("link"), 600, "no longer wanted"),
         (vec!["SILENT"], None, 2, "failed: timeout"),
         (vec!["DEAF", &big], None, 2, "the worker is stuck"),
+#[test]
+fn a_panic_leaves_nothing_and_asks_for_a_new_container() {
+    let mut setup = Setup::new(&[TEXT]);
+    setup.panics = true;
+    let ended = setup.run();
+    assert_eq!(ended.code, Some(3), "{}", ended.printed);
+    assert_eq!(setup.requests("tts.generate").len(), 1);
+    assert!(setup.cloud().puts.is_empty());
+    setup.assert_left_nothing();
+}
+
     ] {
         let setup = Setup::new(&texts);
         setup.work(|work| (work.number, work.deadline_s) = (104, deadline_s));

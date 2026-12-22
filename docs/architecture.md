@@ -114,6 +114,23 @@ flowchart LR
   same, and the few clocks (toast expiry, a running job's elapsed time) are timer deadlines (`Tx::wake_at`). An idle
   window draws nothing and wakes for nothing (`crates/desktop/src/ui/events.rs`).
 
+### The cloud worker's exit codes
+
+RunPod starts `docker/worker/handler.py`, which runs `mimvox-worker` once for each job and keeps the container for the
+next one. The handler answers with the program's `exit` code and with `refresh_worker`, which asks RunPod for a fresh
+container:
+
+| Exit code | Meaning | `refresh_worker` |
+| --- | --- | --- |
+| 0 | the server knows how the part ended, also when it failed, or no longer wants it | false |
+| 1 | the last report was not sent, or the work link cannot be used; nothing of the job is left | false |
+| 2 | wrong command line | true |
+| 3 | the worker panicked, or a process or a file of the job may be left | true |
+| other | a panic during the clean-up (101), or an end by a signal (negative) | true |
+
+Not verified yet: that `refresh_worker` replaces the container with the `runpod` version pinned in
+`docker/worker.Dockerfile`. Try it once on RunPod before the cloud is turned on.
+
 ## Engine internals (event-driven)
 
 The engine never polls: no `while True`, no sleep loops, no "check every N ms". Everything is driven by events on

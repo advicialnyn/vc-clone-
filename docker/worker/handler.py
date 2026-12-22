@@ -5,7 +5,8 @@ import runpod
 
 
 def handler(job):
-    return {"exit": subprocess.run(["mimvox-worker", job["input"]["work"]], check=False).returncode}
+    code = subprocess.run(["mimvox-worker", job["input"]["work"]], check=False).returncode
+    return {"exit": code, "refresh_worker": code not in (0, 1)}
 
 
 runpod.serverless.start({"handler": handler})

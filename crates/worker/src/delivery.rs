@@ -46,6 +46,7 @@ impl<'a> Delivery<'a> {
 
 impl Sink for Delivery<'_> {
     fn made(&mut self, file: MadeFile) -> anyhow::Result<()> {
+        assert!(!cfg!(debug_assertions) || std::env::var_os("MIMVOX_WORKER_PANIC").is_none(), "asked for by a test");
         let sent = if self.gone { Err(Trouble::Gone) } else { self.deliver(file) };
         sent.map_err(|trouble| {
             self.gone |= matches!(trouble, Trouble::Gone);
