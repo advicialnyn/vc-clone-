@@ -308,6 +308,28 @@ pub struct Recipe {
     pub dataset: Vec<String>,
 }
 
+/// Characters in each part of a Speak or Book recipe; none when a part has no size or the kind is not text.
+pub fn text_units(recipe: &Recipe) -> Option<Vec<u64>> {
+    let sizes: Option<Vec<u64>> = match recipe.kind {
+        Kind::Speak => Some(recipe.texts.iter().map(|text| chars(text)).collect()),
+        Kind::Book => {
+            let titles = recipe.params["read_titles"] != false;
+            let chapter = |&at: &u32| {
+                let chapter = recipe.params["chapters"].get(at as usize)?;
+                let title = if titles { chars(chapter["title"].as_str()?) } else { 0 };
+                Some(chars(chapter["text"].as_str()?) + title)
+            };
+            recipe.chapters.iter().map(|part| part.iter().map(chapter).sum()).collect()
+        }
+        Kind::Dub | Kind::Train => None,
+    };
+    sizes.filter(|sizes| !sizes.contains(&0))
+}
+
+fn chars(text: &str) -> u64 {
+    text.chars().count() as u64
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct VoiceIn {
     pub id: String,
@@ -843,5 +865,52 @@ mod tests {
         let proof = Proof { v: 1, licence: "L".into(), device: "d".into() };
         assert_eq!(body, Wait { proof, seen: vec![Seen { job: "j".into(), seq: 4 }] });
         assert_eq!(serde_json::to_string(&body).unwrap(), text);
+    }
+
+    fn recipe(kind: Kind) -> Recipe {
+        Recipe {
+            kind,
+            params: serde_json::json!({}),
+            voices: vec![],
+            texts: vec![],
+            chapters: vec![],
+            media: None,
+            dataset: vec![],
+        }
+    }
+
+    fn book(chapters: Vec<Vec<u32>>) -> Recipe {
+        let params = serde_json::json!({
+            "chapters": [{"title": "One", "text": "abcd"}, {"title": "Two", "text": "ef"}],
+        });
+        Recipe { params, chapters, ..recipe(Kind::Book) }
+    }
+
+    #[test]
+    fn a_speak_recipe_measures_each_text() {
+        let speak = Recipe { texts: vec!["ab".into(), "héllo".into()], ..recipe(Kind::Speak) };
+        assert_eq!(text_units(&speak), Some(vec![2, 5]));
+    }
+
+    #[test]
+    fn a_book_measures_its_chapters_with_their_titles() {
+        let mut each = book(vec![vec![0], vec![1]]);
+        assert_eq!(text_units(&each), Some(vec![7, 5]));
+        each.params["read_titles"] = false.into();
+        assert_eq!(text_units(&each), Some(vec![4, 2]));
+        assert_eq!(text_units(&book(vec![vec![0, 1]])), Some(vec![12]));
+    }
+
+    #[test]
+    fn a_part_that_measures_nothing_or_points_nowhere_has_no_size() {
+        assert_eq!(text_units(&Recipe { texts: vec![String::new()], ..recipe(Kind::Speak) }), None);
+        assert_eq!(text_units(&book(vec![vec![5]])), None);
+    }
+
+    #[test]
+    fn redub_and_training_are_not_measured_from_text() {
+        for kind in [Kind::Dub, Kind::Train] {
+            assert_eq!(text_units(&Recipe { kind, texts: vec!["ab".into()], ..book(vec![vec![0]]) }), None);
+        }
     }
 }
