@@ -26,7 +26,11 @@ flowchart LR
 - The connection is `Noise_NNpsk0_25519_ChaChaPoly_BLAKE2s` with the code's bits, stretched to 32 bytes by BLAKE2s with
   the label `mimvox receiver 1`, as the key. Without the code nothing but the port is seen: the receiver closes the
   connection without an answer. The code is never logged and never sent.
-- One host at a time. A second one gets `busy` with the first one's name.
+- One host at a time. When a second one has said `hello`, the first is pinged: if a byte comes within 3 s, the second
+  gets `busy` with the first one's name as `message`; if not, it takes the place, so that a host whose network changed
+  gets back in at once.
+- The code is in `<data>/receiver.json`, `{"code"}`, readable by its owner only; the app and `mimvox-server receive`
+  share it.
 
 ## Frames
 
@@ -55,11 +59,15 @@ piece of the file announced last (at most 1 MiB). A JSON message is at most 1 Mi
 - Another `protocol` number is refused with `error`, `code: "protocol"` and both app versions.
 - Each side sends `ping` after 10 s of silence and gives the connection up after 30 s without a byte.
 - A receiver keeps files by their hash in a folder of its own under `<data>/tmp/receiver`, at most 2 GiB, and deletes the
-  folder when the connection ends and when it starts. A name from the host is only a label: it is checked against a fixed
-  list (`reference.wav`, `reference_<lang>.wav`, `reference.omnivoice.json`, `timbre.wav`) and never makes a path.
+  folder when the connection ends and when it starts. A name from the host is only a label, one for each role: `reference`
+  is `reference.wav`, `prompt` is `reference.omnivoice.json`, `timbre` is `timbre.wav`. Another one is refused, and none
+  makes a path. A file is at most 64 MiB.
 - The host picks the clip that speaks (`reference_<lang>.wav` or `reference.wav`) and sends it as `reference.wav`, with its
   transcript as `reference.omnivoice.json`. The same clip keeps its path and time on the receiver, which are the key of the
   model's prompt cache.
+- `run` has the `op` `synth`, with the `params` of `block.synth` without `reference`, `timbre` and `out`. `need` comes
+  only when something is missing. The one file of `done` has the role `out`. A `cancel` ends in `error` with
+  `code: "cancelled"`, or in `done` when the block was ready before.
 - Texts and voices are never written to a receiver's log.
 
 ## Engine methods of a receiver
