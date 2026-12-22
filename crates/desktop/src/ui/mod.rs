@@ -98,6 +98,7 @@ pub const SCENES: &[Scene] = &[
     ("record_import_checking", record::scene_import_checking),
     ("record_import_saved", record::scene_import_saved),
     ("speak_idle", speak::scene_idle),
+    ("speak_idle_long_name", speak::scene_idle_long_name),
     ("speak_typed", speak::scene_typed),
     ("speak_idle_queue", speak::scene_idle_queue),
     ("speak_paused_memory", speak::scene_paused_memory),

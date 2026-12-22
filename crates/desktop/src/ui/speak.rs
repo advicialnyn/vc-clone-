@@ -1132,7 +1132,14 @@ fn action_bar(s: &AppState, p: Palette) -> El {
                             .flex_wrap()
                             .gap(8.0)
                             .center_y()
-                            .child(text(tf("speak.speaking_as", &[("voice", &v.name)])).font(ty::LABEL).color(p.text))
+                            .child(
+                                text(tf("speak.speaking_as", &[("voice", &v.name)]))
+                                    .key("speaking-as-name")
+                                    .font(ty::LABEL)
+                                    .color(p.text)
+                                    .help(v.name.clone())
+                                    .truncate(),
+                            )
                             .child(badge(
                                 p,
                                 &if v.trained { t("voice.trained") } else { t("voice.zero_shot") },
@@ -2124,6 +2131,11 @@ fn demo_takes(s: &mut AppState) {
 
 pub fn scene_idle(s: &mut AppState) {
     demo_voice(s, true);
+}
+
+pub fn scene_idle_long_name(s: &mut AppState) {
+    scene_typed(s);
+    s.shell.voices[0].name = "The narrator of the long winter evenings by the fire".into();
 }
 
 pub fn scene_typed(s: &mut AppState) {
