@@ -14,7 +14,11 @@ lists what the data folder held at the start, and ``alive`` changes for as long 
 
 A book's chapters are half a second of silence each. In a chapter's text ``FAIL <code>`` fails the book there, ``DIE``
 ends the engine and ``PAUSE`` pauses the book; ``LOST`` is read without its ``book.chapter``, and with ``NO M4B`` the
-M4B cannot be made."""
+M4B cannot be made.
+
+It has the parts for a dub, or those that ``<data>/parts`` names. A media file's first line is ``duration <seconds>``; a
+line ``FAIL <code>`` fails its dub, ``CRASH`` too but with ``job.error``, and with ``NO SIDECAR`` its result has
+none."""
 
 import json
 import os
@@ -91,6 +95,33 @@ def read_book(folder: Path, job: str, params: dict, chapters: list[dict]) -> boo
     return True
 
 
+def dub(outputs: Path, job: str, params: dict) -> None:
+    def tell(event: str, **data: object) -> None:
+        send({"event": event, "job": job, "data": data})
+
+    lines = Path(params["path"]).read_text().splitlines()
+    tell("redub.progress", stage="transcribe", pct=25.0)
+    failed = next((line.split()[1] for line in lines if line.startswith("FAIL ")), None)
+    if failed:
+        tell("redub.error", code=failed, message="The engine cannot dub this file.")
+        return
+    if "CRASH" in lines:
+        tell("job.error", code="internal", message="The job crashed.")
+        return
+    fmt = params.get("output_format", "wav")
+    path = outputs / f"redub_{job}.{fmt}"
+    silence(path)
+    video = path.with_suffix(".mp4") if params.get("output") == "video" else None
+    if video:
+        video.write_bytes(b"mp4")
+    if "NO SIDECAR" not in lines:
+        path.with_suffix(".result.json").write_text(json.dumps({"version": 1, "kind": "redub", "path": str(path)}))
+    tell("redub.progress", stage="save", pct=100.0)
+    files = {"path": str(path), "path_play": str(path), "video_path": video and str(video)}
+    segments = [{"start": 0, "end": 1, "text": "Hi."}]
+    tell("redub.done", **files, format=fmt, duration_s=0.5, mode="dub", segments=segments)
+
+
 def main() -> int:
     args = sys.argv[1:]
     data = Path(args[args.index("--data-dir") + 1])
@@ -108,7 +139,10 @@ def main() -> int:
         return 5
     says = data / "says"
     licence = says.read_text() if says.is_file() else f"MVX-{11 if number == 103 else number:07}"
-    send({"event": "ready", "job": None, "data": {"version": "fake", "commercial": True, "licence": licence or None}})
+    named = data / "parts"
+    parts = named.read_text().split() if named.is_file() else ["speech", "translation", "music_removal"]
+    hello = {"version": "fake", "commercial": True, "licence": licence or None, "components": parts}
+    send({"event": "ready", "job": None, "data": hello})
     send({"event": "models", "job": None, "data": {"tts": "loading", "rvc": "loading"}})
     imported = jobs = refused = 0
     for line in sys.stdin:
@@ -162,6 +196,14 @@ def main() -> int:
             send({"id": request["id"], "result": answer})
             if not read_book(data / "outputs" / "books" / "x", f"job-{jobs}", params, chapters):
                 return 3
+        elif method == "redub.probe":
+            first = Path(params["path"]).read_text().splitlines()[0]
+            probed = {"duration_s": float(first.removeprefix("duration ")), "has_audio": True, "has_video": True}
+            send({"id": request["id"], "result": probed})
+        elif method == "redub.dub":
+            jobs += 1
+            send({"id": request["id"], "result": {"job": f"job-{jobs}"}})
+            dub(data / "outputs", f"job-{jobs}", params)
         elif method == "voices.import":
             imported += 1
             send({"id": request["id"], "result": {"voice": {"id": f"imported-{imported}"}}})

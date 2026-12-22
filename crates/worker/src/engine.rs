@@ -33,6 +33,7 @@ pub struct Engine {
     /// The client keeps a sender, so the channel does not close when the engine exits.
     exited: Cell<bool>,
     deadline: Option<Instant>,
+    parts: Vec<String>,
 }
 
 impl Engine {
@@ -51,7 +52,14 @@ impl Engine {
         let opts = SpawnOptions { own_process_group: true, commercial: Some(number) };
         let client = EngineClient::spawn_with(cfg, sink, opts)?;
         spawned(client.killer());
-        let engine = Self { client, messages, passed: RefCell::default(), exited: Cell::new(false), deadline: None };
+        let mut engine = Self {
+            client,
+            messages,
+            passed: RefCell::default(),
+            exited: Cell::new(false),
+            deadline: None,
+            parts: Vec::new(),
+        };
         let deadline = Instant::now() + ready_in;
         loop {
             let left = deadline.saturating_duration_since(Instant::now());
@@ -62,6 +70,7 @@ impl Engine {
                     if runs_as.as_ref() != Some(&wanted) {
                         bail!("the engine runs under {}, not {wanted}", runs_as.as_deref().unwrap_or("no licence"));
                     }
+                    engine.parts = hello.components;
                     return Ok(engine);
                 }
                 EngineMsg::Event(event) => engine.passed.borrow_mut().push_back(event),
@@ -71,6 +80,11 @@ impl Engine {
                 }
             }
         }
+    }
+
+    /// The engine's hello lists this part: it is installed and may be used.
+    pub(crate) fn has(&self, part: &str) -> bool {
+        self.parts.iter().any(|p| p == part)
     }
 
     /// From this moment on nothing waits for the engine any more.

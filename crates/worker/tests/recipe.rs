@@ -42,10 +42,18 @@ fn book(texts: &[&str], parts: &[&[u32]]) -> Recipe {
     }
 }
 
+fn dub(params: Value) -> Recipe {
+    let mut recipe = Recipe { kind: Kind::Dub, texts: vec![], media: Some("media.mp4".into()), ..speak(&[]) };
+    recipe.params = json!({ "voice_id": "mine", "target_language": "cs", "output_format": "mp3" });
+    recipe.params.as_object_mut().unwrap().extend(params.as_object().unwrap().clone());
+    recipe
+}
+
 #[derive(Default)]
 struct Recorder {
     fails: bool,
     made: Vec<(String, Option<u32>)>,
+    paths: Vec<PathBuf>,
     progress: Vec<f32>,
 }
 
@@ -53,6 +61,7 @@ impl Sink for Recorder {
     fn made(&mut self, file: MadeFile) -> anyhow::Result<()> {
         assert!(file.path.is_file(), "{} is not there", file.path.display());
         self.made.push((file.name, file.index));
+        self.paths.push(file.path);
         if self.fails { Err(anyhow::anyhow!("no room")) } else { Ok(()) }
     }
 
@@ -99,7 +108,35 @@ impl Setup {
         check(&Part { recipe, positions, units, language: "uk", inputs: &self.inputs() })
     }
 
-    fn run(&self, recipe: Recipe, positions: &[u32], mut sink: Recorder) -> (Result<Ran, Failure>, Recorder) {
+    fn media(self, text: &str) -> Self {
+        std::fs::write(self.inputs().join("media.mp4"), text).unwrap();
+        self
+    }
+
+    /// The engine's hello lists only these parts.
+    fn parts(self, parts: &str) -> Self {
+        std::fs::create_dir_all(self.data()).unwrap();
+        std::fs::write(self.data().join("parts"), parts).unwrap();
+        self
+    }
+
+    fn dub(&self, recipe: Recipe, seconds: u64) -> (Result<Ran, Failure>, Recorder) {
+        self.run_paid(recipe, &[0], vec![seconds], Recorder::default())
+    }
+
+    fn run(&self, recipe: Recipe, positions: &[u32], sink: Recorder) -> (Result<Ran, Failure>, Recorder) {
+        let sizes = text_units(&recipe).unwrap();
+        let units = positions.iter().map(|&i| sizes[i as usize]).collect();
+        self.run_paid(recipe, positions, units, sink)
+    }
+
+    fn run_paid(
+        &self,
+        recipe: Recipe,
+        positions: &[u32],
+        units: Vec<u64>,
+        mut sink: Recorder,
+    ) -> (Result<Ran, Failure>, Recorder) {
         let mut engine = self.start().unwrap();
         if let Some(left) = self.deadline_in {
             engine.set_deadline(Instant::now() + left);
@@ -108,8 +145,6 @@ impl Setup {
         let (inputs, positions) = (self.inputs(), positions.to_vec());
         let (tell, ran) = mpsc::channel();
         let worker = std::thread::spawn(move || {
-            let sizes = text_units(&recipe).unwrap();
-            let units: Vec<u64> = positions.iter().map(|&i| sizes[i as usize]).collect();
             let part = Part { recipe: &recipe, positions: &positions, units: &units, language: "uk", inputs: &inputs };
             let result = check(&part).and_then(|()| run_with(&engine, &part, &mut sink, limits));
             let _ = tell.send((result, sink));
@@ -580,6 +615,168 @@ fn the_wait_for_loading_models_is_not_work() {
     assert!(ran.work_s > 0.0 && ran.work_s < ran.load_s, "{} {}", ran.work_s, ran.load_s);
 }
 
+#[test]
+fn a_dub_is_paid_for_by_its_kind_alone() {
+    let mut recipe = dub(json!({}));
+    for model in [json!(null), json!("auto"), json!("zonos")] {
+        recipe.params["model"] = model;
+        assert_eq!(refused(&recipe, Kind::Dub, ""), None);
+    }
+    assert_eq!(refused(&recipe, Kind::Speak, "zonos").as_deref(), Some("mismatch"));
+    assert_eq!(refused(&speak(&["Hello."]), Kind::Dub, "").as_deref(), Some("mismatch"));
+}
+
+#[test]
+fn a_dub_runs_as_one_job_without_review() {
+    let setup = Setup::new().media("duration 61.2");
+    let (ran, sink) = setup.dub(dub(json!({ "review": true, "speed": 1.1 })), 62);
+    let ran = ran.unwrap();
+    assert_eq!(ran.audio_s, 0.5);
+    assert!(ran.work_s > 0.0);
+    let media = setup.inputs().join("media.mp4");
+    assert_eq!(setup.requests("redub.probe"), [json!({ "path": media })]);
+    let asked = json!({
+        "voice_id": "imported-1",
+        "target_language": "cs",
+        "output_format": "mp3",
+        "speed": 1.1,
+        "path": media,
+        "review": false,
+    });
+    assert_eq!(setup.requests("redub.dub"), [asked]);
+    assert_eq!(sink.progress, [0.25, 1.0]);
+}
+
+#[test]
+fn the_result_its_sidecar_and_the_done_fields_are_handed_over_in_that_order() {
+    let (ran, sink) = Setup::new().media("duration 60").dub(dub(json!({})), 60);
+    ran.unwrap();
+    let made = [("out-0000.mp3", None), ("out-0000.result.json", None), ("out-0000.done.json", Some(0))];
+    assert_eq!(names(&sink.made), made);
+}
+
+#[test]
+fn a_dub_without_a_sidecar_is_handed_over_without_it() {
+    let (ran, sink) = Setup::new().media("duration 60\nNO SIDECAR").dub(dub(json!({})), 60);
+    ran.unwrap();
+    assert_eq!(names(&sink.made), [("out-0000.mp3", None), ("out-0000.done.json", Some(0))]);
+}
+
+#[test]
+fn a_dubbed_video_is_handed_over_with_its_sound() {
+    let (ran, sink) = Setup::new().media("duration 60").dub(dub(json!({ "output": "video" })), 60);
+    ran.unwrap();
+    let made = [
+        ("out-0000.mp3", None),
+        ("out-0000.mp4", None),
+        ("out-0000.result.json", None),
+        ("out-0000.done.json", Some(0)),
+    ];
+    assert_eq!(names(&sink.made), made);
+}
+
+#[test]
+fn the_done_file_holds_no_path() {
+    let setup = Setup::new().media("duration 60");
+    let (ran, sink) = setup.dub(dub(json!({ "output": "video" })), 60);
+    ran.unwrap();
+    let done: Value = serde_json::from_slice(&std::fs::read(sink.paths.last().unwrap()).unwrap()).unwrap();
+    let segments = json!([{ "start": 0, "end": 1, "text": "Hi." }]);
+    assert_eq!(done, json!({ "format": "mp3", "duration_s": 0.5, "mode": "dub", "segments": segments }));
+}
+
+#[test]
+fn a_file_two_seconds_longer_than_paid_is_accepted_and_three_is_not() {
+    for (seconds, code) in [("62", None), ("62.01", Some("mismatch")), ("63", Some("mismatch"))] {
+        let setup = Setup::new().media(&format!("duration {seconds}"));
+        let (ran, _) = setup.dub(dub(json!({})), 60);
+        assert_eq!(ran.err().map(|f| f.code).as_deref(), code, "{seconds}");
+        assert_eq!(setup.requests("redub.dub").len(), usize::from(code.is_none()), "{seconds}");
+    }
+}
+
+#[test]
+fn a_missing_media_file_fails_before_the_engine_starts() {
+    let setup = Setup::new();
+    let unnamed = Recipe { media: None, ..dub(json!({})) };
+    for recipe in [dub(json!({})), unnamed] {
+        assert_eq!(setup.check(&recipe, &[0], &[60]).unwrap_err().code, "missing_input");
+    }
+    assert_eq!(setup.media("duration 60").check(&dub(json!({})), &[0], &[60]), Ok(()));
+}
+
+#[test]
+fn a_dub_has_one_position_and_one_size() {
+    let setup = Setup::new().media("duration 60");
+    let refused: [(&[u32], &[u64]); 5] =
+        [(&[], &[]), (&[1], &[60]), (&[0], &[]), (&[0], &[60, 1]), (&[0, 1], &[60, 1])];
+    for (positions, units) in refused {
+        let code = setup.check(&dub(json!({})), positions, units).unwrap_err().code;
+        assert_eq!(code, "mismatch", "{positions:?} {units:?}");
+    }
+}
+
+#[test]
+fn a_dub_that_asks_for_what_stays_on_the_users_computer_is_refused_by_name() {
+    let setup = Setup::new().media("duration 60");
+    let asked = [
+        ("segments", json!([{ "start": 0, "end": 1, "text": "Hi." }])),
+        ("translated", json!(true)),
+        ("mode", json!("respeak")),
+        ("result_mode", json!("dub")),
+        ("images", json!(["/photo.jpg"])),
+        ("picture", json!("black")),
+        ("transitions", json!(true)),
+    ];
+    for (name, value) in &asked {
+        let failure = setup.check(&dub(json!({ *name: value })), &[0], &[60]).unwrap_err();
+        assert_eq!(failure.code, "bad_request", "{name}");
+        assert!(failure.message.contains(name), "{}", failure.message);
+    }
+    let all = dub(asked.into_iter().map(|(name, value)| (name.to_owned(), value)).collect());
+    let message = setup.check(&all, &[0], &[60]).unwrap_err().message;
+    assert!(message.contains("segments, translated, mode, result_mode, images, picture, transitions"), "{message}");
+
+    let unasked = json!({
+        "segments": null, "translated": false, "images": [], "picture": "own", "transitions": false, "review": true,
+    });
+    assert_eq!(setup.check(&dub(unasked), &[0], &[60]), Ok(()));
+}
+
+#[test]
+fn a_dub_does_not_go_on_without_a_part_it_needs() {
+    let music = "speech music_removal";
+    let translation = "speech translation";
+    let cases = [
+        (music, json!({}), Some("translation")),
+        (translation, json!({ "keep_background": true }), Some("music_removal")),
+        (translation, json!({ "output": "video" }), Some("music_removal")),
+        (translation, json!({ "output": "video", "keep_background": null }), Some("music_removal")),
+        (translation, json!({ "output": "video", "keep_background": false }), None),
+        (translation, json!({}), None),
+    ];
+    for (parts, params, missing) in cases {
+        let setup = Setup::new().media("duration 60").parts(parts);
+        let (ran, _) = setup.dub(dub(params.clone()), 60);
+        let failure = ran.err();
+        assert_eq!(failure.as_ref().map(|f| f.code.as_str()), missing.map(|_| "not_ready"), "{params}");
+        assert_eq!(failure.as_ref().and_then(|f| f.reason.as_deref()), missing, "{params}");
+        assert!(failure.is_none_or(|f| f.message.contains(missing.unwrap())), "{params}");
+        assert_eq!(setup.requests("redub.dub").len(), usize::from(missing.is_none()), "{params}");
+    }
+}
+
+#[test]
+fn a_dub_that_fails_is_the_engines_failure() {
+    for (line, code) in [("FAIL no_memory", "no_memory"), ("CRASH", "internal")] {
+        let (ran, sink) = Setup::new().media(&format!("duration 60\n{line}")).dub(dub(json!({})), 60);
+        let failure = ran.err().unwrap();
+        assert_eq!(failure.code, code);
+        assert!(["The engine cannot dub this file.", "The job crashed."].contains(&failure.message.as_str()));
+        assert!(sink.made.is_empty());
+    }
+}
+
 /// The texts between each `before` and the next quote.
 fn quoted(source: &str, before: &str) -> BTreeSet<String> {
     source.split(before).skip(1).filter_map(|rest| rest.split('"').next()).map(str::to_owned).collect()
@@ -591,21 +788,26 @@ fn the_worker_and_the_fake_engine_use_only_what_the_real_engine_has() {
     let names = |kind: &str| -> BTreeSet<String> {
         described[kind].as_array().unwrap().iter().map(|entry| entry["name"].as_str().unwrap().to_owned()).collect()
     };
-    let worker = concat!(include_str!("../src/recipe.rs"), include_str!("../src/recipe/book.rs"));
+    let worker = concat!(
+        include_str!("../src/recipe.rs"),
+        include_str!("../src/recipe/book.rs"),
+        include_str!("../src/recipe/dub.rs")
+    );
     let fake = include_str!("fake_engine_src/mimvox_engine/__main__.py");
 
     let mut called = quoted(worker, ".call(\"");
     called.extend(quoted(worker, "start_job(engine, \""));
-    assert_eq!(called, ["book.start", "engine.language", "tts.generate", "voices.import"].map(String::from).into());
+    let known = ["book.start", "engine.language", "redub.dub", "redub.probe", "tts.generate", "voices.import"];
+    assert_eq!(called, known.map(String::from).into());
     called.extend(quoted(fake, "method == \""));
     assert!(called.is_subset(&names("methods")), "{called:?}");
 
     let mut events = quoted(fake, "\"event\": \"");
     events.extend(quoted(fake, " tell(\""));
-    for sent in ["ready", "models", "tts.done", "book.chapter"] {
+    for sent in ["ready", "models", "tts.done", "book.chapter", "redub.done"] {
         assert!(events.contains(sent), "{events:?}");
     }
-    for family in ["tts.", "book.", "job."] {
+    for family in ["tts.", "book.", "redub.", "job."] {
         let heard = quoted(worker, &format!("\"{family}")).into_iter().map(|name| format!("{family}{name}"));
         events.extend(heard.filter(|name| !called.contains(name)));
     }

@@ -1,4 +1,5 @@
 mod book;
+mod dub;
 
 use std::borrow::Cow;
 use std::collections::HashMap;
@@ -53,6 +54,14 @@ impl Failure {
         Self::new("mismatch", "The job's text is not the text that was paid for.")
     }
 
+    fn not_paid() -> Self {
+        Self::new("mismatch", "The job is not the one that was paid for.")
+    }
+
+    fn missing_input() -> Self {
+        Self::new("missing_input", "A file of the job is missing.")
+    }
+
     fn unreadable() -> Self {
         Self::new("internal", "The voice engine gave an answer that cannot be read.")
     }
@@ -83,8 +92,12 @@ impl Default for Limits {
     }
 }
 
-/// Checks that the recipe is of this kind and that the engine would speak with this model and no other.
+/// Checks that the recipe is of this kind and that the engine would speak with this model and no other. A dub's price
+/// names no model.
 pub fn check_paid(recipe: &Recipe, kind: Kind, model: &str) -> Result<(), Failure> {
+    if recipe.kind == Kind::Dub && kind == Kind::Dub {
+        return Ok(());
+    }
     let params = &recipe.params;
     let mut chapters = params["chapters"].as_array().into_iter().flatten().filter_map(|chapter| chapter.get("model"));
     let named = !matches!(model, "" | "auto") && params["model"] == model && chapters.all(|m| m == model);
@@ -92,22 +105,30 @@ pub fn check_paid(recipe: &Recipe, kind: Kind, model: &str) -> Result<(), Failur
     let ukrainian = params["language"].as_str().is_some_and(|language| language.to_lowercase() == "uk");
     let holos = model == "omnivoice" && ukrainian && params["exact_stress"] != false;
     if recipe.kind != kind || !named || holos {
-        return Err(Failure::new("mismatch", "The job is not the one that was paid for."));
+        return Err(Failure::not_paid());
     }
     Ok(())
 }
 
 /// Checks the part against the recipe. Call it before the engine is started.
 pub fn check(part: &Part) -> Result<(), Failure> {
-    let sizes = text_units(part.recipe).ok_or_else(Failure::mismatch)?;
-    let measured: Option<Vec<u64>> = part.positions.iter().map(|&at| sizes.get(at as usize).copied()).collect();
-    if part.positions.is_empty() || measured.as_deref() != Some(part.units) {
-        return Err(Failure::mismatch());
+    match part.recipe.kind {
+        Kind::Dub => dub::check(part)?,
+        _ => check_texts(part)?,
     }
     let recipe = part.recipe;
     let files = recipe.voices.iter().map(|voice| &voice.file).chain(&recipe.media).chain(&recipe.dataset);
     for file in files {
         input(part, file)?;
+    }
+    Ok(())
+}
+
+fn check_texts(part: &Part) -> Result<(), Failure> {
+    let sizes = text_units(part.recipe).ok_or_else(Failure::mismatch)?;
+    let measured: Option<Vec<u64>> = part.positions.iter().map(|&at| sizes.get(at as usize).copied()).collect();
+    if part.positions.is_empty() || measured.as_deref() != Some(part.units) {
+        return Err(Failure::mismatch());
     }
     Ok(())
 }
@@ -127,7 +148,8 @@ pub fn run_with(engine: &Engine, part: &Part, sink: &mut dyn Sink, limits: Limit
     match part.recipe.kind {
         Kind::Speak => speak(engine, part, &params, sink, limits, started),
         Kind::Book => book::book(engine, part, params, sink, limits, started),
-        Kind::Dub | Kind::Train => Err(Failure::new("bad_request", "This worker cannot make this kind of job.")),
+        Kind::Dub => dub::dub(engine, part, params, sink, limits, started),
+        Kind::Train => Err(Failure::new("bad_request", "This worker cannot make this kind of job.")),
     }
 }
 
@@ -135,7 +157,7 @@ fn input(part: &Part, name: &str) -> Result<FullPath, Failure> {
     FullPath::given(part.inputs)
         .and_then(|inputs| inputs.child(name))
         .and_then(|file| FullPath::input_file(file.as_path()))
-        .map_err(|_| Failure::new("missing_input", "A file of the job is missing."))
+        .map_err(|_| Failure::missing_input())
 }
 
 /// The recipe's voice ids and the ids the engine gave them.
@@ -237,7 +259,7 @@ fn job_event(engine: &Engine, job: &str) -> Result<(String, Value), Failure> {
             continue;
         }
         return match event.event.as_str() {
-            "tts.error" | "book.error" | "job.error" => Err(read::<EngineError>(event.data)?.into()),
+            "tts.error" | "book.error" | "redub.error" | "job.error" => Err(read::<EngineError>(event.data)?.into()),
             _ => Ok((event.event, event.data)),
         };
     }

@@ -327,6 +327,11 @@ pub struct Recipe {
     pub dataset: Vec<String>,
 }
 
+/// Whole seconds of a media file, rounded up; at least 1.
+pub fn media_units(seconds: f64) -> u64 {
+    (seconds.ceil() as u64).max(1)
+}
+
 /// Characters in each part of a Speak or Book recipe; none when a part has no size or the kind is not text.
 pub fn text_units(recipe: &Recipe) -> Option<Vec<u64>> {
     let sizes: Option<Vec<u64>> = match recipe.kind {
@@ -943,5 +948,10 @@ mod tests {
         for kind in [Kind::Dub, Kind::Train] {
             assert_eq!(text_units(&Recipe { kind, texts: vec!["ab".into()], ..book(vec![vec![0]]) }), None);
         }
+    }
+
+    #[test]
+    fn media_units_round_up() {
+        assert_eq!([60.0, 60.01, 0.2, 0.0].map(media_units), [60, 61, 1, 1]);
     }
 }
