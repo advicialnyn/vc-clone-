@@ -563,6 +563,10 @@ fn scene_helped(s: &mut AppState, scene: &str) {
     s.receivers.helping = others(s).map(|r| r.id.clone()).collect();
 }
 
+pub(in crate::ui) fn scene_queue(s: &mut AppState) {
+    scene_helped(s, "queue_mixed");
+}
+
 pub fn scenes() -> &'static [super::Scene] {
     &[
         ("receivers_empty", scene_empty),
@@ -583,6 +587,7 @@ pub fn scenes() -> &'static [super::Scene] {
         ("receivers_commercial", scene_commercial),
         ("receivers_speak", |s| scene_helped(s, "speak_generating")),
         ("receivers_book", |s| scene_helped(s, "book_generating")),
+        ("receivers_queue", scene_queue),
         ("receivers_dub", |s| scene_helped(s, "redub_rendering")),
     ]
 }
