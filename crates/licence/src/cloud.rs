@@ -345,6 +345,8 @@ pub mod client {
         },
         PriceChanged,
         TooMany,
+        /// Ask again later: the request changed nothing on the server.
+        Busy,
         Closed,
         NotFound,
         /// An English technical reason for the log, never a licence, a name or a device id.
@@ -364,10 +366,10 @@ pub mod client {
         Prices(Result<Prices, Refused>),
     }
 
-    /// Blocking. The balance, then the prices if they are `wanted`: not from a server that gave no answer at all.
+    /// Blocking. The balance, then the prices if they are `wanted`: not from a server that gave no answer or is busy.
     pub fn ask_all(server: &str, proof: &Proof, wanted: bool, mut tell: impl FnMut(News)) {
         let balance = balance(server, proof);
-        let answers = !matches!(balance, Err(Refused::Unreachable(_)));
+        let answers = !matches!(balance, Err(Refused::Unreachable(_) | Refused::Busy));
         tell(News::Balance(balance));
         if wanted && answers {
             tell(News::Prices(prices(server)));
@@ -428,7 +430,12 @@ pub mod client {
     }
 
     fn refusal(status: u16, body: &str) -> Option<Refused> {
-        Some(match (status, error_code(body)?.as_str()) {
+        let code = error_code(body);
+        // The proxy before the server answers 429 with a page of its own.
+        if status == 429 && code.as_deref() != Some("too_many") {
+            return Some(Refused::Busy);
+        }
+        Some(match (status, code?.as_str()) {
             (400, "not_a_licence") => Refused::NotALicence,
             (402, "no_credits") => {
                 let body: serde_json::Value = serde_json::from_str(body).ok()?;
@@ -588,7 +595,7 @@ pub mod client {
 
         #[test]
         fn the_prices_are_not_asked_for_when_known_or_without_an_answer_to_the_balance() {
-            for (status, body, wanted) in [(500, "", true), (200, r#"{"credits":7}"#, false)] {
+            for (status, body, wanted) in [(500, "", true), (429, "", true), (200, r#"{"credits":7}"#, false)] {
                 let (server, asked) = in_turn(&[(status, body), (200, NEWER)]);
                 let mut told = Vec::new();
                 ask_all(&server, &proof(), wanted, |news| told.push(news));
@@ -618,6 +625,9 @@ pub mod client {
                 (402, r#"{"error":"no_credits","balance":5}"#, Refused::NoCredits { balance: 5 }),
                 (409, r#"{"error":"price_changed"}"#, Refused::PriceChanged),
                 (429, r#"{"error":"too_many"}"#, Refused::TooMany),
+                (429, r#"{"error":"busy"}"#, Refused::Busy),
+                (429, "<html><h1>429 Too Many Requests</h1></html>", Refused::Busy),
+                (429, "", Refused::Busy),
                 (503, r#"{"error":"closed"}"#, Refused::Closed),
                 (404, r#"{"error":"not_found"}"#, Refused::NotFound),
             ] {

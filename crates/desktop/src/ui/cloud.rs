@@ -112,8 +112,8 @@ pub(super) fn told(s: &mut AppState, turn: u64, id: &str, news: News) {
         Refused::Revoked => Some(Said::key("licence.revoked")),
         Refused::NotALicence => Some(Said::key("licence.not_accepted")),
         Refused::Closed => Some(Said::key("cloud.closed")),
-        why if why.offline() => Some(Said::key("cloud.unreachable")),
-        _ => None,
+        Refused::Busy => Some(Said::key("cloud.busy")),
+        _ => Some(Said::key("cloud.held")),
     };
 }
 
@@ -266,6 +266,7 @@ mod tests {
 
     #[test]
     fn a_refusal_is_said_and_the_next_balance_takes_its_place() {
+        const HELD: &str = "The cloud cannot be reached. It will be asked again.";
         set_for_thread(Lang::En);
         let mut s = open();
         for (refused, said) in [
@@ -273,8 +274,10 @@ mod tests {
             (Refused::Revoked, "This licence is no longer valid, so Mimvox is back in Personal mode."),
             (Refused::NotALicence, "The licence server did not accept this licence."),
             (Refused::Closed, "The cloud is not open yet."),
-            (Refused::Unreachable("could not connect to the server".into()), "The cloud could not be reached."),
-            (Refused::Unreachable("the server answered 500".into()), "5,300 credits"),
+            (Refused::Busy, "The cloud is busy. It will be asked again."),
+            (Refused::Unreachable("could not connect to the server".into()), HELD),
+            (Refused::Unreachable("the server answered 500".into()), HELD),
+            (Refused::Unreachable("the reply is not what was asked for".into()), HELD),
         ] {
             s.cloud.asking = true;
             told(&mut s, 0, DEMO, News::Balance(Err(refused)));
