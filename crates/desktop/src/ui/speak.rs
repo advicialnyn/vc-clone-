@@ -805,7 +805,7 @@ pub fn reveal_file(path: &Path) -> Result<(), String> {
     }
 }
 
-fn fmt_time(secs: f32) -> String {
+pub(super) fn fmt_time(secs: f32) -> String {
     let t = secs.max(0.0).round() as u32;
     format!("{}:{:02}", t / 60, t % 60)
 }
@@ -1813,7 +1813,7 @@ fn results_panel(s: &AppState, p: Palette, own_scroll: bool) -> El {
 }
 
 /// Line breaks would make the truncated label as tall as the paragraph.
-fn one_line(text: &str) -> String {
+pub(super) fn one_line(text: &str) -> String {
     let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
     match flat.char_indices().nth(140) {
         Some((i, _)) => format!("{}…", &flat[..i]),
@@ -1906,7 +1906,7 @@ fn take_row(s: &AppState, p: Palette, take: &Take) -> El {
 const SAMPLE: &str = "Welcome back. In a few seconds this paragraph will be read in my own voice, one sentence after another, \
 starting to play before the last sentence has even been generated.";
 
-fn demo_voice(s: &mut AppState, trained: bool) {
+pub(super) fn demo_voice(s: &mut AppState, trained: bool) {
     s.screen = Screen::Speak;
     s.shell.voices = vec![
         VoiceInfo {

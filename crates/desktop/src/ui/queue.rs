@@ -1,4 +1,5 @@
 pub mod store;
+pub mod view;
 
 use super::components::Tone;
 use super::shell::{self, EngineStatus};
@@ -92,11 +93,21 @@ pub struct QueueState {
     loaded: bool,
     dirty: bool,
     refused: bool,
+    /// The view asks before it clears the finished items.
+    clearing: bool,
 }
 
 impl Default for QueueState {
     fn default() -> Self {
-        QueueState { items: Vec::new(), paused: false, next_id: 1, loaded: false, dirty: false, refused: false }
+        QueueState {
+            items: Vec::new(),
+            paused: false,
+            next_id: 1,
+            loaded: false,
+            dirty: false,
+            refused: false,
+            clearing: false,
+        }
     }
 }
 
@@ -227,6 +238,7 @@ impl QueueState {
             loaded: true,
             dirty: false,
             refused: self.refused,
+            clearing: false,
         };
     }
 

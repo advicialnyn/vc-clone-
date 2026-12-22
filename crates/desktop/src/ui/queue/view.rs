@@ -1,0 +1,451 @@
+use super::{Item, Made, New, Status};
+use crate::i18n::{t, tf};
+use crate::state::{AppState, Screen};
+use crate::ui::components::{Button, accent_glass, empty_state, glass_card, glass_panel, icon_el, icons, progress_bar};
+use crate::ui::shell::EngineStatus;
+use crate::ui::speak::{self, fmt_time, one_line};
+use crate::ui::theme::{self, Palette, motion, ty};
+use crate::ui::{lang, modules, playbar, train};
+use rune::{Color, Cx, El, GrowthSpec, ScrollSpec, col, el, row, text};
+use serde_json::json;
+use std::borrow::Cow;
+
+pub static ICON: rune::Icon = rune::Icon {
+    name: "queue",
+    view: 16.0,
+    body: concat!(
+        r#"<g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">"#,
+        r#"<path d="M6.4 4H13.4M6.4 8H13.4M6.4 12H13.4M2.8 4V4.01M2.8 8V8.01M2.8 12V12.01"/>"#,
+        "</g>"
+    ),
+};
+
+const SLOT: f32 = 36.0;
+const PROGRESS_W: f32 = 160.0;
+const ROW_H: f32 = 64.0;
+
+#[derive(Clone, Copy)]
+enum Line {
+    Now,
+    Waiting(usize),
+    Finished,
+    Item(u64),
+}
+
+fn lines(s: &AppState) -> Vec<Line> {
+    let ids = |of: fn(Status) -> bool| s.queue.items.iter().filter(move |i| of(i.status)).map(|i| Line::Item(i.id));
+    let now: Vec<Line> = ids(|st| st == Status::Running).collect();
+    let waiting: Vec<Line> = ids(|st| st == Status::Waiting).collect();
+    let finished: Vec<Line> = ids(Status::finished).rev().collect();
+    [(Line::Now, now), (Line::Waiting(waiting.len()), waiting), (Line::Finished, finished)]
+        .into_iter()
+        .filter(|(_, items)| !items.is_empty())
+        .flat_map(|(head, items)| std::iter::once(head).chain(items))
+        .collect()
+}
+
+pub fn view(s: &AppState, cx: &mut Cx<AppState>) -> El {
+    let p = theme::palette(s, cx);
+    let note = |key: &str, said: String| text(said).key(key.to_owned()).font(ty::CAPTION).color(p.warn).wrap();
+    let clearable = s.queue.items.iter().any(|i| i.status.finished());
+    let panel = glass_panel(p)
+        .key("queue-panel")
+        .w_full()
+        .grow(1.0)
+        .min_h(0.0)
+        .padding(22.0)
+        .gap(14.0)
+        .child(header(s, p, clearable))
+        .children((clearable && s.queue.clearing).then(|| confirm_clear(p)))
+        .children(s.queue.paused.then(|| note("queue-paused", t("queue.paused_note"))))
+        .children(waits_for(s).map(|why| note("queue-waits", tf("queue.waits_for", &[("why", &why)]))))
+        .child(if s.queue.items.is_empty() { empty(p) } else { list(s, p) });
+    col().key("queue").w_full().h_full().px(16.0).pb(16.0).child(panel)
+}
+
+fn waits_for(s: &AppState) -> Option<String> {
+    let ready = matches!(s.shell.engine, EngineStatus::Ready { .. });
+    let waits = ready && s.queue.running().is_none() && s.queue.first_waiting().is_some();
+    waits.then(|| modules::busy_job(s)).flatten()
+}
+
+fn header(s: &AppState, p: Palette, clearable: bool) -> El {
+    let paused = s.queue.paused;
+    let pause = Button::new(if paused { t("queue.resume") } else { t("queue.pause") })
+        .small()
+        .icon(if paused { &icons::PLAY } else { &icons::PAUSE })
+        .key("queue-pause")
+        .on_press(|s| s.queue.set_paused(!s.queue.paused));
+    let pause = if paused { pause } else { pause.help(t("queue.pause_help")) };
+    let clear = Button::new(t("queue.clear"))
+        .small()
+        .icon(&icons::TRASH)
+        .key("queue-clear")
+        .disabled(!clearable || s.queue.clearing)
+        .on_press(|s| s.queue.clearing = true);
+    row()
+        .key("queue-head")
+        .w_full()
+        .gap(8.0)
+        .center_y()
+        .child(text(t("queue.title")).font(ty::TITLE).color(p.text).grow(1.0).min_w(0.0))
+        .child(playbar::autoplay_button(s, p))
+        .child(pause.build(p))
+        .child(clear.build(p))
+}
+
+fn confirm_clear(p: Palette) -> El {
+    row()
+        .key("queue-clear-confirm")
+        .w_full()
+        .gap(8.0)
+        .center_y()
+        .child(text(t("queue.clear_confirm")).font(ty::CAPTION).color(p.bad).grow(1.0).min_w(0.0).wrap())
+        .child(
+            Button::new(t("queue.remove"))
+                .danger()
+                .small()
+                .key("queue-clear-yes")
+                .on_press(|s| {
+                    s.queue.clearing = false;
+                    s.queue.clear_finished();
+                })
+                .build(p),
+        )
+        .child(
+            Button::new(t("trash.cancel"))
+                .ghost()
+                .small()
+                .key("queue-clear-no")
+                .on_press(|s| s.queue.clearing = false)
+                .build(p),
+        )
+}
+
+fn empty(p: Palette) -> El {
+    col().key("queue-empty").w_full().grow(1.0).justify_center().child(empty_state(
+        p,
+        &ICON,
+        &t("queue.empty_title"),
+        &t("queue.empty_sub"),
+    ))
+}
+
+fn list(s: &AppState, p: Palette) -> El {
+    let lines = lines(s);
+    let keys = lines.clone();
+    let rows = col().key("queue-rows").w_full().gap(8.0).growth(GrowthSpec::default()).virtual_rows(
+        lines.len(),
+        ROW_H,
+        move |_: &AppState, i| match keys[i] {
+            Line::Now => Cow::Borrowed("queue-now"),
+            Line::Waiting(_) => Cow::Borrowed("queue-waiting"),
+            Line::Finished => Cow::Borrowed("queue-finished"),
+            Line::Item(id) => Cow::Owned(format!("queue-item-{id}")),
+        },
+        move |s: &AppState, i| match lines[i] {
+            Line::Now => heading(p, t("queue.now")),
+            Line::Waiting(n) => heading(p, tf("queue.waiting", &[("n", &n)])),
+            Line::Finished => heading(p, t("queue.finished")),
+            Line::Item(id) => s.queue.get(id).map_or_else(el, |item| item_row(s, p, item)),
+        },
+    );
+    col()
+        .key("queue-list")
+        .w_full()
+        .grow(1.0)
+        .min_h(0.0)
+        .scroll(ScrollSpec { stick_bottom: false })
+        .scroll_edge_fade(14.0)
+        .child(rows)
+}
+
+fn heading(p: Palette, said: String) -> El {
+    row().w_full().pt(4.0).child(text(said).font(ty::LABEL).color(p.text_dim))
+}
+
+fn play_button(p: Palette, id: u64, on: bool) -> El {
+    let button = el()
+        .key(format!("queue-play-{id}"))
+        .role("button")
+        .label(if on { t("speak.pause") } else { t("speak.play") })
+        .size(SLOT, SLOT)
+        .radius(SLOT / 2.0)
+        .center()
+        .hover(Color::WHITE.alpha(0.1))
+        .focusable(true)
+        .motion(motion::UI)
+        .on_press(move |s: &mut AppState| play(s, id))
+        .child(icon_el(if on { &icons::PAUSE } else { &icons::PLAY }, 15.0, p.on_accent));
+    accent_glass(p, button)
+}
+
+fn meta(item: &Item) -> String {
+    let mut parts = vec![item.voice.clone()];
+    match item.status {
+        Status::Waiting | Status::Running => parts.push(lang::name(&item.lang)),
+        Status::Done => {
+            parts.push(fmt_time(item.duration_s));
+            parts.extend(item.elapsed_s.map(|e| tf("queue.made_in", &[("time", &fmt_time(e))])));
+        }
+        Status::Failed => parts.extend(item.error.clone()),
+        Status::Stopped => parts.push(t("queue.stopped")),
+    }
+    parts.retain(|part| !part.is_empty());
+    parts.join(" · ")
+}
+
+fn item_row(s: &AppState, p: Palette, item: &Item) -> El {
+    let id = item.id;
+    let loaded = player_item(s).filter(|(of, _)| *of == id);
+    let mark = |glyph, ink| el().size(SLOT, SLOT).center().child(icon_el(glyph, 16.0, ink).a11y_hidden());
+    let lead = match item.status {
+        Status::Running | Status::Done => play_button(p, id, loaded.is_some_and(|(_, playing)| playing)),
+        Status::Waiting => el().size(SLOT, SLOT),
+        Status::Failed => mark(&icons::ALERT, p.bad),
+        Status::Stopped => mark(&icons::STOP, p.text_faint),
+    };
+    let said = col()
+        .grow(1.0)
+        .min_w(0.0)
+        .gap(1.0)
+        .child(text(one_line(&item.text)).key("queue-name").font(ty::LABEL).color(p.text).truncate())
+        .child(
+            text(meta(item))
+                .font(ty::CAPTION)
+                .color(if item.status == Status::Failed { p.bad } else { p.text_faint })
+                .wrap(),
+        );
+    let card = glass_card(p).w_full().padding(10.0);
+    let card = if loaded.is_some() { card.border(1.5, p.accent) } else { card };
+    card.child(
+        row()
+            .w_full()
+            .gap(10.0)
+            .center_y()
+            .child(lead)
+            .child(said)
+            .children((item.status == Status::Running).then(|| progress(s)).flatten().map(|made| part(p, made)))
+            .children(matches!(item.status, Status::Failed | Status::Stopped).then(|| retry_button(p, id)))
+            .child(if item.status == Status::Running { stop_button(p) } else { remove_button(p, id) }),
+    )
+}
+
+fn part(p: Palette, (k, total, fraction): (usize, usize, Option<f32>)) -> El {
+    col()
+        .key("queue-part")
+        .w(PROGRESS_W)
+        .gap(6.0)
+        .child(text(tf("queue.part", &[("k", &k), ("total", &total)])).font(ty::CAPTION).color(p.text_dim).wrap())
+        .child(progress_bar(p, fraction))
+}
+
+fn stop_button(p: Palette) -> El {
+    Button::new(t("queue.stop")).small().icon(&icons::STOP).key("queue-stop").on_press(speak::cancel).build(p)
+}
+
+fn retry_button(p: Palette, id: u64) -> El {
+    Button::new(t("queue.retry"))
+        .small()
+        .key(format!("queue-retry-{id}"))
+        .on_press(move |s| {
+            s.queue.clearing = false;
+            s.queue.retry(id);
+        })
+        .build(p)
+}
+
+fn remove_button(p: Palette, id: u64) -> El {
+    Button::new(t("queue.remove"))
+        .ghost()
+        .small()
+        .key(format!("queue-remove-{id}"))
+        .help(t("queue.remove_help"))
+        .on_press(move |s| {
+            s.queue.clearing = false;
+            s.queue.remove(id);
+        })
+        .build(p)
+}
+
+fn demo(s: &mut AppState, said: &str, voice: &str, lang: &str) -> u64 {
+    let new = New {
+        text: said.into(),
+        voice_id: "me".into(),
+        voice: voice.into(),
+        lang: lang.into(),
+        preset: String::new(),
+        params: json!({}),
+    };
+    s.queue.add(new, 0.0)
+}
+
+fn demo_waiting(s: &mut AppState) {
+    demo(s, "The second chapter starts on a cold morning, long before anyone in the house is awake.", "Sage", "en");
+    demo(s, "Привіт! За хвилину цей абзац прозвучить моїм власним голосом.", "Taras", "uk");
+}
+
+fn scene_empty(s: &mut AppState) {
+    speak::demo_voice(s, true);
+    s.screen = Screen::Queue;
+}
+
+fn scene_mixed(s: &mut AppState) {
+    scene_empty(s);
+    let done = demo(s, "Yesterday's text, made while the computer had nothing else to do.", "Sage", "en");
+    s.queue.started(done);
+    let made = Made {
+        path: "/tmp/queue1.mp3".into(),
+        play: "/tmp/queue1.wav".into(),
+        duration_s: 151.0,
+        elapsed_s: Some(48.0),
+        personal: false,
+    };
+    s.queue.done(done, made);
+    let failed = demo(s, "A text that could not be made.", "Sage", "pl");
+    s.queue.started(failed);
+    s.queue.failed(
+        failed,
+        "No installed voice model speaks Polish, and the one that did was removed while this text was waiting. \
+         Install one in Settings > Modules, choose it in Speak, and then try this text again."
+            .into(),
+    );
+    let stopped = demo(s, "A text that was stopped half way.", "Sage", "en");
+    s.queue.started(stopped);
+    s.queue.stopped(stopped);
+    let running = demo(
+        s,
+        "The first sentence of the text is long enough to be cut at the end of its line, because a queue is made for \
+         long texts.\n\nA second paragraph follows it.",
+        "Sage",
+        "en",
+    );
+    s.queue.started(running);
+    demo_waiting(s);
+}
+
+fn scene_paused(s: &mut AppState) {
+    scene_empty(s);
+    demo_waiting(s);
+    s.queue.set_paused(true);
+}
+
+fn scene_clear_confirm(s: &mut AppState) {
+    scene_mixed(s);
+    s.queue.clearing = true;
+}
+
+fn scene_waits(s: &mut AppState) {
+    train::scene_running(s);
+    s.screen = Screen::Queue;
+    demo_waiting(s);
+}
+
+pub fn scenes() -> &'static [crate::ui::Scene] {
+    &[
+        ("queue_empty", scene_empty),
+        ("queue_mixed", scene_mixed),
+        ("queue_paused", scene_paused),
+        ("queue_clear_confirm", scene_clear_confirm),
+        ("queue_waits", scene_waits),
+    ]
+}
+
+fn play(_s: &mut AppState, _id: u64) {}
+
+fn player_item(_s: &AppState) -> Option<(u64, bool)> {
+    None
+}
+
+fn progress(_s: &AppState) -> Option<(usize, usize, Option<f32>)> {
+    None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::i18n::Lang;
+    use crate::ui::{CPU_HEAVY, shell};
+    use rune::runtime::{Env, Runtime};
+
+    fn drawn(scene: fn(&mut AppState)) -> Runtime<AppState> {
+        crate::i18n::set_for_thread(Lang::En);
+        let mut s = AppState::default();
+        scene(&mut s);
+        let text = rune::text::TextSystem::new(&[crate::NOTO_REGULAR, crate::NOTO_BOLD], ("Noto Sans", "Noto Sans"));
+        let mut rt = Runtime::with_text(s, crate::ui::view, (1320.0, 1200.0), Env::new(true, 1.0), text);
+        rt.frame(0.1);
+        rt
+    }
+
+    fn click(rt: &mut Runtime<AppState>, key: &str) {
+        rt.click(key);
+        rt.frame(0.1);
+    }
+
+    fn keys(rt: &Runtime<AppState>, prefix: &str) -> Vec<String> {
+        rt.elements().iter().filter_map(|e| e.key.as_deref()?.strip_prefix(prefix).map(str::to_owned)).collect()
+    }
+
+    #[test]
+    fn the_tab_counts_what_is_not_finished() {
+        let mut s = AppState::default();
+        assert_eq!(shell::tab_name(Screen::Queue, &s), t("tab.queue"));
+        scene_mixed(&mut s);
+        assert_eq!(shell::tab_name(Screen::Queue, &s), tf("tab.queue_count", &[("n", &3)]));
+    }
+
+    #[test]
+    fn the_queue_tab_is_remembered_like_the_others() {
+        assert_eq!(Screen::from_key("queue"), Some(Screen::Queue));
+        assert_eq!(Screen::Queue.key(), Some("queue"));
+    }
+
+    #[test]
+    fn each_item_has_the_buttons_of_its_status_and_finished_is_newest_first() {
+        let _heavy = CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        let rt = drawn(scene_mixed);
+        assert_eq!(keys(&rt, "queue-item-"), ["4", "5", "6", "3", "2", "1"]);
+        assert_eq!(keys(&rt, "queue-play-"), ["4", "1"]);
+        assert_eq!(keys(&rt, "queue-stop"), [""]);
+        assert_eq!(keys(&rt, "queue-retry-"), ["3", "2"]);
+        assert_eq!(keys(&rt, "queue-remove-"), ["5", "6", "3", "2", "1"]);
+    }
+
+    #[test]
+    fn the_buttons_change_the_queue() {
+        let _heavy = CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        let mut rt = drawn(scene_mixed);
+        click(&mut rt, "queue-pause");
+        assert!(rt.state.queue.paused);
+        click(&mut rt, "queue-pause");
+        assert!(!rt.state.queue.paused);
+        click(&mut rt, "queue-retry-2");
+        assert_eq!(rt.state.queue.get(2).unwrap().status, Status::Waiting);
+        click(&mut rt, "queue-remove-5");
+        assert!(rt.state.queue.get(5).is_none());
+    }
+
+    #[test]
+    fn clearing_asks_first() {
+        let _heavy = CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        let mut rt = drawn(scene_mixed);
+        click(&mut rt, "queue-clear");
+        click(&mut rt, "queue-clear-no");
+        assert_eq!((rt.state.queue.items.len(), keys(&rt, "queue-clear-yes").len()), (6, 0));
+        click(&mut rt, "queue-clear");
+        click(&mut rt, "queue-clear-yes");
+        assert_eq!(keys(&rt, "queue-item-"), ["4", "5", "6"]);
+    }
+
+    #[test]
+    fn a_waiting_queue_says_what_it_waits_for() {
+        let _heavy = CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        let says = |scene| {
+            let rt = drawn(scene);
+            let line = tf("queue.waits_for", &[("why", &t("modules.busy_training"))]);
+            rt.elements().iter().any(|e| e.text.as_deref() == Some(&line))
+        };
+        assert_eq!([says(scene_waits), says(scene_mixed)], [true, false]);
+    }
+}

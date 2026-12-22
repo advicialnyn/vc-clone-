@@ -1097,6 +1097,7 @@ fn body_page(s: &AppState, cx: &mut Cx<AppState>) -> El {
         Screen::Speak => super::speak::view(s, cx),
         Screen::Redub => super::redub::view(s, cx),
         Screen::Design => super::design::view(s, cx),
+        Screen::Queue => super::queue::view::view(s, cx),
     }
 }
 
@@ -1358,13 +1359,15 @@ fn header(s: &AppState, p: Palette, insets: ChromeInsets, fit: HeaderFit) -> El 
         )
 }
 
-const STEPS: [(Screen, &str, &rune::Icon); 4] = [
+const STEPS: [(Screen, &str, &rune::Icon); 5] = [
     (Screen::Record, "Voice", &icons::MIC),
     (Screen::Speak, "Speak", &icons::VOLUME),
     (Screen::Redub, "Edit", &super::redub::ICON),
     (Screen::Design, "Design", &super::design::ICON),
+    (Screen::Queue, "Queue", &super::queue::view::ICON),
 ];
-const TAB_ICON_W: f32 = 52.0;
+/// 44.8 at most: five tabs beside both licence modes at 1040 px in Ukrainian, with the Windows buttons.
+const TAB_ICON_W: f32 = 44.0;
 const TAB_PAD: f32 = 12.0;
 const TAB_GAP: f32 = 7.0;
 
@@ -1373,11 +1376,15 @@ fn tab_of(screen: Screen) -> Screen {
     if screen == Screen::Train { Screen::Record } else { screen }
 }
 
-fn tab_name(screen: Screen) -> String {
+pub(super) fn tab_name(screen: Screen, s: &AppState) -> String {
     match screen {
         Screen::Record | Screen::Train => t("tab.voice"),
         Screen::Redub => t("tab.redub"),
         Screen::Design => t("tab.design"),
+        Screen::Queue => match s.queue.open() {
+            0 => t("tab.queue"),
+            n => tf("tab.queue_count", &[("n", &n)]),
+        },
         _ => t("tab.speak"),
     }
 }
@@ -1406,7 +1413,7 @@ fn tab_widths(s: &AppState, icons: bool, names: bool) -> Vec<f32> {
                 };
                 return (2.0 * TAB_PAD + 15.0 + 5.0 + 12.0 + pill).ceil();
             }
-            let name = measure(&tab_name(*screen), ty::LABEL);
+            let name = measure(&tab_name(*screen, s), ty::LABEL);
             let badge = (*screen == Screen::Record && super::train::status_line(s).is_some())
                 .then(|| super::train::badge(s))
                 .flatten();
@@ -1433,7 +1440,7 @@ fn tabs(s: &AppState, p: Palette, compact: bool, names_only: bool) -> El {
     for (i, (screen, key, glyph)) in STEPS.iter().enumerate() {
         let on = idx == Some(i);
         let screen = *screen;
-        let name = tab_name(screen);
+        let name = tab_name(screen, s);
         let ink = if on { on_lens } else { p.text_dim };
         let mut tab = row()
             .key(*key)
@@ -2173,7 +2180,7 @@ mod tests {
                             all.iter().any(|e| e.path.contains(part) && e.text.as_deref() == Some(said))
                         };
                         let strip = rect(&rt, "tab-strip")[2];
-                        let compact = !says("/tabs/", &tab_name(Screen::Speak));
+                        let compact = !says("/tabs/", &tab_name(Screen::Speak, &rt.state));
                         let names_only = compact || strip < tabs(true, true) - 8.0 - 1.0;
                         let tight = !says("engine-pill", &engine_look(&rt.state).label);
                         let now = [names_only, compact, tight];

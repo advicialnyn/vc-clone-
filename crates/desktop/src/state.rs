@@ -20,6 +20,7 @@ pub enum Screen {
     Speak,
     Redub,
     Design,
+    Queue,
 }
 
 impl Screen {
@@ -33,11 +34,12 @@ impl Screen {
             Screen::Speak => "speak",
             Screen::Redub => "redub",
             Screen::Design => "design",
+            Screen::Queue => "queue",
         })
     }
 
     pub fn from_key(key: &str) -> Option<Screen> {
-        [Screen::Voices, Screen::Record, Screen::Train, Screen::Speak, Screen::Redub, Screen::Design]
+        [Screen::Voices, Screen::Record, Screen::Train, Screen::Speak, Screen::Redub, Screen::Design, Screen::Queue]
             .into_iter()
             .find(|s| s.key() == Some(key))
     }
