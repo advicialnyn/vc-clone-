@@ -3937,7 +3937,8 @@
               "description": "Component",
               "enum": [
                 "omnivoice",
-                "ukrainian"
+                "ukrainian",
+                "tracks"
               ]
             }
           },
@@ -4585,15 +4586,6 @@
                     "respeak",
                     "subtitles",
                     "tracks"
-                  ]
-                },
-                "track": {
-                  "type": "string",
-                  "description": "Redub mode tracks: which track the file holds (from the sidecar)",
-                  "enum": [
-                    "speech",
-                    "music",
-                    "effects"
                   ]
                 },
                 "source_name": {
@@ -5589,8 +5581,8 @@
     },
     {
       "name": "redub.tracks",
-      "summary": "Split a file into speech, music and effects",
-      "description": "Splits the sound of an audio or video file into three tracks with Bandit v2 (the tracks component): speech, music and effects, each saved as a result at 48 kHz with the source's channels. The tracks carry the source's own AI tag and licence. Ends with redub.done (mode tracks, the files in tracks) or redub.error. Errors at start: bad_request, not_found, not_ready (reason tracks_missing when the component is not installed or turned off), busy.",
+      "summary": "Split a file into a track for each speaker, music and effects",
+      "description": "Splits the sound of an audio or video file into tracks (the tracks component): Bandit v2 takes the speech, the music and the effects apart, Nemotron 3 Diarization finds who speaks when and MossFormer2 separates people who speak at once, so each speaker (up to 8) gets a track of their own. The tracks together are the original sound. They are kept as a project in the data folder (the last 5 used stay), to be edited and mixed with redub.tracks_preview and redub.tracks_export; nothing is added to the results. Ends with redub.done (mode tracks, the project in project) or redub.error. Errors at start: bad_request (reason commercial in Commercial mode), not_found, not_ready (reason tracks_missing when the component is not installed or turned off), busy.",
       "job": true,
       "events": [
         "redub.progress",
@@ -5603,6 +5595,142 @@
           "path": {
             "type": "string",
             "description": "The audio or video file"
+          }
+        },
+        "required": [
+          "path"
+        ]
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "job": {
+            "type": "string",
+            "description": "Job id"
+          }
+        }
+      }
+    },
+    {
+      "name": "redub.tracks_add",
+      "summary": "Add an audio file to a project of tracks",
+      "description": "Copies the sound of an audio or video file into a project of redub.tracks, so that a clip can use it on any track. Errors: bad_request (no sound in it), not_found (reason tracks_gone when the project was removed).",
+      "params": {
+        "type": "object",
+        "properties": {
+          "project": {
+            "type": "string",
+            "description": "The project's id from redub.tracks"
+          },
+          "path": {
+            "type": "string",
+            "description": "The audio or video file"
+          }
+        },
+        "required": [
+          "project",
+          "path"
+        ]
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string",
+            "description": "Its name in the project, for the clips"
+          },
+          "path": {
+            "type": "string",
+            "description": "The sound: 48 kHz FLAC"
+          },
+          "peaks": {
+            "type": "string",
+            "description": "A file with the loudest sample of every 1/50 s, a byte each (255 is full scale)"
+          },
+          "duration_s": {
+            "type": "number",
+            "description": "Length, seconds"
+          },
+          "name": {
+            "type": "string",
+            "description": "The name of the file that was added"
+          }
+        }
+      }
+    },
+    {
+      "name": "redub.tracks_export",
+      "summary": "Save the mix of edited tracks",
+      "description": "Mixes the clips of a project's tracks and saves the mix as a result at 48 kHz. output video also writes the original picture with the mix as its sound (video_path), cut to the length of the video; in a recording, a clip past the end makes the mix longer. The mix carries the AI tag and licence of the files that are heard in it. Ends with redub.done (mode tracks) or redub.error. Errors at start: bad_request (also when nothing is left to hear, or video for a source without a picture), not_found (reason tracks_gone when the project was removed; also when the original video is gone).",
+      "job": true,
+      "events": [
+        "redub.progress",
+        "redub.done",
+        "redub.error"
+      ],
+      "params": {
+        "type": "object",
+        "properties": {
+          "project": {
+            "type": "string",
+            "description": "The project's id from redub.tracks"
+          },
+          "tracks": {
+            "type": "array",
+            "description": "The tracks as they should sound: a part left out of the clips is silent",
+            "items": {
+              "type": "object",
+              "properties": {
+                "muted": {
+                  "type": "boolean",
+                  "description": "Leave the whole track out",
+                  "default": false
+                },
+                "clips": {
+                  "type": "array",
+                  "description": "The pieces of sound on the track",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "file": {
+                        "type": "string",
+                        "description": "A file of the project, as redub.tracks or redub.tracks_add named it"
+                      },
+                      "start_s": {
+                        "type": "number",
+                        "description": "Where the piece starts in the mix, seconds"
+                      },
+                      "offset_s": {
+                        "type": "number",
+                        "description": "Where it starts in the file, seconds"
+                      },
+                      "length_s": {
+                        "type": "number",
+                        "description": "Its length, seconds"
+                      }
+                    },
+                    "required": [
+                      "file",
+                      "start_s",
+                      "offset_s",
+                      "length_s"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "clips"
+              ]
+            }
+          },
+          "output": {
+            "type": "string",
+            "description": "What to save",
+            "enum": [
+              "audio",
+              "video"
+            ],
+            "default": "audio"
           },
           "output_format": {
             "type": "string",
@@ -5620,7 +5748,8 @@
           }
         },
         "required": [
-          "path"
+          "project",
+          "tracks"
         ]
       },
       "result": {
@@ -5629,6 +5758,85 @@
           "job": {
             "type": "string",
             "description": "Job id"
+          }
+        }
+      }
+    },
+    {
+      "name": "redub.tracks_preview",
+      "summary": "Mix edited tracks to listen to",
+      "description": "Mixes the clips of a project's tracks like redub.tracks_export into a WAV inside the project. Nothing is added to the results; the next preview replaces it. Errors: bad_request (also when nothing is left to hear), not_found (reason tracks_gone when the project was removed).",
+      "params": {
+        "type": "object",
+        "properties": {
+          "project": {
+            "type": "string",
+            "description": "The project's id from redub.tracks"
+          },
+          "tracks": {
+            "type": "array",
+            "description": "The tracks as they should sound: a part left out of the clips is silent",
+            "items": {
+              "type": "object",
+              "properties": {
+                "muted": {
+                  "type": "boolean",
+                  "description": "Leave the whole track out",
+                  "default": false
+                },
+                "clips": {
+                  "type": "array",
+                  "description": "The pieces of sound on the track",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "file": {
+                        "type": "string",
+                        "description": "A file of the project, as redub.tracks or redub.tracks_add named it"
+                      },
+                      "start_s": {
+                        "type": "number",
+                        "description": "Where the piece starts in the mix, seconds"
+                      },
+                      "offset_s": {
+                        "type": "number",
+                        "description": "Where it starts in the file, seconds"
+                      },
+                      "length_s": {
+                        "type": "number",
+                        "description": "Its length, seconds"
+                      }
+                    },
+                    "required": [
+                      "file",
+                      "start_s",
+                      "offset_s",
+                      "length_s"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "clips"
+              ]
+            }
+          }
+        },
+        "required": [
+          "project",
+          "tracks"
+        ]
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "The mix, a 48 kHz WAV"
+          },
+          "duration_s": {
+            "type": "number",
+            "description": "Length, seconds"
           }
         }
       }
@@ -10691,6 +10899,7 @@
               "translate",
               "separate",
               "split",
+              "speakers",
               "convert",
               "speak",
               "mix",
@@ -10836,7 +11045,7 @@
     {
       "name": "redub.done",
       "job": true,
-      "description": "Terminal success event of redub.dub, redub.render and redub.tracks: the saved result.",
+      "description": "Terminal success event of redub.dub, redub.render and redub.tracks_export: the saved result; and of redub.tracks: the project.",
       "data": {
         "type": "object",
         "properties": {
@@ -10871,41 +11080,79 @@
               "tracks"
             ]
           },
-          "tracks": {
-            "type": "array",
-            "description": "redub.tracks: the three saved tracks; path, path_play and format above are the speech track's",
-            "items": {
-              "type": "object",
-              "properties": {
-                "track": {
-                  "type": "string",
-                  "description": "What the track holds",
-                  "enum": [
-                    "speech",
-                    "music",
-                    "effects"
-                  ]
-                },
-                "path": {
-                  "type": "string",
-                  "description": "The saved track"
-                },
-                "path_play": {
-                  "type": "string",
-                  "description": "A WAV of the same audio"
-                },
-                "format": {
-                  "type": "string",
-                  "description": "Format saved"
-                }
+          "project": {
+            "type": "object",
+            "description": "redub.tracks: the tracks, for redub.tracks_preview and redub.tracks_export; path above is the first track's",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "The project's id"
               },
-              "required": [
-                "track",
-                "path",
-                "path_play",
-                "format"
-              ]
-            }
+              "folder": {
+                "type": "string",
+                "description": "Where its files are"
+              },
+              "duration_s": {
+                "type": "number",
+                "description": "Length of the source, seconds"
+              },
+              "has_video": {
+                "type": "boolean",
+                "description": "The source has a picture"
+              },
+              "tracks": {
+                "type": "array",
+                "description": "The speakers, then music and effects",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "track": {
+                      "type": "string",
+                      "description": "What the track holds",
+                      "enum": [
+                        "speaker",
+                        "music",
+                        "effects"
+                      ]
+                    },
+                    "number": {
+                      "type": "integer",
+                      "description": "Which speaker, from 1 in the order they first speak"
+                    },
+                    "file": {
+                      "type": "string",
+                      "description": "Its name in the project, for the clips"
+                    },
+                    "path": {
+                      "type": "string",
+                      "description": "The sound: 48 kHz FLAC"
+                    },
+                    "peaks": {
+                      "type": "string",
+                      "description": "A file with the loudest sample of every 1/50 s, a byte each (255 is full scale)"
+                    },
+                    "duration_s": {
+                      "type": "number",
+                      "description": "Length, seconds"
+                    }
+                  },
+                  "required": [
+                    "track",
+                    "file",
+                    "path",
+                    "peaks",
+                    "duration_s"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "id",
+              "folder",
+              "duration_s",
+              "has_video",
+              "tracks"
+            ]
           },
           "device": {
             "type": "string",

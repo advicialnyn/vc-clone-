@@ -18,7 +18,7 @@ use tokio::sync::mpsc;
 use tokio_util::sync::CancellationToken;
 
 const WAIT: Duration = Duration::from_secs(30);
-const TOOLS: [&str; 35] = [
+const TOOLS: [&str; 37] = [
     "engine_call",
     "list_voices",
     "list_models",
@@ -49,6 +49,8 @@ const TOOLS: [&str; 35] = [
     "respeak",
     "convert_voice",
     "split_tracks",
+    "add_track_audio",
+    "export_tracks",
     "export_audio",
     "list_results",
     "delete_result",
@@ -894,11 +896,25 @@ async fn transcripts_respeak_and_convert() {
     mcp.ok("engine_call", json!({ "method": "voices.create", "params": { "name": "Untrained" } })).await;
     assert_eq!(code(&mcp.err("convert_voice", json!({ "path": clip, "voice": "untrained" })).await), "bad_request");
 
-    let split = mcp.ok("split_tracks", json!({ "path": video, "format": "flac" })).await;
-    let names: Vec<&str> = split["tracks"].as_array().unwrap().iter().map(|t| t["track"].as_str().unwrap()).collect();
-    assert_eq!(names, ["speech", "music", "effects"], "{split}");
-    assert!(split["tracks"].as_array().unwrap().iter().all(|t| Path::new(t["path"].as_str().unwrap()).is_file()));
-    assert_eq!(sent(&api.data, "redub.tracks"), json!({ "path": video, "output_format": "flac" }));
+    let split = mcp.ok("split_tracks", json!({ "path": video })).await;
+    let tracks = split["tracks"].as_array().unwrap();
+    let names: Vec<&str> = tracks.iter().map(|t| t["track"].as_str().unwrap()).collect();
+    assert_eq!(names, ["speaker", "speaker", "music", "effects"], "{split}");
+    assert!(tracks.iter().all(|t| Path::new(t["path"].as_str().unwrap()).is_file() && t["uri"].is_string()));
+    assert_eq!(sent(&api.data, "redub.tracks"), json!({ "path": video }));
+    let added = mcp.ok("add_track_audio", json!({ "project": split["project"], "path": video })).await;
+    assert_eq!(added["name"], "clip.mp4", "{added}");
+    let clip = |file: &Value, at: f64| json!({ "file": file, "start_s": at, "offset_s": 0.0, "length_s": 0.5 });
+    let mixed = json!([
+        { "muted": false, "clips": [clip(&tracks[0]["file"], 0.0), clip(&added["file"], 0.5)] },
+        { "muted": true, "clips": [] },
+    ]);
+    let args = json!({ "project": split["project"], "tracks": mixed, "output": "audio", "format": "flac" });
+    let saved = mcp.ok("export_tracks", args.clone()).await;
+    assert!(Path::new(saved["path"].as_str().unwrap()).is_file(), "{saved}");
+    let mut wanted = args;
+    wanted["output_format"] = wanted.as_object_mut().unwrap().remove("format").unwrap();
+    assert_eq!(sent(&api.data, "redub.tracks_export"), wanted);
 }
 
 #[tokio::test]
