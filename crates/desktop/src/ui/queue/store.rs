@@ -96,15 +96,16 @@ fn wait_again(file: File, engine_stopped: &str) -> File {
 }
 
 /// Two writes at once would share one `.part` file, and an older queue could land last.
-pub fn save_in_background(place: Place, file: File) {
+pub fn save_in_background(place: Place, file: File, failed: impl FnOnce() + Send + 'static) {
     static NEWEST: Mutex<Option<(Place, File)>> = Mutex::new(None);
     static WRITING: Mutex<()> = Mutex::new(());
     *NEWEST.lock().unwrap_or_else(|e| e.into_inner()) = Some((place, file));
-    std::thread::spawn(|| {
+    std::thread::spawn(move || {
         let _one = WRITING.lock().unwrap_or_else(|e| e.into_inner());
         let Some((place, file)) = NEWEST.lock().unwrap_or_else(|e| e.into_inner()).take() else { return };
         if let Err(e) = save(&place, file) {
             eprintln!("mimvox: the queue could not be saved: {e}");
+            failed();
         }
     });
 }
@@ -238,6 +239,22 @@ mod tests {
             assert!(save(&place, QueueState::default().file()).is_err());
             assert_eq!(folder.path().read_to_string().unwrap(), "damaged");
         }
+    }
+
+    #[test]
+    fn a_save_that_failed_is_made_again() {
+        let folder = Folder::new("full");
+        let mut q = QueueState::default();
+        q.follow(&folder.dir(), || Some(folder.path()));
+        q.add(new("a"), 1.0);
+        // A folder in the file's place fails the write, as a full disk does.
+        folder.path().create_dir_all().unwrap();
+        let (place, file) = q.take_save(|| Some(folder.path())).unwrap();
+        let (failed, heard) = std::sync::mpsc::channel();
+        save_in_background(place, file, move || failed.send(()).unwrap());
+        assert!(heard.recv().is_ok() && q.take_save(|| Some(folder.path())).is_none());
+        q.not_saved();
+        assert!(q.take_save(|| Some(folder.path())).is_some());
     }
 
     /// A queue with one finished item whose result is `path`.
