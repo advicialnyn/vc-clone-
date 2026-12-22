@@ -610,7 +610,11 @@ fn progress(s: &AppState) -> Option<(usize, usize, Option<f32>)> {
     speak::item_made(s).filter(|item| s.queue.running() == Some(*item)).and_then(|_| speak::progress(s))
 }
 
-fn open_in_speak(_s: &mut AppState, _id: u64) {}
+fn open_in_speak(s: &mut AppState, id: u64) {
+    if let Some(item) = s.queue.get(id).cloned() {
+        speak::load_item(s, &item);
+    }
+}
 
 #[cfg(test)]
 mod tests {
@@ -897,11 +901,29 @@ mod tests {
     }
 
     #[test]
-    fn every_row_opens_in_speak() {
+    fn every_row_has_the_button_for_speak() {
         let _heavy = CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
         let rt = drawn(scene_mixed);
         assert_eq!(keys(&rt, "queue-speak-"), ["4", "5", "6", "3", "2", "1"]);
         assert_eq!(label(&rt, "queue-speak-1"), t("queue.open_in_speak"));
+    }
+
+    #[test]
+    fn the_button_of_a_row_opens_its_text_and_settings_in_speak() {
+        let _heavy = CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        let mut rt = drawn(|s| {
+            scene_mixed(s);
+            s.speak.model = "zonos".into();
+            s.queue.items[1].params = json!({ "model": "voxcpm", "speed": 1.2, "quality": "fast" });
+        });
+        let was = rt.state.queue.items.clone();
+        click(&mut rt, "queue-speak-2");
+        let s = &rt.state;
+        assert_eq!((s.screen, s.speak.text.text.as_str()), (Screen::Speak, "A text that could not be made."));
+        assert_eq!((s.speak.model.as_str(), speak::language(s).as_str()), ("voxcpm", "pl"));
+        assert_eq!((s.speak.speed, s.speak.quality), (1.2, crate::engine::protocol::Quality::Fast));
+        assert_eq!(s.queue.items, was);
+        assert!(keys(&rt, "queue-item-").is_empty() && !keys(&rt, "speak-model-chip").is_empty(), "Speak shows");
     }
 
     #[test]

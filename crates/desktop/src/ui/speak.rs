@@ -427,9 +427,13 @@ pub(super) fn voices_listed(s: &mut AppState) -> bool {
     // What the settings are of is read from the screen that is shown.
     let shown = (std::mem::replace(&mut s.screen, Screen::Speak), std::mem::take(&mut s.book.shown));
     set_language(s, &item.lang);
-    take_accent(s, &item.params);
-    if item.params["accent"] == "native-us" {
-        s.speak.native_voice = NativeVoice::from_str(item.params["native_voice"].as_str().unwrap_or_default());
+    if let Some(accent) = item.accent {
+        (s.speak.native_accent, s.speak.native_voice, s.speak.accent_dirty) = (accent.native, accent.speaker, true);
+    } else {
+        take_accent(s, &item.params);
+        if item.params["accent"] == "native-us" {
+            s.speak.native_voice = NativeVoice::from_str(item.params["native_voice"].as_str().unwrap_or_default());
+        }
     }
     set_exact_stress(s, item.params["exact_stress"] == true);
     (s.screen, s.book.shown) = shown;
@@ -2865,6 +2869,42 @@ mod load_tests {
             assert_eq!((s.speak.native_accent, s.speak.native_voice), (native, speaker));
             assert!(s.speak.accent_dirty);
             assert_eq!(again(&mut s), item.params);
+        }
+    }
+
+    #[test]
+    fn the_accent_chosen_beside_a_model_without_one_comes_back_too() {
+        let setup = |native, speaker| {
+            let mut s = AppState::default();
+            scene_accent_native(&mut s);
+            demo_models(&mut s);
+            s.speak.text = TextEdit::new("Hello.");
+            (s.speak.native_accent, s.speak.native_voice) = (native, speaker);
+            s
+        };
+        for (native, sent) in [(true, json!("native-us")), (false, Value::Null)] {
+            for listed in [true, false] {
+                let mut before = setup(native, NativeVoice::Female);
+                before.speak.model = "zonos".into();
+                generate(&mut before);
+                let item = before.queue.items.pop().unwrap();
+                assert_eq!(item.params["accent"], Value::Null, "ZONOS3-Mini has no accent to choose");
+
+                let mut s = setup(!native, NativeVoice::Male);
+                let voices = s.shell.voices.clone();
+                if !listed {
+                    s.shell.voices.clear();
+                }
+                load_item(&mut s, &item);
+                s.shell.voices = voices;
+                super::super::voices::settle(&mut s);
+                assert_eq!((s.speak.native_accent, s.speak.native_voice), (native, NativeVoice::Female), "{listed}");
+                assert!(s.speak.accent_dirty);
+                pick_model(&mut s, "dots");
+                let params = again(&mut s);
+                assert_eq!((&params["model"], &params["accent"]), (&json!("dots"), &sent), "{listed}");
+                assert_eq!(params["native_voice"] == "female", native);
+            }
         }
     }
 
