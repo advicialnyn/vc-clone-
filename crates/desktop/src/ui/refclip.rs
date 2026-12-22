@@ -1659,7 +1659,7 @@ mod made_clip_tests {
         super::super::speak::generate(&mut s);
         assert!(!queue::pump(&mut s));
         assert_eq!(asked(&s).len(), 1);
-        assert_eq!((s.queue.first_waiting(), s.shell.toasts.len()), (Some(1), 0));
+        assert_eq!((s.queue.first_waiting(), toast(&s)), (Some(1), tf("queue.added", &[("n", &1)])));
         on_engine(&mut s, &EngineMsg::Response { id: 1, result: Ok(json!({ "job": "job-3" })) });
         assert!(!queue::pump(&mut s));
         let done = json!({ "id": "me", "language": "ru", "duration_s": 7.4, "references": ["ru"] });

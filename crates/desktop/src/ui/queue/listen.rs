@@ -596,6 +596,26 @@ pub(super) mod tests {
     }
 
     #[test]
+    fn a_text_that_cannot_start_yet_leaves_other_sound_alone_and_says_that_it_waits() {
+        let holds: [fn(&mut AppState); 2] = [|s| s.queue.set_paused(true), |s| s.book.start_req = Some(1)];
+        for (n, hold) in holds.into_iter().enumerate() {
+            let mut s = app();
+            hold(&mut s);
+            other_sound(&mut s);
+            add(&mut s, new("a"));
+            assert!(playbar::playing(&s, Path::new("/o/voice.wav")), "{n}");
+            assert_eq!(s.shell.toasts.last().map(|said| said.text.clone()), Some(tf("queue.added", &[("n", &1)])));
+            s.queue.set_paused(false);
+            s.book.start_req = None;
+            begin(&mut s, "j");
+            chunk(&mut s, "j", "a0", 2);
+            assert_eq!(now(&s), None, "{n}: the sound goes on");
+            end_track(&mut s);
+            assert_eq!(now(&s), Some((1, true)), "{n}");
+        }
+    }
+
+    #[test]
     fn a_retried_item_does_not_cut_off_an_item_that_plays() {
         let a = Made::new("retry-a.wav");
         let mut s = app();

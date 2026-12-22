@@ -392,7 +392,8 @@ pub fn add(s: &mut AppState, new: New) -> u64 {
     let id = s.queue.add(new, history::now_unix());
     if alone {
         play_last_next(s);
-    } else {
+    }
+    if !alone || held_back(s) {
         let waiting = s.queue.items.iter().filter(|i| i.status == Status::Waiting).count();
         shell::toast(s, Tone::Neutral, tf("queue.added", &[("n", &waiting)]));
     }
@@ -407,15 +408,23 @@ pub fn retry(s: &mut AppState, id: u64) {
     }
 }
 
+/// The queue starts nothing now, however many items wait.
+fn held_back(s: &AppState) -> bool {
+    s.queue.paused || modules::busy_job(s).is_some()
+}
+
 /// The last item is the only one to make: it is the next to play, unless an item of the queue plays now.
 fn play_last_next(s: &mut AppState) {
-    let item_plays = s.playbar.now.as_ref().is_some_and(|n| n.item.is_some() && n.status == playbar::Status::Playing);
+    let playing = s.playbar.now.as_ref().filter(|n| n.status == playbar::Status::Playing);
+    let (plays, item_plays) = (playing.is_some(), playing.is_some_and(|n| n.item.is_some()));
     if item_plays || !s.settings.autoplay {
         return;
     }
     s.queue.cursor = s.queue.items.iter().rev().nth(1).map(|i| i.id);
     s.playbar.listening = true;
-    shell::stop_audio(s);
+    if !(plays && held_back(s)) {
+        shell::stop_audio(s);
+    }
 }
 
 pub fn pump(s: &mut AppState) -> bool {
