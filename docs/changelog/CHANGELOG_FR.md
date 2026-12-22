@@ -26,9 +26,9 @@
 * **RX 6700, 6600 et 6500 sous Linux :** ces cartes exécutent désormais les modèles sur la carte graphique ; la version
   Linux de PyTorch ne contient du code que pour la puce des RX 6800 et 6900, que les autres cartes RX 6000 exécutent
   aussi. Pas encore testé sur une telle carte.
-* **Les marques d'accent tonique en russe avec ZONOS3-Mini :** une marque d'accent (un + devant la voyelle accentuée ou
-  un accent aigu) parvenait à ZONOS3-Mini sous forme de majuscule, qu'il ignorait souvent. Elle lui parvient désormais
-  sous forme d'accent aigu après la voyelle, qu'il suit plus souvent.
+* **Les marques d'accent tonique en ukrainien et en russe avec ZONOS3-Mini :** une marque d'accent (un + devant la
+  voyelle accentuée ou un accent aigu) parvenait à ZONOS3-Mini sous forme de majuscule, qu'il ignorait souvent. Elle lui
+  parvient désormais sous forme d'accent aigu après la voyelle, qu'il suit plus souvent.
 * **La lecture reprend après un changement de périphérique audio:** si la sortie audio disparaissait pendant qu'une
   piste était en pause (l'ordinateur se mettait en veille, le casque était débranché), Lecture et la barre d'espace dans
   la barre du lecteur ne faisaient rien. Le lecteur rouvre maintenant la sortie et reprend au même endroit.

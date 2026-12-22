@@ -255,7 +255,7 @@ the speaker, about four times faster and needs less than half the memory
 - Its text front-end (`omnivoice_text.py`, `omnivoice_numbers.py` and `omnivoice_czech.py`, also used by HolosTTS) spells out numbers, units and abbreviations
   (Ukrainian with cases and agreement) and Roman numerals after a chapter word, after a name (*Henry VIII*), alone on a
   line and, in Ukrainian, anywhere (Cyrillic І, Х, С count as I, X, C there), and passes the user's stress marks (`+` or an acute, in Ukrainian, Russian and Belarusian) as an
-  upper-case vowel, or an acute for Chatterbox, HolosTTS and, in Russian, ZONOS3-Mini (`omnivoice_stress.py`; dictionary stress for unmarked Ukrainian words is there but off by default).
+  upper-case vowel, or an acute for Chatterbox, HolosTTS and ZONOS3-Mini (`omnivoice_stress.py`; dictionary stress for unmarked Ukrainian words is there but off by default).
 - The RVC index rate is capped at 0.3 for languages other than the one the voice was recorded in (`rvc.index_rate_for`):
   the index holds only sounds of the recorded language and garbles others at full rate.
 - The seam is `backends/__init__.py` (`TtsBackend`); another model would be one more module registered there.

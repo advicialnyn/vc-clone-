@@ -80,15 +80,21 @@ def test_zonos_receives_russian_stress_as_combining_acute(raw, expected):
     assert text.normalize(raw, "ru", backend="zonos") == expected
 
 
-def test_zonos_keeps_capital_stress_outside_russian():
-    assert text.normalize("з+амок і мук+а", "uk", backend="zonos") == "зАмок і мукА"
-    assert text.normalize("зам+ок", "be", backend="zonos") == "замОк"
+@pytest.mark.parametrize("raw", ["з+амок і мук+а", "за́мок і мука́", "зАмок і мукА"])
+def test_zonos_receives_ukrainian_stress_as_combining_acute(raw):
+    assert text.normalize(raw, "uk", backend="zonos") == "за́мок і мука́"
 
 
 @pytest.mark.skipif(text._n2w is None, reason="num2words is not installed")
-def test_zonos_gets_unmarked_russian_as_before():
-    raw = "В 5А классе 12 марта 2026 г. МГУ, ООО «Ромашка» и МинОбороны купили 3 iPhone."
-    assert text.normalize(raw, "ru", backend="zonos") == text.normalize(raw, "ru")
+@pytest.mark.parametrize(
+    ("raw", "lang"),
+    [
+        ("В 5А классе 12 марта 2026 г. МГУ, ООО «Ромашка» и МинОбороны купили 3 iPhone.", "ru"),
+        ("У 5А класі 12 березня 2026 р. КНУ, ТОВ «Ромашка» і МінОборони купили 3 iPhone.", "uk"),
+    ],
+)
+def test_zonos_gets_unmarked_text_as_before(raw, lang):
+    assert text.normalize(raw, lang, backend="zonos") == text.normalize(raw, lang)
 
 
 @pytest.mark.parametrize(

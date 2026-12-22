@@ -22,9 +22,9 @@
   překlad a trénink hlasu.
 * **RX 6700, 6600 a 6500 na Linuxu:** tyto karty teď spouštějí modely na grafické kartě; sestavení PyTorch pro Linux má
   kód jen pro čip RX 6800 a 6900, který zvládnou i ostatní karty RX 6000. Na takové kartě zatím nevyzkoušeno.
-* **Značky přízvuku v ruském textu pro ZONOS3-Mini:** značka přízvuku (+ před přízvučnou samohláskou nebo čárka) k
-  ZONOS3-Mini přicházela jako velké písmeno, které často přehlížel. Teď k němu přichází jako čárka za samohláskou, které
-  se drží častěji.
+* **Značky přízvuku v ukrajinském a ruském textu pro ZONOS3-Mini:** značka přízvuku (+ před přízvučnou samohláskou nebo
+  čárka) k ZONOS3-Mini přicházela jako velké písmeno, které často přehlížel. Teď k němu přichází jako čárka za
+  samohláskou, které se drží častěji.
 * **Přehrávání pokračuje i po změně zvukového zařízení:** když zvukový výstup zmizel, zatímco byla stopa pozastavená
   (počítač usnul, sluchátka se odpojila), tlačítko přehrávání a mezerník v liště přehrávače nic nedělaly. Přehrávač teď
   výstup znovu otevře a pokračuje od stejného místa.

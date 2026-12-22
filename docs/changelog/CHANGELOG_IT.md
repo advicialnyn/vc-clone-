@@ -24,9 +24,9 @@
 * **RX 6700, 6600 e 6500 su Linux:** queste schede ora eseguono i modelli sulla scheda grafica; la build di PyTorch per
   Linux contiene codice solo per il chip delle RX 6800 e 6900, che anche le altre RX 6000 eseguono. Non ancora provato
   su una di queste schede.
-* **I segni d'accento nel testo russo con ZONOS3-Mini:** un segno d'accento (un + prima della vocale accentata o un
-  accento acuto) arrivava a ZONOS3-Mini come maiuscola, che spesso ignorava. Ora gli arriva come accento acuto dopo la
-  vocale, che segue più spesso.
+* **I segni d'accento nel testo ucraino e russo con ZONOS3-Mini:** un segno d'accento (un + prima della vocale accentata
+  o un accento acuto) arrivava a ZONOS3-Mini come maiuscola, che spesso ignorava. Ora gli arriva come accento acuto dopo
+  la vocale, che segue più spesso.
 * **La riproduzione riprende dopo un cambio del dispositivo audio:** se l'uscita audio spariva mentre una traccia era in
   pausa (il computer andava in sospensione, le cuffie venivano scollegate), Riproduci e la barra spaziatrice nella barra
   del lettore non facevano nulla. Ora il lettore riapre l'uscita e riprende dallo stesso punto.

@@ -26,9 +26,9 @@
 * **RX 6700, 6600 und 6500 unter Linux:** Diese Karten führen die Modelle jetzt auf der Grafikkarte aus; der Linux-Build
   von PyTorch enthält Code nur für den Chip der RX 6800 und 6900, den auch die anderen RX-6000-Karten ausführen. Noch
   nicht auf einer solchen Karte getestet.
-* **Betonungszeichen in russischem Text für ZONOS3-Mini:** Ein Betonungszeichen (ein + vor dem betonten Vokal oder ein
-  Akut) kam bei ZONOS3-Mini als Großbuchstabe an, den es oft überging. Jetzt erreicht es ZONOS3-Mini als Akut nach dem
-  Vokal, dem es öfter folgt.
+* **Betonungszeichen in ukrainischem und russischem Text für ZONOS3-Mini:** Ein Betonungszeichen (ein + vor dem betonten
+  Vokal oder ein Akut) kam bei ZONOS3-Mini als Großbuchstabe an, den es oft überging. Jetzt erreicht es ZONOS3-Mini als
+  Akut nach dem Vokal, dem es öfter folgt.
 * **Wiedergabe geht nach einem Wechsel des Audiogeräts weiter:** verschwand die Audioausgabe, während ein Titel pausiert
   war (der Computer schlief, Kopfhörer wurden abgezogen), taten Abspielen und die Leertaste in der Player-Leiste nichts.
   Der Player öffnet die Ausgabe jetzt neu und spielt an derselben Stelle weiter.

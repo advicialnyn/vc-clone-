@@ -982,7 +982,7 @@ of the time, not always. If a word stays wrong, generate the phrase again. Mark 
 the model gets most words right by itself, and marking every word did not make whole sentences better.
 
 Chatterbox and HolosTTS read every letter in lower case, so they get each of these marks as an acute accent after the
-vowel (`му́ка`) instead of a capital. ZONOS3-Mini gets the acute accent too in Russian text, where it often ignored a
+vowel (`му́ка`) instead of a capital. ZONOS3-Mini gets the acute accent too, because it often ignored a
 capital. A capital counts as a stress when it is the only one inside the word; in a name such as `МінОборони` it does
 not, except at the start of a sentence.
 
