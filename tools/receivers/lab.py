@@ -3,6 +3,8 @@
     python tools/receivers/lab.py speak --on arch --model zonos
     python tools/receivers/lab.py book --model dots                       the host alone
     python tools/receivers/lab.py book --model dots --with arch,debian
+    python tools/receivers/lab.py dub --model dots --with arch
+    python tools/receivers/lab.py fault --model dots --with arch --what freeze
 
 The computers are in ~/.config/mimvox-receivers-lab/machines.toml. Each has a test folder with the source in `src`, the
 installed voice models in `data` and `mimvox-server`; the host's engine uses the runtime it names and a data folder of
@@ -257,11 +259,13 @@ class Receiver:
         self.proc: subprocess.Popen[str] | None = None
         self.address = ""
 
-    def start(self) -> None:
+    def start(self, new_code: bool = False) -> None:
         m = self.machine
         self.sweep()
         program = m.path("mimvox-server.exe" if m.os == "windows" else "mimvox-server")
         args = [program, "--data-dir", m.path("data"), "receive", "--port", str(m.port), "--name", m.name]
+        if new_code:
+            args.append("--new-code")
         env = {**m.isolation(), "MIMVOX_ENGINE_SRC": m.source("engine", "src")}
         if m.runtime:
             env["MIMVOX_RUNTIME"] = m.runtime
@@ -448,7 +452,9 @@ class Host:
         self.receivers = [Receiver(table[n], self.out) for n in args.with_.split(",") if n]
         self.proxies: list[Proxy] = []
         self.runs = 0
+        self.hogs: list[Hog] = []
         self.texts: list[str] = []
+        self.book = self.job = ""
         self.engine = self.open()
         self.engine.speech_ready()
         self.voice = self.engine.voice()
@@ -546,7 +552,7 @@ class Host:
                 wrong.append({k: s[k] for k in ("stem", "text", "heard", "wer")})
         places: dict[str, set[str]] = {}
         for stem, lane, *_ in self.blocks()[since:]:
-            places.setdefault("_".join(stem.split("_")[:2]), set()).add(lane)
+            places.setdefault("_".join(stem.split("_")[: 2 if stem.startswith("c") else 1]), set()).add(lane)
         long = [s for s in segments if s["end"] - s["start"] > 2.5]
         groups: dict[str, list[list[float]]] = {}
         for s, vector in zip(long, listen("voices", long, self.out, self.runtime), strict=True):
@@ -577,6 +583,8 @@ class Host:
         leaks["host"] = [
             f"{w}: a code" for w, t in (("log", self.logs()), ("processes", lists)) for c in codes if c in t
         ]
+        for hog in self.hogs:
+            hog.stop()
         self.engine.stop()
         time.sleep(3)
         after = {r.machine.name: r.files() for r in there}
@@ -648,6 +656,251 @@ def read(args: argparse.Namespace) -> None:
     host.report(found)
 
 
+class Hog:
+    """Another program on a computer's graphics card."""
+
+    def __init__(self, machine: Machine, runtime: dict[str, Any], *args: str) -> None:
+        python = runtime["python"].get("dots") or runtime["python"]["zonos"]
+        program = machine.source("tools", "receivers", "hog.py")
+        self.receiver = Receiver(machine, OUT)
+        self.proc = subprocess.Popen(
+            machine.command([python, program, *args], {}), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, text=True
+        )
+        assert self.proc.stdout
+        if self.proc.stdout.readline().strip() != "ready":
+            raise LabError(f"{machine.name}: hog.py did not start")
+
+    def stop(self) -> None:
+        pids = [str(pid) for pid, args in self.receiver.processes() if "hog.py" in args]
+        if pids:
+            self.receiver.machine.run(["kill", "-KILL", *pids], check=False)
+        self.proc.kill()
+
+
+def runtime_of(machine: Machine) -> dict[str, Any]:
+    return tomllib.loads(machine.run(["cat", machine.runtime or machine.path("data", "runtime.toml")]))
+
+
+def pulled_cable(host: Host, receiver: Receiver, proxy: Proxy) -> None:
+    host.made(4, receiver.machine.name)
+    proxy.tell("freeze")
+    time.sleep(60)
+    proxy.tell("thaw")
+
+
+def asleep(host: Host, receiver: Receiver, proxy: Proxy) -> None:
+    host.made(4, receiver.machine.name)
+    receiver.signal("", "STOP")
+    time.sleep(60)
+    receiver.signal("", "CONT")
+
+
+def killed(kind: str) -> Callable[[Host, Receiver, Proxy], None]:
+    def do(host: Host, receiver: Receiver, proxy: Proxy) -> None:
+        host.made(4, receiver.machine.name)
+        receiver.signal(kind, "KILL")
+        if kind == "server":
+            time.sleep(15)
+            left = receiver.processes()
+            if left:
+                raise LabError(f"still running 15 s after the listener was killed: {left}")
+            receiver.start()
+
+    return do
+
+
+def slow_start(host: Host, receiver: Receiver, proxy: Proxy) -> None:
+    host.made(8, "this computer")
+    host.join(receiver, proxy)
+
+
+def paused(host: Host, receiver: Receiver, proxy: Proxy) -> None:
+    host.made(4, receiver.machine.name)
+    host.engine.call("book.pause", id=host.book)
+    host.engine.job_end(host.job, 60)
+    quiet = len(host.blocks())
+    time.sleep(10)
+    if len(host.blocks()) != quiet:
+        raise LabError("blocks were made while the book was paused")
+    host.job = host.engine.call("book.resume", id=host.book)["job"]
+
+
+def cancelled(host: Host, receiver: Receiver, proxy: Proxy) -> None:
+    host.made(4, receiver.machine.name)
+    t0 = time.monotonic()
+    host.engine.call("book.cancel", id=host.book)
+    end = host.engine.job_end(host.job, 60)
+    print(f"cancelled after {time.monotonic() - t0:.1f} s: {end['event']}", flush=True)
+    host.job = host.engine.call("book.resume", id=host.book)["job"]
+
+
+def host_gone(host: Host, receiver: Receiver, proxy: Proxy) -> None:
+    host.made(4, receiver.machine.name)
+    host.engine.proc.kill()
+    time.sleep(8)
+    left = receiver.files()
+    if left:
+        raise LabError(f"files on the receiver after the host was killed: {left}")
+    listed = subprocess.run(["ps", "-eo", "args="], capture_output=True, text=True, check=True).stdout
+    links = [x for x in listed.splitlines() if x.endswith(" link") and host.machine.dir in x]
+    if links:
+        raise LabError(f"links left on the host: {links}")
+    host.engine = host.open()
+    host.engine.speech_ready()
+    host.connected(host.shown()[0]["id"])
+    host.job = host.engine.call("book.resume", id=host.book)["job"]
+
+
+def other_code(host: Host, receiver: Receiver, proxy: Proxy) -> None:
+    """The receiver made a new code: the host's old one no longer gets in, and the book goes on without it."""
+    host.made(4, receiver.machine.name)
+    rid = host.shown()[0]["id"]
+    receiver.signal("server", "INT")
+    time.sleep(5)
+    receiver.sweep()
+    receiver.start(new_code=True)
+    end = time.monotonic() + 90
+    while host.shown()[0]["reason"] != "refused":
+        if time.monotonic() > end:
+            raise LabError(f"the old code: {host.shown()}")
+        time.sleep(0.5)
+    host.engine.call("receivers.add", address=receiver.through(proxy.port))
+    host.connected(rid)
+
+
+def card_full(host: Host, receiver: Receiver, proxy: Proxy) -> None:
+    host.made(4, receiver.machine.name)
+    hog = Hog(receiver.machine, runtime_of(receiver.machine), "--leave-gb", "0.3")
+    host.hogs.append(hog)
+    time.sleep(60)
+    hog.stop()
+
+
+def receiver_busy(host: Host, receiver: Receiver, proxy: Proxy) -> None:
+    host.made(4, receiver.machine.name)
+    host.hogs.append(Hog(receiver.machine, runtime_of(receiver.machine), "--busy"))
+
+
+def host_busy(host: Host, receiver: Receiver, proxy: Proxy) -> None:
+    host.made(4, receiver.machine.name)
+    host.hogs.append(Hog(host.machine, host.runtime, "--busy"))
+
+
+FAULTS: dict[str, Callable[[Host, Receiver, Proxy], None]] = {
+    "freeze": pulled_cable,
+    "sleep": asleep,
+    "kill-server": killed("server"),
+    "kill-engine": killed("engine"),
+    "kill-worker": killed("worker"),
+    "late": slow_start,
+    "pause": paused,
+    "cancel": cancelled,
+    "host-gone": host_gone,
+    "new-code": other_code,
+    "card-full": card_full,
+    "receiver-busy": receiver_busy,
+    "host-busy": host_busy,
+}
+
+
+def fault(args: argparse.Namespace) -> None:
+    """Something goes wrong in the middle of a book, which has to be whole all the same."""
+    host = Host(args, f"fault-{args.what}-{args.model}")
+    receiver = host.receivers[0]
+    found: dict[str, Any] = {"what": args.what, "model": args.model, "with": args.with_}
+    try:
+        receiver.start()
+        proxy = host.proxy(receiver, args.delay_ms)
+        if args.what != "late":
+            host.join(receiver, proxy)
+        warm(host)
+        since, t0 = len(host.blocks()), time.monotonic()
+        host.book, host.job, book = host.start_book(args.minutes)
+        FAULTS[args.what](host, receiver, proxy)
+        found["fault_over_s"] = round(time.monotonic() - t0, 1)
+        found["shares then"] = host.shares(since)
+        end = host.engine.job_end(host.job, 7200)
+        found["took_s"] = round(time.monotonic() - t0, 1)
+        if end["event"] != "book.done":
+            raise LabError(f"the book: {end}")
+        found.update(end=end["data"], shares=host.shares(since), receivers=host.shown())
+    finally:
+        found.update(host.close())
+        (host.out / "report.json").write_text(json.dumps(found, indent=1, ensure_ascii=False), encoding="utf-8")
+    if not args.no_check:
+        found.update(host.check_book(host.book, book, since))
+    host.report(found)
+
+
+def book_sound(host: Host, minutes: float) -> tuple[Path, list[dict[str, Any]]]:
+    """A sound file to dub: the chapters of the newest finished book, and its lines with their times."""
+    books = Path(host.machine.path("data", "books"))
+    done = [d for d in books.iterdir() if (d / "segments" / "004.json").is_file()]
+    if not done:
+        raise LabError("read a book first: its chapters are what is dubbed")
+    lines: list[dict[str, Any]] = []
+    listed, at = [], 0.0
+    for made in sorted((max(done, key=lambda d: d.stat().st_mtime) / "segments").glob("*.json")):
+        chapter = json.loads(made.read_text(encoding="utf-8"))
+        path = Path(host.machine.path("data"), chapter["path"])
+        listed.append(f"file '{path}'")
+        lines += [{"start": at + s["start"], "end": at + s["end"], "text": s["text"]} for s in chapter["segments"]]
+        at += chapter["duration_s"]
+        if at > minutes * 60:
+            break
+    names, sound = host.out / "chapters.txt", host.out / "source.wav"
+    names.write_text("\n".join(listed), encoding="utf-8")
+    command = ["ffmpeg", "-v", "error", "-f", "concat", "-safe", "0", "-i", str(names), str(sound)]
+    subprocess.run(command, check=True)
+    return sound, lines
+
+
+def dub(args: argparse.Namespace) -> None:
+    """Every line of a sound file spoken again at its time."""
+    host = Host(args, f"dub-{args.model}-{args.with_.replace(',', '-') or 'alone'}")
+    found: dict[str, Any] = {"model": args.model, "with": args.with_}
+    try:
+        for receiver in host.receivers:
+            receiver.start()
+            host.join(receiver, host.proxy(receiver, args.delay_ms) if args.delay_ms else None)
+        warm(host)
+        sound, lines = book_sound(host, args.minutes)
+        since, before, t0 = len(host.blocks()), host.models_s(), time.monotonic()
+        started = host.engine.call(
+            "redub.render",
+            voice_id=host.voice,
+            path=str(sound),
+            mode="respeak",
+            segments=lines,
+            language="en",
+            model=args.model,
+            timing="keep",
+        )
+        end = host.engine.job_end(started["job"], 7200)
+        found["took_s"] = round(time.monotonic() - t0, 1)
+        if end["event"] != "redub.done":
+            raise LabError(f"the dub: {end}")
+        found["host's models_s"] = round(host.models_s() - before, 1)
+        found.update(end={k: v for k, v in end["data"].items() if k != "segments"}, shares=host.shares(since))
+        placed = result_lines(end["data"]["path"])
+    finally:
+        found.update(host.close())
+    if [plain(x["text"]) for x in placed] != [plain(x["text"]) for x in lines]:
+        found["problems"] = ["the result's lines are not the lines asked for"]
+    segments = [{**x, "file": end["data"]["path"], "stem": f"s{i}"} for i, x in enumerate(placed)]
+    late = [round(a["start"] - b["start"], 2) for a, b in zip(placed, lines, strict=False)]
+    found.update(host.check(segments, since), latest_line_s=max(late, default=0))
+    host.report(found)
+
+
+def result_lines(path: str) -> list[dict[str, Any]]:
+    for beside in sorted(Path(path).parent.rglob(f"*{Path(path).stem}*.json")):
+        kept = json.loads(beside.read_text(encoding="utf-8"))
+        if isinstance(kept, dict) and kept.get("segments"):
+            return kept["segments"]
+    raise LabError(f"{path} has no lines beside it")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -661,9 +914,19 @@ def main() -> int:
     book.add_argument("--cold", action="store_true", help="without a first short book")
     book.add_argument("--no-check", action="store_true", help="only the time")
     book.set_defaults(run=read)
-    for command in (one, book):
+    again = commands.add_parser("dub", help="the newest book's chapters spoken again, alone or with receivers")
+    again.add_argument("--minutes", type=float, default=5)
+    again.add_argument("--delay-ms", type=float, default=0, help="one way, through the proxy")
+    again.set_defaults(run=dub)
+    wrong = commands.add_parser("fault", help="a book in the middle of which something goes wrong")
+    wrong.add_argument("--what", choices=list(FAULTS), required=True)
+    wrong.add_argument("--minutes", type=float, default=12)
+    wrong.add_argument("--delay-ms", type=float, default=0, help="one way, through the proxy")
+    wrong.add_argument("--no-check", action="store_true", help="only that the book gets done")
+    wrong.set_defaults(run=fault)
+    for command in (one, book, again, wrong):
         command.add_argument("--model", required=True)
-    for command in (book,):
+    for command in (book, again, wrong):
         command.add_argument("--with", dest="with_", default="", metavar="NAMES")
         command.add_argument("--server", default=os.environ.get("MIMVOX_LINK", ""), help="mimvox-server for the link")
     args = parser.parse_args()

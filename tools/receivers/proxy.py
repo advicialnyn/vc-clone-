@@ -3,7 +3,8 @@
     python tools/receivers/proxy.py --listen 7900 --to 192.0.2.7:7862 --delay-ms 150
 
 Lines on stdin: `delay <ms>` one way, `rate <KB/s>` (0 for no limit), `freeze` (nothing passes and nothing is closed, as
-with a pulled cable), `thaw`, `cut` (every connection is closed). A new connection while frozen is accepted and stays silent.
+with a pulled cable), `thaw`, `cut` (every connection is closed). A new connection while frozen is accepted and stays
+silent.
 """
 
 from __future__ import annotations
