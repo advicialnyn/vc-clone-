@@ -31,6 +31,11 @@ class OpError(Exception):
         self.reason = reason
 
 
+def index_dir(applio):
+    """Where the RVC worker puts its copies of an index."""
+    return Path(os.environ.get("MIMVOX_INDEX_DIR") or applio / "logs" / "_mimvox_index")
+
+
 def write_audio(sf, path, data, sr, **kw):
     """``sf.write`` of ``soundfile`` that leaves no file at ``path`` when it fails. libsndfile names no cause: a write
     that failed where the disk has less room than the audio takes ran out of space."""

@@ -63,7 +63,7 @@ _real_cleanup = vc.cleanup_model
 # convert_audio() unloads HuBERT and the voice model after every call; a persistent worker keeps them.
 vc.cleanup_model = lambda: None
 
-_safe_dir = APPLIO / "logs" / "_mimvox_index"
+_safe_dir = kit.index_dir(APPLIO)
 
 
 def safe_index(path):
