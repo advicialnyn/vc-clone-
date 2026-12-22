@@ -232,6 +232,23 @@ fn look_of(s: &AppState, r: &Receiver) -> Look {
     }
     match r.reason.as_deref() {
         None => look(Tone::Neutral, &t("receivers.connecting"), None),
+        Some("closed") => {
+            let what = tf("receivers.closed_what", &[("switch", &t("receiver.turn_on"))]);
+            look(Tone::Warning, &t("receivers.closed"), Some(&what))
+        }
+        Some("firewall") => {
+            let what = tf("receivers.firewall_what", &[("port", &port(r))]);
+            look(Tone::Warning, &t("receivers.firewall"), Some(&what))
+        }
+        Some("silent") => {
+            let what = tf("receivers.silent_what", &[("port", &port(r))]);
+            look(Tone::Warning, &t("receivers.unreachable"), Some(&what))
+        }
+        Some("not_allowed") => {
+            let mac = cfg!(target_os = "macos");
+            let what = t(if mac { "receivers.not_allowed_mac" } else { "receivers.not_allowed_what" });
+            look(Tone::Danger, &t("receivers.not_allowed"), Some(&what))
+        }
         Some("refused") => look(Tone::Danger, &t("receivers.refused"), Some(&t("receivers.refused_what"))),
         Some("protocol") => look(Tone::Warning, &t("receivers.version"), Some(&t("receivers.version_what"))),
         Some("busy") => {
@@ -243,6 +260,10 @@ fn look_of(s: &AppState, r: &Receiver) -> Look {
         }
         Some(_) => look(Tone::Warning, &t("receivers.unreachable"), Some(&t("receivers.unreachable_what"))),
     }
+}
+
+fn port(r: &Receiver) -> &str {
+    r.address.rsplit_once(':').map_or("", |(_, port)| port)
 }
 
 fn shares_a_model(s: &AppState, r: &Receiver) -> bool {
@@ -476,6 +497,22 @@ fn scene_unreachable(s: &mut AppState) {
     broken(s, "unreachable");
 }
 
+fn scene_closed(s: &mut AppState) {
+    broken(s, "closed");
+}
+
+fn scene_firewall(s: &mut AppState) {
+    broken(s, "firewall");
+}
+
+fn scene_silent(s: &mut AppState) {
+    broken(s, "silent");
+}
+
+fn scene_not_allowed(s: &mut AppState) {
+    broken(s, "not_allowed");
+}
+
 fn scene_wrong_code(s: &mut AppState) {
     broken(s, "refused");
 }
@@ -532,6 +569,10 @@ pub fn scenes() -> &'static [super::Scene] {
         ("receivers_two", scene_two),
         ("receivers_working", scene_working),
         ("receivers_unreachable", scene_unreachable),
+        ("receivers_closed", scene_closed),
+        ("receivers_firewall", scene_firewall),
+        ("receivers_silent", scene_silent),
+        ("receivers_not_allowed", scene_not_allowed),
         ("receivers_wrong_code", scene_wrong_code),
         ("receivers_other_version", scene_other_version),
         ("receivers_in_use", scene_in_use),
@@ -621,6 +662,21 @@ mod tests {
         let answer = json!({ "receivers": [{ "id": "a", "address": "mimvox://192.168.1.31:7862", "on": true }] });
         on_engine(&mut s, &EngineMsg::Response { id: 2, result: Ok(answer) });
         assert_eq!((s.receivers.address.text.as_str(), others(&s).count()), ("", 1));
+    }
+
+    #[test]
+    fn each_reason_says_what_to_do() {
+        let mut s = running();
+        let mut seen = BTreeSet::new();
+        for (reason, names) in
+            [("unreachable", ""), ("closed", ""), ("firewall", "7862"), ("silent", "7862"), ("not_allowed", "")]
+        {
+            broken(&mut s, reason);
+            let look = look_of(&s, &s.receivers.list.receivers[1]);
+            let what = look.what.unwrap();
+            assert!(what.contains(names) && !what.contains('{'), "{reason}: {what}");
+            assert!(seen.insert(what), "{reason} says what another does");
+        }
     }
 
     #[test]

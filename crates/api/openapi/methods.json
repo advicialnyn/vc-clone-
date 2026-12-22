@@ -9563,9 +9563,13 @@
                     "string",
                     "null"
                   ],
-                  "description": "Why it is not connected: unreachable (nothing answers there), refused (the code is not the receiver's), protocol (its version of Mimvox does not fit this one), busy (it works for another computer), lost (the connection broke); null while connected, turned off or before the first try",
+                  "description": "Why it is not connected: unreachable (that computer is off, asleep or in another network), closed (it is on, but no Mimvox waits for work there), firewall (it is on and gives no answer: a firewall is in the way, or on Windows no Mimvox waits there), silent (no answer from outside this network: off, or a firewall), not_allowed (this computer does not let Mimvox reach it), refused (the code is not the receiver's), protocol (its version of Mimvox does not fit this one), busy (it works for another computer), lost (the connection broke); null while connected, turned off or before the first try",
                   "enum": [
                     "unreachable",
+                    "closed",
+                    "firewall",
+                    "silent",
+                    "not_allowed",
                     "refused",
                     "protocol",
                     "busy",
@@ -9741,9 +9745,13 @@
                     "string",
                     "null"
                   ],
-                  "description": "Why it is not connected: unreachable (nothing answers there), refused (the code is not the receiver's), protocol (its version of Mimvox does not fit this one), busy (it works for another computer), lost (the connection broke); null while connected, turned off or before the first try",
+                  "description": "Why it is not connected: unreachable (that computer is off, asleep or in another network), closed (it is on, but no Mimvox waits for work there), firewall (it is on and gives no answer: a firewall is in the way, or on Windows no Mimvox waits there), silent (no answer from outside this network: off, or a firewall), not_allowed (this computer does not let Mimvox reach it), refused (the code is not the receiver's), protocol (its version of Mimvox does not fit this one), busy (it works for another computer), lost (the connection broke); null while connected, turned off or before the first try",
                   "enum": [
                     "unreachable",
+                    "closed",
+                    "firewall",
+                    "silent",
+                    "not_allowed",
                     "refused",
                     "protocol",
                     "busy",
@@ -9927,9 +9935,13 @@
                     "string",
                     "null"
                   ],
-                  "description": "Why it is not connected: unreachable (nothing answers there), refused (the code is not the receiver's), protocol (its version of Mimvox does not fit this one), busy (it works for another computer), lost (the connection broke); null while connected, turned off or before the first try",
+                  "description": "Why it is not connected: unreachable (that computer is off, asleep or in another network), closed (it is on, but no Mimvox waits for work there), firewall (it is on and gives no answer: a firewall is in the way, or on Windows no Mimvox waits there), silent (no answer from outside this network: off, or a firewall), not_allowed (this computer does not let Mimvox reach it), refused (the code is not the receiver's), protocol (its version of Mimvox does not fit this one), busy (it works for another computer), lost (the connection broke); null while connected, turned off or before the first try",
                   "enum": [
                     "unreachable",
+                    "closed",
+                    "firewall",
+                    "silent",
+                    "not_allowed",
                     "refused",
                     "protocol",
                     "busy",
@@ -10105,9 +10117,13 @@
                     "string",
                     "null"
                   ],
-                  "description": "Why it is not connected: unreachable (nothing answers there), refused (the code is not the receiver's), protocol (its version of Mimvox does not fit this one), busy (it works for another computer), lost (the connection broke); null while connected, turned off or before the first try",
+                  "description": "Why it is not connected: unreachable (that computer is off, asleep or in another network), closed (it is on, but no Mimvox waits for work there), firewall (it is on and gives no answer: a firewall is in the way, or on Windows no Mimvox waits there), silent (no answer from outside this network: off, or a firewall), not_allowed (this computer does not let Mimvox reach it), refused (the code is not the receiver's), protocol (its version of Mimvox does not fit this one), busy (it works for another computer), lost (the connection broke); null while connected, turned off or before the first try",
                   "enum": [
                     "unreachable",
+                    "closed",
+                    "firewall",
+                    "silent",
+                    "not_allowed",
                     "refused",
                     "protocol",
                     "busy",
@@ -10620,9 +10636,13 @@
                     "string",
                     "null"
                   ],
-                  "description": "Why it is not connected: unreachable (nothing answers there), refused (the code is not the receiver's), protocol (its version of Mimvox does not fit this one), busy (it works for another computer), lost (the connection broke); null while connected, turned off or before the first try",
+                  "description": "Why it is not connected: unreachable (that computer is off, asleep or in another network), closed (it is on, but no Mimvox waits for work there), firewall (it is on and gives no answer: a firewall is in the way, or on Windows no Mimvox waits there), silent (no answer from outside this network: off, or a firewall), not_allowed (this computer does not let Mimvox reach it), refused (the code is not the receiver's), protocol (its version of Mimvox does not fit this one), busy (it works for another computer), lost (the connection broke); null while connected, turned off or before the first try",
                   "enum": [
                     "unreachable",
+                    "closed",
+                    "firewall",
+                    "silent",
+                    "not_allowed",
                     "refused",
                     "protocol",
                     "busy",

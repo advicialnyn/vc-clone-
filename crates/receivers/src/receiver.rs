@@ -618,6 +618,13 @@ fn outgoing() -> Option<IpAddr> {
     socket.local_addr().ok().map(|a| a.ip())
 }
 
+/// The network card other computers reach this one by.
+#[cfg(target_os = "linux")]
+pub(crate) fn interface() -> Option<String> {
+    let own = own_addresses();
+    if_addrs::get_if_addrs().ok()?.into_iter().find(|i| own.first() == Some(&i.ip())).map(|i| i.name)
+}
+
 /// The addresses other computers reach this one at, the likeliest first and IPv4 before IPv6.
 pub fn own_addresses() -> Vec<IpAddr> {
     let found = if_addrs::get_if_addrs().unwrap_or_default();

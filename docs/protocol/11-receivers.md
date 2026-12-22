@@ -33,6 +33,13 @@ flowchart LR
 - The code is in `<data>/receiver.json`, `{"code"}`, readable by its owner only; the app and `mimvox-server receive`
   share it.
 
+- The receiver looks itself whether its firewall lets others in, before anybody connects, and says so (`firewall.rs`).
+  Windows: the rules for this program and port in the kind of network it is in. **Allow** in the app adds one rule, for
+  private networks only, through the administrator question of Windows; in a public network the app opens the network
+  settings instead. macOS: the state of the application firewall. Linux: whether ufw is on, or firewalld without the port
+  open. What cannot be read is not mentioned; the host's `reason` covers it. `mimvox-server receive` says the same and
+  changes nothing.
+
 ## Frames
 
 Every Noise message goes behind its length, a `u16` (big endian). Both messages of the handshake have an empty payload,
@@ -107,8 +114,18 @@ the engine.
 
 - `{"event":"ready"}` once it runs, before it is connected. It connects by itself, again after 1, 2, 4 ... 30 s.
 - `{"event":"state","connected":true,"name","app","system","device","models","busy"}` and
-  `{"event":"state","connected":false,"reason"}`, `reason` one of `unreachable`, `refused` (wrong code), `protocol`,
-  `busy`, `lost`; with `busy` also `by`, the name of the host it helps, with `protocol` also `app`, the receiver's version.
+  `{"event":"state","connected":false,"reason"}`, `reason` one of `refused` (wrong code), `protocol`,
+  `busy`, `lost` and those below; with `busy` also `by`, the name of the host it helps, with `protocol` also `app`, the receiver's version.
+- Without a connection the reason says what the network knows, so that the app can say what to do:
+  - `closed`: the computer answers that nothing listens there.
+  - `firewall`: no answer, or one that there is no way, from a computer that has answered for its address in this network
+    (ARP: `/proc/net/arp`, `SendARP`, `arp -n`; IPv4 only). A closed port of Windows is as silent, so it can also be that
+    no Mimvox waits there. Not said within 60 s of the end of a connection: the network then still knows a computer that
+    was turned off.
+  - `unreachable`: nobody answered for the address in this network, or its name is not known: off, asleep or moved.
+  - `silent`: no answer from an address outside this network, off or behind a firewall.
+  - `not_allowed`: the system of the host refused, by its own firewall or, on macOS, without having asked the network, as
+    it does while Mimvox has no permission for the local network.
 - `synth`: `{"backend","text","lang","reference","params","timbre"?,"out"}` with paths of the host. The link sends what the
   receiver lacks, and writes the WAV to `out` only when it is whole and its hash is right.
 - A clip goes over as `reference.wav`, the transcript beside it as `reference.omnivoice.json`, and only while its `sig` is

@@ -1964,7 +1964,8 @@ pub struct Receiver {
     pub on: bool,
     #[serde(default)]
     pub connected: bool,
-    /// Why it is not connected: `unreachable`, `lost`, `refused`, `protocol` or `busy`.
+    /// Why it is not connected: `unreachable`, `closed`, `firewall`, `silent`, `not_allowed`, `lost`, `refused`,
+    /// `protocol` or `busy`.
     #[serde(default)]
     pub reason: Option<String>,
     /// The Mimvox it helps when the reason is `busy`.

@@ -258,7 +258,7 @@ async fn why_it_is_not_connected_is_told_once_and_it_comes_back_by_itself() {
 }
 
 #[tokio::test]
-async fn nobody_at_the_address_is_unreachable() {
+async fn a_computer_where_no_mimvox_listens_is_told_from_one_that_is_off() {
     let mut test = Test::new().await;
     let port = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
     let (_engine, orders) = mpsc::unbounded_channel();
@@ -266,8 +266,9 @@ async fn nobody_at_the_address_is_unreachable() {
     let way = Way::Computer { host: "127.0.0.1".into(), port, code: Code::random() };
     let link = tokio::spawn(serve(way, test.path("far"), orders, out));
     test.answers = answers;
-    assert_eq!(test.said().await, json!({ "event": "state", "connected": false, "reason": "unreachable" }));
+    assert_eq!(test.said().await, json!({ "event": "state", "connected": false, "reason": "closed" }));
     link.abort();
+    assert_eq!(reach::dial("nobody.invalid", port, false).await.err(), Some("unreachable"));
 }
 
 #[tokio::test]

@@ -4,6 +4,7 @@ use std::time::Duration;
 
 use mimvox_licence::Mode;
 use mimvox_receivers::address::{self as pairing, Code};
+use mimvox_receivers::firewall::{self, Allowed, Firewall};
 use mimvox_receivers::receiver::{self as listener, Failure, Listen, Receiver, Status};
 use mimvox_receivers::{PORT, code};
 use rune::{Align, Cx, El, ScrollSpec, Tx, col, el, row, text};
@@ -39,8 +40,12 @@ pub struct ReceiverState {
     code_failed: bool,
     status: Status,
     confirm_new_code: bool,
-    /// A computer has connected at least once: no firewall is in the way.
+    /// A computer has connected at least once: a firewall whose rules cannot be read is not in the way.
     reached: bool,
+    /// None until it was looked at.
+    firewall: Option<Firewall>,
+    /// The question of Windows is open.
+    allowing: bool,
     /// When a block was last being made, on the app's clock.
     worked_at: Option<f64>,
 }
@@ -65,6 +70,8 @@ impl ReceiverState {
             status: Status::Off,
             confirm_new_code: false,
             reached: saved["reached"] == json!(true),
+            firewall: None,
+            allowing: false,
             worked_at: None,
         }
     }
@@ -159,6 +166,50 @@ fn save(s: &mut AppState) {
 pub fn on_focus(s: &mut AppState) {
     if on(s) && s.receiver.looked {
         s.receiver.addresses = listener::own_addresses();
+        look_at_firewall();
+    }
+}
+
+fn look_at_firewall() {
+    std::thread::spawn(|| {
+        let found = firewall::look(PORT);
+        super::events::post(move |s| s.receiver.firewall = Some(found));
+    });
+}
+
+fn allow(s: &mut AppState) {
+    if s.shell.scripted() || std::mem::replace(&mut s.receiver.allowing, true) {
+        return;
+    }
+    std::thread::spawn(|| {
+        let allowed = firewall::allow(PORT);
+        let found = firewall::look(PORT);
+        super::events::post(move |s| {
+            s.receiver.allowing = false;
+            s.receiver.firewall = Some(found);
+            if allowed != Allowed::Refused && found == Firewall::Windows {
+                shell::toast(s, Tone::Danger, t("receiver.firewall_failed"));
+            }
+        });
+    });
+}
+
+fn open_settings(s: &AppState, found: Firewall) {
+    if !s.shell.scripted() {
+        std::thread::spawn(move || {
+            if let Err(e) = firewall::open_settings(found) {
+                eprintln!("mimvox: cannot open the settings of the system: {e}");
+            }
+        });
+    }
+}
+
+/// What the firewall keeps out, while nobody is connected.
+fn blocked(s: &AppState) -> Option<Firewall> {
+    match s.receiver.firewall? {
+        Firewall::Open | Firewall::Unknown => None,
+        Firewall::Linux if s.receiver.reached => None,
+        blocks => Some(blocks),
     }
 }
 
@@ -193,6 +244,7 @@ pub fn settle(s: &mut AppState, tx: &mut Tx) -> bool {
     if wanted && !s.receiver.looked {
         s.receiver.looked = true;
         s.receiver.addresses = listener::own_addresses();
+        look_at_firewall();
         changed = true;
     }
     if wanted && s.receiver.code.is_none() && !s.receiver.code_failed {
@@ -395,20 +447,46 @@ enum Link {
     Broken(Tone),
 }
 
+#[derive(Clone, Copy, PartialEq)]
+enum Act {
+    Nothing,
+    TryAgain,
+    Allow,
+    Settings(Firewall),
+}
+
 struct Look {
     link: Link,
     title: String,
     detail: String,
-    retry: bool,
+    act: Act,
+}
+
+fn firewall_look(found: Firewall) -> Look {
+    let blocks = |detail: String, act| Look {
+        link: Link::Broken(Tone::Warning),
+        title: t("receiver.firewall"),
+        detail,
+        act,
+    };
+    match found {
+        Firewall::WindowsPublic => blocks(t("receiver.firewall_public"), Act::Settings(found)),
+        Firewall::Mac => blocks(t("receiver.firewall_mac"), Act::Settings(found)),
+        Firewall::Linux => {
+            let look = blocks(tf("receiver.firewall_linux", &[("port", &PORT)]), Act::Nothing);
+            Look { title: t("receiver.firewall_on"), ..look }
+        }
+        _ => blocks(t("receiver.firewall_windows"), Act::Allow),
+    }
 }
 
 fn look(s: &AppState) -> Look {
-    let said = |link, title: String| Look { link, title, detail: t("receiver.leave_open"), retry: false };
-    let broken = |tone, title: String, detail: String| Look { link: Link::Broken(tone), title, detail, retry: true };
+    let said = |link, title: String| Look { link, title, detail: t("receiver.leave_open"), act: Act::Nothing };
+    let broken = |tone, title: String, detail: String| Look { link: Link::Broken(tone), title, detail, act: Act::TryAgain };
     let failed = |detail| broken(Tone::Danger, t("receiver.cannot_connect"), detail);
     if commercial(s) {
         let look = broken(Tone::Warning, t("receiver.not_ready"), t("receiver.commercial"));
-        return Look { retry: false, ..look };
+        return Look { act: Act::Nothing, ..look };
     }
     if s.receiver.code_failed {
         return failed(t("receiver.code_unsaved"));
@@ -417,7 +495,7 @@ fn look(s: &AppState) -> Look {
         && !setuprun::running(s)
     {
         let look = broken(Tone::Danger, t("receiver.not_ready"), t("receiver.not_ready_detail"));
-        return Look { retry: false, ..look };
+        return Look { act: Act::Nothing, ..look };
     }
     match &s.receiver.status {
         Status::Failed(Failure::PortInUse(_)) => failed(t("receiver.port_in_use")),
@@ -430,6 +508,7 @@ fn look(s: &AppState) -> Look {
         Status::Listening(_) if address(s).is_none() => {
             broken(Tone::Warning, t("receiver.no_network"), t("receiver.no_network_detail"))
         }
+        Status::Listening(_) if let Some(found) = blocked(s) => firewall_look(found),
         Status::Listening(_) if matches!(s.shell.engine, EngineStatus::Ready { .. }) => {
             said(Link::Dots, t("receiver.waiting"))
         }
@@ -495,10 +574,21 @@ fn status(s: &AppState, p: Palette) -> El {
         detail,
         there,
     ));
-    let retry = look.retry.then(|| {
-        let again = Button::new(t("receiver.try_again")).primary().icon(&icons::REFRESH).key("receiver-retry");
-        again.on_press(try_again).build(p)
-    });
+    let act = match look.act {
+        Act::Nothing => None,
+        Act::TryAgain => {
+            let again = Button::new(t("receiver.try_again")).primary().icon(&icons::REFRESH).key("receiver-retry");
+            Some(again.on_press(try_again).build(p))
+        }
+        Act::Allow => {
+            let allowing = Button::new(t("receiver.firewall_allow")).primary().key("receiver-allow");
+            Some(allowing.disabled(s.receiver.allowing).on_press(allow).build(p))
+        }
+        Act::Settings(found) => {
+            let open = Button::new(t("receiver.firewall_settings")).primary().key("receiver-settings");
+            Some(open.on_press(move |s| open_settings(s, found)).build(p))
+        }
+    };
     let said = col()
         .key("receiver-status")
         .role("status")
@@ -508,19 +598,7 @@ fn status(s: &AppState, p: Palette) -> El {
         .items_center()
         .child(text(look.title).font(ty::DISPLAY).color(p.text).align(Align::Center).wrap())
         .child(text(look.detail).font(ty::BODY).color(p.text_dim).align(Align::Center).wrap());
-    col().w_full().gap(18.0).items_center().child(pair).child(said).children(retry)
-}
-
-/// Until their question about the network is answered, Windows and macOS let no computer connect, and say nothing.
-fn firewall_note(s: &AppState) -> Option<String> {
-    let said = if cfg!(target_os = "macos") {
-        t("receiver.firewall_mac")
-    } else if cfg!(any(windows, test)) || s.shell.scripted() {
-        t("receiver.firewall_windows")
-    } else {
-        return None;
-    };
-    (!s.receiver.reached).then_some(said)
+    col().w_full().gap(18.0).items_center().child(pair).child(said).children(act)
 }
 
 fn caption(p: Palette, said: String) -> El {
@@ -549,8 +627,7 @@ fn address_card(s: &AppState, p: Palette) -> Option<El> {
         .gap(10.0)
         .child(head.child(renew.on_press(|s| s.receiver.confirm_new_code = true).build(p)))
         .child(row().w_full().gap(10.0).center_y().child(well).child(copy));
-    let waiting = look(s).link == Link::Dots;
-    if waiting {
+    if look(s).link == Link::Dots || matches!(s.receiver.status, Status::Listening(_)) {
         card = card.child(text(t("receiver.waiting_detail")).font(ty::BODY).color(p.text_dim).wrap());
     }
     if s.receiver.confirm_new_code {
@@ -568,8 +645,7 @@ fn address_card(s: &AppState, p: Palette) -> Option<El> {
         let which = caption(p, t("receiver.which_address")).w(260.0).grow(1.0);
         card = card.child(row().w_full().gap(12.0).center_y().flex_wrap().child(pick).child(which));
     }
-    card = card.child(caption(p, t("receiver.address_detail")));
-    Some(card.children(firewall_note(s).filter(|_| waiting).map(|note| caption(p, note))))
+    Some(card.child(caption(p, t("receiver.address_detail"))))
 }
 
 fn new_code_ask(p: Palette) -> El {
@@ -678,6 +754,26 @@ fn scene_no_network(s: &mut AppState) {
     s.receiver.addresses.clear();
 }
 
+fn scene_firewall(s: &mut AppState) {
+    scene_waiting(s);
+    s.receiver.firewall = Some(Firewall::Windows);
+}
+
+fn scene_firewall_public(s: &mut AppState) {
+    scene_waiting(s);
+    s.receiver.firewall = Some(Firewall::WindowsPublic);
+}
+
+fn scene_firewall_mac(s: &mut AppState) {
+    scene_waiting(s);
+    s.receiver.firewall = Some(Firewall::Mac);
+}
+
+fn scene_firewall_linux(s: &mut AppState) {
+    scene_waiting(s);
+    s.receiver.firewall = Some(Firewall::Linux);
+}
+
 fn scene_port_taken(s: &mut AppState) {
     scene(s, Status::Failed(Failure::PortInUse(PORT)));
 }
@@ -726,6 +822,10 @@ pub fn scenes() -> &'static [super::Scene] {
         ("receiver_getting_ready", scene_getting_ready),
         ("receiver_engine_stopped", scene_engine_stopped),
         ("receiver_no_network", scene_no_network),
+        ("receiver_firewall", scene_firewall),
+        ("receiver_firewall_public", scene_firewall_public),
+        ("receiver_firewall_mac", scene_firewall_mac),
+        ("receiver_firewall_linux", scene_firewall_linux),
         ("receiver_port_taken", scene_port_taken),
         ("receiver_port_denied", scene_port_denied),
         ("receiver_start_failed", scene_start_failed),
@@ -823,6 +923,27 @@ mod tests {
         licence::demo(&mut s, true, true);
         turn_on(&mut s);
         assert!(!on(&s));
+    }
+
+    #[test]
+    fn a_firewall_is_named_only_while_it_is_in_the_way() {
+        let mut s = AppState::default();
+        scene_waiting(&mut s);
+        for quiet in [Firewall::Open, Firewall::Unknown] {
+            s.receiver.firewall = Some(quiet);
+            assert_eq!(look(&s).title, t("receiver.waiting"), "{quiet:?}");
+        }
+        s.receiver.firewall = Some(Firewall::Linux);
+        assert!(look(&s).detail.contains("7862"));
+        s.receiver.reached = true;
+        assert_eq!(look(&s).title, t("receiver.waiting"), "a computer has connected through it");
+        s.receiver.firewall = Some(Firewall::Windows);
+        assert!(look(&s).act == Act::Allow);
+        s.receiver.status = Status::Connected { name: "Anna's laptop".into() };
+        assert!(look(&s).link == Link::Quiet);
+        scene_firewall_public(&mut s);
+        let shown = keys(s);
+        assert!(has(&shown, "receiver-settings") && !has(&shown, "receiver-allow"));
     }
 
     #[test]

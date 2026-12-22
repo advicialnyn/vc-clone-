@@ -10,23 +10,24 @@ use std::time::Duration;
 use anyhow::{Context, bail};
 use mimvox_engine_client::path::FullPath;
 use serde_json::{Value, json};
-use tokio::net::TcpStream;
 use tokio::sync::mpsc::{self, UnboundedReceiver, UnboundedSender};
 use tokio::task::JoinSet;
-use tokio::time::timeout;
+use tokio::time::{Instant, timeout};
 
 use crate::address::{self, Address, Code};
 use crate::channel::{self, Fault, Folder, HashedFile, Incoming, Received, Receiver, Sender};
+use crate::reach;
 use crate::receiver::computer_name;
 use crate::wire::{FileRef, Hello, Message, State};
 use card::Card;
 use files::Files;
 
 const APP: &str = env!("CARGO_PKG_VERSION");
-const CONNECT_LIMIT: Duration = Duration::from_secs(10);
 const HELLO_LIMIT: Duration = Duration::from_secs(10);
 const FIRST_WAIT: Duration = Duration::from_secs(1);
 const LAST_WAIT: Duration = Duration::from_secs(30);
+/// A neighbour is remembered for up to 45 s and asked about for 8 s more before Linux gives it up.
+const LEFT: Duration = Duration::from_secs(60);
 const MAX_RESULT: u64 = 1 << 28;
 
 /// Why there is no connection, in the words of the `state` event.
@@ -55,7 +56,7 @@ impl From<Fault> for Why {
     fn from(fault: Fault) -> Self {
         why(match fault {
             Fault::Refused => "refused",
-            Fault::Silent => "unreachable",
+            Fault::Silent => reach::UNREACHABLE,
             Fault::Lost(_) | Fault::Broken(_) => "lost",
         })
     }
@@ -119,11 +120,11 @@ struct Peer {
 }
 
 impl Way {
-    async fn connect(&mut self, results: Folder) -> Result<Peer, Why> {
+    /// `left`: the receiver was connected a moment ago.
+    async fn connect(&mut self, results: Folder, left: bool) -> Result<Peer, Why> {
         let (tx, mut rx) = match self {
             Self::Computer { host, port, code } => {
-                let dial = timeout(CONNECT_LIMIT, TcpStream::connect((host.as_str(), *port)));
-                let stream = dial.await.ok().and_then(Result::ok).ok_or_else(|| why("unreachable"))?;
+                let stream = reach::dial(host, *port, left).await.map_err(why)?;
                 let _ = stream.set_nodelay(true);
                 channel::connect(stream, code, results).await?
             }
@@ -132,7 +133,7 @@ impl Way {
         let hello =
             Hello { protocol: crate::PROTOCOL, app: APP.into(), name: computer_name(), system: "".into(), state: None };
         tx.send(&Message::Hello(hello)).await?;
-        match timeout(HELLO_LIMIT, rx.recv()).await.map_err(|_| why("unreachable"))?? {
+        match timeout(HELLO_LIMIT, rx.recv()).await.map_err(|_| why(reach::UNREACHABLE))?? {
             Incoming::Message(Message::Hello(hello)) if hello.protocol == crate::PROTOCOL => Ok(Peer { hello, tx, rx }),
             Incoming::Message(Message::Hello(hello)) => Err(refused("protocol", hello.app)),
             Incoming::Message(Message::Error { code, message, .. }) => Err(refused(&code, message)),
@@ -162,15 +163,16 @@ async fn serve(mut way: Way, data_dir: FullPath, orders: UnboundedReceiver<Value
     let results = Folder { path: data_dir, private: false, max_file: MAX_RESULT };
     let mut link = Link { orders, out, files: Files::default(), shown: None };
     let mut wait = FIRST_WAIT;
+    let mut met_until: Option<Instant> = None;
     loop {
-        let Ok(met) = link.unconnected(way.connect(results.clone())).await else { break };
+        let left = met_until.is_some_and(|at| at.elapsed() < LEFT);
+        let Ok(met) = link.unconnected(way.connect(results.clone(), left)).await else { break };
         let ended = match met {
             Ok(peer) => {
                 wait = FIRST_WAIT;
-                match link.session(peer).await {
-                    Ok(ended) => ended,
-                    Err(Quit) => break,
-                }
+                let Ok(ended) = link.session(peer).await else { break };
+                met_until = Some(Instant::now());
+                ended
             }
             Err(ended) => ended,
         };

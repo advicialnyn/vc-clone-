@@ -5,7 +5,9 @@ pub mod bridge;
 pub mod channel;
 pub mod code;
 pub mod files;
+pub mod firewall;
 pub mod link;
+mod reach;
 pub mod receiver;
 pub mod wire;
 

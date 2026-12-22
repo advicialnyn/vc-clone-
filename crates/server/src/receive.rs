@@ -4,6 +4,7 @@ use mimvox_api::Hub;
 use mimvox_engine_client::EngineConfig;
 use mimvox_engine_client::path::FullPath;
 use mimvox_licence::Mode;
+use mimvox_receivers::firewall::{self, Firewall};
 use mimvox_receivers::receiver::{Failure, Listen, Receiver, Status, computer_name, own_addresses};
 use mimvox_receivers::{address, code};
 use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
@@ -85,13 +86,28 @@ async fn listen(options: &Options, data_dir: &FullPath, hub: &Hub) -> anyhow::Re
     } else if !others.is_empty() {
         eprintln!("mimvox-server: other addresses of this computer: {}", others.join(", "));
     }
-    // Without a desktop nobody sees the question of the firewall, and it drops every connection in silence.
-    if cfg!(windows) {
-        eprintln!(
-            "mimvox-server: if the host cannot connect, allow mimvox-server in Windows Firewall for private networks"
-        );
+    if let Some(said) = in_the_way(tokio::task::spawn_blocking(move || firewall::look(port)).await?, port) {
+        eprintln!("mimvox-server: {said}");
     }
     follow(&mut statuses).await
+}
+
+fn in_the_way(found: Firewall, port: u16) -> Option<String> {
+    Some(match found {
+        Firewall::Open | Firewall::Unknown => return None,
+        Firewall::Windows => "Windows Firewall lets no other computer in: allow this program in it for private networks, \
+             under \"Allow an app through firewall\""
+            .into(),
+        Firewall::WindowsPublic => "Windows Firewall lets no other computer in, because this network is set to public: \
+             if it is your own, set it to private, and allow this program for private networks"
+            .into(),
+        Firewall::Mac => "the firewall of this Mac lets no other computer in: allow incoming connections for this \
+             program in its options"
+            .into(),
+        Firewall::Linux => {
+            format!("this computer has a firewall: a host gets in only when it lets TCP port {port} through")
+        }
+    })
 }
 
 fn why(failure: Failure) -> anyhow::Error {
