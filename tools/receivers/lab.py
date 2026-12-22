@@ -934,6 +934,23 @@ def host_busy(host: Host, receiver: Receiver, proxy: Proxy) -> None:
     host.hogs.append(Hog(host.machine, host.runtime, "--busy"))
 
 
+def second_host(host: Host, receiver: Receiver, proxy: Proxy) -> None:
+    """Another host asks for the receiver in use: it hears by whom, and the first one's work goes on."""
+    host.made(4, receiver.machine.name)
+    link = {"MIMVOX_LINK": str(Path(host.args.server).resolve())}
+    with Engine(machines()["other"], host.out / "other-host.log", link) as other:
+        for shown in other.call("receivers.list")["receivers"]:
+            other.call("receivers.remove", id=shown["id"])
+        other.call("receivers.add", address=receiver.address)
+        end = time.monotonic() + 60
+        while (shown := other.call("receivers.list")["receivers"][0])["reason"] != "busy":
+            if time.monotonic() > end:
+                raise LabError(f"the second host does not hear that the receiver is in use: {shown}")
+            time.sleep(0.5)
+        print(f"the second host: {shown['reason']}, in use by {shown['by']}", flush=True)
+        host.made(3, receiver.machine.name)
+
+
 FAULTS: dict[str, Callable[[Host, Receiver, Proxy], None]] = {
     "freeze": pulled_cable,
     "sleep": asleep,
@@ -948,6 +965,7 @@ FAULTS: dict[str, Callable[[Host, Receiver, Proxy], None]] = {
     "card-full": card_full,
     "receiver-busy": receiver_busy,
     "host-busy": host_busy,
+    "second-host": second_host,
 }
 
 
