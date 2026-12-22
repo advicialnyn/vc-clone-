@@ -234,6 +234,8 @@
   "queue.waits_for": "Wartet: {why}",
   "queue.empty_title": "Die Warteschlange ist leer",
   "queue.empty_sub": "Klicken Sie unter „Sprechen“ auf „Erzeugen“. Fügen Sie beliebig viele Texte hinzu: Sie werden nacheinander erzeugt, auch über Nacht.",
+  "queue.model_language": "{model} spricht kein {lang}.",
+  "queue.voice_gone": "Die Stimme dieses Textes gibt es nicht mehr.",
   "train.status_paused": "Pausiert {epoch}/{total}",
   "train.status_pausing": "Wird pausiert",
   "train.status_resuming": "Wird fortgesetzt",

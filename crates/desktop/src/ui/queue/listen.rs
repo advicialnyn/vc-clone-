@@ -249,6 +249,7 @@ pub(in crate::ui) mod tests {
             lang: String::new(),
             preset: String::new(),
             params: json!({}),
+            accent: None,
             starts: 0,
             path: None,
             play: None,

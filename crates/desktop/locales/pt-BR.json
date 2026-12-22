@@ -234,6 +234,8 @@
   "queue.waits_for": "Aguardando: {why}",
   "queue.empty_title": "Nada na fila",
   "queue.empty_sub": "Clique em Gerar na aba Falar. Adicione quantos textos quiser: eles são gerados um após o outro, até durante a noite.",
+  "queue.model_language": "{model} não fala {lang}.",
+  "queue.voice_gone": "A voz deste texto não existe mais.",
   "train.status_paused": "Pausado {epoch}/{total}",
   "train.status_pausing": "Pausando",
   "train.status_resuming": "Retomando",

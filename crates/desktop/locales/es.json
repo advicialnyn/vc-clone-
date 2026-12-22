@@ -234,6 +234,8 @@
   "queue.waits_for": "En espera: {why}",
   "queue.empty_title": "No hay nada en la cola",
   "queue.empty_sub": "Pulsa Generar en Hablar. Añade todos los textos que quieras: se generan uno tras otro, incluso durante la noche.",
+  "queue.model_language": "{model} no habla {lang}.",
+  "queue.voice_gone": "La voz de este texto ya no existe.",
   "train.status_paused": "En pausa {epoch}/{total}",
   "train.status_pausing": "Pausando",
   "train.status_resuming": "Reanudando",

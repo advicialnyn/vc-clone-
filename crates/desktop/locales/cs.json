@@ -237,6 +237,8 @@
   "queue.waits_for": "Čeká se: {why}",
   "queue.empty_title": "Fronta je prázdná",
   "queue.empty_sub": "Stiskněte Generovat na kartě Řeč. Přidejte libovolný počet textů: zpracují se jeden po druhém, třeba i přes noc.",
+  "queue.model_language": "{model} tímto jazykem nemluví ({lang}).",
+  "queue.voice_gone": "Hlas tohoto textu už neexistuje.",
   "train.status_paused": "Pozastaveno {epoch}/{total}",
   "train.status_pausing": "Pozastavuje se",
   "train.status_resuming": "Obnovuje se",

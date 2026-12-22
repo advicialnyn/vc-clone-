@@ -237,6 +237,8 @@
   "queue.waits_for": "Oczekiwanie: {why}",
   "queue.empty_title": "Kolejka jest pusta",
   "queue.empty_sub": "Naciśnij Generuj na karcie Mowa. Dodaj dowolną liczbę tekstów: powstaną jeden po drugim, nawet przez noc.",
+  "queue.model_language": "{model} nie mówi w tym języku ({lang}).",
+  "queue.voice_gone": "Głos tego tekstu już nie istnieje.",
   "train.status_paused": "Wstrzymano {epoch}/{total}",
   "train.status_pausing": "Wstrzymywanie",
   "train.status_resuming": "Wznawianie",

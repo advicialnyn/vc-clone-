@@ -165,7 +165,10 @@ fn heading(p: Palette, said: String) -> El {
 }
 
 fn meta(s: &AppState, item: &Item) -> String {
-    let mut parts = vec![item.voice.clone(), models::name(s, item)];
+    let mut parts = vec![item.voice.clone()];
+    if !models::has_chip(s, item) {
+        parts.push(models::name(s, item));
+    }
     match item.status {
         Status::Waiting | Status::Running => parts.push(lang::name(&item.lang)),
         Status::Done => {
@@ -231,6 +234,7 @@ fn item_row(s: &AppState, p: Palette, item: &Item) -> El {
             .child(lead)
             .child(said)
             .children((item.status == Status::Running).then(|| progress(s)).flatten().map(|made| part(p, made)))
+            .children(models::has_chip(s, item).then(|| models::chip(s, p, item)))
             .children(matches!(item.status, Status::Failed | Status::Stopped).then(|| retry_button(p, id)))
             .child(if item.status == Status::Running { stop_button(p) } else { remove_button(p, id) }),
     )
@@ -281,6 +285,7 @@ fn demo(s: &mut AppState, said: &str, voice: &str, lang: &str, model: &str) -> u
         lang: lang.into(),
         preset: String::new(),
         params: json!({ "model": model, "exact_stress": true }),
+        accent: None,
     };
     s.queue.add(new, 0.0)
 }
@@ -298,6 +303,7 @@ pub(in crate::ui) fn demo_waiting(s: &mut AppState) {
 
 fn scene_empty(s: &mut AppState) {
     speak::demo_voice(s, true);
+    speak::demo_models(s);
     s.screen = Screen::Queue;
 }
 
@@ -305,7 +311,6 @@ const YESTERDAY: &str = "Yesterday's text, made while the computer had nothing e
 
 fn scene_mixed(s: &mut AppState) {
     scene_empty(s);
-    speak::demo_models(s);
     let done = demo(s, YESTERDAY, "Sage", "en", "auto");
     s.queue.started(done);
     let made = Made {
@@ -361,6 +366,16 @@ fn scene_paused(s: &mut AppState) {
     s.queue.set_paused(true);
 }
 
+fn scene_model_menu(s: &mut AppState) {
+    scene_mixed(s);
+    s.queue.menu = Some(models::Menu::Change(6));
+}
+
+fn scene_model_menu_commercial(s: &mut AppState) {
+    scene_model_menu(s);
+    licence::demo(s, true, true);
+}
+
 fn scene_clear_confirm(s: &mut AppState) {
     scene_mixed(s);
     s.queue.clearing = true;
@@ -378,6 +393,8 @@ pub fn scenes() -> &'static [crate::ui::Scene] {
         ("queue_mixed", scene_mixed),
         ("queue_both_modes", scene_both_modes),
         ("queue_paused", scene_paused),
+        ("queue_model_menu", scene_model_menu),
+        ("queue_model_menu_commercial", scene_model_menu_commercial),
         ("queue_clear_confirm", scene_clear_confirm),
         ("queue_waits", scene_waits),
     ]
@@ -511,6 +528,93 @@ mod tests {
             });
             assert!(says(&rt, &line(&["Sage", &model, &fmt_time(151.0), &made])), "the engine did not say: {lang}");
         }
+    }
+
+    #[test]
+    fn the_model_of_a_waiting_failed_or_stopped_item_is_changed_in_its_menu() {
+        let _heavy = CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        let mut rt = drawn(scene_mixed);
+        assert_eq!(keys(&rt, "queue-model-"), ["5", "5-name", "6", "6-name", "3", "3-name", "2", "2-name"]);
+        for id in [5, 3, 2] {
+            let was = rt.state.queue.get(id).unwrap().clone();
+            click(&mut rt, &format!("queue-model-{id}"));
+            click(&mut rt, "queue-pick-dots");
+            let item = rt.state.queue.get(id).unwrap();
+            assert_eq!((&item.params["model"], item.status), (&json!("dots"), was.status), "{id}");
+            assert_eq!(label(&rt, &format!("queue-model-{id}")), tf("speak.model_chip", &[("model", &"dots.tts")]));
+            assert_eq!(keys(&rt, "queue-pick-").len(), 0, "the menu closed");
+        }
+        assert_eq!(rt.state.queue.items.iter().map(|i| i.id).collect::<Vec<_>>(), [1, 2, 3, 4, 5, 6]);
+    }
+
+    #[test]
+    fn the_menu_offers_what_speak_offers_and_dims_what_cannot_read_the_item() {
+        let _heavy = CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        for (commercial, cannot) in [(false, vec!["voxcpm", "chatterbox", "qwen"]), (true, vec![])] {
+            let setup = move |s: &mut AppState| {
+                scene_mixed(s);
+                licence::demo(s, true, commercial);
+            };
+            let mut rt = drawn(setup);
+            click(&mut rt, "queue-model-6");
+            let mut speak = drawn(|s| {
+                setup(s);
+                s.screen = Screen::Speak;
+                speak::set_language(s, "uk");
+                s.speak.model_menu = true;
+            });
+            speak.frame(0.1);
+            let offered = keys(&speak, "speak-model-");
+            let ours = keys(&rt, "queue-pick-");
+            assert!(ours.len() == 8 && ours.iter().all(|id| offered.contains(id)), "{ours:?} {offered:?}");
+            let order: Vec<_> = offered.into_iter().filter(|id| ours.contains(id)).collect();
+            assert_eq!(ours, order);
+            for id in cannot {
+                let _ = rt.try_click(&format!("queue-pick-{id}"));
+                rt.frame(0.1);
+                assert_eq!(rt.state.queue.get(6).unwrap().params["model"], "auto", "{id}");
+                assert!(!keys(&rt, "queue-pick-").is_empty(), "the menu stays");
+            }
+            let why = tf("queue.model_language", &[("model", &"VoxCPM2"), ("lang", &lang::name("uk"))]);
+            assert!(says(&rt, &why));
+            assert_eq!(says(&rt, &t("licence.why_stress")), commercial);
+            let _ = rt.try_click("queue-pick-holos");
+            assert_eq!(rt.state.queue.get(6).unwrap().params["exact_stress"], true);
+        }
+    }
+
+    #[test]
+    fn the_menu_closes_when_the_item_starts() {
+        let _heavy = CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        let mut rt = drawn(scene_paused);
+        click(&mut rt, "queue-model-1");
+        assert!(!keys(&rt, "queue-pick-").is_empty());
+        rt.state.queue.started(1);
+        rt.state.queue.failed(1, "no".into());
+        assert!(rt.state.queue.menu.is_none());
+    }
+
+    #[test]
+    fn without_a_choice_of_models_the_model_is_plain_text() {
+        let _heavy = CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        let rt = drawn(|s| {
+            scene_mixed(s);
+            s.shell.speech_models.truncate(1);
+        });
+        assert_eq!(keys(&rt, "queue-model-"), ["6", "6-name"], "HolosTTS is a choice in Ukrainian");
+        assert!(says(&rt, &["Sage", "zonos", &lang::name("en")].join(" · ")));
+    }
+
+    #[test]
+    fn an_item_whose_voice_is_gone_says_so_and_keeps_its_model() {
+        let _heavy = CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        let mut rt = drawn(|s| {
+            scene_mixed(s);
+            s.queue.items.iter_mut().for_each(|i| i.voice_id = "gone".into());
+        });
+        let _ = rt.try_click("queue-model-5");
+        rt.frame(0.1);
+        assert_eq!(keys(&rt, "queue-pick-").len(), 0);
     }
 
     fn says(rt: &Runtime<AppState>, line: &str) -> bool {

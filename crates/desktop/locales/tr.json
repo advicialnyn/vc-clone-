@@ -234,6 +234,8 @@
   "queue.waits_for": "Bekleniyor: {why}",
   "queue.empty_title": "Kuyruk boş",
   "queue.empty_sub": "Konuşma sekmesinde Oluştur'a basın. İstediğiniz kadar metin ekleyin: gece boyunca bile sırayla oluşturulurlar.",
+  "queue.model_language": "{model}, {lang} konuşmuyor.",
+  "queue.voice_gone": "Bu metnin sesi artık yok.",
   "train.status_paused": "Duraklatıldı {epoch}/{total}",
   "train.status_pausing": "Duraklatılıyor",
   "train.status_resuming": "Devam ediliyor",

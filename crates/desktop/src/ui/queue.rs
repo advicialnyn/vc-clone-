@@ -1,5 +1,5 @@
 pub mod listen;
-mod models;
+pub(super) mod models;
 pub mod store;
 pub mod view;
 
@@ -8,6 +8,7 @@ use super::shell::{self, EngineStatus};
 use super::{events, history, modules, playbar, speak};
 use crate::engine::EngineMsg;
 use crate::engine::path::FullPath;
+use crate::engine::protocol::NativeVoice;
 use crate::i18n::{t, tf};
 use crate::state::AppState;
 use serde::{Deserialize, Serialize};
@@ -39,6 +40,13 @@ pub enum Kind {
     Speak,
 }
 
+/// Speak's choice of the English accent, which `params` leave out where it does not apply.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Accent {
+    pub native: bool,
+    pub speaker: NativeVoice,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Item {
     pub id: u64,
@@ -55,6 +63,8 @@ pub struct Item {
     pub preset: String,
     /// The `tts.generate` params, as sent.
     pub params: serde_json::Value,
+    #[serde(default)]
+    pub accent: Option<Accent>,
     #[serde(default)]
     pub starts: u8,
     #[serde(default)]
@@ -81,6 +91,7 @@ pub struct New {
     pub lang: String,
     pub preset: String,
     pub params: serde_json::Value,
+    pub accent: Option<Accent>,
 }
 
 pub struct Made {
@@ -105,6 +116,7 @@ pub struct QueueState {
     refused: bool,
     /// The view asks before it clears the finished items.
     clearing: bool,
+    menu: Option<models::Menu>,
     /// The last item the player played; `None` is before the first item.
     pub cursor: Option<u64>,
     pub(super) play_req: Option<listen::PlayReq>,
@@ -122,6 +134,7 @@ impl Default for QueueState {
             first_new: 0,
             refused: false,
             clearing: false,
+            menu: None,
             cursor: None,
             play_req: None,
         }
@@ -150,6 +163,7 @@ impl QueueState {
             lang: new.lang,
             preset: new.preset,
             params: new.params,
+            accent: new.accent,
             starts: 0,
             path: None,
             play: None,
@@ -184,6 +198,7 @@ impl QueueState {
     }
 
     pub fn started(&mut self, id: u64) {
+        self.menu.take_if(|menu| *menu == models::Menu::Change(id));
         self.change(id, |i| {
             i.status = Status::Running;
             i.starts = i.starts.saturating_add(1);
@@ -271,6 +286,7 @@ impl QueueState {
             first_new: self.first_new,
             refused: self.refused,
             clearing: false,
+            menu: None,
             cursor,
             play_req: None,
         };
@@ -481,6 +497,7 @@ mod tests {
             lang: "en".into(),
             preset: String::new(),
             params: json!({ "text": text }),
+            accent: None,
         }
     }
     fn made() -> Made {

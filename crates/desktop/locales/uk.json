@@ -237,6 +237,8 @@
   "queue.waits_for": "Очікування: {why}",
   "queue.empty_title": "У черзі порожньо",
   "queue.empty_sub": "Натисніть «Згенерувати» на вкладці «Мовлення». Додавайте скільки завгодно текстів: вони озвучуються один за одним, навіть уночі.",
+  "queue.model_language": "{model} не говорить цією мовою ({lang}).",
+  "queue.voice_gone": "Голосу цього тексту більше немає.",
   "train.status_paused": "Пауза {epoch}/{total}",
   "train.status_pausing": "Призупинення",
   "train.status_resuming": "Відновлення",

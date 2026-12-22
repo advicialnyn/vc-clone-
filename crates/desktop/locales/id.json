@@ -231,6 +231,8 @@
   "queue.waits_for": "Menunggu: {why}",
   "queue.empty_title": "Antrean kosong",
   "queue.empty_sub": "Tekan Buat di Bicara. Tambahkan teks sebanyak yang Anda mau: semuanya dibuat satu per satu, bahkan semalaman.",
+  "queue.model_language": "{model} tidak menguasai bahasa {lang}.",
+  "queue.voice_gone": "Suara untuk teks ini sudah tidak ada.",
   "train.status_paused": "Dijeda {epoch}/{total}",
   "train.status_pausing": "Menjeda",
   "train.status_resuming": "Melanjutkan",

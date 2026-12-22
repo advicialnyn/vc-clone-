@@ -388,7 +388,11 @@ pub fn generate(s: &mut AppState) {
         &model(s),
     );
     let preset = super::book::preset(s, super::book::Job::Speak);
-    queue::add(s, queue::New { text, voice_id: voice.id, voice: voice.name, lang, preset, params });
+    let choice = queue::Accent { native: s.speak.native_accent, speaker: s.speak.native_voice };
+    queue::add(
+        s,
+        queue::New { text, voice_id: voice.id, voice: voice.name, lang, preset, params, accent: Some(choice) },
+    );
 }
 
 /// False when there is no engine to ask.
@@ -1360,7 +1364,7 @@ fn model_row(s: &AppState, p: Palette) -> Option<El> {
 
 /// The Model menu's items: HolosTTS first when it is offered, then Auto and the installed models; those for personal
 /// use only are last.
-fn model_ids(s: &AppState, code: &str) -> Vec<String> {
+pub(super) fn model_ids(s: &AppState, code: &str) -> Vec<String> {
     let holos = holos_offered(s, code).then(|| "holos".to_owned());
     let all = holos.into_iter().chain(["auto".to_owned()]).chain(s.shell.speech_models.iter().map(|m| m.id.clone()));
     let (usable, greyed): (Vec<_>, Vec<_>) = all.partition(|id| usable(s, id));
@@ -1466,6 +1470,68 @@ pub fn model_overlay(s: &AppState, p: Palette) -> Option<El> {
             .child(scrim)
             .child(glass_edge(p, panel)),
     )
+}
+
+/// One row of a menu of models, as `model_overlay` draws it; `pick` can be why it cannot be picked.
+pub(super) fn model_item(
+    s: &AppState,
+    p: Palette,
+    key: String,
+    id: &str,
+    code: &str,
+    on: bool,
+    pick: Result<impl Fn(&mut AppState) + 'static, String>,
+) -> El {
+    let why = pick.as_ref().err().cloned();
+    let help = match id {
+        "auto" => t("speak.model_auto_help"),
+        "holos" => t("speak.model_holos"),
+        _ => model_help(id),
+    };
+    let label = model_label(s, id);
+    let model = s.shell.speech_models.iter().find(|m| m.id == id).filter(|_| why.is_none());
+    let clear = model.and_then(|m| m.quality.get(code)).and_then(|status| clarity_badge(p, id, status));
+    let speed = model.filter(|m| m.speed > 0.0).map(|m| {
+        badge(p, &format!("{}×", m.speed), Tone::Neutral)
+            .key(format!("speed-{id}"))
+            .help(tf("speak.model_speed_help", &[("x", &m.speed)]))
+    });
+    let name = text(label.clone()).font(ty::LABEL).color(p.text).a11y_hidden();
+    let said = text(why.clone().unwrap_or(help)).font(ty::CAPTION).color(p.text_faint).wrap().a11y_hidden();
+    let item = row()
+        .key(key)
+        .role("button")
+        .label(label)
+        .checked(on)
+        .w_full()
+        .min_h(40.0)
+        .px(12.0)
+        .py(6.0)
+        .gap(10.0)
+        .center_y()
+        .radius(16.0)
+        .fill(if on { p.accent.alpha(0.16) } else { Color::TRANSPARENT })
+        .motion(motion::UI)
+        .child(
+            col()
+                .grow(1.0)
+                .min_w(0.0)
+                .gap(1.0)
+                .child(
+                    row()
+                        .gap(6.0)
+                        .center_y()
+                        .child(name.opacity(if why.is_some() { licence::GREYED } else { 1.0 }))
+                        .children(clear)
+                        .children(speed),
+                )
+                .child(said),
+        )
+        .child(el().w(16.0).children(on.then(|| icon_el(&icons::CHECK, 14.0, p.accent))));
+    match pick {
+        Ok(pick) => item.hover(p.glass_hover).focusable(true).on_press(pick),
+        Err(why) => item.aria_disabled(true).focusable(true).help(why),
+    }
 }
 
 pub fn model_languages(s: &AppState) -> Option<&[String]> {
@@ -2392,6 +2458,7 @@ mod autoplay_tests {
                 lang: String::new(),
                 preset: String::new(),
                 params: json!({}),
+                accent: None,
             },
             0.0,
         );

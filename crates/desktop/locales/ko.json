@@ -231,6 +231,8 @@
   "queue.waits_for": "대기 중: {why}",
   "queue.empty_title": "대기열이 비어 있습니다",
   "queue.empty_sub": "'말하기'에서 '생성'을 누르십시오. 텍스트를 원하는 만큼 추가하면 밤새라도 하나씩 차례로 생성됩니다.",
+  "queue.model_language": "{model}은(는) {lang}를 말하지 못합니다.",
+  "queue.voice_gone": "이 텍스트의 목소리가 더 이상 없습니다.",
   "train.status_paused": "일시 정지됨 {epoch}/{total}",
   "train.status_pausing": "일시 정지하는 중",
   "train.status_resuming": "재개하는 중",
