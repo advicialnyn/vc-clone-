@@ -295,11 +295,15 @@ impl QueueState {
     /// Reads the queue of the data folder now in use.
     fn read(&mut self, path: FullPath) {
         let (file, unreadable) = store::open(&path, &t("queue.engine_stopped"));
-        self.place = Some(store::Place::new(path, unreadable));
+        let to = path.parent();
+        let from = self.place.replace(store::Place::new(path, unreadable)).and_then(|place| place.path.parent());
         let moved = |file: &store::File| file.items.iter().any(|i| self.items.iter().any(|own| own.same(i)));
-        match file.filter(|file| !moved(file)) {
-            Some(file) => self.join(file),
-            None => {
+        match file {
+            Some(file) if !moved(&file) => self.join(file),
+            file => {
+                if let (Some(_), Some(from), Some(to)) = (file, from, to) {
+                    store::moved(&mut self.items, &from, &to);
+                }
                 self.dirty |= !self.items.is_empty();
                 self.loaded = true;
             }
