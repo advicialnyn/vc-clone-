@@ -64,6 +64,8 @@ pub struct PlaybarState {
     /// 0..1, kept between runs; `muted` keeps the level to come back to.
     pub volume: f32,
     pub muted: bool,
+    #[cfg(test)]
+    pub given: Vec<(&'static str, PathBuf)>,
     /// The picture covers the screen between the header and the bar; otherwise it is a thumbnail in the bar.
     pub video_big: bool,
     /// The big picture took the window full screen; `video_full_seen`: the window has been full screen since.
@@ -86,6 +88,8 @@ impl Default for PlaybarState {
                 .and_then(|v| v.as_f64())
                 .map_or(1.0, |v| (v as f32).clamp(0.0, 1.0)),
             muted: super::onboarding::setting("player_muted").and_then(|v| v.as_bool()).unwrap_or(false),
+            #[cfg(test)]
+            given: Vec::new(),
             video_big: false,
             video_full: false,
             video_full_seen: false,
@@ -273,10 +277,14 @@ pub fn playing(s: &AppState, path: &Path) -> bool {
 }
 
 pub fn play_live(s: &mut AppState, first: &Path, title: impl Into<Said>) -> Result<(), String> {
+    #[cfg(test)]
+    s.playbar.given.push(("play_live", first.to_path_buf()));
     start(s, first, title.into(), Said::key("playbar.speak_live"), Source::Speak, true)
 }
 
 pub fn enqueue(s: &mut AppState, path: &Path) -> Result<(), String> {
+    #[cfg(test)]
+    s.playbar.given.push(("enqueue", path.to_path_buf()));
     if !s.playbar.now.as_ref().is_some_and(|n| n.live) {
         return Err(t("playbar.not_streaming"));
     }
