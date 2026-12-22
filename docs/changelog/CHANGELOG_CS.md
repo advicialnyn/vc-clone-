@@ -5,7 +5,8 @@
 * **Další počítače mohou pomáhat:** Mimvox na jiném počítači nebo druhá grafická karta v tomto může vytvářet řeč pro
   tento počítač, takže kniha, dabing nebo dlouhý text vzniká na několika najednou. Na druhém počítači zapněte **Pomáhat
   jinému Mimvoxu** a zobrazenou adresu vložte tady, v **Nastavení** > **Další počítače**. Texty a hlasová ukázka tam
-  jdou šifrovaným spojením. Když druhý počítač zmizí, práce pokračuje tady. Funguje v osobním režimu.
+  jdou šifrovaným spojením. Když druhý počítač zmizí, práce pokračuje tady. Oba počítače řeknou, když může překážet
+  firewall. Funguje v osobním režimu.
 * **Pomoc od počítače bez obrazovky:** `mimvox-server receive` dělá totéž na serveru, stejně jako obraz pro Docker.
 * **Už žádné falešné „nedostatek volné paměti RAM“ na Linuxu:** model se zastavil při načítání, když na paměť čekal jiný
   program, i když volné paměti bylo dost. Mimvox teď model zastaví, jen když na paměť čeká sám Mimvox.

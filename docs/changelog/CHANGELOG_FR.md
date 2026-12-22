@@ -6,7 +6,8 @@
   celui-ci, peut créer de la parole pour celui-ci : un livre, un doublage ou un long texte est ainsi créé sur plusieurs
   à la fois. Sur l'autre ordinateur, activez **Aider un autre Mimvox**, puis collez ici l'adresse affichée, dans
   **Réglages** > **Autres ordinateurs**. Les textes et l'extrait de la voix lui sont envoyés par une connexion chiffrée.
-  S'il disparaît, le travail continue ici. Cela fonctionne en mode personnel.
+  S'il disparaît, le travail continue ici. Les deux ordinateurs signalent quand un pare-feu peut gêner. Cela fonctionne
+  en mode personnel.
 * **L'aide d'un ordinateur sans écran :** `mimvox-server receive` fait la même chose sur un serveur, tout comme l'image
   Docker.
 * **Plus de faux « pas assez de mémoire vive libre » sous Linux :** un modèle était arrêté pendant son chargement quand

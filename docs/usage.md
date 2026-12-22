@@ -596,9 +596,13 @@ from the Mac App Store does not have it.
    the list and says **Connected**.
 4. Start a book, a dub or a text as always. The list says which computer is working and how much speech it made.
 
-If Windows or macOS asks on either computer whether Mimvox may use the network, allow it. Leave Mimvox open on the other
-computer: closed or asleep it cannot help. While it works, and for 10 minutes after, it keeps that computer awake. **Use
-as a normal Mimvox** ends the helping.
+If Windows or macOS asks on either computer whether Mimvox may use the network, allow it. Mimvox on the other computer
+looks at its firewall itself and says when it may be in the way. On Windows, **Allow** opens it for Mimvox in private
+networks, after the question of Windows. In a network set to public, set it to private first, if it is your own. On a
+Mac and on Linux it says what to allow.
+
+Leave Mimvox open on the other computer: closed or asleep it cannot help. While it works, and for 10 minutes after, it
+keeps that computer awake. **Use as a normal Mimvox** ends the helping.
 
 - **When the other computer goes away** (it sleeps, is turned off or loses the network), the work goes on here. The
   piece it was making is made again on this computer, so nothing is missing. When it is back, Mimvox connects to it by
@@ -629,8 +633,8 @@ mimvox-server receive --port 7900      # another port than 7862
 The line is the same at every start. Only one Mimvox runs per data folder, so stop the app and any other
 `mimvox-server` that uses it first.
 
-On Windows, allow mimvox-server in Windows Firewall for private networks: until then Windows drops the connections
-without a word.
+After the line it says when a firewall of that computer may be in the way, and what to allow. It changes nothing by
+itself.
 
 **In Docker**, on a computer set up as in [In Docker](#in-docker):
 
@@ -1765,7 +1769,7 @@ More detail: the [recording guide](recording-guide.md).
 | **"Not enough free GPU memory"** or **"not enough free memory (RAM)"** | Mimvox gives each model only the memory that is free and stops a job that does not fit, so the computer never runs out. Close other programs that use the graphics card or a lot of memory (games, video, browsers) and try again. 8 GB of video memory is the practical minimum. |
 | **"... cannot run now: there is not enough free RAM / the graphics card does not have enough free memory".** A model did not fit in what was free at that moment (other programs, or a model too big for this computer); it was unloaded and nothing else stopped. The sentence names the model and how much was free. | Close programs that use the graphics card or a lot of memory and try again, or pick another model in the Model menu (Chatterbox runs on a 4 GB card or 8 GB of RAM). |
 | **The API says the port is in use, or "another Mimvox engine"** | Another program holds port 8765: pick another **Port** in Settings > API. "Another Mimvox engine ... is already running" means `mimvox-server` runs on the same data folder: stop it, then press **Retry**. |
-| **Another computer in the list says "Not reachable"** | Check that it is on, awake and in the same network, and that Mimvox is open there and shows its address. Its firewall has to let Mimvox take connections on port 7862; on Windows, allow Mimvox (for `mimvox-server receive`, mimvox-server) for private networks in **Windows Security** > **Firewall & network protection**. If its address in the network changed, paste its new line. The work goes on without it meanwhile. |
+| **Another computer in the list is not connected** | The list says why. The work goes on without it meanwhile. **"Not reachable"**: it is off, asleep or in another network. If its address changed, paste its new line. For a computer elsewhere it can also be a firewall or the router there. **"Mimvox is not waiting there"**: open Mimvox there and turn on **Use this computer to help another Mimvox**. **"No answer"**: Mimvox is not open there, or the firewall of that computer blocks port 7862; Mimvox there says what to do. **"Blocked on this computer"**: allow Mimvox and mimvox-server in the firewall of this computer; on a Mac, turn on Mimvox in **System Settings** > **Privacy & Security** > **Local Network**. |
 | **Another computer in the list says "Connected" but makes no speech** | It is much slower than this one, or far away: every piece would be ready sooner here. |
 | **The microphone is missing** | Open the microphone chip on Voice > Record: the list is refreshed every time it opens. Plug the microphone in before opening it, check that it is enabled and not muted in your system's sound settings, and that the app is allowed to use the microphone (macOS and Windows privacy settings). *"Cannot use this microphone"* shows the system's reason. A remembered microphone that is gone falls back to the system default with a warning. |
 | **"No clear speech found"** on every take | The wrong input is selected, or it is muted. Use the level test in the microphone list: the bar must move when you speak. |

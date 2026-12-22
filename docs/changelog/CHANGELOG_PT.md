@@ -6,7 +6,7 @@
   fala para este, e assim um livro, uma dublagem ou um texto longo é feito em vários ao mesmo tempo. No outro
   computador, ative **Ajudar outro Mimvox** e cole aqui o endereço que ele mostra, em **Configurações** > **Outros
   computadores**. Os textos e o clipe da voz vão para ele por uma conexão criptografada. Se ele sumir, o trabalho
-  continua aqui. Funciona no modo pessoal.
+  continua aqui. Os dois computadores avisam quando um firewall pode estar atrapalhando. Funciona no modo pessoal.
 * **Ajuda de um computador sem tela:** `mimvox-server receive` faz o mesmo em um servidor, assim como a imagem Docker.
 * **Chega de falso “não há RAM livre suficiente” no Linux:** um modelo era parado ao carregar quando outro programa
   esperava por memória, mesmo com bastante memória livre. Agora o Mimvox para um modelo só quando o próprio Mimvox

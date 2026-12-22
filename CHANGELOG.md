@@ -6,7 +6,7 @@
   this one, so a book, a dub or a long text is made on several at once. On the other computer, turn on **Use this
   computer to help another Mimvox**, then paste the address it shows into **Settings** > **Other computers** on this
   one. The texts and the voice's clip go to it over an encrypted connection. When it goes away, the work goes on here.
-  This works in Personal mode.
+  Both computers say when a firewall may be in the way. This works in Personal mode.
 * **Help from a computer without a screen:** `mimvox-server receive` does the same on a server, and so does the Docker
   image.
 * **No more false "not enough free RAM" on Linux:** a model was stopped while loading when another program waited for
