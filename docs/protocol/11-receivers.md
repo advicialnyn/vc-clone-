@@ -25,7 +25,8 @@ flowchart LR
   not matter. An IPv6 host is in brackets.
 - The connection is `Noise_NNpsk0_25519_ChaChaPoly_BLAKE2s` with the code's bits, stretched to 32 bytes by BLAKE2s with
   the label `mimvox receiver 1`, as the key. Without the code nothing but the port is seen: the receiver closes the
-  connection without an answer. The code is never logged and never sent.
+  connection without an answer. The code is never sent, and never logged, with one exception:
+  `mimvox-server receive` prints the address with the code on its standard output on purpose, so a container's log has it.
 - One host at a time. When a second one has said `hello`, the first is pinged: if a byte comes within 3 s, the second
   gets `busy` with the first one's name as `message`; if not, it takes the place, so that a host whose network changed
   gets back in at once.

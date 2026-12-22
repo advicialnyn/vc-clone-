@@ -554,7 +554,7 @@ The tools:
 | `list_results`, `export_audio`, `delete_result` | your saved results: list them, save one in another format, delete one |
 | `job_status`, `wait_job` | long jobs (books, training), with progress |
 | `upload_file`, `download_file` | files to and from the computer that runs Mimvox |
-| `engine_call` | every other engine method |
+| `engine_call` | every other engine method, except adding [another computer](#more-computers-for-the-same-work) or turning one on: only you can do that |
 
 - **Token.** On this computer `mimvox-mcp` finds the API's token by itself (`api/token` in your data folder), so
   **Require token** may be on. For another address, or a token kept elsewhere, give it as an environment variable:

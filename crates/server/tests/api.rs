@@ -209,6 +209,10 @@ async fn health_and_rpc() {
     assert_eq!((status, &body["code"]), (StatusCode::NOT_FOUND, &json!("not_found")));
     assert!(!body["message"].as_str().unwrap().contains("block.synth"), "it reached the engine: {body}");
 
+    let address = json!({ "address": "mimvox://192.0.2.1:7862/AAAAA-AAAAA-AAAAA-AAAAA-AAAAA-A" });
+    let (status, body) = server.rpc("receivers.add", address).await;
+    assert_eq!((status, &body["receivers"][0]["address"]), (StatusCode::OK, &json!("mimvox://192.0.2.1:7862")));
+
     let (status, body) = server.rpc("tts.generate", json!({ "voice_id": "nobody", "text": "Hi." })).await;
     assert_eq!(status, StatusCode::NOT_FOUND);
     assert_eq!(body["code"], "not_found");
