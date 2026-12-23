@@ -2523,11 +2523,9 @@ fn transcribe_row(s: &AppState, p: Palette) -> El {
     }
     let block = transcribe_blocker(s);
     let again = !s.redub.segments.is_empty();
-    let label = match again {
-        _ if turn::waits(s) => t("speak.add_to_queue"),
-        true => t("redub.transcribe_again"),
-        false => t("redub.transcribe"),
-    };
+    let label = if again { t("redub.transcribe_again") } else { t("redub.transcribe") };
+    // The main button below says "Add to queue" too.
+    let label = if turn::waits(s) { format!("{label} · {}", t("speak.add_to_queue")) } else { label };
     let go = Button::new(label).small().icon(&icons::WAVE).key("transcribe").disabled(block.is_some());
     let go = if again { go } else { go.primary() }.on_press(start_transcribe).build(p);
     let hint = match &block {
@@ -2957,7 +2955,9 @@ fn action_bar(s: &AppState, p: Palette) -> El {
             .child(text(t("redub.add_voice_first")).font(ty::CAPTION).color(p.warn).wrap()),
     };
     let bar = |go: Vec<El>| {
-        let line = col().grow(1.0).min_w(0.0).child(voice_line);
+        let paused = super::queue::view::paused_note(s).filter(|_| s.queue.paused_why().is_some());
+        let paused = paused.map(|why| text(why).key("redub-queue-paused").font(ty::CAPTION).color(p.warn).wrap());
+        let line = col().grow(1.0).min_w(0.0).gap(2.0).child(voice_line).children(paused);
         row().key("bar-idle").w_full().gap(20.0).center_y().child(line).child(row().gap(10.0).children(go))
     };
     let label = match (s.redub.mode, s.redub.reviewing) {

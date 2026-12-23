@@ -717,6 +717,28 @@ fn a_row_does_not_promise_tracks_that_are_gone() {
 }
 
 #[test]
+fn a_waiting_transcription_leaves_the_lines_that_are_there() {
+    let mut s = app(RedubMode::Respeak);
+    demo_segments(&mut s);
+    let lines = shown(&s).len();
+    hold(&mut s);
+    start_transcribe(&mut s);
+    assert_eq!(shown(&s).len(), lines);
+}
+
+#[test]
+fn a_deleted_voice_is_named_before_a_missing_module() {
+    let mut s = app(RedubMode::Convert);
+    hold(&mut s);
+    start_primary(&mut s);
+    s.shell.voices.clear();
+    s.shell.components = Some(vec!["speech".into()]);
+    free(&mut s);
+    queue::pump(&mut s);
+    assert_eq!(why(&s, 0), voice_gone());
+}
+
+#[test]
 fn notes_are_read_once_after_a_change() {
     let mut s = app(RedubMode::Dub);
     start_primary(&mut s);
@@ -725,4 +747,13 @@ fn notes_are_read_once_after_a_change() {
     assert!(Arc::ptr_eq(&first, &read(&s)));
     note(&mut s, 1, |notes| notes.personal = true);
     assert!(read(&s).personal && !Arc::ptr_eq(&first, &read(&s)));
+}
+
+#[test]
+fn a_queue_paused_for_memory_says_why_in_edit() {
+    let _heavy = crate::ui::CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+    let mut s = app(RedubMode::Convert);
+    speak::scene_paused_memory(&mut s);
+    s.screen = Screen::Redub;
+    assert!(window(s).elements().iter().any(|e| e.key.as_deref() == Some("redub-queue-paused")));
 }

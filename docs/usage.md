@@ -965,10 +965,10 @@ Record**, or **Go to Speak** to use the voice zero-shot.
 Voice > Train screen shows its own estimate before you start. Expect several hours on an Apple GPU and many hours
 without a GPU.
 
-While a voice trains, the GPU belongs to training: Edit is unavailable and Speak makes no speech (the status button says
-*Training · speech paused*). Texts you add in Speak wait in [the queue](#the-queue) until the training pauses or ends. You
-can still use the other screens. When training finishes, the speech models reload (about half a minute)
-and the voice is marked *Trained*. Press **Go to Speak**.
+While a voice trains, the GPU belongs to training: Edit and Speak make nothing (the status button says *Training ·
+speech paused*). Texts you add in Speak and jobs you add in Edit wait in [the queue](#the-queue) until the training
+pauses or ends. You can still use the other screens. When training finishes, the speech models reload (about half a
+minute) and the voice is marked *Trained*. Press **Go to Speak**.
 
 ### Pause and resume
 
