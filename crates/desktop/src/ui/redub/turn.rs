@@ -163,7 +163,9 @@ fn send(s: &mut AppState, item: &queue::Item, listed: Option<u64>) -> bool {
         transcribes: job.method == "redub.transcribe",
         ..Default::default()
     });
-    receivers::begin(s);
+    if listed.is_some() {
+        receivers::begin(s);
+    }
     true
 }
 

@@ -867,3 +867,20 @@ fn a_job_begins_without_the_computers_that_helped_before() {
     start_transcribe(&mut s);
     assert_eq!((s.redub.busy(), receivers::computers(&s)), (true, None));
 }
+
+#[test]
+fn a_video_beside_a_book_leaves_the_book_its_computers() {
+    let mut s = app(RedubMode::Subtitles);
+    receivers::scene_queue_books(&mut s);
+    s.redub.run = None;
+    s.redub.mode = RedubMode::Subtitles;
+    file(&mut s, "b.mp3");
+    demo_segments(&mut s);
+    let helped = receivers::computers(&s);
+    start_primary(&mut s);
+    assert!(s.redub.busy() && helped.is_some());
+    assert_eq!(receivers::computers(&s), helped);
+    begun(&mut s, "redub.render");
+    finished(&mut s);
+    assert_eq!(receivers::computers(&s), helped);
+}
