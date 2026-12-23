@@ -263,3 +263,28 @@ fn a_voice_of_a_book_that_is_read_stays_until_it_is_paused() {
     add(&mut s, Role::Narrator);
     assert_eq!(states(&s).len(), 1);
 }
+
+#[test]
+fn a_book_with_a_new_voice_is_not_read_before_the_voices_are_known() {
+    let mut s = app();
+    three(&mut s);
+    searched_with(&mut s, "female, teenager");
+    s.book.cast.men = Some("me".into());
+    let id = text_waits(&mut s);
+    add(&mut s, Role::Women);
+    read_book(&mut s);
+    let sample = of_draft(&s, Role::Women).unwrap().id;
+    s.queue.remove(sample);
+    s.book.cast.women = Some("moby-women".into());
+    s.shell.voices.clear();
+    shell::refresh_voices(&mut s);
+    frees(&mut s, id);
+    assert_eq!(states(&s).last(), Some(&("Moby", Waiting)));
+    assert!(where_it_waits(&s, 3).ends_with(&tf("queue.waits_for", &[("why", &t("train.voices_not_listed"))])));
+    let voice = |id: &str| json!({ "id": id, "name": id, "language": "en" });
+    let list = json!({ "voices": [voice("me"), voice("pro"), voice("moby-women")] });
+    let at = asked(&s).iter().rposition(|method| *method == "voices.list").unwrap();
+    shell::engine_says(&mut s, &EngineMsg::Response { id: at as u64 + 1, result: Ok(list) });
+    queue::settle(&mut s);
+    assert_eq!(sent(&s, "book.start")["voices"]["women"], "moby-women");
+}

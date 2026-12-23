@@ -101,10 +101,11 @@ pub(super) fn waits_to_go_on(s: &AppState, voice: Option<&str>) -> Option<(u32, 
     s.queue.items.iter().find(its).map(notes).map(|notes| (notes.epoch, notes.epochs))
 }
 
-/// The training at the head of the queue does not start before the voices are known.
+/// The training or the book at the head of the queue does not start before the voices are known.
 pub(in crate::ui) fn no_voices(s: &AppState) -> Option<String> {
     let first = s.queue.first_waiting().and_then(|id| s.queue.get(id))?;
-    (first.kind == Kind::Train && !shell::voices_listed(s)).then(|| t("train.voices_not_listed"))
+    let needs = first.kind == Kind::Train || book::turn::needs_voices(first);
+    (needs && !shell::voices_listed(s)).then(|| t("train.voices_not_listed"))
 }
 
 /// The paused training of a voice, also before the engine has listed the voices again.

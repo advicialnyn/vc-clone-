@@ -5,6 +5,11 @@ use crate::ui::{history, receivers, speak};
 /// The key of `params` that names the roles whose voice was still to be made when the book was added.
 pub(super) const AWAITS: &str = "await_voices";
 
+/// The voices that were made for the item's book are looked up in the engine's list.
+pub(in crate::ui) fn needs_voices(item: &queue::Item) -> bool {
+    item.book.as_ref().is_some_and(|b| !b.begun) && item.params.get(AWAITS).is_some()
+}
+
 /// The draft's item, whatever became of it.
 pub(super) fn of_draft(s: &AppState) -> Option<&queue::Item> {
     let d = s.book.draft.as_ref()?;
@@ -199,7 +204,13 @@ pub(in crate::ui) fn begin(s: &mut AppState, item: &queue::Item) -> bool {
     }
     let step = if book.begun { Step::Resume } else { book.step };
     let mut params = item.params.clone();
-    if !book.begun && params.as_object_mut().is_some_and(|p| p.contains_key(AWAITS)) {
+    if needs_voices(item) {
+        if !shell::voices_listed(s) {
+            if !shell::voices_loading(s) {
+                fail(s, item.id, t("train.voices_failed"));
+            }
+            return false;
+        }
         if let Err(why) = fill_voices(s, book.source.as_deref(), &mut params) {
             fail(s, item.id, why);
             return false;
