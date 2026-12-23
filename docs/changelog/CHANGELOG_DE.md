@@ -39,8 +39,13 @@
   wieder, sodass sie beim Vorlesen aus sein konnte; im Player wechselte sie ständig zwischen Wiedergabe und Pause.
 * **Ohne Rauschen gehört zur richtigen Aufnahme:** Wurde ein Teil neu aufgenommen, während die vorige Aufnahme noch
   geprüft wurde, konnte **Ohne Rauschen** die falsche Aufnahme abspielen.
-* **Kommerziell ist ein einzelner Schalter:** er steht jetzt links oben im Fenster und zeigt, ob der kommerzielle
-  Modus an oder aus ist. Die Tabs stehen in der Mitte des Fensters.
+* **Kommerziell ist ein einzelner Schalter:** er steht jetzt oben in der Leiste des Fensters und ist blau, solange der
+  kommerzielle Modus an ist. Die Tabs stehen in der Mitte des Fensters und zeigen in einem schmalen Fenster nur ihre
+  Symbole.
+* **Die Sprache ist in den Einstellungen:** die Sprache der App wählen Sie unter **Einstellungen** > **Allgemein**.
+  Einstellungen und Stimme teilen sich oben jetzt eine Schaltfläche.
+* **Vollbild:** F11 zeigt Mimvox auf dem ganzen Bildschirm, noch einmal F11 führt zurück. Auf dem Mac ist es
+  Control+Command+F.
 * **Der Computer bleibt wach, während Sprache erzeugt, ein Buch gelesen oder eine Stimme trainiert wird:** die Arbeit
   wird nicht mehr vom Ruhezustand unterbrochen; der Bildschirm darf sich ausschalten. Ein Schalter in den Einstellungen
   schaltet es ab.

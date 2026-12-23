@@ -40,8 +40,13 @@
   et pause.
 * **Sans bruit correspond à la bonne prise :** si une partie était réenregistrée pendant que la prise précédente était
   encore analysée, **Sans bruit** pouvait lire la mauvaise prise.
-* **Commercial est un seul interrupteur :** il se trouve maintenant en haut à gauche de la fenêtre et montre si le
-  mode commercial est activé. Les onglets sont au milieu de la fenêtre.
+* **Commerce est un seul interrupteur :** il se trouve maintenant dans la barre en haut de la fenêtre et il est bleu
+  quand le mode commercial est activé. Les onglets sont au milieu de la fenêtre et n'affichent que leurs icônes quand
+  elle est étroite.
+* **La langue est dans les réglages :** choisissez la langue de l'application dans **Réglages** > **Général**. Dans la
+  barre du haut, les réglages et la voix partagent maintenant un bouton.
+* **Plein écran :** F11 affiche Mimvox sur tout l'écran, et F11 de nouveau revient en arrière. Sur un Mac, c'est
+  Control+Command+F.
 * **L’ordinateur reste éveillé pendant la synthèse vocale, la lecture d’un livre ou l’entraînement d’une voix :** le
   travail n’est plus interrompu par la mise en veille ; l’écran peut s’éteindre. Un interrupteur dans les Réglages le
   désactive.

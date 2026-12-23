@@ -37,8 +37,12 @@
   continuo, quindi poteva essere ferma mentre leggevi, e il lettore passava senza sosta da riproduzione a pausa.
 * **Senza rumore corrisponde alla registrazione giusta:** se una parte veniva registrata di nuovo mentre la
   registrazione precedente era ancora in controllo, **Senza rumore** poteva riprodurre quella sbagliata.
-* **Commerciale è un solo interruttore:** ora è in alto a sinistra nella finestra e mostra se la modalità commerciale
-  è attiva. Le schede sono al centro della finestra.
+* **Commercio è un solo interruttore:** ora è nella barra in alto della finestra ed è blu quando la modalità
+  commerciale è attiva. Le schede sono al centro della finestra e mostrano solo le icone quando è stretta.
+* **La lingua è nelle impostazioni:** scegli la lingua dell'app in **Impostazioni** > **Generali**. Nella barra in
+  alto, le impostazioni e la voce ora condividono un pulsante.
+* **Schermo intero:** F11 mostra Mimvox su tutto lo schermo e di nuovo F11 torna indietro. Su un Mac è
+  Control+Command+F.
 * **Il computer resta attivo mentre si genera il parlato, si legge un libro o si addestra una voce:** il lavoro non
   viene più interrotto dalla sospensione; lo schermo può spegnersi. Un interruttore nelle Impostazioni lo disattiva.
 * **Autoplay accanto a Genera:** l'interruttore **Riproduci i risultati appena creati** delle Impostazioni ora è anche

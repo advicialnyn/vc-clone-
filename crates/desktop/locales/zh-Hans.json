@@ -1935,8 +1935,6 @@
   "speed.about_here": "在这台电脑上约需 {time}。",
   "licence.commercial": "商用",
   "licence.mode": "商用模式",
-  "licence.on": "开",
-  "licence.off": "关",
   "licence.is_on": "商用模式已开启",
   "licence.is_off": "商用模式已关闭：结果仅供个人使用",
   "licence.after_item": "正在生成的文本完成后，模式将会切换。",

@@ -27,7 +27,7 @@ pub fn version_width() -> f32 {
 
 pub fn version_button(_: &AppState, p: Palette) -> El {
     let version = text(concat!("v", env!("CARGO_PKG_VERSION"))).font(VERSION_FONT).color(p.text_dim);
-    row().key("version").h(28.0).px(12.0).center().child(version)
+    row().key("version").h(32.0).px(12.0).center().child(version)
 }
 
 pub fn scenes() -> &'static [super::Scene] {

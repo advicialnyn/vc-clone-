@@ -1935,8 +1935,6 @@
   "speed.about_here": "이 컴퓨터에서 약 {time} 걸립니다.",
   "licence.commercial": "상업용",
   "licence.mode": "상업용 모드",
-  "licence.on": "켜짐",
-  "licence.off": "꺼짐",
   "licence.is_on": "상업용 모드가 켜져 있습니다",
   "licence.is_off": "상업용 모드가 꺼져 있습니다. 결과는 개인용입니다",
   "licence.after_item": "생성 중인 텍스트가 완료되면 모드가 바뀝니다.",

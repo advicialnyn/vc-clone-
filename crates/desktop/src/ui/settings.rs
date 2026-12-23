@@ -5,7 +5,7 @@ use super::shell::{self, EngineStatus};
 use super::theme::{Palette, radius, ty};
 use super::voices::kit;
 use crate::engine::protocol::RedubMode;
-use crate::i18n::{t, tf};
+use crate::i18n::{self, t, tf};
 use crate::state::{AppState, Screen};
 use mimvox_api::token::TokenSource;
 use rune::{Color, El, ScrollSpec, Span, Tx, col, el, row, text};
@@ -278,7 +278,7 @@ pub fn overlay(s: &AppState, p: &Palette) -> Option<El> {
 fn general_summary(s: &AppState) -> String {
     let awake = if s.settings.keep_awake { t("settings.summary_awake") } else { t("settings.summary_sleep") };
     let play = if s.settings.autoplay { t("settings.summary_autoplay") } else { t("settings.summary_silent") };
-    format!("{awake} · {play}")
+    format!("{} · {awake} · {play}", i18n::lang().name())
 }
 
 fn save_switch(s: &AppState, key: &str, on: bool) {
@@ -322,6 +322,8 @@ fn general_section(s: &AppState, p: Palette) -> El {
         .gap(16.0)
         .px(6.0)
         .pb(6.0)
+        // As high as its title: the chip is taller and would widen the gap below.
+        .child(setting_row(p, &t("language.choose"), "", shell::language_chip(s, p)).h(17.0))
         .child(setting_row(p, &t("settings.awake"), &t("settings.awake_detail"), awake))
         .child(setting_row(p, &t("settings.autoplay"), &t("settings.autoplay_detail"), autoplay));
     let data = part(p, "settings-data", &t("settings.data"), super::relocate::section(s, &p));

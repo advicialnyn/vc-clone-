@@ -1999,8 +1999,6 @@
   "speed.about_here": "Etwa {time} auf diesem Computer.",
   "licence.commercial": "Kommerziell",
   "licence.mode": "Kommerzieller Modus",
-  "licence.on": "Ein",
-  "licence.off": "Aus",
   "licence.is_on": "Der kommerzielle Modus ist an",
   "licence.is_off": "Der kommerzielle Modus ist aus: Ergebnisse sind für die private Nutzung",
   "licence.after_item": "Der Modus wechselt, sobald der Text fertig ist, der gerade erzeugt wird.",

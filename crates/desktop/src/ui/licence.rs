@@ -1,4 +1,4 @@
-use super::components::{Button, Tone, badge, glass_card, icon_button, icon_el, icons, status_dot};
+use super::components::{Button, Tone, badge, glass_card, glass_edge, icon_button, icon_el, icons, status_dot};
 use super::modules;
 use super::setuprun::{self, SPEECH_MODELS};
 use super::shell::{self, EngineStatus, VoiceInfo};
@@ -846,16 +846,10 @@ static BRIEFCASE: rune::Icon = rune::Icon {
     ),
 };
 
-/// How wide the switch's name and its On or Off are. The wider word counts, so switching moves nothing.
-fn switch_words() -> [f32; 2] {
-    let width = |key| rune::text::measure(&t(key), &[], ty::LABEL, None).0.ceil();
-    [width("licence.commercial"), width("licence.on").max(width("licence.off"))]
-}
-
 /// How wide [`switch`] is, `None` when there is none.
 pub fn switch_width(s: &AppState) -> Option<f32> {
-    let [name, state] = switch_words();
-    shown(s).then_some(2.0 * 12.0 + 14.0 + 7.0 + name + 9.0 + 1.0 + 9.0 + state)
+    let name = rune::text::measure(&t("licence.commercial"), &[], ty::LABEL, None).0.ceil();
+    shown(s).then_some(2.0 * 12.0 + 14.0 + 7.0 + name + 9.0 + 1.0 + 10.0 + 16.0)
 }
 
 /// Commercial mode, on or off: the mode in force, not one that is still being entered.
@@ -866,43 +860,40 @@ pub fn switch(s: &AppState, p: Palette) -> Option<El> {
     let greyed = why.is_some() && !after_item(s);
     // While a change waits for the item, a press takes it back.
     let to = !on ^ (after_item(s) && s.licence.turning.is_some() && !s.licence.wished);
-    let tone = if on && !greyed { p.ok } else { p.text_dim };
+    let (fill, rim_top, rim_bottom) =
+        if on { (p.lens, p.accent.alpha(0.8), p.accent.alpha(0.35)) } else { (p.glass, p.rim_top, p.rim_bottom) };
+    let tone = if on { p.accent } else { p.text_dim };
     let help = why.unwrap_or_else(|| if on { t("licence.is_on") } else { t("licence.is_off") });
     let dim = if greyed { GREYED } else { 1.0 };
-    let word = text(if on { t("licence.on") } else { t("licence.off") }).font(ty::LABEL).color(tone).opacity(dim);
+    let edge = p.text_dim.alpha(if greyed { 0.22 } else { 0.4 });
+    let power = icon_el(&icons::POWER, 16.0, tone).opacity(dim).a11y_hidden();
+    let pill = glass_edge(p, row().key("licence-switch"));
     Some(
-        row()
-            .key("licence-switch")
-            .role("switch")
+        pill.role("switch")
             .label(t("licence.mode"))
             .checked(on)
             .size(width, 32.0)
-            .px(12.0)
+            .pl(12.0)
             .center_y()
             .radius(16.0)
-            .fill(tone.alpha(if greyed {
-                0.04
-            } else if on {
-                0.16
-            } else {
-                0.09
-            }))
-            .border(1.0, tone.alpha(if greyed { 0.22 } else { 0.55 }))
+            .fill(fill)
+            .gradient(p.glass_top, p.glass_bottom)
+            .border_gradient(1.0, rim_top, rim_bottom)
             .shadow(3.0, 10.0, p.shadow_soft)
             .motion(motion::UI)
-            .hover(tone.alpha(if greyed { 0.06 } else { 0.12 }))
-            .press(tone.alpha(if greyed { 0.06 } else { 0.24 }))
+            .hover(p.text_dim.alpha(if greyed { 0.06 } else { 0.12 }))
+            .press(p.text_dim.alpha(if greyed { 0.06 } else { 0.24 }))
             .cursor(rune::Cursor::Pointer)
             .focusable(true)
             .help(help)
             .on_press(move |s: &mut AppState| choose(s, to))
-            .child(icon_el(&BRIEFCASE, 14.0, p.text).opacity(dim).a11y_hidden())
+            .child(icon_el(&BRIEFCASE, 14.0, tone).opacity(dim).a11y_hidden())
             .child(el().w(7.0))
-            .child(text(t("licence.commercial")).font(ty::LABEL).color(p.text).opacity(dim).a11y_hidden())
+            .child(super::shell::word(t("licence.commercial")).font(ty::LABEL).color(p.text).opacity(dim).a11y_hidden())
             .child(el().w(9.0))
-            .child(el().size(1.0, 16.0).fill(tone.alpha(if greyed { 0.22 } else { 0.45 })))
-            .child(el().w(9.0))
-            .child(row().w(switch_words()[1]).center().child(word.a11y_hidden())),
+            .child(el().size(1.0, 32.0).fill(edge))
+            .child(el().w(10.0))
+            .child(power),
     )
 }
 
@@ -1627,16 +1618,12 @@ mod tests {
                 let why = waits(&rt.state);
                 let all = rt.elements();
                 let pill = all.iter().find(|e| e.key.as_deref() == Some("licence-switch")).unwrap();
-                let says = [t("licence.on"), t("licence.off")].map(|word| {
-                    all.iter().any(|e| e.path.contains("licence-switch") && e.text.as_ref() == Some(&word))
-                });
-                (pill.rect, says, pill.help.clone(), why)
+                (pill.rect, pill.help.clone(), why)
             };
             let [on, off, busy] = [scene_switch, scene_switch_personal, scene_switch_busy].map(drawn);
             assert_eq!((on.0, off.0), (off.0, busy.0), "{}", lang.code());
-            assert_eq!([on.1, off.1, busy.1], [[true, false], [false, true], [false, true]]);
-            assert_eq!([on.2, off.2], [Some(t("licence.is_on")), Some(t("licence.is_off"))]);
-            assert!(busy.3.is_some() && busy.2 == busy.3, "{:?}", busy.2);
+            assert_eq!([on.1, off.1], [Some(t("licence.is_on")), Some(t("licence.is_off"))]);
+            assert!(busy.2.is_some() && busy.1 == busy.2, "{:?}", busy.1);
         }
     }
 

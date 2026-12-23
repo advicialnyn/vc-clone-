@@ -34,8 +34,11 @@
   while you read, and in the player it kept switching between play and pause.
 * **No noise belongs to its own take:** when a part was recorded again while the take before it was still being checked,
   **No noise** could play the wrong take.
-* **Commercial is one switch:** it is on the left of the window's top bar now, and it shows whether Commercial mode is
-  on or off. The tabs are in the middle of the window.
+* **Commercial is one switch:** it is in the window's top bar now, and blue while Commercial mode is on. The tabs are
+  in the middle of the window and show only their icons when it is narrow.
+* **The language is in Settings:** choose the language of the app in **Settings** > **General**. In the top bar,
+  Settings and the voice share one button now.
+* **Full screen:** F11 shows Mimvox on the whole screen, and F11 again goes back. On a Mac it is Control+Command+F.
 * **The computer stays awake while speech is made, a book is read or a voice trains:** the computer no longer goes to
   sleep in the middle of the work; the screen can still turn off. A switch in Settings turns it off.
 * **Autoplay next to Generate:** the **Play results as they are made** switch from Settings is now also next to Generate

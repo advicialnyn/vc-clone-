@@ -63,7 +63,7 @@ pub mod voices;
 pub mod winplace;
 
 use crate::state::AppState;
-use rune::{Cx, El, KeyEvent, Tx};
+use rune::{Cx, El, Key, KeyEvent, Tx};
 use std::sync::OnceLock;
 
 pub fn view(s: &AppState, cx: &mut Cx<AppState>) -> El {
@@ -191,10 +191,42 @@ pub fn on_focus(s: &mut AppState, focused: bool, tx: &mut Tx) {
     }
 }
 
+/// F11, or Control+Command+F on a Mac, where the system has F11.
+fn full_screen_key(ev: &KeyEvent) -> bool {
+    match &ev.key {
+        Key::Text(said) => cfg!(target_os = "macos") && ev.mods.ctrl && ev.mods.cmd && said.eq_ignore_ascii_case("f"),
+        key => cfg!(not(target_os = "macos")) && *key == Key::Function(11) && ev.mods == rune::Mods::default(),
+    }
+}
+
 /// Each screen gets a chance in turn; the first to take the key wins.
 pub fn on_key(s: &mut AppState, ev: &KeyEvent, tx: &mut Tx) -> bool {
+    if full_screen_key(ev) {
+        if !tx.key_repeat() {
+            tx.toggle_full_screen();
+        }
+        return true;
+    }
     record::on_key(s, ev, tx)
         || speak::on_key(s, ev, tx)
         || editor::on_key(s, ev, tx)
         || playbar::on_window_key(s, ev, tx)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_full_screen_key_is_the_one_of_the_system() {
+        let press = |key: Key, ctrl: bool, cmd: bool| {
+            let mods = rune::Mods { ctrl, cmd, ..Default::default() };
+            full_screen_key(&KeyEvent { key, mods })
+        };
+        let mac = cfg!(target_os = "macos");
+        assert_eq!(press(Key::Function(11), false, false), !mac);
+        assert_eq!(press(Key::Text("f".into()), true, true), mac);
+        assert!(!press(Key::Function(11), true, false));
+        assert!(!press(Key::Text("f".into()), false, false));
+    }
 }

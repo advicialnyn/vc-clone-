@@ -37,8 +37,11 @@
   desligada enquanto você lia, e o player ficava alternando entre reproduzir e pausar.
 * **Sem ruído corresponde à gravação certa:** se uma parte era gravada de novo enquanto a gravação anterior ainda era
   verificada, **Sem ruído** podia reproduzir a gravação errada.
-* **Comercial é um único botão liga/desliga:** agora fica no canto superior esquerdo da janela e mostra se o modo
-  comercial está ligado. As abas ficam no meio da janela.
+* **Comércio é um único botão liga/desliga:** agora fica na barra superior da janela e aparece azul enquanto o modo
+  comercial está ligado. As abas ficam no meio da janela e mostram só os ícones quando ela é estreita.
+* **O idioma fica nas configurações:** escolha o idioma do aplicativo em **Configurações** > **Geral**. Na barra
+  superior, as configurações e a voz agora dividem um botão.
+* **Tela cheia:** F11 mostra o Mimvox na tela inteira, e F11 de novo volta ao normal. No Mac é Control+Command+F.
 * **O computador fica ativo enquanto a fala é gerada, um livro é lido ou uma voz é treinada:** o trabalho não é mais
   interrompido pela suspensão; a tela pode desligar. Um interruptor nas Configurações desativa isso.
 * **Autoplay ao lado de Gerar:** o botão **Reproduzir os resultados ao criá-los** das Configurações agora também fica ao
