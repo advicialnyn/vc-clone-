@@ -187,7 +187,7 @@ pub(super) fn started(s: &mut AppState, result: &Result<Value, protocol::EngineE
     let source = item.book.as_ref().and_then(|b| b.source.clone());
     if let Some(d) = s.book.draft.as_mut().filter(|d| Some(&d.file.path) == source.as_ref()) {
         d.book_id = Some(st.id.clone());
-        s.book.book_keys = chapters.iter().map(|c| text_key(c["text"].as_str().unwrap_or_default())).collect();
+        s.book.book_texts = book_texts(&json!(chapters));
     }
     let book = BookSummary {
         id: st.id.clone(),
@@ -311,8 +311,7 @@ pub(super) fn checked(s: &mut AppState, result: &Result<Value, protocol::EngineE
         }
         s.queue.book_done(item.id, b.totals.audio_s, b.totals.elapsed_s);
         if s.book.draft.as_ref().is_some_and(|d| d.book_id.as_ref() == Some(&b.id)) {
-            let rows = v["chapter_list"].as_array().map(Vec::as_slice).unwrap_or_default();
-            s.book.book_keys = rows.iter().map(|c| text_key(c["text"].as_str().unwrap_or_default())).collect();
+            s.book.book_texts = book_texts(&v["chapter_list"]);
         }
         return load(&mut s.book, b);
     }

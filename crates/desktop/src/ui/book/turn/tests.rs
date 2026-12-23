@@ -12,7 +12,7 @@ fn draft(s: &mut AppState, path: &str) {
     for (i, c) in d.chapters.iter_mut().enumerate() {
         c.text = format!("{path}, chapter {i}.");
     }
-    s.book.book_keys.clear();
+    s.book.book_texts.clear();
     s.shell.asked.get_or_insert_default();
 }
 
@@ -316,6 +316,109 @@ fn a_book_hears_no_places_when_the_list_has_not_every_chapter_once() {
     let same = chapters[4].clone();
     chapters.insert(0, same);
     assert_eq!(hears(twice), None);
+}
+
+/// The app with this document, of which the book has the chapters `read`, in that order. "X" is a text of its own.
+fn document(list: &[&str], read: &[&str]) -> AppState {
+    let words = |name: &&str| json!(format!("One of {name}.\n\nTwo of {name}.\n\nThree of {name}."));
+    let mut s = app();
+    let d = s.book.draft.as_mut().unwrap();
+    let one = d.chapters[0].clone();
+    let chapter = |name: &&str| {
+        let mut c = serde_json::to_value(&one).unwrap();
+        (c["title"], c["text"], c["include"]) = (json!(name), words(name), json!(false));
+        serde_json::from_value(c).unwrap()
+    };
+    d.chapters = list.iter().map(chapter).collect();
+    d.book_id = Some(BOOK.into());
+    link_book(&mut s);
+    let row = |(at, name)| json!({ "index": at, "title": name, "status": "done", "text": words(name) });
+    let rows: Vec<Value> = read.iter().enumerate().map(row).collect();
+    answer(&mut s, "book.get", Ok(json!({ "id": BOOK, "status": "paused", "chapter_list": rows })));
+    s
+}
+
+#[test]
+fn a_book_hears_where_its_chapters_are_in_the_list_of_now() {
+    type Edit = fn(&mut AppState);
+    fn auto(s: &mut AppState, at: usize) {
+        let d = s.book.draft.as_mut().unwrap();
+        let before = d.chapters.clone();
+        let whole = before[at].clone();
+        d.chapters = vec![whole];
+        split(s, 0);
+        let d = s.book.draft.as_mut().unwrap();
+        let mut parts = before.clone();
+        parts.splice(at..=at, std::mem::replace(&mut d.chapters, before));
+        d.auto = Some(("breaks".into(), parts));
+        auto_split(s);
+    }
+    let cases: [(&str, &[&str], &[&str], Edit, Value); 17] = [
+        ("the list is as it was", &["1", "2", "3"], &["3", "1"], |_| {}, json!([3, 1])),
+        ("renames 3", &["1", "2", "3"], &["1", "3"], |s| d(s).chapters[2].title = "New".into(), json!([1, 3])),
+        ("splits 3", &["1", "2", "3"], &["1", "3"], |s| split(s, 2), json!([1, 3])),
+        ("splits 1 and 3", &["1", "2", "3"], &["1", "3"], |s| (split(s, 2), split(s, 0)).1, json!([1, 4])),
+        ("splits 1 twice", &["1", "2"], &["1", "2"], |s| (split(s, 0), split(s, 0)).1, json!([1, 4])),
+        ("splits 1 automatically", &["1", "2"], &["1", "2"], |s| auto(s, 0), json!([1, 3])),
+        ("undoes the split", &["1", "2"], &["1", "2"], |s| (auto(s, 0), undo_split(s)).1, json!([1, 2])),
+        (
+            "splits 1, removes the first part",
+            &["1", "2"],
+            &["1", "2"],
+            |s| (split(s, 0), remove_chapter(s, 0)).1,
+            json!([1, 2]),
+        ),
+        ("joins 1 and 2", &["1", "2", "3"], &["1", "3"], |s| merge_next(s, 0), json!([1, 2])),
+        ("joins 2 and 3, both read", &["1", "2", "3"], &["2", "3"], |s| merge_next(s, 1), json!([2, 2])),
+        ("removes 3", &["1", "2", "3"], &["1", "3"], |s| remove_chapter(s, 2), json!([1, null])),
+        ("removes 1", &["1", "2", "3"], &["1", "3"], |s| remove_chapter(s, 0), json!([null, 2])),
+        ("removes all that is read", &["1", "2"], &["1"], |s| remove_chapter(s, 0), json!([null])),
+        ("has two of one text", &["1", "X", "2", "X", "3"], &["1", "X", "X", "3"], |_| {}, json!([1, 2, 4, 5])),
+        ("has two of one text, one read", &["1", "X", "2", "X"], &["1", "X"], |_| {}, json!([1, null])),
+        ("splits one of two of one text", &["1", "X", "2", "X"], &["1", "X", "X"], |s| split(s, 1), json!([1, 2, 5])),
+        (
+            "has a short chapter in a removed one",
+            &["of", "2", "3"],
+            &["2", "3"],
+            |s| {
+                d(s).chapters[0].text = "of".into();
+                remove_chapter(s, 1);
+            },
+            json!([null, 2]),
+        ),
+    ];
+    let mut wrong = Vec::new();
+    for (what, list, read, edit, places) in cases {
+        let mut s = document(list, read);
+        edit(&mut s);
+        d(&mut s).chapters.push(document(&["new"], &[]).book.draft.unwrap().chapters.remove(0));
+        d(&mut s).chapters.last_mut().unwrap().include = true;
+        let again = places.as_array().is_some_and(|all| all.iter().all(|place| !place.is_null()));
+        let again = if again { places.clone() } else { Value::Null };
+        read_book(&mut s);
+        let add = sent(&s, "book.add");
+        if add["numbers"] != places || add["chapters"][0]["number"] != json!(d(&mut s).chapters.len()) {
+            wrong.push(format!("{what}: {} is not {places}", add["numbers"]));
+        }
+        for press in ["resume", "reread"] {
+            let mut s = document(list, read);
+            edit(&mut s);
+            if press == "resume" {
+                crate::ui::book::resume(&mut s)
+            } else {
+                reread(&mut s, None, Some(vec![0]))
+            }
+            let numbers = sent(&s, &format!("book.{press}"))["numbers"].clone();
+            if numbers != again {
+                wrong.push(format!("{what}, {press}: {numbers} is not {again}"));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+fn d(s: &mut AppState) -> &mut Draft {
+    s.book.draft.as_mut().unwrap()
 }
 
 #[test]
