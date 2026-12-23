@@ -8,6 +8,8 @@ use crate::PORT;
 
 const ALPHABET: &[u8; 32] = b"0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 const LETTERS: usize = 26;
+/// So many letters without `mimvox://` are meant as a code.
+const LIKELY: usize = 20;
 const LABEL: &[u8] = b"mimvox receiver 1";
 const SCHEME: &str = "mimvox://";
 const CARD_SCHEME: &str = "mimvox-card://";
@@ -24,6 +26,8 @@ pub enum Address {
         port: u16,
         code: Code,
     },
+    /// The code alone, for the way through the meeting point.
+    Code(Code),
     /// Another card of this computer.
     Card(u32),
 }
@@ -93,6 +97,10 @@ impl Code {
 
     /// The key of the connection: BLAKE2s of the label and the 130 bits, first letter first, filled up with zeros.
     pub(crate) fn key(&self) -> [u8; 32] {
+        self.stretched(LABEL)
+    }
+
+    pub(crate) fn stretched(&self, label: &[u8]) -> [u8; 32] {
         let mut bits = [0u8; 17];
         for (i, &b) in self.0.iter().enumerate() {
             let wide = u16::from(b) << (11 - i * 5 % 8);
@@ -101,7 +109,7 @@ impl Code {
                 *next |= wide as u8;
             }
         }
-        Blake2s256::new().chain_update(LABEL).chain_update(bits).finalize().into()
+        Blake2s256::new().chain_update(label).chain_update(bits).finalize().into()
     }
 }
 
@@ -143,7 +151,11 @@ pub fn parse(text: &str) -> Result<Address, AddressError> {
     if let Some(card) = after(text, CARD_SCHEME) {
         return card.parse().map(Address::Card).map_err(|_| AddressError::NotAnAddress);
     }
-    let rest = after(text, SCHEME).ok_or(AddressError::NotAnAddress)?;
+    let Some(rest) = after(text, SCHEME) else {
+        let plain = |c: char| c.is_ascii_alphanumeric() || c.is_whitespace() || c == '-';
+        let likely = text.chars().all(plain) && text.chars().filter(char::is_ascii_alphanumeric).count() >= LIKELY;
+        return if likely { Code::parse(text).map(Address::Code) } else { Err(AddressError::NotAnAddress) };
+    };
     let (place, code) = rest.split_once('/').unwrap_or((rest, ""));
     let (host, port) = host_and_port(place).ok_or(AddressError::NotAnAddress)?;
     if code.trim().is_empty() {
@@ -157,6 +169,7 @@ impl Address {
     pub fn full(&self) -> String {
         match self {
             Self::Net { host, port, code } => line(host, *port, code),
+            Self::Code(code) => code.grouped(),
             Self::Card(_) => self.to_string(),
         }
     }
@@ -166,6 +179,7 @@ impl fmt::Display for Address {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Net { host, port, .. } => f.write_str(&place(host, *port)),
+            Self::Code(_) => Ok(()),
             Self::Card(n) => write!(f, "{CARD_SCHEME}{n}"),
         }
     }
@@ -223,6 +237,8 @@ mod tests {
             let made = Address::Net { host: host.into(), port, code: code() };
             assert_eq!(parse(&made.full()).unwrap(), made);
         }
+        let alone = Address::Code(code());
+        assert_eq!((parse(&alone.full()).unwrap(), alone.to_string()), (alone, String::new()));
         assert_eq!(parse("mimvox-card://1").unwrap(), Address::Card(1));
         assert_eq!(Address::Card(1).full(), "mimvox-card://1");
     }
@@ -244,7 +260,9 @@ mod tests {
         for (text, why) in [
             ("", NotAnAddress),
             ("http://10.0.0.2:7862/x", NotAnAddress),
-            (TEXT, NotAnAddress),
+            ("01234-56789", NotAnAddress),
+            ("01234-56789-ABCDE-FGHJK-MNPQR", BadCode),
+            ("01234-56789-ABCDE-FGHJK-MNPQRU", BadCode),
             ("mimvox://", NotAnAddress),
             ("mimvox://:7862/x", NotAnAddress),
             ("mimvox://10.0.0.2:0/x", NotAnAddress),

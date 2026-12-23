@@ -23,6 +23,7 @@ use crate::address::Code;
 use crate::bridge::Bridge;
 use crate::channel::{self, Folder, Incoming, Receiver as Rx, Sender as Tx};
 use crate::files::{self, Files, MAX_FILE, OUT, Placed};
+use crate::through::{News, Standing, Waiting as Around};
 use crate::wire::{FileRef, Hello, MAX_NAME, Message, clean};
 
 /// Connections that have not proved the code yet; one more closes one of them, so silent ones never keep a host out.
@@ -45,13 +46,15 @@ pub struct Listen {
     /// What a host shows this computer as.
     pub name: String,
     pub data_dir: FullPath,
+    /// The meeting point, for hosts that the port does not let in.
+    pub meeting: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Status {
     Off,
-    /// No host is connected.
-    Listening(SocketAddr),
+    /// No host is connected. With a meeting point, whether a host finds the way without the port.
+    Listening(SocketAddr, Option<Standing>),
     Connected {
         name: String,
     },
@@ -210,11 +213,19 @@ impl Host {
         if let Err(e) = files::clear(&self.listen.data_dir) {
             eprintln!("mimvox: cannot delete the files of the last host: {e}");
         }
-        (self.report)(Status::Listening(self.addr));
+        let mut around = self.listen.meeting.clone().map(|at| Around::start(at, &self.listen.code));
+        let mut standing = around.is_some().then_some(Standing::Asking);
+        (self.report)(Status::Listening(self.addr, standing));
         let mut strangers: JoinSet<Option<Guest>> = JoinSet::new();
         let mut waiting: Vec<(IpAddr, AbortHandle)> = Vec::new();
         let mut seat: Option<Seat> = None;
         loop {
+            let news = async {
+                match around.as_mut() {
+                    Some(around) => around.next().await,
+                    None => pending().await,
+                }
+            };
             let left = async {
                 match seat.as_mut() {
                     Some(seat) => drop((&mut seat.task).await),
@@ -227,7 +238,7 @@ impl Host {
                 () = self.stop.cancelled() => break,
                 () = left => {
                     seat = None;
-                    (self.report)(Status::Listening(self.addr));
+                    (self.report)(Status::Listening(self.addr, standing));
                 }
                 Some(greeted) = strangers.join_next() => {
                     let Ok(Some(guest)) = greeted else { continue };
@@ -245,8 +256,20 @@ impl Host {
                     if let Some(first) = seat.take() {
                         first.leave().await;
                     }
-                    seat = self.seat(guest);
+                    seat = self.seat(guest, standing);
                 }
+                news = news => match news {
+                    News::Host(stream) => {
+                        let root = files::root(&self.listen.data_dir, FOLDERS.fetch_add(1, Ordering::Relaxed));
+                        strangers.spawn(greet(stream, self.listen.code.clone(), root));
+                    }
+                    News::Standing(newer) => {
+                        standing = Some(newer);
+                        if seat.is_none() {
+                            (self.report)(Status::Listening(self.addr, standing));
+                        }
+                    }
+                },
                 accepted = listener.accept() => match accepted {
                     Ok((stream, from)) => {
                         let _ = stream.set_nodelay(true);
@@ -267,12 +290,12 @@ impl Host {
         }
     }
 
-    fn seat(&self, guest: Guest) -> Option<Seat> {
+    fn seat(&self, guest: Guest, standing: Option<Standing>) -> Option<Seat> {
         let files = match Files::new(guest.root.clone()) {
             Ok(files) => files,
             Err(e) => {
                 eprintln!("mimvox: cannot make a folder for the files of a host: {e}");
-                (self.report)(Status::Listening(self.addr));
+                (self.report)(Status::Listening(self.addr, standing));
                 return None;
             }
         };

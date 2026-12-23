@@ -6,6 +6,12 @@ pub fn on(_: &AppState) -> bool {
     false
 }
 
+pub fn code_is_enough(_: &AppState) -> bool {
+    false
+}
+
+pub fn demo_code(_: &mut AppState) {}
+
 pub fn needs(_: &str) -> bool {
     true
 }

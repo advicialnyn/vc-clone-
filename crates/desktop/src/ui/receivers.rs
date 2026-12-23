@@ -52,18 +52,22 @@ pub fn offered(s: &AppState) -> bool {
 
 /// What is wrong with a pasted line.
 #[cfg(feature = "receivers")]
-fn wrong(line: &str) -> Option<Said> {
+fn wrong(line: &str, code_is_enough: bool) -> Option<Said> {
     use mimvox_receivers::address::{self, Address, AddressError};
+    let alone = !line.contains("://");
     match address::parse(line) {
         Ok(Address::Net { .. }) => None,
-        Ok(Address::Card(_)) | Err(AddressError::NotAnAddress) => Some(Said::key("receivers.not_address")),
+        Ok(Address::Code(_)) if code_is_enough => None,
+        Err(AddressError::BadCode) if alone && code_is_enough => Some(Said::key("receivers.bad_code_alone")),
+        Ok(_) | Err(AddressError::NotAnAddress) => Some(Said::key("receivers.not_address")),
+        Err(AddressError::BadCode) if alone => Some(Said::key("receivers.not_address")),
         Err(AddressError::NoCode) => Some(Said::key("receivers.no_code")),
         Err(AddressError::BadCode) => Some(Said::key("receivers.bad_code")),
     }
 }
 
 #[cfg(not(feature = "receivers"))]
-fn wrong(_: &str) -> Option<Said> {
+fn wrong(_: &str, _: bool) -> Option<Said> {
     None
 }
 
@@ -202,7 +206,7 @@ fn add(s: &mut AppState) {
     if line.trim().is_empty() || !ready(s) || s.receivers.add_req.is_some() {
         return;
     }
-    if let Some(said) = wrong(&line) {
+    if let Some(said) = wrong(&line, super::receiver::code_is_enough(s)) {
         s.receivers.error = Some((line, said));
         return;
     }
@@ -271,6 +275,14 @@ fn look_of(s: &AppState, r: &Receiver) -> Look {
             let what = tf("receivers.silent_what", &[("port", &port(r))]);
             look(Tone::Warning, &t("receivers.unreachable"), Some(&what))
         }
+        Some("no_way") => {
+            let what = tf("receivers.no_way_what", &[("port", &port(r))]);
+            look(Tone::Warning, &t("receivers.no_way"), Some(&what))
+        }
+        Some("no_server") => look(Tone::Warning, &t("receivers.no_server"), Some(&t("receivers.no_server_what"))),
+        Some("unreachable") if r.address.is_empty() => {
+            look(Tone::Warning, &t("receivers.unreachable"), Some(&t("receivers.unreachable_code")))
+        }
         Some("not_allowed") => {
             let mac = cfg!(target_os = "macos");
             let what = if mac { t("receivers.not_allowed_mac") } else { t("receivers.not_allowed_what") };
@@ -289,8 +301,13 @@ fn look_of(s: &AppState, r: &Receiver) -> Look {
     }
 }
 
+/// One known by its code has no address; its port is then the usual one.
 fn port(r: &Receiver) -> &str {
-    r.address.rsplit_once(':').map_or("", |(_, port)| port)
+    r.address.rsplit_once(':').map_or("7862", |(_, port)| port)
+}
+
+fn called(r: &Receiver) -> String {
+    if r.name.is_empty() { t("receiver.other_computer") } else { r.name.clone() }
 }
 
 fn shares_a_model(s: &AppState, r: &Receiver) -> bool {
@@ -338,7 +355,14 @@ pub fn section(s: &AppState, p: Palette) -> El {
         .key("receivers-new")
         .w_full()
         .gap(8.0)
-        .children(empty.then(|| caption(tf("receivers.where", &[("switch", &t("receiver.turn_on"))]))))
+        .children(empty.then(|| {
+            let switch = t("receiver.turn_on");
+            caption(if super::receiver::code_is_enough(s) {
+                tf("receivers.where_code", &[("switch", &switch)])
+            } else {
+                tf("receivers.where", &[("switch", &switch)])
+            })
+        }))
         .child(
             row()
                 .key("receivers-new-line")
@@ -487,7 +511,7 @@ fn computer_row(s: &AppState, p: Palette, r: &Receiver) -> El {
     let id = &r.id;
     let facts = [device(r), made(r)].into_iter().flatten().collect::<Vec<_>>().join(" · ");
     let line = |said: String| text(said).font(ty::CAPTION).color(p.text_dim).wrap();
-    let name = text(r.name.clone()).key(format!("receiver-name-{id}")).font(ty::LABEL).color(p.text);
+    let name = text(called(r)).key(format!("receiver-name-{id}")).font(ty::LABEL).color(p.text);
     let info = col()
         .grow(1.0)
         .min_w(0.0)
@@ -518,8 +542,8 @@ fn computer_row(s: &AppState, p: Palette, r: &Receiver) -> El {
             );
     } else {
         let (turned, asked, on) = (id.clone(), id.clone(), r.on);
-        let label = tf("receivers.switch", &[("name", &r.name)]);
-        let bin = tf("receivers.remove", &[("name", &r.name)]);
+        let label = tf("receivers.switch", &[("name", &called(r))]);
+        let bin = tf("receivers.remove", &[("name", &called(r))]);
         actions = actions
             .child(switch(
                 p,
@@ -581,6 +605,11 @@ fn demo(s: &mut AppState) {
     ];
 }
 
+fn scene_empty_code(s: &mut AppState) {
+    scene_empty(s);
+    super::receiver::demo_code(s);
+}
+
 fn scene_empty(s: &mut AppState) {
     super::settings::scene_receivers(s);
     licence::demo(s, true, true);
@@ -617,6 +646,22 @@ fn scene_firewall(s: &mut AppState) {
 
 fn scene_silent(s: &mut AppState) {
     broken(s, "silent");
+}
+
+fn scene_no_way(s: &mut AppState) {
+    broken(s, "no_way");
+}
+
+fn scene_no_server(s: &mut AppState) {
+    broken(s, "no_server");
+}
+
+/// Added by its code, and never reached yet.
+fn scene_code(s: &mut AppState) {
+    broken(s, "unreachable");
+    super::receiver::demo_code(s);
+    let r = &mut s.receivers.list.receivers[1];
+    (r.address, r.name) = Default::default();
 }
 
 fn scene_not_allowed(s: &mut AppState) {
@@ -694,12 +739,16 @@ pub(in crate::ui) fn scene_queue_books(s: &mut AppState) {
 pub fn scenes() -> &'static [super::Scene] {
     &[
         ("receivers_empty", scene_empty),
+        ("receivers_empty_code", scene_empty_code),
         ("receivers_two", scene_two),
         ("receivers_working", scene_working),
         ("receivers_unreachable", scene_unreachable),
         ("receivers_closed", scene_closed),
         ("receivers_firewall", scene_firewall),
         ("receivers_silent", scene_silent),
+        ("receivers_no_way", scene_no_way),
+        ("receivers_no_server", scene_no_server),
+        ("receivers_code", scene_code),
         ("receivers_not_allowed", scene_not_allowed),
         ("receivers_wrong_code", scene_wrong_code),
         ("receivers_other_version", scene_other_version),
@@ -798,18 +847,50 @@ mod tests {
     }
 
     #[test]
+    #[cfg(feature = "receivers")]
+    fn a_code_alone_is_taken_only_when_it_finds_its_computer() {
+        let mut s = running();
+        let code = "01234-56789-abcde-fghjk-mnpqrs";
+        for (enough, line, said) in [
+            (false, code, Some("receivers.not_address")),
+            (false, &code[3..], Some("receivers.not_address")),
+            (true, &code[3..], Some("receivers.bad_code_alone")),
+            (true, "my-computer", Some("receivers.not_address")),
+            (true, code, None),
+        ] {
+            assert_eq!(wrong(line, enough).map(|said| said.get()), said.map(t), "{line}");
+        }
+        s.receivers.address = TextEdit::new(code);
+        add(&mut s);
+        assert_eq!(s.receivers.error.as_ref().unwrap().1.get(), t("receivers.not_address"));
+        super::super::receiver::demo_code(&mut s);
+        add(&mut s);
+        assert_eq!(s.shell.asked, Some(vec![("receivers.add".into(), json!({ "address": code }))]));
+    }
+
+    #[test]
     fn each_reason_says_what_to_do() {
         let mut s = running();
         let mut seen = BTreeSet::new();
-        for (reason, names) in
-            [("unreachable", ""), ("closed", ""), ("firewall", "7862"), ("silent", "7862"), ("not_allowed", "")]
-        {
+        for (reason, names) in [
+            ("unreachable", ""),
+            ("closed", ""),
+            ("firewall", "7862"),
+            ("silent", "7862"),
+            ("no_way", "7862"),
+            ("no_server", ""),
+            ("not_allowed", ""),
+        ] {
             broken(&mut s, reason);
             let look = look_of(&s, &s.receivers.list.receivers[1]);
             let what = look.what.unwrap();
             assert!(what.contains(names) && !what.contains('{'), "{reason}: {what}");
             assert!(seen.insert(what), "{reason} says what another does");
         }
+        scene_code(&mut s);
+        let r = &s.receivers.list.receivers[1];
+        assert!(seen.insert(look_of(&s, r).what.unwrap()), "a wrong code is a reason of its own");
+        assert_eq!(called(r), t("receiver.other_computer"));
     }
 
     #[test]

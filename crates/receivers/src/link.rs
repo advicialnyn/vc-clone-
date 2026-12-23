@@ -18,6 +18,7 @@ use crate::address::{self, Address, Code};
 use crate::channel::{self, Fault, Folder, HashedFile, Incoming, Received, Receiver, Sender};
 use crate::reach;
 use crate::receiver::computer_name;
+use crate::through::{self, NoWay};
 use crate::wire::{FileRef, Hello, MAX_NAME, Message, Model, State, clean};
 use card::Card;
 use files::Files;
@@ -32,6 +33,11 @@ const MAX_RESULT: u64 = 1 << 28;
 const MAX_ANSWERS: usize = 64;
 const MAX_MODELS: usize = 32;
 const MAX_ERROR: usize = 300;
+
+/// Both computers are known to the meeting point, and no packet of one reaches the other.
+const NO_WAY: &str = "no_way";
+/// The meeting point does not answer.
+const NO_SERVER: &str = "no_server";
 
 /// Why there is no connection, in the words of the `state` event.
 #[derive(Debug)]
@@ -75,7 +81,10 @@ pub fn run(data_dir: &FullPath) -> anyhow::Result<()> {
     }
     let first: Value = serde_json::from_str(&first).ok().context("the first line is not JSON")?;
     let way = match address::parse(first["address"].as_str().unwrap_or_default())? {
-        Address::Net { host, port, code } => Way::Computer { host, port, code },
+        Address::Net { host, port, code } => {
+            Way::Computer { place: Some((host, port)), code, meeting: through::meeting() }
+        }
+        Address::Code(code) => Way::Computer { place: None, code, meeting: through::meeting() },
         // Before the first thread starts, as changing the environment requires.
         Address::Card(n) => {
             let commercial = serde_json::from_value(first["commercial"].clone()).context("no number of a licence")?;
@@ -105,7 +114,10 @@ pub fn run(data_dir: &FullPath) -> anyhow::Result<()> {
         }
     })?;
     let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build()?;
-    runtime.block_on(serve(way, data_dir.clone(), orders, out));
+    runtime.block_on(async {
+        serve(way, data_dir.clone(), orders, out).await;
+        through::left().await;
+    });
     // A name that is still being looked up must not hold up the end.
     runtime.shutdown_background();
     if printer.join().is_err() {
@@ -115,7 +127,7 @@ pub fn run(data_dir: &FullPath) -> anyhow::Result<()> {
 }
 
 enum Way {
-    Computer { host: String, port: u16, code: Code },
+    Computer { place: Option<(String, u16)>, code: Code, meeting: Option<String> },
     Card(Card),
 }
 
@@ -130,10 +142,8 @@ impl Way {
     /// `left`: the receiver was connected a moment ago.
     async fn connect(&mut self, results: Folder, left: bool) -> Result<Peer, Why> {
         let (tx, mut rx) = match self {
-            Self::Computer { host, port, code } => {
-                let stream = reach::dial(host, *port, left).await.map_err(why)?;
-                let _ = stream.set_nodelay(true);
-                channel::connect(stream, code, results).await?
+            Self::Computer { place, code, meeting } => {
+                either_way(place.as_ref(), meeting.as_deref(), code, results, left).await?
             }
             Self::Card(card) => card.connect(results).await?,
         };
@@ -152,6 +162,71 @@ impl Way {
         if let Self::Card(card) = self {
             card.close().await;
         }
+    }
+}
+
+async fn straight(
+    (host, port): &(String, u16),
+    code: &Code,
+    results: Folder,
+    left: bool,
+) -> Result<(Sender, Receiver), Why> {
+    let stream = reach::dial(host, *port, left).await.map_err(why)?;
+    let _ = stream.set_nodelay(true);
+    Ok(channel::connect(stream, code, results).await?)
+}
+
+async fn around(meeting: Option<&str>, code: &Code, results: Folder) -> Result<(Sender, Receiver), Why> {
+    let stream = through::dial(meeting.ok_or_else(|| why(NO_SERVER))?, code).await.map_err(|e| {
+        why(match e {
+            NoWay::Blocked => NO_WAY,
+            NoWay::NoMeeting => NO_SERVER,
+            NoWay::Nobody => reach::UNREACHABLE,
+        })
+    })?;
+    eprintln!("mimvox-server link: connected through the firewalls");
+    Ok(channel::connect(stream, code, results).await?)
+}
+
+/// What to say when neither way leads there. In the same network the port knows best what is wrong.
+fn worst(port: Why, around: Why) -> Why {
+    match around.reason {
+        NO_WAY => around,
+        NO_SERVER if port.reason == reach::SILENT => around,
+        _ => port,
+    }
+}
+
+/// The port of the receiver gets a moment alone; then the way through firewalls is tried beside it.
+async fn either_way(
+    place: Option<&(String, u16)>,
+    meeting: Option<&str>,
+    code: &Code,
+    results: Folder,
+    left: bool,
+) -> Result<(Sender, Receiver), Why> {
+    const ALONE: Duration = Duration::from_millis(500);
+    let around = around(meeting, code, results.clone());
+    let Some(place) = place else { return around.await };
+    let straight = straight(place, code, results, left);
+    if meeting.is_none() {
+        return straight.await;
+    }
+    tokio::pin!(straight, around);
+    match timeout(ALONE, &mut straight).await {
+        Ok(Ok(met)) => return Ok(met),
+        Ok(Err(port)) => return around.await.map_err(|e| worst(port, e)),
+        Err(_) => {}
+    }
+    tokio::select! {
+        met = &mut straight => match met {
+            Ok(met) => Ok(met),
+            Err(port) => around.await.map_err(|e| worst(port, e)),
+        },
+        met = &mut around => match met {
+            Ok(met) => Ok(met),
+            Err(e) => straight.await.map_err(|port| worst(port, e)),
+        },
     }
 }
 

@@ -5,6 +5,7 @@ use std::time::Duration;
 use mimvox_receivers::address::{self as pairing, Code};
 use mimvox_receivers::firewall::{self, Allowed, Firewall};
 use mimvox_receivers::receiver::{self as listener, Failure, Listen, Receiver, Status};
+use mimvox_receivers::through::{self, Standing};
 use mimvox_receivers::{PORT, code};
 use rune::{Align, Cx, El, ScrollSpec, Tx, col, el, row, text};
 use serde_json::{Value, json};
@@ -45,6 +46,8 @@ pub struct ReceiverState {
     firewall: Option<Firewall>,
     /// The question of Windows is open.
     allowing: bool,
+    /// The server where two computers in different networks find each other.
+    meeting: Option<String>,
     /// When a block was last being made, on the app's clock.
     worked_at: Option<f64>,
 }
@@ -52,7 +55,8 @@ pub struct ReceiverState {
 impl Default for ReceiverState {
     fn default() -> Self {
         let real = !shell::headless_run() && !cfg!(test);
-        ReceiverState::from_saved(&real.then(|| super::onboarding::setting(SETTINGS_KEY)).flatten().unwrap_or_default())
+        let saved = real.then(|| super::onboarding::setting(SETTINGS_KEY)).flatten().unwrap_or_default();
+        ReceiverState { meeting: through::meeting().filter(|_| real), ..ReceiverState::from_saved(&saved) }
     }
 }
 
@@ -71,6 +75,7 @@ impl ReceiverState {
             reached: saved["reached"] == json!(true),
             firewall: None,
             allowing: false,
+            meeting: None,
             worked_at: None,
         }
     }
@@ -83,6 +88,11 @@ impl ReceiverState {
 /// The app is in receiver mode.
 pub fn on(s: &AppState) -> bool {
     s.receiver.on
+}
+
+/// A code finds its computer without an address.
+pub fn code_is_enough(s: &AppState) -> bool {
+    s.receiver.meeting.is_some()
 }
 
 /// The parts of setup a receiver uses beside the engine: a host is in Commercial mode and sends no other model's work.
@@ -205,8 +215,18 @@ fn open_settings(s: &AppState, found: Firewall) {
     }
 }
 
-/// What the firewall keeps out, while nobody is connected.
+fn standing(s: &AppState) -> Option<Standing> {
+    match s.receiver.status {
+        Status::Listening(_, standing) => standing,
+        _ => None,
+    }
+}
+
+/// What the firewall keeps out, while nobody is connected and there is no way around it.
 fn blocked(s: &AppState) -> Option<Firewall> {
+    if matches!(standing(s), Some(Standing::Asking | Standing::Known)) {
+        return None;
+    }
     match s.receiver.firewall? {
         Firewall::Open | Firewall::Unknown => None,
         Firewall::Linux if s.receiver.reached => None,
@@ -309,7 +329,8 @@ fn apply(s: &AppState, code: Option<Code>) {
     }
     if let Some(h) = hosting.as_mut() {
         let data_dir = s.shell.data_dir.clone();
-        let want = code.map(|code| Listen { port: PORT, code, name: h.name.clone(), data_dir });
+        let (name, meeting) = (h.name.clone(), s.receiver.meeting.clone());
+        let want = code.map(|code| Listen { port: PORT, code, name, data_dir, meeting });
         if h.applied != want {
             h.applied = want.clone();
             h.receiver.apply(want);
@@ -322,6 +343,7 @@ pub fn stop_on_exit() {
     let hosting = HOSTING.lock().unwrap_or_else(|e| e.into_inner()).take();
     if let Some(Hosting { rt, receiver, .. }) = hosting {
         drop(receiver);
+        rt.block_on(through::left());
         rt.shutdown_timeout(Duration::from_secs(1));
     }
 }
@@ -492,11 +514,11 @@ fn look(s: &AppState) -> Look {
             said(Link::Wave, tf("receiver.working", &[("name", name)]))
         }
         Status::Connected { name } => said(Link::Quiet, tf("receiver.connected", &[("name", name)])),
-        Status::Listening(_) if address(s).is_none() => {
+        Status::Listening(..) if address(s).is_none() => {
             broken(Tone::Warning, t("receiver.no_network"), t("receiver.no_network_detail"))
         }
-        Status::Listening(_) if let Some(found) = blocked(s) => firewall_look(found),
-        Status::Listening(_) if matches!(s.shell.engine, EngineStatus::Ready { .. }) => {
+        Status::Listening(..) if let Some(found) = blocked(s) => firewall_look(found),
+        Status::Listening(..) if matches!(s.shell.engine, EngineStatus::Ready { .. }) => {
             said(Link::Dots, t("receiver.waiting"))
         }
         _ => said(Link::Dots, t("receiver.getting_ready")),
@@ -614,8 +636,17 @@ fn address_card(s: &AppState, p: Palette) -> Option<El> {
         .gap(10.0)
         .child(head.child(renew.on_press(|s| s.receiver.confirm_new_code = true).build(p)))
         .child(row().w_full().gap(10.0).center_y().child(well).child(copy));
-    if look(s).link == Link::Dots || matches!(s.receiver.status, Status::Listening(_)) {
+    if look(s).link == Link::Dots || matches!(s.receiver.status, Status::Listening(..)) {
         card = card.child(text(t("receiver.waiting_detail")).font(ty::BODY).color(p.text_dim).wrap());
+    }
+    if blocked(s).is_some() {
+        // What to allow comes first, and the page stays in view.
+    } else if standing(s) == Some(Standing::NoAnswer) {
+        card = card.child(text(t("receiver.no_server")).key("receiver-no-server").font(ty::BODY).color(p.warn).wrap());
+    } else if let Some(code) = s.receiver.code.as_ref().filter(|_| code_is_enough(s)) {
+        let code = text(code.grouped()).key("receiver-code").font(ty::NUM).color(p.text).wrap();
+        let alone = text(t("receiver.code_alone")).font(ty::BODY).color(p.text_dim).wrap();
+        card = card.child(row().w_full().gap(8.0).center_y().flex_wrap().child(alone).child(code));
     }
     if s.receiver.confirm_new_code {
         card = card.child(new_code_ask(p));
@@ -709,7 +740,16 @@ fn scene(s: &mut AppState, status: Status) {
 }
 
 fn listening() -> Status {
-    Status::Listening(([0, 0, 0, 0], PORT).into())
+    Status::Listening(([0, 0, 0, 0], PORT).into(), None)
+}
+
+pub fn demo_code(s: &mut AppState) {
+    s.receiver.meeting = Some("meeting".into());
+}
+
+fn found_by_code(s: &mut AppState, standing: Standing) {
+    demo_code(s);
+    s.receiver.status = Status::Listening(([0, 0, 0, 0], PORT).into(), Some(standing));
 }
 
 fn scene_waiting(s: &mut AppState) {
@@ -719,6 +759,26 @@ fn scene_waiting(s: &mut AppState) {
 fn scene_addresses(s: &mut AppState) {
     scene_waiting(s);
     s.receiver.addresses.extend([IpAddr::from([10, 8, 0, 2]), IpAddr::from([100, 101, 102, 103])]);
+}
+
+fn scene_code(s: &mut AppState) {
+    scene_waiting(s);
+    found_by_code(s, Standing::Known);
+}
+
+fn scene_code_addresses(s: &mut AppState) {
+    scene_addresses(s);
+    found_by_code(s, Standing::Known);
+}
+
+fn scene_no_server(s: &mut AppState) {
+    scene_waiting(s);
+    found_by_code(s, Standing::NoAnswer);
+}
+
+fn scene_code_firewall(s: &mut AppState) {
+    scene_firewall(s);
+    found_by_code(s, Standing::Blocked);
 }
 
 fn scene_new_code(s: &mut AppState) {
@@ -811,6 +871,10 @@ pub fn scenes() -> &'static [super::Scene] {
         ("receiver_setup", scene_setup),
         ("receiver_waiting", scene_waiting),
         ("receiver_addresses", scene_addresses),
+        ("receiver_code", scene_code),
+        ("receiver_code_addresses", scene_code_addresses),
+        ("receiver_no_server", scene_no_server),
+        ("receiver_code_firewall", scene_code_firewall),
         ("receiver_new_code", scene_new_code),
         ("receiver_connected", scene_connected),
         ("receiver_working", scene_working),
@@ -1010,6 +1074,33 @@ mod tests {
         scene_firewall_public(&mut s);
         let shown = keys(s);
         assert!(has(&shown, "receiver-settings") && !has(&shown, "receiver-allow"));
+    }
+
+    #[test]
+    fn a_firewall_that_has_a_way_around_it_is_named_only_when_the_way_failed() {
+        let mut s = AppState::default();
+        for (standing, named) in
+            [(Standing::Asking, false), (Standing::Known, false), (Standing::NoAnswer, true), (Standing::Blocked, true)]
+        {
+            scene_firewall(&mut s);
+            found_by_code(&mut s, standing);
+            assert_eq!(look(&s).act == Act::Allow, named, "{standing:?}");
+        }
+    }
+
+    #[test]
+    fn the_code_alone_is_shown_only_when_it_is_enough() {
+        for (scene, code, server) in [
+            (scene_waiting as fn(&mut AppState), false, false),
+            (scene_code, true, false),
+            (scene_no_server, false, true),
+            (scene_code_firewall, false, false),
+        ] {
+            let mut s = AppState::default();
+            scene(&mut s);
+            let shown = keys(s);
+            assert_eq!((has(&shown, "receiver-code"), has(&shown, "receiver-no-server")), (code, server));
+        }
     }
 
     #[test]

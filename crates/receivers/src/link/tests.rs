@@ -28,7 +28,7 @@ impl Test {
         let (out, answers) = mpsc::channel(MAX_ANSWERS);
         let code = Code::random();
         let port = far.local_addr().unwrap().port();
-        let way = Way::Computer { host: "127.0.0.1".into(), port, code: code.clone() };
+        let way = Way::Computer { place: Some(("127.0.0.1".into(), port)), code: code.clone(), meeting: None };
         let dir = tempfile::tempdir().unwrap();
         let link = tokio::spawn(serve(way, FullPath::full(dir.path()).unwrap(), orders, out));
         std::fs::create_dir(dir.path().join("far")).unwrap();
@@ -342,7 +342,7 @@ async fn a_computer_where_no_mimvox_listens_is_told_from_one_that_is_off() {
     let port = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
     let (_engine, orders) = mpsc::unbounded_channel();
     let (out, answers) = mpsc::channel(MAX_ANSWERS);
-    let way = Way::Computer { host: "127.0.0.1".into(), port, code: Code::random() };
+    let way = Way::Computer { place: Some(("127.0.0.1".into(), port)), code: Code::random(), meeting: None };
     let link = tokio::spawn(serve(way, test.path("far"), orders, out));
     test.answers = answers;
     assert_eq!(test.said().await, json!({ "event": "state", "connected": false, "reason": "closed" }));
@@ -455,6 +455,20 @@ async fn a_result_that_is_not_the_one_announced_is_not_used() {
     far.tx.send(&Message::Done { id: 1, result: json!({}), files: vec![] }).await.unwrap();
     test.failed(1, "lost").await;
     assert_eq!(test.said().await["reason"], "lost");
+}
+
+#[test]
+fn of_two_ways_that_failed_the_one_that_helps_is_said() {
+    for (port, around, said) in [
+        (reach::SILENT, NO_WAY, NO_WAY),
+        ("closed", NO_WAY, NO_WAY),
+        (reach::SILENT, NO_SERVER, NO_SERVER),
+        (reach::UNREACHABLE, NO_SERVER, reach::UNREACHABLE),
+        ("firewall", reach::UNREACHABLE, "firewall"),
+        ("refused", "lost", "refused"),
+    ] {
+        assert_eq!(worst(why(port), why(around)).reason, said, "{port}, {around}");
+    }
 }
 
 #[tokio::test]

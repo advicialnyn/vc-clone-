@@ -1,4 +1,7 @@
-//! A receiver with an engine that needs no model, and hosts that reach it over TCP.
+//! A receiver with an engine that needs no model, and hosts that reach it.
+
+#[path = "common/meeting.rs"]
+mod meeting;
 
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -9,10 +12,11 @@ use mimvox_engine_client::{EngineClient, EngineConfig, SpawnOptions};
 use mimvox_receivers::address::Code;
 use mimvox_receivers::channel::{self, Folder, Incoming, Received};
 use mimvox_receivers::receiver::{Failure, Listen, Receiver, Status};
+use mimvox_receivers::through::{self, Standing};
 use mimvox_receivers::wire::{FileRef, Hello, Message, State};
 use mimvox_receivers::{PROTOCOL, code};
 use serde_json::{Value, json};
-use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 #[cfg(not(target_os = "macos"))]
 use tokio::net::TcpSocket;
 use tokio::net::{TcpListener, TcpStream};
@@ -40,6 +44,7 @@ struct Setup {
     cfg: EngineConfig,
     port: u16,
     code: Code,
+    meeting: Option<String>,
     dir: tempfile::TempDir,
 }
 
@@ -74,7 +79,7 @@ impl Setup {
         let (tell, statuses) = unbounded_channel();
         let receiver = Receiver::start(&tokio::runtime::Handle::current(), hub.clone(), move |s| drop(tell.send(s)));
         let code = code::load_or_create(&cfg.data_dir).unwrap();
-        Self { receiver, statuses, hub, exits, cfg, port: 0, code, dir }
+        Self { receiver, statuses, hub, exits, cfg, port: 0, code, meeting: None, dir }
     }
 
     async fn start_engine(&mut self) {
@@ -108,8 +113,8 @@ impl Setup {
     }
 
     fn listen(&self, port: u16) {
-        let data_dir = self.cfg.data_dir.clone();
-        self.receiver.apply(Some(Listen { port, code: self.code.clone(), name: "attic".into(), data_dir }));
+        let (data_dir, meeting) = (self.cfg.data_dir.clone(), self.meeting.clone());
+        self.receiver.apply(Some(Listen { port, code: self.code.clone(), name: "attic".into(), data_dir, meeting }));
     }
 
     async fn status(&mut self) -> Status {
@@ -122,7 +127,7 @@ impl Setup {
 
     async fn until_listening(&mut self) -> u16 {
         loop {
-            if let Status::Listening(addr) = self.status().await {
+            if let Status::Listening(addr, _) = self.status().await {
                 return addr.port();
             }
         }
@@ -134,7 +139,10 @@ impl Setup {
 
     /// A host that knows what the engine can do: the hello has no models when the engine has not told them yet.
     async fn host(&self, name: &str) -> Host {
-        let mut host = self.early_host(name).await;
+        Self::informed(self.early_host(name).await).await
+    }
+
+    async fn informed(mut host: Host) -> Host {
         if host.state.models.is_empty() {
             host.state = host.new_state().await;
         }
@@ -142,7 +150,10 @@ impl Setup {
     }
 
     async fn early_host(&self, name: &str) -> Host {
-        let mut host = self.stranger(&self.code).await.unwrap();
+        self.greeted(self.stranger(&self.code).await.unwrap(), name).await
+    }
+
+    async fn greeted(&self, mut host: Host, name: &str) -> Host {
         host.say(&hello(name, PROTOCOL)).await;
         let Message::Hello(answer) = host.message().await else { panic!("no hello") };
         assert_eq!((answer.name.as_str(), answer.protocol), ("attic", PROTOCOL));
@@ -154,7 +165,10 @@ impl Setup {
         self.over(self.connect().await, code).await
     }
 
-    async fn over(&self, stream: TcpStream, code: &Code) -> Result<Host, channel::Fault> {
+    async fn over<S>(&self, stream: S, code: &Code) -> Result<Host, channel::Fault>
+    where
+        S: AsyncRead + AsyncWrite + Send + Unpin + 'static,
+    {
         let path = FullPath::full(self.dir.path()).unwrap();
         let folder = Folder { path, private: true, max_file: 1 << 20 };
         let (tx, rx) = channel::connect(stream, code, folder).await?;
@@ -551,6 +565,38 @@ async fn the_host_stays_while_the_engine_starts_again() {
     // The engine deletes its temporary files when it starts, the clip with them.
     host.begin(3, "three", b"clip ").await;
     assert_eq!(host.result(3).await.0, b"clip three");
+    s.end().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_host_from_another_network_makes_a_block_and_turned_off_nothing_of_it_is_left() {
+    let mut s = Setup::idle(None).await;
+    let tasks = || tokio::runtime::Handle::current().metrics().num_alive_tasks();
+    let (at, meeting) = meeting::start().await;
+    let before = tasks();
+    s.meeting = Some(at.clone());
+    s.listen(0);
+    let known = |status: &Status| matches!(status, Status::Listening(_, Some(Standing::Known)));
+    while !known(&s.status().await) {}
+
+    let stream = soon("way", through::dial(&at, &s.code)).await.unwrap();
+    let host = s.greeted(s.over(stream, &s.code).await.unwrap(), "desk").await;
+    let mut host = Setup::informed(host).await;
+    s.until(connected("desk")).await;
+    host.begin(1, "one", b"clip ").await;
+    assert_eq!(host.result(1).await.0, b"clip one");
+    assert!(through::dial(&at, &Code::random()).await.is_err());
+
+    s.receiver.apply(None);
+    s.until(Status::Off).await;
+    drop(host);
+    soon("end of the tasks", async {
+        while tasks() > before {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    })
+    .await;
+    assert!(!meeting.is_finished());
     s.end().await;
 }
 

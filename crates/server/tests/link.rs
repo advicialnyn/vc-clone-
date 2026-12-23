@@ -1,5 +1,8 @@
 //! Runs `mimvox-server link` as the engine does, with engines that need no model on the other side.
 
+#[path = "../../receivers/tests/common/meeting.rs"]
+mod meeting;
+
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::time::Duration;
@@ -42,10 +45,15 @@ impl Link {
     }
 
     async fn start_with(dir: &Path, first: Value) -> Self {
+        Self::by_way_of("", dir, first).await
+    }
+
+    async fn by_way_of(meeting: &str, dir: &Path, first: Value) -> Self {
         let mut child = Command::new(env!("CARGO_BIN_EXE_mimvox-server"))
             .args(["--data-dir", dir.join("data").to_str().unwrap(), "link"])
             .env("MIMVOX_RUNTIME", dir.join("runtime.toml"))
             .env("MIMVOX_ENGINE_SRC", engine_src())
+            .env("MIMVOX_MEET", meeting)
             .env_remove("MIMVOX_DATA")
             .env_remove("CUDA_VISIBLE_DEVICES")
             .stdin(Stdio::piped())
@@ -121,9 +129,11 @@ async fn makes_blocks(dir: &Path, link: &mut Link) {
 }
 
 #[tokio::test]
-async fn another_card_of_this_computer_makes_blocks() {
+async fn another_card_of_this_computer_makes_blocks_and_asks_no_meeting_point() {
     let dir = folder();
-    let mut link = Link::start(dir.path(), "mimvox-card://1").await;
+    let meeting = tokio::net::UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let at = meeting.local_addr().unwrap().to_string();
+    let mut link = Link::by_way_of(&at, dir.path(), json!({ "address": "mimvox-card://1" })).await;
     let state = link.state(|s| s["models"].as_array().is_some_and(|m| !m.is_empty())).await;
     assert_eq!((&state["connected"], &state["device"]), (&json!(true), &json!("Fake card 1")));
     makes_blocks(dir.path(), &mut link).await;
@@ -136,6 +146,7 @@ async fn another_card_of_this_computer_makes_blocks() {
     link.tell(block(dir.path(), 6, "again")).await;
     assert_eq!(link.said().await["ok"], true);
     link.ends().await;
+    assert_eq!(meeting.try_recv(&mut [0; 1]).unwrap_err().kind(), std::io::ErrorKind::WouldBlock);
     let cfg = config(dir.path(), "data/cards/1");
     tokio::task::spawn_blocking(move || EngineClient::spawn(&cfg, Hub::new().0.sink()).map(drop))
         .await
@@ -192,10 +203,12 @@ async fn another_computer_makes_blocks() {
     let (tell, mut statuses) = tokio::sync::mpsc::unbounded_channel();
     let receiver = Receiver::start(&tokio::runtime::Handle::current(), hub.clone(), move |s| drop(tell.send(s)));
     let code = Code::random();
-    receiver.apply(Some(Listen { port: 0, code: code.clone(), name: "Attic".into(), data_dir: cfg.data_dir.clone() }));
+    let (meeting, _) = meeting::start().await;
+    let (name, data_dir) = ("Attic".into(), cfg.data_dir.clone());
+    receiver.apply(Some(Listen { port: 0, code: code.clone(), name, data_dir, meeting: Some(meeting.clone()) }));
     let port = tokio::time::timeout(WAIT, async {
         loop {
-            if let Status::Listening(addr) = statuses.recv().await.unwrap() {
+            if let Status::Listening(addr, _) = statuses.recv().await.unwrap() {
                 return addr.port();
             }
         }
@@ -211,6 +224,27 @@ async fn another_computer_makes_blocks() {
     let state = link.state(|s| s["models"].as_array().is_some_and(|m| !m.is_empty())).await;
     assert_eq!((&state["name"], &state["device"]), (&json!("Attic"), &json!("Fake card")));
     makes_blocks(dir.path(), &mut link).await;
+    link.ends().await;
+
+    for (at, code, reason) in [
+        ("", code.grouped(), "no_server"),
+        ("no port", code.grouped(), "no_server"),
+        (&meeting, Code::random().grouped(), "unreachable"),
+    ] {
+        let mut link = Link::by_way_of(at, dir.path(), json!({ "address": code })).await;
+        assert_eq!(link.said().await["reason"], reason, "{at}");
+        link.ends().await;
+    }
+    let mut link = Link::by_way_of(&meeting, dir.path(), json!({ "address": code.grouped() })).await;
+    link.state(|s| s["models"].as_array().is_some_and(|m| !m.is_empty())).await;
+    makes_blocks(dir.path(), &mut link).await;
+    while statuses.try_recv().is_ok() {}
+    link.ends().await;
+    let left = async { while !matches!(statuses.recv().await, Some(Status::Listening(..))) {} };
+    tokio::time::timeout(Duration::from_secs(10), left).await.expect("the receiver was not told that the host left");
+
+    let mut link = Link::by_way_of(&meeting, dir.path(), json!({ "address": code.grouped() })).await;
+    link.state(|s| s["models"].as_array().is_some_and(|m| !m.is_empty())).await;
     receiver.apply(None);
     assert_eq!(link.state(|s| s["connected"] == false).await["reason"], "lost");
     link.ends().await;

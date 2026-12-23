@@ -449,6 +449,9 @@ one file with the full licence of everything below and of every Python package a
 | Crate | Licence (crates.io) |
 | --- | --- |
 | `snow` (the encrypted connection to another computer, Noise Protocol) | MIT OR Apache-2.0 |
+| `quinn` (QUIC, for the direct connection between two networks) | MIT OR Apache-2.0 |
+| `rustls` (with `ring`) | Apache-2.0 OR ISC OR MIT |
+| `chacha20poly1305` | Apache-2.0 OR MIT |
 | `sha2`, `blake2` (hashes) | MIT OR Apache-2.0 |
 | `getrandom`, `serde`, `serde_json`, `anyhow`, `socket2`, `tempfile`, `toml`, `windows-sys` (Windows) | MIT OR Apache-2.0 |
 | `if-addrs` (the addresses of this computer) | MIT OR BSD-3-Clause |
