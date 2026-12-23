@@ -336,6 +336,9 @@ def norm(code: Any) -> str | None:
     return _ALIAS.get(c, c) or None
 
 
+SIDECAR_VERSION = 3  # as in omnivoice_worker.py
+
+
 def sidecar_path(wav: str | Path) -> Path:
     return Path(wav).with_suffix(SIDECAR_SUFFIX)
 

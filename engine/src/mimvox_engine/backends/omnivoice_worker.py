@@ -407,10 +407,7 @@ def _reference(ref, ref_text=None):
             **({"asr": asr} if asr else {}),
         }
         _write_sidecar(side, cached)
-        _log(
-            f"reference {ref} ({language or '?'}): {a:.2f}-{b:.2f}s of {total:.1f}s chosen in "
-            f"{time.time() - t0:.1f}s: {text!r}"
-        )
+        _log(f"reference {ref} ({language or '?'}): {a:.2f}-{b:.2f}s of {total:.1f}s chosen in {time.time() - t0:.1f}s")
     cut = x[int(cached["start"] * sr) : int(cached["end"] * sr)]
     return cut, sr, cached["text"]
 

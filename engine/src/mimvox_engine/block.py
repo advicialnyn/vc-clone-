@@ -13,6 +13,7 @@ from typing import Any
 import soundfile as sf
 
 from . import aio, backends, gpu_fallback, licence, reflang, tts
+from . import audio_util as au
 from .backends import SynthParams
 from .i18n import t
 from .registry import REQUEST, Context, EngineError, method
@@ -21,6 +22,7 @@ HOLDER = "receiver"
 _LANG = re.compile(r"[a-z]{2,3}(-[a-z0-9]{2,8}){0,2}", re.IGNORECASE | re.ASCII)  # it becomes part of a file's name
 _STYLE = re.compile(r"[a-z]{1,20}", re.ASCII)
 CARD_AGAIN_S = 300.0
+TOLD_BYTES, TOLD_CHARS = 1 << 16, 4000  # a transcript is of 12 s at most
 _NO_ROOM: dict[str, float] = {}  # since when a model runs on the processor of a computer with a card
 _AT_WORK: dict[str, asyncio.Task[dict[str, Any]]] = {}
 _FOLLOWED: list[Context | None] = [None]
@@ -64,7 +66,7 @@ async def block_synth(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
         raise EngineError("bad_request", t("receivers.commercial"), reason="commercial")
     backend = backends.by_name(_text(params, "backend"))
     if backend is None:
-        raise EngineError("not_ready", t("tts.unavailable"), f"no voice model {params['backend']!r}")
+        raise EngineError("not_ready", t("tts.unavailable"), f"no voice model {params['backend'][:40]!r}")
     text, lang, clip = _text(params, "text"), _text(params, "lang"), Path(_text(params, "reference"))
     timbre = _text(params, "timbre") if params.get("timbre") else None
     given = params.get("params") or {}
@@ -104,6 +106,9 @@ async def block_synth(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
 async def _make(
     ctx: Context, backend: backends.TtsBackend, text: str, lang: str, clip: Path, how: SynthParams
 ) -> dict[str, Any]:
+    for sound in filter(None, (clip, how.timbre)):
+        if not await aio.run_io(_short, sound):
+            raise EngineError("bad_request", t("backends.could_not_speak", model=backend.label), "no usable clip")
     if backend.transcript and not how.reference_text and not await aio.run_io(_transcript_fits, clip):
         raise EngineError("bad_request", t("backends.could_not_speak", model=backend.label), f"no transcript of {clip}")
     if time.monotonic() - _NO_ROOM.get(backend.name, math.inf) >= CARD_AGAIN_S:
@@ -129,17 +134,27 @@ async def _make(
     }
 
 
+def _short(clip: Path) -> bool:
+    """A clip cut in Mimvox has 40 s at most, but a file a voice was imported from can be any length."""
+    try:
+        return not au.is_too_long(sf.info(clip))
+    except RuntimeError:
+        return False
+
+
 def _transcript_fits(clip: Path) -> bool:
     """A transcript is valid only for its own clip's time and size, and for the recogniser its worker would use. This
     copy of the clip has a time of its own, and no Whisper or Omnilingual here should do the work again."""
-    if reflang.read_sidecar(clip) is not None:
-        return True
     side = reflang.sidecar_path(clip)
     try:
+        if side.stat().st_size > TOLD_BYTES:
+            return False
         told = json.loads(side.read_text(encoding="utf-8"))
         st = clip.stat()
-        if told["sig"][1] != st.st_size:
+        if told["sig"][1] != st.st_size or not _is_transcript(told):
             return False
+        if told["sig"] == [st.st_mtime_ns, st.st_size] and "asr" not in told:
+            return True
         told["sig"] = [st.st_mtime_ns, st.st_size]
         told.pop("asr", None)
         tmp = side.with_name(side.name + ".tmp")
@@ -148,6 +163,18 @@ def _transcript_fits(clip: Path) -> bool:
     except (OSError, ValueError, KeyError, IndexError, TypeError, AttributeError):
         return False
     return True
+
+
+def _is_transcript(told: dict[str, Any]) -> bool:
+    start, end, text, language = told["start"], told["end"], told["text"], told.get("language")
+    return (
+        told["version"] == reflang.SIDECAR_VERSION
+        and all(isinstance(at, int | float) and not isinstance(at, bool) for at in (start, end))
+        and 0 <= start < end <= au.LONGEST_S
+        and isinstance(text, str)
+        and 0 < len(text) <= TOLD_CHARS
+        and (language is None or (isinstance(language, str) and len(language) <= 16))
+    )
 
 
 def _text(params: dict[str, Any], key: str) -> str:

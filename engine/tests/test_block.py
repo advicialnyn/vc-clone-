@@ -1,12 +1,18 @@
+import ast
 import asyncio
 import io
 import json
+import time
+from pathlib import Path
 
+import numpy as np
 import pytest
 import soundfile as sf
 from mimvox_engine import aio, backends, block, config, licence, normox, reflang, server, tts
 from mimvox_engine.backends import clone
 from test_book import Backend
+
+WORKER = Path(block.__file__).with_name("backends") / "omnivoice_worker.py"
 
 
 class Voice(Backend):
@@ -167,6 +173,107 @@ def test_the_sidecar_is_left_alone_once_it_fits(clip):
     before = side.stat().st_mtime_ns
     assert block._transcript_fits(clip)
     assert side.stat().st_mtime_ns == before
+
+
+def told_of(clip, **more):
+    side = {"version": 3, "sig": [1, clip.stat().st_size], "start": 0.0, "end": 1.0, "text": "hi", **more}
+    reflang.sidecar_path(clip).write_text(json.dumps(side), encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    "more",
+    [
+        {"version": 2},
+        {"start": "0.0"},
+        {"start": True},
+        {"start": -1.0},
+        {"end": "SECRET " * 100},
+        {"end": float("nan")},
+        {"end": float("inf")},
+        {"end": 10**400},
+        {"end": 0.0},
+        {"end": None},
+        {"text": ["SECRET"]},
+        {"text": ""},
+        {"text": "SECRET " * 1000},
+        {"language": ["SECRET"]},
+        {"language": "SECRET " * 100},
+        {"more": "SECRET " * 10000},
+    ],
+)
+@pytest.mark.parametrize("fits", [False, True])
+def test_a_transcript_no_mimvox_writes_is_refused(run, clip, tmp_path, caplog, more, fits):
+    st = clip.stat()
+    told_of(clip, **more, **({"sig": [st.st_mtime_ns, st.st_size]} if fits else {}))
+
+    async def body(engine, voice):
+        engine.ask("1", "block.synth", **asked(clip, tmp_path))
+        answers, _ = await engine.answered()
+        assert voice.calls == []
+        return answers["1"]["error"]["code"]
+
+    assert run(body) == "bad_request"
+    assert "SECRET" not in caplog.text
+
+
+def test_the_version_of_a_transcript_is_the_one_its_worker_writes():
+    assert f"\nSIDECAR_VERSION = {reflang.SIDECAR_VERSION}\n" in WORKER.read_text(encoding="utf-8")
+
+
+def test_what_a_clip_says_is_not_logged(clip):
+    tree = ast.parse(WORKER.read_text(encoding="utf-8"))
+    tree.body = [node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == "_reference"]
+    logged = []
+    worker = {
+        "json": json,
+        "time": time,
+        "SIDECAR_VERSION": 3,
+        "REF_MAX_S": 12.0,
+        "_log": logged.append,
+        "_sig": lambda _ref: ["reference.wav", 1, 2],
+        "_sidecar": lambda ref: ref.with_name("none.json"),
+        "_load_mono": lambda _ref: (np.zeros(24000), 24000),
+        "_omniasr_for": lambda _ref: None,
+        "_heartbeat": lambda: None,
+        "_transcribe": lambda *_: ([(0.0, 1.0, "SECRET")], "en"),
+        "_write_sidecar": lambda *_: None,
+    }
+    exec(compile(tree, str(WORKER), "exec"), worker)
+    assert worker["_reference"](clip)[2] == "SECRET"
+    assert len(logged) == 1
+    assert "SECRET" not in logged[0]
+
+
+def test_an_unknown_model_is_not_written_down_whole(run, clip, tmp_path, caplog):
+    async def body(engine, voice):
+        engine.ask("1", "block.synth", **asked(clip, tmp_path, backend="x" * 1_000_000))
+        return (await engine.answered())[0]["1"]["error"]
+
+    error = run(body)
+    assert error["code"] == "not_ready"
+    assert len(json.dumps(error)) < 300
+    assert len(caplog.text) < 2000
+
+
+@pytest.mark.parametrize("which", ["reference", "timbre"])
+@pytest.mark.parametrize(("rate", "channels", "seconds"), [(8000, 1, 601), (48000, 2, 301)])
+def test_a_clip_longer_than_any_of_mimvox_is_refused_unread(
+    run, clip, tmp_path, monkeypatch, which, rate, channels, seconds
+):
+    long = tmp_path / "long.wav"
+    with sf.SoundFile(long, "w", rate, channels, format="WAV", subtype="PCM_U8") as fh:
+        for _ in range(seconds):
+            fh.write(np.zeros((rate, channels), np.int16))
+    told_of(long)
+    monkeypatch.setattr(sf, "read", lambda *_, **__: pytest.fail("read"))
+
+    async def body(engine, voice):
+        engine.ask("1", "block.synth", **asked(clip, tmp_path, **{which: str(long)}))
+        answers, _ = await engine.answered()
+        assert voice.calls == []
+        return answers["1"]["error"]["code"]
+
+    assert run(body) == "bad_request"
 
 
 @pytest.mark.parametrize("spoilt", ["gone", "of another clip", "no JSON"])
