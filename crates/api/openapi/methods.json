@@ -9645,7 +9645,7 @@
                 },
                 "address": {
                   "type": "string",
-                  "description": "Its address without the code",
+                  "description": "Its address without the code; empty when only the code was given",
                   "examples": [
                     "mimvox://192.168.1.20:7862",
                     "mimvox-card://1"
@@ -9653,7 +9653,7 @@
                 },
                 "name": {
                   "type": "string",
-                  "description": "The name given with receivers.set, else the one the receiver gives itself, else its host"
+                  "description": "The name given with receivers.set, else the one the receiver gives itself, else its host; empty when none is known"
                 },
                 "on": {
                   "type": "boolean",
@@ -9668,12 +9668,14 @@
                     "string",
                     "null"
                   ],
-                  "description": "Why it is not connected: unreachable (that computer is off, asleep or in another network), closed (it is on, but no Mimvox waits for work there), firewall (it is on and gives no answer: a firewall is in the way, or on Windows no Mimvox waits there), silent (no answer from outside this network: off, or a firewall), not_allowed (this computer does not let Mimvox reach it), refused (the code is not the receiver's), protocol (its version of Mimvox does not fit this one), busy (it works for another computer), lost (the connection broke), needs_licence (another computer is turned on, but this one runs in Personal mode); null while connected, turned off or before the first try",
+                  "description": "Why it is not connected: unreachable (that computer is off, asleep or in another network), closed (it is on, but no Mimvox waits for work there), firewall (it is on and gives no answer: a firewall is in the way, or on Windows no Mimvox waits there), silent (no answer from outside this network: off, or a firewall), no_way (it is on, and the two networks let no direct connection through), no_server (the server that joins two networks does not answer), not_allowed (this computer does not let Mimvox reach it), refused (the code is not the receiver's), protocol (its version of Mimvox does not fit this one), busy (it works for another computer), lost (the connection broke), needs_licence (another computer is turned on, but this one runs in Personal mode); null while connected, turned off or before the first try",
                   "enum": [
                     "unreachable",
                     "closed",
                     "firewall",
                     "silent",
+                    "no_way",
+                    "no_server",
                     "not_allowed",
                     "refused",
                     "protocol",
@@ -9795,7 +9797,7 @@
     {
       "name": "receivers.add",
       "summary": "Add a receiver",
-      "description": "Keeps the receiver, turned on, and answers at once; it connects in the background, and the receivers event says how that went. One with the same host and port is not added twice: it gets the new code and keeps its id and name. bad_request with reason address for a text that is not a receiver's address, with reason needs_licence for another computer in Personal mode.",
+      "description": "Keeps the receiver, turned on, and answers at once; it connects in the background, and the receivers event says how that went. One with the same host and port is not added twice: it gets the new code and keeps its id and name; nor is one known by its code alone. bad_request with reason address for a text that is not a receiver's address, with reason needs_licence for another computer in Personal mode.",
       "job": false,
       "events": [
         "receivers"
@@ -9805,7 +9807,7 @@
         "properties": {
           "address": {
             "type": "string",
-            "description": "The line the receiver shows, mimvox://<host>:<port>/<code>, or mimvox-card://<n> for graphics card n of this computer"
+            "description": "The line the receiver shows, mimvox://<host>:<port>/<code>, its code alone, or mimvox-card://<n> for graphics card n of this computer"
           }
         },
         "required": [
@@ -9828,7 +9830,7 @@
                 },
                 "address": {
                   "type": "string",
-                  "description": "Its address without the code",
+                  "description": "Its address without the code; empty when only the code was given",
                   "examples": [
                     "mimvox://192.168.1.20:7862",
                     "mimvox-card://1"
@@ -9836,7 +9838,7 @@
                 },
                 "name": {
                   "type": "string",
-                  "description": "The name given with receivers.set, else the one the receiver gives itself, else its host"
+                  "description": "The name given with receivers.set, else the one the receiver gives itself, else its host; empty when none is known"
                 },
                 "on": {
                   "type": "boolean",
@@ -9851,12 +9853,14 @@
                     "string",
                     "null"
                   ],
-                  "description": "Why it is not connected: unreachable (that computer is off, asleep or in another network), closed (it is on, but no Mimvox waits for work there), firewall (it is on and gives no answer: a firewall is in the way, or on Windows no Mimvox waits there), silent (no answer from outside this network: off, or a firewall), not_allowed (this computer does not let Mimvox reach it), refused (the code is not the receiver's), protocol (its version of Mimvox does not fit this one), busy (it works for another computer), lost (the connection broke), needs_licence (another computer is turned on, but this one runs in Personal mode); null while connected, turned off or before the first try",
+                  "description": "Why it is not connected: unreachable (that computer is off, asleep or in another network), closed (it is on, but no Mimvox waits for work there), firewall (it is on and gives no answer: a firewall is in the way, or on Windows no Mimvox waits there), silent (no answer from outside this network: off, or a firewall), no_way (it is on, and the two networks let no direct connection through), no_server (the server that joins two networks does not answer), not_allowed (this computer does not let Mimvox reach it), refused (the code is not the receiver's), protocol (its version of Mimvox does not fit this one), busy (it works for another computer), lost (the connection broke), needs_licence (another computer is turned on, but this one runs in Personal mode); null while connected, turned off or before the first try",
                   "enum": [
                     "unreachable",
                     "closed",
                     "firewall",
                     "silent",
+                    "no_way",
+                    "no_server",
                     "not_allowed",
                     "refused",
                     "protocol",
@@ -10019,7 +10023,7 @@
                 },
                 "address": {
                   "type": "string",
-                  "description": "Its address without the code",
+                  "description": "Its address without the code; empty when only the code was given",
                   "examples": [
                     "mimvox://192.168.1.20:7862",
                     "mimvox-card://1"
@@ -10027,7 +10031,7 @@
                 },
                 "name": {
                   "type": "string",
-                  "description": "The name given with receivers.set, else the one the receiver gives itself, else its host"
+                  "description": "The name given with receivers.set, else the one the receiver gives itself, else its host; empty when none is known"
                 },
                 "on": {
                   "type": "boolean",
@@ -10042,12 +10046,14 @@
                     "string",
                     "null"
                   ],
-                  "description": "Why it is not connected: unreachable (that computer is off, asleep or in another network), closed (it is on, but no Mimvox waits for work there), firewall (it is on and gives no answer: a firewall is in the way, or on Windows no Mimvox waits there), silent (no answer from outside this network: off, or a firewall), not_allowed (this computer does not let Mimvox reach it), refused (the code is not the receiver's), protocol (its version of Mimvox does not fit this one), busy (it works for another computer), lost (the connection broke), needs_licence (another computer is turned on, but this one runs in Personal mode); null while connected, turned off or before the first try",
+                  "description": "Why it is not connected: unreachable (that computer is off, asleep or in another network), closed (it is on, but no Mimvox waits for work there), firewall (it is on and gives no answer: a firewall is in the way, or on Windows no Mimvox waits there), silent (no answer from outside this network: off, or a firewall), no_way (it is on, and the two networks let no direct connection through), no_server (the server that joins two networks does not answer), not_allowed (this computer does not let Mimvox reach it), refused (the code is not the receiver's), protocol (its version of Mimvox does not fit this one), busy (it works for another computer), lost (the connection broke), needs_licence (another computer is turned on, but this one runs in Personal mode); null while connected, turned off or before the first try",
                   "enum": [
                     "unreachable",
                     "closed",
                     "firewall",
                     "silent",
+                    "no_way",
+                    "no_server",
                     "not_allowed",
                     "refused",
                     "protocol",
@@ -10202,7 +10208,7 @@
                 },
                 "address": {
                   "type": "string",
-                  "description": "Its address without the code",
+                  "description": "Its address without the code; empty when only the code was given",
                   "examples": [
                     "mimvox://192.168.1.20:7862",
                     "mimvox-card://1"
@@ -10210,7 +10216,7 @@
                 },
                 "name": {
                   "type": "string",
-                  "description": "The name given with receivers.set, else the one the receiver gives itself, else its host"
+                  "description": "The name given with receivers.set, else the one the receiver gives itself, else its host; empty when none is known"
                 },
                 "on": {
                   "type": "boolean",
@@ -10225,12 +10231,14 @@
                     "string",
                     "null"
                   ],
-                  "description": "Why it is not connected: unreachable (that computer is off, asleep or in another network), closed (it is on, but no Mimvox waits for work there), firewall (it is on and gives no answer: a firewall is in the way, or on Windows no Mimvox waits there), silent (no answer from outside this network: off, or a firewall), not_allowed (this computer does not let Mimvox reach it), refused (the code is not the receiver's), protocol (its version of Mimvox does not fit this one), busy (it works for another computer), lost (the connection broke), needs_licence (another computer is turned on, but this one runs in Personal mode); null while connected, turned off or before the first try",
+                  "description": "Why it is not connected: unreachable (that computer is off, asleep or in another network), closed (it is on, but no Mimvox waits for work there), firewall (it is on and gives no answer: a firewall is in the way, or on Windows no Mimvox waits there), silent (no answer from outside this network: off, or a firewall), no_way (it is on, and the two networks let no direct connection through), no_server (the server that joins two networks does not answer), not_allowed (this computer does not let Mimvox reach it), refused (the code is not the receiver's), protocol (its version of Mimvox does not fit this one), busy (it works for another computer), lost (the connection broke), needs_licence (another computer is turned on, but this one runs in Personal mode); null while connected, turned off or before the first try",
                   "enum": [
                     "unreachable",
                     "closed",
                     "firewall",
                     "silent",
+                    "no_way",
+                    "no_server",
                     "not_allowed",
                     "refused",
                     "protocol",
@@ -10727,7 +10735,7 @@
                 },
                 "address": {
                   "type": "string",
-                  "description": "Its address without the code",
+                  "description": "Its address without the code; empty when only the code was given",
                   "examples": [
                     "mimvox://192.168.1.20:7862",
                     "mimvox-card://1"
@@ -10735,7 +10743,7 @@
                 },
                 "name": {
                   "type": "string",
-                  "description": "The name given with receivers.set, else the one the receiver gives itself, else its host"
+                  "description": "The name given with receivers.set, else the one the receiver gives itself, else its host; empty when none is known"
                 },
                 "on": {
                   "type": "boolean",
@@ -10750,12 +10758,14 @@
                     "string",
                     "null"
                   ],
-                  "description": "Why it is not connected: unreachable (that computer is off, asleep or in another network), closed (it is on, but no Mimvox waits for work there), firewall (it is on and gives no answer: a firewall is in the way, or on Windows no Mimvox waits there), silent (no answer from outside this network: off, or a firewall), not_allowed (this computer does not let Mimvox reach it), refused (the code is not the receiver's), protocol (its version of Mimvox does not fit this one), busy (it works for another computer), lost (the connection broke), needs_licence (another computer is turned on, but this one runs in Personal mode); null while connected, turned off or before the first try",
+                  "description": "Why it is not connected: unreachable (that computer is off, asleep or in another network), closed (it is on, but no Mimvox waits for work there), firewall (it is on and gives no answer: a firewall is in the way, or on Windows no Mimvox waits there), silent (no answer from outside this network: off, or a firewall), no_way (it is on, and the two networks let no direct connection through), no_server (the server that joins two networks does not answer), not_allowed (this computer does not let Mimvox reach it), refused (the code is not the receiver's), protocol (its version of Mimvox does not fit this one), busy (it works for another computer), lost (the connection broke), needs_licence (another computer is turned on, but this one runs in Personal mode); null while connected, turned off or before the first try",
                   "enum": [
                     "unreachable",
                     "closed",
                     "firewall",
                     "silent",
+                    "no_way",
+                    "no_server",
                     "not_allowed",
                     "refused",
                     "protocol",

@@ -169,6 +169,8 @@ async def make(where, tmp_path, text, voice=None):
         (f"mimvox://[fe80::1]:7862/{CODE}", "mimvox://[fe80::1]:7862"),
         (f"mimvox://pc/{'o1234 56789 abcde fghjk mnpqrs'}", "mimvox://pc:7862"),
         ("mimvox-card://1", "mimvox-card://1"),
+        (CODE, ""),
+        (" o1234 56789-abcde fghjk mnpqrs\n", ""),
     ],
 )
 def test_the_line_of_a_receiver(line, place):
@@ -184,6 +186,8 @@ def test_the_line_of_a_receiver(line, place):
         PLACE,
         f"{PLACE}/",
         f"{PLACE}/{CODE}0",
+        CODE[:-1],
+        f"U{CODE[1:]}",
         f"mimvox://:7862/{CODE}",
         f"http://a/{CODE}",
         f"mimvox://a:0/{CODE}",
@@ -243,6 +247,30 @@ def test_added_changed_kept_and_removed(run, tmp_path):
         assert (await receivers.receivers_remove(ctx, {"id": rid}))["receivers"] == []
         assert json.loads(kept.read_text(encoding="utf-8")) == {"receivers": []}
         assert CODE not in json.dumps(ctx.told)
+
+    run(body)
+
+
+def test_a_code_alone_is_the_same_receiver_as_its_address(run, tmp_path):
+    async def body(ctx, _where):
+        def shown(told):
+            return [(r["address"], r["name"]) for r in told["receivers"]]
+
+        first = await receivers.receivers_add(ctx, {"address": f"{CODE[:5]}-{CODE[5:].lower()}"})
+        assert shown(first) == [("", "")]
+        rid = first["receivers"][0]["id"]
+        await ctx.until(connected)
+        assert log(tmp_path)[-1]["address"] == CODE
+        assert shown(receivers.RECEIVERS.listed()) == [("", "studio")]
+        for line in (LINE, CODE):
+            told = await receivers.receivers_add(ctx, {"address": line})
+            assert [r["id"] for r in told["receivers"]] == [rid]
+            assert told["receivers"][0]["address"] == PLACE
+        await ctx.until(connected)
+        assert log(tmp_path)[-1]["address"] == LINE
+        assert CODE not in json.dumps(ctx.told)
+        told = await receivers.receivers_add(ctx, {"address": CODE[:-1] + "T"})
+        assert len(told["receivers"]) == 2
 
     run(body)
 
@@ -644,10 +672,12 @@ def test_a_build_without_the_link_has_none(run, tmp_path, monkeypatch):
     assert not (tmp_path / "link.log").exists()
 
 
-def test_other_computers_need_the_licence(run, tmp_path):
+@pytest.mark.parametrize("kept", [LINE, CODE])
+def test_other_computers_need_the_licence(run, tmp_path, kept):
     async def body(ctx, where):
         for asked in (
             receivers.receivers_add(ctx, {"address": LINE}),
+            receivers.receivers_add(ctx, {"address": CODE}),
             receivers.receivers_add(ctx, {"address": LINE.replace("0.7", "0.8")}),
             receivers.receivers_set(ctx, {"id": "r0", "on": True}),
             receivers.receivers_set(ctx, {"id": "r0", "on": True, "name": "Attic"}),
@@ -663,7 +693,7 @@ def test_other_computers_need_the_licence(run, tmp_path):
         none = await receivers.receivers_remove(ctx, {"id": "r0"})
         return [listed["receivers"][0], named["receivers"][0], off["receivers"][0]], none["receivers"]
 
-    keep(tmp_path, LINE)
+    keep(tmp_path, kept)
     licence.load(None)
     shown, none = run(body)
     assert [(r["on"], r["connected"], r["reason"]) for r in shown] == [

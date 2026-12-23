@@ -40,7 +40,8 @@ _ADDRESS = re.compile(
     r"mimvox://(?P<host>\[[0-9a-f:.]+(?:%[^\]\s]+)?\]|[^\s/@?#:\[\]]+)(?::(?P<port>\d{1,5}))?/(?P<code>[\w\s-]+)",
     re.IGNORECASE | re.ASCII,
 )
-_CODE = re.compile(r"[0-9A-TV-Z]{26}")
+_CODE = re.compile(r"[0-9A-HJKMNP-TV-Z]{26}")
+_ALIKE = str.maketrans("OIL", "011")
 
 
 def link_program() -> str | None:
@@ -52,15 +53,17 @@ def _argv(program: str, data_dir: str | Path) -> list[str]:
 
 
 def parse(line: Any) -> tuple[str, str]:
-    """The address of a receiver with its code, and without it."""
+    """The address of a receiver with its code, and without it; a code alone has no place."""
     text = line.strip() if isinstance(line, str) else ""
     if re.fullmatch(re.escape(CARD) + r"\d{1,2}", text.lower()):
         return text.lower(), text.lower()
     found = _ADDRESS.fullmatch(text)
-    code = re.sub(r"[\s-]", "", found["code"]).upper() if found else ""
-    port = int(found["port"] or PORT) if found else 0
-    if not found or not 0 < port < 65536 or not _CODE.fullmatch(code):
+    code = re.sub(r"[\s-]", "", found["code"] if found else text).upper().translate(_ALIKE)
+    port = int(found["port"] or PORT) if found else PORT
+    if not 0 < port < 65536 or not _CODE.fullmatch(code):
         raise EngineError("bad_request", t("receivers.address"), reason="address")
+    if not found:
+        return code, ""
     place = f"mimvox://{found['host'].lower()}:{port}"
     return f"{place}/{code}", place
 
@@ -88,7 +91,7 @@ class Receiver(Lane):
         super().__init__()
         self.saved = saved
         self.data_dir = data_dir
-        self.place = parse(saved.address)[1]
+        parse(saved.address)
         self.connected = False
         self.reason: str | None = None
         self.by: str | None = None
@@ -106,9 +109,21 @@ class Receiver(Lane):
         self._wait = 1.0
 
     @property
+    def place(self) -> str:
+        return parse(self.saved.address)[1]
+
+    @property
+    def code(self) -> str:
+        return parse(self.saved.address)[0].rpartition("/")[2]
+
+    @property
     def label(self) -> str:  # type: ignore[override]
         host = self.place.removeprefix("mimvox://").rpartition(":")[0].strip("[]")
         return self.saved.name or self.called or host or self.place
+
+    @property
+    def _logged(self) -> str:
+        return self.label or "a computer known by its code"
 
     def shown(self) -> dict[str, Any]:
         return {
@@ -163,7 +178,7 @@ class Receiver(Lane):
         try:
             await client.start()
         except Exception as exc:
-            log.warning("the link of %s did not start: %s", self.label, exc)
+            log.warning("the link of %s did not start: %s", self._logged, exc)
             self._gone(client)
 
     def _gone(self, client: WorkerClient) -> None:
@@ -182,7 +197,7 @@ class Receiver(Lane):
         self._wait = 1.0
         self.called = _clean(msg.get("name"))
         if not self.connected:
-            log.info("%s is connected", self.label)
+            log.info("%s is connected", self._logged)
             self._connections += 1
         self.connected, self.reason, self.by = True, None, None
         self.system = _clean(msg.get("system")) or None
@@ -194,7 +209,7 @@ class Receiver(Lane):
 
     def _disconnected(self, reason: str | None, by: str | None = None) -> None:
         if self.connected or reason not in (None, self.reason):
-            log.info("%s is not connected: %s", self.label, reason or "turned off")
+            log.info("%s is not connected: %s", self._logged, reason or "turned off")
         self.connected, self.reason, self.by = False, reason, by or None
         self.models, self.busy = {}, False
         self._no_room.clear()
@@ -327,8 +342,11 @@ class Receivers:
         async with self._change(ctx):
             address, place = parse(line)
             _check_allowed(place)
-            old = next((r for r in self.found if r.place == place), None)
+            code = address.rpartition("/")[2]
+            same = [r for r in self.found if (r.place == place if r.place and place else r.code == code)]
+            old = same[0] if same else None
             if old is not None:
+                address = address if place else old.saved.address  # the whole address says more than its code
                 await self._replace(ctx, old, dataclasses.replace(old.saved, address=address, on=True))
                 return
             saved = Saved(secrets.token_hex(4), address)
