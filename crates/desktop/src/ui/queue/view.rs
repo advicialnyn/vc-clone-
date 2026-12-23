@@ -92,13 +92,17 @@ pub(in crate::ui) fn paused_note(s: &AppState) -> Option<String> {
 
 /// Why what is added now does not start.
 pub(in crate::ui) fn why_it_waits(s: &AppState) -> Option<String> {
-    paused_note(s).or_else(|| modules::busy_job(s).map(|why| tf("queue.waits_for", &[("why", &why)])))
+    paused_note(s).or_else(|| held_by(s).map(|why| tf("queue.waits_for", &[("why", &why)])))
+}
+
+fn held_by(s: &AppState) -> Option<String> {
+    modules::busy_job(s).or_else(|| shell::models_away(s))
 }
 
 fn waits_for(s: &AppState) -> Option<String> {
     let ready = matches!(s.shell.engine, EngineStatus::Ready { .. });
     let waits = ready && !s.queue.paused && s.queue.running().is_none() && s.queue.first_waiting().is_some();
-    waits.then(|| modules::busy_job(s)).flatten()
+    waits.then(|| held_by(s)).flatten()
 }
 
 fn left(s: &AppState) -> Option<String> {
@@ -1096,6 +1100,29 @@ mod tests {
         };
         assert_eq!((rows(drawn(scene_mixed)), rows(drawn(receivers::scene_queue))), (0, 1));
         assert_eq!((rows(drawn(scene_books)), rows(drawn(receivers::scene_queue_books))), (0, 1));
+    }
+
+    #[test]
+    fn a_waiting_item_says_that_the_models_are_not_back() {
+        let _heavy = CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        let said = |tts: &str, rvc: &str, scene: fn(&mut AppState)| {
+            let rt = drawn(|s| {
+                scene(s);
+                let engine = EngineStatus::Ready { device: None, tts: Some(tts.into()), rvc: Some(rvc.into()) };
+                s.shell.set_engine(engine);
+            });
+            (keys(&rt, "queue-waits"), why_it_waits(&rt.state))
+        };
+        let waits = |s: &mut AppState| {
+            demo_waiting(s);
+            s.screen = Screen::Queue;
+        };
+        let line = |key: &str| Some(tf("queue.waits_for", &[("why", &t(key))]));
+        assert_eq!(said("paused", "paused", waits), (vec![String::new()], line("engine.training")));
+        assert_eq!(said("loading", "loading", waits), (vec![String::new()], line("engine.loading")));
+        assert_eq!(said("ready", "paused", waits), (vec![String::new()], line("engine.training")));
+        assert_eq!(said("ready", "missing", waits), (vec![], None));
+        assert!(said("paused", "paused", scene_empty).0.is_empty());
     }
 
     #[test]

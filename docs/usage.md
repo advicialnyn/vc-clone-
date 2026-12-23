@@ -1208,9 +1208,11 @@ Some of these buttons are only an icon; point at one to see its name.
   after closing other programs, or when you remove that item or give it another model. If you had paused the queue
   yourself, it stays paused until you press **Resume queue**.
 - **Work that is already running goes first.** The queue holds texts, books, trainings and Edit jobs. While Design
-  works, it waits, and a line at the top of the tab says for what (not while the queue is paused). It goes on by itself afterwards.
-- **To start other work while items wait**, such as Design, moving the data folder or a change in Modules, press **Pause queue**: the work can start when the item being made is done. Otherwise the next item starts first.
-  Press **Resume queue** once the work runs, and the queue goes on after it.
+  works, it waits, and a line at the top of the tab says for what, also while the speech models load (not while the
+  queue is paused). It goes on by itself afterwards.
+- **To start other work while items wait**, such as Design, moving the data folder or a change in Modules, press **Pause
+  queue**: the work can start when the item being made is done. Otherwise the next item starts first. Press **Resume
+  queue** once the work runs, and the queue goes on after it.
 - **After a restart** the queue comes back and goes on by itself, unless it was paused, by you or because a model did
   not fit in memory. An item that was being made when the app closed or the engine stopped is made again from its
   beginning; after three such starts it is marked as failed.

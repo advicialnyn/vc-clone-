@@ -1705,6 +1705,13 @@ pub fn engine_look(s: &AppState) -> EngineLook {
     }
 }
 
+/// What the engine's status says while its models cannot be used yet.
+pub fn models_away(s: &AppState) -> Option<String> {
+    let EngineStatus::Ready { tts, rvc, .. } = &s.shell.engine else { return None };
+    let away = [tts, rvc].iter().any(|m| matches!(m.as_deref(), Some("loading" | "paused")));
+    away.then(|| engine_look(s).label)
+}
+
 pub fn engine_details(s: &AppState) -> (String, Vec<String>) {
     if super::setuprun::running(s) && !matches!(s.shell.engine, EngineStatus::Ready { .. }) {
         return (t("engine.setup_running"), Vec::new());
