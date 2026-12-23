@@ -2048,10 +2048,10 @@ well each one speaks your language is in the [voice model benchmark](voice-bench
    **Commercial** on again.
 4. Make your speech, book or dub. The mode at the time it is made decides.
 
-- **Changing the mode** restarts the engine. Press the switch while an item of [the queue](#the-queue) is being made, and
-  the mode changes when that item is done, before the next one starts: it waits only for that item, not for the whole
-  queue. Press the switch again to take the change back. While other work runs, such as a book (also one that the queue
-  started), an Edit job, a training or a program that uses the API, the mode does not change: the switch says what is
+- **Changing the mode** restarts the engine. Press the switch while a text of [the queue](#the-queue) is being made, and
+  the mode changes when that text is done, before the next item starts: it waits only for that text, not for the whole
+  queue. Press the switch again to take the change back. While other work runs, such as a book, an Edit job or a training
+  (also one that the queue started) or a program that uses the API, the mode does not change: the switch says what is
   running. Press it again afterwards.
 - **[Other computers](#more-computers-for-the-same-work)** can help with the work in Commercial mode only.
 - **Items in the queue** are made in the mode that is on when each one is made, not the one that was on when you added
