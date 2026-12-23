@@ -61,7 +61,7 @@ QUALITY_CHECKS = True
 ENCODE_QUALITY = "standard"
 M4B_BITRATE = "96k"
 MAX_CHARS = 20_000_000
-MAX_CHAPTERS = 99_999  # five digits in a file name; a book of MAX_CHARS has no more
+MAX_CHAPTERS = 99_999  # five digits in a file name
 WAV_LIMIT = 0xFFFFFFFF - 1024  # a RIFF WAV cannot pass 4 GB: RF64 above that
 ROLES = ("men", "women")
 CAST_LIST = 30
@@ -368,6 +368,7 @@ def _chapter_rows(book: dict[str, Any], state: dict[str, Any]) -> list[dict[str,
                 "index": i,
                 "title": c.get("title"),
                 "number": c.get("number"),
+                "after": c.get("after") or 0,
                 "words": c.get("words"),
                 "chars": c.get("chars"),
                 "status": cs.get("status") or "waiting",
@@ -613,15 +614,38 @@ def _count_on(chapters: list[dict[str, Any]], last: int) -> None:
         c["number"] = n
 
 
-def _set_places(book: dict[str, Any], numbers: Sequence[int | None]) -> bool:
-    """Whether a chapter's place changed. An old book is not ordered by places known only in part."""
+def _order(chapters: list[dict[str, Any]]) -> list[int]:
+    """The chapters' indexes as the M4B plays them. ``after``: see _place_by_list."""
+    numbers = _numbers(chapters)
+    return sorted(range(len(chapters)), key=lambda i: (numbers[i], chapters[i].get("after") or 0, i))
+
+
+def _fill_places(book: dict[str, Any], numbers: Sequence[int | None]) -> bool:
+    """Whether chapters without a place got one. Only a list with every chapter, each at the place it has if it has one,
+    is surely the one the book was read from."""
     chapters = book["chapters"]
-    after = [n or c.get("number") for n, c in zip([*numbers, *[None] * len(chapters)], chapters)]
-    if not all(after) or after == [c.get("number") for c in chapters]:
+    has = [c.get("number") for c in chapters]
+    fits = len(numbers) == len(has) == len(set(numbers)) and all(numbers)
+    if all(has) or not fits or any(old and old != n for old, n in zip(has, numbers)):
         return False
-    for n, c in zip(after, chapters):
+    for n, c in zip(numbers, chapters):
         c["number"] = n
     return True
+
+
+def _place_by_list(book: dict[str, Any], numbers: Sequence[int | None]) -> None:
+    """New chapters come with places in the list of now, so the others get theirs of it. One that is gone from the list
+    keeps following the chapter it followed: ``number`` is that one's, and ``after`` counts such chapters, below 0 for
+    those before the first."""
+    chapters = book["chapters"]
+    now = [*numbers, *[None] * len(chapters)][: len(chapters)]
+    if not any(now) or any(not n and not c.get("number") for n, c in zip(now, chapters)):
+        return
+    order = _order(chapters)
+    number, after = 1, -next(k for k, i in enumerate(order) if now[i]) - 1
+    for i in order:
+        number, after = (now[i], 0) if now[i] else (number, after + 1)
+        chapters[i].update(number=number, after=after)
 
 
 def _last_number(chapters: list[dict[str, Any]]) -> int:
@@ -673,7 +697,7 @@ def _add_chapters(
         new = [c for c in chapters if c["text"] not in have]
         if not new:
             return 0
-        _set_places(book, numbers)
+        _place_by_list(book, numbers)
         _count_on(new, max(len(book["chapters"]), _last_number(book["chapters"]), *_given(new)))
         _name_files(new, book["settings"], _width(book["chapters"]), book["chapters"])
         book["chapters"] += new
@@ -935,7 +959,7 @@ def _set_settings(
 ) -> dict[str, Any]:
     with _LOCK:
         book, _ = _load(data, bid)
-        if _apply(book, overrides) | _set_places(book, numbers):
+        if _apply(book, overrides) | _fill_places(book, numbers):
             _write_book(data, bid, book)
         return book
 
@@ -1164,7 +1188,7 @@ def _reread(
     numbers: Sequence[int | None] = (),
 ) -> None:
     with _LOCK:
-        if _apply(book, overrides) | _set_places(book, numbers):
+        if _apply(book, overrides) | _fill_places(book, numbers):
             _write_book(data, bid, book)
         for k in chapters:
             cs = state["chapters"][k]
@@ -1584,8 +1608,8 @@ def _make_m4b(
     lst, meta = work / "m4b.txt", work / "m4b.meta"
     rows, at_ms = [], 0
     lines: list[str] = []
-    in_order = sorted(zip(_numbers(book["chapters"]), book["chapters"], state["chapters"]), key=lambda p: p[0])
-    for _, c, cs in in_order:
+    for i in _order(book["chapters"]):
+        c, cs = book["chapters"][i], state["chapters"][i]
         if cs.get("status") != "done" or not cs.get("path"):
             continue
         if not Path(cs["path"]).is_file():  # ffmpeg would end the M4B before it and report no error

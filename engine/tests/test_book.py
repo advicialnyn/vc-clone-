@@ -1021,17 +1021,69 @@ def test_the_app_can_tell_an_old_book_the_places_of_its_chapters(data, starts, j
     assert [c["file"] for c in book._load(data, bid)[0]["chapters"]][:6] == was
 
 
-def test_places_known_in_part_leave_an_old_books_order(data, joined):
+def tell(data, bid, numbers, call="reread", read=()):
+    """The app presses again-read (or Resume) with the places it knows; nothing is read."""
+    asked = {"id": bid, "numbers": numbers} | ({"chapters": list(read)} if call == "reread" else {})
+    asyncio.run(getattr(book, f"book_{call}")(Ctx(data.root), asked))
+    book._RUNNING.clear()
+
+
+def split_book(data):
+    """Preface, ten parts of one long chapter and the Epilogue, all read."""
+    bid = begin(data, [of(n) for n in range(1, 13)])
+    run(data, bid)
+    return bid
+
+
+UNDONE = [1, *[None] * 10, 3]
+
+
+@pytest.mark.parametrize("call", ["resume", "reread"])
+def test_a_book_keeps_its_order_after_undo_split(data, starts, joined, call):
+    bid = split_book(data)
+    if call == "resume":
+        add(data, bid, [of(13)])
+    tell(data, bid, UNDONE, call, read=[11])
+    run(data, bid)
+    assert joined(data, bid)[:12] == list(range(1, 13))
+    assert [c["number"] for c in book._load(data, bid)[0]["chapters"]][:12] == list(range(1, 13))
+
+
+def test_places_that_a_book_has_are_not_replaced(data):
+    for numbers in ([4, 6], [5, 3], [None, 6]):
+        bid = begin(data, [of(3), of(5)])
+        tell(data, bid, numbers)
+        assert [c["number"] for c in book._load(data, bid)[0]["chapters"]] == [3, 5], numbers
+
+
+def test_places_that_do_not_fit_leave_an_old_books_order(data, joined):
     bid = old_book(data)
-    asyncio.run(book.book_reread(Ctx(data.root), {"id": bid, "chapters": [], "numbers": [3, None, 1, 2, 4, 6]}))
+    for numbers in ([3, 5, 2, 3, 4, 6], [3, 5, 1, 2, 4, 7], [3, 3, 1, 2, 4, 6], [3, None, 1, 2, 4, 6], PLACES[:5]):
+        tell(data, bid, numbers)
+        assert [c.get("number") for c in book._load(data, bid)[0]["chapters"]] == [None, None, 1, 2, 4, 6], numbers
     run(data, bid)
     assert joined(data, bid) == [3, 1, 5, 2, 4, 6]
 
 
-def test_a_chapter_gone_from_the_document_keeps_the_place_it_had(data):
+def test_a_chapter_added_after_undo_split_goes_to_its_place(data, joined):
+    bid = split_book(data)
+    add(data, bid, [of(13) | {"number": 2}, of(14) | {"number": 4}], numbers=UNDONE)
+    run(data, bid)
+    assert joined(data, bid) == [*range(1, 12), 13, 12, 14]
+
+
+def test_chapters_gone_from_the_list_stay_after_the_one_they_followed(data, joined):
     bid = begin(data, [of(3), of(5)])
-    asyncio.run(book.book_reread(Ctx(data.root), {"id": bid, "chapters": [], "numbers": [None, 6]}))
-    assert [c["number"] for c in book._load(data, bid)[0]["chapters"]] == [3, 6]
+    add(data, bid, [of(1), of(2), of(4)])
+    add(data, bid, [of(6) | {"number": 3}], numbers=[None, None, None, 1, 2])
+    run(data, bid)
+    assert joined(data, bid) == [1, 2, 3, 4, 5, 6]
+    add(data, bid, [of(7) | {"number": 5}], numbers=[2, None, None, 1, 3, 4])
+    run(data, bid)
+    assert joined(data, bid) == [1, 2, 3, 4, 5, 6, 7]
+    old = begin(data, [of(3, number=False), of(5, number=False)])
+    add(data, old, [of(7) | {"number": 4}], numbers=[2, None])
+    assert [c.get("number") for c in book._load(data, old)[0]["chapters"]] == [None, None, 4], "nothing tells its order"
 
 
 def test_the_book_tells_the_places_of_its_chapters(data):
