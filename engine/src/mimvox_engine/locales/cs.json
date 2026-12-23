@@ -366,6 +366,7 @@
   "watermark.failed": "Vygenerovanou řeč se nepodařilo označit jako vytvořenou AI, proto se neuložila. Zkuste to znovu.",
   "watermark.not_checked": "Soubor se kvůli chybě nepodařilo zkontrolovat.",
   "worker.description_unclear": "Hlasový model tomuto popisu nerozumí. Popište hlas jinými slovy.",
+  "worker.gpu_unavailable": "Grafická karta není pro tuto práci k dispozici.",
   "worker.label.holos": "Ukrajinská řeč (HolosTTS)",
   "worker.label.rvc": "Přizpůsobení hlasu (RVC)",
   "worker.label.separate_vocals": "Odstranění hudby",

@@ -31,6 +31,7 @@ from . import (
     marknumber,
     media,
     memguard,
+    modelfiles,
     pathcheck,
     paths,
     textlang,
@@ -510,6 +511,7 @@ async def serve(runtime_path: str, data_dir: Path, out: BinaryIO, inp: BinaryIO)
     media.configure(runtime)
     textlang.configure(runtime)
     llama.configure(runtime)
+    modelfiles.configure(runtime)
     media.add_to_path()
     await aio.run_io(_load_handlers)
     from . import tts

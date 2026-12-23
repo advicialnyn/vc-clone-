@@ -360,6 +360,7 @@
   "watermark.failed": "Oluşturulan konuşma yapay zekâ ile yapıldı diye işaretlenemedi, bu yüzden saklanmadı. Yeniden deneyin.",
   "watermark.not_checked": "Dosya bir hata nedeniyle denetlenemedi.",
   "worker.description_unclear": "Ses modeli bu açıklamayı anlamıyor. Sesi başka kelimelerle tarif edin.",
+  "worker.gpu_unavailable": "Ekran kartı bu iş için kullanılamıyor.",
   "worker.label.holos": "Ukraynaca konuşma (HolosTTS)",
   "worker.label.rvc": "Ses benzerliği (RVC)",
   "worker.label.separate_vocals": "Müzik kaldırma",

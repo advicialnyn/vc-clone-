@@ -44,6 +44,14 @@ def get_logs_dir():
     return str(Path(configured).resolve() if configured else root / "logs")
 
 
+def get_reference_dir():
+    """The validation set, which stays beside the code when the logs folder is another one."""
+    reference = os.path.join(get_logs_dir(), "reference")
+    if os.path.isdir(reference):
+        return reference
+    return str(Path(__file__).resolve().parents[2] / "logs" / "reference")
+
+
 def resolve_logs_path(value):
     """Resolve the UI's logical logs/ paths for realtime model loading."""
     normalized = (value or "").replace("\\", "/")

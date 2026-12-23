@@ -394,6 +394,8 @@ pub struct SpawnOptions {
     pub own_process_group: bool,
     /// Commercial mode, with the number of its licence (1 to 1,048,575); None: Personal.
     pub commercial: Option<u32>,
+    /// Whoever installed the sources also compiled them in place: Python reads that bytecode and writes none.
+    pub compiled_sources: bool,
 }
 
 const SHUTDOWN_GRACE: Duration = Duration::from_millis(2500);
@@ -414,6 +416,19 @@ pub struct EngineClient {
     _lock: Option<File>,
     #[cfg(windows)]
     _job: Option<std::os::windows::io::OwnedHandle>,
+}
+
+/// Ends an engine from another thread, also while a request to it is stuck.
+#[derive(Clone)]
+pub struct Killer(Arc<Mutex<Child>>);
+
+impl Killer {
+    pub fn kill(&self) {
+        // The reader holds the child only once the engine is ending by itself.
+        if let Ok(mut child) = self.0.try_lock() {
+            let _ = child.kill();
+        }
+    }
 }
 
 impl EngineClient {
@@ -446,15 +461,18 @@ impl EngineClient {
             .path_arg(&cfg.runtime_toml)?
             .args(["--data-dir"])
             .path_arg(&cfg.data_dir)?
-            // Bytecode caches in the data folder: an installed app's folder may be read-only, and its uninstaller should
-            // find only the files it installed.
-            .env("PYTHONPYCACHEPREFIX", pycache)
             .env("PYTHONUNBUFFERED", "1")
             .env("PYTHONIOENCODING", "utf-8")
             .env("PYTHONUTF8", "1")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
+        // Bytecode caches in the data folder: an installed app's folder may be read-only, and its uninstaller should
+        // find only the files it installed.
+        match opts.compiled_sources {
+            true => cmd.env_remove("PYTHONPYCACHEPREFIX").env("PYTHONDONTWRITEBYTECODE", "1"),
+            false => cmd.env("PYTHONPYCACHEPREFIX", pycache),
+        };
         if let Some(number) = opts.commercial {
             cmd.args(["--commercial", &number.to_string()]);
         }
@@ -583,6 +601,10 @@ impl EngineClient {
     /// Unique per spawned process (the first argument of every [`EngineSink`] call).
     pub fn id(&self) -> u64 {
         self.id
+    }
+
+    pub fn killer(&self) -> Killer {
+        Killer(self.child.clone())
     }
 
     /// Returns the request id at once; the answer arrives as `EngineMsg::Response` (an `internal` error when stdin
@@ -952,6 +974,32 @@ data = pathlib.Path(sys.argv[sys.argv.index("--data-dir") + 1])
         assert_eq!(commercial[0], "serve");
         assert_eq!(commercial[commercial.len() - 2..], ["--commercial", "427193"]);
         assert!(!given("personal", None).iter().any(|a| a.starts_with("--commercial")));
+    }
+
+    #[test]
+    fn the_bytecode_cache_is_in_the_data_folder_unless_the_sources_are_compiled() {
+        const TELLS_ITS_CACHE: &str = r#"import pathlib, sys
+data = pathlib.Path(sys.argv[sys.argv.index("--data-dir") + 1])
+(data / "prefix.part").write_text(f"{sys.pycache_prefix} {sys.dont_write_bytecode}")
+(data / "prefix.part").replace(data / "prefix")
+"#;
+        for compiled_sources in [false, true] {
+            let base = std::env::temp_dir().join(format!("mimvox-cache-{compiled_sources}-{}", std::process::id()));
+            let cfg = fake_engine(&base, TELLS_ITS_CACHE);
+            let opts = SpawnOptions { compiled_sources, ..SpawnOptions::default() };
+            let client = EngineClient::spawn_with(&cfg, Arc::new(|_, _| {}), opts).unwrap();
+            let prefix = cfg.data_dir.join("prefix");
+            wait_for("the engine's cache folder", || prefix.is_file());
+            let told = fs::read_to_string(&prefix).unwrap();
+            let in_data = cfg.data_dir.join("cache/pycache").plain().unwrap();
+            if compiled_sources {
+                assert_eq!(told, "None True");
+            } else {
+                assert!(told.starts_with(&in_data.display().to_string()), "{told}");
+            }
+            drop(client);
+            let _ = fs::remove_dir_all(&base);
+        }
     }
 
     #[test]

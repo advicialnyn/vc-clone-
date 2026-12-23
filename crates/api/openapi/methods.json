@@ -5090,6 +5090,11 @@
             ],
             "default": "bottom"
           },
+          "max_video_bytes": {
+            "type": "integer",
+            "description": "With burned subtitles: lower the picture's bit rate so that the video fits into this many bytes. A video too long for an acceptable picture is bad_request with reason too_large before the work starts. Without it the picture has the same quality at any size",
+            "minimum": 1
+          },
           "timing": {
             "type": "string",
             "description": "keep fits clips into the original timing; natural speaks at the user's pace",

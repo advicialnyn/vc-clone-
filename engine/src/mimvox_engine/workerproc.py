@@ -16,7 +16,7 @@ import sys
 from collections.abc import Callable
 from typing import Any
 
-from . import aio, components, memguard, paths
+from . import aio, components, memguard, paths, worker_kit
 from .i18n import t
 from .registry import EngineError
 
@@ -54,6 +54,8 @@ class WorkerError(Exception):
             return EngineError("internal", self.message, self.english)
         if self.code == "bad_request":
             return EngineError(self.code, self.message)
+        if self.code == "not_ready":
+            return EngineError(self.code, self.message, reason=self.reason)
         return EngineError("not_found" if self.code == "not_found" else "internal", message, self.message)
 
 
@@ -66,7 +68,9 @@ def worker_sentence(reason: str | None) -> str | None:
         "native_accent_missing": t("worker.native_accent_missing"),
         "too_short_to_convert": t("worker.too_short_to_convert"),
         "description_unclear": t("worker.description_unclear"),
+        worker_kit.NO_CARD: t("worker.gpu_unavailable"),
         "music_removal_missing": t("worker.music_removal_missing"),
+        "whisper_missing": t("redub.whisper_missing"),
     }
     return said.get(reason) if reason else None
 
@@ -532,9 +536,10 @@ async def _watch(req: _Request) -> str | None:
 
 
 def isolated() -> list[str]:
-    """``-I`` ignores ``PYTHONPYCACHEPREFIX``, so the engine's bytecode cache folder is passed with ``-X``."""
-    prefix = sys.pycache_prefix
-    return ["-I", "-X", f"pycache_prefix={prefix}"] if prefix else ["-I"]
+    """``-I`` ignores ``PYTHONPYCACHEPREFIX`` and ``PYTHONDONTWRITEBYTECODE``, so both are passed as options."""
+    if prefix := sys.pycache_prefix:
+        return ["-I", "-X", f"pycache_prefix={prefix}"]
+    return ["-I", "-B"] if sys.dont_write_bytecode else ["-I"]
 
 
 def child_env(**extra: str) -> dict[str, str]:

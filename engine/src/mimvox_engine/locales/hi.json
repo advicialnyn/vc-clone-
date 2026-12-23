@@ -360,6 +360,7 @@
   "watermark.failed": "बनाई गई आवाज़ पर AI से बनी होने का निशान नहीं लगाया जा सका, इसलिए उसे रखा नहीं गया। फिर से कोशिश करें।",
   "watermark.not_checked": "एक त्रुटि के कारण फ़ाइल की जाँच नहीं हो सकी।",
   "worker.description_unclear": "वॉइस मॉडल यह विवरण नहीं समझता। आवाज़ को दूसरे शब्दों में बताएँ।",
+  "worker.gpu_unavailable": "इस काम के लिए ग्राफ़िक्स कार्ड उपलब्ध नहीं है।",
   "worker.label.holos": "यूक्रेनी स्पीच (HolosTTS)",
   "worker.label.rvc": "आवाज़ मिलान (RVC)",
   "worker.label.separate_vocals": "म्यूज़िक हटाना",

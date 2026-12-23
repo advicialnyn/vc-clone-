@@ -110,7 +110,7 @@ def test_a_failed_request_stops_the_server_and_is_told_plainly(root):
 def test_no_model_is_not_ready(tmp_path):
     with pytest.raises(EngineError) as stopped:
         asyncio.run(translator.translate(tmp_path, ["Ja."], "de", "English", lambda stage, pct: None))
-    assert stopped.value.code == "not_ready"
+    assert (stopped.value.code, stopped.value.reason) == ("not_ready", "translation_missing")
 
 
 def test_ukrainian_slang_and_times_are_put_plainly_first(root):

@@ -314,6 +314,13 @@ bed too). The pipeline:
    text it is. When the ffmpeg build has no `subtitles` filter (no libass) or no encoder for the container, or every
    encoder fails, the picture is copied as without subtitles, the track alone carries them and `subtitle_note`
    says why. Burning takes time: a 60 s 1080p30 H.264 video took 15.8 s with libx264 on 16 threads (0.6 s copied).
+   `max_video_bytes` of `redub.dub` (the cloud worker sends it, the app does not) caps the burned picture's bit rate at
+   `(max_video_bytes x 8 x 0.97 - 192000 x seconds) / (seconds + 2)`: `-maxrate` with a buffer of two seconds beside the
+   quality, on NVENC and the software encoders only (VP9 aims at 70 % of it). Both stay inside the H.264 level that the
+   picture's size and frame rate need (1080p50 or 1080p60: 50 Mbit/s and 62.5 Mbit), as an encoder declares a higher
+   level for a higher ceiling and many players refuse that. The lowest level used is 3.0, so a very small picture
+   (320x180, level 2.1 without a cap) is declared 3.0. A cap under 500 kbit/s (above 1920x1080: times the pixels
+   over 1920x1080) is refused before the work with the reason `too_large`.
    The `mux` stage weighs 12 instead of 4 in `pct`. `convert` has no text: `subtitle_lines` 0 and a note.
 
 Measured (RTX 4070, `let-me-solo-it-tour-4k.mp4`: 1:59, H.264 3840x2160 12.8 Mb/s, AAC stereo 48 kHz, English voice

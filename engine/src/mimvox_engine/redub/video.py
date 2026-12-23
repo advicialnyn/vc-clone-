@@ -8,6 +8,7 @@ import sys
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from fractions import Fraction
 from pathlib import Path
 from typing import Any
 
@@ -56,6 +57,25 @@ POSITIONS = ("bottom", "top")
 VIDEO_AUDIO_SR = 48000  # the video's audio track is written at the video standard rate
 FALLBACK_CONTAINER = "mkv"  # a video in another container (ts, flv, ...) is written as Matroska
 _FASTSTART = {"mp4", "m4v", "mov"}
+# For a video with a largest size.
+AUDIO_BPS = 192_000  # the most of _CONTAINERS
+FLOOR_BPS = 500_000  # up to 1080p; a larger picture needs more by its pixels
+SPARE = 0.03  # the container, the subtitle track and the attachments
+# H.264 table A-1, levels 3 to 6.2: macroblocks a second and in a frame, kbit/s and kbit of buffer in the Main profile
+# (ffmpeg's NVENC writes Main; High may have a quarter more).
+_LEVELS = (
+    (40_500, 1_620, 10_000, 10_000),
+    (108_000, 3_600, 14_000, 14_000),
+    (216_000, 5_120, 20_000, 20_000),
+    (245_760, 8_192, 20_000, 25_000),
+    (522_240, 8_704, 50_000, 62_500),
+    (589_824, 22_080, 135_000, 135_000),
+    (983_040, 36_864, 240_000, 240_000),
+    (2_073_600, 36_864, 240_000, 240_000),
+    (4_177_920, 139_264, 240_000, 240_000),
+    (8_355_840, 139_264, 480_000, 480_000),
+    (16_711_680, 139_264, 800_000, 800_000),
+)
 
 
 def file_key(path: str | Path) -> str:
@@ -77,6 +97,7 @@ class Output:
     container: str  # the extension of the video result
     subtitles: bool = False
     subtitle_position: str = "bottom"
+    max_bytes: int | None = None  # of a video with burned subtitles
 
     @property
     def video(self) -> bool:
@@ -113,6 +134,40 @@ def options(params: dict[str, Any], path: str | Path) -> Output:
     ext = Path(path).suffix.lower().lstrip(".")
     container = ext if ext in _CONTAINERS else FALLBACK_CONTAINER
     return Output(out, keep, has_video, container, subs and out == "video", position)
+
+
+def largest(params: dict[str, Any], path: str | Path, out: Output, heard: Path | None = None) -> int | None:
+    """``max_video_bytes``, refused now when no acceptable picture would fit. ``heard``: the source's decoded sound,
+    which can be longer than its header says. Blocking (probes)."""
+    most = params.get("max_video_bytes")
+    if most is None:
+        return None
+    if not isinstance(most, int) or isinstance(most, bool) or most <= 0:
+        raise EngineError("bad_request", "'max_video_bytes' must be a whole number above 0")
+    if out.subtitles:
+        seconds = max(media.probe(p)["duration_s"] for p in (path, heard) if p)
+        picture_rate(most, seconds, *picture_size(path))
+    return most
+
+
+def picture_rate(max_bytes: int, seconds: float, width: int, height: int) -> int:
+    """The bits a second a burned picture may take. An encoder's buffer of two seconds may come on top once."""
+    rate = int((max_bytes * 8 * (1 - SPARE) - AUDIO_BPS * seconds) / (seconds + 2))
+    if rate < FLOOR_BPS * max(1.0, width * height / (1920 * 1080)):
+        raise EngineError(
+            "bad_request", "The video is too long to fit into 'max_video_bytes' with its subtitles", reason="too_large"
+        )
+    return rate
+
+
+def in_level(rate: int, width: int, height: int, fps: float) -> tuple[int, int]:
+    """``rate`` and its buffer of two seconds, inside the level the picture has anyway: encoders declare a higher one
+    for a higher ceiling, and many players refuse it. ``fps`` 0: unknown."""
+    blocks = ((width + 15) // 16) * ((height + 15) // 16)
+    fits = (most for a_second, a_frame, *most in _LEVELS if blocks <= a_frame and blocks * fps <= a_second)
+    kbps, buffer = next(fits, _LEVELS[-1][2:])
+    rate = min(rate, kbps * 1000)
+    return rate, min(2 * rate, buffer * 1000)
 
 
 @dataclass
@@ -346,6 +401,22 @@ def picture_size(path: str | Path) -> tuple[int, int]:
     return 1920, 1080
 
 
+def burned_fps(path: str | Path) -> float:
+    """The frame rate of the picture with burned subtitles, 0 when unknown."""
+    if doubled := media.caption_fps(path):
+        return float(doubled.removeprefix("fps=").rstrip(","))
+    exe = media.ffprobe_path()
+    if not exe:
+        return 0.0
+    show = ["-show_entries", "stream=r_frame_rate,avg_frame_rate", "-of", "csv=p=0"]
+    res = media._run([exe, "-v", "error", "-select_streams", "V:0", *show, path], 60)
+    try:
+        first, *_ = res.stdout.decode().split()  # the stream of an MPEG-TS is printed twice
+        return min(float(Fraction(rate)) for rate in first.split(","))
+    except (ValueError, ZeroDivisionError):
+        return 0.0
+
+
 @dataclass(frozen=True)
 class _Attempt:
     picture: tuple[str, list[str]] | None  # encoder that burns the subtitles in, None: the picture is copied
@@ -449,8 +520,14 @@ def _attempts(files: _SubFiles | None) -> list[_Attempt]:
 
 
 def _subtitle_setup(
-    source: str | Path, container: str, encoders: set[str], plan: subtitles.Plan, start: float
+    source: str | Path,
+    container: str,
+    encoders: set[str],
+    plan: subtitles.Plan,
+    start: float,
+    room: tuple[int, float] | None = None,
 ) -> tuple[_SubFiles | None, dict[str, Any]]:
+    """``room``: the video's largest size in bytes and its seconds."""
     items = subtitles.cues([(a + start, b + start, text) for a, b, text in plan.lines or []])
     fields: dict[str, Any] = {"subtitles_burned": False, "subtitle_lines": len(items)}
     if not items:
@@ -466,7 +543,8 @@ def _subtitle_setup(
     if "subtitles" not in media._ffmpeg_filters():
         fields["subtitle_note"] = t("redub.subtitles_no_libass_track") if track else t("redub.subtitles_no_libass")
         return _SubFiles(ass, srt, [], track, burned_track), fields
-    burn = burn_encoders(container, encoders)
+    most = in_level(picture_rate(*room, width, height), width, height, burned_fps(source)) if room else None
+    burn = burn_encoders(container, encoders, most)
     if not burn:
         fields["subtitle_note"] = (
             t("redub.subtitles_no_encoder_track", container=container.upper())
@@ -476,8 +554,11 @@ def _subtitle_setup(
     return _SubFiles(ass, srt, burn, track, burned_track), fields
 
 
-def burn_encoders(container: str, encoders: set[str]) -> list[tuple[str, list[str]]]:
-    """The picture encoders to burn subtitles in, best first: a hardware H.264 one that works here, then software."""
+def burn_encoders(
+    container: str, encoders: set[str], most: tuple[int, int] | None = None
+) -> list[tuple[str, list[str]]]:
+    """The picture encoders to burn subtitles in, best first: a hardware H.264 one that works here, then software.
+    With ``most`` (bits a second, bits of buffer) only those that can be held to it."""
     choices = _PICTURE.get(container, _PICTURE[FALLBACK_CONTAINER])
     h264 = choices[0] is _X264
     if h264 and sys.platform == "darwin":
@@ -486,7 +567,24 @@ def burn_encoders(container: str, encoders: set[str]) -> list[tuple[str, list[st
     hw = media.h264_hardware() if h264 else None
     if hw:
         burn = [(hw, media.h264_hardware_args(hw, HW_QUALITY)), *(c for c in burn if c[0] != hw)]
+    if most is not None:
+        burn = [(name, _held(name, args, *most)) for name, args in burn if name in _HOLDS]
     return burn
+
+
+_HOLDS = ("h264_nvenc", "libx264", "libopenh264", "libvpx-vp9", "libvpx", "mpeg4")
+
+
+def _held(name: str, args: list[str], rate: int, buffer: int) -> list[str]:
+    ceiling = ["-maxrate", str(rate), "-bufsize", str(buffer)]
+    if name == "mpeg4":  # a fixed -q:v knows no ceiling
+        return ["-b:v", str(rate), *ceiling]
+    if name in ("libx264", "h264_nvenc"):
+        return [*args, *ceiling]
+    # VP9 takes up to 1.4 times its -b:v on frames shown twice (media.caption_fps), whatever the ceiling.
+    target = int(rate * 0.7) if name == "libvpx-vp9" else min(rate, 12_000_000)
+    k = args.index("-b:v") + 1
+    return [*args[:k], str(target), *args[k + 1 :], *ceiling]
 
 
 def _subtitle_note(container: str, files: _SubFiles, attempt: _Attempt, err: str) -> str | None:
@@ -510,10 +608,11 @@ def mux(
     language: str | None = None,
     subs: subtitles.Plan | None = None,
     ai_generated: bool | str = True,
+    max_bytes: int | None = None,
 ) -> dict[str, Any]:
     """Copy the picture of ``source`` (with subtitles, attachments, chapters where the container takes them) and
     encode ``audio`` as the only audio track. With ``subs`` the picture is re-encoded with the subtitles drawn
-    in, and they are also added as a track. Blocking."""
+    in, and they are also added as a track; ``max_bytes`` caps that picture's bit rate. Blocking."""
     exe = media.require_ffmpeg()
     _, _, encoders, _ = media._ffmpeg_lists()
     choices = [c for c in _CONTAINERS.get(container, _CONTAINERS[FALLBACK_CONTAINER]) if c[0] in encoders]
@@ -522,7 +621,8 @@ def mux(
     start = _audio_start(source)
     files, fields = None, {}
     if subs is not None:
-        files, fields = _subtitle_setup(source, container, encoders, subs, start)
+        room = (max_bytes, max(media.probe(p)["duration_s"] for p in (source, audio))) if max_bytes else None
+        files, fields = _subtitle_setup(source, container, encoders, subs, start, room)
     dest = Path(dest)
     part = dest.with_name(f"{dest.name}.part.{container}")
     last = ""

@@ -116,12 +116,15 @@ optional `detail` (on errors and on every `*.error` event), which the HTTP API a
 `message` and the other sentences for people (notes, recording tips, reasons, preset titles, setup's step labels) are
 in the language set with [`engine.language`](#enginelanguage), English until then; `detail`, codes and protocol words
 never change. A client that acts on the cause reads `reason`, never the words: `not_ready` with `loading` (a model is
-still loading) or `paused` (a voice trains), and `busy` from the one generation slot with `generation` (a generation
-or Redub job), `book` (a book is being read), `cast` (the speakers of a book are being found) or `design` (Design is
-making a voice). In [Commercial mode](#commercial-mode) `bad_request` has `commercial` (the named model is for
-non-commercial use only), `personal_voice` (the voice is), `voice_origin_unknown` (nobody has said where the voice comes
-from; `detail` is its id), `personal_book` (the book was started in Personal mode) or `personal_file` (Mimvox made the
-file in Personal mode); in Personal mode it has `commercial_book`. Other errors have no `reason`.
+still loading), `paused` (a voice trains), or `whisper_missing`, `translation_missing`, `cast_missing` or
+`noise_removal_missing` (that model is not installed) or `gpu_unavailable` (the graphics card is missing or full, and
+`MIMVOX_GPU_ONLY=1`, which only the cloud worker sets, forbids the processor), and `busy` from the one generation slot with
+`generation` (a generation or Redub job), `book` (a book is being read), `cast` (the speakers of a book are being found) or `design`
+(Design is making a voice). In [Commercial mode](#commercial-mode) `bad_request` has `commercial` (the named model is
+for non-commercial use only), `personal_voice` (the voice is), `voice_origin_unknown` (nobody has said where the voice
+comes from; `detail` is its id), `personal_book` (the book was started in Personal mode) or `personal_file` (Mimvox made
+the file in Personal mode); in Personal mode it has `commercial_book`. `bad_request` has `too_large` when a video with
+burned subtitles cannot fit into the `max_video_bytes` of `redub.dub`. Other errors have no `reason`.
 
 Paths in requests are checked with the operating system before they are used. A file to read must be one the system
 opens as a file on a disk: not a folder, a device or a pipe (`not_found` with the method's own sentence when nothing is

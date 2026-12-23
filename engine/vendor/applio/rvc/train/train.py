@@ -49,7 +49,7 @@ from rvc.train.utils import (
 # Zluda hijack
 import rvc.lib.zluda
 from rvc.lib.algorithm import commons
-from rvc.lib.user_config import load_config, get_logs_dir
+from rvc.lib.user_config import load_config, get_logs_dir, get_reference_dir
 from rvc.configs.config import xpu_available
 from rvc.train.process.extract_model import extract_model
 
@@ -601,20 +601,20 @@ def run(
     cache = []
     # collect the reference audio for tensorboard evaluation
     if os.path.isfile(
-        os.path.join(get_logs_dir(), "reference", embedder_name, "feats.npy")
+        os.path.join(get_reference_dir(), embedder_name, "feats.npy")
     ):
         print("Using", embedder_name, "reference set for validation")
         phone = np.load(
-            os.path.join(get_logs_dir(), "reference", embedder_name, "feats.npy")
+            os.path.join(get_reference_dir(), embedder_name, "feats.npy")
         )
         # expanding x2 to match pitch size
         phone = np.repeat(phone, 2, axis=0)
         phone_lengths = torch.LongTensor([phone.shape[0]]).to(device)
         phone = torch.FloatTensor(phone).unsqueeze(0).to(device)
-        pitch = np.load(os.path.join(get_logs_dir(), "reference", "pitch_coarse.npy"))
+        pitch = np.load(os.path.join(get_reference_dir(), "pitch_coarse.npy"))
         # removed last frame to match features
         pitch = torch.LongTensor(pitch[:-1]).unsqueeze(0).to(device)
-        pitchf = np.load(os.path.join(get_logs_dir(), "reference", "pitch_fine.npy"))
+        pitchf = np.load(os.path.join(get_reference_dir(), "pitch_fine.npy"))
         # removed last frame to match features
         pitchf = torch.FloatTensor(pitchf[:-1]).unsqueeze(0).to(device)
         sid = torch.LongTensor([0]).to(device)

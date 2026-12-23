@@ -360,6 +360,7 @@
   "watermark.failed": "La parole générée n'a pas pu être marquée comme créée par IA : elle n'a donc pas été conservée. Réessayez.",
   "watermark.not_checked": "Le fichier n'a pas pu être vérifié à cause d'une erreur.",
   "worker.description_unclear": "Le modèle vocal ne comprend pas cette description. Décrivez la voix autrement.",
+  "worker.gpu_unavailable": "La carte graphique n’est pas disponible pour ce travail.",
   "worker.label.holos": "Synthèse en ukrainien (HolosTTS)",
   "worker.label.rvc": "Correspondance vocale (RVC)",
   "worker.label.separate_vocals": "Suppression de la musique",

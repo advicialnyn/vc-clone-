@@ -5,11 +5,11 @@ from __future__ import annotations
 
 import logging
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
-from . import components, gpu_fallback, omniasr
+from . import components, gpu_fallback, modelfiles, omniasr, worker_kit
 from .i18n import t
 from .registry import EngineError
 from .workerproc import WorkerCancelled, WorkerClient, WorkerDied, WorkerError, child_env, isolated
@@ -31,20 +31,19 @@ DENOISE_FILE = Path("voice-isolator") / "denoiser.safetensors"
 
 
 def separator_path(data_root: str | Path) -> Path:
-    return Path(data_root) / "runtime" / "models" / SEPARATOR_FILE
+    return modelfiles.find(data_root, "models", SEPARATOR_FILE)
 
 
 def tracks_ready(data_root: str | Path) -> bool:
-    models = Path(data_root) / "runtime" / "models"
-    return all((models / file).is_file() for file in (TRACKS_FILE, *SPEAKERS_FILES))
+    return all(modelfiles.find(data_root, "models", file).is_file() for file in (TRACKS_FILE, *SPEAKERS_FILES))
 
 
 def asr_path(data_root: str | Path) -> Path:
-    return Path(data_root) / "runtime" / "models" / ASR_FILE
+    return modelfiles.find(data_root, "models", ASR_FILE)
 
 
 def omniasr_path(data_root: str | Path) -> Path:
-    return Path(data_root) / "runtime" / "models" / omniasr.DIR / "model.safetensors"
+    return modelfiles.find(data_root, "models", omniasr.DIR, "model.safetensors")
 
 
 def omniasr_ready(data_root: str | Path, language: str | None) -> bool:
@@ -53,7 +52,7 @@ def omniasr_ready(data_root: str | Path, language: str | None) -> bool:
 
 
 def denoiser_path(data_root: str | Path) -> Path | None:
-    path = Path(data_root) / "runtime" / "models" / DENOISE_FILE
+    path = modelfiles.find(data_root, "models", DENOISE_FILE)
     return path if path.is_file() else None
 
 
@@ -62,18 +61,21 @@ class Cancelled(Exception):
 
 
 class SpeechError(Exception):
-    def __init__(self, code: str, message: str) -> None:
+    def __init__(self, code: str, message: str, reason: str | None = None) -> None:
         super().__init__(message)
         self.code = code
         self.message = message
+        self.reason = reason
 
     def engine_error(self) -> EngineError:
         if self.code in ("no_memory", "no_vram"):
             return EngineError("no_memory", self.message)
         if self.code == "disk_full":
             return EngineError("internal", self.message)
-        if self.code in ("model_missing", "bad_request"):
-            return EngineError("not_ready" if self.code == "model_missing" else self.code, self.message)
+        if self.code in ("model_missing", "not_ready"):
+            return EngineError("not_ready", self.message, reason=self.reason)
+        if self.code == "bad_request":
+            return EngineError(self.code, self.message)
         return EngineError("internal", t("speech.unprocessable"), self.message)
 
 
@@ -85,15 +87,14 @@ def _on_cpu(params: dict[str, Any]) -> dict[str, Any]:
 
 
 class SpeechWorker:
-    def __init__(self, models_root: str | Path, allow_cuda: bool, mps: bool = False) -> None:
-        self.models_root = models_root
+    def __init__(self, models_roots: Sequence[Path], allow_cuda: bool, mps: bool = False) -> None:
         self.allow_cuda = allow_cuda
         self.mps = mps
         env = child_env(TRANSFORMERS_OFFLINE="1", HF_HUB_OFFLINE="1", TOKENIZERS_PARALLELISM="false")
         # -I: do not put the script directory (engine modules such as config.py) on sys.path.
         self.client = WorkerClient(
             "speech",
-            [sys.executable, *isolated(), WORKER, "--models-root", models_root],
+            [sys.executable, *isolated(), WORKER, "--models-root", *models_roots],
             env,
             start_timeout=START_TIMEOUT_S,
         )
@@ -140,7 +141,9 @@ class SpeechWorker:
         except WorkerCancelled:
             raise Cancelled from None
         except WorkerError as exc:
-            raise SpeechError(exc.code, exc.message) from None
+            if exc.code == "no_vram" and op != "denoise" and worker_kit.gpu_only():
+                raise SpeechError("not_ready", t("worker.gpu_unavailable"), worker_kit.NO_CARD) from None
+            raise SpeechError(exc.code, exc.message, exc.reason) from None
         except WorkerDied as exc:
             log.error("the speech worker keeps crashing: %s", exc)
             raise SpeechError("internal", t("speech.keeps_stopping")) from None
@@ -234,7 +237,9 @@ def get(runtime: dict[str, Any], data_root: str | Path) -> SpeechWorker:
         from . import config
 
         _WORKER = SpeechWorker(
-            Path(data_root) / "runtime" / "models", config.gpu(runtime), config.torch_device(runtime) == "mps"
+            [folder / "models" for folder in modelfiles.folders(data_root)],
+            config.gpu(runtime),
+            config.torch_device(runtime) == "mps",
         )
     return _WORKER
 
