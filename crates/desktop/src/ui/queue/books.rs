@@ -54,6 +54,8 @@ pub struct Book {
     pub audio_s: f32,
     /// By role, the voices that were still to be made when the book was added.
     pub awaits: BTreeMap<String, Awaited>,
+    /// Of the chapters to read again: their numbers in the file's list, which may have more chapters than the book.
+    pub numbers: Vec<u32>,
     /// What a later version wrote.
     other: Map<String, Value>,
 }
@@ -76,6 +78,7 @@ pub struct NewBook {
     pub chapters: Option<Value>,
     pub audio_s: f32,
     pub awaits: BTreeMap<String, Awaited>,
+    pub numbers: Vec<u32>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -126,6 +129,8 @@ pub(super) struct Line {
     error: Option<String>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     awaits: BTreeMap<String, Awaited>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    numbers: Vec<u32>,
     #[serde(flatten)]
     other: Map<String, Value>,
 }
@@ -158,6 +163,7 @@ impl Line {
             elapsed_s: i.elapsed_s,
             error: i.error,
             awaits: book.awaits,
+            numbers: book.numbers,
             other: book.other,
         })
     }
@@ -173,6 +179,7 @@ impl Line {
             interrupted: self.interrupted,
             audio_s: self.audio_s,
             awaits: self.awaits,
+            numbers: self.numbers,
             other: self.other,
         };
         let item = Item {
@@ -316,6 +323,7 @@ impl QueueState {
                 interrupted: false,
                 audio_s: new.audio_s,
                 awaits: new.awaits,
+                numbers: new.numbers,
                 other: Map::new(),
             }),
             job: None,
@@ -517,6 +525,7 @@ pub(in crate::ui) mod tests {
             chapters: Some(json!([{ "title": "One", "text": name }])),
             audio_s: 60.0,
             awaits: BTreeMap::new(),
+            numbers: Vec::new(),
         }
     }
 

@@ -25,7 +25,7 @@ use crate::ui::queue::{Status, books::Step};
 use rune::{Align, El, GrowthSpec, ScrollSpec, TextEdit, col, el, row, text};
 use serde_json::{Value, json};
 use std::borrow::Cow;
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 use turn::End;
@@ -3004,7 +3004,7 @@ fn draft_view(s: &AppState, p: Palette, d: &Draft) -> El {
     if let Some(b) = linked.filter(|b| b.status == "running" || b.chapters_done > 0) {
         c = c.child(progress_block(s, p, b));
     }
-    c = c.child(chapter_scroller(p, Some(select_all_row(p, d)), list)).children(turn::again_lines(s, p));
+    c = c.child(chapter_scroller(p, Some(select_all_row(p, d)), list)).children(turn::again_line(s, p));
     c = c.child(
         col()
             .key("book-cast-scroll")
@@ -4515,6 +4515,25 @@ fn scene_again_waits(s: &mut AppState) {
     s.shell.toasts.clear();
 }
 
+/// Every second chapter of a book that is being read waits to be read again.
+fn scene_many_again(s: &mut AppState) {
+    scene_generating(s);
+    let (Some(d), Some(b)) = (s.book.draft.as_mut(), s.book.project.as_mut()) else { return };
+    let (chapter, row) = (d.chapters[1].clone(), b.chapter_list[1].clone());
+    (d.chapters, b.chapter_list) = (Vec::new(), Vec::new());
+    for i in 0..41 {
+        let (title, text) = (format!("Chapter {}", i + 1), format!("Chapter {i}."));
+        d.chapters.push(DraftChapter { title: title.clone(), text, key: OnceLock::new(), ..chapter.clone() });
+        let status = if i < 40 { "done" } else { "partial" };
+        b.chapter_list.push(BookChapterRow { index: i, title, status: status.into(), ..row.clone() });
+    }
+    (b.chapters, b.chapters_done, b.current) = (41, 40, 40);
+    s.book.book_texts = d.chapters.iter().map(|c| BookText { key: c.key(), text: c.text.clone() }).collect();
+    turn::demo_running(s);
+    (0..20).for_each(|i| reread(s, None, Some(vec![2 * i])));
+    s.shell.toasts.clear();
+}
+
 /// The search for speakers and the voice of a role wait behind a training.
 fn scene_voices_wait(s: &mut AppState) {
     super::train::scene_running(s);
@@ -4552,6 +4571,7 @@ pub fn scenes() -> &'static [super::Scene] {
         ("book_in_queue", |s| scene_queue(s, true)),
         ("book_add_to_queue", |s| scene_queue(s, false)),
         ("book_again_waits", scene_again_waits),
+        ("book_many_again", scene_many_again),
         ("book_voices_wait", scene_voices_wait),
         ("book_voice_roles", scene_voice_roles),
         ("book_unsure", super::unsure::scene),

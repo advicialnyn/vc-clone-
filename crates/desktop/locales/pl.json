@@ -241,6 +241,7 @@
   "queue.remove_lines": "Usunąć tę pozycję? Jej wiersze przepadną, razem z Twoimi poprawkami.",
   "queue.remove_tracks": "Usunąć tę pozycję? Jej ścieżki przepadną.",
   "queue.remove_book_help": "Usuń z kolejki. Książka i jej pliki zostaną w Twoich książkach.",
+  "queue.remove_again_help": "Usuń z kolejki. Dotychczasowe nagranie zostaje.",
   "queue.book_text_gone": "Tekstu tej książki nie ma już na komputerze. Otwórz książkę i dodaj ją ponownie.",
   "queue.voice_not_made": "{role}: nowy głos dla tej roli nie powstał, więc książka nie została przeczytana. Wybierz w książce głos dla tej roli i naciśnij Ponów.",
   "queue.retry": "Ponów",

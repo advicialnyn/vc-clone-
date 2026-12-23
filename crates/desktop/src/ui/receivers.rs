@@ -987,6 +987,7 @@ mod tests {
             chapters: None,
             audio_s: 100.0,
             awaits: Default::default(),
+            numbers: Vec::new(),
         };
         let book = s.queue.put_book(book, 0.0);
         speak::cancel(&mut s);

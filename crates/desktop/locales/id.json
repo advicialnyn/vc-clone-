@@ -235,6 +235,7 @@
   "queue.remove_lines": "Hapus item ini? Barisnya ikut hilang, termasuk koreksi Anda.",
   "queue.remove_tracks": "Hapus item ini? Treknya ikut hilang.",
   "queue.remove_book_help": "Hapus dari antrean. Buku dan file-nya tetap ada di Buku Anda.",
+  "queue.remove_again_help": "Hapus dari antrean. Audio yang sudah dibuat tetap ada.",
   "queue.book_text_gone": "Teks buku ini sudah tidak ada di komputer. Buka bukunya dan tambahkan lagi.",
   "queue.voice_not_made": "{role}: suara baru untuk peran ini tidak jadi dibuat, jadi bukunya tidak dibacakan. Pilih suara untuk peran ini di buku, lalu tekan Coba lagi.",
   "queue.retry": "Coba lagi",

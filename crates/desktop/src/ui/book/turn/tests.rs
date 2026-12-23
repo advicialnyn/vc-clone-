@@ -1,6 +1,6 @@
 use super::*;
 use crate::engine::protocol::{EngineError, Event};
-use crate::ui::queue::tests::new as text;
+use crate::ui::queue::{store, tests::new as text};
 
 mod pairs;
 
@@ -545,9 +545,13 @@ fn your_books_and_the_draft_say_that_a_book_waits() {
 }
 
 fn screen(s: AppState) -> (Vec<rune::runtime::ElementInfo>, rune::runtime::Runtime<AppState>) {
+    screen_of(s, (1320.0, 1200.0))
+}
+
+fn screen_of(s: AppState, size: (f32, f32)) -> (Vec<rune::runtime::ElementInfo>, rune::runtime::Runtime<AppState>) {
     let text = rune::text::TextSystem::new(&[crate::NOTO_REGULAR, crate::NOTO_BOLD], ("Noto Sans", "Noto Sans"));
     let env = rune::runtime::Env::new(true, 1.0);
-    let mut rt = rune::runtime::Runtime::with_text(s, crate::ui::view, (1320.0, 1200.0), env, text);
+    let mut rt = rune::runtime::Runtime::with_text(s, crate::ui::view, size, env, text);
     rt.frame(0.0);
     (rt.elements(), rt)
 }
@@ -667,6 +671,7 @@ fn a_new_book_from_a_draft_whose_old_book_cannot_be_read_is_followed() {
         chapters: None,
         audio_s: 0.0,
         awaits: Default::default(),
+        numbers: Vec::new(),
     };
     let old = s.queue.put_book(old, 5.0);
     s.queue.book_begun(old, "emma-1");
@@ -1394,7 +1399,6 @@ fn cancel_ends_the_chapters_to_read_again_too() {
 
 #[test]
 fn a_restart_keeps_the_chapters_to_read_again_with_their_paused_book() {
-    use crate::ui::queue::store;
     let folder = store::Folder::new("reread-back");
     let mut s = reads_moby();
     again(&mut s, 0);
@@ -1431,10 +1435,10 @@ fn a_chapter_shows_that_it_waits_and_the_screen_takes_it_back() {
     let id = rt.state.queue.items[1].id;
     let said = tf("queue.reread", &[("chapters", &1)]);
     assert_eq!(
-        label(&seen, &format!("book-again-line{id}")),
+        label(&seen, "book-again-line"),
         Some(format!("{said}. {}", queue::view::where_it_waits(&rt.state, id)))
     );
-    rt.click(&format!("book-again-remove{id}"));
+    rt.click("book-again-remove");
     assert_eq!(rt.state.queue.items.len(), 1);
     assert!(label(&look(&mut rt), "book-redo0").is_some());
 }
@@ -1496,4 +1500,51 @@ fn a_book_that_was_read_elsewhere_lets_its_chapter_be_read_again() {
         queue::pump(&mut s);
         assert_eq!(states(&s)[1].1, after, "{status}");
     }
+}
+
+#[test]
+fn a_chapter_read_again_has_the_number_of_the_chapter_list() {
+    use crate::ui::queue::books;
+    let said = |s: &AppState| state(s, s.queue.items.last().unwrap()).0;
+    let numbers = |n: &str| tf("queue.reread", &[("chapters", &n)]);
+    let mut s = reads_moby();
+    assert!(!s.book.draft.as_ref().unwrap().chapters[0].include, "the book has not the first of the list");
+    again(&mut s, 1);
+    assert_eq!(said(&s), numbers("3"));
+    let folder = store::Folder::new("reread-numbers");
+    books::tests::save(&mut s.queue, &folder);
+    s.queue = books::tests::load(&folder);
+    s.queue.set_paused(true);
+    s.queue.release(BOOK);
+    let open = s.book.draft.take();
+    assert_eq!(said(&s), numbers("3"), "also with another book open");
+    s.book.draft = open;
+    s.book.draft.as_mut().unwrap().chapters.remove(0);
+    assert_eq!(said(&s), numbers("2"), "as the list has it now");
+}
+
+#[test]
+fn neighbouring_chapters_to_read_again_are_said_as_one() {
+    let said = |list: &[u32]| again_said(Some(list), 9);
+    for (list, wanted) in [(&[1, 2, 3, 4, 7, 9, 10][..], "1–4, 7, 9, 10"), (&[3], "3"), (&[3, 6, 9], "3, 6, 9")] {
+        assert_eq!(said(list), tf("queue.reread", &[("chapters", &wanted)]));
+    }
+}
+
+#[test]
+fn many_chapters_to_read_again_take_little_room_and_leave_the_bar_in_a_small_window() {
+    let mut s = AppState::default();
+    super::super::scene_many_again(&mut s);
+    let waits = s.queue.items.iter().filter(|i| i.status == Status::Waiting).count();
+    assert_eq!(waits, 20);
+    let (all, _) = screen_of(s, (1040.0, 700.0));
+    let of = |key: &str| all.iter().find(|e| !e.exiting && e.key.as_deref() == Some(key));
+    let line = of("book-again-line").unwrap();
+    let list: Vec<String> = (0..12).map(|n| (2 * n + 1).to_string()).chain(["…".into()]).collect();
+    let said = tf("queue.reread", &[("chapters", &list.join(&t("common.list_separator")))]);
+    assert!(line.text.as_ref().unwrap().starts_with(&said), "{:?}", line.text);
+    assert!(line.rect[3] < 40.0, "{:?}", line.rect);
+    let bar = of("book-bar").unwrap().rect;
+    assert!(bar[1] + bar[3] <= 700.0, "{bar:?}");
+    assert!(of("book-again-remove").is_none() && of("book-again-queue").is_some(), "which one, the Queue tab asks");
 }
