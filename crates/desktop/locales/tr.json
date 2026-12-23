@@ -1656,6 +1656,8 @@
   "book.gender_auto": "Otomatik",
   "book.gender_male": "Erkek",
   "book.gender_female": "Kadın",
+  "book.female_for_men": "Erkekler için kadın sesi",
+  "book.male_for_women": "Kadınlar için erkek sesi",
   "book.mismatch": "Beklenen: {expected}, gelen: {got}",
   "book.mismatch_help": "Beklenen: {expected}, gelen: {got}: bu ses, kitabındaki {got} için oluşturuldu",
   "book.deselect_all": "Seçimi kaldır",

@@ -110,6 +110,9 @@
 * **Wybierz, jak czytać niepewne liczby w książce:** przy włączonym **Normox** zakładka Książka pokazuje miejsca,
   których Normox nie jest pewien. Wybierz inną wersję lub wpisz własną, zanim książka zostanie przeczytana. W tekście
   książki cyfry pozostają.
+* **Głos męski lub żeński wybiera się w Generuj:** w Książce przycisk **Generuj** przy roli pyta teraz o **Auto**,
+  **Męski** lub **Żeński**; przełącznika przed głosem już nie ma. Żeński głos dla mężczyzn albo męski dla kobiet
+  pokazuje ostrzeżenie.
 * **Inne komputery mogą pomagać:** Mimvox na innym komputerze albo druga karta graficzna w tym może tworzyć mowę dla
   tego komputera, więc książka, dubbing czy długi tekst powstają na kilku naraz. Na drugim komputerze włącz **Pomagaj
   innemu Mimvox** i wklej pokazany adres tutaj, w **Ustawienia** > **Inne komputery**. Teksty i próbka głosu trafiają

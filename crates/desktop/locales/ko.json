@@ -1597,6 +1597,8 @@
   "book.gender_auto": "자동",
   "book.gender_male": "남성",
   "book.gender_female": "여성",
+  "book.female_for_men": "남성 역할에 여성 목소리",
+  "book.male_for_women": "여성 역할에 남성 목소리",
   "book.mismatch": "예상: {expected}, 실제: {got}",
   "book.mismatch_help": "예상: {expected}, 실제: {got}. 이 목소리는 해당 책의 {got} 역할용으로 만들어졌습니다",
   "book.deselect_all": "모두 선택 해제",

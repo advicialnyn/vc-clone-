@@ -1656,6 +1656,8 @@
   "book.gender_auto": "Auto",
   "book.gender_male": "Homem",
   "book.gender_female": "Mulher",
+  "book.female_for_men": "Voz de mulher para os homens",
+  "book.male_for_women": "Voz de homem para as mulheres",
   "book.mismatch": "Esperado: {expected}, recebido: {got}",
   "book.mismatch_help": "Esperado: {expected}, recebido: {got}: esta voz foi criada como voz de {got} do livro dela",
   "book.deselect_all": "Desmarcar tudo",

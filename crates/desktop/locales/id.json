@@ -1597,6 +1597,8 @@
   "book.gender_auto": "Otomatis",
   "book.gender_male": "Pria",
   "book.gender_female": "Wanita",
+  "book.female_for_men": "Suara wanita untuk pria",
+  "book.male_for_women": "Suara pria untuk wanita",
   "book.mismatch": "Seharusnya {expected}, ternyata {got}",
   "book.mismatch_help": "Seharusnya {expected}, ternyata {got}: suara ini dibuat untuk {got} di bukunya",
   "book.deselect_all": "Batalkan semua",

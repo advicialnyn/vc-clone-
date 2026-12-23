@@ -116,6 +116,9 @@
   terbaru.
 * **Pilih cara membaca angka yang belum pasti dalam buku:** saat **Normox** aktif, Buku menampilkan bagian yang belum
   pasti bagi Normox. Pilih bacaan lain atau ketik sendiri sebelum buku dibacakan. Teks buku tetap memakai angka.
+* **Suara pria atau wanita dipilih saat membuat:** di Buku, **Buat** di samping sebuah peran kini menanyakan
+  **Otomatis**, **Pria**, atau **Wanita**; pilihan di depan suara sudah tidak ada. Suara wanita untuk pria, atau suara
+  pria untuk wanita, menampilkan peringatan.
 * **Komputer lain dapat membantu:** Mimvox di komputer lain, atau kartu grafis kedua di komputer ini, dapat membuat
   ucapan untuk komputer ini, sehingga buku, sulih suara, atau teks panjang dikerjakan di beberapa sekaligus. Di komputer
   lain itu, nyalakan **Bantu Mimvox lain**, lalu tempel alamat yang ditampilkannya di sini, di **Pengaturan** >

@@ -1656,6 +1656,8 @@
   "book.gender_auto": "Auto",
   "book.gender_male": "Male",
   "book.gender_female": "Female",
+  "book.female_for_men": "Female voice for men",
+  "book.male_for_women": "Male voice for women",
   "book.mismatch": "Expected {expected}, got {got}",
   "book.mismatch_help": "Expected {expected}, got {got}: this voice was made for the {got} of its book",
   "book.deselect_all": "Deselect all",

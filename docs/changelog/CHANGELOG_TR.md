@@ -107,6 +107,9 @@
 * **Kitaptaki emin olunmayan sayıların nasıl okunacağını seçin:** **Normox** açıkken Kitap, Normox'un emin olmadığı
   yerleri gösterir. Kitap okunmadan önce başka bir okunuş seçin veya kendinizinkini yazın. Kitabın metninde rakamlar
   kalır.
+* **Erkek veya kadın sesi oluştururken seçilir:** Kitap'ta bir rolün yanındaki **Oluştur** artık **Otomatik**, **Erkek**
+  veya **Kadın** seçeneklerini soruyor; sesin önündeki seçim kalktı. Erkekler için kadın sesi veya kadınlar için erkek
+  sesi bir uyarı gösterir.
 * **Diğer bilgisayarlar yardım edebilir:** başka bir bilgisayardaki Mimvox ya da bu bilgisayardaki ikinci bir ekran
   kartı bu bilgisayar için konuşma oluşturabilir; böylece bir kitap, dublaj veya uzun metin aynı anda birkaçında
   hazırlanır. Diğer bilgisayarda **Başka bir Mimvox'a yardım et** seçeneğini açın ve gösterdiği adresi burada

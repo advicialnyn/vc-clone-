@@ -1656,6 +1656,8 @@
   "book.gender_auto": "ऑटो",
   "book.gender_male": "पुरुष",
   "book.gender_female": "महिला",
+  "book.female_for_men": "पुरुषों के लिए महिला की आवाज़",
+  "book.male_for_women": "महिलाओं के लिए पुरुष की आवाज़",
   "book.mismatch": "अपेक्षित: {expected}, मिला: {got}",
   "book.mismatch_help": "अपेक्षित: {expected}, मिला: {got}। यह आवाज़ अपनी किताब में “{got}” के लिए बनी थी",
   "book.deselect_all": "सभी का चयन हटाएँ",
