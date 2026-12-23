@@ -129,6 +129,9 @@
   voce, **Trova chi parla** caricava il suo modello e poi i modelli vocali sulla scheda grafica accanto
   all'addestramento, che poteva restare senza memoria. Ora Libro dice che il parlato è in pausa durante l'addestramento,
   e chiede di riprovare finché i modelli vocali si stanno caricando; chi parla, se già trovato, resta salvato.
+* **Annullare subito dopo l'avvio ferma davvero l'addestramento:** premendo **Annulla** nei primi istanti dopo **Avvia
+  l'addestramento**, **Addestra** mostrava l'addestramento come fermato, ma questo continuava senza che si vedesse: la
+  scheda grafica restava occupata e la coda aspettava. Ora l'addestramento si ferma.
 
 ## 0.13.3
 

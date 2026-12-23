@@ -141,6 +141,9 @@
   Modell und danach die Sprachmodelle neben dem Training auf die Grafikkarte, sodass dem Training der Speicher ausgehen
   konnte. Buch sagt jetzt, dass die Sprache während des Trainings pausiert ist, und bittet um einen neuen Versuch,
   solange die Sprachmodelle noch geladen werden; früher gefundene Sprecher bleiben gespeichert.
+* **Abbrechen direkt nach dem Start beendet das Training wirklich:** Wer im ersten Moment nach **Training starten** auf
+  **Abbrechen** drückte, sah das Training unter **Training** als beendet, doch es lief unbemerkt weiter: Die Grafikkarte
+  blieb belegt, und die Warteschlange wartete. Jetzt endet das Training.
 
 ## 0.13.3
 

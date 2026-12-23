@@ -126,6 +126,9 @@
   o treinamento de uma voz carregava o modelo dele e depois os modelos de voz na placa de vídeo junto com o treinamento,
   que podia ficar sem memória. Agora o Livro avisa que a fala está pausada enquanto uma voz é treinada, e pede para
   tentar de novo enquanto os modelos de voz ainda carregam; quem já foi identificado continua salvo.
+* **Cancelar logo após o início interrompe mesmo o treinamento:** ao clicar em **Cancelar** no primeiro momento depois
+  de **Iniciar treinamento**, **Treinar** mostrava o treinamento como interrompido, mas ele continuava sem aparecer: a
+  placa de vídeo seguia ocupada e a fila esperava. Agora o treinamento para.
 
 ## 0.13.3
 

@@ -135,6 +135,9 @@
   modelnya, lalu model suara, ke kartu grafis di samping pelatihan, sehingga pelatihan bisa kehabisan memori. Kini Buku
   memberi tahu bahwa ucapan dijeda selama suara dilatih, dan meminta Anda mencoba lagi selama model suara masih dimuat;
   penutur yang sudah ditemukan tetap tersimpan.
+* **Membatalkan tepat setelah mulai kini benar-benar menghentikan pelatihan:** saat **Batal** ditekan sesaat setelah
+  **Mulai pelatihan**, tab **Latih** menampilkan pelatihan sebagai berhenti, padahal pelatihan terus berjalan tanpa
+  terlihat: kartu grafis tetap sibuk dan antrean menunggu. Kini pelatihan berhenti.
 
 ## 0.13.3
 

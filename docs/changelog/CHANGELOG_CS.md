@@ -116,6 +116,9 @@
   na grafickou kartu vedle trénování svůj model a pak i hlasové modely, takže trénování mohla dojít paměť. Kniha teď
   řekne, že je řeč během trénování hlasu pozastavená, a dokud se hlasové modely načítají, požádá o nový pokus za chvíli;
   dříve zjištění mluvčí zůstanou uložení.
+* **Zrušení hned po spuštění trénink opravdu zastaví:** když jste stiskli **Zrušit** v první chvíli po **Spustit
+  trénink**, karta **Trénink** ukázala trénink jako zastavený, ale ten běžel skrytě dál: grafická karta zůstala
+  zaneprázdněná a fronta čekala. Teď se trénink zastaví.
 
 ## 0.13.3
 

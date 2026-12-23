@@ -127,6 +127,9 @@
   wczytywało swój model, a potem modele głosu, na kartę graficzną obok treningu, któremu mogło zabraknąć pamięci.
   Książka mówi teraz, że mowa jest wstrzymana na czas trenowania głosu, a gdy modele głosu jeszcze się wczytują, prosi o
   ponowną próbę za chwilę; mówcy znalezieni wcześniej pozostają zapisani.
+* **Anulowanie tuż po rozpoczęciu naprawdę zatrzymuje trening:** po naciśnięciu **Anuluj** w pierwszej chwili po
+  **Rozpocznij trening** karta **Trening** pokazywała trening jako zatrzymany, ale trwał on dalej w ukryciu: karta
+  graficzna była zajęta, a kolejka czekała. Teraz trening się zatrzymuje.
 
 ## 0.13.3
 

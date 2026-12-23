@@ -130,6 +130,9 @@
   se entrenaba una voz, su modelo y después los modelos de voz se cargaban en la tarjeta gráfica junto al entrenamiento,
   que podía quedarse sin memoria. Ahora Libro dice que la voz está en pausa mientras se entrena, y pide volver a
   intentarlo si los modelos de voz aún se están cargando; lo encontrado antes se conserva.
+* **Cancelar justo después de empezar detiene de verdad el entrenamiento:** al pulsar **Cancelar** en el primer momento
+  después de **Iniciar el entrenamiento**, **Entrenar** mostraba el entrenamiento como detenido, pero seguía sin que se
+  viera: la tarjeta gráfica continuaba ocupada y la cola esperaba. Ahora el entrenamiento se detiene.
 
 ## 0.13.3
 
