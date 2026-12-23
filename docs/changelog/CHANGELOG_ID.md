@@ -143,6 +143,10 @@
 * **Suara berlanjut setelah Jeda atau Batal tepat sesudah pencarian:** **Jeda** atau **Batal** tepat setelah Mimvox
   menemukan siapa yang berbicara dalam buku, saat model suara dimuat kembali, membuat suara berhenti sampai Mimvox
   dimulai ulang. Kini model selesai dimuat, dan Jeda serta Batal langsung berlaku.
+* **Bab yang dibacakan belakangan tetap sesuai urutan buku:** jika buku dimulai dengan beberapa bab tidak dicentang lalu
+  bab itu dibacakan kemudian, urutan bab di M4B bisa salah, dan bab yang belakangan bisa menggantikan berkas bab lain
+  dengan judul yang sama. Berkas bab kini memakai nomornya di buku sejak awal: buku berisi bab 3 dan 5 memiliki berkas
+  03 dan 05. Buku lama mendapat urutan yang benar saat bab ditambahkan lagi, dan nama berkasnya tidak berubah.
 
 ## 0.13.3
 

@@ -150,6 +150,11 @@
   nachdem Mimvox die Sprecher in einem Buch gefunden hatte und die Sprachmodelle wieder geladen wurden, ließ die
   Sprachausgabe bis zum Neustart von Mimvox stehen. Die Modelle werden jetzt fertig geladen, und Pausieren und Abbrechen
   wirken sofort.
+* **Später gelesene Kapitel bleiben in der Reihenfolge des Buchs:** wurde ein Buch begonnen, während einige Kapitel
+  nicht markiert waren, und wurden diese später gelesen, konnte das M4B die Kapitel in falscher Reihenfolge haben, und
+  ein späteres Kapitel konnte die Datei eines anderen mit gleichem Titel ersetzen. Die Datei eines Kapitels trägt jetzt
+  von Anfang an seine Nummer im Buch: Ein Buch aus den Kapiteln 3 und 5 hat die Dateien 03 und 05. Ein älteres Buch
+  bekommt die richtige Reihenfolge, sobald wieder Kapitel dazukommen, und seine Dateien behalten ihre Namen.
 
 ## 0.13.3
 

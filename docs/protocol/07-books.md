@@ -209,9 +209,9 @@ How a book with `voices` is read (`cast.py`):
   "m4b","error","updated"}`.
 
 ## Output files
-`<data>/outputs/books/<book title>/<NN> - <chapter title>.<ext>` (`NN` is the chapter's `number`, three digits when the source has over 99; names
-keep any letters, lose `<>:"/\|?*` and control characters, at most 80 / 60 characters; a folder name already used by
-another book gets ` (2)`, ...), plus `<book title>.m4b` with `m4b`.
+`<data>/outputs/books/<book title>/<NN> - <chapter title>.<ext>` (`NN` is the chapter's `number`, three digits when the
+source has over 99; names keep any letters, lose `<>:"/\|?*` and control characters, at most 80 / 60 characters; a
+folder name already used by another book gets ` (2)`, ...), plus `<book title>.m4b` with `m4b`.
 
 Segment timing (for subtitles), kept in the project, not the output folder: `<data>/books/<id>/segments/<NNN>.json`
 `{"chapter","title","path","duration_s","segments":[{"text","start","end","kind"?:"title"}]}`, written atomically when

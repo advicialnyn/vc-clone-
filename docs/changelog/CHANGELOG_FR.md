@@ -151,6 +151,11 @@
   que Mimvox avait trouvé qui parle dans un livre, pendant que les modèles vocaux se rechargeaient, laissait la voix
   arrêtée jusqu'au redémarrage de Mimvox. Les modèles finissent maintenant de se charger, et la pause et l'annulation
   prennent effet aussitôt.
+* **Les chapitres lus plus tard gardent l'ordre du livre :** quand un livre était commencé avec des chapitres non
+  cochés, lus ensuite, le M4B pouvait avoir ses chapitres dans le mauvais ordre, et un chapitre lu plus tard pouvait
+  remplacer le fichier d'un autre portant le même titre. Le fichier d'un chapitre porte maintenant dès le début son
+  numéro dans le livre : un livre des chapitres 3 et 5 a les fichiers 03 et 05. Un livre plus ancien retrouve le bon
+  ordre la prochaine fois que des chapitres y sont ajoutés, et ses fichiers gardent leurs noms.
 
 ## 0.13.3
 

@@ -124,6 +124,10 @@
 * **Řeč pokračuje i po pozastavení nebo zrušení hned po hledání:** **Pozastavit** nebo **Zrušit** těsně poté, co Mimvox
   zjistil, kdo v knize mluví, a hlasové modely se znovu načítaly, zastavilo řeč až do restartu Mimvoxu. Modely se teď
   načtou do konce a pozastavení i zrušení platí hned.
+* **Kapitoly přečtené později drží pořadí knihy:** když se kniha začala číst s některými kapitolami nezaškrtnutými a ty
+  se přečetly později, mohl mít M4B kapitoly ve špatném pořadí a pozdější kapitola mohla nahradit soubor jiné kapitoly
+  se stejným názvem. Soubor kapitoly má teď od začátku její číslo v knize: kniha z kapitol 3 a 5 má soubory 03 a 05.
+  Starší kniha dostane správné pořadí, až se do ní příště přidají kapitoly, a její soubory si nechají názvy.
 
 ## 0.13.3
 

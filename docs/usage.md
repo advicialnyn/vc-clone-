@@ -1466,7 +1466,9 @@ after closing the app.
    with several voices asks first which one to change: **Narrator**, **Men** or **Women**.
 7. Reading happens in the book you set up: each chapter read gets a ✓ with ▶ to play it and ↻ to read it again, and
    **Read the book** later reads the ticked chapters not read yet into the same book and folder, with the voices set
-   then. Files are numbered by the chapter's place in the file, so an M4B made later keeps the book's order.
+   then. A chapter's file has the chapter's number in the whole file, also when others are not ticked: a book of
+   chapters 3 and 5 has the files `03 - …` and `05 - …`. So the files and the M4B keep the book's order when more
+   chapters are read later.
 
 If the app closes while a book is being read, the book is shown again the next time, marked *Interrupted*: press
 **Resume**. The **Your books** list on the right has one line per book, read or not yet (*Draft*, *In progress*,
