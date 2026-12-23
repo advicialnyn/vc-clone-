@@ -46,7 +46,7 @@ Done by fastText `lid.176` (setup's `<runtime>/models/lid`). `null` for under 20
 Normox (`normox.py`, `engine/vendor/normox`) writes numbers, dates, units and abbreviations as words in the form the
 sentence needs. `pieces` is the whole text in order: `text` is what to read, and a changed piece has `was`, what stood
 there, so the old text is every `was` (or `text`) joined. Languages: `hello`'s `normox_languages`; any other is a
-`bad_request`. Speak's **Normox** button uses it and marks the changed places. Style marks, phonemes in brackets and
+`bad_request`. Speak's **Normox** panel uses it and marks the changed places. Style marks, phonemes in brackets and
 stress marks stay as they are. A change Normox is unsure of (its choice has a share under 0.9) also has `sure: false`
 and `others`, up to three other readings of that place, the likeliest first; Speak shows it in yellow.
 
@@ -62,6 +62,9 @@ next one tries again. A job that has begun keeps the models it began with.
 spoken. The saved text of a result, a book's chapters and the subtitles of `redub` keep the digits; the timed lines of
 `tts.generate` and of a book's chapter, which follow the speech, have the words. A text Normox cannot read is spoken as
 it is.
+
+`tts.generate` also takes `spoken`, the words to say in place of `text`: Speak sends it when places are highlighted and
+not replaced. `text` is what is saved.
 
 ## `presets.list`
 - Every language has its own texts written for it (not translated): the same three presets, the same parts and about

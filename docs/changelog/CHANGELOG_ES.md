@@ -102,10 +102,11 @@
   propio audio en una pista y moverlo por la línea de tiempo. La mezcla se reproduce desde cualquier punto y se exporta
   como audio o, si es un vídeo, con la imagen original. El canto se queda con la música. Aún no está disponible en el
   modo comercial. Instala **Voz, música y efectos** en **Ajustes** > **Módulos**.
-* **Normox escribe los números con palabras:** en Hablar, el botón **Normox** encima del texto escribe números,
-  fechas, unidades y abreviaturas con palabras en la forma que pide la frase, y resalta cada cambio. Pulse una palabra
-  resaltada para revertirla o editarla, o pulse el botón otra vez para recuperar todo el texto. Libro y Editar tienen
-  un interruptor **Normox** en **Estilo**. Funciona en 16 idiomas, está desactivado hasta que lo use y no se muestra
+* **Normox escribe los números con palabras:** Hablar tiene un panel **Normox** para números, fechas, unidades y
+  abreviaturas. **Reemplazar** los escribe con palabras en la forma que pide la frase. **Resaltar** deja el texto como
+  está y la voz dice las palabras. Sirve para todo el texto, para una parte seleccionada o de forma automática
+  mientras escribe. Pulse un lugar cambiado para elegir otra lectura o restaurarlo; deshacer también funciona. Libro y
+  Editar tienen un interruptor **Normox**. Funciona en 16 idiomas, está desactivado hasta que lo use y no se muestra
   para otros idiomas. El primer uso descarga sus modelos (27 MB) y Mimvox los mantiene al día.
 * **Elija cómo se leen los números dudosos de un libro:** con **Normox** activado, Libro muestra las partes de las que
   Normox no está seguro. Elija otra lectura o escriba la suya antes de leer el libro. El texto del libro conserva las

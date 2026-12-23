@@ -5,7 +5,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from mimvox_engine import cast, narration, normox
+from mimvox_engine import cast, config, narration, normox, tts, voices
 from mimvox_engine.registry import EngineError
 
 MODELS = os.environ.get("MIMVOX_NORMOX_MODELS")
@@ -41,6 +41,13 @@ def test_changes_are_whole_words():
     ]
 
 
+def test_the_dot_of_an_abbreviation_is_not_the_full_stop():
+    assert changes("On Jan. 5 he had 7 lb.", "On January fifth he had seven pounds.") == [
+        ("Jan. 5", "January fifth"),
+        ("7 lb", "seven pounds"),
+    ]
+
+
 def test_an_insertion_takes_its_neighbour_along():
     assert changes("a b", "a x b") == [("a", "a x")]
     assert changes("b", "x b") == [("b", "x b")]
@@ -72,6 +79,32 @@ def test_it_is_used_only_when_asked_for():
     assert normox.asked({}) is False
     with pytest.raises(EngineError):
         normox.asked({"normox": "yes"})
+
+
+@pytest.mark.parametrize(
+    ("spoken", "said"), [(None, "I ran 5 km."), ("I ran five kilometers.", "I ran five kilometers.")]
+)
+def test_the_words_of_highlighted_places_are_spoken_and_the_text_is_kept(monkeypatch, tmp_path, spoken, said):
+    async def nothing(*_):
+        return None
+
+    data = config.DataDir(tmp_path)
+    data.reference("v").parent.mkdir(parents=True)
+    data.reference("v").touch()
+    monkeypatch.setattr(tts, "check_backend_ready", lambda _: None)
+    monkeypatch.setattr(voices, "read_meta", lambda *_: {"name": "Anna"})
+    monkeypatch.setattr(voices, "check_commercial", nothing)
+    monkeypatch.setattr(tts.reflang, "fields", lambda *_: {})
+    monkeypatch.setattr(tts, "_generate", lambda *args: args)
+    monkeypatch.setattr(tts, "start_exclusive", lambda _ctx, body, _busy: body("job"))
+    ctx = SimpleNamespace(data_dir=tmp_path, runtime=None, device={}, emit=lambda *_, **__: None)
+    params = {"text": "I ran 5 km.", "voice_id": "v", "language": "en", "spoken": spoken}
+    passed = asyncio.run(tts.tts_generate(ctx, params))["job"]
+    segments = next(a for a in passed if isinstance(a, list))
+    about = next(a for a in passed if isinstance(a, dict) and "kind" in a)
+    assert ("".join(s.text for s in segments), about["text"]) == (said, "I ran 5 km.")
+    with pytest.raises(EngineError):
+        asyncio.run(tts.tts_generate(ctx, {**params, "spoken": 5}))
 
 
 def test_the_method_gives_the_changed_parts():

@@ -377,10 +377,13 @@ pub fn generate(s: &mut AppState) {
         return;
     }
     let Some(voice) = shell::active_voice(s).cloned() else { return };
+    if super::normox::first(s) {
+        return;
+    }
     let lang = language(s);
     let out = super::formats::output_format(s);
     let accent = accent_param(s, &lang);
-    let (_, params) = protocol::tts_generate(
+    let (_, mut params) = protocol::tts_generate(
         &voice.id,
         &text,
         s.speak.expressiveness,
@@ -393,6 +396,9 @@ pub fn generate(s: &mut AppState) {
         exact_stress(s),
         &model(s),
     );
+    if let Some(spoken) = s.normox.spoken(&s.speak.text.text) {
+        params["spoken"] = json!(spoken.trim());
+    }
     let preset = super::book::preset(s, super::book::Job::Speak);
     let choice = queue::Accent { native: s.speak.native_accent, speaker: s.speak.native_voice };
     queue::add(
@@ -740,7 +746,7 @@ fn keep_text(s: &mut AppState) -> bool {
         s.speak.text_saved = Some(if restore { text } else { s.speak.text.text.clone() });
         return restore;
     };
-    if *saved == s.speak.text.text {
+    if !s.normox.take_unsaved() && *saved == s.speak.text.text {
         return false;
     }
     let text = s.speak.text.text.clone();
@@ -762,7 +768,7 @@ fn keep_text(s: &mut AppState) -> bool {
 }
 
 pub fn settle(s: &mut AppState) -> bool {
-    let mut changed = super::normox::settle(s);
+    let mut changed = false;
     if !s.shell.scripted() {
         ask_language(s);
         changed |= keep_text(s);
@@ -920,7 +926,9 @@ pub(crate) fn side_column(s: &AppState, p: Palette, cx: &mut Cx<AppState>, resul
     let show_style = !super::redub::no_style(s);
     let style_h = if show_style { cx.layout_with("side-style", |r| r[3]).unwrap_or(0.0) } else { 0.0 };
     let cramped = side_h.is_some_and(|h| h < style_h + 16.0 + RESULTS_MIN_H);
-    let style = show_style.then(|| col().key("side-style").w_full().child(style_panel(s, p)));
+    let normox = (s.screen == Screen::Speak).then(|| super::normox::panel(s, p, &style_language(s))).flatten();
+    let style =
+        show_style.then(|| col().key("side-style").w_full().gap(16.0).child(style_panel(s, p)).children(normox));
     // One tree in both layouts: switching while the window resizes only changes sizes and the scroll, and nothing
     // remounts (it blinked).
     let list = col().key("side-results").w_full();
@@ -1017,22 +1025,16 @@ fn text_panel(s: &AppState, p: Palette, cx: &mut Cx<AppState>) -> El {
         "speak-undo",
         &icons::UNDO,
         &tf("speak.undo", &[("keys", &UNDO_KEYS)]),
-        can_undo(&s.speak.text),
-        |s| {
-            s.speak.text.undo();
-            s.speak.text.focused = true;
-        },
+        can_undo(&s.speak.text) || s.normox.can_step(true),
+        |s| super::normox::step(s, true),
     );
     let redo = icon_button_if(
         p,
         "speak-redo",
         &icons::REDO,
         &tf("speak.redo", &[("keys", &REDO_KEYS)]),
-        can_redo(&s.speak.text),
-        |s| {
-            s.speak.text.redo();
-            s.speak.text.focused = true;
-        },
+        can_redo(&s.speak.text) || s.normox.can_step(false),
+        |s| super::normox::step(s, false),
     );
     let clear =
         icon_button_if(p, "speak-clear", &icons::TRASH, &t("speak.clear"), !s.speak.text.text.is_empty(), |s| {
@@ -1042,8 +1044,8 @@ fn text_panel(s: &AppState, p: Palette, cx: &mut Cx<AppState>) -> El {
     let width = |key: &str| cx.layout_with(key, |r| r[2]);
     let (panel_w, title_w) = (width("text-panel"), width("text-panel-title"));
     let others = [title_w, width("speak-marks"), width("speak-mode")].into_iter().sum::<Option<f32>>();
-    // Beside them: the panel's padding, four round buttons, the gaps and Normox's name.
-    let room = panel_w.zip(others).map_or(0.0, |(panel, others)| panel - others - 375.0);
+    // Beside them: the panel's padding, four round buttons and the gaps.
+    let room = panel_w.zip(others).map_or(0.0, |(panel, others)| panel - others - 262.0);
     let head = row()
         .key("speak-head")
         .pin(None, Some(14.5), Some(22.0), None)
@@ -1052,7 +1054,6 @@ fn text_panel(s: &AppState, p: Palette, cx: &mut Cx<AppState>) -> El {
         .instant_changes()
         .child(row().gap(8.0).center_y().child(undo).child(redo))
         .child(row().gap(8.0).center_y().child(clear).child(open))
-        .children(super::normox::button(s, p, room))
         .child(super::marks::button(p))
         .child(super::book::mode_switch(s, p));
     let head = match (panel_w, title_w) {
@@ -1062,6 +1063,8 @@ fn text_panel(s: &AppState, p: Palette, cx: &mut Cx<AppState>) -> El {
     let editor = TextArea::new("speak-text", &s.speak.text, |s| &mut s.speak.text)
         .placeholder(tf("speak.placeholder", &[("lang", &lang::name(&language(s)))]))
         .on_submit(generate)
+        .on_step(super::normox::step)
+        .on_menu(super::normox::ask_selected)
         .spans([super::marks::spans(s, p), super::normox::spans(s, p)].concat())
         .links(super::normox::links(s), super::normox::open)
         .build(p);
@@ -1358,9 +1361,8 @@ pub(crate) fn style_panel(s: &AppState, p: Palette) -> El {
     if let Some(row) = model_row(s, p) {
         c = c.child(row);
     }
-    let normox = if book { Some(style_language(s)) } else { super::redub::speech_language(s) };
-    if (book || s.screen == Screen::Redub)
-        && let Some(row) = normox.and_then(|lang| super::normox::style_row(s, p, &lang))
+    if s.screen == Screen::Redub
+        && let Some(row) = super::redub::speech_language(s).and_then(|lang| super::normox::style_row(s, p, &lang))
     {
         c = c.child(row);
     }
@@ -2315,6 +2317,11 @@ pub fn scene_normox_updating(s: &mut AppState) {
 pub fn scene_normox_menu(s: &mut AppState) {
     scene_normox(s);
     super::normox::open(s, "1", Some([212.0, 139.0, 115.0, 22.0]));
+}
+
+pub fn scene_normox_selected(s: &mut AppState) {
+    scene_typed(s);
+    super::normox::demo_selected(s);
 }
 
 pub fn scene_marks_menu(s: &mut AppState) {

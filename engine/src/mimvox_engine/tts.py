@@ -575,6 +575,9 @@ async def tts_generate(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
     text = params.get("text")
     if not isinstance(text, str) or not text.strip():
         raise EngineError("bad_request", "'text' must be a non-empty string")
+    spoken = params.get("spoken") or text
+    if not isinstance(spoken, str) or not spoken.strip():
+        raise EngineError("bad_request", "'spoken' must be a non-empty string")
     voice_id = str(params.get("voice_id") or "")
     temperature = _num(params, "expressiveness", 0.8, 0.1, 1.5)
     index_rate = _num(params, "voice_match", 1.0, 0.0, 1.0)
@@ -611,7 +614,7 @@ async def tts_generate(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
     # Before the cut: segment_text ends a segment at the full stop of "ca." and "ul.", and Normox needs what follows it.
     if with_normox:
         await normox.prepare(ctx, lang)
-    said = await normox.say(text, lang, with_normox)
+    said = await normox.say(spoken, lang, with_normox)
     segs = segment_text(said, backend.count_tokens, supported=backend.marks)
     if not segs:
         raise EngineError("bad_request", t("tts.nothing_to_say"))

@@ -98,11 +98,12 @@
   sesinizi koyup zaman çizelgesinde taşıyabilirsiniz. Miks istenen yerden çalınır ve ses olarak ya da videolarda özgün
   görüntüyle dışa aktarılır. Şarkı söyleme müzikte kalır. Ticari modda henüz kullanılamaz. **Konuşma, müzik ve
   efektler**'i **Ayarlar** > **Modüller** bölümünden yükleyin.
-* **Normox sayıları yazıyla yazar:** Konuşma sekmesinde metnin üstündeki **Normox** düğmesi sayıları, tarihleri,
-  birimleri ve kısaltmaları cümleye uygun biçimde yazıyla yazar ve her değişikliği vurgular. Vurgulanan bir sözcüğü
-  geri almak veya düzenlemek için üzerine tıklayın ya da tüm metni geri getirmek için düğmeye yeniden basın. Kitap ve
-  Düzenleme için **Stil** bölümünde **Normox** anahtarı vardır. 16 dilde çalışır, siz kullanana kadar kapalıdır ve
-  diğer dillerde gösterilmez. İlk kullanımda modelleri (27 MB) indirilir ve Mimvox onları güncel tutar.
+* **Normox sayıları yazıyla yazar:** Konuşma sekmesinde sayılar, tarihler, birimler ve kısaltmalar için bir **Normox**
+  paneli var. **Değiştir** bunları cümleye uygun biçimde yazıyla yazar. **Vurgula** metni olduğu gibi bırakır,
+  konuşmada sözcükler söylenir. Tüm metin için, seçili bir bölüm için veya siz yazarken kendiliğinden çalışır. Başka
+  bir okunuş seçmek veya geri almak için değişen yere tıklayın; geri alma da çalışır. Kitap ve Düzenleme'de **Normox**
+  anahtarı vardır. 16 dilde çalışır, siz kullanana kadar kapalıdır ve diğer dillerde gösterilmez. İlk kullanımda
+  modelleri (27 MB) indirilir ve Mimvox onları güncel tutar.
 * **Kitaptaki emin olunmayan sayıların nasıl okunacağını seçin:** **Normox** açıkken Kitap, Normox'un emin olmadığı
   yerleri gösterir. Kitap okunmadan önce başka bir okunuş seçin veya kendinizinkini yazın. Kitabın metninde rakamlar
   kalır.

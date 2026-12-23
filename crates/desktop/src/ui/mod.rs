@@ -124,6 +124,7 @@ pub const SCENES: &[Scene] = &[
     ("speak_normox_downloading", speak::scene_normox_downloading),
     ("speak_normox_updating", speak::scene_normox_updating),
     ("speak_normox_menu", speak::scene_normox_menu),
+    ("speak_normox_selected", speak::scene_normox_selected),
     ("speak_marks_menu", speak::scene_marks_menu),
     ("speak_marks_menu_voxcpm", speak::scene_marks_menu_voxcpm),
     ("speak_marks_menu_chatterbox", speak::scene_marks_menu_chatterbox),

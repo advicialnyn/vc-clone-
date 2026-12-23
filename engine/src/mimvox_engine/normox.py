@@ -324,7 +324,11 @@ def _glued(tokens: list[re.Match[str]], i: int) -> bool:
 def _changes(line: str, said: str) -> Iterator[_Change]:
     """What to replace in ``line`` to get ``said``, as whole words."""
     old, new = (list(_TOKEN.finditer(text.translate(_APOSTROPHES))) for text in (line, said))
-    matcher = SequenceMatcher(None, [m[0] for m in old], [m[0] for m in new], autojunk=False)
+    # The same end first, else the dot of an abbreviation is matched with the full stop of the sentence.
+    pairs = enumerate(zip(reversed(old), reversed(new), strict=False))
+    end = next((i for i, (a, b) in pairs if a[0] != b[0]), min(len(old), len(new)))
+    texts = [[m[0] for m in tokens[: len(tokens) - end]] for tokens in (old, new)]
+    matcher = SequenceMatcher(None, *texts, autojunk=False)
     spans: list[list[int]] = []
     for tag, *span in matcher.get_opcodes():
         if tag == "equal":

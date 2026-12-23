@@ -107,12 +107,13 @@
   langkah, menaruh audio sendiri di trek, dan menggesernya di garis waktu. Campurannya bisa diputar dari posisi mana pun
   dan diekspor sebagai audio atau, untuk video, dengan gambar aslinya. Nyanyian tetap bersama musik. Mode ini belum
   tersedia dalam mode Komersial. Instal **Ucapan, musik, dan efek** di **Pengaturan** > **Modul**.
-* **Normox menulis angka sebagai kata:** di Bicara, tombol **Normox** di atas teks menulis angka, tanggal, satuan, dan
-  singkatan sebagai kata dalam bentuk yang sesuai kalimat, lalu menyorot setiap perubahan. Klik kata yang disorot
-  untuk mengembalikan atau mengeditnya, atau tekan tombol itu lagi untuk mengembalikan seluruh teks. Buku dan Sunting
-  memiliki sakelar **Normox** di bagian **Gaya**. Fitur ini bekerja dalam 16 bahasa, nonaktif sampai Anda
-  menggunakannya, dan tidak ditampilkan untuk bahasa lain. Pemakaian pertama mengunduh modelnya (27 MB), dan Mimvox
-  menjaganya tetap terbaru.
+* **Normox menulis angka sebagai kata:** Bicara memiliki panel **Normox** untuk angka, tanggal, satuan, dan singkatan.
+  **Ganti** menulisnya sebagai kata dalam bentuk yang sesuai kalimat. **Sorot** membiarkan teks seperti semula, dan
+  suara mengucapkan katanya. Ini berlaku untuk seluruh teks, untuk bagian yang dipilih, atau otomatis saat Anda
+  mengetik. Klik tempat yang diubah untuk memilih bacaan lain atau mengembalikannya; urungkan juga berfungsi. Buku dan
+  Sunting memiliki sakelar **Normox**. Fitur ini bekerja dalam 16 bahasa, nonaktif sampai Anda menggunakannya, dan
+  tidak ditampilkan untuk bahasa lain. Pemakaian pertama mengunduh modelnya (27 MB), dan Mimvox menjaganya tetap
+  terbaru.
 * **Pilih cara membaca angka yang belum pasti dalam buku:** saat **Normox** aktif, Buku menampilkan bagian yang belum
   pasti bagi Normox. Pilih bacaan lain atau ketik sendiri sebelum buku dibacakan. Teks buku tetap memakai angka.
 * **Komputer lain dapat membantu:** Mimvox di komputer lain, atau kartu grafis kedua di komputer ini, dapat membuat
