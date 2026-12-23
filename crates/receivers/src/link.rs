@@ -18,7 +18,7 @@ use crate::address::{self, Address, Code};
 use crate::channel::{self, Fault, Folder, HashedFile, Incoming, Received, Receiver, Sender};
 use crate::reach;
 use crate::receiver::computer_name;
-use crate::wire::{FileRef, Hello, Message, State};
+use crate::wire::{FileRef, Hello, MAX_NAME, Message, Model, State, clean};
 use card::Card;
 use files::Files;
 
@@ -29,9 +29,12 @@ const LAST_WAIT: Duration = Duration::from_secs(30);
 /// A neighbour is remembered for up to 45 s and asked about for 8 s more before Linux gives it up.
 const LEFT: Duration = Duration::from_secs(60);
 const MAX_RESULT: u64 = 1 << 28;
+const MAX_ANSWERS: usize = 64;
+const MAX_MODELS: usize = 32;
+const MAX_ERROR: usize = 300;
 
 /// Why there is no connection, in the words of the `state` event.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Debug)]
 struct Why {
     reason: &'static str,
     /// The host a busy receiver helps.
@@ -44,7 +47,8 @@ fn why(reason: &'static str) -> Why {
     Why { reason, by: None, app: None }
 }
 
-fn refused(code: &str, message: String) -> Why {
+fn refused(code: &str, message: &str) -> Why {
+    let message = clean(message, MAX_NAME);
     match code {
         "busy" => Why { by: Some(message), ..why("busy") },
         "protocol" => Why { app: Some(message), ..why("protocol") },
@@ -88,7 +92,7 @@ pub fn run(data_dir: &FullPath) -> anyhow::Result<()> {
             }
         }
     })?;
-    let (out, mut answers) = mpsc::unbounded_channel::<Value>();
+    let (out, mut answers) = mpsc::channel::<Value>(MAX_ANSWERS);
     let printer = std::thread::Builder::new().name("link-stdout".into()).spawn(move || {
         while let Some(answer) = answers.blocking_recv() {
             let mut stdout = io::stdout().lock();
@@ -135,8 +139,8 @@ impl Way {
         tx.send(&Message::Hello(hello)).await?;
         match timeout(HELLO_LIMIT, rx.recv()).await.map_err(|_| why(reach::UNREACHABLE))?? {
             Incoming::Message(Message::Hello(hello)) if hello.protocol == crate::PROTOCOL => Ok(Peer { hello, tx, rx }),
-            Incoming::Message(Message::Hello(hello)) => Err(refused("protocol", hello.app)),
-            Incoming::Message(Message::Error { code, message, .. }) => Err(refused(&code, message)),
+            Incoming::Message(Message::Hello(hello)) => Err(refused("protocol", &hello.app)),
+            Incoming::Message(Message::Error { code, message, .. }) => Err(refused(&code, &message)),
             _ => Err(why("lost")),
         }
     }
@@ -150,15 +154,16 @@ impl Way {
 
 struct Link {
     orders: UnboundedReceiver<Value>,
-    out: UnboundedSender<Value>,
+    out: mpsc::Sender<Value>,
     files: Files,
-    shown: Option<Why>,
+    /// The state told last.
+    shown: Option<Value>,
 }
 
 /// The input ended or said `quit`.
 struct Quit;
 
-async fn serve(mut way: Way, data_dir: FullPath, orders: UnboundedReceiver<Value>, out: UnboundedSender<Value>) {
+async fn serve(mut way: Way, data_dir: FullPath, orders: UnboundedReceiver<Value>, out: mpsc::Sender<Value>) {
     // Each block then names the folder of its `out`.
     let results = Folder { path: data_dir, private: false, max_file: MAX_RESULT };
     let mut link = Link { orders, out, files: Files::default(), shown: None };
@@ -176,7 +181,7 @@ async fn serve(mut way: Way, data_dir: FullPath, orders: UnboundedReceiver<Value
             }
             Err(ended) => ended,
         };
-        link.disconnected(ended);
+        link.disconnected(ended).await;
         if link.unconnected(tokio::time::sleep(wait)).await.is_err() {
             break;
         }
@@ -196,46 +201,53 @@ struct Job {
 }
 
 impl Link {
-    fn tell(&self, message: Value) {
-        let _ = self.out.send(message);
+    /// Waits while the engine does not read, so that a receiver cannot fill the memory.
+    async fn tell(&self, message: Value) {
+        let _ = self.out.send(message).await;
     }
 
-    fn fail(&self, id: u64, code: &str, message: &str, reason: Option<&str>) {
-        self.tell(json!({ "id": id, "ok": false, "code": code, "error": message, "reason": reason }));
+    async fn show(&mut self, state: Value) {
+        if self.shown.as_ref() != Some(&state) {
+            self.tell(state.clone()).await;
+            self.shown = Some(state);
+        }
     }
 
-    fn lost(&self, id: u64) {
-        self.fail(id, "lost", "the receiver is not connected", None);
+    async fn fail(&self, id: u64, code: &str, message: &str, reason: Option<&str>) {
+        self.tell(json!({ "id": id, "ok": false, "code": code, "error": message, "reason": reason })).await;
     }
 
-    fn not_written(&self, id: u64, e: &io::Error) {
+    async fn lost(&self, id: u64) {
+        self.fail(id, "lost", "the receiver is not connected", None).await;
+    }
+
+    async fn not_written(&self, id: u64, e: &io::Error) {
         let full = matches!(e.kind(), io::ErrorKind::StorageFull | io::ErrorKind::QuotaExceeded);
         let code = if full { "disk_full" } else { "internal" };
-        self.fail(id, code, &format!("the block could not be written: {e}"), full.then_some(code));
+        self.fail(id, code, &format!("the block could not be written: {e}"), full.then_some(code)).await;
     }
 
-    fn connected(&mut self, hello: &Hello) {
-        self.shown = None;
+    async fn connected(&mut self, hello: &Hello) {
+        let name = |text: &str| clean(text, MAX_NAME);
         let State { device, models, busy } = hello.state.clone().unwrap_or_default();
-        self.tell(json!({
-            "event": "state", "connected": true, "name": hello.name, "app": hello.app, "system": hello.system,
-            "device": device, "models": models, "busy": busy,
-        }));
+        let models: Vec<Model> =
+            models.iter().take(MAX_MODELS).map(|m| Model { id: name(&m.id), status: name(&m.status) }).collect();
+        self.show(json!({
+            "event": "state", "connected": true, "name": name(&hello.name), "app": name(&hello.app),
+            "system": name(&hello.system), "device": name(&device), "models": models, "busy": busy,
+        }))
+        .await;
     }
 
-    fn disconnected(&mut self, why: Why) {
-        if self.shown.as_ref() == Some(&why) {
-            return;
-        }
+    async fn disconnected(&mut self, why: Why) {
         let mut event = json!({ "event": "state", "connected": false, "reason": why.reason });
-        if let Some(by) = &why.by {
-            event["by"] = by.as_str().into();
+        if let Some(by) = why.by {
+            event["by"] = by.into();
         }
-        if let Some(app) = &why.app {
-            event["app"] = app.as_str().into();
+        if let Some(app) = why.app {
+            event["app"] = app.into();
         }
-        self.tell(event);
-        self.shown = Some(why);
+        self.show(event).await;
     }
 
     /// The next request; a cancel and a quit have no answer of their own.
@@ -247,10 +259,14 @@ impl Link {
                 ("quit", _) => return Err(Quit),
                 ("synth", Some(id)) => return Ok(Order::Synth(id, order)),
                 ("cancel", Some(id)) => return Ok(Order::Cancel(id)),
-                (_, Some(id)) => self.fail(id, "bad_request", "a link only makes blocks", None),
+                (_, Some(id)) => return Ok(Order::Unknown(id)),
                 _ => {}
             }
         }
+    }
+
+    async fn unknown(&self, id: u64) {
+        self.fail(id, "bad_request", "a link only makes blocks", None).await;
     }
 
     /// Waits for `what`; blocks that are asked for meanwhile fail at once.
@@ -259,14 +275,18 @@ impl Link {
         loop {
             tokio::select! {
                 done = &mut what => return Ok(done),
-                order = self.order() => if let Order::Synth(id, _) = order? { self.lost(id) },
+                order = self.order() => match order? {
+                    Order::Synth(id, _) => self.lost(id).await,
+                    Order::Unknown(id) => self.unknown(id).await,
+                    Order::Cancel(_) => {}
+                },
             }
         }
     }
 
     async fn session(&mut self, peer: Peer) -> Result<Why, Quit> {
         let Peer { mut hello, tx, mut rx } = peer;
-        self.connected(&hello);
+        self.connected(&hello).await;
         let mut sending = JoinSet::new();
         let mut talk = Talk { messages: pump(&mut sending, &tx), files: pump(&mut sending, &tx), job: None };
         drop(tx);
@@ -283,8 +303,8 @@ impl Link {
                     };
                     if let Incoming::Message(Message::State(state)) = incoming {
                         hello.state = Some(state);
-                        self.connected(&hello);
-                    } else if let Err(ended) = talk.take(self, incoming) {
+                        self.connected(&hello).await;
+                    } else if let Err(ended) = talk.take(self, incoming).await {
                         break ended;
                     }
                 }
@@ -294,20 +314,21 @@ impl Link {
                         let waiting = held.len();
                         held.retain(|(held, _)| *held != id);
                         if held.len() < waiting || talk.cancel(id) {
-                            self.fail(id, "cancelled", "cancelled", None);
+                            self.fail(id, "cancelled", "cancelled", None).await;
                         }
                     }
+                    Order::Unknown(id) => self.unknown(id).await,
                 },
                 Some(_) = sending.join_next() => break why("lost"),
             }
             while talk.job.is_none()
                 && let Some((id, params)) = held.pop_front()
             {
-                talk.start(self, &mut rx, id, &params);
+                talk.start(self, &mut rx, id, &params).await;
             }
         };
         for id in talk.job.iter().filter(|j| !j.cancelled).map(|j| j.id).chain(held.iter().map(|(id, _)| *id)) {
-            self.lost(id);
+            self.lost(id).await;
         }
         Ok(ended)
     }
@@ -316,6 +337,7 @@ impl Link {
 enum Order {
     Synth(u64, Value),
     Cancel(u64),
+    Unknown(u64),
 }
 
 /// What is sent waits here and not in the session, which has to go on listening. Ends when the connection does.
@@ -350,14 +372,14 @@ struct Talk {
 }
 
 impl Talk {
-    fn start(&mut self, link: &mut Link, rx: &mut Receiver, id: u64, asked: &Value) {
+    async fn start(&mut self, link: &mut Link, rx: &mut Receiver, id: u64, asked: &Value) {
         let out = FullPath::full(asked["out"].as_str().unwrap_or_default());
         let Some((out, folder)) = out.ok().and_then(|out| out.parent().map(|folder| (out, folder))) else {
-            return link.fail(id, "bad_request", "`out` is not a full path", None);
+            return link.fail(id, "bad_request", "`out` is not a full path", None).await;
         };
         let (refs, files) = match link.files.of(asked) {
             Ok(files) => files,
-            Err(e) => return link.fail(id, "not_found", &format!("the voice cannot be read: {e}"), None),
+            Err(e) => return link.fail(id, "not_found", &format!("the voice cannot be read: {e}"), None).await,
         };
         rx.files_into(folder);
         let mut params = json!({});
@@ -376,7 +398,7 @@ impl Talk {
         true
     }
 
-    fn take(&mut self, link: &Link, incoming: Incoming) -> Result<(), Why> {
+    async fn take(&mut self, link: &Link, incoming: Incoming) -> Result<(), Why> {
         match incoming {
             Incoming::File(file) => self.result(Ok(file)),
             Incoming::Failed { error, .. } => self.result(Err(error)),
@@ -390,17 +412,20 @@ impl Talk {
             Incoming::Message(Message::Done { id, result, files }) => {
                 let Some(job) = self.job.take_if(|j| j.id == id) else { return Ok(()) };
                 if !job.cancelled {
-                    job.finish(link, result, &files)?;
+                    job.finish(link, result, &files).await?;
                 }
             }
             Incoming::Message(Message::Error { id: Some(id), code, message, reason }) => {
                 if let Some(job) = self.job.take_if(|j| j.id == id)
                     && !job.cancelled
                 {
-                    link.fail(id, &code, &message, reason.as_deref());
+                    // "lost" is the link's own word for a connection that is gone.
+                    let code = if code == "lost" { "internal".into() } else { clean(&code, MAX_NAME) };
+                    let reason = reason.map(|r| clean(&r, MAX_NAME));
+                    link.fail(id, &code, &clean(&message, MAX_ERROR), reason.as_deref()).await;
                 }
             }
-            Incoming::Message(Message::Error { id: None, code, message, .. }) => return Err(refused(&code, message)),
+            Incoming::Message(Message::Error { id: None, code, message, .. }) => return Err(refused(&code, &message)),
             Incoming::Message(_) => return Err(why("lost")),
         }
         Ok(())
@@ -414,23 +439,23 @@ impl Talk {
 }
 
 impl Job {
-    fn finish(self, link: &Link, mut result: Value, files: &[FileRef]) -> Result<(), Why> {
+    async fn finish(self, link: &Link, mut result: Value, files: &[FileRef]) -> Result<(), Why> {
         let written = match self.result {
             Some(Ok(got)) if files.iter().any(|f| f.role == "out" && f.sha256 == got.sha256) && result.is_object() => {
                 got.file.persist(&self.out).map(|_| ()).map_err(|e| e.error)
             }
             Some(Err(e)) => Err(e),
             _ => {
-                link.lost(self.id);
+                link.lost(self.id).await;
                 return Err(why("lost"));
             }
         };
         match written {
             Ok(()) => {
                 result["path"] = json!(self.out);
-                link.tell(json!({ "id": self.id, "ok": true, "result": result }));
+                link.tell(json!({ "id": self.id, "ok": true, "result": result })).await;
             }
-            Err(e) => link.not_written(self.id, &e),
+            Err(e) => link.not_written(self.id, &e).await,
         }
         Ok(())
     }

@@ -23,7 +23,7 @@ use crate::address::Code;
 use crate::bridge::Bridge;
 use crate::channel::{self, Folder, Incoming, Receiver as Rx, Sender as Tx};
 use crate::files::{self, Files, MAX_FILE, OUT, Placed};
-use crate::wire::{FileRef, Hello, Message};
+use crate::wire::{FileRef, Hello, MAX_NAME, Message, clean};
 
 /// Connections that have not proved the code yet; one more closes one of them, so silent ones never keep a host out.
 /// An app on macOS can have 256 files open.
@@ -343,8 +343,7 @@ where
         refuse(tx, rx, "protocol", APP.into()).await;
         return None;
     }
-    let name: String = hello.name.chars().filter(|c| !c.is_control()).take(64).collect();
-    Some(Guest { name: name.trim().to_owned(), tx, rx, root })
+    Some(Guest { name: clean(&hello.name, MAX_NAME), tx, rx, root })
 }
 
 /// A block whose files are on their way.

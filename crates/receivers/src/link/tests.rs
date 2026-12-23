@@ -17,7 +17,7 @@ struct Test {
     far: TcpListener,
     code: Code,
     engine: UnboundedSender<Value>,
-    answers: UnboundedReceiver<Value>,
+    answers: mpsc::Receiver<Value>,
     link: JoinHandle<()>,
 }
 
@@ -25,7 +25,7 @@ impl Test {
     async fn new() -> Self {
         let far = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let (engine, orders) = mpsc::unbounded_channel();
-        let (out, answers) = mpsc::unbounded_channel();
+        let (out, answers) = mpsc::channel(MAX_ANSWERS);
         let code = Code::random();
         let port = far.local_addr().unwrap().port();
         let way = Way::Computer { host: "127.0.0.1".into(), port, code: code.clone() };
@@ -231,6 +231,83 @@ async fn a_state_that_changes_is_told() {
 }
 
 #[tokio::test]
+async fn a_state_is_told_only_when_it_differs() {
+    let (mut test, far) = Test::connected().await;
+    let same = hello(crate::PROTOCOL).state.unwrap();
+    for state in [same.clone(), same.clone(), State { busy: true, ..same.clone() }, same] {
+        far.tx.send(&Message::State(state)).await.unwrap();
+    }
+    assert_eq!(test.said().await["busy"], true);
+    assert_eq!(test.said().await["busy"], false);
+}
+
+#[tokio::test]
+async fn states_wait_while_the_engine_does_not_read() {
+    let (mut test, far) = Test::connected().await;
+    for n in 0..500 {
+        let state = State { device: n.to_string(), models: vec![], busy: false };
+        far.tx.send(&Message::State(state)).await.unwrap();
+    }
+    soon("states", async {
+        while test.answers.len() < 64 {
+            tokio::task::yield_now().await;
+        }
+    })
+    .await;
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    assert_eq!(test.answers.len(), 64);
+    for n in 0..500 {
+        assert_eq!(test.said().await["device"], n.to_string());
+    }
+}
+
+#[tokio::test]
+async fn the_words_of_a_receiver_are_cleaned_and_cut() {
+    let long = format!("\n\u{1b}[2J{}", "a".repeat(500));
+    let cut = format!("[2J{}", "a".repeat(61));
+    let mut test = Test::new().await;
+    let mut far = test.greeted().await;
+    let models = vec![Model { id: long.clone(), status: long.clone() }; 500];
+    let state = State { device: long.clone(), models, busy: false };
+    let hello = Hello {
+        protocol: crate::PROTOCOL,
+        app: long.clone(),
+        name: long.clone(),
+        system: long.clone(),
+        state: Some(state),
+    };
+    far.tx.send(&Message::Hello(hello)).await.unwrap();
+    let said = test.said().await;
+    for key in ["name", "app", "system", "device"] {
+        assert_eq!(said[key], cut, "{key}");
+    }
+    assert_eq!(said["models"].as_array().unwrap().len(), 32);
+    assert_eq!(said["models"][31], json!({ "id": cut, "status": cut }));
+
+    test.ask(1);
+    far.run().await;
+    let error = Message::Error { id: Some(1), code: long.clone(), message: long.clone(), reason: Some(long.clone()) };
+    far.tx.send(&error).await.unwrap();
+    let said = test.said().await;
+    assert_eq!((&said["code"], &said["reason"]), (&json!(cut), &json!(cut)));
+    assert_eq!(said["error"].as_str().unwrap().len(), 300);
+
+    drop(far);
+    assert_eq!(test.said().await["reason"], "lost");
+    test.greeted().await.error(None, "busy", &long).await;
+    assert_eq!(test.said().await["by"], cut);
+}
+
+#[tokio::test]
+async fn only_the_link_says_that_a_receiver_is_gone() {
+    let (mut test, mut far) = Test::connected().await;
+    test.ask(1);
+    far.run().await;
+    far.error(Some(1), "lost", "lost").await;
+    test.failed(1, "internal").await;
+}
+
+#[tokio::test]
 async fn why_it_is_not_connected_is_told_once_and_it_comes_back_by_itself() {
     let mut test = Test::new().await;
     let right = std::mem::replace(&mut test.code, Code::random());
@@ -262,7 +339,7 @@ async fn a_computer_where_no_mimvox_listens_is_told_from_one_that_is_off() {
     let mut test = Test::new().await;
     let port = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
     let (_engine, orders) = mpsc::unbounded_channel();
-    let (out, answers) = mpsc::unbounded_channel();
+    let (out, answers) = mpsc::channel(MAX_ANSWERS);
     let way = Way::Computer { host: "127.0.0.1".into(), port, code: Code::random() };
     let link = tokio::spawn(serve(way, test.path("far"), orders, out));
     test.answers = answers;

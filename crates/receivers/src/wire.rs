@@ -1,6 +1,14 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+pub const MAX_NAME: usize = 64;
+
+/// Words of the other side as they are shown and logged.
+pub fn clean(text: &str, most: usize) -> String {
+    let kept: String = text.chars().filter(|c| !c.is_control()).take(most).collect();
+    kept.trim().to_owned()
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "t", rename_all = "snake_case")]
 pub enum Message {
