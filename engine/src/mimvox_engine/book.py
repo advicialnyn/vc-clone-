@@ -295,19 +295,22 @@ def _totals(book: dict[str, Any], state: dict[str, Any]) -> dict[str, Any]:
     chapters = book.get("chapters") or []
     chs = state.get("chapters") or []
     total = sum(int(c.get("chars") or 0) for c in chapters) or 1
-    done_chars = 0
+    done_chars = written = said = 0
     for i, c in enumerate(chapters):
         cs = chs[i] if i < len(chs) else {}
         chars, part = int(c.get("chars") or 0), int(cs.get("chars_done") or 0)
         if spoken := int(cs.get("chars_spoken") or 0):  # written as words, the text is longer than it was
             part = round(chars * min(part / spoken, 1.0))
+            written, said = written + chars, said + spoken
         done_chars += chars if cs.get("status") == "done" else part
     audio = float(state.get("audio_s") or 0.0)
     elapsed = float(state.get("elapsed_s") or 0.0)
     eta = None
-    pace = state.get("pace") or {"chars": done_chars, "s": elapsed}
     if done_chars > 0 and elapsed > 0:
-        eta = round((total - done_chars) * pace["s"] / pace["chars"], 1)
+        per_char = elapsed / done_chars
+        if pace := state.get("pace"):
+            per_char = pace["s"] / pace["chars"] * (said / written if written else 1.0)
+        eta = round((total - done_chars) * per_char, 1)
     est_audio = audio * total / done_chars if done_chars > 0 and audio > 0 else None
     return {
         "percent": round(100.0 * min(done_chars, total) / total, 2),

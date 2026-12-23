@@ -443,6 +443,14 @@ def test_the_time_left_follows_the_receivers(data, monkeypatch, clock):
     assert all(0.8 < left / really < 1.25 for left, really in together + alone)
 
 
+def test_the_time_left_counts_the_words_that_are_spoken():
+    book_ = {"chapters": [{"chars": 100}, {"chars": 100}]}
+    half = {"status": "partial", "chars_done": 150, "chars_spoken": 300}
+    state = {"chapters": [half, {}], "elapsed_s": 30.0}
+    assert book._totals(book_, state)["eta_s"] == 90.0
+    assert book._totals(book_, {**state, "pace": {"chars": 150, "s": 30.0}})["eta_s"] == 90.0
+
+
 def test_speak_plays_in_order_and_starts_no_later(data, monkeypatch, clock):
     texts = [f"Sentence number {i} is read aloud." for i in range(12)]
     starts, results = [], []
