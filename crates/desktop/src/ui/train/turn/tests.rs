@@ -928,3 +928,38 @@ fn no_training_is_tried_again_before_the_voices_are_known() {
     trained(&mut rt.state, "my-voice", "2026-12-23T10:00:00");
     assert_eq!(states(&rt.state), [("My voice", Failed), ("A text.", Running)]);
 }
+
+#[test]
+fn try_failed_again_passes_over_a_voice_trained_since() {
+    let _heavy = crate::ui::CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+    let mut s = failed_once();
+    trained(&mut s, "my-voice", "2026-12-23T10:00:00");
+    pick(&mut s, "anna");
+    add(&mut s);
+    learns(&mut s);
+    fails(&mut s, "No.");
+    write_text(&mut s);
+    let text = s.queue.running().unwrap();
+    s.queue.failed(text, "No.".into());
+    s.speak = Default::default();
+    s.screen = Screen::Queue;
+    s.queue.set_paused(true);
+    let mut rt = window(s);
+    click(&mut rt, "queue-try-failed");
+    assert_eq!(states(&rt.state), [("My voice", Failed), ("Anna", Waiting), ("A text.", Waiting)]);
+    assert!(!rt.elements().iter().any(|e| !e.exiting && e.key.as_deref() == Some("queue-try-failed")));
+}
+
+#[test]
+fn closing_the_app_saves_a_cancelled_training_as_stopped() {
+    let folder = store::Folder::new("train-quit");
+    let mut s = app();
+    s.queue.follow(&folder.dir(), || Some(folder.path()));
+    add(&mut s);
+    learns(&mut s);
+    cancel(&mut s);
+    s.train.quit_requested = true;
+    assert!(take_quit(&mut s, &mut rune::Tx::default()));
+    let saved = store::open(&folder.path(), "cut off").0.unwrap();
+    assert_eq!(saved.items.iter().map(|i| i.status).collect::<Vec<_>>(), [Stopped]);
+}

@@ -410,7 +410,7 @@ impl QueueState {
     }
 
     /// True when it read a queue. The folder in use can change without a restart: in onboarding, or when the data moves.
-    fn follow(&mut self, data_dir: &FullPath, path: impl FnOnce() -> Option<FullPath>) -> bool {
+    pub(super) fn follow(&mut self, data_dir: &FullPath, path: impl FnOnce() -> Option<FullPath>) -> bool {
         let here = self.place.as_ref().is_some_and(|place| place.path.parent().as_ref() == Some(data_dir));
         if self.loaded && here && !self.dirty {
             return false;
@@ -635,9 +635,9 @@ pub fn pump(s: &mut AppState) -> bool {
 
 /// Written before it returns: the app is about to close.
 pub fn save_now(s: &mut AppState) {
-    if !s.shell.scripted()
-        && let Some((place, file)) = s.queue.take_save(store::path)
-    {
+    let own = s.queue.place.as_ref().map(|place| place.path.clone());
+    let path = || if s.shell.scripted() { own } else { store::path() };
+    if let Some((place, file)) = s.queue.take_save(path) {
         store::save_last(place, file);
     }
 }
