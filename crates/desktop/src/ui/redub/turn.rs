@@ -12,6 +12,7 @@ pub(in crate::ui) static MAKER: Maker = Maker {
     cancel,
     left,
     row,
+    lost: |item| if notes(item).lines.is_some() { t("queue.remove_lines") } else { t("queue.remove_tracks") },
 };
 
 /// What the tab notes on its item.
@@ -26,11 +27,14 @@ struct Notes {
     personal: bool,
     /// Made lines, as last edited, once the tab does not hold them.
     lines: Option<SavedText>,
+    /// The item whose lines it is made of.
+    lines_of: Option<u64>,
+    /// Split tracks that were not opened yet. Their folder is `tracks/<id>` in the data folder.
+    tracks: Option<editor::Project>,
 }
 
-fn notes(item: &queue::Item) -> Notes {
-    let about = item.job.as_ref().map(|job| job.about.clone());
-    about.and_then(|about| serde_json::from_value(about).ok()).unwrap_or_default()
+fn notes(item: &queue::Item) -> Arc<Notes> {
+    item.job.as_ref().map(|job| job.about.read()).unwrap_or_default()
 }
 
 fn source_of(item: &queue::Item) -> &Path {
@@ -71,6 +75,7 @@ pub(super) fn add(s: &mut AppState, (method, params): protocol::Request, lang: S
         _ if params["review"] == true => "review",
         _ => "sound",
     };
+    let lines_of = params.get("segments").and(s.redub.lines_item);
     let new = NewJob {
         kind: Kind::Dub,
         title: src.name,
@@ -81,13 +86,10 @@ pub(super) fn add(s: &mut AppState, (method, params): protocol::Request, lang: S
         method,
         params,
         source: Some(src.path),
-        about: json!(Notes { mode, to, audio_s: source_duration(s), personal, lines: None }),
+        about: json!(Notes { mode, to, audio_s: source_duration(s), personal, lines_of, ..Default::default() }),
     };
     keep_lines(s);
     s.redub.error = None;
-    if matches!(method, "redub.transcribe" | "redub.dub") {
-        s.redub.clear_text();
-    }
     if beside_a_book(s) {
         let item = new.item(0, history::now_unix());
         if !send(s, &item, None) {
@@ -101,6 +103,9 @@ pub(super) fn add(s: &mut AppState, (method, params): protocol::Request, lang: S
         }
     }
     s.redub.result = None;
+    if matches!(method, "redub.transcribe" | "redub.dub") {
+        s.redub.clear_text();
+    }
     if method != "redub.tracks_export" {
         stop_play(s);
     }
@@ -130,7 +135,11 @@ fn begin(s: &mut AppState, item: &queue::Item) -> bool {
 
 fn send(s: &mut AppState, item: &queue::Item, listed: Option<u64>) -> bool {
     let Some(job) = &item.job else { return false };
-    let Some(req) = shell::request(s, job.method, item.params.clone()) else { return false };
+    let mut params = item.params.clone();
+    if job.method == "redub.tracks" {
+        params["keep"] = json!(tracks_in_use(s));
+    }
+    let Some(req) = shell::request(s, job.method, params) else { return false };
     s.redub.run = Some(Run {
         req,
         started: shell::clock_now(s),
@@ -166,12 +175,11 @@ fn cannot_make(s: &AppState, item: &queue::Item) -> Option<String> {
         .or_else(|| (notes.mode == RedubMode::Tracks).then(|| licence::personal_only(s, Item::Module("tracks")))?)
         .or_else(|| licence::personal_only(s, Item::Voice(voice?)).map(|_| t("licence.choose_voice")))
         .or_else(|| licence::personal_only(s, Item::Model(model?)));
-    missing
+    let deleted = !item.voice_id.is_empty() && voice.is_none();
+    deleted
+        .then(|| tf("redub.voice_gone", &[("voice", &item.voice)]))
+        .or(missing)
         .or(refused)
-        .or_else(|| {
-            let deleted = !item.voice_id.is_empty() && voice.is_none();
-            deleted.then(|| tf("redub.voice_gone", &[("voice", &item.voice)]))
-        })
         .or_else(|| (!s.shell.scripted()).then(|| gone(item))?)
 }
 
@@ -230,6 +238,10 @@ fn not_made(s: &mut AppState, run: &Run, e: &EngineError) {
 }
 
 pub(super) fn on_engine(s: &mut AppState, msg: &EngineMsg) {
+    let split = |ev: &protocol::Event| ev.event == "redub.done" && ev.data["project"].is_object();
+    if !s.shell.scripted() && matches!(msg, EngineMsg::Event(ev) if split(ev)) {
+        find_lost_tracks(s);
+    }
     let Some(mut run) = s.redub.run.clone() else { return };
     match msg {
         EngineMsg::Response { id, result } if *id == run.req => match result {
@@ -282,14 +294,46 @@ pub(super) fn on_engine(s: &mut AppState, msg: &EngineMsg) {
     }
 }
 
-fn notes_of_run(s: &AppState, run: &Run) -> Notes {
-    run.item.and_then(|id| s.queue.get(id)).map(notes).unwrap_or_default()
+fn notes_of(s: &AppState, id: u64) -> Arc<Notes> {
+    s.queue.get(id).map(notes).unwrap_or_default()
+}
+
+/// The engine keeps these beside the few that were used last.
+fn tracks_in_use(s: &AppState) -> Vec<String> {
+    let of_item = |item: &queue::Item| match item.params["project"].as_str() {
+        Some(id) => Some(id.to_owned()),
+        None => notes(item).tracks.as_ref().map(|tracks| tracks.id.clone()),
+    };
+    let queued = s.queue.items.iter().filter(|item| item.kind == Kind::Dub).filter_map(of_item);
+    let mut ids: Vec<String> = editor::edits(s).map(str::to_owned).chain(queued).collect();
+    ids.sort();
+    ids.dedup();
+    ids
+}
+
+fn tracks_folder(s: &AppState, id: &str) -> PathBuf {
+    Path::new(&*s.shell.data_dir).join("tracks").join(id)
+}
+
+/// Another program can split files too, and the engine then keeps only the last few.
+fn find_lost_tracks(s: &mut AppState) {
+    let lost = |item: &&queue::Item| {
+        let notes = notes(item);
+        let there = |id: &str| FullPath::full(tracks_folder(s, id)).is_ok_and(|folder| folder.is_dir());
+        item.needed() && notes.tracks.as_ref().is_some_and(|tracks| !there(&tracks.id))
+    };
+    let lost: Vec<u64> = s.queue.items.iter().filter(lost).map(|item| item.id).collect();
+    for id in lost {
+        let Some(path) = s.queue.get(id).map(|item| source_of(item).to_path_buf()) else { continue };
+        note(s, id, |notes| notes.tracks = None);
+        s.queue.job_lost(id, protocol::redub_tracks(&path).1, t("queue.tracks_gone"));
+    }
 }
 
 fn on_transcript(s: &mut AppState, run: Run, tr: RedubTranscript) {
     // A dub with "Review text before dubbing" ends with its transcript (the engine sends no separate review event).
     let review = tr.review.unwrap_or(false) || run.mode == RedubMode::Dub;
-    let asked = notes_of_run(s, &run).to;
+    let asked = run.item.and_then(|id| notes_of(s, id).to.clone());
     let target = tr.target_language.clone().filter(|l| !l.is_empty()).or_else(|| asked.clone()).unwrap_or_default();
     let same = |l: &str| l.trim().eq_ignore_ascii_case(&target);
     // An engine that does not say whether it translated is taken at the request.
@@ -327,7 +371,7 @@ fn on_review(s: &mut AppState, run: Run, rv: RedubReview) {
             words: Vec::new(),
         })
         .collect();
-    let asked = notes_of_run(s, &run).to.unwrap_or_default();
+    let asked = run.item.and_then(|id| notes_of(s, id).to.clone()).unwrap_or_default();
     let language = Some(rv.language).filter(|l| !l.trim().is_empty()).unwrap_or(asked);
     let from = Some(rv.source_language)
         .filter(|l| !l.trim().is_empty() && !l.eq_ignore_ascii_case("auto") && !l.eq_ignore_ascii_case(&language));
@@ -344,7 +388,7 @@ fn lines_made(s: &mut AppState, run: Run, lines: SavedText) {
     let lines = SavedText { item: run.item, ..lines };
     if let Some(id) = run.item {
         note(s, id, |notes| notes.lines = Some(lines.clone()));
-        done(s, &run, jobs::Made::default());
+        done(s, &run, jobs::Made { needed: true, ..Default::default() });
     }
     if s.redub.open_file() == Some(run.file.as_path()) && s.redub.lines_in(run.mode).is_none() {
         s.redub.put_lines(run.mode, lines);
@@ -352,7 +396,7 @@ fn lines_made(s: &mut AppState, run: Run, lines: SavedText) {
 }
 
 fn note(s: &mut AppState, id: u64, change: impl FnOnce(&mut Notes)) {
-    let Some(mut notes) = s.queue.get(id).map(notes) else { return };
+    let Some(mut notes) = s.queue.get(id).map(|item| Notes::clone(&notes(item))) else { return };
     change(&mut notes);
     s.queue.note_job(id, json!(notes));
 }
@@ -411,8 +455,10 @@ pub(super) fn keep_lines(s: &mut AppState) {
     let shown: Vec<SavedText> = modes.filter_map(|mode| s.redub.lines_in(mode)).collect();
     for lines in shown {
         let of_file = |id: &u64| s.queue.get(*id).is_some_and(|item| source_of(item) == file);
-        if let Some(id) = lines.item.filter(of_file) {
+        let changed = |id: &u64| notes_of(s, *id).lines.as_ref() != Some(&lines);
+        if let Some(id) = lines.item.filter(of_file).filter(changed) {
             note(s, id, |notes| notes.lines = Some(lines));
+            s.queue.need(id, true);
         }
     }
 }
@@ -435,15 +481,29 @@ fn on_done(s: &mut AppState, run: Run, made: RedubDone) {
     }
     let source_personal = notes.personal || file_is_personal(s, &run.file);
     if let Some(project) = made.project {
-        editor::open(s, &run.file, source_personal, *project);
-        return done(s, &run, jobs::Made { elapsed_s: made.elapsed_s, ..Default::default() });
+        let project = editor::project(*project, source_personal);
+        let here = s.redub.open_file() == Some(run.file.as_path());
+        let needed = !(here && editor::open(s, project.clone()));
+        if let Some(id) = run.item.filter(|_| needed) {
+            let tracks = project.in_folder(PathBuf::new());
+            note(s, id, |notes| notes.tracks = Some(tracks));
+        }
+        return done(s, &run, jobs::Made { elapsed_s: made.elapsed_s, needed, ..Default::default() });
     }
     for n in [&made.background_note, &made.subtitle_note].into_iter().flatten().filter(|n| !n.is_empty()) {
         shell::toast(s, Tone::Warning, n.clone());
     }
     let here = s.redub.open_file() == Some(run.file.as_path());
-    if here && mode == RedubMode::Dub && item.is_some_and(|item| says_the_same(&s.redub, &item)) {
-        s.redub.drop_lines(mode);
+    if let Some(item) = &item {
+        let shown = s.redub.lines_in(mode).filter(|_| here);
+        let own = shown.clone().filter(|lines| lines.item.is_some() && lines.item == notes.lines_of);
+        let own = own.or_else(|| notes_of(s, notes.lines_of?).lines.clone());
+        if let Some(id) = notes.lines_of.filter(|_| own.is_some_and(|lines| says_the_same(&lines, item))) {
+            s.queue.need(id, false);
+        }
+        if mode == RedubMode::Dub && shown.is_some_and(|lines| says_the_same(&lines, item)) {
+            s.redub.drop_lines(mode);
+        }
     }
     let video = made.video_path.clone().filter(|v| !v.as_os_str().is_empty());
     let (path, play) = (made.path.clone(), made.play_path());
@@ -460,6 +520,7 @@ fn on_done(s: &mut AppState, run: Run, made: RedubDone) {
         duration_s: made.duration_s,
         elapsed_s: elapsed,
         personal,
+        needed: false,
     };
     done(s, &run, result);
     let id = s.redub.new_id();
@@ -487,11 +548,10 @@ fn on_done(s: &mut AppState, run: Run, made: RedubDone) {
     }
 }
 
-/// The tab still shows the lines that the item was added with.
-fn says_the_same(r: &RedubState, item: &queue::Item) -> bool {
+/// The lines are still those that the item was added with.
+fn says_the_same(lines: &SavedText, item: &queue::Item) -> bool {
     let sent = item.params["segments"].as_array().map(Vec::as_slice).unwrap_or_default();
-    let shown = r.lines_in(RedubMode::Dub).map(|lines| lines.segments).unwrap_or_default();
-    let shown = shown.iter().map(|g| g.text.trim()).filter(|said| !said.is_empty());
+    let shown = lines.segments.iter().map(|g| g.text.trim()).filter(|said| !said.is_empty());
     shown.eq(sent.iter().map(|g| g["text"].as_str().unwrap_or_default()))
 }
 
@@ -500,6 +560,12 @@ fn open(s: &mut AppState, id: u64) {
     s.queue.stop_asking();
     let Some(item) = s.queue.get(id).cloned() else { return };
     let notes = notes(&item);
+    if !s.shell.scripted() {
+        find_lost_tracks(s);
+        if s.queue.get(id).is_some_and(|item| item.status == Status::Failed) && item.needed() {
+            return;
+        }
+    }
     if s.redub.open_file() != Some(source_of(&item)) {
         let Some(path) = shell::checked(s, source_of(&item)) else { return };
         set_file(s, path);
@@ -509,11 +575,18 @@ fn open(s: &mut AppState, id: u64) {
     }
     shell::set_screen(s, Screen::Redub);
     set_mode(s, notes.mode);
+    if let Some(tracks) = notes.tracks.clone() {
+        let folder = tracks_folder(s, &tracks.id);
+        editor::open(s, tracks.in_folder(folder));
+        note(s, id, |notes| notes.tracks = None);
+        s.queue.need(id, false);
+        return;
+    }
     let shown = s.redub.lines_in(notes.mode);
     if shown.as_ref().is_some_and(|lines| lines.item == Some(id)) {
         return;
     }
-    if let Some(lines) = notes.lines {
+    if let Some(lines) = notes.lines.clone() {
         keep_lines(s);
         s.redub.put_lines(notes.mode, SavedText { item: Some(id), ..lines });
     } else if let Some(lines) = sent_lines(&item, notes.mode).filter(|_| shown.is_none()) {
@@ -567,14 +640,15 @@ fn row(s: &AppState, p: Palette, item: &queue::Item) -> Row {
     let (stage, part) = run.map(stage_label).unzip();
     let lang = Some(item.lang.as_str()).filter(|l| !l.is_empty()).map(from_label);
     let ready = match item.status {
-        Status::Done if notes.lines.is_some() => Some(t("queue.lines_ready")),
-        Status::Done if makes(item, "redub.tracks") => Some(t("queue.tracks_ready")),
+        Status::Done if item.needed() && notes.lines.is_some() => Some(t("queue.lines_ready")),
+        Status::Done if item.needed() => Some(t("queue.tracks_ready")),
         _ => None,
     };
     let mut parts = match item.status {
         Status::Failed => item.error.clone().into_iter().collect(),
         Status::Done => match &ready {
             Some(ready) => vec![ready.clone(), what(item)],
+            None if item.path.is_none() => vec![what(item)],
             None => {
                 let made = mode_past_first(Some(notes.mode), notes.to.as_deref());
                 let took = item.elapsed_s.map(|e| tf("queue.made_in", &[("time", &book::fmt_len(e))]));
@@ -588,7 +662,7 @@ fn row(s: &AppState, p: Palette, item: &queue::Item) -> Row {
         }
     };
     parts.retain(|part| !part.is_empty());
-    let made = (item.status == Status::Done && ready.is_none()).then_some(item);
+    let made = (item.status == Status::Done && item.path.is_some()).then_some(item);
     Row {
         said: parts.join(" · "),
         part: part.flatten(),
@@ -673,7 +747,7 @@ pub(in crate::ui) fn scene_queue(s: &mut AppState) {
     demo_segments(s);
     let lines = s.redub.lines_in(RedubMode::Dub);
     note(s, review, |notes| notes.lines = lines);
-    s.queue.job_done(review, jobs::Made::default());
+    s.queue.job_done(review, jobs::Made { needed: true, ..Default::default() });
     s.redub.clear_text();
     s.redub.review_first = false;
     demo_video(s);

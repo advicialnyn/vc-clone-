@@ -1189,7 +1189,8 @@ Some of these buttons are only an icon; point at one to see its name.
 - **Try again** puts a failed or stopped item at the end of the queue, with the settings it had. **Try failed again** at
   the top of the tab does it for all failed items at once; it shows when there are any.
 - **Remove** and **Clear finished** (which asks first) only take items off this list. The files stay in
-  [Results](#results-and-export) and in the `outputs` folder. The list keeps the 500 newest finished items.
+  [Results](#results-and-export) and in the `outputs` folder. The list keeps the 500 newest finished items. Rows with
+  lines to review or tracks to edit stay, see [Edit jobs in the queue](#edit-jobs-in-the-queue).
 - **An item that fails** does not stop the queue: it shows the reason, for example that its model is not installed, and
   the next one starts.
 - **A model that does not fit in memory** fails its item, and the next one starts. When all the other waiting items need
@@ -1251,8 +1252,12 @@ job is added: open another file and add that one too.
   no other lines, they are there without a press. **Dub it** then adds the dub to the queue, with the lines as you
   corrected them.
 - **Lines you corrected** stay with their row when you open another file, and **Review lines** brings them back.
-  **Remove** and **Clear finished** take such lines away with the row.
-- **Tracks that are ready** open with **Open in Edit**, or are there already when the file is still open.
+  Once a result is made of the lines, the row counts as finished.
+- **Tracks that are ready** open with **Open in Edit**, or are there already when the file is still open. Mimvox keeps
+  them until then, however many recordings you split. If another program's splits took their place, the row says so, and
+  **Try again** splits the recording again.
+- **Clear finished** leaves rows whose lines or tracks still wait for you. **Remove** on such a row asks first, because
+  the lines or tracks are lost with it.
 - **Stop** in the queue and **Cancel** in Edit do the same. An Edit job cannot be paused: after **Try again** it is made
   from its beginning.
 - **When something is gone**, such as the file, the voice or a module, the job fails, its row says what to do, and the
@@ -1796,7 +1801,8 @@ subtitled videos yet* before the first one); each row says *Subtitled* and has *
 To open another recording, drop it on the wide area with the file's name at the top (or anywhere outside the tracks), or click
 that area.
 The tracks and your changes come back after the app restarts, and also when you open a recording again after working
-on another one. Mimvox keeps the tracks of the 5 recordings you worked on last, in the `tracks` folder of its data.
+on another one. Mimvox keeps the tracks of the 5 recordings you worked on last, and those that
+[the queue](#edit-jobs-in-the-queue) still needs, in the `tracks` folder of its data.
 **Remove the file** (×) next to its name drops your changes: open the recording again to split it anew.
 
 ### Supported formats and exporting

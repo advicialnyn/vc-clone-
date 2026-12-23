@@ -112,9 +112,9 @@ impl Track {
     }
 }
 
-#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub(super) struct Project {
-    id: String,
+    pub id: String,
     folder: PathBuf,
     /// Of the recording.
     duration: f64,
@@ -125,6 +125,10 @@ pub(super) struct Project {
 }
 
 impl Project {
+    pub fn in_folder(self, folder: PathBuf) -> Self {
+        Self { folder, ..self }
+    }
+
     /// Sound added past the end makes a recording longer, not a video.
     fn total(&self) -> f64 {
         let ends = self.tracks.iter().flat_map(|t| &t.clips).map(Clip::end);
@@ -300,8 +304,7 @@ fn editor(s: &mut AppState) -> &mut Editor {
     &mut s.redub.editor
 }
 
-/// The tracks of `file` are ready. An edit of it that is there already stays.
-pub(super) fn open(s: &mut AppState, file: &Path, personal: bool, made: protocol::TracksProject) {
+pub(super) fn project(made: protocol::TracksProject, personal: bool) -> Project {
     let whole =
         |sound: TrackFile| Clip { file: sound.file, own: None, start: 0.0, offset: 0.0, length: sound.duration_s };
     let tracks = made
@@ -309,24 +312,23 @@ pub(super) fn open(s: &mut AppState, file: &Path, personal: bool, made: protocol
         .into_iter()
         .map(|t| Track { kind: t.track, number: t.number, muted: false, clips: vec![whole(t.sound)] })
         .collect();
-    let project = Project {
-        id: made.id,
-        folder: made.folder,
-        duration: made.duration_s,
-        has_video: made.has_video,
-        personal,
-        tracks,
-    };
-    if redub::source(s).0.as_deref() == Some(file) {
-        if editor(s).project.is_none() {
-            *editor(s) = Editor { project: Some(project), ..Default::default() };
-            editor(s).read_peaks();
-        }
-    } else if !s.redub.kept.iter().any(|k| k.file == file && k.stamp == stamp(file)) {
-        s.redub.kept.retain(|k| k.file != file);
-        s.redub.kept.insert(0, Kept { file: file.to_path_buf(), stamp: stamp(file), project });
-        s.redub.kept.truncate(KEPT);
+    Project { id: made.id, folder: made.folder, duration: made.duration_s, has_video: made.has_video, personal, tracks }
+}
+
+/// Opens new tracks of the open file. False when an edit of it is there already, which stays.
+pub(super) fn open(s: &mut AppState, project: Project) -> bool {
+    if editor(s).project.is_some() {
+        return false;
     }
+    *editor(s) = Editor { project: Some(project), ..Default::default() };
+    editor(s).read_peaks();
+    true
+}
+
+/// The projects of the edits that can be opened again.
+pub(super) fn edits(s: &AppState) -> impl Iterator<Item = &str> {
+    let kept = s.redub.kept.iter().map(|kept| &kept.project);
+    s.redub.editor.project.iter().chain(kept).map(|project| project.id.as_str())
 }
 
 fn preview_path(s: &AppState) -> Option<&PathBuf> {
@@ -1479,7 +1481,7 @@ mod tests {
             "tracks": [track("speaker", Some(1), "speaker-1.flac"), track("music", None, "music.flac")],
         });
         redub::open_for_test(s, "/a/interview.mp4");
-        open(s, Path::new("/a/interview.mp4"), false, serde_json::from_value(made).unwrap());
+        open(s, project(serde_json::from_value(made).unwrap(), false));
     }
 
     fn spans(s: &AppState, track: usize) -> Vec<(f64, f64, f64)> {

@@ -132,13 +132,20 @@ pub struct QueueState {
     first_new: u64,
     refused: bool,
     /// The view asks before it clears the finished items.
-    clearing: bool,
+    asks: Option<Ask>,
     menu: Option<models::Menu>,
     /// The item whose whole text shows.
     open_row: Option<u64>,
     /// The last item the player played; `None` is before the first item.
     pub cursor: Option<u64>,
     pub(super) play_req: Option<listen::PlayReq>,
+}
+
+/// What the tab asks before it removes something.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Ask {
+    Clear,
+    Remove(u64),
 }
 
 impl Default for QueueState {
@@ -154,7 +161,7 @@ impl Default for QueueState {
             place: None,
             first_new: 0,
             refused: false,
-            clearing: false,
+            asks: None,
             menu: None,
             open_row: None,
             cursor: None,
@@ -167,6 +174,15 @@ impl Item {
     /// JSON does not keep the last digit of `added`.
     fn same(&self, other: &Item) -> bool {
         self.id == other.id && self.text == other.text && (self.added - other.added).abs() < 0.001
+    }
+
+    /// Made, and not used yet: nothing but Remove takes it off the list.
+    pub fn needed(&self) -> bool {
+        self.job.as_ref().is_some_and(|job| job.needed)
+    }
+
+    fn can_go(&self) -> bool {
+        self.status.finished() && !self.needed()
     }
 }
 
@@ -346,7 +362,7 @@ impl QueueState {
     }
 
     pub fn clear_finished(&mut self) {
-        self.keep(|i| !i.status.finished());
+        self.keep(|i| !i.can_go());
     }
 
     pub fn set_paused(&mut self, on: bool) {
@@ -383,7 +399,7 @@ impl QueueState {
             place: self.place.take(),
             first_new: self.first_new,
             refused: self.refused,
-            clearing: false,
+            asks: None,
             menu: None,
             open_row: None,
             cursor,
@@ -414,9 +430,9 @@ impl QueueState {
         Some((place, self.file()))
     }
 
-    /// The question about the finished items goes when the user does something else.
+    /// The question about removing goes when the user does something else.
     pub fn stop_asking(&mut self) {
-        self.clearing = false;
+        self.asks = None;
     }
 
     pub fn not_saved(&mut self) {
@@ -507,9 +523,9 @@ impl QueueState {
     }
 
     fn drop_oldest_finished(&mut self) {
-        let mut extra = self.items.iter().filter(|i| i.status.finished()).count().saturating_sub(KEEP_FINISHED);
+        let mut extra = self.items.iter().filter(|i| i.can_go()).count().saturating_sub(KEEP_FINISHED);
         self.keep(|i| {
-            let drop = extra > 0 && i.status.finished();
+            let drop = extra > 0 && i.can_go();
             extra -= usize::from(drop);
             !drop
         });

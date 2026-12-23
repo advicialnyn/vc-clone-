@@ -199,7 +199,7 @@ impl Choice {
 }
 
 fn again(s: &mut AppState, id: u64, model: &str) {
-    s.queue.clearing = false;
+    s.queue.asks = None;
     let Some(item) = s.queue.get(id).filter(|item| item.status == Status::Done).cloned() else { return };
     if cannot_add(s, &item).is_some() || licence::asks_origin(s, &item.voice_id, licence::Pick::Nothing) {
         return;
@@ -210,7 +210,7 @@ fn again(s: &mut AppState, id: u64, model: &str) {
 }
 
 fn change(s: &mut AppState, id: u64, model: &str) {
-    s.queue.clearing = false;
+    s.queue.asks = None;
     let Some(item) = s.queue.get(id).filter(|item| can_change(item)).cloned() else { return };
     if chosen(s, &item) == model || no_voice(s, &item).is_some() {
         return;

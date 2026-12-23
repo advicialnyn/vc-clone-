@@ -233,7 +233,8 @@ the quick check, and only then delete the old directory.
                                              #  item before it (0: none), as its place in the file says nothing.
                                              #  An item of kind "dub" (a job of the Edit tab) holds the "method" and "params"
                                              #  of its redub.* request, the "source" file, "after" as above, and in "about" what
-                                             #  the tab notes: its mode, the language of a dub, and the lines to review. A
+                                             #  the tab notes: its mode, the language of a dub, and the lines to review or the
+                                             #  tracks to edit; "needed" is true until the user used them. A
                                              #  finished one has {} as "params", and the "path" and "video" of its result.
                                              #  An item of another "kind" (a missing one means "speak"), or one
                                              #  that does not parse, is not shown or run and is written back as it was, after

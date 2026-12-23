@@ -7,23 +7,26 @@ use crate::ui::speed::Rate;
 use crate::ui::theme::Palette;
 use crate::ui::{history, redub, speak};
 use rune::El;
+use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
+use std::any::Any;
 use std::path::PathBuf;
+use std::sync::{Arc, OnceLock};
 
 /// How the jobs of one kind are made and shown; the queue does the rest.
 pub struct Maker {
     /// The engine's methods that a turn of this kind begins with.
     pub methods: &'static [&'static str],
-    /// The label of the row.
     pub label: fn() -> String,
     /// Asks the engine for the job. False when it did not start: it failed with a reason, or it waits on.
     pub begin: fn(&mut AppState, &Item) -> bool,
-    /// Stops the job that is being made.
     pub cancel: fn(&mut AppState),
     /// The work left, as `speed::time_for` counts it.
     pub left: fn(&AppState, &Item) -> (Option<Rate>, f32),
     pub row: fn(&AppState, Palette, &Item) -> Row,
+    /// What Remove asks while the item is still needed.
+    pub lost: fn(&Item) -> String,
 }
 
 #[derive(Default)]
@@ -44,14 +47,41 @@ pub fn maker(kind: Kind) -> Option<&'static Maker> {
     }
 }
 
+/// The notes of the kind itself; the queue only keeps them. They are read once after each change, not for each frame.
+#[derive(Clone, Debug, Default)]
+pub struct About {
+    value: Value,
+    read: OnceLock<Arc<dyn Any + Send + Sync>>,
+}
+
+impl About {
+    pub fn read<T: DeserializeOwned + Default + Send + Sync + 'static>(&self) -> Arc<T> {
+        let read = || -> Arc<dyn Any + Send + Sync> { Arc::new(T::deserialize(&self.value).unwrap_or_default()) };
+        self.read.get_or_init(read).clone().downcast().unwrap_or_default()
+    }
+}
+
+impl From<Value> for About {
+    fn from(value: Value) -> Self {
+        Self { value, read: OnceLock::new() }
+    }
+}
+
+impl PartialEq for About {
+    fn eq(&self, other: &Self) -> bool {
+        self.value == other.value
+    }
+}
+
 /// What an item that is neither a text nor a book holds.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Job {
     pub method: &'static str,
     pub source: Option<PathBuf>,
     pub video: Option<PathBuf>,
-    /// The notes of the kind itself; the queue only keeps them.
-    pub about: Value,
+    pub about: About,
+    /// Made, but the user has not used it yet and it is nowhere else: only Remove takes the row away.
+    pub needed: bool,
     /// What a later version wrote.
     other: Map<String, Value>,
 }
@@ -98,7 +128,8 @@ impl NewJob {
                 method: self.method,
                 source: self.source,
                 video: None,
-                about: self.about,
+                about: self.about.into(),
+                needed: false,
                 other: Map::new(),
             }),
         }
@@ -112,6 +143,7 @@ pub struct Made {
     pub duration_s: f32,
     pub elapsed_s: f32,
     pub personal: bool,
+    pub needed: bool,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -138,6 +170,8 @@ pub(super) struct Line {
     source: Option<PathBuf>,
     #[serde(default)]
     about: Value,
+    #[serde(default)]
+    needed: bool,
     #[serde(default)]
     starts: u8,
     #[serde(default)]
@@ -174,7 +208,8 @@ impl Line {
             method: job.method.to_owned(),
             params: i.params,
             source: job.source,
-            about: job.about,
+            about: job.about.value,
+            needed: job.needed,
             starts: i.starts,
             path: i.path,
             video: job.video,
@@ -209,7 +244,7 @@ impl Line {
         (item.duration_s, item.elapsed_s) = (self.duration_s, self.elapsed_s);
         (item.personal, item.error) = (self.personal, self.error);
         if let Some(job) = &mut item.job {
-            (job.video, job.other) = (self.video, self.other);
+            (job.video, job.needed, job.other) = (self.video, self.needed, self.other);
         }
         Some((item, self.after))
     }
@@ -231,13 +266,31 @@ impl QueueState {
             i.elapsed_s = Some(made.elapsed_s).filter(|s| *s > 0.0);
             i.params = json!({});
             if let Some(job) = &mut i.job {
-                job.video = made.video;
+                (job.video, job.needed) = (made.video, made.needed);
             }
         });
         self.drop_oldest_finished();
     }
 
+    /// The user used what was made, or has to look at it again.
+    pub fn need(&mut self, id: u64, needed: bool) {
+        if self.get(id).and_then(|i| i.job.as_ref()).is_some_and(|job| job.needed != needed) {
+            self.change(id, |i| {
+                if let Some(job) = &mut i.job {
+                    job.needed = needed;
+                }
+            });
+        }
+    }
+
+    /// What was made is gone; Try again makes it with `params`.
+    pub fn job_lost(&mut self, id: u64, params: Value, why: String) {
+        self.need(id, false);
+        self.change(id, |i| (i.status, i.error, i.params) = (Status::Failed, Some(why), params));
+    }
+
     pub fn note_job(&mut self, id: u64, about: Value) {
+        let about = About::from(about);
         if self.get(id).and_then(|i| i.job.as_ref()).is_some_and(|job| job.about != about) {
             self.change(id, |i| {
                 if let Some(job) = &mut i.job {
@@ -340,7 +393,7 @@ pub(in crate::ui) mod tests {
                 "id": 2, "kind": "dub", "status": "waiting", "added": 2.0, "after": 1, "title": "B", "voice_id": "v",
                 "voice": "V", "lang": "de", "preset": "edit dub sound", "method": "redub.dub",
                 "params": { "path": "/films/B", "voice_id": "v" }, "source": "/films/B", "about": { "mode": "dub" },
-                "starts": 0, "path": null, "video": null, "duration_s": 0.0, "elapsed_s": null, "personal": false,
+                "needed": false, "starts": 0, "path": null, "video": null, "duration_s": 0.0, "elapsed_s": null, "personal": false,
                 "error": null,
             })
         );

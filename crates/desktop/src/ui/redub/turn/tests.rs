@@ -389,9 +389,7 @@ fn a_job_is_made_in_the_mode_that_is_on_at_its_turn() {
         (|s| s.shell.voices[0].not_commercial = true, "licence.choose_voice"),
         (
             |s| {
-                let mut about: Value = s.queue.items[0].job.as_ref().unwrap().about.clone();
-                about["personal"] = json!(true);
-                s.queue.note_job(1, about);
+                note(s, 1, |notes| notes.personal = true);
             },
             "licence.why_made",
         ),
@@ -597,4 +595,134 @@ fn what_waited_for_a_training_starts_when_the_models_are_back() {
             assert_eq!(s.queue.items[0].starts, 1, "a refusal is no start");
         }
     }
+}
+
+fn split_of(id: &str) -> Value {
+    json!({ "path": "", "elapsed_s": 5.0, "project": {
+        "id": id, "folder": "/gone", "duration_s": 60.0, "has_video": false,
+        "tracks": [{ "track": "music", "file": "m.flac", "path": "/p/m.flac", "peaks": "/p/none", "duration_s": 60.0 }],
+    } })
+}
+
+#[test]
+fn clear_finished_leaves_what_waits_for_the_user_and_remove_asks() {
+    let _heavy = crate::ui::CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+    let mut s = app(RedubMode::Tracks);
+    start_primary(&mut s);
+    set_mode(&mut s, RedubMode::Respeak);
+    start_transcribe(&mut s);
+    set_mode(&mut s, RedubMode::Convert);
+    start_primary(&mut s);
+    file(&mut s, "z.mp3");
+    begun(&mut s, "redub.tracks");
+    event(&mut s, "redub.done", split_of("0123456789ab"));
+    begun(&mut s, "redub.transcribe");
+    event(&mut s, "redub.transcript", transcript(&["One."]));
+    begun(&mut s, "redub.render");
+    finished(&mut s);
+    s.screen = Screen::Queue;
+    let mut rt = window(s);
+    let says = |rt: &Runtime<AppState>, said: String| rt.elements().iter().any(|e| e.text.as_ref() == Some(&said));
+    rt.click("queue-clear");
+    rt.frame(0.1);
+    assert!(says(&rt, format!("{} {}", t("queue.clear_confirm"), t("queue.clear_keeps"))));
+    rt.click("queue-clear-yes");
+    rt.frame(0.1);
+    assert_eq!(rt.state.queue.items.iter().map(|i| i.id).collect::<Vec<_>>(), [1, 2]);
+    for (id, said) in [(1, "queue.remove_tracks"), (2, "queue.remove_lines")] {
+        rt.click(&format!("queue-remove-{id}"));
+        rt.frame(0.1);
+        assert!(says(&rt, t(said)));
+        rt.click("queue-remove-ask-no");
+        rt.frame(0.1);
+        assert!(!says(&rt, t(said)) && rt.state.queue.get(id).is_some());
+        rt.click(&format!("queue-remove-{id}"));
+        rt.frame(0.1);
+        rt.click("queue-remove-ask-yes");
+        rt.frame(0.1);
+        assert!(rt.state.queue.get(id).is_none());
+    }
+}
+
+#[test]
+fn lines_are_finished_with_once_a_result_is_made_of_them() {
+    for corrected in [false, true] {
+        let mut s = app(RedubMode::Dub);
+        s.redub.review_first = true;
+        start_primary(&mut s);
+        begun(&mut s, "redub.dub");
+        event(&mut s, "redub.transcript", transcript(&["One."]));
+        s.redub.segments[0].edit = TextEdit::new("First.");
+        start_primary(&mut s);
+        assert!(s.queue.items[0].needed());
+        begun(&mut s, "redub.render");
+        if corrected {
+            s.redub.segments[0].edit = TextEdit::new("Better.");
+        }
+        finished(&mut s);
+        assert_eq!(s.queue.items[0].needed(), corrected);
+        file(&mut s, "b.mp3");
+        s.queue.clear_finished();
+        assert_eq!(s.queue.items.len(), usize::from(corrected));
+    }
+}
+
+#[test]
+fn a_split_names_the_tracks_that_are_still_needed() {
+    let mut s = app(RedubMode::Tracks);
+    editor::demo(&mut s);
+    export_tracks(&mut s, false);
+    let export = s.queue.items[0].params["project"].as_str().unwrap().to_owned();
+    s.redub.editor = Editor::default();
+    let ids: Vec<String> = (0..8).map(|n| format!("{n:012x}")).collect();
+    for n in 0..8 {
+        file(&mut s, &format!("{n}.mp3"));
+        start_primary(&mut s);
+    }
+    file(&mut s, "z.mp3");
+    begun(&mut s, "redub.tracks_export");
+    event(&mut s, "redub.error", json!({ "code": "internal", "message": "" }));
+    for id in &ids {
+        begun(&mut s, "redub.tracks");
+        event(&mut s, "redub.done", split_of(id));
+    }
+    let last = asked(&s).last().unwrap().1["keep"].clone();
+    let mut wanted = ids[..7].to_vec();
+    wanted.push(export);
+    wanted.sort();
+    assert_eq!(last, json!(wanted));
+    for (n, id) in ids.iter().enumerate() {
+        open(&mut s, n as u64 + 2);
+        assert_eq!(&s.redub.editor.project.as_ref().unwrap().id, id);
+        assert!(!s.queue.items[n + 1].needed());
+    }
+}
+
+#[test]
+fn a_row_does_not_promise_tracks_that_are_gone() {
+    let mut s = app(RedubMode::Tracks);
+    start_primary(&mut s);
+    file(&mut s, "b.mp3");
+    begun(&mut s, "redub.tracks");
+    event(&mut s, "redub.done", split_of("0123456789ab"));
+    let text = serde_json::to_string(&s.queue.file()).unwrap();
+    s.queue.load(serde_json::from_str(&text).unwrap());
+    assert!(s.queue.items[0].needed() && !text.contains("/gone"), "after a restart too, without the folder");
+    find_lost_tracks(&mut s);
+    assert_eq!((states(&s)[0].1, why(&s, 0)), (Status::Failed, t("queue.tracks_gone").as_str()));
+    queue::retry(&mut s, 1);
+    queue::pump(&mut s);
+    let again = asked(&s).last().unwrap().1;
+    assert_eq!((&again["path"], &again["keep"]), (&json!("/films/a.mp3"), &json!([])));
+}
+
+#[test]
+fn notes_are_read_once_after_a_change() {
+    let mut s = app(RedubMode::Dub);
+    start_primary(&mut s);
+    let read = |s: &AppState| notes(&s.queue.items[0]);
+    let first = read(&s);
+    assert!(Arc::ptr_eq(&first, &read(&s)));
+    note(&mut s, 1, |notes| notes.personal = true);
+    assert!(read(&s).personal && !Arc::ptr_eq(&first, &read(&s)));
 }

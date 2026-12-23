@@ -25,6 +25,7 @@ use crate::state::{AppState, Screen};
 use rune::{Cx, El, ScrollSpec, TextEdit, col, edit_access, el, row, text, text_input};
 use serde_json::json;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use crate::engine::path::FullPath;
 
