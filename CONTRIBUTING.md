@@ -35,7 +35,7 @@ Opening a pull request means you agree to these terms.
 
 ## Checks
 
-Pull requests run one workflow, `.github/workflows/ci.yml`: the title check, the linters (`.github/workflows/lint.yml`), the tests (`.github/workflows/test.yml`) and **Paths** (below). Editing the title or text runs every check again. Run the linters and tests locally before pushing:
+Pull requests run one workflow, `.github/workflows/ci.yml`: the title check, the linters (`.github/workflows/lint.yml`), the tests (`.github/workflows/test.yml`) and **Paths** (below). Editing the title or text runs every check again. A draft gets only the title check and the check for merge commits; the rest runs once it is marked as ready for review. Run the linters and tests locally before pushing:
 
 ```
 uvx ruff@0.17.5 format --check . && uvx ruff@0.17.5 check .

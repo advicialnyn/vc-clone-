@@ -3,7 +3,7 @@ name: CI
 # Entry point for every pull request check: lint.yml, test.yml and fresh-setup.yml run from here.
 on:
   pull_request:
-    types: [opened, edited, reopened, synchronize]
+    types: [opened, edited, reopened, synchronize, ready_for_review]
 
 permissions:
   contents: read
@@ -52,6 +52,7 @@ jobs:
 
   changes:
     name: Changes
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     outputs:
       python: ${{ steps.diff.outputs.python }}
