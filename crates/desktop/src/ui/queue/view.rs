@@ -312,9 +312,8 @@ fn book_meta(s: &AppState, item: &Item) -> String {
     }
     parts.extend([item.voice.clone(), lang::name(&item.lang)]);
     match item.status {
-        Status::Waiting | Status::Paused => {
-            parts.extend(book::turn::cannot_go_on(s, item).or_else(|| book::turn::notice(s, item)));
-        }
+        Status::Waiting => parts.extend(book::turn::cannot_go_on(s, item)),
+        Status::Paused => parts.extend(book::turn::cannot_resume(s, item).or_else(|| book::turn::notice(s, item))),
         Status::Failed => parts = item.error.clone().into_iter().collect(),
         _ => {}
     }
@@ -332,8 +331,14 @@ fn book_row(s: &AppState, p: Palette, item: &Item) -> El {
         Status::Done => mark(&icons::CHECK, p.ok),
         Status::Waiting | Status::Running => el().size(SLOT, SLOT),
     };
-    let why = book::turn::cannot_go_on(s, item);
+    let why = match item.status {
+        Status::Paused => book::turn::cannot_resume(s, item),
+        _ => book::turn::cannot_go_on(s, item),
+    };
     let blocked = why.is_some() && matches!(item.status, Status::Waiting | Status::Paused);
+    // Cancel asks the engine.
+    let can_cancel =
+        book::turn::cannot_go_on(s, item).is_none() && matches!(s.shell.engine, EngineStatus::Ready { .. });
     let ink = match item.status {
         Status::Failed => p.bad,
         _ if blocked || book::turn::notice(s, item).is_some() => p.warn,
@@ -365,10 +370,8 @@ fn book_row(s: &AppState, p: Palette, item: &Item) -> El {
     );
     let ends = match item.status {
         Status::Running => vec![pause_book(s, p, item), cancel_book(s, p, item)],
-        Status::Paused if blocked => {
-            vec![resume_book(s, p, id, why), remove_button(p, id, t("queue.remove_book_help"))]
-        }
-        Status::Paused => vec![resume_book(s, p, id, book::turn::cannot_resume(s, item)), cancel_book(s, p, item)],
+        Status::Paused if can_cancel => vec![resume_book(s, p, id, why), cancel_book(s, p, item)],
+        Status::Paused => vec![resume_book(s, p, id, why), remove_button(p, id, t("queue.remove_book_help"))],
         Status::Failed | Status::Stopped => {
             vec![retry_button(p, id, why), remove_button(p, id, t("queue.remove_book_help"))]
         }

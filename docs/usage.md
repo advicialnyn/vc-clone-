@@ -1206,9 +1206,11 @@ and add it again.
   **Pause** and **Cancel**. They do the same as on the Book screen.
 - **A paused book** does not hold the queue: the next item starts. **Resume** reads the book on right after what is being
   made, before the other items that wait. The Book screen calls the book *Paused* too and has the same **Resume** and
-  **Cancel**. For the book that is open on the Book screen, both **Resume** buttons follow what that screen shows: its
-  voices, its output choices and the chapters ticked since. When the book would go on with another voice than before,
-  the Book screen and the row name it before you press.
+  **Cancel**. For the book that is open on the Book screen, both **Resume** buttons use that screen's voices, its output
+  choices and the chapters ticked since. When the narration, the men's or the women's lines would go on with another
+  voice than before, the Book screen and the row name it before you press; the Book screen also does so for **Read the
+  book** after a Cancel. **One voice** changes only the narrator: a book already read with voices for men or women keeps
+  them. With **Two voices**, the narrator reads the lines of the third.
 - **Pause queue** holds the books that wait. The one being read is read to its end; to stop it, pause the book.
 - **A cancelled or failed book** goes to Finished. **Try again** puts it at the end of the queue, and it goes on after the
   chapters that are read already.

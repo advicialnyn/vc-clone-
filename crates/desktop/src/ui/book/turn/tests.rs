@@ -674,6 +674,11 @@ fn paused_by_anna() -> AppState {
     s
 }
 
+fn says(voices: &[&str]) -> String {
+    let key = if voices.len() == 1 { "book.other_voice" } else { "book.other_voices" };
+    tf(key, &[("voice", &voices.join(", "))])
+}
+
 /// The texts of the Book screen's bar and of the book's row, and the app after a press of the named Resume.
 fn both(mut s: AppState, press: Option<Screen>) -> (Vec<String>, String, AppState) {
     let id = s.queue.of_book(Some(BOOK), None).unwrap().id;
@@ -747,7 +752,7 @@ fn a_book_not_open_on_the_book_screen_goes_on_as_it_was_from_its_row() {
 
 #[test]
 fn another_voice_is_named_before_resume_and_only_then() {
-    let notice = tf("book.resume_other_voice", &[("voice", &"Boris")]);
+    let notice = says(&["Boris"]);
     let named = |change: fn(&mut AppState)| {
         let mut s = paused_by_anna();
         change(&mut s);
@@ -787,7 +792,7 @@ fn a_character_with_another_voice_is_named() {
     let mut s = paused_by_anna();
     (s.book.voices, s.book.second) = (2, Role::Men);
     set_role_voice(&mut s, Role::Men, "boris");
-    assert_eq!(other_voice(&s), Some(tf("book.resume_other_voice", &[("voice", &"Boris")])));
+    assert_eq!(other_voice(&s), Some(says(&["Boris"])));
     let voices = [("men".to_owned(), Some("boris".to_owned())), ("women".to_owned(), None)];
     s.book.project.as_mut().unwrap().voices = Some(voices.into_iter().collect());
     assert_eq!(other_voice(&s), None);
@@ -850,4 +855,196 @@ fn a_start_whose_book_was_read_to_its_end_meanwhile_is_done() {
     assert_eq!(linked(&s).map(|b| b.status.as_str()), Some("done"));
     assert!(new_chapters(&s).is_empty(), "the draft knows its chapters are read");
     assert!(!s.book.running() && toasts(&s).is_empty(), "{:?}", toasts(&s));
+}
+
+type Voices = Option<std::collections::BTreeMap<String, Option<String>>>;
+
+fn characters(men: Option<&str>, women: Option<&str>) -> Voices {
+    let of = |role: &str, id: Option<&str>| (role.to_owned(), id.map(str::to_owned));
+    Some([of("men", men), of("women", women)].into_iter().collect())
+}
+
+/// Anna's paused book with these character voices; Clara and Dora are there too.
+fn paused_with(voices: Voices) -> AppState {
+    let mut s = paused_by_anna();
+    voice(&mut s, "clara", "Clara");
+    voice(&mut s, "dora", "Dora");
+    s.book.project.as_mut().unwrap().voices = voices;
+    s
+}
+
+#[test]
+fn every_reader_that_resume_changes_is_named() {
+    type Change = fn(&mut AppState);
+    let both_roles = || characters(Some("boris"), Some("clara"));
+    fn cast(s: &mut AppState, count: u8, second: Role) {
+        (s.book.voices, s.book.second) = (count, second);
+        set_role_voice(s, Role::Men, "boris");
+        set_role_voice(s, Role::Women, "clara");
+    }
+    let cases: Vec<(&str, Voices, Change, &[&str])> = vec![
+        ("all the same", both_roles(), |s| cast(s, 3, Role::Men), &[]),
+        ("men dropped", both_roles(), |s| cast(s, 2, Role::Women), &["Anna"]),
+        ("women dropped", both_roles(), |s| cast(s, 2, Role::Men), &["Anna"]),
+        ("from men to women", characters(Some("boris"), None), |s| cast(s, 2, Role::Women), &["Anna", "Clara"]),
+        (
+            "app-wide settings only",
+            characters(Some("boris"), None),
+            |s| {
+                (s.book.voices, s.book.second) = (2, Role::Women);
+            },
+            &["Anna"],
+        ),
+        (
+            "app-wide settings and voice",
+            characters(Some("boris"), None),
+            |s| {
+                (s.book.voices, s.book.second) = (2, Role::Women);
+                s.shell.active_voice = Some("dora".into());
+            },
+            &["Dora"],
+        ),
+        ("one voice keeps the characters", both_roles(), |s| s.book.voices = 1, &[]),
+        (
+            "one voice, another narrator",
+            both_roles(),
+            |s| {
+                s.book.voices = 1;
+                set_role_voice(s, Role::Narrator, "dora");
+            },
+            &["Dora"],
+        ),
+        (
+            "all three",
+            both_roles(),
+            |s| {
+                cast(s, 3, Role::Men);
+                set_role_voice(s, Role::Narrator, "clara");
+                set_role_voice(s, Role::Men, "dora");
+                set_role_voice(s, Role::Women, "boris");
+            },
+            &["Clara", "Dora", "Boris"],
+        ),
+        ("the first characters", None, |s| cast(s, 3, Role::Men), &["Boris", "Clara"]),
+    ];
+    for (name, voices, change, names) in cases {
+        let mut s = paused_with(voices);
+        change(&mut s);
+        let (said, caption, _) = both(s, None);
+        let wanted = (!names.is_empty()).then(|| says(names));
+        let start = says(&["|"]).split('|').next().unwrap().to_owned();
+        let starts = says(&["|", ""]).split('|').next().unwrap().to_owned();
+        let notice = said.iter().find(|line| line.starts_with(&start) || line.starts_with(&starts));
+        assert_eq!(notice, wanted.as_ref(), "{name}");
+        assert_eq!(caption.contains(&start) || caption.contains(&starts), wanted.is_some(), "{name}: {caption}");
+        assert!(wanted.is_none_or(|w| caption.contains(&w)), "{name}: {caption}");
+    }
+}
+
+#[test]
+fn a_book_stopped_while_its_m4b_is_made_is_finished_by_both_buttons() {
+    for press in [Screen::Speak, Screen::Queue] {
+        let mut s = paused_by_anna();
+        for c in &mut s.book.project.as_mut().unwrap().chapter_list {
+            c.status = "done".into();
+        }
+        s.shell.active_voice = Some("boris".into());
+        let (said, _, s) = both(s, Some(press));
+        assert!(!said.contains(&t("book.all_ticked_read")) && !said.contains(&says(&["Boris"])), "{said:?}");
+        let sent = sent(&s, "book.resume");
+        assert_eq!((&sent["id"], &sent["m4b"]), (&json!(BOOK), &json!(s.book.m4b)));
+        assert!(sent.get("voice_id").is_none(), "nothing is read, so the book keeps its voice: {sent}");
+    }
+}
+
+#[test]
+fn resume_sends_no_voice_that_commercial_mode_does_not_allow() {
+    for press in [Screen::Speak, Screen::Queue] {
+        let mut s = paused_by_anna();
+        crate::ui::licence::demo(&mut s, true, true);
+        s.shell.voices.iter_mut().for_each(|v| v.not_commercial = v.id == "boris");
+        s.book.project.as_mut().unwrap().licence = Some("MVX-0000001".into());
+        s.shell.asked = Some(Vec::new());
+        assert_eq!(read_blocker(&s), None);
+        s.shell.active_voice = Some("boris".into());
+        let (said, caption, s) = both(s, Some(press));
+        assert!(said.contains(&t("licence.choose_voice")), "{said:?}");
+        assert!(caption.contains(&t("licence.choose_voice")), "{caption}");
+        assert_eq!((made_by_resume(&s), states(&s)), (vec![], vec![("Moby", Status::Paused)]));
+    }
+}
+
+#[test]
+fn a_paused_row_says_why_resume_is_off_and_can_leave() {
+    type Off = fn(&mut AppState);
+    let offs: [(Off, String, &str); 3] = [
+        (
+            |s| s.book.draft.as_mut().unwrap().chapters.iter_mut().for_each(|c| c.include = false),
+            t("book.all_ticked_read"),
+            "queue-book-cancel",
+        ),
+        (|s| s.book.link_req = Some(99), t("modules.busy_opening"), "queue-book-cancel"),
+        (|s| s.shell.engine = EngineStatus::Starting { since: 0.0 }, t("book.wait_engine"), "queue-remove"),
+    ];
+    for (off, why, leave) in offs {
+        let mut s = paused_by_anna();
+        off(&mut s);
+        let id = s.queue.items[0].id;
+        s.screen = Screen::Queue;
+        let (all, mut rt) = screen(s);
+        let row = format!("queue-book-{id}");
+        let caption = all.iter().find(|e| e.key.as_deref() == Some(&row)).and_then(|e| e.text.clone()).unwrap();
+        assert!(caption.contains(&why), "{caption}");
+        rt.click(&format!("{leave}-{id}"));
+        rt.frame(0.1);
+        assert!(!states(&rt.state).contains(&("Moby", Status::Paused)), "{why}: {:?}", states(&rt.state));
+    }
+}
+
+#[test]
+fn a_resume_keeps_the_character_voices_that_the_engine_keeps() {
+    let mut s = paused_with(characters(Some("boris"), Some("clara")));
+    s.book.voices = 1;
+    read_book(&mut s);
+    assert!(sent(&s, "book.resume").get("voices").is_none());
+    answer(&mut s, "book.resume", Ok(json!({ "id": BOOK, "job": "job-9" })));
+    assert_eq!(linked(&s).unwrap().voices, characters(Some("boris"), Some("clara")));
+
+    let mut s = paused_with(characters(Some("boris"), None));
+    (s.book.voices, s.book.second) = (2, Role::Women);
+    set_role_voice(&mut s, Role::Women, "clara");
+    read_book(&mut s);
+    answer(&mut s, "book.resume", Ok(json!({ "id": BOOK, "job": "job-9" })));
+    assert_eq!(linked(&s).unwrap().voices, characters(None, Some("clara")));
+}
+
+#[test]
+fn a_cancelled_book_with_chapters_read_names_another_voice_too() {
+    let bar = |read: u32, active: &str| {
+        let mut s = paused_by_anna();
+        let b = s.book.project.as_mut().unwrap();
+        b.chapters_done = read;
+        b.chapter_list[0].status = if read > 0 { "done" } else { "partial" }.into();
+        stop_book(&mut s, BOOK, "cancel");
+        s.shell.active_voice = Some(active.into());
+        s.screen = Screen::Speak;
+        s.book.shown = true;
+        let (all, _) = screen(s);
+        assert!(all.iter().any(|e| e.key.as_deref() == Some("book-start")));
+        all.iter().any(|e| e.text.as_deref() == Some(&says(&["Boris"])))
+    };
+    assert!(bar(1, "boris"));
+    assert!(!bar(1, "anna"));
+    assert!(!bar(0, "boris"), "it starts from nothing");
+}
+
+#[test]
+fn a_book_started_with_character_voices_has_them_when_it_is_cancelled() {
+    let mut s = app();
+    read_book(&mut s);
+    let id = s.queue.items[0].id;
+    let item = s.queue.items.iter_mut().find(|i| i.id == id).unwrap();
+    item.params["voices"] = json!({ "men": "boris" });
+    begun(&mut s, BOOK);
+    assert_eq!(linked(&s).unwrap().voices.as_ref().unwrap()["men"].as_deref(), Some("boris"));
 }

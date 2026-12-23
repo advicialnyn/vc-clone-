@@ -193,6 +193,7 @@ pub(super) fn started(s: &mut AppState, result: &Result<Value, protocol::EngineE
         title: item.text.clone(),
         language: Some(item.lang.clone()),
         voice_id: Some(item.voice_id.clone()),
+        voices: serde_json::from_value(item.params["voices"].clone()).unwrap_or_default(),
         status: "running".into(),
         job: Some(job),
         chapters: rows.len() as u32,
@@ -247,12 +248,9 @@ pub(super) fn resumed(s: &mut AppState, result: &Result<Value, protocol::EngineE
     let item = running(s);
     if let Some(p) = s.book.project.as_mut() {
         (p.status, p.job, p.error, p.interrupted) = ("running".into(), st.job, None, false);
-        let sent = item.as_ref().filter(|i| i.book.as_ref().is_some_and(|b| !b.begun)).map(|i| &i.params);
-        if let Some(voice) = sent.and_then(|sent| sent["voice_id"].as_str()) {
-            p.voice_id = Some(voice.to_owned());
-        }
-        if let Some(voices) = sent.and_then(|sent| serde_json::from_value(sent["voices"].clone()).ok()) {
-            p.voices = voices;
+        if let Some(item) = item.as_ref().filter(|i| i.book.as_ref().is_some_and(|b| !b.begun)) {
+            let after = Readers::of(p).after(&item.params);
+            (p.voice_id, p.voices) = (after.narrator, after.voices);
         }
     }
     if let Some(item) = item {

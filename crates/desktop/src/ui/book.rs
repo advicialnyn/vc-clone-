@@ -1181,7 +1181,11 @@ fn start(s: &mut AppState) {
 fn resume(s: &mut AppState) {
     let Some(id) = on_show(s).map(|p| p.id.clone()) else { return };
     let mut params = json!({ "id": id });
-    settings_now(s, &mut params);
+    if only_finishes(s) {
+        output_now(s, &mut params);
+    } else {
+        settings_now(s, &mut params);
+    }
     let audio_s = unread_s(s);
     turn::add(s, Step::Resume, params, None, audio_s);
 }
@@ -1383,16 +1387,72 @@ fn read_cells(s: &AppState, p: Palette, mut r: El, meta: El, b: &BookSummary, c:
     }
 }
 
-/// The draft's voices and Output choices, for the chapters its book reads from now on (resumed, read again).
-fn settings_now(s: &AppState, params: &mut Value) {
-    if linked(s).is_none() {
-        return;
+/// Who reads a book: its narrator and its character voices.
+struct Readers {
+    narrator: Option<String>,
+    voices: Option<std::collections::BTreeMap<String, Option<String>>>,
+}
+
+impl Readers {
+    fn of(b: &BookSummary) -> Self {
+        Readers { narrator: b.voice_id.clone(), voices: b.voices.clone() }
     }
+
+    /// Changed by a request as the engine does it: what the request leaves out stays.
+    fn after(mut self, sent: &Value) -> Self {
+        if let Some(id) = sent["voice_id"].as_str() {
+            self.narrator = Some(id.to_owned());
+        }
+        if let Some(given) = sent["voices"].as_object() {
+            let given = given.iter().map(|(role, id)| (role.clone(), id.as_str().map(str::to_owned)));
+            self.voices.get_or_insert_default().extend(given);
+        }
+        self
+    }
+
+    /// The voices of the narration, the men's and the women's lines. The narrator reads for a role without a voice.
+    fn ids(&self) -> [Option<&str>; 3] {
+        let narrator = self.narrator.as_deref();
+        let role = |role: Role| self.voices.as_ref().and_then(|v| v.get(role.id())?.as_deref()).or(narrator);
+        [narrator, role(Role::Men), role(Role::Women)]
+    }
+}
+
+/// Every chapter of the paused book is read: the engine has only its M4B left to make.
+fn only_finishes(s: &AppState) -> bool {
+    linked(s).is_some_and(|b| {
+        b.status == "paused" && !b.chapter_list.is_empty() && b.chapter_list.iter().all(|c| c.status == "done")
+    }) && new_chapters(s).is_empty()
+}
+
+/// The voices that Resume or Read the book sends for the draft's book.
+fn voices_now(s: &AppState, params: &mut Value) {
     params["voice_id"] = json!(role_voice(s, Role::Narrator).map(|v| v.id.clone()));
     if s.book.voices > 1 {
         params["voices"] = json!({ "men": cast_voice(s, Role::Men), "women": cast_voice(s, Role::Women) });
         params["cast"] = json!(s.book.cast_mode.as_str());
     }
+}
+
+/// Who reads the draft's book now, and who after Resume or Read the book.
+fn readers(s: &AppState, b: &BookSummary) -> (Readers, Readers) {
+    let mut sent = json!({});
+    if !only_finishes(s) {
+        voices_now(s, &mut sent);
+    }
+    (Readers::of(b), Readers::of(b).after(&sent))
+}
+
+/// The draft's voices and Output choices, for the chapters its book reads from now on (resumed, read again).
+fn settings_now(s: &AppState, params: &mut Value) {
+    if linked(s).is_none() {
+        return;
+    }
+    voices_now(s, params);
+    output_now(s, params);
+}
+
+fn output_now(s: &AppState, params: &mut Value) {
     for (key, on) in
         [("m4b", s.book.m4b), ("read_titles", s.book.read_titles), ("exact_stress", super::speak::exact_stress(s))]
     {
@@ -1455,7 +1515,7 @@ fn read_blocker(s: &AppState) -> Option<String> {
     if let Some(why) = other_mode(s, b) {
         return Some(why);
     }
-    if new_chapters(s).is_empty() {
+    let why = if new_chapters(s).is_empty() {
         let waiting = s
             .book
             .draft
@@ -1463,9 +1523,18 @@ fn read_blocker(s: &AppState) -> Option<String> {
             .flat_map(|d| &d.chapters)
             .filter(|c| c.include)
             .any(|c| book_row(s, c).is_some_and(|(_, r)| r.status != "done"));
-        return (!waiting).then(|| t("book.all_ticked_read"));
-    }
-    start_blocker(s)
+        (!waiting && !only_finishes(s)).then(|| t("book.all_ticked_read"))
+    } else {
+        start_blocker(s)
+    };
+    let greyed = |id: &str| {
+        let voice = s.shell.voices.iter().find(|v| v.id == id);
+        voice.is_some_and(|v| licence::personal_only(s, Item::Voice(v)).is_some())
+    };
+    why.or_else(|| {
+        let after = readers(s, b).1;
+        after.ids().into_iter().flatten().any(greyed).then(|| t("licence.choose_voice"))
+    })
 }
 
 /// Reads the ticked chapters: a new book the first time, then more chapters into the same one.
@@ -1481,7 +1550,7 @@ fn read_book(s: &mut AppState) {
         shell::toast(s, Tone::Warning, why);
         return;
     }
-    if asks_origin(s) {
+    if !only_finishes(s) && asks_origin(s) {
         return;
     }
     let Some(id) = s.book.draft.as_ref().and_then(|d| d.book_id.clone()) else { return };
@@ -2840,6 +2909,11 @@ fn draft_view(s: &AppState, p: Palette, d: &Draft) -> El {
                     .min_w(0.0)
                     .gap(2.0)
                     .child(text(t("book.ready_to_read")).font(ty::LABEL).color(p.text))
+                    .children(
+                        other_voice(s)
+                            .filter(|_| block.is_none())
+                            .map(|said| text(said).font(ty::CAPTION).color(p.warn).wrap()),
+                    )
                     .child(
                         text(hint).font(ty::CAPTION).color(if block.is_some() { p.warn } else { p.text_faint }).wrap(),
                     ),
@@ -2925,19 +2999,26 @@ fn queue_bar(s: &AppState, p: Palette) -> El {
         .child(remove)
 }
 
-/// What Resume says when the draft's book goes on with a voice it was not read with so far.
+/// What the bar says when the draft's book, read in part, goes on with a voice it was not read with so far.
 fn other_voice(s: &AppState) -> Option<String> {
-    let b = linked(s).filter(|b| b.totals.audio_s > 0.0 || has_sound(s))?;
-    let narrator = role_voice(s, Role::Narrator).map(|v| v.id.as_str()).or(b.voice_id.as_deref());
-    let mut others: Vec<&str> = Vec::new();
-    for role in used_roles(s) {
-        // The narrator reads the lines of a role without a voice.
-        let now = if role == Role::Narrator { narrator } else { cast_voice(s, role).or(narrator) };
-        let before = book_role_voice(b, role).or(b.voice_id.as_deref());
-        others.extend(now.filter(|now| before.is_some_and(|before| before != *now) && !others.contains(now)));
+    let b = linked(s)?;
+    let read = if b.status == "cancelled" { has_read(s) } else { b.totals.audio_s > 0.0 || has_sound(s) };
+    if !read {
+        return None;
     }
-    let names: Vec<&str> = others.into_iter().filter_map(|id| super::voices::voice_name(s, id)).collect();
-    (!names.is_empty()).then(|| tf("book.resume_other_voice", &[("voice", &names.join(", "))]))
+    let (before, after) = readers(s, b);
+    let mut names: Vec<&str> = Vec::new();
+    for (before, now) in before.ids().into_iter().zip(after.ids()) {
+        let other = now.filter(|_| before.is_some() && before != now);
+        let name = other.and_then(|id| super::voices::voice_name(s, id));
+        names.extend(name.filter(|name| !names.contains(name)));
+    }
+    let voice = names.join(", ");
+    match names.len() {
+        0 => None,
+        1 => Some(tf("book.other_voice", &[("voice", &voice)])),
+        _ => Some(tf("book.other_voices", &[("voice", &voice)])),
+    }
 }
 
 fn paused_bar(s: &AppState, p: Palette, b: &BookSummary, block: Option<String>) -> El {
@@ -4245,6 +4326,15 @@ fn scene_paused_other_voice(s: &mut AppState) {
     s.queue.set_paused(true);
 }
 
+fn scene_paused_other_voices(s: &mut AppState) {
+    scene_paused_other_voice(s);
+    (s.book.voices, s.book.second) = (2, Role::Men);
+    set_role_voice(s, Role::Men, "sage");
+    if let Some(p) = s.book.project.as_mut() {
+        p.voices = Some([("men".to_owned(), s.shell.active_voice.clone())].into_iter().collect());
+    }
+}
+
 pub fn scene_interrupted(s: &mut AppState) {
     scene_project(s, "paused", 3, (37, 112));
     if let Some(p) = s.book.project.as_mut() {
@@ -4376,6 +4466,7 @@ pub fn scenes() -> &'static [super::Scene] {
         ("book_m4b", scene_m4b),
         ("book_paused", scene_paused),
         ("book_paused_other_voice", scene_paused_other_voice),
+        ("book_paused_other_voices", scene_paused_other_voices),
         ("book_interrupted", scene_interrupted),
         ("book_finished", scene_finished),
         ("book_linked", scene_linked),
