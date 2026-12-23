@@ -76,6 +76,10 @@
   cosa, el botón del libro dice **Añadir a la cola**, y el libro se lee cuando le llega el turno, con los capítulos, la
   voz y los ajustes que tenía al añadirlo. La pestaña Cola muestra el capítulo y el tiempo restante de cada libro; allí
   puedes pausarlo, reanudarlo, cancelarlo o abrirlo. Un libro en pausa deja paso al siguiente elemento.
+* **Trabajos de Editar en la cola:** ahora todos los trabajos de Editar pueden esperar su turno: doblajes, conversión de
+  voz, texto vuelto a locutar, subtítulos, transcripción, separación en pistas y la exportación desde Estudio. Mientras
+  se genera otra cosa, el botón dice **Añadir a la cola**, y puedes abrir el siguiente archivo enseguida. Cuando una
+  transcripción o una traducción está lista para revisar, se abre en Editar desde su fila de la pestaña Cola.
 * **Las voces de Diseñar ya no suenan apagadas:** en 39 de los idiomas que lee dots.tts, una voz diseñada tomaba el
   sonido apagado, «como en un tubo», de la grabación del hablante nativo de la que aprende la pronunciación. 48 de esas
   grabaciones se han sustituido por otras claras.

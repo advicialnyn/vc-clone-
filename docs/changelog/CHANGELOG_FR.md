@@ -84,6 +84,11 @@
   vient, avec les chapitres, la voix et les réglages du moment de l’ajout. L’onglet File montre le chapitre et le temps
   restant de chaque livre ; vous pouvez y mettre le livre en pause, le reprendre, l’annuler ou l’ouvrir. Un livre en
   pause laisse passer l’élément suivant.
+* **Les tâches de « Montage » dans la file :** chaque tâche de « Montage » peut désormais attendre son tour : doublage,
+  conversion de voix, texte redit, sous-titres, transcription, séparation en pistes et export depuis Studio. Pendant
+  qu’autre chose est en cours de génération, le bouton devient **Ajouter à la file**, et vous pouvez ouvrir le fichier
+  suivant aussitôt. Quand une transcription ou une traduction est prête à relire, sa ligne dans l’onglet File l’ouvre
+  dans « Montage ».
 * **Les voix de Créer ne sonnent plus étouffées :** dans 39 des langues que lit dots.tts, une voix créée prenait le son
   étouffé, « comme dans un tuyau », de l’enregistrement du locuteur natif dont elle apprend la prononciation. 48 de ces
   enregistrements sont remplacés par des enregistrements clairs.

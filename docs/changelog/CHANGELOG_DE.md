@@ -83,6 +83,11 @@
   vorgelesen, sobald es an der Reihe ist, mit den Kapiteln, der Stimme und den Einstellungen vom Hinzufügen. Der Tab
   „Warteschlange“ zeigt zu jedem Buch das Kapitel und die restliche Zeit; dort können Sie es pausieren, fortsetzen,
   abbrechen oder öffnen. Ein pausiertes Buch lässt den nächsten Eintrag laufen.
+* **Aufträge aus „Bearbeitung“ in der Warteschlange:** Jeder Auftrag aus „Bearbeitung“ kann jetzt warten, bis er an der
+  Reihe ist: Synchronisation, Stimmumwandlung, neu gesprochene Texte, Untertitel, Transkription, das Aufteilen in Spuren
+  und der Export aus dem Studio. Während etwas anderes entsteht, heißt die Schaltfläche **Einreihen**, und Sie können
+  sofort die nächste Datei öffnen. Ist ein Transkript oder eine Übersetzung zur Prüfung bereit, öffnen Sie den Text über
+  seine Zeile im Tab „Warteschlange“.
 * **Stimmen aus Gestaltung klingen nicht mehr dumpf:** In 39 Sprachen, die dots.tts liest, übernahm eine gestaltete
   Stimme den dumpfen Klang „wie aus einem Rohr“ der Aufnahme eines Muttersprachlers, von der sie die Aussprache lernt.
   48 dieser Aufnahmen sind durch klare ersetzt.

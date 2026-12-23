@@ -74,6 +74,10 @@
   kitabın düğmesi **Kuyruğa ekle** olur ve kitap, sırası geldiğinde, eklediğiniz andaki bölümler, ses ve ayarlarla
   okunur. Kuyruk sekmesi her kitabın bölümünü ve kalan süresini gösterir; orada kitabı duraklatabilir, sürdürebilir,
   iptal edebilir veya açabilirsiniz. Duraklatılan bir kitap sıradaki öğeye yol verir.
+* **Kuyrukta Düzenleme işleri:** Düzenleme sekmesindeki her iş artık sırasını bekleyebilir: dublaj, ses dönüştürme,
+  yeniden seslendirme, altyazı, yazıya dökme, parçalara ayırma ve Stüdyo'dan dışa aktarma. Başka bir şey oluşturulurken
+  düğme **Kuyruğa ekle** olur ve hemen sıradaki dosyayı açabilirsiniz. Bir döküm veya çeviri gözden geçirilmeye hazır
+  olduğunda, Kuyruk sekmesindeki satırı onu Düzenleme sekmesinde açar.
 * **Tasarım sesleri artık boğuk duyulmuyor:** dots.tts'in okuduğu 39 dilde, tasarlanan ses telaffuzu öğrendiği anadili
   konuşanın kaydındaki boğuk, "boru içindeymiş gibi" sesi alıyordu. Bu kayıtlardan 48'i temiz kayıtlarla değiştirildi.
 * **ZONOS3-Mini ile Japonca, Korece ve Çince’de tam cümleler:** yavaş konuşan bir sesle ZONOS3-Mini cümlenin ortasında

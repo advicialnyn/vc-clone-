@@ -226,7 +226,7 @@ manual install.
 - **Tabs** in the middle of the header: **Voice**, **Speak**, **Edit**, **Design**, **Queue**. Voice holds Record and
   Train: the **1 Record | 2 Train** switch at its top picks one. While a voice trains, the Voice tab shows the
   progress (for example *Paused 115/300*). In a narrow window the tabs show only their icons. The Queue tab shows how
-  many texts and books wait or are being made, as in *Queue (3)* (see [The queue](#the-queue)).
+  many texts, books and Edit jobs wait or are being made, as in *Queue (3)* (see [The queue](#the-queue)).
 - **Commercial** turns [Commercial mode](#commercial-mode) on and off; its briefcase and switch are blue while the mode
   is on. It is next to the version pill, or on a Mac left of the status button. In a narrow window it has no name.
 - **Status button** on the right, with a sliders icon: the engine's state, *Ready*, *Loading models…*, *Training ·
@@ -1150,11 +1150,11 @@ again, in about 10 seconds.
 
 ### The queue
 
-Every text you generate in Speak, and every book you read in **Book**, is an item in the queue. Mimvox makes the items
-one after another, in the order you added them, unless you move one up with **Make next**, so you can add many of them
-and leave the computer to work, even overnight. An item keeps the voice, language, model, speed, format and other
-settings it was added with: what you change in Speak later applies only to what you add after that. Only a text's model
-can be changed later, in the Queue tab.
+Every text you generate in Speak, every book you read in **Book** and every job you start in **Edit** is an item in the
+queue. Mimvox makes the items one after another, in the order you added them, unless you move one up with **Make next**,
+so you can add many of them and leave the computer to work, even overnight. An item keeps the voice, language, model,
+speed, format and other settings it was added with: what you change in Speak later applies only to what you add after
+that. Only a text's model can be changed later, in the Queue tab.
 
 The line under the title of the **Queue** tab says how many items wait and about how long they take, with what is left of
 the one being made: *3 waiting · about 6 min left*. The time shows once Mimvox knows how fast each of their models is on
@@ -1168,7 +1168,8 @@ The tab shows the texts in three sections:
 | **Waiting** | the items to make, the next one first | the model, **Make next** (not on the first one), **Open in Speak**, **Remove** |
 | **Finished** | made, failed and stopped items, the newest first; a failed one says why | a made item: play, **Make again with…**, **Export as…**, **Show in folder**, **Open in Speak**, **Remove**; a failed or stopped one: the model, **Open in Speak**, **Try again**, **Remove** |
 
-A book has the label **Book** and its own buttons, see [Books in the queue](#books-in-the-queue).
+A book has the label **Book** and its own buttons, see [Books in the queue](#books-in-the-queue). A job from Edit has the
+label **Edit**, see [Edit jobs in the queue](#edit-jobs-in-the-queue).
 
 Some of these buttons are only an icon; point at one to see its name.
 
@@ -1196,12 +1197,12 @@ Some of these buttons are only an icon; point at one to see its name.
   the item's row, at the top of the tab and in Speak. The queue goes on when you press **Resume queue**, for example
   after closing other programs, or when you remove that item or give it another model. If you had paused the queue
   yourself, it stays paused until you press **Resume queue**.
-- **Work that is already running goes first.** The queue holds texts and books. While a voice trains, or Edit or Design
+- **Work that is already running goes first.** The queue holds texts, books and Edit jobs. While a voice trains or Design
   works, it waits, and a line at the top of the tab says for what (*Waiting: A voice is
   training.*; not while the queue is paused). It goes on by itself afterwards.
-- **To start other work while items wait**, such as a training, Edit, Design, moving the data folder or a change
-  in Modules, press **Pause queue**: the work can start when the item being made is done. Otherwise the next item starts
-  first. Press **Resume queue** once the work runs, and the queue goes on after it.
+- **To start other work while items wait**, such as a training, Design, moving the data folder or a change in Modules,
+  press **Pause queue**: the work can start when the item being made is done. Otherwise the next item starts first.
+  Press **Resume queue** once the work runs, and the queue goes on after it.
 - **After a restart** the queue comes back and goes on by itself, unless it was paused, by you or because a model did
   not fit in memory. An item that was being made when the app closed or the engine stopped is made again from its
   beginning; after three such starts it is marked as failed.
@@ -1235,6 +1236,30 @@ and add it again.
 
 The player does not play books from the queue: play their chapters on the Book screen.
 
+#### Edit jobs in the queue
+
+Every job of the [Edit](#7-edit) tab is an item of the queue: a dub, **Convert voice**, **Re-speak**, **Subtitle video**,
+**Transcribe**, **Split into tracks** and the **Export** of Studio. While something else is being made or waits, the
+button reads **Add to queue**, and the job starts by itself when its turn comes. It has the file, the lines, the voice and
+the settings you added it with; what you change in Edit later applies only to the next job. Edit is free as soon as the
+job is added: open another file and add that one too.
+
+- **The row** names the file, what is made of it, the language and the voice, and while it is made, the stage with its
+  progress. A finished job has play, **Show in folder** and **Open in Edit**. The result is also in Edit's Results.
+- **Lines to review:** after **Transcribe**, or a dub with **Review text before dubbing**, the row says *The lines are
+  ready to review*. **Review lines** opens the file in Edit with these lines. If the file is open in Edit already and has
+  no other lines, they are there without a press. **Dub it** then adds the dub to the queue, with the lines as you
+  corrected them.
+- **Lines you corrected** stay with their row when you open another file, and **Review lines** brings them back.
+  **Remove** and **Clear finished** take such lines away with the row.
+- **Tracks that are ready** open with **Open in Edit**, or are there already when the file is still open.
+- **Stop** in the queue and **Cancel** in Edit do the same. An Edit job cannot be paused: after **Try again** it is made
+  from its beginning.
+- **When something is gone**, such as the file, the voice or a module, the job fails, its row says what to do, and the
+  next item starts.
+- **A video with subtitles** is made at once, without a row in the queue, when only a book is being read: it does not
+  slow the book down.
+
 #### Changing a text
 
 The text of an item cannot be changed in the tab. Press **Open in Speak**, change it there, add it again and remove the
@@ -1242,8 +1267,8 @@ old item.
 
 While an item is being made, the computer does not go to sleep, so a long queue can work overnight; the screen can still
 turn off. The queue does not keep the computer awake while it is paused or only waits for other work. The switch for this
-is **Keep the computer awake** in **Settings** > **General**, on by default. It also covers a book that is read and a
-voice that trains.
+is **Keep the computer awake** in **Settings** > **General**, on by default. It also covers a book that is read, a job in
+Edit and a voice that trains.
 
 #### Listening to the queue
 
@@ -1578,7 +1603,8 @@ over the page, and nothing else moves. **Done**, or a press outside the panel, c
 3. Press **Translate & dub**.
 
 The job reads the audio, loads the speech models (the first time takes longer), transcribes, translates, speaks each
-sentence and saves the result. You can use other tabs meanwhile; **Cancel** stops it. As a measured example, a
+sentence and saves the result. You can use other tabs meanwhile, or open another file and press **Add to queue**, see
+[Edit jobs in the queue](#edit-jobs-in-the-queue); **Cancel** stops it. As a measured example, a
 44-second Ukrainian clip took about 41 seconds end to end on an RTX 4070. The result appears under **Results** with
 **Original** and **Result** buttons so you can compare them.
 
@@ -1791,7 +1817,8 @@ on another one. Mimvox keeps the tracks of the 5 recordings you worked on last, 
   only for redubs made since the app started (the original file is not kept). A redub saved by an older version of
   the app shows its file name and "Redubbed".
 
-Edit uses the GPU like Speak: only one job runs at a time, and Edit is unavailable while a voice trains.
+Edit uses the GPU like Speak: only one job runs at a time. While something else is being made or a voice trains, the
+button reads **Add to queue**, and the job waits in [the queue](#edit-jobs-in-the-queue).
 
 ---
 
@@ -1979,11 +2006,11 @@ well each one speaks your language is in the [voice model benchmark](voice-bench
    **Commercial** on again.
 4. Make your speech, book or dub. The mode at the time it is made decides.
 
-- **Changing the mode** restarts the engine. Press the switch while a text of [the queue](#the-queue) is being made, and
-  the mode changes when that text is done, before the next item starts: it waits only for that text, not for the whole
+- **Changing the mode** restarts the engine. Press the switch while an item of [the queue](#the-queue) is being made, and
+  the mode changes when that item is done, before the next one starts: it waits only for that item, not for the whole
   queue. Press the switch again to take the change back. While other work runs, such as a book (also one that the queue
-  started), a training or a program that uses the API, the mode does not change: the switch says what is running. Press
-  it again afterwards.
+  started), an Edit job, a training or a program that uses the API, the mode does not change: the switch says what is
+  running. Press it again afterwards.
 - **[Other computers](#more-computers-for-the-same-work)** can help with the work in Commercial mode only.
 - **Items in the queue** are made in the mode that is on when each one is made, not the one that was on when you added
   it. An item that Commercial mode refuses fails with the reason, and the next one starts. A book that was already begun
