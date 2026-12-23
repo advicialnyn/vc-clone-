@@ -271,6 +271,7 @@ fn chapters_added_later_tell_the_places_of_those_the_book_has() {
     read_book(&mut s);
     let add = sent(&s, "book.add");
     assert_eq!((places(&add), &add["numbers"]), (vec![1, 2], &json!([3, null, 5])));
+    assert_eq!(add["total"], json!(CHAPTERS.len()));
 }
 
 /// An old book of chapters 3 and 5, then 1: every chapter of the draft is in it.
@@ -353,7 +354,7 @@ fn a_book_hears_where_its_chapters_are_in_the_list_of_now() {
         d.auto = Some(("breaks".into(), parts));
         auto_split(s);
     }
-    let cases: [Case; 17] = [
+    let cases: [Case; 18] = [
         ("the list is as it was", &["1", "2", "3"], &["3", "1"], |_| {}, json!([3, 1])),
         ("renames 3", &["1", "2", "3"], &["1", "3"], |s| d(s).chapters[2].title = "New".into(), json!([1, 3])),
         ("splits 3", &["1", "2", "3"], &["1", "3"], |s| split(s, 2), json!([1, 3])),
@@ -372,6 +373,13 @@ fn a_book_hears_where_its_chapters_are_in_the_list_of_now() {
         ("joins 2 and 3, both read", &["1", "2", "3"], &["2", "3"], |s| merge_next(s, 1), json!([2, 2])),
         ("removes 3", &["1", "2", "3"], &["1", "3"], |s| remove_chapter(s, 2), json!([1, null])),
         ("removes 1", &["1", "2", "3"], &["1", "3"], |s| remove_chapter(s, 0), json!([null, 2])),
+        (
+            "removes 2 and the unread 1",
+            &["1", "2", "3"],
+            &["2"],
+            |s| (remove_chapter(s, 1), remove_chapter(s, 0)).1,
+            json!([null]),
+        ),
         ("removes all that is read", &["1", "2"], &["1"], |s| remove_chapter(s, 0), json!([null])),
         ("has two of one text", &["1", "X", "2", "X", "3"], &["1", "X", "X", "3"], |_| {}, json!([1, 2, 4, 5])),
         ("has two of one text, one read", &["1", "X", "2", "X"], &["1", "X"], |_| {}, json!([1, null])),
@@ -397,7 +405,8 @@ fn a_book_hears_where_its_chapters_are_in_the_list_of_now() {
         let again = if again { places.clone() } else { Value::Null };
         read_book(&mut s);
         let add = sent(&s, "book.add");
-        if add["numbers"] != places || add["chapters"][0]["number"] != json!(d(&mut s).chapters.len()) {
+        let last = json!(d(&mut s).chapters.len());
+        if add["numbers"] != places || add["total"] != last || add["chapters"][0]["number"] != last {
             wrong.push(format!("{what}: {} is not {places}", add["numbers"]));
         }
         for press in ["resume", "reread"] {

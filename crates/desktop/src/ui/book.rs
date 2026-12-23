@@ -1595,11 +1595,15 @@ fn numbers_in_book(s: &AppState, id: &Value) -> Option<Vec<Option<u64>>> {
     Some(places_in(s.book.draft.as_ref()?, &s.book.book_texts))
 }
 
+fn list_len(s: &AppState) -> usize {
+    s.book.draft.as_ref().map_or(0, |d| d.chapters.len())
+}
+
 /// Tells the engine the places of the chapters of `params`' book, when the open document has every one of them.
 fn places_now(s: &AppState, params: &mut Value) {
     let numbers = numbers_in_book(s, &params["id"]);
     if let Some(numbers) = numbers.filter(|numbers| numbers.iter().all(Option::is_some)) {
-        params["numbers"] = json!(numbers);
+        (params["numbers"], params["total"]) = (json!(numbers), json!(list_len(s)));
     }
 }
 
@@ -1633,7 +1637,7 @@ fn read_book(s: &mut AppState) {
     let mut params = json!({ "id": id, "voice_id": voice });
     settings_now(s, &mut params);
     if let Some(numbers) = numbers_in_book(s, &params["id"]) {
-        params["numbers"] = json!(numbers);
+        (params["numbers"], params["total"]) = (json!(numbers), json!(list_len(s)));
     }
     turn::add(s, Step::Add, params, Some(json!(chapters)), audio_s);
 }
@@ -1939,8 +1943,7 @@ fn in_order<'a>(book: &'a Value, draft: Option<&Draft>) -> Vec<&'a Value> {
         placed.sort_by_key(|(place, _)| *place);
         return placed.into_iter().map(|(_, row)| row).collect();
     }
-    let number = |row: &Value| row["number"].as_u64().or_else(|| Some(row["index"].as_u64()? + 1));
-    rows.sort_by_key(|row| (number(row), row["after"].as_i64().unwrap_or(0)));
+    rows.sort_by_key(|row| row["plays"].as_u64());
     rows
 }
 
@@ -4928,7 +4931,7 @@ mod commercial_tests {
         assert!(same_file_book(&s).is_none(), "the copy is a book of its own");
     }
 
-    /// The titles of a Commercial copy whose book has these chapters, each with its place in the book's own order.
+    /// The titles of a Commercial copy whose book has these chapters, each with its place; its M4B plays the last first.
     fn copied(chapters: &[(u32, Option<u32>)], list: &[u32]) -> String {
         let mut s = scene("licence-greyed-books");
         let text = |n: u32| format!("The words of {n}.");
@@ -4938,7 +4941,7 @@ mod commercial_tests {
             .map(|n| DraftChapter { text: text(*n), key: OnceLock::new(), ..d.chapters[0].clone() })
             .collect();
         let mut book = personal_book(&s);
-        let row = |(at, (n, place)): (usize, &(u32, Option<u32>))| json!({ "index": at, "title": n.to_string(), "text": text(*n), "number": place, "after": 0 });
+        let row = |(at, (n, place)): (usize, &(u32, Option<u32>))| json!({ "index": at, "title": n.to_string(), "text": text(*n), "number": place, "plays": chapters.len() - at });
         book["chapter_list"] = chapters.iter().enumerate().map(row).collect();
         commercial_copy(&mut s);
         answer(&mut s, book);
@@ -4949,37 +4952,23 @@ mod commercial_tests {
     fn the_commercial_copy_of_an_old_book_has_the_documents_order() {
         let old = [(3, None), (5, None), (1, Some(1)), (2, Some(2)), (4, Some(4)), (6, Some(6))];
         assert_eq!(copied(&old, &[1, 2, 3, 4, 5, 6, 7]), "1 2 3 4 5 6");
-        let as_joined = "3 1 5 2 4 6";
+        let as_joined = "6 4 2 1 5 3";
         assert_eq!(copied(&old, &[1, 2, 4, 5, 6]), as_joined, "one is not in the list");
         assert_eq!(copied(&old, &[7, 1, 2, 3, 4, 5, 6]), as_joined, "the list is not the one it was read from");
         assert_eq!(copied(&old, &[1, 2, 3, 4, 5, 6, 3]), as_joined, "one is in it twice");
         let twins = [(1, None), (3, None), (3, None), (2, Some(3))];
         assert_eq!(copied(&twins, &[1, 3, 2, 3]), "1 3 2 3", "two have one text");
         let numbered = [(1, Some(1)), (2, Some(2)), (3, Some(3))];
-        assert_eq!(copied(&numbered, &[3, 2, 1]), "1 2 3", "it has places");
-    }
-
-    #[test]
-    fn a_commercial_copy_keeps_chapters_gone_from_the_list_where_the_m4b_has_them() {
-        let mut s = scene("licence-greyed-books");
-        let mut book = personal_book(&s);
-        let row = |at: usize, title: &str, number: u32, after: i32| json!({ "index": at, "title": title, "text": title, "number": number, "after": after });
-        book["chapter_list"] = json!([row(0, "C", 1, 1), row(1, "B", 1, 0), row(2, "A", 1, -1)]);
-        commercial_copy(&mut s);
-        answer(&mut s, book);
-        let titles: Vec<_> = s.book.draft.as_ref().unwrap().chapters.iter().map(|c| c.title.as_str()).collect();
-        assert_eq!(titles, ["A", "B", "C"]);
+        assert_eq!(copied(&numbered, &[1, 2, 3]), "3 2 1", "it has places");
     }
 
     #[test]
     fn a_commercial_copy_has_the_order_of_the_m4b() {
-        for (places, titles) in
-            [(json!([3, 5, 1]), ["Three", "One", "Two"]), (json!([null, null, null]), ["One", "Two", "Three"])]
-        {
+        for (plays, titles) in [([2, 3, 1], ["Three", "One", "Two"]), ([1, 2, 3], ["One", "Two", "Three"])] {
             let mut s = scene("licence-greyed-books");
             let mut book = personal_book(&s);
             let row =
-                |at: usize, title: &str| json!({ "index": at, "title": title, "text": title, "number": places[at] });
+                |at: usize, title: &str| json!({ "index": at, "title": title, "text": title, "plays": plays[at] });
             book["chapter_list"] = json!([row(0, "One"), row(1, "Two"), row(2, "Three")]);
             commercial_copy(&mut s);
             answer(&mut s, book);
