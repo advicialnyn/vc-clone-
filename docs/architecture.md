@@ -283,6 +283,12 @@ their own in `<data>/queue-books/` until the engine has them. After that only `b
 leaves the slot to the next item. An app without this feature keeps the books of the file but writes them after its
 texts, so a book names the item it follows (`after`), and its place in the file says nothing.
 
+Every other long job is an item of one shape (`queue/jobs.rs`): its engine method and params, the file it is made from,
+what its screen notes on it (`about`), and its result. A kind of such jobs gives the queue a `Maker`: its methods, how to
+begin and cancel one, how much is left, and what its row shows. Its screen adds a job with `jobs::add` and reports the
+end with `jobs::end`, `jobs::fail` or `jobs::not_made`; the queue does the order, the file, restarts and the tab. The
+Edit tab's jobs (`redub/turn.rs`, kind `dub`) are made this way. A transcript waits for the user in its item's `about`.
+
 ## Speech model: OmniVoice
 
 **OmniVoice** (k2-fsa, a 0.6B diffusion language model, CC BY-NC weights) speaks every language the app offers, 70 in
@@ -375,7 +381,7 @@ The engine owns the data folder; the app reads only the files the engine names. 
 <data>/outputs/books/<book>/<NN> - <title>.<ext>  audiobook chapters (+ <book>.m4b)
 <data>/books/<id>/                           an audiobook's project: book.json, state.json, work/ (the chapter in progress), stats/,
                                              segments/<NNN>.json (each finished chapter's text and timing, for subtitles)
-<data>/queue.json                            the app's queue of speech to make, written by the app
+<data>/queue.json                            the app's queue of texts, books and other jobs to make, written by the app
 <data>/queue-books/<id>-<time>.json          the chapters of a book that waits in the queue, until the engine has them
 <data>/api/token, <data>/api/uploads/        the HTTP API's token and uploaded files
 <data>/engine.lock                           held by the app or mimvox-server while its engine runs

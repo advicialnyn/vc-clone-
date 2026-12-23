@@ -8,7 +8,8 @@ time). The voice work is `mono 44.1 kHz`. For a video source the result can also
 
 All Redub jobs that use the GPU take the same single slot as `tts.generate`: while one runs, `tts.generate`, another
 Redub job and `train.start` answer `busy`; during a training (models `loading`) every Redub job answers `not_ready`.
-`redub.cancel` works for all of them.
+`redub.cancel` works for all of them. The app does not send a job into a busy slot: it waits in the app's queue and is
+sent at its turn (see `queue.json` in [Data folder](02-data.md)).
 
 `recording.check`, `dataset.add` and `voices.import` accept non-WAV input (any
 importable format, also video) and convert it themselves: the app never has to.

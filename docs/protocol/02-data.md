@@ -223,7 +223,7 @@ the quick check, and only then delete the old directory.
 <data>/books/<book_id>/segments/<NNN>.json   # each segment's text and speech times in a finished chapter's file (see Output files)
 <data>/outputs/books/<book title>/<NN> - <chapter title>.<ext>  # one file per chapter (+ <book title>.m4b with "m4b")
 <data>/tmp/                                  # scratch (job chunks, training logs), wiped at every engine start
-<data>/queue.json                            # the app's saved queue of speech to make, written by the app, not the engine:
+<data>/queue.json                            # the app's saved queue of work to make, written by the app, not the engine:
                                              #  {"version":1,"paused","paused_why","next_id","items"}; "paused_why" is the reason
                                              #  shown when a model did not fit in memory, else null; an item holds its tts.generate
                                              #  params and status, a finished one the path of its result in outputs/, not a copy (see Speech);
@@ -231,6 +231,10 @@ the quick check, and only then delete the old directory.
                                              #  An item of kind "book" holds the "method" and "params" of its first request, the
                                              #  engine's id of the "book" once there is one, "begun", and in "after" the id of the
                                              #  item before it (0: none), as its place in the file says nothing.
+                                             #  An item of kind "dub" (a job of the Edit tab) holds the "method" and "params"
+                                             #  of its redub.* request, the "source" file, "after" as above, and in "about" what
+                                             #  the tab notes: its mode, the language of a dub, and the lines to review. A
+                                             #  finished one has {} as "params", and the "path" and "video" of its result.
                                              #  An item of another "kind" (a missing one means "speak"), or one
                                              #  that does not parse, is not shown or run and is written back as it was, after
                                              #  the others. "next_id" stays above the ids of all items
