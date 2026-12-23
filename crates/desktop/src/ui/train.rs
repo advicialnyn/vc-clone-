@@ -185,10 +185,14 @@ pub(super) fn saving(s: &AppState) -> bool {
     s.train.pending.values().any(|tag| !matches!(tag, Tag::Summary(_)))
 }
 
-/// The paused training of the active voice, else of any voice.
-fn paused_run(s: &AppState) -> Option<(String, PausedTraining)> {
-    let of = |v: &shell::VoiceInfo| Some((v.id.clone(), turn::paused_of(s, v)?));
-    voices::active_voice_info(s).and_then(of).or_else(|| s.shell.voices.iter().find_map(of))
+/// The training that stands still: of the active voice, else one that waits to go on, else any paused one.
+fn still(s: &AppState) -> Option<Badge> {
+    let paused = |v| turn::paused_of(s, v).map(|p| Badge::Paused { epoch: p.epoch, total: p.total_epochs });
+    let waiting = |voice| turn::waits_to_go_on(s, voice).map(|(epoch, total)| Badge::Waiting { epoch, total });
+    voices::active_voice_info(s)
+        .and_then(|v| paused(v).or_else(|| waiting(Some(&v.id))))
+        .or_else(|| waiting(None))
+        .or_else(|| s.shell.voices.iter().find_map(paused))
 }
 
 /// The tab shows the last training only for its own voice.
@@ -206,7 +210,15 @@ fn shown_epochs(s: &AppState) -> u32 {
 pub enum Badge {
     Busy,
     Training(f32),
-    Paused { epoch: u32, total: u32 },
+    Paused {
+        epoch: u32,
+        total: u32,
+    },
+    /// It goes on at its turn.
+    Waiting {
+        epoch: u32,
+        total: u32,
+    },
 }
 
 pub fn badge(s: &AppState) -> Option<Badge> {
@@ -214,11 +226,11 @@ pub fn badge(s: &AppState) -> Option<Badge> {
         Phase::Starting => Some(Badge::Busy),
         Phase::Running if s.train.pausing => Some(Badge::Busy),
         Phase::Running => Some(Badge::Training(s.train.pct)),
-        _ => paused_run(s).map(|(_, p)| Badge::Paused { epoch: p.epoch, total: p.total_epochs }),
+        _ => still(s),
     }
 }
 
-/// The badge in words: "Training 42%", "Starting", "Resuming", "Pausing" or "Paused 118/300".
+/// The badge in words, such as "Training 42%" or "Paused 118/300".
 pub fn status_line(s: &AppState) -> Option<String> {
     Some(match badge(s)? {
         Badge::Busy if matches!(s.train.phase, Phase::Starting) && s.train.resuming => t("train.status_resuming"),
@@ -226,6 +238,7 @@ pub fn status_line(s: &AppState) -> Option<String> {
         Badge::Busy => t("train.status_pausing"),
         Badge::Training(pct) => tf("train.status_training", &[("pct", &format!("{pct:.0}"))]),
         Badge::Paused { epoch, total } => tf("train.status_paused", &[("epoch", &epoch), ("total", &total)]),
+        Badge::Waiting { epoch, total } => format!("{} {epoch}/{total}", t("train.waiting_title")),
     })
 }
 

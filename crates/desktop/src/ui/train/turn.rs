@@ -58,6 +58,14 @@ pub(super) fn of_voice<'a>(s: &'a AppState, voice: &str) -> Option<&'a queue::It
     s.queue.items.iter().find(|i| i.kind == Kind::Train && i.voice_id == voice && is_open(i))
 }
 
+/// The epoch and the total of a training that goes on at its turn, of any voice without `voice`.
+pub(super) fn waits_to_go_on(s: &AppState, voice: Option<&str>) -> Option<(u32, u32)> {
+    let its = |i: &&queue::Item| {
+        i.kind == Kind::Train && i.status == Status::Waiting && i.goes_on() && voice.is_none_or(|v| v == i.voice_id)
+    };
+    s.queue.items.iter().find(its).map(notes).map(|notes| (notes.epoch, notes.epochs))
+}
+
 /// The paused training of a voice, also before the engine has listed the voices again.
 pub(super) fn paused_of(s: &AppState, v: &shell::VoiceInfo) -> Option<PausedTraining> {
     match of_voice(s, &v.id) {
@@ -188,23 +196,6 @@ pub(super) fn resume(s: &mut AppState, voice: &str) {
     if let Some(id) = of_voice(s, voice).filter(|i| i.status == Status::Paused).map(|i| i.id) {
         jobs::resume(s, id);
     }
-}
-
-/// The top bar's press: it pauses the training that runs, or goes on with the paused one it shows.
-pub(in crate::ui) fn press_badge(s: &mut AppState) {
-    if is_training(s) {
-        pause(s);
-    } else if let Some((voice, _)) = paused_run(s) {
-        resume(s, &voice);
-    }
-}
-
-/// The word for that press; `None` while a press does nothing.
-pub(in crate::ui) fn badge_action(s: &AppState) -> Option<String> {
-    if is_training(s) {
-        return can_pause(s).then(|| t("train.pause"));
-    }
-    paused_run(s).map(|_| t("train.resume"))
 }
 
 /// The checkpoint is gone: another turn begins the training anew.

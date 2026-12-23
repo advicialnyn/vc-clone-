@@ -1486,9 +1486,19 @@ pub(super) fn tab_name(screen: Screen, s: &AppState) -> String {
 
 fn badge_label(badge: &super::train::Badge) -> String {
     match badge {
-        super::train::Badge::Paused { epoch, total } => format!("{epoch}/{total}"),
+        super::train::Badge::Paused { epoch, total } | super::train::Badge::Waiting { epoch, total } => {
+            format!("{epoch}/{total}")
+        }
         super::train::Badge::Training(pct) => format!("{pct:.0}%"),
         super::train::Badge::Busy => "…".to_owned(),
+    }
+}
+
+fn still_icon(badge: &super::train::Badge) -> Option<&'static rune::Icon> {
+    match badge {
+        super::train::Badge::Paused { .. } => Some(&icons::PAUSE),
+        super::train::Badge::Waiting { .. } => Some(&super::queue::view::ICON),
+        _ => None,
     }
 }
 
@@ -1500,10 +1510,10 @@ fn tab_widths(s: &AppState, icons: bool, names: bool) -> Vec<f32> {
         .map(|(screen, ..)| {
             if !names {
                 let badge = (*screen == Screen::Record).then(|| super::train::badge(s)).flatten();
-                // Paused shows only its icon here.
+                // A training that stands still shows only its icon here.
                 let pill = match badge {
                     None => return TAB_ICON_W,
-                    Some(super::train::Badge::Paused { .. }) => 11.0,
+                    Some(b) if still_icon(&b).is_some() => 11.0,
                     Some(b) => measure(&badge_label(&b), ty::CAPTION),
                 };
                 return (2.0 * TAB_PAD + 15.0 + 5.0 + 12.0 + pill).ceil();
@@ -1514,7 +1524,7 @@ fn tab_widths(s: &AppState, icons: bool, names: bool) -> Vec<f32> {
                 .flatten();
             let w = match badge {
                 Some(b) => {
-                    let icon = if matches!(b, super::train::Badge::Paused { .. }) { 14.0 } else { 0.0 };
+                    let icon = if still_icon(&b).is_some() { 14.0 } else { 0.0 };
                     let glyph = if icons { 15.0 + 5.0 } else { 0.0 };
                     glyph + name + 5.0 + 12.0 + icon + measure(&badge_label(&b), ty::CAPTION)
                 }
@@ -1567,16 +1577,8 @@ fn tabs(s: &AppState, p: Palette, compact: bool, names_only: bool) -> El {
         if screen == Screen::Record
             && let (Some(line), Some(badge)) = (super::train::status_line(s), super::train::badge(s))
         {
-            let pill = train_badge(p, &badge, on, compact);
-            tab = tab.gap(5.0).child(match super::train::turn::badge_action(s) {
-                Some(action) => pill
-                    .role("button")
-                    .label(format!("{line} · {action}"))
-                    .help(action)
-                    .focusable(true)
-                    .on_press(super::train::turn::press_badge),
-                None => pill.role("status").label(line),
-            });
+            let pill = train_badge(p, &line, &badge, on, compact);
+            tab = tab.gap(5.0).child(pill.on_press(|s: &mut AppState| set_screen(s, Screen::Train)));
         }
         strip = strip.child(tab);
     }
@@ -1609,17 +1611,20 @@ fn tabs(s: &AppState, p: Palette, compact: bool, names_only: bool) -> El {
     bar.child(lens).child(strip)
 }
 
-fn train_badge(p: Palette, badge: &super::train::Badge, on_lens: bool, compact: bool) -> El {
-    use super::train::Badge;
-    let paused = matches!(badge, Badge::Paused { .. });
+fn train_badge(p: Palette, line: &str, badge: &super::train::Badge, on_lens: bool, compact: bool) -> El {
     let label = badge_label(badge);
-    let mut pill = row().key("train-badge").h(18.0).px(6.0).gap(3.0).center().radius(9.0).fill(if on_lens {
-        p.on_accent.alpha(0.85)
-    } else {
-        p.accent.alpha(0.2)
-    });
-    if paused {
-        pill = pill.child(icon_el(&icons::PAUSE, 11.0, p.accent).a11y_hidden());
+    let mut pill = row()
+        .key("train-badge")
+        .role("status")
+        .label(line.to_owned())
+        .h(18.0)
+        .px(6.0)
+        .gap(3.0)
+        .center()
+        .radius(9.0)
+        .fill(if on_lens { p.on_accent.alpha(0.85) } else { p.accent.alpha(0.2) });
+    if let Some(icon) = still_icon(badge) {
+        pill = pill.child(icon_el(icon, 11.0, p.accent).a11y_hidden());
         if compact {
             return pill;
         }

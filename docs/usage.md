@@ -225,9 +225,9 @@ manual install.
   version is waiting.
 - **Tabs** in the middle of the header: **Voice**, **Speak**, **Edit**, **Design**, **Queue**. Voice holds Record and
   Train: the **1 Record | 2 Train** switch at its top picks one. While a voice trains, the Voice tab shows the
-  progress (for example *Paused 115/300*). Press that mark to pause the training or to go on with it. In a narrow
-  window the tabs show only their icons. The Queue tab shows how many texts, books, trainings and Edit jobs wait or are
-  being made, as in *Queue (3)* (see [The queue](#the-queue)).
+  progress (for example *Paused 115/300*), also while a paused one waits to go on. Press that mark to open Train. In a
+  narrow window the tabs show only their icons. The Queue tab shows how many texts, books, trainings and Edit jobs wait
+  or are being made, as in *Queue (3)* (see [The queue](#the-queue)).
 - **Commercial** turns [Commercial mode](#commercial-mode) on and off; its briefcase and switch are blue while the mode
   is on. It is next to the version pill, or on a Mac left of the status button. In a narrow window it has no name.
 - **Status button** on the right, with a sliders icon: the engine's state, *Ready*, *Loading models…*, *Training ·
@@ -982,8 +982,8 @@ minute) and the voice is marked *Trained*. Press **Go to Speak**.
 - While paused, **Speak and Edit work again**. The Voice tab, Voice > Train and the voice card show *Paused 115/300*.
 - Press **Resume** to continue from the saved epoch. While something else is being made, the training goes on right after
   it, before the other items of the queue.
-- **Pause** and **Resume** are on Voice > Train, on the training's row in the Queue tab and on the mark in the top bar.
-  They do the same everywhere.
+- **Pause** and **Resume** are on Voice > Train and on the training's row in the Queue tab. They do the same in both
+  places.
 - **Discard** throws the paused run away. **Cancel** during a training stops it and discards its progress; the voice
   keeps its previous model, if it had one.
 

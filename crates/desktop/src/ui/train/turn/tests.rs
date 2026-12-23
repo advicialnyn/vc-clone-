@@ -246,8 +246,8 @@ fn the_tab_shows_the_training_of_its_voice() {
 }
 
 /// What is shown of the training: on its row, the tab, and the top bar.
-fn shown(s: &AppState) -> (Status, Option<String>, Option<String>) {
-    (s.queue.items[0].status, status_line(s), badge_action(s))
+fn shown(s: &AppState) -> (Status, Option<String>) {
+    (s.queue.items[0].status, status_line(s))
 }
 
 #[test]
@@ -256,30 +256,27 @@ fn pause_and_resume_do_the_same_everywhere() {
     let places = [
         (Screen::Queue, "queue-job-pause-1".to_owned(), "queue-job-resume-1".to_owned()),
         (Screen::Train, t("train.pause"), format!("big-{}", t("train.resume"))),
-        (Screen::Speak, "train-badge".to_owned(), "train-badge".to_owned()),
     ];
     for (screen, pause, resume) in places {
         let mut s = app();
         add(&mut s);
         s.screen = screen;
-        assert_eq!(badge_action(&s), None, "nothing to pause before it learns");
         learns(&mut s);
         let mut rt = window(s);
         click(&mut rt, &pause);
         assert_eq!(methods(&rt.state), [START, "train.pause"], "{screen:?}");
-        assert_eq!(rt.state.screen, screen, "the press is not one of the tab");
-        assert_eq!(shown(&rt.state), (Running, Some(t("train.status_pausing")), None));
+        assert_eq!(shown(&rt.state), (Running, Some(t("train.status_pausing"))));
         super::pause(&mut rt.state);
         assert_eq!(methods(&rt.state).len(), 2, "once");
         engine_paused(&mut rt.state, 120);
         let at: [(&str, &dyn std::fmt::Display); 2] = [("epoch", &120), ("total", &300)];
         let paused = tf("train.status_paused", &at);
-        assert_eq!(shown(&rt.state), (Paused, Some(paused.clone()), Some(t("train.resume"))));
+        assert_eq!(shown(&rt.state), (Paused, Some(paused.clone())));
         redraw(&mut rt);
         assert_eq!(says(&rt, &paused), screen == Screen::Queue);
         click(&mut rt, &resume);
         assert_eq!(asked(&rt.state).last().unwrap(), &(RESUME, &json!({ "voice_id": "my-voice" })), "{screen:?}");
-        assert_eq!(shown(&rt.state), (Running, Some(t("train.status_resuming")), None));
+        assert_eq!(shown(&rt.state), (Running, Some(t("train.status_resuming"))));
         assert_eq!((rt.state.train.epoch, rt.state.train.total_epochs), (120, 300));
     }
 }
@@ -309,7 +306,6 @@ fn the_queue_goes_on_past_a_paused_training() {
     assert_eq!(states(&s), [("My voice", Paused), ("A text.", Running), ("Anna", Waiting)]);
     resume(&mut s, "my-voice");
     assert_eq!((s.queue.first_waiting(), s.queue.get(1).unwrap().status), (Some(1), Waiting), "before the others");
-    assert_eq!(status_line(&s), None);
     jobs::pause(&mut s, 1);
     assert_eq!(s.queue.get(1).unwrap().status, Paused, "it need not go on");
     resume(&mut s, "my-voice");
@@ -592,4 +588,39 @@ fn an_edit_job_cannot_be_paused() {
     jobs::pause(&mut s, id);
     jobs::resume(&mut s, id);
     assert_eq!(s.queue.running(), Some(id));
+}
+
+#[test]
+fn a_press_on_the_mark_opens_the_tab_and_changes_no_training() {
+    let _heavy = crate::ui::CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+    let mut s = app();
+    add(&mut s);
+    learns(&mut s);
+    s.screen = Screen::Speak;
+    let mut rt = window(s);
+    click(&mut rt, "train-badge");
+    assert_eq!((rt.state.screen, methods(&rt.state)), (Screen::Train, vec![START]));
+
+    let mut s = app();
+    listed_with(&mut s, &[("my-voice", 115, false), ("anna", 45, false)]);
+    s.book.start_req = Some(99);
+    s.screen = Screen::Speak;
+    let mut rt = window(s);
+    click(&mut rt, "train-badge");
+    click(&mut rt, "train-badge");
+    assert_eq!(states(&rt.state), [("My voice", Paused), ("Anna", Paused)]);
+}
+
+#[test]
+fn the_top_bar_shows_a_training_that_waits_to_go_on() {
+    let _heavy = crate::ui::CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+    let mut s = app();
+    listed_with(&mut s, &[("my-voice", 115, false), ("anna", 45, false)]);
+    s.queue.set_paused(true);
+    resume(&mut s, "my-voice");
+    let line = status_line(&s).unwrap();
+    assert!(line.contains(&t("train.waiting_title")) && line.contains("115"), "{line}");
+    s.screen = Screen::Speak;
+    let rt = window(s);
+    assert!(rt.elements().iter().any(|e| e.key.as_deref() == Some("train-badge")));
 }
