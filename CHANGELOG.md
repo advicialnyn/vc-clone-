@@ -111,6 +111,13 @@
   licence for any number of them, and none on the computers that help. A second graphics card needs no licence.
 * **Help from a computer without a screen:** `mimvox-server receive` does the same on a server, and so does the Docker
   image.
+* **Speech goes on after an early Pause or Cancel:** **Pause** or **Cancel** in the first seconds of finding who speaks
+  in a book left speech paused until Mimvox was restarted, and the texts in the queue waited. The voice models now load
+  again.
+* **Find who speaks no longer disturbs a voice training:** pressed in Book while a voice trained, **Find who speaks**
+  put its model and then the voice models on the graphics card beside the training, which could run out of memory. Book
+  now says that speech is paused while a voice trains, and asks you to try again while the voice models still load;
+  speakers found before are kept.
 
 ## 0.13.3
 

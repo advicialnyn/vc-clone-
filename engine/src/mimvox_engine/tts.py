@@ -537,6 +537,14 @@ def check_backend_ready(backend: backends.TtsBackend) -> None:
     _check_state(backend.status())
 
 
+def check_models_settled() -> None:
+    """Refuses while the models load or a training has them out; one not installed is no obstacle."""
+    states = models_status().values()
+    for state in ("loading", "paused"):
+        if state in states:
+            _check_state(state)
+
+
 def check_speech_ready(lang: str) -> None:
     state = speech_status()
     if state == "missing" and (advice := backends.commercial_advice(lang)):
@@ -1084,12 +1092,16 @@ async def _warm(
         await aio.run_io(pathcheck.remove_tree, warm_dir, ignore_errors=True)
 
 
-async def release_gpu(ctx: Context, holder: str | None = None) -> None:
-    """Unload the speech models and stop the worker processes for training. Raises ``busy`` during a generation other
-    than ``holder``'s; until :func:`reacquire_gpu` finishes, the models report ``paused`` and ``tts.generate`` answers
-    ``not_ready``."""
+def check_releasable(holder: str | None = None) -> None:
+    """Raises ``busy`` during a generation other than ``holder``'s."""
     if _ACTIVE[0] is not None and _ACTIVE[0] != holder:
         raise busy_error(t("busy.before_training"))
+
+
+async def release_gpu(ctx: Context) -> None:
+    """Unload the speech models and stop the worker processes for training, after :func:`check_releasable`. The
+    models report ``paused``, also after a release cut short, until :func:`load_models` starts; ``tts.generate`` answers
+    ``not_ready`` until it finishes."""
     _set_status(ctx, tts="paused", rvc="paused")
     await LANES.stop_loading()
     for b in backends.all_backends():
@@ -1112,8 +1124,9 @@ def reacquire_gpu(ctx: Context) -> asyncio.Task[None] | None:
 @contextlib.asynccontextmanager
 async def gpu_released(ctx: Context) -> AsyncIterator[None]:
     """Release before, reload in the background after (also on error)."""
-    await release_gpu(ctx)
+    check_releasable()
     try:
+        await release_gpu(ctx)
         yield
     finally:
         reacquire_gpu(ctx)

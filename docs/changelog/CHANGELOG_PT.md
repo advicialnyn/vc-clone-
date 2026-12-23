@@ -119,6 +119,13 @@
   este precisa da licença comercial: uma basta para quantos você quiser, e os que ajudam não precisam de nenhuma. Uma
   segunda placa de vídeo não precisa de licença.
 * **Ajuda de um computador sem tela:** `mimvox-server receive` faz o mesmo em um servidor, assim como a imagem Docker.
+* **A fala continua após pausar ou cancelar logo no início:** **Pausar** ou **Cancelar** nos primeiros segundos da
+  identificação de quem fala em um livro deixava a fala pausada até o Mimvox ser reiniciado, e os textos da fila
+  esperavam. Agora os modelos de voz são carregados de novo.
+* **Identificar quem fala não atrapalha mais o treinamento de uma voz:** usar **Identificar quem fala** em Livro durante
+  o treinamento de uma voz carregava o modelo dele e depois os modelos de voz na placa de vídeo junto com o treinamento,
+  que podia ficar sem memória. Agora o Livro avisa que a fala está pausada enquanto uma voz é treinada, e pede para
+  tentar de novo enquanto os modelos de voz ainda carregam; quem já foi identificado continua salvo.
 
 ## 0.13.3
 

@@ -504,6 +504,15 @@ async def _voice(ctx: Context, data: config.DataDir, st: dict[str, Any], voice_i
     )
 
 
+async def _check_search(data: config.DataDir, st: dict[str, Any], chapters: list[dict[str, Any]]) -> None:
+    """Refuses a book that must first find who speaks while a model loads, also one the book is not read by."""
+    if not st.get("cast") or tts.is_busy() or "loading" not in tts.models_status().values():
+        return
+    texts = [str(c.get("text") or "") for c in chapters]
+    if await aio.run_io(_cached_cast, data, texts, str(st.get("language")), str(st["cast"])) is None:
+        tts.check_models_settled()
+
+
 def _clean_chapters(raw: Any) -> list[dict[str, Any]]:
     from .dataset.text import count_words
 
@@ -679,6 +688,7 @@ async def _start_new(ctx: Context, data: config.DataDir, params: dict[str, Any],
     v = vs["narrator"]
     if tts.is_busy():
         raise tts.busy_error(t("busy.another_generation"))
+    await _check_search(data, settings, chapters)
     settings["output_format"] = v.out_fmt
     source = params.get("source") if isinstance(params.get("source"), str) else None
     fmt = params.get("format") if isinstance(params.get("format"), str) else None
@@ -736,6 +746,8 @@ async def book_cast(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
         todo = [tx for tx in texts if any(cast.has_speech(p) for p in cast.paragraphs(tx))]
     else:
         todo = await aio.run_io(_unsearched, data, texts, lang, mode)
+    if not tts.is_busy():
+        tts.check_models_settled()
     job = tts.start_exclusive(
         ctx,
         lambda j: _cast_job(ctx, j, data, texts, todo, book, key, again),
@@ -921,6 +933,7 @@ async def book_resume(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
 async def _resume(ctx: Context, data: config.DataDir, bid: str, book: dict[str, Any]) -> dict[str, Any]:
     licence.check_book(book.get("licence"))
     vs = await _voices(ctx, data, book["settings"])
+    await _check_search(data, book["settings"], book["chapters"])
     v = vs["narrator"]
     return {"job": _start(ctx, data, bid, vs), **v.choice.fields(), **v.ref_fields}
 
@@ -1812,11 +1825,13 @@ async def _analyze(
 ) -> dict[str, Any]:
     """The analysis with the speech models out of the GPU's way, loaded again after."""
     st = book["settings"]
-    await tts.release_gpu(ctx, job)
+    tts.check_releasable(job)
     try:
+        await tts.release_gpu(ctx)
         return await cast.analyze(data.root, texts, str(st.get("language")), str(st["cast"]), progress)
     finally:
-        await tts.load_models(ctx)
+        if not aio.closing():
+            await tts.load_models(ctx)
 
 
 async def _run(ctx: Context, job: str, data: config.DataDir, bid: str, vs: dict[str, _Voice]) -> None:

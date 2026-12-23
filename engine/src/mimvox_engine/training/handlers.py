@@ -299,12 +299,12 @@ async def _launch(
         )
     total = int(epochs) if epochs is not None else recommended_epochs(seconds / 60.0)
 
-    if tts.models_status()["tts"] in ("loading", "paused"):
-        raise EngineError("not_ready", t("training.models_loading"), reason="loading")
     if _active is not None:
         raise EngineError("busy", t("training.already_running"))
     if tts.is_busy():
         raise EngineError("busy", t("training.speech_running"))
+    if not {"loading", "paused"}.isdisjoint(tts.models_status().values()):
+        raise EngineError("not_ready", t("training.models_loading"), reason="loading")
     _active = voice_id  # no await since the checks: the loop makes check-and-take atomic
     run = _Run()
     gpu = contextlib.AsyncExitStack()

@@ -120,6 +120,13 @@
   przeszkadzać zapora. Do korzystania z innych komputerów ten potrzebuje licencji komercyjnej: jedna wystarczy na
   dowolną ich liczbę, a komputery, które pomagają, nie potrzebują żadnej. Druga karta graficzna nie wymaga licencji.
 * **Pomoc komputera bez ekranu:** `mimvox-server receive` robi to samo na serwerze, podobnie jak obraz Dockera.
+* **Mowa działa dalej po wczesnym wstrzymaniu lub anulowaniu:** **Wstrzymaj** lub **Anuluj** w pierwszych sekundach
+  ustalania, kto mówi w książce, zostawiało mowę wstrzymaną do ponownego uruchomienia Mimvox, a teksty w kolejce
+  czekały. Modele głosu teraz wczytują się ponownie.
+* **Szukanie mówców nie przeszkadza już w trenowaniu głosu:** **Znajdź mówców** w Książce podczas trenowania głosu
+  wczytywało swój model, a potem modele głosu, na kartę graficzną obok treningu, któremu mogło zabraknąć pamięci.
+  Książka mówi teraz, że mowa jest wstrzymana na czas trenowania głosu, a gdy modele głosu jeszcze się wczytują, prosi o
+  ponowną próbę za chwilę; mówcy znalezieni wcześniej pozostają zapisani.
 
 ## 0.13.3
 

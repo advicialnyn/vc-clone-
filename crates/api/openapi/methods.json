@@ -91,7 +91,7 @@
     {
       "name": "book.cast",
       "summary": "Find who speaks each line of a book",
-      "description": "Finds who speaks each line before a book is read (Character voices component): the cast, the lines per voice and design terms for the voices. The result is kept: book.start of the same chapters, language and mode uses it, and asking again answers at once with job null. Holds the generation slot while it runs. Errors: not_ready without the component, busy while any generation runs.",
+      "description": "Finds who speaks each line before a book is read (Character voices component): the cast, the lines per voice and design terms for the voices. The result is kept: book.start of the same chapters, language and mode uses it, and asking again answers at once with job null. Holds the generation slot while it runs. Errors: not_ready without the component, while a voice trains (reason paused) or while the models load (reason loading), busy while any generation runs.",
       "job": true,
       "events": [
         "book.cast_progress",

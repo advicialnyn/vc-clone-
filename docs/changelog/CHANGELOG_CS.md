@@ -109,6 +109,13 @@
   firewall. Pomoc dalších počítačů vyžaduje na tomto počítači komerční licenci: jedna stačí pro libovolný počet a
   počítače, které pomáhají, žádnou nepotřebují. Druhá grafická karta licenci nepotřebuje.
 * **Pomoc od počítače bez obrazovky:** `mimvox-server receive` dělá totéž na serveru, stejně jako obraz pro Docker.
+* **Řeč pokračuje i po brzkém pozastavení nebo zrušení:** **Pozastavit** nebo **Zrušit** v prvních sekundách zjišťování,
+  kdo v knize mluví, nechalo řeč pozastavenou až do restartu Mimvoxu a texty ve frontě čekaly. Hlasové modely se teď
+  znovu načtou.
+* **Zjištění, kdo mluví, neruší trénování hlasu:** tlačítko **Zjistit, kdo mluví** v Knize během trénování hlasu načetlo
+  na grafickou kartu vedle trénování svůj model a pak i hlasové modely, takže trénování mohla dojít paměť. Kniha teď
+  řekne, že je řeč během trénování hlasu pozastavená, a dokud se hlasové modely načítají, požádá o nový pokus za chvíli;
+  dříve zjištění mluvčí zůstanou uložení.
 
 ## 0.13.3
 

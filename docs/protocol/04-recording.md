@@ -113,6 +113,8 @@ copy without noise is ready. Pieces may arrive out of order: each reads the file
 - After `voices.import` with a `reference_path`, `reference` in the summary can describe an older choice.
 
 ## `train.start` / `train.pause` / `train.resume` / `train.cancel`
+- `train.start` and `train.resume` answer `not_ready` with the `reason` `loading` until both `models` entries have
+  loaded, the warm-up included.
 - A new training starts from scratch and replaces `rvc/model.pth` / `model.index` only when it finishes.
 - **GPU hand-over.** The training runs inside `tts.gpu_released`: when `train.start` answers, the OmniVoice worker and
   the RVC worker are stopped, so both `models` entries are `loading` (a `models` event is sent) and `tts.generate` /
