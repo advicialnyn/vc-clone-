@@ -1716,6 +1716,7 @@ fn editor_panel(s: &AppState, p: Palette, laid: &editor::Laid, file_w: Option<f3
             block.map(|(why, _)| kit::notice(&p, Tone::Warning, &why))
         }))
         .children(s.redub.error.as_ref().map(|e| kit::notice(&p, Tone::Danger, e)))
+        .children(queue_paused(s, p))
         .child(editor::view(s, p, laid))
         .children(result.filter(|_| s.redub.run_here().is_none()).map(|r| result_card(s, p, r)))
         .child(editor::toolbar(s, p, laid))
@@ -2957,9 +2958,7 @@ fn action_bar(s: &AppState, p: Palette) -> El {
             .child(text(t("redub.add_voice_first")).font(ty::CAPTION).color(p.warn).wrap()),
     };
     let bar = |go: Vec<El>| {
-        let paused = super::queue::view::paused_note(s).filter(|_| s.queue.paused_why().is_some());
-        let paused = paused.map(|why| text(why).key("redub-queue-paused").font(ty::CAPTION).color(p.warn).wrap());
-        let line = col().grow(1.0).min_w(0.0).gap(2.0).child(voice_line).children(paused);
+        let line = col().grow(1.0).min_w(0.0).gap(2.0).child(voice_line).children(queue_paused(s, p));
         row().key("bar-idle").w_full().gap(20.0).center_y().child(line).child(row().gap(10.0).children(go))
     };
     let label = match (s.redub.mode, s.redub.reviewing) {
@@ -2979,6 +2978,12 @@ fn action_bar(s: &AppState, p: Palette) -> El {
         .on_press(start_primary)
         .build(p);
     bar(vec![go])
+}
+
+/// Why the queue paused itself: what is added here does not start.
+fn queue_paused(s: &AppState, p: Palette) -> Option<El> {
+    let why = super::queue::view::paused_note(s).filter(|_| s.queue.paused_why().is_some())?;
+    Some(text(why).key("redub-queue-paused").font(ty::CAPTION).color(p.warn).wrap())
 }
 
 /// The results made in the chosen mode; a result whose mode is unknown shows in every mode.

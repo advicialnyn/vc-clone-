@@ -1257,7 +1257,7 @@ job is added: open another file and add that one too.
   them until then, however many recordings you split. If another program's splits took their place, the row says so, and
   **Try again** splits the recording again.
 - **Clear finished** leaves rows whose lines or tracks still wait for you. **Remove** on such a row asks first, because
-  the lines or tracks are lost with it.
+  the lines or tracks are lost with it. Its tracks leave the disk with the next split.
 - **Stop** in the queue and **Cancel** in Edit do the same. An Edit job cannot be paused: after **Try again** it is made
   from its beginning.
 - **When something is gone**, such as the file, the voice or a module, the job fails, its row says what to do, and the

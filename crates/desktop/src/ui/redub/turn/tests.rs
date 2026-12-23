@@ -752,10 +752,15 @@ fn notes_are_read_once_after_a_change() {
 #[test]
 fn a_queue_paused_for_memory_says_why_in_edit() {
     let _heavy = crate::ui::CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
-    let mut s = app(RedubMode::Convert);
-    speak::scene_paused_memory(&mut s);
-    s.screen = Screen::Redub;
-    assert!(window(s).elements().iter().any(|e| e.key.as_deref() == Some("redub-queue-paused")));
+    for tracks in [false, true] {
+        let mut s = app(if tracks { RedubMode::Tracks } else { RedubMode::Convert });
+        if tracks {
+            editor::demo(&mut s);
+        }
+        speak::scene_paused_memory(&mut s);
+        s.screen = Screen::Redub;
+        assert!(window(s).elements().iter().any(|e| e.key.as_deref() == Some("redub-queue-paused")), "{tracks}");
+    }
 }
 
 #[test]
