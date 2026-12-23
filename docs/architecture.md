@@ -291,8 +291,8 @@ chapter list gave to the chapters to read again.
 
 A book added while a role's voice is still to be made keeps the id of the item that makes it (`awaits`), and gets the
 voice when that item is done. At its turn the book takes the voice that the user picked for the role since
-(`Cast::picked`), or else that one; with neither it fails. Such a book is saved with a `kind` of its own, `book_voices`: an app that does
-not know it writes the item back unchanged, where it would read a `book` in the wrong voices.
+(`Cast::picked`), or else that one; with neither it fails. Such a book is saved with a `kind` of its own, `book_voices`:
+an app that does not know it writes the item back unchanged, where it would read a `book` in the wrong voices.
 
 Every other long job is an item of one shape (`queue/jobs.rs`): its engine method and params, the file it is made from,
 what its screen notes on it (`about`), and its result. A kind of such jobs gives the queue a `Maker`: its methods, how to

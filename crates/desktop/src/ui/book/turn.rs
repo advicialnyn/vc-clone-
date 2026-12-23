@@ -106,7 +106,7 @@ pub(super) fn again_line(s: &AppState, p: Palette) -> Option<El> {
     let chapters: Option<Vec<Vec<u32>>> = items.iter().map(|i| numbers(s, i)).collect();
     let chapters: Option<BTreeSet<u32>> = chapters.map(|all| all.into_iter().flatten().collect());
     let chapters: Option<Vec<u32>> = chapters.map(|all| all.into_iter().collect());
-    let said = |most| format!("{}. {place}", again_said(chapters.as_deref(), most));
+    let said = |most| format!("{} · {place}", again_said(chapters.as_deref(), most));
     let line = text(said(12)).key("book-again-line").help(said(usize::MAX)).font(ty::CAPTION).color(p.text_dim).wrap();
     let end = match items.as_slice() {
         [] => return None,

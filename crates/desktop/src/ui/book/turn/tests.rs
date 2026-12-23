@@ -1436,7 +1436,7 @@ fn a_chapter_shows_that_it_waits_and_the_screen_takes_it_back() {
     let said = tf("queue.reread", &[("chapters", &1)]);
     assert_eq!(
         label(&seen, "book-again-line"),
-        Some(format!("{said}. {}", queue::view::where_it_waits(&rt.state, id)))
+        Some(format!("{said} · {}", queue::view::where_it_waits(&rt.state, id)))
     );
     rt.click("book-again-remove");
     assert_eq!(rt.state.queue.items.len(), 1);
