@@ -125,6 +125,9 @@
   kendi modeli, sonra ses modelleri eğitimin sürdüğü ekran kartına yükleniyor ve eğitimin belleği yetmeyebiliyordu.
   Kitap artık ses eğitilirken konuşmanın duraklatıldığını söylüyor, ses modelleri hâlâ yüklenirken de biraz sonra
   yeniden denemenizi istiyor; daha önce bulunan konuşanlar saklanır.
+* **Başlar başlamaz iptal etmek eğitimi gerçekten durduruyor:** **Eğitimi başlat** düğmesinden hemen sonra **İptal**
+  düğmesine basınca **Eğitim** sekmesi eğitimi durmuş gösteriyordu, ama eğitim görünmeden sürüyordu: ekran kartı meşgul
+  kalıyor, kuyruk bekliyordu. Artık eğitim duruyor.
 
 ## 0.13.3
 

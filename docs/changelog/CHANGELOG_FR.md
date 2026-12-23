@@ -142,6 +142,9 @@
   l'entraînement d'une voix son modèle, puis les modèles vocaux, sur la carte graphique déjà occupée, et l'entraînement
   pouvait manquer de mémoire. Livre dit maintenant que la voix est en pause pendant l'entraînement, et demande de
   réessayer tant que les modèles vocaux se chargent ; les locuteurs déjà trouvés sont conservés.
+* **Annuler juste après le lancement arrête vraiment l'entraînement :** quand vous appuyiez sur **Annuler** dans les
+  premiers instants après **Lancer l'entraînement**, **Entraîner** affichait l'entraînement comme arrêté, mais il
+  continuait sans se voir : la carte graphique restait occupée et la file attendait. L'entraînement s'arrête désormais.
 
 ## 0.13.3
 

@@ -112,6 +112,8 @@ pub struct TrainState {
     epoch_s: Option<f32>,
     started: Option<Instant>,
     pub confirm_cancel: bool,
+    /// Cancel was pressed; without a job yet it is sent with the answer that names it.
+    stopping: bool,
     pub pausing: bool,
     pub resuming: bool,
     pub confirm_discard: bool,
@@ -147,6 +149,7 @@ impl Default for TrainState {
                 .filter(|v| *v > 0.0),
             started: None,
             confirm_cancel: false,
+            stopping: false,
             pausing: false,
             resuming: false,
             confirm_discard: false,
@@ -383,12 +386,10 @@ fn discard(s: &mut AppState) {
 
 fn cancel(s: &mut AppState) {
     s.train.confirm_cancel = false;
+    s.train.stopping = true;
+    s.train.note = Some(Said::key("train.cancelling"));
     if let Some(job) = s.train.job.clone() {
         send(s, Tag::Cancel, "train.cancel", json!({ "job": job }));
-        s.train.note = Some(Said::key("train.cancelling"));
-    } else {
-        s.train.phase = Phase::Idle;
-        s.train.started = None;
     }
 }
 
@@ -402,6 +403,7 @@ fn finish_run(t: &mut TrainState, phase: Phase) {
     t.confirm_cancel = false;
     t.pausing = false;
     t.resuming = false;
+    t.stopping = false;
 }
 
 pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
@@ -433,6 +435,14 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
                     if s.train.phase == Phase::Starting {
                         s.train.phase = Phase::Running;
                     }
+                    if s.train.stopping {
+                        cancel(s);
+                    }
+                }
+                (Tag::Start | Tag::Resume, Err(_)) if s.train.stopping => {
+                    finish_run(&mut s.train, Phase::Idle);
+                    s.train.note = None;
+                    shell::refresh_voices(s);
                 }
                 (Tag::Start | Tag::Resume, Err(e)) => {
                     if e.code == "paused" {
@@ -466,7 +476,10 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
                 }
                 (Tag::Discard, Err(e)) => s.train.note = Some(errors::say_or(e, &t("train.discard_failed")).into()),
                 (Tag::Cancel, Ok(_)) => {}
-                (Tag::Cancel, Err(e)) => s.train.note = Some(errors::say_or(e, &t("train.cancel_failed")).into()),
+                (Tag::Cancel, Err(e)) => {
+                    s.train.stopping = false;
+                    s.train.note = Some(errors::say_or(e, &t("train.cancel_failed")).into());
+                }
             }
         }
         EngineMsg::Event(ev) if ev.event.starts_with("train.") || ev.event == "job.error" => {
@@ -517,6 +530,7 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
                     tr.job = None;
                     tr.note = None;
                     tr.pausing = false;
+                    tr.stopping = false;
                     tr.resuming = false;
                     if tr.close != CloseDialog::Hidden {
                         tr.close = CloseDialog::Hidden;
@@ -922,13 +936,14 @@ fn progress_view(tr: &TrainState, p: &Palette, name: &str) -> El {
                 s.train.confirm_cancel = false
             }));
     } else {
-        let can_pause = tr.phase == Phase::Running && tr.stage == Stage::Train && !tr.pausing && tr.job.is_some();
+        let can_pause =
+            tr.phase == Phase::Running && tr.stage == Stage::Train && !tr.pausing && !tr.stopping && tr.job.is_some();
         let label = if tr.pausing { t("train.pausing_button") } else { t("train.pause") };
         actions = actions.child(kit::button(p, &label, BtnKind::Glass, can_pause, pause)).child(kit::button(
             p,
             &t("train.cancel"),
             BtnKind::Glass,
-            true,
+            !tr.stopping,
             |s: &mut AppState| s.train.confirm_cancel = true,
         ));
     }
@@ -1354,7 +1369,8 @@ pub(super) const ASKED: &[shell::Asked] = &[
 
 #[cfg(test)]
 mod tests {
-    use super::estimate;
+    use super::*;
+    use crate::engine::protocol::{EngineError, Event};
 
     #[test]
     fn every_graphics_card_gets_the_cuda_estimate() {
@@ -1364,5 +1380,42 @@ mod tests {
         assert_eq!(estimate(None, 300), cuda);
         assert_ne!(estimate(Some("cpu"), 300), cuda);
         assert_ne!(estimate(Some("mps"), 300), cuda);
+    }
+
+    #[test]
+    fn cancel_before_the_engine_answered_is_sent_with_the_answer() {
+        for goes_on in [false, true] {
+            let begun = || {
+                let mut s = AppState::default();
+                base(&mut s);
+                if goes_on {
+                    paused_at(&mut s, 115, false);
+                }
+                s.shell.asked = Some(Vec::new());
+                if goes_on {
+                    resume(&mut s)
+                } else {
+                    start(&mut s)
+                }
+                cancel(&mut s);
+                assert!(is_training(&s), "the engine may train by now");
+                s
+            };
+            let mut s = begun();
+            on_engine(&mut s, &EngineMsg::Response { id: 1, result: Ok(json!({ "job": "job-1" })) });
+            let cancels: Vec<_> = s.shell.asked.iter().flatten().filter(|(m, _)| m == "train.cancel").collect();
+            assert_eq!(cancels, [&("train.cancel".to_owned(), json!({ "job": "job-1" }))]);
+            assert!(is_training(&s));
+            let data = json!({ "code": "cancelled", "message": "x" });
+            on_engine(
+                &mut s,
+                &EngineMsg::Event(Event { event: "train.error".into(), job: Some("job-1".into()), data }),
+            );
+            assert_eq!(s.train.phase, Phase::Idle);
+
+            let mut s = begun();
+            on_engine(&mut s, &EngineMsg::Response { id: 1, result: Err(EngineError::new("busy", "x")) });
+            assert_eq!(s.train.phase, Phase::Idle, "nothing was started");
+        }
     }
 }

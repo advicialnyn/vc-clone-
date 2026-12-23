@@ -118,6 +118,9 @@
   put its model and then the voice models on the graphics card beside the training, which could run out of memory. Book
   now says that speech is paused while a voice trains, and asks you to try again while the voice models still load;
   speakers found before are kept.
+* **Cancel right after Start training really stops it:** when you pressed **Cancel** in the first moment after **Start
+  training**, **Train** showed the training as stopped, but it went on unseen: the graphics card stayed busy and the
+  queue waited. The training now stops.
 
 ## 0.13.3
 
