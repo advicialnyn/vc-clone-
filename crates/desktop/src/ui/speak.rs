@@ -405,7 +405,7 @@ pub fn generate(s: &mut AppState) {
 pub(super) fn load_item(s: &mut AppState, item: &queue::Item) {
     shell::set_screen(s, Screen::Speak);
     super::book::set_mode(s, false);
-    replace_text(&mut s.speak.text, &item.text);
+    take_text(s, &item.text);
     take_choices(s, &item.params);
     s.speak.expressiveness =
         item.params["expressiveness"].as_f64().map_or(s.speak.expressiveness, |liveliness| liveliness as f32);

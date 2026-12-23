@@ -795,16 +795,25 @@ mod tests {
 
     #[test]
     fn a_late_answer_does_not_touch_a_text_opened_meanwhile() {
-        let mut s = AppState::default();
-        s.shell.asked = Some(Vec::new());
-        s.speak.text = TextEdit::new("Це 5 км.");
-        run(&mut s);
-        let id = s.normox.req.unwrap();
-        speak::take_text(&mut s, "Інший текст, 7 км.");
-        let answer = json!({ "pieces": [{ "text": "Це " }, { "text": "п'ять", "was": "5" }, { "text": " км." }] });
-        on_engine(&mut s, &EngineMsg::Response { id, result: Ok(answer) });
-        assert_eq!(s.speak.text.text, "Інший текст, 7 км.");
-        assert_eq!(s.shell.asked.as_ref().unwrap().len(), 1, "Normox was not pressed for this text");
+        let queued = |s: &mut AppState, text: &str| {
+            let item = json!({
+                "id": 1, "status": "done", "added": 0.0, "text": text, "voice_id": "me", "voice": "Me", "lang": "uk",
+                "preset": "auto", "params": {},
+            });
+            speak::load_item(s, &serde_json::from_value(item).unwrap());
+        };
+        for open in [speak::take_text, queued] {
+            let mut s = AppState::default();
+            s.shell.asked = Some(Vec::new());
+            s.speak.text = TextEdit::new("Це 5 км.");
+            run(&mut s);
+            let id = s.normox.req.unwrap();
+            open(&mut s, "Інший текст, 7 км.");
+            let answer = json!({ "pieces": [{ "text": "Це " }, { "text": "п'ять", "was": "5" }, { "text": " км." }] });
+            on_engine(&mut s, &EngineMsg::Response { id, result: Ok(answer) });
+            assert_eq!(s.speak.text.text, "Інший текст, 7 км.");
+            assert_eq!(asked(&s).iter().filter(|method| **method == "text.normox").count(), 1);
+        }
     }
 
     fn doubted() -> (Normox, TextEdit) {
