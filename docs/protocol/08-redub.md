@@ -226,7 +226,7 @@ when a GPU job (`tts.generate`, `redub.render`) asked the preload to stop.
 
 ## `redub.tracks`
 
-`{"path"}` -> `{"job"}`: the Studio mode's split. The source's first audio track (48 kHz, mono or stereo as the source, more
+`{"path", "keep"?: ["<project id>"]}` -> `{"job"}`: the Studio mode's split. The source's first audio track (48 kHz, mono or stereo as the source, more
 channels mixed down to two) is split by Bandit v2 in the speech worker (`separate_tracks`) into the speech, the
 **music** and the **effects** (every other sound; singing stays in the music). The same worker's `separate_speakers`
 then gives each person their own track of the speech: Nemotron 3 Diarization says who speaks when (up to 8 people),
@@ -236,7 +236,8 @@ spoken.
 
 The tracks are a project, `<data>/tracks/<id>/`: `speaker-<n>.flac`, `music.flac` and `effects.flac` (48 kHz, 16 bit),
 beside each a `.peaks` file (the loudest sample of every 1/50 s as one byte, 255 times its square root) and
-`project.json`. The 5 projects used last are kept. Nothing goes to the results. `redub.done` carries `project`:
+`project.json`. The 5 projects used last are kept, and those named in `keep`: the app names what its queue and its
+edits still need. Nothing goes to the results. `redub.done` carries `project`:
 `{id, folder, duration_s, has_video, tracks: [{track: "speaker"|"music"|"effects", number?, file, path, peaks,
 duration_s}]}`, and the first track as `path`. Without the component (`tracks`) the call answers `not_ready` with
 `reason: "tracks_missing"`; in Commercial mode `bad_request` with `reason: "commercial"`. `pct` shares: decode 4,

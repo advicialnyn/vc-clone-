@@ -5978,7 +5978,7 @@
     {
       "name": "redub.tracks",
       "summary": "Split a file into a track for each speaker, music and effects",
-      "description": "Splits the sound of an audio or video file into tracks (the tracks component): Bandit v2 takes the speech, the music and the effects apart, Nemotron 3 Diarization finds who speaks when and MossFormer2 separates people who speak at once, so each speaker (up to 8) gets a track of their own. The tracks together are the original sound. They are kept as a project in the data folder (the last 5 used stay), to be edited and mixed with redub.tracks_preview and redub.tracks_export; nothing is added to the results. Ends with redub.done (mode tracks, the project in project) or redub.error. Errors at start: bad_request (reason commercial in Commercial mode), not_found, not_ready (reason tracks_missing when the component is not installed or turned off), busy.",
+      "description": "Splits the sound of an audio or video file into tracks (the tracks component): Bandit v2 takes the speech, the music and the effects apart, Nemotron 3 Diarization finds who speaks when and MossFormer2 separates people who speak at once, so each speaker (up to 8) gets a track of their own. The tracks together are the original sound. They are kept as a project in the data folder (the last 5 used stay, and those named in keep), to be edited and mixed with redub.tracks_preview and redub.tracks_export; nothing is added to the results. Ends with redub.done (mode tracks, the project in project) or redub.error. Errors at start: bad_request (reason commercial in Commercial mode), not_found, not_ready (reason tracks_missing when the component is not installed or turned off), busy.",
       "job": true,
       "events": [
         "redub.progress",
@@ -5991,6 +5991,13 @@
           "path": {
             "type": "string",
             "description": "The audio or video file"
+          },
+          "keep": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Ids of earlier projects that must stay, besides the last 5 used"
           }
         },
         "required": [
