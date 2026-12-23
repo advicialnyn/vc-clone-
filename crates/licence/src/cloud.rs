@@ -7,6 +7,9 @@ pub const WAIT_S: u64 = 50;
 /// The app has names for so many speeds: of a longer price list it offers the first ones.
 pub const TIERS: usize = 3;
 pub const MAX_TIERS: usize = 8;
+/// Bytes of the largest file the server links. A part that makes a larger one ends as failed with `too_large`: made
+/// again it would be as large.
+pub const MAX_FILE: u64 = 2 << 30;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Proof {
@@ -288,6 +291,10 @@ pub struct Work {
     pub job: String,
     pub part: u32,
     pub kind: Kind,
+    /// The model that was paid for. The worker refuses (`mismatch`) a recipe of another kind, or whose params make the
+    /// engine use another model.
+    #[serde(default)]
+    pub model: String,
     /// The buyer's licence number, for the mark.
     pub number: u32,
     pub language: String,
@@ -295,6 +302,7 @@ pub struct Work {
     pub indexes: Vec<u32>,
     pub units: Vec<u64>,
     pub inputs: Vec<Link>,
+    /// Seconds left for this part, counted from this answer.
     pub deadline_s: u32,
 }
 
@@ -338,6 +346,73 @@ pub struct Recipe {
     /// Dataset parts among the inputs, in order (training).
     #[serde(default)]
     pub dataset: Vec<String>,
+}
+
+/// Whole seconds of a media file, rounded up; at least 1.
+pub fn media_units(seconds: f64) -> u64 {
+    (seconds.ceil() as u64).max(1)
+}
+
+/// Minutes of a dataset times the epochs of its training, rounded up; at least 1.
+pub fn train_units(ms: u64, epochs: u32) -> u64 {
+    ms.saturating_mul(epochs.into()).div_ceil(60_000).max(1)
+}
+
+/// A WAV file's length from its header, rounded down; no more than the file holds.
+pub fn wav_ms(path: &std::path::Path) -> std::io::Result<u64> {
+    use std::io::{Error, ErrorKind, Read, Seek, SeekFrom};
+
+    let not_wav = || Error::new(ErrorKind::InvalidData, "not a WAV file");
+    let mut file = std::fs::File::open(path)?;
+    let size = file.metadata()?.len();
+    let mut riff = [0; 12];
+    file.read_exact(&mut riff)?;
+    if &riff[..4] != b"RIFF" || &riff[8..] != b"WAVE" {
+        return Err(not_wav());
+    }
+    let mut rate = 0;
+    loop {
+        let mut head = [0; 8];
+        file.read_exact(&mut head)?;
+        let [.., a, b, c, d] = head;
+        let (start, bytes) = (file.stream_position()?, u64::from(u32::from_le_bytes([a, b, c, d])));
+        match &head[..4] {
+            b"fmt " => {
+                let mut fmt = [0; 12];
+                file.read_exact(&mut fmt)?;
+                let [.., a, b, c, d] = fmt;
+                rate = u64::from(u32::from_le_bytes([a, b, c, d]));
+            }
+            b"data" => {
+                let held = bytes.min(size.saturating_sub(start));
+                return (held * 1000).checked_div(rate).filter(|_| held > 0).ok_or_else(not_wav);
+            }
+            _ => {}
+        }
+        file.seek(SeekFrom::Start(start + bytes + bytes % 2))?;
+    }
+}
+
+/// Characters in each part of a Speak or Book recipe; none when a part has no size or the kind is not text.
+pub fn text_units(recipe: &Recipe) -> Option<Vec<u64>> {
+    let sizes: Option<Vec<u64>> = match recipe.kind {
+        Kind::Speak => Some(recipe.texts.iter().map(|text| chars(text)).collect()),
+        Kind::Book => {
+            let titles = recipe.params["read_titles"] != false;
+            let chapter = |&at: &u32| {
+                let chapter = recipe.params["chapters"].get(at as usize)?;
+                let title = if titles { chars(chapter["title"].as_str()?) } else { 0 };
+                Some(chars(chapter["text"].as_str()?) + title)
+            };
+            recipe.chapters.iter().map(|part| part.iter().map(chapter).sum()).collect()
+        }
+        Kind::Dub | Kind::Train => None,
+    };
+    sizes.filter(|sizes| !sizes.contains(&0))
+}
+
+fn chars(text: &str) -> u64 {
+    text.chars().count() as u64
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -945,12 +1020,13 @@ mod tests {
     #[test]
     fn a_work_reads_and_writes_as_the_design_writes_it() {
         reads_and_writes(
-            r#"{"job":"j","part":2,"kind":"book","number":427193,"language":"en","indexes":[0,3],"units":[10,20],
+            r#"{"job":"j","part":2,"kind":"book","model":"zonos","number":427193,"language":"en","indexes":[0,3],"units":[10,20],
                 "inputs":[{"name":"recipe.json","url":"https://x/r"}],"deadline_s":3600}"#,
             Work {
                 job: "j".into(),
                 part: 2,
                 kind: Kind::Book,
+                model: "zonos".into(),
                 number: 427193,
                 language: "en".into(),
                 indexes: vec![0, 3],
@@ -959,6 +1035,9 @@ mod tests {
                 deadline_s: 3600,
             },
         );
+        let without_model = r#"{"job":"j","part":2,"kind":"book","number":427193,"language":"en","indexes":[0],
+                "units":[10],"inputs":[],"deadline_s":3600}"#;
+        assert_eq!(serde_json::from_str::<Work>(without_model).unwrap().model, "");
     }
 
     #[test]
@@ -992,5 +1071,90 @@ mod tests {
         assert_eq!(serde_json::to_string(&body).unwrap(), text);
         let from_the_start: Seen = serde_json::from_str(r#"{"job":"j","seq":4}"#).unwrap();
         assert_eq!(from_the_start.after, 0);
+    }
+
+    fn recipe(kind: Kind) -> Recipe {
+        Recipe {
+            kind,
+            params: serde_json::json!({}),
+            voices: vec![],
+            texts: vec![],
+            chapters: vec![],
+            media: None,
+            dataset: vec![],
+        }
+    }
+
+    fn book(chapters: Vec<Vec<u32>>) -> Recipe {
+        let params = serde_json::json!({
+            "chapters": [{"title": "One", "text": "abcd"}, {"title": "Two", "text": "ef"}],
+        });
+        Recipe { params, chapters, ..recipe(Kind::Book) }
+    }
+
+    #[test]
+    fn a_speak_recipe_measures_each_text() {
+        let speak = Recipe { texts: vec!["ab".into(), "héllo".into()], ..recipe(Kind::Speak) };
+        assert_eq!(text_units(&speak), Some(vec![2, 5]));
+    }
+
+    #[test]
+    fn a_book_measures_its_chapters_with_their_titles() {
+        let mut each = book(vec![vec![0], vec![1]]);
+        assert_eq!(text_units(&each), Some(vec![7, 5]));
+        each.params["read_titles"] = false.into();
+        assert_eq!(text_units(&each), Some(vec![4, 2]));
+        assert_eq!(text_units(&book(vec![vec![0, 1]])), Some(vec![12]));
+    }
+
+    #[test]
+    fn a_part_that_measures_nothing_or_points_nowhere_has_no_size() {
+        assert_eq!(text_units(&Recipe { texts: vec![String::new()], ..recipe(Kind::Speak) }), None);
+        assert_eq!(text_units(&book(vec![vec![5]])), None);
+    }
+
+    #[test]
+    fn redub_and_training_are_not_measured_from_text() {
+        for kind in [Kind::Dub, Kind::Train] {
+            assert_eq!(text_units(&Recipe { kind, texts: vec!["ab".into()], ..book(vec![vec![0]]) }), None);
+        }
+    }
+
+    #[test]
+    fn media_units_round_up() {
+        assert_eq!([60.0, 60.01, 0.2, 0.0].map(media_units), [60, 61, 1, 1]);
+    }
+
+    #[test]
+    fn train_units_are_minutes_times_epochs_rounded_up() {
+        assert_eq!(train_units(384_000, 300), 1_920);
+        assert_eq!(train_units(384_001, 300), 1_921);
+        assert_eq!(train_units(1, 1), 1);
+        assert_eq!(train_units(0, 1), 1);
+    }
+
+    #[test]
+    fn wav_ms_reads_the_header() {
+        let chunk = |id: &[u8; 4], says: u32, body: &[u8]| [id, says.to_le_bytes().as_slice(), body].concat();
+        let mut fmt = [1_u16, 1].map(u16::to_le_bytes).concat();
+        fmt.extend([44_100_u32, 88_200].map(u32::to_le_bytes).concat());
+        fmt.extend([2_u16, 16].map(u16::to_le_bytes).concat());
+        let (fmt, note) = (chunk(b"fmt ", 16, &fmt), chunk(b"LIST", 3, b"abc\0"));
+        let data = |bytes: usize| chunk(b"data", bytes as u32, &vec![0; bytes]);
+        let file = tempfile::NamedTempFile::new().unwrap();
+        let ms = |chunks: &[&[u8]]| {
+            let body = [b"WAVE".as_slice(), &chunks.concat()].concat();
+            std::fs::write(file.path(), chunk(b"RIFF", body.len() as u32, &body)).unwrap();
+            wav_ms(file.path()).ok()
+        };
+        assert_eq!(ms(&[&fmt, &data(88_200)]), Some(1_000));
+        assert_eq!(ms(&[&note, &fmt, &note, &data(88_286), &note]), Some(1_000));
+        assert_eq!(ms(&[&fmt, &chunk(b"data", u32::MAX, &[0; 44_100])]), Some(500));
+        assert_eq!(ms(&[&data(88_200)]), None);
+        assert_eq!(ms(&[&fmt]), None);
+        assert_eq!(ms(&[&fmt, &data(0)]), None);
+        assert_eq!(ms(&[&fmt, &chunk(b"data", 0, &[0; 88_200])]), None);
+        std::fs::write(file.path(), "no WAV").unwrap();
+        assert!(wav_ms(file.path()).is_err());
     }
 }
