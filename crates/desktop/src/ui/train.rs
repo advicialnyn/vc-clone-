@@ -135,6 +135,8 @@ pub struct TrainState {
     pub(crate) quit_requested: bool,
     pub note: Option<Said>,
     pending: HashMap<u64, Tag>,
+    /// How often the first list of voices was asked for since it failed.
+    list_tries: u8,
     last_screen: Option<Screen>,
     last_voice: Option<String>,
 }
@@ -171,6 +173,7 @@ impl Default for TrainState {
             quit_requested: false,
             note: None,
             pending: HashMap::new(),
+            list_tries: 0,
             last_screen: None,
             last_voice: None,
         }
@@ -193,6 +196,16 @@ fn still(s: &AppState) -> Option<Badge> {
         .and_then(|v| paused(v).or_else(|| waiting(Some(&v.id))))
         .or_else(|| waiting(None))
         .or_else(|| s.shell.voices.iter().find_map(paused))
+}
+
+/// A training that ended leaves the tab to the voice's next one.
+fn shown_phase(s: &AppState) -> &Phase {
+    let next = || voices::active_voice(s).and_then(|voice| turn::of_voice(s, voice)).is_some();
+    match &s.train.phase {
+        Phase::Starting | Phase::Running if of_active(s) => &s.train.phase,
+        Phase::Done { .. } | Phase::Failed(_) if of_active(s) && !next() => &s.train.phase,
+        _ => &Phase::Idle,
+    }
 }
 
 /// The tab shows the last training only for its own voice.
@@ -318,6 +331,7 @@ pub fn on_close(s: &mut AppState, tx: &mut Tx) {
 /// Only asks the engine to exit: waiting here froze the window and Windows painted it white; `main` waits instead.
 fn quit_now(s: &mut AppState, tx: &mut Tx) {
     super::stats::write();
+    turn::closing(s);
     super::queue::save_now(s);
     if let Some(c) = super::api::detach(s) {
         c.request_shutdown();
@@ -595,7 +609,7 @@ pub fn view(s: &AppState, cx: &mut Cx<AppState>) -> El {
     let tr = &s.train;
     let mut body = col().w_full().gap(18.0);
 
-    let phase = if of_active(s) { &tr.phase } else { &Phase::Idle };
+    let phase = shown_phase(s);
     let running_for = tr.voice_id.as_deref().and_then(|id| voices::voice_name(s, id)).map(str::to_string);
     let active_name = voices::active_voice_info(s).map(|v| v.name.clone());
     let name = match phase {
@@ -624,7 +638,7 @@ pub fn view(s: &AppState, cx: &mut Cx<AppState>) -> El {
             } else if super::speak::active_is_greyed(s) {
                 body = body.child(kit::notice(&p, Tone::Warning, &t("licence.choose_voice")));
             } else if let Some(item) = waits {
-                body = body.child(turn::waiting_view(&p, item, name_or));
+                body = body.child(turn::waiting_view(s, &p, item, name_or));
             } else if let Some(pz) = &paused {
                 body = body.child(paused_view(s, &p, pz, name_or));
             } else {
@@ -1010,7 +1024,10 @@ fn paused_view(s: &AppState, p: &Palette, pz: &PausedTraining, name: &str) -> El
                 .child(stat(p, t("train.stat_done"), format!("{pct:.0}%")))
                 .child(stat(p, t("train.stat_when"), when.unwrap_or_else(|| "-".into()))),
         );
-    if let Some(n) = tr.note.as_ref().filter(|_| of_active(s)) {
+    let failed = voices::active_voice(s).and_then(|voice| turn::of_voice(s, voice)?.error.clone());
+    if let Some(why) = failed {
+        card = card.child(kit::notice(p, Tone::Danger, &why));
+    } else if let Some(n) = tr.note.as_ref().filter(|_| of_active(s)) {
         card = card.child(kit::notice(p, Tone::Accent, &n.get()));
     }
     let mut actions = row().gap(10.0).center_y().justify_center().flex_wrap();

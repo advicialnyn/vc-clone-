@@ -718,6 +718,76 @@ fn a_trained_voice_is_trained_again_from_the_tab_only_which_says_so() {
     queue::settle(&mut rt.state);
     assert_eq!(methods(&rt.state), [START], "its old model stays until the user asks on the tab");
 }
+
+#[test]
+fn a_cancelled_training_does_not_start_again_after_the_app_closed() {
+    for job in [false, true] {
+        let mut s = app();
+        add(&mut s);
+        if job {
+            learns(&mut s);
+        }
+        cancel(&mut s);
+        closing(&mut s);
+        let mut new = restarted(&s, "train-cancelled");
+        listed_with(&mut new, &[]);
+        assert_eq!((states(&new), methods(&new).len()), (vec![("My voice", Stopped)], 0));
+        listed_with(&mut new, &[("my-voice", 115, true)]);
+        assert_eq!(states(&new), [("My voice", Paused)], "the engine kept a checkpoint after all");
+    }
+}
+
+#[test]
+fn the_tab_follows_the_row_after_a_failure() {
+    let _heavy = crate::ui::CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+    let mut s = app();
+    add(&mut s);
+    learns(&mut s);
+    fails(&mut s, "Out of memory.");
+    listed_with(&mut s, &[("my-voice", 115, true)]);
+    let mut rt = window(s);
+    assert!(says(&rt, "Out of memory.") && labels(&rt).contains(&t("train.resume")), "{:?}", labels(&rt));
+    rt.state.shell.toasts.clear();
+    rt.state.book.start_req = Some(99);
+    let id = rt.state.queue.items[0].id;
+    jobs::resume(&mut rt.state, id);
+    redraw(&mut rt);
+    let left: Vec<_> =
+        rt.elements().into_iter().filter(|e| !e.exiting && e.text.as_deref() == Some("Out of memory.")).collect();
+    assert!(says(&rt, &t("train.waiting_title")) && left.is_empty(), "{left:?}");
+
+    let mut rt = window(failed_once());
+    assert!(says(&rt, "No."));
+    rt.state.queue.set_paused(true);
+    queue::retry(&mut rt.state, 1);
+    redraw(&mut rt);
+    assert!(says(&rt, &t("train.waiting_title")));
+}
+
+#[test]
+fn the_waiting_page_says_why_it_waits() {
+    let _heavy = crate::ui::CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+    let mut s = app();
+    s.queue.set_paused(true);
+    let mut rt = window(s);
+    assert!(says(&rt, &t("queue.paused_note")));
+    add(&mut rt.state);
+    redraw(&mut rt);
+    assert!(says(&rt, &t("train.waiting_title")) && says(&rt, &t("queue.paused_note")));
+
+    let mut s = app();
+    models(&mut s, "loading");
+    let mut rt = window(s);
+    let why = [("why", &t("engine.loading") as &dyn std::fmt::Display)];
+    assert!(says(&rt, &tf("queue.starts_after", &why)) && labels(&rt).contains(&t("speak.add_to_queue")));
+    add(&mut rt.state);
+    let mut e = EngineError::new("not_ready", "The models are loading.");
+    e.reason = Some("loading".into());
+    answer(&mut rt.state, START, Err(e));
+    redraw(&mut rt);
+    assert!(says(&rt, &t("train.waiting_title")) && says(&rt, &tf("queue.waits_for", &why)));
+}
+
 #[test]
 fn a_press_on_the_mark_opens_the_tab_and_changes_no_training() {
     let _heavy = crate::ui::CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
@@ -751,4 +821,55 @@ fn the_top_bar_shows_a_training_that_waits_to_go_on() {
     s.screen = Screen::Speak;
     let rt = window(s);
     assert!(rt.elements().iter().any(|e| e.key.as_deref() == Some("train-badge")));
+}
+
+#[test]
+fn a_resume_refused_during_cancel_keeps_one_row_with_the_checkpoint() {
+    for refused in [true, false] {
+        let mut s = app();
+        listed_with(&mut s, &[("my-voice", 115, false)]);
+        resume(&mut s, "my-voice");
+        cancel(&mut s);
+        if refused {
+            answer(&mut s, RESUME, Err(EngineError::new("bad_request", "The recordings changed.")));
+        } else {
+            hear(&mut s, EngineMsg::Exited { code: Some(1), stderr_tail: Default::default() });
+            s.shell.set_engine(shell::EngineStatus::Ready { device: None, tts: None, rvc: None });
+        }
+        listed_with(&mut s, &[("my-voice", 115, false)]);
+        assert_eq!(states(&s), [("My voice", Paused)], "{refused}");
+        assert_eq!((notes(&s.queue.items[0]).epoch, s.train.note.is_none()), (115, true));
+    }
+}
+
+#[test]
+fn a_failed_list_of_voices_does_not_hold_the_queue() {
+    let _heavy = crate::ui::CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+    let mut s = app();
+    s.queue.set_paused(true);
+    add(&mut s);
+    write_text(&mut s);
+    let voices = std::mem::take(&mut s.shell.voices);
+    s.queue.set_paused(false);
+    s.screen = Screen::Queue;
+    queue::settle(&mut s);
+    let lists = |s: &AppState| s.shell.asked.iter().flatten().filter(|(m, _)| m == "voices.list").count();
+    assert_eq!(lists(&s), 1);
+    let no = || EngineError::new("internal", "No.");
+    let mut rt = window(s);
+    assert!(says(&rt, &tf("queue.waits_for", &[("why", &t("train.voices_not_listed"))])));
+    answer(&mut rt.state, "voices.list", Err(no()));
+    assert_eq!((lists(&rt.state), states(&rt.state)[0].1), (2, Waiting), "asked again");
+    answer(&mut rt.state, "voices.list", Err(no()));
+    answer(&mut rt.state, "voices.list", Err(no()));
+    assert_eq!(states(&rt.state), [("My voice", Failed), ("A text.", Running)]);
+    assert_eq!((lists(&rt.state), why(&rt.state, 0)), (3, t("train.voices_failed").as_str()));
+    drop(voices);
+}
+
+#[test]
+fn remove_on_a_paused_row_says_what_it_does() {
+    let mut s = app();
+    listed_with(&mut s, &[("my-voice", 115, false)]);
+    assert_eq!(asks(&s.queue.items[0]).unwrap().help, t("train.remove_help"));
 }

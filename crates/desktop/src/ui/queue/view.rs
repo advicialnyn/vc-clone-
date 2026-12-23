@@ -90,7 +90,6 @@ pub(in crate::ui) fn paused_note(s: &AppState) -> Option<String> {
     })
 }
 
-#[cfg(test)]
 pub(in crate::ui) fn why_it_waits(s: &AppState) -> Option<String> {
     paused_note(s).or_else(|| held_by(s).map(|why| tf("queue.waits_for", &[("why", &why)])))
 }
@@ -101,7 +100,7 @@ pub(in crate::ui) fn why_it_would_wait(s: &AppState) -> Option<String> {
 }
 
 fn held_by(s: &AppState) -> Option<String> {
-    modules::busy_job(s).or_else(|| shell::models_away(s))
+    modules::busy_job(s).or_else(|| shell::models_away(s)).or_else(|| train::turn::no_voices(s))
 }
 
 fn waits_for(s: &AppState) -> Option<String> {
@@ -446,7 +445,10 @@ fn job_row(s: &AppState, p: Palette, item: &Item, maker: &jobs::Maker) -> El {
     let again = matches!(item.status, Status::Failed | Status::Stopped);
     let end = match item.status {
         Status::Running => stop_button(p, move |s| ask_or_end(s, id)),
-        _ => remove_button(p, id, t("queue.remove_help")),
+        _ => {
+            let help = (maker.asks)(item).map_or_else(|| t("queue.remove_help"), |asks| asks.help);
+            remove_button(p, id, help)
+        }
     };
     let asks = (s.queue.asks == Some(Ask::Remove(id))).then(|| (maker.asks)(item)).flatten();
     let asks = asks.map(|asks| confirm(p, "queue-remove-ask", asks, move |s| jobs::stop_or_remove(s, id)));

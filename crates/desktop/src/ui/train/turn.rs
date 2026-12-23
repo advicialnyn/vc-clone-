@@ -10,6 +10,7 @@ use std::sync::Arc;
 
 const START: &str = "train.start";
 const RESUME: &str = "train.resume";
+const LIST_TRIES: u8 = 3;
 
 pub(in crate::ui) static MAKER: Maker = Maker {
     methods: &[START, RESUME],
@@ -97,6 +98,12 @@ pub(super) fn waits_to_go_on(s: &AppState, voice: Option<&str>) -> Option<(u32, 
     s.queue.items.iter().find(its).map(notes).map(|notes| (notes.epoch, notes.epochs))
 }
 
+/// The training at the head of the queue does not start before the voices are known.
+pub(in crate::ui) fn no_voices(s: &AppState) -> Option<String> {
+    let first = s.queue.first_waiting().and_then(|id| s.queue.get(id))?;
+    (first.kind == Kind::Train && !shell::voices_listed(s)).then(|| t("train.voices_not_listed"))
+}
+
 /// The paused training of a voice, also before the engine has listed the voices again.
 pub(super) fn paused_of(s: &AppState, v: &shell::VoiceInfo) -> Option<PausedTraining> {
     match of_voice(s, &v.id) {
@@ -148,10 +155,21 @@ pub(super) fn add(s: &mut AppState) {
 }
 
 fn begin(s: &mut AppState, item: &queue::Item) -> bool {
-    if shell::voices_loading(s) || !shell::voices_listed(s) {
+    let id = item.id;
+    if shell::voices_loading(s) {
         return false;
     }
-    let id = item.id;
+    if !shell::voices_listed(s) {
+        if s.train.list_tries < LIST_TRIES {
+            s.train.list_tries += 1;
+            shell::refresh_voices(s);
+        } else {
+            s.train.list_tries = 0;
+            jobs::fail(s, id, t("train.voices_failed"));
+        }
+        return false;
+    }
+    s.train.list_tries = 0;
     drop_old(s, &item.voice_id, Some(id));
     let Some(v) = s.shell.voices.iter().find(|v| v.id == item.voice_id).cloned() else {
         jobs::fail(s, id, tf("train.voice_gone", &[("voice", &item.voice)]));
@@ -278,7 +296,9 @@ pub(super) fn not_started(s: &mut AppState, e: &crate::engine::protocol::EngineE
     }
     if s.train.stopping || e.code == "cancelled" {
         finish_run(&mut s.train, Phase::Idle);
-        return stopped(s);
+        s.train.note = None;
+        stopped(s);
+        return shell::refresh_voices(s);
     }
     let why = errors::say_or(e, &t("train.start_failed"));
     let failed = item.is_none_or(|id| jobs::not_made(s, id, e, why.clone()));
@@ -298,10 +318,18 @@ pub(super) fn discarded(s: &mut AppState, voice: &str) {
     }
 }
 
+/// The app closes: a training that is being cancelled must not come back.
+pub(super) fn closing(s: &mut AppState) {
+    if s.train.stopping {
+        stopped(s);
+    }
+}
+
 /// The engine is gone. True when the training has not failed: it waits or is paused.
 pub(super) fn engine_gone(s: &mut AppState) -> bool {
     let Some(id) = s.train.item else { return false };
     if s.train.stopping {
+        s.train.note = None;
         stopped(s);
         return true;
     }
@@ -339,7 +367,8 @@ pub(in crate::ui) fn listed(s: &mut AppState) -> bool {
         return false;
     }
     let mut changed = false;
-    for v in s.shell.voices.clone() {
+    let kept: Vec<shell::VoiceInfo> = s.shell.voices.iter().filter(|v| v.paused.is_some()).cloned().collect();
+    for v in kept {
         let Some(saved) = &v.paused else { continue };
         let known = of_voice(s, &v.id).or_else(|| s.queue.items.iter().rfind(|i| gave_up(i, &v.id)));
         if known.is_some_and(|i| i.goes_on() && i.status == Status::Waiting) {
@@ -391,10 +420,20 @@ fn left(s: &AppState, item: &queue::Item) -> (Option<Rate>, f32) {
 
 fn asks(item: &queue::Item) -> Option<Question> {
     if item.status == Status::Running {
-        return Some(Question { said: t("train.stop_confirm"), yes: t("train.stop"), no: t("train.keep_training") });
+        return Some(Question {
+            said: t("train.stop_confirm"),
+            yes: t("train.stop"),
+            no: t("train.keep_training"),
+            help: String::new(),
+        });
     }
     let keeps = item.goes_on() && matches!(item.status, Status::Paused | Status::Waiting);
-    keeps.then(|| Question { said: t("train.discard_confirm"), yes: t("train.discard"), no: t("train.keep_it") })
+    keeps.then(|| Question {
+        said: t("train.discard_confirm"),
+        yes: t("train.discard"),
+        no: t("train.keep_it"),
+        help: t("train.remove_help"),
+    })
 }
 
 fn row(s: &AppState, p: Palette, item: &queue::Item) -> Row {
@@ -459,7 +498,7 @@ fn running_said(s: &AppState, tr: &TrainState) -> Vec<String> {
 }
 
 /// The tab for a voice whose training waits its turn.
-pub(super) fn waiting_view(p: &Palette, item: &queue::Item, name: &str) -> El {
+pub(super) fn waiting_view(s: &AppState, p: &Palette, item: &queue::Item, name: &str) -> El {
     let (id, goes_on, notes) = (item.id, item.goes_on(), notes(item));
     let said = if goes_on {
         tf("train.waiting_resume", &[("name", &name), ("epoch", &notes.epoch), ("total", &notes.epochs)])
@@ -486,6 +525,7 @@ pub(super) fn waiting_view(p: &Palette, item: &queue::Item, name: &str) -> El {
         .child(text(t("train.waiting_title")).font(ty::DISPLAY).color(p.text))
         .child(text(said).font(ty::BODY).color(p.text_dim).wrap())
         .children(planned.map(|said| text(said).font(ty::CAPTION).color(p.text_faint)))
+        .children(queue::view::why_it_waits(s).map(|why| text(why).font(ty::CAPTION).color(p.warn).wrap()))
         .child(rune::row().gap(10.0).center_y().justify_center().child(queue_button(p)).child(end))
 }
 

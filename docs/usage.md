@@ -1277,7 +1277,9 @@ job is added: open another file and add that one too.
 #### Trainings in the queue
 
 A voice training is an item of the queue. It keeps the voice and the number of epochs you added it with. The recordings
-are the ones the voice has when its turn comes: what you record or delete until then counts.
+are the ones the voice has when its turn comes: what you record or delete until then counts. A paused training is
+different: it goes on only with the recordings it began with. If you change them, its row says so, and you can discard it
+and train again.
 
 - **One per voice:** a voice with a training that waits, runs or is paused cannot be added again. Voice > Train shows
   that training and has **Open Queue**. Trainings of different voices can wait one behind the other. A new training takes
@@ -1288,8 +1290,8 @@ are the ones the voice has when its turn comes: what you record or delete until 
   **Stop** is the **Cancel** of Voice > Train and asks the same question.
 - **A paused training** does not hold the queue: the next item starts. **Resume** goes on right after what is being made,
   before the other items that wait.
-- **Remove** takes a waiting training off the list. On a paused one it discards the training, as **Discard** does, and
-  asks first.
+- **Remove** takes a waiting training off the list. On a paused one, also when it waits to go on, it discards the
+  training, as **Discard** does, and asks first.
 - **A finished training** has **Go to Speak**, which opens Speak with that voice.
 - **When it cannot start**, for example because the voice was deleted or too few recordings are left, the training fails,
   its row says why, and the next item starts.

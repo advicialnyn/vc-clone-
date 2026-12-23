@@ -52,11 +52,13 @@ pub struct Question {
     pub said: String,
     pub yes: String,
     pub no: String,
+    /// What Remove does, before it is pressed.
+    pub help: String,
 }
 
 impl Question {
     pub fn remove(said: String) -> Self {
-        Self { said, yes: t("queue.remove"), no: t("trash.cancel") }
+        Self { said, yes: t("queue.remove"), no: t("trash.cancel"), help: t("queue.remove_help") }
     }
 }
 
@@ -444,6 +446,7 @@ pub fn resume(s: &mut AppState, id: u64) {
     if let Some(why) = blocked {
         return shell::toast(s, Tone::Warning, why);
     }
+    s.queue.change(id, |i| i.error = None);
     s.queue.go_on(id);
     super::pump(s);
     if s.queue.get(id).is_some_and(|i| i.status == Status::Waiting) {
