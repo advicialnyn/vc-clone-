@@ -44,7 +44,17 @@ fn event(s: &mut AppState, name: &str, data: Value) {
 }
 
 fn begun(s: &mut AppState, id: &str) {
+    let mut rows = sent(s, "book.start")["chapters"].clone();
+    rows.as_array_mut().unwrap().retain(|row| !row["text"].as_str().unwrap().trim().is_empty());
+    for (at, row) in rows.as_array_mut().unwrap().iter_mut().enumerate() {
+        (row["index"], row["status"]) = (json!(at), json!("waiting"));
+    }
     answer(s, "book.start", Ok(json!({ "id": id, "job": format!("job-{id}"), "folder": "/o" })));
+    if s.book.link_req.is_some() {
+        let mut book = serde_json::to_value(linked(s).unwrap()).unwrap();
+        book["chapter_list"] = rows;
+        answer(s, "book.get", Ok(book));
+    }
 }
 
 fn reads(id: &str) -> Value {
@@ -155,7 +165,7 @@ fn a_paused_book_lets_the_next_one_run_and_goes_on_right_after_it() {
     assert_eq!(states(&s), [("Moby", Status::Paused), ("Dick", Status::Running), ("a", Status::Waiting)]);
     s.queue.go_on(first);
     queue::pump(&mut s);
-    assert_eq!(asked(&s).last(), Some(&"book.start"), "one thing at a time");
+    assert_eq!(asked(&s)[asked(&s).len() - 2..], ["book.start", "book.get"], "one thing at a time");
     event(&mut s, "book.done", json!({ "id": "dick-1", "audio_s": 60.0 }));
     assert_eq!(sent(&s, "book.resume"), json!({ "id": BOOK }));
     assert_eq!(states(&s), [("Moby", Status::Running), ("Dick", Status::Done), ("a", Status::Waiting)]);
@@ -261,6 +271,63 @@ fn chapters_added_later_tell_the_places_of_those_the_book_has() {
     read_book(&mut s);
     let add = sent(&s, "book.add");
     assert_eq!((places(&add), &add["numbers"]), (vec![1, 2], &json!([3, null, 5])));
+}
+
+/// An old book of chapters 3 and 5, then 1: every chapter of the draft is in it.
+fn old_book(texts: [&str; 3], status: [&str; 3]) -> AppState {
+    let mut s = app();
+    let d = s.book.draft.as_mut().unwrap();
+    d.book_id = Some(BOOK.into());
+    d.chapters.iter_mut().enumerate().for_each(|(i, c)| c.include = [0, 2, 4].contains(&i));
+    link_book(&mut s);
+    let row = |at: usize| json!({ "index": at, "title": "A", "status": status[at], "text": texts[at] });
+    let book = json!({ "id": BOOK, "status": "paused", "chapter_list": [row(0), row(1), row(2)] });
+    answer(&mut s, "book.get", Ok(book));
+    s
+}
+
+const TEXTS: [&str; 3] = ["/b/Moby.epub, chapter 2.", "/b/Moby.epub, chapter 4.", "/b/Moby.epub, chapter 0."];
+
+#[test]
+fn an_old_book_hears_the_places_of_its_chapters_when_it_is_resumed_finished_or_read_again() {
+    type Press = fn(&mut AppState);
+    let again: Press = |s| reread(s, None, Some(vec![1]));
+    for (what, method, press, last) in [
+        ("resumed", "book.resume", read_book as Press, "waiting"),
+        ("finished", "book.resume", read_book, "done"),
+        ("read again", "book.reread", again, "done"),
+    ] {
+        let mut s = old_book(TEXTS, ["done", "done", last]);
+        press(&mut s);
+        assert_eq!(sent(&s, method)["numbers"], json!([3, 5, 1]), "{what}");
+    }
+}
+
+#[test]
+fn a_book_that_is_not_the_open_documents_hears_no_places() {
+    let mut s = old_book(["Of", "another", "document."], ["done", "done", "waiting"]);
+    reread(&mut s, None, Some(vec![1]));
+    assert!(sent(&s, "book.reread").get("numbers").is_none());
+    let mut s = old_book(TEXTS, ["done", "done", "waiting"]);
+    s.book.draft.as_mut().unwrap().book_id = None;
+    reread(&mut s, None, Some(vec![1]));
+    assert!(sent(&s, "book.reread").get("numbers").is_none());
+}
+
+#[test]
+fn an_empty_chapter_that_the_engine_drops_moves_no_other() {
+    let mut s = app();
+    let chapters = &mut s.book.draft.as_mut().unwrap().chapters;
+    chapters.iter_mut().enumerate().for_each(|(i, c)| c.include = i < 3);
+    chapters[1].text = " ".into();
+    read_book(&mut s);
+    begun(&mut s, BOOK);
+    assert_eq!(linked(&s).unwrap().chapter_list.len(), 2);
+    event(&mut s, "book.paused", json!({ "id": BOOK, "status": "paused", "chapters": 2 }));
+    s.book.draft.as_mut().unwrap().chapters[3].include = true;
+    s.book.draft.as_mut().unwrap().chapters[1].include = false;
+    read_book(&mut s);
+    assert_eq!(sent(&s, "book.add")["numbers"], json!([1, 3]));
 }
 
 #[test]

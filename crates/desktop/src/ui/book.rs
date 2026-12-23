@@ -1191,6 +1191,7 @@ fn resume(s: &mut AppState) {
     } else {
         settings_now(s, &mut params);
     }
+    places_now(s, &mut params);
     let audio_s = unread_s(s);
     turn::add(s, Step::Resume, params, None, audio_s);
 }
@@ -1217,6 +1218,7 @@ fn reread(s: &mut AppState, voice: Option<String>, chapters: Option<Vec<u32>>) {
     if voice.is_none() {
         settings_now(s, &mut p);
     }
+    places_now(s, &mut p);
     turn::add(s, Step::Reread, p, None, audio_s);
 }
 
@@ -1554,6 +1556,15 @@ fn numbers_in_book(s: &AppState) -> Vec<Option<usize>> {
     s.book.book_keys.iter().map(&mut place).collect()
 }
 
+/// Tells the engine the places of the chapters of `params`' book, when the open document has them.
+fn places_now(s: &AppState, params: &mut Value) {
+    let is_open = linked(s).is_some_and(|b| params["id"] == b.id.as_str());
+    let numbers = numbers_in_book(s);
+    if is_open && numbers.iter().any(Option::is_some) {
+        params["numbers"] = json!(numbers);
+    }
+}
+
 /// Reads the ticked chapters: a new book the first time, then more chapters into the same one.
 fn read_book(s: &mut AppState) {
     if s.book.link_req.is_some() {
@@ -1581,8 +1592,9 @@ fn read_book(s: &mut AppState) {
         return;
     }
     let voice = role_voice(s, Role::Narrator).map(|v| v.id.clone());
-    let mut params = json!({ "id": id, "voice_id": voice, "numbers": numbers_in_book(s) });
+    let mut params = json!({ "id": id, "voice_id": voice });
     settings_now(s, &mut params);
+    places_now(s, &mut params);
     turn::add(s, Step::Add, params, Some(json!(chapters)), audio_s);
 }
 
@@ -1874,7 +1886,9 @@ fn ask_text(s: &mut AppState, id: &str, path: PathBuf, how: FromBook) {
 
 fn open_from_book(s: &mut AppState, book: &Value, path: PathBuf, how: FromBook) {
     let Ok(b) = serde_json::from_value::<BookSummary>(book.clone()) else { return };
-    let rows = book["chapter_list"].as_array().map(Vec::as_slice).unwrap_or_default();
+    let mut rows: Vec<&Value> = book["chapter_list"].as_array().into_iter().flatten().collect();
+    // As the engine joins the M4B: a chapter without a place counts by its index.
+    rows.sort_by_key(|row| row["number"].as_u64().or_else(|| Some(row["index"].as_u64()? + 1)));
     let chapters: Vec<DraftChapter> = rows
         .iter()
         .map(|row| {
@@ -4852,6 +4866,23 @@ mod commercial_tests {
         assert_eq!(start_blocker(&s), Some(t("licence.choose_voice")));
         assert!(s.book.recent.iter().any(|b| b.id == id), "the Personal book stays");
         assert!(same_file_book(&s).is_none(), "the copy is a book of its own");
+    }
+
+    #[test]
+    fn a_commercial_copy_has_the_order_of_the_m4b() {
+        for (places, titles) in
+            [(json!([3, 5, 1]), ["Three", "One", "Two"]), (json!([null, null, null]), ["One", "Two", "Three"])]
+        {
+            let mut s = scene("licence-greyed-books");
+            let mut book = personal_book(&s);
+            let row =
+                |at: usize, title: &str| json!({ "index": at, "title": title, "text": title, "number": places[at] });
+            book["chapter_list"] = json!([row(0, "One"), row(1, "Two"), row(2, "Three")]);
+            commercial_copy(&mut s);
+            answer(&mut s, book);
+            let of_copy = s.book.draft.as_ref().unwrap().chapters.iter().map(|c| c.title.as_str());
+            assert_eq!(of_copy.collect::<Vec<_>>(), titles);
+        }
     }
 
     #[test]

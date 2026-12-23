@@ -207,7 +207,9 @@ pub(super) fn started(s: &mut AppState, result: &Result<Value, protocol::EngineE
     };
     show(&mut s.book, book);
     s.queue.book_begun(item.id, &st.id);
-    if result.as_ref().is_ok_and(|v| v["existing"] == true) {
+    if s.book.draft.as_ref().is_some_and(|d| d.book_id.as_ref() == Some(&st.id)) {
+        link_book(s);
+    } else if result.as_ref().is_ok_and(|v| v["existing"] == true) {
         ask_book(s, &st.id);
     }
     speak::job_notes(s, st.accent_note.as_deref(), st.reference_note.as_deref());
