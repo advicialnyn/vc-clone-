@@ -1248,6 +1248,7 @@ pub fn set_file(s: &mut AppState, path: FullPath) {
     r.others.clear();
     r.result = None;
     r.error = None;
+    turn::find_tracks(s);
 }
 
 fn clear_file(s: &mut AppState) {

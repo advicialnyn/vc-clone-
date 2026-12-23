@@ -757,3 +757,21 @@ fn a_queue_paused_for_memory_says_why_in_edit() {
     s.screen = Screen::Redub;
     assert!(window(s).elements().iter().any(|e| e.key.as_deref() == Some("redub-queue-paused")));
 }
+
+#[test]
+fn a_recording_opened_by_hand_shows_its_finished_tracks() {
+    let mut s = app(RedubMode::Tracks);
+    start_primary(&mut s);
+    file(&mut s, "b.mp3");
+    begun(&mut s, "redub.tracks");
+    event(&mut s, "redub.done", split_of("0123456789ab"));
+    file(&mut s, "c.mp3");
+    assert!(s.redub.editor.project.is_none() && s.queue.items[0].needed());
+    note(&mut s, 1, |notes| notes.stamp = Some((1, 1)));
+    file(&mut s, "a.mp3");
+    assert!(s.redub.editor.project.is_none() && s.queue.items[0].needed(), "another recording under this name");
+    note(&mut s, 1, |notes| notes.stamp = None);
+    file(&mut s, "a.mp3");
+    assert_eq!(s.redub.editor.project.as_ref().unwrap().id, "0123456789ab");
+    assert!(!s.queue.items[0].needed());
+}

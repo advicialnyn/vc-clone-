@@ -31,6 +31,8 @@ struct Notes {
     lines_of: Option<u64>,
     /// Split tracks that were not opened yet. Their folder is `tracks/<id>` in the data folder.
     tracks: Option<editor::Project>,
+    /// Size and time of change of the recording that was split.
+    stamp: Option<(u64, u64)>,
 }
 
 fn notes(item: &queue::Item) -> Arc<Notes> {
@@ -463,6 +465,27 @@ pub(super) fn keep_lines(s: &mut AppState) {
     }
 }
 
+/// Tracks of the open file that were finished while another file was open.
+pub(super) fn find_tracks(s: &mut AppState) {
+    let Some(file) = s.redub.open_file().filter(|_| s.redub.editor.project.is_none()) else { return };
+    let stamp = editor::stamp(file);
+    let of_file = |item: &&queue::Item| {
+        let notes = notes(item);
+        item.needed() && source_of(item) == file && notes.tracks.is_some() && notes.stamp == stamp
+    };
+    if let Some(id) = s.queue.items.iter().rfind(of_file).map(|item| item.id) {
+        open_tracks(s, id);
+    }
+}
+
+fn open_tracks(s: &mut AppState, id: u64) {
+    let Some(tracks) = notes_of(s, id).tracks.clone() else { return };
+    let folder = tracks_folder(s, &tracks.id);
+    if editor::open(s, tracks.in_folder(folder)) {
+        note(s, id, |notes| notes.tracks = None);
+        s.queue.need(id, false);
+    }
+}
 fn on_done(s: &mut AppState, run: Run, made: RedubDone) {
     s.redub.run = None;
     let item = run.item.and_then(|id| s.queue.get(id)).cloned();
@@ -486,7 +509,8 @@ fn on_done(s: &mut AppState, run: Run, made: RedubDone) {
         let needed = !(here && editor::open(s, project.clone()));
         if let Some(id) = run.item.filter(|_| needed) {
             let tracks = project.in_folder(PathBuf::new());
-            note(s, id, |notes| notes.tracks = Some(tracks));
+            let stamp = editor::stamp(&run.file);
+            note(s, id, |notes| (notes.tracks, notes.stamp) = (Some(tracks), stamp));
         }
         return done(s, &run, jobs::Made { elapsed_s: made.elapsed_s, needed, ..Default::default() });
     }
@@ -575,11 +599,8 @@ fn open(s: &mut AppState, id: u64) {
     }
     shell::set_screen(s, Screen::Redub);
     set_mode(s, notes.mode);
-    if let Some(tracks) = notes.tracks.clone() {
-        let folder = tracks_folder(s, &tracks.id);
-        editor::open(s, tracks.in_folder(folder));
-        note(s, id, |notes| notes.tracks = None);
-        s.queue.need(id, false);
+    if notes.tracks.is_some() {
+        open_tracks(s, id);
         return;
     }
     let shown = s.redub.lines_in(notes.mode);

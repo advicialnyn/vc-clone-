@@ -151,7 +151,7 @@ pub(super) struct Kept {
     project: Project,
 }
 
-fn stamp(file: &Path) -> Option<(u64, u64)> {
+pub(super) fn stamp(file: &Path) -> Option<(u64, u64)> {
     let about = FullPath::full(file).ok()?.metadata().ok()?;
     let changed = about.modified().ok()?.duration_since(std::time::UNIX_EPOCH).ok()?;
     Some((about.len(), changed.as_secs()))
