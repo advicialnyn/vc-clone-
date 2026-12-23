@@ -1,6 +1,7 @@
 # Mimvox commercial licence
 
-Valid from 19 December 2026
+Valid from the day the next version of Mimvox after 0.13.3 comes out. Until then the
+[text valid from 19 December 2026](https://github.com/tarpetos/mimvox/blob/fe576346/COMMERCIAL-LICENSE.md) applies.
 
 ## In short
 
@@ -11,7 +12,8 @@ Valid from 19 December 2026
   you have to install another one first, which is free. Voices designed with OmniVoice and exact Ukrainian word stress
   are left out too (section 4).
 - It costs $29 + the VAT or sales tax of your country once (799 Kč including VAT in Czechia) and has no end date. It is
-  for one person, on one computer at a time, and you can move it as often as you like.
+  for one person, on one computer at a time, and you can move it as often as you like. Other computers can help it to
+  make speech, and need no licence.
 - The speech you make in Commercial mode carries your licence number.
 - You answer for the rights to the text and for the consent of every person whose voice you clone.
 
@@ -65,11 +67,14 @@ This summary helps you find your way. The sections below are what counts.
 3. Each user account and each separate container counts as a computer of its own. A copy of a virtual machine, a
    container volume or a settings folder is another computer too, even if the licence server cannot tell them apart. A
    container that you make again with the same data folder stays the same computer. So two user accounts on one PC
-   need two moves, or two licences.
-4. If you want to use Mimvox commercially on two computers at once, you may buy two licences.
-5. You may keep copies of the licence file for yourself. Do not give it to others or publish it. You may not sell the
+   need two moves, or two licences. This does not apply to one that only makes speech for your computer (point 4).
+4. Other computers that only make speech for the computer the licence is active on do not count as computers here. They
+   need no licence of their own, and there may be any number of them. The licence itself stays active on one computer
+   at a time: the one that keeps your voices, texts and results.
+5. If you want to use Mimvox commercially on two computers at once, you may buy two licences.
+6. You may keep copies of the licence file for yourself. Do not give it to others or publish it. You may not sell the
    licence or give it away, unless the law gives you that right.
-6. Personal mode needs no licence, on any number of computers.
+7. Personal mode needs no licence, on any number of computers.
 
 ## 4. What the licence does not cover
 
