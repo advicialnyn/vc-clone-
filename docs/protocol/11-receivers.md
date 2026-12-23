@@ -93,7 +93,10 @@ message is at most 1 MiB; more ends the connection.
   letters and hyphens only, `quality` is `best` or `fast`, `style` one plain word, and numbers are in range; else it is a
   `bad_request`.
 - A receiver never writes down what a clip says, so it needs no Whisper: a block of a model that needs the text, without it,
-  is a `bad_request`. The engine makes a transcript that came with a clip valid for the clip's new time.
+  is a `bad_request`, and so is one whose transcript no Mimvox writes. The engine makes a transcript that came with a clip
+  valid for the clip's new time.
+- Sound longer than 10 minutes, or 5 in 48 kHz stereo, is not read: as a clip it is a `bad_request`, as a finished block the
+  host makes that block itself.
 - `block.cancel`: `{"id"}` of the request. The cancelled `block.synth` answers `cancelled` once the slot is free. The
   `block.*` requests are begun in the order they come in.
 - `block.state`: `{"device","models":[{"id","status"}],"busy"}`, and from then on the event `block.state` with the same data
@@ -116,6 +119,9 @@ the engine.
 - `{"event":"state","connected":true,"name","app","system","device","models","busy"}` and
   `{"event":"state","connected":false,"reason"}`, `reason` one of `refused` (wrong code), `protocol`,
   `busy`, `lost` and those below; with `busy` also `by`, the name of the host it helps, with `protocol` also `app`, the receiver's version.
+- A `state` is told only when it differs from the last one. Of a receiver's words the link passes on 32 models, 64
+  characters of a name or a code and 300 of an error, without control characters. It reads no more from the receiver while
+  64 lines wait for the engine.
 - Without a connection the reason says what the network knows, so that the app can say what to do:
   - `closed`: the computer answers that nothing listens there.
   - `firewall`: no answer, or one that there is no way, from a computer that has answered for its address in this network
