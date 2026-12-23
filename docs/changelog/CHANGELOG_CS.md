@@ -69,10 +69,11 @@
   tlačítko u knihy se jmenuje **Přidat do fronty** a kniha se přečte, až na ni přijde řada, s kapitolami, hlasem a
   nastavením, se kterými jste ji přidali. Karta Fronta ukazuje u každé knihy kapitolu a zbývající čas; můžete ji tam
   pozastavit, nechat pokračovat, zrušit nebo otevřít. Pozastavená kniha pustí další položku.
-* **Práce z karty Úpravy ve frontě:** každá práce na kartě Úpravy teď může počkat, až na ni přijde řada: dabing, převod
-  hlasu, nové namluvení, titulky, přepis, rozdělení na stopy i export ze Studia. Když se zrovna vytváří něco jiného,
-  tlačítko se jmenuje **Přidat do fronty** a hned můžete otevřít další soubor. Když je přepis nebo překlad připravený ke
-  kontrole, otevřete ho na kartě Úpravy z jeho řádku na kartě Fronta.
+* **Práce z karty Úpravy a trénink hlasu ve frontě:** každá práce na kartě Úpravy teď může počkat, až na ni přijde řada:
+  dabing, převod hlasu, nové namluvení, titulky, přepis, rozdělení na stopy i export ze Studia. Když se zrovna vytváří
+  něco jiného, tlačítko se jmenuje **Přidat do fronty** a hned můžete otevřít další soubor. Když je přepis nebo překlad
+  připravený ke kontrole, otevřete ho na kartě Úpravy z jeho řádku na kartě Fronta. Ve frontě může čekat i trénink
+  hlasu, jeden hlas po druhém, a z jeho řádku ho pozastavíte i obnovíte.
 * **Hlasy z Návrhu už nezní tlumeně:** ve 39 jazycích, které čte dots.tts, převzal navržený hlas tlumený zvuk „jako z
   trubky“ z nahrávky rodilého mluvčího, od níž se učí výslovnost. 48 takových nahrávek je nahrazeno čistými.
 * **Celé věty v japonštině, korejštině a čínštině se ZONOS3-Mini:** s hlasem, který mluví pomalu, ZONOS3-Mini přestal

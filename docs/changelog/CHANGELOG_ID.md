@@ -78,10 +78,11 @@
   tombol pada buku menjadi **Tambah ke antrean**, dan buku dibacakan saat gilirannya tiba, dengan bab, suara, dan
   pengaturan saat Anda menambahkannya. Tab Antrean menampilkan bab dan sisa waktu setiap buku; di sana Anda dapat
   menjeda, melanjutkan, membatalkan, atau membukanya. Buku yang dijeda memberi jalan bagi item berikutnya.
-* **Pekerjaan Sunting di antrean:** setiap pekerjaan di Sunting kini bisa menunggu gilirannya: sulih suara, konversi
-  suara, pengucapan ulang, subtitel, transkripsi, pemisahan menjadi trek, dan ekspor dari Studio. Saat hal lain sedang
-  dibuat, tombolnya menjadi **Tambah ke antrean**, dan Anda bisa langsung membuka file berikutnya. Saat transkrip atau
-  terjemahan siap ditinjau, barisnya di tab Antrean membukanya di Sunting.
+* **Pekerjaan Sunting dan pelatihan suara di antrean:** setiap pekerjaan di Sunting kini bisa menunggu gilirannya: sulih
+  suara, konversi suara, pengucapan ulang, subtitel, transkripsi, pemisahan menjadi trek, dan ekspor dari Studio. Saat
+  hal lain sedang dibuat, tombolnya menjadi **Tambah ke antrean**, dan Anda bisa langsung membuka file berikutnya. Saat
+  transkrip atau terjemahan siap ditinjau, barisnya di tab Antrean membukanya di Sunting. Pelatihan suara juga bisa
+  menunggu di antrean, satu suara demi satu, serta dijeda dan dilanjutkan dari barisnya.
 * **Suara dari Desain tidak lagi terdengar teredam:** pada 39 bahasa yang dibaca dots.tts, suara yang didesain ikut
   terdengar teredam, "seperti di dalam pipa", seperti rekaman penutur asli yang menjadi sumber pelafalannya. 48 rekaman
   itu diganti dengan rekaman yang jernih.

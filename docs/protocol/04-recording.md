@@ -167,7 +167,8 @@ pair is removed so that Applio picks the older valid one. At most 4 epochs of wo
 - **App side (not part of the wire protocol).** Closing the window while a training runs shows a dialog (Rune cannot veto
   a close, so the window hides and is reopened at once): "Pause and close" sends `train.pause` and quits on
   `train.paused`; "Keep training" dismisses it; "Close anyway" shuts the engine down (the engine stops Applio) and quits,
-  and the run is found again as an interrupted one at the next start. The Train tab shows `pause k/N` while a run is
+  and the run is found again as an interrupted one at the next start. A training is an item of the app's queue (see
+  `queue.json` in [Data folder](02-data.md)): `train.start` and `train.resume` are sent at its turn. The Train tab shows `pause k/N` while a run is
   paused, the Voices card "Paused k/N" (or "Interrupted k/N").
 - `voice.json` keys written by training: `training_run` (internal, only while running), `training_paused`
   (`epoch,total_epochs,model_name,paused_at,interrupted?` plus internals `steps_per_epoch,checkpoint_step,batch_size,

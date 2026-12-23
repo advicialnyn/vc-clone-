@@ -76,10 +76,12 @@
   del libro diventa **Metti in coda**, e il libro viene letto quando arriva il suo turno, con i capitoli, la voce e le
   impostazioni di quando lo hai aggiunto. La scheda Coda mostra il capitolo e il tempo rimanente di ogni libro; lì puoi
   metterlo in pausa, riprenderlo, annullarlo o aprirlo. Un libro in pausa lascia passare l’elemento successivo.
-* **I lavori di Modifica nella coda:** ora ogni lavoro di Modifica può aspettare il suo turno: doppiaggio, conversione
-  della voce, testo pronunciato di nuovo, sottotitoli, trascrizione, divisione in tracce ed esportazione da Studio.
-  Mentre viene generato altro, il pulsante diventa **Metti in coda**, e puoi aprire subito il file successivo. Quando
-  una trascrizione o una traduzione è pronta da rivedere, si apre in Modifica dalla sua riga nella scheda Coda.
+* **I lavori di Modifica e l'addestramento delle voci nella coda:** ora ogni lavoro di Modifica può aspettare il suo
+  turno: doppiaggio, conversione della voce, testo pronunciato di nuovo, sottotitoli, trascrizione, divisione in tracce
+  ed esportazione da Studio. Mentre viene generato altro, il pulsante diventa **Metti in coda**, e puoi aprire subito il
+  file successivo. Quando una trascrizione o una traduzione è pronta da rivedere, si apre in Modifica dalla sua riga
+  nella scheda Coda. Anche l'addestramento di una voce può aspettare nella coda, una voce dopo l'altra, e si mette in
+  pausa e si riprende dalla sua riga.
 * **Le voci di Design non suonano più ovattate:** in 39 delle lingue lette da dots.tts, una voce progettata prendeva il
   suono ovattato, «come in un tubo», della registrazione del madrelingua da cui impara la pronuncia. 48 di queste
   registrazioni sono state sostituite con registrazioni nitide.

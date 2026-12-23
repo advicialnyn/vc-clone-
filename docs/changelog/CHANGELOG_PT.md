@@ -74,10 +74,11 @@
   do livro passa a ser **Pôr na fila**, e o livro é lido quando chega a vez dele, com os capítulos, a voz e as
   configurações de quando você o adicionou. A aba Fila mostra o capítulo e o tempo restante de cada livro; nela você
   pode pausar, retomar, cancelar ou abrir o livro. Um livro pausado deixa o próximo item passar.
-* **Trabalhos de Editar na fila:** agora todo trabalho de Editar pode esperar a vez: dublagem, conversão de voz, texto
-  falado de novo, legendas, transcrição, separação em faixas e a exportação do Estúdio. Enquanto outra coisa é gerada, o
-  botão passa a ser **Pôr na fila**, e você já pode abrir o próximo arquivo. Quando uma transcrição ou tradução está
-  pronta para revisar, a linha dela na aba Fila a abre em Editar.
+* **Trabalhos de Editar e treinamento de vozes na fila:** agora todo trabalho de Editar pode esperar a vez: dublagem,
+  conversão de voz, texto falado de novo, legendas, transcrição, separação em faixas e a exportação do Estúdio. Enquanto
+  outra coisa é gerada, o botão passa a ser **Pôr na fila**, e você já pode abrir o próximo arquivo. Quando uma
+  transcrição ou tradução está pronta para revisar, a linha dela na aba Fila a abre em Editar. O treinamento de uma voz
+  também pode esperar na fila, uma voz após a outra, e ser pausado e retomado pela linha dele.
 * **Vozes do Design não soam mais abafadas:** em 39 dos idiomas que o dots.tts lê, uma voz criada pegava o som abafado,
   "como dentro de um cano", da gravação do falante nativo da qual aprende a pronúncia. 48 dessas gravações foram
   trocadas por gravações limpas.

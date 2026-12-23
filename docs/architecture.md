@@ -289,6 +289,12 @@ begin and cancel one, how much is left, and what its row shows. Its screen adds 
 end with `jobs::end`, `jobs::fail` or `jobs::not_made`; the queue does the order, the file, restarts and the tab. The
 Edit tab's jobs (`redub/turn.rs`, kind `dub`) are made this way. A transcript waits for the user in its item's `about`.
 
+A kind whose jobs can stop and go on gives its `Maker` a `Pauses`: how to pause, the method that goes on from the
+checkpoint, what forbids it now, and how to discard what is kept. `QueueState::job_paused` frees the slot, and
+`jobs::resume` puts the item at the first waiting place, where its next turn sends that method. An item cut off before it
+had a checkpoint begins again. Voice trainings (`train/turn.rs`, kind `train`) work this way. The engine's list of voices
+says which trainings are paused, so one that another program paused or discarded gets or loses its row there.
+
 ## Speech model: OmniVoice
 
 **OmniVoice** (k2-fsa, a 0.6B diffusion language model, CC BY-NC weights) speaks every language the app offers, 70 in

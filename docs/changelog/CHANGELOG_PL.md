@@ -76,10 +76,11 @@
   przycisk przy książce to **Dodaj do kolejki**, a książka jest czytana, gdy przyjdzie jej kolej, z rozdziałami, głosem
   i ustawieniami z chwili dodania. Zakładka Kolejka pokazuje przy każdej książce rozdział i pozostały czas; można ją tam
   wstrzymać, wznowić, anulować lub otworzyć. Wstrzymana książka przepuszcza następny element.
-* **Zadania z karty Montaż w kolejce:** każde zadanie z karty Montaż może teraz poczekać na swoją kolej: dubbing,
-  konwersja głosu, ponowne odczytanie, napisy, transkrypcja, podział na ścieżki i eksport ze Studia. Gdy powstaje coś
-  innego, przycisk to **Dodaj do kolejki**, a Ty możesz od razu otworzyć następny plik. Gdy transkrypcja lub tłumaczenie
-  czeka na sprawdzenie, otworzysz je na karcie Montaż z wiersza w zakładce Kolejka.
+* **Zadania z karty Montaż i trening głosu w kolejce:** każde zadanie z karty Montaż może teraz poczekać na swoją kolej:
+  dubbing, konwersja głosu, ponowne odczytanie, napisy, transkrypcja, podział na ścieżki i eksport ze Studia. Gdy
+  powstaje coś innego, przycisk to **Dodaj do kolejki**, a Ty możesz od razu otworzyć następny plik. Gdy transkrypcja
+  lub tłumaczenie czeka na sprawdzenie, otworzysz je na karcie Montaż z wiersza w zakładce Kolejka. Trening głosu też
+  może czekać w kolejce, jeden głos po drugim, a z jego wiersza można go wstrzymać i wznowić.
 * **Głosy z Tworzenia nie brzmią już głucho:** w 39 językach, które czyta dots.tts, utworzony głos przejmował głuchy
   dźwięk „jak z rury” z nagrania rodzimego mówcy, od którego uczy się wymowy. 48 takich nagrań zastąpiono czystymi.
 * **Całe zdania po japońsku, koreańsku i chińsku z ZONOS3-Mini:** z głosem, który mówi powoli, ZONOS3-Mini urywał w

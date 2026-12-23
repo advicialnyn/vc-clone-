@@ -225,8 +225,9 @@ manual install.
   version is waiting.
 - **Tabs** in the middle of the header: **Voice**, **Speak**, **Edit**, **Design**, **Queue**. Voice holds Record and
   Train: the **1 Record | 2 Train** switch at its top picks one. While a voice trains, the Voice tab shows the
-  progress (for example *Paused 115/300*). In a narrow window the tabs show only their icons. The Queue tab shows how
-  many texts, books and Edit jobs wait or are being made, as in *Queue (3)* (see [The queue](#the-queue)).
+  progress (for example *Paused 115/300*). Press that mark to pause the training or to go on with it. In a narrow
+  window the tabs show only their icons. The Queue tab shows how many texts, books, trainings and Edit jobs wait or are
+  being made, as in *Queue (3)* (see [The queue](#the-queue)).
 - **Commercial** turns [Commercial mode](#commercial-mode) on and off; its briefcase and switch are blue while the mode
   is on. It is next to the version pill, or on a Mac left of the status button. In a narrow window it has no name.
 - **Status button** on the right, with a sliders icon: the engine's state, *Ready*, *Loading models…*, *Training ·
@@ -961,13 +962,16 @@ Record**, or **Go to Speak** to use the voice zero-shot.
    *Training your voice*, *Building the voice index*), the epoch, the progress, the elapsed time and an estimate of
    the time left.
 
+While something else is being made or waits, the button reads **Add to queue**: the training starts by itself when its
+turn comes, see [Trainings in the queue](#trainings-in-the-queue).
+
 **How long it takes:** about 55 minutes for 300 epochs on 6.4 minutes of recordings on an RTX 4070 with 12 GB. The
 Voice > Train screen shows its own estimate before you start. Expect several hours on an Apple GPU and many hours
 without a GPU.
 
 While a voice trains, the GPU belongs to training: Edit and Speak make nothing (the status button says *Training ·
-speech paused*). Texts you add in Speak and jobs you add in Edit wait in [the queue](#the-queue) until the training
-pauses or ends. You can still use the other screens. When training finishes, the speech models reload (about half a
+speech paused*). Texts you add in Speak, jobs you add in Edit and trainings of other voices wait in
+[the queue](#the-queue) until the training pauses or ends. You can still use the other screens. When training finishes, the speech models reload (about half a
 minute) and the voice is marked *Trained*. Press **Go to Speak**.
 
 ### Pause and resume
@@ -976,7 +980,10 @@ minute) and the voice is marked *Trained*. Press **Go to Speak**.
   the next saved checkpoint, which is written every 5 epochs, so pausing can take up to about a minute. At most a few
   epochs of work are lost.
 - While paused, **Speak and Edit work again**. The Voice tab, Voice > Train and the voice card show *Paused 115/300*.
-- Press **Resume** (available once the speech models have loaded again) to continue from the saved epoch.
+- Press **Resume** to continue from the saved epoch. While something else is being made, the training goes on right after
+  it, before the other items of the queue.
+- **Pause** and **Resume** are on Voice > Train, on the training's row in the Queue tab and on the mark in the top bar.
+  They do the same everywhere.
 - **Discard** throws the paused run away. **Cancel** during a training stops it and discards its progress; the voice
   keeps its previous model, if it had one.
 
@@ -984,10 +991,11 @@ minute) and the voice is marked *Trained*. Press **Go to Speak**.
 
 If you close the window while a voice trains, the app asks first (*Training is running*):
 
-- **Pause and close:** waits for the next checkpoint, then closes. Resume later from Voice > Train.
+- **Pause and close:** waits for the next checkpoint, then closes. Resume later from Voice > Train or the Queue tab.
 - **Keep training:** cancels the close.
 - **Close anyway:** closes at once. On the next start the run shows as *Interrupted* and can be resumed from the last
-  checkpoint (if learning had not started yet, there is no checkpoint and the run starts over).
+  checkpoint (if learning had not started yet, there is no checkpoint, and the training starts again from its beginning
+  by itself).
 
 The same recovery applies after a crash or a power cut.
 
@@ -1150,9 +1158,9 @@ again, in about 10 seconds.
 
 ### The queue
 
-Every text you generate in Speak, every book you read in **Book** and every job you start in **Edit** is an item in the
-queue. Mimvox makes the items one after another, in the order you added them, unless you move one up with **Make next**,
-so you can add many of them and leave the computer to work, even overnight. An item keeps the voice, language, model,
+Every text you generate in Speak, every book you read in **Book**, every voice you train and every job you start in
+**Edit** is an item in the queue. Mimvox makes the items one after another, in the order you added them, unless you move
+one up with **Make next**, so you can add many of them and leave the computer to work, even overnight. An item keeps the voice, language, model,
 speed, format and other settings it was added with: what you change in Speak later applies only to what you add after
 that. Only a text's model can be changed later, in the Queue tab.
 
@@ -1169,7 +1177,8 @@ The tab shows the texts in three sections:
 | **Finished** | made, failed and stopped items, the newest first; a failed one says why | a made item: play, **Make again with…**, **Export as…**, **Show in folder**, **Open in Speak**, **Remove**; a failed or stopped one: the model, **Open in Speak**, **Try again**, **Remove** |
 
 A book has the label **Book** and its own buttons, see [Books in the queue](#books-in-the-queue). A job from Edit has the
-label **Edit**, see [Edit jobs in the queue](#edit-jobs-in-the-queue).
+label **Edit**, see [Edit jobs in the queue](#edit-jobs-in-the-queue). A training has the label **Train**, see
+[Trainings in the queue](#trainings-in-the-queue).
 
 Some of these buttons are only an icon; point at one to see its name.
 
@@ -1198,11 +1207,9 @@ Some of these buttons are only an icon; point at one to see its name.
   the item's row, at the top of the tab and in Speak. The queue goes on when you press **Resume queue**, for example
   after closing other programs, or when you remove that item or give it another model. If you had paused the queue
   yourself, it stays paused until you press **Resume queue**.
-- **Work that is already running goes first.** The queue holds texts, books and Edit jobs. While a voice trains or Design
-  works, it waits, and a line at the top of the tab says for what (*Waiting: A voice is
-  training.*; not while the queue is paused). It goes on by itself afterwards.
-- **To start other work while items wait**, such as a training, Design, moving the data folder or a change in Modules,
-  press **Pause queue**: the work can start when the item being made is done. Otherwise the next item starts first.
+- **Work that is already running goes first.** The queue holds texts, books, trainings and Edit jobs. While Design
+  works, it waits, and a line at the top of the tab says for what (not while the queue is paused). It goes on by itself afterwards.
+- **To start other work while items wait**, such as Design, moving the data folder or a change in Modules, press **Pause queue**: the work can start when the item being made is done. Otherwise the next item starts first.
   Press **Resume queue** once the work runs, and the queue goes on after it.
 - **After a restart** the queue comes back and goes on by itself, unless it was paused, by you or because a model did
   not fit in memory. An item that was being made when the app closed or the engine stopped is made again from its
@@ -1264,6 +1271,28 @@ job is added: open another file and add that one too.
   next item starts.
 - **A video with subtitles** is made at once, without a row in the queue, when only a book is being read: it does not
   slow the book down.
+
+#### Trainings in the queue
+
+A voice training is an item of the queue. It keeps the voice and the number of epochs you added it with. The recordings
+are the ones the voice has when its turn comes: what you record or delete until then counts.
+
+- **One per voice:** a voice with a training that waits, runs or is paused cannot be added again. Voice > Train shows
+  that training and has **Open Queue**. Trainings of different voices can wait one behind the other.
+- **While it runs**, its row shows the stage, the progress, the epoch and the time left, and has **Pause** and **Stop**.
+  **Stop** is the **Cancel** of Voice > Train and asks the same question.
+- **A paused training** does not hold the queue: the next item starts. **Resume** goes on right after what is being made,
+  before the other items that wait.
+- **Remove** takes a waiting training off the list. On a paused one it discards the training, as **Discard** does, and
+  asks first.
+- **A finished training** has **Go to Speak**, which opens Speak with that voice.
+- **When it cannot start**, for example because the voice was deleted or too few recordings are left, the training fails,
+  its row says why, and the next item starts.
+- **After a restart** a training that waited still waits. One that was running is *Interrupted* and has **Resume**; when it
+  had no checkpoint yet, it starts again from its beginning.
+- **A training started or paused by another program**, through the [API](#settings-the-local-api) or MCP, gets a row too.
+- **Commercial mode:** a training is made in the mode that is on when its turn comes. A voice for personal use only does
+  not train in Commercial mode, and its row says why.
 
 #### Changing a text
 

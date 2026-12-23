@@ -236,6 +236,9 @@ the quick check, and only then delete the old directory.
                                              #  the tab notes: its mode, the language of a dub, and the lines to review or the
                                              #  tracks to edit; "needed" is true until the user used them. A
                                              #  finished one has {} as "params", and the "path" and "video" of its result.
+                                             #  An item of kind "train" has the same shape: "method" is "train.start", or
+                                             #  "train.resume" once it goes on from a checkpoint, and "about" holds its
+                                             #  "epochs", the "epoch" of the checkpoint and "interrupted".
                                              #  An item of another "kind" (a missing one means "speak"), or one
                                              #  that does not parse, is not shown or run and is written back as it was, after
                                              #  the others. "next_id" stays above the ids of all items
