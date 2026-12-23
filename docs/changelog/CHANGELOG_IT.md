@@ -24,6 +24,9 @@
 * **RX 6700, 6600 e 6500 su Linux:** queste schede ora eseguono i modelli sulla scheda grafica; la build di PyTorch per
   Linux contiene codice solo per il chip delle RX 6800 e 6900, che anche le altre RX 6000 eseguono. Non ancora provato
   su una di queste schede.
+* **Sottotitoli nei video fatti in Docker:** all'immagine Docker mancavano i font e una libreria di sistema, quindi un
+  video doppiato usciva senza sottotitoli sullo schermo e l'esportazione di un video con sottotitoli non riusciva. Ora
+  funzionano entrambi.
 * **I segni d'accento nel testo ucraino e russo con ZONOS3-Mini:** un segno d'accento (un + prima della vocale accentata
   o un accento acuto) arrivava a ZONOS3-Mini come maiuscola, che spesso ignorava. Ora gli arriva come accento acuto dopo
   la vocale, che segue più spesso.
