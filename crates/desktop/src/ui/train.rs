@@ -737,20 +737,23 @@ fn setup_view(s: &AppState, p: &Palette) -> El {
         Some(e) => tf("speed.about_here", &[("time", &fmt_dur(epochs as f32 * e))]),
         None => estimate(backend, epochs),
     };
-    let queued = super::queue::waits_turn(s);
-    let why = super::queue::view::why_it_waits(s).filter(|_| queued);
+    let queued = super::queue::waits_turn(s) || shell::models_away(s).is_some();
+    let why = super::queue::view::why_it_would_wait(s).filter(|_| queued);
+    let trained = voices::active_voice_info(s).is_some_and(|v| v.trained);
+    let label = match (trained, queued) {
+        (false, false) => t("train.start"),
+        (false, true) => t("speak.add_to_queue"),
+        (true, false) => t("train.train_again"),
+        (true, true) => format!("{} · {}", t("train.train_again"), t("speak.add_to_queue")),
+    };
     out.child(
         col()
             .w_full()
             .items_center()
             .gap(10.0)
             .pt(6.0)
-            .child(kit::big_button(
-                p,
-                &if queued { t("speak.add_to_queue") } else { t("train.start") },
-                can_train,
-                turn::add,
-            ))
+            .children(trained.then(|| text(t("train.again_replaces")).font(ty::CAPTION).color(p.text_dim).wrap()))
+            .child(kit::big_button(p, &label, can_train, turn::add))
             .children(why.map(|why| text(why).font(ty::CAPTION).color(p.warn).wrap()))
             .child(text(est).font(ty::CAPTION).color(p.text_dim))
             .child(text(t("train.keep_using")).font(ty::CAPTION).color(p.text_faint)),

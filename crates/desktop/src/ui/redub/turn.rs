@@ -17,6 +17,7 @@ pub(in crate::ui) static MAKER: Maker = Maker {
         item.needed().then(|| Question::remove(lost))
     },
     pauses: None,
+    not_again: |_, _| None,
 };
 
 /// What the tab notes on its item.

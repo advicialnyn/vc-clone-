@@ -590,6 +590,134 @@ fn an_edit_job_cannot_be_paused() {
     assert_eq!(s.queue.running(), Some(id));
 }
 
+fn fails(s: &mut AppState, said: &str) {
+    event(s, "train.error", "job-1", json!({ "code": "internal", "message": said }));
+}
+
+/// The list again, with the voice trained at that time.
+fn trained(s: &mut AppState, voice: &str, at: &str) {
+    if !shell::voices_loading(s) {
+        shell::refresh_voices(s);
+    }
+    let of = |v: &shell::VoiceInfo| {
+        let made = v.id == voice;
+        json!({ "id": v.id, "name": v.name, "trained": made, "trained_at": made.then_some(at) })
+    };
+    let voices: Vec<Value> = s.shell.voices.iter().map(of).collect();
+    answer(s, "voices.list", Ok(json!({ "voices": voices })));
+}
+
+fn failed_once() -> AppState {
+    let mut s = app();
+    add(&mut s);
+    learns(&mut s);
+    fails(&mut s, "No.");
+    listed_with(&mut s, &[]);
+    s
+}
+
+#[test]
+fn a_new_training_takes_the_place_of_the_old_row_of_its_voice() {
+    let mut s = failed_once();
+    assert_eq!(states(&s), [("My voice", Failed)]);
+    add(&mut s);
+    assert_eq!(states(&s), [("My voice", Running)]);
+    learns(&mut s);
+    cancel(&mut s);
+    event(&mut s, "train.error", "job-1", json!({ "code": "cancelled", "message": "x" }));
+    listed_with(&mut s, &[]);
+    assert_eq!(states(&s), [("My voice", Stopped)]);
+    progress(&mut s, "job-9", "my-voice", 40);
+    assert_eq!(states(&s), [("My voice", Running)], "started by another program");
+}
+
+#[test]
+fn a_file_with_two_trainings_of_a_voice_makes_one() {
+    let mut s = failed_once();
+    s.queue.set_paused(true);
+    let v = s.shell.voices[0].clone();
+    s.queue.add_job(new_job(&v, &Notes { epochs: 300, ..Default::default() }), 0.0);
+    s.queue.set_paused(false);
+    queue::settle(&mut s);
+    assert_eq!(states(&s), [("My voice", Running)]);
+}
+
+#[test]
+fn try_again_makes_no_second_training_of_a_voice() {
+    let _heavy = crate::ui::CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+    type Other = fn(&mut AppState);
+    let others: [(Status, Other); 3] = [
+        (Waiting, |_| ()),
+        (Running, |s| {
+            s.queue.set_paused(false);
+            queue::settle(s);
+        }),
+        (Paused, |s| listed_with(s, &[("my-voice", 115, false)])),
+    ];
+    for (status, other) in others {
+        let mut s = failed_once();
+        s.queue.set_paused(true);
+        let v = s.shell.voices[0].clone();
+        let id = s.queue.add_job(new_job(&v, &Notes { epochs: 300, ..Default::default() }), 0.0);
+        other(&mut s);
+        assert_eq!(s.queue.get(id).unwrap().status, status);
+        if status != Waiting {
+            // An older file can hold a failed row beside it.
+            let old = s.queue.add_job(new_job(&v, &Notes::default()), 0.0);
+            s.queue.failed(old, "No.".into());
+        }
+        let before = states(&s).len();
+        let old = s.queue.items.iter().find(|i| i.status == Failed).unwrap().id;
+        queue::retry(&mut s, old);
+        queue::retry_failed(&mut s);
+        assert_eq!((s.queue.get(old).unwrap().status, states(&s).len()), (Failed, before), "{status:?}");
+        s.screen = Screen::Queue;
+        let rt = window(s);
+        let button = rt.elements().iter().find(|e| e.key.as_deref() == Some(&format!("queue-retry-{old}"))).cloned();
+        assert!(button.is_some_and(|b| !b.focusable && b.help == Some(t("train.again_open"))), "{status:?}");
+        assert!(!rt.elements().iter().any(|e| e.key.as_deref() == Some("queue-try-failed")), "nothing to try");
+    }
+}
+
+#[test]
+fn a_voice_trained_since_is_not_trained_again_by_the_queue() {
+    let _heavy = crate::ui::CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+    let mut s = failed_once();
+    trained(&mut s, "my-voice", "2026-12-23T10:00:00");
+    queue::retry_failed(&mut s);
+    queue::settle(&mut s);
+    assert_eq!((states(&s), methods(&s)), (vec![("My voice", Failed)], vec![START]));
+    s.screen = Screen::Queue;
+    let rt = window(s);
+    let said = format!("No. · {}", t("train.again_trained"));
+    assert!(says(&rt, &said), "the row says it");
+
+    let mut s = app();
+    s.queue.set_paused(true);
+    add(&mut s);
+    trained(&mut s, "my-voice", "2026-12-23T10:00:00");
+    s.queue.set_paused(false);
+    queue::settle(&mut s);
+    assert_eq!((states(&s)[0].1, why(&s, 0)), (Failed, t("train.again_trained").as_str()), "trained while it waited");
+    assert!(methods(&s).is_empty());
+}
+
+#[test]
+fn a_trained_voice_is_trained_again_from_the_tab_only_which_says_so() {
+    let _heavy = crate::ui::CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+    let mut s = app();
+    trained(&mut s, "my-voice", "2026-12-23T10:00:00");
+    let mut rt = window(s);
+    assert!(says(&rt, &t("train.again_replaces")) && !labels(&rt).contains(&t("train.start")));
+    click(&mut rt, &format!("big-{}", t("train.train_again")));
+    assert_eq!(states(&rt.state), [("My voice", Running)]);
+    learns(&mut rt.state);
+    fails(&mut rt.state, "No.");
+    trained(&mut rt.state, "my-voice", "2026-12-23T10:00:00");
+    queue::retry_failed(&mut rt.state);
+    queue::settle(&mut rt.state);
+    assert_eq!(methods(&rt.state), [START], "its old model stays until the user asks on the tab");
+}
 #[test]
 fn a_press_on_the_mark_opens_the_tab_and_changes_no_training() {
     let _heavy = crate::ui::CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());

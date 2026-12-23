@@ -29,6 +29,8 @@ pub struct Maker {
     /// What Stop or Remove asks first; `None` where nothing is lost.
     pub asks: fn(&Item) -> Option<Question>,
     pub pauses: Option<Pauses>,
+    /// Why Try again is refused.
+    pub not_again: fn(&AppState, &Item) -> Option<String>,
 }
 
 /// For a kind whose jobs can stop and go on later.
@@ -403,6 +405,10 @@ pub fn cancel(s: &mut AppState) {
     if let Some(maker) = kind.and_then(maker) {
         (maker.cancel)(s);
     }
+}
+
+pub fn not_again(s: &AppState, item: &Item) -> Option<String> {
+    (maker(item.kind)?.not_again)(s, item)
 }
 
 pub fn question(item: &Item) -> Option<Question> {

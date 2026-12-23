@@ -562,6 +562,9 @@ fn no_texts(s: &AppState) -> bool {
 }
 
 pub fn retry(s: &mut AppState, id: u64) {
+    if !s.queue.get(id).is_some_and(|item| jobs::not_again(s, item).is_none()) {
+        return;
+    }
     let alone = no_texts(s);
     s.queue.retry(id);
     if alone && !no_texts(s) {

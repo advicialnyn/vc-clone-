@@ -1280,7 +1280,10 @@ A voice training is an item of the queue. It keeps the voice and the number of e
 are the ones the voice has when its turn comes: what you record or delete until then counts.
 
 - **One per voice:** a voice with a training that waits, runs or is paused cannot be added again. Voice > Train shows
-  that training and has **Open Queue**. Trainings of different voices can wait one behind the other.
+  that training and has **Open Queue**. Trainings of different voices can wait one behind the other. A new training takes
+  the place of the voice's failed or stopped row.
+- **Try again** is not for a voice that is trained now: its row says so. To train it again, use Voice > Train, where the
+  button reads **Train again**. The new training replaces the voice's model.
 - **While it runs**, its row shows the stage, the progress, the epoch and the time left, and has **Pause** and **Stop**.
   **Stop** is the **Cancel** of Voice > Train and asks the same question.
 - **A paused training** does not hold the queue: the next item starts. **Resume** goes on right after what is being made,

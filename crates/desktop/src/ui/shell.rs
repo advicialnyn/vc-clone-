@@ -51,6 +51,7 @@ pub struct VoiceInfo {
     pub parts: u32,
     pub trained: bool,
     pub trained_epochs: u32,
+    pub trained_at: Option<String>,
     pub paused: Option<PausedTraining>,
     pub language: String,
     /// Languages with their own `reference_<lang>.wav`.
@@ -97,6 +98,7 @@ impl VoiceInfo {
             parts: v.get("parts").and_then(Value::as_u64).unwrap_or(0) as u32,
             trained: v.get("trained").and_then(Value::as_bool).unwrap_or(false),
             trained_epochs: v.get("trained_epochs").and_then(Value::as_u64).unwrap_or(0) as u32,
+            trained_at: v.get("trained_at").and_then(Value::as_str).map(str::to_owned),
             paused: v
                 .get("training_paused")
                 .filter(|p| p.is_object())

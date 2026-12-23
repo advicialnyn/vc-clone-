@@ -27,6 +27,7 @@ pub(in crate::ui) static MAKER: Maker = Maker {
         blocked,
         discard: |s, item| super::discard(s, &item.voice_id),
     }),
+    not_again,
 };
 
 /// What the tab notes on its item.
@@ -37,6 +38,8 @@ struct Notes {
     /// The epoch of the checkpoint it goes on from.
     epoch: u32,
     interrupted: bool,
+    /// When the voice had been trained, as this training was added.
+    trained_at: Option<String>,
 }
 
 fn notes(item: &queue::Item) -> Arc<Notes> {
@@ -56,6 +59,34 @@ fn is_open(item: &queue::Item) -> bool {
 /// The voice's training that waits, runs or is paused.
 pub(super) fn of_voice<'a>(s: &'a AppState, voice: &str) -> Option<&'a queue::Item> {
     s.queue.items.iter().find(|i| i.kind == Kind::Train && i.voice_id == voice && is_open(i))
+}
+
+fn gave_up(i: &queue::Item, voice: &str) -> bool {
+    i.kind == Kind::Train && i.voice_id == voice && matches!(i.status, Status::Failed | Status::Stopped)
+}
+
+/// A voice has one row: its next training takes the place of those that failed or were stopped.
+fn drop_old(s: &mut AppState, voice: &str, but: Option<u64>) {
+    let old = |i: &&queue::Item| Some(i.id) != but && gave_up(i, voice);
+    let old: Vec<u64> = s.queue.items.iter().filter(old).map(|i| i.id).collect();
+    for id in old {
+        s.queue.remove(id);
+    }
+}
+
+fn voice_of<'a>(s: &'a AppState, item: &queue::Item) -> Option<&'a shell::VoiceInfo> {
+    s.shell.voices.iter().find(|v| v.id == item.voice_id)
+}
+
+fn trained_since(s: &AppState, item: &queue::Item) -> bool {
+    voice_of(s, item).is_some_and(|v| v.trained && v.trained_at != notes(item).trained_at)
+}
+
+fn not_again(s: &AppState, item: &queue::Item) -> Option<String> {
+    if of_voice(s, &item.voice_id).is_some() {
+        return Some(t("train.again_open"));
+    }
+    voice_of(s, item).filter(|v| v.trained).map(|_| t("train.again_trained"))
 }
 
 /// The epoch and the total of a training that goes on at its turn, of any voice without `voice`.
@@ -95,7 +126,7 @@ fn new_job(v: &shell::VoiceInfo, notes: &Notes) -> NewJob {
         method: START,
         params: json!({ "voice_id": v.id, "epochs": notes.epochs }),
         source: None,
-        about: json!(notes),
+        about: json!(Notes { trained_at: v.trained_at.clone(), ..notes.clone() }),
     }
 }
 
@@ -109,9 +140,10 @@ pub(super) fn add(s: &mut AppState) {
     let voice = v.id.clone();
     if !is_training(s) {
         s.train.phase = Phase::Idle;
-        s.train.voice_id = Some(voice);
+        s.train.voice_id = Some(voice.clone());
     }
     s.train.note = None;
+    drop_old(s, &voice, None);
     jobs::add(s, new);
 }
 
@@ -120,6 +152,7 @@ fn begin(s: &mut AppState, item: &queue::Item) -> bool {
         return false;
     }
     let id = item.id;
+    drop_old(s, &item.voice_id, Some(id));
     let Some(v) = s.shell.voices.iter().find(|v| v.id == item.voice_id).cloned() else {
         jobs::fail(s, id, tf("train.voice_gone", &[("voice", &item.voice)]));
         return false;
@@ -132,6 +165,10 @@ fn begin(s: &mut AppState, item: &queue::Item) -> bool {
     let goes_on = item.goes_on() && v.paused.is_some();
     if let Some(saved) = v.paused.as_ref().filter(|_| !goes_on) {
         pause_item(s, id, saved);
+        return false;
+    }
+    if !goes_on && trained_since(s, item) {
+        jobs::fail(s, id, t("train.again_trained"));
         return false;
     }
     let notes = notes(item);
@@ -284,7 +321,10 @@ pub(super) fn heard(s: &mut AppState, ev: &crate::engine::protocol::Event) {
     let total = ev.data["total_epochs"].as_u64().unwrap_or_default() as u32;
     let id = match of_voice(s, voice) {
         Some(item) => item.id,
-        None => s.queue.add_job(new_job(&v, &Notes::default()), history::now_unix()),
+        None => {
+            drop_old(s, voice, None);
+            s.queue.add_job(new_job(&v, &Notes::default()), history::now_unix())
+        }
     };
     note(s, id, |notes| notes.epochs = total);
     s.queue.started(id);
@@ -301,8 +341,7 @@ pub(in crate::ui) fn listed(s: &mut AppState) -> bool {
     let mut changed = false;
     for v in s.shell.voices.clone() {
         let Some(saved) = &v.paused else { continue };
-        let failed = |i: &&queue::Item| i.kind == Kind::Train && i.voice_id == v.id && i.status == Status::Failed;
-        let known = of_voice(s, &v.id).or_else(|| s.queue.items.iter().rfind(failed));
+        let known = of_voice(s, &v.id).or_else(|| s.queue.items.iter().rfind(|i| gave_up(i, &v.id)));
         if known.is_some_and(|i| i.goes_on() && i.status == Status::Waiting) {
             continue;
         }
@@ -315,6 +354,7 @@ pub(in crate::ui) fn listed(s: &mut AppState) -> bool {
         let known = known.map(|i| i.id);
         let id = known.unwrap_or_else(|| s.queue.add_job(new_job(&v, &Notes::default()), history::now_unix()));
         pause_item(s, id, saved);
+        drop_old(s, &v.id, None);
         changed = true;
     }
     let checkpoint = |i: &queue::Item| s.shell.voices.iter().any(|v| v.id == i.voice_id && v.paused.is_some());
@@ -379,6 +419,12 @@ fn row(s: &AppState, p: Palette, item: &queue::Item) -> Row {
         Status::Failed => Vec::new(),
     };
     said.extend(item.error.clone());
+    if gave_up(item, &item.voice_id) && trained_since(s, item) {
+        let trained = t("train.again_trained");
+        if item.error.as_ref() != Some(&trained) {
+            said.push(trained);
+        }
+    }
     let voice = item.voice_id.clone();
     let there = item.status == Status::Done && s.shell.voices.iter().any(|v| v.id == voice);
     let speak = there.then(|| {

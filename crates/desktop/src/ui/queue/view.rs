@@ -90,9 +90,14 @@ pub(in crate::ui) fn paused_note(s: &AppState) -> Option<String> {
     })
 }
 
-/// Why what is added now does not start.
+#[cfg(test)]
 pub(in crate::ui) fn why_it_waits(s: &AppState) -> Option<String> {
     paused_note(s).or_else(|| held_by(s).map(|why| tf("queue.waits_for", &[("why", &why)])))
+}
+
+/// Why what is added now would not start.
+pub(in crate::ui) fn why_it_would_wait(s: &AppState) -> Option<String> {
+    paused_note(s).or_else(|| held_by(s).map(|why| tf("queue.starts_after", &[("why", &why)])))
 }
 
 fn held_by(s: &AppState) -> Option<String> {
@@ -120,7 +125,7 @@ fn header(s: &AppState, p: Palette, clearable: bool) -> El {
         .key("queue-pause")
         .on_press(|s| s.queue.set_paused(!s.queue.paused));
     let pause = if paused { pause } else { pause.help(t("queue.pause_help")) };
-    let failed = s.queue.items.iter().any(|i| i.status == Status::Failed);
+    let failed = s.queue.items.iter().any(|i| i.status == Status::Failed && jobs::not_again(s, i).is_none());
     let again = Button::new(t("queue.retry_failed")).small().key("queue-try-failed").on_press(|s| {
         s.queue.asks = None;
         super::retry_failed(s);
@@ -459,7 +464,7 @@ fn job_row(s: &AppState, p: Palette, item: &Item, maker: &jobs::Maker) -> El {
                 .children(part.map(|part| el().w(BOOK_BAR_W).child(progress_bar(p, Some(part)))))
                 .children(can_be_next.then(|| next_button(p, id)))
                 .children(buttons)
-                .children(again.then(|| retry_button(p, id, None)))
+                .children(again.then(|| retry_button(p, id, (maker.not_again)(s, item))))
                 .children(maker.pauses.as_ref().and_then(|pauses| pause_or_resume(s, p, item, pauses)))
                 .child(end),
         )
