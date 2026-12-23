@@ -12,6 +12,7 @@ use crate::engine::protocol::NativeVoice;
 use crate::i18n::{t, tf};
 use crate::state::AppState;
 use serde::{Deserialize, Serialize};
+use serde_json::value::RawValue;
 use std::path::PathBuf;
 
 pub const MAX_STARTS: u8 = 3;
@@ -107,6 +108,8 @@ pub struct Made {
 pub struct QueueState {
     /// Oldest first.
     pub items: Vec<Item>,
+    /// Items of a later version, only written back.
+    kept: Vec<Box<RawValue>>,
     pub paused: bool,
     /// The engine's sentence, when the queue paused itself.
     paused_why: Option<String>,
@@ -131,6 +134,7 @@ impl Default for QueueState {
     fn default() -> Self {
         QueueState {
             items: Vec::new(),
+            kept: Vec::new(),
             paused: false,
             paused_why: None,
             next_id: 1,
@@ -338,6 +342,7 @@ impl QueueState {
             paused_why: self.paused_why.clone(),
             next_id: self.next_id,
             items: self.items.clone(),
+            kept: self.kept.clone(),
         }
     }
 
@@ -346,6 +351,7 @@ impl QueueState {
         let cursor = file.items.iter().rfind(|i| i.status.finished()).map(|i| i.id);
         *self = QueueState {
             items: file.items,
+            kept: file.kept,
             paused: file.paused,
             paused_why: file.paused_why,
             next_id: file.next_id,
@@ -401,7 +407,7 @@ impl QueueState {
                 if let (Some(_), Some(from), Some(to)) = (file, from, to) {
                     store::moved(&mut self.items, &from, &to);
                 }
-                self.dirty |= !self.items.is_empty();
+                self.dirty |= !(self.items.is_empty() && self.kept.is_empty());
                 self.loaded = true;
             }
         }
@@ -1072,6 +1078,7 @@ mod run_tests {
         assert_eq!((status(&s, a), s.queue.get(a).unwrap().error.as_deref()), (Status::Failed, Some(NO_ROOM)));
         assert_eq!((s.queue.paused, s.queue.paused_why()), (false, None));
 
+        s.queue.items[0].added = 1.0;
         let mut restarted = QueueState::default();
         restarted.load(serde_json::from_value(json!(s.queue.file())).unwrap());
         assert_eq!((restarted.paused, restarted.get(a), restarted.first_waiting()), (false, s.queue.get(a), Some(b)));
