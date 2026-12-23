@@ -722,6 +722,13 @@
                   "type": "string",
                   "description": "Chapter title"
                 },
+                "number": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "The chapter's place in the source; null where it is not known"
+                },
                 "words": {
                   "type": "integer",
                   "description": "Words"
@@ -1099,6 +1106,18 @@
           "id": {
             "type": "string",
             "description": "Book id"
+          },
+          "numbers": {
+            "type": "array",
+            "description": "As for book.add",
+            "items": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 1,
+              "maximum": 99999
+            }
           },
           "voice_id": {
             "type": "string",
@@ -1532,6 +1551,13 @@
                   "type": "string",
                   "description": "Chapter title"
                 },
+                "number": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "The chapter's place in the source; null where it is not known"
+                },
                 "words": {
                   "type": "integer",
                   "description": "Words"
@@ -1630,7 +1656,7 @@
                 },
                 "number": {
                   "type": "integer",
-                  "description": "The chapter's place in the source, for its file name"
+                  "description": "The chapter's place in the source, 1 to 99999, for its file name and its place in the M4B. Chapters without it come after the others"
                 }
               },
               "required": [
@@ -1641,13 +1667,14 @@
           },
           "numbers": {
             "type": "array",
-            "description": "The places in the source of the chapters the book has, by their index; null where it is not known. For a book started without number",
+            "description": "The places in the source of the chapters the book has, by their index; null where it is not known. The M4B goes by them, and no file is renamed. Left alone while a chapter has no place, given or from before",
             "items": {
               "type": [
                 "integer",
                 "null"
               ],
-              "minimum": 1
+              "minimum": 1,
+              "maximum": 99999
             }
           },
           "voice_id": {
@@ -2076,6 +2103,13 @@
                   "type": "string",
                   "description": "Chapter title"
                 },
+                "number": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "The chapter's place in the source; null where it is not known"
+                },
                 "words": {
                   "type": "integer",
                   "description": "Words"
@@ -2266,6 +2300,18 @@
           "id": {
             "type": "string",
             "description": "Book id"
+          },
+          "numbers": {
+            "type": "array",
+            "description": "As for book.add",
+            "items": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 1,
+              "maximum": 99999
+            }
           },
           "voice_id": {
             "type": "string",
@@ -2561,7 +2607,7 @@
                 },
                 "number": {
                   "type": "integer",
-                  "description": "The chapter's place in the source, for its file name"
+                  "description": "The chapter's place in the source, 1 to 99999, for its file name and its place in the M4B. Chapters without it come after the others"
                 }
               },
               "required": [
@@ -2571,9 +2617,13 @@
             }
           },
           "total": {
-            "type": "integer",
+            "type": [
+              "integer",
+              "null"
+            ],
             "description": "Number of chapters in the whole source, for the width of the numbers in the file names; default: the chapters given",
-            "minimum": 1
+            "minimum": 1,
+            "maximum": 99999
           },
           "voice_id": {
             "type": "string",

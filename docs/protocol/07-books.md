@@ -66,6 +66,7 @@ only shows it.
   chapter over 4 GB is written as RF64.
 - `m4b`: after the last chapter, one `<title>.m4b` (AAC 96 kbps mono, a chapter mark per chapter, `genre`
   Audiobook) in the book's folder, when ffmpeg with an AAC encoder is there (else `m4b` is `null` in `book.done`).
+  When the file of a finished chapter is gone, the book ends with `book.error` `not_found`, which names the chapter.
 - `ref` (a non-empty string; `null` or left out for none): the client's own name for the project, stored in
   `book.json` and shown in summaries. When a project with this `ref` exists (the oldest, found by scanning every
   `book.json`), nothing is created and the request's other fields are not used or checked: a running project answers
@@ -108,11 +109,14 @@ only shows it.
   over the searches).
 
 ## `book.add` / `book.resume` / `book.pause` / `book.cancel`
-- A chapter's file and its place in the M4B go by `number`, its place in the source, in `book.start` and `book.add`.
-  Without it the chapters are counted on. The width of the numbers is set at `book.start` by `total`, the number of
-  chapters in the whole source, and stays; no file is renamed, and a name another chapter has gets ` (2)`.
-- `numbers` in `book.add` gives the places of the chapters the book has, by their index (`null`: not known): a book
-  started without `number` then has its M4B in order, under the file names it has.
+- A chapter's file and its place in the M4B go by `number`, its place in the source (1 to 99999, any other value counts
+  as none), in `book.start` and `book.add`. Chapters without it are counted on after the highest number of the call and
+  of the book, in the order given; when no chapter of a `book.start` has one, they are 1, 2, 3 in the order given.
+- The width of the numbers is set at `book.start` by `total`, the number of chapters in the whole source (at most 99999;
+  `null` as left out), and stays. No file is renamed, and a name another chapter has gets ` (2)`.
+- `numbers` in `book.add`, `book.resume` and `book.reread` gives the places of the chapters the book has, by their index
+  (`null`: not known). `book.get` returns them as `number`. A book started without `number` then has its M4B in order,
+  under the file names it has. While a chapter has no place, given or from before, `numbers` changes nothing.
   The speakers of the new chapters' lines are found first when the book is read with several voices.
 - The settings `book.resume`, `book.reread`, `book.add` and `book.settings` take replace the book's for the chapters
   read from then on.
@@ -138,6 +142,8 @@ only shows it.
 ## `book.reread` / `book.play`
 - `book.reread` leaves the book `paused` (`new` when nothing is made), or `done` when every chapter is still made;
   `book.resume` reads on. While it runs, `book.resume` and `book.start` of the book answer `busy`.
+- A chapter whose file another chapter has too (books of 0.13.3 and earlier) leaves the file there and gets one of its
+  own.
 - `book.play` decodes into `<data>/tmp/play/book-<id>-<NNN>.wav`, gone at the next engine start.
 
 ## Short of memory

@@ -61,6 +61,7 @@ QUALITY_CHECKS = True
 ENCODE_QUALITY = "standard"
 M4B_BITRATE = "96k"
 MAX_CHARS = 20_000_000
+MAX_CHAPTERS = 99_999  # five digits in a file name; a book of MAX_CHARS has no more
 WAV_LIMIT = 0xFFFFFFFF - 1024  # a RIFF WAV cannot pass 4 GB: RF64 above that
 ROLES = ("men", "women")
 CAST_LIST = 30
@@ -366,6 +367,7 @@ def _chapter_rows(book: dict[str, Any], state: dict[str, Any]) -> list[dict[str,
             {
                 "index": i,
                 "title": c.get("title"),
+                "number": c.get("number"),
                 "words": c.get("words"),
                 "chars": c.get("chars"),
                 "status": cs.get("status") or "waiting",
@@ -514,7 +516,15 @@ async def _check_search(data: config.DataDir, st: dict[str, Any], chapters: list
 
 
 def _is_place(value: Any) -> bool:
-    return isinstance(value, int) and not isinstance(value, bool) and value > 0
+    return isinstance(value, int) and not isinstance(value, bool) and 0 < value <= MAX_CHAPTERS
+
+
+def _places(params: dict[str, Any]) -> list[int | None]:
+    """``numbers``: the places in the source of the chapters the book has, by index."""
+    numbers = params.get("numbers") or []
+    if not isinstance(numbers, list) or not all(n is None or _is_place(n) for n in numbers):
+        raise EngineError("bad_request", "'numbers' must list the places in the source of the book's chapters")
+    return numbers
 
 
 def _clean_chapters(raw: Any) -> list[dict[str, Any]]:
@@ -564,6 +574,9 @@ def _create(
     while folder.exists() or any(_folder_taken(data, folder)):
         n += 1
         folder = root / f"{name} ({n})"
+    given = _given(chapters)
+    if given:
+        _count_on(chapters, max(given))
     _name_files(chapters, settings, max(2, len(str(max(total, _last_number(chapters))))))
     book = {
         "id": bid,
@@ -588,6 +601,27 @@ def _create(
 def _numbers(chapters: list[dict[str, Any]]) -> list[int]:
     """Each chapter's place in the source (`number`), else its place among those read."""
     return [int(c.get("number") or i + 1) for i, c in enumerate(chapters)]
+
+
+def _given(chapters: list[dict[str, Any]]) -> list[int]:
+    return [c["number"] for c in chapters if c.get("number")]
+
+
+def _count_on(chapters: list[dict[str, Any]], last: int) -> None:
+    """The chapters without a place come after ``last``, in the order given."""
+    for n, c in enumerate((c for c in chapters if not c.get("number")), last + 1):
+        c["number"] = n
+
+
+def _set_places(book: dict[str, Any], numbers: Sequence[int | None]) -> bool:
+    """Whether a chapter's place changed. An old book is not ordered by places known only in part."""
+    chapters = book["chapters"]
+    after = [n or c.get("number") for n, c in zip([*numbers, *[None] * len(chapters)], chapters)]
+    if not all(after) or after == [c.get("number") for c in chapters]:
+        return False
+    for n, c in zip(after, chapters):
+        c["number"] = n
+    return True
 
 
 def _last_number(chapters: list[dict[str, Any]]) -> int:
@@ -639,12 +673,8 @@ def _add_chapters(
         new = [c for c in chapters if c["text"] not in have]
         if not new:
             return 0
-        for c, number in zip(book["chapters"], numbers):
-            if number is not None:
-                c["number"] = number
-        start = max(len(book["chapters"]), _last_number(book["chapters"]))
-        for i, c in enumerate(new):
-            c.setdefault("number", start + i + 1)
+        _set_places(book, numbers)
+        _count_on(new, max(len(book["chapters"]), _last_number(book["chapters"]), *_given(new)))
         _name_files(new, book["settings"], _width(book["chapters"]), book["chapters"])
         book["chapters"] += new
         book["words"] = sum(int(c["words"]) for c in book["chapters"])
@@ -721,9 +751,9 @@ async def book_start(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
 async def _start_new(ctx: Context, data: config.DataDir, params: dict[str, Any], ref: str | None) -> dict[str, Any]:
     settings = _settings(params)
     chapters = _clean_chapters(params.get("chapters"))
-    total = params.get("total", len(chapters))
-    if not _is_place(total):
-        raise EngineError("bad_request", "'total' must be the number of chapters in the source")
+    total = params.get("total")
+    if total is not None and not _is_place(total):
+        raise EngineError("bad_request", f"'total' must be the number of chapters in the source, 1 to {MAX_CHAPTERS}")
     title = re.sub(r"\s+", " ", str(params.get("title") or "")).strip() or "Book"
     if settings["cast"] and not cast.installed(data.root):
         raise EngineError("not_ready", t("cast.not_installed"))
@@ -735,7 +765,7 @@ async def _start_new(ctx: Context, data: config.DataDir, params: dict[str, Any],
     settings["output_format"] = v.out_fmt
     source = params.get("source") if isinstance(params.get("source"), str) else None
     fmt = params.get("format") if isinstance(params.get("format"), str) else None
-    book = await aio.run_io(_create, data, title, source, fmt, chapters, settings, ref, total)
+    book = await aio.run_io(_create, data, title, source, fmt, chapters, settings, ref, total or 0)
     try:
         job = _start(ctx, data, book["id"], vs)
     except EngineError:  # another job took the slot while the project was written
@@ -900,10 +930,12 @@ def _apply(book: dict[str, Any], overrides: dict[str, Any]) -> bool:
     return changed
 
 
-def _set_settings(data: config.DataDir, bid: str, overrides: dict[str, Any]) -> dict[str, Any]:
+def _set_settings(
+    data: config.DataDir, bid: str, overrides: dict[str, Any], numbers: Sequence[int | None] = ()
+) -> dict[str, Any]:
     with _LOCK:
         book, _ = _load(data, bid)
-        if _apply(book, overrides):
+        if _apply(book, overrides) | _set_places(book, numbers):
             _write_book(data, bid, book)
         return book
 
@@ -918,9 +950,7 @@ async def book_add(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
     if bid in _RUNNING or bid in _REREADING:
         raise EngineError("busy", t("book.reading_pause_first"))
     chapters = _clean_chapters(params.get("chapters"))
-    numbers = params.get("numbers") or []
-    if not isinstance(numbers, list) or not all(n is None or _is_place(n) for n in numbers):
-        raise EngineError("bad_request", "'numbers' must list the places in the source of the book's chapters")
+    numbers = _places(params)
     overrides = await _overrides(data, params)
     added = await aio.run_io(_add_chapters, data, bid, chapters, overrides, numbers)
     if not added:
@@ -966,9 +996,10 @@ async def book_resume(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
     if state.get("status") == "done":
         raise EngineError("bad_request", t("book.finished"))
     licence.check_book(book.get("licence"))
+    numbers = _places(params)
     overrides = await _overrides(data, params)
-    if overrides:
-        book = await aio.run_io(_set_settings, data, bid, overrides)
+    if overrides or numbers:
+        book = await aio.run_io(_set_settings, data, bid, overrides, numbers)
     return {
         "id": bid,
         "folder": book["folder"],
@@ -1112,8 +1143,9 @@ async def _reread_checked(data: config.DataDir, bid: str, params: dict[str, Any]
         chapters = sorted(set(raw))
     else:
         raise EngineError("bad_request", f"'chapters' must be chapter indexes from 0 to {n - 1}")
+    numbers = _places(params)
     overrides = await _overrides(data, params)
-    await aio.run_io(_reread, data, bid, book, state, overrides, chapters)
+    await aio.run_io(_reread, data, bid, book, state, overrides, chapters, numbers)
     return {**summary(data, book, state), "settings": book.get("settings"), "chapter_list": _chapter_rows(book, state)}
 
 
@@ -1129,9 +1161,10 @@ def _reread(
     state: dict[str, Any],
     overrides: dict[str, Any],
     chapters: list[int],
+    numbers: Sequence[int | None] = (),
 ) -> None:
     with _LOCK:
-        if _apply(book, overrides):
+        if _apply(book, overrides) | _set_places(book, numbers):
             _write_book(data, bid, book)
         for k in chapters:
             cs = state["chapters"][k]

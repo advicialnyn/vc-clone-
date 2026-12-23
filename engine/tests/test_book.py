@@ -971,7 +971,7 @@ def joined(monkeypatch):
 
 
 def test_a_book_begun_in_the_middle_plays_in_the_files_order(data, joined):
-    bid = begin(data, [of(3), of(5)], total=6)
+    bid = begin(data, [of(3), of(5)])
     run(data, bid)
     add(data, bid, [of(1), of(2), of(4), of(6)])
     run(data, bid)
@@ -994,14 +994,53 @@ def test_a_chapter_added_to_an_old_book_leaves_the_other_files_alone(data, joine
     assert sorted(joined(data, bid)) == [1, 2, 3, 4, 5, 6]
 
 
-def test_the_app_can_tell_an_old_book_the_places_of_its_chapters(data, joined):
-    bid = begin(data, [of(3, number=False), of(5, number=False), of(9, number=False)])
+def old_book(data):
+    """Chapters 3 and 5 without places, then the others with them, as earlier versions made it."""
+    bid = begin(data, [of(3, number=False), of(5, number=False)])
     run(data, bid)
-    was = names(data, bid)
-    add(data, bid, [of(1), of(2), of(4), of(6)], numbers=[3, 5, None])
+    add(data, bid, [of(1), of(2), of(4), of(6)])
+    return bid
+
+
+PLACES = [3, 5, 1, 2, 4, 6]
+
+
+@pytest.mark.parametrize("call", ["add", "resume", "reread"])
+def test_the_app_can_tell_an_old_book_the_places_of_its_chapters(data, starts, joined, call):
+    bid = old_book(data)
+    book._RUNNING.clear()
+    was = [c["file"] for c in book._load(data, bid)[0]["chapters"]]
+    if call == "add":
+        add(data, bid, [of(7)], numbers=PLACES)
+    else:
+        asked = {"id": bid, "numbers": PLACES} | ({"chapters": [0]} if call == "reread" else {})
+        asyncio.run(getattr(book, f"book_{call}")(Ctx(data.root), asked))
+        book._RUNNING.clear()
     run(data, bid)
-    assert joined(data, bid)[:6] == [1, 2, 3, 9, 4, 5], "one whose place is not known keeps the one it had"
-    assert names(data, bid)[:3] == was
+    assert joined(data, bid)[:6] == [1, 2, 3, 4, 5, 6]
+    assert [c["file"] for c in book._load(data, bid)[0]["chapters"]][:6] == was
+
+
+def test_places_known_in_part_leave_an_old_books_order(data, joined):
+    bid = old_book(data)
+    asyncio.run(book.book_reread(Ctx(data.root), {"id": bid, "chapters": [], "numbers": [3, None, 1, 2, 4, 6]}))
+    run(data, bid)
+    assert joined(data, bid) == [3, 1, 5, 2, 4, 6]
+
+
+def test_a_chapter_gone_from_the_document_keeps_the_place_it_had(data):
+    bid = begin(data, [of(3), of(5)])
+    asyncio.run(book.book_reread(Ctx(data.root), {"id": bid, "chapters": [], "numbers": [None, 6]}))
+    assert [c["number"] for c in book._load(data, bid)[0]["chapters"]] == [3, 6]
+
+
+def test_the_book_tells_the_places_of_its_chapters(data):
+    def places(bid):
+        rows = asyncio.run(book.book_get(Ctx(data.root), {"id": bid}))["chapter_list"]
+        return [row["number"] for row in rows]
+
+    assert places(begin(data, [of(3), of(5)])) == [3, 5]
+    assert places(begin(data, [of(3, number=False), of(5, number=False)])) == [None, None]
 
 
 @pytest.mark.parametrize("numbers", ["3", [0], [True], ["3"], {"0": 3}])
@@ -1034,6 +1073,28 @@ def test_no_m4b_is_cut_short_by_a_chapter_whose_file_is_gone(data, joined):
     with pytest.raises(EngineError) as refused:
         joined(data, bid)
     assert refused.value.code == "not_found" and "“Part 2”" in refused.value.message
+
+
+@pytest.mark.parametrize(
+    ("first", "then", "numbers"),
+    [
+        ([3, None], [], [3, 4]),
+        ([None, 3], [], [4, 3]),
+        ([None, None], [None, 5, None], [None, None, 6, 5, 7]),
+        ([None, None], [None], [None, None, 3]),
+        ([7], [None, 3], [7, 8, 3]),
+    ],
+)
+def test_chapters_without_a_place_come_after_those_that_have_one(data, first, then, numbers):
+    def chapters(places, at):
+        return [of(at + i) | ({"number": n} if n else {"number": None}) for i, n in enumerate(places)]
+
+    bid = begin(data, chapters(first, 20))
+    if then:
+        add(data, bid, chapters(then, 40))
+    rows = book._load(data, bid)[0]["chapters"]
+    assert [c.get("number") for c in rows] == numbers
+    assert [int(c["file"][:2]) for c in rows] == [n or i + 1 for i, n in enumerate(numbers)]
 
 
 def test_two_chapters_that_were_given_one_name_are_both_kept(data):
@@ -1083,7 +1144,9 @@ def test_start_names_the_files_by_the_places_in_the_whole_file(data, starts):
     chapters = [of(3), of(5)]
     first = start(data, chapters=chapters, total=120)
     assert [c["file"] for c in book._load(data, first["id"])[0]["chapters"]] == ["003 - Part 3", "005 - Part 5"]
-    for total in (0, -1, "6", True, 1.5):
+    absent = start(data, chapters=[of(3), of(book.MAX_CHAPTERS + 1)], total=None)
+    assert [c["file"][:4] for c in book._load(data, absent["id"])[0]["chapters"]] == ["03 -", "04 -"]
+    for total in (0, -1, "6", True, 1.5, book.MAX_CHAPTERS + 1):
         with pytest.raises(EngineError) as refused:
             start(data, chapters=chapters, total=total)
         assert refused.value.code == "bad_request", total
