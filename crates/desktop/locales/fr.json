@@ -195,7 +195,7 @@
   "language.choose": "Langue",
   "language.system": "Langue du système",
   "settings.awake": "Empêcher la mise en veille",
-  "settings.awake_detail": "Pendant la synthèse vocale, la lecture d’un livre ou l’entraînement d’une voix, seul l’écran peut se mettre en veille.",
+  "settings.awake_detail": "Pendant la synthèse vocale, la lecture d’un livre, le travail dans « Montage » ou l’entraînement d’une voix, seul l’écran peut se mettre en veille.",
   "settings.general": "Général",
   "settings.autoplay": "Lire les résultats dès leur création",
   "settings.autoplay_detail": "Désactivé, les résultats sont créés en silence et attendent que vous cliquiez sur « Lecture ».",

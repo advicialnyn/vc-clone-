@@ -195,7 +195,7 @@
   "language.choose": "Sprache",
   "language.system": "Systemsprache",
   "settings.awake": "Ruhezustand verhindern",
-  "settings.awake_detail": "Beim Erzeugen von Sprache, beim Vorlesen eines Buchs oder beim Stimmtraining bleibt der Computer wach. Der Bildschirm darf sich ausschalten.",
+  "settings.awake_detail": "Beim Erzeugen von Sprache, beim Vorlesen eines Buchs, bei der Arbeit in „Bearbeitung“ oder beim Stimmtraining bleibt der Computer wach. Der Bildschirm darf sich ausschalten.",
   "settings.general": "Allgemein",
   "settings.autoplay": "Ergebnisse gleich abspielen",
   "settings.autoplay_detail": "Wenn aus, entstehen Ergebnisse lautlos und warten, bis Sie auf „Abspielen“ klicken.",

@@ -192,7 +192,7 @@
   "language.choose": "语言",
   "language.system": "跟随系统",
   "settings.awake": "防止电脑休眠",
-  "settings.awake_detail": "生成语音、朗读书籍或训练声音时防止电脑休眠。屏幕仍可关闭。",
+  "settings.awake_detail": "生成语音、朗读书籍、在“编辑”中处理文件或训练声音时防止电脑休眠。屏幕仍可关闭。",
   "settings.general": "常规",
   "settings.autoplay": "生成后立即播放",
   "settings.autoplay_detail": "关闭后，结果会静默生成，等你按“播放”再播放。",

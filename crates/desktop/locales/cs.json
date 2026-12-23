@@ -198,7 +198,7 @@
   "language.choose": "Jazyk",
   "language.system": "Jazyk systému",
   "settings.awake": "Neuspávat počítač",
-  "settings.awake_detail": "Při vytváření řeči, čtení knihy nebo trénování hlasu zabránit uspání. Obrazovka se může vypnout.",
+  "settings.awake_detail": "Při vytváření řeči, čtení knihy, práci na kartě Úpravy nebo trénování hlasu zabránit uspání. Obrazovka se může vypnout.",
   "settings.general": "Obecné",
   "settings.autoplay": "Přehrávat výsledky hned",
   "settings.autoplay_detail": "Když je vypnuto, výsledky vznikají potichu a čekají, až kliknete na „Přehrát“.",

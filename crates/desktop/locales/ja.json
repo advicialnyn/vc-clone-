@@ -192,7 +192,7 @@
   "language.choose": "言語",
   "language.system": "システムの言語",
   "settings.awake": "スリープを防ぐ",
-  "settings.awake_detail": "音声の生成中、本の読み上げ中、音声の学習中はスリープを防ぎます。画面はオフにできます。",
+  "settings.awake_detail": "音声の生成中、本の読み上げ中、「編集」の処理中、音声の学習中はスリープを防ぎます。画面はオフにできます。",
   "settings.general": "一般",
   "settings.autoplay": "結果をすぐに再生",
   "settings.autoplay_detail": "オフにすると、結果は無音で作られ、「再生」を押すまで待機します。",

@@ -195,7 +195,7 @@
   "language.choose": "Lingua",
   "language.system": "Lingua di sistema",
   "settings.awake": "Impedisci la sospensione",
-  "settings.awake_detail": "Durante la generazione del parlato, la lettura di un libro o l’addestramento di una voce, lo schermo può comunque spegnersi.",
+  "settings.awake_detail": "Durante la generazione del parlato, la lettura di un libro, il lavoro in Modifica o l’addestramento di una voce, lo schermo può comunque spegnersi.",
   "settings.general": "Generali",
   "settings.autoplay": "Riproduci i risultati appena creati",
   "settings.autoplay_detail": "Se disattivato, i risultati vengono creati in silenzio e aspettano che tu prema Riproduci.",

@@ -195,7 +195,7 @@
   "language.choose": "Idioma",
   "language.system": "Idioma del sistema",
   "settings.awake": "Mantener el equipo activo",
-  "settings.awake_detail": "Evita la suspensión al generar voz, leer un libro o entrenar una voz. La pantalla puede apagarse.",
+  "settings.awake_detail": "Evita la suspensión al generar voz, leer un libro, trabajar en Editar o entrenar una voz. La pantalla puede apagarse.",
   "settings.general": "General",
   "settings.autoplay": "Reproducir los resultados al crearlos",
   "settings.autoplay_detail": "Si está desactivado, los resultados se crean en silencio y esperan a que pulses Reproducir.",

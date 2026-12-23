@@ -198,7 +198,7 @@
   "language.choose": "Język",
   "language.system": "Język systemu",
   "settings.awake": "Zapobiegaj uśpieniu komputera",
-  "settings.awake_detail": "Podczas tworzenia mowy, czytania książki lub trenowania głosu komputer pozostaje aktywny. Ekran może się wyłączyć.",
+  "settings.awake_detail": "Podczas tworzenia mowy, czytania książki, pracy na karcie Montaż lub trenowania głosu komputer pozostaje aktywny. Ekran może się wyłączyć.",
   "settings.general": "Ogólne",
   "settings.autoplay": "Odtwarzaj wyniki od razu",
   "settings.autoplay_detail": "Gdy wyłączone, wyniki powstają po cichu i czekają, aż klikniesz „Odtwórz”.",

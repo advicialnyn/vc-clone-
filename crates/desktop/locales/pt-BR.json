@@ -195,7 +195,7 @@
   "language.choose": "Idioma",
   "language.system": "Idioma do sistema",
   "settings.awake": "Manter o computador ativo",
-  "settings.awake_detail": "Impedir a suspensão durante a geração de fala, a leitura de um livro ou o treinamento de uma voz. A tela ainda pode desligar.",
+  "settings.awake_detail": "Impedir a suspensão durante a geração de fala, a leitura de um livro, o trabalho em Editar ou o treinamento de uma voz. A tela ainda pode desligar.",
   "settings.general": "Geral",
   "settings.autoplay": "Reproduzir os resultados ao criá-los",
   "settings.autoplay_detail": "Desativado, os resultados são criados em silêncio e esperam até você clicar em Reproduzir.",

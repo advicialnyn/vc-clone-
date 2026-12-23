@@ -195,7 +195,7 @@
   "language.choose": "Language",
   "language.system": "System language",
   "settings.awake": "Keep the computer awake",
-  "settings.awake_detail": "Prevent sleep while making speech, reading a book or training a voice. The screen can still turn off.",
+  "settings.awake_detail": "Prevent sleep while making speech, reading a book, working in Edit or training a voice. The screen can still turn off.",
   "settings.general": "General",
   "settings.autoplay": "Play results as they are made",
   "settings.autoplay_detail": "When off, results are made in silence and wait until you press Play.",
