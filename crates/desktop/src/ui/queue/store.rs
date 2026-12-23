@@ -1,4 +1,4 @@
-use super::{Item, QueueState, Status};
+use super::{Item, Kind, QueueState, Status, books};
 use crate::engine::path::FullPath;
 use serde::{Deserialize, Serialize, Serializer};
 use serde_json::value::RawValue;
@@ -8,6 +8,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 pub const VERSION: u32 = 1;
+const UNREADABLE: &str = "queue.unreadable.json";
 
 #[derive(Deserialize)]
 #[serde(from = "Saved<Box<RawValue>>")]
@@ -38,14 +39,19 @@ impl From<Saved<Box<RawValue>>> for File {
             id: u64,
         }
         let ids = saved.items.iter().filter_map(|i| serde_json::from_str::<Id>(i.get()).ok());
-        let next_id = ids.map(|i| i.id.saturating_add(1)).fold(saved.next_id, u64::max);
-        let (mut items, mut kept) = (Vec::new(), Vec::new());
+        let mut next_id = ids.map(|i| i.id.saturating_add(1)).fold(saved.next_id, u64::max);
+        let (mut texts, mut books, mut kept) = (Vec::new(), Vec::new(), Vec::new());
         for raw in saved.items {
-            match serde_json::from_str(raw.get()) {
-                Ok(item) => items.push(item),
-                Err(_) => kept.push(raw),
+            if let Ok(line) = serde_json::from_str::<books::Line>(raw.get()) {
+                books.push(line.item());
+                continue;
+            }
+            match serde_json::from_str::<Item>(raw.get()) {
+                Ok(item) if item.kind == Kind::Speak && item.status != Status::Paused => texts.push(item),
+                _ => kept.push(raw),
             }
         }
+        let items = books::in_order(texts, books, &mut next_id);
         File { version: saved.version, paused: saved.paused, paused_why: saved.paused_why, next_id, items, kept }
     }
 }
@@ -56,15 +62,18 @@ impl Serialize for File {
         #[serde(untagged)]
         enum Line<'a> {
             Known(&'a Item),
+            Book(books::Line),
             Kept(&'a RawValue),
         }
-        let known = self.items.iter().map(Line::Known);
+        let known = self.items.iter().filter(|i| i.book.is_none()).map(Line::Known);
+        let before = std::iter::once(None).chain(self.items.iter().map(|i| Some(i.id)));
+        let books = self.items.iter().zip(before).filter_map(|(item, after)| books::Line::of(item, after));
         Saved {
             version: self.version,
             paused: self.paused,
             paused_why: self.paused_why.clone(),
             next_id: self.next_id,
-            items: known.chain(self.kept.iter().map(|raw| Line::Kept(raw))).collect(),
+            items: known.chain(books.map(Line::Book)).chain(self.kept.iter().map(|raw| Line::Kept(raw))).collect(),
         }
         .serialize(serializer)
     }
@@ -113,9 +122,13 @@ pub fn open(path: &FullPath, engine_stopped: &str) -> (Option<File>, bool) {
     }
 }
 
-/// Changes the results' paths; one that `change` gives nothing for stays.
+/// Changes the paths of the items; one that `change` gives nothing for stays.
 fn each_result(items: &mut [Item], change: impl Fn(&Path) -> Option<PathBuf>) {
-    for path in items.iter_mut().flat_map(|i| [&mut i.path, &mut i.play]).flatten() {
+    let paths = items.iter_mut().flat_map(|i| {
+        let (source, text) = i.book.as_mut().map(|b| (&mut b.source, &mut b.text)).unzip();
+        [Some(&mut i.path), Some(&mut i.play), source, text]
+    });
+    for path in paths.flatten().flatten() {
         if let Some(new) = change(path) {
             *path = new;
         }
@@ -144,7 +157,7 @@ fn wait_again(file: File, engine_stopped: &str) -> File {
     queue.load(file);
     let running: Vec<u64> = queue.items.iter().filter(|i| i.status == Status::Running).map(|i| i.id).collect();
     for id in running {
-        queue.interrupted(id, engine_stopped.to_owned());
+        queue.cut_off(id, engine_stopped.to_owned());
     }
     queue.file()
 }
@@ -165,20 +178,52 @@ pub fn save_in_background(place: Place, file: File, failed: impl FnOnce() + Send
 }
 
 /// The results in the queue's folder are saved relative to it, so they are found after the folder moves.
-fn save(place: &Place, mut file: File) -> io::Result<()> {
-    if let Some(folder) = place.path.parent() {
-        each_result(&mut file.items, |path| slashes(&inside(path, &folder)?));
+pub(super) fn save(place: &Place, mut file: File) -> io::Result<()> {
+    let folder = place.path.parent();
+    if let Some(folder) = &folder {
+        write_texts(folder, &file.items)?;
+        each_result(&mut file.items, |path| slashes(&inside(path, folder)?));
     }
     let text = serde_json::to_string(&file)?;
     if place.unreadable.load(Ordering::Relaxed) {
-        match place.path.rename(&place.path.with_file_name("queue.unreadable.json")?) {
+        match place.path.rename(&place.path.with_file_name(UNREADABLE)?) {
             Ok(()) => eprintln!("mimvox: queue.json could not be read and was kept as queue.unreadable.json"),
             Err(e) if e.kind() == io::ErrorKind::NotFound => {}
             Err(e) => return Err(e),
         }
         place.unreadable.store(false, Ordering::Relaxed);
     }
-    place.path.write_whole(text)
+    place.path.write_whole(text)?;
+    if let Some(folder) = folder.filter(|_| file.kept.is_empty()) {
+        delete_texts(&folder, &file.items);
+    }
+    Ok(())
+}
+
+/// Before the queue that names them, so it never names a text that is not there.
+fn write_texts(folder: &FullPath, items: &[Item]) -> io::Result<()> {
+    for book in items.iter().filter_map(|i| i.book.as_ref()) {
+        let (Some(chapters), Some(text)) = (&book.chapters, &book.text) else { continue };
+        let text = folder.resolve(text)?;
+        if !text.is_file() {
+            folder.join(books::TEXTS).create_dir_all()?;
+            text.write_whole(serde_json::to_vec(&**chapters)?)?;
+        }
+    }
+    Ok(())
+}
+
+/// The texts no item needs any more; those of a queue that was set aside stay with it.
+fn delete_texts(folder: &FullPath, items: &[Item]) {
+    if folder.join(UNREADABLE).exists() {
+        return;
+    }
+    let Ok(files) = folder.join(books::TEXTS).read_dir() else { return };
+    let texts = items.iter().filter_map(|i| i.book.as_ref()?.text.as_ref());
+    let wanted: Vec<FullPath> = texts.filter_map(|text| folder.resolve(text).ok()).collect();
+    for (file, _) in files.filter(|(file, _)| !wanted.contains(file)) {
+        let _ = file.remove_file();
+    }
 }
 
 #[cfg(test)]

@@ -1,3 +1,4 @@
+pub mod books;
 pub mod listen;
 pub(super) mod models;
 pub mod store;
@@ -23,6 +24,8 @@ pub const KEEP_FINISHED: usize = 500;
 pub enum Status {
     Waiting,
     Running,
+    /// Only a book can be.
+    Paused,
     Done,
     Failed,
     Stopped,
@@ -39,6 +42,7 @@ impl Status {
 pub enum Kind {
     #[default]
     Speak,
+    Book,
 }
 
 /// Speak's choice of the English accent, which `params` leave out where it does not apply.
@@ -84,6 +88,8 @@ pub struct Item {
     /// Why it failed; on a waiting item, why the queue paused at it.
     #[serde(default)]
     pub error: Option<String>,
+    #[serde(skip)]
+    pub book: Option<books::Book>,
 }
 
 pub struct New {
@@ -183,6 +189,7 @@ impl QueueState {
             personal: false,
             made_by: None,
             error: None,
+            book: None,
         });
         self.dirty = true;
         id
@@ -204,7 +211,12 @@ impl QueueState {
         self.items.iter().find(|i| i.status == status).map(|i| i.id)
     }
 
+    /// What waits or is being made; a paused book holds nothing up.
     pub fn open(&self) -> usize {
+        self.items.iter().filter(|i| matches!(i.status, Status::Waiting | Status::Running)).count()
+    }
+
+    pub fn unfinished(&self) -> usize {
         self.items.iter().filter(|i| !i.status.finished()).count()
     }
 
@@ -292,6 +304,15 @@ impl QueueState {
         } else {
             self.change(id, |i| i.status = Status::Waiting);
             self.play_again(id);
+        }
+    }
+
+    /// The app or the engine stopped. A book that was being read is paused, as the engine keeps it.
+    pub fn cut_off(&mut self, id: u64, why: String) {
+        if self.get(id).and_then(|i| i.book.as_ref()).is_some_and(|b| b.begun) {
+            self.book_paused(id, true);
+        } else {
+            self.interrupted(id, why);
         }
     }
 

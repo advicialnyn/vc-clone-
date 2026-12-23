@@ -223,6 +223,7 @@ fn meta(s: &AppState, item: &Item) -> String {
         }
         Status::Failed => parts.extend(item.error.clone()),
         Status::Stopped => parts.push(t("queue.stopped")),
+        Status::Paused => parts.push(t("book.status_paused")),
     }
     parts.retain(|part| !part.is_empty());
     parts.join(" · ")
@@ -242,6 +243,7 @@ fn item_row(s: &AppState, p: Palette, item: &Item) -> El {
         Status::Waiting | Status::Running | Status::Done => el().size(SLOT, SLOT),
         Status::Failed => mark(&icons::ALERT, p.bad),
         Status::Stopped => mark(&icons::STOP, p.text_faint),
+        Status::Paused => mark(&icons::PAUSE, p.text_dim),
     };
     let why = licence::personal_only(s, licence::Item::Result { personal: item.personal });
     let open = s.queue.open_row == Some(id);

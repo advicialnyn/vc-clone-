@@ -267,6 +267,7 @@ pub(in crate::ui) mod tests {
             personal: false,
             made_by: None,
             error: None,
+            book: None,
         }
     }
 
