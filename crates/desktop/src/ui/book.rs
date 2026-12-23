@@ -4329,6 +4329,7 @@ fn scene_paused_other_voice(s: &mut AppState) {
 fn scene_paused_other_voices(s: &mut AppState) {
     scene_paused_other_voice(s);
     (s.book.voices, s.book.second) = (2, Role::Men);
+    s.shell.voices.push(VoiceInfo { id: "sage".into(), name: "Sage".into(), ..Default::default() });
     set_role_voice(s, Role::Men, "sage");
     if let Some(p) = s.book.project.as_mut() {
         p.voices = Some([("men".to_owned(), s.shell.active_voice.clone())].into_iter().collect());
