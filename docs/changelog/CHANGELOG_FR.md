@@ -155,9 +155,9 @@
   cochés, lus ensuite, le M4B pouvait avoir ses chapitres dans le mauvais ordre, et un chapitre lu plus tard pouvait
   remplacer le fichier d'un autre portant le même titre. Le fichier d'un chapitre porte maintenant dès le début son
   numéro dans le livre : un livre des chapitres 3 et 5 a les fichiers 03 et 05. Un livre plus ancien retrouve le bon
-  ordre quand vous le continuez ou relisez un de ses chapitres, si tous ses chapitres sont encore dans la liste tels
-  qu'ils ont été lus. Ses fichiers gardent leurs noms. Si un chapitre d'un livre plus ancien fait entendre le texte d'un
-  autre, appuyez sur ↻ à côté pour le relire.
+  ordre quand vous le continuez ou relisez un de ses chapitres, si sa liste de chapitres est restée telle quelle. Ses
+  fichiers gardent leurs noms. Si un chapitre d'un livre plus ancien fait entendre le texte d'un autre, appuyez sur ↻ à
+  côté pour le relire.
 
 ## 0.13.3
 

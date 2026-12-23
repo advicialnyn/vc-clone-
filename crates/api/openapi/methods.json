@@ -731,7 +731,7 @@
                 },
                 "after": {
                   "type": "integer",
-                  "description": "The M4B goes by number, then by this: 0, or for a chapter gone from the source its place among those that follow chapter number, below 0 for one before the first"
+                  "description": "The M4B goes by number, then by this: 0, or below 0 for one that plays before others with the same number, above 0 for one gone from the source that plays behind them"
                 },
                 "words": {
                   "type": "integer",
@@ -1564,7 +1564,7 @@
                 },
                 "after": {
                   "type": "integer",
-                  "description": "The M4B goes by number, then by this: 0, or for a chapter gone from the source its place among those that follow chapter number, below 0 for one before the first"
+                  "description": "The M4B goes by number, then by this: 0, or below 0 for one that plays before others with the same number, above 0 for one gone from the source that plays behind them"
                 },
                 "words": {
                   "type": "integer",
@@ -1675,7 +1675,7 @@
           },
           "numbers": {
             "type": "array",
-            "description": "The places in the source, as it is now, of the chapters the book has, by their index; null for one that is not in it any more, which keeps following the chapter it followed. The M4B goes by them, and no file is renamed. Ignored while a chapter with null has no place from before",
+            "description": "The places in the source, as it is now, of the chapters the book has, by their index: of the first part for one that was split, of the whole for joined ones, null for one that is gone, which stays behind the chapter it followed and as many as stood unread between them. The M4B goes by them, and no file is renamed. While one with null has no place from before, nothing moves and the new chapters go to the end",
             "items": {
               "type": [
                 "integer",
@@ -2120,7 +2120,7 @@
                 },
                 "after": {
                   "type": "integer",
-                  "description": "The M4B goes by number, then by this: 0, or for a chapter gone from the source its place among those that follow chapter number, below 0 for one before the first"
+                  "description": "The M4B goes by number, then by this: 0, or below 0 for one that plays before others with the same number, above 0 for one gone from the source that plays behind them"
                 },
                 "words": {
                   "type": "integer",

@@ -118,10 +118,12 @@ only shows it.
   is renamed. In `book.resume` and `book.reread` it is for a book started without `number`: chapters without a place get
   theirs, and a place that is there never changes. It counts only when every chapter has a place in it, each a different
   one and the same as the chapter has already, if any: else the source is not surely the one the book was read from.
-- In `book.add` the new chapters come with places in the source as it is now, so `numbers` replaces the places of the
-  others. A chapter with `null` is gone from the source (split, joined, removed) and keeps following the chapter it
-  followed: it has that one's `number`, and `after` in `book.get` counts such chapters (below 0 before the first). When
-  one with `null` has no place from before, `numbers` changes nothing.
+- In `book.add`, `numbers` tells the places in the source as it is now: a chapter that was split has that of its first
+  part, joined ones share that of the whole, and one with `null` is gone and stays behind the chapter it followed and as
+  many of the source's chapters as stood unread between them. When a chapter with `null` or left out has no place from
+  before, nothing moves, and the new chapters go to the end in the order given.
+- `after` in `book.get` orders chapters with one `number`: 0, below 0 before that one, above 0 for a chapter gone from
+  the source behind it (`number` 0: before the first).
   The speakers of the new chapters' lines are found first when the book is read with several voices.
 - The settings `book.resume`, `book.reread`, `book.add` and `book.settings` take replace the book's for the chapters
   read from then on.

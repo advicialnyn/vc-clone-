@@ -139,9 +139,9 @@
   niezaznaczonymi, a przeczytano je później, M4B mógł mieć rozdziały w złej kolejności, a późniejszy rozdział mógł
   zastąpić plik innego o tym samym tytule. Plik rozdziału ma teraz od początku jego numer w książce: książka z
   rozdziałami 3 i 5 ma pliki 03 i 05. Starsza książka dostanie właściwą kolejność, gdy będziesz ją kontynuować albo
-  przeczytasz ponownie jeden z jej rozdziałów, jeśli wszystkie jej rozdziały są nadal na liście tak, jak zostały
-  przeczytane. Jej pliki zachowają nazwy. Jeśli rozdział starszej książki odtwarza tekst innego, naciśnij obok niego ↻,
-  aby przeczytać go ponownie.
+  przeczytasz ponownie jeden z jej rozdziałów, jeśli jej lista rozdziałów jest nadal taka, jaka była. Jej pliki
+  zachowają nazwy. Jeśli rozdział starszej książki odtwarza tekst innego, naciśnij obok niego ↻, aby przeczytać go
+  ponownie.
 
 ## 0.13.3
 
