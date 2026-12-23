@@ -138,8 +138,8 @@
 * **Rozdziały czytane później zachowują kolejność książki:** gdy książkę zaczęto z niektórymi rozdziałami
   niezaznaczonymi, a przeczytano je później, M4B mógł mieć rozdziały w złej kolejności, a późniejszy rozdział mógł
   zastąpić plik innego o tym samym tytule. Plik rozdziału ma teraz od początku jego numer w książce: książka z
-  rozdziałami 3 i 5 ma pliki 03 i 05. Starsza książka dostanie właściwą kolejność, gdy znów dojdą do niej rozdziały, a
-  jej pliki zachowają nazwy.
+  rozdziałami 3 i 5 ma pliki 03 i 05. Starsza książka dostanie właściwą kolejność, gdy będziesz ją kontynuować albo
+  przeczytasz ponownie jeden z jej rozdziałów, a jej pliki zachowają nazwy.
 
 ## 0.13.3
 

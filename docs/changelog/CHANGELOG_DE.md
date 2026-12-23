@@ -154,7 +154,8 @@
   nicht markiert waren, und wurden diese später gelesen, konnte das M4B die Kapitel in falscher Reihenfolge haben, und
   ein späteres Kapitel konnte die Datei eines anderen mit gleichem Titel ersetzen. Die Datei eines Kapitels trägt jetzt
   von Anfang an seine Nummer im Buch: Ein Buch aus den Kapiteln 3 und 5 hat die Dateien 03 und 05. Ein älteres Buch
-  bekommt die richtige Reihenfolge, sobald wieder Kapitel dazukommen, und seine Dateien behalten ihre Namen.
+  bekommt die richtige Reihenfolge, wenn Sie es weiterlesen lassen oder eines seiner Kapitel noch einmal lesen lassen,
+  und seine Dateien behalten ihre Namen.
 
 ## 0.13.3
 

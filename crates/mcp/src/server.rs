@@ -341,7 +341,8 @@ pub struct StartBookArgs {
     /// The chapters to read, instead of a document.
     #[serde(default)]
     pub chapters: Option<Vec<Chapter>>,
-    /// Only these chapters of the document (0-based indexes, as import_text lists them).
+    /// Only these chapters of the document (0-based indexes, as import_text lists them). They are read in the order
+    /// given; the files are numbered and the M4B is joined in the document's order.
     #[serde(default)]
     pub chapter_indexes: Option<Vec<usize>>,
     /// Book title; default: the document's title.
@@ -2799,7 +2800,8 @@ impl Mimvox {
 
     #[tool(description = "Start reading an audiobook: a document (path) or given chapters, one audio file per \
                           chapter in <data>/outputs/books/<title>/, in one voice or with men_voice and women_voice \
-                          reading the characters' lines. Returns the book id and its job; follow it with \
+                          reading the characters' lines. The chapters of a document are joined into the M4B in the \
+                          document's order, whatever the order of chapter_indexes. Returns the book id and its job; follow it with \
                           wait_job (progress in percent) or book_status. Only one generation runs at a time: while \
                           a book is read, speak answers busy until it is paused. Speech marks in the text work as \
                           in speak.")]

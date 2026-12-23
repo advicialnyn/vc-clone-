@@ -140,8 +140,8 @@
 * **I capitoli letti dopo mantengono l'ordine del libro:** se un libro veniva iniziato con alcuni capitoli non
   selezionati, letti in seguito, l'M4B poteva avere i capitoli nell'ordine sbagliato, e un capitolo letto dopo poteva
   sostituire il file di un altro con lo stesso titolo. Ora il file di un capitolo ha fin dall'inizio il suo numero nel
-  libro: un libro con i capitoli 3 e 5 ha i file 03 e 05. Un libro più vecchio ottiene l'ordine giusto la prossima volta
-  che vi si aggiungono capitoli, e i suoi file mantengono i nomi.
+  libro: un libro con i capitoli 3 e 5 ha i file 03 e 05. Un libro più vecchio ottiene l'ordine giusto quando lo
+  continui o rileggi uno dei suoi capitoli, e i suoi file mantengono i nomi.
 
 ## 0.13.3
 

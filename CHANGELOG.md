@@ -129,8 +129,8 @@
 * **Chapters read later keep the book's order:** when a book was started with some chapters unticked and they were read
   later, the M4B could have its chapters in the wrong order, and a later chapter could replace the file of another one
   with the same title. A chapter's file now has its number in the book from the start: a book of chapters 3 and 5 has
-  the files 03 and 05. An older book gets the right order the next time chapters are added to it, and its files keep
-  their names.
+  the files 03 and 05. An older book gets the right order when you go on with it or read one of its chapters again, and
+  its files keep their names.
 
 ## 0.13.3
 
