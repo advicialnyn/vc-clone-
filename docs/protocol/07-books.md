@@ -79,6 +79,8 @@ only shows it.
   chapters, language and mode is used, else this is the job's first stage, `book.progress` `stage: "cast"`),
   then reads a man's line in the `men` voice and a woman's in the `women` voice; the narrator (`voice_id`)
   reads the rest, the author's words between the speech too. See [Character voices](#character-voices).
+  While any speech model loads, a book whose speakers are still to be found answers `not_ready` with the `reason`
+  `loading`, from `book.resume` too, also when another model reads it.
 - `busy` while any generation runs (only one at a time). **While a book is read it holds the generation slot**:
   `tts.generate`, Redub, `voices.warm` and reference changes answer `busy` with the message "a book is being read;
   pause it (Speak, Book) to use speech, Redub or training" (training answers `busy` too). Nothing pre-empts a book.
