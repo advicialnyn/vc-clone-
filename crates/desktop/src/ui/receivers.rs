@@ -687,6 +687,9 @@ pub(in crate::ui) fn scene_queue(s: &mut AppState) {
     scene_helped(s, "queue_mixed");
 }
 
+pub(in crate::ui) fn scene_queue_edits(s: &mut AppState) {
+    scene_helped(s, "queue_edits");
+}
 pub(in crate::ui) fn scene_queue_books(s: &mut AppState) {
     scene_helped(s, "queue_books");
 }
@@ -714,6 +717,7 @@ pub fn scenes() -> &'static [super::Scene] {
         ("receivers_book", |s| scene_helped(s, "book_generating")),
         ("receivers_queue", scene_queue),
         ("receivers_queue_books", scene_queue_books),
+        ("receivers_queue_edits", scene_queue_edits),
         ("receivers_dub", |s| scene_helped(s, "redub_rendering")),
     ]
 }

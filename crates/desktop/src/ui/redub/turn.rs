@@ -2,7 +2,7 @@ use super::*;
 use crate::ui::queue::jobs::{self, Maker, NewJob, Question, Row};
 use crate::ui::queue::{self, Kind, Status};
 use crate::ui::speed::Rate;
-use crate::ui::{book, design, history, setuprun, train};
+use crate::ui::{book, design, history, receivers, setuprun, train};
 use serde::{Deserialize, Serialize};
 
 pub(in crate::ui) static MAKER: Maker = Maker {
@@ -163,6 +163,7 @@ fn send(s: &mut AppState, item: &queue::Item, listed: Option<u64>) -> bool {
         transcribes: job.method == "redub.transcribe",
         ..Default::default()
     });
+    receivers::begin(s);
     true
 }
 
@@ -697,7 +698,8 @@ fn row(s: &AppState, p: Palette, item: &queue::Item) -> Row {
         Status::Stopped => vec![t("queue.stopped"), what(item)],
         _ => {
             let made = [stage.unwrap_or_default(), what(item)].into_iter();
-            made.chain(lang).chain([item.voice.clone()]).collect()
+            let others = run.and_then(|_| receivers::computers(s));
+            made.chain(lang).chain([item.voice.clone()]).chain(others).collect()
         }
     };
     parts.retain(|part| !part.is_empty());

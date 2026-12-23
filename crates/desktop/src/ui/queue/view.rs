@@ -1107,6 +1107,7 @@ mod tests {
         };
         assert_eq!((rows(drawn(scene_mixed)), rows(drawn(receivers::scene_queue))), (0, 1));
         assert_eq!((rows(drawn(scene_books)), rows(drawn(receivers::scene_queue_books))), (0, 1));
+        assert_eq!((rows(drawn(scene_edits)), rows(drawn(receivers::scene_queue_edits))), (0, 1));
     }
 
     #[test]

@@ -855,3 +855,15 @@ fn a_discarded_review_is_not_needed_any_more() {
     rt.click("review-discard");
     assert!(shown(&rt.state).is_empty() && !rt.state.queue.items[0].needed());
 }
+
+#[test]
+fn a_job_begins_without_the_computers_that_helped_before() {
+    let mut s = app(RedubMode::Respeak);
+    receivers::scene_queue_edits(&mut s);
+    s.queue = Default::default();
+    s.redub.run = None;
+    file(&mut s, "b.mp3");
+    assert!(receivers::computers(&s).is_some());
+    start_transcribe(&mut s);
+    assert_eq!((s.redub.busy(), receivers::computers(&s)), (true, None));
+}
