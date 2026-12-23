@@ -196,6 +196,8 @@ impl Default for DesignState {
 }
 
 const SETTINGS_KEY: &str = "design";
+/// As the engine's `design.py`: with each new take it deletes the oldest beyond these.
+const KEPT_TAKES: usize = 40;
 const VOLUME_RANGE: (f32, f32) = (50.0, 150.0);
 
 /// 100 % is -23 LUFS, the broadcast level; a sound 10 LU louder is heard as about twice as loud.
@@ -548,7 +550,8 @@ fn generate(s: &mut AppState) {
     turn::add(s, params);
 }
 
-fn list_takes(s: &mut AppState) {
+/// The engine keeps the last [`KEPT_TAKES`], with the samples of a book's roles among them.
+pub(super) fn list_takes(s: &mut AppState) {
     if s.design.listing.is_none() {
         s.design.listing = shell::request(s, "voices.design_takes", json!({}));
     }

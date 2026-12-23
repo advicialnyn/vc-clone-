@@ -282,3 +282,33 @@ fn a_book_that_is_read_lets_the_search_of_another_wait() {
     event(&mut s, "book.done", json!({ "id": BOOK, "audio_s": 60.0 }));
     assert_eq!(states(&s), [("Moby", Done), ("Dick", Running)]);
 }
+
+#[test]
+fn a_search_again_that_failed_is_said_beside_the_older_result() {
+    use rune::runtime::{Env, Runtime};
+    let _heavy = crate::ui::CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+    let mut s = app();
+    add(&mut s, false);
+    answer(&mut s, "book.cast", Ok(speakers()));
+    add(&mut s, true);
+    answer(&mut s, "book.cast", Err(EngineError::new("internal", "The disk is full.")));
+    let error = s.book.cast.error.clone().unwrap();
+    s.shell.toasts.clear();
+    let fonts = rune::text::TextSystem::new(&[crate::NOTO_REGULAR, crate::NOTO_BOLD], ("Noto Sans", "Noto Sans"));
+    let mut rt = Runtime::with_text(s, crate::ui::view, (1320.0, 1300.0), Env::new(true, 1.0), fonts);
+    rt.frame(0.1);
+    let texts: Vec<String> = rt.elements().into_iter().filter_map(|e| e.text).collect();
+    let found = cast_caption(rt.state.book.cast.found.as_ref().unwrap());
+    assert!(texts.contains(&error) && texts.contains(&found), "{texts:?}");
+}
+
+#[test]
+fn the_queue_starts_nothing_while_the_kept_speakers_are_fetched() {
+    let mut s = app();
+    ask_kept_cast(&mut s);
+    s.queue.add(text("a"), 1.0);
+    queue::pump(&mut s);
+    assert_eq!(s.queue.running(), None);
+    answer(&mut s, "book.cast", Ok(speakers()));
+    assert!(s.queue.running().is_some());
+}

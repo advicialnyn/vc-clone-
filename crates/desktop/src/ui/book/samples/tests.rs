@@ -503,3 +503,19 @@ fn a_sample_asked_for_after_the_pick_becomes_the_voice() {
     answer(&mut s, "voices.import", Ok(info("old", "women")));
     assert_eq!(s.book.cast.women.as_deref(), Some("old"));
 }
+
+#[test]
+fn the_speed_is_noted_for_the_model_that_made_the_sample() {
+    let mut s = app();
+    let id = text_waits(&mut s);
+    add(&mut s, Role::Narrator);
+    let asked_for = s.queue.items[1].preset.clone();
+    design::models(&mut s, &["voxcpm"]);
+    licence::demo(&mut s, true, true);
+    frees(&mut s, id);
+    s.shell.now += 10.0;
+    answer(&mut s, MAKE, Ok(take()));
+    let noted: Vec<&String> = s.book.rates.keys().filter(|preset| preset.starts_with("design")).collect();
+    assert_eq!(noted, ["design voxcpm en"], "not {asked_for}");
+    assert!(sent(&s, "voices.design_takes").is_object(), "an older take of Design may be gone for it");
+}

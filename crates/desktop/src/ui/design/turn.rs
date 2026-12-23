@@ -3,6 +3,7 @@ use crate::ui::book::{self, fmt_len};
 use crate::ui::components::icon_button;
 use crate::ui::queue::jobs::{self, Maker, NewJob, Row};
 use crate::ui::queue::{self, Kind, Status};
+use crate::ui::shell::EngineStatus;
 use crate::ui::speed::Rate;
 use crate::ui::{setuprun, speak};
 use serde::{Deserialize, Serialize};
@@ -123,6 +124,9 @@ fn took(s: &mut AppState, clip: Take) {
     let id = clip.id.clone();
     s.design.takes.retain(|x| x.id != id);
     s.design.takes.insert(0, clip);
+    if s.design.takes.len() > KEPT_TAKES {
+        super::list_takes(s);
+    }
     let plays = s.playbar.now.as_ref().is_some_and(|n| n.status == playbar::Status::Playing);
     if s.settings.autoplay && s.screen == crate::state::Screen::Design && !plays {
         play(s, &id);
@@ -165,10 +169,15 @@ fn making(s: &AppState, item: &queue::Item) -> String {
     }
 }
 
-fn queue_row(s: &AppState, p: Palette, item: &queue::Item) -> Row {
-    let made = notes(item).take.as_deref().and_then(|id| take(s, id));
+fn made(s: &AppState, item: &queue::Item) -> Option<Take> {
+    notes(item).take.as_deref().and_then(|id| take(s, id))
+}
+
+fn says(s: &AppState, item: &queue::Item) -> String {
+    let listed = s.design.listing.is_none() && matches!(s.shell.engine, EngineStatus::Ready { .. });
     let mut parts = match item.status {
         Status::Failed => item.error.clone().into_iter().collect(),
+        Status::Done if listed && made(s, item).is_none() => vec![t("queue.take_deleted"), lang::name(&item.lang)],
         Status::Done => {
             let took = item.elapsed_s.map(|e| tf("queue.made_in", &[("time", &fmt_len(e))]));
             std::iter::once(speak::fmt_time(item.duration_s)).chain(took).chain([lang::name(&item.lang)]).collect()
@@ -183,7 +192,11 @@ fn queue_row(s: &AppState, p: Palette, item: &queue::Item) -> Row {
         }
     };
     parts.retain(|part| !part.is_empty());
-    let play = made.as_ref().map(|clip| {
+    parts.join(" · ")
+}
+
+fn queue_row(s: &AppState, p: Palette, item: &queue::Item) -> Row {
+    let play = made(s, item).as_ref().map(|clip| {
         let (on, id) = (playing(s, clip), clip.id.clone());
         let label = if on { t("design.pause") } else { t("design.play") };
         crate::ui::components::play_button(p, format!("queue-play-{}", item.id), label, on, move |s| play(s, &id))
@@ -191,7 +204,7 @@ fn queue_row(s: &AppState, p: Palette, item: &queue::Item) -> Row {
     let open = icon_button(p, &format!("queue-design-{}", item.id), &ICON, &t("queue.open_in_design"), |s| {
         shell::set_screen(s, crate::state::Screen::Design);
     });
-    Row { said: parts.join(" · "), part: None, play, buttons: vec![open] }
+    Row { said: says(s, item), part: None, play, buttons: vec![open] }
 }
 
 /// The takes that are being made or wait, under the button that adds them.

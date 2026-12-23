@@ -323,7 +323,8 @@ pub(super) fn action(s: &AppState, p: Palette) -> Option<El> {
                 .on_press(cancel)
         } else {
             let remove = move |s: &mut AppState| s.queue.remove(id);
-            Button::new(t("queue.remove")).key("book-find-unqueue").on_press(remove)
+            let help = t("queue.remove_find_help");
+            Button::new(t("queue.remove")).key("book-find-unqueue").help(help).on_press(remove)
         };
         return Some(button.ghost().small().build(p));
     }
@@ -373,7 +374,10 @@ pub(super) fn status_line(s: &AppState, p: Palette) -> Option<El> {
         (None, Some(e)) => Some(says(e.clone(), p.warn)),
         (None, None) => None,
     };
-    (line.is_some() || waits.is_some()).then(|| col().w_full().gap(2.0).children(line).children(waits))
+    let again = c.error.as_ref().filter(|_| c.found.is_some() && !runs(s));
+    let again = again.map(|e| says(e.clone(), p.warn).key("book-find-error"));
+    let lines: Vec<El> = line.into_iter().chain(again).chain(waits).collect();
+    (!lines.is_empty()).then(|| col().w_full().gap(2.0).children(lines))
 }
 
 #[cfg(test)]

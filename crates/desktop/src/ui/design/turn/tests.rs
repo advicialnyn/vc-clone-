@@ -294,3 +294,23 @@ fn the_queue_has_what_a_take_needs() {
     click(&mut rt, "queue-design-1");
     assert_eq!(rt.state.screen, Screen::Design);
 }
+
+#[test]
+fn the_row_of_a_take_that_gave_way_to_newer_ones_says_so() {
+    let mut s = app();
+    generate(&mut s);
+    made(&mut s, "one");
+    let said = |s: &AppState| says(s, &s.queue.items[0]);
+    assert!(!said(&s).contains(&t("queue.take_deleted")));
+    let listed = |s: &AppState| s.shell.asked.iter().flatten().filter(|(m, _)| m == "voices.design_takes").count();
+    let before = listed(&s);
+    let one = s.design.takes[0].clone();
+    s.design.takes = (0..40).map(|n| Take { id: format!("newer-{n}"), ..one.clone() }).chain([one.clone()]).collect();
+    generate(&mut s);
+    made(&mut s, "last");
+    assert_eq!(listed(&s), before + 1, "the engine deleted some");
+    let at = s.shell.asked.as_ref().unwrap().iter().rposition(|(m, _)| m == "voices.design_takes").unwrap();
+    assert!(!said(&s).contains(&t("queue.take_deleted")), "not before the list is here");
+    hear(&mut s, EngineMsg::Response { id: at as u64 + 1, result: Ok(json!({ "takes": [] })) });
+    assert!(said(&s).contains(&t("queue.take_deleted")), "{}", said(&s));
+}

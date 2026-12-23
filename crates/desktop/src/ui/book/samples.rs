@@ -131,6 +131,11 @@ fn description(found: Option<&BookCast>, role: Role, gender: Option<&str>) -> St
     with_gender(role.description(voices), gender)
 }
 
+/// The name of the speed that is measured for a model and a language.
+fn speed_of(model: &str, lang: &str) -> String {
+    format!("design {model} {lang}")
+}
+
 /// Makes a voice for the role now, or puts it in line.
 pub(super) fn add(s: &mut AppState, role: Role) {
     if generate_blocker(s).is_some() || reading_locked(s) || coming(s, role) || !s.book.cast.imports.is_empty() {
@@ -164,7 +169,7 @@ pub(super) fn add(s: &mut AppState, role: Role) {
         title,
         voice_id: String::new(),
         voice: String::new(),
-        preset: format!("design {model} {code}"),
+        preset: speed_of(&model, &code),
         lang: code,
         method: MAKE,
         params,
@@ -250,9 +255,11 @@ pub(super) fn answered(s: &mut AppState, result: &Result<Value, protocol::Engine
     };
     let audio_s = notes(&item).audio_s;
     if run.tries == 1 && audio_s > 0.0 {
-        note_speed(s, item.preset.clone(), elapsed_s / audio_s);
+        let model = run.params["model"].as_str().unwrap_or_default();
+        note_speed(s, speed_of(model, &item.lang), elapsed_s / audio_s);
     }
     s.queue.job_done(item.id, made);
+    design::list_takes(s);
     if let (Some(path), Some(role)) = (source(&item), role_of(&item)) {
         if picked(s, path, role).is_none() {
             change_cast(s, path, |c| {

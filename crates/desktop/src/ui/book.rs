@@ -804,7 +804,7 @@ fn change_cast(s: &mut AppState, path: &Path, change: impl FnOnce(&mut Cast)) {
     change(&mut cast);
     saved.cast = saved_cast(&cast, Some(path));
     if let Ok(b) = serde_json::to_vec(&saved) {
-        let _ = slot.write(b);
+        let _ = slot.write_whole(b);
     }
 }
 
@@ -946,7 +946,7 @@ pub(super) fn saving(s: &AppState) -> bool {
 
 /// Book's speaker search has the GPU: the speech models are paused until it ends.
 pub fn finding_speakers(s: &AppState) -> bool {
-    s.book.search.on()
+    s.book.search.on() || s.book.cast.kept_req.is_some()
 }
 
 /// Only another mode drops the speakers found: chapters not searched yet are searched on their own, and the language
@@ -1872,7 +1872,7 @@ fn stash_current(s: &mut AppState) {
     if let (Ok(b), Some(dir)) = (serde_json::to_vec(&saved), slot_dir()) {
         let _ = dir.create_dir_all();
         if let Some(slot) = slot_path(&d.file.path) {
-            let _ = slot.write(b);
+            let _ = slot.write_whole(b);
         }
     }
     save_drafts_index(&s.book.drafts);
