@@ -727,6 +727,9 @@ pub fn settle(s: &mut AppState, tx: &mut Tx) -> bool {
     changed |= licence::settle(s);
     // After the licence: a mode change that waits for a free engine goes before the next item.
     changed |= super::queue::settle(s);
+    if let Some(due) = super::queue::asks_again_at(s) {
+        tx.wake_at(due);
+    }
     changed |= super::api::settle(s);
     changed |= super::receiver::settle(s, tx);
     changed |= super::settings::settle(s);

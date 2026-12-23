@@ -46,7 +46,12 @@ pub enum Kind {
     /// A job of the Edit tab.
     Dub,
     Train,
+    /// A take of the Design tab.
+    Design,
 }
+
+/// The engine does not say when a take of another program is made.
+const ASK_AGAIN_S: f64 = 10.0;
 
 /// Speak's choice of the English accent, which `params` leave out where it does not apply.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -131,6 +136,8 @@ pub struct QueueState {
     /// Items from this id on were added after the file was read.
     first_new: u64,
     refused: bool,
+    /// When a refused item is tried again even if the engine says nothing, on the app clock.
+    ask_at: Option<f64>,
     /// The view asks before it clears the finished items.
     asks: Option<Ask>,
     menu: Option<models::Menu>,
@@ -161,6 +168,7 @@ impl Default for QueueState {
             place: None,
             first_new: 0,
             refused: false,
+            ask_at: None,
             asks: None,
             menu: None,
             open_row: None,
@@ -401,6 +409,7 @@ impl QueueState {
             place: self.place.take(),
             first_new: self.first_new,
             refused: self.refused,
+            ask_at: self.ask_at,
             asks: None,
             menu: None,
             open_row: None,
@@ -642,10 +651,18 @@ pub fn save_now(s: &mut AppState) {
     }
 }
 
+pub fn asks_again_at(s: &AppState) -> Option<f64> {
+    s.queue.ask_at
+}
+
 pub fn settle(s: &mut AppState) -> bool {
     let mut read = !s.shell.scripted() && s.queue.follow(&s.shell.data_dir, store::path);
     read |= train::turn::listed(s);
+    if s.queue.ask_at.is_some_and(|at| at <= s.shell.now) {
+        s.queue.refused = false;
+    }
     let started = pump(s);
+    s.queue.ask_at = s.queue.refused.then(|| s.queue.ask_at.unwrap_or(s.shell.now + ASK_AGAIN_S));
     if !s.shell.scripted()
         && let Some((place, file)) = s.queue.take_save(store::path)
     {

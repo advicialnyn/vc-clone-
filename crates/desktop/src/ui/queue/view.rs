@@ -10,7 +10,7 @@ use crate::ui::onboarding::DeviceInfo;
 use crate::ui::shell::{self, EngineStatus};
 use crate::ui::speak::{self, fmt_time, one_line};
 use crate::ui::theme::{self, Palette, ty};
-use crate::ui::{book, formats, lang, licence, modules, playbar, receivers, redub, train};
+use crate::ui::{book, design, formats, lang, licence, modules, playbar, receivers, redub, train};
 use rune::{Cx, El, GrowthSpec, ScrollSpec, col, el, row, text};
 use serde_json::json;
 use std::borrow::Cow;
@@ -97,6 +97,15 @@ pub(in crate::ui) fn why_it_waits(s: &AppState) -> Option<String> {
 /// Why what is added now would not start.
 pub(in crate::ui) fn why_it_would_wait(s: &AppState) -> Option<String> {
     paused_note(s).or_else(|| held_by(s).map(|why| tf("queue.starts_after", &[("why", &why)])))
+}
+
+/// "In the queue", how many are made before the item, and why nothing starts.
+pub(in crate::ui) fn where_it_waits(s: &AppState, id: u64) -> String {
+    let at = s.queue.items.iter().position(|i| i.id == id).unwrap_or(0);
+    let goes_first = |(n, i): &(usize, &Item)| i.status == Status::Running || i.status == Status::Waiting && *n < at;
+    let before = s.queue.items.iter().enumerate().filter(goes_first).count();
+    let place = if before > 0 { tf("queue.in_line", &[("n", &before)]) } else { t("book.in_queue") };
+    std::iter::once(place).chain(why_it_waits(s)).collect::<Vec<_>>().join(" · ")
 }
 
 fn held_by(s: &AppState) -> Option<String> {
@@ -823,6 +832,16 @@ fn scene_trainings(s: &mut AppState) {
     s.screen = Screen::Queue;
 }
 
+/// The jobs of Design beside a training, a text and a book.
+fn scene_side_jobs(s: &mut AppState) {
+    scene_trainings(s);
+    s.queue.items.retain(|i| matches!(i.status, Status::Running));
+    design::turn::demo_queue(s);
+    demo_waiting(s);
+    s.queue.items.pop();
+    demo_book(s, "The Time Machine", "Sage", None);
+}
+
 fn scene_discard(s: &mut AppState) {
     scene_trainings(s);
     s.queue.asks = s.queue.items.iter().find(|i| i.goes_on()).map(|i| Ask::Remove(i.id));
@@ -971,6 +990,7 @@ pub fn scenes() -> &'static [crate::ui::Scene] {
         ("queue_edits", scene_edits),
         ("queue_remove_lines", scene_remove_lines),
         ("queue_trainings", scene_trainings),
+        ("queue_side_jobs", scene_side_jobs),
         ("queue_discard_training", scene_discard),
         ("queue_books_commercial", scene_books_commercial),
         ("queue_books_other_voice", scene_books_other_voice),

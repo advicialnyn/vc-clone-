@@ -17,9 +17,11 @@ use super::shell::{self, VoiceInfo};
 use super::theme::{Palette, motion, radius, ty};
 use super::voices::kit;
 use crate::engine::EngineMsg;
-use crate::engine::protocol::SpeechModel;
+use crate::engine::protocol::{EngineError, SpeechModel};
 use crate::i18n::{Said, t, tf, tn};
 use crate::state::AppState;
+
+pub(super) mod turn;
 
 /// OmniVoice's own terms (omnivoice/utils/voice_design.py): it refuses any other word.
 const GENDER: &[&str] = &["", "male", "female"];
@@ -148,6 +150,8 @@ pub struct DesignState {
     volume: f32,
     text: TextEdit,
     pending: Option<u64>,
+    /// When the take of `pending` was asked for, on the app clock.
+    started: f64,
     cancelling: bool,
     listing: Option<u64>,
     saving: Option<u64>,
@@ -175,6 +179,7 @@ impl Default for DesignState {
             volume: 100.0,
             text: TextEdit::new(default_text("en")),
             pending: None,
+            started: 0.0,
             cancelling: false,
             listing: None,
             saving: None,
@@ -476,11 +481,7 @@ fn warning_for(seen: &str, code: &str) -> Option<String> {
     Some(tf("design.text_language_warning", &[("seen", &lang::name(seen)), ("lang", &lang::name(code))]))
 }
 
-fn busy(s: &AppState) -> bool {
-    s.design.pending.is_some() || s.design.saving.is_some()
-}
-
-/// A take is being made: Speak and Redub wait for it, as the engine would refuse them.
+/// A take is being made: the engine makes nothing else meanwhile.
 pub fn generating(s: &AppState) -> bool {
     s.design.pending.is_some()
 }
@@ -489,29 +490,10 @@ pub(super) fn saving(s: &AppState) -> bool {
     s.design.saving.is_some() || s.design.deleting.is_some()
 }
 
-/// Another tab holds the engine's one generation slot.
-fn other_job(s: &AppState) -> Option<String> {
-    if s.speak.is_generating() {
-        Some(t("design.busy_speak"))
-    } else if s.redub.busy() {
-        Some(t("design.busy_redub"))
-    } else if s.book.running() {
-        Some(t("design.busy_book"))
-    } else if super::train::is_training(s) {
-        Some(t("design.busy_training"))
-    } else if super::book::finding_speakers(s) {
-        Some(t("design.busy_finding_speakers"))
-    } else {
-        None
-    }
-}
-
 fn can_generate(s: &AppState) -> bool {
     model(s).is_some()
         && missing_model(s).is_none()
         && missing_reader(s, &language(s)).is_none()
-        && !busy(s)
-        && other_job(s).is_none()
         && !s.design.text.text.trim().is_empty()
         && !too_long(s)
 }
@@ -546,27 +528,24 @@ fn cancel(s: &mut AppState) {
     }
 }
 
-fn generate(s: &mut AppState) {
-    if !can_generate(s) {
-        return;
-    }
-    let Some(m) = model(s).map(|m| m.id.clone()) else { return };
-    let params = json!({
-        "model": m,
+/// What `voices.design` is asked for the choices of the form.
+fn request(s: &AppState) -> Option<Value> {
+    Some(json!({
+        "model": model(s)?.id,
         "language": language(s),
         "text": s.design.text.text.trim(),
         "description": description(s),
         "exact_stress": exact_stress(s),
         "loudness": (lufs(s.design.volume) * 10.0).round() / 10.0,
-    });
-    playbar::stop_from(s, playbar::Source::Design);
-    match shell::request(s, "voices.design", params) {
-        Some(id) => {
-            s.design.pending = Some(id);
-            s.design.error = None;
-        }
-        None => s.design.error = Some(shell::engine_down(s, t("design.engine_down"))),
+    }))
+}
+
+fn generate(s: &mut AppState) {
+    let Some(params) = request(s).filter(|_| can_generate(s)) else { return };
+    if !super::queue::waits_turn(s) {
+        playbar::stop_from(s, playbar::Source::Design);
     }
+    turn::add(s, params);
 }
 
 fn list_takes(s: &mut AppState) {
@@ -694,11 +673,9 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
         EngineMsg::Exited { .. } => {
             (s.design.listing, s.design.deleting) = (None, None);
             s.design.loaded = None;
-            if busy(s) {
-                s.design.pending = None;
-                s.design.cancelling = false;
-                s.design.saving = None;
-                s.design.error = Some(t("design.engine_stopped"));
+            turn::engine_gone(s);
+            if s.design.saving.take().is_some() {
+                s.design.error = Some(t("design.save_failed"));
             }
         }
         EngineMsg::Response { id, result } if s.design.listing == Some(*id) || s.design.deleting == Some(*id) => {
@@ -718,21 +695,15 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
         }
         EngineMsg::Response { id, result } if s.design.pending == Some(*id) => {
             s.design.pending = None;
+            let result = match result {
+                Ok(v) => take_from(v).ok_or_else(|| {
+                    let why = t("design.no_take");
+                    (EngineError::new("internal", why.clone()), why)
+                }),
+                Err(e) => Err((e.clone(), super::errors::say_or(e, &t("design.make_failed")))),
+            };
+            turn::answered(s, result);
             s.design.cancelling = false;
-            match result.as_ref().map(take_from) {
-                Ok(Some(clip)) => {
-                    s.design.loaded = Some(clip.model.clone());
-                    let id = clip.id.clone();
-                    s.design.takes.retain(|x| x.id != id);
-                    s.design.takes.insert(0, clip);
-                    if s.settings.autoplay {
-                        play(s, &id);
-                    }
-                }
-                Ok(None) => s.design.error = Some(t("design.no_take")),
-                Err(e) if e.code == "cancelled" => {}
-                Err(e) => s.design.error = Some(super::errors::say_or(e, &t("design.make_failed"))),
-            }
         }
         EngineMsg::Response { id, result } if s.design.saving == Some(*id) => {
             s.design.saving = None;
@@ -816,9 +787,7 @@ fn model_control(s: &AppState, p: &Palette) -> El {
     let helps: Vec<&str> = helps.iter().map(String::as_str).collect();
     let at = ids.iter().position(|i| *i == chosen).unwrap_or(0);
     segmented_licensed(*p, "design-model", &names, &helps, &personal, at, move |s: &mut AppState, i| {
-        if !busy(s)
-            && let Some(id) = ids.get(i)
-        {
+        if let Some(id) = ids.get(i) {
             pick_model(s, id);
         }
     })
@@ -841,9 +810,7 @@ fn reading_section(s: &AppState, p: &Palette) -> Option<El> {
     let names: Vec<&str> = names.iter().map(String::as_str).collect();
     let at = ids.iter().position(|id| id == chosen).unwrap_or(0);
     let control = segmented(*p, "design-reading", &names, at, move |s: &mut AppState, i| {
-        if !busy(s)
-            && let Some(id) = ids.get(i)
-        {
+        if let Some(id) = ids.get(i) {
             pick_reader(s, id);
         }
     });
@@ -879,9 +846,7 @@ fn option_control(s: &AppState, p: &Palette, o: Opt) -> El {
     let helps: Vec<&str> = helps.iter().map(String::as_str).collect();
     let slot = o.slot();
     segmented_help(*p, o.key(), &labels, &helps, s.design.picks[slot], move |s: &mut AppState, i| {
-        if !busy(s) {
-            s.design.picks[slot] = i;
-        }
+        s.design.picks[slot] = i;
     })
 }
 
@@ -924,11 +889,7 @@ fn loudness_row(s: &AppState, p: &Palette) -> El {
         .decimals(0)
         .unit("%")
         .ends(t("design.quieter"), t("design.louder"))
-        .on_change(|s, v| {
-            if !busy(s) {
-                s.design.volume = v;
-            }
-        })
+        .on_change(|s, v| s.design.volume = v)
         .build(*p);
     col().key("design-section-loudness").w_full().gap(8.0).child(slider).child(caption(p, t("design.loudness_help")))
 }
@@ -962,51 +923,36 @@ fn model_section(s: &AppState, p: &Palette, language: Option<El>) -> El {
 
 fn form(s: &AppState, p: &Palette) -> El {
     let code = language(s);
-    let lang_chip = lang::chip(p, "design-lang", &lang::label(&code), lang::Target::Design, !busy(s));
+    let lang_chip = lang::chip(p, "design-lang", &lang::label(&code), lang::Target::Design, true);
     let text_field = TextArea::new("design-text", &s.design.text, |s| &mut s.design.text)
         .placeholder(tf("design.text_placeholder", &[("lang", &lang::name(&code))]))
         .grow_lines(3, 10)
         .on_submit(generate)
         .build(*p)
         .key("design-text-well");
-    let name = model(s).map(|m| m.id.clone()).unwrap_or_default();
-    let loaded = omnivoice(s) || s.design.loaded.as_ref() == Some(&name);
-    let label = match (s.design.pending.is_some(), loaded) {
-        (false, _) => t("design.generate"),
-        (true, true) => t("design.generating"),
-        (true, false) => tf("design.generating_loading", &[("model", &part_name(&name))]),
-    };
-    let mut actions = row().w_full().justify_center().gap(12.0).pt(4.0).child(
-        Button::new(label)
-            .primary()
-            .large()
-            .key("design-generate")
-            .help(
-                other_job(s)
-                    .or_else(|| {
-                        let name = part_name(missing_reader(s, &code)?);
-                        Some(tf("setup.card_missing_title", &[("name", &name)]))
-                    })
-                    .unwrap_or_else(|| t("design.generate_help")),
-            )
-            .disabled(!can_generate(s))
-            .on_press(generate)
-            .build(*p)
-            .min_w(280.0),
-    );
-    if s.design.pending.is_some() {
-        actions = actions.child(
-            Button::new(if s.design.cancelling { t("design.cancelling") } else { t("design.cancel") })
-                .secondary()
+    let label = if super::queue::waits_turn(s) { t("speak.add_to_queue") } else { t("design.generate") };
+    let missing = missing_reader(s, &code).map(|id| tf("setup.card_missing_title", &[("name", &part_name(id))]));
+    let actions = col()
+        .w_full()
+        .items_center()
+        .gap(12.0)
+        .pt(4.0)
+        .child(
+            Button::new(label)
+                .primary()
                 .large()
-                .icon(&icons::CLOSE)
-                .key("design-cancel")
-                .help(t("design.cancel_help"))
-                .disabled(s.design.cancelling)
-                .on_press(cancel)
-                .build(*p),
-        );
-    }
+                .key("design-generate")
+                .help(
+                    missing
+                        .or_else(|| super::queue::view::why_it_would_wait(s))
+                        .unwrap_or_else(|| t("design.generate_help")),
+                )
+                .disabled(!can_generate(s))
+                .on_press(generate)
+                .build(*p)
+                .min_w(280.0),
+        )
+        .children(turn::open_takes(s, p));
     let mut sections: Vec<(&str, El)> = vec![("model", model_section(s, p, Some(lang_chip)))];
     sections.extend(reading_section(s, p).map(|e| ("reading", e)));
     sections.push(("voice", voice_rows(s, p)));
@@ -1043,7 +989,12 @@ fn form(s: &AppState, p: &Palette) -> El {
 }
 
 fn summary(clip: &Take) -> String {
-    let d = clip.description.trim();
+    said(&clip.description)
+}
+
+/// The description as a name: "Male, elderly".
+fn said(description: &str) -> String {
+    let d = description.trim();
     if d.is_empty() {
         return t("design.random_voice");
     }
@@ -1382,7 +1333,7 @@ fn scene_ukrainian(s: &mut AppState) {
 
 fn scene_generating(s: &mut AppState) {
     scene_voxcpm(s);
-    s.design.pending = Some(1);
+    turn::demo_making(s);
 }
 
 pub(super) fn scene_takes(s: &mut AppState) {
@@ -1481,6 +1432,8 @@ pub fn scenes() -> &'static [super::Scene] {
         ("design-voxcpm", scene_voxcpm),
         ("design-ukrainian", scene_ukrainian),
         ("design-generating", scene_generating),
+        ("design-making", turn::scene_making),
+        ("design-waits", turn::scene_waits),
         ("design-takes", scene_takes),
         ("design-keep", scene_keep),
         ("design-clear", scene_clear),
@@ -1670,14 +1623,14 @@ mod tests {
     }
 
     #[test]
-    fn generate_needs_text_and_no_running_request() {
+    fn generate_needs_a_model_and_text() {
         let mut s = state(&["omnivoice"]);
         assert!(can_generate(&s));
         s.design.text = TextEdit::new("  ");
         assert!(!can_generate(&s));
         s.design.text = TextEdit::new("Hi");
         s.design.pending = Some(3);
-        assert!(!can_generate(&s));
+        assert!(can_generate(&s), "it waits in the queue");
         assert!(!can_generate(&state(&["chatterbox"])));
     }
 

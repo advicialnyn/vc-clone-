@@ -6,7 +6,7 @@ use crate::ui::components::Tone;
 use crate::ui::shell;
 use crate::ui::speed::Rate;
 use crate::ui::theme::Palette;
-use crate::ui::{history, redub, speak, train};
+use crate::ui::{design, history, redub, speak, train};
 use rune::El;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
@@ -78,6 +78,7 @@ pub fn maker(kind: Kind) -> Option<&'static Maker> {
         Kind::Speak | Kind::Book => None,
         Kind::Dub => Some(&redub::turn::MAKER),
         Kind::Train => Some(&train::turn::MAKER),
+        Kind::Design => Some(&design::turn::MAKER),
     }
 }
 

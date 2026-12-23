@@ -26,6 +26,7 @@ impl Work {
                 | "train.start"
                 | "train.resume"
                 | "tts.generate"
+                | "voices.design"
                 | "redub.dub"
                 | "redub.render"
                 | "redub.transcribe"
@@ -224,6 +225,18 @@ mod tests {
             work.update(true, || panic!("{end}"));
             assert_eq!(released.try_recv(), Err(Disconnected));
         }
+    }
+
+    #[test]
+    fn a_take_counts_until_its_answer() {
+        let mut work = Work::default();
+        work.requested("voices.design", 1);
+        let (held, released) = mpsc::channel();
+        work.update(true, || held);
+        assert_eq!(released.try_recv(), Err(Empty));
+        work.on_engine(&EngineMsg::Response { id: 1, result: Ok(json!({ "id": "take" })) });
+        work.update(true, || panic!("made"));
+        assert_eq!(released.try_recv(), Err(Disconnected));
     }
 
     #[test]
