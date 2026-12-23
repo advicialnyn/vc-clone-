@@ -340,7 +340,7 @@ fn document(list: &[&str], read: &[&str]) -> AppState {
 
 #[test]
 fn a_book_hears_where_its_chapters_are_in_the_list_of_now() {
-    type Edit = fn(&mut AppState);
+    type Case = (&'static str, &'static [&'static str], &'static [&'static str], fn(&mut AppState), Value);
     fn auto(s: &mut AppState, at: usize) {
         let d = s.book.draft.as_mut().unwrap();
         let before = d.chapters.clone();
@@ -353,7 +353,7 @@ fn a_book_hears_where_its_chapters_are_in_the_list_of_now() {
         d.auto = Some(("breaks".into(), parts));
         auto_split(s);
     }
-    let cases: [(&str, &[&str], &[&str], Edit, Value); 17] = [
+    let cases: [Case; 17] = [
         ("the list is as it was", &["1", "2", "3"], &["3", "1"], |_| {}, json!([3, 1])),
         ("renames 3", &["1", "2", "3"], &["1", "3"], |s| d(s).chapters[2].title = "New".into(), json!([1, 3])),
         ("splits 3", &["1", "2", "3"], &["1", "3"], |s| split(s, 2), json!([1, 3])),
