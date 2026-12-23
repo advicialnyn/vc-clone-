@@ -1048,3 +1048,25 @@ fn a_book_started_with_character_voices_has_them_when_it_is_cancelled() {
     begun(&mut s, BOOK);
     assert_eq!(linked(&s).unwrap().voices.as_ref().unwrap()["men"].as_deref(), Some("boris"));
 }
+
+#[test]
+fn the_row_counts_the_computers_only_while_the_book_screen_does() {
+    type Stage = fn(&mut BookState);
+    let stages: [(Stage, bool); 5] = [
+        (|_| {}, true),
+        (|b| b.stopping = Some("pause"), false),
+        (|b| b.memory_wait = Some(60.0), false),
+        (|b| b.cast_stage = Some(5.0), false),
+        (|b| b.m4b_making = true, false),
+    ];
+    for (n, (stage, counts)) in stages.into_iter().enumerate() {
+        let mut s = AppState::default();
+        receivers::scene_queue_books(&mut s);
+        stage(&mut s.book);
+        assert_eq!(computers(&s).is_some(), counts, "{n}");
+        s.screen = Screen::Speak;
+        let said = receivers::computers(&s).unwrap();
+        let shown = screen(s).0.iter().any(|e| e.text.as_deref().is_some_and(|text| text.ends_with(&said)));
+        assert_eq!(shown, counts, "{n}");
+    }
+}

@@ -312,6 +312,7 @@ fn book_meta(s: &AppState, item: &Item) -> String {
     }
     parts.extend([item.voice.clone(), lang::name(&item.lang)]);
     match item.status {
+        Status::Running => parts.extend(book::turn::computers(s)),
         Status::Waiting => parts.extend(book::turn::cannot_go_on(s, item)),
         Status::Paused => parts.extend(book::turn::cannot_resume(s, item).or_else(|| book::turn::notice(s, item))),
         Status::Failed => parts = item.error.clone().into_iter().collect(),
@@ -922,7 +923,7 @@ mod tests {
     }
 
     #[test]
-    fn the_row_of_the_text_being_read_says_how_many_computers_read_it() {
+    fn the_row_of_what_is_being_read_says_how_many_computers_read_it() {
         let _heavy = CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
         let computers = crate::i18n::tn("receivers.computers", 3, &[]);
         let rows = |rt: Runtime<AppState>| {
@@ -931,6 +932,7 @@ mod tests {
             rt.elements().iter().filter(|e| said(e)).count()
         };
         assert_eq!((rows(drawn(scene_mixed)), rows(drawn(receivers::scene_queue))), (0, 1));
+        assert_eq!((rows(drawn(scene_books)), rows(drawn(receivers::scene_queue_books))), (0, 1));
     }
 
     #[test]

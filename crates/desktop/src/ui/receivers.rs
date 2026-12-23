@@ -687,6 +687,10 @@ pub(in crate::ui) fn scene_queue(s: &mut AppState) {
     scene_helped(s, "queue_mixed");
 }
 
+pub(in crate::ui) fn scene_queue_books(s: &mut AppState) {
+    scene_helped(s, "queue_books");
+}
+
 pub fn scenes() -> &'static [super::Scene] {
     &[
         ("receivers_empty", scene_empty),
@@ -709,6 +713,7 @@ pub fn scenes() -> &'static [super::Scene] {
         ("receivers_speak", |s| scene_helped(s, "speak_generating")),
         ("receivers_book", |s| scene_helped(s, "book_generating")),
         ("receivers_queue", scene_queue),
+        ("receivers_queue_books", scene_queue_books),
         ("receivers_dub", |s| scene_helped(s, "redub_rendering")),
     ]
 }
@@ -959,6 +964,31 @@ mod tests {
         shell::engine_says(&mut s, &EngineMsg::Response { id: 3, result: Ok(json!({ "job": "job-2" })) });
         done(&mut s, "job-2", 50.0);
         assert_eq!(s.book.rates.get(PRESET), Some(&0.5), "it was made here alone");
+    }
+
+    #[test]
+    fn the_help_with_a_stopped_text_is_not_said_of_the_book_after_it() {
+        let (mut s, _) = queued();
+        s.queue.remove(2);
+        let book = queue::books::NewBook {
+            step: queue::books::Step::Resume,
+            id: Some("moby-1".into()),
+            source: None,
+            title: "Moby".into(),
+            voice_id: "v".into(),
+            voice: "V".into(),
+            lang: "en".into(),
+            preset: "book".into(),
+            params: json!({ "id": "moby-1" }),
+            chapters: None,
+            audio_s: 100.0,
+        };
+        let book = s.queue.put_book(book, 0.0);
+        speak::cancel(&mut s);
+        assert!(queue::pump(&mut s));
+        assert_eq!((s.queue.running(), computers(&s)), (Some(book), None));
+        super::super::book::note_speed(&mut s, "book".into(), 0.5);
+        assert_eq!(s.book.rates.get("book"), Some(&0.5), "it was made here alone");
     }
 
     #[test]

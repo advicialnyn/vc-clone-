@@ -1,6 +1,6 @@
 use super::*;
 use crate::ui::queue::{self, books::NewBook};
-use crate::ui::{history, speak};
+use crate::ui::{history, receivers, speak};
 
 /// The draft's item, whatever became of it.
 pub(super) fn of_draft(s: &AppState) -> Option<&queue::Item> {
@@ -143,6 +143,7 @@ pub(in crate::ui) fn begin(s: &mut AppState, item: &queue::Item) -> bool {
         Step::Resume => b.resume_req = Some(req),
         Step::Reread => b.reread_req = Some(req),
     }
+    receivers::begin(s);
     true
 }
 
@@ -464,6 +465,13 @@ pub(in crate::ui) fn state(s: &AppState, item: &queue::Item) -> (String, Option<
         (Status::Stopped, _) => (t("book.status_cancelled"), None),
         (Status::Waiting | Status::Done | Status::Failed, _) => (String::new(), None),
     }
+}
+
+/// "3 computers", while the Book screen says it.
+pub(in crate::ui) fn computers(s: &AppState) -> Option<String> {
+    let b = &s.book;
+    let reads = b.stopping.is_none() && b.memory_wait.is_none() && b.cast_stage.is_none() && !b.m4b_making;
+    receivers::computers(s).filter(|_| reads)
 }
 
 /// How much of the book being read is made: 0 to 1.
