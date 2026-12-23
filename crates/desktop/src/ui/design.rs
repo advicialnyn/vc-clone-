@@ -1248,7 +1248,7 @@ pub static ICON: rune::Icon = rune::Icon {
     ),
 };
 
-fn models(s: &mut AppState, ids: &[&str]) {
+pub(super) fn models(s: &mut AppState, ids: &[&str]) {
     s.shell.speech_models = ids
         .iter()
         .map(|id| {

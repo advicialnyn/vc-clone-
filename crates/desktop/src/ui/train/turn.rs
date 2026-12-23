@@ -137,6 +137,7 @@ fn new_job(v: &shell::VoiceInfo, notes: &Notes) -> NewJob {
         params: json!({ "voice_id": v.id, "epochs": notes.epochs }),
         source: None,
         about: json!(Notes { trained_at: v.trained_at.clone(), ..notes.clone() }),
+        chapters: None,
     }
 }
 

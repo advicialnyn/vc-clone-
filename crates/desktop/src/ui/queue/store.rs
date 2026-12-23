@@ -135,8 +135,9 @@ pub fn open(path: &FullPath, engine_stopped: &str) -> (Option<File>, bool) {
 fn each_result(items: &mut [Item], change: impl Fn(&Path) -> Option<PathBuf>) {
     let paths = items.iter_mut().flat_map(|i| {
         let (source, text) = i.book.as_mut().map(|b| (&mut b.source, &mut b.text)).unzip();
-        let (file, video) = i.job.as_mut().map(|j| (&mut j.source, &mut j.video)).unzip();
-        [Some(&mut i.path), Some(&mut i.play), source, text, file, video]
+        let [file, video, chapters] =
+            i.job.as_mut().map_or([None, None, None], |j| [&mut j.source, &mut j.video, &mut j.text].map(Some));
+        [Some(&mut i.path), Some(&mut i.play), source, text, file, video, chapters]
     });
     for path in paths.flatten().flatten() {
         if let Some(new) = change(path) {
@@ -237,8 +238,8 @@ pub(super) fn save(place: &Place, mut file: File) -> io::Result<()> {
 
 /// Before the queue that names them, so it never names a text that is not there.
 fn write_texts(folder: &FullPath, items: &[Item]) -> io::Result<()> {
-    for book in items.iter().filter_map(|i| i.book.as_ref()) {
-        let (Some(chapters), Some(text)) = (&book.chapters, &book.text) else { continue };
+    for texts in items.iter().filter_map(Item::texts) {
+        let (Some(chapters), Some(text)) = texts else { continue };
         let text = folder.resolve(text)?;
         if !text.is_file() {
             folder.join(books::TEXTS).create_dir_all()?;
@@ -254,7 +255,7 @@ fn delete_texts(folder: &FullPath, items: &[Item]) {
         return;
     }
     let Ok(files) = folder.join(books::TEXTS).read_dir() else { return };
-    let texts = items.iter().filter_map(|i| i.book.as_ref()?.text.as_ref());
+    let texts = items.iter().filter_map(|i| i.texts()?.1);
     let wanted: Vec<FullPath> = texts.filter_map(|text| folder.resolve(text).ok()).collect();
     for (file, _) in files.filter(|(file, _)| !wanted.contains(file)) {
         let _ = file.remove_file();

@@ -48,6 +48,7 @@ fn new_job(params: Value) -> NewJob {
         lang,
         method: MAKE,
         about: json!(Notes { audio_s: speech_seconds(&text("text")), take: None }),
+        chapters: None,
         params,
         source: None,
     }

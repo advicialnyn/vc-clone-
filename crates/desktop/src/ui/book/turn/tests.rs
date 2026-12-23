@@ -2,9 +2,9 @@ use super::*;
 use crate::engine::protocol::{EngineError, Event};
 use crate::ui::queue::tests::new as text;
 
-const BOOK: &str = "moby-1";
+pub(in crate::ui::book) const BOOK: &str = "moby-1";
 
-fn draft(s: &mut AppState, path: &str) {
+pub(in crate::ui::book) fn draft(s: &mut AppState, path: &str) {
     scene_imported(s);
     let d = s.book.draft.as_mut().unwrap();
     d.file.path = path.into();
@@ -16,34 +16,34 @@ fn draft(s: &mut AppState, path: &str) {
     s.shell.asked.get_or_insert_default();
 }
 
-fn app() -> AppState {
+pub(in crate::ui::book) fn app() -> AppState {
     let mut s = AppState::default();
     draft(&mut s, "/b/Moby.epub");
     s
 }
 
-fn asked(s: &AppState) -> Vec<&str> {
+pub(in crate::ui::book) fn asked(s: &AppState) -> Vec<&str> {
     s.shell.asked.iter().flatten().map(|(method, _)| method.as_str()).filter(|m| *m != "book.list").collect()
 }
 
-fn sent(s: &AppState, method: &str) -> Value {
+pub(in crate::ui::book) fn sent(s: &AppState, method: &str) -> Value {
     s.shell.asked.iter().flatten().rev().find(|(m, _)| m == method).expect(method).1.clone()
 }
 
-fn answer(s: &mut AppState, method: &str, result: Result<Value, EngineError>) {
+pub(in crate::ui::book) fn answer(s: &mut AppState, method: &str, result: Result<Value, EngineError>) {
     let at = s.shell.asked.as_ref().unwrap().iter().rposition(|(m, _)| m == method).expect(method);
     on_engine(s, &EngineMsg::Response { id: at as u64 + 1, result });
     queue::pump(s);
 }
 
-fn event(s: &mut AppState, name: &str, data: Value) {
+pub(in crate::ui::book) fn event(s: &mut AppState, name: &str, data: Value) {
     let msg = EngineMsg::Event(Event { event: name.into(), job: None, data });
     queue::on_engine(s, &msg);
     on_engine(s, &msg);
     queue::pump(s);
 }
 
-fn begun(s: &mut AppState, id: &str) {
+pub(in crate::ui::book) fn begun(s: &mut AppState, id: &str) {
     let mut rows = sent(s, "book.start")["chapters"].clone();
     rows.as_array_mut().unwrap().retain(|row| !row["text"].as_str().unwrap().trim().is_empty());
     for (at, row) in rows.as_array_mut().unwrap().iter_mut().enumerate() {
@@ -57,16 +57,16 @@ fn begun(s: &mut AppState, id: &str) {
     }
 }
 
-fn reads(id: &str) -> Value {
+pub(in crate::ui::book) fn reads(id: &str) -> Value {
     json!({ "id": id, "chapter": 0, "chapters": 8, "segment": 2, "segments": 9, "percent": 1.0, "audio_s": 30.0,
         "elapsed_s": 10.0, "eta_s": 600.0, "est_audio_s": 3000.0 })
 }
 
-fn states(s: &AppState) -> Vec<(&str, Status)> {
+pub(in crate::ui::book) fn states(s: &AppState) -> Vec<(&str, Status)> {
     s.queue.items.iter().map(|i| (i.text.as_str(), i.status)).collect()
 }
 
-fn toasts(s: &AppState) -> Vec<&str> {
+pub(in crate::ui::book) fn toasts(s: &AppState) -> Vec<&str> {
     s.shell.toasts.iter().map(|toast| toast.text.as_str()).collect()
 }
 
@@ -567,7 +567,7 @@ fn the_bar_reads_the_book_adds_it_or_takes_it_out() {
     assert_eq!(says(two(), "book-unqueue"), Some(t("queue.remove")));
 }
 
-fn summary_json(id: &str, status: &str) -> Value {
+pub(in crate::ui::book) fn summary_json(id: &str, status: &str) -> Value {
     json!({ "id": id, "title": "Moby", "status": status, "chapters": 8, "chapters_done": 2, "audio_s": 700.0,
         "elapsed_s": 90.0, "language": "en", "source": "/b/Moby.epub" })
 }
@@ -867,7 +867,7 @@ fn a_chapter_read_again_waits_its_turn_and_is_read_into_its_book() {
     assert_eq!((item.status, item.duration_s), (Status::Done, 3100.0));
 }
 
-fn voice(s: &mut AppState, id: &str, name: &str) {
+pub(in crate::ui::book) fn voice(s: &mut AppState, id: &str, name: &str) {
     s.shell.voices.push(VoiceInfo { id: id.into(), name: name.into(), ..Default::default() });
 }
 

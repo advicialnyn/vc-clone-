@@ -2,6 +2,9 @@ use super::*;
 use crate::ui::queue::{self, books::NewBook};
 use crate::ui::{history, receivers, speak};
 
+/// The key of `params` that names the roles whose voice was still to be made when the book was added.
+pub(super) const AWAITS: &str = "await_voices";
+
 /// The draft's item, whatever became of it.
 pub(super) fn of_draft(s: &AppState) -> Option<&queue::Item> {
     let d = s.book.draft.as_ref()?;
@@ -119,6 +122,15 @@ pub(in crate::ui) fn begin(s: &mut AppState, item: &queue::Item) -> bool {
     }
     let step = if book.begun { Step::Resume } else { book.step };
     let mut params = item.params.clone();
+    if !book.begun && params.as_object_mut().is_some_and(|p| p.contains_key(AWAITS)) {
+        if let Err(why) = fill_voices(s, book.source.as_deref(), &mut params) {
+            fail(s, item.id, why);
+            return false;
+        }
+        let narrator = params["voice_id"].as_str().and_then(|id| s.shell.voices.iter().find(|v| v.id == id));
+        let narrator = narrator.map(|v| (v.id.clone(), v.name.clone()));
+        s.queue.voices_made(item.id, params.clone(), narrator);
+    }
     if book.begun {
         params = json!({ "id": book.id });
     } else if matches!(step, Step::Start | Step::Add) {
@@ -145,6 +157,23 @@ pub(in crate::ui) fn begin(s: &mut AppState, item: &queue::Item) -> bool {
     }
     receivers::begin(s);
     true
+}
+
+/// Puts in the voices that were made since the book was added.
+fn fill_voices(s: &AppState, source: Option<&Path>, params: &mut Value) -> Result<(), String> {
+    let roles = params.as_object_mut().and_then(|p| p.remove(AWAITS)).unwrap_or_default();
+    for role in roles.as_array().into_iter().flatten().filter_map(|id| Role::from_id(id.as_str()?)) {
+        let made = source.and_then(|path| with_cast(s, path, |c| c.voice(role).map(str::to_owned)).flatten());
+        let made = made.filter(|id| s.shell.voices.iter().any(|v| v.id == *id));
+        match (role, made) {
+            (Role::Narrator, Some(id)) => params["voice_id"] = json!(id),
+            (_, Some(id)) => params["voices"][role.id()] = json!(id),
+            (Role::Narrator, None) => return Err(t("book.need_narrator")),
+            (Role::Men, None) => return Err(t("book.need_men")),
+            (Role::Women, None) => return Err(t("book.need_women")),
+        }
+    }
+    Ok(())
 }
 
 /// Why the item's book cannot be read now: it goes on only in the mode it was started in.
@@ -487,4 +516,4 @@ pub(in crate::ui) fn can_stop(s: &AppState, item: &queue::Item) -> bool {
 }
 
 #[cfg(test)]
-mod tests;
+pub(super) mod tests;

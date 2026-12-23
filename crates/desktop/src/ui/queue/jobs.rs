@@ -6,7 +6,7 @@ use crate::ui::components::Tone;
 use crate::ui::shell;
 use crate::ui::speed::Rate;
 use crate::ui::theme::Palette;
-use crate::ui::{design, history, redub, speak, train};
+use crate::ui::{book, design, history, redub, speak, train};
 use rune::El;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
@@ -79,6 +79,8 @@ pub fn maker(kind: Kind) -> Option<&'static Maker> {
         Kind::Dub => Some(&redub::turn::MAKER),
         Kind::Train => Some(&train::turn::MAKER),
         Kind::Design => Some(&design::turn::MAKER),
+        Kind::Cast => Some(&book::search::MAKER),
+        Kind::Role => Some(&book::samples::MAKER),
     }
 }
 
@@ -115,6 +117,9 @@ pub struct Job {
     pub source: Option<PathBuf>,
     pub video: Option<PathBuf>,
     pub about: About,
+    /// The request's `chapters`, until the app restarts; `text` is the file that holds them.
+    pub chapters: Option<Arc<Value>>,
+    pub text: Option<PathBuf>,
     /// Made, but the user has not used it yet and it is nowhere else: only Remove takes the row away.
     pub needed: bool,
     /// What a later version wrote.
@@ -134,10 +139,13 @@ pub struct NewJob {
     pub params: Value,
     pub source: Option<PathBuf>,
     pub about: Value,
+    /// The texts of a book, which are too long for `params`.
+    pub chapters: Option<Value>,
 }
 
 impl NewJob {
     pub fn item(self, id: u64, now_unix: f64) -> Item {
+        let text = self.chapters.is_some().then(|| super::books::text_file(id, now_unix));
         Item {
             id,
             kind: self.kind,
@@ -164,6 +172,8 @@ impl NewJob {
                 source: self.source,
                 video: None,
                 about: self.about.into(),
+                chapters: self.chapters.map(Arc::new),
+                text,
                 needed: false,
                 other: Map::new(),
             }),
@@ -205,6 +215,8 @@ pub(super) struct Line {
     source: Option<PathBuf>,
     #[serde(default)]
     about: Value,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    text: Option<PathBuf>,
     #[serde(default)]
     needed: bool,
     #[serde(default)]
@@ -244,6 +256,7 @@ impl Line {
             params: i.params,
             source: job.source,
             about: job.about.value,
+            text: job.text,
             needed: job.needed,
             starts: i.starts,
             path: i.path,
@@ -273,13 +286,14 @@ impl Line {
             params: self.params,
             source: self.source,
             about: self.about,
+            chapters: None,
         };
         let mut item = new.item(self.id, self.added);
         (item.status, item.starts, item.path) = (self.status, self.starts, self.path);
         (item.duration_s, item.elapsed_s) = (self.duration_s, self.elapsed_s);
         (item.personal, item.error) = (self.personal, self.error);
         if let Some(job) = &mut item.job {
-            (job.video, job.needed, job.other) = (self.video, self.needed, self.other);
+            (job.video, job.needed, job.other, job.text) = (self.video, self.needed, self.other, self.text);
         }
         Some((item, self.after))
     }
@@ -330,6 +344,7 @@ impl QueueState {
             i.params = json!({});
             if let Some(job) = &mut i.job {
                 (job.video, job.needed) = (made.video, made.needed);
+                (job.chapters, job.text) = (None, None);
             }
         });
         self.drop_oldest_finished();
@@ -475,6 +490,7 @@ pub(in crate::ui) mod tests {
             params: json!({ "path": format!("/films/{name}"), "voice_id": "v" }),
             source: Some(format!("/films/{name}").into()),
             about: json!({ "mode": "dub" }),
+            chapters: None,
         }
     }
 
@@ -486,6 +502,22 @@ pub(in crate::ui) mod tests {
         q.put_book(book("D"), 4.0);
         q.add_job(job("E"), 5.0);
         q
+    }
+
+    #[test]
+    fn the_long_text_of_a_job_has_its_own_file() {
+        let folder = store::Folder::new("job-text");
+        let mut q = QueueState::default();
+        let texts = json!([{ "title": "One", "text": "Long." }]);
+        let id = q.add_job(NewJob { chapters: Some(texts.clone()), ..job("A") }, 1.5);
+        let saved = save(&mut q, &folder);
+        assert_eq!(saved["items"][0]["text"], "queue-books/1-1500.json");
+        let mut back = load(&folder);
+        assert_eq!(back.chapters(back.get(id).unwrap()).as_deref(), Some(&texts));
+        back.started(id);
+        back.job_done(id, Made::default());
+        save(&mut back, &folder);
+        assert!(!folder.dir().join("queue-books").join("1-1500.json").exists(), "nobody needs it any more");
     }
 
     #[test]

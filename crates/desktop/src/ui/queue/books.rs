@@ -48,6 +48,11 @@ pub struct Book {
     other: Map<String, Value>,
 }
 
+/// The file of an item's `chapters`, in the data folder.
+pub(super) fn text_file(id: u64, now_unix: f64) -> PathBuf {
+    format!("{TEXTS}/{id}-{:.0}.json", now_unix * 1000.0).into()
+}
+
 pub struct NewBook {
     pub step: Step,
     pub id: Option<String>,
@@ -221,6 +226,15 @@ pub(super) fn in_order(texts: Vec<Item>, mut others: Vec<(Item, Option<u64>)>, n
 }
 
 impl Item {
+    /// Its `chapters`, and the file that holds them.
+    pub(super) fn texts(&self) -> Option<(Option<&Arc<Value>>, Option<&PathBuf>)> {
+        match (&self.book, &self.job) {
+            (Some(book), _) => Some((book.chapters.as_ref(), book.text.as_ref())),
+            (_, Some(job)) => Some((job.chapters.as_ref(), job.text.as_ref())),
+            _ => None,
+        }
+    }
+
     fn is_book(&self, id: Option<&str>, source: Option<&Path>) -> bool {
         self.book.as_ref().is_some_and(|b| match (b.id.as_deref(), id) {
             (Some(own), Some(id)) => own == id,
@@ -238,7 +252,7 @@ impl QueueState {
         self.keep(|i| !(of_it(i) && (i.status.finished() || i.status == Status::Paused)));
         let id = paused.unwrap_or(self.next_id);
         self.next_id = self.next_id.max(id + 1);
-        let text = new.chapters.is_some().then(|| format!("{TEXTS}/{id}-{:.0}.json", now_unix * 1000.0).into());
+        let text = new.chapters.is_some().then(|| text_file(id, now_unix));
         self.items.push(Item {
             id,
             kind: Kind::Book,
@@ -302,17 +316,32 @@ impl QueueState {
 
     /// The chapters that the item's request reads; `None` when their file is gone.
     pub fn chapters(&self, item: &Item) -> Option<Arc<Value>> {
-        let book = item.book.as_ref()?;
-        if let Some(chapters) = &book.chapters {
+        let (chapters, text) = item.texts()?;
+        if let Some(chapters) = chapters {
             return Some(chapters.clone());
         }
         let folder = self.place.as_ref()?.path.parent()?;
-        let text = folder.resolve(book.text.as_ref()?).ok()?.read().ok()?;
+        let text = folder.resolve(text?).ok()?.read().ok()?;
         serde_json::from_slice::<Value>(&text).ok().filter(Value::is_array).map(Arc::new)
     }
 
+    /// The voices that the book waited for are made.
+    pub fn voices_made(&mut self, id: u64, params: Value, narrator: Option<(String, String)>) {
+        self.change(id, |i| {
+            i.params = params;
+            if let Some((id, name)) = narrator {
+                (i.voice_id, i.voice) = (id, name);
+            }
+        });
+    }
+
     pub fn keep_chapters(&mut self, id: u64, chapters: Arc<Value>) {
-        self.change_book(id, |b| b.chapters = Some(chapters));
+        self.change(id, |i| {
+            let own = i.book.as_mut().map(|b| &mut b.chapters).or(i.job.as_mut().map(|j| &mut j.chapters));
+            if let Some(own) = own {
+                *own = Some(chapters);
+            }
+        });
     }
 
     /// The engine took the item's request; the text is in the engine's own files from here on.

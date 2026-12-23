@@ -94,6 +94,7 @@ pub(super) fn add(s: &mut AppState, (method, params): protocol::Request, lang: S
         params,
         source: Some(src.path),
         about: json!(Notes { mode, to, audio_s: source_duration(s), personal, lines_of, ..Default::default() }),
+        chapters: None,
     };
     keep_lines(s);
     s.redub.error = None;
@@ -820,6 +821,7 @@ fn demo_item(s: &mut AppState, method: &'static str) -> u64 {
         params: json!({ "path": src.path, "review": method == "redub.dub" && s.redub.review_first }),
         source: Some(src.path),
         about: json!(notes),
+        chapters: None,
     };
     s.queue.add_job(new, 0.0)
 }

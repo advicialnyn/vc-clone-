@@ -1,0 +1,265 @@
+use super::*;
+use crate::engine::protocol::EngineError;
+use crate::ui::book::turn::tests::{answer, app, asked, draft, event, sent, states, toasts, voice};
+use crate::ui::queue::{books, store, tests::new as text};
+use Status::*;
+
+fn text_waits(s: &mut AppState) -> u64 {
+    let id = s.queue.add(text("a"), 1.0);
+    s.queue.started(id);
+    id
+}
+
+fn frees(s: &mut AppState, id: u64) {
+    s.queue.stopped(id);
+    queue::pump(s);
+}
+
+fn take() -> Value {
+    json!({ "id": "t1", "clear": true, "path": "/d/t1/speech.wav", "reference": "/d/t1/voice.wav", "language": "en",
+        "duration_s": 4.0 })
+}
+
+fn info(id: &str, role: &str) -> Value {
+    json!({ "voice": { "id": id, "name": "N", "language": "en", "book": "Moby", "book_role": role } })
+}
+
+fn three(s: &mut AppState) {
+    s.shell.components = None;
+    (s.book.voices, s.book.second) = (3, Role::Men);
+}
+
+fn searched_with(s: &mut AppState, women: &str) {
+    let voices = CastVoices { narrator: "male, elderly".into(), men: "male, child".into(), women: women.into() };
+    let d = s.book.draft.as_ref().unwrap();
+    s.book.cast.searched = d.chapters.iter().map(chapter_fingerprint).collect();
+    s.book.cast.found = Some(BookCast { voices: Some(voices), ..Default::default() });
+}
+
+#[test]
+fn a_sample_starts_at_once_or_waits_and_the_same_one_is_added_once() {
+    let mut s = app();
+    add(&mut s, Role::Narrator);
+    assert_eq!((asked(&s), states(&s)), (vec![MAKE], vec![("Moby", Running)]));
+    type Hold = fn(&mut AppState);
+    let holds: [Hold; 4] = [
+        |s| _ = text_waits(s),
+        |s| s.book.project = Some(BookSummary { id: "x".into(), status: "running".into(), ..Default::default() }),
+        |s| crate::ui::train::scene_running(s),
+        |s| s.queue.set_paused(true),
+    ];
+    for (n, hold) in holds.into_iter().enumerate() {
+        let mut s = app();
+        hold(&mut s);
+        three(&mut s);
+        searched_with(&mut s, "female, teenager");
+        for role in [Role::Narrator, Role::Women, Role::Women] {
+            add(&mut s, role);
+        }
+        let waits = s.queue.items.iter().filter(|i| (i.kind, i.status) == (Kind::Role, Waiting)).count();
+        assert_eq!((asked(&s), waits), (vec![], 2), "{n}: two roles wait, and the same one once");
+    }
+}
+
+#[test]
+fn a_sample_becomes_the_voice_of_its_role() {
+    let mut s = app();
+    three(&mut s);
+    searched_with(&mut s, "female, teenager");
+    add(&mut s, Role::Women);
+    s.book.cast.genders = vec![(Role::Women, "male".into())];
+    assert_eq!(sent(&s, MAKE)["description"], "female, teenager");
+    answer(&mut s, MAKE, Ok(take()));
+    assert_eq!((states(&s)[0].1, making(&s, Role::Women)), (Done, true));
+    let import = sent(&s, "voices.import");
+    assert_eq!((&import["book"], &import["book_role"]), (&json!("Moby"), &json!("women")));
+    answer(&mut s, "voices.import", Ok(info("moby-women", "women")));
+    assert_eq!((s.book.cast.women.as_deref(), s.book.cast.samples.len()), (Some("moby-women"), 0));
+}
+
+#[test]
+fn a_sample_made_while_another_book_is_open_is_the_voice_of_its_own_book() {
+    let _slots = Slots::new("sample-slot");
+    let mut s = app();
+    add(&mut s, Role::Narrator);
+    stash_current(&mut s);
+    draft(&mut s, "/b/Dick.epub");
+    s.book.cast = Cast::default();
+    voice(&mut s, "old", "Moby · narrator");
+    let old = s.shell.voices.last_mut().unwrap();
+    (old.book, old.book_role) = (Some("Moby".into()), Some("narrator".into()));
+    answer(&mut s, MAKE, Ok(take()));
+    assert_eq!(sent(&s, "voices.import")["into"], "old");
+    answer(&mut s, "voices.import", Ok(info("old", "narrator")));
+    assert_eq!(s.book.cast.narrator, None, "Dick keeps its own");
+    stash_current(&mut s);
+    open_entry(&mut s, Some("/b/Moby.epub".into()), None);
+    assert_eq!(s.book.cast.narrator.as_deref(), Some("old"));
+}
+
+#[test]
+fn noise_is_made_again_and_given_up_after_three_tries() {
+    let mut s = app();
+    add(&mut s, Role::Narrator);
+    for tries in 1..=UNCLEAR_TRIES {
+        assert_eq!((asked(&s).len(), states(&s)[0].1), (tries.into(), Running));
+        answer(&mut s, MAKE, Ok(json!({ "clear": false, "path": "/t/a.wav", "reference": "/t/v.wav" })));
+    }
+    assert_eq!((states(&s)[0].1, s.queue.items[0].error.clone()), (Failed, Some(t("book.noise"))));
+    assert!(s.book.cast.samples.is_empty());
+    add(&mut s, Role::Narrator);
+    assert_eq!(states(&s), [("Moby", Running)], "in place of the failed one");
+}
+
+#[test]
+fn a_voice_asked_for_before_the_speakers_are_known_is_described_by_the_search() {
+    let mut s = app();
+    three(&mut s);
+    assert_eq!(generate_blocker(&s), Some(t("book.find_first")));
+    let id = text_waits(&mut s);
+    search::add(&mut s, false);
+    assert_eq!(generate_blocker(&s), None, "the search comes first");
+    s.book.cast.genders = vec![(Role::Women, "male".into())];
+    add(&mut s, Role::Women);
+    frees(&mut s, id);
+    answer(&mut s, "book.cast", Ok(json!({ "job": "j", "key": "k" })));
+    let voices = json!({ "narrator": "male, elderly", "men": "male, child", "women": "female, teenager" });
+    event(&mut s, "book.cast_done", json!({ "key": "k", "voices": voices }));
+    assert_eq!(sent(&s, MAKE)["description"], "male, teenager");
+}
+
+#[test]
+fn a_book_added_behind_its_new_voices_is_read_with_them() {
+    let mut s = app();
+    three(&mut s);
+    searched_with(&mut s, "female, teenager");
+    s.book.cast.men = Some("me".into());
+    let id = text_waits(&mut s);
+    assert_eq!(start_blocker(&s), Some(t("book.need_women")));
+    add(&mut s, Role::Women);
+    assert_eq!(start_blocker(&s), None);
+    read_book(&mut s);
+    assert_eq!(states(&s)[1..], [("Moby", Waiting), ("Moby", Waiting)]);
+    frees(&mut s, id);
+    answer(&mut s, MAKE, Ok(take()));
+    assert!(!asked(&s).contains(&"book.start"), "not before the voice is saved");
+    answer(&mut s, "voices.import", Ok(info("moby-women", "women")));
+    let params = sent(&s, "book.start");
+    assert_eq!(params["voices"], json!({ "men": "me", "women": "moby-women" }));
+    assert!(params.get(turn::AWAITS).is_none(), "the engine does not see the note");
+}
+
+#[test]
+fn a_book_whose_voice_was_not_made_says_which_one_it_lacks() {
+    let mut s = app();
+    three(&mut s);
+    searched_with(&mut s, "female, teenager");
+    s.book.cast.men = Some("me".into());
+    let id = text_waits(&mut s);
+    add(&mut s, Role::Women);
+    read_book(&mut s);
+    frees(&mut s, id);
+    answer(&mut s, MAKE, Err(EngineError::new("internal", "No.")));
+    let book = s.queue.items.iter().find(|i| i.book.is_some()).unwrap();
+    assert_eq!((book.status, book.error.clone()), (Failed, Some(t("book.need_women"))));
+}
+
+#[test]
+fn a_sample_is_made_with_a_model_of_the_mode_or_fails_with_the_reason() {
+    let commercial = |models: &[&str]| {
+        let mut s = app();
+        let id = text_waits(&mut s);
+        add(&mut s, Role::Narrator);
+        s.queue.add(text("b"), 2.0);
+        design::models(&mut s, models);
+        licence::demo(&mut s, true, true);
+        s.queue.stopped(id);
+        queue::pump(&mut s);
+        s
+    };
+    let s = commercial(&["voxcpm"]);
+    assert_eq!((states(&s)[1].1, &sent(&s, MAKE)["model"]), (Running, &json!("voxcpm")));
+    let s = commercial(&[]);
+    assert_eq!((states(&s)[1].1, s.queue.items[1].error.clone()), (Failed, Some(t("book.gen_no_designer"))));
+    assert_eq!(states(&s)[2].1, Running, "the queue goes on");
+}
+
+#[test]
+fn a_sample_of_a_deleted_book_fails_and_a_busy_engine_is_asked_again() {
+    let mut s = app();
+    let id = text_waits(&mut s);
+    add(&mut s, Role::Narrator);
+    remove_entry(&mut s, Some("/b/Moby.epub".into()), None);
+    frees(&mut s, id);
+    assert_eq!((states(&s)[1].1, s.queue.items[1].error.clone()), (Failed, Some(t("queue.book_text_gone"))));
+    let mut s = app();
+    add(&mut s, Role::Narrator);
+    answer(&mut s, MAKE, Err(EngineError::new("busy", "x")));
+    assert_eq!((states(&s)[0].1, toasts(&s).len()), (Waiting, 0));
+    event(&mut s, "models", json!({}));
+    assert_eq!((states(&s)[0].1, asked(&s).len()), (Running, 2));
+}
+
+#[test]
+fn stop_ends_a_sample_and_one_cut_off_waits_again() {
+    let mut s = app();
+    add(&mut s, Role::Narrator);
+    cancel(&mut s);
+    assert_eq!(asked(&s), [MAKE, "voices.design_cancel"]);
+    answer(&mut s, MAKE, Err(EngineError::new("cancelled", "x")));
+    assert_eq!((states(&s)[0].1, making_voice(&s)), (Stopped, false));
+    let folder = store::Folder::new("sample-back");
+    let mut s = app();
+    add(&mut s, Role::Narrator);
+    let saved = books::tests::save(&mut s.queue, &folder);
+    let line = &saved["items"][0];
+    assert_eq!((&line["kind"], &line["about"]["role"]), (&json!("role"), &json!("narrator")));
+    books::tests::by_the_released_version(&folder, |_| ());
+    let back = books::tests::load(&folder);
+    assert_eq!((back.items[0].status, &back.items[0].params), (Waiting, &s.queue.items[0].params));
+    on_engine(&mut s, &EngineMsg::Exited { code: None, stderr_tail: String::new() });
+    assert_eq!((states(&s)[0].1, making_voice(&s)), (Waiting, false));
+}
+
+#[test]
+fn the_row_of_a_role_says_that_its_voice_waits_and_takes_it_back() {
+    use rune::runtime::{Env, Runtime};
+    let _heavy = crate::ui::CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+    crate::i18n::set_for_thread(crate::i18n::Lang::En);
+    let fonts = rune::text::TextSystem::new(&[crate::NOTO_REGULAR, crate::NOTO_BOLD], ("Noto Sans", "Noto Sans"));
+    let mut rt = Runtime::with_text(app(), crate::ui::view, (1320.0, 1300.0), Env::new(true, 1.0), fonts);
+    let element = |rt: &mut Runtime<AppState>, key: &str| {
+        rt.invalidate();
+        rt.frame(0.1);
+        let e = rt.elements().into_iter().find(|e| !e.exiting && e.key.as_deref() == Some(key))?;
+        e.text.or(e.label)
+    };
+    assert_eq!(element(&mut rt, "book-role-gen-narrator"), Some(t("book.generate")));
+    let id = text_waits(&mut rt.state);
+    assert_eq!(element(&mut rt, "book-role-gen-narrator"), Some(t("speak.add_to_queue")));
+    rt.click("book-role-gen-narrator");
+    element(&mut rt, "book-gender-auto");
+    rt.click("book-gender-auto");
+    let waits = format!("{}: {}", t("book.role_narrator"), where_it_waits(&rt.state, 2));
+    assert_eq!(element(&mut rt, "book-role-waits-narrator"), Some(waits));
+    rt.click("book-role-unqueue-narrator");
+    assert_eq!(element(&mut rt, "book-role-gen-narrator"), Some(t("speak.add_to_queue")));
+    rt.click("book-role-gen-narrator");
+    element(&mut rt, "book-gender-auto");
+    rt.click("book-gender-auto");
+    frees(&mut rt.state, id);
+    assert_eq!(element(&mut rt, "book-role-gen-narrator"), Some(t("book.generating")));
+    rt.state.screen = Screen::Queue;
+    let _ = element(&mut rt, "queue-stop");
+    rt.click("queue-stop");
+    assert!(rt.state.shell.asked.as_ref().unwrap().iter().any(|(m, _)| m == "voices.design_cancel"));
+}
+
+#[test]
+fn a_voice_of_a_book_that_is_read_stays_until_it_is_paused() {
+    let mut s = app();
+    read_book(&mut s);
+    assert!(reading_locked(&s));
+    add(&mut s, Role::Narrator);
+    assert_eq!(states(&s).len(), 1);
+}

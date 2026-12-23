@@ -48,6 +48,10 @@ pub enum Kind {
     Train,
     /// A take of the Design tab.
     Design,
+    /// The search for who speaks in a book.
+    Cast,
+    /// A new voice for a role of a book.
+    Role,
 }
 
 /// The engine does not say when a take of another program is made.
