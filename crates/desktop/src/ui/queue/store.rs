@@ -62,7 +62,7 @@ impl Serialize for File {
         #[serde(untagged)]
         enum Line<'a> {
             Known(&'a Item),
-            Book(books::Line),
+            Book(Box<books::Line>),
             Kept(&'a RawValue),
         }
         let known = self.items.iter().filter(|i| i.book.is_none()).map(Line::Known);
@@ -73,7 +73,10 @@ impl Serialize for File {
             paused: self.paused,
             paused_why: self.paused_why.clone(),
             next_id: self.next_id,
-            items: known.chain(books.map(Line::Book)).chain(self.kept.iter().map(|raw| Line::Kept(raw))).collect(),
+            items: known
+                .chain(books.map(|line| Line::Book(Box::new(line))))
+                .chain(self.kept.iter().map(|raw| Line::Kept(raw)))
+                .collect(),
         }
         .serialize(serializer)
     }
