@@ -2692,7 +2692,7 @@
           },
           "readings": {
             "type": "array",
-            "description": "How to say places that Normox is not sure of, picked from book.unsure or written by hand; used only with normox. The text and the follow-along keep the digits. A new list takes the place of the one before",
+            "description": "How to say places that Normox is not sure of, picked from book.unsure or written by hand; used only with normox. The text of the book keeps the digits; the follow-along shows the words that are spoken. A new list takes the place of the one before; a chapter already begun uses it from the next paragraph or change of voice on",
             "items": {
               "type": "object",
               "properties": {
@@ -4149,6 +4149,10 @@
               "description": "Language code"
             }
           },
+          "normox_version": {
+            "type": "string",
+            "description": "Release of Normox; with another one the places of book.unsure may differ"
+          },
           "zero_shot_vc": {
             "type": "boolean",
             "description": "The zero-shot voice converter is installed and on"
@@ -4480,6 +4484,7 @@
           "languages",
           "translators",
           "normox_languages",
+          "normox_version",
           "zero_shot_vc",
           "components",
           "components_off",

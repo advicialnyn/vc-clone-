@@ -2113,7 +2113,7 @@
   "unsure.checking": "確認した章: {all}章中{seen}章",
   "unsure.again": "再試行",
   "unsure.own": "自分で入力",
-  "unsure.read_again": "すでに読み上げた章の音声は変わりません。新しい選択を反映するには、もう一度読み上げてください。",
+  "unsure.read_again": "すでに読み上げた部分の音声は変わりません。そこに新しい選択を反映するには、その章をもう一度読み上げてください。",
   "unsure.done": "完了",
   "normox.nothing": "このテキストに Normox が変換するものはありません。",
   "normox.failed": "Normox はこのテキストを変換できませんでした。",

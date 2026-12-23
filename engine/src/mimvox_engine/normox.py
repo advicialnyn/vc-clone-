@@ -33,7 +33,8 @@ log = logging.getLogger(__name__)
 VENDOR = Path(__file__).resolve().parents[2] / "vendor" / "normox"
 LANGUAGES = VENDOR / "languages"
 WITHOUT_MODEL = frozenset({"hi", "id", "ja", "ko", "zh"})
-# Release 0.5.7, the size and SHA-256 of each file. Take the code in VENDOR from the same release.
+# The release of the code in VENDOR and of the models, each with its size and SHA-256.
+VERSION = "0.5.7"
 URL = "https://huggingface.co/tarpetos/normox/resolve/526a00cb95ee04b403c55d849fa5189d8a2b2be5/{}/normox.safetensors"
 MODELS = {
     "cs": (2_489_896, "5f0da0ff122b8335d8f7e8c723cbc8e9c38b61937af587e8567adab822468a4b"),
@@ -462,16 +463,33 @@ def readings(params: dict[str, Any]) -> list[dict[str, str]] | None:
     return [{k: r[k] for k in _PLACE} for r in raw]
 
 
-def read(text: str, lang: str, picks: list[dict[str, str]] | None = None, within: str | None = None) -> str:
-    """The text to speak, with ``picks`` for the places Normox is not sure of; ``within`` is the paragraph a part
-    comes from. Without Normox, or when it fails, ``text``: the voice models have rules of their own."""
+def _in_part(spans: dict[tuple[int, int], str], where: dict[int, int]) -> dict[tuple[int, int], str]:
+    """The places of a paragraph that one of its parts has whole; ``where`` is one of ``cast.origins``."""
+    out: dict[tuple[int, int], str] = {}
+    for (a, b), said in spans.items():
+        start = where.get(a)
+        if start is not None and all(where.get(at) == start + at - a for at in range(a, b)):
+            out[start, start + b - a] = said
+    return out
+
+
+def read(
+    text: str,
+    lang: str,
+    picks: list[dict[str, str]] | None = None,
+    within: str | None = None,
+    where: dict[int, int] | None = None,
+) -> str:
+    """The text to speak, with ``picks`` for the places Normox is not sure of. For a part of a paragraph ``within`` is
+    the paragraph and ``where`` its characters in the part. Without Normox, or when it fails, ``text``: the voice
+    models have rules of their own."""
     if lang not in languages():
         return text
     try:
-        whole = text if within is None else within
-        if picks and (at := whole.find(text)) >= 0:
-            spans = {(a - at, b - at): said for (a, b), said in _picked(whole, picks).items()}
-            spans = {(a, b): said for (a, b), said in spans.items() if a >= 0 and b <= len(text)}
+        if picks:
+            spans = _picked(text if within is None else within, picks)
+            if where is not None:
+                spans = _in_part(spans, where)
             if spans:
                 return _with_picks(text, lang, spans)
         return "".join(p.text for p in pieces(text, lang))

@@ -2178,7 +2178,7 @@
   "unsure.checking": "Chapters checked: {seen} of {all}",
   "unsure.again": "Try again",
   "unsure.own": "Type my own",
-  "unsure.read_again": "Chapters already read keep their sound. To use the new choices, read them again.",
+  "unsure.read_again": "What is already read keeps its sound. To use the new choices there, read the chapter again.",
   "unsure.done": "Done",
   "normox.nothing": "There is nothing for Normox to change in this text.",
   "normox.failed": "Normox could not change this text.",

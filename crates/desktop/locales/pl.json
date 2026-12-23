@@ -2243,7 +2243,7 @@
   "unsure.checking": "Sprawdzone rozdziały: {seen} z {all}",
   "unsure.again": "Spróbuj ponownie",
   "unsure.own": "Wpisz własną",
-  "unsure.read_again": "Przeczytane już rozdziały brzmią jak dotąd. Aby użyć nowego wyboru, przeczytaj je ponownie.",
+  "unsure.read_again": "To, co już przeczytane, brzmi jak dotąd. Aby użyć tam nowego wyboru, przeczytaj rozdział ponownie.",
   "unsure.done": "Gotowe",
   "normox.nothing": "Normox nie ma czego zmienić w tym tekście.",
   "normox.failed": "Normox nie zdołał zmienić tego tekstu.",

@@ -5,7 +5,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from mimvox_engine import narration, normox
+from mimvox_engine import cast, narration, normox
 from mimvox_engine.registry import EngineError
 
 MODELS = os.environ.get("MIMVOX_NORMOX_MODELS")
@@ -186,8 +186,11 @@ def test_a_pick_takes_the_place_of_what_normox_says(monkeypatch):
     line = "З 3 до 3, потім 7 км."
     second = [reading("З 3 до ", "3", ", потім 7 км.", "третьої")]
     assert normox.read(line, "uk", second) == "З три до третьої, потім сім кілометрів."
-    assert normox.read("З 3 до", "uk", second, within=line) == "З три до", "the other 3 of the line"
-    assert normox.read("до 3, потім 7 км.", "uk", second, within=line) == "до третьої, потім сім кілометрів."
+    parts = ["З 3", "до 3 потім 7 км."]
+    first, rest = (
+        normox.read(part, "uk", second, line, where) for part, where in zip(parts, cast.origins(line, parts))
+    )
+    assert (first, rest) == ("З три", "до третьої потім сім кілометрів.")
     assert normox.read(line, "uk", [reading("З 3 до 3, потім ", "7", " км.", "сьомий")]).endswith("потім сьомий км.")
 
 

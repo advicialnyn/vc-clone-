@@ -1386,7 +1386,11 @@ fn settings_now(s: &AppState, params: &mut Value) {
     }
     let lang = book_language(s);
     params["normox"] = json!(super::normox::wanted(s, &lang));
-    params["readings"] = s.book.draft.as_ref().map(|d| d.unsure.readings(&lang)).unwrap_or_default();
+    // Without any the book keeps its own.
+    let readings = s.book.draft.as_ref().map(|d| d.unsure.readings(&lang)).unwrap_or_default();
+    if readings.as_array().is_some_and(|r| !r.is_empty()) {
+        params["readings"] = readings;
+    }
 }
 
 /// Hands the Output choices to the draft's book at once: one being read makes its M4B by the box ticked last.
@@ -1407,6 +1411,11 @@ fn has_files(s: &AppState) -> bool {
 /// A chapter of the draft's book is read already.
 pub(super) fn has_read(s: &AppState) -> bool {
     linked(s).is_some_and(|b| b.chapters_done > 0)
+}
+
+/// Something of the draft's book is spoken, if only the beginning of a chapter.
+pub(super) fn has_sound(s: &AppState) -> bool {
+    has_read(s) || linked(s).is_some_and(|b| b.chapter_list.iter().any(|c| c.segment > 0))
 }
 
 /// While the draft's book is read, its chapters and voices stay as they are: Pause unlocks them.
@@ -1642,6 +1651,7 @@ thread_local! {
 
 /// Keeps the open draft in its file's slot, so the book comes back as it was left.
 fn stash_current(s: &mut AppState) {
+    super::unsure::leave(s);
     let Some(d) = s.book.draft.clone() else { return };
     #[cfg(test)]
     STASHED.with(|k| {
@@ -2149,6 +2159,9 @@ fn on_response(s: &mut AppState, id: u64, result: &Result<Value, protocol::Engin
                 b.book_keys = rows
                     .map(|r| r.iter().map(|r| text_key(r.get("text").and_then(Value::as_str).unwrap_or(""))).collect())
                     .unwrap_or_default();
+                if let (Some(d), Ok(v)) = (b.draft.as_mut(), result) {
+                    d.unsure.take(&v["settings"]);
+                }
                 if b.project.as_ref().is_none_or(|q| q.id == p.id || q.status != "running") {
                     b.project = Some(p);
                 }

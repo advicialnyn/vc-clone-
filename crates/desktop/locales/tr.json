@@ -2178,7 +2178,7 @@
   "unsure.checking": "Denetlenen bölümler: {seen}/{all}",
   "unsure.again": "Yeniden dene",
   "unsure.own": "Kendim yazayım",
-  "unsure.read_again": "Okunmuş bölümlerin sesi değişmez. Yeni seçimleri kullanmak için onları yeniden okutun.",
+  "unsure.read_again": "Okunmuş olanın sesi değişmez. Yeni seçimleri orada da kullanmak için bölümü yeniden okutun.",
   "unsure.done": "Bitti",
   "normox.nothing": "Bu metinde Normox'un değiştireceği bir şey yok.",
   "normox.failed": "Normox bu metni değiştiremedi.",

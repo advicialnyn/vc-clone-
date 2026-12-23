@@ -2113,7 +2113,7 @@
   "unsure.checking": "已检查章节：{seen}/{all}",
   "unsure.again": "重试",
   "unsure.own": "自行输入",
-  "unsure.read_again": "已朗读的章节声音不变。要使用新的选择，请重新朗读这些章节。",
+  "unsure.read_again": "已朗读的部分声音不变。要在那里使用新的选择，请重新朗读该章节。",
   "unsure.done": "完成",
   "normox.nothing": "这段文字中没有需要 Normox 更改的内容。",
   "normox.failed": "Normox 无法更改这段文字。",

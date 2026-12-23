@@ -109,7 +109,8 @@ only shows it.
   found again after chapters are split or joined.
 - `readings`, a list of `{"before","was","after","said"}`, is taken by `book.start`, `book.add`, `book.resume`,
   `book.reread` and `book.settings`: with `normox` on, `said` is spoken in place of `was`. Only the spoken text changes:
-  `book.get` keeps the digits, and the speakers `book.cast` found stay valid.
+  `book.get` keeps the digits, and the speakers `book.cast` found stay valid. A chapter already begun uses a new list
+  from the next paragraph or change of voice on; what is spoken keeps its sound.
 - `book.resume` goes on from the next unfinished segment (see [Resume](#resume-what-is-on-disk)); a chapter whose segments were
   all made before the stop but whose file was not written is finished first (`book.chapter`).
 - `book.pause`: the segment being made is made again on resume; a chapter file being written is finished first, with its

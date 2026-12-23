@@ -1137,6 +1137,37 @@ def _prepare_chapter(
         return _prepare_chapter_locked(data, bid, k, book, state, count, roles, supported, read)
 
 
+def _saved_segments(saved: dict[str, Any]) -> list[Seg]:
+    return [
+        (
+            str(s[0]),
+            int(s[1]),
+            str(s[2]),
+            str(s[3]) if len(s) > 3 else "narrator",
+            s[4] if len(s) > 4 else None,
+            s[5] if len(s) > 5 else None,
+        )
+        for s in saved.get("segments") or []
+    ]
+
+
+def _go_on(
+    saved: dict[str, Any], start: int, segs: list[Seg], places: list[tuple[int, int]]
+) -> tuple[list[Seg], list[tuple[int, int]]] | None:
+    """The segments of a chapter whose first ``start`` are spoken, with other readings from the next piece on; None
+    when nothing is left or the words of now cannot be joined to those of then."""
+    old, was = _saved_segments(saved), [(int(j), int(n)) for j, n in saved.get("places") or []]
+    if len(was) != len(old) or {j for j, _ in was} != {j for j, _ in places}:
+        return None
+    if set(was) != set(places):  # cut for other voices: only whole paragraphs are the same
+        was, places = [(j, 0) for j, _ in was], [(j, 0) for j, _ in places]
+    for e in range(start, len(old)):
+        if e == 0 or was[e] != was[e - 1]:
+            f = places.index(was[e])
+            return old[:e] + segs[f:], was[:e] + places[f:]
+    return None
+
+
 def _prepare_chapter_locked(
     data: config.DataDir,
     bid: str,
@@ -1153,28 +1184,18 @@ def _prepare_chapter_locked(
     path = _segs_path(data, bid, k)
     cs = state["chapters"][k]
     saved = _read_json(path)
-    segs: list[Seg] | None = None
-    if saved and cs.get("status") == "partial":
-        segs = [
-            (
-                str(s[0]),
-                int(s[1]),
-                str(s[2]),
-                str(s[3]) if len(s) > 3 else "narrator",
-                s[4] if len(s) > 4 else None,
-                s[5] if len(s) > 5 else None,
-            )
-            for s in saved.get("segments") or []
-        ]
-    if not segs:
-        ch = book["chapters"][k]
-        text = str(ch.get("text") or "")
-        title = ch.get("title") if book["settings"].get("read_titles", True) else None
-        if title and heading_in_text(str(title), text):
-            title = None
-        if read is not None and (readings := book["settings"].get("readings")):
-            texts = [narration.clean_text(str(title or "")), narration.clean_text(text)]
-            read = partial(read, picks=normox.picks_for(texts, readings))
+    segs = _saved_segments(saved) if saved and cs.get("status") == "partial" else []
+    ch = book["chapters"][k]
+    text = str(ch.get("text") or "")
+    title = ch.get("title") if book["settings"].get("read_titles", True) else None
+    if title and heading_in_text(str(title), text):
+        title = None
+    picks: list[dict[str, str]] = []
+    if read is not None and (readings := book["settings"].get("readings")):
+        picks = normox.picks_for([narration.clean_text(str(title or "")), narration.clean_text(text)], readings)
+        read = partial(read, picks=picks)
+    start = int(cs.get("segment") or 0) if segs else 0
+    if not segs or picks != ((saved or {}).get("picks") or []):  # other readings may have been picked in a pause
         found = roles or {}
         said, cut = dict(found.get("roles") or {}), dict(found.get("remarks") or {})
         lang = str(book["settings"].get("language") or "")
@@ -1183,18 +1204,20 @@ def _prepare_chapter_locked(
             if roles is None
             else (lambda j, par: cast.pieces(par, said.get(str(j), "n"), cut.get(str(j), ()), lang))
         )
-        segs = narration.voiced_segments(title, text, count, split, supported, read)
-        if not segs:
-            segs = [(".", narration.PAUSES["end"], "end", "narrator", None, None)]
-        path.parent.mkdir(parents=True, exist_ok=True)
-        _write_json(path, {"segments": [list(s) for s in segs]})
-        cs.clear()
-        cs.update(_new_chapter_state())
-        cs["status"] = "partial"
-        cs["segments"] = len(segs)
-        for p in (_pcm_path(data, bid, k), _timing_path(data, bid, k)):
-            with contextlib.suppress(OSError):
-                p.unlink()
+        made, places = narration.placed_segments(title, text, count, split, supported, read)
+        if not made:
+            made, places = [(".", narration.PAUSES["end"], "end", "narrator", None, None)], [(0, 0)]
+        joined = _go_on(saved or {}, start, made, places) if start else (made, places)
+        if joined:
+            segs, places = joined
+            path.parent.mkdir(parents=True, exist_ok=True)
+            _write_json(path, {"segments": [list(s) for s in segs], "places": places, "picks": picks})
+        if not start:
+            cs.clear()
+            cs.update(_new_chapter_state())
+            for p in (_pcm_path(data, bid, k), _timing_path(data, bid, k)):
+                with contextlib.suppress(OSError):
+                    p.unlink()
     pcm = _pcm_path(data, bid, k)
     keep = int(cs.get("bytes") or 0)
     if pcm.exists() or keep:

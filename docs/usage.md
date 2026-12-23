@@ -977,9 +977,9 @@ In Book and Edit, turn on **Normox** under **Style** instead. It changes only wh
 the subtitles in Edit keep the digits, while the text that follows a chapter as it plays shows the words.
 
 In Book, press **Check** next to **Unsure places** before the book is read. The list shows the ticked chapters' places
-Normox is not sure of, each with the words around it: pick another reading, or press **Type my own**. The book is read with what
-you chose. The choices stay with the book after a restart. A chapter that is already read keeps its sound until you
-read it again. The list does not hold every mistake: Normox can also be wrong where it is sure.
+Normox is not sure of, each with the words around it: pick another reading, or press **Type my own**. The book is read
+with what you chose. The choices stay with the book after a restart. What is already read keeps its sound until you read
+the chapter again. The list does not hold every mistake: Normox can also be wrong where it is sure.
 
 The first press of the button, or turning the switch on, downloads Normox's models (27 MB); the button shows how far it
 is and you can go on typing. Later versions of Mimvox fetch newer models by themselves at start. Without an internet

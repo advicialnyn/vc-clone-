@@ -2243,7 +2243,7 @@
   "unsure.checking": "Zkontrolované kapitoly: {seen} z {all}",
   "unsure.again": "Zkusit znovu",
   "unsure.own": "Napsat vlastní",
-  "unsure.read_again": "Už přečtené kapitoly znějí jako dřív. Chcete-li použít nový výběr, nechte je přečíst znovu.",
+  "unsure.read_again": "Co už je přečtené, zní jako dřív. Chcete-li tam použít nový výběr, nechte kapitolu přečíst znovu.",
   "unsure.done": "Hotovo",
   "normox.nothing": "V tomto textu nemá Normox co změnit.",
   "normox.failed": "Normox nedokázal tento text upravit.",

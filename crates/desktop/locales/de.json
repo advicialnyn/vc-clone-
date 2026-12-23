@@ -2178,7 +2178,7 @@
   "unsure.checking": "Geprüfte Kapitel: {seen} von {all}",
   "unsure.again": "Erneut versuchen",
   "unsure.own": "Eigene eingeben",
-  "unsure.read_again": "Schon gelesene Kapitel klingen wie bisher. Lesen Sie sie erneut, um die neue Auswahl zu übernehmen.",
+  "unsure.read_again": "Was schon gelesen ist, klingt wie bisher. Lesen Sie das Kapitel erneut, um dort die neue Auswahl zu übernehmen.",
   "unsure.done": "Fertig",
   "normox.nothing": "In diesem Text gibt es für Normox nichts zu ändern.",
   "normox.failed": "Normox konnte diesen Text nicht ändern.",

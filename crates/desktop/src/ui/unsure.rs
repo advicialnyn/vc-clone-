@@ -20,6 +20,8 @@ use std::rc::Rc;
 
 /// The engine cuts what stands around a place to this many characters (`normox._AROUND`).
 const AROUND: usize = 40;
+/// A chapter is checked in parts of about this many bytes, so that the bar moves and closing the dialog stops it.
+const PART: usize = 20_000;
 
 /// A place in the book, known by what stands around it.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -57,6 +59,12 @@ pub struct Unsure {
     /// does not come back out of the flattened draft.
     found: Vec<(u64, Vec<Place>)>,
     picks: Vec<Pick>,
+    /// The Normox that found them: another one is sure of other places.
+    #[serde(default)]
+    version: String,
+    /// The same for the other languages the book was in.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    others: Vec<Unsure>,
     /// Counts the changes, for the draft to be saved.
     #[serde(skip)]
     pub changes: u64,
@@ -72,15 +80,53 @@ impl Unsure {
         }
     }
 
-    /// The `readings` of a request, for a book in `lang`.
-    pub fn readings(&self, lang: &str) -> Value {
-        if self.lang == lang { json!(self.picks) } else { json!([]) }
+    /// The picks of a book the engine has, for a draft without any: it may have been started by another program.
+    pub fn take(&mut self, settings: &Value) {
+        let book = Unsure::of_book(settings);
+        if book.picks.is_empty() || !self.picks_in(&book.lang).is_empty() {
+            return;
+        }
+        if self.lang == book.lang || self.lang.is_empty() {
+            (self.lang, self.picks) = (book.lang, book.picks);
+        } else {
+            self.others.retain(|o| o.lang != book.lang);
+            self.others.push(book);
+        }
+        self.changes += 1;
     }
 
-    fn speak(&mut self, lang: &str) {
+    fn picks_in(&self, lang: &str) -> &[Pick] {
+        let here = std::iter::once(self).chain(&self.others).find(|u| u.lang == lang);
+        here.map_or(&[], |u| u.picks.as_slice())
+    }
+
+    /// The `readings` of a request, for a book in `lang`.
+    pub fn readings(&self, lang: &str) -> Value {
+        json!(self.picks_in(lang))
+    }
+
+    fn speak(&mut self, lang: &str, version: &str) {
         if self.lang != lang {
-            *self = Unsure { lang: lang.to_owned(), changes: self.changes + 1, ..Default::default() };
+            let (changes, mut others) = (self.changes + 1, std::mem::take(&mut self.others));
+            let was = std::mem::take(self);
+            if !was.lang.is_empty() {
+                others.push(was);
+            }
+            let back = others.iter().position(|o| o.lang == lang).map(|i| others.swap_remove(i));
+            *self = Unsure { lang: lang.to_owned(), others, changes, ..back.unwrap_or_default() };
         }
+        if self.version != version {
+            self.version = version.to_owned();
+            self.found.clear();
+            self.changes += 1;
+        }
+    }
+
+    /// The places are found anew; the picks stay.
+    fn forget(&mut self) {
+        self.found.clear();
+        self.others.iter_mut().for_each(|o| o.found.clear());
+        self.changes += 1;
     }
 
     fn picked(&self, spot: &Spot) -> Option<&str> {
@@ -98,12 +144,22 @@ impl Unsure {
     }
 }
 
+/// The chapter being checked: `at` is how far, `places` what was found up to there.
+#[derive(Default)]
+struct Begun {
+    key: u64,
+    lang: String,
+    at: usize,
+    places: Vec<Place>,
+}
+
 /// The dialog, and the chapter the engine looks at.
 #[derive(Default)]
 pub struct Check {
     open: bool,
-    /// The request, its chapter and language.
-    req: Option<(u64, u64, String)>,
+    /// The request for a part of `begun`, and where the part ends.
+    req: Option<(u64, usize)>,
+    begun: Begun,
     error: Option<String>,
     typing: Option<(Spot, TextEdit)>,
 }
@@ -114,13 +170,29 @@ fn chapter_key(c: &book::DraftChapter) -> u64 {
     h.finish()
 }
 
+/// Where the part of a chapter that begins at `at` ends: after a paragraph, as Normox reads line by line.
+fn part_end(text: &str, at: usize) -> usize {
+    if text.len() - at <= PART {
+        return text.len();
+    }
+    let near = text.floor_char_boundary(at + PART);
+    let found = text[at..near].rfind("\n\n").filter(|n| *n > 0).map(|n| at + n);
+    found.or_else(|| text[near..].find("\n\n").map(|n| near + n)).map_or(text.len(), |n| n + 2)
+}
+
+/// The draft's list, when it is for the book's language and by the Normox of now.
+fn current(s: &AppState) -> Option<&Unsure> {
+    let of_now = |u: &&Unsure| u.lang == book::book_language(s) && u.version == s.shell.normox_version;
+    s.book.draft.as_ref().map(|d| &d.unsure).filter(of_now)
+}
+
 /// The places of the ticked chapters, each with its chapter; the same words twice are one place.
 fn places(s: &AppState) -> Vec<(usize, &Place)> {
-    let Some(d) = s.book.draft.as_ref().filter(|d| d.unsure.lang == book::book_language(s)) else { return Vec::new() };
+    let (Some(d), Some(unsure)) = (s.book.draft.as_ref(), current(s)) else { return Vec::new() };
     let mut met = HashSet::new();
     let chapters = d.chapters.iter().enumerate().filter(|(_, c)| c.include);
     chapters
-        .flat_map(|(i, c)| d.unsure.of(chapter_key(c)).unwrap_or_default().iter().map(move |p| (i, p)))
+        .flat_map(|(i, c)| unsure.of(chapter_key(c)).unwrap_or_default().iter().map(move |p| (i, p)))
         .filter(|(_, p)| (s.book.read_titles || !p.title) && met.insert(&p.spot))
         .collect()
 }
@@ -128,24 +200,46 @@ fn places(s: &AppState) -> Vec<(usize, &Place)> {
 /// The ticked chapters checked, and all of them.
 fn checked(s: &AppState) -> (usize, usize) {
     let Some(d) = s.book.draft.as_ref() else { return (0, 0) };
-    let same = d.unsure.lang == book::book_language(s);
+    let unsure = current(s);
     let ticked = d.chapters.iter().filter(|c| c.include);
-    (ticked.clone().filter(|c| same && d.unsure.of(chapter_key(c)).is_some()).count(), ticked.count())
+    (ticked.clone().filter(|c| unsure.is_some_and(|u| u.of(chapter_key(c)).is_some())).count(), ticked.count())
 }
 
-/// Asks for the next chapter that was not checked yet; its answer asks for the one after.
+/// The share of the ticked text that is checked.
+fn progress(s: &AppState) -> f32 {
+    let (Some(d), unsure, begun) = (s.book.draft.as_ref(), current(s), &s.book.unsure.begun) else { return 0.0 };
+    let (mut seen, mut all) = (0, 0);
+    for c in d.chapters.iter().filter(|c| c.include) {
+        let key = chapter_key(c);
+        all += c.text.len();
+        seen += match unsure.and_then(|u| u.of(key)) {
+            Some(_) => c.text.len(),
+            None if begun.key == key => begun.at,
+            None => 0,
+        };
+    }
+    seen as f32 / all.max(1) as f32
+}
+
+/// Asks for the next part of what was not checked yet; its answer asks for the one after.
 fn next(s: &mut AppState) {
     let lang = book::book_language(s);
     if !s.book.unsure.open || s.book.unsure.req.is_some() || !super::normox::wanted(s, &lang) {
         return;
     }
     let Some(d) = s.book.draft.as_mut() else { return };
-    d.unsure.speak(&lang);
+    d.unsure.speak(&lang, &s.shell.normox_version);
     let chapter = d.chapters.iter().filter(|c| c.include).find(|c| d.unsure.of(chapter_key(c)).is_none());
     let Some(c) = chapter else { return };
-    let (key, params) = (chapter_key(c), json!({ "title": c.title, "text": c.text, "language": lang }));
+    let (key, begun) = (chapter_key(c), &mut s.book.unsure.begun);
+    if (begun.key, &begun.lang) != (key, &lang) {
+        *begun = Begun { key, lang: lang.clone(), ..Default::default() };
+    }
+    let (at, end) = (begun.at, part_end(&c.text, begun.at));
+    let title = if at == 0 { c.title.as_str() } else { "" };
+    let params = json!({ "title": title, "text": c.text[at..end], "language": lang });
     match shell::request(s, "book.unsure", params) {
-        Some(id) => s.book.unsure.req = Some((id, key, lang)),
+        Some(id) => s.book.unsure.req = Some((id, end)),
         None => s.book.unsure.error = Some(shell::engine_down(s, t("normox.failed"))),
     }
 }
@@ -161,24 +255,44 @@ fn close(s: &mut AppState) {
     s.book.unsure.open = false;
 }
 
+/// Another draft takes the place of this one: what is typed goes with the old one.
+pub fn leave(s: &mut AppState) {
+    typed(s);
+    s.book.unsure = Check::default();
+}
+
 pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
     match msg {
         EngineMsg::Response { id, result } if s.book.unsure.req.as_ref().is_some_and(|r| r.0 == *id) => {
-            let Some((_, key, lang)) = s.book.unsure.req.take() else { return };
-            let found = match result {
-                Ok(v) => Vec::<Place>::deserialize(&v["places"]).unwrap_or_default(),
+            let Some((_, end)) = s.book.unsure.req.take() else { return };
+            let begun = &mut s.book.unsure.begun;
+            match result {
+                Ok(v) => begun.places.extend(Vec::<Place>::deserialize(&v["places"]).unwrap_or_default()),
                 Err(e) => {
                     s.book.unsure.error = Some(super::errors::say_or(e, &t("normox.failed")));
                     return;
                 }
-            };
-            if let Some(d) = s.book.draft.as_mut().filter(|d| d.unsure.lang == lang) {
+            }
+            begun.at = end;
+            let key = begun.key;
+            if let Some(d) = s.book.draft.as_mut().filter(|d| d.unsure.lang == begun.lang) {
                 let now: Vec<u64> = d.chapters.iter().map(chapter_key).collect();
-                d.unsure.found.retain(|(k, _)| now.contains(k) && *k != key);
-                if now.contains(&key) {
-                    d.unsure.found.push((key, found));
+                let whole = d.chapters.iter().find(|c| chapter_key(c) == key).is_some_and(|c| c.text.len() <= end);
+                if whole {
+                    d.unsure.found.retain(|(k, _)| now.contains(k) && *k != key);
+                    d.unsure.found.push((key, std::mem::take(begun).places));
+                    d.unsure.changes += 1;
                 }
-                d.unsure.changes += 1;
+            }
+            next(s);
+        }
+        // Other models are there now: what the ones before were unsure of counts no more.
+        EngineMsg::Event(ev) if ev.event == "normox.prepared" && ev.data["ok"] == true => {
+            if let Some(d) = s.book.draft.as_mut() {
+                d.unsure.forget();
+            }
+            if s.book.unsure.begun.at > 0 {
+                (s.book.unsure.begun, s.book.unsure.req) = (Begun::default(), None);
             }
             next(s);
         }
@@ -278,13 +392,15 @@ pub fn overlay(s: &AppState, p: Palette) -> Option<El> {
         .h(540.0)
         .child(caption(t("unsure.help"), p.text_dim));
     if c.req.is_some() {
+        let (said, share) = super::normox::fetching(s)
+            .unwrap_or_else(|| (tf("unsure.checking", &[("seen", &seen), ("all", &all)]), progress(s)));
         card = card.child(
             col()
                 .key("unsure-progress")
                 .w_full()
                 .gap(6.0)
-                .child(caption(tf("unsure.checking", &[("seen", &seen), ("all", &all)]), p.text_dim).role("status"))
-                .child(progress_bar(p, Some(seen as f32 / all.max(1) as f32))),
+                .child(caption(said, p.text_dim).role("status"))
+                .child(progress_bar(p, Some(share))),
         );
     } else if let Some(why) = &c.error {
         card = card.child(
@@ -315,7 +431,7 @@ pub fn overlay(s: &AppState, p: Palette) -> Option<El> {
         .scroll_edge_fade(14.0)
         .child(list);
     card = card.child(well(p).key("unsure-list").w_full().grow(1.0).min_h(0.0).padding(6.0).child(scroll));
-    let read_again = book::has_read(s).then(|| caption(t("unsure.read_again"), p.text_faint).grow(1.0).min_w(0.0));
+    let read_again = book::has_sound(s).then(|| caption(t("unsure.read_again"), p.text_faint).grow(1.0).min_w(0.0));
     let done = Button::new(t("unsure.done")).primary().key("unsure-done").on_press(close).build(p);
     let foot = row().w_full().gap(12.0).center_y().justify_end().children(read_again).child(done);
     Some(dialog_layer(card.child(foot)).key("unsure-layer"))
@@ -407,7 +523,7 @@ fn chip(p: Palette, key: String, said: &str, on: bool, done: bool, press: impl F
 pub(super) fn scene_checking(s: &mut AppState) {
     book::scene_imported(s);
     (s.normox.on, s.shell.normox_languages) = (true, vec![book::book_language(s)]);
-    s.book.unsure = Check { open: true, req: Some((7, 0, String::new())), ..Default::default() };
+    s.book.unsure = Check { open: true, req: Some((7, 0)), ..Default::default() };
     let place = |before: &str, was: &str, after: &str, said: &str, others: &[&str]| Place {
         spot: Spot { before: before.into(), was: was.into(), after: after.into() },
         said: said.into(),
@@ -416,7 +532,7 @@ pub(super) fn scene_checking(s: &mut AppState) {
     };
     let lang = book::book_language(s);
     let Some(d) = s.book.draft.as_mut() else { return };
-    d.unsure.speak(&lang);
+    d.unsure.speak(&lang, &s.shell.normox_version);
     let first = vec![
         place(
             "he paid the landlady in the spring of ",
@@ -520,6 +636,110 @@ mod tests {
         assert_eq!(s.book.draft.as_ref().unwrap().unsure.picks.len(), 1, "one pick for a place");
         let of_book = Unsure::of_book(&json!({ "language": lang, "readings": sent }));
         assert_eq!(of_book.readings(&lang), sent);
+    }
+
+    #[test]
+    fn a_long_chapter_is_checked_in_parts_and_goes_on_where_it_was_stopped() {
+        let mut s = state();
+        let par = format!("{}\n\n", "Слово ".repeat(500));
+        let long = par.repeat(12);
+        s.book.draft.as_mut().unwrap().chapters.truncate(2);
+        let c = &mut s.book.draft.as_mut().unwrap().chapters[1];
+        c.text = long.clone();
+        open(&mut s);
+        answer(&mut s, found("5"));
+        assert_eq!(checked(&s), (0, 1));
+        assert!(progress(&s) > 0.2 && progress(&s) < 0.5, "{}", progress(&s));
+        close(&mut s);
+        answer(&mut s, found("6"));
+        assert!(s.book.unsure.req.is_none(), "closing stops it inside the chapter");
+        open(&mut s);
+        while s.book.unsure.req.is_some() {
+            answer(&mut s, json!([]));
+        }
+        let asked = s.shell.asked.as_ref().unwrap();
+        assert!(asked.len() > 3);
+        assert_eq!(asked.iter().map(|(_, p)| p["text"].as_str().unwrap()).collect::<String>(), long);
+        assert!(asked[..asked.len() - 1].iter().all(|(_, p)| p["text"].as_str().unwrap().ends_with("\n\n")));
+        let titles: Vec<bool> = asked.iter().map(|(_, p)| p["title"] != "").collect();
+        assert_eq!(titles.iter().filter(|t| **t).count(), usize::from(titles[0]), "only the first part has the title");
+        assert_eq!((checked(&s), places(&s).len()), ((1, 1), 2));
+        assert_eq!(progress(&s), 1.0);
+    }
+
+    #[test]
+    fn a_text_without_paragraphs_is_one_part() {
+        let text = "ї".repeat(PART);
+        assert_eq!(part_end(&text, 0), text.len());
+        let text = format!("{text}\n\nend");
+        assert_eq!(part_end(&text, 0), text.len() - 3);
+        assert_eq!(part_end("", 0), 0);
+    }
+
+    #[test]
+    fn the_picks_of_a_language_come_back_with_it() {
+        let mut u = Unsure::default();
+        let spot = |was: &str| Spot { before: String::new(), was: was.into(), after: String::new() };
+        u.speak("uk", "1");
+        u.pick(spot("5"), "п'ять".into());
+        u.found.push((1, Vec::new()));
+        u.speak("ru", "1");
+        assert_eq!(u.readings("ru"), json!([]));
+        u.pick(spot("5"), "пять".into());
+        assert_eq!(u.readings("uk")[0]["said"], "п'ять");
+        let mut u: Unsure = serde_json::from_str(&serde_json::to_string(&u).unwrap()).unwrap();
+        u.speak("uk", "1");
+        assert_eq!((u.picked(&spot("5")), u.found.len()), (Some("п'ять"), 1));
+        u.speak("uk", "2");
+        assert_eq!((u.picked(&spot("5")), u.found.len()), (Some("п'ять"), 0), "another Normox looks again");
+        assert_eq!(u.readings("ru")[0]["said"], "пять");
+    }
+
+    #[test]
+    fn a_draft_without_picks_takes_those_of_its_book() {
+        let sent = json!([{"before": "", "was": "5", "after": "", "said": "five"}]);
+        let book = json!({ "language": "en", "readings": sent });
+        let mut u = Unsure::default();
+        u.take(&book);
+        assert_eq!(u.readings("en"), sent);
+        u.pick(Spot { before: String::new(), was: "5".into(), after: String::new() }, "the fifth".into());
+        u.take(&book);
+        assert_eq!(u.readings("en")[0]["said"], "the fifth", "a pick of the draft stays");
+        let mut other = Unsure { lang: "uk".into(), ..Default::default() };
+        other.take(&book);
+        assert_eq!((other.readings("en"), other.readings("uk")), (sent, json!([])));
+    }
+
+    #[test]
+    fn newer_models_look_at_the_chapters_again() {
+        let mut s = state();
+        open(&mut s);
+        let ready = |s: &mut AppState| {
+            let data = json!({ "ok": true });
+            let ev = crate::engine::protocol::Event { event: "normox.prepared".into(), data, job: None };
+            on_engine(s, &EngineMsg::Event(ev));
+        };
+        ready(&mut s);
+        answer(&mut s, found("5"));
+        assert_eq!(checked(&s).0, 1, "the first request waited for the models");
+        ready(&mut s);
+        assert_eq!(checked(&s).0, 0);
+        s.shell.normox_version = "another".into();
+        answer(&mut s, found("5"));
+        assert_eq!(checked(&s).0, 0, "found by the one before");
+    }
+
+    #[test]
+    fn another_file_closes_the_list_and_keeps_what_was_typed() {
+        let mut s = state();
+        open(&mut s);
+        answer(&mut s, found("5"));
+        let spot = places(&s)[0].1.spot.clone();
+        s.book.unsure.typing = Some((spot, TextEdit::new("at five")));
+        leave(&mut s);
+        assert!(!s.book.unsure.open && s.book.unsure.req.is_none());
+        let lang = book::book_language(&s);
+        assert_eq!(s.book.draft.as_ref().unwrap().unsure.readings(&lang)[0]["said"], "at five");
     }
 
     #[test]

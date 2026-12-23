@@ -2178,7 +2178,7 @@
   "unsure.checking": "Chapitres vérifiés : {seen} sur {all}",
   "unsure.again": "Réessayer",
   "unsure.own": "Saisir la mienne",
-  "unsure.read_again": "Les chapitres déjà lus gardent leur son. Pour appliquer les nouveaux choix, relisez-les.",
+  "unsure.read_again": "Ce qui est déjà lu garde son son. Pour y appliquer les nouveaux choix, relisez le chapitre.",
   "unsure.done": "Terminé",
   "normox.nothing": "Normox n'a rien à modifier dans ce texte.",
   "normox.failed": "Normox n'a pas pu modifier ce texte.",

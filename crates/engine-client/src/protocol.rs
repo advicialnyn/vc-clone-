@@ -231,6 +231,8 @@ pub struct Hello {
     #[serde(default)]
     pub normox_languages: Vec<String>,
     #[serde(default)]
+    pub normox_version: String,
+    #[serde(default)]
     pub zero_shot_vc: bool,
     #[serde(default)]
     pub components: Vec<String>,

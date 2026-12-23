@@ -2113,7 +2113,7 @@
   "unsure.checking": "확인한 챕터: {all}개 중 {seen}개",
   "unsure.again": "다시 시도",
   "unsure.own": "직접 입력",
-  "unsure.read_again": "이미 읽은 챕터의 소리는 그대로입니다. 새로 고른 내용을 적용하려면 다시 읽으세요.",
+  "unsure.read_again": "이미 읽은 부분의 소리는 그대로입니다. 그 부분에 새로 고른 내용을 적용하려면 챕터를 다시 읽으세요.",
   "unsure.done": "완료",
   "normox.nothing": "이 텍스트에는 Normox가 바꿀 것이 없습니다.",
   "normox.failed": "Normox가 이 텍스트를 바꾸지 못했습니다.",

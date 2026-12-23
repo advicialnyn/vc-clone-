@@ -2178,7 +2178,7 @@
   "unsure.checking": "Capitoli controllati: {seen} di {all}",
   "unsure.again": "Riprova",
   "unsure.own": "Scrivi la mia",
-  "unsure.read_again": "I capitoli già letti mantengono il loro audio. Per usare le nuove scelte, rileggili.",
+  "unsure.read_again": "Ciò che è già letto mantiene il suo audio. Per usare lì le nuove scelte, rileggi il capitolo.",
   "unsure.done": "Fatto",
   "normox.nothing": "Normox non ha nulla da modificare in questo testo.",
   "normox.failed": "Normox non è riuscito a modificare questo testo.",
