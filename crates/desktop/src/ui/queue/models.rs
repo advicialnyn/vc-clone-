@@ -348,6 +348,18 @@ mod tests {
     }
 
     #[test]
+    fn another_model_still_says_the_words_of_normox() {
+        let mut s = app();
+        let id = generated(&mut s, "en", "omnivoice");
+        s.queue.change(id, |i| i.params["spoken"] = json!("five kilometers"));
+        change(&mut s, id, "zonos");
+        s.queue.change(id, |i| i.status = Status::Done);
+        again(&mut s, id, "dots");
+        assert_eq!(s.queue.items.len(), 2);
+        assert!(s.queue.items.iter().all(|i| i.params["spoken"] == "five kilometers"));
+    }
+
+    #[test]
     fn only_the_request_of_an_item_that_is_not_made_changes() {
         for status in [Status::Waiting, Status::Failed, Status::Stopped, Status::Running, Status::Done] {
             let mut s = app();

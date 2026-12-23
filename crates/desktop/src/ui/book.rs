@@ -4544,6 +4544,17 @@ fn scene_voices_wait(s: &mut AppState) {
     s.shell.toasts.clear();
 }
 
+/// The men's voice waits, a woman's one, while the gender of the women's voice is chosen.
+fn scene_gender_waits(s: &mut AppState) {
+    super::train::scene_running(s);
+    scene_cast_found(s);
+    s.screen = Screen::Speak;
+    s.book.cast.genders = vec![(Role::Men, "female".into())];
+    samples::add(s, Role::Men);
+    s.book.gender_menu = Some(Role::Women);
+    s.shell.toasts.clear();
+}
+
 pub(super) fn side_jobs(s: &mut AppState) {
     search::add(s, true);
     samples::add(s, Role::Men);
@@ -4552,6 +4563,7 @@ pub(super) fn side_jobs(s: &mut AppState) {
 pub fn scenes() -> &'static [super::Scene] {
     &[
         ("book_gender_menu", scene_gender_menu),
+        ("book_gender_waits", scene_gender_waits),
         ("book_odd_genders", scene_odd_genders),
         ("book_three_voices", scene_three_voices),
         ("book_cast_found", scene_cast_found),

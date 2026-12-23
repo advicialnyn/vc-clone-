@@ -589,9 +589,12 @@ fn a_busy_engine_is_asked_again_and_the_tab_shows_no_error() {
             models(&mut s, "ready");
             assert_eq!((states(&s), methods(&s)), (vec![("My voice", Running)], vec![method, method]), "{e:?}");
             cancel(&mut s);
+            let lists = |s: &AppState| s.shell.asked.iter().flatten().filter(|(m, _)| m == "voices.list").count();
+            let before = lists(&s);
             answer(&mut s, method, Err(e.clone()));
             assert_ne!(states(&s)[0].1, Waiting, "cancelled: {method} {e:?}");
-            assert_eq!(s.train.phase, Phase::Idle);
+            assert_eq!((s.train.phase.clone(), s.train.note.is_none()), (Phase::Idle, true));
+            assert!(lists(&s) > before, "the list tells of a kept checkpoint");
         }
     }
 }
