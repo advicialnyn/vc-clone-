@@ -251,7 +251,7 @@
   "queue.in_line": "Ve frontě, položek před ní: {n}",
   "queue.starts_after": "Začne po tomto: {why}",
   "queue.empty_title": "Fronta je prázdná",
-  "queue.empty_sub": "Stiskněte Generovat na kartě Řeč nebo Přečíst knihu, trénujte hlas, nebo spusťte práci na kartě Úpravy. Přidejte jich libovolný počet: zpracují se jeden po druhém, třeba i přes noc.",
+  "queue.empty_sub": "Stiskněte Generovat na kartě Řeč nebo Přečíst knihu, trénujte hlas, vytvořte hlas na kartě Návrh, nebo spusťte práci na kartě Úpravy. Přidejte jich libovolný počet: zpracují se jeden po druhém, třeba i přes noc.",
   "queue.model_language": "{model} tímto jazykem nemluví ({lang}).",
   "queue.voice_gone": "Hlas tohoto textu už neexistuje.",
   "queue.make_again": "Vytvořit znovu s modelem…",

@@ -3313,9 +3313,8 @@ fn role_row(s: &AppState, p: Palette, role: Role, can: bool) -> El {
     if let Some(remove) = samples::take_back(s, p, role) {
         return r.child(remove);
     }
-    let generate = if super::queue::waits_turn(s) { t("speak.add_to_queue") } else { t("book.generate") };
     r.child(
-        Button::new(if making { t("book.generating") } else { generate })
+        Button::new(samples::button_text(s, making))
             .secondary()
             .small()
             .icon(&icons::SPARKLE)
@@ -4494,6 +4493,28 @@ fn scene_odd_genders(s: &mut AppState) {
     s.book.cast.genders = vec![(Role::Men, "female".into()), (Role::Women, "male".into())];
 }
 
+/// A chapter of the book being read waits to be read again.
+fn scene_again_waits(s: &mut AppState) {
+    scene_generating(s);
+    turn::demo_running(s);
+    reread(s, None, Some(vec![0]));
+    s.shell.toasts.clear();
+}
+
+/// The search for speakers and the voice of a role wait behind a training.
+fn scene_voices_wait(s: &mut AppState) {
+    super::train::scene_running(s);
+    scene_cast_found(s);
+    s.screen = Screen::Speak;
+    side_jobs(s);
+    s.shell.toasts.clear();
+}
+
+pub(super) fn side_jobs(s: &mut AppState) {
+    search::add(s, true);
+    samples::add(s, Role::Men);
+}
+
 pub fn scenes() -> &'static [super::Scene] {
     &[
         ("book_gender_menu", scene_gender_menu),
@@ -4516,6 +4537,8 @@ pub fn scenes() -> &'static [super::Scene] {
         ("book_linked", scene_linked),
         ("book_in_queue", |s| scene_queue(s, true)),
         ("book_add_to_queue", |s| scene_queue(s, false)),
+        ("book_again_waits", scene_again_waits),
+        ("book_voices_wait", scene_voices_wait),
         ("book_voice_roles", scene_voice_roles),
         ("book_unsure", super::unsure::scene),
         ("book_unsure_checking", super::unsure::scene_checking),

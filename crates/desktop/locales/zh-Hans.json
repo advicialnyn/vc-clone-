@@ -245,7 +245,7 @@
   "queue.in_line": "在队列中，前面的项目：{n}",
   "queue.starts_after": "它会在此之后开始：{why}",
   "queue.empty_title": "队列为空",
-  "queue.empty_sub": "在“朗读”中点按“生成”或“朗读这本书”，训练声音，或在“编辑”中开始一项任务。可添加任意多个：它们会逐个完成，整夜运行也可以。",
+  "queue.empty_sub": "在“朗读”中点按“生成”或“朗读这本书”，训练声音，在“设计”中制作声音，或在“编辑”中开始一项任务。可添加任意多个：它们会逐个完成，整夜运行也可以。",
   "queue.model_language": "{model} 不会说{lang}。",
   "queue.voice_gone": "此文本的声音已不存在。",
   "queue.make_again": "用其他模型重新生成…",

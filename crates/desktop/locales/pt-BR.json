@@ -248,7 +248,7 @@
   "queue.in_line": "Na fila, itens antes: {n}",
   "queue.starts_after": "Começa depois disto: {why}",
   "queue.empty_title": "Nada na fila",
-  "queue.empty_sub": "Clique em Gerar na aba Falar ou em Ler o livro, treine uma voz ou inicie um trabalho em Editar. Adicione quantos quiser: eles são feitos um após o outro, até durante a noite.",
+  "queue.empty_sub": "Clique em Gerar na aba Falar ou em Ler o livro, treine uma voz, crie uma em Design ou inicie um trabalho em Editar. Adicione quantos quiser: eles são feitos um após o outro, até durante a noite.",
   "queue.model_language": "{model} não fala {lang}.",
   "queue.voice_gone": "A voz deste texto não existe mais.",
   "queue.make_again": "Gerar de novo com…",

@@ -248,7 +248,7 @@
   "queue.in_line": "Dans la file, éléments avant : {n}",
   "queue.starts_after": "Il commencera après ceci : {why}",
   "queue.empty_title": "Rien dans la file",
-  "queue.empty_sub": "Cliquez sur « Générer » dans « Parler » ou sur « Lire le livre », entraînez une voix ou lancez une tâche dans « Montage ». Ajoutez-en autant que vous voulez : elles sont traitées l'une après l'autre, même la nuit.",
+  "queue.empty_sub": "Cliquez sur « Générer » dans « Parler » ou sur « Lire le livre », entraînez une voix, créez-en une dans « Créer » ou lancez une tâche dans « Montage ». Ajoutez-en autant que vous voulez : elles sont traitées l'une après l'autre, même la nuit.",
   "queue.model_language": "{model} ne parle pas cette langue ({lang}).",
   "queue.voice_gone": "La voix de ce texte n'existe plus.",
   "queue.make_again": "Générer à nouveau avec…",

@@ -251,7 +251,7 @@
   "queue.in_line": "W kolejce, pozycji wcześniej: {n}",
   "queue.starts_after": "Zacznie się po tym: {why}",
   "queue.empty_title": "Kolejka jest pusta",
-  "queue.empty_sub": "Naciśnij Generuj na karcie Mowa albo Czytaj książkę, wytrenuj głos albo uruchom zadanie na karcie Montaż. Dodaj ich dowolną liczbę: powstaną jedno po drugim, nawet przez noc.",
+  "queue.empty_sub": "Naciśnij Generuj na karcie Mowa albo Czytaj książkę, wytrenuj głos, utwórz głos na karcie Tworzenie albo uruchom zadanie na karcie Montaż. Dodaj ich dowolną liczbę: powstaną jedno po drugim, nawet przez noc.",
   "queue.model_language": "{model} nie mówi w tym języku ({lang}).",
   "queue.voice_gone": "Głosu tego tekstu już nie ma.",
   "queue.make_again": "Wygeneruj ponownie z modelem…",

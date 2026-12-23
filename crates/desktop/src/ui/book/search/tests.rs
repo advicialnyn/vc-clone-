@@ -143,23 +143,20 @@ fn an_engine_that_is_not_free_is_asked_again() {
         e.reason = Some(reason.into());
         e
     };
-    for (e, model) in
-        [(EngineError::new("busy", "x"), "loaded"), (not_ready("paused"), "loaded"), (not_ready("loading"), "loading")]
-    {
-        let mut s = app();
-        shell::on_engine(
-            &mut s,
-            &EngineMsg::Event(Event { event: "models".into(), job: None, data: json!({ "tts": model }) }),
-        );
-        add(&mut s, false);
-        s.queue.items.iter().for_each(|i| assert_eq!(i.kind, Kind::Cast));
-        if asked(&s).is_empty() {
-            continue;
+    type Start = fn(&mut AppState);
+    let starts: [(Start, &str); 2] = [(|s| add(s, false), "book.cast"), (read_book, "book.start")];
+    for (start, method) in starts {
+        for e in [EngineError::new("busy", "x"), not_ready("paused"), not_ready("loading")] {
+            let mut s = app();
+            start(&mut s);
+            if let EngineStatus::Ready { tts, .. } = &mut s.shell.engine {
+                *tts = e.reason.clone();
+            }
+            answer(&mut s, method, Err(e.clone()));
+            assert_eq!((states(&s)[0].1, s.book.cast.error.clone()), (Waiting, None), "{method} {e:?}");
+            event(&mut s, "models", json!({}));
+            assert_eq!((states(&s)[0].1, asked(&s)), (Running, vec![method, method]), "{method} {e:?}");
         }
-        answer(&mut s, "book.cast", Err(e));
-        assert_eq!((states(&s)[0].1, s.book.cast.error.clone()), (Waiting, None));
-        event(&mut s, "models", json!({}));
-        assert_eq!((states(&s)[0].1, asked(&s).len()), (Running, 2));
     }
 }
 

@@ -248,7 +248,7 @@
   "queue.in_line": "En la cola, elementos antes: {n}",
   "queue.starts_after": "Empezará después de esto: {why}",
   "queue.empty_title": "No hay nada en la cola",
-  "queue.empty_sub": "Pulsa Generar en Hablar o Leer el libro, entrena una voz o empieza un trabajo en Editar. Añade todos los que quieras: se hacen uno tras otro, incluso durante la noche.",
+  "queue.empty_sub": "Pulsa Generar en Hablar o Leer el libro, entrena una voz, crea una en Diseñar o empieza un trabajo en Editar. Añade todos los que quieras: se hacen uno tras otro, incluso durante la noche.",
   "queue.model_language": "{model} no habla {lang}.",
   "queue.voice_gone": "La voz de este texto ya no existe.",
   "queue.make_again": "Volver a generar con…",

@@ -313,6 +313,14 @@ fn queue_row(s: &AppState, p: Palette, item: &queue::Item) -> Row {
     }
 }
 
+pub(super) fn button_text(s: &AppState, making: bool) -> String {
+    match making {
+        true => t("book.generating"),
+        false if queue::waits_turn(s) && !reading_locked(s) => t("speak.add_to_queue"),
+        false => t("book.generate"),
+    }
+}
+
 /// In place of the role's Generate, while its sample waits.
 pub(super) fn take_back(s: &AppState, p: Palette, role: Role) -> Option<El> {
     let id = of_draft(s, role).filter(|i| i.status == Status::Waiting)?.id;

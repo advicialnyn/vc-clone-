@@ -248,7 +248,7 @@
   "queue.in_line": "Kuyrukta, önündeki öğe: {n}",
   "queue.starts_after": "Bundan sonra başlar: {why}",
   "queue.empty_title": "Kuyruk boş",
-  "queue.empty_sub": "Konuşma sekmesinde Oluştur'a veya Kitabı oku'ya basın, bir ses eğitin ya da Düzenleme sekmesinde bir iş başlatın. İstediğiniz kadar ekleyin: gece boyunca bile sırayla yapılırlar.",
+  "queue.empty_sub": "Konuşma sekmesinde Oluştur'a veya Kitabı oku'ya basın, bir ses eğitin, Tasarım sekmesinde bir ses oluşturun ya da Düzenleme sekmesinde bir iş başlatın. İstediğiniz kadar ekleyin: gece boyunca bile sırayla yapılırlar.",
   "queue.model_language": "{model}, {lang} konuşmuyor.",
   "queue.voice_gone": "Bu metnin sesi artık yok.",
   "queue.make_again": "Şununla yeniden oluştur…",

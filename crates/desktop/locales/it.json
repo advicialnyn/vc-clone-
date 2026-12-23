@@ -248,7 +248,7 @@
   "queue.in_line": "In coda, elementi prima: {n}",
   "queue.starts_after": "Inizierà dopo questo: {why}",
   "queue.empty_title": "Nessun elemento in coda",
-  "queue.empty_sub": "Premi Genera in Parla o Leggi il libro, addestra una voce oppure avvia un lavoro in Modifica. Aggiungine quanti ne vuoi: vengono eseguiti uno dopo l'altro, anche di notte.",
+  "queue.empty_sub": "Premi Genera in Parla o Leggi il libro, addestra una voce, creane una in Design oppure avvia un lavoro in Modifica. Aggiungine quanti ne vuoi: vengono eseguiti uno dopo l'altro, anche di notte.",
   "queue.model_language": "{model} non parla la lingua {lang}.",
   "queue.voice_gone": "La voce di questo testo non c'è più.",
   "queue.make_again": "Genera di nuovo con…",

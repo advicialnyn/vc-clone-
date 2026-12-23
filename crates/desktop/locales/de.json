@@ -248,7 +248,7 @@
   "queue.in_line": "In der Warteschlange, Einträge davor: {n}",
   "queue.starts_after": "Es beginnt danach: {why}",
   "queue.empty_title": "Die Warteschlange ist leer",
-  "queue.empty_sub": "Klicken Sie unter „Sprechen“ auf „Erzeugen“ oder auf „Buch vorlesen“, trainieren Sie eine Stimme oder starten Sie etwas in „Bearbeitung“. Fügen Sie beliebig viel hinzu: Alles wird nacheinander erzeugt, auch über Nacht.",
+  "queue.empty_sub": "Klicken Sie unter „Sprechen“ auf „Erzeugen“ oder auf „Buch vorlesen“, trainieren Sie eine Stimme, entwerfen Sie eine unter „Gestaltung“ oder starten Sie etwas in „Bearbeitung“. Fügen Sie beliebig viel hinzu: Alles wird nacheinander erzeugt, auch über Nacht.",
   "queue.model_language": "{model} spricht kein {lang}.",
   "queue.voice_gone": "Die Stimme dieses Textes gibt es nicht mehr.",
   "queue.make_again": "Erneut erzeugen mit…",

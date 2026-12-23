@@ -245,7 +245,7 @@
   "queue.in_line": "Dalam antrean, item sebelumnya: {n}",
   "queue.starts_after": "Dimulai setelah ini: {why}",
   "queue.empty_title": "Antrean kosong",
-  "queue.empty_sub": "Tekan Buat di Bicara, atau Bacakan buku, latih suara, atau mulai pekerjaan di Sunting. Tambahkan sebanyak yang Anda mau: semuanya dibuat satu per satu, bahkan semalaman.",
+  "queue.empty_sub": "Tekan Buat di Bicara, atau Bacakan buku, latih suara, buat suara di Desain, atau mulai pekerjaan di Sunting. Tambahkan sebanyak yang Anda mau: semuanya dibuat satu per satu, bahkan semalaman.",
   "queue.model_language": "{model} tidak menguasai bahasa {lang}.",
   "queue.voice_gone": "Suara untuk teks ini sudah tidak ada.",
   "queue.make_again": "Buat lagi dengan…",

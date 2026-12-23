@@ -105,7 +105,10 @@ pub(in crate::ui) fn where_it_waits(s: &AppState, id: u64) -> String {
     let goes_first = |(n, i): &(usize, &Item)| i.status == Status::Running || i.status == Status::Waiting && *n < at;
     let before = s.queue.items.iter().enumerate().filter(goes_first).count();
     let place = if before > 0 { tf("queue.in_line", &[("n", &before)]) } else { t("book.in_queue") };
-    std::iter::once(place).chain(why_it_waits(s)).collect::<Vec<_>>().join(" · ")
+    // The reason for a book asks to pause it, and an item of the queue needs no pause.
+    let book = s.queue.running().and_then(|id| s.queue.get(id)).is_some_and(|i| i.kind == Kind::Book);
+    let why = if book { paused_note(s) } else { why_it_waits(s) };
+    std::iter::once(place).chain(why).collect::<Vec<_>>().join(" · ")
 }
 
 fn held_by(s: &AppState) -> Option<String> {
@@ -834,14 +837,24 @@ fn scene_trainings(s: &mut AppState) {
     s.screen = Screen::Queue;
 }
 
-/// The jobs of Design beside a training, a text and a book.
+/// The jobs of Design and of the Book screen beside a training, a text and a book.
 fn scene_side_jobs(s: &mut AppState) {
     scene_trainings(s);
     s.queue.items.retain(|i| matches!(i.status, Status::Running));
     design::turn::demo_queue(s);
+    let queue = std::mem::take(&mut s.queue);
+    book::scene_cast_found(s);
+    s.queue = queue;
+    book::side_jobs(s);
+    s.shell.toasts.clear();
+    s.screen = Screen::Queue;
     demo_waiting(s);
     s.queue.items.pop();
     demo_book(s, "The Time Machine", "Sage", None);
+    let again = demo_book(s, "Dracula", "Sage", Some("dracula"));
+    let item = s.queue.items.iter_mut().find(|i| i.id == again).expect("added");
+    item.params = serde_json::json!({ "chapters": [2, 5] });
+    item.book.as_mut().expect("a book").step = Step::Reread;
 }
 
 fn scene_discard(s: &mut AppState) {

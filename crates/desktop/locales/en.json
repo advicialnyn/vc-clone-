@@ -248,7 +248,7 @@
   "queue.in_line": "In the queue, items before it: {n}",
   "queue.starts_after": "It starts after this: {why}",
   "queue.empty_title": "Nothing in the queue",
-  "queue.empty_sub": "Press Generate in Speak, Read the book, train a voice, or start a job in Edit. Add as many as you like: they are made one after another, even overnight.",
+  "queue.empty_sub": "Press Generate in Speak, Read the book, train a voice, make a voice in Design, or start a job in Edit. Add as many as you like: they are made one after another, even overnight.",
   "queue.model_language": "{model} does not speak {lang}.",
   "queue.voice_gone": "This text's voice is gone.",
   "queue.make_again": "Make again with…",

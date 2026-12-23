@@ -606,5 +606,16 @@ pub(in crate::ui) fn can_stop(s: &AppState, item: &queue::Item) -> bool {
     read && summary_of(s, item).is_some_and(|b| b.status == "running")
 }
 
+/// The book of the scene is the running item.
+pub(super) fn demo_running(s: &mut AppState) {
+    let status = s.book.project.as_mut().map(|b| std::mem::replace(&mut b.status, "paused".into()));
+    add(s, Step::Resume, json!({}), None, 60.0);
+    if let (Some(book), Some(status)) = (s.book.project.as_mut(), status) {
+        book.status = status;
+        let (id, item) = (book.id.clone(), of_draft(s).map(|i| i.id));
+        item.into_iter().for_each(|item| s.queue.goes_on(item, &id));
+    }
+}
+
 #[cfg(test)]
 pub(super) mod tests;
