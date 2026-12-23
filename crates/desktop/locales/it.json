@@ -239,6 +239,7 @@
   "queue.remove_tracks": "Rimuovere questo elemento? Le sue tracce andranno perse.",
   "queue.remove_book_help": "Rimuovi dalla coda. Il libro e i suoi file restano in I tuoi libri.",
   "queue.book_text_gone": "Il testo di questo libro non è più sul computer. Apri il libro e aggiungilo di nuovo.",
+  "queue.voice_not_made": "{role}: la nuova voce per questo ruolo non è stata creata, quindi il libro non è stato letto. Scegli nel libro una voce per il ruolo, poi premi Riprova.",
   "queue.retry": "Riprova",
   "queue.stop": "Ferma",
   "queue.stopped": "Fermato",

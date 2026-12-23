@@ -242,6 +242,7 @@
   "queue.remove_tracks": "Odebrat tuto položku? Její stopy se ztratí.",
   "queue.remove_book_help": "Odebrat z fronty. Kniha a její soubory zůstanou ve Vašich knihách.",
   "queue.book_text_gone": "Text této knihy už v počítači není. Otevřete knihu a přidejte ji znovu.",
+  "queue.voice_not_made": "{role}: nový hlas pro tuto roli nevznikl, proto kniha nebyla přečtena. Vyberte v knize hlas pro tuto roli a stiskněte Zkusit znovu.",
   "queue.retry": "Zkusit znovu",
   "queue.stop": "Zastavit",
   "queue.stopped": "Zastaveno",

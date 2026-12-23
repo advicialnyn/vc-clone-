@@ -666,6 +666,7 @@ fn a_new_book_from_a_draft_whose_old_book_cannot_be_read_is_followed() {
         params: json!({ "id": "emma-1" }),
         chapters: None,
         audio_s: 0.0,
+        awaits: Default::default(),
     };
     let old = s.queue.put_book(old, 5.0);
     s.queue.book_begun(old, "emma-1");

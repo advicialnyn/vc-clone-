@@ -37,6 +37,7 @@ pub(super) struct Run {
 /// A take that is being added to Your voices.
 pub(super) struct Adopting {
     pub req: u64,
+    item: u64,
     path: PathBuf,
     role: Role,
 }
@@ -51,7 +52,7 @@ impl Run {
 #[cfg(test)]
 impl Adopting {
     pub fn demo(req: u64) -> Self {
-        Adopting { req, path: PathBuf::new(), role: Role::Men }
+        Adopting { req, item: 0, path: PathBuf::new(), role: Role::Men }
     }
 }
 
@@ -92,14 +93,31 @@ fn of_draft(s: &AppState, role: Role) -> Option<&queue::Item> {
 
 /// The role's sample is being made, or added to Your voices.
 pub(super) fn making(s: &AppState, role: Role) -> bool {
-    let path = s.book.draft.as_ref().map(|d| d.file.path.as_path());
-    of_draft(s, role).is_some_and(|i| i.status == Status::Running)
-        || s.book.adopting.iter().any(|a| Some(a.path.as_path()) == path && a.role == role)
+    of_draft(s, role).is_some_and(|i| i.status == Status::Running) || adopting(s, role).is_some()
 }
 
-/// The role gets another voice before anything that is added now is made.
+fn adopting(s: &AppState, role: Role) -> Option<&Adopting> {
+    let path = s.book.draft.as_ref()?.file.path.as_path();
+    s.book.adopting.iter().find(|a| a.path == path && a.role == role)
+}
+
+/// The item that brings the role another voice before anything that is added now is made.
+pub(super) fn item(s: &AppState, role: Role) -> Option<u64> {
+    of_draft(s, role).map(|i| i.id).or_else(|| adopting(s, role).map(|a| a.item))
+}
+
 pub(super) fn coming(s: &AppState, role: Role) -> bool {
-    of_draft(s, role).is_some() || making(s, role)
+    item(s, role).is_some()
+}
+
+/// The first of the voices the book needs whose turn is still to come.
+pub(super) fn first_awaited(s: &AppState, book: &queue::books::Book) -> Option<u64> {
+    let path = book.source.as_deref()?;
+    let waits = |(id, awaited): (&String, &queue::books::Awaited)| {
+        let role = Role::from_id(id).filter(|role| picked(s, path, *role).is_none())?;
+        of(s, path, role).map(|i| i.id).filter(|id| *id == awaited.item)
+    };
+    book.awaits.iter().find_map(waits)
 }
 
 fn description(found: Option<&BookCast>, role: Role, gender: Option<&str>) -> String {
@@ -123,6 +141,7 @@ pub(super) fn add(s: &mut AppState, role: Role) {
     let gender = s.book.cast.genders.iter().find(|(r, _)| *r == role).map(|(_, g)| g.clone());
     let words = sample_text(&code, d);
     let (path, title) = (d.file.path.clone(), book_title(d));
+    let of_file = path.clone();
     let notes = Notes {
         role: role.id().into(),
         after_search: s.book.voices > 1 && search::of_draft(s).is_some(),
@@ -154,7 +173,8 @@ pub(super) fn add(s: &mut AppState, role: Role) {
         chapters: None,
     };
     s.book.cast.picked.retain(|r| *r != role);
-    jobs::add(s, new);
+    let id = jobs::add(s, new);
+    s.queue.await_instead(&of_file, role.id(), id);
 }
 
 fn begin(s: &mut AppState, item: &queue::Item) -> bool {
@@ -173,6 +193,10 @@ fn begin(s: &mut AppState, item: &queue::Item) -> bool {
     }
     let notes = notes(item);
     if notes.after_search {
+        if let Some(search) = search::waits(s, path) {
+            s.queue.make_next(search);
+            return false;
+        }
         let found = with_cast(s, path, |c| c.found.clone()).flatten();
         params["description"] = json!(description(found.as_ref(), role, notes.gender.as_deref()));
     }
@@ -230,7 +254,7 @@ pub(super) fn answered(s: &mut AppState, result: &Result<Value, protocol::Engine
     }
     s.queue.job_done(item.id, made);
     if let (Some(path), Some(role)) = (source(&item), role_of(&item)) {
-        if !picked(s, path, role) {
+        if picked(s, path, role).is_none() {
             change_cast(s, path, |c| {
                 c.samples.retain(|(r, _)| *r != role);
                 c.samples.push((role, take.clone()));
@@ -240,8 +264,9 @@ pub(super) fn answered(s: &mut AppState, result: &Result<Value, protocol::Engine
     }
 }
 
-fn picked(s: &AppState, path: &Path, role: Role) -> bool {
-    with_cast(s, path, |c| c.picked.contains(&role)).unwrap_or_default()
+/// The voice the user picked for the role after its last sample was asked for.
+pub(super) fn picked(s: &AppState, path: &Path, role: Role) -> Option<String> {
+    with_cast(s, path, |c| c.voice(role).filter(|_| c.picked.contains(&role)).map(str::to_owned)).flatten()
 }
 
 /// Adds a sample to Your voices, named after the book and the role; the book's voice for the role, if it has one, is
@@ -250,28 +275,29 @@ fn adopt(s: &mut AppState, item: &queue::Item, path: &Path, role: Role, take: &V
     let title = item.text.as_str();
     let Some(mut params) = import_params(title, &item.lang, role, take) else { return };
     let its = |v: &&VoiceInfo| v.book.as_deref() == Some(title) && v.book_role.as_deref() == Some(role.id());
-    let kept = with_cast(s, path, |c| c.voice(role).filter(|_| c.picked.contains(&role)).map(str::to_owned)).flatten();
+    let kept = picked(s, path, role);
     if let Some(old) = s.shell.voices.iter().rev().filter(|v| Some(&v.id) != kept.as_ref()).find(its) {
         params["into"] = json!(old.id);
     }
     if let Some(req) = shell::request(s, "voices.import", params) {
-        s.book.adopting.push(Adopting { req, path: path.to_path_buf(), role });
+        s.book.adopting.push(Adopting { req, item: item.id, path: path.to_path_buf(), role });
     }
 }
 
 /// True when the answer was for a take that is added to Your voices.
 pub(super) fn adopted(s: &mut AppState, id: u64, result: &Result<Value, protocol::EngineError>) -> bool {
     let Some(at) = s.book.adopting.iter().position(|a| a.req == id) else { return false };
-    let Adopting { path, role, .. } = s.book.adopting.remove(at);
+    let Adopting { item, path, role, .. } = s.book.adopting.remove(at);
     match result.as_ref().map(|v| v.get("voice").and_then(VoiceInfo::from_json)) {
         Ok(Some(info)) => {
             let voice = info.id.clone();
+            s.queue.voice_made(item, &voice);
             match s.shell.voices.iter_mut().find(|v| v.id == voice) {
                 Some(v) => *v = info,
                 None => s.shell.voices.push(info),
             }
             shell::refresh_voices(s);
-            if picked(s, &path, role) {
+            if picked(s, &path, role).is_some() {
                 return true;
             }
             // The clip is replaced in place: the player would resume the old one at the same path.

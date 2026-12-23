@@ -68,6 +68,12 @@ pub(super) fn of_draft(s: &AppState) -> Option<&queue::Item> {
     s.queue.items.iter().find(|i| is_open(i) && source(i) == Some(path))
 }
 
+/// The search of this file whose turn is still to come.
+pub(super) fn waits(s: &AppState, path: &Path) -> Option<u64> {
+    let its = |i: &&queue::Item| i.kind == Kind::Cast && i.status == Status::Waiting && source(i) == Some(path);
+    s.queue.items.iter().find(its).map(|i| i.id)
+}
+
 pub(super) fn runs(s: &AppState) -> bool {
     of_draft(s).is_some_and(|i| i.status == Status::Running)
 }

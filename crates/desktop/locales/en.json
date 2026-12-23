@@ -239,6 +239,7 @@
   "queue.remove_tracks": "Remove this row? Its tracks are lost with it.",
   "queue.remove_book_help": "Remove from the queue. The book and its files stay in Your books.",
   "queue.book_text_gone": "This book's text is no longer on the computer. Open the book and add it again.",
+  "queue.voice_not_made": "{role}: the new voice for this role was not made, so the book was not read. Choose a voice for the role in the book, then press Try again.",
   "queue.retry": "Try again",
   "queue.stop": "Stop",
   "queue.stopped": "Stopped",

@@ -239,6 +239,7 @@
   "queue.remove_tracks": "Bu öğe kaldırılsın mı? Parçaları da kaybolur.",
   "queue.remove_book_help": "Kuyruktan kaldır. Kitap ve dosyaları Kitaplarınız'da kalır.",
   "queue.book_text_gone": "Bu kitabın metni artık bilgisayarda yok. Kitabı açıp yeniden ekleyin.",
+  "queue.voice_not_made": "{role}: bu rolün yeni sesi oluşturulamadı, bu yüzden kitap okunmadı. Kitapta bu rol için bir ses seçin, sonra Yeniden dene düğmesine basın.",
   "queue.retry": "Yeniden dene",
   "queue.stop": "Durdur",
   "queue.stopped": "Durduruldu",

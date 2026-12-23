@@ -239,6 +239,7 @@
   "queue.remove_tracks": "¿Quitar este elemento? Sus pistas se pierden.",
   "queue.remove_book_help": "Quitar de la cola. El libro y sus archivos se quedan en Tus libros.",
   "queue.book_text_gone": "El texto de este libro ya no está en el ordenador. Abre el libro y añádelo de nuevo.",
+  "queue.voice_not_made": "{role}: la voz nueva de este papel no se creó, así que el libro no se leyó. Elige en el libro una voz para el papel y pulsa Reintentar.",
   "queue.retry": "Reintentar",
   "queue.stop": "Detener",
   "queue.stopped": "Detenido",

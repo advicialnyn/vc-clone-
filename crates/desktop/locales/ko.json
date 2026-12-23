@@ -236,6 +236,7 @@
   "queue.remove_tracks": "이 항목을 제거하시겠습니까? 트랙이 함께 사라집니다.",
   "queue.remove_book_help": "대기열에서 제거합니다. 책과 파일은 '내 책'에 남아 있습니다.",
   "queue.book_text_gone": "이 책의 텍스트가 더 이상 컴퓨터에 없습니다. 책을 열고 다시 추가하십시오.",
+  "queue.voice_not_made": "{role}: 이 역할의 새 목소리가 만들어지지 않아 책을 읽지 않았습니다. 책에서 이 역할의 목소리를 고른 다음 '다시 시도'를 누르십시오.",
   "queue.retry": "다시 시도",
   "queue.stop": "중지",
   "queue.stopped": "중지됨",

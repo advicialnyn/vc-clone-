@@ -479,7 +479,11 @@ impl QueueState {
         let added = !new.is_empty();
         let cursor = self.cursor.filter(|id| new.iter().any(|i| i.id == *id));
         if added {
-            file.items.iter_mut().for_each(|i| i.id += self.next_id);
+            file.items.iter_mut().for_each(|i| {
+                i.id += self.next_id;
+                let awaits = i.book.iter_mut().flat_map(|b| b.awaits.values_mut());
+                awaits.for_each(|awaited| awaited.item += self.next_id);
+            });
             file.next_id += self.next_id;
             let by_user = file.paused && file.paused_why.is_none() || self.paused && self.paused_why.is_none();
             file.paused |= self.paused;

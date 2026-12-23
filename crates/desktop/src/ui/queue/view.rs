@@ -788,6 +788,7 @@ fn demo_book(s: &mut AppState, title: &str, voice: &str, id: Option<&str>) -> u6
         params: json!({ "speed": 1.0 }),
         chapters: Some(json!([])),
         audio_s: 5400.0,
+        awaits: Default::default(),
     };
     s.queue.put_book(new, 0.0)
 }

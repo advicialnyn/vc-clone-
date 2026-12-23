@@ -2,12 +2,12 @@ use super::*;
 use crate::ui::queue::{self, books::NewBook};
 use crate::ui::{history, receivers, speak};
 
-/// The key of `params` that names the roles whose voice was still to be made when the book was added.
+/// The key of `params` that brings [`Book::awaits`](queue::books::Book::awaits) to [`add`].
 pub(super) const AWAITS: &str = "await_voices";
 
 /// The voices that were made for the item's book are looked up in the engine's list.
 pub(in crate::ui) fn needs_voices(item: &queue::Item) -> bool {
-    item.book.as_ref().is_some_and(|b| !b.begun) && item.params.get(AWAITS).is_some()
+    item.book.as_ref().is_some_and(|b| !b.begun && !b.awaits.is_empty())
 }
 
 /// The draft's item, whatever became of it.
@@ -118,7 +118,7 @@ pub(super) fn load(book: &mut BookState, b: BookSummary) {
 }
 
 /// Puts the draft's book in line; it starts at once when nothing is made and nothing waits.
-pub(super) fn add(s: &mut AppState, step: Step, params: Value, chapters: Option<Value>, audio_s: f32) {
+pub(super) fn add(s: &mut AppState, step: Step, mut params: Value, chapters: Option<Value>, audio_s: f32) {
     if step == Step::Reread {
         let only: Option<Vec<u32>> = serde_json::from_value(params["chapters"].clone()).ok();
         if again(s).any(|i| i.status == Status::Waiting && covers(i, only.as_deref())) {
@@ -132,6 +132,7 @@ pub(super) fn add(s: &mut AppState, step: Step, params: Value, chapters: Option<
     }
     let Some(d) = s.book.draft.as_ref() else { return };
     let voice = role_voice(s, Role::Narrator);
+    let awaits = params.as_object_mut().and_then(|p| p.remove(AWAITS));
     let new = NewBook {
         step,
         id: d.book_id.clone().filter(|_| step != Step::Start),
@@ -144,6 +145,7 @@ pub(super) fn add(s: &mut AppState, step: Step, params: Value, chapters: Option<
         params,
         chapters,
         audio_s: audio_s / s.speak.speed.max(0.5),
+        awaits: awaits.and_then(|awaits| serde_json::from_value(awaits).ok()).unwrap_or_default(),
     };
     let id = s.queue.put_book(new, history::now_unix());
     queue::pump(s);
@@ -205,13 +207,17 @@ pub(in crate::ui) fn begin(s: &mut AppState, item: &queue::Item) -> bool {
     let step = if book.begun { Step::Resume } else { book.step };
     let mut params = item.params.clone();
     if needs_voices(item) {
+        if let Some(sample) = samples::first_awaited(s, book) {
+            s.queue.make_next(sample);
+            return false;
+        }
         if !shell::voices_listed(s) {
             if !shell::voices_loading(s) {
                 fail(s, item.id, t("train.voices_failed"));
             }
             return false;
         }
-        if let Err(why) = fill_voices(s, book.source.as_deref(), &mut params) {
+        if let Err(why) = fill_voices(s, book, &mut params) {
             fail(s, item.id, why);
             return false;
         }
@@ -247,18 +253,16 @@ pub(in crate::ui) fn begin(s: &mut AppState, item: &queue::Item) -> bool {
     true
 }
 
-/// Puts in the voices that were made since the book was added.
-fn fill_voices(s: &AppState, source: Option<&Path>, params: &mut Value) -> Result<(), String> {
-    let roles = params.as_object_mut().and_then(|p| p.remove(AWAITS)).unwrap_or_default();
-    for role in roles.as_array().into_iter().flatten().filter_map(|id| Role::from_id(id.as_str()?)) {
-        let made = source.and_then(|path| with_cast(s, path, |c| c.voice(role).map(str::to_owned)).flatten());
-        let made = made.filter(|id| s.shell.voices.iter().any(|v| v.id == *id));
-        match (role, made) {
-            (Role::Narrator, Some(id)) => params["voice_id"] = json!(id),
-            (_, Some(id)) => params["voices"][role.id()] = json!(id),
-            (Role::Narrator, None) => return Err(t("book.need_narrator")),
-            (Role::Men, None) => return Err(t("book.need_men")),
-            (Role::Women, None) => return Err(t("book.need_women")),
+/// Puts in the voices that the book waited for. One that was not made is replaced only by the user's own pick.
+fn fill_voices(s: &AppState, book: &queue::books::Book, params: &mut Value) -> Result<(), String> {
+    for (id, awaited) in &book.awaits {
+        let Some(role) = Role::from_id(id) else { continue };
+        let picked = book.source.as_deref().and_then(|path| samples::picked(s, path, role));
+        let voice = picked.or_else(|| awaited.voice.clone()).filter(|id| s.shell.voices.iter().any(|v| v.id == *id));
+        let Some(voice) = voice else { return Err(tf("queue.voice_not_made", &[("role", &role.name())])) };
+        match role {
+            Role::Narrator => params["voice_id"] = json!(voice),
+            _ => params["voices"][role.id()] = json!(voice),
         }
     }
     Ok(())
@@ -517,6 +521,7 @@ pub(super) fn heard(s: &mut AppState, id: &str) {
                 params: json!({ "id": id }),
                 chapters: None,
                 audio_s: b.totals.est_audio_s.unwrap_or_default(),
+                awaits: Default::default(),
             };
             s.queue.adopt(id, new, history::now_unix());
         }

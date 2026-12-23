@@ -239,6 +239,7 @@
   "queue.remove_tracks": "Remover este item? As faixas dele serão perdidas.",
   "queue.remove_book_help": "Remover da fila. O livro e os arquivos dele continuam em Seus livros.",
   "queue.book_text_gone": "O texto deste livro não está mais no computador. Abra o livro e adicione-o de novo.",
+  "queue.voice_not_made": "{role}: a voz nova deste papel não foi criada, por isso o livro não foi lido. Escolha no livro uma voz para o papel e clique em Tentar de novo.",
   "queue.retry": "Tentar de novo",
   "queue.stop": "Parar",
   "queue.stopped": "Parado",

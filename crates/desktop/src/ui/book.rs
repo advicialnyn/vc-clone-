@@ -1425,9 +1425,10 @@ fn only_finishes(s: &AppState) -> bool {
 
 /// Notes the roles whose voice is still to be made: the book gets it at its turn, and the engine never sees the note.
 fn await_voices(s: &AppState, params: &mut Value) {
-    let roles: Vec<&str> = used_roles(s).into_iter().filter(|r| samples::coming(s, *r)).map(Role::id).collect();
-    if !roles.is_empty() {
-        params[turn::AWAITS] = json!(roles);
+    for role in used_roles(s) {
+        if let Some(item) = samples::item(s, role) {
+            params[turn::AWAITS][role.id()] = json!(super::queue::books::Awaited { item, voice: None });
+        }
     }
 }
 

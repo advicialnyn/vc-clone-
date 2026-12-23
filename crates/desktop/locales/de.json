@@ -239,6 +239,7 @@
   "queue.remove_tracks": "Diesen Eintrag entfernen? Seine Spuren gehen dabei verloren.",
   "queue.remove_book_help": "Aus der Warteschlange entfernen. Das Buch und seine Dateien bleiben unter „Ihre Bücher“.",
   "queue.book_text_gone": "Der Text dieses Buches ist nicht mehr auf dem Computer. Öffnen Sie das Buch und fügen Sie es noch einmal hinzu.",
+  "queue.voice_not_made": "{role}: Die neue Stimme für diese Rolle wurde nicht erstellt, deshalb wurde das Buch nicht vorgelesen. Wählen Sie im Buch eine Stimme für die Rolle und klicken Sie dann auf „Erneut versuchen“.",
   "queue.retry": "Erneut versuchen",
   "queue.stop": "Stopp",
   "queue.stopped": "Angehalten",

@@ -986,6 +986,7 @@ mod tests {
             params: json!({ "id": "moby-1" }),
             chapters: None,
             audio_s: 100.0,
+            awaits: Default::default(),
         };
         let book = s.queue.put_book(book, 0.0);
         speak::cancel(&mut s);

@@ -236,6 +236,7 @@
   "queue.remove_tracks": "要移除此项目吗？其中的音轨会丢失。",
   "queue.remove_book_help": "从队列中移除。书及其文件仍保留在“我的书”中。",
   "queue.book_text_gone": "此书的文本已不在电脑上。请打开这本书并重新添加。",
+  "queue.voice_not_made": "{role}：该角色的新声音没有生成，因此没有朗读此书。请在书中为该角色选择一个声音，然后点按“重试”。",
   "queue.retry": "重试",
   "queue.stop": "停止",
   "queue.stopped": "已停止",

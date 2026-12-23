@@ -1,7 +1,7 @@
 use super::{Item, Kind, QueueState, Status};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -31,6 +31,14 @@ impl Step {
     }
 }
 
+/// The sample that a role's voice is made from.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Awaited {
+    pub item: u64,
+    /// The voice, once the item has made it.
+    pub voice: Option<String>,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Book {
     pub step: Step,
@@ -44,6 +52,8 @@ pub struct Book {
     pub begun: bool,
     pub interrupted: bool,
     pub audio_s: f32,
+    /// By role, the voices that were still to be made when the book was added.
+    pub awaits: BTreeMap<String, Awaited>,
     /// What a later version wrote.
     other: Map<String, Value>,
 }
@@ -65,12 +75,16 @@ pub struct NewBook {
     pub params: Value,
     pub chapters: Option<Value>,
     pub audio_s: f32,
+    pub awaits: BTreeMap<String, Awaited>,
 }
 
 #[derive(Serialize, Deserialize)]
 enum BookKind {
     #[serde(rename = "book")]
     Book,
+    /// A kind of its own: version 0.13 would read the book in the wrong voices.
+    #[serde(rename = "book_voices")]
+    AwaitsVoices,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -110,6 +124,8 @@ pub(super) struct Line {
     elapsed_s: Option<f32>,
     #[serde(default)]
     error: Option<String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    awaits: BTreeMap<String, Awaited>,
     #[serde(flatten)]
     other: Map<String, Value>,
 }
@@ -120,7 +136,7 @@ impl Line {
         let (book, i) = (item.book.clone()?, item.clone());
         Some(Line {
             id: i.id,
-            kind: BookKind::Book,
+            kind: if book.awaits.is_empty() { BookKind::Book } else { BookKind::AwaitsVoices },
             status: i.status,
             added: i.added,
             after: Some(after.unwrap_or(0)),
@@ -141,6 +157,7 @@ impl Line {
             duration_s: i.duration_s,
             elapsed_s: i.elapsed_s,
             error: i.error,
+            awaits: book.awaits,
             other: book.other,
         })
     }
@@ -155,6 +172,7 @@ impl Line {
             begun: self.begun,
             interrupted: self.interrupted,
             audio_s: self.audio_s,
+            awaits: self.awaits,
             other: self.other,
         };
         let item = Item {
@@ -297,6 +315,7 @@ impl QueueState {
                 begun: false,
                 interrupted: false,
                 audio_s: new.audio_s,
+                awaits: new.awaits,
                 other: Map::new(),
             }),
             job: None,
@@ -385,6 +404,34 @@ impl QueueState {
                 (i.voice_id, i.voice) = (id, name);
             }
         });
+        self.change_book(id, |b| b.awaits.clear());
+    }
+
+    /// The books that wait for the voice of this item get it.
+    pub fn voice_made(&mut self, item: u64, voice: &str) {
+        self.change_awaited(|_, _, awaited| {
+            if awaited.item == item {
+                awaited.voice = Some(voice.to_owned());
+            }
+        });
+    }
+
+    /// The books of this file whose voice for the role was not made wait for another item.
+    pub fn await_instead(&mut self, source: &Path, role: &str, item: u64) {
+        self.change_awaited(|book, of, awaited| {
+            if book == Some(source) && of == role && awaited.voice.is_none() {
+                awaited.item = item;
+            }
+        });
+    }
+
+    fn change_awaited(&mut self, change: impl Fn(Option<&Path>, &str, &mut Awaited)) {
+        for book in self.items.iter_mut().filter_map(|i| i.book.as_mut()) {
+            for (role, awaited) in &mut book.awaits {
+                change(book.source.as_deref(), role, awaited);
+                self.dirty = true;
+            }
+        }
     }
 
     pub fn keep_chapters(&mut self, id: u64, chapters: Arc<Value>) {
@@ -469,6 +516,7 @@ pub(in crate::ui) mod tests {
             params: json!({ "title": name, "voice_id": "v" }),
             chapters: Some(json!([{ "title": "One", "text": name }])),
             audio_s: 60.0,
+            awaits: BTreeMap::new(),
         }
     }
 

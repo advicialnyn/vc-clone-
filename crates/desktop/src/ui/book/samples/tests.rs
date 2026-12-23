@@ -121,6 +121,8 @@ fn a_voice_asked_for_before_the_speakers_are_known_is_described_by_the_search() 
     assert_eq!(generate_blocker(&s), None, "the search comes first");
     s.book.cast.genders = vec![(Role::Women, "male".into())];
     add(&mut s, Role::Women);
+    let sample = of_draft(&s, Role::Women).unwrap().id;
+    s.queue.make_next(sample);
     frees(&mut s, id);
     answer(&mut s, "book.cast", Ok(json!({ "job": "j", "key": "k" })));
     let voices = json!({ "narrator": "male, elderly", "men": "male, child", "women": "female, teenager" });
@@ -160,8 +162,156 @@ fn a_book_whose_voice_was_not_made_says_which_one_it_lacks() {
     read_book(&mut s);
     frees(&mut s, id);
     answer(&mut s, MAKE, Err(EngineError::new("internal", "No.")));
+    assert_eq!(book_of(&s), (Failed, Some(women_not_made())));
+}
+
+fn book_of(s: &AppState) -> (Status, Option<String>) {
     let book = s.queue.items.iter().find(|i| i.book.is_some()).unwrap();
-    assert_eq!((book.status, book.error.clone()), (Failed, Some(t("book.need_women"))));
+    (book.status, book.error.clone())
+}
+
+fn women_not_made() -> String {
+    tf("queue.voice_not_made", &[("role", &Role::Women.name())])
+}
+
+/// Women have an older voice; a new one for them waits, and the book behind it. Gives the ids of both.
+fn book_waits() -> (AppState, u64, u64) {
+    let mut s = app();
+    three(&mut s);
+    searched_with(&mut s, "female, teenager");
+    (s.book.cast.men, s.book.cast.women) = (Some("me".into()), Some("pro".into()));
+    text_waits(&mut s);
+    add(&mut s, Role::Women);
+    read_book(&mut s);
+    let id = |s: &AppState, kind| s.queue.items.iter().find(|i| i.kind == kind).unwrap().id;
+    let (sample, book) = (id(&s, Kind::Role), id(&s, Kind::Book));
+    (s, sample, book)
+}
+
+fn text_ends(s: &mut AppState) {
+    let id = s.queue.running().unwrap();
+    frees(s, id);
+}
+
+fn made(s: &mut AppState, id: &str) {
+    answer(s, MAKE, Ok(take()));
+    answer(s, "voices.import", Ok(info(id, "women")));
+}
+
+#[test]
+fn a_book_is_not_read_with_the_older_voice_when_the_new_one_was_not_made() {
+    let (mut s, _, _) = book_waits();
+    text_ends(&mut s);
+    answer(&mut s, MAKE, Err(EngineError::new("internal", "No.")));
+    assert_eq!(book_of(&s), (Failed, Some(women_not_made())));
+    let (mut s, sample, _) = book_waits();
+    s.queue.remove(sample);
+    text_ends(&mut s);
+    assert_eq!(book_of(&s), (Failed, Some(women_not_made())));
+    let (mut s, _, _) = book_waits();
+    text_ends(&mut s);
+    answer(&mut s, MAKE, Ok(take()));
+    answer(&mut s, "voices.import", Err(EngineError::new("internal", "No.")));
+    assert_eq!(book_of(&s), (Failed, Some(women_not_made())));
+    assert!(!asked(&s).contains(&"book.start"));
+}
+
+#[test]
+fn a_book_put_before_its_new_voice_lets_it_be_made_first() {
+    let (mut s, _, book) = book_waits();
+    s.queue.make_next(book);
+    text_ends(&mut s);
+    assert_eq!((asked(&s), book_of(&s).0), (vec![MAKE], Waiting));
+    made(&mut s, "new");
+    assert_eq!(sent(&s, "book.start")["voices"]["women"], "new");
+}
+
+#[test]
+fn a_book_is_read_with_the_voice_it_waited_for_or_with_the_users_later_pick() {
+    type Change = fn(&mut AppState, u64);
+    let changes: [(Change, &str); 3] = [
+        (|_, _| (), "new"),
+        // Another job of the app changed it, not the user.
+        (|s, _| set_role_voice(s, Role::Women, "pro"), "new"),
+        (|s, _| pick_role_voice(s, Role::Women, "pro"), "pro"),
+    ];
+    for (n, (change, voice)) in changes.into_iter().enumerate() {
+        let (mut s, sample, book) = book_waits();
+        let last = s.queue.add(text("b"), 5.0);
+        s.queue.make_next(last);
+        s.queue.make_next(sample);
+        text_ends(&mut s);
+        made(&mut s, "new");
+        change(&mut s, sample);
+        s.queue.remove(sample);
+        s.queue.make_next(book);
+        text_ends(&mut s);
+        assert_eq!(s.queue.running(), None, "{n}: the player's text is still being made");
+        s.speak = Default::default();
+        queue::pump(&mut s);
+        assert_eq!(sent(&s, "book.start")["voices"]["women"], voice, "{n}");
+    }
+}
+
+#[test]
+fn the_users_pick_stands_in_for_a_voice_that_was_not_made() {
+    let (mut s, sample, book) = book_waits();
+    pick_role_voice(&mut s, Role::Women, "pro");
+    s.queue.remove(sample);
+    text_ends(&mut s);
+    assert_eq!(sent(&s, "book.start")["voices"]["women"], "pro", "the same voice, but chosen");
+    let (mut s, sample, _) = book_waits();
+    s.queue.remove(sample);
+    text_ends(&mut s);
+    assert_eq!(book_of(&s).0, Failed);
+    pick_role_voice(&mut s, Role::Women, "pro");
+    queue::retry(&mut s, book);
+    queue::pump(&mut s);
+    assert_eq!(sent(&s, "book.start")["voices"]["women"], "pro");
+}
+
+#[test]
+fn a_voice_asked_for_again_is_the_one_the_book_waits_for() {
+    let (mut s, sample, _) = book_waits();
+    s.queue.remove(sample);
+    add(&mut s, Role::Women);
+    text_ends(&mut s);
+    made(&mut s, "new");
+    assert_eq!(sent(&s, "book.start")["voices"]["women"], "new");
+}
+
+#[test]
+fn a_book_that_waits_for_a_voice_is_an_item_the_released_version_leaves_alone() {
+    let folder = store::Folder::new("book-voices");
+    let (mut s, sample, book) = book_waits();
+    let line = |saved: &Value| saved["items"].as_array().unwrap().iter().find(|i| i["id"] == book).unwrap().clone();
+    let saved = line(&books::tests::save(&mut s.queue, &folder));
+    assert_eq!((&saved["kind"], &saved["method"]), (&json!("book_voices"), &json!("book.start")));
+    assert_eq!(saved["awaits"], json!({ "women": { "item": sample, "voice": null } }));
+    assert!(saved["params"].get(turn::AWAITS).is_none());
+    s.queue = books::tests::load(&folder);
+    s.shell.asked = Some(Vec::new());
+    let first = s.queue.first_waiting().unwrap();
+    s.queue.remove(first);
+    queue::pump(&mut s);
+    made(&mut s, "new");
+    assert_eq!(sent(&s, "book.start")["voices"]["women"], "new");
+    assert_eq!(line(&books::tests::save(&mut s.queue, &folder))["kind"], "book", "it waits for nothing now");
+}
+
+#[test]
+fn a_book_finds_its_voice_when_two_queues_are_joined() {
+    let folder = store::Folder::new("book-voices-join");
+    let (mut s, ..) = book_waits();
+    books::tests::save(&mut s.queue, &folder);
+    let mut q = queue::QueueState::default();
+    for n in 0..5 {
+        q.add(text("early"), n.into());
+    }
+    q.follow(&folder.dir(), || Some(folder.path()));
+    let find = |kind| q.items.iter().find(|i| i.kind == kind).unwrap();
+    let awaited = find(Kind::Book).book.as_ref().unwrap().awaits["women"].item;
+    assert_eq!(awaited, find(Kind::Role).id);
 }
 
 #[test]
@@ -275,7 +425,7 @@ fn a_book_with_a_new_voice_is_not_read_before_the_voices_are_known() {
     read_book(&mut s);
     let sample = of_draft(&s, Role::Women).unwrap().id;
     s.queue.remove(sample);
-    s.book.cast.women = Some("moby-women".into());
+    pick_role_voice(&mut s, Role::Women, "moby-women");
     s.shell.voices.clear();
     shell::refresh_voices(&mut s);
     frees(&mut s, id);

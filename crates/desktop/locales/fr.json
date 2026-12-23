@@ -239,6 +239,7 @@
   "queue.remove_tracks": "Retirer cet élément ? Ses pistes seront perdues.",
   "queue.remove_book_help": "Retirer de la file. Le livre et ses fichiers restent dans Vos livres.",
   "queue.book_text_gone": "Le texte de ce livre n'est plus sur l'ordinateur. Ouvrez le livre et ajoutez-le à nouveau.",
+  "queue.voice_not_made": "{role} : la nouvelle voix de ce rôle n'a pas été créée, le livre n'a donc pas été lu. Choisissez une voix pour ce rôle dans le livre, puis cliquez sur « Réessayer ».",
   "queue.retry": "Réessayer",
   "queue.stop": "Arrêter",
   "queue.stopped": "Arrêté",
