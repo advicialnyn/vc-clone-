@@ -132,6 +132,51 @@ def test_a_worker_that_stays_busy_is_not_waited_for_without_end(tmp_path, monkey
     assert _run(tmp_path, body) == {"op": "separate"}
 
 
+def test_a_model_short_of_memory_waits_once_for_a_busy_worker(tmp_path, monkeypatch):
+    monkeypatch.setattr(workerproc, "_CLIENTS", [])
+    monkeypatch.setattr(workerproc, "ROOM_WAIT_S", 1.0)
+
+    async def body(client):
+        await client.call("start")
+        at_work = asyncio.ensure_future(client.call("separate", {"sleep": 3.0}))
+        while not client.busy():
+            await asyncio.sleep(0)
+        short = WorkerClient("voxcpm", [], {})
+
+        async def no_room(*_):
+            raise WorkerError("no_vram", "no room")
+
+        short._call_once = no_room
+        began = asyncio.get_running_loop().time()
+        with pytest.raises(WorkerError):
+            await short.call("synth")
+        waited = asyncio.get_running_loop().time() - began
+        await at_work
+        return waited
+
+    assert 0.9 < _run(tmp_path, body) < 1.6
+
+
+def test_a_worker_that_still_starts_is_waited_for_without_spinning(monkeypatch):
+    looks = []
+
+    class Starting:
+        def alive(self):
+            return True
+
+        def busy(self):
+            looks.append(1)
+            return True
+
+        async def settled(self, timeout):
+            return True
+
+    monkeypatch.setattr(workerproc, "_CLIENTS", [Starting()])
+    monkeypatch.setattr(workerproc, "ROOM_WAIT_S", 0.3)
+    assert asyncio.run(workerproc.make_room(None)) == []
+    assert len(looks) < 20
+
+
 def test_loading_ahead_tells_where_the_model_runs(tmp_path):
     b = _backend("cuda")
 

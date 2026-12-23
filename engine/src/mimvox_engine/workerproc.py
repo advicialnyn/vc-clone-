@@ -157,12 +157,16 @@ class _Request:
 
 
 _CLIENTS: list[WorkerClient] = []
-ROOM_WAIT_S = 60.0  # a block of speech is converted, or a clip written down, in less; a separation can take minutes
+ROOM_WAIT_S = 15.0  # a block of speech is converted in less; a separation can take minutes
 
 
-async def _others(asking: WorkerClient | None) -> AsyncIterator[WorkerClient]:
-    """Every other running worker once it is idle: a busy one may finish its request first."""
-    until = asyncio.get_running_loop().time() + ROOM_WAIT_S
+def _room_until() -> float:
+    return asyncio.get_running_loop().time() + ROOM_WAIT_S
+
+
+async def _others(asking: WorkerClient | None, until: float | None) -> AsyncIterator[WorkerClient]:
+    """Every other running worker once it is idle: a busy one may finish its request first, ``until`` that loop time."""
+    until = _room_until() if until is None else until
     for other in _CLIENTS[:]:  # a copy: a client may be added meanwhile
         if other is asking:
             continue
@@ -170,15 +174,15 @@ async def _others(asking: WorkerClient | None) -> AsyncIterator[WorkerClient]:
             left = until - asyncio.get_running_loop().time()
             if left <= 0 or not await other.settled(left):
                 break
-            await asyncio.sleep(0)  # its owner takes the next request
+            await asyncio.sleep(0.05)  # its owner takes the next request, or still starts the process
         if other.alive() and not other.busy():
             yield other
 
 
-async def make_room(asking: WorkerClient | None) -> list[str]:
+async def make_room(asking: WorkerClient | None, until: float | None = None) -> list[str]:
     """Every other running, idle worker drops its models. Returns the names of those that did."""
     freed = []
-    async for other in _others(asking):
+    async for other in _others(asking, until):
         try:
             await other._call_once("release", None, None, 60.0, False)
             freed.append(other.name)
@@ -189,11 +193,11 @@ async def make_room(asking: WorkerClient | None) -> list[str]:
     return freed
 
 
-async def stop_idle(asking: WorkerClient | None) -> list[str]:
+async def stop_idle(asking: WorkerClient | None, until: float | None = None) -> list[str]:
     """Every other running, idle worker ends; each starts again on its next request. A released model still leaves its
     process's CUDA context and allocator cache on the card (2.2 GB measured for the OmniVoice worker)."""
     stopped = []
-    async for other in _others(asking):
+    async for other in _others(asking, until):
         await other.stop()
         stopped.append(other.name)
         for hook in other.on_release:
@@ -291,7 +295,8 @@ class WorkerClient:
         stall: float | None,
     ) -> dict[str, Any]:
         what = "GPU memory" if exc.code == "no_vram" else "RAM"
-        freed = await make_room(self)
+        until = _room_until()
+        freed = await make_room(self, until)
         if freed:
             log.warning(
                 "%s: not enough %s for %s; %s released their models, retrying", self.name, what, op, ", ".join(freed)
@@ -305,7 +310,7 @@ class WorkerClient:
                 if again.code != exc.code or again.permanent:
                     raise
         # A released model still leaves its process's CUDA context, allocator cache and Python heap behind.
-        stopped = await stop_idle(self)
+        stopped = await stop_idle(self, until)
         if not stopped:
             raise exc
         log.warning(
