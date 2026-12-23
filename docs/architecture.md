@@ -236,6 +236,18 @@ SynthParams(out_path, temperature=0.8, quality="best", duration_factor=1.0, firs
    at the end it saves the whole phrase as one file in the requested `output_format` (WAV by default; other formats are
    encoded from a 44.1 kHz WAV kept in `tmp/play/` for playback) and emits `tts.done` with both paths.
 
+**The queue** belongs to the app (`crates/desktop/src/ui/queue.rs`), not to the engine. Every text generated in Speak is
+an item in it: the `tts.generate` request as it was when the user added it, saved in `<data>/queue.json`. Changing an
+item's model in the Queue tab (`queue/models.rs`) builds the request again by Speak's own rules. The engine still has
+one job slot and knows nothing about the items that wait: the app sends the next one when the engine is ready and
+nothing else works. It reacts to the user and to engine messages, never to a timer. A `busy` engine, or one that is
+loading or paused, puts the item back to waiting. When a model does not fit in memory (`no_memory`), the item fails and
+the next one starts. When other items wait and all of them need the same model, the item goes back too and the queue
+pauses with the reason; the pause ends on Resume, or when that item is removed or gets another model. **Open in Speak**
+(`speak::load_item`) puts an item's text and settings back into Speak. What depends on the voice (the voice, its
+language, the accent and exact stress) waits there until the engine has listed the voices. The player follows the queue
+like a playlist.
+
 ## Speech model: OmniVoice
 
 **OmniVoice** (k2-fsa, a 0.6B diffusion language model, CC BY-NC weights) speaks every language the app offers, 70 in
@@ -328,6 +340,7 @@ The engine owns the data folder; the app reads only the files the engine names. 
 <data>/outputs/books/<book>/<NN> - <title>.<ext>  audiobook chapters (+ <book>.m4b)
 <data>/books/<id>/                           an audiobook's project: book.json, state.json, work/ (the chapter in progress), stats/,
                                              segments/<NNN>.json (each finished chapter's text and timing, for subtitles)
+<data>/queue.json                            the app's queue of speech to make, written by the app
 <data>/api/token, <data>/api/uploads/        the HTTP API's token and uploaded files
 <data>/engine.lock                           held by the app or mimvox-server while its engine runs
 <data>/tmp/                                  scratch (incl. tmp/play: playback WAVs of non-WAV results, tmp/separate-<job>:

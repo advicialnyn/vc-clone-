@@ -506,6 +506,19 @@ mod tests {
         }
     }
 
+    /// A JSON parser keeps the last of two equal keys and says nothing.
+    #[test]
+    fn no_language_has_a_key_twice() {
+        for lang in Lang::ALL {
+            let lines = lang.source().lines().map(str::trim).filter(|line| line.starts_with('"'));
+            let mut keys: Vec<&str> = lines.filter_map(|line| line[1..].split('"').next()).collect();
+            keys.sort();
+            let twice: Vec<_> = keys.windows(2).filter(|pair| pair[0] == pair[1]).map(|pair| pair[0]).collect();
+            assert!(twice.is_empty(), "{} has twice: {twice:?}", lang.code());
+            assert_eq!(keys.len(), read(lang).len(), "{}: one key on a line", lang.code());
+        }
+    }
+
     #[test]
     fn plural_rules() {
         assert_eq!(

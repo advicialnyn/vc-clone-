@@ -34,6 +34,7 @@ pub mod offer;
 pub mod onboarding;
 pub mod photos;
 pub mod playbar;
+pub mod queue;
 pub mod record;
 pub mod redub;
 pub mod refclip;
@@ -97,7 +98,11 @@ pub const SCENES: &[Scene] = &[
     ("record_import_checking", record::scene_import_checking),
     ("record_import_saved", record::scene_import_saved),
     ("speak_idle", speak::scene_idle),
+    ("speak_idle_long_name", speak::scene_idle_long_name),
     ("speak_typed", speak::scene_typed),
+    ("speak_idle_queue", speak::scene_idle_queue),
+    ("speak_paused_memory", speak::scene_paused_memory),
+    ("speak_opened_item", speak::scene_opened_item),
     ("speak_language_uk", speak::scene_language_uk),
     ("speak_text_language", speak::scene_text_language),
     ("speak_language_uk_no_extension", speak::scene_language_uk_no_extension),
@@ -122,8 +127,10 @@ pub const SCENES: &[Scene] = &[
     ("speak_accent_foreign_ref_zero_shot", speak::scene_accent_foreign_ref_zero_shot),
     ("speak_accent_foreign_ref_trained", speak::scene_accent_foreign_ref_trained),
     ("speak_generating", speak::scene_generating),
+    ("speak_generating_silent", speak::scene_generating_silent),
     ("speak_buffering", speak::scene_buffering),
     ("speak_preparing", speak::scene_preparing),
+    ("speak_preparing_volume", speak::scene_preparing_volume),
     ("speak_done", speak::scene_done),
     ("speak_history", speak::scene_history),
     ("speak_trash_confirm", speak::scene_trash_confirm),
@@ -158,6 +165,7 @@ pub fn all_scenes() -> &'static [Scene] {
         all.extend_from_slice(update::scenes());
         all.extend_from_slice(settings::scenes());
         all.extend_from_slice(design::scenes());
+        all.extend_from_slice(queue::view::scenes());
         all.extend_from_slice(licence::scenes());
         #[cfg(feature = "appstore")]
         all.extend_from_slice(licence::STORE_SCENES);

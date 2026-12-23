@@ -33,8 +33,34 @@
   faziam nada. Agora o player reabre a saída e continua do mesmo ponto.
 * **Comercial é um único botão liga/desliga:** agora fica no canto superior esquerdo da janela e mostra se o modo
   comercial está ligado. As abas ficam no meio da janela.
-* **O computador fica ativo enquanto um livro é lido ou uma voz é treinada:** o trabalho não é mais interrompido pela
-  suspensão; a tela pode desligar. Um interruptor nas Configurações desativa isso.
+* **O computador fica ativo enquanto a fala é gerada, um livro é lido ou uma voz é treinada:** o trabalho não é mais
+  interrompido pela suspensão; a tela pode desligar. Um interruptor nas Configurações desativa isso.
+* **Autoplay ao lado de Gerar:** o botão **Reproduzir os resultados ao criá-los** das Configurações agora também fica ao
+  lado de Gerar em Falar, como **Autoplay: ativado / desativado**. Se você o ativar enquanto a fala é gerada, ela toca
+  desde o início, depois do que já estiver tocando. Com o autoplay ativado, o controle de volume agora aparece antes das
+  primeiras palavras.
+* **Avance e volte enquanto a fala ainda é gerada:** a barra do player agora tem o controle de posição também durante a
+  geração de um texto. Clique ou arraste dentro da parte já pronta para ouvi-la de novo ou avançar; antes isso só
+  funcionava com o texto inteiro pronto.
+* **Uma fila em Falar:** Gerar agora coloca o seu texto em uma fila, mesmo enquanto outro é gerado. O Mimvox gera os
+  textos um após o outro. A fila continua lá depois de reiniciar o aplicativo, e um texto que falha não interrompe os
+  demais. A nova aba Fila mostra o texto que está sendo gerado, os que esperam e os concluídos, que continuam na lista
+  depois de reiniciar. Nela você pode pausar a fila, remover textos em espera e tentar de novo os que falharam ou foram
+  parados. O player segue a fila como uma playlist, e a fila nunca corta um texto dela que esteja tocando; na aba Fila
+  você pode reproduzir qualquer texto que já tenha som. Depois que você pausa ou fecha o player, nada começa sozinho até
+  você apertar reproduzir, ativar o Autoplay com o player fechado ou adicionar ou tentar de novo um texto quando nenhum
+  outro está esperando ou sendo gerado.
+* **Mude um texto que já está na fila:** cada linha da aba Fila mostra o seu modelo de voz, e ali você pode dar outro a
+  um texto que espera, falhou ou foi parado. **Gerar em seguida** põe um texto em espera em primeiro lugar, um clique em
+  um texto o mostra inteiro, e **Abrir em Falar** o traz de volta para Falar com as configurações dele.
+* **Mais opções para textos concluídos e com falha na fila:** **Gerar de novo com…** gera mais uma vez um texto
+  concluído com o modelo que você escolher, e as linhas concluídas têm **Exportar como…** e **Mostrar na pasta**.
+  **Tentar de novo as falhas** devolve à fila todos os textos que falharam de uma vez.
+* **Quanto falta na fila:** a aba Fila mostra quantos textos esperam e, assim que o Mimvox sabe a velocidade dos modelos
+  deles no seu computador, mais ou menos quanto tempo vão levar.
+* **Um modelo que não cabe na memória não para os outros textos:** o texto falha e mostra o motivo, e o próximo começa.
+  Se todos os outros textos em espera precisam do mesmo modelo, a fila pausa e diz o motivo, para que eles não falhem um
+  após o outro. Ela continua quando você aperta **Retomar fila**, remove esse texto ou dá a ele outro modelo.
 * **Vozes do Design não soam mais abafadas:** em 39 dos idiomas que o dots.tts lê, uma voz criada pegava o som abafado,
   "como dentro de um cano", da gravação do falante nativo da qual aprende a pronúncia. 48 dessas gravações foram
   trocadas por gravações limpas.

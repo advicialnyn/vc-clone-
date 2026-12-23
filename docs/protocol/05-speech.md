@@ -29,6 +29,26 @@
 - Defaults: OmniVoice fp16, 32 steps (16 for `fast` and segment 0), guidance scale 2.0, reference cut to 7-12 s of
   whole sentences; RVC rmvpe, protect 0.33, pitch 0.
 - A `tts.chunk`'s `rtf < 1` means generation is faster than playback.
+- **App side (not part of the wire protocol).** Speak sends `tts.generate` from a queue the app keeps in
+  `<data>/queue.json`. An item holds the request's `params` as they were when the user added it. Only a change of the
+  item's model in the Queue tab, possible while the item waits, or after it failed or was stopped, builds them again:
+  `model`, `exact_stress`, `accent` and `native_voice` as Speak would send them for that model, the rest unchanged. The
+  app sends the `params` as they are, one request at a time: the next one goes out only when the last job ended and no
+  other work of the app or the API runs.
+  - An answer `busy`, or `not_ready` with the `reason` `loading` or `paused`, means that the engine is not free yet: the
+    item waits again, without a message to the user, and is sent again only after the engine's next event, never on a
+    timer. The exception is `loading` for a trained voice while the RVC status is `missing`: it never passes, so the
+    item fails.
+  - `no_memory`, in the answer or in the end event, puts the item back to its place when others wait, and the app sends
+    nothing more until the user resumes the queue, removes that item or changes its model. With no other item waiting,
+    the item fails.
+  - Any other error, in the answer or in the end event, fails the item with the error's `message`, and the next item is
+    sent. That includes `not_ready` for a model that is not installed or for missing ffmpeg. `cancelled` marks the
+    item as stopped.
+  - An item whose job was running when the engine or the app stopped is sent again from the start; after three starts
+    it fails.
+  - The request carries no mode: the engine's mode when the item runs decides. A change of mode that waits restarts the
+    engine before the next item is sent.
 
 ## Ukrainian with exact stress (HolosTTS)
 

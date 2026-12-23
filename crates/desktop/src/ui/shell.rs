@@ -4,6 +4,7 @@ use super::components::{
     Button, Tone, accent_glass, badge, glass_card, glass_edge, icon_button, icon_el, icons, status_dot, toast_stack,
 };
 use super::licence::{self, Item};
+use super::queue::listen;
 use super::theme::{self, Palette, motion, radius, ty};
 use crate::audio::Player;
 use crate::engine::path::FullPath;
@@ -415,6 +416,7 @@ pub(super) fn all_asked() -> impl Iterator<Item = &'static Asked> {
         super::formats::ASKED,
         super::trash::ASKED,
         super::history::ASKED,
+        listen::ASKED,
         super::check::ASKED,
     ]
     .into_iter()
@@ -447,6 +449,11 @@ pub fn voices_loading(s: &AppState) -> bool {
     s.shell.voices_req.is_some()
 }
 
+/// The engine has said which voices there are.
+pub fn voices_listed(s: &AppState) -> bool {
+    !s.shell.voices.is_empty() || !s.shell.first_voice_list
+}
+
 pub fn refresh_voices(s: &mut AppState) {
     s.shell.voices_req = request(s, "voices.list", json!({}));
 }
@@ -470,6 +477,7 @@ pub(super) fn language_changed(s: &mut AppState) {
     s.redub.error = None;
     s.design.error = None;
     s.voiceimport.error = None;
+    s.queue.memory_said_again();
 }
 
 pub fn active_voice(s: &AppState) -> Option<&VoiceInfo> {
@@ -703,6 +711,8 @@ pub fn settle(s: &mut AppState, tx: &mut Tx) -> bool {
     changed |= super::editor::settle(s, tx);
     changed |= super::update::settle(s, tx);
     changed |= licence::settle(s);
+    // After the licence: a mode change that waits for a free engine goes before the next item.
+    changed |= super::queue::settle(s);
     changed |= super::api::settle(s);
     changed |= super::settings::settle(s);
     changed |= super::offer::settle(s, tx);
@@ -771,6 +781,7 @@ pub(super) fn engine_says(s: &mut AppState, m: &EngineMsg) {
 }
 
 fn screens_hear(s: &mut AppState, m: &EngineMsg) {
+    let held = listen::held(s);
     s.shell.work.on_engine(m);
     super::onboarding::on_engine(s, m);
     super::voices::on_engine(s, m);
@@ -778,6 +789,7 @@ fn screens_hear(s: &mut AppState, m: &EngineMsg) {
     super::design::on_engine(s, m);
     super::record::on_engine(s, m);
     super::train::on_engine(s, m);
+    super::queue::on_engine(s, m);
     super::speak::on_engine(s, m);
     super::book::on_engine(s, m);
     super::modules::on_engine(s, m);
@@ -785,6 +797,11 @@ fn screens_hear(s: &mut AppState, m: &EngineMsg) {
     super::formats::on_engine(s, m);
     super::trash::on_engine(s, m);
     super::history::on_engine(s, m);
+    listen::on_engine(s, m);
+    // Only at the end of a wait: after any other answer the queue would start again what a book or a recording stopped.
+    if held && !listen::held(s) {
+        listen::advance(s);
+    }
     super::check::on_engine(s, m);
     licence::on_engine(s, m);
 }
@@ -1063,6 +1080,7 @@ pub(super) fn overlays(s: &AppState, p: Palette) -> Vec<El> {
     overlays.extend(super::book::voice_overlay(s, p));
     overlays.extend(super::formats::output_overlay(s, p));
     overlays.extend(super::speak::model_overlay(s, p));
+    overlays.extend(super::queue::models::overlay(s, p));
     overlays.extend(super::marks::overlay(s, p));
     overlays.extend(super::marks::guide(s, p));
     overlays.extend(super::redub::fold_overlay(s, p));
@@ -1094,6 +1112,7 @@ fn body_page(s: &AppState, cx: &mut Cx<AppState>) -> El {
         Screen::Speak => super::speak::view(s, cx),
         Screen::Redub => super::redub::view(s, cx),
         Screen::Design => super::design::view(s, cx),
+        Screen::Queue => super::queue::view::view(s, cx),
     }
 }
 
@@ -1355,13 +1374,15 @@ fn header(s: &AppState, p: Palette, insets: ChromeInsets, fit: HeaderFit) -> El 
         )
 }
 
-const STEPS: [(Screen, &str, &rune::Icon); 4] = [
+const STEPS: [(Screen, &str, &rune::Icon); 5] = [
     (Screen::Record, "Voice", &icons::MIC),
     (Screen::Speak, "Speak", &icons::VOLUME),
     (Screen::Redub, "Edit", &super::redub::ICON),
     (Screen::Design, "Design", &super::design::ICON),
+    (Screen::Queue, "Queue", &super::queue::view::ICON),
 ];
-const TAB_ICON_W: f32 = 52.0;
+/// 52 is too wide: five tabs beside the licence switch do not fit at 1040 px.
+const TAB_ICON_W: f32 = 44.0;
 const TAB_PAD: f32 = 12.0;
 const TAB_GAP: f32 = 7.0;
 
@@ -1370,11 +1391,15 @@ fn tab_of(screen: Screen) -> Screen {
     if screen == Screen::Train { Screen::Record } else { screen }
 }
 
-fn tab_name(screen: Screen) -> String {
+pub(super) fn tab_name(screen: Screen, s: &AppState) -> String {
     match screen {
         Screen::Record | Screen::Train => t("tab.voice"),
         Screen::Redub => t("tab.redub"),
         Screen::Design => t("tab.design"),
+        Screen::Queue => match s.queue.open() {
+            0 => t("tab.queue"),
+            n => tf("tab.queue_count", &[("n", &n)]),
+        },
         _ => t("tab.speak"),
     }
 }
@@ -1403,7 +1428,7 @@ fn tab_widths(s: &AppState, icons: bool, names: bool) -> Vec<f32> {
                 };
                 return (2.0 * TAB_PAD + 15.0 + 5.0 + 12.0 + pill).ceil();
             }
-            let name = measure(&tab_name(*screen), ty::LABEL);
+            let name = measure(&tab_name(*screen, s), ty::LABEL);
             let badge = (*screen == Screen::Record && super::train::status_line(s).is_some())
                 .then(|| super::train::badge(s))
                 .flatten();
@@ -1430,7 +1455,7 @@ fn tabs(s: &AppState, p: Palette, compact: bool, names_only: bool) -> El {
     for (i, (screen, key, glyph)) in STEPS.iter().enumerate() {
         let on = idx == Some(i);
         let screen = *screen;
-        let name = tab_name(screen);
+        let name = tab_name(screen, s);
         let ink = if on { on_lens } else { p.text_dim };
         let mut tab = row()
             .key(*key)
@@ -2170,7 +2195,7 @@ mod tests {
                             all.iter().any(|e| e.path.contains(part) && e.text.as_deref() == Some(said))
                         };
                         let strip = rect(&rt, "tab-strip")[2];
-                        let compact = !says("/tabs/", &tab_name(Screen::Speak));
+                        let compact = !says("/tabs/", &tab_name(Screen::Speak, &rt.state));
                         let names_only = compact || strip < tabs(true, true) - 8.0 - 1.0;
                         let tight = !says("engine-pill", &engine_look(&rt.state).label);
                         let now = [names_only, compact, tight];

@@ -32,8 +32,34 @@
   del reproductor no hacían nada. Ahora el reproductor vuelve a abrir la salida y sigue desde el mismo punto.
 * **Comercial es un solo interruptor:** ahora está arriba a la izquierda de la ventana y muestra si el modo comercial
   está activado. Las pestañas están en el centro de la ventana.
-* **El equipo no se suspende mientras se lee un libro o se entrena una voz:** el trabajo ya no se interrumpe por la
-  suspensión; la pantalla puede apagarse. Un interruptor en Ajustes lo desactiva.
+* **El equipo no se suspende mientras se genera voz, se lee un libro o se entrena una voz:** el trabajo ya no se
+  interrumpe por la suspensión; la pantalla puede apagarse. Un interruptor en Ajustes lo desactiva.
+* **Autoplay junto a Generar:** el interruptor **Reproducir los resultados al crearlos** de Ajustes ahora también está
+  junto a Generar en Hablar, como **Autoplay: activado / desactivado**. Si lo activas mientras se genera la voz, esta
+  suena desde el principio, después de lo que ya esté sonando. Con el autoplay activado, el control de volumen aparece
+  ahora antes de las primeras palabras.
+* **Muévete por la voz mientras aún se genera:** la barra del reproductor ahora tiene su control también mientras se
+  genera un texto. Haz clic o arrastra dentro de la parte ya hecha para volver a oírla o avanzar; antes solo se podía
+  cuando todo el texto estaba listo.
+* **Una cola en Hablar:** Generar ahora añade tu texto a una cola, también mientras se genera otro. Mimvox genera los
+  textos uno tras otro. La cola se conserva al reiniciar la aplicación, y un texto que falla no detiene los demás. La
+  nueva pestaña Cola muestra el texto que se está generando, los que esperan y los terminados, que siguen en la lista
+  después de reiniciar. Allí puedes pausar la cola, quitar textos en espera y reintentar los que fallaron o se
+  detuvieron. El reproductor sigue la cola como una lista de reproducción, y la cola nunca corta un texto suyo que esté
+  sonando; en la pestaña Cola puedes reproducir cualquier texto que ya tenga sonido. Si pausas o cierras el reproductor,
+  nada empieza por sí solo hasta que pulses reproducir, actives Autoplay con el reproductor cerrado o añadas o
+  reintentes un texto cuando ningún otro espera ni se está generando.
+* **Cambia un texto que ya está en la cola:** cada fila de la pestaña Cola indica su modelo de voz, y ahí puedes dar
+  otro a un texto que espera, que falló o que se detuvo. **Generar a continuación** pone un texto en espera el primero,
+  un clic en un texto lo muestra entero y **Abrir en Hablar** lo devuelve a Hablar con sus ajustes.
+* **Más opciones para los textos terminados y fallidos de la cola:** **Volver a generar con…** genera otra vez un texto
+  terminado con el modelo que elijas, y las filas terminadas tienen **Exportar como…** y **Mostrar en la carpeta**.
+  **Reintentar fallidos** devuelve a la cola todos los textos fallidos a la vez.
+* **Cuánto queda en la cola:** la pestaña Cola muestra cuántos textos esperan y, en cuanto Mimvox sabe lo rápidos que
+  son sus modelos en tu ordenador, cuánto tardarán más o menos.
+* **Un modelo que no cabe en la memoria no detiene los demás textos:** el texto falla e indica el motivo, y empieza el
+  siguiente. Si todos los demás textos en espera necesitan el mismo modelo, la cola se pausa y dice por qué, así no
+  fallan uno tras otro. Sigue cuando pulsas **Reanudar cola**, quitas ese texto o le das otro modelo.
 * **Las voces de Diseñar ya no suenan apagadas:** en 39 de los idiomas que lee dots.tts, una voz diseñada tomaba el
   sonido apagado, «como en un tubo», de la grabación del hablante nativo de la que aprende la pronunciación. 48 de esas
   grabaciones se han sustituido por otras claras.

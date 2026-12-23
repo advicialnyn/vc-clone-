@@ -30,8 +30,32 @@
   výstup znovu otevře a pokračuje od stejného místa.
 * **Komerční je jeden přepínač:** teď je vlevo nahoře v okně a ukazuje, jestli je komerční režim zapnutý. Karty jsou
   uprostřed okna.
-* **Počítač neusne, dokud se čte kniha nebo trénuje hlas:** práce se už nepřeruší uspáním; obrazovka se může vypnout.
-  Vypnout to jde přepínačem v Nastavení.
+* **Počítač neusne, dokud se vytváří řeč, čte kniha nebo trénuje hlas:** práce se už nepřeruší uspáním; obrazovka se
+  může vypnout. Vypnout to jde přepínačem v Nastavení.
+* **Autopřehrávání vedle tlačítka Generovat:** přepínač **Přehrávat výsledky hned** z Nastavení je teď i vedle tlačítka
+  Generovat v Řeči jako **Autopřehrávání: zapnuto / vypnuto**. Když ho zapnete, zatímco řeč vzniká, přehraje se od
+  začátku, a to až po tom, co už hraje. Když je zapnutý, ovládání hlasitosti se teď zobrazí ještě před prvními slovy.
+* **Posouvání, i když řeč ještě vzniká:** lišta přehrávače má teď jezdec i během generování textu. Kliknutím nebo
+  tažením v už hotové části si ji poslechnete znovu nebo přeskočíte dopředu; dřív to šlo, až když byl hotový celý text.
+* **Fronta v Řeči:** Generovat teď přidá text do fronty, i když se zrovna vytváří jiný. Mimvox vytváří texty jeden po
+  druhém. Fronta zůstane i po restartu aplikace a text, který se nepovede, nezastaví ostatní. Nová karta Fronta ukazuje
+  text, který se právě vytváří, čekající texty i hotové, a ty v seznamu zůstanou i po restartu. Frontu tam můžete
+  pozastavit, čekající texty odebrat a nepovedené nebo zastavené zkusit znovu. Přehrávač prochází frontu jako playlist a
+  fronta nikdy nepřeruší svůj vlastní text, který právě hraje; na kartě Fronta můžete přehrát kterýkoli text, který už
+  má zvuk. Když přehrávač pozastavíte nebo zavřete, nic se nespustí samo, dokud nestisknete přehrávání, nezapnete
+  autopřehrávání při zavřeném přehrávači nebo nepřidáte či nezkusíte znovu text ve chvíli, kdy žádný jiný nečeká ani se
+  nevytváří.
+* **Změna textu, který už je ve frontě:** každý řádek karty Fronta uvádí svůj hlasový model a textu, který čeká,
+  nepovedl se nebo byl zastaven, tam můžete dát jiný. **Zpracovat jako další** posune čekající text na první místo,
+  kliknutím na text ho zobrazíte celý a **Otevřít na kartě Řeč** ho vrátí do Řeči i s nastavením.
+* **Více možností pro hotové a neúspěšné texty ve frontě:** **Vytvořit znovu s modelem…** ještě jednou namluví hotový
+  text modelem, který vyberete, a hotové řádky mají **Exportovat…** a **Zobrazit ve složce**. **Zkusit neúspěšné znovu**
+  vrátí do fronty všechny neúspěšné texty najednou.
+* **Kolik toho ve frontě zbývá:** karta Fronta ukazuje, kolik textů čeká, a jakmile Mimvox ví, jak rychlé jsou jejich
+  modely na vašem počítači, také jak dlouho asi potrvají.
+* **Model, který se nevejde do paměti, nezastaví ostatní texty:** text skončí chybou s uvedeným důvodem a začne další.
+  Když všechny ostatní čekající texty potřebují stejný model, fronta se místo toho pozastaví a řekne proč, takže
+  neselžou jeden po druhém. Pokračuje, když stisknete **Pokračovat**, text odeberete nebo mu dáte jiný model.
 * **Hlasy z Návrhu už nezní tlumeně:** ve 39 jazycích, které čte dots.tts, převzal navržený hlas tlumený zvuk „jako z
   trubky“ z nahrávky rodilého mluvčího, od níž se učí výslovnost. 48 takových nahrávek je nahrazeno čistými.
 * **Celé věty v japonštině, korejštině a čínštině se ZONOS3-Mini:** s hlasem, který mluví pomalu, ZONOS3-Mini přestal

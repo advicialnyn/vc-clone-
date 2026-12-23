@@ -33,8 +33,36 @@
   teraz ponownie otwiera wyjście i gra dalej od tego samego miejsca.
 * **Komercyjny to jeden przełącznik:** jest teraz po lewej na górze okna i pokazuje, czy tryb komercyjny jest
   włączony. Karty są pośrodku okna.
-* **Komputer nie zasypia, gdy czyta się książka albo trenuje głos:** praca nie jest już przerywana uśpieniem; ekran może
-  się wyłączyć. Można to wyłączyć przełącznikiem w Ustawieniach.
+* **Komputer nie zasypia, gdy powstaje mowa, czyta się książka albo trenuje głos:** praca nie jest już przerywana
+  uśpieniem; ekran może się wyłączyć. Można to wyłączyć przełącznikiem w Ustawieniach.
+* **Autoodtwarzanie obok Generuj:** przełącznik **Odtwarzaj wyniki od razu** z Ustawień jest teraz także obok Generuj w
+  zakładce Mowa, jako **Autoodtwarzanie: wł. / wył.** Gdy włączysz go podczas generowania mowy, odtworzy się ona od
+  początku, po tym, co już gra. Gdy jest włączony, regulacja głośności pojawia się teraz jeszcze przed pierwszymi
+  słowami.
+* **Przewijanie, gdy mowa jeszcze powstaje:** pasek odtwarzacza ma teraz suwak także podczas generowania tekstu. Kliknij
+  lub przeciągnij w gotowej już części, aby posłuchać jej ponownie albo przeskoczyć do przodu; wcześniej było to możliwe
+  dopiero, gdy cały tekst był gotowy.
+* **Kolejka w zakładce Mowa:** Generuj dodaje teraz tekst do kolejki, także gdy powstaje inny. Mimvox tworzy teksty
+  jeden po drugim. Kolejka zostaje po ponownym uruchomieniu aplikacji, a tekst, który się nie uda, nie zatrzymuje
+  pozostałych. Nowa zakładka Kolejka pokazuje tekst, który właśnie powstaje, teksty oczekujące i ukończone, a te zostają
+  na liście także po ponownym uruchomieniu. Można tam wstrzymać kolejkę, usunąć oczekujące teksty i ponowić te nieudane
+  lub zatrzymane. Odtwarzacz odtwarza kolejkę jak playlistę, a kolejka nigdy nie przerywa własnego tekstu, który właśnie
+  gra; w zakładce Kolejka można odtworzyć każdy tekst, który ma już dźwięk. Po wstrzymaniu lub zamknięciu odtwarzacza
+  nic nie zaczyna grać samo, dopóki nie naciśniesz odtwarzania, nie włączysz autoodtwarzania przy zamkniętym odtwarzaczu
+  albo nie dodasz lub nie ponowisz tekstu, gdy żaden inny nie czeka ani nie powstaje.
+* **Zmiana tekstu, który już jest w kolejce:** każdy wiersz w zakładce Kolejka podaje swój model głosu, a tekst, który
+  czeka, nie udał się lub został zatrzymany, może tam dostać inny. **Wygeneruj jako następny** przenosi oczekujący tekst
+  na początek, kliknięcie tekstu pokazuje go w całości, a **Otwórz na karcie Mowa** przywraca go w zakładce Mowa razem z
+  ustawieniami.
+* **Więcej możliwości dla ukończonych i nieudanych tekstów w kolejce:** **Wygeneruj ponownie z modelem…** jeszcze raz
+  odczytuje ukończony tekst wybranym modelem, a ukończone wiersze mają **Eksportuj jako…** i **Pokaż w folderze**.
+  **Ponów nieudane** przywraca do kolejki wszystkie nieudane teksty naraz.
+* **Ile zostało w kolejce:** zakładka Kolejka pokazuje, ile tekstów czeka, a gdy tylko Mimvox wie, jak szybkie są ich
+  modele na Twoim komputerze, także ile mniej więcej zajmą.
+* **Model, który nie mieści się w pamięci, nie zatrzymuje pozostałych tekstów:** tekst kończy się błędem z podanym
+  powodem i zaczyna się następny. Jeśli wszystkie inne oczekujące teksty potrzebują tego samego modelu, kolejka się
+  wstrzymuje i podaje powód, więc nie kończą się błędem jeden po drugim. Rusza dalej, gdy naciśniesz **Wznów**, usuniesz
+  ten tekst lub dasz mu inny model.
 * **Głosy z Tworzenia nie brzmią już głucho:** w 39 językach, które czyta dots.tts, utworzony głos przejmował głuchy
   dźwięk „jak z rury” z nagrania rodzimego mówcy, od którego uczy się wymowy. 48 takich nagrań zastąpiono czystymi.
 * **Całe zdania po japońsku, koreańsku i chińsku z ZONOS3-Mini:** z głosem, który mówi powoli, ZONOS3-Mini urywał w

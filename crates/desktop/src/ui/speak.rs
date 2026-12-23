@@ -1,13 +1,14 @@
 //! Speak screen: type text, press Generate, hear it in your voice while it is still being made.
 
 use super::components::{
-    Button, Slider, TextArea, Tone, accent_glass, badge, dropdown_chip, empty_state, glass_card, glass_edge,
-    glass_panel, icon_button, icon_button_if, icon_el, icons, progress_bar, section_panel, segmented_fill,
+    Button, Slider, TextArea, Tone, badge, dropdown_chip, empty_state, glass_card, glass_edge, glass_panel,
+    icon_button, icon_button_if, icon_el, icons, play_button, progress_bar, section_panel, segmented_fill,
     segmented_help, status_dot,
 };
 use super::lang;
 use super::licence::{self, Item};
 use super::playbar;
+use super::queue::{self, QueueState, listen};
 use super::shell::{self, EngineStatus, VoiceInfo};
 use super::theme::{self, Palette, motion, ty};
 use super::trash;
@@ -64,9 +65,13 @@ impl Take {
 
 #[derive(Clone, Debug)]
 struct Active {
+    /// The queue's item this job makes.
+    item: u64,
     /// The `tts.generate` request; its answer carries the job id.
     req: u64,
     job: Option<String>,
+    /// The model that makes it, once the engine has said.
+    model: Option<String>,
     started: f64,
     chunks: usize,
     /// Segments expected: the engine's number when it tells us (`exact`), else an estimate from the text.
@@ -77,12 +82,8 @@ struct Active {
     audio_s: f32,
     /// Generation seconds per audio second from the latest chunk; 0 = unknown.
     rtf: f32,
-    held: Vec<PathBuf>,
-    audible: bool,
-    /// `play()` has been called for this job (later segments use `enqueue`).
-    began: bool,
-    /// Autoplay was off when it started: nothing reaches the player.
-    silent: bool,
+    /// The files of the chunks so far.
+    parts: Vec<PathBuf>,
     text: String,
     voice: String,
     /// The voice id and the language spoken (to record the detected reference language from `tts.done`).
@@ -99,8 +100,10 @@ struct Active {
 impl Active {
     fn new(req: u64, now: f64, text: String, voice: String) -> Active {
         Active {
+            item: 0,
             req,
             job: None,
+            model: None,
             started: now,
             chunks: 0,
             total: estimate_segments(&text),
@@ -108,10 +111,7 @@ impl Active {
             seg_chars: Vec::new(),
             audio_s: 0.0,
             rtf: 0.0,
-            held: Vec::new(),
-            audible: false,
-            began: false,
-            silent: false,
+            parts: Vec::new(),
             text,
             voice,
             voice_id: String::new(),
@@ -120,10 +120,6 @@ impl Active {
             warned: false,
             cancel: false,
         }
-    }
-
-    fn buffering(&self) -> bool {
-        !self.audible && !self.held.is_empty()
     }
 }
 
@@ -163,6 +159,19 @@ fn should_start(a: &Active) -> bool {
         vec![a.audio_s / a.chunks.max(1) as f32; a.total - a.chunks]
     };
     can_start(a.audio_s, a.rtf, &remaining)
+}
+
+/// The running item: its id, its chunk files so far, the part made, and whether enough is buffered to start.
+pub(super) fn live_parts(s: &AppState) -> Option<(u64, &[PathBuf], Option<f32>, bool)> {
+    let Gen::Active(a) = &s.speak.gen_ else { return None };
+    Some((a.item, &a.parts, generated(a), !a.parts.is_empty() && should_start(a)))
+}
+
+#[cfg(test)]
+pub(super) fn making(s: &mut AppState, item: u64, parts: &[PathBuf]) {
+    let mut a = Active::new(1, 0.0, "Hello.".into(), "a".into());
+    (a.item, a.parts) = (item, parts.to_vec());
+    s.speak.gen_ = Gen::Active(a);
 }
 
 #[allow(clippy::large_enum_variant)] // one value in the app state: boxing it saves nothing
@@ -206,6 +215,8 @@ pub struct SpeakState {
     lang_asked: Option<String>,
     lang_req: Option<u64>,
     pub(crate) text_language: Option<String>,
+    /// An item opened from the queue that waits for the list of voices.
+    unlisted: Option<queue::Item>,
     gen_: Gen,
     pub takes: Vec<Take>,
     next_take: u64,
@@ -240,6 +251,7 @@ impl Default for SpeakState {
             lang_asked: None,
             lang_req: None,
             text_language: None,
+            unlisted: None,
             gen_: Gen::Idle,
             takes: Vec::new(),
             next_take: 0,
@@ -341,44 +353,23 @@ pub(crate) fn active_is_greyed(s: &AppState) -> bool {
     shell::active_voice(s).is_some_and(|v| licence::personal_only(s, Item::Voice(v)).is_some())
 }
 
-fn blocker(s: &AppState) -> Option<String> {
-    match &s.shell.engine {
-        EngineStatus::Idle | EngineStatus::Starting { .. } => return Some(t("speak.wait_engine")),
-        EngineStatus::Stopped { .. } | EngineStatus::Unavailable { .. } => {
-            return Some(shell::engine_down(s, t("speak.engine_not_running")));
-        }
-        EngineStatus::Ready { .. } => {}
+fn cannot_add(s: &AppState) -> Option<String> {
+    if matches!(s.shell.engine, EngineStatus::Stopped { .. } | EngineStatus::Unavailable { .. }) {
+        return Some(shell::engine_down(s, t("speak.engine_not_running")));
     }
     if shell::active_voice(s).is_none() {
-        return Some(t("speak.add_voice_first"));
+        let voices_unknown = matches!(s.shell.engine, EngineStatus::Idle | EngineStatus::Starting { .. });
+        return Some(if voices_unknown { t("speak.wait_engine") } else { t("speak.add_voice_first") });
     }
-    if active_is_greyed(s) {
-        return Some(t("licence.choose_voice"));
-    }
-    if s.book.running() {
-        return Some(t("speak.book_reading"));
-    }
-    if super::book::finding_speakers(s) {
-        return Some(t("speak.book_finding"));
-    }
-    if super::design::generating(s) {
-        return Some(t("speak.design_busy"));
-    }
-    if super::refclip::making(s) {
-        return Some(t("speak.clip_busy"));
-    }
-    None
+    active_is_greyed(s).then(|| t("licence.choose_voice"))
 }
 
 pub fn generate(s: &mut AppState) {
-    if s.speak.is_generating() {
-        return;
-    }
     let text = s.speak.text.text.trim().to_owned();
     if text.is_empty() {
         return;
     }
-    if let Some(why) = blocker(s) {
+    if let Some(why) = cannot_add(s) {
         shell::toast(s, Tone::Warning, why);
         return;
     }
@@ -389,7 +380,7 @@ pub fn generate(s: &mut AppState) {
     let lang = language(s);
     let out = super::formats::output_format(s);
     let accent = accent_param(s, &lang);
-    let (method, params) = protocol::tts_generate(
+    let (_, params) = protocol::tts_generate(
         &voice.id,
         &text,
         s.speak.expressiveness,
@@ -402,37 +393,132 @@ pub fn generate(s: &mut AppState) {
         exact_stress(s),
         &model(s),
     );
-    let silent = !s.settings.autoplay;
-    if !silent {
-        shell::stop_audio(s);
+    let preset = super::book::preset(s, super::book::Job::Speak);
+    let choice = queue::Accent { native: s.speak.native_accent, speaker: s.speak.native_voice };
+    queue::add(
+        s,
+        queue::New { text, voice_id: voice.id, voice: voice.name, lang, preset, params, accent: Some(choice) },
+    );
+}
+
+/// Puts the item's text and settings back into Speak; the queue does not change.
+pub(super) fn load_item(s: &mut AppState, item: &queue::Item) {
+    shell::set_screen(s, Screen::Speak);
+    super::book::set_mode(s, false);
+    replace_text(&mut s.speak.text, &item.text);
+    take_choices(s, &item.params);
+    s.speak.expressiveness =
+        item.params["expressiveness"].as_f64().map_or(s.speak.expressiveness, |liveliness| liveliness as f32);
+    if let Some(format) = item.params["output_format"].as_str() {
+        super::formats::pick_output(s, format);
     }
-    let Some(req) = shell::request(s, method, params) else {
-        shell::toast(s, Tone::Danger, shell::engine_down(s, t("speak.no_engine")));
-        return;
+    s.speak.unlisted = Some(item.clone());
+    if shell::voices_listed(s) {
+        voices_listed(s);
+    }
+}
+
+/// Applies what depends on the voice of the item opened last. True when there was one.
+pub(super) fn voices_listed(s: &mut AppState) -> bool {
+    let Some(item) = s.speak.unlisted.take() else { return false };
+    let its_voice = load_voice(s, &item);
+    let active = s.shell.active_voice.clone();
+    if its_voice {
+        // The question about its origin can still be open: these settings are that voice's, not the active one's.
+        s.shell.active_voice = Some(item.voice_id.clone());
+    }
+    // What the settings are of is read from the screen that is shown.
+    let shown = (std::mem::replace(&mut s.screen, Screen::Speak), std::mem::take(&mut s.book.shown));
+    set_language(s, &item.lang);
+    if let Some(accent) = item.accent {
+        (s.speak.native_accent, s.speak.native_voice, s.speak.accent_dirty) = (accent.native, accent.speaker, true);
+    } else {
+        take_accent(s, &item.params);
+        if item.params["accent"] == "native-us" {
+            s.speak.native_voice = NativeVoice::from_str(item.params["native_voice"].as_str().unwrap_or_default());
+        }
+    }
+    set_exact_stress(s, item.params["exact_stress"] == true);
+    (s.screen, s.book.shown) = shown;
+    s.shell.active_voice = active;
+    true
+}
+
+pub(super) fn voice_picked(s: &mut AppState) {
+    s.speak.unlisted = None;
+}
+
+/// False when the item's voice cannot be used.
+fn load_voice(s: &mut AppState, item: &queue::Item) -> bool {
+    let id = item.voice_id.as_str();
+    let Some(voice) = s.shell.voices.iter().find(|v| v.id == id) else {
+        shell::toast(s, Tone::Warning, tf("queue.speak_keeps_voice", &[("voice", &item.voice)]));
+        return false;
     };
-    let mut a = Active::new(req, shell::clock_now(s), text, voice.name);
-    a.silent = silent;
-    (a.voice_id, a.lang) = (voice.id, lang);
-    a.preset = super::book::preset(s, super::book::Job::Speak);
+    if let Some(why) = licence::personal_only(s, Item::Voice(voice)) {
+        shell::toast(s, Tone::Warning, why);
+        return false;
+    }
+    super::voices::select(s, id);
+    true
+}
+
+/// False when there is no engine to ask.
+pub(super) fn start(s: &mut AppState, item: &queue::Item) -> bool {
+    let Some(req) = shell::request(s, "tts.generate", item.params.clone()) else { return false };
+    let mut a = Active::new(req, shell::clock_now(s), item.text.clone(), item.voice.clone());
+    a.item = item.id;
+    (a.voice_id, a.lang, a.preset) = (item.voice_id.clone(), item.lang.clone(), item.preset.clone());
     s.speak.gen_ = Gen::Active(a);
+    true
+}
+
+/// The engine takes the same request later. It can answer `loading` for a model that never loads; the loading it
+/// reports in its status always ends with a `models` event.
+fn engine_not_free(s: &AppState, e: &EngineError) -> bool {
+    let loading = matches!(&s.shell.engine, EngineStatus::Ready { tts, rvc, .. }
+        if [tts, rvc].iter().any(|status| status.as_deref() == Some("loading")));
+    match e.code.as_str() {
+        "busy" => true,
+        "not_ready" => e.reason_is("paused") || e.reason_is("loading") && loading,
+        _ => false,
+    }
+}
+
+/// Ends the job's item, unless the item ended already.
+fn end_item(s: &mut AppState, id: u64, end: impl FnOnce(&mut QueueState)) {
+    if s.queue.running() == Some(id) {
+        end(&mut s.queue);
+        if !s.settings.autoplay {
+            s.queue.pass(id);
+        }
+    }
+}
+
+fn not_made(s: &mut AppState, a: &Active, e: &EngineError) {
+    let (id, why) = (a.item, friendly_error(e));
+    // The protocol's one code for RAM and the graphics card's memory.
+    if e.code == "no_memory" && queue::models::others_need_its_model(s, id, a.model.as_deref()) {
+        end_item(s, id, |q| q.out_of_memory(id, why.clone()));
+    } else {
+        end_item(s, id, |q| q.failed(id, why.clone()));
+    }
+    shell::toast(s, Tone::Danger, why);
 }
 
 pub fn cancel(s: &mut AppState) {
-    let job = match &mut s.speak.gen_ {
-        Gen::Active(a) => match a.job.clone() {
-            Some(j) => Some(j),
-            None => {
-                a.cancel = true;
-                return;
-            }
-        },
-        Gen::Idle => return,
+    let Gen::Active(a) = &mut s.speak.gen_ else { return };
+    let Some(job) = a.job.clone() else {
+        a.cancel = true;
+        return;
     };
-    if let Some(job) = job {
-        shell::request(s, "tts.cancel", json!({ "job": job }));
+    let item = a.item;
+    shell::request(s, "tts.cancel", json!({ "job": job }));
+    if playbar::live_item(s) == Some(item) {
+        shell::stop_audio(s);
     }
-    shell::stop_audio(s);
     s.speak.gen_ = Gen::Idle;
+    end_item(s, item, |q| q.stopped(item));
 }
 
 pub(crate) fn toggle_take(s: &mut AppState, id: u64) {
@@ -443,8 +529,9 @@ pub(crate) fn toggle_take(s: &mut AppState, id: u64) {
     }
     let Some(take) = s.speak.takes.iter().find(|t| t.id == id) else { return };
     let (path, title) = (take.play.clone(), one_line(&take.text));
-    if let Err(e) = playbar::toggle(s, &path, title, Said::key("speak.playbar_result"), playbar::Source::Speak) {
-        shell::toast(s, Tone::Danger, e);
+    match playbar::toggle(s, &path, title, Said::key("speak.playbar_result"), playbar::Source::Speak) {
+        Ok(()) => listen::card_plays(s, &file, &path),
+        Err(e) => shell::toast(s, Tone::Danger, e),
     }
 }
 
@@ -502,6 +589,7 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
         EngineMsg::Response { id, result } if *id == a.req => match result {
             Ok(v) => {
                 let mut notes = (None, None);
+                a.model = v["model"].as_str().map(str::to_owned);
                 if let Ok(TtsStarted { job, segments, segment_chars, accent_note, reference_note, .. }) =
                     protocol::parse_result(v.clone())
                 {
@@ -521,15 +609,19 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
                 }
             }
             Err(e) => {
-                let text = friendly_error(e);
                 s.speak.gen_ = Gen::Idle;
-                shell::toast(s, Tone::Danger, text);
+                if a.cancel {
+                    end_item(s, a.item, |q| q.stopped(a.item));
+                } else if engine_not_free(s, e) {
+                    end_item(s, a.item, |q| q.refuse(a.item));
+                } else {
+                    not_made(s, &a, e);
+                }
             }
         },
         EngineMsg::Event(ev) if a.job.is_some() && ev.job == a.job => match ev.parse() {
             EngineEvent::TtsChunk { chunk, .. } => on_chunk(s, a, chunk),
             EngineEvent::TtsDone { done, .. } => {
-                flush_held(s, &mut a);
                 let play = done.play_path();
                 let take = Take {
                     id: s.speak.new_take_id(),
@@ -549,9 +641,20 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
                 if let Some(e) = take.elapsed_s.filter(|_| done.duration_s >= SPEED_SAMPLE_S) {
                     super::book::note_speed(s, a.preset.clone(), e / done.duration_s);
                 }
-                playbar::finish_live(s, Some((&take.play, one_line(&take.text))));
+                if playbar::live_item(s) == Some(a.item) {
+                    playbar::finish_live(s, Some((&take.play, one_line(&take.text))));
+                }
+                let made = queue::Made {
+                    path: take.path.clone(),
+                    play: take.play.clone(),
+                    duration_s: take.duration_s,
+                    elapsed_s: take.elapsed_s,
+                    personal: take.personal,
+                    made_by: ev.data["model"].as_str().map(str::to_owned),
+                };
                 s.speak.takes.insert(0, take);
                 s.speak.gen_ = Gen::Idle;
+                end_item(s, a.item, |q| q.done(a.item, made));
                 // A clip transcribed for the first time by this job: its language is known only now.
                 note_reference(s, &a.voice_id, &a.lang, &done.reference);
                 if !a.warned
@@ -559,20 +662,29 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
                 {
                     shell::toast(s, Tone::Warning, n);
                 }
+                listen::advance(s);
             }
             EngineEvent::TtsError { error, .. } | EngineEvent::JobError { error, .. } => {
-                if error.code != "cancelled" {
-                    let text = friendly_error(&error);
-                    shell::toast(s, Tone::Danger, text);
+                if error.code == "cancelled" {
+                    end_item(s, a.item, |q| q.stopped(a.item));
+                } else {
+                    not_made(s, &a, &error);
                 }
                 s.speak.gen_ = Gen::Idle;
-                playbar::finish_live(s, None);
+                if playbar::live_item(s) == Some(a.item) {
+                    playbar::finish_live(s, None);
+                }
             }
             _ => {}
         },
         EngineMsg::Exited { .. } => {
             s.speak.gen_ = Gen::Idle;
-            playbar::finish_live(s, None);
+            end_item(s, a.item, |q| {
+                if a.cancel { q.stopped(a.item) } else { q.interrupted(a.item, t("queue.engine_stopped")) }
+            });
+            if playbar::live_item(s) == Some(a.item) {
+                playbar::finish_live(s, None);
+            }
         }
         _ => {}
     }
@@ -593,39 +705,14 @@ fn on_chunk(s: &mut AppState, mut a: Active, chunk: TtsChunk) {
     } else {
         0.0
     };
-    if !a.silent {
-        a.held.push(chunk.path);
-    }
-    if !a.audible && should_start(&a) {
-        a.audible = true;
-    }
-    if a.audible {
-        release(s, &mut a);
-        playbar::loading(s, generated(&a));
-    }
+    a.parts.push(chunk.path.clone());
+    let (item, made) = (a.item, generated(&a));
     s.speak.gen_ = Gen::Active(a);
-}
-
-fn release(s: &mut AppState, a: &mut Active) {
-    for path in std::mem::take(&mut a.held) {
-        let first = !a.began;
-        let r = if first { playbar::play_live(s, &path, one_line(&a.text)) } else { playbar::enqueue(s, &path) };
-        match r {
-            Ok(()) => a.began = true,
-            Err(e) if first => {
-                a.began = true;
-                shell::toast(s, Tone::Warning, e);
-            }
-            Err(_) => {}
-        }
-    }
-}
-
-/// Only an engine without exact counts ends a job with segments still held.
-fn flush_held(s: &mut AppState, a: &mut Active) {
-    if !a.held.is_empty() {
-        a.audible = true;
-        release(s, a);
+    if playbar::live_item(s) == Some(item) {
+        let _ = playbar::enqueue(s, &chunk.path);
+        playbar::loading(s, made);
+    } else {
+        listen::advance(s);
     }
 }
 
@@ -712,9 +799,11 @@ pub fn clock_origin(s: &AppState) -> Option<f64> {
     }
 }
 
-pub fn on_key(s: &mut AppState, ev: &KeyEvent, _tx: &mut Tx) -> bool {
+pub fn on_key(s: &mut AppState, ev: &KeyEvent, tx: &mut Tx) -> bool {
     if s.screen == Screen::Speak && ev.key == Key::Enter && ev.mods.cmd {
-        generate(s);
+        if !tx.key_repeat() {
+            generate(s);
+        }
         return true;
     }
     false
@@ -793,7 +882,7 @@ pub fn reveal_file(path: &Path) -> Result<(), String> {
     }
 }
 
-fn fmt_time(secs: f32) -> String {
+pub(super) fn fmt_time(secs: f32) -> String {
     let t = secs.max(0.0).round() as u32;
     format!("{}:{:02}", t / 60, t % 60)
 }
@@ -866,8 +955,31 @@ pub fn speech_estimate(text: &str) -> Option<String> {
         .then(|| tn("speak.estimate", words as u64, &[("time", &fmt_time((words as f32 / WORDS_PER_S).round()))]))
 }
 
+fn speech_s(text: &str, speed: f32) -> f32 {
+    super::design::speech_seconds(text) / speed.max(0.5)
+}
+
+/// How long the queue's items take, with what is left of the one being made.
+pub(super) fn queue_time(s: &AppState) -> Option<String> {
+    let work: Vec<_> = s
+        .queue
+        .items
+        .iter()
+        .filter_map(|i| {
+            let left = match i.status {
+                queue::Status::Waiting => 1.0,
+                queue::Status::Running if item_made(s) == Some(i.id) => 1.0 - progress(s)?.2?,
+                _ => return None,
+            };
+            let speed = i.params["speed"].as_f64().unwrap_or(1.0) as f32;
+            Some((super::book::rate_of(s, &i.preset), left * speech_s(&i.text, speed)))
+        })
+        .collect();
+    super::speed::time_for(&work)
+}
+
 fn make_estimate(s: &AppState) -> Option<String> {
-    let speech_s = s.speak.text.text.split_whitespace().count() as f32 / WORDS_PER_S / s.speak.speed.max(0.5);
+    let speech_s = speech_s(&s.speak.text.text, s.speak.speed);
     let rate = super::book::make_rate(s, super::book::Job::Speak).filter(|_| speech_s >= MAKE_HINT_S)?;
     Some(tf("speak.estimate_make", &[("time", &rate.label(speech_s))]))
 }
@@ -940,55 +1052,82 @@ fn text_panel(s: &AppState, p: Palette, cx: &mut Cx<AppState>) -> El {
         .child(action_bar(s, p))
 }
 
-fn action_bar(s: &AppState, p: Palette) -> El {
+pub(super) fn item_made(s: &AppState) -> Option<u64> {
     match &s.speak.gen_ {
-        Gen::Active(a) => {
+        Gen::Active(a) => Some(a.item),
+        Gen::Idle => None,
+    }
+}
+
+/// The active job's part, how many there are, and how much of the text is made.
+pub(super) fn progress(s: &AppState) -> Option<(usize, usize, Option<f32>)> {
+    let Gen::Active(a) = &s.speak.gen_ else { return None };
+    Some(((a.chunks + 1).min(a.total), a.total, generated(a)))
+}
+
+fn action_bar(s: &AppState, p: Palette) -> El {
+    let empty = s.speak.text.text.trim().is_empty();
+    match (&s.speak.gen_, progress(s)) {
+        (Gen::Active(a), Some((k, total, frac))) => {
             let elapsed = (s.shell.now - a.started).max(0.0) as f32;
-            let k = (a.chunks + 1).min(a.total);
-            let of = if a.exact { format!("{}", a.total) } else { format!("~{}", a.total) };
-            let (label, sub) = if a.buffering() {
-                (tf("speak.getting_ahead", &[("k", &k), ("total", &of)]), t("speak.getting_ahead_sub"))
+            let of = if a.exact { format!("{total}") } else { format!("~{total}") };
+            let heard = playbar::live_item(s) == Some(a.item);
+            let silent = !s.settings.autoplay && !heard;
+            // Its sound starts by itself: nothing else plays, and it has not played yet.
+            let starts = listen::follows(s) && playbar::free(s) && s.queue.cursor != Some(a.item);
+            let (label, sub) = if starts && !a.parts.is_empty() {
+                (tf("speak.getting_ahead", &[("k", &k), ("total", &of)]), Some(t("speak.getting_ahead_sub")))
             } else if a.chunks == 0 {
                 (
-                    if a.total > 1 {
-                        tf("speak.generating_part", &[("k", &1), ("total", &of)])
+                    if total > 1 {
+                        tf("speak.generating_part", &[("k", &k), ("total", &of)])
                     } else {
                         t("speak.generating")
                     },
-                    if a.silent { t("speak.made_silently") } else { t("speak.first_words") },
+                    starts.then(|| t("speak.first_words")),
                 )
-            } else if a.chunks >= a.total {
-                (t("speak.finishing"), t("speak.almost_done"))
+            } else if a.chunks >= total {
+                (t("speak.finishing"), Some(t("speak.almost_done")))
             } else {
-                let sub = if a.silent { t("speak.made_silently") } else { t("speak.playing_as_arrives") };
-                (tf("speak.generating_part", &[("k", &k), ("total", &of)]), sub)
+                (
+                    tf("speak.generating_part", &[("k", &k), ("total", &of)]),
+                    heard.then(|| t("speak.playing_as_arrives")),
+                )
             };
-            let frac = generated(a);
+            let sub = if silent { Some(t("speak.made_silently")) } else { sub };
             let info = col()
-                .grow(1.0)
-                .min_w(0.0)
+                .w_full()
                 .gap(8.0)
                 .child(
                     row()
                         .w_full()
                         .center_y()
-                        .justify_between()
-                        .child(text(label).font(ty::LABEL).color(p.text))
+                        .gap(8.0)
+                        .child(text(label).font(ty::LABEL).color(p.text).grow(1.0).min_w(0.0).wrap())
                         .child(text(fmt_time(elapsed)).font(ty::NUM).color(p.text_dim)),
                 )
                 .child(progress_bar(p, frac))
-                .child(text(sub).font(ty::CAPTION).color(p.text_faint).wrap());
-            row()
-                .key("bar-active")
+                .children(sub.map(|sub| text(sub).font(ty::CAPTION).color(p.text_faint).wrap()));
+            let controls = row()
                 .w_full()
-                .gap(20.0)
+                .gap(12.0)
                 .center_y()
-                .child(info)
-                .child(Button::new(t("speak.stop")).large().icon(&icons::STOP).key("stop").on_press(cancel).build(p))
+                .children((starts && s.playbar.now.is_none()).then(|| playbar::volume(s, p)))
+                .child(el().grow(1.0))
+                .child(playbar::autoplay_button(s, p))
+                .child(
+                    Button::new(t("speak.add_to_queue"))
+                        .large()
+                        .key("add-to-queue")
+                        .disabled(empty)
+                        .on_press(generate)
+                        .build(p),
+                )
+                .child(Button::new(t("speak.stop")).large().icon(&icons::STOP).key("stop").on_press(cancel).build(p));
+            col().key("bar-active").w_full().gap(12.0).child(info).child(controls)
         }
-        Gen::Idle => {
-            let block = blocker(s);
-            let empty = s.speak.text.text.trim().is_empty();
+        _ => {
+            let block = cannot_add(s);
             let voice_line = match shell::active_voice(s) {
                 Some(v) => col()
                     .w_full()
@@ -999,7 +1138,14 @@ fn action_bar(s: &AppState, p: Palette) -> El {
                             .flex_wrap()
                             .gap(8.0)
                             .center_y()
-                            .child(text(tf("speak.speaking_as", &[("voice", &v.name)])).font(ty::LABEL).color(p.text))
+                            .child(
+                                text(tf("speak.speaking_as", &[("voice", &v.name)]))
+                                    .key("speaking-as-name")
+                                    .font(ty::LABEL)
+                                    .color(p.text)
+                                    .help(v.name.clone())
+                                    .truncate(),
+                            )
                             .child(badge(
                                 p,
                                 &if v.trained { t("voice.trained") } else { t("voice.zero_shot") },
@@ -1024,7 +1170,8 @@ fn action_bar(s: &AppState, p: Palette) -> El {
                     .child(text(t("speak.no_voice")).font(ty::LABEL).color(p.text))
                     .child(text(block.clone().unwrap_or_default()).font(ty::CAPTION).color(p.warn).wrap()),
             };
-            let go = Button::new(t("speak.generate"))
+            let go = if s.queue.open() > 0 { t("speak.add_to_queue") } else { t("speak.generate") };
+            let go = Button::new(go)
                 .primary()
                 .large()
                 .icon(&icons::SPARKLE)
@@ -1045,7 +1192,7 @@ fn action_bar(s: &AppState, p: Palette) -> El {
                         .build(p),
                 );
             }
-            r.child(go)
+            r.child(playbar::autoplay_button(s, p)).child(go)
         }
     }
 }
@@ -1053,6 +1200,9 @@ fn action_bar(s: &AppState, p: Palette) -> El {
 fn hint_line(s: &AppState, p: Palette, block: Option<&str>) -> El {
     if let Some(b) = block {
         return text(b).font(ty::CAPTION).color(p.warn).wrap();
+    }
+    if let Some(why) = queue::view::paused_note(s).filter(|_| s.queue.paused_why().is_some()) {
+        return text(why).key("speak-queue-paused").font(ty::CAPTION).color(p.warn).wrap();
     }
     if s.shell.preparing_voice() {
         return row()
@@ -1068,7 +1218,7 @@ fn hint_line(s: &AppState, p: Palette, block: Option<&str>) -> El {
         (Some(meta), None) => format!("{} · {meta}", t("speak.shortcut_hint")),
         (None, _) => t("speak.shortcut_hint"),
     };
-    text(hint).font(ty::CAPTION).color(p.text_faint)
+    text(hint).font(ty::CAPTION).color(p.text_faint).wrap()
 }
 
 /// The language the Style panel is for: the book's in Book mode, else the text's.
@@ -1081,13 +1231,19 @@ pub(crate) fn exact_stress(s: &AppState) -> bool {
     s.speak.exact_stress && licence::personal_only(s, Item::Model("holos")).is_none()
 }
 
-/// HolosTTS reads: Ukrainian with exact stress, and a model that hands it over (Auto or OmniVoice).
 pub(crate) fn exact_ukrainian(s: &AppState) -> bool {
     let lang = style_language(s);
-    lang == "uk"
-        && super::setuprun::has(s, "ukrainian")
-        && exact_stress(s)
-        && matches!(model_for(s, &lang).as_str(), "auto" | "omnivoice")
+    holos_reads(s, &lang, &model_for(s, &lang), s.speak.exact_stress)
+}
+
+fn holos_reads(s: &AppState, code: &str, model: &str, exact_stress: bool) -> bool {
+    usable(s, "holos") && holos_chosen(s, code, model, exact_stress)
+}
+
+/// The choice is HolosTTS, whatever the mode allows: Ukrainian with exact stress, and a model that hands it over (Auto
+/// or OmniVoice).
+pub(super) fn holos_chosen(s: &AppState, code: &str, model: &str, exact_stress: bool) -> bool {
+    exact_stress && holos_speaks(s, code) && matches!(model, "auto" | "omnivoice")
 }
 
 /// VoxCPM2 and dots.tts have nothing to set the liveliness with; HolosTTS reads like a narrator.
@@ -1213,12 +1369,23 @@ pub fn model_for(s: &AppState, code: &str) -> String {
 
 /// The id of the model that reads `code`: the one Auto takes, when Auto is chosen.
 pub fn reads(s: &AppState, code: &str) -> String {
-    let model = model_for(s, code);
-    if model != "auto" {
-        return model;
+    read_by(s, code, &model_for(s, code), false)
+}
+
+pub(super) fn read_by(s: &AppState, code: &str, model: &str, exact_stress: bool) -> String {
+    if holos_reads(s, code, model, exact_stress) {
+        return "holos".into();
     }
     let auto = s.shell.speech_models.iter().find(|m| m.auto.iter().any(|l| l == code) && usable(s, &m.id));
-    auto.map_or(model, |m| m.id.clone())
+    auto.filter(|_| model == "auto").map_or_else(|| model.to_owned(), |m| m.id.clone())
+}
+
+/// Whether another model than `short`, which just ran out of memory, reads the text: the engine's Auto then takes any
+/// other one that speaks the language.
+pub(super) fn read_without(s: &AppState, code: &str, model: &str, exact_stress: bool, short: &str) -> bool {
+    let reads = read_by(s, code, model, exact_stress);
+    let mut others = s.shell.speech_models.iter().filter(|m| m.id != short && usable(s, &m.id));
+    reads != short || model == "auto" && reads != "holos" && others.any(|m| m.languages.iter().any(|l| l == code))
 }
 
 /// ZONOS3-Mini takes only the timbre from the reference clip, and reads every language with its own accent.
@@ -1267,24 +1434,34 @@ fn model_help(id: &str) -> String {
     }
 }
 
-fn model_label(s: &AppState, id: &str) -> String {
+pub(super) fn model_label(s: &AppState, id: &str) -> String {
     if id == "auto" {
         return t("speak.model_auto");
     }
     if id == "holos" {
         return "HolosTTS".to_owned();
     }
-    s.shell.speech_models.iter().find(|m| m.id == id).map_or_else(|| id.to_owned(), |m| m.name.clone())
+    let installed = s.shell.speech_models.iter().find(|m| m.id == id).map(|m| m.name.clone());
+    installed.or_else(|| Some(super::setuprun::component(id)?.label())).unwrap_or_else(|| id.to_owned())
+}
+
+fn holos_offered(s: &AppState, code: &str) -> bool {
+    s.screen == Screen::Speak && holos_speaks(s, code)
 }
 
 /// HolosTTS is offered for Ukrainian when it is installed: it is picked as a model, not a checkbox.
-fn holos_offered(s: &AppState, code: &str) -> bool {
-    code == "uk" && s.screen == Screen::Speak && super::setuprun::has(s, "ukrainian")
+pub(super) fn holos_speaks(s: &AppState, code: &str) -> bool {
+    code == "uk" && super::setuprun::has(s, "ukrainian")
+}
+
+/// One model alone is no choice.
+pub(super) fn has_model_choice(s: &AppState, holos_offered: bool) -> bool {
+    s.shell.speech_models.len() > 1 || holos_offered
 }
 
 fn model_row(s: &AppState, p: Palette) -> Option<El> {
     let code = model_language(s)?;
-    if s.shell.speech_models.len() < 2 && !holos_offered(s, &code) {
+    if !has_model_choice(s, holos_offered(s, &code)) {
         return None;
     }
     let chosen = if exact_ukrainian(s) { "holos".to_owned() } else { model_for(s, &code) };
@@ -1323,10 +1500,14 @@ fn model_row(s: &AppState, p: Palette) -> Option<El> {
     Some(c)
 }
 
-/// The Model menu's items: HolosTTS first when it is offered, then Auto and the installed models; those for personal
-/// use only are last.
 fn model_ids(s: &AppState, code: &str) -> Vec<String> {
-    let holos = holos_offered(s, code).then(|| "holos".to_owned());
+    offered_models(s, holos_offered(s, code))
+}
+
+/// A Model menu's items: HolosTTS first when it is offered, then Auto and the installed models; those for personal
+/// use only are last.
+pub(super) fn offered_models(s: &AppState, holos_offered: bool) -> Vec<String> {
+    let holos = holos_offered.then(|| "holos".to_owned());
     let all = holos.into_iter().chain(["auto".to_owned()]).chain(s.shell.speech_models.iter().map(|m| m.id.clone()));
     let (usable, greyed): (Vec<_>, Vec<_>) = all.partition(|id| usable(s, id));
     [usable, greyed].concat()
@@ -1337,71 +1518,30 @@ pub fn model_overlay(s: &AppState, p: Palette) -> Option<El> {
         return None;
     }
     let code = model_language(s)?;
-    let scrim = el()
-        .key("speak-model-scrim")
-        .pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0))
-        .on_press(|s: &mut AppState| s.speak.model_menu = false);
     let chosen = if exact_ukrainian(s) { "holos".to_owned() } else { model_for(s, &code) };
-    let mut list = col().w_full().gap(2.0);
-    for id in model_ids(s, &code) {
-        let on = chosen == id;
-        let help = match id.as_str() {
-            "auto" => t("speak.model_auto_help"),
-            "holos" => t("speak.model_holos"),
-            _ => model_help(&id),
+    let rows = model_ids(s, &code).into_iter().map(|id| {
+        let (key, on, picked) = (format!("speak-model-{id}"), chosen == id, id.clone());
+        let pick = move |s: &mut AppState| {
+            s.speak.model_menu = false;
+            pick_model(s, &picked);
         };
-        let label = model_label(s, &id);
-        let model = s.shell.speech_models.iter().find(|m| m.id == id);
-        let clear = model.and_then(|m| m.quality.get(&code)).and_then(|status| clarity_badge(p, &id, status));
-        let speed = model.filter(|m| m.speed > 0.0).map(|m| {
-            badge(p, &format!("{}×", m.speed), Tone::Neutral)
-                .key(format!("speed-{id}"))
-                .help(tf("speak.model_speed_help", &[("x", &m.speed)]))
-        });
-        let why = licence::personal_only(s, Item::Model(&id));
-        let dim = if why.is_some() { 0.42 } else { 1.0 };
-        let facts: Vec<El> = if why.is_some() { Vec::new() } else { clear.into_iter().chain(speed).collect() };
-        let item = row()
-            .key(format!("speak-model-{id}"))
-            .role("button")
-            .label(label.clone())
-            .checked(on)
-            .w_full()
-            .min_h(40.0)
-            .px(12.0)
-            .py(6.0)
-            .gap(10.0)
-            .center_y()
-            .radius(16.0)
-            .fill(if on { p.accent.alpha(0.16) } else { Color::TRANSPARENT })
-            .motion(motion::UI)
-            .child(
-                col()
-                    .grow(1.0)
-                    .min_w(0.0)
-                    .gap(1.0)
-                    .child(
-                        row()
-                            .gap(6.0)
-                            .center_y()
-                            .child(text(label).font(ty::LABEL).color(p.text).opacity(dim).a11y_hidden())
-                            .children(facts),
-                    )
-                    .child(
-                        text(why.clone().unwrap_or(help)).font(ty::CAPTION).color(p.text_faint).wrap().a11y_hidden(),
-                    ),
-            )
-            .child(el().w(16.0).children(on.then(|| icon_el(&icons::CHECK, 14.0, p.accent))));
-        list = list.child(match why {
-            Some(why) => item.aria_disabled(true).focusable(true).help(why),
-            None => item.hover(p.glass_hover).focusable(true).on_press(move |s: &mut AppState| {
-                s.speak.model_menu = false;
-                pick_model(s, &id);
-            }),
-        });
-    }
+        let pick = licence::personal_only(s, Item::Model(&id)).map_or(Ok(pick), Err);
+        model_item(s, p, key, &id, &code, on, pick)
+    });
+    Some(model_menu(p, "speak-model", "speak-model-chip".into(), |s| s.speak.model_menu = false, rows))
+}
+
+/// A menu of models at the element `anchor`, over a layer that calls `close`; its parts' keys start with `key`.
+pub(super) fn model_menu(
+    p: Palette,
+    key: &str,
+    anchor: String,
+    close: fn(&mut AppState),
+    rows: impl Iterator<Item = El>,
+) -> El {
+    let scrim = el().key(format!("{key}-scrim")).pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0)).on_press(close);
     let panel = col()
-        .key("speak-model-menu")
+        .key(format!("{key}-menu"))
         .w(340.0)
         .padding(10.0)
         .radius(theme::radius::PANEL + 4.0)
@@ -1413,24 +1553,84 @@ pub fn model_overlay(s: &AppState, p: Palette) -> Option<El> {
         .min_h(0.0)
         // A press on a greyed model stays here: it would reach the scrim and close the menu.
         .on_press(|_: &mut AppState| {})
-        .anchored_fit("speak-model-chip", Side::Bottom, Align::End, 8.0)
+        .anchored_fit(anchor, Side::Bottom, Align::End, 8.0)
         .transition(rune::Transition::scale(0.98))
         .child(
             col()
-                .key("speak-model-list")
+                .key(format!("{key}-list"))
                 .w_full()
                 .shrink()
                 .min_h(0.0)
                 .scroll(ScrollSpec { stick_bottom: false })
                 .scroll_edge_fade(12.0)
-                .child(list),
+                .child(col().w_full().gap(2.0).children(rows)),
         );
-    Some(
-        el().key("speak-model-layer")
-            .pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0))
-            .child(scrim)
-            .child(glass_edge(p, panel)),
-    )
+    el().key(format!("{key}-layer"))
+        .pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0))
+        .child(scrim)
+        .child(glass_edge(p, panel))
+}
+
+/// One row of a menu of models; `pick` can be why it cannot be picked.
+pub(super) fn model_item(
+    s: &AppState,
+    p: Palette,
+    key: String,
+    id: &str,
+    code: &str,
+    on: bool,
+    pick: Result<impl Fn(&mut AppState) + 'static, String>,
+) -> El {
+    let why = pick.as_ref().err().cloned();
+    let help = match id {
+        "auto" => t("speak.model_auto_help"),
+        "holos" => t("speak.model_holos"),
+        _ => model_help(id),
+    };
+    let label = model_label(s, id);
+    let model = s.shell.speech_models.iter().find(|m| m.id == id).filter(|_| why.is_none());
+    let clear = model.and_then(|m| m.quality.get(code)).and_then(|status| clarity_badge(p, id, status));
+    let speed = model.filter(|m| m.speed > 0.0).map(|m| {
+        badge(p, &format!("{}×", m.speed), Tone::Neutral)
+            .key(format!("speed-{id}"))
+            .help(tf("speak.model_speed_help", &[("x", &m.speed)]))
+    });
+    let name = text(label.clone()).font(ty::LABEL).color(p.text).a11y_hidden();
+    let said = text(why.clone().unwrap_or(help)).font(ty::CAPTION).color(p.text_faint).wrap().a11y_hidden();
+    let item = row()
+        .key(key)
+        .role("button")
+        .label(label)
+        .checked(on)
+        .w_full()
+        .min_h(40.0)
+        .px(12.0)
+        .py(6.0)
+        .gap(10.0)
+        .center_y()
+        .radius(16.0)
+        .fill(if on { p.accent.alpha(0.16) } else { Color::TRANSPARENT })
+        .motion(motion::UI)
+        .child(
+            col()
+                .grow(1.0)
+                .min_w(0.0)
+                .gap(1.0)
+                .child(
+                    row()
+                        .gap(6.0)
+                        .center_y()
+                        .child(name.opacity(if why.is_some() { licence::GREYED } else { 1.0 }))
+                        .children(clear)
+                        .children(speed),
+                )
+                .child(said),
+        )
+        .child(el().w(16.0).children(on.then(|| icon_el(&icons::CHECK, 14.0, p.accent))));
+    match pick {
+        Ok(pick) => item.hover(p.glass_hover).focusable(true).on_press(pick),
+        Err(why) => item.aria_disabled(true).focusable(true).help(why),
+    }
 }
 
 pub fn model_languages(s: &AppState) -> Option<&[String]> {
@@ -1438,6 +1638,12 @@ pub fn model_languages(s: &AppState) -> Option<&[String]> {
 }
 
 pub(super) fn take_settings(s: &mut AppState, was: &Value) {
+    take_choices(s, was);
+    take_accent(s, was);
+}
+
+/// The settings that are the same for every voice.
+fn take_choices(s: &mut AppState, was: &Value) {
     let number = |key: &str| was[key].as_f64().map(|n| n as f32);
     if let Some(speed) = number("speed") {
         (s.speak.speed, s.speak.speed_dirty) = (speed, true);
@@ -1453,6 +1659,9 @@ pub(super) fn take_settings(s: &mut AppState, was: &Value) {
     if model != "auto" || usable(s, &s.speak.model) {
         (s.speak.model, s.speak.model_dirty) = (model, true);
     }
+}
+
+fn take_accent(s: &mut AppState, was: &Value) {
     // "own" is also what the engine keeps where the accent is no choice.
     let native = was["accent"] == "native-us";
     if native || accent_param(s, was["language"].as_str().unwrap_or_default()).is_some() {
@@ -1460,16 +1669,26 @@ pub(super) fn take_settings(s: &mut AppState, was: &Value) {
     }
 }
 
-fn pick_model(s: &mut AppState, id: &str) {
-    // HolosTTS is OmniVoice's place with exact stress on; another model turns exact stress off.
-    let holos = id == "holos";
-    if s.speak.exact_stress != holos && usable(s, "holos") && holos_offered(s, &style_language(s)) {
-        s.speak.exact_stress = holos;
+fn set_exact_stress(s: &mut AppState, on: bool) {
+    if s.speak.exact_stress != on && usable(s, "holos") && holos_offered(s, &style_language(s)) {
+        s.speak.exact_stress = on;
         if !s.shell.scripted() {
-            super::onboarding::save_setting("exact_stress", serde_json::json!(holos));
+            super::onboarding::save_setting("exact_stress", serde_json::json!(on));
         }
     }
-    let id = if holos { "omnivoice" } else { id };
+}
+
+/// The model and the exact stress that a menu's item stands for: HolosTTS is OmniVoice's place with exact stress on,
+/// and where it is offered another model turns exact stress off.
+pub(super) fn picked_model<'a>(s: &AppState, id: &'a str, holos_offered: bool, exact_stress: bool) -> (&'a str, bool) {
+    let holos = id == "holos";
+    let exact_stress = if holos_offered && usable(s, "holos") { holos } else { exact_stress };
+    (if holos { "omnivoice" } else { id }, exact_stress)
+}
+
+fn pick_model(s: &mut AppState, id: &str) {
+    let (id, exact_stress) = picked_model(s, id, holos_offered(s, &style_language(s)), s.speak.exact_stress);
+    set_exact_stress(s, exact_stress);
     s.speak.model = id.to_owned();
     s.speak.model_dirty = true;
     // A book keeps its language: a model that does not speak it gives way to Auto, as the note under Model says.
@@ -1790,7 +2009,7 @@ fn results_panel(s: &AppState, p: Palette, own_scroll: bool) -> El {
 }
 
 /// Line breaks would make the truncated label as tall as the paragraph.
-fn one_line(text: &str) -> String {
+pub(super) fn one_line(text: &str) -> String {
     let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
     match flat.char_indices().nth(140) {
         Some((i, _)) => format!("{}…", &flat[..i]),
@@ -1801,19 +2020,8 @@ fn one_line(text: &str) -> String {
 fn take_row(s: &AppState, p: Palette, take: &Take) -> El {
     let id = take.id;
     let on = playbar::playing(s, &take.play);
-    let play = el()
-        .key(format!("play{id}"))
-        .role("button")
-        .label(if on { t("speak.pause") } else { t("speak.play") })
-        .size(36.0, 36.0)
-        .radius(18.0)
-        .center()
-        .hover(rune::Color::WHITE.alpha(0.1))
-        .focusable(true)
-        .motion(motion::UI)
-        .on_press(move |s: &mut AppState| toggle_take(s, id))
-        .child(icon_el(if on { &icons::PAUSE } else { &icons::PLAY }, 15.0, p.on_accent));
-    let play = accent_glass(p, play);
+    let label = if on { t("speak.pause") } else { t("speak.play") };
+    let play = play_button(p, format!("play{id}"), label, on, move |s| toggle_take(s, id));
     let path = take.path.clone();
     let path2 = take.path.clone();
     let reveal = icon_button(p, &format!("reveal{id}"), &icons::FOLDER, &t("speak.show_in_folder"), move |s| {
@@ -1883,7 +2091,7 @@ fn take_row(s: &AppState, p: Palette, take: &Take) -> El {
 const SAMPLE: &str = "Welcome back. In a few seconds this paragraph will be read in my own voice, one sentence after another, \
 starting to play before the last sentence has even been generated.";
 
-fn demo_voice(s: &mut AppState, trained: bool) {
+pub(super) fn demo_voice(s: &mut AppState, trained: bool) {
     s.screen = Screen::Speak;
     s.shell.voices = vec![
         VoiceInfo {
@@ -1943,9 +2151,31 @@ pub fn scene_idle(s: &mut AppState) {
     demo_voice(s, true);
 }
 
+pub fn scene_idle_long_name(s: &mut AppState) {
+    scene_typed(s);
+    s.shell.voices[0].name = "The narrator of the long winter evenings by the fire".into();
+}
+
 pub fn scene_typed(s: &mut AppState) {
     demo_voice(s, true);
     s.speak.text = TextEdit::new(SAMPLE);
+}
+
+pub fn scene_idle_queue(s: &mut AppState) {
+    scene_typed(s);
+    s.queue.set_paused(true);
+    queue::view::demo_waiting(s);
+}
+
+pub fn scene_paused_memory(s: &mut AppState) {
+    queue::view::scene_paused_memory(s);
+    scene_typed(s);
+}
+
+pub fn scene_opened_item(s: &mut AppState) {
+    scene_idle_queue(s);
+    let item = s.queue.items[1].clone();
+    load_item(s, &item);
 }
 
 const SAMPLE_UK: &str = "Привіт! За хвилину цей абзац прозвучить моїм власним голосом, речення за реченням, і почне грати ще до того, як буде готове останнє.";
@@ -2180,11 +2410,24 @@ pub fn scene_generating(s: &mut AppState) {
     s.speak.takes.truncate(2);
     let mut a = Active::new(1, -6.6, SAMPLE.into(), "My voice".into());
     a.job = Some("job1".into());
-    (a.chunks, a.total, a.exact, a.audible, a.began, a.audio_s) = (1, 3, true, true, true, 9.0);
+    (a.chunks, a.total, a.exact, a.audio_s) = (1, 3, true, 9.0);
     a.seg_chars = vec![80, 70, 60];
     let loaded = generated(&a);
     s.speak.gen_ = Gen::Active(a);
     super::playbar::scene_live(s, &one_line(SAMPLE), 3.4, 9.0, loaded);
+}
+
+pub(super) fn demo_part(s: &mut AppState, item: u64, k: usize, total: usize) {
+    let mut a = Active::new(1, -96.0, SAMPLE.into(), "Sage".into());
+    a.job = Some("job1".into());
+    (a.item, a.chunks, a.total, a.exact) = (item, k - 1, total, true);
+    a.parts = vec!["/tmp/c0.wav".into(); k - 1];
+    s.speak.gen_ = Gen::Active(a);
+}
+
+pub fn scene_generating_silent(s: &mut AppState) {
+    scene_buffering(s);
+    s.settings.autoplay = false;
 }
 
 pub fn scene_buffering(s: &mut AppState) {
@@ -2196,7 +2439,7 @@ pub fn scene_buffering(s: &mut AppState) {
     a.job = Some("job1".into());
     (a.chunks, a.total, a.exact, a.audio_s, a.rtf) = (1, 4, true, 8.0, 1.2);
     a.seg_chars = vec![90, 80, 85, 70];
-    a.held = vec!["/tmp/c0.wav".into()];
+    a.parts = vec!["/tmp/c0.wav".into()];
     s.speak.gen_ = Gen::Active(a);
 }
 
@@ -2204,6 +2447,11 @@ pub fn scene_preparing(s: &mut AppState) {
     demo_voice(s, true);
     s.speak.text = TextEdit::new(SAMPLE);
     s.shell.preparing = Some("me".into());
+}
+
+pub fn scene_preparing_volume(s: &mut AppState) {
+    scene_preparing(s);
+    s.speak.gen_ = Gen::Active(Active::new(1, -1.0, SAMPLE.into(), "My voice".into()));
 }
 
 pub fn scene_done(s: &mut AppState) {
@@ -2324,23 +2572,766 @@ pub(super) const ASKED: &[shell::Asked] = &[
 ];
 
 #[cfg(test)]
+mod autoplay_tests {
+    use super::*;
+    use crate::ui::settings;
+
+    pub(super) fn chunk(name: &str) -> TtsChunk {
+        TtsChunk { index: 0, path: name.into(), duration_s: 2.0, segments: 1, ready_s: 1.0, rtf: 0.5 }
+    }
+
+    /// A queue whose one item is being made in `segments` parts.
+    pub(super) fn one_item(segments: usize) -> (AppState, Active) {
+        let mut s = AppState::default();
+        s.playbar.opened = Some(Vec::new());
+        let id = s.queue.add(
+            queue::New {
+                text: "Hello.".into(),
+                voice_id: String::new(),
+                voice: String::new(),
+                lang: String::new(),
+                preset: String::new(),
+                params: json!({}),
+                accent: None,
+            },
+            0.0,
+        );
+        s.queue.started(id);
+        let mut a = Active::new(1, 0.0, "Hello.".into(), "a".into());
+        (a.item, a.job, a.total, a.exact) = (id, Some("job1".into()), segments, true);
+        (s, a)
+    }
+
+    pub(super) fn active(s: &AppState) -> Active {
+        let Gen::Active(a) = &s.speak.gen_ else { panic!() };
+        a.clone()
+    }
+
+    #[test]
+    fn autoplay_off_keeps_the_chunks_and_opens_no_player() {
+        let (mut s, a) = one_item(1);
+        s.settings.autoplay = false;
+        on_chunk(&mut s, a, chunk("c0.wav"));
+        assert_eq!(active(&s).parts.len(), 1);
+        assert!(s.playbar.now.is_none() && s.shell.toasts.is_empty());
+    }
+
+    #[test]
+    fn autoplay_on_plays_the_chunks() {
+        let (mut s, a) = one_item(1);
+        on_chunk(&mut s, a, chunk("c0.wav"));
+        assert_eq!(playbar::live_item(&s), Some(active(&s).item));
+    }
+
+    #[test]
+    fn a_player_that_cannot_play_is_said_once() {
+        let (mut s, a) = one_item(2);
+        s.playbar.opened = None;
+        on_chunk(&mut s, a, TtsChunk { segments: 2, ..chunk("c0.wav") });
+        let a = active(&s);
+        on_chunk(&mut s, a, TtsChunk { index: 1, segments: 2, ..chunk("c1.wav") });
+        assert_eq!((s.shell.toasts.len(), s.playbar.now.is_none()), (1, true));
+    }
+
+    #[test]
+    fn a_job_that_ends_with_autoplay_off_adds_the_take_and_opens_no_player() {
+        let (mut s, mut a) = one_item(1);
+        s.settings.autoplay = false;
+        a.parts = vec!["c0.wav".into()];
+        s.speak.gen_ = Gen::Active(a);
+        let data = json!({ "path": "done.wav", "duration_s": 2.0, "elapsed_s": 1.0 });
+        let done = protocol::Event { event: "tts.done".into(), job: Some("job1".into()), data };
+        on_engine(&mut s, &EngineMsg::Event(done));
+        assert!(matches!(s.speak.gen_, Gen::Idle));
+        assert_eq!(s.speak.takes.len(), 1);
+        assert_eq!(s.speak.takes[0].path, PathBuf::from("done.wav"));
+        assert!(s.playbar.now.is_none() && s.shell.toasts.is_empty());
+    }
+
+    #[test]
+    fn autoplay_switched_on_mid_job_plays_all_that_is_made() {
+        let (mut s, a) = one_item(3);
+        s.settings.autoplay = false;
+        let slow = |name: &str| TtsChunk { segments: 3, rtf: 9.0, ..chunk(name) };
+        on_chunk(&mut s, a, slow("c0.wav"));
+        settings::set_autoplay(&mut s, true);
+        assert!(s.playbar.now.is_none(), "not enough is buffered");
+        for name in ["c1.wav", "c2.wav"] {
+            let a = active(&s);
+            on_chunk(&mut s, a, slow(name));
+        }
+        assert_eq!(s.playbar.opened.as_ref().unwrap(), &active(&s).parts);
+        assert_eq!(active(&s).parts.len(), 3);
+    }
+
+    #[test]
+    fn autoplay_off_leaves_other_audio_alone_and_switched_on_mid_job_the_speech_follows_it() {
+        let start = |autoplay: bool| {
+            let mut s = AppState::default();
+            scene_typed(&mut s);
+            s.shell.asked = Some(Vec::new());
+            s.playbar.opened = Some(Vec::new());
+            let (source, status) = (playbar::Source::Speak, playbar::Status::Playing);
+            playbar::scene_now(&mut s, "/o/sample.wav", "a", "a", source, status, 1.0, 9.0);
+            s.settings.autoplay = autoplay;
+            generate(&mut s);
+            assert!(queue::pump(&mut s));
+            s
+        };
+        assert!(start(true).playbar.now.is_none());
+
+        let mut s = start(false);
+        let next = |s: &mut AppState, index: usize| {
+            let a = active(s);
+            on_chunk(s, a, TtsChunk { segments: 4, ..chunk(&format!("c{index}.wav")) });
+            assert!(playbar::playing(s, Path::new("/o/sample.wav")) && s.playbar.opened == Some(Vec::new()));
+        };
+        next(&mut s, 0);
+        next(&mut s, 1);
+        settings::set_autoplay(&mut s, true);
+        next(&mut s, 2);
+        s.playbar.now.as_mut().unwrap().status = playbar::Status::Ended;
+        listen::advance(&mut s);
+        assert_eq!(s.playbar.opened, Some(["c0.wav", "c1.wav", "c2.wav"].map(PathBuf::from).to_vec()));
+    }
+
+    #[test]
+    fn autoplay_switched_off_after_the_sound_started_still_plays_the_next_chunk() {
+        let (mut s, a) = one_item(2);
+        on_chunk(&mut s, a, TtsChunk { segments: 2, ..chunk("c0.wav") });
+        settings::set_autoplay(&mut s, false);
+        let a = active(&s);
+        on_chunk(&mut s, a, TtsChunk { index: 1, segments: 2, ..chunk("c1.wav") });
+        assert_eq!(s.playbar.opened, Some(vec!["c0.wav".into(), "c1.wav".into()]));
+    }
+
+    #[test]
+    fn autoplay_switched_on_after_the_last_chunk_plays_it_once() {
+        let (mut s, a) = one_item(1);
+        settings::set_autoplay(&mut s, false);
+        on_chunk(&mut s, a, chunk("c0.wav"));
+        assert_eq!(s.playbar.opened, Some(Vec::new()));
+        settings::set_autoplay(&mut s, true);
+        let data = json!({ "path": "done.wav", "duration_s": 2.0, "elapsed_s": 1.0 });
+        let done = protocol::Event { event: "tts.done".into(), job: Some("job1".into()), data };
+        on_engine(&mut s, &EngineMsg::Event(done));
+        assert!(matches!(s.speak.gen_, Gen::Idle));
+        assert_eq!(s.playbar.opened, Some(vec!["c0.wav".into()]));
+    }
+
+    #[test]
+    fn the_silent_line_shows_only_while_nothing_plays() {
+        let _heavy = crate::ui::CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        crate::i18n::set_for_thread(crate::i18n::Lang::En);
+        let shown = |scene: fn(&mut AppState)| {
+            let mut s = AppState::default();
+            scene(&mut s);
+            s.settings.autoplay = false;
+            let texts = crate::ui::language_tests::texts(s);
+            ["speak.made_silently", "speak.playing_as_arrives", "speak.getting_ahead_sub"]
+                .map(|k| texts.contains(&t(k)))
+        };
+        assert_eq!(shown(scene_generating_silent), [true, false, false]);
+        assert_eq!(shown(scene_generating), [false, true, false]);
+    }
+
+    #[test]
+    fn the_volume_shows_before_the_first_words_and_not_after_the_player_was_closed() {
+        let _heavy = crate::ui::CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        let shown = |s: AppState| {
+            let text =
+                rune::text::TextSystem::new(&[crate::NOTO_REGULAR, crate::NOTO_BOLD], ("Noto Sans", "Noto Sans"));
+            let env = rune::runtime::Env::new(true, 1.0);
+            let mut rt = rune::runtime::Runtime::with_text(s, crate::ui::view, (1320.0, 820.0), env, text);
+            rt.frame(0.0);
+            rt.elements().iter().any(|e| e.key.as_deref() == Some("pb-mute"))
+        };
+        let mut s = AppState::default();
+        scene_preparing_volume(&mut s);
+        assert!(shown(s));
+        let mut s = AppState::default();
+        scene_preparing_volume(&mut s);
+        playbar::close(&mut s);
+        assert!(!shown(s));
+        let mut s = AppState::default();
+        scene_generating(&mut s);
+        s.queue.cursor = playbar::live_item(&s);
+        playbar::close(&mut s);
+        s.playbar.listening = true;
+        assert!(!shown(s));
+        let mut s = AppState::default();
+        scene_typed(&mut s);
+        s.shell.asked = Some(Vec::new());
+        playbar::close(&mut s);
+        generate(&mut s);
+        queue::pump(&mut s);
+        assert!(shown(s), "a new text after the player was closed plays by itself");
+    }
+
+    #[test]
+    fn the_switch_turns_autoplay_off_and_on() {
+        let mut s = AppState::default();
+        assert!(s.settings.autoplay);
+        settings::set_autoplay(&mut s, false);
+        assert!(!s.settings.autoplay);
+    }
+}
+
+#[cfg(test)]
+mod load_tests {
+    use super::*;
+    use crate::ui::formats;
+
+    /// Speak as `set` leaves it, and the item its Generate adds; then Speak with other choices.
+    fn item_of(set: impl Fn(&mut AppState)) -> (AppState, queue::Item) {
+        crate::i18n::set_for_thread(crate::i18n::Lang::En);
+        let fresh = || {
+            let mut s = AppState::default();
+            scene_models(&mut s);
+            s.speak.model = "auto".into();
+            s
+        };
+        let mut before = fresh();
+        set(&mut before);
+        generate(&mut before);
+        let item = before.queue.items.pop().unwrap();
+        let mut s = fresh();
+        s.speak.text = TextEdit::new("What was typed.");
+        s.shell.active_voice = Some("pro".into());
+        s.screen = Screen::Queue;
+        s.book.shown = true;
+        s.shell.asked = Some(Vec::new());
+        (s, item)
+    }
+
+    fn again(s: &mut AppState) -> Value {
+        generate(s);
+        s.queue.items.last().unwrap().params.clone()
+    }
+
+    #[test]
+    fn an_opened_item_brings_its_text_and_every_setting() {
+        let (mut s, item) = item_of(|s| {
+            set_language(s, "de");
+            s.speak.model = "voxcpm".into();
+            (s.speak.speed, s.speak.expressiveness, s.speak.voice_match) = (1.1, 0.55, 0.45);
+            s.speak.quality = Quality::Fast;
+            formats::pick_output(s, "flac");
+        });
+        load_item(&mut s, &item);
+        assert_eq!((s.screen, s.book.shown), (Screen::Speak, false));
+        assert_eq!(s.speak.text.text, SAMPLE.trim());
+        assert_eq!((shell::active_voice(&s).unwrap().id.as_str(), language(&s).as_str()), ("me", "de"));
+        assert_eq!((s.speak.model.as_str(), s.speak.quality), ("voxcpm", Quality::Fast));
+        assert_eq!((s.speak.speed, s.speak.expressiveness, s.speak.voice_match), (1.1, 0.55, 0.45));
+        assert_eq!(formats::output_format(&s), "flac");
+        assert!(s.speak.speed_dirty && s.speak.model_dirty && s.speak.languages_dirty, "saved as a choice is");
+        assert!(s.queue.items.is_empty() && s.shell.toasts.is_empty() && s.shell.asked == Some(Vec::new()));
+        assert_eq!(again(&mut s), item.params);
+    }
+
+    #[test]
+    fn undo_brings_the_text_back_in_one_step() {
+        let (mut s, item) = item_of(|_| {});
+        load_item(&mut s, &item);
+        assert!(s.speak.text.focused);
+        s.speak.text.undo();
+        assert_eq!(s.speak.text.text, "What was typed.");
+    }
+
+    #[test]
+    fn the_accent_and_its_speaker_come_back() {
+        for (native, speaker) in [(true, NativeVoice::Female), (false, NativeVoice::Auto)] {
+            let foreign = |s: &mut AppState| {
+                scene_accent_native(s);
+                s.shell.voices.truncate(1);
+            };
+            let mut before = AppState::default();
+            foreign(&mut before);
+            (before.speak.native_accent, before.speak.native_voice) = (native, speaker);
+            before.speak.text = TextEdit::new("Hello.");
+            generate(&mut before);
+            let item = before.queue.items.pop().unwrap();
+            assert_eq!(item.params["accent"] == "native-us", native);
+
+            let mut s = AppState::default();
+            foreign(&mut s);
+            (s.speak.native_accent, s.speak.native_voice) = (!native, NativeVoice::Auto);
+            load_item(&mut s, &item);
+            assert_eq!((s.speak.native_accent, s.speak.native_voice), (native, speaker));
+            assert!(s.speak.accent_dirty);
+            assert_eq!(again(&mut s), item.params);
+        }
+    }
+
+    #[test]
+    fn the_accent_chosen_beside_a_model_without_one_comes_back_too() {
+        let setup = |native, speaker| {
+            let mut s = AppState::default();
+            scene_accent_native(&mut s);
+            demo_models(&mut s);
+            s.speak.text = TextEdit::new("Hello.");
+            (s.speak.native_accent, s.speak.native_voice) = (native, speaker);
+            s
+        };
+        for (native, sent) in [(true, json!("native-us")), (false, Value::Null)] {
+            for listed in [true, false] {
+                let mut before = setup(native, NativeVoice::Female);
+                before.speak.model = "zonos".into();
+                generate(&mut before);
+                let item = before.queue.items.pop().unwrap();
+                assert_eq!(item.params["accent"], Value::Null, "ZONOS3-Mini has no accent to choose");
+
+                let mut s = setup(!native, NativeVoice::Male);
+                let voices = s.shell.voices.clone();
+                if !listed {
+                    s.shell.voices.clear();
+                }
+                load_item(&mut s, &item);
+                s.shell.voices = voices;
+                super::super::voices::settle(&mut s);
+                assert_eq!((s.speak.native_accent, s.speak.native_voice), (native, NativeVoice::Female), "{listed}");
+                assert!(s.speak.accent_dirty);
+                pick_model(&mut s, "dots");
+                let params = again(&mut s);
+                assert_eq!((&params["model"], &params["accent"]), (&json!("dots"), &sent), "{listed}");
+                assert_eq!(params["native_voice"] == "female", native);
+            }
+        }
+    }
+
+    #[test]
+    fn exact_stress_comes_back_with_the_ukrainian_item_it_was_chosen_for() {
+        for (exact, model) in [(true, "auto"), (true, "omnivoice"), (false, "omnivoice"), (false, "auto")] {
+            let (mut s, item) = item_of(|s| {
+                set_language(s, "uk");
+                (s.speak.exact_stress, s.speak.model) = (exact, model.into());
+            });
+            s.speak.exact_stress = !exact;
+            load_item(&mut s, &item);
+            assert_eq!((s.speak.exact_stress, s.speak.model.as_str()), (exact, model));
+            assert_eq!(again(&mut s), item.params, "{exact} {model}");
+        }
+    }
+
+    #[test]
+    fn a_missing_voice_leaves_the_chosen_one_and_says_so() {
+        let (mut s, item) = item_of(|s| s.speak.speed = 1.2);
+        s.shell.voices.retain(|v| v.id != "me");
+        load_item(&mut s, &item);
+        assert_eq!((shell::active_voice(&s).unwrap().id.as_str(), s.speak.speed), ("pro", 1.2));
+        assert_eq!(s.speak.text.text, SAMPLE.trim());
+        let said: Vec<_> = s.shell.toasts.iter().map(|n| n.text.clone()).collect();
+        assert_eq!(said, [tf("queue.speak_keeps_voice", &[("voice", &"My voice")])]);
+    }
+
+    #[test]
+    fn a_voice_the_mode_does_not_allow_is_not_chosen_and_the_reason_is_said() {
+        let (mut s, item) = item_of(|_| {});
+        licence::demo(&mut s, true, true);
+        s.shell.voices[0].not_commercial = true;
+        load_item(&mut s, &item);
+        assert_eq!(s.shell.active_voice.as_deref(), Some("pro"));
+        assert_eq!(s.shell.toasts.last().unwrap().text, t("licence.why_voice"));
+    }
+
+    fn window(s: AppState) -> rune::runtime::Runtime<AppState> {
+        let text = rune::text::TextSystem::new(&[crate::NOTO_REGULAR, crate::NOTO_BOLD], ("Noto Sans", "Noto Sans"));
+        let env = rune::runtime::Env::new(true, 1.0);
+        let mut rt = rune::runtime::Runtime::with_text(s, crate::ui::view, (1320.0, 820.0), env, text);
+        rt.frame(0.0);
+        rt
+    }
+
+    #[test]
+    fn while_the_origin_question_is_open_each_voice_keeps_its_own_language() {
+        let _heavy = crate::ui::CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        for (answer, chosen) in [("origin-no", true), ("origin-yes", false), ("origin-cancel", false)] {
+            for (lang, stored) in [("de", Some("de")), ("en", None)] {
+                let (mut s, item) = item_of(|s| {
+                    set_language(s, lang);
+                    s.speak.model = "chatterbox".into();
+                });
+                licence::demo(&mut s, true, true);
+                s.shell.voices[0].origin_unknown = true;
+                s.speak.languages = [("pro", "uk"), ("me", "pl")].map(|(v, l)| (v.to_owned(), l.to_owned())).into();
+                s.speak.exact_stress = true;
+                load_item(&mut s, &item);
+                assert_eq!(s.shell.active_voice.as_deref(), Some("pro"), "nothing is chosen before the answer");
+                let mut rt = window(s);
+                rt.click(&format!("licence-{answer}"));
+                let mut s = rt.state;
+                let of = |s: &AppState, id: &str| s.speak.languages.get(id).cloned();
+                assert_eq!(
+                    (of(&s, "pro").as_deref(), of(&s, "me").as_deref()),
+                    (Some("uk"), stored),
+                    "{answer} {lang}"
+                );
+                assert_eq!(s.shell.active_voice.as_deref() == Some("me"), chosen, "{answer}");
+                assert!(s.speak.exact_stress, "{answer}: the other voice's Ukrainian keeps its stress");
+                assert_eq!(s.speak.model, "chatterbox");
+                if chosen {
+                    let params = again(&mut s);
+                    assert_eq!((&params["voice_id"], &params["language"]), (&json!("me"), &json!(lang)));
+                    assert_eq!(params["model"], item.params["model"]);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn the_accent_is_that_of_the_voice_the_origin_question_is_about() {
+        let foreign = |s: &mut AppState| {
+            scene_accent_native(s);
+            s.speak.text = TextEdit::new("Hello.");
+        };
+        let mut before = AppState::default();
+        foreign(&mut before);
+        before.speak.native_accent = false;
+        generate(&mut before);
+        let item = before.queue.items.pop().unwrap();
+        let mut s = AppState::default();
+        foreign(&mut s);
+        assert!(s.speak.native_accent && accent_applies(&s, "en"));
+        licence::demo(&mut s, true, true);
+        s.shell.speech_models.clear();
+        s.shell.voices[0].origin_unknown = true;
+        s.shell.voices.push(VoiceInfo { id: "english".into(), references: vec!["en".into()], ..Default::default() });
+        s.shell.active_voice = Some("english".into());
+        assert!(!accent_applies(&s, "en"));
+        load_item(&mut s, &item);
+        assert!(!s.speak.native_accent);
+    }
+
+    /// Speak before the engine has listed the voices, with "pro" the voice saved in settings.
+    fn before_the_list(engine: EngineStatus, set: impl Fn(&mut AppState)) -> (AppState, queue::Item) {
+        let (mut s, item) = item_of(set);
+        (s.shell.voices, s.shell.active_voice) = (Vec::new(), None);
+        s.shell.set_engine(engine);
+        load_item(&mut s, &item);
+        assert!(s.shell.toasts.is_empty(), "nothing is known of the voice yet");
+        (s, item)
+    }
+
+    fn lists(s: &mut AppState, ids: &[&str]) {
+        shell::refresh_voices(s);
+        let id = s.shell.asked.as_ref().unwrap().len() as u64;
+        let voices: Vec<Value> = ids.iter().map(|id| json!({ "id": id, "name": id, "language": "en" })).collect();
+        shell::engine_says(s, &EngineMsg::Response { id, result: Ok(json!({ "voices": voices })) });
+        super::super::voices::settle(s);
+    }
+
+    fn engines() -> [EngineStatus; 4] {
+        [
+            EngineStatus::Idle,
+            EngineStatus::Starting { since: 0.0 },
+            EngineStatus::Stopped { code: Some(1), detail: Said::default() },
+            EngineStatus::Unavailable { reason: String::new() },
+        ]
+    }
+
+    #[test]
+    fn a_voice_not_listed_yet_is_chosen_when_the_engine_lists_it() {
+        for engine in engines() {
+            let (mut s, item) = before_the_list(engine, |s| {
+                set_language(s, "uk");
+                s.speak.exact_stress = true;
+            });
+            s.speak.exact_stress = false;
+            shell::set_screen(&mut s, Screen::Voices);
+            s.book.shown = true;
+            lists(&mut s, &["pro", "me"]);
+            assert_eq!((s.screen, s.book.shown), (Screen::Voices, true));
+            s.book.shown = false;
+            assert_eq!((s.shell.active_voice.as_deref(), language(&s).as_str()), (Some("me"), "uk"));
+            assert!(s.shell.toasts.is_empty() && s.speak.exact_stress);
+            assert_eq!(item.voice_id, "me");
+        }
+    }
+
+    #[test]
+    fn a_voice_that_the_list_does_not_have_is_said_to_be_gone_then() {
+        for engine in engines() {
+            for (ids, active) in [(&["pro"][..], Some("pro")), (&[], None)] {
+                let (mut s, _) = before_the_list(engine.clone(), |s| set_language(s, "de"));
+                lists(&mut s, ids);
+                assert_eq!(s.shell.active_voice.as_deref(), active);
+                assert_eq!(s.shell.toasts.len(), 1);
+                assert_eq!(s.shell.toasts[0].text, tf("queue.speak_keeps_voice", &[("voice", &"My voice")]));
+                assert!(!s.speak.languages.contains_key("me"));
+                lists(&mut s, ids);
+                assert_eq!(s.shell.toasts.len(), 1, "once");
+            }
+        }
+    }
+
+    fn german(s: &mut AppState) {
+        set_language(s, "de");
+        s.speak.model = "voxcpm".into();
+        s.speak.speed = 1.2;
+    }
+
+    #[test]
+    fn a_text_edited_before_the_list_still_gets_its_voice_and_language() {
+        for engine in engines() {
+            let (mut s, item) = before_the_list(engine, german);
+            assert_eq!((s.speak.speed, s.speak.model.as_str()), (1.2, "voxcpm"), "these need no voice");
+            replace_text(&mut s.speak.text, "The text without its typo.");
+            lists(&mut s, &["pro", "me"]);
+            assert_eq!(s.speak.text.text, "The text without its typo.");
+            assert_eq!((s.shell.active_voice.as_deref(), language(&s).as_str()), (Some("me"), "de"));
+            s.shell.set_engine(EngineStatus::Ready { device: None, tts: None, rvc: None });
+            let mut params = again(&mut s);
+            params["text"] = item.params["text"].clone();
+            assert_eq!(params, item.params);
+        }
+    }
+
+    #[test]
+    fn a_missing_voice_is_said_after_the_text_was_edited_too() {
+        let (mut s, _) = before_the_list(EngineStatus::Idle, german);
+        replace_text(&mut s.speak.text, "The text without its typo.");
+        lists(&mut s, &["pro"]);
+        assert_eq!((s.shell.active_voice.as_deref(), s.shell.toasts.len()), (Some("pro"), 1));
+        assert_eq!((language(&s).as_str(), s.speak.languages.get("pro").map(String::as_str)), ("de", Some("de")));
+        assert_eq!(s.shell.toasts[0].text, tf("queue.speak_keeps_voice", &[("voice", &"My voice")]));
+    }
+
+    #[test]
+    fn what_the_user_changed_before_the_list_stays() {
+        let (mut s, _) = before_the_list(EngineStatus::Idle, german);
+        (s.speak.speed, s.speak.expressiveness, s.speak.voice_match) = (0.9, 0.5, 0.35);
+        s.speak.quality = Quality::Fast;
+        formats::pick_output(&mut s, "flac");
+        pick_model(&mut s, "zonos");
+        (s.speak.speed_dirty, s.speak.model_dirty) = (false, false);
+        lists(&mut s, &["pro", "me"]);
+        assert_eq!((s.speak.speed, s.speak.expressiveness, s.speak.voice_match), (0.9, 0.5, 0.35));
+        assert_eq!((s.speak.quality, formats::output_format(&s).as_str()), (Quality::Fast, "flac"));
+        assert_eq!((s.speak.model.as_str(), language(&s).as_str()), ("zonos", "de"));
+        assert!(!s.speak.speed_dirty && !s.speak.model_dirty, "not saved again");
+    }
+
+    #[test]
+    fn the_accent_waits_for_the_voice() {
+        let foreign = |s: &mut AppState| {
+            scene_accent_native(s);
+            s.speak.text = TextEdit::new("Hello.");
+        };
+        let mut before = AppState::default();
+        foreign(&mut before);
+        before.speak.native_accent = false;
+        generate(&mut before);
+        let item = before.queue.items.pop().unwrap();
+        let mut s = AppState::default();
+        foreign(&mut s);
+        let voices = std::mem::take(&mut s.shell.voices);
+        load_item(&mut s, &item);
+        s.shell.voices = voices;
+        super::super::voices::settle(&mut s);
+        assert!(!s.speak.native_accent);
+    }
+
+    #[test]
+    fn another_item_or_a_voice_the_user_picks_takes_the_place_of_the_one_that_waits() {
+        let (mut s, item) = before_the_list(EngineStatus::Idle, german);
+        let other = queue::Item { voice_id: "pro".into(), lang: "pl".into(), ..item };
+        load_item(&mut s, &other);
+        lists(&mut s, &["pro", "me"]);
+        assert_eq!((s.shell.active_voice.as_deref(), language(&s).as_str()), (Some("pro"), "pl"));
+
+        let (mut s, _) = before_the_list(EngineStatus::Idle, german);
+        s.shell.voices.push(VoiceInfo { id: "new".into(), ..Default::default() });
+        super::super::voices::select(&mut s, "new");
+        super::super::voices::settle(&mut s);
+        lists(&mut s, &["pro", "me", "new"]);
+        assert_eq!((s.shell.active_voice.as_deref(), s.shell.toasts.len()), (Some("new"), 0));
+    }
+
+    #[test]
+    fn a_holostts_item_opened_in_commercial_mode_asks_for_auto_without_exact_stress() {
+        for model in ["auto", "omnivoice"] {
+            let (mut s, item) = item_of(|s| {
+                set_language(s, "uk");
+                (s.speak.exact_stress, s.speak.model) = (true, model.into());
+            });
+            assert_eq!(item.params["exact_stress"], true);
+            licence::demo(&mut s, true, true);
+            load_item(&mut s, &item);
+            let params = again(&mut s);
+            assert_eq!((&params["model"], &params["exact_stress"]), (&json!("auto"), &json!(false)), "{model}");
+            assert_eq!((&params["voice_id"], &params["language"]), (&json!("me"), &json!("uk")));
+        }
+    }
+
+    #[test]
+    fn a_model_that_cannot_be_used_reads_as_auto_and_the_language_stays() {
+        let gone: fn(&mut AppState) = |s| s.shell.speech_models.retain(|m| m.id != "voxcpm");
+        let silent: fn(&mut AppState) = |s| {
+            let model = s.shell.speech_models.iter_mut().find(|m| m.id == "voxcpm").unwrap();
+            model.languages.retain(|l| l != "de");
+        };
+        let forbidden: fn(&mut AppState) = |s| {
+            licence::demo(s, true, true);
+            s.shell.blocked = vec!["voxcpm".into()];
+        };
+        for (n, change) in [gone, silent, forbidden].into_iter().enumerate() {
+            let (mut s, item) = item_of(|s| {
+                set_language(s, "de");
+                s.speak.model = "voxcpm".into();
+            });
+            change(&mut s);
+            load_item(&mut s, &item);
+            assert_eq!((model(&s).as_str(), language(&s).as_str()), ("auto", "de"), "{n}");
+        }
+    }
+}
+
+#[cfg(test)]
+mod queue_tests {
+    use super::*;
+
+    fn typed() -> AppState {
+        crate::i18n::set_for_thread(crate::i18n::Lang::En);
+        let mut s = AppState::default();
+        scene_typed(&mut s);
+        s.shell.asked = Some(Vec::new());
+        s
+    }
+
+    #[test]
+    fn generate_adds_what_the_engine_is_then_asked() {
+        let mut s = typed();
+        s.speak.speed = 1.25;
+        let voice = shell::active_voice(&s).unwrap().clone();
+        let lang = language(&s);
+        let (method, params) = protocol::tts_generate(
+            &voice.id,
+            s.speak.text.text.trim(),
+            s.speak.expressiveness,
+            s.speak.voice_match,
+            s.speak.quality,
+            1.25,
+            &lang,
+            &super::super::formats::output_format(&s),
+            accent_param(&s, &lang),
+            exact_stress(&s),
+            &model(&s),
+        );
+        generate(&mut s);
+        assert!(s.shell.asked.as_ref().unwrap().is_empty());
+        s.speak.speed = 0.8;
+        assert!(queue::pump(&mut s));
+        assert_eq!(s.shell.asked.as_ref().unwrap(), &[(method.to_owned(), params)]);
+        let Gen::Active(a) = &s.speak.gen_ else { panic!() };
+        assert_eq!((&a.voice_id, &a.voice, &a.lang, a.item), (&voice.id, &voice.name, &lang, 1));
+    }
+
+    #[test]
+    fn a_starting_engine_takes_items_but_a_stopped_one_does_not() {
+        for (engine, items) in [
+            (EngineStatus::Idle, 1),
+            (EngineStatus::Starting { since: 0.0 }, 1),
+            (EngineStatus::Stopped { code: Some(1), detail: Said::default() }, 0),
+        ] {
+            let mut s = typed();
+            s.shell.set_engine(engine);
+            generate(&mut s);
+            assert_eq!((s.queue.open(), s.shell.toasts.len()), (items, 1 - items));
+        }
+    }
+
+    #[test]
+    fn another_text_is_added_while_one_is_made() {
+        use rune::runtime::{Env, Runtime};
+        let _heavy = crate::ui::CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        let mut s = typed();
+        generate(&mut s);
+        queue::pump(&mut s);
+        s.speak.text = TextEdit::new("Another text.");
+        let text = rune::text::TextSystem::new(&[crate::NOTO_REGULAR, crate::NOTO_BOLD], ("Noto Sans", "Noto Sans"));
+        let mut rt = Runtime::with_text(s, crate::ui::view, (1040.0, 620.0), Env::new(true, 1.0), text);
+        rt.frame(0.0);
+        rt.click("add-to-queue");
+        let texts: Vec<_> = rt.state.queue.items.iter().map(|i| (i.text.as_str(), i.status)).collect();
+        assert_eq!(texts[1], ("Another text.", queue::Status::Waiting));
+        assert_eq!(texts.len(), 2);
+    }
+
+    #[test]
+    fn a_held_ctrl_enter_adds_the_text_once() {
+        use rune::runtime::{Env, Runtime};
+        let _heavy = crate::ui::CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        for in_text in [true, false] {
+            let mut s = typed();
+            s.speak.text.focused = in_text;
+            let was = s.speak.text.text.clone();
+            let text =
+                rune::text::TextSystem::new(&[crate::NOTO_REGULAR, crate::NOTO_BOLD], ("Noto Sans", "Noto Sans"));
+            let mut rt = Runtime::with_text(s, crate::ui::view, (1040.0, 620.0), Env::new(true, 1.0), text);
+            rt.on_key = Some(crate::ui::on_key);
+            rt.frame(0.0);
+            assert_eq!(rt.state.speak.text.focused, in_text);
+            let enter = KeyEvent { key: Key::Enter, mods: rune::Mods { cmd: true, ..Default::default() } };
+            rt.key(enter.clone());
+            rt.frame(0.1);
+            for _ in 0..5 {
+                rt.repeat_key(enter.clone());
+                rt.frame(0.1);
+            }
+            assert_eq!(rt.state.queue.items.len(), 1, "focus in the text: {in_text}");
+            assert_eq!(rt.state.speak.text.text, was);
+            rt.key(enter);
+            rt.frame(0.1);
+            assert_eq!(rt.state.queue.items.len(), 2, "a second press adds it again");
+        }
+    }
+
+    #[test]
+    fn the_idle_bar_offers_the_queue_while_items_wait() {
+        let _heavy = crate::ui::CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        crate::i18n::set_for_thread(crate::i18n::Lang::En);
+        let mut s = AppState::default();
+        scene_idle_queue(&mut s);
+        assert!(!s.speak.is_generating());
+        let texts = crate::ui::language_tests::texts(s);
+        assert!(texts.contains(&t("speak.add_to_queue")) && !texts.contains(&t("speak.generate")));
+    }
+
+    #[test]
+    fn stop_leaves_other_sound_alone() {
+        for (live, item, stops) in
+            [(true, Some(1), true), (true, Some(2), false), (true, None, false), (false, Some(1), false)]
+        {
+            let mut s = typed();
+            generate(&mut s);
+            queue::pump(&mut s);
+            playbar::scene_live(&mut s, "x", 1.0, 2.0, None);
+            let n = s.playbar.now.as_mut().unwrap();
+            (n.live, n.item) = (live, item);
+            let Gen::Active(a) = &mut s.speak.gen_ else { panic!() };
+            a.job = Some("job-1".into());
+            cancel(&mut s);
+            assert_eq!(s.playbar.now.is_none(), stops);
+        }
+    }
+}
+
+#[cfg(test)]
 mod text_tests {
     use super::*;
 
     #[test]
     fn with_autoplay_off_the_chunks_never_reach_the_player() {
-        let chunk =
-            |path: &str| TtsChunk { index: 0, path: path.into(), duration_s: 2.0, segments: 2, ready_s: 1.0, rtf: 0.5 };
         for silent in [true, false] {
-            let mut s = AppState::default();
-            let mut a = Active::new(1, 0.0, "One. Two.".into(), "a".into());
-            (a.job, a.silent) = (Some("job".into()), silent);
-            on_chunk(&mut s, a, chunk("/tmp/c0.wav"));
-            let Gen::Active(a) = s.speak.gen_.clone() else { panic!() };
-            on_chunk(&mut s, a, chunk("/tmp/c1.wav"));
-            let Gen::Active(a) = &s.speak.gen_ else { panic!() };
-            assert_eq!(a.began, !silent, "silent: {silent}");
-            assert!(a.held.is_empty() && !a.buffering());
+            let (mut s, a) = autoplay_tests::one_item(2);
+            s.settings.autoplay = !silent;
+            on_chunk(&mut s, a, TtsChunk { segments: 2, ..autoplay_tests::chunk("c0.wav") });
+            let a = autoplay_tests::active(&s);
+            on_chunk(&mut s, a, TtsChunk { index: 1, segments: 2, ..autoplay_tests::chunk("c1.wav") });
+            let played: &[PathBuf] = if silent { &[] } else { &["c0.wav".into(), "c1.wav".into()] };
+            assert_eq!(s.playbar.opened.as_deref(), Some(played), "silent: {silent}");
+            assert!(s.playbar.now.is_none() == silent && s.shell.toasts.is_empty());
         }
     }
 

@@ -34,8 +34,38 @@
   Der Player öffnet die Ausgabe jetzt neu und spielt an derselben Stelle weiter.
 * **Kommerziell ist ein einzelner Schalter:** er steht jetzt links oben im Fenster und zeigt, ob der kommerzielle
   Modus an oder aus ist. Die Tabs stehen in der Mitte des Fensters.
-* **Der Computer bleibt wach, während ein Buch gelesen oder eine Stimme trainiert wird:** die Arbeit wird nicht mehr vom
-  Ruhezustand unterbrochen; der Bildschirm darf sich ausschalten. Ein Schalter in den Einstellungen schaltet es ab.
+* **Der Computer bleibt wach, während Sprache erzeugt, ein Buch gelesen oder eine Stimme trainiert wird:** die Arbeit
+  wird nicht mehr vom Ruhezustand unterbrochen; der Bildschirm darf sich ausschalten. Ein Schalter in den Einstellungen
+  schaltet es ab.
+* **Autoplay neben Erzeugen:** Der Schalter **Ergebnisse gleich abspielen** aus den Einstellungen ist jetzt auch neben
+  Erzeugen in Sprechen, als **Autoplay: an / aus**. Schalten Sie ihn ein, während Sprache entsteht, wird sie von Anfang
+  an abgespielt, und zwar nach dem, was schon läuft. Ist er an, erscheint der Lautstärkeregler jetzt schon vor den
+  ersten Wörtern.
+* **Spulen, während die Sprache noch entsteht:** Die Player-Leiste hat jetzt auch beim Erzeugen eines Textes ihren
+  Regler. Klicken oder ziehen Sie im schon fertigen Teil, um ihn noch einmal zu hören oder vorzuspringen; bisher ging
+  das erst, wenn der ganze Text fertig war.
+* **Eine Warteschlange in Sprechen:** Erzeugen reiht Ihren Text jetzt in eine Warteschlange ein, auch während ein
+  anderer entsteht. Mimvox erzeugt die Texte nacheinander. Die Warteschlange bleibt nach einem Neustart erhalten, und
+  ein fehlgeschlagener Text hält die anderen nicht auf. Der neue Tab „Warteschlange“ zeigt den Text, der gerade
+  entsteht, die wartenden und die fertigen, die auch nach einem Neustart in der Liste bleiben. Dort können Sie die
+  Warteschlange pausieren, wartende Texte entfernen und fehlgeschlagene oder angehaltene erneut versuchen. Der Player
+  spielt die Warteschlange wie eine Playlist ab, und die Warteschlange unterbricht nie einen eigenen Text, der gerade
+  läuft; im Tab „Warteschlange“ können Sie jeden Text abspielen, der schon Ton hat. Wenn Sie den Player pausieren oder
+  schließen, startet nichts von selbst, bis Sie auf Wiedergabe drücken, Autoplay bei geschlossenem Player einschalten
+  oder einen Text hinzufügen oder erneut versuchen, während kein anderer wartet oder entsteht.
+* **Einen Text ändern, der schon in der Warteschlange ist:** Jede Zeile im Tab „Warteschlange“ nennt ihr Sprachmodell,
+  und ein wartender, fehlgeschlagener oder angehaltener Text kann dort ein anderes bekommen. **Als Nächstes erzeugen**
+  setzt einen wartenden Text an die erste Stelle, ein Klick auf einen Text zeigt ihn ganz, und **In „Sprechen“ öffnen**
+  holt ihn mit seinen Einstellungen nach Sprechen zurück.
+* **Mehr für fertige und fehlgeschlagene Texte in der Warteschlange:** **Erneut erzeugen mit…** erzeugt einen fertigen
+  Text noch einmal mit dem Modell, das Sie wählen, und fertige Zeilen haben **Exportieren…** und **Im Ordner anzeigen**.
+  **Fehlgeschlagene erneut versuchen** reiht alle fehlgeschlagenen Texte auf einmal wieder ein.
+* **Wie viel in der Warteschlange noch übrig ist:** Der Tab „Warteschlange“ zeigt, wie viele Texte warten, und sobald
+  Mimvox weiß, wie schnell ihre Modelle auf Ihrem Computer sind, auch wie lange sie etwa dauern.
+* **Ein Modell, das nicht in den Speicher passt, hält die anderen Texte nicht auf:** Der Text schlägt mit dem Grund
+  fehl, und der nächste beginnt. Brauchen alle anderen wartenden Texte dasselbe Modell, pausiert stattdessen die
+  Warteschlange und nennt den Grund, damit sie nicht nacheinander fehlschlagen. Es geht weiter, wenn Sie **Fortsetzen**
+  drücken, diesen Text entfernen oder ihm ein anderes Modell geben.
 * **Stimmen aus Gestaltung klingen nicht mehr dumpf:** In 39 Sprachen, die dots.tts liest, übernahm eine gestaltete
   Stimme den dumpfen Klang „wie aus einem Rohr“ der Aufnahme eines Muttersprachlers, von der sie die Aussprache lernt.
   48 dieser Aufnahmen sind durch klare ersetzt.

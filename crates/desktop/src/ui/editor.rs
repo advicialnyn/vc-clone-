@@ -398,17 +398,26 @@ fn ask_preview(s: &mut AppState, play: bool) {
     }
 }
 
+/// The user pressed play and the mix is on its way.
+pub(super) fn fetching_mix(s: &AppState) -> bool {
+    s.redub.editor.asked.as_ref().is_some_and(|a| a.play)
+}
+
+/// As in the bar: after a pause the queue plays nothing by itself until the user presses play.
 fn toggle_play(s: &mut AppState) {
     if playing(s) {
-        playbar::pause(s);
+        playbar::toggle_pause(s);
         return;
     }
     let e = &s.redub.editor;
     let Some(p) = &e.project else { return };
-    if e.asked.as_ref().is_some_and(|a| a.play) {
+    if fetching_mix(s) {
+        s.playbar.listening = false;
         editor(s).asked = None;
         return;
     }
+    s.playbar.listening = true;
+    let e = &s.redub.editor;
     if e.head >= p.total() - 0.05 {
         editor(s).head = 0.0;
     }
@@ -1215,7 +1224,7 @@ pub(super) fn toolbar(s: &AppState, p: Palette, laid: &Laid) -> El {
     const GAP: f32 = 8.0;
     const APART: f32 = 14.0;
     let e = &s.redub.editor;
-    let on = playing(s) || e.asked.as_ref().is_some_and(|a| a.play);
+    let on = playing(s) || fetching_mix(s);
     let help = if on { t("redub.pause") } else { t("editor.play") };
     let play = playbar::play_button(p, "ed-play", on, help, toggle_play);
     let len = e.project.as_ref().map_or(0.0, Project::total) as f32;
@@ -1443,12 +1452,18 @@ impl Editor {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ui::queue::{self, listen};
     use rune::runtime::{Env, Runtime};
     use serde_json::json;
 
     fn opened(has_video: bool) -> AppState {
         let mut s = AppState::default();
         s.shell.asked = Some(Vec::new());
+        open_two_tracks(&mut s, has_video);
+        s
+    }
+
+    fn open_two_tracks(s: &mut AppState, has_video: bool) {
         let track = |kind: &str, number: Option<u32>, file: &str| {
             json!({"track": kind, "number": number, "file": file, "path": format!("/p/{file}"),
                    "peaks": "/p/none.peaks", "duration_s": 60.0})
@@ -1457,8 +1472,7 @@ mod tests {
             "id": "0123456789ab", "folder": "/p", "duration_s": 60.0, "has_video": has_video,
             "tracks": [track("speaker", Some(1), "speaker-1.flac"), track("music", None, "music.flac")],
         });
-        open(&mut s, serde_json::from_value(made).unwrap());
-        s
+        open(s, serde_json::from_value(made).unwrap());
     }
 
     fn spans(s: &AppState, track: usize) -> Vec<(f64, f64, f64)> {
@@ -1472,6 +1486,60 @@ mod tests {
 
     fn asked(s: &AppState) -> &[(String, serde_json::Value)] {
         s.shell.asked.as_deref().unwrap()
+    }
+
+    /// Studio with a mix the player can open, while the queue makes a text.
+    fn beside_the_queue(mix: &str) -> AppState {
+        let mut s = listen::tests::app();
+        queue::add(&mut s, listen::tests::new("a text"));
+        listen::tests::begin(&mut s, "text");
+        open_two_tracks(&mut s, false);
+        let edit = s.redub.editor.project.as_ref().unwrap().edit();
+        editor(&mut s).preview = Some((edit, mix.into()));
+        s
+    }
+
+    fn heard(s: &AppState) -> Option<(&Path, playbar::Status)> {
+        s.playbar.now.as_ref().map(|n| (n.path.as_path(), n.status))
+    }
+
+    #[test]
+    fn a_queued_text_that_is_made_leaves_the_mix_in_the_player() {
+        let (mix, text) = ("/p/mix.wav", listen::tests::Made::new("beside-studio.wav"));
+        let mut s = beside_the_queue(mix);
+        toggle_play(&mut s);
+        listen::tests::finish(&mut s, "text", &text);
+        assert_eq!(heard(&s), Some((Path::new(mix), playbar::Status::Playing)));
+        toggle_play(&mut s);
+        listen::advance(&mut s);
+        assert_eq!(heard(&s), Some((Path::new(mix), playbar::Status::Paused)));
+        change(&mut s, |tracks| tracks.truncate(1));
+        listen::advance(&mut s);
+        assert_eq!(heard(&s), None, "a change after a pause starts nothing");
+        toggle_play(&mut s);
+        listen::advance(&mut s);
+        assert_eq!(heard(&s), None, "the mix with the change is on its way");
+        let req = s.redub.editor.asked.as_ref().unwrap().req;
+        answer(&mut s, req, Ok(json!({ "path": "/p/changed.wav", "duration_s": 60.0 })));
+        listen::advance(&mut s);
+        assert_eq!(heard(&s), Some((Path::new("/p/changed.wav"), playbar::Status::Playing)));
+        s.playbar.now.as_mut().unwrap().status = playbar::Status::Ended;
+        listen::on_ended(&mut s);
+        assert_eq!(heard(&s), Some((text.0.as_path(), playbar::Status::Playing)), "its turn is after the mix");
+    }
+
+    #[test]
+    fn a_mix_that_does_not_come_gives_the_player_to_the_queue() {
+        let text = listen::tests::Made::new("no-mix.wav");
+        let mut s = beside_the_queue("/p/mix.wav");
+        change(&mut s, |tracks| tracks.truncate(1));
+        toggle_play(&mut s);
+        listen::tests::finish(&mut s, "text", &text);
+        assert_eq!(heard(&s), None);
+        let id = s.redub.editor.asked.as_ref().unwrap().req;
+        let failed = Err(EngineError::new("internal", "No mix."));
+        shell::engine_says(&mut s, &EngineMsg::Response { id, result: failed });
+        assert_eq!(heard(&s), Some((text.0.as_path(), playbar::Status::Playing)));
     }
 
     #[test]

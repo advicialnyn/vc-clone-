@@ -222,9 +222,10 @@ manual install.
 
 - **Version pill** next to **Mimvox**: opens the [Updates](#updates) window. Its rim glows in and out while a newer
   version is waiting.
-- **Tabs** in the middle of the header: **Voice**, **Speak**, **Edit**, **Design**. Voice holds Record and Train: the
-  **1 Record | 2 Train** switch at its top picks one. While a voice trains, the Voice tab shows the progress (for
-  example *Paused 115/300*).
+- **Tabs** in the middle of the header: **Voice**, **Speak**, **Edit**, **Design**, **Queue**. Voice holds Record and
+  Train: the **1 Record | 2 Train** switch at its top picks one. While a voice trains, the Voice tab shows the progress
+  (for example *Paused 115/300*). The Queue tab shows how many texts are not finished, as in *Queue (3)* (see
+  [The queue](#the-queue)).
 - **Commercial** next to the version pill: turns [Commercial mode](#commercial-mode) on and off, and says which it is.
 - **Status button** on the right, with a sliders icon: the engine's state, *Ready*, *Loading models…*, *Training ·
   speech paused*, *Models missing* or *Engine stopped*; hover it for the device and the models.
@@ -252,14 +253,17 @@ manual install.
 
 Everything the app plays goes through one player: a result on Speak or Edit, Speak's live playback, Edit's
 **Original** and **Result**, a reference clip or a candidate in Voices, a recorded take on Voice > Record. Only one
-thing plays at a time; starting another stops the first. While something is loaded, a compact glass bar is docked along
-the bottom of the window. It takes its own strip (the screen above it gets a little shorter), so it never covers a
+thing plays at a time; starting another stops the first. The queue waits for the end of a track before it plays its next
+item (see [Listening to the queue](#listening-to-the-queue)). While something is loaded, a compact glass bar is docked
+along the bottom of the window. It takes its own strip (the screen above it gets a little shorter), so it never covers a
 screen's buttons, and messages pop up just above it.
 
 ![The player bar under Speak](screenshots/usage-player.png)
 
 - **Play / Pause**, also with **Space** anywhere in the window (except while typing in a text field, which keeps its
   spaces, and on Voice > Record, where Space records). The **×** at the right end ends playback and hides the bar.
+  After a pause or the **×** the queue starts no track by itself until you
+  [let it play again](#listening-to-the-queue).
 - **Video** (only for the sound of a video: Edit's original video or a video result): its picture plays as a
   thumbnail in the bar, left of the title, in step with the sound, also after a seek or a speed change, on every
   screen. Click it to show the picture large, between the window's top bar and the player; **Esc**, a click beside it,
@@ -267,7 +271,8 @@ screen's buttons, and messages pop up just above it.
   expand button (or a double-click on the picture) takes the window full screen with only the picture, hiding the
   rest of the app; **Esc** or the same button leaves full screen.
 - **Volume**: the speaker button mutes and unmutes, the slider beside it sets the level (also with the arrow keys);
-  Mimvox keeps both for the next start.
+  Mimvox keeps both for the next start. With **Autoplay: on**, the volume control also shows in Speak, in the row of
+  the Generate button, while the first words are still being made.
 - The **title** of what plays (the start of the text, the file name, the clip) and where it comes from
   (*Speak · result*, *Edit · original*, *Voices · My voice*, *Record*).
 - The **time** played and the total, with a **seek bar**: click or drag anywhere on it to jump. With the seek bar
@@ -281,18 +286,22 @@ screen's buttons, and messages pop up just above it.
 
 The play buttons on the screens follow the bar: a result's button shows a pause sign while it plays, pressing it pauses
 (the bar stays, with its position), and pressing it again continues. When a track has played to its end the bar
-stays, so **Play** starts it again; close the bar when you are done.
+stays, so **Play** starts it again; close the bar when you are done. With Autoplay on, the next item of the queue, if
+there is one, plays after any track.
 
-While Speak is still generating (see [Streaming playback](#streaming-playback)) the seek bar is a loading bar: it
-fills with the part made so far (the same share as Speak's progress), the total shows *…*, and there is no knob, so
-seeking is off. When generation finishes, the knob appears where the sound is and seeking works.
+While Speak is still generating (see [Streaming playback](#streaming-playback)) the seek bar stands for the whole
+speech, with its length estimated, and the total shows *…*. A paler stretch marks the part made so far (the same share
+as Speak's progress): click or drag inside it to jump. A click past it lands at the end of the made part, and playback
+goes on when the next part is ready. Until Speak knows how much is made, the bar only shows that work goes on, with no
+knob, and seeking is off.
 
 ### Settings: the local API
 
 The **API** section lets scripts and other programs on your computer (or your local network) use Mimvox over HTTP while
 the app is open: generate speech, list voices, call any engine method. It is off by default and stops when the app
 closes. The app serves it with its own engine, so what the app does and what the API asks share one engine and wait
-for each other (a second generation while one runs is refused as busy).
+for each other (a generation the API asks for while one runs is refused as busy; a text in the app's
+[queue](#the-queue) waits).
 
 ![Settings with the API turned on](screenshots/usage-settings-api.png)
 
@@ -869,9 +878,10 @@ Record**, or **Go to Speak** to use the voice zero-shot.
 Voice > Train screen shows its own estimate before you start. Expect several hours on an Apple GPU and many hours
 without a GPU.
 
-While a voice trains, the GPU belongs to training: Speak and Edit are unavailable (the status button says *Training ·
-speech paused*). You can still use the other screens. When training finishes, the speech models reload (about half a
-minute) and the voice is marked *Trained*. Press **Go to Speak**.
+While a voice trains, the GPU belongs to training: Edit is unavailable and Speak makes no speech (the status button says
+*Training · speech paused*). Texts you add in Speak wait in [the queue](#the-queue) until the training pauses or ends. You
+can still use the other screens. When training finishes, the speech models reload (about half a minute)
+and the voice is marked *Trained*. Press **Go to Speak**.
 
 ### Pause and resume
 
@@ -904,7 +914,11 @@ The same recovery applies after a crash or a power cut.
 
 1. Make sure the voice you want is active (top right). *Speaking as My voice* under the text box confirms it.
 2. Type or paste text into **What should I say?**. The line under the text box shows the words and the estimated length of speech.
-3. Press **Generate** (or **Ctrl+Enter**).
+3. Press **Generate** (or **Ctrl+Enter**). When nothing else is being made, it starts at once and plays while it is made;
+   if an item of the queue still plays, the new text plays after it.
+
+While a text is being made or waits, the button says **Add to queue**: write the next text and press it, and it is made
+after the others (see [The queue](#the-queue)). **Stop** ends the text being made.
 
 The arrows at the top of the text box are **Undo** and **Redo** (also Ctrl+Z, and Ctrl+Shift+Z or Ctrl+Y; Cmd on
 macOS); the trash button next to them clears the text. Clearing it and opening a text file can be undone too. What you
@@ -991,9 +1005,17 @@ not, except at the start of a sentence.
 
 ### Streaming playback
 
-Long text is split into segments: the first sentence alone, then growing groups of sentences. Each segment is played
-as soon as it is ready while the rest is still being made, so you hear the first words after a few seconds. On slower
-hardware the app holds the first segment back a little (*Getting ahead · part k of n*) so playback never stutters.
+Long text is split into segments: the first sentence alone, then growing groups of sentences. When it is the text's turn
+to play, each segment is played as soon as it is ready while the rest is still being made, so you hear the first words
+after a few seconds. On slower hardware the app holds the first segment back a little (*Getting ahead · part k of n*)
+so playback never stutters.
+
+New speech plays by itself unless you turn autoplay off, with **Play results as they are made** in **Settings** >
+**General** or with **Autoplay: on / off** next to Generate in Speak, also at the top of the Queue tab. They are the
+same switch, and Mimvox keeps the choice for the next start. When it is off, speech is made in silence, whatever is
+playing goes on, and the finished phrase waits under [Results](#results-and-export); a finished take in Design waits in
+its list. Turn it on while speech is being made, and that speech plays from its beginning in its turn (see
+[Listening to the queue](#listening-to-the-queue)).
 
 The playback shows in the [player bar](#the-player-bar), where you can pause it or change its speed while it plays.
 
@@ -1001,6 +1023,102 @@ The very first phrase after the app starts is slower, because the models load an
 (*Preparing voice…*). Later phrases are much faster. After 10 minutes without use the models leave memory (an idle
 Mimvox keeps about 0.3 GB of RAM and nothing on the graphics card), so the first phrase after a break loads them
 again, in about 10 seconds.
+
+### The queue
+
+Every text you generate in Speak is an item in the queue. Mimvox makes the items one after another, in the order you
+added them, unless you move one up with **Make next**, so you can add many texts and leave the computer to work, even
+overnight. An item keeps the voice, language, model, speed, format and other settings it was added with: what you change
+in Speak later applies only to the texts you add after that. Only its model can be changed later, in the Queue tab.
+
+The line under the title of the **Queue** tab says how many items wait and about how long they take, with what is left of
+the one being made: *3 waiting · about 6 min left*. The time shows once Mimvox knows how fast each of their models is on
+your computer; until then there is only the number.
+
+The tab shows the items in three sections:
+
+| Section | What is in it | Buttons |
+| --- | --- | --- |
+| **Making now** | the item being made, with its progress (*part 12 of 47*) | play (once its first part is ready), **Open in Speak**, **Stop** |
+| **Waiting** | the items to make, the next one first | the model, **Make next** (not on the first one), **Open in Speak**, **Remove** |
+| **Finished** | made, failed and stopped items, the newest first; a failed one says why | a made item: play, **Make again with…**, **Export as…**, **Show in folder**, **Open in Speak**, **Remove**; a failed or stopped one: the model, **Open in Speak**, **Try again**, **Remove** |
+
+Some of these buttons are only an icon; point at one to see its name.
+
+- **The model** is named on every row. On an item that waits, failed or was stopped it is a button: press it and choose
+  another one. The menu offers the same models as **Model** in Speak and greys out, with the reason, those that do not
+  speak the item's language or that Commercial mode does not allow. With one model installed there is nothing to choose.
+- **Make again with…** adds a new item with the same text, voice and settings and the model you choose; the made one
+  stays.
+- **Export as…** and **Show in folder** do the same as in [Results](#results-and-export).
+- **Click the text** of a row to read all of it, and again to close it. One row is open at a time.
+- **Make next** moves a waiting item to the first place.
+- **Open in Speak** puts the item's text, voice, language, model and other settings into Speak; the item stays in the
+  queue as it is. **Undo** brings back the text that was in Speak. If the voice was deleted, or Commercial mode does not
+  allow it, Speak keeps the voice it has and says so.
+- **Pause queue**: the item being made finishes, and nothing new starts until you press **Resume queue**.
+- **Stop** ends the item being made and moves it to Finished as *Stopped*; the next one starts.
+- **Try again** puts a failed or stopped item at the end of the queue, with the settings it had. **Try failed again** at
+  the top of the tab does it for all failed items at once; it shows when there are any.
+- **Remove** and **Clear finished** (which asks first) only take items off this list. The files stay in
+  [Results](#results-and-export) and in the `outputs` folder. The list keeps the 500 newest finished items.
+- **An item that fails** does not stop the queue: it shows the reason, for example that its model is not installed, and
+  the next one starts.
+- **A model that does not fit in memory** fails its item, and the next one starts. When all the other waiting items need
+  the same model, they would hardly fit either: the item goes back to its place, and the queue pauses. The reason is on
+  the item's row, at the top of the tab and in Speak. The queue goes on when you press **Resume queue**, for example
+  after closing other programs, or when you remove that item or give it another model. If you had paused the queue
+  yourself, it stays paused until you press **Resume queue**.
+- **Work that is already running goes first.** The queue holds only texts from Speak. While a voice trains, a book is
+  read, or Edit or Design works, it waits, and a line at the top of the tab says for what (*Waiting: A voice is
+  training.*; not while the queue is paused). It goes on by itself afterwards.
+- **To start other work while items wait**, such as a book, a training, Edit, Design, moving the data folder or a change
+  in Modules, press **Pause queue**: the work can start when the item being made is done. Otherwise the next item starts
+  first. Press **Resume queue** once the work runs, and the queue goes on after it.
+- **After a restart** the queue comes back and goes on by itself, unless it was paused, by you or because a model did
+  not fit in memory. An item that was being made when the app closed or the engine stopped is made again from its
+  beginning; after three such starts it is marked as failed.
+
+The text of an item cannot be changed in the tab. Press **Open in Speak**, change it there, add it again and remove the
+old item.
+
+While an item is being made, the computer does not go to sleep, so a long queue can work overnight; the screen can still
+turn off. The queue does not keep the computer awake while it is paused or only waits for other work. The switch for this
+is **Keep the computer awake** in **Settings** > **General**, on by default. It also covers a book that is read and a
+voice that trains.
+
+#### Listening to the queue
+
+With autoplay on (one switch, in Settings and next to Generate: see [Streaming playback](#streaming-playback)) the
+queue plays like a playlist: when a track ends, also one that is not from the queue, the next item plays, live if it is
+still being made.
+
+A text you add while others wait or are being made plays in its turn. When it is the only one to make:
+
+- If an item of the queue is playing, it is not cut off, and the new text plays in its turn.
+- Otherwise (the player is closed, paused, at the end of its track, or plays something that is not in the queue, such as
+  a voice sample) the new text plays at once, while it is made. When it has to wait, because the queue is paused or
+  other work runs, what plays is not cut off.
+
+What else decides what you hear:
+
+- **Choose what plays:** press play on a made item, or on the one being made, which has the button once its first part is
+  ready. The player switches to it, also with Autoplay off; with Autoplay on, the later items follow in order. Playing a
+  result of the queue in [Results](#results-and-export) does the same. The item in the player has a coloured border, and
+  its button pauses it.
+- **Pause** the player or close it with **×**, and the queue goes on in silence and starts no track by itself. It plays
+  again when you press **Play** in the player, choose an item, or, with Autoplay on, add a text or press **Try again** on
+  one while none waits or is being made. After **×** it also plays again when you turn Autoplay on.
+- **Autoplay off** does not stop the track that plays. When you turn it on, the queue goes on after the item that played
+  last or the last one finished while it was off, whichever came later. So items finished while it was off do not play by
+  themselves, unless you played an older item after that: then the finished items after it play first, and the one being
+  made follows. To hear the others, choose them in the Queue tab.
+- With **Loop** on, the track repeats and the next one does not start.
+- **While you record**, the queue starts no track by itself.
+- **After a restart**, items that still waited play when they are made. Items made earlier do not start to play by
+  themselves.
+- **If the file of an item was deleted**, pressing play on the item takes it off the list and says so. The playlist
+  passes it by.
 
 ### Results and export
 
@@ -1582,6 +1700,8 @@ Everything the app makes lives in one folder (the one you chose during setup; se
   logs/engine.log                the engine log
   tmp/                           scratch files, emptied at every engine start (tmp/setup: setup's own)
   cache/uv/                      the Python package cache setup installs from (safe to delete; a move leaves it behind)
+  queue.json                     the queue: its items with their texts and settings, and whether it is paused
+  queue.unreadable.json          a queue file the app could not read, kept aside
   settings.json                  your app settings (microphone, last choices, "Save as" format, "Remove background music",
                                  the API section)
   api/token, api/uploads/        the local API's token and the files sent to it (uploads go after 24 hours)
@@ -1603,6 +1723,9 @@ To restore it, close the app and copy the folder back into `voices/`. It shows u
 paused training is not part of this backup (its checkpoints live in the runtime folder); finish or discard it first.
 
 Your generated speech is in `outputs/`; copy that folder too if you want to keep it.
+
+If `queue.json` is damaged, or a newer version of Mimvox wrote it, the app renames it to `queue.unreadable.json` and
+starts with an empty queue. The speech that was made is still in Results.
 
 ### Delete a voice
 
@@ -1682,8 +1805,12 @@ well each one speaks your language is in the [voice model benchmark](voice-bench
    **Commercial** on again.
 4. Make your speech, book or dub. The mode at the time it is made decides.
 
-- **Changing the mode** restarts the engine, so it waits: while speech is made, a book is read, a voice trains or a
-  program works through the API, the switch says what is running.
+- **Changing the mode** restarts the engine. Press the switch while an item of [the queue](#the-queue) is being made, and
+  the mode changes when that item is done, before the next one starts: it waits only for that item, not for the whole
+  queue. Press the switch again to take the change back. While other work runs, such as a book, a training or a program
+  that uses the API, the mode does not change: the switch says what is running. Press it again afterwards.
+- **Items in the queue** are made in the mode that is on when each one is made, not the one that was on when you added
+  it. An item that Commercial mode refuses fails with the reason, and the next one starts.
 - **Greyed out in Commercial mode**, with the reason: OmniVoice, voices designed with it, exact Ukrainian word stress
   (HolosTTS), and what you made in Personal mode. You can still listen to these voices and results, and delete them.
 - **What you made in Personal mode stays non-commercial.** Make it again in Commercial mode. A book has **Make a

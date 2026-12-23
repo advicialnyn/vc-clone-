@@ -35,6 +35,16 @@ pub fn post_if(f: impl FnOnce(&mut AppState) -> bool + Send + 'static) {
     });
 }
 
+/// Runs `f` on the UI thread (from any thread), without a frame and without `settle`: work that failed and is asked for
+/// again there would otherwise start again at once, for as long as it fails.
+pub fn post_quietly(f: impl FnOnce(&mut AppState) + Send + 'static) {
+    let Some(app) = APP.get() else { return };
+    app.update_if(move |s, _| {
+        f(s);
+        false
+    });
+}
+
 /// A coalescing feed: [`Latest::send`] keeps only the newest value; a value is posted to the UI thread only when the
 /// previous one has been taken, so a fast producer (an audio callback) never queues up work.
 pub struct Latest<T> {

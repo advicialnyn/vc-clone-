@@ -32,8 +32,37 @@
   lagi dan melanjutkan dari titik yang sama.
 * **Komersial kini satu sakelar:** letaknya di kiri atas jendela dan menunjukkan apakah mode komersial aktif. Tab
   berada di tengah jendela.
-* **Komputer tetap menyala selama buku dibaca atau suara dilatih:** pekerjaan tidak lagi terputus oleh mode tidur; layar
-  tetap bisa mati. Sakelar di Pengaturan mematikannya.
+* **Komputer tetap menyala selama ucapan dibuat, buku dibaca, atau suara dilatih:** pekerjaan tidak lagi terputus oleh
+  mode tidur; layar tetap bisa mati. Sakelar di Pengaturan mematikannya.
+* **Putar otomatis di samping Buat:** sakelar **Putar hasil begitu dibuat** dari Pengaturan kini juga ada di samping
+  Buat di Bicara, sebagai **Putar otomatis: aktif / nonaktif**. Aktifkan saat ucapan sedang dibuat, dan ucapan itu
+  diputar dari awal, setelah yang sedang diputar selesai. Jika aktif, pengatur volume kini muncul sebelum kata-kata
+  pertama diputar.
+* **Geser posisi saat ucapan masih dibuat:** bilah pemutar kini punya kenop juga selama teks dibuat. Klik atau seret di
+  dalam bagian yang sudah jadi untuk mendengarnya lagi atau melompat maju; sebelumnya ini baru bisa setelah seluruh teks
+  siap.
+* **Antrean di Bicara:** Buat kini menambahkan teks Anda ke antrean, juga saat teks lain sedang dibuat. Mimvox membuat
+  teks satu per satu. Antrean tetap ada setelah aplikasi dimulai ulang, dan teks yang gagal tidak menghentikan yang
+  lain. Tab Antrean yang baru menampilkan teks yang sedang dibuat, yang menunggu, dan yang selesai; yang selesai tetap
+  ada di daftar setelah aplikasi dimulai ulang. Di sana Anda dapat menjeda antrean, menghapus teks yang menunggu, dan
+  mencoba lagi teks yang gagal atau dihentikan. Pemutar mengikuti antrean seperti daftar putar, dan antrean tidak pernah
+  memotong teksnya sendiri yang sedang diputar; di tab Antrean Anda dapat memutar teks mana pun yang sudah memiliki
+  suara. Setelah pemutar dijeda atau ditutup, tidak ada yang mulai sendiri sampai Anda menekan putar, mengaktifkan putar
+  otomatis saat pemutar tertutup, atau menambahkan atau mencoba lagi teks saat tidak ada teks lain yang menunggu atau
+  sedang dibuat.
+* **Ubah teks yang sudah ada di antrean:** setiap baris di tab Antrean menyebutkan model suaranya, dan teks yang
+  menunggu, gagal, atau dihentikan dapat diberi model lain di sana. **Buat berikutnya** menempatkan teks yang menunggu
+  di urutan pertama, klik pada teks menampilkan seluruh isinya, dan **Buka di Bicara** membawanya kembali ke Bicara
+  beserta pengaturannya.
+* **Lebih banyak pilihan untuk teks yang selesai dan gagal di antrean:** **Buat lagi dengan…** membuat ulang teks yang
+  selesai dengan model pilihan Anda, dan baris yang selesai memiliki **Ekspor ke…** dan **Tampilkan di folder**. **Coba
+  lagi yang gagal** memasukkan semua teks yang gagal ke antrean lagi sekaligus.
+* **Berapa yang tersisa di antrean:** tab Antrean menampilkan berapa teks yang menunggu dan, begitu Mimvox mengetahui
+  kecepatan modelnya di komputer Anda, kira-kira berapa lama pembuatannya.
+* **Model yang tidak muat di memori tidak menghentikan teks lain:** teks itu gagal dengan alasannya, dan teks berikutnya
+  dimulai. Jika semua teks lain yang menunggu memerlukan model yang sama, antrean dijeda dan menyebutkan alasannya,
+  sehingga teks-teks itu tidak gagal satu per satu. Antrean berlanjut saat Anda menekan **Lanjutkan**, menghapus teks
+  itu, atau memberinya model lain.
 * **Suara dari Desain tidak lagi terdengar teredam:** pada 39 bahasa yang dibaca dots.tts, suara yang didesain ikut
   terdengar teredam, "seperti di dalam pipa", seperti rekaman penutur asli yang menjadi sumber pelafalannya. 48 rekaman
   itu diganti dengan rekaman yang jernih.

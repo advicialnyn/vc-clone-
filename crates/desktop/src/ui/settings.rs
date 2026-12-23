@@ -287,6 +287,12 @@ fn save_switch(s: &AppState, key: &str, on: bool) {
     }
 }
 
+pub(super) fn set_autoplay(s: &mut AppState, on: bool) {
+    s.settings.autoplay = on;
+    save_switch(s, AUTOPLAY, on);
+    super::queue::listen::on_autoplay(s);
+}
+
 /// A part of a section under its own heading.
 fn part(p: Palette, key: &'static str, title: &str, content: El) -> El {
     col()
@@ -309,8 +315,7 @@ fn general_section(s: &AppState, p: Palette) -> El {
         save_switch(s, KEEP_AWAKE, s.settings.keep_awake);
     });
     let autoplay = switch(p, "autoplay", &t("settings.autoplay"), s.settings.autoplay, true, |s: &mut AppState| {
-        s.settings.autoplay = !s.settings.autoplay;
-        save_switch(s, AUTOPLAY, s.settings.autoplay);
+        set_autoplay(s, !s.settings.autoplay);
     });
     let switches = col()
         .w_full()

@@ -1869,6 +1869,11 @@ fn play_chapter(s: &mut AppState, index: u32) {
     }
 }
 
+/// The engine's answer puts a chapter in the player.
+pub(super) fn fetching_chapter(s: &AppState) -> bool {
+    s.book.play_req.is_some()
+}
+
 fn chapter_caption(index: u32) -> Said {
     Said::new(move || tf("book.play_chapter", &[("number", &(index + 1))]))
 }
@@ -2575,21 +2580,11 @@ pub fn preset(s: &AppState, job: Job) -> String {
     format!(
         "{} {} {:?} {} {} {voices}",
         if job == Job::Book { "book" } else { "speak" },
-        model_id(s, &lang),
+        super::speak::read_by(s, &lang, &super::speak::model_for(s, &lang), s.speak.exact_stress),
         s.speak.quality,
         voice.map_or(String::new(), |v| format!("{}{}", v.id, if v.trained { "+rvc" } else { "" })),
         lang,
     )
-}
-
-/// The model that reads `lang`: HolosTTS for Ukrainian with exact stress, else the Model choice or what Auto takes.
-fn model_id(s: &AppState, lang: &str) -> String {
-    let model = super::speak::model_for(s, lang);
-    let holos = lang == "uk"
-        && super::setuprun::has(s, "ukrainian")
-        && super::speak::exact_stress(s)
-        && matches!(model.as_str(), "auto" | "omnivoice");
-    if holos { "holos".into() } else { super::speak::reads(s, lang) }
 }
 
 pub fn note_speed(s: &mut AppState, preset: String, rtf: f32) {
@@ -2601,13 +2596,17 @@ pub fn note_speed(s: &mut AppState, preset: String, rtf: f32) {
     s.book.settings_dirty = true;
 }
 
-/// The measured speed of this preset; before one, a guess from the hardware for OmniVoice only.
 pub fn make_rate(s: &AppState, job: Job) -> Option<super::speed::Rate> {
-    let fast = s.speak.quality == protocol::Quality::Fast;
-    let lang = if job == Job::Book { book_language(s) } else { super::speak::language(s) };
-    let omnivoice = matches!(model_id(s, &lang).as_str(), "auto" | "omnivoice");
+    rate_of(s, &preset(s, job))
+}
+
+/// The measured speed of `preset`; before one, a guess from the hardware for OmniVoice only.
+pub fn rate_of(s: &AppState, preset: &str) -> Option<super::speed::Rate> {
+    let mut words = preset.split(' ').skip(1);
+    let omnivoice = matches!(words.next(), Some("auto" | "omnivoice"));
+    let fast = words.next() == Some("Fast");
     let device = s.onboarding.device.as_ref().filter(|_| omnivoice);
-    super::speed::rate(s.book.rates.get(&preset(s, job)).copied(), device, fast)
+    super::speed::rate(s.book.rates.get(preset).copied(), device, fast)
 }
 
 /// With no-break spaces, so a line never ends between a number and its unit.
@@ -4370,6 +4369,34 @@ mod draft_tests {
         s.book.voices = 3;
         assert_ne!(preset(&s, Job::Book), best);
         assert_ne!(preset(&s, Job::Speak), best);
+    }
+
+    #[test]
+    fn a_rate_reads_the_model_and_the_quality_that_preset_writes() {
+        let device = super::super::onboarding::DeviceInfo {
+            backend: Some("cuda".into()),
+            name: Some("NVIDIA GeForce RTX 4070".into()),
+            vram_gb: Some(12.0),
+            version: None,
+            vendor: Some("nvidia".into()),
+            cpu_fallback: Vec::new(),
+        };
+        let mut s = AppState::default();
+        super::super::speak::scene_models(&mut s);
+        s.onboarding.device = Some(device.clone());
+        for (quality, fast) in [(protocol::Quality::Best, false), (protocol::Quality::Fast, true)] {
+            let guess = crate::ui::speed::guess(&device, fast);
+            assert!(guess.is_some());
+            s.speak.quality = quality;
+            for (model, rate) in [("auto", guess), ("omnivoice", guess), ("zonos", None), ("voxcpm", None)] {
+                s.speak.model = model.into();
+                for job in [Job::Speak, Job::Book] {
+                    let preset = preset(&s, job);
+                    assert_eq!(rate_of(&s, &preset), rate, "{preset}");
+                }
+            }
+        }
+        assert_ne!(crate::ui::speed::guess(&device, true), crate::ui::speed::guess(&device, false));
     }
 
     fn sample() -> Draft {

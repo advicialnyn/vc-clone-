@@ -32,8 +32,35 @@
   del lettore non facevano nulla. Ora il lettore riapre l'uscita e riprende dallo stesso punto.
 * **Commerciale è un solo interruttore:** ora è in alto a sinistra nella finestra e mostra se la modalità commerciale
   è attiva. Le schede sono al centro della finestra.
-* **Il computer resta attivo mentre si legge un libro o si addestra una voce:** il lavoro non viene più interrotto dalla
-  sospensione; lo schermo può spegnersi. Un interruttore nelle Impostazioni lo disattiva.
+* **Il computer resta attivo mentre si genera il parlato, si legge un libro o si addestra una voce:** il lavoro non
+  viene più interrotto dalla sospensione; lo schermo può spegnersi. Un interruttore nelle Impostazioni lo disattiva.
+* **Autoplay accanto a Genera:** l'interruttore **Riproduci i risultati appena creati** delle Impostazioni ora è anche
+  accanto a Genera in Parla, come **Autoplay: attivo / disattivato**. Se lo attivi mentre il parlato viene generato,
+  questo parte dall'inizio, dopo ciò che è già in riproduzione. Con l'autoplay attivo, il controllo del volume ora
+  appare prima delle prime parole.
+* **Spostati nel parlato mentre viene ancora generato:** la barra del lettore ora ha il cursore anche mentre un testo
+  viene generato. Fai clic o trascina nella parte già pronta per riascoltarla o andare avanti; prima si poteva solo
+  quando tutto il testo era pronto.
+* **Una coda in Parla:** Genera ora aggiunge il testo a una coda, anche mentre ne viene generato un altro. Mimvox genera
+  i testi uno dopo l’altro. La coda resta dopo il riavvio dell’app, e un testo che non riesce non ferma gli altri. La
+  nuova scheda Coda mostra il testo in corso, quelli in attesa e quelli completati, che restano nell’elenco anche dopo
+  il riavvio. Lì puoi sospendere la coda, rimuovere i testi in attesa e riprovare quelli non riusciti o fermati. Il
+  lettore segue la coda come una playlist, e la coda non interrompe mai un proprio testo in riproduzione; nella scheda
+  Coda puoi riprodurre qualsiasi testo che abbia già un audio. Se metti in pausa o chiudi il lettore, niente parte da
+  solo finché non premi riproduci, attivi Autoplay a lettore chiuso o aggiungi o riprovi un testo mentre nessun altro è
+  in attesa o in corso.
+* **Modificare un testo già in coda:** ogni riga della scheda Coda indica il suo modello vocale, e lì puoi darne un
+  altro a un testo in attesa, non riuscito o fermato. **Genera come prossimo** mette al primo posto un testo in attesa,
+  un clic su un testo lo mostra per intero e **Apri in Parla** lo riporta in Parla con le sue impostazioni.
+* **Più opzioni per i testi completati e non riusciti della coda:** **Genera di nuovo con…** genera ancora una volta un
+  testo completato con il modello che scegli, e le righe completate hanno **Esporta come…** e **Mostra nella cartella**.
+  **Riprova i non riusciti** rimette in coda tutti i testi non riusciti in una volta.
+* **Quanto manca nella coda:** la scheda Coda mostra quanti testi sono in attesa e, appena Mimvox sa quanto sono veloci
+  i loro modelli sul tuo computer, quanto ci vorrà all’incirca.
+* **Un modello che non sta in memoria non ferma gli altri testi:** il testo non riesce e ne indica il motivo, e comincia
+  il successivo. Se tutti gli altri testi in attesa richiedono lo stesso modello, la coda va invece in pausa e dice
+  perché, così non falliscono uno dopo l’altro. Riprende quando premi **Riprendi coda**, rimuovi quel testo o gli dai un
+  altro modello.
 * **Le voci di Design non suonano più ovattate:** in 39 delle lingue lette da dots.tts, una voce progettata prendeva il
   suono ovattato, «come in un tubo», della registrazione del madrelingua da cui impara la pronuncia. 48 di queste
   registrazioni sono state sostituite con registrazioni nitide.

@@ -34,8 +34,38 @@
   la barre du lecteur ne faisaient rien. Le lecteur rouvre maintenant la sortie et reprend au même endroit.
 * **Commercial est un seul interrupteur :** il se trouve maintenant en haut à gauche de la fenêtre et montre si le
   mode commercial est activé. Les onglets sont au milieu de la fenêtre.
-* **L’ordinateur reste éveillé pendant la lecture d’un livre ou l’entraînement d’une voix:** le travail n’est plus
-  interrompu par la mise en veille ; l’écran peut s’éteindre. Un interrupteur dans les Réglages le désactive.
+* **L’ordinateur reste éveillé pendant la synthèse vocale, la lecture d’un livre ou l’entraînement d’une voix :** le
+  travail n’est plus interrompu par la mise en veille ; l’écran peut s’éteindre. Un interrupteur dans les Réglages le
+  désactive.
+* **Lecture auto à côté de Générer :** l’interrupteur **Lire les résultats dès leur création** des Réglages est
+  désormais aussi à côté de Générer dans Parler, sous le nom **Lecture auto : activée / désactivée**. Activez-le pendant
+  la génération, et la parole est lue depuis le début, après ce qui est déjà en cours de lecture. Quand il est activé,
+  le réglage du volume apparaît désormais avant les premiers mots.
+* **Se déplacer dans la parole pendant qu’elle est générée :** la barre du lecteur a désormais son curseur aussi pendant
+  la génération d’un texte. Cliquez ou faites glisser dans la partie déjà prête pour la réécouter ou avancer ; avant, il
+  fallait attendre que tout le texte soit prêt.
+* **Une file d’attente dans Parler :** Générer ajoute désormais votre texte à une file d’attente, même pendant la
+  génération d’un autre. Mimvox génère les textes l’un après l’autre. La file est conservée après un redémarrage, et un
+  texte qui échoue n’arrête pas les autres. Le nouvel onglet File montre le texte en cours de génération, ceux qui
+  attendent et ceux qui sont terminés, qui restent dans la liste après un redémarrage. Vous pouvez y suspendre la file,
+  retirer des textes en attente et réessayer ceux qui ont échoué ou ont été arrêtés. Le lecteur suit la file comme une
+  playlist, et la file ne coupe jamais un de ses propres textes en cours de lecture ; dans l’onglet File, vous pouvez
+  écouter tout texte qui a déjà du son. Une fois le lecteur mis en pause ou fermé, rien ne démarre tout seul tant que
+  vous n’appuyez pas sur lecture, n’activez pas la lecture auto une fois le lecteur fermé ou n’ajoutez ni ne réessayez
+  un texte alors qu’aucun autre n’attend ni n’est en cours de génération.
+* **Modifier un texte déjà dans la file :** chaque ligne de l’onglet File indique son modèle vocal, et un texte qui
+  attend, a échoué ou a été arrêté peut y en recevoir un autre. **Générer ensuite** place un texte en attente en
+  premier, un clic sur un texte l’affiche en entier, et **Ouvrir dans « Parler »** le ramène dans Parler avec ses
+  réglages.
+* **Plus d’actions pour les textes terminés et en échec de la file :** **Générer à nouveau avec…** génère encore une
+  fois un texte terminé avec le modèle que vous choisissez, et les lignes terminées ont **Exporter sous…** et **Afficher
+  dans le dossier**. **Réessayer les échecs** remet tous les textes en échec dans la file en une fois.
+* **Ce qu’il reste dans la file :** l’onglet File indique combien de textes attendent et, dès que Mimvox connaît la
+  vitesse de leurs modèles sur votre ordinateur, combien de temps ils prendront environ.
+* **Un modèle qui ne tient pas en mémoire n’arrête pas les autres textes :** le texte échoue et indique la raison, et le
+  suivant commence. Si tous les autres textes en attente ont besoin du même modèle, la file se met plutôt en pause et
+  dit pourquoi, pour qu’ils n’échouent pas l’un après l’autre. Elle repart quand vous appuyez sur **Reprendre**, retirez
+  ce texte ou lui donnez un autre modèle.
 * **Les voix de Créer ne sonnent plus étouffées :** dans 39 des langues que lit dots.tts, une voix créée prenait le son
   étouffé, « comme dans un tuyau », de l’enregistrement du locuteur natif dont elle apprend la prononciation. 48 de ces
   enregistrements sont remplacés par des enregistrements clairs.

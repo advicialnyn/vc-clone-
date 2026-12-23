@@ -31,8 +31,35 @@
   artık çıkışı yeniden açıyor ve aynı yerden devam ediyor.
 * **Ticari tek bir anahtar:** artık pencerenin sol üstünde ve ticari modun açık olup olmadığını gösteriyor. Sekmeler
   pencerenin ortasında.
-* **Kitap okunurken veya ses eğitilirken bilgisayar uyanık kalıyor:** iş artık uyku moduyla kesilmiyor; ekran yine de
-  kapanabilir. Ayarlar'daki bir anahtar bunu kapatır.
+* **Konuşma oluşturulurken, kitap okunurken veya ses eğitilirken bilgisayar uyanık kalıyor:** iş artık uyku moduyla
+  kesilmiyor; ekran yine de kapanabilir. Ayarlar'daki bir anahtar bunu kapatır.
+* **Oluştur'un yanında otomatik oynatma:** Ayarlar'daki **Sonuçları oluştukça oynat** anahtarı artık Konuşma'da
+  Oluştur'un yanında da var: **Otomatik oynatma: açık / kapalı**. Konuşma oluşturulurken açarsanız konuşma, o sırada
+  çalan bittikten sonra baştan çalınır. Açıkken ses düzeyi denetimi artık ilk sözcüklerden önce görünür.
+* **Konuşma hâlâ oluşturulurken ileri geri sarın:** oynatıcı çubuğunda artık metin oluşturulurken de kaydırma düğmesi
+  var. Yeniden dinlemek veya ileri atlamak için hazır olan bölümün içinde tıklayın ya da sürükleyin; önceden bu yalnızca
+  metnin tamamı hazır olunca çalışıyordu.
+* **Konuşma'da kuyruk:** Oluştur artık metninizi, başka bir metin oluşturulurken bile kuyruğa ekler. Mimvox metinleri
+  birbiri ardına oluşturur. Kuyruk, uygulama yeniden başlatıldığında da korunur ve başarısız olan bir metin diğerlerini
+  durdurmaz. Yeni Kuyruk sekmesi, oluşturulan metni, bekleyenleri ve bitenleri gösterir; bitenler yeniden başlatmadan
+  sonra da listede kalır. Orada kuyruğu duraklatabilir, bekleyen metinleri kaldırabilir, başarısız olan veya
+  durdurulanları yeniden deneyebilirsiniz. Oynatıcı kuyruğu bir çalma listesi gibi izler ve kuyruk, çalan kendi metnini
+  asla yarıda kesmez; Kuyruk sekmesinde sesi olan her metni çalabilirsiniz. Oynatıcıyı duraklattığınızda veya
+  kapattığınızda, siz oynat düğmesine basana, oynatıcı kapalıyken otomatik oynatmayı açana ya da bekleyen veya
+  oluşturulan başka metin yokken bir metin ekleyene veya yeniden deneyene kadar hiçbir şey kendiliğinden başlamaz.
+* **Kuyruktaki bir metni değiştirin:** Kuyruk sekmesindeki her satır ses modelini gösterir; bekleyen, başarısız olan
+  veya durdurulan bir metne orada başka bir model verebilirsiniz. **Sıradaki olarak oluştur** bekleyen bir metni ilk
+  sıraya alır, bir metne tıklamak onu bütünüyle gösterir ve **Konuşma sekmesinde aç** onu ayarlarıyla birlikte
+  Konuşma'ya geri getirir.
+* **Kuyruktaki biten ve başarısız metinler için daha fazlası:** **Şununla yeniden oluştur…** biten bir metni seçtiğiniz
+  modelle bir kez daha oluşturur; biten satırlarda **Dışa aktar…** ve **Klasörde göster** vardır. **Başarısızları
+  yeniden dene** başarısız olan tüm metinleri tek seferde yeniden kuyruğa alır.
+* **Kuyrukta ne kadar kaldığı:** Kuyruk sekmesi kaç metnin beklediğini, Mimvox modellerin bilgisayarınızdaki hızını
+  öğrendiğinde de bunların yaklaşık ne kadar süreceğini gösterir.
+* **Belleğe sığmayan bir model diğer metinleri durdurmaz:** metin, nedeni gösterilerek başarısız olur ve sıradaki
+  başlar. Bekleyen diğer metinlerin hepsi aynı modele ihtiyaç duyuyorsa kuyruk bunun yerine duraklar ve nedenini söyler,
+  böylece metinler art arda başarısız olmaz. **Sürdür** düğmesine bastığınızda, o metni kaldırdığınızda veya ona başka
+  bir model verdiğinizde kuyruk devam eder.
 * **Tasarım sesleri artık boğuk duyulmuyor:** dots.tts'in okuduğu 39 dilde, tasarlanan ses telaffuzu öğrendiği anadili
   konuşanın kaydındaki boğuk, "boru içindeymiş gibi" sesi alıyordu. Bu kayıtlardan 48'i temiz kayıtlarla değiştirildi.
 * **ZONOS3-Mini ile Japonca, Korece ve Çince’de tam cümleler:** yavaş konuşan bir sesle ZONOS3-Mini cümlenin ortasında

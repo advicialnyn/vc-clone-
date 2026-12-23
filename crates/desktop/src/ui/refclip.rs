@@ -11,11 +11,11 @@ use crate::audio::{CaptureEvent, Recorder};
 use crate::engine::EngineMsg;
 use crate::i18n::{Said, t, tf, tn};
 use crate::state::{AppState, Screen};
-use crate::ui::components::{Button, Tone, accent_glass, glass_card, icon_el, icons, level_meter};
+use crate::ui::components::{self, Button, Tone, glass_card, icon_el, icons, level_meter};
 use crate::ui::lang;
 use crate::ui::playbar;
 use crate::ui::shell::{self, VoiceInfo};
-use crate::ui::theme::{Palette, motion, radius, ty};
+use crate::ui::theme::{Palette, radius, ty};
 use crate::ui::voices::kit::{self, BtnKind};
 
 #[derive(Clone, Debug, Default)]
@@ -297,9 +297,18 @@ fn adding_tmp(s: &AppState, code: &str) -> FullPath {
     dir.child(format!("reference-{code}-{stamp}.wav")).unwrap_or_else(|_| dir.join("reference.wav"))
 }
 
+pub(super) fn recording(s: &AppState) -> bool {
+    s.voices.refclip.adding.as_ref().is_some_and(|a| a.phase == AddPhase::Recording)
+}
+
 fn toggle_capture(s: &mut AppState) {
     let recording = s.voices.refclip.adding.as_ref().is_some_and(|a| a.recorder.is_some());
-    if recording { stop_capture(s) } else { start_capture(s) }
+    if recording {
+        stop_capture(s)
+    } else {
+        start_capture(s)
+    }
+    super::queue::listen::advance(s);
 }
 
 fn start_capture(s: &mut AppState) {
@@ -785,19 +794,8 @@ fn where_line(c: &Clip) -> String {
 }
 
 pub(super) fn play_button(p: &Palette, key: String, path: String, on: bool) -> El {
-    let b = el()
-        .key(key)
-        .role("button")
-        .label(if on { t("refclip.pause") } else { t("refclip.play") })
-        .size(36.0, 36.0)
-        .radius(18.0)
-        .center()
-        .hover(rune::Color::WHITE.alpha(0.1))
-        .focusable(true)
-        .motion(motion::UI)
-        .on_press(move |s: &mut AppState| toggle_play(s, &path))
-        .child(icon_el(if on { &icons::PAUSE } else { &icons::PLAY }, 15.0, p.on_accent));
-    accent_glass(*p, b)
+    let label = if on { t("refclip.pause") } else { t("refclip.play") };
+    components::play_button(*p, key, label, on, move |s| toggle_play(s, &path))
 }
 
 fn clip_row(s: &AppState, p: &Palette, key: &str, c: &Clip, action: Option<El>) -> El {
@@ -1564,6 +1562,7 @@ pub(super) const ASKED: &[shell::Asked] = &[
 mod made_clip_tests {
     use super::*;
     use crate::engine::protocol::{EngineError, Event};
+    use crate::ui::queue;
 
     fn designed() -> AppState {
         let mut s = AppState::default();
@@ -1658,8 +1657,21 @@ mod made_clip_tests {
         assert_eq!(super::super::modules::busy_job(&s), Some(t("modules.busy_speech")));
         s.speak.text = rune::TextEdit::new("Привет.");
         super::super::speak::generate(&mut s);
+        assert!(!queue::pump(&mut s));
         assert_eq!(asked(&s).len(), 1);
-        assert_eq!(toast(&s), t("speak.clip_busy"));
+        assert_eq!((s.queue.first_waiting(), toast(&s)), (Some(1), tf("queue.added", &[("n", &1)])));
+        on_engine(&mut s, &EngineMsg::Response { id: 1, result: Ok(json!({ "job": "job-3" })) });
+        assert!(!queue::pump(&mut s));
+        let done = json!({ "id": "me", "language": "ru", "duration_s": 7.4, "references": ["ru"] });
+        says(&mut s, "voices.make_reference.done", "job-3", done);
+        assert!(queue::pump(&mut s));
+        assert_eq!((asked(&s).last().unwrap().0.as_str(), s.queue.running()), ("tts.generate", Some(1)));
+    }
+
+    #[test]
+    fn an_engine_that_exits_ends_the_clip() {
+        let mut s = designed();
+        make_clip(&mut s, "ru");
         on_engine(&mut s, &EngineMsg::Exited { code: None, stderr_tail: String::new() });
         assert!(!making(&s));
     }

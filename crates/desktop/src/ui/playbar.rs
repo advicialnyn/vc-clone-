@@ -1,6 +1,7 @@
 //! The shared mini player: one track plays at a time, from any screen.
 
-use super::components::{Tone, accent_glass, badge, glass_edge, icon_el, icons};
+use super::components::{Button, Tone, accent_glass, badge, glass_edge, icon_el, icons};
+use super::queue::listen;
 use super::shell;
 use super::theme::{Palette, motion, radius, ty};
 use crate::i18n::{Said, t, tf};
@@ -46,6 +47,7 @@ pub struct Now {
     track: u64,
     /// The video this sound belongs to: its picture can show over the bar.
     pub video: Option<PathBuf>,
+    pub item: Option<u64>,
 }
 
 pub struct PlaybarState {
@@ -64,6 +66,11 @@ pub struct PlaybarState {
     /// 0..1, kept between runs; `muted` keeps the level to come back to.
     pub volume: f32,
     pub muted: bool,
+    /// Off once the user pauses or closes the player: the queue then starts no track by itself.
+    pub listening: bool,
+    /// With `Some`, opened files are kept here instead of being played; each counts as 10 s of sound.
+    #[cfg(test)]
+    pub opened: Option<Vec<PathBuf>>,
     /// The picture covers the screen between the header and the bar; otherwise it is a thumbnail in the bar.
     pub video_big: bool,
     /// The big picture took the window full screen; `video_full_seen`: the window has been full screen since.
@@ -86,6 +93,9 @@ impl Default for PlaybarState {
                 .and_then(|v| v.as_f64())
                 .map_or(1.0, |v| (v as f32).clamp(0.0, 1.0)),
             muted: super::onboarding::setting("player_muted").and_then(|v| v.as_bool()).unwrap_or(false),
+            listening: true,
+            #[cfg(test)]
+            opened: None,
             video_big: false,
             video_full: false,
             video_full_seen: false,
@@ -106,18 +116,42 @@ fn player_do(s: &AppState, f: impl FnOnce(&crate::audio::Player)) {
     }
 }
 
-fn start(s: &mut AppState, path: &Path, title: Said, what: Said, source: Source, live: bool) -> Result<(), String> {
-    // A stream that reported an error (the device went away) cannot play: open the output again first.
-    if s.player.as_ref().is_some_and(|p| shell::guard(|| p.error()).ok().flatten().is_some()) {
-        shell::restart_audio(s);
+#[cfg(test)]
+const OPENED_S: f32 = 10.0;
+
+/// The track's id and length in seconds.
+fn open(s: &mut AppState, path: &Path, live: bool) -> Result<(u64, f32), String> {
+    #[cfg(test)]
+    if let Some(opened) = &mut s.playbar.opened {
+        opened.push(path.to_path_buf());
+        return Ok((opened.len() as u64, OPENED_S));
     }
     let (looped, speed, volume) = (s.playbar.looped, s.playbar.speed, gain(s));
-    let (track, len_s) = player_call(s, |p| {
+    player_call(s, |p| {
         p.set_loop(looped);
         p.set_speed(speed);
         p.set_volume(volume);
         p.play(path, live)
-    })?;
+    })
+}
+
+/// Where the live track was, and its length with `path` at its end, in seconds.
+fn append(s: &mut AppState, path: &Path) -> Result<(f32, f32), String> {
+    #[cfg(test)]
+    if let (Some(opened), Some(n)) = (&mut s.playbar.opened, &s.playbar.now) {
+        opened.push(path.to_path_buf());
+        return Ok((n.pos_s, n.len_s + OPENED_S));
+    }
+    player_call(s, |p| Ok((p.position_s(), p.enqueue(path)?)))
+}
+
+fn start(s: &mut AppState, path: &Path, title: Said, what: Said, source: Source, live: bool) -> Result<(), String> {
+    s.queue.play_req = None;
+    // A stream that reported an error (the device went away) cannot play: open the output again first.
+    if s.player.as_ref().is_some_and(|p| shell::guard(|| p.error()).ok().flatten().is_some()) {
+        shell::restart_audio(s);
+    }
+    let (track, len_s) = open(s, path, live)?;
     s.playbar.now = Some(Now {
         path: path.to_path_buf(),
         title,
@@ -130,6 +164,7 @@ fn start(s: &mut AppState, path: &Path, title: Said, what: Said, source: Source,
         loaded: None,
         track,
         video: None,
+        item: None,
     });
     s.playbar.video_big = false;
     s.playbar.watch = Some((track, 0.0, shell::clock_now(s) + STALL_S));
@@ -139,12 +174,16 @@ fn start(s: &mut AppState, path: &Path, title: Said, what: Said, source: Source,
 
 fn restart_track(s: &mut AppState, n: &Now, at: f32) -> Result<(), String> {
     let video_big = s.playbar.video_big;
-    start(s, &n.path, n.title.clone(), n.what.clone(), n.source, n.live)?;
+    let parts = live_parts(s, n);
+    match &parts {
+        Some((id, parts)) => attach(s, *id, parts, n.title.get(), n.loaded)?,
+        None => start(s, &n.path, n.title.clone(), n.what.clone(), n.source, n.live)?,
+    }
     if let Some(m) = s.playbar.now.as_mut() {
-        m.video = n.video.clone();
+        (m.video, m.item) = (n.video.clone(), n.item);
     }
     s.playbar.video_big = video_big && n.video.is_some();
-    if at > 0.0 && !n.live {
+    if at > 0.0 && (!n.live || parts.is_some()) {
         seek(s, at);
         if let Some(m) = &s.playbar.now {
             s.playbar.watch = Some((m.track, m.pos_s, shell::clock_now(s) + STALL_S));
@@ -153,8 +192,20 @@ fn restart_track(s: &mut AppState, n: &Now, at: f32) -> Result<(), String> {
     Ok(())
 }
 
+/// The queue item a live track is and its parts made so far: all it takes to open the track again.
+fn live_parts(s: &AppState, n: &Now) -> Option<(u64, Vec<PathBuf>)> {
+    let (id, parts, ..) = super::speak::live_parts(s)?;
+    (n.live && n.item == Some(id) && !parts.is_empty()).then(|| (id, parts.to_vec()))
+}
+
 /// How long a started track may stay at 0:00 before the output is taken for stale.
 const STALL_S: f64 = 1.5;
+/// The player stops up to 42 ms before the end of a live track to wait for the next part.
+const WAIT_S: f32 = 0.05;
+
+fn waits(n: &Now, pos_s: f32) -> bool {
+    n.live && pos_s >= n.len_s - WAIT_S
+}
 
 /// The sound shows in the track editor's own row, not in the bar.
 fn in_row(s: &AppState) -> bool {
@@ -213,7 +264,7 @@ pub fn settle(s: &mut AppState, tx: &mut rune::Tx) -> bool {
         return false;
     };
     let pos = s.player.as_ref().and_then(|p| shell::guard(|| p.position_s()).ok()).unwrap_or(n.pos_s);
-    if (pos - from).abs() > 1e-3 {
+    if (pos - from).abs() > 1e-3 || waits(&n, pos) {
         return false;
     }
     if s.playbar.retried == Some(track) {
@@ -266,22 +317,67 @@ pub fn playing(s: &AppState, path: &Path) -> bool {
     s.playbar.now.as_ref().is_some_and(|n| n.status == Status::Playing && n.path == path)
 }
 
-pub fn play_live(s: &mut AppState, first: &Path, title: impl Into<Said>) -> Result<(), String> {
-    start(s, first, title.into(), Said::key("playbar.speak_live"), Source::Speak, true)
+/// Nothing is loaded, or the track has ended.
+pub fn free(s: &AppState) -> bool {
+    s.playbar.now.as_ref().is_none_or(|n| n.status == Status::Ended)
+}
+
+/// The queue item that plays while it is still being made.
+pub fn live_item(s: &AppState) -> Option<u64> {
+    s.playbar.now.as_ref().filter(|n| n.live)?.item
+}
+
+/// Plays a queue item that is still being made, from the start; `parts` are its files so far.
+pub fn attach(
+    s: &mut AppState,
+    item: u64,
+    parts: &[PathBuf],
+    title: String,
+    loaded: Option<f32>,
+) -> Result<(), String> {
+    let Some((first, rest)) = parts.split_first() else { return Err(t("playbar.not_played")) };
+    start(s, first, title.into(), Said::key("playbar.speak_live"), Source::Speak, true)?;
+    if let Some(n) = s.playbar.now.as_mut() {
+        n.item = Some(item);
+    }
+    for part in rest {
+        if let Err(e) = enqueue(s, part) {
+            eprintln!("mimvox: a part of the speech could not be played: {e}");
+        }
+    }
+    loading(s, loaded);
+    Ok(())
+}
+
+pub fn play_item(s: &mut AppState, item: u64, path: &Path, title: String) -> Result<(), String> {
+    start(s, path, title.into(), Said::key("playbar.speak_result"), Source::Speak, false)?;
+    if let Some(n) = s.playbar.now.as_mut() {
+        n.item = Some(item);
+    }
+    Ok(())
 }
 
 pub fn enqueue(s: &mut AppState, path: &Path) -> Result<(), String> {
     if !s.playbar.now.as_ref().is_some_and(|n| n.live) {
         return Err(t("playbar.not_streaming"));
     }
-    let len_s = player_call(s, |p| p.enqueue(path))?;
-    if let Some(n) = s.playbar.now.as_mut() {
-        n.len_s = len_s;
-        if n.status == Status::Ended {
-            n.status = Status::Playing;
-        }
-    }
+    let (pos_s, len_s) = append(s, path)?;
+    grown(s, pos_s, len_s);
     Ok(())
+}
+
+/// The live track is `len_s` long now; `pos_s` is where it was just before.
+fn grown(s: &mut AppState, pos_s: f32, len_s: f32) {
+    let now = shell::clock_now(s);
+    let Some(n) = s.playbar.now.as_mut() else { return };
+    let waited = waits(n, pos_s);
+    n.len_s = len_s;
+    if n.status == Status::Ended {
+        n.status = Status::Playing;
+    }
+    if waited && n.status == Status::Playing {
+        s.playbar.watch = Some((n.track, pos_s, now + STALL_S));
+    }
 }
 
 /// While streaming: how much of the text has been generated (0..1), `None` when not known. It only grows.
@@ -295,7 +391,7 @@ pub fn loading(s: &mut AppState, part: Option<f32>) {
 }
 
 /// With `take` (the finished take's playback file and title) the bar shows the track as that take. The length is
-/// final now, so the knob appears where the sound is.
+/// final now, so the knob goes to where the sound is on it.
 pub fn finish_live(s: &mut AppState, take: Option<(&Path, String)>) {
     if !s.playbar.now.as_ref().is_some_and(|n| n.live) {
         return;
@@ -344,6 +440,7 @@ pub fn resume(s: &mut AppState) {
     if n.status == Status::Playing {
         return;
     }
+    s.queue.play_req = None;
     let from = if n.status == Status::Ended { 0.0 } else { n.pos_s };
     if s.shell.scripted() {
         if let Some(m) = s.playbar.now.as_mut() {
@@ -356,7 +453,7 @@ pub fn resume(s: &mut AppState) {
     let errored = s.player.as_ref().is_some_and(|p| shell::guard(|| p.error()).ok().flatten().is_some());
     let loaded = !errored && s.player.as_ref().is_some_and(|p| shell::guard(|| p.resume()).unwrap_or(false));
     if !loaded {
-        if n.live {
+        if n.live && live_parts(s, &n).is_none() {
             s.playbar.now = None;
             return;
         }
@@ -378,10 +475,22 @@ pub fn resume(s: &mut AppState) {
 
 pub fn toggle_pause(s: &mut AppState) {
     match s.playbar.now.as_ref().map(|n| n.status) {
-        Some(Status::Playing) => pause(s),
-        Some(_) => resume(s),
+        Some(Status::Playing) => {
+            s.playbar.listening = false;
+            pause(s);
+        }
+        Some(_) => {
+            s.playbar.listening = true;
+            resume(s);
+        }
         None => {}
     }
+}
+
+/// The user's ×: the queue goes on in silence.
+pub fn close(s: &mut AppState) {
+    s.playbar.listening = false;
+    stop(s);
 }
 
 pub fn stop(s: &mut AppState) {
@@ -389,6 +498,7 @@ pub fn stop(s: &mut AppState) {
     s.playbar.now = None;
     s.playbar.watch = None;
     s.playbar.speed_menu = false;
+    s.queue.play_req = None;
 }
 
 pub fn stop_from(s: &mut AppState, source: Source) {
@@ -443,8 +553,21 @@ pub(super) fn scrub(s: &mut AppState, at: Option<f32>, done: bool) {
     }
 }
 
+/// The length the whole bar stands for: an estimate of the finished speech while a live track knows its `loaded` part.
+fn span_s(n: &Now) -> f32 {
+    match n.loaded {
+        Some(part) if n.live && part > 0.0 => n.len_s / part,
+        _ => n.len_s,
+    }
+}
+
+/// The position (seconds) a press at `part` (0..1) of the bar goes to.
+fn land_s(n: &Now, part: f32) -> f32 {
+    (part * span_s(n)).min(n.len_s)
+}
+
 pub fn seek(s: &mut AppState, pos_s: f32) {
-    let Some(n) = s.playbar.now.as_ref().filter(|n| !n.live) else { return };
+    let Some(n) = s.playbar.now.as_ref() else { return };
     let pos = pos_s.clamp(0.0, n.len_s);
     player_do(s, |p| p.seek(pos));
     if let Some(n) = s.playbar.now.as_mut() {
@@ -500,10 +623,22 @@ fn save_volume(s: &AppState) {
     super::onboarding::save_setting("player_muted", serde_json::json!(s.playbar.muted));
 }
 
+pub(super) fn autoplay_button(s: &AppState, p: Palette) -> El {
+    let on = s.settings.autoplay;
+    Button::new(if on { t("playbar.autoplay_on") } else { t("playbar.autoplay_off") })
+        .small()
+        .secondary()
+        .icon(if on { &icons::VOLUME } else { &VOLUME_OFF })
+        .key("autoplay")
+        .help(t("playbar.autoplay_help"))
+        .on_press(|s| super::settings::set_autoplay(s, !s.settings.autoplay))
+        .build(p)
+}
+
 const VOLUME_W: f32 = 72.0;
 const VOLUME_STEP: f32 = 0.05;
 
-fn volume(s: &AppState, p: Palette) -> El {
+pub(super) fn volume(s: &AppState, p: Palette) -> El {
     const TRACK: f32 = 4.0;
     const KNOB: f32 = 12.0;
     let v = gain(s);
@@ -733,6 +868,11 @@ pub(super) fn report(track: u64, pos_s: f32, len_s: f32, jumped: bool, at: std::
 
 /// UI thread. The knob goes to the new position without easing.
 pub(super) fn jump(track: u64, pos_s: f32, len_s: f32) {
+    // Tests run in parallel, and a slot with two writers at once can stay locked for good.
+    #[cfg(test)]
+    static ONE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    #[cfg(test)]
+    let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
     FEED.jump(track, pos_s, len_s, std::time::Instant::now());
 }
 
@@ -809,7 +949,13 @@ impl Glide {
         self.shown_s
     }
 
+    /// The part (0..1) of `n`'s bar to show at `now`. `n` can have a part of the speech that `h` does not know of yet.
+    fn part(&mut self, n: &Now, h: &Heard, speed: f32, now: std::time::Instant) -> f32 {
+        self.at(h, speed, now) / span_s(n)
+    }
+
     /// The fraction of the track to show now; `None` before any report.
+    #[cfg(windows)]
     pub(super) fn step(&mut self, speed: f32) -> Option<f32> {
         let h = heard().filter(|h| h.len_s > 0.0)?;
         Some(self.at(&h, speed, std::time::Instant::now()) / h.len_s)
@@ -827,16 +973,15 @@ fn glide(s: &mut AppState, tx: &mut rune::Tx) {
     // The seek strip moves the knob (Windows); a scripted run keeps its knob where the scene put it.
     let strip = STRIP.load(std::sync::atomic::Ordering::Relaxed);
     let Some(n) =
-        s.playbar.now.as_ref().filter(|n| n.status == Status::Playing && !n.live && !strip && !s.shell.scripted())
+        s.playbar.now.as_ref().filter(|n| {
+            n.status == Status::Playing && (!n.live || n.loaded.is_some()) && !strip && !s.shell.scripted()
+        })
     else {
         glide.rest();
         return;
     };
-    let track = n.track;
-    if heard().is_some_and(|h| h.track == track)
-        && let Some(frac) = glide.step(s.playbar.speed)
-    {
-        place(frac, false);
+    if let Some(h) = heard().filter(|h| h.track == n.track && h.len_s > 0.0) {
+        place(glide.part(n, &h, s.playbar.speed, std::time::Instant::now()), false);
     }
     let clock = tx.clock();
     tx.wake_at(((clock * GLIDE_HZ).floor() + 1.0) / GLIDE_HZ);
@@ -905,6 +1050,7 @@ fn on_ended(s: &mut AppState, track: u64) -> bool {
     n.status = Status::Ended;
     n.pos_s = n.len_s;
     super::book::on_track_ended(s);
+    listen::on_ended(s);
     true
 }
 
@@ -999,8 +1145,8 @@ pub(super) struct Place {
 
 /// Puts the knob where the sound is; true when the native strip draws it.
 fn follow(s: &AppState, p: Palette, n: &Now, at: Place) -> bool {
-    let frac = if n.len_s > 0.0 { (n.pos_s / n.len_s).clamp(0.0, 1.0) } else { 0.0 };
-    // While the speech is still generated the bar is a loading bar of its own, without the strip.
+    let frac = if n.len_s > 0.0 { (n.pos_s / span_s(n)).clamp(0.0, 1.0) } else { 0.0 };
+    // The strip does not know the estimated length of speech that is still generated.
     let native = strip(
         at.rail
             .filter(|_| !at.covered && !n.live && !s.shell.scripted())
@@ -1076,7 +1222,7 @@ pub(super) fn view(s: &AppState, p: Palette, at: Place) -> Option<El> {
         .gap(1.0)
         .child(text(n.title.get()).key("pb-name").font(ty::LABEL).color(p.text).truncate())
         .child(text(n.what.get()).font(ty::CAPTION).color(p.text_faint).truncate());
-    let close = round_button(p, "pb-close", &icons::CLOSE, &t("playbar.close"), false, stop);
+    let close = round_button(p, "pb-close", &icons::CLOSE, &t("playbar.close"), false, close);
     let video = n.video.is_some().then(|| thumbnail(s, p));
     // instant_changes: animating each position move with the layout springs kept the window (and its blurs)
     // redrawing at the display's full rate while anything played.
@@ -1138,7 +1284,9 @@ pub(super) fn row_view(
             // The bar below holds the sound of another tab: the rail of that name is its own.
             let key = if docked(s) { "pb-rest-rail" } else { RAIL };
             let frac = if rest.len > 0.0 { (rest.at / rest.len).clamp(0.0, 1.0) } else { 0.0 };
-            (clock(rest.at), clock(rest.len.round()), seek_bar(p, key, rest.at, rest.len, Knob::At(frac), rest.scrub))
+            let (len, scrub) = (rest.len, rest.scrub);
+            let land = move |s: &mut AppState, part: Option<f32>, done| scrub(s, part.map(|part| part * len), done);
+            (clock(rest.at), clock(len.round()), seek_bar(p, key, rest.at, len, None, Knob::At(frac), land))
         }
     };
     let word = word.map(|w| badge(p, &w, Tone::Accent));
@@ -1195,7 +1343,8 @@ type StripView<'a> = ([f32; 4], f32, Palette, &'a Now, f32, f32);
 /// Windows only. True when the strip shows the fill and the knob, so the bar must not.
 #[allow(unused_variables)]
 fn strip(over: Option<StripView>) -> bool {
-    #[cfg(windows)]
+    // Tests draw windows in parallel: each would hide the one strip that the test in `seekstrip` counts frames of.
+    #[cfg(all(windows, not(test)))]
     let shown = match over {
         Some((rail, scale, p, n, speed, frac)) => {
             let rgb = |c: Color| {
@@ -1216,7 +1365,7 @@ fn strip(over: Option<StripView>) -> bool {
             false
         }
     };
-    #[cfg(not(windows))]
+    #[cfg(not(all(windows, not(test))))]
     let shown = false;
     STRIP.store(shown, std::sync::atomic::Ordering::Relaxed);
     shown
@@ -1239,21 +1388,38 @@ enum Knob {
 }
 
 fn track_bar(p: Palette, n: &Now, native: bool) -> El {
-    if n.live {
-        return loading_bar(p, n.loaded, TRACK, KNOB);
+    if n.live && n.loaded.is_none() {
+        return loading_bar(p, TRACK, KNOB);
     }
-    seek_bar(p, RAIL, n.pos_s, n.len_s, if native { Knob::Native } else { Knob::Live }, scrub)
+    let land = |s: &mut AppState, part: Option<f32>, done: bool| {
+        let at = part.and_then(|part| Some(land_s(s.playbar.now.as_ref()?, part)));
+        scrub(s, at, done);
+    };
+    let how = if native { Knob::Native } else { Knob::Live };
+    seek_bar(p, RAIL, n.pos_s, span_s(n), n.loaded.filter(|_| n.live), how, land)
 }
 
+/// `made`: the part (0..1) of the speech that is there while the rest is still generated. `scrub` gets the part of the
+/// bar that is pressed.
 fn seek_bar(
     p: Palette,
     key: &str,
     pos: f32,
     len: f32,
+    made: Option<f32>,
     how: Knob,
     scrub: impl Fn(&mut AppState, Option<f32>, bool) + Clone + 'static,
 ) -> El {
     let native = how == Knob::Native;
+    let loaded = made.map(|part| {
+        el().key("pb-loaded")
+            .pin(Some(0.0), Some(0.0), None, None)
+            .h(TRACK)
+            .w_frac(part)
+            .radius(TRACK / 2.0)
+            .gradient(p.accent_top, p.accent)
+            .opacity(0.6)
+    });
     let knob = el()
         .key("pb-knob")
         .size(KNOB, KNOB)
@@ -1280,6 +1446,7 @@ fn seek_bar(
         .fill(p.well)
         .border(1.0, p.well_rim)
         .clip_rounded(TRACK / 2.0)
+        .children(loaded)
         .child(fill);
     let groove = if native {
         el().key("pb-track")
@@ -1302,31 +1469,37 @@ fn seek_bar(
         .grow(1.0)
         .min_w(SEEK_MIN_W)
         .range_value(f64::from(pos), 0.0, f64::from(len.max(0.01)))
-        .a11y_value(tf("playbar.position_value", &[("pos", &clock(pos)), ("len", &clock(len))]))
+        .a11y_value(tf(
+            "playbar.position_value",
+            &[("pos", &clock(pos)), ("len", &if made.is_some() { "…".to_owned() } else { clock(len) })],
+        ))
         .child(track);
     let step = scrub.clone();
     hit.focusable(true)
         .cursor(rune::Cursor::Pointer)
         .on_step(move |s: &mut AppState, steps, _| {
-            step(s, Some((pos + steps as f32 * STEP_S).clamp(0.0, len)), true);
+            step(s, Some(((pos + steps as f32 * STEP_S) / len.max(0.01)).clamp(0.0, 1.0)), true);
         })
         .on_drag(move |s: &mut AppState, d: &mut Drag, tx| {
             let inner = (d.w - KNOB).max(1.0);
-            let at = ((d.x - KNOB / 2.0) / inner).clamp(0.0, 1.0) * len;
+            let part = ((d.x - KNOB / 2.0) / inner).clamp(0.0, 1.0);
             if d.phase == Phase::Move {
                 tx.instant();
             }
-            scrub(s, (!d.cancelled()).then_some(at), d.cancelled() || d.phase == Phase::Up);
+            scrub(s, (!d.cancelled()).then_some(part), d.cancelled() || d.phase == Phase::Up);
         })
 }
 
-/// The length is not known until the whole text is generated: the rail fills as it is, with no knob.
-fn loading_bar(p: Palette, loaded: Option<f32>, track: f32, knob: f32) -> El {
-    let part = el().key("pb-loaded").h(track).radius(track / 2.0).gradient(p.accent_top, p.accent).opacity(0.6);
-    let part = match loaded {
-        Some(v) => part.w_frac(v),
-        None => part.w_frac(0.32).looping(rune::LoopSpec::slide(1.5, [-1.0, 0.0], [3.2, 0.0])),
-    };
+/// How much of the text is generated is not known: the rail shows only that work goes on, with no knob.
+fn loading_bar(p: Palette, track: f32, knob: f32) -> El {
+    let part = el()
+        .key("pb-loaded")
+        .h(track)
+        .w_frac(0.32)
+        .radius(track / 2.0)
+        .gradient(p.accent_top, p.accent)
+        .opacity(0.6)
+        .looping(rune::LoopSpec::slide(1.5, [-1.0, 0.0], [3.2, 0.0]));
     let groove = el()
         .key("pb-track")
         .pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0))
@@ -1335,7 +1508,7 @@ fn loading_bar(p: Palette, loaded: Option<f32>, track: f32, knob: f32) -> El {
         .border(1.0, p.well_rim)
         .clip_rounded(track / 2.0)
         .child(part);
-    let bar = col()
+    col()
         .key("pb-seek")
         .role("progressbar")
         .label(t("playbar.generating"))
@@ -1346,13 +1519,7 @@ fn loading_bar(p: Palette, loaded: Option<f32>, track: f32, knob: f32) -> El {
         .justify_center()
         .grow(1.0)
         .min_w(SEEK_MIN_W)
-        .child(el().key(RAIL).w_full().h(track).child(groove));
-    match loaded {
-        Some(v) => {
-            bar.range_value(f64::from((v * 100.0).round()), 0.0, 100.0).a11y_value(format!("{:.0} %", v * 100.0))
-        }
-        None => bar,
-    }
+        .child(el().key(RAIL).w_full().h(track).child(groove))
 }
 
 /// The video's big picture, then the open menu over it. `row_h`: from the top of the row that holds the player to the
@@ -1579,10 +1746,12 @@ pub fn scene_now(
         loaded: None,
         track: 0,
         video: None,
+        item: None,
     });
 }
 
 pub fn scene_live(s: &mut AppState, title: &str, pos_s: f32, len_s: f32, loaded: Option<f32>) {
+    let item = super::speak::live_parts(s).map(|(id, ..)| id);
     scene_now(
         s,
         "/tmp/job1/chunk0.wav",
@@ -1596,6 +1765,7 @@ pub fn scene_live(s: &mut AppState, title: &str, pos_s: f32, len_s: f32, loaded:
     if let Some(n) = s.playbar.now.as_mut() {
         n.live = true;
         n.loaded = loaded;
+        n.item = item;
     }
 }
 
@@ -1744,6 +1914,7 @@ mod tests {
             loaded: None,
             track: 1,
             video: None,
+            item: None,
         }
     }
 
@@ -1855,6 +2026,18 @@ mod tests {
         assert!((glide.at(&h, 2.0, t0 + secs(0.1)) - 1.2).abs() < 1e-3);
     }
 
+    #[test]
+    fn a_new_part_of_live_speech_does_not_move_the_knob_ahead() {
+        let t0 = Instant::now();
+        let mut glide = Glide::new();
+        let h = Heard { track: 1, pos_s: 5.0, len_s: 10.0, at: t0, jump: 1 };
+        let mut n = Now { loaded: Some(0.25), ..track(5.0, 10.0, true) };
+        assert_eq!(glide.part(&n, &h, 1.0, t0), 0.125);
+        // The audio thread has not reported the new length yet.
+        (n.len_s, n.loaded) = (20.0, Some(0.5));
+        assert_eq!(glide.part(&n, &h, 1.0, t0), 0.125);
+    }
+
     fn ms(v: u64) -> Duration {
         Duration::from_millis(v)
     }
@@ -1952,6 +2135,7 @@ mod tests {
             loaded: None,
             track: 1,
             video: Some("/tmp/dub.mp4".into()),
+            item: None,
         };
         s.playbar.now = Some(now);
         s.playbar.video_big = true;
@@ -1990,6 +2174,111 @@ mod tests {
         assert_eq!(total(n), "0:14");
         loading(&mut s, Some(0.5));
         assert!(s.playbar.now.as_ref().unwrap().loaded.is_none());
+    }
+
+    #[test]
+    fn a_live_bar_stands_for_the_estimated_full_length() {
+        let mut s = AppState::default();
+        scene_live(&mut s, "x", 5.0, 20.0, Some(0.25));
+        assert_eq!(span_s(s.playbar.now.as_ref().unwrap()), 80.0);
+        scene_live(&mut s, "x", 5.0, 20.0, None);
+        assert_eq!(span_s(s.playbar.now.as_ref().unwrap()), 20.0);
+    }
+
+    #[test]
+    fn a_live_track_seeks_only_inside_what_is_made() {
+        let mut s = AppState::default();
+        scene_live(&mut s, "x", 5.0, 20.0, Some(0.25));
+        seek(&mut s, 12.0);
+        assert_eq!(s.playbar.now.as_ref().unwrap().pos_s, 12.0);
+        seek(&mut s, 60.0);
+        assert_eq!(s.playbar.now.as_ref().unwrap().pos_s, 20.0);
+    }
+
+    #[test]
+    fn a_drag_past_the_made_part_lands_at_its_end() {
+        let mut s = AppState::default();
+        scene_live(&mut s, "x", 5.0, 20.0, Some(0.25));
+        let n = s.playbar.now.as_ref().unwrap();
+        assert_eq!(land_s(n, 0.125), 10.0);
+        assert_eq!(land_s(n, 0.75), 20.0);
+        assert_eq!(land_s(&track(0.0, 20.0, false), 0.75), 15.0);
+    }
+
+    #[test]
+    fn a_live_track_waiting_at_its_end_is_not_a_stalled_output() {
+        let mut s = AppState::default();
+        let mut tx = rune::Tx::default();
+        for (pos, stalled) in [(20.0, false), (19.96, false), (12.0, true)] {
+            s.playbar.now = Some(Now { status: Status::Playing, ..track(pos, 20.0, true) });
+            s.playbar.watch = Some((1, pos, 1.5));
+            s.playbar.retried = Some(1);
+            s.shell.now = 1.6;
+            assert_eq!(settle(&mut s, &mut tx), stalled, "at {pos}");
+            assert!(s.playbar.watch.is_none());
+        }
+    }
+
+    #[test]
+    fn the_next_part_of_a_waiting_live_track_arms_the_stall_watch() {
+        let mut s = AppState::default();
+        let mut tx = rune::Tx::default();
+        s.shell.now = 10.0;
+        // `pos_s` of the bar is only as fine as the time shown; the player's position counts.
+        let waiting = Now { status: Status::Playing, ..track(19.0, 20.0, true) };
+        s.playbar.now = Some(waiting.clone());
+        grown(&mut s, 19.97, 26.0);
+        assert_eq!(s.playbar.watch, Some((1, 19.97, 10.0 + STALL_S)));
+        assert_eq!(s.playbar.now.as_ref().unwrap().len_s, 26.0);
+
+        // The output is dead: the new part does not play, and the user is told.
+        s.playbar.now.as_mut().unwrap().pos_s = 19.97;
+        s.playbar.retried = Some(1);
+        s.shell.now = 11.6;
+        assert!(settle(&mut s, &mut tx));
+        assert!(!s.shell.toasts.is_empty());
+
+        for (status, pos) in [(Status::Playing, 12.0), (Status::Paused, 19.97)] {
+            s.playbar.now = Some(Now { status, ..waiting.clone() });
+            grown(&mut s, pos, 26.0);
+            assert!(s.playbar.watch.is_none(), "{status:?} at {pos}");
+        }
+    }
+
+    #[test]
+    fn a_live_item_opens_again_with_all_its_parts_where_it_was() {
+        let mut s = AppState::default();
+        s.playbar.opened = Some(Vec::new());
+        let parts = ["c0", "c1", "c2"].map(PathBuf::from);
+        crate::ui::speak::making(&mut s, 4, &parts);
+        attach(&mut s, 4, &parts, "x".into(), Some(0.5)).unwrap();
+        seek(&mut s, 24.0);
+        s.shell.now = 5.0;
+        let n = s.playbar.now.clone().unwrap();
+        s.playbar.opened = Some(Vec::new());
+        restart_track(&mut s, &n, 24.0).unwrap();
+        assert_eq!(s.playbar.opened.as_deref(), Some(&parts[..]));
+        let m = s.playbar.now.as_ref().unwrap();
+        assert_eq!((m.item, m.live, m.loaded, m.pos_s, m.len_s), (Some(4), true, Some(0.5), 24.0, 30.0));
+        assert_eq!(s.playbar.watch, Some((m.track, 24.0, 5.0 + STALL_S)));
+    }
+
+    #[test]
+    fn only_the_user_turns_listening_off_and_on() {
+        let mut s = AppState::default();
+        scene_playing(&mut s);
+        stop(&mut s);
+        assert!(s.playbar.listening);
+        scene_playing(&mut s);
+        toggle_pause(&mut s);
+        toggle_pause(&mut s);
+        assert!(s.playbar.listening, "also with a track that is not the queue's");
+        toggle_pause(&mut s);
+        assert!(!s.playbar.listening);
+        close(&mut s);
+        assert!(!s.playbar.listening && s.playbar.now.is_none());
+        super::super::settings::set_autoplay(&mut s, true);
+        assert!(s.playbar.listening);
     }
 
     #[test]

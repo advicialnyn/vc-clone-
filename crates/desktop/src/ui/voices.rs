@@ -90,12 +90,15 @@ pub fn voice_name<'a>(s: &'a AppState, id: &str) -> Option<&'a str> {
 }
 
 pub fn select(s: &mut AppState, id: &str) {
+    crate::ui::speak::voice_picked(s);
     let greyed = s.shell.voices.iter().any(|v| v.id == id && licence::personal_only(s, Item::Voice(v)).is_some());
     if s.shell.active_voice.as_deref() == Some(id) || greyed || licence::asks_origin(s, id, Pick::Active) {
         return;
     }
     s.shell.active_voice = Some(id.to_string());
-    crate::ui::onboarding::save_active_voice(Some(id));
+    if !s.shell.scripted() {
+        crate::ui::onboarding::save_active_voice(Some(id));
+    }
 }
 
 /// The user's word for a voice that does not tell where it comes from. False when the engine did not get it.
@@ -129,6 +132,7 @@ pub fn settle(s: &mut AppState) -> bool {
             changed = true;
         }
     }
+    changed |= shell::voices_listed(s) && crate::ui::speak::voices_listed(s);
     crate::ui::refclip::settle(s) | changed
 }
 

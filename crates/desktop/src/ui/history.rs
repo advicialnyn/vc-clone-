@@ -146,7 +146,7 @@ pub fn settle(s: &mut AppState) -> bool {
     false
 }
 
-fn playable_now(play: &Path) -> bool {
+pub(super) fn playable_now(play: &Path) -> bool {
     play.extension().is_some_and(|e| e.eq_ignore_ascii_case("wav")) && FullPath::full(play).is_ok_and(|p| p.is_file())
 }
 
@@ -170,6 +170,11 @@ pub fn fetch_play(s: &mut AppState, kind: Kind, id: u64, file: &Path, play: &Pat
         None => shell::toast(s, Tone::Danger, shell::engine_down(s, t("history.play_no_engine"))),
     }
     true
+}
+
+/// The engine's answer plays the result the user pressed.
+pub(super) fn fetching_play(s: &AppState) -> bool {
+    !s.history.play.is_empty()
 }
 
 pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
