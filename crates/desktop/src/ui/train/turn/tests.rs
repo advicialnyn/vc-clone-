@@ -805,6 +805,7 @@ fn the_waiting_page_says_why_it_waits() {
     add(&mut rt.state);
     redraw(&mut rt);
     assert!(says(&rt, &t("train.waiting_title")) && says(&rt, &t("queue.paused_note")));
+    assert!(!says(&rt, &tf("train.sub_training", &[("name", &"My voice")])), "it only waits");
 
     let mut s = app();
     models(&mut s, "loading");

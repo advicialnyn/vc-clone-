@@ -617,7 +617,10 @@ pub fn view(s: &AppState, cx: &mut Cx<AppState>) -> El {
         _ => running_for.or(active_name.clone()),
     };
     let paused = voices::active_voice_info(s).filter(|_| *phase == Phase::Idle).and_then(|v| turn::paused_of(s, v));
+    let waits = voices::active_voice(s).and_then(|voice| turn::of_voice(s, voice));
+    let waits = waits.filter(|item| item.status == super::queue::Status::Waiting);
     let sub = match &name {
+        Some(_) if waits.is_some() && *phase == Phase::Idle => t("train.sub_no_voice"),
         Some(n) if paused.is_some() => tf("train.sub_paused", &[("name", n)]),
         Some(n) => tf("train.sub_training", &[("name", n)]),
         None => t("train.sub_no_voice"),
@@ -626,8 +629,6 @@ pub fn view(s: &AppState, cx: &mut Cx<AppState>) -> El {
     let fallback = t("train.voice_fallback");
     let name_or = name.as_deref().unwrap_or(&fallback);
 
-    let waits = voices::active_voice(s).and_then(|voice| turn::of_voice(s, voice));
-    let waits = waits.filter(|item| item.status == super::queue::Status::Waiting);
     match phase {
         Phase::Idle if !super::setuprun::has(s, "training") => {
             body = body.child(super::setuprun::install_card(s, p, "training", ""));
