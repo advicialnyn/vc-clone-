@@ -2,6 +2,11 @@ name: Fresh setup
 
 on:
   workflow_call:
+    inputs:
+      # Without it the macOS job ends at once on Linux.
+      mac:
+        type: boolean
+        default: false
   workflow_dispatch:
 
 permissions:
@@ -14,7 +19,7 @@ concurrency:
 jobs:
   setup:
     name: ${{ matrix.name }}
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ matrix.os || 'ubuntu-latest' }}
     timeout-minutes: 120
     strategy:
       fail-fast: false
@@ -22,7 +27,7 @@ jobs:
         include:
           - { name: Linux, os: ubuntu-latest, backend: cpu }
           - { name: Windows, os: windows-latest, backend: cpu }
-          - { name: macOS, os: macos-latest, backend: cpu }
+          - { name: macOS, os: "${{ (inputs.mac || github.event_name == 'workflow_dispatch') && 'macos-latest' || '' }}", backend: cpu }
           - { name: Windows CUDA, os: windows-latest, backend: cuda }
           - { name: Linux CUDA, os: ubuntu-latest, backend: cuda }
           - { name: Windows ROCm, os: windows-latest, backend: rocm }
@@ -37,18 +42,22 @@ jobs:
         working-directory: app dir
     steps:
       - uses: actions/checkout@v7
+        if: matrix.os
         with:
           path: app dir
 
       - uses: astral-sh/setup-uv@v10.3.3
+        if: matrix.os
         with:
           version: "0.13.13"
           enable-cache: false
 
       - name: Free space before
+        if: matrix.os
         run: df -h "$RUNNER_TEMP"
 
       - name: Setup on an empty data folder
+        if: matrix.os
         run: |
           unset UV_CACHE_DIR
           profile="$RUNNER_TEMP/profile"
@@ -67,6 +76,7 @@ jobs:
           if [[ ! -f "$location" ]]; then echo "::error::setup wrote no $location"; exit 1; fi
 
       - name: Check the runtime
+        if: matrix.os
         run: |
           export LC_ALL=C
           runtime="$RUNNER_TEMP/data dir/runtime"
@@ -133,7 +143,7 @@ jobs:
           exit $status
 
       - name: Disk use
-        if: always()
+        if: always() && matrix.os
         run: |
           df -h "$RUNNER_TEMP"
           du -sh "$RUNNER_TEMP/data dir" "$RUNNER_TEMP/data dir"/* "$RUNNER_TEMP/data dir/runtime"/* 2>/dev/null || true
