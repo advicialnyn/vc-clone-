@@ -1253,12 +1253,18 @@ waits, the Book screen says so and has **Remove**. The same thing of a book cann
   chapters itself when its turn comes. A search of its own is for seeing who speaks first, or for voices that suit the
   characters.
 - **Generate** for a role makes the voice when its turn comes. You can add the book right after it: the book is then
-  read with the new voice. If the voice could not be made, the book fails and its row says which voice it lacks. When a
-  search waits too, Generate uses what the search finds.
+  read with the new voice, never with the one the role had before. If the voice was not made, the book fails and its row
+  names the role: choose a voice for it in the book, then press **Try again**. When a search waits too, Generate uses
+  what the search finds.
+- **A voice you choose for the role meanwhile** stays, and the book that waits is read with it. The generated voice is
+  then one more voice under **Book voices**.
 - **Read this chapter again** also works while the book is read or waits: the chapter is read again after that, and its
   old sound file stays until then. When you pause the book, or when it fails, the chapter waits until you resume the
   book or press **Resume** on the chapter's row. **Cancel** ends it with the book. Reading a chapter of a paused book
-  again also reads the chapters the book has left.
+  again also reads the chapters the book has left. The Book screen says on one line which chapters wait, with the
+  numbers of its list; when several wait, take a single one out in the Queue tab.
+- **New chapters** of a book that you added while a chapter waited to be read again are read after it. A pause holds
+  them and **Cancel** ends them, like the chapters to read again.
 - **After a restart** a search or a voice that was being made starts again from its beginning.
 - **When the book is gone** from **Your books** at its turn, the item fails, and the next one starts.
 
@@ -1326,6 +1332,9 @@ with. While something is being made or waits, the button reads **Add to queue**.
 the next take at once; the takes that wait are listed under the button, each with **Remove**.
 
 - **A finished take** is in Design's list, as before; its row plays it and opens Design.
+- **Only the last 40 takes that you did not keep stay**, and the voices generated for a book's roles count too: after a
+  long night, press **Keep** on what you like. The row of a deleted take says *This take is no longer in Design* and has
+  no play button.
 - **Stop** ends the take being made. After a restart, a take that was being made starts again from its beginning.
 - **Commercial mode:** a take is made in the mode that is on when its turn comes. When that mode does not allow its model,
   the take fails, and its row says why.
@@ -1554,12 +1563,11 @@ after closing the app.
 5. **Pause** stops at once and frees the GPU (Speak, Edit and training wait while a book is read); **Resume**
    continues from the sentence where it stopped. **Cancel** stops and drops the unfinished chapter (finished chapters
    stay; Resume starts that chapter again). **Open folder** shows the files.
-6. While the book is paused or finished, **Change voice** reads it on with another voice: when chapters are already
-   made, choose **Read all chapters again** or keep them and read only the rest with the new voice (an unfinished
-   chapter always starts again, so no chapter mixes two voices). The circular arrow on a finished chapter reads that
-   chapter again, also while the book is read: it then waits in [the queue](#books-in-the-queue). Either way the book
-   goes on reading when its turn comes, and the old chapter files are replaced. A book read with several voices asks
-   first which one to change: **Narrator**, **Men** or **Women**.
+6. To go on with another voice, pause the book, choose the voice for the **Narrator**, **Men** or **Women** and press
+   **Resume**: the chapters that are read keep theirs. The circular arrow on a finished chapter reads that chapter again
+   with the voices chosen now, also while the book is read: it then waits in [the queue](#books-in-the-queue). The book
+   goes on reading when its turn comes, and the old chapter file is replaced. To read a whole book with another voice,
+   press the arrow on each of its chapters.
 7. Reading happens in the book you set up: each chapter read gets a ✓ with ▶ to play it and ↻ to read it again, and
    **Read the book** later reads the ticked chapters not read yet into the same book and folder, with the voices set
    then. A chapter's file has the chapter's number in the whole file, also when others are not ticked: a book of
