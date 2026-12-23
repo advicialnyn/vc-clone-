@@ -227,7 +227,10 @@ the quick check, and only then delete the old directory.
                                              #  {"version":1,"paused","paused_why","next_id","items"}; "paused_why" is the reason
                                              #  shown when a model did not fit in memory, else null; an item holds its tts.generate
                                              #  params and status, a finished one the path of its result in outputs/, not a copy (see Speech);
-                                             #  a path inside <data> is saved relative to it, with "/" on every system
+                                             #  a path inside <data> is saved relative to it, with "/" on every system.
+                                             #  An item with a "kind" other than "speak" (a missing one means "speak"), or one
+                                             #  that does not parse, is not shown or run and is written back as it was, after
+                                             #  the others. "next_id" stays above the ids of all items
 <data>/queue.unreadable.json                 # a queue.json the app could not read (damaged, or of a newer version), set aside;
                                              #  the app then starts with an empty queue
 <data>/engine.lock                           # OS file lock held by the app or mimvox-server while its engine runs (and by the engine on Unix)

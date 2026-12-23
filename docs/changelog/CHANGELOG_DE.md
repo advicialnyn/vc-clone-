@@ -35,6 +35,10 @@
 * **Wiedergabe geht nach einem Wechsel des Audiogeräts weiter:** verschwand die Audioausgabe, während ein Titel pausiert
   war (der Computer schlief, Kopfhörer wurden abgezogen), taten Abspielen und die Leertaste in der Player-Leiste nichts.
   Der Player öffnet die Ausgabe jetzt neu und spielt an derselben Stelle weiter.
+* **Eine gehaltene Leertaste zählt einmal:** Wer die Leertaste gedrückt hielt, startete und beendete die Aufnahme immer
+  wieder, sodass sie beim Vorlesen aus sein konnte; im Player wechselte sie ständig zwischen Wiedergabe und Pause.
+* **Ohne Rauschen gehört zur richtigen Aufnahme:** Wurde ein Teil neu aufgenommen, während die vorige Aufnahme noch
+  geprüft wurde, konnte **Ohne Rauschen** die falsche Aufnahme abspielen.
 * **Kommerziell ist ein einzelner Schalter:** er steht jetzt links oben im Fenster und zeigt, ob der kommerzielle
   Modus an oder aus ist. Die Tabs stehen in der Mitte des Fensters.
 * **Der Computer bleibt wach, während Sprache erzeugt, ein Buch gelesen oder eine Stimme trainiert wird:** die Arbeit

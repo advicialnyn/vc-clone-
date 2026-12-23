@@ -272,7 +272,7 @@ pub(in crate::ui) mod tests {
 
     fn file(items: Vec<Item>) -> store::File {
         let next_id = items.iter().map(|i| i.id).max().unwrap_or(0) + 1;
-        store::File { version: 1, paused: false, paused_why: None, next_id, items }
+        store::File { version: 1, paused: false, paused_why: None, next_id, items, kept: Vec::new() }
     }
 
     #[test]

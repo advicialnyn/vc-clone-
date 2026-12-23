@@ -1,6 +1,7 @@
 use super::{Item, QueueState, Status};
 use crate::engine::path::FullPath;
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Serialize, Serializer};
+use serde_json::value::RawValue;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -8,14 +9,65 @@ use std::sync::{Arc, Mutex};
 
 pub const VERSION: u32 = 1;
 
-#[derive(Serialize, Deserialize)]
+#[derive(Deserialize)]
+#[serde(from = "Saved<Box<RawValue>>")]
 pub struct File {
     pub version: u32,
     pub paused: bool,
-    #[serde(default)]
     pub paused_why: Option<String>,
     pub next_id: u64,
     pub items: Vec<Item>,
+    /// Items this version cannot read, as they are in the file.
+    pub kept: Vec<Box<RawValue>>,
+}
+
+#[derive(Serialize, Deserialize)]
+struct Saved<I> {
+    version: u32,
+    paused: bool,
+    #[serde(default)]
+    paused_why: Option<String>,
+    next_id: u64,
+    items: Vec<I>,
+}
+
+impl From<Saved<Box<RawValue>>> for File {
+    fn from(saved: Saved<Box<RawValue>>) -> File {
+        #[derive(Deserialize)]
+        struct Id {
+            id: u64,
+        }
+        let ids = saved.items.iter().filter_map(|i| serde_json::from_str::<Id>(i.get()).ok());
+        let next_id = ids.map(|i| i.id.saturating_add(1)).fold(saved.next_id, u64::max);
+        let (mut items, mut kept) = (Vec::new(), Vec::new());
+        for raw in saved.items {
+            match serde_json::from_str(raw.get()) {
+                Ok(item) => items.push(item),
+                Err(_) => kept.push(raw),
+            }
+        }
+        File { version: saved.version, paused: saved.paused, paused_why: saved.paused_why, next_id, items, kept }
+    }
+}
+
+impl Serialize for File {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        #[derive(Serialize)]
+        #[serde(untagged)]
+        enum Line<'a> {
+            Known(&'a Item),
+            Kept(&'a RawValue),
+        }
+        let known = self.items.iter().map(Line::Known);
+        Saved {
+            version: self.version,
+            paused: self.paused,
+            paused_why: self.paused_why.clone(),
+            next_id: self.next_id,
+            items: known.chain(self.kept.iter().map(|raw| Line::Kept(raw))).collect(),
+        }
+        .serialize(serializer)
+    }
 }
 
 pub fn path() -> Option<FullPath> {
@@ -203,6 +255,87 @@ mod tests {
         }
         folder.path().write([0xff, 0xfe]).unwrap();
         assert!(matches!(open(&folder.path(), ""), (None, true)));
+    }
+
+    const CLOUD: &str = r#"{ "id": 40, "kind": "cloud", "added": 1797978186.5440001, "job": {"z":1, "a":[2]},
+        "path":"outputs\\cloud.wav" }"#;
+    const DAMAGED: [&str; 3] = [r#"{"id":41,"text":7}"#, r#"{"id":"x"}"#, "null"];
+
+    /// A file with the known `items` among those no version up to this one knows.
+    fn mixed(items: &[String]) -> String {
+        let mut lines = vec![CLOUD.to_owned()];
+        lines.extend_from_slice(items);
+        lines.extend(DAMAGED.map(str::to_owned));
+        format!(r#"{{"version":1,"paused":false,"next_id":3,"items":[{}]}}"#, lines.join(","))
+    }
+
+    fn raw(kept: &[Box<RawValue>]) -> Vec<&str> {
+        kept.iter().map(|raw| raw.get()).collect()
+    }
+
+    fn kept() -> Vec<&'static str> {
+        [CLOUD].into_iter().chain(DAMAGED).collect()
+    }
+
+    #[test]
+    fn items_this_version_cannot_read_are_written_back_as_they_were() {
+        let folder = Folder::new("kinds");
+        let mut old = QueueState::default();
+        old.add(new("a"), 1.0);
+        old.add(new("b"), 2.0);
+        let known: Vec<String> = old.items.iter().map(|i| serde_json::to_string(i).unwrap()).collect();
+        folder.write(&mixed(&known));
+
+        let mut q = QueueState::default();
+        q.read(folder.path());
+        assert_eq!((&q.items, raw(&q.kept), q.open()), (&old.items, kept(), 2));
+        q.stopped(1);
+        q.clear_finished();
+        let c = q.add(new("c"), 3.0);
+        assert_eq!(c, 42, "above the ids of the kept items");
+        let (place, file) = q.take_save(|| Some(folder.path())).unwrap();
+        save(&place, file).unwrap();
+        assert!(!folder.path().with_file_name("queue.unreadable.json").unwrap().exists());
+
+        let text = folder.path().read_to_string().unwrap();
+        let saved: Saved<Box<RawValue>> = serde_json::from_str(&text).unwrap();
+        assert_eq!(raw(&saved.items)[2..], kept(), "after the known ones");
+        let (file, unreadable) = open(&folder.path(), "");
+        let file = file.unwrap();
+        assert_eq!((file.items.iter().map(|i| i.id).collect::<Vec<_>>(), raw(&file.kept)), (vec![2, c], kept()));
+        assert_eq!((file.next_id, unreadable), (43, false));
+    }
+
+    #[test]
+    fn another_kind_with_all_the_fields_of_speech_is_not_run() {
+        let mut old = QueueState::default();
+        old.add(new("a"), 1.0);
+        let speech = serde_json::to_string(&old.items[0]).unwrap();
+        for (kind, runs) in [("", true), (r#""kind":"speak","#, true), (r#""kind":"cloud","#, false)] {
+            let item = speech.replace(r#""kind":"speak","#, kind);
+            let mut q = QueueState::default();
+            q.load(read(&format!(r#"{{"version":1,"paused":false,"next_id":1,"items":[{item}]}}"#)).unwrap());
+            assert_eq!(
+                (q.first_waiting().is_some(), q.open(), q.kept.len()),
+                (runs, runs.into(), (!runs).into()),
+                "{item}"
+            );
+            assert_eq!(q.next_id, 2);
+        }
+    }
+
+    #[test]
+    fn kept_items_go_with_their_folder_and_into_one_without_a_queue() {
+        let (from, to, empty) = (Folder::new("kept-from"), Folder::new("kept-to"), Folder::new("kept-empty"));
+        from.write(&mixed(&[]));
+        from.path().copy(&to.path()).unwrap();
+        let mut q = QueueState::default();
+        for folder in [&from, &to] {
+            q.read(folder.path());
+            assert_eq!((raw(&q.kept), q.dirty), (kept(), false));
+        }
+        q.read(empty.path());
+        assert_eq!((raw(&q.kept), q.dirty), (kept(), true));
     }
 
     #[test]

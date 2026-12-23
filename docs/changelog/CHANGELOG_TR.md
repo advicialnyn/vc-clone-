@@ -32,6 +32,10 @@
 * **Ses aygıtı değişince oynatma devam ediyor:** bir parça duraklatılmışken ses çıkışı kaybolduğunda (bilgisayar uyku
   moduna geçtiğinde, kulaklık çıkarıldığında) oynatıcı çubuğundaki Oynat ve Boşluk tuşu hiçbir şey yapmıyordu. Oynatıcı
   artık çıkışı yeniden açıyor ve aynı yerden devam ediyor.
+* **Basılı tutulan Boşluk bir kez sayılır:** Boşluk tuşunu basılı tutmak kaydı tekrar tekrar başlatıp durduruyordu, bu
+  yüzden siz okurken kayıt kapalı olabiliyordu; oynatıcı da sürekli oynatma ile duraklatma arasında geçiş yapıyordu.
+* **Gürültüsüz doğru kayda ait:** önceki kayıt hâlâ denetlenirken bir bölüm yeniden kaydedilirse **Gürültüsüz** yanlış
+  kaydı çalabiliyordu.
 * **Ticari tek bir anahtar:** artık pencerenin sol üstünde ve ticari modun açık olup olmadığını gösteriyor. Sekmeler
   pencerenin ortasında.
 * **Konuşma oluşturulurken, kitap okunurken veya ses eğitilirken bilgisayar uyanık kalıyor:** iş artık uyku moduyla

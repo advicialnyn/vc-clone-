@@ -1746,8 +1746,9 @@ paused training is not part of this backup (its checkpoints live in the runtime 
 
 Your generated speech is in `outputs/`; copy that folder too if you want to keep it.
 
-If `queue.json` is damaged, or a newer version of Mimvox wrote it, the app renames it to `queue.unreadable.json` and
-starts with an empty queue. The speech that was made is still in Results.
+If `queue.json` is damaged, or a newer version of Mimvox wrote it in a form this one cannot read, the app renames it to
+`queue.unreadable.json` and starts with an empty queue. The speech that was made is still in Results. Single items that
+only a newer version knows are not shown, but stay in the file.
 
 ### Delete a voice
 

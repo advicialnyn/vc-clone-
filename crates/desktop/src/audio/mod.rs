@@ -241,6 +241,9 @@ impl Recorder {
             samples: AtomicU64::new(0),
             error: Mutex::new(None),
         });
+        if cfg!(test) {
+            return Ok(Self { shared, sample_rate: 48_000, device_name: String::new(), stop: None, thread: None });
+        }
         let (init_tx, init_rx) = mpsc::channel::<Result<(u32, String), String>>();
         let (stop_tx, stop_rx) = mpsc::channel::<()>();
         let device_wanted = device.map(str::to_string);
@@ -324,6 +327,13 @@ impl Recorder {
         if let Some(t) = self.thread.take() {
             let _ = t.join();
         }
+    }
+
+    #[cfg(test)]
+    pub fn hear(&self, seconds: u32) {
+        let samples = seconds * self.sample_rate;
+        lock(&self.shared.buffer).extend(vec![0.1; samples as usize]);
+        self.shared.samples.fetch_add(u64::from(samples), Ordering::Relaxed);
     }
 
     /// Samples captured so far.

@@ -33,6 +33,10 @@
 * **Pemutaran berlanjut setelah perangkat suara berganti:** jika keluaran suara hilang saat trek dijeda (komputer tidur,
   headphone dicabut), tombol Putar dan Spasi di bilah pemutar tidak melakukan apa-apa. Kini pemutar membuka keluaran
   lagi dan melanjutkan dari titik yang sama.
+* **Spasi yang ditahan dihitung sekali:** menahan Spasi memulai dan menghentikan perekaman berulang kali, sehingga
+  perekaman bisa mati saat Anda membaca, dan pemutar terus berganti antara putar dan jeda.
+* **Tanpa derau sesuai dengan rekamannya:** jika suatu bagian direkam ulang saat rekaman sebelumnya masih diperiksa,
+  **Tanpa derau** bisa memutar rekaman yang salah.
 * **Komersial kini satu sakelar:** letaknya di kiri atas jendela dan menunjukkan apakah mode komersial aktif. Tab
   berada di tengah jendela.
 * **Komputer tetap menyala selama ucapan dibuat, buku dibaca, atau suara dilatih:** pekerjaan tidak lagi terputus oleh

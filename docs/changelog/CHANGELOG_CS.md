@@ -30,6 +30,10 @@
 * **Přehrávání pokračuje i po změně zvukového zařízení:** když zvukový výstup zmizel, zatímco byla stopa pozastavená
   (počítač usnul, sluchátka se odpojila), tlačítko přehrávání a mezerník v liště přehrávače nic nedělaly. Přehrávač teď
   výstup znovu otevře a pokračuje od stejného místa.
+* **Podržený mezerník platí jednou:** podržený mezerník nahrávání pořád dokola spouštěl a zastavoval, takže při čtení
+  mohlo být vypnuté, a v přehrávači neustále přepínal mezi přehráváním a pauzou.
+* **Bez šumu patří ke správné nahrávce:** když jste část nahráli znovu, zatímco se předchozí nahrávka ještě
+  kontrolovala, mohlo **Bez šumu** přehrát nesprávnou nahrávku.
 * **Komerční je jeden přepínač:** teď je vlevo nahoře v okně a ukazuje, jestli je komerční režim zapnutý. Karty jsou
   uprostřed okna.
 * **Počítač neusne, dokud se vytváří řeč, čte kniha nebo trénuje hlas:** práce se už nepřeruší uspáním; obrazovka se
