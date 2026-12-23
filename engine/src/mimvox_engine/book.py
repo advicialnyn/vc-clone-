@@ -946,7 +946,7 @@ def _start(ctx: Context, data: config.DataDir, bid: str, vs: dict[str, _Voice]) 
         raise EngineError("busy", t("book.reading_again"))
     if not tts.is_busy():
         for v in vs.values():  # a training may have taken the card since the voices were checked
-            tts.check_backend_ready(v.backend)
+            tts.check_card_free(v.backend)
     job = tts.start_exclusive(ctx, lambda j: _run(ctx, j, data, bid, vs), t("busy.another_generation"), "book")
     _RUNNING[bid] = job
     _STOP.pop(bid, None)

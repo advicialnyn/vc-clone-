@@ -140,9 +140,12 @@ class WorkerBackend(TtsBackend):
         self._runtime = runtime
         self._status = self._state(runtime)
 
-    async def release(self) -> None:
+    def pause(self) -> None:
         if self._status in ("idle", "ready"):
             self._status = "paused"
+
+    async def release(self) -> None:
+        self.pause()
         self._loaded = False
         if self._client is not None:
             await self._client.stop()
@@ -218,7 +221,9 @@ class WorkerBackend(TtsBackend):
                 other._loaded = False
         t0 = time.time()
         self.last_load = await self._call("load", {}, timeout=LOAD_TIMEOUT_S)
-        self._loaded, self._status = True, "ready"
+        self._loaded = True
+        if self._status != "paused":
+            self._status = "ready"
         log.info("%s loaded in %.1fs: %s", self.label, time.time() - t0, self.last_load)
 
     async def _prompt(self, reference: str, lang: str, params: SynthParams) -> dict[str, Any]:

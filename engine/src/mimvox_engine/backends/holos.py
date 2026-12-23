@@ -133,13 +133,13 @@ class HolosBackend(TtsBackend):
         if not installed(self._runtime):
             self._status = "missing"
             raise EngineError("not_ready", t("tts.ukrainian_not_installed"))
-        self._status = "loading"
+        self._status, ended = "loading", "idle"
         try:
             self.last_load = await self._call("load", {}, timeout=LOAD_TIMEOUT_S)
-        except EngineError:
-            self._status = "idle"
-            raise
-        self._status = "ready"
+            ended = "ready"
+        finally:
+            if self._status == "loading":  # not paused meanwhile
+                self._status = ended
         log.info("HolosTTS ready: %s", self.last_load)
 
     async def _call(self, op: str, params: dict[str, Any], timeout: float) -> dict[str, Any]:
@@ -180,9 +180,12 @@ class HolosBackend(TtsBackend):
                 t("worker.oom.neither", label=t("worker.label.holos")),
             ) from exc
 
-    async def release(self) -> None:
+    def pause(self) -> None:
         if self._status in {"ready", "loading", "idle"}:
             self._status = "paused"
+
+    async def release(self) -> None:
+        self.pause()
         self._warm.clear()
         if self._client is not None:
             await self._client.stop()

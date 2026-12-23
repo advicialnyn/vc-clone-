@@ -6559,7 +6559,7 @@
     {
       "name": "text.stress",
       "summary": "Show Ukrainian word stress as HolosTTS speaks it",
-      "description": "Returns the text with U+0301 after each stressed vowel (numbers and abbreviations spelled out) and the words of two or more syllables that got no stress. not_ready without the ukrainian component; bad_request for an empty text or more than 200,000 characters.",
+      "description": "Returns the text with U+0301 after each stressed vowel (numbers and abbreviations spelled out) and the words of two or more syllables that got no stress. not_ready without the ukrainian component, or with reason paused while a voice trains; bad_request for an empty text or more than 200,000 characters.",
       "job": false,
       "params": {
         "type": "object",
