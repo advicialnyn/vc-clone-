@@ -476,7 +476,7 @@ pub(super) fn start(s: &mut AppState, item: &queue::Item) -> bool {
 
 /// The engine takes the same request later. It can answer `loading` for a model that never loads; the loading it
 /// reports in its status always ends with a `models` event.
-fn engine_not_free(s: &AppState, e: &EngineError) -> bool {
+pub(super) fn engine_not_free(s: &AppState, e: &EngineError) -> bool {
     let loading = matches!(&s.shell.engine, EngineStatus::Ready { tts, rvc, .. }
         if [tts, rvc].iter().any(|status| status.as_deref() == Some("loading")));
     match e.code.as_str() {
@@ -985,6 +985,10 @@ pub(super) fn queue_time(s: &AppState) -> Option<String> {
         .items
         .iter()
         .filter_map(|i| {
+            if i.book.is_some() {
+                let open = matches!(i.status, queue::Status::Waiting | queue::Status::Running);
+                return open.then(|| (super::book::rate_of(s, &i.preset), super::book::turn::left_s(s, i)));
+            }
             let left = match i.status {
                 queue::Status::Waiting => 1.0,
                 queue::Status::Running if item_made(s) == Some(i.id) => 1.0 - progress(s)?.2?,

@@ -79,6 +79,11 @@
   suivant commence. Si tous les autres textes en attente ont besoin du même modèle, la file se met plutôt en pause et
   dit pourquoi, pour qu’ils n’échouent pas l’un après l’autre. Elle repart quand vous appuyez sur **Reprendre**, retirez
   ce texte ou lui donnez un autre modèle.
+* **Des livres dans la file :** un livre lu sur votre ordinateur est désormais lui aussi dans la file. Pendant qu’autre
+  chose est en cours de génération, le bouton du livre devient **Ajouter à la file**, et le livre est lu quand son tour
+  vient, avec les chapitres, la voix et les réglages du moment de l’ajout. L’onglet File montre le chapitre et le temps
+  restant de chaque livre ; vous pouvez y mettre le livre en pause, le reprendre, l’annuler ou l’ouvrir. Un livre en
+  pause laisse passer l’élément suivant.
 * **Les voix de Créer ne sonnent plus étouffées :** dans 39 des langues que lit dots.tts, une voix créée prenait le son
   étouffé, « comme dans un tuyau », de l’enregistrement du locuteur natif dont elle apprend la prononciation. 48 de ces
   enregistrements sont remplacés par des enregistrements clairs.

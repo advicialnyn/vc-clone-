@@ -72,6 +72,10 @@
   powodem i zaczyna się następny. Jeśli wszystkie inne oczekujące teksty potrzebują tego samego modelu, kolejka się
   wstrzymuje i podaje powód, więc nie kończą się błędem jeden po drugim. Rusza dalej, gdy naciśniesz **Wznów**, usuniesz
   ten tekst lub dasz mu inny model.
+* **Książki w kolejce:** książka czytana na Twoim komputerze jest teraz także w kolejce. Gdy powstaje coś innego,
+  przycisk przy książce to **Dodaj do kolejki**, a książka jest czytana, gdy przyjdzie jej kolej, z rozdziałami, głosem
+  i ustawieniami z chwili dodania. Zakładka Kolejka pokazuje przy każdej książce rozdział i pozostały czas; można ją tam
+  wstrzymać, wznowić, anulować lub otworzyć. Wstrzymana książka przepuszcza następny element.
 * **Głosy z Tworzenia nie brzmią już głucho:** w 39 językach, które czyta dots.tts, utworzony głos przejmował głuchy
   dźwięk „jak z rury” z nagrania rodzimego mówcy, od którego uczy się wymowy. 48 takich nagrań zastąpiono czystymi.
 * **Całe zdania po japońsku, koreańsku i chińsku z ZONOS3-Mini:** z głosem, który mówi powoli, ZONOS3-Mini urywał w

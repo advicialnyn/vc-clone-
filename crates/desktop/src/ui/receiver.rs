@@ -937,6 +937,24 @@ mod tests {
     }
 
     #[test]
+    fn a_waiting_book_starts_only_when_the_mode_is_left() {
+        let mut s = AppState::default();
+        crate::ui::all_scenes().iter().find(|(name, _)| *name == "queue_books").unwrap().1(&mut s);
+        s.book.project = None;
+        s.queue.items.retain(|i| i.book.is_some() && i.status == queue::Status::Waiting);
+        s.shell.asked = Some(Vec::new());
+        let methods = |s: &AppState| -> Vec<String> {
+            s.shell.asked.iter().flatten().map(|(method, _)| method.clone()).collect()
+        };
+        turn_on(&mut s);
+        assert!(on(&s) && !queue::pump(&mut s));
+        assert!(!methods(&s).contains(&"book.start".into()));
+        leave(&mut s);
+        assert!(queue::pump(&mut s));
+        assert!(methods(&s).contains(&"book.start".into()));
+    }
+
+    #[test]
     fn a_book_being_read_keeps_the_mode_off() {
         let mut s = AppState::default();
         crate::ui::book::scene_generating(&mut s);

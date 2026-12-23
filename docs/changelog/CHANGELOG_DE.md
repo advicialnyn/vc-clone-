@@ -78,6 +78,11 @@
   fehl, und der nächste beginnt. Brauchen alle anderen wartenden Texte dasselbe Modell, pausiert stattdessen die
   Warteschlange und nennt den Grund, damit sie nicht nacheinander fehlschlagen. Es geht weiter, wenn Sie **Fortsetzen**
   drücken, diesen Text entfernen oder ihm ein anderes Modell geben.
+* **Bücher in der Warteschlange:** Ein Buch, das auf Ihrem Computer vorgelesen wird, steht jetzt auch in der
+  Warteschlange. Während etwas anderes entsteht, heißt die Schaltfläche beim Buch **Einreihen**, und das Buch wird
+  vorgelesen, sobald es an der Reihe ist, mit den Kapiteln, der Stimme und den Einstellungen vom Hinzufügen. Der Tab
+  „Warteschlange“ zeigt zu jedem Buch das Kapitel und die restliche Zeit; dort können Sie es pausieren, fortsetzen,
+  abbrechen oder öffnen. Ein pausiertes Buch lässt den nächsten Eintrag laufen.
 * **Stimmen aus Gestaltung klingen nicht mehr dumpf:** In 39 Sprachen, die dots.tts liest, übernahm eine gestaltete
   Stimme den dumpfen Klang „wie aus einem Rohr“ der Aufnahme eines Muttersprachlers, von der sie die Aussprache lernt.
   48 dieser Aufnahmen sind durch klare ersetzt.

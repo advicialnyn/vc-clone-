@@ -217,4 +217,6 @@ and **Open folder**. The right column keeps the Style panel (the voice settings;
 books, default 0.60, `book_expressiveness` in settings.json) and shows **Output**: the shared "Save as" format chip,
 "Also make one M4B audiobook with chapter marks" (`book_m4b`), "Read each chapter's title first"
 (`book_read_titles`) and the recent books. After the engine starts the app asks `book.list` and shows the latest
-unfinished book again. While a book is read, Text mode's Generate is disabled with "A book is being read".
+unfinished book again. A book is an item of the app's queue
+(see [Speech](05-speech.md)): **Read the book** starts it at once, or adds it when something is being made or waits. The
+app adds a `ref` to its `book.start`, so a start repeated after the app closed goes on with the same book.

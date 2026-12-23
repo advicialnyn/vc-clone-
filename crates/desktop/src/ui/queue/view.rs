@@ -1,8 +1,9 @@
-use super::{Item, Made, New, Status, listen, models};
+use super::books::{NewBook, Step};
+use super::{Item, Kind, Made, New, Status, listen, models};
 use crate::i18n::{Said, t, tf};
 use crate::state::{AppState, Screen};
 use crate::ui::components::{
-    Button, Tone, empty_state, glass_card, glass_panel, icon_button, icon_el, icons, play_button, progress_bar,
+    Button, Tone, badge, empty_state, glass_card, glass_panel, icon_button, icon_el, icons, play_button, progress_bar,
 };
 use crate::ui::onboarding::DeviceInfo;
 use crate::ui::shell::{self, EngineStatus};
@@ -37,11 +38,13 @@ static NEXT: rune::Icon = rune::Icon {
 const WHOLE_H: f32 = 200.0;
 const SLOT: f32 = 36.0;
 const PROGRESS_W: f32 = 160.0;
+const BOOK_BAR_W: f32 = 120.0;
 const ROW_H: f32 = 64.0;
 
 #[derive(Clone, Copy)]
 enum Line {
     Now,
+    Paused,
     Waiting(usize),
     Finished,
     Item(u64),
@@ -52,7 +55,8 @@ fn lines(s: &AppState) -> Vec<Line> {
     let now: Vec<Line> = ids(|st| st == Status::Running).collect();
     let waiting: Vec<Line> = ids(|st| st == Status::Waiting).collect();
     let finished: Vec<Line> = ids(Status::finished).rev().collect();
-    [(Line::Now, now), (Line::Waiting(waiting.len()), waiting), (Line::Finished, finished)]
+    let paused: Vec<Line> = ids(|st| st == Status::Paused).collect();
+    [(Line::Now, now), (Line::Paused, paused), (Line::Waiting(waiting.len()), waiting), (Line::Finished, finished)]
         .into_iter()
         .filter(|(_, items)| !items.is_empty())
         .flat_map(|(head, items)| std::iter::once(head).chain(items))
@@ -178,15 +182,20 @@ fn list(s: &AppState, p: Palette) -> El {
         ROW_H,
         move |_: &AppState, i| match keys[i] {
             Line::Now => Cow::Borrowed("queue-now"),
+            Line::Paused => Cow::Borrowed("queue-paused-books"),
             Line::Waiting(_) => Cow::Borrowed("queue-waiting"),
             Line::Finished => Cow::Borrowed("queue-finished"),
             Line::Item(id) => Cow::Owned(format!("queue-item-{id}")),
         },
         move |s: &AppState, i| match lines[i] {
             Line::Now => heading(p, t("queue.now")),
+            Line::Paused => heading(p, t("book.status_paused")),
             Line::Waiting(n) => heading(p, tf("queue.waiting", &[("n", &n)])),
             Line::Finished => heading(p, t("queue.finished")),
-            Line::Item(id) => s.queue.get(id).map_or_else(el, |item| item_row(s, p, item)),
+            Line::Item(id) => s.queue.get(id).map_or_else(el, |item| match item.kind {
+                Kind::Speak => item_row(s, p, item),
+                Kind::Book => book_row(s, p, item),
+            }),
         },
     );
     col()
@@ -223,6 +232,7 @@ fn meta(s: &AppState, item: &Item) -> String {
         }
         Status::Failed => parts.extend(item.error.clone()),
         Status::Stopped => parts.push(t("queue.stopped")),
+        Status::Paused => {}
     }
     parts.retain(|part| !part.is_empty());
     parts.join(" · ")
@@ -239,7 +249,7 @@ fn item_row(s: &AppState, p: Palette, item: &Item) -> El {
             let label = if on { t("speak.pause") } else { t("speak.play") };
             play_button(p, format!("queue-play-{id}"), label, on, move |s| play(s, id))
         }
-        Status::Waiting | Status::Running | Status::Done => el().size(SLOT, SLOT),
+        Status::Waiting | Status::Running | Status::Done | Status::Paused => el().size(SLOT, SLOT),
         Status::Failed => mark(&icons::ALERT, p.bad),
         Status::Stopped => mark(&icons::STOP, p.text_faint),
     };
@@ -280,9 +290,161 @@ fn item_row(s: &AppState, p: Palette, item: &Item) -> El {
             .children(if item.status == Status::Done { done_buttons(s, p, item, why) } else { Vec::new() })
             .children(can_be_next.then(|| next_button(p, id)))
             .child(speak_button(p, id))
-            .children(matches!(item.status, Status::Failed | Status::Stopped).then(|| retry_button(p, id)))
-            .child(if item.status == Status::Running { stop_button(p) } else { remove_button(p, id) }),
+            .children(matches!(item.status, Status::Failed | Status::Stopped).then(|| retry_button(p, id, None)))
+            .child(if item.status == Status::Running {
+                stop_button(p)
+            } else {
+                remove_button(p, id, t("queue.remove_help"))
+            }),
     )
+}
+
+fn book_meta(s: &AppState, item: &Item) -> String {
+    let (state, left) = book::turn::state(s, item);
+    let mut parts = vec![state];
+    match item.status {
+        Status::Running => parts.extend(left),
+        Status::Done => {
+            parts.push(book::fmt_len(item.duration_s));
+            parts.extend(item.elapsed_s.map(|e| tf("queue.made_in", &[("time", &book::fmt_len(e))])));
+        }
+        _ => {}
+    }
+    parts.extend([item.voice.clone(), lang::name(&item.lang)]);
+    match item.status {
+        Status::Running => parts.extend(book::turn::computers(s)),
+        Status::Waiting => parts.extend(book::turn::cannot_go_on(s, item)),
+        Status::Paused => parts.extend(book::turn::cannot_resume(s, item).or_else(|| book::turn::notice(s, item))),
+        Status::Failed => parts = item.error.clone().into_iter().collect(),
+        _ => {}
+    }
+    parts.retain(|part| !part.is_empty());
+    parts.join(" · ")
+}
+
+fn book_row(s: &AppState, p: Palette, item: &Item) -> El {
+    let id = item.id;
+    let mark = |glyph, ink| el().size(SLOT, SLOT).center().child(icon_el(glyph, 16.0, ink).a11y_hidden());
+    let lead = match item.status {
+        Status::Failed => mark(&icons::ALERT, p.bad),
+        Status::Stopped => mark(&icons::STOP, p.text_faint),
+        Status::Paused => mark(&icons::PAUSE, p.warn),
+        Status::Done => mark(&icons::CHECK, p.ok),
+        Status::Waiting | Status::Running => el().size(SLOT, SLOT),
+    };
+    let why = match item.status {
+        Status::Paused => book::turn::cannot_resume(s, item),
+        _ => book::turn::cannot_go_on(s, item),
+    };
+    let blocked = why.is_some() && matches!(item.status, Status::Waiting | Status::Paused);
+    // Cancel asks the engine.
+    let can_cancel =
+        book::turn::cannot_go_on(s, item).is_none() && matches!(s.shell.engine, EngineStatus::Ready { .. });
+    let ink = match item.status {
+        Status::Failed => p.bad,
+        _ if blocked || book::turn::notice(s, item).is_some() => p.warn,
+        _ => p.text_faint,
+    };
+    let title =
+        row().w_full().gap(8.0).center_y().child(badge(p, &t("book.mode_book"), Tone::Neutral)).child(
+            text(item.text.clone()).key("queue-name").font(ty::LABEL).color(p.text).truncate().shrink().min_w(0.0),
+        );
+    let said = col()
+        .grow(1.0)
+        .min_w(0.0)
+        .gap(3.0)
+        .child(title)
+        .child(text(book_meta(s, item)).key(format!("queue-book-{id}")).font(ty::CAPTION).color(ink).wrap());
+    let can_be_next = item.status == Status::Waiting && s.queue.first_waiting() != Some(id);
+    let made = (item.status == Status::Running).then(|| book::turn::fraction(s, item)).flatten();
+    let opens = icon_button(
+        p,
+        &format!("queue-book-open-{id}"),
+        &icons::OPEN,
+        &tf("book.open_entry", &[("title", &item.text)]),
+        move |s| {
+            s.queue.clearing = false;
+            if let Some(item) = s.queue.get(id).cloned() {
+                book::turn::open(s, &item);
+            }
+        },
+    );
+    let ends = match item.status {
+        Status::Running => vec![pause_book(s, p, item), cancel_book(s, p, item)],
+        Status::Paused if can_cancel => vec![resume_book(s, p, id, why), cancel_book(s, p, item)],
+        Status::Paused => vec![resume_book(s, p, id, why), remove_button(p, id, t("queue.remove_book_help"))],
+        Status::Failed | Status::Stopped => {
+            vec![retry_button(p, id, why), remove_button(p, id, t("queue.remove_book_help"))]
+        }
+        Status::Waiting | Status::Done => vec![remove_button(p, id, t("queue.remove_book_help"))],
+    };
+    glass_card(p).w_full().padding(10.0).child(
+        row()
+            .w_full()
+            .gap(10.0)
+            .center_y()
+            .child(lead)
+            .child(said)
+            .children(made.map(|part| el().w(BOOK_BAR_W).child(progress_bar(p, Some(part)))))
+            .children(can_be_next.then(|| next_button(p, id)))
+            .child(opens)
+            .children(ends),
+    )
+}
+
+/// The engine's id of the item's book.
+fn book_id(s: &AppState, id: u64) -> Option<String> {
+    s.queue.get(id)?.book.as_ref()?.id.clone()
+}
+
+fn stop_book(s: &mut AppState, id: u64, how: &'static str) {
+    s.queue.clearing = false;
+    if let Some(book) = book_id(s, id) {
+        book::stop_book(s, &book, how);
+    }
+}
+
+fn pause_book(s: &AppState, p: Palette, item: &Item) -> El {
+    let id = item.id;
+    Button::new(t("book.pause"))
+        .small()
+        .icon(&icons::PAUSE)
+        .key(format!("queue-book-pause-{id}"))
+        .disabled(!book::turn::can_stop(s, item))
+        .on_press(move |s| stop_book(s, id, "pause"))
+        .build(p)
+}
+
+fn resume_book(s: &AppState, p: Palette, id: u64, why: Option<String>) -> El {
+    let in_line = super::waits_turn(s);
+    let resume = Button::new(t("book.resume"))
+        .small()
+        .icon(&icons::PLAY)
+        .key(format!("queue-book-resume-{id}"))
+        .disabled(why.is_some())
+        .on_press(move |s| {
+            s.queue.clearing = false;
+            if let Some(item) = s.queue.get(id).cloned() {
+                book::turn::resume(s, &item);
+            }
+        });
+    match why {
+        Some(why) => resume.help(why).build(p),
+        None if in_line => resume.help(t("book.resume_in_line")).build(p),
+        None => resume.build(p),
+    }
+}
+
+fn cancel_book(s: &AppState, p: Palette, item: &Item) -> El {
+    let id = item.id;
+    Button::new(t("book.cancel"))
+        .ghost()
+        .small()
+        .key(format!("queue-book-cancel-{id}"))
+        .help(t("book.cancel_help"))
+        .disabled(item.status == Status::Running && !book::turn::can_stop(s, item))
+        .on_press(move |s| stop_book(s, id, "cancel"))
+        .build(p)
 }
 
 /// The item's text: one line, or all of it once it is pressed.
@@ -370,23 +532,26 @@ fn stop_button(p: Palette) -> El {
     Button::new(t("queue.stop")).small().icon(&icons::STOP).key("queue-stop").on_press(speak::cancel).build(p)
 }
 
-fn retry_button(p: Palette, id: u64) -> El {
-    Button::new(t("queue.retry"))
-        .small()
-        .key(format!("queue-retry-{id}"))
-        .on_press(move |s| {
-            s.queue.clearing = false;
-            super::retry(s, id);
-        })
-        .build(p)
+fn retry_button(p: Palette, id: u64, why: Option<String>) -> El {
+    let retry =
+        Button::new(t("queue.retry")).small().key(format!("queue-retry-{id}")).disabled(why.is_some()).on_press(
+            move |s| {
+                s.queue.clearing = false;
+                super::retry(s, id);
+            },
+        );
+    match why {
+        Some(why) => retry.help(why).build(p),
+        None => retry.build(p),
+    }
 }
 
-fn remove_button(p: Palette, id: u64) -> El {
+fn remove_button(p: Palette, id: u64, help: String) -> El {
     Button::new(t("queue.remove"))
         .ghost()
         .small()
         .key(format!("queue-remove-{id}"))
-        .help(t("queue.remove_help"))
+        .help(help)
         .on_press(move |s| {
             s.queue.clearing = false;
             s.queue.remove(id);
@@ -475,6 +640,66 @@ pub(in crate::ui) fn scene_both_modes(s: &mut AppState) {
     let personal = Item { id: 100, personal: true, voice, ..s.queue.items[0].clone() };
     s.queue.items.truncate(1);
     s.queue.items.push(personal);
+}
+
+fn demo_book(s: &mut AppState, title: &str, voice: &str, id: Option<&str>) -> u64 {
+    let new = NewBook {
+        step: Step::Start,
+        id: id.map(str::to_owned),
+        source: Some(format!("/home/me/Books/{title}.epub").into()),
+        title: title.into(),
+        voice_id: "me".into(),
+        voice: voice.into(),
+        lang: "en".into(),
+        preset: String::new(),
+        params: json!({ "speed": 1.0 }),
+        chapters: Some(json!([])),
+        audio_s: 5400.0,
+    };
+    s.queue.put_book(new, 0.0)
+}
+
+/// A book in every state among texts, one of them being read.
+fn scene_books(s: &mut AppState) {
+    book::scene_generating(s);
+    s.screen = Screen::Queue;
+    let read = s.book.project.clone().unwrap_or_default();
+    let done = demo_book(s, "The Time Machine", "Sage", Some("time-machine"));
+    s.queue.started(done);
+    s.queue.book_done(done, 14_400.0, 4_300.0);
+    let failed = demo_book(s, "Dracula", "Sage", Some("dracula"));
+    s.queue.started(failed);
+    s.queue.failed(failed, "There is not enough free space on the disk to go on with this book.".into());
+    let cancelled = demo_book(s, "Emma", "Sage", Some("emma"));
+    s.queue.started(cancelled);
+    s.queue.stopped(cancelled);
+    let paused = demo_book(s, "Around the World in Eighty Days", "Sage", Some("eighty-days"));
+    s.queue.started(paused);
+    s.queue.book_paused(paused, false);
+    let mut stopped = read.clone();
+    (stopped.id, stopped.status, stopped.licence) = ("eighty-days".into(), "paused".into(), None);
+    s.book.recent.push(stopped);
+    let running = demo_book(s, &read.title, "Sage", Some(&read.id));
+    s.queue.started(running);
+    demo_waiting(s);
+    demo_book(s, "The Count of Monte Cristo, in five volumes with the notes of every edition", "Taras", None);
+}
+
+/// The paused book was begun in Personal mode, and Commercial mode is on.
+fn scene_books_commercial(s: &mut AppState) {
+    scene_books(s);
+    s.queue.items.retain(|i| i.status == Status::Paused);
+    licence::demo(s, true, true);
+}
+
+/// The paused book is open on the Book screen, with another voice picked since.
+fn scene_books_other_voice(s: &mut AppState) {
+    scene_books(s);
+    s.queue.items.retain(|i| i.status == Status::Running);
+    let id = s.queue.items[0].id;
+    s.queue.book_paused(id, false);
+    let read = s.book.project.as_mut().expect("the book");
+    (read.status, read.voice_id) = ("paused".into(), Some("sage".into()));
 }
 
 fn scene_paused(s: &mut AppState) {
@@ -594,6 +819,9 @@ pub fn scenes() -> &'static [crate::ui::Scene] {
         ("queue_empty", scene_empty),
         ("queue_mixed", scene_mixed),
         ("queue_both_modes", scene_both_modes),
+        ("queue_books", scene_books),
+        ("queue_books_commercial", scene_books_commercial),
+        ("queue_books_other_voice", scene_books_other_voice),
         ("queue_paused", scene_paused),
         ("queue_open_done", |s| scene_open(s, 1)),
         ("queue_open_failed", |s| scene_open(s, 2)),
@@ -695,7 +923,7 @@ mod tests {
     }
 
     #[test]
-    fn the_row_of_the_text_being_read_says_how_many_computers_read_it() {
+    fn the_row_of_what_is_being_read_says_how_many_computers_read_it() {
         let _heavy = CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
         let computers = crate::i18n::tn("receivers.computers", 3, &[]);
         let rows = |rt: Runtime<AppState>| {
@@ -704,6 +932,7 @@ mod tests {
             rt.elements().iter().filter(|e| said(e)).count()
         };
         assert_eq!((rows(drawn(scene_mixed)), rows(drawn(receivers::scene_queue))), (0, 1));
+        assert_eq!((rows(drawn(scene_books)), rows(drawn(receivers::scene_queue_books))), (0, 1));
     }
 
     #[test]
@@ -1428,5 +1657,71 @@ mod tests {
                 assert_eq!(keys(&rt, "queue-play-"), buttons);
             }
         }
+    }
+
+    #[test]
+    fn a_book_has_the_buttons_of_its_status() {
+        let _heavy = CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        let rt = drawn(scene_books);
+        assert_eq!(keys(&rt, "queue-item-"), ["5", "4", "6", "7", "8", "3", "2", "1"]);
+        assert_eq!(keys(&rt, "queue-book-pause-"), ["5"]);
+        assert_eq!(keys(&rt, "queue-book-resume-"), ["4"]);
+        assert_eq!(keys(&rt, "queue-book-cancel-"), ["5", "4"]);
+        assert_eq!(keys(&rt, "queue-book-open-"), ["5", "4", "8", "3", "2", "1"]);
+        assert_eq!(keys(&rt, "queue-retry-"), ["3", "2"]);
+        assert_eq!(keys(&rt, "queue-remove-"), ["6", "7", "8", "3", "2", "1"]);
+        assert_eq!(keys(&rt, "queue-speak-"), ["6", "7"]);
+        assert_eq!(keys(&rt, "queue-play-"), Vec::<String>::new());
+        assert_eq!(keys(&rt, "queue-model-"), ["7", "7-name"], "a book's model is not changed here");
+        let all = rt.elements();
+        let said = |id: u64| {
+            let key = format!("queue-book-{id}");
+            all.iter().find(|e| e.key.as_deref() == Some(&key)).and_then(|e| e.text.clone()).unwrap()
+        };
+        let read = book::turn::state(&rt.state, rt.state.queue.get(5).unwrap());
+        assert!(read.0.starts_with("Chapter 4 of 9 · "), "{}", read.0);
+        assert!(said(5).starts_with(&format!("{} · {}", read.0, read.1.unwrap())), "{}", said(5));
+        assert!(said(4).starts_with(&t("book.status_paused")), "{}", said(4));
+        assert!(said(3).starts_with(&t("book.status_cancelled")), "{}", said(3));
+        assert_eq!(said(2), "There is not enough free space on the disk to go on with this book.");
+    }
+
+    #[test]
+    fn a_books_buttons_pause_cancel_resume_and_open_it() {
+        let _heavy = CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        let asked = |rt: &Runtime<AppState>| rt.state.shell.asked.clone().unwrap().pop();
+        let scene = |s: &mut AppState| {
+            scene_books(s);
+            s.shell.asked = Some(Vec::new());
+        };
+        for (key, method, id) in [
+            ("queue-book-pause-5", "book.pause", "under-the-old-lime-tree-20261113-101500"),
+            ("queue-book-cancel-5", "book.cancel", "under-the-old-lime-tree-20261113-101500"),
+            ("queue-book-cancel-4", "book.cancel", "eighty-days"),
+        ] {
+            let mut rt = drawn(scene);
+            click(&mut rt, key);
+            assert_eq!(asked(&rt), Some((method.to_owned(), json!({ "id": id }))));
+        }
+        let mut rt = drawn(scene);
+        click(&mut rt, "queue-book-resume-4");
+        assert_eq!(rt.state.queue.first_waiting(), Some(4));
+        click(&mut rt, "queue-book-open-5");
+        assert!(rt.state.screen == Screen::Speak && rt.state.book.shown);
+    }
+
+    #[test]
+    fn a_book_of_the_other_mode_says_why_it_does_not_go_on() {
+        let _heavy = CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        let mut rt = drawn(scene_books_commercial);
+        click(&mut rt, "queue-book-resume-4");
+        assert_eq!(rt.state.queue.get(4).unwrap().status, Status::Paused);
+        let why = t("licence.why_made");
+        assert!(rt.elements().iter().any(|e| e.text.as_deref().is_some_and(|said| said.ends_with(&why))));
+        rt.state.shell.asked = Some(Vec::new());
+        click(&mut rt, "queue-remove-4");
+        assert!(rt.state.queue.get(4).is_none());
+        assert!(rt.state.book.recent.iter().any(|b| b.id == "eighty-days"), "it stays in Your books");
+        assert_eq!(rt.state.shell.asked, Some(Vec::new()));
     }
 }

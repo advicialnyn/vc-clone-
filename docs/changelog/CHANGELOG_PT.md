@@ -70,6 +70,10 @@
 * **Um modelo que não cabe na memória não para os outros textos:** o texto falha e mostra o motivo, e o próximo começa.
   Se todos os outros textos em espera precisam do mesmo modelo, a fila pausa e diz o motivo, para que eles não falhem um
   após o outro. Ela continua quando você aperta **Retomar fila**, remove esse texto ou dá a ele outro modelo.
+* **Livros na fila:** um livro lido no seu computador agora também fica na fila. Enquanto outra coisa é gerada, o botão
+  do livro passa a ser **Pôr na fila**, e o livro é lido quando chega a vez dele, com os capítulos, a voz e as
+  configurações de quando você o adicionou. A aba Fila mostra o capítulo e o tempo restante de cada livro; nela você
+  pode pausar, retomar, cancelar ou abrir o livro. Um livro pausado deixa o próximo item passar.
 * **Vozes do Design não soam mais abafadas:** em 39 dos idiomas que o dots.tts lê, uma voz criada pegava o som abafado,
   "como dentro de um cano", da gravação do falante nativo da qual aprende a pronúncia. 48 dessas gravações foram
   trocadas por gravações limpas.

@@ -57,7 +57,9 @@ pub(in crate::ui) fn others_need_its_model(s: &AppState, id: u64, used: Option<&
 }
 
 pub(super) fn has_chip(s: &AppState, item: &Item) -> bool {
-    can_change(item) && (speak::has_model_choice(s, speak::holos_speaks(s, &item.lang)) || model_gone(s, item))
+    item.book.is_none()
+        && can_change(item)
+        && (speak::has_model_choice(s, speak::holos_speaks(s, &item.lang)) || model_gone(s, item))
 }
 
 fn engine_off(s: &AppState) -> Option<String> {

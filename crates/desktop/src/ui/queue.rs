@@ -1,3 +1,4 @@
+pub mod books;
 pub mod listen;
 pub(super) mod models;
 pub mod store;
@@ -5,7 +6,7 @@ pub mod view;
 
 use super::components::Tone;
 use super::shell::{self, EngineStatus};
-use super::{events, history, modules, playbar, receiver, speak};
+use super::{book, events, history, modules, playbar, receiver, speak};
 use crate::engine::EngineMsg;
 use crate::engine::path::FullPath;
 use crate::engine::protocol::NativeVoice;
@@ -23,6 +24,8 @@ pub const KEEP_FINISHED: usize = 500;
 pub enum Status {
     Waiting,
     Running,
+    /// Only a book can be.
+    Paused,
     Done,
     Failed,
     Stopped,
@@ -39,6 +42,7 @@ impl Status {
 pub enum Kind {
     #[default]
     Speak,
+    Book,
 }
 
 /// Speak's choice of the English accent, which `params` leave out where it does not apply.
@@ -84,6 +88,8 @@ pub struct Item {
     /// Why it failed; on a waiting item, why the queue paused at it.
     #[serde(default)]
     pub error: Option<String>,
+    #[serde(skip)]
+    pub book: Option<books::Book>,
 }
 
 pub struct New {
@@ -183,6 +189,7 @@ impl QueueState {
             personal: false,
             made_by: None,
             error: None,
+            book: None,
         });
         self.dirty = true;
         id
@@ -204,8 +211,9 @@ impl QueueState {
         self.items.iter().find(|i| i.status == status).map(|i| i.id)
     }
 
+    /// What waits or is being made; a paused book holds nothing up.
     pub fn open(&self) -> usize {
-        self.items.iter().filter(|i| !i.status.finished()).count()
+        self.items.iter().filter(|i| matches!(i.status, Status::Waiting | Status::Running)).count()
     }
 
     pub fn started(&mut self, id: u64) {
@@ -292,6 +300,15 @@ impl QueueState {
         } else {
             self.change(id, |i| i.status = Status::Waiting);
             self.play_again(id);
+        }
+    }
+
+    /// The app or the engine stopped. A book that was being read is paused, as the engine keeps it.
+    pub fn cut_off(&mut self, id: u64, why: String) {
+        if self.get(id).and_then(|i| i.book.as_ref()).is_some_and(|b| b.begun) {
+            self.book_paused(id, true);
+        } else {
+            self.interrupted(id, why);
         }
     }
 
@@ -489,22 +506,32 @@ impl QueueState {
 }
 
 pub fn add(s: &mut AppState, new: New) -> u64 {
-    let alone = s.queue.open() == 0;
+    let alone = no_texts(s);
     let id = s.queue.add(new, history::now_unix());
     if alone {
         play_last_next(s);
     }
-    if !alone || held_back(s) {
-        let waiting = s.queue.items.iter().filter(|i| i.status == Status::Waiting).count();
-        shell::toast(s, Tone::Neutral, tf("queue.added", &[("n", &waiting)]));
+    if s.queue.open() > 1 || held_back(s) {
+        say_added(s);
     }
     id
 }
 
+pub(super) fn say_added(s: &mut AppState) {
+    let waiting = s.queue.items.iter().filter(|i| i.status == Status::Waiting).count();
+    shell::toast(s, Tone::Neutral, tf("queue.added", &[("n", &waiting)]));
+}
+
+/// The queue plays no books, so one of them does not keep a text from being the next to play.
+fn no_texts(s: &AppState) -> bool {
+    let open = |i: &Item| i.book.is_none() && matches!(i.status, Status::Waiting | Status::Running);
+    !s.queue.items.iter().any(open)
+}
+
 pub fn retry(s: &mut AppState, id: u64) {
-    let alone = s.queue.open() == 0;
+    let alone = no_texts(s);
     s.queue.retry(id);
-    if alone && s.queue.open() == 1 {
+    if alone && !no_texts(s) {
         play_last_next(s);
     }
 }
@@ -519,6 +546,11 @@ pub fn retry_failed(s: &mut AppState) {
 /// The queue starts nothing now, however many items wait.
 fn held_back(s: &AppState) -> bool {
     s.queue.paused || modules::busy_job(s).is_some()
+}
+
+/// What is added now waits its turn.
+pub(super) fn waits_turn(s: &AppState) -> bool {
+    s.queue.open() > 0 || held_back(s)
 }
 
 /// The last item is the only one to make: it is the next to play, unless an item of the queue plays now.
@@ -545,12 +577,23 @@ pub fn pump(s: &mut AppState) -> bool {
     {
         return false;
     }
-    let Some(item) = s.queue.first_waiting().and_then(|id| s.queue.get(id)).cloned() else { return false };
-    if !speak::start(s, &item) {
-        return false;
+    let mut changed = false;
+    while let Some(item) = s.queue.first_waiting().and_then(|id| s.queue.get(id)).cloned() {
+        let started = match item.kind {
+            Kind::Speak => speak::start(s, &item),
+            Kind::Book => book::turn::begin(s, &item),
+        };
+        if started {
+            s.queue.started(item.id);
+            return true;
+        }
+        // A book that cannot be read has failed by now, and the next item gets the turn.
+        if s.queue.first_waiting() == Some(item.id) {
+            break;
+        }
+        changed = true;
     }
-    s.queue.started(item.id);
-    true
+    changed
 }
 
 pub fn settle(s: &mut AppState) -> bool {
@@ -571,11 +614,11 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::*;
     use serde_json::json;
 
-    pub(super) fn new(text: &str) -> New {
+    pub(in crate::ui) fn new(text: &str) -> New {
         New {
             text: text.into(),
             voice_id: "v".into(),

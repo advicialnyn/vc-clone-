@@ -64,6 +64,10 @@
 * **A model that does not fit in memory does not stop the other texts:** the text fails with the reason, and the next
   one starts. When every other waiting text needs the same model, the queue pauses instead and says why, so they do not
   fail one after another. It goes on when you press **Resume queue**, remove that text or give it another model.
+* **Books in the queue:** a book you read on your computer is now in the queue too. While something else is being made,
+  the button on the Book screen reads **Add to queue**, and the book is read when its turn comes, with the chapters,
+  voice and settings you added it with. The Queue tab shows each book with its chapter and the time left; there you can
+  pause it, resume it, cancel it or open it. A paused book lets the next item run.
 * **Design voices no longer sound muffled:** in 39 of the languages that dots.tts reads, a designed voice took on the
   dull sound of the native speaker's recording it learns the pronunciation from, as if spoken into a pipe. 48 of those
   recordings are replaced with clear ones.

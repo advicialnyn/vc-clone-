@@ -228,9 +228,13 @@ the quick check, and only then delete the old directory.
                                              #  shown when a model did not fit in memory, else null; an item holds its tts.generate
                                              #  params and status, a finished one the path of its result in outputs/, not a copy (see Speech);
                                              #  a path inside <data> is saved relative to it, with "/" on every system.
-                                             #  An item with a "kind" other than "speak" (a missing one means "speak"), or one
+                                             #  An item of kind "book" holds the "method" and "params" of its first request, the
+                                             #  engine's id of the "book" once there is one, "begun", and in "after" the id of the
+                                             #  item before it (0: none), as its place in the file says nothing.
+                                             #  An item of another "kind" (a missing one means "speak"), or one
                                              #  that does not parse, is not shown or run and is written back as it was, after
                                              #  the others. "next_id" stays above the ids of all items
+<data>/queue-books/<id>-<time>.json          # the "chapters" of a book item, named by its "text", until the engine has them
 <data>/queue.unreadable.json                 # a queue.json the app could not read (damaged, or of a newer version), set aside;
                                              #  the app then starts with an empty queue
 <data>/engine.lock                           # OS file lock held by the app or mimvox-server while its engine runs (and by the engine on Unix)
