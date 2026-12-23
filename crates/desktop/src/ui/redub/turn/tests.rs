@@ -529,3 +529,72 @@ fn a_job_that_failed_opens_with_the_lines_it_was_added_with() {
     open(&mut s, id);
     assert_eq!(shown(&s), lines);
 }
+
+fn models(s: &mut AppState, status: &str) {
+    shell_hears(
+        s,
+        EngineMsg::Event(Event { event: "models".into(), job: None, data: json!({ "tts": status, "rvc": status }) }),
+    );
+}
+
+fn shell_hears(s: &mut AppState, msg: EngineMsg) {
+    shell::on_engine(s, &msg);
+    train::on_engine(s, &msg);
+    hear(s, msg);
+}
+
+fn voices_listed(s: &mut AppState) {
+    let asked = s.shell.asked.as_ref().unwrap();
+    let Some(at) = asked.iter().rposition(|(m, _)| m == "voices.list") else { return };
+    let voice = |id: &str| json!({ "id": id, "name": id, "trained": true, "ready": true });
+    let voices: Vec<Value> = s.shell.voices.iter().map(|v| voice(&v.id)).collect();
+    shell_hears(s, EngineMsg::Response { id: at as u64 + 1, result: Ok(json!({ "voices": voices })) });
+}
+
+fn refuse(s: &mut AppState, reason: &str) {
+    let asked = s.shell.asked.as_ref().unwrap();
+    let job = |(m, _): &(String, Value)| m.starts_with("redub.") || m.starts_with("tts.generate");
+    let at = asked.iter().rposition(job).unwrap() as u64 + 1;
+    let mut e = EngineError::new("not_ready", "The engine is still loading its models. Try again in a moment.");
+    e.reason = Some(reason.into());
+    shell_hears(s, EngineMsg::Response { id: at, result: Err(e) });
+}
+
+/// `train.done` and `train.paused` come while the models still say `paused`; Edit's jobs are refused as `loading` then.
+#[test]
+fn what_waited_for_a_training_starts_when_the_models_are_back() {
+    type Add = fn(&mut AppState);
+    let kinds: [(Add, &str, &str); 3] = [
+        (start_primary, "redub.render", "loading"),
+        (write_text, "tts.generate", "loading"),
+        (write_text, "tts.generate", "paused"),
+    ];
+    let ends = [
+        ("train.done", json!({ "voice_id": "me", "epochs": 3, "elapsed_s": 9.0 })),
+        ("train.paused", json!({ "voice_id": "me", "epoch": 1, "total_epochs": 3 })),
+        ("train.error", json!({ "code": "cancelled", "message": "" })),
+    ];
+    for (add, method, reason) in kinds {
+        for (event, data) in &ends {
+            let mut s = app(RedubMode::Convert);
+            hold(&mut s);
+            models(&mut s, "paused");
+            add(&mut s);
+            file(&mut s, "b.mp3");
+            add(&mut s);
+            assert!(asked(&s).is_empty(), "the training goes first");
+            let ended = Event { event: (*event).into(), job: Some("job9".into()), data: data.clone() };
+            shell_hears(&mut s, EngineMsg::Event(ended));
+            voices_listed(&mut s);
+            assert_eq!(methods(&s), [method], "{event}");
+            refuse(&mut s, reason);
+            assert_eq!(methods(&s), [method], "{event}: not again before the engine says something");
+            models(&mut s, "loading");
+            refuse(&mut s, "loading");
+            models(&mut s, "ready");
+            let states: Vec<Status> = s.queue.items.iter().map(|i| i.status).collect();
+            assert_eq!(states, [Status::Running, Status::Waiting], "{method} {event} {reason}");
+            assert_eq!(s.queue.items[0].starts, 1, "a refusal is no start");
+        }
+    }
+}
