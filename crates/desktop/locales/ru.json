@@ -264,6 +264,8 @@
   "queue.open_in_edit": "Открыть на вкладке «Монтаж»",
   "queue.open_in_design": "Открыть на вкладке «Дизайн»",
   "queue.speakers_found": "Говорящие найдены",
+  "queue.reread": "Прочитать заново, главы: {chapters}",
+  "queue.reread_all": "Прочитать заново, все главы",
   "train.status_paused": "Пауза {epoch}/{total}",
   "train.status_pausing": "Приостановка",
   "train.status_resuming": "Возобновление",

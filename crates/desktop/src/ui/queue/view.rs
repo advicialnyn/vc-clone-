@@ -402,7 +402,9 @@ fn book_row(s: &AppState, p: Palette, item: &Item) -> El {
     );
     let ends = match item.status {
         Status::Running => vec![pause_book(s, p, item), cancel_book(s, p, item)],
-        Status::Paused if can_cancel => vec![resume_book(s, p, id, why), cancel_book(s, p, item)],
+        Status::Paused if can_cancel && !item.reads_again() => {
+            vec![resume_book(s, p, id, why), cancel_book(s, p, item)]
+        }
         Status::Paused => vec![resume_book(s, p, id, why), remove_button(p, id, t("queue.remove_book_help"))],
         Status::Failed | Status::Stopped => {
             vec![retry_button(p, id, why), remove_button(p, id, t("queue.remove_book_help"))]

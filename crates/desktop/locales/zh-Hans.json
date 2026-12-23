@@ -258,6 +258,8 @@
   "queue.open_in_edit": "在“编辑”中打开",
   "queue.open_in_design": "在“设计”中打开",
   "queue.speakers_found": "已找到说话人",
+  "queue.reread": "重新朗读的章节：{chapters}",
+  "queue.reread_all": "重新朗读所有章节",
   "train.status_paused": "已暂停 {epoch}/{total}",
   "train.status_pausing": "正在暂停",
   "train.status_resuming": "正在恢复",

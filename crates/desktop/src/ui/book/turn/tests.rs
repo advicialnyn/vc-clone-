@@ -852,7 +852,7 @@ fn a_chapter_read_again_waits_its_turn_and_is_read_into_its_book() {
     let id = of_draft(&s).unwrap().id;
     s.queue.remove(id);
     reread(&mut s, None, Some(vec![2]));
-    let item = of_draft(&s).unwrap();
+    let item = s.queue.items.last().unwrap();
     assert_eq!((item.status, item.book.as_ref().unwrap().step), (Status::Waiting, Step::Reread));
     text_ended(&mut s);
     let params = sent(&s, "book.reread");
@@ -1280,5 +1280,217 @@ fn the_row_counts_the_computers_only_while_the_book_screen_does() {
         let said = receivers::computers(&s).unwrap();
         let shown = screen(s).0.iter().any(|e| e.text.as_deref().is_some_and(|text| text.ends_with(&said)));
         assert_eq!(shown, counts, "{n}");
+    }
+}
+
+/// Moby is read, but for its last two chapters, which are being read; it is open on the screen.
+fn reads_moby() -> AppState {
+    let mut s = paused();
+    read_book(&mut s);
+    answer(&mut s, "book.resume", Ok(json!({ "id": BOOK, "job": "job-2" })));
+    let rows = (0..4).map(|i| BookChapterRow {
+        index: i,
+        status: if i < 2 { "done" } else { "waiting" }.into(),
+        audio_s: 60.0,
+        ..Default::default()
+    });
+    s.book.project.as_mut().unwrap().chapter_list = rows.collect();
+    assert_eq!(states(&s), [("Moby", Status::Running)]);
+    s
+}
+
+fn again(s: &mut AppState, chapter: u32) {
+    reread(s, None, Some(vec![chapter]));
+}
+
+fn done(s: &mut AppState) {
+    event(s, "book.done", json!({ "id": BOOK, "audio_s": 60.0 }));
+}
+
+/// The engine takes a re-read and reads.
+fn reread_begun(s: &mut AppState) {
+    let mut b = summary_json(BOOK, "paused");
+    b["chapter_list"] = json!([]);
+    answer(s, "book.reread", Ok(b));
+    answer(s, "book.resume", Ok(json!({ "id": BOOK, "job": "job-3" })));
+}
+
+#[test]
+fn a_chapter_is_read_again_after_the_reading_of_its_book_and_one_after_the_other() {
+    let mut s = reads_moby();
+    again(&mut s, 0);
+    again(&mut s, 0);
+    again(&mut s, 1);
+    assert_eq!(states(&s)[1..], [("Moby", Status::Waiting), ("Moby", Status::Waiting)], "the same chapter once");
+    assert!(!asked(&s).contains(&"book.reread"));
+    done(&mut s);
+    assert_eq!(
+        states(&s).iter().map(|(_, status)| *status).collect::<Vec<_>>(),
+        [Status::Done, Status::Running, Status::Waiting]
+    );
+    assert_eq!(sent(&s, "book.reread")["chapters"], json!([0]));
+    reread_begun(&mut s);
+    done(&mut s);
+    assert_eq!(sent(&s, "book.reread")["chapters"], json!([1]));
+    assert_eq!(asked(&s).iter().filter(|m| **m == "book.reread").count(), 2);
+}
+
+#[test]
+fn all_chapters_read_again_cover_each_of_them() {
+    let mut s = reads_moby();
+    reread(&mut s, Some("pro".into()), None);
+    again(&mut s, 1);
+    reread(&mut s, Some("me".into()), None);
+    assert_eq!(states(&s).len(), 2);
+}
+
+#[test]
+fn a_reading_waits_for_the_chapter_that_is_read_again() {
+    let mut s = reads_moby();
+    done(&mut s);
+    s.book.project.as_mut().unwrap().status = "done".into();
+    again(&mut s, 0);
+    reread_begun(&mut s);
+    assert_eq!(states(&s).last(), Some(&("Moby", Status::Running)));
+    let id = s.queue.running().unwrap();
+    read_book(&mut s);
+    assert_eq!((s.queue.running(), asked(&s).last()), (Some(id), Some(&"book.resume")), "nothing else is asked");
+}
+
+#[test]
+fn a_pause_holds_the_chapters_to_read_again_until_the_book_goes_on() {
+    let mut s = reads_moby();
+    again(&mut s, 0);
+    event(&mut s, "book.paused", summary_json(BOOK, "paused"));
+    let of_book =
+        |s: &AppState| s.queue.items.iter().filter(|i| i.book.is_some()).map(|i| i.status).collect::<Vec<_>>();
+    assert_eq!(of_book(&s), [Status::Paused, Status::Paused]);
+    let other = s.queue.add(text("b"), 9.0);
+    assert_eq!(s.queue.first_waiting(), Some(other), "the queue goes on past both");
+    s.queue.remove(other);
+    read_book(&mut s);
+    answer(&mut s, "book.resume", Ok(json!({ "id": BOOK, "job": "job-3" })));
+    assert_eq!(of_book(&s), [Status::Waiting, Status::Running], "the chapter comes after its book");
+    assert!(!asked(&s).contains(&"book.reread"));
+    done(&mut s);
+    assert_eq!(sent(&s, "book.reread")["chapters"], json!([0]));
+}
+
+#[test]
+fn cancel_ends_the_chapters_to_read_again_too() {
+    let mut s = reads_moby();
+    again(&mut s, 0);
+    event(&mut s, "book.error", json!({ "id": BOOK, "code": "cancelled", "message": "x" }));
+    assert!(states(&s).iter().all(|(_, status)| *status == Status::Stopped), "{:?}", states(&s));
+    let mut s = reads_moby();
+    again(&mut s, 0);
+    event(&mut s, "book.paused", summary_json(BOOK, "paused"));
+    stop(&mut s, "cancel");
+    assert!(states(&s).iter().all(|(_, status)| *status == Status::Stopped), "{:?}", states(&s));
+}
+
+#[test]
+fn a_restart_keeps_the_chapters_to_read_again_with_their_paused_book() {
+    use crate::ui::queue::store;
+    let folder = store::Folder::new("reread-back");
+    let mut s = reads_moby();
+    again(&mut s, 0);
+    folder.write(&serde_json::to_string(&s.queue.file()).unwrap());
+    let mut q = queue::QueueState::default();
+    q.load(store::open(&folder.path(), "stopped").0.unwrap());
+    let of =
+        |q: &queue::QueueState| q.items.iter().map(|i| (i.status, i.book.as_ref().unwrap().step)).collect::<Vec<_>>();
+    assert_eq!(of(&q), [(Status::Paused, Step::Resume), (Status::Paused, Step::Reread)]);
+    let line: Value = serde_json::to_value(q.file()).unwrap();
+    assert_eq!((&line["items"][1]["kind"], &line["items"][1]["method"]), (&json!("book"), &json!("book.reread")));
+}
+
+#[test]
+fn a_chapter_shows_that_it_waits_and_the_screen_takes_it_back() {
+    let mut s = reads_moby();
+    let d = s.book.draft.as_ref().unwrap();
+    s.book.book_texts = d.chapters.iter().map(|c| BookText { key: c.key(), text: c.text.clone() }).collect();
+    let (seen, mut rt) = screen(s);
+    let label = |all: &[rune::runtime::ElementInfo], key: &str| {
+        let e = all.iter().find(|e| !e.exiting && e.key.as_deref() == Some(key))?;
+        e.label.clone().or(e.text.clone())
+    };
+    assert_eq!(label(&seen, "book-redo0"), Some(format!("{}\n{}", t("book.reread_chapter"), t("speak.add_to_queue"))));
+    rt.click("book-redo0");
+    let look = |rt: &mut rune::runtime::Runtime<AppState>| {
+        rt.invalidate();
+        rt.frame(0.1);
+        rt.elements()
+    };
+    let seen = look(&mut rt);
+    assert_eq!(label(&seen, "book-redo0"), None);
+    assert_eq!(label(&seen, "book-again0"), Some(t("book.in_queue")));
+    let id = rt.state.queue.items[1].id;
+    let said = tf("queue.reread", &[("chapters", &1)]);
+    assert_eq!(
+        label(&seen, &format!("book-again-line{id}")),
+        Some(format!("{said}. {}", queue::view::where_it_waits(&rt.state, id)))
+    );
+    rt.click(&format!("book-again-remove{id}"));
+    assert_eq!(rt.state.queue.items.len(), 1);
+    assert!(label(&look(&mut rt), "book-redo0").is_some());
+}
+
+#[test]
+fn a_book_deleted_before_the_turn_of_its_chapter_fails_it() {
+    let mut s = reads_moby();
+    again(&mut s, 0);
+    done(&mut s);
+    answer(&mut s, "book.reread", Err(EngineError::new("not_found", "No such book.")));
+    assert_eq!((states(&s)[1].1, s.queue.items[1].error.is_some()), (Status::Failed, true));
+}
+
+#[test]
+fn a_book_begun_in_one_mode_is_not_read_again_in_the_other() {
+    let mut s = reads_moby();
+    again(&mut s, 0);
+    crate::ui::licence::demo(&mut s, true, true);
+    done(&mut s);
+    assert_eq!((states(&s)[1].1, s.queue.items[1].error.clone()), (Status::Failed, Some(t("licence.why_made"))));
+}
+
+#[test]
+fn a_paused_book_stays_paused_when_its_chapter_is_taken_back() {
+    let mut s = paused();
+    s.queue.set_paused(true);
+    let rows = vec![BookChapterRow { status: "done".into(), audio_s: 60.0, ..Default::default() }];
+    s.book.project.as_mut().unwrap().chapter_list = rows;
+    again(&mut s, 0);
+    assert_eq!(states(&s), [("Moby", Status::Paused), ("Moby", Status::Waiting)]);
+    let id = s.queue.items[1].id;
+    s.queue.set_paused(false);
+    queue::pump(&mut s);
+    reread_begun(&mut s);
+    assert_eq!((states(&s), s.queue.running()), (vec![("Moby", Status::Running)], Some(id)), "it reads all the rest");
+}
+
+#[test]
+fn a_book_that_fails_keeps_the_audio_of_the_chapter_to_read_again() {
+    let mut s = reads_moby();
+    again(&mut s, 0);
+    event(&mut s, "book.error", json!({ "id": BOOK, "code": "disk_full", "message": "x" }));
+    assert_eq!(states(&s), [("Moby", Status::Failed), ("Moby", Status::Paused)]);
+    assert!(!asked(&s).contains(&"book.reread"));
+    let item = s.queue.items[1].clone();
+    s.book.project.as_mut().unwrap().status = "error".into();
+    resume(&mut s, &item);
+    assert_eq!(sent(&s, "book.reread")["chapters"], json!([0]));
+}
+
+#[test]
+fn a_book_that_was_read_elsewhere_lets_its_chapter_be_read_again() {
+    for (status, after) in [("done", Status::Running), ("cancelled", Status::Stopped)] {
+        let mut s = reads_moby();
+        again(&mut s, 0);
+        event(&mut s, "book.paused", summary_json(BOOK, "paused"));
+        s.book.recent = vec![serde_json::from_value(summary_json(BOOK, status)).unwrap()];
+        listed(&mut s);
+        queue::pump(&mut s);
+        assert_eq!(states(&s)[1].1, after, "{status}");
     }
 }

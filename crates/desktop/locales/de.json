@@ -261,6 +261,8 @@
   "queue.open_in_edit": "In „Bearbeitung“ öffnen",
   "queue.open_in_design": "In „Gestaltung“ öffnen",
   "queue.speakers_found": "Sprecher gefunden",
+  "queue.reread": "Erneut vorlesen, Kapitel: {chapters}",
+  "queue.reread_all": "Erneut vorlesen, alle Kapitel",
   "train.status_paused": "Pausiert {epoch}/{total}",
   "train.status_pausing": "Wird pausiert",
   "train.status_resuming": "Wird fortgesetzt",

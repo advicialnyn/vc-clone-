@@ -258,6 +258,8 @@
   "queue.open_in_edit": "'편집'에서 열기",
   "queue.open_in_design": "'디자인'에서 열기",
   "queue.speakers_found": "화자 찾음",
+  "queue.reread": "다시 읽을 챕터: {chapters}",
+  "queue.reread_all": "다시 읽을 챕터: 전체",
   "train.status_paused": "일시 정지됨 {epoch}/{total}",
   "train.status_pausing": "일시 정지하는 중",
   "train.status_resuming": "재개하는 중",

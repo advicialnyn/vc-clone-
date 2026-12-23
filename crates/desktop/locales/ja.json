@@ -258,6 +258,8 @@
   "queue.open_in_edit": "「編集」で開く",
   "queue.open_in_design": "「デザイン」で開く",
   "queue.speakers_found": "話者を検出済み",
+  "queue.reread": "もう一度読み上げる章：{chapters}",
+  "queue.reread_all": "もう一度読み上げる章：すべて",
   "train.status_paused": "一時停止 {epoch}/{total}",
   "train.status_pausing": "一時停止しています",
   "train.status_resuming": "再開しています",

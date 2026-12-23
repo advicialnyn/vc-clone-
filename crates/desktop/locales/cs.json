@@ -264,6 +264,8 @@
   "queue.open_in_edit": "Otevřít na kartě Úpravy",
   "queue.open_in_design": "Otevřít na kartě Návrh",
   "queue.speakers_found": "Mluvčí nalezeni",
+  "queue.reread": "Přečíst znovu, kapitoly: {chapters}",
+  "queue.reread_all": "Přečíst znovu, všechny kapitoly",
   "train.status_paused": "Pozastaveno {epoch}/{total}",
   "train.status_pausing": "Pozastavuje se",
   "train.status_resuming": "Obnovuje se",

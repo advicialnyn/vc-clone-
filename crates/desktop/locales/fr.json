@@ -261,6 +261,8 @@
   "queue.open_in_edit": "Ouvrir dans « Montage »",
   "queue.open_in_design": "Ouvrir dans « Créer »",
   "queue.speakers_found": "Locuteurs trouvés",
+  "queue.reread": "À relire, chapitres : {chapters}",
+  "queue.reread_all": "À relire, tous les chapitres",
   "train.status_paused": "En pause {epoch}/{total}",
   "train.status_pausing": "Mise en pause",
   "train.status_resuming": "Reprise",

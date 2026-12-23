@@ -261,6 +261,8 @@
   "queue.open_in_edit": "Apri in Modifica",
   "queue.open_in_design": "Apri in Design",
   "queue.speakers_found": "Parlanti trovati",
+  "queue.reread": "Da rileggere, capitoli: {chapters}",
+  "queue.reread_all": "Da rileggere, tutti i capitoli",
   "train.status_paused": "In pausa {epoch}/{total}",
   "train.status_pausing": "Messa in pausa",
   "train.status_resuming": "Ripresa",

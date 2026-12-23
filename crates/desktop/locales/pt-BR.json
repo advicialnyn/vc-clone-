@@ -261,6 +261,8 @@
   "queue.open_in_edit": "Abrir em Editar",
   "queue.open_in_design": "Abrir em Design",
   "queue.speakers_found": "Falantes encontrados",
+  "queue.reread": "Ler de novo, capítulos: {chapters}",
+  "queue.reread_all": "Ler de novo, todos os capítulos",
   "train.status_paused": "Pausado {epoch}/{total}",
   "train.status_pausing": "Pausando",
   "train.status_resuming": "Retomando",

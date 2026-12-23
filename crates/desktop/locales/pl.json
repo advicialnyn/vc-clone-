@@ -264,6 +264,8 @@
   "queue.open_in_edit": "Otwórz na karcie Montaż",
   "queue.open_in_design": "Otwórz na karcie Tworzenie",
   "queue.speakers_found": "Mówcy znalezieni",
+  "queue.reread": "Ponowne czytanie, rozdziały: {chapters}",
+  "queue.reread_all": "Ponowne czytanie, wszystkie rozdziały",
   "train.status_paused": "Wstrzymano {epoch}/{total}",
   "train.status_pausing": "Wstrzymywanie",
   "train.status_resuming": "Wznawianie",

@@ -261,6 +261,8 @@
   "queue.open_in_edit": "Open in Edit",
   "queue.open_in_design": "Open in Design",
   "queue.speakers_found": "Speakers found",
+  "queue.reread": "Read again, chapters: {chapters}",
+  "queue.reread_all": "Read again, all chapters",
   "train.status_paused": "Paused {epoch}/{total}",
   "train.status_pausing": "Pausing",
   "train.status_resuming": "Resuming",

@@ -261,6 +261,8 @@
   "queue.open_in_edit": "Düzenleme sekmesinde aç",
   "queue.open_in_design": "Tasarım sekmesinde aç",
   "queue.speakers_found": "Konuşmacılar bulundu",
+  "queue.reread": "Yeniden okunacak bölümler: {chapters}",
+  "queue.reread_all": "Yeniden okunacak: tüm bölümler",
   "train.status_paused": "Duraklatıldı {epoch}/{total}",
   "train.status_pausing": "Duraklatılıyor",
   "train.status_resuming": "Devam ediliyor",

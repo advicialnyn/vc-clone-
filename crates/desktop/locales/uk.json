@@ -264,6 +264,8 @@
   "queue.open_in_edit": "Відкрити на вкладці «Монтаж»",
   "queue.open_in_design": "Відкрити на вкладці «Дизайн»",
   "queue.speakers_found": "Мовців знайдено",
+  "queue.reread": "Прочитати ще раз, розділи: {chapters}",
+  "queue.reread_all": "Прочитати ще раз, усі розділи",
   "train.status_paused": "Пауза {epoch}/{total}",
   "train.status_pausing": "Призупинення",
   "train.status_resuming": "Відновлення",

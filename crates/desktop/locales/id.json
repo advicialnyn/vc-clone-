@@ -258,6 +258,8 @@
   "queue.open_in_edit": "Buka di Sunting",
   "queue.open_in_design": "Buka di Desain",
   "queue.speakers_found": "Penutur ditemukan",
+  "queue.reread": "Bacakan ulang, bab: {chapters}",
+  "queue.reread_all": "Bacakan ulang, semua bab",
   "train.status_paused": "Dijeda {epoch}/{total}",
   "train.status_pausing": "Menjeda",
   "train.status_resuming": "Melanjutkan",

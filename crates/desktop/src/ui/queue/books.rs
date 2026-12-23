@@ -235,6 +235,12 @@ impl Item {
         }
     }
 
+    /// Chapters to read again, once the book is not being read: the book has another item for its reading.
+    pub fn reads_again(&self) -> bool {
+        let new = self.book.as_ref().is_some_and(|b| b.step == Step::Reread && !b.begun);
+        new && matches!(self.status, Status::Waiting | Status::Paused)
+    }
+
     fn is_book(&self, id: Option<&str>, source: Option<&Path>) -> bool {
         self.book.as_ref().is_some_and(|b| match (b.id.as_deref(), id) {
             (Some(own), Some(id)) => own == id,
@@ -247,9 +253,11 @@ impl QueueState {
     /// Adds a book, or puts it back in line: its earlier item goes, and a paused one runs next.
     pub fn put_book(&mut self, new: NewBook, now_unix: f64) -> u64 {
         let another = |i: &Item| new.id.is_none() && i.book.as_ref().is_some_and(|b| b.id.is_some());
-        let of_it = |i: &Item| i.is_book(new.id.as_deref(), new.source.as_deref()) && !another(i);
-        let paused = self.items.iter().find(|i| of_it(i) && i.status == Status::Paused).map(|i| i.id);
-        self.keep(|i| !(of_it(i) && (i.status.finished() || i.status == Status::Paused)));
+        let of_it = |i: &Item| i.is_book(new.id.as_deref(), new.source.as_deref()) && !another(i) && !i.reads_again();
+        // A paused book stays as it is until its chapters are read again.
+        let held = |i: &Item| of_it(i) && i.status == Status::Paused && new.step != Step::Reread;
+        let paused = self.items.iter().find(|i| held(i)).map(|i| i.id);
+        self.keep(|i| !(held(i) || of_it(i) && i.status.finished()));
         let id = paused.unwrap_or(self.next_id);
         self.next_id = self.next_id.max(id + 1);
         let text = new.chapters.is_some().then(|| text_file(id, now_unix));
@@ -311,7 +319,38 @@ impl QueueState {
 
     /// The item of a book, by the engine's id or, before the book has one, by its file.
     pub fn of_book(&self, id: Option<&str>, source: Option<&Path>) -> Option<&Item> {
-        self.items.iter().rev().find(|i| i.is_book(id, source))
+        let its = |i: &&Item| i.is_book(id, source) && !i.reads_again();
+        let open = self.items.iter().rev().find(|i| its(i) && !i.status.finished());
+        open.or_else(|| self.items.iter().rev().find(its))
+    }
+
+    /// The items that read chapters of the book again.
+    pub fn again<'a>(&'a self, book: &'a str) -> impl Iterator<Item = &'a Item> {
+        self.items.iter().filter(move |i| i.reads_again() && i.is_book(Some(book), None))
+    }
+
+    fn set_again(&mut self, book: &str, status: Status) {
+        let ids: Vec<u64> = self.again(book).map(|i| i.id).collect();
+        for id in ids {
+            self.change(id, |i| i.status = status);
+        }
+    }
+
+    /// The book is not read on for now, and neither are its chapters read again.
+    pub fn hold_again(&mut self, book: &str) {
+        self.set_again(book, Status::Paused);
+    }
+
+    pub fn release_again(&mut self, book: &str) {
+        self.set_again(book, Status::Waiting);
+    }
+
+    pub fn stop_again(&mut self, book: &str) {
+        self.set_again(book, Status::Stopped);
+    }
+
+    fn book_id(&self, id: u64) -> Option<String> {
+        self.get(id)?.book.as_ref()?.id.clone()
     }
 
     /// The chapters that the item's request reads; `None` when their file is gone.
@@ -351,11 +390,17 @@ impl QueueState {
             b.begun = true;
             (b.chapters, b.text) = (None, None);
         });
+        // The engine reads all that is not read yet, so nothing is left for a paused item of the book.
+        self.keep(|i| i.id == id || i.status != Status::Paused || i.reads_again() || !i.is_book(Some(book), None));
+        self.release_again(book);
     }
 
     pub fn book_paused(&mut self, id: u64, interrupted: bool) {
         self.change_book(id, |b| b.interrupted = interrupted);
         self.change(id, |i| (i.status, i.starts) = (Status::Paused, 0));
+        if let Some(book) = self.book_id(id) {
+            self.hold_again(&book);
+        }
     }
 
     pub fn book_done(&mut self, id: u64, duration_s: f32, elapsed_s: f32) {
@@ -363,6 +408,9 @@ impl QueueState {
             (i.status, i.duration_s, i.error) = (Status::Done, duration_s, None);
             i.elapsed_s = Some(elapsed_s).filter(|s| *s > 0.0);
         });
+        if let Some(book) = self.book_id(id) {
+            self.release_again(&book);
+        }
         self.drop_oldest_finished();
     }
 

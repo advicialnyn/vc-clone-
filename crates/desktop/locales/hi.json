@@ -261,6 +261,8 @@
   "queue.open_in_edit": "“एडिट” में खोलें",
   "queue.open_in_design": "“डिज़ाइन” में खोलें",
   "queue.speakers_found": "बोलने वाले मिल गए",
+  "queue.reread": "दोबारा पढ़ना, अध्याय: {chapters}",
+  "queue.reread_all": "दोबारा पढ़ना, सभी अध्याय",
   "train.status_paused": "रुका {epoch}/{total}",
   "train.status_pausing": "रोका जा रहा है",
   "train.status_resuming": "फिर से शुरू हो रहा है",

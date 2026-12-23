@@ -1180,7 +1180,9 @@ fn reread(s: &mut AppState, voice: Option<String>, chapters: Option<Vec<u32>>) {
     let Some(book) = on_show(s) else { return };
     let id = book.id.clone();
     let audio_s = book.chapter_list.iter().filter(|c| chapters.as_ref().is_none_or(|only| only.contains(&c.index)));
-    let audio_s = audio_s.map(|c| c.audio_s).sum::<f32>() * s.speak.speed.max(0.5) + unread_s(s);
+    // What the book has still to read is made by its own item, if it has one in line.
+    let unread = if turn::waits(s) || turn::starting(s) { 0.0 } else { unread_s(s) };
+    let audio_s = audio_s.map(|c| c.audio_s).sum::<f32>() * s.speak.speed.max(0.5) + unread;
     let role = on_show(s).map_or(Role::Narrator, |b| {
         if book_roles(b).contains(&s.book.voice_role) { s.book.voice_role } else { Role::Narrator }
     });
@@ -1280,7 +1282,7 @@ fn same_file_book(s: &AppState) -> Option<String> {
 fn draft_status(s: &AppState) -> (String, Tone, bool) {
     let id = s.book.draft.as_ref().and_then(|d| d.book_id.as_deref());
     let b = id.and_then(|id| turn::summary(s, id));
-    if turn::waits(s) {
+    if turn::in_line(s) {
         return (t("book.in_queue"), Tone::Accent, false);
     }
     match b {
@@ -1349,11 +1351,8 @@ fn read_cells(s: &AppState, p: Palette, mut r: El, meta: El, b: &BookSummary, c:
         ),
         _ => (el().size(10.0, 10.0).radius(5.0).border(1.0, p.text_faint), t("book.chapter_waiting")),
     };
-    // Only what applies is shown: read again once the chapter is read and the book is not being read.
-    if c.status == "done" && !running && !turn::waits(s) && !turn::starting(s) && other_mode(s, b).is_none() {
-        r = r.child(small_icon(p, format!("book-redo{idx}"), &icons::REFRESH, &t("book.reread_chapter"), move |s| {
-            reread(s, None, Some(vec![idx]))
-        }));
+    if c.status == "done" && other_mode(s, b).is_none() {
+        r = r.child(turn::again_button(s, p, idx));
     }
     let state =
         el().key(format!("book-state{idx}")).size(28.0, 28.0).center().label(help.clone()).help(help).child(mark);
@@ -1686,8 +1685,11 @@ struct Entry {
 fn book_entries(s: &AppState) -> Vec<Entry> {
     let cur = s.book.draft.as_ref();
     let cur_path = cur.map(|d| d.file.path.clone());
-    let in_line =
-        |id: Option<&str>, path: Option<&Path>| s.queue.of_book(id, path).is_some_and(|i| i.status == Status::Waiting);
+    let in_line = |id: Option<&str>, path: Option<&Path>| {
+        let status = s.queue.of_book(id, path).map(|i| i.status);
+        let again = || id.is_some_and(|id| s.queue.again(id).any(|i| i.status == Status::Waiting));
+        status == Some(Status::Waiting) || status != Some(Status::Running) && again()
+    };
     let mut out = Vec::new();
     let mut books: Vec<&BookSummary> = s.book.recent.iter().map(|b| loaded(s, &b.id).unwrap_or(b)).collect();
     books.sort_by_key(|b| !of_active_voice(s, b));
@@ -2988,7 +2990,7 @@ fn draft_view(s: &AppState, p: Palette, d: &Draft) -> El {
     if let Some(b) = linked.filter(|b| b.status == "running" || b.chapters_done > 0) {
         c = c.child(progress_block(s, p, b));
     }
-    c = c.child(chapter_scroller(p, Some(select_all_row(p, d)), list));
+    c = c.child(chapter_scroller(p, Some(select_all_row(p, d)), list)).children(turn::again_lines(s, p));
     c = c.child(
         col()
             .key("book-cast-scroll")

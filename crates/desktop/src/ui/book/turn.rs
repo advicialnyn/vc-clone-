@@ -19,6 +19,71 @@ pub(super) fn starting(s: &AppState) -> bool {
     of_draft(s).is_some_and(|i| i.status == Status::Running)
 }
 
+/// The draft's book waits, or chapters of it wait to be read again.
+pub(super) fn in_line(s: &AppState) -> bool {
+    waits(s) || !starting(s) && again(s).any(|i| i.status == Status::Waiting)
+}
+
+/// The items that read chapters of the draft's book again.
+fn again(s: &AppState) -> impl Iterator<Item = &queue::Item> {
+    let id = s.book.draft.as_ref().and_then(|d| d.book_id.as_deref());
+    id.into_iter().flat_map(|id| s.queue.again(id))
+}
+
+/// `only`: the chapters, all of them when `None`.
+fn covers(item: &queue::Item, only: Option<&[u32]>) -> bool {
+    let of_item = item.params["chapters"].as_array();
+    let has = |c: &u32| of_item.is_none_or(|own| own.contains(&json!(c)));
+    only.map_or(of_item.is_none(), |only| only.iter().all(has))
+}
+
+/// The chapter waits to be read again.
+fn again_waits(s: &AppState, chapter: u32) -> Option<&queue::Item> {
+    again(s).find(|i| i.status == Status::Waiting && covers(i, Some(&[chapter])))
+}
+
+fn again_said(item: &queue::Item) -> String {
+    match item.params["chapters"].as_array() {
+        None => t("queue.reread_all"),
+        Some(list) => {
+            let list: Vec<String> = list.iter().filter_map(|c| Some((c.as_u64()? + 1).to_string())).collect();
+            tf("queue.reread", &[("chapters", &list.join(&t("common.list_separator")))])
+        }
+    }
+}
+
+/// Read again, or the mark of a chapter that waits for it.
+pub(super) fn again_button(s: &AppState, p: Palette, chapter: u32) -> El {
+    if let Some(item) = again_waits(s, chapter) {
+        let mark = el().key(format!("book-again{chapter}")).size(28.0, 28.0).center();
+        let said = format!("{}. {}", t("book.reread_chapter"), queue::view::where_it_waits(s, item.id));
+        return mark.label(t("book.in_queue")).help(said).child(status_dot(p, Tone::Accent, false));
+    }
+    let mut help = t("book.reread_chapter");
+    if queue::waits_turn(s) {
+        help = format!("{help}\n{}", t("speak.add_to_queue"));
+    }
+    let read = move |s: &mut AppState| reread(s, None, Some(vec![chapter]));
+    small_icon(p, format!("book-redo{chapter}"), &icons::REFRESH, &help, read)
+}
+
+/// The chapters that wait to be read again, each with a way to take it back.
+pub(super) fn again_lines(s: &AppState, p: Palette) -> Vec<El> {
+    let line = |item: &queue::Item| {
+        let id = item.id;
+        let place = match item.status {
+            Status::Paused => t("book.status_paused"),
+            _ => queue::view::where_it_waits(s, id),
+        };
+        let said = format!("{}. {place}", again_said(item));
+        let said = text(said).key(format!("book-again-line{id}")).font(ty::CAPTION).color(p.text_dim).wrap();
+        let remove = Button::new(t("queue.remove")).ghost().small().key(format!("book-again-remove{id}"));
+        let remove = remove.on_press(move |s: &mut AppState| s.queue.remove(id)).build(p);
+        row().w_full().gap(8.0).center_y().child(said.grow(1.0).min_w(0.0)).child(remove)
+    };
+    again(s).map(line).collect()
+}
+
 /// The book as last heard of; `chapter_list` is empty for one that is not loaded.
 pub(super) fn summary<'a>(s: &'a AppState, id: &str) -> Option<&'a BookSummary> {
     s.book.project.iter().chain(&s.book.aside).chain(&s.book.recent).find(|b| b.id == id)
@@ -49,7 +114,15 @@ pub(super) fn load(book: &mut BookState, b: BookSummary) {
 
 /// Puts the draft's book in line; it starts at once when nothing is made and nothing waits.
 pub(super) fn add(s: &mut AppState, step: Step, params: Value, chapters: Option<Value>, audio_s: f32) {
-    if waits(s) || starting(s) {
+    if step == Step::Reread {
+        let only: Option<Vec<u32>> = serde_json::from_value(params["chapters"].clone()).ok();
+        if again(s).any(|i| i.status == Status::Waiting && covers(i, only.as_deref())) {
+            return;
+        }
+        let new = |i: &&queue::Item| i.params["chapters"] == params["chapters"];
+        let held: Vec<u64> = again(s).filter(new).map(|i| i.id).collect();
+        held.into_iter().for_each(|id| s.queue.remove(id));
+    } else if waits(s) || starting(s) {
         return;
     }
     let Some(d) = s.book.draft.as_ref() else { return };
@@ -85,7 +158,7 @@ fn is_open(s: &AppState, item: &queue::Item) -> bool {
 }
 
 pub(in crate::ui) fn resume(s: &mut AppState, item: &queue::Item) {
-    if is_open(s, item) {
+    if is_open(s, item) && !item.reads_again() {
         return read_book(s);
     }
     s.queue.go_on(item.id);
@@ -97,6 +170,9 @@ pub(in crate::ui) fn resume(s: &mut AppState, item: &queue::Item) {
 
 /// Why the row's Resume is off.
 pub(in crate::ui) fn cannot_resume(s: &AppState, item: &queue::Item) -> Option<String> {
+    if item.reads_again() {
+        return cannot_go_on(s, item);
+    }
     let id = item.book.as_ref()?.id.as_deref();
     let of_draft = id.is_some() && s.book.draft.as_ref().and_then(|d| d.book_id.as_deref()) == id;
     let ready = matches!(s.shell.engine, EngineStatus::Ready { .. });
@@ -109,7 +185,8 @@ pub(in crate::ui) fn cannot_resume(s: &AppState, item: &queue::Item) -> Option<S
 
 /// What Resume changes for the item's book.
 pub(in crate::ui) fn notice(s: &AppState, item: &queue::Item) -> Option<String> {
-    let resumes = item.status == Status::Paused && is_open(s, item) && cannot_resume(s, item).is_none();
+    let resumes =
+        item.status == Status::Paused && !item.reads_again() && is_open(s, item) && cannot_resume(s, item).is_none();
     other_voice(s).filter(|_| resumes)
 }
 
@@ -378,8 +455,14 @@ pub(super) fn ended(s: &mut AppState, book: &str, end: End) {
     match end {
         End::Done(totals) => s.queue.book_done(id, totals.audio_s, totals.elapsed_s),
         End::Paused => s.queue.book_paused(id, false),
-        End::Cancelled => s.queue.stopped(id),
-        End::Failed(why) => s.queue.failed(id, why),
+        End::Cancelled => {
+            s.queue.stopped(id);
+            s.queue.stop_again(book);
+        }
+        End::Failed(why) => {
+            s.queue.failed(id, why);
+            s.queue.hold_again(book);
+        }
     }
 }
 
@@ -389,6 +472,7 @@ pub(super) fn cancelled(s: &mut AppState, book: &str) {
     if let Some(id) = s.queue.of_book(Some(book), None).filter(its).map(|i| i.id) {
         s.queue.stopped(id);
     }
+    s.queue.stop_again(book);
 }
 
 pub(super) fn engine_gone(s: &mut AppState) {
@@ -443,11 +527,14 @@ pub(super) fn listed(s: &mut AppState) {
     let its = |i: &queue::Item| {
         let book = i.book.as_ref().filter(|_| i.status == Status::Paused)?;
         let b = s.book.recent.iter().find(|b| Some(&b.id) == book.id.as_ref())?;
-        Some((i.id, book.interrupted, b.clone()))
+        Some((i.id, book.interrupted, i.reads_again(), b.clone()))
     };
     let paused: Vec<_> = s.queue.items.iter().filter_map(its).collect();
-    for (id, interrupted, b) in paused {
+    for (id, interrupted, again, b) in paused {
         match b.status.as_str() {
+            "done" if again => s.queue.release_again(&b.id),
+            "cancelled" if again => s.queue.stop_again(&b.id),
+            _ if again => {}
             "done" => s.queue.book_done(id, b.totals.audio_s, b.totals.elapsed_s),
             "cancelled" => s.queue.stopped(id),
             "error" => s.queue.failed(id, b.error.as_ref().map_or_else(|| t("book.stopped_error"), friendly)),
@@ -477,6 +564,10 @@ pub(in crate::ui) fn open(s: &mut AppState, item: &queue::Item) {
 
 /// The item's state as the Book screen says it, and the time left where it shows one.
 pub(in crate::ui) fn state(s: &AppState, item: &queue::Item) -> (String, Option<String>) {
+    if item.reads_again() {
+        let paused = (item.status == Status::Paused).then(|| t("book.status_paused"));
+        return (paused.into_iter().chain([again_said(item)]).collect::<Vec<_>>().join(" · "), None);
+    }
     let b = summary_of(s, item);
     match (item.status, b) {
         (Status::Running, Some(b)) if b.status == "running" => match s.book.stopping {
