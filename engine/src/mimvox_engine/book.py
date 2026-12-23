@@ -1817,7 +1817,8 @@ async def _analyze(
         await tts.release_gpu(ctx)
         return await cast.analyze(data.root, texts, str(st.get("language")), str(st["cast"]), progress)
     finally:
-        await tts.load_models(ctx)
+        if not aio.closing():
+            await tts.load_models(ctx)
 
 
 async def _run(ctx: Context, job: str, data: config.DataDir, bid: str, vs: dict[str, _Voice]) -> None:

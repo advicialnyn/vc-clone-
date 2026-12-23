@@ -1088,9 +1088,9 @@ def check_releasable(holder: str | None = None) -> None:
 
 
 async def release_gpu(ctx: Context) -> None:
-    """Unload the speech models and stop the worker processes for training, after :func:`check_releasable`. Until
-    :func:`load_models` finishes, also after a release cut short, the models report ``paused`` and ``tts.generate``
-    answers ``not_ready``."""
+    """Unload the speech models and stop the worker processes for training, after :func:`check_releasable`. The
+    models report ``paused``, also after a release cut short, until :func:`load_models` starts; ``tts.generate`` answers
+    ``not_ready`` until it finishes."""
     _set_status(ctx, tts="paused", rvc="paused")
     await LANES.stop_loading()
     for b in backends.all_backends():

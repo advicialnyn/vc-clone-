@@ -395,8 +395,19 @@ def test_a_search_stopped_while_the_models_are_freed_loads_them_again(root, mode
     assert tts.models_status()["tts"] == "ready"
 
 
+async def train_with(srv):
+    async with tts.gpu_released(srv):
+        return tts.models_status()["tts"]
+
+
+async def search_with(srv):
+    bk = {"settings": {"language": "en", "cast": "fast"}}
+    return await book._analyze(srv, config.data_dir(srv), [SPOKEN], bk, lambda _pct: None, "mine")
+
+
+@pytest.mark.parametrize("use", [train_with, search_with])
 @pytest.mark.parametrize("how", ["cancelled", "failed"])
-def test_a_release_that_does_not_finish_loads_the_models_again(root, models, monkeypatch, how):
+def test_a_release_that_does_not_finish_loads_the_models_again(root, models, monkeypatch, how, use):
     async def fail():
         raise RuntimeError("stuck")
 
@@ -405,12 +416,7 @@ def test_a_release_that_does_not_finish_loads_the_models_again(root, models, mon
         model = models(Speech(srv.block if how == "cancelled" else nothing))
         if how == "failed":
             monkeypatch.setattr(tts.rvc, "shutdown", fail)
-
-        async def train():
-            async with tts.gpu_released(srv):
-                pytest.fail("the models were not freed")
-
-        task = asyncio.ensure_future(train())
+        task = asyncio.ensure_future(use(srv))
         if how == "cancelled":
             await asyncio.wait_for(srv.at_work.wait(), 10)
             task.cancel()
@@ -424,14 +430,22 @@ def test_a_release_that_does_not_finish_loads_the_models_again(root, models, mon
     assert tts.models_status()["tts"] == "ready"
 
 
-async def train_with(srv):
-    async with tts.gpu_released(srv):
-        return tts.models_status()["tts"]
+@pytest.mark.parametrize("use", [train_with, search_with])
+def test_the_closing_engine_loads_nothing_again(root, models, monkeypatch, use):
+    async def run():
+        srv = Engine(root)
+        model = models(Speech(srv.block))
+        task = asyncio.ensure_future(use(srv))
+        await asyncio.wait_for(srv.at_work.wait(), 10)
+        monkeypatch.setattr(aio, "_closing", [True])
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+        await reloaded()
+        return model, await model_events(srv)
 
-
-async def search_with(srv):
-    bk = {"settings": {"language": "en", "cast": "fast"}}
-    return await book._analyze(srv, config.data_dir(srv), [SPOKEN], bk, lambda _pct: None, "mine")
+    model, events = asyncio.run(run())
+    assert model.loads == 0 and events == ["paused"]
 
 
 @pytest.mark.parametrize("use", [train_with, search_with])
