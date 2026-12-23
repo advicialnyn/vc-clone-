@@ -1139,10 +1139,11 @@ again, in about 10 seconds.
 
 ### The queue
 
-Every text you generate in Speak, and every book you read in **Book**, is an item in the queue. Mimvox makes the items one after another, in the order you
-added them, unless you move one up with **Make next**, so you can add many of them and leave the computer to work, even
-overnight. An item keeps the voice, language, model, speed, format and other settings it was added with: what you change
-in Speak later applies only to what you add after that. Only a text's model can be changed later, in the Queue tab.
+Every text you generate in Speak, and every book you read in **Book**, is an item in the queue. Mimvox makes the items
+one after another, in the order you added them, unless you move one up with **Make next**, so you can add many of them
+and leave the computer to work, even overnight. An item keeps the voice, language, model, speed, format and other
+settings it was added with: what you change in Speak later applies only to what you add after that. Only a text's model
+can be changed later, in the Queue tab.
 
 The line under the title of the **Queue** tab says how many items wait and about how long they take, with what is left of
 the one being made: *3 waiting · about 6 min left*. The time shows once Mimvox knows how fast each of their models is on
@@ -1204,15 +1205,18 @@ and add it again.
 - **While it is read**, its row shows what the Book screen shows (*Chapter 2 of 10 · 1%*, *ready in about 3 h*) and has
   **Pause** and **Cancel**. They do the same as on the Book screen.
 - **A paused book** does not hold the queue: the next item starts. **Resume** reads the book on right after what is being
-  made, before the other items that wait.
+  made, before the other items that wait. The Book screen calls the book *Paused* too and has the same **Resume** and
+  **Cancel**.
 - **Pause queue** holds the books that wait. The one being read is read to its end; to stop it, pause the book.
 - **A cancelled or failed book** goes to Finished. **Try again** puts it at the end of the queue, and it goes on after the
   chapters that are read already.
+- **A book started by another program**, through the [API](#settings-the-local-api) or MCP, gets a row once it is read,
+  and can be paused there. It never waits in the queue.
 - **The button with an arrow** opens the book on the Book screen, also a finished one.
 - **Remove** takes the book off this list only. The book and its files stay in **Your books**.
 - **After a restart** a book that waited still waits, and one that was being read is *Interrupted*: press **Resume**.
 - **Commercial mode:** a book goes on only in the mode it was started in. In the other mode it does not start, and its
-  row says why.
+  row says why. **Remove** takes it off the list, and it stays in **Your books**.
 
 The player does not play books from the queue: play their chapters on the Book screen.
 
