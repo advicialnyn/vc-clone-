@@ -4,7 +4,7 @@ import json
 
 import pytest
 import soundfile as sf
-from mimvox_engine import aio, backends, block, config, licence, reflang, server, tts
+from mimvox_engine import aio, backends, block, config, licence, normox, reflang, server, tts
 from mimvox_engine.backends import clone
 from test_book import Backend
 
@@ -115,6 +115,21 @@ def test_a_block_is_made_as_asked(run, clip, tmp_path):
     assert told is not None
     assert told["text"] == "hi"
     assert "asr" not in told
+
+
+def test_the_words_come_from_the_host(run, clip, tmp_path, monkeypatch):
+    for name in ("prepare", "read", "pieces", "_fetch"):
+        monkeypatch.setattr(normox, name, lambda *_: pytest.fail("Normox is the host's work"))
+
+    async def body(engine, voice):
+        await normox.update(engine)
+        engine.ask("7", "block.synth", **asked(clip, tmp_path, text="Bab 2."))
+        answers, _ = await engine.answered()
+        return answers["7"], voice
+
+    answer, voice = run(body)
+    assert "result" in answer
+    assert [text for text, *_ in voice.calls] == ["Bab 2."]
 
 
 def test_a_model_without_room_on_the_card_goes_back_to_it_later(run, clip, tmp_path, monkeypatch):

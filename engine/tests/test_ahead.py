@@ -1,4 +1,4 @@
-"""Books and Speak with several blocks of speech made at once."""
+"""Books, dubs and Speak with several blocks of speech made at once."""
 
 import asyncio
 import dataclasses
@@ -13,7 +13,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 import soundfile as sf
-from mimvox_engine import accent, ahead, aio, book, config, lanes, tts, zsvc
+from mimvox_engine import accent, ahead, aio, book, config, lanes, normox, tts, watermark, zsvc
+from mimvox_engine.redub import render
 from mimvox_engine.registry import EngineError
 from test_book import Backend, Ctx, make, pause, run, voice
 
@@ -249,13 +250,14 @@ def play(clock, body):
     return clock.now - begun
 
 
-def read(data, bid, clock, backend, at=()):
+def read(data, bid, clock, backend, at=(), **how):
     """One session of the book, with ``at``: (seconds, what to do then); its events and its length."""
     ctx = Ctx()
+    narrator = dataclasses.replace(voice(backend), **how)
 
     async def body():
         book._RUNNING[bid] = "job"
-        task = asyncio.ensure_future(book._run(ctx, "job", data, bid, {"narrator": voice(backend)}))
+        task = asyncio.ensure_future(book._run(ctx, "job", data, bid, {"narrator": narrator}))
         timers = [asyncio.get_running_loop().call_later(s, do, task) for s, do in at]
         await task
         for timer in timers:
@@ -552,7 +554,7 @@ def real_lanes(monkeypatch):
     def team(*receivers):
         where = lanes.Lanes()
         where.receivers += receivers
-        for module in (ahead, book, tts):
+        for module in (ahead, book, render, tts):
             monkeypatch.setattr(module, "LANES", where)
         return where
 
@@ -610,3 +612,108 @@ def test_speak_with_a_receiver_starts_no_later_than_alone(data, clock, real_lane
         ready.append([d["ready_s"] for e, d in ctx.events if e == "tts.chunk"])
     alone, helped = ready
     assert all(b <= a + 0.05 for a, b in zip(alone, helped, strict=True))
+
+
+class HostHeard(Host):
+    def __init__(self):
+        super().__init__()
+        self.heard = {}
+
+    async def synthesize(self, seg, lang, ref, p):
+        self.heard[block_of(p.out_path)] = seg
+        assert normox._jobs[0] == 1, "its models may change under the job"
+        return await super().synthesize(seg, lang, ref, p)
+
+
+class Helper(Receiver):
+    """After ``blocks`` it is gone in the middle of the next one."""
+
+    def __init__(self, work, blocks=10**9):
+        super().__init__(work)
+        self.heard, self.blocks = {}, blocks
+
+    async def make(self, attempt):
+        name = block_of(attempt.block.params.out_path)
+        self.heard[name] = attempt.block.text
+        if len(self.heard) <= self.blocks:
+            return await super().make(attempt)
+        await asyncio.sleep(1)
+        self.connected = False
+        self.last = name
+        raise EngineError("lost", "the connection broke")
+
+
+@pytest.fixture
+def no_normox_models(monkeypatch):
+    """Indonesian needs none."""
+    monkeypatch.setattr(normox, "_models", [None])
+    monkeypatch.setattr(normox, "_readers", {})
+
+
+NUMBERS = "Ia berlari {} km pada 60 km/jam dan membayar Rp 1.500 pada 17 Agustus 1945."
+
+
+def check_heard(host, helper, alone, stays):
+    heard = host.heard | helper.heard
+    assert heard == alone
+    assert not any(c.isdigit() for text in heard.values() for c in text)
+    assert all(alone[name] == text for name, text in [*host.heard.items(), *helper.heard.items()])
+    assert len(helper.heard) > 2
+    assert helper.connected == stays
+    if not stays:
+        assert host.heard[helper.last] == helper.heard[helper.last]
+    assert normox._jobs[0] == 0
+
+
+@pytest.mark.parametrize("blocks", [10**9, 3])
+def test_a_helper_reads_the_numbers_of_a_book_as_words(data, clock, real_lanes, no_normox_models, blocks):
+    settings = {"voice_id": "v", "language": "id", "read_titles": True, "output_format": "wav", "m4b": False}
+    parts = [
+        {"title": f"Bab {k}", "text": "\n\n".join(NUMBERS.format(10 * k + i) for i in range(5)), "words": 60}
+        for k in range(1, 4)
+    ]
+
+    def one(backend):
+        bid = book._create(data, "Angka", None, None, [dict(p) for p in parts], settings)["id"]
+        read(data, bid, clock, backend, lang="id", normox=True)
+        assert [c["text"] for c in book._load(data, bid)[0]["chapters"]] == [p["text"] for p in parts]
+        return sound(data, bid)
+
+    real_lanes()
+    alone = HostHeard()
+    expected = one(alone)
+    host, helper = HostHeard(), Helper(0.05, blocks)
+    real_lanes(helper)
+    assert one(host) == expected
+    assert "Bab dua." in alone.heard.values()
+    check_heard(host, helper, alone.heard, stays=blocks > 3)
+
+
+@pytest.mark.parametrize("blocks", [10**9, 3])
+def test_a_helper_reads_the_numbers_of_a_dub_as_words(
+    tmp_path, monkeypatch, clock, real_lanes, no_normox_models, blocks
+):
+    async def mark_clip(y, _sr):
+        return y
+
+    monkeypatch.setattr(watermark, "mark_clip", mark_clip)
+    monkeypatch.setattr(render, "_trim_clip", lambda y, _sr: y)
+    segs = [{"start": 7.0 * i, "end": 7.0 * i + 6, "text": NUMBERS.format(i + 2)} for i in range(12)]
+
+    def one(backend):
+        out = []
+
+        async def body():
+            args = ("ref.wav", 0.8, "best", None, "", "", 0.0, tmp_path, lambda *_, **__: None, 1.0)
+            out.append(await render.respeak(segs, 90.0, *args, "id", backend=backend, with_normox=True))
+
+        play(clock, body)
+        assert [text for _, _, text in out[0][1]["lines"]] == [s["text"] for s in segs]
+
+    real_lanes()
+    alone = HostHeard()
+    one(alone)
+    host, helper = HostHeard(), Helper(0.05, blocks)
+    real_lanes(helper)
+    one(host)
+    check_heard(host, helper, alone.heard, stays=blocks > 3)
