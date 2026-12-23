@@ -601,7 +601,7 @@ def _create(
 
 def _numbers(chapters: list[dict[str, Any]]) -> list[int]:
     """Each chapter's place in the source (`number`), else its place among those read."""
-    return [int(c.get("number") or i + 1) for i, c in enumerate(chapters)]
+    return [i + 1 if (n := c.get("number")) is None else int(n) for i, c in enumerate(chapters)]
 
 
 def _given(chapters: list[dict[str, Any]]) -> list[int]:
@@ -626,26 +626,43 @@ def _fill_places(book: dict[str, Any], numbers: Sequence[int | None]) -> bool:
     chapters = book["chapters"]
     has = [c.get("number") for c in chapters]
     fits = len(numbers) == len(has) == len(set(numbers)) and all(numbers)
-    if all(has) or not fits or any(old and old != n for old, n in zip(has, numbers)):
+    if None not in has or not fits or any(old not in (None, n) for old, n in zip(has, numbers)):
         return False
     for n, c in zip(numbers, chapters):
         c["number"] = n
     return True
 
 
-def _place_by_list(book: dict[str, Any], numbers: Sequence[int | None]) -> None:
-    """New chapters come with places in the list of now, so the others get theirs of it. One that is gone from the list
-    keeps following the chapter it followed: ``number`` is that one's, and ``after`` counts such chapters, below 0 for
-    those before the first."""
+def _place_by_list(book: dict[str, Any], numbers: Sequence[int | None]) -> bool:
+    """Whether every chapter has a place, in the list of now if ``numbers`` tells it. One gone from the list stays
+    behind the chapter it followed and as many of the list as stood unread between them."""
     chapters = book["chapters"]
     now = [*numbers, *[None] * len(chapters)][: len(chapters)]
-    if not any(now) or any(not n and not c.get("number") for n, c in zip(now, chapters)):
-        return
+    if any(not n and c.get("number") is None for n, c in zip(now, chapters)):
+        return False
+    if not numbers:
+        return True
     order = _order(chapters)
-    number, after = 1, -next(k for k, i in enumerate(order) if now[i]) - 1
+    limit, limits, sharing = MAX_CHAPTERS, {}, Counter(now)
+    for i in reversed(order):
+        limits[i] = limit
+        if (n := now[i]) and chapters[i].get("number") is not None:
+            limit = min(limit, n - 1)
+    number = after = was = 0
     for i in order:
-        number, after = (now[i], 0) if now[i] else (number, after + 1)
-        chapters[i].update(number=number, after=after)
+        c = chapters[i]
+        old = c.get("number")
+        if n := now[i]:
+            sharing[n] -= 1
+            place = n, -sharing[n]
+        else:
+            unread = max(0, old - was - (0 if (c.get("after") or 0) > 0 else 1))
+            n = max(number, min(number + unread, limits[i]))
+            place = n, after + 1 if n == number else 1
+        c["number"], c["after"] = place
+        if old is not None:
+            (number, after), was = place, old
+    return True
 
 
 def _last_number(chapters: list[dict[str, Any]]) -> int:
@@ -697,7 +714,9 @@ def _add_chapters(
         new = [c for c in chapters if c["text"] not in have]
         if not new:
             return 0
-        _place_by_list(book, numbers)
+        if not _place_by_list(book, numbers):
+            for c in new:
+                c.pop("number", None)
         _count_on(new, max(len(book["chapters"]), _last_number(book["chapters"]), *_given(new)))
         _name_files(new, book["settings"], _width(book["chapters"]), book["chapters"])
         book["chapters"] += new
