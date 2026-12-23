@@ -1,5 +1,5 @@
 use super::*;
-use crate::ui::queue::jobs::{self, Maker, NewJob, Row};
+use crate::ui::queue::jobs::{self, Maker, NewJob, Question, Row};
 use crate::ui::queue::{self, Kind, Status};
 use crate::ui::speed::Rate;
 use crate::ui::{book, design, history, setuprun, train};
@@ -12,7 +12,11 @@ pub(in crate::ui) static MAKER: Maker = Maker {
     cancel,
     left,
     row,
-    lost: |item| if notes(item).lines.is_some() { t("queue.remove_lines") } else { t("queue.remove_tracks") },
+    asks: |item| {
+        let lost = if notes(item).lines.is_some() { t("queue.remove_lines") } else { t("queue.remove_tracks") };
+        item.needed().then(|| Question::remove(lost))
+    },
+    pauses: None,
 };
 
 /// What the tab notes on its item.

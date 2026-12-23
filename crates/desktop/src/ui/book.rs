@@ -3116,7 +3116,7 @@ fn paused_bar(s: &AppState, p: Palette, b: &BookSummary, block: Option<String>) 
         Some(why) => vec![(why, p.warn)],
         None => {
             let voice = other_voice(s).map(|said| (said, p.warn));
-            let in_line = super::queue::waits_turn(s).then(|| (t("book.resume_in_line"), p.text_faint));
+            let in_line = super::queue::waits_turn(s).then(|| (t("queue.resume_in_line"), p.text_faint));
             voice.into_iter().chain(in_line).chain([(t("book.hint_linked"), p.text_faint)]).collect()
         }
     };

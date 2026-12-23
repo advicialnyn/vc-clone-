@@ -1,4 +1,5 @@
 use super::books::{NewBook, Step};
+use super::jobs::Question;
 use super::{Ask, Item, Kind, Made, New, Status, jobs, listen, models};
 use crate::i18n::{Said, t, tf};
 use crate::state::{AppState, Screen};
@@ -145,21 +146,21 @@ fn header(s: &AppState, p: Palette, clearable: bool) -> El {
 fn confirm_clear(s: &AppState, p: Palette) -> El {
     let stays = s.queue.items.iter().any(Item::needed).then(|| t("queue.clear_keeps"));
     let said = std::iter::once(t("queue.clear_confirm")).chain(stays).collect::<Vec<_>>().join(" ");
-    confirm(p, "queue-clear", said, |s| {
+    confirm(p, "queue-clear", Question::remove(said), |s| {
         redub::turn::keep_lines(s);
         s.queue.clear_finished();
     })
 }
 
-fn confirm(p: Palette, key: &str, said: String, yes: impl Fn(&mut AppState) + 'static) -> El {
+fn confirm(p: Palette, key: &str, asks: Question, yes: impl Fn(&mut AppState) + 'static) -> El {
     row()
         .key(format!("{key}-confirm"))
         .w_full()
         .gap(8.0)
         .center_y()
-        .child(text(said).font(ty::CAPTION).color(p.bad).grow(1.0).min_w(0.0).wrap())
+        .child(text(asks.said).font(ty::CAPTION).color(p.bad).grow(1.0).min_w(0.0).wrap())
         .child(
-            Button::new(t("queue.remove"))
+            Button::new(asks.yes)
                 .danger()
                 .small()
                 .key(format!("{key}-yes"))
@@ -169,14 +170,7 @@ fn confirm(p: Palette, key: &str, said: String, yes: impl Fn(&mut AppState) + 's
                 })
                 .build(p),
         )
-        .child(
-            Button::new(t("trash.cancel"))
-                .ghost()
-                .small()
-                .key(format!("{key}-no"))
-                .on_press(|s| s.queue.asks = None)
-                .build(p),
-        )
+        .child(Button::new(asks.no).ghost().small().key(format!("{key}-no")).on_press(|s| s.queue.asks = None).build(p))
 }
 
 fn empty(p: Palette) -> El {
@@ -196,7 +190,7 @@ fn list(s: &AppState, p: Palette) -> El {
         ROW_H,
         move |_: &AppState, i| match keys[i] {
             Line::Now => Cow::Borrowed("queue-now"),
-            Line::Paused => Cow::Borrowed("queue-paused-books"),
+            Line::Paused => Cow::Borrowed("queue-paused-items"),
             Line::Waiting(_) => Cow::Borrowed("queue-waiting"),
             Line::Finished => Cow::Borrowed("queue-finished"),
             Line::Item(id) => Cow::Owned(format!("queue-item-{id}")),
@@ -415,7 +409,8 @@ fn job_row(s: &AppState, p: Palette, item: &Item, maker: &jobs::Maker) -> El {
         Status::Failed => mark(&icons::ALERT, p.bad),
         Status::Stopped => mark(&icons::STOP, p.text_faint),
         Status::Done => mark(&icons::CHECK, p.ok),
-        Status::Waiting | Status::Running | Status::Paused => el().size(SLOT, SLOT),
+        Status::Paused => mark(&icons::PAUSE, p.warn),
+        Status::Waiting | Status::Running => el().size(SLOT, SLOT),
     });
     let name = text(item.text.clone()).key("queue-name").font(ty::LABEL).color(p.text).truncate().shrink().min_w(0.0);
     let ink = if item.status == Status::Failed { p.bad } else { p.text_faint };
@@ -436,11 +431,11 @@ fn job_row(s: &AppState, p: Palette, item: &Item, maker: &jobs::Maker) -> El {
     let can_be_next = item.status == Status::Waiting && s.queue.first_waiting() != Some(id);
     let again = matches!(item.status, Status::Failed | Status::Stopped);
     let end = match item.status {
-        Status::Running => stop_button(p, jobs::cancel),
+        Status::Running => stop_button(p, move |s| ask_or_end(s, id)),
         _ => remove_button(p, id, t("queue.remove_help")),
     };
-    let asks = (s.queue.asks == Some(Ask::Remove(id)))
-        .then(|| confirm(p, "queue-remove-ask", (maker.lost)(item), move |s| s.queue.remove(id)));
+    let asks = (s.queue.asks == Some(Ask::Remove(id))).then(|| (maker.asks)(item)).flatten();
+    let asks = asks.map(|asks| confirm(p, "queue-remove-ask", asks, move |s| jobs::stop_or_remove(s, id)));
     glass_card(p)
         .w_full()
         .padding(10.0)
@@ -456,9 +451,51 @@ fn job_row(s: &AppState, p: Palette, item: &Item, maker: &jobs::Maker) -> El {
                 .children(can_be_next.then(|| next_button(p, id)))
                 .children(buttons)
                 .children(again.then(|| retry_button(p, id, None)))
+                .children(maker.pauses.as_ref().and_then(|pauses| pause_or_resume(s, p, item, pauses)))
                 .child(end),
         )
         .children(asks)
+}
+
+fn pause_or_resume(s: &AppState, p: Palette, item: &Item, pauses: &jobs::Pauses) -> Option<El> {
+    let id = item.id;
+    let running = item.status == Status::Running;
+    if running || item.status == Status::Waiting && item.goes_on() {
+        let pausing = running && (pauses.pausing)(s);
+        let pause = Button::new(if pausing { t("book.pausing") } else { t("book.pause") })
+            .small()
+            .icon(&icons::PAUSE)
+            .key(format!("queue-job-pause-{id}"))
+            .disabled(running && !(pauses.can_pause)(s))
+            .on_press(move |s| {
+                s.queue.asks = None;
+                jobs::pause(s, id);
+            });
+        return Some(pause.build(p));
+    }
+    let why = (pauses.blocked)(s, item);
+    (item.status == Status::Paused).then(|| {
+        resume_button(s, p, format!("queue-job-resume-{id}"), why, move |s| {
+            s.queue.asks = None;
+            jobs::resume(s, id);
+        })
+    })
+}
+
+fn resume_button(
+    s: &AppState,
+    p: Palette,
+    key: String,
+    why: Option<String>,
+    resume: impl Fn(&mut AppState) + 'static,
+) -> El {
+    let button = Button::new(t("book.resume")).small().icon(&icons::PLAY).key(key).disabled(why.is_some());
+    let help = why.or_else(|| super::waits_turn(s).then(|| t("queue.resume_in_line")));
+    let button = button.on_press(resume);
+    match help {
+        Some(help) => button.help(help).build(p),
+        None => button.build(p),
+    }
 }
 
 /// The engine's id of the item's book.
@@ -485,23 +522,12 @@ fn pause_book(s: &AppState, p: Palette, item: &Item) -> El {
 }
 
 fn resume_book(s: &AppState, p: Palette, id: u64, why: Option<String>) -> El {
-    let in_line = super::waits_turn(s);
-    let resume = Button::new(t("book.resume"))
-        .small()
-        .icon(&icons::PLAY)
-        .key(format!("queue-book-resume-{id}"))
-        .disabled(why.is_some())
-        .on_press(move |s| {
-            s.queue.asks = None;
-            if let Some(item) = s.queue.get(id).cloned() {
-                book::turn::resume(s, &item);
-            }
-        });
-    match why {
-        Some(why) => resume.help(why).build(p),
-        None if in_line => resume.help(t("book.resume_in_line")).build(p),
-        None => resume.build(p),
-    }
+    resume_button(s, p, format!("queue-book-resume-{id}"), why, move |s| {
+        s.queue.asks = None;
+        if let Some(item) = s.queue.get(id).cloned() {
+            book::turn::resume(s, &item);
+        }
+    })
 }
 
 fn cancel_book(s: &AppState, p: Palette, item: &Item) -> El {
@@ -597,7 +623,7 @@ fn part(p: Palette, (k, total, fraction): (usize, usize, Option<f32>)) -> El {
         .child(progress_bar(p, fraction))
 }
 
-fn stop_button(p: Palette, stop: fn(&mut AppState)) -> El {
+fn stop_button(p: Palette, stop: impl Fn(&mut AppState) + 'static) -> El {
     Button::new(t("queue.stop")).small().icon(&icons::STOP).key("queue-stop").on_press(stop).build(p)
 }
 
@@ -623,12 +649,17 @@ fn remove_button(p: Palette, id: u64, help: String) -> El {
         .help(help)
         .on_press(move |s| {
             redub::turn::keep_lines(s);
-            s.queue.asks = s.queue.get(id).is_some_and(Item::needed).then_some(Ask::Remove(id));
-            if s.queue.asks.is_none() {
-                s.queue.remove(id);
-            }
+            ask_or_end(s, id);
         })
         .build(p)
+}
+
+fn ask_or_end(s: &mut AppState, id: u64) {
+    let asks = s.queue.get(id).and_then(jobs::question);
+    s.queue.asks = asks.map(|_| Ask::Remove(id));
+    if s.queue.asks.is_none() {
+        jobs::stop_or_remove(s, id);
+    }
 }
 
 fn demo(s: &mut AppState, said: &str, voice: &str, lang: &str, model: &str) -> u64 {

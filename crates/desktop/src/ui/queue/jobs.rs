@@ -1,5 +1,6 @@
 use super::{Item, Kind, QueueState, Status};
 use crate::engine::protocol::EngineError;
+use crate::i18n::t;
 use crate::state::AppState;
 use crate::ui::components::Tone;
 use crate::ui::shell;
@@ -25,8 +26,36 @@ pub struct Maker {
     /// The work left, as `speed::time_for` counts it.
     pub left: fn(&AppState, &Item) -> (Option<Rate>, f32),
     pub row: fn(&AppState, Palette, &Item) -> Row,
-    /// What Remove asks while the item is still needed.
-    pub lost: fn(&Item) -> String,
+    /// What Stop or Remove asks first; `None` where nothing is lost.
+    pub asks: fn(&Item) -> Option<Question>,
+    pub pauses: Option<Pauses>,
+}
+
+/// For a kind whose jobs can stop and go on later.
+pub struct Pauses {
+    /// A turn with this method goes on from where the job stopped.
+    pub method: &'static str,
+    pub can_pause: fn(&AppState) -> bool,
+    /// Pause was pressed, and the engine has not paused yet.
+    pub pausing: fn(&AppState) -> bool,
+    /// Asks the engine to pause; `QueueState::job_paused` follows when it did.
+    pub pause: fn(&mut AppState),
+    /// Why the paused job cannot go on now.
+    pub blocked: fn(&AppState, &Item) -> Option<String>,
+    /// Asks the engine to delete what the paused job goes on from. The kind removes the item when that is done.
+    pub discard: fn(&mut AppState, &Item),
+}
+
+pub struct Question {
+    pub said: String,
+    pub yes: String,
+    pub no: String,
+}
+
+impl Question {
+    pub fn remove(said: String) -> Self {
+        Self { said, yes: t("queue.remove"), no: t("trash.cancel") }
+    }
 }
 
 #[derive(Default)]
@@ -224,7 +253,7 @@ impl Line {
     /// `None` for a job that this version does not make.
     pub fn item(self) -> Option<(Item, Option<u64>)> {
         let method = maker(self.kind)?.methods.iter().find(|m| **m == self.method)?;
-        if self.status == Status::Paused {
+        if self.status == Status::Paused && maker(self.kind)?.pauses.is_none() {
             return None;
         }
         let new = NewJob {
@@ -250,7 +279,35 @@ impl Line {
     }
 }
 
+impl Item {
+    fn pauses(&self) -> Option<&'static Pauses> {
+        maker(self.kind)?.pauses.as_ref()
+    }
+
+    /// Its next turn goes on from where the job stopped.
+    pub fn goes_on(&self) -> bool {
+        self.job.as_ref().is_some_and(|job| self.pauses().is_some_and(|pauses| pauses.method == job.method))
+    }
+}
+
 impl QueueState {
+    /// The job stopped and can go on: its next turn sends `params`.
+    pub fn job_paused(&mut self, id: u64, params: Value) {
+        let Some(pauses) = self.get(id).and_then(Item::pauses) else { return };
+        self.next_turn(id, pauses.method, params);
+        self.change(id, |i| (i.status, i.starts) = (Status::Paused, 0));
+    }
+
+    /// What the item sends at its next turn.
+    pub fn next_turn(&mut self, id: u64, method: &'static str, params: Value) {
+        self.change(id, |i| {
+            i.params = params;
+            if let Some(job) = &mut i.job {
+                job.method = method;
+            }
+        });
+    }
+
     pub fn add_job(&mut self, new: NewJob, now_unix: f64) -> u64 {
         let id = self.next_id;
         self.next_id += 1;
@@ -344,6 +401,46 @@ pub fn cancel(s: &mut AppState) {
     let kind = s.queue.running().and_then(|id| s.queue.get(id)).map(|i| i.kind);
     if let Some(maker) = kind.and_then(maker) {
         (maker.cancel)(s);
+    }
+}
+
+pub fn question(item: &Item) -> Option<Question> {
+    (maker(item.kind)?.asks)(item)
+}
+
+/// Stops the job that is being made, discards a paused one, and takes any other off the list.
+pub fn stop_or_remove(s: &mut AppState, id: u64) {
+    let Some(item) = s.queue.get(id).cloned() else { return };
+    match (item.status, item.pauses()) {
+        (Status::Running, _) => cancel(s),
+        (Status::Paused | Status::Waiting, Some(pauses)) if item.goes_on() => (pauses.discard)(s, &item),
+        _ => s.queue.remove(id),
+    }
+}
+
+/// A job that waits to go on is paused again at once.
+pub fn pause(s: &mut AppState, id: u64) {
+    let Some(item) = s.queue.get(id) else { return };
+    match (item.status, item.pauses()) {
+        (Status::Running, Some(pauses)) => (pauses.pause)(s),
+        (Status::Waiting, _) if item.goes_on() => {
+            let params = item.params.clone();
+            s.queue.job_paused(id, params);
+        }
+        _ => {}
+    }
+}
+
+/// The paused job goes on now, or before all others that wait.
+pub fn resume(s: &mut AppState, id: u64) {
+    let blocked = s.queue.get(id).and_then(|i| (i.pauses()?.blocked)(s, i));
+    if let Some(why) = blocked {
+        return shell::toast(s, Tone::Warning, why);
+    }
+    s.queue.go_on(id);
+    super::pump(s);
+    if s.queue.get(id).is_some_and(|i| i.status == Status::Waiting) {
+        super::say_added(s);
     }
 }
 

@@ -610,7 +610,7 @@ fn the_book_screen_calls_a_paused_book_paused() {
         let said: Vec<&str> = all[bar..].iter().filter_map(|e| e.text.as_deref()).collect();
         assert_eq!(said[0], t("book.status_paused"));
         assert!(said.contains(&t("book.resume").as_str()) && said.contains(&t("book.cancel").as_str()), "{said:?}");
-        assert_eq!(said.contains(&t("book.resume_in_line").as_str()), busy, "{said:?}");
+        assert_eq!(said.contains(&t("queue.resume_in_line").as_str()), busy, "{said:?}");
         assert!(!all.iter().any(|e| e.key.as_deref() == Some("book-start")));
         rt.click("book-resume");
         rt.frame(0.1);

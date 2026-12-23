@@ -253,7 +253,7 @@ fn delete_texts(folder: &FullPath, items: &[Item]) {
 }
 
 #[cfg(test)]
-pub(super) struct Folder(FullPath);
+pub(in crate::ui) struct Folder(FullPath);
 
 #[cfg(test)]
 impl Folder {

@@ -25,7 +25,6 @@ pub const KEEP_FINISHED: usize = 500;
 pub enum Status {
     Waiting,
     Running,
-    /// Only a book can be.
     Paused,
     Done,
     Failed,
@@ -233,7 +232,7 @@ impl QueueState {
         self.items.iter().find(|i| i.status == status).map(|i| i.id)
     }
 
-    /// What waits or is being made; a paused book holds nothing up.
+    /// What waits or is being made; a paused item holds nothing up.
     pub fn open(&self) -> usize {
         self.items.iter().filter(|i| matches!(i.status, Status::Waiting | Status::Running)).count()
     }
@@ -325,10 +324,12 @@ impl QueueState {
         }
     }
 
-    /// The app or the engine stopped. A book that was being read is paused, as the engine keeps it.
+    /// The app or the engine stopped. What the engine keeps, to go on from later, is paused.
     pub fn cut_off(&mut self, id: u64, why: String) {
         if self.get(id).and_then(|i| i.book.as_ref()).is_some_and(|b| b.begun) {
             self.book_paused(id, true);
+        } else if self.get(id).is_some_and(Item::goes_on) {
+            self.change(id, |i| (i.status, i.starts) = (Status::Paused, 0));
         } else {
             self.interrupted(id, why);
         }

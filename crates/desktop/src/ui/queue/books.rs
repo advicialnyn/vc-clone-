@@ -337,7 +337,7 @@ impl QueueState {
         self.drop_oldest_finished();
     }
 
-    /// A paused book runs next.
+    /// A paused item runs next.
     pub fn go_on(&mut self, id: u64) {
         if self.get(id).is_some_and(|i| i.status == Status::Paused) {
             self.change_book(id, |b| b.interrupted = false);
@@ -382,18 +382,18 @@ pub(in crate::ui) mod tests {
         }
     }
 
-    pub(in crate::ui::queue) fn names(q: &QueueState) -> Vec<&str> {
+    pub(in crate::ui) fn names(q: &QueueState) -> Vec<&str> {
         q.items.iter().map(|i| i.text.as_str()).collect()
     }
 
-    pub(in crate::ui::queue) fn save(q: &mut QueueState, folder: &store::Folder) -> Value {
+    pub(in crate::ui) fn save(q: &mut QueueState, folder: &store::Folder) -> Value {
         q.follow(&folder.dir(), || Some(folder.path()));
         let (place, file) = q.take_save(|| Some(folder.path())).unwrap();
         store::save(&place, file).unwrap();
         serde_json::from_str(&folder.path().read_to_string().unwrap()).unwrap()
     }
 
-    pub(in crate::ui::queue) fn load(folder: &store::Folder) -> QueueState {
+    pub(in crate::ui) fn load(folder: &store::Folder) -> QueueState {
         let mut q = QueueState::default();
         q.read(folder.path());
         q
@@ -480,7 +480,7 @@ pub(in crate::ui) mod tests {
     }
 
     /// What the released version makes of the file: it keeps the books as they are, after its own items.
-    pub(in crate::ui::queue) fn by_the_released_version(folder: &store::Folder, change: impl Fn(&mut Vec<Value>)) {
+    pub(in crate::ui) fn by_the_released_version(folder: &store::Folder, change: impl Fn(&mut Vec<Value>)) {
         let mut saved: Value = serde_json::from_str(&folder.path().read_to_string().unwrap()).unwrap();
         let items = saved["items"].as_array_mut().unwrap();
         let (mut own, books): (Vec<_>, Vec<_>) = items.drain(..).partition(|i| i["kind"] == "speak");
