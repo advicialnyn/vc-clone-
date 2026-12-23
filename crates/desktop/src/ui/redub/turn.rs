@@ -451,7 +451,7 @@ impl RedubState {
 }
 
 /// The lines in the tab, as edited, go back to the items they came from.
-pub(super) fn keep_lines(s: &mut AppState) {
+pub(in crate::ui) fn keep_lines(s: &mut AppState) {
     let Some(file) = s.redub.open_file().map(Path::to_path_buf) else { return };
     let modes = s.redub.others.iter().map(|(mode, _)| *mode).chain([s.redub.mode]);
     let shown: Vec<SavedText> = modes.filter_map(|mode| s.redub.lines_in(mode)).collect();

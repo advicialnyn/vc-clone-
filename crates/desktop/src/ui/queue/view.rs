@@ -1,5 +1,5 @@
 use super::books::{NewBook, Step};
-use super::{Ask, Item, Kind, Made, New, QueueState, Status, jobs, listen, models};
+use super::{Ask, Item, Kind, Made, New, Status, jobs, listen, models};
 use crate::i18n::{Said, t, tf};
 use crate::state::{AppState, Screen};
 use crate::ui::components::{
@@ -120,7 +120,12 @@ fn header(s: &AppState, p: Palette, clearable: bool) -> El {
         .icon(&icons::TRASH)
         .key("queue-clear")
         .disabled(!clearable || s.queue.asks == Some(Ask::Clear))
-        .on_press(|s| s.queue.asks = Some(Ask::Clear));
+        .on_press(|s| {
+            redub::turn::keep_lines(s);
+            s.queue.asks = s.queue.items.iter().any(Item::can_go).then_some(Ask::Clear);
+        });
+    let only_needed = !clearable && s.queue.items.iter().any(Item::needed);
+    let clear = if only_needed { clear.help(t("queue.clear_keeps")) } else { clear };
     row()
         .key("queue-head")
         .w_full()
@@ -140,10 +145,13 @@ fn header(s: &AppState, p: Palette, clearable: bool) -> El {
 fn confirm_clear(s: &AppState, p: Palette) -> El {
     let stays = s.queue.items.iter().any(Item::needed).then(|| t("queue.clear_keeps"));
     let said = std::iter::once(t("queue.clear_confirm")).chain(stays).collect::<Vec<_>>().join(" ");
-    confirm(p, "queue-clear", said, QueueState::clear_finished)
+    confirm(p, "queue-clear", said, |s| {
+        redub::turn::keep_lines(s);
+        s.queue.clear_finished();
+    })
 }
 
-fn confirm(p: Palette, key: &str, said: String, yes: impl Fn(&mut QueueState) + 'static) -> El {
+fn confirm(p: Palette, key: &str, said: String, yes: impl Fn(&mut AppState) + 'static) -> El {
     row()
         .key(format!("{key}-confirm"))
         .w_full()
@@ -157,7 +165,7 @@ fn confirm(p: Palette, key: &str, said: String, yes: impl Fn(&mut QueueState) + 
                 .key(format!("{key}-yes"))
                 .on_press(move |s| {
                     s.queue.asks = None;
-                    yes(&mut s.queue);
+                    yes(s);
                 })
                 .build(p),
         )
@@ -432,7 +440,7 @@ fn job_row(s: &AppState, p: Palette, item: &Item, maker: &jobs::Maker) -> El {
         _ => remove_button(p, id, t("queue.remove_help")),
     };
     let asks = (s.queue.asks == Some(Ask::Remove(id)))
-        .then(|| confirm(p, "queue-remove-ask", (maker.lost)(item), move |q| q.remove(id)));
+        .then(|| confirm(p, "queue-remove-ask", (maker.lost)(item), move |s| s.queue.remove(id)));
     glass_card(p)
         .w_full()
         .padding(10.0)
@@ -614,6 +622,7 @@ fn remove_button(p: Palette, id: u64, help: String) -> El {
         .key(format!("queue-remove-{id}"))
         .help(help)
         .on_press(move |s| {
+            redub::turn::keep_lines(s);
             s.queue.asks = s.queue.get(id).is_some_and(Item::needed).then_some(Ask::Remove(id));
             if s.queue.asks.is_none() {
                 s.queue.remove(id);

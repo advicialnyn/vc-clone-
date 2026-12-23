@@ -7,7 +7,7 @@ pub mod view;
 
 use super::components::Tone;
 use super::shell::{self, EngineStatus};
-use super::{book, events, history, modules, playbar, receiver, speak};
+use super::{book, events, history, modules, playbar, receiver, redub, speak};
 use crate::engine::EngineMsg;
 use crate::engine::path::FullPath;
 use crate::engine::protocol::NativeVoice;
@@ -522,6 +522,10 @@ impl QueueState {
         self.dirty |= self.items.len() != before;
     }
 
+    fn full(&self) -> bool {
+        self.items.iter().filter(|i| i.can_go()).count() >= KEEP_FINISHED
+    }
+
     fn drop_oldest_finished(&mut self) {
         let mut extra = self.items.iter().filter(|i| i.can_go()).count().saturating_sub(KEEP_FINISHED);
         self.keep(|i| {
@@ -638,6 +642,10 @@ pub fn settle(s: &mut AppState) -> bool {
 pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
     if matches!(msg, EngineMsg::Event(_) | EngineMsg::Ready(_)) {
         s.queue.refused = false;
+    }
+    let ends = |ev: &crate::engine::protocol::Event| !ev.event.ends_with("progress");
+    if s.queue.full() && matches!(msg, EngineMsg::Event(ev) if ends(ev)) {
+        redub::turn::keep_lines(s);
     }
 }
 

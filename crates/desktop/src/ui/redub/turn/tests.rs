@@ -775,3 +775,50 @@ fn a_recording_opened_by_hand_shows_its_finished_tracks() {
     assert_eq!(s.redub.editor.project.as_ref().unwrap().id, "0123456789ab");
     assert!(!s.queue.items[0].needed());
 }
+
+/// A result is made of the lines of item 1, which are corrected in the tab after that.
+fn corrected_after_a_result() -> AppState {
+    let mut s = app(RedubMode::Respeak);
+    start_transcribe(&mut s);
+    begun(&mut s, "redub.transcribe");
+    event(&mut s, "redub.transcript", transcript(&["One."]));
+    start_primary(&mut s);
+    begun(&mut s, "redub.render");
+    finished(&mut s);
+    assert!(!s.queue.items[0].needed());
+    s.redub.segments[0].edit = TextEdit::new("Better.");
+    s.screen = Screen::Queue;
+    s
+}
+
+#[test]
+fn lines_corrected_after_a_result_are_not_removed_in_silence() {
+    let _heavy = crate::ui::CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+    let mut rt = window(corrected_after_a_result());
+    rt.click("queue-clear");
+    rt.frame(0.1);
+    rt.click("queue-clear-yes");
+    rt.frame(0.1);
+    assert_eq!(states(&rt.state), [("a.mp3", Status::Done)]);
+    let said = |rt: &Runtime<AppState>, key: &str| rt.elements().iter().any(|e| e.text.as_ref() == Some(&t(key)));
+    assert!(rt.state.queue.items[0].needed());
+
+    let mut rt = window(corrected_after_a_result());
+    rt.click("queue-remove-1");
+    rt.frame(0.1);
+    assert!(said(&rt, "queue.remove_lines"));
+    file(&mut rt.state, "b.mp3");
+    open(&mut rt.state, 1);
+    assert_eq!(shown(&rt.state), ["Better."]);
+}
+
+#[test]
+fn the_limit_of_the_list_leaves_corrected_lines() {
+    let mut s = corrected_after_a_result();
+    for _ in 0..500 {
+        let id = s.queue.add_job(queue::jobs::tests::job("z"), 0.0);
+        queue::on_engine(&mut s, &EngineMsg::Event(Event { event: "tts.done".into(), job: None, data: json!({}) }));
+        s.queue.stopped(id);
+    }
+    assert!(s.queue.get(1).is_some_and(queue::Item::needed) && s.queue.get(2).is_none());
+}
