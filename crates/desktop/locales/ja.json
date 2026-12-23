@@ -1935,8 +1935,6 @@
   "speed.about_here": "このコンピューターで約{time}。",
   "licence.commercial": "商用",
   "licence.mode": "商用モード",
-  "licence.on": "オン",
-  "licence.off": "オフ",
   "licence.is_on": "商用モードはオンです",
   "licence.is_off": "商用モードはオフです。結果は個人利用向けです",
   "licence.after_item": "生成中のテキストが完了すると、モードが切り替わります。",

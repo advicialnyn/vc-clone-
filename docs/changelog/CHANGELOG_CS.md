@@ -34,8 +34,11 @@
   mohlo být vypnuté, a v přehrávači neustále přepínal mezi přehráváním a pauzou.
 * **Bez šumu patří ke správné nahrávce:** když jste část nahráli znovu, zatímco se předchozí nahrávka ještě
   kontrolovala, mohlo **Bez šumu** přehrát nesprávnou nahrávku.
-* **Komerční je jeden přepínač:** teď je vlevo nahoře v okně a ukazuje, jestli je komerční režim zapnutý. Karty jsou
-  uprostřed okna.
+* **Komerce je jeden přepínač:** teď je v horní liště okna a svítí modře, když je komerční režim zapnutý. Karty jsou
+  uprostřed okna a v úzkém okně ukazují jen ikony.
+* **Jazyk je v nastavení:** jazyk aplikace vyberete v **Nastavení** > **Obecné**. Nastavení a hlas teď mají v horní
+  liště společné tlačítko.
+* **Celá obrazovka:** F11 zobrazí Mimvox na celé obrazovce a dalším F11 se vrátíte. Na Macu je to Control+Command+F.
 * **Počítač neusne, dokud se vytváří řeč, čte kniha nebo trénuje hlas:** práce se už nepřeruší uspáním; obrazovka se
   může vypnout. Vypnout to jde přepínačem v Nastavení.
 * **Autopřehrávání vedle tlačítka Generovat:** přepínač **Přehrávat výsledky hned** z Nastavení je teď i vedle tlačítka

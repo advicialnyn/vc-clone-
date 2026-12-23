@@ -994,11 +994,11 @@ pub fn view(s: &AppState, cx: &mut Cx<AppState>) -> El {
     let header_w = cx.layout_with("header", |r| r[2]).unwrap_or(1300.0);
     let trailing = if insets.trailing > 0.0 { insets.trailing + 14.0 } else { 12.0 };
     let leading = 16.0 + insets.leading;
-    let fit = if licence::switch_width(s).is_some() {
-        header_fit(s, header_w, leading, trailing)
+    let fit = if licence::switch_width(s, true).is_some() {
+        header_fit(s, header_w, leading, trailing, switch_left(insets))
     } else {
         let side = |key: &str| cx.layout_with(key, |r| r[2]).unwrap_or(0.0);
-        measured_fit(s, header_w, leading + side("brand"), trailing, side("right"))
+        measured_fit(s, header_w, leading + side("left"), trailing, side("right"))
     };
     let page = body_page(s, cx);
     let mut body = col().key("body").w_full().grow(1.0).min_h(0.0).pt(14.0).gap(12.0);
@@ -1213,6 +1213,10 @@ struct HeaderFit {
     /// How wide the engine label may be.
     engine_w: f32,
     word: bool,
+    /// The licence switch has its name.
+    named: bool,
+    /// The licence switch stands on the left.
+    switch_left: bool,
     /// Right minus left side width: positive pads the left gap, negative the right one.
     balance: f32,
 }
@@ -1225,76 +1229,98 @@ const WIDE: HeaderFit = HeaderFit {
     voice_w: 110.0,
     engine_w: f32::INFINITY,
     word: true,
+    named: true,
+    switch_left: true,
     balance: 0.0,
 };
-const NAMES: HeaderFit = HeaderFit { names_only: true, ..WIDE };
-/// With the licence switch. Each step is narrower than the one before it.
-const SWITCH_FITS: [HeaderFit; 6] = {
-    let dot = HeaderFit { tight: true, gap: 4.0, ..NAMES };
-    let short_voice = HeaderFit { voice_w: 64.0, ..dot };
-    let icons = HeaderFit { compact: true, ..short_voice };
-    [WIDE, NAMES, dot, short_voice, icons, HeaderFit { word: false, ..icons }]
+/// With the licence switch: the first that fits. A window narrower than [`NAMED_TABS`] starts at the icons.
+const SWITCH_FITS: [HeaderFit; 9] = {
+    let wide_dot = HeaderFit { tight: true, ..WIDE };
+    let unnamed = HeaderFit { named: false, ..WIDE };
+    let dot = HeaderFit { tight: true, ..unnamed };
+    let short_voice = HeaderFit { gap: 4.0, voice_w: 64.0, ..dot };
+    let names = HeaderFit { names_only: true, ..short_voice };
+    let icons = HeaderFit { compact: true, ..unnamed };
+    let short_icons = HeaderFit { compact: true, ..short_voice };
+    [WIDE, wide_dot, unnamed, dot, short_voice, names, icons, short_icons, HeaderFit { word: false, ..short_icons }]
 };
+const NAMED_TABS: f32 = 1200.0;
 
 fn text_width(said: &str, style: rune::TextStyle) -> f32 {
     rune::text::measure(said, &[], style, None).0.ceil()
 }
 
-fn brand_width(s: &AppState, fit: HeaderFit) -> f32 {
+/// Opposite the window's own buttons, so that both sides are about as wide. Full screen has none.
+fn switch_left(insets: ChromeInsets) -> bool {
+    insets.trailing > 0.0 || (insets.leading == 0.0 && !cfg!(target_os = "macos"))
+}
+
+fn left_width(s: &AppState, fit: HeaderFit) -> f32 {
     let word = if fit.word { text_width("Mimvox", ty::TITLE) + 10.0 } else { 0.0 };
-    let switch = licence::switch_width(s).map_or(0.0, |w| 10.0 + w);
+    let switch = licence::switch_width(s, fit.named).filter(|_| fit.switch_left).map_or(0.0, |w| 10.0 + w);
     32.0 + 10.0 + word + super::update::version_width() + switch
 }
 
-fn right_width(fit: HeaderFit, engine: f32, voice: f32) -> f32 {
-    let language = 11.0 + 21.0 + 7.0 + text_width(&language_code(), ty::LABEL) + 7.0 + 12.0 + 10.0;
+fn right_width(s: &AppState, fit: HeaderFit, engine: f32, voice: f32) -> f32 {
+    let switch = licence::switch_width(s, fit.named).filter(|_| !fit.switch_left).map_or(0.0, |w| w + 10.0);
     let engine = 13.0 + 8.0 + if fit.tight { 0.0 } else { 8.0 + engine.min(fit.engine_w) } + 8.0 + 14.0 + 11.0;
     let voice = 12.0 + 14.0 + 8.0 + voice + 8.0 + 12.0 + 12.0;
-    language + engine + voice + 2.0 * 8.0
+    switch + engine + 1.0 + voice
 }
 
 fn right_now(s: &AppState, fit: HeaderFit) -> f32 {
     let label = |said: &str| text_width(said, ty::LABEL);
-    right_width(fit, label(&engine_look(s).label), label(&voice_name(s)).min(fit.voice_w))
+    right_width(s, fit, label(&engine_look(s).label), label(&voice_name(s)).min(fit.voice_w))
 }
 
 /// The fit with the licence switch. Its step leaves room for the longest engine label and voice name, so that only the
 /// window and the language choose it. The tabs are in the middle of the window wherever they fit there, if need be with a
 /// shorter engine label, or only its dot. Elsewhere they stand still for every label but the two long ones of a pause.
-fn header_fit(s: &AppState, width: f32, leading: f32, trailing: f32) -> HeaderFit {
+fn header_fit(s: &AppState, width: f32, leading: f32, trailing: f32, switch_left: bool) -> HeaderFit {
     let widest = |labels: &[String]| labels.iter().map(|said| text_width(said, ty::LABEL)).fold(0.0, f32::max);
     let usual = widest(&usual_engine_labels());
     let longest = usual.max(widest(&paused_engine_labels()));
     let free = |fit: HeaderFit, right: f32| {
         let tabs = tab_widths(s, fit.compact || !fit.names_only, !fit.compact).iter().sum::<f32>() + 8.0;
-        width - leading - brand_width(s, fit) - trailing - 6.0 * fit.gap - tabs - right
+        width - leading - left_width(s, fit) - trailing - 6.0 * fit.gap - tabs - right
     };
-    let fits = SWITCH_FITS.iter().find(|fit| free(**fit, right_width(**fit, longest, fit.voice_w)) >= 8.0);
-    let fit = *fits.unwrap_or(&SWITCH_FITS[SWITCH_FITS.len() - 1]);
-    let voice = text_width(&voice_name(s), ty::LABEL).min(fit.voice_w);
+    let voice = |fit: HeaderFit| text_width(&voice_name(s), ty::LABEL).min(fit.voice_w);
     let centred = |fit: HeaderFit, engine: f32| {
-        let right = right_width(fit, engine, voice);
-        let uneven = trailing + right - leading - brand_width(s, fit);
+        let right = right_width(s, fit, engine, voice(fit));
+        let uneven = trailing + right - leading - left_width(s, fit);
         (uneven.abs() <= free(fit, right)).then_some(uneven)
     };
-    let bare = right_width(fit, 0.0, voice);
-    // What is free without a label, less what is uneven then: a label takes from the one and adds to the other.
-    let label = (free(fit, bare) - (trailing + bare - leading - brand_width(s, fit))) / 2.0;
-    let label = label.floor().min(longest);
+    let steps = SWITCH_FITS.map(|fit| HeaderFit { switch_left, ..fit });
+    let fits: Vec<HeaderFit> = steps
+        .into_iter()
+        .filter(|fit| fit.compact || width >= NAMED_TABS)
+        .filter(|fit| free(*fit, right_width(s, *fit, longest, fit.voice_w)) >= 8.0)
+        .collect();
+    // The first with the tabs in the middle, with the engine's label if one can, or else the narrowest, as long as the
+    // tabs and the word stay as they are.
+    let look = |fit: &HeaderFit| (fit.compact, fit.names_only, fit.word);
+    let alike = || fits.iter().filter(|fit| look(fit) == look(&fits[0]));
     let ready = text_width(&t("engine.ready"), ty::LABEL);
-    let centred_fit = if fit.tight || label >= ready {
-        HeaderFit { engine_w: label, ..fit }
-    } else {
-        HeaderFit { tight: true, ..fit }
-    };
+    let middle = |tight| alike().find(|fit| centred(HeaderFit { tight, ..**fit }, ready).is_some());
+    let fit = middle(false).or_else(|| middle(true)).or(alike().next_back());
+    let fit = *fit.unwrap_or(&steps[steps.len() - 1]);
+    let voice = voice(fit);
+    let open = HeaderFit { tight: false, ..fit };
+    let bare = right_width(s, open, 0.0, voice);
+    // What is free without a label, less what is uneven then: a label takes from the one and adds to the other.
+    let label = (free(fit, bare) - (trailing + bare - leading - left_width(s, fit))) / 2.0;
+    let label = label.floor().min(longest);
+    let least = if fit.compact { longest } else { ready };
+    let centred_fit =
+        if label >= least { HeaderFit { engine_w: label, ..open } } else { HeaderFit { tight: true, ..fit } };
     let now = text_width(&engine_look(s).label, ty::LABEL);
     if let Some(balance) = centred(centred_fit, now) {
         return HeaderFit { balance, ..centred_fit };
     }
     let now = right_now(s, fit);
-    let right = right_width(fit, usual, voice).max(now);
+    let right = right_width(s, fit, usual, voice).max(now);
     let room = free(fit, right).max(0.0);
-    let uneven = trailing + right - leading - brand_width(s, fit);
+    let uneven = trailing + right - leading - left_width(s, fit);
     HeaderFit { balance: uneven.clamp(-room, room) - (right - now), ..fit }
 }
 
@@ -1323,6 +1349,31 @@ fn measured_fit(s: &AppState, width: f32, left: f32, trailing: f32, right_now: f
     HeaderFit { compact, names_only, tight, balance, ..WIDE }
 }
 
+/// A word beside an icon: small letters sit lower in their line than an icon does. Han, kana and Hangul fill theirs.
+pub(super) fn word(said: String) -> El {
+    let full = said.chars().any(|c| c >= '\u{1100}');
+    text(said).offset(0.0, if full { 0.0 } else { -1.0 })
+}
+
+/// One pill of several buttons with a line between each two.
+fn pill_of(p: Palette, key: &'static str, parts: Vec<El>) -> El {
+    let last = parts.len() - 1;
+    let mut group = glass_edge(p, row().key(key).h(32.0).center_y().radius(16.0))
+        .fill(p.glass)
+        .gradient(p.glass_top, p.glass_bottom)
+        .border_gradient(1.0, p.rim_top, p.rim_bottom)
+        .shadow(3.0, 10.0, p.shadow_soft)
+        .motion(motion::UI);
+    for (i, part) in parts.into_iter().enumerate() {
+        let (left, right) = (if i == 0 { 16.0 } else { 0.0 }, if i == last { 16.0 } else { 0.0 });
+        if i > 0 {
+            group = group.child(el().size(1.0, 32.0).fill(p.accent.alpha(0.4)).a11y_hidden());
+        }
+        group = group.child(part.h(32.0).center().corners([left, right, right, left]).motion(motion::UI));
+    }
+    group
+}
+
 fn header(s: &AppState, p: Palette, insets: ChromeInsets, fit: HeaderFit) -> El {
     let mark = brand_mark(s, 32.0);
     let brand = row()
@@ -1332,16 +1383,19 @@ fn header(s: &AppState, p: Palette, insets: ChromeInsets, fit: HeaderFit) -> El 
         .window_drag()
         .child(mark)
         .children(fit.word.then(|| text("Mimvox").font(ty::TITLE).color(p.text)))
-        .child(super::update::version_button(s, p))
-        .children(licence::switch(s, p));
-    let right = row()
-        .key("right")
-        .gap(8.0)
-        .center_y()
-        .window_drag()
-        .child(language_pill(s, p))
-        .children((!super::onboarding::folder_missing(s)).then(|| engine_pill(s, p, fit)))
-        .children((s.screen != Screen::Onboarding).then(|| voice_pill(s, p, fit.voice_w)));
+        .child(super::update::version_button(s, p));
+    let engine = (!super::onboarding::folder_missing(s)).then(|| engine_part(s, p, fit));
+    // Settings, where the language is, cannot be opened before setup is done.
+    let setup = s.screen == Screen::Onboarding;
+    let language = setup.then(|| language_part(s, p, language_code()));
+    let voice = (!setup).then(|| voice_part(s, p, fit.voice_w));
+    let pill = pill_of(p, "right-pill", [language, engine, voice].into_iter().flatten().collect());
+    let (switch_l, switch_r) = match licence::switch(s, p, fit.named) {
+        switch if switch_left(insets) => (switch, None),
+        switch => (None, switch),
+    };
+    let left = row().key("left").gap(10.0).center_y().window_drag().child(brand).children(switch_l);
+    let right = row().key("right").gap(10.0).center_y().window_drag().children(switch_r).child(pill);
     col()
         .key("header")
         .w_full()
@@ -1359,7 +1413,7 @@ fn header(s: &AppState, p: Palette, insets: ChromeInsets, fit: HeaderFit) -> El 
                 .gap(fit.gap)
                 .pl(16.0 + insets.leading)
                 .pr(if insets.trailing > 0.0 { insets.trailing + 14.0 } else { 12.0 })
-                .child(brand)
+                .child(left)
                 .child(el().key("header-pad-l").w(fit.balance.max(0.0)).h_full().window_drag())
                 .child(el().key("header-gap-l").grow(1.0).h_full().window_drag())
                 .child(if s.screen == Screen::Onboarding { el() } else { tabs(s, p, fit.compact, fit.names_only) })
@@ -1487,8 +1541,10 @@ fn tabs(s: &AppState, p: Palette, compact: bool, names_only: bool) -> El {
                 set_screen(s, to);
                 tx.color_motion(motion::SCREEN);
             })
-            .children((!names_only || compact).then(|| icon_el(glyph, 15.0, ink).a11y_hidden()))
-            .children((!compact).then(|| text(name.clone()).font(ty::LABEL).color(ink).a11y_hidden()));
+            .children(
+                (!names_only || compact).then(|| icon_el(glyph, if compact { 17.0 } else { 15.0 }, ink).a11y_hidden()),
+            )
+            .children((!compact).then(|| word(name.clone()).font(ty::LABEL).color(ink).a11y_hidden()));
         if compact {
             tab = tab.help(name);
         }
@@ -1627,7 +1683,7 @@ pub fn engine_details(s: &AppState) -> (String, Vec<String>) {
     engine_help(&s.shell.engine, super::setuprun::has(s, "training"), finding)
 }
 
-fn engine_pill(s: &AppState, p: Palette, fit: HeaderFit) -> El {
+fn engine_part(s: &AppState, p: Palette, fit: HeaderFit) -> El {
     let look = engine_look(s);
     let (summary, facts) = engine_details(s);
     let mut help = summary;
@@ -1638,30 +1694,19 @@ fn engine_pill(s: &AppState, p: Palette, fit: HeaderFit) -> El {
     // On the start screen it only shows the state: Settings needs the engine, and moving the data folder while
     // setup writes into it would break the install.
     let settings = s.screen != Screen::Onboarding;
-    let pill = glass_edge(
-        p,
-        row()
-            .key("engine-pill")
-            .role(if settings { "button" } else { "status" })
-            .label(if settings { tf("engine.pill", &[("state", &look.label)]) } else { look.label.clone() })
-            .h(32.0)
-            .pl(13.0)
-            .pr(if settings { 11.0 } else { 13.0 })
-            .gap(8.0)
-            .center()
-            .radius(16.0)
-            .fill(p.glass)
-            .gradient(p.glass_top, p.glass_bottom)
-            .border_gradient(1.0, p.rim_top, p.rim_bottom)
-            .shadow(3.0, 10.0, p.shadow_soft),
-    )
-    .motion(motion::UI)
-    .help(help)
-    .child(status_dot(p, look.tone, look.pulse))
-    .children(
-        (!fit.tight)
-            .then(|| text(look.label).font(ty::LABEL).color(p.text).max_w(fit.engine_w).truncate().a11y_hidden()),
-    );
+    let pill = row()
+        .key("engine-pill")
+        .role(if settings { "button" } else { "status" })
+        .label(if settings { tf("engine.pill", &[("state", &look.label)]) } else { look.label.clone() })
+        .pl(13.0)
+        .pr(if settings { 11.0 } else { 13.0 })
+        .gap(8.0)
+        .help(help)
+        .child(status_dot(p, look.tone, look.pulse))
+        .children(
+            (!fit.tight)
+                .then(|| word(look.label).font(ty::LABEL).color(p.text).max_w(fit.engine_w).truncate().a11y_hidden()),
+        );
     if !settings {
         return pill;
     }
@@ -1735,37 +1780,28 @@ fn voice_name(s: &AppState) -> String {
     active_voice(s).map(|v| v.name.clone()).unwrap_or_else(|| t("voice.none_yet"))
 }
 
-fn voice_pill(s: &AppState, p: Palette, name_w: f32) -> El {
+fn voice_part(s: &AppState, p: Palette, name_w: f32) -> El {
     let name = voice_name(s);
     let has = active_voice(s).is_some();
     let why = active_voice(s).and_then(|v| licence::personal_only(s, Item::Voice(v)));
     let dim = if why.is_some() { licence::GREYED } else { 1.0 };
     let open = s.shell.voice_menu_open;
-    let chip = row()
+    let mut pill = row()
         .key("voice-pill")
         .role("button")
         .label(t("voice.choose"))
-        .h(32.0)
-        .pl(12.0)
-        .pr(12.0)
+        .px(12.0)
         .gap(8.0)
-        .center()
-        .radius(16.0)
-        .fill(if open { p.lens } else { p.glass })
-        .gradient(p.glass_top, p.glass_bottom)
-        .border_gradient(1.0, p.rim_top, if open { p.accent.alpha(0.4) } else { p.rim_bottom })
-        .shadow(3.0, 10.0, p.shadow_soft);
-    let mut pill = glass_edge(p, chip)
+        .fill(if open { p.accent.alpha(0.3) } else { Color::TRANSPARENT })
         .hover(p.glass_hover)
         .focusable(true)
-        .motion(motion::UI)
         .on_press(|s: &mut AppState| s.shell.voice_menu_open = !s.shell.voice_menu_open);
     if let Some(why) = why {
         pill = pill.help(why);
     }
     pill.child(icon_el(&icons::USER, 14.0, if has { p.accent } else { p.text_dim }).opacity(dim))
         .child(
-            text(name)
+            word(name)
                 .key("voice-pill-name")
                 .font(ty::LABEL)
                 .color(if has { p.text } else { p.text_dim })
@@ -1793,31 +1829,28 @@ fn language_code() -> String {
     }
 }
 
-fn language_pill(s: &AppState, p: Palette) -> El {
+/// The app's language for Settings: it opens the same menu.
+pub(super) fn language_chip(s: &AppState, p: Palette) -> El {
+    pill_of(p, "language-chip", vec![language_part(s, p, i18n::lang().name().to_owned())])
+}
+
+fn language_part(s: &AppState, p: Palette, said: String) -> El {
     let open = s.shell.language_menu_open;
     let lang = i18n::lang();
-    let chip = row()
+    row()
         .key("language-pill")
         .role("button")
         .label(t("language.choose"))
-        .h(32.0)
         .pl(11.0)
         .pr(10.0)
         .gap(7.0)
-        .center()
-        .radius(16.0)
-        .fill(if open { p.lens } else { p.glass })
-        .gradient(p.glass_top, p.glass_bottom)
-        .border_gradient(1.0, p.rim_top, if open { p.accent.alpha(0.4) } else { p.rim_bottom })
-        .shadow(3.0, 10.0, p.shadow_soft);
-    glass_edge(p, chip)
+        .fill(if open { p.lens } else { Color::TRANSPARENT })
         .hover(p.glass_hover)
         .focusable(true)
-        .motion(motion::UI)
         .help(lang.name().to_owned())
         .on_press(|s: &mut AppState| s.shell.language_menu_open = !s.shell.language_menu_open)
         .child(flag(&s.shell, lang))
-        .child(text(language_code()).font(ty::LABEL).color(p.text).a11y_hidden())
+        .child(word(said).font(ty::LABEL).color(p.text).a11y_hidden())
         .child(icon_el(&icons::CHEVRON_DOWN, 12.0, p.text_dim))
 }
 
@@ -1900,7 +1933,7 @@ fn language_menu(s: &AppState, p: Palette) -> El {
 }
 
 pub fn scene_language_menu(s: &mut AppState) {
-    s.screen = Screen::Speak;
+    super::settings::scene_data(s);
     s.shell.language_menu_open = true;
 }
 
@@ -2082,11 +2115,11 @@ mod tests {
                     for _ in 0..4 {
                         rt.frame(0.1);
                     }
-                    let fit = header_fit(&rt.state, width, 16.0, 12.0);
-                    let expected = [brand_width(&rt.state, fit), right_now(&rt.state, fit)];
+                    let fit = header_fit(&rt.state, width, 16.0, 12.0, switch_left(ChromeInsets::default()));
+                    let expected = [left_width(&rt.state, fit), right_now(&rt.state, fit)];
                     let said = format!("{} {name} {width}", lang.code());
                     let all = rt.elements();
-                    let laid = ["brand", "right"]
+                    let laid = ["left", "right"]
                         .map(|key| all.iter().find(|e| e.key.as_deref() == Some(key)).expect(key).rect[2]);
                     for (laid, expected) in laid.into_iter().zip(expected) {
                         if !(-6.0..=0.5).contains(&(laid - expected)) {
@@ -2160,6 +2193,8 @@ mod tests {
     /// the text system's language, one for the whole process, and Han text then changes its width.
     fn in_each_language(f: impl Fn(&mut Vec<String>) + Sync) {
         let _alone = super::super::CPU_HEAVY.write().unwrap_or_else(|e| e.into_inner());
+        // The first text system sets the font that every thread measures with.
+        drawn(AppState::default(), 1320.0, false);
         let wrong: Vec<String> = std::thread::scope(|scope| {
             let threads = Lang::ALL.map(|lang| {
                 let f = &f;
@@ -2232,7 +2267,7 @@ mod tests {
                             s.shell.set_engine(engine.clone());
                             s.shell.voices[0].name = voice.into();
                             let (leading, trailing) = BUTTONS[usize::from(!mac)];
-                            let fit = header_fit(&s, width as f32, leading, trailing);
+                            let fit = header_fit(&s, width as f32, leading, trailing, !mac);
                             seen.push(HeaderFit { balance: 0.0, ..fit });
                         }
                         if seen.iter().any(|fit| *fit != seen[0]) {

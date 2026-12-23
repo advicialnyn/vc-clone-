@@ -37,8 +37,11 @@
   podczas czytania mogło być wyłączone, a odtwarzacz ciągle przełączał się między odtwarzaniem a pauzą.
 * **Bez szumu należy do właściwego nagrania:** gdy część nagrano ponownie, zanim poprzednie nagranie zostało sprawdzone,
   **Bez szumu** mogło odtworzyć niewłaściwe nagranie.
-* **Komercyjny to jeden przełącznik:** jest teraz po lewej na górze okna i pokazuje, czy tryb komercyjny jest
-  włączony. Karty są pośrodku okna.
+* **Komercja to jeden przełącznik:** jest teraz na górnym pasku okna i świeci na niebiesko, gdy tryb komercyjny jest
+  włączony. Karty są pośrodku okna, a w wąskim oknie pokazują tylko ikony.
+* **Język jest w ustawieniach:** język aplikacji wybierzesz w **Ustawienia** > **Ogólne**. Na górnym pasku ustawienia
+  i głos mają teraz wspólny przycisk.
+* **Pełny ekran:** F11 pokazuje Mimvox na całym ekranie, a kolejne F11 wraca do okna. Na Macu to Control+Command+F.
 * **Komputer nie zasypia, gdy powstaje mowa, czyta się książka albo trenuje głos:** praca nie jest już przerywana
   uśpieniem; ekran może się wyłączyć. Można to wyłączyć przełącznikiem w Ustawieniach.
 * **Autoodtwarzanie obok Generuj:** przełącznik **Odtwarzaj wyniki od razu** z Ustawień jest teraz także obok Generuj w

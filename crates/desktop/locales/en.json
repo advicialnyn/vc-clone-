@@ -1999,8 +1999,6 @@
   "speed.about_here": "About {time} on this computer.",
   "licence.commercial": "Commercial",
   "licence.mode": "Commercial mode",
-  "licence.on": "On",
-  "licence.off": "Off",
   "licence.is_on": "Commercial mode is on",
   "licence.is_off": "Commercial mode is off: results are for personal use",
   "licence.after_item": "The mode changes when the text being made is done.",

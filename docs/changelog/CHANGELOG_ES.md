@@ -37,8 +37,13 @@
   y otra vez, así que podía estar parada mientras leías, y el reproductor alternaba sin parar entre reproducir y pausar.
 * **Sin ruido corresponde a su propia toma:** si volvías a grabar una parte mientras la toma anterior aún se comprobaba,
   **Sin ruido** podía reproducir la toma equivocada.
-* **Comercial es un solo interruptor:** ahora está arriba a la izquierda de la ventana y muestra si el modo comercial
-  está activado. Las pestañas están en el centro de la ventana.
+* **Comercio es un solo interruptor:** ahora está en la barra superior de la ventana y se ve azul mientras el modo
+  comercial está activado. Las pestañas están en el centro de la ventana y muestran solo sus iconos cuando es
+  estrecha.
+* **El idioma está en Ajustes:** elige el idioma de la aplicación en **Ajustes** > **General**. En la barra superior,
+  los ajustes y la voz comparten ahora un botón.
+* **Pantalla completa:** F11 muestra Mimvox en toda la pantalla y otra vez F11 vuelve atrás. En un Mac es
+  Control+Command+F.
 * **El equipo no se suspende mientras se genera voz, se lee un libro o se entrena una voz:** el trabajo ya no se
   interrumpe por la suspensión; la pantalla puede apagarse. Un interruptor en Ajustes lo desactiva.
 * **Autoplay junto a Generar:** el interruptor **Reproducir los resultados al crearlos** de Ajustes ahora también está

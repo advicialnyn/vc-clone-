@@ -37,8 +37,12 @@
   perekaman bisa mati saat Anda membaca, dan pemutar terus berganti antara putar dan jeda.
 * **Tanpa derau sesuai dengan rekamannya:** jika suatu bagian direkam ulang saat rekaman sebelumnya masih diperiksa,
   **Tanpa derau** bisa memutar rekaman yang salah.
-* **Komersial kini satu sakelar:** letaknya di kiri atas jendela dan menunjukkan apakah mode komersial aktif. Tab
-  berada di tengah jendela.
+* **Komersial kini satu sakelar:** letaknya di bilah atas jendela dan berwarna biru selama mode komersial aktif. Tab
+  berada di tengah jendela dan hanya menampilkan ikonnya saat jendela sempit.
+* **Bahasa ada di Pengaturan:** pilih bahasa aplikasi di **Pengaturan** > **Umum**. Di bilah atas, pengaturan dan
+  suara kini berbagi satu tombol.
+* **Layar penuh:** F11 menampilkan Mimvox di seluruh layar, dan F11 sekali lagi untuk kembali. Di Mac tombolnya
+  Control+Command+F.
 * **Komputer tetap menyala selama ucapan dibuat, buku dibaca, atau suara dilatih:** pekerjaan tidak lagi terputus oleh
   mode tidur; layar tetap bisa mati. Sakelar di Pengaturan mematikannya.
 * **Putar otomatis di samping Buat:** sakelar **Putar hasil begitu dibuat** dari Pengaturan kini juga ada di samping

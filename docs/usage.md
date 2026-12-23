@@ -224,22 +224,23 @@ manual install.
 - **Version pill** next to **Mimvox**: opens the [Updates](#updates) window. Its rim glows in and out while a newer
   version is waiting.
 - **Tabs** in the middle of the header: **Voice**, **Speak**, **Edit**, **Design**, **Queue**. Voice holds Record and
-  Train: the **1 Record | 2 Train** switch at its top picks one. While a voice trains, the Voice tab shows the progress
-  (for example *Paused 115/300*). The Queue tab shows how many texts are not finished, as in *Queue (3)* (see
-  [The queue](#the-queue)).
-- **Commercial** next to the version pill: turns [Commercial mode](#commercial-mode) on and off, and says which it is.
+  Train: the **1 Record | 2 Train** switch at its top picks one. While a voice trains, the Voice tab shows the
+  progress (for example *Paused 115/300*). In a narrow window the tabs show only their icons. The Queue tab shows how
+  many texts are not finished, as in *Queue (3)* (see [The queue](#the-queue)).
+- **Commercial** turns [Commercial mode](#commercial-mode) on and off; its briefcase and switch are blue while the mode
+  is on. It is next to the version pill, or on a Mac left of the status button. In a narrow window it has no name.
 - **Status button** on the right, with a sliders icon: the engine's state, *Ready*, *Loading models…*, *Training ·
-  speech paused*, *Models missing* or *Engine stopped*; hover it for the device and the models.
-  In a narrow window only its dot and icon stay. Press it to open **Settings**: the app's settings, in folded
-  sections: **General** with the data folder (see [Moving the data folder later](#moving-the-data-folder-later)),
-  **Modules** (see [First launch](#first-launch-setup-in-the-app)), **Commercial licence** (see
-  [Commercial mode](#commercial-mode)) with [Check a file](#check-a-file), and
-  [the local API](#settings-the-local-api). The same engine state is at the top of Settings, with **Retry** when the
-  engine has stopped. Settings opens on the section you left open, or on **Modules** when models are missing or a
-  module the current screen needs is turned off.
+  speech paused*, *Models missing* or *Engine stopped*; hover it for the device and the models. In a narrow window
+  only its dot and icon stay. Press it to open **Settings**: the app's settings, in folded sections: **General** with
+  the language of the app and the data folder (see [Moving the data folder later](#moving-the-data-folder-later)),
+  **Modules** (see [First launch](#first-launch-setup-in-the-app)), **Commercial licence** (see [Commercial
+  mode](#commercial-mode)) with [Check a file](#check-a-file), and [the local API](#settings-the-local-api). The same
+  engine state is at the top of Settings, with **Retry** when the engine has stopped. Settings opens on the section
+  you left open, or on **Modules** when models are missing or a module the current screen needs is turned off.
 - **Voice pill** at the far right: the active voice. Open it to switch voices, see whether each one is *Trained* or
   *Zero-shot*, and reach **Manage voices** (the Voices screen) or **New voice** (the start page of Voice > Record,
   set to make a new voice).
+- **Full screen:** press **F11**, and **F11** again to go back. On a Mac it is **Control+Command+F**.
 - **Dropping files** anywhere on the window works on every screen. Recordings dropped on the start page of Voice >
   Record, on Speak or on Voice > Train are somebody's voice: a dialog asks whether they are **a new voice** or **more
   recordings of the active one** (see [Use recordings you already have](#use-recordings-you-already-have)). While a

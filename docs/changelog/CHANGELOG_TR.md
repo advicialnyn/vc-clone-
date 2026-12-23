@@ -36,8 +36,11 @@
   yüzden siz okurken kayıt kapalı olabiliyordu; oynatıcı da sürekli oynatma ile duraklatma arasında geçiş yapıyordu.
 * **Gürültüsüz doğru kayda ait:** önceki kayıt hâlâ denetlenirken bir bölüm yeniden kaydedilirse **Gürültüsüz** yanlış
   kaydı çalabiliyordu.
-* **Ticari tek bir anahtar:** artık pencerenin sol üstünde ve ticari modun açık olup olmadığını gösteriyor. Sekmeler
-  pencerenin ortasında.
+* **Ticaret tek bir anahtar:** artık pencerenin üst çubuğunda ve ticari mod açıkken mavi görünüyor. Sekmeler
+  pencerenin ortasında; pencere darken yalnızca simgeleri görünüyor.
+* **Dil artık Ayarlar'da:** uygulamanın dilini **Ayarlar** > **Genel** bölümünden seçin. Üst çubukta ayarlar ve ses
+  artık tek bir düğmede.
+* **Tam ekran:** F11, Mimvox'u tüm ekranda gösterir; yeniden F11 geri döner. Mac'te Control+Command+F.
 * **Konuşma oluşturulurken, kitap okunurken veya ses eğitilirken bilgisayar uyanık kalıyor:** iş artık uyku moduyla
   kesilmiyor; ekran yine de kapanabilir. Ayarlar'daki bir anahtar bunu kapatır.
 * **Oluştur'un yanında otomatik oynatma:** Ayarlar'daki **Sonuçları oluştukça oynat** anahtarı artık Konuşma'da
