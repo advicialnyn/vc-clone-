@@ -234,6 +234,35 @@ fn the_draft_keeps_its_book_while_another_one_is_read() {
     assert_eq!(sent(&s, "book.cancel"), json!({ "id": BOOK }), "the book on the screen, not the one being read");
 }
 
+fn places(params: &Value) -> Vec<u64> {
+    params["chapters"].as_array().unwrap().iter().filter_map(|c| c["number"].as_u64()).collect()
+}
+
+#[test]
+fn a_new_book_tells_the_places_of_its_chapters_in_the_file() {
+    let mut s = app();
+    let chapters = &mut s.book.draft.as_mut().unwrap().chapters;
+    chapters.iter_mut().enumerate().for_each(|(i, c)| c.include = i == 2 || i == 4);
+    read_book(&mut s);
+    let start = sent(&s, "book.start");
+    assert_eq!((places(&start), &start["total"]), (vec![3, 5], &json!(CHAPTERS.len())));
+}
+
+#[test]
+fn chapters_added_later_tell_the_places_of_those_the_book_has() {
+    let mut s = app();
+    let d = s.book.draft.as_mut().unwrap();
+    d.book_id = Some(BOOK.into());
+    d.chapters.iter_mut().enumerate().for_each(|(i, c)| c.include = i < 3);
+    link_book(&mut s);
+    let row = |index: usize, text: &str| json!({ "index": index, "title": "A", "status": "done", "text": text });
+    let rows = [row(0, "/b/Moby.epub, chapter 2."), row(1, "Joined since."), row(2, "/b/Moby.epub, chapter 4.")];
+    answer(&mut s, "book.get", Ok(json!({ "id": BOOK, "status": "paused", "chapter_list": rows })));
+    read_book(&mut s);
+    let add = sent(&s, "book.add");
+    assert_eq!((places(&add), &add["numbers"]), (vec![1, 2], &json!([3, null, 5])));
+}
+
 #[test]
 fn a_book_opened_while_another_is_read_is_loaded_beside_it() {
     let mut s = two();

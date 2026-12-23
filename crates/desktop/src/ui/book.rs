@@ -758,7 +758,8 @@ pub(super) fn set_role_voice(s: &mut AppState, role: Role, id: &str) {
 }
 
 fn included(d: &Draft) -> Vec<BookChapterIn<'_>> {
-    d.chapters.iter().filter(|c| c.include).map(|c| BookChapterIn { title: &c.title, text: &c.text }).collect()
+    let chapters = (1..).zip(&d.chapters).filter(|(_, c)| c.include);
+    chapters.map(|(at, c)| BookChapterIn { title: &c.title, text: &c.text, number: Some(at) }).collect()
 }
 
 fn book_title(d: &Draft) -> String {
@@ -826,7 +827,7 @@ fn ask_status(s: &mut AppState) {
     }
     let Some(d) = s.book.draft.as_ref() else { return };
     let all: Vec<BookChapterIn<'_>> =
-        d.chapters.iter().map(|c| BookChapterIn { title: &c.title, text: &c.text }).collect();
+        d.chapters.iter().map(|c| BookChapterIn { title: &c.title, text: &c.text, number: None }).collect();
     let (_, params) = protocol::book_cast(&all, &book_language(s), s.book.cast_mode);
     s.book.cast.status_req = shell::request(s, "book.cast_status", params);
     s.book.cast.status_for = key;
@@ -1157,6 +1158,7 @@ fn start(s: &mut AppState) {
         source: d.file.path.to_str(),
         format: Some(&d.file.format),
         chapters: included(d),
+        total: d.chapters.len(),
         voice_id: &voice.id,
         language: &lang,
         expressiveness: s.book.expressiveness,
@@ -1540,6 +1542,18 @@ fn read_blocker(s: &AppState) -> Option<String> {
     })
 }
 
+/// The places in the draft of the chapters its book has; `None` for one that is not in the draft any more.
+fn numbers_in_book(s: &AppState) -> Vec<Option<usize>> {
+    let chapters = s.book.draft.iter().flat_map(|d| &d.chapters);
+    let mut left: Vec<Option<u64>> = chapters.map(|c| Some(c.key())).collect();
+    let mut place = |key: &u64| {
+        let at = left.iter().position(|one| *one == Some(*key))?;
+        left[at] = None;
+        Some(at + 1)
+    };
+    s.book.book_keys.iter().map(&mut place).collect()
+}
+
 /// Reads the ticked chapters: a new book the first time, then more chapters into the same one.
 fn read_book(s: &mut AppState) {
     if s.book.link_req.is_some() {
@@ -1567,7 +1581,7 @@ fn read_book(s: &mut AppState) {
         return;
     }
     let voice = role_voice(s, Role::Narrator).map(|v| v.id.clone());
-    let mut params = json!({ "id": id, "voice_id": voice });
+    let mut params = json!({ "id": id, "voice_id": voice, "numbers": numbers_in_book(s) });
     settings_now(s, &mut params);
     turn::add(s, Step::Add, params, Some(json!(chapters)), audio_s);
 }
