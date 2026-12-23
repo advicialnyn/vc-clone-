@@ -1548,3 +1548,12 @@ fn many_chapters_to_read_again_take_little_room_and_leave_the_bar_in_a_small_win
     assert!(bar[1] + bar[3] <= 700.0, "{bar:?}");
     assert!(of("book-again-remove").is_none() && of("book-again-queue").is_some(), "which one, the Queue tab asks");
 }
+
+#[test]
+fn a_book_waits_for_a_model_that_loads_unknown_to_the_app() {
+    let mut s = app();
+    read_book(&mut s);
+    let e = EngineError { reason: Some("loading".into()), ..EngineError::new("not_ready", "Loading.") };
+    answer(&mut s, "book.start", Err(e));
+    assert_eq!((states(&s), toasts(&s).len()), (vec![("Moby", Status::Waiting)], 0));
+}

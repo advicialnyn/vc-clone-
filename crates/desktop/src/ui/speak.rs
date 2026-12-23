@@ -480,14 +480,18 @@ pub(super) fn start(s: &mut AppState, item: &queue::Item) -> bool {
     true
 }
 
-/// The engine takes the same request later. It can answer `loading` for a model that never loads; the loading and the
-/// pause for a training that it reports in its status always end with a `models` event.
-pub(super) fn engine_not_free(s: &AppState, e: &EngineError) -> bool {
-    let loading = matches!(&s.shell.engine, EngineStatus::Ready { tts, rvc, .. }
-        if [tts, rvc].iter().any(|status| matches!(status.as_deref(), Some("loading" | "paused"))));
+/// The engine takes the item's request later. Its status shows a pause for a training until that ends; a model can load
+/// without the app knowing, or never.
+pub(super) fn engine_not_free(s: &mut AppState, item: u64, e: &EngineError) -> bool {
+    let paused = matches!(&s.shell.engine, EngineStatus::Ready { tts, rvc, .. }
+        if [tts, rvc].iter().any(|status| status.as_deref() == Some("paused")));
     match e.code.as_str() {
         "busy" => true,
-        "not_ready" => e.reason_is("paused") || e.reason_is("loading") && loading,
+        "not_ready" if e.reason_is("paused") && paused => true,
+        "not_ready" if e.reason_is("paused") || e.reason_is("loading") => {
+            let now = shell::clock_now(s);
+            s.queue.still_loads(item, now)
+        }
         _ => false,
     }
 }
@@ -619,7 +623,7 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
                 s.speak.gen_ = Gen::Idle;
                 if a.cancel {
                     end_item(s, a.item, |q| q.stopped(a.item));
-                } else if engine_not_free(s, e) {
+                } else if engine_not_free(s, a.item, e) {
                     end_item(s, a.item, |q| q.refuse(a.item));
                 } else {
                     not_made(s, &a, e);

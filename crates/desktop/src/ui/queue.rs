@@ -56,6 +56,8 @@ pub enum Kind {
 
 /// The engine does not say when a take of another program is made.
 const ASK_AGAIN_S: f64 = 10.0;
+/// A model loads in minutes even from a slow disk: one still loading after half an hour never will.
+const LOADING_LIMIT_S: f64 = 1800.0;
 
 /// Speak's choice of the English accent, which `params` leave out where it does not apply.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -142,6 +144,7 @@ pub struct QueueState {
     refused: bool,
     /// When a refused item is tried again even if the engine says nothing, on the app clock.
     ask_at: Option<f64>,
+    loading: Option<Loading>,
     /// The view asks before it clears the finished items.
     asks: Option<Ask>,
     menu: Option<models::Menu>,
@@ -150,6 +153,13 @@ pub struct QueueState {
     /// The last item the player played; `None` is before the first item.
     pub cursor: Option<u64>,
     pub(super) play_req: Option<listen::PlayReq>,
+}
+
+/// The item that waits for a model, on the app clock.
+struct Loading {
+    item: u64,
+    since: f64,
+    asked: f64,
 }
 
 /// What the tab asks before it removes something.
@@ -173,6 +183,7 @@ impl Default for QueueState {
             first_new: 0,
             refused: false,
             ask_at: None,
+            loading: None,
             asks: None,
             menu: None,
             open_row: None,
@@ -414,6 +425,7 @@ impl QueueState {
             first_new: self.first_new,
             refused: self.refused,
             ask_at: self.ask_at,
+            loading: self.loading.take(),
             asks: None,
             menu: None,
             open_row: None,
@@ -499,6 +511,15 @@ impl QueueState {
     pub fn refuse(&mut self, id: u64) {
         self.put_back(id);
         self.refused = true;
+    }
+
+    /// The engine says that a model still loads. False once that takes too long to believe.
+    pub fn still_loads(&mut self, id: u64, now: f64) -> bool {
+        let same = self.loading.take().filter(|l| l.item == id && now - l.asked < 6.0 * ASK_AGAIN_S);
+        let since = same.map_or(now, |l| l.since);
+        let waits = now - since < LOADING_LIMIT_S;
+        self.loading = waits.then_some(Loading { item: id, since, asked: now });
+        waits
     }
 
     fn change(&mut self, id: u64, change: impl FnOnce(&mut Item)) {
@@ -1076,17 +1097,59 @@ mod run_tests {
         }
     }
 
+    /// Seconds until the item fails, while the engine refuses it for `reason`; `None` when it still waits after a day.
+    fn gives_up_after(s: &mut AppState, a: u64, reason: &str) -> Option<f64> {
+        let start = s.shell.now;
+        while s.shell.now - start < 86400.0 {
+            settle(s);
+            let asked = asked(s).len() as u64;
+            if s.queue.running().is_some() {
+                answer(s, asked, Err(refusal("not_ready", Some(reason))));
+            }
+            if status(s, a) == Status::Failed {
+                return Some(s.shell.now - start);
+            }
+            s.shell.now += 5.0;
+        }
+        None
+    }
+
     #[test]
-    fn a_loading_the_app_knows_nothing_of_fails_the_item() {
-        for rvc in ["ready", "missing"] {
-            let mut s = engine("ready", rvc);
+    fn a_model_that_loads_is_waited_for_far_longer_than_any_loads_and_not_for_ever() {
+        for (tts, rvc) in [("ready", "ready"), ("ready", "missing"), ("loading", "ready")] {
+            let mut s = engine(tts, rvc);
             let (a, b) = (add(&mut s, new("a")), add(&mut s, new("b")));
+            let gave_up = gives_up_after(&mut s, a, "loading").unwrap();
+            assert!((1800.0..1900.0).contains(&gave_up), "{tts} {rvc}: {gave_up}");
+            assert_eq!(s.queue.get(a).unwrap().error, Some(t("speak.still_loading")));
+            assert_eq!(s.shell.toasts.last().unwrap().text, t("speak.still_loading"));
+            s.queue.stopped(b);
+            s.queue.retry(a);
+            assert!(gives_up_after(&mut s, a, "loading").unwrap() >= 1800.0, "Try again waits as long");
+        }
+    }
+
+    #[test]
+    fn a_training_that_the_app_knows_of_is_waited_for_to_its_end() {
+        let mut s = engine("paused", "ready");
+        let a = add(&mut s, new("a"));
+        assert_eq!(gives_up_after(&mut s, a, "paused"), None);
+        let mut s = engine("ready", "ready");
+        let a = add(&mut s, new("a"));
+        assert!(gives_up_after(&mut s, a, "paused").unwrap() >= 1800.0);
+    }
+
+    #[test]
+    fn two_loadings_apart_are_not_one_long_one() {
+        let mut s = engine("ready", "ready");
+        let a = add(&mut s, new("a"));
+        for _ in 0..3 {
             pump(&mut s);
-            answer(&mut s, 1, Err(refusal("not_ready", Some("loading"))));
-            let item = s.queue.get(a).unwrap();
-            assert_eq!((item.status, item.error.clone()), (Status::Failed, Some(t("speak.still_loading"))), "{rvc}");
-            assert!(pump(&mut s));
-            assert_eq!(s.queue.running(), Some(b));
+            let asked = asked(&s).len() as u64;
+            answer(&mut s, asked, Err(refusal("not_ready", Some("loading"))));
+            assert_eq!(status(&s, a), Status::Waiting);
+            s.shell.now += 1000.0;
+            s.queue.refused = false;
         }
     }
 

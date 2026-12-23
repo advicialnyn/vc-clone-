@@ -409,7 +409,7 @@ pub fn not_made(s: &mut AppState, id: u64, e: &EngineError, why: String) -> bool
     }
     if e.code == "cancelled" {
         s.queue.stopped(id);
-    } else if speak::engine_not_free(s, e) {
+    } else if speak::engine_not_free(s, id, e) {
         s.queue.refuse(id);
     } else {
         fail(s, id, why);

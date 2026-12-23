@@ -487,7 +487,7 @@ pub(super) fn checked(s: &mut AppState, result: &Result<Value, protocol::EngineE
 
 fn refused(s: &mut AppState, e: &protocol::EngineError) {
     match running(s) {
-        Some(item) if speak::engine_not_free(s, e) => s.queue.refuse(item.id),
+        Some(item) if speak::engine_not_free(s, item.id, e) => s.queue.refuse(item.id),
         Some(item) => fail(s, item.id, friendly(e)),
         None => shell::toast(s, Tone::Danger, friendly(e)),
     }
