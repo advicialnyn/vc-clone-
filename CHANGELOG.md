@@ -108,7 +108,8 @@
   again.
 * **Find who speaks no longer disturbs a voice training:** pressed in Book while a voice trained, **Find who speaks**
   put its model and then the voice models on the graphics card beside the training, which could run out of memory. Book
-  now says that speech is paused while a voice trains; speakers found before still show.
+  now says that speech is paused while a voice trains, and asks you to try again while the voice models still load;
+  speakers found before are kept.
 
 ## 0.13.3
 

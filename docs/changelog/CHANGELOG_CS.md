@@ -107,7 +107,8 @@
   znovu načtou.
 * **Zjištění, kdo mluví, neruší trénování hlasu:** tlačítko **Zjistit, kdo mluví** v Knize během trénování hlasu načetlo
   na grafickou kartu vedle trénování svůj model a pak i hlasové modely, takže trénování mohla dojít paměť. Kniha teď
-  řekne, že je řeč během trénování hlasu pozastavená; dříve zjištění mluvčí se zobrazí dál.
+  řekne, že je řeč během trénování hlasu pozastavená, a dokud se hlasové modely načítají, požádá o nový pokus za chvíli;
+  dříve zjištění mluvčí zůstanou uložení.
 
 ## 0.13.3
 

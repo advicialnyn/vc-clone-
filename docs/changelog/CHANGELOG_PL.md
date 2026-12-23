@@ -117,7 +117,8 @@
   czekały. Modele głosu teraz wczytują się ponownie.
 * **Szukanie mówców nie przeszkadza już w trenowaniu głosu:** **Znajdź mówców** w Książce podczas trenowania głosu
   wczytywało swój model, a potem modele głosu, na kartę graficzną obok treningu, któremu mogło zabraknąć pamięci.
-  Książka mówi teraz, że mowa jest wstrzymana na czas trenowania głosu; mówcy znalezieni wcześniej nadal się pokazują.
+  Książka mówi teraz, że mowa jest wstrzymana na czas trenowania głosu, a gdy modele głosu jeszcze się wczytują, prosi o
+  ponowną próbę za chwilę; mówcy znalezieni wcześniej pozostają zapisani.
 
 ## 0.13.3
 

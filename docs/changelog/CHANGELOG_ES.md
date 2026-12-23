@@ -120,8 +120,8 @@
   modelos de voz se vuelven a cargar.
 * **Buscar quién habla ya no estorba al entrenamiento de una voz:** al pulsar **Buscar quién habla** en Libro mientras
   se entrenaba una voz, su modelo y después los modelos de voz se cargaban en la tarjeta gráfica junto al entrenamiento,
-  que podía quedarse sin memoria. Ahora Libro dice que la voz está en pausa mientras se entrena; lo encontrado antes se
-  sigue mostrando.
+  que podía quedarse sin memoria. Ahora Libro dice que la voz está en pausa mientras se entrena, y pide volver a
+  intentarlo si los modelos de voz aún se están cargando; lo encontrado antes se conserva.
 
 ## 0.13.3
 

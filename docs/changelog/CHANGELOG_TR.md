@@ -115,7 +115,8 @@
   metinler bekliyordu. Ses modelleri artık yeniden yükleniyor.
 * **Konuşanları bulma artık ses eğitimini bozmaz:** bir ses eğitilirken Kitap'ta **Konuşanları bul** seçilince önce
   kendi modeli, sonra ses modelleri eğitimin sürdüğü ekran kartına yükleniyor ve eğitimin belleği yetmeyebiliyordu.
-  Kitap artık ses eğitilirken konuşmanın duraklatıldığını söylüyor; daha önce bulunan konuşanlar yine gösterilir.
+  Kitap artık ses eğitilirken konuşmanın duraklatıldığını söylüyor, ses modelleri hâlâ yüklenirken de biraz sonra
+  yeniden denemenizi istiyor; daha önce bulunan konuşanlar saklanır.
 
 ## 0.13.3
 

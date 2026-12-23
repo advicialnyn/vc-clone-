@@ -125,7 +125,8 @@
   antrean menunggu. Kini model suara dimuat kembali.
 * **Cari penutur tidak lagi mengganggu pelatihan suara:** menekan **Cari penutur** di Buku saat suara dilatih memuat
   modelnya, lalu model suara, ke kartu grafis di samping pelatihan, sehingga pelatihan bisa kehabisan memori. Kini Buku
-  memberi tahu bahwa ucapan dijeda selama suara dilatih; penutur yang sudah ditemukan tetap ditampilkan.
+  memberi tahu bahwa ucapan dijeda selama suara dilatih, dan meminta Anda mencoba lagi selama model suara masih dimuat;
+  penutur yang sudah ditemukan tetap tersimpan.
 
 ## 0.13.3
 

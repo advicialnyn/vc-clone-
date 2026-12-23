@@ -120,8 +120,8 @@
   modelli vocali vengono ricaricati.
 * **Trova chi parla non disturba più l'addestramento di una voce:** premuto in Libro durante l'addestramento di una
   voce, **Trova chi parla** caricava il suo modello e poi i modelli vocali sulla scheda grafica accanto
-  all'addestramento, che poteva restare senza memoria. Ora Libro dice che il parlato è in pausa durante l'addestramento;
-  chi parla, se già trovato, si vede ancora.
+  all'addestramento, che poteva restare senza memoria. Ora Libro dice che il parlato è in pausa durante l'addestramento,
+  e chiede di riprovare finché i modelli vocali si stanno caricando; chi parla, se già trovato, resta salvato.
 
 ## 0.13.3
 

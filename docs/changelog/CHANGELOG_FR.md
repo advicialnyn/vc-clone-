@@ -131,8 +131,8 @@
   la file attendaient. Les modèles vocaux se rechargent maintenant.
 * **Trouver qui parle ne gêne plus l'entraînement d'une voix :** dans Livre, **Trouver qui parle** chargeait pendant
   l'entraînement d'une voix son modèle, puis les modèles vocaux, sur la carte graphique déjà occupée, et l'entraînement
-  pouvait manquer de mémoire. Livre dit maintenant que la voix est en pause pendant l'entraînement ; les locuteurs déjà
-  trouvés s'affichent toujours.
+  pouvait manquer de mémoire. Livre dit maintenant que la voix est en pause pendant l'entraînement, et demande de
+  réessayer tant que les modèles vocaux se chargent ; les locuteurs déjà trouvés sont conservés.
 
 ## 0.13.3
 

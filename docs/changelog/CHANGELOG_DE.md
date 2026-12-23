@@ -130,8 +130,8 @@
   Warteschlange warteten. Die Sprachmodelle werden jetzt wieder geladen.
 * **Die Sprechersuche stört kein Stimmtraining mehr:** **Sprecher finden** im Buch lud während eines Stimmtrainings sein
   Modell und danach die Sprachmodelle neben dem Training auf die Grafikkarte, sodass dem Training der Speicher ausgehen
-  konnte. Buch sagt jetzt, dass die Sprache während des Trainings pausiert ist; früher gefundene Sprecher werden
-  weiterhin angezeigt.
+  konnte. Buch sagt jetzt, dass die Sprache während des Trainings pausiert ist, und bittet um einen neuen Versuch,
+  solange die Sprachmodelle noch geladen werden; früher gefundene Sprecher bleiben gespeichert.
 
 ## 0.13.3
 
