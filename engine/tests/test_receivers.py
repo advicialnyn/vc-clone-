@@ -4,7 +4,9 @@ import stat
 import subprocess
 import sys
 
+import numpy as np
 import pytest
+import soundfile as sf
 from mimvox_engine import aio, lanes, licence, receivers, workerproc
 from mimvox_engine.backends import SynthParams
 from mimvox_engine.registry import EngineError
@@ -76,13 +78,16 @@ for line in sys.stdin:
         failed = {"id": msg["id"], "ok": False, "code": "lost", "error": "lost"}
         print("".join(json.dumps(m) + "\n" for m in (gone, failed, state)), end="", flush=True)
         continue
-    speech(msg["out"], text, **{"empty": {"seconds": 0}, "endless": {"seconds": 300}, "rate": {"rate": 100},
-                                "channels": {"channels": 9}, "a long sentence " * 20: {"seconds": 0.1}}.get(text, {}))
+    odd = {"empty": {"seconds": 0}, "endless": {"seconds": 300}, "rate": {"rate": 100}, "channels": {"channels": 9},
+           "too long": {"seconds": 601, "rate": 8000}, "too many": {"seconds": 400, "rate": 96000},
+           "a long sentence " * 20: {"seconds": 0.1}}
+    speech(msg["out"], text, **odd.get(text, {}))
     if text == "no sound":
         Path(msg["out"]).write_bytes(b"RIFF, or so it says")
     if text == "no file":
         Path(msg["out"]).unlink()
-    say(id=msg["id"], ok=True, result={"path": msg["out"], "duration_s": 2.0, "elapsed_s": 0.1,
+    took = {"cold: ages": 1e308, "cold: less than nothing": -5.0, "cold: words": "0.1", "cold: true": True}
+    say(id=msg["id"], ok=True, result={"path": msg["out"], "duration_s": 1e308, "elapsed_s": took.get(text, 0.1),
                                           "device": "cpu" if text == "no room" else "RTX"})
 """
 
@@ -401,7 +406,7 @@ def test_a_receiver_that_is_back_at_once_is_not_taken_for_lost(run, tmp_path):
     run(body)
 
 
-@pytest.mark.parametrize("text", ["no sound", "no file", "empty", "rate", "channels"])
+@pytest.mark.parametrize("text", ["no sound", "no file", "rate", "channels", "too long", "too many"])
 def test_sound_that_is_broken_is_made_here(run, tmp_path, text):
     async def body(ctx, where):
         await receivers.receivers_add(ctx, {"address": LINE})
@@ -409,6 +414,108 @@ def test_sound_that_is_broken_is_made_here(run, tmp_path, text):
         assert await make(where, tmp_path, text, Voice(work=0.0, cpu=True)) == f"host:{text}"
         assert where.receivers[0].resting()
         assert ctx.told[-1]["receivers"][0]["blocks"] == 0
+
+    run(body)
+
+
+def test_a_take_without_sound_is_made_again_and_the_receiver_goes_on_helping(run, tmp_path):
+    async def body(ctx, where):
+        await receivers.receivers_add(ctx, {"address": LINE})
+        await ctx.until(connected)
+        assert await make(where, tmp_path, "empty", Voice(work=0.0, cpu=True)) == "host:empty"
+        assert not where.receivers[0].resting()
+
+    run(body)
+
+
+@pytest.mark.parametrize("how", ["off", "removed", "another code"])
+def test_a_link_closed_while_a_clip_is_written_down_stays_closed(run, tmp_path, monkeypatch, how):
+    async def body(ctx, where):
+        await receivers.receivers_add(ctx, {"address": LINE})
+        await ctx.until(connected)
+        lane = where.receivers[0]
+        first = lane._client
+
+        async def transcript(block, clip):
+            if how == "off":
+                await receivers.receivers_set(ctx, {"id": lane.saved.id, "on": False})
+            elif how == "removed":
+                await receivers.receivers_remove(ctx, {"id": lane.saved.id})
+            else:
+                await receivers.receivers_add(ctx, {"address": LINE[:-1] + "T"})
+            await asyncio.sleep(0.1)
+
+        monkeypatch.setattr(where, "transcript", transcript)
+        try:
+            made = await make(where, tmp_path, "Hello.", Voice(work=0.05, cpu=True))
+            again = first.alive()
+        finally:
+            await first.close()
+        assert (made, again) == ("host:Hello.", False)
+        assert sum(msg.get("address") == LINE for msg in log(tmp_path)) == 1
+
+    run(body)
+
+
+def test_a_link_closed_before_it_starts_stays_closed(run, tmp_path):
+    async def body(ctx, where):
+        lane = receivers.Receiver(receivers.Saved("a1", LINE), tmp_path)
+        lane.open()
+        client = lane._client
+        await lane.close()
+        await asyncio.sleep(0.5)
+        started = client.alive()
+        await client.close()
+        assert not started
+
+    run(body)
+    assert not (tmp_path / "link.log").exists()
+
+
+def test_a_sound_that_is_too_long_is_not_read(tmp_path, monkeypatch):
+    made = tmp_path / "made.wav"
+    with sf.SoundFile(made, "w", 8000, 1, format="WAV", subtype="IMA_ADPCM") as fh:
+        for _ in range(11):
+            fh.write(np.zeros(60 * 8000, np.int16))
+    monkeypatch.setattr(sf.SoundFile, "read", lambda *_, **__: pytest.fail("read"))
+    with pytest.raises(ValueError, match="too long"):
+        receivers._check_sound(made)
+
+
+@pytest.mark.parametrize("text", ["cold: ages", "cold: less than nothing", "cold: words", "cold: true"])
+def test_a_receiver_cannot_tell_a_time_that_is_none(run, tmp_path, text):
+    async def body(ctx, where):
+        await receivers.receivers_add(ctx, {"address": LINE})
+        await ctx.until(connected)
+        lane, learnt = where.receivers[0], []
+        lane.learn = lambda block, seconds: learnt.append(seconds)
+        for _ in range(2):
+            lane.models = {"chatterbox": "idle"}
+            assert await make(where, tmp_path, text, Voice(work=0.0, cpu=True)) == f"far:{text}"
+        assert len(learnt) == 2
+        assert all(0.0 < seconds < 60.0 and seconds is not True for seconds in learnt)
+        assert (await ctx.until(lambda r: r["blocks"] == 2))["speech_s"] == 4.0
+
+    run(body)
+
+
+def test_the_words_of_a_receiver_are_cleaned_and_cut(run):
+    long = "\n\x1b[2J" + "a" * 5000
+    cut = "[2J" + "a" * 61
+
+    async def body(ctx, where):
+        await receivers.receivers_add(ctx, {"address": LINE})
+        await ctx.until(connected)
+        lane = where.receivers[0]
+        models = [{"id": f"{n}{long}", "status": long} for n in range(500)]
+        state = {"event": "state", "connected": True, "name": long, "system": long, "device": long, "models": models}
+        lane._heard(lane._client, state)
+        said = lane.shown()
+        assert (said["name"], said["system"], said["device"]) == (cut, cut, cut)
+        assert len(said["models"]) == 32
+        assert said["models"][0] == {"id": f"0{cut}"[:64], "status": cut}
+        lane._heard(lane._client, {"event": "state", "connected": False, "reason": "busy", "by": long})
+        assert (lane.shown()["reason"], lane.shown()["by"]) == ("busy", cut)
 
     run(body)
 

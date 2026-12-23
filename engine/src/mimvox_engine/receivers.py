@@ -12,6 +12,7 @@ import re
 import secrets
 import subprocess
 import sys
+import unicodedata
 from pathlib import Path
 from typing import Any
 
@@ -19,6 +20,7 @@ import numpy as np
 import soundfile as sf
 
 from . import aio, config, licence
+from . import audio_util as au
 from .backends import TtsBackend
 from .i18n import t
 from .lanes import LANES, Attempt, Busy, Lane, Refused
@@ -32,6 +34,7 @@ PORT = 7862
 CARD = "mimvox-card://"
 CANCEL_S = 30.0  # the link answers a cancel at once
 LONGEST_WAIT_S = 30.0
+MAX_MODELS = 32
 
 _ADDRESS = re.compile(
     r"mimvox://(?P<host>\[[0-9a-f:.]+(?:%[^\]\s]+)?\]|[^\s/@?#:\[\]]+)(?::(?P<port>\d{1,5}))?/(?P<code>[\w\s-]+)",
@@ -145,6 +148,8 @@ class Receiver(Lane):
             aio.spawn(self._start(client), name="link-start")
 
     async def _start(self, client: WorkerClient) -> None:
+        if self._client is not client:
+            return
         try:
             await client.start()
         except Exception as exc:
@@ -162,25 +167,25 @@ class Receiver(Lane):
         if self._client is not client or msg.get("event") != "state":
             return
         if not msg.get("connected"):
-            self._disconnected(str(msg.get("reason") or "lost"), msg.get("by"))
+            self._disconnected(_clean(msg.get("reason")) or "lost", _clean(msg.get("by")))
             return
         self._wait = 1.0
-        self.called = str(msg.get("name") or "")
+        self.called = _clean(msg.get("name"))
         if not self.connected:
             log.info("%s is connected", self.label)
             self._connections += 1
         self.connected, self.reason, self.by = True, None, None
-        self.system = str(msg.get("system") or "") or None
-        self.device = str(msg.get("device") or "") or self.device
+        self.system = _clean(msg.get("system")) or None
+        self.device = _clean(msg.get("device")) or self.device
         models = [m for m in msg.get("models") or [] if isinstance(m, dict)]
-        self.models = {str(m.get("id")): str(m.get("status")) for m in models}
+        self.models = {_clean(m.get("id")): _clean(m.get("status")) for m in models[:MAX_MODELS]}
         self.busy = bool(msg.get("busy"))
         RECEIVERS.changed()
 
-    def _disconnected(self, reason: str | None, by: Any = None) -> None:
+    def _disconnected(self, reason: str | None, by: str | None = None) -> None:
         if self.connected or reason not in (None, self.reason):
             log.info("%s is not connected: %s", self.label, reason or "turned off")
-        self.connected, self.reason, self.by = False, reason, by if isinstance(by, str) and by else None
+        self.connected, self.reason, self.by = False, reason, by or None
         self.models, self.busy = {}, False
         self._no_room.clear()
         RECEIVERS.changed()
@@ -204,6 +209,8 @@ class Receiver(Lane):
         await LANES.transcript(block, clip)
         if attempt.lost:
             raise asyncio.CancelledError
+        if self._client is not client:
+            raise Refused("turned off")
         attempt.cold, attempt.began = cold, asyncio.get_running_loop().time()
         p, connection = block.params, self._connections
         RECEIVERS.tell()
@@ -240,15 +247,15 @@ class Receiver(Lane):
             if exc.code == "lost" and self._client is client and self._connections == connection:
                 self._disconnected("lost")
             raise
-        await aio.run_io(_check_sound, attempt.out)
+        seconds, ran = await aio.run_io(_check_sound, attempt.out), attempt.ran()
         if done.get("device") == "cpu":
             self._no_room.add(block.backend.name)
         else:
             self._no_room.discard(block.backend.name)
-        self.learn(block, float(done.get("elapsed_s") or 0.0) if cold else attempt.ran())
+        self.learn(block, _between(done.get("elapsed_s"), ran) if cold else ran)
         if not attempt.lost:
             self.blocks += 1
-            self.speech_s += float(done.get("duration_s") or 0.0)
+            self.speech_s += seconds
         return attempt.out
 
     def freed(self) -> None:
@@ -363,15 +370,32 @@ class Receivers:
 RECEIVERS = Receivers()
 
 
-def _check_sound(path: Path) -> None:
-    """Raises for a file that would end the whole job later. A take of a wrong length is not the receiver's fault: it is
-    judged as one of this computer would be."""
+def _clean(value: Any) -> str:
+    """Words of another computer, as they are shown and logged."""
+    kept = "".join(c for c in str(value or "") if unicodedata.category(c) != "Cc")
+    return kept[:64].strip()
+
+
+def _between(told: Any, ran: float) -> float:
+    """The time a receiver tells, unless this computer measured less."""
+    known = isinstance(told, int | float) and not isinstance(told, bool) and 0 <= told <= ran
+    return float(told) if known else ran
+
+
+def _check_sound(path: Path) -> float:
+    """Its length in seconds. Raises for a file that would end the whole job later. A take of a wrong length is not the
+    receiver's fault: it is judged as one of this computer would be, and one without sound is made on another."""
     with sf.SoundFile(path) as fh:
         if fh.format not in ("WAV", "WAVEX") or not 8000 <= fh.samplerate <= 192_000 or fh.channels > 2:
             raise ValueError(f"no usable sound: {fh.format}, {fh.samplerate} Hz, {fh.channels} channels")
+        if au.is_too_long(fh):
+            raise ValueError(f"the sound is too long: {fh.frames} samples")
+        if not fh.frames:
+            raise Refused("the take has no sound")
         sound = fh.read(dtype="float32")
-        if not len(sound) or len(sound) != fh.frames or not np.isfinite(sound).all():
-            raise ValueError("the sound is empty or broken")
+        if len(sound) != fh.frames or not np.isfinite(sound).all():
+            raise ValueError("the sound is broken")
+        return float(fh.frames / fh.samplerate)
 
 
 def _path(ctx: Context) -> Path:
