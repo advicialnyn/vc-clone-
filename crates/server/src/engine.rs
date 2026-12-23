@@ -48,7 +48,11 @@ pub fn start(cfg: &EngineConfig, hub: &Hub, mode: Mode) -> anyhow::Result<Starti
         Mode::Commercial { number } => Some(number),
         Mode::Personal => None,
     };
-    let engine = EngineClient::spawn_with(cfg, Arc::new(sink), SpawnOptions { own_process_group: true, commercial })?;
+    let engine = EngineClient::spawn_with(
+        cfg,
+        Arc::new(sink),
+        SpawnOptions { own_process_group: true, commercial, ..SpawnOptions::default() },
+    )?;
     let held = if commercial.is_some() {
         Some(engine)
     } else {
