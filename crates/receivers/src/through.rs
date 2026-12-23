@@ -1,6 +1,7 @@
 //! A direct connection through firewalls and home routers. The meeting point tells both sides where the other is, both
 //! send at once so that each firewall takes the other's packets for answers, and QUIC runs on that socket.
 
+mod many;
 mod meet;
 mod quic;
 
@@ -31,6 +32,7 @@ const ASK_AGAIN: Duration = Duration::from_millis(500);
 const ASK_LIMIT: Duration = Duration::from_secs(4);
 /// Then the meeting point counts as not there, until it answers.
 const SILENCE: Duration = Duration::from_secs(2);
+const MORE_FINDS: usize = 2;
 const PUNCH_EVERY: Duration = Duration::from_millis(100);
 const PUNCH_LIMIT: Duration = Duration::from_secs(8);
 const MAX_PLACES: usize = 8;
@@ -114,6 +116,13 @@ impl Keys {
         Some((attempt, places))
     }
 
+    /// The room and the attempt for the same two to meet once more.
+    fn again(&self, attempt: &Attempt) -> (Self, Attempt) {
+        let hash = Blake2s256::new().chain_update(self.punch).chain_update(b"again").chain_update(attempt).finalize();
+        let (room, attempt) = hash.split_at(16);
+        (Self { room: room.try_into().expect("16 bytes"), ..self.clone() }, attempt.try_into().expect("16 bytes"))
+    }
+
     fn punch(&self, kind: u8, host: bool, attempt: &Attempt) -> Vec<u8> {
         let hash =
             Blake2s256::new().chain_update(self.punch).chain_update([kind, u8::from(host)]).chain_update(attempt);
@@ -171,14 +180,56 @@ fn own_places(socket: &UdpSocket) -> Vec<SocketAddr> {
 
 struct Met {
     attempt: Attempt,
+    /// As the meeting point sees the other side, and what the other side says itself.
+    at: SocketAddr,
     places: Vec<SocketAddr>,
 }
 
 fn met(keys: &Keys, host: bool, at: SocketAddr, sealed: &[u8]) -> Option<Met> {
-    let (attempt, mut places) = keys.opened(!host, sealed)?;
-    places.retain(|place| *place != at);
-    places.push(at);
-    Some(Met { attempt, places })
+    let (attempt, places) = keys.opened(!host, sealed)?;
+    Some(Met { attempt, at, places })
+}
+
+/// What one side sends to the other in one attempt, and what it takes for the other side's.
+struct Signs {
+    host: bool,
+    knock: Vec<u8>,
+    heard: Vec<u8>,
+    go: Vec<u8>,
+    their_knock: Vec<u8>,
+    their_heard: Vec<u8>,
+    their_go: Vec<u8>,
+}
+
+enum Taken {
+    Knock,
+    /// The other side hears this one, and both take this way.
+    Way,
+    Nothing,
+}
+
+impl Signs {
+    fn of(keys: &Keys, host: bool, attempt: &Attempt) -> Self {
+        let [knock, heard, go] = [PUNCH, HEARD, GO].map(|kind| keys.punch(kind, host, attempt));
+        let [their_knock, their_heard, their_go] = [PUNCH, HEARD, GO].map(|kind| keys.punch(kind, !host, attempt));
+        Self { host, knock, heard, go, their_knock, their_heard, their_go }
+    }
+
+    /// The host decides; the receiver takes what the host has taken. `known`: the other side may be there.
+    async fn take(&self, socket: &UdpSocket, bytes: &[u8], from: SocketAddr, known: bool) -> Taken {
+        let quic = bytes.first().is_some_and(|b| b & QUIC_BIT != 0);
+        if bytes == self.their_knock {
+            send(socket, &self.heard, from).await;
+            Taken::Knock
+        } else if self.host && bytes == self.their_heard {
+            send(socket, &self.go, from).await;
+            Taken::Way
+        } else if !self.host && (bytes == self.their_go || quic && known) {
+            Taken::Way
+        } else {
+            Taken::Nothing
+        }
+    }
 }
 
 /// The host's side.
@@ -190,25 +241,33 @@ pub async fn dial(meeting: &str, code: &Code) -> Result<Stream, NoWay> {
     getrandom::fill(&mut attempt).expect("the system gives random numbers");
     let sealed = keys.sealed(true, &attempt, &own_places(&socket));
     let peer = timeout(ASK_LIMIT, find(&socket, &servers, &keys, &sealed)).await.map_err(|_| NoWay::NoMeeting)??;
-    let place = punch(&socket, &keys, true, Met { attempt, ..peer }).await.ok_or(NoWay::Blocked)?;
+    let (socket, place) = match punch(&socket, &Signs::of(&keys, true, &attempt), peer).await {
+        Some(place) => (socket, place),
+        None => many::dial(socket, &servers, &keys, &attempt).await.ok_or(NoWay::Blocked)?,
+    };
     quic::connect(socket, place, &keys.quic).await.map_err(|_| NoWay::Blocked)
 }
 
 async fn find(socket: &UdpSocket, servers: &[SocketAddr], keys: &Keys, sealed: &[u8]) -> Result<Met, NoWay> {
+    let question = |cookie: &Cookie| Asked::Find.write(&keys.room, cookie, sealed);
     let mut cookie = Cookie::default();
     let mut bytes = [0; 2048];
     for server in servers.iter().cycle() {
-        send(socket, &Asked::Find.write(&keys.room, &cookie, sealed), *server).await;
+        send(socket, &question(&cookie), *server).await;
         let until = Instant::now() + ASK_AGAIN;
         while let Ok((bytes, from)) = timeout_at(until, hear(socket, &mut bytes)).await {
             match Told::read(bytes).filter(|_| from == *server) {
-                Some(Told::Cookie(new)) if new != cookie => {
+                Some(Told::Cookie(new, _)) if new != cookie => {
                     cookie = new;
-                    send(socket, &Asked::Find.write(&keys.room, &cookie, sealed), *server).await;
+                    send(socket, &question(&cookie), *server).await;
                 }
                 Some(Told::Nobody) => return Err(NoWay::Nobody),
-                Some(Told::Peer { at, sealed }) => {
-                    if let Some(met) = met(keys, true, at, sealed) {
+                Some(Told::Peer { at, sealed: theirs }) => {
+                    if let Some(met) = met(keys, true, at, theirs) {
+                        // Each makes the meeting point tell the receiver again, whose packet may be lost.
+                        for _ in 0..MORE_FINDS {
+                            send(socket, &question(&cookie), *server).await;
+                        }
                         return Ok(met);
                     }
                 }
@@ -219,11 +278,11 @@ async fn find(socket: &UdpSocket, servers: &[SocketAddr], keys: &Keys, sealed: &
     Err(NoWay::NoMeeting)
 }
 
-/// Where the other side is heard and hears this one. The host decides; the receiver takes what the host has taken.
-async fn punch(socket: &UdpSocket, keys: &Keys, host: bool, with: Met) -> Option<SocketAddr> {
-    let Met { attempt, mut places } = with;
-    let [knock, heard, go] = [PUNCH, HEARD, GO].map(|kind| keys.punch(kind, host, &attempt));
-    let [their_knock, their_heard, their_go] = [PUNCH, HEARD, GO].map(|kind| keys.punch(kind, !host, &attempt));
+/// Where the other side is heard and hears this one.
+async fn punch(socket: &UdpSocket, signs: &Signs, with: Met) -> Option<SocketAddr> {
+    let Met { at, mut places, .. } = with;
+    places.retain(|place| *place != at);
+    places.push(at);
     let mut bytes = [0; 2048];
     let mut turn = interval(PUNCH_EVERY);
     turn.set_missed_tick_behavior(MissedTickBehavior::Delay);
@@ -232,21 +291,14 @@ async fn punch(socket: &UdpSocket, keys: &Keys, host: bool, with: Met) -> Option
         tokio::select! {
             () = tokio::time::sleep_until(until) => return None,
             _ = turn.tick() => for place in &places {
-                send(socket, &knock, *place).await;
+                send(socket, &signs.knock, *place).await;
             },
             (bytes, from) = hear(socket, &mut bytes) => {
-                if bytes == their_knock {
-                    if !places.contains(&from) && places.len() < 2 * MAX_PLACES {
-                        places.push(from);
-                    }
-                    send(socket, &heard, from).await;
-                } else if host && bytes == their_heard {
-                    send(socket, &go, from).await;
-                    return Some(from);
-                } else if !host
-                    && (bytes == their_go || bytes.first().is_some_and(|b| b & QUIC_BIT != 0) && places.contains(&from))
-                {
-                    return Some(from);
+                let known = places.contains(&from);
+                match signs.take(socket, bytes, from, known).await {
+                    Taken::Knock if !known && places.len() < 2 * MAX_PLACES => places.push(from),
+                    Taken::Way => return Some(from),
+                    _ => {}
                 }
             }
         }
@@ -308,7 +360,14 @@ async fn wait(meeting: String, keys: Keys, streams: mpsc::Sender<Stream>, tell: 
             tokio::time::sleep(STAY).await;
             continue;
         };
-        let Some(met) = waited(&socket, &servers, &keys, &known, &tell).await else { continue };
+        let sealed = || keys.sealed(false, &Attempt::default(), &own_places(&socket));
+        let standing = |standing| {
+            if standing != Standing::Known || *tell.borrow() != Standing::Blocked {
+                now(&tell, standing);
+            }
+        };
+        let new = |met: &Met| !known.contains(&met.attempt);
+        let Some(met) = waited(&socket, &servers, &keys, sealed, new, standing).await else { continue };
         known.push_back(met.attempt);
         if known.len() > MAX_KNOWN {
             known.pop_front();
@@ -317,9 +376,13 @@ async fn wait(meeting: String, keys: Keys, streams: mpsc::Sender<Stream>, tell: 
         if attempts.len() < MAX_ATTEMPTS {
             let (keys, streams, tell) = (keys.clone(), streams.clone(), tell.clone());
             attempts.spawn(async move {
-                let place = punch(&socket, &keys, false, met).await;
-                let stream = match place {
-                    Some(place) => quic::accept(socket, place, &keys.quic).await.ok(),
+                let attempt = met.attempt;
+                let way = match punch(&socket, &Signs::of(&keys, false, &attempt), met).await {
+                    Some(place) => Some((socket, place)),
+                    None => many::accept(socket, &servers, &keys, &attempt).await,
+                };
+                let stream = match way {
+                    Some((socket, place)) => quic::accept(socket, place, &keys.quic).await.ok(),
                     None => None,
                 };
                 now(&tell, if stream.is_some() { Standing::Known } else { Standing::Blocked });
@@ -336,8 +399,9 @@ async fn waited(
     socket: &UdpSocket,
     servers: &[SocketAddr],
     keys: &Keys,
-    known: &VecDeque<Attempt>,
-    tell: &watch::Sender<Standing>,
+    sealed: impl Fn() -> Vec<u8>,
+    new: impl Fn(&Met) -> bool,
+    tell: impl Fn(Standing),
 ) -> Option<Met> {
     let mut cookie = Cookie::default();
     let mut bytes = [0; 2048];
@@ -345,26 +409,23 @@ async fn waited(
     let mut turns = servers.iter().cycle();
     let mut server = turns.next()?;
     loop {
-        let sealed = keys.sealed(false, &Attempt::default(), &own_places(socket));
-        send(socket, &Asked::Here.write(&keys.room, &cookie, &sealed), *server).await;
+        send(socket, &Asked::Here.write(&keys.room, &cookie, &sealed()), *server).await;
         let mut until = Instant::now() + again;
         let mut answered = false;
         while let Ok((bytes, from)) = timeout_at(until, hear(socket, &mut bytes)).await {
             match Told::read(bytes).filter(|_| from == *server) {
-                Some(Told::Cookie(new)) if new != cookie => {
+                Some(Told::Cookie(new, _)) if new != cookie => {
                     cookie = new;
                     answered = true;
                     break;
                 }
                 Some(Told::Waiting) => {
-                    if *tell.borrow() != Standing::Blocked {
-                        now(tell, Standing::Known);
-                    }
+                    tell(Standing::Known);
                     answered = true;
                     until = Instant::now() + STAY;
                 }
                 Some(Told::Peer { at, sealed }) => {
-                    if let Some(met) = met(keys, false, at, sealed).filter(|m| !known.contains(&m.attempt)) {
+                    if let Some(met) = met(keys, false, at, sealed).filter(&new) {
                         return Some(met);
                     }
                 }
@@ -378,7 +439,7 @@ async fn waited(
         server = turns.next()?;
         again *= 2;
         if again > SILENCE {
-            now(tell, Standing::NoAnswer);
+            tell(Standing::NoAnswer);
         }
         if again > STAY {
             return None;

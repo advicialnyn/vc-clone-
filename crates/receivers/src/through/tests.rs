@@ -72,9 +72,9 @@ async fn what_the_meeting_point_makes_up_or_repeats_starts_nothing() {
         }
     };
     let (socket, _) = on_loopback().await;
-    let (tell, _heard) = watch::channel(Standing::Asking);
-    let (servers, known) = ([server_at], VecDeque::from([[3; 16]]));
-    let (met, ()) = tokio::join!(waited(&socket, &servers, &keys, &known, &tell), answers);
+    let servers = [server_at];
+    let waited = waited(&socket, &servers, &keys, Vec::new, |met| met.attempt != [3; 16], |_| {});
+    let (met, ()) = tokio::join!(waited, answers);
     assert_eq!(met.unwrap().attempt, [4; 16]);
 }
 
@@ -94,7 +94,8 @@ async fn a_stranger_who_saw_the_packets_is_not_taken_for_the_other_side() {
         stranger.send_to(&bytes, own).await.unwrap();
     }
     host.send_to(&keys.punch(GO, true, &attempt), own).await.unwrap();
-    let place = punch(&socket, &keys, false, Met { attempt, places: vec![host_at] }).await.unwrap();
+    let signs = Signs::of(&keys, false, &attempt);
+    let place = punch(&socket, &signs, Met { attempt, at: host_at, places: Vec::new() }).await.unwrap();
     assert!(place == host_at && place != from);
 }
 

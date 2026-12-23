@@ -65,7 +65,7 @@ through there is no connection.
 | --- | --- | --- |
 | 1 here | receiver, meeting point | room (16), cookie (16), length (1), sealed (at most 200) |
 | 2 find | host, meeting point | the same |
-| 3 cookie | meeting point | cookie (16) |
+| 3 cookie | meeting point | cookie (16), address and port the question came from (16 + 2, as in `peer`) |
 | 4 waiting | meeting point, to `here` | |
 | 5 nobody | meeting point, to `find` | |
 | 6 peer | meeting point, to both | address (16, IPv4 as `::ffff:a.b.c.d`), port (2), what the other one sealed |
@@ -79,12 +79,52 @@ through there is no connection.
 - The receiver sends `here` every 15 s, as routers forget a UDP address after 20 s or more. The meeting point forgets a room
   after 50 s. A receiver that hears nothing asks again after 0.5, 1, 2 ... s, each address of the server's name in
   turn, says so after 3.5 s, and after 15 s begins anew with a new socket and a new question for the name.
-- The host asks for at most 4 s. After `peer` both sides knock at every address of the other ten times a second for at
-  most 8 s and answer a knock with `heard`. The host takes the first address it has `heard` from and says `go` there.
+- The host asks for at most 4 s, and twice more once it has its answer, as the `peer` to the receiver may be lost. Then
+  both sides knock at every address of the other ten times a second for at most 8 s and answer a knock with `heard`. The
+  host takes the first address it has `heard` from and says `go` there.
+- After 8 s without a way the two try [many ports](#many-ports).
 - An attempt counts once: the receiver keeps the last 256 and works on 8 at most at once.
 - QUIC needs no certificates: the receiver's Ed25519 key is made from the QUIC key, and the host takes no other. Inside is
   one stream with the frames below, Noise included, as over TCP. Once it is open, the receiver takes no other connection on
   that socket.
+
+### Many ports
+
+Some networks, mostly of phones, give another outside port for each destination. The port that the meeting point sees is
+then not the one the other side has to send to. When the way above has failed, both sides meet once more, in a room and
+with an attempt made from the punch key and the attempt before:
+
+1. **Is this network strict?** Each side asks from 4 new sockets at the meeting point's port and at the one after it.
+   Each answer says which address the question came from. If a socket has two different ones, the network is strict. The
+   second port answers every question like that and does nothing else. Without its answer a network counts as not strict.
+2. Both say so to each other in the sealed part: a strict side gives the up to 8 addresses it was seen with, the other
+   one none. This is done only now because only fresh ports help: such networks often give them one after another.
+3. **One side strict:** it opens 256 sockets and knocks from each in turn at the other side's outside address. The other
+   side knocks from its one socket at up to 512 ports from 1500 below to 1500 above those that were seen, then at random
+   ones. Each side sends 250 packets a second, 2048 at most, for at most 10 s. The first knock that is heard ends the
+   guessing. Knock, `heard` and `go` are the same as above, so an answer from a guessed port counts only with the code.
+   The socket that met keeps the way, the others are closed.
+4. **Both strict or none:** there is no way.
+
+- A computer has 256 such sockets once at a time, and fewer where a program may open few files (a quarter of its limit,
+  which is 64 sockets for an app on macOS; they miss random ports in 13 % of the tries). A host that gave up tries this
+  again after 10 minutes at the earliest; the way above it tries each time.
+- The knocks go only to the address that the meeting point and the sealed part both name.
+- **Not seen:** a network that changes the port with the address but not with the port. A meeting point at a second address
+  would see it.
+
+Measured between two providers in network namespaces, 40 ms there and back, half of the runs with 2 % loss on each line,
+12 runs of each kind and side:
+
+| Outside ports of the strict network | Connected | After the two met again | Knocks of the other side |
+| --- | --- | --- | --- |
+| one after another | 48 of 48 | 0.3 to 0.8 s | 10 to 109 |
+| random | 48 of 48 | 0.4 to 3.9 s | 27 to 895 |
+
+It begins after the 8 s of the first way, so such a pair is connected 9 to 13 s after the start. Where nothing gets
+through, it ends after 2048 knocks and 10 s. On real networks, a home router and a phone's hotspot, only a trial program
+with the same method was measured: one socket on each side never connected (3 tries), many ports did in 3 of 3 tries,
+after 20 to 43 knocks.
 
 **What the meeting point and the network can do.** The meeting point sees the outside addresses, the times and the room.
 Whoever knows a room, which is the meeting point and those who read the network on the way, can take the receiver's place there

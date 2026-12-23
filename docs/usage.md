@@ -626,7 +626,7 @@ keeps that computer awake. **Use as a normal Mimvox** ends the helping.
   made from the code, not the code itself, keeps them in memory for less than a minute and writes them nowhere. No text,
   clip or speech goes through it. In the same network the line works without the internet too.
 - **When two networks let no connection through**, the list says **No way between the two networks**. It happens with some
-  mobile and company networks. Then connect both computers with a VPN. Or forward TCP port 7862 to the other computer in
+  company and mobile networks, above all when both computers are in one. Then connect both computers with a VPN. Or forward TCP port 7862 to the other computer in
   its router, write the router's public address into the line in place of the local one, and add that line.
 - **A second graphics card** in this computer is offered in the same section. It needs no address and no licence.
 

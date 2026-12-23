@@ -22,8 +22,8 @@ pub enum Asked {
 
 #[derive(Debug, PartialEq)]
 pub enum Told<'a> {
-    /// To be sent along, as the proof that the sender gets what is sent to its address.
-    Cookie(Cookie),
+    /// To be sent along, as the proof that the sender gets what is sent to its address, and that address as seen there.
+    Cookie(Cookie, SocketAddr),
     Waiting,
     Nobody,
     /// The other one: its outside address and what it sealed for this side.
@@ -65,7 +65,7 @@ impl<'a> Told<'a> {
     pub fn read(bytes: &'a [u8]) -> Option<Self> {
         let (kind, rest) = bytes.strip_prefix(&MAGIC)?.split_first()?;
         match kind {
-            3 => rest.try_into().ok().map(Self::Cookie),
+            3 => rest.split_first_chunk().and_then(|(cookie, rest)| Some(Self::Cookie(*cookie, get(rest)?.0))),
             4 => Some(Self::Waiting),
             5 => Some(Self::Nobody),
             6 => get(rest).map(|(at, sealed)| Self::Peer { at, sealed }),
@@ -95,7 +95,7 @@ mod tests {
         let v4 = Told::Peer { at: "198.51.100.7:4000".parse().unwrap(), sealed: b"receiver" };
         let v6 = Told::Peer { at: "[2001:db8::7]:4000".parse().unwrap(), sealed: b"host" };
         for (name, told) in [
-            ("cookie", Told::Cookie(*cookie)),
+            ("cookie", Told::Cookie(*cookie, "198.51.100.9:6000".parse().unwrap())),
             ("waiting", Told::Waiting),
             ("nobody", Told::Nobody),
             ("peer-v4", v4),
