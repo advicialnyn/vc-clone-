@@ -170,18 +170,18 @@ mod tests {
     #[test]
     fn the_tables_of_neighbours_are_read() {
         let table = "IP address       HW type     Flags       HW address            Mask     Device
-192.168.0.18     0x1         0x2         d4:5d:64:62:f7:fa     *        eth0
-192.168.0.188    0x1         0x0         00:00:00:00:00:00     *        eth0
-192.168.0.1      0x1         0x6         3c:78:95:1e:d5:48     *        eth0
+192.168.0.18     0x1         0x2         02:00:5e:10:00:18     *        eth0
+192.168.0.55     0x1         0x0         00:00:00:00:00:00     *        eth0
+192.168.0.1      0x1         0x6         02:00:5e:10:00:01     *        eth0
 ";
         for (ip, there) in
-            [([192, 168, 0, 18], There::Yes), ([192, 168, 0, 188], There::No), ([192, 168, 0, 1], There::Yes)]
+            [([192, 168, 0, 18], There::Yes), ([192, 168, 0, 55], There::No), ([192, 168, 0, 1], There::Yes)]
         {
             assert_eq!(in_table(table, ip.into()), there, "{ip:?}");
         }
         assert_eq!(in_table(table, [192, 168, 0, 8].into()), There::Unknown);
         for (said, there) in [
-            ("? (192.168.0.5) at d4:5d:64:62:f7:fa on en0 ifscope [ethernet]\n", There::Yes),
+            ("? (192.168.0.5) at 02:00:5e:10:00:18 on en0 ifscope [ethernet]\n", There::Yes),
             ("? (192.168.0.77) at (incomplete) on en0 ifscope [ethernet]\n", There::No),
             ("10.1.2.3 (10.1.2.3) -- no entry\n", There::Unknown),
         ] {
