@@ -120,6 +120,9 @@
   tidak memerlukannya. Kartu grafis kedua tidak memerlukan lisensi.
 * **Bantuan dari komputer tanpa layar:** `mimvox-server receive` melakukan hal yang sama di server, begitu pula image
   Docker.
+* **Suara berlanjut setelah Jeda atau Batal yang terlalu awal:** **Jeda** atau **Batal** pada detik-detik pertama
+  pencarian siapa yang berbicara dalam buku membuat suara tetap dijeda sampai Mimvox dimulai ulang, dan teks dalam
+  antrean menunggu. Kini model suara dimuat kembali.
 
 ## 0.13.3
 

@@ -1081,12 +1081,16 @@ async def _warm(
         await aio.run_io(pathcheck.remove_tree, warm_dir, ignore_errors=True)
 
 
-async def release_gpu(ctx: Context, holder: str | None = None) -> None:
-    """Unload the speech models and stop the worker processes for training. Raises ``busy`` during a generation other
-    than ``holder``'s; until :func:`reacquire_gpu` finishes, the models report ``paused`` and ``tts.generate`` answers
-    ``not_ready``."""
+def check_releasable(holder: str | None = None) -> None:
+    """Raises ``busy`` during a generation other than ``holder``'s."""
     if _ACTIVE[0] is not None and _ACTIVE[0] != holder:
         raise busy_error(t("busy.before_training"))
+
+
+async def release_gpu(ctx: Context) -> None:
+    """Unload the speech models and stop the worker processes for training, after :func:`check_releasable`. Until
+    :func:`load_models` finishes, also after a release cut short, the models report ``paused`` and ``tts.generate``
+    answers ``not_ready``."""
     _set_status(ctx, tts="paused", rvc="paused")
     await LANES.stop_loading()
     for b in backends.all_backends():
@@ -1109,8 +1113,9 @@ def reacquire_gpu(ctx: Context) -> asyncio.Task[None] | None:
 @contextlib.asynccontextmanager
 async def gpu_released(ctx: Context) -> AsyncIterator[None]:
     """Release before, reload in the background after (also on error)."""
-    await release_gpu(ctx)
+    check_releasable()
     try:
+        await release_gpu(ctx)
         yield
     finally:
         reacquire_gpu(ctx)

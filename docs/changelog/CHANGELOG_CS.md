@@ -102,6 +102,9 @@
   firewall. Pomoc dalších počítačů vyžaduje na tomto počítači komerční licenci: jedna stačí pro libovolný počet a
   počítače, které pomáhají, žádnou nepotřebují. Druhá grafická karta licenci nepotřebuje.
 * **Pomoc od počítače bez obrazovky:** `mimvox-server receive` dělá totéž na serveru, stejně jako obraz pro Docker.
+* **Řeč pokračuje i po brzkém pozastavení nebo zrušení:** **Pozastavit** nebo **Zrušit** v prvních sekundách zjišťování,
+  kdo v knize mluví, nechalo řeč pozastavenou až do restartu Mimvoxu a texty ve frontě čekaly. Hlasové modely se teď
+  znovu načtou.
 
 ## 0.13.3
 

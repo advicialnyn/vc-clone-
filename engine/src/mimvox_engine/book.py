@@ -1812,8 +1812,9 @@ async def _analyze(
 ) -> dict[str, Any]:
     """The analysis with the speech models out of the GPU's way, loaded again after."""
     st = book["settings"]
-    await tts.release_gpu(ctx, job)
+    tts.check_releasable(job)
     try:
+        await tts.release_gpu(ctx)
         return await cast.analyze(data.root, texts, str(st.get("language")), str(st["cast"]), progress)
     finally:
         await tts.load_models(ctx)

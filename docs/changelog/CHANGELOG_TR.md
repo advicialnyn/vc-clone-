@@ -110,6 +110,9 @@
   bilgisayarları kullanmak için bu bilgisayarda ticari lisans gerekir: bir lisans istediğiniz kadar bilgisayara yeter,
   yardım eden bilgisayarlara ise gerekmez. İkinci bir ekran kartı için lisans gerekmez.
 * **Ekransız bir bilgisayardan yardım:** `mimvox-server receive` aynı işi bir sunucuda yapar, Docker imajı da öyle.
+* **Erken duraklatma veya iptalden sonra konuşma devam eder:** Bir kitapta kimin konuştuğu bulunurken ilk saniyelerde
+  **Duraklat** veya **İptal** seçilince konuşma, Mimvox yeniden başlatılana kadar duraklatılmış kalıyor ve kuyruktaki
+  metinler bekliyordu. Ses modelleri artık yeniden yükleniyor.
 
 ## 0.13.3
 

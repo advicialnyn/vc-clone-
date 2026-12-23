@@ -15,6 +15,8 @@ import numpy as np
 import pytest
 import soundfile as sf
 from mimvox_engine import aio, book, config, design, i18n, server, speech, tts, videoexport, watermark
+from mimvox_engine import cast as casting
+from mimvox_engine.backends import omnivoice
 from mimvox_engine.dataset import media_ref
 from mimvox_engine.redub import handlers as redub
 from mimvox_engine.redub import tracks
@@ -297,6 +299,175 @@ def test_a_book_the_closing_engine_stops_stays_recorded_as_running(root, monkeyp
     bid, ended = asyncio.run(run())
     assert ended == []
     assert book._load(config.DataDir(root), bid)[1]["status"] == "running"
+
+
+class Speech(omnivoice.OmniVoiceBackend):
+    """Loaded; ``release`` ends once ``hold`` does."""
+
+    def __init__(self, hold=nothing):
+        super().__init__()
+        self._status, self.last_load = "ready", {"device": "cpu"}
+        self.hold, self.loads = hold, 0
+
+    async def load(self, runtime):
+        self.loads += 1
+        self._status = "ready"
+
+    async def release(self):
+        self._status = "paused"
+        await self.hold()
+
+
+@pytest.fixture
+def models(monkeypatch):
+    def use(model):
+        monkeypatch.setattr(tts, "OMNIVOICE", model)
+        monkeypatch.setattr(tts.backends, "all_backends", lambda: [model])
+        return model
+
+    monkeypatch.setattr(tts, "_RVC_STATUS", ["missing"])
+    monkeypatch.setattr(tts, "_SETTLED", None)
+    monkeypatch.setattr(tts, "_prewarm_redub", lambda: None)
+    for part in (tts.rvc, tts.speech, tts.zsvc):
+        monkeypatch.setattr(part, "shutdown", nothing)
+    return use
+
+
+async def reloaded():
+    for task in [t for t in aio._tasks if t.get_name() == "model-reload"]:
+        await task
+
+
+async def model_events(srv):
+    return [e["data"]["tts"] for e in await srv.said() if e["event"] == "models"]
+
+
+SPOKEN = "“Hi there,” she said."
+
+
+def book_with_characters(srv):
+    data = config.data_dir(srv)
+    settings = {"voice_id": "v", "language": "en", "cast": "fast", "read_titles": False, "m4b": False}
+    chapters = [{"title": "One", "text": SPOKEN, "words": 4}]
+    bid = book._create(data, "Book", None, None, chapters, settings)["id"]
+    return book._start(srv, data, bid, {"narrator": voice()})
+
+
+def characters_alone(srv):
+    data, bk = config.data_dir(srv), {"settings": {"language": "en", "cast": "fast"}}
+    return tts.start_exclusive(srv, lambda j: book._cast_job(srv, j, data, [SPOKEN], [SPOKEN], bk, "key", False))
+
+
+async def pause_book(srv, _job):
+    await book.book_pause(srv, {"id": next(iter(book._RUNNING))})
+
+
+async def cancel_book(srv, _job):
+    await book.book_cancel(srv, {"id": next(iter(book._RUNNING))})
+
+
+async def cancel_job(srv, job):
+    srv.cancel(job)
+
+
+@pytest.mark.parametrize(
+    ("start", "stop", "event"),
+    [
+        (book_with_characters, pause_book, "book.paused"),
+        (book_with_characters, cancel_book, "book.error"),
+        (characters_alone, cancel_job, "book.cast_error"),
+    ],
+    ids=["book paused", "book cancelled", "search cancelled"],
+)
+def test_a_search_stopped_while_the_models_are_freed_loads_them_again(root, models, start, stop, event):
+    async def run():
+        srv = Engine(root)
+        model = models(Speech(srv.block))
+        job = start(srv)
+        await asyncio.wait_for(srv.at_work.wait(), 10)
+        assert tts.models_status()["tts"] == "paused"
+        await stop(srv, job)
+        return model, [e for e, _ in await srv.end() if e != "models"], await model_events(srv)
+
+    model, ended, events = asyncio.run(run())
+    assert ended == [event]
+    assert model.loads == 1 and events == ["paused", "loading", "ready"]
+    assert tts.models_status()["tts"] == "ready"
+
+
+@pytest.mark.parametrize("how", ["cancelled", "failed"])
+def test_a_release_that_does_not_finish_loads_the_models_again(root, models, monkeypatch, how):
+    async def fail():
+        raise RuntimeError("stuck")
+
+    async def run():
+        srv = Engine(root)
+        model = models(Speech(srv.block if how == "cancelled" else nothing))
+        if how == "failed":
+            monkeypatch.setattr(tts.rvc, "shutdown", fail)
+
+        async def train():
+            async with tts.gpu_released(srv):
+                pytest.fail("the models were not freed")
+
+        task = asyncio.ensure_future(train())
+        if how == "cancelled":
+            await asyncio.wait_for(srv.at_work.wait(), 10)
+            task.cancel()
+        with pytest.raises(asyncio.CancelledError if how == "cancelled" else RuntimeError):
+            await task
+        await reloaded()
+        return model, await model_events(srv)
+
+    model, events = asyncio.run(run())
+    assert model.loads == 1 and events == ["paused", "loading", "ready"]
+    assert tts.models_status()["tts"] == "ready"
+
+
+async def train_with(srv):
+    async with tts.gpu_released(srv):
+        return tts.models_status()["tts"]
+
+
+async def search_with(srv):
+    bk = {"settings": {"language": "en", "cast": "fast"}}
+    return await book._analyze(srv, config.data_dir(srv), [SPOKEN], bk, lambda _pct: None, "mine")
+
+
+@pytest.mark.parametrize("use", [train_with, search_with])
+def test_a_busy_card_is_left_as_it_is(root, models, monkeypatch, use):
+    monkeypatch.setattr(tts, "_ACTIVE", ["another"])
+
+    async def run():
+        srv = Engine(root)
+        model = models(Speech())
+        with pytest.raises(EngineError) as refused:
+            await use(srv)
+        await reloaded()
+        return model, refused.value.code, await model_events(srv)
+
+    model, code, events = asyncio.run(run())
+    assert code == "busy" and model.loads == 0 and events == []
+    assert tts.models_status() == {"tts": "ready", "rvc": "missing"}
+
+
+@pytest.mark.parametrize("use", [train_with, search_with])
+def test_the_models_are_away_during_the_work_and_loaded_after(root, models, monkeypatch, use):
+    async def analyze(*_args):
+        return tts.models_status()["tts"]
+
+    monkeypatch.setattr(casting, "analyze", analyze)
+    monkeypatch.setattr(tts, "_ACTIVE", ["mine" if use is search_with else None])
+
+    async def run():
+        srv = Engine(root)
+        model = models(Speech())
+        during = await use(srv)
+        await reloaded()
+        return model, during, await model_events(srv)
+
+    model, during, events = asyncio.run(run())
+    assert during == "paused" and model.loads == 1 and events == ["paused", "loading", "ready"]
 
 
 def test_media_cancelled_while_the_voice_warms_is_done(root, monkeypatch):

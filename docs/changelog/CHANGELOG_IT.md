@@ -115,6 +115,9 @@
   commerciale: ne basta una per quanti ne vuoi, e quelli che aiutano non ne hanno bisogno. Una seconda scheda grafica
   non ha bisogno di licenza.
 * **Aiuto da un computer senza schermo:** `mimvox-server receive` fa lo stesso su un server, e così l'immagine Docker.
+* **La voce riprende dopo una pausa o un annullamento precoce:** **Pausa** o **Annulla** nei primi secondi della ricerca
+  di chi parla in un libro lasciava la voce in pausa fino al riavvio di Mimvox, e i testi in coda aspettavano. Ora i
+  modelli vocali vengono ricaricati.
 
 ## 0.13.3
 

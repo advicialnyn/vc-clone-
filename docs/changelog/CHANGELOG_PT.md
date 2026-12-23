@@ -111,6 +111,9 @@
   este precisa da licença comercial: uma basta para quantos você quiser, e os que ajudam não precisam de nenhuma. Uma
   segunda placa de vídeo não precisa de licença.
 * **Ajuda de um computador sem tela:** `mimvox-server receive` faz o mesmo em um servidor, assim como a imagem Docker.
+* **A fala continua após pausar ou cancelar logo no início:** **Pausar** ou **Cancelar** nos primeiros segundos da
+  identificação de quem fala em um livro deixava a fala pausada até o Mimvox ser reiniciado, e os textos da fila
+  esperavam. Agora os modelos de voz são carregados de novo.
 
 ## 0.13.3
 
