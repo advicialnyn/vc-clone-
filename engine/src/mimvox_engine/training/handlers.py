@@ -461,7 +461,7 @@ async def _train(
         now = time.monotonic()
         if force or now - last_emit[0] >= EMIT_EVERY_S:
             last_emit[0] = now
-            ctx.emit("train.progress", tracker.snapshot(), job=job)
+            ctx.emit("train.progress", {"voice_id": voice_id, **tracker.snapshot()}, job=job)
 
     async def step(stage: str, args: list[str]) -> None:
         if aio.closing():

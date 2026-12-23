@@ -11521,6 +11521,10 @@
       "data": {
         "type": "object",
         "properties": {
+          "voice_id": {
+            "type": "string",
+            "description": "Voice that is trained"
+          },
           "stage": {
             "type": "string",
             "description": "Training stage",
@@ -11554,6 +11558,7 @@
           }
         },
         "required": [
+          "voice_id",
           "stage",
           "epoch",
           "total_epochs",
