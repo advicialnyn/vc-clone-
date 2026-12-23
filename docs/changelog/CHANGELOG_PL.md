@@ -115,6 +115,9 @@
 * **Mowa działa dalej po wczesnym wstrzymaniu lub anulowaniu:** **Wstrzymaj** lub **Anuluj** w pierwszych sekundach
   ustalania, kto mówi w książce, zostawiało mowę wstrzymaną do ponownego uruchomienia Mimvox, a teksty w kolejce
   czekały. Modele głosu teraz wczytują się ponownie.
+* **Szukanie mówców nie przeszkadza już w trenowaniu głosu:** **Znajdź mówców** w Książce podczas trenowania głosu
+  wczytywało swój model, a potem modele głosu, na kartę graficzną obok treningu, któremu mogło zabraknąć pamięci.
+  Książka mówi teraz, że mowa jest wstrzymana na czas trenowania głosu; mówcy znalezieni wcześniej nadal się pokazują.
 
 ## 0.13.3
 

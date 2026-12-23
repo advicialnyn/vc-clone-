@@ -113,6 +113,9 @@
 * **Erken duraklatma veya iptalden sonra konuşma devam eder:** Bir kitapta kimin konuştuğu bulunurken ilk saniyelerde
   **Duraklat** veya **İptal** seçilince konuşma, Mimvox yeniden başlatılana kadar duraklatılmış kalıyor ve kuyruktaki
   metinler bekliyordu. Ses modelleri artık yeniden yükleniyor.
+* **Konuşanları bulma artık ses eğitimini bozmaz:** bir ses eğitilirken Kitap'ta **Konuşanları bul** seçilince önce
+  kendi modeli, sonra ses modelleri eğitimin sürdüğü ekran kartına yükleniyor ve eğitimin belleği yetmeyebiliyordu.
+  Kitap artık ses eğitilirken konuşmanın duraklatıldığını söylüyor; daha önce bulunan konuşanlar yine gösterilir.
 
 ## 0.13.3
 

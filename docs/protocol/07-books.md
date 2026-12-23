@@ -91,6 +91,8 @@ only shows it.
   computer: its language model is larger than the graphics card's memory. Read the book in one voice.", and no other
   model is stopped to make room. It holds the generation slot like a book (`busy` for others, the message "the speakers of a book
   are being found; wait for it or cancel it").
+- A new search answers `not_ready` like `book.start`: with the `reason` `paused` while a voice trains (the training has
+  the GPU) and `loading` while the speech models load. A result kept from before is still answered then.
 - The result is kept in `<data>/cast/<key>.json` (`key`: the chapters' texts, the language and the mode), and each
   speech line's in `<data>/cast/lines-<language>-<mode>.json`, found again by its text and its neighbours, so chapters
   joined or split differently keep it. Asking again about chapters whose lines were all searched before (a chapter

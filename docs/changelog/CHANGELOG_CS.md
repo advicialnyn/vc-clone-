@@ -105,6 +105,9 @@
 * **Řeč pokračuje i po brzkém pozastavení nebo zrušení:** **Pozastavit** nebo **Zrušit** v prvních sekundách zjišťování,
   kdo v knize mluví, nechalo řeč pozastavenou až do restartu Mimvoxu a texty ve frontě čekaly. Hlasové modely se teď
   znovu načtou.
+* **Zjištění, kdo mluví, neruší trénování hlasu:** tlačítko **Zjistit, kdo mluví** v Knize během trénování hlasu načetlo
+  na grafickou kartu vedle trénování svůj model a pak i hlasové modely, takže trénování mohla dojít paměť. Kniha teď
+  řekne, že je řeč během trénování hlasu pozastavená; dříve zjištění mluvčí se zobrazí dál.
 
 ## 0.13.3
 

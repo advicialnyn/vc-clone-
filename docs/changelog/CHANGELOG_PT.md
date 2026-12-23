@@ -114,6 +114,10 @@
 * **A fala continua após pausar ou cancelar logo no início:** **Pausar** ou **Cancelar** nos primeiros segundos da
   identificação de quem fala em um livro deixava a fala pausada até o Mimvox ser reiniciado, e os textos da fila
   esperavam. Agora os modelos de voz são carregados de novo.
+* **Identificar quem fala não atrapalha mais o treinamento de uma voz:** usar **Identificar quem fala** em Livro durante
+  o treinamento de uma voz carregava o modelo dele e depois os modelos de voz na placa de vídeo junto com o treinamento,
+  que podia ficar sem memória. Agora o Livro avisa que a fala está pausada enquanto uma voz é treinada; quem já foi
+  identificado continua aparecendo.
 
 ## 0.13.3
 

@@ -129,6 +129,10 @@
 * **La voix reprend après une pause ou une annulation précoce :** **Pause** ou **Annuler** dans les premières secondes
   de la recherche de qui parle dans un livre laissait la voix en pause jusqu'au redémarrage de Mimvox, et les textes de
   la file attendaient. Les modèles vocaux se rechargent maintenant.
+* **Trouver qui parle ne gêne plus l'entraînement d'une voix :** dans Livre, **Trouver qui parle** chargeait pendant
+  l'entraînement d'une voix son modèle, puis les modèles vocaux, sur la carte graphique déjà occupée, et l'entraînement
+  pouvait manquer de mémoire. Livre dit maintenant que la voix est en pause pendant l'entraînement ; les locuteurs déjà
+  trouvés s'affichent toujours.
 
 ## 0.13.3
 

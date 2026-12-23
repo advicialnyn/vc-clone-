@@ -128,6 +128,10 @@
 * **Sprache geht nach frühem Pausieren oder Abbrechen weiter:** **Pausieren** oder **Abbrechen** in den ersten Sekunden
   der Sprechersuche in einem Buch ließ die Sprachausgabe bis zum Neustart von Mimvox pausiert, und die Texte in der
   Warteschlange warteten. Die Sprachmodelle werden jetzt wieder geladen.
+* **Die Sprechersuche stört kein Stimmtraining mehr:** **Sprecher finden** im Buch lud während eines Stimmtrainings sein
+  Modell und danach die Sprachmodelle neben dem Training auf die Grafikkarte, sodass dem Training der Speicher ausgehen
+  konnte. Buch sagt jetzt, dass die Sprache während des Trainings pausiert ist; früher gefundene Sprecher werden
+  weiterhin angezeigt.
 
 ## 0.13.3
 

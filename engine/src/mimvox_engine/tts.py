@@ -537,6 +537,14 @@ def check_backend_ready(backend: backends.TtsBackend) -> None:
     _check_state(backend.status())
 
 
+def check_models_settled() -> None:
+    """Refuses while the models load or a training has them out; one not installed is no obstacle."""
+    states = models_status().values()
+    for state in ("loading", "paused"):
+        if state in states:
+            _check_state(state)
+
+
 def check_speech_ready(lang: str) -> None:
     state = speech_status()
     if state == "missing" and (advice := backends.commercial_advice(lang)):

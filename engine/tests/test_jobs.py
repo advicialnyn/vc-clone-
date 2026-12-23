@@ -465,6 +465,84 @@ def test_a_busy_card_is_left_as_it_is(root, models, monkeypatch, use):
     assert tts.models_status() == {"tts": "ready", "rvc": "missing"}
 
 
+def ask_for_the_cast(srv):
+    return book.book_cast(srv, {"chapters": [{"title": "One", "text": SPOKEN}], "language": "en", "cast": "fast"})
+
+
+@pytest.fixture
+def searchable(monkeypatch):
+    async def analyze(*_args):
+        return {"language": "en", "mode": "fast", "characters": [], "chapters": [{"roles": {"0": "f"}}]}
+
+    monkeypatch.setattr(casting, "installed", lambda _root: True)
+    monkeypatch.setattr(casting, "analyze", analyze)
+    monkeypatch.setattr(tts, "speech_language", lambda _params: ("en", None))
+
+
+def test_no_speaker_search_starts_while_a_voice_trains(root, models, searchable):
+    async def run():
+        srv = Engine(root)
+        model = models(Speech())
+        async with tts.gpu_released(srv):
+            with pytest.raises(EngineError) as refused:
+                await ask_for_the_cast(srv)
+            await srv.end()
+            during = model.loads, tts.models_status(), tts.is_busy(), await model_events(srv)
+        await reloaded()
+        return refused.value, during
+
+    refused, during = asyncio.run(run())
+    assert (refused.code, refused.reason, refused.message) == ("not_ready", "paused", i18n.t("tts.paused"))
+    assert during == (0, {"tts": "paused", "rvc": "paused"}, False, ["paused"])
+
+
+def test_no_speaker_search_starts_while_the_models_load(root, models, searchable):
+    async def run():
+        srv = Engine(root)
+        model = models(Speech())
+        tts._set_status(None, tts="loading", rvc="loading")
+        with pytest.raises(EngineError) as refused:
+            await ask_for_the_cast(srv)
+        await srv.end()
+        return refused.value, model.loads, tts.models_status()["tts"]
+
+    refused, loads, status = asyncio.run(run())
+    assert (refused.code, refused.reason) == ("not_ready", "loading")
+    assert loads == 0 and status == "loading"
+
+
+def test_a_second_speaker_search_is_told_about_the_first(root, models, searchable, monkeypatch):
+    async def run():
+        srv = Engine(root)
+        models(Speech())
+        monkeypatch.setattr(casting, "analyze", srv.block)
+        job = (await ask_for_the_cast(srv))["job"]
+        await asyncio.wait_for(srv.at_work.wait(), 10)
+        with pytest.raises(EngineError) as refused:
+            await ask_for_the_cast(srv)
+        srv.cancel(job)
+        await srv.end()
+        return refused.value
+
+    refused = asyncio.run(run())
+    assert (refused.code, refused.reason) == ("busy", "cast")
+
+
+def test_a_speaker_search_with_the_models_ready_runs_and_is_kept(root, models, searchable):
+    async def run():
+        srv = Engine(root)
+        model = models(Speech())
+        assert (await ask_for_the_cast(srv))["job"]
+        ended = [e for e, _ in await srv.end() if e != "models"]
+        tts._set_status(None, tts="paused", rvc="paused")
+        kept = await ask_for_the_cast(srv)
+        return model.loads, ended, await model_events(srv), kept["job"]
+
+    loads, ended, events, again = asyncio.run(run())
+    assert ended == ["book.cast_done"] and again is None
+    assert loads == 1 and events == ["paused", "loading", "ready"]
+
+
 @pytest.mark.parametrize("use", [train_with, search_with])
 def test_the_models_are_away_during_the_work_and_loaded_after(root, models, monkeypatch, use):
     async def analyze(*_args):

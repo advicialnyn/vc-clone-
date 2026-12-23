@@ -736,6 +736,8 @@ async def book_cast(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
         todo = [tx for tx in texts if any(cast.has_speech(p) for p in cast.paragraphs(tx))]
     else:
         todo = await aio.run_io(_unsearched, data, texts, lang, mode)
+    if not tts.is_busy():
+        tts.check_models_settled()
     job = tts.start_exclusive(
         ctx,
         lambda j: _cast_job(ctx, j, data, texts, todo, book, key, again),

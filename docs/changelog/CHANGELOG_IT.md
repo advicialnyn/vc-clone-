@@ -118,6 +118,10 @@
 * **La voce riprende dopo una pausa o un annullamento precoce:** **Pausa** o **Annulla** nei primi secondi della ricerca
   di chi parla in un libro lasciava la voce in pausa fino al riavvio di Mimvox, e i testi in coda aspettavano. Ora i
   modelli vocali vengono ricaricati.
+* **Trova chi parla non disturba più l'addestramento di una voce:** premuto in Libro durante l'addestramento di una
+  voce, **Trova chi parla** caricava il suo modello e poi i modelli vocali sulla scheda grafica accanto
+  all'addestramento, che poteva restare senza memoria. Ora Libro dice che il parlato è in pausa durante l'addestramento;
+  chi parla, se già trovato, si vede ancora.
 
 ## 0.13.3
 
