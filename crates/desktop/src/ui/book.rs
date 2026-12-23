@@ -169,6 +169,8 @@ struct Cast {
     imports: Vec<(u64, Role)>,
     /// The gender picked for a role's Generate ("male" or "female"); a role not listed takes Gemma's or the default.
     genders: Vec<(Role, String)>,
+    /// The roles whose voice the user picked after the last sample for them was asked for.
+    picked: Vec<Role>,
 }
 
 impl Cast {
@@ -766,6 +768,13 @@ pub fn book_language(s: &AppState) -> String {
 
 pub(super) fn set_role_voice(s: &mut AppState, role: Role, id: &str) {
     s.book.cast.set_voice(role, id);
+}
+
+/// The user's own choice of a voice, which no sample asked for before replaces.
+pub(super) fn pick_role_voice(s: &mut AppState, role: Role, id: &str) {
+    set_role_voice(s, role, id);
+    s.book.cast.picked.retain(|r| *r != role);
+    s.book.cast.picked.push(role);
 }
 
 /// The draft of this file is open, or kept while another one is.
@@ -2529,6 +2538,8 @@ struct SavedCast {
     samples: Vec<(String, Value)>,
     #[serde(default)]
     genders: Vec<(String, String)>,
+    #[serde(default)]
+    picked: Vec<String>,
 }
 
 fn saved_now(s: &AppState) -> SavedCast {
@@ -2544,6 +2555,7 @@ fn saved_cast(c: &Cast, file: Option<&Path>) -> SavedCast {
         women: c.women.clone(),
         samples: c.samples.iter().map(|(r, v)| (r.id().to_string(), v.clone())).collect(),
         genders: c.genders.iter().map(|(r, g)| (r.id().to_string(), g.clone())).collect(),
+        picked: c.picked.iter().map(|r| r.id().to_string()).collect(),
     }
 }
 
@@ -2554,6 +2566,7 @@ fn restore_cast(c: &mut Cast, saved: SavedCast) {
     c.women = saved.women;
     c.samples = saved.samples.into_iter().filter_map(|(r, v)| Some((Role::from_id(&r)?, v))).collect();
     c.genders = saved.genders.into_iter().filter_map(|(r, g)| Some((Role::from_id(&r)?, g))).collect();
+    c.picked = saved.picked.iter().filter_map(|r| Role::from_id(r)).collect();
 }
 
 fn saved_fingerprint(s: &AppState) -> Option<u64> {
@@ -3451,7 +3464,7 @@ fn role_menu(s: &AppState, p: Palette, role: Role) -> El {
         let id = v.id.clone();
         let item = voice_item(s, p, format!("book-role-voice-{}", v.id), v, on, move |s: &mut AppState| {
             if !licence::asks_origin(s, &id, Pick::Role(role)) {
-                set_role_voice(s, role, &id);
+                pick_role_voice(s, role, &id);
             }
             s.book.cast.genders.retain(|(r, _)| *r != role);
             s.book.role_menu = None;

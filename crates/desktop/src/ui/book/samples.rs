@@ -153,6 +153,7 @@ pub(super) fn add(s: &mut AppState, role: Role) {
         about: json!(notes),
         chapters: None,
     };
+    s.book.cast.picked.retain(|r| *r != role);
     jobs::add(s, new);
 }
 
@@ -229,21 +230,28 @@ pub(super) fn answered(s: &mut AppState, result: &Result<Value, protocol::Engine
     }
     s.queue.job_done(item.id, made);
     if let (Some(path), Some(role)) = (source(&item), role_of(&item)) {
-        change_cast(s, path, |c| {
-            c.samples.retain(|(r, _)| *r != role);
-            c.samples.push((role, take.clone()));
-        });
+        if !picked(s, path, role) {
+            change_cast(s, path, |c| {
+                c.samples.retain(|(r, _)| *r != role);
+                c.samples.push((role, take.clone()));
+            });
+        }
         adopt(s, &item, path, role, take);
     }
 }
 
+fn picked(s: &AppState, path: &Path, role: Role) -> bool {
+    with_cast(s, path, |c| c.picked.contains(&role)).unwrap_or_default()
+}
+
 /// Adds a sample to Your voices, named after the book and the role; the book's voice for the role, if it has one, is
-/// made anew instead.
+/// made anew instead, unless the user picked that one.
 fn adopt(s: &mut AppState, item: &queue::Item, path: &Path, role: Role, take: &Value) {
     let title = item.text.as_str();
     let Some(mut params) = import_params(title, &item.lang, role, take) else { return };
     let its = |v: &&VoiceInfo| v.book.as_deref() == Some(title) && v.book_role.as_deref() == Some(role.id());
-    if let Some(old) = s.shell.voices.iter().rev().find(its) {
+    let kept = with_cast(s, path, |c| c.voice(role).filter(|_| c.picked.contains(&role)).map(str::to_owned)).flatten();
+    if let Some(old) = s.shell.voices.iter().rev().filter(|v| Some(&v.id) != kept.as_ref()).find(its) {
         params["into"] = json!(old.id);
     }
     if let Some(req) = shell::request(s, "voices.import", params) {
@@ -262,6 +270,10 @@ pub(super) fn adopted(s: &mut AppState, id: u64, result: &Result<Value, protocol
                 Some(v) => *v = info,
                 None => s.shell.voices.push(info),
             }
+            shell::refresh_voices(s);
+            if picked(s, &path, role) {
+                return true;
+            }
             // The clip is replaced in place: the player would resume the old one at the same path.
             if s.book.draft.as_ref().is_some_and(|d| d.file.path == path)
                 && let Some(clip) = role_audio(s, role)
@@ -269,7 +281,6 @@ pub(super) fn adopted(s: &mut AppState, id: u64, result: &Result<Value, protocol
                 playbar::stop_path(s, &[clip.as_path()]);
             }
             change_cast(s, &path, |c| c.set_voice(role, &voice));
-            shell::refresh_voices(s);
         }
         Ok(None) => shell::toast(s, Tone::Danger, t("book.no_new_voice")),
         Err(e) => shell::toast(s, Tone::Danger, friendly(e)),

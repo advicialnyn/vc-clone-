@@ -288,3 +288,68 @@ fn a_book_with_a_new_voice_is_not_read_before_the_voices_are_known() {
     queue::settle(&mut s);
     assert_eq!(sent(&s, "book.start")["voices"]["women"], "moby-women");
 }
+
+/// Women have an older voice of the book, a sample for them waits, and then `pick` is their voice.
+fn picked_after(pick: Option<&str>) -> AppState {
+    let mut s = app();
+    three(&mut s);
+    searched_with(&mut s, "female, teenager");
+    voice(&mut s, "old", "Moby · women");
+    let old = s.shell.voices.last_mut().unwrap();
+    (old.book, old.book_role) = (Some("Moby".into()), Some("women".into()));
+    (s.book.cast.men, s.book.cast.women) = (Some("me".into()), Some("old".into()));
+    let id = text_waits(&mut s);
+    add(&mut s, Role::Women);
+    if let Some(pick) = pick {
+        pick_role_voice(&mut s, Role::Women, pick);
+    }
+    frees(&mut s, id);
+    s
+}
+
+#[test]
+fn a_voice_picked_while_the_sample_waits_stays_and_the_sample_is_one_more_voice() {
+    let _slots = Slots::new("sample-picked");
+    for (pick, into) in [("pro", json!("old")), ("old", Value::Null)] {
+        for closed in [false, true] {
+            let mut s = picked_after(Some(pick));
+            if closed {
+                stash_current(&mut s);
+                let voices = s.shell.voices.clone();
+                draft(&mut s, "/b/Dick.epub");
+                (s.book.cast, s.shell.voices) = (Cast::default(), voices);
+            }
+            answer(&mut s, MAKE, Ok(take()));
+            assert_eq!(sent(&s, "voices.import")["into"], into, "{pick}: the picked voice keeps its sound");
+            answer(&mut s, "voices.import", Ok(info("made", "women")));
+            assert!(s.shell.voices.iter().any(|v| v.id == "made"), "the user can still choose it");
+            if closed {
+                stash_current(&mut s);
+                open_entry(&mut s, Some("/b/Moby.epub".into()), None);
+            }
+            assert_eq!(s.book.cast.women.as_deref(), Some(pick), "closed: {closed}");
+            assert!(sample(&s, Role::Women).is_none());
+        }
+    }
+}
+
+#[test]
+fn a_voice_picked_while_the_sample_is_saved_stays() {
+    let mut s = picked_after(None);
+    answer(&mut s, MAKE, Ok(take()));
+    pick_role_voice(&mut s, Role::Women, "pro");
+    answer(&mut s, "voices.import", Ok(info("old", "women")));
+    assert_eq!(s.book.cast.women.as_deref(), Some("pro"));
+}
+
+#[test]
+fn a_sample_asked_for_after_the_pick_becomes_the_voice() {
+    let mut s = picked_after(Some("pro"));
+    let first = s.queue.running().unwrap();
+    s.queue.stopped(first);
+    s.book.sampling = None;
+    add(&mut s, Role::Women);
+    answer(&mut s, MAKE, Ok(take()));
+    answer(&mut s, "voices.import", Ok(info("old", "women")));
+    assert_eq!(s.book.cast.women.as_deref(), Some("old"));
+}
