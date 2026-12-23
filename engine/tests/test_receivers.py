@@ -62,7 +62,9 @@ for line in sys.stdin:
     text = msg["text"]
     if text == "die":
         sys.exit(1)
-    if text == "hang":
+    if text == "third time":
+        sent = (data / "link.log").read_text(encoding="utf-8").count('"text": "third time"')
+    if text == "hang" or (text == "third time" and sent < 3):
         hung = msg["id"]
         continue
     if text in ("lost", "busy", "bad_request", "no_memory"):
@@ -374,7 +376,7 @@ def test_what_fails_there_is_made_here(run, tmp_path, how):
         await ctx.until(connected)
         assert await make(where, tmp_path, how, Voice(work=0.0, cpu=True)) == f"host:{how}"
         lane = where.receivers[0]
-        assert lane.resting() == (how not in ("bad_request", "lost", "leave"))
+        assert lane.resting() == (how not in ("bad_request", "lost", "leave", "die"))
         assert lane.connected == (how not in ("lost", "leave", "die"))
         if how == "die":
             assert (await ctx.until(connected))["blocks"] == 0
@@ -436,25 +438,86 @@ def test_a_link_closed_while_a_clip_is_written_down_stays_closed(run, tmp_path, 
         lane = where.receivers[0]
         first = lane._client
 
-        async def transcript(block, clip):
+        async def close():
             if how == "off":
                 await receivers.receivers_set(ctx, {"id": lane.saved.id, "on": False})
             elif how == "removed":
                 await receivers.receivers_remove(ctx, {"id": lane.saved.id})
             else:
                 await receivers.receivers_add(ctx, {"address": LINE[:-1] + "T"})
+
+        async def transcript(block, clip):
+            await asyncio.shield(asyncio.ensure_future(close()))
             await asyncio.sleep(0.1)
 
         monkeypatch.setattr(where, "transcript", transcript)
+        slow = 1e6 if how == "another code" else 0.05
         try:
-            made = await make(where, tmp_path, "Hello.", Voice(work=0.05, cpu=True))
+            made = await make(where, tmp_path, "Hello.", Voice(work=slow, cpu=True))
             again = first.alive()
         finally:
             await first.close()
-        assert (made, again) == ("host:Hello.", False)
+        assert (made, again) == ("far:Hello." if how == "another code" else "host:Hello.", False)
         assert sum(msg.get("address") == LINE for msg in log(tmp_path)) == 1
 
     run(body)
+
+
+@pytest.mark.parametrize("during", ["the block", "the transcript"])
+def test_a_receiver_turned_off_and_on_makes_the_block_it_had(run, tmp_path, monkeypatch, caplog, during):
+    async def body(ctx, where):
+        await receivers.receivers_add(ctx, {"address": LINE})
+        await ctx.until(connected)
+        lane, asked, written = where.receivers[0], asyncio.Semaphore(0), asyncio.Event()
+
+        async def transcript(block, clip):
+            asked.release()
+            await written.wait()
+
+        if during == "the transcript":
+            monkeypatch.setattr(where, "transcript", transcript)
+        text = "Hello." if during == "the transcript" else "third time"
+        job = asyncio.ensure_future(make(where, tmp_path, text, Voice(work=1e6, cpu=True)))
+        for _ in range(2):
+            if during == "the transcript":
+                await asked.acquire()
+            else:
+                await ctx.until(lambda r: r["busy"])
+            assert receivers.RECEIVERS.listed()["receivers"][0]["busy"]
+            turned, had = len(ctx.told), lane.attempt.task
+            await receivers.receivers_set(ctx, {"id": lane.saved.id, "on": False})
+            off = [told["receivers"][0] for told in ctx.told[turned:]]
+            assert off and not any(r["busy"] for r in off)
+            await asyncio.wait({had})
+            await receivers.receivers_set(ctx, {"id": lane.saved.id, "on": True})
+            await ctx.until(connected)
+        written.set()
+        assert await job == f"far:{text}"
+        assert not lane.resting()
+
+    run(body)
+    assert "failed" not in caplog.text
+
+
+def test_a_block_that_ends_the_link_every_time_is_not_sent_for_ever(run, tmp_path):
+    async def body(ctx, where):
+        await receivers.receivers_add(ctx, {"address": LINE})
+        await ctx.until(connected)
+        voice = Voice(work=1e6, cpu=True)
+        job = asyncio.ensure_future(make(where, tmp_path, "die", voice))
+        for link in (2, 3):
+            async with asyncio.timeout(30):
+                while sum("address" in msg for msg in log(tmp_path)) < link:
+                    ctx.news.clear()
+                    await ctx.news.wait()
+            await ctx.until(connected)
+        assert await make(where, tmp_path, "Next.", voice) == "far:Next."
+        assert not job.done()
+        job.cancel()
+        await asyncio.wait({job})
+
+    run(body)
+    assert [msg["text"] for msg in log(tmp_path) if "text" in msg] == ["die", "die", "Next."]
 
 
 def test_a_link_closed_before_it_starts_stays_closed(run, tmp_path):

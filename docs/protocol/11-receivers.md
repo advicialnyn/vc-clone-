@@ -167,8 +167,10 @@ block is on disk. `Lanes.width(backend, lang)` says how many blocks to ask for a
   receiver never fails a job, and a lane that failed at a block still waited for rests for 30 s, then twice as long each
   time, up to 10 minutes. After `busy` it rests for 30 s only, after `bad_request` not at all. A broken connection (`lost`)
   is no failure the first time: the lane works on once it is connected again, and may make the same block. Broken again
-  before it finished a block, it rests like a failed one. Only an error of the host itself ends a job, and only when no
-  receiver can make the block. A file that is no whole WAV counts as a failure of the lane. A whole one of a wrong length is
+  before it finished a block, it rests like a failed one, and a block that was on it at two breaks is not given to it
+  again. The end of the link's own program counts as such a break. A receiver that is turned off or removed leaves its
+  block at once without any failure, and may make it when it is back. Only an error of the host itself ends a job, and
+  only when no receiver can make the block. A file that is no whole WAV counts as a failure of the lane. A whole one of a wrong length is
   a bad take of the model, used as one of the host is.
 - **The same voice.** Before a clip goes to a receiver the host writes down what it says, where the model needs that. When it
   cannot, the block stays on the host.

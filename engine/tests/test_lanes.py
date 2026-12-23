@@ -307,6 +307,16 @@ def test_a_block_a_receiver_refuses_is_made_here_and_the_receiver_goes_on(tmp_pa
     assert "far" in who[4:]
 
 
+@pytest.mark.parametrize(("error", "times"), [(OSError("its engine ended"), 1), (Lost(), 2)])
+def test_a_block_that_ends_a_receiver_every_time_is_made_elsewhere(tmp_path, error, times):
+    voice, helper, said = Voice(work=HOST_S * 40, cpu=True), Helper("far", HOST_S), texts(40)
+    helper.dies = lambda text: (0.5, error) if text == said[2] else None
+    who, _, _ = run(read(team(helper), voice, said, tmp_path))
+    assert helper.calls.count(said[2]) == times
+    assert who[2] == "host"
+    assert who[20:] == ["far"] * 20
+
+
 def test_a_hung_receiver_is_not_waited_for(tmp_path):
     voice, helper, said = Voice(), Helper("far", HOST_S), texts(10)
     helper.dies = lambda text: (10_000.0, ConnectionError("lost"))

@@ -25,7 +25,7 @@ from .backends import TtsBackend
 from .i18n import t
 from .lanes import LANES, Attempt, Busy, Lane, Refused
 from .registry import Context, EngineError, method
-from .workerproc import WorkerClient, WorkerError, child_env
+from .workerproc import WorkerClient, WorkerDied, WorkerError, child_env
 
 log = logging.getLogger("mimvox.receivers")
 
@@ -112,7 +112,7 @@ class Receiver(Lane):
             "system": self.system,
             "device": self.device,
             "models": [{"id": name, "status": status} for name, status in self.models.items()],
-            "busy": self.busy or self.attempt is not None,
+            "busy": self.connected and (self.busy or self.attempt is not None),
             "blocks": self.blocks,
             "speech_s": round(self.speech_s, 1),
         }
@@ -195,22 +195,21 @@ class Receiver(Lane):
         if self._again is not None:
             self._again.cancel()
             self._again = None
+        if self.attempt is not None and self.attempt.task is not None:
+            self.attempt.task.cancel()
         self._disconnected(None)
         if client is not None:
             await client.close()
 
     async def make(self, attempt: Attempt) -> Path:
         block, client = attempt.block, self._client
-        if client is None:
-            raise Refused("turned off")
+        assert client is not None
         cold = self.models.get(block.backend.name) == "idle"
         attempt.cold = True
         clip = block.clip()
         await LANES.transcript(block, clip)
         if attempt.lost:
             raise asyncio.CancelledError
-        if self._client is not client:
-            raise Refused("turned off")
         attempt.cold, attempt.began = cold, asyncio.get_running_loop().time()
         p, connection = block.params, self._connections
         RECEIVERS.tell()
@@ -247,6 +246,8 @@ class Receiver(Lane):
             if exc.code == "lost" and self._client is client and self._connections == connection:
                 self._disconnected("lost")
             raise
+        except WorkerDied as exc:
+            raise WorkerError("lost", str(exc)) from exc
         seconds, ran = await aio.run_io(_check_sound, attempt.out), attempt.ran()
         if done.get("device") == "cpu":
             self._no_room.add(block.backend.name)
