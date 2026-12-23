@@ -3,7 +3,9 @@
 import asyncio
 import dataclasses
 import itertools
+import json
 import random
+import re
 import selectors
 import time
 import types
@@ -16,7 +18,7 @@ import soundfile as sf
 from mimvox_engine import accent, ahead, aio, book, config, lanes, normox, tts, watermark, zsvc
 from mimvox_engine.redub import render
 from mimvox_engine.registry import EngineError
-from test_book import Backend, Ctx, make, pause, run, voice
+from test_book import Backend, Ctx, make, pause, picks_of, run, spoken_numbers, voice
 
 
 @pytest.fixture(autouse=True)
@@ -695,6 +697,47 @@ def test_a_helper_reads_the_numbers_of_a_book_as_words(data, clock, real_lanes, 
     assert one(host) == expected
     assert "Bab dua." in alone.heard.values()
     check_heard(host, helper, alone.heard, stays=blocks > 3)
+
+
+def test_a_reading_picked_in_a_pause_goes_to_the_helper_too(data, monkeypatch, clock, real_lanes):
+    spoken_numbers(monkeypatch)
+    chapters = ["\n\n".join(f"Тут {10 * k + i} слів і ще трохи тексту." for i in range(6)) for k in range(1, 4)]
+    plain = [[f"Тут <{10 * k + i}> слів і ще трохи тексту." for i in range(6)] for k in range(1, 4)]
+    picked = [[text.replace("<", "обране ").replace(">", "") for text in texts] for texts in plain]
+    picks = [p for text in chapters for p in picks_of(text, *(f"обране {n}" for n in re.findall(r"\d+", text)))]
+    settings = {"voice_id": "v", "language": "uk", "read_titles": False, "output_format": "wav", "m4b": False}
+    monkeypatch.setattr(normox, "MODELS", {})
+    how = {"lang": "uk", "normox": True}
+    paused_in = set()
+    for step in itertools.count(1):
+        parts = [{"title": f"Розділ {k}", "text": text, "words": 40} for k, text in enumerate(chapters)]
+        bid = book._create(data, "Числа", None, None, parts, settings)["id"]
+        host, helper = HostHeard(), Helper(0.05)
+        real_lanes(helper)
+        ctx, _ = read(data, bid, clock, host, [(2.1 * step, lambda task, bid=bid: pause(task, bid))], **how)
+        if ctx.names("book.done"):
+            break
+        assert ctx.names("book.paused", "book.error") == ["book.paused"]
+        assert helper.heard
+        spoken = [int(cs.get("segment") or 0) for cs in book._load(data, bid)[1]["chapters"]]
+        paused_in |= {(k, 0 < n < 6) for k, n in enumerate(spoken) if n}
+
+        asyncio.run(book.book_settings(Ctx(data.root), {"id": bid, "readings": picks}))
+        host, helper = HostHeard(), Helper(0.05)
+        real_lanes(helper)
+        ctx, _ = read(data, bid, clock, host, **how)
+        assert ctx.names("book.done", "book.paused", "book.error") == ["book.done"]
+        left = {f"c{k}_s{i}": picked[k][i] for k, n in enumerate(spoken) for i in range(n, 6)}
+        assert host.heard | helper.heard == left
+        assert all(left[name] == text for name, text in [*host.heard.items(), *helper.heard.items()])
+        assert helper.heard or len(left) < 3
+        for k, cs in enumerate(book._load(data, bid)[1]["chapters"]):
+            timed = json.loads(Path(cs["segments_path"]).read_text(encoding="utf-8"))["segments"]
+            words = plain[k][: spoken[k]] + picked[k][spoken[k] :]
+            assert [t["text"] for t in timed] == words
+            stats = json.loads((book.book_dir(data, bid) / "stats" / f"{k + 1:03d}.json").read_text(encoding="utf-8"))
+            assert [(m["i"], m["chars"]) for m in stats["segments"]] == [(i, len(text)) for i, text in enumerate(words)]
+    assert {(0, True), (1, True), (2, True)} <= paused_in
 
 
 @pytest.mark.parametrize("blocks", [10**9, 3])
