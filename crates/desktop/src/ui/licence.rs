@@ -1136,7 +1136,7 @@ pub fn overlay(s: &AppState, p: Palette) -> Option<El> {
     Some(dialog_layer(card.children(progress(s, p)).child(buttons)))
 }
 
-fn dialog_card(p: Palette, title: String, close: impl Fn(&mut AppState) + 'static) -> El {
+pub(super) fn dialog_card(p: Palette, title: String, close: impl Fn(&mut AppState) + 'static) -> El {
     col()
         .key("licence-dialog")
         .role("dialog")
@@ -1152,7 +1152,7 @@ fn dialog_card(p: Palette, title: String, close: impl Fn(&mut AppState) + 'stati
         .child(text(title).font(ty::TITLE).color(p.text))
 }
 
-fn dialog_layer(card: El) -> El {
+pub(super) fn dialog_layer(card: El) -> El {
     el().key("licence-layer")
         .pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0))
         .center()

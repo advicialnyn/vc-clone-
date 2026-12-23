@@ -98,6 +98,8 @@
   destacada para reverter ou editar, ou pressione o botão de novo para trazer todo o texto de volta. Livro e Editar
   têm uma chave **Normox** em **Estilo**. Funciona em 16 idiomas, fica desligado até você usar e não aparece para
   outros idiomas. O primeiro uso baixa os modelos (27 MB), e o Mimvox os mantém atualizados.
+* **Escolha como ler os números incertos de um livro:** com o **Normox** ligado, Livro mostra os trechos de que o Normox
+  não tem certeza. Escolha outra leitura ou digite a sua antes de ler o livro. O texto do livro mantém os algarismos.
 
 ## 0.13.3
 

@@ -5,7 +5,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from mimvox_engine import narration, normox
+from mimvox_engine import cast, narration, normox
 from mimvox_engine.registry import EngineError
 
 MODELS = os.environ.get("MIMVOX_NORMOX_MODELS")
@@ -94,7 +94,7 @@ def test_it_reads_before_the_text_is_cut():
     """segment_text ends a segment at the full stop of "ca.", and the words after it are what Normox needs."""
     seen = []
 
-    def read(text):
+    def read(text, within=None):
         seen.append(text)
         return text.replace("ca. 45 Min.", "circa fünfundvierzig Minuten")
 
@@ -147,3 +147,73 @@ def test_another_apostrophe_is_no_change(sign):
     assert changes(f"It{sign}s 5.", "It's five.") == [("5", "five")]
     # The rules of a language without a model leave the sign as it is.
     assert changes(f"John{sign}s 5.", f"John{sign}s five.") == [("5", "five")]
+
+
+def reading(before, was, after, said):
+    return {"before": before, "was": was, "after": after, "said": said}
+
+
+def test_an_unsure_place_is_known_by_what_stands_around_it(monkeypatch):
+    long = "а" * 60
+    parts = [normox.Piece(long + " "), normox.Piece("сьому", "7", False, ("сьоме",)), normox.Piece(" " + long)]
+    monkeypatch.setattr(normox, "pieces", lambda line, _: parts if "7" in line else [normox.Piece(line)])
+    found = normox.unsure(f"Перший.\n\n{long} 7 {long}", "uk")
+    assert found == [{**reading("а" * 39 + " ", "7", " " + "а" * 39, "сьому"), "others": ["сьоме"]}]
+
+
+def test_a_pick_goes_to_its_place_only():
+    def spoken(text, *picks):
+        spans = normox._picked(text, list(picks))
+        return [(text[a:b], a, said) for (a, b), said in sorted(spans.items())]
+
+    picks = [reading("З ", "3", " по 7.", "третього"), reading("З 3 по ", "7", ".", "сьоме")]
+    assert spoken("З 3 по 7.\n\nІ ще. З 3 по 7.", *picks) == [("3", 2, "третього"), ("7", 7, "сьоме")]
+    assert spoken("Було 13 по 7.", reading("", "3", " по 7.", "три")) == []
+    assert spoken("5\n\n15", reading("", "5", "", "п'ять")) == [("5", 0, "п'ять")]
+    far = "б" * normox._AROUND
+    assert spoken(f"а{far}5{far}а", reading(far, "5", far, "п'ять")) == [("5", 41, "п'ять")]
+    assert normox.picks_for(["З 3 по 7."], [*picks, reading("", "9", "", "дев'ять")]) == picks
+
+
+def test_a_pick_takes_the_place_of_what_normox_says(monkeypatch):
+    def pieces(text, _):  # says every 3 as "три", and "7 км" as one place
+        parts = re.split(r"(3|7 км)", text)
+        said = {"3": "три", "7 км": "сім кілометрів"}
+        return [normox.Piece(said[p], p) if p in said else normox.Piece(p) for p in parts if p]
+
+    monkeypatch.setattr(normox, "pieces", pieces)
+    monkeypatch.setattr(normox, "languages", lambda: ["uk"])
+    line = "З 3 до 3, потім 7 км."
+    second = [reading("З 3 до ", "3", ", потім 7 км.", "третьої")]
+    assert normox.read(line, "uk", second) == "З три до третьої, потім сім кілометрів."
+    parts = ["З 3", "до 3 потім 7 км."]
+    first, rest = (
+        normox.read(part, "uk", second, line, where) for part, where in zip(parts, cast.origins(line, parts))
+    )
+    assert (first, rest) == ("З три", "до третьої потім сім кілометрів.")
+    assert normox.read(line, "uk", [reading("З 3 до 3, потім ", "7", " км.", "сьомий")]).endswith("потім сьомий км.")
+
+
+def test_readings_are_checked():
+    assert normox.readings({}) is None and normox.readings({"readings": []}) == []
+    good = reading("", "5", "", "п'ять")
+    assert normox.readings({"readings": [{**good, "more": 1}]}) == [good]
+    for bad in ("x", [1], [{"was": "5"}], [{**good, "said": " "}], [{**good, "was": ""}]):
+        with pytest.raises(EngineError):
+            normox.readings({"readings": bad})
+
+
+def test_picking_what_normox_says_changes_nothing_and_another_reading_only_its_place(models):
+    met = 0
+    for lang in normox.languages():
+        lines = (normox.LANGUAGES / lang / "test.txt").read_text(encoding="utf-8").splitlines()
+        lines = [re.sub(r"\{([^|}]*)\|[^}]*\}", r"\1", line) for line in lines if line and not line.startswith("#")]
+        for line in map(narration.clean_text, lines):
+            whole = normox.read(line, lang)
+            for place in normox.unsure(line, lang):
+                assert normox.read(line, lang, [place]) == whole
+                assert (
+                    normox.read(line, lang, [{**place, "said": "<<here>>"}]).replace("<<here>>", place["said"]) == whole
+                )
+                met += 1
+    assert met > 20

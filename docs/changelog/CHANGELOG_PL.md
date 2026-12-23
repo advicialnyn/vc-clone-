@@ -99,6 +99,9 @@
   przywrócić lub edytować, albo naciśnij przycisk ponownie, aby przywrócić cały tekst. Książka i Montaż mają w sekcji
   **Styl** przełącznik **Normox**. Działa w 16 językach, jest wyłączony, dopóki go nie użyjesz, i nie pojawia się przy
   innych językach. Pierwsze użycie pobiera jego modele (27 MB), a Mimvox dba o ich aktualność.
+* **Wybierz, jak czytać niepewne liczby w książce:** przy włączonym **Normox** zakładka Książka pokazuje miejsca,
+  których Normox nie jest pewien. Wybierz inną wersję lub wpisz własną, zanim książka zostanie przeczytana. W tekście
+  książki cyfry pozostają.
 
 ## 0.13.3
 

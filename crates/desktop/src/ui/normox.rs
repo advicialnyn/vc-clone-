@@ -79,6 +79,11 @@ impl Fetch {
     }
 }
 
+/// The download of the models, as words and as a share, while there is one.
+pub(super) fn fetching(s: &AppState) -> Option<(String, f32)> {
+    s.normox.fetch.map(|f| (f.label(), f32::from(f.pct) / 100.0))
+}
+
 /// At most what the button's font takes.
 fn width(label: &str) -> f32 {
     label.chars().map(|c| if c >= '\u{1100}' { 14.0 } else { 8.0 }).sum()

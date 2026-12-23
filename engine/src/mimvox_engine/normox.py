@@ -33,7 +33,8 @@ log = logging.getLogger(__name__)
 VENDOR = Path(__file__).resolve().parents[2] / "vendor" / "normox"
 LANGUAGES = VENDOR / "languages"
 WITHOUT_MODEL = frozenset({"hi", "id", "ja", "ko", "zh"})
-# Release 0.5.7, the size and SHA-256 of each file. Take the code in VENDOR from the same release.
+# The release of the code in VENDOR and of the models, each with its size and SHA-256.
+VERSION = "0.5.7"
 URL = "https://huggingface.co/tarpetos/normox/resolve/526a00cb95ee04b403c55d849fa5189d8a2b2be5/{}/normox.safetensors"
 MODELS = {
     "cs": (2_489_896, "5f0da0ff122b8335d8f7e8c723cbc8e9c38b61937af587e8567adab822468a4b"),
@@ -69,6 +70,10 @@ _APOSTROPHES = str.maketrans(dict.fromkeys("’ʼ‘`´", "'"))
 _SURE = 0.9
 # Other readings of an unsure change, the likely ones first.
 _OTHERS, _LIKELY = 3, 0.02
+# A place in a book is known by what stands around it, so it is found again after chapters are split or joined.
+_AROUND = 40
+_PLACE = ("before", "was", "after", "said")
+_READINGS_MAX = 20_000
 
 _models: list[Path | None] = [None]
 _readers: dict[str, Any] = {}
@@ -389,11 +394,104 @@ def pieces(text: str, lang: str) -> list[Piece]:
     return [p for p in out if p.text or p.was]
 
 
-def read(text: str, lang: str) -> str:
-    """The text to speak. Without Normox, or when it fails, ``text``: the voice models have rules of their own."""
+def unsure(text: str, lang: str) -> list[dict[str, Any]]:
+    """The changes in ``text`` that Normox is not sure of, each with up to _AROUND characters of its line on either
+    side; fewer only where the line begins or ends."""
+    out: list[dict[str, Any]] = []
+    for line in filter(None, text.splitlines()):
+        at = 0
+        for p in pieces(line, lang):
+            was = p.text if p.was is None else p.was
+            end = at + len(was)
+            if not p.sure:
+                around = {"before": line[max(0, at - _AROUND) : at], "was": was, "after": line[end : end + _AROUND]}
+                out.append({**around, "said": p.text, "others": list(p.others)})
+            at = end
+    return out
+
+
+def _picked(text: str, picks: list[dict[str, str]]) -> dict[tuple[int, int], str]:
+    """Where in ``text`` the picks for places of ``unsure`` belong."""
+    spans: dict[tuple[int, int], str] = {}
+    for pick in picks:
+        before, was, after, said = (pick[k] for k in _PLACE)
+        whole, at = before + was + after, -1
+        while (at := text.find(whole, at + 1)) >= 0:
+            end = at + len(whole)
+            starts = len(before) >= _AROUND or at == 0 or text[at - 1] == "\n"
+            ends = len(after) >= _AROUND or end == len(text) or text[end] == "\n"
+            if starts and ends:
+                spans[at + len(before), end - len(after)] = said
+    return spans
+
+
+def picks_for(texts: list[str], picks: list[dict[str, str]]) -> list[dict[str, str]]:
+    """The picks for places in ``texts``: each paragraph is then searched for these only."""
+    return [p for p in picks if any(p["before"] + p["was"] + p["after"] in text for text in texts)]
+
+
+def _with_picks(text: str, lang: str, spans: dict[tuple[int, int], str]) -> str:
+    """Normox reads the text as it is, so a pick changes its own place and no other number."""
+    out, at, left = [], 0, dict(spans)
+    for p in pieces(text, lang):
+        end = at + len(p.text if p.was is None else p.was)
+        out.append(left.pop((at, end), p.text) if p.was is not None else p.text)
+        at = end
+    if not left:
+        return "".join(out)
+    # Beside other words, as in a line cut for two voices, Normox changes another stretch: the pick goes in first.
+    out, at = [], 0
+    for (start, end), said in sorted(spans.items()):
+        if start >= at:
+            out += [text[at:start], said]
+            at = end
+    return "".join(p.text for p in pieces("".join([*out, text[at:]]), lang))
+
+
+def readings(params: dict[str, Any]) -> list[dict[str, str]] | None:
+    """The ``readings`` of a request, None without them."""
+    raw = params.get("readings")
+    if raw is None:
+        return None
+    if not isinstance(raw, list) or len(raw) > _READINGS_MAX:
+        raise EngineError("bad_request", f"'readings' must be a list of at most {_READINGS_MAX}")
+    for r in raw:
+        if not isinstance(r, dict) or not all(isinstance(r.get(k), str) for k in _PLACE):
+            raise EngineError("bad_request", 'a reading must be {"before", "was", "after", "said"}, all strings')
+        if not r["was"] or not r["said"].strip():
+            raise EngineError("bad_request", "a reading's 'was' and 'said' must not be empty")
+    return [{k: r[k] for k in _PLACE} for r in raw]
+
+
+def _in_part(spans: dict[tuple[int, int], str], where: dict[int, int]) -> dict[tuple[int, int], str]:
+    """The places of a paragraph that one of its parts has whole; ``where`` is one of ``cast.origins``."""
+    out: dict[tuple[int, int], str] = {}
+    for (a, b), said in spans.items():
+        start = where.get(a)
+        if start is not None and all(where.get(at) == start + at - a for at in range(a, b)):
+            out[start, start + b - a] = said
+    return out
+
+
+def read(
+    text: str,
+    lang: str,
+    picks: list[dict[str, str]] | None = None,
+    within: str | None = None,
+    where: dict[int, int] | None = None,
+) -> str:
+    """The text to speak, with ``picks`` for the places Normox is not sure of. For a part of a paragraph ``within`` is
+    the paragraph and ``where`` its characters in the part. Without Normox, or when it fails, ``text``: the voice
+    models have rules of their own."""
     if lang not in languages():
         return text
     try:
+        if picks:
+            spans = _picked(text if within is None else within, picks)
+            if where is not None:
+                spans = _in_part(spans, where)
+            if spans:
+                return _with_picks(text, lang, spans)
         return "".join(p.text for p in pieces(text, lang))
     except Exception:
         log.exception("Normox could not read a text in %s", lang)
@@ -417,8 +515,7 @@ def _answer(p: Piece) -> dict[str, Any]:
     return {"text": p.text, "was": p.was, **({} if p.sure else {"sure": False, "others": list(p.others)})}
 
 
-@method("text.normox")
-async def text_normox(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
+async def ask[T](ctx: Context, how: Callable[[str, str], T], params: dict[str, Any]) -> T:
     text, lang = params.get("text"), params.get("language")
     if not isinstance(text, str) or not isinstance(lang, str):
         raise EngineError("bad_request", "'text' and 'language' must be strings")
@@ -427,11 +524,15 @@ async def text_normox(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
         raise EngineError("bad_request", t("normox.no_language"), f"Normox does not read {lang!r}")
     await prepare(ctx, lang)
     try:
-        found = await aio.run_io(pieces, text, lang)
+        return await aio.run_io(how, text, lang)
     except Exception as error:
         log.exception("Normox could not read a text in %s", lang)
         raise EngineError("internal", t("normox.failed")) from error
-    return {"pieces": [_answer(p) for p in found]}
+
+
+@method("text.normox")
+async def text_normox(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
+    return {"pieces": [_answer(p) for p in await ask(ctx, pieces, params)]}
 
 
 @method("normox.prepare")

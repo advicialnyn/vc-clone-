@@ -2,9 +2,11 @@ import asyncio
 import importlib.util
 import itertools
 import json
+import re
 import threading
 import time
 import types
+from functools import partial
 from pathlib import Path
 
 import numpy as np
@@ -743,6 +745,170 @@ def test_a_book_from_before_the_licence_reads_as_personal(data):
     for cs in st["chapters"]:
         cs.pop("licence")
     assert book._chapters_licences(st) == ()
+
+
+def test_the_picked_readings_are_spoken_and_the_text_keeps_its_digits(data, monkeypatch):
+    def pieces(text, _):
+        parts = [p for p in re.split("(3)", text) if p]
+        return [book.normox.Piece("THREE", p) if p == "3" else book.normox.Piece(p) for p in parts]
+
+    monkeypatch.setattr(book.normox, "pieces", pieces)
+    monkeypatch.setattr(book.normox, "languages", lambda: ["en"])
+    text = "From 3 to 7 it was open.\n\nOn day 3 it rained."
+    pick = {"before": "From ", "was": "3", "after": " to 7 it was open.", "said": "third"}
+    title = {"before": "Part ", "was": "3", "after": "", "said": "the third"}
+    settings = {"language": "en", "read_titles": True, "readings": [pick, title]}
+    chapters = [{"title": "Part 3", "text": text, "words": 11}]
+    bid = book._create(data, "Test", None, None, chapters, {**settings, "voice_id": "v", "output_format": "wav"})["id"]
+    b, st = book._load(data, bid)
+    segs = book._prepare_chapter(data, bid, 0, b, st, len, read=partial(book.normox.read, lang="en"))
+    assert [s[0] for s in segs] == ["Part the third.", "From third to 7 it was open.", "On day THREE it rained."]
+    assert book._load(data, bid)[0]["chapters"][0]["text"] == text
+    st["chapters"][0].clear()
+    off = book._prepare_chapter(data, bid, 0, b, st, len)
+    assert [s[0] for s in off] == ["Part 3.", "From 3 to 7 it was open.", "On day 3 it rained."]
+
+
+def spoken_numbers(monkeypatch):
+    def pieces(text, _):
+        parts = [p for p in re.split(r"(\d+)", text) if p]
+        return [book.normox.Piece(f"<{p}>", p) if p.isdigit() else book.normox.Piece(p) for p in parts]
+
+    monkeypatch.setattr(book.normox, "pieces", pieces)
+    monkeypatch.setattr(book.normox, "languages", lambda: ["uk"])
+
+
+def picks_of(text, *said):
+    """A pick for each number of a text, in order; None leaves it to Normox."""
+    around, picks = book.normox._AROUND, []
+    for par in text.split("\n\n"):
+        for m in re.finditer(r"\d+", par):
+            before, after = par[max(0, m.start() - around) : m.start()], par[m.end() : m.end() + around]
+            picks.append({"before": before, "was": m.group(), "after": after})
+    return [{**p, "said": s} for p, s in zip(picks, said, strict=True) if s]
+
+
+def numbers_book(data, text, picks=()):
+    settings = {
+        "language": "uk",
+        "read_titles": False,
+        "readings": list(picks),
+        "voice_id": "v",
+        "output_format": "wav",
+    }
+    chapters = [{"title": "Один", "text": text, "words": 9}]
+    return book._create(data, "Test", None, None, chapters, settings)["id"]
+
+
+def prepared(data, bid, roles=None):
+    b, st = book._load(data, bid)
+    segs = book._prepare_chapter(data, bid, 0, b, st, len, roles, read=partial(book.normox.read, lang="uk"))
+    return [s[0] for s in segs]
+
+
+@pytest.mark.parametrize(
+    ("line", "remark", "said", "want"),
+    [
+        (
+            "— Прийду до 7, — тихо сказав він. — А потім поїду до 12.",
+            "тихо сказав він",
+            (None, "дванадцятої"),
+            ["Прийду до <7>,", "тихо сказав він", "А потім поїду до дванадцятої."],
+        ),
+        ("— О 5-й? — перепитав він. — О 5-й?", "перепитав він", ("А", "Б"), ["О А-й?", "перепитав він", "О Б-й?"]),
+        (
+            "— До 7? — спитав він. — Ні, до 8. — До 7?",
+            "спитав він",
+            ("А", None, None),
+            ["До А?", "спитав він", "Ні, до <8>. До <7>?"],
+        ),
+    ],
+)
+def test_a_pick_reaches_its_place_in_a_line_cut_for_two_voices(data, monkeypatch, line, remark, said, want):
+    spoken_numbers(monkeypatch)
+    bid = numbers_book(data, line, picks_of(line, *said))
+    assert " ".join(prepared(data, bid, {"roles": {"0": "m"}, "remarks": {"0": [remark]}})) == " ".join(want)
+
+
+def test_a_pick_made_in_a_pause_reaches_what_is_not_spoken_yet(data, monkeypatch):
+    spoken_numbers(monkeypatch)
+    text = "Було 1. Стало 2.\n\nПотім 3.\n\nІ 4."
+    bid = numbers_book(data, text)
+    assert prepared(data, bid) == ["Було <1>. Стало <2>.", "Потім <3>.", "І <4>."]
+
+    def pick(*said):
+        asyncio.run(book.book_settings(Ctx(data.root), {"id": bid, "readings": picks_of(text, *said)}))
+        return prepared(data, bid)
+
+    assert pick("А", None, None, None)[0] == "Було А. Стало <2>.", "nothing is spoken yet"
+    st = book._load(data, bid)[1]
+    book._commit(data, bid, st, 0, 0, np.zeros(2400, dtype=np.float32), 0, 5, 0.1, {"i": 0})
+    before = book._load(data, bid)[1]["chapters"][0]
+    assert pick("Я", None, "В", "Г") == ["Було А. Стало <2>.", "Потім В.", "І Г."]
+    after = book._load(data, bid)[1]["chapters"][0]
+    assert {k: after[k] for k in ("segment", "bytes", "stats")} == {k: before[k] for k in ("segment", "bytes", "stats")}
+    assert pick("Я", None, None, "Г") == ["Було А. Стало <2>.", "Потім <3>.", "І Г."]
+
+
+@pytest.mark.parametrize("first", [True, False])
+def test_a_pick_reaches_a_chapter_begun_before_the_titles_were_switched(data, monkeypatch, first):
+    spoken_numbers(monkeypatch)
+    text = "Було 1.\n\nПотім 3.\n\nІ 4."
+    bid = numbers_book(data, text)
+    ctx = Ctx(data.root)
+    asyncio.run(book.book_settings(ctx, {"id": bid, "read_titles": first}))
+    begun = prepared(data, bid)
+    assert len(begun) == 3 + first
+    st = book._load(data, bid)[1]
+    for i in range(1 + first):
+        book._commit(data, bid, st, 0, i, np.zeros(2400, dtype=np.float32), 0, 5, 0.1, {"i": i})
+    picks = picks_of(text, "А", "В", None)
+    asyncio.run(book.book_settings(ctx, {"id": bid, "read_titles": not first, "readings": picks}))
+    assert prepared(data, bid) == [*begun[: 1 + first], "Потім В.", "І <4>."]
+
+
+def test_a_chapter_begun_by_an_older_version_goes_on_with_its_words(data, monkeypatch):
+    spoken_numbers(monkeypatch)
+    text = "Було 1.\n\nПотім 3."
+    bid = numbers_book(data, text)
+    prepared(data, bid)
+    st = book._load(data, bid)[1]
+    book._commit(data, bid, st, 0, 0, np.zeros(2400, dtype=np.float32), 0, 5, 0.1, {"i": 0})
+    path = book._segs_path(data, bid, 0)
+    path.write_text(
+        json.dumps({"segments": json.loads(path.read_text(encoding="utf-8"))["segments"]}), encoding="utf-8"
+    )
+    asyncio.run(book.book_settings(Ctx(data.root), {"id": bid, "readings": picks_of(text, None, "В")}))
+    assert prepared(data, bid) == ["Було <1>.", "Потім <3>."]
+
+
+def test_readings_are_a_setting_of_the_book(data):
+    bid = make(data)
+    picks = [{"before": "", "was": "5", "after": "", "said": "five"}]
+    asyncio.run(book.book_settings(Ctx(data.root), {"id": bid, "readings": picks}))
+    assert book._load(data, bid)[0]["settings"]["readings"] == picks
+    asyncio.run(book.book_settings(Ctx(data.root), {"id": bid, "m4b": True}))
+    assert book._load(data, bid)[0]["settings"]["readings"] == picks
+
+
+def test_unsure_places_of_a_chapter_and_its_title(monkeypatch):
+    piece = book.normox.Piece
+
+    def pieces(line, _):
+        head, digit, tail = line.partition("7")
+        return [piece(head), piece("seventh", digit, False, ("seven",)), piece(tail)] if digit else [piece(line)]
+
+    monkeypatch.setattr(book.normox, "pieces", pieces)
+    monkeypatch.setattr(book.normox, "languages", lambda: ["en"])
+    monkeypatch.setattr(book.normox, "MODELS", {})
+    ask = {"text": "It is  7 now.", "language": "en", "title": "Part 7"}
+    found = asyncio.run(book.book_unsure(Ctx(), ask))["places"]
+    said = {"said": "seventh", "others": ["seven"]}
+    assert found == [
+        {"before": "Part ", "was": "7", "after": "", **said, "title": True},
+        {"before": "It is ", "was": "7", "after": " now.", **said},
+    ]
+    assert len(asyncio.run(book.book_unsure(Ctx(), {**ask, "text": "Part 7\n\nHello."}))["places"]) == 1
 
 
 def test_a_title_is_read_as_it_stands_before_its_full_stop_is_added():

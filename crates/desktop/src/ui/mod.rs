@@ -54,6 +54,7 @@ pub mod stats;
 pub mod theme;
 pub mod train;
 pub mod trash;
+pub mod unsure;
 #[cfg_attr(not(feature = "self-update"), path = "update_none.rs")]
 pub mod update;
 pub mod video;

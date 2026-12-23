@@ -57,7 +57,7 @@ pub struct DraftChapter {
 }
 
 impl DraftChapter {
-    fn key(&self) -> u64 {
+    pub(super) fn key(&self) -> u64 {
         *self.key.get_or_init(|| text_key(&self.text))
     }
 }
@@ -76,6 +76,8 @@ pub struct Draft {
     /// The native speaker of the book this one is a copy of; Auto picks the closest one for each voice.
     #[serde(default)]
     native_voice: protocol::NativeVoice,
+    #[serde(default)]
+    pub(super) unsure: super::unsure::Unsure,
 }
 
 fn draft_chapters(list: &[protocol::TextChapter]) -> Vec<DraftChapter> {
@@ -222,6 +224,7 @@ pub struct BookState {
     pub second: Role,
     pub cast_mode: CastMode,
     cast: Cast,
+    pub(super) unsure: super::unsure::Check,
     role_menu: Option<Role>,
     /// Which voice of the book "Change voice" changes.
     voice_role: Role,
@@ -277,6 +280,7 @@ impl Default for BookState {
             voices: 1,
             second: Role::Men,
             cast_mode: CastMode::Fast,
+            unsure: Default::default(),
             cast: Cast::default(),
             role_menu: None,
             voice_role: Role::Narrator,
@@ -410,8 +414,15 @@ fn opened(s: &mut AppState, file: TextImport, purpose: Purpose) {
     let mut file = file;
     let auto = file.parts.take().filter(|p| !p.chapters.is_empty()).map(|p| (p.how, draft_chapters(&p.chapters)));
     file.chapters.clear(); // the texts live in the draft chapters (edited there)
-    s.book.draft =
-        Some(Draft { file, chapters, auto, before_split: None, book_id: None, native_voice: Default::default() });
+    s.book.draft = Some(Draft {
+        file,
+        chapters,
+        auto,
+        before_split: None,
+        book_id: None,
+        native_voice: Default::default(),
+        unsure: Default::default(),
+    });
     // Another book: its speakers and voices are its own.
     s.book.cast = Cast::default();
     s.book.renaming = None;
@@ -1153,6 +1164,7 @@ fn start(s: &mut AppState) {
         read_titles: s.book.read_titles,
         exact_stress: super::speak::exact_stress(s),
         normox: super::normox::wanted(s, &lang),
+        readings: d.unsure.readings(&lang),
         model: &super::speak::model(s),
         men: cast_voice(s, Role::Men),
         women: cast_voice(s, Role::Women),
@@ -1372,7 +1384,13 @@ fn settings_now(s: &AppState, params: &mut Value) {
     {
         params[key] = json!(on);
     }
-    params["normox"] = json!(super::normox::wanted(s, &book_language(s)));
+    let lang = book_language(s);
+    params["normox"] = json!(super::normox::wanted(s, &lang));
+    // Without any the book keeps its own.
+    let readings = s.book.draft.as_ref().map(|d| d.unsure.readings(&lang)).unwrap_or_default();
+    if readings.as_array().is_some_and(|r| !r.is_empty()) {
+        params["readings"] = readings;
+    }
 }
 
 /// Hands the Output choices to the draft's book at once: one being read makes its M4B by the box ticked last.
@@ -1390,8 +1408,18 @@ fn has_files(s: &AppState) -> bool {
     })
 }
 
+/// A chapter of the draft's book is read already.
+pub(super) fn has_read(s: &AppState) -> bool {
+    linked(s).is_some_and(|b| b.chapters_done > 0)
+}
+
+/// Something of the draft's book is spoken, if only the beginning of a chapter.
+pub(super) fn has_sound(s: &AppState) -> bool {
+    has_read(s) || linked(s).is_some_and(|b| b.chapter_list.iter().any(|c| c.segment > 0))
+}
+
 /// While the draft's book is read, its chapters and voices stay as they are: Pause unlocks them.
-fn reading_locked(s: &AppState) -> bool {
+pub(super) fn reading_locked(s: &AppState) -> bool {
     linked(s).is_some_and(|b| b.status == "running") || s.book.start_req.is_some() || s.book.add_req.is_some()
 }
 
@@ -1623,6 +1651,7 @@ thread_local! {
 
 /// Keeps the open draft in its file's slot, so the book comes back as it was left.
 fn stash_current(s: &mut AppState) {
+    super::unsure::leave(s);
     let Some(d) = s.book.draft.clone() else { return };
     #[cfg(test)]
     STASHED.with(|k| {
@@ -1763,7 +1792,8 @@ fn open_from_book(s: &mut AppState, book: &Value, path: PathBuf, how: FromBook) 
         }
         FromBook::Reopen => Default::default(),
     };
-    s.book.draft = Some(Draft { file, chapters, auto: None, before_split: None, book_id, native_voice });
+    let unsure = super::unsure::Unsure::of_book(&book["settings"]);
+    s.book.draft = Some(Draft { file, chapters, auto: None, before_split: None, book_id, native_voice, unsure });
     s.book.book_keys.clear();
     s.book.renaming = None;
     s.book.shown = true;
@@ -2129,6 +2159,9 @@ fn on_response(s: &mut AppState, id: u64, result: &Result<Value, protocol::Engin
                 b.book_keys = rows
                     .map(|r| r.iter().map(|r| text_key(r.get("text").and_then(Value::as_str).unwrap_or(""))).collect())
                     .unwrap_or_default();
+                if let (Some(d), Ok(v)) = (b.draft.as_mut(), result) {
+                    d.unsure.take(&v["settings"]);
+                }
                 if b.project.as_ref().is_none_or(|q| q.id == p.id || q.status != "running") {
                     b.project = Some(p);
                 }
@@ -2441,6 +2474,7 @@ fn fingerprint(d: &Draft) -> u64 {
     let mut h = std::collections::hash_map::DefaultHasher::new();
     d.file.path.hash(&mut h);
     d.before_split.is_some().hash(&mut h);
+    d.unsure.changes.hash(&mut h);
     for c in &d.chapters {
         (&c.title, c.include, c.text.len()).hash(&mut h);
     }
@@ -2491,7 +2525,7 @@ fn keep_draft(s: &mut AppState) -> bool {
 }
 
 pub fn settle(s: &mut AppState) -> bool {
-    let mut changed = drop_stale_cast(s);
+    let mut changed = drop_stale_cast(s) | super::unsure::settle(s);
     ask_status(s);
     if s.book.relink && shell::engine_ready(s) {
         s.book.relink = false;
@@ -2851,6 +2885,8 @@ fn draft_view(s: &AppState, p: Palette, d: &Draft) -> El {
             .min_h(0.0)
             .scroll(ScrollSpec { stick_bottom: false })
             .scroll_edge_fade(14.0)
+            .gap(12.0)
+            .children(super::unsure::line(s, p))
             .child(cast_view(s, p)),
     );
     c.child(bar)
@@ -4026,6 +4062,7 @@ pub fn scene_imported(s: &mut AppState) {
         before_split: None,
         book_id: None,
         native_voice: Default::default(),
+        unsure: Default::default(),
     });
     s.book.recent = vec![BookSummary {
         id: "kobzar-20261101-090000".into(),
@@ -4071,6 +4108,7 @@ pub fn scene_autosplit_offer(s: &mut AppState) {
         before_split: None,
         book_id: None,
         native_voice: Default::default(),
+        unsure: Default::default(),
     });
 }
 
@@ -4220,6 +4258,8 @@ pub fn scenes() -> &'static [super::Scene] {
         ("book_finished", scene_finished),
         ("book_linked", scene_linked),
         ("book_voice_roles", scene_voice_roles),
+        ("book_unsure", super::unsure::scene),
+        ("book_unsure_checking", super::unsure::scene_checking),
     ]
 }
 
@@ -4419,6 +4459,7 @@ mod draft_tests {
             before_split: Some(vec![one("Тіні", "Іван був дев'ятнадцятою")]),
             book_id: None,
             native_voice: Default::default(),
+            unsure: Default::default(),
         }
     }
 
@@ -5085,6 +5126,7 @@ mod cast_tests {
             before_split: None,
             book_id: None,
             native_voice: Default::default(),
+            unsure: Default::default(),
         });
         s.shell.languages = ["en", "uk", "de"]
             .iter()

@@ -495,6 +495,42 @@ def _long_quote(q: str) -> bool:
     return len(q.split()) >= QUOTE_MIN_WORDS
 
 
+def origins(par: str, parts: Sequence[str]) -> list[dict[int, int]]:
+    """For each piece of ``pieces``, where the characters of ``par`` are in it. The pieces hold the paragraph's words in
+    order; the dashes, spaces and punctuation between them may be gone or be others."""
+    words = list(re.finditer(r"\w+", par))
+    out: list[dict[int, int]] = []
+    at = 0
+    for part in parts:
+        mine = list(re.finditer(r"\w+", part))
+        said = [m.group() for m in mine]
+        starts = range(at, len(words) - len(said) + 1)
+        first = next((k for k in starts if [w.group() for w in words[k : k + len(said)]] == said), None)
+        where: dict[int, int] = {}
+        out.append(where)
+        if first is None or not said:
+            continue
+        there = words[first : first + len(said)]
+        for w, m in zip(there, mine, strict=True):
+            where.update(zip(range(*w.span()), range(*m.span()), strict=True))
+        # What stands between two words, as far as it is the same from either side.
+        ends = [(words[first - 1].end() if first else 0, 0), *((w.end(), m.end()) for w, m in zip(there, mine))]
+        after = first + len(said)
+        last = (words[after].start() if after < len(words) else len(par), len(part))
+        begins = [*((w.start(), m.start()) for w, m in zip(there, mine)), last]
+        for (a, b), (c, d) in zip(ends, begins, strict=True):
+            for n in range(min(c - a, d - b)):
+                if par[a + n] != part[b + n]:
+                    break
+                where[a + n] = b + n
+            for n in range(1, min(c - a, d - b) + 1):
+                if par[c - n] != part[d - n]:
+                    break
+                where.setdefault(c - n, d - n)
+        at = after
+    return out
+
+
 def _find(body: str, remark: str, at: int) -> tuple[int, int] | None:
     """Where the model's copy of a remark is in the line, its spaces and apostrophes as it pleases."""
     words = [re.escape(w) for w in re.split(r"\s+", remark.replace("’", "'").strip()) if w]
@@ -504,18 +540,23 @@ def _find(body: str, remark: str, at: int) -> tuple[int, int] | None:
     return (m.start(), m.end()) if m else None
 
 
+# "— …, — he said. — And…": the full stop belongs to the remark, and the dash after it opens the speech again.
+_AFTER_REMARK = re.compile(r"^\s*[.,;:!?…]+\s*[—–]\s*")
+
+
 def _cut(body: str, remarks: Sequence[str], voice: str) -> list[tuple[str, str]] | None:
     """The speech around the model's remarks, found in order in the line; None when one is not there."""
     parts: list[tuple[str, str]] = []
     at = 0
+    speech = lambda text: _AFTER_REMARK.sub("", text).strip(" —–")  # noqa: E731
     for r in remarks:
         span = _find(body, r, at)
         if span is None:
             return None
         k, end = span
-        parts += [(body[at:k].strip(" —–"), voice), (body[k:end].strip(" —–"), "narrator")]
+        parts += [(speech(body[at:k]), voice), (body[k:end].strip(" —–"), "narrator")]
         at = end
-    return [*parts, (body[at:].strip(" —–"), voice)]
+    return [*parts, (speech(body[at:]), voice)]
 
 
 def _loose_parts(body: str, voice: str) -> list[tuple[str, str]]:

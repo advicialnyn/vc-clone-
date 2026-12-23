@@ -108,6 +108,9 @@
   noch einmal, um den ganzen Text zurückzuholen. Für „Buch“ und „Bearbeitung“ gibt es unter **Stil** einen Schalter
   **Normox**. Es funktioniert in 16 Sprachen, bleibt aus, bis Sie es verwenden, und wird bei anderen Sprachen nicht
   angezeigt. Bei der ersten Verwendung werden seine Modelle (27 MB) heruntergeladen, und Mimvox hält sie aktuell.
+* **Wählen, wie unsichere Zahlen im Buch gelesen werden:** Mit eingeschaltetem **Normox** zeigt „Buch“ die Stellen, bei
+  denen Normox nicht sicher ist. Wählen Sie vor dem Vorlesen eine andere Form oder geben Sie eine eigene ein. Im Text
+  des Buches bleiben die Ziffern stehen.
 
 ## 0.13.3
 

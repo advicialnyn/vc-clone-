@@ -351,6 +351,44 @@ def test_a_dash_line_is_cut_at_the_remarks_the_model_copied(par, remarks, want):
     assert cast.pieces(par, "m", remarks) == want
 
 
+def test_speech_goes_on_in_its_voice_after_a_remark_and_its_full_stop():
+    said = "тихо сказав він"
+    for between, rest in ((". — А потім", "А потім"), (", — а потім", "а потім"), ("! — …А потім", "…А потім")):
+        par = f"— Прийду до 7, — {said}{between} поїду до 12."
+        assert cast.pieces(par, "m", [said]) == [
+            ("Прийду до 7,", "men"),
+            (said, "narrator"),
+            (rest + " поїду до 12.", "men"),
+        ]
+
+
+@pytest.mark.parametrize(
+    ("par", "remarks", "language", "numbers"),
+    [
+        ("— Прийду до 7, — тихо сказав він. — А потім поїду до 12.", ["тихо сказав він"], "uk", ["7", "12"]),
+        ("— Прийду до 7, — тихо сказав він, — а потім поїду до 12.", [], "uk", ["7", "12"]),
+        ("— О 5-й? — перепитав він. — О 5-й?", ["перепитав він"], "uk", ["5-й?", "5-й?"]),
+        ("— До 7? — спитав він. — Ні, до 8. — До 7?", [], "uk", ["7", "8", "7"]),
+        ("—Y el 7 —o quizá el 8— me iré", [], "es", ["7", "8"]),
+        ("— It is -5 °C, — he said. — And 7 % of 12.", ["he said"], "en", ["-5 °C", "7 %", "12"]),
+        ("»Um 7«, sagte sie, »oder bis zum 8. Mai, »7««", [], "de", ["7", "8.", "7"]),
+    ],
+)
+def test_a_place_of_a_paragraph_is_found_in_its_pieces(par, remarks, language, numbers):
+    parts = [text for text, _ in cast.pieces(par, "m", remarks, language)]
+    wheres = cast.origins(par, parts)
+    at = 0
+    for number in numbers:
+        at = par.index(number, at)
+        found = [(k, [w.get(n) for n in range(at, at + len(number))]) for k, w in enumerate(wheres)]
+        ((k, there),) = [(k, there) for k, there in found if None not in there]
+        assert there == list(range(there[0], there[0] + len(number)))
+        assert parts[k][there[0] :].startswith(number)
+        at += len(number)
+    spans = [a for w in wheres for a in sorted(w)]
+    assert spans == sorted(set(spans)), "each place is in one piece, in the order of the text"
+
+
 def test_a_remark_not_in_the_line_falls_back_to_the_dashes():
     assert cast.pieces(UK, "m", ["сказала вона"]) == cast.pieces(UK, "m")
 

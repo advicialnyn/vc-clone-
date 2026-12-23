@@ -90,6 +90,8 @@
   upravíte, nebo dalším stisknutím tlačítka vrátíte celý text. Kniha a Úpravy mají v části **Styl** přepínač
   **Normox**. Funguje v 16 jazycích, je vypnutý, dokud ho nepoužijete, a u jiných jazyků se nezobrazuje. Při prvním
   použití se stáhnou jeho modely (27 MB) a Mimvox je pak udržuje aktuální.
+* **Vyberte, jak číst nejistá čísla v knize:** se zapnutým **Normox** ukáže Kniha místa, kterými si Normox není jistý.
+  Než se kniha načte, vyberte jinou podobu nebo napište vlastní. V textu knihy číslice zůstanou.
 
 ## 0.13.3
 

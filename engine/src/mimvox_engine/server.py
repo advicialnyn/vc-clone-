@@ -436,6 +436,7 @@ def hello_info(ctx: Server) -> dict[str, Any]:
         "languages": speech_languages(),
         "translators": translator.installed(ctx.data_dir),
         "normox_languages": normox.languages(),
+        "normox_version": normox.VERSION,
         "zero_shot_vc": zero_shot_vc and not components.off("native_accent"),
         "components": [c for c in found if not components.off(c)],
         "components_off": off,
