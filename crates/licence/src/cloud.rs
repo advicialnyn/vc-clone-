@@ -214,13 +214,20 @@ pub struct JobRef {
 pub struct Wait {
     #[serde(flatten)]
     pub proof: Proof,
+    /// Results are linked in this order: a job whose results cannot be stored now goes last.
     pub seen: Vec<Seen>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Seen {
     pub job: String,
+    /// The `seq` of the job's last view, also when it is lower than one before: until the app sends that, every answer
+    /// starts from the first result.
     pub seq: u64,
+    /// The `next` of the job's last view; 0 asks from the start. An earlier `next` gives new links: after a restart, or
+    /// when a link ran out before its file was fetched.
+    #[serde(default)]
+    pub after: u64,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -252,6 +259,13 @@ pub struct View {
     pub error: Option<Fault>,
     /// RFC 3339; set once the job has ended.
     pub keep_until: Option<String>,
+    /// The place of the last of `results`, or the `after` that was asked with when there are none. It can be lower than
+    /// that `after` when the server was restored: keep what is stored and take the rest by name.
+    #[serde(default)]
+    pub next: u64,
+    /// The job has results after `next` already.
+    #[serde(default)]
+    pub more: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -884,7 +898,7 @@ mod tests {
             r#"{"job":"j","seq":4,"state":"failed","pct":0.5,"about_s":90.0,
                 "results":[{"name":"1.wav","url":"https://x/1","bytes":9,"sha256":"ab","index":1}],
                 "charged":20,"returned":10,"balance":5,"error":{"code":"no_memory","message":"m"},
-                "keep_until":"2026-12-29T00:00:00Z"}"#,
+                "keep_until":"2026-12-29T00:00:00Z","next":7,"more":true}"#,
             View {
                 job: "j".into(),
                 seq: 4,
@@ -903,8 +917,14 @@ mod tests {
                 balance: 5,
                 error: Some(Fault { code: "no_memory".into(), message: "m".into() }),
                 keep_until: Some("2026-12-29T00:00:00Z".into()),
+                next: 7,
+                more: true,
             },
         );
+        let without_pages = r#"{"job":"j","seq":4,"state":"making","pct":0.5,"about_s":null,"results":[],"charged":20,
+                "returned":0,"balance":5,"error":null,"keep_until":null}"#;
+        let view: View = serde_json::from_str(without_pages).unwrap();
+        assert_eq!((view.next, view.more), (0, false));
     }
 
     #[test]
@@ -965,10 +985,12 @@ mod tests {
 
     #[test]
     fn a_wait_reads_and_writes_as_the_design_writes_it() {
-        let text = r#"{"v":1,"licence":"L","device":"d","seen":[{"job":"j","seq":4}]}"#;
+        let text = r#"{"v":1,"licence":"L","device":"d","seen":[{"job":"j","seq":4,"after":500}]}"#;
         let body: Wait = serde_json::from_str(text).unwrap();
         let proof = Proof { v: 1, licence: "L".into(), device: "d".into() };
-        assert_eq!(body, Wait { proof, seen: vec![Seen { job: "j".into(), seq: 4 }] });
+        assert_eq!(body, Wait { proof, seen: vec![Seen { job: "j".into(), seq: 4, after: 500 }] });
         assert_eq!(serde_json::to_string(&body).unwrap(), text);
+        let from_the_start: Seen = serde_json::from_str(r#"{"job":"j","seq":4}"#).unwrap();
+        assert_eq!(from_the_start.after, 0);
     }
 }
