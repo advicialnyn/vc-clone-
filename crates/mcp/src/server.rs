@@ -1286,6 +1286,8 @@ struct BookText {
     chapters: Vec<Value>,
     title: Option<String>,
     language: Option<String>,
+    /// How many chapters the document has.
+    total: Option<usize>,
     /// The document's path and format.
     source: Option<(Value, Value)>,
 }
@@ -2538,11 +2540,11 @@ impl Mimvox {
                 text.title = text.title.or_else(|| doc["name"].as_str().map(str::to_string));
                 text.source = Some((doc["path"].clone(), doc["format"].clone()));
                 let all = doc["chapters"].as_array().cloned().unwrap_or_default();
-                let picked = match indexes {
-                    Some(idx) => idx.iter().filter_map(|i| all.get(*i).cloned()).collect(),
-                    None => all,
-                };
-                picked.into_iter().map(|c| json!({ "title": c["title"], "text": c["text"] })).collect()
+                text.total = Some(all.len());
+                let picked: Vec<usize> = indexes.map_or_else(|| (0..all.len()).collect(), <[usize]>::to_vec);
+                let numbered =
+                    |(i, c): (usize, &Value)| json!({ "title": c["title"], "text": c["text"], "number": i + 1 });
+                picked.into_iter().filter_map(|i| Some((i, all.get(i)?))).map(numbered).collect()
             }
             (None, Some(chapters)) => {
                 chapters.into_iter().map(|c| json!({ "title": c.title, "text": c.text })).collect()
@@ -2571,6 +2573,9 @@ impl Mimvox {
         }
         params.insert("title".into(), json!(args.title.or(text.title).unwrap_or_else(|| "Untitled".into())));
         params.insert("chapters".into(), json!(text.chapters));
+        if let Some(total) = text.total {
+            params.insert("total".into(), json!(total));
+        }
         params.insert("voice_id".into(), voice["id"].clone());
         if let Some(lang) = args.language.or(text.language).or_else(|| voice["language"].as_str().map(str::to_string)) {
             params.insert("language".into(), json!(lang));
@@ -2601,7 +2606,10 @@ impl Mimvox {
         progress: Option<&mut Progress>,
         cancel: &CancellationToken,
     ) -> Result<CallToolResult, ApiError> {
-        let text = self.book_text(args.path, args.chapters, args.chapter_indexes.as_deref()).await?;
+        let mut text = self.book_text(args.path, args.chapters, args.chapter_indexes.as_deref()).await?;
+        for chapter in text.chapters.iter_mut().filter_map(Value::as_object_mut) {
+            chapter.remove("number");
+        }
         let mut params = json!({ "chapters": text.chapters });
         put(
             &mut params,
