@@ -1,4 +1,5 @@
 pub mod books;
+pub mod jobs;
 pub mod listen;
 pub(super) mod models;
 pub mod store;
@@ -43,6 +44,8 @@ pub enum Kind {
     #[default]
     Speak,
     Book,
+    /// A job of the Edit tab.
+    Dub,
 }
 
 /// Speak's choice of the English accent, which `params` leave out where it does not apply.
@@ -90,6 +93,8 @@ pub struct Item {
     pub error: Option<String>,
     #[serde(skip)]
     pub book: Option<books::Book>,
+    #[serde(skip)]
+    pub job: Option<jobs::Job>,
 }
 
 pub struct New {
@@ -190,6 +195,7 @@ impl QueueState {
             made_by: None,
             error: None,
             book: None,
+            job: None,
         });
         self.dirty = true;
         id
@@ -408,6 +414,11 @@ impl QueueState {
         Some((place, self.file()))
     }
 
+    /// The question about the finished items goes when the user does something else.
+    pub fn stop_asking(&mut self) {
+        self.clearing = false;
+    }
+
     pub fn not_saved(&mut self) {
         self.dirty = true;
     }
@@ -522,9 +533,9 @@ pub(super) fn say_added(s: &mut AppState) {
     shell::toast(s, Tone::Neutral, tf("queue.added", &[("n", &waiting)]));
 }
 
-/// The queue plays no books, so one of them does not keep a text from being the next to play.
+/// The queue plays only texts, so nothing else keeps a text from being the next to play.
 fn no_texts(s: &AppState) -> bool {
-    let open = |i: &Item| i.book.is_none() && matches!(i.status, Status::Waiting | Status::Running);
+    let open = |i: &Item| i.kind == Kind::Speak && matches!(i.status, Status::Waiting | Status::Running);
     !s.queue.items.iter().any(open)
 }
 
@@ -582,12 +593,13 @@ pub fn pump(s: &mut AppState) -> bool {
         let started = match item.kind {
             Kind::Speak => speak::start(s, &item),
             Kind::Book => book::turn::begin(s, &item),
+            kind => jobs::maker(kind).is_some_and(|maker| (maker.begin)(s, &item)),
         };
         if started {
             s.queue.started(item.id);
             return true;
         }
-        // A book that cannot be read has failed by now, and the next item gets the turn.
+        // An item that cannot be made has failed by now, and the next one gets the turn.
         if s.queue.first_waiting() == Some(item.id) {
             break;
         }

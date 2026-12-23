@@ -300,7 +300,8 @@ fn editor(s: &mut AppState) -> &mut Editor {
     &mut s.redub.editor
 }
 
-pub(super) fn open(s: &mut AppState, made: protocol::TracksProject) {
+/// The tracks of `file` are ready. An edit of it that is there already stays.
+pub(super) fn open(s: &mut AppState, file: &Path, personal: bool, made: protocol::TracksProject) {
     let whole =
         |sound: TrackFile| Clip { file: sound.file, own: None, start: 0.0, offset: 0.0, length: sound.duration_s };
     let tracks = made
@@ -308,7 +309,6 @@ pub(super) fn open(s: &mut AppState, made: protocol::TracksProject) {
         .into_iter()
         .map(|t| Track { kind: t.track, number: t.number, muted: false, clips: vec![whole(t.sound)] })
         .collect();
-    let personal = redub::source_is_personal(s);
     let project = Project {
         id: made.id,
         folder: made.folder,
@@ -317,8 +317,16 @@ pub(super) fn open(s: &mut AppState, made: protocol::TracksProject) {
         personal,
         tracks,
     };
-    *editor(s) = Editor { project: Some(project), ..Default::default() };
-    editor(s).read_peaks();
+    if redub::source(s).0.as_deref() == Some(file) {
+        if editor(s).project.is_none() {
+            *editor(s) = Editor { project: Some(project), ..Default::default() };
+            editor(s).read_peaks();
+        }
+    } else if !s.redub.kept.iter().any(|k| k.file == file && k.stamp == stamp(file)) {
+        s.redub.kept.retain(|k| k.file != file);
+        s.redub.kept.insert(0, Kept { file: file.to_path_buf(), stamp: stamp(file), project });
+        s.redub.kept.truncate(KEPT);
+    }
 }
 
 fn preview_path(s: &AppState) -> Option<&PathBuf> {
@@ -1114,14 +1122,14 @@ fn corner(s: &AppState, p: Palette, head_w: f32) -> El {
     )
 }
 
-fn export_label() -> String {
-    t("editor.export")
+fn export_label(s: &AppState) -> String {
+    if redub::turn::waits(s) { t("speak.add_to_queue") } else { t("editor.export") }
 }
 
 /// As wide while it shows the progress, so that nothing moves.
 fn export_w(s: &AppState) -> f32 {
     let menu = if has_video(s) { 20.0 } else { 0.0 };
-    (redub::about_w(&export_label(), ty::LABEL.size) * 1.15 + 36.0 + menu).max(96.0)
+    (redub::about_w(&export_label(s), ty::LABEL.size) * 1.15 + 36.0 + menu).max(96.0)
 }
 
 /// Exports, or offers video and audio; while a job runs, its progress, and a press cancels it.
@@ -1145,7 +1153,7 @@ fn export_button(s: &AppState, p: Palette) -> El {
             .border(1.0, p.accent.alpha(0.6))
             .hover(p.glass_hover)
             .focusable(true)
-            .on_press(redub::cancel)
+            .on_press(redub::turn::cancel)
             .child(
                 el().key("ed-export-part")
                     .pin(Some(0.0), Some(0.0), None, Some(0.0))
@@ -1156,20 +1164,20 @@ fn export_button(s: &AppState, p: Palette) -> El {
             .child(icon_el(&icons::CLOSE, 12.0, p.text));
     }
     let block = redub::render_blocker(s);
-    let free = block.is_none() && !s.redub.busy();
+    let free = block.is_none();
     let video = has_video(s);
     let ink = p.on_accent;
     let b = row()
         .key("ed-export")
         .role("button")
-        .label(export_label())
+        .label(export_label(s))
         .min_w(w)
         .h(EXPORT_H)
         .gap(6.0)
         .center()
         .radius(EXPORT_H / 2.0)
         .motion(motion::UI)
-        .child(text(export_label()).font(TextStyle::new(ty::LABEL.size, 600.0).lh(17.0)).color(ink).a11y_hidden())
+        .child(text(export_label(s)).font(TextStyle::new(ty::LABEL.size, 600.0).lh(17.0)).color(ink).a11y_hidden())
         .children(video.then(|| icon_el(&icons::CHEVRON_DOWN, 12.0, ink).rotate(std::f32::consts::PI)));
     let b = accent_glass(p, b);
     let b = if let Some((why, _)) = block { b.help(why) } else { b };
@@ -1182,7 +1190,7 @@ fn export_button(s: &AppState, p: Palette) -> El {
 }
 
 pub(super) fn export_menu(s: &AppState, p: Palette) -> Option<El> {
-    if !s.redub.editor.export_menu || !shown(s) || s.redub.busy() {
+    if !s.redub.editor.export_menu || !shown(s) || redub::rendering(s).is_some() {
         return None;
     }
     let item = |key: &str, label: String, glyph: &'static rune::Icon, video: bool| {
@@ -1470,7 +1478,8 @@ mod tests {
             "id": "0123456789ab", "folder": "/p", "duration_s": 60.0, "has_video": has_video,
             "tracks": [track("speaker", Some(1), "speaker-1.flac"), track("music", None, "music.flac")],
         });
-        open(s, serde_json::from_value(made).unwrap());
+        redub::open_for_test(s, "/a/interview.mp4");
+        open(s, Path::new("/a/interview.mp4"), false, serde_json::from_value(made).unwrap());
     }
 
     fn spans(s: &AppState, track: usize) -> Vec<(f64, f64, f64)> {
@@ -1827,7 +1836,7 @@ mod tests {
     }
 
     #[test]
-    fn another_file_does_not_lose_the_edit_and_a_running_job_keeps_its_file() {
+    fn another_file_does_not_lose_the_edit_even_while_a_job_runs() {
         let folder = std::env::temp_dir().join(format!("mimvox-editor-swap-{}", std::process::id()));
         std::fs::create_dir_all(folder.join("project")).unwrap();
         let full = |name: &str| FullPath::full(folder.join(name)).unwrap();
@@ -1858,14 +1867,8 @@ mod tests {
         let at = Some((area[0] + area[2] / 2.0, area[1] + area[3] / 2.0));
         rt.drop_files(vec![folder.join("second.wav")], at);
         settled(&mut rt);
-        assert!(rt.state.redub.editor.project.is_some(), "a split or an export runs");
-        assert_eq!(rt.state.shell.toasts.len(), 1);
-
-        redub::run_for_test(&mut rt.state, false);
-        rt.drop_files(vec![folder.join("second.wav")], at);
-        settled(&mut rt);
-        assert!(rt.state.redub.editor.project.is_none());
-        assert!(rt.state.playbar.now.is_none());
+        assert!(rt.state.redub.editor.project.is_none() && rt.state.redub.busy());
+        assert!(rt.state.playbar.now.is_none() && rt.state.shell.toasts.is_empty());
         redub::set_file(&mut rt.state, full("first.wav"));
         assert_eq!(rt.state.redub.editor.project.as_ref().unwrap().tracks, edited);
 

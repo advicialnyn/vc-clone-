@@ -1,0 +1,471 @@
+use super::{Item, Kind, QueueState, Status};
+use crate::engine::protocol::EngineError;
+use crate::state::AppState;
+use crate::ui::components::Tone;
+use crate::ui::shell;
+use crate::ui::speed::Rate;
+use crate::ui::theme::Palette;
+use crate::ui::{history, redub, speak};
+use rune::El;
+use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value, json};
+use std::path::PathBuf;
+
+/// How the jobs of one kind are made and shown; the queue does the rest.
+pub struct Maker {
+    /// The engine's methods that a turn of this kind begins with.
+    pub methods: &'static [&'static str],
+    /// The label of the row.
+    pub label: fn() -> String,
+    /// Asks the engine for the job. False when it did not start: it failed with a reason, or it waits on.
+    pub begin: fn(&mut AppState, &Item) -> bool,
+    /// Stops the job that is being made.
+    pub cancel: fn(&mut AppState),
+    /// The work left, as `speed::time_for` counts it.
+    pub left: fn(&AppState, &Item) -> (Option<Rate>, f32),
+    pub row: fn(&AppState, Palette, &Item) -> Row,
+}
+
+#[derive(Default)]
+pub struct Row {
+    pub said: String,
+    /// 0 to 1, while it is made.
+    pub part: Option<f32>,
+    pub play: Option<El>,
+    /// Before Stop, Try again and Remove, which every row has.
+    pub buttons: Vec<El>,
+}
+
+/// A new kind needs its name in [`Kind`] and a line here.
+pub fn maker(kind: Kind) -> Option<&'static Maker> {
+    match kind {
+        Kind::Speak | Kind::Book => None,
+        Kind::Dub => Some(&redub::turn::MAKER),
+    }
+}
+
+/// What an item that is neither a text nor a book holds.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Job {
+    pub method: &'static str,
+    pub source: Option<PathBuf>,
+    pub video: Option<PathBuf>,
+    /// The notes of the kind itself; the queue only keeps them.
+    pub about: Value,
+    /// What a later version wrote.
+    other: Map<String, Value>,
+}
+
+pub struct NewJob {
+    pub kind: Kind,
+    pub title: String,
+    pub voice_id: String,
+    pub voice: String,
+    pub lang: String,
+    /// Names the speed that is measured for such jobs.
+    pub preset: String,
+    pub method: &'static str,
+    /// The whole request: later changes on the screen do not reach it.
+    pub params: Value,
+    pub source: Option<PathBuf>,
+    pub about: Value,
+}
+
+impl NewJob {
+    pub fn item(self, id: u64, now_unix: f64) -> Item {
+        Item {
+            id,
+            kind: self.kind,
+            status: Status::Waiting,
+            added: now_unix,
+            text: self.title,
+            voice_id: self.voice_id,
+            voice: self.voice,
+            lang: self.lang,
+            preset: self.preset,
+            params: self.params,
+            accent: None,
+            starts: 0,
+            path: None,
+            play: None,
+            duration_s: 0.0,
+            elapsed_s: None,
+            personal: false,
+            made_by: None,
+            error: None,
+            book: None,
+            job: Some(Job {
+                method: self.method,
+                source: self.source,
+                video: None,
+                about: self.about,
+                other: Map::new(),
+            }),
+        }
+    }
+}
+
+#[derive(Default)]
+pub struct Made {
+    pub path: Option<PathBuf>,
+    pub video: Option<PathBuf>,
+    pub duration_s: f32,
+    pub elapsed_s: f32,
+    pub personal: bool,
+}
+
+#[derive(Serialize, Deserialize)]
+pub(super) struct Line {
+    id: u64,
+    kind: Kind,
+    status: Status,
+    added: f64,
+    /// The id of the item before it, 0 for none: its place in the file says nothing.
+    #[serde(default)]
+    after: Option<u64>,
+    title: String,
+    #[serde(default)]
+    voice_id: String,
+    #[serde(default)]
+    voice: String,
+    #[serde(default)]
+    lang: String,
+    #[serde(default)]
+    preset: String,
+    method: String,
+    params: Value,
+    #[serde(default)]
+    source: Option<PathBuf>,
+    #[serde(default)]
+    about: Value,
+    #[serde(default)]
+    starts: u8,
+    #[serde(default)]
+    path: Option<PathBuf>,
+    #[serde(default)]
+    video: Option<PathBuf>,
+    #[serde(default)]
+    duration_s: f32,
+    #[serde(default)]
+    elapsed_s: Option<f32>,
+    #[serde(default)]
+    personal: bool,
+    #[serde(default)]
+    error: Option<String>,
+    #[serde(flatten)]
+    other: Map<String, Value>,
+}
+
+impl Line {
+    /// `None` for a text or a book.
+    pub fn of(item: &Item, after: Option<u64>) -> Option<Line> {
+        let (job, i) = (item.job.clone()?, item.clone());
+        Some(Line {
+            id: i.id,
+            kind: i.kind,
+            status: i.status,
+            added: i.added,
+            after: Some(after.unwrap_or(0)),
+            title: i.text,
+            voice_id: i.voice_id,
+            voice: i.voice,
+            lang: i.lang,
+            preset: i.preset,
+            method: job.method.to_owned(),
+            params: i.params,
+            source: job.source,
+            about: job.about,
+            starts: i.starts,
+            path: i.path,
+            video: job.video,
+            duration_s: i.duration_s,
+            elapsed_s: i.elapsed_s,
+            personal: i.personal,
+            error: i.error,
+            other: job.other,
+        })
+    }
+
+    /// `None` for a job that this version does not make.
+    pub fn item(self) -> Option<(Item, Option<u64>)> {
+        let method = maker(self.kind)?.methods.iter().find(|m| **m == self.method)?;
+        if self.status == Status::Paused {
+            return None;
+        }
+        let new = NewJob {
+            kind: self.kind,
+            title: self.title,
+            voice_id: self.voice_id,
+            voice: self.voice,
+            lang: self.lang,
+            preset: self.preset,
+            method,
+            params: self.params,
+            source: self.source,
+            about: self.about,
+        };
+        let mut item = new.item(self.id, self.added);
+        (item.status, item.starts, item.path) = (self.status, self.starts, self.path);
+        (item.duration_s, item.elapsed_s) = (self.duration_s, self.elapsed_s);
+        (item.personal, item.error) = (self.personal, self.error);
+        if let Some(job) = &mut item.job {
+            (job.video, job.other) = (self.video, self.other);
+        }
+        Some((item, self.after))
+    }
+}
+
+impl QueueState {
+    pub fn add_job(&mut self, new: NewJob, now_unix: f64) -> u64 {
+        let id = self.next_id;
+        self.next_id += 1;
+        self.items.push(new.item(id, now_unix));
+        self.dirty = true;
+        id
+    }
+
+    pub fn job_done(&mut self, id: u64, made: Made) {
+        self.change(id, |i| {
+            (i.status, i.error, i.path) = (Status::Done, None, made.path);
+            (i.duration_s, i.personal) = (made.duration_s, made.personal);
+            i.elapsed_s = Some(made.elapsed_s).filter(|s| *s > 0.0);
+            i.params = json!({});
+            if let Some(job) = &mut i.job {
+                job.video = made.video;
+            }
+        });
+        self.drop_oldest_finished();
+    }
+
+    pub fn note_job(&mut self, id: u64, about: Value) {
+        if self.get(id).and_then(|i| i.job.as_ref()).is_some_and(|job| job.about != about) {
+            self.change(id, |i| {
+                if let Some(job) = &mut i.job {
+                    job.about = about;
+                }
+            });
+        }
+    }
+}
+
+/// Puts a job in line; it starts at once when nothing is made and nothing waits.
+pub fn add(s: &mut AppState, new: NewJob) -> u64 {
+    let id = s.queue.add_job(new, history::now_unix());
+    super::pump(s);
+    if s.queue.get(id).is_some_and(|i| i.status == Status::Waiting) {
+        super::say_added(s);
+    }
+    id
+}
+
+/// Ends the job that is being made, unless its item ended already.
+pub fn end(s: &mut AppState, id: u64, end: impl FnOnce(&mut QueueState)) {
+    if s.queue.running() == Some(id) {
+        end(&mut s.queue);
+    }
+}
+
+pub fn fail(s: &mut AppState, id: u64, why: String) {
+    s.queue.failed(id, why.clone());
+    shell::toast(s, Tone::Danger, why);
+}
+
+/// The engine refused the request or gave the job up; `why` says it to the user. True when the item failed: it is
+/// put back when the engine is busy, and stopped when the user cancelled it.
+pub fn not_made(s: &mut AppState, id: u64, e: &EngineError, why: String) -> bool {
+    if s.queue.running() != Some(id) {
+        return false;
+    }
+    if e.code == "cancelled" {
+        s.queue.stopped(id);
+    } else if speak::engine_not_free(s, e) {
+        s.queue.refuse(id);
+    } else {
+        fail(s, id, why);
+        return true;
+    }
+    false
+}
+
+pub fn cancel(s: &mut AppState) {
+    let kind = s.queue.running().and_then(|id| s.queue.get(id)).map(|i| i.kind);
+    if let Some(maker) = kind.and_then(maker) {
+        (maker.cancel)(s);
+    }
+}
+
+#[cfg(test)]
+pub(in crate::ui) mod tests {
+    use super::super::books::tests::{book, by_the_released_version, load, names, save};
+    use super::super::{MAX_STARTS, store, tests::new};
+    use super::*;
+    use std::collections::HashSet;
+    use std::path::Path;
+
+    pub fn job(name: &str) -> NewJob {
+        NewJob {
+            kind: Kind::Dub,
+            title: name.into(),
+            voice_id: "v".into(),
+            voice: "V".into(),
+            lang: "de".into(),
+            preset: "edit dub sound".into(),
+            method: "redub.dub",
+            params: json!({ "path": format!("/films/{name}"), "voice_id": "v" }),
+            source: Some(format!("/films/{name}").into()),
+            about: json!({ "mode": "dub" }),
+        }
+    }
+
+    fn mixed() -> QueueState {
+        let mut q = QueueState::default();
+        q.add(new("a"), 1.0);
+        q.add_job(job("B"), 2.0);
+        q.add(new("c"), 3.0);
+        q.put_book(book("D"), 4.0);
+        q.add_job(job("E"), 5.0);
+        q
+    }
+
+    #[test]
+    fn a_job_comes_back_in_its_place() {
+        let folder = store::Folder::new("job-back");
+        let mut q = mixed();
+        let saved = save(&mut q, &folder);
+        let kinds: Vec<&str> = saved["items"].as_array().unwrap().iter().map(|i| i["kind"].as_str().unwrap()).collect();
+        assert_eq!(kinds, ["speak", "speak", "dub", "book", "dub"], "the texts first");
+        assert_eq!(
+            saved["items"][2],
+            json!({
+                "id": 2, "kind": "dub", "status": "waiting", "added": 2.0, "after": 1, "title": "B", "voice_id": "v",
+                "voice": "V", "lang": "de", "preset": "edit dub sound", "method": "redub.dub",
+                "params": { "path": "/films/B", "voice_id": "v" }, "source": "/films/B", "about": { "mode": "dub" },
+                "starts": 0, "path": null, "video": null, "duration_s": 0.0, "elapsed_s": null, "personal": false,
+                "error": null,
+            })
+        );
+        assert_eq!((&saved["version"], &saved["next_id"]), (&json!(1), &json!(6)));
+        let back = load(&folder);
+        assert_eq!(names(&back), ["a", "B", "c", "D", "E"]);
+        for at in [1, 4] {
+            assert_eq!(back.items[at], q.items[at]);
+        }
+    }
+
+    #[test]
+    fn the_released_version_keeps_the_jobs_and_their_places() {
+        type Change = fn(&mut Vec<Value>);
+        let changes: [(Change, &[&str]); 3] = [
+            (|_| (), &["a", "B", "c", "D", "E"]),
+            (|own| drop(own.remove(0)), &["B", "c", "D", "E"]),
+            (|own| own.clear(), &["B", "D", "E"]),
+        ];
+        for (change, after) in changes {
+            let folder = store::Folder::new("job-released");
+            save(&mut mixed(), &folder);
+            by_the_released_version(&folder, change);
+            let q = load(&folder);
+            assert_eq!(names(&q), after);
+            assert!(q.items.iter().all(|i| i.id < q.next_id));
+        }
+    }
+
+    #[test]
+    fn a_repeated_id_is_given_to_one_item_only() {
+        let folder = store::Folder::new("job-twice");
+        save(&mut mixed(), &folder);
+        by_the_released_version(&folder, |own| own[1]["id"] = json!(5));
+        let text = folder.path().read_to_string().unwrap().replace(r#""id":4"#, r#""id":2"#);
+        folder.write(&text);
+        let q = load(&folder);
+        let ids: HashSet<u64> = q.items.iter().map(|i| i.id).collect();
+        assert_eq!((q.items.len(), ids.len()), (5, 5), "{:?}", names(&q));
+        assert_eq!(q.items.iter().find(|i| i.text == "c").unwrap().id, 5, "a text keeps its id");
+        assert!(ids.iter().all(|id| *id < q.next_id));
+    }
+
+    #[test]
+    fn a_job_this_version_cannot_make_is_kept_as_it_is() {
+        let changes = [
+            ("redub.dub", "redub.sing"),
+            (r#""status":"waiting""#, r#""status":"dreaming""#),
+            (r#""status":"waiting""#, r#""status":"paused""#),
+            (r#""kind":"dub""#, r#""kind":"train""#),
+            (r#""method":"redub.dub","#, ""),
+        ];
+        for (from, to) in changes {
+            let folder = store::Folder::new("job-later");
+            let mut q = QueueState::default();
+            q.add_job(job("B"), 2.0);
+            save(&mut q, &folder);
+            let text = folder.path().read_to_string().unwrap();
+            assert!(text.contains(from));
+            let text = text.replace(from, to);
+            folder.write(&text);
+            let mut q = load(&folder);
+            assert_eq!((q.items.len(), q.kept.len(), q.next_id), (0, 1, 2), "{to}");
+            q.set_paused(true);
+            assert_eq!(save(&mut q, &folder)["items"], serde_json::from_str::<Value>(&text).unwrap()["items"]);
+        }
+    }
+
+    #[test]
+    fn fields_of_a_later_version_are_written_back() {
+        let folder = store::Folder::new("job-fields");
+        save(&mut mixed(), &folder);
+        let text = folder.path().read_to_string().unwrap();
+        folder.write(&text.replacen(r#""about":"#, r#""cover":{"z":1,"a":[2]},"about":"#, 1));
+        let mut q = load(&folder);
+        q.set_paused(true);
+        assert_eq!(save(&mut q, &folder)["items"][2]["cover"], json!({ "z": 1, "a": [2] }));
+    }
+
+    #[test]
+    fn paths_in_the_data_folder_are_named_from_there() {
+        let (from, to) = (store::Folder::new("job-from"), store::Folder::new("job-to"));
+        let full = |folder: &store::Folder, name: &'static str| folder.dir().join(name).to_path_buf();
+        let mut q = QueueState::default();
+        let image = |path: PathBuf| json!({ "path": path, "start": 1.0 });
+        let params = json!({ "path": full(&from, "imports/1/film.mp4"),
+            "images": [image(full(&from, "imports/2/a.jpg")), image("/photos/b.jpg".into())] });
+        let source = Some(full(&from, "imports/1/film.mp4"));
+        q.add_job(NewJob { params, source, ..job("B") }, 1.0);
+        q.add_job(job("C"), 2.0);
+        q.started(2);
+        let made = Made {
+            path: Some(full(&from, "outputs/x.wav")),
+            video: Some(full(&from, "outputs/x.mp4")),
+            ..Default::default()
+        };
+        q.job_done(2, made);
+        let saved = save(&mut q, &from);
+        let (first, second) = (&saved["items"][0], &saved["items"][1]);
+        assert_eq!((&first["source"], &first["params"]["path"]), (&json!("imports/1/film.mp4"), &first["source"]));
+        assert_eq!(first["params"]["images"][0]["path"], "imports/2/a.jpg");
+        assert_eq!(first["params"]["images"][1]["path"], "/photos/b.jpg");
+        assert_eq!((&second["path"], &second["video"]), (&json!("outputs/x.wav"), &json!("outputs/x.mp4")));
+        assert_eq!((&second["source"], &second["params"]), (&json!("/films/C"), &json!({})));
+
+        from.path().copy(&to.path()).unwrap();
+        let back = load(&to);
+        let first = back.get(1).unwrap();
+        assert_eq!(first.job.as_ref().unwrap().source, Some(full(&to, "imports/1/film.mp4")));
+        assert_eq!(Path::new(first.params["path"].as_str().unwrap()), full(&to, "imports/1/film.mp4"));
+        assert_eq!(Path::new(first.params["images"][0]["path"].as_str().unwrap()), full(&to, "imports/2/a.jpg"));
+        assert_eq!(back.get(2).unwrap().job.as_ref().unwrap().video, Some(full(&to, "outputs/x.mp4")));
+    }
+
+    #[test]
+    fn a_job_that_was_being_made_waits_again_after_a_restart() {
+        let folder = store::Folder::new("job-restart");
+        let mut q = QueueState::default();
+        q.add_job(job("B"), 1.0);
+        for n in 1..=MAX_STARTS {
+            q.started(1);
+            save(&mut q, &folder);
+            q = load(&folder);
+            let status = if n < MAX_STARTS { Status::Waiting } else { Status::Failed };
+            assert_eq!(q.get(1).unwrap().status, status);
+        }
+    }
+}

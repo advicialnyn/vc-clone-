@@ -1,5 +1,5 @@
 use super::books::{NewBook, Step};
-use super::{Item, Kind, Made, New, Status, listen, models};
+use super::{Item, Kind, Made, New, Status, jobs, listen, models};
 use crate::i18n::{Said, t, tf};
 use crate::state::{AppState, Screen};
 use crate::ui::components::{
@@ -9,7 +9,7 @@ use crate::ui::onboarding::DeviceInfo;
 use crate::ui::shell::{self, EngineStatus};
 use crate::ui::speak::{self, fmt_time, one_line};
 use crate::ui::theme::{self, Palette, ty};
-use crate::ui::{book, formats, lang, licence, modules, playbar, receivers, train};
+use crate::ui::{book, formats, lang, licence, modules, playbar, receivers, redub, train};
 use rune::{Cx, El, GrowthSpec, ScrollSpec, col, el, row, text};
 use serde_json::json;
 use std::borrow::Cow;
@@ -195,6 +195,7 @@ fn list(s: &AppState, p: Palette) -> El {
             Line::Item(id) => s.queue.get(id).map_or_else(el, |item| match item.kind {
                 Kind::Speak => item_row(s, p, item),
                 Kind::Book => book_row(s, p, item),
+                kind => jobs::maker(kind).map_or_else(el, |maker| job_row(s, p, item, maker)),
             }),
         },
     );
@@ -292,7 +293,7 @@ fn item_row(s: &AppState, p: Palette, item: &Item) -> El {
             .child(speak_button(p, id))
             .children(matches!(item.status, Status::Failed | Status::Stopped).then(|| retry_button(p, id, None)))
             .child(if item.status == Status::Running {
-                stop_button(p)
+                stop_button(p, speak::cancel)
             } else {
                 remove_button(p, id, t("queue.remove_help"))
             }),
@@ -389,6 +390,53 @@ fn book_row(s: &AppState, p: Palette, item: &Item) -> El {
             .children(can_be_next.then(|| next_button(p, id)))
             .child(opens)
             .children(ends),
+    )
+}
+
+fn job_row(s: &AppState, p: Palette, item: &Item, maker: &jobs::Maker) -> El {
+    let id = item.id;
+    let jobs::Row { said, part, play, buttons } = (maker.row)(s, p, item);
+    let mark = |glyph, ink| el().size(SLOT, SLOT).center().child(icon_el(glyph, 16.0, ink).a11y_hidden());
+    let lead = play.unwrap_or_else(|| match item.status {
+        Status::Failed => mark(&icons::ALERT, p.bad),
+        Status::Stopped => mark(&icons::STOP, p.text_faint),
+        Status::Done => mark(&icons::CHECK, p.ok),
+        Status::Waiting | Status::Running | Status::Paused => el().size(SLOT, SLOT),
+    });
+    let name = text(item.text.clone()).key("queue-name").font(ty::LABEL).color(p.text).truncate().shrink().min_w(0.0);
+    let ink = if item.status == Status::Failed { p.bad } else { p.text_faint };
+    let why = licence::personal_only(s, licence::Item::Result { personal: item.personal });
+    let said = col()
+        .grow(1.0)
+        .min_w(0.0)
+        .gap(3.0)
+        .child(row().w_full().gap(8.0).center_y().child(badge(p, &(maker.label)(), Tone::Neutral)).child(name))
+        .child(
+            row()
+                .w_full()
+                .gap(8.0)
+                .center_y()
+                .child(text(said).key(format!("queue-job-{id}")).font(ty::CAPTION).color(ink).wrap().shrink())
+                .children(why.map(|why| licence::personal_note(p, format!("queue-personal{id}"), why))),
+        );
+    let can_be_next = item.status == Status::Waiting && s.queue.first_waiting() != Some(id);
+    let again = matches!(item.status, Status::Failed | Status::Stopped);
+    let end = match item.status {
+        Status::Running => stop_button(p, jobs::cancel),
+        _ => remove_button(p, id, t("queue.remove_help")),
+    };
+    glass_card(p).w_full().padding(10.0).child(
+        row()
+            .w_full()
+            .gap(10.0)
+            .center_y()
+            .child(lead)
+            .child(said)
+            .children(part.map(|part| el().w(BOOK_BAR_W).child(progress_bar(p, Some(part)))))
+            .children(can_be_next.then(|| next_button(p, id)))
+            .children(buttons)
+            .children(again.then(|| retry_button(p, id, None)))
+            .child(end),
     )
 }
 
@@ -528,8 +576,8 @@ fn part(p: Palette, (k, total, fraction): (usize, usize, Option<f32>)) -> El {
         .child(progress_bar(p, fraction))
 }
 
-fn stop_button(p: Palette) -> El {
-    Button::new(t("queue.stop")).small().icon(&icons::STOP).key("queue-stop").on_press(speak::cancel).build(p)
+fn stop_button(p: Palette, stop: fn(&mut AppState)) -> El {
+    Button::new(t("queue.stop")).small().icon(&icons::STOP).key("queue-stop").on_press(stop).build(p)
 }
 
 fn retry_button(p: Palette, id: u64, why: Option<String>) -> El {
@@ -685,6 +733,14 @@ fn scene_books(s: &mut AppState) {
     demo_book(s, "The Count of Monte Cristo, in five volumes with the notes of every edition", "Taras", None);
 }
 
+/// Jobs of the Edit tab in every state, with a text and a book that wait.
+fn scene_edits(s: &mut AppState) {
+    redub::turn::scene_queue(s);
+    demo_waiting(s);
+    s.queue.items.pop();
+    demo_book(s, "The Time Machine", "Sage", None);
+}
+
 /// The paused book was begun in Personal mode, and Commercial mode is on.
 fn scene_books_commercial(s: &mut AppState) {
     scene_books(s);
@@ -820,6 +876,7 @@ pub fn scenes() -> &'static [crate::ui::Scene] {
         ("queue_mixed", scene_mixed),
         ("queue_both_modes", scene_both_modes),
         ("queue_books", scene_books),
+        ("queue_edits", scene_edits),
         ("queue_books_commercial", scene_books_commercial),
         ("queue_books_other_voice", scene_books_other_voice),
         ("queue_paused", scene_paused),
@@ -909,6 +966,28 @@ mod tests {
     fn the_queue_tab_is_remembered_like_the_others() {
         assert_eq!(Screen::from_key("queue"), Some(Screen::Queue));
         assert_eq!(Screen::Queue.key(), Some("queue"));
+    }
+
+    #[test]
+    fn an_edit_job_has_the_buttons_of_its_status() {
+        let _heavy = CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        let mut rt = drawn(scene_edits);
+        let id = |rt: &Runtime<AppState>, status| {
+            let of = |i: &&Item| i.kind == Kind::Dub && i.status == status;
+            rt.state.queue.items.iter().find(of).unwrap().id.to_string()
+        };
+        let [running, waiting, failed] = [Status::Running, Status::Waiting, Status::Failed].map(|s| id(&rt, s));
+        assert_eq!(keys(&rt, "queue-stop"), [""]);
+        assert_eq!(keys(&rt, "queue-retry-"), std::slice::from_ref(&failed));
+        let opens = keys(&rt, "queue-edit-open-");
+        assert!([&running, &waiting, &failed].iter().all(|id| opens.contains(id)), "{opens:?}");
+        assert!(!keys(&rt, "queue-remove-").contains(&running));
+        click(&mut rt, "queue-stop");
+        assert_eq!(rt.state.queue.get(running.parse().unwrap()).unwrap().status, Status::Stopped);
+        assert!(!rt.state.redub.busy());
+        click(&mut rt, &format!("queue-retry-{failed}"));
+        let again = rt.state.queue.items.iter().rfind(|i| i.kind == Kind::Dub).unwrap();
+        assert_eq!((again.id.to_string(), again.error.as_ref()), (failed, None));
     }
 
     #[test]

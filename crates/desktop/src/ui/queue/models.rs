@@ -1,4 +1,4 @@
-use super::{Accent, Item, New, Status};
+use super::{Accent, Item, Kind, New, Status};
 use crate::engine::protocol::{NativeVoice, Quality};
 use crate::i18n::{t, tf};
 use crate::state::{AppState, Screen};
@@ -51,13 +51,16 @@ pub(in crate::ui) fn others_need_its_model(s: &AppState, id: u64, used: Option<&
     }
     let Some((lang, model, exact_stress)) = s.queue.get(id).map(choice) else { return false };
     let short = used.map_or_else(|| speak::read_by(s, lang, model, exact_stress), str::to_owned);
-    let mut others = s.queue.items.iter().filter(|i| i.id != id && i.status == Status::Waiting).map(choice).peekable();
-    let needs_it = |(lang, model, exact_stress)| !speak::read_without(s, lang, model, exact_stress, &short);
+    let mut others = s.queue.items.iter().filter(|i| i.id != id && i.status == Status::Waiting).peekable();
+    let needs_it = |i: &Item| {
+        let (lang, model, exact_stress) = choice(i);
+        i.job.is_none() && !speak::read_without(s, lang, model, exact_stress, &short)
+    };
     others.peek().is_some() && others.all(needs_it)
 }
 
 pub(super) fn has_chip(s: &AppState, item: &Item) -> bool {
-    item.book.is_none()
+    item.kind == Kind::Speak
         && can_change(item)
         && (speak::has_model_choice(s, speak::holos_speaks(s, &item.lang)) || model_gone(s, item))
 }

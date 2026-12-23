@@ -997,6 +997,10 @@ pub(super) fn queue_time(s: &AppState) -> Option<String> {
                 let open = matches!(i.status, queue::Status::Waiting | queue::Status::Running);
                 return open.then(|| (super::book::rate_of(s, &i.preset), super::book::turn::left_s(s, i)));
             }
+            if let Some(maker) = queue::jobs::maker(i.kind) {
+                let open = matches!(i.status, queue::Status::Waiting | queue::Status::Running);
+                return open.then(|| (maker.left)(s, i));
+            }
             let left = match i.status {
                 queue::Status::Waiting => 1.0,
                 queue::Status::Running if item_made(s) == Some(i.id) => 1.0 - progress(s)?.2?,

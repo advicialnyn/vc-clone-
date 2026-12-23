@@ -1,6 +1,7 @@
-use super::{Item, Kind, QueueState, Status, books};
+use super::{Item, Kind, QueueState, Status, books, jobs};
 use crate::engine::path::FullPath;
 use serde::{Deserialize, Serialize, Serializer};
+use serde_json::Value;
 use serde_json::value::RawValue;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -40,10 +41,14 @@ impl From<Saved<Box<RawValue>>> for File {
         }
         let ids = saved.items.iter().filter_map(|i| serde_json::from_str::<Id>(i.get()).ok());
         let mut next_id = ids.map(|i| i.id.saturating_add(1)).fold(saved.next_id, u64::max);
-        let (mut texts, mut books, mut kept) = (Vec::new(), Vec::new(), Vec::new());
+        let (mut texts, mut others, mut kept) = (Vec::new(), Vec::new(), Vec::new());
         for raw in saved.items {
             if let Ok(line) = serde_json::from_str::<books::Line>(raw.get()) {
-                books.push(line.item());
+                others.push(line.item());
+                continue;
+            }
+            if let Some(job) = serde_json::from_str::<jobs::Line>(raw.get()).ok().and_then(jobs::Line::item) {
+                others.push(job);
                 continue;
             }
             match serde_json::from_str::<Item>(raw.get()) {
@@ -51,7 +56,7 @@ impl From<Saved<Box<RawValue>>> for File {
                 _ => kept.push(raw),
             }
         }
-        let items = books::in_order(texts, books, &mut next_id);
+        let items = books::in_order(texts, others, &mut next_id);
         File { version: saved.version, paused: saved.paused, paused_why: saved.paused_why, next_id, items, kept }
     }
 }
@@ -63,20 +68,21 @@ impl Serialize for File {
         enum Line<'a> {
             Known(&'a Item),
             Book(Box<books::Line>),
+            Job(Box<jobs::Line>),
             Kept(&'a RawValue),
         }
-        let known = self.items.iter().filter(|i| i.book.is_none()).map(Line::Known);
+        let known = self.items.iter().filter(|i| i.kind == Kind::Speak).map(Line::Known);
         let before = std::iter::once(None).chain(self.items.iter().map(|i| Some(i.id)));
-        let books = self.items.iter().zip(before).filter_map(|(item, after)| books::Line::of(item, after));
+        let others = self.items.iter().zip(before).filter_map(|(item, after)| {
+            let book = books::Line::of(item, after).map(|line| Line::Book(Box::new(line)));
+            book.or_else(|| jobs::Line::of(item, after).map(|line| Line::Job(Box::new(line))))
+        });
         Saved {
             version: self.version,
             paused: self.paused,
             paused_why: self.paused_why.clone(),
             next_id: self.next_id,
-            items: known
-                .chain(books.map(|line| Line::Book(Box::new(line))))
-                .chain(self.kept.iter().map(|raw| Line::Kept(raw)))
-                .collect(),
+            items: known.chain(others).chain(self.kept.iter().map(|raw| Line::Kept(raw))).collect(),
         }
         .serialize(serializer)
     }
@@ -129,17 +135,29 @@ pub fn open(path: &FullPath, engine_stopped: &str) -> (Option<File>, bool) {
 fn each_result(items: &mut [Item], change: impl Fn(&Path) -> Option<PathBuf>) {
     let paths = items.iter_mut().flat_map(|i| {
         let (source, text) = i.book.as_mut().map(|b| (&mut b.source, &mut b.text)).unzip();
-        [Some(&mut i.path), Some(&mut i.play), source, text]
+        let (file, video) = i.job.as_mut().map(|j| (&mut j.source, &mut j.video)).unzip();
+        [Some(&mut i.path), Some(&mut i.play), source, text, file, video]
     });
     for path in paths.flatten().flatten() {
         if let Some(new) = change(path) {
             *path = new;
         }
     }
-    for source in items.iter_mut().filter(|i| i.book.is_some()).filter_map(|i| i.params.get_mut("source")) {
-        if let Some(new) = source.as_str().and_then(|path| change(Path::new(path))) {
-            *source = new.to_string_lossy().into();
+    for params in items.iter_mut().filter(|i| i.kind != Kind::Speak).map(|i| &mut i.params) {
+        for name in ["source", "path"] {
+            change_text(params.get_mut(name), &change);
         }
+        for image in params.get_mut("images").and_then(Value::as_array_mut).into_iter().flatten() {
+            change_text(image.get_mut("path"), &change);
+        }
+    }
+}
+
+fn change_text(path: Option<&mut Value>, change: impl Fn(&Path) -> Option<PathBuf>) {
+    if let Some(path) = path
+        && let Some(new) = path.as_str().and_then(|path| change(Path::new(path)))
+    {
+        *path = new.to_string_lossy().into();
     }
 }
 

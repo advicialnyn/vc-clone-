@@ -173,32 +173,33 @@ impl Line {
             made_by: None,
             error: self.error,
             book: Some(book),
+            job: None,
         };
         (item, self.after)
     }
 }
 
-/// Puts the books among the texts by the item each one follows, or by when it was added if that item is gone. An id
+/// Puts the others among the texts by the item each one follows, or by when it was added if that item is gone. An id
 /// that comes twice stays with the first item that has it.
-pub(super) fn in_order(texts: Vec<Item>, mut books: Vec<(Item, Option<u64>)>, next_id: &mut u64) -> Vec<Item> {
+pub(super) fn in_order(texts: Vec<Item>, mut others: Vec<(Item, Option<u64>)>, next_id: &mut u64) -> Vec<Item> {
     struct Placed {
         id: u64,
         follows: Option<u64>,
         item: Item,
     }
     let mut placed: Vec<Placed> = texts.into_iter().map(|item| Placed { id: item.id, follows: None, item }).collect();
-    books.sort_by(|(a, _), (b, _)| a.added.total_cmp(&b.added).then(a.id.cmp(&b.id)));
-    while !books.is_empty() {
+    others.sort_by(|(a, _), (b, _)| a.added.total_cmp(&b.added).then(a.id.cmp(&b.id)));
+    while !others.is_empty() {
         let place = |after: Option<u64>| match after? {
             0 => Some(0),
             id => placed.iter().position(|p| p.id == id).map(|at| at + 1),
         };
-        let known = books.iter().enumerate().find_map(|(n, (_, after))| place(*after).map(|at| (n, at)));
+        let known = others.iter().enumerate().find_map(|(n, (_, after))| place(*after).map(|at| (n, at)));
         let (n, mut at) = known.unwrap_or_else(|| {
-            let added = books[0].0.added;
+            let added = others[0].0.added;
             (0, placed.iter().rposition(|p| p.item.added <= added).map_or(0, |at| at + 1))
         });
-        let (item, after) = books.remove(n);
+        let (item, after) = others.remove(n);
         let follows = after.filter(|_| known.is_some());
         while follows.is_some() && placed.get(at).is_some_and(|p| p.follows == follows) {
             at += 1;
@@ -207,8 +208,8 @@ pub(super) fn in_order(texts: Vec<Item>, mut books: Vec<(Item, Option<u64>)>, ne
     }
     let mut items: Vec<Item> = placed.into_iter().map(|p| p.item).collect();
     let mut seen = HashSet::new();
-    for kind in [Kind::Speak, Kind::Book] {
-        for item in items.iter_mut().filter(|i| i.kind == kind) {
+    for texts in [true, false] {
+        for item in items.iter_mut().filter(|i| (i.kind == Kind::Speak) == texts) {
             if !seen.insert(item.id) {
                 item.id = *next_id;
                 *next_id = next_id.saturating_add(1);
@@ -269,6 +270,7 @@ impl QueueState {
                 audio_s: new.audio_s,
                 other: Map::new(),
             }),
+            job: None,
         });
         self.dirty = true;
         if paused.is_some() {
@@ -380,18 +382,18 @@ pub(in crate::ui) mod tests {
         }
     }
 
-    fn names(q: &QueueState) -> Vec<&str> {
+    pub(in crate::ui::queue) fn names(q: &QueueState) -> Vec<&str> {
         q.items.iter().map(|i| i.text.as_str()).collect()
     }
 
-    fn save(q: &mut QueueState, folder: &store::Folder) -> Value {
+    pub(in crate::ui::queue) fn save(q: &mut QueueState, folder: &store::Folder) -> Value {
         q.follow(&folder.dir(), || Some(folder.path()));
         let (place, file) = q.take_save(|| Some(folder.path())).unwrap();
         store::save(&place, file).unwrap();
         serde_json::from_str(&folder.path().read_to_string().unwrap()).unwrap()
     }
 
-    fn load(folder: &store::Folder) -> QueueState {
+    pub(in crate::ui::queue) fn load(folder: &store::Folder) -> QueueState {
         let mut q = QueueState::default();
         q.read(folder.path());
         q
@@ -478,7 +480,7 @@ pub(in crate::ui) mod tests {
     }
 
     /// What the released version makes of the file: it keeps the books as they are, after its own items.
-    fn by_the_released_version(folder: &store::Folder, change: impl Fn(&mut Vec<Value>)) {
+    pub(in crate::ui::queue) fn by_the_released_version(folder: &store::Folder, change: impl Fn(&mut Vec<Value>)) {
         let mut saved: Value = serde_json::from_str(&folder.path().read_to_string().unwrap()).unwrap();
         let items = saved["items"].as_array_mut().unwrap();
         let (mut own, books): (Vec<_>, Vec<_>) = items.drain(..).partition(|i| i["kind"] == "speak");
