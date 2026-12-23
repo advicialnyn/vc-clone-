@@ -127,8 +127,9 @@
 * **Kapitoly přečtené později drží pořadí knihy:** když se kniha začala číst s některými kapitolami nezaškrtnutými a ty
   se přečetly později, mohl mít M4B kapitoly ve špatném pořadí a pozdější kapitola mohla nahradit soubor jiné kapitoly
   se stejným názvem. Soubor kapitoly má teď od začátku její číslo v knize: kniha z kapitol 3 a 5 má soubory 03 a 05.
-  Starší kniha dostane správné pořadí, když v ní budete pokračovat nebo necháte některou její kapitolu přečíst znovu, a
-  její soubory si nechají názvy.
+  Starší kniha dostane správné pořadí, když v ní budete pokračovat nebo necháte některou její kapitolu přečíst znovu,
+  pokud jsou všechny její kapitoly v seznamu stále tak, jak byly přečtené. Její soubory si nechají názvy. Pokud kapitola
+  starší knihy přehrává text jiné kapitoly, stiskněte u ní ↻, aby se přečetla znovu.
 
 ## 0.13.3
 

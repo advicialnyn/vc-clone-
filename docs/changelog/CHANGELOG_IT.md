@@ -141,7 +141,9 @@
   selezionati, letti in seguito, l'M4B poteva avere i capitoli nell'ordine sbagliato, e un capitolo letto dopo poteva
   sostituire il file di un altro con lo stesso titolo. Ora il file di un capitolo ha fin dall'inizio il suo numero nel
   libro: un libro con i capitoli 3 e 5 ha i file 03 e 05. Un libro più vecchio ottiene l'ordine giusto quando lo
-  continui o rileggi uno dei suoi capitoli, e i suoi file mantengono i nomi.
+  continui o rileggi uno dei suoi capitoli, se tutti i suoi capitoli sono ancora nell'elenco così come sono stati letti.
+  I suoi file mantengono i nomi. Se un capitolo di un libro più vecchio riproduce il testo di un altro, premi ↻ accanto
+  per rileggerlo.
 
 ## 0.13.3
 

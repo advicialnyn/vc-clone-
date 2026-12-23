@@ -142,7 +142,9 @@
   marcar y estos se leían después, el M4B podía tener los capítulos en mal orden, y un capítulo posterior podía
   sustituir el archivo de otro con el mismo título. Ahora el archivo de un capítulo lleva desde el principio su número
   en el libro: un libro con los capítulos 3 y 5 tiene los archivos 03 y 05. Un libro anterior recibe el orden correcto
-  cuando sigues con él o vuelves a leer uno de sus capítulos, y sus archivos conservan sus nombres.
+  cuando sigues con él o vuelves a leer uno de sus capítulos, si todos sus capítulos siguen en la lista tal como se
+  leyeron. Sus archivos conservan sus nombres. Si un capítulo de un libro anterior reproduce el texto de otro, pulsa ↻ a
+  su lado para volver a leerlo.
 
 ## 0.13.3
 
