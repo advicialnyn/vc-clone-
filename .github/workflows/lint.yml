@@ -39,7 +39,7 @@ jobs:
 
   rust:
     name: Rust (${{ matrix.name }})
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ inputs.rust && matrix.os || 'ubuntu-latest' }}
     timeout-minutes: 45
     strategy:
       fail-fast: false
