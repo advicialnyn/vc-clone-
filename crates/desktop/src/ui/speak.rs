@@ -470,6 +470,7 @@ pub(super) fn start(s: &mut AppState, item: &queue::Item) -> bool {
     a.item = item.id;
     (a.voice_id, a.lang, a.preset) = (item.voice_id.clone(), item.lang.clone(), item.preset.clone());
     s.speak.gen_ = Gen::Active(a);
+    super::receivers::begin(s);
     true
 }
 

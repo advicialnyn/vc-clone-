@@ -8,7 +8,7 @@ use crate::engine::protocol::{self, EngineEvent, OtherCard, Receiver, ReceiverMo
 use crate::i18n::{Said, t, tf, tn};
 use crate::state::AppState;
 use rune::{El, TextEdit, col, row, text};
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 
 const CARD: &str = "mimvox-card://";
 
@@ -25,8 +25,10 @@ pub struct ReceiversState {
     confirm_remove: Option<String>,
     /// The other computers that have worked on what is being made now.
     helping: BTreeSet<String>,
-    /// Another computer or card has made a part of what is being made now.
-    helped: bool,
+    /// The other computers and cards that have made a part of what is being made now.
+    helped_by: BTreeSet<String>,
+    /// The speed reached with help, by `book::preset`, and with whose.
+    rates: HashMap<String, (BTreeSet<String>, f32)>,
 }
 
 fn is_card(r: &Receiver) -> bool {
@@ -77,9 +79,27 @@ pub fn beside(s: &AppState, time: String) -> String {
     computers(s).into_iter().chain([time]).collect::<Vec<_>>().join(" · ")
 }
 
-/// The speed measured now is not that of this computer alone.
-pub fn helped(s: &AppState) -> bool {
-    s.receivers.helped
+/// Whether others helped, so that `rtf` is not the speed of this computer alone.
+pub fn note_speed(s: &mut AppState, preset: &str, rtf: f32) -> bool {
+    let by = &s.receivers.helped_by;
+    if by.is_empty() {
+        return false;
+    }
+    s.receivers.rates.insert(preset.to_owned(), (by.clone(), rtf));
+    true
+}
+
+/// The speed with help, while those that helped are there.
+pub fn rate(s: &AppState, preset: &str) -> Option<f32> {
+    let (by, rtf) = s.receivers.rates.get(preset)?;
+    let there = |id: &String| s.receivers.list.receivers.iter().any(|r| r.id == *id && r.on && r.connected);
+    by.iter().all(there).then_some(*rtf)
+}
+
+/// Something new is being made: nobody has helped with it yet.
+pub fn begin(s: &mut AppState) {
+    s.receivers.helping.clear();
+    s.receivers.helped_by.clear();
 }
 
 fn ask(s: &mut AppState, (method, params): protocol::Request) -> Option<u64> {
@@ -89,7 +109,7 @@ fn ask(s: &mut AppState, (method, params): protocol::Request) -> Option<u64> {
 fn take(s: &mut AppState, list: Receivers) {
     let before = |id: &str| s.receivers.list.receivers.iter().find(|b| b.id == id).map_or(0, |b| b.blocks);
     let made: Vec<_> = list.receivers.iter().filter(|r| r.blocks > before(&r.id)).collect();
-    s.receivers.helped |= !made.is_empty();
+    s.receivers.helped_by.extend(made.iter().map(|r| r.id.clone()));
     s.receivers.helping.extend(made.into_iter().filter(|r| !is_card(r)).map(|r| r.id.clone()));
     s.receivers.list = list;
     let asked = s.receivers.confirm_remove.take();
@@ -102,8 +122,7 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
         let there: BTreeSet<_> = others(s).filter(|r| r.on && r.connected).map(|r| r.id.clone()).collect();
         s.receivers.helping.retain(|id| there.contains(id));
     } else {
-        s.receivers.helping.clear();
-        s.receivers.helped = false;
+        begin(s);
     }
 }
 
@@ -617,6 +636,7 @@ pub(super) const ASKED: &[shell::Asked] = &[
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ui::{queue, speak};
     use serde_json::{Value, json};
 
     fn running() -> AppState {
@@ -763,6 +783,79 @@ mod tests {
             super::super::book::note_speed(&mut s, "new".into(), 0.4);
             assert!(s.book.rates.contains_key("new"), "{address}");
         }
+    }
+
+    const PRESET: &str = "speak omnivoice Best v en 1";
+
+    /// Two texts of 100 s of speech in the queue; `Study` has made a part of the first.
+    fn queued() -> (AppState, Value) {
+        crate::i18n::set_for_thread(crate::i18n::Lang::En);
+        let mut s = running();
+        demo(&mut s);
+        for _ in 0..2 {
+            let new = queue::New {
+                text: "word ".repeat(260),
+                voice_id: "v".into(),
+                voice: "V".into(),
+                lang: "en".into(),
+                preset: PRESET.into(),
+                params: json!({}),
+                accent: None,
+            };
+            queue::add(&mut s, new);
+        }
+        assert!(queue::pump(&mut s));
+        shell::engine_says(&mut s, &EngineMsg::Response { id: 1, result: Ok(json!({ "job": "job-1" })) });
+        let mut state = list(&s);
+        state["receivers"][0]["blocks"] = 1.into();
+        event(&mut s, state.clone());
+        assert_eq!(computers(&s).as_deref(), Some("2 computers"));
+        (s, state)
+    }
+
+    fn done(s: &mut AppState, job: &str, elapsed_s: f32) {
+        let data = json!({ "path": "/o/a.wav", "duration_s": 100.0, "elapsed_s": elapsed_s });
+        let event = protocol::Event { event: "tts.done".into(), job: Some(job.into()), data };
+        shell::engine_says(s, &EngineMsg::Event(event));
+    }
+
+    #[test]
+    fn what_is_left_of_the_queue_follows_the_speed_with_help_while_the_help_is_there() {
+        let (mut s, mut state) = queued();
+        s.book.rates.insert(PRESET.into(), 6.0);
+        done(&mut s, "job-1", 120.0);
+        assert_eq!(computers(&s), None);
+        assert_eq!(speak::queue_time(&s).as_deref(), Some("2\u{a0}min"));
+        state["receivers"][0]["connected"] = false.into();
+        event(&mut s, state.clone());
+        assert_eq!(speak::queue_time(&s).as_deref(), Some("10\u{a0}min"));
+        state["receivers"][0]["connected"] = true.into();
+        event(&mut s, state);
+        assert_eq!(speak::queue_time(&s).as_deref(), Some("2\u{a0}min"));
+        assert_eq!(s.book.rates[PRESET], 6.0);
+    }
+
+    #[test]
+    fn a_computer_that_goes_away_neither_fails_nor_pauses_the_queue() {
+        let (mut s, mut state) = queued();
+        state["receivers"][0]["connected"] = false.into();
+        state["receivers"][0]["reason"] = "lost".into();
+        event(&mut s, state);
+        assert_eq!((s.queue.running(), s.queue.paused, computers(&s)), (Some(1), false, None));
+        done(&mut s, "job-1", 120.0);
+        assert!(queue::pump(&mut s));
+        assert_eq!((s.queue.get(1).unwrap().status, s.queue.running()), (queue::Status::Done, Some(2)));
+    }
+
+    #[test]
+    fn the_help_with_a_stopped_text_is_not_said_of_the_next_one() {
+        let (mut s, _) = queued();
+        speak::cancel(&mut s);
+        assert!(queue::pump(&mut s));
+        assert_eq!((s.queue.running(), computers(&s)), (Some(2), None));
+        shell::engine_says(&mut s, &EngineMsg::Response { id: 3, result: Ok(json!({ "job": "job-2" })) });
+        done(&mut s, "job-2", 50.0);
+        assert_eq!(s.book.rates.get(PRESET), Some(&0.5), "it was made here alone");
     }
 
     #[test]
