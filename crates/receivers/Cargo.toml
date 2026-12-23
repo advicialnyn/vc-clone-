@@ -1,0 +1,32 @@
+[package]
+name = "mimvox-receivers"
+version = "0.13.3"
+edition = "2024"
+description = "Speech made on other computers and cards for one Mimvox"
+license = "PolyForm-Noncommercial-1.0.0"
+publish = false
+
+[dependencies]
+mimvox-api.workspace = true
+mimvox-engine-client.workspace = true
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio = { workspace = true, features = ["rt", "macros", "net", "sync", "time", "io-util", "io-std", "fs"] }
+tokio-util = "0.7.20"
+snow = "0.10.3"
+sha2 = "0.10"
+blake2 = "0.10"
+getrandom = "0.4.3"
+gethostname = "1.1"
+if-addrs = "0.16"
+socket2 = "0.6.5"
+tempfile = "3.27.0"
+toml = "0.8"
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = ["Win32_NetworkManagement_WindowsFirewall", "Win32_System_Com", "Win32_System_Ole", "Win32_System_Variant"] }
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_NetworkManagement_IpHelper", "Win32_Security", "Win32_Security_Authorization", "Win32_System_Registry", "Win32_System_Threading", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["rt-multi-thread", "test-util", "process"] }

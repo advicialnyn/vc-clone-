@@ -13,7 +13,7 @@ import logging
 import os
 import subprocess
 import sys
-from collections.abc import Callable
+from collections.abc import AsyncIterator, Callable
 from typing import Any
 
 from . import aio, components, memguard, paths
@@ -157,14 +157,32 @@ class _Request:
 
 
 _CLIENTS: list[WorkerClient] = []
+ROOM_WAIT_S = 15.0  # a block of speech is converted in less; a separation can take minutes
 
 
-async def make_room(asking: WorkerClient) -> list[str]:
+def _room_until() -> float:
+    return asyncio.get_running_loop().time() + ROOM_WAIT_S
+
+
+async def _others(asking: WorkerClient | None, until: float | None) -> AsyncIterator[WorkerClient]:
+    """Every other running worker once it is idle: a busy one may finish its request first, ``until`` that loop time."""
+    until = _room_until() if until is None else until
+    for other in _CLIENTS[:]:  # a copy: a client may be added meanwhile
+        if other is asking:
+            continue
+        while other.alive() and other.busy():
+            left = until - asyncio.get_running_loop().time()
+            if left <= 0 or not await other.settled(left):
+                break
+            await asyncio.sleep(0.05)  # its owner takes the next request, or still starts the process
+        if other.alive() and not other.busy():
+            yield other
+
+
+async def make_room(asking: WorkerClient | None, until: float | None = None) -> list[str]:
     """Every other running, idle worker drops its models. Returns the names of those that did."""
     freed = []
-    for other in _CLIENTS[:]:  # a copy: releasing awaits, a client may be added meanwhile
-        if other is asking or not other.alive() or other.busy():
-            continue
+    async for other in _others(asking, until):
         try:
             await other._call_once("release", None, None, 60.0, False)
             freed.append(other.name)
@@ -175,13 +193,11 @@ async def make_room(asking: WorkerClient) -> list[str]:
     return freed
 
 
-async def stop_idle(asking: WorkerClient | None) -> list[str]:
+async def stop_idle(asking: WorkerClient | None, until: float | None = None) -> list[str]:
     """Every other running, idle worker ends; each starts again on its next request. A released model still leaves its
     process's CUDA context and allocator cache on the card (2.2 GB measured for the OmniVoice worker)."""
     stopped = []
-    for other in _CLIENTS[:]:
-        if other is asking or not other.alive() or other.busy():
-            continue
+    async for other in _others(asking, until):
         await other.stop()
         stopped.append(other.name)
         for hook in other.on_release:
@@ -190,8 +206,21 @@ async def stop_idle(asking: WorkerClient | None) -> list[str]:
 
 
 class WorkerClient:
-    def __init__(self, name: str, argv: list[str], env: dict[str, str], start_timeout: float = 240.0) -> None:
-        _CLIENTS.append(self)
+    def __init__(
+        self,
+        name: str,
+        argv: list[str],
+        env: dict[str, str],
+        start_timeout: float = 240.0,
+        first_line: dict[str, Any] | None = None,
+        on_event: Callable[[dict[str, Any]], None] | None = None,
+    ) -> None:
+        """``first_line``: written to every new process before anything else. ``on_event``: hears the events of a worker
+        that holds no models, which is never stopped to make room for one."""
+        if on_event is None:
+            _CLIENTS.append(self)
+        self.first_line = first_line
+        self.on_event = on_event
         self.on_release: list[Callable[[], None]] = []
         self.name = name
         self.argv = argv
@@ -209,6 +238,7 @@ class WorkerClient:
         self.pid: int | None = None
         self._mark = 0
         self._killed: int | None = None
+        self._closed = False
 
     def alive(self) -> bool:
         return self._proc is not None and self._proc.returncode is None
@@ -265,7 +295,8 @@ class WorkerClient:
         stall: float | None,
     ) -> dict[str, Any]:
         what = "GPU memory" if exc.code == "no_vram" else "RAM"
-        freed = await make_room(self)
+        until = _room_until()
+        freed = await make_room(self, until)
         if freed:
             log.warning(
                 "%s: not enough %s for %s; %s released their models, retrying", self.name, what, op, ", ".join(freed)
@@ -279,7 +310,7 @@ class WorkerClient:
                 if again.code != exc.code or again.permanent:
                     raise
         # A released model still leaves its process's CUDA context, allocator cache and Python heap behind.
-        stopped = await stop_idle(self)
+        stopped = await stop_idle(self, until)
         if not stopped:
             raise exc
         log.warning(
@@ -302,12 +333,26 @@ class WorkerClient:
         assert self._queue is not None
         self._queue.put_nowait(req)
         try:
-            return await asyncio.shield(req.done)
+            await asyncio.wait({req.done})  # not shield, which logs the error of a request cancelled meanwhile
+            return req.done.result()
         except asyncio.CancelledError:
             req.abandoned = True
             if self.current is req and self.alive():
                 self._write({"op": "cancel", "id": req.id})
             raise
+
+    async def start(self) -> None:
+        """Until the process runs, for a worker that has something to say before it is asked."""
+        req = _Request(next(self._ids), {}, None, None, True)
+        self._ensure_owner()
+        assert self._queue is not None
+        self._queue.put_nowait(req)
+        await req.done
+
+    async def settled(self, timeout: float) -> bool:
+        """Until the worker answered the request it is at, a cancelled one too; False after ``timeout`` seconds."""
+        cur = self.current
+        return cur is None or bool((await asyncio.wait({cur.done}, timeout=timeout))[0])
 
     def cancel_current(self, op: str | None = None, when: Callable[[dict[str, Any]], bool] | None = None) -> None:
         """Its caller gets ``WorkerCancelled``, or the result if the op cannot stop any more."""
@@ -321,6 +366,7 @@ class WorkerClient:
             self._write({"op": "cancel", "id": cur.id})
 
     def _ensure_owner(self) -> None:
+        self._closed = False
         if self._queue is None:
             self._queue = asyncio.Queue()
         if self._owner is None or self._owner.done():
@@ -338,6 +384,9 @@ class WorkerClient:
                     if aio.closing():
                         raise WorkerDied(f"the engine is shutting down: the {self.name} worker is not started again")
                     await self._spawn()
+                if not req.msg:
+                    req.done.set_result({})
+                    continue
                 await self._exchange(req)
             except Exception as exc:
                 if not req.done.done():
@@ -384,7 +433,12 @@ class WorkerClient:
         self._ready = loop.create_future()
         exited: asyncio.Future[int] = loop.create_future()
         self._exited = exited
+        if self.first_line is not None:
+            self._write(self.first_line)
         aio.spawn(self._read(proc, exited), name=f"{self.name}-reader")
+        if self._closed:  # while the process was being made
+            await self.stop()
+            raise WorkerDied(f"the {self.name} worker was closed")
         done, _ = await asyncio.wait(
             {self._ready, exited}, timeout=self.start_timeout, return_when=asyncio.FIRST_COMPLETED
         )
@@ -439,6 +493,8 @@ class WorkerClient:
             if msg["event"] == "ready":
                 if self._ready is not None and not self._ready.done():
                     self._ready.set_result(None)
+            elif self.on_event is not None:
+                self.on_event(msg)
             else:
                 log.info("%s worker: %s", self.name, msg)
             return
@@ -504,6 +560,7 @@ class WorkerClient:
             await asyncio.shield(exited)
 
     async def close(self) -> None:
+        self._closed = True
         await self.stop()
         if self._queue is not None:
             self._queue.put_nowait(None)

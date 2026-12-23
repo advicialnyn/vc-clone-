@@ -21,13 +21,15 @@ pub enum Screen {
     Redub,
     Design,
     Queue,
+    /// All of the app in receiver mode.
+    Receiver,
 }
 
 impl Screen {
-    /// The tab's name in `settings.json`; `None` for the welcome screen.
+    /// The tab's name in `settings.json`; `None` for the screens without tabs.
     pub fn key(self) -> Option<&'static str> {
         Some(match self {
-            Screen::Onboarding => return None,
+            Screen::Onboarding | Screen::Receiver => return None,
             Screen::Voices => "voices",
             Screen::Record => "record",
             Screen::Train => "train",
@@ -73,12 +75,15 @@ pub struct AppState {
     pub licence: crate::ui::licence::LicenceState,
     pub modules: crate::ui::modules::ModulesState,
     pub settings: crate::ui::settings::SettingsState,
+    pub receivers: crate::ui::receivers::ReceiversState,
     pub check: crate::ui::check::CheckState,
     pub api: crate::ui::api::ApiState,
     pub voiceimport: crate::ui::voiceimport::ImportState,
     pub design: crate::ui::design::DesignState,
     #[cfg_attr(feature = "appstore", expect(dead_code))]
     pub offer: crate::ui::offer::OfferState,
+    #[cfg(feature = "receivers")]
+    pub receiver: crate::ui::receiver::ReceiverState,
 }
 
 impl Default for AppState {
@@ -96,7 +101,7 @@ impl Default for AppState {
         } else {
             Screen::default()
         };
-        AppState {
+        let mut s = AppState {
             screen,
             shell,
             engine: None,
@@ -122,12 +127,17 @@ impl Default for AppState {
             licence: Default::default(),
             modules: Default::default(),
             settings: Default::default(),
+            receivers: Default::default(),
             check: Default::default(),
             api: Default::default(),
             voiceimport: Default::default(),
             design: Default::default(),
             offer: crate::ui::offer::OfferState::new(),
-        }
+            #[cfg(feature = "receivers")]
+            receiver: Default::default(),
+        };
+        crate::ui::receiver::restore(&mut s);
+        s
     }
 }
 

@@ -444,6 +444,17 @@ one file with the full licence of everything below and of every Python package a
 | `reqwest` 0.12 (asks the licence server; rustls on ring, system certificates and proxy) | MIT OR Apache-2.0 |
 | `base64`, `getrandom`, `serde`, `serde_json` | MIT OR Apache-2.0 |
 
+### Direct Rust dependencies of `mimvox-receivers` (`crates/receivers`)
+
+| Crate | Licence (crates.io) |
+| --- | --- |
+| `snow` (the encrypted connection to another computer, Noise Protocol) | MIT OR Apache-2.0 |
+| `sha2`, `blake2` (hashes) | MIT OR Apache-2.0 |
+| `getrandom`, `serde`, `serde_json`, `anyhow`, `socket2`, `tempfile`, `toml`, `windows-sys` (Windows) | MIT OR Apache-2.0 |
+| `if-addrs` (the addresses of this computer) | MIT OR BSD-3-Clause |
+| `gethostname` (the name of this computer) | Apache-2.0 |
+| `tokio`, `tokio-util` | MIT |
+
 All transitive Rust dependencies are listed in `Cargo.lock`. Generate the complete licence list of a release build
 with `cargo about` (or `cargo license`) and check it before distributing binaries.
 

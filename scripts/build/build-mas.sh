@@ -71,6 +71,8 @@ plutil -replace CFBundleVersion -string "$build" "$APP/Contents/Info.plist"
 printf 'APPL????' > "$APP/Contents/PkgInfo"
 cp "$ROOT/tools/release/icons/icon.icns" "$res/icon.icns"
 cp -R "$ROOT"/crates/desktop/macos/*.lproj "$res/"
+# It neither uses other computers nor is used by them.
+sed -i '' '/^"NSLocalNetworkUsageDescription"/d' "$res"/*.lproj/InfoPlist.strings
 rsync -a --exclude __pycache__ --exclude '*.pyc' "$ROOT/engine/src/" "$res/engine/src/"
 mkdir -p "$res/engine/vendor"
 rsync -a --exclude __pycache__ "$ROOT/engine/vendor/normox/" "$res/engine/vendor/normox/"

@@ -6,6 +6,9 @@
     <!-- Without this key macOS never asks for microphone access and hands the app silent buffers. -->
     <key>NSMicrophoneUsageDescription</key>
     <string>Mimvox records your voice from the microphone you pick to build your voice model.</string>
+    <!-- macOS 15 asks before the app reaches another computer in the home network. -->
+    <key>NSLocalNetworkUsageDescription</key>
+    <string>Mimvox connects to Mimvox on your other computers, which make speech for it.</string>
     <key>CFBundleLocalizations</key>
     <array>
         <string>en</string>

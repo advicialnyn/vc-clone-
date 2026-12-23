@@ -15,12 +15,13 @@ use serde_json::{Value, json};
 pub enum Section {
     General,
     Modules,
+    Receivers,
     /// With "Check a file", which is all of it in a build that takes no licence.
     Licence,
     Api,
 }
 
-const ALL: [Section; 4] = [Section::General, Section::Modules, Section::Licence, Section::Api];
+const ALL: [Section; 5] = [Section::General, Section::Modules, Section::Receivers, Section::Licence, Section::Api];
 
 /// settings.json key of the section left open.
 const SAVED_KEY: &str = "settings_section";
@@ -33,6 +34,7 @@ impl Section {
         match self {
             Section::General => "settings-general",
             Section::Modules => "settings-modules",
+            Section::Receivers => "settings-receivers",
             Section::Licence => "settings-licence",
             Section::Api => "settings-api",
         }
@@ -42,6 +44,7 @@ impl Section {
         match self {
             Section::General => "general",
             Section::Modules => "modules",
+            Section::Receivers => "receivers",
             Section::Licence => "licence",
             Section::Api => "api",
         }
@@ -147,6 +150,7 @@ fn show(s: &mut AppState, which: Option<Section>) {
     s.settings.open = true;
     s.settings.fold = which;
     super::modules::reset(s);
+    super::receivers::reset(s);
     super::licence::reset(s);
     super::relocate::measure_free(s);
 }
@@ -184,9 +188,10 @@ pub fn settle(s: &mut AppState) -> bool {
     false
 }
 
-fn close(s: &mut AppState) {
+pub(super) fn close(s: &mut AppState) {
     s.settings.open = false;
     super::modules::reset(s);
+    super::receivers::reset(s);
     super::licence::reset(s);
     super::check::closed(s);
     s.api.confirm_new_token = false;
@@ -231,6 +236,10 @@ pub fn overlay(s: &AppState, p: &Palette) -> Option<El> {
     } else {
         fold(Section::Licence, &t("check.title"), super::check::summary(s), super::check::section)
     };
+    let everything = !super::receiver::on(s);
+    let receivers = super::receivers::offered(s).then(|| {
+        fold(Section::Receivers, &t("receivers.title"), super::receivers::summary(s), super::receivers::section)
+    });
     let body = col()
         .key("settings-list")
         .w_full()
@@ -241,8 +250,9 @@ pub fn overlay(s: &AppState, p: &Palette) -> Option<El> {
         .scroll_edge_fade(12.0)
         .child(fold(Section::General, &t("settings.general"), general_summary(s), general_section))
         .child(fold(Section::Modules, &t("settings.modules"), super::modules::summary(s), super::modules::section))
-        .child(super::check::drops(s, p, licence))
-        .child(fold(Section::Api, "API", api_summary(s), api_section));
+        .children(receivers)
+        .children(everything.then(|| super::check::drops(s, p, licence)))
+        .children(everything.then(|| fold(Section::Api, "API", api_summary(s), api_section)));
     #[cfg(feature = "appstore")]
     let body = body.child(super::legal::card(p));
     let card = col()
@@ -325,7 +335,8 @@ fn general_section(s: &AppState, p: Palette) -> El {
         // As high as its title: the chip is taller and would widen the gap below.
         .child(setting_row(p, &t("language.choose"), "", shell::language_chip(s, p)).h(17.0))
         .child(setting_row(p, &t("settings.awake"), &t("settings.awake_detail"), awake))
-        .child(setting_row(p, &t("settings.autoplay"), &t("settings.autoplay_detail"), autoplay));
+        .child(setting_row(p, &t("settings.autoplay"), &t("settings.autoplay_detail"), autoplay))
+        .children(super::receiver::settings_row(s, p));
     let data = part(p, "settings-data", &t("settings.data"), super::relocate::section(s, &p));
     col().key("general-section").w_full().gap(14.0).child(switches).child(data)
 }
@@ -396,7 +407,7 @@ fn api_summary(s: &AppState) -> String {
     }
 }
 
-fn setting_row(p: Palette, title: &str, detail: &str, control: El) -> El {
+pub(super) fn setting_row(p: Palette, title: &str, detail: &str, control: El) -> El {
     row()
         .w_full()
         .gap(16.0)
@@ -703,7 +714,7 @@ fn notice(p: Palette, s: &AppState) -> El {
         .child(card)
 }
 
-fn demo_state(s: &mut AppState) {
+pub(super) fn demo_state(s: &mut AppState) {
     super::speak::scene_idle(s);
     super::relocate::demo(s);
     super::modules::demo(s);
@@ -816,8 +827,19 @@ pub(super) fn scene_licence(s: &mut AppState) {
     s.settings.fold = Some(Section::Licence);
 }
 
+#[cfg(feature = "receivers")]
+pub(super) fn demo_modules(s: &mut AppState) {
+    open(s);
+    s.settings.fold = Some(Section::Modules);
+}
+
 pub(super) fn scene_modules(s: &mut AppState) {
     modules_demo(s);
+}
+
+pub(super) fn scene_receivers(s: &mut AppState) {
+    demo(s);
+    s.settings.fold = Some(Section::Receivers);
 }
 
 fn scene_modules_confirm_remove(s: &mut AppState) {

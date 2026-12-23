@@ -972,7 +972,7 @@ pub fn window_drops(root: El, s: &AppState) -> El {
 
 fn on_window_drop(s: &mut AppState, files: &[PathBuf]) {
     s.formats.over = false;
-    if s.screen == Screen::Onboarding {
+    if matches!(s.screen, Screen::Onboarding | Screen::Receiver) {
         return;
     }
     super::handoff::bring_in(s, files.to_vec(), |s, files| dropped(s, &files));

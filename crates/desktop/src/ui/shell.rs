@@ -422,6 +422,7 @@ pub(super) fn all_asked() -> impl Iterator<Item = &'static Asked> {
         super::history::ASKED,
         listen::ASKED,
         super::check::ASKED,
+        super::receivers::ASKED,
     ]
     .into_iter()
     .flatten()
@@ -495,6 +496,8 @@ pub fn set_screen(s: &mut AppState, screen: Screen) {
     }
     s.screen = if screen != Screen::Onboarding && !s.shell.scripted && super::onboarding::needed(s) {
         Screen::Onboarding
+    } else if screen != Screen::Onboarding && super::receiver::on(s) {
+        Screen::Receiver
     } else {
         screen
     };
@@ -718,6 +721,7 @@ pub fn settle(s: &mut AppState, tx: &mut Tx) -> bool {
     // After the licence: a mode change that waits for a free engine goes before the next item.
     changed |= super::queue::settle(s);
     changed |= super::api::settle(s);
+    changed |= super::receiver::settle(s, tx);
     changed |= super::settings::settle(s);
     changed |= super::offer::settle(s, tx);
 
@@ -809,6 +813,7 @@ fn screens_hear(s: &mut AppState, m: &EngineMsg) {
         listen::advance(s);
     }
     super::check::on_engine(s, m);
+    super::receivers::on_engine(s, m);
     licence::on_engine(s, m);
 }
 
@@ -946,7 +951,7 @@ fn reset_warm(s: &mut AppState) {
 
 /// Once per engine start, whenever a voice becomes active. True when the "Preparing voice" state appeared.
 fn ensure_warm(s: &mut AppState) -> bool {
-    if !engine_ready(s) {
+    if !engine_ready(s) || super::receiver::on(s) {
         return false;
     }
     let Some(voice) = active_voice(s) else { return false };
@@ -979,7 +984,7 @@ fn apply_voice_list(s: &mut AppState, list: Vec<VoiceInfo>) {
     let first = std::mem::replace(&mut s.shell.first_voice_list, false);
     s.shell.voices = list;
     if first && s.screen == Screen::Onboarding && !s.shell.voices.is_empty() && !super::onboarding::needed(s) {
-        s.screen = Screen::Speak;
+        set_screen(s, Screen::Speak);
     }
 }
 
@@ -1031,6 +1036,8 @@ pub fn view(s: &AppState, cx: &mut Cx<AppState>) -> El {
             .instant_entrances()
             .child(page),
     );
+    let window_h = cx.layout_with("root", |r| r[3]);
+    s.receivers.short.set(window_h.is_some_and(|h| h < 720.0));
     // Header, background and glass panels are cached textures (`El::cache`): uncached, hovering across the window
     // on a 165 Hz display drew whole frames at 36 W on the GPU against 12 W idle.
     let overlays = overlays(s, p);
@@ -1048,7 +1055,6 @@ pub fn view(s: &AppState, cx: &mut Cx<AppState>) -> El {
         root = root.radius(WINDOW_RADIUS).clip_rounded(WINDOW_RADIUS);
     }
     // The video's picture floats over the page, under every menu and dialog.
-    let window_h = cx.layout_with("root", |r| r[3]);
     let row_h = window_h.zip(cx.layout_with(super::editor::TOOLBAR, |r| r[1])).map(|(all, top)| all - top);
     for layer in super::playbar::overlay(s, p, row_h) {
         root = root.child(layer);
@@ -1123,6 +1129,7 @@ fn body_page(s: &AppState, cx: &mut Cx<AppState>) -> El {
         Screen::Redub => super::redub::view(s, cx),
         Screen::Design => super::design::view(s, cx),
         Screen::Queue => super::queue::view::view(s, cx),
+        Screen::Receiver => super::receiver::view(s, cx),
     }
 }
 
@@ -1374,6 +1381,10 @@ fn pill_of(p: Palette, key: &'static str, parts: Vec<El>) -> El {
     group
 }
 
+fn has_tabs(s: &AppState) -> bool {
+    !matches!(s.screen, Screen::Onboarding | Screen::Receiver)
+}
+
 fn header(s: &AppState, p: Palette, insets: ChromeInsets, fit: HeaderFit) -> El {
     let mark = brand_mark(s, 32.0);
     let brand = row()
@@ -1385,10 +1396,9 @@ fn header(s: &AppState, p: Palette, insets: ChromeInsets, fit: HeaderFit) -> El 
         .children(fit.word.then(|| text("Mimvox").font(ty::TITLE).color(p.text)))
         .child(super::update::version_button(s, p));
     let engine = (!super::onboarding::folder_missing(s)).then(|| engine_part(s, p, fit));
-    // Settings, where the language is, cannot be opened before setup is done.
-    let setup = s.screen == Screen::Onboarding;
-    let language = setup.then(|| language_part(s, p, language_code()));
-    let voice = (!setup).then(|| voice_part(s, p, fit.voice_w));
+    // Settings, where the language is, cannot be opened from the screens without tabs.
+    let language = (!has_tabs(s)).then(|| language_part(s, p, language_code()));
+    let voice = has_tabs(s).then(|| voice_part(s, p, fit.voice_w));
     let pill = pill_of(p, "right-pill", [language, engine, voice].into_iter().flatten().collect());
     let (switch_l, switch_r) = match licence::switch(s, p, fit.named) {
         switch if switch_left(insets) => (switch, None),
@@ -1416,7 +1426,7 @@ fn header(s: &AppState, p: Palette, insets: ChromeInsets, fit: HeaderFit) -> El 
                 .child(left)
                 .child(el().key("header-pad-l").w(fit.balance.max(0.0)).h_full().window_drag())
                 .child(el().key("header-gap-l").grow(1.0).h_full().window_drag())
-                .child(if s.screen == Screen::Onboarding { el() } else { tabs(s, p, fit.compact, fit.names_only) })
+                .child(if has_tabs(s) { tabs(s, p, fit.compact, fit.names_only) } else { el() })
                 .child(el().key("header-gap-r").grow(1.0).h_full().window_drag())
                 .child(el().key("header-pad-r").w((-fit.balance).max(0.0)).h_full().window_drag())
                 .child(right),

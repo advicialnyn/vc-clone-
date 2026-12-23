@@ -8,7 +8,7 @@ use crate::ui::onboarding::DeviceInfo;
 use crate::ui::shell::{self, EngineStatus};
 use crate::ui::speak::{self, fmt_time, one_line};
 use crate::ui::theme::{self, Palette, ty};
-use crate::ui::{book, formats, lang, licence, modules, playbar, train};
+use crate::ui::{book, formats, lang, licence, modules, playbar, receivers, train};
 use rune::{Cx, El, GrowthSpec, ScrollSpec, col, el, row, text};
 use serde_json::json;
 use std::borrow::Cow;
@@ -213,7 +213,10 @@ fn meta(s: &AppState, item: &Item) -> String {
             parts.push(lang::name(&item.lang));
             parts.extend(item.error.clone());
         }
-        Status::Running => parts.push(lang::name(&item.lang)),
+        Status::Running => {
+            parts.push(lang::name(&item.lang));
+            parts.extend(receivers::computers(s));
+        }
         Status::Done => {
             parts.push(fmt_time(item.duration_s));
             parts.extend(item.elapsed_s.map(|e| tf("queue.made_in", &[("time", &fmt_time(e))])));
@@ -423,7 +426,7 @@ fn scene_empty(s: &mut AppState) {
 
 const YESTERDAY: &str = "Yesterday's text, made while the computer had nothing else to do.";
 
-fn scene_mixed(s: &mut AppState) {
+pub(in crate::ui) fn scene_mixed(s: &mut AppState) {
     scene_empty(s);
     let done = demo(s, YESTERDAY, "Sage", "en", "auto");
     s.queue.started(done);
@@ -689,6 +692,18 @@ mod tests {
         assert_eq!(keys(&rt, "queue-stop"), [""]);
         assert_eq!(keys(&rt, "queue-retry-"), ["3", "2"]);
         assert_eq!(keys(&rt, "queue-remove-"), ["5", "6", "3", "2", "1"]);
+    }
+
+    #[test]
+    fn the_row_of_the_text_being_read_says_how_many_computers_read_it() {
+        let _heavy = CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        let computers = crate::i18n::tn("receivers.computers", 3, &[]);
+        let rows = |rt: Runtime<AppState>| {
+            let said =
+                |e: &rune::runtime::ElementInfo| e.text.as_deref().is_some_and(|said| said.ends_with(&computers));
+            rt.elements().iter().filter(|e| said(e)).count()
+        };
+        assert_eq!((rows(drawn(scene_mixed)), rows(drawn(receivers::scene_queue))), (0, 1));
     }
 
     #[test]

@@ -1,6 +1,7 @@
 # Mimvox: licence terms for the App Store version
 
-Valid from 20 December 2026
+Valid from the day the next version of Mimvox after 0.13.3 comes out. Until then the
+[text valid from 20 December 2026](https://github.com/tarpetos/mimvox/blob/fe576346/APP-STORE-LICENSE.md) applies.
 
 ## In short
 
@@ -39,7 +40,9 @@ This summary helps you find your way. The sections below are what counts.
 4. Mimvox unlocks it through the App Store. Our own server is not needed for it.
 5. **In the other version of Mimvox.** With "Save licence file" in Settings you get a licence file for Mimvox outside
    the App Store, for example on Windows or Linux. It is active on one such computer at a time, beside your Macs, and
-   you can move it as often as you like. Do not give the file to others or publish it.
+   you can move it as often as you like. Other computers that only make speech for that computer do not count as
+   computers here: they need no licence of their own, and there may be any number of them. Do not give the file to
+   others or publish it.
 6. **With a licence from the Mimvox website.** If you bought a commercial licence there, you can sign in with the email
    address you bought it with instead of buying again. That licence keeps its own terms, which came with it by email:
    it is active on one computer at a time.

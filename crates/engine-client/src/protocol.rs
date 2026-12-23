@@ -941,6 +941,7 @@ pub enum EngineEvent {
         job: Option<String>,
         error: EngineError,
     },
+    Receivers(Receivers),
     /// The end of a job of any kind that did not say it itself.
     JobError {
         job: Option<String>,
@@ -972,7 +973,7 @@ impl EngineEvent {
             | Self::WatermarkDone { job, .. }
             | Self::WatermarkError { job, .. }
             | Self::JobError { job, .. } => job.as_deref(),
-            Self::VoiceWarm(_) => None,
+            Self::VoiceWarm(_) | Self::Receivers(_) => None,
             Self::Other(e) => e.job.as_deref(),
         }
     }
@@ -1004,6 +1005,7 @@ impl Event {
             "watermark.progress" => data(self).map(|progress| EngineEvent::WatermarkProgress { job, progress }),
             "watermark.done" => data(self).map(|done| EngineEvent::WatermarkDone { job, done }),
             "watermark.error" => data(self).map(|error| EngineEvent::WatermarkError { job, error }),
+            "receivers" => data(self).map(EngineEvent::Receivers),
             "job.error" => data(self).map(|error| EngineEvent::JobError { job, error }),
             _ => None,
         };
@@ -1949,6 +1951,81 @@ pub fn outputs_list(kind: &str, limit: u32, before: Option<f64>) -> Request {
     ("outputs.list", params)
 }
 
+/// Another computer that makes speech for this one, or another card of this one.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Receiver {
+    pub id: String,
+    /// `mimvox://<host>:<port>` without the code, or `mimvox-card://<n>`.
+    #[serde(default)]
+    pub address: String,
+    #[serde(default)]
+    pub name: String,
+    #[serde(default)]
+    pub on: bool,
+    #[serde(default)]
+    pub connected: bool,
+    /// Why it is not connected: `unreachable`, `closed`, `firewall`, `silent`, `not_allowed`, `lost`, `refused`,
+    /// `protocol` or `busy`.
+    #[serde(default)]
+    pub reason: Option<String>,
+    /// The Mimvox it helps when the reason is `busy`.
+    #[serde(default)]
+    pub by: Option<String>,
+    #[serde(default, deserialize_with = "de::string_or_none")]
+    pub system: Option<String>,
+    #[serde(default, deserialize_with = "de::string_or_none")]
+    pub device: Option<String>,
+    #[serde(default)]
+    pub models: Vec<ReceiverModel>,
+    #[serde(default)]
+    pub busy: bool,
+    #[serde(default, deserialize_with = "de::u32_or_zero")]
+    pub blocks: u32,
+    /// Seconds of speech it made since the engine started.
+    #[serde(default, deserialize_with = "de::f32_or_zero")]
+    pub speech_s: f32,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct ReceiverModel {
+    pub id: String,
+    #[serde(default)]
+    pub status: String,
+}
+
+/// A graphics card of this computer that the engine does not use itself.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct OtherCard {
+    pub address: String,
+    #[serde(default)]
+    pub name: String,
+}
+
+/// The answer of every `receivers.*` method, and the `receivers` event.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Receivers {
+    pub receivers: Vec<Receiver>,
+    #[serde(default)]
+    pub cards: Vec<OtherCard>,
+}
+
+pub fn receivers_list() -> Request {
+    ("receivers.list", json!({}))
+}
+
+/// The address with its code. One already in the list gets the new code.
+pub fn receivers_add(address: &str) -> Request {
+    ("receivers.add", json!({ "address": address }))
+}
+
+pub fn receivers_set(id: &str, on: bool) -> Request {
+    ("receivers.set", json!({ "id": id, "on": on }))
+}
+
+pub fn receivers_remove(id: &str) -> Request {
+    ("receivers.remove", json!({ "id": id }))
+}
+
 /// Answers `{path, path_play}`.
 pub fn outputs_play(path: &crate::path::FullPath) -> Request {
     ("outputs.play", json!({ "path": path }))
@@ -1983,6 +2060,19 @@ mod tests {
         let error = event("watermark.error", json!({ "code": "cancelled", "message": "Stopped." }));
         assert_eq!(error.job(), Some("job-7"));
         assert!(matches!(error, EngineEvent::WatermarkError { error, .. } if error.code == "cancelled"));
+    }
+
+    #[test]
+    fn the_list_of_receivers_is_typed_and_takes_nulls() {
+        let data = json!({ "receivers": [{
+            "id": "r1", "address": "mimvox://192.168.1.7:7862", "name": "Study", "on": true, "connected": false,
+            "reason": "busy", "by": "Laptop", "system": null, "device": null, "models": [], "busy": false,
+            "blocks": 3, "speech_s": 61.5,
+        }] });
+        let EngineEvent::Receivers(list) = event("receivers", data) else { panic!() };
+        let r = &list.receivers[0];
+        assert_eq!((r.name.as_str(), r.by.as_deref(), r.device.as_deref()), ("Study", Some("Laptop"), None));
+        assert_eq!((r.blocks, r.speech_s, list.cards.len()), (3, 61.5, 0));
     }
 
     #[test]

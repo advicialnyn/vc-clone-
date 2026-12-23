@@ -75,7 +75,7 @@ fn unix_now() -> u64 {
 }
 
 fn wanted(s: &AppState) -> bool {
-    licence::available(s) && licence::number(s).is_none()
+    licence::available(s) && licence::number(s).is_none() && !super::receiver::on(s)
 }
 
 fn free(s: &AppState) -> bool {

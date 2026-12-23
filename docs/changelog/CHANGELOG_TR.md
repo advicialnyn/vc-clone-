@@ -102,6 +102,14 @@
 * **Kitaptaki emin olunmayan sayıların nasıl okunacağını seçin:** **Normox** açıkken Kitap, Normox'un emin olmadığı
   yerleri gösterir. Kitap okunmadan önce başka bir okunuş seçin veya kendinizinkini yazın. Kitabın metninde rakamlar
   kalır.
+* **Diğer bilgisayarlar yardım edebilir:** başka bir bilgisayardaki Mimvox ya da bu bilgisayardaki ikinci bir ekran
+  kartı bu bilgisayar için konuşma oluşturabilir; böylece bir kitap, dublaj veya uzun metin aynı anda birkaçında
+  hazırlanır. Diğer bilgisayarda **Başka bir Mimvox'a yardım et** seçeneğini açın ve gösterdiği adresi burada
+  **Ayarlar** > **Diğer bilgisayarlar** bölümüne yapıştırın. Metinler ve ses klibi oraya şifreli bir bağlantıyla gider.
+  O bilgisayar kaybolursa iş burada sürer. Bir güvenlik duvarı engel olabilecekse iki bilgisayar da bunu söyler. Diğer
+  bilgisayarları kullanmak için bu bilgisayarda ticari lisans gerekir: bir lisans istediğiniz kadar bilgisayara yeter,
+  yardım eden bilgisayarlara ise gerekmez. İkinci bir ekran kartı için lisans gerekmez.
+* **Ekransız bir bilgisayardan yardım:** `mimvox-server receive` aynı işi bir sunucuda yapar, Docker imajı da öyle.
 
 ## 0.13.3
 

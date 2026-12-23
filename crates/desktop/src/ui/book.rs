@@ -2624,7 +2624,7 @@ pub fn preset(s: &AppState, job: Job) -> String {
 }
 
 pub fn note_speed(s: &mut AppState, preset: String, rtf: f32) {
-    if rtf <= 0.0 {
+    if rtf <= 0.0 || super::receivers::note_speed(s, &preset, rtf) {
         return;
     }
     let slot = s.book.rates.entry(preset).or_insert(rtf);
@@ -2642,7 +2642,8 @@ pub fn rate_of(s: &AppState, preset: &str) -> Option<super::speed::Rate> {
     let omnivoice = matches!(words.next(), Some("auto" | "omnivoice"));
     let fast = words.next() == Some("Fast");
     let device = s.onboarding.device.as_ref().filter(|_| omnivoice);
-    super::speed::rate(s.book.rates.get(preset).copied(), device, fast)
+    let measured = super::receivers::rate(s, preset).or_else(|| s.book.rates.get(preset).copied());
+    super::speed::rate(measured, device, fast)
 }
 
 /// With no-break spaces, so a line never ends between a number and its unit.
@@ -3563,7 +3564,10 @@ fn project_bar(s: &AppState, p: Palette, b: &BookSummary) -> El {
             match s.book.stopping {
                 Some("pause") => t("book.pausing"),
                 Some(_) => t("book.cancelling"),
-                None => t("book.reading"),
+                None => {
+                    let others = super::receivers::computers(s);
+                    [t("book.reading")].into_iter().chain(others).collect::<Vec<_>>().join(" · ")
+                }
             },
             t("book.reading_hint"),
         ),

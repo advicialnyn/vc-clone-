@@ -17,6 +17,7 @@ Only the [latest release](https://github.com/tarpetos/mimvox/releases/latest) ge
 For example:
 
 - the local API or the MCP server lets in a program, a web page or a computer that has no token;
+- a computer that helps another Mimvox lets in one that does not have its code, or shows it more than the port;
 - the app installs an update, a module or a model that was tampered with;
 - a file you open (audio, video, a book, a voice) runs code or writes outside Mimvox's folders.
 

@@ -27,6 +27,7 @@ class SynthParams:
     reference_text: str | None = None
     style: str | None = None  # a style mark the model uses, for the whole text
     timbre: str | Path | None = None  # dots.tts: speak in this clip's voice, with the reference's pronunciation
+    auto_stress: bool = True  # False: no Ukrainian stress from HolosTTS's dictionary, whatever the environment says
 
 
 class TtsBackend(abc.ABC):
@@ -39,6 +40,7 @@ class TtsBackend(abc.ABC):
     designs: bool = False
     copies_accent: bool = True  # False: the reference clip gives only the timbre
     marks: frozenset[str] = frozenset(marks.SPEEDS)
+    transcript: bool = False  # clones from the clip and the text said in it
     ran_short = False  # ran out of memory: Auto tries the other models first until it is named again
 
     @abc.abstractmethod
@@ -56,6 +58,9 @@ class TtsBackend(abc.ABC):
     def blocked(self) -> bool:
         """Its own licence forbids the commercial use the engine runs for."""
         return components.blocked(self.component or self.name)
+
+    def personal_only(self) -> bool:
+        return (self.component or self.name) in licence.BLOCKED
 
     def check_allowed(self) -> None:
         if self.blocked():
@@ -77,6 +82,20 @@ class TtsBackend(abc.ABC):
 
     async def close(self) -> None:  # noqa: B027
         """Stop any process the backend started and await its exit."""
+
+    def loaded(self) -> bool:
+        """False when the next request loads the model first."""
+        return True
+
+    async def prepare(self) -> None:  # noqa: B027
+        """Load the model, as its next request would."""
+
+    def on_cpu(self) -> bool:
+        """Much slower than on a graphics card."""
+        return False
+
+    async def try_card_again(self) -> None:  # noqa: B027
+        """The next request goes to the graphics card again after the model had no room there."""
 
     def count_tokens(self, text: str) -> int:
         return max(1, len(text) // 3)

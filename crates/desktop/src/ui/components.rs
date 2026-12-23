@@ -37,6 +37,22 @@ pub mod icons {
         r#"<rect x="4" y="4" width="8" height="8" rx="1.6"/><path d="M6.6 6.6H9.4V9.4H6.6ZM6 1.8V4M10 1.8V4M6 12V14.2M10 12V14.2M1.8 6H4M1.8 10H4M12 6H14.2M12 10H14.2"/>"#
     );
     stroke_icon!(
+        COMPUTER,
+        "computer",
+        r#"<rect x="2" y="2.6" width="12" height="8.4" rx="1.4"/><path d="M5.6 13.6H10.4M8 11V13.6"/>"#
+    );
+    stroke_icon!(
+        LAPTOP,
+        "laptop",
+        r#"<rect x="3.2" y="3.4" width="9.6" height="6.8" rx="1.2"/><path d="M1.6 12.8H14.4"/>"#
+    );
+    #[cfg(feature = "receivers")]
+    stroke_icon!(
+        COMPUTERS,
+        "computers",
+        r#"<path d="M4.4 9.4H3A1.2 1.2 0 0 1 1.8 8.2V3.8A1.2 1.2 0 0 1 3 2.6H9.8A1.2 1.2 0 0 1 11 3.8V4.4"/><rect x="6.2" y="6.4" width="8" height="5.4" rx="1.1"/><path d="M8.6 13.8H11.8"/>"#
+    );
+    stroke_icon!(
         BRAIN,
         "brain",
         r#"<path d="M6.9 3.1C6.3 2.4 5 2.5 4.6 3.5C3.2 3.6 2.4 5 3 6.2C2 7 2.1 8.9 3.2 9.4C2.9 10.9 4 12.3 5.4 12.1C5.9 13 6.6 13.1 6.9 12.7Z"/><path d="M9.1 3.1C9.7 2.4 11 2.5 11.4 3.5C12.8 3.6 13.6 5 13 6.2C14 7 13.9 8.9 12.8 9.4C13.1 10.9 12 12.3 10.6 12.1C10.1 13 9.4 13.1 9.1 12.7Z"/><path d="M4.6 3.5C4.5 4.4 5 5 5.6 5.2M3.2 9.4C4.1 9.5 4.8 9 5 8.2"/><path d="M11.4 3.5C11.5 4.4 11 5 10.4 5.2M12.8 9.4C11.9 9.5 11.2 9 11 8.2"/>"#

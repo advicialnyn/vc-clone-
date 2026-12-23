@@ -48,6 +48,7 @@ PAGE = 4096
 WIN_KILL_CODE = 0xC0000017  # STATUS_NO_MEMORY
 LINUX_OOM_SCORE_ADJ = 500  # raising it needs no privileges
 SCOPED = "MIMVOX_MEMORY_SCOPE"
+CGROUPS = Path("/sys/fs/cgroup")
 FOOTPRINTS = "MIMVOX_FOOTPRINTS"  # read by scripts/build/sandbox_sitecustomize.py
 # Exit codes of a Windows process whose allocation failed in native code (measured: VoxCPM2 under the job cap).
 WIN_ALLOC_CRASH = {0xC0000005, 0xC0000017, 0xC0000409}
@@ -649,11 +650,19 @@ def _query() -> Any:
         return None
 
 
-def _own_cgroup() -> Path | None:
-    for line in Path("/proc/self/cgroup").read_text(encoding="ascii").splitlines():
+def _text_of_own_group() -> str:
+    return Path("/proc/self/cgroup").read_text(encoding="ascii")
+
+
+def _own_cgroup(scoped: bool) -> Path | None:
+    """The engine's scope, or the container it runs in, whose own waits are not those of the computer's other users.
+    Only a container sees its group as the root and has a limit there."""
+    for line in _text_of_own_group().splitlines():
         if line.startswith("0::"):
-            path = Path("/sys/fs/cgroup") / line[3:].lstrip("/")
-            return path if path.name.startswith("run-") and (path / "memory.max").is_file() else None
+            inside = line[3:].strip("/")
+            own = inside.rpartition("/")[2].startswith("run-") if scoped else not inside
+            path = CGROUPS / inside
+            return path if own and all((path / f"memory.{f}").is_file() for f in ("max", "pressure")) else None
     return None
 
 
@@ -668,11 +677,12 @@ def _oom_kills() -> int:
 
 
 def _setup_linux() -> None:
-    cgroup = _own_cgroup() if os.environ.get(SCOPED) else None
+    scoped = bool(os.environ.get(SCOPED))
+    cgroup = _own_cgroup(scoped)
     if cgroup is not None:
         _job["cgroup"] = str(cgroup)
         override = os.environ.get("MIMVOX_RAM_LIMIT_GB")
-        if override:
+        if override and scoped:
             (cgroup / "memory.max").write_text(str(int(float(override) * 2**30)), encoding="ascii")
             log.info("memory cap %s GB (MIMVOX_RAM_LIMIT_GB)", override)
     else:

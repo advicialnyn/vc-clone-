@@ -634,26 +634,37 @@ pub fn view(s: &AppState, cx: &mut Cx<AppState>) -> El {
     let p = theme::palette(s, cx);
     let o = &s.onboarding;
 
+    let choice = super::receiver::setup_choice(s, p).filter(|_| !folder_missing(s));
     let hero = row().w_full().gap(16.0).center_y().child(crate::ui::shell::brand_mark(s, 56.0)).child(
         col()
+            .grow(1.0)
+            .min_w(0.0)
             .gap(4.0)
-            .child(text(t("onboarding.welcome")).font(ty::DISPLAY).color(p.text))
-            .child(text("Mimvox").font(ty::TITLE).color(p.text_dim)),
+            .child(text(t("onboarding.welcome")).font(ty::DISPLAY).color(p.text).wrap())
+            .children(
+                choice.as_ref().map(|_| text(t("receiver.setup_question")).font(ty::BODY).color(p.text_dim).wrap()),
+            ),
     );
 
-    let intro = text(t("onboarding.intro")).font(ty::BODY).color(p.text_dim).wrap();
+    let receiver = super::receiver::on(s);
+    let intro = if receiver { t("receiver.setup_intro") } else { t("onboarding.intro") };
+    let intro = (receiver || choice.is_none()).then(|| text(intro).font(ty::BODY).color(p.text_dim).wrap());
 
     let steps = row()
         .w_full()
-        .gap(12.0)
+        .gap(24.0)
+        .items_start()
         .child(step(&p, 1, &t("onboarding.step_record"), &t("onboarding.step_record_sub")))
         .child(step(&p, 2, &t("onboarding.step_train"), &t("onboarding.step_train_sub")))
         .child(step(&p, 3, &t("onboarding.step_speak"), &t("onboarding.step_speak_sub")));
 
-    let mut page = col().w_full().gap(18.0).child(kit::panel(&p).gap(18.0).child(hero).child(intro).child(steps));
+    let top =
+        kit::panel(&p).gap(18.0).child(hero).children(choice).children(intro).children((!receiver).then_some(steps));
+    let mut page = col().w_full().gap(18.0).child(top);
     page = page.child(engine_card(&p, s));
 
-    if folder_missing(s) {
+    // In receiver mode its page opens by itself.
+    if folder_missing(s) || receiver {
         return kit::page(page);
     }
     let ready = o.runtime_present;
@@ -671,23 +682,21 @@ pub fn view(s: &AppState, cx: &mut Cx<AppState>) -> El {
 }
 
 fn step(p: &Palette, n: u32, title: &str, sub: &str) -> El {
-    col()
-        .grow(1.0)
-        .min_w(0.0)
-        .gap(8.0)
-        .padding(14.0)
-        .radius(radius::CARD)
-        .fill(p.well)
-        .border(1.0, p.well_rim)
-        .child(
-            el().size(24.0, 24.0)
-                .radius(radius::CONTROL)
-                .center()
-                .fill(p.accent.alpha(0.25))
-                .child(text(n.to_string()).font(ty::LABEL).color(p.accent)),
-        )
-        .child(text(title.to_string()).font(ty::TITLE).color(p.text))
-        .child(text(sub.to_string()).font(ty::CAPTION).color(p.text_dim).wrap())
+    let number = el()
+        .size(24.0, 24.0)
+        .radius(radius::CONTROL)
+        .center()
+        .fill(p.accent.alpha(0.18))
+        .child(text(n.to_string()).font(ty::LABEL).color(p.accent));
+    row().grow(1.0).w(0.0).gap(10.0).items_start().child(number).child(
+        col()
+            .grow(1.0)
+            .min_w(0.0)
+            .gap(3.0)
+            .pt(2.0)
+            .child(text(title.to_string()).font(ty::TITLE).color(p.text).wrap())
+            .child(text(sub.to_string()).font(ty::CAPTION).color(p.text_dim).wrap()),
+    )
 }
 
 /// The App Store build's data folder is its container.
@@ -875,7 +884,7 @@ fn kv(p: &Palette, k: &str, v: String) -> El {
         .child(text(v).font(ty::BODY).color(p.text).grow(1.0).min_w(0.0).truncate())
 }
 
-fn base(s: &mut AppState) {
+pub(super) fn base(s: &mut AppState) {
     s.screen = Screen::Onboarding;
     s.shell.set_engine(ShellEngine::Unavailable { reason: super::shell::NOT_INSTALLED.into() });
     s.onboarding = OnboardingState {
@@ -892,7 +901,7 @@ fn base(s: &mut AppState) {
     s.onboarding.free_space = Some((loc, Some(412_300_000_000)));
 }
 
-fn device(backend: &str, name: &str, vram: f32) -> Option<DeviceInfo> {
+pub(super) fn device(backend: &str, name: &str, vram: f32) -> Option<DeviceInfo> {
     Some(DeviceInfo {
         backend: Some(backend.into()),
         name: Some(name.into()),

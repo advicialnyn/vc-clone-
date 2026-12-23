@@ -112,14 +112,14 @@ def _pieces(text):
     yield piece
 
 
-def normalize(text, lang, *, backend=None):
+def normalize(text, lang, *, backend=None, auto_stress=True):
     lang = (lang or "").lower()
     if len(text) <= PIECE:
-        return _normalize(text, lang, backend)
-    return " ".join(_normalize(piece.strip(), lang, backend) for piece in _pieces(text))
+        return _normalize(text, lang, backend, auto_stress)
+    return " ".join(_normalize(piece.strip(), lang, backend, auto_stress) for piece in _pieces(text))
 
 
-def _normalize(text, lang, backend):
+def _normalize(text, lang, backend, auto_stress):
     text = unicodedata.normalize("NFC", text).replace(_HELD, "")
     phonemes = _PHONEMES.findall(text)
     text, words, marks = _stress.take_marks(_PHONEMES.sub(_HELD, text), lang)
@@ -128,7 +128,7 @@ def _normalize(text, lang, backend):
     # the case, but followed U+0301 more often (blind tests: 74 of 88 words to 54 in Russian, 8 of 8 to 4 in Ukrainian).
     acute = backend in ("chatterbox", "holos", "zonos")
     text = _stress.put_marks(text, words, marks, acute=acute)
-    if backend != "holos":
+    if auto_stress and backend != "holos":
         text = _stress.auto(text, lang)
     if backend == "chatterbox" and lang == "tr":
         text = text.replace("İ", "i").replace("I", "ı")

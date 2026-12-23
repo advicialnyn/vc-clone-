@@ -3,6 +3,7 @@ plain ``def`` handlers run on the IO pool. Only ``server.py`` may write to stdou
 
 from __future__ import annotations
 
+import contextvars
 import errno
 import inspect
 import logging
@@ -14,7 +15,7 @@ from .i18n import t
 
 Handler = Callable[["Context", dict[str, Any]], dict[str, Any] | Awaitable[dict[str, Any]]]
 _METHODS: dict[str, Handler] = {}
-
+REQUEST: contextvars.ContextVar[Any] = contextvars.ContextVar("mimvox_request", default=None)  # its id
 
 log = logging.getLogger("mimvox.engine")
 

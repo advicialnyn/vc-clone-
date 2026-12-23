@@ -327,6 +327,18 @@ async fn tools_files_and_resources() {
     assert_eq!(res["structuredContent"]["error"]["http_status"], 404);
     assert!(res["content"][0]["text"].as_str().unwrap().contains("no.such.method"), "{res}");
 
+    let address = "mimvox://192.0.2.1:7862/AAAAA-AAAAA-AAAAA-AAAAA-AAAAA-A";
+    for (method, params) in [
+        ("receivers.add", json!({ "address": address })),
+        (" receivers.add ", json!({ "address": address })),
+        ("receivers.set", json!({ "id": "x", "on": true })),
+    ] {
+        let res = mcp.err("engine_call", json!({ "method": method, "params": params })).await;
+        assert_eq!(res["structuredContent"]["error"]["code"], "forbidden", "{method}");
+    }
+    let receivers = mcp.ok("engine_call", json!({ "method": "receivers.list" })).await;
+    assert_eq!(receivers["receivers"], json!([]));
+
     let voices = mcp.ok("list_voices", json!({})).await;
     assert_eq!(voices["voices"][0]["id"], "fake-voice");
 

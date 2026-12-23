@@ -214,7 +214,7 @@ mod tests {
     }
 
     #[test]
-    fn every_language_has_its_menu_line_and_microphone_prompt() {
+    fn every_language_has_its_menu_line_and_its_macos_prompts() {
         use crate::i18n::Lang;
         let dir = Path::new(env!("CARGO_MANIFEST_DIR"));
         let entry = include_str!("../mimvox.desktop");
@@ -222,7 +222,10 @@ mod tests {
         for lang in Lang::ALL {
             let code = lang.code();
             let prompt = std::fs::read_to_string(dir.join(format!("macos/{code}.lproj/InfoPlist.strings"))).unwrap();
-            assert!(prompt.starts_with("\"NSMicrophoneUsageDescription\" = \""), "{code}");
+            for key in ["NSMicrophoneUsageDescription", "NSLocalNetworkUsageDescription"] {
+                assert!(prompt.lines().any(|line| line.starts_with(&format!("\"{key}\" = \""))), "{code} {key}");
+                assert!(plist.contains(&format!("<key>{key}</key>")), "{key}");
+            }
             assert!(plist.contains(&format!("<string>{code}</string>")), "{code}");
             if lang != Lang::En {
                 let locale = if lang == Lang::ZhHans { "zh_CN".to_owned() } else { code.replace('-', "_") };

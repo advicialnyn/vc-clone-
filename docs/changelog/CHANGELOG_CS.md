@@ -95,6 +95,13 @@
   použití se stáhnou jeho modely (27 MB) a Mimvox je pak udržuje aktuální.
 * **Vyberte, jak číst nejistá čísla v knize:** se zapnutým **Normox** ukáže Kniha místa, kterými si Normox není jistý.
   Než se kniha načte, vyberte jinou podobu nebo napište vlastní. V textu knihy číslice zůstanou.
+* **Další počítače mohou pomáhat:** Mimvox na jiném počítači nebo druhá grafická karta v tomto může vytvářet řeč pro
+  tento počítač, takže kniha, dabing nebo dlouhý text vzniká na několika najednou. Na druhém počítači zapněte **Pomáhat
+  jinému Mimvoxu** a zobrazenou adresu vložte tady, v **Nastavení** > **Další počítače**. Texty a hlasová ukázka tam
+  jdou šifrovaným spojením. Když druhý počítač zmizí, práce pokračuje tady. Oba počítače řeknou, když může překážet
+  firewall. Pomoc dalších počítačů vyžaduje na tomto počítači komerční licenci: jedna stačí pro libovolný počet a
+  počítače, které pomáhají, žádnou nepotřebují. Druhá grafická karta licenci nepotřebuje.
+* **Pomoc od počítače bez obrazovky:** `mimvox-server receive` dělá totéž na serveru, stejně jako obraz pro Docker.
 
 ## 0.13.3
 

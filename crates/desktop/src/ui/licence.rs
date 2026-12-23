@@ -251,8 +251,13 @@ pub fn personal_only(s: &AppState, item: Item) -> Option<String> {
 
 /// The engine names what it blocks in Commercial mode only; the API's table holds for both modes.
 fn forbidden(s: &AppState, id: &str) -> bool {
+    SPEECH_MODELS.contains(&id) && !allowed(id) || s.shell.blocked.iter().any(|b| b == id)
+}
+
+/// Whether `id` is a voice model that Commercial mode may use.
+pub fn allowed(id: &str) -> bool {
     static ALLOWED: LazyLock<Vec<String>> = LazyLock::new(mimvox_api::commercial_voice_models);
-    SPEECH_MODELS.contains(&id) && !ALLOWED.iter().any(|a| a == id) || s.shell.blocked.iter().any(|b| b == id)
+    ALLOWED.iter().any(|a| a == id)
 }
 
 fn allowed_models(s: &AppState) -> impl Iterator<Item = &'static str> {
@@ -832,7 +837,8 @@ fn restore(s: &mut AppState, state: Option<State>) {
 }
 
 fn shown(s: &AppState) -> bool {
-    s.licence.available && s.screen != Screen::Onboarding
+    let there = s.screen != Screen::Onboarding && (s.screen != Screen::Receiver || commercial(s));
+    s.licence.available && there
 }
 
 static BRIEFCASE: rune::Icon = rune::Icon {
@@ -1025,6 +1031,19 @@ fn buy_button(p: Palette, key: &str) -> Option<El> {
 #[cfg(feature = "appstore")]
 fn buy_button(_: Palette, _: &str) -> Option<El> {
     None
+}
+
+/// The way to Commercial mode from what needs it. `None` in a build that knows no licence.
+pub fn way(s: &AppState, p: Palette) -> Option<El> {
+    if !available(s) {
+        return None;
+    }
+    let none = number(s).is_none();
+    let said = if none { t("licence.offer_see") } else { t("licence.turn_on") };
+    let go = Button::new(said).primary().key("licence-way").on_press(|s| choose(s, true)).build(p);
+    let have = none.then(|| load_button(s, p, "licence-way-load", waits(s).is_none())).flatten();
+    let buttons = row().gap(8.0).child(go).children(have);
+    Some(col().key("licence-ways").gap(10.0).child(buttons).children(progress(s, p)))
 }
 
 /// What the last attempt came to, or that one is under way.
@@ -1307,7 +1326,6 @@ pub(super) fn demo(s: &mut AppState, active: bool, commercial: bool) {
 }
 
 /// A build that can sell a licence, without one.
-#[cfg(not(feature = "appstore"))]
 pub(super) fn demo_none(s: &mut AppState) {
     demo(s, false, false);
     s.licence.licence = None;

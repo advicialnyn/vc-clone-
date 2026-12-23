@@ -5,7 +5,7 @@ pub mod view;
 
 use super::components::Tone;
 use super::shell::{self, EngineStatus};
-use super::{events, history, modules, playbar, speak};
+use super::{events, history, modules, playbar, receiver, speak};
 use crate::engine::EngineMsg;
 use crate::engine::path::FullPath;
 use crate::engine::protocol::NativeVoice;
@@ -541,6 +541,7 @@ pub fn pump(s: &mut AppState) -> bool {
         || !matches!(s.shell.engine, EngineStatus::Ready { .. })
         || s.queue.running().is_some()
         || modules::busy_job(s).is_some()
+        || receiver::on(s)
     {
         return false;
     }

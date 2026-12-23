@@ -92,7 +92,8 @@ depends = [
 
 [macos]
 minimum-system-version = "13.0"
-# Merged into the generated Info.plist: NSMicrophoneUsageDescription, without which macOS gives the app silent input.
+# Merged into the generated Info.plist: NSMicrophoneUsageDescription, without which macOS gives the app silent input, and
+# NSLocalNetworkUsageDescription.
 info-plist-path = "Info.plist"
 # Hardened-runtime entitlements for signed builds (microphone access).
 entitlements = "entitlements.plist"

@@ -1,0 +1,66 @@
+from __future__ import annotations
+
+import asyncio
+from collections import deque
+from collections.abc import AsyncIterator, Callable, Coroutine
+from types import TracebackType
+from typing import Any, Self
+
+from .lanes import LANES
+
+
+class Ahead[T]:
+    """Blocks of speech made up to ``width()`` at once and used in the order they were asked for. One task asks inside
+    ``async with``, another iterates; the first block that fails ends both, and leaving stops the blocks still made."""
+
+    def __init__(self, width: Callable[[], int]) -> None:
+        self._width = width
+        self._blocks: deque[asyncio.Task[T]] = deque()  # asked for and not used yet
+        self._all_asked = False
+        self._changed = asyncio.Event()
+
+    async def ask(self, block: Coroutine[Any, Any, T]) -> None:
+        """Returns once there is room for the next one."""
+        task = asyncio.ensure_future(block)
+        task.add_done_callback(lambda _: self._changed.set())
+        self._blocks.append(task)
+        await self._until(self._room)
+
+    def _room(self) -> bool:
+        width = self._width()
+        return sum(not b.done() for b in self._blocks) < width and len(self._blocks) < 3 * width
+
+    async def _until(self, met: Callable[[], bool]) -> None:
+        while True:
+            for b in self._blocks:
+                if b.done():
+                    b.result()
+            if met():
+                return
+            self._changed.clear()
+            await self._changed.wait()
+
+    async def __aiter__(self) -> AsyncIterator[T]:
+        while True:
+            await self._until(lambda: self._blocks[0].done() if self._blocks else self._all_asked)
+            if not self._blocks:
+                return
+            block = self._blocks.popleft()
+            self._changed.set()
+            yield block.result()
+
+    async def __aenter__(self) -> Self:
+        LANES.listeners.add(self._changed.set)
+        return self
+
+    async def __aexit__(self, kind: type[BaseException] | None, _exc: object, _tb: TracebackType | None) -> None:
+        try:
+            if kind is None:
+                self._all_asked = True
+                self._changed.set()
+                await self._until(lambda: all(b.done() for b in self._blocks))
+        finally:
+            LANES.listeners.discard(self._changed.set)
+            for b in self._blocks:
+                b.cancel()
+            await asyncio.gather(*self._blocks, return_exceptions=True)

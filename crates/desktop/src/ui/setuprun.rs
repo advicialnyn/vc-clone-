@@ -453,6 +453,18 @@ pub fn ask_sizes_again(s: &mut AppState) {
     }
 }
 
+/// What setup leaves out changed, and the sizes with it.
+#[cfg(feature = "receivers")]
+pub fn measure_again(s: &mut AppState) {
+    stop_measuring();
+    s.setup.sizes.remove("speech");
+    s.setup.sizes_asked = false;
+}
+
+fn for_receiver(s: &AppState) -> Option<OsString> {
+    super::receiver::on(s).then(|| "--receiver".into())
+}
+
 /// Asks setup for the sizes once a screen shows them.
 pub fn settle(s: &mut AppState) -> bool {
     if restart_when_idle(s) {
@@ -482,7 +494,8 @@ fn measure(s: &mut AppState) -> bool {
         handed_dir(&super::onboarding::data_dir()).ok().flatten()
     };
     let Some(dir) = dir else { return false };
-    let spawned = command(&base_args(&dir, vec!["--sizes".into()])).and_then(|mut c| {
+    let more = std::iter::once("--sizes".into()).chain(for_receiver(s)).collect();
+    let spawned = command(&base_args(&dir, more)).and_then(|mut c| {
         keep_in(&mut c, &dir);
         c.stderr(Stdio::null()).spawn().map_err(|e| e.to_string())
     });
@@ -528,10 +541,11 @@ fn keeps_engine(s: &AppState, adding: Option<&str>) -> bool {
 }
 
 /// Does nothing while one runs.
-fn start_with(s: &mut AppState, more: Vec<OsString>, adding: Option<String>, data_dir: &Path) {
+fn start_with(s: &mut AppState, mut more: Vec<OsString>, adding: Option<String>, data_dir: &Path) {
     if running(s) || s.shell.scripted() {
         return;
     }
+    more.extend(for_receiver(s));
     *CANCELLED.lock().unwrap_or_else(|e| e.into_inner()) = false;
     stop_measuring();
     // Setup may update the engine's environment, and Windows refuses to replace files a running engine holds open.
@@ -1180,26 +1194,30 @@ pub fn chooser(s: &AppState, p: Palette) -> El {
             .child(text(c.what()).font(ty::CAPTION).color(p.text_faint).wrap().pl(32.0))
     };
     let mut list = col().key("setup-components").w_full().gap(10.0);
-    let speech = COMPONENTS.iter().filter(|c| c.id == "speech");
-    for c in speech {
-        list = list.child(row_for(c));
+    let receiver = super::receiver::on(s);
+    if !receiver {
+        list = list.children(component("speech").map(row_for));
     }
     list = list.child(text(t("setup.models_heading")).font(ty::OVERLINE).color(p.text_faint).pt(4.0));
-    for c in COMPONENTS.iter().filter(|c| SPEECH_MODELS.contains(&c.id)) {
+    let offered = move |id: &str| id != "speech" && (!receiver || super::receiver::needs(id));
+    for c in COMPONENTS.iter().filter(|c| offered(c.id) && SPEECH_MODELS.contains(&c.id)) {
         list = list.child(row_for(c));
     }
-    list = list.child(text(t("setup.more_heading")).font(ty::OVERLINE).color(p.text_faint).pt(4.0));
-    for c in COMPONENTS.iter().filter(|c| c.id != "speech" && !SPEECH_MODELS.contains(&c.id)) {
+    if !receiver {
+        list = list.child(text(t("setup.more_heading")).font(ty::OVERLINE).color(p.text_faint).pt(4.0));
+    }
+    for c in COMPONENTS.iter().filter(|c| offered(c.id) && !SPEECH_MODELS.contains(&c.id)) {
         list = list.child(row_for(c));
     }
-    let all = s.setup.left_out.is_empty();
-    let keep = SPEECH_MODELS.iter().copied().find(|m| !left_out(m)).unwrap_or("omnivoice");
+    let all = !COMPONENTS.iter().any(|c| offered(c.id) && left_out(c.id));
+    let keep = SPEECH_MODELS.iter().copied().find(|m| offered(m) && !left_out(m)).unwrap_or(if receiver {
+        "zonos"
+    } else {
+        "omnivoice"
+    });
     let toggle_all = move |s: &mut AppState| {
-        s.setup.left_out = if all {
-            COMPONENTS.iter().filter(|c| c.id != "speech" && c.id != keep).map(|c| c.id.to_owned()).collect()
-        } else {
-            Vec::new()
-        };
+        let kept = |id: &str| if offered(id) { !all || id == keep } else { id == "speech" };
+        s.setup.left_out = COMPONENTS.iter().filter(|c| !kept(c.id)).map(|c| c.id.to_owned()).collect();
     };
     col()
         .w_full()
@@ -1224,7 +1242,12 @@ pub fn chooser(s: &AppState, p: Palette) -> El {
                 ),
         )
         .child(list)
-        .child(text(t("setup.later")).font(ty::CAPTION).color(p.text_dim).wrap())
+        .child(
+            text(if receiver { t("receiver.later") } else { t("setup.later") })
+                .font(ty::CAPTION)
+                .color(p.text_dim)
+                .wrap(),
+        )
 }
 
 fn turned_off(s: &AppState, id: &str) -> bool {

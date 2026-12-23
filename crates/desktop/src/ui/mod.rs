@@ -36,6 +36,9 @@ pub mod onboarding;
 pub mod photos;
 pub mod playbar;
 pub mod queue;
+#[cfg_attr(not(feature = "receivers"), path = "receiver_none.rs")]
+pub mod receiver;
+pub mod receivers;
 pub mod record;
 pub mod redub;
 pub mod refclip;
@@ -170,6 +173,9 @@ pub fn all_scenes() -> &'static [Scene] {
         all.extend_from_slice(book::scenes());
         all.extend_from_slice(update::scenes());
         all.extend_from_slice(settings::scenes());
+        if cfg!(feature = "receivers") {
+            all.extend_from_slice(receivers::scenes());
+        }
         all.extend_from_slice(design::scenes());
         all.extend_from_slice(queue::view::scenes());
         all.extend_from_slice(licence::scenes());
@@ -177,6 +183,7 @@ pub fn all_scenes() -> &'static [Scene] {
         all.extend_from_slice(licence::STORE_SCENES);
         all.extend_from_slice(check::scenes());
         all.extend_from_slice(offer::scenes());
+        all.extend_from_slice(receiver::scenes());
         if !crate::flavour::APP_STORE {
             all.extend_from_slice(relocate::scenes());
         }
@@ -185,6 +192,9 @@ pub fn all_scenes() -> &'static [Scene] {
 }
 
 pub fn on_focus(s: &mut AppState, focused: bool, tx: &mut Tx) {
+    if focused {
+        receiver::on_focus(s);
+    }
     if focused && onboarding::on_focus(s) {
         // `settle` starts the engine of a start that found its folder.
         tx.wake_at(s.shell.now);
@@ -207,10 +217,11 @@ pub fn on_key(s: &mut AppState, ev: &KeyEvent, tx: &mut Tx) -> bool {
         }
         return true;
     }
-    record::on_key(s, ev, tx)
-        || speak::on_key(s, ev, tx)
-        || editor::on_key(s, ev, tx)
-        || playbar::on_window_key(s, ev, tx)
+    !receiver::on(s)
+        && (record::on_key(s, ev, tx)
+            || speak::on_key(s, ev, tx)
+            || editor::on_key(s, ev, tx)
+            || playbar::on_window_key(s, ev, tx))
 }
 
 #[cfg(test)]

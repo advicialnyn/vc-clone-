@@ -194,6 +194,11 @@ impl Hub {
     }
 
     pub async fn call(&self, method: &str, params: Value) -> Reply {
+        self.call_with_id(method, params, |_| {}).await
+    }
+
+    /// [`Hub::call`] that tells the id the request goes to the engine with, for a method that names it.
+    pub async fn call_with_id(&self, method: &str, params: Value, told: impl FnOnce(u64)) -> Reply {
         let size = method.len() + serde_json::to_string(&params).map_or(0, |s| s.len());
         if size > MAX_REQUEST_LINE {
             return Err(EngineError::new("too_large", format!("requests are limited to {MAX_REQUEST_LINE} bytes")));
@@ -211,6 +216,7 @@ impl Hub {
             rx
         };
         let _abandon = Abandon { hub: self, key };
+        told(key.1);
         client.request_as(key.1, Some(API_CLIENT), method, params);
         drop(client);
         rx.await.unwrap_or_else(|_| Err(exited_error()))

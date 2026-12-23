@@ -58,8 +58,11 @@ Paths in requests and answers are on the API's machine: with a remote API, uploa
 download_file results. Only clone the user's own voice or one whose owner gave explicit permission; the OmniVoice \
 weights are CC BY-NC 4.0, so speech made with OmniVoice is for non-commercial use only.";
 
-const ENGINE_CALL: &str = "Call any Mimvox engine method through the API's /rpc and return its result as is. Covers \
-everything the app can do. Method families: hello, components.set, engine.language; voices.* (list, create, rename, \
+/// They choose where texts and voices are sent, and a page an assistant reads could ask for that.
+const USER_ONLY: [&str; 2] = ["receivers.add", "receivers.set"];
+
+const ENGINE_CALL: &str = "Call a Mimvox engine method through the API's /rpc and return its result as is. Covers \
+almost everything the app can do. Method families: hello, components.set, engine.language; voices.* (list, create, rename, \
 delete, import, export, warm, reference_candidates, set_reference, add_reference, make_reference, \
 remove_reference, reference_from_media, media_cancel, clear_media, design, design_cancel, design_takes, design_delete); media.combine; \
 video.export, video.cancel, subtitles.export; watermark.read (whose licence made a file), watermark.cancel; \
@@ -70,7 +73,9 @@ train.resume, train.cancel; tts.generate, tts.cancel, tts.languages; outputs.lis
 formats.list, audio.export; book.cast, book.cast_status, book.cast_cancel, book.unsure (numbers Normox may say wrong), book.start, book.add, book.settings (the \
 voices and options a book reads on with), book.resume, book.pause, book.cancel, book.list, book.get, book.delete, \
 book.reread, book.play; redub.probe, redub.prepare, redub.transcribe, redub.dub, redub.render (modes convert, respeak, \
-subtitles), redub.tracks, redub.tracks_add, redub.tracks_preview, redub.tracks_export, redub.cancel; shutdown. Parameters and results are in the API's own description: GET /openapi.json, or \
+ subtitles), redub.tracks, redub.tracks_add, redub.tracks_preview, redub.tracks_export, redub.cancel; receivers.list, \
+ receivers.remove (other computers, which need the commercial licence, and graphics cards that make speech for this one; \
+ only the user can add one or turn it on, in the app); shutdown. Parameters and results are in the API's own description: GET /openapi.json, or \
 /docs in a browser. Methods that answer {job} run in the background: follow them with wait_job or job_status. Errors \
 carry the engine's code (bad_request, not_found, busy, not_ready, paused, cancelled, no_memory, internal).";
 
@@ -2721,6 +2726,10 @@ async fn write_stream(res: reqwest::Response, dest: &FullPath) -> Result<u64, Ap
 impl Mimvox {
     #[tool(description = ENGINE_CALL)]
     async fn engine_call(&self, Parameters(args): Parameters<EngineCallArgs>) -> Result<CallToolResult, ErrorData> {
+        if USER_ONLY.contains(&args.method.trim()) {
+            let why = "only the user can add another computer or turn it on: in Mimvox, Settings > Other computers";
+            return Ok(fail(&ApiError::new("forbidden", why)));
+        }
         let params = args.params.map(Value::Object).unwrap_or_else(|| json!({}));
         Ok(reply(self.api.rpc(&args.method, params).await))
     }
@@ -3299,10 +3308,13 @@ mod tests {
             .as_array()
             .unwrap()
             .iter()
+            .filter(|m| m["internal"] != true)
             .filter_map(|m| m["name"].as_str())
+            .filter(|name| !USER_ONLY.contains(name))
             .filter(|name| !words.contains(name) && !name.strip_prefix("voices.").is_some_and(|n| words.contains(&n)))
             .collect();
         assert!(missing.is_empty(), "ENGINE_CALL does not name {missing:?}");
+        assert!(!USER_ONLY.iter().any(|name| words.contains(name)));
     }
 
     #[test]

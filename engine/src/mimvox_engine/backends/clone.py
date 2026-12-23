@@ -193,6 +193,22 @@ class WorkerBackend(TtsBackend):
                 "Close other programs, or pick another model.",
             ) from exc
 
+    def loaded(self) -> bool:
+        return self._loaded
+
+    async def prepare(self) -> None:
+        await self._ensure_loaded()
+
+    def on_cpu(self) -> bool:
+        """For want of a card, not because the model is quicker there (``metal`` False)."""
+        fell_back = self._cpu or gpu_fallback.on_cpu(gpu_fallback.SPEECH)
+        return fell_back or config.torch_device(self._runtime) == "cpu"
+
+    async def try_card_again(self) -> None:
+        if self._cpu and self._client is not None:
+            await self._client.stop()
+            self._client, self._cpu, self._loaded = None, False, False
+
     async def _ensure_loaded(self) -> None:
         if self._loaded:
             return
@@ -266,6 +282,7 @@ class WorkerBackend(TtsBackend):
                 **prompt,
                 **({"style": style} if style else {}),
                 **({"timbre": params.timbre} if params.timbre else {}),
+                **({} if params.auto_stress else {"auto_stress": False}),
                 "quality": params.quality,
                 "expressiveness": params.temperature,
             },

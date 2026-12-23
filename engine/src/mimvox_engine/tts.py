@@ -32,11 +32,13 @@ from . import (
     zsvc,
 )
 from . import audio_util as au
+from .ahead import Ahead
 from .backends import SynthParams, names
 from .backends.holos import HOLOS
 from .backends.omnivoice import OMNIVOICE
 from .backends.omnivoice import installed as omnivoice_installed
 from .i18n import t
+from .lanes import LANES
 from .registry import Context, EngineError, failure, method
 from .textlang import ORDINAL
 
@@ -58,7 +60,13 @@ _RVC_STATUS = ["loading"]
 _ACTIVE: list[str | None] = [None]  # the job holding the one generation slot (tts.generate, Redub GPU jobs, books)
 _HOLDER: list[str | None] = [None]  # the ``reason`` of a busy answer while that job runs (book, cast, design)
 _WARMING: set[str] = set()
+WATCHERS: set[Callable[[], None]] = set()  # called when the generation slot or a model's status may have changed
 _SETTLED: asyncio.Event | None = None  # set while no model is "loading"
+
+
+def _changed() -> None:
+    for watcher in list(WATCHERS):
+        watcher()
 
 
 def speech_status() -> str:
@@ -98,6 +106,7 @@ def _set_status(ctx: Context | None, **kv: str) -> None:
         ev.set()
     if ctx is not None:
         ctx.emit("models", snap)
+    _changed()
 
 
 async def wait_settled(timeout: float) -> bool:
@@ -698,6 +707,13 @@ def _timeline(texts: list[str], chunks: list[np.ndarray], spoken: list[int]) -> 
     return out
 
 
+def _rtf(ready_at: list[float], spoken: list[int], lanes: int) -> float:
+    """Seconds of work for a second of the speech of the last ``lanes`` chunks: that many are ready almost at once."""
+    first = max(0, len(ready_at) - lanes)
+    since = ready_at[first - 1] if first else 0.0
+    return (ready_at[-1] - since) / max(sum(spoken[first : len(ready_at)]) / au.OUT_SR, 0.01)
+
+
 async def _generate(
     ctx: Context,
     job: str,
@@ -754,34 +770,38 @@ async def _generate(
         turn = zs.turn if zs is not None else None
         chunks: list[np.ndarray | None] = [None] * len(segs)
         spoken = [0] * len(segs)
-        todo: asyncio.Queue[tuple[int, str, int] | None] = asyncio.Queue(maxsize=2)
+        ahead: Ahead[tuple[int, str]] = Ahead(lambda: LANES.width(backend, lang))
         first_chunk_at: list[float] = []
-        last_ready = [0.0]
+        ready_at: list[float] = []
+
+        async def make(i: int, seg: Segment) -> tuple[int, str]:
+            t0 = time.time()
+            path = await LANES.synthesize(
+                backend,
+                seg.text,
+                lang,
+                synth_ref,
+                SynthParams(
+                    out_path=jobdir / f"s{i}_tts.wav",
+                    temperature=temperature,
+                    quality=quality,
+                    duration_factor=duration_factor * marks.speed_factor(seg.speed),
+                    first=(i == 0),
+                    reference_text=ref_text,
+                    style=seg.style,
+                ),
+                turn,
+            )
+            log.info("job %s seg %d: %s %.2fs", job, i, backend.name, time.time() - t0)
+            return i, path
 
         async def produce() -> None:
-            for i, seg in enumerate(segs):
-                t0 = time.time()
-                async with zsvc.gpu_turn(turn):  # a tight GPU: never at the same time as the converter
-                    path = await backend.synthesize(
-                        seg.text,
-                        lang,
-                        synth_ref,
-                        SynthParams(
-                            out_path=jobdir / f"s{i}_tts.wav",
-                            temperature=temperature,
-                            quality=quality,
-                            duration_factor=duration_factor * marks.speed_factor(seg.speed),
-                            first=(i == 0),
-                            reference_text=ref_text,
-                            style=seg.style,
-                        ),
-                    )
-                log.info("job %s seg %d: %s %.2fs", job, i, backend.name, time.time() - t0)
-                await todo.put((i, path, seg.pause))  # waits while two segments are ahead of the consumer
-            await todo.put(None)
+            async with ahead:
+                for i, seg in enumerate(segs):
+                    await ahead.ask(make(i, seg))
 
         async def consume() -> None:
-            async for i, path, pause in aio.queue_items(todo):
+            async for i, path in ahead:
                 src: str | Path = path
                 if zs is not None:
                     src = jobdir / f"s{i}_vc.wav"
@@ -791,14 +811,13 @@ async def _generate(
                     await worker.convert(path, src, pth, idx, index_rate, pitch=pitch)
                 await watermark.mark(src)
                 last = i == len(segs) - 1
-                x, chunk, dur, spoken[i] = await aio.run_io(_chunk_from, src, i, last, pause, jobdir)
+                x, chunk, dur, spoken[i] = await aio.run_io(_chunk_from, src, i, last, segs[i].pause, jobdir)
                 chunks[i] = x
                 now = time.time() - t_start
                 if not first_chunk_at:
                     first_chunk_at.append(now)
-                speech_s = max(spoken[i] / au.OUT_SR, 0.01)
-                rtf = (now - last_ready[0]) / speech_s  # wall time since the previous chunk / this chunk's speech
-                last_ready[0] = now
+                ready_at.append(now)
+                rtf = _rtf(ready_at, spoken, max(1, LANES.width(backend, lang) - 1))
                 ctx.emit(
                     "tts.chunk",
                     {
@@ -883,6 +902,7 @@ def start_exclusive(
     job = ctx.start_job(body)
     _ACTIVE[0] = job
     _HOLDER[0] = holder
+    _changed()
     return job
 
 
@@ -894,6 +914,7 @@ def holding(holder: str, busy_message: str | None = None) -> Iterator[None]:
         raise busy_error(busy_message or t("busy.generation_or_redub"))
     token = f"hold-{time.monotonic_ns()}"
     _ACTIVE[0], _HOLDER[0] = token, holder
+    _changed()
     try:
         yield
     finally:
@@ -904,16 +925,26 @@ def release_job(job: str) -> None:
     if _ACTIVE[0] == job:
         _ACTIVE[0] = None
         _HOLDER[0] = None
+        _changed()
 
 
 def is_busy() -> bool:
     return _ACTIVE[0] is not None
 
 
+def holder() -> str | None:
+    return _HOLDER[0]
+
+
 def busy_error(message: str) -> EngineError:
     """``busy`` while the generation slot is taken: the holder's sentence, else ``message`` (reason ``generation``)."""
     holder = _HOLDER[0]
-    said = {"book": t("busy.book"), "cast": t("busy.cast"), "design": t("busy.design")}
+    said = {
+        "book": t("busy.book"),
+        "cast": t("busy.cast"),
+        "design": t("busy.design"),
+        "receiver": t("busy.receiver"),
+    }
     if holder in said:
         return EngineError("busy", said[holder], reason=holder)
     return EngineError("busy", message, reason="generation")
@@ -1057,11 +1088,13 @@ async def release_gpu(ctx: Context, holder: str | None = None) -> None:
     if _ACTIVE[0] is not None and _ACTIVE[0] != holder:
         raise busy_error(t("busy.before_training"))
     _set_status(ctx, tts="paused", rvc="paused")
+    await LANES.stop_loading()
     for b in backends.all_backends():
         try:
             await b.release()
         except Exception:
             log.exception("TTS backend %s could not release the GPU", b.name)
+    _changed()
     await asyncio.gather(rvc.shutdown(), speech.shutdown(), zsvc.shutdown())
 
 

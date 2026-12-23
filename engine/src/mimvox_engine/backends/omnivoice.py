@@ -165,6 +165,7 @@ class OmniVoiceBackend(TtsBackend):
     label = "OmniVoice"
     languages = frozenset(LANGS)
     designs = True
+    transcript = True
     marks = frozenset(marks.SOUNDS + marks.SPEEDS)
 
     def __init__(self, unload_after_s: float = UNLOAD_AFTER_S) -> None:
@@ -306,8 +307,22 @@ class OmniVoiceBackend(TtsBackend):
         if self._client is not None:
             await self._client.close()
 
+    def loaded(self) -> bool:
+        return bool(self._warm)  # emptied when the worker ends or releases the model
+
+    async def prepare(self) -> None:
+        if self._client is not None and self._status not in ("missing", "paused"):
+            self.last_load = await self._op("load", {})
+
     def on_cpu(self) -> bool:
         return (self.last_load.get("device") or self._device) == "cpu"
+
+    async def try_card_again(self) -> None:
+        if self._cpu and self._client is not None and self._runtime is not None:
+            await self._client.stop()
+            self._client, self._cpu, self.last_load = None, False, {}
+            self._warm.clear()
+            self._ensure_client(self._runtime)
 
     def limits(self) -> dict[str, float | None]:
         """``WorkerClient.call`` limits of a synth, warm or inspect call."""
@@ -430,8 +445,8 @@ class OmniVoiceBackend(TtsBackend):
         sig = _sig(ref)
         if sig is None:
             return
+        self._warm.pop(sig, None)
         self._warm[sig] = None
-        self._warm.move_to_end(sig)
         while len(self._warm) > PROMPT_CACHE:
             self._warm.popitem(last=False)
 
@@ -443,7 +458,7 @@ class OmniVoiceBackend(TtsBackend):
         return sig is not None and sig in self._warm
 
     def forget_reference(self) -> None:
-        self._warm = OrderedDict()
+        self._warm.clear()
 
 
 def reference_for(reference: str | Path, lang: str) -> Path:

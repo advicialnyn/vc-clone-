@@ -24,3 +24,4 @@ changes the table, these files where they describe the behaviour, and both sides
 | [Redub](08-redub.md) | transcribing, translating, dubbing, the video result |
 | [HTTP API](09-http-api.md) | `mimvox-server`, the app's API, the token, endpoints |
 | [MCP server](10-mcp.md) | `mimvox-mcp`, its tools and resources |
+| [Receivers](11-receivers.md) | other computers and graphics cards that make speech for this one: pairing, frames, `mimvox-server link` and `receive`, how work is shared |

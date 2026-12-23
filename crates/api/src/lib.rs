@@ -253,6 +253,9 @@ async fn rpc(
     if req.method.trim().is_empty() {
         return Err(ApiError::bad_request("method is empty"));
     }
+    if docs::internal(&req.method) {
+        return Err(ApiError::new(StatusCode::NOT_FOUND, "not_found", "the engine has no such method"));
+    }
     let params = if req.params.is_null() { json!({}) } else { req.params };
     Ok(Json(st.hub.call(&req.method, params).await?))
 }

@@ -1195,7 +1195,9 @@ def run_steps(tmp_path, monkeypatch):
     monkeypatch.setattr(setup.StepMeter, "stop", lambda self: self._stop.set() or 0.0)
     monkeypatch.setattr(setup.Setup, "remove_unused_pythons", lambda self: None)
 
-    def run(components, failing):
+    def run(components, failing, *more):
+        s.receiver = "--receiver" in more
+
         def step(name):
             def go(self, *args):
                 if name in failing:
@@ -1227,7 +1229,7 @@ def run_steps(tmp_path, monkeypatch):
             "clone_models_step",
         ):
             monkeypatch.setattr(setup.Setup, name, step(name))
-        return setup.main(["--gui", "--components", components])
+        return setup.main(["--gui", "--components", components, *more])
 
     return s, run
 
@@ -1321,6 +1323,23 @@ def test_a_failed_core_part_fails_setup_without_runtime_toml(run_steps, capsys, 
     assert done["ok"] is False
     assert "missing" not in done
     assert not s.runtime_toml.exists()
+
+
+@pytest.mark.parametrize(("more", "there"), [((), True), (("--receiver",), False)])
+def test_a_receiver_gets_no_speech_recognition(run_steps, capsys, monkeypatch, more, there):
+    s, run = run_steps
+    monkeypatch.setattr(setup, "onnx_runs", lambda: True)
+    monkeypatch.setattr(s, "step_bytes", lambda step, _with_engine: 1_000_000_000)
+    assert run("omnivoice,voxcpm", (), *more) == 0
+    out = capsys.readouterr().out
+    plan = next(json.loads(line.split(" ", 1)[1]) for line in out.splitlines() if '"plan"' in line)
+    steps = {step["id"] for step in plan["steps"]}
+    assert {"engine_env", "omnivoice", "voxcpm_models"} <= steps
+    assert ({"whisper", "denoise"} <= steps) is there
+    assert s.runtime_toml.exists()
+    assert setup.previous_components(s.data_dir) == {"speech", "omnivoice", "voxcpm"}
+    s.runtime_toml.unlink()
+    assert s.component_gb()["speech"] == (3.0 if there else 1.0)
 
 
 def _wrapped(cause):

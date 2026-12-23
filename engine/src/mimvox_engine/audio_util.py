@@ -7,6 +7,7 @@ import re
 import shutil
 from collections.abc import Iterable
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import soundfile as sf
@@ -51,6 +52,14 @@ def resample(x: np.ndarray, sr_from: int, sr_to: int = OUT_SR) -> np.ndarray:
 
 def int16_to_float(x: np.ndarray) -> np.ndarray:
     return (np.asarray(x, dtype=np.float32).reshape(-1)) / 32768.0
+
+
+LONGEST_S = 600
+
+
+def is_too_long(info: Any) -> bool:
+    """Of a ``sf.SoundFile`` or ``sf.info``, before it is read: 10 hours of ADPCM are 139 MB on disk and 1.5 GB read."""
+    return info.frames > LONGEST_S * min(info.samplerate, 48_000 / info.channels)
 
 
 def read_mono(path: str | Path) -> tuple[np.ndarray, int]:

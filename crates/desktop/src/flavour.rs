@@ -1,5 +1,7 @@
 #[cfg(all(feature = "appstore", feature = "self-update"))]
 compile_error!("the App Store build cannot update itself: build it with `--no-default-features --features appstore`");
+#[cfg(all(feature = "appstore", feature = "receivers"))]
+compile_error!("the App Store build works on one computer: build it with `--no-default-features --features appstore`");
 #[cfg(all(feature = "appstore", feature = "licence-dev"))]
 compile_error!("`licence-dev` is not allowed in the App Store build");
 #[cfg(feature = "appstore")]

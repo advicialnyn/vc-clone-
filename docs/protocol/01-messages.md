@@ -121,7 +121,8 @@ or Redub job), `book` (a book is being read), `cast` (the speakers of a book are
 making a voice). In [Commercial mode](#commercial-mode) `bad_request` has `commercial` (the named model is for
 non-commercial use only), `personal_voice` (the voice is), `voice_origin_unknown` (nobody has said where the voice comes
 from; `detail` is its id), `personal_book` (the book was started in Personal mode) or `personal_file` (Mimvox made the
-file in Personal mode); in Personal mode it has `commercial_book`. Other errors have no `reason`.
+file in Personal mode); in Personal mode it has `commercial_book`, or `needs_licence` (help from other computers, see
+[Receivers](11-receivers.md#commercial-mode)). Other errors have no `reason`.
 
 Paths in requests are checked with the operating system before they are used. A file to read must be one the system
 opens as a file on a disk: not a folder, a device or a pipe (`not_found` with the method's own sentence when nothing is

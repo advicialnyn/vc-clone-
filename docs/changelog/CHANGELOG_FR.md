@@ -117,6 +117,15 @@
 * **Choisissez comment lire les nombres incertains d'un livre :** avec **Normox** activé, Livre montre les passages dont
   Normox n'est pas sûr. Choisissez une autre lecture ou saisissez la vôtre avant la lecture du livre. Le texte du livre
   garde ses chiffres.
+* **D'autres ordinateurs peuvent aider :** Mimvox sur un autre ordinateur, ou une deuxième carte graphique dans
+  celui-ci, peut créer de la parole pour celui-ci : un livre, un doublage ou un long texte est ainsi créé sur plusieurs
+  à la fois. Sur l'autre ordinateur, activez **Aider un autre Mimvox**, puis collez ici l'adresse affichée, dans
+  **Réglages** > **Autres ordinateurs**. Les textes et l'extrait de la voix lui sont envoyés par une connexion chiffrée.
+  S'il disparaît, le travail continue ici. Les deux ordinateurs signalent quand un pare-feu peut gêner. Pour utiliser
+  d'autres ordinateurs, celui-ci a besoin de la licence commerciale : une seule suffit pour autant d'ordinateurs que
+  vous voulez, et ceux qui aident n'en ont pas besoin. Une deuxième carte graphique n'a pas besoin de licence.
+* **L'aide d'un ordinateur sans écran :** `mimvox-server receive` fait la même chose sur un serveur, tout comme l'image
+  Docker.
 
 ## 0.13.3
 

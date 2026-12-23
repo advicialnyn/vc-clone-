@@ -13,6 +13,9 @@ Other programs reach the same engine through the **local HTTP API**, served by t
 the window, by **`mimvox-server`**, which starts the engine itself. **`mimvox-mcp`**, the MCP server for AI
 assistants, is a client of that API and never touches an engine. Only one engine runs per data folder.
 
+**Receivers**, Mimvox on other computers or second graphics cards of this one, can make blocks of speech for the
+engine; see [Speech on other computers](#speech-on-other-computers).
+
 ## Crates
 
 The Rust side is one Cargo workspace (`Cargo.toml` at the root):
@@ -22,7 +25,8 @@ The Rust side is one Cargo workspace (`Cargo.toml` at the root):
 | `crates/desktop` | `mimvox` | the desktop app: Rune UI, audio, setup runner, updater; `mimvox serve` and `mimvox mcp` run the two binaries below |
 | `crates/engine-client` | | starts the engine process, speaks its JSON lines, holds `engine.lock`; the protocol types (`protocol.rs`); `path.rs` and `path/full.rs` ask the system about every path |
 | `crates/api` | | the HTTP API as a library (axum): routes, token, OpenAI-compatible speech and transcription, `/docs` and `/openapi.json`, and `host`, which the app serves it with |
-| `crates/server` | `mimvox-server` | the HTTP API without the window: finds the data folder as the app does, starts and restarts the engine |
+| `crates/server` | `mimvox-server` | the HTTP API without the window: finds the data folder as the app does, starts and restarts the engine; `receive` and `link` run the two sides of `crates/receivers` |
+| `crates/receivers` | | speech made on other computers and cards: the address and its code, the encrypted connection, the host's link and the receiver's listener |
 | `crates/mcp` | `mimvox-mcp` | the MCP server (`rmcp`), over stdio or streamable HTTP, a client of the HTTP API |
 | `crates/xtask` | | `cargo xtask release X.Y.Z` and `cargo xtask shots`: the release branch, versions, changelogs, screenshots |
 | `crates/release-check` | `mimvox-release-check` | a fresh install and a speech check on the test machines over SSH, before a tag |
@@ -171,6 +175,31 @@ flowchart LR
   notifications, and maps every tool to API calls (`engine_call` is `/rpc` itself).
 
 Details, limits and error codes: [the engine protocol](protocol/09-http-api.md).
+
+## Speech on other computers
+
+```mermaid
+flowchart LR
+    E["Host's engine<br/>lanes.py"] -- "blocks" --> L["its own voice models"]
+    E -- "JSON lines" --> K["mimvox-server link<br/>one per receiver"]
+    K -- "TCP 7862, encrypted" --> R["Receiver<br/>the app or mimvox-server receive"]
+    R -- "block.synth" --> B["Receiver's engine"]
+```
+
+- **A block is the unit.** Only `TtsBackend.synthesize` goes to another computer: a piece of text, the voice's clip and
+  the settings go there, a WAV comes back. Splitting, order, checks, voice conversion, the mark, joining and training
+  stay in the host's engine, so a receiver holds no voice and no result.
+- **`lanes.py` decides where a block is made**, by the speed each lane showed on its own blocks. A block that fails on a
+  receiver is made elsewhere, in the end by the host, so a receiver that goes away never fails a job. Without a
+  receiver, one block is made at a time by the host's own models.
+- **The link is a worker.** The engine drives `mimvox-server link` as it drives a voice model's worker
+  (`workerproc.WorkerClient`); the network is Rust's.
+- **Access.** The receiver's address carries a random code that is the key of the connection (Noise, `NNpsk0`): without
+  it the port gives no answer. A receiver works for one host at a time.
+- **Licence.** Other computers help only in Commercial mode; a second graphics card needs no licence. The host's engine
+  decides (`receivers.allowed`), and the receiver obeys what the host says of each block.
+
+Details: [the protocol of receivers](protocol/11-receivers.md).
 
 ## TTS backends (multilingual seam)
 

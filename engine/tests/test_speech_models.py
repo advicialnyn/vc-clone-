@@ -394,11 +394,11 @@ def test_a_worker_short_of_memory_makes_room_then_stops_idle_workers(monkeypatch
             raise reply
         return reply
 
-    async def released(asking):
+    async def released(asking, until):
         steps.append("release")
         return ["chatterbox"]
 
-    async def stopped(asking):
+    async def stopped(asking, until):
         steps.append("stop")
         return ["chatterbox"]
 

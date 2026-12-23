@@ -22,6 +22,8 @@ CANCELLED = set()
 JOB_COUNTER = [0]
 DESIGN_CANCEL = threading.Event()
 BOOKS = {}
+RECEIVERS = {}
+CARDS = [{"address": "mimvox-card://1", "name": "Fake card"}] if os.environ.get("MIMVOX_FAKE_CARD") else []
 CASTS = set()
 CASTING = [None]
 VOICES = [
@@ -101,6 +103,7 @@ def tts_job(data_dir, job, params):
         write_tone(path, dur, 330 + 60 * i)
         total += dur
         send({"event": "tts.chunk", "job": job, "data": {"index": i, "path": str(path.absolute()), "duration_s": dur}})
+        block_made(dur)
     out = data_dir / "outputs"
     out.mkdir(parents=True, exist_ok=True)
     final = out / f"{job}.wav"
@@ -158,6 +161,14 @@ def import_voice(params):
 
 
 class BadRequest(Exception):
+    pass
+
+
+class BadAddress(Exception):
+    pass
+
+
+class NeedsLicence(Exception):
     pass
 
 
@@ -560,6 +571,57 @@ def voices_export(data_dir, params):
     }
 
 
+def receivers():
+    return {"receivers": list(RECEIVERS.values()), "cards": CARDS}
+
+
+def receivers_changed(params, method):
+    card = (params.get("address") or RECEIVERS.get(params.get("id"), {}).get("address", "")).startswith(
+        "mimvox-card://"
+    )
+    if (method == "receivers.add" or params.get("on")) and not card and "--commercial" not in sys.argv:
+        raise NeedsLicence("only with the commercial licence")
+    if method == "receivers.add":
+        address, _, code = params["address"].removeprefix("mimvox://").partition("/")
+        if not code and not params["address"].startswith("mimvox-card://"):
+            raise BadAddress("no code")
+        shown = params["address"] if params["address"].startswith("mimvox-card://") else f"mimvox://{address}"
+        known = next((r for r in RECEIVERS.values() if r["address"] == shown), None)
+        rid = known["id"] if known else f"r{len(RECEIVERS) + 1}"
+        RECEIVERS[rid] = {
+            "id": rid,
+            "address": shown,
+            "name": f"Fake computer {len(RECEIVERS) + 1}",
+            "on": True,
+            "connected": True,
+            "reason": None,
+            "by": None,
+            "system": "Linux",
+            "device": "Fake card",
+            "models": [{"id": "omnivoice", "status": "ready"}],
+            "busy": False,
+            "blocks": 0,
+            "speech_s": 0.0,
+        }
+    elif method == "receivers.set":
+        r = RECEIVERS[params["id"]]
+        r["on"] = r["connected"] = params.get("on", r["on"])
+        r["name"] = params.get("name") or r["name"]
+    else:
+        del RECEIVERS[params["id"]]
+    send({"event": "receivers", "data": receivers()})
+    return receivers()
+
+
+def block_made(seconds):
+    for r in RECEIVERS.values():
+        if r["connected"]:
+            r["blocks"] += 1
+            r["speech_s"] += seconds
+    if RECEIVERS:
+        send({"event": "receivers", "data": receivers()})
+
+
 def next_job():
     JOB_COUNTER[0] += 1
     return f"job{JOB_COUNTER[0]}"
@@ -897,6 +959,10 @@ def handle(data_dir, req):
             result = book_summary(book) if method in ("book.add", "book.reread") else {}
         elif method == "book.list":
             result = {"books": [book_summary(b) for b in BOOKS.values()]}
+        elif method == "receivers.list":
+            result = receivers()
+        elif method in ("receivers.add", "receivers.set", "receivers.remove"):
+            result = receivers_changed(params, method)
         elif method == "shutdown":
             send({"id": rid, "result": {}})
             log("shutdown requested")
@@ -907,6 +973,10 @@ def handle(data_dir, req):
         send({"id": rid, "result": result})
     except KeyError as e:
         send({"id": rid, "error": {"code": "not_found", "message": f"not found: {e}"}})
+    except BadAddress as e:
+        send({"id": rid, "error": {"code": "bad_request", "message": str(e), "reason": "address"}})
+    except NeedsLicence as e:
+        send({"id": rid, "error": {"code": "bad_request", "message": str(e), "reason": "needs_licence"}})
     except BadRequest as e:
         send({"id": rid, "error": {"code": "bad_request", "message": str(e)}})
     except Busy as e:

@@ -13,6 +13,7 @@ licence-dev = ["mimvox-licence/licence-dev"]
 mimvox-engine-client.workspace = true
 mimvox-api.workspace = true
 mimvox-licence.workspace = true
+mimvox-receivers.workspace = true
 anyhow.workspace = true
 serde_json.workspace = true
 tokio = { workspace = true, features = ["rt-multi-thread", "macros", "net", "sync", "time"] }

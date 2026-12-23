@@ -80,6 +80,8 @@ fn busy_with(s: &AppState, item: bool) -> Option<String> {
         Some(t("modules.busy_saving"))
     } else if super::check::busy(s) {
         Some(t("modules.busy_check"))
+    } else if super::receiver::working(s) {
+        Some(t("receiver.busy"))
     } else if s.api.hub.working() {
         Some(t("modules.busy_api"))
     } else {
@@ -191,6 +193,9 @@ pub fn section(s: &AppState, p: Palette) -> El {
 
 /// Better noise removal runs on a graphics card only, so a computer without one is not offered it.
 fn offered(s: &AppState, id: &str) -> bool {
+    if super::receiver::on(s) {
+        return super::receiver::needs(id);
+    }
     id != "better_noise_removal" || super::onboarding::backend(s) != Some("cpu")
 }
 

@@ -110,9 +110,25 @@ class HolosBackend(TtsBackend):
             return
         self._status = "idle"
 
+    def loaded(self) -> bool:
+        return self._status == "ready" and self._client is not None and self._client.alive()
+
+    async def prepare(self) -> None:
+        await self._ensure_loaded()
+
+    def on_cpu(self) -> bool:
+        on_cpu = self._cpu or gpu_fallback.on_cpu(gpu_fallback.SPEECH)
+        return on_cpu or config.torch_device(self._runtime) == "cpu"
+
+    async def try_card_again(self) -> None:
+        if self._cpu and self._client is not None:
+            await self._client.stop()
+            self._client, self._cpu = None, False
+            self._warm.clear()
+
     async def _ensure_loaded(self) -> None:
         self.check_allowed()
-        if self._status == "ready" and self._client is not None and self._client.alive():
+        if self.loaded():
             return
         if not installed(self._runtime):
             self._status = "missing"
@@ -214,8 +230,8 @@ class HolosBackend(TtsBackend):
         sig = _sig(ref)
         if sig is None:
             return
+        self._warm.pop(sig, None)
         self._warm[sig] = None
-        self._warm.move_to_end(sig)
         while len(self._warm) > VOICE_CACHE:
             self._warm.popitem(last=False)
 
@@ -227,7 +243,7 @@ class HolosBackend(TtsBackend):
         return sig is not None and sig in self._warm
 
     def forget_reference(self) -> None:
-        self._warm = OrderedDict()
+        self._warm.clear()
 
 
 def _reference_for(reference: str | Path) -> Path:

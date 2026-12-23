@@ -236,6 +236,29 @@ mod with_a_key {
     }
 
     #[tokio::test(flavor = "multi_thread")]
+    async fn a_computer_that_helps_another_needs_no_licence() {
+        if touches_the_user() {
+            return;
+        }
+        let mut home = Home::new();
+        let receive = |home: &Home| {
+            let mut service = Service::run(home, home.command(&["receive", "--port", "0"]));
+            service.until(&["lets a host in"]);
+            assert!(!service.seen.contains("licence"), "{}", service.seen);
+            service.stop();
+        };
+        receive(&home);
+        let file = licence_file(&home);
+        let active = online(&mut home).await;
+        assert_eq!(home.run(&["licence", "load", &file, "--move"]).0, Some(0));
+        assert_eq!(home.run(&["licence", "use", "commercial"]).0, Some(0));
+        *active.lock().unwrap() = Some("another".into());
+        receive(&home);
+        assert_eq!(active.lock().unwrap().as_deref(), Some("another"));
+        assert!(home.run(&["licence", "status"]).1.starts_with("commercial\n"), "the choice stays");
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
     async fn the_service_is_down_rather_than_personal() {
         if touches_the_user() {
             return;
