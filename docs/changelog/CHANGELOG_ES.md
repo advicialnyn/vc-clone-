@@ -72,6 +72,10 @@
 * **Un modelo que no cabe en la memoria no detiene los demás textos:** el texto falla e indica el motivo, y empieza el
   siguiente. Si todos los demás textos en espera necesitan el mismo modelo, la cola se pausa y dice por qué, así no
   fallan uno tras otro. Sigue cuando pulsas **Reanudar cola**, quitas ese texto o le das otro modelo.
+* **Libros en la cola:** un libro que se lee en tu ordenador ahora también está en la cola. Mientras se genera otra
+  cosa, el botón del libro dice **Añadir a la cola**, y el libro se lee cuando le llega el turno, con los capítulos, la
+  voz y los ajustes que tenía al añadirlo. La pestaña Cola muestra el capítulo y el tiempo restante de cada libro; allí
+  puedes pausarlo, reanudarlo, cancelarlo o abrirlo. Un libro en pausa deja paso al siguiente elemento.
 * **Las voces de Diseñar ya no suenan apagadas:** en 39 de los idiomas que lee dots.tts, una voz diseñada tomaba el
   sonido apagado, «como en un tubo», de la grabación del hablante nativo de la que aprende la pronunciación. 48 de esas
   grabaciones se han sustituido por otras claras.

@@ -65,6 +65,10 @@
 * **Model, který se nevejde do paměti, nezastaví ostatní texty:** text skončí chybou s uvedeným důvodem a začne další.
   Když všechny ostatní čekající texty potřebují stejný model, fronta se místo toho pozastaví a řekne proč, takže
   neselžou jeden po druhém. Pokračuje, když stisknete **Pokračovat**, text odeberete nebo mu dáte jiný model.
+* **Knihy ve frontě:** kniha, kterou čtete na svém počítači, je teď také ve frontě. Když se zrovna vytváří něco jiného,
+  tlačítko u knihy se jmenuje **Přidat do fronty** a kniha se přečte, až na ni přijde řada, s kapitolami, hlasem a
+  nastavením, se kterými jste ji přidali. Karta Fronta ukazuje u každé knihy kapitolu a zbývající čas; můžete ji tam
+  pozastavit, nechat pokračovat, zrušit nebo otevřít. Pozastavená kniha pustí další položku.
 * **Hlasy z Návrhu už nezní tlumeně:** ve 39 jazycích, které čte dots.tts, převzal navržený hlas tlumený zvuk „jako z
   trubky“ z nahrávky rodilého mluvčího, od níž se učí výslovnost. 48 takových nahrávek je nahrazeno čistými.
 * **Celé věty v japonštině, korejštině a čínštině se ZONOS3-Mini:** s hlasem, který mluví pomalu, ZONOS3-Mini přestal

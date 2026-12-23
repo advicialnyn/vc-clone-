@@ -74,6 +74,10 @@
   dimulai. Jika semua teks lain yang menunggu memerlukan model yang sama, antrean dijeda dan menyebutkan alasannya,
   sehingga teks-teks itu tidak gagal satu per satu. Antrean berlanjut saat Anda menekan **Lanjutkan**, menghapus teks
   itu, atau memberinya model lain.
+* **Buku di antrean:** buku yang dibacakan di komputer Anda kini juga ada di antrean. Saat hal lain sedang dibuat,
+  tombol pada buku menjadi **Tambah ke antrean**, dan buku dibacakan saat gilirannya tiba, dengan bab, suara, dan
+  pengaturan saat Anda menambahkannya. Tab Antrean menampilkan bab dan sisa waktu setiap buku; di sana Anda dapat
+  menjeda, melanjutkan, membatalkan, atau membukanya. Buku yang dijeda memberi jalan bagi item berikutnya.
 * **Suara dari Desain tidak lagi terdengar teredam:** pada 39 bahasa yang dibaca dots.tts, suara yang didesain ikut
   terdengar teredam, "seperti di dalam pipa", seperti rekaman penutur asli yang menjadi sumber pelafalannya. 48 rekaman
   itu diganti dengan rekaman yang jernih.

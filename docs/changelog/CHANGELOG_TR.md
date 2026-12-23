@@ -70,6 +70,10 @@
   başlar. Bekleyen diğer metinlerin hepsi aynı modele ihtiyaç duyuyorsa kuyruk bunun yerine duraklar ve nedenini söyler,
   böylece metinler art arda başarısız olmaz. **Sürdür** düğmesine bastığınızda, o metni kaldırdığınızda veya ona başka
   bir model verdiğinizde kuyruk devam eder.
+* **Kuyrukta kitaplar:** bilgisayarınızda okunan bir kitap artık kuyrukta da yer alır. Başka bir şey oluşturulurken
+  kitabın düğmesi **Kuyruğa ekle** olur ve kitap, sırası geldiğinde, eklediğiniz andaki bölümler, ses ve ayarlarla
+  okunur. Kuyruk sekmesi her kitabın bölümünü ve kalan süresini gösterir; orada kitabı duraklatabilir, sürdürebilir,
+  iptal edebilir veya açabilirsiniz. Duraklatılan bir kitap sıradaki öğeye yol verir.
 * **Tasarım sesleri artık boğuk duyulmuyor:** dots.tts'in okuduğu 39 dilde, tasarlanan ses telaffuzu öğrendiği anadili
   konuşanın kaydındaki boğuk, "boru içindeymiş gibi" sesi alıyordu. Bu kayıtlardan 48'i temiz kayıtlarla değiştirildi.
 * **ZONOS3-Mini ile Japonca, Korece ve Çince’de tam cümleler:** yavaş konuşan bir sesle ZONOS3-Mini cümlenin ortasında

@@ -72,6 +72,10 @@
   il successivo. Se tutti gli altri testi in attesa richiedono lo stesso modello, la coda va invece in pausa e dice
   perché, così non falliscono uno dopo l’altro. Riprende quando premi **Riprendi coda**, rimuovi quel testo o gli dai un
   altro modello.
+* **Libri nella coda:** un libro letto sul tuo computer ora è anche nella coda. Mentre viene generato altro, il pulsante
+  del libro diventa **Metti in coda**, e il libro viene letto quando arriva il suo turno, con i capitoli, la voce e le
+  impostazioni di quando lo hai aggiunto. La scheda Coda mostra il capitolo e il tempo rimanente di ogni libro; lì puoi
+  metterlo in pausa, riprenderlo, annullarlo o aprirlo. Un libro in pausa lascia passare l’elemento successivo.
 * **Le voci di Design non suonano più ovattate:** in 39 delle lingue lette da dots.tts, una voce progettata prendeva il
   suono ovattato, «come in un tubo», della registrazione del madrelingua da cui impara la pronuncia. 48 di queste
   registrazioni sono state sostituite con registrazioni nitide.

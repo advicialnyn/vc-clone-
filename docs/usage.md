@@ -226,7 +226,7 @@ manual install.
 - **Tabs** in the middle of the header: **Voice**, **Speak**, **Edit**, **Design**, **Queue**. Voice holds Record and
   Train: the **1 Record | 2 Train** switch at its top picks one. While a voice trains, the Voice tab shows the
   progress (for example *Paused 115/300*). In a narrow window the tabs show only their icons. The Queue tab shows how
-  many texts are not finished, as in *Queue (3)* (see [The queue](#the-queue)).
+  many texts and books wait or are being made, as in *Queue (3)* (see [The queue](#the-queue)).
 - **Commercial** turns [Commercial mode](#commercial-mode) on and off; its briefcase and switch are blue while the mode
   is on. It is next to the version pill, or on a Mac left of the status button. In a narrow window it has no name.
 - **Status button** on the right, with a sliders icon: the engine's state, *Ready*, *Loading models…*, *Training ·
@@ -1139,22 +1139,24 @@ again, in about 10 seconds.
 
 ### The queue
 
-Every text you generate in Speak is an item in the queue. Mimvox makes the items one after another, in the order you
-added them, unless you move one up with **Make next**, so you can add many texts and leave the computer to work, even
+Every text you generate in Speak, and every book you read in **Book**, is an item in the queue. Mimvox makes the items one after another, in the order you
+added them, unless you move one up with **Make next**, so you can add many of them and leave the computer to work, even
 overnight. An item keeps the voice, language, model, speed, format and other settings it was added with: what you change
-in Speak later applies only to the texts you add after that. Only its model can be changed later, in the Queue tab.
+in Speak later applies only to what you add after that. Only a text's model can be changed later, in the Queue tab.
 
 The line under the title of the **Queue** tab says how many items wait and about how long they take, with what is left of
 the one being made: *3 waiting · about 6 min left*. The time shows once Mimvox knows how fast each of their models is on
 your computer; until then there is only the number.
 
-The tab shows the items in three sections:
+The tab shows the texts in three sections:
 
 | Section | What is in it | Buttons |
 | --- | --- | --- |
 | **Making now** | the item being made, with its progress (*part 12 of 47*) | play (once its first part is ready), **Open in Speak**, **Stop** |
 | **Waiting** | the items to make, the next one first | the model, **Make next** (not on the first one), **Open in Speak**, **Remove** |
 | **Finished** | made, failed and stopped items, the newest first; a failed one says why | a made item: play, **Make again with…**, **Export as…**, **Show in folder**, **Open in Speak**, **Remove**; a failed or stopped one: the model, **Open in Speak**, **Try again**, **Remove** |
+
+A book has the label **Book** and its own buttons, see [Books in the queue](#books-in-the-queue).
 
 Some of these buttons are only an icon; point at one to see its name.
 
@@ -1182,15 +1184,39 @@ Some of these buttons are only an icon; point at one to see its name.
   the item's row, at the top of the tab and in Speak. The queue goes on when you press **Resume queue**, for example
   after closing other programs, or when you remove that item or give it another model. If you had paused the queue
   yourself, it stays paused until you press **Resume queue**.
-- **Work that is already running goes first.** The queue holds only texts from Speak. While a voice trains, a book is
-  read, or Edit or Design works, it waits, and a line at the top of the tab says for what (*Waiting: A voice is
+- **Work that is already running goes first.** The queue holds texts and books. While a voice trains, or Edit or Design
+  works, it waits, and a line at the top of the tab says for what (*Waiting: A voice is
   training.*; not while the queue is paused). It goes on by itself afterwards.
-- **To start other work while items wait**, such as a book, a training, Edit, Design, moving the data folder or a change
+- **To start other work while items wait**, such as a training, Edit, Design, moving the data folder or a change
   in Modules, press **Pause queue**: the work can start when the item being made is done. Otherwise the next item starts
   first. Press **Resume queue** once the work runs, and the queue goes on after it.
 - **After a restart** the queue comes back and goes on by itself, unless it was paused, by you or because a model did
   not fit in memory. An item that was being made when the app closed or the engine stopped is made again from its
   beginning; after three such starts it is marked as failed.
+
+#### Books in the queue
+
+A book is an item of the queue from the moment you press **Read the book**. While something is being made or waits, the
+button reads **Add to queue**: the book is read when its turn comes, with the chapters, voices and settings it had when
+you added it. What you change on the Book screen later does not change a book that waits. To change it, press **Remove**
+and add it again.
+
+- **While it is read**, its row shows what the Book screen shows (*Chapter 2 of 10 · 1%*, *ready in about 3 h*) and has
+  **Pause** and **Cancel**. They do the same as on the Book screen.
+- **A paused book** does not hold the queue: the next item starts. **Resume** reads the book on right after what is being
+  made, before the other items that wait.
+- **Pause queue** holds the books that wait. The one being read is read to its end; to stop it, pause the book.
+- **A cancelled or failed book** goes to Finished. **Try again** puts it at the end of the queue, and it goes on after the
+  chapters that are read already.
+- **The button with an arrow** opens the book on the Book screen, also a finished one.
+- **Remove** takes the book off this list only. The book and its files stay in **Your books**.
+- **After a restart** a book that waited still waits, and one that was being read is *Interrupted*: press **Resume**.
+- **Commercial mode:** a book goes on only in the mode it was started in. In the other mode it does not start, and its
+  row says why.
+
+The player does not play books from the queue: play their chapters on the Book screen.
+
+#### Changing a text
 
 The text of an item cannot be changed in the tab. Press **Open in Speak**, change it there, add it again and remove the
 old item.
@@ -1405,7 +1431,8 @@ after closing the app.
    **Also make an M4B audiobook** if you want a single file for an audiobook player. **Read chapter
    titles** reads the title, then pauses, before the text; a chapter whose text already opens with its
    title (within its first few short lines) is read as it is, so the heading is not heard twice.
-4. Press **Read the book**. The panel shows *Chapter k of n*, the percentage, how much audio is made out of the
+4. Press **Read the book** (**Add to queue** while something else is being made: the book then waits in
+   [the queue](#the-queue)). The panel shows *Chapter k of n*, the percentage, how much audio is made out of the
    expected total, when the whole book will be ready, and the speed (for example *20× faster than real time*: an hour
    of audio takes three minutes). Finished chapters show their length, how long they took to make and a play button
    (the [player bar](#the-player-bar)); when a chapter ends, the next one plays if it is made (not with loop on). The
@@ -1816,6 +1843,7 @@ Everything the app makes lives in one folder (the one you chose during setup; se
   tmp/                           scratch files, emptied at every engine start (tmp/setup: setup's own)
   cache/uv/                      the Python package cache setup installs from (safe to delete; a move leaves it behind)
   queue.json                     the queue: its items with their texts and settings, and whether it is paused
+  queue-books/                   the texts of the books that wait in the queue
   queue.unreadable.json          a queue file the app could not read, kept aside
   settings.json                  your app settings (microphone, last choices, "Save as" format, "Remove background music",
                                  the API section)
@@ -1930,7 +1958,8 @@ well each one speaks your language is in the [voice model benchmark](voice-bench
   that uses the API, the mode does not change: the switch says what is running. Press it again afterwards.
 - **[Other computers](#more-computers-for-the-same-work)** can help with the work in Commercial mode only.
 - **Items in the queue** are made in the mode that is on when each one is made, not the one that was on when you added
-  it. An item that Commercial mode refuses fails with the reason, and the next one starts.
+  it. An item that Commercial mode refuses fails with the reason, and the next one starts. A book that was already begun
+  goes on only in the mode it was begun in.
 - **Greyed out in Commercial mode**, with the reason: OmniVoice, voices designed with it, exact Ukrainian word stress
   (HolosTTS), and what you made in Personal mode. You can still listen to these voices and results, and delete them.
 - **What you made in Personal mode stays non-commercial.** Make it again in Commercial mode. A book has **Make a
