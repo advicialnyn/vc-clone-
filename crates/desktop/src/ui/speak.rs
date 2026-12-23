@@ -716,18 +716,25 @@ fn on_chunk(s: &mut AppState, mut a: Active, chunk: TtsChunk) {
     }
 }
 
-fn text_path() -> Option<FullPath> {
-    super::onboarding::data_dir_in_use().map(|dir| dir.join("speak-text.txt"))
+fn kept_file(name: &'static str) -> Option<FullPath> {
+    super::onboarding::data_dir_in_use().map(|dir| dir.join(name))
 }
+
+const TEXT_FILE: &str = "speak-text.txt";
+/// What Normox changed in `speak-text.txt`.
+const NORMOX_FILE: &str = "speak-normox.json";
 
 /// The text survives a restart: read once at start, written in the background when it changes.
 fn keep_text(s: &mut AppState) -> bool {
     let Some(saved) = s.speak.text_saved.as_ref() else {
-        let text = text_path().and_then(|path| path.read_to_string().ok()).unwrap_or_default();
+        let text = kept_file(TEXT_FILE).and_then(|path| path.read_to_string().ok()).unwrap_or_default();
         let restore = s.speak.text.text.is_empty() && !text.is_empty();
         if restore {
             s.speak.text = TextEdit::new(&text);
             s.speak.text.focused = true;
+            if let Some(marks) = kept_file(NORMOX_FILE).and_then(|path| path.read_to_string().ok()) {
+                s.normox.restore(&marks, &text);
+            }
         }
         s.speak.text_saved = Some(if restore { text } else { s.speak.text.text.clone() });
         return restore;
@@ -737,8 +744,13 @@ fn keep_text(s: &mut AppState) -> bool {
     }
     let text = s.speak.text.text.clone();
     s.speak.text_saved = Some(text.clone());
+    let marks = s.normox.saved();
     std::thread::spawn(move || {
-        let Some(path) = text_path() else { return };
+        let (Some(path), Some(beside)) = (kept_file(TEXT_FILE), kept_file(NORMOX_FILE)) else { return };
+        let _ = match marks {
+            Some(marks) => beside.write_whole(marks),
+            None => beside.remove_file(),
+        };
         if text.is_empty() {
             let _ = path.remove_file();
             return;
@@ -749,7 +761,7 @@ fn keep_text(s: &mut AppState) -> bool {
 }
 
 pub fn settle(s: &mut AppState) -> bool {
-    let mut changed = false;
+    let mut changed = super::normox::settle(s);
     if !s.shell.scripted() {
         ask_language(s);
         changed |= keep_text(s);
@@ -942,6 +954,12 @@ pub fn replace_text(t: &mut TextEdit, text: &str) {
     t.focused = true;
 }
 
+/// Puts another text in the place of the one in Speak.
+pub fn take_text(s: &mut AppState, text: &str) {
+    s.normox.leave();
+    replace_text(&mut s.speak.text, text);
+}
+
 pub(super) const WORDS_PER_S: f32 = 2.6;
 /// A take shorter than this is mostly start-up time: it says little about the speed.
 const SPEED_SAMPLE_S: f32 = 30.0;
@@ -1013,21 +1031,25 @@ fn text_panel(s: &AppState, p: Palette, cx: &mut Cx<AppState>) -> El {
     );
     let clear =
         icon_button_if(p, "speak-clear", &icons::TRASH, &t("speak.clear"), !s.speak.text.text.is_empty(), |s| {
-            replace_text(&mut s.speak.text, "")
+            take_text(s, "")
         });
+    // The head is pinned over the panel's top edge: in a narrow window it stops short of the title.
+    let width = |key: &str| cx.layout_with(key, |r| r[2]);
+    let (panel_w, title_w) = (width("text-panel"), width("text-panel-title"));
+    let others = [title_w, width("speak-marks"), width("speak-mode")].into_iter().sum::<Option<f32>>();
+    // Beside them: the panel's padding, four round buttons, the gaps and Normox's name.
+    let room = panel_w.zip(others).map_or(0.0, |(panel, others)| panel - others - 375.0);
     let head = row()
         .key("speak-head")
         .pin(None, Some(14.5), Some(22.0), None)
-        .gap(20.0)
+        .gap(if room > 0.0 { 16.0 } else { 13.0 })
         .center_y()
         .instant_changes()
         .child(row().gap(8.0).center_y().child(undo).child(redo))
         .child(row().gap(8.0).center_y().child(clear).child(open))
+        .children(super::normox::button(s, p, room))
         .child(super::marks::button(p))
         .child(super::book::mode_switch(s, p));
-    // The head is pinned over the panel's top edge: in a narrow window it stops short of the title.
-    let panel_w = cx.layout_with("text-panel", |r| r[2]);
-    let title_w = cx.layout_with("text-panel-title", |r| r[2]);
     let head = match (panel_w, title_w) {
         (Some(panel), Some(title)) => head.max_w((panel - 2.0 * 22.0 - title - 16.0).max(0.0)),
         _ => head,
@@ -1035,7 +1057,8 @@ fn text_panel(s: &AppState, p: Palette, cx: &mut Cx<AppState>) -> El {
     let editor = TextArea::new("speak-text", &s.speak.text, |s| &mut s.speak.text)
         .placeholder(tf("speak.placeholder", &[("lang", &lang::name(&language(s)))]))
         .on_submit(generate)
-        .spans(super::marks::spans(s, p))
+        .spans([super::marks::spans(s, p), super::normox::spans(s, p)].concat())
+        .links(super::normox::links(s), super::normox::open)
         .build(p);
     let note = super::marks::note(s).map(|n| super::marks::warning(p, "speak-marks-note", n));
     glass_panel(p)
@@ -1328,6 +1351,12 @@ pub(crate) fn style_panel(s: &AppState, p: Palette) -> El {
         c = c.child(language_row(s, p));
     }
     if let Some(row) = model_row(s, p) {
+        c = c.child(row);
+    }
+    let normox = if book { Some(style_language(s)) } else { super::redub::speech_language(s) };
+    if (book || s.screen == Screen::Redub)
+        && let Some(row) = normox.and_then(|lang| super::normox::style_row(s, p, &lang))
+    {
         c = c.child(row);
     }
     if s.screen == Screen::Speak && accent_applies(s, &style_language(s)) {
@@ -2261,6 +2290,26 @@ pub fn scene_marks(s: &mut AppState) {
     scene_models(s);
     s.speak.model = "chatterbox".into();
     s.speak.text = TextEdit::new(SAMPLE_MARKS);
+}
+
+pub fn scene_normox(s: &mut AppState) {
+    scene_typed(s);
+    super::normox::demo(s);
+}
+
+pub fn scene_normox_downloading(s: &mut AppState) {
+    scene_typed(s);
+    super::normox::demo_fetch(s, 40, true);
+}
+
+pub fn scene_normox_updating(s: &mut AppState) {
+    scene_typed(s);
+    super::normox::demo_fetch(s, 65, false);
+}
+
+pub fn scene_normox_menu(s: &mut AppState) {
+    scene_normox(s);
+    super::normox::open(s, "1", Some([212.0, 139.0, 115.0, 22.0]));
 }
 
 pub fn scene_marks_menu(s: &mut AppState) {

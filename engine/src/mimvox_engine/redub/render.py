@@ -15,7 +15,7 @@ from typing import Any
 
 import numpy as np
 
-from .. import aio, backends, marks, media, pathcheck, rvc, tts, watermark, zsvc
+from .. import aio, backends, marks, media, normox, pathcheck, rvc, tts, watermark, zsvc
 from .. import audio_util as au
 from ..backends import SynthParams, names
 from ..i18n import t
@@ -278,6 +278,7 @@ async def respeak(
     zs: zsvc.Bound | None = None,
     timing: str = "keep",
     backend: backends.TtsBackend | None = None,
+    with_normox: bool = False,
 ) -> tuple[np.ndarray, dict[str, Any]]:
     """Speech is never cut and two clips never overlap: a clip that does not fit pushes the following ones later, and
     the track grows past ``total_s`` when it must. ``stats["lines"]``: each clip's (start, end, text) as placed."""
@@ -305,6 +306,7 @@ async def respeak(
         last_end = None
         for i, seg in enumerate(segments):
             text = seg["text"]
+            said = await normox.say(text, lang, with_normox)
             start = float(seg["start"])
             if last_end is None:
                 pos_s = start
@@ -320,12 +322,12 @@ async def respeak(
             if keep:
                 next_start = float(segments[i + 1]["start"]) if i + 1 < n else max(total_s, float(seg["end"]))
                 room = max(next_start - GAP_S - pos_s, MIN_AVAIL_S)
-                factor = segment_factor(rate.per_char * len(text), own, room, user_factor)
+                factor = segment_factor(rate.per_char * len(said), own, room, user_factor)
             else:
                 room = float("inf")
                 factor = natural_factor(user_factor)
             t0 = time.time()
-            parts = tts.segment_text(text, backend.count_tokens, fixed=LINE_TOKENS, supported=backend.marks)
+            parts = tts.segment_text(said, backend.count_tokens, fixed=LINE_TOKENS, supported=backend.marks)
             if not parts:
                 log.info("segment %d/%d: nothing to say in %r", i + 1, n, text)
                 continue
@@ -348,7 +350,7 @@ async def respeak(
                 clips.append(await aio.run_io(_load_trimmed, path))
             clip, sr = _join(clips)
             dur = len(clip) / float(sr)
-            rate.update(dur / factor, len(text))
+            rate.update(dur / factor, len(said))
             note = ""
             r = stretch_rate(dur, room)
             if r > 1.0:
@@ -402,7 +404,8 @@ async def respeak(
             await aio.run_io(track.mix, pos, _fade(y))
             progress("speak", 5 + 90.0 * (i + 1) / n, segment=i, segments=n)
 
-    await aio.gather_or_cancel(produce(), consume())
+    with normox.job():
+        await aio.gather_or_cancel(produce(), consume())
     out = track.data[: max(int(total_s * SR), track.end)]
     stats["drift_s"] = round(max(len(out) / float(SR) - total_s, 0.0), 2)
     stats["timing"] = timing

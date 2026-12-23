@@ -1,0 +1,180 @@
+# count
+She bought {3|three} apples and a loaf of bread.
+Only {1|one} seat was left on the bus.
+There are {21|twenty one} students in the class.
+The novel is {320|three hundred twenty} pages long.
+The company employs {1,500|one thousand five hundred|fifteen hundred} people.
+About {1500|one thousand five hundred|fifteen hundred} fans waited outside the stadium.
+The library received {2014|two thousand fourteen} books from the estate.
+The petition collected {1,905|one thousand nine hundred five|nineteen hundred five} signatures in a week.
+The town has {12,500|twelve thousand five hundred} residents.
+Roughly {200,000|two hundred thousand} homes lost power in the storm.
+The video has been watched {1,234,567|one million two hundred thirty four thousand five hundred sixty seven} times.
+The city is home to {2.7|two point seven} million people.
+Our newsletter now reaches {100|one hundred|a hundred} readers.
+The factory ships {1,000|one thousand|a thousand} boxes a day.
+Engineers tested the bridge with {48|forty eight} loaded trucks.
+One in {5|five} adults skips breakfast.
+
+# range
+Let the dough rest for {5-10|five to ten} minutes.
+Delivery usually takes {2-3|two to three|two or three} days.
+Read pages {10-15|ten to fifteen|ten through fifteen} before class.
+The survey covered adults aged {18-34|eighteen to thirty four}.
+Expect between {15|fifteen} and {20|twenty} guests.
+The war of {1914-1918|nineteen fourteen to nineteen eighteen|nineteen fourteen through nineteen eighteen} redrew the map of Europe.
+Winds of {60–70 mph|sixty to seventy miles per hour|sixty to seventy miles an hour} are expected tonight.
+Tickets cost {$10-$20|ten to twenty dollars|ten dollars to twenty dollars} at the door.
+
+# year
+The bridge opened in {1905|nineteen oh five|nineteen o five}.
+They moved to Denver in {2005|two thousand five|twenty oh five|twenty o five}.
+In {2014|twenty fourteen|two thousand fourteen}, the band released its first album.
+The law was passed in May {1965|nineteen sixty five}.
+The city wants to be carbon neutral by {2050|twenty fifty|two thousand fifty}.
+Grunge ruled the radio in the {1990s|nineteen nineties}.
+My parents met in the {'80s|eighties}.
+The house dates from the early {1800s|eighteen hundreds}.
+The Normans invaded England in {1066|ten sixty six}.
+The family arrived in New York in {1900|nineteen hundred}.
+He has worked here since {2000|two thousand}.
+Between {2008|two thousand eight|twenty oh eight|twenty o eight} and {2012|twenty twelve|two thousand twelve}, many shops closed.
+Her {2019|twenty nineteen|two thousand nineteen} memoir became a bestseller.
+The {1982|nineteen eighty two} election was close.
+He died {1866|eighteen sixty six}.
+Her first book ({1995|nineteen ninety five}) sold well.
+The story of Triestina {1978|nineteen seventy eight} is long.
+The {2004–05|two thousand four oh five|two thousand four to five|two thousand four to two thousand five|twenty oh four oh five} season was his best.
+About {1250|one thousand two hundred fifty|twelve hundred fifty} people signed the letter.
+
+# date
+The treaty was signed on May {5|fifth}, {2014|twenty fourteen|two thousand fourteen}.
+The shop reopens on {5 May|the fifth of May|May fifth}.
+The festival runs {May 5-7|May fifth to seventh|May fifth through seventh|May fifth to the seventh|May fifth through the seventh}.
+Classes start again on {Jan. 3|January third}.
+The form was dated {5/12/2014|May twelfth twenty fourteen|May twelfth two thousand fourteen|five twelve twenty fourteen|five twelve two thousand fourteen}.
+Please reply by {12/25/2023|December twenty fifth twenty twenty three|December twenty fifth two thousand twenty three|twelve twenty five twenty twenty three|twelve twenty five two thousand twenty three}.
+The contract ends on October {31|thirty first}.
+Fireworks light up the harbor every July {4th|fourth}.
+The hearing is set for Monday, June {2|second}.
+He was born on {Feb. 29, 1996|February twenty ninth nineteen ninety six}.
+Rent is due on the {1st|first} of every month.
+The probe landed on {20 July 1976|July twentieth nineteen seventy six|the twentieth of July nineteen seventy six}.
+The holotype was collected on {14-15/I/1972|the fourteenth to the fifteenth of January nineteen seventy two|fourteenth to fifteenth January nineteen seventy two}.
+
+# ordinal
+She finished {3rd|third} in the long jump.
+We live in the {21st|twenty first} century.
+Their office is on the {12th|twelfth} floor.
+This is the {2nd|second} time the alarm has gone off today.
+The magazine is celebrating its {100th|one hundredth|hundredth} issue.
+The parade turns left at {42nd|forty second} Street.
+Henry {VIII|the eighth} had six wives.
+Elizabeth {I|the first} never married, and I think she was right.
+Queen Elizabeth {II|the second} visited the island twice.
+Louis {XIV|the fourteenth} lived at Versailles.
+Pope John Paul {II|the second} traveled widely.
+
+# time
+The train leaves at {9:30|nine thirty|half past nine}.
+The bell rings at {9:05|nine oh five|nine o five|five past nine|five after nine}.
+The meeting starts at {9:00|nine|nine o'clock} sharp.
+The museum opens at {9 a.m.|nine AM|nine a m} on weekdays.
+The show begins at {9:30pm|nine thirty PM|nine thirty p m} and lasts an hour.
+Dinner will be served at {7:45|seven forty five|quarter to eight|a quarter to eight}.
+The bank closes at {5 p.m.|five PM|five p m}
+The first flight departs at {6:15 a.m.|six fifteen AM|six fifteen a m} from gate {12|twelve}.
+Doors open from {8|eight} to {10 p.m.|ten PM|ten p m} tonight.
+We had lunch at {1|one} o'clock.
+The drive takes {1 hr 20 min|one hour twenty minutes|one hour and twenty minutes} without traffic.
+
+# unit
+He signed up for a {5 km|five kilometer} run.
+Yesterday she ran {5 km|five kilometers} before work.
+A {10-mile|ten mile} stretch of the highway is closed.
+The new center stands {6'2"|six foot two|six feet two|six feet two inches|six foot two inches} without shoes.
+The baby gained {5 lbs|five pounds} in two months.
+The truck was going {70 mph|seventy miles per hour|seventy miles an hour} when it skidded.
+Tomorrow will be sunny, with a high of {20°C|twenty degrees Celsius|twenty degrees}.
+Unemployment fell to {3.5%|three point five percent|three and a half percent} last month.
+About {1%|one percent} of the samples were damaged.
+Bake at {350°F|three hundred fifty degrees Fahrenheit|three hundred fifty degrees} until golden.
+Overnight it will drop to {-5°C|minus five degrees Celsius|negative five degrees Celsius|minus five degrees|negative five degrees} in the valley.
+Add {250 ml|two hundred fifty milliliters} of warm milk.
+Stir in {2 tbsp|two tablespoons} of olive oil and {1 tsp|one teaspoon|a teaspoon} of salt.
+He ordered an {8 oz|eight ounce} steak.
+The package weighs {2.25 kg|two point two five kilograms}.
+The trail is {1.5 miles|one point five miles|one and a half miles} long.
+The laptop comes with {16 GB|sixteen gigabytes} of memory.
+The apartment measures {900 sq ft|nine hundred square feet}.
+She won the {100-meter|one hundred meter|hundred meter} dash.
+The speed limit in Canada was {100 km/h|one hundred kilometers per hour|a hundred kilometers per hour|one hundred kilometers an hour|a hundred kilometers an hour}.
+Shipping weight: {3.5 LBS|three point five pounds}.
+The protein has a mass of {150 kDa|one hundred fifty kilodaltons}.
+Steel has a density of {7.85 g/cm³|seven point eight five grams per cubic centimeter}.
+The crystal is clear from {350nm|three hundred fifty nanometers} to {4.5um|four point five micrometers}.
+The router has a {5 Ghz|five gigahertz} band.
+The shoulder width is {12 to 13 in|twelve to thirteen inches}
+The panels are {3 in|three inches} w x {5 in|five inches} l.
+The Celtics won {3|three} in a row.
+Seam widths go from {0.08''|zero point zero eight inches} to {0.22''|zero point two two inches}.
+The new center is {6'2''|six foot two|six feet two|six feet two inches|six foot two inches} tall.
+The speaker measures {6.3 W x 5.1 D x 6.1 H|six point three wide by five point one deep by six point one high} inches.
+Each lamp draws {60 W|sixty watts}.
+The computer had {64K|sixty four K} of RAM.
+Over {5,000|five thousand} runners finished this {10K|ten K} race.
+The video got {50K|fifty thousand} views in a day.
+The hunting rifle comes in {.308|three zero eight|three oh eight} Win and {.45|forty five} ACP.
+The coin is only {.5|zero point five} millimeters thick.
+
+# money
+Coffee costs {$5|five dollars} at the airport.
+The sandwich was {$5.50|five dollars and fifty cents|five dollars fifty cents|five dollars fifty|five fifty}.
+The app is on sale for {$0.99|ninety nine cents}.
+The city spent {$5 million|five million dollars} on new buses.
+The company posted a loss of {$1.5bn|one point five billion dollars|one and a half billion dollars}.
+The museum charges {£20|twenty pounds} for adults.
+A beer in Lisbon costs {€3.50|three euros and fifty cents|three euros fifty cents|three euros fifty}.
+He paid with a {$20|twenty dollar} bill.
+The school received a {$2 million|two million dollar} grant.
+Every ticket costs just {$1|one dollar|a dollar}.
+The used car sold for {$12,500|twelve thousand five hundred dollars}.
+Rent went up by {$75|seventy five dollars} a month.
+Steel plate sells for {1080$/Ton|one thousand eighty dollars per ton}.
+Fuel costs {$4/gal|four dollars per gallon}.
+The watches start at {1499/-|one thousand four hundred ninety nine rupees} only.
+The hotel charges {AED 499/-|four hundred ninety nine dirhams} a night.
+The tour costs {500 RMB|five hundred yuan} or {2500 THB|two thousand five hundred baht}.
+The prize is worth {$249 AUD|two hundred forty nine australian dollars}.
+
+# other
+Add {1/2 cup|half a cup|one half cup|a half cup} of sugar.
+About {3/4|three quarters|three fourths} of the voters agreed.
+The boys are {5 1/2|five and a half|five and one half} years old.
+My grandfather fought in World War {II|two}.
+After Chapter {IV|four} I could not put the book down.
+Chanel {No. 5|number five} is still a bestseller.
+The team is ranked {#3|number three} in the country.
+{Dr. Smith|Doctor Smith} sees patients on Tuesdays.
+The house on Elm {Dr.|Drive} has been sold.
+The flight to {St. Louis|Saint Louis} was canceled.
+A water main broke on Main {St.|Street} this morning.
+The children watched the movie in {3D|three D|three dimensions}.
+For tickets, call {555-0142|five five five zero one four two|five five five oh one four two}.
+The Tigers beat the Bears {5-3|five to three|five three} on Saturday.
+She won the first set {6-4|six four|six to four}.
+The bill passed the Senate {52-48|fifty two to forty eight|fifty two forty eight}.
+The gas station is open {24/7|twenty four seven}.
+In an emergency, dial {911|nine one one}.
+The value of pi is roughly {3.14|three point one four}.
+An earthquake of magnitude {6.8|six point eight} shook the coast.
+The champions face their old rivals in tonight's France {vs.|versus} Brazil game.
+The Philadelphia {76ers|seventy sixers} lost again, and so did the {49ers|forty niners}.
+The team won the Hong Kong {7s|sevens} Tournament.
+The timer resets every {5s|five seconds} After that it stops.
+The lenses meet UV {400|four hundred} {cat.3|category three}.
+Venue: {4000|four thousand} Middlefield Road {94303|nine four three zero three} Palo Alto, CA.
+The gel is made of molecules of {>1,000|greater than one thousand|more than one thousand} units.
+The {<3|heart} of the city is its old market.
+The risk is lower for children aged {<3|less than three} years.
+Players aged {≥18|greater than or equal to eighteen} may enter.

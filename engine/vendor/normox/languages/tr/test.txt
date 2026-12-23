@@ -1,0 +1,177 @@
+# count
+Masada {5|beş} elma ve {2|iki} portakal vardı.
+Kazada yaralanan {12|on iki} kişi hastaneye kaldırıldı.
+Yaralılardan {5'i|beşi} dün akşam taburcu edildi.
+Gözaltına alınan {10|on} kişiden {4'ü|dördü} serbest bırakıldı.
+Kedinin yavrularından {3'ü|üçü} siyah, {1'i|biri} beyaz.
+Sınavda {100|yüz} sorudan {86'sını|seksen altısını} doğru yanıtladı.
+İlçenin nüfusu {12.500|on iki bin beş yüz} olarak açıklandı.
+Konsere {20.000'den|yirmi binden} fazla müziksever katıldı.
+Kampanyada {1.250.000|bir milyon iki yüz elli bin} fidan dikildi.
+Videoyu ilk gün {1.000.000|bir milyon} kişi izledi.
+Kütüphanede {1.100|bin yüz} el yazması bulunuyor.
+Ülkede {3|üç} milyon öğrenci bugün ders başı yaptı.
+Listedeki {40|kırk} isimden {7'si|yedisi} kadın.
+Yarışmaya {10'dan|ondan} fazla ülke katılıyor.
+Müzede {100'den|yüzden} fazla tablo sergileniyor.
+Öğrencilere {20'şer|yirmişer} soru soruldu.
+Çocuklar {2'şer|ikişer} {2'şer|ikişer} sıraya girdi.
+Her gruba {4'er|dörder} top dağıtıldı.
+Kalanları {3'e|üçe} bölüp sonucu {9'la|dokuzla} çarpın.
+Saat {5|beş}. Sonra yola çıkacağız.
+Kızım bu yıl {7|yedi}. Oğlum ise daha çok küçük.
+Sınıftaki öğrenci sayısı {28|yirmi sekiz}. Bunların yarısı kız.
+Bu yılki katılımcı sayısı {150|yüz elli}. Geçen yıl bu sayı {90'dı|doksandı}.
+Otelde {305|üç yüz beş} numaralı odada kaldık.
+Dedem {91|doksan bir} yaşında ve hâlâ bahçesiyle uğraşıyor.
+Stadyum {52.280|elli iki bin iki yüz seksen} seyirci alıyor.
+
+# range
+Kargonuz {3-5|üç ila beş|üç beş} iş günü içinde teslim edilir.
+Hamuru {10-15|on ila on beş|on on beş} dakika dinlendirin.
+Oyun {6-12|altı ila on iki|altı on iki|altı ile on iki} yaş arası çocuklar için uygundur.
+Sıcaklık {25|yirmi beş} ile {30|otuz} derece arasında seyredecek.
+Dükkân {9'dan|dokuzdan} {18'e|on sekize} kadar açık.
+Sergi {2015-2018|iki bin on beş iki bin on sekiz|iki bin on beş ile iki bin on sekiz|iki bin on beş ila iki bin on sekiz} yılları arasında çekilen fotoğraflardan oluşuyor.
+Günde {2-3|iki üç|iki ila üç} litre su içmeye çalışıyorum.
+
+# year
+Yazar {1954|bin dokuz yüz elli dört} yılında Ankara'da doğdu.
+Şirket {2014'te|iki bin on dörtte} kuruldu.
+İstanbul {1453'te|bin dört yüz elli üçte} fethedildi.
+Malazgirt Savaşı {1071'de|bin yetmiş birde} yapıldı.
+{1990'ların|bin dokuz yüz doksanların} başında köyden kente göç hızlandı.
+Bu şarkı {80'li|seksenli} yıllarda çok popülerdi.
+{2000'li|iki binli} yıllarda internet kafeler her köşedeydi.
+Takım {2010'da|iki bin onda} şampiyon olmuştu.
+{2016'dan|iki bin on altıdan} beri aynı evde oturuyoruz.
+Proje {2030'a|iki bin otuza} kadar tamamlanacak.
+{2024'ün|iki bin yirmi dördün} en çok okunan romanı belli oldu.
+{1999'daki|bin dokuz yüz doksan dokuzdaki} deprem bütün ülkeyi sarstı.
+Köprü {1973|bin dokuz yüz yetmiş üç} yılından bu yana hizmet veriyor.
+
+# date
+Cumhuriyet {29|yirmi dokuz} Ekim {1923|bin dokuz yüz yirmi üç} tarihinde ilan edildi.
+{29|yirmi dokuz} Ekim'de bütün okullar tatil.
+Meclis {23|yirmi üç} Nisan {1920'de|bin dokuz yüz yirmide} açıldı.
+Atatürk {19|on dokuz} Mayıs {1919'da|bin dokuz yüz on dokuzda} Samsun'a çıktı.
+Sözleşme {15.05.2014|on beş mayıs iki bin on dört|on beş sıfır beş iki bin on dört|on beş beş iki bin on dört} tarihinde imzalandı.
+Başvurular {31.12.2024'e|otuz bir aralık iki bin yirmi dörde|otuz bir on iki iki bin yirmi dörde} kadar sürecek.
+Yeni tarife {1|bir} Ocak'tan itibaren geçerli.
+Maaşlar ayın {15'inde|on beşinde} yatıyor.
+Kira her ayın {1'inde|birinde} ödenir.
+Festival {30|otuz} Ağustos'ta sona eriyor.
+Düğün {8|sekiz} Haziran Cumartesi günü yapılacak.
+Haber {29/03.2020|yirmi dokuz mart iki bin yirmi} tarihinde yayımlandı.
+Son değerlendirme tarihi {25.Ağu.11|yirmi beş ağustos iki bin on bir|yirmi beş ağustos on bir} olarak açıklandı.
+Konferans {06-07 EKİM 2023|altı yedi ekim iki bin yirmi üç} tarihlerinde yapılacak.
+Gösteri {6-7|altı yedi} Ekim günlerinde sahnelenecek.
+
+# ordinal
+Oğlum bu yıl {5.|beşinci} sınıfa başladı.
+Roman {19.|on dokuzuncu} yüzyıl İstanbul'unu anlatıyor.
+Ofisimiz binanın {4.|dördüncü} katında.
+Golü {90.|doksanıncı} dakikada kaptan attı.
+Üniversite {100.|yüzüncü} yılını kutluyor.
+{42.|kırk ikinci} İstanbul Kitap Fuarı kapılarını açtı.
+{3.|üçüncü} Murat döneminde birçok cami yapıldı.
+{II.|ikinci} Dünya Savaşı {1939'da|bin dokuz yüz otuz dokuzda} başladı.
+{IV.|dördüncü} Murat Bağdat'ı geri aldı.
+{XX.|yirminci} yüzyıl büyük buluşların çağı oldu.
+{XIV.|on dördüncü} Louis uzun yıllar tahtta kaldı.
+{I.|birinci} Ahmet'in yaptırdığı cami hâlâ ayakta.
+{VIII.|sekizinci} Henry altı kez evlendi.
+Atletimiz yarışı {3'üncü|üçüncü} sırada bitirdi.
+Derneğin {5'nci|beşinci} genel kurulu bugün toplanıyor.
+Takım ligi {4'üncü|dördüncü} tamamladı.
+Bebek, hamileliğin {36.|otuz altıncı} haftasında dünyaya geldi.
+Yarışta {1.|birinci} olan sporcuya altın madalya verildi.
+{1.Püskürük|birinci püskürük} kayaçlar konusunu çalıştık.
+Dizinin {1.Sezon|birinci sezon} {31.Bölümünü|otuz birinci bölümünü} izledim.
+Okulumuz il {1.si|birincisi} oldu.
+Takımımız ligin {3.'sü|üçüncüsü} oldu.
+
+# time
+Toplantı saat {14:30|on dört otuz|on dört buçuk} olarak belirlendi.
+Maç {14.30'da|on dört otuzda|on dört buçukta} başlayacak.
+Şu anda saat {9:05|dokuz sıfır beş|dokuz beş|dokuzu beş geçiyor}.
+Tren {9:05'te|dokuz sıfır beşte|dokuz beşte|dokuzu beş geçe} perondan ayrılıyor.
+Müze her sabah {09.00'da|dokuzda|sıfır dokuz sıfır sıfırda} açılıyor.
+Uçağımız {17.45'te|on yedi kırk beşte} kalktı.
+Ana haber bülteni {19:00'da|on dokuzda|on dokuz sıfır sıfırda} yayında.
+Saat {5'te|beşte} parkta buluşalım.
+Ödevler gece {23:59'a|yirmi üç elli dokuza} kadar yüklenebilir.
+Sabah saat {7'de|yedide} kalkıp yürüyüşe çıkıyorum.
+Kurs saat {20.30' da|yirmi otuzda|yirmi buçukta} başlayacak.
+Pazar günü saat {10′da|onda} buluşalım.
+
+# unit
+Her sabah sahilde {5 km|beş kilometre} koşuyorum.
+Belediye {10 km'lik|on kilometrelik} bisiklet yolu yapıyor.
+Araç virajda {100 km/sa|saatte yüz kilometre|yüz kilometre bölü saat} hızla gidiyordu.
+Bu yolda hız sınırı {90 km/sa|saatte doksan kilometre|doksan kilometre bölü saat}.
+Yarın İzmir'de hava {20°C|yirmi derece|yirmi santigrat derece} olacak.
+Keki {180 °C'de|yüz seksen derecede|yüz seksen santigrat derecede} kırk dakika pişirin.
+Pazardan {3 kg|üç kilo|üç kilogram} domates aldım.
+Bavulunuz {23 kg'dan|yirmi üç kilodan|yirmi üç kilogramdan} ağır olmamalı.
+Evin salonu yaklaşık {50 m²|elli metrekare}.
+{120 m²'lik|yüz yirmi metrekarelik} daire satışa çıkarıldı.
+Ağrı Dağı'nın yüksekliği {5.137 m|beş bin yüz otuz yedi metre}.
+Tencereye {250 g|iki yüz elli gram} tereyağı ekleyin.
+Karışıma {200 ml|iki yüz mililitre} süt ilave edin.
+Yolculuk için {1,5 litre|bir buçuk litre|bir virgül beş litre} su yeter.
+Cihaz yalnızca {220 V|iki yüz yirmi volt} ile çalışır.
+Tüm ürünlerde {%20|yüzde yirmi} indirim var.
+Katılımcıların {%20'si|yüzde yirmisi} soruya yanıt vermedi.
+Seçmenlerin {%45'i|yüzde kırk beşi} kararsız olduğunu söyledi.
+Ekonomi geçen yıl {%3,5|yüzde üç buçuk|yüzde üç virgül beş} büyüdü.
+Elektriğe {%15'lik|yüzde on beşlik} zam geldi.
+Barajlardaki doluluk oranı {%30'a|yüzde otuza} düştü.
+Bara {6300A'ya|altı bin üç yüz ampere} kadar akım verilebilir.
+Evde {16A|on altı amper} sigorta kullanılıyor.
+Ailem {3A'da|üç A'da} oturuyor.
+Jeneratör {45 KW|kırk beş kilovat} güç veriyor.
+Pakette {100 Gr.|yüz gram} kahve ve {100 Ml.|yüz mililitre} krem var.
+Fiyatlar ayda{% 110| yüzde yüz on} arttı.
+İstanbul'da hava {18/23 ºC|on sekiz yirmi üç derece} olacak.
+
+# money
+Simit artık {15 TL|on beş lira|on beş türk lirası}.
+Sakız sadece {5 TL|beş lira|beş türk lirası}.
+Ekmeğin fiyatı {5,50 TL|beş lira elli kuruş|beş buçuk lira|beş türk lirası elli kuruş|beş buçuk türk lirası|beş virgül elli lira|beş virgül elli türk lirası} oldu.
+Bu gömleği {100 TL'ye|yüz liraya|yüz türk lirasına} aldım.
+Bilet fiyatları {250 TL'den|iki yüz elli liradan|iki yüz elli türk lirasından} başlıyor.
+Çekilişi kazanana {500 TL'lik|beş yüz liralık|beş yüz türk liralık} hediye çeki verilecek.
+Otopark ücreti saatlik {₺20|yirmi lira|yirmi türk lirası}.
+Uygulamanın aylık ücreti {$5|beş dolar|beş amerikan doları}.
+Transfer için {3|üç} milyon dolar ödendi.
+Hastane yaklaşık {1,5 milyar TL|bir buçuk milyar lira|bir buçuk milyar türk lirası|bir virgül beş milyar lira|bir virgül beş milyar türk lirası} harcanarak yapıldı.
+Vize başvurusu için {€50|elli euro|elli avro} yatırmanız gerekiyor.
+Araba {850.000 TL|sekiz yüz elli bin lira|sekiz yüz elli bin türk lirası} karşılığında satıldı.
+Arsa {705 milyon YTL|yedi yüz beş milyon yeni türk lirası} bedelle satıldı.
+Bilet ücreti {1000 € 'ya|bin avroya} kadar iade edilir.
+Bu sınava {2012 ye|iki bin on ikiye} kadar girmedim.
+Toplantıya {1|bir} ya da {2|iki} kişi katılacak.
+
+# other
+Hamura {1/2|yarım|bir bölü iki} çay bardağı sıvı yağ ekleyin.
+Tarif için {3/4|dörtte üç|üç bölü dört} su bardağı şeker gerekiyor.
+Öğrencilerin {3'te 1'i|üçte biri} yurtta kalıyor.
+Galatasaray maçı {3-1|üç bir} kazandı.
+İlk yarı {2-0|iki sıfır} ev sahibi takımın üstünlüğüyle bitti.
+Temsilcimiz rakibini {78-75|yetmiş sekiz yetmiş beş} yendi.
+Pi sayısı yaklaşık olarak {3,14|üç virgül on dört|üç virgül bir dört} kabul edilir.
+Ege Denizi'nde {4,2|dört virgül iki} büyüklüğünde deprem oldu.
+Gece sıcaklık {-5|eksi beş} dereceye kadar düşecek.
+Erzurum'da termometreler {-18°C'yi|eksi on sekiz dereceyi|eksi on sekiz santigrat dereceyi} gösterdi.
+Bilgi için {0212 555 12 34|sıfır iki yüz on iki beş yüz elli beş on iki otuz dört|sıfır iki bir iki beş beş beş bir iki üç dört} numaralı telefonu arayın.
+Acil durumlarda {112'yi|yüz on ikiyi|bir bir ikiyi} arayın.
+Ajan {007|sıfır sıfır yedi} yeni filmiyle geri dönüyor.
+{Dr.|doktor} Ayşe Yılmaz sorularınızı yanıtlıyor.
+Konferansı {Prof. Dr.|profesör doktor} Mehmet Kaya verecek.
+Mağazamız Atatürk {Cad.|caddesi} {No: 15|numara on beş} adresinde.
+Kalem, defter {vb.|ve benzeri} malzemeler okuldan verilecek.
+Tapınak {M.Ö.|milattan önce} {3.|üçüncü} yüzyılda yapılmış.
+Gönderi bir günde {1.03K|bir virgül sıfır üç bin} görüntülenme aldı.
+Misafirler {110'nolu|yüz on numaralı} odada kaldı.
+Bu bilgi eserin {C.2|cilt iki}, {s.381|sayfa üç yüz seksen bir} kısmında geçiyor.

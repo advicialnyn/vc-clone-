@@ -21,6 +21,7 @@ from .. import (
     dubmix,
     licence,
     media,
+    normox,
     pathcheck,
     reflang,
     results,
@@ -483,6 +484,7 @@ class _Voice:
         if self.timing not in render.TIMINGS:
             raise EngineError("bad_request", '\'timing\' must be "keep" or "natural"')
         self.model = _model(params)
+        self.normox = normox.asked(params)
         self.pth, self.idx = data.rvc_model(self.voice_id)
         self.trained = self.pth.is_file()
         self.ref = data.reference(self.voice_id)
@@ -611,6 +613,8 @@ async def redub_dub(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
         workdir = data.tmp / job
         await aio.run_io(workdir.mkdir, parents=True, exist_ok=True)
         try:
+            if voice.normox and not review:
+                await normox.prepare(ctx, target)  # first: without a connection nothing is worth doing
             res = await transcribe.run(ctx, path, lang, target, workdir, emit, sp, want)
             segs = res["segments"]
             if not segs:
@@ -657,6 +661,7 @@ async def redub_dub(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
                 zs=how.get("zs"),
                 timing=voice.timing,
                 backend=voice.backend(target),
+                with_normox=voice.normox,
             )
             accent_fields.update(await voice.ref_fields(accent.Choice(accent_fields["accent"]), target))
             saved, final, vfields = await _finish(
@@ -768,6 +773,8 @@ async def redub_render(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
                 emit.stage(stage, (pct - 5.0) / 0.9, **extra)  # render reports these as 5-95
 
         try:
+            if voice.normox and mode == "respeak":
+                await normox.prepare(ctx, lang)
             emit.stage("decode", 0)
             source, _ = await aio.run_io(media.read_audio, path, sr=render.SR)
             if len(source) < render.SR * 0.2:
@@ -811,6 +818,7 @@ async def redub_render(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
                     zs=how.get("zs"),
                     timing=voice.timing,
                     backend=voice.backend(lang),
+                    with_normox=voice.normox,
                 )
                 extra = {k: stats[k] for k in _STATS}
                 lines = stats["lines"]

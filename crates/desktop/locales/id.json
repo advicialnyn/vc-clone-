@@ -2100,5 +2100,19 @@
   "legal.notices": "Lisensi pihak ketiga",
   "legal.terms": "Ketentuan lisensi",
   "legal.privacy": "Kebijakan privasi",
-  "legal.title": "Ketentuan dan privasi"
+  "legal.title": "Ketentuan dan privasi",
+  "normox.downloading": "Mengunduh {pct}%",
+  "normox.updating": "Memperbarui {pct}%",
+  "normox.percent": "{pct}%",
+  "normox.nothing": "Tidak ada yang perlu diubah Normox dalam teks ini.",
+  "normox.failed": "Normox tidak dapat mengubah teks ini.",
+  "normox.before": "Sebelumnya: {text}",
+  "normox.words": "Dalam kata: {text}",
+  "normox.revert": "Kembalikan",
+  "normox.use_words": "Pakai kata",
+  "normox.switch_caption": "Membaca angka, tanggal, dan satuan dalam bentuk yang sesuai kalimat",
+  "normox.help": "Normox menulis angka, tanggal, satuan, dan singkatan dalam teks sebagai kata, dalam bentuk yang sesuai tiap kalimat. Setiap perubahan disorot: klik untuk mengembalikan atau mengeditnya. Kuning berarti Normox tidak yakin: klik kata itu untuk memilih bacaan lain.",
+  "normox.unsure": "Normox tidak yakin di sini. Klik untuk memilih bacaan lain.",
+  "normox.unsure_ask": "Tidak yakin. Mana yang benar?",
+  "normox.help_back": "Normox telah mengubah teks ini. Tekan untuk mengembalikan seluruh teks semula. Untuk mengembalikan atau mengedit satu perubahan, klik perubahan itu di dalam teks."
 }

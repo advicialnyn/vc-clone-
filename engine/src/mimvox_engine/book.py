@@ -16,8 +16,9 @@ import threading
 import time
 import unicodedata
 from collections import Counter
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path, PurePath, PurePosixPath
 from typing import Any
 
@@ -33,6 +34,7 @@ from . import (
     marks,
     media,
     narration,
+    normox,
     pathcheck,
     paths,
     reflang,
@@ -171,6 +173,7 @@ def _new_chapter_state() -> dict[str, Any]:
         "segments": 0,
         "bytes": 0,
         "chars_done": 0,
+        "chars_spoken": 0,
         "audio_s": 0.0,
         "elapsed_s": 0.0,
         "path": None,
@@ -292,7 +295,10 @@ def _totals(book: dict[str, Any], state: dict[str, Any]) -> dict[str, Any]:
     done_chars = 0
     for i, c in enumerate(chapters):
         cs = chs[i] if i < len(chs) else {}
-        done_chars += int(c.get("chars") or 0) if cs.get("status") == "done" else int(cs.get("chars_done") or 0)
+        chars, part = int(c.get("chars") or 0), int(cs.get("chars_done") or 0)
+        if spoken := int(cs.get("chars_spoken") or 0):  # written as words, the text is longer than it was
+            part = round(chars * min(part / spoken, 1.0))
+        done_chars += chars if cs.get("status") == "done" else part
     audio = float(state.get("audio_s") or 0.0)
     elapsed = float(state.get("elapsed_s") or 0.0)
     eta = None
@@ -385,6 +391,7 @@ class _Voice:
     duration_factor: float
     out_fmt: str
     ref_fields: dict[str, Any]
+    normox: bool = False
 
 
 def _settings(params: dict[str, Any]) -> dict[str, Any]:
@@ -412,6 +419,7 @@ def _settings(params: dict[str, Any]) -> dict[str, Any]:
         "voice_id": voice_id,
         "language": lang,
         "exact_stress": params.get("exact_stress", True),
+        "normox": normox.asked(params),
         "model": params.get("model") or "auto",
         "expressiveness": tts._num(params, "expressiveness", narration.EXPRESSIVENESS, 0.1, 1.5),
         "voice_match": tts._num(params, "voice_match", 1.0, 0.0, 1.0),
@@ -484,6 +492,7 @@ async def _voice(ctx: Context, data: config.DataDir, st: dict[str, Any], voice_i
         tts.duration_factor_for(st["speed"]),
         out_fmt,
         ref_fields,
+        bool(st.get("normox")),
     )
 
 
@@ -801,7 +810,7 @@ async def _overrides(data: config.DataDir, params: dict[str, Any]) -> dict[str, 
         out["voices"] = {r: v for r, v in roles.items() if v is None or isinstance(v, str)}
     if params.get("cast") is not None:
         out["cast"] = _cast_mode(params)
-    for flag in ("m4b", "read_titles", "exact_stress"):
+    for flag in ("m4b", "read_titles", "exact_stress", "normox"):
         if params.get(flag) is not None:
             if not isinstance(params[flag], bool):
                 raise EngineError("bad_request", f"'{flag}' must be true or false")
@@ -1104,9 +1113,10 @@ def _prepare_chapter(
     count: Any,
     roles: dict[str, Any] | None = None,
     supported: frozenset[str] | None = None,
+    read: Callable[[str], str] | None = None,
 ) -> list[Seg]:
     with _LOCK:
-        return _prepare_chapter_locked(data, bid, k, book, state, count, roles, supported)
+        return _prepare_chapter_locked(data, bid, k, book, state, count, roles, supported, read)
 
 
 def _prepare_chapter_locked(
@@ -1118,9 +1128,10 @@ def _prepare_chapter_locked(
     count: Any,
     roles: dict[str, Any] | None,
     supported: frozenset[str] | None = None,
+    read: Callable[[str], str] | None = None,
 ) -> list[Seg]:
     """roles: the chapter in the cast, its "roles" and "remarks" by paragraph; supported: the speech marks the model
-    uses."""
+    uses; read: writes a paragraph as it is spoken."""
     path = _segs_path(data, bid, k)
     cs = state["chapters"][k]
     saved = _read_json(path)
@@ -1151,7 +1162,7 @@ def _prepare_chapter_locked(
             if roles is None
             else (lambda j, par: cast.pieces(par, said.get(str(j), "n"), cut.get(str(j), ()), lang))
         )
-        segs = narration.voiced_segments(title, text, count, split, supported)
+        segs = narration.voiced_segments(title, text, count, split, supported, read)
         if not segs:
             segs = [(".", narration.PAUSES["end"], "end", "narrator", None, None)]
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -1178,6 +1189,7 @@ def _prepare_chapter_locked(
                 fh.truncate(keep)
     cs["status"] = "partial"
     cs["segments"] = len(segs)
+    cs["chars_spoken"] = sum(len(s[0]) for s in segs)
     _save_state(data, bid, state)
     return segs
 
@@ -1756,6 +1768,8 @@ async def _run(ctx: Context, job: str, data: config.DataDir, bid: str, vs: dict[
         state["status"], state["error"] = "running", None
         await aio.run_io(_save_state, data, bid, state)
         await aio.run_io(jobdir.mkdir, parents=True, exist_ok=True)
+        if v.normox:
+            await normox.prepare(ctx, v.lang)
         roles = await _cast_stage(ctx, job, data, bid, book, state) if book["settings"].get("cast") else None
         lives = {name: await _live(vv) for name, vv in vs.items()}
         choice = lives["narrator"].choice
@@ -1820,10 +1834,11 @@ async def _run(ctx: Context, job: str, data: config.DataDir, bid: str, vs: dict[
             return dst
 
         async def produce() -> None:
+            read = partial(normox.read, lang=v.lang) if v.normox else None
             for k in todo_ch:
                 parts = None if roles is None else roles[k]
                 segs = await aio.run_io(
-                    _prepare_chapter, data, bid, k, book, state, v.backend.count_tokens, parts, v.backend.marks
+                    _prepare_chapter, data, bid, k, book, state, v.backend.count_tokens, parts, v.backend.marks, read
                 )
                 start = int(state["chapters"][k].get("segment") or 0)
                 ctx.emit("book.progress", _progress(book, state, k), job=job)
@@ -1982,35 +1997,38 @@ async def _run(ctx: Context, job: str, data: config.DataDir, bid: str, vs: dict[
                         raise stop
 
         attempt, audio_at_failure = 0, 0.0
-        while True:
-            try:
-                await aio.gather_or_cancel(produce(), consume())
-                break
-            except Exception as exc:
-                if not _short_of_memory(exc):
-                    raise
-                if session["audio_s"] > audio_at_failure:
-                    attempt = 0
-                if attempt >= len(MEMORY_RETRY_WAIT_S):
-                    raise
-                wait, audio_at_failure = MEMORY_RETRY_WAIT_S[attempt], session["audio_s"]
-                attempt += 1
-                log.warning(
-                    "book %s: short of memory (%s: %s); trying again in %.0fs (%d of %d)",
-                    bid,
-                    type(exc).__name__,
-                    exc,
-                    wait,
-                    attempt,
-                    len(MEMORY_RETRY_WAIT_S),
-                )
-                k = next((k for k, cs in enumerate(state["chapters"]) if cs.get("status") != "done"), 0)
-                ctx.emit("book.progress", {**_progress(book, state, k), "stage": "memory", "retry_in_s": wait}, job=job)
-                gc.collect()
-                await asyncio.sleep(wait)
-                todo_ch = [k for k, cs in enumerate(state["chapters"]) if cs.get("status") != "done"]
-                todo = asyncio.Queue(maxsize=2)
-                last_at[0] = time.time()
+        with normox.job():
+            while True:
+                try:
+                    await aio.gather_or_cancel(produce(), consume())
+                    break
+                except Exception as exc:
+                    if not _short_of_memory(exc):
+                        raise
+                    if session["audio_s"] > audio_at_failure:
+                        attempt = 0
+                    if attempt >= len(MEMORY_RETRY_WAIT_S):
+                        raise
+                    wait, audio_at_failure = MEMORY_RETRY_WAIT_S[attempt], session["audio_s"]
+                    attempt += 1
+                    log.warning(
+                        "book %s: short of memory (%s: %s); trying again in %.0fs (%d of %d)",
+                        bid,
+                        type(exc).__name__,
+                        exc,
+                        wait,
+                        attempt,
+                        len(MEMORY_RETRY_WAIT_S),
+                    )
+                    k = next((k for k, cs in enumerate(state["chapters"]) if cs.get("status") != "done"), 0)
+                    ctx.emit(
+                        "book.progress", {**_progress(book, state, k), "stage": "memory", "retry_in_s": wait}, job=job
+                    )
+                    gc.collect()
+                    await asyncio.sleep(wait)
+                    todo_ch = [k for k, cs in enumerate(state["chapters"]) if cs.get("status") != "done"]
+                    todo = asyncio.Queue(maxsize=2)
+                    last_at[0] = time.time()
         m4b = None
         latest = await aio.run_io(_read_json, book_dir(data, bid) / "book.json")  # M4B may be ticked while it reads
         if (latest or book)["settings"].get("m4b"):

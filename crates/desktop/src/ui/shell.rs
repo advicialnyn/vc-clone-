@@ -140,6 +140,7 @@ pub struct ShellState {
     pub voices: Vec<VoiceInfo>,
     pub languages: Vec<crate::engine::protocol::SpeechLanguage>,
     pub speech_models: Vec<crate::engine::protocol::SpeechModel>,
+    pub normox_languages: Vec<String>,
     pub translators: Vec<String>,
     pub zero_shot_vc: bool,
     pub clip_languages: Vec<String>,
@@ -238,6 +239,7 @@ impl Default for ShellState {
             languages: Vec::new(),
             translators: Vec::new(),
             speech_models: Vec::new(),
+            normox_languages: Vec::new(),
             zero_shot_vc: false,
             clip_languages: Vec::new(),
             components: None,
@@ -791,6 +793,7 @@ fn screens_hear(s: &mut AppState, m: &EngineMsg) {
     super::train::on_engine(s, m);
     super::queue::on_engine(s, m);
     super::speak::on_engine(s, m);
+    super::normox::on_engine(s, m);
     super::book::on_engine(s, m);
     super::modules::on_engine(s, m);
     super::redub::on_engine(s, m);
@@ -832,6 +835,7 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
                 s.shell.languages = hello.languages.clone();
             }
             s.shell.translators = hello.translators.clone();
+            s.shell.normox_languages = hello.normox_languages.clone();
             s.shell.speech_models = [hello.speech_models.clone(), hello.speech_models_blocked.clone()].concat();
             s.shell.zero_shot_vc = hello.zero_shot_vc;
             s.shell.clip_languages = hello.clip_languages.clone();
@@ -1083,6 +1087,7 @@ pub(super) fn overlays(s: &AppState, p: Palette) -> Vec<El> {
     overlays.extend(super::queue::models::overlay(s, p));
     overlays.extend(super::marks::overlay(s, p));
     overlays.extend(super::marks::guide(s, p));
+    overlays.extend(super::normox::overlay(s, p));
     overlays.extend(super::redub::fold_overlay(s, p));
     overlays.extend(super::editor::export_menu(s, p));
     overlays.extend(super::refclip::more_overlay(s, &p));

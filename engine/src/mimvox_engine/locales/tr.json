@@ -377,5 +377,8 @@
   "worker.oom.vram_retry": "{label} şu anda çalışamıyor: ekran kartında bunun için yeterli boş bellek yok. Ekran kartını kullanan programları kapatıp tekrar deneyin.",
   "worker.oom.vram_room_pick": "{label} şu anda çalışamıyor: ekran kartında bunun için yeterli boş bellek yok (kartın {total} GB belleğinin {free} GB'ı boştu). Ekran kartını kullanan programları kapatın veya başka bir model seçin.",
   "worker.oom.vram_room_retry": "{label} şu anda çalışamıyor: ekran kartında bunun için yeterli boş bellek yok (kartın {total} GB belleğinin {free} GB'ı boştu). Ekran kartını kullanan programları kapatıp tekrar deneyin.",
-  "worker.too_short_to_convert": "Kayıt dönüştürmek için çok kısa."
+  "worker.too_short_to_convert": "Kayıt dönüştürmek için çok kısa.",
+  "normox.no_language": "Normox bu dili henüz okumuyor.",
+  "normox.failed": "Normox bu metni değiştiremedi.",
+  "normox.offline": "Normox indirilemedi. İnternet bağlantısını kontrol edip yeniden deneyin."
 }

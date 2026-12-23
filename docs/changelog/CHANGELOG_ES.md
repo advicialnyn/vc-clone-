@@ -86,6 +86,11 @@
   propio audio en una pista y moverlo por la línea de tiempo. La mezcla se reproduce desde cualquier punto y se exporta
   como audio o, si es un vídeo, con la imagen original. El canto se queda con la música. Aún no está disponible en el
   modo comercial. Instala **Voz, música y efectos** en **Ajustes** > **Módulos**.
+* **Normox escribe los números con palabras:** en Hablar, el botón **Normox** encima del texto escribe números,
+  fechas, unidades y abreviaturas con palabras en la forma que pide la frase, y resalta cada cambio. Pulse una palabra
+  resaltada para revertirla o editarla, o pulse el botón otra vez para recuperar todo el texto. Libro y Editar tienen
+  un interruptor **Normox** en **Estilo**. Funciona en 16 idiomas, está desactivado hasta que lo use y no se muestra
+  para otros idiomas. El primer uso descarga sus modelos (27 MB) y Mimvox los mantiene al día.
 
 ## 0.13.3
 

@@ -171,6 +171,15 @@ pub fn glass_edge(p: Palette, e: El) -> El {
         })
 }
 
+/// Opaque: text under a translucent one showed through.
+pub fn menu_panel(p: Palette) -> El {
+    col()
+        .fill(rune::oklcha(0.2, 0.03, 255.0, 1.0))
+        .gradient(p.glass_top, p.glass_bottom)
+        .border_gradient(1.0, p.rim_top, p.rim_bottom)
+        .shadow(18.0, 50.0, p.shadow)
+}
+
 /// Opens next to the element keyed `anchor` (below it, or above when there is no room); a press outside runs
 /// `close`. Add it at the root, above the screens.
 pub fn popover(
@@ -182,22 +191,17 @@ pub fn popover(
     close: impl Fn(&mut AppState) + 'static,
     content: El,
 ) -> El {
-    // The panel is opaque: text under a translucent one showed through.
     let scrim = el()
         .key(format!("{key}-scrim"))
         .pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0))
         .fill(Color::BLACK.alpha(0.22))
         .on_press(close);
-    let panel = col()
+    let panel = menu_panel(p)
         .key(format!("{key}-panel"))
         .w(width)
         .min_h(0.0)
         .padding(14.0)
         .radius(radius::PANEL)
-        .fill(rune::oklcha(0.2, 0.03, 255.0, 1.0))
-        .gradient(p.glass_top, p.glass_bottom)
-        .border_gradient(1.0, p.rim_top, p.rim_bottom)
-        .shadow(18.0, 50.0, p.shadow)
         // A press on the panel's text or a disabled item stays here; it reached the scrim and closed the panel.
         .on_press(|_: &mut AppState| {})
         .anchored_fit(anchor.to_owned(), rune::Side::Bottom, align, 6.0)
@@ -730,6 +734,8 @@ impl Slider {
     }
 }
 
+type LinkHandler = fn(&mut AppState, &str, Option<[f32; 4]>);
+
 pub struct TextArea<'a> {
     key: String,
     edit: &'a TextEdit,
@@ -740,6 +746,8 @@ pub struct TextArea<'a> {
     lines: Option<(usize, usize)>,
     on_submit: Option<Handler>,
     spans: Vec<rune::Span>,
+    links: Vec<rune::Link>,
+    on_link: Option<LinkHandler>,
 }
 
 impl<'a> TextArea<'a> {
@@ -754,6 +762,8 @@ impl<'a> TextArea<'a> {
             lines: None,
             on_submit: None,
             spans: Vec::new(),
+            links: Vec::new(),
+            on_link: None,
         }
     }
     pub fn placeholder(mut self, text: impl Into<String>) -> Self {
@@ -776,6 +786,12 @@ impl<'a> TextArea<'a> {
     /// Styled byte ranges of the text (highlights).
     pub fn spans(mut self, spans: Vec<rune::Span>) -> Self {
         self.spans = spans;
+        self
+    }
+    /// Ranges that can be pressed: `open` gets the id and the pressed line box in window points.
+    pub fn links(mut self, links: Vec<rune::Link>, open: LinkHandler) -> Self {
+        self.links = links;
+        self.on_link = Some(open);
         self
     }
     /// Runs on Ctrl/Cmd+Enter.
@@ -807,6 +823,11 @@ impl<'a> TextArea<'a> {
                 } else {
                     false
                 }
+            });
+        }
+        if let Some(open) = self.on_link {
+            field = self.links.into_iter().fold(field, El::link).on_link(move |s: &mut AppState, id, tx| {
+                open(s, id, tx.link_rect());
             });
         }
         if let Some((min, max)) = self.lines {

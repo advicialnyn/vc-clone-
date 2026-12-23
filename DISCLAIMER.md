@@ -92,7 +92,8 @@ Cutting, mixing, converting and editing your work as usual is fine, even if it w
   texts or files.
 - Setup downloads the toolchains, the Python packages and the models from their public sources (for example GitHub,
   PyPI, Hugging Face and ModelScope). Those services see the download requests, under their own terms. After setup the
-  app works offline.
+  app works offline, except that the first use of Normox downloads its models (27 MB) from Hugging Face, and a new
+  version of the app may fetch newer ones when it starts.
 - An installed app asks GitHub once per launch whether a newer version exists (it downloads `latest.json` from the
   project's releases; nothing about you or your data is sent). An update is downloaded only when you choose
   **Update**. Set `"check_updates": false` in `settings.json` in the data folder to turn the check off.

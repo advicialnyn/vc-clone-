@@ -383,5 +383,8 @@
   "worker.oom.vram_retry": "{label}: teď to nejde spustit, na grafické kartě není dost volné paměti. Zavřete programy, které grafickou kartu používají, a zkuste to znovu.",
   "worker.oom.vram_room_pick": "{label}: teď to nejde spustit, na grafické kartě není dost volné paměti (volných bylo {free} z {total} GB). Zavřete programy, které grafickou kartu používají, nebo zvolte jiný model.",
   "worker.oom.vram_room_retry": "{label}: teď to nejde spustit, na grafické kartě není dost volné paměti (volných bylo {free} z {total} GB). Zavřete programy, které grafickou kartu používají, a zkuste to znovu.",
-  "worker.too_short_to_convert": "Nahrávka je na převod příliš krátká."
+  "worker.too_short_to_convert": "Nahrávka je na převod příliš krátká.",
+  "normox.no_language": "Normox tento jazyk zatím neumí.",
+  "normox.failed": "Normox nedokázal tento text upravit.",
+  "normox.offline": "Normox se nepodařilo stáhnout. Zkontrolujte připojení k internetu a zkuste to znovu."
 }

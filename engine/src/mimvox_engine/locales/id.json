@@ -371,5 +371,8 @@
   "worker.oom.vram_retry": "{label} tidak dapat berjalan sekarang: kartu grafis tidak punya cukup memori kosong untuknya. Tutup program yang memakai kartu grafis, lalu coba lagi.",
   "worker.oom.vram_room_pick": "{label} tidak dapat berjalan sekarang: kartu grafis tidak punya cukup memori kosong untuknya ({free} dari {total} GB memori kartu yang kosong). Tutup program yang memakai kartu grafis, atau pilih model lain.",
   "worker.oom.vram_room_retry": "{label} tidak dapat berjalan sekarang: kartu grafis tidak punya cukup memori kosong untuknya ({free} dari {total} GB memori kartu yang kosong). Tutup program yang memakai kartu grafis, lalu coba lagi.",
-  "worker.too_short_to_convert": "Rekaman terlalu pendek untuk dikonversi."
+  "worker.too_short_to_convert": "Rekaman terlalu pendek untuk dikonversi.",
+  "normox.no_language": "Normox belum bisa membaca bahasa ini.",
+  "normox.failed": "Normox tidak dapat mengubah teks ini.",
+  "normox.offline": "Normox tidak dapat diunduh. Periksa koneksi internet lalu coba lagi."
 }

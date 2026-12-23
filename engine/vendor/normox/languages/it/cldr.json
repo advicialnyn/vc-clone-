@@ -1,0 +1,2651 @@
+{
+ "numbers": {
+  "%spellout-numbering-year": {
+   "int": [
+    [0, 1, "=%spellout-numbering="]
+   ],
+   "dec": "=0.0="
+  },
+  "%spellout-numbering": {
+   "int": [
+    [0, 1, "zero"],
+    [1, 1, "uno"],
+    [2, 1, "due"],
+    [3, 1, "tre"],
+    [4, 1, "quattro"],
+    [5, 1, "cinque"],
+    [6, 1, "sei"],
+    [7, 1, "sette"],
+    [8, 1, "otto"],
+    [9, 1, "nove"],
+    [10, 10, "dieci"],
+    [11, 10, "undici"],
+    [12, 10, "dodici"],
+    [13, 10, "tredici"],
+    [14, 10, "quattordici"],
+    [15, 10, "quindici"],
+    [16, 10, "sedici"],
+    [17, 10, "diciassette"],
+    [18, 10, "diciotto"],
+    [19, 10, "diciannove"],
+    [20, 10, "vent>%%msco-with-i>"],
+    [30, 10, "trent>%%msco-with-a>"],
+    [40, 10, "quarant>%%msco-with-a>"],
+    [50, 10, "cinquant>%%msco-with-a>"],
+    [60, 10, "sessant>%%msco-with-a>"],
+    [70, 10, "settant>%%msco-with-a>"],
+    [80, 10, "ottant>%%msco-with-a>"],
+    [90, 10, "novant>%%msco-with-a>"],
+    [100, 100, "cent>%%msco-with-o>"],
+    [200, 100, "<<­cent>%%msco-with-o>"],
+    [1000, 1000, "mille[­>>]"],
+    [2000, 1000, "<%%msc-no-final<­mila[­>>]"],
+    [1000000, 1000000, "<%spellout-cardinal-masculine< $(cardinal,one{milione}other{milioni})$[ >>]"],
+    [1000000000, 1000000000, "<%spellout-cardinal-masculine< $(cardinal,one{miliardo}other{miliardi})$[ >>]"],
+    [1000000000000, 1000000000000, "<%spellout-cardinal-masculine< $(cardinal,one{bilione}other{bilioni})$[ >>]"],
+    [1000000000000000, 1000000000000000, "<%spellout-cardinal-masculine< $(cardinal,one{biliardo}other{biliardi})$[ >>]"],
+    [1000000000000000000, 1000000000000000000, "=#,##0="]
+   ],
+   "dec": "<< virgola >>"
+  },
+  "%%msco-with-i": {
+   "int": [
+    [0, 1, "i"],
+    [1, 1, "­uno"],
+    [2, 1, "i­due"],
+    [3, 1, "i­tré"],
+    [4, 1, "i­=%spellout-numbering="],
+    [8, 1, "­otto"],
+    [9, 1, "i­nove"]
+   ]
+  },
+  "%%msco-with-a": {
+   "int": [
+    [0, 1, "a"],
+    [1, 1, "­uno"],
+    [2, 1, "a­due"],
+    [3, 1, "a­tré"],
+    [4, 1, "a­=%spellout-numbering="],
+    [8, 1, "­otto"],
+    [9, 1, "a­nove"]
+   ]
+  },
+  "%%msco-with-o": {
+   "int": [
+    [0, 1, "o"],
+    [1, 1, "o­uno"],
+    [2, 1, "o­due"],
+    [3, 1, "o­tré"],
+    [4, 1, "o­=%spellout-numbering="],
+    [8, 1, "­otto"],
+    [9, 1, "o­=%spellout-numbering="],
+    [80, 10, "­=%spellout-numbering="],
+    [90, 10, "o­=%spellout-numbering="]
+   ]
+  },
+  "%spellout-cardinal-masculine": {
+   "int": [
+    [0, 1, "zero"],
+    [1, 1, "un"],
+    [2, 1, "=%spellout-numbering="],
+    [20, 10, "vent>%%msc-with-i>"],
+    [30, 10, "trent>%%msc-with-a>"],
+    [40, 10, "quarant>%%msc-with-a>"],
+    [50, 10, "cinquant>%%msc-with-a>"],
+    [60, 10, "sessant>%%msc-with-a>"],
+    [70, 10, "settant>%%msc-with-a>"],
+    [80, 10, "ottant>%%msc-with-a>"],
+    [90, 10, "novant>%%msc-with-a>"],
+    [100, 100, "cent>%%msco-with-o>"],
+    [200, 100, "<<­cent>%%msco-with-o>"],
+    [1000, 1000, "mille[­>>]"],
+    [2000, 1000, "<%%msc-no-final<­mila[­>>]"],
+    [1000000, 1000000, "<< $(cardinal,one{milione}other{milioni})$[ >>]"],
+    [1000000000, 1000000000, "<< $(cardinal,one{miliardo}other{miliardi})$[ >>]"],
+    [1000000000000, 1000000000000, "<< $(cardinal,one{bilione}other{bilioni})$[ >>]"],
+    [1000000000000000, 1000000000000000, "<< $(cardinal,one{biliardo}other{biliardi})$[ >>]"],
+    [1000000000000000000, 1000000000000000000, "=#,##0="]
+   ],
+   "dec": "<< virgola >>"
+  },
+  "%%msc-with-i": {
+   "int": [
+    [0, 1, "i"],
+    [1, 1, "­un"],
+    [2, 1, "=%%msco-with-i="]
+   ]
+  },
+  "%%msc-with-a": {
+   "int": [
+    [0, 1, "a"],
+    [1, 1, "­un"],
+    [2, 1, "=%%msco-with-a="]
+   ]
+  },
+  "%%msc-no-final": {
+   "int": [
+    [0, 1, "=%spellout-cardinal-masculine="],
+    [20, 10, "vent>%%msc-with-i-nofinal>"],
+    [30, 10, "trent>%%msc-with-a-nofinal>"],
+    [40, 10, "quarant>%%msc-with-a-nofinal>"],
+    [50, 10, "cinquant>%%msc-with-a-nofinal>"],
+    [60, 10, "sessant>%%msc-with-a-nofinal>"],
+    [70, 10, "settant>%%msc-with-a-nofinal>"],
+    [80, 10, "ottant>%%msc-with-a-nofinal>"],
+    [90, 10, "novant>%%msc-with-a-nofinal>"],
+    [100, 100, "cent>%%msc-with-o-nofinal>"],
+    [200, 100, "<<­cent>%%msc-with-o-nofinal>"]
+   ]
+  },
+  "%%msc-with-i-nofinal": {
+   "int": [
+    [0, 1, "=%%msc-with-i="],
+    [3, 1, "i­tre"],
+    [4, 1, "=%%msc-with-i="]
+   ]
+  },
+  "%%msc-with-a-nofinal": {
+   "int": [
+    [0, 1, "=%%msc-with-a="],
+    [3, 1, "a­tre"],
+    [4, 1, "=%%msc-with-a="]
+   ]
+  },
+  "%%msc-with-o-nofinal": {
+   "int": [
+    [0, 1, "=%%msco-with-o="],
+    [3, 1, "o­tre"],
+    [4, 1, "=%%msco-with-o="]
+   ]
+  },
+  "%spellout-cardinal-feminine": {
+   "int": [
+    [0, 1, "zero"],
+    [1, 1, "una"],
+    [2, 1, "=%spellout-numbering="]
+   ],
+   "dec": "<< virgola >>"
+  },
+  "%spellout-ordinal-masculine": {
+   "int": [
+    [0, 1, "zeresimo"],
+    [1, 1, "primo"],
+    [2, 1, "secondo"],
+    [3, 1, "terzo"],
+    [4, 1, "quarto"],
+    [5, 1, "quinto"],
+    [6, 1, "sesto"],
+    [7, 1, "settimo"],
+    [8, 1, "ottavo"],
+    [9, 1, "nono"],
+    [10, 10, "decimo"],
+    [11, 10, "undicesimo"],
+    [12, 10, "dodicesimo"],
+    [13, 10, "tredicesimo"],
+    [14, 10, "quattordicesimo"],
+    [15, 10, "quindicesimo"],
+    [16, 10, "sedicesimo"],
+    [17, 10, "diciassettesimo"],
+    [18, 10, "diciottesimo"],
+    [19, 10, "diciannovesimo"],
+    [20, 10, "vent>%%ordinal-esimo-with-i>"],
+    [30, 10, "trent>%%ordinal-esimo-with-a>"],
+    [40, 10, "quarant>%%ordinal-esimo-with-a>"],
+    [50, 10, "cinquant>%%ordinal-esimo-with-a>"],
+    [60, 10, "sessant>%%ordinal-esimo-with-a>"],
+    [70, 10, "settant>%%ordinal-esimo-with-a>"],
+    [80, 10, "ottant>%%ordinal-esimo-with-a>"],
+    [90, 10, "novant>%%ordinal-esimo-with-a>"],
+    [100, 100, "cent>%%ordinal-esimo-with-o>"],
+    [200, 100, "<%spellout-cardinal-masculine<­cent>%%ordinal-esimo-with-o>"],
+    [1000, 1000, "mille>%%ordinal-esimo>"],
+    [2000, 1000, "<%spellout-cardinal-masculine<[­mila>%%ordinal-esimo>|­millesimo]"],
+    [1000000, 1000000, "milione>%%ordinal-esimo>"],
+    [2000000, 1000000, "<%spellout-cardinal-masculine<­milione>%%ordinal-esimo>"],
+    [1000000000, 1000000000, "miliard>%%ordinal-esimo-with-o>"],
+    [2000000000, 1000000000, "<%spellout-cardinal-masculine<­miliard>%%ordinal-esimo-with-o>"],
+    [1000000000000, 1000000000000, "bilione>%%ordinal-esimo>"],
+    [2000000000000, 1000000000000, "<%spellout-cardinal-masculine<­bilion>%%ordinal-esimo>"],
+    [1000000000000000, 1000000000000000, "biliard>%%ordinal-esimo-with-o>"],
+    [2000000000000000, 1000000000000000, "<%spellout-cardinal-masculine<­biliard>%%ordinal-esimo-with-o>"],
+    [1000000000000000000, 1000000000000000000, "=#,##0="]
+   ],
+   "dec": "=#,##0.#="
+  },
+  "%%ordinal-esimo": {
+   "int": [
+    [0, 1, "simo"],
+    [1, 1, "­unesimo"],
+    [2, 1, "­duesimo"],
+    [3, 1, "­treesimo"],
+    [4, 1, "­quattresimo"],
+    [5, 1, "­cinquesimo"],
+    [6, 1, "­seiesimo"],
+    [7, 1, "­settesimo"],
+    [8, 1, "­ottesimo"],
+    [9, 1, "­novesimo"],
+    [10, 10, "­=%spellout-ordinal-masculine="]
+   ]
+  },
+  "%%ordinal-esimo-with-i": {
+   "int": [
+    [0, 1, "esimo"],
+    [1, 1, "­unesimo"],
+    [2, 1, "i­duesimo"],
+    [3, 1, "i­treesimo"],
+    [4, 1, "i­quattresimo"],
+    [5, 1, "i­cinquesimo"],
+    [6, 1, "i­seiesimo"],
+    [7, 1, "i­settesimo"],
+    [8, 1, "­ottesimo"],
+    [9, 1, "i­novesimo"],
+    [10, 10, "­=%spellout-ordinal-masculine="]
+   ]
+  },
+  "%%ordinal-esimo-with-a": {
+   "int": [
+    [0, 1, "esimo"],
+    [1, 1, "­unesimo"],
+    [2, 1, "a­duesimo"],
+    [3, 1, "a­treesimo"],
+    [4, 1, "a­quattresimo"],
+    [5, 1, "a­cinquesimo"],
+    [6, 1, "a­seiesimo"],
+    [7, 1, "a­settesimo"],
+    [8, 1, "­ottesimo"],
+    [9, 1, "a­novesimo"],
+    [10, 10, "­=%spellout-ordinal-masculine="]
+   ]
+  },
+  "%%ordinal-esimo-with-o": {
+   "int": [
+    [0, 1, "esimo"],
+    [1, 1, "­unesimo"],
+    [2, 1, "o­duesimo"],
+    [3, 1, "o­treesimo"],
+    [4, 1, "o­quattresimo"],
+    [5, 1, "o­cinquesimo"],
+    [6, 1, "o­seiesimo"],
+    [7, 1, "o­settesimo"],
+    [8, 1, "­ottesimo"],
+    [9, 1, "o­novesimo"],
+    [10, 10, "o­=%spellout-ordinal-masculine="]
+   ]
+  },
+  "%spellout-ordinal-feminine": {
+   "int": [
+    [0, 1, "zeresima"],
+    [1, 1, "prima"],
+    [2, 1, "seconda"],
+    [3, 1, "terza"],
+    [4, 1, "quarta"],
+    [5, 1, "quinta"],
+    [6, 1, "sesta"],
+    [7, 1, "settima"],
+    [8, 1, "ottava"],
+    [9, 1, "nona"],
+    [10, 10, "decima"],
+    [11, 10, "undicesima"],
+    [12, 10, "dodicesima"],
+    [13, 10, "tredicesima"],
+    [14, 10, "quattordicesima"],
+    [15, 10, "quindicesima"],
+    [16, 10, "sedicesima"],
+    [17, 10, "diciassettesima"],
+    [18, 10, "diciottesima"],
+    [19, 10, "diciannovesima"],
+    [20, 10, "vent>%%ordinal-esima-with-i>"],
+    [30, 10, "trent>%%ordinal-esima-with-a>"],
+    [40, 10, "quarant>%%ordinal-esima-with-a>"],
+    [50, 10, "cinquant>%%ordinal-esima-with-a>"],
+    [60, 10, "sessant>%%ordinal-esima-with-a>"],
+    [70, 10, "settant>%%ordinal-esima-with-a>"],
+    [80, 10, "ottant>%%ordinal-esima-with-a>"],
+    [90, 10, "novant>%%ordinal-esima-with-a>"],
+    [100, 100, "cent>%%ordinal-esima-with-o>"],
+    [200, 100, "<%spellout-cardinal-masculine<­cent>%%ordinal-esima-with-o>"],
+    [1000, 1000, "mille>%%ordinal-esima>"],
+    [2000, 1000, "<%spellout-cardinal-masculine<[­mila>%%ordinal-esima>|­millesima]"],
+    [1000000, 1000000, "milione>%%ordinal-esima>"],
+    [2000000, 1000000, "<%spellout-cardinal-masculine<­milione>%%ordinal-esima>"],
+    [1000000000, 1000000000, "miliard>%%ordinal-esima-with-o>"],
+    [2000000000, 1000000000, "<%spellout-cardinal-masculine<­miliard>%%ordinal-esima-with-o>"],
+    [1000000000000, 1000000000000, "bilione>%%ordinal-esima>"],
+    [2000000000000, 1000000000000, "<%spellout-cardinal-masculine<­bilion>%%ordinal-esima>"],
+    [1000000000000000, 1000000000000000, "biliard>%%ordinal-esima-with-o>"],
+    [2000000000000000, 1000000000000000, "<%spellout-cardinal-masculine<­biliard>%%ordinal-esima-with-o>"],
+    [1000000000000000000, 1000000000000000000, "=#,##0="]
+   ],
+   "dec": "=#,##0.#="
+  },
+  "%%ordinal-esima": {
+   "int": [
+    [0, 1, "sima"],
+    [1, 1, "­unesima"],
+    [2, 1, "­duesima"],
+    [3, 1, "­treesima"],
+    [4, 1, "­quattresima"],
+    [5, 1, "­cinquesima"],
+    [6, 1, "­seiesima"],
+    [7, 1, "­settesima"],
+    [8, 1, "­ottesima"],
+    [9, 1, "­novesima"],
+    [10, 10, "­=%spellout-ordinal-feminine="]
+   ]
+  },
+  "%%ordinal-esima-with-i": {
+   "int": [
+    [0, 1, "esima"],
+    [1, 1, "­unesima"],
+    [2, 1, "i­duesima"],
+    [3, 1, "i­treesima"],
+    [4, 1, "i­quattresima"],
+    [5, 1, "i­cinquesima"],
+    [6, 1, "i­seiesima"],
+    [7, 1, "i­settesima"],
+    [8, 1, "­ottesima"],
+    [9, 1, "i­novesima"],
+    [10, 10, "­=%spellout-ordinal-feminine="]
+   ]
+  },
+  "%%ordinal-esima-with-a": {
+   "int": [
+    [0, 1, "esima"],
+    [1, 1, "­unesima"],
+    [2, 1, "a­duesima"],
+    [3, 1, "a­treesima"],
+    [4, 1, "a­quattresima"],
+    [5, 1, "a­cinquesima"],
+    [6, 1, "a­seiesima"],
+    [7, 1, "a­settesima"],
+    [8, 1, "­ottesima"],
+    [9, 1, "a­novesima"],
+    [10, 10, "­=%spellout-ordinal-feminine="]
+   ]
+  },
+  "%%ordinal-esima-with-o": {
+   "int": [
+    [0, 1, "esima"],
+    [1, 1, "­unesima"],
+    [2, 1, "o­duesima"],
+    [3, 1, "o­treesima"],
+    [4, 1, "o­quattresima"],
+    [5, 1, "o­cinquesima"],
+    [6, 1, "o­seiesima"],
+    [7, 1, "o­settesima"],
+    [8, 1, "­ottesima"],
+    [9, 1, "o­novesima"],
+    [10, 10, "o­=%spellout-ordinal-feminine="]
+   ]
+  },
+  "%spellout-ordinal-masculine-plural": {
+   "int": [
+    [0, 1, "zeresimi"],
+    [1, 1, "primi"],
+    [2, 1, "secondi"],
+    [3, 1, "terzi"],
+    [4, 1, "quarti"],
+    [5, 1, "quinti"],
+    [6, 1, "sesti"],
+    [7, 1, "settimi"],
+    [8, 1, "ottavi"],
+    [9, 1, "noni"],
+    [10, 10, "decimi"],
+    [11, 10, "undicesimi"],
+    [12, 10, "dodicesimi"],
+    [13, 10, "tredicesimi"],
+    [14, 10, "quattordicesimi"],
+    [15, 10, "quindicesimi"],
+    [16, 10, "sedicesimi"],
+    [17, 10, "diciassettesimi"],
+    [18, 10, "diciottesimi"],
+    [19, 10, "diciannovesimi"],
+    [20, 10, "vent>%%ordinal-esimi-with-i>"],
+    [30, 10, "trent>%%ordinal-esimi-with-a>"],
+    [40, 10, "quarant>%%ordinal-esimi-with-a>"],
+    [50, 10, "cinquant>%%ordinal-esimi-with-a>"],
+    [60, 10, "sessant>%%ordinal-esimi-with-a>"],
+    [70, 10, "settant>%%ordinal-esimi-with-a>"],
+    [80, 10, "ottant>%%ordinal-esimi-with-a>"],
+    [90, 10, "novant>%%ordinal-esimi-with-a>"],
+    [100, 100, "cent>%%ordinal-esimi-with-o>"],
+    [200, 100, "<%spellout-cardinal-masculine<­cent>%%ordinal-esimi-with-o>"],
+    [1000, 1000, "mille>%%ordinal-esimi>"],
+    [2000, 1000, "<%spellout-cardinal-masculine<[­mila>%%ordinal-esimi>|­millesimi]"],
+    [1000000, 1000000, "milione>%%ordinal-esimi>"],
+    [2000000, 1000000, "<%spellout-cardinal-masculine<­milione>%%ordinal-esimi>"],
+    [1000000000, 1000000000, "miliard>%%ordinal-esimi-with-o>"],
+    [2000000000, 1000000000, "<%spellout-cardinal-masculine<­miliard>%%ordinal-esimi-with-o>"],
+    [1000000000000, 1000000000000, "bilione>%%ordinal-esimi>"],
+    [2000000000000, 1000000000000, "<%spellout-cardinal-masculine<­bilion>%%ordinal-esimi>"],
+    [1000000000000000, 1000000000000000, "biliard>%%ordinal-esimi-with-o>"],
+    [2000000000000000, 1000000000000000, "<%spellout-cardinal-masculine<­biliard>%%ordinal-esimi-with-o>"],
+    [1000000000000000000, 1000000000000000000, "=#,##0="]
+   ],
+   "dec": "=#,##0.#="
+  },
+  "%%ordinal-esimi": {
+   "int": [
+    [0, 1, "simi"],
+    [1, 1, "­unesimi"],
+    [2, 1, "­duesimi"],
+    [3, 1, "­treesimi"],
+    [4, 1, "­quattresimi"],
+    [5, 1, "­cinquesimi"],
+    [6, 1, "­seiesimi"],
+    [7, 1, "­settesimi"],
+    [8, 1, "­ottesimi"],
+    [9, 1, "­novesimi"],
+    [10, 10, "­=%spellout-ordinal-masculine-plural="]
+   ]
+  },
+  "%%ordinal-esimi-with-i": {
+   "int": [
+    [0, 1, "esimi"],
+    [1, 1, "­unesimi"],
+    [2, 1, "i­duesimi"],
+    [3, 1, "i­treesimi"],
+    [4, 1, "i­quattresimi"],
+    [5, 1, "i­cinquesimi"],
+    [6, 1, "i­seiesimi"],
+    [7, 1, "i­settesimi"],
+    [8, 1, "­ottesimi"],
+    [9, 1, "i­novesimi"],
+    [10, 10, "­=%spellout-ordinal-masculine-plural="]
+   ]
+  },
+  "%%ordinal-esimi-with-a": {
+   "int": [
+    [0, 1, "esimi"],
+    [1, 1, "­unesimi"],
+    [2, 1, "a­duesimi"],
+    [3, 1, "a­treesimi"],
+    [4, 1, "a­quattresimi"],
+    [5, 1, "a­cinquesimi"],
+    [6, 1, "a­seiesimi"],
+    [7, 1, "a­settesimi"],
+    [8, 1, "­ottesimi"],
+    [9, 1, "a­novesimi"],
+    [10, 10, "­=%spellout-ordinal-masculine-plural="]
+   ]
+  },
+  "%%ordinal-esimi-with-o": {
+   "int": [
+    [0, 1, "esimi"],
+    [1, 1, "­unesimi"],
+    [2, 1, "o­duesimi"],
+    [3, 1, "o­treesimi"],
+    [4, 1, "o­quattresimi"],
+    [5, 1, "o­cinquesimi"],
+    [6, 1, "o­seiesimi"],
+    [7, 1, "o­settesimi"],
+    [8, 1, "­ottesimi"],
+    [9, 1, "o­novesimi"],
+    [10, 10, "o­=%spellout-ordinal-masculine-plural="]
+   ]
+  },
+  "%spellout-ordinal-feminine-plural": {
+   "int": [
+    [0, 1, "zeresime"],
+    [1, 1, "prime"],
+    [2, 1, "seconde"],
+    [3, 1, "terze"],
+    [4, 1, "quarte"],
+    [5, 1, "quinte"],
+    [6, 1, "seste"],
+    [7, 1, "settime"],
+    [8, 1, "ottave"],
+    [9, 1, "none"],
+    [10, 10, "decime"],
+    [11, 10, "undicesime"],
+    [12, 10, "dodicesime"],
+    [13, 10, "tredicesime"],
+    [14, 10, "quattordicesime"],
+    [15, 10, "quindicesime"],
+    [16, 10, "sedicesime"],
+    [17, 10, "diciassettesime"],
+    [18, 10, "diciottesime"],
+    [19, 10, "diciannovesime"],
+    [20, 10, "vent>%%ordinal-esime-with-i>"],
+    [30, 10, "trent>%%ordinal-esime-with-a>"],
+    [40, 10, "quarant>%%ordinal-esime-with-a>"],
+    [50, 10, "cinquant>%%ordinal-esime-with-a>"],
+    [60, 10, "sessant>%%ordinal-esime-with-a>"],
+    [70, 10, "settant>%%ordinal-esime-with-a>"],
+    [80, 10, "ottant>%%ordinal-esime-with-a>"],
+    [90, 10, "novant>%%ordinal-esime-with-a>"],
+    [100, 100, "cent>%%ordinal-esime-with-o>"],
+    [200, 100, "<%spellout-cardinal-masculine<­cent>%%ordinal-esime-with-o>"],
+    [1000, 1000, "mille>%%ordinal-esime>"],
+    [2000, 1000, "<%spellout-cardinal-masculine<[­mila>%%ordinal-esime>|­millesime]"],
+    [1000000, 1000000, "milione>%%ordinal-esime>"],
+    [2000000, 1000000, "<%spellout-cardinal-masculine<­milione>%%ordinal-esime>"],
+    [1000000000, 1000000000, "miliard>%%ordinal-esime-with-o>"],
+    [2000000000, 1000000000, "<%spellout-cardinal-masculine<­miliard>%%ordinal-esime-with-o>"],
+    [1000000000000, 1000000000000, "bilione>%%ordinal-esime>"],
+    [2000000000000, 1000000000000, "<%spellout-cardinal-masculine<­bilion>%%ordinal-esime>"],
+    [1000000000000000, 1000000000000000, "biliard>%%ordinal-esime-with-o>"],
+    [2000000000000000, 1000000000000000, "<%spellout-cardinal-masculine<­biliard>%%ordinal-esime-with-o>"],
+    [1000000000000000000, 1000000000000000000, "=#,##0="]
+   ],
+   "dec": "=#,##0.#="
+  },
+  "%%ordinal-esime": {
+   "int": [
+    [0, 1, "sime"],
+    [1, 1, "­unesime"],
+    [2, 1, "­duesime"],
+    [3, 1, "­treesime"],
+    [4, 1, "­quattresime"],
+    [5, 1, "­cinquesime"],
+    [6, 1, "­seiesime"],
+    [7, 1, "­settesime"],
+    [8, 1, "­ottesime"],
+    [9, 1, "­novesime"],
+    [10, 10, "­=%spellout-ordinal-feminine-plural="]
+   ]
+  },
+  "%%ordinal-esime-with-i": {
+   "int": [
+    [0, 1, "esime"],
+    [1, 1, "­unesime"],
+    [2, 1, "i­duesime"],
+    [3, 1, "i­treesime"],
+    [4, 1, "i­quattresime"],
+    [5, 1, "i­cinquesime"],
+    [6, 1, "i­seiesime"],
+    [7, 1, "i­settesime"],
+    [8, 1, "­ottesime"],
+    [9, 1, "i­novesime"],
+    [10, 10, "­=%spellout-ordinal-feminine-plural="]
+   ]
+  },
+  "%%ordinal-esime-with-a": {
+   "int": [
+    [0, 1, "esime"],
+    [1, 1, "­unesime"],
+    [2, 1, "a­duesime"],
+    [3, 1, "a­treesime"],
+    [4, 1, "a­quattresime"],
+    [5, 1, "a­cinquesime"],
+    [6, 1, "a­seiesime"],
+    [7, 1, "a­settesime"],
+    [8, 1, "­ottesime"],
+    [9, 1, "a­novesime"],
+    [10, 10, "­=%spellout-ordinal-feminine-plural="]
+   ]
+  },
+  "%%ordinal-esime-with-o": {
+   "int": [
+    [0, 1, "esime"],
+    [1, 1, "­unesime"],
+    [2, 1, "o­duesime"],
+    [3, 1, "o­treesime"],
+    [4, 1, "o­quattresime"],
+    [5, 1, "o­cinquesime"],
+    [6, 1, "o­seiesime"],
+    [7, 1, "o­settesime"],
+    [8, 1, "­ottesime"],
+    [9, 1, "o­novesime"],
+    [10, 10, "o­=%spellout-ordinal-feminine-plural="]
+   ]
+  },
+  "%digits-ordinal-masculine": {
+   "int": [
+    [0, 1, "=#,##0=º"]
+   ]
+  },
+  "%digits-ordinal-feminine": {
+   "int": [
+    [0, 1, "=#,##0=ª"]
+   ]
+  },
+  "%digits-ordinal": {
+   "int": [
+    [0, 1, "=%digits-ordinal-masculine="]
+   ]
+  }
+ },
+ "plurals": {
+  "one": "i = 1 and v = 0",
+  "many": "e = 0 and i != 0 and i % 1000000 = 0 and v = 0 or e != 0..5"
+ },
+ "units": {
+  "acceleration-g-force": {
+   "gender": "feminine",
+   "short": [
+    "G"
+   ],
+   "forms": {
+    "one|": "forza g",
+    "other|": "forza g"
+   }
+  },
+  "acceleration-meter-per-square-second": {
+   "gender": "masculine",
+   "short": [
+    "m/s²"
+   ],
+   "forms": {
+    "one|": "metro al secondo quadrato",
+    "other|": "metri al secondo quadrato"
+   }
+  },
+  "angle-arc-minute": {
+   "gender": "masculine",
+   "short": [
+    "′"
+   ],
+   "forms": {
+    "one|": "primo d'arco",
+    "other|": "primi d'arco"
+   }
+  },
+  "angle-arc-second": {
+   "gender": "masculine",
+   "short": [
+    "″"
+   ],
+   "forms": {
+    "one|": "secondo d'arco",
+    "other|": "secondi d'arco"
+   }
+  },
+  "angle-degree": {
+   "gender": "masculine",
+   "short": [
+    "°"
+   ],
+   "forms": {
+    "one|": "grado",
+    "other|": "gradi"
+   }
+  },
+  "angle-radian": {
+   "gender": "masculine",
+   "short": [
+    "rad"
+   ],
+   "forms": {
+    "one|": "radiante",
+    "other|": "radianti"
+   }
+  },
+  "angle-revolution": {
+   "gender": "feminine",
+   "short": [
+    "rev",
+    "riv"
+   ],
+   "forms": {
+    "one|": "rivoluzione",
+    "other|": "rivoluzioni"
+   }
+  },
+  "angle-steradian": {
+   "gender": "",
+   "short": [
+    "sr"
+   ],
+   "forms": {
+    "one|": "steradiante",
+    "other|": "steradianti"
+   }
+  },
+  "area-acre": {
+   "gender": "masculine",
+   "short": [
+    "ac"
+   ],
+   "forms": {
+    "one|": "acro",
+    "other|": "acri"
+   }
+  },
+  "area-dunam": {
+   "gender": "",
+   "short": [
+    "dunam",
+    "dunum"
+   ],
+   "forms": {
+    "other|": "dunum"
+   }
+  },
+  "area-hectare": {
+   "gender": "masculine",
+   "short": [
+    "ha"
+   ],
+   "forms": {
+    "one|": "ettaro",
+    "other|": "ettari"
+   }
+  },
+  "area-square-centimeter": {
+   "gender": "masculine",
+   "short": [
+    "cm²"
+   ],
+   "forms": {
+    "one|": "centimetro quadrato",
+    "other|": "centimetri quadrati"
+   }
+  },
+  "area-square-foot": {
+   "gender": "masculine",
+   "short": [
+    "ft²"
+   ],
+   "forms": {
+    "one|": "piede quadrato",
+    "other|": "piedi quadrati"
+   }
+  },
+  "area-square-inch": {
+   "gender": "",
+   "short": [
+    "in²"
+   ],
+   "forms": {
+    "one|": "pollice quadrato",
+    "other|": "pollici quadrati"
+   }
+  },
+  "area-square-kilometer": {
+   "gender": "masculine",
+   "short": [
+    "km²"
+   ],
+   "forms": {
+    "one|": "chilometro quadrato",
+    "other|": "chilometri quadrati"
+   }
+  },
+  "area-square-meter": {
+   "gender": "masculine",
+   "short": [
+    "m²"
+   ],
+   "forms": {
+    "one|": "metro quadrato",
+    "other|": "metri quadrati"
+   }
+  },
+  "area-square-mile": {
+   "gender": "feminine",
+   "short": [
+    "mi²"
+   ],
+   "forms": {
+    "one|": "miglio quadrato",
+    "other|": "miglia quadrate"
+   }
+  },
+  "area-square-yard": {
+   "gender": "",
+   "short": [
+    "yd²"
+   ],
+   "forms": {
+    "one|": "iarda quadrata",
+    "other|": "iarde quadrate"
+   }
+  },
+  "concentr-item": {
+   "gender": "masculine",
+   "short": [
+    "item",
+    "elem."
+   ],
+   "forms": {
+    "one|": "elemento",
+    "other|": "elementi"
+   }
+  },
+  "concentr-karat": {
+   "gender": "masculine",
+   "short": [
+    "kt"
+   ],
+   "forms": {
+    "one|": "carato",
+    "other|": "carati"
+   }
+  },
+  "concentr-katal": {
+   "gender": "",
+   "short": [
+    "kat"
+   ],
+   "forms": {
+    "one|": "katal",
+    "other|": "katal"
+   }
+  },
+  "concentr-milligram-ofglucose-per-deciliter": {
+   "gender": "masculine",
+   "short": [
+    "mg/dL",
+    "mg/dl"
+   ],
+   "forms": {
+    "one|": "milligrammo per decilitro",
+    "other|": "milligrammi per decilitro"
+   }
+  },
+  "concentr-millimole-per-liter": {
+   "gender": "feminine",
+   "short": [
+    "mmol/L",
+    "mmol/l"
+   ],
+   "forms": {
+    "one|": "millimole per litro",
+    "other|": "millimoli per litro"
+   }
+  },
+  "concentr-mole": {
+   "gender": "feminine",
+   "short": [
+    "mol"
+   ],
+   "forms": {
+    "one|": "mole",
+    "other|": "moli"
+   }
+  },
+  "concentr-ofglucose": {
+   "gender": "",
+   "short": [
+    "Glc"
+   ],
+   "forms": {
+    "one|": "di glucosio",
+    "other|": "di glucosio"
+   }
+  },
+  "concentr-part": {
+   "gender": "",
+   "short": [
+    "parte",
+    "parti"
+   ],
+   "forms": {
+    "one|": "parte",
+    "other|": "parti"
+   }
+  },
+  "concentr-part-per-1e6": {
+   "gender": "feminine",
+   "short": [
+    "ppm"
+   ],
+   "forms": {
+    "one|": "parte per milione",
+    "other|": "parti per milione"
+   }
+  },
+  "concentr-part-per-1e9": {
+   "gender": "feminine",
+   "short": [
+    "ppb"
+   ],
+   "forms": {
+    "one|": "parte per miliardo",
+    "other|": "parti per miliardo"
+   }
+  },
+  "concentr-percent": {
+   "gender": "masculine",
+   "short": [
+    "%"
+   ],
+   "forms": {
+    "one|": "percento",
+    "other|": "percento"
+   }
+  },
+  "concentr-permille": {
+   "gender": "masculine",
+   "short": [
+    "‰"
+   ],
+   "forms": {
+    "one|": "per mille",
+    "other|": "per mille"
+   }
+  },
+  "concentr-permyriad": {
+   "gender": "masculine",
+   "short": [
+    "‱"
+   ],
+   "forms": {
+    "one|": "punto base",
+    "other|": "punti base"
+   }
+  },
+  "consumption-liter-per-100-kilometer": {
+   "gender": "masculine",
+   "short": [
+    "L/100km"
+   ],
+   "forms": {
+    "one|": "litro per 100 chilometri",
+    "other|": "litri per 100 chilometri"
+   }
+  },
+  "consumption-liter-per-kilometer": {
+   "gender": "masculine",
+   "short": [
+    "L/km"
+   ],
+   "forms": {
+    "one|": "litro per chilometro",
+    "other|": "litri per chilometro"
+   }
+  },
+  "consumption-mile-per-gallon": {
+   "gender": "feminine",
+   "short": [
+    "mpg US",
+    "mpg"
+   ],
+   "forms": {
+    "one|": "miglio per gallone",
+    "other|": "miglia per gallone"
+   }
+  },
+  "consumption-mile-per-gallon-imperial": {
+   "gender": "feminine",
+   "short": [
+    "mpg imp."
+   ],
+   "forms": {
+    "one|": "miglio per gallone imperiale",
+    "other|": "miglia per gallone imperiale"
+   }
+  },
+  "digital-gigabit": {
+   "gender": "masculine",
+   "short": [
+    "Gb"
+   ],
+   "forms": {
+    "one|": "gigabit",
+    "other|": "gigabit"
+   }
+  },
+  "digital-gigabyte": {
+   "gender": "masculine",
+   "short": [
+    "GB"
+   ],
+   "forms": {
+    "one|": "gigabyte",
+    "other|": "gigabyte"
+   }
+  },
+  "digital-kilobit": {
+   "gender": "masculine",
+   "short": [
+    "kb"
+   ],
+   "forms": {
+    "one|": "kilobit",
+    "other|": "kilobit"
+   }
+  },
+  "digital-kilobyte": {
+   "gender": "masculine",
+   "short": [
+    "kB"
+   ],
+   "forms": {
+    "one|": "kilobyte",
+    "other|": "kilobyte"
+   }
+  },
+  "digital-megabit": {
+   "gender": "masculine",
+   "short": [
+    "Mb"
+   ],
+   "forms": {
+    "one|": "megabit",
+    "other|": "megabit"
+   }
+  },
+  "digital-megabyte": {
+   "gender": "masculine",
+   "short": [
+    "MB"
+   ],
+   "forms": {
+    "one|": "megabyte",
+    "other|": "megabyte"
+   }
+  },
+  "digital-petabyte": {
+   "gender": "masculine",
+   "short": [
+    "PB"
+   ],
+   "forms": {
+    "one|": "petabyte",
+    "other|": "petabyte"
+   }
+  },
+  "digital-terabit": {
+   "gender": "masculine",
+   "short": [
+    "Tb"
+   ],
+   "forms": {
+    "one|": "terabit",
+    "other|": "terabit"
+   }
+  },
+  "digital-terabyte": {
+   "gender": "masculine",
+   "short": [
+    "TB"
+   ],
+   "forms": {
+    "one|": "terabyte",
+    "other|": "terabyte"
+   }
+  },
+  "duration-century": {
+   "gender": "masculine",
+   "short": [
+    "sec.",
+    "secc."
+   ],
+   "forms": {
+    "one|": "secolo",
+    "other|": "secoli"
+   }
+  },
+  "duration-day": {
+   "gender": "masculine",
+   "short": [
+    "giorno",
+    "giorni"
+   ],
+   "forms": {
+    "one|": "giorno",
+    "other|": "giorni"
+   }
+  },
+  "duration-decade": {
+   "gender": "feminine",
+   "short": [
+    "dec",
+    "dec."
+   ],
+   "forms": {
+    "one|": "decade",
+    "other|": "decadi"
+   }
+  },
+  "duration-hour": {
+   "gender": "feminine",
+   "short": [
+    "h"
+   ],
+   "forms": {
+    "one|": "ora",
+    "other|": "ore"
+   }
+  },
+  "duration-microsecond": {
+   "gender": "masculine",
+   "short": [
+    "μs"
+   ],
+   "forms": {
+    "one|": "microsecondo",
+    "other|": "microsecondi"
+   }
+  },
+  "duration-millisecond": {
+   "gender": "masculine",
+   "short": [
+    "ms"
+   ],
+   "forms": {
+    "one|": "millisecondo",
+    "other|": "millisecondi"
+   }
+  },
+  "duration-minute": {
+   "gender": "masculine",
+   "short": [
+    "min"
+   ],
+   "forms": {
+    "one|": "minuto",
+    "other|": "minuti"
+   }
+  },
+  "duration-month": {
+   "gender": "masculine",
+   "short": [
+    "mese",
+    "mesi"
+   ],
+   "forms": {
+    "one|": "mese",
+    "other|": "mesi"
+   }
+  },
+  "duration-nanosecond": {
+   "gender": "masculine",
+   "short": [
+    "ns"
+   ],
+   "forms": {
+    "one|": "nanosecondo",
+    "other|": "nanosecondi"
+   }
+  },
+  "duration-night": {
+   "gender": "feminine",
+   "short": [
+    "notte",
+    "notti"
+   ],
+   "forms": {
+    "one|": "notte",
+    "other|": "notti"
+   }
+  },
+  "duration-quarter": {
+   "gender": "masculine",
+   "short": [
+    "q",
+    "trim."
+   ],
+   "forms": {
+    "one|": "trimestre",
+    "other|": "trimestri"
+   }
+  },
+  "duration-second": {
+   "gender": "masculine",
+   "short": [
+    "s"
+   ],
+   "forms": {
+    "one|": "secondo",
+    "other|": "secondi"
+   }
+  },
+  "duration-week": {
+   "gender": "feminine",
+   "short": [
+    "w",
+    "sett."
+   ],
+   "forms": {
+    "one|": "settimana",
+    "other|": "settimane"
+   }
+  },
+  "duration-year": {
+   "gender": "masculine",
+   "short": [
+    "anno",
+    "anni"
+   ],
+   "forms": {
+    "one|": "anno",
+    "other|": "anni"
+   }
+  },
+  "electric-ampere": {
+   "gender": "masculine",
+   "short": [
+    "A"
+   ],
+   "forms": {
+    "one|": "ampere",
+    "other|": "ampere"
+   }
+  },
+  "electric-coulomb": {
+   "gender": "",
+   "short": [
+    "C"
+   ],
+   "forms": {
+    "one|": "coulomb",
+    "other|": "coulomb"
+   }
+  },
+  "electric-farad": {
+   "gender": "",
+   "short": [
+    "F"
+   ],
+   "forms": {
+    "one|": "farad",
+    "other|": "farad"
+   }
+  },
+  "electric-henry": {
+   "gender": "",
+   "short": [
+    "H"
+   ],
+   "forms": {
+    "one|": "henry",
+    "other|": "henry"
+   }
+  },
+  "electric-milliampere": {
+   "gender": "masculine",
+   "short": [
+    "mA"
+   ],
+   "forms": {
+    "one|": "milliampere",
+    "other|": "milliampere"
+   }
+  },
+  "electric-ohm": {
+   "gender": "masculine",
+   "short": [
+    "Ω"
+   ],
+   "forms": {
+    "one|": "ohm",
+    "other|": "ohm"
+   }
+  },
+  "electric-siemens": {
+   "gender": "",
+   "short": [
+    "S"
+   ],
+   "forms": {
+    "one|": "siemens",
+    "other|": "siemens"
+   }
+  },
+  "electric-volt": {
+   "gender": "masculine",
+   "short": [
+    "V"
+   ],
+   "forms": {
+    "one|": "volt",
+    "other|": "volt"
+   }
+  },
+  "energy-becquerel": {
+   "gender": "",
+   "short": [
+    "Bq"
+   ],
+   "forms": {
+    "one|": "becquerel",
+    "other|": "becquerel"
+   }
+  },
+  "energy-british-thermal-unit": {
+   "gender": "",
+   "short": [
+    "Btu",
+    "BTU"
+   ],
+   "forms": {
+    "one|": "unità termica britannica",
+    "other|": "unità termiche britanniche"
+   }
+  },
+  "energy-calorie": {
+   "gender": "feminine",
+   "short": [
+    "cal"
+   ],
+   "forms": {
+    "one|": "caloria",
+    "other|": "calorie"
+   }
+  },
+  "energy-calorie-it": {
+   "gender": "",
+   "short": [
+    "cal-IT"
+   ],
+   "forms": {
+    "one|": "caloria [IT]",
+    "other|": "calorie [IT]"
+   }
+  },
+  "energy-electronvolt": {
+   "gender": "",
+   "short": [
+    "eV"
+   ],
+   "forms": {
+    "one|": "elettronvolt",
+    "other|": "elettronvolt"
+   }
+  },
+  "energy-foodcalorie": {
+   "gender": "feminine",
+   "short": [
+    "Cal"
+   ],
+   "forms": {
+    "one|": "Caloria",
+    "other|": "Calorie"
+   }
+  },
+  "energy-gray": {
+   "gender": "",
+   "short": [
+    "Gy"
+   ],
+   "forms": {
+    "one|": "gray",
+    "other|": "gray"
+   }
+  },
+  "energy-joule": {
+   "gender": "masculine",
+   "short": [
+    "J"
+   ],
+   "forms": {
+    "one|": "joule",
+    "other|": "joule"
+   }
+  },
+  "energy-kilocalorie": {
+   "gender": "feminine",
+   "short": [
+    "kcal"
+   ],
+   "forms": {
+    "one|": "chilocaloria",
+    "other|": "chilocalorie"
+   }
+  },
+  "energy-kilojoule": {
+   "gender": "masculine",
+   "short": [
+    "kJ"
+   ],
+   "forms": {
+    "one|": "kilojoule",
+    "other|": "kilojoule"
+   }
+  },
+  "energy-kilowatt-hour": {
+   "gender": "masculine",
+   "short": [
+    "kWh"
+   ],
+   "forms": {
+    "one|": "chilowattora",
+    "other|": "chilowattora"
+   }
+  },
+  "energy-sievert": {
+   "gender": "",
+   "short": [
+    "Sv"
+   ],
+   "forms": {
+    "one|": "sievert",
+    "other|": "sievert"
+   }
+  },
+  "energy-therm-us": {
+   "gender": "",
+   "short": [
+    "US therm",
+    "therm US"
+   ],
+   "forms": {
+    "other|": "therm US"
+   }
+  },
+  "force-kilogram-force": {
+   "gender": "",
+   "short": [
+    "kgf"
+   ],
+   "forms": {
+    "one|": "chilogrammo-forza",
+    "other|": "chilogrammi-forza"
+   }
+  },
+  "force-kilowatt-hour-per-100-kilometer": {
+   "gender": "masculine",
+   "short": [
+    "kWh/100km"
+   ],
+   "forms": {
+    "one|": "chilowattora per 100 chilometri",
+    "other|": "chilowattora per 100 chilometri"
+   }
+  },
+  "force-newton": {
+   "gender": "masculine",
+   "short": [
+    "N"
+   ],
+   "forms": {
+    "one|": "newton",
+    "other|": "newton"
+   }
+  },
+  "force-pound-force": {
+   "gender": "",
+   "short": [
+    "lbf"
+   ],
+   "forms": {
+    "one|": "libbra-forza",
+    "other|": "libbre-forza"
+   }
+  },
+  "frequency-gigahertz": {
+   "gender": "masculine",
+   "short": [
+    "GHz"
+   ],
+   "forms": {
+    "one|": "gigahertz",
+    "other|": "gigahertz"
+   }
+  },
+  "frequency-hertz": {
+   "gender": "masculine",
+   "short": [
+    "Hz"
+   ],
+   "forms": {
+    "one|": "hertz",
+    "other|": "hertz"
+   }
+  },
+  "frequency-kilohertz": {
+   "gender": "masculine",
+   "short": [
+    "kHz"
+   ],
+   "forms": {
+    "one|": "kilohertz",
+    "other|": "kilohertz"
+   }
+  },
+  "frequency-megahertz": {
+   "gender": "masculine",
+   "short": [
+    "MHz"
+   ],
+   "forms": {
+    "one|": "megahertz",
+    "other|": "megahertz"
+   }
+  },
+  "graphics-dot": {
+   "gender": "",
+   "short": [
+    "p"
+   ],
+   "forms": {
+    "one|": "punto",
+    "other|": "punti"
+   }
+  },
+  "graphics-dot-per-centimeter": {
+   "gender": "",
+   "short": [
+    "dpcm"
+   ],
+   "forms": {
+    "one|": "punto per centimetro",
+    "other|": "punti per centimetro"
+   }
+  },
+  "graphics-dot-per-inch": {
+   "gender": "",
+   "short": [
+    "dpi"
+   ],
+   "forms": {
+    "one|": "punto per pollice",
+    "other|": "punti per pollice"
+   }
+  },
+  "graphics-megapixel": {
+   "gender": "masculine",
+   "short": [
+    "MP"
+   ],
+   "forms": {
+    "one|": "megapixel",
+    "other|": "megapixel"
+   }
+  },
+  "graphics-pixel": {
+   "gender": "masculine",
+   "short": [
+    "px"
+   ],
+   "forms": {
+    "one|": "pixel",
+    "other|": "pixel"
+   }
+  },
+  "graphics-pixel-per-centimeter": {
+   "gender": "masculine",
+   "short": [
+    "ppcm"
+   ],
+   "forms": {
+    "one|": "pixel per centimetro",
+    "other|": "pixel per centimetro"
+   }
+  },
+  "graphics-pixel-per-inch": {
+   "gender": "",
+   "short": [
+    "ppi"
+   ],
+   "forms": {
+    "one|": "pixel per pollice",
+    "other|": "pixel per pollice"
+   }
+  },
+  "length-astronomical-unit": {
+   "gender": "",
+   "short": [
+    "au"
+   ],
+   "forms": {
+    "one|": "unità astronomica",
+    "other|": "unità astronomiche"
+   }
+  },
+  "length-centimeter": {
+   "gender": "masculine",
+   "short": [
+    "cm"
+   ],
+   "forms": {
+    "one|": "centimetro",
+    "other|": "centimetri"
+   }
+  },
+  "length-decimeter": {
+   "gender": "masculine",
+   "short": [
+    "dm"
+   ],
+   "forms": {
+    "one|": "decimetro",
+    "other|": "decimetri"
+   }
+  },
+  "length-earth-radius": {
+   "gender": "",
+   "short": [
+    "R⊕"
+   ],
+   "forms": {
+    "one|": "raggio terrestre",
+    "other|": "raggi terrestri"
+   }
+  },
+  "length-fathom": {
+   "gender": "",
+   "short": [
+    "fth",
+    "fm"
+   ],
+   "forms": {
+    "one|": "braccio",
+    "other|": "braccia"
+   }
+  },
+  "length-foot": {
+   "gender": "masculine",
+   "short": [
+    "ft"
+   ],
+   "forms": {
+    "one|": "piede",
+    "other|": "piedi"
+   }
+  },
+  "length-furlong": {
+   "gender": "",
+   "short": [
+    "fur"
+   ],
+   "forms": {
+    "one|": "furlong",
+    "other|": "furlong"
+   }
+  },
+  "length-inch": {
+   "gender": "masculine",
+   "short": [
+    "in"
+   ],
+   "forms": {
+    "one|": "pollice",
+    "other|": "pollici"
+   }
+  },
+  "length-kilometer": {
+   "gender": "masculine",
+   "short": [
+    "km"
+   ],
+   "forms": {
+    "one|": "chilometro",
+    "other|": "chilometri"
+   }
+  },
+  "length-light-year": {
+   "gender": "",
+   "short": [
+    "ly",
+    "al"
+   ],
+   "forms": {
+    "one|": "anno luce",
+    "other|": "anni luce"
+   }
+  },
+  "length-meter": {
+   "gender": "masculine",
+   "short": [
+    "m"
+   ],
+   "forms": {
+    "one|": "metro",
+    "other|": "metri"
+   }
+  },
+  "length-micrometer": {
+   "gender": "masculine",
+   "short": [
+    "μm"
+   ],
+   "forms": {
+    "one|": "micrometro",
+    "other|": "micrometri"
+   }
+  },
+  "length-mile": {
+   "gender": "feminine",
+   "short": [
+    "mi"
+   ],
+   "forms": {
+    "one|": "miglio",
+    "other|": "miglia"
+   }
+  },
+  "length-mile-scandinavian": {
+   "gender": "feminine",
+   "short": [
+    "smi"
+   ],
+   "forms": {
+    "one|": "miglio scandinavo",
+    "other|": "miglia scandinave"
+   }
+  },
+  "length-millimeter": {
+   "gender": "masculine",
+   "short": [
+    "mm"
+   ],
+   "forms": {
+    "one|": "millimetro",
+    "other|": "millimetri"
+   }
+  },
+  "length-nanometer": {
+   "gender": "masculine",
+   "short": [
+    "nm"
+   ],
+   "forms": {
+    "one|": "nanometro",
+    "other|": "nanometri"
+   }
+  },
+  "length-nautical-mile": {
+   "gender": "",
+   "short": [
+    "nmi"
+   ],
+   "forms": {
+    "one|": "miglio nautico",
+    "other|": "miglia nautiche"
+   }
+  },
+  "length-parsec": {
+   "gender": "masculine",
+   "short": [
+    "pc"
+   ],
+   "forms": {
+    "one|": "parsec",
+    "other|": "parsec"
+   }
+  },
+  "length-picometer": {
+   "gender": "masculine",
+   "short": [
+    "pm"
+   ],
+   "forms": {
+    "one|": "picometro",
+    "other|": "picometri"
+   }
+  },
+  "length-point": {
+   "gender": "masculine",
+   "short": [
+    "pt"
+   ],
+   "forms": {
+    "one|": "punto tipografico",
+    "other|": "punti tipografici"
+   }
+  },
+  "length-solar-radius": {
+   "gender": "masculine",
+   "short": [
+    "R☉"
+   ],
+   "forms": {
+    "one|": "raggio solare",
+    "other|": "raggi solari"
+   }
+  },
+  "length-yard": {
+   "gender": "feminine",
+   "short": [
+    "yd"
+   ],
+   "forms": {
+    "one|": "iarda",
+    "other|": "iarde"
+   }
+  },
+  "light-candela": {
+   "gender": "feminine",
+   "short": [
+    "cd"
+   ],
+   "forms": {
+    "one|": "candela",
+    "other|": "candele"
+   }
+  },
+  "light-lumen": {
+   "gender": "masculine",
+   "short": [
+    "lm"
+   ],
+   "forms": {
+    "one|": "lumen",
+    "other|": "lumen"
+   }
+  },
+  "light-lux": {
+   "gender": "masculine",
+   "short": [
+    "lx"
+   ],
+   "forms": {
+    "one|": "lux",
+    "other|": "lux"
+   }
+  },
+  "light-solar-luminosity": {
+   "gender": "feminine",
+   "short": [
+    "L☉"
+   ],
+   "forms": {
+    "one|": "luminosità solare",
+    "other|": "luminosità solari"
+   }
+  },
+  "magnetic-tesla": {
+   "gender": "",
+   "short": [
+    "T"
+   ],
+   "forms": {
+    "one|": "tesla",
+    "other|": "tesla"
+   }
+  },
+  "magnetic-weber": {
+   "gender": "",
+   "short": [
+    "Wb"
+   ],
+   "forms": {
+    "one|": "weber",
+    "other|": "weber"
+   }
+  },
+  "mass-carat": {
+   "gender": "masculine",
+   "short": [
+    "CD",
+    "kt"
+   ],
+   "forms": {
+    "one|": "carato",
+    "other|": "carati"
+   }
+  },
+  "mass-dalton": {
+   "gender": "masculine",
+   "short": [
+    "Da"
+   ],
+   "forms": {
+    "one|": "dalton",
+    "other|": "dalton"
+   }
+  },
+  "mass-earth-mass": {
+   "gender": "feminine",
+   "short": [
+    "M⊕"
+   ],
+   "forms": {
+    "one|": "massa terrestre",
+    "other|": "masse terrestri"
+   }
+  },
+  "mass-grain": {
+   "gender": "masculine",
+   "short": [
+    "grano",
+    "grani"
+   ],
+   "forms": {
+    "one|": "grano",
+    "other|": "grani"
+   }
+  },
+  "mass-gram": {
+   "gender": "masculine",
+   "short": [
+    "g"
+   ],
+   "forms": {
+    "one|": "grammo",
+    "other|": "grammi"
+   }
+  },
+  "mass-kilogram": {
+   "gender": "masculine",
+   "short": [
+    "kg"
+   ],
+   "forms": {
+    "one|": "chilogrammo",
+    "other|": "chilogrammi"
+   }
+  },
+  "mass-microgram": {
+   "gender": "masculine",
+   "short": [
+    "μg"
+   ],
+   "forms": {
+    "one|": "microgrammo",
+    "other|": "microgrammi"
+   }
+  },
+  "mass-milligram": {
+   "gender": "masculine",
+   "short": [
+    "mg"
+   ],
+   "forms": {
+    "one|": "milligrammo",
+    "other|": "milligrammi"
+   }
+  },
+  "mass-ounce": {
+   "gender": "feminine",
+   "short": [
+    "oz"
+   ],
+   "forms": {
+    "one|": "oncia",
+    "other|": "once"
+   }
+  },
+  "mass-ounce-troy": {
+   "gender": "",
+   "short": [
+    "oz t",
+    "ozt"
+   ],
+   "forms": {
+    "one|": "oncia troy",
+    "other|": "once troy"
+   }
+  },
+  "mass-pound": {
+   "gender": "feminine",
+   "short": [
+    "lb"
+   ],
+   "forms": {
+    "one|": "libbra",
+    "other|": "libbre"
+   }
+  },
+  "mass-solar-mass": {
+   "gender": "feminine",
+   "short": [
+    "M☉"
+   ],
+   "forms": {
+    "one|": "massa solare",
+    "other|": "masse solari"
+   }
+  },
+  "mass-stone": {
+   "gender": "",
+   "short": [
+    "st"
+   ],
+   "forms": {
+    "one|": "stone",
+    "other|": "stone"
+   }
+  },
+  "mass-ton": {
+   "gender": "",
+   "short": [
+    "tn"
+   ],
+   "forms": {
+    "one|": "tonnellata",
+    "other|": "tonnellate"
+   }
+  },
+  "mass-tonne": {
+   "gender": "feminine",
+   "short": [
+    "t"
+   ],
+   "forms": {
+    "one|": "tonnellata metrica",
+    "other|": "tonnellate metriche"
+   }
+  },
+  "power-gigawatt": {
+   "gender": "masculine",
+   "short": [
+    "GW"
+   ],
+   "forms": {
+    "one|": "gigawatt",
+    "other|": "gigawatt"
+   }
+  },
+  "power-horsepower": {
+   "gender": "",
+   "short": [
+    "hp"
+   ],
+   "forms": {
+    "one|": "cavallo vapore",
+    "other|": "cavalli vapore"
+   }
+  },
+  "power-kilowatt": {
+   "gender": "masculine",
+   "short": [
+    "kW"
+   ],
+   "forms": {
+    "one|": "kilowatt",
+    "other|": "kilowatt"
+   }
+  },
+  "power-megawatt": {
+   "gender": "masculine",
+   "short": [
+    "MW"
+   ],
+   "forms": {
+    "one|": "megawatt",
+    "other|": "megawatt"
+   }
+  },
+  "power-milliwatt": {
+   "gender": "masculine",
+   "short": [
+    "mW"
+   ],
+   "forms": {
+    "one|": "milliwatt",
+    "other|": "milliwatt"
+   }
+  },
+  "power-watt": {
+   "gender": "masculine",
+   "short": [
+    "W"
+   ],
+   "forms": {
+    "one|": "watt",
+    "other|": "watt"
+   }
+  },
+  "pressure-atmosphere": {
+   "gender": "feminine",
+   "short": [
+    "atm"
+   ],
+   "forms": {
+    "one|": "atmosfera",
+    "other|": "atmosfere"
+   }
+  },
+  "pressure-hectopascal": {
+   "gender": "masculine",
+   "short": [
+    "hPa"
+   ],
+   "forms": {
+    "one|": "ettopascal",
+    "other|": "ettopascal"
+   }
+  },
+  "pressure-inch-ofhg": {
+   "gender": "",
+   "short": [
+    "inHg"
+   ],
+   "forms": {
+    "one|": "pollice di mercurio",
+    "other|": "pollici di mercurio"
+   }
+  },
+  "pressure-kilopascal": {
+   "gender": "masculine",
+   "short": [
+    "kPa"
+   ],
+   "forms": {
+    "one|": "chilopascal",
+    "other|": "chilopascal"
+   }
+  },
+  "pressure-megapascal": {
+   "gender": "masculine",
+   "short": [
+    "MPa"
+   ],
+   "forms": {
+    "one|": "megapascal",
+    "other|": "megapascal"
+   }
+  },
+  "pressure-millibar": {
+   "gender": "masculine",
+   "short": [
+    "mbar"
+   ],
+   "forms": {
+    "one|": "millibar",
+    "other|": "millibar"
+   }
+  },
+  "pressure-millimeter-ofhg": {
+   "gender": "masculine",
+   "short": [
+    "mm Hg"
+   ],
+   "forms": {
+    "one|": "millimetro di mercurio",
+    "other|": "millimetri di mercurio"
+   }
+  },
+  "pressure-ofhg": {
+   "gender": "",
+   "short": [
+    "Hg",
+    "di Hg"
+   ],
+   "forms": {
+    "one|": "di mercurio",
+    "other|": "di mercurio"
+   }
+  },
+  "pressure-pascal": {
+   "gender": "masculine",
+   "short": [
+    "Pa"
+   ],
+   "forms": {
+    "one|": "pascal",
+    "other|": "pascal"
+   }
+  },
+  "pressure-pound-force-per-square-inch": {
+   "gender": "",
+   "short": [
+    "psi"
+   ],
+   "forms": {
+    "one|": "libbra per pollice quadrato",
+    "other|": "libbre per pollice quadrato"
+   }
+  },
+  "speed-kilometer-per-hour": {
+   "gender": "masculine",
+   "short": [
+    "km/h"
+   ],
+   "forms": {
+    "one|": "chilometro orario",
+    "other|": "chilometri orari"
+   }
+  },
+  "speed-knot": {
+   "gender": "",
+   "short": [
+    "kn"
+   ],
+   "forms": {
+    "one|": "nodo",
+    "other|": "nodi"
+   }
+  },
+  "speed-light-speed": {
+   "gender": "feminine",
+   "short": [
+    "light",
+    "luce"
+   ],
+   "forms": {
+    "other|": "luce"
+   }
+  },
+  "speed-meter-per-second": {
+   "gender": "masculine",
+   "short": [
+    "m/s"
+   ],
+   "forms": {
+    "one|": "metro al secondo",
+    "other|": "metri al secondo"
+   }
+  },
+  "speed-mile-per-hour": {
+   "gender": "feminine",
+   "short": [
+    "mi/h"
+   ],
+   "forms": {
+    "one|": "miglio all'ora",
+    "other|": "miglia all'ora"
+   }
+  },
+  "temperature-celsius": {
+   "gender": "masculine",
+   "short": [
+    "°C"
+   ],
+   "forms": {
+    "one|": "grado Celsius",
+    "other|": "gradi Celsius"
+   }
+  },
+  "temperature-fahrenheit": {
+   "gender": "masculine",
+   "short": [
+    "°F"
+   ],
+   "forms": {
+    "one|": "grado Fahrenheit",
+    "other|": "gradi Fahrenheit"
+   }
+  },
+  "temperature-generic": {
+   "gender": "masculine",
+   "short": [
+    "°"
+   ],
+   "forms": {
+    "one|": "grado",
+    "other|": "gradi"
+   }
+  },
+  "temperature-kelvin": {
+   "gender": "masculine",
+   "short": [
+    "K"
+   ],
+   "forms": {
+    "one|": "Kelvin",
+    "other|": "Kelvin"
+   }
+  },
+  "torque-newton-meter": {
+   "gender": "masculine",
+   "short": [
+    "N⋅m",
+    "Nm"
+   ],
+   "forms": {
+    "one|": "newton metro",
+    "other|": "newton metri"
+   }
+  },
+  "torque-pound-force-foot": {
+   "gender": "",
+   "short": [
+    "lbf⋅ft",
+    "lb-ft"
+   ],
+   "forms": {
+    "one|": "libbra-forza piede",
+    "other|": "libbre-forza piede"
+   }
+  },
+  "volume-acre-foot": {
+   "gender": "masculine",
+   "short": [
+    "ac ft"
+   ],
+   "forms": {
+    "one|": "piede acro",
+    "other|": "piedi acro"
+   }
+  },
+  "volume-barrel": {
+   "gender": "masculine",
+   "short": [
+    "bbl"
+   ],
+   "forms": {
+    "one|": "barile",
+    "other|": "barili"
+   }
+  },
+  "volume-bushel": {
+   "gender": "",
+   "short": [
+    "bu"
+   ],
+   "forms": {
+    "one|": "staio",
+    "other|": "staia"
+   }
+  },
+  "volume-centiliter": {
+   "gender": "masculine",
+   "short": [
+    "cL",
+    "cl"
+   ],
+   "forms": {
+    "one|": "centilitro",
+    "other|": "centilitri"
+   }
+  },
+  "volume-cubic-centimeter": {
+   "gender": "masculine",
+   "short": [
+    "cm³"
+   ],
+   "forms": {
+    "one|": "centimetro cubo",
+    "other|": "centimetri cubi"
+   }
+  },
+  "volume-cubic-foot": {
+   "gender": "masculine",
+   "short": [
+    "ft³"
+   ],
+   "forms": {
+    "one|": "piede cubo",
+    "other|": "piedi cubi"
+   }
+  },
+  "volume-cubic-inch": {
+   "gender": "masculine",
+   "short": [
+    "in³"
+   ],
+   "forms": {
+    "one|": "pollice cubo",
+    "other|": "pollici cubi"
+   }
+  },
+  "volume-cubic-kilometer": {
+   "gender": "masculine",
+   "short": [
+    "km³"
+   ],
+   "forms": {
+    "one|": "chilometro cubo",
+    "other|": "chilometri cubi"
+   }
+  },
+  "volume-cubic-meter": {
+   "gender": "masculine",
+   "short": [
+    "m³"
+   ],
+   "forms": {
+    "one|": "metro cubo",
+    "other|": "metri cubi"
+   }
+  },
+  "volume-cubic-mile": {
+   "gender": "feminine",
+   "short": [
+    "mi³"
+   ],
+   "forms": {
+    "one|": "miglio cubo",
+    "other|": "miglia cubiche"
+   }
+  },
+  "volume-cubic-yard": {
+   "gender": "",
+   "short": [
+    "yd³"
+   ],
+   "forms": {
+    "one|": "iarda cubica",
+    "other|": "iarde cubiche"
+   }
+  },
+  "volume-cup": {
+   "gender": "feminine",
+   "short": [
+    "c"
+   ],
+   "forms": {
+    "one|": "tazza",
+    "other|": "tazze"
+   }
+  },
+  "volume-cup-metric": {
+   "gender": "feminine",
+   "short": [
+    "mc"
+   ],
+   "forms": {
+    "one|": "tazza metrica",
+    "other|": "tazze metriche"
+   }
+  },
+  "volume-deciliter": {
+   "gender": "masculine",
+   "short": [
+    "dL",
+    "dl"
+   ],
+   "forms": {
+    "one|": "decilitro",
+    "other|": "decilitri"
+   }
+  },
+  "volume-dessert-spoon": {
+   "gender": "masculine",
+   "short": [
+    "dstspn"
+   ],
+   "forms": {
+    "one|": "cucchiaino da dessert",
+    "other|": "cucchiaini da dessert"
+   }
+  },
+  "volume-dessert-spoon-imperial": {
+   "gender": "masculine",
+   "short": [
+    "cd imp."
+   ],
+   "forms": {
+    "one|": "cucchiaino da dessert imperiale",
+    "other|": "cucchiaini da dessert imperiali"
+   }
+  },
+  "volume-dram": {
+   "gender": "feminine",
+   "short": [
+    "dram fl",
+    "dr liq"
+   ],
+   "forms": {
+    "one|": "dramma",
+    "other|": "dramme"
+   }
+  },
+  "volume-drop": {
+   "gender": "feminine",
+   "short": [
+    "goccia",
+    "gocce"
+   ],
+   "forms": {
+    "one|": "goccia",
+    "other|": "gocce"
+   }
+  },
+  "volume-fluid-ounce": {
+   "gender": "feminine",
+   "short": [
+    "fl oz US",
+    "fl oz"
+   ],
+   "forms": {
+    "one|": "oncia liquida",
+    "other|": "once liquide"
+   }
+  },
+  "volume-fluid-ounce-imperial": {
+   "gender": "feminine",
+   "short": [
+    "fl oz Imp.",
+    "fl oz imp."
+   ],
+   "forms": {
+    "one|": "oncia liquida imperiale",
+    "other|": "once liquide imperiali"
+   }
+  },
+  "volume-fluid-ounce-metric": {
+   "gender": "",
+   "short": [
+    "fl oz m."
+   ],
+   "forms": {
+    "one|": "oncia liquida metrica",
+    "other|": "once liquide metriche"
+   }
+  },
+  "volume-gallon": {
+   "gender": "masculine",
+   "short": [
+    "gal US",
+    "gal"
+   ],
+   "forms": {
+    "one|": "gallone",
+    "other|": "galloni"
+   }
+  },
+  "volume-gallon-imperial": {
+   "gender": "masculine",
+   "short": [
+    "gal Imp.",
+    "gal imp."
+   ],
+   "forms": {
+    "one|": "gallone imperiale",
+    "other|": "galloni imperiali"
+   }
+  },
+  "volume-hectoliter": {
+   "gender": "masculine",
+   "short": [
+    "hL",
+    "hl"
+   ],
+   "forms": {
+    "one|": "ettolitro",
+    "other|": "ettolitri"
+   }
+  },
+  "volume-liter": {
+   "gender": "masculine",
+   "short": [
+    "l"
+   ],
+   "forms": {
+    "one|": "litro",
+    "other|": "litri"
+   }
+  },
+  "volume-megaliter": {
+   "gender": "masculine",
+   "short": [
+    "ML",
+    "Ml"
+   ],
+   "forms": {
+    "one|": "megalitro",
+    "other|": "megalitri"
+   }
+  },
+  "volume-milliliter": {
+   "gender": "masculine",
+   "short": [
+    "mL",
+    "ml"
+   ],
+   "forms": {
+    "one|": "millilitro",
+    "other|": "millilitri"
+   }
+  },
+  "volume-pinch": {
+   "gender": "masculine",
+   "short": [
+    "pizzico",
+    "pizzichi"
+   ],
+   "forms": {
+    "one|": "pizzico",
+    "other|": "pizzichi"
+   }
+  },
+  "volume-pint": {
+   "gender": "feminine",
+   "short": [
+    "pt"
+   ],
+   "forms": {
+    "one|": "pinta",
+    "other|": "pinte"
+   }
+  },
+  "volume-pint-metric": {
+   "gender": "feminine",
+   "short": [
+    "mpt"
+   ],
+   "forms": {
+    "one|": "pinta metrica",
+    "other|": "pinte metriche"
+   }
+  },
+  "volume-quart": {
+   "gender": "masculine",
+   "short": [
+    "qt"
+   ],
+   "forms": {
+    "one|": "quarto",
+    "other|": "quarti"
+   }
+  },
+  "volume-quart-imperial": {
+   "gender": "masculine",
+   "short": [
+    "qt imp."
+   ],
+   "forms": {
+    "one|": "quarto imperiale",
+    "other|": "quarti imperiali"
+   }
+  },
+  "volume-tablespoon": {
+   "gender": "masculine",
+   "short": [
+    "tbsp"
+   ],
+   "forms": {
+    "one|": "cucchiaio da tavola",
+    "other|": "cucchiai da tavola"
+   }
+  },
+  "volume-teaspoon": {
+   "gender": "masculine",
+   "short": [
+    "tsp"
+   ],
+   "forms": {
+    "one|": "cucchiaio da tè",
+    "other|": "cucchiai da tè"
+   }
+  }
+ },
+ "scales": {
+  "Mln": 1000000,
+  "Mld": 1000000000,
+  "Bln": 1000000000000
+ },
+ "decimal": ",",
+ "months": [
+  "gennaio",
+  "febbraio",
+  "marzo",
+  "aprile",
+  "maggio",
+  "giugno",
+  "luglio",
+  "agosto",
+  "settembre",
+  "ottobre",
+  "novembre",
+  "dicembre"
+ ],
+ "date": "d MMMM y"
+}

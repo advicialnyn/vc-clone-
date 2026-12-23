@@ -382,7 +382,7 @@ fn opened(s: &mut AppState, file: TextImport, purpose: Purpose) {
             })
             .collect::<Vec<_>>()
             .join("\n\n");
-        super::speak::replace_text(&mut s.speak.text, &joined);
+        super::speak::take_text(s, &joined);
         s.book.shown = false;
         return;
     }
@@ -1152,6 +1152,7 @@ fn start(s: &mut AppState) {
         m4b: s.book.m4b,
         read_titles: s.book.read_titles,
         exact_stress: super::speak::exact_stress(s),
+        normox: super::normox::wanted(s, &lang),
         model: &super::speak::model(s),
         men: cast_voice(s, Role::Men),
         women: cast_voice(s, Role::Women),
@@ -1371,6 +1372,7 @@ fn settings_now(s: &AppState, params: &mut Value) {
     {
         params[key] = json!(on);
     }
+    params["normox"] = json!(super::normox::wanted(s, &book_language(s)));
 }
 
 /// Hands the Output choices to the draft's book at once: one being read makes its M4B by the box ticked last.

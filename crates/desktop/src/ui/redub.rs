@@ -197,6 +197,9 @@ fn with_model(s: &AppState, params: &mut serde_json::Value) {
     if model != "auto" {
         params["model"] = json!(model);
     }
+    if speech_language(s).is_some_and(|l| super::normox::wanted(s, &l)) {
+        params["normox"] = json!(true);
+    }
 }
 
 fn translating(s: &AppState) -> bool {

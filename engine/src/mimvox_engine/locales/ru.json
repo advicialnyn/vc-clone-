@@ -383,5 +383,8 @@
   "worker.oom.vram_room_retry": "Сейчас не удаётся запустить {label}: на видеокарте не хватает свободной памяти (было свободно {free} из {total} GB). Закройте программы, которые используют видеокарту, и попробуйте ещё раз.",
   "worker.too_short_to_convert": "Запись слишком короткая для преобразования.",
   "setup.step.better_denoise": "Модель улучшенного удаления шума",
-  "setup.step.remove_better_noise_removal": "Удаление: улучшенное удаление шума"
+  "setup.step.remove_better_noise_removal": "Удаление: улучшенное удаление шума",
+  "normox.no_language": "Normox пока не знает этого языка.",
+  "normox.failed": "Normox не смог изменить этот текст.",
+  "normox.offline": "Не удалось скачать Normox. Проверьте подключение к интернету и попробуйте ещё раз."
 }

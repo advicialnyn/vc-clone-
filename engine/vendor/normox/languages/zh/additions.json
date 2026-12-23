@@ -1,0 +1,13 @@
+{
+  "needs_model": false,
+  "first_table": "%spellout-cardinal",
+  "between": {
+    "+": "加"
+  },
+  "ampersand": {
+    "": "和"
+  },
+  "same": {
+    "\\s+": ""
+  }
+}

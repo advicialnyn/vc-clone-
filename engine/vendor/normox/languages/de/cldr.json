@@ -1,0 +1,3381 @@
+{
+ "numbers": {
+  "%spellout-numbering-year": {
+   "int": [
+    [0, 1, "=%spellout-numbering="],
+    [1100, 100, "<<­hundert[­>>]"],
+    [2000, 1000, "=%spellout-numbering="]
+   ],
+   "dec": "=0.0="
+  },
+  "%spellout-numbering": {
+   "int": [
+    [0, 1, "null"],
+    [1, 1, "eins"],
+    [2, 1, "zwei"],
+    [3, 1, "drei"],
+    [4, 1, "vier"],
+    [5, 1, "fünf"],
+    [6, 1, "sechs"],
+    [7, 1, "sieben"],
+    [8, 1, "acht"],
+    [9, 1, "neun"],
+    [10, 10, "zehn"],
+    [11, 10, "elf"],
+    [12, 10, "zwölf"],
+    [13, 10, ">>zehn"],
+    [16, 10, "sechzehn"],
+    [17, 10, "siebzehn"],
+    [18, 10, ">>zehn"],
+    [20, 10, "[>%spellout-cardinal-masculine>­und­]zwanzig"],
+    [30, 10, "[>%spellout-cardinal-masculine>­und­]dreißig"],
+    [40, 10, "[>%spellout-cardinal-masculine>­und­]vierzig"],
+    [50, 10, "[>%spellout-cardinal-masculine>­und­]fünfzig"],
+    [60, 10, "[>%spellout-cardinal-masculine>­und­]sechzig"],
+    [70, 10, "[>%spellout-cardinal-masculine>­und­]siebzig"],
+    [80, 10, "[>%spellout-cardinal-masculine>­und­]achtzig"],
+    [90, 10, "[>%spellout-cardinal-masculine>­und­]neunzig"],
+    [100, 100, "<%spellout-cardinal-masculine<­hundert[­>>]"],
+    [1000, 1000, "<%spellout-cardinal-masculine<­tausend[­>>]"],
+    [1000000, 1000000, "<%spellout-cardinal-feminine< $(cardinal,one{Million}other{Millionen})$[ >>]"],
+    [1000000000, 1000000000, "<%spellout-cardinal-feminine< $(cardinal,one{Milliarde}other{Milliarden})$[ >>]"],
+    [1000000000000, 1000000000000, "<%spellout-cardinal-feminine< $(cardinal,one{Billion}other{Billionen})$[ >>]"],
+    [1000000000000000, 1000000000000000, "<%spellout-cardinal-feminine< $(cardinal,one{Billiarde}other{Billiarden})$[ >>]"],
+    [1000000000000000000, 1000000000000000000, "=#,##0="]
+   ],
+   "dec": "<< Komma >>"
+  },
+  "%spellout-cardinal-neuter": {
+   "int": [
+    [0, 1, "=%spellout-cardinal-masculine="]
+   ]
+  },
+  "%spellout-cardinal-masculine": {
+   "int": [
+    [0, 1, "null"],
+    [1, 1, "ein"],
+    [2, 1, "=%spellout-numbering="],
+    [100, 100, "<%spellout-cardinal-masculine<­hundert[­>>]"],
+    [1000, 1000, "<%spellout-cardinal-masculine<­tausend[­>>]"],
+    [1000000, 1000000, "<%spellout-cardinal-feminine< $(cardinal,one{Million}other{Millionen})$[ >>]"],
+    [1000000000, 1000000000, "<%spellout-cardinal-feminine< $(cardinal,one{Milliarde}other{Milliarden})$[ >>]"],
+    [1000000000000, 1000000000000, "<%spellout-cardinal-feminine< $(cardinal,one{Billion}other{Billionen})$[ >>]"],
+    [1000000000000000, 1000000000000000, "<%spellout-cardinal-feminine< $(cardinal,one{Billiarde}other{Billiarden})$[ >>]"],
+    [1000000000000000000, 1000000000000000000, "=#,##0="]
+   ],
+   "dec": "<< Komma >>"
+  },
+  "%spellout-cardinal-feminine": {
+   "int": [
+    [0, 1, "null"],
+    [1, 1, "eine"],
+    [2, 1, "=%spellout-numbering="],
+    [100, 100, "<%spellout-cardinal-masculine<­hundert[­>>]"],
+    [1000, 1000, "<%spellout-cardinal-masculine<­tausend[­>>]"],
+    [1000000, 1000000, "<%spellout-cardinal-feminine< $(cardinal,one{Million}other{Millionen})$[ >>]"],
+    [1000000000, 1000000000, "<%spellout-cardinal-feminine< $(cardinal,one{Milliarde}other{Milliarden})$[ >>]"],
+    [1000000000000, 1000000000000, "<%spellout-cardinal-feminine< $(cardinal,one{Billion}other{Billionen})$[ >>]"],
+    [1000000000000000, 1000000000000000, "<%spellout-cardinal-feminine< $(cardinal,one{Billiarde}other{Billiarden})$[ >>]"],
+    [1000000000000000000, 1000000000000000000, "=#,##0="]
+   ],
+   "dec": "<< Komma >>"
+  },
+  "%spellout-cardinal-n": {
+   "int": [
+    [0, 1, "null"],
+    [1, 1, "einen"],
+    [2, 1, "=%spellout-numbering="],
+    [100, 100, "<%spellout-cardinal-masculine<­hundert[­>>]"],
+    [1000, 1000, "<%spellout-cardinal-masculine<­tausend[­>>]"],
+    [1000000, 1000000, "<%spellout-cardinal-feminine< $(cardinal,one{Million}other{Millionen})$[ >>]"],
+    [1000000000, 1000000000, "<%spellout-cardinal-feminine< $(cardinal,one{Milliarde}other{Milliarden})$[ >>]"],
+    [1000000000000, 1000000000000, "<%spellout-cardinal-feminine< $(cardinal,one{Billion}other{Billionen})$[ >>]"],
+    [1000000000000000, 1000000000000000, "<%spellout-cardinal-feminine< $(cardinal,one{Billiarde}other{Billiarden})$[ >>]"],
+    [1000000000000000000, 1000000000000000000, "=#,##0="]
+   ],
+   "dec": "<< Komma >>"
+  },
+  "%spellout-cardinal-r": {
+   "int": [
+    [0, 1, "null"],
+    [1, 1, "einer"],
+    [2, 1, "=%spellout-numbering="],
+    [100, 100, "<%spellout-cardinal-masculine<­hundert[­>>]"],
+    [1000, 1000, "<%spellout-cardinal-masculine<­tausend[­>>]"],
+    [1000000, 1000000, "<%spellout-cardinal-feminine< $(cardinal,one{Million}other{Millionen})$[ >>]"],
+    [1000000000, 1000000000, "<%spellout-cardinal-feminine< $(cardinal,one{Milliarde}other{Milliarden})$[ >>]"],
+    [1000000000000, 1000000000000, "<%spellout-cardinal-feminine< $(cardinal,one{Billion}other{Billionen})$[ >>]"],
+    [1000000000000000, 1000000000000000, "<%spellout-cardinal-feminine< $(cardinal,one{Billiarde}other{Billiarden})$[ >>]"],
+    [1000000000000000000, 1000000000000000000, "=#,##0="]
+   ],
+   "dec": "<< Komma >>"
+  },
+  "%spellout-cardinal-s": {
+   "int": [
+    [0, 1, "null"],
+    [1, 1, "eines"],
+    [2, 1, "=%spellout-numbering="],
+    [100, 100, "<%spellout-cardinal-masculine<­hundert[­>>]"],
+    [1000, 1000, "<%spellout-cardinal-masculine<­tausend[­>>]"],
+    [1000000, 1000000, "<%spellout-cardinal-feminine< $(cardinal,one{Million}other{Millionen})$[ >>]"],
+    [1000000000, 1000000000, "<%spellout-cardinal-feminine< $(cardinal,one{Milliarde}other{Milliarden})$[ >>]"],
+    [1000000000000, 1000000000000, "<%spellout-cardinal-feminine< $(cardinal,one{Billion}other{Billionen})$[ >>]"],
+    [1000000000000000, 1000000000000000, "<%spellout-cardinal-feminine< $(cardinal,one{Billiarde}other{Billiarden})$[ >>]"],
+    [1000000000000000000, 1000000000000000000, "=#,##0="]
+   ],
+   "dec": "<< Komma >>"
+  },
+  "%spellout-cardinal-m": {
+   "int": [
+    [0, 1, "null"],
+    [1, 1, "einem"],
+    [2, 1, "=%spellout-numbering="],
+    [100, 100, "<%spellout-cardinal-masculine<­hundert[­>>]"],
+    [1000, 1000, "<%spellout-cardinal-masculine<­tausend[­>>]"],
+    [1000000, 1000000, "<%spellout-cardinal-feminine< $(cardinal,one{Million}other{Millionen})$[ >>]"],
+    [1000000000, 1000000000, "<%spellout-cardinal-feminine< $(cardinal,one{Milliarde}other{Milliarden})$[ >>]"],
+    [1000000000000, 1000000000000, "<%spellout-cardinal-feminine< $(cardinal,one{Billion}other{Billionen})$[ >>]"],
+    [1000000000000000, 1000000000000000, "<%spellout-cardinal-feminine< $(cardinal,one{Billiarde}other{Billiarden})$[ >>]"],
+    [1000000000000000000, 1000000000000000000, "=#,##0="]
+   ],
+   "dec": "<< Komma >>"
+  },
+  "%spellout-cardinal-masculine-genitive": {
+   "int": [
+    [0, 1, "null"],
+    [1, 1, "eines"],
+    [2, 1, "zweier"],
+    [3, 1, "dreier"],
+    [4, 1, "=%spellout-cardinal-s="]
+   ],
+   "dec": "<< Komma >>"
+  },
+  "%spellout-cardinal-feminine-genitive": {
+   "int": [
+    [0, 1, "null"],
+    [1, 1, "einer"],
+    [2, 1, "zweier"],
+    [3, 1, "dreier"],
+    [4, 1, "=%spellout-cardinal-r="]
+   ],
+   "dec": "<< Komma >>"
+  },
+  "%spellout-cardinal-neuter-genitive": {
+   "int": [
+    [0, 1, "=%spellout-cardinal-masculine-genitive="]
+   ]
+  },
+  "%spellout-cardinal-masculine-genitive-definite": {
+   "int": [
+    [0, 1, "=%spellout-cardinal-s="]
+   ]
+  },
+  "%spellout-cardinal-feminine-genitive-definite": {
+   "int": [
+    [0, 1, "=%spellout-cardinal-r="]
+   ]
+  },
+  "%spellout-cardinal-neuter-genitive-definite": {
+   "int": [
+    [0, 1, "=%spellout-cardinal-s="]
+   ]
+  },
+  "%spellout-cardinal-masculine-dative": {
+   "int": [
+    [0, 1, "=%spellout-cardinal-m="]
+   ]
+  },
+  "%spellout-cardinal-feminine-dative": {
+   "int": [
+    [0, 1, "=%spellout-cardinal-r="]
+   ]
+  },
+  "%spellout-cardinal-neuter-dative": {
+   "int": [
+    [0, 1, "=%spellout-cardinal-m="]
+   ]
+  },
+  "%spellout-cardinal-masculine-accusative": {
+   "int": [
+    [0, 1, "=%spellout-cardinal-n="]
+   ]
+  },
+  "%spellout-cardinal-feminine-accusative": {
+   "int": [
+    [0, 1, "=%spellout-cardinal-feminine="]
+   ]
+  },
+  "%spellout-cardinal-neuter-accusative": {
+   "int": [
+    [0, 1, "=%spellout-cardinal-neuter="]
+   ]
+  },
+  "%spellout-ordinal": {
+   "int": [
+    [0, 1, "nullte"],
+    [1, 1, "erste"],
+    [2, 1, "zweite"],
+    [3, 1, "dritte"],
+    [4, 1, "vierte"],
+    [5, 1, "fünfte"],
+    [6, 1, "sechste"],
+    [7, 1, "siebte"],
+    [8, 1, "achte"],
+    [9, 1, "=%spellout-numbering=te"],
+    [20, 10, "=%spellout-numbering=ste"],
+    [100, 100, "<%spellout-cardinal-masculine<­hundert[­>>|ste]"],
+    [1000, 1000, "<%spellout-cardinal-masculine<­tausend[­>>|ste]"],
+    [1000000, 1000000, "<%spellout-cardinal-feminine<­$(cardinal,one{million}other{millionen})$[­>>|ste]"],
+    [1000000000, 1000000000, "<%spellout-cardinal-feminine<­$(cardinal,one{milliarde}other{milliarden})$[­>>|ste]"],
+    [1000000000000, 1000000000000, "<%spellout-cardinal-feminine<­$(cardinal,one{billion}other{billionen})$[­>>|ste]"],
+    [1000000000000000, 1000000000000000, "<%spellout-cardinal-feminine<­$(cardinal,one{billiarde}other{billiarden})$[­>>|ste]"],
+    [1000000000000000000, 1000000000000000000, "=#,##0=."]
+   ],
+   "dec": "=#,##0.#="
+  },
+  "%spellout-ordinal-n": {
+   "int": [
+    [0, 1, "=%spellout-ordinal=n"]
+   ],
+   "dec": "=#,##0.#="
+  },
+  "%spellout-ordinal-r": {
+   "int": [
+    [0, 1, "=%spellout-ordinal=r"]
+   ],
+   "dec": "=#,##0.#="
+  },
+  "%spellout-ordinal-s": {
+   "int": [
+    [0, 1, "=%spellout-ordinal=s"]
+   ],
+   "dec": "=#,##0.#="
+  },
+  "%spellout-ordinal-m": {
+   "int": [
+    [0, 1, "=%spellout-ordinal=m"]
+   ],
+   "dec": "=#,##0.#="
+  },
+  "%spellout-ordinal-masculine": {
+   "int": [
+    [0, 1, "=%spellout-ordinal-r="]
+   ]
+  },
+  "%spellout-ordinal-feminine": {
+   "int": [
+    [0, 1, "=%spellout-ordinal="]
+   ]
+  },
+  "%spellout-ordinal-neuter": {
+   "int": [
+    [0, 1, "=%spellout-ordinal-s="]
+   ]
+  },
+  "%spellout-ordinal-masculine-genitive": {
+   "int": [
+    [0, 1, "=%spellout-ordinal-n="]
+   ]
+  },
+  "%spellout-ordinal-feminine-genitive": {
+   "int": [
+    [0, 1, "=%spellout-ordinal-r="]
+   ]
+  },
+  "%spellout-ordinal-neuter-genitive": {
+   "int": [
+    [0, 1, "=%spellout-ordinal-n="]
+   ]
+  },
+  "%spellout-ordinal-masculine-dative": {
+   "int": [
+    [0, 1, "=%spellout-ordinal-m="]
+   ]
+  },
+  "%spellout-ordinal-feminine-dative": {
+   "int": [
+    [0, 1, "=%spellout-ordinal-r="]
+   ]
+  },
+  "%spellout-ordinal-neuter-dative": {
+   "int": [
+    [0, 1, "=%spellout-ordinal-m="]
+   ]
+  },
+  "%spellout-ordinal-masculine-accusative": {
+   "int": [
+    [0, 1, "=%spellout-ordinal-n="]
+   ]
+  },
+  "%spellout-ordinal-feminine-accusative": {
+   "int": [
+    [0, 1, "=%spellout-ordinal="]
+   ]
+  },
+  "%spellout-ordinal-neuter-accusative": {
+   "int": [
+    [0, 1, "=%spellout-ordinal-s="]
+   ]
+  },
+  "%spellout-ordinal-plural": {
+   "int": [
+    [0, 1, "=%spellout-ordinal="]
+   ]
+  },
+  "%spellout-ordinal-plural-genitive": {
+   "int": [
+    [0, 1, "=%spellout-ordinal-r="]
+   ]
+  },
+  "%spellout-ordinal-plural-dative": {
+   "int": [
+    [0, 1, "=%spellout-ordinal-n="]
+   ]
+  },
+  "%spellout-ordinal-plural-accusative": {
+   "int": [
+    [0, 1, "=%spellout-ordinal="]
+   ]
+  },
+  "%spellout-ordinal-definite": {
+   "int": [
+    [0, 1, "=%spellout-ordinal="]
+   ]
+  },
+  "%spellout-ordinal-plural-definite": {
+   "int": [
+    [0, 1, "=%spellout-ordinal-n="]
+   ]
+  },
+  "%spellout-ordinal-genitive-definite": {
+   "int": [
+    [0, 1, "=%spellout-ordinal-n="]
+   ]
+  },
+  "%spellout-ordinal-dative-definite": {
+   "int": [
+    [0, 1, "=%spellout-ordinal-n="]
+   ]
+  },
+  "%spellout-ordinal-masculine-accusative-definite": {
+   "int": [
+    [0, 1, "=%spellout-ordinal-n="]
+   ]
+  },
+  "%spellout-ordinal-feminine-accusative-definite": {
+   "int": [
+    [0, 1, "=%spellout-ordinal="]
+   ]
+  },
+  "%spellout-ordinal-neuter-accusative-definite": {
+   "int": [
+    [0, 1, "=%spellout-ordinal="]
+   ]
+  },
+  "%spellout-ordinal-plural-accusative-definite": {
+   "int": [
+    [0, 1, "=%spellout-ordinal-n="]
+   ]
+  }
+ },
+ "plurals": {
+  "one": "i = 1 and v = 0"
+ },
+ "units": {
+  "acceleration-meter-per-square-second": {
+   "gender": "masculine",
+   "short": [
+    "m/s²"
+   ],
+   "forms": {
+    "one|": "Meter pro Quadratsekunde",
+    "one|accusative": "Meter pro Quadratsekunde",
+    "one|dative": "Meter pro Quadratsekunde",
+    "one|genitive": "Meters pro Quadratsekunde",
+    "other|": "Meter pro Quadratsekunde",
+    "other|accusative": "Meter pro Quadratsekunde",
+    "other|dative": "Metern pro Quadratsekunde",
+    "other|genitive": "Meter pro Quadratsekunde"
+   }
+  },
+  "angle-arc-minute": {
+   "gender": "feminine",
+   "short": [
+    "′"
+   ],
+   "forms": {
+    "one|": "Winkelminute",
+    "one|accusative": "Winkelminute",
+    "one|dative": "Winkelminute",
+    "one|genitive": "Winkelminute",
+    "other|": "Winkelminuten",
+    "other|accusative": "Winkelminuten",
+    "other|dative": "Winkelminuten",
+    "other|genitive": "Winkelminuten"
+   }
+  },
+  "angle-arc-second": {
+   "gender": "feminine",
+   "short": [
+    "″"
+   ],
+   "forms": {
+    "one|": "Winkelsekunde",
+    "one|accusative": "Winkelsekunde",
+    "one|dative": "Winkelsekunde",
+    "one|genitive": "Winkelsekunde",
+    "other|": "Winkelsekunden",
+    "other|accusative": "Winkelsekunden",
+    "other|dative": "Winkelsekunden",
+    "other|genitive": "Winkelsekunden"
+   }
+  },
+  "angle-degree": {
+   "gender": "neuter",
+   "short": [
+    "°"
+   ],
+   "forms": {
+    "one|": "Grad",
+    "one|accusative": "Grad",
+    "one|dative": "Grad",
+    "one|genitive": "Grads",
+    "other|": "Grad",
+    "other|accusative": "Grad",
+    "other|dative": "Grad",
+    "other|genitive": "Grad"
+   }
+  },
+  "angle-radian": {
+   "gender": "masculine",
+   "short": [
+    "rad"
+   ],
+   "forms": {
+    "one|": "Radiant",
+    "one|accusative": "Radiant",
+    "one|dative": "Radiant",
+    "one|genitive": "Radiant",
+    "other|": "Radiant",
+    "other|accusative": "Radiant",
+    "other|dative": "Radiant",
+    "other|genitive": "Radiant"
+   }
+  },
+  "angle-revolution": {
+   "gender": "feminine",
+   "short": [
+    "rev",
+    "Umdr."
+   ],
+   "forms": {
+    "one|": "Umdrehung",
+    "one|accusative": "Umdrehung",
+    "one|dative": "Umdrehung",
+    "one|genitive": "Umdrehung",
+    "other|": "Umdrehungen",
+    "other|accusative": "Umdrehungen",
+    "other|dative": "Umdrehungen",
+    "other|genitive": "Umdrehungen"
+   }
+  },
+  "angle-steradian": {
+   "gender": "",
+   "short": [
+    "sr"
+   ],
+   "forms": {
+    "one|": "Steradiant",
+    "other|": "Steradiant"
+   }
+  },
+  "area-acre": {
+   "gender": "masculine",
+   "short": [
+    "ac"
+   ],
+   "forms": {
+    "one|": "Acre",
+    "one|accusative": "Acre",
+    "one|dative": "Acre",
+    "one|genitive": "Acres",
+    "other|": "Acres",
+    "other|accusative": "Acre",
+    "other|dative": "Acre",
+    "other|genitive": "Acre"
+   }
+  },
+  "area-dunam": {
+   "gender": "",
+   "short": [
+    "dunam",
+    "Dunam"
+   ],
+   "forms": {
+    "other|": "Dunams"
+   }
+  },
+  "area-hectare": {
+   "gender": "masculine",
+   "short": [
+    "ha"
+   ],
+   "forms": {
+    "one|": "Hektar",
+    "one|accusative": "Hektar",
+    "one|dative": "Hektar",
+    "one|genitive": "Hektars",
+    "other|": "Hektar",
+    "other|accusative": "Hektar",
+    "other|dative": "Hektar",
+    "other|genitive": "Hektar"
+   }
+  },
+  "area-square-centimeter": {
+   "gender": "masculine",
+   "short": [
+    "cm²"
+   ],
+   "forms": {
+    "one|": "Quadratzentimeter",
+    "one|accusative": "Quadratzentimeter",
+    "one|dative": "Quadratzentimeter",
+    "one|genitive": "Quadratzentimeters",
+    "other|": "Quadratzentimeter",
+    "other|accusative": "Quadratzentimeter",
+    "other|dative": "Quadratzentimetern",
+    "other|genitive": "Quadratzentimeter"
+   }
+  },
+  "area-square-foot": {
+   "gender": "masculine",
+   "short": [
+    "ft²"
+   ],
+   "forms": {
+    "one|": "Quadratfuß",
+    "one|accusative": "Quadratfuß",
+    "one|dative": "Quadratfuß",
+    "one|genitive": "Quadratfußes",
+    "other|": "Quadratfuß",
+    "other|accusative": "Quadratfuß",
+    "other|dative": "Quadratfuß",
+    "other|genitive": "Quadratfuß"
+   }
+  },
+  "area-square-inch": {
+   "gender": "",
+   "short": [
+    "in²"
+   ],
+   "forms": {
+    "one|": "Quadratzoll",
+    "other|": "Quadratzoll"
+   }
+  },
+  "area-square-kilometer": {
+   "gender": "masculine",
+   "short": [
+    "km²"
+   ],
+   "forms": {
+    "one|": "Quadratkilometer",
+    "one|accusative": "Quadratkilometer",
+    "one|dative": "Quadratkilometer",
+    "one|genitive": "Quadratkilometers",
+    "other|": "Quadratkilometer",
+    "other|accusative": "Quadratkilometer",
+    "other|dative": "Quadratkilometern",
+    "other|genitive": "Quadratkilometer"
+   }
+  },
+  "area-square-meter": {
+   "gender": "masculine",
+   "short": [
+    "m²"
+   ],
+   "forms": {
+    "one|": "Quadratmeter",
+    "one|accusative": "Quadratmeter",
+    "one|dative": "Quadratmeter",
+    "one|genitive": "Quadratmeters",
+    "other|": "Quadratmeter",
+    "other|accusative": "Quadratmeter",
+    "other|dative": "Quadratmetern",
+    "other|genitive": "Quadratmeter"
+   }
+  },
+  "area-square-mile": {
+   "gender": "feminine",
+   "short": [
+    "mi²"
+   ],
+   "forms": {
+    "one|": "Quadratmeile",
+    "one|accusative": "Quadratmeile",
+    "one|dative": "Quadratmeile",
+    "one|genitive": "Quadratmeile",
+    "other|": "Quadratmeilen",
+    "other|accusative": "Quadratmeilen",
+    "other|dative": "Quadratmeilen",
+    "other|genitive": "Quadratmeilen"
+   }
+  },
+  "area-square-yard": {
+   "gender": "",
+   "short": [
+    "yd²"
+   ],
+   "forms": {
+    "one|": "Quadratyard",
+    "other|": "Quadratyards"
+   }
+  },
+  "concentr-item": {
+   "gender": "neuter",
+   "short": [
+    "Element",
+    "Elemente"
+   ],
+   "forms": {
+    "one|": "Element",
+    "one|accusative": "Element",
+    "one|dative": "Element",
+    "one|genitive": "Elements",
+    "other|": "Elemente",
+    "other|accusative": "Elemente",
+    "other|dative": "Elementen",
+    "other|genitive": "Elemente"
+   }
+  },
+  "concentr-karat": {
+   "gender": "neuter",
+   "short": [
+    "kt"
+   ],
+   "forms": {
+    "one|": "Karat",
+    "one|accusative": "Karat",
+    "one|dative": "Karat",
+    "one|genitive": "Karat",
+    "other|": "Karat",
+    "other|accusative": "Karat",
+    "other|dative": "Karat",
+    "other|genitive": "Karat"
+   }
+  },
+  "concentr-katal": {
+   "gender": "",
+   "short": [
+    "kat"
+   ],
+   "forms": {
+    "one|": "Katal",
+    "other|": "Katal"
+   }
+  },
+  "concentr-milligram-ofglucose-per-deciliter": {
+   "gender": "neuter",
+   "short": [
+    "mg/dL",
+    "mg/dl"
+   ],
+   "forms": {
+    "one|": "Milligramm pro Deziliter",
+    "one|accusative": "Milligramm pro Deziliter",
+    "one|dative": "Milligramm pro Deziliter",
+    "one|genitive": "Milligramm pro Deziliter",
+    "other|": "Milligramm pro Deziliter",
+    "other|accusative": "Milligramm pro Deziliter",
+    "other|dative": "Milligramm pro Deziliter",
+    "other|genitive": "Milligramm pro Deziliter"
+   }
+  },
+  "concentr-millimole-per-liter": {
+   "gender": "neuter",
+   "short": [
+    "mmol/L",
+    "mmol/l"
+   ],
+   "forms": {
+    "one|": "Millimol pro Liter",
+    "one|accusative": "Millimol pro Liter",
+    "one|dative": "Millimol pro Liter",
+    "one|genitive": "Millimol pro Liter",
+    "other|": "Millimol pro Liter",
+    "other|accusative": "Millimol pro Liter",
+    "other|dative": "Millimol pro Liter",
+    "other|genitive": "Millimol pro Liter"
+   }
+  },
+  "concentr-mole": {
+   "gender": "neuter",
+   "short": [
+    "mol"
+   ],
+   "forms": {
+    "one|": "Mol",
+    "one|accusative": "Mol",
+    "one|dative": "Mol",
+    "one|genitive": "Mol",
+    "other|": "Mol",
+    "other|accusative": "Mol",
+    "other|dative": "Mol",
+    "other|genitive": "Mol"
+   }
+  },
+  "concentr-ofglucose": {
+   "gender": "",
+   "short": [
+    "Glc"
+   ],
+   "forms": {
+    "one|": "Glukose",
+    "other|": "Glukose"
+   }
+  },
+  "concentr-part": {
+   "gender": "",
+   "short": [
+    "part",
+    "Teil"
+   ],
+   "forms": {
+    "other|": "Teile"
+   }
+  },
+  "concentr-part-per-1e6": {
+   "gender": "neuter",
+   "short": [
+    "ppm"
+   ],
+   "forms": {
+    "one|": "Millionstel",
+    "one|accusative": "Millionstel",
+    "one|dative": "Millionstel",
+    "one|genitive": "Millionstels",
+    "other|": "Millionstel",
+    "other|accusative": "Millionstel",
+    "other|dative": "Millionsteln",
+    "other|genitive": "Millionstel"
+   }
+  },
+  "concentr-part-per-1e9": {
+   "gender": "neuter",
+   "short": [
+    "Milliardstel"
+   ],
+   "forms": {
+    "one|": "Milliardstel",
+    "one|accusative": "Milliardstel",
+    "one|dative": "Milliardstel",
+    "one|genitive": "Milliardstels",
+    "other|": "Milliardstel",
+    "other|accusative": "Milliardstel",
+    "other|dative": "Milliardsteln",
+    "other|genitive": "Milliardstel"
+   }
+  },
+  "concentr-percent": {
+   "gender": "neuter",
+   "short": [
+    "%"
+   ],
+   "forms": {
+    "one|": "Prozent",
+    "one|accusative": "Prozent",
+    "one|dative": "Prozent",
+    "one|genitive": "Prozents",
+    "other|": "Prozent",
+    "other|accusative": "Prozent",
+    "other|dative": "Prozent",
+    "other|genitive": "Prozent"
+   }
+  },
+  "concentr-permille": {
+   "gender": "neuter",
+   "short": [
+    "‰"
+   ],
+   "forms": {
+    "one|": "Promille",
+    "one|accusative": "Promille",
+    "one|dative": "Promille",
+    "one|genitive": "Promille",
+    "other|": "Promille",
+    "other|accusative": "Promille",
+    "other|dative": "Promille",
+    "other|genitive": "Promille"
+   }
+  },
+  "concentr-permyriad": {
+   "gender": "neuter",
+   "short": [
+    "‱"
+   ],
+   "forms": {
+    "one|": "pro Zehntausend",
+    "one|accusative": "pro Zehntausend",
+    "one|dative": "pro Zehntausend",
+    "one|genitive": "pro Zehntausend",
+    "other|": "pro Zehntausend",
+    "other|accusative": "pro Zehntausend",
+    "other|dative": "pro Zehntausend",
+    "other|genitive": "pro Zehntausend"
+   }
+  },
+  "consumption-liter-per-100-kilometer": {
+   "gender": "masculine",
+   "short": [
+    "L/100km",
+    "L/100 km"
+   ],
+   "forms": {
+    "one|": "Liter pro 100 Kilometer",
+    "one|accusative": "Liter pro 100 Kilometer",
+    "one|dative": "Liter pro 100 Kilometer",
+    "one|genitive": "Liters pro 100 Kilometer",
+    "other|": "Liter pro 100 Kilometer",
+    "other|accusative": "Liter pro 100 Kilometer",
+    "other|dative": "Litern pro 100 Kilometer",
+    "other|genitive": "Liter pro 100 Kilometer"
+   }
+  },
+  "consumption-liter-per-kilometer": {
+   "gender": "masculine",
+   "short": [
+    "L/km",
+    "l/km"
+   ],
+   "forms": {
+    "one|": "Liter pro Kilometer",
+    "one|accusative": "Liter pro Kilometer",
+    "one|dative": "Liter pro Kilometer",
+    "one|genitive": "Liters pro Kilometer",
+    "other|": "Liter pro Kilometer",
+    "other|accusative": "Liter pro Kilometer",
+    "other|dative": "Litern pro Kilometer",
+    "other|genitive": "Liter pro Kilometer"
+   }
+  },
+  "consumption-mile-per-gallon": {
+   "gender": "feminine",
+   "short": [
+    "mpg US",
+    "mpg"
+   ],
+   "forms": {
+    "one|": "Meile pro Gallone",
+    "one|accusative": "Meile pro Gallone",
+    "one|dative": "Meile pro Gallone",
+    "one|genitive": "Meile pro Gallone",
+    "other|": "Meilen pro Gallone",
+    "other|accusative": "Meilen pro Gallone",
+    "other|dative": "Meilen pro Gallone",
+    "other|genitive": "Meilen pro Gallone"
+   }
+  },
+  "consumption-mile-per-gallon-imperial": {
+   "gender": "feminine",
+   "short": [
+    "mpg Imp."
+   ],
+   "forms": {
+    "one|": "Meile pro Imp. Gallone",
+    "one|accusative": "Meile pro Imp. Gallone",
+    "one|dative": "Meile pro Imp. Gallone",
+    "one|genitive": "Meile pro Imp. Gallone",
+    "other|": "Meilen pro Imp. Gallone",
+    "other|accusative": "Meilen pro Imp. Gallone",
+    "other|dative": "Meilen pro Imp. Gallone",
+    "other|genitive": "Meilen pro Imp. Gallone"
+   }
+  },
+  "digital-bit": {
+   "gender": "neuter",
+   "short": [
+    "Bit"
+   ],
+   "forms": {
+    "one|": "Bit",
+    "one|accusative": "Bit",
+    "one|dative": "Bit",
+    "one|genitive": "Bit",
+    "other|": "Bit",
+    "other|accusative": "Bit",
+    "other|dative": "Bit",
+    "other|genitive": "Bit"
+   }
+  },
+  "digital-byte": {
+   "gender": "neuter",
+   "short": [
+    "Byte"
+   ],
+   "forms": {
+    "one|": "Byte",
+    "one|accusative": "Byte",
+    "one|dative": "Byte",
+    "one|genitive": "Byte",
+    "other|": "Byte",
+    "other|accusative": "Byte",
+    "other|dative": "Byte",
+    "other|genitive": "Byte"
+   }
+  },
+  "digital-gigabit": {
+   "gender": "neuter",
+   "short": [
+    "Gb"
+   ],
+   "forms": {
+    "one|": "Gigabit",
+    "one|accusative": "Gigabit",
+    "one|dative": "Gigabit",
+    "one|genitive": "Gigabit",
+    "other|": "Gigabit",
+    "other|accusative": "Gigabit",
+    "other|dative": "Gigabit",
+    "other|genitive": "Gigabit"
+   }
+  },
+  "digital-gigabyte": {
+   "gender": "neuter",
+   "short": [
+    "GB"
+   ],
+   "forms": {
+    "one|": "Gigabyte",
+    "one|accusative": "Gigabyte",
+    "one|dative": "Gigabyte",
+    "one|genitive": "Gigabyte",
+    "other|": "Gigabyte",
+    "other|accusative": "Gigabyte",
+    "other|dative": "Gigabyte",
+    "other|genitive": "Gigabyte"
+   }
+  },
+  "digital-kilobit": {
+   "gender": "neuter",
+   "short": [
+    "kb"
+   ],
+   "forms": {
+    "one|": "Kilobit",
+    "one|accusative": "Kilobit",
+    "one|dative": "Kilobit",
+    "one|genitive": "Kilobit",
+    "other|": "Kilobit",
+    "other|accusative": "Kilobit",
+    "other|dative": "Kilobit",
+    "other|genitive": "Kilobit"
+   }
+  },
+  "digital-kilobyte": {
+   "gender": "neuter",
+   "short": [
+    "kB"
+   ],
+   "forms": {
+    "one|": "Kilobyte",
+    "one|accusative": "Kilobyte",
+    "one|dative": "Kilobyte",
+    "one|genitive": "Kilobyte",
+    "other|": "Kilobyte",
+    "other|accusative": "Kilobyte",
+    "other|dative": "Kilobyte",
+    "other|genitive": "Kilobyte"
+   }
+  },
+  "digital-megabit": {
+   "gender": "neuter",
+   "short": [
+    "Mb"
+   ],
+   "forms": {
+    "one|": "Megabit",
+    "one|accusative": "Megabit",
+    "one|dative": "Megabit",
+    "one|genitive": "Megabit",
+    "other|": "Megabit",
+    "other|accusative": "Megabit",
+    "other|dative": "Megabit",
+    "other|genitive": "Megabit"
+   }
+  },
+  "digital-megabyte": {
+   "gender": "neuter",
+   "short": [
+    "MB"
+   ],
+   "forms": {
+    "one|": "Megabyte",
+    "one|accusative": "Megabyte",
+    "one|dative": "Megabyte",
+    "one|genitive": "Megabyte",
+    "other|": "Megabyte",
+    "other|accusative": "Megabyte",
+    "other|dative": "Megabyte",
+    "other|genitive": "Megabyte"
+   }
+  },
+  "digital-petabyte": {
+   "gender": "neuter",
+   "short": [
+    "PB"
+   ],
+   "forms": {
+    "one|": "Petabyte",
+    "one|accusative": "Petabyte",
+    "one|dative": "Petabyte",
+    "one|genitive": "Petabyte",
+    "other|": "Petabyte",
+    "other|accusative": "Petabyte",
+    "other|dative": "Petabyte",
+    "other|genitive": "Petabyte"
+   }
+  },
+  "digital-terabit": {
+   "gender": "neuter",
+   "short": [
+    "Tb"
+   ],
+   "forms": {
+    "one|": "Terabit",
+    "one|accusative": "Terabit",
+    "one|dative": "Terabit",
+    "one|genitive": "Terabit",
+    "other|": "Terabit",
+    "other|accusative": "Terabit",
+    "other|dative": "Terabit",
+    "other|genitive": "Terabit"
+   }
+  },
+  "digital-terabyte": {
+   "gender": "neuter",
+   "short": [
+    "TB"
+   ],
+   "forms": {
+    "one|": "Terabyte",
+    "one|accusative": "Terabyte",
+    "one|dative": "Terabyte",
+    "one|genitive": "Terabyte",
+    "other|": "Terabyte",
+    "other|accusative": "Terabyte",
+    "other|dative": "Terabyte",
+    "other|genitive": "Terabyte"
+   }
+  },
+  "duration-century": {
+   "gender": "neuter",
+   "short": [
+    "c",
+    "Jh."
+   ],
+   "forms": {
+    "one|": "Jahrhundert",
+    "one|accusative": "Jahrhundert",
+    "one|dative": "Jahrhundert",
+    "one|genitive": "Jahrhunderts",
+    "other|": "Jahrhunderte",
+    "other|accusative": "Jahrhunderte",
+    "other|dative": "Jahrhunderten",
+    "other|genitive": "Jahrhunderte"
+   }
+  },
+  "duration-day": {
+   "gender": "masculine",
+   "short": [
+    "d",
+    "Tg."
+   ],
+   "forms": {
+    "one|": "Tag",
+    "one|accusative": "Tag",
+    "one|dative": "Tag",
+    "one|genitive": "Tages",
+    "other|": "Tage",
+    "other|accusative": "Tage",
+    "other|dative": "Tagen",
+    "other|genitive": "Tage"
+   }
+  },
+  "duration-decade": {
+   "gender": "neuter",
+   "short": [
+    "dec",
+    "Jz."
+   ],
+   "forms": {
+    "one|": "Jahrzehnt",
+    "one|accusative": "Jahrzehnt",
+    "one|dative": "Jahrzehnt",
+    "one|genitive": "Jahrzehnts",
+    "other|": "Jahrzehnte",
+    "other|accusative": "Jahrzehnte",
+    "other|dative": "Jahrzehnten",
+    "other|genitive": "Jahrzehnte"
+   }
+  },
+  "duration-hour": {
+   "gender": "feminine",
+   "short": [
+    "h",
+    "Std."
+   ],
+   "forms": {
+    "one|": "Stunde",
+    "one|accusative": "Stunde",
+    "one|dative": "Stunde",
+    "one|genitive": "Stunde",
+    "other|": "Stunden",
+    "other|accusative": "Stunden",
+    "other|dative": "Stunden",
+    "other|genitive": "Stunden"
+   }
+  },
+  "duration-microsecond": {
+   "gender": "feminine",
+   "short": [
+    "μs"
+   ],
+   "forms": {
+    "one|": "Mikrosekunde",
+    "one|accusative": "Mikrosekunde",
+    "one|dative": "Mikrosekunde",
+    "one|genitive": "Mikrosekunde",
+    "other|": "Mikrosekunden",
+    "other|accusative": "Mikrosekunden",
+    "other|dative": "Mikrosekunden",
+    "other|genitive": "Mikrosekunden"
+   }
+  },
+  "duration-millisecond": {
+   "gender": "feminine",
+   "short": [
+    "ms"
+   ],
+   "forms": {
+    "one|": "Millisekunde",
+    "one|accusative": "Millisekunde",
+    "one|dative": "Millisekunde",
+    "one|genitive": "Millisekunde",
+    "other|": "Millisekunden",
+    "other|accusative": "Millisekunden",
+    "other|dative": "Millisekunden",
+    "other|genitive": "Millisekunden"
+   }
+  },
+  "duration-minute": {
+   "gender": "feminine",
+   "short": [
+    "min",
+    "Min."
+   ],
+   "forms": {
+    "one|": "Minute",
+    "one|accusative": "Minute",
+    "one|dative": "Minute",
+    "one|genitive": "Minute",
+    "other|": "Minuten",
+    "other|accusative": "Minuten",
+    "other|dative": "Minuten",
+    "other|genitive": "Minuten"
+   }
+  },
+  "duration-month": {
+   "gender": "masculine",
+   "short": [
+    "m",
+    "Mon."
+   ],
+   "forms": {
+    "one|": "Monat",
+    "one|accusative": "Monat",
+    "one|dative": "Monat",
+    "one|genitive": "Monats",
+    "other|": "Monate",
+    "other|accusative": "Monate",
+    "other|dative": "Monaten",
+    "other|genitive": "Monate"
+   }
+  },
+  "duration-nanosecond": {
+   "gender": "feminine",
+   "short": [
+    "ns"
+   ],
+   "forms": {
+    "one|": "Nanosekunde",
+    "one|accusative": "Nanosekunde",
+    "one|dative": "Nanosekunde",
+    "one|genitive": "Nanosekunde",
+    "other|": "Nanosekunden",
+    "other|accusative": "Nanosekunden",
+    "other|dative": "Nanosekunden",
+    "other|genitive": "Nanosekunden"
+   }
+  },
+  "duration-night": {
+   "gender": "feminine",
+   "short": [
+    "Nacht",
+    "Nächte"
+   ],
+   "forms": {
+    "one|": "Nacht",
+    "one|accusative": "Nacht",
+    "one|dative": "Nacht",
+    "one|genitive": "Nacht",
+    "other|": "Übernachtungen",
+    "other|accusative": "Übernachtungen",
+    "other|dative": "Übernachtungen",
+    "other|genitive": "Übernachtungen"
+   }
+  },
+  "duration-quarter": {
+   "gender": "neuter",
+   "short": [
+    "q",
+    "Quart."
+   ],
+   "forms": {
+    "one|": "Quartal",
+    "one|accusative": "Quartal",
+    "one|dative": "Quartal",
+    "one|genitive": "Quartals",
+    "other|": "Quartale",
+    "other|accusative": "Quartale",
+    "other|dative": "Quartalen",
+    "other|genitive": "Quartale"
+   }
+  },
+  "duration-second": {
+   "gender": "feminine",
+   "short": [
+    "s",
+    "Sek."
+   ],
+   "forms": {
+    "one|": "Sekunde",
+    "one|accusative": "Sekunde",
+    "one|dative": "Sekunde",
+    "one|genitive": "Sekunde",
+    "other|": "Sekunden",
+    "other|accusative": "Sekunden",
+    "other|dative": "Sekunden",
+    "other|genitive": "Sekunden"
+   }
+  },
+  "duration-week": {
+   "gender": "feminine",
+   "short": [
+    "w",
+    "Wo."
+   ],
+   "forms": {
+    "one|": "Woche",
+    "one|accusative": "Woche",
+    "one|dative": "Woche",
+    "one|genitive": "Woche",
+    "other|": "Wochen",
+    "other|accusative": "Wochen",
+    "other|dative": "Wochen",
+    "other|genitive": "Wochen"
+   }
+  },
+  "duration-year": {
+   "gender": "neuter",
+   "short": [
+    "y",
+    "J"
+   ],
+   "forms": {
+    "one|": "Jahr",
+    "one|accusative": "Jahr",
+    "one|dative": "Jahr",
+    "one|genitive": "Jahres",
+    "other|": "Jahre",
+    "other|accusative": "Jahre",
+    "other|dative": "Jahren",
+    "other|genitive": "Jahre"
+   }
+  },
+  "electric-ampere": {
+   "gender": "neuter",
+   "short": [
+    "A"
+   ],
+   "forms": {
+    "one|": "Ampere",
+    "one|accusative": "Ampere",
+    "one|dative": "Ampere",
+    "one|genitive": "Ampere",
+    "other|": "Ampere",
+    "other|accusative": "Ampere",
+    "other|dative": "Ampere",
+    "other|genitive": "Ampere"
+   }
+  },
+  "electric-coulomb": {
+   "gender": "",
+   "short": [
+    "C"
+   ],
+   "forms": {
+    "one|": "Coulomb",
+    "other|": "Coulomb"
+   }
+  },
+  "electric-farad": {
+   "gender": "",
+   "short": [
+    "F"
+   ],
+   "forms": {
+    "one|": "Farad",
+    "other|": "Farad"
+   }
+  },
+  "electric-henry": {
+   "gender": "",
+   "short": [
+    "H"
+   ],
+   "forms": {
+    "one|": "Henry",
+    "other|": "Henry"
+   }
+  },
+  "electric-milliampere": {
+   "gender": "neuter",
+   "short": [
+    "mA"
+   ],
+   "forms": {
+    "one|": "Milliampere",
+    "one|accusative": "Milliampere",
+    "one|dative": "Milliampere",
+    "one|genitive": "Milliampere",
+    "other|": "Milliampere",
+    "other|accusative": "Milliampere",
+    "other|dative": "Milliampere",
+    "other|genitive": "Milliampere"
+   }
+  },
+  "electric-ohm": {
+   "gender": "neuter",
+   "short": [
+    "Ω"
+   ],
+   "forms": {
+    "one|": "Ohm",
+    "one|accusative": "Ohm",
+    "one|dative": "Ohm",
+    "one|genitive": "Ohms",
+    "other|": "Ohm",
+    "other|accusative": "Ohm",
+    "other|dative": "Ohm",
+    "other|genitive": "Ohm"
+   }
+  },
+  "electric-siemens": {
+   "gender": "",
+   "short": [
+    "S"
+   ],
+   "forms": {
+    "one|": "Siemens",
+    "other|": "Siemens"
+   }
+  },
+  "electric-volt": {
+   "gender": "neuter",
+   "short": [
+    "V"
+   ],
+   "forms": {
+    "one|": "Volt",
+    "one|accusative": "Volt",
+    "one|dative": "Volt",
+    "one|genitive": "Volts",
+    "other|": "Volt",
+    "other|accusative": "Volt",
+    "other|dative": "Volt",
+    "other|genitive": "Volt"
+   }
+  },
+  "energy-becquerel": {
+   "gender": "",
+   "short": [
+    "Bq"
+   ],
+   "forms": {
+    "one|": "Becquerel",
+    "other|": "Becquerel"
+   }
+  },
+  "energy-british-thermal-unit": {
+   "gender": "",
+   "short": [
+    "Btu"
+   ],
+   "forms": {
+    "one|": "British thermal unit",
+    "other|": "British thermal units"
+   }
+  },
+  "energy-calorie": {
+   "gender": "feminine",
+   "short": [
+    "cal"
+   ],
+   "forms": {
+    "one|": "Kalorie",
+    "one|accusative": "Kalorie",
+    "one|dative": "Kalorie",
+    "one|genitive": "Kalorie",
+    "other|": "Kalorien",
+    "other|accusative": "Kalorien",
+    "other|dative": "Kalorien",
+    "other|genitive": "Kalorien"
+   }
+  },
+  "energy-calorie-it": {
+   "gender": "",
+   "short": [
+    "cal-IT",
+    "calIT"
+   ],
+   "forms": {
+    "one|": "Internationale-Tafel-Kalorie",
+    "other|": "Internationale-Tafel-Kalorien"
+   }
+  },
+  "energy-electronvolt": {
+   "gender": "",
+   "short": [
+    "eV"
+   ],
+   "forms": {
+    "one|": "Elektronenvolt",
+    "other|": "Elektronenvolt"
+   }
+  },
+  "energy-foodcalorie": {
+   "gender": "feminine",
+   "short": [
+    "kcal"
+   ],
+   "forms": {
+    "one|": "Kilokalorie",
+    "one|accusative": "Kilokalorie",
+    "one|dative": "Kilokalorie",
+    "one|genitive": "Kilokalorie",
+    "other|": "Kilokalorien",
+    "other|accusative": "Kilokalorien",
+    "other|dative": "Kilokalorien",
+    "other|genitive": "Kilokalorien"
+   }
+  },
+  "energy-gray": {
+   "gender": "",
+   "short": [
+    "Gy"
+   ],
+   "forms": {
+    "one|": "Gray",
+    "other|": "Gray"
+   }
+  },
+  "energy-joule": {
+   "gender": "neuter",
+   "short": [
+    "J"
+   ],
+   "forms": {
+    "one|": "Joule",
+    "one|accusative": "Joule",
+    "one|dative": "Joule",
+    "one|genitive": "Joule",
+    "other|": "Joule",
+    "other|accusative": "Joule",
+    "other|dative": "Joule",
+    "other|genitive": "Joule"
+   }
+  },
+  "energy-kilocalorie": {
+   "gender": "feminine",
+   "short": [
+    "kcal"
+   ],
+   "forms": {
+    "one|": "Kilokalorie",
+    "one|accusative": "Kilokalorie",
+    "one|dative": "Kilokalorie",
+    "one|genitive": "Kilokalorie",
+    "other|": "Kilokalorien",
+    "other|accusative": "Kilokalorien",
+    "other|dative": "Kilokalorien",
+    "other|genitive": "Kilokalorien"
+   }
+  },
+  "energy-kilojoule": {
+   "gender": "neuter",
+   "short": [
+    "kJ"
+   ],
+   "forms": {
+    "one|": "Kilojoule",
+    "one|accusative": "Kilojoule",
+    "one|dative": "Kilojoule",
+    "one|genitive": "Kilojoule",
+    "other|": "Kilojoule",
+    "other|accusative": "Kilojoule",
+    "other|dative": "Kilojoule",
+    "other|genitive": "Kilojoule"
+   }
+  },
+  "energy-kilowatt-hour": {
+   "gender": "feminine",
+   "short": [
+    "kWh"
+   ],
+   "forms": {
+    "one|": "Kilowattstunde",
+    "one|accusative": "Kilowattstunde",
+    "one|dative": "Kilowattstunde",
+    "one|genitive": "Kilowattstunde",
+    "other|": "Kilowattstunden",
+    "other|accusative": "Kilowattstunden",
+    "other|dative": "Kilowattstunden",
+    "other|genitive": "Kilowattstunden"
+   }
+  },
+  "energy-sievert": {
+   "gender": "",
+   "short": [
+    "Sv"
+   ],
+   "forms": {
+    "one|": "Sievert",
+    "other|": "Sievert"
+   }
+  },
+  "energy-therm-us": {
+   "gender": "",
+   "short": [
+    "US therm"
+   ],
+   "forms": {
+    "one|": "US thermal unit",
+    "other|": "US thermal units"
+   }
+  },
+  "force-kilogram-force": {
+   "gender": "",
+   "short": [
+    "kgf"
+   ],
+   "forms": {
+    "one|": "Krafatkilogramm",
+    "other|": "Krafatkilogramm"
+   }
+  },
+  "force-kilowatt-hour-per-100-kilometer": {
+   "gender": "feminine",
+   "short": [
+    "kWh/100km",
+    "kWh/100 km"
+   ],
+   "forms": {
+    "one|": "Kilowattstunde pro 100 Kilometer",
+    "one|accusative": "Kilowattstunde pro 100 Kilometer",
+    "one|dative": "Kilowattstunde pro 100 Kilometer",
+    "one|genitive": "Kilowattstunde pro 100 Kilometer",
+    "other|": "Kilowattstunden pro 100 Kilometer",
+    "other|accusative": "Kilowattstunden pro 100 Kilometer",
+    "other|dative": "Kilowattstunden pro 100 Kilometer",
+    "other|genitive": "Kilowattstunden pro 100 Kilometer"
+   }
+  },
+  "force-newton": {
+   "gender": "neuter",
+   "short": [
+    "N"
+   ],
+   "forms": {
+    "one|": "Newton",
+    "one|accusative": "Newton",
+    "one|dative": "Newton",
+    "one|genitive": "Newton",
+    "other|": "Newton",
+    "other|accusative": "Newton",
+    "other|dative": "Newton",
+    "other|genitive": "Newton"
+   }
+  },
+  "force-pound-force": {
+   "gender": "",
+   "short": [
+    "lbf"
+   ],
+   "forms": {
+    "one|": "Pound-force",
+    "other|": "Pound-force"
+   }
+  },
+  "frequency-gigahertz": {
+   "gender": "neuter",
+   "short": [
+    "GHz"
+   ],
+   "forms": {
+    "one|": "Gigahertz",
+    "one|accusative": "Gigahertz",
+    "one|dative": "Gigahertz",
+    "one|genitive": "Gigahertz",
+    "other|": "Gigahertz",
+    "other|accusative": "Gigahertz",
+    "other|dative": "Gigahertz",
+    "other|genitive": "Gigahertz"
+   }
+  },
+  "frequency-hertz": {
+   "gender": "neuter",
+   "short": [
+    "Hz"
+   ],
+   "forms": {
+    "one|": "Hertz",
+    "one|accusative": "Hertz",
+    "one|dative": "Hertz",
+    "one|genitive": "Hertz",
+    "other|": "Hertz",
+    "other|accusative": "Hertz",
+    "other|dative": "Hertz",
+    "other|genitive": "Hertz"
+   }
+  },
+  "frequency-kilohertz": {
+   "gender": "neuter",
+   "short": [
+    "kHz"
+   ],
+   "forms": {
+    "one|": "Kilohertz",
+    "one|accusative": "Kilohertz",
+    "one|dative": "Kilohertz",
+    "one|genitive": "Kilohertz",
+    "other|": "Kilohertz",
+    "other|accusative": "Kilohertz",
+    "other|dative": "Kilohertz",
+    "other|genitive": "Kilohertz"
+   }
+  },
+  "frequency-megahertz": {
+   "gender": "neuter",
+   "short": [
+    "MHz"
+   ],
+   "forms": {
+    "one|": "Megahertz",
+    "one|accusative": "Megahertz",
+    "one|dative": "Megahertz",
+    "one|genitive": "Megahertz",
+    "other|": "Megahertz",
+    "other|accusative": "Megahertz",
+    "other|dative": "Megahertz",
+    "other|genitive": "Megahertz"
+   }
+  },
+  "graphics-dot": {
+   "gender": "",
+   "short": [
+    "d"
+   ],
+   "forms": {
+    "one|": "Dot",
+    "other|": "Dots"
+   }
+  },
+  "graphics-dot-per-centimeter": {
+   "gender": "",
+   "short": [
+    "dpcm"
+   ],
+   "forms": {
+    "one|": "Dot pro Zentimeter",
+    "other|": "Dots pro Zentimeter"
+   }
+  },
+  "graphics-dot-per-inch": {
+   "gender": "",
+   "short": [
+    "dpi"
+   ],
+   "forms": {
+    "one|": "Dot pro Inch",
+    "other|": "Dots pro Inch"
+   }
+  },
+  "graphics-megapixel": {
+   "gender": "neuter",
+   "short": [
+    "MP"
+   ],
+   "forms": {
+    "one|": "Megapixel",
+    "one|accusative": "Megapixel",
+    "one|dative": "Megapixel",
+    "one|genitive": "Megapixels",
+    "other|": "Megapixel",
+    "other|accusative": "Megapixel",
+    "other|dative": "Megapixeln",
+    "other|genitive": "Megapixel"
+   }
+  },
+  "graphics-pixel": {
+   "gender": "neuter",
+   "short": [
+    "px"
+   ],
+   "forms": {
+    "one|": "Pixel",
+    "one|accusative": "Pixel",
+    "one|dative": "Pixel",
+    "one|genitive": "Pixels",
+    "other|": "Pixel",
+    "other|accusative": "Pixel",
+    "other|dative": "Pixeln",
+    "other|genitive": "Pixel"
+   }
+  },
+  "graphics-pixel-per-centimeter": {
+   "gender": "neuter",
+   "short": [
+    "ppcm"
+   ],
+   "forms": {
+    "one|": "Pixel pro Zentimeter",
+    "one|accusative": "Pixel pro Zentimeter",
+    "one|dative": "Pixel pro Zentimeter",
+    "one|genitive": "Pixels pro Zentimeter",
+    "other|": "Pixel pro Zentimeter",
+    "other|accusative": "Pixel pro Zentimeter",
+    "other|dative": "Pixeln pro Zentimeter",
+    "other|genitive": "Pixel pro Zentimeter"
+   }
+  },
+  "graphics-pixel-per-inch": {
+   "gender": "",
+   "short": [
+    "ppi"
+   ],
+   "forms": {
+    "one|": "Pixel pro Inch",
+    "other|": "Pixel pro Inch"
+   }
+  },
+  "length-astronomical-unit": {
+   "gender": "",
+   "short": [
+    "AE"
+   ],
+   "forms": {
+    "one|": "Astronomische Einheit",
+    "other|": "Astronomische Einheiten"
+   }
+  },
+  "length-centimeter": {
+   "gender": "masculine",
+   "short": [
+    "cm"
+   ],
+   "forms": {
+    "one|": "Zentimeter",
+    "one|accusative": "Zentimeter",
+    "one|dative": "Zentimeter",
+    "one|genitive": "Zentimeters",
+    "other|": "Zentimeter",
+    "other|accusative": "Zentimeter",
+    "other|dative": "Zentimetern",
+    "other|genitive": "Zentimeter"
+   }
+  },
+  "length-decimeter": {
+   "gender": "masculine",
+   "short": [
+    "dm"
+   ],
+   "forms": {
+    "one|": "Dezimeter",
+    "one|accusative": "Dezimeter",
+    "one|dative": "Dezimeter",
+    "one|genitive": "Dezimeters",
+    "other|": "Dezimeter",
+    "other|accusative": "Dezimeter",
+    "other|dative": "Dezimetern",
+    "other|genitive": "Dezimeter"
+   }
+  },
+  "length-earth-radius": {
+   "gender": "",
+   "short": [
+    "R⊕"
+   ],
+   "forms": {
+    "one|": "Erdradius",
+    "other|": "Erdradien"
+   }
+  },
+  "length-fathom": {
+   "gender": "",
+   "short": [
+    "fth",
+    "fm"
+   ],
+   "forms": {
+    "one|": "Faden",
+    "other|": "Faden"
+   }
+  },
+  "length-foot": {
+   "gender": "masculine",
+   "short": [
+    "ft"
+   ],
+   "forms": {
+    "one|": "Fuß",
+    "one|accusative": "Fuß",
+    "one|dative": "Fuß",
+    "one|genitive": "Fußes",
+    "other|": "Fuß",
+    "other|accusative": "Fuß",
+    "other|dative": "Fuß",
+    "other|genitive": "Fuß"
+   }
+  },
+  "length-furlong": {
+   "gender": "",
+   "short": [
+    "fur"
+   ],
+   "forms": {
+    "one|": "Furlong",
+    "other|": "Furlong"
+   }
+  },
+  "length-inch": {
+   "gender": "masculine",
+   "short": [
+    "in"
+   ],
+   "forms": {
+    "one|": "Zoll",
+    "one|accusative": "Zoll",
+    "one|dative": "Zoll",
+    "one|genitive": "Zolls",
+    "other|": "Zoll",
+    "other|accusative": "Zoll",
+    "other|dative": "Zoll",
+    "other|genitive": "Zoll"
+   }
+  },
+  "length-kilometer": {
+   "gender": "masculine",
+   "short": [
+    "km"
+   ],
+   "forms": {
+    "one|": "Kilometer",
+    "one|accusative": "Kilometer",
+    "one|dative": "Kilometer",
+    "one|genitive": "Kilometers",
+    "other|": "Kilometer",
+    "other|accusative": "Kilometer",
+    "other|dative": "Kilometern",
+    "other|genitive": "Kilometer"
+   }
+  },
+  "length-light-year": {
+   "gender": "",
+   "short": [
+    "ly",
+    "Lj"
+   ],
+   "forms": {
+    "one|": "Lichtjahr",
+    "other|": "Lichtjahre"
+   }
+  },
+  "length-meter": {
+   "gender": "masculine",
+   "short": [
+    "m"
+   ],
+   "forms": {
+    "one|": "Meter",
+    "one|accusative": "Meter",
+    "one|dative": "Meter",
+    "one|genitive": "Meters",
+    "other|": "Meter",
+    "other|accusative": "Meter",
+    "other|dative": "Metern",
+    "other|genitive": "Meter"
+   }
+  },
+  "length-micrometer": {
+   "gender": "masculine",
+   "short": [
+    "μm"
+   ],
+   "forms": {
+    "one|": "Mikrometer",
+    "one|accusative": "Mikrometer",
+    "one|dative": "Mikrometer",
+    "one|genitive": "Mikrometers",
+    "other|": "Mikrometer",
+    "other|accusative": "Mikrometer",
+    "other|dative": "Mikrometern",
+    "other|genitive": "Mikrometer"
+   }
+  },
+  "length-mile": {
+   "gender": "feminine",
+   "short": [
+    "mi"
+   ],
+   "forms": {
+    "one|": "Meile",
+    "one|accusative": "Meile",
+    "one|dative": "Meile",
+    "one|genitive": "Meile",
+    "other|": "Meilen",
+    "other|accusative": "Meilen",
+    "other|dative": "Meilen",
+    "other|genitive": "Meilen"
+   }
+  },
+  "length-mile-scandinavian": {
+   "gender": "feminine",
+   "short": [
+    "smi"
+   ],
+   "forms": {
+    "one|": "skandinavische Meile",
+    "one|accusative": "skandinavische Meile",
+    "one|dative": "skandinavischen Meile",
+    "one|genitive": "skandinavischen Meile",
+    "other|": "skandinavische Meilen",
+    "other|accusative": "skandinavische Meilen",
+    "other|dative": "skandinavischen Meilen",
+    "other|genitive": "skandinavischen Meilen"
+   }
+  },
+  "length-millimeter": {
+   "gender": "masculine",
+   "short": [
+    "mm"
+   ],
+   "forms": {
+    "one|": "Millimeter",
+    "one|accusative": "Millimeter",
+    "one|dative": "Millimeter",
+    "one|genitive": "Millimeters",
+    "other|": "Millimeter",
+    "other|accusative": "Millimeter",
+    "other|dative": "Millimetern",
+    "other|genitive": "Millimeter"
+   }
+  },
+  "length-nanometer": {
+   "gender": "masculine",
+   "short": [
+    "nm"
+   ],
+   "forms": {
+    "one|": "Nanometer",
+    "one|accusative": "Nanometer",
+    "one|dative": "Nanometer",
+    "one|genitive": "Nanometers",
+    "other|": "Nanometer",
+    "other|accusative": "Nanometer",
+    "other|dative": "Nanometern",
+    "other|genitive": "Nanometer"
+   }
+  },
+  "length-nautical-mile": {
+   "gender": "",
+   "short": [
+    "nmi",
+    "sm"
+   ],
+   "forms": {
+    "one|": "Seemeile",
+    "other|": "Seemeilen"
+   }
+  },
+  "length-parsec": {
+   "gender": "neuter",
+   "short": [
+    "pc"
+   ],
+   "forms": {
+    "one|": "Parsec",
+    "one|accusative": "Parsec",
+    "one|dative": "Parsec",
+    "one|genitive": "Parsec",
+    "other|": "Parsec",
+    "other|accusative": "Parsec",
+    "other|dative": "Parsec",
+    "other|genitive": "Parsec"
+   }
+  },
+  "length-picometer": {
+   "gender": "masculine",
+   "short": [
+    "pm"
+   ],
+   "forms": {
+    "one|": "Pikometer",
+    "one|accusative": "Pikometer",
+    "one|dative": "Pikometer",
+    "one|genitive": "Pikometers",
+    "other|": "Pikometer",
+    "other|accusative": "Pikometer",
+    "other|dative": "Pikometern",
+    "other|genitive": "Pikometer"
+   }
+  },
+  "length-point": {
+   "gender": "masculine",
+   "short": [
+    "pt",
+    "p"
+   ],
+   "forms": {
+    "one|": "DTP-Punkt",
+    "one|accusative": "DTP-Punkt",
+    "one|dative": "DTP-Punkt",
+    "one|genitive": "DTP-Punkts",
+    "other|": "DTP-Punkte",
+    "other|accusative": "DTP-Punkte",
+    "other|dative": "DTP-Punkten",
+    "other|genitive": "DTP-Punkte"
+   }
+  },
+  "length-solar-radius": {
+   "gender": "masculine",
+   "short": [
+    "R☉"
+   ],
+   "forms": {
+    "one|": "Sonnenradius",
+    "one|accusative": "Sonnenradius",
+    "one|dative": "Sonnenradius",
+    "one|genitive": "Sonnenradius",
+    "other|": "Sonnenradien",
+    "other|accusative": "Sonnenradien",
+    "other|dative": "Sonnenradien",
+    "other|genitive": "Sonnenradien"
+   }
+  },
+  "length-yard": {
+   "gender": "neuter",
+   "short": [
+    "yd"
+   ],
+   "forms": {
+    "one|": "Yard",
+    "one|accusative": "Yard",
+    "one|dative": "Yard",
+    "one|genitive": "Yards",
+    "other|": "Yards",
+    "other|accusative": "Yards",
+    "other|dative": "Yards",
+    "other|genitive": "Yards"
+   }
+  },
+  "light-candela": {
+   "gender": "feminine",
+   "short": [
+    "cd"
+   ],
+   "forms": {
+    "one|": "Candela",
+    "one|accusative": "Candela",
+    "one|dative": "Candela",
+    "one|genitive": "Candela",
+    "other|": "Candela",
+    "other|accusative": "Candela",
+    "other|dative": "Candela",
+    "other|genitive": "Candela"
+   }
+  },
+  "light-lumen": {
+   "gender": "neuter",
+   "short": [
+    "lm"
+   ],
+   "forms": {
+    "one|": "Lumen",
+    "one|accusative": "Lumen",
+    "one|dative": "Lumen",
+    "one|genitive": "Lumens",
+    "other|": "Lumen",
+    "other|accusative": "Lumen",
+    "other|dative": "Lumen",
+    "other|genitive": "Lumen"
+   }
+  },
+  "light-lux": {
+   "gender": "neuter",
+   "short": [
+    "lx"
+   ],
+   "forms": {
+    "one|": "Lux",
+    "one|accusative": "Lux",
+    "one|dative": "Lux",
+    "one|genitive": "Lux",
+    "other|": "Lux",
+    "other|accusative": "Lux",
+    "other|dative": "Lux",
+    "other|genitive": "Lux"
+   }
+  },
+  "light-solar-luminosity": {
+   "gender": "feminine",
+   "short": [
+    "L☉"
+   ],
+   "forms": {
+    "one|": "Sonnenleuchtkraft",
+    "one|accusative": "Sonnenleuchtkraft",
+    "one|dative": "Sonnenleuchtkraft",
+    "one|genitive": "Sonnenleuchtkraft",
+    "other|": "Sonnenleuchtkräfte",
+    "other|accusative": "Sonnenleuchtkräfte",
+    "other|dative": "Sonnenleuchtkräften",
+    "other|genitive": "Sonnenleuchtkräfte"
+   }
+  },
+  "magnetic-tesla": {
+   "gender": "",
+   "short": [
+    "T"
+   ],
+   "forms": {
+    "one|": "Tesla",
+    "other|": "Tesla"
+   }
+  },
+  "magnetic-weber": {
+   "gender": "",
+   "short": [
+    "Wb"
+   ],
+   "forms": {
+    "one|": "Weber",
+    "other|": "Weber"
+   }
+  },
+  "mass-carat": {
+   "gender": "neuter",
+   "short": [
+    "CD",
+    "Kt"
+   ],
+   "forms": {
+    "one|": "Karat",
+    "one|accusative": "Karat",
+    "one|dative": "Karat",
+    "one|genitive": "Karats",
+    "other|": "Karat",
+    "other|accusative": "Karat",
+    "other|dative": "Karat",
+    "other|genitive": "Karat"
+   }
+  },
+  "mass-dalton": {
+   "gender": "neuter",
+   "short": [
+    "Da"
+   ],
+   "forms": {
+    "one|": "Dalton",
+    "one|accusative": "Dalton",
+    "one|dative": "Dalton",
+    "one|genitive": "Dalton",
+    "other|": "Dalton",
+    "other|accusative": "Dalton",
+    "other|dative": "Dalton",
+    "other|genitive": "Dalton"
+   }
+  },
+  "mass-earth-mass": {
+   "gender": "feminine",
+   "short": [
+    "M⊕"
+   ],
+   "forms": {
+    "one|": "Erdmasse",
+    "one|accusative": "Erdmasse",
+    "one|dative": "Erdmasse",
+    "one|genitive": "Erdmasse",
+    "other|": "Erdmassen",
+    "other|accusative": "Erdmassen",
+    "other|dative": "Erdmassen",
+    "other|genitive": "Erdmassen"
+   }
+  },
+  "mass-grain": {
+   "gender": "neuter",
+   "short": [
+    "grain",
+    "gr"
+   ],
+   "forms": {
+    "one|": "Gran",
+    "one|accusative": "Gran",
+    "one|dative": "Gran",
+    "one|genitive": "Grans",
+    "other|": "Gran",
+    "other|accusative": "Gran",
+    "other|dative": "Gran",
+    "other|genitive": "Gran"
+   }
+  },
+  "mass-gram": {
+   "gender": "neuter",
+   "short": [
+    "g"
+   ],
+   "forms": {
+    "one|": "Gramm",
+    "one|accusative": "Gramm",
+    "one|dative": "Gramm",
+    "one|genitive": "Gramms",
+    "other|": "Gramm",
+    "other|accusative": "Gramm",
+    "other|dative": "Gramm",
+    "other|genitive": "Gramm"
+   }
+  },
+  "mass-kilogram": {
+   "gender": "neuter",
+   "short": [
+    "kg"
+   ],
+   "forms": {
+    "one|": "Kilogramm",
+    "one|accusative": "Kilogramm",
+    "one|dative": "Kilogramm",
+    "one|genitive": "Kilogramms",
+    "other|": "Kilogramm",
+    "other|accusative": "Kilogramm",
+    "other|dative": "Kilogramm",
+    "other|genitive": "Kilogramm"
+   }
+  },
+  "mass-microgram": {
+   "gender": "neuter",
+   "short": [
+    "μg"
+   ],
+   "forms": {
+    "one|": "Mikrogramm",
+    "one|accusative": "Mikrogramm",
+    "one|dative": "Mikrogramm",
+    "one|genitive": "Mikrogramms",
+    "other|": "Mikrogramm",
+    "other|accusative": "Mikrogramm",
+    "other|dative": "Mikrogramm",
+    "other|genitive": "Mikrogramm"
+   }
+  },
+  "mass-milligram": {
+   "gender": "neuter",
+   "short": [
+    "mg"
+   ],
+   "forms": {
+    "one|": "Milligramm",
+    "one|accusative": "Milligramm",
+    "one|dative": "Milligramm",
+    "one|genitive": "Milligramms",
+    "other|": "Milligramm",
+    "other|accusative": "Milligramm",
+    "other|dative": "Milligramm",
+    "other|genitive": "Milligramm"
+   }
+  },
+  "mass-ounce": {
+   "gender": "feminine",
+   "short": [
+    "oz"
+   ],
+   "forms": {
+    "one|": "Unze",
+    "one|accusative": "Unze",
+    "one|dative": "Unze",
+    "one|genitive": "Unze",
+    "other|": "Unzen",
+    "other|accusative": "Unzen",
+    "other|dative": "Unzen",
+    "other|genitive": "Unzen"
+   }
+  },
+  "mass-ounce-troy": {
+   "gender": "",
+   "short": [
+    "oz.tr."
+   ],
+   "forms": {
+    "one|": "Feinunze",
+    "other|": "Feinunzen"
+   }
+  },
+  "mass-pound": {
+   "gender": "neuter",
+   "short": [
+    "lb"
+   ],
+   "forms": {
+    "one|": "Pfund",
+    "one|accusative": "Pfund",
+    "one|dative": "Pfund",
+    "one|genitive": "Pfunds",
+    "other|": "Pfund",
+    "other|accusative": "Pfund",
+    "other|dative": "Pfund",
+    "other|genitive": "Pfund"
+   }
+  },
+  "mass-solar-mass": {
+   "gender": "feminine",
+   "short": [
+    "M☉"
+   ],
+   "forms": {
+    "one|": "Sonnenmasse",
+    "one|accusative": "Sonnenmasse",
+    "one|dative": "Sonnenmasse",
+    "one|genitive": "Sonnenmasse",
+    "other|": "Sonnenmassen",
+    "other|accusative": "Sonnenmassen",
+    "other|dative": "Sonnenmassen",
+    "other|genitive": "Sonnenmassen"
+   }
+  },
+  "mass-stone": {
+   "gender": "",
+   "short": [
+    "st"
+   ],
+   "forms": {
+    "one|": "Stone",
+    "other|": "Stones"
+   }
+  },
+  "mass-ton": {
+   "gender": "",
+   "short": [
+    "tn",
+    "tn. sh."
+   ],
+   "forms": {
+    "one|": "Short Ton",
+    "other|": "Short Tons"
+   }
+  },
+  "mass-tonne": {
+   "gender": "feminine",
+   "short": [
+    "t"
+   ],
+   "forms": {
+    "one|": "Tonne",
+    "one|accusative": "Tonne",
+    "one|dative": "Tonne",
+    "one|genitive": "Tonne",
+    "other|": "Tonnen",
+    "other|accusative": "Tonnen",
+    "other|dative": "Tonnen",
+    "other|genitive": "Tonnen"
+   }
+  },
+  "power-gigawatt": {
+   "gender": "neuter",
+   "short": [
+    "GW"
+   ],
+   "forms": {
+    "one|": "Gigawatt",
+    "one|accusative": "Gigawatt",
+    "one|dative": "Gigawatt",
+    "one|genitive": "Gigawatts",
+    "other|": "Gigawatt",
+    "other|accusative": "Gigawatt",
+    "other|dative": "Gigawatt",
+    "other|genitive": "Gigawatt"
+   }
+  },
+  "power-horsepower": {
+   "gender": "",
+   "short": [
+    "hp",
+    "PS"
+   ],
+   "forms": {
+    "one|": "Pferdestärke",
+    "other|": "Pferdestärken"
+   }
+  },
+  "power-kilowatt": {
+   "gender": "neuter",
+   "short": [
+    "kW"
+   ],
+   "forms": {
+    "one|": "Kilowatt",
+    "one|accusative": "Kilowatt",
+    "one|dative": "Kilowatt",
+    "one|genitive": "Kilowatts",
+    "other|": "Kilowatt",
+    "other|accusative": "Kilowatt",
+    "other|dative": "Kilowatt",
+    "other|genitive": "Kilowatt"
+   }
+  },
+  "power-megawatt": {
+   "gender": "neuter",
+   "short": [
+    "MW"
+   ],
+   "forms": {
+    "one|": "Megawatt",
+    "one|accusative": "Megawatt",
+    "one|dative": "Megawatt",
+    "one|genitive": "Megawatts",
+    "other|": "Megawatt",
+    "other|accusative": "Megawatt",
+    "other|dative": "Megawatt",
+    "other|genitive": "Megawatt"
+   }
+  },
+  "power-milliwatt": {
+   "gender": "neuter",
+   "short": [
+    "mW"
+   ],
+   "forms": {
+    "one|": "Milliwatt",
+    "one|accusative": "Milliwatt",
+    "one|dative": "Milliwatt",
+    "one|genitive": "Milliwatts",
+    "other|": "Milliwatt",
+    "other|accusative": "Milliwatt",
+    "other|dative": "Milliwatt",
+    "other|genitive": "Milliwatt"
+   }
+  },
+  "power-watt": {
+   "gender": "neuter",
+   "short": [
+    "W"
+   ],
+   "forms": {
+    "one|": "Watt",
+    "one|accusative": "Watt",
+    "one|dative": "Watt",
+    "one|genitive": "Watts",
+    "other|": "Watt",
+    "other|accusative": "Watt",
+    "other|dative": "Watt",
+    "other|genitive": "Watt"
+   }
+  },
+  "pressure-atmosphere": {
+   "gender": "feminine",
+   "short": [
+    "atm"
+   ],
+   "forms": {
+    "one|": "Atmosphäre",
+    "one|accusative": "Atmosphäre",
+    "one|dative": "Atmosphäre",
+    "one|genitive": "Atmosphäre",
+    "other|": "Atmosphären",
+    "other|accusative": "Atmosphären",
+    "other|dative": "Atmosphären",
+    "other|genitive": "Atmosphären"
+   }
+  },
+  "pressure-bar": {
+   "gender": "neuter",
+   "short": [
+    "bar"
+   ],
+   "forms": {
+    "one|": "Bar",
+    "one|accusative": "Bar",
+    "one|dative": "Bar",
+    "one|genitive": "Bars",
+    "other|": "Bar",
+    "other|accusative": "Bar",
+    "other|dative": "Bar",
+    "other|genitive": "Bar"
+   }
+  },
+  "pressure-hectopascal": {
+   "gender": "neuter",
+   "short": [
+    "hPa"
+   ],
+   "forms": {
+    "one|": "Hektopascal",
+    "one|accusative": "Hektopascal",
+    "one|dative": "Hektopascal",
+    "one|genitive": "Hektopascals",
+    "other|": "Hektopascal",
+    "other|accusative": "Hektopascal",
+    "other|dative": "Hektopascal",
+    "other|genitive": "Hektopascal"
+   }
+  },
+  "pressure-inch-ofhg": {
+   "gender": "",
+   "short": [
+    "inHg"
+   ],
+   "forms": {
+    "one|": "Zoll Quecksilbersäule",
+    "other|": "Zoll Quecksilbersäule"
+   }
+  },
+  "pressure-kilopascal": {
+   "gender": "neuter",
+   "short": [
+    "kPa"
+   ],
+   "forms": {
+    "one|": "Kilopascal",
+    "one|accusative": "Kilopascal",
+    "one|dative": "Kilopascal",
+    "one|genitive": "Kilopascals",
+    "other|": "Kilopascal",
+    "other|accusative": "Kilopascal",
+    "other|dative": "Kilopascal",
+    "other|genitive": "Kilopascal"
+   }
+  },
+  "pressure-megapascal": {
+   "gender": "neuter",
+   "short": [
+    "MPa"
+   ],
+   "forms": {
+    "one|": "Megapascal",
+    "one|accusative": "Megapascal",
+    "one|dative": "Megapascal",
+    "one|genitive": "Megapascals",
+    "other|": "Megapascal",
+    "other|accusative": "Megapascal",
+    "other|dative": "Megapascal",
+    "other|genitive": "Megapascal"
+   }
+  },
+  "pressure-millibar": {
+   "gender": "neuter",
+   "short": [
+    "mbar"
+   ],
+   "forms": {
+    "one|": "Millibar",
+    "one|accusative": "Millibar",
+    "one|dative": "Millibar",
+    "one|genitive": "Millibars",
+    "other|": "Millibar",
+    "other|accusative": "Millibar",
+    "other|dative": "Millibar",
+    "other|genitive": "Millibar"
+   }
+  },
+  "pressure-millimeter-ofhg": {
+   "gender": "masculine",
+   "short": [
+    "mm Hg"
+   ],
+   "forms": {
+    "one|": "Millimeter Quecksilbersäule",
+    "one|accusative": "Millimeter Quecksilbersäule",
+    "one|dative": "Millimeter Quecksilbersäule",
+    "one|genitive": "Millimeter Quecksilbersäule",
+    "other|": "Millimeter Quecksilbersäule",
+    "other|accusative": "Millimeter Quecksilbersäule",
+    "other|dative": "Millimeter Quecksilbersäule",
+    "other|genitive": "Millimeter Quecksilbersäule"
+   }
+  },
+  "pressure-ofhg": {
+   "gender": "",
+   "short": [
+    "Hg"
+   ],
+   "forms": {
+    "one|": "Quecksilber",
+    "other|": "Quecksilber"
+   }
+  },
+  "pressure-pascal": {
+   "gender": "neuter",
+   "short": [
+    "Pa"
+   ],
+   "forms": {
+    "one|": "Pascal",
+    "one|accusative": "Pascal",
+    "one|dative": "Pascal",
+    "one|genitive": "Pascals",
+    "other|": "Pascal",
+    "other|accusative": "Pascal",
+    "other|dative": "Pascal",
+    "other|genitive": "Pascal"
+   }
+  },
+  "pressure-pound-force-per-square-inch": {
+   "gender": "",
+   "short": [
+    "psi"
+   ],
+   "forms": {
+    "one|": "Pfund pro Quadratzoll",
+    "other|": "Pfund pro Quadratzoll"
+   }
+  },
+  "speed-kilometer-per-hour": {
+   "gender": "masculine",
+   "short": [
+    "km/h"
+   ],
+   "forms": {
+    "one|": "Kilometer pro Stunde",
+    "one|accusative": "Kilometer pro Stunde",
+    "one|dative": "Kilometer pro Stunde",
+    "one|genitive": "Kilometers pro Stunde",
+    "other|": "Kilometer pro Stunde",
+    "other|accusative": "Kilometer pro Stunde",
+    "other|dative": "Kilometern pro Stunde",
+    "other|genitive": "Kilometer pro Stunde"
+   }
+  },
+  "speed-knot": {
+   "gender": "",
+   "short": [
+    "kn"
+   ],
+   "forms": {
+    "one|": "Knoten",
+    "other|": "Knoten"
+   }
+  },
+  "speed-light-speed": {
+   "gender": "",
+   "short": [
+    "-fache Lichtg."
+   ],
+   "forms": {
+    "one|": "-fache Lichtgeschwindigkeit",
+    "other|": "-fache Lichtgeschwindigkeit"
+   }
+  },
+  "speed-meter-per-second": {
+   "gender": "masculine",
+   "short": [
+    "m/s"
+   ],
+   "forms": {
+    "one|": "Meter pro Sekunde",
+    "one|accusative": "Meter pro Sekunde",
+    "one|dative": "Meter pro Sekunde",
+    "one|genitive": "Meters pro Sekunde",
+    "other|": "Meter pro Sekunde",
+    "other|accusative": "Meter pro Sekunde",
+    "other|dative": "Metern pro Sekunde",
+    "other|genitive": "Meter pro Sekunde"
+   }
+  },
+  "speed-mile-per-hour": {
+   "gender": "feminine",
+   "short": [
+    "mi/h"
+   ],
+   "forms": {
+    "one|": "Meile pro Stunde",
+    "one|accusative": "Meile pro Stunde",
+    "one|dative": "Meile pro Stunde",
+    "one|genitive": "Meile pro Stunde",
+    "other|": "Meilen pro Stunde",
+    "other|accusative": "Meilen pro Stunde",
+    "other|dative": "Meilen pro Stunde",
+    "other|genitive": "Meilen pro Stunde"
+   }
+  },
+  "temperature-celsius": {
+   "gender": "neuter",
+   "short": [
+    "°C"
+   ],
+   "forms": {
+    "one|": "Grad Celsius",
+    "one|accusative": "Grad Celsius",
+    "one|dative": "Grad Celsius",
+    "one|genitive": "Grads Celsius",
+    "other|": "Grad Celsius",
+    "other|accusative": "Grad Celsius",
+    "other|dative": "Grad Celsius",
+    "other|genitive": "Grad Celsius"
+   }
+  },
+  "temperature-fahrenheit": {
+   "gender": "neuter",
+   "short": [
+    "°F"
+   ],
+   "forms": {
+    "one|": "Grad Fahrenheit",
+    "one|accusative": "Grad Fahrenheit",
+    "one|dative": "Grad Fahrenheit",
+    "one|genitive": "Grads Fahrenheit",
+    "other|": "Grad Fahrenheit",
+    "other|accusative": "Grad Fahrenheit",
+    "other|dative": "Grad Fahrenheit",
+    "other|genitive": "Grad Fahrenheit"
+   }
+  },
+  "temperature-generic": {
+   "gender": "neuter",
+   "short": [
+    "°"
+   ],
+   "forms": {
+    "one|": "Grad",
+    "one|accusative": "Grad",
+    "one|dative": "Grad",
+    "one|genitive": "Grads",
+    "other|": "Grad",
+    "other|accusative": "Grad",
+    "other|dative": "Grad",
+    "other|genitive": "Grad"
+   }
+  },
+  "temperature-kelvin": {
+   "gender": "neuter",
+   "short": [
+    "K"
+   ],
+   "forms": {
+    "one|": "Kelvin",
+    "one|accusative": "Kelvin",
+    "one|dative": "Kelvin",
+    "one|genitive": "Kelvins",
+    "other|": "Kelvin",
+    "other|accusative": "Kelvin",
+    "other|dative": "Kelvin",
+    "other|genitive": "Kelvin"
+   }
+  },
+  "torque-newton-meter": {
+   "gender": "masculine",
+   "short": [
+    "N⋅m"
+   ],
+   "forms": {
+    "one|": "Newtonmeter",
+    "one|accusative": "Newtonmeter",
+    "one|dative": "Newtonmeter",
+    "one|genitive": "Newtonmeters",
+    "other|": "Newtonmeter",
+    "other|accusative": "Newtonmeter",
+    "other|dative": "Newtonmetern",
+    "other|genitive": "Newtonmeter"
+   }
+  },
+  "torque-pound-force-foot": {
+   "gender": "",
+   "short": [
+    "lbf⋅ft"
+   ],
+   "forms": {
+    "one|": "Foot-pound",
+    "other|": "Foot-pound"
+   }
+  },
+  "volume-acre-foot": {
+   "gender": "",
+   "short": [
+    "ac ft"
+   ],
+   "forms": {
+    "one|": "Acre-Foot",
+    "other|": "Acre-Feet"
+   }
+  },
+  "volume-barrel": {
+   "gender": "",
+   "short": [
+    "bbl"
+   ],
+   "forms": {
+    "one|": "Barrel",
+    "other|": "Barrel"
+   }
+  },
+  "volume-bushel": {
+   "gender": "",
+   "short": [
+    "bu"
+   ],
+   "forms": {
+    "one|": "Bushel",
+    "other|": "Bushel"
+   }
+  },
+  "volume-centiliter": {
+   "gender": "masculine",
+   "short": [
+    "cL",
+    "cl"
+   ],
+   "forms": {
+    "one|": "Zentiliter",
+    "one|accusative": "Zentiliter",
+    "one|dative": "Zentiliter",
+    "one|genitive": "Zentiliters",
+    "other|": "Zentiliter",
+    "other|accusative": "Zentiliter",
+    "other|dative": "Zentilitern",
+    "other|genitive": "Zentiliter"
+   }
+  },
+  "volume-cubic-centimeter": {
+   "gender": "masculine",
+   "short": [
+    "cm³"
+   ],
+   "forms": {
+    "one|": "Kubikzentimeter",
+    "one|accusative": "Kubikzentimeter",
+    "one|dative": "Kubikzentimeter",
+    "one|genitive": "Kubikzentimeters",
+    "other|": "Kubikzentimeter",
+    "other|accusative": "Kubikzentimeter",
+    "other|dative": "Kubikzentimetern",
+    "other|genitive": "Kubikzentimeter"
+   }
+  },
+  "volume-cubic-foot": {
+   "gender": "masculine",
+   "short": [
+    "ft³"
+   ],
+   "forms": {
+    "one|": "Kubikfuß",
+    "one|accusative": "Kubikfuß",
+    "one|dative": "Kubikfuß",
+    "one|genitive": "Kubikfußes",
+    "other|": "Kubikfuß",
+    "other|accusative": "Kubikfuß",
+    "other|dative": "Kubikfuß",
+    "other|genitive": "Kubikfuß"
+   }
+  },
+  "volume-cubic-inch": {
+   "gender": "",
+   "short": [
+    "in³"
+   ],
+   "forms": {
+    "one|": "Kubikzoll",
+    "other|": "Kubikzoll"
+   }
+  },
+  "volume-cubic-kilometer": {
+   "gender": "masculine",
+   "short": [
+    "km³"
+   ],
+   "forms": {
+    "one|": "Kubikkilometer",
+    "one|accusative": "Kubikkilometer",
+    "one|dative": "Kubikkilometer",
+    "one|genitive": "Kubikkilometers",
+    "other|": "Kubikkilometer",
+    "other|accusative": "Kubikkilometer",
+    "other|dative": "Kubikkilometern",
+    "other|genitive": "Kubikkilometer"
+   }
+  },
+  "volume-cubic-meter": {
+   "gender": "masculine",
+   "short": [
+    "m³"
+   ],
+   "forms": {
+    "one|": "Kubikmeter",
+    "one|accusative": "Kubikmeter",
+    "one|dative": "Kubikmeter",
+    "one|genitive": "Kubikmeters",
+    "other|": "Kubikmeter",
+    "other|accusative": "Kubikmeter",
+    "other|dative": "Kubikmetern",
+    "other|genitive": "Kubikmeter"
+   }
+  },
+  "volume-cubic-mile": {
+   "gender": "feminine",
+   "short": [
+    "mi³"
+   ],
+   "forms": {
+    "one|": "Kubikmeile",
+    "one|accusative": "Kubikmeile",
+    "one|dative": "Kubikmeile",
+    "one|genitive": "Kubikmeile",
+    "other|": "Kubikmeilen",
+    "other|accusative": "Kubikmeilen",
+    "other|dative": "Kubikmeilen",
+    "other|genitive": "Kubikmeilen"
+   }
+  },
+  "volume-cubic-yard": {
+   "gender": "",
+   "short": [
+    "yd³"
+   ],
+   "forms": {
+    "one|": "Kubikyard",
+    "other|": "Kubikyards"
+   }
+  },
+  "volume-cup": {
+   "gender": "feminine",
+   "short": [
+    "Cup",
+    "Cups"
+   ],
+   "forms": {
+    "one|": "Tasse",
+    "one|accusative": "Tasse",
+    "one|dative": "Tasse",
+    "one|genitive": "Tasse",
+    "other|": "Tassen",
+    "other|accusative": "Tassen",
+    "other|dative": "Tassen",
+    "other|genitive": "Tassen"
+   }
+  },
+  "volume-cup-metric": {
+   "gender": "feminine",
+   "short": [
+    "mc",
+    "Ta"
+   ],
+   "forms": {
+    "one|": "metrische Tasse",
+    "one|accusative": "metrische Tasse",
+    "one|dative": "metrischen Tasse",
+    "one|genitive": "metrischen Tasse",
+    "other|": "metrische Tassen",
+    "other|accusative": "metrischen Tassen",
+    "other|dative": "metrischen Tassen",
+    "other|genitive": "metrischen Tassen"
+   }
+  },
+  "volume-deciliter": {
+   "gender": "masculine",
+   "short": [
+    "dL",
+    "dl"
+   ],
+   "forms": {
+    "one|": "Deziliter",
+    "one|accusative": "Deziliter",
+    "one|dative": "Deziliter",
+    "one|genitive": "Deziliters",
+    "other|": "Deziliter",
+    "other|accusative": "Deziliter",
+    "other|dative": "Dezilitern",
+    "other|genitive": "Deziliter"
+   }
+  },
+  "volume-dessert-spoon": {
+   "gender": "masculine",
+   "short": [
+    "dstspn",
+    "DL"
+   ],
+   "forms": {
+    "one|": "Dessertlöffel",
+    "one|accusative": "Dessertlöffel",
+    "one|dative": "Dessertlöffel",
+    "one|genitive": "Dessertlöffels",
+    "other|": "Dessertlöffel",
+    "other|accusative": "Dessertlöffel",
+    "other|dative": "Dessertlöffeln",
+    "other|genitive": "Dessertlöffel"
+   }
+  },
+  "volume-dessert-spoon-imperial": {
+   "gender": "masculine",
+   "short": [
+    "dstspn Imp",
+    "Imp. DL"
+   ],
+   "forms": {
+    "one|": "Imp. Dessertlöffel",
+    "one|accusative": "Imp. Dessertlöffel",
+    "one|dative": "Imp. Dessertlöffel",
+    "one|genitive": "Imp. Dessertlöffels",
+    "other|": "Imp. Dessertlöffel",
+    "other|accusative": "Imp. Dessertlöffel",
+    "other|dative": "Imp. Dessertlöffeln",
+    "other|genitive": "Imp. Dessertlöffel"
+   }
+  },
+  "volume-dram": {
+   "gender": "neuter",
+   "short": [
+    "dram fl",
+    "Fl.-Dram"
+   ],
+   "forms": {
+    "one|": "Dram",
+    "one|accusative": "Dram",
+    "one|dative": "Dram",
+    "one|genitive": "Dram",
+    "other|": "Dram",
+    "other|accusative": "Dram",
+    "other|dative": "Dram",
+    "other|genitive": "Dram"
+   }
+  },
+  "volume-drop": {
+   "gender": "masculine",
+   "short": [
+    "drop",
+    "Trpf."
+   ],
+   "forms": {
+    "one|": "Tropfen",
+    "one|accusative": "Tropfen",
+    "one|dative": "Tropfen",
+    "one|genitive": "Tropfens",
+    "other|": "Tropfen",
+    "other|accusative": "Tropfen",
+    "other|dative": "Tropfen",
+    "other|genitive": "Tropfen"
+   }
+  },
+  "volume-fluid-ounce": {
+   "gender": "feminine",
+   "short": [
+    "fl.oz.",
+    "fl oz"
+   ],
+   "forms": {
+    "one|": "Flüssigunze",
+    "one|accusative": "Flüssigunze",
+    "one|dative": "Flüssigunze",
+    "one|genitive": "Flüssigunze",
+    "other|": "Flüssigunzen",
+    "other|accusative": "Flüssigunzen",
+    "other|dative": "Flüssigunzen",
+    "other|genitive": "Flüssigunzen"
+   }
+  },
+  "volume-fluid-ounce-imperial": {
+   "gender": "feminine",
+   "short": [
+    "fl oz Imp.",
+    "Imp.fl.oz."
+   ],
+   "forms": {
+    "one|": "Imp. Flüssigunze",
+    "one|accusative": "Imp. Flüssigunze",
+    "one|dative": "Imp. Flüssigunze",
+    "one|genitive": "Imp. Flüssigunze",
+    "other|": "Imp. Flüssigunzen",
+    "other|accusative": "Imp. Flüssigunzen",
+    "other|dative": "Imp. Flüssigunzen",
+    "other|genitive": "Imp. Flüssigunzen"
+   }
+  },
+  "volume-fluid-ounce-metric": {
+   "gender": "",
+   "short": [
+    "fl oz m.",
+    "fl.oz. m."
+   ],
+   "forms": {
+    "one|": "metrische Flüssigunze",
+    "other|": "metrische Flüssigunzen"
+   }
+  },
+  "volume-gallon": {
+   "gender": "feminine",
+   "short": [
+    "gal US",
+    "gal"
+   ],
+   "forms": {
+    "one|": "Gallone",
+    "one|accusative": "Gallone",
+    "one|dative": "Gallone",
+    "one|genitive": "Gallone",
+    "other|": "Gallonen",
+    "other|accusative": "Gallonen",
+    "other|dative": "Gallonen",
+    "other|genitive": "Gallonen"
+   }
+  },
+  "volume-gallon-imperial": {
+   "gender": "feminine",
+   "short": [
+    "gal Imp.",
+    "Imp. gal"
+   ],
+   "forms": {
+    "one|": "Imp. Gallone",
+    "one|accusative": "Imp. Gallone",
+    "one|dative": "Imp. Gallone",
+    "one|genitive": "Imp. Gallone",
+    "other|": "Imp. Gallonen",
+    "other|accusative": "Imp. Gallonen",
+    "other|dative": "Imp. Gallonen",
+    "other|genitive": "Imp. Gallonen"
+   }
+  },
+  "volume-hectoliter": {
+   "gender": "masculine",
+   "short": [
+    "hL",
+    "hl"
+   ],
+   "forms": {
+    "one|": "Hektoliter",
+    "one|accusative": "Hektoliter",
+    "one|dative": "Hektoliter",
+    "one|genitive": "Hektoliters",
+    "other|": "Hektoliter",
+    "other|accusative": "Hektoliter",
+    "other|dative": "Hektolitern",
+    "other|genitive": "Hektoliter"
+   }
+  },
+  "volume-jigger": {
+   "gender": "masculine",
+   "short": [
+    "jigger",
+    "Jigger"
+   ],
+   "forms": {
+    "one|genitive": "Jiggers",
+    "other|": "Jigger",
+    "other|accusative": "Jigger",
+    "other|dative": "Jigger",
+    "other|genitive": "Jigger"
+   }
+  },
+  "volume-liter": {
+   "gender": "masculine",
+   "short": [
+    "l"
+   ],
+   "forms": {
+    "one|": "Liter",
+    "one|accusative": "Liter",
+    "one|dative": "Liter",
+    "one|genitive": "Liters",
+    "other|": "Liter",
+    "other|accusative": "Liter",
+    "other|dative": "Litern",
+    "other|genitive": "Liter"
+   }
+  },
+  "volume-megaliter": {
+   "gender": "masculine",
+   "short": [
+    "ML",
+    "Ml"
+   ],
+   "forms": {
+    "one|": "Megaliter",
+    "one|accusative": "Megaliter",
+    "one|dative": "Megaliter",
+    "one|genitive": "Megaliters",
+    "other|": "Megaliter",
+    "other|accusative": "Megaliter",
+    "other|dative": "Megalitern",
+    "other|genitive": "Megaliter"
+   }
+  },
+  "volume-milliliter": {
+   "gender": "masculine",
+   "short": [
+    "mL",
+    "ml"
+   ],
+   "forms": {
+    "one|": "Milliliter",
+    "one|accusative": "Milliliter",
+    "one|dative": "Milliliter",
+    "one|genitive": "Milliliters",
+    "other|": "Milliliter",
+    "other|accusative": "Milliliter",
+    "other|dative": "Millilitern",
+    "other|genitive": "Milliliter"
+   }
+  },
+  "volume-pinch": {
+   "gender": "feminine",
+   "short": [
+    "pinch",
+    "Pr."
+   ],
+   "forms": {
+    "one|": "Prise",
+    "one|accusative": "Prise",
+    "one|dative": "Prise",
+    "one|genitive": "Prise",
+    "other|": "Prisen",
+    "other|accusative": "Prisen",
+    "other|dative": "Prisen",
+    "other|genitive": "Prisen"
+   }
+  },
+  "volume-pint": {
+   "gender": "neuter",
+   "short": [
+    "pt"
+   ],
+   "forms": {
+    "one|": "Pint",
+    "one|accusative": "Pint",
+    "one|dative": "Pint",
+    "one|genitive": "Pints",
+    "other|": "Pints",
+    "other|accusative": "Pints",
+    "other|dative": "Pints",
+    "other|genitive": "Pints"
+   }
+  },
+  "volume-pint-metric": {
+   "gender": "neuter",
+   "short": [
+    "mpt"
+   ],
+   "forms": {
+    "one|": "metrisches Pint",
+    "one|accusative": "metrische Pint",
+    "one|dative": "metrischen Pint",
+    "one|genitive": "metrischen Pints",
+    "other|": "metrische Pints",
+    "other|accusative": "metrischen Pints",
+    "other|dative": "metrischen Pints",
+    "other|genitive": "metrischen Pints"
+   }
+  },
+  "volume-quart": {
+   "gender": "neuter",
+   "short": [
+    "qt"
+   ],
+   "forms": {
+    "one|": "Quart",
+    "one|accusative": "Quart",
+    "one|dative": "Quart",
+    "one|genitive": "Quart",
+    "other|": "Quart",
+    "other|accusative": "Quart",
+    "other|dative": "Quart",
+    "other|genitive": "Quart"
+   }
+  },
+  "volume-quart-imperial": {
+   "gender": "neuter",
+   "short": [
+    "qt Imp.",
+    "Imp.qt."
+   ],
+   "forms": {
+    "one|": "Imp. Quart",
+    "one|accusative": "Imp. Quart",
+    "one|dative": "Imp. Quart",
+    "one|genitive": "Imp. Quart",
+    "other|": "Imp. Quart",
+    "other|accusative": "Imp. Quart",
+    "other|dative": "Imp. Quart",
+    "other|genitive": "Imp. Quart"
+   }
+  },
+  "volume-tablespoon": {
+   "gender": "masculine",
+   "short": [
+    "tbsp",
+    "EL"
+   ],
+   "forms": {
+    "one|": "Esslöffel",
+    "one|accusative": "Esslöffel",
+    "one|dative": "Esslöffel",
+    "one|genitive": "Esslöffels",
+    "other|": "Esslöffel",
+    "other|accusative": "Esslöffel",
+    "other|dative": "Esslöffeln",
+    "other|genitive": "Esslöffel"
+   }
+  },
+  "volume-teaspoon": {
+   "gender": "masculine",
+   "short": [
+    "tsp",
+    "TL"
+   ],
+   "forms": {
+    "one|": "Teelöffel",
+    "one|accusative": "Teelöffel",
+    "one|dative": "Teelöffel",
+    "one|genitive": "Teelöffels",
+    "other|": "Teelöffel",
+    "other|accusative": "Teelöffel",
+    "other|dative": "Teelöffeln",
+    "other|genitive": "Teelöffel"
+   }
+  }
+ },
+ "scales": {
+  "Mio": 1000000,
+  "Mrd": 1000000000,
+  "Bio": 1000000000000
+ },
+ "decimal": ",",
+ "months": [
+  "Januar",
+  "Februar",
+  "März",
+  "April",
+  "Mai",
+  "Juni",
+  "Juli",
+  "August",
+  "September",
+  "Oktober",
+  "November",
+  "Dezember"
+ ],
+ "date": "d. MMMM y"
+}

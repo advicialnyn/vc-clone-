@@ -2164,5 +2164,19 @@
   "legal.notices": "Licenze di terze parti",
   "legal.terms": "Termini della licenza",
   "legal.privacy": "Informativa sulla privacy",
-  "legal.title": "Termini e privacy"
+  "legal.title": "Termini e privacy",
+  "normox.downloading": "Download {pct}%",
+  "normox.updating": "Aggiornamento {pct}%",
+  "normox.percent": "{pct}%",
+  "normox.nothing": "Normox non ha nulla da modificare in questo testo.",
+  "normox.failed": "Normox non è riuscito a modificare questo testo.",
+  "normox.before": "Prima: {text}",
+  "normox.words": "In parole: {text}",
+  "normox.revert": "Ripristina",
+  "normox.use_words": "Usa parole",
+  "normox.switch_caption": "Legge numeri, date e unità nella forma richiesta dalla frase",
+  "normox.help": "Normox scrive in parole i numeri, le date, le unità e le abbreviazioni del testo, nella forma richiesta da ogni frase. Ogni modifica è evidenziata: fai clic per ripristinarla o modificarla. Il giallo indica che Normox non è sicuro: fai clic sulla parola per scegliere un'altra lettura.",
+  "normox.unsure": "Normox qui non è sicuro. Fai clic per scegliere un'altra lettura.",
+  "normox.unsure_ask": "Non è sicuro. Qual è quella giusta?",
+  "normox.help_back": "Normox ha modificato questo testo. Premi per ripristinare tutto il testo originale. Per ripristinare o modificare un solo cambiamento, fai clic su di esso nel testo."
 }

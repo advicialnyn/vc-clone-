@@ -72,6 +72,8 @@ printf 'APPL????' > "$APP/Contents/PkgInfo"
 cp "$ROOT/tools/release/icons/icon.icns" "$res/icon.icns"
 cp -R "$ROOT"/crates/desktop/macos/*.lproj "$res/"
 rsync -a --exclude __pycache__ --exclude '*.pyc' "$ROOT/engine/src/" "$res/engine/src/"
+mkdir -p "$res/engine/vendor"
+rsync -a --exclude __pycache__ "$ROOT/engine/vendor/normox/" "$res/engine/vendor/normox/"
 rsync -a --exclude __pycache__ "$ROOT/presets/" "$res/presets/"
 cp "$ROOT/DISCLAIMER.md" "$res/"
 # Opened from Settings, so the names end in .txt.
@@ -85,7 +87,7 @@ done
 cp "$ROOT"/dist/mas-tools/{ffmpeg,ffprobe,SOURCES.ffmpeg.txt} "$rt/ffmpeg/"
 cp "$ROOT"/dist/mas-tools/{llama-server,SOURCES.llama.txt} "$rt/llama/"
 # The bundle is read-only once signed: the engine's own .pyc files are written now, named as inside the app.
-"$rt/engine/bin/python3.14" -I -m compileall -q -j0 -s "$res" -p /Resources "$res/engine/src" >/dev/null
+"$rt/engine/bin/python3.14" -I -m compileall -q -j0 -s "$res" -p /Resources "$res/engine" >/dev/null
 [ -z "${MAS_PROFILE:-}" ] || cp "$MAS_PROFILE" "$APP/Contents/embedded.provisionprofile"
 
 macho="$OUT/macho.txt"

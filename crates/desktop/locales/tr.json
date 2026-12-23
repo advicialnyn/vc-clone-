@@ -2164,5 +2164,19 @@
   "legal.notices": "Üçüncü taraf lisansları",
   "legal.terms": "Lisans koşulları",
   "legal.privacy": "Gizlilik politikası",
-  "legal.title": "Koşullar ve gizlilik"
+  "legal.title": "Koşullar ve gizlilik",
+  "normox.downloading": "İndiriliyor %{pct}",
+  "normox.updating": "Güncelleniyor %{pct}",
+  "normox.percent": "%{pct}",
+  "normox.nothing": "Bu metinde Normox'un değiştireceği bir şey yok.",
+  "normox.failed": "Normox bu metni değiştiremedi.",
+  "normox.before": "Önce: {text}",
+  "normox.words": "Yazıyla: {text}",
+  "normox.revert": "Geri al",
+  "normox.use_words": "Yazıyla yaz",
+  "normox.switch_caption": "Sayıları, tarihleri ve birimleri cümleye uygun biçimde okur",
+  "normox.help": "Normox metindeki sayıları, tarihleri, birimleri ve kısaltmaları her cümleye uygun biçimde yazıyla yazar. Her değişiklik vurgulanır: geri almak veya düzenlemek için üzerine tıklayın. Sarı, Normox'un emin olmadığını gösterir: başka bir okunuş seçmek için sözcüğe tıklayın.",
+  "normox.unsure": "Normox burada emin değil. Başka bir okunuş seçmek için tıklayın.",
+  "normox.unsure_ask": "Emin değil. Hangisi doğru?",
+  "normox.help_back": "Normox bu metni değiştirdi. Tüm metni ilk haline döndürmek için basın. Tek bir değişikliği geri almak veya düzenlemek için metinde üzerine tıklayın."
 }

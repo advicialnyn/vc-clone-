@@ -79,6 +79,11 @@
   it along the timeline. The mix plays from any position and is exported as audio or, for a video, with the original
   picture. Singing stays with the music. It is not available in Commercial mode yet. Install **Speech, music and
   effects** in **Settings** > **Modules**.
+* **Normox writes numbers as words:** in Speak, the **Normox** button above the text writes numbers, dates, units and
+  abbreviations as words in the form the sentence needs, and highlights every change. Click a highlighted word to
+  revert or edit it, or press the button again to bring back the whole text. Book and Edit have a **Normox** switch
+  under **Style**. It works in 16 languages, stays off until you use it, and is not shown for other languages. The
+  first use downloads its models (27 MB), and Mimvox keeps them up to date.
 
 ## 0.13.3
 

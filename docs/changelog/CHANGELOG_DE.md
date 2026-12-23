@@ -95,6 +95,12 @@
   Mix lässt sich von jeder Stelle abspielen und als Audio exportieren, bei einem Video auch mit dem Originalbild. Gesang
   bleibt bei der Musik. Im kommerziellen Modus ist er noch nicht verfügbar. Installieren Sie **Sprache, Musik und
   Effekte** unter **Einstellungen** > **Module**.
+* **Normox schreibt Zahlen als Wörter:** unter „Sprechen“ schreibt die Schaltfläche **Normox** über dem Text Zahlen,
+  Daten, Einheiten und Abkürzungen als Wörter in der Form, die der Satz braucht, und hebt jede Änderung hervor.
+  Klicken Sie auf ein hervorgehobenes Wort, um es zurückzusetzen oder zu bearbeiten, oder drücken Sie die Schaltfläche
+  noch einmal, um den ganzen Text zurückzuholen. Für „Buch“ und „Bearbeitung“ gibt es unter **Stil** einen Schalter
+  **Normox**. Es funktioniert in 16 Sprachen, bleibt aus, bis Sie es verwenden, und wird bei anderen Sprachen nicht
+  angezeigt. Bei der ersten Verwendung werden seine Modelle (27 MB) heruntergeladen, und Mimvox hält sie aktuell.
 
 ## 0.13.3
 

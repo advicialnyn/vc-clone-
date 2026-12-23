@@ -377,5 +377,8 @@
   "worker.oom.vram_retry": "{label} cannot run now: the graphics card does not have enough free memory for it. Close programs that use the graphics card and try again.",
   "worker.oom.vram_room_pick": "{label} cannot run now: the graphics card does not have enough free memory for it ({free} of the card's {total} GB were free). Close programs that use the graphics card, or pick another model.",
   "worker.oom.vram_room_retry": "{label} cannot run now: the graphics card does not have enough free memory for it ({free} of the card's {total} GB were free). Close programs that use the graphics card and try again.",
-  "worker.too_short_to_convert": "The recording is too short to convert."
+  "worker.too_short_to_convert": "The recording is too short to convert.",
+  "normox.no_language": "Normox does not read this language yet.",
+  "normox.failed": "Normox could not change this text.",
+  "normox.offline": "Normox could not be downloaded. Check the internet connection and try again."
 }

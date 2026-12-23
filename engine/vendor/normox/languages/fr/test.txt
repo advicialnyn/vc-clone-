@@ -1,0 +1,127 @@
+# count
+Il y avait {5|cinq} pommes sur la table.
+Elle a {1|un} frère et {2|deux} sœurs.
+Il ne reste que {1|une} place dans le train.
+Nous avons attendu {1|une} heure sous la pluie.
+Le livre compte {21|vingt-et-une} pages.
+La classe compte {21|vingt-et-un} élèves.
+Le mois de mars a {31|trente-et-un} jours.
+Il manque {31|trente-et-une} chaises dans la salle.
+Elle vient d'avoir {41|quarante-et-un} ans.
+Mon grand-père a {80|quatre-vingts} ans.
+Sa voisine a {92|quatre-vingt-douze} ans.
+L'immeuble a {71|soixante-et-onze} logements.
+Le roman fait {320|trois cent vingt} pages.
+Environ {200|deux cents} personnes attendaient devant la porte.
+La salle contient {101|cent une} chaises.
+L'entreprise emploie {1 200|mille deux cents|douze cents} salariés.
+La commune compte {8 500|huit mille cinq cents} habitants.
+La bibliothèque possède plus de {50 000|cinquante mille} ouvrages.
+Le musée a reçu {1 000 000|un million} de visiteurs.
+Le film a attiré {3|trois} millions de spectateurs.
+{5|Cinq} d'entre eux ont refusé de signer.
+Il a acheté {3|trois} CD et {2|deux} livres.
+
+# range
+Je reviens dans {2|deux}-{3|trois} jours.
+Le trajet dure de {3|trois} à {4|quatre} heures.
+Le magasin est ouvert de {9|neuf} à {19|dix-neuf} heures.
+Il faut entre {10|dix} et {15|quinze} minutes de cuisson.
+L'exposition a lieu du {15|quinze} au {20|vingt} mars.
+Le jeu convient aux enfants de {6|six} à {12|douze} ans.
+
+# year
+Ils ont déménagé en {2014|deux mille quatorze}.
+Elle est née en {1985|mille neuf cent quatre-vingt-cinq|dix-neuf cent quatre-vingt-cinq}.
+La guerre a pris fin en {1945|mille neuf cent quarante-cinq|dix-neuf cent quarante-cinq}.
+La Révolution a commencé en {1789|mille sept cent quatre-vingt-neuf|dix-sept cent quatre-vingt-neuf}.
+En {2010|deux mille dix} s'est ouverte une nouvelle école.
+En {2020|deux mille vingt} a eu lieu la première rencontre.
+De {2005|deux mille cinq} à {2011|deux mille onze} au moins, il a vécu à Lyon.
+D'ici {2030|deux mille trente}, la ville veut construire un tramway.
+Entre {1991|mille neuf cent quatre-vingt-onze|dix-neuf cent quatre-vingt-onze} et {2001|deux mille un}, les prix ont doublé.
+On écoutait cette musique dans les années {80|quatre-vingt}.
+
+# date
+Il est né le {5 mai 1990|cinq mai mille neuf cent quatre-vingt-dix|cinq mai dix-neuf cent quatre-vingt-dix}.
+Nous sommes aujourd'hui le {1er septembre|premier septembre}.
+La nouvelle loi s'applique à partir du {1er janvier 2024|premier janvier deux mille vingt-quatre}.
+Le magasin est fermé le {1 janvier|premier janvier}.
+Il a repris le travail le {2 janvier|deux janvier}.
+La fête nationale tombe le {14 juillet|quatorze juillet}.
+Le concert du {10|dix} est reporté au {17 avril|dix-sept avril}.
+La réunion aura lieu le {21 mars|vingt-et-un mars}.
+Le dossier doit être rendu avant le {31 décembre|trente-et-un décembre}.
+La lettre est datée du {25/12/2023|vingt-cinq décembre deux mille vingt-trois}.
+Le contrat commence le {01/02/2021|premier février deux mille vingt-et-un}.
+
+# ordinal
+C'est la {1re|première} fois que je viens ici.
+Elle a remporté le {1er|premier} prix.
+Les {1ers|premiers} jours ont été difficiles.
+Nous habitons au {2e étage|deuxième étage|second étage}.
+Il a terminé à la {3e|troisième} place.
+Mon grand-père a connu la {2e|deuxième|seconde} Guerre mondiale.
+Ils ont fêté leur {50e|cinquantième} anniversaire de mariage.
+Il y a une faute à la {7ème|septième} ligne.
+C'est sa {21e|vingt-et-unième} victoire de la saison.
+Cette église date du {XIIe siècle|douzième siècle}.
+Au {XIXe siècle|dix-neuvième siècle}, la ville était un port important.
+La {Ve|cinquième} République a été fondée par le général de Gaulle.
+François {Ier|premier} a fait construire ce château.
+Louis {XIV|quatorze} a régné très longtemps.
+La reine Élisabeth {II|deux} est morte en septembre.
+Le pape Jean-Paul {II|deux} est venu dans notre ville.
+C'est la {2éme journée|deuxième journée} du championnat.
+
+# time
+Le film commence à {20h30|vingt heures trente}.
+Le train part à {9 h 15|neuf heures quinze}.
+Rendez-vous à {14:45|quatorze heures quarante-cinq} devant la gare.
+Le bureau ouvre à {8h|huit heures}.
+Le dernier bus passe à {21 h|vingt-et-une heures}.
+Le bébé s'est réveillé à {1h|une heure} du matin.
+La réunion est fixée à {10h05|dix heures cinq}.
+Le devis est envoyé sous {48h00|quarante-huit heures}.
+Durée de la vidéo : {8:06|huit minutes six secondes}.
+
+# unit
+Nous avons roulé {120 km|cent vingt kilomètres} sans nous arrêter.
+Achète {2 kg|deux kilos|deux kilogrammes} de pommes de terre.
+La maison se trouve à {200 m|deux cents mètres} de la plage.
+L'appartement fait {80 m²|quatre-vingts mètres carrés}.
+Le chômage a baissé de {1,5 %|un virgule cinq pour cent}.
+Il reste {5 l|cinq litres} d'essence dans le réservoir.
+La forêt couvre {21 ha|vingt-et-un hectares}.
+Laissez reposer la pâte {30 min|trente minutes}.
+Il fait {-5 °C|moins cinq degrés|moins cinq degrés Celsius} ce matin.
+La vitesse est limitée à {90 km/h|quatre-vingt-dix kilomètres par heure|quatre-vingt-dix kilomètres-heure|quatre-vingt-dix kilomètres à l'heure}.
+Le barrage produit {3 600 MJ|trois mille six cents mégajoules}.
+Le fichier fait {9,64 MBytes|neuf virgule soixante-quatre mégaoctets}.
+Un radiateur de {2500w|deux mille cinq cents watts} chauffe la pièce.
+Un radiateur de {2500 W|deux mille cinq cents watts} chauffe la pièce.
+
+# money
+Le pain coûte {1 €|un euro}.
+J'ai payé {120 €|cent vingt euros} pour les billets.
+Le menu est à {21 €|vingt-et-un euros}.
+Ce téléphone coûte {300 $|trois cents dollars}.
+Le café coûte {3,50 €|trois euros cinquante}.
+Les travaux ont coûté {5 M€|cinq millions d'euros}.
+La maison vaut {1 000 000 €|un million d'euros}.
+Il me reste {50 ct|cinquante centimes|cinquante cents}.
+Livraison à partir de {0,01 €|un centime}.
+Le livre coûte {64,95 $|soixante-quatre dollars quatre-vingt-quinze}.
+Le serveur coûte {300 USD|trois cents dollars américains} par mois.
+
+# other
+Le bus {n° 7|numéro sept} n'est pas passé.
+La bataille a eu lieu en {52 av. J.-C.|cinquante-deux avant Jésus-Christ}.
+Lisez le chapitre {IV|quatre} pour demain.
+L'histoire se passe dans la France de Napoléon {III|trois}.
+Le nombre pi vaut environ {3,14|trois virgule quatorze}.
+En cas d'incendie, appelez le {18|dix-huit}.
+Le service client répond {24h/24|vingt-quatre heures sur vingt-quatre} et {7j/7|sept jours sur sept}.
+Contactez-nous {24/7|vingt-quatre sur sept}.
+Rendez-vous le {24/07|vingt-quatre juillet}.
+La Suisse compte {8'200'000|huit millions deux cent mille} habitants.

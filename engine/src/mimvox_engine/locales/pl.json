@@ -383,5 +383,8 @@
   "worker.oom.vram_room_retry": "Nie można teraz uruchomić: {label}. Karta graficzna nie ma dość wolnej pamięci (wolne było {free} z {total} GB). Zamknij programy, które jej używają, i spróbuj ponownie.",
   "worker.too_short_to_convert": "Nagranie jest za krótkie do konwersji.",
   "setup.step.better_denoise": "Model lepszego usuwania szumu",
-  "setup.step.remove_better_noise_removal": "Usuwanie: lepsze usuwanie szumu"
+  "setup.step.remove_better_noise_removal": "Usuwanie: lepsze usuwanie szumu",
+  "normox.no_language": "Normox nie zna jeszcze tego języka.",
+  "normox.failed": "Normox nie zdołał zmienić tego tekstu.",
+  "normox.offline": "Nie udało się pobrać Normox. Sprawdź połączenie z internetem i spróbuj ponownie."
 }

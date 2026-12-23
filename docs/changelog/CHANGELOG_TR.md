@@ -84,6 +84,11 @@
   sesinizi koyup zaman çizelgesinde taşıyabilirsiniz. Miks istenen yerden çalınır ve ses olarak ya da videolarda özgün
   görüntüyle dışa aktarılır. Şarkı söyleme müzikte kalır. Ticari modda henüz kullanılamaz. **Konuşma, müzik ve
   efektler**'i **Ayarlar** > **Modüller** bölümünden yükleyin.
+* **Normox sayıları yazıyla yazar:** Konuşma sekmesinde metnin üstündeki **Normox** düğmesi sayıları, tarihleri,
+  birimleri ve kısaltmaları cümleye uygun biçimde yazıyla yazar ve her değişikliği vurgular. Vurgulanan bir sözcüğü
+  geri almak veya düzenlemek için üzerine tıklayın ya da tüm metni geri getirmek için düğmeye yeniden basın. Kitap ve
+  Düzenleme için **Stil** bölümünde **Normox** anahtarı vardır. 16 dilde çalışır, siz kullanana kadar kapalıdır ve
+  diğer dillerde gösterilmez. İlk kullanımda modelleri (27 MB) indirilir ve Mimvox onları güncel tutar.
 
 ## 0.13.3
 

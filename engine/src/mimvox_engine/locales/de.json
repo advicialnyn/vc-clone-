@@ -377,5 +377,8 @@
   "worker.oom.vram_retry": "{label} kann gerade nicht laufen: Die Grafikkarte hat nicht genug freien Speicher dafür. Schließen Sie Programme, die die Grafikkarte nutzen, und versuchen Sie es erneut.",
   "worker.oom.vram_room_pick": "{label} kann gerade nicht laufen: Die Grafikkarte hat nicht genug freien Speicher dafür ({free} von {total} GB der Karte waren frei). Schließen Sie Programme, die die Grafikkarte nutzen, oder wählen Sie ein anderes Modell.",
   "worker.oom.vram_room_retry": "{label} kann gerade nicht laufen: Die Grafikkarte hat nicht genug freien Speicher dafür ({free} von {total} GB der Karte waren frei). Schließen Sie Programme, die die Grafikkarte nutzen, und versuchen Sie es erneut.",
-  "worker.too_short_to_convert": "Die Aufnahme ist zu kurz zum Umwandeln."
+  "worker.too_short_to_convert": "Die Aufnahme ist zu kurz zum Umwandeln.",
+  "normox.no_language": "Normox beherrscht diese Sprache noch nicht.",
+  "normox.failed": "Normox konnte diesen Text nicht ändern.",
+  "normox.offline": "Normox konnte nicht heruntergeladen werden. Prüfen Sie die Internetverbindung und versuchen Sie es erneut."
 }

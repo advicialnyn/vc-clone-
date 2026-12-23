@@ -95,6 +95,12 @@
   partie, annuler, y placer votre propre audio et le déplacer sur la ligne de temps. Le mix se lit depuis n'importe quel
   endroit et s'exporte en audio ou, pour une vidéo, avec l'image d'origine. Le chant reste avec la musique. Il n'est pas
   encore disponible en mode commercial. Installez **Voix, musique et effets** dans **Réglages** > **Modules**.
+* **Normox écrit les nombres en toutes lettres :** dans Parler, le bouton **Normox** au-dessus du texte écrit les
+  nombres, les dates, les unités et les abréviations en toutes lettres, sous la forme que demande la phrase, et
+  surligne chaque modification. Cliquez sur un mot surligné pour le rétablir ou le modifier, ou appuyez de nouveau sur
+  le bouton pour retrouver tout le texte d'origine. Livre et Montage ont un interrupteur **Normox** sous **Style**. Il
+  fonctionne en 16 langues, reste désactivé tant que vous ne l'utilisez pas et n'apparaît pas pour les autres langues.
+  La première utilisation télécharge ses modèles (27 Mo), et Mimvox les tient à jour.
 
 ## 0.13.3
 

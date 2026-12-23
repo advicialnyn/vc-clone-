@@ -743,3 +743,21 @@ def test_a_book_from_before_the_licence_reads_as_personal(data):
     for cs in st["chapters"]:
         cs.pop("licence")
     assert book._chapters_licences(st) == ()
+
+
+def test_a_title_is_read_as_it_stands_before_its_full_stop_is_added():
+    seen = []
+    segs = narration.voiced_segments(
+        "Part 3", "It rained.", len, read=lambda s: seen.append(s) or s.replace("3", "three")
+    )
+    assert seen == ["Part 3", "It rained."]
+    assert segs[0][0] == "Part three."
+
+
+def test_the_percentage_of_a_chapter_is_the_part_already_spoken():
+    book_ = {"chapters": [{"chars": 100}, {"chars": 100}]}
+    half = {"status": "partial", "chars_done": 150, "chars_spoken": 300}
+    assert book._totals(book_, {"chapters": [half, {}]})["percent"] == 25.0
+    assert book._totals(book_, {"chapters": [{**half, "chars_done": 310}, {}]})["percent"] == 50.0
+    # A chapter begun by a version that did not record it.
+    assert book._totals(book_, {"chapters": [{"status": "partial", "chars_done": 50}, {}]})["percent"] == 25.0
