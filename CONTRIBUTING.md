@@ -35,7 +35,7 @@ Opening a pull request means you agree to these terms.
 
 ## Checks
 
-Pull requests run one workflow, `.github/workflows/ci.yml`: the title check, the linters (`.github/workflows/lint.yml`), the tests (`.github/workflows/test.yml`) and **Paths** (below). Editing the title or text runs every check again. A draft gets only the title check and the check for merge commits; the rest runs once it is marked as ready for review. A job with nothing to check for the changed files ends at once, on Linux, and does not wait for a Mac. Run the linters and tests locally before pushing:
+Pull requests run one workflow, `.github/workflows/ci.yml`: the title check, the linters (`.github/workflows/lint.yml`), the tests (`.github/workflows/test.yml`) and **Paths** (below). Editing the title or text runs every check again. A draft gets only the title check and the check for merge commits; the rest runs once it is marked as ready for review. A job with nothing to check for the changed files ends at once, on Linux, and does not wait for a Mac. The macOS jobs run only in a release pull request (branch `chore/release-x.y.z`), because GitHub's Macs are few; in any other they end at once, so a mistake that only a Mac shows appears at the release. Run the linters and tests locally before pushing:
 
 ```
 uvx ruff@0.17.5 format --check . && uvx ruff@0.17.5 check .
@@ -53,14 +53,14 @@ about three minutes. Releases and CI build with `--release`.
 Every release pull request (branch `chore/release-x.y.z`), and every pull request that changes setup (`tools/setup/`,
 the uv the installers carry), also runs **Fresh setup**
 (`.github/workflows/fresh-setup.yml`): `tools/setup/setup.py` on an empty data folder on Windows and Linux with each
-PyTorch build (CPU, CUDA, ROCm, Intel XPU), on ARM Linux with CPU and CUDA and on macOS, with the uv the app ships and, on Windows, by the `\\?\` path the installed app uses, without models, then a check of
+PyTorch build (CPU, CUDA, ROCm, Intel XPU), on ARM Linux with CPU and CUDA and, for a release, on macOS, with the uv the app ships and, on Windows, by the `\\?\` path the installed app uses, without models, then a check of
 each environment against `tools/setup/locks`. Its checks show on the release pull request. Merge a release pull request
 only after Fresh setup is green on its last commit; to run it again, push an empty commit
 (`git commit --allow-empty -m "chore(release): run fresh setup again"`). On another branch, start it by hand with
 `gh workflow run fresh-setup.yml --ref <branch>` once the workflow is on `master`.
 
 Every release pull request, and every pull request that changes `tools/paths/`, `crates/path-view/` or
-`.github/workflows/ci.yml`, also runs **Paths** on Linux, macOS, Windows Server 2022 and Windows Server 2025. On Linux
+`.github/workflows/ci.yml`, also runs **Paths** on Linux, Windows Server 2022, Windows Server 2025 and, for a release, macOS. On Linux
 it runs in the temporary folder (ext4) and in `/dev/shm` (tmpfs). On Windows it runs as the image is and with long paths
 turned off, each time in the temporary folder, which the image gives by a short name (`RUNNER~1`), and in `C:\o`, which
 has none, and with long paths off also at the root of the drive (`C:\`): every folder must give the one record.

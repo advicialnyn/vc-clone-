@@ -84,6 +84,7 @@ jobs:
     with:
       python: ${{ needs.changes.outputs.python == 'true' }}
       rust: ${{ needs.changes.outputs.rust == 'true' }}
+      mac: ${{ startsWith(github.head_ref, 'chore/release-') }}
 
   test:
     name: Tests
@@ -92,25 +93,28 @@ jobs:
     with:
       rust: ${{ needs.changes.outputs.rust == 'true' }}
       engine: ${{ needs.changes.outputs.engine == 'true' }}
+      mac: ${{ startsWith(github.head_ref, 'chore/release-') }}
 
   setup:
     name: Fresh setup
     needs: changes
     if: needs.changes.outputs.setup == 'true' || startsWith(github.head_ref, 'chore/release-')
     uses: ./.github/workflows/fresh-setup.yml
+    with:
+      mac: ${{ startsWith(github.head_ref, 'chore/release-') }}
 
   paths:
     name: Paths (${{ matrix.name }})
     needs: changes
     if: needs.changes.outputs.paths == 'true' || startsWith(github.head_ref, 'chore/release-')
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ matrix.os || 'ubuntu-latest' }}
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
         include:
           - { name: Linux, os: ubuntu-26.04 }
-          - { name: macOS, os: macos-26 }
+          - { name: macOS, os: "${{ startsWith(github.head_ref, 'chore/release-') && 'macos-26' || '' }}" }
           - { name: Windows Server 2022, os: windows-2022 }
           - { name: Windows Server 2025, os: windows-2025 }
     defaults:
@@ -118,19 +122,24 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@v7
+        if: matrix.os
 
       - uses: dtolnay/rust-toolchain@master
+        if: matrix.os
         with:
           toolchain: 1.100.1
 
       - uses: astral-sh/setup-uv@v10.3.3
+        if: matrix.os
 
       - name: Build the Rust side
+        if: matrix.os
         run: cargo build --locked -p mimvox-path-view
         env:
           RUSTFLAGS: ${{ runner.os == 'Windows' && '-C target-feature=+crt-static' || '' }}
 
       - name: Ask the system
+        if: matrix.os
         run: |
           ask() {
             for python in 3.10 3.11 3.12 3.13 3.14; do
@@ -161,19 +170,19 @@ jobs:
           exit $failed
 
       - name: A folder on a mapped drive is refused
-        if: always() && runner.os == 'Windows'
+        if: always() && matrix.os && runner.os == 'Windows'
         run: |
           uv run --no-project --python 3.14 tools/paths/oracle.py --dir 'Z:\o' --out refused.json && exit 1
           grep -F 'is not on a disk of this computer' refused.json
 
       - name: Runs at once, and a run that is killed
-        if: always()
+        if: always() && matrix.os
         run: |
           uv run --no-project --python 3.14 tools/paths/beside.py --view target/debug/mimvox-path-view \
             --recorded tools/paths/recorded
 
       - name: Nothing is left behind
-        if: always()
+        if: always() && matrix.os
         run: |
           uv run --no-project --python 3.14 tools/paths/oracle.py --leftovers
           if [ "$RUNNER_OS" = Linux ]; then
@@ -185,7 +194,7 @@ jobs:
           fi
 
       - name: What this system did
-        if: always()
+        if: always() && matrix.os
         run: |
           { echo '```'; grep -v '^  [^ ]' oracle.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           for file in now/*.json; do
@@ -195,7 +204,7 @@ jobs:
           done
 
       - uses: actions/upload-artifact@v7
-        if: always()
+        if: always() && matrix.os
         with:
           name: paths-${{ matrix.os }}
           path: |
