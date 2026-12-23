@@ -136,6 +136,11 @@ fn each_result(items: &mut [Item], change: impl Fn(&Path) -> Option<PathBuf>) {
             *path = new;
         }
     }
+    for source in items.iter_mut().filter(|i| i.book.is_some()).filter_map(|i| i.params.get_mut("source")) {
+        if let Some(new) = source.as_str().and_then(|path| change(Path::new(path))) {
+            *source = new.to_string_lossy().into();
+        }
+    }
 }
 
 fn inside(path: &Path, folder: &FullPath) -> Option<PathBuf> {

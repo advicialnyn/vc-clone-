@@ -332,7 +332,7 @@ fn free(folder: &std::path::Path) -> Option<u64> {
 }
 
 /// At start: nothing in `exports` is still wanted, and an import that no saved work names (a Redub session, a book
-/// draft, a photo list: the JSON files of the data folder and of `book-drafts`) is gone.
+/// draft, the queue, a photo list: the JSON files of the data folder and of `book-drafts`) is gone.
 pub fn clean_up(data: &FullPath) {
     if !crate::flavour::APP_STORE {
         return;
@@ -341,7 +341,10 @@ pub fn clean_up(data: &FullPath) {
     let Ok(dirs) = data.join(IMPORTS).read_dir() else { return };
     let saved = saved_texts(data);
     for (dir, _) in dirs {
-        if !saved.contains(&*dir.as_path().to_string_lossy()) {
+        let name = dir.as_path().file_name().unwrap_or_default().to_string_lossy();
+        // The queue names its files from the data folder.
+        let named = saved.contains(&*dir.as_path().to_string_lossy()) || saved.contains(&format!("{IMPORTS}/{name}/"));
+        if !named {
             let _ = dir.remove_dir_all();
         }
     }
@@ -497,6 +500,21 @@ mod tests {
         if crate::flavour::APP_STORE {
             assert_eq!(names(&data.join(EXPORTS)), Vec::<String>::new());
         }
+    }
+
+    #[test]
+    #[cfg(feature = "appstore")]
+    fn a_book_in_the_queue_still_has_its_file() {
+        let data = folder("clean-queue");
+        let imports = data.join(IMPORTS);
+        let (waits, gone) = (new_folder(&imports).unwrap(), new_folder(&imports).unwrap());
+        let book = waits.child("book.txt").unwrap();
+        book.write("x").unwrap();
+        let id = waits.as_path().file_name().unwrap().to_string_lossy();
+        let source = format!("imports/{id}/book.txt");
+        data.join("queue.json").write(serde_json::json!({ "items": [{ "source": source }] }).to_string()).unwrap();
+        clean_up(&data);
+        assert!(book.is_file() && !gone.exists());
     }
 
     #[test]

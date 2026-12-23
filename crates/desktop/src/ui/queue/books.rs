@@ -612,6 +612,30 @@ pub(in crate::ui) mod tests {
     }
 
     #[test]
+    fn a_book_file_in_the_data_folder_is_named_from_there() {
+        let folder = store::Folder::new("book-source");
+        let inside = folder.dir().join("imports/19a-0/Моя книга.epub").to_path_buf();
+        let outside = PathBuf::from(&book("B").source.unwrap());
+        for (path, kept) in [(&inside, "imports/19a-0/Моя книга.epub"), (&outside, "/books/B.epub")] {
+            let mut q = QueueState::default();
+            let params = json!({ "title": "B", "source": path });
+            q.put_book(NewBook { source: Some(path.clone()), params: params.clone(), ..book("B") }, 1.0);
+            let saved = save(&mut q, &folder);
+            assert_eq!(
+                (&saved["items"][0]["source"], &saved["items"][0]["params"]["source"]),
+                (&json!(kept), &json!(kept))
+            );
+            assert_eq!(q.get(1).unwrap().params, params, "the one in memory is sent as it was");
+            let back = load(&folder);
+            let read = back.get(1).unwrap().params["source"].as_str().unwrap();
+            assert_eq!(Some(Path::new(read)), back.get(1).unwrap().book.as_ref().unwrap().source.as_deref());
+            if path == &inside {
+                assert_eq!(Path::new(read), inside);
+            }
+        }
+    }
+
+    #[test]
     fn after_a_restart_a_waiting_book_waits_and_one_being_read_is_paused() {
         let folder = store::Folder::new("book-restart");
         let mut q = mixed();
