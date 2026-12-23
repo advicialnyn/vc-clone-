@@ -304,14 +304,18 @@ fn an_old_book_hears_the_places_of_its_chapters_when_it_is_resumed_finished_or_r
 }
 
 #[test]
-fn a_book_that_is_not_the_open_documents_hears_no_places() {
-    let mut s = old_book(["Of", "another", "document."], ["done", "done", "waiting"]);
-    reread(&mut s, None, Some(vec![1]));
-    assert!(sent(&s, "book.reread").get("numbers").is_none());
-    let mut s = old_book(TEXTS, ["done", "done", "waiting"]);
-    s.book.draft.as_mut().unwrap().book_id = None;
-    reread(&mut s, None, Some(vec![1]));
-    assert!(sent(&s, "book.reread").get("numbers").is_none());
+fn a_book_hears_no_places_when_the_list_has_not_every_chapter_once() {
+    let hears = |mut s: AppState| {
+        reread(&mut s, None, Some(vec![1]));
+        sent(&s, "book.reread").get("numbers").cloned()
+    };
+    let gone = [TEXTS[0], "Undone.", TEXTS[2]];
+    assert_eq!(hears(old_book(gone, ["done", "done", "waiting"])), None);
+    let mut twice = old_book(TEXTS, ["done", "done", "waiting"]);
+    let chapters = &mut twice.book.draft.as_mut().unwrap().chapters;
+    let same = chapters[4].clone();
+    chapters.insert(0, same);
+    assert_eq!(hears(twice), None);
 }
 
 #[test]

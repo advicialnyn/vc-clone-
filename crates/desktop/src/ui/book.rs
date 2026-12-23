@@ -1544,23 +1544,28 @@ fn read_blocker(s: &AppState) -> Option<String> {
     })
 }
 
-/// The places in the draft of the chapters its book has; `None` for one that is not in the draft any more.
-fn numbers_in_book(s: &AppState) -> Vec<Option<usize>> {
-    let chapters = s.book.draft.iter().flat_map(|d| &d.chapters);
-    let mut left: Vec<Option<u64>> = chapters.map(|c| Some(c.key())).collect();
-    let mut place = |key: &u64| {
-        let at = left.iter().position(|one| *one == Some(*key))?;
-        left[at] = None;
-        Some(at + 1)
+/// The places in the draft of the chapters with these texts; `None` for a text that the draft does not have exactly
+/// once, or that two of them have.
+fn places_in(d: &Draft, keys: &[u64]) -> Vec<Option<u64>> {
+    let place = |key: &u64| {
+        let mut found = (1..).zip(&d.chapters).filter(|(_, c)| c.key() == *key);
+        let at = found.next()?.0;
+        let is_one = found.next().is_none() && keys.iter().filter(|other| *other == key).count() == 1;
+        is_one.then_some(at)
     };
-    s.book.book_keys.iter().map(&mut place).collect()
+    keys.iter().map(place).collect()
 }
 
-/// Tells the engine the places of the chapters of `params`' book, when the open document has them.
+/// The places of the chapters of the book `id`, when the open document is the one it was read from.
+fn numbers_in_book(s: &AppState, id: &Value) -> Option<Vec<Option<u64>>> {
+    linked(s).filter(|b| *id == b.id.as_str())?;
+    Some(places_in(s.book.draft.as_ref()?, &s.book.book_keys)).filter(|numbers| numbers.iter().any(Option::is_some))
+}
+
+/// Tells the engine the places of the chapters of `params`' book, when the open document has every one of them.
 fn places_now(s: &AppState, params: &mut Value) {
-    let is_open = linked(s).is_some_and(|b| params["id"] == b.id.as_str());
-    let numbers = numbers_in_book(s);
-    if is_open && numbers.iter().any(Option::is_some) {
+    let numbers = numbers_in_book(s, &params["id"]);
+    if let Some(numbers) = numbers.filter(|numbers| numbers.iter().all(Option::is_some)) {
         params["numbers"] = json!(numbers);
     }
 }
@@ -1594,7 +1599,9 @@ fn read_book(s: &mut AppState) {
     let voice = role_voice(s, Role::Narrator).map(|v| v.id.clone());
     let mut params = json!({ "id": id, "voice_id": voice });
     settings_now(s, &mut params);
-    places_now(s, &mut params);
+    if let Some(numbers) = numbers_in_book(s, &params["id"]) {
+        params["numbers"] = json!(numbers);
+    }
     turn::add(s, Step::Add, params, Some(json!(chapters)), audio_s);
 }
 
@@ -1884,11 +1891,30 @@ fn ask_text(s: &mut AppState, id: &str, path: PathBuf, how: FromBook) {
     }
 }
 
+/// The chapters of a book in the order of its M4B; those of an old one in the order of the open document, by the
+/// engine's rule: it has every chapter, each at the place the book knows, if any.
+fn in_order<'a>(book: &'a Value, draft: Option<&Draft>) -> Vec<&'a Value> {
+    let mut rows: Vec<&Value> = book["chapter_list"].as_array().into_iter().flatten().collect();
+    let keys: Vec<u64> = rows.iter().map(|row| text_key(row["text"].as_str().unwrap_or_default())).collect();
+    let places = draft.map_or_else(Vec::new, |d| places_in(d, &keys));
+    let fits = |(row, place): (&&Value, &Option<u64>)| {
+        place.is_some() && row["number"].as_u64().is_none_or(|n| Some(n) == *place)
+    };
+    let is_old = rows.iter().any(|row| row["number"].is_null());
+    if is_old && !places.is_empty() && rows.iter().zip(&places).all(fits) {
+        let mut placed: Vec<_> = places.into_iter().zip(rows).collect();
+        placed.sort_by_key(|(place, _)| *place);
+        return placed.into_iter().map(|(_, row)| row).collect();
+    }
+    let number = |row: &Value| row["number"].as_u64().or_else(|| Some(row["index"].as_u64()? + 1));
+    rows.sort_by_key(|row| (number(row), row["after"].as_i64().unwrap_or(0)));
+    rows
+}
+
 fn open_from_book(s: &mut AppState, book: &Value, path: PathBuf, how: FromBook) {
     let Ok(b) = serde_json::from_value::<BookSummary>(book.clone()) else { return };
-    let mut rows: Vec<&Value> = book["chapter_list"].as_array().into_iter().flatten().collect();
-    // As the engine joins the M4B: a chapter without a place counts by its index.
-    rows.sort_by_key(|row| row["number"].as_u64().or_else(|| Some(row["index"].as_u64()? + 1)));
+    let of_book = s.book.draft.as_ref().filter(|d| d.book_id.as_deref() == Some(b.id.as_str()));
+    let rows = in_order(book, of_book);
     let chapters: Vec<DraftChapter> = rows
         .iter()
         .map(|row| {
@@ -1904,7 +1930,6 @@ fn open_from_book(s: &mut AppState, book: &Value, path: PathBuf, how: FromBook) 
             }
         })
         .collect();
-    let of_book = s.book.draft.as_ref().filter(|d| d.book_id.as_deref() == Some(b.id.as_str()));
     let file = of_book.map(|d| d.file.clone()).unwrap_or_else(|| TextImport {
         name: copied_from(&path).and_then(|p| Some(p.file_name()?.to_string_lossy().into_owned())).unwrap_or_default(),
         format: b.format.clone().unwrap_or_default(),
@@ -4866,6 +4891,47 @@ mod commercial_tests {
         assert_eq!(start_blocker(&s), Some(t("licence.choose_voice")));
         assert!(s.book.recent.iter().any(|b| b.id == id), "the Personal book stays");
         assert!(same_file_book(&s).is_none(), "the copy is a book of its own");
+    }
+
+    /// The titles of a Commercial copy whose book has these chapters, each with its place in the book's own order.
+    fn copied(chapters: &[(u32, Option<u32>)], list: &[u32]) -> String {
+        let mut s = scene("licence-greyed-books");
+        let text = |n: u32| format!("The words of {n}.");
+        let d = s.book.draft.as_mut().unwrap();
+        d.chapters = list
+            .iter()
+            .map(|n| DraftChapter { text: text(*n), key: OnceLock::new(), ..d.chapters[0].clone() })
+            .collect();
+        let mut book = personal_book(&s);
+        let row = |(at, (n, place)): (usize, &(u32, Option<u32>))| json!({ "index": at, "title": n.to_string(), "text": text(*n), "number": place, "after": 0 });
+        book["chapter_list"] = chapters.iter().enumerate().map(row).collect();
+        commercial_copy(&mut s);
+        answer(&mut s, book);
+        s.book.draft.as_ref().unwrap().chapters.iter().map(|c| c.title.as_str()).collect::<Vec<_>>().join(" ")
+    }
+
+    #[test]
+    fn the_commercial_copy_of_an_old_book_has_the_documents_order() {
+        let old = [(3, None), (5, None), (1, Some(1)), (2, Some(2)), (4, Some(4)), (6, Some(6))];
+        assert_eq!(copied(&old, &[1, 2, 3, 4, 5, 6, 7]), "1 2 3 4 5 6");
+        let as_joined = "3 1 5 2 4 6";
+        assert_eq!(copied(&old, &[1, 2, 4, 5, 6]), as_joined, "one is not in the list");
+        assert_eq!(copied(&old, &[7, 1, 2, 3, 4, 5, 6]), as_joined, "the list is not the one it was read from");
+        assert_eq!(copied(&old, &[1, 2, 3, 4, 5, 6, 3]), as_joined, "one is in it twice");
+        let numbered = [(1, Some(1)), (2, Some(2)), (3, Some(3))];
+        assert_eq!(copied(&numbered, &[3, 2, 1]), "1 2 3", "it has places");
+    }
+
+    #[test]
+    fn a_commercial_copy_keeps_chapters_gone_from_the_list_where_the_m4b_has_them() {
+        let mut s = scene("licence-greyed-books");
+        let mut book = personal_book(&s);
+        let row = |at: usize, title: &str, number: u32, after: i32| json!({ "index": at, "title": title, "text": title, "number": number, "after": after });
+        book["chapter_list"] = json!([row(0, "C", 1, 1), row(1, "B", 1, 0), row(2, "A", 1, -1)]);
+        commercial_copy(&mut s);
+        answer(&mut s, book);
+        let titles: Vec<_> = s.book.draft.as_ref().unwrap().chapters.iter().map(|c| c.title.as_str()).collect();
+        assert_eq!(titles, ["A", "B", "C"]);
     }
 
     #[test]
