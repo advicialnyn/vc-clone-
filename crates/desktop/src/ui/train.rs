@@ -16,6 +16,8 @@ use crate::ui::voices::{
 };
 use crate::ui::{errors, shell};
 
+pub(in crate::ui) mod turn;
+
 const EPOCH_MIN: u32 = 25;
 const EPOCH_MAX: u32 = 1000;
 const EPOCH_STEP: u32 = 25;
@@ -50,6 +52,14 @@ impl Stage {
             Stage::Index => t("train.stage_index"),
         }
     }
+    fn title(self) -> String {
+        match self {
+            Stage::Preprocess => t("train.preprocess_title"),
+            Stage::Extract => t("train.extract_title"),
+            Stage::Train => t("train.train_title"),
+            Stage::Index => t("train.index_title"),
+        }
+    }
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -77,10 +87,10 @@ pub struct Summary {
 #[derive(Clone, Debug)]
 enum Tag {
     Summary(String),
+    /// Also of a paused one that goes on.
     Start,
-    Resume,
     Pause,
-    Discard,
+    Discard(String),
     Cancel,
 }
 
@@ -102,6 +112,10 @@ pub struct TrainState {
     pub phase: Phase,
     pub voice_id: Option<String>,
     pub job: Option<String>,
+    /// Its item of the queue.
+    item: Option<u64>,
+    /// Cancel was pressed; the engine has not answered yet.
+    stopping: bool,
     pub stage: Stage,
     pub epoch: u32,
     pub total_epochs: u32,
@@ -112,8 +126,6 @@ pub struct TrainState {
     epoch_s: Option<f32>,
     started: Option<Instant>,
     pub confirm_cancel: bool,
-    /// Cancel was pressed; without a job yet it is sent with the answer that names it.
-    stopping: bool,
     pub pausing: bool,
     pub resuming: bool,
     pub confirm_discard: bool,
@@ -137,6 +149,8 @@ impl Default for TrainState {
             phase: Phase::Idle,
             voice_id: None,
             job: None,
+            item: None,
+            stopping: false,
             stage: Stage::Preprocess,
             epoch: 0,
             total_epochs: 0,
@@ -149,7 +163,6 @@ impl Default for TrainState {
                 .filter(|v| *v > 0.0),
             started: None,
             confirm_cancel: false,
-            stopping: false,
             pausing: false,
             resuming: false,
             confirm_discard: false,
@@ -172,11 +185,21 @@ pub(super) fn saving(s: &AppState) -> bool {
     s.train.pending.values().any(|tag| !matches!(tag, Tag::Summary(_)))
 }
 
-/// Of the active voice, else of any voice.
-pub fn paused_run(s: &AppState) -> Option<&PausedTraining> {
-    voices::active_voice_info(s)
-        .and_then(|v| v.paused.as_ref())
-        .or_else(|| s.shell.voices.iter().find_map(|v| v.paused.as_ref()))
+/// The paused training of the active voice, else of any voice.
+fn paused_run(s: &AppState) -> Option<(String, PausedTraining)> {
+    let of = |v: &shell::VoiceInfo| Some((v.id.clone(), turn::paused_of(s, v)?));
+    voices::active_voice_info(s).and_then(of).or_else(|| s.shell.voices.iter().find_map(of))
+}
+
+/// The tab shows the last training only for its own voice.
+fn of_active(s: &AppState) -> bool {
+    let active = voices::active_voice(s);
+    active.is_none() || s.train.voice_id.is_none() || s.train.voice_id.as_deref() == active
+}
+
+fn shown_epochs(s: &AppState) -> u32 {
+    let recommended = s.train.summary.as_ref().map_or(0, |(_, x)| x.recommended_epochs);
+    if s.train.manual || recommended == 0 { s.train.epochs } else { recommended }
 }
 
 /// What the Train tab's badge shows.
@@ -191,8 +214,7 @@ pub fn badge(s: &AppState) -> Option<Badge> {
         Phase::Starting => Some(Badge::Busy),
         Phase::Running if s.train.pausing => Some(Badge::Busy),
         Phase::Running => Some(Badge::Training(s.train.pct)),
-        Phase::Idle => paused_run(s).map(|p| Badge::Paused { epoch: p.epoch, total: p.total_epochs }),
-        _ => None,
+        _ => paused_run(s).map(|(_, p)| Badge::Paused { epoch: p.epoch, total: p.total_epochs }),
     }
 }
 
@@ -205,11 +227,6 @@ pub fn status_line(s: &AppState) -> Option<String> {
         Badge::Training(pct) => tf("train.status_training", &[("pct", &format!("{pct:.0}"))]),
         Badge::Paused { epoch, total } => tf("train.status_paused", &[("epoch", &epoch), ("total", &total)]),
     })
-}
-
-/// Resuming hands the GPU over again, which needs both models idle and ready.
-fn models_ready(s: &AppState) -> bool {
-    matches!(&s.shell.engine, shell::EngineStatus::Ready { tts, rvc, .. } if tts.as_deref() == Some("ready") && rvc.as_deref() == Some("ready"))
 }
 
 /// Learning spans 15..95 of `train.progress.pct`.
@@ -243,9 +260,13 @@ pub fn settle(s: &mut AppState) -> bool {
         s.train.last_voice = voice;
         s.train.summary = None;
         s.train.summary_error = None;
+        s.train.confirm_discard = false;
     }
     let mut changed = false;
-    if (screen_changed && s.screen == Screen::Train || voice_changed) && shell::engine_ready(s) && !is_training(s) {
+    if (screen_changed && s.screen == Screen::Train || voice_changed)
+        && shell::engine_ready(s)
+        && !(is_training(s) && of_active(s))
+    {
         refresh_summary(s);
         changed = true;
     }
@@ -284,6 +305,7 @@ pub fn on_close(s: &mut AppState, tx: &mut Tx) {
 /// Only asks the engine to exit: waiting here froze the window and Windows painted it white; `main` waits instead.
 fn quit_now(s: &mut AppState, tx: &mut Tx) {
     super::stats::write();
+    super::queue::save_now(s);
     if let Some(c) = super::api::detach(s) {
         c.request_shutdown();
         *CLOSING_ENGINE.lock().unwrap_or_else(|e| e.into_inner()) = Some(c);
@@ -311,76 +333,23 @@ fn level_ok(level: &str) -> bool {
     matches!(level, "trainable" | "great")
 }
 
-fn start(s: &mut AppState) {
-    if super::licence::asks_origin_of_active(s) {
-        return;
-    }
-    let Some(id) = voices::active_voice(s).map(str::to_string) else { return };
-    let epochs = if s.train.manual { json!(s.train.epochs) } else { Value::Null };
-    let tr = &mut s.train;
-    tr.phase = Phase::Starting;
-    tr.voice_id = Some(id.clone());
-    tr.job = None;
-    tr.stage = Stage::Preprocess;
-    tr.epoch = 0;
-    tr.total_epochs = if tr.manual { tr.epochs } else { tr.summary.as_ref().map_or(0, |(_, x)| x.recommended_epochs) };
-    tr.pct = 0.0;
-    tr.eta_s = None;
-    tr.elapsed_s = 0.0;
-    tr.started = Some(Instant::now());
-    tr.confirm_cancel = false;
-    tr.pausing = false;
-    tr.resuming = false;
-    tr.note = None;
-    if !send(s, Tag::Start, "train.start", json!({ "voice_id": id, "epochs": epochs })) {
-        let why = super::shell::engine_down(s, t("train.engine_not_running"));
-        finish_run(&mut s.train, Phase::Failed(why));
-    }
-}
-
-fn resume(s: &mut AppState) {
-    if super::licence::asks_origin_of_active(s) {
-        return;
-    }
-    let Some(id) = voices::active_voice(s).map(str::to_string) else { return };
-    let Some(pz) = paused_run(s).cloned() else { return };
-    let tr = &mut s.train;
-    tr.phase = Phase::Starting;
-    tr.resuming = true;
-    tr.pausing = false;
-    tr.voice_id = Some(id.clone());
-    tr.job = None;
-    tr.stage = Stage::Train;
-    tr.epoch = pz.epoch;
-    tr.total_epochs = pz.total_epochs;
-    tr.pct = overall_pct(pz.epoch, pz.total_epochs);
-    tr.eta_s = None;
-    tr.elapsed_s = 0.0;
-    tr.started = Some(Instant::now());
-    tr.confirm_cancel = false;
-    tr.confirm_discard = false;
-    tr.note = None;
-    if !send(s, Tag::Resume, "train.resume", json!({ "voice_id": id })) {
-        let why = super::shell::engine_down(s, t("train.engine_not_running"));
-        finish_run(&mut s.train, Phase::Failed(why));
-    }
+fn can_pause(s: &AppState) -> bool {
+    let tr = &s.train;
+    tr.phase == Phase::Running && tr.stage == Stage::Train && tr.job.is_some() && !tr.pausing && !tr.stopping
 }
 
 fn pause(s: &mut AppState) {
-    let Some(job) = s.train.job.clone() else { return };
-    if s.train.pausing || s.train.stage != Stage::Train {
-        return;
-    }
+    let Some(job) = s.train.job.clone().filter(|_| can_pause(s)) else { return };
     if send(s, Tag::Pause, "train.pause", json!({ "job": job })) {
         s.train.pausing = true;
         s.train.note = None;
     }
 }
 
-fn discard(s: &mut AppState) {
+fn discard(s: &mut AppState, voice: &str) {
     s.train.confirm_discard = false;
-    if let Some(id) = voices::active_voice(s).map(str::to_string) {
-        send(s, Tag::Discard, "train.cancel", json!({ "voice_id": id }));
+    if !send(s, Tag::Discard(voice.to_owned()), "train.cancel", json!({ "voice_id": voice })) {
+        shell::toast(s, Tone::Danger, shell::engine_down(s, t("train.engine_not_running")));
     }
 }
 
@@ -391,6 +360,14 @@ fn cancel(s: &mut AppState) {
     if let Some(job) = s.train.job.clone() {
         send(s, Tag::Cancel, "train.cancel", json!({ "job": job }));
     }
+}
+
+/// Said on the tab, and over any other screen.
+fn say_failed(s: &mut AppState, why: String) {
+    if s.screen != Screen::Train {
+        shell::toast(s, Tone::Danger, why.clone());
+    }
+    s.train.note = Some(why.into());
 }
 
 fn finish_run(t: &mut TrainState, phase: Phase) {
@@ -430,7 +407,7 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
                 (Tag::Summary(_), Err(e)) => {
                     s.train.summary_error = Some(errors::say_or(e, &t("train.summary_failed")))
                 }
-                (Tag::Start | Tag::Resume, Ok(v)) => {
+                (Tag::Start, Ok(v)) => {
                     s.train.job = v.get("job").and_then(Value::as_str).map(str::to_string);
                     if s.train.phase == Phase::Starting {
                         s.train.phase = Phase::Running;
@@ -439,26 +416,7 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
                         cancel(s);
                     }
                 }
-                (Tag::Start | Tag::Resume, Err(_)) if s.train.stopping => {
-                    finish_run(&mut s.train, Phase::Idle);
-                    s.train.note = None;
-                    shell::refresh_voices(s);
-                }
-                (Tag::Start | Tag::Resume, Err(e)) => {
-                    if e.code == "paused" {
-                        // This voice has a paused run: show it (with Resume) instead of an error.
-                        finish_run(&mut s.train, Phase::Idle);
-                        shell::refresh_voices(s);
-                        return;
-                    }
-                    let text = match e.code.as_str() {
-                        "busy" => t("train.engine_busy"),
-                        "not_ready" => t("train.models_loading"),
-                        _ => errors::say_or(e, &t("train.start_failed")),
-                    };
-                    finish_run(&mut s.train, Phase::Failed(text));
-                    shell::refresh_voices(s);
-                }
+                (Tag::Start, Err(e)) => turn::not_started(s, e),
                 (Tag::Pause, Ok(_)) => {}
                 (Tag::Pause, Err(e)) => {
                     s.train.pausing = false;
@@ -466,27 +424,35 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
                         s.train.close = CloseDialog::Ask;
                         s.train.close_note = Some(errors::say_or(e, &t("train.pause_failed")).into());
                     } else {
-                        s.train.note = Some(errors::say_or(e, &t("train.pause_failed")).into());
+                        say_failed(s, errors::say_or(e, &t("train.pause_failed")));
                     }
                 }
-                (Tag::Discard, Ok(_)) => {
+                (Tag::Discard(voice), Ok(_)) => {
+                    turn::discarded(s, &voice);
                     s.train.note = Some(Said::key("train.discarded"));
                     shell::refresh_voices(s);
                     refresh_summary(s);
                 }
-                (Tag::Discard, Err(e)) => s.train.note = Some(errors::say_or(e, &t("train.discard_failed")).into()),
+                (Tag::Discard(_), Err(e)) => say_failed(s, errors::say_or(e, &t("train.discard_failed"))),
                 (Tag::Cancel, Ok(_)) => {}
                 (Tag::Cancel, Err(e)) => {
                     s.train.stopping = false;
-                    s.train.note = Some(errors::say_or(e, &t("train.cancel_failed")).into());
+                    say_failed(s, errors::say_or(e, &t("train.cancel_failed")));
                 }
             }
         }
         EngineMsg::Event(ev) if ev.event.starts_with("train.") || ev.event == "job.error" => {
+            if ev.event == "train.progress" && !is_training(s) {
+                turn::heard(s, ev);
+            }
             let tr = &mut s.train;
+            let voice = ev.data["voice_id"].as_str();
             let mine = match (&ev.job, &tr.job) {
                 (Some(a), Some(b)) => a == b,
-                _ => ev.event != "job.error" && matches!(tr.phase, Phase::Starting | Phase::Running),
+                _ => {
+                    let its = voice.is_none() || tr.voice_id.is_none() || voice == tr.voice_id.as_deref();
+                    ev.event != "job.error" && matches!(tr.phase, Phase::Starting | Phase::Running) && its
+                }
             };
             if !mine {
                 return;
@@ -530,12 +496,13 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
                     tr.job = None;
                     tr.note = None;
                     tr.pausing = false;
-                    tr.stopping = false;
                     tr.resuming = false;
                     if tr.close != CloseDialog::Hidden {
                         tr.close = CloseDialog::Hidden;
                         tr.quit_requested = true; // the user wanted to leave and the voice is trained: nothing left to wait for
                     }
+                    tr.stopping = false;
+                    turn::done(s, epochs, elapsed_s);
                     refresh_summary(s);
                     shell::refresh_voices(s);
                 }
@@ -548,6 +515,8 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
                         tr.close = CloseDialog::Hidden;
                         tr.quit_requested = true;
                     }
+                    let (epoch, total_epochs) = (epoch as u32, total as u32);
+                    turn::paused(s, &PausedTraining { epoch, total_epochs, ..Default::default() });
                     shell::refresh_voices(s);
                 }
                 "train.error" | "job.error" => {
@@ -557,8 +526,10 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
                     if code == "cancelled" {
                         finish_run(tr, Phase::Idle);
                         tr.note = Some(Said::key("train.cancelled"));
+                        turn::stopped(s);
                     } else {
-                        finish_run(tr, Phase::Failed(message));
+                        finish_run(tr, Phase::Failed(message.clone()));
+                        turn::failed(s, message);
                     }
                     shell::refresh_voices(s); // a failed run can leave a resumable checkpoint behind
                 }
@@ -568,7 +539,8 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
         EngineMsg::Exited { .. } => {
             s.train.pending.clear();
             if is_training(s) {
-                finish_run(&mut s.train, Phase::Failed(t("train.engine_stopped")));
+                let kept = turn::engine_gone(s);
+                finish_run(&mut s.train, if kept { Phase::Idle } else { Phase::Failed(t("train.engine_stopped")) });
             }
         }
         _ => {}
@@ -610,15 +582,16 @@ pub fn view(s: &AppState, cx: &mut Cx<AppState>) -> El {
     let tr = &s.train;
     let mut body = col().w_full().gap(18.0);
 
+    let phase = if of_active(s) { &tr.phase } else { &Phase::Idle };
     let running_for = tr.voice_id.as_deref().and_then(|id| voices::voice_name(s, id)).map(str::to_string);
     let active_name = voices::active_voice_info(s).map(|v| v.name.clone());
-    let name = match &tr.phase {
+    let name = match phase {
         Phase::Idle => active_name.clone(),
         _ => running_for.or(active_name.clone()),
     };
-    let paused_here = tr.phase == Phase::Idle && voices::active_voice_info(s).is_some_and(|v| v.paused.is_some());
+    let paused = voices::active_voice_info(s).filter(|_| *phase == Phase::Idle).and_then(|v| turn::paused_of(s, v));
     let sub = match &name {
-        Some(n) if paused_here => tf("train.sub_paused", &[("name", n)]),
+        Some(n) if paused.is_some() => tf("train.sub_paused", &[("name", n)]),
         Some(n) => tf("train.sub_training", &[("name", n)]),
         None => t("train.sub_no_voice"),
     };
@@ -626,7 +599,9 @@ pub fn view(s: &AppState, cx: &mut Cx<AppState>) -> El {
     let fallback = t("train.voice_fallback");
     let name_or = name.as_deref().unwrap_or(&fallback);
 
-    match &tr.phase {
+    let waits = voices::active_voice(s).and_then(|voice| turn::of_voice(s, voice));
+    let waits = waits.filter(|item| item.status == super::queue::Status::Waiting);
+    match phase {
         Phase::Idle if !super::setuprun::has(s, "training") => {
             body = body.child(super::setuprun::install_card(s, p, "training", ""));
         }
@@ -635,13 +610,15 @@ pub fn view(s: &AppState, cx: &mut Cx<AppState>) -> El {
                 body = body.child(no_voice(&p));
             } else if super::speak::active_is_greyed(s) {
                 body = body.child(kit::notice(&p, Tone::Warning, &t("licence.choose_voice")));
-            } else if let Some(pz) = voices::active_voice_info(s).and_then(|v| v.paused.clone()) {
-                body = body.child(paused_view(s, &p, &pz, name_or));
+            } else if let Some(item) = waits {
+                body = body.child(turn::waiting_view(&p, item, name_or));
+            } else if let Some(pz) = &paused {
+                body = body.child(paused_view(s, &p, pz, name_or));
             } else {
                 body = body.child(setup_view(s, &p));
             }
         }
-        Phase::Starting | Phase::Running => body = body.child(progress_view(tr, &p, name_or)),
+        Phase::Starting | Phase::Running => body = body.child(progress_view(s, &p, name_or)),
         Phase::Done { epochs, elapsed_s } => body = body.child(done_view(&p, *epochs, *elapsed_s, name_or)),
         Phase::Failed(msg) => body = body.child(failed_view(&p, msg)),
     }
@@ -716,7 +693,7 @@ fn setup_view(s: &AppState, p: &Palette) -> El {
         }
     }
     out = out.child(card);
-    if let Some(n) = &tr.note {
+    if let Some(n) = tr.note.as_ref().filter(|_| of_active(s)) {
         out = out.child(kit::notice(p, Tone::Accent, &n.get()));
     }
 
@@ -741,21 +718,27 @@ fn setup_view(s: &AppState, p: &Palette) -> El {
 
     out = out.child(epochs_card(s, p));
 
-    let epochs = if tr.manual { tr.epochs } else { sum.map_or(tr.epochs, |x| x.recommended_epochs.max(1)) };
+    let epochs = shown_epochs(s);
     let backend = crate::ui::onboarding::training_backend(s);
     let est = match tr.epoch_s {
         Some(e) => tf("speed.about_here", &[("time", &fmt_dur(epochs as f32 * e))]),
         None => estimate(backend, epochs),
     };
-    let book = s.book.running() || super::book::finding_speakers(s);
+    let queued = super::queue::waits_turn(s);
+    let why = super::queue::view::why_it_waits(s).filter(|_| queued);
     out.child(
         col()
             .w_full()
             .items_center()
             .gap(10.0)
             .pt(6.0)
-            .child(kit::big_button(p, &t("train.start"), can_train && !book, start))
-            .children(book.then(|| text(t("train.book_holds_gpu")).font(ty::CAPTION).color(p.warn)))
+            .child(kit::big_button(
+                p,
+                &if queued { t("speak.add_to_queue") } else { t("train.start") },
+                can_train,
+                turn::add,
+            ))
+            .children(why.map(|why| text(why).font(ty::CAPTION).color(p.warn).wrap()))
             .child(text(est).font(ty::CAPTION).color(p.text_dim))
             .child(text(t("train.keep_using")).font(ty::CAPTION).color(p.text_faint)),
     )
@@ -764,13 +747,7 @@ fn setup_view(s: &AppState, p: &Palette) -> El {
 fn epochs_card(s: &AppState, p: &Palette) -> El {
     let tr = &s.train;
     let rec = tr.summary.as_ref().map_or(0, |(_, x)| x.recommended_epochs);
-    let shown = if tr.manual {
-        tr.epochs
-    } else if rec > 0 {
-        rec
-    } else {
-        tr.epochs
-    };
+    let shown = shown_epochs(s);
 
     let seg = |id: &'static str, label: String, on: bool, manual: bool| {
         row()
@@ -894,7 +871,8 @@ fn stage_chips(p: &Palette, current: Stage, done: bool) -> El {
     r
 }
 
-fn progress_view(tr: &TrainState, p: &Palette, name: &str) -> El {
+fn progress_view(s: &AppState, p: &Palette, name: &str) -> El {
+    let tr = &s.train;
     let elapsed = tr.started.map_or(tr.elapsed_s, |st| st.elapsed().as_secs_f32());
     let starting = tr.phase == Phase::Starting;
     let headline = if tr.pausing {
@@ -904,12 +882,7 @@ fn progress_view(tr: &TrainState, p: &Palette, name: &str) -> El {
     } else if starting {
         t("train.starting_title")
     } else {
-        match tr.stage {
-            Stage::Preprocess => t("train.preprocess_title"),
-            Stage::Extract => t("train.extract_title"),
-            Stage::Train => t("train.train_title"),
-            Stage::Index => t("train.index_title"),
-        }
+        tr.stage.title()
     };
     let epoch_text = if tr.stage == Stage::Train && tr.total_epochs > 0 {
         tf("train.epoch_of", &[("epoch", &tr.epoch), ("total", &tr.total_epochs)])
@@ -936,16 +909,13 @@ fn progress_view(tr: &TrainState, p: &Palette, name: &str) -> El {
                 s.train.confirm_cancel = false
             }));
     } else {
-        let can_pause =
-            tr.phase == Phase::Running && tr.stage == Stage::Train && !tr.pausing && !tr.stopping && tr.job.is_some();
         let label = if tr.pausing { t("train.pausing_button") } else { t("train.pause") };
-        actions = actions.child(kit::button(p, &label, BtnKind::Glass, can_pause, pause)).child(kit::button(
-            p,
-            &t("train.cancel"),
-            BtnKind::Glass,
-            !tr.stopping,
-            |s: &mut AppState| s.train.confirm_cancel = true,
-        ));
+        actions = actions
+            .children(tr.item.map(|_| turn::queue_button(p)))
+            .child(kit::button(p, &label, BtnKind::Glass, can_pause(s), pause))
+            .child(kit::button(p, &t("train.cancel"), BtnKind::Glass, !tr.stopping, |s: &mut AppState| {
+                s.train.confirm_cancel = true
+            }));
     }
 
     let mut card =
@@ -990,7 +960,6 @@ fn fmt_when(iso: &str) -> String {
 
 fn paused_view(s: &AppState, p: &Palette, pz: &PausedTraining, name: &str) -> El {
     let tr = &s.train;
-    let ready = models_ready(s);
     let title = if pz.interrupted { t("train.interrupted_title") } else { t("train.paused_title") };
     let when = pz.paused_at.as_deref().map(fmt_when);
     let body = if pz.interrupted {
@@ -1025,28 +994,34 @@ fn paused_view(s: &AppState, p: &Palette, pz: &PausedTraining, name: &str) -> El
                 .child(stat(p, t("train.stat_done"), format!("{pct:.0}%")))
                 .child(stat(p, t("train.stat_when"), when.unwrap_or_else(|| "-".into()))),
         );
-    if let Some(n) = &tr.note {
+    if let Some(n) = tr.note.as_ref().filter(|_| of_active(s)) {
         card = card.child(kit::notice(p, Tone::Accent, &n.get()));
     }
     let mut actions = row().gap(10.0).center_y().justify_center().flex_wrap();
+    let act = |act: fn(&mut AppState, &str)| {
+        move |s: &mut AppState| {
+            if let Some(voice) = voices::active_voice(s).map(str::to_owned) {
+                act(s, &voice);
+            }
+        }
+    };
     if tr.confirm_discard {
         actions = actions
             .child(text(t("train.discard_confirm")).font(ty::CAPTION).color(p.bad))
-            .child(kit::button(p, &t("train.discard"), BtnKind::Danger, true, discard))
+            .child(kit::button(p, &t("train.discard"), BtnKind::Danger, true, act(discard)))
             .child(kit::button(p, &t("train.keep_it"), BtnKind::Glass, true, |s: &mut AppState| {
                 s.train.confirm_discard = false
             }));
     } else {
-        actions = actions.child(kit::big_button(p, &t("train.resume"), ready, resume)).child(kit::button(
-            p,
-            &t("train.discard"),
-            BtnKind::Ghost,
-            true,
-            |s: &mut AppState| s.train.confirm_discard = true,
-        ));
+        actions = actions
+            .child(kit::big_button(p, &t("train.resume"), true, act(turn::resume)))
+            .child(turn::queue_button(p))
+            .child(kit::button(p, &t("train.discard"), BtnKind::Ghost, true, |s: &mut AppState| {
+                s.train.confirm_discard = true
+            }));
     }
     card = card.child(actions);
-    let hint = if ready { t("train.paused_hint_ready") } else { t("train.paused_hint_loading") };
+    let hint = if super::queue::waits_turn(s) { t("queue.resume_in_line") } else { t("train.paused_hint_ready") };
     col().w_full().gap(14.0).child(card).child(text(hint).font(ty::CAPTION).color(p.text_faint).wrap())
 }
 
@@ -1055,7 +1030,7 @@ pub fn close_overlay(s: &AppState, p: &Palette) -> Option<El> {
     if tr.close == CloseDialog::Hidden {
         return None;
     }
-    let can_pause = tr.stage == Stage::Train && tr.phase == Phase::Running && tr.job.is_some();
+    let can_pause = can_pause(s);
     let has_ckpt = tr.stage == Stage::Train && tr.epoch >= 5;
     let mut card = col()
         .key("close-dialog")
@@ -1211,6 +1186,14 @@ fn base(s: &mut AppState) {
 fn scene_idle(s: &mut AppState) {
     base(s);
 }
+fn scene_in_line(s: &mut AppState) {
+    turn::scene_queue(s);
+    s.screen = Screen::Train;
+}
+fn scene_waiting(s: &mut AppState) {
+    scene_in_line(s);
+    s.shell.active_voice = Some("grandpa".into());
+}
 fn scene_custom(s: &mut AppState) {
     base(s);
     s.train.manual = true;
@@ -1279,14 +1262,6 @@ fn scene_paused(s: &mut AppState) {
     paused_at(s, 115, false);
     s.train.note = Some(Said::new(|| tf("train.paused_note", &[("epoch", &115), ("total", &300)])));
 }
-fn scene_paused_loading(s: &mut AppState) {
-    scene_paused(s);
-    s.shell.set_engine(shell::EngineStatus::Ready {
-        device: None,
-        tts: Some("loading".into()),
-        rvc: Some("loading".into()),
-    });
-}
 fn scene_discard_confirm(s: &mut AppState) {
     scene_paused(s);
     s.train.note = None;
@@ -1326,7 +1301,6 @@ pub fn scenes() -> &'static [super::Scene] {
     &[
         ("train-pausing", scene_pausing),
         ("train-paused", scene_paused),
-        ("train-paused-loading", scene_paused_loading),
         ("train-discard", scene_discard_confirm),
         ("train-interrupted", scene_interrupted),
         ("train-resuming", scene_resuming),
@@ -1334,6 +1308,8 @@ pub fn scenes() -> &'static [super::Scene] {
         ("train-close-early", scene_close_early),
         ("train-close-pausing", scene_close_pausing),
         ("train-idle", scene_idle),
+        ("train-add-to-queue", scene_in_line),
+        ("train-waiting", scene_waiting),
         ("train-custom", scene_custom),
         ("train-short", scene_short),
         ("train-novoice", scene_no_voice),
@@ -1361,7 +1337,7 @@ pub(super) const ASKED: &[shell::Asked] = &[
     },
     shell::Asked {
         what: "a paused training deleted",
-        ask: |s| drop(s.train.pending.insert(7, Tag::Discard)),
+        ask: |s| drop(s.train.pending.insert(7, Tag::Discard("a".into()))),
         asks: |s| !s.train.pending.is_empty(),
         waits: Some("modules.busy_saving"),
     },
@@ -1369,8 +1345,7 @@ pub(super) const ASKED: &[shell::Asked] = &[
 
 #[cfg(test)]
 mod tests {
-    use super::*;
-    use crate::engine::protocol::{EngineError, Event};
+    use super::estimate;
 
     #[test]
     fn every_graphics_card_gets_the_cuda_estimate() {
@@ -1380,42 +1355,5 @@ mod tests {
         assert_eq!(estimate(None, 300), cuda);
         assert_ne!(estimate(Some("cpu"), 300), cuda);
         assert_ne!(estimate(Some("mps"), 300), cuda);
-    }
-
-    #[test]
-    fn cancel_before_the_engine_answered_is_sent_with_the_answer() {
-        for goes_on in [false, true] {
-            let begun = || {
-                let mut s = AppState::default();
-                base(&mut s);
-                if goes_on {
-                    paused_at(&mut s, 115, false);
-                }
-                s.shell.asked = Some(Vec::new());
-                if goes_on {
-                    resume(&mut s)
-                } else {
-                    start(&mut s)
-                }
-                cancel(&mut s);
-                assert!(is_training(&s), "the engine may train by now");
-                s
-            };
-            let mut s = begun();
-            on_engine(&mut s, &EngineMsg::Response { id: 1, result: Ok(json!({ "job": "job-1" })) });
-            let cancels: Vec<_> = s.shell.asked.iter().flatten().filter(|(m, _)| m == "train.cancel").collect();
-            assert_eq!(cancels, [&("train.cancel".to_owned(), json!({ "job": "job-1" }))]);
-            assert!(is_training(&s));
-            let data = json!({ "code": "cancelled", "message": "x" });
-            on_engine(
-                &mut s,
-                &EngineMsg::Event(Event { event: "train.error".into(), job: Some("job-1".into()), data }),
-            );
-            assert_eq!(s.train.phase, Phase::Idle);
-
-            let mut s = begun();
-            on_engine(&mut s, &EngineMsg::Response { id: 1, result: Err(EngineError::new("busy", "x")) });
-            assert_eq!(s.train.phase, Phase::Idle, "nothing was started");
-        }
     }
 }

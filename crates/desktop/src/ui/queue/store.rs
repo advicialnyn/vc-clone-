@@ -188,10 +188,19 @@ fn wait_again(file: File, engine_stopped: &str) -> File {
     queue.file()
 }
 
+static NEWEST: Mutex<Option<(Place, File)>> = Mutex::new(None);
+static WRITING: Mutex<()> = Mutex::new(());
+
+pub fn save_last(place: Place, file: File) {
+    let _one = WRITING.lock().unwrap_or_else(|e| e.into_inner());
+    NEWEST.lock().unwrap_or_else(|e| e.into_inner()).take();
+    if let Err(e) = save(&place, file) {
+        eprintln!("mimvox: the queue could not be saved: {e}");
+    }
+}
+
 /// Two writes at once would share one `.part` file, and an older queue could land last.
 pub fn save_in_background(place: Place, file: File, failed: impl FnOnce() + Send + 'static) {
-    static NEWEST: Mutex<Option<(Place, File)>> = Mutex::new(None);
-    static WRITING: Mutex<()> = Mutex::new(());
     *NEWEST.lock().unwrap_or_else(|e| e.into_inner()) = Some((place, file));
     std::thread::spawn(move || {
         let _one = WRITING.lock().unwrap_or_else(|e| e.into_inner());

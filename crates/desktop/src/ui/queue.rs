@@ -7,7 +7,7 @@ pub mod view;
 
 use super::components::Tone;
 use super::shell::{self, EngineStatus};
-use super::{book, events, history, modules, playbar, receiver, redub, speak};
+use super::{book, events, history, modules, playbar, receiver, redub, speak, train};
 use crate::engine::EngineMsg;
 use crate::engine::path::FullPath;
 use crate::engine::protocol::NativeVoice;
@@ -45,6 +45,7 @@ pub enum Kind {
     Book,
     /// A job of the Edit tab.
     Dub,
+    Train,
 }
 
 /// Speak's choice of the English accent, which `params` leave out where it does not apply.
@@ -629,8 +630,18 @@ pub fn pump(s: &mut AppState) -> bool {
     changed
 }
 
+/// Written before it returns: the app is about to close.
+pub fn save_now(s: &mut AppState) {
+    if !s.shell.scripted()
+        && let Some((place, file)) = s.queue.take_save(store::path)
+    {
+        store::save_last(place, file);
+    }
+}
+
 pub fn settle(s: &mut AppState) -> bool {
-    let read = !s.shell.scripted() && s.queue.follow(&s.shell.data_dir, store::path);
+    let mut read = !s.shell.scripted() && s.queue.follow(&s.shell.data_dir, store::path);
+    read |= train::turn::listed(s);
     let started = pump(s);
     if !s.shell.scripted()
         && let Some((place, file)) = s.queue.take_save(store::path)

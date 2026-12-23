@@ -90,6 +90,11 @@ pub(in crate::ui) fn paused_note(s: &AppState) -> Option<String> {
     })
 }
 
+/// Why what is added now does not start.
+pub(in crate::ui) fn why_it_waits(s: &AppState) -> Option<String> {
+    paused_note(s).or_else(|| modules::busy_job(s).map(|why| tf("queue.waits_for", &[("why", &why)])))
+}
+
 fn waits_for(s: &AppState) -> Option<String> {
     let ready = matches!(s.shell.engine, EngineStatus::Ready { .. });
     let waits = ready && !s.queue.paused && s.queue.running().is_none() && s.queue.first_waiting().is_some();
@@ -796,6 +801,22 @@ fn scene_edits(s: &mut AppState) {
     demo_book(s, "The Time Machine", "Sage", None);
 }
 
+pub(in crate::ui) fn demo_text(s: &mut AppState) {
+    demo_waiting(s);
+    let last = s.queue.items.last().map(|i| i.id);
+    s.queue.items.retain(|i| i.kind != Kind::Speak || Some(i.id) == last);
+}
+
+fn scene_trainings(s: &mut AppState) {
+    train::turn::scene_queue(s);
+    s.screen = Screen::Queue;
+}
+
+fn scene_discard(s: &mut AppState) {
+    scene_trainings(s);
+    s.queue.asks = s.queue.items.iter().find(|i| i.goes_on()).map(|i| Ask::Remove(i.id));
+}
+
 fn scene_remove_lines(s: &mut AppState) {
     scene_edits(s);
     s.queue.asks = s.queue.items.iter().find(|i| i.needed()).map(|i| Ask::Remove(i.id));
@@ -938,6 +959,8 @@ pub fn scenes() -> &'static [crate::ui::Scene] {
         ("queue_books", scene_books),
         ("queue_edits", scene_edits),
         ("queue_remove_lines", scene_remove_lines),
+        ("queue_trainings", scene_trainings),
+        ("queue_discard_training", scene_discard),
         ("queue_books_commercial", scene_books_commercial),
         ("queue_books_other_voice", scene_books_other_voice),
         ("queue_paused", scene_paused),

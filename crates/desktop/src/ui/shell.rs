@@ -1567,7 +1567,16 @@ fn tabs(s: &AppState, p: Palette, compact: bool, names_only: bool) -> El {
         if screen == Screen::Record
             && let (Some(line), Some(badge)) = (super::train::status_line(s), super::train::badge(s))
         {
-            tab = tab.gap(5.0).child(train_badge(p, &line, &badge, on, compact));
+            let pill = train_badge(p, &badge, on, compact);
+            tab = tab.gap(5.0).child(match super::train::turn::badge_action(s) {
+                Some(action) => pill
+                    .role("button")
+                    .label(format!("{line} · {action}"))
+                    .help(action)
+                    .focusable(true)
+                    .on_press(super::train::turn::press_badge),
+                None => pill.role("status").label(line),
+            });
         }
         strip = strip.child(tab);
     }
@@ -1600,20 +1609,15 @@ fn tabs(s: &AppState, p: Palette, compact: bool, names_only: bool) -> El {
     bar.child(lens).child(strip)
 }
 
-fn train_badge(p: Palette, line: &str, badge: &super::train::Badge, on_lens: bool, compact: bool) -> El {
+fn train_badge(p: Palette, badge: &super::train::Badge, on_lens: bool, compact: bool) -> El {
     use super::train::Badge;
     let paused = matches!(badge, Badge::Paused { .. });
     let label = badge_label(badge);
-    let mut pill = row()
-        .key("train-badge")
-        .role("status")
-        .label(line.to_owned())
-        .h(18.0)
-        .px(6.0)
-        .gap(3.0)
-        .center()
-        .radius(9.0)
-        .fill(if on_lens { p.on_accent.alpha(0.85) } else { p.accent.alpha(0.2) });
+    let mut pill = row().key("train-badge").h(18.0).px(6.0).gap(3.0).center().radius(9.0).fill(if on_lens {
+        p.on_accent.alpha(0.85)
+    } else {
+        p.accent.alpha(0.2)
+    });
     if paused {
         pill = pill.child(icon_el(&icons::PAUSE, 11.0, p.accent).a11y_hidden());
         if compact {
