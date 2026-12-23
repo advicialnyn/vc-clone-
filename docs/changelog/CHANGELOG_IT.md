@@ -118,9 +118,9 @@
   parlato per questo, così un libro, un doppiaggio o un testo lungo si crea su più computer insieme. Sull'altro computer
   attiva **Aiuta un altro Mimvox** e incolla qui l'indirizzo che mostra, in **Impostazioni** > **Altri computer**. I
   testi e la clip della voce gli arrivano su una connessione cifrata. Se scompare, il lavoro continua qui. Entrambi i
-  computer avvisano quando un firewall può essere d'ostacolo. Per usare altri computer, questo ha bisogno della licenza
-  commerciale: ne basta una per quanti ne vuoi, e quelli che aiutano non ne hanno bisogno. Una seconda scheda grafica
-  non ha bisogno di licenza.
+  computer avvisano quando un firewall può essere d'ostacolo. Dalla maggior parte delle altre reti basta il codice. Per
+  usare altri computer, questo ha bisogno della licenza commerciale: ne basta una per quanti ne vuoi, e quelli che
+  aiutano non ne hanno bisogno. Una seconda scheda grafica non ha bisogno di licenza.
 * **Aiuto da un computer senza schermo:** `mimvox-server receive` fa lo stesso su un server, e così l'immagine Docker.
 * **Un modello che non si è avviato non risulta più non installato:** quando OmniVoice era installato ma non si
   caricava, Mimvox diceva che non era installato. Ora dice che il modello non si è avviato.

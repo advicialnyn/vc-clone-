@@ -107,8 +107,9 @@
   this one, so a book, a dub or a long text is made on several at once. On the other computer, turn on **Use this
   computer to help another Mimvox**, then paste the address it shows into **Settings** > **Other computers** on this
   one. The texts and the voice's clip go to it over an encrypted connection. When it goes away, the work goes on here.
-  Both computers say when a firewall may be in the way. Other computers need the commercial licence on this one: one
-  licence for any number of them, and none on the computers that help. A second graphics card needs no licence.
+  Both computers say when a firewall may be in the way. From most other networks its code alone is enough. Other
+  computers need the commercial licence on this one: one licence for any number of them, and none on the computers that
+  help. A second graphics card needs no licence.
 * **Help from a computer without a screen:** `mimvox-server receive` does the same on a server, and so does the Docker
   image.
 * **A model that did not start is no longer called not installed:** when OmniVoice was installed but failed to load,

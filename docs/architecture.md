@@ -182,7 +182,7 @@ Details, limits and error codes: [the engine protocol](protocol/09-http-api.md).
 flowchart LR
     E["Host's engine<br/>lanes.py"] -- "blocks" --> L["its own voice models"]
     E -- "JSON lines" --> K["mimvox-server link<br/>one per receiver"]
-    K -- "TCP 7862, encrypted" --> R["Receiver<br/>the app or mimvox-server receive"]
+    K -- "TCP 7862, or UDP straight through the routers, encrypted" --> R["Receiver<br/>the app or mimvox-server receive"]
     R -- "block.synth" --> B["Receiver's engine"]
 ```
 
@@ -198,6 +198,9 @@ flowchart LR
   it the port gives no answer. A receiver works for one host at a time.
 - **Licence.** Other computers help only in Commercial mode; a second graphics card needs no licence. The host's engine
   decides (`receivers.allowed`), and the receiver obeys what the host says of each block.
+- **Two networks.** Where the port is not reachable, a small server, the meeting point, tells both sides the other's
+  outside address, and they connect directly through their routers. It gets no text, clip or speech, and nothing goes
+  through it when the two cannot connect.
 
 Details: [the protocol of receivers](protocol/11-receivers.md).
 

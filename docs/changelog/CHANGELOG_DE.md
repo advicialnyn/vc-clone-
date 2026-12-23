@@ -130,8 +130,9 @@
   entsteht. Schalten Sie auf dem anderen Computer **Einem anderen Mimvox helfen** ein und fügen Sie die angezeigte
   Adresse hier unter **Einstellungen** > **Andere Computer** ein. Die Texte und der Stimmclip gehen über eine
   verschlüsselte Verbindung dorthin. Fällt der andere Computer weg, geht die Arbeit hier weiter. Beide Computer sagen,
-  wenn eine Firewall im Weg sein kann. Für andere Computer braucht dieser die kommerzielle Lizenz: Eine reicht für
-  beliebig viele, und die helfenden Computer brauchen keine. Eine zweite Grafikkarte braucht keine Lizenz.
+  wenn eine Firewall im Weg sein kann. Aus den meisten anderen Netzwerken genügt der Code. Für andere Computer braucht
+  dieser die kommerzielle Lizenz: Eine reicht für beliebig viele, und die helfenden Computer brauchen keine. Eine zweite
+  Grafikkarte braucht keine Lizenz.
 * **Hilfe von einem Computer ohne Bildschirm:** `mimvox-server receive` macht dasselbe auf einem Server, ebenso das
   Docker-Image.
 * **Ein nicht gestartetes Modell gilt nicht mehr als nicht installiert:** wenn OmniVoice installiert war, sich aber

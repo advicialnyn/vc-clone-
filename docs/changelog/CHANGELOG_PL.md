@@ -117,8 +117,9 @@
   tego komputera, więc książka, dubbing czy długi tekst powstają na kilku naraz. Na drugim komputerze włącz **Pomagaj
   innemu Mimvox** i wklej pokazany adres tutaj, w **Ustawienia** > **Inne komputery**. Teksty i próbka głosu trafiają
   tam przez szyfrowane połączenie. Gdy tamten komputer zniknie, praca trwa dalej tutaj. Oba komputery mówią, kiedy może
-  przeszkadzać zapora. Do korzystania z innych komputerów ten potrzebuje licencji komercyjnej: jedna wystarczy na
-  dowolną ich liczbę, a komputery, które pomagają, nie potrzebują żadnej. Druga karta graficzna nie wymaga licencji.
+  przeszkadzać zapora. Z większości innych sieci wystarczy sam kod. Do korzystania z innych komputerów ten potrzebuje
+  licencji komercyjnej: jedna wystarczy na dowolną ich liczbę, a komputery, które pomagają, nie potrzebują żadnej. Druga
+  karta graficzna nie wymaga licencji.
 * **Pomoc komputera bez ekranu:** `mimvox-server receive` robi to samo na serwerze, podobnie jak obraz Dockera.
 * **Model, który się nie uruchomił, nie jest już nazywany niezainstalowanym:** gdy OmniVoice był zainstalowany, ale się
   nie wczytał, Mimvox twierdził, że nie jest zainstalowany. Teraz mówi, że model się nie uruchomił.

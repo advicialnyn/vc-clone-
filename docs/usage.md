@@ -594,9 +594,10 @@ from the Mac App Store does not have other computers or a second card.
    here. When Mimvox is already set up there, turn on **Use this computer to help another Mimvox** in **Settings** >
    **General** instead. With OmniVoice alone it cannot help; it then says which voice models to install.
 2. Mimvox there now shows an address, one line that starts with `mimvox://`. **Copy** copies it. Take the whole line: its
-   end is a code, and nobody gets in without it.
-3. On this computer, switch to **Commercial**, open **Settings** > **Other computers**, paste the line and press **Add**.
-   The computer appears in the list and says **Connected**.
+   end is a code, and nobody gets in without it. To type it by hand, the code alone is enough while both computers are
+   on the internet.
+3. On this computer, switch to **Commercial**, open **Settings** > **Other computers**, paste the line or type the code,
+   and press **Add**. The computer appears in the list and says **Connected**.
 4. Start a book, a dub or a text as always. The list says which computer is working and how much speech it made.
 
 If Windows or macOS asks on either computer whether Mimvox may use the network, allow it. Mimvox on the other computer
@@ -613,14 +614,20 @@ keeps that computer awake. **Use as a normal Mimvox** ends the helping.
 - **One computer at a time.** The other computer helps one Mimvox. A second one is told that it is in use.
 - **New code** on the other computer cuts off everyone who has the old one. Paste the new line here afterwards.
 - **What is sent.** The texts to speak, the voice's clip and what is said in it go to the other computer over an
-  encrypted connection, and the speech comes back. Nothing passes through a server of ours. The other computer deletes
-  the clips when the connection ends, or after a crash when Mimvox next starts there. It writes neither texts nor voices
-  to its log. Trained voices, books and results are not sent.
+  encrypted connection, and the speech comes back. None of it passes through a server of ours; what our server does is
+  under **A computer elsewhere**. The other computer deletes the clips when the connection ends, or after a crash when
+  Mimvox next starts there. It writes neither texts nor voices to its log. Trained voices, books and results are not
+  sent.
 - **Whose computer it is.** Whoever runs the other computer can read what is worked on there. Use your own, or one you
   rent and trust, and only with a voice whose owner agrees.
-- **A computer elsewhere.** The line has the address in the local network. For a computer behind another router, forward
-  TCP port 7862 to it in that router and write the router's public address into the line in place of the local one. Or
-  connect both computers with a VPN and use the address the VPN gives.
+- **A computer elsewhere.** The line or the code works from another network too, in most cases without changing a router
+  or a firewall. A server of ours tells the two computers each other's address, and they connect to each other directly.
+  A computer that waits to help, and one that looks for it, ask this server. It sees their internet addresses and a number
+  made from the code, not the code itself, keeps them in memory for less than a minute and writes them nowhere. No text,
+  clip or speech goes through it. In the same network the line works without the internet too.
+- **When two networks let no connection through**, the list says **No way between the two networks**. It happens with some
+  mobile and company networks. Then connect both computers with a VPN. Or forward TCP port 7862 to the other computer in
+  its router, write the router's public address into the line in place of the local one, and add that line.
 - **A second graphics card** in this computer is offered in the same section. It needs no address and no licence.
 
 **A server without a screen** does it with [`mimvox-server`](#on-a-server). To install only what it needs, add
@@ -633,8 +640,8 @@ mimvox-server receive --new-code       # make a new code first: the old line no 
 mimvox-server receive --port 7900      # another port than 7862
 ```
 
-The line is the same at every start. Only one Mimvox runs per data folder, so stop the app and any other
-`mimvox-server` that uses it first.
+The part of the line after the last `/` is the code. The line is the same at every start. Only one Mimvox runs per
+data folder, so stop the app and any other `mimvox-server` that uses it first.
 
 After the line it says when a firewall of that computer may be in the way, and what to allow. It changes nothing by
 itself.
@@ -1827,7 +1834,7 @@ More detail: the [recording guide](recording-guide.md).
 | **"Not enough free GPU memory"** or **"not enough free memory (RAM)"** | Mimvox gives each model only the memory that is free and stops a job that does not fit, so the computer never runs out. Close other programs that use the graphics card or a lot of memory (games, video, browsers) and try again. 8 GB of video memory is the practical minimum. |
 | **"... cannot run now: there is not enough free RAM / the graphics card does not have enough free memory".** A model did not fit in what was free at that moment (other programs, or a model too big for this computer); it was unloaded and nothing else stopped. The sentence names the model and how much was free. | Close programs that use the graphics card or a lot of memory and try again, or pick another model in the Model menu (Chatterbox runs on a 4 GB card or 8 GB of RAM). |
 | **The API says the port is in use, or "another Mimvox engine"** | Another program holds port 8765: pick another **Port** in Settings > API. "Another Mimvox engine ... is already running" means `mimvox-server` runs on the same data folder: stop it, then press **Retry**. |
-| **Another computer in the list is not connected** | The list says why. The work goes on without it meanwhile. **"Not reachable"**: it is off, asleep or in another network. Turn it on, open Mimvox there and check that it is set to help another Mimvox. If its address changed, paste its new line. For a computer elsewhere it can also be a firewall or the router there. **"Mimvox is not waiting there"**: open Mimvox there and turn on **Use this computer to help another Mimvox**. **"No answer"**: Mimvox is not open there, or runs there as a normal Mimvox, or the firewall of that computer blocks port 7862. Open it and turn on the same switch; if it is on already, Mimvox there says what to do about the firewall. **"Blocked on this computer"**: allow Mimvox and mimvox-server in the firewall of this computer; on a Mac, turn on Mimvox in **System Settings** > **Privacy & Security** > **Local Network**. |
+| **Another computer in the list is not connected** | The list says why. The work goes on without it meanwhile. **"Not reachable"**: it is off, asleep or in another network. Turn it on, open Mimvox there and check that it is set to help another Mimvox. If its address changed, paste its new line. For a computer elsewhere it can also be a firewall or the router there. If you typed the code, compare it with the one there. **"No way between the two networks"**: both are on, but their routers let no direct connection through; see [A computer elsewhere](#more-computers-for-the-same-work). **"Server not reachable"**: our server that introduces the two computers does not answer. Check the internet connection; in the same network, add the whole line. **"Mimvox is not waiting there"**: open Mimvox there and turn on **Use this computer to help another Mimvox**. **"No answer"**: Mimvox is not open there, or runs there as a normal Mimvox, or the firewall of that computer blocks port 7862. Open it and turn on the same switch; if it is on already, Mimvox there says what to do about the firewall. **"Blocked on this computer"**: allow Mimvox and mimvox-server in the firewall of this computer; on a Mac, turn on Mimvox in **System Settings** > **Privacy & Security** > **Local Network**. |
 | **Another computer in the list says "Connected" but makes no speech** | It does not have the voice model you use: install that model there, or pick one in the Model menu that both computers have. Or it is much slower than this one, or far away: every piece would be ready sooner here. |
 | **The microphone is missing** | Open the microphone chip on Voice > Record: the list is refreshed every time it opens. Plug the microphone in before opening it, check that it is enabled and not muted in your system's sound settings, and that the app is allowed to use the microphone (macOS and Windows privacy settings). *"Cannot use this microphone"* shows the system's reason. A remembered microphone that is gone falls back to the system default with a warning. |
 | **"No clear speech found"** on every take | The wrong input is selected, or it is muted. Use the level test in the microphone list: the bar must move when you speak. |

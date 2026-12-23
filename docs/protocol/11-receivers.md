@@ -11,7 +11,7 @@ flowchart LR
         E["Engine<br/>lanes.py"] -- "one lane" --> L["its own models"]
         E -- "JSON lines, one process per receiver" --> K["mimvox-server link"]
     end
-    K <-- "TCP, Noise_NNpsk0" --> R
+    K <-- "TCP or QUIC, Noise_NNpsk0" --> R
     subgraph RECV["Receiver"]
         R["the app in receiver mode<br/>or mimvox-server receive"] -- "engine protocol" --> B["Engine<br/>block.synth"]
     end
@@ -22,7 +22,8 @@ flowchart LR
 - The receiver listens on TCP port **7862** and makes a **code** once: 130 random bits, 26 characters of Crockford's
   base32, shown in groups. It stays the same until the user makes a new one, which cuts off every host.
 - The host is given one line, the **address**: `mimvox://<host>:<port>/<code>`. Case, spaces and hyphens in the code do
-  not matter. An IPv6 host is in brackets.
+  not matter. An IPv6 host is in brackets. The code alone is an address too, for a receiver at the
+  [meeting point](#through-routers-and-firewalls).
 - The connection is `Noise_NNpsk0_25519_ChaChaPoly_BLAKE2s` with the code's bits, stretched to 32 bytes by BLAKE2s with
   the label `mimvox receiver 1`, as the key. Without the code nothing but the port is seen: the receiver closes the
   connection without an answer. The code is never sent, and never logged, with one exception:
@@ -39,6 +40,60 @@ flowchart LR
   settings instead. macOS: the state of the application firewall. Linux: whether ufw is on, or firewalld without the port
   open. What cannot be read is not mentioned; the host's `reason` covers it. `mimvox-server receive` says the same and
   changes nothing.
+
+## Through routers and firewalls
+
+A receiver in another network is reached without an open port: a small server, the **meeting point**, tells both sides
+the other's outside address, both send UDP packets there at once, so that each router takes the other's for answers, and
+QUIC runs on the same socket. The meeting point only introduces: it never carries the connection, and when no packet gets
+through there is no connection.
+
+- Its address is `MEETING` in `crates/receivers/src/through.rs`, set by `MIMVOX_MEET` (`host:port`) when Mimvox is
+  built; the same variable at the start names another one, or none when it is empty. Without one nothing below runs.
+- A receiver is there while it listens. The link tries the port and this way at once, the port 0.5 s ahead, and keeps the
+  one that connects first. With the code alone there is only this way.
+- The host asks the meeting point only with the licence, as the engine starts no link to another computer without it. A
+  second graphics card never asks it.
+- Four keys come from the code as the key of Noise does, with the labels `mimvox receiver room 1` (its first 16 bytes are
+  the **room**), `... seal 1`, `... punch 1` and `... quic 1`. The meeting point learns the room only, and cannot find the
+  code from it.
+
+**Packets.** UDP, all numbers big endian. Each begins with `01 6d 76 78` and a kind.
+`crates/receivers/src/through/packets.txt` has one of each; the server is tested with the same file.
+
+| Kind | From, to | After the kind |
+| --- | --- | --- |
+| 1 here | receiver, meeting point | room (16), cookie (16), length (1), sealed (at most 200) |
+| 2 find | host, meeting point | the same |
+| 3 cookie | meeting point | cookie (16) |
+| 4 waiting | meeting point, to `here` | |
+| 5 nobody | meeting point, to `find` | |
+| 6 peer | meeting point, to both | address (16, IPv4 as `::ffff:a.b.c.d`), port (2), what the other one sealed |
+| 7 knock, 8 heard, 9 go | one side, the other | 16 bytes of BLAKE2s of the punch key, the kind, the side (host 1, receiver 0) and the attempt |
+
+- `here` and `find` are filled with zeros to 256 bytes and no answer is longer, so the meeting point multiplies no flood.
+  It answers a wrong cookie with the right one and does nothing else, so nobody registers with a forged address.
+- **Sealed**: a nonce (12) and ChaCha20-Poly1305 with the seal key, the side as associated data, of an attempt (16 random
+  bytes of the host, zeros from the receiver) and up to 8 addresses (16 + 2 each) inside its own network. With them two
+  computers behind one router find each other.
+- The receiver sends `here` every 15 s, as routers forget a UDP address after 20 s or more. The meeting point forgets a room
+  after 50 s. A receiver that hears nothing asks again after 0.5, 1, 2 ... s, each address of the server's name in
+  turn, says so after 3.5 s, and after 15 s begins anew with a new socket and a new question for the name.
+- The host asks for at most 4 s. After `peer` both sides knock at every address of the other ten times a second for at
+  most 8 s and answer a knock with `heard`. The host takes the first address it has `heard` from and says `go` there.
+- An attempt counts once: the receiver keeps the last 256 and works on 8 at most at once.
+- QUIC needs no certificates: the receiver's Ed25519 key is made from the QUIC key, and the host takes no other. Inside is
+  one stream with the frames below, Noise included, as over TCP. Once it is open, the receiver takes no other connection on
+  that socket.
+
+**What the meeting point and the network can do.** The meeting point sees the outside addresses, the times and the room.
+Whoever knows a room, which is the meeting point and those who read the network on the way, can take the receiver's place there
+and so keep the two apart. Without the code they can neither read an address inside the network, nor connect, nor
+listen.
+
+**What each side knows.** `Standing` of a receiver: not asked yet, known, no answer from the meeting point, or the last
+host did not get through. The app shows the code alone only while it works. The link has the reasons `no_way`,
+`no_server` and `unreachable`, see below.
 
 ## Frames
 
@@ -130,6 +185,9 @@ the engine.
     was turned off.
   - `unreachable`: nobody answered for the address in this network, or its name is not known: off, asleep or moved.
   - `silent`: no answer from an address outside this network, off or behind a firewall.
+  - `no_way`: both sides were at the meeting point and no packet got through.
+  - `no_server`: the meeting point does not answer; said with the code alone, or in place of `silent`.
+  - With the code alone, `unreachable` says that nobody waits at the meeting point with this code.
   - `not_allowed`: the system of the host refused, by its own firewall or, on macOS, without having asked the network, as
     it does while Mimvox has no permission for the local network.
 - `synth`: `{"backend","text","lang","commercial","reference","params","timbre"?,"out"}` with paths of the host. The link sends what the
@@ -192,10 +250,11 @@ an engine of its own that sees only card `n` (`CUDA_VISIBLE_DEVICES`, `HIP_VISIB
 ## Methods and events of a host
 
 - `receivers.list`: `{"receivers":[{"id","address","name","on","connected","reason","by","system","device","models","busy","blocks","speech_s"}],"cards":[{"address","name"}]}`,
-  the address without its code, `by` the other host when `reason` is `busy`. `blocks` and `speech_s` count since the engine started. `cards`: the other NVIDIA cards of the
+  the address without its code, empty for one known by its code alone, `by` the other host when `reason` is `busy`. `blocks` and `speech_s` count since the engine started. `cards`: the other NVIDIA cards of the
   computer, in the order CUDA numbers them.
 - `receivers.add` `{"address"}`, `receivers.set` `{"id","on"?,"name"?}`, `receivers.remove` `{"id"}` answer the same list.
-  Adding a host and port that are there already gives them the new code and turns them on.
+  Adding a host and port that are there already gives them the new code and turns them on. A code alone and an address
+  with the same code are one receiver, which keeps the address.
 - Event `receivers` with that list, whenever a connection or a state changes.
 - Kept in `<data>/receivers.json`, readable by its owner only, because it holds the codes. A drive without
   access lists, such as exFAT, cannot keep that; the log then says so.

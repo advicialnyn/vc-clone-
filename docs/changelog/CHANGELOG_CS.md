@@ -106,8 +106,9 @@
   tento počítač, takže kniha, dabing nebo dlouhý text vzniká na několika najednou. Na druhém počítači zapněte **Pomáhat
   jinému Mimvoxu** a zobrazenou adresu vložte tady, v **Nastavení** > **Další počítače**. Texty a hlasová ukázka tam
   jdou šifrovaným spojením. Když druhý počítač zmizí, práce pokračuje tady. Oba počítače řeknou, když může překážet
-  firewall. Pomoc dalších počítačů vyžaduje na tomto počítači komerční licenci: jedna stačí pro libovolný počet a
-  počítače, které pomáhají, žádnou nepotřebují. Druhá grafická karta licenci nepotřebuje.
+  firewall. Z většiny jiných sítí stačí jen kód. Pomoc dalších počítačů vyžaduje na tomto počítači komerční licenci:
+  jedna stačí pro libovolný počet a počítače, které pomáhají, žádnou nepotřebují. Druhá grafická karta licenci
+  nepotřebuje.
 * **Pomoc od počítače bez obrazovky:** `mimvox-server receive` dělá totéž na serveru, stejně jako obraz pro Docker.
 * **Model, který se nespustil, už není označen jako nenainstalovaný:** když byl OmniVoice nainstalovaný, ale nenačetl
   se, Mimvox tvrdil, že nainstalovaný není. Nyní říká, že se model nespustil.

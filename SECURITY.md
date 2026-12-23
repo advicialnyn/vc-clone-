@@ -18,6 +18,7 @@ For example:
 
 - the local API or the MCP server lets in a program, a web page or a computer that has no token;
 - a computer that helps another Mimvox lets in one that does not have its code, or shows it more than the port;
+- the server that tells two such computers each other's address gets a code, a text or speech;
 - the app installs an update, a module or a model that was tampered with;
 - a file you open (audio, video, a book, a voice) runs code or writes outside Mimvox's folders.
 
