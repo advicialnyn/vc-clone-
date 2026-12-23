@@ -144,6 +144,10 @@
 * **Abbrechen direkt nach dem Start beendet das Training wirklich:** Wer im ersten Moment nach **Training starten** auf
   **Abbrechen** drückte, sah das Training unter **Training** als beendet, doch es lief unbemerkt weiter: Die Grafikkarte
   blieb belegt, und die Warteschlange wartete. Jetzt endet das Training.
+* **Sprache geht nach Pausieren oder Abbrechen direkt nach der Suche weiter:** **Pausieren** oder **Abbrechen**, kurz
+  nachdem Mimvox die Sprecher in einem Buch gefunden hatte und die Sprachmodelle wieder geladen wurden, ließ die
+  Sprachausgabe bis zum Neustart von Mimvox stehen. Die Modelle werden jetzt fertig geladen, und Pausieren und Abbrechen
+  wirken sofort.
 
 ## 0.13.3
 

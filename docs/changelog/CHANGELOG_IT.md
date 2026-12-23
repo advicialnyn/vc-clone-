@@ -132,6 +132,9 @@
 * **Annullare subito dopo l'avvio ferma davvero l'addestramento:** premendo **Annulla** nei primi istanti dopo **Avvia
   l'addestramento**, **Addestra** mostrava l'addestramento come fermato, ma questo continuava senza che si vedesse: la
   scheda grafica restava occupata e la coda aspettava. Ora l'addestramento si ferma.
+* **La voce riprende dopo una pausa o un annullamento subito dopo la ricerca:** **Pausa** o **Annulla** subito dopo che
+  Mimvox aveva trovato chi parla in un libro, mentre i modelli vocali si ricaricavano, lasciava la voce ferma fino al
+  riavvio di Mimvox. Ora i modelli finiscono di caricarsi, e pausa e annullamento hanno effetto subito.
 
 ## 0.13.3
 

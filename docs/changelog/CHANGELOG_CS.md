@@ -119,6 +119,9 @@
 * **Zrušení hned po spuštění trénink opravdu zastaví:** když jste stiskli **Zrušit** v první chvíli po **Spustit
   trénink**, karta **Trénink** ukázala trénink jako zastavený, ale ten běžel skrytě dál: grafická karta zůstala
   zaneprázdněná a fronta čekala. Teď se trénink zastaví.
+* **Řeč pokračuje i po pozastavení nebo zrušení hned po hledání:** **Pozastavit** nebo **Zrušit** těsně poté, co Mimvox
+  zjistil, kdo v knize mluví, a hlasové modely se znovu načítaly, zastavilo řeč až do restartu Mimvoxu. Modely se teď
+  načtou do konce a pozastavení i zrušení platí hned.
 
 ## 0.13.3
 

@@ -133,6 +133,9 @@
 * **Cancelar justo después de empezar detiene de verdad el entrenamiento:** al pulsar **Cancelar** en el primer momento
   después de **Iniciar el entrenamiento**, **Entrenar** mostraba el entrenamiento como detenido, pero seguía sin que se
   viera: la tarjeta gráfica continuaba ocupada y la cola esperaba. Ahora el entrenamiento se detiene.
+* **La voz sigue tras pausar o cancelar justo después de la búsqueda:** **Pausar** o **Cancelar** justo después de que
+  Mimvox encontrara quién habla en un libro, mientras los modelos de voz se volvían a cargar, dejaba la voz detenida
+  hasta reiniciar Mimvox. Ahora los modelos terminan de cargarse, y pausar y cancelar surten efecto al instante.
 
 ## 0.13.3
 

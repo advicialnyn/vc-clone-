@@ -121,6 +121,9 @@
 * **Cancel right after Start training really stops it:** when you pressed **Cancel** in the first moment after **Start
   training**, **Train** showed the training as stopped, but it went on unseen: the graphics card stayed busy and the
   queue waited. The training now stops.
+* **Speech goes on after a Pause or Cancel right after the search:** **Pause** or **Cancel** just after Mimvox had found
+  who speaks in a book, while the voice models loaded again, left speech stopped until Mimvox was restarted. The models
+  now finish loading, and Pause and Cancel take effect at once.
 
 ## 0.13.3
 

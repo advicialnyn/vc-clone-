@@ -128,6 +128,9 @@
 * **Başlar başlamaz iptal etmek eğitimi gerçekten durduruyor:** **Eğitimi başlat** düğmesinden hemen sonra **İptal**
   düğmesine basınca **Eğitim** sekmesi eğitimi durmuş gösteriyordu, ama eğitim görünmeden sürüyordu: ekran kartı meşgul
   kalıyor, kuyruk bekliyordu. Artık eğitim duruyor.
+* **Aramadan hemen sonra duraklatma veya iptalde konuşma devam eder:** Mimvox bir kitapta kimin konuştuğunu bulduktan
+  hemen sonra, ses modelleri yeniden yüklenirken **Duraklat** veya **İptal** seçilince konuşma, Mimvox yeniden
+  başlatılana kadar duruyordu. Modellerin yüklenmesi artık tamamlanıyor, duraklatma ve iptal de hemen etkili oluyor.
 
 ## 0.13.3
 
