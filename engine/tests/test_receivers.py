@@ -363,7 +363,7 @@ def test_only_this_user_can_read_the_codes(tmp_path):
         assert [s.name for s in receivers._read(kept)] == [name]
         if sys.platform == "win32":
             listed = subprocess.run(["icacls", str(kept)], capture_output=True, text=True, check=True).stdout
-            assert listed.count(":(") == 1
+            assert listed.count(":(") == 1, listed
             assert ":(F)" in listed
         else:
             assert stat.S_IMODE(kept.stat().st_mode) == 0o600

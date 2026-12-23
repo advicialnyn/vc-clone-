@@ -445,6 +445,7 @@ def _owner_only(path: Path) -> None:
         me = re.search(r"S-1-[\d-]+", run("whoami.exe", "/user", "/fo", "csv", "/nh"))
         if me is None:
             raise OSError("no user")
+        run("icacls.exe", str(path), "/reset")  # /inheritance:r leaves entries that are not inherited
         run("icacls.exe", str(path), "/inheritance:r", "/grant:r", f"*{me[0]}:F")
     except (OSError, subprocess.SubprocessError) as exc:  # a drive without access lists, such as exFAT
         log.warning("%s can be read by the other users of this computer: %s", FILE, type(exc).__name__)
