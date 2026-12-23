@@ -2,12 +2,6 @@
 
 ## Unreleased
 
-* **Outros computadores podem ajudar:** o Mimvox em outro computador, ou uma segunda placa de vídeo neste, pode gerar
-  fala para este, e assim um livro, uma dublagem ou um texto longo é feito em vários ao mesmo tempo. No outro
-  computador, ative **Ajudar outro Mimvox** e cole aqui o endereço que ele mostra, em **Configurações** > **Outros
-  computadores**. Os textos e o clipe da voz vão para ele por uma conexão criptografada. Se ele sumir, o trabalho
-  continua aqui. Os dois computadores avisam quando um firewall pode estar atrapalhando. Funciona no modo pessoal.
-* **Ajuda de um computador sem tela:** `mimvox-server receive` faz o mesmo em um servidor, assim como a imagem Docker.
 * **Chega de falso “não há RAM livre suficiente” no Linux:** um modelo era parado ao carregar quando outro programa
   esperava por memória, mesmo com bastante memória livre. Agora o Mimvox para um modelo só quando o próprio Mimvox
   espera por memória.
@@ -109,6 +103,12 @@
   outros idiomas. O primeiro uso baixa os modelos (27 MB), e o Mimvox os mantém atualizados.
 * **Escolha como ler os números incertos de um livro:** com o **Normox** ligado, Livro mostra os trechos de que o Normox
   não tem certeza. Escolha outra leitura ou digite a sua antes de ler o livro. O texto do livro mantém os algarismos.
+* **Outros computadores podem ajudar:** o Mimvox em outro computador, ou uma segunda placa de vídeo neste, pode gerar
+  fala para este, e assim um livro, uma dublagem ou um texto longo é feito em vários ao mesmo tempo. No outro
+  computador, ative **Ajudar outro Mimvox** e cole aqui o endereço que ele mostra, em **Configurações** > **Outros
+  computadores**. Os textos e o clipe da voz vão para ele por uma conexão criptografada. Se ele sumir, o trabalho
+  continua aqui. Os dois computadores avisam quando um firewall pode estar atrapalhando. Funciona no modo pessoal.
+* **Ajuda de um computador sem tela:** `mimvox-server receive` faz o mesmo em um servidor, assim como a imagem Docker.
 
 ## 0.13.3
 

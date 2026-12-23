@@ -2,13 +2,6 @@
 
 ## Unreleased
 
-* **Otros ordenadores pueden ayudar:** Mimvox en otro ordenador, o una segunda tarjeta gráfica en este, puede generar
-  voz para este, de modo que un libro, un doblaje o un texto largo se hace en varios a la vez. En el otro ordenador,
-  activa **Ayudar a otro Mimvox** y pega aquí la dirección que muestra, en **Ajustes** > **Otros ordenadores**. Los
-  textos y el clip de la voz le llegan por una conexión cifrada. Si desaparece, el trabajo sigue aquí. Los dos
-  ordenadores avisan cuando un firewall puede impedirlo. Funciona en el modo personal.
-* **Ayuda de un ordenador sin pantalla:** `mimvox-server receive` hace lo mismo en un servidor, igual que la imagen de
-  Docker.
 * **Se acabó el falso «no hay suficiente RAM libre» en Linux:** un modelo se detenía al cargarse cuando otro programa
   esperaba memoria, aunque hubiera mucha libre. Ahora Mimvox detiene un modelo solo cuando el propio Mimvox espera
   memoria.
@@ -113,6 +106,13 @@
 * **Elija cómo se leen los números dudosos de un libro:** con **Normox** activado, Libro muestra las partes de las que
   Normox no está seguro. Elija otra lectura o escriba la suya antes de leer el libro. El texto del libro conserva las
   cifras.
+* **Otros ordenadores pueden ayudar:** Mimvox en otro ordenador, o una segunda tarjeta gráfica en este, puede generar
+  voz para este, de modo que un libro, un doblaje o un texto largo se hace en varios a la vez. En el otro ordenador,
+  activa **Ayudar a otro Mimvox** y pega aquí la dirección que muestra, en **Ajustes** > **Otros ordenadores**. Los
+  textos y el clip de la voz le llegan por una conexión cifrada. Si desaparece, el trabajo sigue aquí. Los dos
+  ordenadores avisan cuando un firewall puede impedirlo. Funciona en el modo personal.
+* **Ayuda de un ordenador sin pantalla:** `mimvox-server receive` hace lo mismo en un servidor, igual que la imagen de
+  Docker.
 
 ## 0.13.3
 

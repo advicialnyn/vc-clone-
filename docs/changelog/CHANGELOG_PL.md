@@ -2,12 +2,6 @@
 
 ## Unreleased
 
-* **Inne komputery mogą pomagać:** Mimvox na innym komputerze albo druga karta graficzna w tym może tworzyć mowę dla
-  tego komputera, więc książka, dubbing czy długi tekst powstają na kilku naraz. Na drugim komputerze włącz **Pomagaj
-  innemu Mimvox** i wklej pokazany adres tutaj, w **Ustawienia** > **Inne komputery**. Teksty i próbka głosu trafiają
-  tam przez szyfrowane połączenie. Gdy tamten komputer zniknie, praca trwa dalej tutaj. Oba komputery mówią, kiedy może
-  przeszkadzać zapora. Działa w trybie osobistym.
-* **Pomoc komputera bez ekranu:** `mimvox-server receive` robi to samo na serwerze, podobnie jak obraz Dockera.
 * **Koniec z fałszywym „za mało wolnej pamięci RAM” na Linuksie:** model zatrzymywał się podczas wczytywania, gdy na
   pamięć czekał inny program, nawet przy dużej ilości wolnej pamięci. Teraz Mimvox zatrzymuje model tylko wtedy, gdy na
   pamięć czeka sam Mimvox.
@@ -111,6 +105,12 @@
 * **Wybierz, jak czytać niepewne liczby w książce:** przy włączonym **Normox** zakładka Książka pokazuje miejsca,
   których Normox nie jest pewien. Wybierz inną wersję lub wpisz własną, zanim książka zostanie przeczytana. W tekście
   książki cyfry pozostają.
+* **Inne komputery mogą pomagać:** Mimvox na innym komputerze albo druga karta graficzna w tym może tworzyć mowę dla
+  tego komputera, więc książka, dubbing czy długi tekst powstają na kilku naraz. Na drugim komputerze włącz **Pomagaj
+  innemu Mimvox** i wklej pokazany adres tutaj, w **Ustawienia** > **Inne komputery**. Teksty i próbka głosu trafiają
+  tam przez szyfrowane połączenie. Gdy tamten komputer zniknie, praca trwa dalej tutaj. Oba komputery mówią, kiedy może
+  przeszkadzać zapora. Działa w trybie osobistym.
+* **Pomoc komputera bez ekranu:** `mimvox-server receive` robi to samo na serwerze, podobnie jak obraz Dockera.
 
 ## 0.13.3
 
