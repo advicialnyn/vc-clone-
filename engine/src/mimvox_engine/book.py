@@ -360,6 +360,7 @@ def summary(data: config.DataDir, book: dict[str, Any], state: dict[str, Any]) -
 def _chapter_rows(book: dict[str, Any], state: dict[str, Any]) -> list[dict[str, Any]]:
     rows = []
     chs = state.get("chapters") or []
+    plays = {i: at for at, i in enumerate(_order(book.get("chapters") or []), 1)}
     for i, c in enumerate(book.get("chapters") or []):
         cs = chs[i] if i < len(chs) else _new_chapter_state()
         audio, el = float(cs.get("audio_s") or 0.0), float(cs.get("elapsed_s") or 0.0)
@@ -368,7 +369,7 @@ def _chapter_rows(book: dict[str, Any], state: dict[str, Any]) -> list[dict[str,
                 "index": i,
                 "title": c.get("title"),
                 "number": c.get("number"),
-                "after": c.get("after") or 0,
+                "plays": plays[i],
                 "words": c.get("words"),
                 "chars": c.get("chars"),
                 "status": cs.get("status") or "waiting",
@@ -520,12 +521,26 @@ def _is_place(value: Any) -> bool:
     return isinstance(value, int) and not isinstance(value, bool) and 0 < value <= MAX_CHAPTERS
 
 
-def _places(params: dict[str, Any]) -> list[int | None]:
-    """``numbers``: the places in the source of the chapters the book has, by index."""
+@dataclass(frozen=True)
+class _Source:
+    """The places in the source of the chapters a book has, by index, and how many chapters the source has."""
+
+    numbers: Sequence[int | None] = ()
+    total: int | None = None
+
+
+def _source(params: dict[str, Any]) -> _Source:
     numbers = params.get("numbers") or []
     if not isinstance(numbers, list) or not all(n is None or _is_place(n) for n in numbers):
         raise EngineError("bad_request", "'numbers' must list the places in the source of the book's chapters")
-    return numbers
+    return _Source(numbers, _total(params))
+
+
+def _total(params: dict[str, Any]) -> int | None:
+    total = params.get("total")
+    if total is not None and not _is_place(total):
+        raise EngineError("bad_request", f"'total' must be the number of chapters in the source, 1 to {MAX_CHAPTERS}")
+    return total
 
 
 def _clean_chapters(raw: Any) -> list[dict[str, Any]]:
@@ -576,6 +591,8 @@ def _create(
         n += 1
         folder = root / f"{name} ({n})"
     given = _given(chapters)
+    for i, c in enumerate(chapters, 1):
+        c["listed"] = i
     if given:
         _count_on(chapters, max(given))
     _name_files(chapters, settings, max(2, len(str(max(total, _last_number(chapters))))))
@@ -591,6 +608,8 @@ def _create(
         "words": sum(int(c["words"]) for c in chapters),
         "chapters": chapters,
     }
+    if given and total:
+        book["unread"] = total - len(chapters)
     if ref is not None:
         book["ref"] = ref
     (books_dir(data) / bid / "work").mkdir(parents=True, exist_ok=True)
@@ -614,55 +633,69 @@ def _count_on(chapters: list[dict[str, Any]], last: int) -> None:
         c["number"] = n
 
 
+def _keep_listed(chapters: list[dict[str, Any]]) -> None:
+    """``listed``: the number that 0.13.3 gave a chapter, for its order in ``_order``."""
+    for i, c in enumerate(chapters):
+        c.setdefault("listed", c.get("number") or i + 1)
+
+
 def _order(chapters: list[dict[str, Any]]) -> list[int]:
-    """The chapters' indexes as the M4B plays them. ``after``: see _place_by_list."""
-    numbers = _numbers(chapters)
-    return sorted(range(len(chapters)), key=lambda i: (numbers[i], chapters[i].get("after") or 0, i))
+    """The chapters' indexes as the M4B plays them; while a place is not known, by number and title as in 0.13.3."""
+    if any(c.get("number") is None for c in chapters):
+        listed = [c.get("listed") or c.get("number") or i + 1 for i, c in enumerate(chapters)]
+        return sorted(range(len(chapters)), key=lambda i: (listed[i], safe_name(str(chapters[i].get("title")), 60), i))
+    return sorted(range(len(chapters)), key=lambda i: (chapters[i]["number"], chapters[i].get("after") or 0, i))
 
 
-def _fill_places(book: dict[str, Any], numbers: Sequence[int | None]) -> bool:
+def _fill_places(book: dict[str, Any], source: _Source) -> bool:
     """Whether chapters without a place got one. Only a list with every chapter, each at the place it has if it has one,
     is surely the one the book was read from."""
-    chapters = book["chapters"]
+    chapters, numbers = book["chapters"], source.numbers
     has = [c.get("number") for c in chapters]
     fits = len(numbers) == len(has) == len(set(numbers)) and all(numbers)
     if None not in has or not fits or any(old not in (None, n) for old, n in zip(has, numbers)):
         return False
+    _keep_listed(chapters)
     for n, c in zip(numbers, chapters):
         c["number"] = n
+    if source.total:
+        book["unread"] = source.total - len(chapters)
     return True
 
 
-def _place_by_list(book: dict[str, Any], numbers: Sequence[int | None]) -> bool:
-    """Whether every chapter has a place, in the list of now if ``numbers`` tells it. One gone from the list stays
-    behind the chapter it followed and as many of the list as stood unread between them."""
-    chapters = book["chapters"]
-    now = [*numbers, *[None] * len(chapters)][: len(chapters)]
-    if any(not n and c.get("number") is None for n, c in zip(now, chapters)):
-        return False
-    if not numbers:
-        return True
+def _place_by_list(book: dict[str, Any], source: _Source) -> None:
+    """Gives the chapters their places in the list of now. One gone from it stays behind the chapter it followed and as
+    many of the list as stood unread between them; when unread ones left the list too, its place is not known."""
+    chapters, before = book["chapters"], book.pop("unread", None)
+    _keep_listed(chapters)
+    if not source.numbers:
+        return
+    now = [*source.numbers, *[None] * len(chapters)][: len(chapters)]
+    unread = source.total - sum(n is not None for n in now) if source.total else None
+    if None in now and (unread is None or unread != before or any(c.get("number") is None for c in chapters)):
+        for n, c in zip(now, chapters):
+            c["number"], c["after"] = n, 0
+        return
+    if unread is not None:
+        book["unread"] = unread
     order = _order(chapters)
     limit, limits, sharing = MAX_CHAPTERS, {}, Counter(now)
     for i in reversed(order):
         limits[i] = limit
-        if (n := now[i]) and chapters[i].get("number") is not None:
-            limit = min(limit, n - 1)
+        limit = min(limit, (now[i] or limit + 1) - 1)
     number = after = was = 0
     for i in order:
         c = chapters[i]
-        old = c.get("number")
+        old = c.get("number") or 0
         if n := now[i]:
             sharing[n] -= 1
             place = n, -sharing[n]
         else:
-            unread = max(0, old - was - (0 if (c.get("after") or 0) > 0 else 1))
-            n = max(number, min(number + unread, limits[i]))
+            unread_before = max(0, old - was - (0 if (c.get("after") or 0) > 0 else 1))
+            n = max(number, min(number + unread_before, limits[i]))
             place = n, after + 1 if n == number else 1
-        c["number"], c["after"] = place
-        if old is not None:
-            (number, after), was = place, old
-    return True
+        c["number"], c["after"] = number, after = place
+        was = old
 
 
 def _last_number(chapters: list[dict[str, Any]]) -> int:
@@ -702,10 +735,9 @@ def _add_chapters(
     bid: str,
     chapters: list[dict[str, Any]],
     overrides: dict[str, Any] | None = None,
-    numbers: Sequence[int | None] = (),
+    source: _Source = _Source(),
 ) -> int:
-    """Appends the chapters the book lacks (by text), read on with the voices in ``overrides`` from now on; ``numbers``
-    are the places in the source of those it has."""
+    """Appends the chapters the book lacks (by text), read on with the voices in ``overrides`` from now on."""
     with _LOCK:
         book, state = _load(data, bid)
         licence.check_book(book.get("licence"))
@@ -714,9 +746,11 @@ def _add_chapters(
         new = [c for c in chapters if c["text"] not in have]
         if not new:
             return 0
-        if not _place_by_list(book, numbers):
-            for c in new:
-                c.pop("number", None)
+        _place_by_list(book, source)
+        for i, c in enumerate(new, len(book["chapters"]) + 1):
+            c["listed"] = c.get("number") or i
+        if "unread" in book:
+            book["unread"] -= len(new)
         _count_on(new, max(len(book["chapters"]), _last_number(book["chapters"]), *_given(new)))
         _name_files(new, book["settings"], _width(book["chapters"]), book["chapters"])
         book["chapters"] += new
@@ -794,9 +828,7 @@ async def book_start(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
 async def _start_new(ctx: Context, data: config.DataDir, params: dict[str, Any], ref: str | None) -> dict[str, Any]:
     settings = _settings(params)
     chapters = _clean_chapters(params.get("chapters"))
-    total = params.get("total")
-    if total is not None and not _is_place(total):
-        raise EngineError("bad_request", f"'total' must be the number of chapters in the source, 1 to {MAX_CHAPTERS}")
+    total = _total(params)
     title = re.sub(r"\s+", " ", str(params.get("title") or "")).strip() or "Book"
     if settings["cast"] and not cast.installed(data.root):
         raise EngineError("not_ready", t("cast.not_installed"))
@@ -974,28 +1006,28 @@ def _apply(book: dict[str, Any], overrides: dict[str, Any]) -> bool:
 
 
 def _set_settings(
-    data: config.DataDir, bid: str, overrides: dict[str, Any], numbers: Sequence[int | None] = ()
+    data: config.DataDir, bid: str, overrides: dict[str, Any], source: _Source = _Source()
 ) -> dict[str, Any]:
     with _LOCK:
         book, _ = _load(data, bid)
-        if _apply(book, overrides) | _fill_places(book, numbers):
+        if _apply(book, overrides) | _fill_places(book, source):
             _write_book(data, bid, book)
         return book
 
 
 @method("book.add")
 async def book_add(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
-    """``{"id", "chapters": [{"title","text","number"?}], "numbers"?, "voice_id"?, "voices"?, "cast"?}`` -> as
-    ``book.get``: adds the chapters the book lacks, read into its folder by ``book.resume`` (with the voices given, from
-    now on)."""
+    """``{"id", "chapters": [{"title","text","number"?}], "numbers"?, "total"?, "voice_id"?, "voices"?, "cast"?}`` ->
+    as ``book.get``: adds the chapters the book lacks, read into its folder by ``book.resume`` (with the voices given,
+    from now on)."""
     data = config.data_dir(ctx)
     bid = str(params.get("id") or "")
     if bid in _RUNNING or bid in _REREADING:
         raise EngineError("busy", t("book.reading_pause_first"))
     chapters = _clean_chapters(params.get("chapters"))
-    numbers = _places(params)
+    source = _source(params)
     overrides = await _overrides(data, params)
-    added = await aio.run_io(_add_chapters, data, bid, chapters, overrides, numbers)
+    added = await aio.run_io(_add_chapters, data, bid, chapters, overrides, source)
     if not added:
         raise EngineError("bad_request", t("book.chapters_already_in"))
     book, state = await aio.run_io(_load, data, bid)
@@ -1039,7 +1071,7 @@ async def book_resume(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
     if state.get("status") == "done":
         raise EngineError("bad_request", t("book.finished"))
     licence.check_book(book.get("licence"))
-    numbers = _places(params)
+    source = _source(params)
     overrides = await _overrides(data, params)
     if overrides:
         book = await aio.run_io(_set_settings, data, bid, overrides)
@@ -1047,18 +1079,18 @@ async def book_resume(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
         "id": bid,
         "folder": book["folder"],
         "chapters": len(book["chapters"]),
-        **await _resume(ctx, data, bid, book, numbers),
+        **await _resume(ctx, data, bid, book, source),
     }
 
 
 async def _resume(
-    ctx: Context, data: config.DataDir, bid: str, book: dict[str, Any], numbers: Sequence[int | None] = ()
+    ctx: Context, data: config.DataDir, bid: str, book: dict[str, Any], source: _Source = _Source()
 ) -> dict[str, Any]:
     licence.check_book(book.get("licence"))
     vs = await _voices(ctx, data, book["settings"])
     await _check_search(data, book["settings"], book["chapters"])
-    if numbers:
-        await aio.run_io(_set_settings, data, bid, {}, numbers)
+    if source.numbers:
+        await aio.run_io(_set_settings, data, bid, {}, source)
     v = vs["narrator"]
     return {"job": _start(ctx, data, bid, vs), **v.choice.fields(), **v.ref_fields}
 
@@ -1190,9 +1222,9 @@ async def _reread_checked(data: config.DataDir, bid: str, params: dict[str, Any]
         chapters = sorted(set(raw))
     else:
         raise EngineError("bad_request", f"'chapters' must be chapter indexes from 0 to {n - 1}")
-    numbers = _places(params)
+    source = _source(params)
     overrides = await _overrides(data, params)
-    await aio.run_io(_reread, data, bid, book, state, overrides, chapters, numbers)
+    await aio.run_io(_reread, data, bid, book, state, overrides, chapters, source)
     return {**summary(data, book, state), "settings": book.get("settings"), "chapter_list": _chapter_rows(book, state)}
 
 
@@ -1208,10 +1240,10 @@ def _reread(
     state: dict[str, Any],
     overrides: dict[str, Any],
     chapters: list[int],
-    numbers: Sequence[int | None] = (),
+    source: _Source = _Source(),
 ) -> None:
     with _LOCK:
-        if _apply(book, overrides) | _fill_places(book, numbers):
+        if _apply(book, overrides) | _fill_places(book, source):
             _write_book(data, bid, book)
         for k in chapters:
             cs = state["chapters"][k]

@@ -1002,11 +1002,18 @@ def old_book(data):
     bid = begin(data, [of(3, number=False), of(5, number=False)])
     run(data, bid)
     add(data, bid, [of(n, number=False) for n in PLACES[2:]])
+    as_in_0_13_3(data, bid, [None, None, *PLACES[2:]])
+    return bid
+
+
+def as_in_0_13_3(data, bid, numbers):
+    """The book's file as that version writes it."""
     b, _ = book._load(data, bid)
-    for n, c in zip(PLACES[2:], b["chapters"][2:]):
+    b.pop("unread", None)
+    for n, c in zip(numbers, b["chapters"]):
+        del c["listed"]
         c["number"] = n
     book._write_book(data, bid, b)
-    return bid
 
 
 PLACES = [3, 5, 1, 2, 4, 6]
@@ -1082,28 +1089,29 @@ def test_places_that_do_not_fit_leave_an_old_books_order(data, joined):
         tell(data, bid, numbers)
         assert [c.get("number") for c in book._load(data, bid)[0]["chapters"]] == [None, None, 1, 2, 4, 6], numbers
     run(data, bid)
-    assert joined(data, bid) == [3, 1, 5, 2, 4, 6]
-
-
-def test_a_chapter_added_after_undo_split_goes_to_its_place(data, joined):
-    bid = split_book(data)
-    add(data, bid, [of(13) | {"number": 2}, of(14) | {"number": 4}], numbers=UNDONE)
-    run(data, bid)
-    assert joined(data, bid) == [*range(1, 12), 13, 12, 14]
+    assert joined(data, bid) == [1, 3, 2, 5, 4, 6]
 
 
 def test_chapters_gone_from_the_list_stay_after_the_one_they_followed(data, joined):
-    bid = begin(data, [of(3), of(5)])
-    add(data, bid, [of(1), of(2), of(4)])
-    add(data, bid, [of(6) | {"number": 3}], numbers=[None, None, None, 1, 2])
+    bid = begin(data, [of(3), of(5)], total=7)
+    add(data, bid, [of(1), of(2), of(4)], numbers=[3, 5], total=7)
+    add(data, bid, [of(6) | {"number": 3}], numbers=[None, None, None, 1, 2], total=4)
     run(data, bid)
     assert joined(data, bid) == [1, 2, 3, 4, 5, 6]
-    add(data, bid, [of(7) | {"number": 5}], numbers=[2, None, None, 1, 3, 4])
+    add(data, bid, [of(7) | {"number": 5}], numbers=[2, None, None, 1, 3, 4], total=5)
     run(data, bid)
     assert joined(data, bid) == [1, 2, 3, 4, 5, 6, 7]
-    old = begin(data, [of(3, number=False), of(5, number=False)])
-    add(data, old, [of(7) | {"number": 4}], numbers=[2, None])
-    assert [c.get("number") for c in book._load(data, old)[0]["chapters"]] == [None, None, 3], "nothing tells its order"
+
+
+def test_when_read_and_unread_chapters_left_the_list_the_order_is_that_of_0_13_3(data, joined):
+    bid = begin(data, [of(5), of(6)], total=7)
+    add(data, bid, [of(1), of(2)], numbers=[5, 6], total=7)
+    add(data, bid, [of(7) | {"number": 2}], numbers=[None, None, None, 1], total=2)
+    run(data, bid)
+    assert joined(data, bid) == [1, 5, 2, 6, 7]
+    add(data, bid, [of(8)], numbers=[5, 6, 1, 2, 7], total=8)
+    run(data, bid)
+    assert joined(data, bid) == [1, 2, 5, 6, 7, 8], "every place is known again"
 
 
 def test_the_book_tells_the_places_of_its_chapters(data):
@@ -1122,7 +1130,7 @@ SORTED = [1, 2, 3, 4, 5, 6]
 NONE: dict = {}
 
 # What the user did: the book before (chapter: its place), the request, the chapters sent, `numbers`, the M4B after, the
-# places stored after (with `after` where it is not 0).
+# places stored after (with `after` where it is not 0), and how many chapters the list had before and has now.
 CASES = {
     "starts with 3 and 5": (NONE, "start", {3: 3, 5: 5}, None, [3, 5], [3, 5]),
     "starts over the API without numbers": (NONE, "start", {3: None, 5: None}, None, [3, 5], [None, None]),
@@ -1138,24 +1146,41 @@ CASES = {
     "reads the rest over the API, with places": ({3: 3, 5: 5}, "add", REST, None, SORTED, None),
     "adds over the API without numbers": ({1: 1, 2: 2}, "add", {4: None, 3: None}, None, [1, 2, 4, 3], [1, 2, 3, 4]),
     "adds to an old book over the API without numbers": ({1: None, 2: None}, "add", {3: None}, None, [1, 2, 3], None),
-    "adds to an old book over the API, with places": ({3: None, 5: None}, "add", REST, None, [3, 5, 1, 2, 4, 6], None),
+    "adds to an old book over the API, with places": ({3: None, 5: None}, "add", REST, None, [1, 3, 2, 5, 4, 6], None),
     "reads the rest of an old book of 3 and 5": ({3: None, 5: None}, "add", REST, [3, 5], SORTED, [3, 5, 1, 2, 4, 6]),
     "adds to an old book with chapters added before": (OLD, "add", {7: 7}, [3, 5, 1, 2, 4, 6], [*SORTED, 7], None),
-    "removes a placed chapter of an old book, adds": (OLD, "add", {7: 6}, [3, 4, 1, 2, None, 5], [*SORTED, 7], None),
-    "removes a chapter without a place, adds": (OLD, "add", {7: 6}, [3, None, 1, 2, 4, 5], [3, 1, 5, 2, 4, 6, 7], None),
+    "removes a placed chapter of an old book, adds": (
+        OLD,
+        "add",
+        {7: 6},
+        [3, 4, 1, 2, None, 5],
+        [1, 3, 2, 5, 4, 6, 7],
+        None,
+        (7, 6),
+    ),
+    "removes a chapter without a place, adds": (
+        OLD,
+        "add",
+        {7: 6},
+        [3, None, 1, 2, 4, 5],
+        [1, 3, 2, 5, 4, 6, 7],
+        None,
+        (7, 6),
+    ),
     "removes a chapter without a place, adds an early one": (
         {3: None, 5: None, 40: 40},
         "add",
         {1: 1},
         [3, None, 39],
-        [3, 5, 40, 1],
-        [None, None, 40, 41],
+        [1, 3, 5, 40],
+        [3, None, 39, 1],
+        (40, 39),
     ),
     "resumes an old book": (OLD, "resume", NONE, [3, 5, 1, 2, 4, 6], SORTED, [3, 5, 1, 2, 4, 6]),
     "reads a chapter of an old book again": (OLD, "reread", NONE, [3, 5, 1, 2, 4, 6], SORTED, [3, 5, 1, 2, 4, 6]),
-    "resumes an old book after a join": (OLD, "resume", NONE, [3, None, 1, 2, 4, 5], [3, 1, 5, 2, 4, 6], None),
-    "resumes an old book of a shifted list": (OLD, "resume", NONE, [4, 6, 2, 3, 5, 7], [3, 1, 5, 2, 4, 6], None),
-    "is refused a resume of an old book": (OLD, "refused", NONE, [3, 5, 1, 2, 4, 6], [3, 1, 5, 2, 4, 6], None),
+    "resumes an old book after a join": (OLD, "resume", NONE, [3, None, 1, 2, 4, 5], [1, 3, 2, 5, 4, 6], None),
+    "resumes an old book of a shifted list": (OLD, "resume", NONE, [4, 6, 2, 3, 5, 7], [1, 3, 2, 5, 4, 6], None),
+    "is refused a resume of an old book": (OLD, "refused", NONE, [3, 5, 1, 2, 4, 6], [1, 3, 2, 5, 4, 6], None),
     "splits 3, reads 2": ({1: 1, 3: 3}, "add", {2: 2}, [1, 3], [1, 2, 3], [1, 3, 2]),
     "splits 3, reads its first half": ({1: 1, 3: 3}, "add", {"3a": 3}, [1, 3], [1, 3, "3a"], [1, 3, 3]),
     "splits 3, reads 4": ({1: 1, 3: 3}, "add", {4: 5}, [1, 3], [1, 3, 4], [1, 3, 5]),
@@ -1164,10 +1189,10 @@ CASES = {
     "splits the first read chapter, reads the cover": ({3: 3, 4: 4}, "add", {1: 1}, [3, 5], [1, 3, 4], [3, 5, 1]),
     "joins 1 and 2, reads the joined one": ({1: 1, 3: 3}, "add", {12: 1}, [1, 2], [1, 12, 3], [1, 2, 1]),
     "joins two read chapters, reads the one before": ({2: 2, 3: 3}, "add", {1: 1}, [2, 2], [1, 2, 3], [[2, -1], 2, 1]),
-    "removes 3, reads 2": ({1: 1, 3: 3}, "add", {2: 2}, [1, None], [1, 2, 3], [1, [2, 1], 2]),
-    "removes 3, reads 4": ({1: 1, 3: 3}, "add", {4: 3}, [1, None], [1, 3, 4], [1, [2, 1], 3]),
-    "removes 3, reads 2 after 4": ({1: 1, 3: [2, 1], 4: 3}, "add", {2: 2}, [1, None, 3], [1, 2, 3, 4], None),
-    "removes 3 and 5, reads 4": ({1: 1, 3: 3, 5: 5}, "add", {4: 3}, [1, None, None], [1, 3, 4, 5], None),
+    "removes 3, reads 2": ({1: 1, 3: 3}, "add", {2: 2}, [1, None], [1, 2, 3], [1, [2, 1], 2], (3, 2)),
+    "removes 3, reads 4": ({1: 1, 3: 3}, "add", {4: 3}, [1, None], [1, 3, 4], [1, [2, 1], 3], (4, 3)),
+    "removes 3, reads 2 after 4": ({1: 1, 3: [2, 1], 4: 3}, "add", {2: 2}, [1, None, 3], [1, 2, 3, 4], None, (3, 3)),
+    "removes 3 and 5, reads 4": ({1: 1, 3: 3, 5: 5}, "add", {4: 3}, [1, None, None], [1, 3, 4, 5], None, (5, 3)),
     "removes the first read chapter, reads the cover": (
         {3: 3, 4: 4},
         "add",
@@ -1175,26 +1200,36 @@ CASES = {
         [None, 3],
         [1, 3, 4],
         [[2, 1], 3, 1],
+        (4, 3),
     ),
-    "removes the very first chapter, reads 3": ({1: 1, 2: 2}, "add", {3: 2}, [None, 1], [1, 2, 3], [[0, 1], 1, 2]),
-    "removes all that is read, reads 2": ({1: 1, 3: 3}, "add", {2: 1}, [None, None], [1, 2, 3], None),
-    "removes 1 and 2, all that is read, reads 3": ({1: 1, 2: 2}, "add", {3: 1}, [None, None], [1, 2, 3], None),
+    "removes the very first chapter, reads 3": (
+        {1: 1, 2: 2},
+        "add",
+        {3: 2},
+        [None, 1],
+        [1, 2, 3],
+        [[0, 1], 1, 2],
+        (3, 2),
+    ),
+    "removes all that is read, reads 2": ({1: 1, 3: 3}, "add", {2: 1}, [None, None], [1, 2, 3], None, (3, 1)),
+    "removes 1 and 2, all that is read, reads 3": ({1: 1, 2: 2}, "add", {3: 1}, [None, None], [1, 2, 3], None, (3, 1)),
     "removes unread ones at the start and the last read, reads on": (
         {7: 7, 8: 8},
         "add",
         {9: 3},
         [2, None],
         [7, 8, 9],
-        [2, [2, 1], 3],
+        [2, None, 3],
+        (9, 3),
     ),
-    "removes unread chapters, too, reads on": ({1: 1, 5: 5, 6: 6}, "add", {7: 3}, [1, None, 2], [1, 5, 6, 7], None),
-    "removes what was read out of order and unread ones before it, reads on": (
-        {5: 5, 6: 6, 1: 1, 2: 2},
+    "removes unread chapters, too, reads on": (
+        {1: 1, 5: 5, 6: 6},
         "add",
-        {7: 2},
-        [None, None, None, 1],
-        [1, 2, 7, 5, 6],
+        {7: 3},
+        [1, None, 2],
+        [1, 5, 6, 7],
         None,
+        (7, 3),
     ),
     "undoes a split, reads a chapter again": (TWELVE, "reread", NONE, [1, *[None] * 10, 3], [*TWELVE], [*TWELVE]),
     "undoes a split, resumes": (TWELVE, "resume", NONE, [1, *[None] * 10, 3], [*TWELVE], [*TWELVE]),
@@ -1240,28 +1275,94 @@ CASES = {
         [*range(1, 121)],
         None,
     ),
+    "removes Elm and the unread Dawn, reads Tide": (
+        {"Elm": 2},
+        "add",
+        {"Tide": 1},
+        [None],
+        ["Elm", "Tide"],
+        [None, 1],
+        (3, 1),
+    ),
+    "removes Gate and the unread Ash, reads King": (
+        {"Gate": 2},
+        "add",
+        {"King": 1},
+        [None],
+        ["Gate", "King"],
+        [None, 1],
+        (3, 1),
+    ),
+    "removes the unread Gate and Hill, reads Oak": (
+        {"Hill": 2},
+        "add",
+        {"Oak": 1},
+        [None],
+        ["Hill", "Oak"],
+        [None, 1],
+        (5, 3),
+    ),
+    "removes Elm and the unread Dawn of an old book, reads Tide": (
+        {"Elm": None},
+        "add",
+        {"Tide": 1},
+        [None],
+        ["Elm", "Tide"],
+        [None, 1],
+        (3, 1),
+    ),
+    "removes Gate and the unread Ash of an old book, reads King": (
+        {"Gate": None},
+        "add",
+        {"King": 1},
+        [None],
+        ["Gate", "King"],
+        [None, 1],
+        (3, 1),
+    ),
+    "removes the unread Gate and Hill of an old book, reads Oak": (
+        {"Hill": None},
+        "add",
+        {"Oak": 1},
+        [None],
+        ["Hill", "Oak"],
+        [None, 1],
+        (5, 3),
+    ),
+    "removes all that is read of an old book, reads on": (
+        {"Elm": None},
+        "add",
+        {"Tide": 2},
+        [None],
+        ["Elm", "Tide"],
+        [None, 2],
+        (3, 2),
+    ),
 }
 
 
 @pytest.mark.parametrize("case", CASES.values(), ids=CASES)
 def test_the_m4b_has_the_order_of_the_list(data, starts, monkeypatch, joined, case):
-    before, call, sent, numbers, order, places = case
+    before, call, sent, numbers, order, places, (was, total) = case if len(case) == 7 else (*case, (99, 99))
 
     def rows(chapters):
-        found = [of(str(name).strip("'"), f"Title {name!r}") | {"number": n} for name, n in chapters.items()]
-        return [c | {"title": f"Title {i}"} for i, c in enumerate(found)]
+        return [of(str(name).strip("'"), str(name)) | {"number": n} for name, n in chapters.items()]
 
     async def refuse(*_):
         raise EngineError("not_ready", "The models load.")
 
     bid = begin(data, rows(sent if call == "start" else before))
     if call != "start":
-        b, _ = book._load(data, bid)
-        for c, n in zip(b["chapters"], before.values()):
-            c["number"], c["after"] = n if isinstance(n, list) else (n, 0)
-        book._write_book(data, bid, b)
+        if None in before.values():
+            as_in_0_13_3(data, bid, before.values())
+        else:
+            b, _ = book._load(data, bid)
+            for c, n in zip(b["chapters"], before.values()):
+                c["number"], c["after"] = n if isinstance(n, list) else (n, 0)
+            b["unread"] = was - sum(not c["after"] for c in b["chapters"])
+            book._write_book(data, bid, b)
     if call == "add":
-        add(data, bid, rows(sent), **({"numbers": numbers} if numbers else {}))
+        add(data, bid, rows(sent), **({"numbers": numbers, "total": total} if numbers else {}))
     elif call == "refused":
         monkeypatch.setattr(book, "_check_search", refuse)
         with pytest.raises(EngineError):
@@ -1275,6 +1376,8 @@ def test_the_m4b_has_the_order_of_the_list(data, starts, monkeypatch, joined, ca
         cs.update(status="done", path=str(path), duration_s=1.0)
     book._save_state(data, bid, st)
     assert joined(data, bid) == order
+    plays = [row["plays"] for row in book._chapter_rows(b, st)]
+    assert [i for _, i in sorted(zip(plays, range(len(plays))))] == book._order(b["chapters"])
     if places:
         stored = [[c.get("number"), c["after"]] if c.get("after") else c.get("number") for c in b["chapters"]]
         assert stored == places
@@ -1317,7 +1420,7 @@ def test_no_m4b_is_cut_short_by_a_chapter_whose_file_is_gone(data, joined):
     [
         ([3, None], [], [3, 4]),
         ([None, 3], [], [4, 3]),
-        ([None, None], [None, 5, None], [None, None, 3, 4, 5]),
+        ([None, None], [None, 5, None], [None, None, 6, 5, 7]),
         ([None, None], [None], [None, None, 3]),
         ([7], [None, 3], [7, 8, 3]),
     ],
