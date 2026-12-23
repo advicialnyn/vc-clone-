@@ -2353,7 +2353,7 @@ fn review_table(s: &AppState, p: Palette) -> El {
                     .ghost()
                     .small()
                     .key("review-discard")
-                    .on_press(|s| s.redub.clear_text())
+                    .on_press(turn::discard_review)
                     .build(p),
             ),
         )

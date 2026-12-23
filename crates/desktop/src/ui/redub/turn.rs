@@ -490,6 +490,15 @@ fn open_tracks(s: &mut AppState, id: u64) {
         s.queue.need(id, false);
     }
 }
+
+/// The user does not want the lines in the tab.
+pub(super) fn discard_review(s: &mut AppState) {
+    if let Some(id) = s.redub.lines_item {
+        s.queue.need(id, false);
+    }
+    s.redub.clear_text();
+}
+
 fn on_done(s: &mut AppState, run: Run, made: RedubDone) {
     s.redub.run = None;
     let item = run.item.and_then(|id| s.queue.get(id)).cloned().or_else(|| run.unlisted.as_deref().cloned());

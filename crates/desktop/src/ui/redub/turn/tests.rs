@@ -836,3 +836,17 @@ fn a_video_made_beside_a_book_is_done_with_the_lines_of_their_row() {
     finished(&mut s);
     assert_eq!((s.queue.items.len(), s.queue.items[0].needed()), (1, false));
 }
+
+#[test]
+fn a_discarded_review_is_not_needed_any_more() {
+    let _heavy = crate::ui::CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+    let mut s = app(RedubMode::Dub);
+    s.redub.review_first = true;
+    start_primary(&mut s);
+    begun(&mut s, "redub.dub");
+    event(&mut s, "redub.transcript", transcript(&["One."]));
+    s.screen = Screen::Redub;
+    let mut rt = window(s);
+    rt.click("review-discard");
+    assert!(shown(&rt.state).is_empty() && !rt.state.queue.items[0].needed());
+}
