@@ -13,6 +13,7 @@
   "book.being_started": "Bu kitap şu anda başlatılıyor.",
   "book.cancelled": "kitap iptal edildi",
   "book.chapter_audio_gone": "Bu bölümün ses dosyası artık yok.",
+  "book.chapter_file_gone": "“{title}” bölümünün ses dosyası artık yok. O bölümü yeniden okutun.",
   "book.chapter_not_finished": "Bu bölüm henüz bitmedi.",
   "book.chapters_already_in": "Bu bölümler zaten kitapta var.",
   "book.failed_error": "Kitap bir hata nedeniyle durdu.",

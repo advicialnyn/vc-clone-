@@ -13,6 +13,7 @@
   "book.being_started": "Tato kniha se právě spouští.",
   "book.cancelled": "čtení knihy bylo zrušeno",
   "book.chapter_audio_gone": "Zvuk této kapitoly už neexistuje.",
+  "book.chapter_file_gone": "Zvuk kapitoly „{title}“ už neexistuje. Nechte tuto kapitolu přečíst znovu.",
   "book.chapter_not_finished": "Tato kapitola ještě není hotová.",
   "book.chapters_already_in": "Tyto kapitoly už v knize jsou.",
   "book.failed_error": "Čtení knihy se zastavilo kvůli chybě.",

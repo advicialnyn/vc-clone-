@@ -174,7 +174,8 @@ def test_a_books_m4b_names_the_licence_its_chapters_share(tmp_path, monkeypatch)
     monkeypatch.setattr(media, "_ffmpeg_lists", lambda: (set(), set(), {"aac"}, "8"))
     monkeypatch.setattr(book, "_ffmpeg_with_progress", ffmpeg)
     data = config.DataDir(tmp_path / "data")
-    gone = str(tmp_path / "gone.wav")  # the tag of a chapter file does not matter: the book's state does
+    untagged = tmp_path / "untagged.wav"  # the tag of a chapter file does not matter: the book's state does
+    untagged.touch()
     for numbers, tag in (
         ([427193, 427193], LABEL),
         ([427193, 11], BOTH),
@@ -184,7 +185,8 @@ def test_a_books_m4b_names_the_licence_its_chapters_share(tmp_path, monkeypatch)
         ([427193, None], au.AI_TAG),
     ):
         chapters = [
-            {"status": "done", "path": gone, "duration_s": 1, **({} if n is None else {"licence": n})} for n in numbers
+            {"status": "done", "path": str(untagged), "duration_s": 1, **({} if n is None else {"licence": n})}
+            for n in numbers
         ]
         meta = {"title": "T", "folder": str(tmp_path), "chapters": [{"title": "A"}, {"title": "B"}]}
         book._make_m4b(data, "b", meta, {"chapters": chapters})

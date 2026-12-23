@@ -1117,6 +1117,11 @@ async def _reread_checked(data: config.DataDir, bid: str, params: dict[str, Any]
     return {**summary(data, book, state), "settings": book.get("settings"), "chapter_list": _chapter_rows(book, state)}
 
 
+def _files_of_others(state: dict[str, Any], k: int) -> set[str]:
+    """0.13.3 and earlier could give two chapters of a book one file."""
+    return {_same_name(Path(cs["path"]).name) for j, cs in enumerate(state["chapters"]) if j != k and cs.get("path")}
+
+
 def _reread(
     data: config.DataDir,
     bid: str,
@@ -1132,8 +1137,9 @@ def _reread(
             cs = state["chapters"][k]
             state["audio_s"] = max(0.0, float(state.get("audio_s") or 0.0) - float(cs.get("audio_s") or 0.0))
             state["elapsed_s"] = max(0.0, float(state.get("elapsed_s") or 0.0) - float(cs.get("elapsed_s") or 0.0))
+            is_shared = bool(cs.get("path")) and _same_name(Path(cs["path"]).name) in _files_of_others(state, k)
             old = [
-                cs.get("path"),
+                None if is_shared else cs.get("path"),
                 _pcm_path(data, bid, k),
                 _segs_path(data, bid, k),
                 _timing_path(data, bid, k),
@@ -1402,8 +1408,7 @@ def _finish_chapter(
     made_under = licence.joined(s.get("licence") for s in state["chapters"][k].get("stats") or [])
     folder = Path(book["folder"])
     folder.mkdir(parents=True, exist_ok=True)
-    others = [cs["path"] for j, cs in enumerate(state["chapters"]) if j != k and cs.get("path")]
-    stem = _free_name(book["chapters"][k]["file"], {_same_name(Path(path).stem) for path in others})
+    stem = _free_name(book["chapters"][k]["file"], {Path(name).stem for name in _files_of_others(state, k)})
     wav = folder / f"{stem}.wav" if fmt == "wav" else _work(data, bid) / f"{k + 1:03d}.wav"
     part = wav.with_name(wav.name + ".part")
     size = pcm.stat().st_size
@@ -1550,6 +1555,8 @@ def _make_m4b(
     for _, c, cs in in_order:
         if cs.get("status") != "done" or not cs.get("path"):
             continue
+        if not Path(cs["path"]).is_file():  # ffmpeg would end the M4B before it and report no error
+            raise EngineError("not_found", t("book.chapter_file_gone", title=c["title"]))
         rows.append("file '" + str(cs["path"]).replace("'", "'\\''") + "'")
         dur = round(float(cs.get("duration_s") or cs.get("audio_s") or 0.0) * 1000)
         lines += [

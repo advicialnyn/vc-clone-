@@ -13,6 +13,7 @@
   "book.being_started": "この本は開始処理中です。",
   "book.cancelled": "本の読み上げはキャンセルされました",
   "book.chapter_audio_gone": "この章の音声はもうありません。",
+  "book.chapter_file_gone": "「{title}」の音声はもうありません。その章をもう一度読み上げてください。",
   "book.chapter_not_finished": "この章はまだ完成していません。",
   "book.chapters_already_in": "これらの章はすでに本に含まれています。",
   "book.failed_error": "エラーのため本の読み上げが停止しました。",

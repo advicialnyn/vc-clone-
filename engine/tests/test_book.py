@@ -1012,6 +1012,30 @@ def test_places_that_are_no_numbers_are_refused(data, numbers):
     assert refused.value.code == "bad_request"
 
 
+@pytest.mark.parametrize("again", [[0], [1], [0, 1]])
+def test_a_chapter_read_again_leaves_the_file_that_another_has_too(data, again):
+    bid = begin(data, [of(1, "Intro", number=False), of(2, number=False)])
+    run(data, bid)
+    _, st = book._load(data, bid)
+    shared = Path(st["chapters"][0]["path"])
+    st["chapters"][1]["path"] = str(shared)
+    book._save_state(data, bid, st)
+    asyncio.run(book.book_reread(Ctx(data.root), {"id": bid, "chapters": again}))
+    assert shared.is_file() == (again != [0, 1])
+    run(data, bid)
+    paths = [Path(cs["path"]) for cs in book._load(data, bid)[1]["chapters"]]
+    assert all(path.is_file() for path in paths) and len({book._same_name(p.name) for p in paths}) == 2
+
+
+def test_no_m4b_is_cut_short_by_a_chapter_whose_file_is_gone(data, joined):
+    bid = begin(data, [of(1), of(2), of(3)])
+    run(data, bid)
+    Path(book._load(data, bid)[1]["chapters"][1]["path"]).unlink()
+    with pytest.raises(EngineError) as refused:
+        joined(data, bid)
+    assert refused.value.code == "not_found" and "“Part 2”" in refused.value.message
+
+
 def test_two_chapters_that_were_given_one_name_are_both_kept(data):
     bid = begin(data, [of(1, "Intro", number=False), of(2, number=False)])
     run(data, bid)
@@ -1033,7 +1057,9 @@ def test_file_names_sort_in_the_books_order_when_chapters_come_later(data, joine
     b, st = book._load(data, bid)
     assert sorted(c["file"] for c in b["chapters"]) == [f"{n:03d} - Part {n}" for n in range(1, 121)]
     for c, cs in zip(b["chapters"], st["chapters"]):
-        cs.update(status="done", path=f"/b/{c['file']}.wav", duration_s=1.0)
+        path = data.tmp / f"{c['file']}.wav"
+        path.touch()
+        cs.update(status="done", path=str(path), duration_s=1.0)
     book._save_state(data, bid, st)
     assert joined(data, bid) == list(range(1, 121))
 

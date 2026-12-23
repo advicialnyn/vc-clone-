@@ -13,6 +13,7 @@
   "book.being_started": "Dieses Buch wird gerade gestartet.",
   "book.cancelled": "das Buch wurde abgebrochen",
   "book.chapter_audio_gone": "Das Audio dieses Kapitels ist nicht mehr vorhanden.",
+  "book.chapter_file_gone": "Das Audio von „{title}“ ist nicht mehr vorhanden. Lassen Sie dieses Kapitel noch einmal lesen.",
   "book.chapter_not_finished": "Dieses Kapitel ist noch nicht fertig.",
   "book.chapters_already_in": "Diese Kapitel sind bereits im Buch.",
   "book.failed_error": "Das Buch wurde wegen eines Fehlers angehalten.",

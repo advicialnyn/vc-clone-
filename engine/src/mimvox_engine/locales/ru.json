@@ -13,6 +13,7 @@
   "book.being_started": "Эта книга сейчас запускается.",
   "book.cancelled": "чтение книги отменено",
   "book.chapter_audio_gone": "Аудио этой главы больше нет.",
+  "book.chapter_file_gone": "Аудио главы «{title}» больше нет. Прочитайте эту главу ещё раз.",
   "book.chapter_not_finished": "Эта глава ещё не готова.",
   "book.chapters_already_in": "Эти главы уже есть в книге.",
   "book.failed_error": "Чтение книги остановилось из-за ошибки.",
