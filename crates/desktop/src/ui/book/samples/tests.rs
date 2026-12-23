@@ -638,3 +638,29 @@ fn a_sample_that_could_not_be_saved_can_be_made_again_for_its_book() {
         assert_eq!(sent(&s, "book.start")["voices"]["women"], "new");
     }
 }
+
+#[test]
+fn a_voice_waits_with_the_gender_of_the_menu_and_the_row_warns_of_an_odd_one() {
+    let _alone = crate::ui::CPU_HEAVY.write().unwrap_or_else(|e| e.into_inner());
+    let mut s = app();
+    three(&mut s);
+    searched_with(&mut s, "female, teenager");
+    let id = text_waits(&mut s);
+    let (_, mut rt) = turn::tests::screen(s);
+    rt.click("book-role-gen-men");
+    rt.invalidate();
+    rt.frame(0.1);
+    assert!(rt.state.queue.items.iter().all(|i| i.kind != Kind::Role), "the menu asks first");
+    rt.click("book-gender-female");
+    rt.invalidate();
+    rt.frame(0.1);
+    let has = |rt: &rune::runtime::Runtime<AppState>, key: &str| {
+        rt.elements().iter().any(|e| !e.exiting && e.key.as_deref() == Some(key))
+    };
+    assert_eq!(rt.state.queue.items.last().map(|i| (i.kind, i.status)), Some((Kind::Role, Waiting)));
+    assert!(has(&rt, "book-role-odd-men") && has(&rt, "book-role-unqueue-men") && has(&rt, "book-role-waits-men"));
+    assert!(!has(&rt, "book-role-gen-men"));
+    rt.state.book.cast.genders.clear();
+    frees(&mut rt.state, id);
+    assert_eq!(sent(&rt.state, MAKE)["description"], "female, child", "as it was chosen in the menu");
+}

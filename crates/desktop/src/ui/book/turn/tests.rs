@@ -544,7 +544,7 @@ fn your_books_and_the_draft_say_that_a_book_waits() {
     assert!(words(&s).contains(&waiting), "{:?}", words(&s));
 }
 
-fn screen(s: AppState) -> (Vec<rune::runtime::ElementInfo>, rune::runtime::Runtime<AppState>) {
+pub(in crate::ui::book) fn screen(s: AppState) -> (Vec<rune::runtime::ElementInfo>, rune::runtime::Runtime<AppState>) {
     screen_of(s, (1320.0, 1200.0))
 }
 

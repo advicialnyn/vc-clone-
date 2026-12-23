@@ -574,12 +574,26 @@ fn a_text_waits_for_the_models_after_the_training() {
 
 #[test]
 fn a_busy_engine_is_asked_again_and_the_tab_shows_no_error() {
-    let mut s = app();
-    add(&mut s);
-    answer(&mut s, START, Err(EngineError::new("busy", "Busy.")));
-    assert_eq!((states(&s), s.train.phase.clone()), (vec![("My voice", Waiting)], Phase::Idle));
-    models(&mut s, "ready");
-    assert_eq!((states(&s), methods(&s).len()), (vec![("My voice", Running)], 2));
+    let loads = EngineError { reason: Some("loading".into()), ..EngineError::new("not_ready", "Still loading.") };
+    for e in [EngineError::new("busy", "Busy."), loads] {
+        for method in [START, RESUME] {
+            let mut s = app();
+            if method == RESUME {
+                listed_with(&mut s, &[("my-voice", 115, false)]);
+                resume(&mut s, "my-voice");
+            } else {
+                add(&mut s);
+            }
+            answer(&mut s, method, Err(e.clone()));
+            assert_eq!((states(&s), s.train.phase.clone()), (vec![("My voice", Waiting)], Phase::Idle), "{e:?}");
+            models(&mut s, "ready");
+            assert_eq!((states(&s), methods(&s)), (vec![("My voice", Running)], vec![method, method]), "{e:?}");
+            cancel(&mut s);
+            answer(&mut s, method, Err(e.clone()));
+            assert_ne!(states(&s)[0].1, Waiting, "cancelled: {method} {e:?}");
+            assert_eq!(s.train.phase, Phase::Idle);
+        }
+    }
 }
 
 #[test]

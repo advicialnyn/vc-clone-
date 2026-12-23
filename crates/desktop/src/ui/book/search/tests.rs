@@ -1,6 +1,6 @@
 use super::*;
 use crate::engine::protocol::{EngineError, Event};
-use crate::ui::book::turn::tests::{BOOK, answer, asked, begun, draft, event, reads, sent, states};
+use crate::ui::book::turn::tests::{BOOK, answer, asked, begun, draft, event, reads, sent, states, summary_json};
 use crate::ui::queue::{books, store, tests::new as text};
 use Status::*;
 
@@ -144,18 +144,29 @@ fn an_engine_that_is_not_free_is_asked_again() {
         e
     };
     type Start = fn(&mut AppState);
-    let starts: [(Start, &str); 2] = [(|s| add(s, false), "book.cast"), (read_book, "book.start")];
+    let goes_on = |s: &mut AppState| {
+        read_book(s);
+        begun(s, BOOK);
+        event(s, "book.paused", summary_json(BOOK, "paused"));
+        s.shell.asked = Some(Vec::new());
+        read_book(s);
+    };
+    let starts: [(Start, &str); 3] =
+        [(|s| add(s, false), "book.cast"), (read_book, "book.start"), (goes_on, "book.resume")];
     for (start, method) in starts {
         for e in [EngineError::new("busy", "x"), not_ready("paused"), not_ready("loading")] {
-            let mut s = app();
-            start(&mut s);
-            if let EngineStatus::Ready { tts, .. } = &mut s.shell.engine {
-                *tts = e.reason.clone();
+            // A search or a stopped one can take the models away before the app hears of it.
+            for heard in [true, false] {
+                let mut s = app();
+                start(&mut s);
+                if let EngineStatus::Ready { tts, .. } = &mut s.shell.engine {
+                    *tts = e.reason.clone().filter(|_| heard).or(Some("ready".into()));
+                }
+                answer(&mut s, method, Err(e.clone()));
+                assert_eq!((states(&s)[0].1, s.book.cast.error.clone()), (Waiting, None), "{method} {e:?} {heard}");
+                event(&mut s, "models", json!({}));
+                assert_eq!((states(&s)[0].1, asked(&s)), (Running, vec![method, method]), "{method} {e:?} {heard}");
             }
-            answer(&mut s, method, Err(e.clone()));
-            assert_eq!((states(&s)[0].1, s.book.cast.error.clone()), (Waiting, None), "{method} {e:?}");
-            event(&mut s, "models", json!({}));
-            assert_eq!((states(&s)[0].1, asked(&s)), (Running, vec![method, method]), "{method} {e:?}");
         }
     }
 }
