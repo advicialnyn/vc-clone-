@@ -113,7 +113,7 @@ pub fn shows_sizes(s: &AppState) -> bool {
 }
 
 fn needs_attention(s: &AppState) -> bool {
-    shell::models_missing(s)
+    (shell::models_missing(s) && !shell::speech_failed(s))
         || screen_module(s).is_some_and(|id| super::modules::status(s, id) == super::modules::Status::Off)
 }
 
@@ -923,6 +923,22 @@ mod tests {
         s.screen = Screen::Speak;
         open(&mut s);
         assert_eq!(s.settings.fold, Some(Section::General));
+    }
+
+    #[test]
+    fn a_model_that_did_not_start_is_not_offered_for_installing() {
+        let mut s = AppState::default();
+        super::super::speak::scene_engine_model_failed(&mut s);
+        assert_eq!(shell::engine_look(&s).label, t("engine.model_failed_short"));
+        assert_eq!(shell::engine_details(&s).0, t("engine.help_failed"));
+        open(&mut s);
+        assert_ne!(s.settings.fold, Some(Section::Modules));
+
+        close(&mut s);
+        s.shell.components = Some(vec!["training".into()]);
+        assert_eq!(shell::engine_look(&s).label, t("engine.models_missing"));
+        open(&mut s);
+        assert_eq!(s.settings.fold, Some(Section::Modules));
     }
 
     #[test]

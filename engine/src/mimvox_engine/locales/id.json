@@ -321,6 +321,7 @@
   "tts.failed": "Pembuatan gagal karena terjadi kesalahan.",
   "tts.loading": "Model suara masih dimuat. Coba lagi sebentar lagi.",
   "tts.model_not_installed": "{model} belum terpasang. Instal di Pengaturan > Modul.",
+  "tts.model_not_started": "{model} sudah terpasang, tetapi tidak berjalan. Mulai ulang Mimvox atau pilih model lain.",
   "tts.model_wrong_language": "{model} tidak berbicara bahasa {language}. Pilih model lain.",
   "tts.no_model_for_language": "Tidak ada model suara terpasang yang berbicara bahasa {language}. Instal satu di Pengaturan > Modul.",
   "tts.no_recording": "Suara ini belum punya rekaman. Rekam atau tambahkan satu terlebih dahulu.",

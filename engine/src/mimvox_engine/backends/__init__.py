@@ -74,6 +74,10 @@ class TtsBackend(abc.ABC):
         """While installed and not failed, so its languages fall through to another backend otherwise."""
         return True
 
+    def failed(self) -> bool:
+        """Installed, but it did not load."""
+        return False
+
     async def load(self, runtime: dict[str, Any]) -> None:  # noqa: B027 - optional hook, a no-op by default
         """Called at start-up and after a training gives the GPU back."""
 
@@ -206,9 +210,11 @@ def languages() -> set[str]:
     return out
 
 
-def commercial_advice(lang: str, design: bool = False) -> str | None:
-    """In Commercial mode, the sentence for a language no model can speak now: which one to install. None in Personal
-    mode."""
+def advice(lang: str, design: bool = False) -> str | None:
+    """The sentence for a language no model can speak now: a model that did not start, or in Commercial mode which one
+    to install. None when neither applies."""
+    if failed := next((b for b in all_backends() if b.failed() and lang in b.languages), None):
+        return t("tts.model_not_started", model=failed.label)
     if not licence.commercial():
         return None
     usable = [b for b in all_backends() if b.name != "holos" and not b.blocked()]

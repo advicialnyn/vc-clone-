@@ -120,6 +120,8 @@
   przeszkadzać zapora. Do korzystania z innych komputerów ten potrzebuje licencji komercyjnej: jedna wystarczy na
   dowolną ich liczbę, a komputery, które pomagają, nie potrzebują żadnej. Druga karta graficzna nie wymaga licencji.
 * **Pomoc komputera bez ekranu:** `mimvox-server receive` robi to samo na serwerze, podobnie jak obraz Dockera.
+* **Model, który się nie uruchomił, nie jest już nazywany niezainstalowanym:** gdy OmniVoice był zainstalowany, ale się
+  nie wczytał, Mimvox twierdził, że nie jest zainstalowany. Teraz mówi, że model się nie uruchomił.
 * **Mowa działa dalej po wczesnym wstrzymaniu lub anulowaniu:** **Wstrzymaj** lub **Anuluj** w pierwszych sekundach
   ustalania, kto mówi w książce, zostawiało mowę wstrzymaną do ponownego uruchomienia Mimvox, a teksty w kolejce
   czekały. Modele głosu teraz wczytują się ponownie.

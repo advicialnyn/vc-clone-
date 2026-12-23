@@ -326,6 +326,7 @@
   "tts.failed": "Generation failed because of an error.",
   "tts.loading": "The speech model is still loading. Try again in a moment.",
   "tts.model_not_installed": "{model} is not installed. Install it in Settings > Modules.",
+  "tts.model_not_started": "{model} is installed, but it did not start. Restart Mimvox to try again, or choose another model.",
   "tts.model_wrong_language": "{model} does not speak {language}. Choose another model.",
   "tts.no_model_for_language": "No installed voice model speaks {language}. Install one in Settings > Modules.",
   "tts.no_recording": "This voice has no recording yet. Record or add one first.",

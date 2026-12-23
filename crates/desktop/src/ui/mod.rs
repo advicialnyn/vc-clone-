@@ -153,6 +153,7 @@ pub const SCENES: &[Scene] = &[
     ("engine_starting", speak::scene_engine_starting),
     ("engine_stopped", speak::scene_engine_stopped),
     ("engine_models_missing", speak::scene_engine_models_missing),
+    ("engine_model_failed", speak::scene_engine_model_failed),
     ("language_menu", shell::scene_language_menu),
 ];
 

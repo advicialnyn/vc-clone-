@@ -1636,13 +1636,21 @@ pub fn models_missing(s: &AppState) -> bool {
     tts.as_deref() == Some("missing") || (super::setuprun::has(s, "training") && rvc.as_deref() == Some("missing"))
 }
 
+/// OmniVoice is installed, so it is "missing" because it failed to load.
+pub fn speech_failed(s: &AppState) -> bool {
+    let EngineStatus::Ready { tts, .. } = &s.shell.engine else { return false };
+    let installed = s.shell.components.as_ref().is_some_and(|c| c.iter().any(|x| x == "omnivoice"));
+    installed && tts.as_deref() == Some("missing")
+}
+
 /// With [`paused_engine_labels`] everything that [`engine_look`] says beside the licence switch.
-fn usual_engine_labels() -> [String; 8] {
+fn usual_engine_labels() -> [String; 9] {
     [
         t("engine.setting_up"),
         tf("engine.setting_up_pct", &[("pct", &100)]),
         t("engine.starting"),
         t("engine.models_missing"),
+        t("engine.model_failed_short"),
         t("engine.loading"),
         t("engine.ready"),
         t("engine.not_installed_short"),
@@ -1670,7 +1678,9 @@ pub fn engine_look(s: &AppState) -> EngineLook {
         EngineStatus::Idle | EngineStatus::Starting { .. } => look(Tone::Warning, t("engine.starting"), true, false),
         EngineStatus::Ready { tts, rvc, .. } => {
             let any = |want: &str| [tts, rvc].iter().any(|m| m.as_deref() == Some(want));
-            if models_missing(s) {
+            if speech_failed(s) {
+                look(Tone::Danger, t("engine.model_failed_short"), false, false)
+            } else if models_missing(s) {
                 look(Tone::Danger, t("engine.models_missing"), false, false)
             } else if any("paused") && super::book::finding_speakers(s) {
                 look(Tone::Neutral, t("engine.finding_speakers"), false, false)
@@ -1696,7 +1706,7 @@ pub fn engine_details(s: &AppState) -> (String, Vec<String>) {
         return (t("engine.setup_running"), Vec::new());
     }
     let finding = super::book::finding_speakers(s);
-    engine_help(&s.shell.engine, super::setuprun::has(s, "training"), finding)
+    engine_help(&s.shell.engine, super::setuprun::has(s, "training"), finding, speech_failed(s))
 }
 
 fn engine_part(s: &AppState, p: Palette, fit: HeaderFit) -> El {
@@ -1733,7 +1743,7 @@ fn engine_part(s: &AppState, p: Palette, fit: HeaderFit) -> El {
 }
 
 /// `finding`: Book's speaker search, not training, has paused the speech models.
-fn engine_help(engine: &EngineStatus, training: bool, finding: bool) -> (String, Vec<String>) {
+fn engine_help(engine: &EngineStatus, training: bool, finding: bool, failed: bool) -> (String, Vec<String>) {
     let model = |m: &Option<String>| match m.as_deref() {
         Some("ready") => t("engine.model_ready"),
         Some("loading") => t("engine.model_loading"),
@@ -1748,7 +1758,9 @@ fn engine_help(engine: &EngineStatus, training: bool, finding: bool) -> (String,
         EngineStatus::Ready { device, tts, rvc } => {
             let any = |want: &str| [tts, rvc].iter().any(|m| m.as_deref() == Some(want));
             let missing = tts.as_deref() == Some("missing") || (training && rvc.as_deref() == Some("missing"));
-            let summary = if missing {
+            let summary = if failed {
+                t("engine.help_failed")
+            } else if missing {
                 t("engine.help_missing")
             } else if any("paused") && finding {
                 t("engine.help_book")
@@ -1764,7 +1776,8 @@ fn engine_help(engine: &EngineStatus, training: bool, finding: bool) -> (String,
                 facts.push(tf("engine.device", &[("device", &d)]));
             }
             let conversion = if training { model(rvc) } else { t("engine.conversion_missing") };
-            facts.push(tf("engine.speech_model", &[("state", &model(tts))]));
+            let speech = if failed { t("engine.model_failed") } else { model(tts) };
+            facts.push(tf("engine.speech_model", &[("state", &speech)]));
             facts.push(tf("engine.conversion", &[("state", &conversion)]));
             (summary, facts)
         }

@@ -331,6 +331,7 @@
   "tts.failed": "Generování se zastavilo kvůli chybě.",
   "tts.loading": "Hlasový model se ještě načítá. Zkuste to za chvíli.",
   "tts.model_not_installed": "{model} není nainstalován. Nainstalujte ho v Nastavení > Moduly.",
+  "tts.model_not_started": "Model {model} je nainstalovaný, ale nespustil se. Restartujte Mimvox, nebo vyberte jiný model.",
   "tts.model_wrong_language": "{model} tímto jazykem nemluví ({language}). Zvolte jiný model.",
   "tts.no_model_for_language": "Žádný nainstalovaný hlasový model tímto jazykem nemluví ({language}). Nainstalujte nějaký v Nastavení > Moduly.",
   "tts.no_recording": "Tento hlas ještě nemá žádnou nahrávku. Nejdřív nějakou nahrajte nebo přidejte.",

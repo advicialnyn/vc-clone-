@@ -164,8 +164,8 @@ fits.
   `vram_gb` comes from `nvidia-smi` for `cuda` and from runtime.toml for `rocm` and `xpu`.
 - `device.cpu_fallback` starts with runtime.toml's `cpu_fallback` and grows during the session. See
   [Intel GPUs](02-data.md#intel-gpus-parts-on-the-processor).
-- `models`: `loading` until the model is loaded, `missing` when it could not be loaded. The `models` event says `ready` only after the warm-up (none
-  on the CPU); a request sent during the warm-up is accepted and waits behind it (a few seconds on a GPU).
+- `models`: `loading` until the model is loaded, `missing` when it is not installed or could not be loaded. The `models` event
+  says `ready` only after the warm-up (none on the CPU); a request sent during the warm-up is accepted and waits behind it (a few seconds on a GPU).
 - `components`, `components_off`, `translators` and `zero_shot_vc` are read once, at engine start, from the files on
   disk (setup's `COMPONENTS`). The app offers to install a missing part where it is needed (setup `--add <component>`).
   At least one of the voice-cloning models is installed (see
