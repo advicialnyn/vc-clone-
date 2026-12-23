@@ -163,7 +163,7 @@ fn is_open(s: &AppState, item: &queue::Item) -> bool {
 }
 
 pub(in crate::ui) fn resume(s: &mut AppState, item: &queue::Item) {
-    if is_open(s, item) && !item.reads_again() {
+    if is_open(s, item) && !item.reads_more() {
         return read_book(s);
     }
     s.queue.go_on(item.id);
@@ -175,7 +175,7 @@ pub(in crate::ui) fn resume(s: &mut AppState, item: &queue::Item) {
 
 /// Why the row's Resume is off.
 pub(in crate::ui) fn cannot_resume(s: &AppState, item: &queue::Item) -> Option<String> {
-    if item.reads_again() {
+    if item.reads_more() {
         return cannot_go_on(s, item);
     }
     let id = item.book.as_ref()?.id.as_deref();
@@ -191,7 +191,7 @@ pub(in crate::ui) fn cannot_resume(s: &AppState, item: &queue::Item) -> Option<S
 /// What Resume changes for the item's book.
 pub(in crate::ui) fn notice(s: &AppState, item: &queue::Item) -> Option<String> {
     let resumes =
-        item.status == Status::Paused && !item.reads_again() && is_open(s, item) && cannot_resume(s, item).is_none();
+        item.status == Status::Paused && !item.reads_more() && is_open(s, item) && cannot_resume(s, item).is_none();
     other_voice(s).filter(|_| resumes)
 }
 
@@ -468,7 +468,7 @@ pub(super) fn ended(s: &mut AppState, book: &str, end: End) {
         End::Paused => s.queue.book_paused(id, false),
         End::Cancelled => {
             s.queue.stopped(id);
-            s.queue.stop_again(book);
+            s.queue.stop_book(book);
         }
         End::Failed(why) => {
             s.queue.failed(id, why);
@@ -479,11 +479,7 @@ pub(super) fn ended(s: &mut AppState, book: &str, end: End) {
 
 /// A paused book was cancelled.
 pub(super) fn cancelled(s: &mut AppState, book: &str) {
-    let its = |i: &&queue::Item| i.status == Status::Paused;
-    if let Some(id) = s.queue.of_book(Some(book), None).filter(its).map(|i| i.id) {
-        s.queue.stopped(id);
-    }
-    s.queue.stop_again(book);
+    s.queue.stop_book(book);
 }
 
 pub(super) fn engine_gone(s: &mut AppState) {
@@ -538,16 +534,15 @@ pub(super) fn listed(s: &mut AppState) {
     let its = |i: &queue::Item| {
         let book = i.book.as_ref().filter(|_| i.status == Status::Paused)?;
         let b = s.book.recent.iter().find(|b| Some(&b.id) == book.id.as_ref())?;
-        Some((i.id, book.interrupted, i.reads_again(), b.clone()))
+        Some((i.id, book.interrupted, i.reads_more(), b.clone()))
     };
     let paused: Vec<_> = s.queue.items.iter().filter_map(its).collect();
-    for (id, interrupted, again, b) in paused {
+    for (id, interrupted, more, b) in paused {
         match b.status.as_str() {
-            "done" if again => s.queue.release_again(&b.id),
-            "cancelled" if again => s.queue.stop_again(&b.id),
-            _ if again => {}
+            "done" if more => s.queue.release(&b.id),
+            "cancelled" => s.queue.stop_book(&b.id),
+            _ if more => {}
             "done" => s.queue.book_done(id, b.totals.audio_s, b.totals.elapsed_s),
-            "cancelled" => s.queue.stopped(id),
             "error" => s.queue.failed(id, b.error.as_ref().map_or_else(|| t("book.stopped_error"), friendly)),
             "paused" if b.interrupted != interrupted => s.queue.book_paused(id, b.interrupted),
             _ => {}

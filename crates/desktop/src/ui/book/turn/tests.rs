@@ -2,6 +2,8 @@ use super::*;
 use crate::engine::protocol::{EngineError, Event};
 use crate::ui::queue::tests::new as text;
 
+mod pairs;
+
 pub(in crate::ui::book) const BOOK: &str = "moby-1";
 
 pub(in crate::ui::book) fn draft(s: &mut AppState, path: &str) {
