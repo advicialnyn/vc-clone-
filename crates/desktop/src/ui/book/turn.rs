@@ -75,6 +75,41 @@ pub(super) fn add(s: &mut AppState, step: Step, params: Value, chapters: Option<
     }
 }
 
+/// The draft's book, as far as it is loaded: Resume follows what the Book screen shows for it.
+fn is_open(s: &AppState, item: &queue::Item) -> bool {
+    let id = item.book.as_ref().and_then(|b| b.id.as_deref());
+    id.is_some() && linked(s).map(|b| b.id.as_str()) == id
+}
+
+pub(in crate::ui) fn resume(s: &mut AppState, item: &queue::Item) {
+    if is_open(s, item) {
+        return read_book(s);
+    }
+    s.queue.go_on(item.id);
+    queue::pump(s);
+    if s.queue.get(item.id).is_some_and(|i| i.status == Status::Waiting) {
+        queue::say_added(s);
+    }
+}
+
+/// Why the row's Resume is off.
+pub(in crate::ui) fn cannot_resume(s: &AppState, item: &queue::Item) -> Option<String> {
+    let id = item.book.as_ref()?.id.as_deref();
+    let of_draft = id.is_some() && s.book.draft.as_ref().and_then(|d| d.book_id.as_deref()) == id;
+    let ready = matches!(s.shell.engine, EngineStatus::Ready { .. });
+    let opening = s.book.link_req.is_some() || s.book.relink;
+    cannot_go_on(s, item)
+        .or_else(|| (of_draft && !ready).then(|| start_blocker(s)).flatten())
+        .or_else(|| (of_draft && opening).then(|| t("modules.busy_opening")))
+        .or_else(|| is_open(s, item).then(|| read_blocker(s)).flatten())
+}
+
+/// What Resume changes for the item's book.
+pub(in crate::ui) fn notice(s: &AppState, item: &queue::Item) -> Option<String> {
+    let resumes = item.status == Status::Paused && is_open(s, item) && cannot_resume(s, item).is_none();
+    other_voice(s).filter(|_| resumes)
+}
+
 /// Asks the engine for what the item's turn needs. False when the item did not start.
 pub(in crate::ui) fn begin(s: &mut AppState, item: &queue::Item) -> bool {
     let Some(book) = &item.book else { return false };
@@ -133,6 +168,7 @@ pub(super) fn started(s: &mut AppState, result: &Result<Value, protocol::EngineE
         Err(e) => return refused(s, &e),
     };
     let Some(item) = running(s) else { return };
+    let Some(job) = st.job else { return already_read(s, &item, &st.id) };
     let chapters = s.queue.chapters(&item);
     let chapters = chapters.as_ref().and_then(|c| c.as_array()).map(Vec::as_slice).unwrap_or_default();
     let said = |c: &Value, key: &str| c[key].as_str().unwrap_or_default().to_owned();
@@ -158,7 +194,7 @@ pub(super) fn started(s: &mut AppState, result: &Result<Value, protocol::EngineE
         language: Some(item.lang.clone()),
         voice_id: Some(item.voice_id.clone()),
         status: "running".into(),
-        job: Some(st.job),
+        job: Some(job),
         chapters: rows.len() as u32,
         words: rows.iter().map(|r| r.words).sum(),
         folder: st.folder,
@@ -174,6 +210,20 @@ pub(super) fn started(s: &mut AppState, result: &Result<Value, protocol::EngineE
     }
     speak::job_notes(s, st.accent_note.as_deref(), st.reference_note.as_deref());
     request_list(s);
+}
+
+/// Another program read the book to its end before the item's turn.
+fn already_read(s: &mut AppState, item: &queue::Item, id: &str) {
+    s.queue.book_begun(item.id, id);
+    let source = item.book.as_ref().and_then(|b| b.source.as_ref());
+    if let Some(d) = s.book.draft.as_mut().filter(|d| Some(&d.file.path) == source) {
+        d.book_id = Some(id.to_owned());
+    }
+    let failed = protocol::EngineError::new("internal", t("book.stopped_error"));
+    match shell::request(s, "book.get", json!({ "id": id, "text": true })) {
+        Some(req) => s.book.check_req = Some((req, failed)),
+        None => refused(s, &failed),
+    }
 }
 
 pub(super) fn resumed(s: &mut AppState, result: &Result<Value, protocol::EngineError>) {
@@ -194,10 +244,18 @@ pub(super) fn resumed(s: &mut AppState, result: &Result<Value, protocol::EngineE
             ask_book(s, &st.id);
         }
     }
+    let item = running(s);
     if let Some(p) = s.book.project.as_mut() {
-        (p.status, p.job, p.error, p.interrupted) = ("running".into(), Some(st.job), None, false);
+        (p.status, p.job, p.error, p.interrupted) = ("running".into(), st.job, None, false);
+        let sent = item.as_ref().filter(|i| i.book.as_ref().is_some_and(|b| !b.begun)).map(|i| &i.params);
+        if let Some(voice) = sent.and_then(|sent| sent["voice_id"].as_str()) {
+            p.voice_id = Some(voice.to_owned());
+        }
+        if let Some(voices) = sent.and_then(|sent| serde_json::from_value(sent["voices"].clone()).ok()) {
+            p.voices = voices;
+        }
     }
-    if let Some(item) = running(s) {
+    if let Some(item) = item {
         s.queue.book_begun(item.id, &st.id);
     }
     speak::job_notes(s, st.accent_note.as_deref(), st.reference_note.as_deref());
@@ -251,6 +309,10 @@ pub(super) fn checked(s: &mut AppState, result: &Result<Value, protocol::EngineE
             return refused(s, e);
         }
         s.queue.book_done(item.id, b.totals.audio_s, b.totals.elapsed_s);
+        if s.book.draft.as_ref().is_some_and(|d| d.book_id.as_ref() == Some(&b.id)) {
+            let rows = v["chapter_list"].as_array().map(Vec::as_slice).unwrap_or_default();
+            s.book.book_keys = rows.iter().map(|c| text_key(c["text"].as_str().unwrap_or_default())).collect();
+        }
         return load(&mut s.book, b);
     }
     let keys = |list: &Value| -> HashSet<u64> {

@@ -2331,6 +2331,9 @@ fn on_event(s: &mut AppState, name: &str, data: &Value) {
                 p.status = "paused".into();
                 p.job = None;
                 p.totals = sum.totals;
+                if sum.voice_id.is_some() {
+                    (p.voice_id, p.voices) = (sum.voice_id, sum.voices);
+                }
             }
             turn::ended(s, id, End::Paused);
             s.book.stopping = None;
@@ -2922,12 +2925,31 @@ fn queue_bar(s: &AppState, p: Palette) -> El {
         .child(remove)
 }
 
+/// What Resume says when the draft's book goes on with a voice it was not read with so far.
+fn other_voice(s: &AppState) -> Option<String> {
+    let b = linked(s).filter(|b| b.totals.audio_s > 0.0 || has_sound(s))?;
+    let narrator = role_voice(s, Role::Narrator).map(|v| v.id.as_str()).or(b.voice_id.as_deref());
+    let mut others: Vec<&str> = Vec::new();
+    for role in used_roles(s) {
+        // The narrator reads the lines of a role without a voice.
+        let now = if role == Role::Narrator { narrator } else { cast_voice(s, role).or(narrator) };
+        let before = book_role_voice(b, role).or(b.voice_id.as_deref());
+        others.extend(now.filter(|now| before.is_some_and(|before| before != *now) && !others.contains(now)));
+    }
+    let names: Vec<&str> = others.into_iter().filter_map(|id| super::voices::voice_name(s, id)).collect();
+    (!names.is_empty()).then(|| tf("book.resume_other_voice", &[("voice", &names.join(", "))]))
+}
+
 fn paused_bar(s: &AppState, p: Palette, b: &BookSummary, block: Option<String>) -> El {
     let blocked = block.is_some();
-    let hint = block.unwrap_or_else(|| match super::queue::waits_turn(s) {
-        true => t("book.resume_in_line"),
-        false => t("book.hint_linked"),
-    });
+    let hints = match block {
+        Some(why) => vec![(why, p.warn)],
+        None => {
+            let voice = other_voice(s).map(|said| (said, p.warn));
+            let in_line = super::queue::waits_turn(s).then(|| (t("book.resume_in_line"), p.text_faint));
+            voice.into_iter().chain(in_line).chain([(t("book.hint_linked"), p.text_faint)]).collect()
+        }
+    };
     let ready = matches!(s.shell.engine, EngineStatus::Ready { .. });
     row()
         .key("book-bar")
@@ -2940,7 +2962,7 @@ fn paused_bar(s: &AppState, p: Palette, b: &BookSummary, block: Option<String>) 
                 .min_w(0.0)
                 .gap(2.0)
                 .child(text(status_word(b).0).font(ty::LABEL).color(p.text))
-                .child(text(hint).font(ty::CAPTION).color(if blocked { p.warn } else { p.text_faint }).wrap()),
+                .children(hints.into_iter().map(|(said, ink)| text(said).font(ty::CAPTION).color(ink).wrap())),
         )
         .children(folder_button(s, p))
         .child(
@@ -4214,6 +4236,15 @@ pub fn scene_paused(s: &mut AppState) {
     scene_project(s, "paused", 3, (37, 112));
 }
 
+/// Paused with another voice picked since, and the queue is paused too.
+fn scene_paused_other_voice(s: &mut AppState) {
+    scene_paused(s);
+    if let Some(p) = s.book.project.as_mut() {
+        p.voice_id = Some("sage".into());
+    }
+    s.queue.set_paused(true);
+}
+
 pub fn scene_interrupted(s: &mut AppState) {
     scene_project(s, "paused", 3, (37, 112));
     if let Some(p) = s.book.project.as_mut() {
@@ -4344,6 +4375,7 @@ pub fn scenes() -> &'static [super::Scene] {
         ("book_memory_wait", scene_memory_wait),
         ("book_m4b", scene_m4b),
         ("book_paused", scene_paused),
+        ("book_paused_other_voice", scene_paused_other_voice),
         ("book_interrupted", scene_interrupted),
         ("book_finished", scene_finished),
         ("book_linked", scene_linked),

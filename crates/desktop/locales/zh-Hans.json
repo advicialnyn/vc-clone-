@@ -1519,6 +1519,7 @@
   "book.in_queue": "在队列中",
   "book.in_queue_hint": "轮到它时，会按添加时的设置朗读。",
   "book.resume_in_line": "轮到它时会继续朗读，先于队列中的其他项。",
+  "book.resume_other_voice": "“继续”会换用另一个声音接着朗读：{voice}。",
   "book.chapter_read": "已朗读：音频时长 {len}",
   "book.chapter_reading_part": "正在朗读：第 {part} 段，共 {total} 段",
   "book.chapter_reading": "正在朗读…",

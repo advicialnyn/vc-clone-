@@ -1629,6 +1629,7 @@
   "book.in_queue": "Ve frontě",
   "book.in_queue_hint": "Přečte se, až na ni přijde řada, s nastavením, se kterým byla přidána.",
   "book.resume_in_line": "Pokračuje, až na ni přijde řada, před ostatními položkami ve frontě.",
+  "book.resume_other_voice": "„Pokračovat“ čte dál jiným hlasem: {voice}.",
   "book.chapter_read": "Přečteno: {len} zvuku",
   "book.chapter_reading_part": "Čte se: část {part} z {total}",
   "book.chapter_reading": "Čte se…",

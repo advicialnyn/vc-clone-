@@ -1574,6 +1574,7 @@
   "book.in_queue": "En la cola",
   "book.in_queue_hint": "Se leerá cuando le llegue el turno, con los ajustes que tenía al añadirlo.",
   "book.resume_in_line": "Continuará cuando le llegue el turno, antes que los demás elementos de la cola.",
+  "book.resume_other_voice": "Reanudar sigue leyendo con otra voz: {voice}.",
   "book.chapter_read": "Leído: {len} de audio",
   "book.chapter_reading_part": "Leyendo: parte {part} de {total}",
   "book.chapter_reading": "Leyendo…",

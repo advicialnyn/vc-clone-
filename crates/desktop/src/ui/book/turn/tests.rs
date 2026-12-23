@@ -654,3 +654,200 @@ fn a_chapter_read_again_waits_its_turn_and_is_read_into_its_book() {
     let item = of_draft(&s).unwrap();
     assert_eq!((item.status, item.duration_s), (Status::Done, 3100.0));
 }
+
+fn voice(s: &mut AppState, id: &str, name: &str) {
+    s.shell.voices.push(VoiceInfo { id: id.into(), name: name.into(), ..Default::default() });
+}
+
+/// Moby, read by Anna as the active voice, is paused and open on the Book screen; Boris is there too.
+fn paused_by_anna() -> AppState {
+    let mut s = app();
+    voice(&mut s, "anna", "Anna");
+    voice(&mut s, "boris", "Boris");
+    s.shell.active_voice = Some("anna".into());
+    read_book(&mut s);
+    begun(&mut s, BOOK);
+    event(&mut s, "book.progress", reads(BOOK));
+    let summary = json!({ "id": BOOK, "status": "paused", "chapters": 8, "audio_s": 30.0, "voice_id": "anna" });
+    event(&mut s, "book.paused", summary);
+    s.shell.asked = Some(Vec::new());
+    s
+}
+
+/// The texts of the Book screen's bar and of the book's row, and the app after a press of the named Resume.
+fn both(mut s: AppState, press: Option<Screen>) -> (Vec<String>, String, AppState) {
+    let id = s.queue.of_book(Some(BOOK), None).unwrap().id;
+    let drawn = |s: AppState, on: Screen, button: &str| {
+        let (all, mut rt) = screen(AppState { screen: on, ..s });
+        if press == Some(on) {
+            rt.click(button);
+            rt.frame(0.1);
+        }
+        (all, rt.state)
+    };
+    s.book.shown = true;
+    let (all, s) = drawn(s, Screen::Speak, "book-resume");
+    let bar = all.iter().position(|e| e.key.as_deref() == Some("book-bar")).unwrap();
+    let said = all[bar..].iter().filter_map(|e| e.text.clone()).collect();
+    let (all, s) = drawn(s, Screen::Queue, &format!("queue-book-resume-{id}"));
+    let row = format!("queue-book-{id}");
+    let caption = all.iter().find(|e| e.key.as_deref() == Some(&row)).and_then(|e| e.text.clone()).unwrap_or_default();
+    (said, caption, s)
+}
+
+fn made_by_resume(s: &AppState) -> Vec<(String, Value)> {
+    s.shell.asked.iter().flatten().filter(|(m, _)| m.starts_with("book.") && m != "book.list").cloned().collect()
+}
+
+#[test]
+fn both_resume_buttons_send_what_the_book_screen_shows() {
+    type Change = fn(&mut AppState);
+    let changes: [(Change, &str, &str); 4] = [
+        (|_| (), "book.resume", "anna"),
+        (|s| s.shell.active_voice = Some("boris".into()), "book.resume", "boris"),
+        (|s| set_role_voice(s, Role::Narrator, "boris"), "book.resume", "boris"),
+        (|s| s.book.draft.as_mut().unwrap().chapters[0].include = true, "book.add", "anna"),
+    ];
+    for (n, (change, method, voice)) in changes.into_iter().enumerate() {
+        let after = |press| {
+            let mut s = paused_by_anna();
+            s.book.m4b = !s.book.m4b;
+            change(&mut s);
+            both(s, Some(press)).2
+        };
+        let (book, row) = (made_by_resume(&after(Screen::Speak)), made_by_resume(&after(Screen::Queue)));
+        assert_eq!(book.len(), 1, "{n}: {book:?}");
+        assert_eq!((book[0].0.as_str(), &book[0].1["voice_id"]), (method, &json!(voice)), "{n}");
+        assert_eq!(book, row, "{n}");
+    }
+}
+
+#[test]
+fn resume_is_off_in_both_places_when_every_ticked_chapter_is_read() {
+    let mut s = paused_by_anna();
+    s.book.project.as_mut().unwrap().chapter_list.iter_mut().skip(1).for_each(|c| c.status = "done".into());
+    let unread = &s.book.project.as_ref().unwrap().chapter_list[0].title;
+    let at = s.book.draft.as_ref().unwrap().chapters.iter().position(|c| c.title == *unread).unwrap();
+    s.book.draft.as_mut().unwrap().chapters[at].include = false;
+    let (said, _, s) = both(s, Some(Screen::Queue));
+    assert!(said.contains(&t("book.all_ticked_read")), "{said:?}");
+    assert_eq!((made_by_resume(&s), states(&s)), (vec![], vec![("Moby", Status::Paused)]));
+}
+
+#[test]
+fn a_book_not_open_on_the_book_screen_goes_on_as_it_was_from_its_row() {
+    let mut s = paused_by_anna();
+    draft(&mut s, "/b/Dick.epub");
+    s.shell.asked = Some(Vec::new());
+    s.shell.active_voice = Some("boris".into());
+    let (_, caption, s) = both(s, Some(Screen::Queue));
+    assert_eq!(made_by_resume(&s), [("book.resume".to_owned(), json!({ "id": BOOK }))]);
+    assert!(!caption.contains("Boris"), "{caption}");
+}
+
+#[test]
+fn another_voice_is_named_before_resume_and_only_then() {
+    let notice = tf("book.resume_other_voice", &[("voice", &"Boris")]);
+    let named = |change: fn(&mut AppState)| {
+        let mut s = paused_by_anna();
+        change(&mut s);
+        let (said, caption, _) = both(s, None);
+        assert!(said.contains(&t("book.hint_linked")), "{said:?}");
+        assert_eq!(said.contains(&notice), caption.contains(&notice), "{said:?} {caption}");
+        said.contains(&notice)
+    };
+    assert!(!named(|_| ()));
+    assert!(named(|s| s.shell.active_voice = Some("boris".into())));
+    assert!(named(|s| set_role_voice(s, Role::Narrator, "boris")));
+    assert!(!named(|s| {
+        s.shell.active_voice = Some("boris".into());
+        set_role_voice(s, Role::Narrator, "anna");
+    }));
+    assert!(!named(|s| set_role_voice(s, Role::Men, "boris")), "only one voice reads");
+    assert!(
+        !named(|s| {
+            s.shell.active_voice = Some("boris".into());
+            let b = s.book.project.as_mut().unwrap();
+            b.totals.audio_s = 0.0;
+            b.chapter_list.iter_mut().for_each(|c| c.segment = 0);
+        }),
+        "nothing is read yet"
+    );
+    assert!(
+        named(|s| {
+            s.shell.active_voice = Some("boris".into());
+            wait_behind_a_text(s);
+        }),
+        "also when it goes on later"
+    );
+}
+
+#[test]
+fn a_character_with_another_voice_is_named() {
+    let mut s = paused_by_anna();
+    (s.book.voices, s.book.second) = (2, Role::Men);
+    set_role_voice(&mut s, Role::Men, "boris");
+    assert_eq!(other_voice(&s), Some(tf("book.resume_other_voice", &[("voice", &"Boris")])));
+    let voices = [("men".to_owned(), Some("boris".to_owned())), ("women".to_owned(), None)];
+    s.book.project.as_mut().unwrap().voices = Some(voices.into_iter().collect());
+    assert_eq!(other_voice(&s), None);
+}
+
+#[test]
+fn a_book_that_went_on_with_another_voice_has_that_voice() {
+    for stops in [false, true] {
+        let mut s = paused_by_anna();
+        set_role_voice(&mut s, Role::Narrator, "boris");
+        read_book(&mut s);
+        answer(&mut s, "book.resume", Ok(json!({ "id": BOOK, "job": "job-9" })));
+        if stops {
+            on_engine(&mut s, &EngineMsg::Exited { code: None, stderr_tail: String::new() });
+        } else {
+            event(&mut s, "book.paused", json!({ "id": BOOK, "status": "paused", "voice_id": "boris" }));
+        }
+        assert_eq!(other_voice(&s), None);
+        set_role_voice(&mut s, Role::Narrator, "anna");
+        assert!(other_voice(&s).unwrap().contains("Anna"));
+    }
+}
+
+#[test]
+fn a_resume_that_waits_keeps_the_choices_it_was_pressed_with() {
+    for press in [Screen::Speak, Screen::Queue] {
+        let mut s = paused_by_anna();
+        wait_behind_a_text(&mut s);
+        set_role_voice(&mut s, Role::Narrator, "boris");
+        let mut s = both(s, Some(press)).2;
+        assert_eq!((of_draft(&s).unwrap().status, made_by_resume(&s)), (Status::Waiting, vec![]));
+        assert!(toasts(&s).contains(&tf("queue.added", &[("n", &1)]).as_str()), "{:?}", toasts(&s));
+        set_role_voice(&mut s, Role::Narrator, "anna");
+        s.book.m4b = !s.book.m4b;
+        let m4b = !s.book.m4b;
+        text_ended(&mut s);
+        let params = sent(&s, "book.resume");
+        assert_eq!((&params["voice_id"], &params["m4b"]), (&json!("boris"), &json!(m4b)));
+    }
+}
+
+/// `book.start` with the `ref` of a finished book, as `test_start_with_the_ref_of_a_finished_book_starts_nothing` of
+/// the engine has it.
+#[test]
+fn a_start_whose_book_was_read_to_its_end_meanwhile_is_done() {
+    let mut s = app();
+    read_book(&mut s);
+    let finished = json!({
+        "id": BOOK, "folder": "/o", "chapters": 8, "words": 900, "ref": "1-1000", "licence": null, "existing": true,
+        "job": null, "status": "done",
+    });
+    answer(&mut s, "book.start", Ok(finished));
+    let mut book = summary_json(BOOK, "done");
+    let chapters = s.book.draft.as_ref().unwrap().chapters.iter().filter(|c| c.include);
+    let rows = chapters.enumerate().map(|(i, c)| json!({ "index": i, "status": "done", "text": c.text }));
+    book["chapter_list"] = rows.collect();
+    answer(&mut s, "book.get", Ok(book));
+    let item = &s.queue.items[0];
+    assert_eq!((item.status, item.duration_s, item.elapsed_s), (Status::Done, 700.0, Some(90.0)));
+    assert_eq!(linked(&s).map(|b| b.status.as_str()), Some("done"));
+    assert!(new_chapters(&s).is_empty(), "the draft knows its chapters are read");
+    assert!(!s.book.running() && toasts(&s).is_empty(), "{:?}", toasts(&s));
+}

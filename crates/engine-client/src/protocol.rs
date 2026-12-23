@@ -1639,7 +1639,8 @@ pub struct BookSummary {
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct BookStarted {
     pub id: String,
-    pub job: String,
+    /// `None`: `book.start` found a finished book with its `ref`, and nothing starts.
+    pub job: Option<String>,
     #[serde(default)]
     pub folder: Option<PathBuf>,
     #[serde(default)]

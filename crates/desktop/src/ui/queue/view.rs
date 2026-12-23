@@ -312,7 +312,9 @@ fn book_meta(s: &AppState, item: &Item) -> String {
     }
     parts.extend([item.voice.clone(), lang::name(&item.lang)]);
     match item.status {
-        Status::Waiting | Status::Paused => parts.extend(book::turn::cannot_go_on(s, item)),
+        Status::Waiting | Status::Paused => {
+            parts.extend(book::turn::cannot_go_on(s, item).or_else(|| book::turn::notice(s, item)));
+        }
         Status::Failed => parts = item.error.clone().into_iter().collect(),
         _ => {}
     }
@@ -334,7 +336,7 @@ fn book_row(s: &AppState, p: Palette, item: &Item) -> El {
     let blocked = why.is_some() && matches!(item.status, Status::Waiting | Status::Paused);
     let ink = match item.status {
         Status::Failed => p.bad,
-        _ if blocked => p.warn,
+        _ if blocked || book::turn::notice(s, item).is_some() => p.warn,
         _ => p.text_faint,
     };
     let title =
@@ -366,7 +368,7 @@ fn book_row(s: &AppState, p: Palette, item: &Item) -> El {
         Status::Paused if blocked => {
             vec![resume_book(s, p, id, why), remove_button(p, id, t("queue.remove_book_help"))]
         }
-        Status::Paused => vec![resume_book(s, p, id, why), cancel_book(s, p, item)],
+        Status::Paused => vec![resume_book(s, p, id, book::turn::cannot_resume(s, item)), cancel_book(s, p, item)],
         Status::Failed | Status::Stopped => {
             vec![retry_button(p, id, why), remove_button(p, id, t("queue.remove_book_help"))]
         }
@@ -418,7 +420,9 @@ fn resume_book(s: &AppState, p: Palette, id: u64, why: Option<String>) -> El {
         .disabled(why.is_some())
         .on_press(move |s| {
             s.queue.clearing = false;
-            s.queue.go_on(id);
+            if let Some(item) = s.queue.get(id).cloned() {
+                book::turn::resume(s, &item);
+            }
         });
     match why {
         Some(why) => resume.help(why).build(p),
@@ -684,6 +688,16 @@ fn scene_books_commercial(s: &mut AppState) {
     licence::demo(s, true, true);
 }
 
+/// The paused book is open on the Book screen, with another voice picked since.
+fn scene_books_other_voice(s: &mut AppState) {
+    scene_books(s);
+    s.queue.items.retain(|i| i.status == Status::Running);
+    let id = s.queue.items[0].id;
+    s.queue.book_paused(id, false);
+    let read = s.book.project.as_mut().expect("the book");
+    (read.status, read.voice_id) = ("paused".into(), Some("sage".into()));
+}
+
 fn scene_paused(s: &mut AppState) {
     scene_empty(s);
     demo_waiting(s);
@@ -803,6 +817,7 @@ pub fn scenes() -> &'static [crate::ui::Scene] {
         ("queue_both_modes", scene_both_modes),
         ("queue_books", scene_books),
         ("queue_books_commercial", scene_books_commercial),
+        ("queue_books_other_voice", scene_books_other_voice),
         ("queue_paused", scene_paused),
         ("queue_open_done", |s| scene_open(s, 1)),
         ("queue_open_failed", |s| scene_open(s, 2)),

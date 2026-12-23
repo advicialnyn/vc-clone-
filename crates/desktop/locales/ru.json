@@ -1629,6 +1629,7 @@
   "book.in_queue": "В очереди",
   "book.in_queue_hint": "Её прочитают, когда подойдёт очередь, с настройками, с которыми её добавили.",
   "book.resume_in_line": "Чтение продолжится, когда подойдёт очередь, раньше остальных элементов.",
+  "book.resume_other_voice": "«Продолжить» будет читать дальше другим голосом: {voice}.",
   "book.chapter_read": "Прочитано: {len} аудио",
   "book.chapter_reading_part": "Читается: часть {part} из {total}",
   "book.chapter_reading": "Читается…",

@@ -1574,6 +1574,7 @@
   "book.in_queue": "In der Warteschlange",
   "book.in_queue_hint": "Es wird vorgelesen, sobald es an der Reihe ist, mit den Einstellungen vom Hinzufügen.",
   "book.resume_in_line": "Es geht weiter, sobald es an der Reihe ist, vor den anderen Einträgen der Warteschlange.",
+  "book.resume_other_voice": "„Fortsetzen“ liest mit einer anderen Stimme weiter: {voice}.",
   "book.chapter_read": "Gelesen: {len} Audio",
   "book.chapter_reading_part": "Wird gelesen: Teil {part} von {total}",
   "book.chapter_reading": "Wird gelesen…",

@@ -1629,6 +1629,7 @@
   "book.in_queue": "W kolejce",
   "book.in_queue_hint": "Zostanie przeczytana, gdy przyjdzie jej kolej, z ustawieniami z chwili dodania.",
   "book.resume_in_line": "Będzie czytana dalej, gdy przyjdzie jej kolej, przed innymi elementami kolejki.",
+  "book.resume_other_voice": "„Wznów” czyta dalej innym głosem: {voice}.",
   "book.chapter_read": "Przeczytano: {len} audio",
   "book.chapter_reading_part": "Czytanie: część {part} z {total}",
   "book.chapter_reading": "Czytanie…",

@@ -1574,6 +1574,7 @@
   "book.in_queue": "कतार में",
   "book.in_queue_hint": "इसकी बारी आने पर इसे उन्हीं सेटिंग के साथ पढ़ा जाएगा जिनके साथ इसे जोड़ा गया था।",
   "book.resume_in_line": "इसकी बारी आने पर यह आगे पढ़ी जाएगी, कतार के बाकी आइटम से पहले।",
+  "book.resume_other_voice": "“फिर शुरू करें” दूसरी आवाज़ से आगे पढ़ता है: {voice}।",
   "book.chapter_read": "पढ़ा गया: {len} ऑडियो",
   "book.chapter_reading_part": "पढ़ा जा रहा है: {total} में से भाग {part}",
   "book.chapter_reading": "पढ़ा जा रहा है…",
