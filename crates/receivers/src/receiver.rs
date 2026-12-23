@@ -171,10 +171,10 @@ fn listener(domain: Domain, addr: SocketAddr) -> io::Result<TcpListener> {
 
 /// Every address of the computer, IPv6 and IPv4.
 fn bind(port: u16) -> Result<(TcpListener, SocketAddr), Failure> {
-    // Windows gives a socket of both families a port that another program has on IPv4, and that one gets the hosts.
-    #[cfg(windows)]
+    // Windows and macOS give a socket of both families a port another program has on IPv4, and that one gets the hosts.
+    #[cfg(any(windows, target_os = "macos"))]
     let free = listener(Domain::IPV4, (Ipv4Addr::UNSPECIFIED, port).into()).map(drop);
-    #[cfg(not(windows))]
+    #[cfg(not(any(windows, target_os = "macos")))]
     let free: io::Result<()> = Ok(());
     let bound = match listener(Domain::IPV6, (Ipv6Addr::UNSPECIFIED, port).into()) {
         Err(e) if !matches!(e.kind(), io::ErrorKind::AddrInUse | io::ErrorKind::PermissionDenied) => {
