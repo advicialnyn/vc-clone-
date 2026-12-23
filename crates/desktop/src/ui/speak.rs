@@ -2616,6 +2616,11 @@ pub fn scene_engine_models_missing(s: &mut AppState) {
     s.shell.set_engine(models_missing());
 }
 
+pub fn scene_engine_model_failed(s: &mut AppState) {
+    scene_engine_models_missing(s);
+    s.shell.components = Some(["omnivoice", "training"].map(str::to_owned).to_vec());
+}
+
 #[cfg(test)]
 pub(super) const ASKED: &[shell::Asked] = &[
     shell::Asked {

@@ -326,6 +326,7 @@
   "tts.failed": "La generación falló por un error.",
   "tts.loading": "El modelo de voz aún se está cargando. Inténtalo de nuevo en un momento.",
   "tts.model_not_installed": "{model} no está instalado. Instálalo en Ajustes > Módulos.",
+  "tts.model_not_started": "{model} está instalado, pero no se ha iniciado. Reinicia Mimvox o elige otro modelo.",
   "tts.model_wrong_language": "{model} no habla {language}. Elige otro modelo.",
   "tts.no_model_for_language": "Ningún modelo de voz instalado habla {language}. Instala uno en Ajustes > Módulos.",
   "tts.no_recording": "Esta voz aún no tiene grabación. Graba o añade una primero.",

@@ -128,6 +128,8 @@
   tidak memerlukannya. Kartu grafis kedua tidak memerlukan lisensi.
 * **Bantuan dari komputer tanpa layar:** `mimvox-server receive` melakukan hal yang sama di server, begitu pula image
   Docker.
+* **Model yang tidak berjalan tidak lagi disebut belum terpasang:** saat OmniVoice sudah terpasang tetapi gagal dimuat,
+  Mimvox mengatakan model itu belum terpasang. Kini Mimvox mengatakan bahwa model tidak berjalan.
 * **Suara berlanjut setelah Jeda atau Batal yang terlalu awal:** **Jeda** atau **Batal** pada detik-detik pertama
   pencarian siapa yang berbicara dalam buku membuat suara tetap dijeda sampai Mimvox dimulai ulang, dan teks dalam
   antrean menunggu. Kini model suara dimuat kembali.

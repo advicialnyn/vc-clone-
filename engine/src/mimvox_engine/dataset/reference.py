@@ -305,7 +305,7 @@ def _speech_language(value: Any) -> str:
     if not code or backends.for_language(code) is None:
         raise EngineError(
             "bad_request",
-            (code and backends.commercial_advice(code)) or t("reference.no_model_for_language"),
+            (code and backends.advice(code)) or t("reference.no_model_for_language"),
         )
     return code
 

@@ -326,6 +326,7 @@
   "tts.failed": "Oluşturma bir hata nedeniyle başarısız oldu.",
   "tts.loading": "Konuşma modeli hâlâ yükleniyor. Birazdan tekrar deneyin.",
   "tts.model_not_installed": "{model} yüklü değil. Ayarlar > Modüller bölümünden yükleyin.",
+  "tts.model_not_started": "{model} yüklü ama başlamadı. Mimvox'u yeniden başlatın veya başka bir model seçin.",
   "tts.model_wrong_language": "{model} {language} konuşmuyor. Başka bir model seçin.",
   "tts.no_model_for_language": "Yüklü ses modellerinin hiçbiri {language} konuşmuyor. Ayarlar > Modüller bölümünden bir tane yükleyin.",
   "tts.no_recording": "Bu sesin henüz kaydı yok. Önce bir kayıt yapın veya ekleyin.",

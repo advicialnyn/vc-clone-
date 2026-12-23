@@ -199,6 +199,28 @@ def test_without_omnivoice_another_model_speaks_its_own_languages(tmp_path, no_o
         tts.speech_language({"language": "uk"})
 
 
+def test_an_installed_model_that_did_not_load_is_not_called_not_installed(monkeypatch):
+    from mimvox_engine.backends.omnivoice import OMNIVOICE
+
+    monkeypatch.setattr(OMNIVOICE, "_status", "missing")
+    monkeypatch.setattr(OMNIVOICE, "_absent", False)
+    asked = [
+        lambda: tts.speech_language({"language": "en", "model": "omnivoice"}),
+        lambda: tts.speech_language({"language": "en"}),
+        lambda: tts.check_speech_ready("en"),
+        lambda: handlers.target_language("en", "target_language"),
+    ]
+    for ask in asked:
+        with pytest.raises(EngineError) as e:
+            ask()
+        assert "OmniVoice is installed, but it did not start" in e.value.message
+
+    monkeypatch.setattr(OMNIVOICE, "_absent", True)
+    with pytest.raises(EngineError) as e:
+        asked[0]()
+    assert "OmniVoice is not installed" in e.value.message
+
+
 def test_the_last_voice_model_stays_on(tmp_path, no_omnivoice):
     import asyncio
     from types import SimpleNamespace

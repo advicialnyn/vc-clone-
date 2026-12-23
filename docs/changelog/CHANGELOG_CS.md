@@ -109,6 +109,8 @@
   firewall. Pomoc dalších počítačů vyžaduje na tomto počítači komerční licenci: jedna stačí pro libovolný počet a
   počítače, které pomáhají, žádnou nepotřebují. Druhá grafická karta licenci nepotřebuje.
 * **Pomoc od počítače bez obrazovky:** `mimvox-server receive` dělá totéž na serveru, stejně jako obraz pro Docker.
+* **Model, který se nespustil, už není označen jako nenainstalovaný:** když byl OmniVoice nainstalovaný, ale nenačetl
+  se, Mimvox tvrdil, že nainstalovaný není. Nyní říká, že se model nespustil.
 * **Řeč pokračuje i po brzkém pozastavení nebo zrušení:** **Pozastavit** nebo **Zrušit** v prvních sekundách zjišťování,
   kdo v knize mluví, nechalo řeč pozastavenou až do restartu Mimvoxu a texty ve frontě čekaly. Hlasové modely se teď
   znovu načtou.

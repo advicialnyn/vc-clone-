@@ -326,6 +326,7 @@
   "tts.failed": "Die Erzeugung ist wegen eines Fehlers fehlgeschlagen.",
   "tts.loading": "Das Sprachmodell wird noch geladen. Versuchen Sie es gleich noch einmal.",
   "tts.model_not_installed": "{model} ist nicht installiert. Installieren Sie es unter Einstellungen > Module.",
+  "tts.model_not_started": "{model} ist installiert, ist aber nicht gestartet. Starten Sie Mimvox neu oder wählen Sie ein anderes Modell.",
   "tts.model_wrong_language": "{model} spricht kein {language}. Wählen Sie ein anderes Modell.",
   "tts.no_model_for_language": "Kein installiertes Stimmmodell spricht {language}. Installieren Sie eines unter Einstellungen > Module.",
   "tts.no_recording": "Diese Stimme hat noch keine Aufnahme. Nehmen Sie zuerst eine auf oder fügen Sie eine hinzu.",

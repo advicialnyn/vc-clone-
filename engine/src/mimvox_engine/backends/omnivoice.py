@@ -186,6 +186,9 @@ class OmniVoiceBackend(TtsBackend):
     def available(self) -> bool:
         return self.status() != "missing"
 
+    def failed(self) -> bool:
+        return not self.blocked() and not self._absent and self._status == "missing"
+
     def probe(self, runtime: dict[str, Any]) -> None:
         self._runtime = runtime
         if not installed(runtime):

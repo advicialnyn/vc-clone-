@@ -135,6 +135,8 @@
   vous voulez, et ceux qui aident n'en ont pas besoin. Une deuxième carte graphique n'a pas besoin de licence.
 * **L'aide d'un ordinateur sans écran :** `mimvox-server receive` fait la même chose sur un serveur, tout comme l'image
   Docker.
+* **Un modèle qui n'a pas démarré n'est plus dit non installé:** quand OmniVoice était installé mais ne se chargeait
+  pas, Mimvox disait qu'il n'était pas installé. Il dit maintenant que le modèle n'a pas démarré.
 * **La voix reprend après une pause ou une annulation précoce :** **Pause** ou **Annuler** dans les premières secondes
   de la recherche de qui parle dans un livre laissait la voix en pause jusqu'au redémarrage de Mimvox, et les textes de
   la file attendaient. Les modèles vocaux se rechargent maintenant.

@@ -123,6 +123,8 @@
   necesita licencia.
 * **Ayuda de un ordenador sin pantalla:** `mimvox-server receive` hace lo mismo en un servidor, igual que la imagen de
   Docker.
+* **Un modelo que no se inició ya no aparece como no instalado:** cuando OmniVoice estaba instalado pero no se podía
+  cargar, Mimvox decía que no estaba instalado. Ahora dice que el modelo no se ha iniciado.
 * **La voz sigue tras pausar o cancelar muy pronto:** **Pausar** o **Cancelar** en los primeros segundos de la búsqueda
   de quién habla en un libro dejaba la voz en pausa hasta reiniciar Mimvox, y los textos de la cola esperaban. Ahora los
   modelos de voz se vuelven a cargar.

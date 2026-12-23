@@ -510,7 +510,7 @@ def speech_language(params: dict[str, Any], key: str = "language") -> tuple[str,
     if backend is None:
         raise EngineError(
             "bad_request",
-            backends.commercial_advice(lang) or t("tts.no_model_for_language", language=names.name(lang)),
+            backends.advice(lang) or t("tts.no_model_for_language", language=names.name(lang)),
             f"no voice model speaks {lang!r} (available: {', '.join(sorted(backends.languages()))})",
         )
     return lang, backend
@@ -525,6 +525,8 @@ def named_model(model: Any, lang: str, design: bool = False) -> backends.TtsBack
             f"{', '.join(b.name for b in backends.all_backends() if b.name != 'holos' and not b.blocked())}",
         )
     backend.check_allowed()
+    if backend.failed():
+        raise EngineError("not_ready", t("tts.model_not_started", model=backend.label))
     if backend.status() == "missing":
         raise EngineError("not_ready", t("tts.model_not_installed", model=backend.label))
     if not (backend.designers(lang) if design and backend.designs else lang in backend.languages):
@@ -547,7 +549,7 @@ def check_models_settled() -> None:
 
 def check_speech_ready(lang: str) -> None:
     state = speech_status()
-    if state == "missing" and (advice := backends.commercial_advice(lang)):
+    if state == "missing" and (advice := backends.advice(lang)):
         raise EngineError("not_ready", advice)
     _check_state(state)
 

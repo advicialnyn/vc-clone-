@@ -126,8 +126,7 @@ def _designer(model: Any, lang: str, exact: bool = True) -> backends.TtsBackend:
             return best[0]
         raise EngineError(
             "not_ready",
-            backends.commercial_advice(lang, design=True)
-            or t("design.no_model_for_language", language=names.name(lang)),
+            backends.advice(lang, design=True) or t("design.no_model_for_language", language=names.name(lang)),
         )
     backend = tts.named_model(model, lang, design=True)
     if not backend.designs:
@@ -481,7 +480,7 @@ def _native_speaker(lang: str) -> backends.TtsBackend | None:
         return best[0]
     raise EngineError(
         "not_ready",
-        backends.commercial_advice(lang, design=True) or t("design.no_model_for_language", language=names.name(lang)),
+        backends.advice(lang, design=True) or t("design.no_model_for_language", language=names.name(lang)),
     )
 
 

@@ -140,7 +140,7 @@ def target_language(value: Any, key: str) -> str:
         raise EngineError("bad_request", f"'{key}' must be a language code such as \"en\"")
     code = langs.norm(value)
     speaks = backends.for_language(code) is not None
-    if langs.translated(code) and not speaks and (advice := backends.commercial_advice(code)):
+    if langs.translated(code) and not speaks and (advice := backends.advice(code)):
         raise EngineError("bad_request", advice)
     if langs.translated(code) is None or not speaks:
         ok = ", ".join(sorted(c for c in backends.languages() if langs.translated(c)))
@@ -324,7 +324,7 @@ def _speak_language(params: dict[str, Any], segs: list[dict[str, Any]]) -> str:
     if backends.for_language(code) is None:
         name = _LANG_NAMES.get(code, f"the language {code!r}")
         spoken = ", ".join(sorted(backends.languages()))
-        advice = backends.commercial_advice(code)
+        advice = backends.advice(code)
         raise EngineError("bad_request", advice or t("redub.cannot_speak", language=name, spoken=spoken))
     return code
 
@@ -536,7 +536,7 @@ class _Voice:
         if backend is None:
             raise EngineError(
                 "bad_request",
-                backends.commercial_advice(lang) or t("redub.no_model_for_language", language=names.name(lang)),
+                backends.advice(lang) or t("redub.no_model_for_language", language=names.name(lang)),
                 f"no voice model speaks {lang!r}",
             )
         return backend

@@ -321,6 +321,7 @@
   "tts.failed": "エラーのため生成に失敗しました。",
   "tts.loading": "音声モデルを読み込み中です。少ししてからもう一度お試しください。",
   "tts.model_not_installed": "{model}がインストールされていません。「設定 > モジュール」でインストールしてください。",
+  "tts.model_not_started": "{model} はインストールされていますが、起動しませんでした。Mimvox を再起動するか、別のモデルを選んでください。",
   "tts.model_wrong_language": "{model}は{language}を話せません。別のモデルを選んでください。",
   "tts.no_model_for_language": "{language}を話せる音声モデルがインストールされていません。「設定 > モジュール」でインストールしてください。",
   "tts.no_recording": "この声にはまだ録音がありません。先に録音するか追加してください。",

@@ -134,6 +134,8 @@
   beliebig viele, und die helfenden Computer brauchen keine. Eine zweite Grafikkarte braucht keine Lizenz.
 * **Hilfe von einem Computer ohne Bildschirm:** `mimvox-server receive` macht dasselbe auf einem Server, ebenso das
   Docker-Image.
+* **Ein nicht gestartetes Modell gilt nicht mehr als nicht installiert:** wenn OmniVoice installiert war, sich aber
+  nicht laden ließ, meldete Mimvox, es sei nicht installiert. Jetzt steht dort, dass das Modell nicht gestartet ist.
 * **Sprache geht nach frühem Pausieren oder Abbrechen weiter:** **Pausieren** oder **Abbrechen** in den ersten Sekunden
   der Sprechersuche in einem Buch ließ die Sprachausgabe bis zum Neustart von Mimvox pausiert, und die Texte in der
   Warteschlange warteten. Die Sprachmodelle werden jetzt wieder geladen.
