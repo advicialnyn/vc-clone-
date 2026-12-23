@@ -1605,7 +1605,7 @@
     {
       "name": "book.add",
       "summary": "Add chapters to a book",
-      "description": "Adds the chapters the book lacks (by text), numbered in the files by number, and leaves it paused; book.resume reads them into its folder with its settings or the ones given here. bad_request when none is new, busy while it is read. bad_request with reason personal_book or commercial_book for a book started in the other mode. In Commercial mode a voice for non-commercial use is bad_request with reason personal_voice, and one whose origin is not known with reason voice_origin_unknown and its id as detail: answer with voices.rename and designed_by.",
+      "description": "Adds the chapters the book lacks (by text), numbered in the files by number (without it they are counted on), and leaves it paused; the files that are there keep their names, and the M4B goes by the numbers; book.resume reads them into its folder with its settings or the ones given here. bad_request when none is new, busy while it is read. bad_request with reason personal_book or commercial_book for a book started in the other mode. In Commercial mode a voice for non-commercial use is bad_request with reason personal_voice, and one whose origin is not known with reason voice_origin_unknown and its id as detail: answer with voices.rename and designed_by.",
       "job": false,
       "params": {
         "type": "object",
@@ -1637,6 +1637,17 @@
                 "title",
                 "text"
               ]
+            }
+          },
+          "numbers": {
+            "type": "array",
+            "description": "The places in the source of the chapters the book has, by their index; null where it is not known. For a book started without number",
+            "items": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 1
             }
           },
           "voice_id": {
@@ -2558,6 +2569,11 @@
                 "text"
               ]
             }
+          },
+          "total": {
+            "type": "integer",
+            "description": "Number of chapters in the whole source, for the width of the numbers in the file names; default: the chapters given",
+            "minimum": 1
           },
           "voice_id": {
             "type": "string",

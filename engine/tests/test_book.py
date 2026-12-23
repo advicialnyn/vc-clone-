@@ -927,3 +927,137 @@ def test_the_percentage_of_a_chapter_is_the_part_already_spoken():
     assert book._totals(book_, {"chapters": [{**half, "chars_done": 310}, {}]})["percent"] == 50.0
     # A chapter begun by a version that did not record it.
     assert book._totals(book_, {"chapters": [{"status": "partial", "chars_done": 50}, {}]})["percent"] == 25.0
+
+
+def of(n, title=None, number=True):
+    return {"title": title or f"Part {n}", "text": f"The words of chapter {n}."} | ({"number": n} if number else {})
+
+
+def begin(data, chapters, **params):
+    settings = {"voice_id": "v", "language": "en", "read_titles": False, "output_format": "wav", "m4b": False}
+    rows = book._clean_chapters(chapters)
+    return book._create(data, "Test Book", None, None, rows, settings, **params)["id"]
+
+
+def add(data, bid, chapters, **params):
+    return asyncio.run(book.book_add(Ctx(data.root), {"id": bid, "chapters": chapters, **params}))
+
+
+def names(data, bid):
+    return [Path(cs["path"]).name for cs in book._load(data, bid)[1]["chapters"]]
+
+
+@pytest.fixture
+def joined(monkeypatch):
+    """The chapters of the M4B, by the number in their texts."""
+
+    def order(data, bid):
+        b, st = book._load(data, bid)
+        text_of = {cs["path"]: int(re.search(r"\d+", c["text"])[0]) for c, cs in zip(b["chapters"], st["chapters"])}
+        found = []
+
+        def join(cmd, *_):
+            lines = Path(cmd[cmd.index("-i") + 1]).read_text(encoding="utf-8").splitlines()
+            found.extend(text_of[line[6:-1]] for line in lines)
+            return 1, b""
+
+        monkeypatch.setattr(book, "_ffmpeg_with_progress", join)
+        monkeypatch.setattr(book.media, "ffmpeg_path", lambda: "ffmpeg")
+        monkeypatch.setattr(book.media, "_ffmpeg_lists", lambda: (None, None, {"aac"}, None))
+        book._make_m4b(data, bid, b, st)
+        return found
+
+    return order
+
+
+def test_a_book_begun_in_the_middle_plays_in_the_files_order(data, joined):
+    bid = begin(data, [of(3), of(5)], total=6)
+    run(data, bid)
+    add(data, bid, [of(1), of(2), of(4), of(6)])
+    run(data, bid)
+    assert joined(data, bid) == [1, 2, 3, 4, 5, 6]
+    assert sorted(names(data, bid)) == [f"{n:02d} - Part {n}.wav" for n in range(1, 7)]
+
+
+@pytest.mark.parametrize("title", [("Intro", "Intro"), ("Intro", "INTRO"), ("Caf\u00e9", "Cafe\u0301")])
+def test_a_chapter_added_to_an_old_book_leaves_the_other_files_alone(data, joined, title):
+    bid = begin(data, [of(3, title[0], number=False), of(5, number=False)])
+    run(data, bid)
+    before = {name: (Path(book._load(data, bid)[0]["folder"]) / name).stat() for name in names(data, bid)}
+    add(data, bid, [of(1, title[1]), of(2), of(4), of(6)])
+    run(data, bid)
+    after = names(data, bid)
+    assert len({book._same_name(name) for name in after}) == 6, after
+    folder = Path(book._load(data, bid)[0]["folder"])
+    assert all((folder / name).stat().st_mtime_ns == was.st_mtime_ns for name, was in before.items())
+    assert after[:2] == list(before), "no file is renamed"
+    assert sorted(joined(data, bid)) == [1, 2, 3, 4, 5, 6]
+
+
+def test_the_app_can_tell_an_old_book_the_places_of_its_chapters(data, joined):
+    bid = begin(data, [of(3, number=False), of(5, number=False), of(9, number=False)])
+    run(data, bid)
+    was = names(data, bid)
+    add(data, bid, [of(1), of(2), of(4), of(6)], numbers=[3, 5, None])
+    run(data, bid)
+    assert joined(data, bid)[:6] == [1, 2, 3, 9, 4, 5], "one whose place is not known keeps the one it had"
+    assert names(data, bid)[:3] == was
+
+
+@pytest.mark.parametrize("numbers", ["3", [0], [True], ["3"], {"0": 3}])
+def test_places_that_are_no_numbers_are_refused(data, numbers):
+    bid = begin(data, [of(3)])
+    with pytest.raises(EngineError) as refused:
+        add(data, bid, [of(1)], numbers=numbers)
+    assert refused.value.code == "bad_request"
+
+
+def test_two_chapters_that_were_given_one_name_are_both_kept(data):
+    bid = begin(data, [of(1, "Intro", number=False), of(2, number=False)])
+    run(data, bid)
+    add(data, bid, [of(3)])
+    b, _ = book._load(data, bid)
+    b["chapters"][2]["file"] = b["chapters"][0]["file"]
+    book._write_book(data, bid, b)
+    run(data, bid)
+    assert names(data, bid) == ["01 - Intro.wav", "02 - Part 2.wav", "01 - Intro (2).wav"]
+    for k in (2, 0):
+        asyncio.run(book.book_reread(Ctx(data.root), {"id": bid, "chapters": [k]}))
+        run(data, bid)
+        assert names(data, bid) == ["01 - Intro.wav", "02 - Part 2.wav", "01 - Intro (2).wav"]
+
+
+def test_file_names_sort_in_the_books_order_when_chapters_come_later(data, joined):
+    bid = begin(data, [of(n) for n in range(5, 11)], total=120)
+    add(data, bid, [of(n) for n in (*range(11, 121), *range(1, 5))])
+    b, st = book._load(data, bid)
+    assert sorted(c["file"] for c in b["chapters"]) == [f"{n:03d} - Part {n}" for n in range(1, 121)]
+    for c, cs in zip(b["chapters"], st["chapters"]):
+        cs.update(status="done", path=f"/b/{c['file']}.wav", duration_s=1.0)
+    book._save_state(data, bid, st)
+    assert joined(data, bid) == list(range(1, 121))
+
+
+def test_an_old_book_keeps_the_width_of_its_numbers(data):
+    bid = begin(data, [of(n) for n in range(1, 11)])
+    add(data, bid, [of(n) for n in range(11, 121)])
+    files = [c["file"] for c in book._load(data, bid)[0]["chapters"]]
+    assert files == [f"{n:02d} - Part {n}" for n in range(1, 121)]
+
+
+def test_chapters_without_numbers_are_counted_on(data, joined):
+    bid = begin(data, [of(1, "Same", number=False), of(2, number=False)])
+    add(data, bid, [of(3, "Same", number=False), of(4, number=False)])
+    run(data, bid)
+    assert names(data, bid) == ["01 - Same.wav", "02 - Part 2.wav", "03 - Same.wav", "04 - Part 4.wav"]
+    assert joined(data, bid) == [1, 2, 3, 4]
+
+
+def test_start_names_the_files_by_the_places_in_the_whole_file(data, starts):
+    chapters = [of(3), of(5)]
+    first = start(data, chapters=chapters, total=120)
+    assert [c["file"] for c in book._load(data, first["id"])[0]["chapters"]] == ["003 - Part 3", "005 - Part 5"]
+    for total in (0, -1, "6", True, 1.5):
+        with pytest.raises(EngineError) as refused:
+            start(data, chapters=chapters, total=total)
+        assert refused.value.code == "bad_request", total

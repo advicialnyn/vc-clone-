@@ -108,7 +108,11 @@ only shows it.
   over the searches).
 
 ## `book.add` / `book.resume` / `book.pause` / `book.cancel`
-- `book.add` numbers the new files by `number`, the chapter's place in the source (also accepted by `book.start`).
+- A chapter's file and its place in the M4B go by `number`, its place in the source, in `book.start` and `book.add`.
+  Without it the chapters are counted on. The width of the numbers is set at `book.start` by `total`, the number of
+  chapters in the whole source, and stays; no file is renamed, and a name another chapter has gets ` (2)`.
+- `numbers` in `book.add` gives the places of the chapters the book has, by their index (`null`: not known): a book
+  started without `number` then has its M4B in order, under the file names it has.
   The speakers of the new chapters' lines are found first when the book is read with several voices.
 - The settings `book.resume`, `book.reread`, `book.add` and `book.settings` take replace the book's for the chapters
   read from then on.
@@ -205,7 +209,7 @@ How a book with `voices` is read (`cast.py`):
   "m4b","error","updated"}`.
 
 ## Output files
-`<data>/outputs/books/<book title>/<NN> - <chapter title>.<ext>` (`NN` from 01, three digits past 99 chapters; names
+`<data>/outputs/books/<book title>/<NN> - <chapter title>.<ext>` (`NN` is the chapter's `number`, three digits when the source has over 99; names
 keep any letters, lose `<>:"/\|?*` and control characters, at most 80 / 60 characters; a folder name already used by
 another book gets ` (2)`, ...), plus `<book title>.m4b` with `m4b`.
 
