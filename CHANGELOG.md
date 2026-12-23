@@ -72,7 +72,8 @@
   Re-speak, subtitles, Transcribe, splitting into tracks and the export from Studio. While something else is being made,
   the button reads **Add to queue**, and you can open the next file at once. When a transcript or a translation is ready
   to review, its row in the Queue tab opens it in Edit. A voice training can wait in the queue too, one voice after
-  another, and be paused and resumed from its row.
+  another, and be paused and resumed from its row. Takes in Design, the search for who speaks in a book, new voices for
+  its roles and chapters to read again wait in the queue too.
 * **Design voices no longer sound muffled:** in 39 of the languages that dots.tts reads, a designed voice took on the
   dull sound of the native speaker's recording it learns the pronunciation from, as if spoken into a pipe. 48 of those
   recordings are replaced with clear ones.

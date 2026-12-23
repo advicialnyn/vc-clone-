@@ -78,7 +78,9 @@
   conversão de voz, texto falado de novo, legendas, transcrição, separação em faixas e a exportação do Estúdio. Enquanto
   outra coisa é gerada, o botão passa a ser **Pôr na fila**, e você já pode abrir o próximo arquivo. Quando uma
   transcrição ou tradução está pronta para revisar, a linha dela na aba Fila a abre em Editar. O treinamento de uma voz
-  também pode esperar na fila, uma voz após a outra, e ser pausado e retomado pela linha dele.
+  também pode esperar na fila, uma voz após a outra, e ser pausado e retomado pela linha dele. Também esperam na fila as
+  novas vozes de Design, a busca por quem fala em um livro, as novas vozes para os papéis dele e os capítulos a ler de
+  novo.
 * **Vozes do Design não soam mais abafadas:** em 39 dos idiomas que o dots.tts lê, uma voz criada pegava o som abafado,
   "como dentro de um cano", da gravação do falante nativo da qual aprende a pronúncia. 48 dessas gravações foram
   trocadas por gravações limpas.

@@ -78,7 +78,9 @@
   dönüştürme, yeniden seslendirme, altyazı, yazıya dökme, parçalara ayırma ve Stüdyo'dan dışa aktarma. Başka bir şey
   oluşturulurken düğme **Kuyruğa ekle** olur ve hemen sıradaki dosyayı açabilirsiniz. Bir döküm veya çeviri gözden
   geçirilmeye hazır olduğunda, Kuyruk sekmesindeki satırı onu Düzenleme sekmesinde açar. Ses eğitimi de kuyrukta
-  bekleyebilir, sesler birbiri ardına eğitilir; eğitimi satırından duraklatıp sürdürebilirsiniz.
+  bekleyebilir, sesler birbiri ardına eğitilir; eğitimi satırından duraklatıp sürdürebilirsiniz. Tasarım sekmesindeki
+  yeni sesler, bir kitapta kimin konuştuğunun aranması, rolleri için yeni sesler ve yeniden okunacak bölümler de artık
+  kuyrukta bekler.
 * **Tasarım sesleri artık boğuk duyulmuyor:** dots.tts'in okuduğu 39 dilde, tasarlanan ses telaffuzu öğrendiği anadili
   konuşanın kaydındaki boğuk, "boru içindeymiş gibi" sesi alıyordu. Bu kayıtlardan 48'i temiz kayıtlarla değiştirildi.
 * **ZONOS3-Mini ile Japonca, Korece ve Çince’de tam cümleler:** yavaş konuşan bir sesle ZONOS3-Mini cümlenin ortasında
