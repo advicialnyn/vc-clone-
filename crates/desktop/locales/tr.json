@@ -1573,6 +1573,7 @@
   "book.status_not_started": "Başlamadı",
   "book.in_queue": "Kuyrukta",
   "book.in_queue_hint": "Sırası gelince, eklendiği andaki ayarlarla okunur.",
+  "book.resume_in_line": "Sırası gelince, kuyruktaki diğer öğelerden önce devam eder.",
   "book.chapter_read": "Okundu: {len} ses",
   "book.chapter_reading_part": "Okunuyor: parça {part}/{total}",
   "book.chapter_reading": "Okunuyor…",

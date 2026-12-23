@@ -1628,6 +1628,7 @@
   "book.status_not_started": "Nezahájeno",
   "book.in_queue": "Ve frontě",
   "book.in_queue_hint": "Přečte se, až na ni přijde řada, s nastavením, se kterým byla přidána.",
+  "book.resume_in_line": "Pokračuje, až na ni přijde řada, před ostatními položkami ve frontě.",
   "book.chapter_read": "Přečteno: {len} zvuku",
   "book.chapter_reading_part": "Čte se: část {part} z {total}",
   "book.chapter_reading": "Čte se…",

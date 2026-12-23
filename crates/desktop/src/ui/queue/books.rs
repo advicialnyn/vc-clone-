@@ -231,7 +231,8 @@ impl Item {
 impl QueueState {
     /// Adds a book, or puts it back in line: its earlier item goes, and a paused one runs next.
     pub fn put_book(&mut self, new: NewBook, now_unix: f64) -> u64 {
-        let of_it = |i: &Item| i.is_book(new.id.as_deref(), new.source.as_deref());
+        let another = |i: &Item| new.id.is_none() && i.book.as_ref().is_some_and(|b| b.id.is_some());
+        let of_it = |i: &Item| i.is_book(new.id.as_deref(), new.source.as_deref()) && !another(i);
         let paused = self.items.iter().find(|i| of_it(i) && i.status == Status::Paused).map(|i| i.id);
         self.keep(|i| !(of_it(i) && (i.status.finished() || i.status == Status::Paused)));
         let id = paused.unwrap_or(self.next_id);
@@ -274,6 +275,22 @@ impl QueueState {
             self.make_next(id);
         }
         id
+    }
+
+    /// A book that another program started: it is being read, and never waited here.
+    pub fn adopt(&mut self, book: &str, mut new: NewBook, now_unix: f64) {
+        let source = new.source.take();
+        new.id = Some(book.to_owned());
+        let id = self.put_book(new, now_unix);
+        self.change_book(id, |b| b.source = source);
+        self.goes_on(id, book);
+    }
+
+    /// The engine reads the item's book.
+    pub fn goes_on(&mut self, id: u64, book: &str) {
+        self.started(id);
+        self.change_book(id, |b| b.interrupted = false);
+        self.book_begun(id, book);
     }
 
     /// The item of a book, by the engine's id or, before the book has one, by its file.

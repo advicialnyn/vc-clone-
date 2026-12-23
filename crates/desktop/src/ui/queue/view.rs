@@ -363,7 +363,10 @@ fn book_row(s: &AppState, p: Palette, item: &Item) -> El {
     );
     let ends = match item.status {
         Status::Running => vec![pause_book(s, p, item), cancel_book(s, p, item)],
-        Status::Paused => vec![resume_book(p, id, why), cancel_book(s, p, item)],
+        Status::Paused if blocked => {
+            vec![resume_book(s, p, id, why), remove_button(p, id, t("queue.remove_book_help"))]
+        }
+        Status::Paused => vec![resume_book(s, p, id, why), cancel_book(s, p, item)],
         Status::Failed | Status::Stopped => {
             vec![retry_button(p, id, why), remove_button(p, id, t("queue.remove_book_help"))]
         }
@@ -406,7 +409,8 @@ fn pause_book(s: &AppState, p: Palette, item: &Item) -> El {
         .build(p)
 }
 
-fn resume_book(p: Palette, id: u64, why: Option<String>) -> El {
+fn resume_book(s: &AppState, p: Palette, id: u64, why: Option<String>) -> El {
+    let in_line = super::waits_turn(s);
     let resume = Button::new(t("book.resume"))
         .small()
         .icon(&icons::PLAY)
@@ -418,6 +422,7 @@ fn resume_book(p: Palette, id: u64, why: Option<String>) -> El {
         });
     match why {
         Some(why) => resume.help(why).build(p),
+        None if in_line => resume.help(t("book.resume_in_line")).build(p),
         None => resume.build(p),
     }
 }
@@ -1693,5 +1698,10 @@ mod tests {
         assert_eq!(rt.state.queue.get(4).unwrap().status, Status::Paused);
         let why = t("licence.why_made");
         assert!(rt.elements().iter().any(|e| e.text.as_deref().is_some_and(|said| said.ends_with(&why))));
+        rt.state.shell.asked = Some(Vec::new());
+        click(&mut rt, "queue-remove-4");
+        assert!(rt.state.queue.get(4).is_none());
+        assert!(rt.state.book.recent.iter().any(|b| b.id == "eighty-days"), "it stays in Your books");
+        assert_eq!(rt.state.shell.asked, Some(Vec::new()));
     }
 }

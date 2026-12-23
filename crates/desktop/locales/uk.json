@@ -1628,6 +1628,7 @@
   "book.status_not_started": "Не розпочато",
   "book.in_queue": "У черзі",
   "book.in_queue_hint": "Її прочитають, коли надійде черга, з налаштуваннями, з якими її додали.",
+  "book.resume_in_line": "Читання продовжиться, коли надійде черга, раніше за інші елементи.",
   "book.chapter_read": "Прочитано: {len} аудіо",
   "book.chapter_reading_part": "Читається: частина {part} з {total}",
   "book.chapter_reading": "Читається…",

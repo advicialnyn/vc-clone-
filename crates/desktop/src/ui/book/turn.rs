@@ -1,5 +1,3 @@
-//! A book's item of the queue: put in line, started at its turn, and followed until it ends.
-
 use super::*;
 use crate::ui::queue::{self, books::NewBook};
 use crate::ui::{history, speak};
@@ -55,7 +53,7 @@ pub(super) fn add(s: &mut AppState, step: Step, params: Value, chapters: Option<
     let voice = role_voice(s, Role::Narrator);
     let new = NewBook {
         step,
-        id: d.book_id.clone(),
+        id: d.book_id.clone().filter(|_| step != Step::Start),
         source: Some(d.file.path.clone()),
         title: book_title(d),
         voice_id: voice.map(|v| v.id.clone()).unwrap_or_default(),
@@ -69,7 +67,9 @@ pub(super) fn add(s: &mut AppState, step: Step, params: Value, chapters: Option<
     let id = s.queue.put_book(new, history::now_unix());
     queue::pump(s);
     if s.queue.running() == Some(id) {
-        shell::stop_audio(s);
+        if step == Step::Start {
+            shell::stop_audio(s);
+        }
     } else if s.queue.get(id).is_some_and(|i| i.status == Status::Waiting) {
         queue::say_added(s);
     }
@@ -148,7 +148,7 @@ pub(super) fn started(s: &mut AppState, result: &Result<Value, protocol::EngineE
         })
         .collect();
     let source = item.book.as_ref().and_then(|b| b.source.clone());
-    if let Some(d) = s.book.draft.as_mut().filter(|d| d.book_id.is_none() && Some(&d.file.path) == source.as_ref()) {
+    if let Some(d) = s.book.draft.as_mut().filter(|d| Some(&d.file.path) == source.as_ref()) {
         d.book_id = Some(st.id.clone());
         s.book.book_keys = chapters.iter().map(|c| text_key(c["text"].as_str().unwrap_or_default())).collect();
     }
@@ -179,7 +179,7 @@ pub(super) fn started(s: &mut AppState, result: &Result<Value, protocol::EngineE
 pub(super) fn resumed(s: &mut AppState, result: &Result<Value, protocol::EngineError>) {
     let st = match result.clone().and_then(protocol::parse_result::<BookStarted>) {
         Ok(st) => st,
-        Err(e) => return refused(s, &e),
+        Err(e) => return refused_or_check(s, e),
     };
     if s.book.project.as_ref().is_none_or(|p| p.id != st.id) {
         let book = summary(s, &st.id).cloned().unwrap_or_else(|| BookSummary {
@@ -205,26 +205,65 @@ pub(super) fn resumed(s: &mut AppState, result: &Result<Value, protocol::EngineE
 
 /// The book has its new chapters, or old ones are to be read again: it reads on.
 pub(super) fn changed(s: &mut AppState, result: &Result<Value, protocol::EngineError>) {
-    let item = running(s);
-    let id = match result.clone().and_then(protocol::parse_result::<BookSummary>) {
+    match result.clone().and_then(protocol::parse_result::<BookSummary>) {
         Ok(b) => {
             let id = b.id.clone();
             show(&mut s.book, b);
             request_list(s);
-            id
+            read_on(s, id);
         }
-        // The app closed before it heard that the chapters were in.
-        Err(e) if e.code == "bad_request" && item.as_ref().is_some_and(|i| i.starts > 1) => {
-            item.as_ref().and_then(|i| i.book.as_ref()?.id.clone()).unwrap_or_default()
-        }
-        Err(e) => return refused(s, &e),
-    };
-    let Some(item) = item else { return };
+        Err(e) => refused_or_check(s, e),
+    }
+}
+
+fn read_on(s: &mut AppState, id: String) {
+    let Some(item) = running(s) else { return };
     s.queue.book_begun(item.id, &id);
     if s.book.draft.as_ref().is_some_and(|d| d.book_id.as_deref() == Some(id.as_str())) {
         link_book(s);
     }
     s.book.resume_req = shell::request(s, "book.resume", json!({ "id": id }));
+}
+
+/// The engine gives no reason when the book is finished already, or has the chapters since a try whose answer never
+/// came: the book itself tells.
+fn refused_or_check(s: &mut AppState, e: protocol::EngineError) {
+    let asks = |i: &queue::Item| {
+        let book = i.book.as_ref()?;
+        let unheard = book.begun || book.step == Step::Resume || book.step == Step::Add && i.starts > 1;
+        book.id.clone().filter(|_| unheard)
+    };
+    let id = running(s).filter(|_| e.code == "bad_request" && e.reason.is_none()).and_then(|i| asks(&i));
+    match id.and_then(|id| shell::request(s, "book.get", json!({ "id": id, "text": true }))) {
+        Some(req) => s.book.check_req = Some((req, e)),
+        None => refused(s, &e),
+    }
+}
+
+pub(super) fn checked(s: &mut AppState, result: &Result<Value, protocol::EngineError>, e: &protocol::EngineError) {
+    let Some(item) = running(s) else { return };
+    let (Ok(v), Ok(b)) = (result, result.clone().and_then(protocol::parse_result::<BookSummary>)) else {
+        return refused(s, e);
+    };
+    let Some(book) = &item.book else { return };
+    if book.begun || book.step == Step::Resume {
+        if b.status != "done" {
+            return refused(s, e);
+        }
+        s.queue.book_done(item.id, b.totals.audio_s, b.totals.elapsed_s);
+        return load(&mut s.book, b);
+    }
+    let keys = |list: &Value| -> HashSet<u64> {
+        let rows = list.as_array().map(Vec::as_slice).unwrap_or_default();
+        rows.iter().map(|c| text_key(c["text"].as_str().unwrap_or_default())).collect()
+    };
+    let wanted = s.queue.chapters(&item).map(|c| keys(&c)).unwrap_or_default();
+    if wanted.is_empty() || !wanted.is_subset(&keys(&v["chapter_list"])) {
+        return refused(s, e);
+    }
+    let id = b.id.clone();
+    show(&mut s.book, b);
+    read_on(s, id);
 }
 
 fn refused(s: &mut AppState, e: &protocol::EngineError) {
@@ -267,6 +306,47 @@ pub(super) fn engine_gone(s: &mut AppState) {
     }
 }
 
+/// The engine reads this book, whoever asked for it.
+pub(super) fn heard(s: &mut AppState, id: &str) {
+    let unsent = |i: &queue::Item| i.book.as_ref().is_some_and(|b| !b.begun && b.step != Step::Resume);
+    if s.queue.running().is_some() || s.queue.of_book(Some(id), None).is_some_and(unsent) {
+        return;
+    }
+    let Some(mut b) = summary(s, id).cloned() else {
+        if s.book.list_req.is_none() {
+            request_list(s);
+        }
+        return;
+    };
+    match s.queue.of_book(Some(id), None).map(|i| i.id) {
+        Some(item) => s.queue.goes_on(item, id),
+        None => {
+            let voice_id = b.voice_id.clone().unwrap_or_default();
+            let voice = s.shell.voices.iter().find(|v| v.id == voice_id).map(|v| v.name.clone()).unwrap_or_default();
+            let new = NewBook {
+                step: Step::Resume,
+                id: None,
+                source: b.source.as_ref().map(PathBuf::from).filter(|path| path.is_absolute()),
+                title: b.title.clone(),
+                voice_id,
+                voice,
+                lang: b.language.clone().unwrap_or_default(),
+                preset: String::new(),
+                params: json!({ "id": id }),
+                chapters: None,
+                audio_s: b.totals.est_audio_s.unwrap_or_default(),
+            };
+            s.queue.adopt(id, new, history::now_unix());
+        }
+    }
+    (b.status, b.interrupted, b.error) = ("running".into(), false, None);
+    let known = !b.chapter_list.is_empty();
+    show(&mut s.book, b);
+    if !known {
+        ask_book(s, id);
+    }
+}
+
 /// What became of the paused books while the app did not hear of them.
 pub(super) fn listed(s: &mut AppState) {
     let its = |i: &queue::Item| {
@@ -284,11 +364,15 @@ pub(super) fn listed(s: &mut AppState) {
             _ => {}
         }
     }
+    if let Some(id) = s.book.recent.iter().find(|b| b.status == "running").map(|b| b.id.clone()) {
+        heard(s, &id);
+    }
 }
 
 /// The seconds of speech an item has still to make.
 pub(in crate::ui) fn left_s(s: &AppState, item: &queue::Item) -> f32 {
-    let totals = summary_of(s, item).filter(|b| b.totals.audio_s > 0.0).map(|b| &b.totals);
+    let begun = item.book.as_ref().is_some_and(|b| b.begun);
+    let totals = summary_of(s, item).filter(|b| begun && b.totals.audio_s > 0.0).map(|b| &b.totals);
     let left = totals.and_then(|tot| Some((tot.est_audio_s? - tot.audio_s).max(0.0)));
     left.or_else(|| item.book.as_ref().map(|b| b.audio_s)).unwrap_or_default()
 }

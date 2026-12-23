@@ -1573,6 +1573,7 @@
   "book.status_not_started": "Non iniziato",
   "book.in_queue": "In coda",
   "book.in_queue_hint": "Verrà letto quando arriva il suo turno, con le impostazioni di quando è stato aggiunto.",
+  "book.resume_in_line": "Riprenderà quando arriva il suo turno, prima degli altri elementi della coda.",
   "book.chapter_read": "Letto: {len} di audio",
   "book.chapter_reading_part": "In lettura: parte {part} di {total}",
   "book.chapter_reading": "In lettura…",

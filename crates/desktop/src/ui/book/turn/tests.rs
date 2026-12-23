@@ -354,3 +354,303 @@ fn the_bar_reads_the_book_adds_it_or_takes_it_out() {
     assert_eq!(says(two(), "book-bar"), Some(t("book.in_queue")));
     assert_eq!(says(two(), "book-unqueue"), Some(t("queue.remove")));
 }
+
+fn summary_json(id: &str, status: &str) -> Value {
+    json!({ "id": id, "title": "Moby", "status": status, "chapters": 8, "chapters_done": 2, "audio_s": 700.0,
+        "elapsed_s": 90.0, "language": "en", "source": "/b/Moby.epub" })
+}
+
+/// Moby is paused, on the Book screen and the only item; the engine is free.
+fn paused() -> AppState {
+    let mut s = app();
+    read_book(&mut s);
+    begun(&mut s, BOOK);
+    event(&mut s, "book.paused", json!({ "id": BOOK, "status": "paused", "chapters": 8, "percent": 1.0 }));
+    s.book.recent = vec![serde_json::from_value(summary_json(BOOK, "paused")).unwrap()];
+    s.shell.asked = Some(Vec::new());
+    s
+}
+
+fn wait_behind_a_text(s: &mut AppState) {
+    let id = s.queue.add(text("a"), 9.0);
+    s.queue.make_next(id);
+    s.queue.started(id);
+}
+
+fn text_ended(s: &mut AppState) {
+    let id = s.queue.running().unwrap();
+    s.queue.stopped(id);
+    queue::pump(s);
+}
+
+#[test]
+fn the_book_screen_calls_a_paused_book_paused() {
+    let keys = |s: AppState| -> Vec<String> { screen(s).0.into_iter().filter_map(|e| e.key).collect() };
+    for busy in [false, true] {
+        let mut s = paused();
+        if busy {
+            wait_behind_a_text(&mut s);
+        }
+        let entry = book_entries(&s).into_iter().find(|e| e.current).unwrap();
+        assert_eq!(entry.word, t("book.status_paused"));
+        let (all, mut rt) = screen(s);
+        let bar = all.iter().position(|e| e.key.as_deref() == Some("book-bar")).unwrap();
+        let said: Vec<&str> = all[bar..].iter().filter_map(|e| e.text.as_deref()).collect();
+        assert_eq!(said[0], t("book.status_paused"));
+        assert!(said.contains(&t("book.resume").as_str()) && said.contains(&t("book.cancel").as_str()), "{said:?}");
+        assert_eq!(said.contains(&t("book.resume_in_line").as_str()), busy, "{said:?}");
+        assert!(!all.iter().any(|e| e.key.as_deref() == Some("book-start")));
+        rt.click("book-resume");
+        rt.frame(0.1);
+        let status = if busy { Status::Waiting } else { Status::Running };
+        assert_eq!(states(&rt.state).iter().find(|i| i.0 == "Moby").unwrap().1, status);
+        assert_eq!(asked(&rt.state).contains(&"book.resume"), !busy);
+    }
+    let mut s = paused();
+    s.book.project.as_mut().unwrap().interrupted = true;
+    assert_eq!(draft_status(&s).0, t("book.status_interrupted"));
+    let mut s = paused();
+    stop(&mut s, "cancel");
+    assert!(!keys(s).iter().any(|k| k == "book-resume"), "a cancelled book is not paused");
+}
+
+/// The engine is stopped, and the draft of a book it read a part of is opened.
+fn opened_without_the_engine() -> AppState {
+    let mut s = paused();
+    s.shell.asked = None;
+    on_engine(&mut s, &EngineMsg::Exited { code: None, stderr_tail: String::new() });
+    draft(&mut s, "/b/Emma.epub");
+    s.book.draft.as_mut().unwrap().book_id = Some("emma-1".into());
+    s.shell.asked = None;
+    link_book(&mut s);
+    s.shell.asked = Some(Vec::new());
+    s
+}
+
+#[test]
+fn a_book_opened_while_the_engine_was_down_is_asked_for_once_it_runs() {
+    let mut s = opened_without_the_engine();
+    on_engine(&mut s, &EngineMsg::Ready(Default::default()));
+    settle(&mut s);
+    assert_eq!(sent(&s, "book.get")["id"], "emma-1");
+    read_book(&mut s);
+    assert!(!asked(&s).contains(&"book.start"), "its chapters are not known yet");
+}
+
+#[test]
+fn a_new_book_from_a_draft_whose_old_book_cannot_be_read_is_followed() {
+    let mut s = opened_without_the_engine();
+    let old = NewBook {
+        step: Step::Resume,
+        id: Some("emma-1".into()),
+        source: Some("/b/Emma.epub".into()),
+        title: "Old Emma".into(),
+        voice_id: String::new(),
+        voice: String::new(),
+        lang: "en".into(),
+        preset: String::new(),
+        params: json!({ "id": "emma-1" }),
+        chapters: None,
+        audio_s: 0.0,
+    };
+    let old = s.queue.put_book(old, 5.0);
+    s.queue.book_begun(old, "emma-1");
+    s.queue.book_paused(old, false);
+    link_book(&mut s);
+    answer(&mut s, "book.get", Err(EngineError::new("internal", "The file is damaged.")));
+    read_book(&mut s);
+    assert!(starting(&s));
+    begun(&mut s, "emma-2");
+    assert_eq!(linked(&s).map(|b| (b.id.as_str(), b.status.as_str())), Some(("emma-2", "running")));
+    assert!(reading_locked(&s));
+    assert_eq!(s.queue.get(old).map(|i| i.status), Some(Status::Paused), "the old book keeps its item");
+}
+
+#[test]
+fn a_paused_book_resumed_by_another_program_runs_in_its_row() {
+    let mut s = paused();
+    event(&mut s, "book.progress", reads(BOOK));
+    let item = s.queue.items[0].clone();
+    assert_eq!((item.status, can_stop(&s, &item)), (Status::Running, true));
+    assert_eq!(state(&s, &item).0, tf("book.chapter_of_pct", &[("k", &1), ("total", &8), ("pct", &"1")]));
+    event(&mut s, "book.done", json!({ "id": BOOK, "audio_s": 3000.0, "elapsed_s": 900.0 }));
+    assert_eq!((states(&s), s.queue.items[0].duration_s), (vec![("Moby", Status::Done)], 3000.0));
+}
+
+#[test]
+fn a_book_another_program_started_gets_a_row() {
+    let mut s = app();
+    event(&mut s, "book.progress", reads("api-1"));
+    event(&mut s, "book.progress", reads("api-1"));
+    let lists = s.shell.asked.iter().flatten().filter(|(m, _)| m == "book.list").count();
+    assert_eq!((states(&s), lists), (vec![], 1), "its name is asked for, once");
+    let mut book = summary_json("api-1", "running");
+    book["source"] = Value::Null;
+    answer(&mut s, "book.list", Ok(json!({ "books": [book] })));
+    assert_eq!(states(&s), [("Moby", Status::Running)]);
+    event(&mut s, "book.progress", reads("api-1"));
+    assert!(can_stop(&s, &s.queue.items[0]) && fraction(&s, &s.queue.items[0]).is_some());
+    draft(&mut s, "/b/Dick.epub");
+    read_book(&mut s);
+    assert_eq!(states(&s), [("Moby", Status::Running), ("Dick", Status::Waiting)]);
+    event(&mut s, "book.done", json!({ "id": "api-1", "audio_s": 60.0 }));
+    assert_eq!(states(&s), [("Moby", Status::Done), ("Dick", Status::Running)]);
+}
+
+#[test]
+fn the_progress_of_a_book_of_the_app_makes_no_second_row() {
+    let mut s = app();
+    read_book(&mut s);
+    event(&mut s, "book.progress", reads(BOOK));
+    begun(&mut s, BOOK);
+    event(&mut s, "book.progress", reads(BOOK));
+    assert_eq!(states(&s), [("Moby", Status::Running)]);
+}
+
+#[test]
+fn resume_of_a_finished_book_ends_as_done() {
+    for (status, now) in [("done", Status::Done), ("paused", Status::Failed)] {
+        let mut s = paused();
+        let id = s.queue.items[0].id;
+        s.queue.go_on(id);
+        queue::pump(&mut s);
+        answer(&mut s, "book.resume", Err(EngineError::new("bad_request", "This book is finished.")));
+        assert_eq!(s.queue.items[0].status, Status::Running, "the engine is asked what became of it");
+        answer(&mut s, "book.get", Ok(summary_json(BOOK, status)));
+        let item = &s.queue.items[0];
+        assert_eq!(item.status, now, "{status}");
+        assert_eq!(item.error.is_some(), status == "paused");
+        if status == "done" {
+            assert_eq!((item.duration_s, item.elapsed_s), (700.0, Some(90.0)));
+            assert!(toasts(&s).iter().all(|said| !said.contains("finished")), "{:?}", toasts(&s));
+        }
+    }
+}
+
+/// Every chapter of Moby is read, one more is ticked and waits behind a text.
+fn more_chapters_wait() -> AppState {
+    let mut s = paused();
+    let b = s.book.project.as_mut().unwrap();
+    (b.status, b.chapters_done) = ("done".into(), b.chapters);
+    (b.totals.audio_s, b.totals.est_audio_s) = (3000.0, Some(3000.0));
+    b.chapter_list.iter_mut().for_each(|c| c.status = "done".into());
+    let id = s.queue.items[0].id;
+    s.queue.book_done(id, 3000.0, 900.0);
+    wait_behind_a_text(&mut s);
+    s.book.draft.as_mut().unwrap().chapters[0].include = true;
+    read_book(&mut s);
+    s
+}
+
+#[test]
+fn a_finished_book_with_more_to_read_has_time_left() {
+    let s = more_chapters_wait();
+    let item = of_draft(&s).unwrap();
+    assert_eq!(item.status, Status::Waiting);
+    let one = s.book.draft.as_ref().unwrap().chapters[0].est_s;
+    assert!((left_s(&s, item) - one).abs() < 0.1, "{} of {one}", left_s(&s, item));
+}
+
+#[test]
+fn another_program_that_reads_the_book_does_not_take_its_new_chapters_away() {
+    let mut s = more_chapters_wait();
+    let id = s.queue.running().unwrap();
+    s.queue.set_paused(true);
+    s.queue.stopped(id);
+    event(&mut s, "book.progress", reads(BOOK));
+    let item = of_draft(&s).unwrap();
+    assert!(item.status == Status::Waiting && s.queue.chapters(item).is_some());
+}
+
+#[test]
+fn only_a_book_that_has_the_chapters_goes_on_after_a_second_try() {
+    let refused = |reason: Option<&str>| {
+        let mut e = EngineError::new("bad_request", "Not now.");
+        e.reason = reason.map(str::to_owned);
+        Err(e)
+    };
+    let second_try = || {
+        let mut s = more_chapters_wait();
+        text_ended(&mut s);
+        let id = of_draft(&s).unwrap().id;
+        s.queue.cut_off(id, "The engine stopped.".into());
+        s.book.add_req = None;
+        queue::pump(&mut s);
+        assert_eq!(of_draft(&s).unwrap().starts, 2);
+        s
+    };
+    let failed = |s: &AppState| {
+        let item = of_draft(s).unwrap();
+        assert_eq!((item.status, item.book.as_ref().unwrap().begun), (Status::Failed, false));
+        assert!(s.queue.chapters(item).is_some(), "the chapters can be tried again");
+    };
+    let mut s = second_try();
+    answer(&mut s, "book.add", refused(Some("personal_voice")));
+    failed(&s);
+    let list = |text: &str| {
+        let mut b = summary_json(BOOK, "paused");
+        b["chapter_list"] = json!([{ "index": 0, "title": "One", "status": "waiting", "text": text }]);
+        Ok(b)
+    };
+    let mut s = second_try();
+    answer(&mut s, "book.add", refused(None));
+    answer(&mut s, "book.get", list("Something else."));
+    failed(&s);
+    let mut s = second_try();
+    answer(&mut s, "book.add", refused(None));
+    answer(&mut s, "book.get", list("/b/Moby.epub, chapter 0."));
+    assert_eq!(sent(&s, "book.resume"), json!({ "id": BOOK }));
+    assert!(of_draft(&s).unwrap().book.as_ref().unwrap().begun);
+}
+
+#[test]
+fn the_output_boxes_change_a_book_being_read_and_not_one_that_waits() {
+    let mut s = paused();
+    wait_behind_a_text(&mut s);
+    let id = of_draft(&s).unwrap().id;
+    s.queue.go_on(id);
+    send_settings(&mut s);
+    assert!(!asked(&s).contains(&"book.settings"));
+    text_ended(&mut s);
+    answer(&mut s, "book.resume", Ok(json!({ "id": BOOK, "job": "job-9" })));
+    send_settings(&mut s);
+    assert!(asked(&s).contains(&"book.settings"));
+}
+
+#[test]
+fn only_a_new_book_stops_the_player() {
+    let plays = |s: &mut AppState| {
+        let (source, status) = (playbar::Source::Speak, playbar::Status::Playing);
+        playbar::scene_now(s, "/o/01.wav", "One", "One", source, status, 1.0, 60.0);
+    };
+    let playing = |s: &AppState| s.playbar.now.as_ref().is_some_and(|n| n.status == playbar::Status::Playing);
+    let mut s = app();
+    plays(&mut s);
+    read_book(&mut s);
+    assert!(!playing(&s));
+    let mut s = paused();
+    plays(&mut s);
+    read_book(&mut s);
+    assert!(asked(&s).contains(&"book.resume") && playing(&s));
+}
+
+#[test]
+fn a_chapter_read_again_waits_its_turn_and_is_read_into_its_book() {
+    let mut s = more_chapters_wait();
+    let id = of_draft(&s).unwrap().id;
+    s.queue.remove(id);
+    reread(&mut s, None, Some(vec![2]));
+    let item = of_draft(&s).unwrap();
+    assert_eq!((item.status, item.book.as_ref().unwrap().step), (Status::Waiting, Step::Reread));
+    text_ended(&mut s);
+    let params = sent(&s, "book.reread");
+    assert_eq!((&params["id"], &params["chapters"]), (&json!(BOOK), &json!([2])));
+    let mut b = summary_json(BOOK, "paused");
+    b["chapter_list"] = json!([]);
+    answer(&mut s, "book.reread", Ok(b));
+    assert_eq!(sent(&s, "book.resume"), json!({ "id": BOOK }));
+    answer(&mut s, "book.resume", Ok(json!({ "id": BOOK, "job": "job-9" })));
+    event(&mut s, "book.done", json!({ "id": BOOK, "audio_s": 3100.0 }));
+    let item = of_draft(&s).unwrap();
+    assert_eq!((item.status, item.duration_s), (Status::Done, 3100.0));
+}

@@ -241,6 +241,8 @@ pub struct BookState {
     /// The restored draft's book is asked for once the engine runs.
     relink: bool,
     add_req: Option<u64>,
+    /// `book.get` for a book the engine refused, and what it said.
+    check_req: Option<(u64, protocol::EngineError)>,
     /// `book.progress` of the "cast" stage: percent.
     cast_stage: Option<f32>,
 }
@@ -296,6 +298,7 @@ impl Default for BookState {
             link_req: None,
             relink: false,
             add_req: None,
+            check_req: None,
             cast_stage: None,
         }
     }
@@ -865,6 +868,7 @@ pub(super) fn saving(s: &AppState) -> bool {
     let (b, c) = (&s.book, &s.book.cast);
     b.add_req.is_some()
         || b.reread_req.is_some()
+        || b.check_req.is_some()
         || !b.changes.is_empty()
         || !c.imports.is_empty()
         || !c.adopting.is_empty()
@@ -1287,6 +1291,10 @@ fn draft_status(s: &AppState) -> (String, Tone, bool) {
     }
     match b {
         Some(b) if b.status == "running" => (t("book.status_in_progress"), Tone::Accent, true),
+        Some(b) if b.status == "paused" && !turn::starting(s) => {
+            let (word, tone) = status_word(b);
+            (word, tone, false)
+        }
         Some(b) if b.chapters_done == 0 => (t("book.status_draft"), Tone::Neutral, false),
         Some(b) => {
             let all = s
@@ -1324,6 +1332,7 @@ fn remove_chapter(s: &mut AppState, i: usize) {
 fn link_book(s: &mut AppState) {
     let Some(id) = s.book.draft.as_ref().and_then(|d| d.book_id.clone()) else { return };
     s.book.link_req = shell::request(s, "book.get", json!({ "id": id, "text": true }));
+    s.book.relink |= s.book.link_req.is_none();
 }
 
 /// The cells of a chapter read into the book: how far, read again, play.
@@ -1400,6 +1409,9 @@ fn settings_now(s: &AppState, params: &mut Value) {
 
 /// Hands the Output choices to the draft's book at once: one being read makes its M4B by the box ticked last.
 fn send_settings(s: &mut AppState) {
+    if turn::waits(s) {
+        return;
+    }
     let Some(id) = linked(s).map(|b| b.id.clone()) else { return };
     let params = json!({ "id": id, "m4b": s.book.m4b, "read_titles": s.book.read_titles });
     let req = shell::request(s, "book.settings", params);
@@ -1982,6 +1994,8 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
             b.listed = false;
             b.stopping = None;
             (b.start_req, b.resume_req, b.add_req, b.reread_req) = (None, None, None, None);
+            b.check_req = None;
+            b.relink |= b.link_req.is_some();
             (b.importing, b.text_req) = (None, None);
             b.changes.clear();
             (b.list_req, b.get_req, b.link_req, b.play_req) = (None, None, None, None);
@@ -2151,6 +2165,8 @@ fn on_response(s: &mut AppState, id: u64, result: &Result<Value, protocol::Engin
     } else if b.add_req == Some(id) || b.reread_req == Some(id) {
         (b.add_req, b.reread_req) = (None, None);
         turn::changed(s, result);
+    } else if let Some((_, e)) = b.check_req.take_if(|(r, _)| *r == id) {
+        turn::checked(s, result, &e);
     } else if b.get_req == Some(id) {
         b.get_req = None;
         match result.clone().and_then(protocol::parse_result::<BookSummary>) {
@@ -2222,6 +2238,9 @@ fn on_job_error(s: &mut AppState, ev: &protocol::Event) {
 
 fn on_event(s: &mut AppState, name: &str, data: &Value) {
     let id = data.get("id").and_then(Value::as_str).unwrap_or("");
+    if name == "book.progress" {
+        turn::heard(s, id);
+    }
     let shown = s.book.project.as_ref().is_some_and(|p| p.id == id);
     match name {
         "book.progress" if shown => {
@@ -2491,7 +2510,7 @@ fn keep_draft(s: &mut AppState) -> bool {
 pub fn settle(s: &mut AppState) -> bool {
     let mut changed = drop_stale_cast(s) | super::unsure::settle(s);
     ask_status(s);
-    if s.book.relink && shell::engine_ready(s) {
+    if s.book.relink && matches!(s.shell.engine, EngineStatus::Ready { .. }) {
         s.book.relink = false;
         link_book(s);
     }
@@ -2806,6 +2825,7 @@ fn draft_view(s: &AppState, p: Palette, d: &Draft) -> El {
         None if turn::waits(s) => queue_bar(s, p),
         Some(b) => project_bar(s, p, b),
         None if linked.is_some_and(|b| other_mode(s, b).is_some()) => other_mode_bar(s, p),
+        None if let Some(b) = linked.filter(|b| b.status == "paused" && !starting) => paused_bar(s, p, b, block),
         None => row()
             .key("book-bar")
             .w_full()
@@ -2900,6 +2920,47 @@ fn queue_bar(s: &AppState, p: Palette) -> El {
         )
         .children(folder_button(s, p))
         .child(remove)
+}
+
+fn paused_bar(s: &AppState, p: Palette, b: &BookSummary, block: Option<String>) -> El {
+    let blocked = block.is_some();
+    let hint = block.unwrap_or_else(|| match super::queue::waits_turn(s) {
+        true => t("book.resume_in_line"),
+        false => t("book.hint_linked"),
+    });
+    let ready = matches!(s.shell.engine, EngineStatus::Ready { .. });
+    row()
+        .key("book-bar")
+        .w_full()
+        .gap(16.0)
+        .center_y()
+        .child(
+            col()
+                .grow(1.0)
+                .min_w(0.0)
+                .gap(2.0)
+                .child(text(status_word(b).0).font(ty::LABEL).color(p.text))
+                .child(text(hint).font(ty::CAPTION).color(if blocked { p.warn } else { p.text_faint }).wrap()),
+        )
+        .children(folder_button(s, p))
+        .child(
+            Button::new(t("book.cancel"))
+                .ghost()
+                .key("book-cancel")
+                .help(t("book.cancel_help"))
+                .on_press(|s| stop(s, "cancel"))
+                .build(p),
+        )
+        .child(
+            Button::new(t("book.resume"))
+                .primary()
+                .large()
+                .icon(&icons::PLAY)
+                .key("book-resume")
+                .disabled(blocked || !ready || s.book.link_req.is_some())
+                .on_press(read_book)
+                .build(p),
+        )
 }
 
 fn other_mode_bar(s: &AppState, p: Palette) -> El {

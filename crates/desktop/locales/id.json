@@ -1518,6 +1518,7 @@
   "book.status_not_started": "Belum dimulai",
   "book.in_queue": "Dalam antrean",
   "book.in_queue_hint": "Buku dibacakan saat gilirannya tiba, dengan pengaturan saat ditambahkan.",
+  "book.resume_in_line": "Buku dilanjutkan saat gilirannya tiba, sebelum item lain di antrean.",
   "book.chapter_read": "Dibacakan: {len} audio",
   "book.chapter_reading_part": "Membacakan: bagian {part} dari {total}",
   "book.chapter_reading": "Membacakan…",

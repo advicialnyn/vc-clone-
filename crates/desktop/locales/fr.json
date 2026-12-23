@@ -1573,6 +1573,7 @@
   "book.status_not_started": "Non commencé",
   "book.in_queue": "Dans la file",
   "book.in_queue_hint": "Il sera lu quand son tour viendra, avec les réglages du moment de l'ajout.",
+  "book.resume_in_line": "Il reprendra quand son tour viendra, avant les autres éléments de la file.",
   "book.chapter_read": "Lu : {len} d'audio",
   "book.chapter_reading_part": "Lecture : partie {part} sur {total}",
   "book.chapter_reading": "Lecture…",
