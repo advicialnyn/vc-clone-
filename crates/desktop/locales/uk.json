@@ -1715,6 +1715,8 @@
   "book.gender_auto": "Авто",
   "book.gender_male": "Чоловічий",
   "book.gender_female": "Жіночий",
+  "book.female_for_men": "Жіночий голос для чоловіків",
+  "book.male_for_women": "Чоловічий голос для жінок",
   "book.mismatch": "Роль «{got}» замість «{expected}»",
   "book.mismatch_help": "Роль «{got}» замість «{expected}»: цей голос створено для ролі «{got}» у його книзі",
   "book.deselect_all": "Зняти всі",

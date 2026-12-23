@@ -111,6 +111,9 @@
   aggiornati.
 * **Scegli come leggere i numeri incerti di un libro:** con **Normox** attivo, Libro mostra i punti di cui Normox non è
   sicuro. Scegli un'altra lettura o scrivi la tua prima di leggere il libro. Il testo del libro mantiene le cifre.
+* **Voce maschile o femminile quando si genera:** in Libro, **Genera** accanto a un ruolo ora chiede **Auto**, **Uomo**
+  o **Donna**; il selettore davanti alla voce non c'è più. Una voce femminile per gli uomini, o maschile per le donne,
+  mostra un avviso.
 * **Altri computer possono aiutare:** Mimvox su un altro computer, o una seconda scheda grafica in questo, può generare
   parlato per questo, così un libro, un doppiaggio o un testo lungo si crea su più computer insieme. Sull'altro computer
   attiva **Aiuta un altro Mimvox** e incolla qui l'indirizzo che mostra, in **Impostazioni** > **Altri computer**. I

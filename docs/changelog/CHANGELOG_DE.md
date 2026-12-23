@@ -121,6 +121,9 @@
 * **Wählen, wie unsichere Zahlen im Buch gelesen werden:** Mit eingeschaltetem **Normox** zeigt „Buch“ die Stellen, bei
   denen Normox nicht sicher ist. Wählen Sie vor dem Vorlesen eine andere Form oder geben Sie eine eigene ein. Im Text
   des Buches bleiben die Ziffern stehen.
+* **Männer- oder Frauenstimme bei Erzeugen wählen:** im Buch fragt **Erzeugen** neben einer Rolle jetzt nach **Auto**,
+  **Männlich** oder **Weiblich**; der Schalter vor der Stimme ist weg. Eine Frauenstimme für die Männer oder eine
+  Männerstimme für die Frauen zeigt eine Warnung.
 * **Andere Computer können helfen:** Mimvox auf einem anderen Computer oder eine zweite Grafikkarte in diesem kann
   Sprache für diesen Computer erzeugen, sodass ein Buch, eine Vertonung oder ein langer Text auf mehreren zugleich
   entsteht. Schalten Sie auf dem anderen Computer **Einem anderen Mimvox helfen** ein und fügen Sie die angezeigte

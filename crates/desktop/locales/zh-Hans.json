@@ -1597,6 +1597,8 @@
   "book.gender_auto": "自动",
   "book.gender_male": "男声",
   "book.gender_female": "女声",
+  "book.female_for_men": "男性角色用了女声",
+  "book.male_for_women": "女性角色用了男声",
   "book.mismatch": "应为{expected}，实为{got}",
   "book.mismatch_help": "应为{expected}，实为{got}：这个声音是为它所在那本书的{got}制作的",
   "book.deselect_all": "取消全选",

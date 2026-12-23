@@ -122,6 +122,9 @@
 * **Choisissez comment lire les nombres incertains d'un livre :** avec **Normox** activé, Livre montre les passages dont
   Normox n'est pas sûr. Choisissez une autre lecture ou saisissez la vôtre avant la lecture du livre. Le texte du livre
   garde ses chiffres.
+* **Voix d'homme ou de femme au moment de générer:** dans Livre, **Générer** à côté d'un rôle demande maintenant
+  **Auto**, **Masculin** ou **Féminin** ; le sélecteur devant la voix a disparu. Une voix de femme pour les hommes, ou
+  d'homme pour les femmes, affiche un avertissement.
 * **D'autres ordinateurs peuvent aider :** Mimvox sur un autre ordinateur, ou une deuxième carte graphique dans
   celui-ci, peut créer de la parole pour celui-ci : un livre, un doublage ou un long texte est ainsi créé sur plusieurs
   à la fois. Sur l'autre ordinateur, activez **Aider un autre Mimvox**, puis collez ici l'adresse affichée, dans

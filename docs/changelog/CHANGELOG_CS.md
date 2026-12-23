@@ -99,6 +99,8 @@
   použití se stáhnou jeho modely (27 MB) a Mimvox je pak udržuje aktuální.
 * **Vyberte, jak číst nejistá čísla v knize:** se zapnutým **Normox** ukáže Kniha místa, kterými si Normox není jistý.
   Než se kniha načte, vyberte jinou podobu nebo napište vlastní. V textu knihy číslice zůstanou.
+* **Mužský nebo ženský hlas se vybírá v Generovat:** v Knize se tlačítko **Generovat** u role nově ptá na **Auto**,
+  **Muž** nebo **Žena**; přepínač před hlasem zmizel. Ženský hlas pro muže nebo mužský pro ženy ukáže varování.
 * **Další počítače mohou pomáhat:** Mimvox na jiném počítači nebo druhá grafická karta v tomto může vytvářet řeč pro
   tento počítač, takže kniha, dabing nebo dlouhý text vzniká na několika najednou. Na druhém počítači zapněte **Pomáhat
   jinému Mimvoxu** a zobrazenou adresu vložte tady, v **Nastavení** > **Další počítače**. Texty a hlasová ukázka tam

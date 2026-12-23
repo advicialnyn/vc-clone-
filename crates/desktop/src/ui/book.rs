@@ -233,6 +233,8 @@ pub struct BookState {
     cast: Cast,
     pub(super) unsure: super::unsure::Check,
     role_menu: Option<Role>,
+    /// The role whose Generate asks for a man's or a woman's voice.
+    gender_menu: Option<Role>,
     /// Which voice of the book "Change voice" changes.
     voice_role: Role,
     /// [`text_key`] of each chapter of the draft's book, by its index there.
@@ -293,6 +295,7 @@ impl Default for BookState {
             unsure: Default::default(),
             cast: Cast::default(),
             role_menu: None,
+            gender_menu: None,
             voice_role: Role::Narrator,
             book_keys: Vec::new(),
             link_req: None,
@@ -3291,7 +3294,6 @@ fn role_row(s: &AppState, p: Palette, role: Role, can: bool) -> El {
         .gap(10.0)
         .center_y()
         .child(text(role.name()).font(ty::LABEL).color(p.text_dim).w(80.0))
-        .child(gender_pick(s, p, role))
         .child(
             row()
                 .grow(1.0)
@@ -3300,7 +3302,7 @@ fn role_row(s: &AppState, p: Palette, role: Role, can: bool) -> El {
                 .center_y()
                 .child(picker.shrink())
                 .children(greyed.map(|why| licence::personal_note(p, format!("book-role-personal-{}", role.id()), why)))
-                .child(role_mismatch(p, role, voice)),
+                .child(role_mismatch(s, p, role, voice)),
         );
     if let Some(path) = role_audio(s, role) {
         let playing = take_playing(s, &path);
@@ -3330,7 +3332,7 @@ fn role_row(s: &AppState, p: Palette, role: Role, can: bool) -> El {
             .icon(&icons::SPARKLE)
             .key(format!("book-role-gen-{}", role.id()))
             .disabled(!can || busy || !shell::engine_ready(s))
-            .on_press(move |s| generate_role(s, role))
+            .on_press(move |s| s.book.gender_menu = Some(role))
             .build(p),
     )
 }
@@ -3342,38 +3344,72 @@ fn role_making(s: &AppState, role: Role) -> bool {
         || c.adopting.iter().any(|(_, r)| *r == role)
 }
 
-/// Who Generate makes for the role: Auto is Gemma's choice, or else the role's default.
-fn gender_pick(s: &AppState, p: Palette, role: Role) -> El {
-    const GENDERS: [&str; 2] = ["male", "female"];
-    let at = s
-        .book
-        .cast
-        .genders
-        .iter()
-        .find(|(r, _)| *r == role)
-        .and_then(|(_, g)| GENDERS.iter().position(|x| x == g))
-        .map_or(0, |i| i + 1);
-    let pick = segmented(
-        p,
-        &format!("book-role-gender-{}", role.id()),
-        &[&t("book.gender_auto"), &t("book.gender_male"), &t("book.gender_female")],
-        at,
-        move |s, i| {
-            if reading_locked(s) {
-                return;
-            }
-            s.book.cast.genders.retain(|(r, _)| *r != role);
-            if i > 0 {
-                s.book.cast.genders.push((role, GENDERS[i - 1].to_owned()));
-            }
-        },
-    );
-    if reading_locked(s) { pick.disabled(true).opacity(0.42) } else { pick }
+/// The gender picked for the role, when it is not the one of the lines the role reads.
+fn odd_gender(s: &AppState, role: Role) -> Option<String> {
+    let picked = s.book.cast.genders.iter().find(|(r, _)| *r == role).map(|(_, g)| g.as_str());
+    odd_for(role, picked)
 }
 
-/// A book voice made for another role than the one it is picked for.
-fn role_mismatch(p: Palette, role: Role, voice: Option<&VoiceInfo>) -> El {
-    let Some(made) = voice.and_then(|v| v.book_role.as_deref()).filter(|r| *r != role.id()) else { return el() };
+fn odd_for(role: Role, gender: Option<&str>) -> Option<String> {
+    match (role, gender) {
+        (Role::Men, Some("female")) => Some(t("book.female_for_men")),
+        (Role::Women, Some("male")) => Some(t("book.male_for_women")),
+        _ => None,
+    }
+}
+
+/// Who Generate makes for the role: Auto is Gemma's choice, or else the role's default.
+fn gender_menu(s: &AppState, p: Palette, role: Role) -> El {
+    let picked = s.book.cast.genders.iter().find(|(r, _)| *r == role).map(|(_, g)| g.as_str());
+    let item = |gender: Option<&'static str>, label: String| {
+        let odd = odd_for(role, gender);
+        let item = row()
+            .key(format!("book-gender-{}", gender.unwrap_or("auto")))
+            .role("menuitem")
+            .label(label.clone())
+            .w_full()
+            .h(36.0)
+            .px(10.0)
+            .gap(10.0)
+            .center_y()
+            .radius(radius::CONTROL)
+            .hover(p.glass_hover)
+            .focusable(true)
+            .motion(motion::UI)
+            .on_press(move |s: &mut AppState| {
+                s.book.gender_menu = None;
+                s.book.cast.genders.retain(|(r, _)| *r != role);
+                s.book.cast.genders.extend(gender.map(|g| (role, g.to_owned())));
+                generate_role(s, role);
+            })
+            .child(el().w(14.0).children((picked == gender).then(|| icon_el(&icons::CHECK, 14.0, p.accent))))
+            .child(text(label).font(ty::LABEL).color(p.text).grow(1.0).a11y_hidden())
+            .children(odd.is_some().then(|| icon_el(&icons::ALERT, 14.0, p.warn)));
+        if let Some(why) = odd { item.help(why) } else { item }
+    };
+    let items = col()
+        .w_full()
+        .role("menu")
+        .gap(2.0)
+        .child(item(None, t("book.gender_auto")))
+        .child(item(Some("male"), t("book.gender_male")))
+        .child(item(Some("female"), t("book.gender_female")));
+    let close = |s: &mut AppState| s.book.gender_menu = None;
+    popover(p, "book-gender-menu", &format!("book-role-gen-{}", role.id()), 180.0, rune::Align::End, close, items)
+}
+
+/// A book voice made for another role than the one it is picked for, or by Generate with the other gender.
+fn role_mismatch(s: &AppState, p: Palette, role: Role, voice: Option<&VoiceInfo>) -> El {
+    let Some(made) = voice.and_then(|v| v.book_role.as_deref()).filter(|r| *r != role.id()) else {
+        return odd_gender(s, role).map_or_else(el, |why| {
+            row()
+                .key(format!("book-role-odd-{}", role.id()))
+                .gap(6.0)
+                .center_y()
+                .child(icon_el(&icons::ALERT, 14.0, p.warn))
+                .child(text(why).font(ty::CAPTION).color(p.warn))
+        });
+    };
     let made = Role::from_id(made).map_or_else(|| made.to_owned(), Role::lower);
     let names: [(&str, &dyn std::fmt::Display); 2] = [("expected", &role.lower()), ("got", &made)];
     let why = tf("book.mismatch", &names);
@@ -3432,6 +3468,7 @@ fn role_menu(s: &AppState, p: Palette, role: Role) -> El {
             if !licence::asks_origin(s, &id, Pick::Role(role)) {
                 set_role_voice(s, role, &id);
             }
+            s.book.cast.genders.retain(|(r, _)| *r != role);
             s.book.role_menu = None;
         });
         list = list.child(item);
@@ -3856,6 +3893,9 @@ fn project_bar(s: &AppState, p: Palette, b: &BookSummary) -> El {
 pub fn voice_overlay(s: &AppState, p: Palette) -> Option<El> {
     if let Some(role) = s.book.role_menu.filter(|_| s.book.draft.is_some()) {
         return Some(role_menu(s, p, role));
+    }
+    if let Some(role) = s.book.gender_menu.filter(|_| s.book.draft.is_some()) {
+        return Some(gender_menu(s, p, role));
     }
     let pick = s.book.voice_menu.as_ref()?;
     let b = s.book.project.as_ref()?;
@@ -4453,8 +4493,20 @@ pub fn scene_cast_found(s: &mut AppState) {
     }
 }
 
+fn scene_gender_menu(s: &mut AppState) {
+    scene_cast_found(s);
+    s.book.gender_menu = Some(Role::Men);
+}
+
+fn scene_odd_genders(s: &mut AppState) {
+    scene_cast_found(s);
+    s.book.cast.genders = vec![(Role::Men, "female".into()), (Role::Women, "male".into())];
+}
+
 pub fn scenes() -> &'static [super::Scene] {
     &[
+        ("book_gender_menu", scene_gender_menu),
+        ("book_odd_genders", scene_odd_genders),
         ("book_three_voices", scene_three_voices),
         ("book_cast_found", scene_cast_found),
         ("book_autosplit_offer", scene_autosplit_offer),
@@ -5316,6 +5368,44 @@ mod cast_tests {
         s.book.cast.job = Some("k".into());
         s.book.cast_mode = CastMode::Fast;
         assert!(!drop_stale_cast(&mut s), "a search still running keeps what it shows");
+    }
+
+    #[test]
+    fn a_womans_voice_for_the_men_is_made_and_warned_about() {
+        let warned = |s: &AppState| [Role::Narrator, Role::Men, Role::Women].map(|r| odd_gender(s, r).is_some());
+        let mut s = AppState::default();
+        scene_odd_genders(&mut s);
+        assert_eq!(warned(&s), [false, true, true]);
+        for (men, women) in [("male", "female"), ("", "")] {
+            s.book.cast.genders = vec![(Role::Men, men.into()), (Role::Women, women.into())];
+            assert_eq!(warned(&s), [false; 3]);
+        }
+        s.book.cast.genders = vec![(Role::Narrator, "female".into())];
+        assert_eq!(warned(&s), [false; 3], "a narrator can be anyone");
+    }
+
+    #[test]
+    fn the_gender_menu_starts_the_voice() {
+        let _alone = super::super::CPU_HEAVY.write().unwrap_or_else(|e| e.into_inner());
+        crate::i18n::set_for_thread(crate::i18n::Lang::En);
+        let mut s = AppState::default();
+        scene_cast_found(&mut s);
+        s.shell.asked = Some(Vec::new());
+        let noto = rune::text::TextSystem::new(&[crate::NOTO_REGULAR, crate::NOTO_BOLD], ("Noto Sans", "Noto Sans"));
+        let env = rune::runtime::Env::new(true, 1.0);
+        let mut rt = rune::runtime::Runtime::with_text(s, super::super::view, (1600.0, 1000.0), env, noto);
+        rt.frame(0.1);
+        let designs = |s: &AppState| -> Vec<String> {
+            let asked = s.shell.asked.as_ref().unwrap().iter().filter(|(m, _)| m == "voices.design");
+            asked.map(|(_, p)| p["description"].as_str().unwrap().to_owned()).collect()
+        };
+        rt.state.book.gender_menu = Some(Role::Men);
+        rt.frame(0.1);
+        rt.click("book-gender-female");
+        rt.frame(0.1);
+        assert_eq!(rt.state.book.gender_menu, None);
+        assert_eq!(designs(&rt.state), ["female, young adult, moderate pitch"]);
+        assert!(rt.elements().iter().any(|e| e.key.as_deref() == Some("book-role-odd-men")));
     }
 
     #[test]

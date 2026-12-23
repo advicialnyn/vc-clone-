@@ -110,6 +110,9 @@
 * **Elija cómo se leen los números dudosos de un libro:** con **Normox** activado, Libro muestra las partes de las que
   Normox no está seguro. Elija otra lectura o escriba la suya antes de leer el libro. El texto del libro conserva las
   cifras.
+* **Voz de hombre o de mujer al generar:** en Libro, **Generar** junto a un papel ahora pregunta **Auto**, **Hombre** o
+  **Mujer**; el selector delante de la voz ya no está. Una voz de mujer para los hombres, o de hombre para las mujeres,
+  muestra un aviso.
 * **Otros ordenadores pueden ayudar:** Mimvox en otro ordenador, o una segunda tarjeta gráfica en este, puede generar
   voz para este, de modo que un libro, un doblaje o un texto largo se hace en varios a la vez. En el otro ordenador,
   activa **Ayudar a otro Mimvox** y pega aquí la dirección que muestra, en **Ajustes** > **Otros ordenadores**. Los

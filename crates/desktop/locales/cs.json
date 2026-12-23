@@ -1715,6 +1715,8 @@
   "book.gender_auto": "Auto",
   "book.gender_male": "Muž",
   "book.gender_female": "Žena",
+  "book.female_for_men": "Ženský hlas pro muže",
+  "book.male_for_women": "Mužský hlas pro ženy",
   "book.mismatch": "Role „{got}“ místo „{expected}“",
   "book.mismatch_help": "Role „{got}“ místo „{expected}“: tento hlas vznikl ve své knize pro roli „{got}“",
   "book.deselect_all": "Zrušit výběr",

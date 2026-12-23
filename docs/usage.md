@@ -1491,10 +1491,11 @@ language model; it needs a GPU with 10 GB of memory or a Mac), a book can be rea
    Chapters Gemma has read get a brain beside them (yellow: no dialogue, nothing to read); only the ones not read yet
    are searched, and **Search again** reads the ticked ones anew.
 4. For each role pick a saved voice, or press **Generate**: Mimvox makes a voice that suits the book (the narrator
-   calm, the characters ordinary people of the main characters' age) with OmniVoice. **Auto** takes the gender Gemma
-   chose; **Male** or **Female** sets it yourself. The voice joins your voices at once as "Book · role", and the next
-   Generate makes it anew. Book voices are listed apart, under **Book voices** in the voice menu and on the Voices
-   screen, where **Reads** changes the role a voice reads; the same book opened again picks them up for its roles.
+   calm, the characters ordinary people of the main characters' age) with OmniVoice. Generate asks for the gender:
+   **Auto** takes the one Gemma chose; **Male** or **Female** sets it yourself. A female voice for the men, or a male one
+   for the women, shows a warning. The voice joins your voices at once as "Book · role", and the next Generate makes it
+   anew. Book voices are listed apart, under **Book voices** in the voice menu and on the Voices screen, where **Reads**
+   changes the role a voice reads; the same book opened again picks them up for its roles.
 5. **Read the book**. Read chapters are marked in the list with ✓, ▶ to play and ↻ to read again; more chapters can be
    ticked and read into the same book later.
 

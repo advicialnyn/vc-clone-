@@ -99,6 +99,9 @@
   first use downloads its models (27 MB), and Mimvox keeps them up to date.
 * **Choose how a book's unsure numbers are said:** with **Normox** on, Book lists the places Normox is not sure of. Pick
   another reading or type your own before the book is read. The book's text keeps its digits.
+* **Choose a man's or a woman's voice in Generate:** in Book, **Generate** next to a role now asks for **Auto**,
+  **Male** or **Female**; the switch in front of the voice is gone. A female voice for the men, or a male one for the
+  women, shows a warning.
 * **Other computers can help:** Mimvox on another computer, or a second graphics card in this one, can make speech for
   this one, so a book, a dub or a long text is made on several at once. On the other computer, turn on **Use this
   computer to help another Mimvox**, then paste the address it shows into **Settings** > **Other computers** on this

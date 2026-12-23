@@ -1597,6 +1597,8 @@
   "book.gender_auto": "自動",
   "book.gender_male": "男性",
   "book.gender_female": "女性",
+  "book.female_for_men": "男性用に女性の声",
+  "book.male_for_women": "女性用に男性の声",
   "book.mismatch": "想定：{expected}、実際：{got}",
   "book.mismatch_help": "想定：{expected}、実際：{got}。この声は、その本の{got}用に作られました",
   "book.deselect_all": "すべて選択解除",
