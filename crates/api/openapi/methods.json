@@ -729,6 +729,10 @@
                   ],
                   "description": "The chapter's place in the source; null where it is not known"
                 },
+                "after": {
+                  "type": "integer",
+                  "description": "The M4B goes by number, then by this: 0, or for a chapter gone from the source its place among those that follow chapter number, below 0 for one before the first"
+                },
                 "words": {
                   "type": "integer",
                   "description": "Words"
@@ -1109,7 +1113,7 @@
           },
           "numbers": {
             "type": "array",
-            "description": "As for book.add",
+            "description": "The places in the source of the chapters the book has, by their index. A chapter without a place gets the one given; one it has is never changed. All or nothing: ignored unless every chapter has a different place here, the same as the one it has if it has one",
             "items": {
               "type": [
                 "integer",
@@ -1558,6 +1562,10 @@
                   ],
                   "description": "The chapter's place in the source; null where it is not known"
                 },
+                "after": {
+                  "type": "integer",
+                  "description": "The M4B goes by number, then by this: 0, or for a chapter gone from the source its place among those that follow chapter number, below 0 for one before the first"
+                },
                 "words": {
                   "type": "integer",
                   "description": "Words"
@@ -1667,7 +1675,7 @@
           },
           "numbers": {
             "type": "array",
-            "description": "The places in the source of the chapters the book has, by their index; null where it is not known. The M4B goes by them, and no file is renamed. Left alone while a chapter has no place, given or from before",
+            "description": "The places in the source, as it is now, of the chapters the book has, by their index; null for one that is not in it any more, which keeps following the chapter it followed. The M4B goes by them, and no file is renamed. Ignored while a chapter with null has no place from before",
             "items": {
               "type": [
                 "integer",
@@ -2110,6 +2118,10 @@
                   ],
                   "description": "The chapter's place in the source; null where it is not known"
                 },
+                "after": {
+                  "type": "integer",
+                  "description": "The M4B goes by number, then by this: 0, or for a chapter gone from the source its place among those that follow chapter number, below 0 for one before the first"
+                },
                 "words": {
                   "type": "integer",
                   "description": "Words"
@@ -2303,7 +2315,7 @@
           },
           "numbers": {
             "type": "array",
-            "description": "As for book.add",
+            "description": "The places in the source of the chapters the book has, by their index. A chapter without a place gets the one given; one it has is never changed. All or nothing: ignored unless every chapter has a different place here, the same as the one it has if it has one",
             "items": {
               "type": [
                 "integer",

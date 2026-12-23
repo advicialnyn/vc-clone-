@@ -114,9 +114,14 @@ only shows it.
   of the book, in the order given; when no chapter of a `book.start` has one, they are 1, 2, 3 in the order given.
 - The width of the numbers is set at `book.start` by `total`, the number of chapters in the whole source (at most 99999;
   `null` as left out), and stays. No file is renamed, and a name another chapter has gets ` (2)`.
-- `numbers` in `book.add`, `book.resume` and `book.reread` gives the places of the chapters the book has, by their index
-  (`null`: not known). `book.get` returns them as `number`. A book started without `number` then has its M4B in order,
-  under the file names it has. While a chapter has no place, given or from before, `numbers` changes nothing.
+- `numbers` gives the places of the chapters the book has, by their index. `book.get` returns them as `number`. No file
+  is renamed. In `book.resume` and `book.reread` it is for a book started without `number`: chapters without a place get
+  theirs, and a place that is there never changes. It counts only when every chapter has a place in it, each a different
+  one and the same as the chapter has already, if any: else the source is not surely the one the book was read from.
+- In `book.add` the new chapters come with places in the source as it is now, so `numbers` replaces the places of the
+  others. A chapter with `null` is gone from the source (split, joined, removed) and keeps following the chapter it
+  followed: it has that one's `number`, and `after` in `book.get` counts such chapters (below 0 before the first). When
+  one with `null` has no place from before, `numbers` changes nothing.
   The speakers of the new chapters' lines are found first when the book is read with several voices.
 - The settings `book.resume`, `book.reread`, `book.add` and `book.settings` take replace the book's for the chapters
   read from then on.
