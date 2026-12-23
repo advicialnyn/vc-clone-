@@ -1,7 +1,7 @@
 """Speech worker: Whisper, Mel-Band RoFormer, Bandit v2, Nemotron 3 Diarization with MossFormer2, and Inworld Voice
 Isolator. Standalone: imports nothing from ``mimvox_engine``.
 
-    python -I speech_worker.py --models-root <data>/runtime/models
+    python -I speech_worker.py --models-root <data>/runtime/models [<runtime>/models]
 
 Wire format: ``worker_kit.py``.
 
@@ -65,21 +65,20 @@ omniasr = _load("omniasr")
 INP, OUT = kit.open_channels()  # protocol on private descriptors; library prints go to stderr
 
 ap = argparse.ArgumentParser()
-ap.add_argument("--models-root", required=True)
+ap.add_argument("--models-root", nargs="+", required=True)
 args = ap.parse_args()
 
 UNLOAD_S = float(os.environ.get("MIMVOX_SPEECH_UNLOAD_S", "180"))
 EXIT_S = float(os.environ.get("MIMVOX_SPEECH_EXIT_S", "600"))
-WHISPER_DIR = Path(args.models_root) / "whisper"
-OMNIASR_DIR = Path(args.models_root) / omniasr.DIR
-SEP_PATH = Path(args.models_root) / "mel-band-roformer" / "MelBandRoformer.ckpt"
+WHISPER_DIR = kit.find_file(args.models_root, Path("whisper") / "large-v3-turbo.pt").parent
+OMNIASR_DIR = kit.find_file(args.models_root, Path(omniasr.DIR) / "model.safetensors").parent
+SEP_PATH = kit.find_file(args.models_root, Path("mel-band-roformer") / "MelBandRoformer.ckpt")
 SEP_OVERLAP_S = 1.0
-TRACKS_PATH = Path(args.models_root) / "bandit-v2" / "checkpoint-multi.ckpt"
-DIARIZE_DIR = Path(args.models_root) / "nemotron-3-diarization"
-MOSS_PATH = Path(args.models_root) / "mossformer2" / "last_best_checkpoint.pt"
+TRACKS_PATH = kit.find_file(args.models_root, Path("bandit-v2") / "checkpoint-multi.ckpt")
+DIARIZE_DIR = kit.find_file(args.models_root, Path("nemotron-3-diarization") / "model.safetensors").parent
+MOSS_PATH = kit.find_file(args.models_root, Path("mossformer2") / "last_best_checkpoint.pt")
 # Inworld Voice Isolator: setup downloads the offline checkpoint on a GPU and the realtime one on a CPU.
-DENOISE_DIR = Path(args.models_root) / "voice-isolator"
-DENOISE_FILE = "denoiser.safetensors"
+DENOISE_PATH = kit.find_file(args.models_root, Path("voice-isolator") / "denoiser.safetensors")
 # The offline model's default 8 s pieces peaked at 6.4 GB VRAM (7.3 GB RAM on a CPU); 2 s pieces at 1.8 GB (2.5 GB),
 # as fast and the same to the ear.
 DENOISE_CHUNK_S = 2.0
@@ -213,7 +212,8 @@ def unload_all(reason=""):
 
 def place(load, allow_cuda, *others, cpu=True):
     """``load(device)`` on the GPU; when the card is out of memory the other models on it leave one by one and it is
-    tried again, then on the processor (``cpu=False``: None instead). Returns ``(what load returned, device)``."""
+    tried again, then on the processor (``cpu=False``: None instead). Returns ``(what load returned, device)``.
+    Where only the GPU may be used, a full card is ``no_vram``: the engine frees the other workers' and asks again."""
     gpu = kit.gpu_device(_torch()) if allow_cuda else None
     if gpu is not None:
         on_card = [o for o in others if o[0] is not None and o[0].device == gpu]
@@ -228,9 +228,12 @@ def place(load, allow_cuda, *others, cpu=True):
             if not on_card:
                 break
             unload(on_card.pop())
+        if cpu and kit.gpu_only():
+            raise OpError("no_vram", kit.NO_VRAM, reason="no_vram")
         log("the graphics card has no room for it" + (": using the CPU" if cpu else ""))
     if not cpu:
         return None, None
+    kit.refuse_processor()
     for other in others:
         if other[0] is not None and other[0].device == "cpu":
             unload(other)
@@ -282,7 +285,10 @@ def ensure_asr(name, allow_cuda):
 
     _patch_whisper(whisper)
     Bar.stage = "load_model"
-    WHISPER_DIR.mkdir(parents=True, exist_ok=True)
+    if kit.no_downloads() or WHISPER_DIR.parent != Path(args.models_root[0]):
+        kit.keep_whisper_from_downloading(whisper)
+    else:
+        WHISPER_DIR.mkdir(parents=True, exist_ok=True)
     progress("load_model", 0)
     t0 = time.time()
 
@@ -291,7 +297,7 @@ def ensure_asr(name, allow_cuda):
             try:
                 return _load_whisper_half(whisper, name, dev), True
             except Exception as exc:
-                if kit.is_vram_error(exc):
+                if kit.is_vram_error(exc) or isinstance(exc, OpError):
                     raise
                 log(f"fp16 loader failed ({type(exc).__name__}: {exc}); using the stock loader")
                 _half_broken[0] = True
@@ -344,7 +350,7 @@ def _transcribe_omniasr(audio, language, allow):
         except Cancelled:
             raise
         except Exception as exc:
-            if slot.device not in kit.GPUS or not kit.is_vram_error(exc):
+            if slot.device not in kit.GPUS or not kit.is_vram_error(exc) or kit.gpu_only():
                 raise
             log("out of VRAM while transcribing: retrying on the CPU")
             unload(OMNI)
@@ -386,6 +392,8 @@ def op_transcribe(req):
             raise
         except Exception as exc:
             if slot.device in kit.GPUS and kit.is_vram_error(exc):
+                if kit.gpu_only():
+                    raise
                 log("out of VRAM while transcribing: retrying on the CPU")
                 unload(ASR)
                 allow = False
@@ -583,6 +591,8 @@ def op_separate_vocals(req):
             retry = isinstance(exc, torch.OutOfMemoryError) if slot.device in kit.GPUS else slot.device == "mps"
             if attempt == 2 or not retry or not isinstance(exc, Exception) or isinstance(exc, Cancelled):
                 raise
+            if kit.gpu_only():
+                raise
             log(f"separating failed on {slot.device} ({type(exc).__name__}: {exc}): retrying on the CPU")
             unload(SEP)
             force_cpu = True
@@ -696,6 +706,8 @@ def op_separate_tracks(req):
             retry = isinstance(exc, torch.OutOfMemoryError) if slot.device in kit.GPUS else slot.device == "mps"
             if attempt == 2 or not retry or not isinstance(exc, Exception) or isinstance(exc, Cancelled):
                 raise
+            if kit.gpu_only():
+                raise
             log(f"splitting failed on {slot.device} ({type(exc).__name__}: {exc}): retrying on the CPU")
             unload(TRACKS)
             force_cpu = True
@@ -801,6 +813,8 @@ def op_separate_speakers(req):
             retry = isinstance(exc, torch.OutOfMemoryError) if slot.device in kit.GPUS else slot.device == "mps"
             if attempt == 2 or not retry or not isinstance(exc, Exception) or isinstance(exc, Cancelled):
                 raise
+            if kit.gpu_only():
+                raise
             log(f"separating the speakers failed on {slot.device} ({type(exc).__name__}: {exc}): retrying on the CPU")
             finder = separator = None
             unload(SPEAKERS)
@@ -827,9 +841,9 @@ def op_separate_speakers(req):
 
 def ensure_denoise(gpu):
     """The voice isolator on the graphics card only: without one the engine cleans with DPDFNet2."""
-    path = DENOISE_DIR / DENOISE_FILE
+    path = DENOISE_PATH
     if not path.is_file():
-        log(f"no checkpoint in {DENOISE_DIR}")
+        log(f"no checkpoint in {path.parent}")
         raise OpError(
             "model_missing",
             "The noise removal model is not installed. Run the setup update.",

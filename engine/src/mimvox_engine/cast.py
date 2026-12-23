@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from . import components, narration, workerproc
+from . import components, modelfiles, narration, workerproc
 from .i18n import t
 from .llama import LlmError, Server, server_path
 from .registry import EngineError
@@ -161,7 +161,7 @@ def _label() -> str:
 
 
 def model_path(data_root: str | Path) -> Path:
-    return Path(data_root) / "runtime" / "models" / MODEL_DIR / MODEL_FILE
+    return modelfiles.find(data_root, "models", MODEL_DIR, MODEL_FILE)
 
 
 def installed(data_root: str | Path, honour_off: bool = True) -> bool:
@@ -413,7 +413,7 @@ async def analyze(
     if mode not in MODES:
         raise EngineError("bad_request", f"'cast' must be one of {', '.join(MODES)}")
     if not installed(data_root):
-        raise EngineError("not_ready", t("cast.not_installed"))
+        raise EngineError("not_ready", t("cast.not_installed"), reason="cast_missing")
     pars = [paragraphs(ch) for ch in chapters]
     passes = [(PROMPTS[0], 0)] + ([(PROMPTS[1], 1)] if mode == "careful" else [])
     plan = [[windows(p, offset) for p in pars] for _, offset in passes]

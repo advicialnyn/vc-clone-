@@ -8,6 +8,8 @@ from collections.abc import Callable
 from typing import Any
 
 from . import config, worker_kit
+from .i18n import t
+from .registry import EngineError
 
 log = logging.getLogger("mimvox.gpu_fallback")
 
@@ -53,10 +55,17 @@ def speech_failed(device: str, exc: Exception) -> bool:
     return _xpu and device == "xpu" and getattr(exc, "code", "") == "internal" and worker_kit.is_device_error(english)
 
 
+def refuse_processor() -> None:
+    """Before work goes to the processor: an error where only the graphics card may be used."""
+    if worker_kit.gpu_only():
+        raise EngineError("not_ready", t("worker.gpu_unavailable"), reason=worker_kit.NO_CARD)
+
+
 def fall_back(part: str, why: str) -> None:
     """``part`` runs on the processor for the rest of the session; the app is told, the reason goes to the log."""
     if on_cpu(part):
         return
+    refuse_processor()
     log.error("the Intel GPU failed for %s, which runs on the processor from now on: %s", part, why)
     _parts.append(part)
     if _emit is not None:

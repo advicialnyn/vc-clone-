@@ -42,6 +42,7 @@ from .resume import (
     prune_checkpoints,
     relocate,
     repair,
+    train_dir,
 )
 
 SAMPLE_RATE = 40000
@@ -410,6 +411,16 @@ def _is_oom(tail: list[str]) -> bool:
     return any(m in low for m in markers)
 
 
+def _left_the_card(line: str) -> bool:
+    """Applio goes on on the processor. It says so of a recording that is too short as well, so there the error counts;
+    a card's error has several lines, and "Falling back to CPU" comes only after the last."""
+    if "Training with CPU" in line or "Starting pitch extraction on cpu" in line:
+        return True
+    _, failed, error = line.partition("GPU pitch extraction failed for ")
+    error = error.partition(" on cuda:0 (")[2]
+    return bool(failed) and any(m in error for m in ("CUDA", "cuDNN", "cuFFT", "out of memory"))
+
+
 def _device_failure(lines: list[str]) -> str | None:
     """The first Applio line that shows the Intel GPU failing; Applio names its device in lines of its own."""
     for line in lines:
@@ -445,7 +456,7 @@ async def _train(
     interp = str(ctx.runtime["python"]["rvc"])
     backend = config.backend(ctx.runtime)
     model = model_name(voice_id)
-    logdir = applio / "logs" / model
+    logdir = train_dir(applio) / model
     core = str(applio / "core.py")
     tracker = Tracker(total)
     run.tracker = tracker
@@ -477,12 +488,17 @@ async def _train(
             s.killed = True
         watch_device = gpu_fallback.on_xpu(rvc.PART)
         device_lines: list[str] = []
+        left_the_card = False
 
         def on_line(line: str) -> None:
+            nonlocal left_the_card
             applog.write(f"[{stage}] {line}\n")
             applog.flush()
             if watch_device and not device_lines and _device_failure([line]):
                 device_lines.append(line)  # extraction only prints a file it could not do, and goes on
+            if worker_kit.gpu_only() and not left_the_card and _left_the_card(line):
+                left_the_card = True
+                aio.spawn(s.kill(), name="training-left-the-card")
             changed = tracker.feed(line)
             watch = run.watch
             if watch is not None and stage == "train":
@@ -502,6 +518,8 @@ async def _train(
             raise _Cancelled
         if run.pause_stop:
             raise _Paused
+        if left_the_card:
+            gpu_fallback.refuse_processor()
         if s.killed:
             raise _Cancelled
         if code != 0:
@@ -536,7 +554,7 @@ async def _train(
         }
 
     try:
-        if gpu_fallback.on_xpu(rvc.PART):
+        if gpu_fallback.on_xpu(rvc.PART) or worker_kit.gpu_only():
             await rvc.check_device(ctx.runtime)
         start_epoch = 0
         saved: tuple[int, int] | None = None

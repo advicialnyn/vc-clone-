@@ -149,6 +149,7 @@ class HolosBackend(TtsBackend):
         log.warning("HolosTTS does not fit on the GPU: running it on the processor (slower)")
         if self._client is not None:
             await self._client.stop()
+        gpu_fallback.refuse_processor()
         self._client, self._cpu = None, True
         self._warm.clear()
         client = self._ensure_client(self._runtime)

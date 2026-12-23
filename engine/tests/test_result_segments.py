@@ -33,6 +33,8 @@ def test_segments_are_kept_in_the_sidecar_and_left_out_of_the_list(tmp_path):
     au.write_wav(path, np.zeros(au.OUT_SR, np.float32), au.OUT_SR)
     segs = results.segments([(0.12345, 0.98765, "Hello there.")])
     results.record({"path": path, "format": "wav"}, {"kind": "speak", "text": "Hello there.", "segments": segs})
+    # The cloud worker uploads the sidecar by this name.
+    assert results.sidecar_path(path) == path.parent / "20260101_120000.result.json"
     side = json.loads(results.sidecar_path(path).read_text(encoding="utf-8"))
     assert side["segments"] == [{"start": 0.123, "end": 0.988, "text": "Hello there."}]
     (entry,) = results.list_results(data)["results"]

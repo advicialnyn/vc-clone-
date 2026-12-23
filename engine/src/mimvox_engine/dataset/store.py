@@ -495,7 +495,7 @@ async def dataset_clean(ctx: Any, params: dict[str, Any]) -> dict[str, Any]:
                 await aio.run_io(out.unlink, missing_ok=True)
     model = denoise.model_path(data.root)
     if model is None:
-        raise EngineError("not_ready", t("dataset.denoise_missing"))
+        raise EngineError("not_ready", t("dataset.denoise_missing"), reason="noise_removal_missing")
     return await aio.run_io(_clean_here, vdir, n, model, out)
 
 

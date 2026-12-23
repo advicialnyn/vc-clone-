@@ -657,7 +657,7 @@ async def _start_new(ctx: Context, data: config.DataDir, params: dict[str, Any],
     chapters = _clean_chapters(params.get("chapters"))
     title = re.sub(r"\s+", " ", str(params.get("title") or "")).strip() or "Book"
     if settings["cast"] and not cast.installed(data.root):
-        raise EngineError("not_ready", t("cast.not_installed"))
+        raise EngineError("not_ready", t("cast.not_installed"), reason="cast_missing")
     vs = await _voices(ctx, data, settings)
     v = vs["narrator"]
     if tts.is_busy():
@@ -713,7 +713,7 @@ async def book_cast(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
     if found is not None:
         return {"key": key, "job": None, **_cast_summary(found)}
     if not cast.installed(data.root):
-        raise EngineError("not_ready", t("cast.not_installed"))
+        raise EngineError("not_ready", t("cast.not_installed"), reason="cast_missing")
     book = {"settings": {"language": lang, "cast": mode}}
     if again:
         todo = [tx for tx in texts if any(cast.has_speech(p) for p in cast.paragraphs(tx))]

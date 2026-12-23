@@ -360,6 +360,7 @@
   "watermark.failed": "Não foi possível marcar a fala gerada como criada por IA, então ela não foi mantida. Tente de novo.",
   "watermark.not_checked": "Não foi possível verificar o arquivo por causa de um erro.",
   "worker.description_unclear": "O modelo de voz não entende esta descrição. Descreva a voz com outras palavras.",
+  "worker.gpu_unavailable": "A placa de vídeo não está disponível para este trabalho.",
   "worker.label.holos": "Fala em ucraniano (HolosTTS)",
   "worker.label.rvc": "Semelhança de voz (RVC)",
   "worker.label.separate_vocals": "Remoção de música",

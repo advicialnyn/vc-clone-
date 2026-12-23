@@ -247,6 +247,8 @@ def _with_whisper(use):
     before; a failed fp16 call is retried in fp32, and one out of GPU memory on the CPU."""
     import whisper
 
+    if kit.no_downloads():
+        kit.keep_whisper_from_downloading(whisper)
     device = _whisper_device()
     half = device in kit.GPUS and not _state["whisper_fp32"]
     while True:
@@ -255,9 +257,11 @@ def _with_whisper(use):
             wm = whisper_half.load(whisper, "turbo", args.whisper_dir or None, device, half=half)
             return use(wm, half)
         except Exception as exc:
-            if device not in kit.GPUS:
+            if device not in kit.GPUS or isinstance(exc, kit.OpError):
                 raise
             if kit.is_vram_error(exc):
+                if kit.gpu_only():
+                    raise
                 _log(f"Whisper ran out of GPU memory ({exc}); transcribing the reference on the CPU")
                 device, half = "cpu", False
             elif half:
@@ -317,7 +321,7 @@ def _transcribe_omniasr(x, sr, lang):
         try:
             m = omniasr.Model(args.omniasr_dir, device, half=device in kit.GPUS)
         except Exception as exc:
-            if device not in kit.GPUS or not kit.is_vram_error(exc):
+            if device not in kit.GPUS or not kit.is_vram_error(exc) or kit.gpu_only():
                 raise
             _log(f"Omnilingual ran out of GPU memory ({exc}); transcribing the reference on the CPU")
             m = omniasr.Model(args.omniasr_dir, "cpu", half=False)
@@ -590,7 +594,7 @@ if args.unload_after > 0:
     idle.append((args.unload_after, _idle_unload))
 if args.exit_after > 0 or kit.IDLE_EXIT_S > 0:
     idle.append((args.exit_after or kit.IDLE_EXIT_S, "exit"))
-if _device() == "cpu":
+if not kit.gpu_only() and _device() == "cpu":
     torch.nn.modules.module.register_module_forward_pre_hook(_heartbeat)
 kit_worker = kit.Worker(
     "omnivoice",

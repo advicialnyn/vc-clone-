@@ -360,6 +360,7 @@
   "watermark.failed": "Die erzeugte Sprache konnte nicht als KI-erzeugt markiert werden und wurde daher nicht behalten. Versuchen Sie es erneut.",
   "watermark.not_checked": "Die Datei konnte wegen eines Fehlers nicht geprüft werden.",
   "worker.description_unclear": "Das Stimmmodell versteht diese Beschreibung nicht. Beschreiben Sie die Stimme mit anderen Worten.",
+  "worker.gpu_unavailable": "Die Grafikkarte steht für diese Arbeit nicht zur Verfügung.",
   "worker.label.holos": "Ukrainische Sprache (HolosTTS)",
   "worker.label.rvc": "Stimmangleichung (RVC)",
   "worker.label.separate_vocals": "Musikentfernung",

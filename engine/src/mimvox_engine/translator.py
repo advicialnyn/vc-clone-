@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from . import components, workerproc
+from . import components, gpu_fallback, modelfiles, workerproc
 from .i18n import t
 from .llama import LlmError, Server, server_path
 from .registry import EngineError
@@ -51,7 +51,7 @@ Progress = Callable[[str, float], None]
 
 
 def model_path(data_root: str | Path, name: str) -> Path:
-    return Path(data_root) / "runtime" / "models" / MODEL_DIR / MODELS[name].file
+    return modelfiles.find(data_root, "models", MODEL_DIR, MODELS[name].file)
 
 
 def installed(data_root: str | Path, honour_off: bool = True) -> list[str]:
@@ -219,7 +219,7 @@ async def _start(data_root: str | Path, want: str | None, gpu: bool) -> tuple[Se
     """The best installed model the graphics card has room for, else the smallest one on the processor."""
     have = installed(data_root)
     if not have:
-        raise EngineError("not_ready", t("redub.translation_missing"))
+        raise EngineError("not_ready", t("redub.translation_missing"), reason="translation_missing")
     if want in have:
         have.remove(want)
         have.insert(0, want)
@@ -233,6 +233,7 @@ async def _start(data_root: str | Path, want: str | None, gpu: bool) -> tuple[Se
             if exc.code not in ("no_vram", "too_large"):
                 raise
             log.warning("no room on the graphics card for %s", name)
+    gpu_fallback.refuse_processor()
     name = next(n for n in reversed(MODELS) if n in have)
     server = Server(binary, model_path(data_root, name), SLOT_CTX, gpu=False)
     await server.start()

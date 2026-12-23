@@ -30,6 +30,7 @@ from .. import (
     tts,
     videoexport,
     voices,
+    worker_kit,
     zsvc,
 )
 from .. import audio_util as au
@@ -169,9 +170,13 @@ def _translator(params: dict[str, Any]) -> str | None:
 def _check_speech_ready(data: config.DataDir, translate: bool) -> None:
     _models_not_loading()
     if importlib.util.find_spec("whisper") is None:
-        raise EngineError("not_ready", t("redub.whisper_missing"), "openai-whisper is not installed")
+        raise EngineError(
+            "not_ready", t("redub.whisper_missing"), "openai-whisper is not installed", reason="whisper_missing"
+        )
+    if worker_kit.no_downloads() and not speech.asr_path(data.root).is_file():
+        raise EngineError("not_ready", t("redub.whisper_missing"), reason="whisper_missing")
     if translate and not translator.installed(data.root):
-        raise EngineError("not_ready", t("redub.translation_missing"))
+        raise EngineError("not_ready", t("redub.translation_missing"), reason="translation_missing")
 
 
 @method("redub.prepare")
@@ -354,7 +359,8 @@ def _out_stages(out: video.Output, separate: bool) -> tuple[list[tuple[str, floa
 async def _stems(
     ctx: Context, data: config.DataDir, path: Path, emit: transcribe.Emit, need: bool
 ) -> tuple[video.Stems | None, str | None]:
-    """A missing model or a failed separation gives a note instead of an error: the job goes on without the stems."""
+    """A missing model or a failed separation gives a note instead of an error: the job goes on without the stems. Not
+    where it failed because the processor may not be used: another computer can do it."""
     if not need:
         return None, None
     emit.stage("separate", 0)
@@ -365,6 +371,8 @@ async def _stems(
             ctx, data, path, lambda st, pct: emit.stage("separate", pct if st == "separate" else 0)
         )
     except speech.SpeechError as exc:
+        if exc.code == "not_ready":
+            raise
         log.warning("separation failed: %s", exc.message)
         return None, t("redub.separation_failed")
     emit.stage("separate", 100)

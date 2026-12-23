@@ -141,7 +141,7 @@ def test_without_the_model_the_part_stays_as_recorded(tmp_path, worker):
     (tmp_path / "data" / "runtime" / "models" / speech.DENOISE_FILE).unlink()
     with pytest.raises(EngineError) as err:
         clean(ctx, vid, 1)
-    assert err.value.code == "not_ready"
+    assert (err.value.code, err.value.reason) == ("not_ready", "noise_removal_missing")
     assert not worker.calls
     assert not store._original_path(vdir, 1).exists()
 

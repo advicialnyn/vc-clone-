@@ -22,6 +22,7 @@ CHECKPOINT_EVERY = max(1, int(os.environ.get("MIMVOX_CHECKPOINT_EVERY", "5")))
 PAUSE_PATIENCE_S = 90.0  # a pause waits at most this long for the next checkpoint save
 _CKPT = re.compile(r"^(?P<kind>[GD])_(?P<step>\d+)\.pth$")
 _WEIGHTS = re.compile(r"^(?P<m>.+)_(?P<e>\d+)e_(?P<s>\d+)s\.pth$")
+TRAIN_DIR = "MIMVOX_TRAIN_DIR"
 FEATURE_DIRS = ("sliced_audios", "extracted", "f0", "f0_voiced")
 
 
@@ -29,9 +30,15 @@ def model_name(voice_id: str) -> str:
     return "mimvox_" + re.sub(r"[^A-Za-z0-9_]", "_", voice_id)
 
 
+def train_dir(applio: str | Path) -> Path:
+    """The folder with a work folder for each training."""
+    own = os.environ.get(TRAIN_DIR)
+    return pathcheck.usable_folder(own) if own else Path(applio) / "logs"
+
+
 def logdir_for(runtime: dict[str, Any], voice_id: str) -> Path | None:
     applio = runtime.get("paths", {}).get("applio")
-    return Path(applio) / "logs" / model_name(voice_id) if applio else None
+    return train_dir(applio) / model_name(voice_id) if applio else None
 
 
 def checkpoint_every(total_epochs: int) -> int:
@@ -101,14 +108,15 @@ def features_ready(logdir: Path) -> bool:
 
 def relocate(logdir: Path) -> None:
     """Applio's filelist names its files in full: after the data folder moved, they are taken by their names from
-    ``logs`` on."""
+    ``logs`` on. With ``TRAIN_DIR`` only this training's own are: the silence files stay beside Applio's code."""
     filelist = logdir / "filelist.txt"
     text = filelist.read_text(encoding="utf-8")
+    anchor, folder = (logdir.name, logdir) if os.environ.get(TRAIN_DIR) else ("logs", logdir.parent)
 
     def moved(field: str) -> str:
         parts = Path(field).parts
-        at = [i for i, name in enumerate(parts[:-1]) if name == "logs"]
-        return str(logdir.parent.joinpath(*parts[at[-1] + 1 :])) if Path(field).is_absolute() and at else field
+        at = [i for i, name in enumerate(parts[:-1]) if name == anchor]
+        return str(folder.joinpath(*parts[at[-1] + 1 :])) if Path(field).is_absolute() and at else field
 
     lines = "".join("|".join(map(moved, line.split("|"))) + "\n" for line in text.splitlines())
     if lines != text:

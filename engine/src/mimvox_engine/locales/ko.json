@@ -354,6 +354,7 @@
   "watermark.failed": "생성된 음성에 AI 생성 표시를 넣지 못해 저장하지 않았습니다. 다시 시도하십시오.",
   "watermark.not_checked": "오류가 발생하여 파일을 확인하지 못했습니다.",
   "worker.description_unclear": "목소리 모델이 이 설명을 이해하지 못합니다. 다른 말로 목소리를 설명하십시오.",
+  "worker.gpu_unavailable": "이 작업에 그래픽 카드를 사용할 수 없습니다.",
   "worker.label.holos": "우크라이나어 음성(HolosTTS)",
   "worker.label.rvc": "목소리 맞추기(RVC)",
   "worker.label.separate_vocals": "음악 제거",

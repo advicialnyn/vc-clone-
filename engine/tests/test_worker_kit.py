@@ -4,7 +4,7 @@ import sys
 from types import SimpleNamespace
 
 import pytest
-from mimvox_engine import worker_kit
+from mimvox_engine import worker_kit, workerproc
 
 
 class Api:
@@ -226,3 +226,27 @@ def test_an_op_that_runs_out_of_commit_answers_no_memory(monkeypatch):
     worker_kit.Worker("speech", io.StringIO(), sent, {"load": load})._run_op({"id": 1, "op": "load"})
     reply = json.loads(sent.getvalue())
     assert (reply["code"], reply["reason"]) == ("no_memory", "no_ram")
+
+
+def test_the_copies_of_an_index_go_where_the_variable_says(tmp_path, monkeypatch):
+    monkeypatch.delenv("MIMVOX_INDEX_DIR", raising=False)
+    assert worker_kit.index_dir(tmp_path) == tmp_path / "logs" / "_mimvox_index"
+    monkeypatch.setenv("MIMVOX_INDEX_DIR", "")
+    assert worker_kit.index_dir(tmp_path) == tmp_path / "logs" / "_mimvox_index"
+    monkeypatch.setenv("MIMVOX_INDEX_DIR", str(tmp_path / "own"))
+    assert worker_kit.index_dir(tmp_path) == tmp_path / "own"
+
+
+@pytest.mark.parametrize(
+    ("prefix", "writes_none", "options"),
+    [
+        ("/data/cache/pycache", False, ["-I", "-X", "pycache_prefix=/data/cache/pycache"]),
+        ("/data/cache/pycache", True, ["-I", "-X", "pycache_prefix=/data/cache/pycache"]),
+        (None, False, ["-I"]),
+        (None, True, ["-I", "-B"]),
+    ],
+)
+def test_a_worker_keeps_its_bytecode_where_the_engine_does(monkeypatch, prefix, writes_none, options):
+    monkeypatch.setattr(sys, "pycache_prefix", prefix)
+    monkeypatch.setattr(sys, "dont_write_bytecode", writes_none)
+    assert workerproc.isolated() == options
