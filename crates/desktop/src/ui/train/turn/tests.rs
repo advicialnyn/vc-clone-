@@ -457,11 +457,42 @@ fn a_training_that_waits_to_go_on_is_not_removed_without_the_question() {
 
 #[test]
 fn cancel_before_the_engine_answered_still_stops_it() {
-    let mut s = app();
-    add(&mut s);
-    cancel(&mut s);
-    answer(&mut s, START, Ok(json!({ "job": "job-1" })));
-    assert_eq!(asked(&s).last().unwrap(), &("train.cancel", &json!({ "job": "job-1" })));
+    for goes_on in [false, true] {
+        let mut s = app();
+        if goes_on {
+            listed_with(&mut s, &[("my-voice", 115, false)]);
+            resume(&mut s, "my-voice");
+        } else {
+            add(&mut s);
+        }
+        let method = methods(&s)[0].to_owned();
+        write_text(&mut s);
+        cancel(&mut s);
+        assert_eq!(states(&s), [("My voice", Running), ("A text.", Waiting)], "the engine may train by now");
+        assert_eq!(methods(&s), [method.as_str()]);
+        answer(&mut s, &method, Ok(json!({ "job": "job-1" })));
+        assert_eq!(asked(&s)[1..], [("train.cancel", &json!({ "job": "job-1" }))]);
+        assert_eq!(states(&s)[0].1, Running, "until the engine says that it stopped");
+        answer(&mut s, "train.cancel", Ok(json!({})));
+        event(&mut s, "train.error", "job-1", json!({ "code": "cancelled", "message": "x" }));
+        assert_eq!(states(&s), [("My voice", Stopped), ("A text.", Running)]);
+    }
+}
+
+#[test]
+fn pause_cannot_be_pressed_before_the_engine_answered() {
+    let _heavy = crate::ui::CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+    for screen in [Screen::Train, Screen::Queue] {
+        let mut s = app();
+        listed_with(&mut s, &[("my-voice", 115, false)]);
+        resume(&mut s, "my-voice");
+        s.screen = screen;
+        let mut rt = window(s);
+        assert!(!labels(&rt).contains(&t("train.pause")), "{screen:?}: a press would be lost");
+        learns(&mut rt.state);
+        redraw(&mut rt);
+        assert!(labels(&rt).contains(&t("train.pause")), "{screen:?}");
+    }
 }
 
 #[test]
