@@ -1,5 +1,7 @@
 //! Book mode of Speak: read a whole book in the active voice, one file per chapter.
 
+pub(super) mod turn;
+
 use super::components::{
     Button, Tone, accent_glass, dropdown_chip, empty_state, glass_card, icon_button, icon_el, icons, popover,
     progress_bar, section_panel, segmented, status_dot,
@@ -17,12 +19,14 @@ use crate::engine::protocol::{
 };
 use crate::i18n::{Said, t, tf, tn};
 use crate::state::{AppState, Screen};
+use crate::ui::queue::{Status, books::Step};
 use rune::{Align, El, GrowthSpec, ScrollSpec, TextEdit, col, el, row, text};
 use serde_json::{Value, json};
 use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
+use turn::End;
 
 /// Longer texts open in Book mode instead of the Speak editor.
 pub const LONG_WORDS: u32 = 5000;
@@ -186,7 +190,10 @@ pub struct BookState {
     picking: bool,
     importing: Option<(u64, Purpose)>,
     pub draft: Option<Draft>,
+    /// The book being read, or else the last one loaded.
     pub project: Option<BookSummary>,
+    /// The draft's book while another one is being read.
+    aside: Option<BookSummary>,
     /// "pause" or "cancel" until the job's end event arrives.
     stopping: Option<&'static str>,
     pub(super) start_req: Option<u64>,
@@ -252,6 +259,7 @@ impl Default for BookState {
             importing: None,
             draft: None,
             project: None,
+            aside: None,
             stopping: None,
             start_req: None,
             resume_req: None,
@@ -617,15 +625,6 @@ fn start_blocker(s: &AppState) -> Option<String> {
     }
     if used_roles(s).into_iter().any(|role| role_greyed(s, role).is_some()) {
         return Some(t("licence.choose_voice"));
-    }
-    if s.speak.is_generating() {
-        return Some(t("book.wait_speak"));
-    }
-    if super::design::generating(s) {
-        return Some(t("book.wait_design"));
-    }
-    if s.book.running() {
-        return Some(t("book.other_book"));
     }
     if s.book.draft.as_ref().is_some_and(|d| !d.chapters.iter().any(|c| c.include)) {
         return Some(t("book.tick_one"));
@@ -1142,12 +1141,11 @@ fn start(s: &mut AppState) {
     if asks_origin(s) || import_samples(s) {
         return;
     }
-    s.book.run_preset = Some(preset(s, Job::Book));
     let (Some(d), Some(voice)) = (s.book.draft.as_ref(), role_voice(s, Role::Narrator)) else { return };
     let lang = book_language(s);
     let out = super::formats::output_format(s);
     let title = book_title(d);
-    let req = protocol::book_start(&BookParams {
+    let (_, mut params) = protocol::book_start(&BookParams {
         title: &title,
         source: d.file.path.to_str(),
         format: Some(&d.file.format),
@@ -1170,47 +1168,43 @@ fn start(s: &mut AppState) {
         women: cast_voice(s, Role::Women),
         cast: if s.book.voices > 1 { s.book.cast_mode } else { CastMode::Fast },
     });
-    shell::stop_audio(s);
-    match shell::request(s, req.0, req.1) {
-        Some(id) => s.book.start_req = Some(id),
-        None => shell::toast(s, Tone::Danger, shell::engine_down(s, t("book.no_engine"))),
-    }
+    let chapters = params["chapters"].take();
+    params.as_object_mut().map(|p| p.remove("chapters"));
+    let audio_s = d.chapters.iter().filter(|c| c.include).map(|c| c.est_s).sum();
+    turn::add(s, Step::Start, params, Some(chapters), audio_s);
 }
 
 fn resume(s: &mut AppState) {
-    let Some(id) = s.book.project.as_ref().map(|p| p.id.clone()) else { return };
-    if s.speak.is_generating() {
-        shell::toast(s, Tone::Warning, t("book.wait_speak"));
-        return;
-    }
-    if super::design::generating(s) {
-        shell::toast(s, Tone::Warning, t("book.wait_design"));
-        return;
-    }
-    let (m, mut p) = protocol::book_id_request("book.resume", &id);
-    settings_now(s, &mut p);
-    match shell::request(s, m, p) {
-        Some(r) => s.book.resume_req = Some(r),
-        None => shell::toast(s, Tone::Danger, shell::engine_down(s, t("book.no_engine"))),
-    }
+    let Some(id) = on_show(s).map(|p| p.id.clone()) else { return };
+    let mut params = json!({ "id": id });
+    settings_now(s, &mut params);
+    let audio_s = unread_s(s);
+    turn::add(s, Step::Resume, params, None, audio_s);
+}
+
+/// The ticked chapters of the draft that are not read yet.
+fn unread_s(s: &AppState) -> f32 {
+    let read = |c: &&DraftChapter| book_row(s, c).is_some_and(|(_, r)| r.status == "done");
+    let chapters = s.book.draft.iter().flat_map(|d| &d.chapters);
+    chapters.filter(|c| c.include && !read(c)).map(|c| c.est_s).sum()
 }
 
 /// `voice`: read on with another voice; `chapters`: the chapters to read again (all of them when `None`).
 fn reread(s: &mut AppState, voice: Option<String>, chapters: Option<Vec<u32>>) {
     s.book.voice_menu = None;
-    let Some(id) = s.book.project.as_ref().map(|p| p.id.clone()) else { return };
-    let role = s.book.project.as_ref().map_or(Role::Narrator, |b| {
+    let Some(book) = on_show(s) else { return };
+    let id = book.id.clone();
+    let audio_s = book.chapter_list.iter().filter(|c| chapters.as_ref().is_none_or(|only| only.contains(&c.index)));
+    let audio_s = audio_s.map(|c| c.audio_s).sum::<f32>() * s.speak.speed.max(0.5) + unread_s(s);
+    let role = on_show(s).map_or(Role::Narrator, |b| {
         if book_roles(b).contains(&s.book.voice_role) { s.book.voice_role } else { Role::Narrator }
     });
     let role = role.id();
-    let (m, mut p) = protocol::book_reread(&id, voice.as_deref().map(|v| (role, v)), chapters.as_deref());
+    let (_, mut p) = protocol::book_reread(&id, voice.as_deref().map(|v| (role, v)), chapters.as_deref());
     if voice.is_none() {
         settings_now(s, &mut p);
     }
-    match shell::request(s, m, p) {
-        Some(r) => s.book.reread_req = Some(r),
-        None => shell::toast(s, Tone::Danger, shell::engine_down(s, t("book.no_engine"))),
-    }
+    turn::add(s, Step::Reread, p, None, audio_s);
 }
 
 fn pick_book_voice(s: &mut AppState, voice: String) {
@@ -1246,8 +1240,16 @@ fn text_key(text: &str) -> u64 {
 
 /// The book the draft's chapters are read into, while it is the one loaded.
 fn linked(s: &AppState) -> Option<&BookSummary> {
-    let id = s.book.draft.as_ref()?.book_id.as_deref()?;
-    s.book.project.as_ref().filter(|b| b.id == id)
+    loaded(s, s.book.draft.as_ref()?.book_id.as_deref()?)
+}
+
+fn loaded<'a>(s: &'a AppState, id: &str) -> Option<&'a BookSummary> {
+    s.book.project.iter().chain(&s.book.aside).find(|b| b.id == id)
+}
+
+/// The book the Book screen shows.
+fn on_show(s: &AppState) -> Option<&BookSummary> {
+    linked(s).or(s.book.project.as_ref())
 }
 
 /// A draft chapter's place in its book and how far it is read.
@@ -1279,7 +1281,10 @@ fn same_file_book(s: &AppState) -> Option<String> {
 /// Draft, In progress or Finished: the book the draft sets up, as far as it is read.
 fn draft_status(s: &AppState) -> (String, Tone, bool) {
     let id = s.book.draft.as_ref().and_then(|d| d.book_id.as_deref());
-    let b = id.and_then(|id| s.book.project.iter().chain(&s.book.recent).find(|b| b.id == id));
+    let b = id.and_then(|id| turn::summary(s, id));
+    if turn::waits(s) {
+        return (t("book.in_queue"), Tone::Accent, false);
+    }
     match b {
         Some(b) if b.status == "running" => (t("book.status_in_progress"), Tone::Accent, true),
         Some(b) if b.chapters_done == 0 => (t("book.status_draft"), Tone::Neutral, false),
@@ -1342,7 +1347,7 @@ fn read_cells(s: &AppState, p: Palette, mut r: El, meta: El, b: &BookSummary, c:
         _ => (el().size(10.0, 10.0).radius(5.0).border(1.0, p.text_faint), t("book.chapter_waiting")),
     };
     // Only what applies is shown: read again once the chapter is read and the book is not being read.
-    if c.status == "done" && !running && s.book.reread_req.is_none() && other_mode(s, b).is_none() {
+    if c.status == "done" && !running && !turn::waits(s) && !turn::starting(s) && other_mode(s, b).is_none() {
         r = r.child(small_icon(p, format!("book-redo{idx}"), &icons::REFRESH, &t("book.reread_chapter"), move |s| {
             reread(s, None, Some(vec![idx]))
         }));
@@ -1420,7 +1425,7 @@ pub(super) fn has_sound(s: &AppState) -> bool {
 
 /// While the draft's book is read, its chapters and voices stay as they are: Pause unlocks them.
 pub(super) fn reading_locked(s: &AppState) -> bool {
-    linked(s).is_some_and(|b| b.status == "running") || s.book.start_req.is_some() || s.book.add_req.is_some()
+    linked(s).is_some_and(|b| b.status == "running") || turn::starting(s)
 }
 
 /// The ticked chapters the book does not have yet, with their place in the draft.
@@ -1453,6 +1458,9 @@ fn read_blocker(s: &AppState) -> Option<String> {
 
 /// Reads the ticked chapters: a new book the first time, then more chapters into the same one.
 fn read_book(s: &mut AppState) {
+    if s.book.link_req.is_some() {
+        return;
+    }
     if linked(s).is_none() {
         start(s);
         return;
@@ -1464,8 +1472,8 @@ fn read_book(s: &mut AppState) {
     if asks_origin(s) {
         return;
     }
-    s.book.run_preset = Some(preset(s, Job::Book));
     let Some(id) = s.book.draft.as_ref().and_then(|d| d.book_id.clone()) else { return };
+    let audio_s = unread_s(s);
     let chapters: Vec<Value> = new_chapters(s)
         .into_iter()
         .map(|(i, c)| json!({ "title": c.title, "text": c.text, "number": i + 1 }))
@@ -1475,12 +1483,9 @@ fn read_book(s: &mut AppState) {
         return;
     }
     let voice = role_voice(s, Role::Narrator).map(|v| v.id.clone());
-    let mut params = json!({ "id": id, "chapters": chapters, "voice_id": voice });
+    let mut params = json!({ "id": id, "voice_id": voice });
     settings_now(s, &mut params);
-    match shell::request(s, "book.add", params) {
-        Some(r) => s.book.add_req = Some(r),
-        None => shell::toast(s, Tone::Danger, shell::engine_down(s, t("book.no_engine"))),
-    }
+    turn::add(s, Step::Add, params, Some(json!(chapters)), audio_s);
 }
 
 fn keep_made_chapters(s: &mut AppState, voice: String) {
@@ -1494,21 +1499,26 @@ fn keep_made_chapters(s: &mut AppState, voice: String) {
 }
 
 fn stop(s: &mut AppState, how: &'static str) {
-    let Some(id) = s.book.project.as_ref().map(|p| p.id.clone()) else { return };
+    if let Some(id) = on_show(s).map(|p| p.id.clone()) {
+        stop_book(s, &id, how);
+    }
+}
+
+pub(super) fn stop_book(s: &mut AppState, id: &str, how: &'static str) {
     let method = if how == "pause" { "book.pause" } else { "book.cancel" };
-    let (m, p) = protocol::book_id_request(method, &id);
-    if let Some(req) = shell::request(s, m, p) {
-        let running = s.book.project.as_ref().is_some_and(|p| p.status == "running");
-        if running {
-            s.book.stopping = Some(how);
-        } else if how == "cancel" {
-            // A paused book: the engine just drops the unfinished chapter.
-            s.book.changes.insert(req);
-            if let Some(p) = s.book.project.as_mut() {
-                p.status = "cancelled".into();
-                reset_partial(p);
-            }
+    let (m, p) = protocol::book_id_request(method, id);
+    let Some(req) = shell::request(s, m, p) else { return };
+    let b = &mut s.book;
+    if b.project.as_ref().is_some_and(|p| p.id == id && p.status == "running") {
+        b.stopping = Some(how);
+    } else if how == "cancel" {
+        // A paused book: the engine just drops the unfinished chapter.
+        b.changes.insert(req);
+        for p in b.project.iter_mut().chain(&mut b.aside).chain(&mut b.recent).filter(|p| p.id == id) {
+            p.status = "cancelled".into();
+            reset_partial(p);
         }
+        turn::cancelled(s, id);
     }
 }
 
@@ -1526,6 +1536,7 @@ fn reset_partial(p: &mut BookSummary) {
 struct Entry {
     key: String,
     title: String,
+    waits: bool,
     path: Option<PathBuf>,
     book: Option<String>,
     word: String,
@@ -1541,9 +1552,10 @@ struct Entry {
 fn book_entries(s: &AppState) -> Vec<Entry> {
     let cur = s.book.draft.as_ref();
     let cur_path = cur.map(|d| d.file.path.clone());
+    let in_line =
+        |id: Option<&str>, path: Option<&Path>| s.queue.of_book(id, path).is_some_and(|i| i.status == Status::Waiting);
     let mut out = Vec::new();
-    let mut books: Vec<&BookSummary> =
-        s.book.recent.iter().map(|b| s.book.project.as_ref().filter(|p| p.id == b.id).unwrap_or(b)).collect();
+    let mut books: Vec<&BookSummary> = s.book.recent.iter().map(|b| loaded(s, &b.id).unwrap_or(b)).collect();
     books.sort_by_key(|b| !of_active_voice(s, b));
     for b in books.into_iter().take(12) {
         let path = b.source.as_ref().map(PathBuf::from);
@@ -1553,6 +1565,8 @@ fn book_entries(s: &AppState) -> Vec<Entry> {
             let (w, t, p) = draft_status(s);
             let d = cur.expect("current");
             (w, t, p, picked_line(d))
+        } else if in_line(Some(&b.id), path.as_deref()) {
+            (t("book.in_queue"), Tone::Accent, false, read_so_far(b))
         } else {
             let (w, tone) = status_word(b);
             (w, tone, b.status == "running", read_so_far(b))
@@ -1561,6 +1575,7 @@ fn book_entries(s: &AppState) -> Vec<Entry> {
         out.push(Entry {
             key: b.id.clone(),
             title: b.title.clone(),
+            waits: in_line(Some(&b.id), path.as_deref()),
             path,
             book: Some(b.id.clone()),
             word,
@@ -1583,8 +1598,14 @@ fn book_entries(s: &AppState) -> Vec<Entry> {
             continue;
         }
         let current = cur_path.as_ref() == Some(&path);
-        let (word, tone, pulse) =
-            if current { draft_status(s) } else { (t("book.status_draft"), Tone::Neutral, false) };
+        let waits = in_line(None, Some(&path));
+        let (word, tone, pulse) = if current {
+            draft_status(s)
+        } else if waits {
+            (t("book.in_queue"), Tone::Accent, false)
+        } else {
+            (t("book.status_draft"), Tone::Neutral, false)
+        };
         let detail = match cur.filter(|_| current) {
             Some(d) => picked_line(d),
             None => t("book.entry_not_read"),
@@ -1593,6 +1614,7 @@ fn book_entries(s: &AppState) -> Vec<Entry> {
         out.push(Entry {
             key,
             title,
+            waits,
             path: Some(path),
             book: None,
             word,
@@ -1854,9 +1876,10 @@ fn forget_book(s: &mut AppState, id: &str) {
     if let Some(req) = shell::request(s, m, p) {
         s.book.changes.insert(req);
         s.book.recent.retain(|b| b.id != id);
-        if s.book.project.as_ref().is_some_and(|p| p.id == id) {
-            s.book.project = None;
+        for slot in [&mut s.book.project, &mut s.book.aside] {
+            slot.take_if(|p| p.id == id);
         }
+        s.queue.forget_book(id);
     }
 }
 
@@ -1866,13 +1889,14 @@ fn close(s: &mut AppState) {
     s.book.draft = None;
     s.book.book_keys.clear();
     s.book.cast = Cast::default();
+    s.book.aside = None;
     if !s.book.running() {
         s.book.project = None;
     }
 }
 
 fn open_folder(s: &mut AppState) {
-    let Some(folder) = s.book.project.as_ref().and_then(|p| p.folder.clone()) else { return };
+    let Some(folder) = on_show(s).and_then(|p| p.folder.clone()) else { return };
     let Some(folder) = shell::checked(s, &folder) else { return };
     let target = if folder.is_dir() { folder.clone() } else { folder.parent().unwrap_or_else(|| folder.clone()) };
     if let Err(e) = super::speak::open_file(&target) {
@@ -1881,7 +1905,7 @@ fn open_folder(s: &mut AppState) {
 }
 
 fn play_chapter(s: &mut AppState, index: u32) {
-    let Some(p) = s.book.project.as_ref() else { return };
+    let Some(p) = on_show(s) else { return };
     let Some(c) = p.chapter_list.iter().find(|c| c.index == index) else { return };
     if let Some(path) = c.path.as_ref().filter(|p| p.extension().is_some_and(|e| e.eq_ignore_ascii_case("wav"))) {
         let (path, title) = (path.clone(), c.title.clone());
@@ -1920,7 +1944,7 @@ fn toggle_play(s: &mut AppState, path: &Path, title: impl Into<Said>, index: u32
         shell::toast(s, Tone::Danger, e);
         return;
     }
-    s.book.played = s.book.project.as_ref().map(|p| (p.id.clone(), index, path.to_path_buf()));
+    s.book.played = on_show(s).map(|p| (p.id.clone(), index, path.to_path_buf()));
 }
 
 /// The player finished a track: a book chapter goes on to the next one when it is made.
@@ -1935,7 +1959,7 @@ fn next_chapter_to_play(s: &AppState) -> Option<u32> {
     if s.playbar.looped || !s.playbar.now.as_ref().is_some_and(|n| chapter_loaded(s, n, *index)) {
         return None;
     }
-    let p = s.book.project.as_ref().filter(|p| &p.id == id)?;
+    let p = on_show(s).filter(|p| &p.id == id)?;
     p.chapter_list.iter().any(|c| c.index == index + 1 && c.status == "done").then_some(index + 1)
 }
 
@@ -1975,6 +1999,7 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
                 p.interrupted = true;
                 p.job = None;
             }
+            turn::engine_gone(s);
         }
         EngineMsg::Response { id, result } => on_response(s, *id, result),
         EngineMsg::Event(ev) if ev.event.starts_with("book.") => on_event(s, &ev.event, &ev.data),
@@ -1984,7 +2009,6 @@ pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
 }
 
 fn on_response(s: &mut AppState, id: u64, result: &Result<Value, protocol::EngineError>) {
-    let licence = licence::label(s);
     let b = &mut s.book;
     b.changes.remove(&id);
     if let Some((req, purpose)) = b.importing.filter(|(r, _)| *r == id) {
@@ -1996,45 +2020,7 @@ fn on_response(s: &mut AppState, id: u64, result: &Result<Value, protocol::Engin
         }
     } else if b.start_req == Some(id) {
         b.start_req = None;
-        match result.clone().and_then(protocol::parse_result::<BookStarted>) {
-            Ok(st) => {
-                let Some(d) = b.draft.as_mut() else { return };
-                d.book_id = Some(st.id.clone());
-                b.book_keys = d.chapters.iter().filter(|c| c.include).map(DraftChapter::key).collect();
-                let d = &*d;
-                let rows = d
-                    .chapters
-                    .iter()
-                    .filter(|c| c.include)
-                    .enumerate()
-                    .map(|(i, c)| BookChapterRow {
-                        index: i as u32,
-                        title: c.title.clone(),
-                        words: c.words,
-                        status: "waiting".into(),
-                        ..Default::default()
-                    })
-                    .collect::<Vec<_>>();
-                b.project = Some(BookSummary {
-                    id: st.id.clone(),
-                    title: if d.file.title.is_empty() { d.file.name.clone() } else { d.file.title.clone() },
-                    format: Some(d.file.format_label.clone()),
-                    language: Some(d.file.language.clone()),
-                    status: "running".into(),
-                    job: Some(st.job.clone()),
-                    chapters: rows.len() as u32,
-                    words: rows.iter().map(|r| r.words).sum(),
-                    folder: st.folder.clone(),
-                    source: d.file.path.to_str().map(str::to_owned),
-                    licence,
-                    chapter_list: rows,
-                    ..Default::default()
-                });
-                super::speak::job_notes(s, st.accent_note.as_deref(), st.reference_note.as_deref());
-                request_list(s);
-            }
-            Err(e) => shell::toast(s, Tone::Danger, friendly(&e)),
-        }
+        turn::started(s, result);
     } else if b.cast.status_req == Some(id) {
         b.cast.status_req = None;
         let answer = result.clone().ok().and_then(|v| v.get("searched").and_then(Value::as_array).cloned());
@@ -2134,18 +2120,7 @@ fn on_response(s: &mut AppState, id: u64, result: &Result<Value, protocol::Engin
         }
     } else if b.resume_req == Some(id) {
         b.resume_req = None;
-        match result.clone().and_then(protocol::parse_result::<BookStarted>) {
-            Ok(st) => {
-                if let Some(p) = b.project.as_mut().filter(|p| p.id == st.id) {
-                    p.status = "running".into();
-                    p.job = Some(st.job.clone());
-                    p.error = None;
-                    p.interrupted = false;
-                }
-                super::speak::job_notes(s, st.accent_note.as_deref(), st.reference_note.as_deref());
-            }
-            Err(e) => shell::toast(s, Tone::Danger, friendly(&e)),
-        }
+        turn::resumed(s, result);
     } else if let Some((_, path, how)) = b.text_req.take_if(|(r, ..)| *r == id) {
         match result {
             Ok(book) => open_from_book(s, book, path, how),
@@ -2162,9 +2137,7 @@ fn on_response(s: &mut AppState, id: u64, result: &Result<Value, protocol::Engin
                 if let (Some(d), Ok(v)) = (b.draft.as_mut(), result) {
                     d.unsure.take(&v["settings"]);
                 }
-                if b.project.as_ref().is_none_or(|q| q.id == p.id || q.status != "running") {
-                    b.project = Some(p);
-                }
+                turn::load(b, p);
             }
             Err(e) => {
                 if e.code == "not_found"
@@ -2175,31 +2148,13 @@ fn on_response(s: &mut AppState, id: u64, result: &Result<Value, protocol::Engin
                 b.book_keys.clear();
             }
         }
-    } else if b.add_req == Some(id) {
-        b.add_req = None;
-        match result.clone().and_then(protocol::parse_result::<BookSummary>) {
-            Ok(p) => {
-                b.project = Some(p);
-                request_list(s);
-                link_book(s);
-                resume(s);
-            }
-            Err(e) => shell::toast(s, Tone::Danger, friendly(&e)),
-        }
-    } else if b.reread_req == Some(id) {
-        b.reread_req = None;
-        match result.clone().and_then(protocol::parse_result::<BookSummary>) {
-            Ok(p) => {
-                b.project = Some(p);
-                request_list(s);
-                resume(s);
-            }
-            Err(e) => shell::toast(s, Tone::Danger, friendly(&e)),
-        }
+    } else if b.add_req == Some(id) || b.reread_req == Some(id) {
+        (b.add_req, b.reread_req) = (None, None);
+        turn::changed(s, result);
     } else if b.get_req == Some(id) {
         b.get_req = None;
         match result.clone().and_then(protocol::parse_result::<BookSummary>) {
-            Ok(p) => b.project = Some(p),
+            Ok(p) => turn::load(b, p),
             Err(e) => shell::toast(s, Tone::Danger, friendly(&e)),
         }
     } else if b.list_req == Some(id) {
@@ -2211,6 +2166,8 @@ fn on_response(s: &mut AppState, id: u64, result: &Result<Value, protocol::Engin
             .and_then(|v| serde_json::from_value(v.clone()).ok())
             .unwrap_or_default();
         b.recent = list;
+        turn::listed(s);
+        let b = &mut s.book;
         if std::mem::replace(&mut b.first_list, false) {
             let want = match &b.project {
                 Some(p) => Some(p.id.clone()),
@@ -2218,8 +2175,7 @@ fn on_response(s: &mut AppState, id: u64, result: &Result<Value, protocol::Engin
                 None => None,
             };
             if let Some(id) = want {
-                let (m, p) = protocol::book_id_request("book.get", &id);
-                s.book.get_req = shell::request(s, m, p);
+                ask_book(s, &id);
             }
         }
     } else if let Some((_, index)) = b.play_req.filter(|(r, _)| *r == id) {
@@ -2227,10 +2183,7 @@ fn on_response(s: &mut AppState, id: u64, result: &Result<Value, protocol::Engin
         match result {
             Ok(v) => {
                 let path = v.get("path_play").and_then(Value::as_str).map(PathBuf::from);
-                let title = s
-                    .book
-                    .project
-                    .as_ref()
+                let title = on_show(s)
                     .and_then(|p| p.chapter_list.iter().find(|c| c.index == index))
                     .map(|c| c.title.clone())
                     .unwrap_or_default();
@@ -2340,7 +2293,9 @@ fn on_event(s: &mut AppState, name: &str, data: &Value) {
                 p.totals = done.totals;
                 p.m4b = done.m4b.clone();
                 p.chapters_done = p.chapters;
-                let len = fmt_len(p.totals.audio_s);
+                let (id, totals) = (p.id.clone(), p.totals.clone());
+                turn::ended(s, &id, End::Done(&totals));
+                let len = fmt_len(totals.audio_s);
                 let ready = if done.m4b_requested && done.m4b.is_none() {
                     tf("book.ready_no_m4b", &[("len", &len)])
                 } else {
@@ -2358,10 +2313,14 @@ fn on_event(s: &mut AppState, name: &str, data: &Value) {
                 p.job = None;
                 p.totals = sum.totals;
             }
+            turn::ended(s, id, End::Paused);
             s.book.stopping = None;
             request_list(s);
         }
         "book.error" => {
+            let cancelled = data.get("code").and_then(Value::as_str) == Some("cancelled");
+            let why = super::errors::say_event(data, &t("book.stopped_error"));
+            turn::ended(s, id, if cancelled { End::Cancelled } else { End::Failed(why) });
             if shown {
                 let code = data.get("code").and_then(Value::as_str).unwrap_or("internal").to_owned();
                 let text = super::errors::say_event(data, &t("book.stopped_error"));
@@ -2396,6 +2355,11 @@ impl BookState {
         }
         self.m4b_making = on;
     }
+}
+
+fn ask_book(s: &mut AppState, id: &str) {
+    let (m, p) = protocol::book_id_request("book.get", id);
+    s.book.get_req = shell::request(s, m, p);
 }
 
 fn request_list(s: &mut AppState) {
@@ -2832,8 +2796,14 @@ fn draft_view(s: &AppState, p: Palette, d: &Draft) -> El {
             ],
         )
     });
-    let starting = s.book.start_req.is_some() || s.book.add_req.is_some();
+    let starting = turn::starting(s);
+    let read = match starting {
+        true => t("book.starting"),
+        false if super::queue::waits_turn(s) => t("speak.add_to_queue"),
+        false => t("book.read"),
+    };
     let bar = match linked.filter(|b| b.status == "running") {
+        None if turn::waits(s) => queue_bar(s, p),
         Some(b) => project_bar(s, p, b),
         None if linked.is_some_and(|b| other_mode(s, b).is_some()) => other_mode_bar(s, p),
         None => row()
@@ -2853,12 +2823,12 @@ fn draft_view(s: &AppState, p: Palette, d: &Draft) -> El {
             )
             .children(folder_button(s, p))
             .child(
-                Button::new(if starting { t("book.starting") } else { t("book.read") })
+                Button::new(read)
                     .primary()
                     .large()
                     .icon(&icons::SPARKLE)
                     .key("book-start")
-                    .disabled(block.is_some() || starting)
+                    .disabled(block.is_some() || starting || s.book.link_req.is_some())
                     .on_press(read_book)
                     .build(p),
             ),
@@ -2902,6 +2872,34 @@ fn folder_button(s: &AppState, p: Palette) -> Option<El> {
             .on_press(open_folder)
             .build(p)
     })
+}
+
+fn queue_bar(s: &AppState, p: Palette) -> El {
+    let remove = Button::new(t("queue.remove"))
+        .large()
+        .key("book-unqueue")
+        .help(t("queue.remove_book_help"))
+        .on_press(|s| {
+            if let Some(id) = turn::of_draft(s).filter(|i| i.status == Status::Waiting).map(|i| i.id) {
+                s.queue.remove(id);
+            }
+        })
+        .build(p);
+    row()
+        .key("book-bar")
+        .w_full()
+        .gap(16.0)
+        .center_y()
+        .child(
+            col()
+                .grow(1.0)
+                .min_w(0.0)
+                .gap(2.0)
+                .child(text(t("book.in_queue")).font(ty::LABEL).color(p.text))
+                .child(text(t("book.in_queue_hint")).font(ty::CAPTION).color(p.text_faint).wrap()),
+        )
+        .children(folder_button(s, p))
+        .child(remove)
 }
 
 fn other_mode_bar(s: &AppState, p: Palette) -> El {
@@ -3478,12 +3476,11 @@ fn status_word(b: &BookSummary) -> (String, Tone) {
     }
 }
 
-fn progress_block(s: &AppState, p: Palette, b: &BookSummary) -> El {
-    let running = b.status == "running";
+fn progress_label(s: &AppState, b: &BookSummary) -> String {
     let tot = &b.totals;
     let k = (b.current + 1).min(b.chapters.max(1));
     let pct = |v: f32| format!("{v:.0}");
-    let label = match b.status.as_str() {
+    match b.status.as_str() {
         "running" if s.book.cast_stage.is_some() => {
             tf("book.finding_pct", &[("pct", &pct(s.book.cast_stage.unwrap_or(0.0)))])
         }
@@ -3492,20 +3489,42 @@ fn progress_block(s: &AppState, p: Palette, b: &BookSummary) -> El {
         "done" if b.chapters == 1 => t("book.one_read"),
         "done" => tn("book.all_read", b.chapters.into(), &[]),
         _ => tn("book.done_pct", b.chapters.into(), &[("done", &b.chapters_done), ("pct", &pct(tot.percent))]),
-    };
+    }
+}
+
+fn time_left(s: &AppState, b: &BookSummary) -> Option<String> {
+    if b.status == "running" && s.book.m4b_making {
+        return Some(match s.book.m4b_progress.1 {
+            Some(eta) => tf("book.left", &[("len", &fmt_len(eta))]),
+            None => t("book.m4b_starting"),
+        });
+    }
+    let eta = b.totals.eta_s.filter(|_| b.status != "done")?;
+    Some(tf("book.ready_in", &[("len", &fmt_len(eta))]))
+}
+
+/// How much of the book, or of what is done to it now, is made: 0 to 1.
+fn read_part(s: &AppState, b: &BookSummary) -> f32 {
+    let running = b.status == "running";
+    if let Some(pct) = s.book.cast_stage.filter(|_| running) {
+        pct / 100.0
+    } else if running && s.book.m4b_making {
+        s.book.m4b_progress.0 / 100.0
+    } else {
+        (b.totals.percent / 100.0).max(if running { 0.01 } else { 0.0 })
+    }
+}
+
+fn progress_block(s: &AppState, p: Palette, b: &BookSummary) -> El {
+    let running = b.status == "running";
+    let tot = &b.totals;
+    let label = progress_label(s, b);
     let making = running && s.book.m4b_making;
     let mut facts = vec![match tot.est_audio_s.filter(|_| b.status != "done" && !making) {
         Some(est) => tf("book.audio_of_about", &[("len", &fmt_len(tot.audio_s)), ("est", &fmt_len(est))]),
         None => tf("book.audio_len", &[("len", &fmt_len(tot.audio_s))]),
     }];
-    if making {
-        facts.push(match s.book.m4b_progress.1 {
-            Some(eta) => tf("book.left", &[("len", &fmt_len(eta))]),
-            None => t("book.m4b_starting"),
-        });
-    } else if let Some(eta) = tot.eta_s.filter(|_| b.status != "done") {
-        facts.push(tf("book.ready_in", &[("len", &fmt_len(eta))]));
-    }
+    facts.extend(time_left(s, b));
     if let Some(r) = tot.rtf.filter(|r| *r > 0.0 && !making) {
         facts.push(if r < 1.0 {
             tf("book.faster", &[("x", &format!("{:.0}", 1.0 / r))])
@@ -3537,16 +3556,7 @@ fn progress_block(s: &AppState, p: Palette, b: &BookSummary) -> El {
                         .wrap(),
                 ),
         )
-        .child(progress_bar(
-            p,
-            Some(if let Some(pct) = s.book.cast_stage.filter(|_| running) {
-                pct / 100.0
-            } else if making {
-                s.book.m4b_progress.0 / 100.0
-            } else {
-                (tot.percent / 100.0).max(if running { 0.01 } else { 0.0 })
-            }),
-        ))
+        .child(progress_bar(p, Some(read_part(s, b))))
 }
 
 fn project_bar(s: &AppState, p: Palette, b: &BookSummary) -> El {
@@ -3871,7 +3881,7 @@ pub fn side_panel(s: &AppState, p: Palette, own_scroll: bool) -> El {
                             .then(|| text(t("licence.made_commercial")).font(ty::CAPTION).color(p.text_dim).wrap()),
                     ),
             );
-        if !e.pulse {
+        if !e.pulse && !e.waits {
             card = card.child(small_icon(
                 p,
                 format!("book-forget-{}", e.key),
@@ -4204,6 +4214,21 @@ pub fn scene_linked(s: &mut AppState) {
     });
 }
 
+/// The draft waits in the queue; with `false` it can be added, as another book is read.
+fn scene_queue(s: &mut AppState, waits: bool) {
+    scene_generating(s);
+    let (project, recent) = (s.book.project.take(), std::mem::take(&mut s.book.recent));
+    scene_imported(s);
+    let d = s.book.draft.as_mut().expect("draft");
+    (d.file.path, d.file.name) = ("/home/me/Books/Emma.epub".into(), "Emma.epub".into());
+    d.file.title = "Emma".into();
+    (s.book.project, s.book.recent) = (project, recent);
+    if waits {
+        turn::add(s, Step::Start, json!({}), Some(json!([])), 0.0);
+        s.shell.toasts.clear();
+    }
+}
+
 pub fn scene_empty(s: &mut AppState) {
     scene_base(s);
 }
@@ -4261,6 +4286,8 @@ pub fn scenes() -> &'static [super::Scene] {
         ("book_interrupted", scene_interrupted),
         ("book_finished", scene_finished),
         ("book_linked", scene_linked),
+        ("book_in_queue", |s| scene_queue(s, true)),
+        ("book_add_to_queue", |s| scene_queue(s, false)),
         ("book_voice_roles", scene_voice_roles),
         ("book_unsure", super::unsure::scene),
         ("book_unsure_checking", super::unsure::scene_checking),

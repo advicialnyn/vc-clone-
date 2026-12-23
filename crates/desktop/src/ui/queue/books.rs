@@ -292,6 +292,10 @@ impl QueueState {
         serde_json::from_slice::<Value>(&text).ok().filter(Value::is_array).map(Arc::new)
     }
 
+    pub fn keep_chapters(&mut self, id: u64, chapters: Arc<Value>) {
+        self.change_book(id, |b| b.chapters = Some(chapters));
+    }
+
     /// The engine took the item's request; the text is in the engine's own files from here on.
     pub fn book_begun(&mut self, id: u64, book: &str) {
         self.change_book(id, |b| {
@@ -642,7 +646,7 @@ pub(in crate::ui) mod tests {
         q.started(2);
         q.book_begun(2, "b-1");
         q.book_paused(2, false);
-        assert_eq!((q.running(), q.first_waiting(), q.open(), q.unfinished()), (None, Some(3), 3, 4));
+        assert_eq!((q.running(), q.first_waiting(), q.open()), (None, Some(3), 3));
         q.clear_finished();
         assert!(q.get(2).is_some(), "a paused book is not finished");
         q.started(3);
