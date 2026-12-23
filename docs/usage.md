@@ -227,8 +227,8 @@ manual install.
   Train: the **1 Record | 2 Train** switch at its top picks one. While a voice trains, the Voice tab shows the
   progress (for example *Paused 115/300*). In a narrow window the tabs show only their icons. The Queue tab shows how
   many texts are not finished, as in *Queue (3)* (see [The queue](#the-queue)).
-- **Commercial** turns [Commercial mode](#commercial-mode) on and off; it is blue while the mode is on. It is next to the
-  version pill, or on a Mac left of the status button.
+- **Commercial** turns [Commercial mode](#commercial-mode) on and off; its briefcase and switch are blue while the mode
+  is on. It is next to the version pill, or on a Mac left of the status button. In a narrow window it has no name.
 - **Status button** on the right, with a sliders icon: the engine's state, *Ready*, *Loading models…*, *Training ·
   speech paused*, *Models missing* or *Engine stopped*; hover it for the device and the models. In a narrow window
   only its dot and icon stay. Press it to open **Settings**: the app's settings, in folded sections: **General** with

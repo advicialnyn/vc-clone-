@@ -994,7 +994,7 @@ pub fn view(s: &AppState, cx: &mut Cx<AppState>) -> El {
     let header_w = cx.layout_with("header", |r| r[2]).unwrap_or(1300.0);
     let trailing = if insets.trailing > 0.0 { insets.trailing + 14.0 } else { 12.0 };
     let leading = 16.0 + insets.leading;
-    let fit = if licence::switch_width(s).is_some() {
+    let fit = if licence::switch_width(s, true).is_some() {
         header_fit(s, header_w, leading, trailing, switch_left(insets))
     } else {
         let side = |key: &str| cx.layout_with(key, |r| r[2]).unwrap_or(0.0);
@@ -1213,6 +1213,8 @@ struct HeaderFit {
     /// How wide the engine label may be.
     engine_w: f32,
     word: bool,
+    /// The licence switch has its name.
+    named: bool,
     /// The licence switch stands on the left.
     switch_left: bool,
     /// Right minus left side width: positive pads the left gap, negative the right one.
@@ -1227,17 +1229,20 @@ const WIDE: HeaderFit = HeaderFit {
     voice_w: 110.0,
     engine_w: f32::INFINITY,
     word: true,
+    named: true,
     switch_left: true,
     balance: 0.0,
 };
-const NAMES: HeaderFit = HeaderFit { names_only: true, ..WIDE };
 /// With the licence switch: the first that fits. A window narrower than [`NAMED_TABS`] starts at the icons.
-const SWITCH_FITS: [HeaderFit; 7] = {
-    let dot = HeaderFit { tight: true, gap: 4.0, ..NAMES };
-    let short_voice = HeaderFit { voice_w: 64.0, ..dot };
-    let icons = HeaderFit { compact: true, ..WIDE };
+const SWITCH_FITS: [HeaderFit; 9] = {
+    let wide_dot = HeaderFit { tight: true, ..WIDE };
+    let unnamed = HeaderFit { named: false, ..WIDE };
+    let dot = HeaderFit { tight: true, ..unnamed };
+    let short_voice = HeaderFit { gap: 4.0, voice_w: 64.0, ..dot };
+    let names = HeaderFit { names_only: true, ..short_voice };
+    let icons = HeaderFit { compact: true, ..unnamed };
     let short_icons = HeaderFit { compact: true, ..short_voice };
-    [WIDE, NAMES, dot, short_voice, icons, short_icons, HeaderFit { word: false, ..short_icons }]
+    [WIDE, wide_dot, unnamed, dot, short_voice, names, icons, short_icons, HeaderFit { word: false, ..short_icons }]
 };
 const NAMED_TABS: f32 = 1200.0;
 
@@ -1252,12 +1257,12 @@ fn switch_left(insets: ChromeInsets) -> bool {
 
 fn left_width(s: &AppState, fit: HeaderFit) -> f32 {
     let word = if fit.word { text_width("Mimvox", ty::TITLE) + 10.0 } else { 0.0 };
-    let switch = licence::switch_width(s).filter(|_| fit.switch_left).map_or(0.0, |w| 10.0 + w);
+    let switch = licence::switch_width(s, fit.named).filter(|_| fit.switch_left).map_or(0.0, |w| 10.0 + w);
     32.0 + 10.0 + word + super::update::version_width() + switch
 }
 
 fn right_width(s: &AppState, fit: HeaderFit, engine: f32, voice: f32) -> f32 {
-    let switch = licence::switch_width(s).filter(|_| !fit.switch_left).map_or(0.0, |w| w + 10.0);
+    let switch = licence::switch_width(s, fit.named).filter(|_| !fit.switch_left).map_or(0.0, |w| w + 10.0);
     let engine = 13.0 + 8.0 + if fit.tight { 0.0 } else { 8.0 + engine.min(fit.engine_w) } + 8.0 + 14.0 + 11.0;
     let voice = 12.0 + 14.0 + 8.0 + voice + 8.0 + 12.0 + 12.0;
     switch + engine + 1.0 + voice
@@ -1291,21 +1296,23 @@ fn header_fit(s: &AppState, width: f32, leading: f32, trailing: f32, switch_left
         .filter(|fit| fit.compact || width >= NAMED_TABS)
         .filter(|fit| free(*fit, right_width(s, *fit, longest, fit.voice_w)) >= 8.0)
         .collect();
-    // The first with the tabs in the middle, or else the narrowest, as long as it hides no names and not the word.
-    let alike = || fits.iter().filter(|fit| (fit.compact, fit.word) == (fits[0].compact, fits[0].word));
-    let fit = alike().find(|fit| centred(HeaderFit { tight: true, ..**fit }, 0.0).is_some()).or(alike().next_back());
+    // The first with the tabs in the middle, with the engine's label if one can, or else the narrowest, as long as the
+    // tabs and the word stay as they are.
+    let look = |fit: &HeaderFit| (fit.compact, fit.names_only, fit.word);
+    let alike = || fits.iter().filter(|fit| look(fit) == look(&fits[0]));
+    let ready = text_width(&t("engine.ready"), ty::LABEL);
+    let middle = |tight| alike().find(|fit| centred(HeaderFit { tight, ..**fit }, ready).is_some());
+    let fit = middle(false).or_else(|| middle(true)).or(alike().next_back());
     let fit = *fit.unwrap_or(&steps[steps.len() - 1]);
     let voice = voice(fit);
-    let bare = right_width(s, fit, 0.0, voice);
+    let open = HeaderFit { tight: false, ..fit };
+    let bare = right_width(s, open, 0.0, voice);
     // What is free without a label, less what is uneven then: a label takes from the one and adds to the other.
     let label = (free(fit, bare) - (trailing + bare - leading - left_width(s, fit))) / 2.0;
     let label = label.floor().min(longest);
-    let least = if fit.compact { longest } else { text_width(&t("engine.ready"), ty::LABEL) };
-    let centred_fit = if fit.tight || label >= least {
-        HeaderFit { engine_w: label, ..fit }
-    } else {
-        HeaderFit { tight: true, ..fit }
-    };
+    let least = if fit.compact { longest } else { ready };
+    let centred_fit =
+        if label >= least { HeaderFit { engine_w: label, ..open } } else { HeaderFit { tight: true, ..fit } };
     let now = text_width(&engine_look(s).label, ty::LABEL);
     if let Some(balance) = centred(centred_fit, now) {
         return HeaderFit { balance, ..centred_fit };
@@ -1383,7 +1390,7 @@ fn header(s: &AppState, p: Palette, insets: ChromeInsets, fit: HeaderFit) -> El 
     let language = setup.then(|| language_part(s, p, language_code()));
     let voice = (!setup).then(|| voice_part(s, p, fit.voice_w));
     let pill = pill_of(p, "right-pill", [language, engine, voice].into_iter().flatten().collect());
-    let (switch_l, switch_r) = match licence::switch(s, p) {
+    let (switch_l, switch_r) = match licence::switch(s, p, fit.named) {
         switch if switch_left(insets) => (switch, None),
         switch => (None, switch),
     };
