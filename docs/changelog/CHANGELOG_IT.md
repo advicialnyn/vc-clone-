@@ -142,7 +142,9 @@
   sostituire il file di un altro con lo stesso titolo. Ora il file di un capitolo ha fin dall'inizio il suo numero nel
   libro: un libro con i capitoli 3 e 5 ha i file 03 e 05. Un libro più vecchio ottiene l'ordine giusto quando lo
   continui o rileggi uno dei suoi capitoli, se il suo elenco dei capitoli è ancora com'era. I suoi file mantengono i
-  nomi. Se un capitolo di un libro più vecchio riproduce il testo di un altro, premi ↻ accanto per rileggerlo.
+  nomi. Se rimuovi capitoli dall'elenco, o se due capitoli hanno lo stesso testo, i capitoli letti dopo possono ancora
+  trovarsi nel posto sbagliato, ma il file di nessun capitolo viene sostituito. Se un capitolo di un libro più vecchio
+  riproduce il testo di un altro, premi ↻ accanto per rileggerlo.
 
 ## 0.13.3
 

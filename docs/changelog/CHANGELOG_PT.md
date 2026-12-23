@@ -139,7 +139,9 @@
   arquivo de outro com o mesmo título. O arquivo de um capítulo agora tem desde o início o número dele no livro: um
   livro com os capítulos 3 e 5 tem os arquivos 03 e 05. Um livro mais antigo recebe a ordem certa quando você continua a
   leitura ou lê de novo um dos seus capítulos, se a lista de capítulos dele ainda estiver como era. Seus arquivos mantêm
-  os nomes. Se um capítulo de um livro mais antigo tocar o texto de outro, pressione ↻ ao lado dele para lê-lo de novo.
+  os nomes. Se você remover capítulos da lista, ou se dois capítulos tiverem o mesmo texto, os capítulos lidos depois
+  ainda podem ficar no lugar errado, mas o arquivo de nenhum capítulo é substituído. Se um capítulo de um livro mais
+  antigo tocar o texto de outro, pressione ↻ ao lado dele para lê-lo de novo.
 
 ## 0.13.3
 

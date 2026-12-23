@@ -156,8 +156,9 @@
   remplacer le fichier d'un autre portant le même titre. Le fichier d'un chapitre porte maintenant dès le début son
   numéro dans le livre : un livre des chapitres 3 et 5 a les fichiers 03 et 05. Un livre plus ancien retrouve le bon
   ordre quand vous le continuez ou relisez un de ses chapitres, si sa liste de chapitres est restée telle quelle. Ses
-  fichiers gardent leurs noms. Si un chapitre d'un livre plus ancien fait entendre le texte d'un autre, appuyez sur ↻ à
-  côté pour le relire.
+  fichiers gardent leurs noms. Si vous retirez des chapitres de la liste, ou si deux chapitres ont le même texte, les
+  chapitres lus plus tard peuvent encore être à la mauvaise place, mais aucun fichier de chapitre n'est remplacé. Si un
+  chapitre d'un livre plus ancien fait entendre le texte d'un autre, appuyez sur ↻ à côté pour le relire.
 
 ## 0.13.3
 

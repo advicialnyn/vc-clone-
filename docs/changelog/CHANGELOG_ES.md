@@ -143,8 +143,9 @@
   sustituir el archivo de otro con el mismo título. Ahora el archivo de un capítulo lleva desde el principio su número
   en el libro: un libro con los capítulos 3 y 5 tiene los archivos 03 y 05. Un libro anterior recibe el orden correcto
   cuando sigues con él o vuelves a leer uno de sus capítulos, si su lista de capítulos sigue como estaba. Sus archivos
-  conservan sus nombres. Si un capítulo de un libro anterior reproduce el texto de otro, pulsa ↻ a su lado para volver a
-  leerlo.
+  conservan sus nombres. Si quitas capítulos de la lista, o si dos capítulos tienen el mismo texto, los capítulos leídos
+  después aún pueden quedar en el lugar equivocado, pero no se sustituye el archivo de ningún capítulo. Si un capítulo
+  de un libro anterior reproduce el texto de otro, pulsa ↻ a su lado para volver a leerlo.
 
 ## 0.13.3
 

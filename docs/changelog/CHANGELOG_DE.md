@@ -155,8 +155,10 @@
   ein späteres Kapitel konnte die Datei eines anderen mit gleichem Titel ersetzen. Die Datei eines Kapitels trägt jetzt
   von Anfang an seine Nummer im Buch: Ein Buch aus den Kapiteln 3 und 5 hat die Dateien 03 und 05. Ein älteres Buch
   bekommt die richtige Reihenfolge, wenn Sie es weiterlesen lassen oder eines seiner Kapitel noch einmal lesen lassen,
-  sofern seine Kapitelliste noch so ist, wie sie war. Seine Dateien behalten ihre Namen. Spielt ein Kapitel eines
-  älteren Buchs den Text eines anderen ab, drücken Sie daneben ↻, um es noch einmal lesen zu lassen.
+  sofern seine Kapitelliste noch so ist, wie sie war. Seine Dateien behalten ihre Namen. Wenn Sie Kapitel aus der Liste
+  entfernen oder zwei Kapitel denselben Text haben, können später gelesene Kapitel noch an der falschen Stelle stehen,
+  aber keine Datei eines Kapitels wird ersetzt. Spielt ein Kapitel eines älteren Buchs den Text eines anderen ab,
+  drücken Sie daneben ↻, um es noch einmal lesen zu lassen.
 
 ## 0.13.3
 

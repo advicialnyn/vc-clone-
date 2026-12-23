@@ -114,16 +114,19 @@ only shows it.
   of the book, in the order given; when no chapter of a `book.start` has one, they are 1, 2, 3 in the order given.
 - The width of the numbers is set at `book.start` by `total`, the number of chapters in the whole source (at most 99999;
   `null` as left out), and stays. No file is renamed, and a name another chapter has gets ` (2)`.
-- `numbers` gives the places of the chapters the book has, by their index. `book.get` returns them as `number`. No file
-  is renamed. In `book.resume` and `book.reread` it is for a book started without `number`: chapters without a place get
-  theirs, and a place that is there never changes. It counts only when every chapter has a place in it, each a different
-  one and the same as the chapter has already, if any: else the source is not surely the one the book was read from.
+- `numbers` gives the places in the source of the chapters the book has, by their index, and `total` the number of
+  chapters the source has now. `book.get` returns a place as `number`, `null` where it is not known, and as `plays` the
+  chapter's position in the M4B. No file is renamed.
+- In `book.resume` and `book.reread`, `numbers` is for a book with a `null` place: such chapters get theirs, and a place
+  that is there never changes. It counts only when every chapter has a place in it, each a different one and the same as
+  the chapter has already, if any: else the source is not surely the one the book was read from.
 - In `book.add`, `numbers` tells the places in the source as it is now: a chapter that was split has that of its first
   part, joined ones share that of the whole, and one with `null` is gone and stays behind the chapter it followed and as
-  many of the source's chapters as stood unread between them. When a chapter with `null` or left out has no place from
-  before, nothing moves, and the new chapters go to the end in the order given.
-- `after` in `book.get` orders chapters with one `number`: 0, below 0 before that one, above 0 for a chapter gone from
-  the source behind it (`number` 0: before the first).
+  many of the source's chapters as stood unread between them. When `total` shows that unread chapters are gone too, or
+  a place is still not known, the M4B goes by the number each chapter was added with and then by title, as in 0.13.3,
+  until a call has a place for every chapter.
+- `book.json` keeps for this each chapter's `listed`, the number 0.13.3 would have given it, and `unread`, how many
+  chapters of the source the book lacks. A book without them is read as before, and earlier versions ignore them.
   The speakers of the new chapters' lines are found first when the book is read with several voices.
 - The settings `book.resume`, `book.reread`, `book.add` and `book.settings` take replace the book's for the chapters
   read from then on.

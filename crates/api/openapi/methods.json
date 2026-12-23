@@ -729,9 +729,9 @@
                   ],
                   "description": "The chapter's place in the source; null where it is not known"
                 },
-                "after": {
+                "plays": {
                   "type": "integer",
-                  "description": "The M4B goes by number, then by this: 0, or below 0 for one that plays before others with the same number, above 0 for one gone from the source that plays behind them"
+                  "description": "The chapter's position in the M4B, from 1"
                 },
                 "words": {
                   "type": "integer",
@@ -1122,6 +1122,15 @@
               "minimum": 1,
               "maximum": 99999
             }
+          },
+          "total": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 99999,
+            "description": "How many chapters the source has now, read or not"
           },
           "voice_id": {
             "type": "string",
@@ -1562,9 +1571,9 @@
                   ],
                   "description": "The chapter's place in the source; null where it is not known"
                 },
-                "after": {
+                "plays": {
                   "type": "integer",
-                  "description": "The M4B goes by number, then by this: 0, or below 0 for one that plays before others with the same number, above 0 for one gone from the source that plays behind them"
+                  "description": "The chapter's position in the M4B, from 1"
                 },
                 "words": {
                   "type": "integer",
@@ -1675,7 +1684,7 @@
           },
           "numbers": {
             "type": "array",
-            "description": "The places in the source, as it is now, of the chapters the book has, by their index: of the first part for one that was split, of the whole for joined ones, null for one that is gone, which stays behind the chapter it followed and as many as stood unread between them. The M4B goes by them, and no file is renamed. While one with null has no place from before, nothing moves and the new chapters go to the end",
+            "description": "The places in the source, as it is now, of the chapters the book has, by their index: of the first part for one that was split, of the whole for joined ones, null for one that is gone, which stays behind the chapter it followed and as many as stood unread between them. No file is renamed. When total shows that unread chapters are gone too, or a place is still not known, the M4B goes by the number each chapter was added with, then by title",
             "items": {
               "type": [
                 "integer",
@@ -1684,6 +1693,15 @@
               "minimum": 1,
               "maximum": 99999
             }
+          },
+          "total": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 99999,
+            "description": "How many chapters the source has now, read or not"
           },
           "voice_id": {
             "type": "string",
@@ -2118,9 +2136,9 @@
                   ],
                   "description": "The chapter's place in the source; null where it is not known"
                 },
-                "after": {
+                "plays": {
                   "type": "integer",
-                  "description": "The M4B goes by number, then by this: 0, or below 0 for one that plays before others with the same number, above 0 for one gone from the source that plays behind them"
+                  "description": "The chapter's position in the M4B, from 1"
                 },
                 "words": {
                   "type": "integer",
@@ -2324,6 +2342,15 @@
               "minimum": 1,
               "maximum": 99999
             }
+          },
+          "total": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 99999,
+            "description": "How many chapters the source has now, read or not"
           },
           "voice_id": {
             "type": "string",

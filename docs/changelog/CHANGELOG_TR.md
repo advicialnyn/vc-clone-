@@ -137,8 +137,10 @@
   okunduğunda, M4B'deki bölümler yanlış sırada olabiliyordu ve sonraki bir bölüm aynı başlıklı başka bir bölümün
   dosyasının yerine geçebiliyordu. Artık bir bölümün dosyası baştan beri kitaptaki numarasını taşır: 3. ve 5.
   bölümlerden oluşan kitabın dosyaları 03 ve 05'tir. Eski bir kitap, ona devam ettiğinizde veya bir bölümünü yeniden
-  okuttuğunuzda, bölüm listesi hâlâ eskisi gibiyse doğru sırayı alır. Dosyalarının adları değişmez. Eski bir kitabın bir
-  bölümü başka bir bölümün metnini çalıyorsa, yeniden okutmak için yanındaki ↻ düğmesine basın.
+  okuttuğunuzda, bölüm listesi hâlâ eskisi gibiyse doğru sırayı alır. Dosyalarının adları değişmez. Listeden bölüm
+  kaldırırsanız veya iki bölümün metni aynıysa, sonradan okunan bölümler yine de yanlış yerde olabilir, ama hiçbir
+  bölümün dosyasının yerine başkası geçmez. Eski bir kitabın bir bölümü başka bir bölümün metnini çalıyorsa, yeniden
+  okutmak için yanındaki ↻ düğmesine basın.
 
 ## 0.13.3
 

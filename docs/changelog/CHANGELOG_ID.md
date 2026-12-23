@@ -147,8 +147,10 @@
   bab itu dibacakan kemudian, urutan bab di M4B bisa salah, dan bab yang belakangan bisa menggantikan berkas bab lain
   dengan judul yang sama. Berkas bab kini memakai nomornya di buku sejak awal: buku berisi bab 3 dan 5 memiliki berkas
   03 dan 05. Buku lama mendapat urutan yang benar saat Anda melanjutkannya atau membacakan lagi salah satu babnya, jika
-  daftar babnya masih seperti semula. Nama berkasnya tidak berubah. Jika sebuah bab di buku lama memutar teks bab lain,
-  tekan ↻ di sebelahnya untuk membacakannya lagi.
+  daftar babnya masih seperti semula. Nama berkasnya tidak berubah. Jika Anda menghapus bab dari daftar, atau jika dua
+  bab memiliki teks yang sama, bab yang dibacakan kemudian masih bisa berada di tempat yang salah, tetapi tidak ada
+  berkas bab yang tergantikan. Jika sebuah bab di buku lama memutar teks bab lain, tekan ↻ di sebelahnya untuk
+  membacakannya lagi.
 
 ## 0.13.3
 
