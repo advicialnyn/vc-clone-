@@ -426,7 +426,9 @@ async def _finish(
         subs = (
             subtitles.Plan(lines, language, out.subtitle_position, workdir / "subtitles.ass") if out.subtitles else None
         )
-        info = await aio.run_io(video.mux, path, wav, dest, out.container, video.language_tag(language), subs)
+        info = await aio.run_io(
+            video.mux, path, wav, dest, out.container, video.language_tag(language), subs, max_bytes=out.max_bytes
+        )
         fields.update(video_path=dest, mux_s=round(time.time() - t0, 2), video_audio_codec=info["audio_codec"])
         fields.update(info["subtitles"])
         emit.stage("mux", 100)
@@ -587,6 +589,8 @@ async def redub_dub(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
     voice = await _voice(ctx, data, params)
     out_fmt = await aio.run_io(media.output_format, params)
     out = await aio.run_io(video.options, params, path)
+    heard = await aio.run_io(_preview, data, path) if out.subtitles and "max_video_bytes" in params else None
+    out.max_bytes = await aio.run_io(video.largest, params, path, out, heard)
     forced = out.video and voice.timing != "keep"  # the picture does not wait
     if out.video:
         voice.timing = "keep"
