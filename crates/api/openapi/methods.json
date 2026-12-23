@@ -2138,7 +2138,7 @@
     {
       "name": "book.settings",
       "summary": "Change a book's settings",
-      "description": "Sets voice_id, voices, cast, m4b, read_titles, exact_stress, normox or readings for what the book reads from now on, also while it is read; an M4B ticked then is made when the reading ends. In Commercial mode a voice for non-commercial use is bad_request with reason personal_voice, and one whose origin is not known with reason voice_origin_unknown and its id as detail: answer with voices.rename and designed_by.",
+      "description": "Sets voice_id, voices, cast, m4b, read_titles, exact_stress, normox or readings for what the book reads from now on, also while it is read, except that readings given then are used only after a pause; an M4B ticked then is made when the reading ends. In Commercial mode a voice for non-commercial use is bad_request with reason personal_voice, and one whose origin is not known with reason voice_origin_unknown and its id as detail: answer with voices.rename and designed_by.",
       "job": false,
       "events": [],
       "params": {

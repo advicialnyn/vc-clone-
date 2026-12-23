@@ -850,6 +850,23 @@ def test_a_pick_made_in_a_pause_reaches_what_is_not_spoken_yet(data, monkeypatch
     assert pick("Я", None, None, "Г") == ["Було А. Стало <2>.", "Потім <3>.", "І Г."]
 
 
+@pytest.mark.parametrize("first", [True, False])
+def test_a_pick_reaches_a_chapter_begun_before_the_titles_were_switched(data, monkeypatch, first):
+    spoken_numbers(monkeypatch)
+    text = "Було 1.\n\nПотім 3.\n\nІ 4."
+    bid = numbers_book(data, text)
+    ctx = Ctx(data.root)
+    asyncio.run(book.book_settings(ctx, {"id": bid, "read_titles": first}))
+    begun = prepared(data, bid)
+    assert len(begun) == 3 + first
+    st = book._load(data, bid)[1]
+    for i in range(1 + first):
+        book._commit(data, bid, st, 0, i, np.zeros(2400, dtype=np.float32), 0, 5, 0.1, {"i": i})
+    picks = picks_of(text, "А", "В", None)
+    asyncio.run(book.book_settings(ctx, {"id": bid, "read_titles": not first, "readings": picks}))
+    assert prepared(data, bid) == [*begun[: 1 + first], "Потім В.", "І <4>."]
+
+
 def test_a_chapter_begun_by_an_older_version_goes_on_with_its_words(data, monkeypatch):
     spoken_numbers(monkeypatch)
     text = "Було 1.\n\nПотім 3."

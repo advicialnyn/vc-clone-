@@ -1157,12 +1157,14 @@ def _go_on(
     """The segments of a chapter whose first ``start`` are spoken, with other readings from the next piece on; None
     when nothing is left or the words of now cannot be joined to those of then."""
     old, was = _saved_segments(saved), [(int(j), int(n)) for j, n in saved.get("places") or []]
-    if len(was) != len(old) or {j for j, _ in was} != {j for j, _ in places}:
+    # The title (-1) may have been turned on or off meanwhile; it is spoken first, so it is behind us.
+    then, now = ({p for p in found if p[0] >= 0} for found in (was, places))
+    if len(was) != len(old) or {j for j, _ in then} != {j for j, _ in now}:
         return None
-    if set(was) != set(places):  # cut for other voices: only whole paragraphs are the same
+    if then != now:  # cut for other voices: only whole paragraphs are the same
         was, places = [(j, 0) for j, _ in was], [(j, 0) for j, _ in places]
     for e in range(start, len(old)):
-        if e == 0 or was[e] != was[e - 1]:
+        if was[e][0] >= 0 and (e == 0 or was[e] != was[e - 1]):
             f = places.index(was[e])
             return old[:e] + segs[f:], was[:e] + places[f:]
     return None
