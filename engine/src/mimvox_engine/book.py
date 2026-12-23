@@ -1022,20 +1022,24 @@ async def book_resume(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
     licence.check_book(book.get("licence"))
     numbers = _places(params)
     overrides = await _overrides(data, params)
-    if overrides or numbers:
-        book = await aio.run_io(_set_settings, data, bid, overrides, numbers)
+    if overrides:
+        book = await aio.run_io(_set_settings, data, bid, overrides)
     return {
         "id": bid,
         "folder": book["folder"],
         "chapters": len(book["chapters"]),
-        **await _resume(ctx, data, bid, book),
+        **await _resume(ctx, data, bid, book, numbers),
     }
 
 
-async def _resume(ctx: Context, data: config.DataDir, bid: str, book: dict[str, Any]) -> dict[str, Any]:
+async def _resume(
+    ctx: Context, data: config.DataDir, bid: str, book: dict[str, Any], numbers: Sequence[int | None] = ()
+) -> dict[str, Any]:
     licence.check_book(book.get("licence"))
     vs = await _voices(ctx, data, book["settings"])
     await _check_search(data, book["settings"], book["chapters"])
+    if numbers:
+        await aio.run_io(_set_settings, data, bid, {}, numbers)
     v = vs["narrator"]
     return {"job": _start(ctx, data, bid, vs), **v.choice.fields(), **v.ref_fields}
 

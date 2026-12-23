@@ -1049,6 +1049,19 @@ def test_a_book_keeps_its_order_after_undo_split(data, starts, joined, call):
     assert [c["number"] for c in book._load(data, bid)[0]["chapters"]][:12] == list(range(1, 13))
 
 
+def test_a_resume_that_is_refused_stores_no_places(data, starts, monkeypatch):
+    async def refuse(*_):
+        raise EngineError("not_ready", "The models load.")
+
+    bid = old_book(data)
+    book._RUNNING.clear()
+    before = (book.book_dir(data, bid) / "book.json").read_bytes()
+    monkeypatch.setattr(book, "_check_search", refuse)
+    with pytest.raises(EngineError):
+        tell(data, bid, PLACES, "resume")
+    assert (book.book_dir(data, bid) / "book.json").read_bytes() == before
+
+
 def test_places_that_a_book_has_are_not_replaced(data):
     for numbers in ([4, 6], [5, 3], [None, 6]):
         bid = begin(data, [of(3), of(5)])
