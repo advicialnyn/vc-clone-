@@ -36,13 +36,11 @@ pub mod icons {
         "chip",
         r#"<rect x="4" y="4" width="8" height="8" rx="1.6"/><path d="M6.6 6.6H9.4V9.4H6.6ZM6 1.8V4M10 1.8V4M6 12V14.2M10 12V14.2M1.8 6H4M1.8 10H4M12 6H14.2M12 10H14.2"/>"#
     );
-    #[cfg(feature = "receivers")]
     stroke_icon!(
         COMPUTER,
         "computer",
         r#"<rect x="2" y="2.6" width="12" height="8.4" rx="1.4"/><path d="M5.6 13.6H10.4M8 11V13.6"/>"#
     );
-    #[cfg(feature = "receivers")]
     stroke_icon!(
         LAPTOP,
         "laptop",

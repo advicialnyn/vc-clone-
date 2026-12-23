@@ -118,7 +118,7 @@
   "licence.no_model": "Žádný hlasový model pro komerční použití neumí jazyk {language}.",
   "licence.voice": "Tento hlas vznikl z řeči, která je jen pro nekomerční použití. Nahrajte ho, nebo ho znovu navrhněte v komerčním režimu.",
   "receivers.address": "Tohle není adresa jiného Mimvoxu. Zkopírujte celý řádek, který Mimvox ukazuje na druhém počítači.",
-  "receivers.commercial": "Ostatní počítače mohou pomáhat jen v osobním režimu.",
+  "receivers.needs_licence": "Pomoc dalších počítačů vyžaduje komerční licenci. Chcete-li ji využít, přepněte na komerční režim.",
   "receivers.unknown": "Tento počítač už v seznamu není.",
   "receivers.unavailable": "Tato verze Mimvoxu neumí používat jiné počítače.",
   "media.delete_failed": "Výsledek se nepodařilo smazat. Zavřete programy, které ho používají, a zkuste to znovu.",

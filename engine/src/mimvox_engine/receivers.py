@@ -65,6 +65,16 @@ def parse(line: Any) -> tuple[str, str]:
     return f"{place}/{code}", place
 
 
+def allowed(place: str) -> bool:
+    """Only other computers need the licence, a second card does not."""
+    return licence.commercial() or place.startswith(CARD)
+
+
+def _check_allowed(place: str) -> None:
+    if not allowed(place):
+        raise EngineError("bad_request", t("receivers.needs_licence"), reason="needs_licence")
+
+
 @dataclasses.dataclass(frozen=True)
 class Saved:
     id: str
@@ -107,7 +117,7 @@ class Receiver(Lane):
             "name": self.label,
             "on": self.saved.on,
             "connected": self.connected,
-            "reason": self.reason,
+            "reason": "needs_licence" if self.saved.on and not allowed(self.place) else self.reason,
             "by": self.by,
             "system": self.system,
             "device": self.device,
@@ -135,7 +145,7 @@ class Receiver(Lane):
             _argv(program, self.data_dir),
             child_env(),
             start_timeout=60.0,
-            first_line={"address": self.saved.address},
+            first_line={"address": self.saved.address, "commercial": licence.number() or None},
             on_event=lambda msg: self._heard(client, msg),
         )
         client.on_release.append(lambda: self._gone(client))
@@ -220,6 +230,7 @@ class Receiver(Lane):
                     "backend": block.backend.name,
                     "text": block.text,
                     "lang": block.lang,
+                    "commercial": licence.commercial(),
                     "reference": str(clip),
                     "params": {
                         "temperature": p.temperature,
@@ -282,7 +293,7 @@ class Receivers:
         LANES.changed()
 
     async def start(self, ctx: Context) -> None:
-        if licence.commercial() or link_program() is None:
+        if link_program() is None:
             return
         self.ctx = ctx
         async with self._change(ctx):  # a request to change the list waits until it is read
@@ -295,16 +306,13 @@ class Receivers:
             self.tell()
 
     def _turn(self) -> None:
-        LANES.receivers[:] = [r for r in self.found if r.saved.on]
-        for r in self.found:
-            if r.saved.on:
-                r.open()
+        LANES.receivers[:] = used = [r for r in self.found if r.saved.on and allowed(r.place)]
+        for r in used:
+            r.open()
 
     @contextlib.asynccontextmanager
     async def _change(self, ctx: Context) -> Any:
         """The file first: what cannot be kept is not begun."""
-        if licence.commercial():
-            raise EngineError("bad_request", t("receivers.commercial"), reason="commercial")
         if link_program() is None:
             raise EngineError("not_ready", t("receivers.unavailable"))
         if self._writing is None:
@@ -318,6 +326,7 @@ class Receivers:
     async def add(self, ctx: Context, line: Any) -> None:
         async with self._change(ctx):
             address, place = parse(line)
+            _check_allowed(place)
             old = next((r for r in self.found if r.place == place), None)
             if old is not None:
                 await self._replace(ctx, old, dataclasses.replace(old.saved, address=address, on=True))
@@ -333,7 +342,7 @@ class Receivers:
         again = saved.on != old.saved.on or saved.address != old.saved.address
         old.saved = saved
         if again:
-            LANES.receivers[:] = [r for r in self.found if r.saved.on and r is not old]
+            LANES.receivers[:] = [r for r in LANES.receivers if r is not old]
             await old.close()
         self._turn()
         self.changed()
@@ -343,6 +352,8 @@ class Receivers:
             raise EngineError("bad_request", "'on' must be true or false and 'name' a string")
         async with self._change(ctx):
             old = self._one(rid)
+            if on:
+                _check_allowed(old.place)
             keep = old.saved
             wanted = dataclasses.replace(
                 keep, on=keep.on if on is None else on, name=keep.name if name is None else name.strip()[:80]

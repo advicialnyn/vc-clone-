@@ -1199,18 +1199,22 @@ pub fn chooser(s: &AppState, p: Palette) -> El {
         list = list.children(component("speech").map(row_for));
     }
     list = list.child(text(t("setup.models_heading")).font(ty::OVERLINE).color(p.text_faint).pt(4.0));
-    for c in COMPONENTS.iter().filter(|c| SPEECH_MODELS.contains(&c.id)) {
+    let offered = move |id: &str| id != "speech" && (!receiver || super::receiver::needs(id));
+    for c in COMPONENTS.iter().filter(|c| offered(c.id) && SPEECH_MODELS.contains(&c.id)) {
         list = list.child(row_for(c));
     }
     if !receiver {
         list = list.child(text(t("setup.more_heading")).font(ty::OVERLINE).color(p.text_faint).pt(4.0));
     }
-    let offered = move |id: &str| id != "speech" && (!receiver || super::receiver::needs(id));
     for c in COMPONENTS.iter().filter(|c| offered(c.id) && !SPEECH_MODELS.contains(&c.id)) {
         list = list.child(row_for(c));
     }
     let all = !COMPONENTS.iter().any(|c| offered(c.id) && left_out(c.id));
-    let keep = SPEECH_MODELS.iter().copied().find(|m| !left_out(m)).unwrap_or("omnivoice");
+    let keep = SPEECH_MODELS.iter().copied().find(|m| offered(m) && !left_out(m)).unwrap_or(if receiver {
+        "zonos"
+    } else {
+        "omnivoice"
+    });
     let toggle_all = move |s: &mut AppState| {
         let kept = |id: &str| if offered(id) { !all || id == keep } else { id == "speech" };
         s.setup.left_out = COMPONENTS.iter().filter(|c| !kept(c.id)).map(|c| c.id.to_owned()).collect();

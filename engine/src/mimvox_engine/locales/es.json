@@ -117,7 +117,7 @@
   "licence.no_model": "Ningún modelo de voz que se pueda usar comercialmente habla {language}.",
   "licence.voice": "Esta voz se hizo con habla que es solo para uso no comercial. Grábala o créala de nuevo en el modo comercial.",
   "receivers.address": "Esta no es la dirección de otro Mimvox. Copia toda la línea que Mimvox muestra en el otro ordenador.",
-  "receivers.commercial": "Otros ordenadores solo pueden ayudar en el modo personal.",
+  "receivers.needs_licence": "La ayuda de otros ordenadores requiere la licencia comercial. Cambia al modo comercial para usarla.",
   "receivers.unknown": "Este ordenador ya no está en la lista.",
   "receivers.unavailable": "Esta versión de Mimvox no puede usar otros ordenadores.",
   "media.delete_failed": "No se pudo eliminar el resultado. Cierra cualquier programa que lo esté usando e inténtalo de nuevo.",

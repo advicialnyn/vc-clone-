@@ -582,18 +582,21 @@ transcribing, translating, Design, and giving the speech the sound of a trained 
 harm, but it does not help either: a piece goes to it only when it will be finished there sooner than here. A computer
 far away, such as a rented one, helps little with the quickest voice models, because sending the pieces takes too long.
 
-It works in Personal mode only: in [Commercial mode](#commercial-mode) Mimvox makes speech on this computer. The version
-from the Mac App Store does not have it.
+**Other computers need the [commercial licence](#commercial-mode)** on the computer you work on, with Commercial mode
+switched on. One licence is enough for any number of them, and the computers that help need none. A second graphics card
+in this computer needs no licence. In Personal mode the computers you added stay in the list and are not used. The version
+from the Mac App Store does not have other computers or a second card.
 
 **Set it up**, with the same version of Mimvox on both computers:
 
 1. On the other computer, install Mimvox. Its first start asks what the computer will do: choose **Help another
-   Mimvox**, and it offers only the voice models to install. Take the one you use here. When Mimvox is already set up
-   there, turn on **Use this computer to help another Mimvox** in **Settings** > **General** instead.
+   Mimvox**, and it offers only the voice models to install, those that Commercial mode can use. Take the one you use
+   here. When Mimvox is already set up there, turn on **Use this computer to help another Mimvox** in **Settings** >
+   **General** instead. With OmniVoice alone it cannot help; it then says which voice models to install.
 2. Mimvox there now shows an address, one line that starts with `mimvox://`. **Copy** copies it. Take the whole line: its
    end is a code, and nobody gets in without it.
-3. On this computer, open **Settings** > **Other computers**, paste the line and press **Add**. The computer appears in
-   the list and says **Connected**.
+3. On this computer, switch to **Commercial**, open **Settings** > **Other computers**, paste the line and press **Add**.
+   The computer appears in the list and says **Connected**.
 4. Start a book, a dub or a text as always. The list says which computer is working and how much speech it made.
 
 If Windows or macOS asks on either computer whether Mimvox may use the network, allow it. Mimvox on the other computer
@@ -618,7 +621,7 @@ keeps that computer awake. **Use as a normal Mimvox** ends the helping.
 - **A computer elsewhere.** The line has the address in the local network. For a computer behind another router, forward
   TCP port 7862 to it in that router and write the router's public address into the line in place of the local one. Or
   connect both computers with a VPN and use the address the VPN gives.
-- **A second graphics card** in this computer is offered in the same section. It needs no address.
+- **A second graphics card** in this computer is offered in the same section. It needs no address and no licence.
 
 **A server without a screen** does it with [`mimvox-server`](#on-a-server). To install only what it needs, add
 `--receiver` to the `setup.py` command there:
@@ -640,7 +643,7 @@ itself.
 
 ```bash
 docker run -d --name mimvox-receive --restart unless-stopped --gpus all --shm-size 2gb \
-  -p 7862:7862 -v mimvox-receive:/data -e MIMVOX_COMPONENTS=omnivoice ghcr.io/tarpetos/mimvox receive --name Attic
+  -p 7862:7862 -v mimvox-receive:/data -e MIMVOX_COMPONENTS=zonos ghcr.io/tarpetos/mimvox receive --name Attic
 docker logs -f mimvox-receive
 ```
 
@@ -1925,6 +1928,7 @@ well each one speaks your language is in the [voice model benchmark](voice-bench
   the mode changes when that item is done, before the next one starts: it waits only for that item, not for the whole
   queue. Press the switch again to take the change back. While other work runs, such as a book, a training or a program
   that uses the API, the mode does not change: the switch says what is running. Press it again afterwards.
+- **[Other computers](#more-computers-for-the-same-work)** can help with the work in Commercial mode only.
 - **Items in the queue** are made in the mode that is on when each one is made, not the one that was on when you added
   it. An item that Commercial mode refuses fails with the reason, and the next one starts.
 - **Greyed out in Commercial mode**, with the reason: OmniVoice, voices designed with it, exact Ukrainian word stress

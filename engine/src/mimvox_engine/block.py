@@ -12,7 +12,7 @@ from typing import Any
 
 import soundfile as sf
 
-from . import aio, backends, gpu_fallback, licence, reflang, tts
+from . import aio, backends, gpu_fallback, reflang, tts
 from . import audio_util as au
 from .backends import SynthParams
 from .i18n import t
@@ -62,11 +62,14 @@ async def block_state(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
 
 @method("block.synth")
 async def block_synth(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
-    if licence.commercial():
-        raise EngineError("bad_request", t("receivers.commercial"), reason="commercial")
+    commercial = params.get("commercial")
+    if not isinstance(commercial, bool):
+        raise EngineError("bad_request", "'commercial' must be true or false")
     backend = backends.by_name(_text(params, "backend"))
     if backend is None:
         raise EngineError("not_ready", t("tts.unavailable"), f"no voice model {params['backend'][:40]!r}")
+    if commercial and backend.personal_only():
+        raise EngineError("bad_request", t("licence.model", model=backend.label), reason="commercial")
     text, lang, clip = _text(params, "text"), _text(params, "lang"), Path(_text(params, "reference"))
     timbre = _text(params, "timbre") if params.get("timbre") else None
     given = params.get("params") or {}
@@ -85,6 +88,7 @@ async def block_synth(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
         reference_text=_text(given, "reference_text") if given.get("reference_text") else None,
         style=style,
         timbre=Path(timbre) if timbre else None,
+        auto_stress=not commercial,
     )
     tts.check_backend_ready(backend)
     rid = str(REQUEST.get())

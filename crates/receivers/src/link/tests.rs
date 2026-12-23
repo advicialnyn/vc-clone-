@@ -72,8 +72,8 @@ impl Test {
 
     fn ask_with(&self, id: u64, more: Value) {
         let mut order = json!({
-            "id": id, "op": "synth", "backend": "chatterbox", "text": "Hi", "lang": "en", "params": {"first": true},
-            "reference": self.path("clip.wav"), "out": self.path(&format!("{id}.wav")),
+            "id": id, "op": "synth", "backend": "chatterbox", "text": "Hi", "lang": "en", "commercial": true,
+            "params": {"first": true}, "reference": self.path("clip.wav"), "out": self.path(&format!("{id}.wav")),
         });
         order.as_object_mut().unwrap().extend(more.as_object().unwrap().clone());
         self.engine.send(order).unwrap();
@@ -168,7 +168,9 @@ async fn a_block_is_made_and_a_voice_goes_over_once() {
     let timbre = json!({ "timbre": test.path("timbre of Zoë.wav") });
     test.ask_with(1, timbre.clone());
     let (id, params, files) = far.run().await;
-    let sent = json!({ "backend": "chatterbox", "text": "Hi", "lang": "en", "params": {"first": true} });
+    let sent = json!({
+        "backend": "chatterbox", "text": "Hi", "lang": "en", "commercial": true, "params": {"first": true},
+    });
     assert_eq!((id, params), (1, sent));
     assert_eq!(roles(&files), [("reference", "reference.wav"), ("timbre", "timbre.wav")]);
     assert_eq!(far.need(1, &[&files[0], &files[1]]).await, [b"clip".to_vec(), b"timbre".to_vec()]);

@@ -2028,7 +2028,8 @@ class Setup:
         if previous is not None and self._has(self.omnivoice_model, OMNIVOICE_REQUIRED):
             chosen.add("omnivoice")
         if not chosen & set(SPEECH_MODELS):
-            chosen.add("omnivoice")
+            # What helps another computer works for Commercial mode, which leaves OmniVoice out.
+            chosen.add("zonos" if args.receiver else "omnivoice")
         chosen.add("speech")
         self.components = chosen
         say("Components: " + ", ".join(c for c in COMPONENTS if c in chosen))

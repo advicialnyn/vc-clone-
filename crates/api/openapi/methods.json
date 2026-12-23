@@ -9518,7 +9518,7 @@
     {
       "name": "receivers.list",
       "summary": "List the receivers",
-      "description": "Other computers and graphics cards that make blocks of speech for this Mimvox. Changes come as the receivers event. In Commercial mode both lists are empty, and the methods that change them are refused (bad_request, reason commercial).",
+      "description": "Other computers and graphics cards that make blocks of speech for this Mimvox. Changes come as the receivers event. Other computers need Commercial mode; in Personal mode they stay in the list unused (reason needs_licence). A second graphics card works in both modes.",
       "job": false,
       "params": {
         "type": "object",
@@ -9563,7 +9563,7 @@
                     "string",
                     "null"
                   ],
-                  "description": "Why it is not connected: unreachable (that computer is off, asleep or in another network), closed (it is on, but no Mimvox waits for work there), firewall (it is on and gives no answer: a firewall is in the way, or on Windows no Mimvox waits there), silent (no answer from outside this network: off, or a firewall), not_allowed (this computer does not let Mimvox reach it), refused (the code is not the receiver's), protocol (its version of Mimvox does not fit this one), busy (it works for another computer), lost (the connection broke); null while connected, turned off or before the first try",
+                  "description": "Why it is not connected: unreachable (that computer is off, asleep or in another network), closed (it is on, but no Mimvox waits for work there), firewall (it is on and gives no answer: a firewall is in the way, or on Windows no Mimvox waits there), silent (no answer from outside this network: off, or a firewall), not_allowed (this computer does not let Mimvox reach it), refused (the code is not the receiver's), protocol (its version of Mimvox does not fit this one), busy (it works for another computer), lost (the connection broke), needs_licence (another computer is turned on, but this one runs in Personal mode); null while connected, turned off or before the first try",
                   "enum": [
                     "unreachable",
                     "closed",
@@ -9574,6 +9574,7 @@
                     "protocol",
                     "busy",
                     "lost",
+                    "needs_licence",
                     null
                   ]
                 },
@@ -9689,7 +9690,7 @@
     {
       "name": "receivers.add",
       "summary": "Add a receiver",
-      "description": "Keeps the receiver, turned on, and answers at once; it connects in the background, and the receivers event says how that went. One with the same host and port is not added twice: it gets the new code and keeps its id and name. bad_request with reason address for a text that is not a receiver's address.",
+      "description": "Keeps the receiver, turned on, and answers at once; it connects in the background, and the receivers event says how that went. One with the same host and port is not added twice: it gets the new code and keeps its id and name. bad_request with reason address for a text that is not a receiver's address, with reason needs_licence for another computer in Personal mode.",
       "job": false,
       "events": [
         "receivers"
@@ -9745,7 +9746,7 @@
                     "string",
                     "null"
                   ],
-                  "description": "Why it is not connected: unreachable (that computer is off, asleep or in another network), closed (it is on, but no Mimvox waits for work there), firewall (it is on and gives no answer: a firewall is in the way, or on Windows no Mimvox waits there), silent (no answer from outside this network: off, or a firewall), not_allowed (this computer does not let Mimvox reach it), refused (the code is not the receiver's), protocol (its version of Mimvox does not fit this one), busy (it works for another computer), lost (the connection broke); null while connected, turned off or before the first try",
+                  "description": "Why it is not connected: unreachable (that computer is off, asleep or in another network), closed (it is on, but no Mimvox waits for work there), firewall (it is on and gives no answer: a firewall is in the way, or on Windows no Mimvox waits there), silent (no answer from outside this network: off, or a firewall), not_allowed (this computer does not let Mimvox reach it), refused (the code is not the receiver's), protocol (its version of Mimvox does not fit this one), busy (it works for another computer), lost (the connection broke), needs_licence (another computer is turned on, but this one runs in Personal mode); null while connected, turned off or before the first try",
                   "enum": [
                     "unreachable",
                     "closed",
@@ -9756,6 +9757,7 @@
                     "protocol",
                     "busy",
                     "lost",
+                    "needs_licence",
                     null
                   ]
                 },
@@ -9871,7 +9873,7 @@
     {
       "name": "receivers.set",
       "summary": "Turn a receiver on or off, or name it",
-      "description": "A receiver that is turned off is disconnected and stays in the list; a block it was making is made elsewhere. not_found for an unknown id.",
+      "description": "A receiver that is turned off is disconnected and stays in the list; a block it was making is made elsewhere. bad_request with reason needs_licence when another computer is turned on in Personal mode. not_found for an unknown id.",
       "job": false,
       "events": [
         "receivers"
@@ -9935,7 +9937,7 @@
                     "string",
                     "null"
                   ],
-                  "description": "Why it is not connected: unreachable (that computer is off, asleep or in another network), closed (it is on, but no Mimvox waits for work there), firewall (it is on and gives no answer: a firewall is in the way, or on Windows no Mimvox waits there), silent (no answer from outside this network: off, or a firewall), not_allowed (this computer does not let Mimvox reach it), refused (the code is not the receiver's), protocol (its version of Mimvox does not fit this one), busy (it works for another computer), lost (the connection broke); null while connected, turned off or before the first try",
+                  "description": "Why it is not connected: unreachable (that computer is off, asleep or in another network), closed (it is on, but no Mimvox waits for work there), firewall (it is on and gives no answer: a firewall is in the way, or on Windows no Mimvox waits there), silent (no answer from outside this network: off, or a firewall), not_allowed (this computer does not let Mimvox reach it), refused (the code is not the receiver's), protocol (its version of Mimvox does not fit this one), busy (it works for another computer), lost (the connection broke), needs_licence (another computer is turned on, but this one runs in Personal mode); null while connected, turned off or before the first try",
                   "enum": [
                     "unreachable",
                     "closed",
@@ -9946,6 +9948,7 @@
                     "protocol",
                     "busy",
                     "lost",
+                    "needs_licence",
                     null
                   ]
                 },
@@ -10117,7 +10120,7 @@
                     "string",
                     "null"
                   ],
-                  "description": "Why it is not connected: unreachable (that computer is off, asleep or in another network), closed (it is on, but no Mimvox waits for work there), firewall (it is on and gives no answer: a firewall is in the way, or on Windows no Mimvox waits there), silent (no answer from outside this network: off, or a firewall), not_allowed (this computer does not let Mimvox reach it), refused (the code is not the receiver's), protocol (its version of Mimvox does not fit this one), busy (it works for another computer), lost (the connection broke); null while connected, turned off or before the first try",
+                  "description": "Why it is not connected: unreachable (that computer is off, asleep or in another network), closed (it is on, but no Mimvox waits for work there), firewall (it is on and gives no answer: a firewall is in the way, or on Windows no Mimvox waits there), silent (no answer from outside this network: off, or a firewall), not_allowed (this computer does not let Mimvox reach it), refused (the code is not the receiver's), protocol (its version of Mimvox does not fit this one), busy (it works for another computer), lost (the connection broke), needs_licence (another computer is turned on, but this one runs in Personal mode); null while connected, turned off or before the first try",
                   "enum": [
                     "unreachable",
                     "closed",
@@ -10128,6 +10131,7 @@
                     "protocol",
                     "busy",
                     "lost",
+                    "needs_licence",
                     null
                   ]
                 },
@@ -10261,6 +10265,10 @@
             "type": "string",
             "description": "ISO 639-1 language of the text"
           },
+          "commercial": {
+            "type": "boolean",
+            "description": "The host runs in Commercial mode: nothing that is for non-commercial use only makes the block, whatever mode this engine runs in"
+          },
           "reference": {
             "type": "string",
             "description": "Absolute path of the voice's clip"
@@ -10324,6 +10332,7 @@
           "backend",
           "text",
           "lang",
+          "commercial",
           "reference",
           "out"
         ]
@@ -10636,7 +10645,7 @@
                     "string",
                     "null"
                   ],
-                  "description": "Why it is not connected: unreachable (that computer is off, asleep or in another network), closed (it is on, but no Mimvox waits for work there), firewall (it is on and gives no answer: a firewall is in the way, or on Windows no Mimvox waits there), silent (no answer from outside this network: off, or a firewall), not_allowed (this computer does not let Mimvox reach it), refused (the code is not the receiver's), protocol (its version of Mimvox does not fit this one), busy (it works for another computer), lost (the connection broke); null while connected, turned off or before the first try",
+                  "description": "Why it is not connected: unreachable (that computer is off, asleep or in another network), closed (it is on, but no Mimvox waits for work there), firewall (it is on and gives no answer: a firewall is in the way, or on Windows no Mimvox waits there), silent (no answer from outside this network: off, or a firewall), not_allowed (this computer does not let Mimvox reach it), refused (the code is not the receiver's), protocol (its version of Mimvox does not fit this one), busy (it works for another computer), lost (the connection broke), needs_licence (another computer is turned on, but this one runs in Personal mode); null while connected, turned off or before the first try",
                   "enum": [
                     "unreachable",
                     "closed",
@@ -10647,6 +10656,7 @@
                     "protocol",
                     "busy",
                     "lost",
+                    "needs_licence",
                     null
                   ]
                 },

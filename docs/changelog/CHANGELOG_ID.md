@@ -115,8 +115,9 @@
   ucapan untuk komputer ini, sehingga buku, sulih suara, atau teks panjang dikerjakan di beberapa sekaligus. Di komputer
   lain itu, nyalakan **Bantu Mimvox lain**, lalu tempel alamat yang ditampilkannya di sini, di **Pengaturan** >
   **Komputer lain**. Teks dan klip suara dikirim ke sana melalui koneksi terenkripsi. Jika komputer itu hilang,
-  pekerjaan berlanjut di sini. Kedua komputer memberi tahu jika firewall mungkin menghalangi. Berfungsi dalam mode
-  Pribadi.
+  pekerjaan berlanjut di sini. Kedua komputer memberi tahu jika firewall mungkin menghalangi. Untuk memakai komputer
+  lain, komputer ini memerlukan lisensi komersial: satu cukup untuk berapa pun jumlahnya, dan komputer yang membantu
+  tidak memerlukannya. Kartu grafis kedua tidak memerlukan lisensi.
 * **Bantuan dari komputer tanpa layar:** `mimvox-server receive` melakukan hal yang sama di server, begitu pula image
   Docker.
 

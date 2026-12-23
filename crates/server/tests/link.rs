@@ -38,6 +38,10 @@ struct Link {
 
 impl Link {
     async fn start(dir: &Path, address: &str) -> Self {
+        Self::start_with(dir, json!({ "address": address })).await
+    }
+
+    async fn start_with(dir: &Path, first: Value) -> Self {
         let mut child = Command::new(env!("CARGO_BIN_EXE_mimvox-server"))
             .args(["--data-dir", dir.join("data").to_str().unwrap(), "link"])
             .env("MIMVOX_RUNTIME", dir.join("runtime.toml"))
@@ -52,7 +56,7 @@ impl Link {
         let mut link =
             Link { stdin: child.stdin.take(), lines: BufReader::new(child.stdout.take().unwrap()).lines(), child };
         assert_eq!(link.said().await, json!({ "event": "ready" }));
-        link.tell(json!({ "address": address })).await;
+        link.tell(first).await;
         link
     }
 
@@ -93,7 +97,8 @@ fn folder() -> tempfile::TempDir {
 
 fn block(dir: &Path, id: u64, text: &str) -> Value {
     json!({
-        "id": id, "op": "synth", "backend": "chatterbox", "text": text, "lang": "en", "params": {},
+        "id": id, "op": "synth", "backend": "chatterbox", "text": text, "lang": "en",
+        "commercial": true, "params": {},
         "reference": dir.join("clip.wav"), "out": dir.join(format!("{id}.wav")),
     })
 }
@@ -136,6 +141,36 @@ async fn another_card_of_this_computer_makes_blocks() {
         .await
         .unwrap()
         .expect("the engine of the card ended with the link");
+}
+
+#[tokio::test]
+async fn another_card_runs_in_the_mode_of_the_host_or_not_at_all() {
+    let dir = folder();
+    for commercial in [json!(null), json!(427193)] {
+        let first = json!({ "address": "mimvox-card://1", "commercial": commercial });
+        let mut link = Link::start_with(dir.path(), first).await;
+        link.state(|s| s["models"].as_array().is_some_and(|m| !m.is_empty())).await;
+        link.ends().await;
+    }
+    std::fs::write(dir.path().join("data/cards/1/personal"), "").unwrap();
+    let mut link = Link::start_with(dir.path(), json!({ "address": "mimvox-card://1", "commercial": 427193 })).await;
+    let state = link.said().await;
+    assert_eq!((&state["connected"], &state["reason"]), (&json!(false), &json!("unreachable")));
+    link.ends().await;
+}
+
+#[tokio::test]
+async fn a_block_says_what_mode_it_is_for() {
+    let dir = folder();
+    let mut link = Link::start(dir.path(), "mimvox-card://1").await;
+    link.state(|s| s["models"].as_array().is_some_and(|m| !m.is_empty())).await;
+    link.tell(block(dir.path(), 1, "one")).await;
+    assert_eq!(link.said().await["ok"], true);
+    link.ends().await;
+    let asked = std::fs::read_to_string(dir.path().join("data/cards/1/asked")).unwrap();
+    let asked = asked.lines().map(|line| serde_json::from_str::<Value>(line).unwrap());
+    let blocks: Vec<Value> = asked.filter(|a| a[0] == "block.synth").map(|a| a[1]["commercial"].clone()).collect();
+    assert_eq!(blocks, [json!(true)]);
 }
 
 fn config(dir: &Path, data: &str) -> EngineConfig {

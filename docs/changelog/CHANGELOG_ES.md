@@ -110,7 +110,9 @@
   voz para este, de modo que un libro, un doblaje o un texto largo se hace en varios a la vez. En el otro ordenador,
   activa **Ayudar a otro Mimvox** y pega aquí la dirección que muestra, en **Ajustes** > **Otros ordenadores**. Los
   textos y el clip de la voz le llegan por una conexión cifrada. Si desaparece, el trabajo sigue aquí. Los dos
-  ordenadores avisan cuando un firewall puede impedirlo. Funciona en el modo personal.
+  ordenadores avisan cuando un firewall puede impedirlo. Para usar otros ordenadores, este necesita la licencia
+  comercial: una basta para todos los que quieras, y los que ayudan no necesitan ninguna. Una segunda tarjeta gráfica no
+  necesita licencia.
 * **Ayuda de un ordenador sin pantalla:** `mimvox-server receive` hace lo mismo en un servidor, igual que la imagen de
   Docker.
 

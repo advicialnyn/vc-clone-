@@ -1036,6 +1036,8 @@ pub fn view(s: &AppState, cx: &mut Cx<AppState>) -> El {
             .instant_entrances()
             .child(page),
     );
+    let window_h = cx.layout_with("root", |r| r[3]);
+    s.receivers.short.set(window_h.is_some_and(|h| h < 720.0));
     // Header, background and glass panels are cached textures (`El::cache`): uncached, hovering across the window
     // on a 165 Hz display drew whole frames at 36 W on the GPU against 12 W idle.
     let overlays = overlays(s, p);
@@ -1053,7 +1055,6 @@ pub fn view(s: &AppState, cx: &mut Cx<AppState>) -> El {
         root = root.radius(WINDOW_RADIUS).clip_rounded(WINDOW_RADIUS);
     }
     // The video's picture floats over the page, under every menu and dialog.
-    let window_h = cx.layout_with("root", |r| r[3]);
     let row_h = window_h.zip(cx.layout_with(super::editor::TOOLBAR, |r| r[1])).map(|(all, top)| all - top);
     for layer in super::playbar::overlay(s, p, row_h) {
         root = root.child(layer);

@@ -18,6 +18,8 @@ const PIPE: usize = 1 << 18;
 /// Another card of this computer: an engine that sees only that card, behind the same connection as another computer.
 pub struct Card {
     cfg: EngineConfig,
+    /// The licence that the engine of this link runs under.
+    commercial: Option<u32>,
     engine: Option<(DropGuard, JoinHandle<()>)>,
 }
 
@@ -34,20 +36,20 @@ fn visible(runtime: &toml::Table) -> anyhow::Result<&'static str> {
 
 impl Card {
     /// Changes the environment of this process, so it must be its only thread.
-    pub fn new(data_dir: &FullPath, n: u32) -> anyhow::Result<Self> {
+    pub fn new(data_dir: &FullPath, n: u32, commercial: Option<u32>) -> anyhow::Result<Self> {
         let mut cfg = EngineConfig::discover_in(Some(data_dir.clone()))?;
         cfg.data_dir = data_dir.join("cards").child(n.to_string())?;
         let variable = visible(&cfg.runtime_toml.read_to_string()?.parse()?)?;
         // SAFETY: no other thread runs yet.
         unsafe { std::env::set_var(variable, n.to_string()) };
-        Ok(Self { cfg, engine: None })
+        Ok(Self { cfg, commercial, engine: None })
     }
 
     pub async fn connect(&mut self, folder: Folder) -> Result<(Sender, Receiver), Why> {
         self.stop().await;
         let (hub, mut exits) = Hub::new();
         let mut events = hub.subscribe();
-        let options = SpawnOptions { own_process_group: true, commercial: None };
+        let options = SpawnOptions { own_process_group: true, commercial: self.commercial };
         match EngineClient::spawn_with(&self.cfg, hub.sink(), options) {
             Ok(engine) => hub.attach(engine),
             Err(e) => {
@@ -61,9 +63,20 @@ impl Card {
         let (started, ready) = tokio::sync::oneshot::channel();
         let task = tokio::spawn({
             let (end, code, data_dir) = (end.clone(), code.clone(), self.cfg.data_dir.clone());
+            let commercial = self.commercial.is_some();
             async move {
                 let serve = async {
-                    while events.recv().await.is_ok_and(|e| e.event != "ready") {}
+                    let runs = loop {
+                        match events.recv().await {
+                            Ok(event) if event.event == "ready" => break event.data["commercial"] == true,
+                            Ok(_) => {}
+                            Err(_) => return,
+                        }
+                    };
+                    if runs != commercial {
+                        eprintln!("mimvox-server link: the engine of the card runs in the wrong mode");
+                        return;
+                    }
                     let _ = started.send(());
                     serve_one(far, &code, computer_name(), &data_dir, Bridge::start(hub.clone())).await;
                 };

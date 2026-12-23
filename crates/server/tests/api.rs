@@ -211,7 +211,9 @@ async fn health_and_rpc() {
 
     let address = json!({ "address": "mimvox://192.0.2.1:7862/AAAAA-AAAAA-AAAAA-AAAAA-AAAAA-A" });
     let (status, body) = server.rpc("receivers.add", address).await;
-    assert_eq!((status, &body["receivers"][0]["address"]), (StatusCode::OK, &json!("mimvox://192.0.2.1:7862")));
+    assert_eq!((status, &body["reason"]), (StatusCode::BAD_REQUEST, &json!("needs_licence")));
+    let (status, body) = server.rpc("receivers.add", json!({ "address": "mimvox-card://1" })).await;
+    assert_eq!((status, &body["receivers"][0]["address"]), (StatusCode::OK, &json!("mimvox-card://1")));
 
     let (status, body) = server.rpc("tts.generate", json!({ "voice_id": "nobody", "text": "Hi." })).await;
     assert_eq!(status, StatusCode::NOT_FOUND);

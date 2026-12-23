@@ -67,8 +67,6 @@ pub enum Failure {
     PortInUse(u16),
     PortDenied(u16),
     PortUnusable(u16),
-    /// The engine runs in Commercial mode; it listens again when the engine does not.
-    Commercial,
 }
 
 type Report = Arc<dyn Fn(Status) + Send + Sync>;
@@ -105,33 +103,18 @@ impl Running {
 }
 
 async fn control(bridge: Bridge, mut rx: mpsc::UnboundedReceiver<Option<Listen>>, report: Report) {
-    let mut commercial = bridge.commercial();
-    let mut want: Option<Listen> = None;
     let mut current: Option<Running> = None;
-    loop {
-        tokio::select! {
-            newer = rx.recv() => match newer {
-                Some(newer) => want = newer,
-                None => break,
-            },
-            Ok(()) = commercial.changed() => {
-                if want.is_none() {
-                    continue;
-                }
-            }
-        }
+    while let Some(mut want) = rx.recv().await {
         while let Ok(newer) = rx.try_recv() {
             want = newer;
         }
-        let blocked = *commercial.borrow_and_update();
-        let target = want.clone().filter(|_| !blocked);
-        if target.is_some() && current.as_ref().map(|c| &c.listen) == target.as_ref() {
+        if want.is_some() && current.as_ref().map(|c| &c.listen) == want.as_ref() {
             continue;
         }
         if let Some(run) = current.take() {
             run.stop().await;
         }
-        match target {
+        match want {
             Some(listen) => match bind(listen.port) {
                 Ok((listener, addr)) => {
                     let stop = CancellationToken::new();
@@ -146,7 +129,6 @@ async fn control(bridge: Bridge, mut rx: mpsc::UnboundedReceiver<Option<Listen>>
                 }
                 Err(failure) => report(Status::Failed(failure)),
             },
-            None if want.is_some() => report(Status::Failed(Failure::Commercial)),
             None => report(Status::Off),
         }
     }
@@ -537,7 +519,7 @@ async fn fail(tx: &Tx, id: u64, code: &str, message: &str, reason: Option<&str>)
 /// The engine's request: what the host asked for with the paths of this computer, and no path of the host's.
 fn with_paths(asked: &Value, placed: &Placed, out: &FullPath) -> Value {
     let mut params = serde_json::Map::new();
-    for key in ["backend", "text", "lang", "params"] {
+    for key in ["backend", "text", "lang", "commercial", "params"] {
         if let Some(value) = asked.get(key) {
             params.insert(key.into(), value.clone());
         }
@@ -647,13 +629,15 @@ mod tests {
         let dir = FullPath::full(std::env::temp_dir()).unwrap();
         let placed = Placed { reference: dir.join("reference.wav"), timbre: None };
         let asked = json!({
-            "backend": "chatterbox", "text": "Hi", "lang": "en", "out": "/etc/x", "reference": "/etc/passwd",
+            "backend": "chatterbox", "text": "Hi", "lang": "en", "commercial": true, "out": "/etc/x",
+            "reference": "/etc/passwd",
             "timbre": "/etc/passwd", "more": 1,
             "params": { "temperature": 0.7, "timbre": "/etc/passwd", "out_path": "/etc/x" },
         });
         let params = with_paths(&asked, &placed, &dir.join("made.wav"));
         assert!(!params.to_string().contains("/etc/"), "{params}");
         assert_eq!(params["params"], json!({ "temperature": 0.7 }));
+        assert_eq!(params["commercial"], true);
         assert_eq!(params["reference"], dir.join("reference.wav").display().to_string());
         assert!(params.get("timbre").is_none() && params.get("more").is_none());
     }

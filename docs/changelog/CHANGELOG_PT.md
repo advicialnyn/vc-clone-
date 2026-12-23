@@ -107,7 +107,9 @@
   fala para este, e assim um livro, uma dublagem ou um texto longo é feito em vários ao mesmo tempo. No outro
   computador, ative **Ajudar outro Mimvox** e cole aqui o endereço que ele mostra, em **Configurações** > **Outros
   computadores**. Os textos e o clipe da voz vão para ele por uma conexão criptografada. Se ele sumir, o trabalho
-  continua aqui. Os dois computadores avisam quando um firewall pode estar atrapalhando. Funciona no modo pessoal.
+  continua aqui. Os dois computadores avisam quando um firewall pode estar atrapalhando. Para usar outros computadores,
+  este precisa da licença comercial: uma basta para quantos você quiser, e os que ajudam não precisam de nenhuma. Uma
+  segunda placa de vídeo não precisa de licença.
 * **Ajuda de um computador sem tela:** `mimvox-server receive` faz o mesmo em um servidor, assim como a imagem Docker.
 
 ## 0.13.3

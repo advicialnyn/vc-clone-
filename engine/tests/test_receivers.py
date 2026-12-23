@@ -15,6 +15,7 @@ from test_lanes import Voice
 CODE = "0123456789ABCDEFGHJKMNPQRS"
 LINE = f"mimvox://192.168.0.7:7862/{CODE}"
 PLACE = "mimvox://192.168.0.7:7862"
+NUMBER = 427193
 
 LINK = r"""
 import json, struct, sys, wave
@@ -117,6 +118,7 @@ class Ctx:
 
 @pytest.fixture
 def run(tmp_path, monkeypatch):
+    licence.load(NUMBER)
     program = tmp_path / "link.py"
     program.write_text(LINK, encoding="utf-8")
     monkeypatch.setenv("MIMVOX_LINK", str(program))
@@ -343,6 +345,7 @@ def test_a_block_goes_there_and_back(run, tmp_path):
         "backend": "chatterbox",
         "text": "Hello.",
         "lang": "en",
+        "commercial": True,
         "reference": str(tmp_path / "reference.wav"),
         "params": {
             "temperature": 0.6,
@@ -622,21 +625,87 @@ def test_a_link_is_not_stopped_to_make_room_for_a_model(run):
     run(body)
 
 
-def test_commercial_mode_and_a_build_without_the_link_have_none(run, tmp_path, monkeypatch):
-    (tmp_path / "receivers.json").write_text(
-        json.dumps({"receivers": [{"id": "a", "address": LINE, "on": True}]}), encoding="utf-8"
-    )
+def keep(tmp_path, *lines, on=True):
+    kept = [{"id": f"r{i}", "address": line, "on": on} for i, line in enumerate(lines)]
+    (tmp_path / "receivers.json").write_text(json.dumps({"receivers": kept}), encoding="utf-8")
+
+
+def test_a_build_without_the_link_has_none(run, tmp_path, monkeypatch):
+    keep(tmp_path, LINE)
 
     async def body(ctx, where):
         assert await receivers.receivers_list(ctx, {}) == {"receivers": [], "cards": []}
         with pytest.raises(EngineError) as refused:
             await receivers.receivers_add(ctx, {"address": LINE})
-        assert where.receivers == []
         return refused.value
 
-    licence.load(7)
-    assert run(body).reason == "commercial"
-    licence.load(None)
     monkeypatch.delenv("MIMVOX_LINK")
     assert run(body).code == "not_ready"
     assert not (tmp_path / "link.log").exists()
+
+
+def test_other_computers_need_the_licence(run, tmp_path):
+    async def body(ctx, where):
+        for asked in (
+            receivers.receivers_add(ctx, {"address": LINE}),
+            receivers.receivers_add(ctx, {"address": LINE.replace("0.7", "0.8")}),
+            receivers.receivers_set(ctx, {"id": "r0", "on": True}),
+            receivers.receivers_set(ctx, {"id": "r0", "on": True, "name": "Attic"}),
+        ):
+            with pytest.raises(EngineError) as refused:
+                await asked
+            assert (refused.value.code, refused.value.reason) == ("bad_request", "needs_licence")
+        assert where.receivers == []
+        assert await make(where, tmp_path, "one", Voice(cpu=True)) == "host:one"
+        listed = await receivers.receivers_list(ctx, {})
+        named = await receivers.receivers_set(ctx, {"id": "r0", "name": "Attic"})
+        off = await receivers.receivers_set(ctx, {"id": "r0", "on": False})
+        none = await receivers.receivers_remove(ctx, {"id": "r0"})
+        return [listed["receivers"][0], named["receivers"][0], off["receivers"][0]], none["receivers"]
+
+    keep(tmp_path, LINE)
+    licence.load(None)
+    shown, none = run(body)
+    assert [(r["on"], r["connected"], r["reason"]) for r in shown] == [
+        (True, False, "needs_licence"),
+        (True, False, "needs_licence"),
+        (False, False, None),
+    ]
+    assert (shown[1]["name"], none) == ("Attic", [])
+    assert not (tmp_path / "link.log").exists()
+
+
+def test_when_the_licence_ends_the_list_stays_and_the_work_goes_on_here(run, tmp_path):
+    async def with_it(ctx, where):
+        await receivers.receivers_add(ctx, {"address": LINE})
+        await ctx.until(connected)
+        return await make(where, tmp_path, "one", Voice(cpu=True))
+
+    async def without(ctx, where):
+        return await make(where, tmp_path, "two", Voice(cpu=True)), await receivers.receivers_list(ctx, {})
+
+    async def again(ctx, where):
+        await ctx.until(connected)
+        return await make(where, tmp_path, "three", Voice(cpu=True))
+
+    assert run(with_it) == "far:one"
+    kept = (tmp_path / "receivers.json").read_bytes()
+    licence.load(None)
+    made, listed = run(without)
+    assert (made, listed["receivers"][0]["reason"]) == ("host:two", "needs_licence")
+    assert (tmp_path / "receivers.json").read_bytes() == kept
+    licence.load(NUMBER)
+    assert run(again) == "far:three"
+
+
+@pytest.mark.parametrize("number", [None, NUMBER])
+def test_a_second_card_needs_no_licence_and_gets_the_mode(run, tmp_path, number):
+    async def body(ctx, where):
+        await receivers.receivers_add(ctx, {"address": "mimvox-card://1"})
+        await ctx.until(connected)
+        return await make(where, tmp_path, "one", Voice(cpu=True))
+
+    licence.load(number)
+    assert run(body) == "far:one"
+    first, block = log(tmp_path)[:2]
+    assert (first["commercial"], block["commercial"]) == (number, number is not None)

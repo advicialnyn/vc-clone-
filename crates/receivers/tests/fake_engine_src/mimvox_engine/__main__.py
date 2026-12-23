@@ -17,7 +17,7 @@ def main() -> int:
     args = sys.argv[1:]
     data = Path(args[args.index("--data-dir") + 1])
     shutil.rmtree(data / "tmp", ignore_errors=True)
-    hello = {"version": "fake", "commercial": (data / "commercial").is_file()}
+    hello = {"version": "fake", "commercial": "--commercial" in args and not (data / "personal").is_file()}
     card = f"Fake card {os.environ.get('CUDA_VISIBLE_DEVICES', '')}".strip()
     state = {"device": card, "models": [{"id": "chatterbox", "status": "idle"}], "busy": False}
     waiting = None

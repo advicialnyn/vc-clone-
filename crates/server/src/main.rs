@@ -106,7 +106,7 @@ fn run(cli: Cli) -> anyhow::Result<()> {
         Some(Command::Link) => return mimvox_receivers::link::run(&data_dir),
         Some(Command::Receive(options)) => {
             let runtime = tokio::runtime::Builder::new_multi_thread().enable_all().build()?;
-            return runtime.block_on(receive::run(options, data_dir, named));
+            return runtime.block_on(receive::run(options, data_dir));
         }
         None if cli.show_token => return show_token(&data_dir),
         None => {}

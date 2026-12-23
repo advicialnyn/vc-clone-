@@ -7,6 +7,7 @@ use serde_json::Value;
 use crate::licence::quoted;
 
 const GUIDE: &str = "https://github.com/tarpetos/mimvox/blob/master/docs/usage.md#on-a-server";
+const NO_SPEECH: &str = "it cannot speak text";
 
 /// What the Docker image installs. Only the image sets the variable, so it also tells the image from other places.
 pub fn image_parts() -> Option<String> {
@@ -15,12 +16,23 @@ pub fn image_parts() -> Option<String> {
 
 /// For the commands, which run no engine: by what setup wrote down. `None` too when that cannot be read.
 pub fn missing_in_setup(data_dir: &FullPath) -> Option<String> {
+    let allowed = missing(data_dir)?;
+    Some(advice(NO_SPEECH, &allowed, &[], data_dir))
+}
+
+/// The host of a receiver runs in Commercial mode.
+pub fn missing_for_a_host(data_dir: &FullPath) -> Option<String> {
+    let allowed = missing(data_dir)?;
+    Some(advice("the other computer sends it no work", &allowed, &[], data_dir))
+}
+
+fn missing(data_dir: &FullPath) -> Option<Vec<String>> {
     let runtime = EngineConfig::discover_in(Some(data_dir.clone())).ok()?.runtime_toml.read_to_string().ok()?;
     let runtime: toml::Table = runtime.parse().ok()?;
     let installed = runtime.get("setup")?.get("components")?.as_array()?;
     let allowed = mimvox_api::commercial_voice_models();
     let found = installed.iter().filter_map(toml::Value::as_str).any(|c| allowed.iter().any(|a| a == c));
-    (!found).then(|| advice(&allowed, &[], data_dir))
+    (!found).then_some(allowed)
 }
 
 pub fn missing_in_hello(hello: &Value, data_dir: &FullPath) -> Option<String> {
@@ -30,10 +42,10 @@ pub fn missing_in_hello(hello: &Value, data_dir: &FullPath) -> Option<String> {
     let allowed = mimvox_api::commercial_voice_models();
     let off = hello["components_off"].as_array().into_iter().flatten().filter_map(Value::as_str);
     let off: Vec<&str> = off.filter(|c| allowed.iter().any(|a| a == c)).collect();
-    Some(advice(&allowed, &off, data_dir))
+    Some(advice(NO_SPEECH, &allowed, &off, data_dir))
 }
 
-fn advice(allowed: &[String], off: &[&str], data_dir: &FullPath) -> String {
+fn advice(so: &str, allowed: &[String], off: &[&str], data_dir: &FullPath) -> String {
     let first = allowed.first().map_or("", String::as_str);
     let way = if !off.is_empty() {
         format!(
@@ -57,7 +69,7 @@ fn advice(allowed: &[String], off: &[&str], data_dir: &FullPath) -> String {
         }
     };
     format!(
-        "warning: there is no voice model that Commercial mode can use, so it cannot speak text. It can use: {}. {way}",
+        "warning: there is no voice model that Commercial mode can use, so {so}. It can use: {}. {way}",
         allowed.join(", ")
     )
 }

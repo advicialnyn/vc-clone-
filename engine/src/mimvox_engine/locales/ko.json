@@ -116,7 +116,7 @@
   "licence.no_model": "상업적으로 사용할 수 있는 음성 모델 중 {language}을(를) 말하는 모델이 없습니다.",
   "licence.voice": "이 목소리는 비상업적 용도로만 사용할 수 있는 음성으로 만들었습니다. 상업 모드에서 녹음하거나 다시 만드십시오.",
   "receivers.address": "다른 Mimvox의 주소가 아닙니다. 다른 컴퓨터의 Mimvox에 표시된 줄 전체를 복사하십시오.",
-  "receivers.commercial": "다른 컴퓨터는 개인용 모드에서만 도울 수 있습니다.",
+  "receivers.needs_licence": "다른 컴퓨터의 도움을 받으려면 상업용 라이선스가 필요합니다. 사용하려면 상업용 모드로 전환하세요.",
   "receivers.unknown": "이 컴퓨터는 더 이상 목록에 없습니다.",
   "receivers.unavailable": "이 버전의 Mimvox에서는 다른 컴퓨터를 사용할 수 없습니다.",
   "media.delete_failed": "결과를 삭제하지 못했습니다. 이 파일을 사용하는 프로그램을 닫고 다시 시도하십시오.",

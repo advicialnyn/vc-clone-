@@ -27,6 +27,7 @@ class SynthParams:
     reference_text: str | None = None
     style: str | None = None  # a style mark the model uses, for the whole text
     timbre: str | Path | None = None  # dots.tts: speak in this clip's voice, with the reference's pronunciation
+    auto_stress: bool = True  # False: no Ukrainian stress from HolosTTS's dictionary, whatever the environment says
 
 
 class TtsBackend(abc.ABC):
@@ -57,6 +58,9 @@ class TtsBackend(abc.ABC):
     def blocked(self) -> bool:
         """Its own licence forbids the commercial use the engine runs for."""
         return components.blocked(self.component or self.name)
+
+    def personal_only(self) -> bool:
+        return (self.component or self.name) in licence.BLOCKED
 
     def check_allowed(self) -> None:
         if self.blocked():

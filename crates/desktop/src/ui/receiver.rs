@@ -2,7 +2,6 @@ use std::net::IpAddr;
 use std::sync::Mutex;
 use std::time::Duration;
 
-use mimvox_licence::Mode;
 use mimvox_receivers::address::{self as pairing, Code};
 use mimvox_receivers::firewall::{self, Allowed, Firewall};
 use mimvox_receivers::receiver::{self as listener, Failure, Listen, Receiver, Status};
@@ -11,7 +10,7 @@ use rune::{Align, Cx, El, ScrollSpec, Tx, col, el, row, text};
 use serde_json::{Value, json};
 
 use super::components::{Button, Tone, badge, glass_card, icon_el, icons, segmented, switch};
-use super::setuprun::{self, SPEECH_MODELS};
+use super::setuprun;
 use super::shell::{self, EngineStatus};
 use super::theme::{self, Palette, radius, ty};
 use super::voices::kit;
@@ -86,9 +85,9 @@ pub fn on(s: &AppState) -> bool {
     s.receiver.on
 }
 
-/// The parts of setup a receiver uses beside the engine.
+/// The parts of setup a receiver uses beside the engine: a host is in Commercial mode and sends no other model's work.
 pub fn needs(id: &str) -> bool {
-    SPEECH_MODELS.contains(&id) || id == "ukrainian"
+    licence::allowed(id)
 }
 
 pub fn working(s: &AppState) -> bool {
@@ -103,10 +102,6 @@ fn worked_within(s: &AppState, seconds: f64) -> bool {
     s.receiver.worked_at.is_some_and(|at| s.shell.now < at + seconds)
 }
 
-fn commercial(s: &AppState) -> bool {
-    licence::mode(s) != Mode::Personal
-}
-
 fn choose(s: &mut AppState, on: bool) {
     if s.receiver.on == on {
         return;
@@ -117,10 +112,11 @@ fn choose(s: &mut AppState, on: bool) {
     setuprun::measure_again(s);
 }
 
-/// The model for all 70 languages is ticked first; one is enough to help.
+/// The model that Auto takes for most languages is ticked first; one is enough to help.
 fn others() -> Vec<String> {
+    const FIRST: &str = "zonos";
     let parts = setuprun::COMPONENTS.iter().map(|c| c.id);
-    parts.filter(|id| !["speech", "omnivoice"].contains(id)).map(str::to_owned).collect()
+    parts.filter(|id| !["speech", FIRST].contains(id)).map(str::to_owned).collect()
 }
 
 /// The app starts in the mode it was closed in.
@@ -134,9 +130,6 @@ pub fn restore(s: &mut AppState) {
 }
 
 fn cannot_turn_on(s: &AppState) -> Option<String> {
-    if commercial(s) {
-        return Some(t("receiver.commercial"));
-    }
     // The queue's text is read to its end; the next one waits until the mode is left.
     modules::busy_job(s).filter(|_| !modules::only_an_item(s))
 }
@@ -225,7 +218,6 @@ fn wanted(s: &AppState) -> bool {
     on(s)
         && s.onboarding.runtime_present
         && !licence::reading(s)
-        && !commercial(s)
         && !matches!(s.shell.engine, EngineStatus::Idle)
         && super::api::blocked(s).is_none()
 }
@@ -403,7 +395,7 @@ pub fn settings_row(s: &AppState, p: Palette) -> Option<El> {
 
 /// First setup: what this computer is for.
 pub fn setup_choice(s: &AppState, p: Palette) -> Option<El> {
-    if commercial(s) || s.onboarding.runtime_present || s.setup.phase != setuprun::Phase::Idle {
+    if s.onboarding.runtime_present || s.setup.phase != setuprun::Phase::Idle {
         return None;
     }
     let option = |key: &'static str, glyph, title: String, what: String, choice: bool| {
@@ -483,10 +475,6 @@ fn look(s: &AppState) -> Look {
     let broken =
         |tone, title: String, detail: String| Look { link: Link::Broken(tone), title, detail, act: Act::TryAgain };
     let failed = |detail| broken(Tone::Danger, t("receiver.cannot_connect"), detail);
-    if commercial(s) {
-        let look = broken(Tone::Warning, t("receiver.not_ready"), t("receiver.commercial"));
-        return Look { act: Act::Nothing, ..look };
-    }
     if s.receiver.code_failed {
         return failed(t("receiver.code_unsaved"));
     }
@@ -559,7 +547,7 @@ fn status(s: &AppState, p: Palette) -> El {
         if no_card { t("receiver.no_card") } else { d.name.clone().unwrap_or_default() }
     });
     let (name, detail, there) = match &s.receiver.status {
-        Status::Connected { name } | Status::Working { name } if !commercial(s) => (name.clone(), String::new(), true),
+        Status::Connected { name } | Status::Working { name } => (name.clone(), String::new(), true),
         _ if look.link == Link::Dots => (t("receiver.other_computer"), t("receiver.waiting_short"), false),
         _ => (t("receiver.other_computer"), String::new(), false),
     };
@@ -665,27 +653,35 @@ fn new_code_ask(p: Palette) -> El {
 }
 
 fn models_card(s: &AppState, p: Palette) -> El {
-    let models = setuprun::COMPONENTS.iter().filter(|c| needs(c.id) && modules::status(s, c.id) == modules::Status::On);
-    let models = models.map(|c| badge(p, &c.label(), Tone::Neutral));
+    let useful = || setuprun::COMPONENTS.iter().filter(|c| needs(c.id));
+    let models: Vec<El> = useful()
+        .filter(|c| modules::status(s, c.id) == modules::Status::On)
+        .map(|c| badge(p, &c.label(), Tone::Neutral))
+        .collect();
+    let none = models.is_empty().then(|| {
+        let names: Vec<String> = useful().map(|c| c.label()).collect();
+        text(tf("receiver.no_model", &[("models", &names.join(", "))])).font(ty::BODY).color(p.warn).wrap().pt(8.0)
+    });
     let change = Button::new(t("settings.modules")).small().key("receiver-modules").on_press_tx(settings::open_modules);
-    kit::card(&p).key("receiver-models").child(
-        row()
-            .w_full()
-            .gap(14.0)
-            .center_y()
-            .child(text(t("receiver.models")).font(ty::TITLE).color(p.text))
-            .child(row().w(0.0).grow(1.0).gap(8.0).flex_wrap().children(models))
-            .child(change.build(p)),
-    )
+    kit::card(&p)
+        .key("receiver-models")
+        .child(
+            row()
+                .w_full()
+                .gap(14.0)
+                .center_y()
+                .child(text(t("receiver.models")).font(ty::TITLE).color(p.text))
+                .child(row().w(0.0).grow(1.0).gap(8.0).flex_wrap().children(models))
+                .child(change.build(p)),
+        )
+        .children(none)
 }
 
 pub fn view(s: &AppState, cx: &mut Cx<AppState>) -> El {
     let p = theme::palette(s, cx);
     let leave = Button::new(t("receiver.leave")).secondary().key("receiver-leave").on_press(leave).build(p);
-    let mut page = col().w_full().max_w(660.0).gap(16.0).items_center().child(status(s, p));
-    if !commercial(s) {
-        page = page.children(address_card(s, p)).child(models_card(s, p));
-    }
+    let page = col().w_full().max_w(660.0).gap(16.0).items_center().child(status(s, p));
+    let page = page.children(address_card(s, p)).child(models_card(s, p));
     // The room left over goes above and below.
     col()
         .w_full()
@@ -705,7 +701,7 @@ fn scene(s: &mut AppState, status: Status) {
     s.receiver.on = true;
     s.screen = Screen::Receiver;
     s.onboarding.device = super::onboarding::device("cuda", "NVIDIA GeForce RTX 4070", 12.0);
-    s.shell.components = Some(["speech", "omnivoice", "voxcpm", "chatterbox", "qwen"].map(str::to_owned).to_vec());
+    s.shell.components = Some(["speech", "zonos", "voxcpm", "chatterbox", "qwen"].map(str::to_owned).to_vec());
     s.shell.components_off = Vec::new();
     s.receiver.code = Code::parse("0123456789ABCDEFGHJKMNPQRS").ok();
     s.receiver.addresses = vec![IpAddr::from([192, 168, 1, 23])];
@@ -795,9 +791,9 @@ fn scene_no_card(s: &mut AppState) {
     s.onboarding.device = super::onboarding::device("cpu", "CPU", 0.0);
 }
 
-fn scene_commercial(s: &mut AppState) {
+fn scene_no_model(s: &mut AppState) {
     scene_waiting(s);
-    licence::demo(s, true, true);
+    s.shell.components = Some(["speech", "omnivoice"].map(str::to_owned).to_vec());
 }
 
 fn scene_modules(s: &mut AppState) {
@@ -830,7 +826,7 @@ pub fn scenes() -> &'static [super::Scene] {
         ("receiver_start_failed", scene_start_failed),
         ("receiver_code_unsaved", scene_code_unsaved),
         ("receiver_no_card", scene_no_card),
-        ("receiver_commercial", scene_commercial),
+        ("receiver_no_model", scene_no_model),
         ("receiver_modules", scene_modules),
     ]
 }
@@ -879,9 +875,9 @@ mod tests {
         let ticked = |s: &AppState| -> Vec<&str> {
             setuprun::COMPONENTS.iter().map(|c| c.id).filter(|id| !s.setup.left_out.iter().any(|x| x == id)).collect()
         };
-        assert_eq!(ticked(&s), ["speech", "omnivoice"]);
+        assert_eq!(ticked(&s), ["speech", "zonos"]);
         let offered: Vec<_> = setuprun::COMPONENTS.iter().map(|c| c.id).filter(|id| needs(id)).collect();
-        assert_eq!(offered, ["omnivoice", "voxcpm", "chatterbox", "zonos", "dots", "qwen", "ukrainian"]);
+        assert_eq!(offered, ["voxcpm", "chatterbox", "zonos", "dots", "qwen"]);
         choose(&mut s, false);
         assert_eq!(s.setup.left_out, normal);
     }
@@ -949,22 +945,32 @@ mod tests {
     }
 
     #[test]
-    fn a_receiver_does_not_listen_in_commercial_mode_or_before_setup() {
-        let mut s = AppState::default();
-        scene_waiting(&mut s);
-        s.onboarding.runtime_present = true;
-        assert!(wanted(&s));
-        s.onboarding.runtime_present = false;
-        assert!(!wanted(&s));
-        s.onboarding.runtime_present = true;
-        licence::demo(&mut s, true, true);
-        assert!(!wanted(&s));
-        assert!(!has(&keys(s), "receiver-address"));
+    fn a_helper_with_only_models_for_personal_use_says_what_to_install() {
+        let texts = |scene: fn(&mut AppState)| {
+            let mut s = AppState::default();
+            scene(&mut s);
+            crate::ui::language_tests::texts(s)
+        };
+        let why = tf("receiver.no_model", &[("models", &"VoxCPM2, Chatterbox, ZONOS3-Mini, dots.tts, Qwen3-TTS")]);
+        assert!(texts(scene_no_model).contains(&why));
+        assert!(!texts(scene_waiting).contains(&why));
+    }
 
-        let mut s = AppState::default();
-        licence::demo(&mut s, true, true);
-        turn_on(&mut s);
-        assert!(!on(&s));
+    #[test]
+    fn a_receiver_listens_in_either_mode_and_not_before_setup() {
+        for commercial in [false, true] {
+            let mut s = AppState::default();
+            licence::demo(&mut s, commercial, commercial);
+            turn_on(&mut s);
+            assert!(on(&s));
+            scene_waiting(&mut s);
+            licence::demo(&mut s, commercial, commercial);
+            s.onboarding.runtime_present = false;
+            assert!(!wanted(&s));
+            s.onboarding.runtime_present = true;
+            assert!(wanted(&s));
+            assert!(has(&keys(s), "receiver-address"));
+        }
     }
 
     #[test]

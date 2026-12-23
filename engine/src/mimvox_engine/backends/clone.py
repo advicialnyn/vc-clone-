@@ -282,6 +282,7 @@ class WorkerBackend(TtsBackend):
                 **prompt,
                 **({"style": style} if style else {}),
                 **({"timbre": params.timbre} if params.timbre else {}),
+                **({} if params.auto_stress else {"auto_stress": False}),
                 "quality": params.quality,
                 "expressiveness": params.temperature,
             },

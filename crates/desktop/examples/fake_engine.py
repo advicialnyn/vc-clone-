@@ -168,6 +168,10 @@ class BadAddress(Exception):
     pass
 
 
+class NeedsLicence(Exception):
+    pass
+
+
 class Busy(Exception):
     pass
 
@@ -572,6 +576,11 @@ def receivers():
 
 
 def receivers_changed(params, method):
+    card = (params.get("address") or RECEIVERS.get(params.get("id"), {}).get("address", "")).startswith(
+        "mimvox-card://"
+    )
+    if (method == "receivers.add" or params.get("on")) and not card and "--commercial" not in sys.argv:
+        raise NeedsLicence("only with the commercial licence")
     if method == "receivers.add":
         address, _, code = params["address"].removeprefix("mimvox://").partition("/")
         if not code and not params["address"].startswith("mimvox-card://"):
@@ -966,6 +975,8 @@ def handle(data_dir, req):
         send({"id": rid, "error": {"code": "not_found", "message": f"not found: {e}"}})
     except BadAddress as e:
         send({"id": rid, "error": {"code": "bad_request", "message": str(e), "reason": "address"}})
+    except NeedsLicence as e:
+        send({"id": rid, "error": {"code": "bad_request", "message": str(e), "reason": "needs_licence"}})
     except BadRequest as e:
         send({"id": rid, "error": {"code": "bad_request", "message": str(e)}})
     except Busy as e:

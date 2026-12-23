@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use mimvox_api::{EngineExit, Hub};
 use mimvox_engine_client::path::FullPath;
-use mimvox_engine_client::{EngineClient, EngineConfig};
+use mimvox_engine_client::{EngineClient, EngineConfig, SpawnOptions};
 use mimvox_receivers::address::Code;
 use mimvox_receivers::channel::{self, Folder, Incoming, Received};
 use mimvox_receivers::receiver::{Failure, Listen, Receiver, Status};
@@ -45,26 +45,23 @@ struct Setup {
 
 impl Setup {
     async fn new() -> Self {
-        let mut setup = Self::idle(false).await;
+        let mut setup = Self::idle(None).await;
         setup.listen(0);
         setup.port = setup.until_listening().await;
         setup
     }
 
     /// With an engine that runs, not listening yet.
-    async fn idle(commercial: bool) -> Self {
-        let mut setup = Self::without_engine(commercial);
-        setup.start_engine().await;
+    async fn idle(commercial: Option<u32>) -> Self {
+        let mut setup = Self::without_engine();
+        setup.start_engine_as(commercial).await;
         setup
     }
 
-    fn without_engine(commercial: bool) -> Self {
+    fn without_engine() -> Self {
         let dir = tempfile::tempdir().unwrap();
         let data = dir.path().join("data");
         std::fs::create_dir(&data).unwrap();
-        if commercial {
-            std::fs::write(data.join("commercial"), "").unwrap();
-        }
         let runtime = dir.path().join("runtime.toml");
         let python = python().display().to_string().replace('\\', "/");
         std::fs::write(&runtime, format!("[python]\nengine = \"{python}\"\n")).unwrap();
@@ -81,11 +78,19 @@ impl Setup {
     }
 
     async fn start_engine(&mut self) {
+        self.start_engine_as(None).await;
+    }
+
+    async fn start_engine_as(&mut self, commercial: Option<u32>) {
         let mut events = self.hub.subscribe();
         // An engine that another test starts right now has a copy of the last engine's lock until its program runs.
         let engine = soon("engine", async {
             loop {
-                match EngineClient::spawn(&self.cfg, self.hub.sink()) {
+                match EngineClient::spawn_with(
+                    &self.cfg,
+                    self.hub.sink(),
+                    SpawnOptions { commercial, ..Default::default() },
+                ) {
                     Ok(engine) => break engine,
                     Err(_) => tokio::time::sleep(Duration::from_millis(5)).await,
                 }
@@ -324,7 +329,7 @@ async fn the_host_hears_when_the_receiver_is_busy_itself() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_host_that_comes_before_the_engine_hears_of_its_models_later() {
-    let mut s = Setup::without_engine(false);
+    let mut s = Setup::without_engine();
     s.listen(0);
     s.port = s.until_listening().await;
     let mut host = s.early_host("desk").await;
@@ -603,14 +608,9 @@ async fn another_version_is_told_ours() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn it_does_not_listen_in_commercial_mode_or_on_a_taken_port() {
-    let mut s = Setup::idle(true).await;
+async fn it_listens_in_either_mode_but_not_on_a_taken_port() {
+    let mut s = Setup::idle(Some(7)).await;
     s.listen(0);
-    s.until(Status::Failed(Failure::Commercial)).await;
-    std::fs::remove_file(s.cfg.data_dir.join("commercial").as_path()).unwrap();
-    s.hub.call("shutdown", json!({})).await.unwrap();
-    soon("exit", s.exits.recv()).await.unwrap();
-    s.start_engine().await;
     s.until_listening().await;
 
     let taken = std::net::TcpListener::bind("0.0.0.0:0").unwrap();

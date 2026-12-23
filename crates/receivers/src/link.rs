@@ -77,7 +77,10 @@ pub fn run(data_dir: &FullPath) -> anyhow::Result<()> {
     let way = match address::parse(first["address"].as_str().unwrap_or_default())? {
         Address::Net { host, port, code } => Way::Computer { host, port, code },
         // Before the first thread starts, as changing the environment requires.
-        Address::Card(n) => Way::Card(Card::new(data_dir, n)?),
+        Address::Card(n) => {
+            let commercial = serde_json::from_value(first["commercial"].clone()).context("no number of a licence")?;
+            Way::Card(Card::new(data_dir, n, commercial)?)
+        }
     };
     drop(first);
 
@@ -383,7 +386,7 @@ impl Talk {
         };
         rx.files_into(folder);
         let mut params = json!({});
-        for key in ["backend", "text", "lang", "params"] {
+        for key in ["backend", "text", "lang", "commercial", "params"] {
             params[key] = asked[key].clone();
         }
         let _ = self.messages.send(Outgoing::Message(Message::Run { id, op: "synth".into(), params, files: refs }));

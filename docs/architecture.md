@@ -196,6 +196,8 @@ flowchart LR
   (`workerproc.WorkerClient`); the network is Rust's.
 - **Access.** The receiver's address carries a random code that is the key of the connection (Noise, `NNpsk0`): without
   it the port gives no answer. A receiver works for one host at a time.
+- **Licence.** Other computers help only in Commercial mode; a second graphics card needs no licence. The host's engine
+  decides (`receivers.allowed`), and the receiver obeys what the host says of each block.
 
 Details: [the protocol of receivers](protocol/11-receivers.md).
 

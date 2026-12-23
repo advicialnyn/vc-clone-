@@ -15,7 +15,6 @@ use crate::wire::State;
 pub struct Bridge {
     hub: Hub,
     state: watch::Receiver<State>,
-    commercial: watch::Receiver<bool>,
     /// One block at a time: a cancelled one keeps the engine's slot until the engine has answered.
     slot: Arc<Mutex<()>>,
 }
@@ -24,19 +23,13 @@ impl Bridge {
     /// Inside a tokio runtime. Follows the engine through its restarts, until every copy of the bridge is dropped.
     pub fn start(hub: Hub) -> Self {
         let (states, state) = watch::channel(State::default());
-        let (modes, commercial) = watch::channel(false);
-        tokio::spawn(follow(hub.clone(), states, modes));
-        Self { hub, state, commercial, slot: Arc::default() }
+        tokio::spawn(follow(hub.clone(), states));
+        Self { hub, state, slot: Arc::default() }
     }
 
     /// No models while the engine is away.
     pub fn state(&self) -> watch::Receiver<State> {
         self.state.clone()
-    }
-
-    /// Whether the engine runs in Commercial mode, as it last said.
-    pub fn commercial(&self) -> watch::Receiver<bool> {
-        self.commercial.clone()
     }
 
     /// `block.synth` with paths of this computer. After `cancel` it still waits for the engine's answer, so that the
@@ -69,7 +62,7 @@ impl Bridge {
     }
 }
 
-async fn follow(hub: Hub, states: watch::Sender<State>, modes: watch::Sender<bool>) {
+async fn follow(hub: Hub, states: watch::Sender<State>) {
     let mut events = hub.subscribe();
     let show = |data: &Value| {
         let state = serde_json::from_value(data.clone()).unwrap_or_default();
@@ -82,9 +75,6 @@ async fn follow(hub: Hub, states: watch::Sender<State>, modes: watch::Sender<boo
     let mut ask = true;
     loop {
         if std::mem::take(&mut ask) {
-            if let Ok(hello) = hub.call("hello", json!({})).await {
-                modes.send_replace(hello["commercial"] == true);
-            }
             show(&hub.call("block.state", json!({})).await.unwrap_or_default());
         }
         let event = tokio::select! {

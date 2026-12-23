@@ -116,7 +116,7 @@
   "licence.no_model": "Tidak ada model suara yang boleh digunakan secara komersial dan berbicara bahasa {language}.",
   "licence.voice": "Suara ini dibuat dari ucapan yang hanya untuk penggunaan nonkomersial. Rekam atau buat lagi dalam mode komersial.",
   "receivers.address": "Ini bukan alamat Mimvox lain. Salin seluruh baris yang ditampilkan Mimvox di komputer lain itu.",
-  "receivers.commercial": "Komputer lain hanya dapat membantu dalam mode Pribadi.",
+  "receivers.needs_licence": "Bantuan dari komputer lain memerlukan lisensi komersial. Beralihlah ke mode Komersial untuk memakainya.",
   "receivers.unknown": "Komputer ini sudah tidak ada dalam daftar.",
   "receivers.unavailable": "Versi Mimvox ini tidak dapat menggunakan komputer lain.",
   "media.delete_failed": "Hasil tidak dapat dihapus. Tutup program yang memakainya, lalu coba lagi.",

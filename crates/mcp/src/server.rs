@@ -74,8 +74,8 @@ formats.list, audio.export; book.cast, book.cast_status, book.cast_cancel, book.
 voices and options a book reads on with), book.resume, book.pause, book.cancel, book.list, book.get, book.delete, \
 book.reread, book.play; redub.probe, redub.prepare, redub.transcribe, redub.dub, redub.render (modes convert, respeak, \
  subtitles), redub.tracks, redub.tracks_add, redub.tracks_preview, redub.tracks_export, redub.cancel; receivers.list, \
- receivers.remove (other computers and graphics cards that make speech for this one; only the user can add one or turn it \
- on, in the app); shutdown. Parameters and results are in the API's own description: GET /openapi.json, or \
+ receivers.remove (other computers, which need the commercial licence, and graphics cards that make speech for this one; \
+ only the user can add one or turn it on, in the app); shutdown. Parameters and results are in the API's own description: GET /openapi.json, or \
 /docs in a browser. Methods that answer {job} run in the background: follow them with wait_job or job_status. Errors \
 carry the engine's code (bad_request, not_found, busy, not_ready, paused, cancelled, no_memory, internal).";
 

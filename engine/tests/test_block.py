@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 import soundfile as sf
 from mimvox_engine import aio, backends, block, config, licence, normox, reflang, server, tts
-from mimvox_engine.backends import clone
+from mimvox_engine.backends import SynthParams, clone, omnivoice_text
 from test_book import Backend
 
 WORKER = Path(block.__file__).with_name("backends") / "omnivoice_worker.py"
@@ -98,7 +98,14 @@ def clip(tmp_path):
 
 def asked(clip, tmp_path, **more):
     how = {"temperature": 0.6, "quality": "fast", "duration_factor": 1.25, "first": True, "style": "sad"}
-    given = {"backend": "voxcpm", "text": "Hello.", "lang": "en", "reference": str(clip), "params": how}
+    given = {
+        "backend": "voxcpm",
+        "text": "Hello.",
+        "lang": "en",
+        "reference": str(clip),
+        "params": how,
+        "commercial": True,
+    }
     return {**given, "out": str(tmp_path / "out.wav"), **more}
 
 
@@ -424,12 +431,44 @@ def test_the_state_is_told_when_it_changes(run, clip, tmp_path):
     assert [s["busy"] for s in told] == [False, True, False, False]
 
 
-def test_none_in_commercial_mode(run, clip, tmp_path):
-    licence.load(7)
+@pytest.mark.parametrize("own", [None, 7])
+def test_a_commercial_block_uses_nothing_that_is_not_for_commercial_use(run, clip, tmp_path, own):
+    licence.load(own)
 
     async def body(engine, voice):
-        engine.ask("1", "block.synth", **asked(clip, tmp_path))
-        return (await engine.answered())[0]["1"]["error"]
+        for rid, commercial in (("1", True), ("2", False), ("3", None), ("4", "no")):
+            engine.ask(rid, "block.synth", **asked(clip, tmp_path, commercial=commercial))
+            await engine.done()
+        voice.component = "omnivoice"
+        engine.ask("5", "block.synth", **asked(clip, tmp_path))
+        return (await engine.answered())[0], [params.auto_stress for *_, params in voice.calls]
 
-    error = run(body)
-    assert (error["code"], error["reason"]) == ("bad_request", "commercial")
+    answers, stress = run(body)
+    assert stress == [False, True]
+    assert [answers[rid]["error"]["code"] for rid in ("3", "4", "5")] == ["bad_request"] * 3
+    assert "commercial" not in (answers[rid]["error"].get("reason") for rid in ("3", "4"))
+    assert answers["5"]["error"]["reason"] == "commercial"
+
+
+@pytest.mark.parametrize("auto", [True, False])
+def test_the_stress_dictionary_of_this_computer_is_not_used_for_a_commercial_block(tmp_path, monkeypatch, auto):
+    monkeypatch.setenv("MIMVOX_STRESS_AUTO", "all")
+    monkeypatch.setattr(omnivoice_text._stress, "_load", lambda: {"there": True})
+    monkeypatch.setattr(omnivoice_text._stress, "_stress_of", lambda _trie, word: word.index("и"))
+    asked = []
+
+    async def call(op, params, **_):
+        asked.append(params)
+        return {}
+
+    async def ready(*_):
+        return {}
+
+    voice = clone.ZONOS
+    monkeypatch.setattr(voice, "_status", "ready")
+    for name, instead in (("_call", call), ("_ensure_loaded", ready), ("_prompt", ready)):
+        monkeypatch.setattr(voice, name, instead)
+    params = SynthParams(tmp_path / "a.wav", auto_stress=auto)
+    asyncio.run(voice.synthesize("Привітання", "uk", "clip.wav", params))
+    said = omnivoice_text.normalize("помилка", "uk", backend="zonos", auto_stress=asked[0].get("auto_stress", True))
+    assert (said != "помилка") is auto

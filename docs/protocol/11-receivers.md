@@ -87,7 +87,7 @@ message is at most 1 MiB; more ends the connection.
 
 ## Engine methods of a receiver
 
-- `block.synth`: `{"backend","text","lang","reference","params":{...},"timbre"?,"out"}`, `params`: `temperature`, `quality`,
+- `block.synth`: `{"backend","text","lang","commercial","reference","params":{...},"timbre"?,"out"}`, `params`: `temperature`, `quality`,
   `duration_factor`, `first`, `reference_text`, `style`. Answers `{"path","duration_s","elapsed_s","device"}` when the block is
   done, `elapsed_s` without the loading of the model. A request, not a job. As it comes from another computer, `lang` is
   letters and hyphens only, `quality` is `best` or `fast`, `style` one plain word, and numbers are in range; else it is a
@@ -110,7 +110,7 @@ message is at most 1 MiB; more ends the connection.
 
 `mimvox-server --data-dir <data> link` is one worker process of the host's engine per receiver, driven by `workerproc.WorkerClient`: JSON
 lines, `{"id","op",...}` in, `{"id","ok","result"}` or `{"id","ok":false,"code","error","reason"}` out, `cancel` and
-`quit` without an answer. The address comes on stdin with the first line, `{"address":"mimvox://..."}`, never on the
+`quit` without an answer. The address comes on stdin with the first line, `{"address":"mimvox://...","commercial"}`, never on the
 command line, where other users of the computer could read it. The engine starts it as
 `<program> --data-dir <its data folder> link`, the program being the one named in `MIMVOX_LINK`, set by whoever starts
 the engine.
@@ -132,7 +132,7 @@ the engine.
   - `silent`: no answer from an address outside this network, off or behind a firewall.
   - `not_allowed`: the system of the host refused, by its own firewall or, on macOS, without having asked the network, as
     it does while Mimvox has no permission for the local network.
-- `synth`: `{"backend","text","lang","reference","params","timbre"?,"out"}` with paths of the host. The link sends what the
+- `synth`: `{"backend","text","lang","commercial","reference","params","timbre"?,"out"}` with paths of the host. The link sends what the
   receiver lacks, and writes the WAV to `out` only when it is whole and its hash is right.
 - A clip goes over as `reference.wav`, the transcript beside it as `reference.omnivoice.json`, and only while its `sig` is
   that of the clip. Clips are hashed again when their time or size changes.
@@ -202,8 +202,21 @@ an engine of its own that sees only card `n` (`CUDA_VISIBLE_DEVICES`, `HIP_VISIB
 
 ## Commercial mode
 
-Until the licence says how other computers count, receivers are off in Commercial mode on both sides: the host uses its
-own models only, the app says so, and a receiver does not listen.
+Another computer helps only while the host's engine runs in Commercial mode. A second card of the host needs no licence
+and works in both modes. `receivers.allowed` decides it for every client of the engine.
+
+- In Personal mode `receivers.add` of another computer, and `receivers.set` with `on: true` for one, are `bad_request` with
+  `reason: "needs_licence"`. The others stay in the list and can be named, turned off and removed. One that is turned on
+  has `reason: "needs_licence"` and is not connected. It works again once the engine runs in Commercial mode.
+- The mode lasts as long as the engine's process, so a licence that ends stops no running work.
+- A receiver may be in either mode and asks for no licence. `commercial` of `block.synth`, which every host sends,
+  says what holds for the block: the receiver refuses a model of `licence.BLOCKED` with `reason: "commercial"`, and
+  its worker leaves out the stress dictionary of HolosTTS, also when `MIMVOX_STRESS_AUTO` is set there. The number of the
+  licence is never sent.
+- The engine of a second card runs under the host's licence number, `commercial` in the first line to the link. An engine
+  that then says another mode is not used.
+- Voices, clips, results, the mark and its number are checked and made on the host, as without receivers.
+- The app offers a receiver only the voice models that Commercial mode may use.
 
 The Mac App Store build has no receivers, on neither side: its encryption statement to Apple covers HTTPS and the
 licence's signature only, so `crates/receivers` is not compiled into it.

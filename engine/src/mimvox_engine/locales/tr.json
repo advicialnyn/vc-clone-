@@ -117,7 +117,7 @@
   "licence.no_model": "Ticari olarak kullanılabilen ses modellerinin hiçbiri {language} konuşmuyor.",
   "licence.voice": "Bu ses, yalnızca ticari olmayan kullanıma açık konuşmalardan oluşturuldu. Sesi ticari modda kaydedin veya yeniden oluşturun.",
   "receivers.address": "Bu, başka bir Mimvox'un adresi değil. Mimvox'un diğer bilgisayarda gösterdiği satırın tamamını kopyalayın.",
-  "receivers.commercial": "Diğer bilgisayarlar yalnızca Kişisel modda yardım edebilir.",
+  "receivers.needs_licence": "Diğer bilgisayarların yardımı için ticari lisans gerekir. Kullanmak için Ticari moda geçin.",
   "receivers.unknown": "Bu bilgisayar artık listede değil.",
   "receivers.unavailable": "Mimvox'un bu sürümü başka bilgisayarları kullanamaz.",
   "media.delete_failed": "Sonuç silinemedi. Onu kullanan programları kapatıp tekrar deneyin.",

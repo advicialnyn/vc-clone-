@@ -116,7 +116,7 @@
   "licence.no_model": "没有可用于商业用途的声音模型会说{language}。",
   "licence.voice": "这个声音是用仅限非商业用途的语音制作的。请在商业模式下录制，或重新创建。",
   "receivers.address": "这不是另一台电脑上 Mimvox 的地址。请复制那台电脑的 Mimvox 显示的整行内容。",
-  "receivers.commercial": "其他电脑只能在个人模式下帮忙。",
+  "receivers.needs_licence": "其他电脑帮忙需要商用许可证。请切换到商用模式后使用。",
   "receivers.unknown": "这台电脑已不在列表中。",
   "receivers.unavailable": "此版本的 Mimvox 无法使用其他电脑。",
   "media.delete_failed": "无法删除该结果。请关闭正在使用它的程序，然后重试。",

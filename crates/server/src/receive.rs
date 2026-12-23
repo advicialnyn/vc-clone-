@@ -10,7 +10,7 @@ use mimvox_receivers::{address, code};
 use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
 use tokio_util::sync::CancellationToken;
 
-use crate::{engine, licence, log_engine, stop_engine, supervise, voices};
+use crate::{engine, log_engine, stop_engine, supervise, voices};
 
 /// Stands in the line where the user has to write this computer's address.
 const ADDRESS: &str = "ADDRESS";
@@ -28,22 +28,14 @@ pub struct Options {
     new_code: bool,
 }
 
-pub async fn run(options: &Options, data_dir: FullPath, named: bool) -> anyhow::Result<()> {
-    let start = tokio::task::spawn_blocking({
-        let data_dir = data_dir.clone();
-        move || licence::at_start(&data_dir, named)
-    })
-    .await??;
-    if start.mode != Mode::Personal {
-        bail!(
-            "speech for another computer cannot be made in Commercial mode; \
-             to leave it on this computer: mimvox-server licence use personal"
-        );
-    }
-    start.check_in();
+pub async fn run(options: &Options, data_dir: FullPath) -> anyhow::Result<()> {
     let cfg = EngineConfig::discover_in(Some(data_dir.clone()))?;
+    if let Some(warning) = voices::missing_for_a_host(&data_dir) {
+        eprintln!("mimvox-server: {warning}");
+    }
     let (hub, exits) = Hub::new();
-    // Before the code is touched: the engine's lock says whether another Mimvox uses this data folder.
+    // Before the code is touched: the engine's lock says whether another Mimvox uses this data folder. A computer that
+    // helps needs no licence: the host has it, and says of each block what it must obey.
     let starting = engine::start(&cfg, &hub, Mode::Personal)?;
     tokio::spawn(log_engine(hub.clone(), data_dir.clone()));
     let stop = CancellationToken::new();
@@ -122,7 +114,6 @@ fn why(failure: Failure) -> anyhow::Error {
         Failure::PortInUse(port) => anyhow!("port {port} is in use by another program; choose another with --port"),
         Failure::PortDenied(port) => anyhow!("no permission to use port {port}; choose another with --port"),
         Failure::PortUnusable(port) => anyhow!("port {port} cannot be used; choose another with --port"),
-        Failure::Commercial => anyhow!("the engine runs in Commercial mode"),
     }
 }
 
