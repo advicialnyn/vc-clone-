@@ -212,7 +212,7 @@ pub(super) fn started(s: &mut AppState, result: &Result<Value, protocol::EngineE
     request_list(s);
 }
 
-/// Another program read the book to its end before the item's turn.
+/// The engine took an earlier `book.start` of the item and finished the book, but the app never got the answer.
 fn already_read(s: &mut AppState, item: &queue::Item, id: &str) {
     s.queue.book_begun(item.id, id);
     let source = item.book.as_ref().and_then(|b| b.source.as_ref());
