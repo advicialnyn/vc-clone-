@@ -822,3 +822,17 @@ fn the_limit_of_the_list_leaves_corrected_lines() {
     }
     assert!(s.queue.get(1).is_some_and(queue::Item::needed) && s.queue.get(2).is_none());
 }
+
+#[test]
+fn a_video_made_beside_a_book_is_done_with_the_lines_of_their_row() {
+    let mut s = app(RedubMode::Subtitles);
+    start_transcribe(&mut s);
+    begun(&mut s, "redub.transcribe");
+    event(&mut s, "redub.transcript", transcript(&["One."]));
+    assert!(s.queue.items[0].needed());
+    s.book.start_req = Some(99);
+    start_primary(&mut s);
+    begun(&mut s, "redub.render");
+    finished(&mut s);
+    assert_eq!((s.queue.items.len(), s.queue.items[0].needed()), (1, false));
+}

@@ -94,7 +94,11 @@ pub(super) fn add(s: &mut AppState, (method, params): protocol::Request, lang: S
     s.redub.error = None;
     if beside_a_book(s) {
         let item = new.item(0, history::now_unix());
-        if !send(s, &item, None) {
+        let sent = send(s, &item, None);
+        if let Some(run) = &mut s.redub.run {
+            run.unlisted = Some(Arc::new(item));
+        }
+        if !sent {
             shell::toast(s, Tone::Danger, shell::engine_down(s, t("redub.no_engine")));
             return;
         }
@@ -488,7 +492,7 @@ fn open_tracks(s: &mut AppState, id: u64) {
 }
 fn on_done(s: &mut AppState, run: Run, made: RedubDone) {
     s.redub.run = None;
-    let item = run.item.and_then(|id| s.queue.get(id)).cloned();
+    let item = run.item.and_then(|id| s.queue.get(id)).cloned().or_else(|| run.unlisted.as_deref().cloned());
     let notes = item.as_ref().map(notes).unwrap_or_default();
     let mode = run.mode;
     let to = (mode == RedubMode::Dub)

@@ -163,6 +163,7 @@ struct Run {
     warned: bool,
     /// Its item of the queue; `None` for a video that is made beside a book.
     item: Option<u64>,
+    unlisted: Option<Arc<super::queue::Item>>,
     file: PathBuf,
     name: String,
     voice_id: String,
