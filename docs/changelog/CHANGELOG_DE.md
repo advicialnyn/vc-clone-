@@ -112,12 +112,13 @@
   Mix lässt sich von jeder Stelle abspielen und als Audio exportieren, bei einem Video auch mit dem Originalbild. Gesang
   bleibt bei der Musik. Im kommerziellen Modus ist er noch nicht verfügbar. Installieren Sie **Sprache, Musik und
   Effekte** unter **Einstellungen** > **Module**.
-* **Normox schreibt Zahlen als Wörter:** unter „Sprechen“ schreibt die Schaltfläche **Normox** über dem Text Zahlen,
-  Daten, Einheiten und Abkürzungen als Wörter in der Form, die der Satz braucht, und hebt jede Änderung hervor.
-  Klicken Sie auf ein hervorgehobenes Wort, um es zurückzusetzen oder zu bearbeiten, oder drücken Sie die Schaltfläche
-  noch einmal, um den ganzen Text zurückzuholen. Für „Buch“ und „Bearbeitung“ gibt es unter **Stil** einen Schalter
-  **Normox**. Es funktioniert in 16 Sprachen, bleibt aus, bis Sie es verwenden, und wird bei anderen Sprachen nicht
-  angezeigt. Bei der ersten Verwendung werden seine Modelle (27 MB) heruntergeladen, und Mimvox hält sie aktuell.
+* **Normox schreibt Zahlen als Wörter:** „Sprechen“ hat einen Bereich **Normox** für Zahlen, Daten, Einheiten und
+  Abkürzungen. **Ersetzen** schreibt sie als Wörter in der Form, die der Satz braucht. **Markieren** lässt den Text,
+  wie er ist, und gesprochen werden die Wörter. Das geht für den ganzen Text, für einen ausgewählten Teil oder
+  automatisch beim Tippen. Klicken Sie auf eine geänderte Stelle, um eine andere Form zu wählen oder sie
+  zurückzusetzen; auch Rückgängig funktioniert. „Buch“ und „Bearbeitung“ haben einen Schalter **Normox**. Es
+  funktioniert in 16 Sprachen, bleibt aus, bis Sie es verwenden, und wird bei anderen Sprachen nicht angezeigt. Bei
+  der ersten Verwendung werden seine Modelle (27 MB) heruntergeladen, und Mimvox hält sie aktuell.
 * **Wählen, wie unsichere Zahlen im Buch gelesen werden:** Mit eingeschaltetem **Normox** zeigt „Buch“ die Stellen, bei
   denen Normox nicht sicher ist. Wählen Sie vor dem Vorlesen eine andere Form oder geben Sie eine eigene ein. Im Text
   des Buches bleiben die Ziffern stehen.

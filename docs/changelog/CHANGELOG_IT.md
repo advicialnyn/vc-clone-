@@ -103,12 +103,12 @@
   mettere il tuo audio su una traccia e spostarlo sulla linea temporale. Il mix si riproduce da qualsiasi punto e si
   esporta come audio o, per un video, con l'immagine originale. Il canto resta con la musica. Non è ancora disponibile
   in modalità commerciale. Installa **Voce, musica ed effetti** in **Impostazioni** > **Moduli**.
-* **Normox scrive i numeri in parole:** in Parla, il pulsante **Normox** sopra il testo scrive numeri, date, unità e
-  abbreviazioni in parole, nella forma richiesta dalla frase, ed evidenzia ogni modifica. Fai clic su una parola
-  evidenziata per ripristinarla o modificarla, oppure premi di nuovo il pulsante per ripristinare tutto il testo.
-  Libro e Modifica hanno un interruttore **Normox** sotto **Stile**. Funziona in 16 lingue, resta disattivato finché
-  non lo usi e non appare per le altre lingue. Il primo utilizzo scarica i suoi modelli (27 MB) e Mimvox li tiene
-  aggiornati.
+* **Normox scrive i numeri in parole:** Parla ha un pannello **Normox** per numeri, date, unità e abbreviazioni.
+  **Sostituisci** li scrive in parole, nella forma richiesta dalla frase. **Evidenzia** lascia il testo com'è e la
+  voce dice le parole. Funziona su tutto il testo, su una parte selezionata o in automatico mentre scrivi. Fai clic su
+  un punto modificato per scegliere un'altra lettura o ripristinarlo; funziona anche l'annullamento. Libro e Modifica
+  hanno un interruttore **Normox**. Funziona in 16 lingue, resta disattivato finché non lo usi e non appare per le
+  altre lingue. Il primo utilizzo scarica i suoi modelli (27 MB) e Mimvox li tiene aggiornati.
 * **Scegli come leggere i numeri incerti di un libro:** con **Normox** attivo, Libro mostra i punti di cui Normox non è
   sicuro. Scegli un'altra lettura o scrivi la tua prima di leggere il libro. Il testo del libro mantiene le cifre.
 * **Altri computer possono aiutare:** Mimvox su un altro computer, o una seconda scheda grafica in questo, può generare

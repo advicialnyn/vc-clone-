@@ -1050,25 +1050,36 @@ the MCP server. There is no mark for stressing a single word: none of the models
 
 ### Numbers, dates and units as words: Normox
 
-The **Normox** button above the text writes its numbers, dates, units and abbreviations as words, in the form the
-sentence needs (*5 km* becomes *five kilometers*), and highlights every changed place. Click one to
-put the cursor in it and type, or press **Revert** under it to put back what stood there. A reverted place stays marked,
-and **Use words** under it changes it again. While the button is green, pressing it brings back
-the whole text as it was; pressing it once more changes it again, with your own edits kept. Undo works as for any other
-edit, and the highlights are still there after a restart.
+The **Normox** panel beside the text writes numbers, dates, units and abbreviations as words, in the form the sentence
+needs (*5 km* becomes *five kilometers*). It does this in two ways:
 
-A yellow, underlined place is one Normox is not sure of. Click it to see other readings and pick the right one.
+- **Replace** writes the words into the text. The changed places are green.
+- **Highlight** leaves the text as it is and underlines the places in blue. The speech says the words.
 
-In Book and Edit, turn on **Normox** under **Style** instead. It changes only what is spoken: the book's own text and
-the subtitles in Edit keep the digits, while the text that follows a chapter as it plays shows the words.
+Choose what to change:
+
+- **Whole text:** the two buttons in the panel.
+- **A part:** select it. The same two buttons appear beside the selection, and with a right click on any selected text.
+  One text can have replaced and highlighted parts. **Bring back** puts back what you typed.
+- **While I type:** Normox reads what you typed or pasted about a second after you stop. When what you type next
+  belongs to a number, that number is read again: *five* becomes *five kilometers* once you add *km*. A place you undo
+  or bring back is left alone. If you press **Generate** at once, Normox reads the text first.
+
+Click a changed place to change it the other way, to bring it back, or to edit a replaced word. A yellow, underlined
+place is one Normox is not sure of: click it to see other readings and pick the right one. **To check** at the top of
+the panel goes to the next such place. The text's own undo and redo also work for Normox, and the places are still marked
+after a restart.
+
+Book has a **Normox** switch in the same panel, and Edit has one under **Style**. It changes only what is spoken: the
+book's own text and the subtitles in Edit keep the digits, while the text that follows a chapter as it plays shows the
+words.
 
 In Book, press **Check** next to **Unsure places** before the book is read. The list shows the ticked chapters' places
 Normox is not sure of, each with the words around it: pick another reading, or press **Type my own**. The book is read
 with what you chose. The choices stay with the book after a restart. What is already read keeps its sound until you read
 the chapter again. The list does not hold every mistake: Normox can also be wrong where it is sure.
 
-The first press of the button, or turning the switch on, downloads Normox's models (27 MB); the button shows how far it
-is and you can go on typing. Later versions of Mimvox fetch newer models by themselves at start. Without an internet
+The first use downloads Normox's models (27 MB); the panel shows how far it is and you can go on typing. Later versions of Mimvox fetch newer models by themselves at start. Without an internet
 connection Normox uses the models it has, and the first download is tried again at the next press.
 
 Normox is off until you use it. It reads 16 languages (Chinese, Czech, English, French, German, Hindi, Indonesian,

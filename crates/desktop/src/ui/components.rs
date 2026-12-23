@@ -82,6 +82,12 @@ pub mod icons {
         "waveform",
         r#"<path d="M2.2 8V8M4.7 5.4V10.6M7.2 2.8V13.2M9.8 5.8V10.2M12.3 4V12M14 7.4V8.6"/>"#
     );
+    stroke_icon!(
+        SWAP,
+        "swap",
+        r#"<path d="M3 5.6H12.4M9.8 3L12.4 5.6L9.8 8.2M13 10.6H3.6M6.2 8.2L3.6 10.6L6.2 13.2"/>"#
+    );
+    stroke_icon!(UNDERLINE, "underline", r#"<path d="M4.8 2.8V7A3.2 3.2 0 0 0 11.2 7V2.8M3.8 13H12.2"/>"#);
     stroke_icon!(CHECK, "check", r#"<path d="M3.4 8.4L6.6 11.6L12.6 4.6"/>"#);
     stroke_icon!(CLOSE, "close", r#"<path d="M4 4L12 12M12 4L4 12"/>"#);
     stroke_icon!(REFRESH, "refresh", r#"<path d="M13.2 8A5.2 5.2 0 1 1 11.6 4.2M13.2 2.4V5.6H10"/>"#);
@@ -761,6 +767,8 @@ pub struct TextArea<'a> {
     min_h: f32,
     lines: Option<(usize, usize)>,
     on_submit: Option<Handler>,
+    on_step: Option<fn(&mut AppState, bool)>,
+    on_menu: Option<fn(&mut AppState)>,
     spans: Vec<rune::Span>,
     links: Vec<rune::Link>,
     on_link: Option<LinkHandler>,
@@ -777,6 +785,8 @@ impl<'a> TextArea<'a> {
             min_h: 120.0,
             lines: None,
             on_submit: None,
+            on_step: None,
+            on_menu: None,
             spans: Vec::new(),
             links: Vec::new(),
             on_link: None,
@@ -815,6 +825,16 @@ impl<'a> TextArea<'a> {
         self.on_submit = Some(Rc::new(f));
         self
     }
+    /// Takes the undo (`true`) and redo keys.
+    pub fn on_step(mut self, f: fn(&mut AppState, bool)) -> Self {
+        self.on_step = Some(f);
+        self
+    }
+    /// A right click.
+    pub fn on_menu(mut self, f: fn(&mut AppState)) -> Self {
+        self.on_menu = Some(f);
+        self
+    }
 
     pub fn build(self, p: Palette) -> El {
         let access = self.access;
@@ -829,17 +849,24 @@ impl<'a> TextArea<'a> {
             .caret(p.accent, p.accent.alpha(0.3))
             .on_edit(edit_access(move |s: &mut AppState| access(s)))
             .on_submit(move |s: &mut AppState, _| access(s).insert("\n"));
-        if let Some(f) = self.on_submit {
+        let (submit, step) = (self.on_submit, self.on_step);
+        if submit.is_some() || step.is_some() {
             field = field.on_input_key(move |s: &mut AppState, ev, tx| {
-                if ev.key == Key::Enter && ev.mods.cmd {
+                if let Some(f) = submit.as_ref().filter(|_| ev.key == Key::Enter && ev.mods.cmd) {
                     if !tx.key_repeat() {
                         f(s);
                     }
-                    true
-                } else {
-                    false
+                    return true;
                 }
+                let undo = ev.is_command('z') && !ev.mods.shift;
+                let redo = ev.is_command('z') || (cfg!(not(target_os = "macos")) && ev.is_command('y'));
+                let Some(f) = step.filter(|_| undo || redo) else { return false };
+                f(s, undo);
+                true
             });
+        }
+        if let Some(f) = self.on_menu {
+            field = field.on_secondary_press(move |s: &mut AppState, _, _| f(s));
         }
         if let Some(open) = self.on_link {
             field = self.links.into_iter().fold(field, El::link).on_link(move |s: &mut AppState, id, tx| {

@@ -704,6 +704,11 @@ pub fn settle(s: &mut AppState, tx: &mut Tx) -> bool {
     }
     changed |= super::record::settle(s);
     changed |= super::train::settle(s);
+    let (noted, due) = super::normox::settle(s);
+    changed |= noted;
+    if let Some(due) = due {
+        tx.wake_at(due);
+    }
     changed |= super::speak::settle(s);
     changed |= super::design::settle(s);
     changed |= super::book::settle(s);
@@ -1040,10 +1045,11 @@ pub fn view(s: &AppState, cx: &mut Cx<AppState>) -> El {
     s.receivers.short.set(window_h.is_some_and(|h| h < 720.0));
     // Header, background and glass panels are cached textures (`El::cache`): uncached, hovering across the window
     // on a 165 Hz display drew whole frames at 36 W on the GPU against 12 W idle.
-    let overlays = overlays(s, p);
+    let mut overlays = overlays(s, p);
     let rail = cx.layout_with(super::playbar::RAIL, |r| r);
     let at = super::playbar::Place { rail, scale: cx.env().scale, covered: !overlays.is_empty() };
     let dock = super::playbar::view(s, p, at);
+    overlays.extend(super::normox::selection(s, p, cx));
     let mut root = el().key("root").w_full().h_full().fill(p.bg_top).child(background(p)).child(
         col().key("chrome").w_full().h_full().child(header(s, p, insets, fit).cache()).child(body).children(dock),
     );

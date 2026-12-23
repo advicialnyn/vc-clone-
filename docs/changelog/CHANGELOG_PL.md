@@ -101,11 +101,12 @@
   niej własne audio i przesuwać je na osi czasu. Miks odtworzysz od dowolnego miejsca i wyeksportujesz jako dźwięk, a w
   przypadku wideo z oryginalnym obrazem. Śpiew zostaje w muzyce. W trybie komercyjnym nie jest jeszcze dostępny.
   Zainstaluj **Mowa, muzyka i efekty** w **Ustawienia** > **Moduły**.
-* **Normox zapisuje liczby słowami:** w zakładce Mowa przycisk **Normox** nad tekstem zapisuje liczby, daty, jednostki
-  i skróty słowami w formie, której wymaga zdanie, i podświetla każdą zmianę. Kliknij podświetlone słowo, aby je
-  przywrócić lub edytować, albo naciśnij przycisk ponownie, aby przywrócić cały tekst. Książka i Montaż mają w sekcji
-  **Styl** przełącznik **Normox**. Działa w 16 językach, jest wyłączony, dopóki go nie użyjesz, i nie pojawia się przy
-  innych językach. Pierwsze użycie pobiera jego modele (27 MB), a Mimvox dba o ich aktualność.
+* **Normox zapisuje liczby słowami:** zakładka Mowa ma panel **Normox** dla liczb, dat, jednostek i skrótów.
+  **Zamień** zapisuje je słowami w formie, której wymaga zdanie. **Podświetl** pozostawia tekst bez zmian, a mowa
+  wypowiada słowa. Można to zrobić z całym tekstem, z zaznaczoną częścią albo automatycznie podczas pisania. Kliknij
+  zmienione miejsce, aby wybrać inną wersję lub je przywrócić; cofanie też działa. Książka i Montaż mają przełącznik
+  **Normox**. Działa w 16 językach, jest wyłączony, dopóki go nie użyjesz, i nie pojawia się przy innych językach.
+  Pierwsze użycie pobiera jego modele (27 MB), a Mimvox dba o ich aktualność.
 * **Wybierz, jak czytać niepewne liczby w książce:** przy włączonym **Normox** zakładka Książka pokazuje miejsca,
   których Normox nie jest pewien. Wybierz inną wersję lub wpisz własną, zanim książka zostanie przeczytana. W tekście
   książki cyfry pozostają.

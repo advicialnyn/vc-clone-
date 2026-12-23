@@ -92,11 +92,12 @@
   it along the timeline. The mix plays from any position and is exported as audio or, for a video, with the original
   picture. Singing stays with the music. It is not available in Commercial mode yet. Install **Speech, music and
   effects** in **Settings** > **Modules**.
-* **Normox writes numbers as words:** in Speak, the **Normox** button above the text writes numbers, dates, units and
-  abbreviations as words in the form the sentence needs, and highlights every change. Click a highlighted word to
-  revert or edit it, or press the button again to bring back the whole text. Book and Edit have a **Normox** switch
-  under **Style**. It works in 16 languages, stays off until you use it, and is not shown for other languages. The
-  first use downloads its models (27 MB), and Mimvox keeps them up to date.
+* **Normox writes numbers as words:** Speak has a **Normox** panel for numbers, dates, units and abbreviations.
+  **Replace** writes them as words in the form the sentence needs. **Highlight** leaves the text as it is, and the
+  speech says the words. Use them for the whole text, for a selected part, or by themselves while you type. Click a
+  changed place to pick another reading or bring it back; undo works too. Book and Edit have a **Normox** switch. It
+  works in 16 languages, stays off until you use it, and is not shown for other languages. The first use downloads its
+  models (27 MB), and Mimvox keeps them up to date.
 * **Choose how a book's unsure numbers are said:** with **Normox** on, Book lists the places Normox is not sure of. Pick
   another reading or type your own before the book is read. The book's text keeps its digits.
 * **Other computers can help:** Mimvox on another computer, or a second graphics card in this one, can make speech for
