@@ -1264,7 +1264,10 @@ waits, the Book screen says so and has **Remove**. The same thing of a book cann
   again also reads the chapters the book has left. The Book screen says on one line which chapters wait, with the
   numbers of its list; when several wait, take a single one out in the Queue tab.
 - **New chapters** of a book that you added while a chapter waited to be read again are read after it. A pause holds
-  them and **Cancel** ends them, like the chapters to read again.
+  them and **Cancel** ends them, like the chapters to read again. Each row says what it reads, and **Remove** on a held
+  row takes only its chapters out.
+- **Cancel** names the chapters that it ends with the book. They stay in Finished, also when you resume the book, until
+  you press **Try again** or **Remove**.
 - **After a restart** a search or a voice that was being made starts again from its beginning.
 - **When the book is gone** from **Your books** at its turn, the item fails, and the next one starts.
 

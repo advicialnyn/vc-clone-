@@ -112,7 +112,8 @@ pub(in crate::ui) fn where_it_waits(s: &AppState, id: u64) -> String {
 }
 
 fn held_by(s: &AppState) -> Option<String> {
-    modules::busy_job(s).or_else(|| shell::models_away(s)).or_else(|| train::turn::no_voices(s))
+    let away = || shell::models_away(s).or_else(|| s.queue.waits_for_loading().then(|| t("engine.loading")));
+    modules::busy_job(s).or_else(away).or_else(|| train::turn::no_voices(s))
 }
 
 fn waits_for(s: &AppState) -> Option<String> {
@@ -333,7 +334,7 @@ fn item_row(s: &AppState, p: Palette, item: &Item) -> El {
     )
 }
 
-fn book_meta(s: &AppState, item: &Item) -> String {
+pub(in crate::ui) fn book_meta(s: &AppState, item: &Item) -> String {
     let (state, left) = book::turn::state(s, item);
     let mut parts = vec![state];
     match item.status {
@@ -344,12 +345,20 @@ fn book_meta(s: &AppState, item: &Item) -> String {
         }
         _ => {}
     }
-    parts.extend([item.voice.clone(), lang::name(&item.lang)]);
+    let narrator = item.book.as_ref().and_then(|b| b.awaits.get("narrator"));
+    let to_make = narrator.is_some_and(|awaited| awaited.voice.is_none());
+    let voice = if to_make { String::new() } else { item.voice.clone() };
+    parts.extend([voice, lang::name(&item.lang)]);
     match item.status {
         Status::Running => parts.extend(book::turn::computers(s)),
-        Status::Waiting => parts.extend(book::turn::cannot_go_on(s, item)),
+        Status::Waiting => {
+            parts.extend(book::turn::cannot_go_on(s, item).or_else(|| book::turn::waits_for(item)));
+        }
         Status::Paused => parts.extend(book::turn::cannot_resume(s, item).or_else(|| book::turn::notice(s, item))),
-        Status::Failed => parts = item.error.clone().into_iter().collect(),
+        Status::Failed => {
+            parts.truncate(1);
+            parts.extend(item.error.clone());
+        }
         _ => {}
     }
     parts.retain(|part| !part.is_empty());
@@ -405,7 +414,7 @@ fn book_row(s: &AppState, p: Palette, item: &Item) -> El {
     );
     let ends = match item.status {
         Status::Running => vec![pause_book(s, p, item), cancel_book(s, p, item)],
-        Status::Paused if can_cancel && !item.reads_again() => {
+        Status::Paused if can_cancel && !item.reads_more() => {
             vec![resume_book(s, p, id, why), cancel_book(s, p, item)]
         }
         Status::Paused => vec![resume_book(s, p, id, why), remove_button(p, id, t("queue.remove_book_help"))],
@@ -566,7 +575,7 @@ fn cancel_book(s: &AppState, p: Palette, item: &Item) -> El {
         .ghost()
         .small()
         .key(format!("queue-book-cancel-{id}"))
-        .help(t("book.cancel_help"))
+        .help(book_id(s, id).map_or_else(|| t("book.cancel_help"), |book| book::turn::cancel_help(s, &book)))
         .disabled(item.status == Status::Running && !book::turn::can_stop(s, item))
         .on_press(move |s| stop_book(s, id, "cancel"))
         .build(p)
@@ -886,6 +895,31 @@ fn scene_books_other_voice(s: &mut AppState) {
     (read.status, read.voice_id) = ("paused".into(), Some("sage".into()));
 }
 
+/// A pause of the book holds its new chapters too, beside a chapter that an earlier Cancel stopped.
+fn scene_book_held(s: &mut AppState) {
+    scene_books_other_voice(s);
+    let read = s.book.project.as_mut().expect("the book");
+    read.voice_id = Some("me".into());
+    let id = read.id.clone();
+    let rows = [
+        (Step::Reread, Status::Stopped, vec![3]),
+        (Step::Reread, Status::Paused, vec![6]),
+        (Step::Add, Status::Paused, vec![7, 8, 9]),
+    ];
+    for (step, status, numbers) in rows {
+        let new = s.queue.next_id;
+        let mut item = s.queue.items[0].clone();
+        (item.id, item.status) = (new, status);
+        item.params = json!({ "id": id, "chapters": numbers.iter().map(|n| n - 1).collect::<Vec<u32>>() });
+        let book = item.book.as_mut().expect("a book");
+        (book.step, book.begun, book.numbers) = (step, false, numbers);
+        s.queue.items.push(item);
+        s.queue.next_id += 1;
+    }
+    demo_waiting(s);
+    s.queue.items.pop();
+}
+
 fn scene_paused(s: &mut AppState) {
     scene_empty(s);
     demo_waiting(s);
@@ -1011,6 +1045,7 @@ pub fn scenes() -> &'static [crate::ui::Scene] {
         ("queue_discard_training", scene_discard),
         ("queue_books_commercial", scene_books_commercial),
         ("queue_books_other_voice", scene_books_other_voice),
+        ("queue_book_held", scene_book_held),
         ("queue_paused", scene_paused),
         ("queue_open_done", |s| scene_open(s, 1)),
         ("queue_open_failed", |s| scene_open(s, 2)),

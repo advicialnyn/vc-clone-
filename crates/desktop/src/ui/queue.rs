@@ -522,6 +522,11 @@ impl QueueState {
         waits
     }
 
+    /// The engine has just said so of an item, whatever its status shows.
+    fn waits_for_loading(&self) -> bool {
+        self.refused && self.loading.is_some()
+    }
+
     fn change(&mut self, id: u64, change: impl FnOnce(&mut Item)) {
         if let Some(item) = self.items.iter_mut().find(|i| i.id == id) {
             change(item);
@@ -604,6 +609,7 @@ pub fn retry(s: &mut AppState, id: u64) {
         return;
     }
     let alone = no_texts(s);
+    book::samples::asked_again(s, id);
     s.queue.retry(id);
     if alone && !no_texts(s) {
         play_last_next(s);

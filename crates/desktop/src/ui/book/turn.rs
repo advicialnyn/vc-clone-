@@ -10,6 +10,32 @@ pub(in crate::ui) fn needs_voices(item: &queue::Item) -> bool {
     item.book.as_ref().is_some_and(|b| !b.begun && !b.awaits.is_empty())
 }
 
+/// The voices that are still to be made for the item's book.
+pub(in crate::ui) fn waits_for(item: &queue::Item) -> Option<String> {
+    let book = item.book.as_ref()?;
+    let missing = book.awaits.iter().filter(|(_, awaited)| awaited.voice.is_none());
+    let roles: Vec<String> = missing.filter_map(|(id, _)| Role::from_id(id)).map(Role::name).collect();
+    let why = tf("book.play_new_voice", &[("role", &roles.join(&t("common.list_separator")))]);
+    (!roles.is_empty()).then(|| tf("queue.waits_for", &[("why", &why)]))
+}
+
+/// What Cancel does to the book, and to what waits for it.
+pub(in crate::ui) fn cancel_help(s: &AppState, book: &str) -> String {
+    let also = stops_too(s, book).map(|what| tf("book.cancel_also", &[("what", &what)]));
+    std::iter::once(t("book.cancel_help")).chain(also).collect::<Vec<_>>().join("\n")
+}
+
+/// The chapters that wait for a turn of their own, and that Cancel of the book stops with it.
+fn stops_too(s: &AppState, book: &str) -> Option<String> {
+    let new = s.queue.more(book).filter(|i| !i.reads_again()).flat_map(|i| i.book.iter().flat_map(|b| &b.numbers));
+    let new: BTreeSet<u32> = new.copied().collect();
+    let again: Vec<&queue::Item> = s.queue.again(book).collect();
+    let again = (!again.is_empty()).then(|| again_said(all_numbers(s, &again).as_deref(), usize::MAX));
+    let new = (!new.is_empty()).then(|| new_said(&new.into_iter().collect::<Vec<_>>()));
+    let said: Vec<String> = again.into_iter().chain(new).collect();
+    (!said.is_empty()).then(|| said.join(" · "))
+}
+
 /// The draft's item, whatever became of it.
 pub(super) fn of_draft(s: &AppState) -> Option<&queue::Item> {
     let d = s.book.draft.as_ref()?;
@@ -47,16 +73,17 @@ fn again_waits(s: &AppState, chapter: u32) -> Option<&queue::Item> {
     again(s).find(|i| i.status == Status::Waiting && covers(i, Some(&[chapter])))
 }
 
-/// The numbers that the chapter list of the draft gives to the chapters of `params`.
-fn numbers_now(s: &AppState, params: &Value) -> Vec<u32> {
+/// The numbers that the chapter list of the draft gives to the chapters of `params`; `known` are the last ones, for a
+/// draft that is not linked to its book yet.
+fn numbers_now(s: &AppState, params: &Value, known: &[u32]) -> Vec<u32> {
     let chapters = params["chapters"].as_array().map(Vec::as_slice).unwrap_or_default();
     let drafted = s.book.draft.as_ref().map(|d| d.chapters.as_slice()).unwrap_or_default();
-    let number = |chapter: u64| {
+    let number = |(n, chapter): (usize, u64)| {
         let key = s.book.book_texts.get(chapter as usize).map(|b| &b.key);
         let place = key.and_then(|key| drafted.iter().position(|c| c.key() == *key));
-        place.map_or(chapter as u32, |at| at as u32) + 1
+        place.map(|at| at as u32 + 1).or(known.get(n).copied()).unwrap_or(chapter as u32 + 1)
     };
-    chapters.iter().filter_map(Value::as_u64).map(number).collect()
+    chapters.iter().filter_map(Value::as_u64).enumerate().map(number).collect()
 }
 
 /// `None` stands for all chapters.
@@ -64,12 +91,30 @@ fn numbers(s: &AppState, item: &queue::Item) -> Option<Vec<u32>> {
     item.params["chapters"].as_array()?;
     let book = item.book.as_ref()?;
     let open = s.book.draft.as_ref().is_some_and(|d| d.book_id.is_some() && d.book_id == book.id);
-    Some(if open || book.numbers.is_empty() { numbers_now(s, &item.params) } else { book.numbers.clone() })
+    Some(if open || book.numbers.is_empty() {
+        numbers_now(s, &item.params, &book.numbers)
+    } else {
+        book.numbers.clone()
+    })
+}
+
+fn all_numbers(s: &AppState, items: &[&queue::Item]) -> Option<Vec<u32>> {
+    let each: Option<Vec<Vec<u32>>> = items.iter().map(|i| numbers(s, i)).collect();
+    let all: BTreeSet<u32> = each?.into_iter().flatten().collect();
+    Some(all.into_iter().collect())
 }
 
 /// "Read again, chapters: 1, 4–9"; from `most` on, the list ends with "…".
 fn again_said(numbers: Option<&[u32]>, most: usize) -> String {
-    let Some(numbers) = numbers else { return t("queue.reread_all") };
+    let list = numbers.map(|numbers| list_said(numbers, most));
+    list.map_or_else(|| t("queue.reread_all"), |list| tf("queue.reread", &[("chapters", &list)]))
+}
+
+fn new_said(numbers: &[u32]) -> String {
+    tf("queue.new_chapters", &[("chapters", &list_said(numbers, usize::MAX))])
+}
+
+fn list_said(numbers: &[u32], most: usize) -> String {
     let runs: Vec<&[u32]> = numbers.chunk_by(|a, b| a + 1 == *b).collect();
     let said = |run: &[u32]| match run {
         [first, _, .., last] => vec![format!("{first}–{last}")],
@@ -80,7 +125,7 @@ fn again_said(numbers: Option<&[u32]>, most: usize) -> String {
         list.truncate(most);
         list.push("…".into());
     }
-    tf("queue.reread", &[("chapters", &list.join(&t("common.list_separator")))])
+    list.join(&t("common.list_separator"))
 }
 
 /// Read again, or the mark of a chapter that waits for it.
@@ -103,9 +148,7 @@ pub(super) fn again_line(s: &AppState, p: Palette) -> Option<El> {
     let items: Vec<&queue::Item> = again(s).collect();
     let first = items.iter().find(|i| i.status == Status::Waiting);
     let place = first.map_or_else(|| t("book.status_paused"), |i| queue::view::where_it_waits(s, i.id));
-    let chapters: Option<Vec<Vec<u32>>> = items.iter().map(|i| numbers(s, i)).collect();
-    let chapters: Option<BTreeSet<u32>> = chapters.map(|all| all.into_iter().flatten().collect());
-    let chapters: Option<Vec<u32>> = chapters.map(|all| all.into_iter().collect());
+    let chapters = all_numbers(s, &items);
     let said = |most| format!("{} · {place}", again_said(chapters.as_deref(), most));
     let line = text(said(12)).key("book-again-line").help(said(usize::MAX)).font(ty::CAPTION).color(p.text_dim).wrap();
     let end = match items.as_slice() {
@@ -166,7 +209,13 @@ pub(super) fn add(s: &mut AppState, step: Step, mut params: Value, chapters: Opt
     }
     let Some(d) = s.book.draft.as_ref() else { return };
     let voice = role_voice(s, Role::Narrator);
-    let numbers = if step == Step::Reread { numbers_now(s, &params) } else { Vec::new() };
+    let numbers = match (step, &chapters) {
+        (Step::Reread, _) => numbers_now(s, &params, &[]),
+        (Step::Add, Some(Value::Array(new))) => {
+            new.iter().filter_map(|c| c["number"].as_u64()).map(|n| n as u32).collect()
+        }
+        _ => Vec::new(),
+    };
     let awaits = params.as_object_mut().and_then(|p| p.remove(AWAITS));
     let new = NewBook {
         step,
@@ -243,14 +292,14 @@ pub(in crate::ui) fn begin(s: &mut AppState, item: &queue::Item) -> bool {
     let step = if book.begun { Step::Resume } else { book.step };
     let mut params = item.params.clone();
     if needs_voices(item) {
-        if let Some(sample) = samples::first_awaited(s, book) {
-            s.queue.make_next(sample);
-            return false;
-        }
         if !shell::voices_listed(s) {
             if !shell::voices_loading(s) {
                 fail(s, item.id, t("train.voices_failed"));
             }
+            return false;
+        }
+        if let Some(sample) = samples::first_awaited(s, book) {
+            s.queue.make_next(sample);
             return false;
         }
         if let Err(why) = fill_voices(s, book, &mut params) {
@@ -294,7 +343,8 @@ fn fill_voices(s: &AppState, book: &queue::books::Book, params: &mut Value) -> R
     for (id, awaited) in &book.awaits {
         let Some(role) = Role::from_id(id) else { continue };
         let picked = book.source.as_deref().and_then(|path| samples::picked(s, path, role));
-        let voice = picked.or_else(|| awaited.voice.clone()).filter(|id| s.shell.voices.iter().any(|v| v.id == *id));
+        let made = awaited.voice.clone().filter(|id| s.shell.voices.iter().any(|v| v.id == *id));
+        let voice = picked.or(made);
         let Some(voice) = voice else { return Err(tf("queue.voice_not_made", &[("role", &role.name())])) };
         match role {
             Role::Narrator => params["voice_id"] = json!(voice),
@@ -508,7 +558,7 @@ pub(super) fn ended(s: &mut AppState, book: &str, end: End) {
         End::Paused => s.queue.book_paused(id, false),
         End::Cancelled => {
             s.queue.stopped(id);
-            s.queue.stop_book(book);
+            cancelled(s, book);
         }
         End::Failed(why) => {
             s.queue.failed(id, why);
@@ -517,9 +567,13 @@ pub(super) fn ended(s: &mut AppState, book: &str, end: End) {
     }
 }
 
-/// A paused book was cancelled.
+/// All that waits for the book is cancelled with it.
 pub(super) fn cancelled(s: &mut AppState, book: &str) {
+    let also = stops_too(s, book);
     s.queue.stop_book(book);
+    if let Some(what) = also {
+        shell::toast(s, Tone::Neutral, tf("book.cancelled_also", &[("what", &what)]));
+    }
 }
 
 pub(super) fn engine_gone(s: &mut AppState) {
@@ -610,18 +664,25 @@ pub(in crate::ui) fn open(s: &mut AppState, item: &queue::Item) {
     open_entry(s, book.source.clone(), id);
 }
 
+/// The chapters that only this item of the book brings.
+fn own_chapters(s: &AppState, item: &queue::Item) -> Option<String> {
+    let book = item.book.as_ref().filter(|b| !b.begun)?;
+    match book.step {
+        Step::Reread => Some(again_said(numbers(s, item).as_deref(), usize::MAX)),
+        Step::Add if !book.numbers.is_empty() => Some(new_said(&book.numbers)),
+        _ => None,
+    }
+}
+
 /// The item's state as the Book screen says it, and the time left where it shows one.
 pub(in crate::ui) fn state(s: &AppState, item: &queue::Item) -> (String, Option<String>) {
-    if item.reads_again() {
-        let paused = (item.status == Status::Paused).then(|| t("book.status_paused"));
-        return (
-            paused
-                .into_iter()
-                .chain([again_said(numbers(s, item).as_deref(), usize::MAX)])
-                .collect::<Vec<_>>()
-                .join(" · "),
-            None,
-        );
+    if let Some(what) = own_chapters(s, item).filter(|_| item.status != Status::Running) {
+        let word = match item.status {
+            Status::Paused => Some(t("book.status_paused")),
+            Status::Stopped => Some(t("book.status_cancelled")),
+            _ => None,
+        };
+        return (word.into_iter().chain([what]).collect::<Vec<_>>().join(" · "), None);
     }
     let b = summary_of(s, item);
     match (item.status, b) {

@@ -3110,7 +3110,7 @@ fn paused_bar(s: &AppState, p: Palette, b: &BookSummary, block: Option<String>) 
             Button::new(t("book.cancel"))
                 .ghost()
                 .key("book-cancel")
-                .help(t("book.cancel_help"))
+                .help(turn::cancel_help(s, &b.id))
                 .on_press(|s| stop(s, "cancel"))
                 .build(p),
         )
@@ -3816,6 +3816,7 @@ fn project_bar(s: &AppState, p: Palette, b: &BookSummary) -> El {
                     Button::new(t("book.cancel"))
                         .ghost()
                         .key("book-cancel")
+                        .help(turn::cancel_help(s, &b.id))
                         .disabled(waiting)
                         .on_press(|s| stop(s, "cancel"))
                         .build(p),
@@ -3867,7 +3868,7 @@ fn project_bar(s: &AppState, p: Palette, b: &BookSummary) -> El {
                     Button::new(t("book.cancel"))
                         .ghost()
                         .key("book-cancel")
-                        .help(t("book.cancel_help"))
+                        .help(turn::cancel_help(s, &b.id))
                         .on_press(|s| stop(s, "cancel"))
                         .build(p),
                 );

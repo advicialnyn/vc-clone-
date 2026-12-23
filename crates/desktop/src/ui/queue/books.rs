@@ -54,7 +54,8 @@ pub struct Book {
     pub audio_s: f32,
     /// By role, the voices that were still to be made when the book was added.
     pub awaits: BTreeMap<String, Awaited>,
-    /// Of the chapters to read again: their numbers in the file's list, which may have more chapters than the book.
+    /// Of the chapters to read again and of new ones: their numbers in the file's list, which may have more chapters
+    /// than the book.
     pub numbers: Vec<u32>,
     /// What a later version wrote.
     other: Map<String, Value>,
@@ -168,7 +169,12 @@ impl Line {
         })
     }
 
-    pub fn item(self) -> (Item, Option<u64>) {
+    pub fn item(mut self) -> (Item, Option<u64>) {
+        // Trial builds named the roles here, without the items that make their voices.
+        let noted = self.params.as_object_mut().and_then(|p| p.remove("await_voices")).filter(|_| !self.begun);
+        for role in noted.iter().flat_map(|roles| roles.as_array()).flatten().filter_map(Value::as_str) {
+            self.awaits.entry(role.to_owned()).or_default();
+        }
         let book = Book {
             step: self.method,
             id: self.book,
@@ -262,14 +268,28 @@ impl Item {
 
     /// Chapters to read again, once the book is not being read: the book has another item for its reading.
     pub fn reads_again(&self) -> bool {
-        let new = self.book.as_ref().is_some_and(|b| b.step == Step::Reread && !b.begun);
-        new && matches!(self.status, Status::Waiting | Status::Paused)
+        self.unbegun(Step::Reread) && matches!(self.status, Status::Waiting | Status::Paused)
     }
 
     /// It has something to read that the rest of its book does not bring: chapters again, or new ones.
     pub fn reads_more(&self) -> bool {
-        let new = self.book.as_ref().is_some_and(|b| b.step == Step::Add && !b.begun);
-        self.reads_again() || new && matches!(self.status, Status::Waiting | Status::Paused)
+        let new = self.unbegun(Step::Add) && matches!(self.status, Status::Waiting | Status::Paused);
+        self.reads_again() || new
+    }
+
+    fn unbegun(&self, step: Step) -> bool {
+        self.book.as_ref().is_some_and(|b| b.step == step && !b.begun)
+    }
+
+    /// It ended before its chapters were read, and only Try again or a new request for them brings them back.
+    fn left_unread(&self, new: &NewBook) -> bool {
+        let asked_anew = match new.step {
+            Step::Add => self.unbegun(Step::Add),
+            Step::Reread => self.unbegun(Step::Reread) && self.params["chapters"] == new.params["chapters"],
+            Step::Start | Step::Resume => false,
+        };
+        let more = self.unbegun(Step::Add) || self.unbegun(Step::Reread);
+        more && matches!(self.status, Status::Failed | Status::Stopped) && !asked_anew
     }
 
     fn is_book(&self, id: Option<&str>, source: Option<&Path>) -> bool {
@@ -284,7 +304,7 @@ impl QueueState {
     /// Adds a book, or puts it back in line: its earlier item goes, and a paused one runs next.
     pub fn put_book(&mut self, new: NewBook, now_unix: f64) -> u64 {
         let another = |i: &Item| new.id.is_none() && i.book.as_ref().is_some_and(|b| b.id.is_some());
-        let stays = |i: &Item| i.reads_again() || new.step == Step::Resume && i.reads_more();
+        let stays = |i: &Item| i.reads_again() || new.step == Step::Resume && i.reads_more() || i.left_unread(&new);
         let of_it = |i: &Item| i.is_book(new.id.as_deref(), new.source.as_deref()) && !another(i) && !stays(i);
         // A paused book stays as it is until its chapters are read again.
         let held = |i: &Item| of_it(i) && i.status == Status::Paused && new.step != Step::Reread;
@@ -357,12 +377,18 @@ impl QueueState {
         let its = |i: &&Item| i.is_book(id, source) && !i.reads_again();
         let runs = self.items.iter().find(|i| its(i) && i.status == Status::Running);
         let open = || self.items.iter().rev().find(|i| its(i) && !i.status.finished());
-        runs.or_else(open).or_else(|| self.items.iter().rev().find(its))
+        let read = |i: &&Item| its(i) && !i.unbegun(Step::Reread);
+        runs.or_else(open).or_else(|| self.items.iter().rev().find(read))
     }
 
     /// The items that read chapters of the book again.
     pub fn again<'a>(&'a self, book: &'a str) -> impl Iterator<Item = &'a Item> {
         self.items.iter().filter(move |i| i.reads_again() && i.is_book(Some(book), None))
+    }
+
+    /// The items that read chapters of the book which its other items do not bring.
+    pub fn more<'a>(&'a self, book: &'a str) -> impl Iterator<Item = &'a Item> {
+        self.items.iter().filter(move |i| i.reads_more() && i.is_book(Some(book), None))
     }
 
     fn set_all(&mut self, book: &str, status: Status, which: impl Fn(&Item) -> bool) {
@@ -404,7 +430,7 @@ impl QueueState {
         serde_json::from_slice::<Value>(&text).ok().filter(Value::is_array).map(Arc::new)
     }
 
-    /// The voices that the book waited for are made.
+    /// The voices that the book is read with, as long as the user picks no other before the engine takes it.
     pub fn voices_made(&mut self, id: u64, params: Value, narrator: Option<(String, String)>) {
         self.change(id, |i| {
             i.params = params;
@@ -412,7 +438,6 @@ impl QueueState {
                 (i.voice_id, i.voice) = (id, name);
             }
         });
-        self.change_book(id, |b| b.awaits.clear());
     }
 
     /// The books that wait for the voice of this item get it.
@@ -457,6 +482,7 @@ impl QueueState {
             b.id = Some(book.to_owned());
             b.begun = true;
             (b.chapters, b.text) = (None, None);
+            b.awaits.clear();
         });
         // The engine reads all that is not read yet, so nothing is left for a paused item of the book.
         self.keep(|i| i.id == id || i.status != Status::Paused || i.reads_more() || !i.is_book(Some(book), None));

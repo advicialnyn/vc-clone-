@@ -1557,3 +1557,138 @@ fn a_book_waits_for_a_model_that_loads_unknown_to_the_app() {
     answer(&mut s, "book.start", Err(e));
     assert_eq!((states(&s), toasts(&s).len()), (vec![("Moby", Status::Waiting)], 0));
 }
+
+/// The chapters to read again run, and new chapters of the book wait; `more` is asked for before the engine is.
+fn again_and_new(more: impl FnOnce(&mut AppState)) -> AppState {
+    let mut s = reads_moby();
+    done(&mut s);
+    s.book.project.as_mut().unwrap().status = "done".into();
+    let d = s.book.draft.as_ref().unwrap();
+    s.book.book_texts = d.chapters[1..].iter().map(|c| BookText { key: c.key(), text: c.text.clone() }).collect();
+    wait_behind_a_text(&mut s);
+    again(&mut s, 1);
+    s.book.draft.as_mut().unwrap().chapters[0].include = true;
+    read_book(&mut s);
+    more(&mut s);
+    text_ended(&mut s);
+    reread_begun(&mut s);
+    s
+}
+
+fn reads_step(s: &AppState, step: Step) -> queue::Item {
+    let its = |i: &&queue::Item| i.book.as_ref().is_some_and(|b| b.step == step);
+    s.queue.items.iter().find(its).unwrap().clone()
+}
+
+#[test]
+fn every_row_of_a_book_has_the_buttons_of_what_it_reads() {
+    use Status::*;
+    let keys = ["queue-book-pause-", "queue-book-resume-", "queue-book-cancel-", "queue-retry-", "queue-remove-"];
+    for step in [Step::Start, Step::Add, Step::Resume, Step::Reread] {
+        for begun in [false, true] {
+            for status in [Waiting, Paused, Running, Stopped, Failed, Done] {
+                let mut s = paused();
+                let item = &mut s.queue.items[0];
+                item.status = status;
+                let book = item.book.as_mut().unwrap();
+                (book.step, book.begun) = (step, begun);
+                s.screen = Screen::Queue;
+                let all = screen(s).0;
+                let has = |key: &str| all.iter().any(|e| e.key.as_deref().is_some_and(|k| k.starts_with(key)));
+                let more = !begun && matches!(step, Step::Add | Step::Reread);
+                let wanted = match status {
+                    Waiting | Done => [false, false, false, false, true],
+                    Running => [true, false, true, false, false],
+                    // Its Cancel would end the reading of the whole book.
+                    Paused if more => [false, true, false, false, true],
+                    Paused => [false, true, true, false, false],
+                    Stopped | Failed => [false, false, false, true, true],
+                };
+                assert_eq!(keys.map(has), wanted, "{step:?}, begun: {begun}, {status:?}");
+            }
+        }
+    }
+}
+
+#[test]
+fn the_rows_of_a_book_say_what_each_one_reads() {
+    let (again, new) = (tf("queue.reread", &[("chapters", &3)]), tf("queue.new_chapters", &[("chapters", &1)]));
+    let said = |s: &AppState, step| state(s, &reads_step(s, step)).0;
+    let mut s = again_and_new(|s| {
+        assert_eq!((said(s, Step::Reread), said(s, Step::Add)), (again.clone(), new.clone()));
+    });
+    event(&mut s, "book.paused", summary_json(BOOK, "paused"));
+    assert_eq!(said(&s, Step::Add), format!("{} · {new}", t("book.status_paused")));
+    assert_ne!(said(&s, Step::Add), said(&s, Step::Reread));
+    let id = reads_step(&s, Step::Add).id;
+    s.queue.remove(id);
+    assert_eq!(states(&s).last(), Some(&("Moby", Status::Paused)), "the chapter that is read again stays");
+}
+
+#[test]
+fn cancel_names_what_else_it_stops_and_resume_leaves_that_in_the_queue() {
+    let (chapter, new) = (tf("queue.reread", &[("chapters", &4)]), tf("queue.new_chapters", &[("chapters", &1)]));
+    let named = format!("{chapter} · {new}");
+    let stopped = |s: &AppState| -> Vec<String> {
+        s.queue
+            .items
+            .iter()
+            .filter(|i| i.status == Status::Stopped && i.book.is_some())
+            .map(|i| state(s, i).0)
+            .collect()
+    };
+    for paused_first in [false, true] {
+        let mut s = again_and_new(|s| again(s, 2));
+        if paused_first {
+            event(&mut s, "book.paused", summary_json(BOOK, "paused"));
+        }
+        s.shell.toasts.clear();
+        let help = format!("{}\n{}", t("book.cancel_help"), tf("book.cancel_also", &[("what", &named)]));
+        assert_eq!(cancel_help(&s, BOOK), help);
+        if paused_first {
+            stop(&mut s, "cancel");
+            answer(&mut s, "book.cancel", Ok(summary_json(BOOK, "cancelled")));
+        } else {
+            event(&mut s, "book.error", json!({ "id": BOOK, "code": "cancelled", "message": "x" }));
+        }
+        assert_eq!(toasts(&s), [tf("book.cancelled_also", &[("what", &named)])], "paused: {paused_first}");
+        let rows = [&new, &chapter].map(|what| format!("{} · {what}", t("book.status_cancelled")));
+        assert_eq!(stopped(&s)[1..], rows);
+        s.book.draft.as_mut().unwrap().chapters[0].include = false;
+        s.book.project.as_mut().unwrap().status = "cancelled".into();
+        add(&mut s, Step::Resume, json!({ "id": BOOK }), None, 60.0);
+        assert_eq!((asked(&s).last(), stopped(&s)), (Some(&"book.resume"), rows.to_vec()));
+        again(&mut s, 2);
+        assert_eq!(stopped(&s), rows[..1], "the same chapter is not in the list twice");
+    }
+}
+
+#[test]
+fn a_cancel_that_stops_nothing_else_says_nothing_more() {
+    let mut s = reads_moby();
+    assert_eq!(cancel_help(&s, BOOK), t("book.cancel_help"));
+    event(&mut s, "book.error", json!({ "id": BOOK, "code": "cancelled", "message": "x" }));
+    assert!(toasts(&s).is_empty(), "{:?}", toasts(&s));
+}
+
+#[test]
+fn a_chapter_to_read_again_has_its_number_before_the_engine_has_told_of_the_book() {
+    let mut s = reads_moby();
+    again(&mut s, 1);
+    s.book.book_texts.clear();
+    assert_eq!(state(&s, s.queue.items.last().unwrap()).0, tf("queue.reread", &[("chapters", &3)]));
+}
+
+#[test]
+fn a_row_says_that_the_engine_loads_what_the_app_knows_nothing_of() {
+    let mut s = app();
+    read_book(&mut s);
+    let e = EngineError { reason: Some("loading".into()), ..EngineError::new("not_ready", "Loading.") };
+    answer(&mut s, "book.start", Err(e));
+    let id = s.queue.items[0].id;
+    let why = tf("queue.waits_for", &[("why", &t("engine.loading"))]);
+    assert_eq!(queue::view::where_it_waits(&s, id), format!("{} · {why}", t("book.in_queue")));
+    event(&mut s, "engine.status", json!({}));
+    begun(&mut s, BOOK);
+    assert!(!queue::view::where_it_waits(&s, id).contains(&why));
+}

@@ -40,6 +40,8 @@ pub(super) struct Adopting {
     item: u64,
     path: PathBuf,
     role: Role,
+    /// What the take was asked for with.
+    params: Value,
 }
 
 #[cfg(test)]
@@ -52,7 +54,7 @@ impl Run {
 #[cfg(test)]
 impl Adopting {
     pub fn demo(req: u64) -> Self {
-        Adopting { req, item: 0, path: PathBuf::new(), role: Role::Men }
+        Adopting { req, item: 0, path: PathBuf::new(), role: Role::Men, params: json!({}) }
     }
 }
 
@@ -182,6 +184,14 @@ pub(super) fn add(s: &mut AppState, role: Role) {
     s.queue.await_instead(&of_file, role.id(), id);
 }
 
+/// The voice of a sample that is made again replaces one the user picked before.
+pub(in crate::ui) fn asked_again(s: &mut AppState, id: u64) {
+    let Some(item) = s.queue.get(id).filter(|i| i.kind == Kind::Role).cloned() else { return };
+    if let (Some(path), Some(role)) = (source(&item), role_of(&item)) {
+        change_cast(s, path, |c| c.picked.retain(|r| *r != role));
+    }
+}
+
 fn begin(s: &mut AppState, item: &queue::Item) -> bool {
     let (Some(path), Some(role)) = (source(item).filter(|path| has_draft(s, path)), role_of(item)) else {
         jobs::fail(s, item.id, t("queue.book_text_gone"));
@@ -267,18 +277,19 @@ pub(super) fn answered(s: &mut AppState, result: &Result<Value, protocol::Engine
                 c.samples.push((role, take.clone()));
             });
         }
-        adopt(s, &item, path, role, take);
+        adopt(s, &item, path, role, take, run.params);
     }
 }
 
-/// The voice the user picked for the role after its last sample was asked for.
+/// The voice the user picked for the role after its last sample was asked for, unless it was deleted since.
 pub(super) fn picked(s: &AppState, path: &Path, role: Role) -> Option<String> {
-    with_cast(s, path, |c| c.voice(role).filter(|_| c.picked.contains(&role)).map(str::to_owned)).flatten()
+    let picked = with_cast(s, path, |c| c.voice(role).filter(|_| c.picked.contains(&role)).map(str::to_owned));
+    picked.flatten().filter(|id| s.shell.voices.iter().any(|v| v.id == *id))
 }
 
 /// Adds a sample to Your voices, named after the book and the role; the book's voice for the role, if it has one, is
 /// made anew instead, unless the user picked that one.
-fn adopt(s: &mut AppState, item: &queue::Item, path: &Path, role: Role, take: &Value) {
+fn adopt(s: &mut AppState, item: &queue::Item, path: &Path, role: Role, take: &Value, asked: Value) {
     let title = item.text.as_str();
     let Some(mut params) = import_params(title, &item.lang, role, take) else { return };
     let its = |v: &&VoiceInfo| v.book.as_deref() == Some(title) && v.book_role.as_deref() == Some(role.id());
@@ -287,14 +298,14 @@ fn adopt(s: &mut AppState, item: &queue::Item, path: &Path, role: Role, take: &V
         params["into"] = json!(old.id);
     }
     if let Some(req) = shell::request(s, "voices.import", params) {
-        s.book.adopting.push(Adopting { req, item: item.id, path: path.to_path_buf(), role });
+        s.book.adopting.push(Adopting { req, item: item.id, path: path.to_path_buf(), role, params: asked });
     }
 }
 
 /// True when the answer was for a take that is added to Your voices.
 pub(super) fn adopted(s: &mut AppState, id: u64, result: &Result<Value, protocol::EngineError>) -> bool {
     let Some(at) = s.book.adopting.iter().position(|a| a.req == id) else { return false };
-    let Adopting { item, path, role, .. } = s.book.adopting.remove(at);
+    let Adopting { item, path, role, params, .. } = s.book.adopting.remove(at);
     match result.as_ref().map(|v| v.get("voice").and_then(VoiceInfo::from_json)) {
         Ok(Some(info)) => {
             let voice = info.id.clone();
@@ -315,14 +326,22 @@ pub(super) fn adopted(s: &mut AppState, id: u64, result: &Result<Value, protocol
             }
             change_cast(s, &path, |c| c.set_voice(role, &voice));
         }
-        Ok(None) => shell::toast(s, Tone::Danger, t("book.no_new_voice")),
-        Err(e) => shell::toast(s, Tone::Danger, friendly(e)),
+        Ok(None) => not_saved(s, item, params, t("book.no_new_voice")),
+        Err(e) => not_saved(s, item, params, friendly(e)),
     }
     true
 }
 
+/// The take exists, but the books that wait for its voice have nothing to be read with.
+fn not_saved(s: &mut AppState, item: u64, params: Value, why: String) {
+    s.queue.job_lost(item, params, why.clone());
+    shell::toast(s, Tone::Danger, why);
+}
+
 pub(super) fn engine_gone(s: &mut AppState) {
-    s.book.adopting.clear();
+    for lost in std::mem::take(&mut s.book.adopting) {
+        s.queue.job_lost(lost.item, lost.params, t("book.no_new_voice"));
+    }
     let cancelling = s.book.sampling.take().is_some_and(|run| run.cancelling);
     if let Some(item) = running(s) {
         if cancelling {

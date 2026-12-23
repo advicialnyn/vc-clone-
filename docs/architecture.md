@@ -287,7 +287,7 @@ A `book.reread` that waits is a second item of its book, beside the one that rea
 together with it: both are items of one queue. A pause or a failure of the book holds it, and it is released when the
 engine reads the book again. A `book.add` that waits behind a re-read is held by a pause too (`Item::reads_more`). When
 several items of one book are open, an event of the book belongs to the one that runs. `numbers` keeps the numbers the
-chapter list gave to the chapters to read again.
+chapter list gave to the chapters to read again, or to the new ones.
 
 A book added while a role's voice is still to be made keeps the id of the item that makes it (`awaits`), and gets the
 voice when that item is done. At its turn the book takes the voice that the user picked for the role since
