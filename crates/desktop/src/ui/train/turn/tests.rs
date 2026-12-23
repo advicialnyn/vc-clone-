@@ -904,3 +904,26 @@ fn remove_on_a_paused_row_says_what_it_does() {
     listed_with(&mut s, &[("my-voice", 115, false)]);
     assert_eq!(asks(&s.queue.items[0]).unwrap().help, t("train.remove_help"));
 }
+
+#[test]
+fn no_training_is_tried_again_before_the_voices_are_known() {
+    let _heavy = crate::ui::CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+    let mut s = app();
+    trained(&mut s, "my-voice", "2026-12-23T10:00:00");
+    add(&mut s);
+    learns(&mut s);
+    fails(&mut s, "No.");
+    write_text(&mut s);
+    let text = s.queue.running().unwrap();
+    s.queue.failed(text, "No.".into());
+    let mut s = restarted(&s, "train-not-listed");
+    let voices = std::mem::take(&mut s.shell.voices);
+    s.screen = Screen::Queue;
+    let mut rt = window(s);
+    let row = rt.elements().into_iter().find(|e| e.key.as_deref() == Some("queue-retry-1")).unwrap();
+    assert_eq!((row.focusable, row.help), (false, Some(t("train.voices_not_listed"))));
+    click(&mut rt, "queue-try-failed");
+    rt.state.shell.voices = voices;
+    trained(&mut rt.state, "my-voice", "2026-12-23T10:00:00");
+    assert_eq!(states(&rt.state), [("My voice", Failed), ("A text.", Running)]);
+}

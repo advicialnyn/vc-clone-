@@ -84,6 +84,9 @@ fn trained_since(s: &AppState, item: &queue::Item) -> bool {
 }
 
 fn not_again(s: &AppState, item: &queue::Item) -> Option<String> {
+    if !shell::voices_listed(s) {
+        return Some(t("train.voices_not_listed"));
+    }
     if of_voice(s, &item.voice_id).is_some() {
         return Some(t("train.again_open"));
     }
