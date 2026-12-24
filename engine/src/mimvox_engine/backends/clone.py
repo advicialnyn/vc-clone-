@@ -14,6 +14,7 @@ from ..i18n import t
 from ..registry import EngineError
 from ..workerproc import WorkerCancelled, WorkerClient, WorkerDied, WorkerError, child_env, isolated, stop_idle
 from . import SynthParams, TtsBackend, native
+from .card import CardBackend, works
 
 log = logging.getLogger("mimvox.clone")
 
@@ -24,7 +25,7 @@ SYNTH_TIMEOUT_S = 600.0
 CPU_STALL_S = 900.0
 
 
-class WorkerBackend(TtsBackend):
+class WorkerBackend(CardBackend):
     """``missing`` (not installed), ``idle`` (installed, loads when it first speaks), ``ready`` or ``paused``."""
 
     def __init__(
@@ -39,6 +40,7 @@ class WorkerBackend(TtsBackend):
         copies_accent: bool = True,
         metal: bool = True,
     ) -> None:
+        super().__init__()
         self.name, self.label, self.languages = name, label, languages
         self.required = required
         self.transcript = transcript
@@ -47,11 +49,9 @@ class WorkerBackend(TtsBackend):
         self.copies_accent = copies_accent
         self.metal = metal
         self.marks = frozenset(marks.SPEEDS) | frozenset(self.styles)
-        self._client: WorkerClient | None = None
         self._runtime: dict[str, Any] = {}
         self._status = "missing"
         self._loaded = False
-        self._cpu = False
         self._client_device = ""
         self.last_load: dict[str, Any] = {}
 
@@ -130,6 +130,9 @@ class WorkerBackend(TtsBackend):
     def _unloaded(self) -> None:
         self._loaded = False
 
+    def _moved(self) -> None:
+        self._loaded = False
+
     def probe(self, runtime: dict[str, Any]) -> None:
         """Before the models load (the ``hello`` at start): installed or not, from the files alone."""
         if self._status == "missing":
@@ -159,15 +162,16 @@ class WorkerBackend(TtsBackend):
 
     async def _call(self, op: str, params: dict[str, Any], **limits: Any) -> dict[str, Any]:
         client = self._ensure_client()
+        device = self._client_device
         try:
             try:
                 return await client.call(op, params, **limits)
             except WorkerError as exc:
-                if gpu_fallback.speech_failed(self._client_device, exc):
+                if gpu_fallback.speech_failed(device, exc):
                     gpu_fallback.fall_back(gpu_fallback.SPEECH, f"{self.label} {op}: {exc.english}")
-                elif exc.code != "no_vram" or self._device() not in worker_kit.GPUS:
+                elif exc.code != "no_vram" or device not in worker_kit.GPUS:
                     raise
-                return await self._on_cpu(op, params)
+                return await self._on_cpu(client, op, params)
         except WorkerCancelled as exc:
             raise EngineError("cancelled", t("tts.cancelled")) from exc
         except WorkerError as exc:
@@ -176,11 +180,9 @@ class WorkerBackend(TtsBackend):
         except WorkerDied as exc:
             raise EngineError("internal", t("backends.stopped_speaking", model=self.label), str(exc)) from exc
 
-    async def _on_cpu(self, op: str, params: dict[str, Any]) -> dict[str, Any]:
+    async def _on_cpu(self, client: WorkerClient, op: str, params: dict[str, Any]) -> dict[str, Any]:
         log.warning("%s does not fit on the GPU: running it on the processor (much slower)", self.label)
-        if self._client is not None:
-            await self._client.stop()
-        self._client, self._cpu, self._loaded = None, True, False
+        await self._to_processor(client)
         client = self._ensure_client()
         try:
             if op != "load":
@@ -199,6 +201,7 @@ class WorkerBackend(TtsBackend):
     def loaded(self) -> bool:
         return self._loaded
 
+    @works
     async def prepare(self) -> None:
         await self._ensure_loaded()
 
@@ -206,11 +209,6 @@ class WorkerBackend(TtsBackend):
         """For want of a card, not because the model is quicker there (``metal`` False)."""
         fell_back = self._cpu or gpu_fallback.on_cpu(gpu_fallback.SPEECH)
         return fell_back or config.torch_device(self._runtime) == "cpu"
-
-    async def try_card_again(self) -> None:
-        if self._cpu and self._client is not None:
-            await self._client.stop()
-            self._client, self._cpu, self._loaded = None, False, False
 
     async def _ensure_loaded(self) -> None:
         if self._loaded:
@@ -255,6 +253,7 @@ class WorkerBackend(TtsBackend):
         if self._status in ("missing", "paused"):
             raise EngineError("not_ready", f"{self.label} is not available")
 
+    @works
     async def design(self, text: str, lang: str, description: str, out_path: str | Path) -> str:
         if not self.designs:
             return await super().design(text, lang, description, out_path)
@@ -271,6 +270,7 @@ class WorkerBackend(TtsBackend):
         log.info("%s designed a voice in %s: %.2fs (%r)", self.label, lang, time.time() - t0, description)
         return str(res.get("out") or out_path)
 
+    @works
     async def synthesize(self, text: str, lang: str, reference: str, params: SynthParams) -> str:
         lang = (lang or "").lower()
         self._check_ready(lang, params)

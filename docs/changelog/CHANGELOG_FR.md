@@ -159,6 +159,12 @@
   fichiers gardent leurs noms. Si vous retirez des chapitres de la liste, ou si deux chapitres ont le même texte, les
   chapitres lus plus tard peuvent encore être à la mauvaise place, mais aucun fichier de chapitre n'est remplacé. Si un
   chapitre d'un livre plus ancien fait entendre le texte d'un autre, appuyez sur ↻ à côté pour le relire.
+* **Retour sur la carte graphique :** un modèle vocal qui, une fois, n'avait pas trouvé de place sur la carte graphique
+  restait sur le processeur, bien plus lent, jusqu'au redémarrage de Mimvox. Il revient maintenant sur la carte avec le
+  texte, le livre ou le doublage suivant dès qu'il y a de la place, et aussi au milieu d'un long travail.
+* **Sous Linux, les modèles ne sont plus arrêtés tant qu'il reste de la mémoire :** relire le fichier d'un modèle sur le
+  disque comptait comme un manque de mémoire, et Mimvox arrêtait son propre modèle. Il n'en arrête désormais un que
+  lorsqu'il ne reste presque plus de mémoire.
 
 ## 0.13.3
 

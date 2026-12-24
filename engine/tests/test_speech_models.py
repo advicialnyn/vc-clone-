@@ -270,7 +270,8 @@ def test_a_model_that_does_not_fit_on_the_gpu_moves_to_the_processor(tmp_path, m
 
     def ensure(self):
         if self._client is None:
-            self._client = Client(self._device())
+            self._client_device = self._device()
+            self._client = Client(self._client_device)
             made.append(self._client)
         return self._client
 

@@ -133,6 +133,11 @@
   its list of chapters is still as it was. Its files keep their names. If you remove chapters from the list, or if two
   chapters have the same text, chapters read later can still be in the wrong place, but no chapter's file is replaced.
   If a chapter of an older book plays another chapter's text, press ↻ beside it to read it again.
+* **Back to the graphics card:** a voice model that once found no room on the graphics card stayed on the processor,
+  many times slower, until Mimvox was restarted. It now returns to the card with your next text, book or dub once there
+  is room, and in the middle of a long one too.
+* **Models are not stopped on Linux while memory is available:** reading a model's file from the disk once more counted
+  as a shortage of memory, and Mimvox stopped its own model. Mimvox now stops one only when hardly any memory is left.
 
 ## 0.13.3
 

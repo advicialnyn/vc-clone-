@@ -141,6 +141,12 @@
   kaldırırsanız veya iki bölümün metni aynıysa, sonradan okunan bölümler yine de yanlış yerde olabilir, ama hiçbir
   bölümün dosyasının yerine başkası geçmez. Eski bir kitabın bir bölümü başka bir bölümün metnini çalıyorsa, yeniden
   okutmak için yanındaki ↻ düğmesine basın.
+* **Yeniden ekran kartında:** ekran kartında bir kez yer bulamayan bir ses modeli, Mimvox yeniden başlatılana kadar
+  işlemcide kalıyor ve kat kat yavaş çalışıyordu. Artık yer açılınca bir sonraki metin, kitap veya dublajla karta
+  dönüyor; uzun bir işin ortasında da dönüyor.
+* **Linux'ta kullanılabilir bellek varken modeller artık durdurulmuyor:** bir modelin dosyasını diskten yeniden okumak
+  bellek yetersizliği sayılıyor ve Mimvox kendi modelini durduruyordu. Mimvox artık bir modeli yalnızca neredeyse hiç
+  bellek kalmadığında durdurur.
 
 ## 0.13.3
 

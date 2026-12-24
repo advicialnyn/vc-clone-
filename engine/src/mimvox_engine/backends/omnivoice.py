@@ -14,7 +14,8 @@ from .. import aio, components, config, gpu_fallback, marks
 from ..i18n import t
 from ..registry import EngineError
 from ..workerproc import WorkerCancelled, WorkerClient, WorkerDied, WorkerError, child_env, isolated
-from . import SynthParams, TtsBackend
+from . import SynthParams
+from .card import CardBackend, works
 
 log = logging.getLogger("mimvox.omnivoice")
 
@@ -160,7 +161,7 @@ SOUND_TAGS = {
 }
 
 
-class OmniVoiceBackend(TtsBackend):
+class OmniVoiceBackend(CardBackend):
     name = "omnivoice"
     label = "OmniVoice"
     languages = frozenset(LANGS)
@@ -169,9 +170,8 @@ class OmniVoiceBackend(TtsBackend):
     marks = frozenset(marks.SOUNDS + marks.SPEEDS)
 
     def __init__(self, unload_after_s: float = UNLOAD_AFTER_S) -> None:
-        self._client: WorkerClient | None = None
+        super().__init__()
         self._device = ""
-        self._cpu = False  # moved to the processor after the graphics card ran out of memory
         self._status = "loading"
         self._warm: OrderedDict[tuple, None] = OrderedDict()
         self.unload_after_s = unload_after_s
@@ -246,7 +246,8 @@ class OmniVoiceBackend(TtsBackend):
             return
         self._status = "loading"
         try:
-            self.last_load = await self._call("load", {}, fallback=False, timeout=LOAD_TIMEOUT_S)
+            async with self.at_work():
+                self.last_load = await self._call("load", {}, fallback=False, timeout=LOAD_TIMEOUT_S)
         except WorkerError as exc:
             if exc.code in ("no_memory", "no_vram"):
                 self.ran_short, self._status = True, "ready"
@@ -270,21 +271,20 @@ class OmniVoiceBackend(TtsBackend):
         ``fallback`` (a start-up load or warm-up, which would take minutes there) it ends the worker instead."""
         assert self._runtime is not None
         client = self._ensure_client(self._runtime)
+        device = self._device
         try:
             return await client.call(op, params, **limits)
         except WorkerError as exc:
-            if gpu_fallback.speech_failed(self._device, exc):
+            if gpu_fallback.speech_failed(device, exc):
                 gpu_fallback.fall_back(gpu_fallback.SPEECH, f"OmniVoice {op}: {exc.english}")
-            elif exc.code != "no_vram" or self._cpu:
+            elif exc.code != "no_vram" or device == "cpu":
                 raise
             elif not fallback:
                 await client.stop()
                 raise
             else:
                 log.warning("OmniVoice does not fit on the GPU: running it on the processor (much slower)")
-        await client.stop()
-        self._client, self._cpu = None, True
-        self._warm.clear()
+        await self._to_processor(client)
         client = self._ensure_client(self._runtime)
         try:
             if op != "load":
@@ -316,6 +316,7 @@ class OmniVoiceBackend(TtsBackend):
     def loaded(self) -> bool:
         return bool(self._warm)  # emptied when the worker ends or releases the model
 
+    @works
     async def prepare(self) -> None:
         if self._client is not None and self._status not in ("missing", "paused"):
             self.last_load = await self._op("load", {})
@@ -323,11 +324,10 @@ class OmniVoiceBackend(TtsBackend):
     def on_cpu(self) -> bool:
         return (self.last_load.get("device") or self._device) == "cpu"
 
-    async def try_card_again(self) -> None:
-        if self._cpu and self._client is not None and self._runtime is not None:
-            await self._client.stop()
-            self._client, self._cpu, self.last_load = None, False, {}
-            self._warm.clear()
+    def _moved(self) -> None:
+        self._warm.clear()
+        self.last_load = {}
+        if not self._cpu and self._runtime is not None:
             self._ensure_client(self._runtime)
 
     def limits(self) -> dict[str, float | None]:
@@ -357,6 +357,7 @@ class OmniVoiceBackend(TtsBackend):
         except WorkerDied as exc:
             raise EngineError("internal", t("backends.stopped_speaking", model="OmniVoice"), str(exc)) from exc
 
+    @works
     async def design(self, text: str, lang: str, description: str, out_path: str | Path) -> str:
         lang = (lang or "").lower()
         model_lang = self._ready_for(lang)
@@ -375,6 +376,7 @@ class OmniVoiceBackend(TtsBackend):
         log.info("OmniVoice designed a voice in %s: %.2fs (%r)", lang, time.time() - t0, description)
         return str(res.get("out") or out_path)
 
+    @works
     async def synthesize(self, text: str, lang: str, reference: str, params: SynthParams) -> str:
         lang = (lang or "").lower()
         model_lang = self._ready_for(lang)
@@ -410,6 +412,7 @@ class OmniVoiceBackend(TtsBackend):
         )
         return str(res.get("out") or params.out_path)
 
+    @works
     async def warm(self, reference: str, lang: str = "en", reference_text: str | None = None) -> None:
         if self._client is None or self.status() != "ready":
             return
@@ -429,6 +432,7 @@ class OmniVoiceBackend(TtsBackend):
             raise EngineError("internal", t("backends.stopped_preparing", model="OmniVoice"), str(exc)) from exc
         self._mark_warm(ref)
 
+    @works
     async def inspect(self, reference: str, detect: bool = True) -> str | None:
         """Whisper's language of the clip itself (no per-language swap), or None; never raises. Writes the clip's
         transcript too, without the OmniVoice model."""

@@ -377,6 +377,13 @@ def test_the_stall_is_the_share_of_the_last_second_spent_waiting(tmp_path, monke
     assert memguard._stall() == 0.0
 
 
+def _meminfo(folder, available=100, mapped=50):
+    file = folder / "meminfo"
+    said = f"MemTotal: 10000 kB\nMemAvailable: {available} kB\nMapped: {mapped} kB\nHugePages_Total: 0\n"
+    file.write_text(said, encoding="ascii")
+    return file
+
+
 @pytest.mark.parametrize(
     ("stall_us", "faults", "short"),
     [(500_000, 3, True), (500_000, 0, False), (100_000, 3, False)],
@@ -384,6 +391,7 @@ def test_the_stall_is_the_share_of_the_last_second_spent_waiting(tmp_path, monke
 )
 def test_linux_is_short_only_while_it_stalls_and_reads_memory_back(tmp_path, monkeypatch, stall_us, faults, short):
     files = {"/proc/pressure/memory": tmp_path / "memory", "/proc/vmstat": tmp_path / "vmstat"}
+    files["/proc/meminfo"] = _meminfo(tmp_path)
     clock = [0.0]
     monkeypatch.setattr(memguard, "sys", SimpleNamespace(platform="linux"))
     monkeypatch.setattr(memguard, "Path", lambda p: files[p])
@@ -409,6 +417,7 @@ def test_in_its_scope_only_mimvox_waiting_for_memory_counts(tmp_path, monkeypatc
     scope = tmp_path / "scope"
     scope.mkdir()
     files = {"/proc/pressure/memory": tmp_path / "memory", "/proc/vmstat": tmp_path / "vmstat"}
+    files["/proc/meminfo"] = _meminfo(tmp_path)
     clock = [0.0]
     monkeypatch.setattr(memguard, "sys", SimpleNamespace(platform="linux"))
     monkeypatch.setattr(memguard, "Path", lambda p: files.get(p) or Path(p))
@@ -428,6 +437,70 @@ def test_in_its_scope_only_mimvox_waiting_for_memory_counts(tmp_path, monkeypatc
 
     assert sample(0.0, 0, 100, 10) is False
     assert sample(1.0, own_us, 100 + swapin, 10 + refaults) is short
+
+
+@pytest.mark.parametrize(
+    ("available", "mapped", "own", "limit", "short"),
+    [
+        (5000, 1500, 0, "max", False),
+        (2500, 2400, 2300, "max", False),
+        (100, 50, 0, "max", True),
+        (2500, 2400, 0, "max", True),
+        (5000, 1500, 0, "30000", True),
+    ],
+    ids=[
+        "a file read again",
+        "the file of the model that loads",
+        "nothing left",
+        "others use the rest",
+        "container full",
+    ],
+)
+def test_a_wait_is_a_shortage_only_with_little_to_spare(tmp_path, monkeypatch, available, mapped, own, limit, short):
+    monkeypatch.setattr(memguard, "sys", SimpleNamespace(platform="linux"))
+    meminfo = _meminfo(tmp_path, available, mapped)
+    monkeypatch.setattr(memguard, "Path", lambda p: meminfo if p == "/proc/meminfo" else Path(p))
+    monkeypatch.setattr(memguard, "_stall", lambda: 0.95)
+    monkeypatch.setattr(memguard, "_faulted", lambda: True)
+    monkeypatch.setitem(memguard._job, "cgroup", str(tmp_path))
+    for name, said in {
+        "memory.max": limit,
+        "memory.current": "29900",
+        "memory.stat": f"inactive_file 500\nactive_file 20\nfile_mapped {own * 1024}",
+    }.items():
+        (tmp_path / name).write_text(f"{said}\n", encoding="ascii")
+    assert memguard._short() is short
+
+
+@pytest.mark.parametrize(("sizes", "stopped"), [({1: 50, 2: 20}, []), ({1: 50, 2: 5000, 3: 2000}, [2])])
+def test_linux_stops_no_worker_that_gives_nothing_back_and_one_for_one_wait(tmp_path, monkeypatch, sizes, stopped):
+    meminfo, killed, clock = _meminfo(tmp_path), [], [0.0]
+    files = {"/proc/meminfo": meminfo, "/proc/pressure/memory": tmp_path / "memory", "/proc/vmstat": tmp_path / "v"}
+
+    class Over(BaseException):
+        pass
+
+    def tick(seconds):
+        clock[0] += seconds
+        if clock[0] > 1.7:
+            raise Over
+        waited = min(clock[0], 1.0) * 900_000
+        files["/proc/pressure/memory"].write_text(f"some total={int(waited)}\n", encoding="ascii")
+        files["/proc/vmstat"].write_text(f"pgmajfault {int(waited)}\n", encoding="ascii")
+
+    monkeypatch.setattr(memguard, "sys", SimpleNamespace(platform="linux"))
+    monkeypatch.setattr(memguard, "Path", lambda p: files[p])
+    monkeypatch.setattr(memguard, "time", SimpleNamespace(monotonic=lambda: clock[0], sleep=tick))
+    monkeypatch.setattr(memguard, "_psi", collections.deque())
+    monkeypatch.setattr(memguard, "_job", {"kills": 0, "base": 0})
+    monkeypatch.setattr(memguard, "_stopped", set())
+    monkeypatch.setattr(memguard, "_children", lambda: [pid for pid in sizes if pid not in killed])
+    monkeypatch.setattr(memguard, "_size", lambda pid: sizes[pid] * 1024)
+    monkeypatch.setattr(memguard, "_kill", killed.append)
+    tick(0.0)
+    with pytest.raises(Over):
+        memguard._watch()
+    assert killed == stopped
 
 
 def test_training_starts_with_the_full_batch_on_a_graphics_card_only():

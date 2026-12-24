@@ -146,6 +146,12 @@
   conservan sus nombres. Si quitas capítulos de la lista, o si dos capítulos tienen el mismo texto, los capítulos leídos
   después aún pueden quedar en el lugar equivocado, pero no se sustituye el archivo de ningún capítulo. Si un capítulo
   de un libro anterior reproduce el texto de otro, pulsa ↻ a su lado para volver a leerlo.
+* **De vuelta a la tarjeta gráfica:** un modelo de voz que una vez no cabía en la tarjeta gráfica se quedaba en el
+  procesador, muchas veces más lento, hasta reiniciar Mimvox. Ahora vuelve a la tarjeta con el siguiente texto, libro o
+  doblaje en cuanto hay sitio, y también en mitad de un trabajo largo.
+* **En Linux ya no se detienen modelos mientras haya memoria disponible:** volver a leer del disco el archivo de un
+  modelo contaba como falta de memoria, y Mimvox detenía su propio modelo. Ahora solo lo detiene cuando apenas queda
+  memoria.
 
 ## 0.13.3
 
