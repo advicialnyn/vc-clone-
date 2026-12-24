@@ -145,6 +145,9 @@
 * **De volta à placa de vídeo:** um modelo de voz que uma vez não coube na placa de vídeo ficava no processador, muitas
   vezes mais lento, até o Mimvox ser reiniciado. Agora ele volta para a placa no próximo texto, livro ou dublagem assim
   que houver espaço, e também no meio de um trabalho longo.
+* **No Linux, os modelos não são mais parados enquanto há memória disponível:** ler de novo do disco o arquivo de um
+  modelo contava como falta de memória, e o Mimvox parava o próprio modelo. Agora ele só para um modelo quando quase não
+  resta memória.
 
 ## 0.13.3
 

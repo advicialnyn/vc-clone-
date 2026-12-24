@@ -135,6 +135,8 @@
 * **Zpět na grafickou kartu:** hlasový model, pro který jednou nebylo na grafické kartě místo, zůstal na procesoru,
   mnohonásobně pomalejší, až do restartu Mimvoxu. Teď se na kartu vrátí s dalším textem, knihou nebo dabingem, jakmile
   je na ní místo, a také uprostřed dlouhé práce.
+* **Na Linuxu se modely nezastavují, dokud je paměť k dispozici:** opakované čtení souboru modelu z disku se počítalo
+  jako nedostatek paměti a Mimvox zastavil vlastní model. Teď ho zastaví, jen když už skoro žádná paměť nezbývá.
 
 ## 0.13.3
 

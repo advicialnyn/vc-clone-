@@ -1,7 +1,7 @@
 """Host memory guard. Mimvox does not decide how much memory there is or how much a model needs: the operating system
 does. Linux: while the kernel's pressure stall information says tasks wait for memory, the system reads memory back from
-disk (major page faults) and Mimvox's workers grow, the largest worker is stopped and reported as out of memory; a
-systemd scope without swap is the kernel's backstop.
+disk (major page faults), next to none is available by the kernel's own estimate and Mimvox's workers grow, the largest
+worker is stopped and reported as out of memory; a systemd scope without swap is the kernel's backstop.
 Windows has no such information, and its low-memory notification fires on ordinary paging (measured on an 8 GB laptop,
 where Chatterbox and Whisper still finished at that point); so the watcher keeps a ring of small buffers, touching one
 per cycle, and when Windows has evicted the one touched a ring ago, it is evicting memory in use, which is the computer
@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import atexit
 import collections
+import contextlib
 import functools
 import logging
 import os
@@ -41,6 +42,10 @@ WATCH_S = 0.2
 # In its scope only Mimvox's own wait counts: on Debian another program thrashing in a 1 GB limit stalled the system
 # 0.31 while Mimvox loaded a model with 6 GB free; a real shortage stalled Mimvox 0.41 in the same second as the system.
 STALL_WINDOW_S, STALL_SHARE = 1.0, 0.3
+# The kernel counts a model file read again after it left the file cache as such a wait, and any program's swap read
+# back. Measured on Debian, share of the RAM to spare then: 0.25 or more; in six kinds of real shortage 0.15 or less.
+SPARE_SHARE = 0.15
+SMALL_SHARE = 0.01  # of the RAM: stopping a worker below it gives nothing back
 # Measured on an 8 GB laptop: memory used 2 s before and trimmed took at most 10x as long to touch again while Windows
 # kept it in RAM, and 21-870x once it came back from disk, before the computer stalled.
 RING_S, SLICE_BYTES, EVICTED_SHARE, SLOW_RATIO = 2.0, 2**20, 0.5, 20
@@ -197,13 +202,13 @@ def _watch() -> None:
         try:
             sizes = {p: _size(p) for p in pids if p not in _stopped}
             ours = sum(sizes.values())
-            if sizes and over(ours, int(_job.get("base", ours)), _short()):
-                pid = max(sizes, key=lambda p: sizes[p])
+            pid = max(sizes, key=lambda p: sizes[p], default=0)
+            if sizes and over(ours, int(_job.get("base", ours)), _short()) and _worth(sizes[pid]):
                 _job["kills"] = int(_job["kills"]) + 1
                 _stopped.add(pid)
                 _kill(pid)
                 _job["base"] = ours - sizes[pid]
-                _refresh()  # pages evicted before the stop would stop the next worker too
+                _refresh()  # what happened before the stop would stop the next worker too
                 log.warning(
                     "stopped pid %d (%.1f GB) for want of memory: the computer ran short while Mimvox grew to %.1f GB",
                     pid,
@@ -220,7 +225,35 @@ def _short() -> bool:
     used RING_S ago coming back from disk."""
     if sys.platform == "win32":
         return _ring_slow()
-    return _stall() >= STALL_SHARE and _faulted()
+    return _stall() >= STALL_SHARE and _faulted() and _spare() < SPARE_SHARE
+
+
+def _worth(size: int) -> bool:
+    return sys.platform == "win32" or size >= SMALL_SHARE * _meminfo().get("MemTotal", 0)
+
+
+def _spare() -> float:
+    """Share of the RAM (or of the group's limit) that could be had without swapping. The kernel's estimate counts files
+    that processes have mapped: other programs use theirs, a model being loaded has done with most of its file."""
+    info = _meminfo()
+    available, mapped, shares = info.get("MemAvailable", 0), info.get("Mapped", 0), []
+    if cgroup := _job.get("cgroup"):
+        stat = f"{cgroup}/memory.stat"
+        mapped = max(mapped - _counters(stat, "file_mapped"), 0)
+        with contextlib.suppress(OSError, ValueError):  # "max": no limit
+            limit = int(Path(f"{cgroup}/memory.max").read_text(encoding="ascii"))
+            used = int(Path(f"{cgroup}/memory.current").read_text(encoding="ascii"))
+            shares.append((limit - used + _counters(stat, "inactive_file", "active_file")) / max(limit, 1))
+    return min([(available - mapped) / max(info.get("MemTotal", 0), 1), *shares])
+
+
+def _meminfo() -> dict[str, int]:
+    """Bytes."""
+    try:
+        lines = Path("/proc/meminfo").read_text(encoding="ascii").splitlines()
+        return {line.split(":")[0]: int(line.split()[1]) * 1024 for line in lines}
+    except (OSError, ValueError, IndexError):
+        return {}
 
 
 def _ring_slow() -> bool:
@@ -238,6 +271,7 @@ def _ring_slow() -> bool:
 
 
 def _refresh() -> None:
+    _psi.clear()
     for addr in _ring:
         _touch(addr)
 

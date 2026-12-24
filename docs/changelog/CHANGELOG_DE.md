@@ -163,6 +163,9 @@
   Neustart von Mimvox auf dem Prozessor und war dort um ein Vielfaches langsamer. Jetzt kehrt es mit dem nächsten Text,
   Buch oder der nächsten Synchronisation auf die Karte zurück, sobald dort Platz ist, auch mitten in einer langen
   Arbeit.
+* **Unter Linux werden Modelle nicht mehr gestoppt, solange Speicher verfügbar ist:** Wurde die Datei eines Modells
+  erneut von der Festplatte gelesen, galt das als Speichermangel, und Mimvox stoppte sein eigenes Modell. Jetzt stoppt
+  Mimvox ein Modell nur noch, wenn kaum noch Speicher übrig ist.
 
 ## 0.13.3
 

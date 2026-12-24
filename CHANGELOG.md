@@ -136,6 +136,8 @@
 * **Back to the graphics card:** a voice model that once found no room on the graphics card stayed on the processor,
   many times slower, until Mimvox was restarted. It now returns to the card with your next text, book or dub once there
   is room, and in the middle of a long one too.
+* **Models are not stopped on Linux while memory is available:** reading a model's file from the disk once more counted
+  as a shortage of memory, and Mimvox stopped its own model. Mimvox now stops one only when hardly any memory is left.
 
 ## 0.13.3
 

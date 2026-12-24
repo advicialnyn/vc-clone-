@@ -149,6 +149,9 @@
 * **De vuelta a la tarjeta gráfica:** un modelo de voz que una vez no cabía en la tarjeta gráfica se quedaba en el
   procesador, muchas veces más lento, hasta reiniciar Mimvox. Ahora vuelve a la tarjeta con el siguiente texto, libro o
   doblaje en cuanto hay sitio, y también en mitad de un trabajo largo.
+* **En Linux ya no se detienen modelos mientras haya memoria disponible:** volver a leer del disco el archivo de un
+  modelo contaba como falta de memoria, y Mimvox detenía su propio modelo. Ahora solo lo detiene cuando apenas queda
+  memoria.
 
 ## 0.13.3
 

@@ -154,6 +154,9 @@
 * **Kembali ke kartu grafis:** model suara yang sekali saja tidak mendapat tempat di kartu grafis tetap berjalan di
   prosesor, berkali-kali lebih lambat, sampai Mimvox dimulai ulang. Kini model itu kembali ke kartu pada teks, buku,
   atau sulih suara berikutnya begitu ada tempat, juga di tengah pekerjaan yang panjang.
+* **Di Linux model tidak lagi dihentikan selama memori masih tersedia:** membaca ulang berkas model dari disk dianggap
+  sebagai kekurangan memori, dan Mimvox menghentikan modelnya sendiri. Kini Mimvox menghentikan model hanya ketika
+  memori hampir habis.
 
 ## 0.13.3
 

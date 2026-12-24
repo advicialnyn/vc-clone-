@@ -146,6 +146,9 @@
 * **Powrót na kartę graficzną:** model głosu, dla którego raz zabrakło miejsca na karcie graficznej, zostawał na
   procesorze, wielokrotnie wolniejszy, aż do ponownego uruchomienia Mimvox. Teraz wraca na kartę przy następnym tekście,
   książce lub dubbingu, gdy tylko jest miejsce, także w środku długiej pracy.
+* **Na Linuksie modele nie są zatrzymywane, dopóki jest dostępna pamięć:** ponowny odczyt pliku modelu z dysku był
+  liczony jako brak pamięci i Mimvox zatrzymywał własny model. Teraz zatrzymuje go tylko wtedy, gdy nie zostało już
+  prawie nic pamięci.
 
 ## 0.13.3
 
