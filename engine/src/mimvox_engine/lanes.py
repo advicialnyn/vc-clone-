@@ -13,7 +13,7 @@ from collections import deque
 from collections.abc import Callable
 from pathlib import Path
 
-from . import aio, backends, reflang, zsvc
+from . import aio, backends, reflang, rvc, zsvc
 from .backends import SynthParams, TtsBackend
 from .backends.omnivoice import OMNIVOICE, reference_for
 from .registry import EngineError
@@ -57,9 +57,10 @@ class Block:
         reference: str,
         params: SynthParams,
         turn: asyncio.Lock | None,
+        conversion: rvc.Conversion | None = None,
     ) -> None:
         self.seq, self.backend, self.text, self.lang = seq, backend, text, lang
-        self.reference, self.params, self.turn = reference, params, turn
+        self.reference, self.params, self.turn, self.conversion = reference, params, turn, conversion
         self.kind: Kind = (backend.name, params.quality, params.first)
         self.size = len(text) + FIXED_CHARS
         self.done: asyncio.Future[Path] = asyncio.get_running_loop().create_future()
@@ -90,6 +91,7 @@ class Attempt:
         self.cold = False  # something is prepared first: its time says nothing about the lane's speed
         self.lost = False
         self.queued = False
+        self.converted = False  # it has the sound of the trained voice already
         self.task: asyncio.Task[Path] | None = None
         out = Path(block.params.out_path)
         self.out = out.with_name(f"{out.stem}.{block.seq}-{next(block.tried)}{out.suffix}")
@@ -174,6 +176,9 @@ class Lane:
 
     def freed(self) -> None:
         """Its block ended, one way or another."""
+
+    def work_over(self) -> None:
+        """No block is asked for any more."""
 
     def resting(self) -> bool:
         return _now() < self.rests_until
@@ -355,10 +360,12 @@ class Lanes:
         params: SynthParams,
         turn: asyncio.Lock | None = None,
         urgent: bool = False,
+        conversion: rvc.Conversion | None = None,
     ) -> str:
         """As ``TtsBackend.synthesize``. ``turn``: the converter's lock, taken around a block on this computer's own
-        models. ``urgent``: the work waits for this block, so it goes before those handed over. Cancelling the caller's
-        task cancels the block on every lane."""
+        models. ``urgent``: the work waits for this block, so it goes before those handed over. ``conversion``: what the
+        block still needs; a receiver may do it too and it is then ``done``. Cancelling the caller's task cancels the
+        block on every lane."""
         if not self.receivers:
             async with zsvc.gpu_turn(turn):
                 loaded, began = backend.loaded(), _now()
@@ -367,12 +374,12 @@ class Lanes:
                 self.host.learn(Block(-1, backend, text, lang, reference, params, None), _now() - began)
             return made
         await backend.look_at_card()
-        block = Block(next(self._seq), backend, text, (lang or "").lower(), reference, params, turn)
+        block = Block(next(self._seq), backend, text, (lang or "").lower(), reference, params, turn, conversion)
         block.alone = not self._open
         if urgent:
             self._open.insert(0, block)
             for lane in self.receivers:
-                self._take_back(lane)
+                self.take_back(lane)
         else:
             self._open.append(block)
         self._asked = _now()
@@ -395,6 +402,8 @@ class Lanes:
                 self._withdraw(block.queued)
             if not self._open:
                 self._stop_measuring()
+                for lane in self.receivers:
+                    lane.work_over()
             self._schedule()
 
     def _stop_measuring(self) -> None:
@@ -587,7 +596,8 @@ class Lanes:
         assert attempt.task is not None
         attempt.task.cancel()
 
-    def _take_back(self, lane: Lane) -> None:
+    def take_back(self, lane: Lane) -> None:
+        """What was handed over and has not begun is planned anew."""
         for attempt in list(lane.queue):
             self._withdraw(attempt)
 
@@ -624,12 +634,14 @@ class Lanes:
         elif (exc := task.exception()) is not None:
             self._failed(attempt, exc)
             if lane is not self.host and not isinstance(exc, Refused):
-                self._take_back(lane)
+                self.take_back(lane)
             self._next(lane)
         else:
             self._next(lane)
             lane.worked()
             if not block.done.done():
+                if block.conversion is not None:
+                    block.conversion.done = attempt.converted
                 block.done.set_result(task.result())
                 log.info(
                     "block %s %s %d chars on %s in %.2fs%s",

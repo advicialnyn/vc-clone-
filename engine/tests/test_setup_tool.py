@@ -12,6 +12,7 @@ import sys
 import tarfile
 import threading
 import time
+import tomllib
 import urllib.error
 import zipfile
 from pathlib import Path
@@ -1340,6 +1341,27 @@ def test_a_receiver_gets_no_speech_recognition(run_steps, capsys, monkeypatch, m
     assert setup.previous_components(s.data_dir) == {"speech", "omnivoice", "voxcpm"}
     s.runtime_toml.unlink()
     assert s.component_gb()["speech"] == (3.0 if there else 1.0)
+
+
+def test_a_receiver_with_voice_training_gets_the_whole_converter(run_steps, capsys, monkeypatch):
+    s, run = run_steps
+    made = []
+    monkeypatch.setattr(s, "step_bytes", lambda step, _with_engine: 1_000_000_000)
+    monkeypatch.setattr(setup.Setup, "applio_source", lambda self: made.append("source"))
+    monkeypatch.setattr(setup.Setup, "applio_models", lambda self: made.append("models"))
+
+    def env(self):
+        self.rvc_python().parent.mkdir(parents=True)
+        self.rvc_python().write_bytes(b"")
+        made.append("env")
+
+    monkeypatch.setattr(setup.Setup, "applio_venv", env)
+    assert run("voxcpm,training", (), "--receiver") == 0
+    assert made == ["source", "env", "models"]
+    written = tomllib.loads(s.runtime_toml.read_text(encoding="utf-8"))
+    assert written["python"]["rvc"] == str(s.rvc_python())
+    assert written["paths"]["applio"] == str(s.applio)
+    assert written["setup"]["components"] == ["speech", "training", "voxcpm"]
 
 
 def _wrapped(cause):

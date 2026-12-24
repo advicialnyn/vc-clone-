@@ -117,10 +117,12 @@
 * **Otros ordenadores pueden ayudar:** Mimvox en otro ordenador, o una segunda tarjeta gráfica en este, puede generar
   voz para este, de modo que un libro, un doblaje o un texto largo se hace en varios a la vez. En el otro ordenador,
   activa **Ayudar a otro Mimvox** y pega aquí la dirección que muestra, en **Ajustes** > **Otros ordenadores**. Los
-  textos y el clip de la voz le llegan por una conexión cifrada. Si desaparece, el trabajo sigue aquí. Los dos
-  ordenadores avisan cuando un firewall puede impedirlo. Desde la mayoría de las otras redes basta con el código. Para
-  usar otros ordenadores, este necesita la licencia comercial: una basta para todos los que quieras, y los que ayudan no
-  necesitan ninguna. Una segunda tarjeta gráfica no necesita licencia.
+  textos y el clip de la voz le llegan por una conexión cifrada. Si tiene el módulo **Entrenamiento de voz**, también da
+  a la voz generada el sonido de una voz entrenada; esa voz se le envía entonces, sin sus grabaciones, salvo que lo
+  desactives. Si desaparece, el trabajo sigue aquí. Los dos ordenadores avisan cuando un firewall puede impedirlo. Desde
+  la mayoría de las otras redes basta con el código. Para usar otros ordenadores, este necesita la licencia comercial:
+  una basta para todos los que quieras, y los que ayudan no necesitan ninguna. Una segunda tarjeta gráfica no necesita
+  licencia.
 * **Ayuda de un ordenador sin pantalla:** `mimvox-server receive` hace lo mismo en un servidor, igual que la imagen de
   Docker.
 * **Un modelo que no se inició ya no aparece como no instalado:** cuando OmniVoice estaba instalado pero no se podía

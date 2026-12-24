@@ -2,8 +2,9 @@
 
 One Mimvox, the **host**, keeps the voices, books, texts and results. A **receiver** is Mimvox on another computer, or a
 second graphics card of the same one, that only makes blocks of speech for a host. A **block** is one call of one voice
-model: a piece of text, the voice's clip and the settings go there, a WAV comes back. Everything else stays on the host:
-splitting, order, the judge that has odd segments made again, voice conversion, the mark, joining and files.
+model: a piece of text, the voice's clip and the settings go there, a WAV comes back. With a trained voice the receiver
+can give the block the sound of that voice as well. Everything else stays on the host: splitting, order, the judge that
+has odd segments made again, the native accent, the mark, joining and files.
 
 ```mermaid
 flowchart LR
@@ -152,12 +153,13 @@ message is at most 1 MiB; more ends the connection.
 | `run` | `id`, `op`, `params`, `files`: `[{"role","name","sha256","size"}]` |
 | `file` | `sha256`, `size`; its bytes follow |
 | `cancel` | `id` |
+| `bye` | it ends the connection itself, so nothing is kept for it |
 | `ping` | |
 
 | Receiver sends | Meaning |
 | --- | --- |
 | `hello` | `protocol`, `app`, `name`, `system`, `state`, `ahead`: how many blocks it takes beside the one it works on |
-| `state` | `device`, `models`, `busy`: again whenever they change |
+| `state` | `device`, `models`, `busy`, `converts`: again whenever they change |
 | `need` | `id`, `sha256` of the files it does not hold |
 | `file` | a result; its bytes follow, then `done` |
 | `done` | `id`, `result`, `files` |
@@ -169,17 +171,30 @@ message is at most 1 MiB; more ends the connection.
   of a block that has not begun is answered at once. Without either of the two, as with an earlier Mimvox on one side,
   there is one block at a time and a second `run` gets `busy`. When the block a file was asked for with is cancelled,
   `need` asks for it again with another one.
+- **A break.** What a host with a `session` has left at a receiver, blocks, clips and trained voices, waits for it for
+  2 minutes: the receiver goes on with the blocks, and the host sends the same `run` again and gets only what it lacks. It
+  waits for no other host: one that comes meanwhile gets the place. After a `bye` nothing is kept.
 - Another `protocol` number is refused with `error`, `code: "protocol"` and both app versions.
 - The `message` of `busy` is the name of the first host, that of `protocol` the receiver's version of Mimvox.
 - Each side sends `ping` after 10 s in which it sent nothing and gives the connection up after 30 s without a byte.
 - A receiver keeps files by their hash in a folder of its own under `<data>/tmp/receiver`, at most 2 GiB, and deletes the
-  folder when the connection ends and when it starts. A name from the host is only a label, one for each role: `reference`
+  folder when the session ends, when helping is turned off or Mimvox closes, and what a crash left when it starts. A name from the host is only a label, one for each role: `reference`
   is `reference.wav`, `prompt` is `reference.omnivoice.json`, `timbre` is `timbre.wav`. Another one is refused, and none
   makes a path. A file is at most 64 MiB.
+- **A trained voice** goes over with `run`, `op: "voice"`, `params` `{"sha256","size"}` of the whole and its parts as
+  `files`: role `voice`, named `0`, `1` and so on, each 4 MiB but the last, together at most 1 GiB. `need` names the parts
+  that are missing, `done` comes once all are there. It waits for no block and no block waits for it: clips go between two
+  parts, and a break costs only the part on its way. `op: "forget"` deletes the trained voices at once. A receiver keeps at
+  most 2 GiB of them, and its engine lets go of one in its memory when the session ends.
+- What is sent of a trained voice is `voicefile.py`'s own file, in the layout of safetensors: the numbers of the network and
+  of its index and a few settings, no name, no date, no recording. **A receiver never opens a pickle or a FAISS index that
+  came over the network**: it reads numbers of known kinds and lengths, takes only settings an RVC voice can have, and builds
+  the network and the index from them.
 - The host picks the clip that speaks (`reference_<lang>.wav` or `reference.wav`) and sends it as `reference.wav`, with its
   transcript as `reference.omnivoice.json`. The same clip keeps its path and time on the receiver, which are the key of the
   model's prompt cache.
-- `run` has the `op` `synth`, with the `params` of `block.synth` without `reference`, `timbre` and `out`. `need` comes
+- A block is `run` with the `op` `synth` and the `params` of `block.synth` without `reference`, `timbre` and `out`; the
+  `voice` of `convert` is the hash of a trained voice. When that is not there, the block comes back without its sound. `need` comes
   only when something is missing. The one file of `done` has the role `out`. A `cancel` ends in `error` with
   `code: "cancelled"`, or in `done` when the block was ready before. While `state` has no models, as before the
   receiver's engine has started, `run` gets `not_ready`.
@@ -187,11 +202,16 @@ message is at most 1 MiB; more ends the connection.
 
 ## Engine methods of a receiver
 
-- `block.synth`: `{"backend","text","lang","commercial","reference","params":{...},"timbre"?,"out"}`, `params`: `temperature`, `quality`,
+- `block.synth`: `{"backend","text","lang","commercial","reference","params":{...},"timbre"?,"convert"?,"out"}`, `params`: `temperature`, `quality`,
   `duration_factor`, `first`, `reference_text`, `style`. Answers `{"path","duration_s","elapsed_s","device"}` when the block is
   done, `elapsed_s` without the loading of the model. A request, not a job. As it comes from another computer, `lang` is
   letters and hyphens only, `quality` is `best` or `fast`, `style` one plain word, and numbers are in range; else it is a
   `bad_request`.
+- `convert`, `{"voice","index_rate","pitch"}`, gives the block the sound of a trained voice of the host with the settings
+  the host would use. The answer then has `converted`, and `elapsed_s` counts the conversion. A conversion that fails is no
+  error: the block comes as it was made, `converted: false`, and the host converts it. `trouble` says why the host had
+  better do that for a while: `memory`, also when the speech model had to leave the memory for the converter, `failed`, or
+  `voice` when the voice is not there. `block.forget` lets go of such a voice in the memory.
 - A receiver never writes down what a clip says, so it needs no Whisper: a block of a model that needs the text, without it,
   is a `bad_request`, and so is one whose transcript no Mimvox writes. The engine makes a transcript that came with a clip
   valid for the clip's new time.
@@ -199,9 +219,9 @@ message is at most 1 MiB; more ends the connection.
   host makes that block itself.
 - `block.cancel`: `{"id"}` of the request. The cancelled `block.synth` answers `cancelled` once the slot is free. The
   `block.*` requests are begun in the order they come in.
-- `block.state`: `{"device","models":[{"id","status"}],"busy"}`, and from then on the event `block.state` with the same data
+- `block.state`: `{"device","models":[{"id","status"}],"busy","converts"}`, and from then on the event `block.state` with the same data
   when it changes. `device` is the card's name, or `cpu`; `status` is `ready`, `idle`, `loading` or `paused`; `busy` means the
-  receiver's own work, not a host's block.
+  receiver's own work, not a host's block. `converts` is `ready`, or `missing` without the Voice training part.
 - They are for the receiver's own listener (`internal` in `methods.json`): `POST /rpc` answers `not_found` for them, and
   the API's description and the MCP server leave them out.
 - The engine of a receiver works for one block at a time. While its own generation slot is taken it answers `busy`.
@@ -216,7 +236,7 @@ command line, where other users of the computer could read it. The engine starts
 the engine.
 
 - `{"event":"ready"}` once it runs, before it is connected. It connects by itself, again after 1, 2, 4 ... 30 s.
-- `{"event":"state","connected":true,"name","app","system","device","models","busy","ahead"?}` and
+- `{"event":"state","connected":true,"name","app","system","device","models","busy","ahead"?,"converts"?}` and
   `{"event":"state","connected":false,"reason"}`, `reason` one of `refused` (wrong code), `protocol`,
   `busy`, `lost` and those below; with `busy` also `by`, the name of the host it helps, with `protocol` also `app`, the receiver's version.
 - A `state` is told only when it differs from the last one. Of a receiver's words the link passes on 32 models, 64
@@ -235,14 +255,17 @@ the engine.
   - With the code alone, `unreachable` says that nobody waits at the meeting point with this code.
   - `not_allowed`: the system of the host refused, by its own firewall or, on macOS, without having asked the network, as
     it does while Mimvox has no permission for the local network.
-- `synth`: `{"backend","text","lang","commercial","reference","params","timbre"?,"out"}` with paths of the host. The link sends what the
+- `synth`: `{"backend","text","lang","commercial","reference","params","timbre"?,"convert"?,"out"}` with paths of the host. The link sends what the
   receiver lacks, and writes the WAV to `out` only when it is whole and its hash is right.
+- `voice`: `{"path"}` of a trained voice to send, answered with `{"sha256"}` once the receiver has all of it. `forget` has
+  the receiver delete those it has. Both go beside the blocks.
 - A clip goes over as `reference.wav`, the transcript beside it as `reference.omnivoice.json`, and only while its `sig` is
   that of the clip. Clips are hashed again when their time or size changes.
 - `cancel` is answered at once with `code: "cancelled"`, without waiting for the receiver. The next block waits in the link
   until the receiver has given its slot back, or goes there at once when the receiver takes blocks ahead.
-- A block whose connection breaks fails with `code: "lost"`, as does one asked for without a connection. The link never
-  repeats a block; the engine decides.
+- A block whose connection breaks fails with `code: "lost"`, at once or, when the receiver takes blocks ahead, unless the
+  connection is back within 2 minutes; so does one asked for without a connection. The link never has a block made twice;
+  the engine decides.
 
 ## Lanes
 
@@ -292,8 +315,13 @@ block is on disk. `Lanes.width(backend, lang)` says how many blocks to ask for a
   than on its graphics card counts as one on a card. A receiver that answers with `device: "cpu"`, because its card had no
   room for the model, counts as one without a card for that model until it answers otherwise. It tries its card again with
   the first block after 5 minutes.
-- **The host's converter first.** Every block of a trained voice, or of one with the native accent, is still converted on
-  the host, one at a time and in order. While three made blocks in a row wait for that, the host makes no speech of its
+- **Trained voices.** `lanes.synthesize(conversion=)` says what a block still needs, and the lane that made it whether that
+  is done. The first block of a work with a trained voice has the voice sent to each receiver that converts, unless it is a
+  single short text; the host converts until it is there. Nothing more is sent once the work is over. After `memory` or
+  `failed` the host converts for 5 minutes before it asks that receiver again. Dubbing, which first fits a
+  sentence to its time, converts on the host.
+- **The host's converter first.** What comes unconverted, and every block with the native accent, is converted on the
+  host, one at a time and in order. While three made blocks in a row wait for that, the host makes no speech of its
   own, which would only slow the converter down on the same hardware; it does again as soon as fewer wait or no receiver
   is left. The converter then sets the pace of the whole job: receivers wait once `3 * width` blocks are unused.
 - **Training** stops a model of the host that is still loading for a block another lane has made.
@@ -306,10 +334,14 @@ an engine of its own that sees only card `n` (`CUDA_VISIBLE_DEVICES`, `HIP_VISIB
 
 ## Methods and events of a host
 
-- `receivers.list`: `{"receivers":[{"id","address","name","on","connected","reason","by","system","device","models","busy","blocks","speech_s"}],"cards":[{"address","name"}]}`,
+- `receivers.list`: `{"receivers":[{"id","address","name","on","connected","reason","by","system","device","models","busy","blocks","speech_s","trained_voices","converting"}],"cards":[{"address","name"}]}`,
   the address without its code, empty for one known by its code alone, `by` the other host when `reason` is `busy`. `blocks` and `speech_s` count since the engine started. `cards`: the other NVIDIA cards of the
-  computer, in the order CUDA numbers them.
-- `receivers.add` `{"address"}`, `receivers.set` `{"id","on"?,"name"?}`, `receivers.remove` `{"id"}` answer the same list.
+  computer, in the order CUDA numbers them. `trained_voices`: whether trained voices may be sent there; true unless it was
+  turned off, and always for a second card. `converting`: null while it is not connected, else `ready`, `sending` (a voice is on its way),
+  `missing` (it has no Voice training part), `old` (an earlier Mimvox), `memory` or `failed`; in all but `ready` the host
+  converts.
+- `receivers.add` `{"address"}`, `receivers.set` `{"id","on"?,"name"?,"trained_voices"?}`, `receivers.remove` `{"id"}` answer the same list.
+  With `trained_voices: false` the receiver deletes those it has, and the next block is converted on the host.
   Adding a host and port that are there already gives them the new code and turns them on. A code alone and an address
   with the same code are one receiver, which keeps the address.
 - Event `receivers` with that list, whenever a connection or a state changes.

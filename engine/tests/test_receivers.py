@@ -7,7 +7,7 @@ import sys
 import numpy as np
 import pytest
 import soundfile as sf
-from mimvox_engine import aio, lanes, licence, receivers, workerproc
+from mimvox_engine import aio, lanes, licence, receivers, rvc, workerproc
 from mimvox_engine.backends import SynthParams
 from mimvox_engine.registry import EngineError
 from test_lanes import Voice
@@ -43,6 +43,8 @@ def note(msg):
 
 state = {"event": "state", "connected": True, "name": "studio", "app": "1", "system": "Linux", "device": "RTX",
          "models": [{"id": "chatterbox", "status": "ready"}], "busy": False}
+if (data / "converts").exists():
+    state["converts"] = (data / "converts").read_text(encoding="utf-8")
 first = json.loads(sys.stdin.readline())
 note({**first, "argv": sys.argv[1:]})
 say(event="ready")
@@ -59,6 +61,13 @@ for line in sys.stdin:
     if msg["op"] == "cancel":
         if hung == msg["id"]:
             say(id=hung, ok=False, code="cancelled", error="cancelled")
+        continue
+    if msg["op"] == "voice":
+        if not (data / "hold").exists():
+            say(id=msg["id"], ok=True, result={"sha256": Path(msg["path"]).read_text(encoding="utf-8")})
+        continue
+    if msg["op"] == "forget":
+        say(id=msg["id"], ok=True, result={})
         continue
     text = msg["text"]
     if text == "die":
@@ -89,9 +98,10 @@ for line in sys.stdin:
         Path(msg["out"]).write_bytes(b"RIFF, or so it says")
     if text == "no file":
         Path(msg["out"]).unlink()
+    convert = {"converted": text not in ("memory", "voice"), "trouble": text} if "convert" in msg else {}
     took = {"cold: ages": 1e308, "cold: less than nothing": -5.0, "cold: words": "0.1", "cold: true": True}
     say(id=msg["id"], ok=True, result={"path": msg["out"], "duration_s": 1e308, "elapsed_s": took.get(text, 0.1),
-                                          "device": "cpu" if text == "no room" else "RTX"})
+                                          "device": "cpu" if text == "no room" else "RTX", **convert})
 """
 
 
@@ -223,6 +233,8 @@ def test_added_changed_kept_and_removed(run, tmp_path):
             "busy": False,
             "blocks": 0,
             "speech_s": 0.0,
+            "trained_voices": True,
+            "converting": "old",
         }
         assert where.width(Voice(), "en") == 3
 
@@ -739,3 +751,136 @@ def test_a_second_card_needs_no_licence_and_gets_the_mode(run, tmp_path, number)
     assert run(body) == "far:one"
     first, block = log(tmp_path)[:2]
     assert (first["commercial"], block["commercial"]) == (number, number is not None)
+
+
+class Converter:
+    def __init__(self):
+        self.exported = []
+
+    async def export(self, pth, index, out):
+        self.exported.append(out)
+        out.write_text("hash of anna", encoding="utf-8")
+
+
+async def two(where, tmp_path, text, worker):
+    """Two blocks at once, for a single one is not worth sending a voice."""
+    pth = tmp_path / "model.pth"
+    if not pth.exists():
+        pth.write_bytes(b"x")
+    how = [rvc.Conversion(worker, pth, "", 0.3, -2) for _ in range(2)]
+
+    async def one(n):
+        params = SynthParams(tmp_path / f"{n}.wav")
+        clip = str(tmp_path / "reference.wav")
+        await where.synthesize(Voice(work=1e6, cpu=True), text, "en", clip, params, conversion=how[n])
+        return how[n].done
+
+    return await asyncio.gather(one(0), one(1))
+
+
+def keeps_sending(lane):
+    """As in a work long enough for the voice to arrive."""
+    lane.work_over = lambda: None
+
+
+def converting(state):
+    return lambda r: r["converting"] == state
+
+
+def test_a_trained_voice_is_sent_once_and_the_blocks_come_converted(run, tmp_path):
+    (tmp_path / "converts").write_text("ready", encoding="utf-8")
+
+    async def body(ctx, where):
+        await receivers.receivers_add(ctx, {"address": LINE})
+        assert (await ctx.until(connected))["converting"] == "ready"
+        worker = Converter()
+        keeps_sending(where.receivers[0])
+        first = await two(where, tmp_path, "One.", worker)
+        assert not first[0]
+        await ctx.until(lambda _: where.receivers[0]._voices)
+        assert await two(where, tmp_path, "Two.", worker) == [True, True]
+        assert len(worker.exported) == 1
+        assert not worker.exported[0].exists()
+        assert any(told["receivers"] and told["receivers"][0]["converting"] == "sending" for told in ctx.told)
+
+        rid = where.receivers[0].saved.id
+        off = await receivers.receivers_set(ctx, {"id": rid, "trained_voices": False})
+        assert [(r["trained_voices"], r["on"]) for r in off["receivers"]] == [(False, True)]
+        assert await two(where, tmp_path, "Three.", worker) == [False, False]
+        assert not receivers._read(tmp_path / "receivers.json")[0].trained_voices
+        with pytest.raises(EngineError):
+            await receivers.receivers_set(ctx, {"id": rid, "trained_voices": "no"})
+
+    run(body)
+    asked = [m for m in log(tmp_path) if "op" in m]
+    assert [m["op"] for m in asked if m["op"] != "synth"] == ["voice", "forget", "quit"]
+    converted = [m["convert"] for m in asked if m.get("text") == "Two."]
+    assert converted == [{"voice": "hash of anna", "index_rate": 0.3, "pitch": -2}] * 2
+    assert not any("convert" in m for m in asked if m.get("text") == "Three.")
+
+
+@pytest.mark.parametrize("state", [None, "missing"])
+def test_a_receiver_that_cannot_convert_gets_no_voice(run, tmp_path, state):
+    if state:
+        (tmp_path / "converts").write_text(state, encoding="utf-8")
+
+    async def body(ctx, where):
+        await receivers.receivers_add(ctx, {"address": LINE})
+        assert (await ctx.until(connected))["converting"] == (state or "old")
+        assert await two(where, tmp_path, "One.", Converter()) == [False, False]
+
+    run(body)
+    assert {m["op"] for m in log(tmp_path) if "op" in m} == {"synth", "quit"}
+
+
+@pytest.mark.parametrize("trouble", ["memory", "voice"])
+def test_what_comes_back_unconverted_is_converted_here(run, tmp_path, trouble):
+    (tmp_path / "converts").write_text("ready", encoding="utf-8")
+
+    async def body(ctx, where):
+        await receivers.receivers_add(ctx, {"address": LINE})
+        await ctx.until(connected)
+        worker, lane = Converter(), where.receivers[0]
+        keeps_sending(lane)
+        await two(where, tmp_path, "One.", worker)
+        await ctx.until(lambda _: lane._voices)
+        assert await two(where, tmp_path, trouble, worker) == [False, False]
+        if trouble == "memory":
+            assert lane.converting() == "memory"
+            assert await two(where, tmp_path, "Two.", worker) == [False, False]
+        else:
+            await ctx.until(lambda _: lane._voices)
+            assert await two(where, tmp_path, "Two.", worker) == [True, True]
+        assert not lane.resting()
+        assert len(worker.exported) == (1 if trouble == "memory" else 2)
+
+    run(body)
+
+
+def test_a_voice_that_is_not_needed_any_more_is_not_sent_on(run, tmp_path):
+    (tmp_path / "converts").write_text("ready", encoding="utf-8")
+    (tmp_path / "hold").touch()
+
+    async def body(ctx, where):
+        await receivers.receivers_add(ctx, {"address": LINE})
+        await ctx.until(connected)
+        worker = Converter()
+        assert await two(where, tmp_path, "One.", worker) == [False, False]
+        await ctx.until(converting("ready"))
+        assert not worker.exported[0].exists()
+
+    run(body)
+    assert [m["op"] for m in log(tmp_path) if "op" in m][-2:] == ["cancel", "quit"]
+
+
+def test_a_second_card_of_this_computer_always_gets_the_voices(tmp_path):
+    lane = receivers.Receiver(receivers.Saved("1", "mimvox-card://1", trained_voices=False), tmp_path)
+    assert lane.gets_voices()
+    other = receivers.Receiver(receivers.Saved("1", LINE, trained_voices=False), tmp_path)
+    assert not other.gets_voices()
+
+
+def test_a_list_from_before_the_setting_sends_the_voices(tmp_path):
+    kept = tmp_path / "receivers.json"
+    kept.write_text(json.dumps({"receivers": [{"id": "a1", "address": LINE, "on": True}]}), encoding="utf-8")
+    assert receivers._read(kept)[0].trained_voices

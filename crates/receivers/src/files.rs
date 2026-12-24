@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 use std::fs;
-use std::io;
+use std::io::{self, Seek, SeekFrom};
 
 use mimvox_engine_client::path::FullPath;
 
@@ -10,10 +10,17 @@ use crate::wire::FileRef;
 
 pub const MAX_FILE: u64 = 64 << 20;
 const LIMIT: u64 = 2 << 30;
+/// Of a trained voice: all but the last are as long as this, which passes in 7 s at 5 Mbit/s.
+pub const PART: u64 = 4 << 20;
+pub const MAX_VOICE: u64 = 1 << 30;
+const VOICES_LIMIT: u64 = 2 << 30;
+/// The engine reads a file of this name as numbers, never as a pickle: `voicefile.py`.
+const SUFFIX: &str = "voice";
 
 pub const REFERENCE: &str = "reference";
 pub const PROMPT: &str = "prompt";
 pub const TIMBRE: &str = "timbre";
+pub const VOICE: &str = "voice";
 pub const OUT: &str = "out";
 
 /// Where the engine finds the files of one block.
@@ -29,12 +36,27 @@ struct Voice {
     prompt: Option<String>,
 }
 
+/// A trained voice, or as much of it as has come.
+struct Trained {
+    sha256: String,
+    size: u64,
+    parts: Vec<(String, bool)>,
+}
+
+impl Trained {
+    fn is_whole(&self) -> bool {
+        self.parts.iter().all(|(_, here)| *here)
+    }
+}
+
 /// One host's files, in a folder of their own that goes with it.
 pub struct Files {
     root: FullPath,
     limit: u64,
     held: HashMap<String, u64>,
     voices: HashMap<String, Voice>,
+    /// The oldest first.
+    trained: Vec<Trained>,
     made: u64,
 }
 
@@ -59,6 +81,18 @@ pub fn acceptable(files: &[FileRef]) -> bool {
         && count(REFERENCE) == 1
         && count(PROMPT) <= 1
         && count(TIMBRE) <= 1
+}
+
+/// Whether these are the parts of a trained voice of `size` bytes, in their order.
+pub fn is_voice(sha256: &str, size: u64, parts: &[FileRef]) -> bool {
+    let length = |at: usize| (size - at as u64 * PART).min(PART);
+    is_hash(sha256)
+        && (1..=MAX_VOICE).contains(&size)
+        && parts.len() as u64 == size.div_ceil(PART)
+        && parts
+            .iter()
+            .enumerate()
+            .all(|(at, p)| p.role == VOICE && p.name == at.to_string() && is_hash(&p.sha256) && p.size == length(at))
 }
 
 fn private_folder(dir: &FullPath) -> io::Result<()> {
@@ -91,11 +125,97 @@ impl Files {
     pub fn new(root: FullPath) -> io::Result<Self> {
         gone(root.remove_dir_all())?;
         private_folder(&root)?;
-        Ok(Self { root, limit: LIMIT, held: HashMap::new(), voices: HashMap::new(), made: 0 })
+        let (held, voices, trained) = (HashMap::new(), HashMap::new(), Vec::new());
+        Ok(Self { root, limit: LIMIT, held, voices, trained, made: 0 })
     }
 
     pub fn root(&self) -> FullPath {
         self.root.clone()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.held.is_empty() && self.trained.is_empty()
+    }
+
+    pub fn has_trained_voices(&self) -> bool {
+        !self.trained.is_empty()
+    }
+
+    /// Where a trained voice is once all of it has come; nothing is there before.
+    pub fn trained_voice(&self, sha256: &str) -> Option<FullPath> {
+        let voice = self.trained.iter().find(|t| t.sha256 == sha256 && t.is_whole())?;
+        self.root.child(format!("{}.{SUFFIX}", voice.sha256)).ok().filter(FullPath::is_file)
+    }
+
+    fn coming(&self, sha256: &str) -> io::Result<FullPath> {
+        Ok(self.root.child(format!("{sha256}.part"))?)
+    }
+
+    /// The hashes of the parts still to be sent of a voice that [`is_voice`].
+    pub fn lacking_of_voice(&mut self, sha256: &str, size: u64, parts: &[FileRef]) -> io::Result<Vec<String>> {
+        private_folder(&self.root)?;
+        let root = self.root.clone();
+        let there = |t: &Trained| {
+            let name = if t.is_whole() { SUFFIX } else { "part" };
+            let file = root.child(format!("{}.{name}", t.sha256)).ok().and_then(|p| p.metadata().ok());
+            file.is_some_and(|m| m.len() == t.size)
+        };
+        self.trained.retain(there);
+        if !self.trained.iter().any(|t| t.sha256 == sha256) {
+            while self.trained.iter().map(|t| t.size).sum::<u64>() + size > VOICES_LIMIT {
+                let old = self.trained.remove(0);
+                self.delete(&old.sha256)?;
+            }
+            self.coming(sha256)?.create()?.set_len(size)?;
+            let parts = parts.iter().map(|p| (p.sha256.clone(), false)).collect();
+            self.trained.push(Trained { sha256: sha256.to_owned(), size, parts });
+        }
+        let mut lacking: Vec<String> = Vec::new();
+        let voice = self.trained.iter().find(|t| t.sha256 == sha256);
+        for (part, _) in voice.iter().flat_map(|v| &v.parts).filter(|(_, here)| !here) {
+            if !lacking.contains(part) {
+                lacking.push(part.clone());
+            }
+        }
+        Ok(lacking)
+    }
+
+    pub fn lacks_part(&self, sha256: &str) -> bool {
+        self.trained.iter().any(|t| t.parts.iter().any(|(part, here)| part == sha256 && !here))
+    }
+
+    /// Takes a part that was received whole and has this hash. Tells which voices are complete with it.
+    pub fn keep_part(&mut self, sha256: &str, mut from: std::fs::File) -> io::Result<Vec<String>> {
+        let mut complete = Vec::new();
+        for at in 0..self.trained.len() {
+            let name = self.trained[at].sha256.clone();
+            let path = self.coming(&name)?;
+            for part in 0..self.trained[at].parts.len() {
+                if self.trained[at].parts[part].0 != sha256 || self.trained[at].parts[part].1 {
+                    continue;
+                }
+                let mut to = path.open_with(fs::OpenOptions::new().write(true))?;
+                to.seek(SeekFrom::Start(part as u64 * PART))?;
+                from.rewind()?;
+                io::copy(&mut from, &mut to)?;
+                self.trained[at].parts[part].1 = true;
+                if self.trained[at].is_whole() {
+                    drop(to);
+                    path.rename(&self.root.child(format!("{name}.{SUFFIX}"))?)?;
+                    complete.push(name.clone());
+                }
+            }
+        }
+        Ok(complete)
+    }
+
+    fn delete(&self, sha256: &str) -> io::Result<()> {
+        gone(self.coming(sha256)?.remove_file())?;
+        gone(self.root.child(format!("{sha256}.{SUFFIX}"))?.remove_file())
+    }
+
+    pub fn forget_trained_voices(&mut self) -> io::Result<()> {
+        std::mem::take(&mut self.trained).iter().try_for_each(|t| self.delete(&t.sha256))
     }
 
     fn kept(&self, sha256: &str) -> io::Result<FullPath> {

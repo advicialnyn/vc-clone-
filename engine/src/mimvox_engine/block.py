@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import math
 import re
 import time
@@ -12,11 +13,13 @@ from typing import Any
 
 import soundfile as sf
 
-from . import aio, backends, gpu_fallback, reflang, tts
+from . import aio, backends, gpu_fallback, reflang, rvc, tts
 from . import audio_util as au
 from .backends import SynthParams
 from .i18n import t
 from .registry import REQUEST, Context, EngineError, method
+
+log = logging.getLogger("mimvox.block")
 
 HOLDER = "receiver"
 _LANG = re.compile(r"[a-z]{2,3}(-[a-z0-9]{2,8}){0,2}", re.IGNORECASE | re.ASCII)  # it becomes part of a file's name
@@ -40,6 +43,7 @@ def _state(ctx: Context) -> dict[str, Any]:
         "device": _device(ctx),
         "models": [{"id": b.name, "status": b.status()} for b in installed],
         "busy": tts.is_busy() and tts.holder() != HOLDER,
+        "converts": "ready" if rvc.available(ctx.runtime) else "missing",
     }
 
 
@@ -77,6 +81,7 @@ async def block_synth(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
     style = _text(given, "style") if given.get("style") else None
     if not _LANG.fullmatch(lang) or quality not in ("best", "fast") or (style and not _STYLE.fullmatch(style)):
         raise EngineError("bad_request", "'lang', 'quality' or 'style' is none that Mimvox knows")
+    conversion = _conversion(params.get("convert"))
     how = SynthParams(
         out_path=Path(_text(params, "out")),
         temperature=_number(given, "temperature", 0.8, 0.0, 5.0),
@@ -91,7 +96,9 @@ async def block_synth(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
     tts.check_backend_ready(backend)
     rid = str(REQUEST.get())
     with tts.holding(HOLDER, t("busy.receiver")):
-        work = asyncio.get_running_loop().create_task(_make(ctx, backend, text, lang, clip, how), name=f"block-{rid}")
+        work = asyncio.get_running_loop().create_task(
+            _block(ctx, backend, text, lang, clip, how, conversion), name=f"block-{rid}"
+        )
         _AT_WORK[rid] = work
         try:
             await asyncio.wait({work})
@@ -103,6 +110,60 @@ async def block_synth(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
         if work.cancelled():
             raise EngineError("cancelled", t("tts.cancelled"))
         return work.result()
+
+
+Asked = tuple[Path, float, int]  # a trained voice of the host, its index rate and the pitch
+
+
+def _conversion(asked: Any) -> Asked | None:
+    if asked is None:
+        return None
+    if not isinstance(asked, dict):
+        raise EngineError("bad_request", "'convert' must be an object")
+    pitch = _number(asked, "pitch", 0, -24, 24)
+    return Path(_text(asked, "voice")), _number(asked, "index_rate", 1.0, 0.0, 1.0), round(pitch)
+
+
+async def _block(
+    ctx: Context,
+    backend: backends.TtsBackend,
+    text: str,
+    lang: str,
+    clip: Path,
+    how: SynthParams,
+    conversion: Asked | None,
+) -> dict[str, Any]:
+    worker = rvc.get(ctx.runtime) if conversion is not None else None
+    held = worker is not None and worker.holds_received
+    made = await _make(ctx, backend, text, lang, clip, how)
+    if conversion is None:
+        return made
+    if worker is None:
+        return {**made, "converted": False, "trouble": "failed"}
+    began, crowded = time.monotonic(), held and not worker.holds_received
+    told = await _convert(backend, worker, Path(made["path"]), *conversion)
+    if crowded:
+        told["trouble"] = "memory"
+    return {**made, **told, "elapsed_s": round(made["elapsed_s"] + time.monotonic() - began, 3)}
+
+
+async def _convert(
+    backend: backends.TtsBackend, worker: rvc.RvcWorker, path: Path, voice: Path, index_rate: float, pitch: int
+) -> dict[str, Any]:
+    """The block with the sound of the voice in place of the one without; as it was when that fails. ``trouble`` says
+    why the host had better convert by itself: also when both models have no room beside each other."""
+    if not await aio.run_io(voice.is_file):
+        return {"converted": False, "trouble": "voice"}
+    converted, there = path.with_name(f"{path.stem}-converted.wav"), backend.loaded()
+    try:
+        await worker.convert_received(path, converted, voice, index_rate, pitch)
+        await aio.run_io(converted.replace, path)
+    except (rvc.RvcError, OSError) as exc:
+        log.warning("a block could not be given the voice of the host: %s", exc)
+        return {"converted": False, "trouble": "memory" if getattr(exc, "memory", False) else "failed"}
+    finally:
+        await aio.run_io(lambda: converted.unlink(missing_ok=True))
+    return {"converted": True, **({"trouble": "memory"} if there and not backend.loaded() else {})}
 
 
 async def _make(
@@ -187,6 +248,13 @@ def _number(params: dict[str, Any], key: str, default: float, least: float, most
     ):
         raise EngineError("bad_request", f"'{key}' must be a number from {least} to {most}")
     return float(value)
+
+
+@method("block.forget")
+async def block_forget(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
+    """The host is gone, or wants its trained voices back: none stays in the memory."""
+    await rvc.forget_received()
+    return {}
 
 
 @method("block.cancel")

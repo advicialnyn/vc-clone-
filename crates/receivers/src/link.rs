@@ -4,6 +4,7 @@ mod card;
 mod files;
 
 use std::io::{self, BufRead, Write};
+use std::sync::Arc;
 use std::time::Duration;
 
 use anyhow::{Context, bail};
@@ -20,7 +21,7 @@ use crate::receiver::computer_name;
 use crate::through::{self, NoWay};
 use crate::wire::{Hello, MAX_NAME, Message, Model, State, clean};
 use card::Card;
-use files::Files;
+use files::{Files, Part, Voice};
 
 const APP: &str = env!("CARGO_PKG_VERSION");
 const HELLO_LIMIT: Duration = Duration::from_secs(10);
@@ -28,6 +29,8 @@ const FIRST_WAIT: Duration = Duration::from_secs(1);
 const LAST_WAIT: Duration = Duration::from_secs(30);
 /// A neighbour is remembered for up to 45 s and asked about for 8 s more before Linux gives it up.
 const LEFT: Duration = Duration::from_secs(60);
+/// For the last word to a receiver.
+const BYE_WAIT: Duration = Duration::from_secs(1);
 const MAX_RESULT: u64 = 1 << 28;
 const MAX_ANSWERS: usize = 64;
 const MAX_MODELS: usize = 32;
@@ -242,6 +245,8 @@ struct Link {
     shown: Option<Value>,
     /// Asked for and not answered, in this order.
     jobs: Vec<Job>,
+    /// The same for what concerns trained voices, which waits for no block.
+    asks: Vec<Ask>,
     /// Cancelled while there was no connection; the receiver does not know yet.
     given_up: Vec<u64>,
     /// Without a connection by then, the receiver has dropped its blocks.
@@ -255,8 +260,8 @@ async fn serve(mut way: Way, data_dir: FullPath, orders: UnboundedReceiver<Value
     // Each block then names the folder of its `out`.
     let results = Folder { path: data_dir, private: false, max_file: MAX_RESULT };
     let session = Code::random().grouped();
-    let (jobs, given_up) = (Vec::new(), Vec::new());
-    let mut link = Link { orders, out, files: Files::default(), shown: None, jobs, given_up, kept_until: None };
+    let (jobs, asks, given_up) = (Vec::new(), Vec::new(), Vec::new());
+    let mut link = Link { orders, out, files: Files::default(), shown: None, jobs, asks, given_up, kept_until: None };
     let mut wait = FIRST_WAIT;
     let mut met_until: Option<Instant> = None;
     loop {
@@ -291,6 +296,23 @@ struct Job {
     cancelled: bool,
 }
 
+/// A trained voice for the receiver, or without one that it deletes those it has.
+struct Ask {
+    id: u64,
+    voice: Option<Arc<Voice>>,
+    told: bool,
+}
+
+impl Ask {
+    fn message(&self) -> Message {
+        let (op, params, files) = match &self.voice {
+            Some(v) => ("voice", json!({ "sha256": v.sha256, "size": v.size }), v.parts.clone()),
+            None => ("forget", json!({}), Vec::new()),
+        };
+        Message::Run { id: self.id, op: op.into(), params, files }
+    }
+}
+
 impl Link {
     /// Waits while the engine does not read, so that a receiver cannot fill the memory.
     async fn tell(&self, message: Value) {
@@ -317,6 +339,9 @@ impl Link {
         for job in std::mem::take(&mut self.jobs).iter().filter(|j| !j.cancelled) {
             self.lost(job.id).await;
         }
+        for ask in std::mem::take(&mut self.asks) {
+            self.lost(ask.id).await;
+        }
     }
 
     async fn not_written(&self, id: u64, e: &io::Error) {
@@ -327,7 +352,7 @@ impl Link {
 
     async fn connected(&mut self, hello: &Hello) {
         let name = |text: &str| clean(text, MAX_NAME);
-        let State { device, models, busy } = hello.state.clone().unwrap_or_default();
+        let State { device, models, busy, converts } = hello.state.clone().unwrap_or_default();
         let models: Vec<Model> =
             models.iter().take(MAX_MODELS).map(|m| Model { id: name(&m.id), status: name(&m.status) }).collect();
         let mut event = json!({
@@ -336,6 +361,9 @@ impl Link {
         });
         if hello.ahead > 0 {
             event["ahead"] = hello.ahead.into();
+        }
+        if let Some(converts) = converts {
+            event["converts"] = name(&converts).into();
         }
         self.show(event).await;
     }
@@ -363,6 +391,8 @@ impl Link {
             match (order["op"].as_str().unwrap_or_default(), id) {
                 ("quit", _) => return Err(Quit),
                 ("synth", Some(id)) => return Ok(Order::Synth(id, order)),
+                ("voice", Some(id)) => return Ok(Order::Voice(id, order)),
+                ("forget", Some(id)) => return Ok(Order::Forget(id)),
                 ("cancel", Some(id)) => return Ok(Order::Cancel(id)),
                 (_, Some(id)) => return Ok(Order::Unknown(id)),
                 _ => {}
@@ -388,17 +418,21 @@ impl Link {
             tokio::select! {
                 done = &mut what => return Ok(done),
                 () = too_long => {
-                    let ids: Vec<u64> = self.jobs.iter().map(|j| j.id).collect();
+                    let ids = self.jobs.iter().map(|j| j.id).chain(self.asks.iter().map(|a| a.id)).collect();
                     self.all_lost().await;
                     // Should the receiver have noticed the break later, it still has them.
                     self.given_up = ids;
                 }
                 order = self.order() => match order? {
-                    Order::Synth(id, _) => self.lost(id).await,
+                    Order::Synth(id, _) | Order::Voice(id, _) | Order::Forget(id) => self.lost(id).await,
                     Order::Unknown(id) => self.unknown(id).await,
                     Order::Cancel(id) => {
                         if let Some(at) = self.jobs.iter().position(|j| j.id == id) {
                             self.jobs.remove(at);
+                            self.given_up.push(id);
+                            self.fail(id, "cancelled", "cancelled", None).await;
+                        } else if let Some(at) = self.asks.iter().position(|a| a.id == id) {
+                            self.asks.remove(at);
                             self.given_up.push(id);
                             self.fail(id, "cancelled", "cancelled", None).await;
                         }
@@ -413,14 +447,16 @@ impl Link {
         self.connected(&hello).await;
         self.kept_until = None;
         let mut sending = JoinSet::new();
-        let (messages, files) = (pump(&mut sending, &tx), pump(&mut sending, &tx));
-        let mut talk = Talk { messages, files, results: Vec::new(), ahead: hello.ahead };
-        drop(tx);
+        let [messages, files, voices] = std::array::from_fn(|_| pump(&mut sending, &tx));
+        let mut talk = Talk { messages, files, voices, results: Vec::new(), ahead: hello.ahead };
         for id in self.given_up.drain(..) {
             let _ = talk.messages.send(Outgoing::Message(Message::Cancel { id }));
         }
         for job in &mut self.jobs {
             job.told = false;
+        }
+        for ask in &mut self.asks {
+            ask.told = false;
         }
         let ended = loop {
             talk.tell(self, &mut rx).await;
@@ -440,19 +476,25 @@ impl Link {
                         break ended;
                     }
                 }
-                order = self.order() => match order? {
-                    Order::Synth(id, asked) => self.accept(id, asked).await,
-                    Order::Cancel(id) => {
+                order = self.order() => match order {
+                    Err(Quit) => {
+                        let _ = timeout(BYE_WAIT, tx.send(&Message::Bye)).await;
+                        return Err(Quit);
+                    }
+                    Ok(Order::Synth(id, asked)) => self.accept(id, asked).await,
+                    Ok(Order::Voice(id, asked)) => self.accept_voice(id, asked).await,
+                    Ok(Order::Forget(id)) => self.asks.push(Ask { id, voice: None, told: false }),
+                    Ok(Order::Cancel(id)) => {
                         if talk.cancel(self, id) {
                             self.fail(id, "cancelled", "cancelled", None).await;
                         }
                     }
-                    Order::Unknown(id) => self.unknown(id).await,
+                    Ok(Order::Unknown(id)) => self.unknown(id).await,
                 },
                 Some(_) = sending.join_next() => break why("lost"),
             }
         };
-        if hello.ahead > 0 && !self.jobs.is_empty() {
+        if hello.ahead > 0 && !(self.jobs.is_empty() && self.asks.is_empty()) {
             self.kept_until = Some(Instant::now() + crate::KEEP);
         } else {
             self.all_lost().await;
@@ -468,10 +510,21 @@ impl Link {
             _ => self.fail(id, "bad_request", "`out` is not a full path", None).await,
         }
     }
+
+    async fn accept_voice(&mut self, id: u64, asked: Value) {
+        let path = FullPath::full(asked["path"].as_str().unwrap_or_default());
+        let read = tokio::task::spawn_blocking(move || Voice::read(path?)).await;
+        match read.map_err(io::Error::other).flatten() {
+            Ok(voice) => self.asks.push(Ask { id, voice: Some(Arc::new(voice)), told: false }),
+            Err(e) => self.fail(id, "not_found", &format!("the trained voice cannot be read: {e}"), None).await,
+        }
+    }
 }
 
 enum Order {
     Synth(u64, Value),
+    Voice(u64, Value),
+    Forget(u64),
     Cancel(u64),
     Unknown(u64),
 }
@@ -480,6 +533,7 @@ enum Order {
 enum Outgoing {
     Message(Message),
     File(HashedFile),
+    Part(Part),
 }
 
 fn pump(sending: &mut JoinSet<()>, tx: &Sender) -> UnboundedSender<Outgoing> {
@@ -490,6 +544,14 @@ fn pump(sending: &mut JoinSet<()>, tx: &Sender) -> UnboundedSender<Outgoing> {
             let sent = match next {
                 Outgoing::Message(message) => tx.send(&message).await,
                 Outgoing::File(file) => tx.send_file(file).await,
+                Outgoing::Part(part) => match part.open() {
+                    Some(Ok(file)) => tx.send_file(file).await,
+                    Some(Err(e)) => {
+                        eprintln!("mimvox-server link: cannot read a trained voice: {e}");
+                        break;
+                    }
+                    None => Ok(()),
+                },
             };
             if sent.is_err() {
                 break;
@@ -504,6 +566,8 @@ struct Talk {
     messages: UnboundedSender<Outgoing>,
     /// Apart from the messages, so that a cancel does not wait for a file.
     files: UnboundedSender<Outgoing>,
+    /// Apart from those, so that a clip goes between two parts of a voice.
+    voices: UnboundedSender<Outgoing>,
     /// Files that came in, until the `done` that names them.
     results: Vec<(String, Result<Received, io::Error>)>,
     /// How many blocks the receiver takes beside the one it works on; an older one takes none.
@@ -513,6 +577,10 @@ struct Talk {
 impl Talk {
     /// Tells the receiver of the next blocks, as many as it takes.
     async fn tell(&mut self, link: &mut Link, rx: &mut Receiver) {
+        for ask in link.asks.iter_mut().filter(|a| !a.told) {
+            let _ = self.messages.send(Outgoing::Message(ask.message()));
+            ask.told = true;
+        }
         while link.jobs.iter().filter(|j| j.told).count() <= self.ahead
             && let Some(at) = link.jobs.iter().position(|j| !j.told)
         {
@@ -533,6 +601,9 @@ impl Talk {
             for key in ["backend", "text", "lang", "commercial", "params"] {
                 params[key] = asked[key].clone();
             }
+            if asked["convert"].is_object() {
+                params["convert"] = asked["convert"].clone();
+            }
             let _ = self.messages.send(Outgoing::Message(Message::Run { id, op: "synth".into(), params, files: refs }));
             let job = &mut link.jobs[at];
             (job.files, job.told) = (files, true);
@@ -541,6 +612,12 @@ impl Talk {
 
     /// False when that block is not made any more.
     fn cancel(&mut self, link: &mut Link, id: u64) -> bool {
+        if let Some(at) = link.asks.iter().position(|a| a.id == id) {
+            if link.asks.remove(at).told {
+                let _ = self.messages.send(Outgoing::Message(Message::Cancel { id }));
+            }
+            return true;
+        }
         let Some(at) = link.jobs.iter().position(|j| j.id == id && !j.cancelled) else { return false };
         if link.jobs[at].told {
             let _ = self.messages.send(Outgoing::Message(Message::Cancel { id }));
@@ -557,12 +634,24 @@ impl Talk {
         match incoming {
             Incoming::File(file) => self.results.push((file.sha256.clone(), Ok(file))),
             Incoming::Failed { sha256, error } => self.results.push((sha256, Err(error))),
+            Incoming::Message(Message::Need { id, sha256 }) if link.asks.iter().any(|a| a.id == id) => {
+                let voice = link.asks.iter().find(|a| a.id == id).and_then(|a| a.voice.as_ref());
+                for sha256 in sha256 {
+                    let part = voice.and_then(|v| v.part(&sha256)).ok_or_else(|| why("lost"))?;
+                    let _ = self.voices.send(Outgoing::Part(part));
+                }
+            }
             Incoming::Message(Message::Need { id, sha256 }) => {
                 let Some(job) = link.jobs.iter_mut().find(|j| j.id == id && !j.cancelled) else { return Ok(()) };
                 for sha256 in sha256 {
                     let at = job.files.iter().position(|f| f.sha256 == sha256).ok_or_else(|| why("lost"))?;
                     let _ = self.files.send(Outgoing::File(job.files.swap_remove(at)));
                 }
+            }
+            Incoming::Message(Message::Done { id, .. }) if link.asks.iter().any(|a| a.id == id) => {
+                let sha256 = link.asks.iter().find(|a| a.id == id).and_then(|a| a.voice.as_ref()).map(|v| &v.sha256);
+                link.tell(json!({ "id": id, "ok": true, "result": { "sha256": sha256 } })).await;
+                link.asks.retain(|a| a.id != id);
             }
             Incoming::Message(Message::Done { id, result, files }) => {
                 let named = |sha: &String| files.iter().any(|f| f.role == "out" && f.sha256 == *sha);
@@ -575,9 +664,9 @@ impl Talk {
                 }
             }
             Incoming::Message(Message::Error { id: Some(id), code, message, reason }) => {
-                if let Some(at) = link.jobs.iter().position(|j| j.id == id)
-                    && !link.jobs.remove(at).cancelled
-                {
+                let ask = link.asks.iter().position(|a| a.id == id).map(|at| link.asks.remove(at)).is_some();
+                let job = link.jobs.iter().position(|j| j.id == id).map(|at| link.jobs.remove(at));
+                if ask || job.is_some_and(|j| !j.cancelled) {
                     // "lost" is the link's own word for a connection that is gone.
                     let code = if code == "lost" { "internal".into() } else { clean(&code, MAX_NAME) };
                     let reason = reason.map(|r| clean(&r, MAX_NAME));

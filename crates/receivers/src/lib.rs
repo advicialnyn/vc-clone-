@@ -13,6 +13,6 @@ pub mod through;
 pub mod wire;
 
 pub const PORT: u16 = 7862;
-/// How long both sides keep the blocks of a connection that broke; with zero they end with it.
-pub const KEEP: std::time::Duration = std::time::Duration::ZERO;
+/// How long both sides keep the blocks of a connection that broke, and a receiver the clips and trained voices.
+pub const KEEP: std::time::Duration = std::time::Duration::from_secs(120);
 pub const PROTOCOL: u32 = 1;

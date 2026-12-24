@@ -9744,6 +9744,26 @@
                 "speech_s": {
                   "type": "number",
                   "description": "Seconds of speech in those blocks"
+                },
+                "trained_voices": {
+                  "type": "boolean",
+                  "description": "A trained voice may be sent there, so that it also gives the speech the sound of that voice; always true for a second card of this computer"
+                },
+                "converting": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Whether it gives speech the sound of a trained voice. ready; sending: a voice is on its way there; missing: it has no Voice training part; old: its Mimvox is an older one; memory and failed: it could not and is asked again after some minutes; null while it is not connected. In every case but ready this computer does it",
+                  "enum": [
+                    "ready",
+                    "sending",
+                    "missing",
+                    "old",
+                    "memory",
+                    "failed",
+                    null
+                  ]
                 }
               },
               "required": [
@@ -9759,7 +9779,9 @@
                 "models",
                 "busy",
                 "blocks",
-                "speech_s"
+                "speech_s",
+                "trained_voices",
+                "converting"
               ]
             }
           },
@@ -9929,6 +9951,26 @@
                 "speech_s": {
                   "type": "number",
                   "description": "Seconds of speech in those blocks"
+                },
+                "trained_voices": {
+                  "type": "boolean",
+                  "description": "A trained voice may be sent there, so that it also gives the speech the sound of that voice; always true for a second card of this computer"
+                },
+                "converting": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Whether it gives speech the sound of a trained voice. ready; sending: a voice is on its way there; missing: it has no Voice training part; old: its Mimvox is an older one; memory and failed: it could not and is asked again after some minutes; null while it is not connected. In every case but ready this computer does it",
+                  "enum": [
+                    "ready",
+                    "sending",
+                    "missing",
+                    "old",
+                    "memory",
+                    "failed",
+                    null
+                  ]
                 }
               },
               "required": [
@@ -9944,7 +9986,9 @@
                 "models",
                 "busy",
                 "blocks",
-                "speech_s"
+                "speech_s",
+                "trained_voices",
+                "converting"
               ]
             }
           },
@@ -9981,7 +10025,7 @@
     },
     {
       "name": "receivers.set",
-      "summary": "Turn a receiver on or off, or name it",
+      "summary": "Turn a receiver on or off, name it, or choose whether it gets trained voices",
       "description": "A receiver that is turned off is disconnected and stays in the list; a block it was making is made elsewhere. bad_request with reason needs_licence when another computer is turned on in Personal mode. not_found for an unknown id.",
       "job": false,
       "events": [
@@ -10001,6 +10045,10 @@
           "name": {
             "type": "string",
             "description": "New name; empty goes back to the receiver's own"
+          },
+          "trained_voices": {
+            "type": "boolean",
+            "description": "true lets trained voices be sent there while it helps; false deletes those it has and leaves the conversion to this computer, from the next block on"
           }
         },
         "required": [
@@ -10122,6 +10170,26 @@
                 "speech_s": {
                   "type": "number",
                   "description": "Seconds of speech in those blocks"
+                },
+                "trained_voices": {
+                  "type": "boolean",
+                  "description": "A trained voice may be sent there, so that it also gives the speech the sound of that voice; always true for a second card of this computer"
+                },
+                "converting": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Whether it gives speech the sound of a trained voice. ready; sending: a voice is on its way there; missing: it has no Voice training part; old: its Mimvox is an older one; memory and failed: it could not and is asked again after some minutes; null while it is not connected. In every case but ready this computer does it",
+                  "enum": [
+                    "ready",
+                    "sending",
+                    "missing",
+                    "old",
+                    "memory",
+                    "failed",
+                    null
+                  ]
                 }
               },
               "required": [
@@ -10137,7 +10205,9 @@
                 "models",
                 "busy",
                 "blocks",
-                "speech_s"
+                "speech_s",
+                "trained_voices",
+                "converting"
               ]
             }
           },
@@ -10307,6 +10377,26 @@
                 "speech_s": {
                   "type": "number",
                   "description": "Seconds of speech in those blocks"
+                },
+                "trained_voices": {
+                  "type": "boolean",
+                  "description": "A trained voice may be sent there, so that it also gives the speech the sound of that voice; always true for a second card of this computer"
+                },
+                "converting": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Whether it gives speech the sound of a trained voice. ready; sending: a voice is on its way there; missing: it has no Voice training part; old: its Mimvox is an older one; memory and failed: it could not and is asked again after some minutes; null while it is not connected. In every case but ready this computer does it",
+                  "enum": [
+                    "ready",
+                    "sending",
+                    "missing",
+                    "old",
+                    "memory",
+                    "failed",
+                    null
+                  ]
                 }
               },
               "required": [
@@ -10322,7 +10412,9 @@
                 "models",
                 "busy",
                 "blocks",
-                "speech_s"
+                "speech_s",
+                "trained_voices",
+                "converting"
               ]
             }
           },
@@ -10439,6 +10531,29 @@
           "out": {
             "type": "string",
             "description": "Absolute path of the WAV to write"
+          },
+          "convert": {
+            "type": "object",
+            "description": "Give the speech the sound of a trained voice of the host as well",
+            "properties": {
+              "voice": {
+                "type": "string",
+                "description": "Absolute path of the voice as the host sent it: numbers and settings, no pickle"
+              },
+              "index_rate": {
+                "type": "number",
+                "description": "How far the speech is drawn to the recordings, 0 to 1",
+                "default": 1
+              },
+              "pitch": {
+                "type": "integer",
+                "description": "Semitones",
+                "default": 0
+              }
+            },
+            "required": [
+              "voice"
+            ]
           }
         },
         "required": [
@@ -10468,6 +10583,19 @@
           "device": {
             "type": "string",
             "description": "Device the model ran on"
+          },
+          "converted": {
+            "type": "boolean",
+            "description": "With convert only: false when the WAV has the sound of the clip and not of the trained voice"
+          },
+          "trouble": {
+            "type": "string",
+            "description": "Why the host had better convert by itself: no such voice here, too little memory for both models, or another failure",
+            "enum": [
+              "voice",
+              "memory",
+              "failed"
+            ]
           }
         },
         "required": [
@@ -10476,6 +10604,21 @@
           "elapsed_s",
           "device"
         ]
+      }
+    },
+    {
+      "name": "block.forget",
+      "summary": "Forget the trained voices of the host",
+      "description": "For the listener of a receiver only. The model that converts drops a voice that came from a host.",
+      "job": false,
+      "internal": true,
+      "params": {
+        "type": "object",
+        "properties": {}
+      },
+      "result": {
+        "type": "object",
+        "properties": {}
       }
     },
     {
@@ -10551,12 +10694,21 @@
           "busy": {
             "type": "boolean",
             "description": "The engine generates speech itself or makes a block"
+          },
+          "converts": {
+            "type": "string",
+            "description": "Whether it can give speech the sound of a trained voice of the host: missing without the Voice training part",
+            "enum": [
+              "ready",
+              "missing"
+            ]
           }
         },
         "required": [
           "device",
           "models",
-          "busy"
+          "busy",
+          "converts"
         ]
       }
     },
@@ -10834,6 +10986,26 @@
                 "speech_s": {
                   "type": "number",
                   "description": "Seconds of speech in those blocks"
+                },
+                "trained_voices": {
+                  "type": "boolean",
+                  "description": "A trained voice may be sent there, so that it also gives the speech the sound of that voice; always true for a second card of this computer"
+                },
+                "converting": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Whether it gives speech the sound of a trained voice. ready; sending: a voice is on its way there; missing: it has no Voice training part; old: its Mimvox is an older one; memory and failed: it could not and is asked again after some minutes; null while it is not connected. In every case but ready this computer does it",
+                  "enum": [
+                    "ready",
+                    "sending",
+                    "missing",
+                    "old",
+                    "memory",
+                    "failed",
+                    null
+                  ]
                 }
               },
               "required": [
@@ -10849,7 +11021,9 @@
                 "models",
                 "busy",
                 "blocks",
-                "speech_s"
+                "speech_s",
+                "trained_voices",
+                "converting"
               ]
             }
           },
@@ -10926,12 +11100,21 @@
           "busy": {
             "type": "boolean",
             "description": "The engine generates speech itself or makes a block"
+          },
+          "converts": {
+            "type": "string",
+            "description": "Whether it can give speech the sound of a trained voice of the host: missing without the Voice training part",
+            "enum": [
+              "ready",
+              "missing"
+            ]
           }
         },
         "required": [
           "device",
           "models",
-          "busy"
+          "busy",
+          "converts"
         ]
       }
     },

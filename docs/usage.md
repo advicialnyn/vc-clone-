@@ -572,13 +572,15 @@ The tools:
 ### More computers for the same work
 
 Mimvox on another computer, or a second graphics card in this one, can make speech for the computer you work on. You
-keep working on this one: your voices, books and results stay here, and the other computer only gets pieces of text to
-speak.
+keep working on this one: your recordings, books and results stay here, and the other computer only gets pieces of text
+and the voice that speaks them.
 
 **It helps** with a book, a dub or a long text in Speak, when the other computer has a graphics card about as fast as
 this one's or faster, and most of all when this computer has none. A single sentence is one piece, made by one computer,
 so there the other one helps only when it is the faster one. Other work stays on this computer too: training,
-transcribing, translating, Design, and giving the speech the sound of a trained voice. A much slower computer does no
+transcribing, translating and Design. The sound of a [trained voice](#5-train) is given to the speech on the other
+computer as well when it has the **Voice training** part; without it this computer does that, which can take longer than
+the speech itself. In a dub this computer always does it. A much slower computer does no
 harm, but it does not help either: a piece goes to it only when it will be finished there sooner than here. A computer
 far away, such as a rented one, gets many pieces ahead by itself, so that it does not wait for each one to arrive.
 
@@ -616,10 +618,11 @@ keeps that computer awake. **Use as a normal Mimvox** ends the helping.
 - **One computer at a time.** The other computer helps one Mimvox. A second one is told that it is in use.
 - **New code** on the other computer cuts off everyone who has the old one. Enter the new line or code here afterwards.
 - **What is sent.** The texts to speak, the voice's clip and what is said in it go to the other computer over an
-  encrypted connection, and the speech comes back. None of it passes through a server of ours; what our server does is
-  under **A computer elsewhere**. The other computer deletes the clips when the connection ends, or after a crash when
-  Mimvox next starts there. It writes neither texts nor voices to its log. Trained voices, books and results are not
-  sent.
+  encrypted connection, and the speech comes back. A trained voice goes there too while it speaks, without the
+  recordings it was trained on; you can turn that off for each computer, and this one then does that part of the work.
+  None of it passes through a server of ours; what our server does is under **A computer elsewhere**. The other computer deletes the clips and the trained voice when Mimvox here
+  closes or is turned off there, 2 minutes after the connection breaks, or after a crash when Mimvox next starts there.
+  It writes neither texts nor voices to its log. Recordings, books and results are not sent.
 - **Whose computer it is.** Whoever runs the other computer can read what is worked on there. Use your own, or one you
   rent and trust, and only with a voice whose owner agrees.
 - **A computer elsewhere.** The line or the code works from another network too, in most cases without changing a router

@@ -277,6 +277,10 @@ class Server:
             if pending:
                 log.warning("%d task(s) did not end within %.0f s", len(pending), SHUTDOWN_GRACE_S)
         await _stop_workers()
+        for sent in ("receiver", "voices"):  # voices of a host, and those made for receivers
+            await aio.run_io(
+                lambda name=sent: pathcheck.remove_tree(Path(self.data_dir) / "tmp" / name, ignore_errors=True)
+            )
 
 
 async def _stop_workers() -> None:

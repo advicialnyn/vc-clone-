@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import dataclasses
+import itertools
 import json
 import logging
 import os
@@ -13,17 +14,18 @@ import secrets
 import subprocess
 import sys
 import unicodedata
+from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 import soundfile as sf
 
-from . import aio, config, licence
+from . import aio, config, licence, rvc, voicefile
 from . import audio_util as au
 from .backends import TtsBackend
 from .i18n import t
-from .lanes import LANES, Attempt, Busy, Lane, Refused
+from .lanes import LANES, Attempt, Block, Busy, Lane, Refused
 from .registry import Context, EngineError, method
 from .workerproc import WorkerClient, WorkerDied, WorkerError, child_env
 
@@ -36,6 +38,7 @@ CANCEL_S = 30.0  # the link answers a cancel at once
 LONGEST_WAIT_S = 30.0
 MAX_MODELS = 32
 MOST_AHEAD = 128
+NO_CONVERTING_S = 300.0  # after a receiver could not convert
 
 _ADDRESS = re.compile(
     r"mimvox://(?P<host>\[[0-9a-f:.]+(?:%[^\]\s]+)?\]|[^\s/@?#:\[\]]+)(?::(?P<port>\d{1,5}))?/(?P<code>[\w\s-]+)",
@@ -85,6 +88,48 @@ class Saved:
     address: str
     name: str = ""
     on: bool = True
+    trained_voices: bool = True  # they may be sent there
+
+
+class VoiceFiles:
+    """The trained voices as they are sent, each made for the first receiver and kept until the last one has it."""
+
+    def __init__(self) -> None:
+        self._made: dict[tuple, asyncio.Task[Path]] = {}
+        self._users: dict[tuple, int] = {}
+        self._names = itertools.count(1)
+
+    @contextlib.asynccontextmanager
+    async def of(self, voice: tuple, how: rvc.Conversion, folder: Path) -> AsyncIterator[Path]:
+        if voice not in self._made:
+            path = folder / f"{next(self._names)}{voicefile.SUFFIX}"
+            self._made[voice] = aio.spawn(self._make(how, path), name="voice-file")
+        self._users[voice] = self._users.get(voice, 0) + 1
+        try:
+            making = self._made[voice]
+            await asyncio.wait({making})
+            yield making.result()
+        finally:
+            self._users[voice] -= 1
+            if not self._users[voice]:
+                del self._users[voice]
+                making = self._made.pop(voice)
+                await asyncio.wait({making})  # a cancel would not stop the worker from writing it
+                if making.exception() is None:
+                    await aio.run_io(making.result().unlink)
+
+    @staticmethod
+    async def _make(how: rvc.Conversion, path: Path) -> Path:
+        await aio.run_io(lambda: path.parent.mkdir(mode=0o700, parents=True, exist_ok=True))
+        try:
+            await how.worker.export(how.pth, how.index, path)
+        except rvc.RvcError:
+            await aio.run_io(lambda: path.unlink(missing_ok=True))
+            raise
+        return path
+
+
+VOICE_FILES = VoiceFiles()
 
 
 class Receiver(Lane):
@@ -106,6 +151,10 @@ class Receiver(Lane):
         self._client: WorkerClient | None = None
         self._connections = 0
         self._no_room: set[str] = set()  # models that run on its processor although it has a card
+        self.converts: str | None = None  # what it says of itself; an older Mimvox says nothing
+        self._voices: dict[tuple, str] = {}  # the trained voices it has, by their hash
+        self._sending: dict[tuple, asyncio.Task[None]] = {}
+        self._trouble: tuple[str, float] | None = None  # why it does not convert now, and until when
         self._again: asyncio.TimerHandle | None = None
         self._wait = 1.0
 
@@ -141,7 +190,71 @@ class Receiver(Lane):
             "busy": self.connected and (self.busy or self.attempt is not None),
             "blocks": self.blocks,
             "speech_s": round(self.speech_s, 1),
+            "trained_voices": self.gets_voices(),
+            "converting": self.converting(),
         }
+
+    def gets_voices(self) -> bool:
+        return self.saved.trained_voices or self.place.startswith(CARD)
+
+    def converting(self) -> str | None:
+        """Whether it can give speech the sound of a trained voice: ``ready``, ``sending`` while a voice is on its way,
+        ``missing`` without the Voice training part, ``old``, and for some minutes ``memory`` or ``failed``."""
+        if not self.connected:
+            return None
+        if self.converts != "ready":
+            return "missing" if self.converts else "old"
+        if self._trouble is not None and asyncio.get_running_loop().time() < self._trouble[1]:
+            return self._trouble[0]
+        return "sending" if self._sending else "ready"
+
+    async def _voice(self, client: WorkerClient, block: Block) -> str | None:
+        """The hash of the block's trained voice when the receiver has it. Else it is sent, and this computer converts
+        until it is there. A single short text is not worth sending one."""
+        how = block.conversion
+        if how is None or not self.gets_voices() or self.converting() not in ("ready", "sending"):
+            return None
+        voice = await aio.run_io(how.voice)
+        if voice not in self._voices and voice not in self._sending and not block.alone:
+            self._sending[voice] = aio.spawn(self._send(client, voice, how), name="voice-send")
+        return self._voices.get(voice)
+
+    async def _send(self, client: WorkerClient, voice: tuple, how: rvc.Conversion) -> None:
+        try:
+            async with VOICE_FILES.of(voice, how, Path(self.data_dir) / "tmp" / "voices") as path:
+                done = await client.call("voice", {"path": str(path)}, retry=False)
+            if self._client is client and self.connected:
+                self._voices[voice] = str(done["sha256"])
+                log.info("%s has the trained voice", self.label)
+                LANES.take_back(self)  # what waits there was handed over without it
+        except (WorkerError, WorkerDied, rvc.RvcError, OSError, KeyError) as exc:
+            if getattr(exc, "code", None) != "lost" and not isinstance(exc, WorkerDied):
+                log.warning("the trained voice was not sent to %s: %s", self.label, exc)
+                self._no_converting("failed")
+        finally:
+            self._sending.pop(voice, None)
+            RECEIVERS.changed()
+
+    def _no_converting(self, why: str) -> None:
+        self._trouble = why, asyncio.get_running_loop().time() + NO_CONVERTING_S
+
+    def _stop_sending(self) -> None:
+        for sending in self._sending.values():
+            sending.cancel()
+
+    def work_over(self) -> None:
+        """What has arrived of a voice stays there, so the next work sends only the rest."""
+        self._stop_sending()
+
+    async def forget_voices(self) -> None:
+        """They are deleted there, and no further block is converted there."""
+        self._stop_sending()
+        self._voices.clear()
+        LANES.take_back(self)
+        LANES.changed()
+        if (client := self._client) is not None and self.connected:
+            with contextlib.suppress(WorkerError, WorkerDied):
+                await client.call("forget", retry=False, timeout=CANCEL_S)
 
     def usable(self, backend: TtsBackend) -> bool:
         return self.connected and not self.busy and self.models.get(backend.name) in ("ready", "idle")
@@ -206,6 +319,9 @@ class Receiver(Lane):
         models = [m for m in msg.get("models") or [] if isinstance(m, dict)]
         self.models = {_clean(m.get("id")): _clean(m.get("status")) for m in models[:MAX_MODELS]}
         self.busy = bool(msg.get("busy"))
+        self.converts = _clean(msg.get("converts")) or None
+        if not self.models:  # its engine starts again and deletes what it was sent
+            self._voices.clear()
         takes = msg.get("ahead")
         self.takes = min(max(takes, 0), MOST_AHEAD) if isinstance(takes, int) else 0
         RECEIVERS.changed()
@@ -214,7 +330,8 @@ class Receiver(Lane):
         if self.connected or reason not in (None, self.reason):
             log.info("%s is not connected: %s", self._logged, reason or "turned off")
         self.connected, self.reason, self.by = False, reason, by or None
-        self.models, self.busy = {}, False
+        self.models, self.busy, self.converts = {}, False, None
+        self._voices.clear()
         self._no_room.clear()
         RECEIVERS.changed()
 
@@ -225,6 +342,8 @@ class Receiver(Lane):
             self._again = None
         if self.attempt is not None and self.attempt.task is not None:
             self.attempt.task.cancel()
+        self._stop_sending()
+        self._trouble = None
         for ahead in self.queue:
             assert ahead.task is not None
             ahead.task.cancel()
@@ -239,6 +358,7 @@ class Receiver(Lane):
         attempt.cold = True
         clip = block.clip()
         await LANES.transcript(block, clip)
+        how, voice = block.conversion, await self._voice(client, block)
         if attempt.lost:
             raise asyncio.CancelledError
         given = asyncio.get_running_loop().time()
@@ -266,6 +386,11 @@ class Receiver(Lane):
                         "style": p.style,
                     },
                     **({"timbre": str(p.timbre)} if p.timbre else {}),
+                    **(
+                        {"convert": {"voice": voice, "index_rate": how.index_rate, "pitch": how.pitch}}
+                        if how is not None and voice is not None
+                        else {}
+                    ),
                     "out": str(attempt.out),
                 },
                 retry=False,
@@ -285,6 +410,13 @@ class Receiver(Lane):
         except WorkerDied as exc:
             raise WorkerError("lost", str(exc)) from exc
         seconds, ran = await aio.run_io(_check_sound, attempt.out), attempt.ran()
+        if how is not None and voice is not None:
+            attempt.converted = done.get("converted") is True
+            trouble = done.get("trouble")
+            if trouble in ("memory", "failed"):
+                self._no_converting(trouble)
+            elif not attempt.converted:
+                self._voices = {sig: sha for sig, sha in self._voices.items() if sha != voice}
         if done.get("device") == "cpu":
             self._no_room.add(block.backend.name)
         else:
@@ -383,18 +515,25 @@ class Receivers:
         self._turn()
         self.changed()
 
-    async def set(self, ctx: Context, rid: Any, on: Any, name: Any) -> None:
+    async def set(self, ctx: Context, rid: Any, on: Any, name: Any, trained_voices: Any = None) -> None:
         if not isinstance(on, bool | None) or not isinstance(name, str | None):
             raise EngineError("bad_request", "'on' must be true or false and 'name' a string")
+        if not isinstance(trained_voices, bool | None):
+            raise EngineError("bad_request", "'trained_voices' must be true or false")
         async with self._change(ctx):
             old = self._one(rid)
             if on:
                 _check_allowed(old.place)
             keep = old.saved
             wanted = dataclasses.replace(
-                keep, on=keep.on if on is None else on, name=keep.name if name is None else name.strip()[:80]
+                keep,
+                on=keep.on if on is None else on,
+                name=keep.name if name is None else name.strip()[:80],
+                trained_voices=keep.trained_voices if trained_voices is None else trained_voices,
             )
             await self._replace(ctx, old, wanted)
+            if keep.trained_voices and not old.gets_voices():
+                await old.forget_voices()
 
     async def remove(self, ctx: Context, rid: Any) -> None:
         async with self._change(ctx):
@@ -453,7 +592,16 @@ def _path(ctx: Context) -> Path:
 def _read(path: Path) -> list[Saved]:
     try:
         kept = json.loads(path.read_text(encoding="utf-8"))["receivers"]
-        return [Saved(str(r["id"]), str(r["address"]), str(r.get("name") or ""), bool(r.get("on"))) for r in kept]
+        return [
+            Saved(
+                str(r["id"]),
+                str(r["address"]),
+                str(r.get("name") or ""),
+                bool(r.get("on")),
+                r.get("trained_voices") is not False,
+            )
+            for r in kept
+        ]
     except FileNotFoundError:
         return []
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
@@ -556,7 +704,7 @@ async def receivers_add(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
 
 @method("receivers.set")
 async def receivers_set(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
-    await RECEIVERS.set(ctx, params.get("id"), params.get("on"), params.get("name"))
+    await RECEIVERS.set(ctx, params.get("id"), params.get("on"), params.get("name"), params.get("trained_voices"))
     return RECEIVERS.listed()
 
 

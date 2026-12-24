@@ -122,11 +122,12 @@
 * **Komputer lain dapat membantu:** Mimvox di komputer lain, atau kartu grafis kedua di komputer ini, dapat membuat
   ucapan untuk komputer ini, sehingga buku, sulih suara, atau teks panjang dikerjakan di beberapa sekaligus. Di komputer
   lain itu, nyalakan **Bantu Mimvox lain**, lalu tempel alamat yang ditampilkannya di sini, di **Pengaturan** >
-  **Komputer lain**. Teks dan klip suara dikirim ke sana melalui koneksi terenkripsi. Jika komputer itu hilang,
-  pekerjaan berlanjut di sini. Kedua komputer memberi tahu jika firewall mungkin menghalangi. Dari sebagian besar
-  jaringan lain, kodenya saja cukup. Untuk memakai komputer lain, komputer ini memerlukan lisensi komersial: satu cukup
-  untuk berapa pun jumlahnya, dan komputer yang membantu tidak memerlukannya. Kartu grafis kedua tidak memerlukan
-  lisensi.
+  **Komputer lain**. Teks dan klip suara dikirim ke sana melalui koneksi terenkripsi. Dengan modul **Pelatihan suara**,
+  komputer itu juga memberi ucapan bunyi suara terlatih; suara itu lalu ikut dikirim ke sana, tanpa rekamannya, kecuali
+  Anda mematikannya. Jika komputer itu hilang, pekerjaan berlanjut di sini. Kedua komputer memberi tahu jika firewall
+  mungkin menghalangi. Dari sebagian besar jaringan lain, kodenya saja cukup. Untuk memakai komputer lain, komputer ini
+  memerlukan lisensi komersial: satu cukup untuk berapa pun jumlahnya, dan komputer yang membantu tidak memerlukannya.
+  Kartu grafis kedua tidak memerlukan lisensi.
 * **Bantuan dari komputer tanpa layar:** `mimvox-server receive` melakukan hal yang sama di server, begitu pula image
   Docker.
 * **Model yang tidak berjalan tidak lagi disebut belum terpasang:** saat OmniVoice sudah terpasang tetapi gagal dimuat,

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import contextlib
+import dataclasses
 import logging
 import os
 from pathlib import Path
@@ -30,7 +32,14 @@ def index_rate_for(voice_match: float, lang: str | None, voice_lang: str | None)
 
 
 class RvcError(RuntimeError):
-    pass
+    memory = False  # too little of it now
+
+
+def _error(exc: Exception) -> RvcError:
+    error = RvcError(str(exc))
+    code = exc.code if isinstance(exc, WorkerError) else ""
+    error.memory = code in ("no_memory", "no_vram") or (isinstance(exc, WorkerDied) and exc.memory)
+    return error
 
 
 class RvcWorker:
@@ -42,10 +51,11 @@ class RvcWorker:
         self.client = WorkerClient("rvc", [python, *isolated(), WORKER, "--applio", applio], env, start_timeout=240.0)
         self.loaded_model: tuple | None = None
         self.checked = False  # the Intel GPU's probe ran
+        self.holds_received = False  # a voice of another computer is in its memory
         self.client.on_release.append(self._released)
 
     def _released(self) -> None:
-        self.loaded_model = None
+        self.loaded_model, self.holds_received = None, False
 
     @property
     def last_error(self) -> str | None:
@@ -97,7 +107,33 @@ class RvcWorker:
         self, src: str, dst: str, pth: str, index: str, index_rate: float, timeout: float = 180.0, pitch: int = 0
     ) -> float:
         """Returns the worker's elapsed seconds. A conversion the Intel GPU fails is done again on the processor."""
-        params = {"in": src, "out": dst, "pth": pth, "index": index, "idx": float(index_rate), "pitch": int(pitch)}
+        took = await self._convert({"pth": pth, "index": index}, src, dst, index_rate, timeout, pitch)
+        self.loaded_model, self.holds_received = model_sig(pth), False
+        return took
+
+    async def convert_received(self, src: Path, dst: Path, voice: Path, index_rate: float, pitch: int) -> float:
+        """With a voice another computer has sent."""
+        self.holds_received = True
+        self.loaded_model = None
+        return await self._convert({"voice": voice}, src, dst, index_rate, 180.0, pitch)
+
+    async def forget_received(self) -> None:
+        if self.holds_received:
+            with contextlib.suppress(WorkerDied):  # its memory is gone all the same
+                await self.client.call("release", start=False, retry=False)
+            self._released()
+
+    async def export(self, pth: str | Path, index: str | Path, out: Path) -> None:
+        """What a conversion on another computer needs."""
+        try:
+            await self.client.call("export", {"pth": pth, "index": index, "out": out}, timeout=180.0)
+        except (WorkerError, WorkerDied, WorkerCancelled) as exc:
+            raise _error(exc) from exc
+
+    async def _convert(
+        self, voice: dict[str, Any], src: str, dst: str, index_rate: float, timeout: float, pitch: int
+    ) -> float:
+        params = {"in": src, "out": dst, **voice, "idx": float(index_rate), "pitch": int(pitch)}
         try:
             await self.check_device()
             try:
@@ -111,13 +147,35 @@ class RvcWorker:
                 res = await self.client.call("convert", params, timeout=timeout)
         except (WorkerError, WorkerDied, WorkerCancelled) as exc:
             self.client.last_error = str(exc)
-            raise RvcError(str(exc)) from exc
-        self.loaded_model = model_sig(pth)
+            raise _error(exc) from exc
         return float(res.get("elapsed", 0.0))
 
     async def stop(self) -> None:
         self.loaded_model = None
         await self.client.stop()
+
+
+@dataclasses.dataclass
+class Conversion:
+    """How one block gets the sound of a trained voice, on this computer or where the block was made."""
+
+    worker: RvcWorker
+    pth: str | Path
+    index: str | Path
+    index_rate: float
+    pitch: int = 0
+    done: bool = False
+
+    def voice(self) -> tuple:
+        """What tells it from other voices, and from the same one after another training."""
+        return model_sig(self.pth), model_sig(self.index) if self.index else None
+
+    async def finish(self, path: str | Path, dst: Path) -> Path:
+        """The converted block: ``path`` itself when it came converted."""
+        if self.done:
+            return Path(path)
+        await self.worker.convert(path, dst, self.pth, self.index, self.index_rate, pitch=self.pitch)
+        return dst
 
 
 def model_sig(pth: str | Path) -> tuple | None:
@@ -149,6 +207,11 @@ def get(runtime: dict[str, Any]) -> RvcWorker | None:
     if _WORKER is None:
         _WORKER = RvcWorker(py, applio)
     return _WORKER
+
+
+async def forget_received() -> None:
+    if _WORKER is not None:
+        await _WORKER.forget_received()
 
 
 async def check_device(runtime: dict[str, Any]) -> None:

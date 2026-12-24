@@ -1308,6 +1308,8 @@ def _pcm(x: np.ndarray) -> bytes:
 
 
 Seg = tuple[str, int, str, str, str | None, str | None]  # text, pause, kind, voice, style mark, speed mark
+Take = tuple[str, rvc.Conversion | None]
+Made = tuple[int, int, int, Take | None, Seg]  # chapter, segment, segments of the chapter
 
 
 def _prepare_chapter(
@@ -2042,7 +2044,7 @@ async def _run(ctx: Context, job: str, data: config.DataDir, bid: str, vs: dict[
             choice.accent,
             ", ".join(lives),
         )
-        ahead: Ahead[tuple[int, int, int, str | None, Seg]]
+        ahead: Ahead[Made]
         unsaid: list[int] = []  # chapters begun while an earlier one is still read
         last_at = [time.time()]
         session = {"audio_s": 0.0, "elapsed_s": 0.0, "retries": 0}
@@ -2060,10 +2062,13 @@ async def _run(ctx: Context, job: str, data: config.DataDir, bid: str, vs: dict[
                 return lives["narrator"], narration.EXPRESSIVE_NARRATOR, voice
             return lives["narrator"], v.temperature, "narrator"
 
-        async def synth(k: int, i: int, s: Seg, tag: str = "tts") -> str:
+        async def synth(k: int, i: int, s: Seg, tag: str = "tts") -> Take:
             seg, voice, style, speed = s[0], s[3], s[4], s[5]
             lv, temperature, _ = who(voice)
-            return await LANES.synthesize(
+            conversion = None
+            if lv.zs is None and lv.v.worker is not None:
+                conversion = rvc.Conversion(lv.v.worker, lv.v.pth, lv.v.idx, lv.index_rate, lv.pitch)
+            path = await LANES.synthesize(
                 v.backend,
                 seg,
                 v.lang,
@@ -2078,31 +2083,32 @@ async def _run(ctx: Context, job: str, data: config.DataDir, bid: str, vs: dict[
                 ),
                 lv.zs.turn if lv.zs is not None else None,
                 urgent=tag != "tts",
+                conversion=conversion,
             )
+            return path, conversion
 
-        async def convert(k: int, i: int, path: str, voice: str, tag: str = "") -> str | Path:
+        async def convert(k: int, i: int, take: Take, voice: str, tag: str = "") -> str | Path:
             """The segment's final speech, watermarked."""
-            lv = who(voice)[0]
+            lv, (path, conversion) = who(voice)[0], take
             dst: str | Path = path
             if lv.zs is not None:
                 dst = jobdir / f"c{k}_s{i}_vc{tag}.wav"
                 await lv.zs.convert(path, dst)
-            elif lv.v.worker is not None:
-                dst = jobdir / f"c{k}_s{i}_rvc{tag}.wav"
-                await lv.v.worker.convert(path, dst, lv.v.pth, lv.v.idx, lv.index_rate, pitch=lv.pitch)
+            elif conversion is not None:
+                dst = await conversion.finish(path, jobdir / f"c{k}_s{i}_rvc{tag}.wav")
             await watermark.mark(dst)
             return dst
 
         def lanes() -> int:
             return LANES.width(v.backend, v.lang)
 
-        async def make(k: int, i: int, n: int, s: Seg) -> tuple[int, int, int, str | None, Seg]:
+        async def make(k: int, i: int, n: int, s: Seg) -> Made:
             t0 = time.time()
-            path = await synth(k, i, s)
+            take = await synth(k, i, s)
             log.info("book %s ch %d seg %d/%d (%s, %s): %.2fs", bid, k + 1, i + 1, n, s[2], s[3], time.time() - t0)
-            return k, i, n, path, s
+            return k, i, n, take, s
 
-        async def only_the_file(k: int, n: int) -> tuple[int, int, int, str | None, Seg]:
+        async def only_the_file(k: int, n: int) -> Made:
             """Every segment was committed before a stop."""
             return k, n - 1, n, None, ("", 0, "", "narrator", None, None)
 
@@ -2133,20 +2139,20 @@ async def _run(ctx: Context, job: str, data: config.DataDir, bid: str, vs: dict[
                     if start >= len(segs):
                         await ahead.ask(only_the_file(k, len(segs)))
 
-        async def add_segment(k: int, i: int, path: str, s: Seg) -> None:
+        async def add_segment(k: int, i: int, take: Take, s: Seg) -> None:
             seg, pause, kind, voice = s[:4]
             marked = s[4] is not None or s[5] is not None
-            files = [path]
-            src = await convert(k, i, path, voice)
+            files: list[str | Path] = [take[0]]
+            src = await convert(k, i, take, voice)
             files.append(src)
             x, m = await aio.run_io(_segment_audio, src, len(seg))
             for again in range(EMPTY_TRIES):
                 if m["dur"] >= EMPTY_S:
                     break
                 log.warning("book %s ch %d seg %d: no speech in %r, made again", bid, k + 1, i + 1, seg)
-                p_again = await synth(k, i, s, f"empty{again}")
-                s_again = await convert(k, i, p_again, voice, f"e{again}")
-                files += [p_again, s_again]
+                take_again = await synth(k, i, s, f"empty{again}")
+                s_again = await convert(k, i, take_again, voice, f"e{again}")
+                files += [take_again[0], s_again]
                 x, m = await aio.run_io(_segment_audio, s_again, len(seg))
             silent = m["dur"] < EMPTY_S
             if silent:
@@ -2160,9 +2166,9 @@ async def _run(ctx: Context, job: str, data: config.DataDir, bid: str, vs: dict[
             retried = None
             if score > 1.0:
                 session["retries"] += 1
-                p2 = await synth(k, i, s, "tts2")
-                s2 = await convert(k, i, p2, voice, "2")
-                files += [p2, s2]
+                take2 = await synth(k, i, s, "tts2")
+                s2 = await convert(k, i, take2, voice, "2")
+                files += [take2[0], s2]
                 x2, m2 = await aio.run_io(_segment_audio, s2, len(seg))
                 score2, _why2 = judge.deviation(m2)
                 retried = {
@@ -2226,9 +2232,9 @@ async def _run(ctx: Context, job: str, data: config.DataDir, bid: str, vs: dict[
             )
 
         async def consume() -> None:
-            async for k, i, n, path, s in ahead:
-                if path is not None:
-                    await add_segment(k, i, path, s)
+            async for k, i, n, take, s in ahead:
+                if take is not None:
+                    await add_segment(k, i, take, s)
                 if i == n - 1:
                     # Shielded like the commit; a stop meanwhile takes effect once the chapter is reported.
                     fut = asyncio.ensure_future(aio.run_io(_finish_chapter, data, bid, book, state, k, v.out_fmt))
@@ -2272,7 +2278,11 @@ async def _run(ctx: Context, job: str, data: config.DataDir, bid: str, vs: dict[
                     if unsaid:
                         ctx.emit("book.progress", _progress(book, state, unsaid.pop(0)), job=job)
 
-        converts = any(lv.zs is not None or lv.v.worker is not None for lv in lives.values())
+        def unconverted(made: Made) -> bool:
+            take, voice = made[3], made[4][3]
+            return take is not None and (who(voice)[0].zs is not None or (take[1] is not None and not take[1].done))
+
+        converts = unconverted if any(lv.zs is not None or lv.v.worker is not None for lv in lives.values()) else None
         attempt, audio_at_failure = 0, 0.0
         with normox.job():
             while True:

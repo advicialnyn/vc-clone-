@@ -60,6 +60,11 @@ impl Bridge {
         }
         call.await
     }
+
+    /// The model that converts drops the host's trained voices.
+    pub async fn forget(&self) {
+        let _ = self.hub.call("block.forget", json!({})).await;
+    }
 }
 
 async fn follow(hub: Hub, states: watch::Sender<State>) {

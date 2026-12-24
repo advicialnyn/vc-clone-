@@ -100,7 +100,7 @@ fn part(name: &std::ffi::OsStr) -> bool {
 
 fn hello(protocol: u32) -> Hello {
     let models = vec![Model { id: "chatterbox".into(), status: "ready".into() }];
-    let state = State { device: "RX 9070".into(), models, busy: false };
+    let state = State { device: "RX 9070".into(), models, busy: false, converts: None };
     Hello {
         protocol,
         app: "9.9.9".into(),
@@ -128,6 +128,13 @@ impl Far {
     async fn run(&mut self) -> (u64, Value, Vec<FileRef>) {
         match self.next().await {
             Incoming::Message(Message::Run { id, op, params, files }) if op == "synth" => (id, params, files),
+            other => panic!("{other:?}"),
+        }
+    }
+
+    async fn voice(&mut self) -> (Value, Vec<FileRef>) {
+        match self.next().await {
+            Incoming::Message(Message::Run { id: 1, op, params, files }) if op == "voice" => (params, files),
             other => panic!("{other:?}"),
         }
     }
@@ -237,7 +244,7 @@ async fn a_transcript_goes_along_only_when_it_is_of_this_clip() {
 #[tokio::test]
 async fn a_state_that_changes_is_told() {
     let (mut test, far) = Test::connected().await;
-    let state = State { device: "CPU".into(), models: vec![], busy: true };
+    let state = State { device: "CPU".into(), models: vec![], busy: true, converts: None };
     far.tx.send(&Message::State(state)).await.unwrap();
     let said = test.said().await;
     assert_eq!((&said["name"], &said["device"], &said["busy"]), (&json!("Attic"), &json!("CPU"), &json!(true)));
@@ -258,7 +265,7 @@ async fn a_state_is_told_only_when_it_differs() {
 async fn states_wait_while_the_engine_does_not_read() {
     let (mut test, far) = Test::connected().await;
     for n in 0..500 {
-        let state = State { device: n.to_string(), models: vec![], busy: false };
+        let state = State { device: n.to_string(), models: vec![], busy: false, converts: None };
         far.tx.send(&Message::State(state)).await.unwrap();
     }
     soon("states", async {
@@ -281,7 +288,7 @@ async fn the_words_of_a_receiver_are_cleaned_and_cut() {
     let mut test = Test::new().await;
     let mut far = test.greeted().await;
     let models = vec![Model { id: long.clone(), status: long.clone() }; 500];
-    let state = State { device: long.clone(), models, busy: false };
+    let state = State { device: long.clone(), models, busy: false, converts: None };
     let hello = Hello {
         protocol: crate::PROTOCOL,
         app: long.clone(),
@@ -463,6 +470,87 @@ async fn a_receiver_that_takes_blocks_ahead_gets_them_at_once() {
 }
 
 #[tokio::test]
+async fn blocks_handed_over_outlast_a_break() {
+    let mut test = Test::new().await;
+    let mut far = test.greeted().await;
+    far.tx.send(&Message::Hello(planner())).await.unwrap();
+    assert_eq!(test.said().await["connected"], true);
+    for id in 1..=3 {
+        test.ask(id);
+        far.run().await;
+    }
+    drop(far);
+    assert_eq!(test.said().await["reason"], "lost");
+    test.cancel(2);
+    test.failed(2, "cancelled").await;
+
+    let mut far = test.greeted().await;
+    far.tx.send(&Message::Hello(planner())).await.unwrap();
+    assert_eq!(test.said().await["connected"], true);
+    assert!(matches!(far.next().await, Incoming::Message(Message::Cancel { id: 2 })));
+    for id in [1, 3] {
+        assert_eq!(far.run().await.0, id);
+        far.give(&test, id, b"wav").await;
+        let said = test.said().await;
+        assert_eq!((&said["id"], &said["ok"]), (&json!(id), &json!(true)));
+    }
+}
+
+#[tokio::test]
+async fn a_trained_voice_goes_over_in_parts_and_only_what_is_missing_after_a_break() {
+    let mut test = Test::new().await;
+    let mut far = test.greeted().await;
+    far.tx.send(&Message::Hello(planner())).await.unwrap();
+    assert_eq!(test.said().await["connected"], true);
+    let bytes: Vec<u8> = (0..9 << 20).map(|n| (n >> 20) as u8).collect();
+    test.path("anna.voice").write(&bytes).unwrap();
+    test.engine.send(json!({ "op": "voice", "id": 1, "path": test.path("anna.voice") })).unwrap();
+    let (params, parts) = far.voice().await;
+    assert_eq!(params["size"], 9 << 20);
+    assert_eq!(
+        parts.iter().map(|p| (p.name.as_str(), p.size >> 20)).collect::<Vec<_>>(),
+        [("0", 4), ("1", 4), ("2", 1)]
+    );
+    assert!(far.need(1, &[&parts[1]]).await == [&bytes[4 << 20..8 << 20]]);
+    drop(far);
+    assert_eq!(test.said().await["reason"], "lost");
+
+    let mut far = test.greeted().await;
+    far.tx.send(&Message::Hello(planner())).await.unwrap();
+    assert_eq!(test.said().await["connected"], true);
+    assert_eq!(far.voice().await, (params.clone(), parts.clone()));
+    test.ask_with(2, json!({ "convert": { "voice": params["sha256"], "index_rate": 0.3, "pitch": 0 } }));
+    assert_eq!(far.run().await.1["convert"]["voice"], params["sha256"]);
+    assert!(far.need(1, &[&parts[2], &parts[0]]).await == [&bytes[8 << 20..], &bytes[..4 << 20]]);
+    far.tx.send(&Message::Done { id: 1, result: Value::Null, files: vec![] }).await.unwrap();
+    assert_eq!(test.said().await, json!({ "id": 1, "ok": true, "result": { "sha256": params["sha256"] } }));
+
+    test.engine.send(json!({ "op": "forget", "id": 3 })).unwrap();
+    let Incoming::Message(Message::Run { id: 3, op, .. }) = far.next().await else { panic!() };
+    assert_eq!(op, "forget");
+    far.tx.send(&Message::Done { id: 3, result: Value::Null, files: vec![] }).await.unwrap();
+    assert_eq!(test.said().await["ok"], true);
+}
+
+#[tokio::test]
+async fn a_trained_voice_that_is_cancelled_is_not_sent_on() {
+    let (mut test, mut far) = Test::connected().await;
+    test.path("anna.voice").write(vec![5; 9 << 20]).unwrap();
+    test.engine.send(json!({ "op": "voice", "id": 1, "path": test.path("anna.voice") })).unwrap();
+    let parts = far.voice().await.1;
+    test.cancel(1);
+    test.failed(1, "cancelled").await;
+    assert!(matches!(far.next().await, Incoming::Message(Message::Cancel { id: 1 })));
+    far.tx.send(&Message::Need { id: 1, sha256: vec![parts[2].sha256.clone()] }).await.unwrap();
+    test.ask(2);
+    assert_eq!(far.run().await.0, 2);
+    far.give(&test, 2, b"wav").await;
+    assert_eq!(test.said().await["ok"], true);
+    test.engine.send(json!({ "op": "voice", "id": 3, "path": test.path("gone.voice") })).unwrap();
+    test.failed(3, "not_found").await;
+}
+
+#[tokio::test]
 async fn what_fails_on_one_side_fails_only_the_block() {
     let (mut test, mut far) = Test::connected().await;
     test.ask(1);
@@ -514,6 +602,7 @@ async fn it_ends_with_the_engine() {
     let (test, mut far) = Test::connected().await;
     test.engine.send(json!({ "op": "quit" })).unwrap();
     soon("end", test.link).await.unwrap();
+    assert!(matches!(far.next().await, Incoming::Message(Message::Bye)));
     assert!(soon("end", far.rx.recv()).await.is_err());
 
     let test = Test::new().await;

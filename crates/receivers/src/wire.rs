@@ -14,12 +14,36 @@ pub fn clean(text: &str, most: usize) -> String {
 pub enum Message {
     Hello(Hello),
     State(State),
-    Run { id: u64, op: String, params: Value, files: Vec<FileRef> },
-    Need { id: u64, sha256: Vec<String> },
-    File { sha256: String, size: u64 },
-    Done { id: u64, result: Value, files: Vec<FileRef> },
-    Error { id: Option<u64>, code: String, message: String, reason: Option<String> },
-    Cancel { id: u64 },
+    Run {
+        id: u64,
+        op: String,
+        params: Value,
+        files: Vec<FileRef>,
+    },
+    Need {
+        id: u64,
+        sha256: Vec<String>,
+    },
+    File {
+        sha256: String,
+        size: u64,
+    },
+    Done {
+        id: u64,
+        result: Value,
+        files: Vec<FileRef>,
+    },
+    Error {
+        id: Option<u64>,
+        code: String,
+        message: String,
+        reason: Option<String>,
+    },
+    Cancel {
+        id: u64,
+    },
+    /// The host ends the connection itself and does not come back for anything.
+    Bye,
     Ping,
     Pong,
 }
@@ -47,6 +71,9 @@ pub struct State {
     pub device: String,
     pub models: Vec<Model>,
     pub busy: bool,
+    /// Whether it can give speech the sound of a trained voice; an older Mimvox does not say.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub converts: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

@@ -16,6 +16,7 @@ use mimvox_receivers::through::{self, Standing};
 use mimvox_receivers::wire::{FileRef, Hello, Message, State};
 use mimvox_receivers::{PROTOCOL, code};
 use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 #[cfg(not(target_os = "macos"))]
 use tokio::net::TcpSocket;
@@ -64,6 +65,10 @@ impl Setup {
     }
 
     fn without_engine() -> Self {
+        Self::keeping(mimvox_receivers::KEEP)
+    }
+
+    fn keeping(keep: Duration) -> Self {
         let dir = tempfile::tempdir().unwrap();
         let data = dir.path().join("data");
         std::fs::create_dir(&data).unwrap();
@@ -77,7 +82,9 @@ impl Setup {
         };
         let (hub, exits) = Hub::new();
         let (tell, statuses) = unbounded_channel();
-        let receiver = Receiver::start(&tokio::runtime::Handle::current(), hub.clone(), move |s| drop(tell.send(s)));
+        let receiver = Receiver::start_keeping(&tokio::runtime::Handle::current(), hub.clone(), keep, move |s| {
+            drop(tell.send(s));
+        });
         let code = code::load_or_create(&cfg.data_dir).unwrap();
         Self { receiver, statuses, hub, exits, cfg, port: 0, code, meeting: None, dir }
     }
@@ -207,6 +214,15 @@ impl Setup {
         .await;
     }
 
+    async fn until_forgotten(&self, times: usize) {
+        soon("block.forget", async {
+            while self.asked("block.forget").len() < times {
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+        })
+        .await;
+    }
+
     async fn end(self) {
         drop(self.receiver);
         let engine = self.hub.take_engine();
@@ -224,6 +240,17 @@ struct Host {
     rx: channel::Receiver,
     state: State,
     dir: PathBuf,
+}
+
+const PART: usize = 4 << 20;
+
+struct Voice {
+    sha256: String,
+    parts: Vec<Vec<u8>>,
+}
+
+fn sha(bytes: &[u8]) -> String {
+    Sha256::digest(bytes).iter().map(|b| format!("{b:02x}")).collect()
 }
 
 type Failed = (Option<u64>, String, Option<String>);
@@ -262,6 +289,44 @@ impl Host {
     async fn run(&self, id: u64, text: &str, files: Vec<FileRef>) {
         let params = json!({ "backend": "chatterbox", "text": text, "lang": "en", "params": { "temperature": 0.7 } });
         self.say(&Message::Run { id, op: "synth".into(), params, files }).await;
+    }
+
+    /// Asks for a trained voice of these bytes to be kept, and tells which parts are asked for.
+    async fn voice(&mut self, id: u64, bytes: &[u8]) -> (Voice, Vec<String>) {
+        let parts: Vec<&[u8]> = bytes.chunks(PART).collect();
+        let files = (0..).zip(&parts).map(|(n, part)| {
+            let (role, name, sha256) = ("voice".into(), format!("{n}"), sha(part));
+            FileRef { role, name, sha256, size: part.len() as u64 }
+        });
+        let voice = Voice { sha256: sha(bytes), parts: parts.iter().map(|p| p.to_vec()).collect() };
+        let params = json!({ "sha256": voice.sha256, "size": bytes.len() });
+        self.say(&Message::Run { id, op: "voice".into(), params, files: files.collect() }).await;
+        match self.message().await {
+            Message::Need { id: of, sha256 } if of == id => (voice, sha256),
+            Message::Done { id: of, .. } if of == id => (voice, Vec::new()),
+            other => panic!("{other:?}"),
+        }
+    }
+
+    async fn part(&self, bytes: &[u8]) {
+        let path = self.dir.join("part");
+        std::fs::write(&path, bytes).unwrap();
+        self.tx.send_file(channel::hashed(&FullPath::full(path).unwrap()).await.unwrap()).await.unwrap();
+    }
+
+    async fn whole_voice(&mut self, id: u64, bytes: &[u8]) -> String {
+        let (voice, _) = self.voice(id, bytes).await;
+        for part in &voice.parts {
+            self.part(part).await;
+        }
+        assert!(matches!(self.message().await, Message::Done { id: of, .. } if of == id));
+        voice.sha256
+    }
+
+    async fn converted(&mut self, id: u64, text: &str, clip: FileRef, voice: &str) {
+        let convert = json!({ "voice": voice, "index_rate": 0.3, "pitch": -2, "path": "/etc/passwd" });
+        let params = json!({ "backend": "chatterbox", "text": text, "lang": "en", "convert": convert });
+        self.say(&Message::Run { id, op: "synth".into(), params, files: vec![clip] }).await;
     }
 
     /// A block whose clip the receiver does not have.
@@ -509,7 +574,7 @@ async fn blocks_handed_over_ahead_are_made_one_after_another() {
     assert_eq!(made, [(2, b"clip two".to_vec()), (4, b"clip four".to_vec())]);
     let texts: Vec<_> = s.asked("block.synth").iter().map(|p| p["text"].clone()).collect();
     assert_eq!(texts, ["wait", "two", "four"]);
-    drop(host);
+    host.say(&Message::Bye).await;
     s.until_listening().await;
     s.until_no_files().await;
     s.end().await;
@@ -529,6 +594,166 @@ async fn a_clip_is_asked_for_again_when_the_block_it_was_asked_for_with_is_cance
     assert_eq!(host.message().await, need(2));
     host.tx.send_file(file).await.unwrap();
     assert_eq!(host.result(2).await.0, b"clip two");
+    s.end().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_host_that_comes_back_gets_what_was_made_meanwhile() {
+    let mut s = Setup::new().await;
+    let mut host = s.planner("desk", "one").await;
+    s.long_block(&mut host, 1).await;
+    let (named, _) = host.clip(b"clip ").await;
+    host.run(2, "two", vec![named.clone()]).await;
+    host.run(3, "three", vec![named.clone()]).await;
+    host.say(&Message::Cancel { id: 1 }).await;
+    assert_eq!(host.error().await.0, Some(1));
+    drop(host);
+
+    let mut host = s.planner("desk", "one").await;
+    for (id, text) in [(2, "two"), (3, "three")] {
+        host.run(id, text, vec![named.clone()]).await;
+    }
+    let mut made = host.results(2).await;
+    made.sort();
+    assert_eq!(made, [(2, b"clip two".to_vec()), (3, b"clip three".to_vec())]);
+    assert_eq!(s.asked("block.synth").len(), 3, "a block was made twice");
+    host.say(&Message::Bye).await;
+    s.until_listening().await;
+    s.until_no_files().await;
+    s.end().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn blocks_that_are_kept_do_not_keep_another_host_out() {
+    let mut s = Setup::new().await;
+    let mut host = s.planner("desk", "one").await;
+    s.long_block(&mut host, 1).await;
+    drop(host);
+    let mut other = s.planner("laptop", "two").await;
+    s.until(connected("laptop")).await;
+    other.begin(1, "one", b"clip ").await;
+    assert_eq!(other.result(1).await.0, b"clip one");
+    s.end().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_host_that_stays_away_leaves_nothing_behind() {
+    let mut s = Setup::keeping(Duration::from_millis(50));
+    s.start_engine().await;
+    s.listen(0);
+    s.port = s.until_listening().await;
+    let mut host = s.planner("desk", "one").await;
+    host.whole_voice(1, b"timbre").await;
+    drop(host);
+    s.until_listening().await;
+    s.until_no_files().await;
+    s.until_forgotten(1).await;
+    s.end().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_block_gets_the_sound_of_a_trained_voice_of_the_host() {
+    let s = Setup::new().await;
+    let mut host = s.planner("desk", "one").await;
+    assert_eq!(host.state.converts.as_deref(), Some("ready"));
+    let sent = host.whole_voice(1, b"timbre").await;
+    host.begin(2, "one", b"clip ").await;
+    assert_eq!(host.result(2).await.0, b"clip one");
+    let (clip, _) = host.clip(b"clip ").await;
+    host.converted(3, "two", clip.clone(), &sent).await;
+    let (made, result) = host.result(3).await;
+    assert_eq!((made.as_slice(), &result["converted"]), (&b"timbr two"[..], &json!(true)));
+    let convert = &s.asked("block.synth")[1]["convert"];
+    let voice = PathBuf::from(convert["voice"].as_str().unwrap());
+    assert!(voice.starts_with(s.cfg.data_dir.join("tmp/receiver").as_path()), "{voice:?}");
+    assert_eq!(voice.file_name().unwrap().to_str(), Some(format!("{sent}.voice").as_str()));
+    assert_eq!(convert, &json!({ "voice": convert["voice"], "index_rate": 0.3, "pitch": -2 }));
+
+    for (id, other) in [(4, sha(b"another")), (5, "../../voices/anna/model".into())] {
+        host.converted(id, "three", clip.clone(), &other).await;
+        let (made, result) = host.result(id).await;
+        assert_eq!((made.as_slice(), &result["converted"]), (&b"clip three"[..], &Value::Null));
+    }
+    host.say(&Message::Run { id: 6, op: "forget".into(), params: json!({}), files: vec![] }).await;
+    assert!(matches!(host.message().await, Message::Done { id: 6, .. }));
+    assert!(!voice.exists());
+    s.until_forgotten(1).await;
+    host.converted(7, "four", clip, &sent).await;
+    assert_eq!(host.result(7).await.0, b"clip four");
+    s.end().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_break_in_a_trained_voice_costs_only_the_part_on_its_way() {
+    let mut s = Setup::new().await;
+    let mut host = s.planner("desk", "one").await;
+    let bytes: Vec<u8> = (0..PART * 2 + 7).map(|n| (n / PART) as u8 + 1).collect();
+    let (voice, lacking) = host.voice(1, &bytes).await;
+    assert_eq!(lacking, [sha(&voice.parts[0]), sha(&voice.parts[1]), sha(&voice.parts[2])]);
+    host.part(&voice.parts[1]).await;
+    host.begin(2, "one", b"clip ").await;
+    assert_eq!(host.result(2).await.0, b"clip one", "a block waits for the voice");
+    drop(host);
+
+    let mut host = s.planner("desk", "one").await;
+    assert_eq!(host.voice(1, &bytes).await.1, [sha(&voice.parts[0]), sha(&voice.parts[2])]);
+    host.part(&voice.parts[2]).await;
+    host.part(&voice.parts[0]).await;
+    assert!(matches!(host.message().await, Message::Done { id: 1, .. }));
+    let root = std::fs::read_dir(s.cfg.data_dir.join("tmp/receiver").as_path()).unwrap().next().unwrap().unwrap();
+    assert!(std::fs::read(root.path().join(format!("{}.voice", voice.sha256))).unwrap() == bytes);
+
+    drop(host);
+    let mut host = s.planner("desk", "one").await;
+    assert!(host.voice(4, &bytes).await.1.is_empty(), "it is sent again after a break");
+    host.say(&Message::Bye).await;
+    s.until_listening().await;
+    s.until_no_files().await;
+    s.until_forgotten(1).await;
+    s.end().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_trained_voice_goes_when_the_listening_ends_and_after_a_crash() {
+    let mut s = Setup::new().await;
+    let mut host = s.planner("desk", "one").await;
+    host.whole_voice(1, b"timbre").await;
+    s.receiver.apply(None);
+    s.until(Status::Off).await;
+    s.until_no_files().await;
+    s.until_forgotten(1).await;
+
+    let left = s.cfg.data_dir.join("tmp/receiver").as_path().join("77");
+    std::fs::create_dir_all(&left).unwrap();
+    std::fs::write(left.join(format!("{}.voice", sha(b"timbre"))), "timbre").unwrap();
+    s.listen(0);
+    s.until_listening().await;
+    s.until_no_files().await;
+    s.end().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn only_the_parts_of_a_trained_voice_are_taken() {
+    let s = Setup::new().await;
+    let mut host = s.planner("desk", "one").await;
+    let good = FileRef { role: "voice".into(), name: "0".into(), sha256: sha(b"timbre"), size: 6 };
+    let whole = |sha256: &str, size: u64| json!({ "sha256": sha256, "size": size });
+    let right = whole(&good.sha256, 6);
+    let bad = [
+        (whole("../../voices", 6), vec![good.clone()]),
+        (whole(&good.sha256, 7), vec![good.clone()]),
+        (whole(&good.sha256, 2 << 30), vec![good.clone()]),
+        (whole(&good.sha256, 0), vec![]),
+        (json!({}), vec![good.clone()]),
+        (right.clone(), vec![FileRef { name: "../0".into(), ..good.clone() }]),
+        (right.clone(), vec![FileRef { role: "reference".into(), ..good.clone() }]),
+        (right.clone(), vec![FileRef { sha256: "x".into(), ..good.clone() }]),
+        (right, vec![good.clone(), FileRef { name: "1".into(), ..good }]),
+    ];
+    for (id, (params, files)) in (1..).zip(bad) {
+        host.say(&Message::Run { id, op: "voice".into(), params, files }).await;
+        assert_eq!(host.error().await, error(id, "internal", Some("files")));
+    }
     s.end().await;
 }
 

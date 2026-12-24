@@ -2,7 +2,7 @@
 
 use std::fmt;
 use std::fs::File;
-use std::io::{self, Read, Seek, Write};
+use std::io::{self, Read, Seek, SeekFrom, Write};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -91,6 +91,8 @@ pub struct HashedFile {
     pub sha256: String,
     pub size: u64,
     pub(crate) file: File,
+    /// Where it begins, for a part of a larger file.
+    pub(crate) start: u64,
 }
 
 pub async fn hashed(path: &FullPath) -> io::Result<HashedFile> {
@@ -102,11 +104,11 @@ impl HashedFile {
     pub(crate) fn read(mut file: File) -> io::Result<Self> {
         let mut hash = Sha256::new();
         let size = io::copy(&mut file, &mut hash)?;
-        Ok(Self { sha256: hex(&hash.finalize()), size, file })
+        Ok(Self { sha256: hex(&hash.finalize()), size, file, start: 0 })
     }
 }
 
-fn hex(bytes: &[u8]) -> String {
+pub(crate) fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
@@ -341,8 +343,8 @@ impl<W: AsyncWrite + Unpin> Writer<W> {
     }
 
     async fn announce(&mut self, from: HashedFile, sent: Sent) -> io::Result<Option<Sending>> {
-        let HashedFile { mut file, sha256, size } = from;
-        file.rewind()?;
+        let HashedFile { mut file, sha256, size, start } = from;
+        file.seek(SeekFrom::Start(start))?;
         self.frame(MESSAGE, &serde_json::to_vec(&Message::File { sha256, size })?).await?;
         Ok(Sending { file, left: size, sent }.unless_done())
     }

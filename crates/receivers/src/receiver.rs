@@ -11,7 +11,7 @@ use std::time::Duration;
 use mimvox_api::Hub;
 use mimvox_engine_client::path::FullPath;
 use mimvox_engine_client::protocol::EngineError;
-use serde_json::Value;
+use serde_json::{Value, json};
 use socket2::{Domain, Socket, Type};
 use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::net::TcpListener;
@@ -84,8 +84,18 @@ pub struct Receiver {
 
 impl Receiver {
     pub fn start(rt: &Handle, hub: Hub, report: impl Fn(Status) + Send + Sync + 'static) -> Self {
+        Self::start_keeping(rt, hub, crate::KEEP, report)
+    }
+
+    /// `keep`: how long what a host has left here waits for it after a break.
+    pub fn start_keeping(
+        rt: &Handle,
+        hub: Hub,
+        keep: Duration,
+        report: impl Fn(Status) + Send + Sync + 'static,
+    ) -> Self {
         let (tx, rx) = mpsc::unbounded_channel();
-        rt.spawn(async move { control(Bridge::start(hub), rx, Arc::new(report)).await });
+        rt.spawn(async move { control(Bridge::start(hub), rx, keep, Arc::new(report)).await });
         Self { tx }
     }
 
@@ -108,7 +118,7 @@ impl Running {
     }
 }
 
-async fn control(bridge: Bridge, mut rx: mpsc::UnboundedReceiver<Option<Listen>>, report: Report) {
+async fn control(bridge: Bridge, mut rx: mpsc::UnboundedReceiver<Option<Listen>>, keep: Duration, report: Report) {
     let mut current: Option<Running> = None;
     while let Some(mut want) = rx.recv().await {
         while let Ok(newer) = rx.try_recv() {
@@ -127,6 +137,7 @@ async fn control(bridge: Bridge, mut rx: mpsc::UnboundedReceiver<Option<Listen>>
                     let host = Host {
                         listen: listen.clone(),
                         addr,
+                        keep,
                         bridge: bridge.clone(),
                         report: report.clone(),
                         stop: stop.clone(),
@@ -209,6 +220,7 @@ impl Seat {
 struct Host {
     listen: Listen,
     addr: SocketAddr,
+    keep: Duration,
     bridge: Bridge,
     report: Report,
     stop: CancellationToken,
@@ -316,7 +328,8 @@ impl Host {
             }
         };
         let stop = self.stop.child_token();
-        let session = Session::new(&guest, files, self.listen.name.clone(), self.bridge.clone(), self.report.clone());
+        let (name, bridge, report) = (self.listen.name.clone(), self.bridge.clone(), self.report.clone());
+        let session = Session::new(&guest, files, name, bridge, report, self.keep);
         let (back, again) = mpsc::unbounded_channel();
         let task = tokio::spawn(session.run(guest.rx, again, stop.clone()));
         Some(Seat { name: guest.name, session: guest.session, back, tx: guest.tx, stop, task })
@@ -346,7 +359,7 @@ where
     let Some(guest) = greet(stream, code.clone(), root).await else { return };
     match Files::new(guest.root.clone()) {
         Ok(files) => {
-            let session = Session::new(&guest, files, name, bridge, Arc::new(|_| {}));
+            let session = Session::new(&guest, files, name, bridge, Arc::new(|_| {}), crate::KEEP);
             let (_, nobody) = mpsc::unbounded_channel();
             session.run(guest.rx, nobody, CancellationToken::new()).await;
         }
@@ -419,6 +432,13 @@ struct Session {
     /// Answers on their way; what could not be sent comes back.
     giving: JoinSet<Option<Made>>,
     kept: Vec<Made>,
+    /// The trained voices asked for and not here yet: the request and the hash.
+    coming: Vec<(u64, String)>,
+    /// The block at work may bring a voice back into the engine's memory after it was to be forgotten.
+    forget_after: bool,
+    keep: Duration,
+    /// The host has said that it does not come back.
+    bye: bool,
 }
 
 async fn ended(running: &mut Option<Block>) -> Option<Made> {
@@ -429,7 +449,7 @@ async fn ended(running: &mut Option<Block>) -> Option<Made> {
 }
 
 impl Session {
-    fn new(guest: &Guest, files: Files, own_name: String, bridge: Bridge, report: Report) -> Self {
+    fn new(guest: &Guest, files: Files, own_name: String, bridge: Bridge, report: Report, keep: Duration) -> Self {
         Self {
             host: guest.name.clone(),
             own_name,
@@ -442,6 +462,10 @@ impl Session {
             running: None,
             giving: JoinSet::new(),
             kept: Vec::new(),
+            coming: Vec::new(),
+            forget_after: false,
+            keep,
+            bye: false,
         }
     }
 
@@ -453,12 +477,20 @@ impl Session {
             () = stop.cancelled() => {}
             () = self.serve(rx, &mut back) => {}
         }
-        if let Some(mut block) = self.running.take() {
+        let (block, files, bridge) = (self.running.take(), self.files, self.bridge);
+        let forget = self.forget_after || files.has_trained_voices();
+        if let Some(block) = &block {
             block.cancel.cancel();
-            let files = self.files;
+        }
+        if block.is_some() || forget {
             tokio::spawn(async move {
-                let _ = (&mut block.task).await;
+                if let Some(mut block) = block {
+                    let _ = (&mut block.task).await;
+                }
                 drop(files);
+                if forget {
+                    bridge.forget().await;
+                }
             });
         }
     }
@@ -484,18 +516,18 @@ impl Session {
 
     /// Goes on with what the host has left here, until it is back or has been away for too long.
     async fn alone(&mut self, back: &mut mpsc::UnboundedReceiver<Guest>) -> Option<Guest> {
-        if !self.ahead || self.waiting.is_empty() && self.running.is_none() && self.kept.is_empty() {
+        let idle = self.waiting.is_empty() && self.running.is_none() && self.kept.is_empty();
+        if !self.ahead || self.bye || idle && self.files.is_empty() {
             return None;
         }
-        let too_long = tokio::time::sleep(crate::KEEP);
+        let too_long = tokio::time::sleep(self.keep);
         tokio::pin!(too_long);
         loop {
             tokio::select! {
                 guest = back.recv() => return guest,
                 () = &mut too_long => return None,
                 made = ended(&mut self.running) => {
-                    self.running = None;
-                    (self.report)(Status::Connected { name: self.host.clone() });
+                    self.ended();
                     self.kept.extend(made);
                     self.begin().await;
                 }
@@ -524,6 +556,10 @@ impl Session {
         loop {
             tokio::select! {
                 incoming = rx.recv() => match incoming {
+                    Ok(Incoming::Message(Message::Bye)) => {
+                        self.bye = true;
+                        return None;
+                    }
                     Ok(incoming) => self.take(incoming).await,
                     Err(_) => return None,
                 },
@@ -533,8 +569,7 @@ impl Session {
                     let _ = self.tx.send(&Message::State(state)).await;
                 }
                 made = ended(&mut self.running) => {
-                    self.running = None;
-                    (self.report)(Status::Connected { name: self.host.clone() });
+                    self.ended();
                     if let Some(made) = made {
                         self.give(made);
                     }
@@ -542,6 +577,15 @@ impl Session {
                 }
                 Some(given) = self.giving.join_next() => self.kept.extend(given.ok().flatten()),
             }
+        }
+    }
+
+    fn ended(&mut self) {
+        self.running = None;
+        (self.report)(Status::Connected { name: self.host.clone() });
+        if std::mem::take(&mut self.forget_after) {
+            let bridge = self.bridge.clone();
+            tokio::spawn(async move { bridge.forget().await });
         }
     }
 
@@ -564,6 +608,10 @@ impl Session {
         match incoming {
             Incoming::Message(Message::Run { id, op, params, files }) => self.ask(id, &op, params, files).await,
             Incoming::Message(Message::Cancel { id }) => {
+                if let Some(at) = self.coming.iter().position(|(ask, _)| *ask == id) {
+                    self.coming.remove(at);
+                    return self.fail(id, "cancelled", None).await;
+                }
                 let before = self.kept.len();
                 self.kept.retain(|made| made.id != id);
                 if let Some(at) = self.waiting.iter().position(|w| w.id == id) {
@@ -579,6 +627,13 @@ impl Session {
             }
             Incoming::Message(_) => {}
             Incoming::File(file) => {
+                if self.files.lacks_part(&file.sha256) {
+                    match self.files.keep_part(&file.sha256, file.file.into_file()) {
+                        Ok(whole) => self.voices_here(&whole).await,
+                        Err(e) => self.no_voice(&e).await,
+                    }
+                    return;
+                }
                 // The block may have been cancelled meanwhile.
                 if !self.waiting.iter().any(|w| w.missing.contains(&file.sha256)) {
                     return;
@@ -591,8 +646,57 @@ impl Session {
                 }
                 self.begin().await;
             }
+            Incoming::Failed { sha256, error } if self.files.lacks_part(&sha256) => self.no_voice(&error).await,
             Incoming::Failed { sha256, error } => self.no_file(&sha256, &error).await,
         }
+    }
+
+    async fn voices_here(&mut self, whole: &[String]) {
+        for (id, _) in self.coming.extract_if(.., |(_, sha256)| whole.contains(sha256)) {
+            let _ = self.tx.send(&Message::Done { id, result: Value::Null, files: Vec::new() }).await;
+        }
+    }
+
+    async fn no_voice(&mut self, error: &io::Error) {
+        for (id, _) in std::mem::take(&mut self.coming) {
+            self.no_room(id, error).await;
+        }
+    }
+
+    async fn ask_voice(&mut self, id: u64, params: &Value, parts: &[FileRef]) {
+        let (sha256, size) = (params["sha256"].as_str().unwrap_or_default(), params["size"].as_u64().unwrap_or(0));
+        if self.bridge.state().borrow().models.is_empty() {
+            return self.fail(id, "not_ready", None).await;
+        }
+        if !files::is_voice(sha256, size, parts) {
+            return self.fail(id, "internal", Some("files")).await;
+        }
+        match self.files.lacking_of_voice(sha256, size, parts) {
+            Ok(lacking) => {
+                self.coming.retain(|(ask, _)| *ask != id);
+                self.coming.push((id, sha256.to_owned()));
+                if lacking.is_empty() {
+                    self.voices_here(&[sha256.to_owned()]).await;
+                } else {
+                    self.need(id, lacking).await;
+                }
+            }
+            Err(e) => self.no_room(id, &e).await,
+        }
+    }
+
+    async fn forget(&mut self, id: u64) {
+        for (ask, _) in std::mem::take(&mut self.coming) {
+            self.fail(ask, "cancelled", None).await;
+        }
+        if let Err(e) = self.files.forget_trained_voices() {
+            eprintln!("mimvox: cannot delete a trained voice of the host: {e}");
+            return self.fail(id, "internal", Some("disk")).await;
+        }
+        self.forget_after = self.running.is_some();
+        let bridge = self.bridge.clone();
+        tokio::spawn(async move { bridge.forget().await });
+        let _ = self.tx.send(&Message::Done { id, result: Value::Null, files: Vec::new() }).await;
     }
 
     /// The host sends no file for a block it has cancelled, and others may wait for the same one.
@@ -630,8 +734,11 @@ impl Session {
     }
 
     async fn ask(&mut self, id: u64, op: &str, params: Value, files: Vec<FileRef>) {
-        if op != "synth" {
-            return self.fail(id, "not_found", None).await;
+        match op {
+            "synth" => {}
+            "voice" => return self.ask_voice(id, &params, &files).await,
+            "forget" => return self.forget(id).await,
+            _ => return self.fail(id, "not_found", None).await,
         }
         if self.ahead && self.known(id).await {
             return;
@@ -694,7 +801,15 @@ impl Session {
                     continue;
                 }
             };
-            let params = with_paths(&waiting.params, &placed, &out);
+            let mut params = with_paths(&waiting.params, &placed, &out);
+            // Without it the block comes back as it is, and the host sends the voice again.
+            if let Some(convert) = waiting.params.get("convert")
+                && let Some(voice) = self.files.trained_voice(convert["voice"].as_str().unwrap_or_default())
+            {
+                let voice = voice.display().to_string();
+                params["convert"] =
+                    json!({ "voice": voice, "index_rate": convert["index_rate"], "pitch": convert["pitch"] });
+            }
             let cancel = CancellationToken::new();
             (self.report)(Status::Working { name: self.host.clone() });
             let (bridge, id, stop) = (self.bridge.clone(), waiting.id, cancel.clone());
