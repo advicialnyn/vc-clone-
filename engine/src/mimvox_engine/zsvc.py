@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import functools
 import logging
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -39,18 +41,34 @@ def installed(runtime: dict[str, Any], data_root: str | Path, honour_off: bool =
 class ZsvcWorker:
     """Hosted by the OmniVoice worker process: one PyTorch process for both models instead of two."""
 
-    def __init__(self, model: str | Path, client: WorkerClient) -> None:
+    def __init__(
+        self,
+        model: str | Path,
+        host: Callable[[], WorkerClient],
+        at_work: Callable[[], contextlib.AbstractAsyncContextManager[Any]] = contextlib.nullcontext,
+    ) -> None:
         self.where = {"model_dir": model}
-        self.client = client
+        self._host, self._at_work = host, at_work
+        self._client: WorkerClient | None = None
         self.warm_refs: set[tuple] = set()
-        self.client.on_release.append(self.warm_refs.clear)
+
+    @property
+    def client(self) -> WorkerClient:
+        """Another one after OmniVoice moved between the graphics card and the processor."""
+        client = self._host()
+        if client is not self._client:
+            self._client = client
+            self.warm_refs.clear()
+            client.on_release.append(self.warm_refs.clear)
+        return client
 
     def alive(self) -> bool:
         return self.client.alive()
 
     async def _call(self, op: str, params: dict[str, Any], timeout: float, start: bool = True) -> dict[str, Any]:
         try:
-            return await self.client.call(f"zs_{op}", {**params, **self.where}, timeout=timeout, start=start)
+            async with self._at_work():
+                return await self.client.call(f"zs_{op}", {**params, **self.where}, timeout=timeout, start=start)
         except (WorkerError, WorkerDied, WorkerCancelled) as exc:
             self.warm_refs.clear()
             raise ZsvcError(str(exc) or type(exc).__name__) from exc
@@ -124,7 +142,8 @@ def get(runtime: dict[str, Any], data_root: str | Path) -> ZsvcWorker | None:
 
         if not core_installed(runtime):
             return None
-        _WORKER = ZsvcWorker(model_dir(runtime, data_root), OMNIVOICE._ensure_client(runtime))
+        host = functools.partial(OMNIVOICE._ensure_client, runtime)
+        _WORKER = ZsvcWorker(model_dir(runtime, data_root), host, OMNIVOICE.at_work)
     return _WORKER
 
 

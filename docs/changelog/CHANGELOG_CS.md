@@ -132,6 +132,9 @@
   odstraníte nebo mají dvě kapitoly stejný text, mohou být později přečtené kapitoly stále na špatném místě, ale soubor
   žádné kapitoly se nenahradí. Pokud kapitola starší knihy přehrává text jiné kapitoly, stiskněte u ní ↻, aby se
   přečetla znovu.
+* **Zpět na grafickou kartu:** hlasový model, pro který jednou nebylo na grafické kartě místo, zůstal na procesoru,
+  mnohonásobně pomalejší, až do restartu Mimvoxu. Teď se na kartu vrátí s dalším textem, knihou nebo dabingem, jakmile
+  je na ní místo, a také uprostřed dlouhé práce.
 
 ## 0.13.3
 

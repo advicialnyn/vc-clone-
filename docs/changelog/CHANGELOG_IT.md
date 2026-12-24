@@ -145,6 +145,9 @@
   nomi. Se rimuovi capitoli dall'elenco, o se due capitoli hanno lo stesso testo, i capitoli letti dopo possono ancora
   trovarsi nel posto sbagliato, ma il file di nessun capitolo viene sostituito. Se un capitolo di un libro più vecchio
   riproduce il testo di un altro, premi ↻ accanto per rileggerlo.
+* **Di nuovo sulla scheda grafica:** un modello vocale che una volta non aveva trovato posto sulla scheda grafica
+  restava sul processore, molte volte più lento, fino al riavvio di Mimvox. Ora torna sulla scheda con il testo, il
+  libro o il doppiaggio successivo appena c'è posto, e anche a metà di un lavoro lungo.
 
 ## 0.13.3
 

@@ -332,6 +332,7 @@ class Lanes:
             if loaded:  # known already when a receiver joins
                 self.host.learn(Block(-1, backend, text, lang, reference, params, None), _now() - began)
             return made
+        await backend.look_at_card()
         block = Block(next(self._seq), backend, text, (lang or "").lower(), reference, params, turn)
         block.alone = not self._open
         self._open.append(block)

@@ -15,7 +15,8 @@ from .. import components, config, gpu_fallback, marks
 from ..i18n import t
 from ..registry import EngineError
 from ..workerproc import WorkerCancelled, WorkerClient, WorkerDied, WorkerError, child_env, isolated
-from . import SynthParams, TtsBackend
+from . import SynthParams
+from .card import CardBackend, works
 
 log = logging.getLogger("mimvox.holos")
 
@@ -50,16 +51,15 @@ def installed(runtime: dict[str, Any], honour_off: bool = True) -> bool:
     )
 
 
-class HolosBackend(TtsBackend):
+class HolosBackend(CardBackend):
     name = "holos"
     label = "HolosTTS"
     component = "ukrainian"
     languages = frozenset({"uk"})
 
     def __init__(self) -> None:
-        self._client: WorkerClient | None = None
+        super().__init__()
         self._runtime: dict[str, Any] = {}
-        self._cpu = False
         self._device = ""
         self._status = "missing"
         self._loaded_once = False
@@ -113,6 +113,7 @@ class HolosBackend(TtsBackend):
     def loaded(self) -> bool:
         return self._status == "ready" and self._client is not None and self._client.alive()
 
+    @works
     async def prepare(self) -> None:
         await self._ensure_loaded()
 
@@ -120,11 +121,8 @@ class HolosBackend(TtsBackend):
         on_cpu = self._cpu or gpu_fallback.on_cpu(gpu_fallback.SPEECH)
         return on_cpu or config.torch_device(self._runtime) == "cpu"
 
-    async def try_card_again(self) -> None:
-        if self._cpu and self._client is not None:
-            await self._client.stop()
-            self._client, self._cpu = None, False
-            self._warm.clear()
+    def _moved(self) -> None:
+        self._warm.clear()
 
     async def _ensure_loaded(self) -> None:
         self.check_allowed()
@@ -145,15 +143,16 @@ class HolosBackend(TtsBackend):
     async def _call(self, op: str, params: dict[str, Any], timeout: float) -> dict[str, Any]:
         """A request to the worker; with no room on the GPU after the other workers made room, it runs on the CPU."""
         client = self._ensure_client(self._runtime)
+        device = self._device
         try:
             try:
                 return await client.call(op, params, timeout=timeout)
             except WorkerError as exc:
-                if gpu_fallback.speech_failed(self._device, exc):
+                if gpu_fallback.speech_failed(device, exc):
                     gpu_fallback.fall_back(gpu_fallback.SPEECH, f"HolosTTS {op}: {exc.english}")
-                elif exc.code != "no_vram" or self._cpu:
+                elif exc.code != "no_vram" or device == "cpu":
                     raise
-                return await self._on_cpu(op, params, timeout)
+                return await self._on_cpu(client, op, params, timeout)
         except WorkerCancelled as exc:
             raise EngineError("cancelled", t("tts.cancelled")) from exc
         except WorkerError as exc:
@@ -161,12 +160,9 @@ class HolosBackend(TtsBackend):
         except WorkerDied as exc:
             raise EngineError("internal", t("backends.ukrainian_stopped"), str(exc)) from exc
 
-    async def _on_cpu(self, op: str, params: dict[str, Any], timeout: float) -> dict[str, Any]:
+    async def _on_cpu(self, client: WorkerClient, op: str, params: dict[str, Any], timeout: float) -> dict[str, Any]:
         log.warning("HolosTTS does not fit on the GPU: running it on the processor (slower)")
-        if self._client is not None:
-            await self._client.stop()
-        self._client, self._cpu = None, True
-        self._warm.clear()
+        await self._to_processor(client)
         client = self._ensure_client(self._runtime)
         try:
             if op != "load":
@@ -194,6 +190,7 @@ class HolosBackend(TtsBackend):
         if self._client is not None:
             await self._client.close()
 
+    @works
     async def synthesize(self, text: str, lang: str, reference: str, params: SynthParams) -> str:
         if (lang or "").lower() != "uk":
             raise EngineError("bad_request", f"HolosTTS speaks Ukrainian only, not {lang!r}")
@@ -209,6 +206,7 @@ class HolosBackend(TtsBackend):
         log.info("HolosTTS: %.2fs for %.2fs of audio", time.time() - t0, float(res.get("duration_s", 0.0)))
         return str(res.get("out") or params.out_path)
 
+    @works
     async def warm(self, reference: str) -> None:
         if self._client is None or self.status() != "ready":
             return
@@ -220,6 +218,7 @@ class HolosBackend(TtsBackend):
             return
         self._mark_warm(ref)
 
+    @works
     async def stress(self, text: str) -> dict[str, Any]:
         await self._ensure_loaded()
         try:

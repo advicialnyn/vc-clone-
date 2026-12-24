@@ -379,6 +379,8 @@ async def load_models(ctx: Context) -> None:
     errors: dict[str, str] = {}
     worker = rvc.get(ctx.runtime)
     _set_status(ctx, tts="loading", rvc="loading")
+    for b in backends.all_backends():
+        b.card_given_back()
 
     async def do_tts() -> None:
         try:
@@ -924,6 +926,7 @@ def start_exclusive(
     job = ctx.start_job(body)
     _ACTIVE[0] = job
     _HOLDER[0] = holder
+    backends.new_job()
     _changed()
     return job
 
@@ -936,6 +939,8 @@ def holding(holder: str, busy_message: str | None = None) -> Iterator[None]:
         raise busy_error(busy_message or t("busy.generation_or_redub"))
     token = f"hold-{time.monotonic_ns()}"
     _ACTIVE[0], _HOLDER[0] = token, holder
+    if holder != "receiver":  # one block of another computer's job
+        backends.new_job()
     _changed()
     try:
         yield

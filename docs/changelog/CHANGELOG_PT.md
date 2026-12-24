@@ -142,6 +142,9 @@
   os nomes. Se você remover capítulos da lista, ou se dois capítulos tiverem o mesmo texto, os capítulos lidos depois
   ainda podem ficar no lugar errado, mas o arquivo de nenhum capítulo é substituído. Se um capítulo de um livro mais
   antigo tocar o texto de outro, pressione ↻ ao lado dele para lê-lo de novo.
+* **De volta à placa de vídeo:** um modelo de voz que uma vez não coube na placa de vídeo ficava no processador, muitas
+  vezes mais lento, até o Mimvox ser reiniciado. Agora ele volta para a placa no próximo texto, livro ou dublagem assim
+  que houver espaço, e também no meio de um trabalho longo.
 
 ## 0.13.3
 

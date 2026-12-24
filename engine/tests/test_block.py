@@ -71,7 +71,6 @@ def run(tmp_path, monkeypatch):
     monkeypatch.setattr(tts, "WATCHERS", set())
     monkeypatch.setattr(block, "_FOLLOWED", [None])
     monkeypatch.setattr(block, "_TOLD", [None])
-    monkeypatch.setattr(block, "_NO_ROOM", {})
     monkeypatch.setattr(aio, "_loop", None)
     monkeypatch.setattr(aio, "_loop_thread", None)
 
@@ -143,26 +142,6 @@ def test_the_words_come_from_the_host(run, clip, tmp_path, monkeypatch):
     answer, voice = run(body)
     assert "result" in answer
     assert [text for text, *_ in voice.calls] == ["Bab 2."]
-
-
-def test_a_model_without_room_on_the_card_goes_back_to_it_later(run, clip, tmp_path, monkeypatch):
-    async def body(engine, voice):
-        voice.cpu, voice.again = True, 0
-
-        async def again():
-            voice.cpu, voice.again = False, voice.again + 1
-
-        voice.on_cpu, voice.try_card_again = lambda: voice.cpu, again
-        tried = []
-        for rid, wait in enumerate([300.0, 300.0, 0.0, 0.0]):
-            monkeypatch.setattr(block, "CARD_AGAIN_S", wait)
-            engine.ask(str(rid), "block.synth", **asked(clip, tmp_path))
-            await engine.done()
-            tried.append(voice.again)
-        answers, _ = await engine.answered()
-        return tried, [answers[str(rid)]["result"]["device"] for rid in range(4)]
-
-    assert run(body) == ([0, 0, 1, 1], ["cpu", "cpu", "RTX 4070", "RTX 4070"])
 
 
 def test_the_voice_models_find_the_transcript_that_came_with_the_clip(run, clip, tmp_path):

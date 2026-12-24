@@ -101,8 +101,14 @@ class TtsBackend(abc.ABC):
         """Much slower than on a graphics card."""
         return False
 
-    async def try_card_again(self) -> None:  # noqa: B027
-        """The next request goes to the graphics card again after the model had no room there."""
+    def new_job(self) -> None:  # noqa: B027
+        """The user's next piece of work begins: a model that had no room on the graphics card looks there again."""
+
+    def card_given_back(self) -> None:  # noqa: B027
+        """A training or a speaker search is over: the next request goes to the graphics card."""
+
+    async def look_at_card(self) -> None:  # noqa: B027
+        """Between two requests: after this ``on_cpu`` is False when the next one goes to the graphics card again."""
 
     def count_tokens(self, text: str) -> int:
         return max(1, len(text) // 3)
@@ -125,6 +131,11 @@ def all_backends() -> list[TtsBackend]:
     if not _BACKENDS:
         _builtin()
     return list(_BACKENDS)
+
+
+def new_job() -> None:
+    for b in _BACKENDS:
+        b.new_job()
 
 
 def by_name(name: str) -> TtsBackend | None:

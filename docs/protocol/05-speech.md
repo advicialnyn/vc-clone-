@@ -98,8 +98,11 @@ beside OmniVoice, which is optional as well. Each runs in a worker process with 
 - **Loading.** A model loads on its first use (the `models` event does not cover it), and only one of them is
   loaded at a time: the other one's worker ends first. When the card is still short of memory after the idle workers
   released their models (`no_vram`), the idle worker processes end too and the request is tried once more; they start
-  again on their next request. A model that still does not fit runs on the processor until the engine restarts (a
-  4 GB GTX 1650: Chatterbox about 90 s for a sentence); without the RAM for that either it answers `no_memory`. On a 12 GB card a switch between models costs 10-20 s.
+  again on their next request. A model that still does not fit runs on the processor (a 4 GB GTX 1650: Chatterbox about
+  90 s for a sentence); without the RAM for that either it answers `no_memory`. It goes back to the card between two
+  pieces: with the next job when more of the card is free than when it did not fit (without that figure, as on Windows,
+  after a minute), with the first request after a training or a speaker search, and in any work 5 minutes after it last
+  found no room. The same goes for OmniVoice and HolosTTS. On a 12 GB card a switch between models costs 10-20 s.
 - **Reference.** The worker clones from the clip (`reference_<lang>.wav` when it exists). VoxCPM2 clones best from the
   clip together with what it says: it uses the stretch of the clip Whisper transcribed (its `.omnivoice.json`), and
   asks the OmniVoice worker to transcribe the clip first when there is no transcript yet (Whisper only: the worker

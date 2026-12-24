@@ -143,6 +143,9 @@
   zachowają nazwy. Jeśli usuniesz rozdziały z listy albo dwa rozdziały mają ten sam tekst, rozdziały przeczytane później
   mogą nadal być w złym miejscu, ale plik żadnego rozdziału nie zostanie zastąpiony. Jeśli rozdział starszej książki
   odtwarza tekst innego, naciśnij obok niego ↻, aby przeczytać go ponownie.
+* **Powrót na kartę graficzną:** model głosu, dla którego raz zabrakło miejsca na karcie graficznej, zostawał na
+  procesorze, wielokrotnie wolniejszy, aż do ponownego uruchomienia Mimvox. Teraz wraca na kartę przy następnym tekście,
+  książce lub dubbingu, gdy tylko jest miejsce, także w środku długiej pracy.
 
 ## 0.13.3
 

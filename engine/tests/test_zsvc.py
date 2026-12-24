@@ -27,7 +27,8 @@ class FakeClient:
 
 
 def release(exc):
-    asyncio.run(zsvc.ZsvcWorker("model", FakeClient(exc)).release_gpu())
+    client = FakeClient(exc)
+    asyncio.run(zsvc.ZsvcWorker("model", lambda: client).release_gpu())
 
 
 def test_a_converter_whose_process_ended_has_nothing_to_release(caplog):

@@ -159,6 +159,10 @@
   entfernen oder zwei Kapitel denselben Text haben, können später gelesene Kapitel noch an der falschen Stelle stehen,
   aber keine Datei eines Kapitels wird ersetzt. Spielt ein Kapitel eines älteren Buchs den Text eines anderen ab,
   drücken Sie daneben ↻, um es noch einmal lesen zu lassen.
+* **Zurück auf die Grafikkarte:** Ein Sprachmodell, das einmal keinen Platz auf der Grafikkarte fand, blieb bis zum
+  Neustart von Mimvox auf dem Prozessor und war dort um ein Vielfaches langsamer. Jetzt kehrt es mit dem nächsten Text,
+  Buch oder der nächsten Synchronisation auf die Karte zurück, sobald dort Platz ist, auch mitten in einer langen
+  Arbeit.
 
 ## 0.13.3
 
