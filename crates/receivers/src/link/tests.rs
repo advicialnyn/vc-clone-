@@ -1,7 +1,7 @@
 //! The link against a receiver that does what a test tells it.
 
 use super::*;
-use crate::wire::Model;
+use crate::wire::{FileRef, Model};
 use tokio::net::TcpListener;
 use tokio::task::JoinHandle;
 
@@ -101,7 +101,18 @@ fn part(name: &std::ffi::OsStr) -> bool {
 fn hello(protocol: u32) -> Hello {
     let models = vec![Model { id: "chatterbox".into(), status: "ready".into() }];
     let state = State { device: "RX 9070".into(), models, busy: false };
-    Hello { protocol, app: "9.9.9".into(), name: "Attic".into(), system: "linux".into(), state: Some(state) }
+    Hello {
+        protocol,
+        app: "9.9.9".into(),
+        name: "Attic".into(),
+        system: "linux".into(),
+        state: Some(state),
+        ..Hello::default()
+    }
+}
+
+fn planner() -> Hello {
+    Hello { ahead: 2, ..hello(crate::PROTOCOL) }
 }
 
 struct Far {
@@ -277,6 +288,7 @@ async fn the_words_of_a_receiver_are_cleaned_and_cut() {
         name: long.clone(),
         system: long.clone(),
         state: Some(state),
+        ..Hello::default()
     };
     far.tx.send(&Message::Hello(hello)).await.unwrap();
     let said = test.said().await;
@@ -421,6 +433,32 @@ async fn a_cancel_is_answered_at_once_and_the_next_block_waits_for_the_slot() {
     let said = test.said().await;
     assert_eq!((&said["id"], &said["ok"]), (&json!(4), &json!(true)));
     assert!(!test.path("1.wav").exists());
+    assert_eq!(test.leftovers(), 0);
+}
+
+#[tokio::test]
+async fn a_receiver_that_takes_blocks_ahead_gets_them_at_once() {
+    let mut test = Test::new().await;
+    let mut far = test.greeted().await;
+    far.tx.send(&Message::Hello(planner())).await.unwrap();
+    assert_eq!(test.said().await["ahead"], 2);
+    for id in 1..=4 {
+        test.ask(id);
+    }
+    for id in 1..=3 {
+        assert_eq!(far.run().await.0, id);
+    }
+    test.cancel(2);
+    test.failed(2, "cancelled").await;
+    assert!(matches!(far.next().await, Incoming::Message(Message::Cancel { id: 2 })));
+    assert_eq!(far.run().await.0, 4);
+    far.error(Some(2), "cancelled", "").await;
+    for id in [3, 1, 4] {
+        far.give(&test, id, format!("wav {id}").as_bytes()).await;
+        let said = test.said().await;
+        assert_eq!((&said["id"], &said["ok"]), (&json!(id), &json!(true)));
+        assert_eq!(test.path(&format!("{id}.wav")).read().unwrap(), format!("wav {id}").as_bytes());
+    }
     assert_eq!(test.leftovers(), 0);
 }
 

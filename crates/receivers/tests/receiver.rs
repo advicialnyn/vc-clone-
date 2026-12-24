@@ -161,6 +161,21 @@ impl Setup {
         host
     }
 
+    /// A host that hands blocks over ahead, and comes back to them under the same `session`.
+    async fn planner(&self, name: &str, session: &str) -> Host {
+        let mut host = self.stranger(&self.code).await.unwrap();
+        let (app, name, system) = ("test".into(), name.into(), "linux".into());
+        let session = Some(session.into());
+        host.say(&Message::Hello(Hello { protocol: PROTOCOL, app, name, system, session, ..Hello::default() })).await;
+        let Message::Hello(answer) = host.message().await else { panic!("no hello") };
+        assert!(answer.ahead > 0);
+        host.state = answer.state.expect("the hello has no state");
+        if host.state.models.is_empty() {
+            host.state = host.new_state().await;
+        }
+        host
+    }
+
     async fn stranger(&self, code: &Code) -> Result<Host, channel::Fault> {
         self.over(self.connect().await, code).await
     }
@@ -200,7 +215,8 @@ impl Setup {
 }
 
 fn hello(name: &str, protocol: u32) -> Message {
-    Message::Hello(Hello { protocol, app: "test".into(), name: name.into(), system: "linux".into(), state: None })
+    let (app, name, system) = ("test".into(), name.into(), "linux".into());
+    Message::Hello(Hello { protocol, app, name, system, ..Hello::default() })
 }
 
 struct Host {
@@ -261,6 +277,23 @@ impl Host {
         let Message::Done { id: of, result, files } = self.message().await else { panic!("not done") };
         assert_eq!((of, files.len(), &files[0].sha256), (id, 1, &sha256));
         (std::fs::read(file.path()).unwrap(), result)
+    }
+
+    /// Of several blocks: a file may overtake the `done` of the one before it.
+    async fn results(&mut self, count: usize) -> Vec<(u64, Vec<u8>)> {
+        let (mut files, mut made) = (std::collections::HashMap::new(), Vec::new());
+        while made.len() < count {
+            match self.next().await.unwrap() {
+                Incoming::File(Received { sha256, file, .. }) => {
+                    files.insert(sha256, std::fs::read(file.path()).unwrap());
+                }
+                Incoming::Message(Message::Done { id, files: named, .. }) => {
+                    made.push((id, files[&named[0].sha256].clone()));
+                }
+                other => panic!("{other:?}"),
+            }
+        }
+        made
     }
 
     async fn error(&mut self) -> Failed {
@@ -454,6 +487,48 @@ async fn one_block_at_a_time_and_a_cancelled_one_makes_room() {
     host.say(&Message::Cancel { id: 4 }).await;
     assert_eq!(host.error().await, error(4, "cancelled", None));
     assert_eq!(s.asked("block.synth").len(), 2);
+    s.end().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn blocks_handed_over_ahead_are_made_one_after_another() {
+    let mut s = Setup::new().await;
+    let mut host = s.planner("desk", "one").await;
+    s.long_block(&mut host, 1).await;
+    let (named, _) = host.clip(b"clip ").await;
+    for (id, text) in [(2, "two"), (3, "three"), (4, "four")] {
+        host.run(id, text, vec![named.clone()]).await;
+    }
+    host.say(&Message::Cancel { id: 3 }).await;
+    assert_eq!(host.error().await, error(3, "cancelled", None));
+    assert_eq!(s.asked("block.synth").len(), 1, "one at a time");
+    host.say(&Message::Cancel { id: 1 }).await;
+    assert_eq!(host.error().await, error(1, "cancelled", None));
+    let mut made = host.results(2).await;
+    made.sort();
+    assert_eq!(made, [(2, b"clip two".to_vec()), (4, b"clip four".to_vec())]);
+    let texts: Vec<_> = s.asked("block.synth").iter().map(|p| p["text"].clone()).collect();
+    assert_eq!(texts, ["wait", "two", "four"]);
+    drop(host);
+    s.until_listening().await;
+    s.until_no_files().await;
+    s.end().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_clip_is_asked_for_again_when_the_block_it_was_asked_for_with_is_cancelled() {
+    let s = Setup::new().await;
+    let mut host = s.planner("desk", "one").await;
+    let (named, file) = host.clip(b"clip ").await;
+    let need = |id| Message::Need { id, sha256: vec![named.sha256.clone()] };
+    host.run(1, "one", vec![named.clone()]).await;
+    assert_eq!(host.message().await, need(1));
+    host.run(2, "two", vec![named.clone()]).await;
+    host.say(&Message::Cancel { id: 1 }).await;
+    assert_eq!(host.error().await, error(1, "cancelled", None));
+    assert_eq!(host.message().await, need(2));
+    host.tx.send_file(file).await.unwrap();
+    assert_eq!(host.result(2).await.0, b"clip two");
     s.end().await;
 }
 

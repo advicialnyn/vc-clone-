@@ -148,7 +148,7 @@ message is at most 1 MiB; more ends the connection.
 
 | Host sends | Meaning |
 | --- | --- |
-| `hello` | `protocol`, `app`, `name` |
+| `hello` | `protocol`, `app`, `name`, `session`: random, the same as long as the link runs |
 | `run` | `id`, `op`, `params`, `files`: `[{"role","name","sha256","size"}]` |
 | `file` | `sha256`, `size`; its bytes follow |
 | `cancel` | `id` |
@@ -156,7 +156,7 @@ message is at most 1 MiB; more ends the connection.
 
 | Receiver sends | Meaning |
 | --- | --- |
-| `hello` | `protocol`, `app`, `name`, `system`, `state` |
+| `hello` | `protocol`, `app`, `name`, `system`, `state`, `ahead`: how many blocks it takes beside the one it works on |
 | `state` | `device`, `models`, `busy`: again whenever they change |
 | `need` | `id`, `sha256` of the files it does not hold |
 | `file` | a result; its bytes follow, then `done` |
@@ -164,6 +164,11 @@ message is at most 1 MiB; more ends the connection.
 | `error` | `id` (or null), `code`, `message`, `reason`; codes of the engine, plus `busy`, `protocol` |
 | `pong` | |
 
+- **Ahead.** A receiver whose `hello` has `ahead` takes that many `run` more while it works, and makes them one after
+  another in the order they came. A host that sends a `session` is given each result as soon as it is made, and a `cancel`
+  of a block that has not begun is answered at once. Without either of the two, as with an earlier Mimvox on one side,
+  there is one block at a time and a second `run` gets `busy`. When the block a file was asked for with is cancelled,
+  `need` asks for it again with another one.
 - Another `protocol` number is refused with `error`, `code: "protocol"` and both app versions.
 - The `message` of `busy` is the name of the first host, that of `protocol` the receiver's version of Mimvox.
 - Each side sends `ping` after 10 s in which it sent nothing and gives the connection up after 30 s without a byte.
@@ -199,7 +204,7 @@ message is at most 1 MiB; more ends the connection.
   receiver's own work, not a host's block.
 - They are for the receiver's own listener (`internal` in `methods.json`): `POST /rpc` answers `not_found` for them, and
   the API's description and the MCP server leave them out.
-- A receiver works for one block at a time. While its own generation slot is taken it answers `busy`.
+- The engine of a receiver works for one block at a time. While its own generation slot is taken it answers `busy`.
 
 ## The link
 
@@ -211,7 +216,7 @@ command line, where other users of the computer could read it. The engine starts
 the engine.
 
 - `{"event":"ready"}` once it runs, before it is connected. It connects by itself, again after 1, 2, 4 ... 30 s.
-- `{"event":"state","connected":true,"name","app","system","device","models","busy"}` and
+- `{"event":"state","connected":true,"name","app","system","device","models","busy","ahead"?}` and
   `{"event":"state","connected":false,"reason"}`, `reason` one of `refused` (wrong code), `protocol`,
   `busy`, `lost` and those below; with `busy` also `by`, the name of the host it helps, with `protocol` also `app`, the receiver's version.
 - A `state` is told only when it differs from the last one. Of a receiver's words the link passes on 32 models, 64
@@ -235,7 +240,7 @@ the engine.
 - A clip goes over as `reference.wav`, the transcript beside it as `reference.omnivoice.json`, and only while its `sig` is
   that of the clip. Clips are hashed again when their time or size changes.
 - `cancel` is answered at once with `code: "cancelled"`, without waiting for the receiver. The next block waits in the link
-  until the receiver has given its slot back.
+  until the receiver has given its slot back, or goes there at once when the receiver takes blocks ahead.
 - A block whose connection breaks fails with `code: "lost"`, as does one asked for without a connection. The link never
   repeats a block; the engine decides.
 
@@ -261,6 +266,14 @@ block is on disk. `Lanes.width(backend, lang)` says how many blocks to ask for a
   to finish is used. The other finishes its block to be measured, unless a block, the converter or a training needs that
   computer. A model of the host that is still loading goes on loading for the next text, unless that needs
   another model. Every attempt writes a file of its own.
+- **Ahead.** A lane that takes blocks ahead is handed more of them in two cases: when more than 5 % of a block's time goes
+  to the way there and back (the middle one of the last three blocks, the time measured here against `elapsed_s`), and
+  while made blocks wait for the host's converter. It is then handed about 120 s of its own work, and `Lanes.deeper` tells
+  the callers to ask for so many more; `ahead.py` keeps at most 20 made ones beside the usual `3 * width`. A near network
+  or a second card with a host that keeps up gets one block at a time. The way is measured again after 10 minutes. A block
+  handed over that has not begun is still planned like one that waits: a lane that is free and would have it sooner takes
+  it back. A block the work waits for, such as one the judge has made again, is `urgent`: what was handed over is taken
+  back and handed over again behind it.
 - **Never lost.** A block that fails on a receiver is made on another lane, in the end on the host. A failure on a
   receiver never fails a job, and a lane that failed at a block still waited for rests for 30 s, then twice as long each
   time, up to 10 minutes. After `busy` it rests for 30 s only, after `bad_request` not at all. A broken connection (`lost`)

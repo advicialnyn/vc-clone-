@@ -79,6 +79,7 @@ async fn messages_and_files_arrive_as_they_were_sent() {
         name: "Příliš žluťoučký".into(),
         system: String::new(),
         state: Some(State::default()),
+        ..Hello::default()
     });
     let long = Message::Run { id: 1, op: "synth".into(), params: "x".repeat(900_000).into(), files: vec![] };
     let bytes: Vec<u8> = (0..BIG).map(|i| (i * 31 % 251) as u8).collect();

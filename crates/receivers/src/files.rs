@@ -94,6 +94,10 @@ impl Files {
         Ok(Self { root, limit: LIMIT, held: HashMap::new(), voices: HashMap::new(), made: 0 })
     }
 
+    pub fn root(&self) -> FullPath {
+        self.root.clone()
+    }
+
     fn kept(&self, sha256: &str) -> io::Result<FullPath> {
         Ok(self.root.child(sha256)?)
     }

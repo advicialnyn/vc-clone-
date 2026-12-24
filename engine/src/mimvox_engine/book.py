@@ -2077,6 +2077,7 @@ async def _run(ctx: Context, job: str, data: config.DataDir, bid: str, vs: dict[
                     style=style,
                 ),
                 lv.zs.turn if lv.zs is not None else None,
+                urgent=tag != "tts",
             )
 
         async def convert(k: int, i: int, path: str, voice: str, tag: str = "") -> str | Path:
@@ -2275,7 +2276,7 @@ async def _run(ctx: Context, job: str, data: config.DataDir, bid: str, vs: dict[
         attempt, audio_at_failure = 0, 0.0
         with normox.job():
             while True:
-                ahead = Ahead(lanes, converts)
+                ahead = Ahead(lanes, converts, lambda: LANES.deeper(v.backend))
                 unsaid.clear()
                 try:
                     await aio.gather_or_cancel(produce(), consume())

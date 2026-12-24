@@ -193,7 +193,7 @@ class FakeLanes:
         for tell in list(lanes.LANES.listeners):
             tell()
 
-    async def synthesize(self, backend, text, lang, reference, params, turn=None):
+    async def synthesize(self, backend, text, lang, reference, params, turn=None, urgent=False):
         name = block_of(params.out_path)
         self.asked.append(name)
         self.turns.append((turn, turn is not None and turn.locked()))

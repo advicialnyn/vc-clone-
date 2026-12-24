@@ -795,7 +795,9 @@ async def _generate(
         chunks: list[np.ndarray | None] = [None] * len(segs)
         spoken = [0] * len(segs)
         ahead: Ahead[tuple[int, str]] = Ahead(
-            lambda: LANES.width(backend, lang), converts=zs is not None or worker is not None
+            lambda: LANES.width(backend, lang),
+            converts=zs is not None or worker is not None,
+            deeper=lambda: LANES.deeper(backend),
         )
         first_chunk_at: list[float] = []
         ready_at: list[float] = []

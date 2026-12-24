@@ -35,6 +35,7 @@ CARD = "mimvox-card://"
 CANCEL_S = 30.0  # the link answers a cancel at once
 LONGEST_WAIT_S = 30.0
 MAX_MODELS = 32
+MOST_AHEAD = 128
 
 _ADDRESS = re.compile(
     r"mimvox://(?P<host>\[[0-9a-f:.]+(?:%[^\]\s]+)?\]|[^\s/@?#:\[\]]+)(?::(?P<port>\d{1,5}))?/(?P<code>[\w\s-]+)",
@@ -205,6 +206,8 @@ class Receiver(Lane):
         models = [m for m in msg.get("models") or [] if isinstance(m, dict)]
         self.models = {_clean(m.get("id")): _clean(m.get("status")) for m in models[:MAX_MODELS]}
         self.busy = bool(msg.get("busy"))
+        takes = msg.get("ahead")
+        self.takes = min(max(takes, 0), MOST_AHEAD) if isinstance(takes, int) else 0
         RECEIVERS.changed()
 
     def _disconnected(self, reason: str | None, by: str | None = None) -> None:
@@ -222,6 +225,9 @@ class Receiver(Lane):
             self._again = None
         if self.attempt is not None and self.attempt.task is not None:
             self.attempt.task.cancel()
+        for ahead in self.queue:
+            assert ahead.task is not None
+            ahead.task.cancel()
         self._disconnected(None)
         if client is not None:
             await client.close()
@@ -235,7 +241,11 @@ class Receiver(Lane):
         await LANES.transcript(block, clip)
         if attempt.lost:
             raise asyncio.CancelledError
-        attempt.cold, attempt.began = cold, asyncio.get_running_loop().time()
+        given = asyncio.get_running_loop().time()
+        ahead = attempt.queued
+        attempt.cold = cold and not ahead
+        if not ahead:
+            attempt.began = given
         p, connection = block.params, self._connections
         RECEIVERS.tell()
         try:
@@ -279,7 +289,15 @@ class Receiver(Lane):
             self._no_room.add(block.backend.name)
         else:
             self._no_room.discard(block.backend.name)
-        self.learn(block, _between(done.get("elapsed_s"), ran) if cold else ran)
+        whole = asyncio.get_running_loop().time() - given
+        worked = _between(done.get("elapsed_s"), whole)
+        if ahead:  # after a break several come at once
+            if worked < whole:
+                self.learn(block, worked if attempt.queued else max(ran, worked))
+        else:
+            self.learn(block, worked if cold else ran)
+            if not cold:
+                self.way(ran, worked)
         if not attempt.lost:
             self.blocks += 1
             self.speech_s += seconds

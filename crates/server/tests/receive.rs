@@ -122,7 +122,7 @@ async fn a_host_with_the_line_gets_its_block() {
     let folder = Folder { path: path.clone(), private: true, max_file: 1 << 20 };
     let (tx, mut rx) = channel::connect(stream, &code, folder).await.unwrap();
     let (app, name, system) = ("test".into(), "desk".into(), "linux".into());
-    tx.send(&Message::Hello(Hello { protocol: 1, app, name, system, state: None })).await.unwrap();
+    tx.send(&Message::Hello(Hello { protocol: 1, app, name, system, ..Hello::default() })).await.unwrap();
     let Incoming::Message(Message::Hello(hello)) = rx.recv().await.unwrap() else { panic!("no hello") };
     assert_eq!(hello.name, "attic");
     server.says("desk is connected", &code.grouped()).await;

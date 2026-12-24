@@ -1,6 +1,6 @@
 //! The side that makes the speech: `mimvox-server receive` and the app in receiver mode.
 
-use std::collections::HashSet;
+use std::collections::{HashSet, VecDeque};
 use std::future::pending;
 use std::io;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, UdpSocket};
@@ -10,6 +10,7 @@ use std::time::Duration;
 
 use mimvox_api::Hub;
 use mimvox_engine_client::path::FullPath;
+use mimvox_engine_client::protocol::EngineError;
 use serde_json::Value;
 use socket2::{Domain, Socket, Type};
 use tokio::io::{AsyncRead, AsyncWrite};
@@ -21,7 +22,7 @@ use tokio_util::sync::CancellationToken;
 
 use crate::address::Code;
 use crate::bridge::Bridge;
-use crate::channel::{self, Folder, Incoming, Receiver as Rx, Sender as Tx};
+use crate::channel::{self, Fault, Folder, Incoming, Receiver as Rx, Sender as Tx};
 use crate::files::{self, Files, MAX_FILE, OUT, Placed};
 use crate::through::{News, Standing, Waiting as Around};
 use crate::wire::{FileRef, Hello, MAX_NAME, Message, clean};
@@ -33,6 +34,8 @@ const HELLO_WAIT: Duration = Duration::from_secs(10);
 /// How long the first host has to answer when a second one comes with the right code. On a line of 0.5 Mbit/s the ping
 /// waits 4.9 s behind a result; the second host gives up after 10 s.
 const SEAT_WAIT: Duration = Duration::from_secs(7);
+/// Blocks that wait here beside the one at work.
+const MAX_AHEAD: usize = 128;
 const ACCEPT_PAUSE: Duration = Duration::from_millis(200);
 const APP: &str = env!("CARGO_PKG_VERSION");
 
@@ -180,6 +183,7 @@ fn bind(port: u16) -> Result<(TcpListener, SocketAddr), Failure> {
 /// A host that has proved the code and said hello.
 struct Guest {
     name: String,
+    session: Option<String>,
     tx: Tx,
     rx: Rx,
     root: FullPath,
@@ -188,6 +192,8 @@ struct Guest {
 /// The host that is connected.
 struct Seat {
     name: String,
+    session: Option<String>,
+    back: mpsc::UnboundedSender<Guest>,
     tx: Tx,
     stop: CancellationToken,
     task: JoinHandle<()>,
@@ -241,7 +247,17 @@ impl Host {
                     (self.report)(Status::Listening(self.addr, standing));
                 }
                 Some(greeted) = strangers.join_next() => {
-                    let Ok(Some(guest)) = greeted else { continue };
+                    let Ok(Some(mut guest)) = greeted else { continue };
+                    if let Some(first) = seat.as_mut().filter(|s| s.session.is_some() && s.session == guest.session) {
+                        let tx = guest.tx.clone();
+                        match first.back.send(guest) {
+                            Ok(()) => {
+                                first.tx = tx;
+                                continue;
+                            }
+                            Err(ended) => guest = ended.0,
+                        }
+                    }
                     if let Some(first) = &seat {
                         let there = tokio::select! {
                             there = first.tx.alive(SEAT_WAIT) => there,
@@ -301,8 +317,9 @@ impl Host {
         };
         let stop = self.stop.child_token();
         let session = Session::new(&guest, files, self.listen.name.clone(), self.bridge.clone(), self.report.clone());
-        let task = tokio::spawn(session.run(guest.rx, stop.clone()));
-        Some(Seat { name: guest.name, tx: guest.tx, stop, task })
+        let (back, again) = mpsc::unbounded_channel();
+        let task = tokio::spawn(session.run(guest.rx, again, stop.clone()));
+        Some(Seat { name: guest.name, session: guest.session, back, tx: guest.tx, stop, task })
     }
 }
 
@@ -330,7 +347,8 @@ where
     match Files::new(guest.root.clone()) {
         Ok(files) => {
             let session = Session::new(&guest, files, name, bridge, Arc::new(|_| {}));
-            session.run(guest.rx, CancellationToken::new()).await;
+            let (_, nobody) = mpsc::unbounded_channel();
+            session.run(guest.rx, nobody, CancellationToken::new()).await;
         }
         Err(e) => eprintln!("mimvox: cannot make a folder for the files of a host: {e}"),
     }
@@ -348,10 +366,11 @@ where
         refuse(tx, rx, "protocol", APP.into()).await;
         return None;
     }
-    Some(Guest { name: clean(&hello.name, MAX_NAME), tx, rx, root })
+    let session = hello.session.map(|id| clean(&id, MAX_NAME)).filter(|id| !id.is_empty());
+    Some(Guest { name: clean(&hello.name, MAX_NAME), session, tx, rx, root })
 }
 
-/// A block whose files are on their way.
+/// A block that has not begun; `missing` files are on their way.
 struct Waiting {
     id: u64,
     params: Value,
@@ -361,9 +380,8 @@ struct Waiting {
 
 struct Block {
     id: u64,
-    /// Also set once the engine has answered: the host may send its next block as soon as it has the answer.
     cancel: CancellationToken,
-    task: JoinHandle<()>,
+    task: JoinHandle<Made>,
 }
 
 impl Drop for Block {
@@ -372,29 +390,68 @@ impl Drop for Block {
     }
 }
 
+/// A block that has ended, until the host has it.
+struct Made {
+    id: u64,
+    answer: Result<Value, EngineError>,
+    out: Out,
+}
+
+struct Out(FullPath);
+
+impl Drop for Out {
+    fn drop(&mut self) {
+        let _ = self.0.remove_file();
+    }
+}
+
 struct Session {
     host: String,
     own_name: String,
+    /// The host hands over blocks ahead, and comes back for them after a break.
+    ahead: bool,
     tx: Tx,
     files: Files,
     bridge: Bridge,
     report: Report,
-    waiting: Option<Waiting>,
+    waiting: VecDeque<Waiting>,
     running: Option<Block>,
+    /// Answers on their way; what could not be sent comes back.
+    giving: JoinSet<Option<Made>>,
+    kept: Vec<Made>,
+}
+
+async fn ended(running: &mut Option<Block>) -> Option<Made> {
+    match running {
+        Some(block) => (&mut block.task).await.ok(),
+        None => pending().await,
+    }
 }
 
 impl Session {
     fn new(guest: &Guest, files: Files, own_name: String, bridge: Bridge, report: Report) -> Self {
-        let (host, tx) = (guest.name.clone(), guest.tx.clone());
-        Self { host, own_name, tx, files, bridge, report, waiting: None, running: None }
+        Self {
+            host: guest.name.clone(),
+            own_name,
+            ahead: guest.session.is_some(),
+            tx: guest.tx.clone(),
+            files,
+            bridge,
+            report,
+            waiting: VecDeque::new(),
+            running: None,
+            giving: JoinSet::new(),
+            kept: Vec::new(),
+        }
     }
 
-    async fn run(mut self, mut rx: Rx, stop: CancellationToken) {
+    /// `back`: the same host again, on a new connection.
+    async fn run(mut self, rx: Rx, mut back: mpsc::UnboundedReceiver<Guest>, stop: CancellationToken) {
         // Around all of it: whatever is being sent waits as long as the host does not read.
         tokio::select! {
             biased;
             () = stop.cancelled() => {}
-            () = self.talk(&mut rx) => {}
+            () = self.serve(rx, &mut back) => {}
         }
         if let Some(mut block) = self.running.take() {
             block.cancel.cancel();
@@ -406,7 +463,48 @@ impl Session {
         }
     }
 
-    async fn talk(&mut self, rx: &mut Rx) {
+    async fn serve(&mut self, mut rx: Rx, back: &mut mpsc::UnboundedReceiver<Guest>) {
+        loop {
+            let again = self.talk(&mut rx, back).await;
+            drop(rx);
+            while let Some(given) = self.giving.join_next().await {
+                self.kept.extend(given.ok().flatten());
+            }
+            let Some(guest) = (match again {
+                Some(guest) => Some(guest),
+                None => self.alone(back).await,
+            }) else {
+                return;
+            };
+            self.tx = guest.tx;
+            rx = guest.rx;
+            rx.files_into(self.files.root());
+        }
+    }
+
+    /// Goes on with what the host has left here, until it is back or has been away for too long.
+    async fn alone(&mut self, back: &mut mpsc::UnboundedReceiver<Guest>) -> Option<Guest> {
+        if !self.ahead || self.waiting.is_empty() && self.running.is_none() && self.kept.is_empty() {
+            return None;
+        }
+        let too_long = tokio::time::sleep(crate::KEEP);
+        tokio::pin!(too_long);
+        loop {
+            tokio::select! {
+                guest = back.recv() => return guest,
+                () = &mut too_long => return None,
+                made = ended(&mut self.running) => {
+                    self.running = None;
+                    (self.report)(Status::Connected { name: self.host.clone() });
+                    self.kept.extend(made);
+                    self.begin().await;
+                }
+            }
+        }
+    }
+
+    /// Until the connection ends, or the host has come on another one.
+    async fn talk(&mut self, rx: &mut Rx, back: &mut mpsc::UnboundedReceiver<Guest>) -> Option<Guest> {
         let mut states = self.bridge.state();
         let hello = Hello {
             protocol: crate::PROTOCOL,
@@ -414,45 +512,66 @@ impl Session {
             name: self.own_name.clone(),
             system: std::env::consts::OS.into(),
             state: Some(states.borrow_and_update().clone()),
+            session: None,
+            ahead: MAX_AHEAD,
         };
         if self.tx.send(&Message::Hello(hello)).await.is_err() {
-            return;
+            return None;
         }
-        (self.report)(Status::Connected { name: self.host.clone() });
+        if self.running.is_none() {
+            (self.report)(Status::Connected { name: self.host.clone() });
+        }
         loop {
-            let made = async {
-                match self.running.as_mut() {
-                    Some(block) => drop((&mut block.task).await),
-                    None => pending().await,
-                }
-            };
             tokio::select! {
                 incoming = rx.recv() => match incoming {
                     Ok(incoming) => self.take(incoming).await,
-                    Err(_) => return,
+                    Err(_) => return None,
                 },
+                Some(guest) = back.recv() => return Some(guest),
                 Ok(()) = states.changed() => {
                     let state = states.borrow_and_update().clone();
                     let _ = self.tx.send(&Message::State(state)).await;
                 }
-                () = made => {
+                made = ended(&mut self.running) => {
                     self.running = None;
                     (self.report)(Status::Connected { name: self.host.clone() });
+                    if let Some(made) = made {
+                        self.give(made);
+                    }
                     self.begin().await;
                 }
+                Some(given) = self.giving.join_next() => self.kept.extend(given.ok().flatten()),
             }
         }
     }
 
+    fn give(&mut self, made: Made) {
+        let tx = self.tx.clone();
+        self.giving.spawn(async move { give(&tx, &made).await.is_err().then_some(made) });
+    }
+
     async fn fail(&self, id: u64, code: &str, reason: Option<&str>) {
-        fail(&self.tx, id, code, "", reason).await;
+        let _ = fail(&self.tx, id, code, "", reason).await;
+    }
+
+    async fn need(&self, id: u64, sha256: Vec<String>) {
+        if !sha256.is_empty() {
+            let _ = self.tx.send(&Message::Need { id, sha256 }).await;
+        }
     }
 
     async fn take(&mut self, incoming: Incoming) {
         match incoming {
             Incoming::Message(Message::Run { id, op, params, files }) => self.ask(id, &op, params, files).await,
             Incoming::Message(Message::Cancel { id }) => {
-                if self.waiting.take_if(|w| w.id == id).is_some() {
+                let before = self.kept.len();
+                self.kept.retain(|made| made.id != id);
+                if let Some(at) = self.waiting.iter().position(|w| w.id == id) {
+                    let missing = self.waiting.remove(at).map(|w| w.missing).unwrap_or_default();
+                    self.fail(id, "cancelled", None).await;
+                    self.ask_again(missing).await;
+                    self.begin().await;
+                } else if self.kept.len() < before {
                     self.fail(id, "cancelled", None).await;
                 } else if let Some(block) = self.running.as_ref().filter(|b| b.id == id) {
                     block.cancel.cancel();
@@ -461,13 +580,13 @@ impl Session {
             Incoming::Message(_) => {}
             Incoming::File(file) => {
                 // The block may have been cancelled meanwhile.
-                if !self.waiting.as_ref().is_some_and(|w| w.missing.contains(&file.sha256)) {
+                if !self.waiting.iter().any(|w| w.missing.contains(&file.sha256)) {
                     return;
                 }
                 if let Err(e) = self.files.keep(&file.sha256, file.size, file.file) {
                     return self.no_file(&file.sha256, &e).await;
                 }
-                if let Some(waiting) = self.waiting.as_mut() {
+                for waiting in &mut self.waiting {
                     waiting.missing.remove(&file.sha256);
                 }
                 self.begin().await;
@@ -476,18 +595,53 @@ impl Session {
         }
     }
 
+    /// The host sends no file for a block it has cancelled, and others may wait for the same one.
+    async fn ask_again(&self, missing: HashSet<String>) {
+        for sha256 in missing {
+            if let Some(other) = self.waiting.iter().find(|w| w.missing.contains(&sha256)) {
+                self.need(other.id, vec![sha256]).await;
+            }
+        }
+    }
+
     async fn no_file(&mut self, sha256: &str, error: &io::Error) {
-        if let Some(waiting) = self.waiting.take_if(|w| w.missing.contains(sha256)) {
+        let (without, waiting): (Vec<_>, Vec<_>) = self.waiting.drain(..).partition(|w| w.missing.contains(sha256));
+        self.waiting = waiting.into();
+        if !without.is_empty() {
             eprintln!("mimvox: cannot keep a file of the host: {error}");
+        }
+        for waiting in without {
             self.fail(waiting.id, "internal", Some("disk")).await;
         }
+    }
+
+    /// Whether the block is here from before a break. A made one is given again, and its files asked for again.
+    async fn known(&mut self, id: u64) -> bool {
+        if let Some(at) = self.kept.iter().position(|made| made.id == id) {
+            let made = self.kept.swap_remove(at);
+            self.give(made);
+            return true;
+        }
+        if let Some(waiting) = self.waiting.iter().find(|w| w.id == id) {
+            self.need(id, waiting.missing.iter().cloned().collect()).await;
+            return true;
+        }
+        self.running.as_ref().is_some_and(|b| b.id == id)
     }
 
     async fn ask(&mut self, id: u64, op: &str, params: Value, files: Vec<FileRef>) {
         if op != "synth" {
             return self.fail(id, "not_found", None).await;
         }
-        if self.waiting.is_some() || self.running.as_ref().is_some_and(|b| !b.cancel.is_cancelled()) {
+        if self.ahead && self.known(id).await {
+            return;
+        }
+        let full = if self.ahead {
+            self.waiting.len() > MAX_AHEAD
+        } else {
+            !self.waiting.is_empty() || self.running.as_ref().is_some_and(|b| !b.cancel.is_cancelled())
+        };
+        if full {
             return self.fail(id, "busy", None).await;
         }
         // An engine that starts deletes the files laid out for it, so none are before it has told its models.
@@ -499,44 +653,63 @@ impl Session {
         }
         let missing = match self.files.lacking(&files) {
             Ok(missing) => missing,
-            Err(e) => {
-                eprintln!("mimvox: cannot keep the files of the host: {e}");
-                return self.fail(id, "internal", Some("disk")).await;
-            }
+            Err(e) => return self.no_room(id, &e).await,
         };
-        self.waiting = Some(Waiting { id, params, files, missing: missing.iter().cloned().collect() });
-        if missing.is_empty() {
-            self.begin().await;
-        } else {
-            let _ = self.tx.send(&Message::Need { id, sha256: missing }).await;
-        }
+        let coming = |sha: &String| self.waiting.iter().any(|w| w.missing.contains(sha));
+        let asked: Vec<String> = missing.iter().filter(|sha| !coming(sha)).cloned().collect();
+        self.waiting.push_back(Waiting { id, params, files, missing: missing.into_iter().collect() });
+        self.need(id, asked).await;
+        self.begin().await;
     }
 
-    /// Starts the waiting block once its files are here and the one before it has ended.
+    async fn no_room(&self, id: u64, e: &io::Error) {
+        eprintln!("mimvox: cannot keep the files of the host: {e}");
+        self.fail(id, "internal", Some("disk")).await;
+    }
+
+    /// Starts the next block once its files are here and the one before it has ended.
     async fn begin(&mut self) {
-        if self.running.is_some() {
-            return;
-        }
-        let Some(waiting) = self.waiting.take_if(|w| w.missing.is_empty()) else { return };
-        let ready = self.files.place(&waiting.files).and_then(|placed| Ok((placed, self.files.next_out()?)));
-        let (placed, out) = match ready {
-            Ok(ready) => ready,
-            Err(e) => {
-                eprintln!("mimvox: cannot lay out the files of a block: {e}");
-                return self.fail(waiting.id, "internal", Some("disk")).await;
+        while self.running.is_none() && self.waiting.front().is_some_and(|w| w.missing.is_empty()) {
+            let Some(mut waiting) = self.waiting.pop_front() else { return };
+            // An engine that started again meanwhile has deleted them.
+            match self.files.lacking(&waiting.files) {
+                Ok(missing) if missing.is_empty() => {}
+                Ok(missing) => {
+                    waiting.missing = missing.iter().cloned().collect();
+                    let id = waiting.id;
+                    self.waiting.push_front(waiting);
+                    return self.need(id, missing).await;
+                }
+                Err(e) => {
+                    self.no_room(waiting.id, &e).await;
+                    continue;
+                }
             }
-        };
-        let params = with_paths(&waiting.params, &placed, &out);
-        let cancel = CancellationToken::new();
-        (self.report)(Status::Working { name: self.host.clone() });
-        let task = tokio::spawn(make(self.bridge.clone(), self.tx.clone(), waiting.id, params, out, cancel.clone()));
-        self.running = Some(Block { id: waiting.id, cancel, task });
+            let ready = self.files.place(&waiting.files).and_then(|placed| Ok((placed, self.files.next_out()?)));
+            let (placed, out) = match ready {
+                Ok(ready) => ready,
+                Err(e) => {
+                    eprintln!("mimvox: cannot lay out the files of a block: {e}");
+                    self.fail(waiting.id, "internal", Some("disk")).await;
+                    continue;
+                }
+            };
+            let params = with_paths(&waiting.params, &placed, &out);
+            let cancel = CancellationToken::new();
+            (self.report)(Status::Working { name: self.host.clone() });
+            let (bridge, id, stop) = (self.bridge.clone(), waiting.id, cancel.clone());
+            let task = tokio::spawn(async move {
+                let out = Out(out);
+                Made { id, answer: bridge.synth(params, stop).await, out }
+            });
+            self.running = Some(Block { id, cancel, task });
+        }
     }
 }
 
-async fn fail(tx: &Tx, id: u64, code: &str, message: &str, reason: Option<&str>) {
+async fn fail(tx: &Tx, id: u64, code: &str, message: &str, reason: Option<&str>) -> Result<(), Fault> {
     let reason = reason.map(str::to_owned);
-    let _ = tx.send(&Message::Error { id: Some(id), code: code.into(), message: message.into(), reason }).await;
+    tx.send(&Message::Error { id: Some(id), code: code.into(), message: message.into(), reason }).await
 }
 
 /// The engine's request: what the host asked for with the paths of this computer, and no path of the host's.
@@ -560,33 +733,26 @@ fn with_paths(asked: &Value, placed: &Placed, out: &FullPath) -> Value {
     Value::Object(params)
 }
 
-async fn make(bridge: Bridge, tx: Tx, id: u64, params: Value, out: FullPath, cancel: CancellationToken) {
-    let made = bridge.synth(params, cancel.clone()).await;
-    cancel.cancel();
-    match made {
-        Ok(result) => {
-            if let Err(e) = give(&tx, id, result, &out).await {
-                eprintln!("mimvox: cannot read a finished block: {e}");
-                fail(&tx, id, "internal", "", Some("disk")).await;
-            }
-        }
-        Err(e) => fail(&tx, id, &e.code, &e.message, e.reason.as_deref()).await,
-    }
-    let _ = out.remove_file();
-}
-
-async fn give(tx: &Tx, id: u64, mut result: Value, out: &FullPath) -> io::Result<()> {
+/// An error is the end of the connection.
+async fn give(tx: &Tx, made: &Made) -> Result<(), Fault> {
+    let mut result = match &made.answer {
+        Ok(result) => result.clone(),
+        Err(e) => return fail(tx, made.id, &e.code, &e.message, e.reason.as_deref()).await,
+    };
     if let Some(result) = result.as_object_mut() {
         result.remove("path");
     }
-    let file = channel::hashed(out).await?;
+    let file = match channel::hashed(&made.out.0).await {
+        Ok(file) => file,
+        Err(e) => {
+            eprintln!("mimvox: cannot read a finished block: {e}");
+            return fail(tx, made.id, "internal", "", Some("disk")).await;
+        }
+    };
     let files =
         vec![FileRef { role: OUT.into(), name: "out.wav".into(), sha256: file.sha256.clone(), size: file.size }];
-    // An error here is the end of the connection, which the session learns by itself.
-    if tx.send_file(file).await.is_ok() {
-        let _ = tx.send(&Message::Done { id, result, files }).await;
-    }
-    Ok(())
+    tx.send_file(file).await?;
+    tx.send(&Message::Done { id: made.id, result, files }).await
 }
 
 /// What this computer is called in its network, for [`Listen::name`].

@@ -25,11 +25,15 @@ class Lanes:
         self.free = asyncio.Semaphore(width)
         self.n, self.seconds, self.ticks = width, seconds, ticks
         self.calls, self.finished, self.running, self.most = [], [], 0, 0
+        self.behind = set()
 
     def width(self, backend, lang):
         return self.n
 
-    async def synthesize(self, backend, text, lang, ref, params, turn=None):
+    def deeper(self, backend):
+        return 0
+
+    async def synthesize(self, backend, text, lang, ref, params, turn=None, urgent=False):
         i = int(params.out_path.name[1:].split("_")[0])
         async with self.free:
             self.calls.append((i, text, params))

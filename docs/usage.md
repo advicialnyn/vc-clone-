@@ -580,7 +580,7 @@ this one's or faster, and most of all when this computer has none. A single sent
 so there the other one helps only when it is the faster one. Other work stays on this computer too: training,
 transcribing, translating, Design, and giving the speech the sound of a trained voice. A much slower computer does no
 harm, but it does not help either: a piece goes to it only when it will be finished there sooner than here. A computer
-far away, such as a rented one, helps little with the quickest voice models, because sending the pieces takes too long.
+far away, such as a rented one, gets many pieces ahead by itself, so that it does not wait for each one to arrive.
 
 **Other computers need the [commercial licence](#commercial-mode)** on the computer you work on, with Commercial mode
 switched on. One licence is enough for any number of them, and the computers that help need none. A second graphics card

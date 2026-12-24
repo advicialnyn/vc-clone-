@@ -922,3 +922,169 @@ def test_whatever_happens_every_block_is_there_once_and_in_time(tmp_path, seed):
     longest = max(size(s) for s in said) * HOST_S
     assert took <= alone(said) + 2 * longest
     assert voice.most_at_work == 1
+
+
+class Far(Helper):
+    """A computer behind a slow link that takes blocks ahead, makes them one after another and goes on with them while
+    the connection is broken."""
+
+    WAY_S = 1.5  # there, and as long back
+
+    def __init__(self, work, takes=40):
+        super().__init__("far", work)
+        self.takes, self.turn, self.work_s, self.breaks = takes, asyncio.Lock(), 0.0, asyncio.Event()
+        self.breaks.set()
+
+    async def make(self, attempt):
+        ahead, given = attempt.queued, now()
+        try:
+            await asyncio.sleep(self.WAY_S)
+            async with self.turn:
+                self.calls.append(attempt.block.text)
+                took = size(attempt.block.text) * self.work
+                await asyncio.sleep(took)
+                self.work_s += took
+            await asyncio.sleep(self.WAY_S)
+            await self.breaks.wait()
+        except asyncio.CancelledError:
+            self.cancelled.append(attempt.block.text)
+            raise
+        write(attempt.out, f"far:{attempt.block.text}")
+        if ahead:
+            self.learn(attempt.block, took if attempt.queued else max(took, attempt.ran()))
+        else:
+            self.learn(attempt.block, attempt.ran())
+            self.way(attempt.ran(), took)
+        assert now() - given >= took
+        return attempt.out
+
+
+async def ask_all(where, voice, said, tmp_path, urgent=()):
+    """As ``Ahead`` asks: ``width`` blocks and the deeper ones."""
+    ready, running, began = {}, set(), now()
+
+    async def one(i):
+        params = SynthParams(tmp_path / f"s{i}.wav")
+        await where.synthesize(voice, said[i], "en", "ref.wav", params, urgent=i in urgent)
+        ready[i] = now() - began
+
+    left = list(range(len(said)))
+    while left or running:
+        while left and len(running) < where.width(voice, "en") + where.deeper(voice):
+            running.add(asyncio.ensure_future(one(left.pop(0))))
+        done, running = await asyncio.wait(running, return_when=asyncio.FIRST_COMPLETED)
+        for task in done:
+            task.result()
+    made = [(tmp_path / f"s{i}.wav").read_text(encoding="utf-8").partition(":") for i in range(len(said))]
+    assert [text for _, _, text in made] == said
+    return [who for who, _, _ in made], ready, now() - began
+
+
+@pytest.mark.parametrize(("takes", "least"), [(40, 0.9), (0, 0.0)])
+def test_a_receiver_behind_a_slow_link_does_not_stand_idle(tmp_path, takes, least):
+    async def go():
+        far = Far(HOST_S / 5, takes)
+        _, _, took = await ask_all(team(far), Voice(cpu=True), texts(200), tmp_path)
+        assert not far.queue
+        return far.work_s / took
+
+    share = run(go())
+    assert share >= least
+    if not takes:
+        assert share < 0.4
+
+
+def test_a_near_receiver_gets_one_block_at_a_time(tmp_path):
+    async def go():
+        far = Far(HOST_S / 5)
+        far.WAY_S = 0.005
+        where = team(far)
+        deepest = []
+        far.freed = lambda: deepest.append(len(far.queue))
+        await ask_all(where, Voice(), texts(40), tmp_path)
+        assert max(deepest) == 0
+        where.behind.add(lambda: True)
+        await ask_all(where, Voice(), texts(40), tmp_path)
+        assert max(deepest) > 5, "the host keeps it waiting"
+
+    run(go())
+
+
+def test_the_host_takes_back_what_it_would_have_sooner(tmp_path):
+    async def go():
+        far, voice = Far(HOST_S), Voice()
+        who, _, took = await ask_all(team(far), voice, said := texts(60), tmp_path)
+        assert 20 <= who.count("this computer" if "this computer" in who else "host") <= 40
+        assert took < 0.65 * alone(said)
+        return far
+
+    run(go())
+
+
+def test_a_block_the_work_waits_for_goes_before_those_handed_over(tmp_path):
+    async def go():
+        far, voice = Far(HOST_S), Voice(cpu=True)
+        where = team(far)
+        await ask_all(where, voice, texts(6), tmp_path)
+        many = [
+            asyncio.ensure_future(where.synthesize(voice, s, "en", "ref.wav", SynthParams(tmp_path / f"m{i}.wav")))
+            for i, s in enumerate(texts(20))
+        ]
+        await asyncio.sleep(8)
+        assert len(far.queue) > 10
+        began = now()
+        await where.synthesize(voice, "Once more.", "en", "ref.wav", SynthParams(tmp_path / "u.wav"), urgent=True)
+        assert now() - began < 20
+        await asyncio.gather(*many)
+        assert len(set(far.calls[6:])) >= 20
+
+    run(go())
+
+
+@pytest.mark.parametrize("away", [30.0, 5000.0])
+def test_a_break_does_not_take_the_blocks_handed_over(tmp_path, away):
+    async def go():
+        far, voice = Far(HOST_S / 5), Voice(cpu=True, work=HOST_S * 4)
+        where = team(far)
+
+        async def breaks():
+            await asyncio.sleep(60)
+            far.connected = False
+            far.breaks.clear()
+            where.changed()
+            await asyncio.sleep(min(away, 120.0))
+            if away > 120:
+                for a in [far.attempt, *far.queue]:
+                    a.task.get_loop().call_soon(a.task.cancel)
+                return
+            far.connected = True
+            far.breaks.set()
+            where.changed()
+
+        cut_off = asyncio.ensure_future(breaks())
+        who, _, _ = await ask_all(where, voice, texts(80), tmp_path)
+        await cut_off
+        assert len(far.calls) <= len(set(far.calls)) + 1  # one the host had begun meanwhile
+        assert not far.queue
+        return who.count("far")
+
+    made = run(go())
+    assert made > 70 if away < 120 else made < 70
+
+
+def test_stopping_the_work_stops_what_was_handed_over(tmp_path):
+    async def go():
+        far, voice = Far(HOST_S), Voice(cpu=True)
+        where = team(far)
+        work = asyncio.ensure_future(ask_all(where, voice, texts(60), tmp_path))
+        await asyncio.sleep(60)
+        assert far.queue
+        for task in asyncio.all_tasks() - {work, asyncio.current_task()}:
+            if task.get_coro().__name__ == "one":
+                task.cancel()
+        work.cancel()
+        await asyncio.sleep(1)
+        assert not far.queue
+        assert far.attempt is None
+
+    run(go())

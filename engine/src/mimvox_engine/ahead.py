@@ -9,6 +9,7 @@ from typing import Any, Self
 
 from .lanes import LANES
 
+MADE_AHEAD = 20  # made blocks that may wait beside those at a receiver: a pause drops them
 BEHIND = 3  # made blocks waiting in a row: the converter does not keep up
 
 
@@ -16,8 +17,9 @@ class Ahead[T]:
     """Blocks of speech made up to ``width()`` at once and used in the order they were asked for. One task asks inside
     ``async with``, another iterates; the first block that fails ends both, and leaving stops the blocks still made."""
 
-    def __init__(self, width: Callable[[], int], converts: bool = False) -> None:
+    def __init__(self, width: Callable[[], int], converts: bool = False, deeper: Callable[[], int] = lambda: 0) -> None:
         self._width = width
+        self._deeper = deeper  # blocks more that lie ready at a receiver
         self._converts = converts  # this computer still converts each block when it is used
         self._blocks: deque[asyncio.Task[T]] = deque()  # asked for and not used yet
         self._all_asked = False
@@ -31,8 +33,9 @@ class Ahead[T]:
         await self._until(self._room)
 
     def _room(self) -> bool:
-        width = self._width()
-        return sum(not b.done() for b in self._blocks) < width and len(self._blocks) < 3 * width
+        width, deeper = self._width(), self._deeper()
+        most = 3 * width + deeper + min(deeper, MADE_AHEAD)
+        return sum(not b.done() for b in self._blocks) < width + deeper and len(self._blocks) < most
 
     def _behind(self) -> bool:
         first = list(itertools.islice(self._blocks, BEHIND))

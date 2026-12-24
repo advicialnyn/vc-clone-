@@ -25,7 +25,7 @@ pub enum Message {
 }
 
 /// `state` is empty in a host's hello.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Hello {
     pub protocol: u32,
     pub app: String,
@@ -34,6 +34,12 @@ pub struct Hello {
     pub system: String,
     #[serde(default)]
     pub state: Option<State>,
+    /// Of a host that comes back for its blocks after a break: the same as before it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub session: Option<String>,
+    /// How many blocks a receiver takes beside the one it works on.
+    #[serde(default)]
+    pub ahead: usize,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
