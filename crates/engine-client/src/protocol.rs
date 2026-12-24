@@ -12,10 +12,6 @@ use serde_json::{Value, json};
 mod de {
     use super::*;
 
-    pub fn yes() -> bool {
-        true
-    }
-
     pub fn f32_or_zero<'de, D: Deserializer<'de>>(d: D) -> Result<f32, D::Error> {
         Ok(Option::<f32>::deserialize(d)?.unwrap_or(0.0))
     }
@@ -1973,9 +1969,6 @@ pub struct Receiver {
     pub name: String,
     #[serde(default)]
     pub on: bool,
-    /// Whether the model of a trained voice may go there.
-    #[serde(default = "de::yes")]
-    pub trained_voices: bool,
     #[serde(default)]
     pub connected: bool,
     /// Why it is not connected: `unreachable`, `closed`, `firewall`, `silent`, `not_allowed`, `lost`, `refused`,
@@ -1998,6 +1991,12 @@ pub struct Receiver {
     /// Seconds of speech it made since the engine started.
     #[serde(default, deserialize_with = "de::f32_or_zero")]
     pub speech_s: f32,
+    /// Trained voices may be sent there.
+    #[serde(default)]
+    pub trained_voices: bool,
+    /// Whether it converts to a trained voice: `ready`, `sending`, `missing`, `old`, `memory` or `failed`.
+    #[serde(default)]
+    pub converting: Option<String>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -2036,8 +2035,8 @@ pub fn receivers_set(id: &str, on: bool) -> Request {
     ("receivers.set", json!({ "id": id, "on": on }))
 }
 
-pub fn receivers_set_trained_voices(id: &str, on: bool) -> Request {
-    ("receivers.set", json!({ "id": id, "trained_voices": on }))
+pub fn receivers_trained_voices(id: &str, sent: bool) -> Request {
+    ("receivers.set", json!({ "id": id, "trained_voices": sent }))
 }
 
 pub fn receivers_remove(id: &str) -> Request {
@@ -2085,12 +2084,13 @@ mod tests {
         let data = json!({ "receivers": [{
             "id": "r1", "address": "mimvox://192.168.1.7:7862", "name": "Study", "on": true, "connected": false,
             "reason": "busy", "by": "Laptop", "system": null, "device": null, "models": [], "busy": false,
-            "blocks": 3, "speech_s": 61.5,
+            "blocks": 3, "speech_s": 61.5, "trained_voices": true, "converting": "old",
         }] });
         let EngineEvent::Receivers(list) = event("receivers", data) else { panic!() };
         let r = &list.receivers[0];
         assert_eq!((r.name.as_str(), r.by.as_deref(), r.device.as_deref()), ("Study", Some("Laptop"), None));
         assert_eq!((r.blocks, r.speech_s, list.cards.len()), (3, 61.5, 0));
+        assert_eq!((r.trained_voices, r.converting.as_deref()), (true, Some("old")));
     }
 
     #[test]

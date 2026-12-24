@@ -1191,7 +1191,7 @@ pub fn chooser(s: &AppState, p: Palette) -> El {
             .w_full()
             .gap(2.0)
             .child(check)
-            .child(text(c.what()).font(ty::CAPTION).color(p.text_faint).wrap().pl(32.0))
+            .child(text(super::receiver::part_what(s, c)).font(ty::CAPTION).color(p.text_faint).wrap().pl(32.0))
     };
     let mut list = col().key("setup-components").w_full().gap(10.0);
     let receiver = super::receiver::on(s);
@@ -1203,9 +1203,7 @@ pub fn chooser(s: &AppState, p: Palette) -> El {
     for c in COMPONENTS.iter().filter(|c| offered(c.id) && SPEECH_MODELS.contains(&c.id)) {
         list = list.child(row_for(c));
     }
-    if !receiver {
-        list = list.child(text(t("setup.more_heading")).font(ty::OVERLINE).color(p.text_faint).pt(4.0));
-    }
+    list = list.child(text(t("setup.more_heading")).font(ty::OVERLINE).color(p.text_faint).pt(4.0));
     for c in COMPONENTS.iter().filter(|c| offered(c.id) && !SPEECH_MODELS.contains(&c.id)) {
         list = list.child(row_for(c));
     }

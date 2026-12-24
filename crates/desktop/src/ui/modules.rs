@@ -229,7 +229,7 @@ fn module_row(s: &AppState, p: Palette, c: &'static Component) -> El {
                     setuprun::measured(s, id).map(|gb| text(format!("{gb} GB")).font(ty::CAPTION).color(p.text_faint)),
                 ),
         )
-        .child(text(c.what()).font(ty::CAPTION).color(p.text_dim).opacity(dim).wrap())
+        .child(text(super::receiver::part_what(s, c)).font(ty::CAPTION).color(p.text_dim).opacity(dim).wrap())
         .children(last_model.then(|| text(t("modules.last_model")).font(ty::CAPTION).color(p.text_faint).wrap()));
     if let Some(why) = &why {
         info = info

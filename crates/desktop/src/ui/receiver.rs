@@ -112,7 +112,12 @@ pub fn code_is_enough(s: &AppState) -> bool {
 
 /// The parts of setup a receiver uses beside the engine: a host is in Commercial mode and sends no other model's work.
 pub fn needs(id: &str) -> bool {
-    licence::allowed(id)
+    licence::allowed(id) || id == "training"
+}
+
+/// What a part is for on this computer.
+pub fn part_what(s: &AppState, c: &setuprun::Component) -> String {
+    if on(s) && c.id == "training" { t("receiver.training_what") } else { c.what() }
 }
 
 pub fn working(s: &AppState) -> bool {
@@ -789,7 +794,7 @@ fn new_code_ask(s: &AppState, p: Palette) -> El {
 }
 
 fn models_card(s: &AppState, p: Palette) -> El {
-    let useful = || setuprun::COMPONENTS.iter().filter(|c| needs(c.id));
+    let useful = || setuprun::COMPONENTS.iter().filter(|c| licence::allowed(c.id));
     let models: Vec<El> = useful()
         .filter(|c| modules::status(s, c.id) == modules::Status::On)
         .map(|c| badge(p, &c.label(), Tone::Neutral))
@@ -1049,7 +1054,7 @@ mod tests {
     }
 
     #[test]
-    fn first_setup_of_a_receiver_offers_only_voice_models_and_ticks_one() {
+    fn first_setup_of_a_receiver_offers_what_helps_and_ticks_one_model() {
         let mut s = AppState::default();
         super::super::onboarding::base(&mut s);
         let normal = s.setup.left_out.clone();
@@ -1059,7 +1064,7 @@ mod tests {
         };
         assert_eq!(ticked(&s), ["speech", "zonos"]);
         let offered: Vec<_> = setuprun::COMPONENTS.iter().map(|c| c.id).filter(|id| needs(id)).collect();
-        assert_eq!(offered, ["voxcpm", "chatterbox", "zonos", "dots", "qwen"]);
+        assert_eq!(offered, ["voxcpm", "chatterbox", "zonos", "dots", "qwen", "training"]);
         choose(&mut s, false);
         assert_eq!(s.setup.left_out, normal);
     }

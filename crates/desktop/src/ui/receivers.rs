@@ -224,7 +224,7 @@ fn set_on(s: &mut AppState, id: &str, on: bool) {
 }
 
 fn set_trained_voices(s: &mut AppState, id: &str, on: bool) {
-    let Some(req) = ask(s, protocol::receivers_set_trained_voices(id, on)) else { return };
+    let Some(req) = ask(s, protocol::receivers_trained_voices(id, on)) else { return };
     s.receivers.change_req = Some(req);
     if let Some(r) = s.receivers.list.receivers.iter_mut().find(|r| r.id == id) {
         r.trained_voices = on;
@@ -535,7 +535,8 @@ fn computer_row(s: &AppState, p: Palette, r: &Receiver) -> El {
         )
         .children((!facts.is_empty()).then(|| line(facts)))
         .children(what.map(line))
-        .child(trained_voices(s, p, r));
+        .child(trained_voices(s, p, r))
+        .children(converts_here(r).map(line));
     let mut actions = row().key(format!("receiver-actions-{id}")).gap(8.0).center_y().instant_changes();
     if s.receivers.confirm_remove.as_ref() == Some(id) {
         let gone = id.clone();
@@ -573,6 +574,18 @@ fn computer_row(s: &AppState, p: Palette, r: &Receiver) -> El {
             }));
     }
     framed(p, format!("receiver-{id}")).child(info).child(actions)
+}
+
+/// Why the trained voices do not go there although they may.
+fn converts_here(r: &Receiver) -> Option<String> {
+    if !(r.on && r.connected && r.trained_voices) {
+        return None;
+    }
+    match r.converting.as_deref()? {
+        "missing" => Some(tf("receivers.trained_voices_missing", &[("part", &t("components.training.name"))])),
+        "old" => Some(t("receivers.trained_voices_old")),
+        _ => None,
+    }
 }
 
 fn trained_voices(s: &AppState, p: Palette, r: &Receiver) -> El {
@@ -646,6 +659,12 @@ fn scene_two(s: &mut AppState) {
     scene_empty(s);
     demo(s);
     s.receivers.list.receivers[1].busy = false;
+}
+
+fn scene_trained_voices(s: &mut AppState) {
+    scene_two(s);
+    s.receivers.list.receivers[0].converting = Some("ready".into());
+    s.receivers.list.receivers[1].converting = Some("missing".into());
 }
 
 fn scene_working(s: &mut AppState) {
@@ -768,6 +787,7 @@ pub fn scenes() -> &'static [super::Scene] {
         ("receivers_empty", scene_empty),
         ("receivers_empty_code", scene_empty_code),
         ("receivers_two", scene_two),
+        ("receivers_trained_voices", scene_trained_voices),
         ("receivers_working", scene_working),
         ("receivers_unreachable", scene_unreachable),
         ("receivers_closed", scene_closed),
@@ -936,9 +956,13 @@ mod tests {
     #[test]
     fn trained_voices_go_to_a_computer_until_it_is_turned_off() {
         let mut s = running();
-        let other = json!({ "id": "a", "address": "mimvox://192.168.1.31:7862", "on": true });
+        let other = json!({ "id": "a", "address": "mimvox://192.168.1.31:7862", "on": true, "trained_voices": true });
         s.receivers.list = serde_json::from_value(json!({ "receivers": [other] })).unwrap();
         assert!(s.receivers.list.receivers[0].trained_voices);
+        let r =
+            Receiver { connected: true, converting: Some("missing".into()), ..s.receivers.list.receivers[0].clone() };
+        assert!(converts_here(&r).is_some());
+        assert_eq!(converts_here(&Receiver { trained_voices: false, ..r }), None);
         set_trained_voices(&mut s, "a", false);
         assert!(!s.receivers.list.receivers[0].trained_voices);
         assert_eq!(s.shell.asked, Some(vec![("receivers.set".into(), json!({ "id": "a", "trained_voices": false }))]));
