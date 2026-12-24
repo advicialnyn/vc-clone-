@@ -225,8 +225,9 @@ manual install.
   version is waiting.
 - **Tabs** in the middle of the header: **Voice**, **Speak**, **Edit**, **Design**, **Queue**. Voice holds Record and
   Train: the **1 Record | 2 Train** switch at its top picks one. While a voice trains, the Voice tab shows the
-  progress (for example *Paused 115/300*). In a narrow window the tabs show only their icons. The Queue tab shows how
-  many texts and books wait or are being made, as in *Queue (3)* (see [The queue](#the-queue)).
+  progress (for example *Paused 115/300*), also while a paused one waits to go on. Press that mark to open Train. In a
+  narrow window the tabs show only their icons. The Queue tab shows how many texts, books, trainings and Edit jobs wait
+  or are being made, as in *Queue (3)* (see [The queue](#the-queue)).
 - **Commercial** turns [Commercial mode](#commercial-mode) on and off; its briefcase and switch are blue while the mode
   is on. It is next to the version pill, or on a Mac left of the status button. In a narrow window it has no name.
 - **Status button** on the right, with a sliders icon: the engine's state, *Ready*, *Loading models…*, *Training ·
@@ -961,14 +962,17 @@ Record**, or **Go to Speak** to use the voice zero-shot.
    *Training your voice*, *Building the voice index*), the epoch, the progress, the elapsed time and an estimate of
    the time left.
 
+While something else is being made or waits, the button reads **Add to queue**: the training starts by itself when its
+turn comes, see [Trainings in the queue](#trainings-in-the-queue).
+
 **How long it takes:** about 55 minutes for 300 epochs on 6.4 minutes of recordings on an RTX 4070 with 12 GB. The
 Voice > Train screen shows its own estimate before you start. Expect several hours on an Apple GPU and many hours
 without a GPU.
 
-While a voice trains, the GPU belongs to training: Edit is unavailable and Speak makes no speech (the status button says
-*Training · speech paused*). Texts you add in Speak wait in [the queue](#the-queue) until the training pauses or ends. You
-can still use the other screens. When training finishes, the speech models reload (about half a minute)
-and the voice is marked *Trained*. Press **Go to Speak**.
+While a voice trains, the GPU belongs to training: Edit and Speak make nothing (the status button says *Training ·
+speech paused*). Texts you add in Speak, jobs you add in Edit and trainings of other voices wait in
+[the queue](#the-queue) until the training pauses or ends. You can still use the other screens. When training finishes,
+the speech models reload (about half a minute) and the voice is marked *Trained*. Press **Go to Speak**.
 
 ### Pause and resume
 
@@ -976,7 +980,10 @@ and the voice is marked *Trained*. Press **Go to Speak**.
   the next saved checkpoint, which is written every 5 epochs, so pausing can take up to about a minute. At most a few
   epochs of work are lost.
 - While paused, **Speak and Edit work again**. The Voice tab, Voice > Train and the voice card show *Paused 115/300*.
-- Press **Resume** (available once the speech models have loaded again) to continue from the saved epoch.
+- Press **Resume** to continue from the saved epoch. While something else is being made, the training goes on right after
+  it, before the other items of the queue.
+- **Pause** and **Resume** are on Voice > Train and on the training's row in the Queue tab. They do the same in both
+  places.
 - **Discard** throws the paused run away. **Cancel** during a training stops it and discards its progress; the voice
   keeps its previous model, if it had one.
 
@@ -984,10 +991,11 @@ and the voice is marked *Trained*. Press **Go to Speak**.
 
 If you close the window while a voice trains, the app asks first (*Training is running*):
 
-- **Pause and close:** waits for the next checkpoint, then closes. Resume later from Voice > Train.
+- **Pause and close:** waits for the next checkpoint, then closes. Resume later from Voice > Train or the Queue tab.
 - **Keep training:** cancels the close.
 - **Close anyway:** closes at once. On the next start the run shows as *Interrupted* and can be resumed from the last
-  checkpoint (if learning had not started yet, there is no checkpoint and the run starts over).
+  checkpoint. If learning had not started yet, there is no checkpoint: its row in the Queue tab says *Interrupted when
+  the app closed*, and **Try again** starts it from its beginning.
 
 The same recovery applies after a crash or a power cut.
 
@@ -1150,11 +1158,12 @@ again, in about 10 seconds.
 
 ### The queue
 
-Every text you generate in Speak, and every book you read in **Book**, is an item in the queue. Mimvox makes the items
-one after another, in the order you added them, unless you move one up with **Make next**, so you can add many of them
-and leave the computer to work, even overnight. An item keeps the voice, language, model, speed, format and other
-settings it was added with: what you change in Speak later applies only to what you add after that. Only a text's model
-can be changed later, in the Queue tab.
+Every text you generate in Speak, every book you read in **Book**, every voice you train, every take you make in
+**Design** and every job you start in **Edit** is an item in the queue. Mimvox makes the items one after another, in the
+order you added them, unless you move one up with **Make next**, so you can add many of them and leave the computer to
+work, even overnight. An item keeps the voice, language, model, speed, format and other settings it was added with: what
+you change in Speak later applies only to what you add after that. Only a text's model can be changed later, in the
+Queue tab.
 
 The line under the title of the **Queue** tab says how many items wait and about how long they take, with what is left of
 the one being made: *3 waiting · about 6 min left*. The time shows once Mimvox knows how fast each of their models is on
@@ -1168,7 +1177,10 @@ The tab shows the texts in three sections:
 | **Waiting** | the items to make, the next one first | the model, **Make next** (not on the first one), **Open in Speak**, **Remove** |
 | **Finished** | made, failed and stopped items, the newest first; a failed one says why | a made item: play, **Make again with…**, **Export as…**, **Show in folder**, **Open in Speak**, **Remove**; a failed or stopped one: the model, **Open in Speak**, **Try again**, **Remove** |
 
-A book has the label **Book** and its own buttons, see [Books in the queue](#books-in-the-queue).
+A book has the label **Book** and its own buttons, see [Books in the queue](#books-in-the-queue). A job from Edit has the
+label **Edit**, see [Edit jobs in the queue](#edit-jobs-in-the-queue). A training has the label **Train**, see
+[Trainings in the queue](#trainings-in-the-queue). A take from Design has the label **Design**, see
+[Design takes in the queue](#design-takes-in-the-queue).
 
 Some of these buttons are only an icon; point at one to see its name.
 
@@ -1188,7 +1200,8 @@ Some of these buttons are only an icon; point at one to see its name.
 - **Try again** puts a failed or stopped item at the end of the queue, with the settings it had. **Try failed again** at
   the top of the tab does it for all failed items at once; it shows when there are any.
 - **Remove** and **Clear finished** (which asks first) only take items off this list. The files stay in
-  [Results](#results-and-export) and in the `outputs` folder. The list keeps the 500 newest finished items.
+  [Results](#results-and-export) and in the `outputs` folder. The list keeps the 500 newest finished items. Rows with
+  lines to review or tracks to edit stay, see [Edit jobs in the queue](#edit-jobs-in-the-queue).
 - **An item that fails** does not stop the queue: it shows the reason, for example that its model is not installed, and
   the next one starts.
 - **A model that does not fit in memory** fails its item, and the next one starts. When all the other waiting items need
@@ -1196,15 +1209,21 @@ Some of these buttons are only an icon; point at one to see its name.
   the item's row, at the top of the tab and in Speak. The queue goes on when you press **Resume queue**, for example
   after closing other programs, or when you remove that item or give it another model. If you had paused the queue
   yourself, it stays paused until you press **Resume queue**.
-- **Work that is already running goes first.** The queue holds texts and books. While a voice trains, or Edit or Design
-  works, it waits, and a line at the top of the tab says for what (*Waiting: A voice is
-  training.*; not while the queue is paused). It goes on by itself afterwards.
-- **To start other work while items wait**, such as a training, Edit, Design, moving the data folder or a change
-  in Modules, press **Pause queue**: the work can start when the item being made is done. Otherwise the next item starts
-  first. Press **Resume queue** once the work runs, and the queue goes on after it.
-- **After a restart** the queue comes back and goes on by itself, unless it was paused, by you or because a model did
-  not fit in memory. An item that was being made when the app closed or the engine stopped is made again from its
-  beginning; after three such starts it is marked as failed.
+- **Work that is already running goes first**, such as a check of a file or a job of another program. The queue waits,
+  and a line at the top of the tab says for what, also while the speech models load (not while the queue is paused). It
+  goes on by itself afterwards.
+- **To start other work while items wait**, such as moving the data folder or a change in Modules, press **Pause
+  queue**: the work can start when the item being made is done. Otherwise the next item starts first. Press **Resume
+  queue** once the work runs, and the queue goes on after it.
+- **After a restart** the queue comes back, and the items that wait start by themselves, unless the queue was paused, by
+  you or because a model did not fit in memory. A text that was being made when the app closed is made again from its
+  beginning. Any other item that was being made waits for you under **Paused**, and the next one starts: a book and a
+  training with a checkpoint have **Resume**. An Edit job, a Design take, a search for who speaks, a role's voice and a
+  training without a checkpoint say *Interrupted when the app closed*, and **Try again** makes them from their beginning,
+  before the others that wait. To keep the computer free after the next start, press **Pause queue** before you close
+  the app.
+- **When the engine stops by itself** while the app is open, the item is made again without a press; after three such
+  starts it is marked as failed. A book, and a training with a checkpoint, are paused instead.
 
 #### Books in the queue
 
@@ -1233,7 +1252,107 @@ and add it again.
 - **Commercial mode:** a book goes on only in the mode it was started in. In the other mode it does not start, and its
   row says why. **Remove** takes it off the list, and it stays in **Your books**.
 
+The other work of the Book screen waits in the queue too, each as a row of its own with the label **Book**. While it
+waits, the Book screen says so and has **Remove**. The same thing of a book cannot be added twice.
+
+- **Find who speaks** need not be pressed before the book is added: a book with several voices finds the speakers of its
+  chapters itself when its turn comes. A search of its own is for seeing who speaks first, or for voices that suit the
+  characters.
+- **Generate** for a role makes the voice when its turn comes. You can add the book right after it: the book is then
+  read with the new voice, never with the one the role had before. If the voice was not made, the book fails and its row
+  names the role: choose a voice for it in the book, then press **Try again**. When a search waits too, Generate uses
+  what the search finds.
+- **A voice you choose for the role meanwhile** stays, and the book that waits is read with it. The generated voice is
+  then one more voice under **Book voices**.
+- **Read this chapter again** also works while the book is read or waits: the chapter is read again after that, and its
+  old sound file stays until then. When you pause the book, or when it fails, the chapter waits until you resume the
+  book or press **Resume** on the chapter's row. **Cancel** ends it with the book. Reading a chapter of a paused book
+  again also reads the chapters the book has left. The Book screen says on one line which chapters wait, with the
+  numbers of its list; when several wait, take a single one out in the Queue tab.
+- **New chapters** of a book that you added while a chapter waited to be read again are read after it. A pause holds
+  them and **Cancel** ends them, like the chapters to read again. Each row says what it reads, and **Remove** on a held
+  row takes only its chapters out.
+- **Cancel** names the chapters that it ends with the book. They stay in Finished, also when you resume the book, until
+  you press **Try again** or **Remove**.
+- **After a restart** a search or a voice that was being made is interrupted, and **Try again** makes it from its
+  beginning. A book that waits for such a voice fails at its turn: press **Try again** on the voice first, then on the
+  book.
+- **When the book is gone** from **Your books** at its turn, the item fails, and the next one starts.
+
 The player does not play books from the queue: play their chapters on the Book screen.
+
+#### Edit jobs in the queue
+
+Every job of the [Edit](#7-edit) tab is an item of the queue: a dub, **Convert voice**, **Re-speak**, **Subtitle video**,
+**Transcribe**, **Split into tracks** and the **Export** of Studio. While something else is being made or waits, the
+button reads **Add to queue**, and the job starts by itself when its turn comes. It has the file, the lines, the voice and
+the settings you added it with; what you change in Edit later applies only to the next job. Edit is free as soon as the
+job is added: open another file and add that one too.
+
+- **The row** names the file, what is made of it, the language and the voice, and while it is made, the stage with its
+  progress. A finished job has play, **Show in folder** and **Open in Edit**. The result is also in Edit's Results.
+- **Lines to review:** after **Transcribe**, or a dub with **Review text before dubbing**, the row says *The lines are
+  ready to review*. **Review lines** opens the file in Edit with these lines. If the file is open in Edit already and has
+  no other lines, they are there without a press. **Dub it** then adds the dub to the queue, with the lines as you
+  corrected them.
+- **Lines you corrected** stay with their row when you open another file, and **Review lines** brings them back.
+  Once a result is made of the lines, the row counts as finished.
+- **Tracks that are ready** open with **Open in Edit**, or are there already when the file is still open. Mimvox keeps
+  them until then, however many recordings you split. If another program's splits took their place, the row says so, and
+  **Try again** splits the recording again.
+- **Clear finished** leaves rows whose lines or tracks still wait for you. **Remove** on such a row asks first, because
+  the lines or tracks are lost with it. Its tracks leave the disk with the next split.
+- **The lines of a recording** are saved in the queue's file in [your data folder](#10-your-data-folder) as long as their
+  row is in the list, so that they are still there after a restart. To delete them, press **Remove** on the row, or
+  **Clear finished** once a result was made of them.
+- **Stop** in the queue and **Cancel** in Edit do the same. An Edit job cannot be paused: after **Try again** it is made
+  from its beginning, also when closing the app interrupted it.
+- **When something is gone**, such as the file, the voice or a module, the job fails, its row says what to do, and the
+  next item starts.
+- **A video with subtitles** is made at once, without a row in the queue, when only a book is being read: it does not
+  slow the book down.
+
+#### Trainings in the queue
+
+A voice training is an item of the queue. It keeps the voice and the number of epochs you added it with. The recordings
+are the ones the voice has when its turn comes: what you record or delete until then counts. A paused training is
+different: it goes on only with the recordings it began with. If you change them, its row says so, and you can discard it
+and train again.
+
+- **One per voice:** a voice with a training that waits, runs or is paused cannot be added again. Voice > Train shows
+  that training and has **Open Queue**. Trainings of different voices can wait one behind the other. A new training takes
+  the place of the voice's failed or stopped row.
+- **Try again** is not for a voice that is trained now: its row says so. To train it again, use Voice > Train, where the
+  button reads **Train again**. The new training replaces the voice's model.
+- **While it runs**, its row shows the stage, the progress, the epoch and the time left, and has **Pause** and **Stop**.
+  **Stop** is the **Cancel** of Voice > Train and asks the same question.
+- **A paused training** does not hold the queue: the next item starts. **Resume** goes on right after what is being made,
+  before the other items that wait.
+- **Remove** takes a waiting training off the list. On a paused one, also when it waits to go on, it discards the
+  training, as **Discard** does, and asks first.
+- **A finished training** has **Go to Speak**, which opens Speak with that voice.
+- **When it cannot start**, for example because the voice was deleted or too few recordings are left, the training fails,
+  its row says why, and the next item starts.
+- **After a restart** a training that waited still waits. One that was running is *Interrupted* and has **Resume**; when it
+  had no checkpoint yet, it has **Try again**, which starts it from its beginning.
+- **A training started or paused by another program**, through the [API](#settings-the-local-api) or MCP, gets a row too.
+- **Commercial mode:** a training is made in the mode that is on when its turn comes. A voice for personal use only does
+  not train in Commercial mode, and its row says why.
+
+#### Design takes in the queue
+
+Every take of the **Design** tab is an item of the queue, with the description, text, language and model it was added
+with. While something is being made or waits, the button reads **Add to queue**. You can change the description and add
+the next take at once; the takes that wait are listed under the button, each with **Remove**.
+
+- **A finished take** is in Design's list, as before; its row plays it and opens Design.
+- **Only the last 40 takes that you did not keep stay**, and the voices generated for a book's roles count too: after a
+  long night, press **Keep** on what you like. The row of a deleted take says *This take is no longer in Design* and has
+  no play button.
+- **Stop** ends the take being made. After a restart, a take that was being made is interrupted, and **Try again**
+  makes it from its beginning.
+- **Commercial mode:** a take is made in the mode that is on when its turn comes. When that mode does not allow its model,
+  the take fails, and its row says why.
 
 #### Changing a text
 
@@ -1242,8 +1361,8 @@ old item.
 
 While an item is being made, the computer does not go to sleep, so a long queue can work overnight; the screen can still
 turn off. The queue does not keep the computer awake while it is paused or only waits for other work. The switch for this
-is **Keep the computer awake** in **Settings** > **General**, on by default. It also covers a book that is read and a
-voice that trains.
+is **Keep the computer awake** in **Settings** > **General**, on by default. It also covers a book that is read, a job in
+Edit, a take in Design and a voice that trains.
 
 #### Listening to the queue
 
@@ -1459,11 +1578,11 @@ after closing the app.
 5. **Pause** stops at once and frees the GPU (Speak, Edit and training wait while a book is read); **Resume**
    continues from the sentence where it stopped. **Cancel** stops and drops the unfinished chapter (finished chapters
    stay; Resume starts that chapter again). **Open folder** shows the files.
-6. While the book is paused or finished, **Change voice** reads it on with another voice: when chapters are already
-   made, choose **Read all chapters again** or keep them and read only the rest with the new voice (an unfinished
-   chapter always starts again, so no chapter mixes two voices). The circular arrow on a finished chapter reads that
-   chapter again. Either way the book goes on reading at once, and the old chapter files are replaced. A book read
-   with several voices asks first which one to change: **Narrator**, **Men** or **Women**.
+6. To go on with another voice, pause the book, choose the voice for the **Narrator**, **Men** or **Women** and press
+   **Resume**: the chapters that are read keep theirs. The circular arrow on a finished chapter reads that chapter again
+   with the voices chosen now, also while the book is read: it then waits in [the queue](#books-in-the-queue). The book
+   goes on reading when its turn comes, and the old chapter file is replaced. To read a whole book with another voice,
+   press the arrow on each of its chapters.
 7. Reading happens in the book you set up: each chapter read gets a ✓ with ▶ to play it and ↻ to read it again, and
    **Read the book** later reads the ticked chapters not read yet into the same book and folder, with the voices set
    then. A chapter's file has the chapter's number in the whole file, also when others are not ticked: a book of
@@ -1503,9 +1622,10 @@ language model; it needs a GPU with 10 GB of memory or a Mac), a book can be rea
    narrator reads everything else) or **Three voices** (a narrator, a voice for every man, a voice for every woman).
 2. **Accuracy**: **Fast** reads the book once; **Careful** reads it twice and leaves the lines the two readings
    disagree on to the narrator: fewer lines in the wrong voice, a few more read by the narrator, twice the time.
-3. Press **Find who speaks**. The model reads the book on the GPU (the speech models leave the GPU meanwhile) and
-   reports how many lines each voice gets and who speaks most. On an RTX 4070 a novel takes about 15-20 minutes; asking
-   again for the same chapters and language is instant.
+3. Press **Find who speaks**, or leave it out: the book then finds the speakers itself before it is read. The model
+   reads the book on the GPU (the speech models leave the GPU meanwhile) and reports how many lines each voice gets and
+   who speaks most. On an RTX 4070 a novel takes about 15-20 minutes; asking again for the same chapters and language is
+   instant.
    Chapters Gemma has read get a brain beside them (yellow: no dialogue, nothing to read); only the ones not read yet
    are searched, and **Search again** reads the ticked ones anew.
 4. For each role pick a saved voice, or press **Generate**: Mimvox makes a voice that suits the book (the narrator
@@ -1578,7 +1698,8 @@ over the page, and nothing else moves. **Done**, or a press outside the panel, c
 3. Press **Translate & dub**.
 
 The job reads the audio, loads the speech models (the first time takes longer), transcribes, translates, speaks each
-sentence and saves the result. You can use other tabs meanwhile; **Cancel** stops it. As a measured example, a
+sentence and saves the result. You can use other tabs meanwhile, or open another file and press **Add to queue**, see
+[Edit jobs in the queue](#edit-jobs-in-the-queue); **Cancel** stops it. As a measured example, a
 44-second Ukrainian clip took about 41 seconds end to end on an RTX 4070. The result appears under **Results** with
 **Original** and **Result** buttons so you can compare them.
 
@@ -1770,7 +1891,8 @@ subtitled videos yet* before the first one); each row says *Subtitled* and has *
 To open another recording, drop it on the wide area with the file's name at the top (or anywhere outside the tracks), or click
 that area.
 The tracks and your changes come back after the app restarts, and also when you open a recording again after working
-on another one. Mimvox keeps the tracks of the 5 recordings you worked on last, in the `tracks` folder of its data.
+on another one. Mimvox keeps the tracks of the 5 recordings you worked on last, and those that
+[the queue](#edit-jobs-in-the-queue) still needs, in the `tracks` folder of its data.
 **Remove the file** (×) next to its name drops your changes: open the recording again to split it anew.
 
 ### Supported formats and exporting
@@ -1791,7 +1913,8 @@ on another one. Mimvox keeps the tracks of the 5 recordings you worked on last, 
   only for redubs made since the app started (the original file is not kept). A redub saved by an older version of
   the app shows its file name and "Redubbed".
 
-Edit uses the GPU like Speak: only one job runs at a time, and Edit is unavailable while a voice trains.
+Edit uses the GPU like Speak: only one job runs at a time. While something else is being made or a voice trains, the
+button reads **Add to queue**, and the job waits in [the queue](#edit-jobs-in-the-queue).
 
 ---
 
@@ -1869,8 +1992,9 @@ Everything the app makes lives in one folder (the one you chose during setup; se
   logs/engine.log                the engine log
   tmp/                           scratch files, emptied at every engine start (tmp/setup: setup's own)
   cache/uv/                      the Python package cache setup installs from (safe to delete; a move leaves it behind)
-  queue.json                     the queue: its items with their texts and settings, and whether it is paused
-  queue-books/                   the texts of the books that wait in the queue
+  queue.json                     the queue: its items with their texts and settings, the lines of Edit jobs (what is said in
+                                 your recordings) until their rows are removed, and whether it is paused
+  queue-books/                   the texts of the books, and of the searches for speakers, that wait in the queue
   queue.unreadable.json          a queue file the app could not read, kept aside
   settings.json                  your app settings (microphone, last choices, "Save as" format, "Remove background music",
                                  the API section)
@@ -1981,9 +2105,9 @@ well each one speaks your language is in the [voice model benchmark](voice-bench
 
 - **Changing the mode** restarts the engine. Press the switch while a text of [the queue](#the-queue) is being made, and
   the mode changes when that text is done, before the next item starts: it waits only for that text, not for the whole
-  queue. Press the switch again to take the change back. While other work runs, such as a book (also one that the queue
-  started), a training or a program that uses the API, the mode does not change: the switch says what is running. Press
-  it again afterwards.
+  queue. Press the switch again to take the change back. While other work runs, such as a book, an Edit job, a take in
+  Design or a training (also one that the queue started) or a program that uses the API, the mode does not change: the
+  switch says what is running. Press it again afterwards.
 - **[Other computers](#more-computers-for-the-same-work)** can help with the work in Commercial mode only.
 - **Items in the queue** are made in the mode that is on when each one is made, not the one that was on when you added
   it. An item that Commercial mode refuses fails with the reason, and the next one starts. A book that was already begun

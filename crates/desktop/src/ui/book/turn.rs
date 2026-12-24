@@ -2,6 +2,40 @@ use super::*;
 use crate::ui::queue::{self, books::NewBook};
 use crate::ui::{history, receivers, speak};
 
+/// The key of `params` that brings [`Book::awaits`](queue::books::Book::awaits) to [`add`].
+pub(super) const AWAITS: &str = "await_voices";
+
+/// The voices that were made for the item's book are looked up in the engine's list.
+pub(in crate::ui) fn needs_voices(item: &queue::Item) -> bool {
+    item.book.as_ref().is_some_and(|b| !b.begun && !b.awaits.is_empty())
+}
+
+/// The voices that are still to be made for the item's book.
+pub(in crate::ui) fn waits_for(item: &queue::Item) -> Option<String> {
+    let book = item.book.as_ref()?;
+    let missing = book.awaits.iter().filter(|(_, awaited)| awaited.voice.is_none());
+    let roles: Vec<String> = missing.filter_map(|(id, _)| Role::from_id(id)).map(Role::name).collect();
+    let why = tf("book.play_new_voice", &[("role", &roles.join(&t("common.list_separator")))]);
+    (!roles.is_empty()).then(|| tf("queue.waits_for", &[("why", &why)]))
+}
+
+/// What Cancel does to the book, and to what waits for it.
+pub(in crate::ui) fn cancel_help(s: &AppState, book: &str) -> String {
+    let also = stops_too(s, book).map(|what| tf("book.cancel_also", &[("what", &what)]));
+    std::iter::once(t("book.cancel_help")).chain(also).collect::<Vec<_>>().join("\n")
+}
+
+/// The chapters that wait for a turn of their own, and that Cancel of the book stops with it.
+fn stops_too(s: &AppState, book: &str) -> Option<String> {
+    let new = s.queue.more(book).filter(|i| !i.reads_again()).flat_map(|i| i.book.iter().flat_map(|b| &b.numbers));
+    let new: BTreeSet<u32> = new.copied().collect();
+    let again: Vec<&queue::Item> = s.queue.again(book).collect();
+    let again = (!again.is_empty()).then(|| again_said(all_numbers(s, &again).as_deref(), usize::MAX));
+    let new = (!new.is_empty()).then(|| new_said(&new.into_iter().collect::<Vec<_>>()));
+    let said: Vec<String> = again.into_iter().chain(new).collect();
+    (!said.is_empty()).then(|| said.join(" · "))
+}
+
 /// The draft's item, whatever became of it.
 pub(super) fn of_draft(s: &AppState) -> Option<&queue::Item> {
     let d = s.book.draft.as_ref()?;
@@ -14,6 +48,122 @@ pub(super) fn waits(s: &AppState) -> bool {
 
 pub(super) fn starting(s: &AppState) -> bool {
     of_draft(s).is_some_and(|i| i.status == Status::Running)
+}
+
+/// The draft's book waits, or chapters of it wait to be read again.
+pub(super) fn in_line(s: &AppState) -> bool {
+    waits(s) || !starting(s) && again(s).any(|i| i.status == Status::Waiting)
+}
+
+/// The items that read chapters of the draft's book again.
+fn again(s: &AppState) -> impl Iterator<Item = &queue::Item> {
+    let id = s.book.draft.as_ref().and_then(|d| d.book_id.as_deref());
+    id.into_iter().flat_map(|id| s.queue.again(id))
+}
+
+/// `only`: the chapters, all of them when `None`.
+fn covers(item: &queue::Item, only: Option<&[u32]>) -> bool {
+    let of_item = item.params["chapters"].as_array();
+    let has = |c: &u32| of_item.is_none_or(|own| own.contains(&json!(c)));
+    only.map_or(of_item.is_none(), |only| only.iter().all(has))
+}
+
+/// The chapter waits to be read again.
+fn again_waits(s: &AppState, chapter: u32) -> Option<&queue::Item> {
+    again(s).find(|i| i.status == Status::Waiting && covers(i, Some(&[chapter])))
+}
+
+/// The numbers that the chapter list of the draft gives to the chapters of `params`; `known` are the last ones, for a
+/// draft that is not linked to its book yet.
+fn numbers_now(s: &AppState, params: &Value, known: &[u32]) -> Vec<u32> {
+    let chapters = params["chapters"].as_array().map(Vec::as_slice).unwrap_or_default();
+    let drafted = s.book.draft.as_ref().map(|d| d.chapters.as_slice()).unwrap_or_default();
+    let number = |(n, chapter): (usize, u64)| {
+        let key = s.book.book_texts.get(chapter as usize).map(|b| &b.key);
+        let place = key.and_then(|key| drafted.iter().position(|c| c.key() == *key));
+        place.map(|at| at as u32 + 1).or(known.get(n).copied()).unwrap_or(chapter as u32 + 1)
+    };
+    chapters.iter().filter_map(Value::as_u64).enumerate().map(number).collect()
+}
+
+/// `None` stands for all chapters.
+fn numbers(s: &AppState, item: &queue::Item) -> Option<Vec<u32>> {
+    item.params["chapters"].as_array()?;
+    let book = item.book.as_ref()?;
+    let open = s.book.draft.as_ref().is_some_and(|d| d.book_id.is_some() && d.book_id == book.id);
+    Some(if open || book.numbers.is_empty() {
+        numbers_now(s, &item.params, &book.numbers)
+    } else {
+        book.numbers.clone()
+    })
+}
+
+fn all_numbers(s: &AppState, items: &[&queue::Item]) -> Option<Vec<u32>> {
+    let each: Option<Vec<Vec<u32>>> = items.iter().map(|i| numbers(s, i)).collect();
+    let all: BTreeSet<u32> = each?.into_iter().flatten().collect();
+    Some(all.into_iter().collect())
+}
+
+/// "Read again, chapters: 1, 4–9"; from `most` on, the list ends with "…".
+fn again_said(numbers: Option<&[u32]>, most: usize) -> String {
+    let list = numbers.map(|numbers| list_said(numbers, most));
+    list.map_or_else(|| t("queue.reread_all"), |list| tf("queue.reread", &[("chapters", &list)]))
+}
+
+fn new_said(numbers: &[u32]) -> String {
+    tf("queue.new_chapters", &[("chapters", &list_said(numbers, usize::MAX))])
+}
+
+fn list_said(numbers: &[u32], most: usize) -> String {
+    let runs: Vec<&[u32]> = numbers.chunk_by(|a, b| a + 1 == *b).collect();
+    let said = |run: &[u32]| match run {
+        [first, _, .., last] => vec![format!("{first}–{last}")],
+        few => few.iter().map(u32::to_string).collect(),
+    };
+    let mut list: Vec<String> = runs.into_iter().flat_map(said).collect();
+    if list.len() > most {
+        list.truncate(most);
+        list.push("…".into());
+    }
+    list.join(&t("common.list_separator"))
+}
+
+/// Read again, or the mark of a chapter that waits for it.
+pub(super) fn again_button(s: &AppState, p: Palette, chapter: u32) -> El {
+    if let Some(item) = again_waits(s, chapter) {
+        let mark = el().key(format!("book-again{chapter}")).size(28.0, 28.0).center();
+        let said = format!("{}. {}", t("book.reread_chapter"), queue::view::where_it_waits(s, item.id));
+        return mark.label(t("book.in_queue")).help(said).child(status_dot(p, Tone::Accent, false));
+    }
+    let mut help = t("book.reread_chapter");
+    if queue::waits_turn(s) {
+        help = format!("{help}\n{}", t("speak.add_to_queue"));
+    }
+    let read = move |s: &mut AppState| reread(s, None, Some(vec![chapter]));
+    small_icon(p, format!("book-redo{chapter}"), &icons::REFRESH, &help, read)
+}
+
+/// The chapters that wait to be read again: one line, however many they are.
+pub(super) fn again_line(s: &AppState, p: Palette) -> Option<El> {
+    let items: Vec<&queue::Item> = again(s).collect();
+    let first = items.iter().find(|i| i.status == Status::Waiting);
+    let place = first.map_or_else(|| t("book.status_paused"), |i| queue::view::where_it_waits(s, i.id));
+    let chapters = all_numbers(s, &items);
+    let said = |most| format!("{} · {place}", again_said(chapters.as_deref(), most));
+    let line = text(said(12)).key("book-again-line").help(said(usize::MAX)).font(ty::CAPTION).color(p.text_dim).wrap();
+    let end = match items.as_slice() {
+        [] => return None,
+        [only] => {
+            let id = only.id;
+            let remove = Button::new(t("queue.remove")).key("book-again-remove").help(t("queue.remove_again_help"));
+            remove.on_press(move |s: &mut AppState| s.queue.remove(id))
+        }
+        _ => Button::new(t("train.open_queue"))
+            .key("book-again-queue")
+            .on_press(|s: &mut AppState| shell::set_screen(s, Screen::Queue)),
+    };
+    let end = end.ghost().small().build(p);
+    Some(row().w_full().gap(8.0).center_y().child(line.grow(1.0).min_w(0.0)).child(end))
 }
 
 /// The book as last heard of; `chapter_list` is empty for one that is not loaded.
@@ -45,12 +195,28 @@ pub(super) fn load(book: &mut BookState, b: BookSummary) {
 }
 
 /// Puts the draft's book in line; it starts at once when nothing is made and nothing waits.
-pub(super) fn add(s: &mut AppState, step: Step, params: Value, chapters: Option<Value>, audio_s: f32) {
-    if waits(s) || starting(s) {
+pub(super) fn add(s: &mut AppState, step: Step, mut params: Value, chapters: Option<Value>, audio_s: f32) {
+    if step == Step::Reread {
+        let only: Option<Vec<u32>> = serde_json::from_value(params["chapters"].clone()).ok();
+        if again(s).any(|i| i.status == Status::Waiting && covers(i, only.as_deref())) {
+            return;
+        }
+        let new = |i: &&queue::Item| i.params["chapters"] == params["chapters"];
+        let held: Vec<u64> = again(s).filter(new).map(|i| i.id).collect();
+        held.into_iter().for_each(|id| s.queue.remove(id));
+    } else if waits(s) || starting(s) {
         return;
     }
     let Some(d) = s.book.draft.as_ref() else { return };
     let voice = role_voice(s, Role::Narrator);
+    let numbers = match (step, &chapters) {
+        (Step::Reread, _) => numbers_now(s, &params, &[]),
+        (Step::Add, Some(Value::Array(new))) => {
+            new.iter().filter_map(|c| c["number"].as_u64()).map(|n| n as u32).collect()
+        }
+        _ => Vec::new(),
+    };
+    let awaits = params.as_object_mut().and_then(|p| p.remove(AWAITS));
     let new = NewBook {
         step,
         id: d.book_id.clone().filter(|_| step != Step::Start),
@@ -63,6 +229,8 @@ pub(super) fn add(s: &mut AppState, step: Step, params: Value, chapters: Option<
         params,
         chapters,
         audio_s: audio_s / s.speak.speed.max(0.5),
+        awaits: awaits.and_then(|awaits| serde_json::from_value(awaits).ok()).unwrap_or_default(),
+        numbers,
     };
     let id = s.queue.put_book(new, history::now_unix());
     queue::pump(s);
@@ -82,7 +250,7 @@ fn is_open(s: &AppState, item: &queue::Item) -> bool {
 }
 
 pub(in crate::ui) fn resume(s: &mut AppState, item: &queue::Item) {
-    if is_open(s, item) {
+    if is_open(s, item) && !item.reads_more() {
         return read_book(s);
     }
     s.queue.go_on(item.id);
@@ -94,6 +262,9 @@ pub(in crate::ui) fn resume(s: &mut AppState, item: &queue::Item) {
 
 /// Why the row's Resume is off.
 pub(in crate::ui) fn cannot_resume(s: &AppState, item: &queue::Item) -> Option<String> {
+    if item.reads_more() {
+        return cannot_go_on(s, item);
+    }
     let id = item.book.as_ref()?.id.as_deref();
     let of_draft = id.is_some() && s.book.draft.as_ref().and_then(|d| d.book_id.as_deref()) == id;
     let ready = matches!(s.shell.engine, EngineStatus::Ready { .. });
@@ -106,7 +277,8 @@ pub(in crate::ui) fn cannot_resume(s: &AppState, item: &queue::Item) -> Option<S
 
 /// What Resume changes for the item's book.
 pub(in crate::ui) fn notice(s: &AppState, item: &queue::Item) -> Option<String> {
-    let resumes = item.status == Status::Paused && is_open(s, item) && cannot_resume(s, item).is_none();
+    let resumes =
+        item.status == Status::Paused && !item.reads_more() && is_open(s, item) && cannot_resume(s, item).is_none();
     other_voice(s).filter(|_| resumes)
 }
 
@@ -119,6 +291,25 @@ pub(in crate::ui) fn begin(s: &mut AppState, item: &queue::Item) -> bool {
     }
     let step = if book.begun { Step::Resume } else { book.step };
     let mut params = item.params.clone();
+    if needs_voices(item) {
+        if !shell::voices_listed(s) {
+            if !shell::voices_loading(s) {
+                fail(s, item.id, t("train.voices_failed"));
+            }
+            return false;
+        }
+        if let Some(sample) = samples::first_awaited(s, book) {
+            s.queue.make_next(sample);
+            return false;
+        }
+        if let Err(why) = fill_voices(s, book, &mut params) {
+            fail(s, item.id, why);
+            return false;
+        }
+        let narrator = params["voice_id"].as_str().and_then(|id| s.shell.voices.iter().find(|v| v.id == id));
+        let narrator = narrator.map(|v| (v.id.clone(), v.name.clone()));
+        s.queue.voices_made(item.id, params.clone(), narrator);
+    }
     if book.begun {
         params = json!({ "id": book.id });
     } else if matches!(step, Step::Start | Step::Add) {
@@ -145,6 +336,22 @@ pub(in crate::ui) fn begin(s: &mut AppState, item: &queue::Item) -> bool {
     }
     receivers::begin(s);
     true
+}
+
+/// Puts in the voices that the book waited for. One that was not made is replaced only by the user's own pick.
+fn fill_voices(s: &AppState, book: &queue::books::Book, params: &mut Value) -> Result<(), String> {
+    for (id, awaited) in &book.awaits {
+        let Some(role) = Role::from_id(id) else { continue };
+        let picked = book.source.as_deref().and_then(|path| samples::picked(s, path, role));
+        let made = awaited.voice.clone().filter(|id| s.shell.voices.iter().any(|v| v.id == *id));
+        let voice = picked.or(made);
+        let Some(voice) = voice else { return Err(tf("queue.voice_not_made", &[("role", &role.name())])) };
+        match role {
+            Role::Narrator => params["voice_id"] = json!(voice),
+            _ => params["voices"][role.id()] = json!(voice),
+        }
+    }
+    Ok(())
 }
 
 /// Why the item's book cannot be read now: it goes on only in the mode it was started in.
@@ -330,7 +537,7 @@ pub(super) fn checked(s: &mut AppState, result: &Result<Value, protocol::EngineE
 
 fn refused(s: &mut AppState, e: &protocol::EngineError) {
     match running(s) {
-        Some(item) if speak::engine_not_free(s, e) => s.queue.refuse(item.id),
+        Some(item) if speak::engine_not_free(s, item.id, e) => s.queue.refuse(item.id),
         Some(item) => fail(s, item.id, friendly(e)),
         None => shell::toast(s, Tone::Danger, friendly(e)),
     }
@@ -349,16 +556,23 @@ pub(super) fn ended(s: &mut AppState, book: &str, end: End) {
     match end {
         End::Done(totals) => s.queue.book_done(id, totals.audio_s, totals.elapsed_s),
         End::Paused => s.queue.book_paused(id, false),
-        End::Cancelled => s.queue.stopped(id),
-        End::Failed(why) => s.queue.failed(id, why),
+        End::Cancelled => {
+            s.queue.stopped(id);
+            cancelled(s, book);
+        }
+        End::Failed(why) => {
+            s.queue.failed(id, why);
+            s.queue.hold_again(book);
+        }
     }
 }
 
-/// A paused book was cancelled.
+/// All that waits for the book is cancelled with it.
 pub(super) fn cancelled(s: &mut AppState, book: &str) {
-    let its = |i: &&queue::Item| i.status == Status::Paused;
-    if let Some(id) = s.queue.of_book(Some(book), None).filter(its).map(|i| i.id) {
-        s.queue.stopped(id);
+    let also = stops_too(s, book);
+    s.queue.stop_book(book);
+    if let Some(what) = also {
+        shell::toast(s, Tone::Neutral, tf("book.cancelled_also", &[("what", &what)]));
     }
 }
 
@@ -397,6 +611,8 @@ pub(super) fn heard(s: &mut AppState, id: &str) {
                 params: json!({ "id": id }),
                 chapters: None,
                 audio_s: b.totals.est_audio_s.unwrap_or_default(),
+                awaits: Default::default(),
+                numbers: Vec::new(),
             };
             s.queue.adopt(id, new, history::now_unix());
         }
@@ -414,13 +630,15 @@ pub(super) fn listed(s: &mut AppState) {
     let its = |i: &queue::Item| {
         let book = i.book.as_ref().filter(|_| i.status == Status::Paused)?;
         let b = s.book.recent.iter().find(|b| Some(&b.id) == book.id.as_ref())?;
-        Some((i.id, book.interrupted, b.clone()))
+        Some((i.id, book.interrupted, i.reads_more(), b.clone()))
     };
     let paused: Vec<_> = s.queue.items.iter().filter_map(its).collect();
-    for (id, interrupted, b) in paused {
+    for (id, interrupted, more, b) in paused {
         match b.status.as_str() {
+            "done" if more => s.queue.release(&b.id),
+            "cancelled" => s.queue.stop_book(&b.id),
+            _ if more => {}
             "done" => s.queue.book_done(id, b.totals.audio_s, b.totals.elapsed_s),
-            "cancelled" => s.queue.stopped(id),
             "error" => s.queue.failed(id, b.error.as_ref().map_or_else(|| t("book.stopped_error"), friendly)),
             "paused" if b.interrupted != interrupted => s.queue.book_paused(id, b.interrupted),
             _ => {}
@@ -446,8 +664,26 @@ pub(in crate::ui) fn open(s: &mut AppState, item: &queue::Item) {
     open_entry(s, book.source.clone(), id);
 }
 
+/// The chapters that only this item of the book brings.
+fn own_chapters(s: &AppState, item: &queue::Item) -> Option<String> {
+    let book = item.book.as_ref().filter(|b| !b.begun)?;
+    match book.step {
+        Step::Reread => Some(again_said(numbers(s, item).as_deref(), usize::MAX)),
+        Step::Add if !book.numbers.is_empty() => Some(new_said(&book.numbers)),
+        _ => None,
+    }
+}
+
 /// The item's state as the Book screen says it, and the time left where it shows one.
 pub(in crate::ui) fn state(s: &AppState, item: &queue::Item) -> (String, Option<String>) {
+    if let Some(what) = own_chapters(s, item).filter(|_| item.status != Status::Running) {
+        let word = match item.status {
+            Status::Paused => Some(t("book.status_paused")),
+            Status::Stopped => Some(t("book.status_cancelled")),
+            _ => None,
+        };
+        return (word.into_iter().chain([what]).collect::<Vec<_>>().join(" · "), None);
+    }
     let b = summary_of(s, item);
     match (item.status, b) {
         (Status::Running, Some(b)) if b.status == "running" => match s.book.stopping {
@@ -486,5 +722,16 @@ pub(in crate::ui) fn can_stop(s: &AppState, item: &queue::Item) -> bool {
     read && summary_of(s, item).is_some_and(|b| b.status == "running")
 }
 
+/// The book of the scene is the running item.
+pub(super) fn demo_running(s: &mut AppState) {
+    let status = s.book.project.as_mut().map(|b| std::mem::replace(&mut b.status, "paused".into()));
+    add(s, Step::Resume, json!({}), None, 60.0);
+    if let (Some(book), Some(status)) = (s.book.project.as_mut(), status) {
+        book.status = status;
+        let (id, item) = (book.id.clone(), of_draft(s).map(|i| i.id));
+        item.into_iter().for_each(|item| s.queue.goes_on(item, &id));
+    }
+}
+
 #[cfg(test)]
-mod tests;
+pub(super) mod tests;

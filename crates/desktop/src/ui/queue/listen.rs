@@ -1,4 +1,4 @@
-use super::{Item, Status};
+use super::{Item, Kind, Status};
 use crate::engine::EngineMsg;
 use crate::engine::path::FullPath;
 use crate::engine::protocol;
@@ -30,7 +30,7 @@ pub fn next_after(items: &[Item], cursor: Option<u64>, live_ready: bool) -> Next
     let from = cursor.and_then(|id| items.iter().position(|i| i.id == id)).map_or(0, |at| at + 1);
     let next = items[from..]
         .iter()
-        .filter(|i| i.book.is_none())
+        .filter(|i| i.kind == Kind::Speak)
         .find(|i| !matches!(i.status, Status::Failed | Status::Stopped));
     match next.map(|i| (i.status, i.id)) {
         None => Next::Nothing,
@@ -80,7 +80,7 @@ pub fn pick(s: &mut AppState, id: u64) {
         playbar::toggle_pause(s);
         return;
     }
-    let Some(at) = s.queue.items.iter().position(|i| i.id == id && i.book.is_none()) else { return };
+    let Some(at) = s.queue.items.iter().position(|i| i.id == id && i.kind == Kind::Speak) else { return };
     let status = s.queue.items[at].status;
     if status != Status::Done && !has_live_sound(s, id) {
         return;
@@ -271,6 +271,7 @@ pub(in crate::ui) mod tests {
             made_by: None,
             error: None,
             book: None,
+            job: None,
         }
     }
 

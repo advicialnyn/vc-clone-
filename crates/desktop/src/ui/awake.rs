@@ -20,7 +20,18 @@ impl Work {
     pub fn requested(&mut self, method: &str, id: u64) {
         if matches!(
             method,
-            "book.start" | "book.resume" | "book.cast" | "train.start" | "train.resume" | "tts.generate"
+            "book.start"
+                | "book.resume"
+                | "book.cast"
+                | "train.start"
+                | "train.resume"
+                | "tts.generate"
+                | "voices.design"
+                | "redub.dub"
+                | "redub.render"
+                | "redub.transcribe"
+                | "redub.tracks"
+                | "redub.tracks_export"
         ) {
             self.pending.insert(id);
         }
@@ -53,6 +64,10 @@ impl Work {
                             | "train.error"
                             | "tts.done"
                             | "tts.error"
+                            | "redub.done"
+                            | "redub.transcript"
+                            | "redub.review"
+                            | "redub.error"
                             | "job.error"
                     )
                     && !self.jobs.remove(job)
@@ -99,7 +114,7 @@ fn inhibit(done: Receiver<()>) -> anyhow::Result<()> {
         "/org/freedesktop/login1",
         Some("org.freedesktop.login1.Manager"),
         "Inhibit",
-        &("sleep", "Mimvox", "Making speech, reading a book or training a voice", "block"),
+        &("sleep", "Mimvox", "Making speech, reading a book, editing or training a voice", "block"),
     )?;
     let _lock: zbus::zvariant::OwnedFd = reply.body().deserialize()?;
     let _ = done.recv();
@@ -123,7 +138,7 @@ fn inhibit(done: Receiver<()>) -> anyhow::Result<()> {
     let process = NSProcessInfo::processInfo();
     let activity = process.beginActivityWithOptions_reason(
         NSActivityOptions::IdleSystemSleepDisabled,
-        &NSString::from_str("Making speech, reading a book or training a voice"),
+        &NSString::from_str("Making speech, reading a book, editing or training a voice"),
     );
     let _ = done.recv();
     // SAFETY: this is the token returned by the matching begin call above.
@@ -210,6 +225,18 @@ mod tests {
             work.update(true, || panic!("{end}"));
             assert_eq!(released.try_recv(), Err(Disconnected));
         }
+    }
+
+    #[test]
+    fn a_take_counts_until_its_answer() {
+        let mut work = Work::default();
+        work.requested("voices.design", 1);
+        let (held, released) = mpsc::channel();
+        work.update(true, || held);
+        assert_eq!(released.try_recv(), Err(Empty));
+        work.on_engine(&EngineMsg::Response { id: 1, result: Ok(json!({ "id": "take" })) });
+        work.update(true, || panic!("made"));
+        assert_eq!(released.try_recv(), Err(Disconnected));
     }
 
     #[test]

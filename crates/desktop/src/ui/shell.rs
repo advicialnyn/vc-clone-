@@ -51,6 +51,7 @@ pub struct VoiceInfo {
     pub parts: u32,
     pub trained: bool,
     pub trained_epochs: u32,
+    pub trained_at: Option<String>,
     pub paused: Option<PausedTraining>,
     pub language: String,
     /// Languages with their own `reference_<lang>.wav`.
@@ -97,6 +98,7 @@ impl VoiceInfo {
             parts: v.get("parts").and_then(Value::as_u64).unwrap_or(0) as u32,
             trained: v.get("trained").and_then(Value::as_bool).unwrap_or(false),
             trained_epochs: v.get("trained_epochs").and_then(Value::as_u64).unwrap_or(0) as u32,
+            trained_at: v.get("trained_at").and_then(Value::as_str).map(str::to_owned),
             paused: v
                 .get("training_paused")
                 .filter(|p| p.is_object())
@@ -725,6 +727,9 @@ pub fn settle(s: &mut AppState, tx: &mut Tx) -> bool {
     changed |= licence::settle(s);
     // After the licence: a mode change that waits for a free engine goes before the next item.
     changed |= super::queue::settle(s);
+    if let Some(due) = super::queue::asks_again_at(s) {
+        tx.wake_at(due);
+    }
     changed |= super::api::settle(s);
     changed |= super::receiver::settle(s, tx);
     changed |= super::settings::settle(s);
@@ -1486,9 +1491,19 @@ pub(super) fn tab_name(screen: Screen, s: &AppState) -> String {
 
 fn badge_label(badge: &super::train::Badge) -> String {
     match badge {
-        super::train::Badge::Paused { epoch, total } => format!("{epoch}/{total}"),
+        super::train::Badge::Paused { epoch, total } | super::train::Badge::Waiting { epoch, total } => {
+            format!("{epoch}/{total}")
+        }
         super::train::Badge::Training(pct) => format!("{pct:.0}%"),
         super::train::Badge::Busy => "…".to_owned(),
+    }
+}
+
+fn still_icon(badge: &super::train::Badge) -> Option<&'static rune::Icon> {
+    match badge {
+        super::train::Badge::Paused { .. } => Some(&icons::PAUSE),
+        super::train::Badge::Waiting { .. } => Some(&super::queue::view::ICON),
+        _ => None,
     }
 }
 
@@ -1500,10 +1515,10 @@ fn tab_widths(s: &AppState, icons: bool, names: bool) -> Vec<f32> {
         .map(|(screen, ..)| {
             if !names {
                 let badge = (*screen == Screen::Record).then(|| super::train::badge(s)).flatten();
-                // Paused shows only its icon here.
+                // A training that stands still shows only its icon here.
                 let pill = match badge {
                     None => return TAB_ICON_W,
-                    Some(super::train::Badge::Paused { .. }) => 11.0,
+                    Some(b) if still_icon(&b).is_some() => 11.0,
                     Some(b) => measure(&badge_label(&b), ty::CAPTION),
                 };
                 return (2.0 * TAB_PAD + 15.0 + 5.0 + 12.0 + pill).ceil();
@@ -1514,7 +1529,7 @@ fn tab_widths(s: &AppState, icons: bool, names: bool) -> Vec<f32> {
                 .flatten();
             let w = match badge {
                 Some(b) => {
-                    let icon = if matches!(b, super::train::Badge::Paused { .. }) { 14.0 } else { 0.0 };
+                    let icon = if still_icon(&b).is_some() { 14.0 } else { 0.0 };
                     let glyph = if icons { 15.0 + 5.0 } else { 0.0 };
                     glyph + name + 5.0 + 12.0 + icon + measure(&badge_label(&b), ty::CAPTION)
                 }
@@ -1567,7 +1582,8 @@ fn tabs(s: &AppState, p: Palette, compact: bool, names_only: bool) -> El {
         if screen == Screen::Record
             && let (Some(line), Some(badge)) = (super::train::status_line(s), super::train::badge(s))
         {
-            tab = tab.gap(5.0).child(train_badge(p, &line, &badge, on, compact));
+            let pill = train_badge(p, &line, &badge, on, compact);
+            tab = tab.gap(5.0).child(pill.on_press(|s: &mut AppState| set_screen(s, Screen::Train)));
         }
         strip = strip.child(tab);
     }
@@ -1601,8 +1617,6 @@ fn tabs(s: &AppState, p: Palette, compact: bool, names_only: bool) -> El {
 }
 
 fn train_badge(p: Palette, line: &str, badge: &super::train::Badge, on_lens: bool, compact: bool) -> El {
-    use super::train::Badge;
-    let paused = matches!(badge, Badge::Paused { .. });
     let label = badge_label(badge);
     let mut pill = row()
         .key("train-badge")
@@ -1614,8 +1628,8 @@ fn train_badge(p: Palette, line: &str, badge: &super::train::Badge, on_lens: boo
         .center()
         .radius(9.0)
         .fill(if on_lens { p.on_accent.alpha(0.85) } else { p.accent.alpha(0.2) });
-    if paused {
-        pill = pill.child(icon_el(&icons::PAUSE, 11.0, p.accent).a11y_hidden());
+    if let Some(icon) = still_icon(badge) {
+        pill = pill.child(icon_el(icon, 11.0, p.accent).a11y_hidden());
         if compact {
             return pill;
         }
@@ -1699,6 +1713,13 @@ pub fn engine_look(s: &AppState) -> EngineLook {
             look(Tone::Danger, t("engine.stopped_short"), false, true)
         }
     }
+}
+
+/// What the engine's status says while its models cannot be used yet.
+pub fn models_away(s: &AppState) -> Option<String> {
+    let EngineStatus::Ready { tts, rvc, .. } = &s.shell.engine else { return None };
+    let away = [tts, rvc].iter().any(|m| matches!(m.as_deref(), Some("loading" | "paused")));
+    away.then(|| engine_look(s).label)
 }
 
 pub fn engine_details(s: &AppState) -> (String, Vec<String>) {

@@ -223,7 +223,7 @@ the quick check, and only then delete the old directory.
 <data>/books/<book_id>/segments/<NNN>.json   # each segment's text and speech times in a finished chapter's file (see Output files)
 <data>/outputs/books/<book title>/<NN> - <chapter title>.<ext>  # one file per chapter (+ <book title>.m4b with "m4b")
 <data>/tmp/                                  # scratch (job chunks, training logs), wiped at every engine start
-<data>/queue.json                            # the app's saved queue of speech to make, written by the app, not the engine:
+<data>/queue.json                            # the app's saved queue of work to make, written by the app, not the engine:
                                              #  {"version":1,"paused","paused_why","next_id","items"}; "paused_why" is the reason
                                              #  shown when a model did not fit in memory, else null; an item holds its tts.generate
                                              #  params and status, a finished one the path of its result in outputs/, not a copy (see Speech);
@@ -231,10 +231,35 @@ the quick check, and only then delete the old directory.
                                              #  An item of kind "book" holds the "method" and "params" of its first request, the
                                              #  engine's id of the "book" once there is one, "begun", and in "after" the id of the
                                              #  item before it (0: none), as its place in the file says nothing.
+                                             #  An item of kind "dub" (a job of the Edit tab) holds the "method" and "params"
+                                             #  of its redub.* request, the "source" file, "after" as above, and in "about" what
+                                             #  the tab notes: its mode, the language of a dub, and the lines to review or the
+                                             #  tracks to edit; "needed" is true until the user used them. A
+                                             #  finished one has {} as "params", and the "path" and "video" of its result.
+                                             #  An item of kind "train" has the same shape: "method" is "train.start", or
+                                             #  "train.resume" once it goes on from a checkpoint, and "about" holds its
+                                             #  "epochs", the "epoch" of the checkpoint, "interrupted" and the
+                                             #  "trained_at" its voice had when it was added.
+                                             #  Three more kinds have this shape. "design", a take of Design: "about" holds
+                                             #  "audio_s" (the length of its text, spoken) and the id of the "take" once made.
+                                             #  "cast", the search for who speaks in the book "source": "text" names its chapters
+                                             #  as for a book, "about" holds "audio_s" and "theirs" (another program started it).
+                                             #  "role", a new voice for a role of that book: "about" holds the "role", the
+                                             #  "gender" picked for it, "after_search" (its description comes from the search
+                                             #  before it) and "audio_s".
+                                             #  In these five kinds the "status" "paused" without a checkpoint ("method" is not
+                                             #  "train.resume") is a job interrupted when the app closed. A "running" one, or a
+                                             #  "waiting" one with "starts" above 0, is read as that when the app starts.
+                                             #  Two more kinds have the fields of "book"; an app that knows only "book" would
+                                             #  treat them wrongly. "book_more" is every item made by book.add or book.reread,
+                                             #  whatever its status; "numbers" are its chapters' numbers in the app's list.
+                                             #  "book_voices" is a book that waits for voices still to be made: "awaits" is
+                                             #  {<role>: {"item", "voice"}}, the item that makes the voice and the voice once it
+                                             #  is made. It becomes "book" when the engine takes it.
                                              #  An item of another "kind" (a missing one means "speak"), or one
                                              #  that does not parse, is not shown or run and is written back as it was, after
                                              #  the others. "next_id" stays above the ids of all items
-<data>/queue-books/<id>-<time>.json          # the "chapters" of a book item, named by its "text", until the engine has them
+<data>/queue-books/<id>-<time>.json          # the "chapters" of a book or "cast" item, named by its "text", until the engine has them (a book) or it is done
 <data>/queue.unreadable.json                 # a queue.json the app could not read (damaged, or of a newer version), set aside;
                                              #  the app then starts with an empty queue
 <data>/engine.lock                           # OS file lock held by the app or mimvox-server while its engine runs (and by the engine on Unix)

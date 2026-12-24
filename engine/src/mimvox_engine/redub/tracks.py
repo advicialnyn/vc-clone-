@@ -13,7 +13,7 @@ import shutil
 import threading
 import time
 import uuid
-from collections.abc import Iterator
+from collections.abc import Collection, Iterator
 from pathlib import Path
 from typing import Any, NamedTuple
 
@@ -111,8 +111,8 @@ def _project(data: config.DataDir, params: dict[str, Any]) -> tuple[Path, dict[s
     return folder, info
 
 
-def _forget_old(data: config.DataDir) -> None:
-    """All but the ``KEEP`` projects used last."""
+def _forget_old(data: config.DataDir, keep: Collection[str] = ()) -> None:
+    """All but those in ``keep`` and the ``KEEP`` others used last."""
 
     def used(folder: Path) -> float:
         try:
@@ -120,12 +120,19 @@ def _forget_old(data: config.DataDir) -> None:
         except OSError:
             return 0.0
 
-    for folder in sorted((p for p in data.tracks.iterdir() if p.is_dir()), key=used, reverse=True)[KEEP:]:
+    others = (p for p in data.tracks.iterdir() if p.is_dir() and p.name not in keep)
+    for folder in sorted(others, key=used, reverse=True)[KEEP:]:
         pathcheck.remove_tree(folder, ignore_errors=True)
 
 
 def _new_project(
-    data: config.DataDir, source: Path, split: dict[str, Path], speakers: list[Path], seconds: float, tag: str | None
+    data: config.DataDir,
+    source: Path,
+    split: dict[str, Path],
+    speakers: list[Path],
+    seconds: float,
+    tag: str | None,
+    keep: Collection[str] = (),
 ) -> dict[str, Any]:
     pid = uuid.uuid4().hex[:12]
     folder = data.tracks / pid
@@ -146,13 +153,16 @@ def _new_project(
     except BaseException:
         pathcheck.remove_tree(folder, ignore_errors=True)
         raise
-    _forget_old(data)
+    _forget_old(data, keep)
     return {"id": pid, "folder": folder, "tracks": tracks, **{k: info[k] for k in ("duration_s", "has_video")}}
 
 
 @method("redub.tracks")
 async def redub_tracks(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
     path = _path(params)
+    keep = params.get("keep") or []
+    if not isinstance(keep, list) or not all(isinstance(pid, str) for pid in keep):
+        raise EngineError("bad_request", "'keep' must be a list of project ids")
     data = config.data_dir(ctx)
     _allowed()
     if not await aio.run_io(installed, data):
@@ -179,7 +189,9 @@ async def redub_tracks(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
             emit.stage("speakers", 0)
             found = await sp.separate_speakers(outs["speech"], workdir, seconds, progress)
             emit.stage("save", 0)
-            project = await aio.run_io(_new_project, data, path, outs, [Path(p) for p in found["files"]], seconds, tag)
+            project = await aio.run_io(
+                _new_project, data, path, outs, [Path(p) for p in found["files"]], seconds, tag, keep
+            )
             elapsed = round(time.time() - t0, 2)
             log.info(
                 "job %s (tracks): %.1fs of %s split into %d tracks in %.1fs on %s",

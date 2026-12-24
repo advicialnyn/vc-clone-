@@ -1,6 +1,7 @@
-use super::{Item, Kind, QueueState, Status, books};
+use super::{Item, Kind, QueueState, Status, books, jobs};
 use crate::engine::path::FullPath;
 use serde::{Deserialize, Serialize, Serializer};
+use serde_json::Value;
 use serde_json::value::RawValue;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -34,16 +35,30 @@ struct Saved<I> {
 
 impl From<Saved<Box<RawValue>>> for File {
     fn from(saved: Saved<Box<RawValue>>) -> File {
+        File::read(saved, |_| true)
+    }
+}
+
+impl File {
+    fn read(saved: Saved<Box<RawValue>>, knows: impl Fn(&RawValue) -> bool) -> File {
         #[derive(Deserialize)]
         struct Id {
             id: u64,
         }
         let ids = saved.items.iter().filter_map(|i| serde_json::from_str::<Id>(i.get()).ok());
         let mut next_id = ids.map(|i| i.id.saturating_add(1)).fold(saved.next_id, u64::max);
-        let (mut texts, mut books, mut kept) = (Vec::new(), Vec::new(), Vec::new());
+        let (mut texts, mut others, mut kept) = (Vec::new(), Vec::new(), Vec::new());
         for raw in saved.items {
+            if !knows(&raw) {
+                kept.push(raw);
+                continue;
+            }
             if let Ok(line) = serde_json::from_str::<books::Line>(raw.get()) {
-                books.push(line.item());
+                others.push(line.item());
+                continue;
+            }
+            if let Some(job) = serde_json::from_str::<jobs::Line>(raw.get()).ok().and_then(jobs::Line::item) {
+                others.push(job);
                 continue;
             }
             match serde_json::from_str::<Item>(raw.get()) {
@@ -51,7 +66,7 @@ impl From<Saved<Box<RawValue>>> for File {
                 _ => kept.push(raw),
             }
         }
-        let items = books::in_order(texts, books, &mut next_id);
+        let items = books::in_order(texts, others, &mut next_id);
         File { version: saved.version, paused: saved.paused, paused_why: saved.paused_why, next_id, items, kept }
     }
 }
@@ -63,20 +78,21 @@ impl Serialize for File {
         enum Line<'a> {
             Known(&'a Item),
             Book(Box<books::Line>),
+            Job(Box<jobs::Line>),
             Kept(&'a RawValue),
         }
-        let known = self.items.iter().filter(|i| i.book.is_none()).map(Line::Known);
+        let known = self.items.iter().filter(|i| i.kind == Kind::Speak).map(Line::Known);
         let before = std::iter::once(None).chain(self.items.iter().map(|i| Some(i.id)));
-        let books = self.items.iter().zip(before).filter_map(|(item, after)| books::Line::of(item, after));
+        let others = self.items.iter().zip(before).filter_map(|(item, after)| {
+            let book = books::Line::of(item, after).map(|line| Line::Book(Box::new(line)));
+            book.or_else(|| jobs::Line::of(item, after).map(|line| Line::Job(Box::new(line))))
+        });
         Saved {
             version: self.version,
             paused: self.paused,
             paused_why: self.paused_why.clone(),
             next_id: self.next_id,
-            items: known
-                .chain(books.map(|line| Line::Book(Box::new(line))))
-                .chain(self.kept.iter().map(|raw| Line::Kept(raw)))
-                .collect(),
+            items: known.chain(others).chain(self.kept.iter().map(|raw| Line::Kept(raw))).collect(),
         }
         .serialize(serializer)
     }
@@ -129,17 +145,30 @@ pub fn open(path: &FullPath, engine_stopped: &str) -> (Option<File>, bool) {
 fn each_result(items: &mut [Item], change: impl Fn(&Path) -> Option<PathBuf>) {
     let paths = items.iter_mut().flat_map(|i| {
         let (source, text) = i.book.as_mut().map(|b| (&mut b.source, &mut b.text)).unzip();
-        [Some(&mut i.path), Some(&mut i.play), source, text]
+        let [file, video, chapters] =
+            i.job.as_mut().map_or([None, None, None], |j| [&mut j.source, &mut j.video, &mut j.text].map(Some));
+        [Some(&mut i.path), Some(&mut i.play), source, text, file, video, chapters]
     });
     for path in paths.flatten().flatten() {
         if let Some(new) = change(path) {
             *path = new;
         }
     }
-    for source in items.iter_mut().filter(|i| i.book.is_some()).filter_map(|i| i.params.get_mut("source")) {
-        if let Some(new) = source.as_str().and_then(|path| change(Path::new(path))) {
-            *source = new.to_string_lossy().into();
+    for params in items.iter_mut().filter(|i| i.kind != Kind::Speak).map(|i| &mut i.params) {
+        for name in ["source", "path"] {
+            change_text(params.get_mut(name), &change);
         }
+        for image in params.get_mut("images").and_then(Value::as_array_mut).into_iter().flatten() {
+            change_text(image.get_mut("path"), &change);
+        }
+    }
+}
+
+fn change_text(path: Option<&mut Value>, change: impl Fn(&Path) -> Option<PathBuf>) {
+    if let Some(path) = path
+        && let Some(new) = path.as_str().and_then(|path| change(Path::new(path)))
+    {
+        *path = new.to_string_lossy().into();
     }
 }
 
@@ -163,17 +192,32 @@ pub fn moved(items: &mut [Item], from: &FullPath, to: &FullPath) {
 fn wait_again(file: File, engine_stopped: &str) -> File {
     let mut queue = QueueState::default();
     queue.load(file);
-    let running: Vec<u64> = queue.items.iter().filter(|i| i.status == Status::Running).map(|i| i.id).collect();
-    for id in running {
-        queue.cut_off(id, engine_stopped.to_owned());
+    let begun =
+        |i: &&Item| i.status == Status::Running || i.job.is_some() && i.status == Status::Waiting && i.starts > 0;
+    let begun: Vec<(u64, bool)> = queue.items.iter().filter(begun).map(|i| (i.id, i.job.is_some())).collect();
+    for (id, job) in begun {
+        if job {
+            queue.app_closed(id);
+        } else {
+            queue.cut_off(id, engine_stopped.to_owned());
+        }
     }
     queue.file()
 }
 
+static NEWEST: Mutex<Option<(Place, File)>> = Mutex::new(None);
+static WRITING: Mutex<()> = Mutex::new(());
+
+pub fn save_last(place: Place, file: File) {
+    let _one = WRITING.lock().unwrap_or_else(|e| e.into_inner());
+    NEWEST.lock().unwrap_or_else(|e| e.into_inner()).take();
+    if let Err(e) = save(&place, file) {
+        eprintln!("mimvox: the queue could not be saved: {e}");
+    }
+}
+
 /// Two writes at once would share one `.part` file, and an older queue could land last.
 pub fn save_in_background(place: Place, file: File, failed: impl FnOnce() + Send + 'static) {
-    static NEWEST: Mutex<Option<(Place, File)>> = Mutex::new(None);
-    static WRITING: Mutex<()> = Mutex::new(());
     *NEWEST.lock().unwrap_or_else(|e| e.into_inner()) = Some((place, file));
     std::thread::spawn(move || {
         let _one = WRITING.lock().unwrap_or_else(|e| e.into_inner());
@@ -210,8 +254,8 @@ pub(super) fn save(place: &Place, mut file: File) -> io::Result<()> {
 
 /// Before the queue that names them, so it never names a text that is not there.
 fn write_texts(folder: &FullPath, items: &[Item]) -> io::Result<()> {
-    for book in items.iter().filter_map(|i| i.book.as_ref()) {
-        let (Some(chapters), Some(text)) = (&book.chapters, &book.text) else { continue };
+    for texts in items.iter().filter_map(Item::texts) {
+        let (Some(chapters), Some(text)) = texts else { continue };
         let text = folder.resolve(text)?;
         if !text.is_file() {
             folder.join(books::TEXTS).create_dir_all()?;
@@ -227,7 +271,7 @@ fn delete_texts(folder: &FullPath, items: &[Item]) {
         return;
     }
     let Ok(files) = folder.join(books::TEXTS).read_dir() else { return };
-    let texts = items.iter().filter_map(|i| i.book.as_ref()?.text.as_ref());
+    let texts = items.iter().filter_map(|i| i.texts()?.1);
     let wanted: Vec<FullPath> = texts.filter_map(|text| folder.resolve(text).ok()).collect();
     for (file, _) in files.filter(|(file, _)| !wanted.contains(file)) {
         let _ = file.remove_file();
@@ -235,7 +279,7 @@ fn delete_texts(folder: &FullPath, items: &[Item]) {
 }
 
 #[cfg(test)]
-pub(super) struct Folder(FullPath);
+pub(in crate::ui) struct Folder(FullPath);
 
 #[cfg(test)]
 impl Folder {
@@ -257,6 +301,26 @@ impl Folder {
     pub fn write(&self, text: &str) {
         self.path().write(text).unwrap();
     }
+}
+
+/// An app that knows only texts and books has the file for a while. Gives the queue as it was there.
+#[cfg(test)]
+pub(in crate::ui) fn by_the_released_version(folder: &Folder, change: impl Fn(&mut QueueState)) -> QueueState {
+    #[derive(Deserialize)]
+    struct Named {
+        #[serde(default)]
+        kind: Option<String>,
+    }
+    let knows = |raw: &RawValue| {
+        let kind = serde_json::from_str::<Named>(raw.get()).ok().and_then(|n| n.kind);
+        kind.is_none_or(|kind| ["speak", "book"].contains(&kind.as_str()))
+    };
+    let saved = serde_json::from_str(&folder.path().read_to_string().unwrap()).unwrap();
+    let mut q = QueueState::default();
+    q.load(wait_again(File::read(saved, knows), "stopped"));
+    change(&mut q);
+    folder.write(&serde_json::to_string(&q.file()).unwrap());
+    q
 }
 
 #[cfg(test)]
@@ -357,6 +421,51 @@ mod tests {
         let file = file.unwrap();
         assert_eq!((file.items.iter().map(|i| i.id).collect::<Vec<_>>(), raw(&file.kept)), (vec![2, c], kept()));
         assert_eq!((file.next_id, unreadable), (43, false));
+    }
+
+    #[test]
+    fn the_released_version_writes_back_every_kind_it_does_not_know() {
+        let folder = Folder::new("every-kind");
+        let mut q = QueueState::default();
+        q.add(new("a"), 1.0);
+        let step = |step, name: &str| books::NewBook { step, id: Some("b-1".into()), ..books::tests::book(name) };
+        q.put_book(step(books::Step::Resume, "B"), 2.0);
+        q.put_book(step(books::Step::Reread, "B"), 3.0);
+        let awaits = [("women".to_owned(), books::Awaited::default())].into();
+        q.put_book(books::NewBook { awaits, ..books::tests::book("C") }, 4.0);
+        let jobs = [
+            (Kind::Dub, "redub.dub"),
+            (Kind::Train, "train.start"),
+            (Kind::Design, "voices.design"),
+            (Kind::Cast, "book.cast"),
+            (Kind::Role, "voices.design"),
+        ];
+        for (kind, method) in jobs {
+            q.add_job(jobs::NewJob { kind, method, ..jobs::tests::job("J") }, 5.0);
+        }
+        folder.write(&serde_json::to_string(&q.file()).unwrap());
+        let lines = || -> Vec<String> {
+            let text = folder.path().read_to_string().unwrap();
+            let saved: Saved<Box<RawValue>> = serde_json::from_str(&text).unwrap();
+            saved.items.iter().map(|raw| raw.get().to_owned()).collect()
+        };
+        let kind = |line: &String| serde_json::from_str::<Value>(line).unwrap()["kind"].as_str().unwrap().to_owned();
+        let before = lines();
+        let kinds: Vec<String> = before.iter().map(kind).collect();
+        let others = ["book_more", "book_voices", "dub", "train", "design", "cast", "role"];
+        assert_eq!(
+            (&kinds[..2], &kinds[2..]),
+            (&["speak".to_owned(), "book".to_owned()][..], &others.map(str::to_owned)[..])
+        );
+
+        let there = by_the_released_version(&folder, |q| _ = q.add(new("f"), 6.0));
+        assert_eq!(there.items.iter().map(|i| i.id).collect::<Vec<_>>(), [1, 2, 10], "above the ids it keeps");
+        let after = lines();
+        assert_eq!(after.iter().take(3).map(kind).collect::<Vec<_>>(), ["speak", "speak", "book"]);
+        assert_eq!(after[3..], before[2..]);
+        let back = open(&folder.path(), "").0.unwrap();
+        assert_eq!(back.items.iter().map(|i| i.id).collect::<Vec<_>>(), (1..=10).collect::<Vec<_>>());
+        assert_eq!((back.kept.len(), back.next_id), (0, 11));
     }
 
     #[test]

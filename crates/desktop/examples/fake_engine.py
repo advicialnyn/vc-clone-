@@ -467,7 +467,7 @@ def train_job(voice, job, start_epoch, total):
             return
         pct = 15 + 80 * epoch / total
         progress = {"stage": "train", "epoch": epoch, "total_epochs": total, "pct": pct, "eta_s": None}
-        send({"event": "train.progress", "job": job, "data": progress})
+        send({"event": "train.progress", "job": job, "data": {"voice_id": voice["id"], **progress}})
     TRAINING.pop(voice["id"], None)
     voice.update(trained=True, trained_epochs=total, training_paused=None)
     send({"event": "train.done", "job": job, "data": {"voice_id": voice["id"], "epochs": total, "elapsed_s": 1.0}})

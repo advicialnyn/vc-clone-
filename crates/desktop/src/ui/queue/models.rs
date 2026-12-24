@@ -1,4 +1,4 @@
-use super::{Accent, Item, New, Status};
+use super::{Accent, Item, Kind, New, Status};
 use crate::engine::protocol::{NativeVoice, Quality};
 use crate::i18n::{t, tf};
 use crate::state::{AppState, Screen};
@@ -51,13 +51,16 @@ pub(in crate::ui) fn others_need_its_model(s: &AppState, id: u64, used: Option<&
     }
     let Some((lang, model, exact_stress)) = s.queue.get(id).map(choice) else { return false };
     let short = used.map_or_else(|| speak::read_by(s, lang, model, exact_stress), str::to_owned);
-    let mut others = s.queue.items.iter().filter(|i| i.id != id && i.status == Status::Waiting).map(choice).peekable();
-    let needs_it = |(lang, model, exact_stress)| !speak::read_without(s, lang, model, exact_stress, &short);
+    let mut others = s.queue.items.iter().filter(|i| i.id != id && i.status == Status::Waiting).peekable();
+    let needs_it = |i: &Item| {
+        let (lang, model, exact_stress) = choice(i);
+        i.job.is_none() && !speak::read_without(s, lang, model, exact_stress, &short)
+    };
     others.peek().is_some() && others.all(needs_it)
 }
 
 pub(super) fn has_chip(s: &AppState, item: &Item) -> bool {
-    item.book.is_none()
+    item.kind == Kind::Speak
         && can_change(item)
         && (speak::has_model_choice(s, speak::holos_speaks(s, &item.lang)) || model_gone(s, item))
 }
@@ -196,7 +199,7 @@ impl Choice {
 }
 
 fn again(s: &mut AppState, id: u64, model: &str) {
-    s.queue.clearing = false;
+    s.queue.asks = None;
     let Some(item) = s.queue.get(id).filter(|item| item.status == Status::Done).cloned() else { return };
     if cannot_add(s, &item).is_some() || licence::asks_origin(s, &item.voice_id, licence::Pick::Nothing) {
         return;
@@ -207,7 +210,7 @@ fn again(s: &mut AppState, id: u64, model: &str) {
 }
 
 fn change(s: &mut AppState, id: u64, model: &str) {
-    s.queue.clearing = false;
+    s.queue.asks = None;
     let Some(item) = s.queue.get(id).filter(|item| can_change(item)).cloned() else { return };
     if chosen(s, &item) == model || no_voice(s, &item).is_some() {
         return;
@@ -342,6 +345,18 @@ mod tests {
             let params = &s.queue.get(id).unwrap().params;
             assert_eq!((&params["accent"], &params["native_voice"]), (&json!("native-us"), &json!(speaker)));
         }
+    }
+
+    #[test]
+    fn another_model_still_says_the_words_of_normox() {
+        let mut s = app();
+        let id = generated(&mut s, "en", "omnivoice");
+        s.queue.change(id, |i| i.params["spoken"] = json!("five kilometers"));
+        change(&mut s, id, "zonos");
+        s.queue.change(id, |i| i.status = Status::Done);
+        again(&mut s, id, "dots");
+        assert_eq!(s.queue.items.len(), 2);
+        assert!(s.queue.items.iter().all(|i| i.params["spoken"] == "five kilometers"));
     }
 
     #[test]

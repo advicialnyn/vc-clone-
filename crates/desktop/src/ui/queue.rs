@@ -1,4 +1,5 @@
 pub mod books;
+pub mod jobs;
 pub mod listen;
 pub(super) mod models;
 pub mod store;
@@ -6,7 +7,7 @@ pub mod view;
 
 use super::components::Tone;
 use super::shell::{self, EngineStatus};
-use super::{book, events, history, modules, playbar, receiver, speak};
+use super::{book, events, history, modules, playbar, receiver, redub, speak, train};
 use crate::engine::EngineMsg;
 use crate::engine::path::FullPath;
 use crate::engine::protocol::NativeVoice;
@@ -24,7 +25,6 @@ pub const KEEP_FINISHED: usize = 500;
 pub enum Status {
     Waiting,
     Running,
-    /// Only a book can be.
     Paused,
     Done,
     Failed,
@@ -43,7 +43,21 @@ pub enum Kind {
     #[default]
     Speak,
     Book,
+    /// A job of the Edit tab.
+    Dub,
+    Train,
+    /// A take of the Design tab.
+    Design,
+    /// The search for who speaks in a book.
+    Cast,
+    /// A new voice for a role of a book.
+    Role,
 }
+
+/// The engine does not say when a take of another program is made.
+const ASK_AGAIN_S: f64 = 10.0;
+/// A model loads in minutes even from a slow disk: one still loading after half an hour never will.
+const LOADING_LIMIT_S: f64 = 1800.0;
 
 /// Speak's choice of the English accent, which `params` leave out where it does not apply.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -90,6 +104,8 @@ pub struct Item {
     pub error: Option<String>,
     #[serde(skip)]
     pub book: Option<books::Book>,
+    #[serde(skip)]
+    pub job: Option<jobs::Job>,
 }
 
 pub struct New {
@@ -126,14 +142,31 @@ pub struct QueueState {
     /// Items from this id on were added after the file was read.
     first_new: u64,
     refused: bool,
+    /// When a refused item is tried again even if the engine says nothing, on the app clock.
+    ask_at: Option<f64>,
+    loading: Option<Loading>,
     /// The view asks before it clears the finished items.
-    clearing: bool,
+    asks: Option<Ask>,
     menu: Option<models::Menu>,
     /// The item whose whole text shows.
     open_row: Option<u64>,
     /// The last item the player played; `None` is before the first item.
     pub cursor: Option<u64>,
     pub(super) play_req: Option<listen::PlayReq>,
+}
+
+/// The item that waits for a model, on the app clock.
+struct Loading {
+    item: u64,
+    since: f64,
+    asked: f64,
+}
+
+/// What the tab asks before it removes something.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Ask {
+    Clear,
+    Remove(u64),
 }
 
 impl Default for QueueState {
@@ -149,7 +182,9 @@ impl Default for QueueState {
             place: None,
             first_new: 0,
             refused: false,
-            clearing: false,
+            ask_at: None,
+            loading: None,
+            asks: None,
             menu: None,
             open_row: None,
             cursor: None,
@@ -162,6 +197,15 @@ impl Item {
     /// JSON does not keep the last digit of `added`.
     fn same(&self, other: &Item) -> bool {
         self.id == other.id && self.text == other.text && (self.added - other.added).abs() < 0.001
+    }
+
+    /// Made, and not used yet: nothing but Remove takes it off the list.
+    pub fn needed(&self) -> bool {
+        self.job.as_ref().is_some_and(|job| job.needed)
+    }
+
+    fn can_go(&self) -> bool {
+        self.status.finished() && !self.needed()
     }
 }
 
@@ -190,6 +234,7 @@ impl QueueState {
             made_by: None,
             error: None,
             book: None,
+            job: None,
         });
         self.dirty = true;
         id
@@ -211,7 +256,7 @@ impl QueueState {
         self.items.iter().find(|i| i.status == status).map(|i| i.id)
     }
 
-    /// What waits or is being made; a paused book holds nothing up.
+    /// What waits or is being made; a paused item holds nothing up.
     pub fn open(&self) -> usize {
         self.items.iter().filter(|i| matches!(i.status, Status::Waiting | Status::Running)).count()
     }
@@ -303,16 +348,21 @@ impl QueueState {
         }
     }
 
-    /// The app or the engine stopped. A book that was being read is paused, as the engine keeps it.
+    /// The app or the engine stopped. What the engine keeps, to go on from later, is paused.
     pub fn cut_off(&mut self, id: u64, why: String) {
         if self.get(id).and_then(|i| i.book.as_ref()).is_some_and(|b| b.begun) {
             self.book_paused(id, true);
+        } else if self.get(id).is_some_and(Item::goes_on) {
+            self.change(id, |i| (i.status, i.starts) = (Status::Paused, 0));
         } else {
             self.interrupted(id, why);
         }
     }
 
     pub fn retry(&mut self, id: u64) {
+        if self.get(id).is_some_and(Item::is_interrupted) {
+            return self.go_on(id);
+        }
         let again = |i: &Item| i.id == id && matches!(i.status, Status::Failed | Status::Stopped);
         let Some(at) = self.items.iter().position(again) else { return };
         self.play_again(id);
@@ -340,7 +390,7 @@ impl QueueState {
     }
 
     pub fn clear_finished(&mut self) {
-        self.keep(|i| !i.status.finished());
+        self.keep(|i| !i.can_go());
     }
 
     pub fn set_paused(&mut self, on: bool) {
@@ -377,7 +427,9 @@ impl QueueState {
             place: self.place.take(),
             first_new: self.first_new,
             refused: self.refused,
-            clearing: false,
+            ask_at: self.ask_at,
+            loading: self.loading.take(),
+            asks: None,
             menu: None,
             open_row: None,
             cursor,
@@ -386,7 +438,7 @@ impl QueueState {
     }
 
     /// True when it read a queue. The folder in use can change without a restart: in onboarding, or when the data moves.
-    fn follow(&mut self, data_dir: &FullPath, path: impl FnOnce() -> Option<FullPath>) -> bool {
+    pub(super) fn follow(&mut self, data_dir: &FullPath, path: impl FnOnce() -> Option<FullPath>) -> bool {
         let here = self.place.as_ref().is_some_and(|place| place.path.parent().as_ref() == Some(data_dir));
         if self.loaded && here && !self.dirty {
             return false;
@@ -406,6 +458,11 @@ impl QueueState {
         let place = self.place.clone().filter(|place| place.path == path)?;
         self.dirty = false;
         Some((place, self.file()))
+    }
+
+    /// The question about removing goes when the user does something else.
+    pub fn stop_asking(&mut self) {
+        self.asks = None;
     }
 
     pub fn not_saved(&mut self) {
@@ -437,7 +494,11 @@ impl QueueState {
         let added = !new.is_empty();
         let cursor = self.cursor.filter(|id| new.iter().any(|i| i.id == *id));
         if added {
-            file.items.iter_mut().for_each(|i| i.id += self.next_id);
+            file.items.iter_mut().for_each(|i| {
+                i.id += self.next_id;
+                let awaits = i.book.iter_mut().flat_map(|b| b.awaits.values_mut());
+                awaits.for_each(|awaited| awaited.item += self.next_id);
+            });
             file.next_id += self.next_id;
             let by_user = file.paused && file.paused_why.is_none() || self.paused && self.paused_why.is_none();
             file.paused |= self.paused;
@@ -453,6 +514,20 @@ impl QueueState {
     pub fn refuse(&mut self, id: u64) {
         self.put_back(id);
         self.refused = true;
+    }
+
+    /// The engine says that a model still loads. False once that takes too long to believe.
+    pub fn still_loads(&mut self, id: u64, now: f64) -> bool {
+        let same = self.loading.take().filter(|l| l.item == id && now - l.asked < 6.0 * ASK_AGAIN_S);
+        let since = same.map_or(now, |l| l.since);
+        let waits = now - since < LOADING_LIMIT_S;
+        self.loading = waits.then_some(Loading { item: id, since, asked: now });
+        waits
+    }
+
+    /// The engine has just said so of an item, whatever its status shows.
+    fn waits_for_loading(&self) -> bool {
+        self.refused && self.loading.is_some()
     }
 
     fn change(&mut self, id: u64, change: impl FnOnce(&mut Item)) {
@@ -495,10 +570,14 @@ impl QueueState {
         self.dirty |= self.items.len() != before;
     }
 
+    fn full(&self) -> bool {
+        self.items.iter().filter(|i| i.can_go()).count() >= KEEP_FINISHED
+    }
+
     fn drop_oldest_finished(&mut self) {
-        let mut extra = self.items.iter().filter(|i| i.status.finished()).count().saturating_sub(KEEP_FINISHED);
+        let mut extra = self.items.iter().filter(|i| i.can_go()).count().saturating_sub(KEEP_FINISHED);
         self.keep(|i| {
-            let drop = extra > 0 && i.status.finished();
+            let drop = extra > 0 && i.can_go();
             extra -= usize::from(drop);
             !drop
         });
@@ -522,14 +601,18 @@ pub(super) fn say_added(s: &mut AppState) {
     shell::toast(s, Tone::Neutral, tf("queue.added", &[("n", &waiting)]));
 }
 
-/// The queue plays no books, so one of them does not keep a text from being the next to play.
+/// The queue plays only texts, so nothing else keeps a text from being the next to play.
 fn no_texts(s: &AppState) -> bool {
-    let open = |i: &Item| i.book.is_none() && matches!(i.status, Status::Waiting | Status::Running);
+    let open = |i: &Item| i.kind == Kind::Speak && matches!(i.status, Status::Waiting | Status::Running);
     !s.queue.items.iter().any(open)
 }
 
 pub fn retry(s: &mut AppState, id: u64) {
+    if !s.queue.get(id).is_some_and(|item| jobs::not_again(s, item).is_none()) {
+        return;
+    }
     let alone = no_texts(s);
+    book::samples::asked_again(s, id);
     s.queue.retry(id);
     if alone && !no_texts(s) {
         play_last_next(s);
@@ -582,12 +665,13 @@ pub fn pump(s: &mut AppState) -> bool {
         let started = match item.kind {
             Kind::Speak => speak::start(s, &item),
             Kind::Book => book::turn::begin(s, &item),
+            kind => jobs::maker(kind).is_some_and(|maker| (maker.begin)(s, &item)),
         };
         if started {
             s.queue.started(item.id);
             return true;
         }
-        // A book that cannot be read has failed by now, and the next item gets the turn.
+        // An item that cannot be made has failed by now, and the next one gets the turn.
         if s.queue.first_waiting() == Some(item.id) {
             break;
         }
@@ -596,9 +680,27 @@ pub fn pump(s: &mut AppState) -> bool {
     changed
 }
 
+/// Written before it returns: the app is about to close.
+pub fn save_now(s: &mut AppState) {
+    let own = s.queue.place.as_ref().map(|place| place.path.clone());
+    let path = || if s.shell.scripted() { own } else { store::path() };
+    if let Some((place, file)) = s.queue.take_save(path) {
+        store::save_last(place, file);
+    }
+}
+
+pub fn asks_again_at(s: &AppState) -> Option<f64> {
+    s.queue.ask_at
+}
+
 pub fn settle(s: &mut AppState) -> bool {
-    let read = !s.shell.scripted() && s.queue.follow(&s.shell.data_dir, store::path);
+    let mut read = !s.shell.scripted() && s.queue.follow(&s.shell.data_dir, store::path);
+    read |= train::turn::listed(s);
+    if s.queue.ask_at.is_some_and(|at| at <= s.shell.now) {
+        s.queue.refused = false;
+    }
     let started = pump(s);
+    s.queue.ask_at = s.queue.refused.then(|| s.queue.ask_at.unwrap_or(s.shell.now + ASK_AGAIN_S));
     if !s.shell.scripted()
         && let Some((place, file)) = s.queue.take_save(store::path)
     {
@@ -610,6 +712,10 @@ pub fn settle(s: &mut AppState) -> bool {
 pub fn on_engine(s: &mut AppState, msg: &EngineMsg) {
     if matches!(msg, EngineMsg::Event(_) | EngineMsg::Ready(_)) {
         s.queue.refused = false;
+    }
+    let ends = |ev: &crate::engine::protocol::Event| !ev.event.ends_with("progress");
+    if s.queue.full() && matches!(msg, EngineMsg::Event(ev) if ends(ev)) {
+        redub::turn::keep_lines(s);
     }
 }
 
@@ -1000,17 +1106,59 @@ mod run_tests {
         }
     }
 
+    /// Seconds until the item fails, while the engine refuses it for `reason`; `None` when it still waits after a day.
+    fn gives_up_after(s: &mut AppState, a: u64, reason: &str) -> Option<f64> {
+        let start = s.shell.now;
+        while s.shell.now - start < 86400.0 {
+            settle(s);
+            let asked = asked(s).len() as u64;
+            if s.queue.running().is_some() {
+                answer(s, asked, Err(refusal("not_ready", Some(reason))));
+            }
+            if status(s, a) == Status::Failed {
+                return Some(s.shell.now - start);
+            }
+            s.shell.now += 5.0;
+        }
+        None
+    }
+
     #[test]
-    fn a_loading_the_app_knows_nothing_of_fails_the_item() {
-        for rvc in ["ready", "missing"] {
-            let mut s = engine("ready", rvc);
+    fn a_model_that_loads_is_waited_for_far_longer_than_any_loads_and_not_for_ever() {
+        for (tts, rvc) in [("ready", "ready"), ("ready", "missing"), ("loading", "ready")] {
+            let mut s = engine(tts, rvc);
             let (a, b) = (add(&mut s, new("a")), add(&mut s, new("b")));
+            let gave_up = gives_up_after(&mut s, a, "loading").unwrap();
+            assert!((1800.0..1900.0).contains(&gave_up), "{tts} {rvc}: {gave_up}");
+            assert_eq!(s.queue.get(a).unwrap().error, Some(t("speak.still_loading")));
+            assert_eq!(s.shell.toasts.last().unwrap().text, t("speak.still_loading"));
+            s.queue.stopped(b);
+            s.queue.retry(a);
+            assert!(gives_up_after(&mut s, a, "loading").unwrap() >= 1800.0, "Try again waits as long");
+        }
+    }
+
+    #[test]
+    fn a_training_that_the_app_knows_of_is_waited_for_to_its_end() {
+        let mut s = engine("paused", "ready");
+        let a = add(&mut s, new("a"));
+        assert_eq!(gives_up_after(&mut s, a, "paused"), None);
+        let mut s = engine("ready", "ready");
+        let a = add(&mut s, new("a"));
+        assert!(gives_up_after(&mut s, a, "paused").unwrap() >= 1800.0);
+    }
+
+    #[test]
+    fn two_loadings_apart_are_not_one_long_one() {
+        let mut s = engine("ready", "ready");
+        let a = add(&mut s, new("a"));
+        for _ in 0..3 {
             pump(&mut s);
-            answer(&mut s, 1, Err(refusal("not_ready", Some("loading"))));
-            let item = s.queue.get(a).unwrap();
-            assert_eq!((item.status, item.error.clone()), (Status::Failed, Some(t("speak.still_loading"))), "{rvc}");
-            assert!(pump(&mut s));
-            assert_eq!(s.queue.running(), Some(b));
+            let asked = asked(&s).len() as u64;
+            answer(&mut s, asked, Err(refusal("not_ready", Some("loading"))));
+            assert_eq!(status(&s, a), Status::Waiting);
+            s.shell.now += 1000.0;
+            s.queue.refused = false;
         }
     }
 

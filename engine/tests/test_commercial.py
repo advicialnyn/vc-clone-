@@ -1137,12 +1137,15 @@ def test_a_training_stores_what_the_model_learned_from(ctx, tmp_path):
     (applio / "core.py").write_text(APPLIO)
     ctx.runtime["paths"]["applio"], ctx.runtime["python"]["rvc"] = str(applio), sys.executable
     ctx.cancelled = lambda job: False
+    said = []
+    ctx.emit = lambda event, data, job=None: said.append((event, data.get("voice_id")))
 
     def train():
         asyncio.run(training._train(ctx, "job-1", training._Run(), voice["id"], vdir, 3, 40.0, 0.0, None))
         return meta_of(ctx, voice)
 
     meta = train()
+    assert set(said) == {("train.progress", voice["id"]), ("train.done", voice["id"])}
     assert meta["trained"] is True and meta["trained_on"] == "unknown"
     store.dataset_remove(ctx, {"voice_id": voice["id"], "part_index": 2})
     assert described(ctx, voice)["not_commercial"] is True

@@ -781,6 +781,8 @@ pub struct RedubSegmentIn {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct TrainProgress {
     #[serde(default)]
+    pub voice_id: String,
+    #[serde(default)]
     pub stage: TrainStage,
     #[serde(default, deserialize_with = "de::u32_or_zero")]
     pub epoch: u32,

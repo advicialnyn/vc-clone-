@@ -1,7 +1,7 @@
 use super::{Item, Kind, QueueState, Status};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -31,6 +31,14 @@ impl Step {
     }
 }
 
+/// The sample that a role's voice is made from.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Awaited {
+    pub item: u64,
+    /// The voice, once the item has made it.
+    pub voice: Option<String>,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Book {
     pub step: Step,
@@ -44,8 +52,18 @@ pub struct Book {
     pub begun: bool,
     pub interrupted: bool,
     pub audio_s: f32,
+    /// By role, the voices that were still to be made when the book was added.
+    pub awaits: BTreeMap<String, Awaited>,
+    /// Of the chapters to read again and of new ones: their numbers in the file's list, which may have more chapters
+    /// than the book.
+    pub numbers: Vec<u32>,
     /// What a later version wrote.
     other: Map<String, Value>,
+}
+
+/// The file of an item's `chapters`, in the data folder.
+pub(super) fn text_file(id: u64, now_unix: f64) -> PathBuf {
+    format!("{TEXTS}/{id}-{:.0}.json", now_unix * 1000.0).into()
 }
 
 pub struct NewBook {
@@ -60,12 +78,30 @@ pub struct NewBook {
     pub params: Value,
     pub chapters: Option<Value>,
     pub audio_s: f32,
+    pub awaits: BTreeMap<String, Awaited>,
+    pub numbers: Vec<u32>,
 }
 
 #[derive(Serialize, Deserialize)]
 enum BookKind {
     #[serde(rename = "book")]
     Book,
+    /// A kind of its own: an app that knows only `book` would read it in the wrong voices.
+    #[serde(rename = "book_voices")]
+    AwaitsVoices,
+    /// A kind of its own too: an app that knows one item for each book gives this one the events of the other.
+    #[serde(rename = "book_more")]
+    More,
+}
+
+impl BookKind {
+    fn of(book: &Book) -> BookKind {
+        match book.step {
+            Step::Add | Step::Reread => BookKind::More,
+            Step::Start | Step::Resume if book.awaits.is_empty() => BookKind::Book,
+            Step::Start | Step::Resume => BookKind::AwaitsVoices,
+        }
+    }
 }
 
 #[derive(Serialize, Deserialize)]
@@ -105,6 +141,10 @@ pub(super) struct Line {
     elapsed_s: Option<f32>,
     #[serde(default)]
     error: Option<String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    awaits: BTreeMap<String, Awaited>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    numbers: Vec<u32>,
     #[serde(flatten)]
     other: Map<String, Value>,
 }
@@ -115,7 +155,7 @@ impl Line {
         let (book, i) = (item.book.clone()?, item.clone());
         Some(Line {
             id: i.id,
-            kind: BookKind::Book,
+            kind: BookKind::of(&book),
             status: i.status,
             added: i.added,
             after: Some(after.unwrap_or(0)),
@@ -136,11 +176,18 @@ impl Line {
             duration_s: i.duration_s,
             elapsed_s: i.elapsed_s,
             error: i.error,
+            awaits: book.awaits,
+            numbers: book.numbers,
             other: book.other,
         })
     }
 
-    pub fn item(self) -> (Item, Option<u64>) {
+    pub fn item(mut self) -> (Item, Option<u64>) {
+        // Trial builds named the roles here, without the items that make their voices.
+        let noted = self.params.as_object_mut().and_then(|p| p.remove("await_voices")).filter(|_| !self.begun);
+        for role in noted.iter().flat_map(|roles| roles.as_array()).flatten().filter_map(Value::as_str) {
+            self.awaits.entry(role.to_owned()).or_default();
+        }
         let book = Book {
             step: self.method,
             id: self.book,
@@ -150,6 +197,8 @@ impl Line {
             begun: self.begun,
             interrupted: self.interrupted,
             audio_s: self.audio_s,
+            awaits: self.awaits,
+            numbers: self.numbers,
             other: self.other,
         };
         let item = Item {
@@ -173,32 +222,33 @@ impl Line {
             made_by: None,
             error: self.error,
             book: Some(book),
+            job: None,
         };
         (item, self.after)
     }
 }
 
-/// Puts the books among the texts by the item each one follows, or by when it was added if that item is gone. An id
+/// Puts the others among the texts by the item each one follows, or by when it was added if that item is gone. An id
 /// that comes twice stays with the first item that has it.
-pub(super) fn in_order(texts: Vec<Item>, mut books: Vec<(Item, Option<u64>)>, next_id: &mut u64) -> Vec<Item> {
+pub(super) fn in_order(texts: Vec<Item>, mut others: Vec<(Item, Option<u64>)>, next_id: &mut u64) -> Vec<Item> {
     struct Placed {
         id: u64,
         follows: Option<u64>,
         item: Item,
     }
     let mut placed: Vec<Placed> = texts.into_iter().map(|item| Placed { id: item.id, follows: None, item }).collect();
-    books.sort_by(|(a, _), (b, _)| a.added.total_cmp(&b.added).then(a.id.cmp(&b.id)));
-    while !books.is_empty() {
+    others.sort_by(|(a, _), (b, _)| a.added.total_cmp(&b.added).then(a.id.cmp(&b.id)));
+    while !others.is_empty() {
         let place = |after: Option<u64>| match after? {
             0 => Some(0),
             id => placed.iter().position(|p| p.id == id).map(|at| at + 1),
         };
-        let known = books.iter().enumerate().find_map(|(n, (_, after))| place(*after).map(|at| (n, at)));
+        let known = others.iter().enumerate().find_map(|(n, (_, after))| place(*after).map(|at| (n, at)));
         let (n, mut at) = known.unwrap_or_else(|| {
-            let added = books[0].0.added;
+            let added = others[0].0.added;
             (0, placed.iter().rposition(|p| p.item.added <= added).map_or(0, |at| at + 1))
         });
-        let (item, after) = books.remove(n);
+        let (item, after) = others.remove(n);
         let follows = after.filter(|_| known.is_some());
         while follows.is_some() && placed.get(at).is_some_and(|p| p.follows == follows) {
             at += 1;
@@ -207,8 +257,8 @@ pub(super) fn in_order(texts: Vec<Item>, mut books: Vec<(Item, Option<u64>)>, ne
     }
     let mut items: Vec<Item> = placed.into_iter().map(|p| p.item).collect();
     let mut seen = HashSet::new();
-    for kind in [Kind::Speak, Kind::Book] {
-        for item in items.iter_mut().filter(|i| i.kind == kind) {
+    for texts in [true, false] {
+        for item in items.iter_mut().filter(|i| (i.kind == Kind::Speak) == texts) {
             if !seen.insert(item.id) {
                 item.id = *next_id;
                 *next_id = next_id.saturating_add(1);
@@ -220,6 +270,41 @@ pub(super) fn in_order(texts: Vec<Item>, mut books: Vec<(Item, Option<u64>)>, ne
 }
 
 impl Item {
+    /// Its `chapters`, and the file that holds them.
+    pub(super) fn texts(&self) -> Option<(Option<&Arc<Value>>, Option<&PathBuf>)> {
+        match (&self.book, &self.job) {
+            (Some(book), _) => Some((book.chapters.as_ref(), book.text.as_ref())),
+            (_, Some(job)) => Some((job.chapters.as_ref(), job.text.as_ref())),
+            _ => None,
+        }
+    }
+
+    /// Chapters to read again, once the book is not being read: the book has another item for its reading.
+    pub fn reads_again(&self) -> bool {
+        self.unbegun(Step::Reread) && matches!(self.status, Status::Waiting | Status::Paused)
+    }
+
+    /// It has something to read that the rest of its book does not bring: chapters again, or new ones.
+    pub fn reads_more(&self) -> bool {
+        let new = self.unbegun(Step::Add) && matches!(self.status, Status::Waiting | Status::Paused);
+        self.reads_again() || new
+    }
+
+    fn unbegun(&self, step: Step) -> bool {
+        self.book.as_ref().is_some_and(|b| b.step == step && !b.begun)
+    }
+
+    /// It ended before its chapters were read, and only Try again or a new request for them brings them back.
+    fn left_unread(&self, new: &NewBook) -> bool {
+        let asked_anew = match new.step {
+            Step::Add => self.unbegun(Step::Add),
+            Step::Reread => self.unbegun(Step::Reread) && self.params["chapters"] == new.params["chapters"],
+            Step::Start | Step::Resume => false,
+        };
+        let more = self.unbegun(Step::Add) || self.unbegun(Step::Reread);
+        more && matches!(self.status, Status::Failed | Status::Stopped) && !asked_anew
+    }
+
     fn is_book(&self, id: Option<&str>, source: Option<&Path>) -> bool {
         self.book.as_ref().is_some_and(|b| match (b.id.as_deref(), id) {
             (Some(own), Some(id)) => own == id,
@@ -232,12 +317,15 @@ impl QueueState {
     /// Adds a book, or puts it back in line: its earlier item goes, and a paused one runs next.
     pub fn put_book(&mut self, new: NewBook, now_unix: f64) -> u64 {
         let another = |i: &Item| new.id.is_none() && i.book.as_ref().is_some_and(|b| b.id.is_some());
-        let of_it = |i: &Item| i.is_book(new.id.as_deref(), new.source.as_deref()) && !another(i);
-        let paused = self.items.iter().find(|i| of_it(i) && i.status == Status::Paused).map(|i| i.id);
-        self.keep(|i| !(of_it(i) && (i.status.finished() || i.status == Status::Paused)));
+        let stays = |i: &Item| i.reads_again() || new.step == Step::Resume && i.reads_more() || i.left_unread(&new);
+        let of_it = |i: &Item| i.is_book(new.id.as_deref(), new.source.as_deref()) && !another(i) && !stays(i);
+        // A paused book stays as it is until its chapters are read again.
+        let held = |i: &Item| of_it(i) && i.status == Status::Paused && new.step != Step::Reread;
+        let paused = self.items.iter().find(|i| held(i)).map(|i| i.id);
+        self.keep(|i| !(held(i) || of_it(i) && i.status.finished()));
         let id = paused.unwrap_or(self.next_id);
         self.next_id = self.next_id.max(id + 1);
-        let text = new.chapters.is_some().then(|| format!("{TEXTS}/{id}-{:.0}.json", now_unix * 1000.0).into());
+        let text = new.chapters.is_some().then(|| text_file(id, now_unix));
         self.items.push(Item {
             id,
             kind: Kind::Book,
@@ -267,8 +355,11 @@ impl QueueState {
                 begun: false,
                 interrupted: false,
                 audio_s: new.audio_s,
+                awaits: new.awaits,
+                numbers: new.numbers,
                 other: Map::new(),
             }),
+            job: None,
         });
         self.dirty = true;
         if paused.is_some() {
@@ -293,24 +384,109 @@ impl QueueState {
         self.book_begun(id, book);
     }
 
-    /// The item of a book, by the engine's id or, before the book has one, by its file.
+    /// The item of a book, by the engine's id or, before the book has one, by its file: the one that runs, or else the
+    /// last one.
     pub fn of_book(&self, id: Option<&str>, source: Option<&Path>) -> Option<&Item> {
-        self.items.iter().rev().find(|i| i.is_book(id, source))
+        let its = |i: &&Item| i.is_book(id, source) && !i.reads_again();
+        let runs = self.items.iter().find(|i| its(i) && i.status == Status::Running);
+        let open = || self.items.iter().rev().find(|i| its(i) && !i.status.finished());
+        let read = |i: &&Item| its(i) && !i.unbegun(Step::Reread);
+        runs.or_else(open).or_else(|| self.items.iter().rev().find(read))
+    }
+
+    /// The items that read chapters of the book again.
+    pub fn again<'a>(&'a self, book: &'a str) -> impl Iterator<Item = &'a Item> {
+        self.items.iter().filter(move |i| i.reads_again() && i.is_book(Some(book), None))
+    }
+
+    /// The items that read chapters of the book which its other items do not bring.
+    pub fn more<'a>(&'a self, book: &'a str) -> impl Iterator<Item = &'a Item> {
+        self.items.iter().filter(move |i| i.reads_more() && i.is_book(Some(book), None))
+    }
+
+    fn set_all(&mut self, book: &str, status: Status, which: impl Fn(&Item) -> bool) {
+        let its =
+            |i: &&Item| matches!(i.status, Status::Waiting | Status::Paused) && i.is_book(Some(book), None) && which(i);
+        let ids: Vec<u64> = self.items.iter().filter(its).map(|i| i.id).collect();
+        for id in ids {
+            self.change(id, |i| i.status = status);
+        }
+    }
+
+    /// The book failed: its chapters keep their audio until it is read on.
+    pub fn hold_again(&mut self, book: &str) {
+        self.set_all(book, Status::Paused, Item::reads_again);
+    }
+
+    /// What the book's pause held goes on.
+    pub fn release(&mut self, book: &str) {
+        self.set_all(book, Status::Waiting, |_| true);
+    }
+
+    /// The book is cancelled, and all that waits for it with it.
+    pub fn stop_book(&mut self, book: &str) {
+        self.set_all(book, Status::Stopped, |_| true);
+    }
+
+    fn book_id(&self, id: u64) -> Option<String> {
+        self.get(id)?.book.as_ref()?.id.clone()
     }
 
     /// The chapters that the item's request reads; `None` when their file is gone.
     pub fn chapters(&self, item: &Item) -> Option<Arc<Value>> {
-        let book = item.book.as_ref()?;
-        if let Some(chapters) = &book.chapters {
+        let (chapters, text) = item.texts()?;
+        if let Some(chapters) = chapters {
             return Some(chapters.clone());
         }
         let folder = self.place.as_ref()?.path.parent()?;
-        let text = folder.resolve(book.text.as_ref()?).ok()?.read().ok()?;
+        let text = folder.resolve(text?).ok()?.read().ok()?;
         serde_json::from_slice::<Value>(&text).ok().filter(Value::is_array).map(Arc::new)
     }
 
+    /// The voices that the book is read with, as long as the user picks no other before the engine takes it.
+    pub fn voices_made(&mut self, id: u64, params: Value, narrator: Option<(String, String)>) {
+        self.change(id, |i| {
+            i.params = params;
+            if let Some((id, name)) = narrator {
+                (i.voice_id, i.voice) = (id, name);
+            }
+        });
+    }
+
+    /// The books that wait for the voice of this item get it.
+    pub fn voice_made(&mut self, item: u64, voice: &str) {
+        self.change_awaited(|_, _, awaited| {
+            if awaited.item == item {
+                awaited.voice = Some(voice.to_owned());
+            }
+        });
+    }
+
+    /// The books of this file whose voice for the role was not made wait for another item.
+    pub fn await_instead(&mut self, source: &Path, role: &str, item: u64) {
+        self.change_awaited(|book, of, awaited| {
+            if book == Some(source) && of == role && awaited.voice.is_none() {
+                awaited.item = item;
+            }
+        });
+    }
+
+    fn change_awaited(&mut self, change: impl Fn(Option<&Path>, &str, &mut Awaited)) {
+        for book in self.items.iter_mut().filter_map(|i| i.book.as_mut()) {
+            for (role, awaited) in &mut book.awaits {
+                change(book.source.as_deref(), role, awaited);
+                self.dirty = true;
+            }
+        }
+    }
+
     pub fn keep_chapters(&mut self, id: u64, chapters: Arc<Value>) {
-        self.change_book(id, |b| b.chapters = Some(chapters));
+        self.change(id, |i| {
+            let own = i.book.as_mut().map(|b| &mut b.chapters).or(i.job.as_mut().map(|j| &mut j.chapters));
+            if let Some(own) = own {
+                *own = Some(chapters);
+            }
+        });
     }
 
     /// The engine took the item's request; the text is in the engine's own files from here on.
@@ -319,12 +495,19 @@ impl QueueState {
             b.id = Some(book.to_owned());
             b.begun = true;
             (b.chapters, b.text) = (None, None);
+            b.awaits.clear();
         });
+        // The engine reads all that is not read yet, so nothing is left for a paused item of the book.
+        self.keep(|i| i.id == id || i.status != Status::Paused || i.reads_more() || !i.is_book(Some(book), None));
+        self.release(book);
     }
 
     pub fn book_paused(&mut self, id: u64, interrupted: bool) {
         self.change_book(id, |b| b.interrupted = interrupted);
         self.change(id, |i| (i.status, i.starts) = (Status::Paused, 0));
+        if let Some(book) = self.book_id(id) {
+            self.set_all(&book, Status::Paused, |_| true);
+        }
     }
 
     pub fn book_done(&mut self, id: u64, duration_s: f32, elapsed_s: f32) {
@@ -332,10 +515,13 @@ impl QueueState {
             (i.status, i.duration_s, i.error) = (Status::Done, duration_s, None);
             i.elapsed_s = Some(elapsed_s).filter(|s| *s > 0.0);
         });
+        if let Some(book) = self.book_id(id) {
+            self.release(&book);
+        }
         self.drop_oldest_finished();
     }
 
-    /// A paused book runs next.
+    /// A paused item runs next.
     pub fn go_on(&mut self, id: u64) {
         if self.get(id).is_some_and(|i| i.status == Status::Paused) {
             self.change_book(id, |b| b.interrupted = false);
@@ -359,7 +545,7 @@ impl QueueState {
 
 #[cfg(test)]
 pub(in crate::ui) mod tests {
-    use super::super::{MAX_STARTS, store, tests::new};
+    use super::super::{MAX_STARTS, store, store::by_the_released_version, tests::new};
     use super::*;
     use crate::engine::path::FullPath;
     use serde_json::json;
@@ -377,21 +563,23 @@ pub(in crate::ui) mod tests {
             params: json!({ "title": name, "voice_id": "v" }),
             chapters: Some(json!([{ "title": "One", "text": name }])),
             audio_s: 60.0,
+            awaits: BTreeMap::new(),
+            numbers: Vec::new(),
         }
     }
 
-    fn names(q: &QueueState) -> Vec<&str> {
+    pub(in crate::ui) fn names(q: &QueueState) -> Vec<&str> {
         q.items.iter().map(|i| i.text.as_str()).collect()
     }
 
-    fn save(q: &mut QueueState, folder: &store::Folder) -> Value {
+    pub(in crate::ui) fn save(q: &mut QueueState, folder: &store::Folder) -> Value {
         q.follow(&folder.dir(), || Some(folder.path()));
         let (place, file) = q.take_save(|| Some(folder.path())).unwrap();
         store::save(&place, file).unwrap();
         serde_json::from_str(&folder.path().read_to_string().unwrap()).unwrap()
     }
 
-    fn load(folder: &store::Folder) -> QueueState {
+    pub(in crate::ui) fn load(folder: &store::Folder) -> QueueState {
         let mut q = QueueState::default();
         q.read(folder.path());
         q
@@ -477,31 +665,14 @@ pub(in crate::ui) mod tests {
         assert_eq!(names(&load(&folder)), ["D", "E", "a", "B", "c"]);
     }
 
-    /// What the released version makes of the file: it keeps the books as they are, after its own items.
-    fn by_the_released_version(folder: &store::Folder, change: impl Fn(&mut Vec<Value>)) {
-        let mut saved: Value = serde_json::from_str(&folder.path().read_to_string().unwrap()).unwrap();
-        let items = saved["items"].as_array_mut().unwrap();
-        let (mut own, books): (Vec<_>, Vec<_>) = items.drain(..).partition(|i| i["kind"] == "speak");
-        change(&mut own);
-        own.extend(books);
-        saved["items"] = json!(own);
-        saved["next_id"] = json!(6 + own.len());
-        folder.write(&saved.to_string());
-    }
-
     #[test]
     fn a_book_keeps_its_turn_after_the_released_version_had_the_file() {
-        type Change = fn(&mut Vec<Value>);
-        let new_text = |own: &mut Vec<Value>| {
-            let mut last = own.last().unwrap().clone();
-            (last["id"], last["text"], last["added"]) = (json!(6), json!("f"), json!(6.0));
-            own.push(last);
-        };
+        type Change = fn(&mut QueueState);
         let changes: [(Change, &[&str]); 4] = [
             (|_| (), &["a", "B", "c", "D", "E"]),
-            (new_text, &["a", "B", "c", "D", "E", "f"]),
-            (|own| drop(own.remove(0)), &["B", "c", "D", "E"]),
-            (|own| own.clear(), &["B", "D", "E"]),
+            (|q| _ = q.add(new("f"), 6.0), &["a", "B", "c", "D", "E", "f"]),
+            (|q| q.remove(1), &["B", "c", "D", "E"]),
+            (|q| q.keep(|i| i.kind != Kind::Speak), &["B", "D", "E"]),
         ];
         for (change, after) in changes {
             let folder = store::Folder::new("book-released");
@@ -517,7 +688,7 @@ pub(in crate::ui) mod tests {
     fn a_repeated_id_is_given_to_one_item_only() {
         let folder = store::Folder::new("book-twice");
         save(&mut mixed(), &folder);
-        by_the_released_version(&folder, |own| own[1]["id"] = json!(4));
+        by_the_released_version(&folder, |q| q.items[2].id = 4);
         let text = folder.path().read_to_string().unwrap().replace(r#""id":5"#, r#""id":2"#);
         folder.write(&text);
         let q = load(&folder);
@@ -710,5 +881,89 @@ pub(in crate::ui) mod tests {
         let resumed = NewBook { step: Step::Resume, id: Some("b-1".into()), chapters: None, ..book("B") };
         assert_eq!(q.put_book(resumed, 7.0), 6, "a paused one stays the same item");
         assert_eq!(q.first_waiting(), Some(6), "and runs next");
+    }
+
+    /// Two rows of the book `b-1`: item 1 reads it, item 2 reads more of it.
+    fn two_rows(first: (Step, bool, Status), second: (Step, bool, Status)) -> QueueState {
+        let mut q = QueueState::default();
+        let row = |step| NewBook { step, id: Some("b-1".into()), ..book("B") };
+        q.put_book(row(first.0), 1.0);
+        q.put_book(NewBook { params: json!({ "chapters": [5] }), numbers: vec![6], ..row(second.0) }, 2.0);
+        for (id, (_, begun, status)) in [(1, first), (2, second)] {
+            q.change_book(id, |b| b.begun = begun);
+            q.change(id, |i| i.status = status);
+        }
+        q
+    }
+
+    /// The kinds in the file, by the items' ids.
+    fn kinds(saved: &Value) -> Vec<(u64, &str)> {
+        let items = saved["items"].as_array().unwrap().iter();
+        let mut kinds: Vec<_> = items.map(|i| (i["id"].as_u64().unwrap(), i["kind"].as_str().unwrap())).collect();
+        kinds.sort_unstable();
+        kinds
+    }
+
+    #[test]
+    fn of_two_rows_of_a_book_the_released_version_sees_the_one_that_reads_it() {
+        use Status::*;
+        let folder = store::Folder::new("book-two");
+        for (step, begun) in [(Step::Start, true), (Step::Resume, false), (Step::Resume, true)] {
+            for reads in [Waiting, Running, Paused, Stopped, Failed, Done] {
+                for more in [Step::Reread, Step::Add] {
+                    for (taken, status) in [false, true]
+                        .into_iter()
+                        .flat_map(|taken| [Waiting, Running, Paused, Stopped, Failed, Done].map(|to| (taken, to)))
+                        .filter(|(_, status)| (reads, *status) != (Running, Running))
+                    {
+                        for behind in [false, true] {
+                            let case = format!("{step:?} {begun} {reads:?}, {more:?} {taken} {status:?}, {behind}");
+                            let mut q = two_rows((step, begun, reads), (more, taken, status));
+                            if behind {
+                                q.items.swap(0, 1);
+                            }
+                            assert_eq!(kinds(&save(&mut q, &folder)), [(1, "book"), (2, "book_more")], "{case}");
+                            let there = by_the_released_version(&folder, |_| ());
+                            assert_eq!((there.items.len(), there.items[0].id, there.kept.len()), (1, 1, 1), "{case}");
+                            let back = load(&folder);
+                            assert_eq!((back.items.len(), back.get(1).is_some()), (2, true), "{case}");
+                            assert_eq!(back.get(2).unwrap().params, q.get(2).unwrap().params, "{case}");
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_row_that_reads_more_keeps_its_kind_for_its_whole_life() {
+        let folder = store::Folder::new("book-took");
+        let mut q = two_rows((Step::Resume, false, Status::Waiting), (Step::Reread, false, Status::Waiting));
+        q.make_next(2);
+        let more = [(1, "book"), (2, "book_more")];
+        assert_eq!(kinds(&save(&mut q, &folder)), more);
+        q.started(2);
+        q.book_begun(2, "b-1");
+        assert_eq!(kinds(&save(&mut q, &folder)), more, "the engine took it");
+        q.book_paused(2, false);
+        assert_eq!(kinds(&save(&mut q, &folder)), more);
+        q.go_on(2);
+        q.started(2);
+        q.book_done(2, 60.0, 20.0);
+        assert_eq!(kinds(&save(&mut q, &folder)), more);
+    }
+
+    #[test]
+    fn a_row_that_reads_more_saved_as_a_book_is_read_and_gets_its_kind() {
+        let folder = store::Folder::new("book-earlier");
+        let mut q = two_rows((Step::Start, true, Status::Done), (Step::Reread, true, Status::Paused));
+        let new = save(&mut q, &folder);
+        folder.write(&new.to_string().replace("book_more", "book"));
+        let mut back = load(&folder);
+        let item = back.get(2).unwrap();
+        let book = item.book.as_ref().unwrap();
+        assert_eq!((item.status, book.step, book.begun, &book.numbers), (Status::Paused, Step::Reread, true, &vec![6]));
+        back.set_paused(true);
+        assert_eq!(save(&mut back, &folder)["items"], new["items"]);
     }
 }

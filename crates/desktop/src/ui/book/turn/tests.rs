@@ -1,10 +1,13 @@
 use super::*;
 use crate::engine::protocol::{EngineError, Event};
-use crate::ui::queue::tests::new as text;
+use crate::ui::queue::{store, tests::new as text};
 
-const BOOK: &str = "moby-1";
+mod pairs;
+mod places;
 
-fn draft(s: &mut AppState, path: &str) {
+pub(in crate::ui::book) const BOOK: &str = "moby-1";
+
+pub(in crate::ui::book) fn draft(s: &mut AppState, path: &str) {
     scene_imported(s);
     let d = s.book.draft.as_mut().unwrap();
     d.file.path = path.into();
@@ -16,34 +19,34 @@ fn draft(s: &mut AppState, path: &str) {
     s.shell.asked.get_or_insert_default();
 }
 
-fn app() -> AppState {
+pub(in crate::ui::book) fn app() -> AppState {
     let mut s = AppState::default();
     draft(&mut s, "/b/Moby.epub");
     s
 }
 
-fn asked(s: &AppState) -> Vec<&str> {
+pub(in crate::ui::book) fn asked(s: &AppState) -> Vec<&str> {
     s.shell.asked.iter().flatten().map(|(method, _)| method.as_str()).filter(|m| *m != "book.list").collect()
 }
 
-fn sent(s: &AppState, method: &str) -> Value {
+pub(in crate::ui::book) fn sent(s: &AppState, method: &str) -> Value {
     s.shell.asked.iter().flatten().rev().find(|(m, _)| m == method).expect(method).1.clone()
 }
 
-fn answer(s: &mut AppState, method: &str, result: Result<Value, EngineError>) {
+pub(in crate::ui::book) fn answer(s: &mut AppState, method: &str, result: Result<Value, EngineError>) {
     let at = s.shell.asked.as_ref().unwrap().iter().rposition(|(m, _)| m == method).expect(method);
     on_engine(s, &EngineMsg::Response { id: at as u64 + 1, result });
     queue::pump(s);
 }
 
-fn event(s: &mut AppState, name: &str, data: Value) {
+pub(in crate::ui::book) fn event(s: &mut AppState, name: &str, data: Value) {
     let msg = EngineMsg::Event(Event { event: name.into(), job: None, data });
     queue::on_engine(s, &msg);
     on_engine(s, &msg);
     queue::pump(s);
 }
 
-fn begun(s: &mut AppState, id: &str) {
+pub(in crate::ui::book) fn begun(s: &mut AppState, id: &str) {
     let mut rows = sent(s, "book.start")["chapters"].clone();
     rows.as_array_mut().unwrap().retain(|row| !row["text"].as_str().unwrap().trim().is_empty());
     for (at, row) in rows.as_array_mut().unwrap().iter_mut().enumerate() {
@@ -57,16 +60,16 @@ fn begun(s: &mut AppState, id: &str) {
     }
 }
 
-fn reads(id: &str) -> Value {
+pub(in crate::ui::book) fn reads(id: &str) -> Value {
     json!({ "id": id, "chapter": 0, "chapters": 8, "segment": 2, "segments": 9, "percent": 1.0, "audio_s": 30.0,
         "elapsed_s": 10.0, "eta_s": 600.0, "est_audio_s": 3000.0 })
 }
 
-fn states(s: &AppState) -> Vec<(&str, Status)> {
+pub(in crate::ui::book) fn states(s: &AppState) -> Vec<(&str, Status)> {
     s.queue.items.iter().map(|i| (i.text.as_str(), i.status)).collect()
 }
 
-fn toasts(s: &AppState) -> Vec<&str> {
+pub(in crate::ui::book) fn toasts(s: &AppState) -> Vec<&str> {
     s.shell.toasts.iter().map(|toast| toast.text.as_str()).collect()
 }
 
@@ -542,10 +545,14 @@ fn your_books_and_the_draft_say_that_a_book_waits() {
     assert!(words(&s).contains(&waiting), "{:?}", words(&s));
 }
 
-fn screen(s: AppState) -> (Vec<rune::runtime::ElementInfo>, rune::runtime::Runtime<AppState>) {
+pub(in crate::ui::book) fn screen(s: AppState) -> (Vec<rune::runtime::ElementInfo>, rune::runtime::Runtime<AppState>) {
+    screen_of(s, (1320.0, 1200.0))
+}
+
+fn screen_of(s: AppState, size: (f32, f32)) -> (Vec<rune::runtime::ElementInfo>, rune::runtime::Runtime<AppState>) {
     let text = rune::text::TextSystem::new(&[crate::NOTO_REGULAR, crate::NOTO_BOLD], ("Noto Sans", "Noto Sans"));
     let env = rune::runtime::Env::new(true, 1.0);
-    let mut rt = rune::runtime::Runtime::with_text(s, crate::ui::view, (1320.0, 1200.0), env, text);
+    let mut rt = rune::runtime::Runtime::with_text(s, crate::ui::view, size, env, text);
     rt.frame(0.0);
     (rt.elements(), rt)
 }
@@ -567,7 +574,7 @@ fn the_bar_reads_the_book_adds_it_or_takes_it_out() {
     assert_eq!(says(two(), "book-unqueue"), Some(t("queue.remove")));
 }
 
-fn summary_json(id: &str, status: &str) -> Value {
+pub(in crate::ui::book) fn summary_json(id: &str, status: &str) -> Value {
     json!({ "id": id, "title": "Moby", "status": status, "chapters": 8, "chapters_done": 2, "audio_s": 700.0,
         "elapsed_s": 90.0, "language": "en", "source": "/b/Moby.epub" })
 }
@@ -610,7 +617,7 @@ fn the_book_screen_calls_a_paused_book_paused() {
         let said: Vec<&str> = all[bar..].iter().filter_map(|e| e.text.as_deref()).collect();
         assert_eq!(said[0], t("book.status_paused"));
         assert!(said.contains(&t("book.resume").as_str()) && said.contains(&t("book.cancel").as_str()), "{said:?}");
-        assert_eq!(said.contains(&t("book.resume_in_line").as_str()), busy, "{said:?}");
+        assert_eq!(said.contains(&t("queue.resume_in_line").as_str()), busy, "{said:?}");
         assert!(!all.iter().any(|e| e.key.as_deref() == Some("book-start")));
         rt.click("book-resume");
         rt.frame(0.1);
@@ -664,6 +671,8 @@ fn a_new_book_from_a_draft_whose_old_book_cannot_be_read_is_followed() {
         params: json!({ "id": "emma-1" }),
         chapters: None,
         audio_s: 0.0,
+        awaits: Default::default(),
+        numbers: Vec::new(),
     };
     let old = s.queue.put_book(old, 5.0);
     s.queue.book_begun(old, "emma-1");
@@ -852,7 +861,7 @@ fn a_chapter_read_again_waits_its_turn_and_is_read_into_its_book() {
     let id = of_draft(&s).unwrap().id;
     s.queue.remove(id);
     reread(&mut s, None, Some(vec![2]));
-    let item = of_draft(&s).unwrap();
+    let item = s.queue.items.last().unwrap();
     assert_eq!((item.status, item.book.as_ref().unwrap().step), (Status::Waiting, Step::Reread));
     text_ended(&mut s);
     let params = sent(&s, "book.reread");
@@ -867,7 +876,7 @@ fn a_chapter_read_again_waits_its_turn_and_is_read_into_its_book() {
     assert_eq!((item.status, item.duration_s), (Status::Done, 3100.0));
 }
 
-fn voice(s: &mut AppState, id: &str, name: &str) {
+pub(in crate::ui::book) fn voice(s: &mut AppState, id: &str, name: &str) {
     s.shell.voices.push(VoiceInfo { id: id.into(), name: name.into(), ..Default::default() });
 }
 
@@ -1281,4 +1290,406 @@ fn the_row_counts_the_computers_only_while_the_book_screen_does() {
         let shown = screen(s).0.iter().any(|e| e.text.as_deref().is_some_and(|text| text.ends_with(&said)));
         assert_eq!(shown, counts, "{n}");
     }
+}
+
+/// Moby is read, but for its last two chapters, which are being read; it is open on the screen.
+fn reads_moby() -> AppState {
+    let mut s = paused();
+    read_book(&mut s);
+    answer(&mut s, "book.resume", Ok(json!({ "id": BOOK, "job": "job-2" })));
+    let rows = (0..4).map(|i| BookChapterRow {
+        index: i,
+        status: if i < 2 { "done" } else { "waiting" }.into(),
+        audio_s: 60.0,
+        ..Default::default()
+    });
+    s.book.project.as_mut().unwrap().chapter_list = rows.collect();
+    assert_eq!(states(&s), [("Moby", Status::Running)]);
+    s
+}
+
+fn again(s: &mut AppState, chapter: u32) {
+    reread(s, None, Some(vec![chapter]));
+}
+
+fn done(s: &mut AppState) {
+    event(s, "book.done", json!({ "id": BOOK, "audio_s": 60.0 }));
+}
+
+/// The engine takes a re-read and reads.
+fn reread_begun(s: &mut AppState) {
+    let mut b = summary_json(BOOK, "paused");
+    b["chapter_list"] = json!([]);
+    answer(s, "book.reread", Ok(b));
+    answer(s, "book.resume", Ok(json!({ "id": BOOK, "job": "job-3" })));
+}
+
+#[test]
+fn a_chapter_is_read_again_after_the_reading_of_its_book_and_one_after_the_other() {
+    let mut s = reads_moby();
+    again(&mut s, 0);
+    again(&mut s, 0);
+    again(&mut s, 1);
+    assert_eq!(states(&s)[1..], [("Moby", Status::Waiting), ("Moby", Status::Waiting)], "the same chapter once");
+    assert!(!asked(&s).contains(&"book.reread"));
+    done(&mut s);
+    assert_eq!(
+        states(&s).iter().map(|(_, status)| *status).collect::<Vec<_>>(),
+        [Status::Done, Status::Running, Status::Waiting]
+    );
+    assert_eq!(sent(&s, "book.reread")["chapters"], json!([0]));
+    reread_begun(&mut s);
+    done(&mut s);
+    assert_eq!(sent(&s, "book.reread")["chapters"], json!([1]));
+    assert_eq!(asked(&s).iter().filter(|m| **m == "book.reread").count(), 2);
+}
+
+#[test]
+fn all_chapters_read_again_cover_each_of_them() {
+    let mut s = reads_moby();
+    reread(&mut s, Some("pro".into()), None);
+    again(&mut s, 1);
+    reread(&mut s, Some("me".into()), None);
+    assert_eq!(states(&s).len(), 2);
+}
+
+#[test]
+fn a_reading_waits_for_the_chapter_that_is_read_again() {
+    let mut s = reads_moby();
+    done(&mut s);
+    s.book.project.as_mut().unwrap().status = "done".into();
+    again(&mut s, 0);
+    reread_begun(&mut s);
+    assert_eq!(states(&s).last(), Some(&("Moby", Status::Running)));
+    let id = s.queue.running().unwrap();
+    read_book(&mut s);
+    assert_eq!((s.queue.running(), asked(&s).last()), (Some(id), Some(&"book.resume")), "nothing else is asked");
+}
+
+#[test]
+fn a_pause_holds_the_chapters_to_read_again_until_the_book_goes_on() {
+    let mut s = reads_moby();
+    again(&mut s, 0);
+    event(&mut s, "book.paused", summary_json(BOOK, "paused"));
+    let of_book =
+        |s: &AppState| s.queue.items.iter().filter(|i| i.book.is_some()).map(|i| i.status).collect::<Vec<_>>();
+    assert_eq!(of_book(&s), [Status::Paused, Status::Paused]);
+    let other = s.queue.add(text("b"), 9.0);
+    assert_eq!(s.queue.first_waiting(), Some(other), "the queue goes on past both");
+    s.queue.remove(other);
+    read_book(&mut s);
+    answer(&mut s, "book.resume", Ok(json!({ "id": BOOK, "job": "job-3" })));
+    assert_eq!(of_book(&s), [Status::Waiting, Status::Running], "the chapter comes after its book");
+    assert!(!asked(&s).contains(&"book.reread"));
+    done(&mut s);
+    assert_eq!(sent(&s, "book.reread")["chapters"], json!([0]));
+}
+
+#[test]
+fn cancel_ends_the_chapters_to_read_again_too() {
+    let mut s = reads_moby();
+    again(&mut s, 0);
+    event(&mut s, "book.error", json!({ "id": BOOK, "code": "cancelled", "message": "x" }));
+    assert!(states(&s).iter().all(|(_, status)| *status == Status::Stopped), "{:?}", states(&s));
+    let mut s = reads_moby();
+    again(&mut s, 0);
+    event(&mut s, "book.paused", summary_json(BOOK, "paused"));
+    stop(&mut s, "cancel");
+    assert!(states(&s).iter().all(|(_, status)| *status == Status::Stopped), "{:?}", states(&s));
+}
+
+#[test]
+fn a_restart_keeps_the_chapters_to_read_again_with_their_paused_book() {
+    let folder = store::Folder::new("reread-back");
+    let mut s = reads_moby();
+    again(&mut s, 0);
+    folder.write(&serde_json::to_string(&s.queue.file()).unwrap());
+    let mut q = queue::QueueState::default();
+    q.load(store::open(&folder.path(), "stopped").0.unwrap());
+    let of =
+        |q: &queue::QueueState| q.items.iter().map(|i| (i.status, i.book.as_ref().unwrap().step)).collect::<Vec<_>>();
+    assert_eq!(of(&q), [(Status::Paused, Step::Resume), (Status::Paused, Step::Reread)]);
+    let line: Value = serde_json::to_value(q.file()).unwrap();
+    assert_eq!((&line["items"][1]["kind"], &line["items"][1]["method"]), (&json!("book_more"), &json!("book.reread")));
+}
+
+#[test]
+fn a_chapter_shows_that_it_waits_and_the_screen_takes_it_back() {
+    let mut s = reads_moby();
+    let d = s.book.draft.as_ref().unwrap();
+    s.book.book_texts = d.chapters.iter().map(|c| BookText { key: c.key(), text: c.text.clone() }).collect();
+    let (seen, mut rt) = screen(s);
+    let label = |all: &[rune::runtime::ElementInfo], key: &str| {
+        let e = all.iter().find(|e| !e.exiting && e.key.as_deref() == Some(key))?;
+        e.label.clone().or(e.text.clone())
+    };
+    assert_eq!(label(&seen, "book-redo0"), Some(format!("{}\n{}", t("book.reread_chapter"), t("speak.add_to_queue"))));
+    rt.click("book-redo0");
+    let look = |rt: &mut rune::runtime::Runtime<AppState>| {
+        rt.invalidate();
+        rt.frame(0.1);
+        rt.elements()
+    };
+    let seen = look(&mut rt);
+    assert_eq!(label(&seen, "book-redo0"), None);
+    assert_eq!(label(&seen, "book-again0"), Some(t("book.in_queue")));
+    let id = rt.state.queue.items[1].id;
+    let said = tf("queue.reread", &[("chapters", &1)]);
+    assert_eq!(
+        label(&seen, "book-again-line"),
+        Some(format!("{said} · {}", queue::view::where_it_waits(&rt.state, id)))
+    );
+    rt.click("book-again-remove");
+    assert_eq!(rt.state.queue.items.len(), 1);
+    assert!(label(&look(&mut rt), "book-redo0").is_some());
+}
+
+#[test]
+fn a_book_deleted_before_the_turn_of_its_chapter_fails_it() {
+    let mut s = reads_moby();
+    again(&mut s, 0);
+    done(&mut s);
+    answer(&mut s, "book.reread", Err(EngineError::new("not_found", "No such book.")));
+    assert_eq!((states(&s)[1].1, s.queue.items[1].error.is_some()), (Status::Failed, true));
+}
+
+#[test]
+fn a_book_begun_in_one_mode_is_not_read_again_in_the_other() {
+    let mut s = reads_moby();
+    again(&mut s, 0);
+    crate::ui::licence::demo(&mut s, true, true);
+    done(&mut s);
+    assert_eq!((states(&s)[1].1, s.queue.items[1].error.clone()), (Status::Failed, Some(t("licence.why_made"))));
+}
+
+#[test]
+fn a_paused_book_stays_paused_when_its_chapter_is_taken_back() {
+    let mut s = paused();
+    s.queue.set_paused(true);
+    let rows = vec![BookChapterRow { status: "done".into(), audio_s: 60.0, ..Default::default() }];
+    s.book.project.as_mut().unwrap().chapter_list = rows;
+    again(&mut s, 0);
+    assert_eq!(states(&s), [("Moby", Status::Paused), ("Moby", Status::Waiting)]);
+    let id = s.queue.items[1].id;
+    s.queue.set_paused(false);
+    queue::pump(&mut s);
+    reread_begun(&mut s);
+    assert_eq!((states(&s), s.queue.running()), (vec![("Moby", Status::Running)], Some(id)), "it reads all the rest");
+}
+
+#[test]
+fn a_book_that_fails_keeps_the_audio_of_the_chapter_to_read_again() {
+    let mut s = reads_moby();
+    again(&mut s, 0);
+    event(&mut s, "book.error", json!({ "id": BOOK, "code": "disk_full", "message": "x" }));
+    assert_eq!(states(&s), [("Moby", Status::Failed), ("Moby", Status::Paused)]);
+    assert!(!asked(&s).contains(&"book.reread"));
+    let item = s.queue.items[1].clone();
+    s.book.project.as_mut().unwrap().status = "error".into();
+    resume(&mut s, &item);
+    assert_eq!(sent(&s, "book.reread")["chapters"], json!([0]));
+}
+
+#[test]
+fn a_book_that_was_read_elsewhere_lets_its_chapter_be_read_again() {
+    for (status, after) in [("done", Status::Running), ("cancelled", Status::Stopped)] {
+        let mut s = reads_moby();
+        again(&mut s, 0);
+        event(&mut s, "book.paused", summary_json(BOOK, "paused"));
+        s.book.recent = vec![serde_json::from_value(summary_json(BOOK, status)).unwrap()];
+        listed(&mut s);
+        queue::pump(&mut s);
+        assert_eq!(states(&s)[1].1, after, "{status}");
+    }
+}
+
+#[test]
+fn a_chapter_read_again_has_the_number_of_the_chapter_list() {
+    use crate::ui::queue::books;
+    let said = |s: &AppState| state(s, s.queue.items.last().unwrap()).0;
+    let numbers = |n: &str| tf("queue.reread", &[("chapters", &n)]);
+    let mut s = reads_moby();
+    assert!(!s.book.draft.as_ref().unwrap().chapters[0].include, "the book has not the first of the list");
+    again(&mut s, 1);
+    assert_eq!(said(&s), numbers("3"));
+    let folder = store::Folder::new("reread-numbers");
+    books::tests::save(&mut s.queue, &folder);
+    s.queue = books::tests::load(&folder);
+    s.queue.set_paused(true);
+    s.queue.release(BOOK);
+    let open = s.book.draft.take();
+    assert_eq!(said(&s), numbers("3"), "also with another book open");
+    s.book.draft = open;
+    s.book.draft.as_mut().unwrap().chapters.remove(0);
+    assert_eq!(said(&s), numbers("2"), "as the list has it now");
+}
+
+#[test]
+fn neighbouring_chapters_to_read_again_are_said_as_one() {
+    let said = |list: &[u32]| again_said(Some(list), 9);
+    for (list, wanted) in [(&[1, 2, 3, 4, 7, 9, 10][..], "1–4, 7, 9, 10"), (&[3], "3"), (&[3, 6, 9], "3, 6, 9")] {
+        assert_eq!(said(list), tf("queue.reread", &[("chapters", &wanted)]));
+    }
+}
+
+#[test]
+fn many_chapters_to_read_again_take_little_room_and_leave_the_bar_in_a_small_window() {
+    let mut s = AppState::default();
+    super::super::scene_many_again(&mut s);
+    let waits = s.queue.items.iter().filter(|i| i.status == Status::Waiting).count();
+    assert_eq!(waits, 20);
+    let (all, _) = screen_of(s, (1040.0, 700.0));
+    let of = |key: &str| all.iter().find(|e| !e.exiting && e.key.as_deref() == Some(key));
+    let line = of("book-again-line").unwrap();
+    let list: Vec<String> = (0..12).map(|n| (2 * n + 1).to_string()).chain(["…".into()]).collect();
+    let said = tf("queue.reread", &[("chapters", &list.join(&t("common.list_separator")))]);
+    assert!(line.text.as_ref().unwrap().starts_with(&said), "{:?}", line.text);
+    assert!(line.rect[3] < 40.0, "{:?}", line.rect);
+    let bar = of("book-bar").unwrap().rect;
+    assert!(bar[1] + bar[3] <= 700.0, "{bar:?}");
+    assert!(of("book-again-remove").is_none() && of("book-again-queue").is_some(), "which one, the Queue tab asks");
+}
+
+#[test]
+fn a_book_waits_for_a_model_that_loads_unknown_to_the_app() {
+    let mut s = app();
+    read_book(&mut s);
+    let e = EngineError { reason: Some("loading".into()), ..EngineError::new("not_ready", "Loading.") };
+    answer(&mut s, "book.start", Err(e));
+    assert_eq!((states(&s), toasts(&s).len()), (vec![("Moby", Status::Waiting)], 0));
+}
+
+/// The chapters to read again run, and new chapters of the book wait; `more` is asked for before the engine is.
+fn again_and_new(more: impl FnOnce(&mut AppState)) -> AppState {
+    let mut s = reads_moby();
+    done(&mut s);
+    s.book.project.as_mut().unwrap().status = "done".into();
+    let d = s.book.draft.as_ref().unwrap();
+    s.book.book_texts = d.chapters[1..].iter().map(|c| BookText { key: c.key(), text: c.text.clone() }).collect();
+    wait_behind_a_text(&mut s);
+    again(&mut s, 1);
+    s.book.draft.as_mut().unwrap().chapters[0].include = true;
+    read_book(&mut s);
+    more(&mut s);
+    text_ended(&mut s);
+    reread_begun(&mut s);
+    s
+}
+
+fn reads_step(s: &AppState, step: Step) -> queue::Item {
+    let its = |i: &&queue::Item| i.book.as_ref().is_some_and(|b| b.step == step);
+    s.queue.items.iter().find(its).unwrap().clone()
+}
+
+#[test]
+fn every_row_of_a_book_has_the_buttons_of_what_it_reads() {
+    use Status::*;
+    let keys = ["queue-book-pause-", "queue-book-resume-", "queue-book-cancel-", "queue-retry-", "queue-remove-"];
+    for step in [Step::Start, Step::Add, Step::Resume, Step::Reread] {
+        for begun in [false, true] {
+            for status in [Waiting, Paused, Running, Stopped, Failed, Done] {
+                let mut s = paused();
+                let item = &mut s.queue.items[0];
+                item.status = status;
+                let book = item.book.as_mut().unwrap();
+                (book.step, book.begun) = (step, begun);
+                s.screen = Screen::Queue;
+                let all = screen(s).0;
+                let has = |key: &str| all.iter().any(|e| e.key.as_deref().is_some_and(|k| k.starts_with(key)));
+                let more = !begun && matches!(step, Step::Add | Step::Reread);
+                let wanted = match status {
+                    Waiting | Done => [false, false, false, false, true],
+                    Running => [true, false, true, false, false],
+                    // Its Cancel would end the reading of the whole book.
+                    Paused if more => [false, true, false, false, true],
+                    Paused => [false, true, true, false, false],
+                    Stopped | Failed => [false, false, false, true, true],
+                };
+                assert_eq!(keys.map(has), wanted, "{step:?}, begun: {begun}, {status:?}");
+            }
+        }
+    }
+}
+
+#[test]
+fn the_rows_of_a_book_say_what_each_one_reads() {
+    let (again, new) = (tf("queue.reread", &[("chapters", &3)]), tf("queue.new_chapters", &[("chapters", &1)]));
+    let said = |s: &AppState, step| state(s, &reads_step(s, step)).0;
+    let mut s = again_and_new(|s| {
+        assert_eq!((said(s, Step::Reread), said(s, Step::Add)), (again.clone(), new.clone()));
+    });
+    event(&mut s, "book.paused", summary_json(BOOK, "paused"));
+    assert_eq!(said(&s, Step::Add), format!("{} · {new}", t("book.status_paused")));
+    assert_ne!(said(&s, Step::Add), said(&s, Step::Reread));
+    let id = reads_step(&s, Step::Add).id;
+    s.queue.remove(id);
+    assert_eq!(states(&s).last(), Some(&("Moby", Status::Paused)), "the chapter that is read again stays");
+}
+
+#[test]
+fn cancel_names_what_else_it_stops_and_resume_leaves_that_in_the_queue() {
+    let (chapter, new) = (tf("queue.reread", &[("chapters", &4)]), tf("queue.new_chapters", &[("chapters", &1)]));
+    let named = format!("{chapter} · {new}");
+    let stopped = |s: &AppState| -> Vec<String> {
+        s.queue
+            .items
+            .iter()
+            .filter(|i| i.status == Status::Stopped && i.book.is_some())
+            .map(|i| state(s, i).0)
+            .collect()
+    };
+    for paused_first in [false, true] {
+        let mut s = again_and_new(|s| again(s, 2));
+        if paused_first {
+            event(&mut s, "book.paused", summary_json(BOOK, "paused"));
+        }
+        s.shell.toasts.clear();
+        let help = format!("{}\n{}", t("book.cancel_help"), tf("book.cancel_also", &[("what", &named)]));
+        assert_eq!(cancel_help(&s, BOOK), help);
+        if paused_first {
+            stop(&mut s, "cancel");
+            answer(&mut s, "book.cancel", Ok(summary_json(BOOK, "cancelled")));
+        } else {
+            event(&mut s, "book.error", json!({ "id": BOOK, "code": "cancelled", "message": "x" }));
+        }
+        assert_eq!(toasts(&s), [tf("book.cancelled_also", &[("what", &named)])], "paused: {paused_first}");
+        let rows = [&new, &chapter].map(|what| format!("{} · {what}", t("book.status_cancelled")));
+        assert_eq!(stopped(&s)[1..], rows);
+        s.book.draft.as_mut().unwrap().chapters[0].include = false;
+        s.book.project.as_mut().unwrap().status = "cancelled".into();
+        add(&mut s, Step::Resume, json!({ "id": BOOK }), None, 60.0);
+        assert_eq!((asked(&s).last(), stopped(&s)), (Some(&"book.resume"), rows.to_vec()));
+        again(&mut s, 2);
+        assert_eq!(stopped(&s), rows[..1], "the same chapter is not in the list twice");
+    }
+}
+
+#[test]
+fn a_cancel_that_stops_nothing_else_says_nothing_more() {
+    let mut s = reads_moby();
+    assert_eq!(cancel_help(&s, BOOK), t("book.cancel_help"));
+    event(&mut s, "book.error", json!({ "id": BOOK, "code": "cancelled", "message": "x" }));
+    assert!(toasts(&s).is_empty(), "{:?}", toasts(&s));
+}
+
+#[test]
+fn a_chapter_to_read_again_has_its_number_before_the_engine_has_told_of_the_book() {
+    let mut s = reads_moby();
+    again(&mut s, 1);
+    s.book.book_texts.clear();
+    assert_eq!(state(&s, s.queue.items.last().unwrap()).0, tf("queue.reread", &[("chapters", &3)]));
+}
+
+#[test]
+fn a_row_says_that_the_engine_loads_what_the_app_knows_nothing_of() {
+    let mut s = app();
+    read_book(&mut s);
+    let e = EngineError { reason: Some("loading".into()), ..EngineError::new("not_ready", "Loading.") };
+    answer(&mut s, "book.start", Err(e));
+    let id = s.queue.items[0].id;
+    let why = tf("queue.waits_for", &[("why", &t("engine.loading"))]);
+    assert_eq!(queue::view::where_it_waits(&s, id), format!("{} · {why}", t("book.in_queue")));
+    event(&mut s, "engine.status", json!({}));
+    begun(&mut s, BOOK);
+    assert!(!queue::view::where_it_waits(&s, id).contains(&why));
 }

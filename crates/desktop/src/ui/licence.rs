@@ -327,7 +327,7 @@ fn answer_origin(s: &mut AppState, designed: bool) {
     }
     match pick {
         Pick::Active => voices::select(s, &voice),
-        Pick::Role(role) => book::set_role_voice(s, role, &voice),
+        Pick::Role(role) => book::pick_role_voice(s, role, &voice),
         Pick::Nothing => {}
     }
 }

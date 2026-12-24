@@ -270,18 +270,57 @@ an item in it: the `tts.generate` request as it was when the user added it, save
 item's model in the Queue tab (`queue/models.rs`) builds the request again by Speak's own rules. The engine still has
 one job slot and knows nothing about the items that wait: the app sends the next one when the engine is ready and
 nothing else works. It reacts to the user and to engine messages, never to a timer. A `busy` engine, or one that is
-loading or paused, puts the item back to waiting. When a model does not fit in memory (`no_memory`), the item fails and
-the next one starts. When other items wait and all of them need the same model, the item goes back too and the queue
-pauses with the reason; the pause ends on Resume, or when that item is removed or gets another model. **Open in Speak**
-(`speak::load_item`) puts an item's text and settings back into Speak. What depends on the voice (the voice, its
-language, the accent and exact stress) waits there until the engine has listed the voices. The player follows the queue
-like a playlist.
+loading or paused, puts the item back to waiting; one that still loads after half an hour fails it. When a model does
+not fit in memory (`no_memory`), the item fails and the next one starts. When other items wait and all of them need the
+same model, the item goes back too and the queue pauses with the reason; the pause ends on Resume, or when that item is
+removed or gets another model. **Open in Speak** (`speak::load_item`) puts an item's text and settings back into Speak.
+What depends on the voice (the voice, its language, the accent and exact stress) waits there until the engine has listed
+the voices. The player follows the queue like a playlist.
 
 A book read in Book mode is an item too (`queue/books.rs`, and `book/turn.rs` for its turn): the `book.start`,
 `book.add`, `book.reread` or `book.resume` request as it was when the user added it, with the chapters in a file of
 their own in `<data>/queue-books/` until the engine has them. After that only `book.resume` is sent. A paused book
 leaves the slot to the next item. An app without this feature keeps the books of the file but writes them after its
 texts, so a book names the item it follows (`after`), and its place in the file says nothing.
+
+A `book.reread` that waits is a second item of its book, beside the one that reads it (`Item::reads_again`). It never runs
+together with it: both are items of one queue. A pause or a failure of the book holds it, and it is released when the
+engine reads the book again. A `book.add` that waits behind a re-read is held by a pause too (`Item::reads_more`). When
+several items of one book are open, an event of the book belongs to the one that runs. `numbers` keeps the numbers the
+chapter list gave to the chapters to read again, or to the new ones.
+
+An item made by `book.add` or `book.reread` is saved with the `kind` `book_more` for its whole life, whatever its status
+and whatever other items its book has. Only the item that reads the book, made by `book.start` or `book.resume`, has the
+kind `book`. So an app that knows only `book`, and expects one item for each book, never sees two, and writes the others
+back unchanged.
+
+A book added while a role's voice is still to be made keeps the id of the item that makes it (`awaits`), and gets the
+voice when that item is done. At its turn the book takes the voice that the user picked for the role since
+(`Cast::picked`), or else that one; with neither it fails. Until the engine takes it, such a book is saved with a `kind`
+of its own, `book_voices`: an app that does not know it writes the item back unchanged, where it would read a `book` in
+the wrong voices.
+
+Every other long job is an item of one shape (`queue/jobs.rs`): its engine method and params, the file it is made from,
+what its screen notes on it (`about`), and its result. A kind of such jobs gives the queue a `Maker`: its methods, how to
+begin and cancel one, how much is left, and what its row shows. Its screen adds a job with `jobs::add` and reports the
+end with `jobs::end`, `jobs::fail` or `jobs::not_made`; the queue does the order, the file, restarts and the tab. The
+Edit tab's jobs (`redub/turn.rs`, kind `dub`) are made this way. A transcript waits for the user in its item's `about`.
+So are the takes of Design (`design/turn.rs`, kind `design`), the search for speakers (`book/search.rs`, kind `cast`)
+and the voices of a book's roles (`book/samples.rs`, kind `role`). The chapters of a search are in a file in
+`<data>/queue-books/`, as those of a book. What a search or a voice brings goes to its book's draft, open or not.
+
+When the engine stops by itself, such a job goes back to its place and is made again. When the app was closed, or crashed,
+nothing begins unasked: reading the file (`queue/store.rs`) turns a job that was `running`, or waited to be made again,
+into a `paused` one. A paused job that has no checkpoint to go on from is an interrupted one (`Item::is_interrupted`):
+its row has Try again, and like a paused book it lets the next item start. Texts, and books that the engine had not taken
+yet, begin again by themselves in both cases.
+
+A kind whose jobs can stop and go on gives its `Maker` a `Pauses`: how to pause, the method that goes on from the
+checkpoint, what forbids it now, and how to discard what is kept. `QueueState::job_paused` frees the slot, and
+`jobs::resume` puts the item at the first waiting place, where its next turn sends that method. An item that the
+engine's stop cut off before it had a checkpoint begins again. Voice trainings (`train/turn.rs`, kind `train`) work this
+way. The engine's list of voices says which trainings are paused, so one that another program paused or discarded gets
+or loses its row there.
 
 ## Speech model: OmniVoice
 
@@ -375,8 +414,8 @@ The engine owns the data folder; the app reads only the files the engine names. 
 <data>/outputs/books/<book>/<NN> - <title>.<ext>  audiobook chapters (+ <book>.m4b)
 <data>/books/<id>/                           an audiobook's project: book.json, state.json, work/ (the chapter in progress), stats/,
                                              segments/<NNN>.json (each finished chapter's text and timing, for subtitles)
-<data>/queue.json                            the app's queue of speech to make, written by the app
-<data>/queue-books/<id>-<time>.json          the chapters of a book that waits in the queue, until the engine has them
+<data>/queue.json                            the app's queue of texts, books and other jobs to make, written by the app
+<data>/queue-books/<id>-<time>.json          the chapters of a book or a search that waits in the queue, until it has them
 <data>/api/token, <data>/api/uploads/        the HTTP API's token and uploaded files
 <data>/engine.lock                           held by the app or mimvox-server while its engine runs
 <data>/tmp/                                  scratch (incl. tmp/play: playback WAVs of non-WAV results, tmp/separate-<job>:

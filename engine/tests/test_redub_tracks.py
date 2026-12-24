@@ -258,6 +258,27 @@ def test_the_projects_used_last_are_kept(tmp_path):
     assert sorted(int(p.name, 16) for p in data.tracks.iterdir()) == list(range(2, tracks.KEEP + 2))
 
 
+def test_the_projects_still_needed_are_kept_beside_the_last_ones(tmp_path):
+    data = config.DataDir(tmp_path)
+    for i in range(tracks.KEEP + 3):
+        folder = data.tracks / f"{i:012x}"
+        folder.mkdir(parents=True)
+        info = folder / "project.json"
+        info.write_text("{}", encoding="utf-8")
+        os.utime(info, (1000 + i, 1000 + i))
+    tracks._forget_old(data, [f"{0:012x}", f"{2:012x}"])
+    left = sorted(int(p.name, 16) for p in data.tracks.iterdir())
+    assert left == [0, 2, *range(3, tracks.KEEP + 3)]
+
+
+@pytest.mark.parametrize("keep", ["0123456789ab", [1]])
+def test_the_projects_to_keep_are_a_list_of_ids(tmp_path, keep):
+    source = tmp_path / "a.wav"
+    source.write_bytes(b"RIFF")
+    with pytest.raises(EngineError, match="keep"):
+        asyncio.run(tracks.redub_tracks(Ctx(tmp_path), {"path": str(source), "keep": keep}))
+
+
 def said(*spans, people=3, seconds=10):
     """Probabilities with ``(person, start, end)`` spoken."""
     probs = np.full((seconds * 100, people), 0.01)

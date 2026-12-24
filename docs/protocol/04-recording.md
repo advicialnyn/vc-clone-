@@ -121,6 +121,7 @@ copy without noise is ready. Pieces may arrive out of order: each reads the file
   `voices.warm` answer `not_ready` for the whole training. When the job ends (`train.done`, `train.error`, a
   cancel or a pause) the models reload in the background (about 20-30 s, `models` events, `ready` again), and the new RVC model is
   read from disk by the fresh worker.
+- `train.progress` names its `voice_id`, so a client can show a training that another one started.
 - `eta_s` is the mean time of the recent epochs multiplied by the epochs left, plus 20 s for export and index.
 - On success `voice.json` gets `"trained":true`, `"trained_epochs"` (the epochs actually done) and
   `"trained_at"` (local time, `YYYY-MM-DDTHH:MM:SS`), which `voices.list` reports. The full Applio output is kept in
@@ -143,7 +144,7 @@ pair is removed so that Applio picks the older valid one. At most 4 epochs of wo
   Applio process tree is stopped, **Applio's folder is kept** and `voice.json` gets `training_paused`. The speech
   models are reloaded at once (the GPU hand-over is closed like after `train.done`: `models` events,
   `ready` again after about 50 s), so Speak and Redub work while paused.
-- **`train.resume`** hands the GPU over again (the models must be `ready`, so the app enables Resume only then), skips
+- **`train.resume`** hands the GPU over again (the models must be `ready`; the app asks again after the engine's next message), skips
   preprocess and extract (the features are in
   Applio's folder; if the folder is missing or incomplete the full pipeline runs again from epoch 1), repairs the
   checkpoints, and starts `core.py train` with the same total epochs, batch size and cache setting. `train.progress`
@@ -166,7 +167,8 @@ pair is removed so that Applio picks the older valid one. At most 4 epochs of wo
 - **App side (not part of the wire protocol).** Closing the window while a training runs shows a dialog (Rune cannot veto
   a close, so the window hides and is reopened at once): "Pause and close" sends `train.pause` and quits on
   `train.paused`; "Keep training" dismisses it; "Close anyway" shuts the engine down (the engine stops Applio) and quits,
-  and the run is found again as an interrupted one at the next start. The Train tab shows `pause k/N` while a run is
+  and the run is found again as an interrupted one at the next start. A training is an item of the app's queue (see
+  `queue.json` in [Data folder](02-data.md)): `train.start` and `train.resume` are sent at its turn. The Train tab shows `pause k/N` while a run is
   paused, the Voices card "Paused k/N" (or "Interrupted k/N").
 - `voice.json` keys written by training: `training_run` (internal, only while running), `training_paused`
   (`epoch,total_epochs,model_name,paused_at,interrupted?` plus internals `steps_per_epoch,checkpoint_step,batch_size,
