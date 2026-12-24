@@ -59,6 +59,7 @@ fn wrong(line: &str, code_is_enough: bool) -> Option<Said> {
         Ok(Address::Net { .. }) => None,
         Ok(Address::Code(_)) if code_is_enough => None,
         Err(AddressError::BadCode) if alone && code_is_enough => Some(Said::key("receivers.bad_code_alone")),
+        Err(AddressError::NotAnAddress) if code_is_enough => Some(Said::key("receivers.not_code_or_address")),
         Ok(_) | Err(AddressError::NotAnAddress) => Some(Said::key("receivers.not_address")),
         Err(AddressError::BadCode) if alone => Some(Said::key("receivers.not_address")),
         Err(AddressError::NoCode) => Some(Said::key("receivers.no_code")),
@@ -463,6 +464,11 @@ fn together(p: Palette, short: bool) -> El {
 
 fn address_field(s: &AppState, p: Palette, wrong: bool) -> El {
     let edit = &s.receivers.address;
+    let (name, hint) = if super::receiver::code_is_enough(s) {
+        (t("receivers.code_or_address"), t("receivers.code_or_address"))
+    } else {
+        (t("receivers.address"), "mimvox://".into())
+    };
     let rim = if wrong {
         p.bad.alpha(0.8)
     } else if edit.focused {
@@ -483,11 +489,11 @@ fn address_field(s: &AppState, p: Palette, wrong: bool) -> El {
         .child(
             rune::text_input(edit, ty::BODY)
                 .key("receivers-address")
-                .label(t("receivers.address"))
+                .label(name)
                 .single_line()
                 .w_full()
                 .color(p.text)
-                .placeholder("mimvox://", p.text_faint)
+                .placeholder(hint, p.text_faint)
                 .caret(p.accent, p.accent.alpha(0.35))
                 .on_edit(|s: &mut AppState| &mut s.receivers.address)
                 .on_submit(|s: &mut AppState, _| add(s)),
@@ -855,7 +861,7 @@ mod tests {
             (false, code, Some("receivers.not_address")),
             (false, &code[3..], Some("receivers.not_address")),
             (true, &code[3..], Some("receivers.bad_code_alone")),
-            (true, "my-computer", Some("receivers.not_address")),
+            (true, "my-computer", Some("receivers.not_code_or_address")),
             (true, code, None),
         ] {
             assert_eq!(wrong(line, enough).map(|said| said.get()), said.map(t), "{line}");
